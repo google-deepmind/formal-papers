@@ -31,6 +31,8 @@ standard Lean axioms. The Cesàro monotonicity identity
 * G. Szegő, *Orthogonal Polynomials*, 4th ed., AMS Colloquium Publications, Vol. 23, 1975.
 * F. Dai and Y. Xu, *Approximation Theory and Harmonic Analysis on Spheres and Balls*, Springer
   Monographs in Mathematics, 2013.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -236,8 +238,8 @@ private lemma exists_pos_cesaro_weighted_sum_le {α β γ s : ℝ} (hα : -1 / 2
         _ = _ := by ring
     linarith
   choose Cfun hCfun using hk_bound
-  refine ⟨Ci * Cw * ∑ k ∈ (range r).attach, Cfun k.1 k.2,
-    mul_pos (mul_pos hCi hCw) (sum_pos (fun k _ ↦ (hCfun k.1 k.2).1)
+  refine ⟨Ci * Cw * ∑ k ∈ (range r).attach, Cfun k.val k.property,
+    mul_pos (mul_pos hCi hCw) (sum_pos (fun k _ ↦ (hCfun k.val k.property).1)
       ⟨⟨0, Finset.mem_range.mpr (by omega)⟩, mem_attach _ _⟩), fun n hn ↦ ?_⟩
   have h1 : ∑ m ∈ range (n + 1), |cesaroWeight α β γ n r m| * ((m : ℝ) + 1) ^ (s + (r : ℝ) - 1) ≤
       Cw * ∑ k ∈ range r, ∑ m ∈ range (n + 1), ((n - m : ℕ) + 1 : ℝ) ^ (γ - 1 - (k : ℝ)) *
@@ -262,12 +264,13 @@ private lemma exists_pos_cesaro_weighted_sum_le {α β γ s : ℝ} (hα : -1 / 2
             ((m : ℝ) + 1) ^ (s - ((r - 1 - k : ℕ) : ℝ))) :=
         mul_le_mul (hinv n hn) h1 (sum_nonneg fun _ _ ↦ by positivity) (by positivity)
     _ = Ci * Cw * ∑ k ∈ (range r).attach, ((n : ℝ) ^ (-γ) * ∑ m ∈ range (n + 1),
-          ((n - m : ℕ) + 1 : ℝ) ^ (γ - 1 - (k.1 : ℝ)) *
-            ((m : ℝ) + 1) ^ (s - ((r - 1 - k.1 : ℕ) : ℝ))) := by
+          ((n - m : ℕ) + 1 : ℝ) ^ (γ - 1 - (k.val : ℝ)) *
+            ((m : ℝ) + 1) ^ (s - ((r - 1 - k.val : ℕ) : ℝ))) := by
         rw [← sum_attach (range r), mul_sum, mul_sum, mul_sum]
         exact sum_congr rfl fun _ _ ↦ by ring
-    _ ≤ Ci * Cw * ∑ k ∈ (range r).attach, Cfun k.1 k.2 * ((n : ℝ) ^ (s - γ) + 1) :=
-        mul_le_mul_of_nonneg_left (sum_le_sum fun k _ ↦ (hCfun k.1 k.2).2 n hn) (by positivity)
+    _ ≤ Ci * Cw * ∑ k ∈ (range r).attach, Cfun k.val k.property * ((n : ℝ) ^ (s - γ) + 1) :=
+        mul_le_mul_of_nonneg_left (sum_le_sum fun k _ ↦ (hCfun k.val k.property).2 n hn)
+            (by positivity)
     _ = _ := by rw [← sum_mul]; ring
 
 private lemma exists_pos_cesaro_r2_bnd_s {α β γ : ℝ} (hα : -1 / 2 < α) (hβ : -1 / 2 < β)
@@ -334,8 +337,8 @@ private lemma exists_pos_cesaro_r2_bnd_s {α β γ : ℝ} (hα : -1 / 2 < α) (h
             (ht2.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
       _ = _ := by ring
   choose Cfk hCfk using hk_bnd
-  refine ⟨Csw * Cjs * ∑ k ∈ (range s).attach, Cfk k.1 k.2,
-    mul_pos (mul_pos hCsw hCjs) (sum_pos (fun k _ ↦ (hCfk k.1 k.2).1)
+  refine ⟨Csw * Cjs * ∑ k ∈ (range s).attach, Cfk k.val k.property,
+    mul_pos (mul_pos hCsw hCjs) (sum_pos (fun k _ ↦ (hCfk k.val k.property).1)
       ⟨⟨0, Finset.mem_range.mpr (by omega)⟩, mem_attach _ _⟩),
     fun n A hn hA h4A θ hθ hAlo hAhi ↦ ?_⟩
   have hθ_pos : 0 < θ := lt_of_lt_of_le (inv_pos.mpr (Nat.cast_pos.mpr hn)) hθ.1
@@ -357,20 +360,20 @@ private lemma exists_pos_cesaro_r2_bnd_s {α β γ : ℝ} (hα : -1 / 2 < α) (h
               θ ^ (-(α + ((s + 1 : ℕ) : ℝ) + 1 / 2)))) :=
         mul_le_mul_of_nonneg_left (add_le_add hA_b hB_b) (by positivity)
     _ = Csw * Cjs * ∑ k ∈ (range s).attach, ((n : ℝ) ^ (-γ) * (((n - A : ℕ) + 1 : ℝ) ^
-          (γ - 1 - (k.1 : ℝ)) * ((A : ℝ) + 1) ^ (-((2 * s - 1 - k.1 : ℕ) : ℝ)) *
+          (γ - 1 - (k.val : ℝ)) * ((A : ℝ) + 1) ^ (-((2 * s - 1 - k.val : ℕ) : ℝ)) *
           (((A - 1 : ℕ) : ℝ) + 1) ^ (α + ((s + 1 : ℕ) : ℝ) - 1 / 2) *
           θ ^ (-(α + ((s + 1 : ℕ) : ℝ) + 1 / 2))) + (n : ℝ) ^ (-γ) *
-          (((n - (n - A) : ℕ) + 1 : ℝ) ^ (γ - 1 - (k.1 : ℝ)) *
-          (((n - A : ℕ) : ℝ) + 1) ^ (-((2 * s - 1 - k.1 : ℕ) : ℝ)) *
+          (((n - (n - A) : ℕ) + 1 : ℝ) ^ (γ - 1 - (k.val : ℝ)) *
+          (((n - A : ℕ) : ℝ) + 1) ^ (-((2 * s - 1 - k.val : ℕ) : ℝ)) *
           (((n - A - 1 : ℕ) : ℝ) + 1) ^ (α + ((s + 1 : ℕ) : ℝ) - 1 / 2) *
           θ ^ (-(α + ((s + 1 : ℕ) : ℝ) + 1 / 2)))) := by
         rw [mul_add, mul_sum, mul_sum, sum_mul, sum_mul, mul_sum, mul_sum, ← sum_add_distrib,
           ← sum_attach (range s), mul_sum]
         exact sum_congr rfl fun _ _ ↦ by ring
-    _ ≤ Csw * Cjs * ∑ k ∈ (range s).attach, Cfk k.1 k.2 *
+    _ ≤ Csw * Cjs * ∑ k ∈ (range s).attach, Cfk k.val k.property *
           ((n : ℝ) ^ (α + 1 / 2 - γ) * θ ^ (-(α + γ + 3 / 2)) + θ ^ (-(2 * α + 2))) :=
         mul_le_mul_of_nonneg_left (sum_le_sum fun k _ ↦
-          (hCfk k.1 k.2).2 n A hn hA h4A θ hθ_pos h1 hAlo hAhi) (by positivity)
+          (hCfk k.val k.property).2 n A hn hA h4A θ hθ_pos h1 hAlo hAhi) (by positivity)
     _ = _ := by rw [← sum_mul]; ring
 
 private lemma exists_pos_cesaro_r2_int {α β γ : ℝ} (hα : -1 / 2 < α) (hβ : -1 / 2 < β)
@@ -475,8 +478,8 @@ private lemma exists_pos_cesaro_r2_int {α β γ : ℝ} (hα : -1 / 2 < α) (hβ
             positivity
           linarith
   choose Cik hCik using hint_k
-  refine ⟨Ci * Cw * Cjr * ∑ k ∈ (range r).attach, Cik k.1 k.2,
-    mul_pos (mul_pos (mul_pos hCi hCw) hCjr) (sum_pos (fun k _ ↦ (hCik k.1 k.2).1)
+  refine ⟨Ci * Cw * Cjr * ∑ k ∈ (range r).attach, Cik k.val k.property,
+    mul_pos (mul_pos (mul_pos hCi hCw) hCjr) (sum_pos (fun k _ ↦ (hCik k.val k.property).1)
       ⟨⟨0, Finset.mem_range.mpr (by omega)⟩, mem_attach _ _⟩),
     fun n A hn hA h4A θ hθ hAlo ↦ ?_⟩
   have hθ_pos : 0 < θ := lt_of_lt_of_le (inv_pos.mpr (Nat.cast_pos.mpr hn)) hθ.1
@@ -516,14 +519,14 @@ private lemma exists_pos_cesaro_r2_int {α β γ : ℝ} (hα : -1 / 2 < α) (hβ
             ((m : ℝ) + 1) ^ (α + 1 / 2 - ((r - 1 - k : ℕ) : ℝ))) :=
         mul_le_mul (hinv n hn) hsum (abs_nonneg _) (by positivity)
     _ = Ci * Cw * Cjr * ∑ k ∈ (range r).attach, ((n : ℝ) ^ (-γ) * θ ^ (-(α + (r : ℝ) + 1 / 2)) *
-          ∑ m ∈ Finset.Ico A (n - A), ((n - m : ℕ) + 1 : ℝ) ^ (γ - 1 - (k.1 : ℝ)) *
-            ((m : ℝ) + 1) ^ (α + 1 / 2 - ((r - 1 - k.1 : ℕ) : ℝ))) := by
+          ∑ m ∈ Finset.Ico A (n - A), ((n - m : ℕ) + 1 : ℝ) ^ (γ - 1 - (k.val : ℝ)) *
+            ((m : ℝ) + 1) ^ (α + 1 / 2 - ((r - 1 - k.val : ℕ) : ℝ))) := by
         rw [← sum_attach (range r), mul_sum, mul_sum, mul_sum]
         exact sum_congr rfl fun _ _ ↦ by ring
-    _ ≤ Ci * Cw * Cjr * ∑ k ∈ (range r).attach, Cik k.1 k.2 *
+    _ ≤ Ci * Cw * Cjr * ∑ k ∈ (range r).attach, Cik k.val k.property *
           ((n : ℝ) ^ (α + 1 / 2 - γ) * θ ^ (-(α + γ + 3 / 2)) + θ ^ (-(2 * α + 2))) :=
         mul_le_mul_of_nonneg_left (sum_le_sum fun k _ ↦
-          (hCik k.1 k.2).2 n A hn hA h4A θ hθ_pos h1 hAlo) (by positivity)
+          (hCik k.val k.property).2 n A hn hA h4A θ hθ_pos h1 hAlo) (by positivity)
     _ = _ := by rw [← sum_mul]; ring
 
 private lemma exists_pos_cesaro_region2_le {α β γ : ℝ} (hα : -1 / 2 < α) (hβ : -1 / 2 < β)
@@ -562,8 +565,9 @@ private lemma exists_pos_cesaro_region2_le {α β γ : ℝ} (hα : -1 / 2 < α) 
   let Cpart1 : ℝ := Ci * Cw0 * Kγ * Ct * (1 + (2 * α + 2)⁻¹) * (6 : ℝ) ^ (2 * α + 2)
   let Cpart2 : ℝ := Ci * Cw0 * Cta * Kα * (1 + (γ + 1)⁻¹) * (9 : ℝ) ^ (γ + 1)
   let Cb0 : ℝ := Ci * Cw0 * Cj1 * (Ka0 + Kb0)
-  let Cbsum : ℝ := Ci * ∑ s ∈ (Finset.Ico 1 r).attach, Cbs s.1 s.2
-  have hCbsum_nn : 0 ≤ Cbsum := mul_nonneg hCi.le (sum_nonneg fun s _ ↦ (hCbs s.1 s.2).1.le)
+  let Cbsum : ℝ := Ci * ∑ s ∈ (Finset.Ico 1 r).attach, Cbs s.val s.property
+  have hCbsum_nn : 0 ≤ Cbsum :=
+      mul_nonneg hCi.le (sum_nonneg fun s _ ↦ (hCbs s.val s.property).1.le)
   let Ctot : ℝ := max CcaseA (Cpart1 + Cpart2 + Cb0 + Cbsum + Cint)
   refine ⟨Ctot, lt_of_lt_of_le (by positivity : 0 < CcaseA) (le_max_left _ _),
     fun n hn θ hθ ↦ ?_⟩
@@ -767,10 +771,10 @@ private lemma exists_pos_cesaro_region2_le {α β γ : ℝ} (hα : -1 / 2 < α) 
             mul_le_mul (hinv n hn) htri (by positivity) (by positivity)
         _ = Ci * ∑ s ∈ (Finset.Ico 1 r).attach, ((n : ℝ) ^ (-γ) * _) := by
             rw [← sum_attach (Finset.Ico 1 r), mul_assoc, mul_sum]
-        _ ≤ Ci * ∑ s ∈ (Finset.Ico 1 r).attach, Cbs s.1 s.2 *
+        _ ≤ Ci * ∑ s ∈ (Finset.Ico 1 r).attach, Cbs s.val s.property *
               ((n : ℝ) ^ (α + 1 / 2 - γ) * θ ^ (-(α + γ + 3 / 2)) + θ ^ (-(2 * α + 2))) :=
             mul_le_mul_of_nonneg_left (sum_le_sum fun s _ ↦
-              (hCbs s.1 s.2).2 n A hn hA1 h4A θ hθ hAlo hAhi) hCi.le
+              (hCbs s.val s.property).2 n A hn hA1 h4A θ hθ hAlo hAhi) hCi.le
         _ = _ := by rw [← sum_mul]; simp only [Cbsum]; ring
     have hp3_int := hInt n A hn hA1 h4A θ hθ hAlo
     have hab_tri : ∀ a b c d e f g : ℝ,

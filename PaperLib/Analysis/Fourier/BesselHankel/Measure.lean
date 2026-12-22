@@ -66,9 +66,9 @@ def posOrthantHomeomorph (N : ℕ) : (Fin N → PosHalfLine) ≃ₜ PosOrthant N
   left_inv _ := by ext j; rfl
   right_inv _ := by ext j; rfl
   continuous_toFun := ((EuclideanSpace.equiv (Fin N) ℝ).symm.continuous.comp
-    (continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j))).subtype_mk _
+    (continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply j))).subtype_mk _
   continuous_invFun := continuous_pi fun j ↦
-    ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val).subtype_mk _
+    ((EuclideanSpace.proj j).continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp] theorem posOrthantHomeomorph_apply_val {N : ℕ} (f : Fin N → PosHalfLine) (j : Fin N) :
     (posOrthantHomeomorph N f).val j = (f j).val := rfl
@@ -181,13 +181,13 @@ theorem besselMeasure1DSub_def (α : ℝ) :
 /-- Pushing forward `besselMeasure1DSub α` along `Subtype.val` recovers `besselMeasure1D α`. -/
 @[simp] theorem map_coe_besselMeasure1DSub (α : ℝ) :
     (besselMeasure1DSub α).map Subtype.val = besselMeasure1D α := by
-  rw [besselMeasure1DSub_def, map_comap_subtype_coe measurableSet_Ioi, besselMeasure1D_restrict_Ioi]
+  rw [besselMeasure1DSub_def, map_comap_subtypeVal measurableSet_Ioi, besselMeasure1D_restrict_Ioi]
 
 /-- Evaluation of `besselMeasure1DSub α` on a measurable set via image under `Subtype.val`. -/
 theorem besselMeasure1DSub_apply (α : ℝ) {s : Set PosHalfLine} (hs : MeasurableSet s) :
     besselMeasure1DSub α s = besselMeasure1D α (Subtype.val '' s) :=
   Measure.comap_apply _ Subtype.val_injective
-    (fun _ ht ↦ (MeasurableEmbedding.subtype_coe measurableSet_Ioi).measurableSet_image.mpr ht)
+    (fun _ ht ↦ (MeasurableEmbedding.subtypeVal measurableSet_Ioi).measurableSet_image.mpr ht)
     _ hs
 
 /-- Evaluation of `besselMeasure1DSub α` on a metric ball equals `besselMeasure1D α` on the
@@ -207,7 +207,7 @@ theorem lintegral_besselMeasure1DSub_eq_setLIntegral (α : ℝ) {f : ℝ → ℝ
     ∫⁻ x : PosHalfLine, f x.val ∂(besselMeasure1DSub α) =
       ∫⁻ x in Set.Ioi (0 : ℝ), ENNReal.ofReal (x ^ α) * f x := by
   rw [← lintegral_besselMeasure1D_eq_setLIntegral α hf, ← map_coe_besselMeasure1DSub α,
-    lintegral_map hf continuous_subtype_val.measurable]
+    lintegral_map hf continuous_subtypeVal.measurable]
 
 /-- Bochner integral against `besselMeasure1DSub α` as a set integral on `(0, ∞)`. -/
 theorem integral_besselMeasure1DSub_eq_setIntegral {E : Type*} [NormedAddCommGroup E]
@@ -215,7 +215,7 @@ theorem integral_besselMeasure1DSub_eq_setIntegral {E : Type*} [NormedAddCommGro
     ∫ x : PosHalfLine, f x.val ∂(besselMeasure1DSub α) =
       ∫ x in Set.Ioi (0 : ℝ), (x ^ α) • f x := by
   rw [← integral_besselMeasure1D_eq_setIntegral α f, ← map_coe_besselMeasure1DSub α]
-  exact ((MeasurableEmbedding.subtype_coe measurableSet_Ioi).integral_map f).symm
+  exact ((MeasurableEmbedding.subtypeVal measurableSet_Ioi).integral_map f).symm
 
 /-- `besselMeasure1D α` is locally finite on `ℝ` for `-1 < α`. -/
 theorem isLocallyFiniteMeasure_besselMeasure1D {α : ℝ} (hα : -1 < α) :

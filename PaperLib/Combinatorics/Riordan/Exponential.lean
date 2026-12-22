@@ -13,6 +13,11 @@ Theory of **exponential Riordan arrays** `[g, f]` over commutative `ℚ`-algebra
 Fundamental Theorem of Riordan Arrays (FTRA), the exponential Riordan group `ExpRiordanArray R`,
 Pascal's exponential array `[exp R, X]`, the modified Bessel exponential Riordan arrays `I₀` and
 `I₁ / x`, concrete `ℚ`-witnesses, and the `HasSum` bridge to `Complex.besselI`.
+
+## References
+
+* Paul Barry, *On the duals of the Fibonacci and Catalan-Fibonacci polynomials and Motzkin
+  paths*, arXiv:2101.10218 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,37 +84,15 @@ theorem expRiordanEntry_exp_X (n k : ℕ) :
     rw [← map_natCast (algebraMap ℚ R), ← map_mul, ← map_mul, hq, map_natCast]
   · rw [mul_zero, Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge hk), Nat.cast_zero]
 
-omit [Algebra ℚ R] in
-private lemma coeff_mul_subst_eq_sum_range (g : R⟦X⟧) {f : R⟦X⟧} (hf : constantCoeff f = 0)
-    (h : R⟦X⟧) (n : ℕ) :
-    coeff n (g * h.subst f) = ∑ k ∈ Finset.range (n + 1), coeff n (g * f ^ k) * coeff k h := by
-  rw [coeff_mul]
-  have hsub : ∀ m ≤ n,
-      coeff m (h.subst f) = ∑ k ∈ Finset.range (n + 1), coeff k h * coeff m (f ^ k) := by
-    intro m hm; rw [coeff_subst_eq_sum_range h hf m]
-    refine Finset.sum_subset (fun k hk ↦ Finset.mem_range.mpr
-      (lt_of_lt_of_le (Finset.mem_range.mp hk) (Nat.succ_le_succ hm))) fun k _ hk2 ↦ ?_
-    simp only [Finset.mem_range, not_lt] at hk2
-    rw [coeff_of_lt_order m (lt_of_lt_of_le (Nat.cast_lt.mpr (Nat.lt_of_succ_le hk2))
-      (le_order_pow_of_constantCoeff_eq_zero k hf)), smul_zero]
-  have hcalc : ∑ p ∈ Finset.antidiagonal n, coeff p.1 g * coeff p.2 (h.subst f) =
-      ∑ p ∈ Finset.antidiagonal n,
-        coeff p.1 g * ∑ k ∈ Finset.range (n + 1), coeff k h * coeff p.2 (f ^ k) :=
-    Finset.sum_congr rfl fun p hp ↦ by
-      rw [hsub p.2 (by have := Finset.mem_antidiagonal.mp hp; omega)]
-  rw [hcalc]; simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [coeff_mul, Finset.sum_mul]; refine Finset.sum_congr rfl fun p _ ↦ by ring
-
 /-- Unbundled Exponential FTRA on ordinary coefficients: summing `expRiordanEntry g f n k`
 against `(k! : R) * coeff k h` produces `(n! : R) * coeff n (g * h.subst f)`. -/
 theorem sum_expRiordanEntry_mul_coeff (g : R⟦X⟧) {f : R⟦X⟧} (hf : constantCoeff f = 0)
     (h : R⟦X⟧) (n : ℕ) :
     ∑ k ∈ Finset.range (n + 1), expRiordanEntry g f n k * ((k.factorial : R) * coeff k h) =
       (n.factorial : R) * coeff n (g * h.subst f) := by
-  rw [coeff_mul_subst_eq_sum_range g hf h n, Finset.mul_sum]
+  rw [coeff_mul_subst_eq_sum_range g h hf n, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [expRiordanEntry_def]
+  rw [expRiordanEntry_def, smul_eq_mul]
   have hk := natCast_factorial_mul_inv (R := R) k
   linear_combination (n.factorial : R) * coeff n (g * f ^ k) * coeff k h * hk
 
@@ -403,7 +386,7 @@ theorem leadPrincipal_def (D : ExpRiordanArray R) (n : ℕ) :
 
 /-- Entry evaluation for `Combinatorics.ExpRiordanArray.leadPrincipal`. -/
 @[simp, grind =] theorem leadPrincipal_apply (D : ExpRiordanArray R) (n : ℕ)
-    (i j : Fin (n + 1)) : D.leadPrincipal n i j = D.entry i.1 j.1 := by rfl
+    (i j : Fin (n + 1)) : D.leadPrincipal n i j = D.entry i.val j.val := by rfl
 
 /-! #### Exponential Fundamental Theorem of Riordan Arrays (FTRA) -/
 
@@ -440,17 +423,13 @@ section Group
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
-omit [Algebra ℚ R] in
-private theorem constantCoeff_subst_eq {φ ψ : R⟦X⟧} (hψ : PowerSeries.constantCoeff ψ = 0) :
-    PowerSeries.constantCoeff (φ.subst ψ) = PowerSeries.constantCoeff φ := by
-  simpa [PowerSeries.constantCoeff_eq] using
-    PowerSeries.constantCoeff_subst_of_constantCoeff_zero hψ φ
-
 /-- For `D = [g, f]`, `constantCoeff (g(f^{\langle -1 \rangle}))` is `g(0)`, hence a unit. -/
 theorem isUnit_constantCoeff_g_subst_inv (D : ExpRiordanArray R) :
     IsUnit (PowerSeries.constantCoeff
       (D.g.subst (D.f.substInvOfIsUnit D.isUnit_coeff_one_f))) := by
-  rw [constantCoeff_subst_eq (PowerSeries.constantCoeff_substInvOfIsUnit D.f _)]
+  rw [PowerSeries.constantCoeff_subst_of_constantCoeff_zero'
+    (PowerSeries.constantCoeff_substInvOfIsUnit D.f _)]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
   exact D.isUnit_constantCoeff_g
 
 /-- Identity element `[1, X]` of `Combinatorics.ExpRiordanArray R`. -/
@@ -482,7 +461,8 @@ noncomputable instance instMul : Mul (ExpRiordanArray R) where
   mul D₁ D₂ :=
     { g := D₁.g * D₂.g.subst D₁.f, f := D₂.f.subst D₁.f
       isUnit_constantCoeff_g := by
-        rw [map_mul, constantCoeff_subst_eq D₁.constantCoeff_f]
+        rw [map_mul, PowerSeries.constantCoeff_subst_of_constantCoeff_zero' D₁.constantCoeff_f]
+        simp only [Algebra.algebraMap_self, RingHom.id_apply]
         exact D₁.isUnit_constantCoeff_g.mul D₂.isUnit_constantCoeff_g
       constantCoeff_f :=
         PowerSeries.constantCoeff_subst_eq_zero D₁.constantCoeff_f D₂.f D₂.constantCoeff_f

@@ -29,6 +29,11 @@ Because addition and multiplication amplify approximation errors, dyadic regular
   `abs_mul_equiv`).
 - `BishopReal.equiv_of_eventually_abs_sub_le_nat_mul_halfPow`,
   `BishopReal.abs_seq_mul_sub_mul_le`: quantitative dyadic convergence bounds for products.
+
+## References
+
+* Douglas S. Bridges, *Monotone convergence theorems equivalent to Markov's principle*,
+  arXiv:2606.08863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

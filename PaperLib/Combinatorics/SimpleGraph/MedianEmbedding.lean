@@ -50,6 +50,10 @@ concrete positive and negative witnesses.
   `SimpleGraph.exists_embedding_hypercubeGraph_isMedianClosed_not_isMedianGraph`.
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Luka Podrug, *Horadam cubes*, arXiv:2410.03193 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +267,8 @@ theorem IsMedianGraph.exists_embedding_indexedHypercubeGraph_isMedianClosed
     have hskel : X.oneSkeleton.dist u w = G.dist u w :=
       congrArg (fun H : _root_.SimpleGraph V ↦ H.dist u w)
         (PaperLib.SimpleGraph.oneSkeleton_fourCycleSquareComplex G)
-    rw [← hskel, X.dist_eq_ncard_hyperplaneDiff hcat.1 hcat.2 hcat.3 hcat.4 v₀ u w,
+    rw [← hskel, X.dist_eq_ncard_hyperplaneDiff hcat.simplyConnected hcat.embeddedSquares
+        hcat.noSharedConsecutiveEdges hcat.threeSquareCyclesSpanCube v₀ u w,
       hammingDist, ← Set.ncard_coe_finset]
     congr 1
     ext H
@@ -274,11 +279,13 @@ theorem IsMedianGraph.exists_embedding_indexedHypercubeGraph_isMedianClosed
     rw [indexedHypercubeGraph_eq_hammingGraph, hammingGraph_adj_iff_hammingDist_eq_one,
       ← hdist u w, G.dist_eq_one_iff_adj]
   have hemb_inj : Function.Injective emb :=
-    X.hyperplaneEmbed_injective hcat.1 hcat.2 hcat.3 hcat.4 v₀
+    X.hyperplaneEmbed_injective hcat.simplyConnected hcat.embeddedSquares
+        hcat.noSharedConsecutiveEdges hcat.threeSquareCyclesSpanCube v₀
   let e : G ↪g indexedHypercubeGraph X.Hyperplane :=
     ⟨⟨emb, hemb_inj⟩, hadj_iff _ _⟩
   have hclosed : Subcube.IsMedianClosed (Set.range e) :=
-    X.isMedianClosed_range_hyperplaneEmbed hcat.1 hcat.2 hcat.3 hcat.4 v₀
+    X.isMedianClosed_range_hyperplaneEmbed hcat.simplyConnected hcat.embeddedSquares
+        hcat.noSharedConsecutiveEdges hcat.threeSquareCyclesSpanCube v₀
   exact ⟨X.Hyperplane, hfin_hyp, e, hclosed⟩
 
 /-- **Mulder Embedding Theorem (necessity, finite-dimensional hypercube)**: every finite median

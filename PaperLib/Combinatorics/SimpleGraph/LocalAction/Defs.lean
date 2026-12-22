@@ -42,6 +42,11 @@ neighborhoods, and locally-$L$ graph-group pairs $(\Gamma, G)$.
   `SimpleGraph.IsLocallyPerm.isRegularOfDegree`,
   `SimpleGraph.IsLocallyPerm.isPretransitive_dart_iff`,
   `SimpleGraph.IsLocallyPerm.isGroupSArcTransitive_one_iff`.
+
+## References
+
+* Đorđe Mitrović, Gabriel Verret, *On transitive permutation groups with exponential graph
+  growth*, arXiv:2508.12588 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,10 +155,12 @@ theorem isPreprimitive_inducedPermGroup_iff (G α : Type*) [Group G] [MulAction 
 /-- Conjugation isomorphism $G_u \simeq^* G_v$ between point stabilizers when $g \cdot u = v$. -/
 def stabilizerMulEquivOfSmul {G α : Type*} [Group G] [MulAction G α] {g : G} {u v : α}
     (h : g • u = v) : stabilizer G u ≃* stabilizer G v where
-  toFun s := ⟨g * s.1 * g⁻¹, by
-    rw [mem_stabilizer_iff, mul_smul, mul_smul, ← h, inv_smul_smul, mem_stabilizer_iff.mp s.2]⟩
-  invFun t := ⟨g⁻¹ * t.1 * g, by
-    rw [mem_stabilizer_iff, mul_smul, mul_smul, h, mem_stabilizer_iff.mp t.2, inv_smul_eq_iff, h]⟩
+  toFun s := ⟨g * s.val * g⁻¹, by
+    rw [mem_stabilizer_iff, mul_smul, mul_smul, ← h, inv_smul_smul, mem_stabilizer_iff.mp
+        s.property]⟩
+  invFun t := ⟨g⁻¹ * t.val * g, by
+    rw [mem_stabilizer_iff, mul_smul, mul_smul, h, mem_stabilizer_iff.mp t.property,
+        inv_smul_eq_iff, h]⟩
   left_inv s := Subtype.ext (by group)
   right_inv t := Subtype.ext (by group)
   map_mul' s₁ s₂ := Subtype.ext (by simp [mul_assoc])
@@ -162,7 +169,7 @@ def stabilizerMulEquivOfSmul {G α : Type*} [Group G] [MulAction G α] {g : G} {
 @[simp, grind =]
 lemma coe_stabilizerMulEquivOfSmul_apply {G α : Type*} [Group G] [MulAction G α] {g : G} {u v : α}
     (h : g • u = v) (s : stabilizer G u) :
-    (stabilizerMulEquivOfSmul h s : G) = g * s.1 * g⁻¹ :=
+    (stabilizerMulEquivOfSmul h s : G) = g * s.val * g⁻¹ :=
   rfl
 
 /-- Point stabilizers in the same orbit have equal `Nat.card`. -/
@@ -264,7 +271,7 @@ def toMulEquiv (e : PermIso L₁ L₂) : L₁ ≃* L₂ :=
 /-- Underlying permutation of `e.toMulEquiv g`. -/
 @[simp, grind =]
 lemma coe_toMulEquiv_apply (e : PermIso L₁ L₂) (g : L₁) :
-    (e.toMulEquiv g : Equiv.Perm β) = e.equiv.permCongr g.1 :=
+    (e.toMulEquiv g : Equiv.Perm β) = e.equiv.permCongr g.val :=
   rfl
 
 /-- Inverse of `e.toMulEquiv` agrees with `e.symm.toMulEquiv`. -/
@@ -272,9 +279,9 @@ lemma coe_toMulEquiv_apply (e : PermIso L₁ L₂) (g : L₁) :
 lemma toMulEquiv_symm (e : PermIso L₁ L₂) : e.toMulEquiv.symm = e.symm.toMulEquiv := by
   ext h x
   apply e.equiv.injective
-  have h1 : (e.toMulEquiv (e.toMulEquiv.symm h) : Equiv.Perm β) = h.1 :=
+  have h1 : (e.toMulEquiv (e.toMulEquiv.symm h) : Equiv.Perm β) = h.val :=
     congrArg Subtype.val (e.toMulEquiv.apply_symm_apply h)
-  have h2 : e.equiv.permCongr (e.toMulEquiv.symm h).1 (e.equiv x) = h.1 (e.equiv x) := by
+  have h2 : e.equiv.permCongr (e.toMulEquiv.symm h).val (e.equiv x) = h.val (e.equiv x) := by
     rw [← coe_toMulEquiv_apply, h1]
   simpa [Equiv.permCongr_apply] using h2
 
@@ -283,7 +290,7 @@ $e(g \cdot x) = \varphi(g) \cdot e(x)$. -/
 @[simp, grind =]
 theorem equiv_smul (e : PermIso L₁ L₂) (g : L₁) (x : α) :
     e.equiv (g • x) = e.toMulEquiv g • e.equiv x := by
-  change e.equiv (g.1 x) = (e.toMulEquiv g : Equiv.Perm β) (e.equiv x)
+  change e.equiv (g.val x) = (e.toMulEquiv g : Equiv.Perm β) (e.equiv x)
   simp
 
 /-- Construct a `PermIso` from a bijection $e : \alpha \simeq \beta$, a group isomorphism
@@ -292,19 +299,19 @@ def ofMulEquiv (e : α ≃ β) (φ : L₁ ≃* L₂)
     (heq : ∀ (g : L₁) (x : α), e (g • x) = φ g • e x) : PermIso L₁ L₂ where
   equiv := e
   map_eq := by
-    have hperm : ∀ g : L₁, e.permCongrHom g.1 = (φ g).1 := fun g ↦ by
+    have hperm : ∀ g : L₁, e.permCongrHom g.val = (φ g).val := fun g ↦ by
       ext y
-      change e (g • e.symm y) = (φ g).1 y
+      change e (g • e.symm y) = (φ g).val y
       exact (heq g (e.symm y)).trans (by
-        change (φ g).1 (e (e.symm y)) = (φ g).1 y
+        change (φ g).val (e (e.symm y)) = (φ g).val y
         rw [e.apply_symm_apply])
     ext τ
     simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom]
     refine ⟨?_, fun hτ ↦ ?_⟩
     · rintro ⟨σ, hσ, rfl⟩
       rw [hperm ⟨σ, hσ⟩]
-      exact (φ ⟨σ, hσ⟩).2
-    · refine ⟨(φ.symm ⟨τ, hτ⟩).1, (φ.symm ⟨τ, hτ⟩).2, ?_⟩
+      exact (φ ⟨σ, hσ⟩).property
+    · refine ⟨(φ.symm ⟨τ, hτ⟩).val, (φ.symm ⟨τ, hτ⟩).property, ?_⟩
       rw [hperm (φ.symm ⟨τ, hτ⟩), φ.apply_symm_apply]
 
 /-- Underlying equivalence of `PermIso.ofMulEquiv`. -/
@@ -470,10 +477,10 @@ instance instMulActionIsoDart (Γ : SimpleGraph V) : MulAction (Γ ≃g Γ) Γ.D
 neighbor set $\Gamma.\mathrm{neighborSet}\, v$. -/
 instance instMulActionStabilizerNeighborSet (Γ : SimpleGraph V) (G : Subgroup (Γ ≃g Γ)) (v : V) :
     MulAction (MulAction.stabilizer G v) (Γ.neighborSet v) where
-  smul g w := ⟨g.1.1 w.1, by
-    let φ : Γ ≃g Γ := g.1.1
-    have hv : φ v = v := g.2
-    have hadj : Γ.Adj (φ v) (φ w.1) := φ.map_adj_iff.mpr w.2
+  smul g w := ⟨g.val.val w.val, by
+    let φ : Γ ≃g Γ := g.val.val
+    have hv : φ v = v := g.property
+    have hadj : Γ.Adj (φ v) (φ w.val) := φ.map_adj_iff.mpr w.property
     rw [hv] at hadj
     exact hadj⟩
   one_smul _ := Subtype.ext rfl
@@ -494,13 +501,13 @@ lemma iso_smul_dart_snd (φ : Γ ≃g Γ) (d : Γ.Dart) : (φ • d).snd = φ d.
 /-- Tail vertex of a dart acted on by an element of a subgroup $G \le (\Gamma \simeq_g \Gamma)$. -/
 @[simp, grind =]
 lemma subgroup_smul_dart_fst {G : Subgroup (Γ ≃g Γ)} (g : G) (d : Γ.Dart) :
-    (g • d).fst = g.1 d.fst :=
+    (g • d).fst = g.val d.fst :=
   rfl
 
 /-- Head vertex of a dart acted on by an element of a subgroup $G \le (\Gamma \simeq_g \Gamma)$. -/
 @[simp, grind =]
 lemma subgroup_smul_dart_snd {G : Subgroup (Γ ≃g Γ)} (g : G) (d : Γ.Dart) :
-    (g • d).snd = g.1 d.snd :=
+    (g • d).snd = g.val d.snd :=
   rfl
 
 /-- Reversal of a dart commutes with the automorphism action. -/
@@ -518,7 +525,7 @@ lemma subgroup_smul_dart_symm {G : Subgroup (Γ ≃g Γ)} (g : G) (d : Γ.Dart) 
 @[simp, grind =]
 lemma coe_stabilizer_smul_neighborSet {G : Subgroup (Γ ≃g Γ)} {v : V}
     (g : MulAction.stabilizer G v) (w : Γ.neighborSet v) :
-    ((g • w : Γ.neighborSet v) : V) = g.1.1 w.1 :=
+    ((g • w : Γ.neighborSet v) : V) = g.val.val w.val :=
   rfl
 
 /-- The **local action** $G_v^{\Gamma(v)} \le \mathrm{Perm}(\Gamma(v))$ of an automorphism subgroup
@@ -545,16 +552,16 @@ lemma mem_localPermGroup_iff {G : Subgroup (Γ ≃g Γ)} {v : V}
 /-- Equivalence $\Gamma(u) \simeq \Gamma(v)$ induced by $g \in G$ satisfying $g \cdot u = v$. -/
 def neighborSetEquivOfSmul {G : Subgroup (Γ ≃g Γ)} {g : G} {u v : V} (h : g • u = v) :
     Γ.neighborSet u ≃ Γ.neighborSet v where
-  toFun w := ⟨g.1 w.1, by
-    have hu : g.1 u = v := h
-    have hadj : Γ.Adj (g.1 u) (g.1 w.1) := g.1.map_adj_iff.mpr w.2
+  toFun w := ⟨g.val w.val, by
+    have hu : g.val u = v := h
+    have hadj : Γ.Adj (g.val u) (g.val w.val) := g.val.map_adj_iff.mpr w.property
     rwa [Γ.mem_neighborSet, ← hu]⟩
-  invFun w := ⟨g.1.symm w.1, by
-    have hv : g.1.symm v = u := g.1.symm_apply_eq.mpr h.symm
-    have hadj : Γ.Adj (g.1.symm v) (g.1.symm w.1) := g.1.symm.map_adj_iff.mpr w.2
+  invFun w := ⟨g.val.symm w.val, by
+    have hv : g.val.symm v = u := g.val.symm_apply_eq.mpr h.symm
+    have hadj : Γ.Adj (g.val.symm v) (g.val.symm w.val) := g.val.symm.map_adj_iff.mpr w.property
     rwa [Γ.mem_neighborSet, ← hv]⟩
-  left_inv w := Subtype.ext (g.1.symm_apply_apply w.1)
-  right_inv w := Subtype.ext (g.1.apply_symm_apply w.1)
+  left_inv w := Subtype.ext (g.val.symm_apply_apply w.val)
+  right_inv w := Subtype.ext (g.val.apply_symm_apply w.val)
 
 /-- Explicit permutation isomorphism $G_u^{\Gamma(u)} \simeq_{\mathrm{perm}} G_v^{\Gamma(v)}$
 induced by an element $g \in G$ sending $u$ to $v$. -/
@@ -562,14 +569,14 @@ def localPermGroupPermIsoOfSmul {G : Subgroup (Γ ≃g Γ)} {g : G} {u v : V} (h
     Equiv.Perm.PermIso (Γ.localPermGroup G u) (Γ.localPermGroup G v) :=
   Equiv.Perm.PermIso.inducedPermGroupOfSurjective (neighborSetEquivOfSmul h)
     (MulAction.stabilizerMulEquivOfSmul h).surjective fun s w ↦ Subtype.ext <| by
-      change g.1 (s.1.1 w.1) = (g.1 * s.1.1 * g.1⁻¹) (g.1 w.1)
+      change g.val (s.val.val w.val) = (g.val * s.val.val * g.val⁻¹) (g.val w.val)
       simp only [RelIso.coe_mul, Function.comp_apply, RelIso.inv_apply_self]
 
 /-- Underlying neighbor-set action of `localPermGroupPermIsoOfSmul`. -/
 @[simp, grind =]
 lemma coe_localPermGroupPermIsoOfSmul_equiv_apply {G : Subgroup (Γ ≃g Γ)} {g : G} {u v : V}
     (h : g • u = v) (w : Γ.neighborSet u) :
-    ((localPermGroupPermIsoOfSmul h).equiv w : V) = g.1 w.1 :=
+    ((localPermGroupPermIsoOfSmul h).equiv w : V) = g.val w.val :=
   rfl
 
 /-- When $G \le (\Gamma \simeq_g \Gamma)$ acts pretransitively on $V$, the local actions
@@ -584,20 +591,20 @@ theorem isPermIso_localPermGroup_of_isPretransitive (Γ : SimpleGraph V) (G : Su
 stabilizers along a graph isomorphism $e : \Gamma \simeq_g \Gamma'$. -/
 def Iso.stabilizerMulEquiv (e : Γ ≃g Γ') (G : Subgroup (Γ ≃g Γ)) (v : V) :
     MulAction.stabilizer G v ≃* MulAction.stabilizer (G.map e.autCongr.toMonoidHom) (e v) where
-  toFun s := ⟨⟨e.autCongr s.1.1, s.1.1, s.1.2, rfl⟩, by
-    change e.autCongr s.1.1 (e v) = e v
-    have hv : s.1.1 v = v := s.2
+  toFun s := ⟨⟨e.autCongr s.val.val, s.val.val, s.val.property, rfl⟩, by
+    change e.autCongr s.val.val (e v) = e v
+    have hv : s.val.val v = v := s.property
     simp [Iso.autCongr_apply, hv]⟩
-  invFun t := ⟨⟨e.autCongr.symm t.1.1, by
-      obtain ⟨φ, hφ, hEq⟩ := Subgroup.mem_map.mp t.1.2
-      have hsymm : e.autCongr.symm t.1.1 = φ := e.autCongr.symm_apply_eq.mpr hEq.symm
+  invFun t := ⟨⟨e.autCongr.symm t.val.val, by
+      obtain ⟨φ, hφ, hEq⟩ := Subgroup.mem_map.mp t.val.property
+      have hsymm : e.autCongr.symm t.val.val = φ := e.autCongr.symm_apply_eq.mpr hEq.symm
       rwa [hsymm]⟩, by
-    change e.symm (t.1.1 (e v)) = v
-    have htv : t.1.1 (e v) = e v := t.2
+    change e.symm (t.val.val (e v)) = v
+    have htv : t.val.val (e v) = e v := t.property
     rw [htv, e.symm_apply_apply]⟩
-  left_inv s := Subtype.ext (Subtype.ext (e.autCongr.symm_apply_apply s.1.1))
-  right_inv t := Subtype.ext (Subtype.ext (e.autCongr.apply_symm_apply t.1.1))
-  map_mul' s₁ s₂ := Subtype.ext (Subtype.ext (map_mul e.autCongr s₁.1.1 s₂.1.1))
+  left_inv s := Subtype.ext (Subtype.ext (e.autCongr.symm_apply_apply s.val.val))
+  right_inv t := Subtype.ext (Subtype.ext (e.autCongr.apply_symm_apply t.val.val))
+  map_mul' s₁ s₂ := Subtype.ext (Subtype.ext (map_mul e.autCongr s₁.val.val s₂.val.val))
 
 /-- Stabilizer `Nat.card` is preserved under graph isomorphism `e : Γ ≃g Γ'`. -/
 theorem Iso.natCard_stabilizer_map_autCongr (e : Γ ≃g Γ') (G : Subgroup (Γ ≃g Γ)) (v : V) :
@@ -612,7 +619,7 @@ def Iso.localPermGroupPermIso (e : Γ ≃g Γ') (G : Subgroup (Γ ≃g Γ)) (v :
       (Γ'.localPermGroup (G.map e.autCongr.toMonoidHom) (e v)) :=
   Equiv.Perm.PermIso.inducedPermGroupOfSurjective (e.mapNeighborSet v)
     (e.stabilizerMulEquiv G v).surjective fun s w ↦ Subtype.ext <| by
-      change e (s.1.1 w.1) = e.autCongr s.1.1 (e w.1)
+      change e (s.val.val w.val) = e.autCongr s.val.val (e w.val)
       simp [Iso.autCongr_apply]
 
 /-- A graph-group pair $(\Gamma, G)$ is **locally-$L$** (for $L \le \mathrm{Perm}(\Omega)$) if
@@ -688,16 +695,16 @@ theorem Iso.isLocallyPerm_map_autCongr_iff (e : Γ ≃g Γ') (G : Subgroup (Γ �
   refine ⟨fun ⟨hc', ht', hall'⟩ ↦ ⟨(connected_congr_iso e).mpr hc', ⟨fun u v ↦ ?_⟩, fun v ↦ ?_⟩,
     fun ⟨hc, ht, hall⟩ ↦ ⟨(connected_congr_iso e).mp hc, ⟨fun w₁ w₂ ↦ ?_⟩, fun w ↦ ?_⟩⟩
   · obtain ⟨g', hg'⟩ := ht'.exists_smul_eq (e u) (e v)
-    obtain ⟨φ, hφ, hEq⟩ := Subgroup.mem_map.mp g'.2
+    obtain ⟨φ, hφ, hEq⟩ := Subgroup.mem_map.mp g'.property
     refine ⟨⟨φ, hφ⟩, e.injective ?_⟩
-    have h1 : g'.1 (e u) = e v := hg'
+    have h1 : g'.val (e u) = e v := hg'
     rw [← hEq, MulEquiv.coe_toMonoidHom, Iso.autCongr_apply, e.symm_apply_apply] at h1
     exact h1
   · exact Equiv.Perm.IsPermIso.trans ⟨e.localPermGroupPermIso G v⟩ (hall' (e v))
   · obtain ⟨g, hg⟩ := ht.exists_smul_eq (e.symm w₁) (e.symm w₂)
-    refine ⟨⟨e.autCongr g.1, g.1, g.2, rfl⟩, ?_⟩
-    have h1 : g.1 (e.symm w₁) = e.symm w₂ := hg
-    change e (g.1 (e.symm w₁)) = w₂
+    refine ⟨⟨e.autCongr g.val, g.val, g.property, rfl⟩, ?_⟩
+    have h1 : g.val (e.symm w₁) = e.symm w₂ := hg
+    change e (g.val (e.symm w₁)) = w₂
     rw [h1, e.apply_symm_apply]
   · obtain ⟨v, rfl⟩ := e.surjective w
     exact Equiv.Perm.IsPermIso.trans ⟨(e.localPermGroupPermIso G v).symm⟩ (hall v)
@@ -733,10 +740,10 @@ theorem IsLocallyPerm.isPretransitive_dart_iff {G : Subgroup (Γ ≃g Γ)}
     refine ⟨fun w₁ w₂ ↦ ?_⟩
     obtain ⟨g, hg⟩ := hdart.exists_smul_eq (Γ.dartOfNeighborSet v₀ w₁) (Γ.dartOfNeighborSet v₀ w₂)
     have hgv₀ : g • v₀ = v₀ := by
-      change g.1 (Γ.dartOfNeighborSet v₀ w₁).fst = (Γ.dartOfNeighborSet v₀ w₂).fst
+      change g.val (Γ.dartOfNeighborSet v₀ w₁).fst = (Γ.dartOfNeighborSet v₀ w₂).fst
       rw [← subgroup_smul_dart_fst, hg]
     refine ⟨⟨g, hgv₀⟩, Subtype.ext ?_⟩
-    change g.1 (Γ.dartOfNeighborSet v₀ w₁).snd = (Γ.dartOfNeighborSet v₀ w₂).snd
+    change g.val (Γ.dartOfNeighborSet v₀ w₁).snd = (Γ.dartOfNeighborSet v₀ w₂).snd
     rw [← subgroup_smul_dart_snd, hg]
   · have := h.isPretransitive
     obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G d₁.fst d₂.fst
@@ -745,11 +752,11 @@ theorem IsLocallyPerm.isPretransitive_dart_iff {G : Subgroup (Γ ≃g Γ)}
     let w₁ : Γ.neighborSet v := ⟨(g • d₁).snd, (Γ.mem_neighborSet v _).mpr (hg_fst ▸ (g • d₁).adj)⟩
     let w₂ : Γ.neighborSet v := ⟨d₂.snd, (Γ.mem_neighborSet v _).mpr d₂.adj⟩
     obtain ⟨s, hs⟩ := ((hloc_tr v).mpr hL).exists_smul_eq w₁ w₂
-    refine ⟨s.1 * g, Dart.ext _ _ (Prod.ext ?_ ?_)⟩
-    · change s.1.1 (g • d₁).fst = v
+    refine ⟨s.val * g, Dart.ext _ _ (Prod.ext ?_ ?_)⟩
+    · change s.val.val (g • d₁).fst = v
       rw [hg_fst]
-      exact s.2
-    · change ((s • w₁ : Γ.neighborSet v) : V) = w₂.1
+      exact s.property
+    · change ((s • w₁ : Γ.neighborSet v) : V) = w₂.val
       rw [hs]
 
 /-- On a nonempty permutation domain $\Omega$, a locally-$L$ pair $(\Gamma, G)$ is
@@ -769,8 +776,8 @@ theorem IsLocallyPerm.isGroupSArcTransitive_one_iff [Nonempty Ω] {G : Subgroup 
   · obtain ⟨v₀⟩ := h.connected.nonempty
     obtain ⟨e⟩ := h.isPermIso_localPermGroup v₀
     let w₀ : Γ.neighborSet v₀ := e.equiv.symm (Classical.arbitrary Ω)
-    exact ⟨SArc.mk (fun i ↦ if (i : ℕ) = 0 then v₀ else w₀.1)
-      ⟨fun i ↦ match i with | ⟨0, _⟩ => w₀.2, fun _ _ hij ↦ by omega⟩⟩
+    exact ⟨SArc.mk (fun i ↦ if (i : ℕ) = 0 then v₀ else w₀.val)
+      ⟨fun i ↦ match i with | ⟨0, _⟩ => w₀.property, fun _ _ hij ↦ by omega⟩⟩
   · refine ⟨fun γ₁ γ₂ ↦ ?_⟩
     let d₁ : Γ.Dart := ⟨(γ₁ 0, γ₁ 1), γ₁.adj_castSucc_succ 0⟩
     let d₂ : Γ.Dart := ⟨(γ₂ 0, γ₂ 1), γ₂.adj_castSucc_succ 0⟩

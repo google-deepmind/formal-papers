@@ -54,6 +54,12 @@ separable and partially separable optimization:
   `PaperLib.Optimization.ddgCrossResidual_eq_zero_of_forall_not_mem_both`,
   `PaperLib.Optimization.exists_block_mem_of_ddgCrossResidual_ne_zero`,
   `PaperLib.Optimization.ddgCrossResidual_eq_zero_of_pairwiseDisjoint`.
+
+## References
+
+* Maojiang Tian, Minyang Chen, Wei Du, Yang Tang, Yaochu Jin, et al., *A Composite Decomposition
+  Method for Large-Scale Global Optimization*, arXiv:2403.01192 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

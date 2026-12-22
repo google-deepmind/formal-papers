@@ -6,6 +6,7 @@ public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProgressionFourier
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneCurveBridge
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneIntersection
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProjectiveHypersurface.SchwartzZippel
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
@@ -137,27 +138,6 @@ private lemma sum_stdAddChar_zero_of_totalDegree_eq_one {p : ℕ} [Fact p.Prime]
   have h0 := ZMod.sum_stdAddChar_mul (N := p) (1 : ZMod p)
   simp only [one_mul, one_ne_zero, ↓reduceIte] at h0
   exact h0
-
-private lemma totalDegree_linearSubst_le {R σ : Type*} [CommSemiring R] [Fintype σ]
-    (M : Matrix σ σ R) (P : MvPolynomial σ R) :
-    (linearSubst M P).totalDegree ≤ P.totalDegree := by
-  classical
-  conv_lhs => rw [P.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
-  have htot := le_totalDegree hs
-  have hlin (i : σ) : (∑ j, C (M i j) * X j).totalDegree ≤ 1 :=
-    (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ ↦
-      (isHomogeneous_C_mul_X (M i j) j).totalDegree_le)
-  rw [linearSubst_eq_aeval, aeval_monomial, algebraMap_eq]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  refine (totalDegree_finsetProd _ _).trans ?_
-  refine (Finset.sum_le_sum (f := fun i ↦ ((∑ j, C (M i j) * X j) ^ s i).totalDegree)
-    fun i _ ↦ totalDegree_pow _ _).trans ?_
-  calc ∑ i ∈ s.support, s i * (∑ j, C (M i j) * X j).totalDegree
-      ≤ ∑ i ∈ s.support, s i * 1 := Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_left _ (hlin i)
-    _ = s.sum fun _ e ↦ e := by simp [Finsupp.sum]
-    _ ≤ P.totalDegree := htot
 
 /-- Invertible linear coordinate change reduces any nonzero frequency `(b₁, b₂)` to `(1, 0)`. -/
 private lemma exists_linearSubst_phase_one_zero {p : ℕ} [Fact p.Prime]
@@ -460,18 +440,18 @@ private lemma affineHypersurfaceCard_le_sq_of_not_isAbsolutelyIrreducible {p : �
       (IsRelPrime.finite_commonAffineZeros L hrel).to_subtype
     let incl : {x : Fin 2 → ZMod p // eval (ι ∘ x) h = 0} →
         {y : Fin 2 → L // aeval y h' = 0 ∧ aeval y (Φ h') = 0} := fun x ↦
-      ⟨ι ∘ x.1, by
-        have hx' : eval (ι ∘ x.1) h' = 0 := by
-          dsimp only [h']; rw [map_mul, x.2, mul_zero]
+      ⟨ι ∘ x.val, by
+        have hx' : eval (ι ∘ x.val) h' = 0 := by
+          dsimp only [h']; rw [map_mul, x.property, mul_zero]
         refine ⟨by simpa [aeval_eq_eval] using hx', ?_⟩
         rw [aeval_eq_eval, hΦ_eq, eval_map]
-        have hcomp : φ ∘ (ι ∘ x.1) = ι ∘ x.1 := funext fun i ↦ by
-          change (ι (x.1 i)) ^ p = ι (x.1 i)
+        have hcomp : φ ∘ (ι ∘ x.val) = ι ∘ x.val := funext fun i ↦ by
+          change (ι (x.val i)) ^ p = ι (x.val i)
           rw [← map_pow, ZMod.pow_card]
         rw [← hcomp]
-        have hhom : eval₂ φ (φ ∘ (ι ∘ x.1)) h' = φ (eval (ι ∘ x.1) h') := by
+        have hhom : eval₂ φ (φ ∘ (ι ∘ x.val)) h' = φ (eval (ι ∘ x.val) h') := by
           rw [← eval₂_id]
-          have h := (h'.hom_eval₂ (RingHom.id L) φ (ι ∘ x.1)).symm
+          have h := (h'.hom_eval₂ (RingHom.id L) φ (ι ∘ x.val)).symm
           rw [RingHom.comp_id] at h
           exact h
         rw [hhom, hx', map_zero]⟩

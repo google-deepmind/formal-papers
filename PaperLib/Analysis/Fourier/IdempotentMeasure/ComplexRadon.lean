@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.VectorMeasure.RegularSubmodule
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Signed
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
@@ -314,7 +315,7 @@ instance isFiniteMeasure_totalVariationMeasure (μ : StrongDual ℂ C(X, ℂ)) :
 /-- The total-variation Borel measure `|μ|` of a bounded linear functional is regular. -/
 instance regular_totalVariationMeasure (μ : StrongDual ℂ C(X, ℂ)) :
     (totalVariationMeasure μ).Regular :=
-  VectorMeasure.mem_regularSubmodule.mp (toDualLinearIsometryEquiv.symm μ).2
+  VectorMeasure.mem_regularSubmodule.mp (toDualLinearIsometryEquiv.symm μ).property
 
 /-- The operator norm of `μ : StrongDual ℂ C(X, ℂ)` equals the total mass `|μ|(X)`. -/
 theorem real_totalVariationMeasure_univ (μ : StrongDual ℂ C(X, ℂ)) :
@@ -372,12 +373,12 @@ theorem norm_apply_le_integral_norm (μ : StrongDual ℂ C(X, ℂ)) (f : C(X, �
   LinearMap.mkContinuous
     { toFun f := ∫ x, f x * h x ∂ρ
       map_add' f g := by
-        simp_rw [ContinuousMap.add_apply, add_mul]
+        simp_rw [add_apply, add_mul]
         exact integral_add (hh.bdd_mul f.continuous.aestronglyMeasurable
           (ae_of_all _ f.norm_coe_le_norm))
           (hh.bdd_mul g.continuous.aestronglyMeasurable (ae_of_all _ g.norm_coe_le_norm))
       map_smul' c f := by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul,
+        simp only [smul_apply, smul_eq_mul, mul_assoc, integral_const_mul,
           RingHom.id_apply] }
     (∫ x, ‖h x‖ ∂ρ) fun f ↦ by
       calc ‖∫ x, f x * h x ∂ρ‖ ≤ ∫ x, ‖f x * h x‖ ∂ρ := norm_integral_le_integral_norm _
@@ -542,7 +543,7 @@ theorem totalVariationMeasure_le_of_mem_closure {S : Set (WeakDual ℂ C(X, ℂ)
     totalVariationMeasure (WeakDual.toStrongDual ν) ≤ ρ := by
   refine totalVariationMeasure_le_of_forall_norm_le _ ρ fun f ↦ ?_
   have hclosed : IsClosed {ψ : WeakDual ℂ C(X, ℂ) | ‖ψ f‖ ≤ ∫ x, ‖f x‖ ∂ρ} :=
-    isClosed_le (WeakDual.eval_continuous f).norm continuous_const
+    isClosed_le (WeakDual.continuous_eval continuous_id f).norm continuous_const
   refine closure_minimal (fun σ hσ ↦ ?_) hclosed hν
   exact (norm_apply_le_integral_norm (WeakDual.toStrongDual σ) f).trans
     (integral_mono_measure (hS σ hσ) (ae_of_all _ fun _ ↦ norm_nonneg _) (f.integrable ρ).norm)

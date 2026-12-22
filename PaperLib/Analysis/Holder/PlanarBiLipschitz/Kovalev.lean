@@ -12,7 +12,6 @@ import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 
 /-!
 # Kovalev's Planar Extension Pillars and Standard Corollaries
-
 This module declares Kovalev's planar bi-Lipschitz and injective Lipschitz extension pillars on
 `EuclideanSpace ℝ (Fin 2)` together with isometric, anisotropic-linear, and vertical-shear base
 cases, hypothesis-sharpness counterexamples, Jordan domain homeomorphism machinery, and
@@ -82,7 +81,8 @@ bi-Lipschitz curves:
   221–266, DOI `10.1515/acv-2012-0013`.
 - P. Tukia, *The planar Schönflies theorem for Lipschitz maps*, Ann. Acad. Sci. Fenn. Math. 5
   (1980), 49–72, DOI `10.5186/aasfm.1980.0529`.
--/
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (CC BY 4.0). -/
 
 public section
 
@@ -878,8 +878,8 @@ theorem disk_jordanDomain_homeomorph_of_continuousOn_injOn
         Subtype.ext h
       continuous_toFun := (hF_cont.mono ball_subset_closedBall).domRestrict.codRestrict _
       continuous_invFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp (eClosed.symm.continuous.comp
-          (continuous_subtype_val.subtype_mk _))) heCl_mem }
+        (continuous_subtypeVal.comp (eClosed.symm.continuous.comp
+          (continuous_subtypeVal.subtype_mk _))) heCl_mem }
   have hΩ_open : IsOpen Ω := by
     change IsOpen (TauCeti.filledHull K \ K)
     rw [← hK_jc.interior_filledHull]

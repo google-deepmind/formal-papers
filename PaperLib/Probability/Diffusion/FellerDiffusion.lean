@@ -3,9 +3,10 @@ module
 public import PaperLib.Probability.Diffusion.FellerOperator
 public import PaperLib.Probability.MarkovProcess.FellerStrongMarkov
 
-import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.Filtration.Natural
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # One-Dimensional Feller Diffusions and Optional Stopping
@@ -16,12 +17,10 @@ continuous-time optional
 stopping theory, exit-time second-moment and exit-probability estimates, unbounded scale-function
 $L^1$ martingale expectation, shift invariance, and base-case / sharpness witnesses:
 
-1. **Canonical continuous-path filtration and bounded optional stopping**:
+1. **Canonical continuous-path filtration and hitting-time stopping times**:
    `ProbabilityTheory.pathFiltration` (natural filtration of coordinate evaluations on
-   `C(ℝ≥0, S)`), `ProbabilityTheory.isStoppingTime_firstHittingTime`,
-   `ProbabilityTheory.isStoppingTime_clamped_firstHittingTime`, and
-   `ProbabilityTheory.integral_stopped_martingale_eq_zero` via dyadic right-approximation and
-   dominated convergence.
+   `C(ℝ≥0, S)`), `ProbabilityTheory.isStoppingTime_hittingAfter`, and
+   `ProbabilityTheory.isStoppingTime_clamped_hittingAfter`.
 2. **One-dimensional Feller diffusion law families (`IsFellerDiffusion`)**:
    a Feller path-law family `P : ℝ → Measure C(ℝ≥0, ℝ)` solving the bounded `HasFellerGen u v`
    martingale problem on `pathFiltration ℝ`, together with `IsFellerDiffusion.integral_stopped_eq`,
@@ -39,9 +38,8 @@ $L^1$ martingale expectation, shift invariance, and base-case / sharpness witnes
 * `ProbabilityTheory.pathFiltration`, `ProbabilityTheory.pathFiltration_def`,
   `ProbabilityTheory.measurable_eval_pathFiltration`,
   `ProbabilityTheory.measurable_pathStop_pathFiltration`,
-  `ProbabilityTheory.isStoppingTime_firstHittingTime`,
-  `ProbabilityTheory.isStoppingTime_clamped_firstHittingTime`,
-  `ProbabilityTheory.integral_stopped_martingale_eq_zero`.
+  `ProbabilityTheory.isStoppingTime_hittingAfter`,
+  `ProbabilityTheory.isStoppingTime_clamped_hittingAfter`.
 * `ProbabilityTheory.IsFellerDiffusion`, `ProbabilityTheory.isFellerDiffusion_iff`,
   `ProbabilityTheory.IsFellerDiffusion.isFellerPathLawFamily`,
   `ProbabilityTheory.IsFellerDiffusion.isMarkovPathLawFamily`,
@@ -104,105 +102,35 @@ theorem measurable_pathStop_pathFiltration {S : Type*} [TopologicalSpace S]
     ((pathFiltration S).mono (min_le_right s t)) le_rfl
 
 /-- For a closed set `F ⊆ S` on a second-countable metrizable Borel space `S`, the first hitting
-time `firstHittingTime F` (viewed in `WithTop ℝ≥0`) is a `pathFiltration S`-stopping time. -/
-theorem isStoppingTime_firstHittingTime {S : Type*} [TopologicalSpace S]
+time `ω ↦ Function.hittingAfter (⇑ω) F 0` (viewed in `WithTop ℝ≥0`) is a
+`pathFiltration S`-stopping time. -/
+theorem isStoppingTime_hittingAfter {S : Type*} [TopologicalSpace S]
     [SecondCountableTopology S] [MetrizableSpace S] [MeasurableSpace S] [BorelSpace S]
     {F : Set S} (hF : IsClosed F) :
-    IsStoppingTime (pathFiltration S) (firstHittingTime F : C(ℝ≥0, S) → WithTop ℝ≥0) := fun t ↦ by
-  change MeasurableSet[pathFiltration S t] {ω : C(ℝ≥0, S) | firstHittingTime F ω ≤ (t : ℝ≥0∞)}
-  rw [show {ω : C(ℝ≥0, S) | firstHittingTime F ω ≤ (t : ℝ≥0∞)} =
-    pathStop t ⁻¹' {w : C(ℝ≥0, S) | firstHittingTime F w ≤ (t : ℝ≥0∞)} from
-      Set.ext fun ω ↦ firstHittingTime_le_iff_pathStop hF ω t]
-  exact measurable_pathStop_pathFiltration t (isClosed_firstHittingTime_le hF t).measurableSet
+    IsStoppingTime (pathFiltration S)
+      (fun ω : C(ℝ≥0, S) ↦ Function.hittingAfter (⇑ω) F 0) := fun t ↦ by
+  change MeasurableSet[pathFiltration S t]
+    {ω : C(ℝ≥0, S) | Function.hittingAfter (⇑ω) F 0 ≤ (t : ℝ≥0∞)}
+  rw [show {ω : C(ℝ≥0, S) | Function.hittingAfter (⇑ω) F 0 ≤ (t : ℝ≥0∞)} =
+    pathStop t ⁻¹' {w : C(ℝ≥0, S) | Function.hittingAfter (⇑w) F 0 ≤ (t : ℝ≥0∞)} from
+      Set.ext fun ω ↦ hittingAfter_le_iff_pathStop hF ω t]
+  exact measurable_pathStop_pathFiltration t (isClosed_hittingAfter_le hF t).measurableSet
 
 /-- For a closed set `F ⊆ S` and deterministic horizon `T : ℝ≥0`, the clamped first hitting time
-`clampedStopTime T (firstHittingTime F)` (lifted to `WithTop ℝ≥0`) is a `pathFiltration S`-stopping
-time. -/
-theorem isStoppingTime_clamped_firstHittingTime {S : Type*} [TopologicalSpace S]
+`clampedStopTime T (fun ω ↦ Function.hittingAfter (⇑ω) F 0)` (lifted to `WithTop ℝ≥0`) is a
+`pathFiltration S`-stopping time. -/
+theorem isStoppingTime_clamped_hittingAfter {S : Type*} [TopologicalSpace S]
     [SecondCountableTopology S] [MetrizableSpace S] [MeasurableSpace S] [BorelSpace S]
     {F : Set S} (hF : IsClosed F) (T : ℝ≥0) :
     IsStoppingTime (pathFiltration S)
-      (fun ω : C(ℝ≥0, S) ↦ (clampedStopTime T (firstHittingTime F) ω : WithTop ℝ≥0)) := by
-  have heq : (fun ω : C(ℝ≥0, S) ↦ (clampedStopTime T (firstHittingTime F) ω : WithTop ℝ≥0)) =
-      fun ω ↦ min (T : WithTop ℝ≥0) (firstHittingTime F ω) := funext fun ω ↦
+      (fun ω : C(ℝ≥0, S) ↦
+        (clampedStopTime T (fun w ↦ Function.hittingAfter (⇑w) F 0) ω : WithTop ℝ≥0)) := by
+  have heq : (fun ω : C(ℝ≥0, S) ↦
+      (clampedStopTime T (fun w ↦ Function.hittingAfter (⇑w) F 0) ω : WithTop ℝ≥0)) =
+      fun ω : C(ℝ≥0, S) ↦ min (T : WithTop ℝ≥0) (Function.hittingAfter (⇑ω) F 0) := funext fun ω ↦
     ENNReal.coe_toNNReal (ne_top_of_le_ne_top ENNReal.coe_ne_top (min_le_left _ _))
   rw [heq]
-  exact (isStoppingTime_const (pathFiltration S) T).min (isStoppingTime_firstHittingTime hF)
-
-private noncomputable def dyadicStep (n : ℕ) (t : ℝ≥0) : ℝ≥0 :=
-  (⌈t * (2 : ℝ≥0) ^ n⌉₊ : ℝ≥0) / (2 : ℝ≥0) ^ n
-
-private lemma le_dyadicStep (n : ℕ) (t : ℝ≥0) : t ≤ dyadicStep n t :=
-  (le_div_iff₀ (by positivity)).mpr (Nat.le_ceil _)
-
-private lemma dyadicStep_lt (n : ℕ) (t : ℝ≥0) : dyadicStep n t < t + ((2 : ℝ≥0) ^ n)⁻¹ := by
-  rw [dyadicStep, div_lt_iff₀ (by positivity), add_mul, inv_mul_cancel₀ (by positivity)]
-  exact Nat.ceil_lt_add_one (by positivity)
-
-private lemma tendsto_dyadicStep (t : ℝ≥0) : Tendsto (fun n ↦ dyadicStep n t) atTop (𝓝 t) := by
-  rw [← NNReal.tendsto_coe]
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
-    (fun n ↦ NNReal.coe_le_coe.mpr (le_dyadicStep n t))
-    (fun n ↦ (NNReal.coe_lt_coe.mpr (dyadicStep_lt n t)).le)
-  simpa [inv_pow] using (tendsto_const_nhds (x := (t : ℝ))).add
-    (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity : (0 : ℝ) ≤ 2⁻¹) (by norm_num))
-
-private lemma isStoppingTime_dyadicStep {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {σ : Ω → ℝ≥0}
-    (hσ : IsStoppingTime ℱ (fun ω ↦ (σ ω : WithTop ℝ≥0))) (n : ℕ) :
-    IsStoppingTime ℱ (fun ω ↦ (dyadicStep n (σ ω) : WithTop ℝ≥0)) := fun t ↦ by
-  let s : ℝ≥0 := (⌊t * (2 : ℝ≥0) ^ n⌋₊ : ℝ≥0) / (2 : ℝ≥0) ^ n
-  have hst : s ≤ t := (div_le_iff₀ (by positivity)).mpr (Nat.floor_le (by positivity))
-  have heq : {ω : Ω | (dyadicStep n (σ ω) : WithTop ℝ≥0) ≤ (t : WithTop ℝ≥0)} =
-      {ω : Ω | (σ ω : WithTop ℝ≥0) ≤ (s : WithTop ℝ≥0)} := by
-    ext ω; simp only [mem_ofPred_eq, WithTop.coe_le_coe, dyadicStep, s]
-    have hpos : (0 : ℝ≥0) < (2 : ℝ≥0) ^ n := by positivity
-    rw [div_le_iff₀ hpos, le_div_iff₀ hpos]
-    exact ⟨fun h ↦ (Nat.le_ceil _).trans (Nat.cast_le.mpr (Nat.le_floor h)),
-      fun h ↦ (Nat.cast_le.mpr (Nat.ceil_le.mpr h)).trans (Nat.floor_le (by positivity))⟩
-  exact heq ▸ ℱ.mono hst _ (hσ s)
-
-/-- **Under standard Lean axioms, continuous-time optional stopping theorem for bounded continuous
-martingales**:
-if `M : ℝ≥0 → Ω → ℝ` is a martingale with respect to `ℱ : Filtration ℝ≥0 mΩ` under a finite measure
-`μ` with `M 0 = 0`, continuous sample paths `t ↦ M t ω`, and a uniform bound `|M t ω| ≤ C` on
-`t ≤ T + 1`, then for any `ℱ`-stopping time `σ : Ω → ℝ≥0` bounded by `T`,
-`∫ ω, M (σ ω) ω ∂μ = 0`. -/
-theorem integral_stopped_martingale_eq_zero {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {μ : Measure Ω} [IsFiniteMeasure μ]
-    {M : ℝ≥0 → Ω → ℝ} (hM : Martingale M ℱ μ) (hM0 : ∀ ω, M 0 ω = 0)
-    (hM_cont : ∀ ω, Continuous (fun t ↦ M t ω)) {T C : ℝ≥0}
-    (hM_bdd : ∀ t ≤ T + 1, ∀ ω, |M t ω| ≤ (C : ℝ))
-    {σ : Ω → ℝ≥0} (hσ : IsStoppingTime ℱ (fun ω ↦ (σ ω : WithTop ℝ≥0)))
-    (hσ_le : ∀ ω, σ ω ≤ T) : ∫ ω, M (σ ω) ω ∂μ = 0 := by
-  let τn (n : ℕ) (ω : Ω) : ℝ≥0 := dyadicStep n (σ ω)
-  have hτn_le (n : ℕ) (ω : Ω) : τn n ω ≤ T + 1 :=
-    (dyadicStep_lt n (σ ω)).le.trans (add_le_add (hσ_le ω)
-      (inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num : (1 : ℝ≥0) ≤ 2))))
-  have hτn_st (n : ℕ) := isStoppingTime_dyadicStep hσ n
-  have hτn_range (n : ℕ) : (Set.range (fun ω ↦ (τn n ω : WithTop ℝ≥0))).Countable := by
-    refine (Set.countable_range
-      (fun k : ℕ ↦ (((k : ℝ≥0) / (2 : ℝ≥0) ^ n : ℝ≥0) : WithTop ℝ≥0))).mono ?_
-    rintro _ ⟨ω, rfl⟩; exact ⟨⌈σ ω * (2 : ℝ≥0) ^ n⌉₊, rfl⟩
-  have hEq (n : ℕ) :
-      (fun ω ↦ M (τn n ω) ω) = stoppedValue M (fun ω ↦ (τn n ω : WithTop ℝ≥0)) := rfl
-  have hcond (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
-    (hτn_st n) (fun ω ↦ WithTop.coe_le_coe.mpr (hτn_le n ω)) (hτn_range n)
-  have hstep (n : ℕ) : ∫ ω, M (τn n ω) ω ∂μ = 0 := by
-    rw [hEq n, integral_congr_ae (hcond n),
-      integral_condExp ((hτn_st n).measurableSpace_le_of_le
-        fun ω ↦ WithTop.coe_le_coe.mpr (hτn_le n ω))]
-    have h0 := hM.setIntegral_eq (zero_le (a := T + 1)) MeasurableSet.univ
-    simp only [Measure.restrict_univ, hM0, integral_zero] at h0; exact h0.symm
-  have hmeas_n (n : ℕ) : AEStronglyMeasurable (fun ω ↦ M (τn n ω) ω) μ := by
-    rw [hEq n]
-    exact (stronglyMeasurable_condExp.mono ((hτn_st n).measurableSpace_le_of_le
-      fun ω ↦ WithTop.coe_le_coe.mpr (hτn_le n ω))).aestronglyMeasurable.congr (hcond n).symm
-  have hlim : Tendsto (fun n ↦ ∫ ω, M (τn n ω) ω ∂μ) atTop (𝓝 (∫ ω, M (σ ω) ω ∂μ)) :=
-    tendsto_integral_of_dominated_convergence (fun _ ↦ (C : ℝ)) hmeas_n (integrable_const _)
-      (fun n ↦ .of_forall fun ω ↦ (Real.norm_eq_abs _).trans_le (hM_bdd _ (hτn_le n ω) ω))
-      (.of_forall fun ω ↦ (hM_cont ω).tendsto (σ ω) |>.comp (tendsto_dyadicStep (σ ω)))
-  exact tendsto_nhds_unique hlim (by simpa only [hstep] using tendsto_const_nhds)
+  exact (isStoppingTime_const (pathFiltration S) T).min (isStoppingTime_hittingAfter hF)
 
 end PathFiltrationAndOptionalStopping
 
@@ -277,7 +205,6 @@ theorem integral_stopped_eq (hP : IsFellerDiffusion u v P) (hu : Continuous u) (
     ∫ ω, (f (ω (σ ω)) - ∫ s in (0 : ℝ)..(σ ω : ℝ), h (ω s.toNNReal)) ∂P x₀ = f x₀ := by
   have := hP.isProbabilityMeasure x₀
   obtain ⟨Mf, hMf⟩ := hf_bdd; obtain ⟨Mh, hMh⟩ := hh_bdd
-  have hMf0 : 0 ≤ Mf := (abs_nonneg _).trans (hMf 0)
   have hMh0 : 0 ≤ Mh := (abs_nonneg _).trans (hMh 0)
   have hf_cont : Continuous f := hfg.continuous hu
   let M : ℝ≥0 → C(ℝ≥0, ℝ) → ℝ := fun t ω ↦
@@ -287,19 +214,13 @@ theorem integral_stopped_eq (hP : IsFellerDiffusion u v P) (hu : Continuous u) (
       ((intervalIntegral.continuous_primitive (fun a b ↦
         (hh.comp (ω.continuous.comp continuous_real_toNNReal)).intervalIntegrable a b) 0).comp
         NNReal.continuous_coe)
-  let C : ℝ≥0 := ⟨2 * Mf + Mh * ((T : ℝ) + 1), by positivity⟩
-  have hM_bdd : ∀ t ≤ T + 1, ∀ ω, |M t ω| ≤ (C : ℝ) := fun t ht ω ↦ by
-    have hi : |∫ s in (0 : ℝ)..(t : ℝ), h (ω s.toNNReal)| ≤ Mh * (t : ℝ) := by
-      simpa [Real.norm_eq_abs, abs_of_nonneg t.coe_nonneg] using
-        intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := (t : ℝ)) (C := Mh)
-          (f := fun s ↦ h (ω s.toNNReal)) fun _ _ ↦ by simpa [Real.norm_eq_abs] using hMh _
-    have ht_le : (t : ℝ) ≤ (T : ℝ) + 1 := by exact_mod_cast ht
-    change |M t ω| ≤ 2 * Mf + Mh * ((T : ℝ) + 1)
-    linarith [abs_sub (f (ω t) - f (ω 0)) (∫ s in (0 : ℝ)..(t : ℝ), h (ω s.toNNReal)),
-      abs_sub (f (ω t)) (f (ω 0)), mul_le_mul_of_nonneg_left ht_le hMh0, hMf (ω t), hMf (ω 0)]
-  have hzero : ∫ ω, M (σ ω) ω ∂P x₀ = 0 :=
-    integral_stopped_martingale_eq_zero (hP.martingale x₀ hfg hh ⟨Mf, hMf⟩ ⟨Mh, hMh⟩)
-      (fun ω ↦ by simp) hM_cont hM_bdd hσ hσ_le
+  have hzero : ∫ ω, M (σ ω) ω ∂P x₀ = 0 := by
+    have hst := (hP.martingale x₀ hfg hh ⟨Mf, hMf⟩ ⟨Mh, hMh⟩)
+      |>.integral_stoppedProcess_eq_zero_of_ae_continuous
+        (.of_forall hM_cont) (.of_forall fun ω ↦ by simp) hσ T
+    refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans hst
+    exact (stoppedProcess_eq_of_ge (u := M) (τ := fun ω ↦ (σ ω : WithTop ℝ≥0))
+      (WithTop.coe_le_coe.mpr (hσ_le ω))).symm
   have hσ_meas : Measurable σ := by
     have : σ = fun ω ↦ ENNReal.toNNReal (σ ω : WithTop ℝ≥0) := by ext ω; simp
     rw [this]
@@ -330,64 +251,52 @@ theorem integral_stopped_eq (hP : IsFellerDiffusion u v P) (hu : Continuous u) (
     integral_const, probReal_univ, one_smul] at hzero
   linarith
 
-private lemma clampedStopTime_le_firstHittingTime {S : Type*} [TopologicalSpace S]
+private lemma clampedStopTime_le_hittingAfter {S : Type*} [TopologicalSpace S]
     (h : ℝ≥0) (F : Set S) (ω : C(ℝ≥0, S)) :
-    (clampedStopTime h (firstHittingTime F) ω : ℝ≥0∞) ≤ firstHittingTime F ω := by
-  change ((min (h : ℝ≥0∞) (firstHittingTime F ω)).toNNReal : ℝ≥0∞) ≤ _
+    (clampedStopTime h (fun w ↦ Function.hittingAfter (⇑w) F 0) ω : ℝ≥0∞) ≤
+      Function.hittingAfter (⇑ω) F 0 := by
+  let τ : ℝ≥0∞ := Function.hittingAfter (⇑ω) F 0
+  change ((min (h : ℝ≥0∞) τ).toNNReal : ℝ≥0∞) ≤ τ
   rw [ENNReal.coe_toNNReal (ne_top_of_le_ne_top ENNReal.coe_ne_top (min_le_left _ _))]
   exact min_le_right _ _
 
-private lemma eval_mem_Icc_of_le_firstHittingTime {x₀ R : ℝ} (hR : 0 < R) {ω : C(ℝ≥0, ℝ)}
-    (hω0 : ω 0 = x₀) {s : ℝ≥0} (hs : (s : ℝ≥0∞) ≤ firstHittingTime {y | R ≤ |y - x₀|} ω) :
+private lemma eval_mem_Icc_of_le_hittingAfter {x₀ R : ℝ} (hR : 0 < R) {ω : C(ℝ≥0, ℝ)}
+    (hω0 : ω 0 = x₀) {s : ℝ≥0}
+    (hs : (s : ℝ≥0∞) ≤ Function.hittingAfter (⇑ω) {y | R ≤ |y - x₀|} 0) :
     ω s ∈ Icc (x₀ - R) (x₀ + R) := by
-  have hle : |ω s - x₀| ≤ R := by
-    rcases lt_or_eq_of_le hs with hlt | heq
-    · exact le_of_not_ge (not_mem_of_lt_firstHittingTime hlt)
-    · by_cases hs0 : s = 0
-      · subst hs0; simp [hω0, hR.le]
-      · have hs_pos : (0 : ℝ≥0) < s := pos_iff_ne_zero.mpr hs0
-        have hcont : Continuous (fun r : ℝ≥0 ↦ |ω r - x₀|) :=
-          (ω.continuous.sub continuous_const).abs
-        have hseq : Tendsto (fun n : ℕ ↦ s - min s (((n : ℝ≥0) + 1)⁻¹)) atTop (𝓝 s) := by
-          rw [← NNReal.tendsto_coe]
-          have hinv : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 (0 : ℝ)) :=
-            tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-          have hmin : Tendsto (fun n : ℕ ↦ (min s (((n : ℝ≥0) + 1)⁻¹) : ℝ≥0)) atTop (𝓝 0) := by
-            rw [← NNReal.tendsto_coe]
-            exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv
-              (fun _ ↦ NNReal.coe_nonneg _)
-              (fun n ↦ by exact_mod_cast min_le_right s (((n : ℝ≥0) + 1)⁻¹))
-          simpa using (tendsto_const_nhds (x := (s : ℝ))).sub (NNReal.tendsto_coe.mpr hmin)
-        refine le_of_tendsto ((hcont.tendsto s).comp hseq) (.of_forall fun n ↦
-          le_of_not_ge (not_mem_of_lt_firstHittingTime ((ENNReal.coe_lt_coe.mpr ?_).trans_le hs)))
-        exact tsub_lt_self hs_pos (lt_min hs_pos (inv_pos.mpr (by positivity)))
-  exact ⟨by linarith [(abs_le.mp hle).1], by linarith [(abs_le.mp hle).2]⟩
+  have hset : {y : ℝ | R ≤ |y - x₀|} = (Ioo (x₀ - R) (x₀ + R))ᶜ := by
+    ext y; simp only [mem_ofPred_eq, mem_compl_iff, mem_Ioo, le_abs, not_and_or, not_lt]; grind
+  rw [hset] at hs
+  exact Continuous.mem_Icc_of_le_hittingAfter_compl_Ioo (X := fun t (w : C(ℝ≥0, ℝ)) ↦ w t)
+    ω.continuous zero_le (hω0.symm ▸ ⟨by linarith, by linarith⟩) hs
 
 private lemma integrable_sq_stopped_exit (hP : IsFellerDiffusion u v P) {x₀ R : ℝ} (hR : 0 < R)
     (h : ℝ≥0) :
-    let τh := clampedStopTime h (firstHittingTime {y : ℝ | R ≤ |y - x₀|})
+    let τh := clampedStopTime h (fun ω ↦ Function.hittingAfter (⇑ω) {y : ℝ | R ≤ |y - x₀|} 0)
     Integrable (fun ω : C(ℝ≥0, ℝ) ↦ (ω (τh ω) - x₀) ^ 2) (P x₀) := by
   intro τh; have := hP.isProbabilityMeasure x₀
   have hF : IsClosed {y : ℝ | R ≤ |y - x₀|} :=
     isClosed_Ici.preimage ((continuous_id.sub continuous_const).abs)
   have hev : Measurable (fun ω : C(ℝ≥0, ℝ) ↦ ω (τh ω)) :=
     (continuous_eval.comp continuous_swap).measurable.comp
-      ((measurable_clampedStopTime (measurable_firstHittingTime hF) h).prodMk measurable_id)
+      ((measurable_clampedStopTime (measurable_hittingAfter_continuousMap hF) h).prodMk
+        measurable_id)
   refine Integrable.of_bound ((hev.sub measurable_const).pow_const 2).aestronglyMeasurable
     (R ^ 2) ?_
   filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
-  have hmem := eval_mem_Icc_of_le_firstHittingTime hR hω0
-    (clampedStopTime_le_firstHittingTime h _ ω)
+  have hmem := eval_mem_Icc_of_le_hittingAfter hR hω0
+    (clampedStopTime_le_hittingAfter h _ ω)
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
   exact pow_le_pow_left₀ (abs_nonneg _)
     (abs_le.mpr ⟨by linarith [hmem.1], by linarith [hmem.2]⟩) 2
 
 /-- **Feller potential optional stopping estimate**: if `u` is continuous, `v` is strictly
-increasing, `0 < R`, and `τ_h = clampedStopTime h (firstHittingTime {y | R ≤ |y - x₀|})`, then
+increasing, `0 < R`, and
+`τ_h = clampedStopTime h (fun ω ↦ Function.hittingAfter (⇑ω) {y | R ≤ |y - x₀|} 0)`, then
 `∫ ω, fellerPotential u v x₀ (ω (τ_h ω)) ∂P x₀ ≤ h`. -/
 theorem integral_fellerPotential_stopped_le (hP : IsFellerDiffusion u v P) (hu : Continuous u)
     (hv : StrictMono v) (x₀ : ℝ) {R : ℝ} (hR : 0 < R) (h : ℝ≥0) :
-    let τh := clampedStopTime h (firstHittingTime {y : ℝ | R ≤ |y - x₀|})
+    let τh := clampedStopTime h (fun ω ↦ Function.hittingAfter (⇑ω) {y : ℝ | R ≤ |y - x₀|} 0)
     ∫ ω, fellerPotential u v x₀ (ω (τh ω)) ∂P x₀ ≤ (h : ℝ) := by
   intro τh; have := hP.isProbabilityMeasure x₀
   have hF : IsClosed {y : ℝ | R ≤ |y - x₀|} :=
@@ -396,17 +305,18 @@ theorem integral_fellerPotential_stopped_le (hP : IsFellerDiffusion u v P) (hu :
     exists_bounded_hasFellerGen_eqOn hv (show x₀ - R ≤ x₀ + R by linarith)
       (hasFellerGen_fellerPotential u v x₀) continuous_const
   have hopt := hP.integral_stopped_eq hu x₀ hfg hht_cont hft_bdd hht_bdd
-    (isStoppingTime_clamped_firstHittingTime hF h) (clampedStopTime_le h _)
+    (isStoppingTime_clamped_hittingAfter hF h) (clampedStopTime_le h _)
   have hft_x0 : ft x₀ = 0 := by rw [hft_eq ⟨by linarith, by linarith⟩, fellerPotential_self]
-  have hτh_meas : Measurable τh := measurable_clampedStopTime (measurable_firstHittingTime hF) h
+  have hτh_meas : Measurable τh :=
+    measurable_clampedStopTime (measurable_hittingAfter_continuousMap hF) h
   have hΨ_int : Integrable (fun ω : C(ℝ≥0, ℝ) ↦ fellerPotential u v x₀ (ω (τh ω))) (P x₀) := by
     obtain ⟨Mf, hMf⟩ := hft_bdd
     refine Integrable.of_bound ((continuous_fellerPotential hu v x₀).measurable.comp
       ((continuous_eval.comp continuous_swap).measurable.comp
         (hτh_meas.prodMk measurable_id))).aestronglyMeasurable Mf ?_
     filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
-    rw [Real.norm_eq_abs, ← hft_eq (eval_mem_Icc_of_le_firstHittingTime hR hω0
-      (clampedStopTime_le_firstHittingTime h _ ω))]
+    rw [Real.norm_eq_abs, ← hft_eq (eval_mem_Icc_of_le_hittingAfter hR hω0
+      (clampedStopTime_le_hittingAfter h _ ω))]
     exact hMf _
   have hτh_int : Integrable (fun ω : C(ℝ≥0, ℝ) ↦ (τh ω : ℝ)) (P x₀) :=
     Integrable.of_bound (NNReal.continuous_coe.measurable.comp hτh_meas).aestronglyMeasurable
@@ -416,14 +326,14 @@ theorem integral_fellerPotential_stopped_le (hP : IsFellerDiffusion u v P) (hu :
   have hae : (fun ω ↦ ft (ω (τh ω)) - ∫ s in (0 : ℝ)..(τh ω : ℝ), ht (ω s.toNNReal)) =ᵐ[P x₀]
       fun ω ↦ fellerPotential u v x₀ (ω (τh ω)) - (τh ω : ℝ) := by
     filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
-    have hle_hit := clampedStopTime_le_firstHittingTime h {y : ℝ | R ≤ |y - x₀|} ω
+    have hle_hit := clampedStopTime_le_hittingAfter h {y : ℝ | R ≤ |y - x₀|} ω
     have hint_one : ∫ s in (0 : ℝ)..(τh ω : ℝ), ht (ω s.toNNReal) = (τh ω : ℝ) := by
       rw [intervalIntegral.integral_congr (g := fun _ ↦ (1 : ℝ)) fun s hs ↦ ?_,
         intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one]
       rw [uIcc_of_le (τh ω).coe_nonneg] at hs
-      exact hht_eq (eval_mem_Icc_of_le_firstHittingTime hR hω0
+      exact hht_eq (eval_mem_Icc_of_le_hittingAfter hR hω0
         ((ENNReal.coe_le_coe.mpr (Real.toNNReal_le_iff_le_coe.mpr hs.2)).trans hle_hit))
-    rw [hft_eq (eval_mem_Icc_of_le_firstHittingTime hR hω0 hle_hit), hint_one]
+    rw [hft_eq (eval_mem_Icc_of_le_hittingAfter hR hω0 hle_hit), hint_one]
   rw [hft_x0, integral_congr_ae hae, integral_sub hΨ_int hτh_int] at hopt
   have hle_h : ∫ ω, (τh ω : ℝ) ∂P x₀ ≤ (h : ℝ) := by
     simpa [integral_const, probReal_univ] using integral_mono hτh_int (integrable_const (h : ℝ))
@@ -432,7 +342,7 @@ theorem integral_fellerPotential_stopped_le (hP : IsFellerDiffusion u v P) (hu :
 
 /-- **Stopped second-moment bound**: if `u` is continuous, `v` is strictly increasing, and both `u`
 and `v` have increment slope at least `b > 0` on `[x₀ - R, x₀ + R]` (`R > 0`), then for
-`τ_h = clampedStopTime h (firstHittingTime {y | R ≤ |y - x₀|})`,
+`τ_h = clampedStopTime h (fun ω ↦ Function.hittingAfter (⇑ω) {y | R ≤ |y - x₀|} 0)`,
 `∫ ω, (ω (τ_h ω) - x₀) ^ 2 ∂P x₀ ≤ 2 * h / b ^ 2`. -/
 theorem secondMoment_stopped_le (hP : IsFellerDiffusion u v P) (hu : Continuous u)
     (hv_strict : StrictMono v) {x₀ R b : ℝ} (hR : 0 < R) (hb : 0 < b)
@@ -440,58 +350,68 @@ theorem secondMoment_stopped_le (hP : IsFellerDiffusion u v P) (hu : Continuous 
       y₁ ≤ y₂ → b * (y₂ - y₁) ≤ u y₂ - u y₁)
     (hv_lb : ∀ y₁ y₂, y₁ ∈ Icc (x₀ - R) (x₀ + R) → y₂ ∈ Icc (x₀ - R) (x₀ + R) →
       y₁ ≤ y₂ → b * (y₂ - y₁) ≤ v y₂ - v y₁) (h : ℝ≥0) :
-    let τh := clampedStopTime h (firstHittingTime {y : ℝ | R ≤ |y - x₀|})
+    let τh := clampedStopTime h (fun ω ↦ Function.hittingAfter (⇑ω) {y : ℝ | R ≤ |y - x₀|} 0)
     ∫ ω, (ω (τh ω) - x₀) ^ 2 ∂P x₀ ≤ 2 * (h : ℝ) / b ^ 2 := by
   intro τh; have := hP.isProbabilityMeasure x₀
   have hF : IsClosed {y : ℝ | R ≤ |y - x₀|} :=
     isClosed_Ici.preimage ((continuous_id.sub continuous_const).abs)
   have hev_meas : Measurable (fun ω : C(ℝ≥0, ℝ) ↦ ω (τh ω)) :=
     (continuous_eval.comp continuous_swap).measurable.comp
-      ((measurable_clampedStopTime (measurable_firstHittingTime hF) h).prodMk measurable_id)
+      ((measurable_clampedStopTime (measurable_hittingAfter_continuousMap hF) h).prodMk
+        measurable_id)
   have hΨ_int : Integrable (fun ω : C(ℝ≥0, ℝ) ↦ fellerPotential u v x₀ (ω (τh ω))) (P x₀) := by
     obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
       ((continuous_fellerPotential hu v x₀).continuousOn (s := Icc (x₀ - R) (x₀ + R)))
     refine Integrable.of_bound
       ((continuous_fellerPotential hu v x₀).measurable.comp hev_meas).aestronglyMeasurable M ?_
     filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
-    exact hM _ (eval_mem_Icc_of_le_firstHittingTime hR hω0
-      (clampedStopTime_le_firstHittingTime h _ ω))
+    exact hM _ (eval_mem_Icc_of_le_hittingAfter hR hω0
+      (clampedStopTime_le_hittingAfter h _ ω))
   have hmono : ∫ ω, (b ^ 2 / 2) * (ω (τh ω) - x₀) ^ 2 ∂P x₀ ≤
       ∫ ω, fellerPotential u v x₀ (ω (τh ω)) ∂P x₀ := by
     refine integral_mono_ae ((hP.integrable_sq_stopped_exit hR h).const_mul _) hΨ_int ?_
     filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
     exact fellerPotential_ge_half_sq hR.le hb.le hu_lb hv_lb
-      (eval_mem_Icc_of_le_firstHittingTime hR hω0 (clampedStopTime_le_firstHittingTime h _ ω))
+      (eval_mem_Icc_of_le_hittingAfter hR hω0 (clampedStopTime_le_hittingAfter h _ ω))
   rw [integral_const_mul] at hmono
   have hcomb := hmono.trans (hP.integral_fellerPotential_stopped_le hu hv_strict x₀ hR h)
   rw [le_div_iff₀ (by positivity)]; linarith
 
 /-- **Exit-probability bound**: under the same local increment lower bounds on `[x₀ - R, x₀ + R]`,
-`((P x₀) {ω | firstHittingTime {y | R ≤ |y - x₀|} ω ≤ h}).toReal ≤ 2 * h / (b ^ 2 * R ^ 2)`. -/
+`((P x₀) {ω | Function.hittingAfter (⇑ω) {y | R ≤ |y - x₀|} 0 ≤ h}).toReal ≤
+  2 * h / (b ^ 2 * R ^ 2)`. -/
 theorem prob_exit_le (hP : IsFellerDiffusion u v P) (hu : Continuous u)
     (hv_strict : StrictMono v) {x₀ R b : ℝ} (hR : 0 < R) (hb : 0 < b)
     (hu_lb : ∀ y₁ y₂, y₁ ∈ Icc (x₀ - R) (x₀ + R) → y₂ ∈ Icc (x₀ - R) (x₀ + R) →
       y₁ ≤ y₂ → b * (y₂ - y₁) ≤ u y₂ - u y₁)
     (hv_lb : ∀ y₁ y₂, y₁ ∈ Icc (x₀ - R) (x₀ + R) → y₂ ∈ Icc (x₀ - R) (x₀ + R) →
       y₁ ≤ y₂ → b * (y₂ - y₁) ≤ v y₂ - v y₁) (h : ℝ≥0) :
-    ((P x₀) {ω : C(ℝ≥0, ℝ) | firstHittingTime {y : ℝ | R ≤ |y - x₀|} ω ≤ (h : ℝ≥0∞)}).toReal ≤
+    ((P x₀) {ω : C(ℝ≥0, ℝ) |
+      Function.hittingAfter (⇑ω) {y : ℝ | R ≤ |y - x₀|} 0 ≤ (h : ℝ≥0∞)}).toReal ≤
       2 * (h : ℝ) / (b ^ 2 * R ^ 2) := by
   have := hP.isProbabilityMeasure x₀
   let F : Set ℝ := {y | R ≤ |y - x₀|}
   have hF : IsClosed F := isClosed_Ici.preimage ((continuous_id.sub continuous_const).abs)
-  let E : Set C(ℝ≥0, ℝ) := {ω | firstHittingTime F ω ≤ (h : ℝ≥0∞)}
-  have hE : MeasurableSet E := (isClosed_firstHittingTime_le hF h).measurableSet
-  let τh : C(ℝ≥0, ℝ) → ℝ≥0 := clampedStopTime h (firstHittingTime F)
+  let E : Set C(ℝ≥0, ℝ) := {ω | Function.hittingAfter (⇑ω) F 0 ≤ (h : ℝ≥0∞)}
+  have hE : MeasurableSet E := (isClosed_hittingAfter_le hF h).measurableSet
+  let τh : C(ℝ≥0, ℝ) → ℝ≥0 := clampedStopTime h (fun ω ↦ Function.hittingAfter (⇑ω) F 0)
   have hind_le : ∫ ω, E.indicator (fun _ ↦ R ^ 2) ω ∂P x₀ ≤
       ∫ ω, (ω (τh ω) - x₀) ^ 2 ∂P x₀ := by
     refine integral_mono ((integrable_const (R ^ 2)).indicator hE)
       (hP.integrable_sq_stopped_exit hR h) fun ω ↦ ?_
     by_cases hω : ω ∈ E
     · rw [indicator_of_mem hω]
-      have hfin : firstHittingTime F ω ≠ ⊤ := ne_top_of_le_ne_top ENNReal.coe_ne_top hω
-      have hτ_eq : τh ω = (firstHittingTime F ω).toNNReal := by
-        change (min (h : ℝ≥0∞) (firstHittingTime F ω)).toNNReal = _; rw [min_eq_right hω]
-      have hmemF : R ≤ |ω (τh ω) - x₀| := hτ_eq ▸ eval_firstHittingTime_mem hF hfin
+      let τ : ℝ≥0∞ := Function.hittingAfter (⇑ω) F 0
+      have hω' : τ ≤ (h : ℝ≥0∞) := hω
+      have hfin : τ ≠ ⊤ := ne_top_of_le_ne_top ENNReal.coe_ne_top hω'
+      have hτ_eq : τh ω = (Function.hittingAfter (⇑ω) F 0).untopA := by
+        change (min (h : ℝ≥0∞) τ).toNNReal = τ.untopA
+        rw [min_eq_right hω']
+        lift τ to ℝ≥0 using hfin with r
+        exact ENNReal.toNNReal_coe r
+      have hmemF : R ≤ |ω (τh ω) - x₀| :=
+        hτ_eq ▸ hF.hittingAfter_mem_set_of_isRightContinuous_of_ne_top
+          (X := fun t (w : C(ℝ≥0, ℝ)) ↦ w t) ω.continuous.isRightContinuous hfin
       nlinarith [sq_abs (ω (τh ω) - x₀)]
     · rw [indicator_of_notMem hω]; exact sq_nonneg _
   rw [integral_indicator hE, setIntegral_const, smul_eq_mul, Measure.real] at hind_le
@@ -622,11 +542,11 @@ theorem integral_scale_eq (hP : IsFellerDiffusion u v P) {b₁ B₁ b₂ : ℝ}
   let b : ℝ := min b₁ b₂
   have hb : 0 < b := lt_min hb₁ hb₂
   let τ (n : ℕ) : C(ℝ≥0, ℝ) → ℝ≥0 :=
-    clampedStopTime t (firstHittingTime {y : ℝ | ((n : ℝ) + 1) ≤ |y - x₀|})
+    clampedStopTime t (fun ω ↦ Function.hittingAfter (⇑ω) {y : ℝ | ((n : ℝ) + 1) ≤ |y - x₀|} 0)
   have hF (n : ℕ) : IsClosed {y : ℝ | ((n : ℝ) + 1) ≤ |y - x₀|} :=
     isClosed_Ici.preimage ((continuous_id.sub continuous_const).abs)
   have hτ_meas (n : ℕ) : Measurable (τ n) :=
-    measurable_clampedStopTime (measurable_firstHittingTime (hF n)) t
+    measurable_clampedStopTime (measurable_hittingAfter_continuousMap (hF n)) t
   let g (n : ℕ) (ω : C(ℝ≥0, ℝ)) : ℝ := u (ω (τ n ω)) - u x₀
   let G (ω : C(ℝ≥0, ℝ)) : ℝ := u (ω t) - u x₀
   have hg_meas (n : ℕ) : Measurable (g n) :=
@@ -641,26 +561,26 @@ theorem integral_scale_eq (hP : IsFellerDiffusion u v P) {b₁ B₁ b₂ : ℝ}
       exists_bounded_hasFellerGen_eqOn hv_strict (show x₀ - R ≤ x₀ + R by linarith)
         (hasFellerGen_scale u v) continuous_const
     have hopt := hP.integral_stopped_eq hu_cont x₀ hfg hht_cont hft_bdd hht_bdd
-      (isStoppingTime_clamped_firstHittingTime (hF n) t) (clampedStopTime_le t _)
+      (isStoppingTime_clamped_hittingAfter (hF n) t) (clampedStopTime_le t _)
     have hae : (fun ω ↦ ft (ω (τ n ω)) - ∫ s in (0 : ℝ)..(τ n ω : ℝ), ht (ω s.toNNReal)) =ᵐ[P x₀]
         fun ω ↦ u (ω (τ n ω)) := by
       filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
-      have hle_hit := clampedStopTime_le_firstHittingTime t {y : ℝ | R ≤ |y - x₀|} ω
+      have hle_hit := clampedStopTime_le_hittingAfter t {y : ℝ | R ≤ |y - x₀|} ω
       have hint0 : ∫ s in (0 : ℝ)..(τ n ω : ℝ), ht (ω s.toNNReal) = 0 := by
         rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun s hs ↦ ?_,
           intervalIntegral.integral_zero]
         rw [uIcc_of_le (τ n ω).coe_nonneg] at hs
-        exact hht_eq (eval_mem_Icc_of_le_firstHittingTime hR hω0
+        exact hht_eq (eval_mem_Icc_of_le_hittingAfter hR hω0
           ((ENNReal.coe_le_coe.mpr (Real.toNNReal_le_iff_le_coe.mpr hs.2)).trans hle_hit))
-      rw [hft_eq (eval_mem_Icc_of_le_firstHittingTime hR hω0 hle_hit), hint0, sub_zero]
+      rw [hft_eq (eval_mem_Icc_of_le_hittingAfter hR hω0 hle_hit), hint0, sub_zero]
     have hu_int : Integrable (fun ω ↦ u (ω (τ n ω))) (P x₀) := by
       obtain ⟨Mf, hMf⟩ := hft_bdd
       refine Integrable.of_bound
         (hu_cont.measurable.comp ((continuous_eval.comp continuous_swap).measurable.comp
           ((hτ_meas n).prodMk measurable_id))).aestronglyMeasurable Mf ?_
       filter_upwards [hP.ae_eval_zero_eq x₀] with ω hω0
-      rw [Real.norm_eq_abs, ← hft_eq (eval_mem_Icc_of_le_firstHittingTime hR hω0
-        (clampedStopTime_le_firstHittingTime t {y : ℝ | R ≤ |y - x₀|} ω))]
+      rw [Real.norm_eq_abs, ← hft_eq (eval_mem_Icc_of_le_hittingAfter hR hω0
+        (clampedStopTime_le_hittingAfter t {y : ℝ | R ≤ |y - x₀|} ω))]
       exact hMf _
     rw [hft_eq ⟨by linarith, by linarith⟩, integral_congr_ae hae] at hopt
     rw [show g n = fun ω ↦ u (ω (τ n ω)) - u x₀ from rfl,
@@ -692,14 +612,17 @@ theorem integral_scale_eq (hP : IsFellerDiffusion u v P) {b₁ B₁ b₂ : ℝ}
     obtain ⟨N, hN⟩ := exists_nat_gt M
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop N] with n hn
-    have hlt_hit : (t : ℝ≥0∞) < firstHittingTime {y : ℝ | ((n : ℝ) + 1) ≤ |y - x₀|} ω := by
+    let τn : ℝ≥0∞ := Function.hittingAfter (⇑ω) {y : ℝ | ((n : ℝ) + 1) ≤ |y - x₀|} 0
+    have hlt_hit : (t : ℝ≥0∞) < τn := by
       by_contra hle; push Not at hle
-      obtain ⟨s, hst, hsF⟩ := (firstHittingTime_le_iff (hF n) ω t).mp hle
+      obtain ⟨s, ⟨_, hst⟩, hsF⟩ :=
+        ((hF n).hittingAfter_le_iff_of_isRightContinuous
+          (X := fun r (w : C(ℝ≥0, ℝ)) ↦ w r) ω.continuous.isRightContinuous).mp hle
       have hms : |ω s - x₀| ≤ M := by simpa [Real.norm_eq_abs, abs_abs] using hM s ⟨zero_le, hst⟩
       have hMn : M < (n : ℝ) + 1 := hN.trans_le (by exact_mod_cast (hn.trans (Nat.le_succ n)))
       linarith [show ((n : ℝ) + 1) ≤ |ω s - x₀| from hsF]
     have hτ_eq : τ n ω = t := by
-      change (min (t : ℝ≥0∞) (firstHittingTime _ ω)).toNNReal = t
+      change (min (t : ℝ≥0∞) τn).toNNReal = t
       rw [min_eq_left hlt_hit.le, ENNReal.toNNReal_coe]
     simp [g, G, hτ_eq]
   obtain ⟨hG_int, hdiff_zero⟩ := integrable_and_integral_eq_zero_of_sq_bounded_tendsto

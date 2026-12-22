@@ -33,6 +33,11 @@ All proofs use standard Lean axioms.
   `HigherOrderElliptic.fourier_traceSourceSchwartz_apply`.
 * `HigherOrderElliptic.exists_const_eLpNorm_traceSourceSchwartz_le`.
 * `HigherOrderElliptic.exists_const_eLpNorm_poissonTraceMultiplier_apply_le`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,19 +163,19 @@ theorem hasTemperateGrowth_freqScale_pow {d : ℕ} {μ : ℝ} (hμ : 0 < μ) (n 
 `ρ(ξ', μ)^{2m - j} ∂_n^j v(·, s)` and `-ρ(ξ', μ)^{2m - j - 1} ∂_n^{j+1} v(·, s)`. -/
 def traceSourceSchwartz (d m : ℕ) (μ : ℝ) (j : Fin m)
     (v : 𝓢(EuclideanSpace ℝ (Fin (d + 1)), ℂ)) (s : ℝ) : 𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
-  SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1))
-    (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v)) -
-  SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1))
-    (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.1 + 1)) v))
+  SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val))
+    (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v)) -
+  SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1))
+    (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.val + 1)) v))
 
 /-- Tangential Fourier transform of `traceSourceSchwartz`. -/
 theorem fourier_traceSourceSchwartz_apply {d m : ℕ} {μ : ℝ} (hμ : 0 < μ) (j : Fin m)
     (v : 𝓢(EuclideanSpace ℝ (Fin (d + 1)), ℂ)) (s : ℝ) (ξ' : EuclideanSpace ℝ (Fin d)) :
     𝓕 (traceSourceSchwartz d m μ j v s) ξ' =
-      ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1) *
-        𝓕 (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v)) ξ' -
-      ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) *
-        𝓕 (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.1 + 1)) v)) ξ'
+      ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val) *
+        𝓕 (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v)) ξ' -
+      ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) *
+        𝓕 (sliceSchwartz d s (coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.val + 1)) v)) ξ'
       := by
   have h1 : ∀ (n : ℕ) (ψ : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)),
       𝓕 (SchwartzMap.fourierMultiplierCLM ℂ
@@ -291,14 +296,13 @@ private lemma exists_const_eLpNorm_bessel_unit_le {d : ℕ} {p : ℝ≥0∞} [Fa
         rw [← hlp]
         exact (ContinuousLinearMap.le_opNorm _ _).trans <|
           mul_le_mul_of_nonneg_right (hC_M _ htg' A' hmA') (norm_nonneg _)
-      rw [Lp.norm_def, Lp.norm_def,
-        eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ p volume),
-        eLpNorm_congr_ae (SchwartzMap.coeFn_toLp ψ p volume)] at hnorm
+      rw [SchwartzMap.norm_toLp, SchwartzMap.norm_toLp] at hnorm
+      have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
       have hfin1 : eLpNorm (SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ a * m ξ') ψ) p volume ≠
           ⊤ :=
-        ((SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ a * m ξ') ψ).memLp p
+        ((SchwartzMap.fourierMultiplierCLM ℂ (fun ξ' ↦ a * m ξ') ψ).memLp p hp0
           volume).eLpNorm_lt_top.ne
-      have hfin2 : eLpNorm ψ p volume ≠ ⊤ := (ψ.memLp p volume).eLpNorm_lt_top.ne
+      have hfin2 : eLpNorm ψ p volume ≠ ⊤ := (ψ.memLp p hp0 volume).eLpNorm_lt_top.ne
       rw [← ENNReal.ofReal_toReal hfin1, ← ENNReal.ofReal_toReal hfin2,
         ← ENNReal.ofReal_mul (by positivity)]
       exact ENNReal.ofReal_le_ofReal (by simpa [A', mul_assoc] using hnorm)
@@ -846,9 +850,9 @@ theorem exists_const_eLpNorm_traceSourceSchwartz_le {d m : ℕ} {p : ℝ≥0∞}
               ENNReal.ofReal (μ ^ (2 * m - MultiIndex.degree γ)) *
                 eLpNorm (sliceSchwartz d s (coordMultiDerivSchwartz γ v)) p volume := by
   obtain ⟨C₁, hC₁, h1⟩ := eLpNorm_rhoPow_exact_le (d := d) (m := m) hp1 hp_top
-    (2 * m - j.1) j.1 (by omega)
+    (2 * m - j.val) j.val (by omega)
   obtain ⟨C₂, hC₂, h2⟩ := eLpNorm_rhoPow_exact_le (d := d) (m := m) hp1 hp_top
-    (2 * m - j.1 - 1) (j.1 + 1) (by omega)
+    (2 * m - j.val - 1) (j.val + 1) (by omega)
   refine ⟨C₁ + C₂, by positivity, fun {μ} hμ v s ↦ ?_⟩
   rw [traceSourceSchwartz]
   refine (eLpNorm_sub_le (Fact.out : 1 ≤ p)).trans ?_
@@ -909,24 +913,24 @@ theorem exists_const_eLpNorm_poissonTraceMultiplier_apply_le {d m : ℕ} (hm : 1
         ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _), div_mul_eq_mul_div,
         le_div_iff₀ hcmin]
       nlinarith
-    have hpow : μ ^ (2 * m - MultiIndex.degree α) * μ ^ ((α (Fin.last 0) : ℤ) - (j.1 : ℤ)) *
-        μ ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) = μ := by
+    have hpow : μ ^ (2 * m - MultiIndex.degree α) * μ ^ ((α (Fin.last 0) : ℤ) - (j.val : ℤ)) *
+        μ ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) = μ := by
       rw [← Real.rpow_natCast μ, ← Real.rpow_intCast μ, ← Real.rpow_add hμ, ← Real.rpow_add hμ]
       have hexp_eq : ((2 * m - MultiIndex.degree α : ℕ) : ℝ) +
-          (((α (Fin.last 0) : ℤ) - (j.1 : ℤ) : ℤ) : ℝ) +
-          -(2 * (m : ℝ) - (j.1 : ℕ) - 1) = 1 := by
+          (((α (Fin.last 0) : ℤ) - (j.val : ℤ) : ℤ) : ℝ) +
+          -(2 * (m : ℝ) - (j.val : ℕ) - 1) = 1 := by
         rw [hdeg]
         have hle : α (Fin.last 0) ≤ 2 * m := by rwa [← hdeg]
         rw [Nat.cast_sub hle]; push_cast; ring
       rw [hexp_eq, Real.rpow_one]
     calc μ ^ (2 * m - MultiIndex.degree α) *
             ‖iteratedDeriv (α (Fin.last 0)) (poissonKernelSymbol hm c hc 0 μ j) t‖ *
-            (μ ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * μ))
+            (μ ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * μ))
         ≤ μ ^ (2 * m - MultiIndex.degree α) *
-            (C₀ * μ ^ ((α (Fin.last 0) : ℤ) - (j.1 : ℤ)) * Real.exp (-c₁ * t * μ)) *
-            (μ ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * μ)) := by gcongr
-      _ = C₀ * (μ ^ (2 * m - MultiIndex.degree α) * μ ^ ((α (Fin.last 0) : ℤ) - (j.1 : ℤ)) *
-            μ ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1))) *
+            (C₀ * μ ^ ((α (Fin.last 0) : ℤ) - (j.val : ℤ)) * Real.exp (-c₁ * t * μ)) *
+            (μ ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * μ)) := by gcongr
+      _ = C₀ * (μ ^ (2 * m - MultiIndex.degree α) * μ ^ ((α (Fin.last 0) : ℤ) - (j.val : ℤ)) *
+            μ ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1))) *
             (Real.exp (-c₁ * t * μ) * Real.exp (-s * μ)) := by ring
       _ = C₀ * μ * (Real.exp (-c₁ * t * μ) * Real.exp (-s * μ)) := by rw [hpow]
       _ ≤ C₀ * μ * Real.exp (-cmin * (t + s) * μ) := by gcongr
@@ -958,13 +962,12 @@ theorem exists_const_eLpNorm_poissonTraceMultiplier_apply_le {d m : ℕ} (hm : 1
       refine (hC_M _ htg A hmA).trans ?_
       rw [hA_coe, ← mul_div_assoc]
       exact div_le_div_of_nonneg_right (by linarith) (by linarith)
-    rw [Lp.norm_def, Lp.norm_def,
-      eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ p volume),
-      eLpNorm_congr_ae (SchwartzMap.coeFn_toLp ψ p volume)] at hnorm
+    rw [SchwartzMap.norm_toLp, SchwartzMap.norm_toLp] at hnorm
+    have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
     have hfin1 : eLpNorm (SchwartzMap.fourierMultiplierCLM ℂ
         (poissonTraceMultiplier hm c hc μ α j t s) ψ) p volume ≠ ⊤ :=
-      ((SchwartzMap.fourierMultiplierCLM ℂ _ ψ).memLp p volume).eLpNorm_lt_top.ne
-    have hfin2 : eLpNorm ψ p volume ≠ ⊤ := (ψ.memLp p volume).eLpNorm_lt_top.ne
+      ((SchwartzMap.fourierMultiplierCLM ℂ _ ψ).memLp p hp0 volume).eLpNorm_lt_top.ne
+    have hfin2 : eLpNorm ψ p volume ≠ ⊤ := (ψ.memLp p hp0 volume).eLpNorm_lt_top.ne
     rw [← ENNReal.ofReal_toReal hfin1, ← ENNReal.ofReal_toReal hfin2,
       ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal hnorm

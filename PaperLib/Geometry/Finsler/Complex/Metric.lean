@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Complex.Pseudoconvex
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
@@ -41,9 +42,14 @@ inverse `G^{\overline{i}j}`. All results are proved under standard Lean axioms.
 
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Math. 1591,
   Springer, 1994, Chapter 2 (Sections 2.1–2.3).
+
+## References
+
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Bundle Complex ComplexConjugate Filter Function Manifold Matrix Module Set Topology
 open scoped ComplexOrder ContDiff Manifold TauCeti.ComplexManifold
@@ -60,6 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 is nonnegative, continuous, `C^∞` and strictly positive away from `0`, absolutely complex
 `1`-homogeneous (`F₀ (c • w) = ‖c‖ * F₀ w`), and `F₀ ^ 2` is strictly plurisubharmonic at every
 nonzero vector. -/
+@[expose]
 def IsComplexMinkowskiNorm (F₀ : E → ℝ) : Prop :=
   (∀ w, 0 ≤ F₀ w) ∧ Continuous F₀ ∧ ContDiffOn ℝ ∞ F₀ {w : E | w ≠ 0} ∧
   (∀ w ≠ 0, 0 < F₀ w) ∧ (∀ (c : ℂ) (w : E), F₀ (c • w) = ‖c‖ * F₀ w) ∧
@@ -99,27 +106,29 @@ end MinkowskiNormAPI
 
 variable (E) in
 /-- The slit holomorphic tangent bundle as an open subset of `TangentBundle 𝓘(ℂ, E) M`. -/
+@[expose]
 def slitTangentOpens (M : Type*) [TopologicalSpace M] [ChartedSpace E M]
     [IsManifold 𝓘(ℂ, E) ∞ M] : TopologicalSpace.Opens (TangentBundle 𝓘(ℂ, E) M) where
-  carrier := {p : TangentBundle 𝓘(ℂ, E) M | p.2 ≠ 0}
+  carrier := {p : TangentBundle 𝓘(ℂ, E) M | p.snd ≠ 0}
   is_open' := by
     rw [isOpen_iff_forall_mem_open]; intro p₀ hp₀; let c := chartAt (ModelProd E E) p₀
     refine ⟨c.source ∩ c ⁻¹' {q : ModelProd E E | q.2 ≠ 0}, ?_, ?_, ?_⟩
     · rintro q ⟨_, hq2⟩ hq0
-      have hcoord : (c q).2 = (tangentCoordChange 𝓘(ℂ, E) q.1 p₀.1 q.1 : E →L[ℂ] E) q.2 :=
+      have hcoord : (c q).2 =
+        (tangentCoordChange 𝓘(ℂ, E) q.proj p₀.proj q.proj : E →L[ℂ] E) q.snd :=
         TangentBundle.coe_chartAt_snd
-      have hq0' : q.2 = 0 := hq0
-      have h0 : (tangentCoordChange 𝓘(ℂ, E) q.1 p₀.1 q.1 : E →L[ℂ] E)
-          (0 : TangentSpace 𝓘(ℂ, E) q.1) = 0 := map_zero _
+      have hq0' : q.snd = 0 := hq0
+      have h0 : (tangentCoordChange 𝓘(ℂ, E) q.proj p₀.proj q.proj : E →L[ℂ] E)
+          (0 : TangentSpace 𝓘(ℂ, E) q.proj) = 0 := map_zero _
       rw [hq0', h0] at hcoord; exact hq2 hcoord
     · exact c.continuousOn.isOpen_inter_preimage c.open_source
         (continuous_snd.isOpen_preimage _ isOpen_ne)
     · refine ⟨mem_chart_source (ModelProd E E) p₀, ?_⟩
-      have hcoord : (c p₀).2 = tangentCoordChange 𝓘(ℂ, E) p₀.1 p₀.1 p₀.1 p₀.2 :=
+      have hcoord : (c p₀).2 = tangentCoordChange 𝓘(ℂ, E) p₀.proj p₀.proj p₀.proj p₀.snd :=
         TangentBundle.coe_chartAt_snd
-      have hself : tangentCoordChange 𝓘(ℂ, E) p₀.1 p₀.1 p₀.1 p₀.2 = p₀.2 :=
-        (tangentBundleCore 𝓘(ℂ, E) M).coordChange_self (achart E p₀.1) p₀.1
-          (mem_achart_source E p₀.1) p₀.2
+      have hself : tangentCoordChange 𝓘(ℂ, E) p₀.proj p₀.proj p₀.proj p₀.snd = p₀.snd :=
+        (tangentBundleCore 𝓘(ℂ, E) M).coordChange_self (achart E p₀.proj) p₀.proj
+          (mem_achart_source E p₀.proj) p₀.snd
       change (c p₀).2 ≠ 0; rw [hcoord, hself]; exact hp₀
 
 variable (E) in
@@ -130,17 +139,18 @@ abbrev SlitTangentBundle (M : Type*) [TopologicalSpace M] [ChartedSpace E M]
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 @[simp] theorem mem_slitTangentOpens_iff (p : TangentBundle 𝓘(ℂ, E) M) :
-    p ∈ slitTangentOpens E M ↔ p.2 ≠ 0 := Iff.rfl
+    p ∈ slitTangentOpens E M ↔ p.snd ≠ 0 := Iff.rfl
 
 /-- A function `F : TangentBundle 𝓘(ℂ, E) M → ℝ` is a **complex Finsler metric** if it is
 nonnegative, continuous on `TangentBundle 𝓘(ℂ, E) M`, `C^∞` and strictly positive on the slit
 tangent bundle `{p | p.2 ≠ 0}`, absolutely complex `1`-homogeneous on each fiber, and restricts to
 a complex Minkowski norm on each fiber. -/
+@[expose]
 def IsComplexFinslerMetric (F : TangentBundle 𝓘(ℂ, E) M → ℝ) : Prop :=
   (∀ p, 0 ≤ F p) ∧ Continuous F ∧
   ContMDiffOn (𝓘(ℂ, E).tangent.restrictScalars ℝ) 𝓘(ℝ) ∞ F
-    {p : TangentBundle 𝓘(ℂ, E) M | p.2 ≠ 0} ∧
-  (∀ p : TangentBundle 𝓘(ℂ, E) M, p.2 ≠ 0 → 0 < F p) ∧
+    {p : TangentBundle 𝓘(ℂ, E) M | p.snd ≠ 0} ∧
+  (∀ p : TangentBundle 𝓘(ℂ, E) M, p.snd ≠ 0 → 0 < F p) ∧
   (∀ (z : M) (w : TangentSpace 𝓘(ℂ, E) z) (c : ℂ), F ⟨z, c • w⟩ = ‖c‖ * F ⟨z, w⟩) ∧
   ∀ (z : M) (w : TangentSpace 𝓘(ℂ, E) z), w ≠ 0 →
     TauCeti.IsStrictlyPlurisubharmonicAt
@@ -150,8 +160,8 @@ def IsComplexFinslerMetric (F : TangentBundle 𝓘(ℂ, E) M → ℝ) : Prop :=
 theorem isComplexFinslerMetric_def (F : TangentBundle 𝓘(ℂ, E) M → ℝ) : IsComplexFinslerMetric F =
     ((∀ p, 0 ≤ F p) ∧ Continuous F ∧
       ContMDiffOn (𝓘(ℂ, E).tangent.restrictScalars ℝ) 𝓘(ℝ) ∞ F
-        {p : TangentBundle 𝓘(ℂ, E) M | p.2 ≠ 0} ∧
-      (∀ p : TangentBundle 𝓘(ℂ, E) M, p.2 ≠ 0 → 0 < F p) ∧
+        {p : TangentBundle 𝓘(ℂ, E) M | p.snd ≠ 0} ∧
+      (∀ p : TangentBundle 𝓘(ℂ, E) M, p.snd ≠ 0 → 0 < F p) ∧
       (∀ (z : M) (w : TangentSpace 𝓘(ℂ, E) z) (c : ℂ), F ⟨z, c • w⟩ = ‖c‖ * F ⟨z, w⟩) ∧
       ∀ (z : M) (w : TangentSpace 𝓘(ℂ, E) z), w ≠ 0 →
         TauCeti.IsStrictlyPlurisubharmonicAt
@@ -161,8 +171,8 @@ theorem isComplexFinslerMetric_def (F : TangentBundle 𝓘(ℂ, E) M → ℝ) : 
 @[grind =] theorem isComplexFinslerMetric_iff (F : TangentBundle 𝓘(ℂ, E) M → ℝ) :
     IsComplexFinslerMetric F ↔ (∀ p, 0 ≤ F p) ∧ Continuous F ∧
       ContMDiffOn (𝓘(ℂ, E).tangent.restrictScalars ℝ) 𝓘(ℝ) ∞ F
-        {p : TangentBundle 𝓘(ℂ, E) M | p.2 ≠ 0} ∧
-      (∀ p : TangentBundle 𝓘(ℂ, E) M, p.2 ≠ 0 → 0 < F p) ∧
+        {p : TangentBundle 𝓘(ℂ, E) M | p.snd ≠ 0} ∧
+      (∀ p : TangentBundle 𝓘(ℂ, E) M, p.snd ≠ 0 → 0 < F p) ∧
       (∀ (z : M) (w : TangentSpace 𝓘(ℂ, E) z) (c : ℂ), F ⟨z, c • w⟩ = ‖c‖ * F ⟨z, w⟩) ∧
       ∀ (z : M) (w : TangentSpace 𝓘(ℂ, E) z), w ≠ 0 →
         TauCeti.IsStrictlyPlurisubharmonicAt
@@ -177,7 +187,7 @@ private theorem contMDiff_fiberInclusion (z : M) :
   have hid : (fun u' : E ↦ (trivializationAt E (TangentSpace 𝓘(ℂ, E)) z
       (⟨z, (tangentSpaceCastModel 𝓘(ℂ, E) z).symm u'⟩ : TangentBundle 𝓘(ℂ, E) M)).2) = id := by
     ext u'
-    erw [TangentBundle.trivializationAt_apply_tangentCoordChange,
+    erw [TangentBundle.trivializationAt_snd_eq_tangentCoordChange,
       (tangentBundleCore 𝓘(ℂ, E) M).coordChange_self (achart E z) z (mem_achart_source E z)]
     rfl
   rw [hid]; exact contMDiffAt_id
@@ -191,9 +201,9 @@ theorem IsComplexFinslerMetric.continuous : Continuous F := hF.2.1
 
 theorem IsComplexFinslerMetric.contMDiffOn :
     ContMDiffOn (𝓘(ℂ, E).tangent.restrictScalars ℝ) 𝓘(ℝ) ∞ F
-      {p : TangentBundle 𝓘(ℂ, E) M | p.2 ≠ 0} := hF.2.2.1
+      {p : TangentBundle 𝓘(ℂ, E) M | p.snd ≠ 0} := hF.2.2.1
 
-theorem IsComplexFinslerMetric.pos {p : TangentBundle 𝓘(ℂ, E) M} (hp : p.2 ≠ 0) : 0 < F p :=
+theorem IsComplexFinslerMetric.pos {p : TangentBundle 𝓘(ℂ, E) M} (hp : p.snd ≠ 0) : 0 < F p :=
   hF.2.2.2.1 p hp
 
 theorem IsComplexFinslerMetric.homog (z : M) (w : TangentSpace 𝓘(ℂ, E) z) (c : ℂ) :
@@ -263,6 +273,7 @@ theorem contMDiffOn_tangentChart_invFun
 
 /-- The induced holomorphic tangent chart on `TangentBundle 𝓘(ℂ, E) M` associated to a
 holomorphic chart `e : OpenPartialHomeomorph M E` in `IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M`. -/
+@[expose]
 noncomputable def tangentHolomorphicChart
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) :
     OpenPartialHomeomorph (TangentBundle 𝓘(ℂ, E) M) (ModelProd E E) where
@@ -277,7 +288,7 @@ noncomputable def tangentHolomorphicChart
       (e.open_source.mem_nhds hp)).mdifferentiableAt (by simp)
     have hes_d := ((contMDiffOn_symm_of_mem_maximalAtlas he).contMDiffAt
       (e.open_target.mem_nhds (e.map_source hp))).mdifferentiableAt (by simp)
-    have hev : e.symm ∘ e =ᶠ[𝓝 p.1] id :=
+    have hev : e.symm ∘ e =ᶠ[𝓝 p.proj] id :=
       Filter.eventuallyEq_of_mem (e.open_source.mem_nhds hp) fun _ hx ↦ e.left_inv hx
     change tangentMap 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm (tangentMap 𝓘(ℂ, E) 𝓘(ℂ, E) e p) = p
     rw [← tangentMap_comp_at p hes_d he_d, tangentMap, hev.mfderiv_eq, mfderiv_id]
@@ -291,9 +302,9 @@ noncomputable def tangentHolomorphicChart
     let q' : TangentBundle 𝓘(ℂ, E) E := (tangentBundleModelSpaceHomeomorph 𝓘(ℂ, E)).symm q
     have hev : e ∘ e.symm =ᶠ[𝓝 q.1] id :=
       Filter.eventuallyEq_of_mem (e.open_target.mem_nhds hq.1) fun _ hx ↦ e.right_inv hx
-    have h1 : mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (e ∘ e.symm) q'.1 = mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) id q'.1 :=
+    have h1 : mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (e ∘ e.symm) q'.proj = mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) id q'.proj :=
       hev.mfderiv_eq
-    have h0 : (e ∘ e.symm) q'.1 = q'.1 := hev.eq_of_nhds
+    have h0 : (e ∘ e.symm) q'.proj = q'.proj := hev.eq_of_nhds
     have htm : tangentMap 𝓘(ℂ, E) 𝓘(ℂ, E) e (tangentMap 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm q') = q' := by
       rw [← tangentMap_comp_at q' he_d hes_d, tangentMap, h1, mfderiv_id]
       rcases q' with ⟨x, v⟩; dsimp only at h0 ⊢; generalize (e ∘ e.symm) x = y at h0 ⊢; subst h0
@@ -317,7 +328,7 @@ noncomputable def tangentHolomorphicChart
 @[simp] theorem tangentHolomorphicChart_apply
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     (p : TangentBundle 𝓘(ℂ, E) M) :
-    tangentHolomorphicChart e he p = (e p.1, mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e p.1 p.2) := rfl
+    tangentHolomorphicChart e he p = (e p.proj, mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e p.proj p.snd) := rfl
 
 @[simp] theorem tangentHolomorphicChart_symm_apply
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
@@ -345,6 +356,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- Coordinate squared norm `G(z, w) = F(Φ_e⁻¹(z, w))²` viewed as a complex-valued function on
 `E × E`. -/
+@[expose]
 noncomputable def coordSqNorm (F : TangentBundle 𝓘(ℂ, E) M → ℝ)
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     (z w : E) : ℂ := (((F ((tangentHolomorphicChart e he).symm (z, w))) ^ 2 : ℝ) : ℂ)
@@ -384,7 +396,7 @@ theorem coordSqNorm_smul {F : TangentBundle 𝓘(ℂ, E) M → ℝ} (hF : IsComp
 theorem coordSqNorm_pos {F : TangentBundle 𝓘(ℂ, E) M → ℝ} (hF : IsComplexFinslerMetric F)
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     {z w : E} (hz : z ∈ e.target) (hw : w ≠ 0) : 0 < (coordSqNorm F e he z w).re := by
-  have hne : ((tangentHolomorphicChart e he).symm (z, w)).2 ≠ 0 := by
+  have hne : ((tangentHolomorphicChart e he).symm (z, w)).snd ≠ 0 := by
     intro h0; have h0' : mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm z w = 0 := h0
     have h2 : (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e (e.symm z) : E →L[ℂ] E)
         (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm z w) = w :=
@@ -422,7 +434,7 @@ theorem contDiffAt_coordSqNorm {F : TangentBundle 𝓘(ℂ, E) M → ℝ} (hF : 
   have hΦ_inv : ContMDiffOn ((𝓘(ℂ, E).prod 𝓘(ℂ, E)).restrictScalars ℝ)
       (𝓘(ℂ, E).tangent.restrictScalars ℝ) ∞ Φ.symm (e.target ×ˢ Set.univ) :=
     (contMDiffOn_tangentChart_invFun e he).restrictScalars ℝ
-  have hmaps : MapsTo Φ.symm U {p : TangentBundle 𝓘(ℂ, E) M | p.2 ≠ 0} := by
+  have hmaps : MapsTo Φ.symm U {p : TangentBundle 𝓘(ℂ, E) M | p.snd ≠ 0} := by
     rintro ⟨z', w'⟩ ⟨hz', hw'⟩ h0; have h0' : mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm z' w' = 0 := h0
     have h2 : (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e (e.symm z') : E →L[ℂ] E)
         (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm z' w') = w' :=
@@ -436,12 +448,14 @@ theorem contDiffAt_coordSqNorm {F : TangentBundle 𝓘(ℂ, E) M → ℝ} (hF : 
   rw [hG_eq]; exact Complex.ofRealCLM.contDiff.contDiffAt.comp (z, w) (hF_cd.pow 2)
 
 /-- Fundamental metric tensor `G_{i\overline{j}} = ∂²G / ∂w^i ∂\bar w^j`. -/
+@[expose]
 noncomputable def metricTensor (F : TangentBundle 𝓘(ℂ, E) M → ℝ)
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (z w : E) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦ partialW b i (partialWBar b j (coordSqNorm F e he)) z w
 
 /-- Inverse fundamental metric tensor `G^{\overline{i}j} = (G_{i\overline{j}})⁻¹`. -/
+@[expose]
 noncomputable def invMetricTensor (F : TangentBundle 𝓘(ℂ, E) M → ℝ)
     (e : OpenPartialHomeomorph M E) (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (z w : E) : Matrix (Fin n) (Fin n) ℂ :=
@@ -530,7 +544,7 @@ theorem metricTensor_posDef {F : TangentBundle 𝓘(ℂ, E) M → ℝ} (hF : IsC
     obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hξ
     have hrep : (∑ x : Fin n, conj ((Finsupp.single x (conj (ξ x))) i₀)) = 0 := by
       simpa [v] using congrArg (fun u ↦ conj (b.repr u i₀)) hv0
-    simp only [Finsupp.single_apply, apply_ite conj, map_zero, Finset.sum_ite_eq', Finset.mem_univ,
+    simp only [Finsupp.single_apply, apply_ite conj, map_zero, Finset.sum_ite_eq, Finset.mem_univ,
       ↓reduceIte, conj_conj] at hrep; exact hi₀ hrep
   have hbv (k : Fin n) : b.repr v k = conj (ξ k) := by simp [v, Finsupp.single_apply]
   have hsum : star ξ ⬝ᵥ (metricTensor F e he b z w *ᵥ ξ) =
@@ -584,28 +598,14 @@ theorem metricTensor_isUnit {F : TangentBundle 𝓘(ℂ, E) M → ℝ}
 /-- Smoothness of a finite sum of `C^∞` complex-valued functions at a point. -/
 theorem contDiffAt_sum {ι V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (s : Finset ι) {f : ι → V → ℂ} {x : V}
-    (hf : ∀ i ∈ s, ContDiffAt ℝ ∞ (f i) x) : ContDiffAt ℝ ∞ (fun y ↦ ∑ i ∈ s, f i y) x := by
-  classical
-  induction s using Finset.induction with
-  | empty => simpa using contDiffAt_const
-  | @insert a s ha ih =>
-    have hfn : (fun y ↦ ∑ i ∈ insert a s, f i y) = fun y ↦ f a y + ∑ i ∈ s, f i y :=
-      funext fun y ↦ Finset.sum_insert ha
-    rw [hfn]; exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+    (hf : ∀ i ∈ s, ContDiffAt ℝ ∞ (f i) x) : ContDiffAt ℝ ∞ (fun y ↦ ∑ i ∈ s, f i y) x :=
+  ContDiffAt.sum hf
 
 /-- Smoothness of a finite product of `C^∞` complex-valued functions at a point. -/
 theorem contDiffAt_prod {ι V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (s : Finset ι) {f : ι → V → ℂ} {x : V}
-    (hf : ∀ i ∈ s, ContDiffAt ℝ ∞ (f i) x) : ContDiffAt ℝ ∞ (fun y ↦ ∏ i ∈ s, f i y) x := by
-  classical
-  induction s using Finset.induction with
-  | empty => simpa using contDiffAt_const
-  | @insert a s ha ih =>
-    have hfn : (fun y ↦ ∏ i ∈ insert a s, f i y) = fun y ↦ f a y * ∏ i ∈ s, f i y :=
-      funext fun y ↦ Finset.prod_insert ha
-    rw [hfn]; exact (hf a (Finset.mem_insert_self a s)).mul
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+    (hf : ∀ i ∈ s, ContDiffAt ℝ ∞ (f i) x) : ContDiffAt ℝ ∞ (fun y ↦ ∏ i ∈ s, f i y) x :=
+  _root_.contDiffAt_prod hf
 
 /-- Smoothness of each entry of `invMetricTensor` away from the zero section. -/
 theorem contDiffAt_invMetricTensor_entry {F : TangentBundle 𝓘(ℂ, E) M → ℝ}
@@ -621,8 +621,8 @@ theorem contDiffAt_invMetricTensor_entry {F : TangentBundle 𝓘(ℂ, E) M → �
     funext fun q ↦ by simp [M_fn, Matrix.det_apply, Units.smul_def, zsmul_eq_mul]
   have hdet_cd : ContDiffAt ℝ ∞ (fun q : E × E ↦ (M_fn q).det) (z, w) := by
     rw [hdet_eq]
-    exact contDiffAt_sum (Finset.univ : Finset (Equiv.Perm (Fin n))) fun σ _ ↦ contDiffAt_const.mul
-      (contDiffAt_prod Finset.univ
+    exact ContDiffAt.sum fun σ _ ↦ contDiffAt_const.mul
+      (_root_.contDiffAt_prod
         fun a _ ↦ contDiffAt_metricTensor_entry hF e he b hz hw (σ a) a)
   have hdet_ne : (M_fn (z, w)).det ≠ 0 :=
     ((Matrix.isUnit_iff_isUnit_det _).mp (metricTensor_isUnit hF e he b hz hw)).ne_zero
@@ -637,8 +637,7 @@ theorem contDiffAt_invMetricTensor_entry {F : TangentBundle 𝓘(ℂ, E) M → �
   have hadj_cd : ContDiffAt ℝ ∞
       (fun q : E × E ↦ ((M_fn q).updateRow j (Pi.single i (1 : ℂ))).det) (z, w) := by
     rw [hadj_eq]
-    refine contDiffAt_sum (Finset.univ : Finset (Equiv.Perm (Fin n))) fun σ _ ↦
-      contDiffAt_const.mul (contDiffAt_prod Finset.univ fun a _ ↦ ?_)
+    refine ContDiffAt.sum fun σ _ ↦ contDiffAt_const.mul (_root_.contDiffAt_prod fun a _ ↦ ?_)
     by_cases ha : σ a = j
     · simp only [ha, ↓reduceIte]; exact contDiffAt_const
     · simp only [ha, ↓reduceIte]; exact contDiffAt_metricTensor_entry hF e he b hz hw (σ a) a

@@ -6,13 +6,31 @@ public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.OrderOfElement
-public import TauCeti.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.Circle.Basic
+public import TauCeti.Analysis.Complex.Circle.BigOperators
+public import TauCeti.Analysis.Complex.Circle.CharacterExtension
+public import TauCeti.Analysis.Complex.Circle.Conj
+public import TauCeti.Analysis.Complex.Circle.HalfAngle
+public import TauCeti.Analysis.Complex.Circle.Path
+public import TauCeti.Analysis.Complex.Circle.PolarCurve
+public import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+public import TauCeti.Analysis.Complex.Circle.Rotation
+public import TauCeti.Analysis.Complex.Circle.Torsion
 public import TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Parametrization
 public import TauCeti.MeasureTheory.Group.Circle
 
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.Complex.OpenMapping
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 
 /-!
 # Boundary Extension, Circle Action, Herglotz Identities, and Classification of Disc Automorphisms
@@ -48,6 +66,11 @@ for `TauCeti.unitDiscAut`,
   `TauCeti.unitDiscAut.not_hyperbolic_of_elliptic`,
   `TauCeti.unitDiscAut.not_parabolic_of_elliptic`,
   `TauCeti.unitDiscAut.not_parabolic_of_hyperbolic`.
+
+## References
+
+* V. A. Anjali, P. Muthukumar, P. Shankar, *Singular inner eigenfunctions of composition
+  operators*, arXiv:2608.29722 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,15 +268,15 @@ theorem unitDiscAutFormula_pow (e : unitDiscAut) :
 
 /-- Boundary permutation of `Circle` induced by restricting `unitDiscAutFormula e`. -/
 noncomputable def unitDiscAutBoundaryPerm (e : unitDiscAut) : Equiv.Perm Circle where
-  toFun w := ⟨unitDiscAutFormula e (w : ℂ), mapsTo_unitDiscAutFormula_sphere e w.2⟩
-  invFun w := ⟨unitDiscAutFormula e⁻¹ (w : ℂ), mapsTo_unitDiscAutFormula_sphere e⁻¹ w.2⟩
-  left_inv w := Subtype.ext (unitDiscAutFormula_inv e (sphere_subset_closedBall w.2))
-  right_inv w := Subtype.ext (unitDiscAutFormula_apply_inv e (sphere_subset_closedBall w.2))
+  toFun w := ⟨unitDiscAutFormula e (w : ℂ), mapsTo_unitDiscAutFormula_sphere e w.property⟩
+  invFun w := ⟨unitDiscAutFormula e⁻¹ (w : ℂ), mapsTo_unitDiscAutFormula_sphere e⁻¹ w.property⟩
+  left_inv w := Subtype.ext (unitDiscAutFormula_inv e (sphere_subset_closedBall w.property))
+  right_inv w := Subtype.ext (unitDiscAutFormula_apply_inv e (sphere_subset_closedBall w.property))
 
 /-- Defining relation for `TauCeti.unitDiscAutBoundaryPerm`. -/
 theorem unitDiscAutBoundaryPerm_def (e : unitDiscAut) (w : Circle) :
     unitDiscAutBoundaryPerm e w =
-      ⟨unitDiscAutFormula e (w : ℂ), mapsTo_unitDiscAutFormula_sphere e w.2⟩ := by
+      ⟨unitDiscAutFormula e (w : ℂ), mapsTo_unitDiscAutFormula_sphere e w.property⟩ := by
   delta unitDiscAutBoundaryPerm; rfl
 
 @[simp, norm_cast, grind =]
@@ -273,7 +296,7 @@ theorem unitDiscAutBoundaryPerm_one : unitDiscAutBoundaryPerm 1 = 1 := by ext w;
 theorem unitDiscAutBoundaryPerm_mul (e₁ e₂ : unitDiscAut) :
     unitDiscAutBoundaryPerm (e₁ * e₂) =
       unitDiscAutBoundaryPerm e₁ * unitDiscAutBoundaryPerm e₂ := by
-  ext w; exact unitDiscAutFormula_mul e₁ e₂ (sphere_subset_closedBall w.2)
+  ext w; exact unitDiscAutFormula_mul e₁ e₂ (sphere_subset_closedBall w.property)
 
 @[simp]
 theorem unitDiscAutBoundaryPerm_inv (e : unitDiscAut) :
@@ -305,8 +328,8 @@ theorem unitDiscAutBoundaryPerm_zpow (e : unitDiscAut) (k : ℤ) :
 theorem continuous_unitDiscAutBoundaryPerm (e : unitDiscAut) :
     Continuous (unitDiscAutBoundaryPerm e) :=
   Continuous.subtype_mk
-    ((continuousOn_unitDiscAutFormula_closedBall e).comp_continuous continuous_subtype_val
-      fun w ↦ sphere_subset_closedBall w.2)
+    ((continuousOn_unitDiscAutFormula_closedBall e).comp_continuous continuous_subtypeVal
+      fun w ↦ sphere_subset_closedBall w.property)
     _
 
 /-- Every boundary permutation `unitDiscAutBoundaryPerm e` is Borel measurable on `Circle`. -/
@@ -462,7 +485,7 @@ theorem re_herglotz_unitDiscAutFormula (e : unitDiscAut) (w : Circle) {z : ℂ}
   have ha : ‖a‖ < 1 := (unitDiscAutEquivProd e).2.norm_lt_one
   have hz_lt : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   have hφw_norm : ‖unitDiscAutFormula e (w : ℂ)‖ = 1 :=
-    mem_sphere_zero_iff_norm.mp (mapsTo_unitDiscAutFormula_sphere e w.2)
+    mem_sphere_zero_iff_norm.mp (mapsTo_unitDiscAutFormula_sphere e w.property)
   rw [re_add_div_sub_of_norm_eq_one hφw_norm, re_add_div_sub_of_norm_eq_one w.norm_coe,
     norm_deriv_unitDiscAutFormula_eq e w.norm_coe.le, inv_div]
   have hden_w : 1 - starRingEnd ℂ a * (w : ℂ) ≠ 0 :=
@@ -501,7 +524,7 @@ theorem herglotz_unitDiscAutFormula (e : unitDiscAut) (w : Circle) {z : ℂ}
           (unitDiscAutFormula e (w : ℂ) - unitDiscAutFormula e 0)).im : ℂ) * Complex.I := by
   let φ := unitDiscAutFormula e
   have hφw : ‖φ (w : ℂ)‖ = 1 :=
-    mem_sphere_zero_iff_norm.mp (mapsTo_unitDiscAutFormula_sphere e w.2)
+    mem_sphere_zero_iff_norm.mp (mapsTo_unitDiscAutFormula_sphere e w.property)
   let G : ℂ → ℂ := fun ζ ↦
     (φ (w : ℂ) + φ ζ) / (φ (w : ℂ) - φ ζ) -
       (‖deriv φ (w : ℂ)‖⁻¹ : ℂ) * (((w : ℂ) + ζ) / ((w : ℂ) - ζ))
@@ -696,7 +719,7 @@ theorem existsUnique_fixedPt_of_isEllipticUnitDiscAut {e : unitDiscAut} (he : e 
   refine ⟨⟨z₀, hz₀, fun z hz ↦ ?_⟩,
     fun w hw ↦ he (eq_one_of_fixedPt_unitDisc_of_fixedPt_boundary hz₀ hw)⟩
   by_contra hne
-  exact he (Subtype.ext (eq_one_of_mem_unitDiscAut_of_isFixedPt e.2 hne hz hz₀))
+  exact he (Subtype.ext (eq_one_of_mem_unitDiscAut_of_isFixedPt e.property hne hz hz₀))
 
 /-- Conjugation in `unitDiscAut` preserves `IsEllipticUnitDiscAut`. -/
 theorem isEllipticUnitDiscAut_conj_iff (g e : unitDiscAut) :
@@ -922,14 +945,14 @@ private lemma isParabolic_of_disc_eq {e : unitDiscAut} (he : e ≠ 1) {s : Circl
   let p₀ : Circle := ⟨w₀, mem_sphere_zero_iff_norm.mpr hw₀_norm⟩
   have hp₀_fix : unitDiscAutBoundaryPerm e p₀ = p₀ := Subtype.ext (by
     rw [coe_unitDiscAutBoundaryPerm_apply,
-      fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0 (sphere_subset_closedBall p₀.2), heq]
+      fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0 (sphere_subset_closedBall p₀.property), heq]
     dsimp only [p₀, w₀]
     rw [← add_div, div_pow, div_pow, ← mul_div_assoc, div_eq_div_iff hca2_ne' hca2_ne']
     simp)
   refine ⟨fun ⟨z, hz⟩ ↦ he (eq_one_of_fixedPt_unitDisc_of_fixedPt_boundary hz hp₀_fix),
     p₀, hp₀_fix, fun p hp ↦ Subtype.ext ?_⟩
   have hp_sq := (fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0
-    (sphere_subset_closedBall p.2)).mp (congrArg Subtype.val hp)
+    (sphere_subset_closedBall p.property)).mp (congrArg Subtype.val hp)
   rw [heq, Complex.ofReal_zero, zero_mul, sq_eq_zero_iff] at hp_sq
   dsimp only [p₀, w₀]; linear_combination hp_sq
 
@@ -966,13 +989,13 @@ theorem isHyperbolic_of_disc_gt {e : unitDiscAut} (he : e ≠ 1) {s : Circle}
   let p₂ : Circle := ⟨w₂, mem_sphere_zero_iff_norm.mpr hw₂_norm⟩
   have hp₁ : unitDiscAutBoundaryPerm e p₁ = p₁ := Subtype.ext (by
     rw [coe_unitDiscAutBoundaryPerm_apply,
-      fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0 (sphere_subset_closedBall p₁.2)]
+      fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0 (sphere_subset_closedBall p₁.property)]
     dsimp only [p₁, w₁]
     rw [← add_div, div_pow, div_pow, ← mul_div_assoc, div_eq_div_iff hca2_ne' hca2_ne']
     linear_combination (s : ℂ) ^ 2 * (starRingEnd ℂ a) ^ 2 * hq_c)
   have hp₂ : unitDiscAutBoundaryPerm e p₂ = p₂ := Subtype.ext (by
     rw [coe_unitDiscAutBoundaryPerm_apply,
-      fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0 (sphere_subset_closedBall p₂.2)]
+      fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0 (sphere_subset_closedBall p₂.property)]
     dsimp only [p₂, w₂]
     rw [← add_div, div_pow, div_pow, ← mul_div_assoc, div_eq_div_iff hca2_ne' hca2_ne']
     linear_combination (s : ℂ) ^ 2 * (starRingEnd ℂ a) ^ 2 * hq_c)

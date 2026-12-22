@@ -104,6 +104,8 @@ across disjoint-union index types `ι₁ ⊕ ι₂`:
   (`doi:10.1007/978-1-4613-9425-9`).
 * J. M. Landsberg, *Tensors: Geometry and Applications*, Graduate Studies in Mathematics, vol. 128,
   American Mathematical Society, 2011 (`doi:10.1090/gsm/128`).
+* Giuseppe Cotardo, *Zeta Functions for Tensor Codes*, arXiv:2212.06249 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -92,19 +92,19 @@ private lemma zero_mem_interior_map {E : Type*} [NormedAddCommGroup E] [NormedSp
 
 private lemma innerSupportFun_pos_of_zero_mem_interior {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E))
-    (u : sphere (0 : E) 1) : 0 < K.innerSupportFun u.1 := by
+    (u : sphere (0 : E) 1) : 0 < K.innerSupportFun u.val := by
   obtain ⟨r, hr, hrK⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (mem_interior_iff_mem_nhds.mp h0)
-  have hmem : r • u.1 ∈ (K : Set E) := hrK <| by
+  have hmem : r • u.val ∈ (K : Set E) := hrK <| by
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hr.le, norm_sphere_one u, mul_one]
   calc 0 < r := hr
-    _ = ⟪r • u.1, u.1⟫ := by
+    _ = ⟪r • u.val, u.val⟫ := by
         rw [real_inner_smul_left, real_inner_self_eq_norm_mul_norm, norm_sphere_one u,
           mul_one, mul_one]
-    _ ≤ K.innerSupportFun u.1 := K.inner_le_innerSupportFun u.1 hmem
+    _ ≤ K.innerSupportFun u.val := K.inner_le_innerSupportFun u.val hmem
 
 private lemma continuous_innerSupportFun_sphere_rpow {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E)) (p : ℝ) :
-    Continuous (fun v : sphere (0 : E) 1 ↦ K.innerSupportFun v.1 ^ p) :=
+    Continuous (fun v : sphere (0 : E) 1 ↦ K.innerSupportFun v.val ^ p) :=
   (continuous_innerSupportFun_sphere K).rpow_const fun v ↦
     Or.inl (innerSupportFun_pos_of_zero_mem_interior K h0 v).ne'
 
@@ -131,20 +131,21 @@ private lemma isOuterNormal_map_linearIsometryEquiv {E : Type*} [NormedAddCommGr
     (u v : sphere (0 : E) 1) :
     (K.map g.toContinuousLinearMap).IsOuterNormal
         (radialBoundaryMap (K.map g.toContinuousLinearMap : Set E) (toHomeomorphSphere g u))
-        (toHomeomorphSphere g v).1 ↔
-      K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 := by
+        (toHomeomorphSphere g v).val ↔
+      K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val := by
   have hfr : frontier (g '' (K : Set E)) = g '' frontier (K : Set E) :=
     (g.toHomeomorph.image_frontier (K : Set E)).symm
   have hrad : radialBoundaryMap (K.map g.toContinuousLinearMap : Set E) (toHomeomorphSphere g u) =
       g (radialBoundaryMap (K : Set E) u) := by
     rw [radialBoundaryMap_def, radialBoundaryMap_def, ConvexBody.coe_map, toHomeomorphSphere_apply]
-    have hrf := radialFun_image_linearIsometryEquiv (K : Set E) g (g u.1)
+    have hrf := radialFun_image_linearIsometryEquiv (K : Set E) g (g u.val)
     rw [g.symm_apply_apply] at hrf
-    change radialFun (g '' (K : Set E)) (g u.1) • g u.1 = g (radialFun (K : Set E) u.1 • u.1)
+    change radialFun (g '' (K : Set E)) (g u.val) • g u.val =
+        g (radialFun (K : Set E) u.val • u.val)
     rw [hrf, map_smul]
   rw [ConvexBody.isOuterNormal_iff, ConvexBody.isOuterNormal_iff, hrad, ConvexBody.coe_map]
   change (g (radialBoundaryMap (K : Set E) u) ∈ frontier (g '' (K : Set E)) ∧
-    ‖(toHomeomorphSphere g v).1‖ = 1 ∧ ∀ y ∈ g '' (K : Set E), _) ↔ _
+    ‖(toHomeomorphSphere g v).val‖ = 1 ∧ ∀ y ∈ g '' (K : Set E), _) ↔ _
   rw [hfr, g.injective.mem_set_image, toHomeomorphSphere_apply, g.norm_map]
   exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
     ⟨fun h y hy ↦ by simpa [g.inner_map_map] using h (g y) (mem_image_of_mem g hy),
@@ -160,13 +161,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 $u \in S_E$ at which $\rho_K(u) u$ admits an outer unit normal $v \in \eta$. -/
 def reverseRadialGaussImage (K : ConvexBody E) (η : Set (sphere (0 : E) 1)) :
     Set (sphere (0 : E) 1) :=
-  {u | ∃ v ∈ η, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1}
+  {u | ∃ v ∈ η, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val}
 
 omit [FiniteDimensional ℝ E] in
 /-- Definitional unfolding of `Convex.reverseRadialGaussImage`. -/
 theorem reverseRadialGaussImage_def (K : ConvexBody E) (η : Set (sphere (0 : E) 1)) :
     reverseRadialGaussImage K η =
-      {u | ∃ v ∈ η, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1} := rfl
+      {u | ∃ v ∈ η, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val} := rfl
 
 omit [FiniteDimensional ℝ E] in
 /-- Membership characterization for `Convex.reverseRadialGaussImage`. -/
@@ -174,7 +175,7 @@ omit [FiniteDimensional ℝ E] in
 theorem mem_reverseRadialGaussImage_iff {K : ConvexBody E} {η : Set (sphere (0 : E) 1)}
     {u : sphere (0 : E) 1} :
     u ∈ reverseRadialGaussImage K η ↔
-      ∃ v ∈ η, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 := Iff.rfl
+      ∃ v ∈ η, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val := Iff.rfl
 
 /-- For a convex body $K$ with $0 \in \mathrm{int}(K)$ and a closed set $\eta \subseteq S_E$, the
 reverse radial Gauss image $\boldsymbol{\alpha}_K^*(\eta)$ is closed in $S_E$. -/
@@ -183,24 +184,24 @@ theorem isClosed_reverseRadialGaussImage (K : ConvexBody E)
     IsClosed (reverseRadialGaussImage K η) := by
   have hstar : IsStarBody (K : Set E) := isStarBody_of_isCompact_convex K.isCompact K.convex h0
   let Z : Set (sphere (0 : E) 1 × sphere (0 : E) 1) :=
-    {p | p.2 ∈ η ∧ ⟪radialBoundaryMap (K : Set E) p.1, p.2.1⟫ = K.innerSupportFun p.2.1}
+    {p | p.2 ∈ η ∧ ⟪radialBoundaryMap (K : Set E) p.1, p.2.val⟫ = K.innerSupportFun p.2.val}
   have hZ_closed : IsClosed Z := (hη.preimage continuous_snd).inter <| isClosed_eq
-    (((hstar.continuous_radialFun.smul continuous_subtype_val).comp continuous_fst).inner
-      (continuous_subtype_val.comp continuous_snd))
+    (((hstar.continuous_radialFun.smul continuous_subtypeVal).comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd))
     ((continuous_innerSupportFun_sphere K).comp continuous_snd)
   have heq : reverseRadialGaussImage K η = Prod.fst '' Z := by
     ext u; simp only [mem_reverseRadialGaussImage_iff, mem_image, Prod.exists, Z, mem_ofPred_eq]
     constructor
     · rintro ⟨v, hv, hnor⟩
-      refine ⟨u, v, ⟨hv, le_antisymm (K.inner_le_innerSupportFun v.1 hnor.mem) ?_⟩, rfl⟩
-      obtain ⟨y, hy, hy_eq⟩ := K.exists_mem_inner_eq_innerSupportFun v.1
-      rw [← hy_eq, real_inner_comm v.1 y, real_inner_comm v.1 _]; exact hnor.inner_le hy
+      refine ⟨u, v, ⟨hv, le_antisymm (K.inner_le_innerSupportFun v.val hnor.mem) ?_⟩, rfl⟩
+      obtain ⟨y, hy, hy_eq⟩ := K.exists_mem_inner_eq_innerSupportFun v.val
+      rw [← hy_eq, real_inner_comm v.val y, real_inner_comm v.val _]; exact hnor.inner_le hy
     · rintro ⟨a, v, ⟨hv, hinner⟩, rfl⟩
       refine ⟨v, hv, ConvexBody.isOuterNormal_iff.mpr
         ⟨range_radialBoundaryMap K.isCompact K.convex h0 ▸ mem_range_self a, norm_sphere_one v,
           fun y hy ↦ ?_⟩⟩
-      rw [real_inner_comm y v.1, real_inner_comm (radialBoundaryMap (K : Set E) a) v.1, hinner]
-      exact K.inner_le_innerSupportFun v.1 hy
+      rw [real_inner_comm y v.val, real_inner_comm (radialBoundaryMap (K : Set E) a) v.val, hinner]
+      exact K.inner_le_innerSupportFun v.val hy
   rw [heq]
   have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   exact (hZ_closed.isCompact.image continuous_fst).isClosed
@@ -223,26 +224,26 @@ theorem reverseRadialGaussImage_map_linearIsometryEquiv (K : ConvexBody E) (g : 
 $K$ with $0 \in \mathrm{int}(K)$, the outer unit normal at $\rho_K(u) u$ is unique. -/
 theorem eq_of_isOuterNormal_radialBoundaryMap_of_differentiableAt (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) {u : sphere (0 : E) 1}
-    (hd : DifferentiableAt ℝ (radialExt (K : Set E)) u.1) {v₁ v₂ : sphere (0 : E) 1}
-    (hv₁ : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v₁.1)
-    (hv₂ : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v₂.1) : v₁ = v₂ := by
-  have hsupp : ∀ v : sphere (0 : E) 1, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 →
-      ⟪u.1, v.1⟫ = radialCosAngle (K : Set E) u := fun v hv ↦
+    (hd : DifferentiableAt ℝ (radialExt (K : Set E)) u.val) {v₁ v₂ : sphere (0 : E) 1}
+    (hv₁ : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v₁.val)
+    (hv₂ : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v₂.val) : v₁ = v₂ := by
+  have hsupp : ∀ v : sphere (0 : E) 1, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val →
+      ⟪u.val, v.val⟫ = radialCosAngle (K : Set E) u := fun v hv ↦
     (radialCosAngle_eq_inner_of_support K.isCompact h0 hd (norm_sphere_one v) fun y hy ↦ by
-      rw [inner_sub_left, sub_nonpos, real_inner_comm v.1 y, real_inner_comm v.1 _]
+      rw [inner_sub_left, sub_nonpos, real_inner_comm v.val y, real_inner_comm v.val _]
       exact hv.inner_le hy).symm
-  have hinner_eq : ⟪u.1, v₁.1⟫ = ⟪u.1, v₂.1⟫ := (hsupp v₁ hv₁).trans (hsupp v₂ hv₂).symm
-  let w : E := v₁.1 - v₂.1
-  let γ : ℝ → E := fun t ↦ u.1 + t • w
+  have hinner_eq : ⟪u.val, v₁.val⟫ = ⟪u.val, v₂.val⟫ := (hsupp v₁ hv₁).trans (hsupp v₂ hv₂).symm
+  let w : E := v₁.val - v₂.val
+  let γ : ℝ → E := fun t ↦ u.val + t • w
   let ψ : ℝ → E := fun t ↦ ‖γ t‖⁻¹ • γ t
-  have hγ0 : γ 0 = u.1 := by simp [γ]
+  have hγ0 : γ 0 = u.val := by simp [γ]
   have hγ_norm0 : ‖γ 0‖ = 1 := hγ0 ▸ norm_sphere_one u
   have hγ_deriv : HasDerivAt γ w 0 := by
-    simpa only [id_eq, one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add u.1
+    simpa only [id_eq, one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add u.val
   have hnorm_deriv : HasDerivAt (fun t ↦ ‖γ t‖) 0 0 := by
-    have hwu : ⟪u.1, w⟫ = 0 := by simp [w, inner_sub_right, hinner_eq]
+    have hwu : ⟪u.val, w⟫ = 0 := by simp [w, inner_sub_right, hinner_eq]
     have hsq : HasDerivAt (fun t ↦ ‖γ t‖ ^ 2) 0 0 := by
-      simpa only [real_inner_self_eq_norm_sq, hγ0, hwu, real_inner_comm u.1 w, add_zero] using
+      simpa only [real_inner_self_eq_norm_sq, hγ0, hwu, real_inner_comm u.val w, add_zero] using
         hγ_deriv.inner ℝ hγ_deriv
     simpa only [zero_div] using (hsq.sqrt (by rw [hγ_norm0]; norm_num)).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun t ↦ (Real.sqrt_sq (norm_nonneg (γ t))).symm)
@@ -253,24 +254,25 @@ theorem eq_of_isOuterNormal_radialBoundaryMap_of_differentiableAt (K : ConvexBod
           hnorm_deriv.inv (by rw [hγ_norm0]; norm_num))
     simpa only [hγ_norm0, inv_one, one_smul, zero_smul, add_zero] using
       (show HasDerivAt ψ (‖γ 0‖⁻¹ • w + (0 : ℝ) • γ 0) 0 from hinv.smul hγ_deriv)
-  set g : E := (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ (radialExt (K : Set E)) u.1)
+  set g : E := (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ (radialExt (K : Set E)) u.val)
   have hρ_deriv : HasDerivAt (fun t ↦ radialExt (K : Set E) (γ t)) ⟪g, w⟫ 0 := by
-    have hd' : HasFDerivAt (radialExt (K : Set E)) (fderiv ℝ (radialExt (K : Set E)) u.1) (γ 0) :=
+    have hd' : HasFDerivAt (radialExt (K : Set E)) (fderiv ℝ (radialExt (K : Set E)) u.val) (γ 0) :=
       hγ0 ▸ hd.hasFDerivAt
     simpa only [Function.comp_def, InnerProductSpace.toDual_symm_apply, g] using
       hd'.comp_hasDerivAt 0 hγ_deriv
-  set ρ : ℝ := radialFun (K : Set E) u.1
-  have hsmul : HasDerivAt (fun t ↦ radialExt (K : Set E) (γ t) • ψ t) (⟪g, w⟫ • u.1 + ρ • w) 0 := by
-    have hψ0 : ψ (0 : ℝ) = u.1 := by simp [ψ, hγ0]
+  set ρ : ℝ := radialFun (K : Set E) u.val
+  have hsmul : HasDerivAt (fun t ↦ radialExt (K : Set E) (γ t) • ψ t) (⟪g, w⟫ • u.val +
+      ρ • w) 0 := by
+    have hψ0 : ψ (0 : ℝ) = u.val := by simp [ψ, hγ0]
     have hρ0 : radialExt (K : Set E) (γ 0) = ρ :=
       hγ0 ▸ radialExt_of_mem_sphere _ (norm_sphere_one u)
     exact (hρ_deriv.smul hψ_deriv).congr_deriv (by rw [hψ0, hρ0, add_comm])
   have hderiv_zero : ∀ v : sphere (0 : E) 1,
-      K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 →
-        ⟪g, w⟫ * ⟪u.1, v.1⟫ + ρ * ⟪w, v.1⟫ = 0 := fun v hv ↦ by
-    let φ : ℝ → ℝ := fun t ↦ ⟪radialExt (K : Set E) (γ t) • ψ t, v.1⟫
-    have hφ_deriv : HasDerivAt φ (⟪g, w⟫ * ⟪u.1, v.1⟫ + ρ * ⟪w, v.1⟫) 0 := by
-      convert (innerSL ℝ v.1).hasFDerivAt.comp_hasDerivAt 0 hsmul using 1 <;>
+      K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val →
+        ⟪g, w⟫ * ⟪u.val, v.val⟫ + ρ * ⟪w, v.val⟫ = 0 := fun v hv ↦ by
+    let φ : ℝ → ℝ := fun t ↦ ⟪radialExt (K : Set E) (γ t) • ψ t, v.val⟫
+    have hφ_deriv : HasDerivAt φ (⟪g, w⟫ * ⟪u.val, v.val⟫ + ρ * ⟪w, v.val⟫) 0 := by
+      convert (innerSL ℝ v.val).hasFDerivAt.comp_hasDerivAt 0 hsmul using 1 <;>
         [ext t; simp [inner_add_right, inner_smul_right, real_inner_comm]]
       simp [φ, real_inner_comm]
     have hmax : IsLocalMax φ 0 := by
@@ -280,18 +282,18 @@ theorem eq_of_isOuterNormal_radialBoundaryMap_of_differentiableAt (K : ConvexBod
         rw [radialExt_def]
         exact radialFun_smul_mem K.isCompact (interior_subset h0)
           (smul_ne_zero (inv_ne_zero (norm_ne_zero_iff.mpr ht)) ht)
-      have hφ0 : φ 0 = ⟪v.1, radialBoundaryMap (K : Set E) u⟫ := by
+      have hφ0 : φ 0 = ⟪v.val, radialBoundaryMap (K : Set E) u⟫ := by
         simp [φ, ψ, hγ0, radialBoundaryMap_def, real_inner_comm]
-      change ⟪radialExt (K : Set E) (γ t) • ψ t, v.1⟫ ≤ φ 0
-      rw [hφ0, real_inner_comm v.1 (radialExt (K : Set E) (γ t) • ψ t)]; exact hv.inner_le hmem
+      change ⟪radialExt (K : Set E) (γ t) • ψ t, v.val⟫ ≤ φ 0
+      rw [hφ0, real_inner_comm v.val (radialExt (K : Set E) (γ t) • ψ t)]; exact hv.inner_le hmem
     exact hmax.hasDerivAt_eq_zero hφ_deriv
   have heq1 := hderiv_zero v₁ hv₁; have heq2 := hderiv_zero v₂ hv₂
   have hρ_pos : 0 < ρ := radialFun_pos_of_zero_mem_interior K.isCompact h0 (ne_zero_of_sphere u)
-  have hnorm_sq : ‖v₁.1 - v₂.1‖ ^ 2 = 0 := by
+  have hnorm_sq : ‖v₁.val - v₂.val‖ ^ 2 = 0 := by
     rw [sq, ← real_inner_self_eq_norm_mul_norm]
     have hsub : ρ * ⟪w, w⟫ = 0 := by
-      change ρ * ⟪w, v₁.1 - v₂.1⟫ = 0
-      have hgw : ⟪g, w⟫ * ⟪u.1, v₁.1⟫ = ⟪g, w⟫ * ⟪u.1, v₂.1⟫ := by rw [hinner_eq]
+      change ρ * ⟪w, v₁.val - v₂.val⟫ = 0
+      have hgw : ⟪g, w⟫ * ⟪u.val, v₁.val⟫ = ⟪g, w⟫ * ⟪u.val, v₂.val⟫ := by rw [hinner_eq]
       rw [inner_sub_right, mul_sub]; linarith
     exact (mul_eq_zero.mp hsub).resolve_left hρ_pos.ne'
   exact Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm_sq)))
@@ -302,7 +304,7 @@ theorem ae_differentiableAt_radialExt_of_finiteDimensional [MeasureSpace E] [Bor
     [(volume : Measure E).IsAddHaarMeasure] (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) :
     ∀ᵐ u : sphere (0 : E) 1 ∂(volume : Measure E).toSphere,
-      DifferentiableAt ℝ (radialExt (K : Set E)) u.1 := by
+      DifferentiableAt ℝ (radialExt (K : Set E)) u.val := by
   let e := (stdOrthonormalBasis ℝ E).repr.symm
   let K' := e.symm '' (K : Set E)
   have h0' : (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∈ interior K' :=
@@ -322,7 +324,7 @@ theorem ae_differentiableAt_radialExt_of_finiteDimensional [MeasureSpace E] [Bor
     conv_lhs => rw [hhaar_eq]
     rw [smul_apply, mul_smul_comm]
   have hae_μ' : ∀ᵐ w ∂((volume : Measure E).map e.symm).toSphere,
-      DifferentiableAt ℝ (radialExt K') w.1 := by
+      DifferentiableAt ℝ (radialExt K') w.val := by
     rw [hsmul_toSphere, ae_iff, smul_apply, ae_iff.mp hae_euc, smul_zero]
   rw [← e.symm.map_toSphere (volume : Measure E)] at hae_μ'
   filter_upwards [ae_of_ae_map (e.symm.continuous.measurable.subtype_map _).aemeasurable hae_μ']
@@ -333,7 +335,7 @@ theorem ae_differentiableAt_radialExt_of_finiteDimensional [MeasureSpace E] [Bor
     have hsm : t • (‖e.symm x‖⁻¹ • e.symm x) = e.symm (t • (‖x‖⁻¹ • x)) := by
       rw [map_smul, map_smul, e.symm.norm_map]
     simp only [mem_ofPred_eq, K', hsm, e.symm.injective.mem_set_image]
-  rw [hfun]; exact hu.comp u.1 e.symm.toLinearEquiv.toContinuousLinearEquiv.differentiableAt
+  rw [hfun]; exact hu.comp u.val e.symm.toLinearEquiv.toContinuousLinearEquiv.differentiableAt
 
 /-- Almost-everywhere uniqueness of the outer unit normal at $\rho_K(u) u$ for any convex body
 $K$ with $0 \in \mathrm{int}(K)$ in a finite-dimensional real inner product space $E$. -/
@@ -341,7 +343,7 @@ theorem ae_existsUnique_isOuterNormal_radialBoundaryMap [MeasureSpace E] [BorelS
     [(volume : Measure E).IsAddHaarMeasure] (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) :
     ∀ᵐ u : sphere (0 : E) 1 ∂(volume : Measure E).toSphere,
-      ∃! v : sphere (0 : E) 1, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 := by
+      ∃! v : sphere (0 : E) 1, K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val := by
   filter_upwards [ae_differentiableAt_radialExt_of_finiteDimensional K h0] with u hu
   obtain ⟨v, hv⟩ := K.exists_isOuterNormal ⟨0, h0⟩
     (range_radialBoundaryMap K.isCompact K.convex h0 ▸ mem_range_self u)
@@ -381,7 +383,7 @@ theorem radialGaussMap_def (K : ConvexBody E) (u : sphere (0 : E) 1) :
 $\rho_K(u) u$ for every $u \in S_E$. -/
 theorem isOuterNormal_radialGaussMap (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E))
     (u : sphere (0 : E) 1) :
-    K.IsOuterNormal (radialBoundaryMap (K : Set E) u) (radialGaussMap K u).1 := by
+    K.IsOuterNormal (radialBoundaryMap (K : Set E) u) (radialGaussMap K u).val := by
   classical
   rw [radialGaussMap_def]; split_ifs
   exact (K.exists_isOuterNormal ⟨0, h0⟩
@@ -390,8 +392,8 @@ theorem isOuterNormal_radialGaussMap (K : ConvexBody E) (h0 : (0 : E) ∈ interi
 /-- At any differentiability point $u \in S_E$ of `radialExt (K : Set E)`, any outer unit normal
 $v$ at $\rho_K(u) u$ agrees with $\alpha_K(u)$. -/
 theorem radialGaussMap_eq_of_isOuterNormal (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E))
-    {u v : sphere (0 : E) 1} (hd : DifferentiableAt ℝ (radialExt (K : Set E)) u.1)
-    (hv : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1) :
+    {u v : sphere (0 : E) 1} (hd : DifferentiableAt ℝ (radialExt (K : Set E)) u.val)
+    (hv : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val) :
     radialGaussMap K u = v :=
   eq_of_isOuterNormal_radialBoundaryMap_of_differentiableAt K h0 hd
     (isOuterNormal_radialGaussMap K h0 u) hv
@@ -455,7 +457,7 @@ def dualCurvatureMeasure (q : ℝ) (K : ConvexBody E) (Q : Set E) : Measure (sph
     Measure.map ((aemeasurable_radialGaussMap K h0).mk (radialGaussMap K))
       ((volume : Measure E).toSphere.withDensity fun u ↦ ENNReal.ofReal
         ((Module.finrank ℝ E : ℝ)⁻¹ *
-          (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))))
+          (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))))
   else 0
 
 /-- Definitional unfolding of `Convex.dualCurvatureMeasure` when $0 \in \mathrm{int}(K)$. -/
@@ -465,8 +467,8 @@ theorem dualCurvatureMeasure_def (q : ℝ) (K : ConvexBody E) (h0 : (0 : E) ∈ 
       Measure.map ((aemeasurable_radialGaussMap K h0).mk (radialGaussMap K))
         ((volume : Measure E).toSphere.withDensity fun u ↦ ENNReal.ofReal
           ((Module.finrank ℝ E : ℝ)⁻¹ *
-            (radialFun (K : Set E) u.1 ^ q *
-              radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))) := by
+            (radialFun (K : Set E) u.val ^ q *
+              radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)))) := by
   classical simp [dualCurvatureMeasure, h0]
 
 /-- When $0 \notin \mathrm{int}(K)$, `Convex.dualCurvatureMeasure q K Q` vanishes identically. -/
@@ -480,19 +482,19 @@ theorem dualCurvatureMeasure_of_notMem (q : ℝ) (K : ConvexBody E)
 $d\widetilde{C}_{p,q}(K, Q; \cdot) = h_K^{-p}\,d\widetilde{C}_q(K, Q; \cdot)$. -/
 def lpDualCurvatureMeasure (p q : ℝ) (K : ConvexBody E) (Q : Set E) :
     Measure (sphere (0 : E) 1) :=
-  (dualCurvatureMeasure q K Q).withDensity fun v ↦ ENNReal.ofReal (K.innerSupportFun v.1 ^ (-p))
+  (dualCurvatureMeasure q K Q).withDensity fun v ↦ ENNReal.ofReal (K.innerSupportFun v.val ^ (-p))
 
 /-- Definitional unfolding of `Convex.lpDualCurvatureMeasure`. -/
 theorem lpDualCurvatureMeasure_def (p q : ℝ) (K : ConvexBody E) (Q : Set E) :
     lpDualCurvatureMeasure p q K Q =
       (dualCurvatureMeasure q K Q).withDensity
-        fun v ↦ ENNReal.ofReal (K.innerSupportFun v.1 ^ (-p)) := rfl
+        fun v ↦ ENNReal.ofReal (K.innerSupportFun v.val ^ (-p)) := rfl
 
 private lemma isFiniteMeasure_withDensity_dualCurvature (q : ℝ) (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) {Q : Set E} (hQ : IsStarBody Q) :
     IsFiniteMeasure ((volume : Measure E).toSphere.withDensity fun u ↦ ENNReal.ofReal
       ((Module.finrank ℝ E : ℝ)⁻¹ *
-        (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))) :=
+        (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)))) :=
   isFiniteMeasure_withDensity_ofReal ((integrable_radialFun_rpow_mul
     (isStarBody_of_isCompact_convex K.isCompact K.convex h0) hQ q).const_mul _).2
 
@@ -525,7 +527,7 @@ theorem dualCurvatureMeasure_apply (q : ℝ) (K : ConvexBody E) (h0 : (0 : E) �
     (Q : Set E) {η : Set (sphere (0 : E) 1)} (hη : MeasurableSet η) :
     dualCurvatureMeasure q K Q η =
       ∫⁻ u in reverseRadialGaussImage K η, ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-        (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+        (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
         ∂(volume : Measure E).toSphere := by
   have hm := aemeasurable_radialGaussMap K h0
   have hae : (reverseRadialGaussImage K η : Set (sphere (0 : E) 1))
@@ -543,11 +545,11 @@ theorem dualCurvatureMeasure_real_apply (q : ℝ) (K : ConvexBody E)
     {η : Set (sphere (0 : E) 1)} (hη : MeasurableSet η) :
     (dualCurvatureMeasure q K Q).real η = (Module.finrank ℝ E : ℝ)⁻¹ *
       ∫ u in reverseRadialGaussImage K η,
-        radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
+        radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
           ∂(volume : Measure E).toSphere := by
   have hK : IsStarBody (K : Set E) := isStarBody_of_isCompact_convex K.isCompact K.convex h0
   let f : sphere (0 : E) 1 → ℝ := fun u ↦ (Module.finrank ℝ E : ℝ)⁻¹ *
-    (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+    (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
   have hf_nonneg : ∀ u, 0 ≤ f u := fun u ↦ mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
     (mul_nonneg (rpow_nonneg (radialFun_nonneg _ _) _) (rpow_nonneg (radialFun_nonneg _ _) _))
   rw [Measure.real, dualCurvatureMeasure_apply q K h0 Q hη]
@@ -567,12 +569,12 @@ theorem integral_dualCurvatureMeasure (q : ℝ) (K : ConvexBody E)
     {g : sphere (0 : E) 1 → ℝ} (hg : AEStronglyMeasurable g (dualCurvatureMeasure q K Q)) :
     ∫ v, g v ∂(dualCurvatureMeasure q K Q) = (Module.finrank ℝ E : ℝ)⁻¹ *
       ∫ u : sphere (0 : E) 1, g (radialGaussMap K u) *
-        (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+        (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
           ∂(volume : Measure E).toSphere := by
   have hm := aemeasurable_radialGaussMap K h0
   have hK : IsStarBody (K : Set E) := isStarBody_of_isCompact_convex K.isCompact K.convex h0
   let w : sphere (0 : E) 1 → ℝ := fun u ↦ (Module.finrank ℝ E : ℝ)⁻¹ *
-    (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+    (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
   have hw_meas : Measurable fun u ↦ ENNReal.ofReal (w u) :=
     ((continuous_const.mul ((continuous_radialFun_rpow hK q).mul
       (continuous_radialFun_rpow hQ _))).measurable).ennreal_ofReal
@@ -585,7 +587,8 @@ theorem integral_dualCurvatureMeasure (q : ℝ) (K : ConvexBody E)
   have hae : (fun u ↦ (ENNReal.ofReal (w u)).toReal • g (hm.mk (radialGaussMap K) u))
       =ᵐ[(volume : Measure E).toSphere]
       fun u ↦ (Module.finrank ℝ E : ℝ)⁻¹ * (g (radialGaussMap K u) *
-        (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))) := by
+        (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) -
+            q))) := by
     filter_upwards [hm.ae_eq_mk] with u hu
     have hw_nonneg : 0 ≤ w u := mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
       (mul_nonneg (rpow_nonneg (radialFun_nonneg _ _) _) (rpow_nonneg (radialFun_nonneg _ _) _))
@@ -601,26 +604,26 @@ theorem integral_lpDualCurvatureMeasure (p q : ℝ) (K : ConvexBody E)
     {g : sphere (0 : E) 1 → ℝ} (hg : AEStronglyMeasurable g (lpDualCurvatureMeasure p q K Q)) :
     ∫ v, g v ∂(lpDualCurvatureMeasure p q K Q) = (Module.finrank ℝ E : ℝ)⁻¹ *
       ∫ u : sphere (0 : E) 1,
-        g (radialGaussMap K u) * K.innerSupportFun (radialGaussMap K u).1 ^ (-p) *
-          (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+        g (radialGaussMap K u) * K.innerSupportFun (radialGaussMap K u).val ^ (-p) *
+          (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
             ∂(volume : Measure E).toSphere := by
-  let dens : sphere (0 : E) 1 → ℝ≥0 := fun v ↦ ⟨K.innerSupportFun v.1 ^ (-p),
+  let dens : sphere (0 : E) 1 → ℝ≥0 := fun v ↦ ⟨K.innerSupportFun v.val ^ (-p),
     rpow_nonneg (innerSupportFun_pos_of_zero_mem_interior K h0 v).le _⟩
-  have hdens_coe : (fun v ↦ ENNReal.ofReal (K.innerSupportFun v.1 ^ (-p))) =
+  have hdens_coe : (fun v ↦ ENNReal.ofReal (K.innerSupportFun v.val ^ (-p))) =
       fun v ↦ (dens v : ℝ≥0∞) := funext fun v ↦
     ENNReal.ofReal_eq_coe_nnreal
       (rpow_nonneg (innerSupportFun_pos_of_zero_mem_interior K h0 v).le _)
-  have hg_prod : AEStronglyMeasurable (fun v ↦ K.innerSupportFun v.1 ^ (-p) * g v)
+  have hg_prod : AEStronglyMeasurable (fun v ↦ K.innerSupportFun v.val ^ (-p) * g v)
       (dualCurvatureMeasure q K Q) := by
     rw [lpDualCurvatureMeasure_def, hdens_coe] at hg
     exact (aestronglyMeasurable_withDensity_iff
-      ((continuous_innerSupportFun_sphere_rpow K h0 (-p)).subtype_mk _).measurable).mp hg
+      ((continuous_innerSupportFun_sphere_rpow K h0 (-p)).nonnegMk _).measurable).mp hg
   rw [lpDualCurvatureMeasure_def,
     integral_withDensity_eq_integral_toReal_smul
       (continuous_innerSupportFun_sphere_rpow K h0 (-p)).measurable.ennreal_ofReal
       (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  have hprod : (fun v ↦ (ENNReal.ofReal (K.innerSupportFun v.1 ^ (-p))).toReal • g v) =
-      fun v ↦ K.innerSupportFun v.1 ^ (-p) * g v := funext fun v ↦ by
+  have hprod : (fun v ↦ (ENNReal.ofReal (K.innerSupportFun v.val ^ (-p))).toReal • g v) =
+      fun v ↦ K.innerSupportFun v.val ^ (-p) * g v := funext fun v ↦ by
     rw [ENNReal.toReal_ofReal (rpow_nonneg (innerSupportFun_pos_of_zero_mem_interior K h0 v).le _),
       smul_eq_mul]
   rw [hprod, integral_dualCurvatureMeasure q K h0 hQ hg_prod]
@@ -656,12 +659,12 @@ theorem lpDualCurvatureMeasure_smul_left (p q : ℝ) (K : ConvexBody E)
     rw [ConvexBody.coe_smul, hsmul_img]
     exact zero_mem_interior_homeomorph_image hsmul (smul_zero c) h0
   have hsmul_outer : ∀ u v : sphere (0 : E) 1,
-      (c • K).IsOuterNormal (radialBoundaryMap (c • K : Set E) u) v.1 ↔
-        K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 := fun u v ↦ by
+      (c • K).IsOuterNormal (radialBoundaryMap (c • K : Set E) u) v.val ↔
+        K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val := fun u v ↦ by
     have hrad : radialBoundaryMap (c • K : Set E) u = c • radialBoundaryMap (K : Set E) u := by
       rw [radialBoundaryMap_def, radialBoundaryMap_def]
-      change radialFun ((c • K : ConvexBody E) : Set E) u.1 • u.1 = _
-      rw [ConvexBody.coe_smul, radialFun_smul_set_pos (K : Set E) hc u.1, mul_smul]
+      change radialFun ((c • K : ConvexBody E) : Set E) u.val • u.val = _
+      rw [ConvexBody.coe_smul, radialFun_smul_set_pos (K : Set E) hc u.val, mul_smul]
     have hfr : frontier (c • (K : Set E)) = c • frontier (K : Set E) := by
       rw [hsmul_img, hsmul_img]; exact (hsmul.image_frontier (K : Set E)).symm
     rw [ConvexBody.isOuterNormal_iff, ConvexBody.isOuterNormal_iff, hrad, ConvexBody.coe_smul, hfr,
@@ -688,18 +691,18 @@ theorem lpDualCurvatureMeasure_smul_left (p q : ℝ) (K : ConvexBody E)
     rw [← withDensity_smul' (ENNReal.ofReal (c ^ q)) _ ENNReal.ofReal_ne_top]
     refine withDensity_congr_ae (Filter.Eventually.of_forall fun u ↦ ?_)
     simp only [Pi.smul_apply, smul_eq_mul, ConvexBody.coe_smul]
-    rw [radialFun_smul_set_pos (K : Set E) hc u.1, mul_rpow hc.le (radialFun_nonneg _ _),
+    rw [radialFun_smul_set_pos (K : Set E) hc u.val, mul_rpow hc.le (radialFun_nonneg _ _),
       ← ENNReal.ofReal_mul (rpow_nonneg hc.le q)]; congr 1; ring
   rw [lpDualCurvatureMeasure_def, lpDualCurvatureMeasure_def, hd_eq, withDensity_smul_measure]
   have hd_supp : ((dualCurvatureMeasure q K Q).withDensity fun v ↦
-      ENNReal.ofReal ((c • K).innerSupportFun v.1 ^ (-p))) =
+      ENNReal.ofReal ((c • K).innerSupportFun v.val ^ (-p))) =
       ENNReal.ofReal (c ^ (-p)) • (dualCurvatureMeasure q K Q).withDensity fun v ↦
-        ENNReal.ofReal (K.innerSupportFun v.1 ^ (-p)) := by
+        ENNReal.ofReal (K.innerSupportFun v.val ^ (-p)) := by
     rw [← withDensity_smul' (ENNReal.ofReal (c ^ (-p))) _ ENNReal.ofReal_ne_top]
     refine withDensity_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
-    have hsupp : (c • K).innerSupportFun v.1 = c * K.innerSupportFun v.1 := by
+    have hsupp : (c • K).innerSupportFun v.val = c * K.innerSupportFun v.val := by
       rw [← supportFun_eq_innerSupportFun, ConvexBody.coe_smul,
-        supportFun_smul_set_of_nonneg K.nonempty K.isCompact.isBounded hc.le v.1,
+        supportFun_smul_set_of_nonneg K.nonempty K.isCompact.isBounded hc.le v.val,
         supportFun_eq_innerSupportFun]
     simp only [Pi.smul_apply, smul_eq_mul, hsupp,
       mul_rpow hc.le (innerSupportFun_pos_of_zero_mem_interior K h0 v).le,
@@ -718,10 +721,10 @@ theorem dualCurvatureMeasure_map_linearIsometryEquiv (q : ℝ) (K : ConvexBody E
     ⟨measurable_toHomeomorphSphere g,
       (toSphere_addHaar_isGroupInvariantMeasure (volume : Measure E) ⊤).map_eq (Subgroup.mem_top g)⟩
   let wK : sphere (0 : E) 1 → ℝ≥0∞ := fun u ↦ ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-    (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+    (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
   let wgK : sphere (0 : E) 1 → ℝ≥0∞ := fun u ↦ ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-    (radialFun (K.map g.toContinuousLinearMap : Set E) u.1 ^ q *
-      radialFun (g '' Q) u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+    (radialFun (K.map g.toContinuousLinearMap : Set E) u.val ^ q *
+      radialFun (g '' Q) u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
   have hwd : (volume : Measure E).toSphere.withDensity wgK =
       ((volume : Measure E).toSphere.withDensity wK).map (toHomeomorphSphere g) := by
     ext η hη
@@ -732,11 +735,11 @@ theorem dualCurvatureMeasure_map_linearIsometryEquiv (q : ℝ) (K : ConvexBody E
     refine lintegral_congr fun u ↦ ?_
     by_cases hu : toHomeomorphSphere g u ∈ η
     · rw [indicator_of_mem hu, indicator_of_mem (mem_preimage.mpr hu)]
-      have hK_rad := radialFun_image_linearIsometryEquiv (K : Set E) g (g u.1)
-      have hQ_rad := radialFun_image_linearIsometryEquiv Q g (g u.1)
+      have hK_rad := radialFun_image_linearIsometryEquiv (K : Set E) g (g u.val)
+      have hQ_rad := radialFun_image_linearIsometryEquiv Q g (g u.val)
       rw [g.symm_apply_apply] at hK_rad hQ_rad
       simp only [wgK, wK, ConvexBody.coe_map, toHomeomorphSphere_apply]
-      change ENNReal.ofReal (_ * (radialFun (g '' (K : Set E)) (g u.1) ^ q * _)) = _
+      change ENNReal.ofReal (_ * (radialFun (g '' (K : Set E)) (g u.val) ^ q * _)) = _
       rw [hK_rad, hQ_rad]
     · rw [indicator_of_notMem hu, indicator_of_notMem (fun h ↦ hu (mem_preimage.mp h))]
   have hae_rgm : (radialGaussMap (K.map g.toContinuousLinearMap) ∘ toHomeomorphSphere g)
@@ -744,7 +747,7 @@ theorem dualCurvatureMeasure_map_linearIsometryEquiv (q : ℝ) (K : ConvexBody E
     filter_upwards [ae_differentiableAt_radialExt_of_finiteDimensional K h0] with u hu
     have hpull : K.IsOuterNormal (radialBoundaryMap (K : Set E) u)
         ((toHomeomorphSphere g).symm (radialGaussMap (K.map g.toContinuousLinearMap)
-          (toHomeomorphSphere g u))).1 :=
+          (toHomeomorphSphere g u))).val :=
       (isOuterNormal_map_linearIsometryEquiv K g u _).mp <| by
         simpa using
           isOuterNormal_radialGaussMap (K.map g.toContinuousLinearMap) hg0 (toHomeomorphSphere g u)
@@ -778,8 +781,8 @@ theorem lpDualCurvatureMeasure_map_linearIsometryEquiv (p q : ℝ) (K : ConvexBo
       (lpDualCurvatureMeasure p q K Q).map (toHomeomorphSphere g) := by
   have hg_meas : Measurable (toHomeomorphSphere g) := measurable_toHomeomorphSphere g
   have hsupp : ∀ v : sphere (0 : E) 1,
-      (K.map g.toContinuousLinearMap).innerSupportFun (toHomeomorphSphere g v).1 =
-        K.innerSupportFun v.1 := fun v ↦ by
+      (K.map g.toContinuousLinearMap).innerSupportFun (toHomeomorphSphere g v).val =
+        K.innerSupportFun v.val := fun v ↦ by
     rw [← supportFun_eq_innerSupportFun, ← supportFun_eq_innerSupportFun, ConvexBody.coe_map,
       supportFun_def, supportFun_def, toHomeomorphSphere_apply]
     congr 1; ext r; simp only [mem_image, exists_exists_and_eq_and]
@@ -867,13 +870,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- For $\varphi \in \mathrm{GL}(E)$ and $v \in S_E$, the normalized adjoint vector
 $\|\varphi^{-*} v\|^{-1} \varphi^{-*} v$ lies on the unit sphere $S_E$. -/
 theorem norm_adjoint_linearEquiv_inv_smul (φ : E ≃ₗ[ℝ] E) (v : sphere (0 : E) 1) :
-    ‖‖LinearMap.adjoint φ.symm.toLinearMap v.1‖⁻¹ •
-      LinearMap.adjoint φ.symm.toLinearMap v.1‖ = 1 := by
-  have hne : LinearMap.adjoint φ.symm.toLinearMap v.1 ≠ 0 := fun h0 ↦ by
-    have h1 : ⟪v.1, v.1⟫ = 0 := calc
-      ⟪v.1, v.1⟫ = ⟪φ.symm (φ v.1), v.1⟫ := by rw [φ.symm_apply_apply]
-      _ = ⟪φ v.1, LinearMap.adjoint φ.symm.toLinearMap v.1⟫ :=
-          (LinearMap.adjoint_inner_right φ.symm.toLinearMap (φ v.1) v.1).symm
+    ‖‖LinearMap.adjoint φ.symm.toLinearMap v.val‖⁻¹ •
+      LinearMap.adjoint φ.symm.toLinearMap v.val‖ = 1 := by
+  have hne : LinearMap.adjoint φ.symm.toLinearMap v.val ≠ 0 := fun h0 ↦ by
+    have h1 : ⟪v.val, v.val⟫ = 0 := calc
+      ⟪v.val, v.val⟫ = ⟪φ.symm (φ v.val), v.val⟫ := by rw [φ.symm_apply_apply]
+      _ = ⟪φ v.val, LinearMap.adjoint φ.symm.toLinearMap v.val⟫ :=
+          (LinearMap.adjoint_inner_right φ.symm.toLinearMap (φ v.val) v.val).symm
       _ = 0 := by rw [h0, inner_zero_right]
     rw [real_inner_self_eq_norm_sq, norm_sphere_one v] at h1; norm_num at h1
   rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hne)]
@@ -890,9 +893,9 @@ private noncomputable def sphereProject (u₀ : sphere (0 : E) 1) (y : E) :
 
 omit [FiniteDimensional ℝ E] in
 private lemma sphereProject_smul (u₀ : sphere (0 : E) 1) {r : ℝ} (hr : 0 < r)
-    (u : sphere (0 : E) 1) : sphereProject u₀ (r • u.1) = u := by
+    (u : sphere (0 : E) 1) : sphereProject u₀ (r • u.val) = u := by
   classical
-  have hru : r • u.1 ≠ 0 := smul_ne_zero hr.ne' (ne_zero_of_sphere u)
+  have hru : r • u.val ≠ 0 := smul_ne_zero hr.ne' (ne_zero_of_sphere u)
   apply Subtype.ext; simp only [sphereProject, hru, ↓reduceDIte]
   rw [norm_smul, Real.norm_of_nonneg hr.le, norm_sphere_one u, mul_one, smul_smul,
     inv_mul_cancel₀ hr.ne', one_smul]
@@ -903,12 +906,12 @@ omit [FiniteDimensional ℝ E] in
 private lemma measurable_sphereProject (u₀ : sphere (0 : E) 1) :
     Measurable (sphereProject u₀) := by
   classical
-  let f : ({(0 : E)}ᶜ : Set E) → sphere (0 : E) 1 := fun y ↦ ⟨‖y.1‖⁻¹ • y.1, by
+  let f : ({(0 : E)}ᶜ : Set E) → sphere (0 : E) 1 := fun y ↦ ⟨‖y.val‖⁻¹ • y.val, by
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.mpr y.2)]⟩
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr y.property)]⟩
   have hf_cont : Continuous f :=
-    ((continuous_subtype_val.norm.inv₀ fun y ↦ norm_ne_zero_iff.mpr y.2).smul
-      continuous_subtype_val).subtype_mk _
+    ((continuous_subtypeVal.norm.inv₀ fun y ↦ norm_ne_zero_iff.mpr y.property).smul
+      continuous_subtypeVal).subtype_mk _
   intro s hs
   have hpre : sphereProject u₀ ⁻¹' s =
       (if u₀ ∈ s then ({(0 : E)} : Set E) else ∅) ∪ ((↑) '' (f ⁻¹' s)) := by
@@ -921,7 +924,7 @@ private lemma measurable_sphereProject (u₀ : sphere (0 : E) 1) :
       · exact hmem
   rw [hpre]
   exact MeasurableSet.union (by split_ifs <;> simp)
-    ((MeasurableEmbedding.subtype_coe isOpen_ne.measurableSet).measurableSet_image.mpr
+    ((MeasurableEmbedding.subtypeVal isOpen_ne.measurableSet).measurableSet_image.mpr
       (hf_cont.measurable hs))
 
 variable [(volume : Measure E).IsAddHaarMeasure]
@@ -930,18 +933,19 @@ private lemma lintegral_sphere_mul_radialFun_pow_eq_lintegral [Nontrivial E]
     (u₀ : sphere (0 : E) 1) {K₁ K₂ : Set E} (hK₁ : IsStarBody K₁) (hK₂ : IsStarBody K₂)
     (q : ℝ) {F : sphere (0 : E) 1 → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ u : sphere (0 : E) 1, F u * ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-        (radialFun K₁ u.1 ^ q * radialFun K₂ u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+        (radialFun K₁ u.val ^ q * radialFun K₂ u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
         ∂(volume : Measure E).toSphere =
       ∫⁻ y : E, ({(0 : E)}ᶜ : Set E).indicator (fun y ↦
           F (sphereProject u₀ y) * ENNReal.ofReal
-            (radialFun K₁ (sphereProject u₀ y).1 ^ q * radialFun K₂ (sphereProject u₀ y).1 ^ (-q)) *
+            (radialFun K₁ (sphereProject u₀ y).val ^ q * radialFun K₂ (sphereProject u₀ y).val ^
+                (-q)) *
             K₂.indicator (fun _ ↦ (1 : ℝ≥0∞)) y) y ∂(volume : Measure E) := by
   set d := Module.finrank ℝ E
   have hd : 0 < d := Module.finrank_pos
   have hd_sub : d - 1 + 1 = d := Nat.sub_add_cancel hd
   let Ψ : E → ℝ≥0∞ := ({(0 : E)}ᶜ : Set E).indicator fun y ↦ F (sphereProject u₀ y) *
-    ENNReal.ofReal (radialFun K₁ (sphereProject u₀ y).1 ^ q *
-      radialFun K₂ (sphereProject u₀ y).1 ^ (-q)) * K₂.indicator (fun _ ↦ (1 : ℝ≥0∞)) y
+    ENNReal.ofReal (radialFun K₁ (sphereProject u₀ y).val ^ q *
+      radialFun K₂ (sphereProject u₀ y).val ^ (-q)) * K₂.indicator (fun _ ↦ (1 : ℝ≥0∞)) y
   have hΨ_meas : Measurable Ψ := (((hF.comp (measurable_sphereProject u₀)).mul
       ((ENNReal.continuous_ofReal.comp ((continuous_radialFun_rpow hK₁ q).mul
         (continuous_radialFun_rpow hK₂ (-q)))).measurable.comp (measurable_sphereProject u₀))).mul
@@ -949,28 +953,28 @@ private lemma lintegral_sphere_mul_radialFun_pow_eq_lintegral [Nontrivial E]
   change _ = ∫⁻ y : E, Ψ y ∂(volume : Measure E)
   rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hΨ_meas]
   refine lintegral_congr fun u ↦ ?_
-  have hr_fun : ∀ r ∈ Ioi (0 : ℝ), ENNReal.ofReal (r ^ (d - 1)) * Ψ (r • u.1) =
-      (F u * ENNReal.ofReal (radialFun K₁ u.1 ^ q * radialFun K₂ u.1 ^ (-q))) *
-        (Iic (radialFun K₂ u.1)).indicator (fun t : ℝ ↦ ENNReal.ofReal (t ^ (d - 1))) r := by
+  have hr_fun : ∀ r ∈ Ioi (0 : ℝ), ENNReal.ofReal (r ^ (d - 1)) * Ψ (r • u.val) =
+      (F u * ENNReal.ofReal (radialFun K₁ u.val ^ q * radialFun K₂ u.val ^ (-q))) *
+        (Iic (radialFun K₂ u.val)).indicator (fun t : ℝ ↦ ENNReal.ofReal (t ^ (d - 1))) r := by
     intro r hr
-    have hru_ne : r • u.1 ∈ ({(0 : E)}ᶜ : Set E) := smul_ne_zero hr.out.ne' (ne_zero_of_sphere u)
+    have hru_ne : r • u.val ∈ ({(0 : E)}ᶜ : Set E) := smul_ne_zero hr.out.ne' (ne_zero_of_sphere u)
     have hiff := smul_mem_iff_le_radialFun hK₂.isCompact hK₂.starConvex hK₂.zero_mem
       (ne_zero_of_sphere u) hr.out.le
     dsimp only [Ψ]; rw [indicator_of_mem hru_ne, sphereProject_smul u₀ hr.out u]
-    by_cases hm : r • u.1 ∈ K₂
+    by_cases hm : r • u.val ∈ K₂
     · rw [indicator_of_mem hm, indicator_of_mem (hiff.mp hm : r ∈ Iic _), mul_one]; ring
     · rw [indicator_of_notMem hm, indicator_of_notMem (fun h ↦ hm (hiff.mpr h)), mul_zero,
         mul_zero]
   rw [setLIntegral_congr_fun measurableSet_Ioi hr_fun, lintegral_const_mul _
     ((Measurable.ennreal_ofReal (continuous_pow (d - 1)).measurable).indicator measurableSet_Iic),
     setLIntegral_indicator measurableSet_Iic, inter_comm, Ioi_inter_Iic]
-  have hIoc_eq : ∫⁻ r in Ioc (0 : ℝ) (radialFun K₂ u.1), ENNReal.ofReal (r ^ (d - 1)) ∂volume =
-      ENNReal.ofReal ((d : ℝ)⁻¹ * radialFun K₂ u.1 ^ d) := by
-    have hint : IntegrableOn (fun r : ℝ ↦ r ^ (d - 1)) (Ioc 0 (radialFun K₂ u.1)) volume :=
-      ((continuous_pow (d - 1)).intervalIntegrable 0 (radialFun K₂ u.1)).1.mono_set (by simp)
+  have hIoc_eq : ∫⁻ r in Ioc (0 : ℝ) (radialFun K₂ u.val), ENNReal.ofReal (r ^ (d - 1)) ∂volume =
+      ENNReal.ofReal ((d : ℝ)⁻¹ * radialFun K₂ u.val ^ d) := by
+    have hint : IntegrableOn (fun r : ℝ ↦ r ^ (d - 1)) (Ioc 0 (radialFun K₂ u.val)) volume :=
+      ((continuous_pow (d - 1)).intervalIntegrable 0 (radialFun K₂ u.val)).1.mono_set (by simp)
     rw [← ofReal_integral_eq_lintegral_ofReal hint
       (ae_restrict_of_forall_mem measurableSet_Ioc fun r hr ↦ pow_nonneg hr.1.le _),
-      ← intervalIntegral.integral_of_le (radialFun_nonneg K₂ u.1), integral_pow, hd_sub,
+      ← intervalIntegral.integral_of_le (radialFun_nonneg K₂ u.val), integral_pow, hd_sub,
       show ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) by exact_mod_cast hd_sub,
       zero_pow hd.ne', sub_zero, div_eq_inv_mul]
   rw [hIoc_eq, mul_assoc]; congr 1
@@ -978,9 +982,9 @@ private lemma lintegral_sphere_mul_radialFun_pow_eq_lintegral [Nontrivial E]
   rw [← ENNReal.ofReal_mul
     (mul_nonneg (rpow_nonneg (radialFun_nonneg _ _) _) (rpow_nonneg hr₂.le _))]
   congr 1
-  have hr_pow : radialFun K₂ u.1 ^ ((d : ℝ) - q) =
-      radialFun K₂ u.1 ^ (-q) * radialFun K₂ u.1 ^ d := by
-    rw [← rpow_natCast (radialFun K₂ u.1) d, ← rpow_add hr₂, add_comm (-q), sub_eq_add_neg]
+  have hr_pow : radialFun K₂ u.val ^ ((d : ℝ) - q) =
+      radialFun K₂ u.val ^ (-q) * radialFun K₂ u.val ^ d := by
+    rw [← rpow_natCast (radialFun K₂ u.val) d, ← rpow_add hr₂, add_comm (-q), sub_eq_add_neg]
   rw [hr_pow]; ring
 
 private lemma ae_sphereProject_notMem [Nontrivial E] (u₀ : sphere (0 : E) 1)
@@ -995,17 +999,17 @@ private lemma ae_sphereProject_notMem [Nontrivial E] (u₀ : sphere (0 : E) 1)
   have hG_int : ∫⁻ y, G y ∂(volume : Measure E) = 0 := by
     rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hG_meas]
     have hray : ∀ u : sphere (0 : E) 1,
-        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * G (r • u.1) ∂volume =
+        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * G (r • u.val) ∂volume =
           M.indicator (fun _ ↦ ∫⁻ r in Ioi (0 : ℝ),
             ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) ∂volume) u := fun u ↦ by
       by_cases hu : u ∈ M
       · rw [indicator_of_mem hu]
         refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-        have hru : r • u.1 ∈ ({(0 : E)}ᶜ : Set E) := smul_ne_zero hr.out.ne' (ne_zero_of_sphere u)
+        have hru : r • u.val ∈ ({(0 : E)}ᶜ : Set E) := smul_ne_zero hr.out.ne' (ne_zero_of_sphere u)
         simp [G, hru, sphereProject_smul u₀ hr.out u, hu]
       · rw [indicator_of_notMem hu, ← lintegral_zero]
         refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-        have hru : r • u.1 ∈ ({(0 : E)}ᶜ : Set E) := smul_ne_zero hr.out.ne' (ne_zero_of_sphere u)
+        have hru : r • u.val ∈ ({(0 : E)}ᶜ : Set E) := smul_ne_zero hr.out.ne' (ne_zero_of_sphere u)
         simp [G, hru, sphereProject_smul u₀ hr.out u, hu]
     simp_rw [hray, lintegral_indicator hM_meas, setLIntegral_const, hM, mul_zero]
   have hae0 : ∀ᵐ y ∂(volume : Measure E), y ≠ 0 := by rw [ae_iff]; simp
@@ -1018,27 +1022,27 @@ omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
 private lemma isStarBody_image_linearEquiv {Q : Set E} (hQ : IsStarBody Q) (φ : E ≃ₗ[ℝ] E) :
     IsStarBody (φ '' Q) := by
   let φE := φ.toContinuousLinearEquiv
-  let S' : sphere (0 : E) 1 → sphere (0 : E) 1 := fun w ↦ ⟨‖φ.symm w.1‖⁻¹ • φ.symm w.1, by
+  let S' : sphere (0 : E) 1 → sphere (0 : E) 1 := fun w ↦ ⟨‖φ.symm w.val‖⁻¹ • φ.symm w.val, by
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr (φ.symm.map_ne_zero_iff.mpr (ne_zero_of_sphere w)))]⟩
-  have hinv : (fun w : sphere (0 : E) 1 ↦ radialFun (φ '' Q) w.1) = fun w ↦
-      ‖φ.symm w.1‖⁻¹ * radialFun Q (S' w).1 := funext fun w ↦ by
-    have hnw : ‖φ.symm w.1‖ ≠ 0 :=
+  have hinv : (fun w : sphere (0 : E) 1 ↦ radialFun (φ '' Q) w.val) = fun w ↦
+      ‖φ.symm w.val‖⁻¹ * radialFun Q (S' w).val := funext fun w ↦ by
+    have hnw : ‖φ.symm w.val‖ ≠ 0 :=
       norm_ne_zero_iff.mpr (φ.symm.map_ne_zero_iff.mpr (ne_zero_of_sphere w))
-    have hφu : φ (S' w).1 = ‖φ.symm w.1‖⁻¹ • w.1 := by simp [S', map_smul, φ.apply_symm_apply]
-    have hnorm_φu : ‖φ (S' w).1‖ = ‖φ.symm w.1‖⁻¹ := by
+    have hφu : φ (S' w).val = ‖φ.symm w.val‖⁻¹ • w.val := by simp [S', map_smul, φ.apply_symm_apply]
+    have hnorm_φu : ‖φ (S' w).val‖ = ‖φ.symm w.val‖⁻¹ := by
       rw [hφu, norm_smul, norm_inv, norm_norm, norm_sphere_one w, mul_one]
-    have hdir : ‖φ (S' w).1‖⁻¹ • φ (S' w).1 = w.1 := by
+    have hdir : ‖φ (S' w).val‖⁻¹ • φ (S' w).val = w.val := by
       rw [hnorm_φu, inv_inv, hφu, smul_smul, mul_inv_cancel₀ hnw, one_smul]
     have hrad := radialFun_image_linearEquiv Q φ (ne_zero_of_sphere (S' w))
     rwa [hdir, hnorm_φu] at hrad
   have hS'_cont : Continuous S' := Continuous.subtype_mk
-    (((φE.symm.continuous.comp continuous_subtype_val).norm.inv₀ fun w ↦
+    (((φE.symm.continuous.comp continuous_subtypeVal).norm.inv₀ fun w ↦
       norm_ne_zero_iff.mpr (φ.symm.map_ne_zero_iff.mpr (ne_zero_of_sphere w))).smul
-      (φE.symm.continuous.comp continuous_subtype_val)) _
+      (φE.symm.continuous.comp continuous_subtypeVal)) _
   refine ⟨hQ.isCompact.image φE.continuous, by simpa using hQ.starConvex.linear_image φ.toLinearMap,
     zero_mem_interior_homeomorph_image φE.toHomeomorph (map_zero φE) hQ.zero_mem_interior,
-    hinv ▸ (((φE.symm.continuous.comp continuous_subtype_val).norm.inv₀ fun w ↦
+    hinv ▸ (((φE.symm.continuous.comp continuous_subtypeVal).norm.inv₀ fun w ↦
       norm_ne_zero_iff.mpr (φ.symm.map_ne_zero_iff.mpr (ne_zero_of_sphere w))).mul
       (hQ.continuous_radialFun.comp hS'_cont))⟩
 
@@ -1049,18 +1053,18 @@ private lemma lintegral_lpDualCurvatureMeasure_eq (p q : ℝ) (K : ConvexBody E)
       ∫⁻ u : sphere (0 : E) 1,
         (F ((aemeasurable_radialGaussMap K h0).mk (radialGaussMap K) u) *
           ENNReal.ofReal (K.innerSupportFun
-            ((aemeasurable_radialGaussMap K h0).mk (radialGaussMap K) u).1 ^ (-p))) *
+            ((aemeasurable_radialGaussMap K h0).mk (radialGaussMap K) u).val ^ (-p))) *
           ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-            (radialFun (K : Set E) u.1 ^ q *
-              radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+            (radialFun (K : Set E) u.val ^ q *
+              radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
           ∂(volume : Measure E).toSphere := by
   have hm := aemeasurable_radialGaussMap K h0
   have hK : IsStarBody (K : Set E) := isStarBody_of_isCompact_convex K.isCompact K.convex h0
   have hdens_meas : Measurable fun v : sphere (0 : E) 1 ↦
-      ENNReal.ofReal (K.innerSupportFun v.1 ^ (-p)) :=
+      ENNReal.ofReal (K.innerSupportFun v.val ^ (-p)) :=
     (continuous_innerSupportFun_sphere_rpow K h0 (-p)).measurable.ennreal_ofReal
   have hw_meas : Measurable fun u : sphere (0 : E) 1 ↦ ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-      (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))) :=
+      (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))) :=
     (continuous_const.mul ((continuous_radialFun_rpow hK q).mul
       (continuous_radialFun_rpow hQ _))).measurable.ennreal_ofReal
   rw [lpDualCurvatureMeasure_def]
@@ -1084,10 +1088,10 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
         (K.map φ.toContinuousLinearEquiv.toContinuousLinearMap) (φ '' Q))) :
     ∫ v, g v ∂(lpDualCurvatureMeasure p q
         (K.map φ.toContinuousLinearEquiv.toContinuousLinearMap) (φ '' Q)) =
-      ∫ v, g ⟨‖LinearMap.adjoint φ.symm.toLinearMap v.1‖⁻¹ •
-          LinearMap.adjoint φ.symm.toLinearMap v.1,
+      ∫ v, g ⟨‖LinearMap.adjoint φ.symm.toLinearMap v.val‖⁻¹ •
+          LinearMap.adjoint φ.symm.toLinearMap v.val,
           mem_sphere_zero_iff_norm.mpr (norm_adjoint_linearEquiv_inv_smul φ v)⟩ *
-        ‖LinearMap.adjoint φ.symm.toLinearMap v.1‖ ^ p
+        ‖LinearMap.adjoint φ.symm.toLinearMap v.val‖ ^ p
         ∂(lpDualCurvatureMeasure p q K Q) := by
   classical
   by_cases hnt : Nontrivial E
@@ -1102,93 +1106,93 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
     have hKφ : IsStarBody (Kφ : Set E) := isStarBody_of_isCompact_convex Kφ.isCompact Kφ.convex hφ0
     have hQφ : IsStarBody Qφ := isStarBody_image_linearEquiv hQ φ
     let ψ : sphere (0 : E) 1 → sphere (0 : E) 1 := fun v ↦
-      ⟨‖A v.1‖⁻¹ • A v.1, mem_sphere_zero_iff_norm.mpr (norm_adjoint_linearEquiv_inv_smul φ v)⟩
-    have hA_ne : ∀ v : sphere (0 : E) 1, A v.1 ≠ 0 := fun v h ↦ by
+      ⟨‖A v.val‖⁻¹ • A v.val, mem_sphere_zero_iff_norm.mpr (norm_adjoint_linearEquiv_inv_smul φ v)⟩
+    have hA_ne : ∀ v : sphere (0 : E) 1, A v.val ≠ 0 := fun v h ↦ by
       have h1 := norm_adjoint_linearEquiv_inv_smul φ v
       rw [h, smul_zero, norm_zero] at h1; exact one_ne_zero h1.symm
     have hψ_cont : Continuous ψ := Continuous.subtype_mk
-      (((A.continuous_of_finiteDimensional.comp continuous_subtype_val).norm.inv₀
+      (((A.continuous_of_finiteDimensional.comp continuous_subtypeVal).norm.inv₀
         fun v ↦ norm_ne_zero_iff.mpr (hA_ne v)).smul
-        (A.continuous_of_finiteDimensional.comp continuous_subtype_val)) _
-    let S : sphere (0 : E) 1 → sphere (0 : E) 1 := fun u ↦ ⟨‖φ u.1‖⁻¹ • φ u.1, by
+        (A.continuous_of_finiteDimensional.comp continuous_subtypeVal)) _
+    let S : sphere (0 : E) 1 → sphere (0 : E) 1 := fun u ↦ ⟨‖φ u.val‖⁻¹ • φ u.val, by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr (φ.map_ne_zero_iff.mpr (ne_zero_of_sphere u)))]⟩
     have hsupp_ψ : ∀ v : sphere (0 : E) 1,
-        Kφ.innerSupportFun (ψ v).1 = ‖A v.1‖⁻¹ * K.innerSupportFun v.1 := fun v ↦ by
+        Kφ.innerSupportFun (ψ v).val = ‖A v.val‖⁻¹ * K.innerSupportFun v.val := fun v ↦ by
       rw [← supportFun_eq_innerSupportFun, ← supportFun_eq_innerSupportFun, hKφ_coe,
         supportFun_def, supportFun_def]
-      have himg : (fun y : E ↦ ⟪y, (ψ v).1⟫) '' (φ '' (K : Set E)) =
-          (fun t : ℝ ↦ ‖A v.1‖⁻¹ * t) '' ((fun x : E ↦ ⟪x, v.1⟫) '' (K : Set E)) := by
+      have himg : (fun y : E ↦ ⟪y, (ψ v).val⟫) '' (φ '' (K : Set E)) =
+          (fun t : ℝ ↦ ‖A v.val‖⁻¹ * t) '' ((fun x : E ↦ ⟪x, v.val⟫) '' (K : Set E)) := by
         ext r; simp only [mem_image, exists_exists_and_eq_and, ψ]
         exact ⟨fun ⟨x, hx, hr⟩ ↦ ⟨x, hx, by
             simpa [A, real_inner_smul_right, LinearMap.adjoint_inner_right] using hr⟩,
           fun ⟨x, hx, hr⟩ ↦ ⟨x, hx, by
             simpa [A, real_inner_smul_right, LinearMap.adjoint_inner_right] using hr⟩⟩
       rw [himg, ← smul_eq_mul,
-        ← Real.sSup_smul_of_nonneg (inv_nonneg.mpr (norm_nonneg (A v.1)))]; rfl
-    have hrgm_eq : ∀ u : sphere (0 : E) 1, DifferentiableAt ℝ (radialExt (K : Set E)) u.1 →
+        ← Real.sSup_smul_of_nonneg (inv_nonneg.mpr (norm_nonneg (A v.val)))]; rfl
+    have hrgm_eq : ∀ u : sphere (0 : E) 1, DifferentiableAt ℝ (radialExt (K : Set E)) u.val →
         radialGaussMap Kφ (S u) = ψ (radialGaussMap K u) := fun u hu ↦ by
       set w := radialGaussMap Kφ (S u)
       have hnor := isOuterNormal_radialGaussMap Kφ hφ0 (S u)
       have hrad : radialBoundaryMap (Kφ : Set E) (S u) = φ (radialBoundaryMap (K : Set E) u) := by
         rw [radialBoundaryMap_def, radialBoundaryMap_def, hKφ_coe]
-        change radialFun (φ '' (K : Set E)) (‖φ u.1‖⁻¹ • φ u.1) • (‖φ u.1‖⁻¹ • φ u.1) = _
+        change radialFun (φ '' (K : Set E)) (‖φ u.val‖⁻¹ • φ u.val) • (‖φ u.val‖⁻¹ • φ u.val) = _
         rw [radialFun_image_linearEquiv (K : Set E) φ (ne_zero_of_sphere u), smul_smul,
-          mul_comm (‖φ u.1‖), mul_assoc, mul_inv_cancel₀
+          mul_comm (‖φ u.val‖), mul_assoc, mul_inv_cancel₀
             (norm_ne_zero_iff.mpr (φ.map_ne_zero_iff.mpr (ne_zero_of_sphere u))),
           mul_one, ← map_smul]
-      have hBw_ne : B w.1 ≠ 0 := fun h0w ↦ by
-        have h1 : ⟪w.1, w.1⟫ = 0 := calc
-          ⟪w.1, w.1⟫ = ⟪φ (φ.symm w.1), w.1⟫ := by rw [φ.apply_symm_apply]
-          _ = ⟪φ.symm w.1, B w.1⟫ :=
-              (LinearMap.adjoint_inner_right φ.toLinearMap (φ.symm w.1) w.1).symm
+      have hBw_ne : B w.val ≠ 0 := fun h0w ↦ by
+        have h1 : ⟪w.val, w.val⟫ = 0 := calc
+          ⟪w.val, w.val⟫ = ⟪φ (φ.symm w.val), w.val⟫ := by rw [φ.apply_symm_apply]
+          _ = ⟪φ.symm w.val, B w.val⟫ :=
+              (LinearMap.adjoint_inner_right φ.toLinearMap (φ.symm w.val) w.val).symm
           _ = 0 := by rw [h0w, inner_zero_right]
         rw [real_inner_self_eq_norm_sq, norm_sphere_one w] at h1; norm_num at h1
-      let v₀ : sphere (0 : E) 1 := ⟨‖B w.1‖⁻¹ • B w.1, by
+      let v₀ : sphere (0 : E) 1 := ⟨‖B w.val‖⁻¹ • B w.val, by
         rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr hBw_ne)]⟩
-      have hv₀_nor : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v₀.1 := by
+      have hv₀_nor : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v₀.val := by
         rw [ConvexBody.isOuterNormal_iff]
         refine ⟨range_radialBoundaryMap K.isCompact K.convex h0 ▸ mem_range_self u,
           norm_sphere_one v₀, fun y hy ↦ ?_⟩
         have hle := hnor.inner_le (show φ y ∈ (Kφ : Set E) by rw [hKφ_coe]; exact ⟨y, hy, rfl⟩)
         rw [hrad] at hle
-        change ⟪‖B w.1‖⁻¹ • B w.1, y⟫ ≤ ⟪‖B w.1‖⁻¹ • B w.1, radialBoundaryMap (K : Set E) u⟫
+        change ⟪‖B w.val‖⁻¹ • B w.val, y⟫ ≤ ⟪‖B w.val‖⁻¹ • B w.val, radialBoundaryMap (K : Set E) u⟫
         rw [real_inner_smul_left, real_inner_smul_left]
-        refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (norm_nonneg (B w.1)))
+        refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (norm_nonneg (B w.val)))
         dsimp only [B]
-        calc ⟪LinearMap.adjoint φ.toLinearMap w.1, y⟫
-              = ⟪y, LinearMap.adjoint φ.toLinearMap w.1⟫ := real_inner_comm _ _
-          _ = ⟪φ y, w.1⟫ := LinearMap.adjoint_inner_right φ.toLinearMap y w.1
-          _ = ⟪w.1, φ y⟫ := real_inner_comm _ _
-          _ ≤ ⟪w.1, φ (radialBoundaryMap (K : Set E) u)⟫ := hle
-          _ = ⟪φ (radialBoundaryMap (K : Set E) u), w.1⟫ := real_inner_comm _ _
-          _ = ⟪radialBoundaryMap (K : Set E) u, LinearMap.adjoint φ.toLinearMap w.1⟫ :=
-              (LinearMap.adjoint_inner_right φ.toLinearMap _ w.1).symm
-          _ = ⟪LinearMap.adjoint φ.toLinearMap w.1, radialBoundaryMap (K : Set E) u⟫ :=
+        calc ⟪LinearMap.adjoint φ.toLinearMap w.val, y⟫
+              = ⟪y, LinearMap.adjoint φ.toLinearMap w.val⟫ := real_inner_comm _ _
+          _ = ⟪φ y, w.val⟫ := LinearMap.adjoint_inner_right φ.toLinearMap y w.val
+          _ = ⟪w.val, φ y⟫ := real_inner_comm _ _
+          _ ≤ ⟪w.val, φ (radialBoundaryMap (K : Set E) u)⟫ := hle
+          _ = ⟪φ (radialBoundaryMap (K : Set E) u), w.val⟫ := real_inner_comm _ _
+          _ = ⟪radialBoundaryMap (K : Set E) u, LinearMap.adjoint φ.toLinearMap w.val⟫ :=
+              (LinearMap.adjoint_inner_right φ.toLinearMap _ w.val).symm
+          _ = ⟪LinearMap.adjoint φ.toLinearMap w.val, radialBoundaryMap (K : Set E) u⟫ :=
               real_inner_comm _ _
-      have hAB : A (B w.1) = w.1 := by
+      have hAB : A (B w.val) = w.val := by
         have hcomp : φ.toLinearMap.comp φ.symm.toLinearMap = LinearMap.id := by ext x; simp
-        calc A (B w.1) = (LinearMap.adjoint (φ.toLinearMap.comp φ.symm.toLinearMap)) w.1 := by
+        calc A (B w.val) = (LinearMap.adjoint (φ.toLinearMap.comp φ.symm.toLinearMap)) w.val := by
               rw [LinearMap.adjoint_comp]; rfl
-          _ = w.1 := by rw [hcomp, LinearMap.adjoint_id]; rfl
+          _ = w.val := by rw [hcomp, LinearMap.adjoint_id]; rfl
       have hψv₀ : ψ v₀ = w := by
         ext
-        have hAv₀ : A v₀.1 = ‖B w.1‖⁻¹ • w.1 := by
-          change A (‖B w.1‖⁻¹ • B w.1) = _; rw [map_smul, hAB]
-        have hnorm_Av₀ : ‖A v₀.1‖ = ‖B w.1‖⁻¹ := by
+        have hAv₀ : A v₀.val = ‖B w.val‖⁻¹ • w.val := by
+          change A (‖B w.val‖⁻¹ • B w.val) = _; rw [map_smul, hAB]
+        have hnorm_Av₀ : ‖A v₀.val‖ = ‖B w.val‖⁻¹ := by
           rw [hAv₀, norm_smul, norm_inv, norm_norm, norm_sphere_one w, mul_one]
-        change ‖A v₀.1‖⁻¹ • A v₀.1 = w.1
+        change ‖A v₀.val‖⁻¹ • A v₀.val = w.val
         rw [hnorm_Av₀, inv_inv, hAv₀, smul_smul,
           mul_inv_cancel₀ (norm_ne_zero_iff.mpr hBw_ne), one_smul]
       rw [radialGaussMap_eq_of_isOuterNormal K h0 hu hv₀_nor, hψv₀]
-    have hAm : Measurable fun v : sphere (0 : E) 1 ↦ ENNReal.ofReal (‖A v.1‖ ^ p) :=
+    have hAm : Measurable fun v : sphere (0 : E) 1 ↦ ENNReal.ofReal (‖A v.val‖ ^ p) :=
       (ENNReal.continuous_ofReal.comp
-        (((A.continuous_of_finiteDimensional.comp continuous_subtype_val).norm).rpow_const
+        (((A.continuous_of_finiteDimensional.comp continuous_subtypeVal).norm).rpow_const
           fun v ↦ Or.inl (norm_pos_iff.mpr (hA_ne v)).ne')).measurable
     have hmeas_eq : lpDualCurvatureMeasure p q Kφ Qφ =
         ((lpDualCurvatureMeasure p q K Q).withDensity
-          fun v ↦ ENNReal.ofReal (‖A v.1‖ ^ p)).map ψ := by
+          fun v ↦ ENNReal.ofReal (‖A v.val‖ ^ p)).map ψ := by
       have hm_Kφ := aemeasurable_radialGaussMap Kφ hφ0
       have hm_K := aemeasurable_radialGaussMap K h0
       have hdet_ne : LinearMap.det φ.toLinearMap ≠ 0 := fun h0 ↦ by simp [h0] at hdet
@@ -1204,36 +1208,36 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
       ext η hη
       have hF₁ : Measurable fun u : sphere (0 : E) 1 ↦
           (η.indicator (fun _ ↦ (1 : ℝ≥0∞))) (hm_Kφ.mk (radialGaussMap Kφ) u) *
-            ENNReal.ofReal (Kφ.innerSupportFun (hm_Kφ.mk (radialGaussMap Kφ) u).1 ^ (-p)) :=
+            ENNReal.ofReal (Kφ.innerSupportFun (hm_Kφ.mk (radialGaussMap Kφ) u).val ^ (-p)) :=
         ((measurable_const.indicator hη).comp hm_Kφ.measurable_mk).mul
           ((continuous_innerSupportFun_sphere_rpow Kφ hφ0 (-p)).measurable.ennreal_ofReal.comp
             hm_Kφ.measurable_mk)
       have hF₂ : Measurable fun u : sphere (0 : E) 1 ↦
-          ((ψ ⁻¹' η).indicator (fun v ↦ ENNReal.ofReal (‖A v.1‖ ^ p)))
+          ((ψ ⁻¹' η).indicator (fun v ↦ ENNReal.ofReal (‖A v.val‖ ^ p)))
             (hm_K.mk (radialGaussMap K) u) *
-            ENNReal.ofReal (K.innerSupportFun (hm_K.mk (radialGaussMap K) u).1 ^ (-p)) :=
+            ENNReal.ofReal (K.innerSupportFun (hm_K.mk (radialGaussMap K) u).val ^ (-p)) :=
         ((hAm.indicator (hψ_cont.measurable hη)).comp hm_K.measurable_mk).mul
           ((continuous_innerSupportFun_sphere_rpow K h0 (-p)).measurable.ennreal_ofReal.comp
             hm_K.measurable_mk)
       have hLHS_eq : lpDualCurvatureMeasure p q Kφ Qφ η =
           ∫⁻ u : sphere (0 : E) 1,
             ((η.indicator (fun _ ↦ (1 : ℝ≥0∞))) (hm_Kφ.mk (radialGaussMap Kφ) u) *
-              ENNReal.ofReal (Kφ.innerSupportFun (hm_Kφ.mk (radialGaussMap Kφ) u).1 ^ (-p))) *
+              ENNReal.ofReal (Kφ.innerSupportFun (hm_Kφ.mk (radialGaussMap Kφ) u).val ^ (-p))) *
               ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-                (radialFun (Kφ : Set E) u.1 ^ q *
-                  radialFun Qφ u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+                (radialFun (Kφ : Set E) u.val ^ q *
+                  radialFun Qφ u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
             ∂(volume : Measure E).toSphere := by
         rw [← lintegral_indicator_one hη]
         exact lintegral_lpDualCurvatureMeasure_eq p q Kφ hφ0 hQφ (measurable_const.indicator hη)
       have hRHS_eq : ((lpDualCurvatureMeasure p q K Q).withDensity
-            fun v ↦ ENNReal.ofReal (‖A v.1‖ ^ p)).map ψ η =
+            fun v ↦ ENNReal.ofReal (‖A v.val‖ ^ p)).map ψ η =
           ∫⁻ u : sphere (0 : E) 1,
-            (((ψ ⁻¹' η).indicator (fun v ↦ ENNReal.ofReal (‖A v.1‖ ^ p)))
+            (((ψ ⁻¹' η).indicator (fun v ↦ ENNReal.ofReal (‖A v.val‖ ^ p)))
                 (hm_K.mk (radialGaussMap K) u) *
-              ENNReal.ofReal (K.innerSupportFun (hm_K.mk (radialGaussMap K) u).1 ^ (-p))) *
+              ENNReal.ofReal (K.innerSupportFun (hm_K.mk (radialGaussMap K) u).val ^ (-p))) *
               ENNReal.ofReal ((Module.finrank ℝ E : ℝ)⁻¹ *
-                (radialFun (K : Set E) u.1 ^ q *
-                  radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)))
+                (radialFun (K : Set E) u.val ^ q *
+                  radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)))
             ∂(volume : Measure E).toSphere := by
         rw [Measure.map_apply hψ_cont.measurable hη, withDensity_apply _ (hψ_cont.measurable hη),
           ← lintegral_indicator (hψ_cont.measurable hη)]
@@ -1251,19 +1255,19 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
           (by rw [hmp.map_eq]; exact ae_sphereProject_notMem u₀ (ae_iff.mp hm_Kφ.ae_eq_mk))
       refine lintegral_congr_ae ?_
       filter_upwards [hae₁, hae₂, hae₃] with x ⟨hx0, hx_diff⟩ ⟨_, hx_mk⟩ ⟨hφx0, hφx_mk⟩
-      have hx_diff' : DifferentiableAt ℝ (radialExt (K : Set E)) (sphereProject u₀ x).1 :=
+      have hx_diff' : DifferentiableAt ℝ (radialExt (K : Set E)) (sphereProject u₀ x).val :=
         by simpa using hx_diff
       have hx_mk' : hm_K.mk (radialGaussMap K) (sphereProject u₀ x) =
           radialGaussMap K (sphereProject u₀ x) := (not_not.mp hx_mk).symm
       have hφx_mk' : hm_Kφ.mk (radialGaussMap Kφ) (sphereProject u₀ (φ x)) =
           radialGaussMap Kφ (sphereProject u₀ (φ x)) := (not_not.mp hφx_mk).symm
       have hsph_eq : sphereProject u₀ (φ x) = S (sphereProject u₀ x) := by
-        have hx_eq : x = ‖x‖ • (sphereProject u₀ x).1 := by
+        have hx_eq : x = ‖x‖ • (sphereProject u₀ x).val := by
           simp only [sphereProject, hx0, ↓reduceDIte]
           rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hx0), one_smul]
-        have hr : 0 < ‖x‖ * ‖φ (sphereProject u₀ x).1‖ := mul_pos (norm_pos_iff.mpr hx0)
+        have hr : 0 < ‖x‖ * ‖φ (sphereProject u₀ x).val‖ := mul_pos (norm_pos_iff.mpr hx0)
           (norm_pos_iff.mpr (φ.map_ne_zero_iff.mpr (ne_zero_of_sphere _)))
-        have hφ_eq : φ x = (‖x‖ * ‖φ (sphereProject u₀ x).1‖) • (S (sphereProject u₀ x)).1 := by
+        have hφ_eq : φ x = (‖x‖ * ‖φ (sphereProject u₀ x).val‖) • (S (sphereProject u₀ x)).val := by
           conv_lhs => rw [hx_eq, map_smul]
           simp only [S, smul_smul, mul_assoc, mul_inv_cancel₀
             (norm_ne_zero_iff.mpr (φ.map_ne_zero_iff.mpr (ne_zero_of_sphere _))), mul_one]
@@ -1272,25 +1276,25 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
           ψ (hm_K.mk (radialGaussMap K) (sphereProject u₀ x)) := by
         rw [hφx_mk', hsph_eq, hx_mk', hrgm_eq _ hx_diff']
       have hsupp' : ENNReal.ofReal (Kφ.innerSupportFun
-            (ψ (hm_K.mk (radialGaussMap K) (sphereProject u₀ x))).1 ^ (-p)) =
-          ENNReal.ofReal (‖A (hm_K.mk (radialGaussMap K) (sphereProject u₀ x)).1‖ ^ p) *
+            (ψ (hm_K.mk (radialGaussMap K) (sphereProject u₀ x))).val ^ (-p)) =
+          ENNReal.ofReal (‖A (hm_K.mk (radialGaussMap K) (sphereProject u₀ x)).val‖ ^ p) *
             ENNReal.ofReal (K.innerSupportFun
-              (hm_K.mk (radialGaussMap K) (sphereProject u₀ x)).1 ^ (-p)) := by
+              (hm_K.mk (radialGaussMap K) (sphereProject u₀ x)).val ^ (-p)) := by
         rw [hsupp_ψ, mul_rpow (inv_nonneg.mpr (norm_nonneg _))
           (innerSupportFun_pos_of_zero_mem_interior K h0 _).le,
           inv_rpow (norm_nonneg _), ← rpow_neg (norm_nonneg _), neg_neg,
           ENNReal.ofReal_mul (rpow_nonneg (norm_nonneg _) _)]
-      have hrad' : radialFun (Kφ : Set E) (sphereProject u₀ (φ x)).1 ^ q *
-          radialFun Qφ (sphereProject u₀ (φ x)).1 ^ (-q) =
-          radialFun (K : Set E) (sphereProject u₀ x).1 ^ q *
-            radialFun Q (sphereProject u₀ x).1 ^ (-q) := by
+      have hrad' : radialFun (Kφ : Set E) (sphereProject u₀ (φ x)).val ^ q *
+          radialFun Qφ (sphereProject u₀ (φ x)).val ^ (-q) =
+          radialFun (K : Set E) (sphereProject u₀ x).val ^ q *
+            radialFun Q (sphereProject u₀ x).val ^ (-q) := by
         rw [hsph_eq, hKφ_coe]; dsimp only [Qφ, S]
         have hK_r := radialFun_image_linearEquiv (K : Set E) φ
           (ne_zero_of_sphere (sphereProject u₀ x))
         have hQ_r := radialFun_image_linearEquiv Q φ (ne_zero_of_sphere (sphereProject u₀ x))
         rw [hK_r, hQ_r, mul_rpow (norm_nonneg _) (radialFun_nonneg _ _),
           mul_rpow (norm_nonneg _) (radialFun_nonneg _ _)]
-        have hnorm_pos : 0 < ‖φ (sphereProject u₀ x).1‖ :=
+        have hnorm_pos : 0 < ‖φ (sphereProject u₀ x).val‖ :=
           norm_pos_iff.mpr (φ.map_ne_zero_iff.mpr (ne_zero_of_sphere _))
         calc (‖φ _‖ ^ q * radialFun (K : Set E) _ ^ q) * (‖φ _‖ ^ (-q) * radialFun Q _ ^ (-q))
             = (‖φ _‖ ^ q * ‖φ _‖ ^ (-q)) * (radialFun (K : Set E) _ ^ q * radialFun Q _ ^ (-q)) :=
@@ -1308,9 +1312,9 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
       change ((η.indicator (fun _ ↦ (1 : ℝ≥0∞)))
             (hm_Kφ.mk (radialGaussMap Kφ) (sphereProject u₀ (φ x))) *
           ENNReal.ofReal (Kφ.innerSupportFun
-            (hm_Kφ.mk (radialGaussMap Kφ) (sphereProject u₀ (φ x))).1 ^ (-p))) *
-          ENNReal.ofReal (radialFun (Kφ : Set E) (sphereProject u₀ (φ x)).1 ^ q *
-            radialFun Qφ (sphereProject u₀ (φ x)).1 ^ (-q)) *
+            (hm_Kφ.mk (radialGaussMap Kφ) (sphereProject u₀ (φ x))).val ^ (-p))) *
+          ENNReal.ofReal (radialFun (Kφ : Set E) (sphereProject u₀ (φ x)).val ^ q *
+            radialFun Qφ (sphereProject u₀ (φ x)).val ^ (-q)) *
           Qφ.indicator (fun _ ↦ (1 : ℝ≥0∞)) (φ x) = _
       rw [hrgm', hsupp', hrad', hind']
       by_cases hψm : ψ (hm_K.mk (radialGaussMap K) (sphereProject u₀ x)) ∈ η
@@ -1323,7 +1327,7 @@ theorem integral_lpDualCurvatureMeasure_map_linearEquiv (p q : ℝ) (K : ConvexB
     dsimp only
     rw [ENNReal.toReal_ofReal (rpow_nonneg (norm_nonneg _) _), smul_eq_mul, mul_comm]
   · have : IsEmpty (sphere (0 : E) 1) := ⟨fun u ↦ by
-      have hu : u.1 = 0 := (not_nontrivial_iff_subsingleton.mp hnt).elim u.1 0
+      have hu : u.val = 0 := (not_nontrivial_iff_subsingleton.mp hnt).elim u.val 0
       exact ne_zero_of_sphere u hu⟩
     rw [integral_of_isEmpty, integral_of_isEmpty]
 
@@ -1348,7 +1352,7 @@ theorem dualCurvatureMeasure_closedBall_finTwo {r₁ r₂ : ℝ} (hr₁ : 0 < r�
     exact hr₁
   have hrgm : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, radialGaussMap K u = u := fun u ↦ by
     have hnor := isOuterNormal_radialGaussMap K h0 u
-    have hrad : radialBoundaryMap (K : Set (EuclideanSpace ℝ (Fin 2))) u = r₁ • u.1 := by
+    have hrad : radialBoundaryMap (K : Set (EuclideanSpace ℝ (Fin 2))) u = r₁ • u.val := by
       rw [radialBoundaryMap_def, ConvexBody.coe_closedBall,
         radialFun_closedBall hr₁.le (norm_sphere_one u)]
     rw [hrad, ConvexBody.isOuterNormal_closedBall_zero_iff hr₁] at hnor
@@ -1360,8 +1364,8 @@ theorem dualCurvatureMeasure_closedBall_finTwo {r₁ r₂ : ℝ} (hr₁ : 0 < r�
     show (fun a : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ a) = id from rfl, Measure.map_id]
   have hconst : (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ ENNReal.ofReal
       ((Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ)⁻¹ *
-        (radialFun (K : Set (EuclideanSpace ℝ (Fin 2))) u.1 ^ q *
-          radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) r₂) u.1 ^
+        (radialFun (K : Set (EuclideanSpace ℝ (Fin 2))) u.val ^ q *
+          radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) r₂) u.val ^
             ((Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) - q)))) =
       fun _ ↦ ENNReal.ofReal ((2 : ℝ)⁻¹ * (r₁ ^ q * r₂ ^ ((2 : ℝ) - q))) := by
     ext u
@@ -1382,8 +1386,8 @@ theorem dualCurvatureMeasure_closedBall_finTwo_univ {r₁ r₂ : ℝ} (hr₁ : 0
   have hdmv := dualMixedVolume_closedBall (E := EuclideanSpace ℝ (Fin 2)) q zero_le_one zero_le_one
   rw [dualMixedVolume_def, finrank_euclideanSpace_fin] at hdmv
   have h1 : (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-      radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.1 ^ q *
-        radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.1 ^
+      radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.val ^ q *
+        radialFun (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.val ^
           ((2 : ℝ) - q)) = fun _ ↦ 1 := by
     ext u; rw [radialFun_closedBall zero_le_one (norm_sphere_one u), one_rpow, one_rpow, mul_one]
   simp only [Nat.cast_ofNat, one_rpow, one_mul] at hdmv
@@ -1401,16 +1405,17 @@ theorem lpDualCurvatureMeasure_closedBall_finTwo {r₁ r₂ : ℝ} (hr₁ : 0 < 
       ENNReal.ofReal ((2 : ℝ)⁻¹ * r₁ ^ (q - p) * r₂ ^ ((2 : ℝ) - q)) •
         (volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere := by
   have hsupp : ∀ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      (ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2)) _ hr₁.le).innerSupportFun v.1 = r₁ := by
+      (ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2)) _ hr₁.le).innerSupportFun v.val =
+          r₁ := by
     intro v
     rw [← supportFun_eq_innerSupportFun, ConvexBody.coe_closedBall,
-      supportFun_closedBall hr₁.le v.1, norm_sphere_one v, mul_one]
+      supportFun_closedBall hr₁.le v.val, norm_sphere_one v, mul_one]
   rw [lpDualCurvatureMeasure_def, dualCurvatureMeasure_closedBall_finTwo hr₁ hr₂ q,
     withDensity_smul_measure]
   have hdens : (fun v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
       ENNReal.ofReal
         ((ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2)) _ hr₁.le).innerSupportFun
-          v.1 ^ (-p))) = fun _ ↦ ENNReal.ofReal (r₁ ^ (-p)) := funext fun v ↦ by rw [hsupp v]
+          v.val ^ (-p))) = fun _ ↦ ENNReal.ofReal (r₁ ^ (-p)) := funext fun v ↦ by rw [hsupp v]
   rw [hdens, withDensity_const, smul_smul,
     ← ENNReal.ofReal_mul (mul_nonneg (by norm_num)
       (mul_nonneg (rpow_nonneg hr₁.le q) (rpow_nonneg hr₂ _)))]

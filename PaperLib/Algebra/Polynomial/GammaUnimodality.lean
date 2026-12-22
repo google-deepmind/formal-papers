@@ -30,6 +30,11 @@ strictly separating $\gamma$-positivity, palindromic unimodality, and palindromi
   `Polynomial.isPalindromicAt_and_unimodal_not_isGammaPositiveAt`,
   `Polynomial.isPalindromicAt_nonneg_not_isUnimodalFin`: degree-$2$ positive and negative
   separation witnesses in `ℤ[X]`.
+
+## References
+
+* Krishna Menon, *Gamma-positivity for octopuses: a bijective proof*, arXiv:2608.13247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,20 +79,20 @@ private lemma coeff_gammaBasis_nat_le_succ {n j i : ℕ} (hj : 2 * j ≤ n) (hi 
 /-- For $2 j \le n$, the central index $\lfloor n / 2 \rfloor$ in `Fin (n + 1)` is a mode
 of the coefficient sequence of `gammaBasis ℕ n j`. -/
 theorem isModeOfFin_coeff_gammaBasis_nat {n j : ℕ} (hj : 2 * j ≤ n) :
-    IsModeOfFin (fun i : Fin (n + 1) ↦ (gammaBasis ℕ n j).coeff i.1)
+    IsModeOfFin (fun i : Fin (n + 1) ↦ (gammaBasis ℕ n j).coeff i.val)
       ⟨n / 2, Nat.lt_succ_of_le (Nat.div_le_self n 2)⟩ := by
   have hpal := isPalindromicAt_gammaBasis (R := ℕ) hj
   refine IsModeOfFin.of_adjacent (fun i hi hik ↦ ?_) (fun k hk hmk ↦ ?_)
   · exact coeff_gammaBasis_nat_le_succ hj (Fin.lt_def.mp hik)
-  · have hk_le : k.1 ≤ n := by omega
-    have hk1_le : k.1 + 1 ≤ n := by omega
-    have hmk' : n / 2 ≤ k.1 := Fin.le_iff_val_le_val.mp hmk
-    rcases eq_or_ne n (2 * k.1 + 1) with hodd | hne
-    · have hidx : k.1 + 1 = n - k.1 := by omega
-      change (gammaBasis ℕ n j).coeff (k.1 + 1) ≤ (gammaBasis ℕ n j).coeff k.1
+  · have hk_le : k.val ≤ n := by omega
+    have hk1_le : k.val + 1 ≤ n := by omega
+    have hmk' : n / 2 ≤ k.val := Fin.le_iff_val_le_val.mp hmk
+    rcases eq_or_ne n (2 * k.val + 1) with hodd | hne
+    · have hidx : k.val + 1 = n - k.val := by omega
+      change (gammaBasis ℕ n j).coeff (k.val + 1) ≤ (gammaBasis ℕ n j).coeff k.val
       rw [hidx, hpal.coeff_sub hk_le]
-    · have hsub : n - k.1 = n - (k.1 + 1) + 1 := by omega
-      change (gammaBasis ℕ n j).coeff (k.1 + 1) ≤ (gammaBasis ℕ n j).coeff k.1
+    · have hsub : n - k.val = n - (k.val + 1) + 1 := by omega
+      change (gammaBasis ℕ n j).coeff (k.val + 1) ≤ (gammaBasis ℕ n j).coeff k.val
       rw [← hpal.coeff_sub hk1_le, ← hpal.coeff_sub hk_le, hsub]
       exact coeff_gammaBasis_nat_le_succ hj (by omega)
 
@@ -96,16 +101,16 @@ section OrderedSemiring
 variable {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
 
 private lemma isModeOfFin_coeff_gammaBasis {n j : ℕ} (hj : 2 * j ≤ n) :
-    IsModeOfFin (fun i : Fin (n + 1) ↦ (gammaBasis R n j).coeff i.1)
+    IsModeOfFin (fun i : Fin (n + 1) ↦ (gammaBasis R n j).coeff i.val)
       ⟨n / 2, Nat.lt_succ_of_le (Nat.div_le_self n 2)⟩ := by
   have hnat := isModeOfFin_coeff_gammaBasis_nat hj
   have hcast :
       ∀ k : ℕ, (gammaBasis R n j).coeff k = ((gammaBasis ℕ n j).coeff k : R) := fun k ↦ by
     rw [← gammaBasis_map (Nat.castRingHom R) n j, coeff_map, eq_natCast]
   refine isModeOfFin_iff.mpr ⟨fun a b hab hbm ↦ ?_, fun a b hma hab ↦ ?_⟩
-  · rw [hcast a.1, hcast b.1]
+  · rw [hcast a.val, hcast b.val]
     exact Nat.mono_cast (hnat.mono_left hab hbm)
-  · rw [hcast b.1, hcast a.1]
+  · rw [hcast b.val, hcast a.val]
     exact Nat.mono_cast (hnat.anti_right hma hab)
 
 /-- Over any ordered semiring $R$, every coefficient of a polynomial $\gamma$-positive at formal
@@ -122,13 +127,13 @@ theorem IsGammaPositiveAt.coeff_nonneg {n : ℕ} {p : R[X]} (hp : p.IsGammaPosit
 the central index $\lfloor n / 2 \rfloor \in \mathrm{Fin}\, (n + 1)$ is a mode of its coefficient
 sequence on `Fin (n + 1)`. -/
 theorem IsGammaPositiveAt.isModeOfFin_coeff {n : ℕ} {p : R[X]} (hp : p.IsGammaPositiveAt n) :
-    IsModeOfFin (fun i : Fin (n + 1) ↦ p.coeff i.1)
+    IsModeOfFin (fun i : Fin (n + 1) ↦ p.coeff i.val)
       ⟨n / 2, Nat.lt_succ_of_le (Nat.div_le_self n 2)⟩ := by
   obtain ⟨γ, hγ, rfl⟩ := isGammaPositiveAt_iff.mp hp
   have hsum :
-      (fun i : Fin (n + 1) ↦ (gammaExpand n γ).coeff i.1) =
+      (fun i : Fin (n + 1) ↦ (gammaExpand n γ).coeff i.val) =
         fun i : Fin (n + 1) ↦
-          ∑ j ∈ Finset.range (n / 2 + 1), γ j * (gammaBasis R n j).coeff i.1 := by
+          ∑ j ∈ Finset.range (n / 2 + 1), γ j * (gammaBasis R n j).coeff i.val := by
     ext i
     simp only [gammaExpand_def, finsetSum_coeff, coeff_C_mul]
   rw [hsum]
@@ -141,7 +146,7 @@ theorem IsGammaPositiveAt.isModeOfFin_coeff {n : ℕ} {p : R[X]} (hp : p.IsGamma
 /-- Over any ordered semiring $R$, the coefficient sequence on `Fin (n + 1)` of any polynomial
 $p \in R[X]$ that is $\gamma$-positive at formal degree $n$ is unimodal. -/
 theorem IsGammaPositiveAt.isUnimodalFin_coeff {n : ℕ} {p : R[X]} (hp : p.IsGammaPositiveAt n) :
-    IsUnimodalFin (fun i : Fin (n + 1) ↦ p.coeff i.1) :=
+    IsUnimodalFin (fun i : Fin (n + 1) ↦ p.coeff i.val) :=
   isUnimodalFin_iff.mpr ⟨_, hp.isModeOfFin_coeff⟩
 
 /-- Over any ordered semiring $R$, every polynomial $\gamma$-positive at formal degree $n$ is
@@ -171,7 +176,7 @@ unimodal on `Fin 3`. -/
 theorem isGammaPositiveAt_two_eulerian_witness :
     IsGammaPositiveAt 2 (1 + 4 * X + X ^ 2 : ℤ[X]) ∧
       (1 + 4 * X + X ^ 2 : ℤ[X]).IsSelfReciprocal ∧
-      IsUnimodalFin (fun i : Fin 3 ↦ (1 + 4 * X + X ^ 2 : ℤ[X]).coeff i.1) := by
+      IsUnimodalFin (fun i : Fin 3 ↦ (1 + 4 * X + X ^ 2 : ℤ[X]).coeff i.val) := by
   let γ : ℕ → ℤ := fun j ↦ if j = 0 then 1 else if j = 1 then 2 else 0
   have heq : (1 + 4 * X + X ^ 2 : ℤ[X]) = gammaExpand 2 γ := by
     dsimp only [γ]
@@ -193,7 +198,7 @@ unimodal on `Fin 3`, yet is not $\gamma$-positive at formal degree $2$. -/
 theorem isPalindromicAt_and_unimodal_not_isGammaPositiveAt :
     IsPalindromicAt 2 (1 + X + X ^ 2 : ℤ[X]) ∧
       (1 + X + X ^ 2 : ℤ[X]).IsSelfReciprocal ∧
-      IsUnimodalFin (fun i : Fin 3 ↦ (1 + X + X ^ 2 : ℤ[X]).coeff i.1) ∧
+      IsUnimodalFin (fun i : Fin 3 ↦ (1 + X + X ^ 2 : ℤ[X]).coeff i.val) ∧
       ¬ IsGammaPositiveAt 2 (1 + X + X ^ 2 : ℤ[X]) := by
   let η : ℕ → ℤ := fun j ↦ if j = 0 then 1 else if j = 1 then -1 else 0
   have heq : (1 + X + X ^ 2 : ℤ[X]) = gammaExpand 2 η := by
@@ -205,8 +210,8 @@ theorem isPalindromicAt_and_unimodal_not_isGammaPositiveAt :
   have hc2 : (1 + X + X ^ 2 : ℤ[X]).coeff 2 ≠ 0 := by
     rw [heq, coeff_self_gammaExpand]
     decide
-  have huni : IsUnimodalFin (fun i : Fin 3 ↦ (1 + X + X ^ 2 : ℤ[X]).coeff i.1) := by
-    have hconst : (fun i : Fin 3 ↦ (1 + X + X ^ 2 : ℤ[X]).coeff i.1) = fun _ ↦ (1 : ℤ) := by
+  have huni : IsUnimodalFin (fun i : Fin 3 ↦ (1 + X + X ^ 2 : ℤ[X]).coeff i.val) := by
+    have hconst : (fun i : Fin 3 ↦ (1 + X + X ^ 2 : ℤ[X]).coeff i.val) = fun _ ↦ (1 : ℤ) := by
       ext ⟨k, hk⟩
       rcases k with _ | _ | _ | k
       · rw [heq, coeff_zero_gammaExpand]; rfl
@@ -232,9 +237,9 @@ coefficient tuple on `Fin 3` is not unimodal and it is not $\gamma$-positive at 
 theorem isPalindromicAt_nonneg_not_isUnimodalFin :
     IsPalindromicAt 2 (1 + X ^ 2 : ℤ[X]) ∧
       (∀ i : ℕ, 0 ≤ (1 + X ^ 2 : ℤ[X]).coeff i) ∧
-      ¬ IsUnimodalFin (fun i : Fin 3 ↦ (1 + X ^ 2 : ℤ[X]).coeff i.1) ∧
+      ¬ IsUnimodalFin (fun i : Fin 3 ↦ (1 + X ^ 2 : ℤ[X]).coeff i.val) ∧
       ¬ IsGammaPositiveAt 2 (1 + X ^ 2 : ℤ[X]) := by
-  have hnot_uni : ¬ IsUnimodalFin (fun i : Fin 3 ↦ (1 + X ^ 2 : ℤ[X]).coeff i.1) := fun hu ↦
+  have hnot_uni : ¬ IsUnimodalFin (fun i : Fin 3 ↦ (1 + X ^ 2 : ℤ[X]).coeff i.val) := fun hu ↦
     not_isLefschetzAt_two_one_add_X_sq
       (isLefschetzAt_iff.mpr ⟨isPalindromicAt_two_one_add_X_sq, coeff_nonneg_one_add_X_sq, hu⟩)
   exact ⟨isPalindromicAt_two_one_add_X_sq, coeff_nonneg_one_add_X_sq, hnot_uni,

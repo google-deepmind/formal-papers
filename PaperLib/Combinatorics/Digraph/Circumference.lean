@@ -63,6 +63,11 @@ explicitly) on universe-polymorphic vertex types:
   `Digraph.circumference_cycTournamentFinThree`,
   `Digraph.chromaticNumber_toSimpleGraphInclusive_cycTournamentFinThree`,
   `Digraph.exists_fin_two_isLoopless_not_isStronglyConnected_not_colorable`
+
+## References
+
+* Jiangdong Ai, Stefanie Gerke, Gregory Gutin, Anders Yeo, Yacong Zhou, *Bounds on Maximum
+  Weight Directed Cut*, arXiv:2304.10202 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,7 +250,7 @@ theorem circumference_eq_zero_of_isAcyclic {D : Digraph V} (h : D.IsAcyclic) :
     D.circumference = 0 := by
   have hempty : {m : ℕ | D.HasDirectedCycleOfLength m} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun _ hm ↦ hm.not_isAcyclic h
-  rw [circumference_def, hempty, csSup_empty, Nat.bot_eq_zero]
+  rw [circumference_def, hempty, sSup_empty, Nat.bot_eq_zero]
 
 /-- The empty digraph `⊥` has circumference `0`. -/
 @[simp]
@@ -430,22 +435,22 @@ private lemma isAcyclic_bondyStep {D H : Digraph V} (hacyc : H.IsAcyclic) :
   omega
 
 private noncomputable def bondyExtend {D : Digraph V} (H : MaxAcyclicSub D) : MaxAcyclicSub D :=
-  let hex := exists_maximal_isAcyclic_ge_le (bondyStep_le H.2.prop.1)
-    (isAcyclic_bondyStep H.2.prop.2)
+  let hex := exists_maximal_isAcyclic_ge_le (bondyStep_le H.property.prop.1)
+    (isAcyclic_bondyStep H.property.prop.2)
   ⟨hex.choose, hex.choose_spec.2⟩
 
 private lemma bondyStep_le_bondyExtend {D : Digraph V} (H : MaxAcyclicSub D) :
-    bondyStep D H.1 ≤ (bondyExtend H).1 :=
-  (exists_maximal_isAcyclic_ge_le (bondyStep_le H.2.prop.1)
-    (isAcyclic_bondyStep H.2.prop.2)).choose_spec.1
+    bondyStep D H.val ≤ (bondyExtend H).val :=
+  (exists_maximal_isAcyclic_ge_le (bondyStep_le H.property.prop.1)
+    (isAcyclic_bondyStep H.property.prop.2)).choose_spec.1
 
 /-- In any maximal acyclic spanning subdigraph `H ≤ D` of a loopless digraph `D`, every arc of `D`
 leaving an `H`-source already belongs to `H`. -/
 private lemma adj_of_isSource_left {D : Digraph V} (hloop : D.IsLoopless) (H : MaxAcyclicSub D)
-    {u x : V} (hux : D.Adj u x) (hu : H.1.IsSource u) : H.1.Adj u x := by
+    {u x : V} (hux : D.Adj u x) (hu : H.val.IsSource u) : H.val.Adj u x := by
   by_contra hnot
   obtain ⟨q, hqpos⟩ :=
-    maximal_isAcyclic_le_exists_arrowWalk_length_pos H.2 (hloop.ne_of_adj hux) hux hnot
+    maximal_isAcyclic_le_exists_arrowWalk_length_pos H.property (hloop.ne_of_adj hux) hux hnot
   cases q with
   | nil => exact Nat.lt_irrefl 0 hqpos
   | cons _ e => exact hu _ e.down
@@ -457,7 +462,7 @@ private lemma exists_periodic_bondy_orbit [Finite V] {D : Digraph V} (hloop : D.
     ∃ (T : ℕ) (seq : ℕ → MaxAcyclicSub D),
       0 < T ∧
       (∀ t : ℕ, seq (t + T) = seq t) ∧
-      (∀ t : ℕ, (seq (t + 1)).1 = bondyStep D (seq t).1) := by
+      (∀ t : ℕ, (seq (t + 1)).val = bondyStep D (seq t).val) := by
   classical
   have : Finite (MaxAcyclicSub D) := finite_maxAcyclicSub D
   obtain ⟨H₀, hH₀⟩ := exists_maximal_isAcyclic_le D
@@ -490,35 +495,35 @@ private lemma exists_periodic_bondy_orbit [Finite V] {D : Digraph V} (hloop : D.
     | zero => simp
     | succ r ih =>
       rw [Nat.succ_mul, ← Nat.add_assoc, hseq_per, ih]
-  let indS : ℕ → V → ℕ := fun t v ↦ if (seq t).1.IsSource v then 1 else 0
-  let indA : ℕ → V → V → ℕ := fun t u x ↦ if (seq t).1.Adj u x then 1 else 0
+  let indS : ℕ → V → ℕ := fun t v ↦ if (seq t).val.IsSource v then 1 else 0
+  let indA : ℕ → V → V → ℕ := fun t u x ↦ if (seq t).val.Adj u x then 1 else 0
   let indExtra : ℕ → V → V → ℕ := fun t u x ↦
-    if ¬ (bondyStep D (seq t).1).Adj u x ∧ (seq (t + 1)).1.Adj u x then 1 else 0
+    if ¬ (bondyStep D (seq t).val).Adj u x ∧ (seq (t + 1)).val.Adj u x then 1 else 0
   have hbalance : ∀ (t : ℕ) {u x : V}, D.Adj u x →
       indA (t + 1) u x + indS t u = indA t u x + indS t x + indExtra t u x := by
     intro t u x hux
-    have hstep_le : bondyStep D (seq t).1 ≤ (seq (t + 1)).1 := by
+    have hstep_le : bondyStep D (seq t).val ≤ (seq (t + 1)).val := by
       rw [hseq_succ t]
       exact bondyStep_le_bondyExtend (seq t)
-    by_cases hu : (seq t).1.IsSource u
-    · have ha : (seq t).1.Adj u x := adj_of_isSource_left hloop (seq t) hux hu
-      have hx : ¬ (seq t).1.IsSource x := fun hsx ↦ hsx u ha
-      have hb : ¬ (bondyStep D (seq t).1).Adj u x := fun hb ↦ hb.1 hu
+    by_cases hu : (seq t).val.IsSource u
+    · have ha : (seq t).val.Adj u x := adj_of_isSource_left hloop (seq t) hux hu
+      have hx : ¬ (seq t).val.IsSource x := fun hsx ↦ hsx u ha
+      have hb : ¬ (bondyStep D (seq t).val).Adj u x := fun hb ↦ hb.1 hu
       simp only [indS, indA, indExtra, hu, hx, ha, hb, not_false_eq_true, true_and, ite_true,
         ite_false]
       omega
-    · by_cases hx : (seq t).1.IsSource x
-      · have ha : ¬ (seq t).1.Adj u x := hx u
-        have hb : (bondyStep D (seq t).1).Adj u x := ⟨hu, .inr ⟨hx, hux⟩⟩
-        have ha' : (seq (t + 1)).1.Adj u x := hstep_le hb
+    · by_cases hx : (seq t).val.IsSource x
+      · have ha : ¬ (seq t).val.Adj u x := hx u
+        have hb : (bondyStep D (seq t).val).Adj u x := ⟨hu, .inr ⟨hx, hux⟩⟩
+        have ha' : (seq (t + 1)).val.Adj u x := hstep_le hb
         simp only [indS, indA, indExtra, hu, hx, ha, hb, ha', not_true_eq_false, false_and,
           ite_true, ite_false]
-      · by_cases ha : (seq t).1.Adj u x
-        · have hb : (bondyStep D (seq t).1).Adj u x := ⟨hu, .inl ⟨hx, ha⟩⟩
-          have ha' : (seq (t + 1)).1.Adj u x := hstep_le hb
+      · by_cases ha : (seq t).val.Adj u x
+        · have hb : (bondyStep D (seq t).val).Adj u x := ⟨hu, .inl ⟨hx, ha⟩⟩
+          have ha' : (seq (t + 1)).val.Adj u x := hstep_le hb
           simp only [indS, indA, indExtra, hu, hx, ha, hb, ha', not_true_eq_false, false_and,
             ite_true, ite_false]
-        · have hb : ¬ (bondyStep D (seq t).1).Adj u x := by
+        · have hb : ¬ (bondyStep D (seq t).val).Adj u x := by
             rintro ⟨-, ⟨-, h₁⟩ | ⟨h₂, -⟩⟩
             exacts [ha h₁, hx h₂]
           simp only [indS, indA, indExtra, hu, hx, ha, hb, not_false_eq_true, true_and, ite_false]
@@ -547,14 +552,14 @@ private lemma exists_periodic_bondy_orbit [Finite V] {D : Digraph V} (hloop : D.
     | tail _ hxy ih =>
       have := hsum_eq hxy
       omega
-  have hstep_range : ∀ t < T, (seq (t + 1)).1 = bondyStep D (seq t).1 := by
+  have hstep_range : ∀ t < T, (seq (t + 1)).val = bondyStep D (seq t).val := by
     intro t ht
-    have hle : bondyStep D (seq t).1 ≤ (seq (t + 1)).1 := by
+    have hle : bondyStep D (seq t).val ≤ (seq (t + 1)).val := by
       rw [hseq_succ t]
       exact bondyStep_le_bondyExtend (seq t)
     ext u x
     refine ⟨fun hadj ↦ ?_, fun hadj ↦ hle hadj⟩
-    have hux : D.Adj u x := (seq (t + 1)).2.prop.1 hadj
+    have hux : D.Adj u x := (seq (t + 1)).property.prop.1 hadj
     have heq_ux : srcCount u = srcCount x :=
       le_antisymm (hreach_le (hsc x u)) (hreach_le (hsc u x))
     have hzero : ∑ s ∈ Finset.range T, indExtra s u x = 0 := by
@@ -692,9 +697,9 @@ theorem IsStronglyConnected.colorable_toSimpleGraphInclusive_circumference
   cases nonempty_fintype V
   classical
   obtain ⟨T, seq, hT, hseq_per, hseq_step⟩ := exists_periodic_bondy_orbit hloop hsc
-  let pot : ℕ → V → ℕ := fun t v ↦ inPotential (seq t).1 v
+  let pot : ℕ → V → ℕ := fun t v ↦ inPotential (seq t).val v
   have hpot_per : ∀ (t : ℕ) (v : V), pot (t + T) v = pot t v := fun t v ↦
-    congrArg (fun H : MaxAcyclicSub D ↦ inPotential H.1 v) (hseq_per t)
+    congrArg (fun H : MaxAcyclicSub D ↦ inPotential H.val v) (hseq_per t)
   have hpot_mul : ∀ (t r : ℕ) (v : V), pot (t + r * T) v = pot t v := by
     intro t r v
     induction r with
@@ -706,16 +711,16 @@ theorem IsStronglyConnected.colorable_toSimpleGraphInclusive_circumference
       exact Nat.div_add_mod t T
     conv_lhs => rw [← hdecomp]
     exact hpot_mul (t % T) (t / T) v
-  have hpot_step_ns : ∀ (t : ℕ) {w : V}, ¬ (seq t).1.IsSource w →
+  have hpot_step_ns : ∀ (t : ℕ) {w : V}, ¬ (seq t).val.IsSource w →
       pot (t + 1) w + 1 = pot t w := fun t {w} hw ↦ by
-    have h1 : pot (t + 1) w = inPotential (bondyStep D (seq t).1) w :=
+    have h1 : pot (t + 1) w = inPotential (bondyStep D (seq t).val) w :=
       congrArg (fun K ↦ inPotential K w) (hseq_step t)
     rw [h1]
-    exact inPotential_bondyStep_of_not_isSource (seq t).2.prop.2 hw
+    exact inPotential_bondyStep_of_not_isSource (seq t).property.prop.2 hw
   have hpot_le_succ : ∀ (t : ℕ) (v : V), pot t v ≤ pot (t + 1) v + 1 := by
     intro t v
-    by_cases hv : (seq t).1.IsSource v
-    · have h0 : pot t v = 0 := (inPotential_eq_zero_iff_isSource (seq t).2.prop.2).mpr hv
+    by_cases hv : (seq t).val.IsSource v
+    · have h0 : pot t v = 0 := (inPotential_eq_zero_iff_isSource (seq t).property.prop.2).mpr hv
       omega
     · have := hpot_step_ns t hv
       omega
@@ -728,46 +733,46 @@ theorem IsStronglyConnected.colorable_toSimpleGraphInclusive_circumference
       rw [show t + (s + 1) = t + s + 1 by omega]
       omega
   have : Nonempty (Fin T) := ⟨⟨0, hT⟩⟩
-  let M : ℕ := (Finset.univ : Finset (Fin T × V)).sup fun p ↦ pot p.1.1 p.2
+  let M : ℕ := (Finset.univ : Finset (Fin T × V)).sup fun p ↦ pot p.1.val p.2
   have hpot_le_M : ∀ (t : ℕ) (v : V), pot t v ≤ M := fun t v ↦ by
     rw [hpot_mod t v]
-    exact Finset.le_sup (f := fun p : Fin T × V ↦ pot p.1.1 p.2)
+    exact Finset.le_sup (f := fun p : Fin T × V ↦ pot p.1.val p.2)
       (Finset.mem_univ (⟨t % T, Nat.mod_lt t hT⟩, v))
   obtain ⟨⟨i₀, v₀⟩, -, hM_eq⟩ :=
     Finset.exists_mem_eq_sup (Finset.univ : Finset (Fin T × V)) Finset.univ_nonempty
-      (fun p : Fin T × V ↦ pot p.1.1 p.2)
-  change M = pot i₀.1 v₀ at hM_eq
+      (fun p : Fin T × V ↦ pot p.1.val p.2)
+  change M = pot i₀.val v₀ at hM_eq
   have hM_pos : 1 ≤ M := by
     obtain ⟨a, b, hab_ne⟩ := exists_pair_ne V
     rcases reflTransGen_iff_eq_or_transGen.mp (hsc a b) with rfl | htr
     · exact (hab_ne rfl).elim
     · obtain ⟨y, hay, -⟩ := TransGen.head'_iff.mp htr
-      by_cases hay0 : (seq 0).1.Adj a y
-      · have hle := inPotential_add_length_le (seq 0).2.prop.2
+      by_cases hay0 : (seq 0).val.Adj a y
+      · have hle := inPotential_add_length_le (seq 0).property.prop.2
           ((TauCeti.ArrowWalk.nil a).cons ⟨hay0⟩)
         have hM0 := hpot_le_M 0 y
         change pot 0 a + 1 ≤ pot 0 y at hle
         omega
-      · obtain ⟨q, hqpos⟩ := maximal_isAcyclic_le_exists_arrowWalk_length_pos (seq 0).2
+      · obtain ⟨q, hqpos⟩ := maximal_isAcyclic_le_exists_arrowWalk_length_pos (seq 0).property
           (hloop.ne_of_adj hay) hay hay0
-        have hle := inPotential_add_length_le (seq 0).2.prop.2 q
+        have hle := inPotential_add_length_le (seq 0).property.prop.2 q
         have hM0 := hpot_le_M 0 a
         change pot 0 y + q.length ≤ pot 0 a at hle
         omega
   have hback : ∀ (t : ℕ) {w : V}, pot (t + 1) w = M →
       pot t w = 0 ∧ ∃ u : V, D.Adj u w ∧ pot t u = M := by
     intro t w hwM
-    have hw_src : (seq t).1.IsSource w := by
+    have hw_src : (seq t).val.IsSource w := by
       by_contra hw_ns
       have h1 := hpot_step_ns t hw_ns
       have h2 := hpot_le_M t w
       omega
-    have hw0 : pot t w = 0 := (inPotential_eq_zero_iff_isSource (seq t).2.prop.2).mpr hw_src
-    have hB_eq : inPotential (bondyStep D (seq t).1) w = M := by
+    have hw0 : pot t w = 0 := (inPotential_eq_zero_iff_isSource (seq t).property.prop.2).mpr hw_src
+    have hB_eq : inPotential (bondyStep D (seq t).val) w = M := by
       rw [← hwM]
       exact (congrArg (fun K ↦ inPotential K w) (hseq_step t)).symm
     obtain ⟨u, huw, hle_u⟩ := exists_adj_of_isSource_of_pos_inPotential_bondyStep
-      (D := D) (seq t).2.prop.2 hw_src (hB_eq ▸ hM_pos)
+      (D := D) (seq t).property.prop.2 hw_src (hB_eq ▸ hM_pos)
     have huM : pot t u ≤ M := hpot_le_M t u
     dsimp only [pot] at huM ⊢
     exact ⟨hw0, u, huw, by omega⟩
@@ -793,25 +798,25 @@ theorem IsStronglyConnected.colorable_toSimpleGraphInclusive_circumference
         simp only [le_rfl, hnot, ite_true, ite_false, hx₀k]
         exact ⟨huw, huM, hw0⟩
   let N : ℕ := Fintype.card V
-  let t₀ : ℕ := i₀.1 + N * (T - 1)
-  have ht₀N : t₀ + N = i₀.1 + N * T := by
+  let t₀ : ℕ := i₀.val + N * (T - 1)
+  have ht₀N : t₀ + N = i₀.val + N * T := by
     have hT1 : T - 1 + 1 = T := Nat.sub_add_cancel hT
     calc
-      t₀ + N = i₀.1 + (N * (T - 1) + N * 1) := by simp [t₀, Nat.add_assoc]
-      _ = i₀.1 + N * (T - 1 + 1) := by rw [← Nat.mul_add]
-      _ = i₀.1 + N * T := by rw [hT1]
+      t₀ + N = i₀.val + (N * (T - 1) + N * 1) := by simp [t₀, Nat.add_assoc]
+      _ = i₀.val + N * (T - 1 + 1) := by rw [← Nat.mul_add]
+      _ = i₀.val + N * T := by rw [hT1]
   have hpot_top : pot (t₀ + N) v₀ = M := by
-    rw [ht₀N, hpot_mul i₀.1 N v₀]
+    rw [ht₀N, hpot_mul i₀.val N v₀]
     exact hM_eq.symm
   obtain ⟨x, -, hx⟩ := hchain N t₀ v₀ hpot_top
   have hex_rep : ∃ d : ℕ, 1 ≤ d ∧ ∃ p : ℕ, p + d ≤ N ∧ x p = x (p + d) := by
     have hlt_card : Fintype.card V < Fintype.card (Fin (N + 1)) := by simp [N]
     obtain ⟨a, b, hab_ne, hab_eq⟩ :=
-      Fintype.exists_ne_map_eq_of_card_lt (fun j : Fin (N + 1) ↦ x j.1) hlt_card
+      Fintype.exists_ne_map_eq_of_card_lt (fun j : Fin (N + 1) ↦ x j.val) hlt_card
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab_ne) with hlt | hgt
-    · exact ⟨b.1 - a.1, by omega, a.1, by have := b.isLt; omega,
+    · exact ⟨b.val - a.val, by omega, a.val, by have := b.isLt; omega,
         by simpa [Nat.add_sub_of_le hlt.le] using hab_eq⟩
-    · exact ⟨a.1 - b.1, by omega, b.1, by have := a.isLt; omega,
+    · exact ⟨a.val - b.val, by omega, b.val, by have := a.isLt; omega,
         by simpa [Nat.add_sub_of_le hgt.le] using hab_eq.symm⟩
   let d : ℕ := Nat.find hex_rep
   obtain ⟨hd1, p, hpd, hxp⟩ := Nat.find_spec hex_rep
@@ -853,14 +858,14 @@ theorem IsStronglyConnected.colorable_toSimpleGraphInclusive_circumference
   have hM_le_circ : M + 1 ≤ D.circumference := hM_lt_d.trans hd_le_circ
   have hcol_ne : ∀ {u v : V}, u ≠ v → D.Adj u v → pot 0 u ≠ pot 0 v := by
     intro u v hne huv
-    by_cases huv0 : (seq 0).1.Adj u v
-    · have hle := inPotential_add_length_le (seq 0).2.prop.2
+    by_cases huv0 : (seq 0).val.Adj u v
+    · have hle := inPotential_add_length_le (seq 0).property.prop.2
         ((TauCeti.ArrowWalk.nil u).cons ⟨huv0⟩)
       change pot 0 u + 1 ≤ pot 0 v at hle
       omega
     · obtain ⟨q, hqpos⟩ :=
-        maximal_isAcyclic_le_exists_arrowWalk_length_pos (seq 0).2 hne huv huv0
-      have hle := inPotential_add_length_le (seq 0).2.prop.2 q
+        maximal_isAcyclic_le_exists_arrowWalk_length_pos (seq 0).property hne huv huv0
+      have hle := inPotential_add_length_le (seq 0).property.prop.2 q
       change pot 0 v + q.length ≤ pot 0 u at hle
       omega
   refine ⟨SimpleGraph.Coloring.mk

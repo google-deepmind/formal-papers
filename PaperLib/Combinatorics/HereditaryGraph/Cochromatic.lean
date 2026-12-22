@@ -101,10 +101,11 @@ lemma isInducedSubgraphFree_top_iff_cliqueFree (G : SimpleGraph V) (a : ℕ) :
   rw [isInducedSubgraphFree_iff]
   refine ⟨fun h s hs ↦ ?_, fun h ↦ ⟨fun f ↦ ?_⟩⟩
   · classical
-    obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hs.2] : Fintype.card s = a)
-    refine h.false ⟨⟨fun i ↦ (e.symm i).1, fun _ _ hij ↦ e.symm.injective (Subtype.ext hij)⟩,
+    obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hs.card_eq] : Fintype.card s = a)
+    refine h.false ⟨⟨fun i ↦ (e.symm i).val, fun _ _ hij ↦ e.symm.injective (Subtype.ext hij)⟩,
       fun {i j} ↦ ⟨fun hadj hij ↦ G.loopless.irrefl _ (hij ▸ hadj), fun hne ↦
-        hs.1 (e.symm i).2 (e.symm j).2 (fun heq ↦ hne (e.symm.injective (Subtype.ext heq)))⟩⟩
+        hs.isClique (e.symm i).property (e.symm j).property (fun heq ↦ hne (e.symm.injective
+            (Subtype.ext heq)))⟩⟩
   · classical
     let s : Finset V := Finset.univ.image f
     have hcl : G.IsClique (s : Set V) := by
@@ -186,27 +187,28 @@ private lemma exists_embedding_disjCliques_succ_of_nonNeighbors {G : SimpleGraph
     (hdisj : ∀ v ∈ K, ∀ x : Fin n × Fin a, v ≠ f x ∧ ¬ G.Adj v (f x)) :
     Nonempty (disjCliques (n + 1) a ↪g G) := by
   classical
-  obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hK.2] : Fintype.card K = a)
-  let g : Fin (n + 1) × Fin a → V := fun p ↦ Fin.lastCases (e.symm p.2).1 (fun i ↦ f (i, p.2)) p.1
+  obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hK.card_eq] : Fintype.card K = a)
+  let g : Fin (n + 1) × Fin a → V := fun p ↦ Fin.lastCases (e.symm p.2).val (fun i ↦ f (i, p.2)) p.1
   have hginj : Function.Injective g := by
     rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ h
     induction i₁ using Fin.lastCases <;> induction i₂ using Fin.lastCases <;>
       simp only [g, Fin.lastCases_last, Fin.lastCases_castSucc] at h
     · exact Prod.ext rfl (e.symm.injective (Subtype.ext h))
-    · exact absurd h (hdisj _ (e.symm j₁).2 _).1
-    · exact absurd h.symm (hdisj _ (e.symm j₂).2 _).1
+    · exact absurd h (hdisj _ (e.symm j₁).property _).1
+    · exact absurd h.symm (hdisj _ (e.symm j₂).property _).1
     · rcases Prod.mk.inj (f.injective h) with ⟨hi, hj⟩; exact Prod.ext (congrArg Fin.castSucc hi) hj
   refine ⟨⟨⟨g, hginj⟩, fun {p₁ p₂} ↦ ?_⟩⟩
   rcases p₁ with ⟨i₁, j₁⟩; rcases p₂ with ⟨i₂, j₂⟩; change G.Adj (g (i₁, j₁)) (g (i₂, j₂)) ↔ _
   induction i₁ using Fin.lastCases <;> induction i₂ using Fin.lastCases
   · simp only [g, Fin.lastCases_last, disjCliques_adj, true_and]
     exact ⟨fun hadj hij ↦ G.loopless.irrefl _ (hij ▸ hadj), fun hne ↦
-      hK.1 (e.symm j₁).2 (e.symm j₂).2 (fun h ↦ hne (e.symm.injective (Subtype.ext h)))⟩
+      hK.isClique (e.symm j₁).property (e.symm j₂).property (fun h ↦ hne (e.symm.injective
+          (Subtype.ext h)))⟩
   · simp only [g, Fin.lastCases_last, Fin.lastCases_castSucc, disjCliques_adj,
-      (Fin.castSucc_lt_last _).ne', false_and, iff_false]; exact (hdisj _ (e.symm j₁).2 _).2
+      (Fin.castSucc_lt_last _).ne', false_and, iff_false]; exact (hdisj _ (e.symm j₁).property _).2
   · simp only [g, Fin.lastCases_last, Fin.lastCases_castSucc, disjCliques_adj,
       (Fin.castSucc_lt_last _).ne, false_and, iff_false]
-    exact fun hadj ↦ (hdisj _ (e.symm j₂).2 _).2 hadj.symm
+    exact fun hadj ↦ (hdisj _ (e.symm j₂).property _).2 hadj.symm
   · simp only [g, Fin.lastCases_castSucc, disjCliques_adj, (Fin.castSucc_injective n).eq_iff]
     exact f.map_rel_iff'
 
@@ -219,7 +221,8 @@ lemma IsInducedSubgraphFree.disjCliques_nonNeighborsSet {G : SimpleGraph V} {n a
   rw [isInducedSubgraphFree_iff] at hfree ⊢; refine ⟨fun f ↦ ?_⟩
   obtain ⟨g⟩ := exists_embedding_disjCliques_succ_of_nonNeighbors
     ((Embedding.induce (G.nonNeighborsSet (S : Set V))).comp f) hS fun v hv x ↦
-      ⟨fun (heq : v = (f x).1) ↦ (f x).2.1 (heq ▸ hv), fun hadj ↦ (f x).2.2 v hv hadj.symm⟩
+      ⟨fun (heq : v =
+          (f x).val) ↦ (f x).property.1 (heq ▸ hv), fun hadj ↦ (f x).property.2 v hv hadj.symm⟩
   exact hfree.false g
 
 /-- Complement dual of `disjCliques_nonNeighborsSet`: if `G` is `\overline{(m + 1) K_b}`-free and
@@ -230,8 +233,8 @@ lemma IsInducedSubgraphFree.compl_disjCliques_commonNeighborsSet {G : SimpleGrap
     (hI : G.IsNIndepSet b I) :
     (G.induce (G.commonNeighborsSet (I : Set V))).IsInducedSubgraphFree (disjCliques m b)ᶜ := by
   have hres := ((compl_free_iff G _).mpr hfree).disjCliques_nonNeighborsSet
-    ⟨G.isClique_compl.mpr hI.1, hI.2⟩
-  rw [nonNeighborsSet_compl, ← compl_induce, compl_free_iff] at hres; exact hres
+    ⟨G.isClique_compl.mpr hI.isIndepSet, hI.card_eq⟩
+  rw [nonNeighborsSet_compl, induce_compl, compl_free_iff] at hres; exact hres
 
 end DisjCliques
 
@@ -310,12 +313,12 @@ theorem hasCochromaticNumberLE_iff_exists_disjoint (G : SimpleGraph V) (z : ℕ)
 lemma HasCochromaticNumberLE.mono {G : SimpleGraph V} {z₁ z₂ : ℕ}
     (h : G.HasCochromaticNumberLE z₁) (hle : z₁ ≤ z₂) : G.HasCochromaticNumberLE z₂ := by
   obtain ⟨P, hU, hP⟩ := h
-  refine ⟨fun j ↦ if hj : j.1 < z₁ then P ⟨j.1, hj⟩ else ∅, ?_, fun j ↦ ?_⟩
+  refine ⟨fun j ↦ if hj : j.val < z₁ then P ⟨j.val, hj⟩ else ∅, ?_, fun j ↦ ?_⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU.symm ▸ Set.mem_univ v)
     exact ⟨Fin.castLE hle i, by simpa [i.isLt] using hi⟩
   · dsimp only; split_ifs with hj
-    · exact hP ⟨j.1, hj⟩
+    · exact hP ⟨j.val, hj⟩
     · exact G.isCliqueOrIndepSet_empty
 
 lemma HasCochromaticNumberLE.of_embedding {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} {z : ℕ}
@@ -339,7 +342,7 @@ lemma Iso.hasCochromaticNumberLE_iff {G₁ : SimpleGraph V₁} {G₂ : SimpleGra
 private lemma isCliqueOrIndepSet_image_val {G : SimpleGraph V} {S : Set V} {U : Set S}
     (hU : (G.induce S).IsCliqueOrIndepSet U) : G.IsCliqueOrIndepSet (Subtype.val '' U) :=
   hU.elim (fun hcl ↦ Or.inl (isClique_induce_iff.mp hcl)) fun hind ↦ Or.inr <| by
-    rw [← isClique_compl]; exact isClique_induce_iff.mp (by rwa [← compl_induce, isClique_compl])
+    rw [← isClique_compl]; exact isClique_induce_iff.mp (by rwa [induce_compl, isClique_compl])
 
 lemma HasCochromaticNumberLE.add_of_union_eq_univ {G : SimpleGraph V} {S T : Set V} {z₁ z₂ : ℕ}
     (hST : S ∪ T = Set.univ) (hS : (G.induce S).HasCochromaticNumberLE z₁)
@@ -448,7 +451,7 @@ lemma isPSplit_def (p : ℕ) (G : SimpleGraph V) : G.IsPSplit p ↔ G.IsABSplit 
 private lemma cliqueFree_induce_mono {G : SimpleGraph V} {S T : Set V} {a : ℕ}
     (hT : (G.induce T).CliqueFree a) (hST : S ⊆ T) : (G.induce S).CliqueFree a := by
   let f : G.induce S ↪g G.induce T :=
-    ⟨⟨fun x ↦ ⟨x.1, hST x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩, Iff.rfl⟩
+    ⟨⟨fun x ↦ ⟨x.val, hST x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩, Iff.rfl⟩
   exact hT.comap f.toCopy.isContained
 
 /-- $(a, b)$-splittability is equivalent to a (not necessarily disjoint) cover `A ∪ B = Set.univ`
@@ -459,7 +462,7 @@ lemma isABSplit_iff_exists_cover (a b : ℕ) (G : SimpleGraph V) :
         (G.induce A).CliqueFree a ∧ (G.induce B)ᶜ.CliqueFree b := by
   refine ⟨fun ⟨A, B, hU, _, hA, hB⟩ ↦ ⟨A, B, hU, hA, hB⟩, fun ⟨A, B, hU, hA, hB⟩ ↦ ?_⟩
   refine ⟨A, B \ A, by rwa [Set.union_sdiff_self], disjoint_sdiff_self_right, hA, ?_⟩
-  rw [compl_induce] at hB ⊢; exact cliqueFree_induce_mono hB Set.sdiff_subset
+  rw [← induce_compl] at hB ⊢; exact cliqueFree_induce_mono hB Set.sdiff_subset
 
 lemma IsABSplit.mono {a₁ a₂ b₁ b₂ : ℕ} {G : SimpleGraph V}
     (h : G.IsABSplit a₁ b₁) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) : G.IsABSplit a₂ b₂ := by
@@ -472,9 +475,9 @@ lemma IsPSplit.mono {p₁ p₂ : ℕ} {G : SimpleGraph V} (h : G.IsPSplit p₁) 
     Gᶜ.IsABSplit a b ↔ G.IsABSplit b a := by
   rw [isABSplit_def, isABSplit_def]
   refine ⟨fun ⟨A, B, hU, hdisj, hA, hB⟩ ↦ ⟨B, A, by rwa [Set.union_comm], hdisj.symm,
-      by rwa [compl_induce, compl_compl] at hB, by rwa [compl_induce]⟩,
+      by rwa [induce_compl, compl_compl] at hB, by rwa [← induce_compl]⟩,
     fun ⟨A, B, hU, hdisj, hA, hB⟩ ↦ ⟨B, A, by rwa [Set.union_comm], hdisj.symm,
-      by rwa [← compl_induce], by rwa [compl_induce, compl_compl]⟩⟩
+      by rwa [induce_compl], by rwa [induce_compl, compl_compl]⟩⟩
 
 @[simp, grind =] lemma isPSplit_compl_iff (p : ℕ) (G : SimpleGraph V) :
     Gᶜ.IsPSplit p ↔ G.IsPSplit p := isABSplit_compl_iff p p G
@@ -483,7 +486,7 @@ lemma IsABSplit.of_embedding {a b : ℕ} {G₁ : SimpleGraph V₁} {G₂ : Simpl
     (h : G₂.IsABSplit a b) (f : G₁ ↪g G₂) : G₁.IsABSplit a b := by
   obtain ⟨A, B, hU, hdisj, hA, hB⟩ := h
   let lift : ∀ S : Set V₂, G₁.induce (f ⁻¹' S) ↪g G₂.induce S := fun _ ↦
-    ⟨⟨fun x ↦ ⟨f x.1, x.2⟩, fun _ _ hxy ↦ Subtype.ext (f.injective (Subtype.mk.inj hxy))⟩,
+    ⟨⟨fun x ↦ ⟨f x.val, x.property⟩, fun _ _ hxy ↦ Subtype.ext (f.injective (Subtype.mk.inj hxy))⟩,
       fun {_ _} ↦ f.map_rel_iff'⟩
   exact ⟨f ⁻¹' A, f ⁻¹' B, by rw [← Set.preimage_union, hU, Set.preimage_univ], hdisj.preimage f,
     hA.comap (lift A).toCopy.isContained, hB.comap (embeddingCompl (lift B)).toCopy.isContained⟩
@@ -505,7 +508,7 @@ lemma Iso.isPSplit_iff {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} (e : 
     G₁.IsPSplit p ↔ G₂.IsPSplit p := e.isABSplit_iff p p
 
 private lemma cliqueFree_one_of_isEmpty [IsEmpty V] (G : SimpleGraph V) : G.CliqueFree 1 :=
-  fun _ hs ↦ let ⟨v, _⟩ := Finset.card_pos.mp (hs.2.symm ▸ Nat.zero_lt_one); isEmptyElim v
+  fun _ hs ↦ let ⟨v, _⟩ := Finset.card_pos.mp (hs.card_eq.symm ▸ Nat.zero_lt_one); isEmptyElim v
 
 lemma isABSplit_one_right_of_cliqueFree {a : ℕ} {G : SimpleGraph V} (h : G.CliqueFree a) :
     G.IsABSplit a 1 :=
@@ -534,13 +537,13 @@ private lemma cliqueFree_induce_not_le {G : SimpleGraph V} {A : Set V} {a : ℕ}
     (hKA : ∀ v ∈ K, v ∈ A) (hle : a ≤ K.card) : False := by
   obtain ⟨L, hLsub, hLcard⟩ := Finset.exists_subset_card_eq hle
   let L' : Finset A := L.attach.map
-    ⟨fun x ↦ ⟨x.1, hKA x.1 (hLsub x.2)⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, hKA x.val (hLsub x.property)⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   refine hA L' ⟨isClique_induce_iff.mpr ?_, by rw [Finset.card_map, Finset.card_attach, hLcard]⟩
   rw [show Subtype.val '' (L' : Set A) = (L : Set V) by
     ext v; refine ⟨?_, fun hv ↦ ⟨⟨v, hKA v (hLsub hv)⟩,
       Finset.mem_map.mpr ⟨⟨v, hv⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩⟩
     rintro ⟨_, hx, rfl⟩; obtain ⟨y, _, hy⟩ := Finset.mem_map.mp hx
-    exact (congrArg Subtype.val hy) ▸ y.2]
+    exact (congrArg Subtype.val hy) ▸ y.property]
   exact hK.subset hLsub
 
 private lemma cliqueFree_induce_union {G : SimpleGraph V} {A₁ A₂ : Set V} {a₁ a₂ : ℕ}
@@ -551,14 +554,14 @@ private lemma cliqueFree_induce_union {G : SimpleGraph V} {A₁ A₂ : Set V} {a
   let Kv : Finset V := K.map ⟨Subtype.val, Subtype.val_injective⟩
   have hKv : G.IsClique (Kv : Set V) := by
     rw [show (Kv : Set V) = Subtype.val '' (K : Set (A₁ ∪ A₂ : Set V)) by simp [Kv]]
-    exact isClique_induce_iff.mp hK.1
+    exact isClique_induce_iff.mp hK.isClique
   let K₁ : Finset V := Kv.filter (· ∈ A₁); let K₂ : Finset V := Kv.filter (· ∈ A₂)
   have hsub : Kv ⊆ K₁ ∪ K₂ := fun v hv ↦ by
     obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hv
-    exact u.2.elim (fun h ↦ Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hv, h⟩))
+    exact u.property.elim (fun h ↦ Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hv, h⟩))
       (fun h ↦ Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hv, h⟩))
   have hcard : a₁ + a₂ ≤ K₁.card + K₂.card :=
-    (by rw [Finset.card_map, hK.2] : Kv.card = a₁ + a₂) ▸
+    (by rw [Finset.card_map, hK.card_eq] : Kv.card = a₁ + a₂) ▸
       (Finset.card_le_card hsub).trans (Finset.card_union_le K₁ K₂)
   rcases (by omega : a₁ ≤ K₁.card ∨ a₂ ≤ K₂.card) with hle₁ | hle₂
   · exact cliqueFree_induce_not_le h₁ (hKv.subset (Finset.filter_subset _ _))
@@ -568,11 +571,12 @@ private lemma cliqueFree_induce_union {G : SimpleGraph V} {A₁ A₂ : Set V} {a
 
 private noncomputable def induceSubsetSymm (G : SimpleGraph V) (S : Set V) (A : Set S) :
     G.induce (Subtype.val '' A) ↪g (G.induce S).induce A :=
-  ⟨⟨fun y ↦ ⟨y.2.choose, y.2.choose_spec.1⟩, fun y₁ y₂ h ↦ Subtype.ext <|
-    y₁.2.choose_spec.2.symm.trans ((congrArg (fun z : A ↦ z.1.1) h).trans y₂.2.choose_spec.2)⟩,
+  ⟨⟨fun y ↦ ⟨y.property.choose, y.property.choose_spec.1⟩, fun y₁ y₂ h ↦ Subtype.ext <|
+    y₁.property.choose_spec.2.symm.trans ((congrArg
+        (fun z : A ↦ z.val.val) h).trans y₂.property.choose_spec.2)⟩,
     fun {y₁ y₂} ↦ by
-      change G.Adj y₁.2.choose.1 y₂.2.choose.1 ↔ G.Adj y₁.1 y₂.1
-      rw [y₁.2.choose_spec.2, y₂.2.choose_spec.2]⟩
+      change G.Adj y₁.property.choose.val y₂.property.choose.val ↔ G.Adj y₁.val y₂.val
+      rw [y₁.property.choose_spec.2, y₂.property.choose_spec.2]⟩
 
 /-- If `S ∪ T = Set.univ`, `G[S]` is $(a_1, b_1)$-split, and `G[T]` is $(a_2, b_2)$-split, then
 `G` is $(a_1 + a_2, b_1 + b_2)$-split. -/
@@ -590,8 +594,8 @@ lemma IsABSplit.add_of_union_eq_univ {G : SimpleGraph V} {S T : Set V} {a₁ a�
         (fun h ↦ Or.inl (Or.inl ⟨⟨v, hvS⟩, h, rfl⟩)) (fun h ↦ Or.inr (Or.inl ⟨⟨v, hvS⟩, h, rfl⟩))
     · exact (hU₂.symm ▸ Set.mem_univ (⟨v, hvT⟩ : T) : ⟨v, hvT⟩ ∈ A₂ ∪ B₂).elim
         (fun h ↦ Or.inl (Or.inr ⟨⟨v, hvT⟩, h, rfl⟩)) (fun h ↦ Or.inr (Or.inr ⟨⟨v, hvT⟩, h, rfl⟩))
-  · rw [compl_induce]
-    refine cliqueFree_induce_union ?_ ?_ <;> rw [← compl_induce]
+  · rw [← induce_compl]
+    refine cliqueFree_induce_union ?_ ?_ <;> rw [induce_compl]
     · exact hB₁.comap (embeddingCompl (induceSubsetSymm G S B₁)).toCopy.isContained
     · exact hB₂.comap (embeddingCompl (induceSubsetSymm G T B₂)).toCopy.isContained
 
@@ -602,9 +606,10 @@ lemma IsPSplit.add_of_union_eq_univ {G : SimpleGraph V} {S T : Set V} {p₁ p₂
 private lemma isPSplit_induce_union {G : SimpleGraph V} {S T : Set V} {p₁ p₂ : ℕ}
     (hS : (G.induce S).IsPSplit p₁) (hT : (G.induce T).IsPSplit p₂) :
     (G.induce (S ∪ T)).IsPSplit (p₁ + p₂) := by
-  let lift : ∀ U : Set V, (G.induce (S ∪ T)).induce {x | x.1 ∈ U} ↪g G.induce U := fun _ ↦
-    ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))⟩, Iff.rfl⟩
-  exact IsPSplit.add_of_union_eq_univ (S := {x | x.1 ∈ S}) (T := {x | x.1 ∈ T})
+  let lift : ∀ U : Set V, (G.induce (S ∪ T)).induce {x | x.val ∈ U} ↪g G.induce U := fun _ ↦
+    ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.ext
+        (Subtype.mk.inj h))⟩, Iff.rfl⟩
+  exact IsPSplit.add_of_union_eq_univ (S := {x | x.val ∈ S}) (T := {x | x.val ∈ T})
     (by ext ⟨x, hx⟩; simpa using hx) (hS.of_embedding (lift S)) (hT.of_embedding (lift T))
 
 private lemma isPSplit_induce_biUnion {ι : Type*} (t : Finset ι) {G : SimpleGraph V}
@@ -624,7 +629,7 @@ private lemma isPSplit_induce_biUnion {ι : Type*} (t : Finset ι) {G : SimpleGr
     · subst ht; rw [show S a ∪ (⋃ i ∈ (∅ : Finset ι), S i) = S a by ext v; simp,
         Finset.card_empty, zero_add, one_mul, max_eq_left hp1]; exact ha
     · have hih := ih fun i hi ↦ hS i (Finset.mem_insert_of_mem hi)
-      rw [max_eq_left (Nat.mul_pos (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr ht)) hp1)]
+      rw [max_eq_left (Nat.mul_pos (Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp ht)) hp1)]
         at hih
       rw [show max ((t.card + 1) * p) 1 = p + t.card * p by
         rw [Nat.add_mul, one_mul, Nat.add_comm, max_eq_left (by omega)]]
@@ -660,17 +665,18 @@ private lemma cliqueFree_iUnion_indep {G : SimpleGraph V} {z : ℕ} {P : Fin z �
     (G.induce (⋃ (i : Fin z) (_ : Q i), P i)).CliqueFree (z + 1) := by
   classical
   intro K hK
-  have hchoose : ∀ x : K, ∃ i : Fin z, Q i ∧ x.1.1 ∈ P i := fun x ↦ by
-    obtain ⟨i, hQi, hxP⟩ := by simpa only [Set.mem_iUnion, exists_prop] using x.1.2
+  have hchoose : ∀ x : K, ∃ i : Fin z, Q i ∧ x.val.val ∈ P i := fun x ↦ by
+    obtain ⟨i, hQi, hxP⟩ := by simpa only [Set.mem_iUnion, exists_prop] using x.val.property
     exact ⟨i, hQi, hxP⟩
   have hinj : Function.Injective (fun x : K ↦ (hchoose x).choose) := fun x y hxy ↦ by
     by_contra hne
-    have hadj : G.Adj x.1.1 y.1.1 := hK.1 x.2 y.2 (fun h' ↦ hne (Subtype.ext h'))
+    have hadj : G.Adj x.val.val y.val.val :=
+        hK.isClique x.property y.property (fun h' ↦ hne (Subtype.ext h'))
     have heq : (hchoose x).choose = (hchoose y).choose := hxy
     exact hQ _ (hchoose x).choose_spec.1 (hchoose x).choose_spec.2
       (heq ▸ (hchoose y).choose_spec.2) (G.ne_of_adj hadj) hadj
   have hcard := Fintype.card_le_of_injective _ hinj
-  simp only [Fintype.card_coe, hK.2, Fintype.card_fin] at hcard; omega
+  simp only [Fintype.card_coe, hK.card_eq, Fintype.card_fin] at hcard; omega
 
 /-- Every graph of cochromatic number at most `z` is `(z + 1)`-split. -/
 lemma HasCochromaticNumberLE.isPSplit_add_one {G : SimpleGraph V} {z : ℕ}
@@ -683,7 +689,7 @@ lemma HasCochromaticNumberLE.isPSplit_add_one {G : SimpleGraph V} {z : ℕ}
   · ext v; simp only [Set.mem_union, Set.mem_univ, iff_true, Set.mem_iUnion, exists_prop]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU.symm ▸ Set.mem_univ v)
     exact (em (G.IsIndepSet (P i))).elim (fun h ↦ Or.inl ⟨i, h, hi⟩) (fun h ↦ Or.inr ⟨i, h, hi⟩)
-  · rw [compl_induce]
+  · rw [← induce_compl]
     exact cliqueFree_iUnion_indep (G := Gᶜ) fun i hni ↦
       G.isIndepSet_compl.mpr ((hP i).resolve_right hni)
 
@@ -697,9 +703,9 @@ theorem IsPSplit.hasCochromaticNumberLE_of_forall_induce_colorable
     (h₂ : ∀ S : Set V, (Gᶜ.induce S).CliqueFree p → (Gᶜ.induce S).Colorable c₂) :
     G.HasCochromaticNumberLE (c₁ + c₂) := by
   obtain ⟨A, B, hAB, _, hA, hB⟩ := hsplit
-  have hB' : (Gᶜ.induce B).CliqueFree p := by rwa [← compl_induce]
+  have hB' : (Gᶜ.induce B).CliqueFree p := by rwa [induce_compl]
   exact HasCochromaticNumberLE.add_of_union_eq_univ hAB (h₁ A hA).hasCochromaticNumberLE
-    (Colorable.hasCochromaticNumberLE_of_compl (by rw [compl_induce]; exact h₂ B hB'))
+    (Colorable.hasCochromaticNumberLE_of_compl (by rw [← induce_compl]; exact h₂ B hB'))
 
 end SplitGraphs
 
@@ -733,9 +739,9 @@ private lemma isPSplit_cover_of_nonNeighbors {V : Type*} [Finite V] {G : SimpleG
       _ b).mp ((compl_free_iff _ _).mpr ht_succ_free)
     exact IsPSplit.mono ((isABSplit_one_left_of_compl_cliqueFree hcl).mono hb le_rfl) (by omega)
   · rw [isInducedSubgraphFree_iff, not_isEmpty_iff] at ht_notfree; obtain ⟨f⟩ := ht_notfree
-    let D : Finset V := Finset.univ.image (fun x ↦ (f x).1)
+    let D : Finset V := Finset.univ.image (fun x ↦ (f x).val)
     have hD_sub : (D : Set V) ⊆ Y := fun _ hv ↦ by
-      obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hv; exact (f x).2
+      obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hv; exact (f x).property
     have hD_card : D.card = t * b := by
       rw [Finset.card_image_of_injective _ (fun _ _ h ↦ f.injective (Subtype.ext h)),
         Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
@@ -745,18 +751,20 @@ private lemma isPSplit_cover_of_nonNeighbors {V : Type*} [Finite V] {G : SimpleG
     have hR_split : (G.induce R).IsPSplit b := by
       refine (isABSplit_one_left_of_compl_cliqueFree fun I hI ↦ ?_).mono hb le_rfl
       let f' : disjCliques t b ↪g (G.induce Y)ᶜ := embeddingOfComplLeft f
-      let K : Finset Y := I.map ⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+      let K : Finset Y :=
+          I.map ⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
       have hK : (G.induce Y)ᶜ.IsNClique b K := ⟨fun u hu v hv huv ↦ by
         obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hu; obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hv
-        have hadj := hI.1 hx hy (fun h ↦ huv (congrArg _ h))
-        rw [compl_adj] at hadj ⊢; exact ⟨huv, hadj.2⟩, by rw [Finset.card_map, hI.2]⟩
+        have hadj := hI.isClique hx hy (fun h ↦ huv (congrArg _ h))
+        rw [compl_adj] at hadj ⊢; exact ⟨huv, hadj.2⟩, by rw [Finset.card_map, hI.card_eq]⟩
       obtain ⟨g⟩ := exists_embedding_disjCliques_succ_of_nonNeighbors f' hK fun v hv x ↦ by
         obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hv
-        have hfxD : (f x).1 ∈ D := Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩
-        have hne : u.1 ≠ (f x).1 := fun h ↦ u.2.2 (Or.inl (h ▸ hfxD))
-        have hadj : G.Adj u.1 (f x).1 := by
+        have hfxD : (f x).val ∈ D := Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩
+        have hne : u.val ≠ (f x).val := fun h ↦ u.property.2 (Or.inl (h ▸ hfxD))
+        have hadj : G.Adj u.val (f x).val := by
           by_contra hna
-          exact u.2.2 (Or.inr (Set.mem_iUnion₂.mpr ⟨(f x).1, hfxD, u.2.1, by simp [hne, hna]⟩))
+          exact u.property.2 (Or.inr
+              (Set.mem_iUnion₂.mpr ⟨(f x).val, hfxD, u.property.1, by simp [hne, hna]⟩))
         exact ⟨fun h ↦ hne (Subtype.mk.inj h), fun hc ↦ by rw [compl_adj] at hc; exact hc.2 hadj⟩
       exact ((isInducedSubgraphFree_iff _ _).mp ((compl_free_iff _ _).mpr ht_succ_free)).false g
     have hD_split : (G.induce (D : Set V)).IsPSplit (m * b) := by
@@ -819,7 +827,7 @@ private lemma exists_isPSplit_nonNeighbors_or_commonNeighbors.{u}
     let X : Set V := M \ Y; have hYM : Y ⊆ M := fun _ hc ↦ hc.1
     have hY_split : (G.induce Y).IsPSplit r_Y :=
       isPSplit_cover_of_nonNeighbors (Nat.succ_pos m') hb (h₂.induce Y) fun c hc ↦
-        hc.2.of_embedding ⟨⟨fun x ↦ ⟨x.1, hYM x.2.1, x.2.2⟩,
+        hc.2.of_embedding ⟨⟨fun x ↦ ⟨x.val, hYM x.property.1, x.property.2⟩,
           fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩, Iff.rfl⟩
     by_cases hX_free : (G.induce X).IsInducedSubgraphFree (disjCliques n' a)
     · left; change (G.induce M).IsPSplit (p₁ + r_Y); rw [← Set.sdiff_union_of_subset hYM]
@@ -842,7 +850,7 @@ private lemma exists_isPSplit_nonNeighbors_or_commonNeighbors.{u}
       have hW_split : (G.induce W).IsPSplit (n' * a * q_k) := by
         have hbi := isPSplit_induce_biUnion C (G := G) (S := fun c ↦ N ∩ G.neighborSet c) (p := q_k)
           fun c hc ↦ by
-            obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hc; have hcX : fG x ∈ X := (f x).2
+            obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hc; have hcX : fG x ∈ X := (f x).property
             exact (hstep _ hcX.1).resolve_left fun hsp ↦ hcX.2 ⟨hcX.1, hsp⟩
         rwa [hC_card, max_eq_left (Nat.mul_pos (Nat.mul_pos hn' ha) hq_k)] at hbi
       have hR_split : (G.induce R).IsPSplit a := by
@@ -850,12 +858,13 @@ private lemma exists_isPSplit_nonNeighbors_or_commonNeighbors.{u}
         let Kv : Finset V := K.map ⟨Subtype.val, Subtype.val_injective⟩
         have hKv : G.IsNClique a Kv :=
           ⟨by rw [show (Kv : Set V) = Subtype.val '' (K : Set R) by simp [Kv]]
-              exact isClique_induce_iff.mp hK.1, by rw [Finset.card_map, hK.2]⟩
+              exact isClique_induce_iff.mp hK.isClique, by rw [Finset.card_map, hK.card_eq]⟩
         obtain ⟨g⟩ := exists_embedding_disjCliques_succ_of_nonNeighbors fG hKv fun v hv x ↦ by
           obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hv
           have hfxC : fG x ∈ C := Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩
-          exact ⟨fun (h : u.1 = fG x) ↦ u.2.2 (Or.inl (h ▸ hfxC)),
-            fun hadj ↦ u.2.2 (Or.inr (Set.mem_iUnion₂.mpr ⟨fG x, hfxC, u.2.1, hadj.symm⟩))⟩
+          exact ⟨fun (h : u.val = fG x) ↦ u.property.2 (Or.inl (h ▸ hfxC)),
+            fun hadj ↦ u.property.2 (Or.inr
+                (Set.mem_iUnion₂.mpr ⟨fG x, hfxC, u.property.1, hadj.symm⟩))⟩
         exact (isInducedSubgraphFree_iff _ _).mp h₁ |>.false g
       change (G.induce N).IsPSplit (n' * a + 1 + (n' * a * q_k + a)); rw [← hN_eq]
       exact isPSplit_induce_union hNC_split (isPSplit_induce_union hW_split hR_split)
@@ -967,11 +976,11 @@ theorem cochromaticNumber_pathGraph_three : (pathGraph 3).cochromaticNumber = 2 
 theorem isPSplit_two_pathGraph_three : (pathGraph 3).IsPSplit 2 := by
   refine ⟨({0, 2} : Set (Fin 3)), {1}, by ext v; fin_cases v <;> simp, ?_, ?_, ?_⟩
   · rw [Set.disjoint_left]; intro v hv; rcases hv with rfl | rfl <;> simp
-  · intro K hK; obtain ⟨⟨a, ha⟩, ⟨b, hb⟩, hab, rfl⟩ := Finset.card_eq_two.mp hK.2
+  · intro K hK; obtain ⟨⟨a, ha⟩, ⟨b, hb⟩, hab, rfl⟩ := Finset.card_eq_two.mp hK.card_eq
     exact isIndepSet_pathGraph_three_pair ha hb (fun h ↦ hab (Subtype.ext h))
-      (hK.1 (by simp) (by simp) hab)
-  · intro K hK; obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hK.2
-    exact hab (Subtype.ext (a.2.trans b.2.symm))
+      (hK.isClique (by simp) (by simp) hab)
+  · intro K hK; obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hK.card_eq
+    exact hab (Subtype.ext (a.property.trans b.property.symm))
 
 /-- Negative witness: `pathGraph 3` is not `1`-split. -/
 theorem not_isPSplit_one_pathGraph_three : ¬ (pathGraph 3).IsPSplit 1 := by
@@ -997,7 +1006,7 @@ theorem not_isPSplit_two_cycleGraph_five : ¬ (cycleGraph 5).IsPSplit 2 := by
       ((cycleGraph 5).indepNum_le_homogNum.trans (by rw [homogNum_cycleGraph_five]))
   have hB_cl : (cycleGraph 5).IsClique (B.toFinset : Set (Fin 5)) := by
     rw [← isIndepSet_compl]
-    simpa using isIndepSet_of_induce_cliqueFree_two (G := (cycleGraph 5)ᶜ) (by rwa [← compl_induce])
+    simpa using isIndepSet_of_induce_cliqueFree_two (G := (cycleGraph 5)ᶜ) (by rwa [induce_compl])
   have hB_card : B.toFinset.card ≤ 2 := hB_cl.card_le_cliqueNum.trans
     ((cycleGraph 5).cliqueNum_le_homogNum.trans (by rw [homogNum_cycleGraph_five]))
   have h5 := (Finset.card_le_card (fun v _ ↦ by

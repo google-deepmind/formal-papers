@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.PiecewiseLinear.Lienard
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -40,6 +41,12 @@ continuous two-zone piecewise-linear Liénard systems $\dot{x} = f(x) - y$, $\do
   `Dynamics.strictAntiOn_hopfLikeRightEntry_Icc`, `Dynamics.exists_hopfLikeRightEntry_eq`:
   continuity, boundary limits, derivative, strict anti-monotonicity, and surjectivity of
   `hopfLikeRightEntry tR` onto $\mathbb{R}$.
+
+## References
+
+* Jordi Penalva, Mathieu Desroches, Antonio E. Teruel, Catalina Vich, *Slow passage through a
+  Hopf-like bifurcation in piecewise linear systems: application to elliptic bursting*,
+  arXiv:2111.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

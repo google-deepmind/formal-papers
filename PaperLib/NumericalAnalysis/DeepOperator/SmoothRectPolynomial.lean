@@ -21,6 +21,12 @@ networks (`DeepOperator.exists_singleHiddenLayerZeroBias_c11_approx_rect`,
 - `DeepOperator.exists_bivariatePoly_c01_approx`
 - `DeepOperator.exists_singleHiddenLayerZeroBias_c11_approx_rect`
 - `DeepOperator.exists_singleHiddenLayerZeroBias_c01_approx_rect`
+
+## References
+
+* Maxence Lamarque, Luke Bhan, Rafael Vazquez, Miroslav Krstic, *Gain Scheduling with a Neural
+  Operator for a Transport PDE with Nonlinear Recirculation*, arXiv:2401.02511 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,12 +46,12 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
     {η : ℝ} (hη : 0 < η) :
     ∃ (N : ℕ) (coeff : Fin N → Fin N → ℝ),
       ∀ x ∈ Icc a b, ∀ ν ∈ Icc c d,
-        |((∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1) - φ x ν)| < η := by
+        |((∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * ν ^ n.val) - φ x ν)| < η := by
   classical
   let K := rectSet a b c d
   have hK : IsCompact K := isCompact_rectSet a b c d
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let mono : ℕ × ℕ → C(K, ℝ) := fun mn ↦ ⟨fun p ↦ p.1.1 ^ mn.1 * p.1.2 ^ mn.2, by fun_prop⟩
+  let mono : ℕ × ℕ → C(K, ℝ) := fun mn ↦ ⟨fun p ↦ p.val.1 ^ mn.1 * p.val.2 ^ mn.2, by fun_prop⟩
   let G : Set C(K, ℝ) := Set.range mono
   have hone : (1 : C(K, ℝ)) ∈ Submodule.span ℝ G :=
     Submodule.subset_span ⟨(0, 0), by ext p; simp [mono]⟩
@@ -66,10 +72,10 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
     | smul c _ _ ih => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ih
   have hsep : A.SeparatesPoints := by
     intro p q hpq
-    by_cases hx : p.1.1 ≠ q.1.1
+    by_cases hx : p.val.1 ≠ q.val.1
     · refine ⟨mono (1, 0), ⟨mono (1, 0), Submodule.subset_span (Set.mem_range_self (1, 0)), rfl⟩,
         by simpa [mono] using hx⟩
-    · have hy : p.1.2 ≠ q.1.2 := by
+    · have hy : p.val.2 ≠ q.val.2 := by
         intro hy'; exact hpq (Subtype.ext (Prod.ext (not_not.mp hx) hy'))
       refine ⟨mono (0, 1), ⟨mono (0, 1), Submodule.subset_span (Set.mem_range_self (0, 1)), rfl⟩,
         by simpa [mono] using hy⟩
@@ -79,12 +85,12 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
     ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints A hsep φK η hη
   have hspan_mem : ∀ q ∈ Submodule.span ℝ G, ∃ (N : ℕ) (coeff : Fin N → Fin N → ℝ),
       ∀ (x ν : ℝ) (hx : x ∈ Icc a b) (hν : ν ∈ Icc c d),
-        q ⟨(x, ν), hx, hν⟩ = ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1 := by
+        q ⟨(x, ν), hx, hν⟩ = ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * ν ^ n.val := by
     intro q hq
     induction hq using Submodule.span_induction with
     | mem g hg =>
       rcases hg with ⟨⟨m₀, n₀⟩, rfl⟩
-      refine ⟨max m₀ n₀ + 1, fun m n ↦ if m.1 = m₀ ∧ n.1 = n₀ then 1 else 0,
+      refine ⟨max m₀ n₀ + 1, fun m n ↦ if m.val = m₀ ∧ n.val = n₀ then 1 else 0,
         fun x ν hx hν ↦ ?_⟩
       let m' : Fin (max m₀ n₀ + 1) := ⟨m₀, by omega⟩
       let n' : Fin (max m₀ n₀ + 1) := ⟨n₀, by omega⟩
@@ -92,11 +98,11 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
       · rw [Finset.sum_eq_single n']
         · simp [mono, m', n']
         · intro n _ hn
-          have hne : n.1 ≠ n₀ := fun h ↦ hn (Fin.ext h)
+          have hne : n.val ≠ n₀ := fun h ↦ hn (Fin.ext h)
           simp [hne]
         · intro hn; exact False.elim (hn (Finset.mem_univ _))
       · intro m _ hm
-        have hne : m.1 ≠ m₀ := fun h ↦ hm (Fin.ext h)
+        have hne : m.val ≠ m₀ := fun h ↦ hm (Fin.ext h)
         simp [hne]
       · intro hm; exact False.elim (hm (Finset.mem_univ _))
     | zero => exact ⟨0, 0, fun _ _ _ _ ↦ by simp⟩
@@ -104,10 +110,10 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
       obtain ⟨N₁, c₁, hc₁⟩ := ih₁
       obtain ⟨N₂, c₂, hc₂⟩ := ih₂
       refine ⟨max N₁ N₂, fun m n ↦
-        (if h1 : m.1 < N₁ ∧ n.1 < N₁ then c₁ ⟨m.1, h1.1⟩ ⟨n.1, h1.2⟩ else 0) +
-        (if h2 : m.1 < N₂ ∧ n.1 < N₂ then c₂ ⟨m.1, h2.1⟩ ⟨n.1, h2.2⟩ else 0),
+        (if h1 : m.val < N₁ ∧ n.val < N₁ then c₁ ⟨m.val, h1.1⟩ ⟨n.val, h1.2⟩ else 0) +
+        (if h2 : m.val < N₂ ∧ n.val < N₂ then c₂ ⟨m.val, h2.1⟩ ⟨n.val, h2.2⟩ else 0),
         fun x ν hx hν ↦ ?_⟩
-      simp only [ContinuousMap.add_apply, hc₁ x ν hx hν, hc₂ x ν hx hν, add_mul,
+      simp only [add_apply, hc₁ x ν hx hν, hc₂ x ν hx hν, add_mul,
         Finset.sum_add_distrib]
       congr 1
       · let e₁ : Fin N₁ ↪ Fin (max N₁ N₂) := Fin.castLEEmb (le_max_left _ _)
@@ -119,12 +125,12 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
             refine Finset.sum_congr rfl fun n _ ↦ ?_
             simp [m.isLt, n.isLt]
           · intro n _ hn
-            have hn' : ¬ n.1 < N₁ := fun hlt ↦
-              hn (Finset.mem_map.mpr ⟨⟨n.1, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
+            have hn' : ¬ n.val < N₁ := fun hlt ↦
+              hn (Finset.mem_map.mpr ⟨⟨n.val, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
             simp [hn']
         · intro m _ hm
-          have hm' : ¬ m.1 < N₁ := fun hlt ↦
-            hm (Finset.mem_map.mpr ⟨⟨m.1, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
+          have hm' : ¬ m.val < N₁ := fun hlt ↦
+            hm (Finset.mem_map.mpr ⟨⟨m.val, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
           simp [hm']
       · let e₂ : Fin N₂ ↪ Fin (max N₁ N₂) := Fin.castLEEmb (le_max_right _ _)
         rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e₂))]
@@ -135,82 +141,83 @@ private lemma subalgebra_bivariatePoly_approx {a b c d : ℝ} (_hab : a ≤ b) (
             refine Finset.sum_congr rfl fun n _ ↦ ?_
             simp [m.isLt, n.isLt]
           · intro n _ hn
-            have hn' : ¬ n.1 < N₂ := fun hlt ↦
-              hn (Finset.mem_map.mpr ⟨⟨n.1, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
+            have hn' : ¬ n.val < N₂ := fun hlt ↦
+              hn (Finset.mem_map.mpr ⟨⟨n.val, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
             simp [hn']
         · intro m _ hm
-          have hm' : ¬ m.1 < N₂ := fun hlt ↦
-            hm (Finset.mem_map.mpr ⟨⟨m.1, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
+          have hm' : ¬ m.val < N₂ := fun hlt ↦
+            hm (Finset.mem_map.mpr ⟨⟨m.val, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
           simp [hm']
     | smul c q _ ih =>
       obtain ⟨N, cf, hcf⟩ := ih
       refine ⟨N, fun m n ↦ c * cf m n, fun x ν hx hν ↦ ?_⟩
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, hcf x ν hx hν, Finset.mul_sum, mul_assoc]
+      simp only [smul_apply, smul_eq_mul, hcf x ν hx hν, Finset.mul_sum, mul_assoc]
   obtain ⟨N, coeff, hcoeff⟩ := hspan_mem p hp
   refine ⟨N, coeff, fun x hx ν hν ↦ ?_⟩
   have hle := ContinuousMap.norm_coe_le_norm (p - φK) ⟨(x, ν), hx, hν⟩
-  rw [ContinuousMap.sub_apply, Real.norm_eq_abs, hcoeff x ν hx hν] at hle
+  rw [sub_apply, Real.norm_eq_abs, hcoeff x ν hx hν] at hle
   exact lt_of_le_of_lt (by simpa [φK] using hle) hpf
 
 private lemma univariate_poly_approx {a b : ℝ} (hab : a ≤ b)
     {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc a b)) {η : ℝ} (hη : 0 < η) :
     ∃ (N : ℕ) (c : Fin N → ℝ),
-      ∀ x ∈ Icc a b, |(∑ m : Fin N, c m * x ^ m.1) - φ x| < η := by
+      ∀ x ∈ Icc a b, |(∑ m : Fin N, c m * x ^ m.val) - φ x| < η := by
   have hφ2 : ContinuousOn (Function.uncurry (fun x (_ : ℝ) ↦ φ x)) (Icc a b ×ˢ Icc 0 1) :=
     hφ.comp continuousOn_fst fun p hp ↦ hp.1
   obtain ⟨N, coeff, hbd⟩ := subalgebra_bivariatePoly_approx hab zero_le_one hφ2 hη
-  refine ⟨N, fun m ↦ ∑ n : Fin N, coeff m n * (0 : ℝ) ^ n.1, fun x hx ↦ ?_⟩
+  refine ⟨N, fun m ↦ ∑ n : Fin N, coeff m n * (0 : ℝ) ^ n.val, fun x hx ↦ ?_⟩
   have hpt := hbd x hx 0 (left_mem_Icc.mpr zero_le_one)
-  have heq : (∑ m : Fin N, (∑ n : Fin N, coeff m n * (0 : ℝ) ^ n.1) * x ^ m.1) =
-      ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * (0 : ℝ) ^ n.1 := by
+  have heq : (∑ m : Fin N, (∑ n : Fin N, coeff m n * (0 : ℝ) ^ n.val) * x ^ m.val) =
+      ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * (0 : ℝ) ^ n.val := by
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun n _ ↦ by ring
   rwa [heq]
 
 private lemma sum_shift1_1d {N₀ N : ℕ} (hN : N₀ < N) (f : Fin N₀ → ℝ) (x : ℝ) :
-    (∑ m : Fin N, (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₀ then f ⟨m.1 - 1, hm.2⟩ else 0) * x ^ m.1) =
-      ∑ k : Fin N₀, f k * x ^ (k.1 + 1) := by
-  let e : Fin N₀ ↪ Fin N := ⟨fun k ↦ ⟨k.1 + 1, by omega⟩, fun u v h ↦
+    (∑ m : Fin N, (if hm : 1 ≤ m.val ∧
+        m.val - 1 < N₀ then f ⟨m.val - 1, hm.2⟩ else 0) * x ^ m.val) =
+      ∑ k : Fin N₀, f k * x ^ (k.val + 1) := by
+  let e : Fin N₀ ↪ Fin N := ⟨fun k ↦ ⟨k.val + 1, by omega⟩, fun u v h ↦
     Fin.ext (Nat.succ.inj (congrArg Fin.val h))⟩
-  have he_val : ∀ k : Fin N₀, (e k).1 = k.1 + 1 := fun _ ↦ rfl
+  have he_val : ∀ k : Fin N₀, (e k).val = k.val + 1 := fun _ ↦ rfl
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e))]
   · rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk : 1 ≤ (e k).1 ∧ (e k).1 - 1 < N₀ := by
+    have hk : 1 ≤ (e k).val ∧ (e k).val - 1 < N₀ := by
       rw [he_val]; exact ⟨Nat.succ_pos _, by simp⟩
     rw [dite_eq_left hk]
     simp [he_val]
   · intro m _ hm
-    by_cases hcond : 1 ≤ m.1 ∧ m.1 - 1 < N₀
+    by_cases hcond : 1 ≤ m.val ∧ m.val - 1 < N₀
     · exfalso; apply hm
-      have h1 : 1 ≤ m.1 := hcond.1
+      have h1 : 1 ≤ m.val := hcond.1
       exact Finset.mem_map.mpr
-        ⟨⟨m.1 - 1, hcond.2⟩, Finset.mem_univ _, Fin.ext (by rw [he_val]; dsimp; omega)⟩
+        ⟨⟨m.val - 1, hcond.2⟩, Finset.mem_univ _, Fin.ext (by rw [he_val]; dsimp; omega)⟩
     · rw [dite_eq_right hcond, zero_mul]
 
 private lemma sum_shift1_at_zero {N₀ N : ℕ} (hN : N₀ < N) (f : Fin N₀ → ℝ) (x ν : ℝ) :
     (∑ m : Fin N, ∑ n : Fin N,
-      (if h : 1 ≤ m.1 ∧ m.1 - 1 < N₀ ∧ n.1 = 0 then f ⟨m.1 - 1, h.2.1⟩ else 0) *
-        x ^ m.1 * ν ^ n.1) =
-      ∑ k : Fin N₀, f k * x ^ (k.1 + 1) := by
+      (if h : 1 ≤ m.val ∧ m.val - 1 < N₀ ∧ n.val = 0 then f ⟨m.val - 1, h.2.1⟩ else 0) *
+        x ^ m.val * ν ^ n.val) =
+      ∑ k : Fin N₀, f k * x ^ (k.val + 1) := by
   let z0 : Fin N := ⟨0, by omega⟩
   have hrow : ∀ m : Fin N, (∑ n : Fin N,
-      (if h : 1 ≤ m.1 ∧ m.1 - 1 < N₀ ∧ n.1 = 0 then f ⟨m.1 - 1, h.2.1⟩ else 0) *
-        x ^ m.1 * ν ^ n.1) =
-      (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₀ then f ⟨m.1 - 1, hm.2⟩ else 0) * x ^ m.1 := by
+      (if h : 1 ≤ m.val ∧ m.val - 1 < N₀ ∧ n.val = 0 then f ⟨m.val - 1, h.2.1⟩ else 0) *
+        x ^ m.val * ν ^ n.val) =
+      (if hm : 1 ≤ m.val ∧ m.val - 1 < N₀ then f ⟨m.val - 1, hm.2⟩ else 0) * x ^ m.val := by
     intro m
     rw [Finset.sum_eq_single z0]
-    · by_cases hm : 1 ≤ m.1 ∧ m.1 - 1 < N₀
-      · have h : 1 ≤ m.1 ∧ m.1 - 1 < N₀ ∧ z0.1 = 0 := ⟨hm.1, hm.2, rfl⟩
+    · by_cases hm : 1 ≤ m.val ∧ m.val - 1 < N₀
+      · have h : 1 ≤ m.val ∧ m.val - 1 < N₀ ∧ z0.val = 0 := ⟨hm.1, hm.2, rfl⟩
         rw [dite_eq_left h, dite_eq_left hm]
         simp [z0]
-      · have h : ¬ (1 ≤ m.1 ∧ m.1 - 1 < N₀ ∧ z0.1 = 0) := fun h' ↦ hm ⟨h'.1, h'.2.1⟩
+      · have h : ¬ (1 ≤ m.val ∧ m.val - 1 < N₀ ∧ z0.val = 0) := fun h' ↦ hm ⟨h'.1, h'.2.1⟩
         rw [dite_eq_right h, dite_eq_right hm]
         ring
     · intro n _ hn
-      have hn0 : n.1 ≠ 0 := fun h ↦ hn (Fin.ext h)
-      have h : ¬ (1 ≤ m.1 ∧ m.1 - 1 < N₀ ∧ n.1 = 0) := fun h' ↦ hn0 h'.2.2
+      have hn0 : n.val ≠ 0 := fun h ↦ hn (Fin.ext h)
+      have h : ¬ (1 ≤ m.val ∧ m.val - 1 < N₀ ∧ n.val = 0) := fun h' ↦ hn0 h'.2.2
       rw [dite_eq_right h, zero_mul, zero_mul]
     · intro hz; exact False.elim (hz (Finset.mem_univ _))
   simp_rw [hrow]
@@ -218,64 +225,64 @@ private lemma sum_shift1_at_zero {N₀ N : ℕ} (hN : N₀ < N) (f : Fin N₀ �
 
 private lemma sum_zero_at_shift1 {N₀ N : ℕ} (hN : N₀ < N) (f : Fin N₀ → ℝ) (x ν : ℝ) :
     (∑ m : Fin N, ∑ n : Fin N,
-      (if h : m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₀ then f ⟨n.1 - 1, h.2.2⟩ else 0) *
-        x ^ m.1 * ν ^ n.1) =
-      ∑ l : Fin N₀, f l * ν ^ (l.1 + 1) := by
+      (if h : m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₀ then f ⟨n.val - 1, h.2.2⟩ else 0) *
+        x ^ m.val * ν ^ n.val) =
+      ∑ l : Fin N₀, f l * ν ^ (l.val + 1) := by
   let z0 : Fin N := ⟨0, by omega⟩
   rw [Finset.sum_eq_single z0]
   · have hcol : ∀ n : Fin N,
-        (if h : z0.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₀ then f ⟨n.1 - 1, h.2.2⟩ else 0) *
-          x ^ z0.1 * ν ^ n.1 =
-        (if hn : 1 ≤ n.1 ∧ n.1 - 1 < N₀ then f ⟨n.1 - 1, hn.2⟩ else 0) * ν ^ n.1 := by
+        (if h : z0.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₀ then f ⟨n.val - 1, h.2.2⟩ else 0) *
+          x ^ z0.val * ν ^ n.val =
+        (if hn : 1 ≤ n.val ∧ n.val - 1 < N₀ then f ⟨n.val - 1, hn.2⟩ else 0) * ν ^ n.val := by
       intro n
-      by_cases hn : 1 ≤ n.1 ∧ n.1 - 1 < N₀
-      · have h : z0.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₀ := ⟨rfl, hn.1, hn.2⟩
+      by_cases hn : 1 ≤ n.val ∧ n.val - 1 < N₀
+      · have h : z0.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₀ := ⟨rfl, hn.1, hn.2⟩
         rw [dite_eq_left h, dite_eq_left hn]
         simp [z0]
-      · have h : ¬ (z0.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₀) := fun h' ↦ hn ⟨h'.2.1, h'.2.2⟩
+      · have h : ¬ (z0.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₀) := fun h' ↦ hn ⟨h'.2.1, h'.2.2⟩
         rw [dite_eq_right h, dite_eq_right hn]
         ring
     simp_rw [hcol]
     exact sum_shift1_1d hN f ν
   · intro m _ hm
     refine Finset.sum_eq_zero fun n _ ↦ ?_
-    have hm0 : m.1 ≠ 0 := fun h ↦ hm (Fin.ext h)
-    have h : ¬ (m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₀) := fun h' ↦ hm0 h'.1
+    have hm0 : m.val ≠ 0 := fun h ↦ hm (Fin.ext h)
+    have h : ¬ (m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₀) := fun h' ↦ hm0 h'.1
     rw [dite_eq_right h, zero_mul, zero_mul]
   · intro hz; exact False.elim (hz (Finset.mem_univ _))
 
 private lemma sum_shift1_2d {N₃ N : ℕ} (hN : N₃ < N) (f : Fin N₃ → Fin N₃ → ℝ) (x ν : ℝ) :
     (∑ m : Fin N, ∑ n : Fin N,
-      (if h : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃ then
-        f ⟨m.1 - 1, h.2.1⟩ ⟨n.1 - 1, h.2.2.2⟩ else 0) * x ^ m.1 * ν ^ n.1) =
-      ∑ i : Fin N₃, ∑ j : Fin N₃, f i j * x ^ (i.1 + 1) * ν ^ (j.1 + 1) := by
-  let e : Fin N₃ ↪ Fin N := ⟨fun i ↦ ⟨i.1 + 1, by omega⟩, fun u v h ↦
+      (if h : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ 1 ≤ n.val ∧ n.val - 1 < N₃ then
+        f ⟨m.val - 1, h.2.1⟩ ⟨n.val - 1, h.2.2.2⟩ else 0) * x ^ m.val * ν ^ n.val) =
+      ∑ i : Fin N₃, ∑ j : Fin N₃, f i j * x ^ (i.val + 1) * ν ^ (j.val + 1) := by
+  let e : Fin N₃ ↪ Fin N := ⟨fun i ↦ ⟨i.val + 1, by omega⟩, fun u v h ↦
     Fin.ext (Nat.succ.inj (congrArg Fin.val h))⟩
-  have he_val : ∀ i : Fin N₃, (e i).1 = i.1 + 1 := fun _ ↦ rfl
+  have he_val : ∀ i : Fin N₃, (e i).val = i.val + 1 := fun _ ↦ rfl
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e))]
   · rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e))]
     · rw [Finset.sum_map]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hij : 1 ≤ (e i).1 ∧ (e i).1 - 1 < N₃ ∧ 1 ≤ (e j).1 ∧ (e j).1 - 1 < N₃ := by
+      have hij : 1 ≤ (e i).val ∧ (e i).val - 1 < N₃ ∧ 1 ≤ (e j).val ∧ (e j).val - 1 < N₃ := by
         rw [he_val, he_val]; exact ⟨Nat.succ_pos _, by simp, Nat.succ_pos _, by simp⟩
       rw [dite_eq_left hij]
       simp [he_val]
     · intro n _ hn
-      by_cases hcond : 1 ≤ (e i).1 ∧ (e i).1 - 1 < N₃ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃
+      by_cases hcond : 1 ≤ (e i).val ∧ (e i).val - 1 < N₃ ∧ 1 ≤ n.val ∧ n.val - 1 < N₃
       · exfalso; apply hn
-        have hn1 : 1 ≤ n.1 := hcond.2.2.1
+        have hn1 : 1 ≤ n.val := hcond.2.2.1
         exact Finset.mem_map.mpr
-          ⟨⟨n.1 - 1, hcond.2.2.2⟩, Finset.mem_univ _, Fin.ext (by rw [he_val]; dsimp; omega)⟩
+          ⟨⟨n.val - 1, hcond.2.2.2⟩, Finset.mem_univ _, Fin.ext (by rw [he_val]; dsimp; omega)⟩
       · rw [dite_eq_right hcond, zero_mul, zero_mul]
   · intro m _ hm
     refine Finset.sum_eq_zero fun n _ ↦ ?_
-    by_cases hcond : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃
+    by_cases hcond : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ 1 ≤ n.val ∧ n.val - 1 < N₃
     · exfalso; apply hm
-      have hm1 : 1 ≤ m.1 := hcond.1
+      have hm1 : 1 ≤ m.val := hcond.1
       exact Finset.mem_map.mpr
-        ⟨⟨m.1 - 1, hcond.2.1⟩, Finset.mem_univ _, Fin.ext (by rw [he_val]; dsimp; omega)⟩
+        ⟨⟨m.val - 1, hcond.2.1⟩, Finset.mem_univ _, Fin.ext (by rw [he_val]; dsimp; omega)⟩
     · rw [dite_eq_right hcond, zero_mul, zero_mul]
 
 /-- Bivariate polynomial $C^{1,1}$ approximation on a rectangle `[a, b] × [c, d]`:
@@ -295,7 +302,7 @@ theorem exists_bivariatePoly_c11_approx {a b c d : ℝ} (hab : a < b) (hcd : c <
       HasDerivWithinAt (fun η ↦ f_x x η) (f_xnu x ν) (Icc c d) ν)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (coeff : Fin N → Fin N → ℝ),
-      let P : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1
+      let P : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * ν ^ n.val
       ∀ x ∈ Icc a b, ∀ ν ∈ Icc c d,
         |P x ν - f x ν| < ε ∧
         |deriv (fun ξ ↦ P ξ ν) x - f_x x ν| < ε ∧
@@ -324,19 +331,19 @@ theorem exists_bivariatePoly_c11_approx {a b c d : ℝ} (hab : a < b) (hcd : c <
   have hN2 : N₂ < N := by dsimp [N]; omega
   have hN3 : N₃ < N := by dsimp [N]; omega
   let P₁ : ℝ → ℝ := fun x ↦ f a c +
-    ∑ m : Fin N₁, (c₁ m / ((m.1 : ℝ) + 1)) * (x ^ (m.1 + 1) - a ^ (m.1 + 1))
+    ∑ m : Fin N₁, (c₁ m / ((m.val : ℝ) + 1)) * (x ^ (m.val + 1) - a ^ (m.val + 1))
   let P₂ : ℝ → ℝ := fun ν ↦
-    ∑ n : Fin N₂, (c₂ n / ((n.1 : ℝ) + 1)) * (ν ^ (n.1 + 1) - c ^ (n.1 + 1))
+    ∑ n : Fin N₂, (c₂ n / ((n.val : ℝ) + 1)) * (ν ^ (n.val + 1) - c ^ (n.val + 1))
   let R : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₃, ∑ n : Fin N₃,
-    (c₃ m n / (((m.1 : ℝ) + 1) * ((n.1 : ℝ) + 1))) *
-      (x ^ (m.1 + 1) - a ^ (m.1 + 1)) * (ν ^ (n.1 + 1) - c ^ (n.1 + 1))
-  let q₁ : ℝ → ℝ := fun x ↦ ∑ m : Fin N₁, c₁ m * x ^ m.1
-  let q₂ : ℝ → ℝ := fun ν ↦ ∑ n : Fin N₂, c₂ n * ν ^ n.1
-  let Q : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₃, ∑ n : Fin N₃, c₃ m n * x ^ m.1 * ν ^ n.1
+    (c₃ m n / (((m.val : ℝ) + 1) * ((n.val : ℝ) + 1))) *
+      (x ^ (m.val + 1) - a ^ (m.val + 1)) * (ν ^ (n.val + 1) - c ^ (n.val + 1))
+  let q₁ : ℝ → ℝ := fun x ↦ ∑ m : Fin N₁, c₁ m * x ^ m.val
+  let q₂ : ℝ → ℝ := fun ν ↦ ∑ n : Fin N₂, c₂ n * ν ^ n.val
+  let Q : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₃, ∑ n : Fin N₃, c₃ m n * x ^ m.val * ν ^ n.val
   let R_x : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₃, ∑ n : Fin N₃,
-    (c₃ m n / ((n.1 : ℝ) + 1)) * x ^ m.1 * (ν ^ (n.1 + 1) - c ^ (n.1 + 1))
+    (c₃ m n / ((n.val : ℝ) + 1)) * x ^ m.val * (ν ^ (n.val + 1) - c ^ (n.val + 1))
   let R_nu : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₃, ∑ n : Fin N₃,
-    (c₃ m n / ((m.1 : ℝ) + 1)) * (x ^ (m.1 + 1) - a ^ (m.1 + 1)) * ν ^ n.1
+    (c₃ m n / ((m.val : ℝ) + 1)) * (x ^ (m.val + 1) - a ^ (m.val + 1)) * ν ^ n.val
   have hP1_at_a : P₁ a = f a c := by simp [P₁]
   have hP2_at_c : P₂ c = 0 := by simp [P₂]
   have hR_at_a : ∀ ν, R a ν = 0 := fun ν ↦ by simp [R]
@@ -344,172 +351,175 @@ theorem exists_bivariatePoly_c11_approx {a b c d : ℝ} (hab : a < b) (hcd : c <
   have hRnu_at_a : ∀ ν, R_nu a ν = 0 := fun ν ↦ by simp [R_nu]
   have hP1_deriv : ∀ x, HasDerivAt P₁ (q₁ x) x := fun x ↦ by
     have hs : HasDerivAt (fun ξ ↦ ∑ m : Fin N₁,
-        (c₁ m / ((m.1 : ℝ) + 1)) * (ξ ^ (m.1 + 1) - a ^ (m.1 + 1))) (q₁ x) x := by
+        (c₁ m / ((m.val : ℝ) + 1)) * (ξ ^ (m.val + 1) - a ^ (m.val + 1))) (q₁ x) x := by
       refine HasDerivAt.fun_sum fun m _ ↦ ?_
-      have hd : HasDerivAt (fun ξ ↦ ξ ^ (m.1 + 1) - a ^ (m.1 + 1))
-          (((m.1 + 1 : ℕ) : ℝ) * x ^ m.1) x := by
-        simpa using (hasDerivAt_pow (m.1 + 1) x).sub_const (a ^ (m.1 + 1))
-      have hd' := hd.const_mul (c₁ m / ((m.1 : ℝ) + 1))
-      have hne : (m.1 : ℝ) + 1 ≠ 0 := by positivity
-      have heq : (c₁ m / ((m.1 : ℝ) + 1)) * (((m.1 + 1 : ℕ) : ℝ) * x ^ m.1) =
-          c₁ m * x ^ m.1 := by push_cast; field_simp [hne]
+      have hd : HasDerivAt (fun ξ ↦ ξ ^ (m.val + 1) - a ^ (m.val + 1))
+          (((m.val + 1 : ℕ) : ℝ) * x ^ m.val) x := by
+        simpa using (hasDerivAt_pow (m.val + 1) x).sub_const (a ^ (m.val + 1))
+      have hd' := hd.const_mul (c₁ m / ((m.val : ℝ) + 1))
+      have hne : (m.val : ℝ) + 1 ≠ 0 := by positivity
+      have heq : (c₁ m / ((m.val : ℝ) + 1)) * (((m.val + 1 : ℕ) : ℝ) * x ^ m.val) =
+          c₁ m * x ^ m.val := by push_cast; field_simp [hne]
       rwa [heq] at hd'
     simpa [P₁] using hs.const_add (f a c)
   have hP2_deriv : ∀ ν, HasDerivAt P₂ (q₂ ν) ν := fun ν ↦ by
     refine HasDerivAt.fun_sum fun n _ ↦ ?_
-    have hd : HasDerivAt (fun η ↦ η ^ (n.1 + 1) - c ^ (n.1 + 1))
-        (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) ν := by
-      simpa using (hasDerivAt_pow (n.1 + 1) ν).sub_const (c ^ (n.1 + 1))
-    have hd' := hd.const_mul (c₂ n / ((n.1 : ℝ) + 1))
-    have hne : (n.1 : ℝ) + 1 ≠ 0 := by positivity
-    have heq : (c₂ n / ((n.1 : ℝ) + 1)) * (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) =
-        c₂ n * ν ^ n.1 := by push_cast; field_simp [hne]
+    have hd : HasDerivAt (fun η ↦ η ^ (n.val + 1) - c ^ (n.val + 1))
+        (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) ν := by
+      simpa using (hasDerivAt_pow (n.val + 1) ν).sub_const (c ^ (n.val + 1))
+    have hd' := hd.const_mul (c₂ n / ((n.val : ℝ) + 1))
+    have hne : (n.val : ℝ) + 1 ≠ 0 := by positivity
+    have heq : (c₂ n / ((n.val : ℝ) + 1)) * (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) =
+        c₂ n * ν ^ n.val := by push_cast; field_simp [hne]
     rwa [heq] at hd'
   have hR_dx : ∀ x ν, HasDerivAt (fun ξ ↦ R ξ ν) (R_x x ν) x := fun x ν ↦ by
     refine HasDerivAt.fun_sum fun m _ ↦ HasDerivAt.fun_sum fun n _ ↦ ?_
-    have hd : HasDerivAt (fun ξ ↦ ξ ^ (m.1 + 1) - a ^ (m.1 + 1))
-        (((m.1 + 1 : ℕ) : ℝ) * x ^ m.1) x := by
-      simpa using (hasDerivAt_pow (m.1 + 1) x).sub_const (a ^ (m.1 + 1))
-    have hd' := (hd.const_mul (c₃ m n / (((m.1 : ℝ) + 1) * ((n.1 : ℝ) + 1)))).mul_const
-      (ν ^ (n.1 + 1) - c ^ (n.1 + 1))
-    have hmne : (m.1 : ℝ) + 1 ≠ 0 := by positivity
-    have heq : (c₃ m n / (((m.1 : ℝ) + 1) * ((n.1 : ℝ) + 1))) *
-        (((m.1 + 1 : ℕ) : ℝ) * x ^ m.1) * (ν ^ (n.1 + 1) - c ^ (n.1 + 1)) =
-        (c₃ m n / ((n.1 : ℝ) + 1)) * x ^ m.1 * (ν ^ (n.1 + 1) - c ^ (n.1 + 1)) := by
+    have hd : HasDerivAt (fun ξ ↦ ξ ^ (m.val + 1) - a ^ (m.val + 1))
+        (((m.val + 1 : ℕ) : ℝ) * x ^ m.val) x := by
+      simpa using (hasDerivAt_pow (m.val + 1) x).sub_const (a ^ (m.val + 1))
+    have hd' := (hd.const_mul (c₃ m n / (((m.val : ℝ) + 1) * ((n.val : ℝ) + 1)))).mul_const
+      (ν ^ (n.val + 1) - c ^ (n.val + 1))
+    have hmne : (m.val : ℝ) + 1 ≠ 0 := by positivity
+    have heq : (c₃ m n / (((m.val : ℝ) + 1) * ((n.val : ℝ) + 1))) *
+        (((m.val + 1 : ℕ) : ℝ) * x ^ m.val) * (ν ^ (n.val + 1) - c ^ (n.val + 1)) =
+        (c₃ m n / ((n.val : ℝ) + 1)) * x ^ m.val * (ν ^ (n.val + 1) - c ^ (n.val + 1)) := by
       push_cast; field_simp [hmne]
     rwa [heq] at hd'
   have hR_dnu : ∀ x ν, HasDerivAt (fun η ↦ R x η) (R_nu x ν) ν := fun x ν ↦ by
     refine HasDerivAt.fun_sum fun m _ ↦ HasDerivAt.fun_sum fun n _ ↦ ?_
-    have hd : HasDerivAt (fun η ↦ η ^ (n.1 + 1) - c ^ (n.1 + 1))
-        (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) ν := by
-      simpa using (hasDerivAt_pow (n.1 + 1) ν).sub_const (c ^ (n.1 + 1))
+    have hd : HasDerivAt (fun η ↦ η ^ (n.val + 1) - c ^ (n.val + 1))
+        (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) ν := by
+      simpa using (hasDerivAt_pow (n.val + 1) ν).sub_const (c ^ (n.val + 1))
     have hd' := hd.const_mul
-      ((c₃ m n / (((m.1 : ℝ) + 1) * ((n.1 : ℝ) + 1))) * (x ^ (m.1 + 1) - a ^ (m.1 + 1)))
-    have hnne : (n.1 : ℝ) + 1 ≠ 0 := by positivity
-    have heq : (c₃ m n / (((m.1 : ℝ) + 1) * ((n.1 : ℝ) + 1))) *
-        (x ^ (m.1 + 1) - a ^ (m.1 + 1)) * (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) =
-        (c₃ m n / ((m.1 : ℝ) + 1)) * (x ^ (m.1 + 1) - a ^ (m.1 + 1)) * ν ^ n.1 := by
+      ((c₃ m n / (((m.val : ℝ) + 1) * ((n.val : ℝ) + 1))) * (x ^ (m.val + 1) - a ^ (m.val + 1)))
+    have hnne : (n.val : ℝ) + 1 ≠ 0 := by positivity
+    have heq : (c₃ m n / (((m.val : ℝ) + 1) * ((n.val : ℝ) + 1))) *
+        (x ^ (m.val + 1) - a ^ (m.val + 1)) * (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) =
+        (c₃ m n / ((m.val : ℝ) + 1)) * (x ^ (m.val + 1) - a ^ (m.val + 1)) * ν ^ n.val := by
       push_cast; field_simp [hnne]
     rwa [heq] at hd'
   have hRx_dnu : ∀ x ν, HasDerivAt (fun η ↦ R_x x η) (Q x ν) ν := fun x ν ↦ by
     refine HasDerivAt.fun_sum fun m _ ↦ HasDerivAt.fun_sum fun n _ ↦ ?_
-    have hd : HasDerivAt (fun η ↦ η ^ (n.1 + 1) - c ^ (n.1 + 1))
-        (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) ν := by
-      simpa using (hasDerivAt_pow (n.1 + 1) ν).sub_const (c ^ (n.1 + 1))
-    have hd' := hd.const_mul ((c₃ m n / ((n.1 : ℝ) + 1)) * x ^ m.1)
-    have hnne : (n.1 : ℝ) + 1 ≠ 0 := by positivity
-    have heq : (c₃ m n / ((n.1 : ℝ) + 1)) * x ^ m.1 * (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) =
-        c₃ m n * x ^ m.1 * ν ^ n.1 := by push_cast; field_simp [hnne]
+    have hd : HasDerivAt (fun η ↦ η ^ (n.val + 1) - c ^ (n.val + 1))
+        (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) ν := by
+      simpa using (hasDerivAt_pow (n.val + 1) ν).sub_const (c ^ (n.val + 1))
+    have hd' := hd.const_mul ((c₃ m n / ((n.val : ℝ) + 1)) * x ^ m.val)
+    have hnne : (n.val : ℝ) + 1 ≠ 0 := by positivity
+    have heq : (c₃ m n / ((n.val : ℝ) + 1)) * x ^ m.val * (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) =
+        c₃ m n * x ^ m.val * ν ^ n.val := by push_cast; field_simp [hnne]
     rwa [heq] at hd'
   have hRnu_dx : ∀ x ν, HasDerivAt (fun ξ ↦ R_nu ξ ν) (Q x ν) x := fun x ν ↦ by
     refine HasDerivAt.fun_sum fun m _ ↦ HasDerivAt.fun_sum fun n _ ↦ ?_
-    have hd : HasDerivAt (fun ξ ↦ ξ ^ (m.1 + 1) - a ^ (m.1 + 1))
-        (((m.1 + 1 : ℕ) : ℝ) * x ^ m.1) x := by
-      simpa using (hasDerivAt_pow (m.1 + 1) x).sub_const (a ^ (m.1 + 1))
-    have hd' := (hd.const_mul (c₃ m n / ((m.1 : ℝ) + 1))).mul_const (ν ^ n.1)
-    have hmne : (m.1 : ℝ) + 1 ≠ 0 := by positivity
-    have heq : (c₃ m n / ((m.1 : ℝ) + 1)) * (((m.1 + 1 : ℕ) : ℝ) * x ^ m.1) * ν ^ n.1 =
-        c₃ m n * x ^ m.1 * ν ^ n.1 := by push_cast; field_simp [hmne]
+    have hd : HasDerivAt (fun ξ ↦ ξ ^ (m.val + 1) - a ^ (m.val + 1))
+        (((m.val + 1 : ℕ) : ℝ) * x ^ m.val) x := by
+      simpa using (hasDerivAt_pow (m.val + 1) x).sub_const (a ^ (m.val + 1))
+    have hd' := (hd.const_mul (c₃ m n / ((m.val : ℝ) + 1))).mul_const (ν ^ n.val)
+    have hmne : (m.val : ℝ) + 1 ≠ 0 := by positivity
+    have heq : (c₃ m n / ((m.val : ℝ) + 1)) * (((m.val + 1 : ℕ) : ℝ) * x ^ m.val) * ν ^ n.val =
+        c₃ m n * x ^ m.val * ν ^ n.val := by push_cast; field_simp [hmne]
     rwa [heq] at hd'
   let coeff : Fin N → Fin N → ℝ := fun m n ↦
-    (if m.1 = 0 ∧ n.1 = 0 then
-      f a c - (∑ k : Fin N₁, (c₁ k / ((k.1 : ℝ) + 1)) * a ^ (k.1 + 1)) -
-        (∑ l : Fin N₂, (c₂ l / ((l.1 : ℝ) + 1)) * c ^ (l.1 + 1)) +
+    (if m.val = 0 ∧ n.val = 0 then
+      f a c - (∑ k : Fin N₁, (c₁ k / ((k.val : ℝ) + 1)) * a ^ (k.val + 1)) -
+        (∑ l : Fin N₂, (c₂ l / ((l.val : ℝ) + 1)) * c ^ (l.val + 1)) +
         ∑ i : Fin N₃, ∑ j : Fin N₃,
-          (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * a ^ (i.1 + 1) * c ^ (j.1 + 1)
+          (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * a ^ (i.val + 1) * c ^ (j.val + 1)
     else 0) +
-    (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₁ ∧ n.1 = 0 then
-      c₁ ⟨m.1 - 1, hm.2.1⟩ / (((m.1 - 1 : ℕ) : ℝ) + 1)
+    (if hm : 1 ≤ m.val ∧ m.val - 1 < N₁ ∧ n.val = 0 then
+      c₁ ⟨m.val - 1, hm.2.1⟩ / (((m.val - 1 : ℕ) : ℝ) + 1)
     else 0) +
-    (if hn : m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂ then
-      c₂ ⟨n.1 - 1, hn.2.2⟩ / (((n.1 - 1 : ℕ) : ℝ) + 1)
+    (if hn : m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₂ then
+      c₂ ⟨n.val - 1, hn.2.2⟩ / (((n.val - 1 : ℕ) : ℝ) + 1)
     else 0) +
-    (if hmn : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃ then
-      c₃ ⟨m.1 - 1, hmn.2.1⟩ ⟨n.1 - 1, hmn.2.2.2⟩ /
-        ((((m.1 - 1 : ℕ) : ℝ) + 1) * (((n.1 - 1 : ℕ) : ℝ) + 1))
+    (if hmn : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ 1 ≤ n.val ∧ n.val - 1 < N₃ then
+      c₃ ⟨m.val - 1, hmn.2.1⟩ ⟨n.val - 1, hmn.2.2.2⟩ /
+        ((((m.val - 1 : ℕ) : ℝ) + 1) * (((n.val - 1 : ℕ) : ℝ) + 1))
     else 0) -
-    (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ n.1 = 0 then
-      ∑ j : Fin N₃, (c₃ ⟨m.1 - 1, hm.2.1⟩ j /
-        ((((m.1 - 1 : ℕ) : ℝ) + 1) * ((j.1 : ℝ) + 1))) * c ^ (j.1 + 1)
+    (if hm : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ n.val = 0 then
+      ∑ j : Fin N₃, (c₃ ⟨m.val - 1, hm.2.1⟩ j /
+        ((((m.val - 1 : ℕ) : ℝ) + 1) * ((j.val : ℝ) + 1))) * c ^ (j.val + 1)
     else 0) -
-    (if hn : m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃ then
-      ∑ i : Fin N₃, (c₃ i ⟨n.1 - 1, hn.2.2⟩ /
-        (((i.1 : ℝ) + 1) * (((n.1 - 1 : ℕ) : ℝ) + 1))) * a ^ (i.1 + 1)
+    (if hn : m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₃ then
+      ∑ i : Fin N₃, (c₃ i ⟨n.val - 1, hn.2.2⟩ /
+        (((i.val : ℝ) + 1) * (((n.val - 1 : ℕ) : ℝ) + 1))) * a ^ (i.val + 1)
     else 0)
   have hP_eq : ∀ x ν : ℝ,
-      (∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1) = P₁ x + P₂ ν + R x ν := by
+      (∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * ν ^ n.val) = P₁ x + P₂ ν + R x ν := by
     intro x ν
     let z0 : Fin N := ⟨0, by dsimp [N]; omega⟩
     have hblk0 : (∑ m : Fin N, ∑ n : Fin N,
-        (if m.1 = 0 ∧ n.1 = 0 then
-          f a c - (∑ k : Fin N₁, (c₁ k / ((k.1 : ℝ) + 1)) * a ^ (k.1 + 1)) -
-            (∑ l : Fin N₂, (c₂ l / ((l.1 : ℝ) + 1)) * c ^ (l.1 + 1)) +
+        (if m.val = 0 ∧ n.val = 0 then
+          f a c - (∑ k : Fin N₁, (c₁ k / ((k.val : ℝ) + 1)) * a ^ (k.val + 1)) -
+            (∑ l : Fin N₂, (c₂ l / ((l.val : ℝ) + 1)) * c ^ (l.val + 1)) +
             ∑ i : Fin N₃, ∑ j : Fin N₃,
-              (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * a ^ (i.1 + 1) * c ^ (j.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1) =
-        f a c - (∑ k : Fin N₁, (c₁ k / ((k.1 : ℝ) + 1)) * a ^ (k.1 + 1)) -
-          (∑ l : Fin N₂, (c₂ l / ((l.1 : ℝ) + 1)) * c ^ (l.1 + 1)) +
+              (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * a ^ (i.val + 1) * c ^ (j.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val) =
+        f a c - (∑ k : Fin N₁, (c₁ k / ((k.val : ℝ) + 1)) * a ^ (k.val + 1)) -
+          (∑ l : Fin N₂, (c₂ l / ((l.val : ℝ) + 1)) * c ^ (l.val + 1)) +
           ∑ i : Fin N₃, ∑ j : Fin N₃,
-            (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * a ^ (i.1 + 1) * c ^ (j.1 + 1) := by
+            (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * a ^ (i.val + 1) * c ^ (j.val +
+                1) := by
       rw [Finset.sum_eq_single z0]
       · rw [Finset.sum_eq_single z0]
         · simp [z0]
-        · intro n _ hn; have : n.1 ≠ 0 := fun h ↦ hn (Fin.ext h); simp [this]
+        · intro n _ hn; have : n.val ≠ 0 := fun h ↦ hn (Fin.ext h); simp [this]
         · intro hz; exact False.elim (hz (Finset.mem_univ _))
-      · intro m _ hm; have : m.1 ≠ 0 := fun h ↦ hm (Fin.ext h); simp [this]
+      · intro m _ hm; have : m.val ≠ 0 := fun h ↦ hm (Fin.ext h); simp [this]
       · intro hz; exact False.elim (hz (Finset.mem_univ _))
-    have hblk1 := sum_shift1_at_zero hN1 (fun k ↦ c₁ k / ((k.1 : ℝ) + 1)) x ν
-    have hblk2 := sum_zero_at_shift1 hN2 (fun l ↦ c₂ l / ((l.1 : ℝ) + 1)) x ν
+    have hblk1 := sum_shift1_at_zero hN1 (fun k ↦ c₁ k / ((k.val : ℝ) + 1)) x ν
+    have hblk2 := sum_zero_at_shift1 hN2 (fun l ↦ c₂ l / ((l.val : ℝ) + 1)) x ν
     have hblk3 := sum_shift1_2d hN3
-      (fun i j ↦ c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) x ν
+      (fun i j ↦ c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) x ν
     have hblk4 : (∑ m : Fin N, ∑ n : Fin N,
-        (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ n.1 = 0 then
-          ∑ j : Fin N₃, (c₃ ⟨m.1 - 1, hm.2.1⟩ j /
-            ((((m.1 - 1 : ℕ) : ℝ) + 1) * ((j.1 : ℝ) + 1))) * c ^ (j.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1) =
+        (if hm : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ n.val = 0 then
+          ∑ j : Fin N₃, (c₃ ⟨m.val - 1, hm.2.1⟩ j /
+            ((((m.val - 1 : ℕ) : ℝ) + 1) * ((j.val : ℝ) + 1))) * c ^ (j.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val) =
         ∑ i : Fin N₃, ∑ j : Fin N₃,
-          (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * x ^ (i.1 + 1) * c ^ (j.1 + 1) := by
+          (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * x ^ (i.val + 1) * c ^ (j.val +
+              1) := by
       rw [sum_shift1_at_zero hN3 (fun i ↦ ∑ j : Fin N₃,
-        (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * c ^ (j.1 + 1)) x ν]
+        (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * c ^ (j.val + 1)) x ν]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.sum_mul]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
     have hblk5 : (∑ m : Fin N, ∑ n : Fin N,
-        (if hn : m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃ then
-          ∑ i : Fin N₃, (c₃ i ⟨n.1 - 1, hn.2.2⟩ /
-            (((i.1 : ℝ) + 1) * (((n.1 - 1 : ℕ) : ℝ) + 1))) * a ^ (i.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1) =
+        (if hn : m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₃ then
+          ∑ i : Fin N₃, (c₃ i ⟨n.val - 1, hn.2.2⟩ /
+            (((i.val : ℝ) + 1) * (((n.val - 1 : ℕ) : ℝ) + 1))) * a ^ (i.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val) =
         ∑ i : Fin N₃, ∑ j : Fin N₃,
-          (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * a ^ (i.1 + 1) * ν ^ (j.1 + 1) := by
+          (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * a ^ (i.val + 1) * ν ^ (j.val +
+              1) := by
       rw [sum_zero_at_shift1 hN3 (fun j ↦ ∑ i : Fin N₃,
-        (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * a ^ (i.1 + 1)) x ν]
+        (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * a ^ (i.val + 1)) x ν]
       simp_rw [Finset.sum_mul]
       rw [Finset.sum_comm]
-    have hexpand : ∀ m n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1 =
-        (if m.1 = 0 ∧ n.1 = 0 then
-          f a c - (∑ k : Fin N₁, (c₁ k / ((k.1 : ℝ) + 1)) * a ^ (k.1 + 1)) -
-            (∑ l : Fin N₂, (c₂ l / ((l.1 : ℝ) + 1)) * c ^ (l.1 + 1)) +
+    have hexpand : ∀ m n : Fin N, coeff m n * x ^ m.val * ν ^ n.val =
+        (if m.val = 0 ∧ n.val = 0 then
+          f a c - (∑ k : Fin N₁, (c₁ k / ((k.val : ℝ) + 1)) * a ^ (k.val + 1)) -
+            (∑ l : Fin N₂, (c₂ l / ((l.val : ℝ) + 1)) * c ^ (l.val + 1)) +
             ∑ i : Fin N₃, ∑ j : Fin N₃,
-              (c₃ i j / (((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1))) * a ^ (i.1 + 1) * c ^ (j.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 +
-        (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₁ ∧ n.1 = 0 then
-          c₁ ⟨m.1 - 1, hm.2.1⟩ / (((m.1 - 1 : ℕ) : ℝ) + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 +
-        (if hn : m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂ then
-          c₂ ⟨n.1 - 1, hn.2.2⟩ / (((n.1 - 1 : ℕ) : ℝ) + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 +
-        (if hmn : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃ then
-          c₃ ⟨m.1 - 1, hmn.2.1⟩ ⟨n.1 - 1, hmn.2.2.2⟩ /
-            ((((m.1 - 1 : ℕ) : ℝ) + 1) * (((n.1 - 1 : ℕ) : ℝ) + 1))
-        else 0) * x ^ m.1 * ν ^ n.1 -
-        (if hm : 1 ≤ m.1 ∧ m.1 - 1 < N₃ ∧ n.1 = 0 then
-          ∑ j : Fin N₃, (c₃ ⟨m.1 - 1, hm.2.1⟩ j /
-            ((((m.1 - 1 : ℕ) : ℝ) + 1) * ((j.1 : ℝ) + 1))) * c ^ (j.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 -
-        (if hn : m.1 = 0 ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₃ then
-          ∑ i : Fin N₃, (c₃ i ⟨n.1 - 1, hn.2.2⟩ /
-            (((i.1 : ℝ) + 1) * (((n.1 - 1 : ℕ) : ℝ) + 1))) * a ^ (i.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 := fun m n ↦ by
+              (c₃ i j / (((i.val : ℝ) + 1) * ((j.val : ℝ) + 1))) * a ^ (i.val + 1) * c ^ (j.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val +
+        (if hm : 1 ≤ m.val ∧ m.val - 1 < N₁ ∧ n.val = 0 then
+          c₁ ⟨m.val - 1, hm.2.1⟩ / (((m.val - 1 : ℕ) : ℝ) + 1)
+        else 0) * x ^ m.val * ν ^ n.val +
+        (if hn : m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₂ then
+          c₂ ⟨n.val - 1, hn.2.2⟩ / (((n.val - 1 : ℕ) : ℝ) + 1)
+        else 0) * x ^ m.val * ν ^ n.val +
+        (if hmn : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ 1 ≤ n.val ∧ n.val - 1 < N₃ then
+          c₃ ⟨m.val - 1, hmn.2.1⟩ ⟨n.val - 1, hmn.2.2.2⟩ /
+            ((((m.val - 1 : ℕ) : ℝ) + 1) * (((n.val - 1 : ℕ) : ℝ) + 1))
+        else 0) * x ^ m.val * ν ^ n.val -
+        (if hm : 1 ≤ m.val ∧ m.val - 1 < N₃ ∧ n.val = 0 then
+          ∑ j : Fin N₃, (c₃ ⟨m.val - 1, hm.2.1⟩ j /
+            ((((m.val - 1 : ℕ) : ℝ) + 1) * ((j.val : ℝ) + 1))) * c ^ (j.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val -
+        (if hn : m.val = 0 ∧ 1 ≤ n.val ∧ n.val - 1 < N₃ then
+          ∑ i : Fin N₃, (c₃ i ⟨n.val - 1, hn.2.2⟩ /
+            (((i.val : ℝ) + 1) * (((n.val - 1 : ℕ) : ℝ) + 1))) * a ^ (i.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val := fun m n ↦ by
       dsimp only [coeff]; ring
     simp_rw [hexpand, Finset.sum_sub_distrib, Finset.sum_add_distrib, hblk0, hblk1, hblk2,
       hblk3, hblk4, hblk5]
@@ -517,33 +527,33 @@ theorem exists_bivariatePoly_c11_approx {a b c d : ℝ} (hab : a < b) (hcd : c <
     simp_rw [mul_sub, sub_mul, Finset.sum_sub_distrib]
     ring
   refine ⟨N, coeff, fun x hx ν hν ↦ ?_⟩
-  have hP_dx : deriv (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.1 * ν ^ n.1) x =
+  have hP_dx : deriv (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.val * ν ^ n.val) x =
       q₁ x + R_x x ν := by
-    have heq : (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.1 * ν ^ n.1) =
+    have heq : (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.val * ν ^ n.val) =
         fun ξ ↦ P₁ ξ + P₂ ν + R ξ ν := funext fun ξ ↦ hP_eq ξ ν
     rw [heq]
     exact (((hP1_deriv x).add_const (P₂ ν)).add (hR_dx x ν)).deriv
-  have hP_dnu : deriv (fun η ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * η ^ n.1) ν =
+  have hP_dnu : deriv (fun η ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * η ^ n.val) ν =
       q₂ ν + R_nu x ν := by
-    have heq : (fun η ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * η ^ n.1) =
+    have heq : (fun η ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * η ^ n.val) =
         fun η ↦ P₁ x + P₂ η + R x η := funext fun η ↦ hP_eq x η
     rw [heq]
     simpa using (((hasDerivAt_const ν (P₁ x)).fun_add (hP2_deriv ν)).fun_add (hR_dnu x ν)).deriv
   have hP_dxnu : deriv (fun η ↦ deriv (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N,
-      coeff m n * ξ ^ m.1 * η ^ n.1) x) ν = Q x ν := by
+      coeff m n * ξ ^ m.val * η ^ n.val) x) ν = Q x ν := by
     have heq : (fun η ↦ deriv (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N,
-        coeff m n * ξ ^ m.1 * η ^ n.1) x) = fun η ↦ q₁ x + R_x x η := funext fun η ↦ by
-      have heq1 : (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.1 * η ^ n.1) =
+        coeff m n * ξ ^ m.val * η ^ n.val) x) = fun η ↦ q₁ x + R_x x η := funext fun η ↦ by
+      have heq1 : (fun ξ ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.val * η ^ n.val) =
           fun ξ ↦ P₁ ξ + P₂ η + R ξ η := funext fun ξ ↦ hP_eq ξ η
       rw [heq1]
       exact (((hP1_deriv x).add_const (P₂ η)).add (hR_dx x η)).deriv
     rw [heq]
     exact ((hRx_dnu x ν).const_add (q₁ x)).deriv
   have hP_dnux : deriv (fun ξ ↦ deriv (fun η ↦ ∑ m : Fin N, ∑ n : Fin N,
-      coeff m n * ξ ^ m.1 * η ^ n.1) ν) x = Q x ν := by
+      coeff m n * ξ ^ m.val * η ^ n.val) ν) x = Q x ν := by
     have heq : (fun ξ ↦ deriv (fun η ↦ ∑ m : Fin N, ∑ n : Fin N,
-        coeff m n * ξ ^ m.1 * η ^ n.1) ν) = fun ξ ↦ q₂ ν + R_nu ξ ν := funext fun ξ ↦ by
-      have heq1 : (fun η ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.1 * η ^ n.1) =
+        coeff m n * ξ ^ m.val * η ^ n.val) ν) = fun ξ ↦ q₂ ν + R_nu ξ ν := funext fun ξ ↦ by
+      have heq1 : (fun η ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * ξ ^ m.val * η ^ n.val) =
           fun η ↦ P₁ ξ + P₂ η + R ξ η := funext fun η ↦ hP_eq ξ η
       rw [heq1]
       simpa using
@@ -824,7 +834,7 @@ theorem exists_bivariatePoly_c01_approx {a b c d : ℝ} (hab : a < b) (hcd : c <
       HasDerivWithinAt (fun η ↦ f x η) (f_nu x ν) (Icc c d) ν)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (coeff : Fin N → Fin N → ℝ),
-      let P : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1
+      let P : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * ν ^ n.val
       ∀ x ∈ Icc a b, ∀ ν ∈ Icc c d,
         |P x ν - f x ν| < ε ∧
         |deriv (fun η ↦ P x η) ν - f_nu x ν| < ε := by
@@ -842,132 +852,132 @@ theorem exists_bivariatePoly_c01_approx {a b c d : ℝ} (hab : a < b) (hcd : c <
   let N := max N₁ N₂ + 1
   have hN1 : N₁ < N := by dsimp [N]; omega
   have hN2 : N₂ < N := by dsimp [N]; omega
-  let q₁ : ℝ → ℝ := fun x ↦ ∑ m : Fin N₁, c₁ m * x ^ m.1
-  let Q : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₂, ∑ n : Fin N₂, c₂ m n * x ^ m.1 * ν ^ n.1
+  let q₁ : ℝ → ℝ := fun x ↦ ∑ m : Fin N₁, c₁ m * x ^ m.val
+  let Q : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₂, ∑ n : Fin N₂, c₂ m n * x ^ m.val * ν ^ n.val
   let R : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N₂, ∑ n : Fin N₂,
-    (c₂ m n / ((n.1 : ℝ) + 1)) * x ^ m.1 * (ν ^ (n.1 + 1) - c ^ (n.1 + 1))
+    (c₂ m n / ((n.val : ℝ) + 1)) * x ^ m.val * (ν ^ (n.val + 1) - c ^ (n.val + 1))
   have hR_at_c : ∀ x, R x c = 0 := fun x ↦ by simp [R]
   have hR_dnu : ∀ x ν, HasDerivAt (fun η' ↦ R x η') (Q x ν) ν := fun x ν ↦ by
     refine HasDerivAt.fun_sum fun m _ ↦ HasDerivAt.fun_sum fun n _ ↦ ?_
-    have hd : HasDerivAt (fun η' ↦ η' ^ (n.1 + 1) - c ^ (n.1 + 1))
-        (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) ν := by
-      simpa using (hasDerivAt_pow (n.1 + 1) ν).sub_const (c ^ (n.1 + 1))
-    have hd' := hd.const_mul ((c₂ m n / ((n.1 : ℝ) + 1)) * x ^ m.1)
-    have hnne : (n.1 : ℝ) + 1 ≠ 0 := by positivity
-    have heq : (c₂ m n / ((n.1 : ℝ) + 1)) * x ^ m.1 * (((n.1 + 1 : ℕ) : ℝ) * ν ^ n.1) =
-        c₂ m n * x ^ m.1 * ν ^ n.1 := by push_cast; field_simp [hnne]
+    have hd : HasDerivAt (fun η' ↦ η' ^ (n.val + 1) - c ^ (n.val + 1))
+        (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) ν := by
+      simpa using (hasDerivAt_pow (n.val + 1) ν).sub_const (c ^ (n.val + 1))
+    have hd' := hd.const_mul ((c₂ m n / ((n.val : ℝ) + 1)) * x ^ m.val)
+    have hnne : (n.val : ℝ) + 1 ≠ 0 := by positivity
+    have heq : (c₂ m n / ((n.val : ℝ) + 1)) * x ^ m.val * (((n.val + 1 : ℕ) : ℝ) * ν ^ n.val) =
+        c₂ m n * x ^ m.val * ν ^ n.val := by push_cast; field_simp [hnne]
     rwa [heq] at hd'
   let coeff : Fin N → Fin N → ℝ := fun m n ↦
-    (if hm : m.1 < N₁ ∧ n.1 = 0 then c₁ ⟨m.1, hm.1⟩ else 0) +
-    (if hmn : m.1 < N₂ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂ then
-      c₂ ⟨m.1, hmn.1⟩ ⟨n.1 - 1, hmn.2.2⟩ / (((n.1 - 1 : ℕ) : ℝ) + 1)
+    (if hm : m.val < N₁ ∧ n.val = 0 then c₁ ⟨m.val, hm.1⟩ else 0) +
+    (if hmn : m.val < N₂ ∧ 1 ≤ n.val ∧ n.val - 1 < N₂ then
+      c₂ ⟨m.val, hmn.1⟩ ⟨n.val - 1, hmn.2.2⟩ / (((n.val - 1 : ℕ) : ℝ) + 1)
     else 0) -
-    (if hm : m.1 < N₂ ∧ n.1 = 0 then
-      ∑ j : Fin N₂, (c₂ ⟨m.1, hm.1⟩ j / ((j.1 : ℝ) + 1)) * c ^ (j.1 + 1)
+    (if hm : m.val < N₂ ∧ n.val = 0 then
+      ∑ j : Fin N₂, (c₂ ⟨m.val, hm.1⟩ j / ((j.val : ℝ) + 1)) * c ^ (j.val + 1)
     else 0)
   have hP_eq : ∀ x ν : ℝ,
-      (∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1) = q₁ x + R x ν := by
+      (∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * ν ^ n.val) = q₁ x + R x ν := by
     intro x ν
     let z0 : Fin N := ⟨0, by dsimp [N]; omega⟩
     let e₁ : Fin N₁ ↪ Fin N := Fin.castLEEmb hN1.le
     let e₂ : Fin N₂ ↪ Fin N := Fin.castLEEmb hN2.le
     let e₂' : Fin N₂ ↪ Fin N :=
-      ⟨fun n ↦ ⟨n.1 + 1, by omega⟩, fun u v h ↦ Fin.ext (Nat.succ.inj (congrArg Fin.val h))⟩
-    have he1_val : ∀ m : Fin N₁, (e₁ m).1 = m.1 := fun _ ↦ rfl
-    have he2_val : ∀ m : Fin N₂, (e₂ m).1 = m.1 := fun _ ↦ rfl
-    have he2'_val : ∀ n : Fin N₂, (e₂' n).1 = n.1 + 1 := fun _ ↦ rfl
+      ⟨fun n ↦ ⟨n.val + 1, by omega⟩, fun u v h ↦ Fin.ext (Nat.succ.inj (congrArg Fin.val h))⟩
+    have he1_val : ∀ m : Fin N₁, (e₁ m).val = m.val := fun _ ↦ rfl
+    have he2_val : ∀ m : Fin N₂, (e₂ m).val = m.val := fun _ ↦ rfl
+    have he2'_val : ∀ n : Fin N₂, (e₂' n).val = n.val + 1 := fun _ ↦ rfl
     have hblk0 : (∑ m : Fin N, ∑ n : Fin N,
-        (if hm : m.1 < N₁ ∧ n.1 = 0 then c₁ ⟨m.1, hm.1⟩ else 0) * x ^ m.1 * ν ^ n.1) =
+        (if hm : m.val < N₁ ∧ n.val = 0 then c₁ ⟨m.val, hm.1⟩ else 0) * x ^ m.val * ν ^ n.val) =
         q₁ x := by
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e₁))]
       · rw [Finset.sum_map]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
         rw [Finset.sum_eq_single z0]
-        · have hm : (e₁ m).1 < N₁ ∧ z0.1 = 0 := ⟨m.isLt, rfl⟩
+        · have hm : (e₁ m).val < N₁ ∧ z0.val = 0 := ⟨m.isLt, rfl⟩
           rw [dite_eq_left hm]
           simp [he1_val, z0]
         · intro n _ hn
-          have hn0 : n.1 ≠ 0 := fun h ↦ hn (Fin.ext h)
-          have h : ¬ ((e₁ m).1 < N₁ ∧ n.1 = 0) := fun h' ↦ hn0 h'.2
+          have hn0 : n.val ≠ 0 := fun h ↦ hn (Fin.ext h)
+          have h : ¬ ((e₁ m).val < N₁ ∧ n.val = 0) := fun h' ↦ hn0 h'.2
           rw [dite_eq_right h, zero_mul, zero_mul]
         · intro hz; exact False.elim (hz (Finset.mem_univ _))
       · intro m _ hm
         refine Finset.sum_eq_zero fun n _ ↦ ?_
-        by_cases hc : m.1 < N₁ ∧ n.1 = 0
+        by_cases hc : m.val < N₁ ∧ n.val = 0
         · exfalso; apply hm
-          exact Finset.mem_map.mpr ⟨⟨m.1, hc.1⟩, Finset.mem_univ _, Fin.ext rfl⟩
+          exact Finset.mem_map.mpr ⟨⟨m.val, hc.1⟩, Finset.mem_univ _, Fin.ext rfl⟩
         · rw [dite_eq_right hc, zero_mul, zero_mul]
     have hblk1 : (∑ m : Fin N, ∑ n : Fin N,
-        (if hmn : m.1 < N₂ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂ then
-          c₂ ⟨m.1, hmn.1⟩ ⟨n.1 - 1, hmn.2.2⟩ / (((n.1 - 1 : ℕ) : ℝ) + 1)
-        else 0) * x ^ m.1 * ν ^ n.1) =
+        (if hmn : m.val < N₂ ∧ 1 ≤ n.val ∧ n.val - 1 < N₂ then
+          c₂ ⟨m.val, hmn.1⟩ ⟨n.val - 1, hmn.2.2⟩ / (((n.val - 1 : ℕ) : ℝ) + 1)
+        else 0) * x ^ m.val * ν ^ n.val) =
         ∑ m : Fin N₂, ∑ n : Fin N₂,
-          (c₂ m n / ((n.1 : ℝ) + 1)) * x ^ m.1 * ν ^ (n.1 + 1) := by
+          (c₂ m n / ((n.val : ℝ) + 1)) * x ^ m.val * ν ^ (n.val + 1) := by
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e₂))]
       · rw [Finset.sum_map]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
         rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e₂'))]
         · rw [Finset.sum_map]
           refine Finset.sum_congr rfl fun n _ ↦ ?_
-          have hmn : (e₂ m).1 < N₂ ∧ 1 ≤ (e₂' n).1 ∧ (e₂' n).1 - 1 < N₂ := by
+          have hmn : (e₂ m).val < N₂ ∧ 1 ≤ (e₂' n).val ∧ (e₂' n).val - 1 < N₂ := by
             rw [he2_val, he2'_val]; exact ⟨m.isLt, Nat.succ_pos _, by simp⟩
           rw [dite_eq_left hmn]
           simp [he2_val, he2'_val]
         · intro n _ hn
-          by_cases hc : (e₂ m).1 < N₂ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂
+          by_cases hc : (e₂ m).val < N₂ ∧ 1 ≤ n.val ∧ n.val - 1 < N₂
           · exfalso; apply hn
-            have hn1 : 1 ≤ n.1 := hc.2.1
+            have hn1 : 1 ≤ n.val := hc.2.1
             exact Finset.mem_map.mpr
-              ⟨⟨n.1 - 1, hc.2.2⟩, Finset.mem_univ _, Fin.ext (by rw [he2'_val]; dsimp; omega)⟩
+              ⟨⟨n.val - 1, hc.2.2⟩, Finset.mem_univ _, Fin.ext (by rw [he2'_val]; dsimp; omega)⟩
           · rw [dite_eq_right hc, zero_mul, zero_mul]
       · intro m _ hm
         refine Finset.sum_eq_zero fun n _ ↦ ?_
-        by_cases hc : m.1 < N₂ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂
+        by_cases hc : m.val < N₂ ∧ 1 ≤ n.val ∧ n.val - 1 < N₂
         · exfalso; apply hm
-          exact Finset.mem_map.mpr ⟨⟨m.1, hc.1⟩, Finset.mem_univ _, Fin.ext rfl⟩
+          exact Finset.mem_map.mpr ⟨⟨m.val, hc.1⟩, Finset.mem_univ _, Fin.ext rfl⟩
         · rw [dite_eq_right hc, zero_mul, zero_mul]
     have hblk2 : (∑ m : Fin N, ∑ n : Fin N,
-        (if hm : m.1 < N₂ ∧ n.1 = 0 then
-          ∑ j : Fin N₂, (c₂ ⟨m.1, hm.1⟩ j / ((j.1 : ℝ) + 1)) * c ^ (j.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1) =
+        (if hm : m.val < N₂ ∧ n.val = 0 then
+          ∑ j : Fin N₂, (c₂ ⟨m.val, hm.1⟩ j / ((j.val : ℝ) + 1)) * c ^ (j.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val) =
         ∑ m : Fin N₂, ∑ j : Fin N₂,
-          (c₂ m j / ((j.1 : ℝ) + 1)) * x ^ m.1 * c ^ (j.1 + 1) := by
+          (c₂ m j / ((j.val : ℝ) + 1)) * x ^ m.val * c ^ (j.val + 1) := by
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e₂))]
       · rw [Finset.sum_map]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
         rw [Finset.sum_eq_single z0]
-        · have hm : (e₂ m).1 < N₂ ∧ z0.1 = 0 := ⟨m.isLt, rfl⟩
+        · have hm : (e₂ m).val < N₂ ∧ z0.val = 0 := ⟨m.isLt, rfl⟩
           rw [dite_eq_left hm]
           simp only [he2_val, z0, pow_zero, mul_one, Fin.eta, Finset.sum_mul]
           exact Finset.sum_congr rfl fun j _ ↦ by ring
         · intro n _ hn
-          have hn0 : n.1 ≠ 0 := fun h ↦ hn (Fin.ext h)
-          have h : ¬ ((e₂ m).1 < N₂ ∧ n.1 = 0) := fun h' ↦ hn0 h'.2
+          have hn0 : n.val ≠ 0 := fun h ↦ hn (Fin.ext h)
+          have h : ¬ ((e₂ m).val < N₂ ∧ n.val = 0) := fun h' ↦ hn0 h'.2
           rw [dite_eq_right h, zero_mul, zero_mul]
         · intro hz; exact False.elim (hz (Finset.mem_univ _))
       · intro m _ hm
         refine Finset.sum_eq_zero fun n _ ↦ ?_
-        by_cases hc : m.1 < N₂ ∧ n.1 = 0
+        by_cases hc : m.val < N₂ ∧ n.val = 0
         · exfalso; apply hm
-          exact Finset.mem_map.mpr ⟨⟨m.1, hc.1⟩, Finset.mem_univ _, by ext; rfl⟩
+          exact Finset.mem_map.mpr ⟨⟨m.val, hc.1⟩, Finset.mem_univ _, by ext; rfl⟩
         · rw [dite_eq_right hc, zero_mul, zero_mul]
-    have hexpand : ∀ m n : Fin N, coeff m n * x ^ m.1 * ν ^ n.1 =
-        (if hm : m.1 < N₁ ∧ n.1 = 0 then c₁ ⟨m.1, hm.1⟩ else 0) * x ^ m.1 * ν ^ n.1 +
-        (if hmn : m.1 < N₂ ∧ 1 ≤ n.1 ∧ n.1 - 1 < N₂ then
-          c₂ ⟨m.1, hmn.1⟩ ⟨n.1 - 1, hmn.2.2⟩ / (((n.1 - 1 : ℕ) : ℝ) + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 -
-        (if hm : m.1 < N₂ ∧ n.1 = 0 then
-          ∑ j : Fin N₂, (c₂ ⟨m.1, hm.1⟩ j / ((j.1 : ℝ) + 1)) * c ^ (j.1 + 1)
-        else 0) * x ^ m.1 * ν ^ n.1 := fun m n ↦ by
+    have hexpand : ∀ m n : Fin N, coeff m n * x ^ m.val * ν ^ n.val =
+        (if hm : m.val < N₁ ∧ n.val = 0 then c₁ ⟨m.val, hm.1⟩ else 0) * x ^ m.val * ν ^ n.val +
+        (if hmn : m.val < N₂ ∧ 1 ≤ n.val ∧ n.val - 1 < N₂ then
+          c₂ ⟨m.val, hmn.1⟩ ⟨n.val - 1, hmn.2.2⟩ / (((n.val - 1 : ℕ) : ℝ) + 1)
+        else 0) * x ^ m.val * ν ^ n.val -
+        (if hm : m.val < N₂ ∧ n.val = 0 then
+          ∑ j : Fin N₂, (c₂ ⟨m.val, hm.1⟩ j / ((j.val : ℝ) + 1)) * c ^ (j.val + 1)
+        else 0) * x ^ m.val * ν ^ n.val := fun m n ↦ by
       dsimp only [coeff]; ring
     simp_rw [hexpand, Finset.sum_sub_distrib, Finset.sum_add_distrib, hblk0, hblk1, hblk2]
     dsimp only [R]
     simp_rw [mul_sub, Finset.sum_sub_distrib]
     ring
   refine ⟨N, coeff, fun x hx ν hν ↦ ?_⟩
-  have hP_dnu : deriv (fun η' ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * η' ^ n.1) ν =
+  have hP_dnu : deriv (fun η' ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * η' ^ n.val) ν =
       Q x ν := by
-    have heq : (fun η' ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.1 * η' ^ n.1) =
+    have heq : (fun η' ↦ ∑ m : Fin N, ∑ n : Fin N, coeff m n * x ^ m.val * η' ^ n.val) =
         fun η' ↦ q₁ x + R x η' := funext fun η' ↦ hP_eq x η'
     rw [heq]
     exact ((hR_dnu x ν).const_add (q₁ x)).deriv

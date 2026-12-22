@@ -30,6 +30,12 @@ a planar Euclidean four-point chaining benchmark on `EuclideanSpace ℝ (Fin 2)`
 - `ProbabilityTheory.dendrogramGap`, `ProbabilityTheory.singleLinkCount_eq_of_mem_Ico`,
   `ProbabilityTheory.planarFourPointSet`: merge-height gaps, cutoff persistence, and Euclidean
   four-point benchmark.
+
+## References
+
+* Julian G. Soltes, *Hyperellipsoid Density Sampling: Exploitative Sequences to Accelerate
+  High-Dimensional Numerical Optimization*, arXiv:2511.07836 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

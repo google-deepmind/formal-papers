@@ -59,6 +59,11 @@ simply connected planar open sets:
 * `Complex.isSimplyConnected_connectedComponentIn_inter_ball_witness`
 * `Complex.isJordanDomain_conj_ball_witness`
 * `Complex.exists_symmetric_upperHalfPlane_bijOn_unitBall_witness`
+
+## References
+
+* Paata Ivanisvili, *The Hayman--Wu constant is $π^2$*, arXiv:2608.12844 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

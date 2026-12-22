@@ -33,6 +33,17 @@ propositional-variable type $K$:
 - `SetRel.IsBoundedMorphism.satisfies_iff`, `SetRel.IsBoundedMorphism.preimage_truthSet`,
   `Digraph.IsBoundedMorphism.satisfies_iff`, `SetRel.IsBoundedMorphism.modalEquiv`: modal
   satisfaction invariance and modal equivalence along bounded morphisms.
+
+## References
+
+* Blackburn, de Rijke, Venema (2001), Modal Logic (Cambridge University Press) — standard
+  reference for Kripke semantics, bounded morphisms (p-morphisms), disjoint unions, and modal
+  invariance, currently missing from module docstring and annotations JSONL.
+* Chagrov, Zakharyaschev (1997), Modal Logic (Oxford University Press) — classical reference for
+  unimodal syntax and relational semantics, currently missing from module docstring and
+  annotations JSONL.
+* Martha N. Kamkuemah, J. W. Sanders, *NFT formalised*, arXiv:2310.14600 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

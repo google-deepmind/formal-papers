@@ -66,6 +66,11 @@ Gaussian noise (AWGN) channels with feedback:
   `InformationTheory.productBlockErrProb_mono_right`,
   `InformationTheory.tendsto_productBlockErrProb_atTop_one`,
   `InformationTheory.measureReal_exists_mem_pi_eq_productBlockErrProb`.
+
+## References
+
+* Sravan Kumar Ankireddy, Krishna Narayanan, Hyeji Kim, *LightCode: Light Analytical and Neural
+  Codes for Channels with Feedback*, arXiv:2403.10751 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

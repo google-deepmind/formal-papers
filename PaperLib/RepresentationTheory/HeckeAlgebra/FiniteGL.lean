@@ -8,7 +8,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 public import TauCeti.GroupTheory.Coxeter.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 public import TauCeti.GroupTheory.Perm.Coxeter
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -56,6 +57,8 @@ $\mathbb{Z}[t, t^{-1}]$).
 * J. E. Humphreys, *Reflection Groups and Coxeter Groups*, CUP (1990), Chapter 7.
 * M. Geck and G. Pfeiffer, *Characters of Finite Coxeter Groups and Iwahori–Hecke Algebras*,
   OUP (2000), Chapter 4.
+* Aritra Bhattacharya, *The monomial expansion formula for Hall-Littlewood $P$-polynomials*,
+  arXiv:2407.14652 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -617,7 +620,7 @@ theorem basisTw_repr_apply (x : FiniteGL R t n) :
   have h : ((basisTw (R := R) (n := n) t).repr : FiniteGL R t n →ₗ[R] Equiv.Perm (Fin n) →₀ R) =
       evalOne :=
     (basisTw t).ext fun w ↦ by
-      rw [LinearEquiv.coe_coe, Module.Basis.repr_self]
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.repr_self]
       change single w 1 = regularRep t n (basisTw t w) (single 1 1)
       rw [coe_basisTw, regularRep_Tw_apply_single_one]
   exact LinearMap.congr_fun h x
@@ -916,7 +919,7 @@ variable (t) in
 /-- The `R`-basis $\{T_w : w \in W_J\}$ of the parabolic subalgebra `parabolic t J`. -/
 noncomputable def parabolicBasis (J : Set (Fin (n - 1))) :
     Module.Basis ((permCoxeterSystem n).parabolic J) R (parabolic (R := R) t J) :=
-  .mk (v := fun w ↦ ⟨Tw t w.1, Tw_mem_parabolic w.2⟩)
+  .mk (v := fun w ↦ ⟨Tw t w.val, Tw_mem_parabolic w.property⟩)
     (LinearIndependent.of_comp (parabolic t J).val.toLinearMap
       (linearIndependent_Tw.comp _ Subtype.val_injective)) <| by
     refine (Submodule.map_injective_of_injective (f := (parabolic t J).val.toLinearMap)
@@ -928,20 +931,20 @@ noncomputable def parabolicBasis (J : Set (Fin (n - 1))) :
 /-- The basis vectors of `parabolicBasis t J` coerce to `Tw t w.1`. -/
 @[simp] theorem coe_parabolicBasis_apply (J : Set (Fin (n - 1)))
     (w : (permCoxeterSystem n).parabolic J) :
-    (parabolicBasis (R := R) t J w : FiniteGL R t n) = Tw t w.1 := by simp [parabolicBasis]
+    (parabolicBasis (R := R) t J w : FiniteGL R t n) = Tw t w.val := by simp [parabolicBasis]
 /-- Coordinates in `parabolicBasis t J` agree with coordinates in `basisTw t`. -/
 @[simp] theorem parabolicBasis_repr_apply (J : Set (Fin (n - 1))) (x : parabolic (R := R) t J)
     (w : (permCoxeterSystem n).parabolic J) :
-    (parabolicBasis t J).repr x w = (basisTw t).repr x w.1 := by
-  have key : Finsupp.lapply w ∘ₗ (parabolicBasis (R := R) t J).repr.toLinearMap =
-      Finsupp.lapply w.1 ∘ₗ (basisTw t).repr.toLinearMap ∘ₗ
+    (parabolicBasis t J).repr x w = (basisTw t).repr x w.val := by
+  have key : FunLike.evalLinearMap R _ w ∘ₗ (parabolicBasis (R := R) t J).repr.toLinearMap =
+      FunLike.evalLinearMap R _ w.val ∘ₗ (basisTw t).repr.toLinearMap ∘ₗ
         (parabolic (R := R) t J).val.toLinearMap :=
     (parabolicBasis t J).ext fun v ↦ by
-      have h := (basisTw (R := R) (n := n) t).repr_self v.1
+      have h := (basisTw (R := R) (n := n) t).repr_self v.val
       rw [coe_basisTw] at h
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
-        Module.Basis.repr_self, Finsupp.lapply_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-        coe_parabolicBasis_apply, h]
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+        Module.Basis.repr_self, FunLike.evalLinearMap_apply, AlgHom.toLinearMap_apply,
+        Subalgebra.coe_val, coe_parabolicBasis_apply, h]
       exact (Finsupp.single_apply_left Subtype.val_injective _ _ _).symm
   exact LinearMap.congr_fun key x
 
@@ -960,27 +963,27 @@ noncomputable def parabolicCosetEquivRight (J : Set (Fin (n - 1))) :
 theorem parabolicCosetEquivRight_apply (J : Set (Fin (n - 1)))
     (h : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u} →₀
       parabolic (R := R) t J) :
-    parabolicCosetEquivRight t J h = h.sum fun u b ↦ Tw t u.1 * (b : FiniteGL R t n) := by
+    parabolicCosetEquivRight t J h = h.sum fun u b ↦ Tw t u.val * (b : FiniteGL R t n) := by
   have key : (parabolicCosetEquivRight (R := R) t J).toLinearMap =
       Finsupp.lsum R fun u : {u : Equiv.Perm (Fin n) //
           (permCoxeterSystem n).IsMinimalCosetRep J u} ↦
-        LinearMap.mulLeft R (Tw t u.1) ∘ₗ (parabolic (R := R) t J).val.toLinearMap := by
+        LinearMap.mulLeft R (Tw t u.val) ∘ₗ (parabolic (R := R) t J).val.toLinearMap := by
     refine (Finsupp.basis fun _ ↦ parabolicBasis t J).ext fun ⟨u, v⟩ ↦ ?_
-    rw [parabolicCosetEquivRight, LinearEquiv.coe_coe, Module.Basis.equiv_apply]
-    simp [Tw_mul_Tw ((permCoxeterSystem n).length_mul_of_isMinimalCosetRep u.2 v.2)]
+    rw [parabolicCosetEquivRight, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+    simp [Tw_mul_Tw ((permCoxeterSystem n).length_mul_of_isMinimalCosetRep u.property v.property)]
   exact LinearMap.congr_fun key h
 /-- On a single minimal coset representative `u`, `parabolicCosetEquivRight` yields
 `Tw t u * b`. -/
 @[simp] theorem parabolicCosetEquivRight_single (J : Set (Fin (n - 1)))
     (u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u})
     (b : parabolic (R := R) t J) :
-    parabolicCosetEquivRight t J (Finsupp.single u b) = Tw t u.1 * (b : FiniteGL R t n) := by
+    parabolicCosetEquivRight t J (Finsupp.single u b) = Tw t u.val * (b : FiniteGL R t n) := by
   simp [parabolicCosetEquivRight_apply]
 /-- Inverse of `parabolicCosetEquivRight` on `Tw t u * b`. -/
 @[simp] theorem parabolicCosetEquivRight_symm_Tw_mul (J : Set (Fin (n - 1)))
     (u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u})
     (b : parabolic (R := R) t J) :
-    (parabolicCosetEquivRight t J).symm (Tw t u.1 * (b : FiniteGL R t n)) =
+    (parabolicCosetEquivRight t J).symm (Tw t u.val * (b : FiniteGL R t n)) =
       Finsupp.single u b := by
   rw [LinearEquiv.symm_apply_eq, parabolicCosetEquivRight_single]
 /-- `parabolicCosetEquivRight` is right-linear over `parabolic t J`. -/
@@ -1003,21 +1006,21 @@ right parabolic coset decomposition of an element of `FiniteGL R t n`. -/
 noncomputable def parabolicCoord (J : Set (Fin (n - 1)))
     (u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u}) :
     FiniteGL R t n →ₗ[R] parabolic (R := R) t J :=
-  (Finsupp.lapply u).comp (parabolicCosetEquivRight (R := R) t J).symm.toLinearMap
+  (FunLike.evalLinearMap R _ u).comp (parabolicCosetEquivRight (R := R) t J).symm.toLinearMap
 /-- `parabolicCoord` extracts `b` on `Tw t v * b` when `v = u` and `0` otherwise. -/
 @[simp] theorem parabolicCoord_Tw_mul (J : Set (Fin (n - 1)))
     (u v : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u})
     (b : parabolic (R := R) t J) :
-    parabolicCoord t J u (Tw t v.1 * (b : FiniteGL R t n)) = if v = u then b else 0 := by
-  simp [parabolicCoord, Finsupp.single_apply]
+    parabolicCoord t J u (Tw t v.val * (b : FiniteGL R t n)) = if v = u then b else 0 := by
+  simp [parabolicCoord, Finsupp.single_apply, eq_comm]
 /-- Reconstruction of any element of `FiniteGL R t n` from its parabolic coset coordinates. -/
 theorem sum_Tw_mul_parabolicCoord (J : Set (Fin (n - 1)))
     [Fintype {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u}]
     (h : FiniteGL R t n) :
     (∑ u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-      Tw t u.1 * (parabolicCoord t J u h : FiniteGL R t n)) = h := by
+      Tw t u.val * (parabolicCoord t J u h : FiniteGL R t n)) = h := by
   have hsum : (∑ u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-      Tw t u.1 * (parabolicCoord t J u h : FiniteGL R t n)) =
+      Tw t u.val * (parabolicCoord t J u h : FiniteGL R t n)) =
       parabolicCosetEquivRight t J ((parabolicCosetEquivRight t J).symm h) := by
     rw [parabolicCosetEquivRight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]; rfl
   rw [hsum, LinearEquiv.apply_symm_apply]
@@ -1029,13 +1032,13 @@ theorem parabolicCoord_unique (J : Set (Fin (n - 1)))
     (u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u}) :
     parabolicCoord t J u
         (∑ v : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-          Tw t v.1 * (c v : FiniteGL R t n)) = c u := by
+          Tw t v.val * (c v : FiniteGL R t n)) = c u := by
   have hsum : (∑ v : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-      Tw t v.1 * (c v : FiniteGL R t n)) =
+      Tw t v.val * (c v : FiniteGL R t n)) =
       parabolicCosetEquivRight t J (Finsupp.equivFunOnFinite.symm c) := by
     rw [parabolicCosetEquivRight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]; rfl
-  rw [hsum, parabolicCoord, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.symm_apply_apply, Finsupp.lapply_apply]
+  rw [hsum, parabolicCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, FunLike.evalLinearMap_apply]
   rfl
 /-- Every element of `FiniteGL R t n` decomposes uniquely as $\sum_{u \in W^J} T_u c_u$ with
 $c_u \in H_J$. -/
@@ -1045,7 +1048,7 @@ theorem existsUnique_parabolic_decomp (J : Set (Fin (n - 1)))
     ∃! c : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u} →
         parabolic (R := R) t J,
       h = ∑ u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-        Tw t u.1 * (c u : FiniteGL R t n) := by
+        Tw t u.val * (c u : FiniteGL R t n) := by
   refine ⟨fun u ↦ parabolicCoord t J u h, (sum_Tw_mul_parabolicCoord J h).symm, ?_⟩
   intro c hc; funext u; rw [hc, parabolicCoord_unique]
 
@@ -1098,8 +1101,8 @@ theorem basisTw_repr_invTwInv_eq_zero_of_not_bruhatLE {v w : Equiv.Perm (Fin n)}
       have hlift := hle.simple_mul_of_not_isLeftDescent i hnot
       rw [simple_mul_simple_cancel_left, simple_mul_simple_cancel_left] at hlift; exact h hlift
     have hc1 := ih hv1 hlen'; have hc2 := ih hv2 hlen'
-    rw [invTwInv_eq_of_isLeftDescent hi, map_smul, map_add, map_smul, Finsupp.smul_apply,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]
+    rw [invTwInv_eq_of_isLeftDescent hi, map_smul, map_add, map_smul, smul_apply,
+      add_apply, smul_apply, smul_eq_mul, smul_eq_mul]
     by_cases hvi : (permCoxeterSystem n).IsLeftDescent v i
     · rw [basisTw_repr_T_mul_of_isLeftDescent hvi, hc1, hc2]; ring
     · rw [basisTw_repr_T_mul_of_not_isLeftDescent hvi, hc1, hc2]; ring
@@ -1120,8 +1123,8 @@ theorem basisTw_repr_invTwInv_self (w : Equiv.Perm (Fin n)) :
     obtain ⟨i, hi⟩ := (permCoxeterSystem n).exists_leftDescent_of_ne_one hw
     have hlen' : (permCoxeterSystem n).length ((permCoxeterSystem n).simple i * w) = k := by
       have := (permCoxeterSystem n).isLeftDescent_iff.mp hi; omega
-    rw [invTwInv_eq_of_isLeftDescent hi, map_smul, map_add, map_smul, Finsupp.smul_apply,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul,
+    rw [invTwInv_eq_of_isLeftDescent hi, map_smul, map_add, map_smul, smul_apply,
+      add_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       basisTw_repr_T_mul_of_isLeftDescent hi, ih _ hlen', pow_succ']
     ring
 /-- Expansion of $(T_{w^{-1}})^{-1}$ supported strictly on permutations Bruhat-below $w$. -/
@@ -1129,7 +1132,7 @@ theorem invTwInv_eq_sum_bruhatLE (w : Equiv.Perm (Fin n))
     [Fintype {v : Equiv.Perm (Fin n) // (permCoxeterSystem n).BruhatLE v w}] :
     invTwInv (R := R) t w =
       ∑ v : {v : Equiv.Perm (Fin n) // (permCoxeterSystem n).BruhatLE v w},
-        (basisTw t).repr (invTwInv t w) v.1 • Tw t v.1 := by
+        (basisTw t).repr (invTwInv t w) v.val • Tw t v.val := by
   have hfull : invTwInv (R := R) t w =
       ∑ v : Equiv.Perm (Fin n), (basisTw t).repr (invTwInv t w) v • Tw t v := by
     simpa only [coe_basisTw] using ((basisTw (R := R) (n := n) t).sum_repr (invTwInv t w)).symm
@@ -1137,7 +1140,7 @@ theorem invTwInv_eq_sum_bruhatLE (w : Equiv.Perm (Fin n))
   symm
   have hsub :
       (∑ v : {v : Equiv.Perm (Fin n) // (permCoxeterSystem n).BruhatLE v w},
-        (basisTw (R := R) t).repr (invTwInv t w) v.1 • Tw t v.1) =
+        (basisTw (R := R) t).repr (invTwInv t w) v.val • Tw t v.val) =
       ∑ v ∈ Finset.univ.map (Function.Embedding.subtype _),
         (basisTw t).repr (invTwInv t w) v • Tw t v :=
     (Finset.sum_map Finset.univ (Function.Embedding.subtype _)
@@ -1154,18 +1157,18 @@ variable (t) in
 /-- The **parabolic symmetrizer** $\sum_{w \in W_J} T_w$ in `FiniteGL R t n`. -/
 noncomputable def parabolicSymm (J : Set (Fin (n - 1))) : FiniteGL R t n :=
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
-  ∑ w : (permCoxeterSystem n).parabolic J, Tw t w.1
+  ∑ w : (permCoxeterSystem n).parabolic J, Tw t w.val
 /-- Expansion of `parabolicSymm` over any `Fintype` enumeration of the parabolic subgroup. -/
 theorem parabolicSymm_eq_sum (J : Set (Fin (n - 1)))
     [Fintype ((permCoxeterSystem n).parabolic J)] :
-    parabolicSymm (R := R) t J = ∑ w : (permCoxeterSystem n).parabolic J, Tw t w.1 := by
+    parabolicSymm (R := R) t J = ∑ w : (permCoxeterSystem n).parabolic J, Tw t w.val := by
   rw [parabolicSymm, Subsingleton.elim (Fintype.ofFinite ((permCoxeterSystem n).parabolic J))
     (inferInstance : Fintype ((permCoxeterSystem n).parabolic J))]
 /-- The parabolic symmetrizer lies in `parabolic t J`. -/
 theorem parabolicSymm_mem_parabolic (J : Set (Fin (n - 1))) :
     parabolicSymm (R := R) t J ∈ parabolic t J := by
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
-  rw [parabolicSymm_eq_sum]; exact Subalgebra.sum_mem _ fun w _ ↦ Tw_mem_parabolic w.2
+  rw [parabolicSymm_eq_sum]; exact Subalgebra.sum_mem _ fun w _ ↦ Tw_mem_parabolic w.property
 variable (t n) in
 /-- The **full symmetrizer** $\mathbf{1}_0 = \sum_{w \in S_n} T_w$ of `FiniteGL R t n`. -/
 noncomputable def oneZero : FiniteGL R t n := ∑ w : Equiv.Perm (Fin n), Tw t w
@@ -1177,12 +1180,12 @@ variable (t) in
 /-- The **parabolic Poincaré polynomial** $P_J(t) = \sum_{w \in W_J} t^{\ell(w)} \in R$. -/
 noncomputable def poincarePoly (J : Set (Fin (n - 1))) : R :=
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
-  ∑ w : (permCoxeterSystem n).parabolic J, (t : R) ^ (permCoxeterSystem n).length w.1
+  ∑ w : (permCoxeterSystem n).parabolic J, (t : R) ^ (permCoxeterSystem n).length w.val
 /-- Expansion of `poincarePoly` over any `Fintype` enumeration of the parabolic subgroup. -/
 theorem poincarePoly_eq_sum (J : Set (Fin (n - 1)))
     [Fintype ((permCoxeterSystem n).parabolic J)] :
     poincarePoly (R := R) t J =
-      ∑ w : (permCoxeterSystem n).parabolic J, (t : R) ^ (permCoxeterSystem n).length w.1 := by
+      ∑ w : (permCoxeterSystem n).parabolic J, (t : R) ^ (permCoxeterSystem n).length w.val := by
   rw [poincarePoly, Subsingleton.elim (Fintype.ofFinite ((permCoxeterSystem n).parabolic J))
     (inferInstance : Fintype ((permCoxeterSystem n).parabolic J))]
 variable (t n) in
@@ -1201,11 +1204,11 @@ theorem basisTw_repr_parabolicSymm_of_mem {J : Set (Fin (n - 1))} {w : Equiv.Per
     (basisTw (R := R) t).repr (parabolicSymm t J) w = 1 := by
   classical
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
-  rw [parabolicSymm_eq_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply,
+  rw [parabolicSymm_eq_sum, map_sum, FunLike.coe_sum, Finset.sum_apply,
     Finset.sum_eq_single (⟨w, hw⟩ : (permCoxeterSystem n).parabolic J)]
   · rw [← coe_basisTw, Module.Basis.repr_self_apply]; simp
   · intro v _ hv
-    have hne : v.1 ≠ w := fun h ↦ hv (Subtype.ext h)
+    have hne : v.val ≠ w := fun h ↦ hv (Subtype.ext h)
     rw [← coe_basisTw, Module.Basis.repr_self_apply]; simp [hne]
   · simp
 /-- Basis coordinate of `parabolicSymm t J` at `w ∉ W_J` is `0`. -/
@@ -1214,15 +1217,15 @@ theorem basisTw_repr_parabolicSymm_of_notMem {J : Set (Fin (n - 1))} {w : Equiv.
     (basisTw (R := R) t).repr (parabolicSymm t J) w = 0 := by
   classical
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
-  rw [parabolicSymm_eq_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+  rw [parabolicSymm_eq_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_eq_zero fun v _ ↦ ?_
-  have hne : v.1 ≠ w := fun h ↦ hw (h ▸ v.2)
+  have hne : v.val ≠ w := fun h ↦ hw (h ▸ v.property)
   rw [← coe_basisTw, Module.Basis.repr_self_apply]; simp [hne]
 /-- Left multiplication of `parabolicSymm t J` by a parabolic generator `T t i` scales by `t`. -/
 theorem T_mul_parabolicSymm {J : Set (Fin (n - 1))} {i : Fin (n - 1)} (hi : i ∈ J) :
     T (R := R) t i * parabolicSymm t J = (t : R) • parabolicSymm t J := by
   refine (basisTw t).repr.injective ?_; ext w
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [map_smul, smul_apply, smul_eq_mul]
   have hmem : (permCoxeterSystem n).simple i * w ∈ (permCoxeterSystem n).parabolic J ↔
       w ∈ (permCoxeterSystem n).parabolic J :=
     ⟨fun h ↦ by
@@ -1244,7 +1247,7 @@ theorem T_mul_parabolicSymm {J : Set (Fin (n - 1))} {i : Fin (n - 1)} (hi : i �
 theorem parabolicSymm_mul_T {J : Set (Fin (n - 1))} {i : Fin (n - 1)} (hi : i ∈ J) :
     parabolicSymm (R := R) t J * T t i = (t : R) • parabolicSymm t J := by
   refine (basisTw t).repr.injective ?_; ext w
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [map_smul, smul_apply, smul_eq_mul]
   have hmem : w * (permCoxeterSystem n).simple i ∈ (permCoxeterSystem n).parabolic J ↔
       w ∈ (permCoxeterSystem n).parabolic J :=
     ⟨fun h ↦ by
@@ -1335,7 +1338,7 @@ theorem parabolicSymm_mul_parabolicSymm (J : Set (Fin (n - 1))) :
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
   conv_lhs => lhs; rw [parabolicSymm_eq_sum]
   rw [poincarePoly_eq_sum, Finset.sum_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun w _ ↦ Tw_mul_parabolicSymm w.2
+  refine Finset.sum_congr rfl fun w _ ↦ Tw_mul_parabolicSymm w.property
 /-- Quasi-idempotence of the full symmetrizer: $\mathbf{1}_0^2 = P_{S_n}(t) \mathbf{1}_0$. -/
 theorem oneZero_mul_oneZero :
     oneZero (R := R) t n * oneZero t n = poincarePolyUniv t n • oneZero t n := by
@@ -1347,20 +1350,20 @@ theorem oneZero_eq_sum_mul_parabolicSymm (J : Set (Fin (n - 1)))
     [Fintype {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u}] :
     oneZero (R := R) t n =
       (∑ u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-        Tw t u.1) * parabolicSymm t J := by
+        Tw t u.val) * parabolicSymm t J := by
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
   rw [oneZero, parabolicSymm_eq_sum, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine (Fintype.sum_equiv ((permCoxeterSystem n).minimalCosetRepProdParabolicEquiv J) _ _
     fun p ↦ ?_).symm
   simp only [minimalCosetRepProdParabolicEquiv_apply]
-  exact Tw_mul_Tw ((permCoxeterSystem n).length_mul_of_isMinimalCosetRep p.1.2 p.2.2)
+  exact Tw_mul_Tw ((permCoxeterSystem n).length_mul_of_isMinimalCosetRep p.1.property p.2.property)
 /-- Multiplying the full symmetrizer on the left by `parabolicSymm t J` scales by
 `poincarePoly t J`. -/
 theorem parabolicSymm_mul_oneZero (J : Set (Fin (n - 1))) :
     parabolicSymm (R := R) t J * oneZero t n = poincarePoly t J • oneZero t n := by
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
   rw [parabolicSymm_eq_sum, poincarePoly_eq_sum, Finset.sum_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun w _ ↦ Tw_mul_oneZero w.1
+  refine Finset.sum_congr rfl fun w _ ↦ Tw_mul_oneZero w.val
 variable (t n) in
 /-- The **index character** (trivial one-dimensional representation) of `FiniteGL R t n`, sending
 every generator $T_i$ to $t \in R$. -/

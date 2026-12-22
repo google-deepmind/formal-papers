@@ -235,13 +235,13 @@ theorem isPreconnected_sdiff_bd_of_isOpen (hS : IsClosedDiscSpace S) {O : Set S}
     have hP_open : IsOpen (φ ⁻¹' O) := hO.preimage φ.continuous
     rw [isOpen_induced_iff] at hP_open
     obtain ⟨W, hW_open, hW_eq⟩ := hP_open
-    have hcW : c.1 ∈ W := by
+    have hcW : c.val ∈ W := by
       have : c ∈ Subtype.val ⁻¹' W := by rwa [hW_eq]
       exact this
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hW_open c.1 hcW
-    let B : Set ClosedUnitDisc := Subtype.val ⁻¹' Metric.ball c.1 δ
-    have hB_open : IsOpen B := Metric.isOpen_ball.preimage continuous_subtype_val
-    let U_open : Set EuclideanPlane := Metric.ball c.1 δ ∩ OpenUnitDisc
+    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hW_open c.val hcW
+    let B : Set ClosedUnitDisc := Subtype.val ⁻¹' Metric.ball c.val δ
+    have hB_open : IsOpen B := Metric.isOpen_ball.preimage continuous_subtypeVal
+    let U_open : Set EuclideanPlane := Metric.ball c.val δ ∩ OpenUnitDisc
     have hU_sub : U_open ⊆ ClosedUnitDisc :=
       fun y hy => Metric.ball_subset_closedBall hy.2
     let B_int : Set ClosedUnitDisc := Subtype.val ⁻¹' U_open
@@ -255,8 +255,8 @@ theorem isPreconnected_sdiff_bd_of_isOpen (hS : IsClosedDiscSpace S) {O : Set S}
       constructor
       · rintro ⟨⟨y, hy, rfl⟩, hq_bd⟩
         refine ⟨y, ⟨hy, ?_⟩, rfl⟩
-        have hle : ‖y.1‖ ≤ 1 := mem_closedBall_zero_iff.mp y.2
-        have hne : ‖y.1‖ ≠ 1 := by
+        have hle : ‖y.val‖ ≤ 1 := mem_closedBall_zero_iff.mp y.property
+        have hne : ‖y.val‖ ≠ 1 := by
           intro h1
           apply hq_bd
           rw [← hbd_img]
@@ -268,13 +268,13 @@ theorem isPreconnected_sdiff_bd_of_isOpen (hS : IsClosedDiscSpace S) {O : Set S}
         rintro ⟨z, hz, hφz⟩
         have hzy : z = y := φ.injective hφz
         subst hzy
-        have h1 : ‖z.1‖ < 1 := by simpa [OpenUnitDisc] using hy2
-        have h2 : ‖z.1‖ = 1 := by simpa [UnitCircle] using hz
+        have h1 : ‖z.val‖ < 1 := by simpa [OpenUnitDisc] using hy2
+        have h2 : ‖z.val‖ = 1 := by simpa [UnitCircle] using hz
         linarith
     refine ⟨φ '' B, φ.isOpenMap _ hB_open, ⟨c, Metric.mem_ball_self hδ, φ.apply_symm_apply x⟩,
       ?_, ?_⟩
     · rintro _ ⟨y, hy, rfl⟩
-      have hyW : y.1 ∈ W := hball hy
+      have hyW : y.val ∈ W := hball hy
       have hyP : y ∈ φ ⁻¹' O := by rw [← hW_eq]; exact hyW
       exact hyP
     · rw [hZ_diff]

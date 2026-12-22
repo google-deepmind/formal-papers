@@ -45,6 +45,11 @@ geodesic and tree-like metric spaces.
   `isometry_rotateRay`, `isFixedPt_rotateRay_origin`, `fixedPoints_rotateRay_eq_singleton`,
   `not_exists_dist_rotateRay_le`, `not_contractingWith_rotateRay`, `combo_rotateRay_half`,
   `dist_combo_rotateRay_half_le`, and `not_exists_injective_map_combo`.
+
+## References
+
+* Christof Schötz, *Variance Inequalities for Transformed Fréchet Means in Hadamard Spaces*,
+  arXiv:2310.13668 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,7 +229,7 @@ private theorem isFixedPt_of_takahashiAvg_contraction (W : TakahashiConvexStruct
     {t : unitInterval} {c : ℝ} (hc₁ : c < 1)
     (hbound : ∀ x y : X, dist (W.combo x (T x) t) (W.combo y (T y) t) ≤ c * dist x y)
     {p : X} (hp : IsFixedPt (takahashiAvg W T t) p) : IsFixedPt T p := by
-  rcases lt_or_eq_of_le t.2.2 with ht | ht
+  rcases lt_or_eq_of_le t.property.2 with ht | ht
   · exact (isFixedPt_takahashiAvg_iff W ht).mp hp
   · have ht1 : t = 1 := Subtype.ext ht
     have hle : dist p (T p) ≤ c * dist p (T p) := by
@@ -351,8 +356,8 @@ def ofNormedSpace (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] :
     calc ‖(t : ℝ) • (u - x) + (1 - (t : ℝ)) • (u - y)‖
         ≤ ‖(t : ℝ) • (u - x)‖ + ‖(1 - (t : ℝ)) • (u - y)‖ := norm_add_le _ _
       _ = (t : ℝ) * ‖u - x‖ + (1 - (t : ℝ)) * ‖u - y‖ := by
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg t.2.1,
-          Real.norm_of_nonneg (sub_nonneg.mpr t.2.2)]
+        rw [norm_smul, norm_smul, Real.norm_of_nonneg t.property.1,
+          Real.norm_of_nonneg (sub_nonneg.mpr t.property.2)]
 
 @[simp, grind =] theorem ofNormedSpace_combo (E : Type*) [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] (x y : E) (t : unitInterval) :
@@ -364,7 +369,8 @@ def ofConvex {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {C : Set E} (hC : Convex ℝ C) : TakahashiConvexStructure C where
   combo x y t :=
     ⟨(t : ℝ) • (x : E) + (1 - (t : ℝ)) • (y : E),
-      hC x.2 y.2 t.2.1 (sub_nonneg.mpr t.2.2) (add_sub_cancel (t : ℝ) 1)⟩
+      hC x.property y.property t.property.1 (sub_nonneg.mpr t.property.2) (add_sub_cancel
+          (t : ℝ) 1)⟩
   continuous_combo := by fun_prop
   dist_combo_le u x y t := (ofNormedSpace E).dist_combo_le (u : E) (x : E) (y : E) t
 
@@ -653,7 +659,7 @@ private theorem toVec_geodesicCombo (x y : MetricTripod) (t : unitInterval) (i :
     toVec (geodesicCombo x y t) i =
       max 0 ((t : ℝ) * (2 * toVec x i - x.radius) +
         (1 - (t : ℝ)) * (2 * toVec y i - y.radius)) := by
-  have ht₀ : 0 ≤ (t : ℝ) := t.2.1; have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  have ht₀ : 0 ≤ (t : ℝ) := t.property.1; have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   have hmk : ∀ (a : Fin 3) (r : ℝ), 0 ≤ r → toVec (mkRay a r) i = max 0 (if i = a then r else -r) :=
     fun a r hr ↦ by rw [toVec_mkRay a hr]; split_ifs <;>
       [exact (max_eq_right hr).symm; exact (max_eq_left (by linarith)).symm]
@@ -720,7 +726,7 @@ private theorem dist_mkRay_same_arm_le (u : MetricTripod) (a : Fin 3) {r s : ℝ
     (hr : 0 ≤ r) (hs : 0 ≤ s) (t : unitInterval) :
     dist u (mkRay a ((t : ℝ) * r + (1 - (t : ℝ)) * s)) ≤
       (t : ℝ) * dist u (mkRay a r) + (1 - (t : ℝ)) * dist u (mkRay a s) := by
-  have ht₀ : 0 ≤ (t : ℝ) := t.2.1; have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  have ht₀ : 0 ≤ (t : ℝ) := t.property.1; have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   rw [dist_mkRay_eq u a (by nlinarith), dist_mkRay_eq u a hr, dist_mkRay_eq u a hs]
   cases u with
   | origin => exact le_rfl
@@ -740,7 +746,7 @@ private theorem dist_mkRay_diff_arm_le (u : MetricTripod) {a b : Fin 3} (hab : a
     (hp : 0 ≤ (t : ℝ) * r - (1 - (t : ℝ)) * s) :
     dist u (mkRay a ((t : ℝ) * r - (1 - (t : ℝ)) * s)) ≤
       (t : ℝ) * dist u (ray a r hr) + (1 - (t : ℝ)) * dist u (ray b s hs) := by
-  have ht₀ : 0 ≤ (t : ℝ) := t.2.1; have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  have ht₀ : 0 ≤ (t : ℝ) := t.property.1; have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   rw [dist_mkRay_eq u a hp]
   cases u with
   | origin => simp only [dist_origin_ray]; nlinarith

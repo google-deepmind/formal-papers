@@ -18,6 +18,11 @@ Half-plane Blaschke sequences `Complex.IsHalfPlaneBlaschkeSeq`, normalized Blasc
 (1 - s) / (1 + s)` matching `rightHalfPlaneCayleyInv 0 1`), local uniform convergence and
 zero-locus realization in `Complex.HalfPlaneH2Space`, single-zero Blaschke division, Blaschke
 zero necessity, and non-Blaschke criteria on arithmetic sequences and subsets of `ℕ`.
+
+## References
+
+* I. Chalendar, J.R. Partington, *Boundedness and compactness of weighted composition operators
+  and monomial operators*, arXiv:2212.02172 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +319,7 @@ theorem hasProdLocallyUniformlyOn_halfPlaneBlaschkeFactor {ι : Type*} {z : ι �
     fun K hK_sub hK_comp ↦ ?_
   by_cases hKe : K = ∅
   · subst hKe; rw [hasProdUniformlyOn_iff_tendstoUniformlyOn]; exact tendstoUniformlyOn_empty
-  · obtain ⟨s₀, hs₀, hmax⟩ := hK_comp.exists_isMaxOn (Set.nonempty_iff_ne_empty.mpr hKe)
+  · obtain ⟨s₀, hs₀, hmax⟩ := hK_comp.exists_isMaxOn (Set.ne_empty_iff_nonempty.mp hKe)
       ((analyticOnNhd_rightHalfPlaneCayleyInv zero_lt_one).continuousOn.mono
         fun s hs ↦ mem_openRightHalfPlane_iff.mp (hK_sub hs)).norm
     let r : ℝ := ‖rightHalfPlaneCayleyInv 0 1 s₀‖
@@ -382,7 +387,7 @@ theorem norm_halfPlaneBlaschkeProduct_le_one {ι : Type*} {z : ι → ℂ}
   let w : ball (0 : ℂ) 1 := ⟨rightHalfPlaneCayleyInv 0 1 s, mem_ball_zero_iff.mpr
     (norm_rightHalfPlaneCayleyInv_lt_one zero_lt_one (mem_openRightHalfPlane_iff.mp hs))⟩
   simpa [coe_blaschkeSeqHInfty_apply] using
-    (BoundedContinuousFunction.norm_coe_le_norm (blaschkeSeqHInfty 1 ha).1 w).trans
+    (BoundedContinuousFunction.norm_coe_le_norm (blaschkeSeqHInfty 1 ha).val w).trans
       (norm_blaschkeSeqHInfty_le_one 1 ha)
 
 /-- Exact interior zero locus of `halfPlaneBlaschkeProduct z`: for `s ∈ openRightHalfPlane`,
@@ -522,7 +527,7 @@ theorem exists_div_blaschkeFactor (F : HalfPlaneH2Space) {α : ℂ}
       have h1 : ⟪(reproducingKernel s₀ : Lp ℂ 2 imagAxisMeasure),
           gLp - HalfPlaneH2Space.starProjection gLp⟫_ℂ = 0 := by
         rw [← inner_conj_symm,
-          Submodule.starProjection_inner_eq_zero gLp _ (reproducingKernel s₀).2, map_zero]
+          Submodule.starProjection_inner_eq_zero gLp _ (reproducingKernel s₀).property, map_zero]
       rw [inner_sub_right, sub_eq_zero] at h1
       change ⟪(reproducingKernel s₀ : Lp ℂ 2 imagAxisMeasure), (H : Lp ℂ 2 imagAxisMeasure)⟫_ℂ = _
       rw [show (H : Lp ℂ 2 imagAxisMeasure) = HalfPlaneH2Space.starProjection gLp from
@@ -717,7 +722,7 @@ theorem not_isHalfPlaneBlaschkeSeq_of_subset {S : Set ℕ}
     ¬ IsHalfPlaneBlaschkeSeq (fun n : S ↦ (((n : ℕ) : ℝ) + 1 / 2 : ℂ)) := fun hz ↦
   hS (by
     simpa [← mul_assoc] using (Summable.of_nonneg_of_le (fun _ ↦ by positivity)
-      (fun n : S ↦ inv_nat_add_one_le_blaschke_term n.1) hz.summable).mul_left 4)
+      (fun n : S ↦ inv_nat_add_one_le_blaschke_term n.val) hz.summable).mul_left 4)
 
 /-- The arithmetic sequence `n ↦ n + 1 / 2` in `openRightHalfPlane` is not a half-plane
 Blaschke sequence. -/

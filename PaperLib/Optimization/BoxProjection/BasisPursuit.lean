@@ -38,6 +38,12 @@ in `EuclideanSpace ℝ n`.
   `Optimization.exists_feasible_not_isNonnegBasisPursuitKKT_fin3`,
   `Optimization.exists_isBoxWeightedLassoMin_and_not_zero_fin2`: nondegenerate separation witnesses
   in `EuclideanSpace ℝ (Fin 2)` and `EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Ole Løseth Elvetun, Bjørn Fredrik Nielsen, *Box constraints and weighted sparsity
+  regularization for identifying sources in elliptic PDEs*, arXiv:2206.06069 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

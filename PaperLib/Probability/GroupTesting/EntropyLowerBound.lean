@@ -40,6 +40,11 @@ priors $\mathcal{D}$ on $2^V$, using only standard Lean axioms:
 - `ProbabilityTheory.uniform_fano_hypergraphExpectedCost_lower_bound`
 - `ProbabilityTheory.exists_counterexample_naive_entropy_lower_bound`
 - `ProbabilityTheory.exists_unbounded_gap_naive_entropy_lower_bound`
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,17 +204,17 @@ theorem pmfEntropyBase_le_hypergraphExpectedCost_of_error_zero (𝒟 : PMF (Fins
   classical
   have heval : ∀ e : Finset V, 𝒟 e ≠ 0 → hypergraphEval T e = e :=
     (hypergraphErrorProb_eq_zero_iff 𝒟 T).mp h0
-  let f : 𝒟.support → (Finset V → Bool) := fun e ↦ groupOracle (edgeIndicator e.1)
+  let f : 𝒟.support → (Finset V → Bool) := fun e ↦ groupOracle (edgeIndicator e.val)
   have hinj : Function.Injective fun e : 𝒟.support ↦ T.eval (f e) := by
     intro e₁ e₂ heq
     dsimp only at heq
     apply Subtype.ext
-    have h1 : T.eval (f e₁) = e₁.1 := by
-      rw [show f e₁ = groupOracle (edgeIndicator e₁.1) from rfl, ← hypergraphEval_def]
-      exact heval e₁.1 ((𝒟.mem_support_iff e₁.1).mp e₁.2)
-    have h2 : T.eval (f e₂) = e₂.1 := by
-      rw [show f e₂ = groupOracle (edgeIndicator e₂.1) from rfl, ← hypergraphEval_def]
-      exact heval e₂.1 ((𝒟.mem_support_iff e₂.1).mp e₂.2)
+    have h1 : T.eval (f e₁) = e₁.val := by
+      rw [show f e₁ = groupOracle (edgeIndicator e₁.val) from rfl, ← hypergraphEval_def]
+      exact heval e₁.val ((𝒟.mem_support_iff e₁.val).mp e₁.property)
+    have h2 : T.eval (f e₂) = e₂.val := by
+      rw [show f e₂ = groupOracle (edgeIndicator e₂.val) from rfl, ← hypergraphEval_def]
+      exact heval e₂.val ((𝒟.mem_support_iff e₂.val).mp e₂.property)
     rw [← h1, ← h2, heq]
   have hpf : InformationTheory.IsPrefixFreeCode (fun e : 𝒟.support ↦ T.trace (f e)) :=
     QueryComplexity.DTree.trace_isPrefixFreeCode_of_eval_injective T f hinj
@@ -224,8 +229,8 @@ theorem pmfEntropyBase_le_hypergraphExpectedCost_of_error_zero (𝒟 : PMF (Fins
     simp [h𝒟0]
   rw [← Finset.sum_subset (Finset.subset_univ s) fun e _ he ↦ hs e he, ← Finset.sum_coe_sort s]
   let eqv : ↥𝒟.support ≃ ↥s :=
-    { toFun := fun e ↦ ⟨e.1, Set.mem_toFinset.mpr e.2⟩
-      invFun := fun e ↦ ⟨e.1, Set.mem_toFinset.mp e.2⟩
+    { toFun := fun e ↦ ⟨e.val, Set.mem_toFinset.mpr e.property⟩
+      invFun := fun e ↦ ⟨e.val, Set.mem_toFinset.mp e.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← eqv.sum_comp]

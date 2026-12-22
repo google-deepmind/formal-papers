@@ -69,7 +69,7 @@ theorem LieSandwich.exists_gleasonNorm_conj_le {seq : ApproxSeq} {M : LieQuotien
     obtain ⟨hw_bd, hw_G₀, hwWL⟩ := hW_out (UltraGroup.mk wn) hwn
     let gk : M.liftSubgroup := ⟨⟨UltraGroup.mk kn, hk_bd⟩, hk_G₀⟩
     let gw : M.liftSubgroup := ⟨⟨UltraGroup.mk wn, hw_bd⟩, hw_G₀⟩
-    have hmem : (gk * gw * gk⁻¹).1.1 ∈ ultraSet S.B := by
+    have hmem : (gk * gw * gk⁻¹).val.val ∈ ultraSet S.B := by
       refine S.mem_ultraSet_B_of_mem_Uin (gk * gw * gk⁻¹) ?_
       rw [map_mul, map_mul, map_inv]
       exact interior_subset (hKW _ hkKL _ hwWL)
@@ -144,7 +144,7 @@ theorem LieSandwich.exists_gleasonNorm_commutator_le {seq : ApproxSeq} {M : LieQ
     hf_props.mono fun n ⟨_, _, hfs, _⟩ x hx ↦
       finRightConv_eq_zero_of_not_mem _ _ hfs hfs (by rwa [← pow_add])
   have hΨ_equi : ∀ ε : ℝ, 0 < ε → ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)),
-      W ∈ 𝓝 (1 : M.L) ∧ (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+      W ∈ 𝓝 (1 : M.L) ∧ (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, ∀ z ∈ Z n,
         |Ψ n (x * z) - Ψ n x| ≤ ε) := fun ε hε ↦ by
     obtain ⟨W, Z, hW, hZin, hZbd⟩ := hφ_equi (ε / C₂) (by positivity)
@@ -215,13 +215,13 @@ theorem LieSandwich.exists_gleasonNorm_commutator_le {seq : ApproxSeq} {M : LieQ
     obtain ⟨hz_bd, hz_G₀, -⟩ := S.mem_Uout_pow_of_mem_ultraSet_B_pow 2 _ hzn2
     let gz : M.liftSubgroup := ⟨⟨UltraGroup.mk zn, hz_bd⟩, hz_G₀⟩
     have hgz_ne1 : M.projL gz ≠ 1 := fun h1 ↦ by
-      have hm : gz.1.1 ∈ ultraSet S.B :=
+      have hm : gz.val.val ∈ ultraSet S.B :=
         S.mem_ultraSet_B_of_mem_Uin gz (h1 ▸ mem_of_mem_nhds S.Uin_mem_nhds)
       obtain ⟨n, hB, hnotB⟩ := (hm.and hzn_not).exists
       exact hnotB hB
     have hstab : M.projL gz ∈ leftStabilizer Ψ_lim := fun y ↦ by
       obtain ⟨gy, hgy⟩ := M.projL_surjective y
-      obtain ⟨xy, hxy⟩ := UltraGroup.mk_surjective gy.1.1
+      obtain ⟨xy, hxy⟩ := UltraGroup.mk_surjective gy.val.val
       refine eq_of_abs_sub_le_all fun ε hε ↦ ?_
       obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
       have hdiff_ev : ∀ᶠ n in (ultraFilter : Filter ℕ),
@@ -236,7 +236,7 @@ theorem LieSandwich.exists_gleasonNorm_commutator_le {seq : ApproxSeq} {M : LieQ
         exact le_of_lt (lt_of_le_of_lt (abs_left_translate_sub_le hΨb (zn n) (xy n))
           (lt_trans hlt hinv))
       have hlim1 := hΨlim_conv (gz⁻¹ * gy) (fun n ↦ (zn n)⁻¹ * xy n) (by
-        change (UltraGroup.mk zn)⁻¹ * UltraGroup.mk xy = gz.1.1⁻¹ * gy.1.1; rw [hxy])
+        change (UltraGroup.mk zn)⁻¹ * UltraGroup.mk xy = gz.val.val⁻¹ * gy.val.val; rw [hxy])
       rw [map_mul, map_inv, hgy] at hlim1
       have hlim2 := hΨlim_conv gy xy hxy
       rw [hgy] at hlim2
@@ -556,27 +556,27 @@ theorem normal_gleasonCoreIn {B : Set G} {hBinv : B⁻¹ = B} {δ C ρ : ℝ}
       have h1 := hconjB k⁻¹ hkinvB (k * h * k⁻¹) hh
       simpa [mul_assoc] using h1
   refine ⟨fun n hn g ↦ ?_⟩
-  exact (Subgroup.mem_normalizer_iff.mp (hsub g.2) n.1).mp hn
+  exact (Subgroup.mem_normalizer_iff.mp (hsub g.property) n.val).mp hn
 
 /-- Quotient Gleason norm on `gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ`. -/
 noncomputable def quotGleasonNorm (B : Set G) (hBinv : B⁻¹ = B) (ρ : ℝ)
     (q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) : ℝ :=
-  Quotient.liftOn' q (fun g ↦ gleasonNorm B g.1) fun g₁ g₂ hrel ↦ by
-    have hmem : (g₁.1)⁻¹ * g₂.1 ∈ gleasonZeroSubgroup B hBinv :=
+  Quotient.liftOn' q (fun g ↦ gleasonNorm B g.val) fun g₁ g₂ hrel ↦ by
+    have hmem : (g₁.val)⁻¹ * g₂.val ∈ gleasonZeroSubgroup B hBinv :=
       Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)
-    have heq : g₂.1 = g₁.1 * ((g₁.1)⁻¹ * g₂.1) := (mul_inv_cancel_left g₁.1 g₂.1).symm
-    calc gleasonNorm B g₁.1 = gleasonNorm B (g₁.1 * ((g₁.1)⁻¹ * g₂.1)) :=
+    have heq : g₂.val = g₁.val * ((g₁.val)⁻¹ * g₂.val) := (mul_inv_cancel_left g₁.val g₂.val).symm
+    calc gleasonNorm B g₁.val = gleasonNorm B (g₁.val * ((g₁.val)⁻¹ * g₂.val)) :=
           (gleasonNorm_mul_zero_right hmem).symm
-      _ = gleasonNorm B g₂.1 := by rw [← heq]
+      _ = gleasonNorm B g₂.val := by rw [← heq]
 
 @[simp] theorem quotGleasonNorm_mk {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     (g : gleasonBallSubgroup B ρ) :
-    quotGleasonNorm B hBinv ρ (QuotientGroup.mk g) = gleasonNorm B g.1 := rfl
+    quotGleasonNorm B hBinv ρ (QuotientGroup.mk g) = gleasonNorm B g.val := rfl
 
 theorem quotGleasonNorm_nonneg {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     (q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) :
     0 ≤ quotGleasonNorm B hBinv ρ q :=
-  Quotient.inductionOn' q fun g ↦ gleasonNorm_nonneg B g.1
+  Quotient.inductionOn q fun g ↦ gleasonNorm_nonneg B g.val
 
 theorem quotGleasonNorm_one {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     [(gleasonCoreIn B hBinv ρ).Normal] :
@@ -587,38 +587,38 @@ theorem quotGleasonNorm_inv {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     [(gleasonCoreIn B hBinv ρ).Normal]
     (q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) :
     quotGleasonNorm B hBinv ρ q⁻¹ = quotGleasonNorm B hBinv ρ q :=
-  Quotient.inductionOn' q fun g ↦ gleasonNorm_inv hBinv g.1
+  Quotient.inductionOn q fun g ↦ gleasonNorm_inv hBinv g.val
 
 theorem quotGleasonNorm_mul_le {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     [(gleasonCoreIn B hBinv ρ).Normal]
     (q₁ q₂ : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) :
     quotGleasonNorm B hBinv ρ (q₁ * q₂) ≤
       quotGleasonNorm B hBinv ρ q₁ + quotGleasonNorm B hBinv ρ q₂ :=
-  Quotient.inductionOn₂' q₁ q₂ fun g₁ g₂ ↦ gleasonNorm_mul_le B g₁.1 g₂.1
+  Quotient.inductionOn₂ q₁ q₂ fun g₁ g₂ ↦ gleasonNorm_mul_le B g₁.val g₂.val
 
 theorem quotGleasonNorm_pow_le {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     [(gleasonCoreIn B hBinv ρ).Normal]
     (q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) (k : ℕ) :
     quotGleasonNorm B hBinv ρ (q ^ k) ≤ (k : ℝ) * quotGleasonNorm B hBinv ρ q :=
-  Quotient.inductionOn' q fun g ↦ by
+  Quotient.inductionOn q fun g ↦ by
     change quotGleasonNorm B hBinv ρ (QuotientGroup.mk (g ^ k)) ≤ _
     rw [quotGleasonNorm_mk, quotGleasonNorm_mk]
-    simpa using gleasonNorm_pow_le B g.1 k
+    simpa using gleasonNorm_pow_le B g.val k
 
 theorem quotGleasonNorm_zpow_le {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     [(gleasonCoreIn B hBinv ρ).Normal]
     (q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) (k : ℤ) :
     quotGleasonNorm B hBinv ρ (q ^ k) ≤ |(k : ℝ)| * quotGleasonNorm B hBinv ρ q :=
-  Quotient.inductionOn' q fun g ↦ by
+  Quotient.inductionOn q fun g ↦ by
     change quotGleasonNorm B hBinv ρ (QuotientGroup.mk (g ^ k)) ≤ _
     rw [quotGleasonNorm_mk, quotGleasonNorm_mk]
-    simpa using gleasonNorm_zpow_le hBinv g.1 k
+    simpa using gleasonNorm_zpow_le hBinv g.val k
 
 theorem quotGleasonNorm_eq_zero_iff {B : Set G} {hBinv : B⁻¹ = B} {ρ : ℝ}
     [(gleasonCoreIn B hBinv ρ).Normal]
     (q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ) :
     quotGleasonNorm B hBinv ρ q = 0 ↔ q = 1 :=
-  Quotient.inductionOn' q fun g ↦ by
+  Quotient.inductionOn q fun g ↦ by
     rw [quotGleasonNorm_mk, QuotientGroup.eq_one_iff]
     rfl
 

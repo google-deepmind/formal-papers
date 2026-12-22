@@ -45,6 +45,11 @@ estimates via Vaaler's method:
 - `CircleMethod.abs_sum_mul_sawtooth_le_vaaler`, `CircleMethod.norm_sum_filter_mem_Ioc_le_vaaler`,
   `CircleMethod.norm_sum_filter_prod_mem_Ioc_le_vaaler`: weighted sawtooth sum bound and additive
   and multiplicative interval separation bounds.
+
+## References
+
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

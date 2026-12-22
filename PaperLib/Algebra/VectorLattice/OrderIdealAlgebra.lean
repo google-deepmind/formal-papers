@@ -37,6 +37,11 @@ complete real vector lattice `E`:
   `VectorLattice.principalOrderIdealCommRing`, `VectorLattice.principalOrderIdealAlgebra`,
   `VectorLattice.isFAlgebra_principalOrderIdeal`,
   `VectorLattice.isSemiprimeFAlgebra_principalOrderIdeal`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -714,15 +719,16 @@ multiplication `idealMul e`. -/
 noncomputable def principalOrderIdealCommRing {e : E} (he : 0 ≤ e) :
     CommRing (principalOrderIdeal e) :=
   { RieszSubspace.instAddCommGroupCoe (principalOrderIdeal e) with
-    mul := fun x y ↦ ⟨idealMul e x.1 y.1, idealMul_mem_principalOrderIdeal he x.2 y.2⟩
-    left_distrib := fun a b c ↦ Subtype.ext (idealMul_add_right he a.2 b.2 c.2)
-    right_distrib := fun a b c ↦ Subtype.ext (idealMul_add_left he a.2 b.2 c.2)
-    zero_mul := fun a ↦ Subtype.ext (idealMul_zero_left he a.2)
-    mul_zero := fun a ↦ Subtype.ext (idealMul_zero_right he a.2)
-    mul_assoc := fun a b c ↦ Subtype.ext (idealMul_assoc he a.2 b.2 c.2)
+    mul := fun x y ↦ ⟨idealMul e x.val y.val, idealMul_mem_principalOrderIdeal he x.property
+        y.property⟩
+    left_distrib := fun a b c ↦ Subtype.ext (idealMul_add_right he a.property b.property c.property)
+    right_distrib := fun a b c ↦ Subtype.ext (idealMul_add_left he a.property b.property c.property)
+    zero_mul := fun a ↦ Subtype.ext (idealMul_zero_left he a.property)
+    mul_zero := fun a ↦ Subtype.ext (idealMul_zero_right he a.property)
+    mul_assoc := fun a b c ↦ Subtype.ext (idealMul_assoc he a.property b.property c.property)
     one := ⟨e, mem_principalOrderIdeal_self e⟩
-    one_mul := fun a ↦ Subtype.ext (idealMul_one_left he a.2)
-    mul_one := fun a ↦ Subtype.ext (idealMul_one_right he a.2)
+    one_mul := fun a ↦ Subtype.ext (idealMul_one_left he a.property)
+    mul_one := fun a ↦ Subtype.ext (idealMul_one_right he a.property)
     natCast := fun n ↦
       ⟨n • e, (principalOrderIdeal e).nsmul_mem (mem_principalOrderIdeal_self e) n⟩
     natCast_zero := Subtype.ext (zero_nsmul e)
@@ -732,7 +738,7 @@ noncomputable def principalOrderIdealCommRing {e : E} (he : 0 ≤ e) :
         (principalOrderIdeal e).smul_mem (z : ℝ) (mem_principalOrderIdeal_self e)⟩
     intCast_ofNat := fun n ↦ Subtype.ext (natCast_zsmul e n)
     intCast_negSucc := fun n ↦ Subtype.ext (negSucc_zsmul e n)
-    mul_comm := fun a b ↦ Subtype.ext (idealMul_comm he a.2 b.2) }
+    mul_comm := fun a b ↦ Subtype.ext (idealMul_comm he a.property b.property) }
 
 /-- Associative `ℝ`-algebra structure on `principalOrderIdeal e` (`e ≥ 0`) induced by
 `principalOrderIdealCommRing he` and its inherited `ℝ`-module structure. -/
@@ -744,11 +750,11 @@ noncomputable def principalOrderIdealAlgebra {e : E} (he : 0 ≤ e) :
   @Algebra.ofModule' ℝ (principalOrderIdeal e) _ (principalOrderIdealCommRing he).toSemiring
     (RieszSubspace.instModuleRealCoe (principalOrderIdeal e))
     (fun r x ↦ Subtype.ext
-      ((idealMul_smul_left he r (mem_principalOrderIdeal_self e) x.2).trans
-        (congrArg (r • ·) (idealMul_one_left he x.2))))
+      ((idealMul_smul_left he r (mem_principalOrderIdeal_self e) x.property).trans
+        (congrArg (r • ·) (idealMul_one_left he x.property))))
     (fun r x ↦ Subtype.ext
-      ((idealMul_smul_right he r x.2 (mem_principalOrderIdeal_self e)).trans
-        (congrArg (r • ·) (idealMul_one_right he x.2))))
+      ((idealMul_smul_right he r x.property (mem_principalOrderIdeal_self e)).trans
+        (congrArg (r • ·) (idealMul_one_right he x.property))))
 
 /-- `principalOrderIdeal e` (`e ≥ 0`) equipped with `principalOrderIdealCommRing he` is an
 $f$-algebra. -/
@@ -757,26 +763,26 @@ theorem isFAlgebra_principalOrderIdeal {e : E} (he : 0 ≤ e) :
     IsFAlgebra (principalOrderIdeal e) :=
   let _ := principalOrderIdealCommRing he
   { mul_nonneg := fun x y hx hy ↦
-      Subtype.coe_le_coe.mp (idealMul_nonneg_of_nonneg he hx hy x.2 y.2)
+      Subtype.coe_le_coe.mp (idealMul_nonneg_of_nonneg he hx hy x.property y.property)
     mul_left_inf_eq_zero := fun x y z hxy hz ↦ Subtype.ext <| by
-      have hxy' : x.1 ⊓ y.1 = 0 := by
+      have hxy' : x.val ⊓ y.val = 0 := by
         have h0 := congrArg Subtype.val hxy
         exact h0.trans (RieszSubspace.coe_zero _)
-      have hx0 : 0 ≤ x.1 := hxy' ▸ inf_le_left
-      have hzx : (z * x).1 = idealPosMul e z.1 x.1 :=
-        idealMul_eq_idealPosMul_of_nonneg he hz hx0 z.2 x.2
-      rw [RieszSubspace.coe_inf_val, hzx, idealPosMul_comm he hz hx0 z.2 x.2]
-      exact (idealPosMul_right_inf_eq_zero he hxy' hz x.2 z.2).trans
+      have hx0 : 0 ≤ x.val := hxy' ▸ inf_le_left
+      have hzx : (z * x).val = idealPosMul e z.val x.val :=
+        idealMul_eq_idealPosMul_of_nonneg he hz hx0 z.property x.property
+      rw [RieszSubspace.coe_inf_val, hzx, idealPosMul_comm he hz hx0 z.property x.property]
+      exact (idealPosMul_right_inf_eq_zero he hxy' hz x.property z.property).trans
         (RieszSubspace.coe_zero _).symm
     mul_right_inf_eq_zero := fun x y z hxy hz ↦ Subtype.ext <| by
-      have hxy' : x.1 ⊓ y.1 = 0 := by
+      have hxy' : x.val ⊓ y.val = 0 := by
         have h0 := congrArg Subtype.val hxy
         exact h0.trans (RieszSubspace.coe_zero _)
-      have hx0 : 0 ≤ x.1 := hxy' ▸ inf_le_left
-      have hxz : (x * z).1 = idealPosMul e x.1 z.1 :=
-        idealMul_eq_idealPosMul_of_nonneg he hx0 hz x.2 z.2
+      have hx0 : 0 ≤ x.val := hxy' ▸ inf_le_left
+      have hxz : (x * z).val = idealPosMul e x.val z.val :=
+        idealMul_eq_idealPosMul_of_nonneg he hx0 hz x.property z.property
       rw [RieszSubspace.coe_inf_val, hxz]
-      exact (idealPosMul_right_inf_eq_zero he hxy' hz x.2 z.2).trans
+      exact (idealPosMul_right_inf_eq_zero he hxy' hz x.property z.property).trans
         (RieszSubspace.coe_zero _).symm }
 
 /-- `principalOrderIdeal e` (`e ≥ 0`) equipped with `principalOrderIdealCommRing he` is a

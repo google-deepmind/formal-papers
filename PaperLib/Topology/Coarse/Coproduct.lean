@@ -83,6 +83,8 @@ All theorems in this module are proved under standard Lean axioms.
   American Mathematical Society, Providence, RI, 2003, `doi:10.1090/ulect/031`.
 - N. Zava, *Cowellpoweredness and closure operators in categories of coarse spaces*,
   Topology and its Applications 267 (2019), 106899, `doi:10.1016/j.topol.2019.106899`.
+* Najmeh Khajoei, *Unified dynamical systems on coarse spaces*, arXiv:2105.02729 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -43,6 +43,12 @@ from the Laplace representation of `Real.polygamma 1` and Binet's kernel `Real.b
   `Real.tendsto_mul_polygamma_one_atTop`, `Real.tendsto_mul_mul_polygamma_one_sub_one_atTop`:
   two-sided rational trigamma bounds, Fisher-information and asymptotic entropy-variance positivity,
   and endpoint limits at `0⁺` and `+∞`.
+
+## References
+
+* Eduardo Ramos, Osafu A. Egbon, Pedro L. Ramos, Francisco A. Rodrigues, Francisco Louzada,
+  *Objective Bayesian Analysis for the Differential Entropy of the Gamma Distribution*,
+  arXiv:2012.14081 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

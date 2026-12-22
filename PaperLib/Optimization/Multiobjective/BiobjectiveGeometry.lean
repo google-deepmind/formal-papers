@@ -36,6 +36,11 @@ objective images `Y : Set (Fin 2 → ℝ)`:
   `Multiobjective.mem_convexHull_range_iff_exists_fin`, `Multiobjective.isLexMinLeft_e_zero`,
   `Multiobjective.isLexMinRight_e_last`, `Multiobjective.edgeSlope_step_lt`,
   `Multiobjective.edgeSlope_strictAnti`, `Multiobjective.weighted_diff_eq_slope_diff`.
+
+## References
+
+* Fabian Chlumsky-Harttmann, Marie Schmidt, Anita Schöbel, *Approaches for Biobjective Integer
+  Linear Robust Optimization*, arXiv:2311.01883 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,14 +380,14 @@ theorem exists_strictMono_enum_of_subset_paretoFrontSet {Y F : Set (Fin 2 → �
   have hcard : S₀.card = F.ncard := by
     rw [Finset.card_image_of_injOn hinj, Set.ncard_eq_toFinset_card F hF_fin]
   let iso : Fin S₀.card ≃o S₀ := S₀.orderIsoOfFin rfl
-  have hex : ∀ x : S₀, ∃ y ∈ S, y 0 = x.1 := fun x ↦ by
-    obtain ⟨y, hyS, hy0⟩ := Finset.mem_image.mp x.2
+  have hex : ∀ x : S₀, ∃ y ∈ S, y 0 = x.val := fun x ↦ by
+    obtain ⟨y, hyS, hy0⟩ := Finset.mem_image.mp x.property
     exact ⟨y, hyS, hy0⟩
   let e : Fin F.ncard → Fin 2 → ℝ := fun k ↦
     Classical.choose (hex (iso (Fin.cast hcard.symm k)))
   have he_mem (k : Fin F.ncard) : e k ∈ F :=
     hF_fin.mem_toFinset.mp (Classical.choose_spec (hex (iso (Fin.cast hcard.symm k)))).1
-  have he_fst (k : Fin F.ncard) : e k 0 = (iso (Fin.cast hcard.symm k)).1 :=
+  have he_fst (k : Fin F.ncard) : e k 0 = (iso (Fin.cast hcard.symm k)).val :=
     (Classical.choose_spec (hex (iso (Fin.cast hcard.symm k)))).2
   have he_mono : StrictMono (fun k ↦ e k 0) := by
     intro a b hab
@@ -517,7 +522,7 @@ theorem isLexMinLeft_e_zero {Y : Set (Fin 2 → ℝ)} {r : ℕ} (hr : 0 < r) {e 
     have hd0_nn : 0 ≤ d 0 := hd 0
     calc e₀ 0 = ∑ k : Fin r, α k * e₀ 0 := by rw [← Finset.sum_mul, hα₁, one_mul]
       _ ≤ ∑ k : Fin r, α k * e k 0 := Finset.sum_le_sum fun k _ ↦
-          mul_le_mul_of_nonneg_left (he_mono.monotone (Nat.zero_le k.1)) (hα₀ k)
+          mul_le_mul_of_nonneg_left (he_mono.monotone (Nat.zero_le k.val)) (hα₀ k)
       _ ≤ (∑ k : Fin r, α k • e k + d) 0 := by
           simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
           linarith
@@ -531,10 +536,10 @@ theorem isLexMinLeft_e_zero {Y : Set (Fin 2 → ℝ)} {r : ℕ} (hr : 0 < r) {e 
         simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hα₁, one_mul]
       linarith
     have hterm_nn : ∀ k : Fin r, 0 ≤ α k * (e k 0 - e₀ 0) := fun k ↦
-      mul_nonneg (hα₀ k) (sub_nonneg.mpr (he_mono.monotone (Nat.zero_le k.1)))
+      mul_nonneg (hα₀ k) (sub_nonneg.mpr (he_mono.monotone (Nat.zero_le k.val)))
     have hα_zero : ∀ k : Fin r, k ≠ ⟨0, hr⟩ → α k = 0 := fun k hk ↦ by
       have hlt : e₀ 0 < e k 0 :=
-        he_mono (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le k.1)) fun h ↦ hk h.symm)
+        he_mono (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le k.val)) fun h ↦ hk h.symm)
       have hk0 : α k * (e k 0 - e₀ 0) = 0 := le_antisymm
         (by linarith [Finset.single_le_sum (fun m _ ↦ hterm_nn m) (Finset.mem_univ k)])
         (hterm_nn k)
@@ -577,7 +582,7 @@ theorem isLexMinRight_e_last {Y : Set (Fin 2 → ℝ)} {r : ℕ} (hr : 0 < r) {e
   have he_anti : StrictAnti (fun k ↦ e k 1) := strictAnti_snd_of_strictMono_fst he_pf he_mono
   have heR_mem : eR ∈ Y :=
     extremeSupportedNondominatedSet_subset Y (he_sub ⟨⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩, rfl⟩)
-  have hle_last : ∀ k : Fin r, k.1 ≤ r - 1 := fun k ↦ Nat.le_pred_of_lt k.2
+  have hle_last : ∀ k : Fin r, k.val ≤ r - 1 := fun k ↦ Nat.le_pred_of_lt k.isLt
   refine ⟨heR_mem, fun y hy ↦ ?_, fun y hy hy1 ↦ ?_⟩
   · obtain ⟨α, d, hα₀, hα₁, hd, rfl⟩ := exists_rep_of_mem_hull he_range hHull hy
     have hd1_nn : 0 ≤ d 1 := hd 1

@@ -16,12 +16,12 @@ This module establishes core subgroup, centralizer, and generating-set theorems 
 and non-elementary word-hyperbolic groups, together with sharp counterexamples demonstrating the
 exact scope of each hypothesis:
 
-1. **Uniform finite subgroup cardinality bound (`\label{eq:finite}`, Bridson–Haefliger
+1. **Uniform finite subgroup cardinality bound ( Bridson–Haefliger
    III.$\Gamma$.3.2)** (`TauCeti.IsWordHyperbolicGroup.exists_card_le_of_finite`): every
    word-hyperbolic group $G$ admits an explicit uniform upper bound $M \ge 1$ on $|F|$ over all
    finite subgroups $F \le G$, obtained via almost-circumcenters in the unit-edge Cayley graph and
    finiteness of Cayley word balls.
-2. **Osin's centralizer theorem (`\label{l: centralizers_in_hyp_groups}`)**
+2. **Osin's centralizer theorem**
    (`MulAction.IsAcylindrical.isVirtuallyCyclic_centralizer_of_isLoxodromic`,
    `TauCeti.IsWordHyperbolicGroup.isVirtuallyCyclic_centralizer`,
    `TauCeti.IsWordHyperbolicGroup.centralizerMulEquivIntProd`,
@@ -29,10 +29,10 @@ exact scope of each hypothesis:
    `TauCeti.IsWordHyperbolicGroup.centralizer_eq_zpowers_sup_finite_of_exists_hom_int`):
    the centralizer $C_G(g)$ of any infinite-order element $g$ in a word-hyperbolic group is
    virtually cyclic; moreover, when $g$ is abelian-primitive in the sense that there exists
-   $\varphi : G \to \mathbb{Z}$ with $\varphi(g) = 1$, letting $T = C_G(g) \cap \ker \varphi$,
+   $\varphi: G \to \mathbb{Z}$ with $\varphi(g) = 1$, letting $T = C_G(g) \cap \ker \varphi$,
    $T$ is finite, commutes elementwise with $g$, satisfies $\langle g \rangle \cap T = \{1\}$,
    and yields $C_G(g) = \langle g \rangle \sqcup T \cong \mathbb{Z} \times T$.
-3. **Generating sets of infinite-order elements (`\label{lem:basis_hyp}`) and abelianization rank**
+3. **Generating sets of infinite-order elements and abelianization rank**
    (`Group.IsNonElementaryWordHyperbolic.isNonelementary_mulCayley`,
    `Group.isNonElementaryWordHyperbolic_of_isNonelementary_mulCayley`,
    `Group.isNonElementaryWordHyperbolic_iff_isNonelementary_mulCayley`,
@@ -77,6 +77,11 @@ exact scope of each hypothesis:
   `Group.counterexample_primitive_centralizer_not_zpowers_sup_finite`,
   `Group.counterexample_wordHyperbolic_no_infiniteOrder_gens_zmod_two`,
   `Group.counterexample_wordHyperbolic_no_infiniteOrder_gens_dihedral_zero`
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -396,7 +401,7 @@ private lemma not_isVirtuallyCyclic_multiplicative_int_prod_int :
 
 namespace TauCeti
 
-/-- **Uniform Finite Subgroup Cardinality Bound** (`\label{eq:finite}`, Bridson–Haefliger
+/-- **Uniform Finite Subgroup Cardinality Bound** ( Bridson–Haefliger
 III.$\Gamma$.3.2): every word-hyperbolic group $G$ admits a uniform upper bound $M \ge 1$ on the
 cardinality $|F|$ of every finite subgroup $F \le G$. -/
 theorem IsWordHyperbolicGroup.exists_card_le_of_finite {G : Type*} [Group G]
@@ -421,15 +426,15 @@ theorem IsWordHyperbolicGroup.exists_card_le_of_finite {G : Type*} [Group G]
   obtain ⟨y, hy⟩ := Metric.IsGromovHyperbolicWith.exists_dist_smul_le_of_isBounded_orbit
     hδ F o hbd zero_lt_one
   obtain ⟨g, hg⟩ := SimpleGraph.exists_smul_vertex_one_dist_le_half S y
-  have hconj_mem : ∀ f : F, g⁻¹ * f.1 * g ∈ Group.cayleyBall S R := fun f ↦ by
+  have hconj_mem : ∀ f : F, g⁻¹ * f.val * g ∈ Group.cayleyBall S R := fun f ↦ by
     refine mem_cayleyBall_of_dist_vertex_one_le hS hR_nn ?_
-    have hdist_eq : dist o ((g⁻¹ * f.1 * g) • o) = dist (g • o) (f.1 • (g • o)) := by
-      have heq : g * (g⁻¹ * f.1 * g) = f.1 * g := by group
-      rw [← dist_smul g o ((g⁻¹ * f.1 * g) • o), ← mul_smul, heq, mul_smul]
-    have h3 : dist (f.1 • y) (f.1 • (g • o)) ≤ 1 / 2 := by rw [dist_smul, dist_comm]; exact hg
-    linarith [dist_triangle4 (g • o) y (f.1 • y) (f.1 • (g • o)), hy f.1 f.2]
+    have hdist_eq : dist o ((g⁻¹ * f.val * g) • o) = dist (g • o) (f.val • (g • o)) := by
+      have heq : g * (g⁻¹ * f.val * g) = f.val * g := by group
+      rw [← dist_smul g o ((g⁻¹ * f.val * g) • o), ← mul_smul, heq, mul_smul]
+    have h3 : dist (f.val • y) (f.val • (g • o)) ≤ 1 / 2 := by rw [dist_smul, dist_comm]; exact hg
+    linarith [dist_triangle4 (g • o) y (f.val • y) (f.val • (g • o)), hy f.val f.property]
   exact Nat.card_le_card_of_injective
-    (fun f : F ↦ (⟨g⁻¹ * f.1 * g, hconj_mem f⟩ : Group.cayleyBall S R))
+    (fun f : F ↦ (⟨g⁻¹ * f.val * g, hconj_mem f⟩ : Group.cayleyBall S R))
     fun f₁ f₂ h ↦ Subtype.ext (mul_left_cancel (mul_right_cancel (congrArg Subtype.val h)))
 
 end TauCeti
@@ -463,7 +468,7 @@ end MulAction
 
 namespace TauCeti
 
-/-- **Osin's Centralizer Theorem (Part 1)** (`\label{l: centralizers_in_hyp_groups}`): in any
+/-- **Osin's Centralizer Theorem (Part 1)**: in any
 word-hyperbolic group $G$, the centralizer $C_G(g)$ of an infinite-order element $g \in G$ is
 virtually cyclic. -/
 theorem IsWordHyperbolicGroup.isVirtuallyCyclic_centralizer {G : Type*} [Group G]
@@ -485,22 +490,22 @@ def IsWordHyperbolicGroup.centralizerMulEquivIntProd {G : Type*} [Group G] (g : 
     (φ : G →* Multiplicative ℤ) (hφ : φ g = Multiplicative.ofAdd 1) :
     Subgroup.centralizer ({g} : Set G) ≃*
       Multiplicative ℤ × ↥(Subgroup.centralizer ({g} : Set G) ⊓ φ.ker) where
-  toFun x := (φ x.1, ⟨g ^ (-Multiplicative.toAdd (φ x.1)) * x.1, by
+  toFun x := (φ x.val, ⟨g ^ (-Multiplicative.toAdd (φ x.val)) * x.val, by
     have hgC : g ∈ Subgroup.centralizer ({g} : Set G) :=
       Subgroup.mem_centralizer_iff.mpr fun _ h ↦ (Set.mem_singleton_iff.mp h) ▸ rfl
-    refine ⟨mul_mem (zpow_mem hgC _) x.2, ?_⟩
-    change g ^ (-Multiplicative.toAdd (φ x.1)) * x.1 ∈ φ.ker
+    refine ⟨mul_mem (zpow_mem hgC _) x.property, ?_⟩
+    change g ^ (-Multiplicative.toAdd (φ x.val)) * x.val ∈ φ.ker
     rw [MonoidHom.mem_ker, map_mul, map_zpow, hφ, ← ofAdd_zsmul, zsmul_one, Int.cast_id,
       ofAdd_neg, ofAdd_toAdd, inv_mul_cancel]⟩)
-  invFun p := ⟨g ^ Multiplicative.toAdd p.1 * p.2.1, by
+  invFun p := ⟨g ^ Multiplicative.toAdd p.1 * p.2.val, by
     have hgC : g ∈ Subgroup.centralizer ({g} : Set G) :=
       Subgroup.mem_centralizer_iff.mpr fun _ h ↦ (Set.mem_singleton_iff.mp h) ▸ rfl
-    exact mul_mem (zpow_mem hgC _) p.2.2.1⟩
+    exact mul_mem (zpow_mem hgC _) p.2.property.1⟩
   left_inv x := Subtype.ext (by
     dsimp only; rw [← mul_assoc, ← zpow_add, add_neg_cancel, zpow_zero, one_mul])
   right_inv p := by
-    have hp2 : φ p.2.1 = 1 := MonoidHom.mem_ker.mp p.2.2.2
-    have harg : φ (g ^ Multiplicative.toAdd p.1 * p.2.1) = p.1 := by
+    have hp2 : φ p.2.val = 1 := MonoidHom.mem_ker.mp p.2.property.2
+    have harg : φ (g ^ Multiplicative.toAdd p.1 * p.2.val) = p.1 := by
       rw [map_mul, map_zpow, hφ, hp2, mul_one, ← ofAdd_zsmul, zsmul_one, Int.cast_id, ofAdd_toAdd]
     ext : 1
     · exact harg
@@ -510,41 +515,42 @@ def IsWordHyperbolicGroup.centralizerMulEquivIntProd {G : Type*} [Group G] (g : 
     ext : 1
     · simp only [Prod.fst_mul, Subgroup.coe_mul, map_mul]
     · apply Subtype.ext
-      have hcomm : Commute g p.1 := Subgroup.mem_centralizer_iff.mp p.2 g (Set.mem_singleton g)
-      have hzpow : Commute (g ^ (-Multiplicative.toAdd (φ q.1))) p.1 :=
-        hcomm.zpow_left (-Multiplicative.toAdd (φ q.1))
+      have hcomm : Commute g p.val :=
+          Subgroup.mem_centralizer_iff.mp p.property g (Set.mem_singleton g)
+      have hzpow : Commute (g ^ (-Multiplicative.toAdd (φ q.val))) p.val :=
+        hcomm.zpow_left (-Multiplicative.toAdd (φ q.val))
       dsimp only; rw [Subgroup.coe_mul, map_mul, toAdd_mul, neg_add, zpow_add]
-      calc (g ^ (-Multiplicative.toAdd (φ p.1)) * g ^ (-Multiplicative.toAdd (φ q.1))) *
-            (p.1 * q.1)
-          = g ^ (-Multiplicative.toAdd (φ p.1)) *
-              (g ^ (-Multiplicative.toAdd (φ q.1)) * p.1) * q.1 := by group
-        _ = g ^ (-Multiplicative.toAdd (φ p.1)) *
-              (p.1 * g ^ (-Multiplicative.toAdd (φ q.1))) * q.1 := by rw [hzpow.eq]
-        _ = (g ^ (-Multiplicative.toAdd (φ p.1)) * p.1) *
-              (g ^ (-Multiplicative.toAdd (φ q.1)) * q.1) := by group
+      calc (g ^ (-Multiplicative.toAdd (φ p.val)) * g ^ (-Multiplicative.toAdd (φ q.val))) *
+            (p.val * q.val)
+          = g ^ (-Multiplicative.toAdd (φ p.val)) *
+              (g ^ (-Multiplicative.toAdd (φ q.val)) * p.val) * q.val := by group
+        _ = g ^ (-Multiplicative.toAdd (φ p.val)) *
+              (p.val * g ^ (-Multiplicative.toAdd (φ q.val))) * q.val := by rw [hzpow.eq]
+        _ = (g ^ (-Multiplicative.toAdd (φ p.val)) * p.val) *
+              (g ^ (-Multiplicative.toAdd (φ q.val)) * q.val) := by group
 
 @[simp]
 theorem IsWordHyperbolicGroup.centralizerMulEquivIntProd_apply_fst {G : Type*} [Group G] (g : G)
     (φ : G →* Multiplicative ℤ) (hφ : φ g = Multiplicative.ofAdd 1)
     (x : Subgroup.centralizer ({g} : Set G)) :
-    (centralizerMulEquivIntProd g φ hφ x).1 = φ x.1 := rfl
+    (centralizerMulEquivIntProd g φ hφ x).1 = φ x.val := rfl
 
 @[simp]
 theorem IsWordHyperbolicGroup.centralizerMulEquivIntProd_apply_snd_coe {G : Type*} [Group G]
     (g : G) (φ : G →* Multiplicative ℤ) (hφ : φ g = Multiplicative.ofAdd 1)
     (x : Subgroup.centralizer ({g} : Set G)) :
     ((centralizerMulEquivIntProd g φ hφ x).2 : G) =
-      g ^ (-Multiplicative.toAdd (φ x.1)) * x.1 := rfl
+      g ^ (-Multiplicative.toAdd (φ x.val)) * x.val := rfl
 
 @[simp]
 theorem IsWordHyperbolicGroup.centralizerMulEquivIntProd_symm_apply_coe {G : Type*} [Group G]
     (g : G) (φ : G →* Multiplicative ℤ) (hφ : φ g = Multiplicative.ofAdd 1)
     (p : Multiplicative ℤ × ↥(Subgroup.centralizer ({g} : Set G) ⊓ φ.ker)) :
-    ((centralizerMulEquivIntProd g φ hφ).symm p : G) = g ^ Multiplicative.toAdd p.1 * p.2.1 := rfl
+    ((centralizerMulEquivIntProd g φ hφ).symm p : G) = g ^ Multiplicative.toAdd p.1 * p.2.val := rfl
 
-/-- **Repaired Osin's Centralizer Theorem (Part 2)** (`\label{l: centralizers_in_hyp_groups}`): if
-$G$ is word-hyperbolic and $g \in G$ admits a homomorphism $\varphi : G \to \mathbb{Z}$ with
-$\varphi(g) = 1$, then $T := C_G(g) \cap \ker\varphi$ is finite, commutes elementwise with $g$,
+/-- **Repaired Osin's Centralizer Theorem (Part 2)**: if
+$G$ is word-hyperbolic and $g \in G$ admits a homomorphism $\varphi: G \to \mathbb{Z}$ with
+$\varphi(g) = 1$, then $T:= C_G(g) \cap \ker\varphi$ is finite, commutes elementwise with $g$,
 satisfies $\langle g \rangle \cap T = \{1\}$ and $C_G(g) = \langle g \rangle \sqcup T$, and
 $C_G(g) \cong \mathbb{Z} \times T$. -/
 theorem IsWordHyperbolicGroup.centralizer_eq_zpowers_sup_finite_of_hom_int
@@ -572,15 +578,15 @@ theorem IsWordHyperbolicGroup.centralizer_eq_zpowers_sup_finite_of_hom_int
   let g' : Subgroup.centralizer ({g} : Set G) := ⟨g, hgC⟩
   obtain ⟨m, hm_pos, hm_mem⟩ := exists_pos_pow_mem_of_finiteIndex' H g'
   obtain ⟨z, hz⟩ := hH_cyc
-  have hz_ne : φ z.1.1 ≠ 1 := fun hz1 ↦ by
+  have hz_ne : φ z.val.val ≠ 1 := fun hz1 ↦ by
     obtain ⟨k, hk⟩ := hz ⟨g' ^ m, hm_mem⟩
-    have hzk : (z.1 : Subgroup.centralizer ({g} : Set G)) ^ k = g' ^ m := by
+    have hzk : (z.val : Subgroup.centralizer ({g} : Set G)) ^ k = g' ^ m := by
       simpa only [Subgroup.coe_zpow] using congrArg Subtype.val hk
-    have hzk_val : (z.1.1 : G) ^ k = (g' ^ m).1 := by
+    have hzk_val : (z.val.val : G) ^ k = (g' ^ m).val := by
       simpa only [Subgroup.coe_zpow] using congrArg Subtype.val hzk
-    have hg'm : φ (g' ^ m).1 = 1 := by
+    have hg'm : φ (g' ^ m).val = 1 := by
       rw [← hzk_val, map_zpow, hz1, one_zpow]
-    have hm1 : (g' ^ m : Subgroup.centralizer ({g} : Set G)).1 = g ^ m := by
+    have hm1 : (g' ^ m : Subgroup.centralizer ({g} : Set G)).val = g ^ m := by
       simp only [Subgroup.coe_pow, g']
     rw [hm1, map_pow, hφ] at hg'm
     have hadd := congrArg Multiplicative.toAdd hg'm
@@ -588,19 +594,21 @@ theorem IsWordHyperbolicGroup.centralizer_eq_zpowers_sup_finite_of_hom_int
     exact hm_pos.ne' (Int.natCast_eq_zero.mp hadd)
   have hT_fin : Finite T := by
     let qMap : T → (Subgroup.centralizer ({g} : Set G) ⧸ H) :=
-      fun t ↦ QuotientGroup.mk ⟨t.1, t.2.1⟩
+      fun t ↦ QuotientGroup.mk ⟨t.val, t.property.1⟩
     have hq_inj : Function.Injective qMap := fun t₁ t₂ hq ↦ by
-      have hmemH : (⟨t₁.1, t₁.2.1⟩ : Subgroup.centralizer ({g} : Set G))⁻¹ *
-          ⟨t₂.1, t₂.2.1⟩ ∈ H := QuotientGroup.eq.mp hq
+      have hmemH : (⟨t₁.val, t₁.property.1⟩ : Subgroup.centralizer ({g} : Set G))⁻¹ *
+          ⟨t₂.val, t₂.property.1⟩ ∈ H := QuotientGroup.eq.mp hq
       obtain ⟨k, hk⟩ := hz ⟨_, hmemH⟩
-      have hzk : (z.1 : Subgroup.centralizer ({g} : Set G)) ^ k =
-          (⟨t₁.1, t₁.2.1⟩ : Subgroup.centralizer ({g} : Set G))⁻¹ * ⟨t₂.1, t₂.2.1⟩ := by
+      have hzk : (z.val : Subgroup.centralizer ({g} : Set G)) ^ k =
+          (⟨t₁.val, t₁.property.1⟩ : Subgroup.centralizer
+              ({g} : Set G))⁻¹ * ⟨t₂.val, t₂.property.1⟩ := by
         simpa only [Subgroup.coe_zpow] using congrArg Subtype.val hk
-      have hφ_eq : φ ((z.1.1 : G) ^ k) = 1 := by
-        have hcoe : (z.1.1 : G) ^ k = t₁.1⁻¹ * t₂.1 := by
+      have hφ_eq : φ ((z.val.val : G) ^ k) = 1 := by
+        have hcoe : (z.val.val : G) ^ k = t₁.val⁻¹ * t₂.val := by
           simpa only [Subgroup.coe_zpow, Subgroup.coe_mul, Subgroup.coe_inv] using
             congrArg Subtype.val hzk
-        rw [hcoe, map_mul, map_inv, MonoidHom.mem_ker.mp t₁.2.2, MonoidHom.mem_ker.mp t₂.2.2,
+        rw [hcoe, map_mul, map_inv, MonoidHom.mem_ker.mp t₁.property.2, MonoidHom.mem_ker.mp
+            t₂.property.2,
           inv_one, mul_one]
       have hk0 : k = 0 := by
         rw [map_zpow] at hφ_eq
@@ -610,7 +618,7 @@ theorem IsWordHyperbolicGroup.centralizer_eq_zpowers_sup_finite_of_hom_int
         · rfl
         · exact absurd (Multiplicative.toAdd.injective (h0.trans toAdd_one.symm)) hz_ne
       rw [hk0, zpow_zero] at hzk
-      have hdiff : t₁.1⁻¹ * t₂.1 = 1 := by
+      have hdiff : t₁.val⁻¹ * t₂.val = 1 := by
         simpa only [Subgroup.coe_one, Subgroup.coe_mul, Subgroup.coe_inv] using
           congrArg Subtype.val hzk.symm
       exact Subtype.ext (inv_mul_eq_one.mp hdiff)
@@ -769,7 +777,7 @@ theorem isNonElementaryWordHyperbolic_iff_isNonelementary_mulCayley
   ⟨fun hG ↦ hG.isNonelementary_mulCayley hS,
    fun hne ↦ isNonElementaryWordHyperbolic_of_isNonelementary_mulCayley hS hne⟩
 
-/-- **Repaired Generating-by-Infinite-Order-Elements Lemma (`\label{lem:basis_hyp}`, Set Version)**:
+/-- **Repaired Generating-by-Infinite-Order-Elements Lemma ( Set Version)**:
 every non-elementary word-hyperbolic group $G$ admits a finite generating set $S \subseteq G$
 consisting solely of elements of infinite order. -/
 theorem IsNonElementaryWordHyperbolic.exists_finite_closure_eq_top_not_isOfFinOrder
@@ -790,25 +798,25 @@ theorem IsNonElementaryWordHyperbolic.exists_finite_closure_eq_top_not_isOfFinOr
     hdisj.le_bot ⟨MulAction.mem_boundaryFixSet_iff.mpr hfix, hb.smul_posFix o⟩
   have hstep : ∀ s : S₀,
       ∃ y : G, MulAction.IsLoxodromic (SimpleGraph.mulCayley S₀).toUnitMetricGraph.Point y ∧
-        s.1 ∈ Subgroup.closure ({y, a, b} : Set G) := fun s ↦ by
-    by_cases hfix : s.1 • hb.posFix o = hb.negFix o
-    · have hne_sa : (s.1 * a) • hb.posFix o ≠ hb.negFix o := fun hsa ↦ by
+        s.val ∈ Subgroup.closure ({y, a, b} : Set G) := fun s ↦ by
+    by_cases hfix : s.val • hb.posFix o = hb.negFix o
+    · have hne_sa : (s.val * a) • hb.posFix o ≠ hb.negFix o := fun hsa ↦ by
         rw [mul_smul, ← hfix] at hsa
-        exact ha_ne (_root_.smul_left_cancel s.1 hsa)
+        exact ha_ne (_root_.smul_left_cancel s.val hsa)
       obtain ⟨N, hN⟩ := hb.exists_isLoxodromic_mul_pow o hne_sa
-      let y : G := (s.1 * a) * b ^ N
+      let y : G := (s.val * a) * b ^ N
       refine ⟨y, hN N le_rfl, ?_⟩
       have hy_mem : y ∈ Subgroup.closure ({y, a, b} : Set G) := Subgroup.subset_closure (by simp)
       have ha_mem : a ∈ Subgroup.closure ({y, a, b} : Set G) := Subgroup.subset_closure (by simp)
       have hb_mem : b ∈ Subgroup.closure ({y, a, b} : Set G) := Subgroup.subset_closure (by simp)
-      rw [show s.1 = y * (b ^ N)⁻¹ * a⁻¹ by simp [y]]
+      rw [show s.val = y * (b ^ N)⁻¹ * a⁻¹ by simp [y]]
       exact mul_mem (mul_mem hy_mem (inv_mem (pow_mem hb_mem N))) (inv_mem ha_mem)
     · obtain ⟨N, hN⟩ := hb.exists_isLoxodromic_mul_pow o hfix
-      let y : G := s.1 * b ^ N
+      let y : G := s.val * b ^ N
       refine ⟨y, hN N le_rfl, ?_⟩
       have hy_mem : y ∈ Subgroup.closure ({y, a, b} : Set G) := Subgroup.subset_closure (by simp)
       have hb_mem : b ∈ Subgroup.closure ({y, a, b} : Set G) := Subgroup.subset_closure (by simp)
-      rw [show s.1 = y * (b ^ N)⁻¹ by simp [y]]
+      rw [show s.val = y * (b ^ N)⁻¹ by simp [y]]
       exact mul_mem hy_mem (inv_mem (pow_mem hb_mem N))
   choose y hy_lox hy_cl using hstep
   let S : Set G := insert a (insert b (Set.range y))
@@ -824,20 +832,20 @@ theorem IsNonElementaryWordHyperbolic.exists_finite_closure_eq_top_not_isOfFinOr
     · exact hb.not_isOfFinOrder
     · exact (hy_lox s).not_isOfFinOrder
 
-/-- **Repaired Generating-by-Infinite-Order-Elements Lemma (`\label{lem:basis_hyp}`, Indexed
+/-- **Repaired Generating-by-Infinite-Order-Elements Lemma ( Indexed
 Family Version)**: every non-elementary word-hyperbolic group $G$ admits a finite generating family
-`P : Group.Generators G (Fin d)` all of whose generators have infinite order. -/
+`P: Group.Generators G (Fin d)` all of whose generators have infinite order. -/
 theorem IsNonElementaryWordHyperbolic.exists_generators_not_isOfFinOrder
     {G : Type*} [Group G] (hG : IsNonElementaryWordHyperbolic G) :
     ∃ (d : ℕ) (P : Generators G (Fin d)), ∀ i : Fin d, ¬ IsOfFinOrder (P.val i) := by
   obtain ⟨S, hS_fin, hS_top, hS_inf⟩ := hG.exists_finite_closure_eq_top_not_isOfFinOrder
   have _ : Finite S := hS_fin.to_subtype
   obtain ⟨d, ⟨e⟩⟩ := Finite.exists_equiv_fin S
-  refine ⟨d, ⟨fun i ↦ (e.symm i).1, ?_⟩, fun i ↦ hS_inf (e.symm i).1 (e.symm i).2⟩
-  have hrange : Set.range (fun i : Fin d ↦ (e.symm i).1) = S := by
+  refine ⟨d, ⟨fun i ↦ (e.symm i).val, ?_⟩, fun i ↦ hS_inf (e.symm i).val (e.symm i).property⟩
+  have hrange : Set.range (fun i : Fin d ↦ (e.symm i).val) = S := by
     ext x
     simp only [Set.mem_range]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
   rwa [hrange]
 
 /-- **Abelianization Rank Criterion for Non-Elementarity**: if $G$ is word-hyperbolic and there

@@ -8,7 +8,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 public import TauCeti.RingTheory.SimpleModule.Socle
 
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.RingTheory.Depth.Basic
@@ -134,7 +137,7 @@ theorem residueFieldHomEquivSocle_def (M : Type*) [AddCommGroup M] [Module R M] 
     [Module R M] (x : TauCeti.socle R M) (r : R) :
     (residueFieldHomEquivSocle R M).symm x (residue R r) = r • (x : M) :=
   Ideal.quotientLinearMapEquivTorsionBySet_symm_apply_mk (maximalIdeal R) M
-    ⟨x.1, TauCeti.socle_eq_torsionBySet_maximalIdeal R M ▸ x.2⟩ r
+    ⟨x.val, TauCeti.socle_eq_torsionBySet_maximalIdeal R M ▸ x.property⟩ r
 
 /-- Over any commutative local ring `R`, `depth (ModuleCat.of R M) = 0 ↔ TauCeti.socle R M ≠ ⊥`. -/
 theorem depth_eq_zero_iff_socle_ne_bot [Small.{v} R] {M : Type v} [AddCommGroup M] [Module R M] :
@@ -640,7 +643,7 @@ theorem hasInjectiveDimensionLE_iff_forall_bassNumber_eq_zero (M : ModuleCat.{v}
     J fun J ih hJ i hi ↦ ?_
   rcases eq_or_lt_of_le (IsLocalRing.le_maximalIdeal hJ.ne_top) with rfl | hlt
   · exact (bassNumber_eq_zero_iff i M).mp (hbass i hi)
-  · obtain ⟨x, hx_max, hx_notJ⟩ := IsConcreteLE.exists_of_lt hlt
+  · obtain ⟨x, hx_max, hx_notJ⟩ := exists_mem_notMem_of_lt hlt
     let P := ModuleCat.of R (Shrink.{v} (R ⧸ J))
     have : Module.Finite R P :=
       show Module.Finite R (Shrink.{v} (R ⧸ J)) from
@@ -789,7 +792,8 @@ theorem ischebeck (M N : ModuleCat.{v} R) [Module.Finite R M] [Module.Finite R N
       (by omega) N, ?_⟩
     rw [Nat.sub_zero]
     have hmem : maximalIdeal R ∈ associatedPrimes R N :=
-      IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.mp (by simpa using ht)
+      (Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+        (IsNoetherian.noetherian _)).mp (by simpa using ht)
     obtain ⟨_, φ, hφ_inj⟩ :=
       (isAssociatedPrime_iff_exists_injective_linearMap (maximalIdeal R) N).mp hmem
     let eK := Shrink.linearEquiv.{v, u} R (R ⧸ maximalIdeal R); let ψ := φ.comp eK.toLinearMap

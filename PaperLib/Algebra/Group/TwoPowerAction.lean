@@ -42,6 +42,11 @@ This module develops the group-theoretic and $\mathbb{F}_2$-linear algebra engin
   coinvariant subgroups in $X \langle \gamma^t \rangle$ and quotient equivalence.
 * `TwoPowerAction.twoRank_quotient_nuPow_stabilizes`: Fukuda-type elementary 2-rank stabilization
   for $2$-power endomorphisms of finite abelian groups.
+
+## References
+
+* Mohamed Mahmoud Chems-Eddin, *The rank of the 2-class group of some fields with large degree*,
+  arXiv:2001.00865 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ section ConjugationNorm
 
 /-- Conjugation by `γ : G` restricted to a normal subgroup `X : Subgroup G`. -/
 def conjAct {G : Type*} [Group G] (X : Subgroup G) [hN : X.Normal] (γ : G) : X →* X where
-  toFun x := ⟨γ * (x : G) * γ⁻¹, hN.conj_mem (x : G) x.2 γ⟩
+  toFun x := ⟨γ * (x : G) * γ⁻¹, hN.conj_mem (x : G) x.property γ⟩
   map_one' := Subtype.ext (by simp)
   map_mul' x y := Subtype.ext (by simp [mul_assoc])
 
@@ -152,16 +157,16 @@ private theorem conj_zpow_mem_of_mem_iterate {G : Type*} [Group G] [Finite G] (X
     (k : ℤ) {h : X} (hh : h ∈ H) :
     ∃ h' ∈ H, (γ ^ t) ^ k * (h : G) * ((γ ^ t) ^ k)⁻¹ = (h' : G) := by
   have hH_inv : ∀ h ∈ H, ∃ b ∈ H, (γ ^ t)⁻¹ * (h : G) * γ ^ t = (b : G) := by
-    have hbij : Function.Bijective (fun a : H ↦ (⟨(conjAct X γ)^[t] a, hH a.1 a.2⟩ : H)) :=
+    have hbij : Function.Bijective (fun a : H ↦ (⟨(conjAct X γ)^[t] a, hH a.val a.property⟩ : H)) :=
       (Finite.injective_iff_bijective).mp fun a b hab ↦ Subtype.ext <| Subtype.ext <| by
-        have hab1 : γ ^ t * (a.1 : G) * (γ ^ t)⁻¹ = γ ^ t * (b.1 : G) * (γ ^ t)⁻¹ := by
-          simpa [conjAct_iterate_coe] using congrArg (fun z : H ↦ ((z.1 : X) : G)) hab
+        have hab1 : γ ^ t * (a.val : G) * (γ ^ t)⁻¹ = γ ^ t * (b.val : G) * (γ ^ t)⁻¹ := by
+          simpa [conjAct_iterate_coe] using congrArg (fun z : H ↦ ((z.val : X) : G)) hab
         simpa [mul_assoc] using congrArg (fun g ↦ (γ ^ t)⁻¹ * g * γ ^ t) hab1
     intro h hh
     obtain ⟨b, hb⟩ := hbij.2 ⟨h, hh⟩
-    have hb' : γ ^ t * (b.1 : G) * (γ ^ t)⁻¹ = (h : G) := by
-      simpa [conjAct_iterate_coe] using congrArg (fun z : H ↦ (z.1 : G)) hb
-    exact ⟨b.1, b.2, by rw [← hb']; group⟩
+    have hb' : γ ^ t * (b.val : G) * (γ ^ t)⁻¹ = (h : G) := by
+      simpa [conjAct_iterate_coe] using congrArg (fun z : H ↦ (z.val : G)) hb
+    exact ⟨b.val, b.property, by rw [← hb']; group⟩
   induction k using Int.induction_on with
   | zero => exact ⟨h, hh, by simp⟩
   | succ k ih =>
@@ -265,7 +270,7 @@ def quotientNuPowEquiv {G : Type*} [Group G] [Finite G] (X : Subgroup G) [X.Norm
   intro U K _ _
   let φ : X →* U ⧸ K.subgroupOf U :=
     (QuotientGroup.mk' (K.subgroupOf U)).comp
-      { toFun := fun x ↦ ⟨(x : G), Subgroup.mem_sup_left x.2⟩
+      { toFun := fun x ↦ ⟨(x : G), Subgroup.mem_sup_left x.property⟩
         map_one' := rfl
         map_mul' := fun _ _ ↦ rfl }
   have hsurj : Function.Surjective φ := by
@@ -277,7 +282,7 @@ def quotientNuPowEquiv {G : Type*} [Group G] [Finite G] (X : Subgroup G) [X.Norm
     rw [this]; exact Subgroup.mem_sup_right ⟨k, rfl⟩
   have hker : φ.ker = Y.map (nuPow X hX γ t) := by
     ext x
-    change QuotientGroup.mk (⟨(x : G), Subgroup.mem_sup_left x.2⟩ : U) = 1 ↔
+    change QuotientGroup.mk (⟨(x : G), Subgroup.mem_sup_left x.property⟩ : U) = 1 ↔
       x ∈ Y.map (nuPow X hX γ t)
     rw [QuotientGroup.eq_one_iff]
     change (x : G) ∈ K ↔ _
@@ -287,7 +292,7 @@ def quotientNuPowEquiv {G : Type*} [Group G] [Finite G] (X : Subgroup G) [X.Norm
     · rintro ⟨y, hy, k, hxk⟩
       have hzk : (γ ^ t) ^ k ∈ X ⊓ Subgroup.zpowers γ :=
         ⟨(show (γ ^ t) ^ k = (y⁻¹ * x : X) by rw [Subgroup.coe_mul, Subgroup.coe_inv, hxk]; group) ▸
-          (y⁻¹ * x).2,
+          (y⁻¹ * x).property,
           ⟨(t : ℤ) * k, by change γ ^ ((t : ℤ) * k) = (γ ^ t) ^ k; rw [zpow_mul, zpow_natCast]⟩⟩
       rw [hdisj, Subgroup.mem_bot] at hzk
       rw [hzk, mul_one] at hxk
@@ -431,7 +436,7 @@ theorem twoRank_quotient_nuPow_stabilizes {X : Type*} [CommGroup X] [Finite X]
         change L (elementaryTwoQuotientMk (f (y₀ : X))) = 0
         rw [elementaryTwoQuotientMap_mk,
           (show q (f (y₀ : X)) = 1 from
-            (QuotientGroup.ker_mk' (Y.map f)).ge (Subgroup.mem_map_of_mem f y₀.2)),
+            (QuotientGroup.ker_mk' (Y.map f)).ge (Subgroup.mem_map_of_mem f y₀.property)),
           elementaryTwoQuotientMk_one]
     rw [twoRank_def, (L.quotKerEquivOfSurjective hL_surj).symm.finrank_eq, ← hL_ker]
     exact Submodule.finrank_quotient_add_finrank (LinearMap.ker L)

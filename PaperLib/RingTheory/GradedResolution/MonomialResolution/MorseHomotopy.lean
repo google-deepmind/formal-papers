@@ -37,6 +37,11 @@ the Taylor complex `(taylorTermObj I, taylorDiff)`:
   `MvPolynomial.morseInclHom_comp_morseProjHom`, `MvPolynomial.morseProjHom_comp_morseInclHom`,
   `MvPolynomial.morseFlowHom_pow_succ_eq`, `MvPolynomial.morseGradCoeff_eq_sum_morseWalkSum_mul`,
   `MvPolynomial.morseProjHom_comp_morseDiffHom`, `MvPolynomial.morseDiffHom_comp_morseInclHom`
+
+## References
+
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,20 +87,20 @@ private lemma hom_end_pow {M : TauCeti.GradedModuleCat.{u} (TauCeti.mvPolynomial
 
 private lemma cellLcmQuot_smul_morseBasisGen_mem_piece {I : Ideal (MvPolynomial V k)}
     {A : Set (TaylorCell I × TaylorCell I)} {r : ℕ} {σ : TaylorCell I}
-    {σ'' : MorseBasisIdx I A r} (hle : cellLcmExp σ''.1 ≤ cellLcmExp σ) (c : ℤ) :
-    ((c : MvPolynomial V k) * cellLcmQuot σ σ''.1) • morseBasisGen I A r σ'' ∈
+    {σ'' : MorseBasisIdx I A r} (hle : cellLcmExp σ''.val ≤ cellLcmExp σ) (c : ℤ) :
+    ((c : MvPolynomial V k) * cellLcmQuot σ σ''.val) • morseBasisGen I A r σ'' ∈
       (morseTermObj I A r).grading.piece ((cellLcmExp σ).degree : ℤ) := by
   let _ := (morseTermObj I A r).gradedSMul
-  have hq : cellLcmQuot σ σ''.1 ∈ TauCeti.mvPolynomialGrade V k
-      (((cellLcmExp σ - cellLcmExp σ''.1).degree : ℕ) : ℤ) :=
-    cellLcmQuot_def σ σ''.1 ▸
-      TauCeti.monomial_mem_mvPolynomialGrade V k (cellLcmExp σ - cellLcmExp σ''.1) 1
-  have hcoef : (c : MvPolynomial V k) * cellLcmQuot σ σ''.1 ∈ TauCeti.mvPolynomialGrade V k
-      (((cellLcmExp σ - cellLcmExp σ''.1).degree : ℕ) : ℤ) := by
+  have hq : cellLcmQuot σ σ''.val ∈ TauCeti.mvPolynomialGrade V k
+      (((cellLcmExp σ - cellLcmExp σ''.val).degree : ℕ) : ℤ) :=
+    cellLcmQuot_def σ σ''.val ▸
+      TauCeti.monomial_mem_mvPolynomialGrade V k (cellLcmExp σ - cellLcmExp σ''.val) 1
+  have hcoef : (c : MvPolynomial V k) * cellLcmQuot σ σ''.val ∈ TauCeti.mvPolynomialGrade V k
+      (((cellLcmExp σ - cellLcmExp σ''.val).degree : ℕ) : ℤ) := by
     rw [← zsmul_eq_mul]; exact zsmul_mem hq c
   have hsmul := SetLike.GradedSMul.smul_mem (B := (morseTermObj I A r).grading.piece) hcoef
     (morseBasisGen_mem_piece I A r σ'')
-  have hdeg : (((cellLcmExp σ - cellLcmExp σ''.1).degree : ℕ) : ℤ) + morseCellDeg I A r σ'' =
+  have hdeg : (((cellLcmExp σ - cellLcmExp σ''.val).degree : ℕ) : ℤ) + morseCellDeg I A r σ'' =
       ((cellLcmExp σ).degree : ℤ) := by
     rw [morseCellDeg_def, ← Nat.cast_add, ← map_add Finsupp.degree, tsub_add_cancel_of_le hle]
   rwa [vadd_eq_add, hdeg] at hsmul
@@ -105,11 +110,11 @@ theorem morseProjHom_basisGen_mem_piece {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (u : TaylorBasisIdx I r) :
     (∑ σ'' : MorseBasisIdx I A r,
-      ((morseWalkSum ord hA.2.1 u.1 σ''.1 : MvPolynomial V k) * cellLcmQuot u.1 σ''.1) •
+      ((morseWalkSum ord hA.2.1 u.val σ''.val : MvPolynomial V k) * cellLcmQuot u.val σ''.val) •
         morseBasisGen I A r σ'') ∈
       (morseTermObj I A r).grading.piece (taylorCellDeg I r u) := by
   refine Submodule.sum_mem _ fun σ'' _ ↦ ?_
-  by_cases hw : morseWalkSum ord hA.2.1 u.1 σ''.1 = 0
+  by_cases hw : morseWalkSum ord hA.2.1 u.val σ''.val = 0
   · rw [hw, Int.cast_zero, zero_mul, zero_smul]; exact Submodule.zero_mem _
   · rw [taylorCellDeg_def]
     exact cellLcmQuot_smul_morseBasisGen_mem_piece
@@ -124,7 +129,7 @@ noncomputable def morseProjHom {I : Ideal (MvPolynomial V k)}
   TauCeti.GradedModuleCat.freeLift
     (𝒜 := TauCeti.mvPolynomialGrade V k) (d := taylorCellDeg I r) (M := morseTermObj I A r)
     fun u ↦ ⟨∑ σ'' : MorseBasisIdx I A r,
-      ((morseWalkSum ord hA.2.1 u.1 σ''.1 : MvPolynomial V k) * cellLcmQuot u.1 σ''.1) •
+      ((morseWalkSum ord hA.2.1 u.val σ''.val : MvPolynomial V k) * cellLcmQuot u.val σ''.val) •
         morseBasisGen I A r σ'', morseProjHom_basisGen_mem_piece ord hA r u⟩
 
 /-- Definitional unfolding of `MvPolynomial.morseProjHom`. -/
@@ -134,7 +139,7 @@ lemma morseProjHom_def {I : Ideal (MvPolynomial V k)}
     morseProjHom ord hA r = TauCeti.GradedModuleCat.freeLift
       (𝒜 := TauCeti.mvPolynomialGrade V k) (d := taylorCellDeg I r) (M := morseTermObj I A r)
       fun u ↦ ⟨∑ σ'' : MorseBasisIdx I A r,
-        ((morseWalkSum ord hA.2.1 u.1 σ''.1 : MvPolynomial V k) * cellLcmQuot u.1 σ''.1) •
+        ((morseWalkSum ord hA.2.1 u.val σ''.val : MvPolynomial V k) * cellLcmQuot u.val σ''.val) •
           morseBasisGen I A r σ'', morseProjHom_basisGen_mem_piece ord hA r u⟩ := by rfl
 
 /-- Evaluation of `(morseProjHom ord hA r).hom` on a Taylor basis generator `taylorBasisGen`. -/
@@ -143,7 +148,7 @@ lemma morseProjHom_def {I : Ideal (MvPolynomial V k)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (u : TaylorBasisIdx I r) :
     (morseProjHom ord hA r).hom (taylorBasisGen I r u) =
       ∑ σ'' : MorseBasisIdx I A r,
-        ((morseWalkSum ord hA.2.1 u.1 σ''.1 : MvPolynomial V k) * cellLcmQuot u.1 σ''.1) •
+        ((morseWalkSum ord hA.2.1 u.val σ''.val : MvPolynomial V k) * cellLcmQuot u.val σ''.val) •
           morseBasisGen I A r σ'' := by
   rw [morseProjHom_def, taylorBasisGen_def]
   exact TauCeti.GradedModuleCat.freeLift_generator (𝒜 := TauCeti.mvPolynomialGrade V k) _ u
@@ -152,14 +157,15 @@ lemma morseProjHom_def {I : Ideal (MvPolynomial V k)}
 theorem morseProjHom_basisGen_of_isCriticalCell {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (σ : MorseBasisIdx I A r) :
-    (morseProjHom ord hA r).hom (taylorBasisGen I r ⟨σ.1, σ.2.1⟩) =
+    (morseProjHom ord hA r).hom (taylorBasisGen I r ⟨σ.val, σ.property.1⟩) =
       morseBasisGen I A r σ := by
   rw [morseProjHom_basisGen, Finset.sum_eq_single σ]
-  · rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 σ.2.2 σ.2.2 rfl,
+  · rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 σ.property.2 σ.property.2 rfl,
       ite_eq_left rfl, Int.cast_one, one_mul, cellLcmQuot_self, one_smul]
   · intro σ'' _ hne
-    have hne1 : σ.1 ≠ σ''.1 := fun h ↦ hne (Subtype.ext h.symm)
-    rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 σ.2.2 σ''.2.2 (by rw [σ.2.1, σ''.2.1]),
+    have hne1 : σ.val ≠ σ''.val := fun h ↦ hne (Subtype.ext h.symm)
+    rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 σ.property.2 σ''.property.2
+        (by rw [σ.property.1, σ''.property.1]),
       ite_eq_right hne1, Int.cast_zero, zero_mul, zero_smul]
   · exact fun hnot ↦ False.elim (hnot (Finset.mem_univ σ))
 
@@ -167,28 +173,29 @@ theorem morseProjHom_basisGen_of_isCriticalCell {I : Ideal (MvPolynomial V k)}
 theorem morseProjHom_basisGen_of_mem_left {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (u : TaylorBasisIdx I r)
-    (hmatch : ∃ η, (u.1, η) ∈ A) :
+    (hmatch : ∃ η, (u.val, η) ∈ A) :
     (morseProjHom ord hA r).hom (taylorBasisGen I r u) = 0 := by
   rw [morseProjHom_basisGen]
   refine Finset.sum_eq_zero fun σ'' _ ↦ ?_
-  rw [morseWalkSum_of_mem_left ord hA.1 hA.2.1 σ''.2.2 (by rw [u.2, σ''.2.1]) hmatch,
+  rw [morseWalkSum_of_mem_left ord hA.1 hA.2.1 σ''.property.2
+      (by rw [u.property, σ''.property.1]) hmatch,
     Int.cast_zero, zero_mul, zero_smul]
 
 /-- Homogeneity of the discrete matching homotopy image of `taylorBasisGen I r u`. -/
 theorem morseMatchHom_basisGen_mem_piece {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (u : TaylorBasisIdx I r) :
-    (let _ := Classical.propDecidable (∃ τ, (τ, u.1) ∈ A)
-      if h : ∃ τ, (τ, u.1) ∈ A then (-(cellIncidence ord h.choose u.1 : ℤ)) •
-        taylorBasisGen I (r + 1) ⟨h.choose, (u.2 ▸ (hA.1.adj_of_mem h.choose_spec).2).symm⟩
+    (let _ := Classical.propDecidable (∃ τ, (τ, u.val) ∈ A)
+      if h : ∃ τ, (τ, u.val) ∈ A then (-(cellIncidence ord h.choose u.val : ℤ)) •
+        taylorBasisGen I (r + 1) ⟨h.choose, (u.property ▸ (hA.1.adj_of_mem h.choose_spec).2).symm⟩
       else 0) ∈ (taylorTermObj I (r + 1)).grading.piece (taylorCellDeg I r u) := by
-  let _ := Classical.propDecidable (∃ τ, (τ, u.1) ∈ A)
+  let _ := Classical.propDecidable (∃ τ, (τ, u.val) ∈ A)
   dsimp only; split_ifs with h
   · have hτ := h.choose_spec
-    have hc : h.choose.card = r + 1 := (u.2 ▸ (hA.1.adj_of_mem hτ).2).symm
+    have hc : h.choose.card = r + 1 := (u.property ▸ (hA.1.adj_of_mem hτ).2).symm
     have hlcm : taylorCellDeg I (r + 1) ⟨h.choose, hc⟩ = taylorCellDeg I r u := by
       rw [taylorCellDeg_def, taylorCellDeg_def,
-        cellLcm_eq_cellLcm_iff.mp (hA.2.2 (h.choose, u.1) hτ)]
+        cellLcm_eq_cellLcm_iff.mp (hA.2.2 (h.choose, u.val) hτ)]
     exact zsmul_mem (hlcm ▸ taylorBasisGen_mem_piece I (r + 1) ⟨h.choose, hc⟩) _
   · exact Submodule.zero_mem _
 
@@ -200,9 +207,9 @@ noncomputable def morseMatchHom {I : Ideal (MvPolynomial V k)}
     taylorTermObj I r ⟶ taylorTermObj I (r + 1) :=
   TauCeti.GradedModuleCat.freeLift
     (𝒜 := TauCeti.mvPolynomialGrade V k) (d := taylorCellDeg I r) (M := taylorTermObj I (r + 1))
-    fun u ↦ ⟨let _ := Classical.propDecidable (∃ τ, (τ, u.1) ∈ A)
-      if h : ∃ τ, (τ, u.1) ∈ A then (-(cellIncidence ord h.choose u.1 : ℤ)) •
-        taylorBasisGen I (r + 1) ⟨h.choose, (u.2 ▸ (hA.1.adj_of_mem h.choose_spec).2).symm⟩
+    fun u ↦ ⟨let _ := Classical.propDecidable (∃ τ, (τ, u.val) ∈ A)
+      if h : ∃ τ, (τ, u.val) ∈ A then (-(cellIncidence ord h.choose u.val : ℤ)) •
+        taylorBasisGen I (r + 1) ⟨h.choose, (u.property ▸ (hA.1.adj_of_mem h.choose_spec).2).symm⟩
       else 0, morseMatchHom_basisGen_mem_piece ord hA r u⟩
 
 /-- Definitional unfolding of `MvPolynomial.morseMatchHom`. -/
@@ -211,9 +218,9 @@ lemma morseMatchHom_def {I : Ideal (MvPolynomial V k)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) :
     morseMatchHom ord hA r = TauCeti.GradedModuleCat.freeLift
       (𝒜 := TauCeti.mvPolynomialGrade V k) (d := taylorCellDeg I r) (M := taylorTermObj I (r + 1))
-      fun u ↦ ⟨let _ := Classical.propDecidable (∃ τ, (τ, u.1) ∈ A)
-        if h : ∃ τ, (τ, u.1) ∈ A then (-(cellIncidence ord h.choose u.1 : ℤ)) •
-          taylorBasisGen I (r + 1) ⟨h.choose, (u.2 ▸ (hA.1.adj_of_mem h.choose_spec).2).symm⟩
+      fun u ↦ ⟨let _ := Classical.propDecidable (∃ τ, (τ, u.val) ∈ A)
+        if h : ∃ τ, (τ, u.val) ∈ A then (-(cellIncidence ord h.choose u.val : ℤ)) •
+          taylorBasisGen I (r + 1) ⟨h.choose, (u.property ▸ (hA.1.adj_of_mem h.choose_spec).2).symm⟩
         else 0, morseMatchHom_basisGen_mem_piece ord hA r u⟩ := by rfl
 
 /-- Evaluation of `(morseMatchHom ord hA r).hom` on an up-matched basis cell `u` with
@@ -221,23 +228,23 @@ lemma morseMatchHom_def {I : Ideal (MvPolynomial V k)}
 theorem morseMatchHom_basisGen_of_mem {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} {u : TaylorBasisIdx I r}
-    {τ : TaylorCell I} (hτ : (τ, u.1) ∈ A) (hc : τ.card = r + 1) :
+    {τ : TaylorCell I} (hτ : (τ, u.val) ∈ A) (hc : τ.card = r + 1) :
     (morseMatchHom ord hA r).hom (taylorBasisGen I r u) =
-      (-(cellIncidence ord τ u.1 : ℤ)) • taylorBasisGen I (r + 1) ⟨τ, hc⟩ := by
-  let _ := Classical.propDecidable (∃ τ', (τ', u.1) ∈ A)
+      (-(cellIncidence ord τ u.val : ℤ)) • taylorBasisGen I (r + 1) ⟨τ, hc⟩ := by
+  let _ := Classical.propDecidable (∃ τ', (τ', u.val) ∈ A)
   rw [morseMatchHom_def, taylorBasisGen_def, TauCeti.GradedModuleCat.freeLift_generator]
   dsimp only; split_ifs with h'
   · have heq : h'.choose = τ := hA.1.fst_eq_of_mem h'.choose_spec hτ
-    congr 2; exacts [congrArg (fun x ↦ cellIncidence ord x u.1) heq, Subtype.ext heq]
+    congr 2; exacts [congrArg (fun x ↦ cellIncidence ord x u.val) heq, Subtype.ext heq]
   · exact False.elim (h' ⟨τ, hτ⟩)
 
 /-- Evaluation of `(morseMatchHom ord hA r).hom` on a basis cell `u` that is not up-matched. -/
 theorem morseMatchHom_basisGen_of_not_exists {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} {u : TaylorBasisIdx I r}
-    (hnot : ¬ ∃ τ, (τ, u.1) ∈ A) :
+    (hnot : ¬ ∃ τ, (τ, u.val) ∈ A) :
     (morseMatchHom ord hA r).hom (taylorBasisGen I r u) = 0 := by
-  let _ := Classical.propDecidable (∃ τ, (τ, u.1) ∈ A)
+  let _ := Classical.propDecidable (∃ τ, (τ, u.val) ∈ A)
   rw [morseMatchHom_def, taylorBasisGen_def, TauCeti.GradedModuleCat.freeLift_generator]
   dsimp only; exact dite_eq_right_iff.mpr fun h ↦ False.elim (hnot h)
 
@@ -272,11 +279,12 @@ private lemma morseMatchHom_comp_morseProjHom {I : Ideal (MvPolynomial V k)}
   refine TauCeti.GradedModuleCat.hom_ext (taylorTermObj_hom_ext fun v ↦ ?_)
   rw [TauCeti.GradedModuleCat.hom_comp, TauCeti.GradedModuleCat.hom_zero,
     LinearMap.comp_apply, LinearMap.zero_apply]
-  by_cases hup : ∃ τ, (τ, v.1) ∈ A
+  by_cases hup : ∃ τ, (τ, v.val) ∈ A
   · obtain ⟨τ, hτ⟩ := hup
-    have hc : τ.card = r + 1 := by have h := (hA.1.adj_of_mem hτ).2; rw [v.2] at h; exact h.symm
+    have hc : τ.card = r + 1 := by
+        have h := (hA.1.adj_of_mem hτ).2; rw [v.property] at h; exact h.symm
     rw [morseMatchHom_basisGen_of_mem ord hA hτ hc, map_zsmul,
-      morseProjHom_basisGen_of_mem_left ord hA (r + 1) ⟨τ, hc⟩ ⟨v.1, hτ⟩, smul_zero]
+      morseProjHom_basisGen_of_mem_left ord hA (r + 1) ⟨τ, hc⟩ ⟨v.val, hτ⟩, smul_zero]
   · rw [morseMatchHom_basisGen_of_not_exists ord hA hup, map_zero]
 
 omit [Nontrivial k] in
@@ -284,10 +292,10 @@ omit [Nontrivial k] in
 full sum over `TaylorCell I`. -/
 theorem sum_taylorBasisIdx_eq_sum_univ {I : Ideal (MvPolynomial V k)}
     (r : ℕ) (g : TaylorCell I → ℤ) (hg : ∀ η : TaylorCell I, η.card ≠ r → g η = 0) :
-    (∑ η : TaylorBasisIdx I r, g η.1) = ∑ η : TaylorCell I, g η := by
+    (∑ η : TaylorBasisIdx I r, g η.val) = ∑ η : TaylorCell I, g η := by
   classical
   let emb : TaylorBasisIdx I r ↪ TaylorCell I := ⟨Subtype.val, Subtype.val_injective⟩
-  rw [show (∑ η : TaylorBasisIdx I r, g η.1) = ∑ η ∈ Finset.univ.map emb, g η from
+  rw [show (∑ η : TaylorBasisIdx I r, g η.val) = ∑ η ∈ Finset.univ.map emb, g η from
     (Finset.sum_map Finset.univ emb g).symm]
   refine Finset.sum_subset (Finset.subset_univ _) fun η _ hnot ↦ ?_
   by_cases hc : η.card = r
@@ -317,9 +325,9 @@ private lemma morseMatchHom_comp_taylorDiffHom_comp_morseProjHom {I : Ideal (MvP
   rw [TauCeti.GradedModuleCat.hom_comp, TauCeti.GradedModuleCat.hom_comp,
     TauCeti.GradedModuleCat.hom_zero, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearMap.zero_apply]
-  by_cases hup : ∃ τ, (τ, u.1) ∈ A
+  by_cases hup : ∃ τ, (τ, u.val) ∈ A
   · obtain ⟨τ, hτ⟩ := hup
-    have hc : τ.card = r + 1 := (u.2 ▸ (hA.1.adj_of_mem hτ).2).symm
+    have hc : τ.card = r + 1 := (u.property ▸ (hA.1.adj_of_mem hτ).2).symm
     rw [morseMatchHom_basisGen_of_mem ord hA hτ hc, map_zsmul, map_zsmul, ← taylorDiff_def,
       taylorDiff_basisGen, map_sum]
     rw [Finset.sum_congr rfl fun η _ ↦ by rw [map_smul, morseProjHom_basisGen, Finset.smul_sum]]
@@ -327,35 +335,36 @@ private lemma morseMatchHom_comp_taylorDiffHom_comp_morseProjHom {I : Ideal (MvP
     rw [Finset.sum_comm, Finset.smul_sum]
     refine Finset.sum_eq_zero fun σ'' _ ↦ ?_
     rw [Finset.smul_sum]
-    have hlcm_eq : cellLcmExp τ = cellLcmExp u.1 := cellLcm_eq_cellLcm_iff.mp (hA.2.2 (τ, u.1) hτ)
+    have hlcm_eq : cellLcmExp τ = cellLcmExp u.val :=
+        cellLcm_eq_cellLcm_iff.mp (hA.2.2 (τ, u.val) hτ)
     have hterm : ∀ η : TaylorBasisIdx I r,
-        (-(cellIncidence ord τ u.1)) •
-          (((cellIncidence ord τ η.1 : MvPolynomial V k) * cellLcmQuot τ η.1) •
-            (((morseWalkSum ord hAc η.1 σ''.1 : MvPolynomial V k) * cellLcmQuot η.1 σ''.1) •
+        (-(cellIncidence ord τ u.val)) •
+          (((cellIncidence ord τ η.val : MvPolynomial V k) * cellLcmQuot τ η.val) •
+            (((morseWalkSum ord hAc η.val σ''.val : MvPolynomial V k) * cellLcmQuot η.val σ''.val) •
               morseBasisGen I A r σ'')) =
-          ((-cellIncidence ord τ u.1 * cellIncidence ord τ η.1 *
-              morseWalkSum ord hAc η.1 σ''.1 : ℤ) : MvPolynomial V k) •
-            (cellLcmQuot u.1 σ''.1 • morseBasisGen I A r σ'') := fun η ↦ by
+          ((-cellIncidence ord τ u.val * cellIncidence ord τ η.val *
+              morseWalkSum ord hAc η.val σ''.val : ℤ) : MvPolynomial V k) •
+            (cellLcmQuot u.val σ''.val • morseBasisGen I A r σ'') := fun η ↦ by
       have hm := mul_cellLcmQuot_mul_cellLcmQuot (I := I)
-        (cellIncidence_eq_zero_or_lcm ord τ η.1)
-        (morseWalkSum_eq_zero_or_lcm ord hHom hAc η.1 σ''.1)
+        (cellIncidence_eq_zero_or_lcm ord τ η.val)
+        (morseWalkSum_eq_zero_or_lcm ord hHom hAc η.val σ''.val)
       rw [smul_smul, hm, cellLcmQuot_def, hlcm_eq, ← cellLcmQuot_def,
         ← Int.cast_smul_eq_zsmul (MvPolynomial V k), smul_smul, ← mul_assoc, ← Int.cast_mul,
-        ← mul_assoc (-cellIncidence ord τ u.1)]
+        ← mul_assoc (-cellIncidence ord τ u.val)]
       exact (smul_smul _ _ _).symm
     simp_rw [hterm, ← Finset.sum_smul, ← Int.cast_sum]
-    suffices hsum_zero : (∑ η : TaylorBasisIdx I r, (-cellIncidence ord τ u.1) *
-        cellIncidence ord τ η.1 * morseWalkSum ord hAc η.1 σ''.1) = 0 by
+    suffices hsum_zero : (∑ η : TaylorBasisIdx I r, (-cellIncidence ord τ u.val) *
+        cellIncidence ord τ η.val * morseWalkSum ord hAc η.val σ''.val) = 0 by
       rw [hsum_zero, Int.cast_zero, zero_smul]
     rw [sum_taylorBasisIdx_eq_sum_univ r (fun η ↦
-        (-cellIncidence ord τ u.1) * cellIncidence ord τ η * morseWalkSum ord hAc η σ''.1)
+        (-cellIncidence ord τ u.val) * cellIncidence ord τ η * morseWalkSum ord hAc η σ''.val)
       fun η hη ↦ by
         rw [cellIncidence_of_not_adj ord (σ := τ) (σ' := η) fun h ↦ hη (by have := h.2; omega),
           mul_zero, zero_mul]]
     rw [show (∑ η : TaylorCell I,
-          (-cellIncidence ord τ u.1) * cellIncidence ord τ η * morseWalkSum ord hAc η σ''.1) =
-        ∑ η ∈ τ.powersetCard u.1.card,
-          (-cellIncidence ord τ u.1) * cellIncidence ord τ η * morseWalkSum ord hAc η σ''.1 from
+          (-cellIncidence ord τ u.val) * cellIncidence ord τ η * morseWalkSum ord hAc η σ''.val) =
+        ∑ η ∈ τ.powersetCard u.val.card,
+          (-cellIncidence ord τ u.val) * cellIncidence ord τ η * morseWalkSum ord hAc η σ''.val from
       (Finset.sum_subset (Finset.subset_univ _) fun η _ hnot ↦ by
         rw [Finset.mem_powersetCard] at hnot
         rw [cellIncidence_of_not_adj ord (σ := τ) (σ' := η) fun ⟨hs, hc'⟩ ↦ hnot ⟨hs, by omega⟩,
@@ -363,7 +372,8 @@ private lemma morseMatchHom_comp_taylorDiffHom_comp_morseProjHom {I : Ideal (MvP
     have hhadj := hA.1.adj_of_mem hτ
     rw [← Finset.add_sum_erase _ _ (Finset.mem_powersetCard.mpr ⟨hhadj.1, rfl⟩), neg_mul,
       cellIncidence_mul_self ord hhadj.1 hhadj.2, neg_one_mul,
-      ← morseWalkSum_zigzag ord hA.1 hAc hτ σ''.2.2 (by rw [u.2, σ''.2.1]), neg_add_cancel]
+      ← morseWalkSum_zigzag ord hA.1 hAc hτ σ''.property.2
+          (by rw [u.property, σ''.property.1]), neg_add_cancel]
   · rw [morseMatchHom_basisGen_of_not_exists ord hA hup, map_zero, map_zero]
 
 /-- **Projection invariance under the Morse flow**: `f_r ∘ Φ_r = f_r`. -/
@@ -424,28 +434,28 @@ private lemma morseMatchHom_apply_mem_downMatched {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (x : taylorTermObj I r)
     {y : TaylorBasisIdx I (r + 1)} (hy : (morseMatchHom ord hA r).hom x y ≠ 0) :
-    ∃ η, (y.1, η) ∈ A := by
+    ∃ η, (y.val, η) ∈ A := by
   classical
   rw [← sum_smul_taylorBasisGen x, map_sum, taylorTermObj_sum_apply] at hy
   obtain ⟨v, _, hv⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
   rw [map_smul, taylorTermObj_smul_apply] at hv
-  by_cases hup : ∃ τ, (τ, v.1) ∈ A
+  by_cases hup : ∃ τ, (τ, v.val) ∈ A
   · obtain ⟨τ, hτ⟩ := hup
-    have hc : τ.card = r + 1 := (v.2 ▸ (hA.1.adj_of_mem hτ).2).symm
+    have hc : τ.card = r + 1 := (v.property ▸ (hA.1.adj_of_mem hτ).2).symm
     rw [morseMatchHom_basisGen_of_mem ord hA hτ hc, DFinsupp.smul_apply, taylorBasisGen_apply]
       at hv
     split_ifs at hv with hvy
-    · exact ⟨v.1, hvy ▸ hτ⟩
+    · exact ⟨v.val, hvy ▸ hτ⟩
     · simp at hv
   · rw [morseMatchHom_basisGen_of_not_exists ord hA hup] at hv; simp at hv
 
 private lemma morseFlowHom_basisGen_critical_sub {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} (u : TaylorBasisIdx I r)
-    (hcrit : IsCriticalCell A u.1) {y : TaylorBasisIdx I r}
+    (hcrit : IsCriticalCell A u.val) {y : TaylorBasisIdx I r}
     (hy : ((morseFlowHom ord hA r).hom (taylorBasisGen I r u) - taylorBasisGen I r u) y ≠ 0) :
-    ∃ η, (y.1, η) ∈ A := by
-  have hnot_up : ¬ ∃ τ, (τ, u.1) ∈ A := fun ⟨τ, hτ⟩ ↦ (hcrit (τ, u.1) hτ).2 rfl
+    ∃ η, (y.val, η) ∈ A := by
+  have hnot_up : ¬ ∃ τ, (τ, u.val) ∈ A := fun ⟨τ, hτ⟩ ↦ (hcrit (τ, u.val) hτ).2 rfl
   cases r with
   | zero =>
     simp only [morseFlowHom_zero, TauCeti.GradedModuleCat.hom_add, TauCeti.GradedModuleCat.hom_id,
@@ -471,72 +481,72 @@ private lemma basisGen_add_incidence_smul_eq_zero {I : Ideal (MvPolynomial V k)}
 private lemma morseFlowHom_basisGen_downMatched_walk {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} {u y : TaylorBasisIdx I r}
-    (hdown : ∃ η, (u.1, η) ∈ A) (hy : (morseFlowHom ord hA r).hom (taylorBasisGen I r u) y ≠ 0) :
-    (∃ η', (y.1, η') ∈ A) ∧
-      ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.1 y.1, P.length = 2 := by
+    (hdown : ∃ η, (u.val, η) ∈ A) (hy : (morseFlowHom ord hA r).hom (taylorBasisGen I r u) y ≠ 0) :
+    (∃ η', (y.val, η') ∈ A) ∧
+      ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.val y.val, P.length = 2 := by
   classical
   obtain ⟨η, hη⟩ := hdown
-  have hnot_up : ¬ ∃ τ, (τ, u.1) ∈ A := fun ⟨τ, hτ⟩ ↦ hA.1.not_mem_of_mem_right hτ η hη
+  have hnot_up : ¬ ∃ τ, (τ, u.val) ∈ A := fun ⟨τ, hτ⟩ ↦ hA.1.not_mem_of_mem_right hτ η hη
   cases r with
-  | zero => have hc := (hA.1.adj_of_mem hη).2; have h0 := u.2; omega
+  | zero => have hc := (hA.1.adj_of_mem hη).2; have h0 := u.property; omega
   | succ r =>
     simp only [morseFlowHom_succ, TauCeti.GradedModuleCat.hom_add, TauCeti.GradedModuleCat.hom_id,
       TauCeti.GradedModuleCat.hom_comp, LinearMap.add_apply, LinearMap.id_apply,
       LinearMap.comp_apply, morseMatchHom_basisGen_of_not_exists ord hA hnot_up, map_zero,
       add_zero, ← taylorDiff_def] at hy
-    have hη_card : η.card = r := by have hc := (hA.1.adj_of_mem hη).2; have := u.2; omega
+    have hη_card : η.card = r := by have hc := (hA.1.adj_of_mem hη).2; have := u.property; omega
     let η' : TaylorBasisIdx I r := ⟨η, hη_card⟩
     rw [taylorDiff_basisGen, map_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ η'),
-      map_smul, morseMatchHom_basisGen_of_mem ord hA hη u.2] at hy
+      map_smul, morseMatchHom_basisGen_of_mem ord hA hη u.property] at hy
     have hhadj := hA.1.adj_of_mem hη
     rw [← add_assoc, basisGen_add_incidence_smul_eq_zero ord u hhadj.1 hhadj.2
       (cellLcmQuot_eq_one_of_mem hA.isHomogeneousTaylorMatching hη), zero_add,
       taylorTermObj_sum_apply] at hy
     obtain ⟨v, hv_mem, hv⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
     rw [map_smul, taylorTermObj_smul_apply] at hv
-    have hadj_uv : (taylorDigraph I).Adj u.1 v.1 := by_contra fun hnot ↦ by
+    have hadj_uv : (taylorDigraph I).Adj u.val v.val := by_contra fun hnot ↦ by
       rw [cellIncidence_of_not_adj ord hnot, Int.cast_zero, zero_mul, zero_mul] at hv
       exact hv rfl
-    have hadj1 : (morseDigraph I A).Adj u.1 v.1 := (morseDigraph_adj I A u.1 v.1).mpr
+    have hadj1 : (morseDigraph I A).Adj u.val v.val := (morseDigraph_adj I A u.val v.val).mpr
       (Or.inl ⟨hadj_uv, fun hmem ↦
         (Finset.mem_erase.mp hv_mem).1 (Subtype.ext (hA.1.snd_eq_of_mem hmem hη))⟩)
     have hv_match : (morseMatchHom ord hA r).hom (taylorBasisGen I r v) y ≠ 0 :=
       fun h0 ↦ hv (by rw [h0, mul_zero])
-    obtain ⟨τ, hτ⟩ : ∃ τ, (τ, v.1) ∈ A := by_contra fun hnot ↦ hv_match (by
+    obtain ⟨τ, hτ⟩ : ∃ τ, (τ, v.val) ∈ A := by_contra fun hnot ↦ hv_match (by
       rw [morseMatchHom_basisGen_of_not_exists ord hA hnot, DFinsupp.zero_apply])
-    rw [morseMatchHom_basisGen_of_mem ord hA hτ (v.2 ▸ (hA.1.adj_of_mem hτ).2).symm,
+    rw [morseMatchHom_basisGen_of_mem ord hA hτ (v.property ▸ (hA.1.adj_of_mem hτ).2).symm,
       DFinsupp.smul_apply, taylorBasisGen_apply] at hv_match
     split_ifs at hv_match with hτy
     · subst hτy
-      exact ⟨⟨v.1, hτ⟩, ((TauCeti.ArrowWalk.nil u.1).cons ⟨hadj1⟩).cons
-        ⟨(morseDigraph_adj I A v.1 τ).mpr (Or.inr hτ)⟩, rfl⟩
+      exact ⟨⟨v.val, hτ⟩, ((TauCeti.ArrowWalk.nil u.val).cons ⟨hadj1⟩).cons
+        ⟨(morseDigraph_adj I A v.val τ).mpr (Or.inr hτ)⟩, rfl⟩
     · rw [smul_zero] at hv_match; exact False.elim (hv_match rfl)
 
 private lemma morseFlowHom_basisGen_upMatched_walk {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} {u y : TaylorBasisIdx I r}
-    (hy_up : ∃ τ, (τ, y.1) ∈ A) (hy : (morseFlowHom ord hA r).hom (taylorBasisGen I r u) y ≠ 0) :
-    (∃ τ', (τ', u.1) ∈ A) ∧
-      ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.1 y.1, P.length = 2 := by
+    (hy_up : ∃ τ, (τ, y.val) ∈ A) (hy : (morseFlowHom ord hA r).hom (taylorBasisGen I r u) y ≠ 0) :
+    (∃ τ', (τ', u.val) ∈ A) ∧
+      ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.val y.val, P.length = 2 := by
   classical
   obtain ⟨τy, hτy⟩ := hy_up
-  have hy_not_down : ¬ ∃ η, (y.1, η) ∈ A := fun ⟨η, hη⟩ ↦ hA.1.not_mem_of_mem_right hτy η hη
-  have hup_u : ∃ τ, (τ, u.1) ∈ A := by
-    by_cases hcrit : IsCriticalCell A u.1
+  have hy_not_down : ¬ ∃ η, (y.val, η) ∈ A := fun ⟨η, hη⟩ ↦ hA.1.not_mem_of_mem_right hτy η hη
+  have hup_u : ∃ τ, (τ, u.val) ∈ A := by
+    by_cases hcrit : IsCriticalCell A u.val
     · exfalso
-      have hne_uy : u ≠ y := fun heq ↦ (hcrit (τy, y.1) hτy).2 (by rw [← heq])
+      have hne_uy : u ≠ y := fun heq ↦ (hcrit (τy, y.val) hτy).2 (by rw [← heq])
       have hdiff_zero :
           ((morseFlowHom ord hA r).hom (taylorBasisGen I r u) - taylorBasisGen I r u) y = 0 :=
         by_contra fun hne ↦ hy_not_down (morseFlowHom_basisGen_critical_sub ord hA u hcrit hne)
       rw [DFinsupp.sub_apply, sub_eq_zero, taylorBasisGen_apply,
         ite_eq_right hne_uy] at hdiff_zero
       exact hy hdiff_zero
-    · by_cases hdown : ∃ η, (u.1, η) ∈ A
+    · by_cases hdown : ∃ η, (u.val, η) ∈ A
       · exact False.elim (hy_not_down (morseFlowHom_basisGen_downMatched_walk ord hA hdown hy).1)
       · exact by_contra fun hnot ↦ hcrit fun e he ↦
           ⟨fun h ↦ hdown ⟨e.2, h ▸ he⟩, fun h ↦ hnot ⟨e.1, h ▸ he⟩⟩
   obtain ⟨τ, hτ⟩ := hup_u
-  have hτ_card : τ.card = r + 1 := (u.2 ▸ (hA.1.adj_of_mem hτ).2).symm
+  have hτ_card : τ.card = r + 1 := (u.property ▸ (hA.1.adj_of_mem hτ).2).symm
   have hmain : (taylorBasisGen I r u +
       taylorDiff I ord r ((morseMatchHom ord hA r).hom (taylorBasisGen I r u))) y ≠ 0 := by
     cases r with
@@ -555,8 +565,8 @@ private lemma morseFlowHom_basisGen_upMatched_walk {I : Ideal (MvPolynomial V k)
   rw [morseMatchHom_basisGen_of_mem ord hA hτ hτ_card, map_zsmul, taylorDiff_basisGen,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ u), smul_add] at hmain
   dsimp only at hmain
-  rw [smul_comm (-cellIncidence ord τ u.1)
-    ((cellIncidence ord τ u.1 : MvPolynomial V k) * cellLcmQuot τ u.1)] at hmain
+  rw [smul_comm (-cellIncidence ord τ u.val)
+    ((cellIncidence ord τ u.val : MvPolynomial V k) * cellLcmQuot τ u.val)] at hmain
   have hhadj := hA.1.adj_of_mem hτ
   rw [← add_assoc, basisGen_add_incidence_smul_eq_zero ord u hhadj.1 hhadj.2
     (cellLcmQuot_eq_one_of_mem hA.isHomogeneousTaylorMatching hτ), zero_add, Finset.smul_sum,
@@ -566,29 +576,29 @@ private lemma morseFlowHom_basisGen_upMatched_walk {I : Ideal (MvPolynomial V k)
     taylorBasisGen_apply] at hw
   split_ifs at hw with hwy
   · subst hwy
-    have hadj_τw : (taylorDigraph I).Adj τ w.1 := by_contra fun hnot ↦ by
+    have hadj_τw : (taylorDigraph I).Adj τ w.val := by_contra fun hnot ↦ by
       rw [cellIncidence_of_not_adj ord hnot, Int.cast_zero, zero_mul, mul_zero, zero_mul] at hw
       exact hw rfl
-    have hnot_A : (τ, w.1) ∉ A := fun hmem ↦
+    have hnot_A : (τ, w.val) ∉ A := fun hmem ↦
       (Finset.mem_erase.mp hw_mem).1 (Subtype.ext (hA.1.snd_eq_of_mem hmem hτ))
-    exact ⟨⟨τ, hτ⟩, ((TauCeti.ArrowWalk.nil u.1).cons
-      ⟨(morseDigraph_adj I A u.1 τ).mpr (Or.inr hτ)⟩).cons
-      ⟨(morseDigraph_adj I A τ w.1).mpr (Or.inl ⟨hadj_τw, hnot_A⟩)⟩, rfl⟩
+    exact ⟨⟨τ, hτ⟩, ((TauCeti.ArrowWalk.nil u.val).cons
+      ⟨(morseDigraph_adj I A u.val τ).mpr (Or.inr hτ)⟩).cons
+      ⟨(morseDigraph_adj I A τ w.val).mpr (Or.inl ⟨hadj_τw, hnot_A⟩)⟩, rfl⟩
   · exact False.elim (hw (mul_zero _))
 
 private lemma morseFlowHom_pow_downMatched_walk {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} (k : ℕ) {u y : TaylorBasisIdx I r}
-    (hdown : ∃ η, (u.1, η) ∈ A)
+    (hdown : ∃ η, (u.val, η) ∈ A)
     (hy : ((morseFlowHom ord hA r).hom ^ k) (taylorBasisGen I r u) y ≠ 0) :
-    (∃ η', (y.1, η') ∈ A) ∧
-      ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.1 y.1, P.length = 2 * k := by
+    (∃ η', (y.val, η') ∈ A) ∧
+      ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.val y.val, P.length = 2 * k := by
   classical
   induction k generalizing u with
   | zero =>
     rw [pow_zero, one_apply_eq_self, taylorBasisGen_apply] at hy
     split_ifs at hy with huy
-    · subst huy; exact ⟨hdown, TauCeti.ArrowWalk.nil u.1, rfl⟩
+    · subst huy; exact ⟨hdown, TauCeti.ArrowWalk.nil u.val, rfl⟩
     · exact False.elim (hy rfl)
   | succ k ih =>
     rw [pow_succ, mul_apply_eq_comp,
@@ -606,15 +616,15 @@ private lemma morseFlowHom_pow_downMatched_walk {I : Ideal (MvPolynomial V k)}
 private lemma morseFlowHom_pow_upMatched_walk {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} (k : ℕ) {u y : TaylorBasisIdx I r}
-    (hy_up : ∃ τ, (τ, y.1) ∈ A)
+    (hy_up : ∃ τ, (τ, y.val) ∈ A)
     (hy : ((morseFlowHom ord hA r).hom ^ k) (taylorBasisGen I r u) y ≠ 0) :
-    ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.1 y.1, P.length = 2 * k := by
+    ∃ P : TauCeti.ArrowWalk (morseDigraph I A).AdjHom u.val y.val, P.length = 2 * k := by
   classical
   induction k generalizing y with
   | zero =>
     rw [pow_zero, one_apply_eq_self, taylorBasisGen_apply] at hy
     split_ifs at hy with huy
-    · subst huy; exact ⟨TauCeti.ArrowWalk.nil u.1, rfl⟩
+    · subst huy; exact ⟨TauCeti.ArrowWalk.nil u.val, rfl⟩
     · exact False.elim (hy rfl)
   | succ k ih =>
     rw [pow_succ', mul_apply_eq_comp,
@@ -644,7 +654,7 @@ private lemma arrowWalk_length_lt_card {I : Ideal (MvPolynomial V k)}
 private lemma morseFlowHom_pow_card_of_downMatched {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} {u : TaylorBasisIdx I r}
-    (hdown : ∃ η, (u.1, η) ∈ A) :
+    (hdown : ∃ η, (u.val, η) ∈ A) :
     ((morseFlowHom ord hA r).hom ^ Fintype.card (TaylorCell I)) (taylorBasisGen I r u) = 0 := by
   refine taylorTermObj_ext fun y ↦ by_contra fun hne ↦ ?_
   obtain ⟨_, P, hP⟩ := morseFlowHom_pow_downMatched_walk ord hA _ hdown hne
@@ -653,7 +663,7 @@ private lemma morseFlowHom_pow_card_of_downMatched {I : Ideal (MvPolynomial V k)
 private lemma morseFlowHom_pow_card_apply_of_upMatched {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) {r : ℕ} (x : taylorTermObj I r)
-    {y : TaylorBasisIdx I r} (hy_up : ∃ τ, (τ, y.1) ∈ A) :
+    {y : TaylorBasisIdx I r} (hy_up : ∃ τ, (τ, y.val) ∈ A) :
     (((morseFlowHom ord hA r).hom ^ Fintype.card (TaylorCell I)) x) y = 0 := by
   rw [← sum_smul_taylorBasisGen x, map_sum, taylorTermObj_sum_apply]
   refine Finset.sum_eq_zero fun u _ ↦ ?_
@@ -668,11 +678,12 @@ theorem morseFlowHom_pow_card_mem_piece {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I)) {A : Set (TaylorCell I × TaylorCell I)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (σ : MorseBasisIdx I A r) :
     ((End.of (morseFlowHom ord hA r) ^ Fintype.card (TaylorCell I)).asHom).hom
-        (taylorBasisGen I r ⟨σ.1, σ.2.1⟩) ∈
+        (taylorBasisGen I r ⟨σ.val, σ.property.1⟩) ∈
       (taylorTermObj I r).grading.piece (morseCellDeg I A r σ) := by
-  have hdeg : taylorCellDeg I r ⟨σ.1, σ.2.1⟩ = morseCellDeg I A r σ := by
+  have hdeg : taylorCellDeg I r ⟨σ.val, σ.property.1⟩ = morseCellDeg I A r σ := by
     rw [taylorCellDeg_def, morseCellDeg_def]
-  exact TauCeti.GradedModuleCat.map_mem _ (hdeg ▸ taylorBasisGen_mem_piece I r ⟨σ.1, σ.2.1⟩)
+  exact TauCeti.GradedModuleCat.map_mem _
+      (hdeg ▸ taylorBasisGen_mem_piece I r ⟨σ.val, σ.property.1⟩)
 
 /-- Degree-zero inclusion morphism `g_r : morseTermObj I A r ⟶ taylorTermObj I r` sending
 `e^A_σ` to `Φ_r^M(e_σ)` where `M = Fintype.card (TaylorCell I)`. -/
@@ -683,7 +694,7 @@ noncomputable def morseInclHom {I : Ideal (MvPolynomial V k)}
   TauCeti.GradedModuleCat.freeLift
     (𝒜 := TauCeti.mvPolynomialGrade V k) (d := morseCellDeg I A r) (M := taylorTermObj I r)
     fun σ ↦ ⟨((End.of (morseFlowHom ord hA r) ^ Fintype.card (TaylorCell I)).asHom).hom
-        (taylorBasisGen I r ⟨σ.1, σ.2.1⟩), morseFlowHom_pow_card_mem_piece ord hA r σ⟩
+        (taylorBasisGen I r ⟨σ.val, σ.property.1⟩), morseFlowHom_pow_card_mem_piece ord hA r σ⟩
 
 /-- Definitional unfolding of `MvPolynomial.morseInclHom`. -/
 lemma morseInclHom_def {I : Ideal (MvPolynomial V k)}
@@ -692,7 +703,8 @@ lemma morseInclHom_def {I : Ideal (MvPolynomial V k)}
     morseInclHom ord hA r = TauCeti.GradedModuleCat.freeLift
       (𝒜 := TauCeti.mvPolynomialGrade V k) (d := morseCellDeg I A r) (M := taylorTermObj I r)
       fun σ ↦ ⟨((End.of (morseFlowHom ord hA r) ^ Fintype.card (TaylorCell I)).asHom).hom
-          (taylorBasisGen I r ⟨σ.1, σ.2.1⟩), morseFlowHom_pow_card_mem_piece ord hA r σ⟩ := by rfl
+          (taylorBasisGen I r ⟨σ.val, σ.property.1⟩),
+        morseFlowHom_pow_card_mem_piece ord hA r σ⟩ := by rfl
 
 /-- Evaluation of `(morseInclHom ord hA r).hom` on a Morse basis generator `morseBasisGen`. -/
 @[simp, grind =] theorem morseInclHom_basisGen {I : Ideal (MvPolynomial V k)}
@@ -700,7 +712,7 @@ lemma morseInclHom_def {I : Ideal (MvPolynomial V k)}
     (hA : IsHomogeneousAcyclicMatching I A) (r : ℕ) (σ : MorseBasisIdx I A r) :
     (morseInclHom ord hA r).hom (morseBasisGen I A r σ) =
       ((morseFlowHom ord hA r).hom ^ Fintype.card (TaylorCell I))
-        (taylorBasisGen I r ⟨σ.1, σ.2.1⟩) := by
+        (taylorBasisGen I r ⟨σ.val, σ.property.1⟩) := by
   rw [morseInclHom_def, morseBasisGen_def, TauCeti.GradedModuleCat.freeLift_generator]
   dsimp only; rw [hom_end_pow]
 
@@ -714,7 +726,7 @@ theorem morseInclHom_comp_morseProjHom {I : Ideal (MvPolynomial V k)}
   rw [TauCeti.GradedModuleCat.hom_comp, TauCeti.GradedModuleCat.hom_id, LinearMap.comp_apply,
     LinearMap.id_apply, morseInclHom_basisGen, ← hom_end_pow]
   have hcomp := congrArg (fun f : taylorTermObj I r ⟶ morseTermObj I A r ↦
-      f.hom (taylorBasisGen I r ⟨σ.1, σ.2.1⟩))
+      f.hom (taylorBasisGen I r ⟨σ.val, σ.property.1⟩))
     (morseProjHom_comp_morseFlowHom_pow ord hA r (Fintype.card (TaylorCell I)))
   rw [TauCeti.GradedModuleCat.hom_comp, LinearMap.comp_apply] at hcomp
   exact hcomp.trans (morseProjHom_basisGen_of_isCriticalCell ord hA r σ)
@@ -744,15 +756,15 @@ theorem morseProjHom_comp_morseInclHom {I : Ideal (MvPolynomial V k)}
   rw [map_sum, map_sum, map_sum]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [map_smul, map_smul, map_smul]
-  by_cases hup : ∃ τ, (τ, y.1) ∈ A
+  by_cases hup : ∃ τ, (τ, y.val) ∈ A
   · rw [morseFlowHom_pow_card_apply_of_upMatched ord hA x hup, zero_smul, zero_smul]
-  · by_cases hdown : ∃ η, (y.1, η) ∈ A
+  · by_cases hdown : ∃ η, (y.val, η) ∈ A
     · rw [morseProjHom_basisGen_of_mem_left ord hA r y hdown, map_zero, smul_zero,
         morseFlowHom_pow_card_of_downMatched ord hA hdown, smul_zero]
-    · have hcrit : IsCriticalCell A y.1 := fun e he ↦
+    · have hcrit : IsCriticalCell A y.val := fun e he ↦
         ⟨fun h ↦ hdown ⟨e.2, h ▸ he⟩, fun h ↦ hup ⟨e.1, h ▸ he⟩⟩
-      let σ : MorseBasisIdx I A r := ⟨y.1, y.2, hcrit⟩
-      have hy_eq : y = ⟨σ.1, σ.2.1⟩ := Subtype.ext rfl
+      let σ : MorseBasisIdx I A r := ⟨y.val, y.property, hcrit⟩
+      have hy_eq : y = ⟨σ.val, σ.property.1⟩ := Subtype.ext rfl
       rw [hy_eq, morseProjHom_basisGen_of_isCriticalCell ord hA r σ, morseInclHom_basisGen]
 
 /-- Stabilization of the discrete Morse flow at `2 * Fintype.card (TaylorCell I)`. -/
@@ -781,7 +793,7 @@ theorem morseGradCoeff_eq_sum_morseWalkSum_mul {I : Ideal (MvPolynomial V k)}
     (hσ'' : σ''.card = r) :
     morseGradCoeff ord hA.2.1 σ σ'' =
       ∑ τ : MorseBasisIdx I A (r + 1),
-        morseWalkSum ord hA.2.1 σ τ.1 * morseGradCoeff ord hA.2.1 τ.1 σ'' := by
+        morseWalkSum ord hA.2.1 σ τ.val * morseGradCoeff ord hA.2.1 τ.val σ'' := by
   classical
   have hso := hA.2.1.isStrictOrder_transGen
   let _ : Std.Irrefl (flip (Relation.TransGen (morseDigraph I A).Adj)) := ⟨hso.irrefl⟩
@@ -792,7 +804,7 @@ theorem morseGradCoeff_eq_sum_morseWalkSum_mul {I : Ideal (MvPolynomial V k)}
     (C := fun σ₀ : TaylorCell I ↦ σ₀.card = r + 1 →
       morseGradCoeff ord hA.2.1 σ₀ σ'' =
         ∑ τ : MorseBasisIdx I A (r + 1),
-          morseWalkSum ord hA.2.1 σ₀ τ.1 * morseGradCoeff ord hA.2.1 τ.1 σ'') σ ?_ hσ
+          morseWalkSum ord hA.2.1 σ₀ τ.val * morseGradCoeff ord hA.2.1 τ.val σ'') σ ?_ hσ
   intro σ₀ ih hcard₀
   by_cases hcrit₀ : IsCriticalCell A σ₀
   · let σ₀' : MorseBasisIdx I A (r + 1) := ⟨σ₀, hcard₀, hcrit₀⟩
@@ -800,15 +812,17 @@ theorem morseGradCoeff_eq_sum_morseWalkSum_mul {I : Ideal (MvPolynomial V k)}
     · rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 hcrit₀ hcrit₀ rfl,
         ite_eq_left rfl, one_mul]
     · intro τ _ hne
-      rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 hcrit₀ τ.2.2 (by rw [hcard₀, τ.2.1]),
+      rw [morseWalkSum_of_isCriticalCell ord hA.1 hA.2.1 hcrit₀ τ.property.2
+          (by rw [hcard₀, τ.property.1]),
         ite_eq_right (fun h ↦ hne (Subtype.ext h.symm)), zero_mul]
     · exact fun hnot ↦ False.elim (hnot (Finset.mem_univ σ₀'))
   · by_cases hdown : ∃ η, (σ₀, η) ∈ A
     · obtain ⟨η, hη⟩ := hdown
       have hR : (∑ τ : MorseBasisIdx I A (r + 1),
-          morseWalkSum ord hA.2.1 σ₀ τ.1 * morseGradCoeff ord hA.2.1 τ.1 σ'') = 0 :=
+          morseWalkSum ord hA.2.1 σ₀ τ.val * morseGradCoeff ord hA.2.1 τ.val σ'') = 0 :=
         Finset.sum_eq_zero fun τ _ ↦ by
-          rw [morseWalkSum_of_mem_left ord hA.1 hA.2.1 τ.2.2 (by rw [hcard₀, τ.2.1]) ⟨η, hη⟩,
+          rw [morseWalkSum_of_mem_left ord hA.1 hA.2.1 τ.property.2
+              (by rw [hcard₀, τ.property.1]) ⟨η, hη⟩,
             zero_mul]
       have hhadj := hA.1.adj_of_mem hη
       have hpc : η.card = σ₀.card - 1 := by have := hhadj.2; omega
@@ -824,16 +838,17 @@ theorem morseGradCoeff_eq_sum_morseWalkSum_mul {I : Ideal (MvPolynomial V k)}
       have hcard_ρ : ρ.card = r + 2 := by have := (hA.1.adj_of_mem hρ).2; omega
       have hR_zz :
           (∑ τ : MorseBasisIdx I A (r + 1),
-            morseWalkSum ord hA.2.1 σ₀ τ.1 * morseGradCoeff ord hA.2.1 τ.1 σ'') =
+            morseWalkSum ord hA.2.1 σ₀ τ.val * morseGradCoeff ord hA.2.1 τ.val σ'') =
           ∑ ξ ∈ (ρ.powersetCard (r + 1)).erase σ₀,
             (-cellIncidence ord ρ σ₀) * cellIncidence ord ρ ξ *
               morseGradCoeff ord hA.2.1 ξ σ'' := by
         simp_rw [fun τ : MorseBasisIdx I A (r + 1) ↦ show
-            morseWalkSum ord hA.2.1 σ₀ τ.1 * morseGradCoeff ord hA.2.1 τ.1 σ'' =
+            morseWalkSum ord hA.2.1 σ₀ τ.val * morseGradCoeff ord hA.2.1 τ.val σ'' =
               ∑ ξ ∈ (ρ.powersetCard (r + 1)).erase σ₀,
                 (-cellIncidence ord ρ σ₀) * cellIncidence ord ρ ξ *
-                  (morseWalkSum ord hA.2.1 ξ τ.1 * morseGradCoeff ord hA.2.1 τ.1 σ'') from by
-          have hzz := morseWalkSum_zigzag ord hA.1 hA.2.1 hρ τ.2.2 (by rw [hcard₀, τ.2.1])
+                  (morseWalkSum ord hA.2.1 ξ τ.val * morseGradCoeff ord hA.2.1 τ.val σ'') from by
+          have hzz := morseWalkSum_zigzag ord hA.1 hA.2.1 hρ τ.property.2
+              (by rw [hcard₀, τ.property.1])
           rw [hcard₀] at hzz; rw [hzz, Finset.sum_mul]
           exact Finset.sum_congr rfl fun ξ _ ↦ by ring]
         rw [Finset.sum_comm]
@@ -884,51 +899,52 @@ theorem morseProjHom_comp_morseDiffHom {I : Ideal (MvPolynomial V k)}
     LinearMap.comp_apply, ← taylorDiff_def, morseDiffHom_hom, taylorDiff_basisGen, map_sum,
     morseTermObj_sum_apply]
   have hL : (∑ σ' : TaylorBasisIdx I r, (morseProjHom ord hA r).hom
-        (((cellIncidence ord σ.1 σ'.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ'.1) •
+        (((cellIncidence ord σ.val σ'.val : MvPolynomial V k) * cellLcmQuot σ.val σ'.val) •
           taylorBasisGen I r σ') σ'') =
-      (morseGradCoeff ord hAc σ.1 σ''.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ''.1 := by
+      (morseGradCoeff ord hAc σ.val σ''.val : MvPolynomial V k) * cellLcmQuot σ.val σ''.val := by
     have hterm : ∀ σ' : TaylorBasisIdx I r, (morseProjHom ord hA r).hom
-        (((cellIncidence ord σ.1 σ'.1 : MvPolynomial V k) * cellLcmQuot σ.1 σ'.1) •
+        (((cellIncidence ord σ.val σ'.val : MvPolynomial V k) * cellLcmQuot σ.val σ'.val) •
           taylorBasisGen I r σ') σ'' =
-        ((cellIncidence ord σ.1 σ'.1 * morseWalkSum ord hAc σ'.1 σ''.1 : ℤ) :
-          MvPolynomial V k) * cellLcmQuot σ.1 σ''.1 := fun σ' ↦ by
+        ((cellIncidence ord σ.val σ'.val * morseWalkSum ord hAc σ'.val σ''.val : ℤ) :
+          MvPolynomial V k) * cellLcmQuot σ.val σ''.val := fun σ' ↦ by
       rw [map_smul, morseProjHom_basisGen, morseTermObj_smul_apply, morseTermObj_sum_apply,
         Finset.sum_eq_single σ'', morseTermObj_smul_apply, morseBasisGen_apply, ite_eq_left rfl,
         mul_one]
       · exact mul_cellLcmQuot_mul_cellLcmQuot
-          (cellIncidence_eq_zero_or_lcm ord σ.1 σ'.1)
-          (morseWalkSum_eq_zero_or_lcm ord hHom hAc σ'.1 σ''.1)
+          (cellIncidence_eq_zero_or_lcm ord σ.val σ'.val)
+          (morseWalkSum_eq_zero_or_lcm ord hHom hAc σ'.val σ''.val)
       · intro τ _ hne
         rw [morseTermObj_smul_apply, morseBasisGen_apply, ite_eq_right hne, mul_zero]
       · exact fun hnot ↦ False.elim (hnot (Finset.mem_univ σ''))
     simp_rw [hterm, ← Finset.sum_mul, ← Int.cast_sum]; congr 2
     rw [morseGradCoeff_eq_sum_univ ord hAc, ← sum_taylorBasisIdx_eq_sum_univ r
-      (fun σ' ↦ cellIncidence ord σ.1 σ' * morseWalkSum ord hAc σ' σ''.1)
+      (fun σ' ↦ cellIncidence ord σ.val σ' * morseWalkSum ord hAc σ' σ''.val)
       fun σ' hσ' ↦ by
-        rw [cellIncidence_of_not_adj ord (fun h ↦ hσ' (by have := h.2; have := σ.2; omega)),
+        rw [cellIncidence_of_not_adj ord (fun h ↦ hσ' (by have := h.2; have := σ.property; omega)),
           zero_mul]]
   have hR : morseDiff ord hA r
         ((morseProjHom ord hA (r + 1)).hom (taylorBasisGen I (r + 1) σ)) σ'' =
       ((∑ τ : MorseBasisIdx I A (r + 1),
-        morseWalkSum ord hAc σ.1 τ.1 * morseGradCoeff ord hAc τ.1 σ''.1 : ℤ) :
-        MvPolynomial V k) * cellLcmQuot σ.1 σ''.1 := by
+        morseWalkSum ord hAc σ.val τ.val * morseGradCoeff ord hAc τ.val σ''.val : ℤ) :
+        MvPolynomial V k) * cellLcmQuot σ.val σ''.val := by
     rw [morseProjHom_basisGen, map_sum, morseTermObj_sum_apply]
     have hterm : ∀ τ : MorseBasisIdx I A (r + 1),
-        morseDiff ord hA r (((morseWalkSum ord hAc σ.1 τ.1 : MvPolynomial V k) *
-            cellLcmQuot σ.1 τ.1) • morseBasisGen I A (r + 1) τ) σ'' =
-          ((morseWalkSum ord hAc σ.1 τ.1 * morseGradCoeff ord hAc τ.1 σ''.1 : ℤ) :
-            MvPolynomial V k) * cellLcmQuot σ.1 σ''.1 := fun τ ↦ by
+        morseDiff ord hA r (((morseWalkSum ord hAc σ.val τ.val : MvPolynomial V k) *
+            cellLcmQuot σ.val τ.val) • morseBasisGen I A (r + 1) τ) σ'' =
+          ((morseWalkSum ord hAc σ.val τ.val * morseGradCoeff ord hAc τ.val σ''.val : ℤ) :
+            MvPolynomial V k) * cellLcmQuot σ.val σ''.val := fun τ ↦ by
       rw [map_smul, morseDiff_basisGen, morseTermObj_smul_apply, morseTermObj_sum_apply,
         Finset.sum_eq_single σ'', morseTermObj_smul_apply, morseBasisGen_apply, ite_eq_left rfl,
         mul_one]
-      · exact mul_cellLcmQuot_mul_cellLcmQuot (morseWalkSum_eq_zero_or_lcm ord hHom hAc σ.1 τ.1)
-          (if h2 : morseGradCoeff ord hAc τ.1 σ''.1 = 0 then Or.inl h2
+      · exact mul_cellLcmQuot_mul_cellLcmQuot (morseWalkSum_eq_zero_or_lcm ord hHom hAc σ.val τ.val)
+          (if h2 : morseGradCoeff ord hAc τ.val σ''.val = 0 then Or.inl h2
             else Or.inr (cellLcmExp_le_of_morseGradCoeff_ne_zero ord hHom hAc h2))
       · intro η _ hne
         rw [morseTermObj_smul_apply, morseBasisGen_apply, ite_eq_right hne, mul_zero]
       · exact fun hnot ↦ False.elim (hnot (Finset.mem_univ σ''))
     simp_rw [hterm, ← Finset.sum_mul, ← Int.cast_sum]
-  rw [hL, hR, morseGradCoeff_eq_sum_morseWalkSum_mul ord hA r σ.1 σ''.1 σ.2 σ''.2.2 σ''.2.1]
+  rw [hL, hR, morseGradCoeff_eq_sum_morseWalkSum_mul ord hA r σ.val σ''.val σ.property
+      σ''.property.2 σ''.property.1]
 
 /-- **Chain-map property for `morseInclHom`**: `∂_{r+1} ∘ g_{r+1} = g_r ∘ ∂_r^A`. -/
 theorem morseDiffHom_comp_morseInclHom {I : Ideal (MvPolynomial V k)}
@@ -938,7 +954,7 @@ theorem morseDiffHom_comp_morseInclHom {I : Ideal (MvPolynomial V k)}
       morseDiffHom ord hA r ≫ morseInclHom ord hA r := by
   let M := Fintype.card (TaylorCell I)
   refine TauCeti.GradedModuleCat.hom_ext (morseTermObj_hom_ext fun σ ↦ ?_)
-  let e := taylorBasisGen I (r + 1) ⟨σ.1, σ.2.1⟩
+  let e := taylorBasisGen I (r + 1) ⟨σ.val, σ.property.1⟩
   have hstep1 : ((morseFlowHom ord hA (r + 1)).hom ^ (M + 1)) e =
       ((morseFlowHom ord hA (r + 1)).hom ^ M) e := by
     let w := (morseFlowHom ord hA (r + 1)).hom e - e
@@ -948,7 +964,8 @@ theorem morseDiffHom_comp_morseInclHom {I : Ideal (MvPolynomial V k)}
       by_cases hy : w y = 0
       · rw [hy, zero_smul, map_zero]
       · rw [map_smul, morseFlowHom_pow_card_of_downMatched ord hA
-          (morseFlowHom_basisGen_critical_sub ord hA ⟨σ.1, σ.2.1⟩ σ.2.2 hy), smul_zero]
+          (morseFlowHom_basisGen_critical_sub ord hA ⟨σ.val, σ.property.1⟩ σ.property.2 hy),
+              smul_zero]
     rw [map_sub, sub_eq_zero, ← mul_apply_eq_comp, ← pow_succ] at hdiff_kill; exact hdiff_kill
   have hadd : ∀ j : ℕ, ((morseFlowHom ord hA (r + 1)).hom ^ (M + j)) e =
       ((morseFlowHom ord hA (r + 1)).hom ^ M) e := fun j ↦ by

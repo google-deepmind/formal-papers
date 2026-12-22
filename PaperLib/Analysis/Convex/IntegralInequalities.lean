@@ -8,7 +8,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Integral and Functional Convexity Inequalities

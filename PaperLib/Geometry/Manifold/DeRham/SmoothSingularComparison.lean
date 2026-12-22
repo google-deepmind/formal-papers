@@ -44,6 +44,11 @@ quasi-isomorphism.
 ## Formalization notes
 
 None.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -410,7 +415,7 @@ theorem quasiIso_smoothSingularChainInclusion_sup
     ext x
     simp only [SetLike.mem_coe, Opens.mem_sup, Opens.mem_top, iff_true, U', V',
       mem_opensComapSubtype]
-    exact Opens.mem_sup.mp x.2
+    exact Opens.mem_sup.mp x.property
   have hinf : U' ⊓ V' = opensComapSubtype W (U ⊓ V) := by
     ext x
     simp only [SetLike.mem_coe, Opens.mem_inf, U', V', mem_opensComapSubtype]
@@ -442,7 +447,7 @@ theorem quasiIso_smoothSingularCochainRestriction_sup
     ext x
     simp only [SetLike.mem_coe, Opens.mem_sup, Opens.mem_top, iff_true, U', V',
       mem_opensComapSubtype]
-    exact Opens.mem_sup.mp x.2
+    exact Opens.mem_sup.mp x.property
   have hinf : U' ⊓ V' = opensComapSubtype W (U ⊓ V) := by
     ext x
     simp only [SetLike.mem_coe, Opens.mem_inf, U', V', mem_opensComapSubtype]
@@ -544,7 +549,7 @@ private theorem opens_top_of_diffeomorph_relativelyConvex {M : Type w} [Topologi
       ext x
       simp only [Opens.coe_bot, Set.mem_empty_iff_false, iff_false]
       intro hx
-      exact (Φ ⟨x, hx⟩).2
+      exact (Φ ⟨x, hx⟩).property
     rwa [this]
   have hP_H_sup : ∀ V₁ V₂ : Opens H, P_H V₁ → P_H V₂ → P_H (V₁ ⊓ V₂) → P_H (V₁ ⊔ V₂) := by
     intro V₁ V₂ h₁ h₂ h₁₂ U ⟨Φ⟩
@@ -557,7 +562,7 @@ private theorem opens_top_of_diffeomorph_relativelyConvex {M : Type w} [Topologi
       constructor
       · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
       · intro hx
-        rcases Opens.mem_sup.mp (Φ ⟨x, hx⟩).2 with hV₁ | hV₂
+        rcases Opens.mem_sup.mp (Φ ⟨x, hx⟩).property with hV₁ | hV₂
         · exact Or.inl ⟨hx, hV₁⟩
         · exact Or.inr ⟨hx, hV₂⟩
     have hU_inf : U₁ ⊓ U₂ =
@@ -581,7 +586,7 @@ private theorem opens_top_of_diffeomorph_relativelyConvex {M : Type w} [Topologi
       constructor
       · rintro ⟨_, hx, _⟩; exact hx
       · intro hx
-        obtain ⟨m, hm⟩ := Opens.mem_iSup.mp (Φ ⟨x, hx⟩).2
+        obtain ⟨m, hm⟩ := Opens.mem_iSup.mp (Φ ⟨x, hx⟩).property
         exact ⟨m, hx, hm⟩
     have hU'_disj : Pairwise (Disjoint on U') := fun i j hij ↦ by
       rw [Function.onFun, disjoint_iff]
@@ -612,7 +617,7 @@ theorem quasiIso_smoothSingularChainInclusion
     opens_top_of_diffeomorph_relativelyConvex I
       (fun W : Opens M ↦ QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥W).ι R))
       (by
-        have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.2⟩
+        have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.property⟩
         exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty R I ↥(⊥ : Opens M))
       (fun U V hV ⟨Φ⟩ ↦
         quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_diffeomorph_relativelyConvex R hV Φ)
@@ -633,7 +638,7 @@ theorem quasiIso_smoothSingularChainInclusion
           ext x
           simp only [SetLike.mem_coe, Opens.mem_iSup, Opens.mem_top, iff_true, U',
             mem_opensComapSubtype]
-          obtain ⟨m, hm⟩ := Opens.mem_iSup.mp x.2
+          obtain ⟨m, hm⟩ := Opens.mem_iSup.mp x.property
           exact ⟨ULift.up m, hm⟩
         exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion R U' hdisj'
           htop' fun i ↦ quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_diffeomorph R
@@ -657,7 +662,7 @@ theorem quasiIso_smoothSingularCochainRestriction
       (fun W : Opens M ↦ QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := A)
         (smoothSingularSubcomplex I ↥W).ι))
       (by
-        have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.2⟩
+        have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.property⟩
         exact quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty R k A I
           ↥(⊥ : Opens M))
       (fun U V hV ⟨Φ⟩ ↦
@@ -681,7 +686,7 @@ theorem quasiIso_smoothSingularCochainRestriction
           ext x
           simp only [SetLike.mem_coe, Opens.mem_iSup, Opens.mem_top, iff_true, U',
             mem_opensComapSubtype]
-          obtain ⟨m, hm⟩ := Opens.mem_iSup.mp x.2
+          obtain ⟨m, hm⟩ := Opens.mem_iSup.mp x.property
           exact ⟨ULift.up m, hm⟩
         have : Small.{v} (ULift.{w} ℕ) :=
           Small.mk ⟨ULift.{v} ℕ, ⟨Equiv.ulift.trans Equiv.ulift.symm⟩⟩

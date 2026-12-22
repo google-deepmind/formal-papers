@@ -5,6 +5,7 @@ public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.GeneralizedSumma
 
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Clausen-Type `₃F₂(a, b, c; b + 1, c + 1; 1)` Unit-Argument Summation Identities
@@ -75,6 +76,12 @@ hypergeometric series `₃F₂(a, b, c; b + 1, c + 1; 1)` together with its `(n 
   `Hypergeometric.not_summable_generalizedCoeff_clausen_one_two`,
   `Hypergeometric.not_summable_succ_mul_generalizedCoeff_clausen_one`,
   `Hypergeometric.not_summable_generalizedCoeff_clausen_one_div_succ`.
+
+## References
+
+* Koneri Chandrasekran, Devasir John Prabhakaran, *Geometric properties of Clausen's
+  Hypergeometric Function $_3F_2(a,b,c;d,e;z)$*, arXiv:1912.11821 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -211,9 +218,9 @@ theorem generalizedCoeff_clausen_one_succ (a b c : ℂ) (m : ℕ) :
   have hb2 : b + 2 = (b + 1) + 1 := by ring
   have hc2 : c + 2 = (c + 1) + 1 := by ring
   rw [hb2, hc2, generalizedCoeff_clausen_one_eq, generalizedCoeff_clausen_one_eq,
-    ascPochhammer_eval_succ_left m a, ascPochhammer_eval_succ_left m b,
-    ascPochhammer_eval_succ_left m c, ascPochhammer_eval_succ_left m (b + 1),
-    ascPochhammer_eval_succ_left m (c + 1), Nat.factorial_succ, div_mul_div_comm]
+    TauCeti.ascPochhammer_succ_eval_left m a, TauCeti.ascPochhammer_succ_eval_left m b,
+    TauCeti.ascPochhammer_succ_eval_left m c, TauCeti.ascPochhammer_succ_eval_left m (b + 1),
+    TauCeti.ascPochhammer_succ_eval_left m (c + 1), Nat.factorial_succ, div_mul_div_comm]
   push_cast
   congr 1 <;> ring
 
@@ -769,7 +776,7 @@ private lemma ascPochhammer_eval_two_eq_factorial_succ (n : ℕ) :
   have h1 : (ascPochhammer ℂ (n + 1)).eval (1 : ℂ) =
       (1 : ℂ) * (ascPochhammer ℂ n).eval (2 : ℂ) := by
     simpa [one_add_one_eq_two] using
-      ascPochhammer_eval_succ_left (R := ℂ) n (1 : ℂ)
+      TauCeti.ascPochhammer_succ_eval_left (R := ℂ) n (1 : ℂ)
   rw [ascPochhammer_eval_one, one_mul] at h1
   exact h1.symm
 
@@ -778,7 +785,7 @@ private lemma ascPochhammer_eval_three_eq_factorial_succ_succ_div_two (n : ℕ) 
   have h1 : (ascPochhammer ℂ (n + 1)).eval (2 : ℂ) =
       (2 : ℂ) * (ascPochhammer ℂ n).eval (3 : ℂ) := by
     simpa [show (2 : ℂ) + 1 = 3 by norm_num] using
-      ascPochhammer_eval_succ_left (R := ℂ) n (2 : ℂ)
+      TauCeti.ascPochhammer_succ_eval_left (R := ℂ) n (2 : ℂ)
   rw [ascPochhammer_eval_two_eq_factorial_succ (n + 1), show n + 1 + 1 = n + 2 by ring] at h1
   rw [eq_div_iff (by norm_num : (2 : ℂ) ≠ 0), mul_comm, ← h1]
 

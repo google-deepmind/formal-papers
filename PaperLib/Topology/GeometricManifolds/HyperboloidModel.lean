@@ -84,7 +84,7 @@ theorem hypLift_eq_parametrization {m : ℕ} (x : EuclideanSpace ℝ (Fin (m + 1
 theorem hypLift_mem_hyperboloid {m : ℕ} (x : EuclideanSpace ℝ (Fin (m + 1))) :
     hypLift x ∈ hyperboloid (EuclideanSpace ℝ (Fin (m + 1))) := by
   rw [hypLift_eq_parametrization]
-  exact (Hyperboloid.parametrization x).2
+  exact (Hyperboloid.parametrization x).property
 
 theorem lorentzForm_hypLift_self {m : ℕ} (x : EuclideanSpace ℝ (Fin (m + 1))) :
     lorentzForm (hypLift x) (hypLift x) = -1 := by

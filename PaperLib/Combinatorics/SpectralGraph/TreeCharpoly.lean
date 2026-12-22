@@ -53,6 +53,11 @@ attachments, path-sprout attachments, and unit-leaf coronas on top of `BridgeSpe
   `SimpleGraph.IsTree.adjSpectralRadius_pathGraph_coronaK1_le`,
   `SimpleGraph.IsTree.adjSpectralRadius_coronaK1_eq_pathGraph_iff`, and witnesses on `Fin 4` /
   `pathGraph 2`.
+
+## References
+
+* Chang Liu, Jianping Li, *The minimum spectral radius of graphs with a given domination
+  number*, arXiv:2212.01017 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,7 +307,7 @@ theorem IsTree.charpoly_adjMatrix_eq_sub_sum_neighbors
         rcases z with x | y
         · exact ⟨fun h1 h2 ↦ h1 (Sum.inl.inj (e.injective (h2.trans hev.symm))),
             fun h1 h2 ↦ h1 ((congrArg (fun a ↦ e (.inl a)) h2).trans hev)⟩
-        · exact ⟨fun _ h ↦ hbr.notMem_bridgeReachSet_swap ((congrArg (· ∈ S₂) h).mp y.2),
+        · exact ⟨fun _ h ↦ hbr.notMem_bridgeReachSet_swap ((congrArg (· ∈ S₂) h).mp y.property),
             fun _ ↦ trivial⟩).charpoly_adjMatrix_eq R, charpoly_adjMatrix_sum]
     have h_del_vu₀ : ((T.induce {w | w ≠ v ∧ w ≠ u₀}).adjMatrix R).charpoly =
         ((T₁.induce {x | x ≠ v₁}).adjMatrix R).charpoly *
@@ -324,17 +329,18 @@ theorem IsTree.charpoly_adjMatrix_eq_sub_sum_neighbors
           Finset.mem_erase.mpr ⟨fun h ↦ hbr.notMem_bridgeReachSet (by subst h; exact hx),
             (mem_neighborFinset T v x).mpr ((mem_neighborFinset T₁ v₁ ⟨x, hx⟩).mp hx_nb)⟩, rfl⟩)
         fun u hu ↦ ?_
-      let x : S₁ := ⟨u, hS₁_nb u hu⟩; have hex : e (.inl x) = x.1 := rfl
+      let x : S₁ := ⟨u, hS₁_nb u hu⟩; have hex : e (.inl x) = x.val := rfl
       rw [← (bridgeJoinIsoInduceLeft e {z | z ≠ v₁ ∧ z ≠ x} (fun h ↦ h.1 rfl)
-        {w | w ≠ v ∧ w ≠ x.1} fun z ↦ by
+        {w | w ≠ v ∧ w ≠ x.val} fun z ↦ by
         rcases z with w | y
         · exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun h ↦ h1 (Sum.inl.inj (e.injective (h.trans hev.symm))),
               fun h ↦ h2 (Sum.inl.inj (e.injective (h.trans hex.symm)))⟩,
             fun ⟨h1, h2⟩ ↦ ⟨fun h ↦ h1 ((congrArg (fun a ↦ e (.inl a)) h).trans hev),
               fun h ↦ h2 ((congrArg (fun a ↦ e (.inl a)) h).trans hex)⟩⟩
-        · exact ⟨fun _ ↦ ⟨fun h ↦ hbr.notMem_bridgeReachSet_swap ((congrArg (· ∈ S₂) h).mp y.2),
-            fun h ↦ Set.disjoint_left.mp hbr.disjoint_bridgeReachSet x.2
-              ((congrArg (· ∈ S₂) h).mp y.2)⟩, fun _ ↦ trivial⟩).charpoly_adjMatrix_eq R,
+        · exact ⟨fun _ ↦ ⟨fun h ↦ hbr.notMem_bridgeReachSet_swap ((congrArg
+            (· ∈ S₂) h).mp y.property),
+            fun h ↦ Set.disjoint_left.mp hbr.disjoint_bridgeReachSet x.property
+              ((congrArg (· ∈ S₂) h).mp y.property)⟩, fun _ ↦ trivial⟩).charpoly_adjMatrix_eq R,
         charpoly_adjMatrix_sum]
     rw [← e.charpoly_adjMatrix_eq R, charpoly_adjMatrix_bridgeJoin, ih hT₁ v₁ hT₁_deg, h_del_v,
       hsum_nb, h_del_vu₀]; ring
@@ -359,7 +365,7 @@ theorem charpoly_adjMatrix_starGraph {V : Type*} [Fintype V] [DecidableEq V] (c 
       Polynomial.X ^ (Fintype.card V - 1) := by
     rw [show (((starGraph c).induce {w | w ≠ c}).adjMatrix R) =
         ((⊥ : SimpleGraph ↑({w : V | w ≠ c} : Set V)).adjMatrix R) by
-      ext i j; simp [starGraph_adj, show i.1 ≠ c from i.2, show j.1 ≠ c from j.2],
+      ext i j; simp [starGraph_adj, show i.val ≠ c from i.property, show j.val ≠ c from j.property],
       charpoly_adjMatrix_bot_eq, card_ne_singleton]
   have hc₂ : ∀ u ∈ (starGraph c).neighborFinset c,
       (((starGraph c).induce {w | w ≠ c ∧ w ≠ u}).adjMatrix R).charpoly =
@@ -373,7 +379,8 @@ theorem charpoly_adjMatrix_starGraph {V : Type*} [Fintype V] [DecidableEq V] (c 
         Finset.card_pair huc.symm]
     rw [show (((starGraph c).induce {w | w ≠ c ∧ w ≠ u}).adjMatrix R) =
         ((⊥ : SimpleGraph ↑({w : V | w ≠ c ∧ w ≠ u} : Set V)).adjMatrix R) by
-      ext i j; simp [starGraph_adj, show i.1 ≠ c from i.2.1, show j.1 ≠ c from j.2.1],
+      ext i j; simp [starGraph_adj, show i.val ≠ c from i.property.1, show j.val ≠ c from
+          j.property.1],
       charpoly_adjMatrix_bot_eq, hcard₂]
   rw [hc₁, Finset.sum_congr rfl hc₂, Finset.sum_const, card_neighborFinset_eq_degree,
     degree_starGraph_center, nsmul_eq_mul, map_natCast,
@@ -390,7 +397,7 @@ theorem adjSpectralRadius_starGraph {V : Type*} [Fintype V] [Nonempty V] (c : V)
   let e : starGraph c ≃g completeBipartiteGraph Unit {w : V // w ≠ c} :=
     { toEquiv :=
         { toFun := fun x ↦ if h : x = c then .inl () else .inr ⟨x, h⟩
-          invFun := fun y ↦ match y with | .inl () => c | .inr w => w.1
+          invFun := fun y ↦ match y with | .inl () => c | .inr w => w.val
           left_inv := fun x ↦ by by_cases h : x = c <;> simp [h]
           right_inv := fun y ↦ match y with | .inl () => by simp | .inr ⟨w, hw⟩ => by simp [hw] }
       map_rel_iff' := fun {x y} ↦ by
@@ -693,14 +700,15 @@ theorem charpoly_adjMatrix_attachTwoLeaves_comm {V : Type*} [Fintype V] [Decidab
   · let iso : G.attachPendantLeaves u (a + b) ≃g G.attachPendantLeaves u (b + a) :=
       { toEquiv := Equiv.sumCongr (Equiv.refl V) (finCongr (Nat.add_comm a b))
         map_rel_iff' := fun {x y} ↦ by rcases x with _ | _ <;> rcases y with _ | _ <;> simp }
-    exact Iso.charpoly_adjMatrix_eq
-      ((G.attachTwoLeavesSelfIso u a b).trans (iso.trans (G.attachTwoLeavesSelfIso u b a).symm)) R
+    exact SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+      ((G.attachTwoLeavesSelfIso u a b).trans (iso.trans (G.attachTwoLeavesSelfIso u b a).symm))
   · have hzero : ∀ c : ℕ, 1 ≤ c → ((G.attachTwoLeaves u v 0 c).adjMatrix R).charpoly =
         ((G.attachTwoLeaves u v c 0).adjMatrix R).charpoly := fun c hc ↦ by
-      rw [Iso.charpoly_adjMatrix_eq ((G.attachTwoLeavesSymmIso u v 0 c).trans
-          ((attachTwoLeavesIsoAttachLeaves G v u c 0).trans (attachLeavesZeroIso _ _))) R,
-        Iso.charpoly_adjMatrix_eq ((attachTwoLeavesIsoAttachLeaves G u v c 0).trans
-          (attachLeavesZeroIso _ _)) R,
+      rw [SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+          ((G.attachTwoLeavesSymmIso u v 0 c).trans
+            ((attachTwoLeavesIsoAttachLeaves G v u c 0).trans (attachLeavesZeroIso _ _))),
+        SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+          ((attachTwoLeavesIsoAttachLeaves G u v c 0).trans (attachLeavesZeroIso _ _)),
         charpoly_adjMatrix_attachPendantLeaves G v hc R,
         charpoly_adjMatrix_attachPendantLeaves G u hc R, hchar_uv]
     rcases Nat.eq_zero_or_pos a with rfl | ha <;> rcases Nat.eq_zero_or_pos b with rfl | hb
@@ -722,8 +730,9 @@ theorem charpoly_adjMatrix_attachTwoLeaves_sub {V : Type*} [Fintype V] [Decidabl
   have hcab : (a - b + 1 : R[X]) = ((a - b + 1 : ℕ) : R[X]) := by
     rw [Nat.cast_add, Nat.cast_sub hba, Nat.cast_one]
   rcases eq_or_lt_of_le hb with rfl | hb2
-  · rw [Iso.charpoly_adjMatrix_eq ((attachTwoLeavesIsoAttachLeaves G u v (a + 1) 0).trans
-        (attachLeavesZeroIso _ _)) R, charpoly_adjMatrix_attachPendantLeaves G u (by omega) R,
+  · rw [SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+        ((attachTwoLeavesIsoAttachLeaves G u v (a + 1) 0).trans (attachLeavesZeroIso _ _)),
+          charpoly_adjMatrix_attachPendantLeaves G u (by omega) R,
       charpoly_adjMatrix_attachTwoLeaves G huv ha hb R, hchar_uv]
     simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, one_mul,
       show a + 1 - 2 = a - 1 by omega, ← hcab]; ring
@@ -750,7 +759,7 @@ theorem Connected.adjSpectralRadius_attachTwoLeaves_lt {V : Type*} [Fintype V] [
     have : G₁.Adj (.inl u) (.inr (.inl ⟨0, by omega⟩)) := by simp [G₁]
     linarith [adjSpectralRadius_pos_of_adj this]
   let f : G.induce {w | w ≠ u ∧ w ≠ v} →g G₁ :=
-    ⟨fun w ↦ .inl w.1, fun {_ _} h ↦ by simpa [G₁] using h⟩
+    ⟨fun w ↦ .inl w.val, fun {_ _} h ↦ by simpa [G₁] using h⟩
   have hQ_pos : 0 < (((G.induce {w | w ≠ u ∧ w ≠ v}).adjMatrix ℝ).charpoly).eval x :=
     charpoly_induce_pos_of_connected (hG.attachTwoLeaves u v a b) f
       (fun _ _ h ↦ Subtype.ext (Sum.inl.inj h)) fun hsurj ↦ by
@@ -1105,7 +1114,7 @@ private lemma schur_eval_pos_of_connected_nontrivial {V : Type*} [Fintype V] [De
   let M : Matrix V V ℝ := x • 1 - G.adjMatrix ℝ; let M' : Matrix V' V' ℝ := x • 1 - G'.adjMatrix ℝ
   have hM'_pos : 0 < M'.det :=
     (eval_charpoly_eq_det G' x).symm ▸ eval_charpoly_pos_of_adjSpectralRadius_lt hx
-  let r : V' → ℝ := fun w ↦ if G.Adj v w.1 then 1 else 0
+  let r : V' → ℝ := fun w ↦ if G.Adj v w.val then 1 else 0
   have hr_ne : r ≠ 0 := by
     obtain ⟨u, huv⟩ := exists_ne v; obtain ⟨p⟩ := hG v u; cases p with
     | nil => exact (huv rfl).elim
@@ -1120,16 +1129,18 @@ private lemma schur_eval_pos_of_connected_nontrivial {V : Type*} [Fintype V] [De
       simp [M', Matrix.one_apply, eq_comm, adjMatrix_apply, G', G.adj_comm]
     rw [hsym, mul_comm]
   let eV : Unit ⊕ V' ≃ V :=
-    { toFun := fun z ↦ match z with | .inl () => v | .inr w => w.1
+    { toFun := fun z ↦ match z with | .inl () => v | .inr w => w.val
       invFun := fun z ↦ if hz : z = v then .inl () else .inr ⟨z, hz⟩
       left_inv := fun z ↦ by
-        cases z with | inl u => cases u; simp | inr w => have hw : w.1 ≠ v := w.2; simp [hw]
+        rcases z with ⟨⟩ | ⟨w, hw⟩
+        · simp
+        · simp [show w ≠ v from hw]
       right_inv := fun z ↦ by by_cases hz : z = v <;> simp [hz] }
   have hsub : M.submatrix eV eV = Matrix.fromBlocks (Matrix.of fun _ _ : Unit ↦ x)
       (Matrix.of fun _ j ↦ -r j) (Matrix.of fun i _ ↦ -r i) M' := by
     ext (⟨⟩ | i) (⟨⟩ | j); · simp [M, eV]
-    · simp [M, eV, r, Matrix.one_apply_ne j.2.symm, adjMatrix_apply]
-    · simp [M, eV, r, Matrix.one_apply_ne i.2, adjMatrix_apply, G.adj_comm]
+    · simp [M, eV, r, Matrix.one_apply_ne j.property.symm, adjMatrix_apply]
+    · simp [M, eV, r, Matrix.one_apply_ne i.property, adjMatrix_apply, G.adj_comm]
     · rcases eq_or_ne i j with rfl | hij; · simp [M, M', eV]
       · simp [M, M', eV, Matrix.one_apply_ne (fun h ↦ hij (Subtype.ext h)), hij,
           adjMatrix_apply, G']
@@ -1175,7 +1186,8 @@ theorem Connected.adjSpectralRadius_attachTwoPaths_lt {V : Type*} [Fintype V] [D
     exact G₁.eval_charpoly_adjMatrix_adjEigenvalues ⟨0, Fintype.card_pos⟩
   have hGv_lt : (G.induce {w | w ≠ v}).adjSpectralRadius < x := by
     obtain ⟨w₀, hw₀⟩ := exists_ne v; have : Nonempty ↑({w : V | w ≠ v} : Set V) := ⟨⟨w₀, hw₀⟩⟩
-    let f : G.induce {w | w ≠ v} →g G₁ := ⟨fun w ↦ .inl w.1, fun {w₁ w₂} h ↦ by simpa [G₁] using h⟩
+    let f : G.induce {w | w ≠ v} →g G₁ :=
+        ⟨fun w ↦ .inl w.val, fun {w₁ w₂} h ↦ by simpa [G₁] using h⟩
     refine hG₁.adjSpectralRadius_lt_of_hom_injective_of_not_iso f
       (fun _ _ h ↦ Subtype.ext (Sum.inl.inj h)) fun ⟨hbij, _⟩ ↦ ?_
     obtain ⟨⟨w, hw⟩, hweq⟩ := hbij.2 (.inl v); exact hw (Sum.inl.inj hweq)

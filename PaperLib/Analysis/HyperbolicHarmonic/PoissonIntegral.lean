@@ -44,6 +44,12 @@ and orthogonal equivariance, parametric differentiation (`ContDiffOn ℝ 2`, Euc
 * `Real.integral_coord_sq_uniformSphereMeasure`,
   `Real.hyperbolicPoissonIntegral_coord_zero_fin_three_witness`: spherical coordinate second-moment
   identity and three-dimensional non-vacuity witness.
+
+## References
+
+* Adel Khalfallah, Fathi Haggui, Miodrag Mateljević, *Khavinson conjecture for hyperbolic
+  harmonic functions on the unit ball*, arXiv:2103.00638 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -139,7 +145,7 @@ theorem integrable_hyperbolicPoissonKernel_mul {n : ℕ}
       ∫ ζ, φ ζ ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) := by
   rw [hyperbolicPoissonIntegral_def]
   congr 1; ext ζ
-  rw [hyperbolicPoissonKernel_zero_left ζ.2, one_mul]
+  rw [hyperbolicPoissonKernel_zero_left ζ.property, one_mul]
 
 /-- The hyperbolic Poisson integral reproduces constant functions on `Metric.ball 0 1`. -/
 theorem hyperbolicPoissonIntegral_const {n : ℕ} [NeZero n] (c : ℝ)
@@ -241,7 +247,7 @@ theorem quasiMeasurePreserving_unitBallMobiusSphere {n : ℕ} [NeZero n]
     refine Measure.AbsolutelyContinuous.mk fun s hs h0 ↦ ?_
     rw [withDensity_apply _ hs, lintegral_eq_zero_iff hw_meas] at h0
     have hpos : ∀ η : Sn n, w η ≠ 0 := fun η ↦
-      (ENNReal.ofReal_pos.mpr (hyperbolicPoissonKernel_pos ha η.2)).ne'
+      (ENNReal.ofReal_pos.mpr (hyperbolicPoissonKernel_pos ha η.property)).ne'
     have hnull : ∀ᵐ η ∂σ.restrict s, False := h0.mono fun η hη ↦ hpos η hη
     rwa [ae_iff, not_false_eq_true, ofPred_true, Measure.restrict_apply_univ] at hnull
   refine ⟨(measurable_unitBallMobiusSphere ha).aemeasurable, ?_⟩
@@ -259,7 +265,7 @@ theorem integrable_comp_unitBallMobiusSphere {n : ℕ} [NeZero n]
     (integrable_comp_unitBallMobiusSphere_mul_hyperbolicPoissonKernel_iff ha).mpr hφ
   have hinv_cont : Continuous (fun η : Sn n ↦ (hyperbolicPoissonKernel a η)⁻¹) :=
     (continuous_hyperbolicPoissonKernel_sphere ha).inv₀ fun η ↦
-      (hyperbolicPoissonKernel_pos ha η.2).ne'
+      (hyperbolicPoissonKernel_pos ha η.property).ne'
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hinv_cont.continuousOn
   have hprod : Integrable (fun η : Sn n ↦
       (φ (unitBallMobiusSphere ha η) * hyperbolicPoissonKernel a η) *
@@ -271,7 +277,7 @@ theorem integrable_comp_unitBallMobiusSphere {n : ℕ} [NeZero n]
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_left (hC η (mem_univ η)) (norm_nonneg _)
   refine hprod.congr (ae_of_all _ fun η ↦ ?_)
-  exact mul_inv_cancel_right₀ (hyperbolicPoissonKernel_pos ha η.2).ne' _
+  exact mul_inv_cancel_right₀ (hyperbolicPoissonKernel_pos ha η.property).ne' _
 
 /-- Möbius equivariance of `Real.hyperbolicPoissonIntegral`:
 `P_h[φ](φ_a(x)) = P_h[φ ∘ φ_a](x)` for all `a, x ∈ Metric.ball 0 1`. -/
@@ -285,7 +291,8 @@ theorem hyperbolicPoissonIntegral_comp_unitBallMobius {n : ℕ} [NeZero n]
       (fun ζ ↦ hyperbolicPoissonKernel (unitBallMobius a x) ζ * φ ζ)]
   congr 1; ext η
   simp only [Function.comp_apply, coe_unitBallMobiusSphere]
-  rw [mul_right_comm, hyperbolicPoissonKernel_unitBallMobius ha (ball_subset_closedBall hx) η.2]
+  rw [mul_right_comm, hyperbolicPoissonKernel_unitBallMobius ha
+      (ball_subset_closedBall hx) η.property]
 
 /-- Orthogonal equivariance of `Real.hyperbolicPoissonIntegral`: for every surjective linear
 isometry `U`, `P_h[φ](U x) = P_h[ζ ↦ φ (U ζ)](x)`. -/
@@ -467,10 +474,10 @@ private lemma hyperbolicPoissonKernel_iteratedFDeriv_props {n : ℕ} {r : ℝ} (
         fun p hp ↦ (iteratedFDerivWithin_of_isOpen i hΩ_open hp).symm
     exact (ContinuousMultilinearMap.compContinuousLinearMapL
       (fun _ : Fin i ↦ ContinuousLinearMap.inl ℝ (Rn n) (Rn n))).continuous.comp_continuousOn
-      (hG_i.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
+      (hG_i.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
         (fun p (hp : p ∈ Metric.closedBall (0 : Rn n) r ×ˢ univ) ↦ hmem_Ω hp.1))
   refine ⟨fun ζ x hx ↦ (contDiffAt_hyperbolicPoissonKernel_left
-    (ball_subset_ball hr1.le hx) ζ.2).contDiffWithinAt, ?_, ?_⟩
+    (ball_subset_ball hr1.le hx) ζ.property).contDiffWithinAt, ?_, ?_⟩
   · intro x hx i hi
     have hx_cl := ball_subset_closedBall hx
     rw [show (fun ζ : Sn n ↦ iteratedFDeriv ℝ i (fun y ↦ hyperbolicPoissonKernel y ζ) x) = _ from
@@ -603,7 +610,7 @@ theorem gradient_hyperbolicPoissonIntegral_zero {n : ℕ}
         ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) := by
   rw [gradient_hyperbolicPoissonIntegral hφ (mem_ball_self zero_lt_one), ← integral_smul]
   congr 1; ext ζ
-  rw [gradient_hyperbolicPoissonKernel_zero ζ.2, smul_comm]
+  rw [gradient_hyperbolicPoissonKernel_zero ζ.property, smul_comm]
 
 /-- Origin directional derivative formula for `Real.hyperbolicPoissonIntegral φ`:
 `⟪∇ P_h[φ](0), l⟫_ℝ = 2 * (n - 1) * ∫ ζ, ⟪ζ, l⟫_ℝ * φ ζ ∂σ`. -/
@@ -617,7 +624,7 @@ theorem inner_gradient_hyperbolicPoissonIntegral_zero {n : ℕ}
   rw [inner_gradient_hyperbolicPoissonIntegral hφ (mem_ball_self zero_lt_one) l,
     ← integral_const_mul]
   congr 1; ext ζ
-  rw [gradient_hyperbolicPoissonKernel_zero ζ.2, real_inner_smul_left, mul_assoc]
+  rw [gradient_hyperbolicPoissonKernel_zero ζ.property, real_inner_smul_left, mul_assoc]
 
 /-- Chain-rule gradient at `0` for `u ∘ unitBallMobius a`:
 `HasGradientAt (u ∘ unitBallMobius a) (-(1 - ‖a‖²) • gradient u a) 0`. -/
@@ -681,7 +688,7 @@ theorem inner_gradient_hyperbolicPoissonIntegral_eq_mobius {n : ℕ} [NeZero n]
   have hint_vec : Integrable (fun η : Sn n ↦ φ (unitBallMobiusSphere hx η) • (η : Rn n))
       (TauCeti.Probability.uniformSphereMeasure (Rn n)) := by
     refine hint_comp.norm.mono'
-      (hint_comp.aestronglyMeasurable.smul continuous_subtype_val.aestronglyMeasurable)
+      (hint_comp.aestronglyMeasurable.smul continuous_subtypeVal.aestronglyMeasurable)
       (ae_of_all _ fun η ↦ ?_)
     rw [norm_smul, norm_eq_of_mem_sphere η, mul_one]; rfl
   rw [gradient_hyperbolicPoissonIntegral_eq_mobius hφ hx, real_inner_smul_left, real_inner_comm]
@@ -705,7 +712,7 @@ theorem norm_gradient_hyperbolicPoissonIntegral_zero_le_of_abs_le {n : ℕ} [NeZ
   let σ := TauCeti.Probability.uniformSphereMeasure (Rn n)
   have hint_vec : Integrable (fun ζ : Sn n ↦ φ ζ • (ζ : Rn n)) σ := by
     refine hφ.norm.mono'
-      (hφ.aestronglyMeasurable.smul continuous_subtype_val.aestronglyMeasurable)
+      (hφ.aestronglyMeasurable.smul continuous_subtypeVal.aestronglyMeasurable)
       (ae_of_all _ fun ζ ↦ ?_)
     rw [norm_smul, norm_eq_of_mem_sphere ζ, mul_one]
   rw [gradient_hyperbolicPoissonIntegral_zero hφ, norm_smul,
@@ -764,7 +771,7 @@ theorem integral_coord_sq_uniformSphereMeasure {n : ℕ} [NeZero n] (i : Fin n) 
     congr 1; ext ζ
     simp [U, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft']
   have hint : ∀ j : Fin n, Integrable (fun ζ : Sn n ↦ ((ζ : Rn n) j) ^ 2) σ := fun j ↦
-    integrable_compact (((EuclideanSpace.proj j).continuous.comp continuous_subtype_val).pow 2)
+    integrable_compact (((EuclideanSpace.proj j).continuous.comp continuous_subtypeVal).pow 2)
   have hsum : (n : ℝ) * ∫ ζ : Sn n, ((ζ : Rn n) i) ^ 2 ∂σ = 1 := by
     calc
       (n : ℝ) * ∫ ζ : Sn n, ((ζ : Rn n) i) ^ 2 ∂σ
@@ -794,12 +801,12 @@ theorem hyperbolicPoissonIntegral_coord_zero_fin_three_witness :
   intro φ e₀
   let σ := TauCeti.Probability.uniformSphereMeasure (Rn 3)
   have hφ_cont : Continuous φ := (EuclideanSpace.proj (0 : Fin 3)).continuous.comp
-    continuous_subtype_val
+    continuous_subtypeVal
   have hφ_int : Integrable φ σ := integrable_compact hφ_cont
   have hval0 : hyperbolicPoissonIntegral φ 0 = 0 := by
     rw [hyperbolicPoissonIntegral_zero_apply]
     have hvec : Integrable (fun ζ : Sn 3 ↦ (ζ : Rn 3)) σ :=
-      continuous_subtype_val.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+      continuous_subtypeVal.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hcomm := (EuclideanSpace.proj (0 : Fin 3)).integral_comp_comm hvec
     rw [TauCeti.Probability.integral_coe_uniformSphereMeasure, map_zero] at hcomm
     exact hcomm

@@ -54,6 +54,12 @@ in `ProbabilityTheory.Kernel.eq_hitBeforeProb_of_bounded` cannot be omitted.
   hitting law and positive rightward escape probability.
 * `TauCeti.Probability.exists_bounded_harmonic_ne_on_intWalk`: bounded harmonic Dirichlet
   non-uniqueness witness on `ℤ` when almost-sure absorption fails.
+
+## References
+
+* Hong-Quan Tran, *Cutoff for the Glauber-Exclusion process in the full high-temperature regime:
+  an information percolation approach*, arXiv:2310.15810 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -90,51 +96,54 @@ private lemma ae_unit_steps_integerWalk (p : unitInterval) (x : ℤ) :
 
 private lemma hittingAfter_Ici_eq_singleton {b : ℤ} {ω : ℕ → ℤ} (h0 : ω 0 ≤ b)
     (hstep : ∀ n : ℕ, ω (n + 1) = ω n + 1 ∨ ω (n + 1) = ω n - 1) :
-    hittingAfter (fun k w ↦ w k) (Set.Ici b) 0 ω =
-      hittingAfter (fun k w ↦ w k) {b} 0 ω := by
+    Function.hittingAfter ω (Set.Ici b) 0 =
+      Function.hittingAfter ω {b} 0 := by
   refine le_antisymm
-    (hittingAfter_apply_anti _ 0 ω (Set.singleton_subset_iff.mpr (Set.mem_Ici.mpr le_rfl))) ?_
-  induction h : hittingAfter (fun k w ↦ w k) (Set.Ici b) 0 ω using WithTop.recTopCoe with
+    (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr (Set.mem_Ici.mpr le_rfl)))
+    ?_
+  induction h : Function.hittingAfter ω (Set.Ici b) 0 using WithTop.recTopCoe with
   | top => exact le_top
   | coe m =>
     have hm_mem : b ≤ ω m := by
-      have hm' := hittingAfter_mem_set_of_ne_top (u := fun k (w : ℕ → ℤ) ↦ w k)
-        (s := Set.Ici b) (n := 0) (ω := ω) (by simp [h])
+      have hm' := Function.hittingAfter_mem_of_ne_top (f := ω) (A := Set.Ici b) (t₀ := 0)
+        (by simp [h])
       rwa [h] at hm'
-    refine hittingAfter_le_of_mem (u := fun k (w : ℕ → ℤ) ↦ w k) (Nat.zero_le m) ?_
+    refine Function.hittingAfter_le_of_mem (Nat.zero_le m) ?_
     rw [Set.mem_singleton_iff]
     cases m with
     | zero => exact le_antisymm h0 hm_mem
     | succ k =>
-      have hnot : ¬ hittingAfter (fun j w ↦ w j) (Set.Ici b) 0 ω ≤ WithTop.some k := by
+      have hnot : ¬ Function.hittingAfter ω (Set.Ici b) 0 ≤ WithTop.some k := by
         rw [h]; exact not_le_of_gt (WithTop.coe_lt_coe.mpr (Nat.lt_succ_self k))
-      rw [hittingAfter_le_iff (i := k)] at hnot; push Not at hnot
+      rw [Function.hittingAfter_le_iff] at hnot; push Not at hnot
       have hk_lt : ω k < b := lt_of_not_ge (hnot k ⟨Nat.zero_le k, le_rfl⟩)
       rcases hstep k with hk1 | hk2 <;> omega
 
 private lemma hittingAfter_Iic_eq_singleton {a : ℤ} {ω : ℕ → ℤ} (h0 : a ≤ ω 0)
     (hstep : ∀ n : ℕ, ω (n + 1) = ω n + 1 ∨ ω (n + 1) = ω n - 1) :
-    hittingAfter (fun k w ↦ w k) (Set.Iic a) 0 ω =
-      hittingAfter (fun k w ↦ w k) {a} 0 ω := by
+    Function.hittingAfter ω (Set.Iic a) 0 =
+      Function.hittingAfter ω {a} 0 := by
   have hneg := hittingAfter_Ici_eq_singleton (b := -a) (ω := fun k ↦ -ω k) (by omega) fun n ↦ by
     rcases hstep n with h1 | h2 <;> [right; left] <;> omega
-  have h1 : hittingAfter (fun k (w : ℕ → ℤ) ↦ w k) (Set.Ici (-a)) 0 (fun k ↦ -ω k) =
-      hittingAfter (fun k w ↦ w k) (Set.Iic a) 0 ω := by
+  have h1 : Function.hittingAfter (fun k ↦ -ω k) (Set.Ici (-a)) 0 =
+      Function.hittingAfter ω (Set.Iic a) 0 := by
     apply WithTop.eq_of_forall_le_coe_iff; intro m
-    simp only [hittingAfter_le_iff, Set.mem_Ici, Set.mem_Iic]
+    simp only [Function.hittingAfter_le_iff, Set.mem_Ici, Set.mem_Iic]
     exact exists_congr fun j ↦ and_congr_right fun _ ↦ ⟨by omega, by omega⟩
-  have h2 : hittingAfter (fun k (w : ℕ → ℤ) ↦ w k) {-a} 0 (fun k ↦ -ω k) =
-      hittingAfter (fun k w ↦ w k) {a} 0 ω := by
+  have h2 : Function.hittingAfter (fun k ↦ -ω k) {-a} 0 =
+      Function.hittingAfter ω {a} 0 := by
     apply WithTop.eq_of_forall_le_coe_iff; intro m
-    simp only [hittingAfter_le_iff, Set.mem_singleton_iff]
+    simp only [Function.hittingAfter_le_iff, Set.mem_singleton_iff]
     exact exists_congr fun j ↦ and_congr_right fun _ ↦ ⟨by omega, by omega⟩
   rwa [h1, h2] at hneg
 
 private lemma hittingAfter_two_rays_eq_pair {a b : ℤ} {ω : ℕ → ℤ} (ha : a ≤ ω 0) (hb : ω 0 ≤ b)
     (hstep : ∀ n : ℕ, ω (n + 1) = ω n + 1 ∨ ω (n + 1) = ω n - 1) :
-    hittingAfter (fun k w ↦ w k) (Set.Iic a ∪ Set.Ici b) 0 ω =
-      hittingAfter (fun k w ↦ w k) ({a, b} : Set ℤ) 0 ω := by
-  rw [Set.insert_eq a {b}, hittingAfter_union, hittingAfter_union,
+    Function.hittingAfter ω (Set.Iic a ∪ Set.Ici b) 0 =
+      Function.hittingAfter ω ({a, b} : Set ℤ) 0 := by
+  rw [Set.insert_eq a {b},
+    hittingAfter_union_apply (fun k (w : ℕ → ℤ) ↦ w k),
+    hittingAfter_union_apply (fun k (w : ℕ → ℤ) ↦ w k),
     hittingAfter_Iic_eq_singleton ha hstep, hittingAfter_Ici_eq_singleton hb hstep]
 
 private lemma maxHittingTail_integerWalk_two_rays_lt_one {p : unitInterval} (hp0 : 0 < (p : ℝ))
@@ -151,12 +160,13 @@ private lemma maxHittingTail_integerWalk_two_rays_lt_one {p : unitInterval} (hp0
       (ENNReal.ofReal_pos.mpr (pow_pos hp0 N)).ne'
   refine (iSup_le fun z ↦ ?_).trans_lt hq
   by_cases hz : z ∈ A
-  · have hsub : {ω : ℕ → ℤ | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} ⊆
+  · have hsub : {ω : ℕ → ℤ | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0} ⊆
         (fun ω : ℕ → ℤ ↦ ω 0) ⁻¹' Aᶜ := fun ω hω hmem ↦ by
-      have hm0 : m ≤ 0 := WithTop.coe_le_coe.mp (hω.trans (hittingAfter_le_of_mem le_rfl hmem))
+      have hm0 : m ≤ 0 :=
+        WithTop.coe_le_coe.mp (hω.trans (Function.hittingAfter_le_of_mem le_rfl hmem))
       omega
     calc markovChainLaw (Measure.dirac z) (integerWalk p)
-          {ω | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω}
+          {ω | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0}
         ≤ markovChainLaw (Measure.dirac z) (integerWalk p) ((fun ω ↦ ω 0) ⁻¹' Aᶜ) :=
           measure_mono hsub
       _ = ((markovChainLaw (Measure.dirac z) (integerWalk p)).map (fun ω ↦ ω 0)) Aᶜ :=
@@ -166,17 +176,17 @@ private lemma maxHittingTail_integerWalk_two_rays_lt_one {p : unitInterval} (hp0
   · have hza : a < z := by
       simp only [A, Set.mem_union, Set.mem_Iic, Set.mem_Ici, not_or, not_le] at hz; exact hz.1
     have hzA : z + (N : ℤ) ∈ A := Or.inr (by omega : b ≤ z + (N : ℤ))
-    have hsub : {ω : ℕ → ℤ | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} ⊆
+    have hsub : {ω : ℕ → ℤ | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0} ⊆
         (fun ω : ℕ → ℤ ↦ ω N) ⁻¹' ({z + (N : ℤ)} : Set ℤ)ᶜ := fun ω hω hmem ↦ by
       have hmemA : ω N ∈ A := (show ω N = z + (N : ℤ) from hmem) ▸ hzA
       have hmN : m ≤ N :=
-        WithTop.coe_le_coe.mp (hω.trans (hittingAfter_le_of_mem (Nat.zero_le N) hmemA))
+        WithTop.coe_le_coe.mp (hω.trans (Function.hittingAfter_le_of_mem (Nat.zero_le N) hmemA))
       omega
     have hsing := integerWalk_pow_apply_singleton p N N z
     rw [show z + 2 * (N : ℤ) - (N : ℤ) = z + (N : ℤ) by omega, Nat.choose_self, Nat.cast_one,
       one_mul, Nat.sub_self, pow_zero, mul_one] at hsing
     calc markovChainLaw (Measure.dirac z) (integerWalk p)
-          {ω | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω}
+          {ω | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0}
         ≤ markovChainLaw (Measure.dirac z) (integerWalk p)
             ((fun ω ↦ ω N) ⁻¹' ({z + (N : ℤ)} : Set ℤ)ᶜ) := measure_mono hsub
       _ = ((markovChainLaw (Measure.dirac z) (integerWalk p)).map (fun ω ↦ ω N))
@@ -199,7 +209,7 @@ private lemma meanSetHittingTime_two_rays_ne_top {p : unitInterval} (hp0 : 0 < (
 private lemma hittingAfter_two_rays_ne_top {p : unitInterval} (hp0 : 0 < (p : ℝ))
     {a b : ℤ} (hab : a < b) (z : ℤ) :
     markovChainLaw (Measure.dirac z) (integerWalk p)
-      {ω | hittingAfter (fun k ω ↦ ω k) (Set.Iic a ∪ Set.Ici b) 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω (Set.Iic a ∪ Set.Ici b) 0 ≠ ⊤} = 1 :=
   (integerWalk p).hittingAfter_ne_top_of_meanSetHittingTime_ne_top
     MeasurableSet.of_discrete (meanSetHittingTime_two_rays_ne_top hp0 hab z)
 
@@ -229,13 +239,13 @@ surely. -/
 theorem integerWalk_hittingAfter_pair_ne_top {p : unitInterval} (hp0 : 0 < (p : ℝ))
     {a b x : ℤ} (hab : a < b) (hax : a ≤ x) (hxb : x ≤ b) :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a, b} : Set ℤ) 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω ({a, b} : Set ℤ) 0 ≠ ⊤} = 1 := by
   rw [← hittingAfter_two_rays_ne_top hp0 hab x]
   symm
   refine measure_congr ?_
   filter_upwards [ae_unit_steps_integerWalk p x] with ω ⟨h0, hstep⟩
-  change hittingAfter (fun k w ↦ w k) (Set.Iic a ∪ Set.Ici b) 0 ω ≠ ⊤ ↔
-    hittingAfter (fun k w ↦ w k) ({a, b} : Set ℤ) 0 ω ≠ ⊤
+  change Function.hittingAfter ω (Set.Iic a ∪ Set.Ici b) 0 ≠ ⊤ ↔
+    Function.hittingAfter ω ({a, b} : Set ℤ) 0 ≠ ⊤
   rw [hittingAfter_two_rays_eq_pair (h0 ▸ hax) (h0 ▸ hxb) hstep]
 
 /-- **Finite expected two-barrier exit time for positive rightward step probability.** Whenever
@@ -267,7 +277,7 @@ private lemma eq_hitBeforeProb_integerWalk_of_harmonic {p : unitInterval} (hp0 :
   have hBC : Disjoint B C := Set.disjoint_left.mpr fun z hzb hza ↦ by
     simp only [B, C, Set.mem_Ici, Set.mem_Iic] at hzb hza; omega
   have hhit : ∀ z : ℤ, markovChainLaw (Measure.dirac z) (integerWalk p)
-      {ω | hittingAfter (fun k ω ↦ ω k) (B ∪ C) 0 ω ≠ ⊤} = 1 := fun z ↦ by
+      {ω | Function.hittingAfter ω (B ∪ C) 0 ≠ ⊤} = 1 := fun z ↦ by
     rw [Set.union_comm]; exact hittingAfter_two_rays_ne_top hp0 hab z
   let u : ℤ → ℝ := fun z ↦ if z ≤ a then 0 else if b ≤ z then 1 else φ z
   have hu_val : ∀ {z : ℤ}, a ≤ z → z ≤ b → u z = φ z := fun {z} hza hzb ↦ by
@@ -334,7 +344,7 @@ private lemma eq_toReal_meanSetHittingTime_integerWalk_of_poisson {p : unitInter
 
 end IntegerWalkExitHelpers
 
-/-! #### Symmetric walk (`p = 1 / 2`) (`\label{thm:rw-symmetric-gambler-ruin}`) -/
+/-! #### Symmetric walk (`p = 1 / 2`) -/
 
 section SymmetricGamblerRuin
 
@@ -343,7 +353,7 @@ nearest-neighbor walk on `ℤ` started at `x` enters `{a, b}` almost surely. -/
 theorem integerWalk_hittingAfter_pair_ne_top_of_eq_half {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
     {a b x : ℤ} (hab : a < b) (hax : a ≤ x) (hxb : x ≤ b) :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a, b} : Set ℤ) 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω ({a, b} : Set ℤ) 0 ≠ ⊤} = 1 :=
   integerWalk_hittingAfter_pair_ne_top (by linarith) hab hax hxb
 
 /-- **Finite expected two-barrier exit time (`p = 1 / 2`).** For `a < b` and `a ≤ x ≤ b`, the
@@ -398,7 +408,7 @@ theorem integerWalk_meanSetHittingTime_pair_of_eq_half {p : unitInterval}
 
 end SymmetricGamblerRuin
 
-/-! #### Asymmetric walk and half-line escape (`\label{thm:rw-asymmetric-gambler-ruin}`) -/
+/-! #### Asymmetric walk and half-line escape -/
 
 section AsymmetricAndHalfLine
 
@@ -504,10 +514,11 @@ private lemma unit_step_upper_bound {ω : ℕ → ℤ}
 
 private lemma hittingAfter_singleton_mono_barrier {ω : ℕ → ℤ} {b : ℤ} (h0 : ω 0 < b)
     (hstep : ∀ n : ℕ, ω (n + 1) = ω n + 1 ∨ ω (n + 1) = ω n - 1) :
-    hittingAfter (fun k w ↦ w k) {b} 0 ω ≤ hittingAfter (fun k w ↦ w k) {b + 1} 0 ω := by
+    Function.hittingAfter ω {b} 0 ≤ Function.hittingAfter ω {b + 1} 0 := by
   rw [← hittingAfter_Ici_eq_singleton h0.le hstep,
     ← hittingAfter_Ici_eq_singleton (by omega : ω 0 ≤ b + 1) hstep]
-  exact hittingAfter_apply_anti _ 0 ω fun y hy ↦ by simp only [Set.mem_Ici] at hy ⊢; omega
+  exact Function.hittingAfter_set_antitone ω 0 fun y hy ↦ by
+    simp only [Set.mem_Ici] at hy ⊢; omega
 
 private lemma tendsto_halfLine_limit {p : unitInterval} (hp0 : 0 < (p : ℝ)) (hp1 : (p : ℝ) < 1)
     {a x : ℤ} (hax : a ≤ x) :
@@ -591,7 +602,7 @@ private lemma tendsto_halfLine_limit {p : unitInterval} (hp0 : 0 < (p : ℝ)) (h
 theorem integerWalk_hittingAfter_singleton_ne_top_real {p : unitInterval}
     (hp0 : 0 < (p : ℝ)) (hp1 : (p : ℝ) < 1) {a x : ℤ} (hax : a ≤ x) :
     (markovChainLaw (Measure.dirac x) (integerWalk p)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≠ ⊤} =
+      {ω | Function.hittingAfter ω {a} 0 ≠ ⊤} =
       min 1 (((1 - (p : ℝ)) / p) ^ (x - a)) := by
   set P := markovChainLaw (Measure.dirac x) (integerWalk p)
   let S_step : Set (ℕ → ℤ) :=
@@ -608,7 +619,7 @@ theorem integerWalk_hittingAfter_singleton_ne_top_real {p : unitInterval}
     rw [show x + (n : ℤ) + 1 + 1 = x + ((n + 1 : ℕ) : ℤ) + 1 by omega] at hbar
     exact lt_of_lt_of_le hlt hbar
   have hUnion : (⋃ n : ℕ, E n) =
-      S_step ∩ {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≠ ⊤} := by
+      S_step ∩ {ω | Function.hittingAfter ω {a} 0 ≠ ⊤} := by
     ext ω
     simp only [E, Set.mem_iUnion, Set.mem_inter_iff, mem_hitBeforeEvent_iff, Set.mem_ofPred_eq]
     refine ⟨fun ⟨_, hS, hlt⟩ ↦ ⟨hS, (lt_of_lt_of_le hlt le_top).ne⟩, fun ⟨hS, hne⟩ ↦ ?_⟩
@@ -616,7 +627,7 @@ theorem integerWalk_hittingAfter_singleton_ne_top_real {p : unitInterval}
     refine ⟨k, hS, ?_⟩
     rw [← hk]
     by_contra! hle
-    rw [hittingAfter_le_iff (i := k)] at hle
+    rw [Function.hittingAfter_le_iff] at hle
     obtain ⟨j, ⟨_, hjk⟩, hjb⟩ := hle
     rw [Set.mem_singleton_iff] at hjb
     have hub := unit_step_upper_bound hS.2 j
@@ -628,7 +639,7 @@ theorem integerWalk_hittingAfter_singleton_ne_top_real {p : unitInterval}
     filter_upwards [hS_ae] with ω hS
     exact ⟨fun h ↦ h.2, fun h ↦ ⟨hS, h⟩⟩
   have ht_meas : Filter.Tendsto (fun n : ℕ ↦ P.real (E n)) Filter.atTop
-      (nhds (P.real {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≠ ⊤})) := by
+      (nhds (P.real {ω | Function.hittingAfter ω {a} 0 ≠ ⊤})) := by
     rw [← hinter_real, ← hUnion]
     have hP_tend := tendsto_measure_iUnion_atTop (μ := P) hE_mono
     simp_rw [measureReal_def]
@@ -656,7 +667,7 @@ probability that `integerWalk p` started at `x` never visits `a` equals
 theorem integerWalk_hittingAfter_singleton_eq_top_real {p : unitInterval}
     (hp_gt : 1 / 2 < (p : ℝ)) (hp1 : (p : ℝ) < 1) {a x : ℤ} (hax : a ≤ x) :
     (markovChainLaw (Measure.dirac x) (integerWalk p)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω = ⊤} =
+      {ω | Function.hittingAfter ω {a} 0 = ⊤} =
       1 - ((1 - (p : ℝ)) / p) ^ (x - a) := by
   have hp0 : 0 < (p : ℝ) := by linarith
   have hρ_pos : 0 < (1 - (p : ℝ)) / p := div_pos (sub_pos.mpr hp1) hp0
@@ -664,10 +675,10 @@ theorem integerWalk_hittingAfter_singleton_eq_top_real {p : unitInterval}
   obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hax)
   have hpow_le : ((1 - (p : ℝ)) / p) ^ (x - a) ≤ 1 := by
     rw [hk, zpow_natCast]; exact pow_le_one₀ hρ_pos.le hρ_lt.le
-  have hF : MeasurableSet {ω : ℕ → ℤ | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≠ ⊤} :=
+  have hF : MeasurableSet {ω : ℕ → ℤ | Function.hittingAfter ω {a} 0 ≠ ⊤} :=
     measurableSet_hittingAfter_coord_ne_top MeasurableSet.of_discrete 0
-  rw [show {ω : ℕ → ℤ | hittingAfter (fun k ω ↦ ω k) {a} 0 ω = ⊤} =
-      {ω : ℕ → ℤ | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≠ ⊤}ᶜ by ext ω; simp,
+  rw [show {ω : ℕ → ℤ | Function.hittingAfter ω {a} 0 = ⊤} =
+      {ω : ℕ → ℤ | Function.hittingAfter ω {a} 0 ≠ ⊤}ᶜ by ext ω; simp,
     probReal_compl_eq_one_sub hF,
     integerWalk_hittingAfter_singleton_ne_top_real hp0 hp1 hax, min_eq_right hpow_le]
 
@@ -677,7 +688,7 @@ probability. -/
 theorem integerWalk_hittingAfter_singleton_eq_top_real_pos {p : unitInterval}
     (hp_gt : 1 / 2 < (p : ℝ)) (hp1 : (p : ℝ) < 1) {a x : ℤ} (hax : a < x) :
     0 < (markovChainLaw (Measure.dirac x) (integerWalk p)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω = ⊤} := by
+      {ω | Function.hittingAfter ω {a} 0 = ⊤} := by
   rw [integerWalk_hittingAfter_singleton_eq_top_real hp_gt hp1 hax.le]
   have hp0 : 0 < (p : ℝ) := by linarith
   obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hax.le)

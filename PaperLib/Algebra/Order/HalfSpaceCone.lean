@@ -48,11 +48,11 @@ theorem intPiAddEquiv_def {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ) 
 
 /-- Evaluation of `Matrix.GeneralLinearGroup.intPiAddEquiv` via matrix-vector multiplication. -/
 @[simp, grind =] theorem intPiAddEquiv_apply {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (x : Fin n → ℤ) : A.intPiAddEquiv x = A.1.mulVec x := rfl
+    (x : Fin n → ℤ) : A.intPiAddEquiv x = A.val.mulVec x := rfl
 
 /-- Evaluation of the inverse of `Matrix.GeneralLinearGroup.intPiAddEquiv`. -/
 @[simp, grind =] theorem intPiAddEquiv_symm_apply {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (x : Fin n → ℤ) : A.intPiAddEquiv.symm x = (A⁻¹).1.mulVec x := rfl
+    (x : Fin n → ℤ) : A.intPiAddEquiv.symm x = (A⁻¹).val.mulVec x := rfl
 
 /-- The identity matrix induces the identity additive equivalence on `Fin n → ℤ`. -/
 @[simp] theorem intPiAddEquiv_one (n : ℕ) :
@@ -242,13 +242,13 @@ noncomputable def halfSpaceState {n : ℕ} (v : Fin n → ℝ) {u : Fin n → �
 /-- Evaluation formula for `Order.halfSpaceState`. -/
 @[simp] theorem halfSpaceState_apply {n : ℕ} (v : Fin n → ℝ) {u : Fin n → ℤ}
     (hu : 0 < halfSpaceEval v u) (x : WithCone (halfSpaceCone v)) :
-    (halfSpaceState v hu).1 x =
+    (halfSpaceState v hu).val x =
       halfSpaceEval v (WithCone.ofCone (halfSpaceCone v) x) / halfSpaceEval v u := rfl
 
 private lemma state_apply_toCone_le_of_eval {n : ℕ} {v : Fin n → ℝ} {u : Fin n → ℤ}
     (hu : 0 < halfSpaceEval v u) (s : DimensionState (WithCone.toCone (halfSpaceCone v) u))
     (y : Fin n → ℤ) :
-    s.1 (WithCone.toCone (halfSpaceCone v) y) ≤ halfSpaceEval v y / halfSpaceEval v u := by
+    s.val (WithCone.toCone (halfSpaceCone v) y) ≤ halfSpaceEval v y / halfSpaceEval v u := by
   by_contra hgt; push Not at hgt; obtain ⟨q, hq_low, hq_high⟩ := exists_rat_btwn hgt
   have hden_pos : 0 < (q.den : ℝ) := Nat.cast_pos.mpr q.den_pos
   have heval_pos : 0 < halfSpaceEval v (q.num • u - q.den • y) := by
@@ -256,11 +256,12 @@ private lemma state_apply_toCone_le_of_eval {n : ℕ} {v : Fin n → ℝ} {u : F
     rw [div_lt_iff₀ hu, q.cast_def, div_mul_eq_mul_div, lt_div_iff₀ hden_pos] at hq_low; linarith
   have hs_nn := s.map_nonneg (WithCone.nonneg_iff_mem.mpr (Or.inr heval_pos) :
     0 ≤ WithCone.toCone (halfSpaceCone v) (q.num • u - q.den • y))
-  have hmap := map_sub (s.1.toAddMonoidHom.comp (WithCone.toCone (halfSpaceCone v)).toAddMonoidHom)
+  have hmap := map_sub (s.val.toAddMonoidHom.comp (WithCone.toCone
+      (halfSpaceCone v)).toAddMonoidHom)
     (q.num • u) (q.den • y)
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, map_zsmul, map_nsmul] at hmap
-  change s.1 (WithCone.toCone _ (q.num • u - q.den • y)) =
-    q.num • s.1 (WithCone.toCone _ u) - q.den • s.1 (WithCone.toCone _ y) at hmap
+  change s.val (WithCone.toCone _ (q.num • u - q.den • y)) =
+    q.num • s.val (WithCone.toCone _ u) - q.den • s.val (WithCone.toCone _ y) at hmap
   rw [hmap, s.apply_unit, zsmul_eq_mul, mul_one, nsmul_eq_mul] at hs_nn
   rw [q.cast_def, div_lt_iff₀ hden_pos] at hq_high; linarith
 
@@ -276,25 +277,25 @@ noncomputable def uniqueDimensionStateHalfSpaceCone {n : ℕ} (v : Fin n → ℝ
     rw [(WithCone.toCone_ofCone _ x).symm, halfSpaceState_apply, WithCone.ofCone_toCone]
     refine le_antisymm (state_apply_toCone_le_of_eval hu s y) ?_
     have hneg := state_apply_toCone_le_of_eval hu s (-y)
-    have hm : s.1 (WithCone.toCone (halfSpaceCone v) (-y)) =
-        -s.1 (WithCone.toCone (halfSpaceCone v) y) :=
-      map_neg (s.1.toAddMonoidHom.comp (WithCone.toCone (halfSpaceCone v)).toAddMonoidHom) y
+    have hm : s.val (WithCone.toCone (halfSpaceCone v) (-y)) =
+        -s.val (WithCone.toCone (halfSpaceCone v) y) :=
+      map_neg (s.val.toAddMonoidHom.comp (WithCone.toCone (halfSpaceCone v)).toAddMonoidHom) y
     rw [hm, map_neg, neg_div] at hneg; linarith
 
 /-- For every `v : Fin n → ℝ` and `u : Fin n → ℤ` with `0 < halfSpaceEval v u`, `Order.stateSpace`
 on `WithCone (halfSpaceCone v)` is the singleton `{⇑(halfSpaceState v hu).1}`. -/
 theorem stateSpace_halfSpaceCone_eq_singleton {n : ℕ} (v : Fin n → ℝ) {u : Fin n → ℤ}
     (hu : 0 < halfSpaceEval v u) :
-    stateSpace (WithCone.toCone (halfSpaceCone v) u) = {⇑(halfSpaceState v hu).1} := by
+    stateSpace (WithCone.toCone (halfSpaceCone v) u) = {⇑(halfSpaceState v hu).val} := by
   ext f; simp only [mem_stateSpace_iff, Set.mem_singleton_iff]
-  exact ⟨fun ⟨s, hsu, hsf⟩ ↦ hsf ▸ congrArg (fun t : DimensionState _ ↦ (t.1 : _ → ℝ))
+  exact ⟨fun ⟨s, hsu, hsf⟩ ↦ hsf ▸ congrArg (fun t : DimensionState _ ↦ (t.val : _ → ℝ))
     ((uniqueDimensionStateHalfSpaceCone v hu).uniq ⟨s, hsu⟩),
-    fun hf ↦ ⟨(halfSpaceState v hu).1, (halfSpaceState v hu).2, hf.symm⟩⟩
+    fun hf ↦ ⟨(halfSpaceState v hu).val, (halfSpaceState v hu).property, hf.symm⟩⟩
 
 private lemma halfSpaceEval_intPiAddEquiv {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ)
     (v : Fin n → ℝ) (x : Fin n → ℤ) :
     halfSpaceEval v (A.intPiAddEquiv x) =
-      halfSpaceEval ((A.1.transpose.map Int.cast).mulVec v) x := by
+      halfSpaceEval ((A.val.transpose.map Int.cast).mulVec v) x := by
   simp only [halfSpaceEval_apply, Matrix.GeneralLinearGroup.intPiAddEquiv_apply, Matrix.mulVec,
     dotProduct, Int.cast_sum, Int.cast_mul, Finset.sum_mul, Finset.mul_sum,
     Matrix.transpose_apply, Matrix.map_apply]
@@ -309,17 +310,18 @@ private lemma halfSpaceCone_eq_iff_exists_pos_smul {n : ℕ} {v₁ w : Fin n →
     let e : WithCone (halfSpaceCone v₁) ≃+o WithCone (halfSpaceCone w) :=
       WithCone.orderAddMonoidIsoMk (AddEquiv.refl _) fun g ↦ by
         change g ∈ halfSpaceCone w ↔ g ∈ halfSpaceCone v₁; rw [heq]
-    let f : WithCone (halfSpaceCone v₁) →+o WithCone (halfSpaceCone w) := e
+    let f : WithCone (halfSpaceCone v₁) →+o WithCone (halfSpaceCone w) :=
+      OrderAddMonoidHom.ofClass e
     have he_to : ∀ z : Fin n → ℤ,
         f (WithCone.toCone (halfSpaceCone v₁) z) = WithCone.toCone (halfSpaceCone w) z :=
       fun z ↦ WithCone.orderAddMonoidIsoMk_toCone (AddEquiv.refl _) _ z
     let s_w := (halfSpaceState w hu_w).comp f (he_to u)
     have hs_eq : s_w = halfSpaceState v₁ hu₁ := (uniqueDimensionStateHalfSpaceCone v₁ hu₁).uniq s_w
     refine ⟨halfSpaceEval w u / halfSpaceEval v₁ u, div_pos hu_w hu₁, funext fun i ↦ ?_⟩
-    have hi : s_w.1 (WithCone.toCone (halfSpaceCone v₁) (Pi.single i 1)) =
-        (halfSpaceState v₁ hu₁).1 (WithCone.toCone (halfSpaceCone v₁) (Pi.single i 1)) :=
-      congrArg (fun t : DimensionState _ ↦ t.1 _) hs_eq
-    change (halfSpaceState w hu_w).1 (f (WithCone.toCone (halfSpaceCone v₁) (Pi.single i 1))) = _
+    have hi : s_w.val (WithCone.toCone (halfSpaceCone v₁) (Pi.single i 1)) =
+        (halfSpaceState v₁ hu₁).val (WithCone.toCone (halfSpaceCone v₁) (Pi.single i 1)) :=
+      congrArg (fun t : DimensionState _ ↦ t.val _) hs_eq
+    change (halfSpaceState w hu_w).val (f (WithCone.toCone (halfSpaceCone v₁) (Pi.single i 1))) = _
       at hi
     rw [he_to, halfSpaceState_apply, halfSpaceState_apply, WithCone.ofCone_toCone,
       WithCone.ofCone_toCone, halfSpaceEval_single, halfSpaceEval_single, Int.cast_one,
@@ -337,7 +339,7 @@ private lemma halfSpaceCone_eq_iff_exists_pos_smul {n : ℕ} {v₁ w : Fin n →
 theorem maps_halfSpaceCone_intPiAddEquiv_iff {n : ℕ} {v₁ v₂ : Fin n → ℝ} (hv₁ : v₁ ≠ 0)
     (A : Matrix.GeneralLinearGroup (Fin n) ℤ) :
     (∀ x : Fin n → ℤ, A.intPiAddEquiv x ∈ halfSpaceCone v₂ ↔ x ∈ halfSpaceCone v₁) ↔
-      ∃ c : ℝ, 0 < c ∧ (A.1.transpose.map Int.cast).mulVec v₂ = c • v₁ := by
+      ∃ c : ℝ, 0 < c ∧ (A.val.transpose.map Int.cast).mulVec v₂ = c • v₁ := by
   rw [← halfSpaceCone_eq_iff_exists_pos_smul hv₁, AddSubmonoid.ext_iff]
   exact forall_congr' fun x ↦ by simp only [mem_halfSpaceCone_iff, halfSpaceEval_intPiAddEquiv,
     map_eq_zero_iff A.intPiAddEquiv A.intPiAddEquiv.injective]
@@ -346,7 +348,7 @@ theorem maps_halfSpaceCone_intPiAddEquiv_iff {n : ℕ} {v₁ v₂ : Fin n → �
 theorem nonempty_orderAddMonoidIso_halfSpaceCone_iff {n : ℕ} {v₁ v₂ : Fin n → ℝ} (hv₁ : v₁ ≠ 0) :
     Nonempty (WithCone (halfSpaceCone v₁) ≃+o WithCone (halfSpaceCone v₂)) ↔
       ∃ (A : Matrix.GeneralLinearGroup (Fin n) ℤ) (c : ℝ),
-        0 < c ∧ (A.1.transpose.map Int.cast).mulVec v₂ = c • v₁ := by
+        0 < c ∧ (A.val.transpose.map Int.cast).mulVec v₂ = c • v₁ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨A, c, hc, hEq⟩ ↦ ⟨WithCone.orderAddMonoidIsoMk A.intPiAddEquiv
     ((maps_halfSpaceCone_intPiAddEquiv_iff hv₁ A).mpr ⟨c, hc, hEq⟩)⟩⟩
   let A := Matrix.GeneralLinearGroup.ofIntPiAddEquiv
@@ -380,8 +382,8 @@ private lemma vec_one_ne_zero (θ : ℝ) : (![1, θ] : Fin 2 → ℝ) ≠ 0 :=
 
 private lemma planar_inv_transpose_rel {θ θ' r : ℝ} (hr : 0 < r)
     (A : Matrix.GeneralLinearGroup (Fin 2) ℤ)
-    (hEq : (A.1.transpose.map Int.cast).mulVec ![1, θ'] = r • ![1, θ]) :
-    let B : Matrix (Fin 2) (Fin 2) ℤ := (A⁻¹).1.transpose
+    (hEq : (A.val.transpose.map Int.cast).mulVec ![1, θ'] = r • ![1, θ]) :
+    let B : Matrix (Fin 2) (Fin 2) ℤ := (A⁻¹).val.transpose
     IsUnit (B 0 0 * B 1 1 - B 0 1 * B 1 0) ∧
       (1 : ℝ) = (B 0 0 : ℝ) * r + (B 0 1 : ℝ) * (r * θ) ∧
       θ' = (B 1 0 : ℝ) * r + (B 1 1 : ℝ) * (r * θ) ∧
@@ -392,8 +394,8 @@ private lemma planar_inv_transpose_rel {θ θ' r : ℝ} (hr : 0 < r)
     exact (Matrix.GeneralLinearGroup.det A⁻¹).isUnit
   have hvec : (![1, θ'] : Fin 2 → ℝ) = (B.map (Int.cast : ℤ → ℝ)).mulVec (r • ![1, θ]) := by
     rw [← hEq, Matrix.mulVec_mulVec,
-      show B.map (Int.cast : ℤ → ℝ) * A.1.transpose.map Int.cast =
-        (B * A.1.transpose).map Int.cast from (Matrix.map_mul (f := Int.castRingHom ℝ)).symm,
+      show B.map (Int.cast : ℤ → ℝ) * A.val.transpose.map Int.cast =
+        (B * A.val.transpose).map Int.cast from (Matrix.map_mul (f := Int.castRingHom ℝ)).symm,
       ← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one,
       Matrix.map_one _ Int.cast_zero Int.cast_one, Matrix.one_mulVec]
   have h0 := congrFun hvec 0; have h1 := congrFun hvec 1
@@ -438,7 +440,7 @@ theorem nonempty_orderAddMonoidIso_planar_iff_gl2 (θ θ' : ℝ) :
         θ' = ((a : ℝ) * θ + (b : ℝ)) / ((c : ℝ) * θ + (d : ℝ)) := by
   rw [nonempty_orderAddMonoidIso_halfSpaceCone_iff (vec_one_ne_zero θ)]; refine ⟨?_, ?_⟩
   · rintro ⟨A, r, hr, hEq⟩; obtain ⟨hdet, h0, h1, hpos⟩ := planar_inv_transpose_rel hr A hEq
-    set B : Matrix (Fin 2) (Fin 2) ℤ := (A⁻¹).1.transpose
+    set B : Matrix (Fin 2) (Fin 2) ℤ := (A⁻¹).val.transpose
     refine ⟨B 1 1, B 1 0, B 0 1, B 0 0,
       (Int.isUnit_iff.mp hdet).imp (fun h ↦ by linarith) (fun h ↦ by linarith), hpos, ?_⟩
     rw [h1, eq_one_div_of_mul_eq_one_left (by linarith : ((B 0 1 : ℝ) * θ + B 0 0) * r = 1)]
@@ -616,7 +618,7 @@ def uniqueOrderAddMonoidIsoPlanarOfNotIsQuadraticReal {θ : ℝ} (hθ : ¬ IsQua
         change WithCone.ofCone _ (e (WithCone.toCone _ x)) ∈ halfSpaceCone ![1, θ] ↔ _
         rw [← WithCone.nonneg_iff_mem, ← map_zero e, map_le_map_iff e, WithCone.nonneg_iff_mem,
           WithCone.ofCone_toCone]
-    set B : Matrix (Fin 2) (Fin 2) ℤ := (A⁻¹).1.transpose
+    set B : Matrix (Fin 2) (Fin 2) ℤ := (A⁻¹).val.transpose
     obtain ⟨hdet, h0, h1, hpos⟩ : IsUnit (B 0 0 * B 1 1 - B 0 1 * B 1 0) ∧
         (1 : ℝ) = (B 0 0 : ℝ) * r + (B 0 1 : ℝ) * (r * θ) ∧
         θ = (B 1 0 : ℝ) * r + (B 1 1 : ℝ) * (r * θ) ∧
@@ -634,7 +636,7 @@ def uniqueOrderAddMonoidIsoPlanarOfNotIsQuadraticReal {θ : ℝ} (hθ : ¬ IsQua
     have hd1 : B 0 0 = 1 := by rcases hdu with h | h <;> nlinarith
     have hB1 : B = 1 := by ext i j; fin_cases i <;> fin_cases j <;> simp [hd1, hc0, hb0, ha]
     have hA1 : A = 1 := inv_eq_one.mp (Units.ext (by
-      rw [← Matrix.transpose_transpose (A⁻¹).1]; change B.transpose = 1; simp [hB1]))
+      rw [← Matrix.transpose_transpose (A⁻¹).val]; change B.transpose = 1; simp [hB1]))
     ext x; apply (WithCone.ofCone (halfSpaceCone ![1, θ])).injective
     have hx : WithCone.ofCone (halfSpaceCone ![1, θ]) (e x) =
         A.intPiAddEquiv (WithCone.ofCone (halfSpaceCone ![1, θ]) x) := by

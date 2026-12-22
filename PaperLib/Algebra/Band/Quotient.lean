@@ -28,6 +28,11 @@ and preservation of `Band.IsIdyll`, with non-vacuity benchmarks on `KrasnerBand`
   `QuotientBand.unitsMap_transition_comp_unitsEquiv`, `QuotientBand.instIsIdyll`.
 - `KrasnerBand.instSubsingletonUnits`, `KrasnerBand.quotientTopEquiv`,
   `KrasnerBand.pair_one_mem_quotient_nullSet`, `KrasnerBand.zero_one_not_mem_quotient_nullSet`.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open scoped Band
@@ -274,11 +279,12 @@ public noncomputable instance instBand (U : Subgroup Bˣ) : Band (QuotientBand B
           (PointedFormalSum.map_surjective (mk_surjective U))).mp hp with ⟨y, hy, hy_eq⟩
       obtain ⟨u, hu, rfl⟩ := exists_unit_mul_sum_of_eq_of_map_eq U ![a, b]
         (by simpa [Fin.sum_univ_two] using hy_eq)
-      rw [Band.sum_of_mem_nullIdeal_iff, show (Finset.univ : Finset (Fin 2)) = {0, 1} by decide,
-        Band.isNullFamily_pair_eps Fin.zero_ne_one] at hy
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hy
+      rw [Band.sum_of_mem_nullIdeal_iff, Band.isNullFamily_def,
+        show (Finset.univ : Finset (Fin 2)) = {0, 1} by decide] at hy
+      have hy' : ({a * (u 0 : B), b * (u 1 : B)} : Multiset B) ∈ Band.nullSet := by
+        simpa [Multiset.insert_eq_cons] using hy
       have hbu : b * (u 1 : B) = Band.addInv a * (u 0 : B) := by
-        rw [hy, ← mul_assoc, ← Band.addInv_eq_eps_mul]
+        rw [Band.addInv_unique hy', Band.addInv_eq_eps_mul, Band.addInv_eq_eps_mul, mul_assoc]
       symm; rw [mk_eq_mk_iff]
       refine ⟨u 0 * (u 1)⁻¹, U.mul_mem (hu 0) (U.inv_mem (hu 1)), ?_⟩
       calc b = b * (u 1 : B) * ((u 1)⁻¹ : Bˣ) := by simp [mul_assoc]
@@ -347,25 +353,25 @@ theorem finset_sum_of_mk_mem_nullIdeal_iff {U : Subgroup Bˣ} {ι : Type*}
   classical
   let e : ↥s ≃ Fin s.card := s.equivFin
   have heq (u : ι → Bˣ) :
-      (∑ j : Fin s.card, PointedFormalSum.of (a (e.symm j).1 * (u (e.symm j).1 : B))) =
+      (∑ j : Fin s.card, PointedFormalSum.of (a (e.symm j).val * (u (e.symm j).val : B))) =
         ∑ i ∈ s, PointedFormalSum.of (a i * (u i : B)) :=
-    (e.symm.sum_comp fun x : ↥s ↦ PointedFormalSum.of (a x.1 * (u x.1 : B))).trans
+    (e.symm.sum_comp fun x : ↥s ↦ PointedFormalSum.of (a x.val * (u x.val : B))).trans
       (s.sum_attach fun i ↦ PointedFormalSum.of (a i * (u i : B)))
   have hmk :
-      (∑ j : Fin s.card, PointedFormalSum.of (mk U (a (e.symm j).1))) =
+      (∑ j : Fin s.card, PointedFormalSum.of (mk U (a (e.symm j).val))) =
         ∑ i ∈ s, PointedFormalSum.of (mk U (a i)) :=
-    (e.symm.sum_comp fun x : ↥s ↦ PointedFormalSum.of (mk U (a x.1))).trans
+    (e.symm.sum_comp fun x : ↥s ↦ PointedFormalSum.of (mk U (a x.val))).trans
       (s.sum_attach fun i ↦ PointedFormalSum.of (mk U (a i)))
   rw [← hmk, sum_of_mk_mem_nullIdeal_iff]
   refine ⟨fun ⟨u₀, hu₀, hsum⟩ ↦ ?_, fun ⟨u, hu, hsum⟩ ↦
-    ⟨fun j ↦ u (e.symm j).1, fun j ↦ hu _, by rwa [heq u]⟩⟩
+    ⟨fun j ↦ u (e.symm j).val, fun j ↦ hu _, by rwa [heq u]⟩⟩
   refine ⟨fun i ↦ if hi : i ∈ s then u₀ (e ⟨i, hi⟩) else 1,
     fun i ↦ by by_cases hi : i ∈ s <;> simp [hi, hu₀, U.one_mem], ?_⟩
   rw [← heq]
   have hcongr : ∀ j ∈ (Finset.univ : Finset (Fin s.card)),
-      PointedFormalSum.of (a (e.symm j).1 *
-        ((if hi : (e.symm j).1 ∈ s then u₀ (e ⟨(e.symm j).1, hi⟩) else 1 : Bˣ) : B)) =
-      PointedFormalSum.of (a (e.symm j).1 * (u₀ j : B)) := fun j _ ↦ by simp [(e.symm j).2]
+      PointedFormalSum.of (a (e.symm j).val *
+        ((if hi : (e.symm j).val ∈ s then u₀ (e ⟨(e.symm j).val, hi⟩) else 1 : Bˣ) : B)) =
+      PointedFormalSum.of (a (e.symm j).val * (u₀ j : B)) := fun j _ ↦ by simp [(e.symm j).property]
   rwa [Finset.sum_congr rfl hcongr]
 
 /-- Unit-multiplier characterization of `Band.IsNullFamily` in `QuotientBand B U`. -/
@@ -470,13 +476,13 @@ theorem lift_unique {U : Subgroup Bˣ} {f : B →ᵇ C} (hf : ∀ u ∈ U, f (u 
 /-- Equivalence between band morphisms `B →ᵇ C` trivial on `U` and `QuotientBand B U →ᵇ C`. -/
 noncomputable def liftEquiv (U : Subgroup Bˣ) :
     {f : B →ᵇ C // ∀ u ∈ U, f (u : B) = 1} ≃ (QuotientBand B U →ᵇ C) where
-  toFun f := lift U f.1 f.2
+  toFun f := lift U f.val f.property
   invFun g := ⟨g.comp (mkBandHom U), fun _ hu ↦ comp_mkBandHom_unit_of_mem g hu⟩
-  left_inv f := Subtype.ext (lift_comp_mkBandHom U f.1 f.2)
+  left_inv f := Subtype.ext (lift_comp_mkBandHom U f.val f.property)
   right_inv g := hom_ext fun a ↦ lift_mk U (g.comp (mkBandHom U)) _ a
 
 @[simp, grind =] lemma liftEquiv_apply (U : Subgroup Bˣ)
-    (f : {f : B →ᵇ C // ∀ u ∈ U, f (u : B) = 1}) : liftEquiv U f = lift U f.1 f.2 := by rfl
+    (f : {f : B →ᵇ C // ∀ u ∈ U, f (u : B) = 1}) : liftEquiv U f = lift U f.val f.property := by rfl
 
 @[simp, grind =] lemma coe_liftEquiv_symm (U : Subgroup Bˣ) (g : QuotientBand B U →ᵇ C) :
     ((liftEquiv U).symm g : B →ᵇ C) = g.comp (mkBandHom U) := by rfl

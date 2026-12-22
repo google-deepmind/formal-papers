@@ -72,6 +72,12 @@ locally integrable operator families `A : ℝ → E →L[ℝ] E` on a real Banac
   `ODE.le_mul_exp_integral_of_le_add_integral_mul_l1_monotone`,
   `ODE.norm_le_add_integral_norm_exp_of_norm_le_add_integral`.
 * `ODE.l1VariationOfConstants_indicator_zero_two`, `ODE.l1LinearPropagator_squareWave_two_zero`.
+
+## References
+
+* Fritz Colonius, Alexandre Santana, Juliana Setti, *Controllability of periodic linear systems,
+  the Poincare sphere, and quasi-affine systems*, arXiv:2212.05308 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,14 +170,15 @@ theorem isUnit_l1LinearPropagator_of_locallyIntegrable {A : ℝ → E →L[ℝ] 
 `ODE.l1LinearPropagator A t s` and its two-sided inverse `ODE.l1LinearPropagator A s t`. -/
 noncomputable def l1LinearPropagatorEquiv (A : ℝ → E →L[ℝ] E)
     (hA : LocallyIntegrable A volume) (t s : ℝ) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse' (l1LinearPropagator A t s) (l1LinearPropagator A s t)
+  ContinuousLinearEquiv.ofContinuousLinearMap (l1LinearPropagator A t s) (l1LinearPropagator A s t)
     (l1LinearPropagator_inv hA t s) (l1LinearPropagator_inv hA s t)
 
 /-- Definitional formula for `ODE.l1LinearPropagatorEquiv`. -/
 theorem l1LinearPropagatorEquiv_def (A : ℝ → E →L[ℝ] E)
     (hA : LocallyIntegrable A volume) (t s : ℝ) :
     l1LinearPropagatorEquiv A hA t s =
-      ContinuousLinearEquiv.equivOfInverse' (l1LinearPropagator A t s) (l1LinearPropagator A s t)
+      ContinuousLinearEquiv.ofContinuousLinearMap (l1LinearPropagator A t s)
+          (l1LinearPropagator A s t)
         (l1LinearPropagator_inv hA t s) (l1LinearPropagator_inv hA s t) := rfl
 
 @[simp, grind =]

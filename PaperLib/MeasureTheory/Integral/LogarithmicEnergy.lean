@@ -40,6 +40,11 @@ energy differences between probability measures on `ℝ`:
   `MeasureTheory.integral_neg_log_abs_strictConvex`,
   `MeasureTheory.integral_neg_log_unitInterval_witness`,
   `MeasureTheory.integral_neg_log_dirac_sharpness`.
+
+## References
+
+* Masoud Khalkhali, Nathan Pagliaroli, Luuk S. Verhoeven, *Large N limit of fuzzy geometries
+  coupled to fermions*, arXiv:2405.05056 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

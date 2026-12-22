@@ -52,20 +52,21 @@ variable (n) in
 /-- `sphereInlFun n` is the equatorial inclusion `AntipodalSphere n → AntipodalSphere (n + 1)`
 prepending `0` at the head coordinate (`u ↦ (0, u)`). -/
 def sphereInlFun (u : AntipodalSphere n) : AntipodalSphere (n + 1) :=
-  ⟨euclideanCons 0 u.1, by
+  ⟨euclideanCons 0 u.val, by
     rw [mem_sphere_iff_sum_sq, sum_sq_euclideanCons, sum_sq_val]
     ring⟩
 
-lemma sphereInlFun_def (u : AntipodalSphere n) : (sphereInlFun n u).1 = euclideanCons 0 u.1 := rfl
+lemma sphereInlFun_def (u : AntipodalSphere n) : (sphereInlFun n u).val =
+    euclideanCons 0 u.val := rfl
 
 /-- The head coordinate of `sphereInlFun n u` is `0`. -/
 @[simp, grind =]
-lemma sphereInlFun_zero (u : AntipodalSphere n) : (sphereInlFun n u).1 0 = 0 := rfl
+lemma sphereInlFun_zero (u : AntipodalSphere n) : (sphereInlFun n u).val 0 = 0 := rfl
 
 /-- The successor coordinate `i.succ` of `sphereInlFun n u` is `u.1 i`. -/
 @[simp, grind =]
 lemma sphereInlFun_succ (u : AntipodalSphere n) (i : Fin n) :
-    (sphereInlFun n u).1 i.succ = u.1 i := rfl
+    (sphereInlFun n u).val i.succ = u.val i := rfl
 
 variable (n) in
 /-- `sphereInlFun n` is continuous. -/
@@ -89,17 +90,17 @@ def sphereInrFun (g : Multiplicative (ZMod 2)) : AntipodalSphere (n + 1) :=
     simp⟩
 
 lemma sphereInrFun_def (g : Multiplicative (ZMod 2)) :
-    (sphereInrFun n g).1 = euclideanCons (zmod2Sign g) 0 := rfl
+    (sphereInrFun n g).val = euclideanCons (zmod2Sign g) 0 := rfl
 
 /-- The head coordinate of `sphereInrFun n g` is `zmod2Sign g`. -/
 @[simp, grind =]
 lemma sphereInrFun_zero (g : Multiplicative (ZMod 2)) :
-    (sphereInrFun n g).1 0 = zmod2Sign g := rfl
+    (sphereInrFun n g).val 0 = zmod2Sign g := rfl
 
 /-- The successor coordinate `i.succ` of `sphereInrFun n g` is `0`. -/
 @[simp, grind =]
 lemma sphereInrFun_succ (g : Multiplicative (ZMod 2)) (i : Fin n) :
-    (sphereInrFun n g).1 i.succ = 0 := rfl
+    (sphereInrFun n g).val i.succ = 0 := rfl
 
 variable (n) in
 /-- `sphereInrFun n` is continuous. -/
@@ -143,36 +144,36 @@ lemma nonempty_of_pos (hn : 0 < n) : Nonempty (AntipodalSphere n) := by
 
 /-- The head coordinate of `northPole n` is `1`. -/
 @[simp, grind =]
-lemma northPole_zero : (northPole n).1 0 = 1 := zmod2Sign_one
+lemma northPole_zero : (northPole n).val 0 = 1 := zmod2Sign_one
 
 /-- Every successor coordinate of `northPole n` is `0`. -/
 @[simp, grind =]
-lemma northPole_succ (i : Fin n) : (northPole n).1 i.succ = 0 := rfl
+lemma northPole_succ (i : Fin n) : (northPole n).val i.succ = 0 := rfl
 
 /-- The head coordinate of `southPole n` is `-1`. -/
 @[simp, grind =]
-lemma southPole_zero : (southPole n).1 0 = -1 := zmod2Sign_gen
+lemma southPole_zero : (southPole n).val 0 = -1 := zmod2Sign_gen
 
 /-- Every successor coordinate of `southPole n` is `0`. -/
 @[simp, grind =]
-lemma southPole_succ (i : Fin n) : (southPole n).1 i.succ = 0 := rfl
+lemma southPole_succ (i : Fin n) : (southPole n).val i.succ = 0 := rfl
 
 /-- At any nonzero coordinate `i ≠ 0`, `(sphereInrFun n g).1 i = 0`. -/
 @[simp, grind =]
 lemma sphereInrFun_of_ne_zero (g : Multiplicative (ZMod 2)) {i : Fin (n + 1)} (hi : i ≠ 0) :
-    (sphereInrFun n g).1 i = 0 := by
+    (sphereInrFun n g).val i = 0 := by
   cases i using Fin.cases with
   | zero => exact absurd rfl hi
   | succ j => rfl
 
 /-- At any nonzero coordinate `i ≠ 0`, `(northPole n).1 i = 0`. -/
 @[simp, grind =]
-lemma northPole_of_ne_zero {i : Fin (n + 1)} (hi : i ≠ 0) : (northPole n).1 i = 0 :=
+lemma northPole_of_ne_zero {i : Fin (n + 1)} (hi : i ≠ 0) : (northPole n).val i = 0 :=
   sphereInrFun_of_ne_zero 1 hi
 
 /-- At any nonzero coordinate `i ≠ 0`, `(southPole n).1 i = 0`. -/
 @[simp, grind =]
-lemma southPole_of_ne_zero {i : Fin (n + 1)} (hi : i ≠ 0) : (southPole n).1 i = 0 :=
+lemma southPole_of_ne_zero {i : Fin (n + 1)} (hi : i ≠ 0) : (southPole n).val i = 0 :=
   sphereInrFun_of_ne_zero (Multiplicative.ofAdd (1 : ZMod 2)) hi
 
 /-- Acting by `g : Multiplicative (ZMod 2)` on `northPole n` gives `sphereInrFun n g`. -/
@@ -188,8 +189,8 @@ lemma gen_smul_northPole : Multiplicative.ofAdd (1 : ZMod 2) • northPole n = s
 /-- The north and south poles of `AntipodalSphere (n + 1)` are distinct. -/
 lemma northPole_ne_southPole : northPole n ≠ southPole n := by
   intro h
-  have h0 : (northPole n).1 0 = (southPole n).1 0 :=
-    congrArg (fun x : AntipodalSphere (n + 1) ↦ x.1 0) h
+  have h0 : (northPole n).val 0 = (southPole n).val 0 :=
+    congrArg (fun x : AntipodalSphere (n + 1) ↦ x.val 0) h
   rw [northPole_zero, southPole_zero] at h0
   linarith
 
@@ -207,12 +208,12 @@ lemma eq_northPole_or_southPole (x : AntipodalSphere 1) : x = northPole 0 ∨ x 
 /-- `castLeInl h` is the equatorial inclusion `AntipodalSphere k → AntipodalSphere m` for `k ≤ m`
 extending coordinates by `0` for indices `i ≥ k`. -/
 def castLeInl {k m : ℕ} (h : k ≤ m) (x : AntipodalSphere k) : AntipodalSphere m :=
-  ⟨WithLp.toLp 2 (fun i : Fin m ↦ if hi : i.1 < k then x.1 ⟨i.1, hi⟩ else 0), by
+  ⟨WithLp.toLp 2 (fun i : Fin m ↦ if hi : i.val < k then x.val ⟨i.val, hi⟩ else 0), by
     rw [mem_sphere_iff_sum_sq]
-    have hsum : (∑ i : Fin m, (if hi : i.1 < k then x.1 ⟨i.1, hi⟩ else 0) ^ 2) =
-        ∑ j : Fin k, (x.1 j) ^ 2 := by
-      let f : Fin m → ℝ := fun i ↦ (if hi : i.1 < k then x.1 ⟨i.1, hi⟩ else 0) ^ 2
-      have hsub : (∑ j : Fin k, (x.1 j) ^ 2) =
+    have hsum : (∑ i : Fin m, (if hi : i.val < k then x.val ⟨i.val, hi⟩ else 0) ^ 2) =
+        ∑ j : Fin k, (x.val j) ^ 2 := by
+      let f : Fin m → ℝ := fun i ↦ (if hi : i.val < k then x.val ⟨i.val, hi⟩ else 0) ^ 2
+      have hsub : (∑ j : Fin k, (x.val j) ^ 2) =
           ∑ j ∈ (Finset.univ : Finset (Fin k)), f (Fin.castLE h j) := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         simp [f, j.isLt]
@@ -223,27 +224,27 @@ def castLeInl {k m : ℕ} (h : k ≤ m) (x : AntipodalSphere k) : AntipodalSpher
       symm
       refine Finset.sum_subset (f := f)
         (Finset.subset_univ (Finset.image (Fin.castLE h) Finset.univ)) fun i _ hi ↦ ?_
-      have hge : ¬ (i.1 < k) := fun hlt ↦
-        hi (Finset.mem_image.mpr ⟨(⟨i.1, hlt⟩ : Fin k), Finset.mem_univ _, Fin.ext rfl⟩)
+      have hge : ¬ (i.val < k) := fun hlt ↦
+        hi (Finset.mem_image.mpr ⟨(⟨i.val, hlt⟩ : Fin k), Finset.mem_univ _, Fin.ext rfl⟩)
       simp [f, hge]
     exact hsum.trans (sum_sq_val x)⟩
 
 lemma castLeInl_def {k m : ℕ} (h : k ≤ m) (x : AntipodalSphere k) :
-    (castLeInl h x).1 =
-      WithLp.toLp 2 (fun i : Fin m ↦ if hi : i.1 < k then x.1 ⟨i.1, hi⟩ else 0) := rfl
+    (castLeInl h x).val =
+      WithLp.toLp 2 (fun i : Fin m ↦ if hi : i.val < k then x.val ⟨i.val, hi⟩ else 0) := rfl
 
 /-- Coordinate `i` of `castLeInl h x` equals `x.1 ⟨i.1, hi⟩` when `i.1 < k` and `0` otherwise. -/
 @[simp, grind =]
 lemma castLeInl_apply {k m : ℕ} (h : k ≤ m) (x : AntipodalSphere k) (i : Fin m) :
-    (castLeInl h x).1 i = if hi : i.1 < k then x.1 ⟨i.1, hi⟩ else 0 := rfl
+    (castLeInl h x).val i = if hi : i.val < k then x.val ⟨i.val, hi⟩ else 0 := rfl
 
 /-- `castLeInl h` is continuous for every `h : k ≤ m`. -/
 lemma continuous_castLeInl {k m : ℕ} (h : k ≤ m) : Continuous (castLeInl h) := by
   refine Continuous.subtype_mk ?_ _
   refine (PiLp.continuous_toLp 2 (fun _ : Fin m ↦ ℝ)).comp (continuous_pi fun i ↦ ?_)
-  by_cases hi : i.1 < k
+  by_cases hi : i.val < k
   · simp only [hi, ↓reduceDIte]
-    exact (EuclideanSpace.proj ⟨i.1, hi⟩).continuous.comp continuous_val
+    exact (EuclideanSpace.proj ⟨i.val, hi⟩).continuous.comp continuous_val
   · simp only [hi, ↓reduceDIte]
     exact continuous_const
 
@@ -251,7 +252,7 @@ lemma continuous_castLeInl {k m : ℕ} (h : k ≤ m) : Continuous (castLeInl h) 
 lemma castLeInl_smul {k m : ℕ} (h : k ≤ m) (g : Multiplicative (ZMod 2)) (x : AntipodalSphere k) :
     castLeInl h (g • x) = g • castLeInl h x := by
   ext i
-  by_cases hi : i.1 < k <;> simp [hi]
+  by_cases hi : i.val < k <;> simp [hi]
 
 variable (n) in
 /-- `castSuccInl n` is the equatorial inclusion `AntipodalSphere n → AntipodalSphere (n + 1)`
@@ -265,7 +266,7 @@ lemma castSuccInl_def (x : AntipodalSphere n) :
 /-- Coordinate `i` of `castSuccInl n x` equals `x.1 ⟨i.1, hi⟩` when `i.1 < n` and `0` otherwise. -/
 @[simp, grind =]
 lemma castSuccInl_apply (x : AntipodalSphere n) (i : Fin (n + 1)) :
-    (castSuccInl n x).1 i = if hi : i.1 < n then x.1 ⟨i.1, hi⟩ else 0 := rfl
+    (castSuccInl n x).val i = if hi : i.val < n then x.val ⟨i.val, hi⟩ else 0 := rfl
 
 /-- `castSuccInl n` is `Multiplicative (ZMod 2)`-equivariant. -/
 lemma castSuccInl_smul (g : Multiplicative (ZMod 2)) (x : AntipodalSphere n) :
@@ -275,53 +276,53 @@ lemma castSuccInl_smul (g : Multiplicative (ZMod 2)) (x : AntipodalSphere n) :
 /-- The tail of `(sphereInlFun n u).1` is `u.1`. -/
 @[simp, grind =]
 lemma euclideanTail_sphereInlFun (u : AntipodalSphere n) :
-    euclideanTail (sphereInlFun n u).1 = u.1 := by ext i; simp
+    euclideanTail (sphereInlFun n u).val = u.val := by ext i; simp
 
 /-- The tail of `(sphereInrFun n g).1` is `0`. -/
 @[simp, grind =]
 lemma euclideanTail_sphereInrFun (g : Multiplicative (ZMod 2)) :
-    euclideanTail (sphereInrFun n g).1 = 0 := by ext i; simp
+    euclideanTail (sphereInrFun n g).val = 0 := by ext i; simp
 
 /-- The tail of `(northPole n).1` is `0`. -/
 @[simp, grind =]
-lemma euclideanTail_northPole : euclideanTail (northPole n).1 = 0 :=
+lemma euclideanTail_northPole : euclideanTail (northPole n).val = 0 :=
   euclideanTail_sphereInrFun 1
 
 /-- The tail of `(southPole n).1` is `0`. -/
 @[simp, grind =]
-lemma euclideanTail_southPole : euclideanTail (southPole n).1 = 0 :=
+lemma euclideanTail_southPole : euclideanTail (southPole n).val = 0 :=
   euclideanTail_sphereInrFun (Multiplicative.ofAdd (1 : ZMod 2))
 
 /-- `normalizedTail y` returns the normalized tail vector
 `‖euclideanTail y.1‖⁻¹ • euclideanTail y.1 ∈ AntipodalSphere (n + 1)` for
 `y : AntipodalSphere (n + 2)` (defaulting to `northPole n` at the poles where the tail is `0`). -/
 noncomputable def normalizedTail (y : AntipodalSphere (n + 2)) : AntipodalSphere (n + 1) :=
-  if hw : euclideanTail y.1 = 0 then
+  if hw : euclideanTail y.val = 0 then
     northPole n
   else
-    ⟨‖euclideanTail y.1‖⁻¹ • euclideanTail y.1, by
+    ⟨‖euclideanTail y.val‖⁻¹ • euclideanTail y.val, by
       rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
         abs_inv, abs_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw)]⟩
 
 /-- When `euclideanTail y.1 = 0`, `normalizedTail y` defaults to `northPole n`. -/
 @[simp, grind =]
-lemma normalizedTail_of_eq_zero {y : AntipodalSphere (n + 2)} (hw : euclideanTail y.1 = 0) :
+lemma normalizedTail_of_eq_zero {y : AntipodalSphere (n + 2)} (hw : euclideanTail y.val = 0) :
     normalizedTail y = northPole n := by
   simp [normalizedTail, hw]
 
 /-- Whenever `|y.1 0| < 1`, `euclideanTail y.1 ≠ 0`. -/
-lemma euclideanTail_ne_zero_of_abs_lt_one {y : AntipodalSphere (n + 2)} (hy : |y.1 0| < 1) :
-    euclideanTail y.1 ≠ 0 := by
+lemma euclideanTail_ne_zero_of_abs_lt_one {y : AntipodalSphere (n + 2)} (hy : |y.val 0| < 1) :
+    euclideanTail y.val ≠ 0 := by
   intro h0
   have hsq := head_sq_add_norm_tail_sq y
   rw [h0, norm_zero, ← sq_abs] at hsq
-  nlinarith [abs_nonneg (y.1 0)]
+  nlinarith [abs_nonneg (y.val 0)]
 
 /-- Whenever `euclideanTail y.1 ≠ 0`, the ambient vector of `normalizedTail y` is
 `‖euclideanTail y.1‖⁻¹ • euclideanTail y.1`. -/
 @[simp, grind =]
-lemma normalizedTail_val_of_ne_zero {y : AntipodalSphere (n + 2)} (hw : euclideanTail y.1 ≠ 0) :
-    (normalizedTail y).1 = ‖euclideanTail y.1‖⁻¹ • euclideanTail y.1 := by
+lemma normalizedTail_val_of_ne_zero {y : AntipodalSphere (n + 2)} (hw : euclideanTail y.val ≠ 0) :
+    (normalizedTail y).val = ‖euclideanTail y.val‖⁻¹ • euclideanTail y.val := by
   simp [normalizedTail, hw]
 
 /-- Evaluating `normalizedTail` on the equatorial inclusion `sphereInlFun (n + 1) u` recovers
@@ -329,7 +330,7 @@ lemma normalizedTail_val_of_ne_zero {y : AntipodalSphere (n + 2)} (hw : euclidea
 @[simp, grind =]
 lemma normalizedTail_sphereInlFun (u : AntipodalSphere (n + 1)) :
     normalizedTail (sphereInlFun (n + 1) u) = u := by
-  have hu : euclideanTail (sphereInlFun (n + 1) u).1 ≠ 0 := by
+  have hu : euclideanTail (sphereInlFun (n + 1) u).val ≠ 0 := by
     rw [euclideanTail_sphereInlFun]
     exact norm_ne_zero_iff.mp (by rw [norm_val]; exact one_ne_zero)
   ext i
@@ -338,10 +339,10 @@ lemma normalizedTail_sphereInlFun (u : AntipodalSphere (n + 1)) :
 
 /-- Whenever `|y.1 0| < 1`, `normalizedTail` is `Multiplicative (ZMod 2)`-equivariant at `y`. -/
 lemma normalizedTail_smul_of_abs_lt_one (g : Multiplicative (ZMod 2))
-    {y : AntipodalSphere (n + 2)} (hy : |y.1 0| < 1) :
+    {y : AntipodalSphere (n + 2)} (hy : |y.val 0| < 1) :
     normalizedTail (g • y) = g • normalizedTail y := by
-  have hw : euclideanTail y.1 ≠ 0 := euclideanTail_ne_zero_of_abs_lt_one hy
-  have hgw : euclideanTail (g • y).1 ≠ 0 := by
+  have hw : euclideanTail y.val ≠ 0 := euclideanTail_ne_zero_of_abs_lt_one hy
+  have hgw : euclideanTail (g • y).val ≠ 0 := by
     rw [val_smul, euclideanTail_smul]
     exact smul_ne_zero (zmod2Sign_ne_zero g) hw
   ext i
@@ -351,19 +352,19 @@ lemma normalizedTail_smul_of_abs_lt_one (g : Multiplicative (ZMod 2))
   ring
 
 /-- `normalizedTail` is continuous at every `y₀ : AntipodalSphere (n + 2)` with `|y₀.1 0| < 1`. -/
-lemma continuousAt_normalizedTail {y₀ : AntipodalSphere (n + 2)} (hy₀ : |y₀.1 0| < 1) :
+lemma continuousAt_normalizedTail {y₀ : AntipodalSphere (n + 2)} (hy₀ : |y₀.val 0| < 1) :
     ContinuousAt normalizedTail y₀ := by
-  have hopen : IsOpen {y : AntipodalSphere (n + 2) | |y.1 0| < 1} :=
+  have hopen : IsOpen {y : AntipodalSphere (n + 2) | |y.val 0| < 1} :=
     isOpen_lt (continuous_abs.comp ((EuclideanSpace.proj 0).continuous.comp continuous_val))
       continuous_const
-  have hw₀ : ‖euclideanTail y₀.1‖ ≠ 0 :=
+  have hw₀ : ‖euclideanTail y₀.val‖ ≠ 0 :=
     norm_ne_zero_iff.mpr (euclideanTail_ne_zero_of_abs_lt_one hy₀)
-  have htail : ContinuousAt (fun y : AntipodalSphere (n + 2) ↦ euclideanTail y.1) y₀ :=
+  have htail : ContinuousAt (fun y : AntipodalSphere (n + 2) ↦ euclideanTail y.val) y₀ :=
     (continuous_euclideanTail.comp continuous_val).continuousAt
   have hsmul : ContinuousAt
-      (fun y : AntipodalSphere (n + 2) ↦ ‖euclideanTail y.1‖⁻¹ • euclideanTail y.1) y₀ :=
+      (fun y : AntipodalSphere (n + 2) ↦ ‖euclideanTail y.val‖⁻¹ • euclideanTail y.val) y₀ :=
     (htail.norm.inv₀ hw₀).smul htail
-  have hind : Topology.IsInducing (fun x : AntipodalSphere (n + 1) ↦ x.1) := ⟨rfl⟩
+  have hind : Topology.IsInducing (fun x : AntipodalSphere (n + 1) ↦ x.val) := ⟨rfl⟩
   rw [hind.continuousAt_iff]
   refine hsmul.congr_of_eventuallyEq ?_
   filter_upwards [hopen.mem_nhds hy₀] with y hy
@@ -419,7 +420,7 @@ lemma sphereUnjoinParam_one : sphereUnjoinParam 1 = 1 :=
 
 variable (n) in
 /-- The head coordinate `y ↦ y.1 0` is continuous on `AntipodalSphere (n + 1)`. -/
-lemma continuous_head : Continuous (fun y : AntipodalSphere (n + 1) ↦ y.1 0) :=
+lemma continuous_head : Continuous (fun y : AntipodalSphere (n + 1) ↦ y.val 0) :=
   (EuclideanSpace.proj 0).continuous.comp continuous_val
 
 /-- `sphereOneEquatorialPoint` is the equatorial point `(0, 1) ∈ AntipodalSphere 2` on
@@ -431,44 +432,44 @@ lemma sphereOneEquatorialPoint_def : sphereOneEquatorialPoint = sphereInlFun 1 (
 
 /-- The head coordinate of `sphereOneEquatorialPoint` is `0`. -/
 @[simp, grind =]
-lemma sphereOneEquatorialPoint_zero : sphereOneEquatorialPoint.1 0 = 0 := rfl
+lemma sphereOneEquatorialPoint_zero : sphereOneEquatorialPoint.val 0 = 0 := rfl
 
 /-- Coordinate `1` of `sphereOneEquatorialPoint` is `1`. -/
 @[simp, grind =]
-lemma sphereOneEquatorialPoint_one : sphereOneEquatorialPoint.1 1 = 1 := by
-  change (sphereInlFun 1 (northPole 0)).1 (0 : Fin 1).succ = 1
+lemma sphereOneEquatorialPoint_one : sphereOneEquatorialPoint.val 1 = 1 := by
+  change (sphereInlFun 1 (northPole 0)).val (0 : Fin 1).succ = 1
   rw [sphereInlFun_succ, northPole_zero]
 
 /-- `sphereOneEquatorialPoint` is distinct from `northPole 1 = (1, 0)`. -/
 lemma sphereOneEquatorialPoint_ne_northPole : sphereOneEquatorialPoint ≠ northPole 1 := by
   intro h
-  have h0 := congrArg (fun x : AntipodalSphere 2 ↦ x.1 0) h
+  have h0 := congrArg (fun x : AntipodalSphere 2 ↦ x.val 0) h
   simp at h0
 
 /-- `sphereOneEquatorialPoint` is distinct from `southPole 1 = (-1, 0)`. -/
 lemma sphereOneEquatorialPoint_ne_southPole : sphereOneEquatorialPoint ≠ southPole 1 := by
   intro h
-  have h0 := congrArg (fun x : AntipodalSphere 2 ↦ x.1 0) h
+  have h0 := congrArg (fun x : AntipodalSphere 2 ↦ x.val 0) h
   simp at h0
 
 /-- `sphereCapPath t x` is the straight-line chord `(1 - t) • (0, x) + t • (1, 0)` in
 `EuclideanSpace ℝ (Fin (n + 1))` connecting `sphereInlFun n x` to `northPole n`. -/
 noncomputable def sphereCapPath (t : I) (x : AntipodalSphere n) :
     EuclideanSpace ℝ (Fin (n + 1)) :=
-  (1 - (t : ℝ)) • (sphereInlFun n x).1 + (t : ℝ) • (northPole n).1
+  (1 - (t : ℝ)) • (sphereInlFun n x).val + (t : ℝ) • (northPole n).val
 
 lemma sphereCapPath_def (t : I) (x : AntipodalSphere n) :
-    sphereCapPath t x = (1 - (t : ℝ)) • (sphereInlFun n x).1 + (t : ℝ) • (northPole n).1 := rfl
+    sphereCapPath t x = (1 - (t : ℝ)) • (sphereInlFun n x).val + (t : ℝ) • (northPole n).val := rfl
 
 /-- At `t = 0`, `sphereCapPath 0 x` is `(sphereInlFun n x).1`. -/
 @[simp, grind =]
 lemma sphereCapPath_zero_left (x : AntipodalSphere n) :
-    sphereCapPath 0 x = (sphereInlFun n x).1 := by simp [sphereCapPath]
+    sphereCapPath 0 x = (sphereInlFun n x).val := by simp [sphereCapPath]
 
 /-- At `t = 1`, `sphereCapPath 1 x` is `(northPole n).1`. -/
 @[simp, grind =]
 lemma sphereCapPath_one_left (x : AntipodalSphere n) :
-    sphereCapPath 1 x = (northPole n).1 := by simp [sphereCapPath]
+    sphereCapPath 1 x = (northPole n).val := by simp [sphereCapPath]
 
 /-- The head coordinate of `sphereCapPath t x` is `(t : ℝ)`. -/
 @[simp, grind =]
@@ -478,7 +479,7 @@ lemma sphereCapPath_apply_zero (t : I) (x : AntipodalSphere n) :
 /-- Coordinate `i.succ` of `sphereCapPath t x` is `(1 - (t : ℝ)) * x.1 i`. -/
 @[simp, grind =]
 lemma sphereCapPath_apply_succ (t : I) (x : AntipodalSphere n) (i : Fin n) :
-    sphereCapPath t x i.succ = (1 - (t : ℝ)) * x.1 i := by simp [sphereCapPath]
+    sphereCapPath t x i.succ = (1 - (t : ℝ)) * x.val i := by simp [sphereCapPath]
 
 /-- The sum of squares of the coordinates of `sphereCapPath t x` equals
 `(t : ℝ) ^ 2 + (1 - (t : ℝ)) ^ 2`. -/
@@ -486,7 +487,7 @@ lemma sum_sq_sphereCapPath (t : I) (x : AntipodalSphere n) :
     ∑ i : Fin (n + 1), (sphereCapPath t x i) ^ 2 = (t : ℝ) ^ 2 + (1 - (t : ℝ)) ^ 2 := by
   rw [Fin.sum_univ_succ, sphereCapPath_apply_zero]
   have htail : (∑ i : Fin n, (sphereCapPath t x i.succ) ^ 2) =
-      (1 - (t : ℝ)) ^ 2 * ∑ i : Fin n, (x.1 i) ^ 2 := by
+      (1 - (t : ℝ)) ^ 2 * ∑ i : Fin n, (x.val i) ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [sphereCapPath_apply_succ, mul_pow]
@@ -513,15 +514,15 @@ noncomputable def sphereCapHomotopy (t : I) (x : AntipodalSphere n) : AntipodalS
 `‖sphereCapPath t x‖⁻¹ • sphereCapPath t x`. -/
 @[simp, grind =]
 lemma val_sphereCapHomotopy (t : I) (x : AntipodalSphere n) :
-    (sphereCapHomotopy t x).1 = ‖sphereCapPath t x‖⁻¹ • sphereCapPath t x := rfl
+    (sphereCapHomotopy t x).val = ‖sphereCapPath t x‖⁻¹ • sphereCapPath t x := rfl
 
 /-- `sphereCapHomotopy` is jointly continuous on `I × AntipodalSphere n`. -/
 lemma continuous_sphereCapHomotopy :
     Continuous (fun p : I × AntipodalSphere n ↦ sphereCapHomotopy p.1 p.2) := by
   have hpath : Continuous (fun p : I × AntipodalSphere n ↦ sphereCapPath p.1 p.2) :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
       (continuous_val.comp ((continuous_sphereInlFun n).comp continuous_snd))).add
-      ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+      ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
   refine Continuous.subtype_mk ?_ _
   exact ((continuous_norm.comp hpath).inv₀
     (fun p ↦ ne_of_gt (sphereCapPath_norm_pos p.1 p.2))).smul hpath
@@ -554,7 +555,7 @@ namespace AntipodalSphere
 `northPole n`. -/
 lemma smul_northPole_bot (n : ℕ) (k : (⊥ : Subgroup (Multiplicative (ZMod 2)))) :
     k • northPole n = northPole n := by
-  have hk : k = 1 := Subtype.ext (Subgroup.mem_bot.mp k.2)
+  have hk : k = 1 := Subtype.ext (Subgroup.mem_bot.mp k.property)
   rw [hk, one_smul]
 
 /-- `sphereInl n` is the bundled $\mathbb{Z}/2\mathbb{Z}$-equivariant equatorial inclusion
@@ -607,7 +608,7 @@ lemma sphereToZMod2_def :
 
 /-- Evaluating `sphereToZMod2` at `y : AntipodalSphere 1` returns `realSignToZMod2 (y.1 0)`. -/
 @[simp, grind =]
-lemma sphereToZMod2_apply (y : AntipodalSphere 1) : sphereToZMod2 y = realSignToZMod2 (y.1 0) :=
+lemma sphereToZMod2_apply (y : AntipodalSphere 1) : sphereToZMod2 y = realSignToZMod2 (y.val 0) :=
   rfl
 
 /-- `sphereToZMod2` is a left inverse to `sphereInr 0`. -/
@@ -694,7 +695,7 @@ lemma sphereInl_restrictSubgroup_bot_homotopic_const (n : ℕ) :
     map_zero_left := sphereCapHomotopy_zero
     map_one_left := sphereCapHomotopy_one
     prop' := fun _ h _ ↦ by
-      have h1 : h = 1 := Subtype.ext (Subgroup.mem_bot.mp h.2)
+      have h1 : h = 1 := Subtype.ext (Subgroup.mem_bot.mp h.property)
       rw [h1, one_smul, one_smul] }⟩
 
 /-- The iterated equatorial inclusion `sphereInlIterated m (d + 1) : S^{m-1} → S^{m+d}`, when

@@ -467,7 +467,7 @@ theorem spatialMultiplierTemporalConv_add_ae {K : ℝ → ℝ} (hK : Integrable 
 theorem MemLp.temporalConv {K : ℝ → ℝ} (hK : Integrable K volume) {f : ℝ × Y → ℝ}
     (hf : MemLp f 2 (volume.prod ν)) :
     MemLp (MeasureTheory.temporalConv K f) 2 (volume.prod ν) := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   have hK1 : eLpNorm K 1 volume < ∞ := by
     rw [eLpNorm_one_eq_lintegral_eNorm hK.aestronglyMeasurable]; exact hK.hasFiniteIntegral
   exact (eLpNorm_two_temporalConv_le hK.aestronglyMeasurable hf.aestronglyMeasurable).trans_lt
@@ -503,7 +503,7 @@ theorem MemLp.spatialMultiplierTemporalConv {K : ℝ → ℝ} (hK : Integrable K
     {b : Y → ℝ} (hb : AEStronglyMeasurable b ν) {M : ℝ} (hM : 0 ≤ M) (hbM : ∀ᵐ y ∂ν, |b y| ≤ M)
     {f : ℝ × Y → ℝ} (hf : MemLp f 2 (volume.prod ν)) :
     MemLp (MeasureTheory.spatialMultiplierTemporalConv K b f) 2 (volume.prod ν) := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   exact (eLpNorm_two_spatialMultiplierTemporalConv_le hK hb hM hbM
     hf.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 end SpaceTimeYoung

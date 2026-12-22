@@ -57,6 +57,9 @@ examples. All results are proved unconditionally under standard Lean axioms (`pr
   `doi:10.1016/j.jalgebra.2019.02.040`.
 * Sarah Nakato, *Non-absolutely irreducible elements in the ring of integer-valued polynomials*,
   Comm. Algebra (2020), `doi:10.1080/00927872.2019.1705474`.
+* Sarah Nakato, Roswitha Rissner, *Irreducible integer-valued polynomials with prescribed
+  minimal power that factors non-uniquely*, arXiv:2405.16131 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -178,7 +181,7 @@ private lemma eq_of_associated_prime_pow_local {R : Type*}
 private lemma quintessential_pairwise_not_associated {D : Type*} [CommRing D] [IsDomain D]
     [IsPrincipalIdealRing D] {p : D} (hp : Prime p) {q e : ℕ} (hq : 2 ≤ q) (he : 1 ≤ e)
     {f : Fin q → D[X]}
-    (hw : ∀ j : Fin q, j.1 < q - 1 →
+    (hw : ∀ j : Fin q, j.val < q - 1 →
       ∃ w : D, (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hp.irreducible).intValuation
           ((f j).eval w) = WithZero.exp (-(e : ℤ)) ∧
         ∀ i : Fin q, i ≠ j →
@@ -186,7 +189,7 @@ private lemma quintessential_pairwise_not_associated {D : Type*} [CommRing D] [I
             ((f i).eval w) = 1) :
     Pairwise fun i₁ i₂ : Fin q ↦ ¬ Associated (f i₁) (f i₂) := by
   intro i₁ i₂ hne hassoc
-  have hsep : ∀ (j i : Fin q), j.1 < q - 1 → i ≠ j → ¬ Associated (f j) (f i) := by
+  have hsep : ∀ (j i : Fin q), j.val < q - 1 → i ≠ j → ¬ Associated (f j) (f i) := by
     intro j i hj hij hji
     obtain ⟨w, hwj, hwi⟩ := hw j hj
     have hpdvd : p ∣ (f j).eval w := (dvd_pow_self p (by omega : e ≠ 0)).trans
@@ -198,27 +201,27 @@ private lemma quintessential_pairwise_not_associated {D : Type*} [CommRing D] [I
     have hm : Associated ((f j).eval w) ((f i).eval w) := by
       simpa using hji.map (evalRingHom w).toMonoidHom
     exact hndvd (hpdvd.trans hm.dvd)
-  by_cases h1 : i₁.1 < q - 1
+  by_cases h1 : i₁.val < q - 1
   · exact hsep i₁ i₂ h1 hne.symm hassoc
-  · have h2 : i₂.1 < q - 1 := by
-      have hi1 : i₁.1 = q - 1 := by omega
+  · have h2 : i₂.val < q - 1 := by
+      have hi1 : i₁.val = q - 1 := by omega
       by_contra h2'
-      have hi2 : i₂.1 = q - 1 := by omega
+      have hi2 : i₂.val = q - 1 := by omega
       exact hne (Fin.ext (hi1.trans hi2.symm))
     exact hsep i₂ i₁ h2 hne hassoc.symm
 
 private lemma prod_fin_pred_mul_last {R : Type*} [CommMonoid R] {q : ℕ} (hq : 1 ≤ q)
     (g : Fin q → R) :
-    (∏ i : Fin (q - 1), g ⟨i.1, by omega⟩) * g ⟨q - 1, by omega⟩ = ∏ i : Fin q, g i := by
+    (∏ i : Fin (q - 1), g ⟨i.val, by omega⟩) * g ⟨q - 1, by omega⟩ = ∏ i : Fin q, g i := by
   obtain ⟨q', rfl⟩ := Nat.exists_eq_add_of_le' hq
-  rw [show (∏ i : Fin (q' + 1 - 1), g ⟨i.1, by omega⟩) = ∏ i : Fin q', g i.castSucc from rfl,
+  rw [show (∏ i : Fin (q' + 1 - 1), g ⟨i.val, by omega⟩) = ∏ i : Fin q', g i.castSucc from rfl,
     show (⟨q' + 1 - 1, by omega⟩ : Fin (q' + 1)) = Fin.last q' from rfl]
   exact (Fin.prod_univ_castSucc g).symm
 
 private lemma quintessential_exponent_le_mul_of_witness {D K : Type*} [CommRing D] [IsDomain D]
     [IsPrincipalIdealRing D] [Field K] [Algebra D K] [IsFractionRing D K]
     {p : D} (hp : Prime p) {q e : ℕ} {f : Fin q → D[X]}
-    (hw : ∀ j : Fin q, j.1 < q - 1 →
+    (hw : ∀ j : Fin q, j.val < q - 1 →
       ∃ w : D, (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hp.irreducible).intValuation
           ((f j).eval w) = WithZero.exp (-(e : ℤ)) ∧
         ∀ i : Fin q, i ≠ j →
@@ -226,11 +229,11 @@ private lemma quintessential_exponent_le_mul_of_witness {D K : Type*} [CommRing 
             ((f i).eval w) = 1)
     {g : D[X]} {d : D} {G : intValued D K} (hred : IsReducedFraction g d (G : K[X]))
     {α : Fin q → ℕ} (hg : Associated g (∏ i : Fin q, f i ^ α i))
-    {c : ℕ} (hd : Associated d (p ^ c)) {j : Fin q} (hj : j.1 < q - 1) :
+    {c : ℕ} (hd : Associated d (p ^ c)) {j : Fin q} (hj : j.val < q - 1) :
     c ≤ e * α j := by
   obtain ⟨w, hwj, hwi⟩ := hw j hj
   have hdt_dvd : d ∣ g.eval w :=
-    (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp (hred.eq ▸ G.2) w
+    (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp (hred.eq ▸ G.property) w
   have hpct_dvd : p ^ c ∣ ∏ i : Fin q, ((f i).eval w) ^ α i := by
     have hm := hg.map (evalRingHom w).toMonoidHom
     simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, coe_evalRingHom, eval_prod,
@@ -290,7 +293,7 @@ theorem quintessential_factorization_prod {D K : Type*} [CommRing D] [IsDomain D
     {p : D} (hp : Prime p) {q e : ℕ} (hq : 2 ≤ q) (he : 1 ≤ e) {f : Fin q → D[X]}
     (hf_monic : ∀ i, (f i).Monic) (hf_irr : ∀ i, Irreducible (f i))
     (hfd : fixedDivisorPoly D (∏ i : Fin q, f i) = Ideal.span {p ^ e})
-    (hw : ∀ j : Fin q, j.1 < q - 1 →
+    (hw : ∀ j : Fin q, j.val < q - 1 →
       ∃ w : D, (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hp.irreducible).intValuation
           ((f j).eval w) = WithZero.exp (-(e : ℤ)) ∧
         ∀ i : Fin q, i ≠ j →
@@ -304,10 +307,10 @@ theorem quintessential_factorization_prod {D K : Type*} [CommRing D] [IsDomain D
       (∑ t : Fin r, a t = n) ∧
       (∑ t : Fin r, b t = n) ∧
       ∀ t : Fin r, ∃ hmem : C (algebraMap D K (p ^ (e * a t)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a t *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a t *
             f ⟨q - 1, by omega⟩ ^ b t).map (algebraMap D K)) ∈ intValued D K,
         Associated (G t) ⟨C (algebraMap D K (p ^ (e * a t)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a t *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a t *
             f ⟨q - 1, by omega⟩ ^ b t).map (algebraMap D K)), hmem⟩ := by
   -- Step 1: express `F ^ n` and each factor `G t` in reduced fraction form and match products.
   let F : intValued D K := ⟨C (algebraMap D K (p ^ e))⁻¹ *
@@ -360,9 +363,9 @@ theorem quintessential_factorization_prod {D K : Type*} [CommRing D] [IsDomain D
       ((associated_fin_prod_pow_local Finset.univ f g α hα).symm.trans
         (hfprod_n ▸ hg_assoc)) i (Finset.mem_univ i)
   -- Step 3: apply the witnesses `w_j` (`j < q - 1`) to force `c t = e * α t j`.
-  have hle_c_α : ∀ (j : Fin q), j.1 < q - 1 → ∀ t : Fin r, c t ≤ e * α t j := fun j hj t ↦
+  have hle_c_α : ∀ (j : Fin q), j.val < q - 1 → ∀ t : Fin r, c t ≤ e * α t j := fun j hj t ↦
     quintessential_exponent_le_mul_of_witness hp hw (hred t) (hα t) (hc t) hj
-  have heq_c_α : ∀ (j : Fin q), j.1 < q - 1 → ∀ t : Fin r, c t = e * α t j := by
+  have heq_c_α : ∀ (j : Fin q), j.val < q - 1 → ∀ t : Fin r, c t = e * α t j := by
     intro j hj
     have hsum_eq : ∑ t : Fin r, c t = ∑ t : Fin r, e * α t j := by
       rw [hsum_c, ← Finset.mul_sum, hsum_α j]
@@ -372,15 +375,15 @@ theorem quintessential_factorization_prod {D K : Type*} [CommRing D] [IsDomain D
   have hq0 : (0 : ℕ) < q - 1 := Nat.sub_pos_of_lt (lt_of_lt_of_le Nat.one_lt_two hq)
   let a : Fin r → ℕ := fun t ↦ α t ⟨0, by omega⟩
   let b : Fin r → ℕ := fun t ↦ α t ⟨q - 1, by omega⟩
-  have hα_const : ∀ t : Fin r, ∀ i : Fin (q - 1), α t ⟨i.1, by omega⟩ = a t := fun t i ↦ by
-    have he1 : e * α t ⟨i.1, by omega⟩ = c t := (heq_c_α ⟨i.1, by omega⟩ i.2 t).symm
+  have hα_const : ∀ t : Fin r, ∀ i : Fin (q - 1), α t ⟨i.val, by omega⟩ = a t := fun t i ↦ by
+    have he1 : e * α t ⟨i.val, by omega⟩ = c t := (heq_c_α ⟨i.val, by omega⟩ i.isLt t).symm
     have he2 : e * a t = c t := (heq_c_α ⟨0, by omega⟩ hq0 t).symm
     exact mul_left_cancel₀ (by omega : e ≠ 0) (he1.trans he2.symm)
   refine ⟨a, b, hsum_α ⟨0, by omega⟩, hsum_α ⟨q - 1, by omega⟩, fun t ↦ ?_⟩
-  let base : D[X] := ∏ i : Fin (q - 1), f ⟨i.1, by omega⟩
+  let base : D[X] := ∏ i : Fin (q - 1), f ⟨i.val, by omega⟩
   let num : D[X] := base ^ a t * f ⟨q - 1, by omega⟩ ^ b t
   have hnum_eq : num = ∏ i : Fin q, f i ^ α t i := by
-    have h1 : base ^ a t = ∏ i : Fin (q - 1), f ⟨i.1, by omega⟩ ^ α t ⟨i.1, by omega⟩ := by
+    have h1 : base ^ a t = ∏ i : Fin (q - 1), f ⟨i.val, by omega⟩ ^ α t ⟨i.val, by omega⟩ := by
       dsimp only [base]
       rw [← Finset.prod_pow]
       exact Finset.prod_congr rfl fun i _ ↦ by rw [hα_const t i]
@@ -396,7 +399,7 @@ theorem quintessential_factorization_prod {D K : Type*} [CommRing D] [IsDomain D
     rw [C_inv_mul_map_mem_intValued_iff_forall_dvd (pow_ne_zero (e * a t) hp.ne_zero)]
     intro x
     have hd_dvd := (C_inv_mul_map_mem_intValued_iff_forall_dvd (hred t).ne_zero).mp
-      ((hred t).eq ▸ (G t).2) x
+      ((hred t).eq ▸ (G t).property) x
     exact hdt_pe.symm.dvd.trans (hd_dvd.trans (hgt_num.map (evalRingHom x).toMonoidHom).dvd)
   have hbase_monic : base.Monic := monic_prod_of_monic Finset.univ _ fun i _ ↦ hf_monic _
   have hnum_monic : num.Monic :=
@@ -418,7 +421,7 @@ theorem quintessential_factorization_mul {D K : Type*} [CommRing D] [IsDomain D]
     {p : D} (hp : Prime p) {q e : ℕ} (hq : 2 ≤ q) (he : 1 ≤ e) {f : Fin q → D[X]}
     (hf_monic : ∀ i, (f i).Monic) (hf_irr : ∀ i, Irreducible (f i))
     (hfd : fixedDivisorPoly D (∏ i : Fin q, f i) = Ideal.span {p ^ e})
-    (hw : ∀ j : Fin q, j.1 < q - 1 →
+    (hw : ∀ j : Fin q, j.val < q - 1 →
       ∃ w : D, (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hp.irreducible).intValuation
           ((f j).eval w) = WithZero.exp (-(e : ℤ)) ∧
         ∀ i : Fin q, i ≠ j →
@@ -430,16 +433,16 @@ theorem quintessential_factorization_mul {D K : Type*} [CommRing D] [IsDomain D]
         quintessential_mem_intValued hp.ne_zero hfd⟩ : intValued D K) ^ n)) :
     ∃ a₁ a₂ b₁ b₂ : ℕ, a₁ + a₂ = n ∧ b₁ + b₂ = n ∧
       (∃ hmem₁ : C (algebraMap D K (p ^ (e * a₁)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a₁ *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a₁ *
             f ⟨q - 1, by omega⟩ ^ b₁).map (algebraMap D K)) ∈ intValued D K,
         Associated G₁ ⟨C (algebraMap D K (p ^ (e * a₁)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a₁ *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a₁ *
             f ⟨q - 1, by omega⟩ ^ b₁).map (algebraMap D K)), hmem₁⟩) ∧
       (∃ hmem₂ : C (algebraMap D K (p ^ (e * a₂)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a₂ *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a₂ *
             f ⟨q - 1, by omega⟩ ^ b₂).map (algebraMap D K)) ∈ intValued D K,
         Associated G₂ ⟨C (algebraMap D K (p ^ (e * a₂)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a₂ *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a₂ *
             f ⟨q - 1, by omega⟩ ^ b₂).map (algebraMap D K)), hmem₂⟩) := by
   obtain ⟨a, b, ha, hb, hG⟩ := quintessential_factorization_prod hp hq he hf_monic hf_irr hfd hw
     n 2 ![G₁, G₂] (by simpa only [Fin.prod_univ_two, Matrix.cons_val_zero,
@@ -453,7 +456,7 @@ theorem quintessential_factorization_multiset {D K : Type*} [CommRing D] [IsDoma
     {p : D} (hp : Prime p) {q e : ℕ} (hq : 2 ≤ q) (he : 1 ≤ e) {f : Fin q → D[X]}
     (hf_monic : ∀ i, (f i).Monic) (hf_irr : ∀ i, Irreducible (f i))
     (hfd : fixedDivisorPoly D (∏ i : Fin q, f i) = Ideal.span {p ^ e})
-    (hw : ∀ j : Fin q, j.1 < q - 1 →
+    (hw : ∀ j : Fin q, j.val < q - 1 →
       ∃ w : D, (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hp.irreducible).intValuation
           ((f j).eval w) = WithZero.exp (-(e : ℤ)) ∧
         ∀ i : Fin q, i ≠ j →
@@ -468,10 +471,10 @@ theorem quintessential_factorization_multiset {D K : Type*} [CommRing D] [IsDoma
       (∑ t : Fin l.length, a t = n) ∧
       (∑ t : Fin l.length, b t = n) ∧
       ∀ t : Fin l.length, ∃ hmem : C (algebraMap D K (p ^ (e * a t)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a t *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a t *
             f ⟨q - 1, by omega⟩ ^ b t).map (algebraMap D K)) ∈ intValued D K,
         Associated l[t] ⟨C (algebraMap D K (p ^ (e * a t)))⁻¹ *
-          (((∏ i : Fin (q - 1), f ⟨i.1, by omega⟩) ^ a t *
+          (((∏ i : Fin (q - 1), f ⟨i.val, by omega⟩) ^ a t *
             f ⟨q - 1, by omega⟩ ^ b t).map (algebraMap D K)), hmem⟩ := by
   let l := L.toList
   have hl_eq : (l : Multiset (intValued D K)) = L := Multiset.coe_toList L
@@ -525,7 +528,7 @@ theorem quintessential_ringChoose_X_two_witness (n : ℕ) {G₁ G₂ : intValued
     | 1 => by
       simpa only [f, Matrix.cons_val_one, Matrix.cons_val_zero, map_one] using
         irreducible_X_sub_C (1 : ℤ)
-  have hw : ∀ j : Fin 2, j.1 < 2 - 1 →
+  have hw : ∀ j : Fin 2, j.val < 2 - 1 →
       ∃ w : ℤ, (IsDedekindDomain.HeightOneSpectrum.ofIrreducible
           Int.prime_two.irreducible).intValuation ((f j).eval w) = WithZero.exp (-(1 : ℤ)) ∧
         ∀ i : Fin 2, i ≠ j →
@@ -545,7 +548,7 @@ theorem quintessential_ringChoose_X_two_witness (n : ℕ) {G₁ G₂ : intValued
   obtain ⟨a₁, a₂, b₁, b₂, ha, hb, ⟨h₁, hG₁⟩, ⟨h₂, hG₂⟩⟩ :=
     quintessential_factorization_mul Int.prime_two le_rfl le_rfl hf_monic hf_irr
       fixedDivisorPoly_X_mul_X_sub_one hw (Associated.of_eq hprod)
-  have hprod1_eq : (∏ i : Fin 1, f ⟨i.1, by omega⟩) = X := by
+  have hprod1_eq : (∏ i : Fin 1, f ⟨i.val, by omega⟩) = X := by
     simp [f]
   have hlast_eq : f ⟨2 - 1, by omega⟩ = X - 1 := by
     simp [f]

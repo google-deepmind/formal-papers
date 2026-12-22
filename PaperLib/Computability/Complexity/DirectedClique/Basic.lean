@@ -48,6 +48,11 @@ multi-stack Turing machines (`Turing.FinTM2`):
   `Computability.isTournamentFinDigraphLanguage_inP`,
   `Computability.fixedDirectedCliqueLanguage_one_inP`,
   `Computability.fixedTournamentCliqueLanguage_one_inP`.
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,21 +66,21 @@ namespace Digraph
 abbrev TournamentFinDigraph : Type := {I : FinDigraph // I.2.IsTournament}
 
 /-- Extensionality for `Digraph.TournamentFinDigraph`. -/
-@[ext] theorem TournamentFinDigraph.ext {T₁ T₂ : TournamentFinDigraph} (h : T₁.1 = T₂.1) :
+@[ext] theorem TournamentFinDigraph.ext {T₁ T₂ : TournamentFinDigraph} (h : T₁.val = T₂.val) :
     T₁ = T₂ := Subtype.ext h
 
 /-- Canonical row-major $n \times n$ binary adjacency-matrix encoding on
 `Digraph.TournamentFinDigraph`, inherited from `Digraph.encodeFinDigraph`. -/
 noncomputable def encodeTournamentFinDigraph (T : TournamentFinDigraph) : List Bool :=
-  encodeFinDigraph T.1
+  encodeFinDigraph T.val
 
 /-- Definitional unfolding of `Digraph.encodeTournamentFinDigraph`. -/
 lemma encodeTournamentFinDigraph_def (T : TournamentFinDigraph) :
-    encodeTournamentFinDigraph T = encodeFinDigraph T.1 := rfl
+    encodeTournamentFinDigraph T = encodeFinDigraph T.val := rfl
 
 /-- Exact length `T.1.1 * T.1.1` of `Digraph.encodeTournamentFinDigraph T`. -/
 @[simp, grind =] lemma length_encodeTournamentFinDigraph (T : TournamentFinDigraph) :
-    (encodeTournamentFinDigraph T).length = T.1.1 * T.1.1 := length_encodeFinDigraph T.1
+    (encodeTournamentFinDigraph T).length = T.val.1 * T.val.1 := length_encodeFinDigraph T.val
 
 /-- `Digraph.encodeTournamentFinDigraph` is injective on `TournamentFinDigraph`. -/
 theorem encodeTournamentFinDigraph_injective :
@@ -116,7 +121,7 @@ lemma linearOrderTournamentFinDigraph_def (n : ℕ) :
 
 /-- For every `0 < n`, `linearOrderTournamentFinDigraph n` has directed clique number `1`. -/
 theorem directedCliqueNum_linearOrderTournamentFinDigraph_pos {n : ℕ} (hn : 0 < n) :
-    (linearOrderTournamentFinDigraph n).1.2.directedCliqueNum = 1 := by
+    (linearOrderTournamentFinDigraph n).val.2.directedCliqueNum = 1 := by
   dsimp only [linearOrderTournamentFinDigraph]
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   exact directedCliqueNum_ofLinearOrder _
@@ -229,7 +234,7 @@ lemma encodeTournamentClique_def (I : TournamentCliqueInstance) :
 
 /-- Exact length `T.1.1 * T.1.1 + t` of `encodeTournamentClique (T, t)`. -/
 @[simp, grind =] lemma length_encodeTournamentClique (I : TournamentCliqueInstance) :
-    (encodeTournamentClique I).length = I.1.1.1 * I.1.1.1 + I.2 := by
+    (encodeTournamentClique I).length = I.1.val.1 * I.1.val.1 + I.2 := by
   simp [encodeTournamentClique]
 
 /-- `Computability.encodeTournamentClique` is injective on `TournamentCliqueInstance`. -/
@@ -248,31 +253,31 @@ theorem encodeTournamentClique_injective : Function.Injective encodeTournamentCl
 /-- Canonical variable-threshold tournament clique language: pairs `(T, t)` with `0 < t` and
 `T.1.2.directedCliqueNum ≤ t`. -/
 def tournamentCliqueLanguage : Set TournamentCliqueInstance :=
-  {I | 0 < I.2 ∧ I.1.1.2.directedCliqueNum ≤ I.2}
+  {I | 0 < I.2 ∧ I.1.val.2.directedCliqueNum ≤ I.2}
 
 /-- Definitional unfolding of `Computability.tournamentCliqueLanguage`. -/
 lemma tournamentCliqueLanguage_def :
     tournamentCliqueLanguage =
-      {I : TournamentCliqueInstance | 0 < I.2 ∧ I.1.1.2.directedCliqueNum ≤ I.2} := rfl
+      {I : TournamentCliqueInstance | 0 < I.2 ∧ I.1.val.2.directedCliqueNum ≤ I.2} := rfl
 
 /-- Membership characterization for `Computability.tournamentCliqueLanguage`. -/
 @[simp, grind =] lemma mem_tournamentCliqueLanguage_iff {I : TournamentCliqueInstance} :
-    I ∈ tournamentCliqueLanguage ↔ 0 < I.2 ∧ I.1.1.2.directedCliqueNum ≤ I.2 := Iff.rfl
+    I ∈ tournamentCliqueLanguage ↔ 0 < I.2 ∧ I.1.val.2.directedCliqueNum ≤ I.2 := Iff.rfl
 
 /-- Fixed-threshold tournament clique language for `t : ℕ`: finite tournaments `T` satisfying
 `0 < t` and `T.1.2.directedCliqueNum ≤ t`. -/
 def fixedTournamentCliqueLanguage (t : ℕ) : Set Digraph.TournamentFinDigraph :=
-  {T | 0 < t ∧ T.1.2.directedCliqueNum ≤ t}
+  {T | 0 < t ∧ T.val.2.directedCliqueNum ≤ t}
 
 /-- Definitional unfolding of `Computability.fixedTournamentCliqueLanguage`. -/
 lemma fixedTournamentCliqueLanguage_def (t : ℕ) :
     fixedTournamentCliqueLanguage t =
-      {T : Digraph.TournamentFinDigraph | 0 < t ∧ T.1.2.directedCliqueNum ≤ t} := rfl
+      {T : Digraph.TournamentFinDigraph | 0 < t ∧ T.val.2.directedCliqueNum ≤ t} := rfl
 
 /-- Membership characterization for `Computability.fixedTournamentCliqueLanguage`. -/
 @[simp, grind =] lemma mem_fixedTournamentCliqueLanguage_iff {t : ℕ}
     {T : Digraph.TournamentFinDigraph} :
-    T ∈ fixedTournamentCliqueLanguage t ↔ 0 < t ∧ T.1.2.directedCliqueNum ≤ t := Iff.rfl
+    T ∈ fixedTournamentCliqueLanguage t ↔ 0 < t ∧ T.val.2.directedCliqueNum ≤ t := Iff.rfl
 
 /-- At `t = 0`, `fixedTournamentCliqueLanguage 0` is empty. -/
 theorem fixedTournamentCliqueLanguage_zero_eq_empty : fixedTournamentCliqueLanguage 0 = ∅ := by
@@ -315,18 +320,18 @@ theorem exists_directedClique_language_witnesses :
       (Digraph.emptyTournamentFinDigraph, 0) ∉ tournamentCliqueLanguage) ∧
     (Digraph.linearOrderTournamentFinDigraph 3 ∈ fixedTournamentCliqueLanguage 1 ∧
       Digraph.cycTournamentFinThreeInst ∉ fixedTournamentCliqueLanguage 1) ∧
-    ((Digraph.linearOrderTournamentFinDigraph 3).1 ∈ fixedDirectedCliqueLanguage 1 ∧
-      Digraph.cycTournamentFinThreeInst.1 ∉ fixedDirectedCliqueLanguage 1 ∧
+    ((Digraph.linearOrderTournamentFinDigraph 3).val ∈ fixedDirectedCliqueLanguage 1 ∧
+      Digraph.cycTournamentFinThreeInst.val ∉ fixedDirectedCliqueLanguage 1 ∧
       (⟨1, ⊤⟩ : Digraph.FinDigraph) ∉ fixedDirectedCliqueLanguage 1) ∧
-    (((Digraph.linearOrderTournamentFinDigraph 3).1, 1) ∈ directedCliqueLanguage ∧
-      (Digraph.cycTournamentFinThreeInst.1, 1) ∉ directedCliqueLanguage ∧
+    (((Digraph.linearOrderTournamentFinDigraph 3).val, 1) ∈ directedCliqueLanguage ∧
+      (Digraph.cycTournamentFinThreeInst.val, 1) ∉ directedCliqueLanguage ∧
       ((⟨1, ⊤⟩ : Digraph.FinDigraph), 1) ∉ directedCliqueLanguage) := by
-  have hlin1 : (Digraph.linearOrderTournamentFinDigraph 3).1.2.directedCliqueNum = 1 :=
+  have hlin1 : (Digraph.linearOrderTournamentFinDigraph 3).val.2.directedCliqueNum = 1 :=
     Digraph.directedCliqueNum_linearOrderTournamentFinDigraph_pos (by decide)
-  have hcyc2 : Digraph.cycTournamentFinThreeInst.1.2.directedCliqueNum = 2 :=
+  have hcyc2 : Digraph.cycTournamentFinThreeInst.val.2.directedCliqueNum = 2 :=
     Digraph.directedCliqueNum_cycTournamentFinThree
-  have hlinLoop : (Digraph.linearOrderTournamentFinDigraph 3).1.2.IsLoopless :=
-    (Digraph.linearOrderTournamentFinDigraph 3).2.isLoopless
+  have hlinLoop : (Digraph.linearOrderTournamentFinDigraph 3).val.2.IsLoopless :=
+    (Digraph.linearOrderTournamentFinDigraph 3).property.isLoopless
   have htopNotLoop : ¬ (⊤ : Digraph (Fin 1)).IsLoopless := fun h ↦ h 0 trivial
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩ <;>
     simp [hlin1, hcyc2, hlinLoop, htopNotLoop]
@@ -363,9 +368,9 @@ theorem exists_mem_and_not_mem_fixedTournamentCliqueLanguage_one :
 theorem exists_mem_and_not_mem_tournamentFinDigraphCliqueLanguage :
     ∃ I₁ I₂ : DirectedCliqueInstance,
       I₁ ∈ tournamentFinDigraphCliqueLanguage ∧ I₂ ∉ tournamentFinDigraphCliqueLanguage :=
-  ⟨((Digraph.linearOrderTournamentFinDigraph 3).1, 1),
-   (Digraph.cycTournamentFinThreeInst.1, 1),
-   ⟨(Digraph.linearOrderTournamentFinDigraph 3).2, by decide,
+  ⟨((Digraph.linearOrderTournamentFinDigraph 3).val, 1),
+   (Digraph.cycTournamentFinThreeInst.val, 1),
+   ⟨(Digraph.linearOrderTournamentFinDigraph 3).property, by decide,
      (Digraph.directedCliqueNum_linearOrderTournamentFinDigraph_pos (by decide)).le⟩,
    fun h ↦ by
      have h2 := h.2.2
@@ -473,7 +478,7 @@ theorem computableInPolyTime_target_tournamentClique :
 /-- Extracting the vertex count `I ↦ I.1.1.1` from a `TournamentCliqueInstance` in unary is
 polynomial-time computable. -/
 theorem computableInPolyTime_numVertices_tournamentClique :
-    ComputableInPolyTime encodeTournamentClique unaryUnit (fun I ↦ I.1.1.1) :=
+    ComputableInPolyTime encodeTournamentClique unaryUnit (fun I ↦ I.1.val.1) :=
   (computableInPolyTime_tournament_tournamentClique.comp
     computableInPolyTime_tournamentToFinDigraph).comp computableInPolyTime_numVertices_finDigraph
 
@@ -501,7 +506,7 @@ theorem isLooplessBits_eq_true_iff {α : Type} (digFn : α → Digraph.FinDigrap
     isLooplessBits digFn x = true ↔ (digFn x).2.IsLoopless := by
   rw [isLooplessBits, Digraph.encodeFinDigraph_isLoopless_iff]
   simp only [List.all_eq_true, List.mem_range, Bool.not_eq_true']
-  exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩
+  exact ⟨fun h i ↦ h i.val i.isLt, fun h i hi ↦ h ⟨i, hi⟩⟩
 
 /-- Polynomial-time computability of `isLooplessBits digFn` whenever `digFn` is polynomial-time
 computable. -/
@@ -566,7 +571,7 @@ private lemma isTournamentDecider_eq_true_iff (I : Digraph.FinDigraph) :
   constructor
   · rintro ⟨hloop, hdich⟩
     refine ⟨hloop, fun i j hne ↦ ?_⟩
-    rcases hdich i.1 i.2 j.1 j.2 with heq | hbool
+    rcases hdich i.val i.isLt j.val j.isLt with heq | hbool
     · exact (hne (Fin.ext heq)).elim
     · exact hbool
   · rintro ⟨hloop, hdich⟩
@@ -642,11 +647,11 @@ private lemma idx_div_mul_mod {n u v : ℕ} (hv : v < n) :
 
 private lemma getD_savitchRun_eq_savitchDec (I : Digraph.FinDigraph) [DecidableRel I.2.Adj] :
     ∀ (k : ℕ) (u v : Fin I.1),
-      (savitchRun I k).getD (u.1 * I.1 + v.1) false = I.2.savitchDec k u v
+      (savitchRun I k).getD (u.val * I.1 + v.val) false = I.2.savitchDec k u v
   | 0, u, v => by
-    have hlt : u.1 * I.1 + v.1 < I.1 * I.1 := by
+    have hlt : u.val * I.1 + v.val < I.1 * I.1 := by
       simpa [Digraph.length_encodeFinDigraph] using Digraph.encodeFinDigraph_index_lt I u v
-    have hdm := idx_div_mul_mod v.2 (u := u.1)
+    have hdm := idx_div_mul_mod v.isLt (u := u.val)
     rw [savitchRun, iterUnary_zero, savitchInit, List.getD_eq_getElem?_getD,
       List.getElem?_eq_getElem (by simp [hlt]), Option.getD_some, List.getElem_map,
       List.getElem_range, hdm.1, hdm.2]
@@ -656,9 +661,9 @@ private lemma getD_savitchRun_eq_savitchDec (I : Digraph.FinDigraph) [DecidableR
       Fin.ext_iff]
   | k + 1, u, v => by
     have ih := getD_savitchRun_eq_savitchDec I k
-    have hlt : u.1 * I.1 + v.1 < I.1 * I.1 := by
+    have hlt : u.val * I.1 + v.val < I.1 * I.1 := by
       simpa [Digraph.length_encodeFinDigraph] using Digraph.encodeFinDigraph_index_lt I u v
-    have hdm := idx_div_mul_mod v.2 (u := u.1)
+    have hdm := idx_div_mul_mod v.isLt (u := u.val)
     rw [savitchRun, iterUnary_succ, savitchSquareStep, List.getD_eq_getElem?_getD,
       List.getElem?_eq_getElem (by simp [hlt]), Option.getD_some, List.getElem_map,
       List.getElem_range]
@@ -671,16 +676,16 @@ private lemma getD_savitchRun_eq_savitchDec (I : Digraph.FinDigraph) [DecidableR
     · rintro ⟨w, hw, hbool⟩
       have hw' : w < I.1 := List.mem_range.mp hw
       rw [Bool.and_eq_true] at hbool
-      change (savitchRun I k).getD (u.1 * I.1 + w) false = true ∧
-        (savitchRun I k).getD (w * I.1 + v.1) false = true at hbool
+      change (savitchRun I k).getD (u.val * I.1 + w) false = true ∧
+        (savitchRun I k).getD (w * I.1 + v.val) false = true at hbool
       rw [ih u ⟨w, hw'⟩, ih ⟨w, hw'⟩ v, Digraph.savitchDec_eq_true_iff,
         Digraph.savitchDec_eq_true_iff] at hbool
       exact ⟨⟨w, hw'⟩, hbool.1, hbool.2⟩
     · rintro ⟨w, huw, hwv⟩
-      refine ⟨w.1, List.mem_range.mpr w.2, ?_⟩
+      refine ⟨w.val, List.mem_range.mpr w.isLt, ?_⟩
       rw [Bool.and_eq_true]
-      change (savitchRun I k).getD (u.1 * I.1 + w.1) false = true ∧
-        (savitchRun I k).getD (w.1 * I.1 + v.1) false = true
+      change (savitchRun I k).getD (u.val * I.1 + w.val) false = true ∧
+        (savitchRun I k).getD (w.val * I.1 + v.val) false = true
       rw [ih u w, ih w v, Digraph.savitchDec_eq_true_iff, Digraph.savitchDec_eq_true_iff]
       exact ⟨huw, hwv⟩
 
@@ -703,12 +708,12 @@ private lemma isAcyclicDecider_eq_true_iff (I : Digraph.FinDigraph) :
       exact Nat.lt_two_pow_self.le.trans (Nat.le_succ _)
     have hreach : I.2.SavitchReach I.1 v u :=
       (I.2.savitchReach_iff_reflTransGen_of_card_le hk v u).mpr hvu
-    have hbit1 : (Digraph.encodeFinDigraph I).getD (u.1 * I.1 + v.1) false = true :=
+    have hbit1 : (Digraph.encodeFinDigraph I).getD (u.val * I.1 + v.val) false = true :=
       (Digraph.encodeFinDigraph_getD_eq_true_iff I u v).mpr huv
-    have hbit2 : (savitchRun I I.1).getD (v.1 * I.1 + u.1) false = true := by
+    have hbit2 : (savitchRun I I.1).getD (v.val * I.1 + u.val) false = true := by
       rw [getD_savitchRun_eq_savitchDec, Digraph.savitchDec_eq_true_iff]
       exact hreach
-    rcases h u.1 u.2 v.1 v.2 with h1 | h2
+    rcases h u.val u.isLt v.val v.isLt with h1 | h2
     · exact Bool.noConfusion (hbit1.symm.trans h1)
     · exact Bool.noConfusion (hbit2.symm.trans h2)
   · intro hacyc u hu v hv
@@ -816,7 +821,7 @@ theorem fixedTournamentCliqueLanguage_one_inP :
       (fixedTournamentCliqueLanguage 1) (fixedDirectedCliqueLanguage 1) := by
     refine polyTimeManyOneReducible_iff.mpr
       ⟨Subtype.val, computableInPolyTime_tournamentToFinDigraph, fun T ↦ ?_⟩
-    simp [T.2.isLoopless]
+    simp [T.property.isLoopless]
   exact fixedDirectedCliqueLanguage_one_inP.of_manyOneReducible hred
 
 end Computability

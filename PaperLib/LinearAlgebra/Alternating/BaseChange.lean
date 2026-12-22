@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.LinearAlgebra.Determinant
-public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 
 /-!
 # Base change and universal lifting of alternating maps
@@ -13,8 +14,8 @@ maps indexed by `Fin n`:
 1. When the codomain `N` is an `A`-module equipped with a compatible `R`-scalar action, we upgrade
    the universal property `exteriorPower.alternatingMapLinearEquiv` of `⋀[R]^n M` to an `A`-linear
    equivalence `exteriorPower.alternatingMapLinearEquivOfAlgebra`. Composing with
-   `LinearMap.liftBaseChangeEquiv` and the exterior-power base-change isomorphism
-   `TauCeti.exteriorPower.equivBaseChange` yields the universal `A`-linear equivalence
+   `LinearMap.liftBaseChangeEquiv` and Mathlib's exterior-power base-change isomorphism
+   `exteriorPower.baseChangeEquiv` yields the universal `A`-linear equivalence
    `AlternatingMap.liftBaseChangeEquiv` between `M [⋀^Fin n]→ₗ[R] N` and
    `(A ⊗[R] M) [⋀^Fin n]→ₗ[A] N`, together with its underlying map
    `AlternatingMap.liftBaseChange`.
@@ -28,7 +29,6 @@ maps indexed by `Fin n`:
 
 ## Main declarations
 
-* `AlternatingMap.instIsScalarTower`: pointwise scalar tower instance on `M [⋀^ι]→ₗ[R] N`.
 * `exteriorPower.alternatingMapLinearEquivOfAlgebra`,
   `exteriorPower.alternatingMapLinearEquivOfAlgebra_def`,
   `exteriorPower.alternatingMapLinearEquivOfAlgebra_apply`,
@@ -64,18 +64,6 @@ maps indexed by `Fin n`:
 public section
 
 open scoped TensorProduct
-
-namespace AlternatingMap
-
-/-- Pointwise scalar actions on alternating maps form a scalar tower whenever they do on the
-codomain. -/
-instance instIsScalarTower {R M N ι S T : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] [Monoid S] [Monoid T] [SMul S T] [DistribMulAction S N]
-    [DistribMulAction T N] [SMulCommClass R S N] [SMulCommClass R T N] [IsScalarTower S T N] :
-    IsScalarTower S T (M [⋀^ι]→ₗ[R] N) :=
-  FunLike.isScalarTower
-
-end AlternatingMap
 
 namespace exteriorPower
 
@@ -143,14 +131,14 @@ section LiftBaseChange
 /-- The universal `A`-linear equivalence between `n`-ary `R`-alternating maps `M [⋀^Fin n]→ₗ[R] N`
 into an `A`-module `N` and `n`-ary `A`-alternating maps `(A ⊗[R] M) [⋀^Fin n]→ₗ[A] N`, obtained
 by composing the `A`-linear universal property of `⋀[R]^n M` with `LinearMap.liftBaseChangeEquiv`
-and `TauCeti.exteriorPower.equivBaseChange`. -/
+and Mathlib's `exteriorPower.baseChangeEquiv`. -/
 noncomputable def liftBaseChangeEquiv (R A M N : Type*) [CommRing R] [CommRing A] [Algebra R A]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] (n : ℕ) :
     (M [⋀^Fin n]→ₗ[R] N) ≃ₗ[A] ((A ⊗[R] M) [⋀^Fin n]→ₗ[A] N) :=
   (exteriorPower.alternatingMapLinearEquivOfAlgebra R A M N n).trans <|
     (LinearMap.liftBaseChangeEquiv A).trans <|
-      ((TauCeti.exteriorPower.equivBaseChange A n).arrowCongr (LinearEquiv.refl A N)).symm.trans <|
+      ((exteriorPower.baseChangeEquiv R M A n).arrowCongr (LinearEquiv.refl A N)).trans <|
         (exteriorPower.alternatingMapLinearEquiv (R := A) (n := n)).symm
 
 variable {R : Type*} [CommRing R]
@@ -159,14 +147,14 @@ variable {n : ℕ}
 
 /-- Explicit formula for `AlternatingMap.liftBaseChangeEquiv` as the composite of
 `exteriorPower.alternatingMapLinearEquivOfAlgebra`, `LinearMap.liftBaseChangeEquiv`,
-`TauCeti.exteriorPower.equivBaseChange`, and `exteriorPower.alternatingMapLinearEquiv`. -/
+`exteriorPower.baseChangeEquiv`, and `exteriorPower.alternatingMapLinearEquiv`. -/
 theorem liftBaseChangeEquiv_def (A : Type*) [CommRing A] [Algebra R A] [Module A N]
     [IsScalarTower R A N] :
     liftBaseChangeEquiv R A M N n =
       (exteriorPower.alternatingMapLinearEquivOfAlgebra R A M N n).trans
         ((LinearMap.liftBaseChangeEquiv A).trans
-          (((TauCeti.exteriorPower.equivBaseChange A n).arrowCongr
-            (LinearEquiv.refl A N)).symm.trans
+          (((exteriorPower.baseChangeEquiv R M A n).arrowCongr
+            (LinearEquiv.refl A N)).trans
               (exteriorPower.alternatingMapLinearEquiv (R := A) (n := n)).symm)) := by
   rfl
 
@@ -212,11 +200,11 @@ theorem liftBaseChangeEquiv_symm_apply
 
 /-- Under `exteriorPower.alternatingMapLinearEquiv`, `f.liftBaseChange A` corresponds to
 `(exteriorPower.alternatingMapLinearEquiv f).liftBaseChange A` precomposed with
-`TauCeti.exteriorPower.equivBaseChange A n`. -/
+`(exteriorPower.baseChangeEquiv R M A n).symm`. -/
 theorem alternatingMapLinearEquiv_liftBaseChange (f : M [⋀^Fin n]→ₗ[R] N) :
     exteriorPower.alternatingMapLinearEquiv (f.liftBaseChange A) =
       LinearMap.liftBaseChange A (exteriorPower.alternatingMapLinearEquiv f) ∘ₗ
-        (TauCeti.exteriorPower.equivBaseChange A n).toLinearMap := by
+        (exteriorPower.baseChangeEquiv R M A n).symm.toLinearMap := by
   ext x
   simp [liftBaseChange, liftBaseChangeEquiv]
 
@@ -439,21 +427,22 @@ theorem domDomCongr_baseChange {m : ℕ} (σ : Fin n ≃ Fin m) (f : M [⋀^Fin 
     (f.baseChange A).domDomCongr σ = (f.domDomCongr σ).baseChange A :=
   ext_tmul_one fun v ↦ by simp [Function.comp_def]
 
-/-- The exterior-power comparison `TauCeti.exteriorPower.equivBaseChange A n` carries the universal
-`A`-alternating map `exteriorPower.ιMulti A n` to `(exteriorPower.ιMulti R n).baseChange A`. -/
-theorem equivBaseChange_compAlternatingMap_ιMulti :
-    (TauCeti.exteriorPower.equivBaseChange A n).toLinearMap.compAlternatingMap
+/-- The inverse exterior-power comparison `(exteriorPower.baseChangeEquiv R M A n).symm` carries the
+universal `A`-alternating map `exteriorPower.ιMulti A n` to `(exteriorPower.ιMulti R n).baseChange
+A`. -/
+theorem baseChangeEquiv_symm_compAlternatingMap_ιMulti :
+    (exteriorPower.baseChangeEquiv R M A n).symm.toLinearMap.compAlternatingMap
       (exteriorPower.ιMulti A n (M := A ⊗[R] M)) =
         (exteriorPower.ιMulti R n (M := M)).baseChange A :=
   baseChange_unique fun m ↦ by simp
 
 /-- Under `exteriorPower.alternatingMapLinearEquiv`, `f.baseChange A` corresponds to the base
 change `(exteriorPower.alternatingMapLinearEquiv f).baseChange A` precomposed with
-`TauCeti.exteriorPower.equivBaseChange A n`. -/
+`(exteriorPower.baseChangeEquiv R M A n).symm`. -/
 theorem alternatingMapLinearEquiv_baseChange (f : M [⋀^Fin n]→ₗ[R] P) :
     exteriorPower.alternatingMapLinearEquiv (f.baseChange A) =
       (exteriorPower.alternatingMapLinearEquiv f).baseChange A ∘ₗ
-        (TauCeti.exteriorPower.equivBaseChange A n).toLinearMap := by
+        (exteriorPower.baseChangeEquiv R M A n).symm.toLinearMap := by
   have hmap :
       (exteriorPower.alternatingMapLinearEquiv f).baseChange A =
         LinearMap.liftBaseChange A

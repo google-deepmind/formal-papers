@@ -29,6 +29,11 @@ properties and second-derivative Helmholtz resolvent identities, proved under st
 * `PDE.TwoComponentDP.neg_wkpDeriv1D_helmholtzDerivResolvent1D`,
   `PDE.TwoComponentDP.helmholtzDerivResolvent1D_wkpSqH2`,
   `PDE.TwoComponentDP.wkpSqH2_sub_helmholtzResolvent1DMap`: second-derivative Helmholtz identities.
+
+## References
+
+* Jinlu Li, Min Li, Weipeng Zhu, *Ill-posedness for the two component Degasperis-Procesi
+  equation in critical Besov space*, arXiv:2204.14151 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

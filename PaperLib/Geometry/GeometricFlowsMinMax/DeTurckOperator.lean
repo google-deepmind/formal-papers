@@ -45,7 +45,7 @@ variable {g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I
 
 omit [FiniteDimensional ℝ E] in
 private theorem norm_tensorX_val {T : ℝ} {hT : 0 < T} (w : A.TensorX hT) :
-    ‖w.1‖ = ‖w‖ := by
+    ‖w.val‖ = ‖w‖ := by
   rw [← dist_zero_right, ← dist_zero_right, Subtype.dist_eq]
   rfl
 
@@ -66,8 +66,9 @@ private theorem ofCompactSupportSmooth_derivs {n : ℕ} {T : ℝ} (hT : 0 < T)
       funext τ; simp [ParabolicC2HolderSpace.timeExtension_def, wC2]
     have hd := wC2.hasTimeDerivWithinAt z t
     rw [hf] at hd
-    exact (hd.derivWithin (uniqueDiffOn_Icc hT _ t.2)).symm.trans
-      ((hasDerivWithinAt_const (t : ℝ) (Icc 0 T) (w z)).derivWithin (uniqueDiffOn_Icc hT _ t.2))
+    exact (hd.derivWithin (uniqueDiffOn_Icc hT _ t.property)).symm.trans
+      ((hasDerivWithinAt_const (t : ℝ) (Icc 0 T) (w z)).derivWithin
+          (uniqueDiffOn_Icc hT _ t.property))
   have hfd_all : ∀ y, ParabolicC2HolderSpace.spatialFDerivL wC2 (slabMk y t) = fderiv ℝ w y := by
     intro y
     have hf : (fun x ↦ wC2 (slabMk x t)) = w := funext fun x ↦ by simp [wC2]
@@ -587,8 +588,8 @@ theorem linH1C2_symm {T : ℝ} (hT : 0 < T) (r : Fin A.N) (j k : Fin A.n) :
   ext pt; simp [A.H1Cut_symm]
 
 theorem spatialTrace_linH1C2_zero {T : ℝ} (hT : 0 < T) (r : Fin A.N) (j k : Fin A.n) :
-    (A.linH1C2 hT r j k).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
-  ext z; simp [ParabolicC2HolderSpace.spatialTrace_apply]
+    ParabolicC2HolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (A.linH1C2 hT r j k) = 0 := by
+  ext z; simp [ParabolicC2HolderSpace.spatialTraceL_apply]
 
 theorem timeDerivL_linH1C2 {T : ℝ} (hT : 0 < T) (r : Fin A.N) (j k : Fin A.n) :
     ParabolicC2HolderSpace.timeDerivL (A.linH1C2 hT r j k) =
@@ -603,8 +604,9 @@ theorem timeDerivL_linH1C2 {T : ℝ} (hT : 0 < T) (r : Fin A.N) (j k : Fin A.n) 
   have hd' : HasDerivWithinAt (fun τ : ℝ ↦ τ * A.H1Cut r j k z)
       (A.H1Cut r j k z) (Icc 0 T) t := by
     simpa using (hasDerivWithinAt_id (t : ℝ) (Icc 0 T)).mul_const (A.H1Cut r j k z)
-  exact ((hd.congr heq.symm (heq t.2).symm).derivWithin
-    (uniqueDiffOn_Icc hT _ t.2)).symm.trans (hd'.derivWithin (uniqueDiffOn_Icc hT _ t.2))
+  exact ((hd.congr heq.symm (heq t.property).symm).derivWithin
+    (uniqueDiffOn_Icc hT _ t.property)).symm.trans (hd'.derivWithin
+        (uniqueDiffOn_Icc hT _ t.property))
 
 theorem pd2L_linH1C2 {T : ℝ} (hT : 0 < T) (r : Fin A.N) (p q j k : Fin A.n) :
     pd2L hT p q (A.linH1C2 hT r j k) =
@@ -654,10 +656,10 @@ theorem Gbase_symm {T : ℝ} (hT : 0 < T) (r : Fin A.N) (j k : Fin A.n) :
 /-- Perturbed extended metric `Gext w = Gbase + recX w` on chart `r`. -/
 def Gext {T : ℝ} (hT : 0 < T) (w : A.TensorX hT) (r : Fin A.N) (j k : Fin A.n) :
     ParabolicC2HolderSpace dtAlpha (EuclideanSpace ℝ (Fin A.n)) ℝ hT :=
-  A.Gbase hT r j k + A.recX hT w.1 r j k
+  A.Gbase hT r j k + A.recX hT w.val r j k
 
 theorem Gext_def {T : ℝ} (hT : 0 < T) (w : A.TensorX hT) (r : Fin A.N) (j k : Fin A.n) :
-    A.Gext hT w r j k = A.Gbase hT r j k + A.recX hT w.1 r j k := by rfl
+    A.Gext hT w r j k = A.Gbase hT r j k + A.recX hT w.val r j k := by rfl
 
 theorem Gext_symm {T : ℝ} (hT : 0 < T) (w : A.TensorX hT) (r : Fin A.N) (j k : Fin A.n) :
     A.Gext hT w r j k = A.Gext hT w r k j := by
@@ -846,37 +848,37 @@ theorem exists_tDet :
         A.G0Cut r j k (pt : ParabolicSpaceTime (EuclideanSpace ℝ (Fin A.n))).space =
         (pt : ParabolicSpaceTime (EuclideanSpace ℝ (Fin A.n))).time *
             A.H1Cut r j k (pt : ParabolicSpaceTime (EuclideanSpace ℝ (Fin A.n))).space +
-          A.recX hT w.1 r j k pt := by
+          A.recX hT w.val r j k pt := by
       simp only [Gext, Gbase, ParabolicC2HolderSpace.add_apply, A.G0CutC2_apply, A.linH1C2_apply]
       ring
     rw [hsplit]
-    have ht_mem := mem_slab.mp pt.2
+    have ht_mem := mem_slab.mp pt.property
     have hlin : |(pt : ParabolicSpaceTime (EuclideanSpace ℝ (Fin A.n))).time *
         A.H1Cut r j k (pt : ParabolicSpaceTime (EuclideanSpace ℝ (Fin A.n))).space| ≤ D₀ / 2 := by
       rw [abs_mul, abs_of_nonneg ht_mem.1]
       exact (mul_le_mul ht_mem.2 (hH1_le r j k _) (abs_nonneg _) hT.le).trans hTMH
     have hrec_lo (s : Fin A.N) (a c : Fin A.n) :
-        ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.1 s a c)‖ ≤ D₀ / (2 * Krec) := by
-      have hw_le : ‖w.1 s a c‖ ≤ 1 := by
-        have h1 : ‖w.1 s a c‖ ≤ ‖w.1‖ :=
-          ((norm_le_pi_norm (w.1 s a) c).trans (norm_le_pi_norm (w.1 s) a)).trans
-            (norm_le_pi_norm w.1 s)
+        ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.val s a c)‖ ≤ D₀ / (2 * Krec) := by
+      have hw_le : ‖w.val s a c‖ ≤ 1 := by
+        have h1 : ‖w.val s a c‖ ≤ ‖w.val‖ :=
+          ((norm_le_pi_norm (w.val s a) c).trans (norm_le_pi_norm (w.val s) a)).trans
+            (norm_le_pi_norm w.val s)
         rw [A.norm_tensorX_val w] at h1
         exact h1.trans hw
-      have hlo := hδ hTδ (w.1 s a c) (DeTurckAtlas.TensorX.spatialTrace_zero A w s a c)
-      have hnn : 0 ≤ ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (w.1 s a c)‖ :=
+      have hlo := hδ hTδ (w.val s a c) (DeTurckAtlas.TensorX.spatialTrace_zero A w s a c)
+      have hnn : 0 ≤ ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (w.val s a c)‖ :=
         norm_nonneg _
-      have hval_le : ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.1 s a c)‖ ≤
-          (D₀ / (2 * Krec)) * ‖w.1 s a c‖ := by linarith
+      have hval_le : ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.val s a c)‖ ≤
+          (D₀ / (2 * Krec)) * ‖w.val s a c‖ := by linarith
       exact hval_le.trans ((mul_le_mul_of_nonneg_left hw_le (by positivity)).trans_eq (mul_one _))
-    have hrec_abs : |A.recX hT w.1 r j k pt| ≤ D₀ / 2 := by
-      have h1 : |A.recX hT w.1 r j k pt| ≤
-          ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w.1 r j k)‖ := by
+    have hrec_abs : |A.recX hT w.val r j k pt| ≤ D₀ / 2 := by
+      have h1 : |A.recX hT w.val r j k pt| ≤
+          ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w.val r j k)‖ := by
         rw [← Real.norm_eq_abs, ← ParabolicC2HolderSpace.valueHolderL_apply dtAlpha_le_one]
         exact HolderSpace.norm_apply_le _ _
-      have h2 := hCval hT w.1 r j k
+      have h2 := hCval hT w.val r j k
       have hsum : ∑ s : Fin A.N, ∑ a : Fin A.n, ∑ c : Fin A.n,
-            ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.1 s a c)‖ ≤
+            ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.val s a c)‖ ≤
           ((A.N : ℝ) * (A.n : ℝ) * (A.n : ℝ)) * (D₀ / (2 * Krec)) := by
         calc _ ≤ ∑ _s : Fin A.N, ∑ _a : Fin A.n, ∑ _c : Fin A.n, D₀ / (2 * Krec) :=
               Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun a _ ↦
@@ -888,7 +890,7 @@ theorem exists_tDet :
         have h2' : (A.N : ℝ) * (A.n : ℝ) * (A.n : ℝ) ≤ (A.N : ℝ) * (A.n : ℝ) * (A.n : ℝ) + 1 :=
           le_add_of_nonneg_right zero_le_one
         exact mul_le_mul h1' h2' (by positivity) (by positivity)
-      calc |A.recX hT w.1 r j k pt|
+      calc |A.recX hT w.val r j k pt|
           ≤ Cval * (((A.N : ℝ) * (A.n : ℝ) * (A.n : ℝ)) * (D₀ / (2 * Krec))) :=
             h1.trans (h2.trans (mul_le_mul_of_nonneg_left hsum hCval0))
         _ = (Cval * ((A.N : ℝ) * (A.n : ℝ) * (A.n : ℝ))) * (D₀ / (2 * Krec)) := by ring

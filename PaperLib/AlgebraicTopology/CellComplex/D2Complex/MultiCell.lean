@@ -63,6 +63,11 @@ $3$-dimensional CW complex $X = Y \cup_{\{\varphi_i\}} \bigsqcup_{i \in \iota} D
   $s : C_2(\widetilde Y) \to \mathbb{Z}[\pi_1(Y, y_0)]^{\oplus \iota}$.
 * `AlgebraicTopology.exists_nontrivial_multiDyerThreeComplex_empty`: concrete `[Nontrivial]`
   witness attaching an empty family of $3$-cells to $S^1$.
+
+## References
+
+* Wajid Mannan, *Explicit generators for the relation module in the example of
+  Gruenberg-Linnell*, arXiv:2308.12930 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -426,8 +431,8 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
   have _ : T2Space (UniversalCover x₀) := hGX.isCoveringMap.t2Space
   let itilde : C(UniversalCover y₀, UniversalCover x₀) := UniversalCover.mapOfEq inc.hom rfl
   let fTop : TopCat.of CY ⟶ TopCat.of CX :=
-    TopCat.ofHom ⟨fun e ↦ ⟨itilde e.1, mem_univ _⟩,
-      (itilde.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    TopCat.ofHom ⟨fun e ↦ ⟨itilde e.val, mem_univ _⟩,
+      (itilde.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   have hf_cell : IsCellular CY CX fTop := by
     refine isCellular_of_map_eq CY CX (fun _ h ↦ h.elim) fun m c ↦ ?_
     let p := cellPreimageEquiv (univ : Set Y) hGY.isCoveringMap m c
@@ -457,9 +462,9 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
         Equiv.symm_apply_apply _ c
       have h1 : (itilde (map m c y)).proj = inc (map m p.1 y) := by
         rw [UniversalCover.proj_mapOfEq, ← hc,
-          apply_map_cellPreimageEquiv_symm (univ : Set Y) hGY.isCoveringMap p y.2]
+          apply_map_cellPreimageEquiv_symm (univ : Set Y) hGY.isCoveringMap p y.property]
       have h2 : (map m cX y).proj = map m jX y :=
-        apply_map_cellPreimageEquiv_symm (univ : Set X) hGX.isCoveringMap pX y.2
+        apply_map_cellPreimageEquiv_symm (univ : Set X) hGX.isCoveringMap pX y.property
       exact h1.trans ((congr_fun hmap_inl y).symm.trans h2.symm)
     have hcont1 : Continuous (fun y : closedBall (0 : Fin m → ℝ) 1 ↦ itilde (map m c y)) :=
       itilde.continuous.comp
@@ -499,7 +504,7 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
   have hcellMap2_snd (c : cell CY 2) :
       ((cellPreimageEquiv (univ : Set X) hGX.isCoveringMap 2 (cellMap2 c)).2 :
         UniversalCover x₀) = itilde (map 2 c 0) :=
-    congrArg (fun s ↦ s.2.1) (Equiv.apply_symm_apply
+    congrArg (fun s ↦ s.2.val) (Equiv.apply_symm_apply
       (cellPreimageEquiv (univ : Set X) hGX.isCoveringMap 2) _)
   have hcellMap2_eq (c : cell CY 2) :
       cellularChainGroupMap CY CX hf_cell (ModuleCat.of ℤ ℤ) 2
@@ -521,10 +526,10 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
         Equiv.symm_apply_apply _ c
       have h1 : (itilde (map 2 c y)).proj = inc (map 2 p.1 y) := by
         rw [UniversalCover.proj_mapOfEq, ← hc,
-          apply_map_cellPreimageEquiv_symm (univ : Set Y) hGY.isCoveringMap p y.2]
+          apply_map_cellPreimageEquiv_symm (univ : Set Y) hGY.isCoveringMap p y.property]
       have h2 : (map 2 (cellMap2 c) y).proj = map 2 jX y := by
         have hp2 := apply_map_cellPreimageEquiv_symm (univ : Set X) hGX.isCoveringMap
-          (cellPreimageEquiv (univ : Set X) hGX.isCoveringMap 2 (cellMap2 c)) y.2
+          (cellPreimageEquiv (univ : Set X) hGX.isCoveringMap 2 (cellMap2 c)) y.property
         rw [Equiv.symm_apply_apply, hcellMap2_fst c] at hp2
         exact hp2
       exact h1.trans ((congr_fun hmap_inl y).symm.trans h2.symm)
@@ -650,9 +655,9 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
               exact TopCat.RelativeCWComplex.coe_map_cwComplexTransCellEquiv_symm_inl
                 (X := TopCat.of Y) _ _ _ 2 jY
             obtain ⟨eY, heY⟩ := UniversalCover.proj_surjective (x₀ := y₀) (map 2 jY 0)
-            have hproj_itilde : (itilde eY).proj = pX.2.1.proj := by
+            have hproj_itilde : (itilde eY).proj = pX.2.val.proj := by
               rw [UniversalCover.proj_mapOfEq, heY]
-              have hp2 : pX.2.1.proj = map 2 pX.1 0 := pX.2.2
+              have hp2 : pX.2.val.proj = map 2 pX.1 0 := pX.2.property
               rw [hp2, congr_fun hmap_inl 0]
               rfl
             obtain ⟨gX, hgX⟩ := UniversalCover.proj_eq_iff_mem_orbit.mp hproj_itilde.symm
@@ -676,14 +681,14 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
               map_cellPreimageEquiv_symm_zero (univ : Set Y) hGY.isCoveringMap
                 ⟨jY, ⟨eY', heY'⟩⟩
             rw [hcY0]
-            have hgX' : gX • itilde eY = pX.2.1 := hgX
+            have hgX' : gX • itilde eY = pX.2.val := hgX
             have hsmul' : itilde (gY • eY) = ψ gY • itilde eY := by
               change UniversalCover.mapOfEq inc.hom rfl (gY • eY) =
                 (multiDyerFundamentalGroupMulEquiv y₀ e₂' hcycle).symm gY •
                   UniversalCover.mapOfEq inc.hom rfl eY
               rw [multiDyerFundamentalGroupMulEquiv_symm_apply]
               exact UniversalCover.mapOfEq_smul inc.hom rfl gY eY
-            change itilde (gY • eY) = pX.2.1
+            change itilde (gY • eY) = pX.2.val
             rw [hsmul', MulEquiv.apply_symm_apply, hgX']
           · exact hX2_empty.elim k
       let eCell : cell CY 2 ≃ cell CX 2 := Equiv.ofBijective cellMap2 hcellMap_bij
@@ -745,7 +750,7 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
           (fun w : closedBall (0 : Fin 3 → ℝ) 1 ↦ map 3 cT w) =
           UniversalCover.proj ∘ L := by
         funext w
-        exact (apply_map_cellPreimageEquiv_symm (univ : Set X) hGX.isCoveringMap _ w.2).trans
+        exact (apply_map_cellPreimageEquiv_symm (univ : Set X) hGX.isCoveringMap _ w.property).trans
           (congr_fun hLproj w).symm
       have hcont : Continuous (fun w : closedBall (0 : Fin 3 → ℝ) 1 ↦ map 3 cT w) :=
         continuousOn_iff_continuous_domRestrict.1 (RelCWComplex.continuousOn (C := CX) 3 cT)
@@ -779,7 +784,7 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
       have hcont1 : Continuous (fun w : TopCat.diskBoundary.{0} 3 ↦
           ((cellAttachingMap cT w :
             skeletonLT CX ((3 : ℕ) : ℕ∞)) : UniversalCover x₀)) :=
-        continuous_subtype_val.comp (cellAttachingMap cT).hom.continuous
+        continuous_subtypeVal.comp (cellAttachingMap cT).hom.continuous
       have hcont2 : Continuous (fun w : TopCat.diskBoundary.{0} 3 ↦
           itilde (multiDyerAttachingMapLift y₀ e₂' hcycle i w)) :=
         itilde.continuous.comp (multiDyerAttachingMapLift y₀ e₂' hcycle i).hom.continuous
@@ -821,7 +826,7 @@ theorem isD2Complex_multiDyerThreeComplex [_root_.Finite ι] (hsplit : IsSplitMo
       refine TopCat.ext fun z ↦ Subtype.ext ?_
       refine (hcoe_att_cT z).trans ?_
       change itilde (multiDyerAttachingMapLift y₀ e₂' hcycle i z) =
-        ((skeletonMap CY CX hf_cell 3).hom.toFun (φY z)).1
+        ((skeletonMap CY CX hf_cell 3).hom.toFun (φY z)).val
       rw [skeletonMap_apply]
       rfl
     let genS2 : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj R).obj

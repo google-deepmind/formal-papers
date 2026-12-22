@@ -65,6 +65,11 @@ Banach spaces entirely under standard Lean axioms (zero custom axioms or megathe
 - `Complex.KobayashiDomain.exists_isQuasiGeodesic`, `Complex.KobayashiDomain.isLengthSpace`,
   `Complex.KobayashiDomain.properSpace`, `Complex.KobayashiDomain.isGeodesicSpace`.
 - `Complex.kobayashiDistOn_unitDisc_zero_half`, `Complex.kobayashiDistOn_univ_zero_one`.
+
+## References
+
+* Aleksandra Huczek, Andrzej Wiśnicki, *Wolff-Denjoy theorems in geodesic spaces*,
+  arXiv:2105.05509 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,10 +97,10 @@ structure KobayashiDomain (D : Set V) where
 namespace KobayashiDomain
 
 /-- Underlying ambient vector in $V$ of a point in `Complex.KobayashiDomain D`. -/
-def val {D : Set V} (x : KobayashiDomain D) : V := x.toSubtype.1
+def val {D : Set V} (x : KobayashiDomain D) : V := x.toSubtype.val
 
 /-- Membership proof in $D$ for a point of `Complex.KobayashiDomain D`. -/
-lemma property {D : Set V} (x : KobayashiDomain D) : x.val ∈ D := x.toSubtype.2
+lemma property {D : Set V} (x : KobayashiDomain D) : x.val ∈ D := x.toSubtype.property
 
 @[simp] lemma toSubtype_ofSubtype {D : Set V} (x : {x : V // x ∈ D}) :
     (ofSubtype x).toSubtype = x := rfl
@@ -104,7 +109,7 @@ lemma property {D : Set V} (x : KobayashiDomain D) : x.val ∈ D := x.toSubtype.
     ofSubtype x.toSubtype = x := rfl
 
 @[simp] lemma val_ofSubtype {D : Set V} (x : {x : V // x ∈ D}) :
-    (ofSubtype x).val = x.1 := rfl
+    (ofSubtype x).val = x.val := rfl
 
 /-- Underlying bijection between `Complex.KobayashiDomain D` and `{x : V // x ∈ D}`. -/
 def equivSubtype (D : Set V) : KobayashiDomain D ≃ {x : V // x ∈ D} where
@@ -322,7 +327,7 @@ noncomputable def split {D : Set V} (s : KobayashiStep D) {a b : ℝ} (ha : 0 �
     KobayashiStep D × KobayashiStep D :=
   let c : ℝ := Real.tanh a
   let d : ℝ := Real.tanh b
-  have hc0 : 0 ≤ c := Real.tanh_nonneg ha
+  have hc0 : 0 ≤ c := Real.tanh_nonneg_iff.2 ha
   have hc1 : c < 1 := Real.tanh_lt_one a
   have hnegc : ‖(-(c : ℂ))‖ < 1 := by
     rw [norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc0]; exact hc1
@@ -331,7 +336,7 @@ noncomputable def split {D : Set V} (s : KobayashiStep D) {a b : ℝ} (ha : 0 �
       s.hφ.comp_unitDisc
         (TauCeti.differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hnegc)
         (TauCeti.mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hnegc),
-      Real.tanh_nonneg hb, Real.tanh_lt_one b⟩)
+      Real.tanh_nonneg_iff.2 hb, Real.tanh_lt_one b⟩)
 
 lemma split_fst_start {D : Set V} (s : KobayashiStep D) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     (s.split ha hb).1.start = s.start := rfl
@@ -489,14 +494,14 @@ constant disc at $w$ of radius $\tanh(L - c.\mathrm{totalLength})$. -/
 noncomputable def pad {D : Set V} {z w : V} (c : KobayashiChain D z w) (hw : w ∈ D) (L : ℝ)
     (hL : c.totalLength ≤ L) : KobayashiChain D z w :=
   let s : KobayashiStep D :=
-    KobayashiStep.const hw (Real.tanh_nonneg (sub_nonneg.2 hL)) (Real.tanh_lt_one _)
+    KobayashiStep.const hw (Real.tanh_nonneg_iff.2 (sub_nonneg.2 hL)) (Real.tanh_lt_one _)
   let cs : KobayashiChain D w w := ⟨[s], ⟨rfl, rfl⟩⟩
   c.append cs
 
 @[simp] lemma pad_totalLength {D : Set V} {z w : V} (c : KobayashiChain D z w) (hw : w ∈ D)
     (L : ℝ) (hL : c.totalLength ≤ L) : (c.pad hw L hL).totalLength = L := by
   simp only [pad, append_totalLength]
-  change c.totalLength + ([KobayashiStep.const hw (Real.tanh_nonneg (sub_nonneg.2 hL))
+  change c.totalLength + ([KobayashiStep.const hw (Real.tanh_nonneg_iff.2 (sub_nonneg.2 hL))
     (Real.tanh_lt_one _)].map KobayashiStep.length).sum = L
   rw [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
     KobayashiStep.const_length, Real.artanh_tanh]
@@ -841,25 +846,25 @@ noncomputable def homeomorphSubtype {D : Set V} (hD_open : IsOpen D) (hD_conv : 
       rw [norm_sub_rev]; exact (div_lt_div_iff_of_pos_right hR).mp (hle.trans_lt hy)
     simpa [Subtype.dist_eq, dist_eq_norm, val] using hnorm_lt
   · refine Metric.continuous_iff.mpr fun x ε hε ↦ ?_
-    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hD_open x.1 x.2
+    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hD_open x.val x.property
     let δ : ℝ := r * Real.tanh (min ε 1) / 2
     have htanh_pos : 0 < Real.tanh (min ε 1) := by
       rw [← Real.tanh_zero]; exact Real.tanh_strictMono (lt_min hε zero_lt_one)
     refine ⟨δ, by positivity, fun y hy ↦ ?_⟩
-    have hy_norm : ‖y.1 - x.1‖ < δ := by simpa [Subtype.dist_eq, dist_eq_norm] using hy
+    have hy_norm : ‖y.val - x.val‖ < δ := by simpa [Subtype.dist_eq, dist_eq_norm] using hy
     have htanh_lt : Real.tanh (min ε 1) < 1 := Real.tanh_lt_one _
-    have hy_ball : y.1 ∈ Metric.ball x.1 r := by
+    have hy_ball : y.val ∈ Metric.ball x.val r := by
       rw [Metric.mem_ball, dist_eq_norm]; exact hy_norm.trans (by simp only [δ]; nlinarith)
     have hup := kobayashiDistOn_le_artanh_div hr_pos hr_sub hy_ball
-    have hdiv_lt : ‖y.1 - x.1‖ / r < Real.tanh (min ε 1) := by
+    have hdiv_lt : ‖y.val - x.val‖ / r < Real.tanh (min ε 1) := by
       rw [div_lt_iff₀ hr_pos]
       exact hy_norm.trans (by simp only [δ]; nlinarith [mul_pos hr_pos htanh_pos])
-    have hart : Real.artanh (‖y.1 - x.1‖ / r) < min ε 1 := by
-      have h1 : ‖y.1 - x.1‖ / r ∈ Set.Ioo (-1 : ℝ) 1 :=
-        ⟨by linarith [div_nonneg (norm_nonneg (y.1 - x.1)) hr_pos.le], hdiv_lt.trans htanh_lt⟩
+    have hart : Real.artanh (‖y.val - x.val‖ / r) < min ε 1 := by
+      have h1 : ‖y.val - x.val‖ / r ∈ Set.Ioo (-1 : ℝ) 1 :=
+        ⟨by linarith [div_nonneg (norm_nonneg (y.val - x.val)) hr_pos.le], hdiv_lt.trans htanh_lt⟩
       have hlt := (Real.artanh_lt_artanh_iff h1 ⟨Real.neg_one_lt_tanh _, htanh_lt⟩).mpr hdiv_lt
       rwa [Real.artanh_tanh] at hlt
-    change kobayashiDistOn D y.1 x.1 < ε
+    change kobayashiDistOn D y.val x.val < ε
     rw [kobayashiDistOn_comm]
     exact hup.trans_lt (hart.trans_le (min_le_left ε 1))
 

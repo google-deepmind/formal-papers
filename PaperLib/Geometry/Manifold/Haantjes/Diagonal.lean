@@ -8,7 +8,10 @@ import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.VectorField.Pullback
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -42,6 +45,11 @@ witness on `ℝ²` that is Haantjes without being Nijenhuis under standard Lean 
   `thm:haantjes-diagonal-sharpness`.
 * Tempesta, P. and Tondo, G. (2021), "Haantjes algebras and diagonalization", *Journal of
   Geometry and Physics* **160**, 103968: `def:haantjes-diagonal-frames`.
+
+## References
+
+* Ondřej Kubů, Piergiulio Tempesta, *Stäckel and Eisenhart lifts, Haantjes geometry and
+  Gravitation*, arXiv:2509.19950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +91,7 @@ private theorem vectorFieldDerivation_smul (f g : C^∞⟮I, M; ℝ⟯) (X : Vec
     TauCeti.vectorFieldDerivation (f • X) g = f * TauCeti.vectorFieldDerivation X g := by
   ext x
   simp only [ContMDiffSection.vectorFieldDerivation_apply_apply, ContMDiffSection.smul_apply,
-    map_smul, mvfderiv_apply_eq_mfderiv_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+    map_smul, ContMDiffMap.coe_mul, Pi.mul_apply]
   exact smul_eq_mul (f x) _
 
 /-- Two indexed families of smooth vector fields `X` and `Y` are equivalent frames on `U ⊆ M` if
@@ -450,7 +458,7 @@ theorem diagonalOperator_apply_basis [FiniteDimensional ℝ E] {ι : Type*} [Fin
   rw [Finset.sum_eq_single i]
   · simp; rfl
   · intro j _ hji
-    simp [Ne.symm hji]
+    simp [hji]
   · intro hi
     exact absurd (Finset.mem_univ i) hi
 

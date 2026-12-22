@@ -70,6 +70,12 @@ This module extends `Combinatorics.Analytic.complexPgf` (from
 - `Combinatorics.Analytic.hasExpTail_geometricMeasure_half`,
   `Combinatorics.Analytic.geometricMeasure_half_complexPgf_witness`,
   `Combinatorics.Analytic.dirac_zero_complexPgf_sharpness`.
+
+## References
+
+* Mahdi Cheraghchi, Joseph Downs, João Ribeiro, Alexandra Veliche, *Mean-Based Trace
+  Reconstruction over Oblivious Synchronization Channels*, arXiv:2102.09490 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,16 +328,16 @@ theorem iIndepFun.complexPgf_sum {ι Ω : Type*} [MeasurableSpace Ω] {P : Measu
       fun j hj ↦ hsum j (Finset.mem_insert_of_mem hj)
     obtain ⟨hsum_rest, hpgf_rest⟩ := ih hXs hsum_s
     have hindep : IndepFun (X i) (∑ j ∈ s, X j) P := by
-      have hY : iIndepFun (fun x : ↥(insert i s) ↦ X x.1) P :=
+      have hY : iIndepFun (fun x : ↥(insert i s) ↦ X x.val) P :=
         h_indep.precomp Subtype.val_injective
-      let sSub : Finset ↥(insert i s) := Finset.univ.filter fun x : ↥(insert i s) ↦ x.1 ∈ s
+      let sSub : Finset ↥(insert i s) := Finset.univ.filter fun x : ↥(insert i s) ↦ x.val ∈ s
       have hi_not : (⟨i, Finset.mem_insert_self i s⟩ : ↥(insert i s)) ∉ sSub := by
         simp [sSub, hi]
-      have h_ind := hY.indepFun_finsetSum_of_notMem₀ (fun x ↦ hX x.1 x.2) hi_not
-      have hsum_sub : (∑ x ∈ sSub, fun ω ↦ X x.1 ω) = ∑ j ∈ s, X j := by
+      have h_ind := hY.indepFun_finsetSum_of_notMem₀ (fun x ↦ hX x.val x.property) hi_not
+      have hsum_sub : (∑ x ∈ sSub, fun ω ↦ X x.val ω) = ∑ j ∈ s, X j := by
         ext ω
         simp only [Finset.sum_apply]
-        exact Finset.sum_bij (fun x _ ↦ x.1) (fun _ hx ↦ (Finset.mem_filter.mp hx).2)
+        exact Finset.sum_bij (fun x _ ↦ x.val) (fun _ hx ↦ (Finset.mem_filter.mp hx).2)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun j hj ↦ ⟨⟨j, Finset.mem_insert_of_mem hj⟩, by simp [sSub, hj], rfl⟩)
           (fun _ _ ↦ rfl)
@@ -413,7 +419,7 @@ theorem summable_mul_pow_of_hasExpTail {μ : Measure ℕ} [IsFiniteMeasure μ] {
         rw [Set.mem_ofPred_eq, hn]
     have htail := hsing.trans (hμ.measureReal_ge_le hk_pos)
     have hexp_eq : Real.exp (-((k + 1 : ℕ) : ℝ) / β) = (Real.exp (-β⁻¹)) ^ (k + 1) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1; ring
     calc
       μ.real {k + 1} * R ^ (k + 1)
@@ -433,7 +439,7 @@ theorem integrable_exp_mul_of_hasExpTail {μ : Measure ℕ} [IsFiniteMeasure μ]
   rw [← Measure.sum_smul_dirac μ]
   refine integrable_sum_dirac (fun k ↦ measure_ne_top μ {k}) ?_
   refine hsum.congr fun k ↦ ?_
-  rw [measureReal_def, Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_nat_mul, mul_comm t]
+  rw [measureReal_def, Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_natCast_mul, mul_comm t]
 
 private lemma iIndepFun.integrable_exp_mul_sum_natCast {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {n : ℕ} {M : Fin n → Ω → ℕ} (hM : iIndepFun M P)
@@ -521,7 +527,7 @@ theorem exists_exp_sum_ge_le_of_hasExpTail {μ : Measure ℕ} [IsProbabilityMeas
     calc
       E ^ n ≤ (Real.exp (c₆ * (c₄ : ℝ))) ^ n := pow_le_pow_left₀ hE_pos.le hE_le n
       _ = Real.exp (c₆ * (c₄ : ℝ) * (n : ℝ)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
   have hexp_le : Real.exp (-t * S) * Real.exp (c₆ * (c₄ : ℝ) * (n : ℝ)) ≤
       Real.exp (-c₆ * S) := by
     rw [← Real.exp_add, Real.exp_le_exp]
@@ -729,7 +735,7 @@ theorem hasExpTail_geometricMeasure_half :
   rw [hset, hIci_real (Nat.floor t + 1), one_mul]
   have hhalf : (1 / 2 : ℝ) = Real.exp (-Real.log 2) := by
     rw [Real.exp_neg, Real.exp_log two_pos, one_div]
-  rw [hhalf, ← Real.exp_nat_mul]
+  rw [hhalf, ← Real.exp_natCast_mul]
   refine Real.exp_le_exp.mpr ?_
   have ht_lt : t < ((Nat.floor t + 1 : ℕ) : ℝ) := by
     push_cast; exact Nat.lt_floor_add_one t

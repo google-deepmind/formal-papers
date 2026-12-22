@@ -44,6 +44,12 @@ binomial model built in `PaperLib.Probability.Finance.BinomialModel.Basic`:
   no-arbitrage criterion `d < R < u`.
 * `ProbabilityTheory.crrValueProcess_eq_condExp`, `ProbabilityTheory.crrValueProcess_zero_eq`:
   risk-neutral conditional expectation and date-`0` valuation representations.
+
+## References
+
+* Wanchaloem Wunkaew, Yuqing Liu, Kirill V. Golubnichiy, *Using the Newton-Raphson Method with
+  Automatic Differentiation to Numerically Solve the Implied Volatility of Stock Options via the
+  Binomial Model*, arXiv:2207.09033 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

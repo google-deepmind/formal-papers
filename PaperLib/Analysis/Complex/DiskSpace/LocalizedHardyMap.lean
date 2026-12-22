@@ -50,6 +50,11 @@ This module completes the topological and operator theory of `Complex.LocalizedH
   `Complex.LocalizedHardySpace.taylorCoeffCLM_monomial`,
   `Complex.LocalizedHardySpace.taylorCoeffCLM_succ_iteratedDeriv`,
   `Complex.LocalizedHardySpace.taylorCoeffCLM_deriv`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -284,11 +289,12 @@ private lemma arcSemiDist_sub_tendsto_zero_of_cauchy {u : ℕ → LocalizedHardy
         (radialArcPoint_mem_ball_of_mem hr θ)]
     rw [arcSemiDist_def]
     split_ifs with hp hp1
-    · subst hp; refine ciSup_le fun r ↦ ?_; rw [hcongr_arcSup r.1 r.2]; exact hlim_m.1 rfl r.1 r.2
-    · refine ciSup_le fun r ↦ ?_; rw [hcongr_arcMean p.toReal r.1 r.2]
-      exact hlim_m.2.1 hp hp1 r.1 r.2
-    · refine ciSup_le fun r ↦ ?_; rw [hcongr_arcMean p.toReal r.1 r.2]
-      exact hlim_m.2.2 hp hp1 r.1 r.2
+    · subst hp; refine ciSup_le fun r ↦ ?_; rw [hcongr_arcSup r.val r.property]; exact hlim_m.1
+        rfl r.val r.property
+    · refine ciSup_le fun r ↦ ?_; rw [hcongr_arcMean p.toReal r.val r.property]
+      exact hlim_m.2.1 hp hp1 r.val r.property
+    · refine ciSup_le fun r ↦ ?_; rw [hcongr_arcMean p.toReal r.val r.property]
+      exact hlim_m.2.2 hp hp1 r.val r.property
   have hnn := arcSemiDist_nonneg_of_mem (u m - f)
   change |arcSemiDist p A B ⇑(u m - f) - 0| < ε
   rw [sub_zero, abs_of_nonneg hnn]
@@ -607,56 +613,56 @@ private lemma arcSemiDist_toSmaller_le {p q : ℝ≥0∞} {A B : ℝ}
     refine ciSup_le fun r ↦ ?_
     by_cases hq : q = ⊤
     · subst hq
-      calc (arcMean p.toReal A B f r.1) ^ (1 / p.toReal)
-          ≤ (arcSup A B f r.1 ^ p.toReal) ^ (1 / p.toReal) :=
-            Real.rpow_le_rpow (arcMean_nonneg_of_le hAB.le f r.1)
-              (arcMean_le_arcSup_rpow'' hpR hAB f.continuousOn r.2) (by positivity)
-        _ = arcSup A B f r.1 := by
-            rw [← Real.rpow_mul (arcSup_nonneg_of_continuousOn hAB.le f.continuousOn r.2),
+      calc (arcMean p.toReal A B f r.val) ^ (1 / p.toReal)
+          ≤ (arcSup A B f r.val ^ p.toReal) ^ (1 / p.toReal) :=
+            Real.rpow_le_rpow (arcMean_nonneg_of_le hAB.le f r.val)
+              (arcMean_le_arcSup_rpow'' hpR hAB f.continuousOn r.property) (by positivity)
+        _ = arcSup A B f r.val := by
+            rw [← Real.rpow_mul (arcSup_nonneg_of_continuousOn hAB.le f.continuousOn r.property),
               mul_one_div_cancel hpR.ne', Real.rpow_one]
-        _ ≤ arcSemiDist ⊤ A B f := arcSup_le_arcSemiDist_of_mem r.2
+        _ ≤ arcSemiDist ⊤ A B f := arcSup_le_arcSemiDist_of_mem r.property
     · have hpqR : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq hpq
       have hq1 : 1 ≤ q := hp1.trans hpq
-      exact (arcMean_rpow_le_of_le'' hpR hpqR hAB f.continuousOn r.2).trans
-        (arcMean_rpow_le_arcSemiDist_of_mem hq hq1 r.2)
+      exact (arcMean_rpow_le_of_le'' hpR hpqR hAB f.continuousOn r.property).trans
+        (arcMean_rpow_le_arcSemiDist_of_mem hq hq1 r.property)
   · subst hq
     have hpR : 0 < p.toReal := ENNReal.toReal_pos hp_pos.ne' hp
     rw [arcSemiDist_def, ite_eq_right hp, ite_eq_right hp1]
     refine ciSup_le fun r ↦ ?_
-    exact (arcMean_le_arcSup_rpow'' hpR hAB f.continuousOn r.2).trans
-      (Real.rpow_le_rpow (arcSup_nonneg_of_continuousOn hAB.le f.continuousOn r.2)
-        (arcSup_le_arcSemiDist_of_mem r.2) hpR.le)
+    exact (arcMean_le_arcSup_rpow'' hpR hAB f.continuousOn r.property).trans
+      (Real.rpow_le_rpow (arcSup_nonneg_of_continuousOn hAB.le f.continuousOn r.property)
+        (arcSup_le_arcSemiDist_of_mem r.property) hpR.le)
   · have hpR : 0 < p.toReal := ENNReal.toReal_pos hp_pos.ne' hp
     have hpqR : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq hpq
     rw [arcSemiDist_def, ite_eq_right hp, ite_eq_right hp1]
     refine ciSup_le fun r ↦ ?_
-    calc arcMean p.toReal A B f r.1
-        = ((arcMean p.toReal A B f r.1) ^ (1 / p.toReal)) ^ p.toReal := by
-          rw [← Real.rpow_mul (arcMean_nonneg_of_le hAB.le f r.1),
+    calc arcMean p.toReal A B f r.val
+        = ((arcMean p.toReal A B f r.val) ^ (1 / p.toReal)) ^ p.toReal := by
+          rw [← Real.rpow_mul (arcMean_nonneg_of_le hAB.le f r.val),
             one_div_mul_cancel hpR.ne', Real.rpow_one]
-      _ ≤ ((arcMean q.toReal A B f r.1) ^ (1 / q.toReal)) ^ p.toReal :=
-          Real.rpow_le_rpow (Real.rpow_nonneg (arcMean_nonneg_of_le hAB.le f r.1) _)
-            (arcMean_rpow_le_of_le'' hpR hpqR hAB f.continuousOn r.2) hpR.le
+      _ ≤ ((arcMean q.toReal A B f r.val) ^ (1 / q.toReal)) ^ p.toReal :=
+          Real.rpow_le_rpow (Real.rpow_nonneg (arcMean_nonneg_of_le hAB.le f r.val) _)
+            (arcMean_rpow_le_of_le'' hpR hpqR hAB f.continuousOn r.property) hpR.le
       _ ≤ arcSemiDist q A B f ^ p.toReal :=
-          Real.rpow_le_rpow (Real.rpow_nonneg (arcMean_nonneg_of_le hAB.le f r.1) _)
-            (arcMean_rpow_le_arcSemiDist_of_mem hq hq1 r.2) hpR.le
+          Real.rpow_le_rpow (Real.rpow_nonneg (arcMean_nonneg_of_le hAB.le f r.val) _)
+            (arcMean_rpow_le_arcSemiDist_of_mem hq hq1 r.property) hpR.le
   · have hpR : 0 < p.toReal := ENNReal.toReal_pos hp_pos.ne' hp
     have hqR : 0 < q.toReal := ENNReal.toReal_pos hq_pos.ne' hq
     have hpqR : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq hpq
     rw [arcSemiDist_def, ite_eq_right hp, ite_eq_right hp1]
     refine ciSup_le fun r ↦ ?_
-    calc arcMean p.toReal A B f r.1
-        = ((arcMean p.toReal A B f r.1) ^ (1 / p.toReal)) ^ p.toReal := by
-          rw [← Real.rpow_mul (arcMean_nonneg_of_le hAB.le f r.1),
+    calc arcMean p.toReal A B f r.val
+        = ((arcMean p.toReal A B f r.val) ^ (1 / p.toReal)) ^ p.toReal := by
+          rw [← Real.rpow_mul (arcMean_nonneg_of_le hAB.le f r.val),
             one_div_mul_cancel hpR.ne', Real.rpow_one]
-      _ ≤ ((arcMean q.toReal A B f r.1) ^ (1 / q.toReal)) ^ p.toReal :=
-          Real.rpow_le_rpow (Real.rpow_nonneg (arcMean_nonneg_of_le hAB.le f r.1) _)
-            (arcMean_rpow_le_of_le'' hpR hpqR hAB f.continuousOn r.2) hpR.le
-      _ = (arcMean q.toReal A B f r.1) ^ (p.toReal / q.toReal) := by
-          rw [← Real.rpow_mul (arcMean_nonneg_of_le hAB.le f r.1), one_div_mul_eq_div]
+      _ ≤ ((arcMean q.toReal A B f r.val) ^ (1 / q.toReal)) ^ p.toReal :=
+          Real.rpow_le_rpow (Real.rpow_nonneg (arcMean_nonneg_of_le hAB.le f r.val) _)
+            (arcMean_rpow_le_of_le'' hpR hpqR hAB f.continuousOn r.property) hpR.le
+      _ = (arcMean q.toReal A B f r.val) ^ (p.toReal / q.toReal) := by
+          rw [← Real.rpow_mul (arcMean_nonneg_of_le hAB.le f r.val), one_div_mul_eq_div]
       _ ≤ arcSemiDist q A B f ^ (p.toReal / q.toReal) :=
-          Real.rpow_le_rpow (arcMean_nonneg_of_le hAB.le f r.1)
-            (arcMean_le_arcSemiDist_of_mem hq hq1 r.2) (by positivity)
+          Real.rpow_le_rpow (arcMean_nonneg_of_le hAB.le f r.val)
+            (arcMean_le_arcSemiDist_of_mem hq hq1 r.property) (by positivity)
 
 private lemma arcSemiDist_toSmaller_sub_eq {p q : ℝ≥0∞} {A B : ℝ}
     [Fact (0 < p)] [Fact (0 < q)] [Fact (A < B)] (hpq : p ≤ q)
@@ -833,12 +839,12 @@ private lemma radialMean_le_mul_arcMean_of_le {p A B : ℝ} (hp : 0 < p) (hAB2 :
 
 private lemma arcSup_le_norm_of_isBounded {A B : ℝ}
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (r : ℝ) :
-    arcSup A B (bcfZeroExtend F.1) r ≤ ‖F‖ := by
+    arcSup A B (bcfZeroExtend F.val) r ≤ ‖F‖ := by
   by_cases hAB : A ≤ B
   · rw [arcSup_def]
     refine csSup_le ((Set.nonempty_Icc.mpr hAB).image _) ?_
     rintro _ ⟨_, _, rfl⟩; exact norm_bcfZeroExtend_le_norm F _
-  · have himg : ((fun θ : ℝ ↦ ‖bcfZeroExtend F.1
+  · have himg : ((fun θ : ℝ ↦ ‖bcfZeroExtend F.val
         ((r : ℂ) * Complex.exp (Complex.I * (θ : ℂ)))‖) '' Set.Icc A B) = ∅ := by
       rw [Set.image_eq_empty, Set.Icc_eq_empty]; exact fun h ↦ hAB h
     rw [arcSup_def, himg, Real.sSup_empty]; exact _root_.norm_nonneg F
@@ -867,10 +873,10 @@ private lemma arcSemiDist_ofDiskHardy_le (p A B : ℝ) [Fact (0 < p)] [Fact (A <
     rw [arcSemiDist_def, ite_eq_right ENNReal.ofReal_ne_top, ite_eq_left h1q,
       ENNReal.toReal_ofReal hp.le, ite_eq_left hp1]
     refine ciSup_le fun r ↦ ?_
-    calc (arcMean p A B f r.1) ^ (1 / p)
-        ≤ (C * ‖f‖ ^ p) ^ (1 / p) := Real.rpow_le_rpow (arcMean_nonneg_of_le hAB.le f r.1)
-          ((arcMean_le_mul_radialMean_of_le hp hAB f.continuousOn r.2).trans
-            (mul_le_mul_of_nonneg_left (f.radialMean_le_norm_rpow r.2) hC)) (by positivity)
+    calc (arcMean p A B f r.val) ^ (1 / p)
+        ≤ (C * ‖f‖ ^ p) ^ (1 / p) := Real.rpow_le_rpow (arcMean_nonneg_of_le hAB.le f r.val)
+          ((arcMean_le_mul_radialMean_of_le hp hAB f.continuousOn r.property).trans
+            (mul_le_mul_of_nonneg_left (f.radialMean_le_norm_rpow r.property) hC)) (by positivity)
       _ = C ^ (1 / p) * ‖f‖ := by
           rw [Real.mul_rpow hC (Real.rpow_nonneg (DiskHardyFSpace.norm_nonneg f) _),
             ← Real.rpow_mul (DiskHardyFSpace.norm_nonneg f), mul_one_div_cancel hp.ne',
@@ -881,8 +887,8 @@ private lemma arcSemiDist_ofDiskHardy_le (p A B : ℝ) [Fact (0 < p)] [Fact (A <
     rw [arcSemiDist_def, ite_eq_right ENNReal.ofReal_ne_top, ite_eq_right h1q,
       ENNReal.toReal_ofReal hp.le, ite_eq_right hp1]
     refine ciSup_le fun r ↦ ?_
-    exact (arcMean_le_mul_radialMean_of_le hp hAB f.continuousOn r.2).trans
-      (mul_le_mul_of_nonneg_left (f.radialMean_le_norm_rpow r.2) hC)
+    exact (arcMean_le_mul_radialMean_of_le hp hAB f.continuousOn r.property).trans
+      (mul_le_mul_of_nonneg_left (f.radialMean_le_norm_rpow r.property) hC)
 
 private lemma continuous_ofDiskHardy_aux (p A B : ℝ) [Fact (0 < p)] [Fact (A < B)] :
     Continuous fun f : DiskHardyFSpace p ↦
@@ -955,20 +961,20 @@ theorem ofDiskHardy_apply (p A B : ℝ) [Fact (0 < p)] [Fact (A < B)]
 
 private lemma satisfiesBound_ofHInfty (A B : ℝ)
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) :
-    SatisfiesBound ⊤ A B (bcfZeroExtend F.1) := by
+    SatisfiesBound ⊤ A B (bcfZeroExtend F.val) := by
   rw [satisfiesBound_top_iff]
   exact ⟨‖F‖, fun r _ ↦ arcSup_le_norm_of_isBounded F r⟩
 
 private lemma continuous_ofHInfty_aux (A B : ℝ) [Fact (A < B)] :
     Continuous fun F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦
-      ({ toFun := bcfZeroExtend F.1
-         eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.1 hz
-         differentiableOn' := F.2
+      ({ toFun := bcfZeroExtend F.val
+         eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.val hz
+         differentiableOn' := F.property
          hardyBound' := satisfiesBound_ofHInfty A B F } : LocalizedHardySpace ⊤ A B) := by
   let emb : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) → LocalizedHardySpace ⊤ A B := fun F ↦
-    { toFun := bcfZeroExtend F.1
-      eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.1 hz
-      differentiableOn' := F.2
+    { toFun := bcfZeroExtend F.val
+      eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.val hz
+      differentiableOn' := F.property
       hardyBound' := satisfiesBound_ofHInfty A B F }
   change Continuous emb
   rw [continuous_iff_continuousAt]; intro F₀
@@ -979,14 +985,14 @@ private lemma continuous_ofHInfty_aux (A B : ℝ) [Fact (A < B)] :
     intro K hK_sub _
     rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
     filter_upwards [Metric.ball_mem_nhds F₀ hε] with F hF z hz
-    have hdz : ‖F₀.1 ⟨z, hK_sub hz⟩ - F.1 ⟨z, hK_sub hz⟩‖ < ε := by
-      have hn := BoundedContinuousFunction.norm_coe_le_norm (F₀.1 - F.1) ⟨z, hK_sub hz⟩
+    have hdz : ‖F₀.val ⟨z, hK_sub hz⟩ - F.val ⟨z, hK_sub hz⟩‖ < ε := by
+      have hn := BoundedContinuousFunction.norm_coe_le_norm (F₀.val - F.val) ⟨z, hK_sub hz⟩
       rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, norm_sub_rev] at hF
       exact hn.trans_lt hF
     rw [Complex.dist_eq]
     change ‖emb F₀ z - emb F z‖ < ε
-    rw [show emb F₀ z = F₀.1 ⟨z, hK_sub hz⟩ from bcfZeroExtend_of_mem F₀.1 (hK_sub hz),
-      show emb F z = F.1 ⟨z, hK_sub hz⟩ from bcfZeroExtend_of_mem F.1 (hK_sub hz)]
+    rw [show emb F₀ z = F₀.val ⟨z, hK_sub hz⟩ from bcfZeroExtend_of_mem F₀.val (hK_sub hz),
+      show emb F z = F.val ⟨z, hK_sub hz⟩ from bcfZeroExtend_of_mem F.val (hK_sub hz)]
     exact hdz
   refine ⟨?_, hloc⟩
   have hnorm_sub : Tendsto (fun F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ ‖F - F₀‖)
@@ -996,45 +1002,45 @@ private lemma continuous_ofHInfty_aux (A B : ℝ) [Fact (A < B)] :
     simpa only [sub_self, _root_.norm_zero] using hc.tendsto F₀
   refine squeeze_zero (fun F ↦ arcSemiDist_nonneg_of_mem (emb F - emb F₀)) (fun F ↦ ?_) hnorm_sub
   have _ : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := nonempty_radii'
-  have heq : (⇑(emb F - emb F₀) : ℂ → ℂ) = bcfZeroExtend (F - F₀).1 := by
+  have heq : (⇑(emb F - emb F₀) : ℂ → ℂ) = bcfZeroExtend (F - F₀).val := by
     funext z
     by_cases hz : z ∈ Metric.ball (0 : ℂ) 1
-    · change bcfZeroExtend F.1 z - bcfZeroExtend F₀.1 z = _
-      rw [bcfZeroExtend_of_mem F.1 hz, bcfZeroExtend_of_mem F₀.1 hz,
-        bcfZeroExtend_of_mem (F - F₀).1 hz]
+    · change bcfZeroExtend F.val z - bcfZeroExtend F₀.val z = _
+      rw [bcfZeroExtend_of_mem F.val hz, bcfZeroExtend_of_mem F₀.val hz,
+        bcfZeroExtend_of_mem (F - F₀).val hz]
       rfl
-    · rw [(emb F - emb F₀).eq_zero_of_notMem hz, bcfZeroExtend_of_notMem (F - F₀).1 hz]
+    · rw [(emb F - emb F₀).eq_zero_of_notMem hz, bcfZeroExtend_of_notMem (F - F₀).val hz]
   change arcSemiDist ⊤ A B ⇑(emb F - emb F₀) ≤ ‖F - F₀‖
   rw [heq, arcSemiDist_def, ite_eq_left rfl]
-  exact ciSup_le fun r ↦ arcSup_le_norm_of_isBounded (F - F₀) r.1
+  exact ciSup_le fun r ↦ arcSup_le_norm_of_isBounded (F - F₀) r.val
 
 /-- Continuous `ℂ`-linear embedding
 `HInftyBanachAlg (Metric.ball (0 : ℂ) 1) →L[ℂ] LocalizedHardySpace ⊤ A B` for `A < B`. -/
 noncomputable def ofHInfty (A B : ℝ) [Fact (A < B)] :
     HInftyBanachAlg (Metric.ball (0 : ℂ) 1) →L[ℂ] LocalizedHardySpace ⊤ A B where
   toFun F :=
-    { toFun := bcfZeroExtend F.1
-      eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.1 hz
-      differentiableOn' := F.2
+    { toFun := bcfZeroExtend F.val
+      eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.val hz
+      differentiableOn' := F.property
       hardyBound' := by exact satisfiesBound_ofHInfty A B F }
   map_add' F G := ext fun z hz ↦ by
-    change bcfZeroExtend (F + G).1 z = bcfZeroExtend F.1 z + bcfZeroExtend G.1 z
+    change bcfZeroExtend (F + G).val z = bcfZeroExtend F.val z + bcfZeroExtend G.val z
     exact bcfZeroExtend_add_of_mem F G hz
   map_smul' c F := ext fun z hz ↦ by
-    change bcfZeroExtend (c • F).1 z = c * bcfZeroExtend F.1 z
+    change bcfZeroExtend (c • F).val z = c * bcfZeroExtend F.val z
     exact bcfZeroExtend_smul_of_mem c F hz
   cont := by exact continuous_ofHInfty_aux A B
 
 @[simp]
 theorem ofHInfty_apply_of_mem (A B : ℝ) [Fact (A < B)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    ofHInfty A B F z = F.1 ⟨z, hz⟩ :=
-  bcfZeroExtend_of_mem F.1 hz
+    ofHInfty A B F z = F.val ⟨z, hz⟩ :=
+  bcfZeroExtend_of_mem F.val hz
 
 @[simp]
 theorem ofHInfty_apply (A B : ℝ) [Fact (A < B)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (z : ℂ) :
-    ofHInfty A B F z = bcfZeroExtend F.1 z := rfl
+    ofHInfty A B F z = bcfZeroExtend F.val z := rfl
 
 private lemma satisfiesHardyBound_of_fullArc {p A B : ℝ} [Fact (0 < p)]
     (hAB2 : 2 * Real.pi ≤ B - A) (f : LocalizedHardySpace (ENNReal.ofReal p) A B) :
@@ -1251,15 +1257,15 @@ private lemma continuous_toHInfty_aux (A B : ℝ) [Fact (A < B)] (hAB2 : 2 * Rea
     change |arcSemiDist ⊤ A B ⇑(f - f₀) - 0| < ε at hf
     rwa [sub_zero, abs_of_nonneg (arcSemiDist_nonneg_of_mem (f - f₀))] at hf
   rw [Subtype.dist_eq, dist_eq_norm]
-  have hnorm_le : ‖(toHInftyBanachAlg (isBounded_of_fullArc hAB2 f)).1 -
-      (toHInftyBanachAlg (isBounded_of_fullArc hAB2 f₀)).1‖ ≤ arcSemiDist ⊤ A B (f - f₀) := by
+  have hnorm_le : ‖(toHInftyBanachAlg (isBounded_of_fullArc hAB2 f)).val -
+      (toHInftyBanachAlg (isBounded_of_fullArc hAB2 f₀)).val‖ ≤ arcSemiDist ⊤ A B (f - f₀) := by
     have hle : ∀ z : Metric.ball (0 : ℂ) 1,
-        ‖((toHInftyBanachAlg (isBounded_of_fullArc hAB2 f)).1 -
-          (toHInftyBanachAlg (isBounded_of_fullArc hAB2 f₀)).1) z‖ ≤
+        ‖((toHInftyBanachAlg (isBounded_of_fullArc hAB2 f)).val -
+          (toHInftyBanachAlg (isBounded_of_fullArc hAB2 f₀)).val) z‖ ≤
         arcSemiDist ⊤ A B (f - f₀) := by
       rintro ⟨z, hz⟩
-      change ‖(toHInftyBanachAlg (isBounded_of_fullArc hAB2 f)).1 ⟨z, hz⟩ -
-        (toHInftyBanachAlg (isBounded_of_fullArc hAB2 f₀)).1 ⟨z, hz⟩‖ ≤
+      change ‖(toHInftyBanachAlg (isBounded_of_fullArc hAB2 f)).val ⟨z, hz⟩ -
+        (toHInftyBanachAlg (isBounded_of_fullArc hAB2 f₀)).val ⟨z, hz⟩‖ ≤
         arcSemiDist ⊤ A B (f - f₀)
       rw [coe_toHInftyBanachAlg_apply, coe_toHInftyBanachAlg_apply, ← sub_apply f f₀ z]
       exact norm_le_arcSemiDist_of_fullArc hAB2 (f - f₀) hz
@@ -1287,8 +1293,8 @@ noncomputable def equivHInfty (A B : ℝ) [Fact (A < B)]
           rw [ofHInfty_apply_of_mem A B _ hz, coe_toHInftyBanachAlg_apply]
         right_inv := fun F ↦ by
           ext ⟨z, hz⟩
-          change (toHInftyBanachAlg (isBounded_of_fullArc hAB2 (ofHInfty A B F))).1 ⟨z, hz⟩ =
-            F.1 ⟨z, hz⟩
+          change (toHInftyBanachAlg (isBounded_of_fullArc hAB2 (ofHInfty A B F))).val ⟨z, hz⟩ =
+            F.val ⟨z, hz⟩
           rw [coe_toHInftyBanachAlg_apply, ofHInfty_apply_of_mem A B F hz] }
     continuous_toFun := toCLM.continuous
     continuous_invFun := (ofHInfty A B).continuous }
@@ -1311,10 +1317,10 @@ theorem monomial_apply_of_mem (p : ℝ≥0∞) (A B : ℝ) [Fact (0 < p)] [Fact 
   rw [monomial, toSmaller_apply, ofHInfty_apply_of_mem A B _ hz]
   induction n with
   | zero =>
-    change ((1 : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)).1 ⟨z, hz⟩) = z ^ 0
+    change ((1 : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)).val ⟨z, hz⟩) = z ^ 0
     simp
   | succ n ih =>
-    change ((hInftyCoord ^ n * hInftyCoord).1 ⟨z, hz⟩) = z ^ (n + 1)
+    change ((hInftyCoord ^ n * hInftyCoord).val ⟨z, hz⟩) = z ^ (n + 1)
     rw [Subalgebra.coe_mul, FunLike.coe_mul, Pi.mul_apply, ih, coe_hInftyCoord_apply, pow_succ]
 
 @[simp]

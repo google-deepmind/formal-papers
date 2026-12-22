@@ -47,6 +47,11 @@ hypergraph `H` with list assignment `L : Finset V → Finset ℕ`:
   `TauCeti.UniformHypergraph.measureReal_not_vertexForbid`,
   `TauCeti.UniformHypergraph.measureReal_vertexForbid`,
   `TauCeti.UniformHypergraph.uncoloredHypergraph_empty`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,25 +115,25 @@ def nibbleValTrue {H : UniformHypergraph k V} {L : Finset V → Finset ℕ} : Ni
 /-- Injection of palette colors `γ : ↥(nibblePalette H L)` into `NibbleVal H L` at `2 + idx(γ)`. -/
 noncomputable def nibbleValColor {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     (γ : ↥(nibblePalette H L)) : NibbleVal H L :=
-  ⟨2 + ((nibblePalette H L).equivFin γ).1, by
-    have hlt := ((nibblePalette H L).equivFin γ).2
+  ⟨2 + ((nibblePalette H L).equivFin γ).val, by
+    have hlt := ((nibblePalette H L).equivFin γ).isLt
     omega⟩
 
 /-- Partial decoder on `NibbleVal H L` returning `some γ` on `nibbleValColor γ` and `none` on
 `{0, 1}`. -/
 noncomputable def nibbleDecodeColor {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     (z : NibbleVal H L) : Option ℕ :=
-  if hz : 2 ≤ z.1 then
-    some (((nibblePalette H L).equivFin.symm ⟨z.1 - 2, by
-      have hlt := z.2
-      omega⟩).1)
+  if hz : 2 ≤ z.val then
+    some (((nibblePalette H L).equivFin.symm ⟨z.val - 2, by
+      have hlt := z.isLt
+      omega⟩).val)
   else none
 
 /-- `nibbleValColor` is injective. -/
 theorem nibbleValColor_injective {H : UniformHypergraph k V} {L : Finset V → Finset ℕ} :
     Function.Injective (nibbleValColor (H := H) (L := L)) := by
   intro γ₁ γ₂ hEq
-  have hval : ((nibblePalette H L).equivFin γ₁).1 = ((nibblePalette H L).equivFin γ₂).1 := by
+  have hval : ((nibblePalette H L).equivFin γ₁).val = ((nibblePalette H L).equivFin γ₂).val := by
     have h1 := congrArg Fin.val hEq
     dsimp only [nibbleValColor] at h1
     omega
@@ -144,14 +149,14 @@ theorem nibbleDecodeColor_false {H : UniformHypergraph k V} {L : Finset V → Fi
 @[simp]
 theorem nibbleDecodeColor_color {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     (γ : ↥(nibblePalette H L)) :
-    nibbleDecodeColor (nibbleValColor γ) = some γ.1 := by
-  have hz : 2 ≤ (nibbleValColor γ).1 := by
+    nibbleDecodeColor (nibbleValColor γ) = some γ.val := by
+  have hz : 2 ≤ (nibbleValColor γ).val := by
     dsimp only [nibbleValColor]
     omega
   simp only [nibbleDecodeColor, hz, ↓reduceDIte]
   congr 1
-  have hfin : (⟨(nibbleValColor γ).1 - 2, by
-      have hlt := (nibbleValColor γ).2
+  have hfin : (⟨(nibbleValColor γ).val - 2, by
+      have hlt := (nibbleValColor γ).isLt
       omega⟩ : Fin #(nibblePalette H L)) = (nibblePalette H L).equivFin γ := by
     ext
     dsimp only [nibbleValColor]
@@ -164,10 +169,10 @@ theorem nibbleDecodeColor_eq_some_iff {H : UniformHypergraph k V} {L : Finset V 
     nibbleDecodeColor z = some γ ↔ z = nibbleValColor ⟨γ, hγ⟩ := by
   constructor
   · intro hdec
-    by_cases hz : 2 ≤ z.1
+    by_cases hz : 2 ≤ z.val
     · simp only [nibbleDecodeColor, hz, ↓reduceDIte, Option.some.injEq] at hdec
-      let idx : Fin #(nibblePalette H L) := ⟨z.1 - 2, by
-        have hlt := z.2
+      let idx : Fin #(nibblePalette H L) := ⟨z.val - 2, by
+        have hlt := z.isLt
         omega⟩
       have hsymm : (nibblePalette H L).equivFin.symm idx = ⟨γ, hγ⟩ := Subtype.ext hdec
       have heq_idx : (nibblePalette H L).equivFin ⟨γ, hγ⟩ = idx := by
@@ -310,8 +315,8 @@ private lemma nibbleCoinPMF_real_ne_true (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp
 
 /-- Embedding of edge-list colors `↥(L e.1)` into `NibbleVal H L`. -/
 noncomputable def nibbleListValEmb {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
-    (e : ↥H.edges) : ↥(L e.1) ↪ NibbleVal H L where
-  toFun x := nibbleValColor ⟨x.1, subset_nibblePalette_of_mem e.2 x.2⟩
+    (e : ↥H.edges) : ↥(L e.val) ↪ NibbleVal H L where
+  toFun x := nibbleValColor ⟨x.val, subset_nibblePalette_of_mem e.property x.property⟩
   inj' := by
     rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ hEq
     injection nibbleValColor_injective hEq with hv
@@ -320,15 +325,16 @@ noncomputable def nibbleListValEmb {H : UniformHypergraph k V} {L : Finset V →
 
 @[simp]
 private lemma nibbleListValEmb_apply {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
-    (e : ↥H.edges) (x : ↥(L e.1)) :
-    nibbleListValEmb e x = nibbleValColor ⟨x.1, subset_nibblePalette_of_mem e.2 x.2⟩ :=
+    (e : ↥H.edges) (x : ↥(L e.val)) :
+    nibbleListValEmb e x =
+        nibbleValColor ⟨x.val, subset_nibblePalette_of_mem e.property x.property⟩ :=
   rfl
 
 /-- Tentative edge-choice PMF on `NibbleVal H L` placing mass `1 - θ` on `nibbleValFalse` and mass
 `θ / #(L e.1)` on `nibbleValColor ⟨γ, _⟩` for each `γ ∈ L e.1`. -/
 noncomputable def nibbleChoicePMF (H : UniformHypergraph k V) (L : Finset V → Finset ℕ)
     (θ : ℝ) (e : ↥H.edges) : PMF (NibbleVal H L) :=
-  let m : ℕ := #(L e.1)
+  let m : ℕ := #(L e.val)
   if hm : m = 0 then nibbleCoinPMF #(nibblePalette H L) 0
   else
     let q := nibbleClampUnit θ
@@ -337,12 +343,12 @@ noncomputable def nibbleChoicePMF (H : UniformHypergraph k V) (L : Finset V → 
         if z = nibbleValFalse then ENNReal.ofReal (1 - q)
         else
           match nibbleDecodeColor z with
-          | some γ => if γ ∈ L e.1 then ENNReal.ofReal (q / (m : ℝ)) else 0
+          | some γ => if γ ∈ L e.val then ENNReal.ofReal (q / (m : ℝ)) else 0
           | none => 0)
       (by
         have hq := nibbleClampUnit_bounds θ
         have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)
-        let S : Finset (NibbleVal H L) := (univ : Finset ↥(L e.1)).map (nibbleListValEmb e)
+        let S : Finset (NibbleVal H L) := (univ : Finset ↥(L e.val)).map (nibbleListValEmb e)
         have hnone_notMem : (nibbleValFalse : NibbleVal H L) ∉ S := by
           intro hmem
           rcases mem_map.mp hmem with ⟨x, _, hEq⟩
@@ -353,7 +359,7 @@ noncomputable def nibbleChoicePMF (H : UniformHypergraph k V) (L : Finset V → 
         have hsplit : ∑ z : NibbleVal H L,
             (if z = nibbleValFalse then ENNReal.ofReal (1 - q)
              else match nibbleDecodeColor z with
-               | some γ => if γ ∈ L e.1 then ENNReal.ofReal (q / (m : ℝ)) else 0
+               | some γ => if γ ∈ L e.val then ENNReal.ofReal (q / (m : ℝ)) else 0
                | none => (0 : ℝ≥0∞)) =
             ENNReal.ofReal (1 - q) + ∑ _z ∈ S, ENNReal.ofReal (q / (m : ℝ)) := by
           rw [← Finset.add_sum_erase _ _ (mem_univ (nibbleValFalse : NibbleVal H L))]
@@ -366,16 +372,16 @@ noncomputable def nibbleChoicePMF (H : UniformHypergraph k V) (L : Finset V → 
             have hneF : z ≠ nibbleValFalse := fun hEq ↦ hnone_notMem (hEq ▸ hz)
             rcases mem_map.mp hz with ⟨x, _, rfl⟩
             rw [ite_eq_right_iff.mpr fun h ↦ (hneF h).elim, nibbleListValEmb_apply]
-            simp only [nibbleDecodeColor_color, x.2, ↓reduceIte]
+            simp only [nibbleDecodeColor_color, x.property, ↓reduceIte]
           · intro z hz hzS
             have hneF : z ≠ nibbleValFalse := (mem_erase.mp hz).1
             simp only [ite_eq_right_iff.mpr fun h ↦ (hneF h).elim]
             cases hdec : nibbleDecodeColor z with
             | none => rfl
             | some γ =>
-              by_cases hγL : γ ∈ L e.1
+              by_cases hγL : γ ∈ L e.val
               · exfalso
-                have hγP : γ ∈ nibblePalette H L := subset_nibblePalette_of_mem e.2 hγL
+                have hγP : γ ∈ nibblePalette H L := subset_nibblePalette_of_mem e.property hγL
                 have hz_eq : z = nibbleValColor ⟨γ, hγP⟩ :=
                   (nibbleDecodeColor_eq_some_iff hγP).mp hdec
                 exact hzS (mem_map.mpr ⟨⟨γ, hγL⟩, mem_univ _, hz_eq.symm⟩)
@@ -391,11 +397,11 @@ noncomputable def nibbleChoicePMF (H : UniformHypergraph k V) (L : Finset V → 
 
 private lemma nibbleChoicePMF_real_some {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     {ℓ : ℕ} {θ : ℝ} (hℓ : 1 ≤ ℓ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) {e : ↥H.edges}
-    (hLe : #(L e.1) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.1) :
+    (hLe : #(L e.val) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.val) :
     ((nibbleChoicePMF H L θ e).toMeasure).real
       {z : NibbleVal H L | nibbleDecodeColor z = some γ} = θ / (ℓ : ℝ) := by
   have hℓ_ne : ℓ ≠ 0 := by omega
-  have hγP : γ ∈ nibblePalette H L := subset_nibblePalette_of_mem e.2 hγ
+  have hγP : γ ∈ nibblePalette H L := subset_nibblePalette_of_mem e.property hγ
   let z₀ : NibbleVal H L := nibbleValColor ⟨γ, hγP⟩
   have hset :
       {z : NibbleVal H L | nibbleDecodeColor z = some γ} = ({z₀} : Set (NibbleVal H L)) := by
@@ -416,7 +422,7 @@ private lemma nibbleChoicePMF_real_some {H : UniformHypergraph k V} {L : Finset 
 
 private lemma nibbleChoicePMF_real_ne_some {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     {ℓ : ℕ} {θ : ℝ} (hℓ : 1 ≤ ℓ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) {e : ↥H.edges}
-    (hLe : #(L e.1) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.1) :
+    (hLe : #(L e.val) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.val) :
     ((nibbleChoicePMF H L θ e).toMeasure).real
       {z : NibbleVal H L | nibbleDecodeColor z ≠ some γ} = 1 - θ / (ℓ : ℝ) := by
   have hcompl : {z : NibbleVal H L | nibbleDecodeColor z ≠ some γ} =
@@ -432,9 +438,9 @@ noncomputable def nibbleCoordMeasure [DecidableEq V] (H : UniformHypergraph k V)
   | Sum.inl e => (nibbleChoicePMF H L θ e).toMeasure
   | Sum.inr (Sum.inl p) =>
       (nibbleCoinPMF #(nibblePalette H L)
-        ((1 - θ / (ℓ : ℝ)) ^ (k * D - #(H.colorConflictNeighbors L p.1.1 p.2.1)))).toMeasure
+        ((1 - θ / (ℓ : ℝ)) ^ (k * D - #(H.colorConflictNeighbors L p.1.val p.2.val)))).toMeasure
   | Sum.inr (Sum.inr p) =>
-      let r : ℝ := (H.colorDegree L p.1 p.2.1 : ℝ) * nibbleRetentionProb k ℓ D θ
+      let r : ℝ := (H.colorDegree L p.1 p.2.val : ℝ) * nibbleRetentionProb k ℓ D θ
       (nibbleCoinPMF #(nibblePalette H L) ((nibbleForbidProb k ℓ D θ - r) / (1 - r))).toMeasure
 
 /-- Every coordinate marginal `nibbleCoordMeasure H L ℓ D θ c` is a probability measure. -/
@@ -467,7 +473,7 @@ instance instIsProbabilityMeasureNibbleMeasure [Fintype V] [DecidableEq V]
 /-- Marginal probability at `Sum.inl e` of choosing `some γ` (`γ ∈ L e.1`). -/
 theorem nibbleCoordMeasure_real_choice_some [DecidableEq V] {H : UniformHypergraph k V}
     {L : Finset V → Finset ℕ} {ℓ D : ℕ} {θ : ℝ} (hℓ : 1 ≤ ℓ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
-    {e : ↥H.edges} (hLe : #(L e.1) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.1) :
+    {e : ↥H.edges} (hLe : #(L e.val) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.val) :
     (nibbleCoordMeasure H L ℓ D θ (Sum.inl e)).real
       {z : NibbleVal H L | nibbleDecodeColor z = some γ} = θ / (ℓ : ℝ) :=
   nibbleChoicePMF_real_some hℓ hθ0 hθ1 hLe hγ
@@ -475,7 +481,7 @@ theorem nibbleCoordMeasure_real_choice_some [DecidableEq V] {H : UniformHypergra
 /-- Marginal probability at `Sum.inl e` of avoiding `some γ` (`γ ∈ L e.1`). -/
 theorem nibbleCoordMeasure_real_choice_ne [DecidableEq V] {H : UniformHypergraph k V}
     {L : Finset V → Finset ℕ} {ℓ D : ℕ} {θ : ℝ} (hℓ : 1 ≤ ℓ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
-    {e : ↥H.edges} (hLe : #(L e.1) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.1) :
+    {e : ↥H.edges} (hLe : #(L e.val) = ℓ) {γ : ℕ} (hγ : γ ∈ L e.val) :
     (nibbleCoordMeasure H L ℓ D θ (Sum.inl e)).real
       {z : NibbleVal H L | nibbleDecodeColor z ≠ some γ} = 1 - θ / (ℓ : ℝ) :=
   nibbleChoicePMF_real_ne_some hℓ hθ0 hθ1 hLe hγ
@@ -484,7 +490,7 @@ theorem nibbleCoordMeasure_real_choice_ne [DecidableEq V] {H : UniformHypergraph
 -/
 theorem nibbleCoordMeasure_real_choice_ne_two [DecidableEq V] {H : UniformHypergraph k V}
     {L : Finset V → Finset ℕ} {ℓ D : ℕ} {θ : ℝ} (hℓ : 1 ≤ ℓ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
-    {e : ↥H.edges} (hLe : #(L e.1) = ℓ) {δ γ : ℕ} (hδ : δ ∈ L e.1) (hγ : γ ∈ L e.1)
+    {e : ↥H.edges} (hLe : #(L e.val) = ℓ) {δ γ : ℕ} (hδ : δ ∈ L e.val) (hγ : γ ∈ L e.val)
     (hne : δ ≠ γ) :
     (nibbleCoordMeasure H L ℓ D θ (Sum.inl e)).real
       {z : NibbleVal H L | nibbleDecodeColor z ≠ some δ ∧ nibbleDecodeColor z ≠ some γ} =
@@ -514,7 +520,7 @@ theorem nibbleCoordMeasure_real_ret_true [DecidableEq V] {H : UniformHypergraph 
     (p : ↥H.edges × ↥(nibblePalette H L)) :
     (nibbleCoordMeasure H L ℓ D θ (Sum.inr (Sum.inl p))).real
       ({nibbleValTrue} : Set (NibbleVal H L)) =
-      (1 - θ / (ℓ : ℝ)) ^ (k * D - #(H.colorConflictNeighbors L p.1.1 p.2.1)) := by
+      (1 - θ / (ℓ : ℝ)) ^ (k * D - #(H.colorConflictNeighbors L p.1.val p.2.val)) := by
   have hℓ1 : (1 : ℝ) ≤ (ℓ : ℝ) := by exact_mod_cast hℓ
   have hdiv0 : 0 ≤ θ / (ℓ : ℝ) := div_nonneg hθ0 (by linarith)
   have hdiv1 : θ / (ℓ : ℝ) ≤ 1 := (div_le_one (by linarith)).mpr (hθ1.trans hℓ1)
@@ -826,7 +832,7 @@ theorem measureReal_edgeRetains [Fintype V] {H : UniformHypergraph k V}
   let c_self : NibbleCoord H L := Sum.inl ⟨e, he⟩
   let c_ret : NibbleCoord H L := Sum.inr (Sum.inl (⟨e, he⟩, ⟨γ, hγP⟩))
   let N_sub : Finset ↥H.edges :=
-    H.edges.attach.filter fun g ↦ g.1 ∈ H.colorConflictNeighbors L e γ
+    H.edges.attach.filter fun g ↦ g.val ∈ H.colorConflictNeighbors L e γ
   let N_coords : Finset (NibbleCoord H L) :=
     N_sub.map ⟨Sum.inl, Sum.inl_injective⟩
   have hself_not_N : c_self ∉ N_coords := by
@@ -933,7 +939,7 @@ theorem measureReal_edgeRetains [Fintype V] {H : UniformHypergraph k V}
     dsimp only [N_coords]
     rw [card_map]
     have hcard_N : #N_sub = #(H.colorConflictNeighbors L e γ) := by
-      refine card_bij (fun g _ ↦ g.1) ?_ ?_ ?_
+      refine card_bij (fun g _ ↦ g.val) ?_ ?_ ?_
       · intro g hg
         exact (mem_filter.mp hg).2
       · intro g₁ _ g₂ _ hEq
@@ -1027,13 +1033,13 @@ theorem nibbleCoordMeasure_real_phantom_false {H : UniformHypergraph k V}
     (nibbleCoordMeasure H L ℓ D θ (Sum.inr (Sum.inr (v, γ)))).real
       {z : NibbleVal H L | z ≠ nibbleValTrue} =
       1 - (nibbleForbidProb k ℓ D θ -
-        (H.colorDegree L v γ.1 : ℝ) * nibbleRetentionProb k ℓ D θ) /
-        (1 - (H.colorDegree L v γ.1 : ℝ) * nibbleRetentionProb k ℓ D θ) := by
+        (H.colorDegree L v γ.val : ℝ) * nibbleRetentionProb k ℓ D θ) /
+        (1 - (H.colorDegree L v γ.val : ℝ) * nibbleRetentionProb k ℓ D θ) := by
   have hprob_bds := nibbleProb_bounds (k := k) hℓ hDℓ hθ0 hθ1.le
-  set r : ℝ := (H.colorDegree L v γ.1 : ℝ) * nibbleRetentionProb k ℓ D θ
+  set r : ℝ := (H.colorDegree L v γ.val : ℝ) * nibbleRetentionProb k ℓ D θ
   have hr_le : r ≤ nibbleForbidProb k ℓ D θ := by
     rw [nibbleForbidProb_def]
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hD v γ.1) hprob_bds.1
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hD v γ.val) hprob_bds.1
   have hr_lt1 : r < 1 := by
     linarith [hr_le, hprob_bds.2.2.2.1, hprob_bds.2.2.2.2, hθ1]
   have h1r_pos : 0 < 1 - r := sub_pos.mpr hr_lt1

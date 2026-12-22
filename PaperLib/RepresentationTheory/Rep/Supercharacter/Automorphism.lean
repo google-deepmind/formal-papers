@@ -5,30 +5,26 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
 
-import PaperLib.RepresentationTheory.CharacterTable.Determinant
-import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.Perm.Cycle.Concrete
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.Trace
-import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.CharacterTable.Automorphism
 
 /-!
 # Automorphism-Group Supercharacter Theories and Superclass Arithmetic
 
 Let `G` be a finite group and let `H : Subgroup (MulAut G)` be a subgroup of the automorphism group
 of `G`. Every automorphism `φ : MulAut G` acts on the conjugacy classes `ConjClasses G` via
-`ConjClasses.mk g ↦ ConjClasses.mk (φ g)` (`mulAutConjClassesEquiv`, packaged as the group
-homomorphism `mulAutConjClassesPerm`), and simultaneously acts on the irreducible complex
-characters `Fin (Nat.card (ConjClasses G))` by precomposition `(φ · χ)(g) = χ(φ⁻¹ g)`
+`φ • ConjClasses.mk g = ConjClasses.mk (φ g)` (`TauCeti.instMulActionMulAutConjClasses`), and
+simultaneously acts on the irreducible complex characters `TauCeti.irreducibleCharacters ℂ G` via
+`(φ • χ)(g) = χ(φ⁻¹ g)` (`TauCeti.instMulActionMulAutIrreducibleCharacters`), transported to the
+index set `Fin (Nat.card (ConjClasses G))` via `TauCeti.finEquivIrreducibleCharacters ℂ G`
 (`mulAutIrrEquiv`, packaged as `mulAutIrrPerm`).
 
-By Brauer's permutation lemma (`card_fixedPoints_mulAutIrrPerm_eq_conjClasses`), every
-automorphism `φ : MulAut G` fixes equally many irreducible characters and conjugacy classes.
-Averaging over `H` via Burnside's lemma yields equal orbit counts
-(`card_orbits_mulAutIrr_eq_conjClasses`), so taking the `H`-orbits on irreducible characters
-(`autSupercharBlocks H`) and the unions of `H`-orbits of conjugacy classes in `G`
-(`autSuperclasses H`) produces a supercharacter theory `SupercharacterTheory.ofSubgroupAut H` of
-`G`.
+By upstream Brauer's permutation lemma and orbit equality
+(`TauCeti.natCard_orbits_irreducibleCharacters_eq_natCard_orbits_conjClasses`), `H` has equally
+many orbits on irreducible complex characters and on conjugacy classes, so taking the `H`-orbits on
+irreducible characters (`autSupercharBlocks H`) and the unions of `H`-orbits of conjugacy classes
+in `G` (`autSuperclasses H`) produces a supercharacter theory `SupercharacterTheory.ofSubgroupAut H`
+of `G`.
 
 For any supercharacter theory `𝒯` of `G`, each superclass `K ∈ 𝒯.superclasses` determines a
 central superclass sum `𝒯.superclassSum k K = ∑ g ∈ K, g` in the group algebra `k[G]`
@@ -52,12 +48,9 @@ sum `d(X) = 2` (`exists_supercharNormSq_ne_supercharDegreeSum_permThree`).
 
 All declarations below reside in `PaperLib.RepresentationTheory.Rep.Supercharacter`:
 
-* `mulAutConjClassesEquiv`, `mulAutConjClassesPerm`: the action of `MulAut G` on `ConjClasses G`.
 * `mulAutIrrEquiv`, `mulAutIrrPerm`: the contragredient precomposition action of `MulAut G` on
-  `Fin (Nat.card (ConjClasses G))`, preserving character degrees.
-* `card_fixedPoints_mulAutIrrPerm_eq_conjClasses`, `card_orbits_mulAutIrr_eq_conjClasses`:
-  Brauer's permutation lemma and equality of `H`-orbit counts on irreducible characters and
-  conjugacy classes.
+  `Fin (Nat.card (ConjClasses G))`, preserving character degrees and equivariant with the
+  `MulAut G`-action on `ConjClasses G`.
 * `autSupercharBlocks`, `autSuperclasses`, `SupercharacterTheory.ofSubgroupAut`: the
   automorphism-group supercharacter theory associated to any `H : Subgroup (MulAut G)`, with
   membership characterizations and the commutative-group specialization
@@ -95,134 +88,43 @@ namespace PaperLib.RepresentationTheory.Rep.Supercharacter
 
 open scoped Matrix
 
-section AutomorphismActions
-
-variable {G : Type*} [Group G]
-
-/-- The bijection on `ConjClasses G` induced by a group automorphism `φ : MulAut G`, sending
-`ConjClasses.mk g` to `ConjClasses.mk (φ g)`. -/
-def mulAutConjClassesEquiv (φ : MulAut G) : ConjClasses G ≃ ConjClasses G :=
-  MulEquiv.conjClassesEquiv φ
-
-/-- Definitional formula for `mulAutConjClassesEquiv`. -/
-theorem mulAutConjClassesEquiv_def (φ : MulAut G) :
-    mulAutConjClassesEquiv φ = MulEquiv.conjClassesEquiv φ :=
-  (rfl)
-
-/-- `mulAutConjClassesEquiv φ` sends `ConjClasses.mk g` to `ConjClasses.mk (φ g)`. -/
-@[simp]
-theorem mulAutConjClassesEquiv_mk (φ : MulAut G) (g : G) :
-    mulAutConjClassesEquiv φ (ConjClasses.mk g) = ConjClasses.mk (φ g) :=
-  MulEquiv.conjClassesEquiv_mk φ g
-
-/-- `(mulAutConjClassesEquiv φ).symm` sends `ConjClasses.mk g` to `ConjClasses.mk (φ⁻¹ g)`. -/
-@[simp]
-theorem mulAutConjClassesEquiv_symm_mk (φ : MulAut G) (g : G) :
-    (mulAutConjClassesEquiv φ).symm (ConjClasses.mk g) = ConjClasses.mk (φ⁻¹ g) :=
-  MulEquiv.conjClassesEquiv_symm_mk φ g
-
-/-- The identity automorphism acts as the identity bijection on `ConjClasses G`. -/
-@[simp]
-theorem mulAutConjClassesEquiv_one :
-    mulAutConjClassesEquiv (1 : MulAut G) = Equiv.refl (ConjClasses G) :=
-  MulEquiv.conjClassesEquiv_refl
-
-/-- Composition law for `mulAutConjClassesEquiv`. -/
-@[simp]
-theorem mulAutConjClassesEquiv_mul (φ ψ : MulAut G) :
-    mulAutConjClassesEquiv (φ * ψ) =
-      (mulAutConjClassesEquiv ψ).trans (mulAutConjClassesEquiv φ) := by
-  ext C
-  obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-  simp [MulAut.mul_apply]
-
-/-- Inversion law for `mulAutConjClassesEquiv`. -/
-@[simp]
-theorem mulAutConjClassesEquiv_inv (φ : MulAut G) :
-    mulAutConjClassesEquiv φ⁻¹ = (mulAutConjClassesEquiv φ).symm :=
-  MulEquiv.conjClassesEquiv_symm φ
-
-/-- The group homomorphism `MulAut G →* Equiv.Perm (ConjClasses G)` representing the left action
-of automorphisms on conjugacy classes. -/
-def mulAutConjClassesPerm : MulAut G →* Equiv.Perm (ConjClasses G) where
-  toFun := mulAutConjClassesEquiv
-  map_one' := mulAutConjClassesEquiv_one
-  map_mul' φ ψ := by
-    ext C
-    obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-    simp [Equiv.Perm.mul_apply]
-
-/-- `mulAutConjClassesPerm φ` evaluates as `mulAutConjClassesEquiv φ`. -/
-@[simp]
-theorem mulAutConjClassesPerm_apply (φ : MulAut G) (C : ConjClasses G) :
-    mulAutConjClassesPerm φ C = mulAutConjClassesEquiv φ C :=
-  (rfl)
-
-/-- `mulAutConjClassesPerm φ` maps `ConjClasses.mk g` to `ConjClasses.mk (φ g)`. -/
-theorem mulAutConjClassesPerm_mk (φ : MulAut G) (g : G) :
-    mulAutConjClassesPerm φ (ConjClasses.mk g) = ConjClasses.mk (φ g) :=
-  mulAutConjClassesEquiv_mk φ g
-
-end AutomorphismActions
-
 section IrreducibleAction
 
 variable {G : Type*} [Group G] [Finite G]
 
-private lemma character_comp_apply {M N V : Type*} [Monoid M] [Monoid N]
-    [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ N V) (f : M →* N) (m : M) :
-    Representation.character (ρ.comp f) m = ρ.character (f m) := by
-  rw [Representation.character, Representation.character, MonoidHom.comp_apply]
-
-private noncomputable def mulAutIrrFun (φ : MulAut G)
-    (i : Fin (Nat.card (ConjClasses G))) : Fin (Nat.card (ConjClasses G)) :=
-  let ρ : Representation ℂ G (Fin (characterDegree ℂ i) → ℂ) :=
-    (irreducibleRepresentation ℂ i).comp φ⁻¹.toMonoidHom
-  have _ : ρ.IsIrreducible :=
-    (φ⁻¹.isIrreducible_comp_equiv_iff (irreducibleRepresentation ℂ i)).mpr inferInstance
-  (finEquivIrreducibleCharacters ℂ G).symm ⟨ρ.character, character_mem_irreducibleCharacters ρ⟩
-
-private lemma irreducibleCharacter_mulAutIrrFun (φ : MulAut G)
-    (i : Fin (Nat.card (ConjClasses G))) (g : G) :
-    irreducibleCharacter ℂ (mulAutIrrFun φ i) g = irreducibleCharacter ℂ i (φ⁻¹ g) := by
-  let ρ : Representation ℂ G (Fin (characterDegree ℂ i) → ℂ) :=
-    (irreducibleRepresentation ℂ i).comp φ⁻¹.toMonoidHom
-  have _ : ρ.IsIrreducible :=
-    (φ⁻¹.isIrreducible_comp_equiv_iff (irreducibleRepresentation ℂ i)).mpr inferInstance
-  have hkey := congrFun (congrArg Subtype.val
-    ((finEquivIrreducibleCharacters ℂ G).apply_symm_apply
-      ⟨ρ.character, character_mem_irreducibleCharacters ρ⟩)) g
-  rw [coe_finEquivIrreducibleCharacters_apply] at hkey
-  exact hkey.trans ((character_comp_apply (irreducibleRepresentation ℂ i) φ⁻¹.toMonoidHom g).trans
-    (congrFun (character_irreducibleRepresentation ℂ i) (φ⁻¹ g)))
-
 /-- The bijection on irreducible complex character indices induced by `φ : MulAut G`, sending `i`
-to the unique index `j` with `χ_j(g) = χ_i(φ⁻¹ g)`. -/
+to the unique index `j` with `χ_j(g) = χ_i(φ⁻¹ g)`, obtained by transporting the upstream
+`TauCeti.instMulActionMulAutIrreducibleCharacters` action along
+`TauCeti.finEquivIrreducibleCharacters ℂ G`. -/
 noncomputable def mulAutIrrEquiv (φ : MulAut G) :
-    Fin (Nat.card (ConjClasses G)) ≃ Fin (Nat.card (ConjClasses G)) where
-  toFun := mulAutIrrFun φ
-  invFun := mulAutIrrFun φ⁻¹
-  left_inv i := irreducibleCharacter_injective ℂ <| funext fun g ↦ by
-    rw [irreducibleCharacter_mulAutIrrFun, irreducibleCharacter_mulAutIrrFun, inv_inv,
-      show φ⁻¹ (φ g) = g from φ.symm_apply_apply g]
-  right_inv i := irreducibleCharacter_injective ℂ <| funext fun g ↦ by
-    rw [irreducibleCharacter_mulAutIrrFun, irreducibleCharacter_mulAutIrrFun, inv_inv,
-      show φ (φ⁻¹ g) = g from φ.apply_symm_apply g]
+    Fin (Nat.card (ConjClasses G)) ≃ Fin (Nat.card (ConjClasses G)) :=
+  ((finEquivIrreducibleCharacters ℂ G).trans
+    (MulAction.toPermHom (MulAut G) ↑(irreducibleCharacters ℂ G) φ)).trans
+    (finEquivIrreducibleCharacters ℂ G).symm
 
 /-- The irreducible character `mulAutIrrEquiv φ i` evaluates at `g` as `χ_i(φ⁻¹ g)`. -/
 @[simp]
 theorem irreducibleCharacter_mulAutIrrEquiv (φ : MulAut G)
     (i : Fin (Nat.card (ConjClasses G))) (g : G) :
-    irreducibleCharacter ℂ (mulAutIrrEquiv φ i) g = irreducibleCharacter ℂ i (φ⁻¹ g) :=
-  irreducibleCharacter_mulAutIrrFun φ i g
+    irreducibleCharacter ℂ (mulAutIrrEquiv φ i) g = irreducibleCharacter ℂ i (φ⁻¹ g) := by
+  have h := congrFun (congrArg Subtype.val
+    ((finEquivIrreducibleCharacters ℂ G).apply_symm_apply
+      (φ • finEquivIrreducibleCharacters ℂ G i))) g
+  rw [coe_finEquivIrreducibleCharacters_apply, MulAut.smul_irreducibleCharacters_apply,
+    coe_finEquivIrreducibleCharacters_apply] at h
+  exact h
 
 /-- The inverse bijection `(mulAutIrrEquiv φ).symm i` evaluates at `g` as `χ_i(φ g)`. -/
 @[simp]
 theorem irreducibleCharacter_mulAutIrrEquiv_symm (φ : MulAut G)
     (i : Fin (Nat.card (ConjClasses G))) (g : G) :
     irreducibleCharacter ℂ ((mulAutIrrEquiv φ).symm i) g = irreducibleCharacter ℂ i (φ g) := by
-  change irreducibleCharacter ℂ (mulAutIrrFun φ⁻¹ i) g = _
-  rw [irreducibleCharacter_mulAutIrrFun, inv_inv]
+  have h := congrFun (congrArg Subtype.val
+    ((finEquivIrreducibleCharacters ℂ G).apply_symm_apply
+      (φ⁻¹ • finEquivIrreducibleCharacters ℂ G i))) g
+  rw [coe_finEquivIrreducibleCharacters_apply, MulAut.smul_irreducibleCharacters_apply,
+    coe_finEquivIrreducibleCharacters_apply, inv_inv] at h
+  exact h
 
 /-- Twisting an irreducible character by an automorphism preserves its degree. -/
 @[simp]
@@ -234,14 +136,14 @@ theorem characterDegree_mulAutIrrEquiv (φ : MulAut G) (i : Fin (Nat.card (ConjC
   exact Nat.cast_injective h1
 
 /-- Character-table equivariance under `MulAut G`:
-`characterTable ℂ G (mulAutIrrEquiv φ i) (mulAutConjClassesEquiv φ C) = characterTable ℂ G i C`. -/
+`characterTable ℂ G (mulAutIrrEquiv φ i) (φ • C) = characterTable ℂ G i C`. -/
 @[simp]
-theorem characterTable_mulAutIrrEquiv_mulAutConjClassesEquiv (φ : MulAut G)
+theorem characterTable_mulAutIrrEquiv_smul (φ : MulAut G)
     (i : Fin (Nat.card (ConjClasses G))) (C : ConjClasses G) :
-    characterTable ℂ G (mulAutIrrEquiv φ i) (mulAutConjClassesEquiv φ C) =
+    characterTable ℂ G (mulAutIrrEquiv φ i) (φ • C) =
       characterTable ℂ G i C := by
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-  rw [mulAutConjClassesEquiv_mk, characterTable_apply, characterTable_apply,
+  rw [MulAut.smul_conjClasses_mk, characterTable_apply, characterTable_apply,
     irreducibleCharacter_mulAutIrrEquiv, show φ⁻¹ (φ g) = g from φ.symm_apply_apply g]
 
 /-- The identity automorphism acts as the identity bijection on irreducible character indices. -/
@@ -249,27 +151,21 @@ theorem characterTable_mulAutIrrEquiv_mulAutConjClassesEquiv (φ : MulAut G)
 theorem mulAutIrrEquiv_one :
     mulAutIrrEquiv (G := G) (1 : MulAut G) = Equiv.refl _ := by
   ext i
-  exact congrArg Fin.val (irreducibleCharacter_injective ℂ <| funext fun g ↦ by
-    rw [irreducibleCharacter_mulAutIrrEquiv, inv_one]
-    rfl)
+  simp [mulAutIrrEquiv]
 
 /-- Composition law for `mulAutIrrEquiv`. -/
 @[simp]
 theorem mulAutIrrEquiv_mul (φ ψ : MulAut G) :
     mulAutIrrEquiv (φ * ψ) = (mulAutIrrEquiv ψ).trans (mulAutIrrEquiv φ) := by
   ext i
-  exact congrArg Fin.val (irreducibleCharacter_injective ℂ <| funext fun g ↦ by
-    rw [Equiv.trans_apply, irreducibleCharacter_mulAutIrrEquiv,
-      irreducibleCharacter_mulAutIrrEquiv, irreducibleCharacter_mulAutIrrEquiv,
-      mul_inv_rev, MulAut.mul_apply])
+  simp [mulAutIrrEquiv, mul_smul]
 
 /-- Inversion law for `mulAutIrrEquiv`. -/
 @[simp]
 theorem mulAutIrrEquiv_inv (φ : MulAut G) :
     mulAutIrrEquiv φ⁻¹ = (mulAutIrrEquiv φ).symm := by
   ext i
-  exact congrArg Fin.val (irreducibleCharacter_injective ℂ <| funext fun g ↦ by
-    rw [irreducibleCharacter_mulAutIrrEquiv, irreducibleCharacter_mulAutIrrEquiv_symm, inv_inv])
+  simp [mulAutIrrEquiv]
 
 /-- The group homomorphism `MulAut G →* Equiv.Perm (Fin (Nat.card (ConjClasses G)))` giving the
 left action of automorphisms on irreducible complex characters. -/
@@ -279,10 +175,7 @@ noncomputable def mulAutIrrPerm :
   map_one' := mulAutIrrEquiv_one
   map_mul' φ ψ := by
     ext i
-    exact congrArg Fin.val (irreducibleCharacter_injective ℂ <| funext fun g ↦ by
-      rw [Equiv.Perm.mul_apply, irreducibleCharacter_mulAutIrrEquiv,
-        irreducibleCharacter_mulAutIrrEquiv, irreducibleCharacter_mulAutIrrEquiv,
-        mul_inv_rev, MulAut.mul_apply])
+    simp [Equiv.Perm.mul_apply, mulAutIrrEquiv, mul_smul]
 
 /-- `mulAutIrrPerm φ` evaluates as `mulAutIrrEquiv φ`. -/
 @[simp]
@@ -291,115 +184,6 @@ theorem mulAutIrrPerm_apply (φ : MulAut G) (i : Fin (Nat.card (ConjClasses G)))
   (rfl)
 
 end IrreducibleAction
-
-section BrauerAndOrbits
-
-variable {G : Type*} [Group G] [Finite G]
-
-/-- **Brauer's permutation lemma for automorphisms**: every `φ : MulAut G` fixes equally many
-irreducible complex characters and conjugacy classes of `G`. -/
-theorem card_fixedPoints_mulAutIrrPerm_eq_conjClasses (φ : MulAut G) :
-    Nat.card {i : Fin (Nat.card (ConjClasses G)) // mulAutIrrPerm φ i = i} =
-      Nat.card {C : ConjClasses G // mulAutConjClassesPerm φ C = C} := by
-  classical
-  let _ : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
-  let e : Fin (Nat.card (ConjClasses G)) ≃ ConjClasses G :=
-    (Finite.equivFin (ConjClasses G)).symm
-  let r := Nat.card (ConjClasses G)
-  let X : Matrix (Fin r) (Fin r) ℂ := (characterTable ℂ G).submatrix id e
-  let P : Matrix (Fin r) (Fin r) ℂ :=
-    Matrix.of fun i j ↦ if mulAutIrrPerm φ i = j then (1 : ℂ) else 0
-  let σ : Equiv.Perm (Fin r) := (e.trans (mulAutConjClassesPerm φ)).trans e.symm
-  let Q : Matrix (Fin r) (Fin r) ℂ :=
-    Matrix.of fun i j ↦ if σ i = j then (1 : ℂ) else 0
-  have hPX : P * X = X * Q := by
-    ext i j
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    simp only [P, Q, Matrix.of_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    rw [Finset.sum_eq_single (σ.symm j)]
-    · rw [σ.apply_symm_apply, ite_eq_left rfl]
-      change characterTable ℂ G (mulAutIrrEquiv φ i) (e j) =
-        characterTable ℂ G i (e (σ.symm j))
-      have heσ : e (σ.symm j) = (mulAutConjClassesEquiv φ).symm (e j) := by
-        simp [σ]
-        rfl
-      rw [heσ, ← characterTable_mulAutIrrEquiv_mulAutConjClassesEquiv φ i
-        ((mulAutConjClassesEquiv φ).symm (e j)), Equiv.apply_symm_apply]
-    · intro k _ hkj
-      have hne : σ k ≠ j := fun hk ↦ hkj (by rw [← hk, σ.symm_apply_apply])
-      exact ite_eq_right hne
-    · intro h
-      exact absurd (Finset.mem_univ _) h
-  have hXunit : IsUnit X := isUnit_characterTable_submatrix ℂ G e
-  have hPeq : P = X * Q * X⁻¹ := by
-    calc
-      P = P * (X * X⁻¹) := by
-        rw [Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp hXunit), Matrix.mul_one]
-      _ = (P * X) * X⁻¹ := by rw [Matrix.mul_assoc]
-      _ = X * Q * X⁻¹ := by rw [hPX]
-  have htr : Matrix.trace P = Matrix.trace Q := by
-    rw [hPeq, Matrix.trace_conj hXunit Q]
-  have htrP : Matrix.trace P =
-      (Nat.card {i : Fin r // mulAutIrrPerm φ i = i} : ℂ) := by
-    change ∑ i : Fin r, P i i = _
-    simp only [P, Matrix.of_apply, Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have htrQ : Matrix.trace Q =
-      (Nat.card {j : Fin r // σ j = j} : ℂ) := by
-    change ∑ j : Fin r, Q j j = _
-    simp only [Q, Matrix.of_apply, Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hcard_eq : Nat.card {i : Fin r // mulAutIrrPerm φ i = i} =
-      Nat.card {j : Fin r // σ j = j} :=
-    Nat.cast_injective (R := ℂ) (htrP.symm.trans (htr.trans htrQ))
-  refine hcard_eq.trans (Nat.card_congr ?_)
-  exact e.subtypeEquiv fun j ↦ by
-    simp only [σ, Equiv.trans_apply]
-    constructor
-    · intro h
-      have h' := congrArg e h
-      simpa using h'
-    · intro h
-      apply e.injective
-      simpa using h
-
-/-- **Orbit equality for automorphism actions**: for any subgroup `H ≤ MulAut G`, the number of
-`H`-orbits on irreducible complex characters equals the number of `H`-orbits on conjugacy classes
-of `G`. -/
-theorem card_orbits_mulAutIrr_eq_conjClasses (H : Subgroup (MulAut G)) :
-    let _ : MulAction H (Fin (Nat.card (ConjClasses G))) :=
-      MulAction.compHom _ (mulAutIrrPerm.comp H.subtype)
-    let _ : MulAction H (ConjClasses G) :=
-      MulAction.compHom _ (mulAutConjClassesPerm.comp H.subtype)
-    Nat.card (MulAction.orbitRel.Quotient H (Fin (Nat.card (ConjClasses G)))) =
-      Nat.card (MulAction.orbitRel.Quotient H (ConjClasses G)) := by
-  classical
-  let _ : MulAction H (Fin (Nat.card (ConjClasses G))) :=
-    MulAction.compHom _ (mulAutIrrPerm.comp H.subtype)
-  let _ : MulAction H (ConjClasses G) :=
-    MulAction.compHom _ (mulAutConjClassesPerm.comp H.subtype)
-  let _ : Fintype H := Fintype.ofFinite H
-  let _ : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
-  let _ : Fintype (MulAction.orbitRel.Quotient H (Fin (Nat.card (ConjClasses G)))) :=
-    Fintype.ofFinite _
-  let _ : Fintype (MulAction.orbitRel.Quotient H (ConjClasses G)) :=
-    Fintype.ofFinite _
-  have hburn1 := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group H
-    (Fin (Nat.card (ConjClasses G)))
-  have hburn2 := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group H (ConjClasses G)
-  have hsum :
-      ∑ φ : H, Fintype.card (MulAction.fixedBy (Fin (Nat.card (ConjClasses G))) φ) =
-        ∑ φ : H, Fintype.card (MulAction.fixedBy (ConjClasses G) φ) := by
-    refine Finset.sum_congr rfl fun φ _ ↦ ?_
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-    exact card_fixedPoints_mulAutIrrPerm_eq_conjClasses φ.1
-  rw [hburn1, hburn2] at hsum
-  have hHpos : 0 < Fintype.card H := Fintype.card_pos
-  have hfeq : Fintype.card (MulAction.orbitRel.Quotient H (Fin (Nat.card (ConjClasses G)))) =
-      Fintype.card (MulAction.orbitRel.Quotient H (ConjClasses G)) :=
-    Nat.eq_of_mul_eq_mul_right hHpos hsum
-  exact (Nat.card_eq_fintype_card.trans hfeq).trans Nat.card_eq_fintype_card.symm
-
-end BrauerAndOrbits
 
 section AutomorphismSupercharacterTheory
 
@@ -525,38 +309,45 @@ noncomputable def SupercharacterTheory.ofSubgroupAut (H : Subgroup (MulAut G)) :
     exact ⟨fun ⟨_, _, h⟩ ↦ isConj_one_right.mp h,
       fun h ↦ ⟨1, H.one_mem, h.symm ▸ IsConj.refl (1 : G)⟩⟩
   card_supercharBlocks_eq_card_superclasses := by
-    let _ : MulAction H (Fin (Nat.card (ConjClasses G))) :=
-      MulAction.compHom _ (mulAutIrrPerm.comp H.subtype)
-    let _ : MulAction H (ConjClasses G) :=
-      MulAction.compHom _ (mulAutConjClassesPerm.comp H.subtype)
-    have he1 : MulAction.orbitRel.Quotient H (Fin (Nat.card (ConjClasses G))) ≃
+    let e := finEquivIrreducibleCharacters ℂ G
+    have hsmul : ∀ (φ : MulAut G) (χ : ↑(irreducibleCharacters ℂ G)),
+        mulAutIrrPerm φ (e.symm χ) = e.symm (φ • χ) := fun φ χ ↦ by
+      simp [e, mulAutIrrPerm_apply, mulAutIrrEquiv]
+    have he1 : MulAction.orbitRel.Quotient H ↑(irreducibleCharacters ℂ G) ≃
         autSupercharBlocks H :=
       Equiv.ofBijective
-        (Quotient.lift (fun i ↦ ⟨{j | ∃ φ ∈ H, mulAutIrrPerm φ i = j}, ⟨i, rfl⟩⟩) fun i j hij ↦ by
-          obtain ⟨⟨φ, hφ⟩, hφj⟩ := hij
-          apply Subtype.ext
-          ext k
-          have hji : mulAutIrrPerm φ j = i := hφj
-          constructor
-          · rintro ⟨ψ, hψ, rfl⟩
-            exact ⟨ψ * φ, H.mul_mem hψ hφ, by rw [map_mul, Equiv.Perm.mul_apply, hji]⟩
-          · rintro ⟨ψ, hψ, rfl⟩
-            exact ⟨ψ * φ⁻¹, H.mul_mem hψ (H.inv_mem hφ), by
-              rw [← hji, ← Equiv.Perm.mul_apply, ← map_mul, mul_assoc, inv_mul_cancel, mul_one]⟩)
+        (Quotient.lift
+          (fun χ ↦ ⟨{j | ∃ φ ∈ H, mulAutIrrPerm φ (e.symm χ) = j}, ⟨e.symm χ, rfl⟩⟩)
+          fun χ₁ χ₂ hχ ↦ by
+            obtain ⟨⟨φ, hφ⟩, hφχ⟩ := hχ
+            have hji : mulAutIrrPerm φ (e.symm χ₂) = e.symm χ₁ := by
+              rw [hsmul]
+              exact congrArg e.symm hφχ
+            apply Subtype.ext
+            ext k
+            constructor
+            · rintro ⟨ψ, hψ, rfl⟩
+              exact ⟨ψ * φ, H.mul_mem hψ hφ, by rw [map_mul, Equiv.Perm.mul_apply, hji]⟩
+            · rintro ⟨ψ, hψ, rfl⟩
+              exact ⟨ψ * φ⁻¹, H.mul_mem hψ (H.inv_mem hφ), by
+                rw [← hji, ← Equiv.Perm.mul_apply, ← map_mul, mul_assoc, inv_mul_cancel,
+                  mul_one]⟩)
         ⟨by
           intro q₁ q₂ hq
-          obtain ⟨i₁, rfl⟩ := Quotient.exists_rep q₁
-          obtain ⟨i₂, rfl⟩ := Quotient.exists_rep q₂
-          have hmem : i₁ ∈ {j | ∃ φ ∈ H, mulAutIrrPerm φ i₂ = j} := by
-            have hval : {j | ∃ φ ∈ H, mulAutIrrPerm φ i₁ = j} =
-                {j | ∃ φ ∈ H, mulAutIrrPerm φ i₂ = j} := congrArg Subtype.val hq
-            have hi₁ : i₁ ∈ {j | ∃ φ ∈ H, mulAutIrrPerm φ i₁ = j} := ⟨1, H.one_mem, by simp⟩
+          obtain ⟨χ₁, rfl⟩ := Quotient.exists_rep q₁
+          obtain ⟨χ₂, rfl⟩ := Quotient.exists_rep q₂
+          have hmem : e.symm χ₁ ∈ {j | ∃ φ ∈ H, mulAutIrrPerm φ (e.symm χ₂) = j} := by
+            have hval : {j | ∃ φ ∈ H, mulAutIrrPerm φ (e.symm χ₁) = j} =
+                {j | ∃ φ ∈ H, mulAutIrrPerm φ (e.symm χ₂) = j} := congrArg Subtype.val hq
+            have hi₁ : e.symm χ₁ ∈ {j | ∃ φ ∈ H, mulAutIrrPerm φ (e.symm χ₁) = j} :=
+              ⟨1, H.one_mem, by simp⟩
             rwa [hval] at hi₁
           obtain ⟨φ, hφ, hφeq⟩ := hmem
-          exact Quotient.sound ⟨⟨φ, hφ⟩, hφeq⟩,
+          rw [hsmul] at hφeq
+          exact Quotient.sound ⟨⟨φ, hφ⟩, e.symm.injective hφeq⟩,
         by
           rintro ⟨_, ⟨i, rfl⟩⟩
-          exact ⟨Quotient.mk _ i, rfl⟩⟩
+          exact ⟨Quotient.mk _ (e i), by simp [e]⟩⟩
     have he2 : MulAction.orbitRel.Quotient H (ConjClasses G) ≃ autSuperclasses H :=
       Equiv.ofBijective
         (Quotient.lift
@@ -570,8 +361,8 @@ noncomputable def SupercharacterTheory.ofSubgroupAut (H : Subgroup (MulAut G)) :
             obtain ⟨g₂, rfl⟩ := ConjClasses.exists_rep C₂
             obtain ⟨⟨φ, hφ⟩, hφeq⟩ := hC
             have hmk : ConjClasses.mk (φ g₂) = ConjClasses.mk g₁ := by
-              have h' : mulAutConjClassesPerm φ (ConjClasses.mk g₂) = ConjClasses.mk g₁ := hφeq
-              rwa [mulAutConjClassesPerm_mk] at h'
+              have h' : φ • ConjClasses.mk g₂ = ConjClasses.mk g₁ := hφeq
+              rwa [MulAut.smul_conjClasses_mk] at h'
             have hconj : IsConj (φ g₂) g₁ := ConjClasses.mk_eq_mk_iff_isConj.mp hmk
             apply Subtype.ext
             ext y
@@ -590,14 +381,14 @@ noncomputable def SupercharacterTheory.ofSubgroupAut (H : Subgroup (MulAut G)) :
             rwa [hval] at hg₁
           obtain ⟨φ, hφ, hconj⟩ := hmem
           refine Quotient.sound ⟨⟨φ, hφ⟩, ?_⟩
-          change mulAutConjClassesPerm φ (ConjClasses.mk g₂) = ConjClasses.mk g₁
-          rw [mulAutConjClassesPerm_mk, ConjClasses.mk_eq_mk_iff_isConj]
+          change φ • ConjClasses.mk g₂ = ConjClasses.mk g₁
+          rw [MulAut.smul_conjClasses_mk, ConjClasses.mk_eq_mk_iff_isConj]
           exact hconj,
         by
           rintro ⟨_, ⟨g, rfl⟩⟩
           exact ⟨Quotient.mk _ (ConjClasses.mk g), rfl⟩⟩
     rw [← Nat.card_congr he1, ← Nat.card_congr he2]
-    exact card_orbits_mulAutIrr_eq_conjClasses H
+    exact natCard_orbits_irreducibleCharacters_eq_natCard_orbits_conjClasses (k := ℂ) H
   constant_on_superclasses := by
     classical
     rintro X hX K hK g hg h hh
@@ -693,29 +484,29 @@ variable {G : Type*} [Group G] [Finite G]
 `MonoidAlgebra k G`. -/
 noncomputable def SupercharacterTheory.superclassSum (𝒯 : SupercharacterTheory G)
     (k : Type*) [Semiring k] (K : 𝒯.superclasses) : MonoidAlgebra k G :=
-  ∑ g ∈ (Set.toFinite K.1).toFinset, MonoidAlgebra.of k G g
+  ∑ g ∈ (Set.toFinite K.val).toFinset, MonoidAlgebra.of k G g
 
 /-- Definitional formula for `SupercharacterTheory.superclassSum` with an arbitrary
 `Fintype K.1`. -/
 theorem SupercharacterTheory.superclassSum_def (𝒯 : SupercharacterTheory G)
-    (k : Type*) [Semiring k] (K : 𝒯.superclasses) [Fintype K.1] :
-    𝒯.superclassSum k K = ∑ g ∈ K.1.toFinset, MonoidAlgebra.of k G g := by
+    (k : Type*) [Semiring k] (K : 𝒯.superclasses) [Fintype K.val] :
+    𝒯.superclassSum k K = ∑ g ∈ K.val.toFinset, MonoidAlgebra.of k G g := by
   unfold SupercharacterTheory.superclassSum
   exact Finset.sum_congr (by ext g; simp) fun _ _ ↦ rfl
 
 /-- The coefficient of `g` in `𝒯.superclassSum k K` is `1` if `g ∈ K.1` and `0` otherwise. -/
 theorem SupercharacterTheory.coeff_superclassSum (𝒯 : SupercharacterTheory G)
-    (k : Type*) [Semiring k] (K : 𝒯.superclasses) (g : G) [Decidable (g ∈ K.1)] :
-    (𝒯.superclassSum k K).coeff g = if g ∈ K.1 then 1 else 0 := by
+    (k : Type*) [Semiring k] (K : 𝒯.superclasses) (g : G) [Decidable (g ∈ K.val)] :
+    (𝒯.superclassSum k K).coeff g = if g ∈ K.val then 1 else 0 := by
   classical
-  let _ : Fintype K.1 := Fintype.ofFinite K.1
-  rw [𝒯.superclassSum_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  let _ : Fintype K.val := Fintype.ofFinite K.val
+  rw [𝒯.superclassSum_def, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases hg : g ∈ K.1
+  by_cases hg : g ∈ K.val
   · rw [ite_eq_left hg, Finset.sum_eq_single g]
     · simp
     · intro x _ hxg
-      exact ite_eq_right hxg
+      exact ite_eq_right hxg.symm
     · intro h
       exact absurd (Set.mem_toFinset.mpr hg) h
   · rw [ite_eq_right hg]
@@ -728,19 +519,19 @@ theorem SupercharacterTheory.superclassSum_commutes (𝒯 : SupercharacterTheory
     𝒯.superclassSum k K * MonoidAlgebra.of k G x =
       MonoidAlgebra.of k G x * 𝒯.superclassSum k K := by
   classical
-  let _ : Fintype K.1 := Fintype.ofFinite K.1
+  let _ : Fintype K.val := Fintype.ofFinite K.val
   rw [𝒯.superclassSum_def, Finset.sum_mul, Finset.mul_sum]
   simp_rw [← (MonoidAlgebra.of k G).map_mul]
   refine Finset.sum_bij (fun g _ ↦ x⁻¹ * g * x) ?_ ?_ ?_ ?_
   · intro g hg
-    refine Set.mem_toFinset.mpr (𝒯.isConj_mem_superclass K.2 (Set.mem_toFinset.mp hg) ?_)
+    refine Set.mem_toFinset.mpr (𝒯.isConj_mem_superclass K.property (Set.mem_toFinset.mp hg) ?_)
     exact isConj_iff.mpr ⟨x⁻¹, by simp [mul_assoc]⟩
   · intro g₁ _ g₂ _ h
     have h' := congrArg (fun u ↦ x * u * x⁻¹) h
     simpa [mul_assoc] using h'
   · intro h hh
     refine ⟨x * h * x⁻¹, ?_, by simp [mul_assoc]⟩
-    refine Set.mem_toFinset.mpr (𝒯.isConj_mem_superclass K.2 (Set.mem_toFinset.mp hh) ?_)
+    refine Set.mem_toFinset.mpr (𝒯.isConj_mem_superclass K.property (Set.mem_toFinset.mp hh) ?_)
     exact isConj_iff.mpr ⟨x, rfl⟩
   · intro g _
     simp [mul_assoc]
@@ -794,16 +585,16 @@ theorem superclassFactorCount_def (I J : Set G) (z : G)
 theorem coeff_superclassSum_mul (𝒯 : SupercharacterTheory G) (k : Type*) [Semiring k]
     (I J : 𝒯.superclasses) (z : G) :
     (𝒯.superclassSum k I * 𝒯.superclassSum k J).coeff z =
-      (superclassFactorCount I.1 J.1 z : k) := by
+      (superclassFactorCount I.val J.val z : k) := by
   classical
-  let _ : Fintype I.1 := Fintype.ofFinite I.1
-  let _ : Fintype J.1 := Fintype.ofFinite J.1
+  let _ : Fintype I.val := Fintype.ofFinite I.val
+  let _ : Fintype J.val := Fintype.ofFinite J.val
   rw [𝒯.superclassSum_def, 𝒯.superclassSum_def, superclassFactorCount_def, Finset.sum_mul]
   simp_rw [Finset.mul_sum]
-  simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+  simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
     MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  simpa only [Finset.sum_product] using
-    (Finset.sum_boole (R := k) (fun p : G × G ↦ p.1 * p.2 = z) (I.1.toFinset ×ˢ J.1.toFinset))
+  simpa only [Finset.sum_product, eq_comm (a := z)] using
+    (Finset.sum_boole (R := k) (fun p : G × G ↦ p.1 * p.2 = z) (I.val.toFinset ×ˢ J.val.toFinset))
 
 end SuperclassSums
 
@@ -816,22 +607,22 @@ variable {G : Type*} [Group G] [Finite G]
 is independent of the choice of representative `z ∈ K.1`. -/
 theorem superclassFactorCount_eq_of_mem (H : Subgroup (MulAut G))
     (I J K : (SupercharacterTheory.ofSubgroupAut H).superclasses)
-    {z₁ z₂ : G} (hz₁ : z₁ ∈ K.1) (hz₂ : z₂ ∈ K.1) :
-    superclassFactorCount I.1 J.1 z₁ = superclassFactorCount I.1 J.1 z₂ := by
+    {z₁ z₂ : G} (hz₁ : z₁ ∈ K.val) (hz₂ : z₂ ∈ K.val) :
+    superclassFactorCount I.val J.val z₁ = superclassFactorCount I.val J.val z₂ := by
   classical
-  let _ : Fintype I.1 := Fintype.ofFinite I.1
-  let _ : Fintype J.1 := Fintype.ofFinite J.1
-  obtain ⟨φ, hφ, hconj⟩ := (same_autSuperclass_iff H).mp ⟨K.1, K.2, hz₁, hz₂⟩
+  let _ : Fintype I.val := Fintype.ofFinite I.val
+  let _ : Fintype J.val := Fintype.ofFinite J.val
+  obtain ⟨φ, hφ, hconj⟩ := (same_autSuperclass_iff H).mp ⟨K.val, K.property, hz₁, hz₂⟩
   obtain ⟨s, hs⟩ := isConj_iff.mp hconj
   rw [superclassFactorCount_def, superclassFactorCount_def]
   refine Finset.card_bij (fun p _ ↦ (s * φ p.1 * s⁻¹, s * φ p.2 * s⁻¹)) ?_ ?_ ?_
   · rintro ⟨x, y⟩ hp
     simp only [Finset.mem_filter, Finset.mem_product, Set.mem_toFinset] at hp ⊢
     refine ⟨⟨?_, ?_⟩, ?_⟩
-    · exact (SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass I.2
-        (mem_autSuperclass_of_mem_subgroup I.2 hφ hp.1.1) (isConj_iff.mpr ⟨s, rfl⟩)
-    · exact (SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass J.2
-        (mem_autSuperclass_of_mem_subgroup J.2 hφ hp.1.2) (isConj_iff.mpr ⟨s, rfl⟩)
+    · exact (SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass I.property
+        (mem_autSuperclass_of_mem_subgroup I.property hφ hp.1.1) (isConj_iff.mpr ⟨s, rfl⟩)
+    · exact (SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass J.property
+        (mem_autSuperclass_of_mem_subgroup J.property hφ hp.1.2) (isConj_iff.mpr ⟨s, rfl⟩)
     · calc
         s * φ x * s⁻¹ * (s * φ y * s⁻¹) = s * (φ x * φ y) * s⁻¹ := by group
         _ = s * φ (x * y) * s⁻¹ := by rw [map_mul]
@@ -853,11 +644,11 @@ theorem superclassFactorCount_eq_of_mem (H : Subgroup (MulAut G))
     refine ⟨(x, y), ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_product, Set.mem_toFinset]
       refine ⟨⟨?_, ?_⟩, ?_⟩
-      · exact mem_autSuperclass_of_mem_subgroup I.2 (H.inv_mem hφ)
-          ((SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass I.2 hp'.1.1
+      · exact mem_autSuperclass_of_mem_subgroup I.property (H.inv_mem hφ)
+          ((SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass I.property hp'.1.1
             (isConj_iff.mpr ⟨s⁻¹, by simp [mul_assoc]⟩))
-      · exact mem_autSuperclass_of_mem_subgroup J.2 (H.inv_mem hφ)
-          ((SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass J.2 hp'.1.2
+      · exact mem_autSuperclass_of_mem_subgroup J.property (H.inv_mem hφ)
+          ((SupercharacterTheory.ofSubgroupAut H).isConj_mem_superclass J.property hp'.1.2
             (isConj_iff.mpr ⟨s⁻¹, by simp [mul_assoc]⟩))
       · apply φ.injective
         rw [map_mul]
@@ -873,15 +664,15 @@ theorem superclassFactorCount_eq_of_mem (H : Subgroup (MulAut G))
 counting factorizations `x * y = z` (`x ∈ I`, `y ∈ J`) for any representative `z ∈ K`. -/
 noncomputable def autSuperclassConst (H : Subgroup (MulAut G))
     (I J K : (SupercharacterTheory.ofSubgroupAut H).superclasses) : ℕ :=
-  superclassFactorCount I.1 J.1
-    ((SupercharacterTheory.ofSubgroupAut H).nonempty_of_mem_superclasses K.2).some
+  superclassFactorCount I.val J.val
+    ((SupercharacterTheory.ofSubgroupAut H).nonempty_of_mem_superclasses K.property).some
 
 /-- `autSuperclassConst H I J K` equals `superclassFactorCount I.1 J.1 z` for every `z ∈ K.1`. -/
 theorem autSuperclassConst_eq_of_mem (H : Subgroup (MulAut G))
-    (I J K : (SupercharacterTheory.ofSubgroupAut H).superclasses) {z : G} (hz : z ∈ K.1) :
-    autSuperclassConst H I J K = superclassFactorCount I.1 J.1 z :=
+    (I J K : (SupercharacterTheory.ofSubgroupAut H).superclasses) {z : G} (hz : z ∈ K.val) :
+    autSuperclassConst H I J K = superclassFactorCount I.val J.val z :=
   superclassFactorCount_eq_of_mem H I J K
-    ((SupercharacterTheory.ofSubgroupAut H).nonempty_of_mem_superclasses K.2).some_mem hz
+    ((SupercharacterTheory.ofSubgroupAut H).nonempty_of_mem_superclasses K.property).some_mem hz
 
 /-- **Superclass algebra multiplication**: for any `H : Subgroup (MulAut G)`, the superclass sums
 of `ofSubgroupAut H` multiply via the structure constants `autSuperclassConst H I J K`. -/
@@ -895,7 +686,7 @@ theorem superclassSum_mul_ofSubgroupAut (H : Subgroup (MulAut G))
           (SupercharacterTheory.ofSubgroupAut H).superclassSum k K := by
   classical
   ext z
-  rw [coeff_superclassSum_mul, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [coeff_superclassSum_mul, MonoidAlgebra.coeff_sum, sum_apply]
   obtain ⟨K₀, ⟨hK₀, hzK₀⟩, huniq⟩ :=
     (SupercharacterTheory.ofSubgroupAut H).isPartition_superclasses.2 z
   let K₀' : (SupercharacterTheory.ofSubgroupAut H).superclasses := ⟨K₀, hK₀⟩
@@ -904,7 +695,7 @@ theorem superclassSum_mul_ofSubgroupAut (H : Subgroup (MulAut G))
       SupercharacterTheory.coeff_superclassSum, ite_eq_left hzK₀, mul_one,
       autSuperclassConst_eq_of_mem H I J K₀' hzK₀]
   · intro K _ hKK₀
-    have hznot : z ∉ K.1 := fun hzK ↦ hKK₀ (Subtype.ext (huniq K.1 ⟨K.2, hzK⟩))
+    have hznot : z ∉ K.val := fun hzK ↦ hKK₀ (Subtype.ext (huniq K.val ⟨K.property, hzK⟩))
     rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul,
       SupercharacterTheory.coeff_superclassSum, ite_eq_right hznot, mul_zero]
   · intro h
@@ -950,8 +741,8 @@ noncomputable def autEigenMatrix (H : Subgroup (MulAut G)) :
     Matrix (SupercharacterTheory.ofSubgroupAut H).superclasses
       (SupercharacterTheory.ofSubgroupAut H).supercharBlocks ℂ :=
   Matrix.of fun J X ↦
-    (Nat.card J.1 : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
-      (supercharNormSq X.1 : ℂ)
+    (Nat.card J.val : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
+      (supercharNormSq X.val : ℂ)
 
 /-- Entrywise evaluation of `autEigenMatrix`. -/
 @[simp]
@@ -959,8 +750,8 @@ theorem autEigenMatrix_apply (H : Subgroup (MulAut G))
     (J : (SupercharacterTheory.ofSubgroupAut H).superclasses)
     (X : (SupercharacterTheory.ofSubgroupAut H).supercharBlocks) :
     autEigenMatrix H J X =
-      (Nat.card J.1 : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
-        (supercharNormSq X.1 : ℂ) :=
+      (Nat.card J.val : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
+        (supercharNormSq X.val : ℂ) :=
   (rfl)
 
 /-- When every irreducible character in a block `X` has degree `1` (for example when `G` is
@@ -969,27 +760,27 @@ and `Nat.card X.1`, so `autEigenMatrix H J X = |J| * σ_X(J) / |X|`. -/
 theorem autEigenMatrix_eq_of_all_degree_one (H : Subgroup (MulAut G))
     (J : (SupercharacterTheory.ofSubgroupAut H).superclasses)
     (X : (SupercharacterTheory.ofSubgroupAut H).supercharBlocks)
-    (hdeg : ∀ i ∈ X.1, characterDegree ℂ i = 1) :
-    supercharNormSq X.1 = (supercharDegreeSum X.1 : ℝ) ∧
-      supercharNormSq X.1 = (Nat.card X.1 : ℝ) ∧
+    (hdeg : ∀ i ∈ X.val, characterDegree ℂ i = 1) :
+    supercharNormSq X.val = (supercharDegreeSum X.val : ℝ) ∧
+      supercharNormSq X.val = (Nat.card X.val : ℝ) ∧
       autEigenMatrix H J X =
-        (Nat.card J.1 : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
-          (Nat.card X.1 : ℂ) := by
+        (Nat.card J.val : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
+          (Nat.card X.val : ℂ) := by
   classical
-  have h1 : supercharNormSq X.1 = (supercharDegreeSum X.1 : ℝ) := by
+  have h1 : supercharNormSq X.val = (supercharDegreeSum X.val : ℝ) := by
     rw [supercharNormSq_def, supercharDegreeSum_def]
     push_cast
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [hdeg i (Set.mem_toFinset.mp hi)]
     norm_num
-  have h2 : supercharNormSq X.1 = (Nat.card X.1 : ℝ) := by
+  have h2 : supercharNormSq X.val = (Nat.card X.val : ℝ) := by
     rw [supercharNormSq_def]
     calc
-      ∑ i ∈ X.1.toFinset, (characterDegree ℂ i : ℝ) ^ 2
-        = ∑ _i ∈ X.1.toFinset, (1 : ℝ) := Finset.sum_congr rfl fun i hi ↦ by
+      ∑ i ∈ X.val.toFinset, (characterDegree ℂ i : ℝ) ^ 2
+        = ∑ _i ∈ X.val.toFinset, (1 : ℝ) := Finset.sum_congr rfl fun i hi ↦ by
             rw [hdeg i (Set.mem_toFinset.mp hi)]; norm_num
-      _ = (X.1.toFinset.card : ℝ) := by simp
-      _ = (Nat.card X.1 : ℝ) := by
+      _ = (X.val.toFinset.card : ℝ) := by simp
+      _ = (Nat.card X.val : ℝ) := by
           rw [Set.toFinset_card]
           exact congrArg Nat.cast Nat.card_eq_fintype_card.symm
   refine ⟨h1, h2, ?_⟩
@@ -1011,10 +802,10 @@ theorem autDiagMatrix_def (H : Subgroup (MulAut G))
   (rfl)
 
 private theorem trace_asAlgebraHom_superclassSum (𝒯 : SupercharacterTheory G)
-    (i : Fin (Nat.card (ConjClasses G))) (J : 𝒯.superclasses) [Fintype J.1] :
+    (i : Fin (Nat.card (ConjClasses G))) (J : 𝒯.superclasses) [Fintype J.val] :
     LinearMap.trace ℂ (Fin (characterDegree ℂ i) → ℂ)
         ((irreducibleRepresentation ℂ i).asAlgebraHom (𝒯.superclassSum ℂ J)) =
-      ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ i g := by
+      ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ i g := by
   rw [𝒯.superclassSum_def, map_sum, map_sum]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [Representation.asAlgebraHom_of]
@@ -1026,77 +817,77 @@ the central character of `irreducibleRepresentation ℂ i` evaluates on the supe
 theorem centralCharacter_superclassSum_ofSubgroupAut (H : Subgroup (MulAut G))
     (J : (SupercharacterTheory.ofSubgroupAut H).superclasses)
     (X : (SupercharacterTheory.ofSubgroupAut H).supercharBlocks)
-    {i : Fin (Nat.card (ConjClasses G))} (hi : i ∈ X.1) :
+    {i : Fin (Nat.card (ConjClasses G))} (hi : i ∈ X.val) :
     Representation.centralCharacter (irreducibleRepresentation ℂ i)
         ((SupercharacterTheory.ofSubgroupAut H).superclassSumCenter ℂ J) =
       autEigenMatrix H J X := by
   classical
-  let _ : Fintype J.1 := Fintype.ofFinite J.1
+  let _ : Fintype J.val := Fintype.ofFinite J.val
   let 𝒯 := SupercharacterTheory.ofSubgroupAut H
   let ω (l : Fin (Nat.card (ConjClasses G))) : ℂ :=
     Representation.centralCharacter (irreducibleRepresentation ℂ l)
       (𝒯.superclassSumCenter ℂ J)
   have htrace : ∀ l : Fin (Nat.card (ConjClasses G)),
-      ω l * (characterDegree ℂ l : ℂ) = ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ l g := by
+      ω l * (characterDegree ℂ l : ℂ) = ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ l g := by
     intro l
     have h := Representation.trace_asAlgebraHom_center (irreducibleRepresentation ℂ l)
       (𝒯.superclassSumCenter ℂ J)
     rw [SupercharacterTheory.coe_superclassSumCenter, trace_asAlgebraHom_superclassSum,
       Module.finrank_fin_fun] at h
     exact h.symm
-  have hconst : ∀ l ∈ X.1, ω l = ω i := by
+  have hconst : ∀ l ∈ X.val, ω l = ω i := by
     intro l hl
-    obtain ⟨φ, hφ, hφeq⟩ := (same_autSupercharBlock_iff H).mp ⟨X.1, X.2, hi, hl⟩
+    obtain ⟨φ, hφ, hφeq⟩ := (same_autSupercharBlock_iff H).mp ⟨X.val, X.property, hi, hl⟩
     have hdeg : characterDegree ℂ l = characterDegree ℂ i := by
       rw [← hφeq, mulAutIrrPerm_apply, characterDegree_mulAutIrrEquiv]
-    have hsum : ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ l g =
-        ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ i g := by
+    have hsum : ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ l g =
+        ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ i g := by
       rw [← hφeq]
       refine Finset.sum_bij (fun g _ ↦ φ⁻¹ g) ?_ ?_ ?_ ?_
       · intro g hg
         exact Set.mem_toFinset.mpr
-          (mem_autSuperclass_of_mem_subgroup J.2 (H.inv_mem hφ) (Set.mem_toFinset.mp hg))
+          (mem_autSuperclass_of_mem_subgroup J.property (H.inv_mem hφ) (Set.mem_toFinset.mp hg))
       · intro g₁ _ g₂ _ h
         exact φ⁻¹.injective h
       · intro h hh
         refine ⟨φ h, Set.mem_toFinset.mpr
-          (mem_autSuperclass_of_mem_subgroup J.2 hφ (Set.mem_toFinset.mp hh)),
+          (mem_autSuperclass_of_mem_subgroup J.property hφ (Set.mem_toFinset.mp hh)),
           φ.symm_apply_apply h⟩
       · intro g _
         rw [mulAutIrrPerm_apply, irreducibleCharacter_mulAutIrrEquiv]
     have hmul : ω l * (characterDegree ℂ i : ℂ) = ω i * (characterDegree ℂ i : ℂ) := by
       calc
         ω l * (characterDegree ℂ i : ℂ) = ω l * (characterDegree ℂ l : ℂ) := by rw [hdeg]
-        _ = ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ l g := htrace l
-        _ = ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ i g := hsum
+        _ = ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ l g := htrace l
+        _ = ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ i g := hsum
         _ = ω i * (characterDegree ℂ i : ℂ) := (htrace i).symm
     exact mul_right_cancel₀ (Nat.cast_ne_zero.mpr (characterDegree_pos ℂ i).ne') hmul
-  have hweighted : ω i * (supercharNormSq X.1 : ℂ) =
-      (Nat.card J.1 : ℂ) * 𝒯.evalSupercharacter X J := by
+  have hweighted : ω i * (supercharNormSq X.val : ℂ) =
+      (Nat.card J.val : ℂ) * 𝒯.evalSupercharacter X J := by
     calc
-      ω i * (supercharNormSq X.1 : ℂ)
-        = ∑ l ∈ X.1.toFinset, (characterDegree ℂ l : ℂ) * (ω l * (characterDegree ℂ l : ℂ)) := by
+      ω i * (supercharNormSq X.val : ℂ)
+        = ∑ l ∈ X.val.toFinset, (characterDegree ℂ l : ℂ) * (ω l * (characterDegree ℂ l : ℂ)) := by
           rw [supercharNormSq_def]
           push_cast
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun l hl ↦ ?_
           rw [hconst l (Set.mem_toFinset.mp hl)]
           ring
-      _ = ∑ l ∈ X.1.toFinset,
-            (characterDegree ℂ l : ℂ) * ∑ g ∈ J.1.toFinset, irreducibleCharacter ℂ l g := by
+      _ = ∑ l ∈ X.val.toFinset,
+            (characterDegree ℂ l : ℂ) * ∑ g ∈ J.val.toFinset, irreducibleCharacter ℂ l g := by
           refine Finset.sum_congr rfl fun l _ ↦ by rw [htrace l]
-      _ = ∑ g ∈ J.1.toFinset, supercharacter X.1 g := by
+      _ = ∑ g ∈ J.val.toFinset, supercharacter X.val g := by
           simp_rw [Finset.mul_sum]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun g _ ↦ ?_
           rw [supercharacter_def]
-      _ = ∑ _g ∈ J.1.toFinset, 𝒯.evalSupercharacter X J := by
+      _ = ∑ _g ∈ J.val.toFinset, 𝒯.evalSupercharacter X J := by
           refine Finset.sum_congr rfl fun g hg ↦ ?_
           exact (𝒯.evalSupercharacter_eq_of_mem X J (Set.mem_toFinset.mp hg)).symm
-      _ = (Nat.card J.1 : ℂ) * 𝒯.evalSupercharacter X J := by
+      _ = (Nat.card J.val : ℂ) * 𝒯.evalSupercharacter X J := by
           rw [Finset.sum_const, nsmul_eq_mul, Set.toFinset_card, Nat.card_eq_fintype_card]
-  have hnorm_ne : (supercharNormSq X.1 : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem X.2).ne'
+  have hnorm_ne : (supercharNormSq X.val : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem X.property).ne'
   exact eq_div_of_mul_eq hnorm_ne hweighted
 
 /-- Explicit inverse of `autEigenMatrix H`: its `(X, J)` entry is
@@ -1128,9 +919,9 @@ theorem autEigenMatrixInv_mul_autEigenMatrix (H : Subgroup (MulAut G))
   rw [Matrix.mul_apply, Matrix.one_apply]
   have hterm : ∀ J : 𝒯.superclasses,
       autEigenMatrixInv H X J * autEigenMatrix H J Y =
-        (supercharNormSq Y.1 : ℂ)⁻¹ *
+        (supercharNormSq Y.val : ℂ)⁻¹ *
           ((Nat.card G : ℂ)⁻¹ *
-            ((Nat.card J.1 : ℂ) * 𝒯.evalSupercharacter Y J *
+            ((Nat.card J.val : ℂ) * 𝒯.evalSupercharacter Y J *
               starRingEnd ℂ (𝒯.evalSupercharacter X J))) := fun J ↦ by
     simp only [autEigenMatrixInv_apply, autEigenMatrix_apply, div_eq_mul_inv]
     ring
@@ -1139,7 +930,7 @@ theorem autEigenMatrixInv_mul_autEigenMatrix (H : Subgroup (MulAut G))
   by_cases hXY : X = Y
   · subst hXY
     rw [ite_eq_left rfl, ite_eq_left rfl]
-    exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem X.2).ne')
+    exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem X.property).ne')
   · rw [ite_eq_right (Ne.symm hXY), ite_eq_right hXY, mul_zero]
 
 /-- **Right invertibility of `W`**: `autEigenMatrix H * autEigenMatrixInv H = 1`. -/
@@ -1184,7 +975,7 @@ theorem autSuperclassMatrix_mul_autEigenMatrix (H : Subgroup (MulAut G))
   let 𝒯 := SupercharacterTheory.ofSubgroupAut H
   ext J X
   rw [Matrix.mul_apply, autDiagMatrix_def, Matrix.mul_diagonal]
-  obtain ⟨i, hi⟩ := 𝒯.nonempty_of_mem_supercharBlocks X.2
+  obtain ⟨i, hi⟩ := 𝒯.nonempty_of_mem_supercharBlocks X.property
   let ω := Representation.centralCharacter (irreducibleRepresentation ℂ i)
   have hmul := congrArg ω (superclassSumCenter_mul_ofSubgroupAut H ℂ I J)
   rw [map_mul, map_sum] at hmul
@@ -1324,8 +1115,8 @@ noncomputable def autEigenMatrixDegSum {G : Type*} [Group G] [Finite G]
     Matrix (SupercharacterTheory.ofSubgroupAut H).superclasses
       (SupercharacterTheory.ofSubgroupAut H).supercharBlocks ℂ :=
   Matrix.of fun J X ↦
-    (Nat.card J.1 : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
-      (supercharDegreeSum X.1 : ℂ)
+    (Nat.card J.val : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
+      (supercharDegreeSum X.val : ℂ)
 
 /-- Naive degree-sum diagonal eigenvalue matrix `D_I^{deg} = diag(w_{I, X}^{deg})_X`. -/
 noncomputable def autDiagMatrixDegSum {G : Type*} [Group G] [Finite G]
@@ -1343,8 +1134,8 @@ theorem autEigenMatrixDegSum_apply {G : Type*} [Group G] [Finite G]
     (J : (SupercharacterTheory.ofSubgroupAut H).superclasses)
     (X : (SupercharacterTheory.ofSubgroupAut H).supercharBlocks) :
     autEigenMatrixDegSum H J X =
-      (Nat.card J.1 : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
-        (supercharDegreeSum X.1 : ℂ) := by
+      (Nat.card J.val : ℂ) * (SupercharacterTheory.ofSubgroupAut H).evalSupercharacter X J /
+        (supercharDegreeSum X.val : ℂ) := by
   rfl
 
 /-- Defining formula for `autDiagMatrixDegSum`. -/
@@ -1380,7 +1171,7 @@ theorem autSuperclassMatrix_mul_autEigenMatrixDegSum_ne_permThree :
         rw [ite_eq_left rfl, autSuperclassConst_eq_of_mem H I₁ I₁ I₁ (Set.mem_singleton 1),
           superclassFactorCount_def]
         have hsing :
-            ((I₁.1.toFinset ×ˢ I₁.1.toFinset).filter
+            ((I₁.val.toFinset ×ˢ I₁.val.toFinset).filter
               fun xy : Equiv.Perm (Fin 3) × _ ↦ xy.1 * xy.2 = 1) =
             {((1 : Equiv.Perm (Fin 3)), (1 : Equiv.Perm (Fin 3)))} := by
           ext ⟨x, y⟩
@@ -1389,12 +1180,13 @@ theorem autSuperclassMatrix_mul_autEigenMatrixDegSum_ne_permThree :
           exact ⟨fun ⟨⟨hx, hy⟩, _⟩ ↦ ⟨hx, hy⟩, fun ⟨hx, hy⟩ ↦ ⟨⟨hx, hy⟩, by rw [hx, hy, mul_one]⟩⟩
         rw [hsing, Finset.card_singleton, Nat.cast_one]
       · rw [ite_eq_right hKI]
-        obtain ⟨z, hz⟩ := 𝒯.nonempty_of_mem_superclasses K.2
+        obtain ⟨z, hz⟩ := 𝒯.nonempty_of_mem_superclasses K.property
         rw [autSuperclassConst_eq_of_mem H I₁ I₁ K hz, superclassFactorCount_def]
-        have h1_not_mem : (1 : Equiv.Perm (Fin 3)) ∉ K.1 := fun h1 ↦ hKI <| Subtype.ext <|
-          (𝒯.isPartition_superclasses.2 1).unique ⟨K.2, h1⟩ ⟨I₁.2, Set.mem_singleton 1⟩
+        have h1_not_mem : (1 : Equiv.Perm (Fin 3)) ∉ K.val := fun h1 ↦ hKI <| Subtype.ext <|
+          (𝒯.isPartition_superclasses.2 1).unique ⟨K.property, h1⟩ ⟨I₁.property, Set.mem_singleton
+              1⟩
         have hempty :
-            ((I₁.1.toFinset ×ˢ I₁.1.toFinset).filter
+            ((I₁.val.toFinset ×ˢ I₁.val.toFinset).filter
               fun xy : Equiv.Perm (Fin 3) × _ ↦ xy.1 * xy.2 = z) = ∅ := by
           refine Finset.filter_eq_empty_iff.mpr fun ⟨x, y⟩ hxy hmul ↦ ?_
           have hx1 : x = 1 := by simpa [I₁] using (Finset.mem_product.mp hxy).1
@@ -1405,7 +1197,7 @@ theorem autSuperclassMatrix_mul_autEigenMatrixDegSum_ne_permThree :
   have heval_I₁ : 𝒯.evalSupercharacter X I₁ = 4 := by
     rw [𝒯.evalSupercharacter_eq_of_mem X I₁ (Set.mem_singleton 1), supercharacter_one, hnorm4]
     norm_num
-  have hcard_I₁ : Nat.card I₁.1 = 1 := by
+  have hcard_I₁ : Nat.card I₁.val = 1 := by
     change Nat.card ({(1 : Equiv.Perm (Fin 3))} : Set (Equiv.Perm (Fin 3))) = 1
     simp
   have hw_I₁ : autEigenMatrixDegSum H I₁ X = 2 := by

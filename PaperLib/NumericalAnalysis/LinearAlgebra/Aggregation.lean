@@ -84,6 +84,11 @@ built directly on `Matrix.amgCoarseMatrix`, `Matrix.amgCoarseCorrection`,
   `Matrix.exists_nonSymm_accretive_amgCoarseMatrix_fin_four`,
   `Matrix.exists_not_isAggregateFamily_fin_four`,
   `Matrix.exists_isAggregateFamily_not_injective_fin_four`.
+
+## References
+
+* Changjian Xie, *Efficient Multigrid Methods for Semi-implicit Landau-Lifshitz Schemes in
+  Micromagnetic Simulations*, arXiv:2608.09102 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

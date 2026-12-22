@@ -37,6 +37,11 @@ lower semicontinuous functions in real inner product spaces:
   (necessary optimality at infinity).
 - Non-attainment optimality witness
   `VariationalAnalysis.exists_not_attain_inf_zero_mem_limitingSubdiffAtInfinity`.
+
+## References
+
+* Nguyen Van Tuyen, *On error bounds and optimality conditions at infinity*, arXiv:2311.01758
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -750,7 +750,7 @@ private lemma exists_maximal_primeToP {p : ℕ} [Fact p.Prime] {E : Type*} [Fiel
     classical
     let b := Module.finBasis E M
     have hmem_c : ∀ i, ∃ F ∈ c, (b i : Ω) ∈ F := fun i ↦ by
-      have hmem : (b i : Ω) ∈ (sSup c).toSubfield := hM (b i).2
+      have hmem : (b i : Ω) ∈ (sSup c).toSubfield := hM (b i).property
       rw [sSup_toSubfield c ⟨y, hy⟩, Subfield.mem_sSup_of_directedOn
         (Set.Nonempty.image _ ⟨y, hy⟩) (hc.directedOn.mono_comp fun _ _ h ↦ h)] at hmem
       rcases hmem with ⟨_, ⟨F, hFc, rfl⟩, hbi⟩
@@ -789,7 +789,7 @@ private lemma mem_of_maximal_primeToP_of_not_dvd {p : ℕ} [Fact p.Prime] {E : T
     intro M hM hfin
     let b := Module.finBasis E M
     have hb_mem : ∀ i, ∃ P : L[X], aeval α P = (b i : Ω) := fun i ↦ by
-      have hi : (b i : Ω) ∈ L⟮α⟯.toSubalgebra := hM (b i).2
+      have hi : (b i : Ω) ∈ L⟮α⟯.toSubalgebra := hM (b i).property
       rwa [adjoin_simple_toSubalgebra_of_isAlgebraic (Algebra.IsAlgebraic.isAlgebraic α),
         Algebra.adjoin_singleton_eq_range_aeval] at hi
     choose P hP using hb_mem
@@ -799,9 +799,9 @@ private lemma mem_of_maximal_primeToP_of_not_dvd {p : ℕ} [Fact p.Prime] {E : T
     let E₁ : IntermediateField E Ω := IntermediateField.adjoin E ((S₀ ∪ S₁ : Finset Ω) : Set Ω)
     have hE₁_le : E₁ ≤ L := IntermediateField.adjoin_le_iff.mpr fun x hx ↦ by
       rcases Finset.mem_union.mp hx with hx0 | hx1
-      · obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hx0; exact ((minpoly L α).coeff n).2
+      · obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hx0; exact ((minpoly L α).coeff n).property
       · obtain ⟨i, -, hxi⟩ := Finset.mem_biUnion.mp hx1
-        obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hxi; exact ((P i).coeff n).2
+        obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hxi; exact ((P i).coeff n).property
     have : FiniteDimensional E E₁ :=
       IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
     have hE₁_not_dvd : ¬ p ∣ Module.finrank E E₁ := hL.prop E₁ hE₁_le inferInstance

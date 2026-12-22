@@ -42,6 +42,11 @@ finiteness of wedge-product kernels ruling out wedge products over torsion-free 
   `SchurRing.isTraditional_orbit`, `SchurRing.isTraditional_symmetric`,
   `SchurRing.isTraditional_tensorProd`, `SchurRing.isTraditional_of_isWedgeProduct`,
   `SchurRing.isTraditional_iff_of_torsionFree`: traditional Schur rings.
+
+## References
+
+* Gang Chen, Jiawei He, Zhiman Wu, *Schur rings over free Abelian group of rank two*,
+  arXiv:2402.00383 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,9 +278,9 @@ def trivial [Finite G] : SchurRing F G where
         (D₁.card : F) • simpleQuantity F ({1} : Finset G) +
           ((D₁.card - 1 : ℕ) : F) • simpleQuantity F D₁ := by
       ext g
-      rw [simpleQuantity_mul_coeff, MonoidAlgebra.coeff_add, Finsupp.add_apply,
-        MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
-        Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, coeff_simpleQuantity, coeff_simpleQuantity]
+      rw [simpleQuantity_mul_coeff, MonoidAlgebra.coeff_add, add_apply,
+        MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul, smul_apply,
+        smul_apply, smul_eq_mul, smul_eq_mul, coeff_simpleQuantity, coeff_simpleQuantity]
       by_cases hg : g = 1
       · subst hg
         have h1not : (1 : G) ∉ D₁ := fun hmem ↦ (h₁ 1).mp hmem rfl
@@ -390,14 +395,14 @@ private lemma coeff_prodAlgebra (α : MonoidAlgebra F G₁) (β : MonoidAlgebra 
   | zero => simp [prodAlgebra]
   | add x y hx hy =>
     simp only [prodAlgebra, MonoidAlgebra.mapDomain_add, add_mul, MonoidAlgebra.coeff_add,
-      Finsupp.add_apply] at hx hy ⊢
+      add_apply] at hx hy ⊢
     rw [hx, hy]
   | single a r =>
     induction β using MonoidAlgebra.induction_linear with
     | zero => simp [prodAlgebra]
     | add x y hx hy =>
       simp only [prodAlgebra, MonoidAlgebra.mapDomain_add, mul_add, MonoidAlgebra.coeff_add,
-        Finsupp.add_apply] at hx hy ⊢
+        add_apply] at hx hy ⊢
       rw [hx, hy]
     | single b s =>
       simp only [prodAlgebra, MonoidAlgebra.mapDomain_single, MonoidHom.inl_apply,
@@ -637,24 +642,24 @@ theorem isTensorProduct_tensorProd [Nontrivial G₁] [Nontrivial G₂]
     { toFun := fun (h, k) ↦ (h : G₁ × G₂) * (k : G₁ × G₂)
       invFun := fun p ↦ (⟨(p.1, 1), rfl⟩, ⟨(1, p.2), rfl⟩)
       left_inv := fun ⟨h, k⟩ ↦ by
-        ext <;> simp [show h.1.2 = 1 from h.2, show k.1.1 = 1 from k.2]
+        ext <;> simp [show h.val.2 = 1 from h.property, show k.val.1 = 1 from k.property]
       right_inv := fun p ↦ by ext <;> simp
       map_mul' := fun ⟨h₁, k₁⟩ ⟨h₂, k₂⟩ ↦ by
-        ext <;> simp [show h₁.1.2 = 1 from h₁.2, show h₂.1.2 = 1 from h₂.2,
-          show k₁.1.1 = 1 from k₁.2, show k₂.1.1 = 1 from k₂.2] }
+        ext <;> simp [show h₁.val.2 = 1 from h₁.property, show h₂.val.2 = 1 from h₂.property,
+          show k₁.val.1 = 1 from k₁.property, show k₂.val.1 = 1 from k₂.property] }
   refine ⟨H, K, hH, hK, e, hHne, hKne, fun _ _ ↦ rfl,
     eq_of_basicSet_eq fun p ↦ Finset.ext fun q ↦ ?_⟩
   have hsymm : e.symm p = (⟨(p.1, 1), rfl⟩, ⟨(1, p.2), rfl⟩) := rfl
   have hmemH : ∀ x : H, x ∈ ((tensorProd A₁ A₂).restrict hH).basicSet ⟨(p.1, 1), rfl⟩ ↔
-      x.1.1 ∈ A₁.basicSet p.1 := fun x ↦ by
+      x.val.1 ∈ A₁.basicSet p.1 := fun x ↦ by
     rw [mem_restrict_basicSet_iff hH ⟨(p.1, 1), rfl⟩ x, tensorProd_basicSet, A₂.basicSet_one,
       Finset.mem_product, Finset.mem_singleton]
-    exact and_iff_left x.2
+    exact and_iff_left x.property
   have hmemK : ∀ y : K, y ∈ ((tensorProd A₁ A₂).restrict hK).basicSet ⟨(1, p.2), rfl⟩ ↔
-      y.1.2 ∈ A₂.basicSet p.2 := fun y ↦ by
+      y.val.2 ∈ A₂.basicSet p.2 := fun y ↦ by
     rw [mem_restrict_basicSet_iff hK ⟨(1, p.2), rfl⟩ y, tensorProd_basicSet, A₁.basicSet_one,
       Finset.mem_product, Finset.mem_singleton]
-    exact and_iff_right y.2
+    exact and_iff_right y.property
   rw [tensorProd_basicSet, mapEquiv_basicSet, Finset.mem_map_equiv, hsymm, tensorProd_basicSet,
     Finset.mem_product, Finset.mem_product, hmemH, hmemK]
   rfl
@@ -686,7 +691,7 @@ section Orbit
 variable (F : Type*) [Field F] {G : Type*} [Group G]
 
 private noncomputable def orbitFinset (K : Subgroup (MulAut G)) [Finite K] (g : G) : Finset G :=
-  (Set.finite_range (fun σ : K ↦ σ.1 g)).toFinset
+  (Set.finite_range (fun σ : K ↦ σ.val g)).toFinset
 
 private lemma mem_orbitFinset {K : Subgroup (MulAut G)} [Finite K] {g h : G} :
     h ∈ orbitFinset K g ↔ ∃ σ ∈ K, σ g = h := by
@@ -751,8 +756,8 @@ private lemma mem_span_orbitFinset_of_invariant (K : Subgroup (MulAut G)) [Finit
   let c (O : Finset G) : F := if h : O.Nonempty then α.coeff h.choose else 0
   have hα_eq : α = ∑ O ∈ S, c O • simpleQuantity F O := by
     ext x
-    rw [MonoidAlgebra.coeff_sum, Finset.sum_apply']
-    simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_simpleQuantity,
+    rw [MonoidAlgebra.coeff_sum, sum_apply]
+    simp only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, coeff_simpleQuantity,
       mul_ite, mul_one, mul_zero]
     by_cases hx : orbitFinset K x ∈ S
     · rw [Finset.sum_eq_single (orbitFinset K x)]
@@ -779,7 +784,7 @@ private lemma mem_span_orbitFinset_of_invariant (K : Subgroup (MulAut G)) [Finit
 /-- The **orbit Schur ring** `F[G]^K` associated to a finite subgroup `K ≤ MulAut G`, whose
 basic sets are the `K`-orbits on `G`. -/
 noncomputable def orbit (K : Subgroup (MulAut G)) [Finite K] : SchurRing F G where
-  basicSets := Set.range fun g : G ↦ (Set.finite_range (fun σ : K ↦ σ.1 g)).toFinset
+  basicSets := Set.range fun g : G ↦ (Set.finite_range (fun σ : K ↦ σ.val g)).toFinset
   nonempty_of_mem := by
     rintro _ ⟨g, rfl⟩
     exact ⟨g, mem_orbitFinset_self K g⟩
@@ -1010,7 +1015,7 @@ theorem finite_of_isWedgeDecomposition (A : SchurRing F G) {K H : Subgroup G}
     push Not at hall
     exact hW.2.2.1 (_root_.eq_top_iff.mpr fun x _ ↦ hall x)
   obtain ⟨g, hgH⟩ := hg
-  let f : K → (A.basicSet g : Set G) := fun k ↦ ⟨g * k.1, hW.2.2.2.2.2.2 g hgH k.1 k.2⟩
+  let f : K → (A.basicSet g : Set G) := fun k ↦ ⟨g * k.val, hW.2.2.2.2.2.2 g hgH k.val k.property⟩
   have hf : Function.Injective f := fun k₁ k₂ heq ↦
     Subtype.ext (mul_left_cancel (congr_arg Subtype.val heq))
   exact Finite.of_injective f hf
@@ -1023,7 +1028,7 @@ theorem natCard_le_card_of_isWedgeDecomposition (A : SchurRing F G) {K H : Subgr
   have : Finite K := finite_of_isWedgeDecomposition A hW
   obtain ⟨g, hgD, hgH⟩ := Set.not_subset.mp hnot
   have hDeq : A.basicSet g = D := A.basicSet_eq_of_mem hD hgD
-  let f : K → D := fun k ↦ ⟨g * k.1, hDeq ▸ hW.2.2.2.2.2.2 g hgH k.1 k.2⟩
+  let f : K → D := fun k ↦ ⟨g * k.val, hDeq ▸ hW.2.2.2.2.2.2 g hgH k.val k.property⟩
   have hf : Function.Injective f := fun k₁ k₂ heq ↦
     Subtype.ext (mul_left_cancel (congr_arg Subtype.val heq))
   simpa only [Nat.card_eq_fintype_card, Fintype.card_coe] using Nat.card_le_card_of_injective f hf
@@ -1035,7 +1040,7 @@ theorem not_isWedgeProduct_of_torsionFree (A : SchurRing F G)
   rintro ⟨K, H, hW⟩
   have : Finite K := finite_of_isWedgeDecomposition A hW
   obtain ⟨k, hk⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hW.1
-  exact htf k.1 (fun h1 ↦ hk (Subtype.ext h1)) (K.subtype.isOfFinOrder (isOfFinOrder_of_finite k))
+  exact htf k.val (fun h1 ↦ hk (Subtype.ext h1)) (K.subtype.isOfFinOrder (isOfFinOrder_of_finite k))
 
 /-- No Schur ring over an `IsMulTorsionFree` group is a wedge product. -/
 theorem not_isWedgeProduct_of_isMulTorsionFree [IsMulTorsionFree G] (A : SchurRing F G) :

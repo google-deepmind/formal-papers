@@ -1,16 +1,14 @@
 module
 
-public import CslibFrontier.Computability.Communication.Lifting.Density
-public import CslibFrontier.Computability.Communication.Lifting.Partition
-public import CslibFrontier.Probability.MinEntropy
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Probability.ProbabilityMassFunction.Basic
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
-import CslibFrontier.Foundations.Analysis.SpecialFunctions.Logb
-import CslibFrontier.Probability.PMF.Uniform
-import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Order.Prod.Lex.Basic
+import Mathlib.Probability.ProbabilityMassFunction.Monad
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -24,7 +22,7 @@ Structure-versus-pseudorandomness decomposition for flat distributions over prod
 
 1. **Min-entropy deficiency and blockwise density**: coordinate projections `flatProjPMF`,
    min-entropy deficiency `minEntropyDeficiency`, blockwise `γ`-density `IsGammaDense`, and
-   exact bridges to finite-set counting and `Cslib.Communication.Lifting.IsDense`.
+   exact bridges to finite-set counting and `IsDense`.
 2. **Density-restoring partition**: `DensityPiece`, `IsDensityRestoringPartition`, and the
    canonical prefix-lexicographic greedy decomposition `greedyDensityPartition` decomposing any
    finite set `X ⊆ (Fin M → Fin n)` fixed outside `J` into pairwise disjoint pieces `X^i` fixed on
@@ -58,7 +56,7 @@ All results are proved under standard Lean axioms.
 - `PaperLib.CommunicationComplexity.minEntropy_flatProjPMF_of_fixed_compl`: injective projection
   preserves uniform min-entropy `log₂ |X|`.
 - `PaperLib.CommunicationComplexity.isGammaDense_flatProjPMF_iff_isDense`: equivalence between
-  `IsGammaDense` on `flatProjPMF` and `Cslib.Communication.Lifting.IsDense`.
+  `IsGammaDense` on `flatProjPMF` and `IsDense`.
 - `PaperLib.CommunicationComplexity.isDensityRestoringPartition_greedyDensityPartition`: the
   greedy decomposition satisfies `IsDensityRestoringPartition`.
 - `PaperLib.CommunicationComplexity.exists_densityRestoringPartition`: existence of a full
@@ -89,17 +87,221 @@ section Definitions
 
 variable {ι α : Type*}
 
+/-- Uniform probability mass function on a nonempty finite set `s`. -/
+noncomputable def uniformOfFinset {β : Type*} (s : Finset β) (hs : s.Nonempty) : PMF β := by
+  classical
+  refine PMF.ofFinset (fun a ↦ if a ∈ s then (#s : ℝ≥0∞)⁻¹ else 0) s ?_ ?_
+  · rw [Finset.sum_ite_mem, Finset.inter_self, Finset.sum_const, nsmul_eq_mul]
+    exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (Finset.card_ne_zero.mpr hs))
+      (ENNReal.natCast_ne_top _)
+  · intro a ha; simp [ha]
+
+private theorem uniformOfFinset_apply {β : Type*} [DecidableEq β] (s : Finset β) (hs : s.Nonempty)
+    (a : β) : uniformOfFinset s hs a = if a ∈ s then (#s : ℝ≥0∞)⁻¹ else 0 := by
+  classical
+  simp only [uniformOfFinset, PMF.ofFinset_apply]
+  split_ifs <;> rfl
+
+private theorem toOuterMeasure_uniformOfFinset_toReal {β : Type*} (s : Finset β) (hs : s.Nonempty)
+    (P : β → Prop) [DecidablePred P] :
+    ((uniformOfFinset s hs).toOuterMeasure {x | P x}).toReal = (#(s.filter P) : ℝ) / #s := by
+  classical
+  rw [PMF.toOuterMeasure_apply]
+  have htsum : (∑' x, {x | P x}.indicator (uniformOfFinset s hs) x) =
+      ∑ x ∈ s, if P x then (#s : ℝ≥0∞)⁻¹ else 0 := by
+    rw [tsum_eq_sum (s := s)]
+    · refine Finset.sum_congr rfl fun x hx ↦ ?_
+      by_cases hP : P x <;> simp [Set.indicator, uniformOfFinset_apply, hx, hP]
+    · intro x hx
+      by_cases hP : P x <;> simp [Set.indicator, uniformOfFinset_apply, hx, hP]
+  rw [htsum, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, ENNReal.toReal_mul,
+    ENNReal.toReal_natCast, ENNReal.toReal_inv, ENNReal.toReal_natCast, div_eq_mul_inv]
+
+/-- Min-entropy `H_∞(p) = -log₂ (⨆ x, (p x).toReal)` of a probability mass function `p`. -/
+noncomputable def minEntropy {β : Type*} (p : PMF β) : ℝ :=
+  -Real.logb 2 (⨆ x, (p x).toReal)
+
+private theorem bddAbove_pmf_toReal {β : Type*} (p : PMF β) :
+    BddAbove (Set.range fun x ↦ (p x).toReal) :=
+  ⟨1, by rintro _ ⟨x,
+    rfl⟩; exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using p.coe_le_one x)⟩
+
+private theorem ciSup_pmf_toReal_pos {β : Type*} (p : PMF β) :
+    0 < ⨆ x, (p x).toReal := by
+  obtain ⟨x₀, hx₀⟩ := p.support_nonempty
+  have hpos : 0 < (p x₀).toReal :=
+    ENNReal.toReal_pos ((PMF.mem_support_iff p x₀).mp hx₀) (p.apply_ne_top x₀)
+  exact lt_of_lt_of_le hpos (le_ciSup (bddAbove_pmf_toReal p) x₀)
+
+private theorem minEntropy_uniformOfFinset {β : Type*} (s : Finset β) (hs : s.Nonempty) :
+    minEntropy (uniformOfFinset s hs) = Real.logb 2 #s := by
+  classical
+  have hsup : (⨆ x, (uniformOfFinset s hs x).toReal) = (#s : ℝ)⁻¹ := by
+    let x₀ : β := hs.choose
+    have hx₀ : x₀ ∈ s := hs.choose_spec
+    have hne : Nonempty β := ⟨x₀⟩
+    apply le_antisymm
+    · refine ciSup_le fun x ↦ ?_
+      rw [uniformOfFinset_apply]
+      split_ifs
+      · simp
+      · positivity
+    · have hle := le_ciSup (bddAbove_pmf_toReal (uniformOfFinset s hs)) x₀
+      have hval : (uniformOfFinset s hs x₀).toReal = (#s : ℝ)⁻¹ := by
+        simp [uniformOfFinset_apply, hx₀]
+      rwa [hval] at hle
+  rw [minEntropy, hsup, Real.logb_inv, neg_neg]
+
+private theorem minEntropy_le_logb_card {β : Type*} [Fintype β] (p : PMF β) :
+    minEntropy p ≤ Real.logb 2 (Fintype.card β) := by
+  obtain ⟨x₀, _⟩ := p.support_nonempty
+  have hcard_pos : (0 : ℝ) < Fintype.card β := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨x₀⟩)
+  have hsum_one : ∑ x : β, (p x).toReal = 1 := by
+    have hts := p.tsum_coe
+    rw [tsum_fintype] at hts
+    have := congrArg ENNReal.toReal hts
+    rw [ENNReal.toReal_sum (fun x _ ↦ p.apply_ne_top x), ENNReal.toReal_one] at this
+    exact this
+  have h1 : (1 : ℝ) ≤ (Fintype.card β : ℝ) * ⨆ x, (p x).toReal := by
+    calc (1 : ℝ) = ∑ x : β, (p x).toReal := hsum_one.symm
+      _ ≤ ∑ _x : β, ⨆ y, (p y).toReal :=
+          Finset.sum_le_sum fun x _ ↦ le_ciSup (bddAbove_pmf_toReal p) x
+      _ = (Fintype.card β : ℝ) * ⨆ x, (p x).toReal := by simp
+  have hinv : (Fintype.card β : ℝ)⁻¹ ≤ ⨆ x, (p x).toReal := by
+    rw [inv_le_iff_one_le_mul₀' hcard_pos]; exact h1
+  have hlog := Real.logb_le_logb_of_le (by norm_num : (1 : ℝ) < 2) (inv_pos.mpr hcard_pos) hinv
+  rw [Real.logb_inv] at hlog
+  rw [minEntropy]
+  linarith
+
+private theorem le_minEntropy_iff {β : Type*} (p : PMF β) (k : ℝ) :
+    k ≤ minEntropy p ↔ ∀ x, (p x).toReal ≤ (2 : ℝ) ^ (-k) := by
+  have hpos := ciSup_pmf_toReal_pos p
+  have h2 : (1 : ℝ) < 2 := by norm_num
+  have hlog : k ≤ minEntropy p ↔ ⨆ x, (p x).toReal ≤ (2 : ℝ) ^ (-k) := by
+    rw [minEntropy, le_neg, Real.logb_le_iff_le_rpow h2 hpos]
+  rw [hlog]
+  obtain ⟨x₀, _⟩ := p.support_nonempty
+  have hne : Nonempty β := ⟨x₀⟩
+  exact ⟨fun h x ↦ (le_ciSup (bddAbove_pmf_toReal p) x).trans h, fun h ↦ ciSup_le h⟩
+
+private theorem logb_rpow_eq_mul_logb_of_pos {x : ℝ} (hx : 0 < x) (y : ℝ) :
+    Real.logb 2 (x ^ y) = y * Real.logb 2 x := by
+  rw [Real.logb, Real.logb, Real.log_rpow hx, mul_div_assoc]
+
+/-- Subset of `W` agreeing with `α` on all coordinates in `I`. -/
+@[expose]
+def agreeOn {M n : ℕ} (W : Finset (Fin M → Fin n)) (I : Finset (Fin M)) (α : Fin M → Fin n) :
+    Finset (Fin M → Fin n) :=
+  W.filter fun x ↦ ∀ i ∈ I, x i = α i
+
+/-- Blockwise `τ`-density of a finite set `X ⊆ (Fin M → Fin n)` on coordinates `J`. -/
+@[expose]
+def IsDense {M n : ℕ} (τ : ℝ) (J : Finset (Fin M)) (X : Finset (Fin M → Fin n)) : Prop :=
+  ∀ I ⊆ J, I.Nonempty → ∀ α : Fin M → Fin n, (#(agreeOn X I α) : ℝ) * τ ^ #I ≤ #X
+
+/-- Density violation predicate: `(I, α)` witnesses that `W` fails `τ`-density on `I`. -/
+@[expose]
+def Violates {M n : ℕ} (τ : ℝ) (W : Finset (Fin M → Fin n)) (I : Finset (Fin M))
+    (α : Fin M → Fin n) : Prop :=
+  (#W : ℝ) < #(agreeOn W I α) * τ ^ #I
+
+private theorem agreeOn_nonempty_of_card_le {M n : ℕ} {τ : ℝ}
+    {W : Finset (Fin M → Fin n)} {I : Finset (Fin M)} {α : Fin M → Fin n} (hW : W.Nonempty)
+    (hcard : (#W : ℝ) ≤ #(agreeOn W I α) * τ ^ #I) : (agreeOn W I α).Nonempty := by
+  by_contra h
+  rw [Finset.not_nonempty_iff_eq_empty.mp h] at hcard
+  simp only [Finset.card_empty, Nat.cast_zero, zero_mul] at hcard
+  have hpos : (0 : ℝ) < #W := Nat.cast_pos.mpr (Finset.card_pos.mpr hW)
+  linarith
+
+private theorem isDense_agreeOn {M n : ℕ} {τ : ℝ}
+    (hτ : 0 < τ) {J : Finset (Fin M)} {W : Finset (Fin M → Fin n)} {I : Finset (Fin M)}
+    {α : Fin M → Fin n}
+    (hcard : (#W : ℝ) ≤ #(agreeOn W I α) * τ ^ #I)
+    (hmax : ∀ I' ⊆ J, ∀ α', Violates τ W I' α' → #I' ≤ #I)
+    (hIJ : I ⊆ J) (_hI : I.Nonempty → Violates τ W I α) :
+    IsDense τ (J \ I) (agreeOn W I α) := by
+  intro K hK hKne β'
+  have hdisj : Disjoint I K := Finset.disjoint_left.mpr fun i hiI hiK ↦
+    (Finset.mem_sdiff.mp (hK hiK)).2 hiI
+  have hIKJ : I ∪ K ⊆ J := Finset.union_subset hIJ (hK.trans Finset.sdiff_subset)
+  let γ : Fin M → Fin n := fun i ↦ if i ∈ I then α i else β' i
+  have hagree : agreeOn (agreeOn W I α) K β' = agreeOn W (I ∪ K) γ := by
+    ext x
+    simp only [agreeOn, Finset.mem_filter, Finset.mem_union]
+    refine ⟨fun ⟨⟨hxW, hxI⟩, hxK⟩ ↦ ⟨hxW, fun i hi ↦ ?_⟩,
+      fun ⟨hxW, hxIK⟩ ↦ ⟨⟨hxW, fun i hi ↦ ?_⟩, fun i hi ↦ ?_⟩⟩
+    · rcases hi with hiI | hiK
+      · simp [γ, hiI, hxI i hiI]
+      · have hiI : i ∉ I := fun h ↦ Finset.disjoint_left.mp hdisj h hiK
+        simp [γ, hiI, hxK i hiK]
+    · simpa [γ, hi] using hxIK i (Or.inl hi)
+    · have hiI : i ∉ I := fun h ↦ Finset.disjoint_left.mp hdisj h hi
+      simpa [γ, hiI] using hxIK i (Or.inr hi)
+  have hnotV : ¬ Violates τ W (I ∪ K) γ := by
+    intro hv
+    have hle := hmax (I ∪ K) hIKJ γ hv
+    rw [Finset.card_union_of_disjoint hdisj] at hle
+    have hKpos : 0 < #K := Finset.card_pos.mpr hKne
+    omega
+  rw [Violates, not_lt] at hnotV
+  rw [hagree]
+  have hpow : τ ^ #(I ∪ K) = τ ^ #I * τ ^ #K := by
+    rw [Finset.card_union_of_disjoint hdisj, pow_add]
+  have hmul : (#(agreeOn W (I ∪ K) γ) : ℝ) * τ ^ #K * τ ^ #I ≤ #(agreeOn W I α) * τ ^ #I := by
+    calc (#(agreeOn W (I ∪ K) γ) : ℝ) * τ ^ #K * τ ^ #I
+        = #(agreeOn W (I ∪ K) γ) * τ ^ #(I ∪ K) := by rw [hpow]; ring
+      _ ≤ #W := hnotV
+      _ ≤ #(agreeOn W I α) * τ ^ #I := hcard
+  exact le_of_mul_le_mul_right hmul (pow_pos hτ #I)
+
+private theorem isDense_univ {M n : ℕ} [NeZero n] {τ : ℝ} (hτ0 : 0 ≤ τ) (hτn : τ ≤ n)
+    (J : Finset (Fin M)) :
+    IsDense τ J (Finset.univ : Finset (Fin M → Fin n)) := by
+  intro I _ _ α
+  have hcard : #(agreeOn (Finset.univ : Finset (Fin M → Fin n)) I α) = n ^ (M - #I) := by
+    have hmem : ∀ f : {i : Fin M // i ∉ I} → Fin n,
+        (fun i ↦ if hi : i ∈ I then α i else f ⟨i, hi⟩) ∈
+          agreeOn (Finset.univ : Finset (Fin M → Fin n)) I α := by
+      intro f
+      simp only [agreeOn, Finset.mem_filter, Finset.mem_univ, true_and]
+      intro i hi; simp [hi]
+    let e : {x : Fin M → Fin n // x ∈ agreeOn Finset.univ I α} ≃ ({i : Fin M // i ∉ I} → Fin n) :=
+      { toFun := fun x i ↦ x.val i.val
+        invFun := fun f ↦ ⟨fun i ↦ if hi : i ∈ I then α i else f ⟨i, hi⟩, hmem f⟩
+        left_inv := fun ⟨x, hx⟩ ↦ by
+          have hx' : ∀ i ∈ I, x i = α i := by
+            simpa only [agreeOn, Finset.mem_filter, Finset.mem_univ, true_and] using hx
+          ext i
+          by_cases hi : i ∈ I
+          · simp [hi, hx' i hi]
+          · simp [hi]
+        right_inv := fun f ↦ by
+          funext ⟨i, hi⟩; simp [hi] }
+    rw [← Fintype.card_coe, Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin]
+    have hcompl : Fintype.card {i : Fin M // i ∉ I} = M - #I := by
+      rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe]
+    rw [hcompl]
+  rw [hcard, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  have hle : #I ≤ M := by simpa using Finset.card_le_univ I
+  calc ((n ^ (M - #I) : ℕ) : ℝ) * τ ^ #I
+      ≤ ((n ^ (M - #I) : ℕ) : ℝ) * (n : ℝ) ^ #I := by
+        gcongr
+    _ = (n : ℝ) ^ (M - #I + #I) := by push_cast; rw [pow_add]
+    _ = ((n ^ M : ℕ) : ℝ) := by rw [Nat.sub_add_cancel hle]; push_cast; rfl
+
 /-- Marginal distribution on `I → α` obtained by projecting the uniform distribution on a
 nonempty finite set `X ⊆ (ι → α)` onto coordinates `I`. -/
 noncomputable def flatProjPMF
     (X : Finset (ι → α)) (hX : X.Nonempty) (I : Finset ι) : PMF (I → α) :=
-  (Cslib.Probability.PMF.uniformOfFinset X hX).map I.restrict
+  (uniformOfFinset X hX).map I.restrict
 
 /-- Min-entropy deficiency `|J| log₂ n - H_∞(p)` of a distribution `p` on `J → α` relative to
 alphabet size `n`. -/
 @[expose]
 noncomputable def minEntropyDeficiency (n : ℕ) (J : Finset ι) (p : PMF (J → α)) : ℝ :=
-  (#J : ℝ) * Real.logb 2 n - Cslib.Probability.PMF.minEntropy p
+  (#J : ℝ) * Real.logb 2 n - minEntropy p
 
 /-- A distribution `p` on `J → α` is `γ`-dense (with respect to alphabet size `n`) if for every
 nonempty coordinate subset `I ⊆ J`, the marginal of `p` on `I` has min-entropy at least
@@ -108,32 +310,32 @@ nonempty coordinate subset `I ⊆ J`, the marginal of `p` on `I` has min-entropy
 def IsGammaDense (n : ℕ) (γ : ℝ) (J : Finset ι) (p : PMF (J → α)) : Prop :=
   ∀ ⦃I : Finset ι⦄ (hIJ : I ⊆ J), I.Nonempty →
     γ * (#I : ℝ) * Real.logb 2 n ≤
-      Cslib.Probability.PMF.minEntropy (p.map fun x (i : I) ↦ x ⟨i.1, hIJ i.2⟩)
+      minEntropy (p.map fun x (i : I) ↦ x ⟨i.val, hIJ i.property⟩)
 
 /-- Pushing a uniform finite-set distribution forward along a map injective on the set yields
 the uniform distribution on its image. -/
 private theorem map_uniformOfFinset_of_injOn {β γ : Type*} [DecidableEq γ]
     {s : Finset β} (hs : s.Nonempty) {f : β → γ} (hinj : Set.InjOn f (s : Set β)) :
-    (Cslib.Probability.PMF.uniformOfFinset s hs).map f =
-      Cslib.Probability.PMF.uniformOfFinset (s.image f) (hs.image f) := by
+    (uniformOfFinset s hs).map f =
+      uniformOfFinset (s.image f) (hs.image f) := by
   classical
   ext y
-  rw [PMF.map_apply, Cslib.Probability.PMF.uniformOfFinset_apply, Finset.card_image_of_injOn hinj]
+  rw [PMF.map_apply, uniformOfFinset_apply, Finset.card_image_of_injOn hinj]
   by_cases hy : y ∈ s.image f
   · obtain ⟨x₀, hx₀, rfl⟩ := Finset.mem_image.mp hy
     rw [tsum_eq_single x₀]
-    · simp [Cslib.Probability.PMF.uniformOfFinset_apply, hx₀, hy]
+    · simp [uniformOfFinset_apply, hx₀, hy]
     · intro x hx
       by_cases hxs : x ∈ s
       · have hne : f x₀ ≠ f x := fun h ↦ hx (hinj hx₀ hxs h).symm
         simp [hne]
-      · simp [Cslib.Probability.PMF.uniformOfFinset_apply, hxs]
+      · simp [uniformOfFinset_apply, hxs]
   · simp only [hy, ↓reduceIte]
     refine tsum_eq_zero_iff.mpr fun x ↦ ?_
     by_cases hxs : x ∈ s
     · have hne : y ≠ f x := fun h ↦ hy (h ▸ Finset.mem_image_of_mem f hxs)
       simp [hne]
-    · simp [Cslib.Probability.PMF.uniformOfFinset_apply, hxs]
+    · simp [uniformOfFinset_apply, hxs]
 
 /-- When `X` is fixed on all coordinates outside `J`, restricting to `J` is injective on `X`. -/
 theorem injOn_restrict_of_fixed_compl {J : Finset ι} {X : Finset (ι → α)}
@@ -150,11 +352,11 @@ min-entropy `log₂ |X|`. -/
 theorem minEntropy_flatProjPMF_of_fixed_compl
     {J : Finset ι} {X : Finset (ι → α)} (hX : X.Nonempty)
     (hfix : ∀ x ∈ X, ∀ y ∈ X, ∀ i ∉ J, x i = y i) :
-    Cslib.Probability.PMF.minEntropy (flatProjPMF X hX J) = Real.logb 2 #X := by
+    minEntropy (flatProjPMF X hX J) = Real.logb 2 #X := by
   classical
   have hinj := injOn_restrict_of_fixed_compl hfix
   rw [flatProjPMF, map_uniformOfFinset_of_injOn hX hinj,
-    Cslib.Probability.PMF.minEntropy_uniformOfFinset, Finset.card_image_of_injOn hinj]
+    minEntropy_uniformOfFinset, Finset.card_image_of_injOn hinj]
 
 /-- Closed-form min-entropy deficiency `|J| log₂ n - log₂ |X|` for a nonempty set `X` fixed
 outside `J`. -/
@@ -173,7 +375,7 @@ theorem minEntropyDeficiency_nonneg [Fintype α] {n : ℕ} (hcard : Fintype.card
   rw [minEntropyDeficiency, sub_nonneg]
   have hc : Fintype.card (J → α) = n ^ #J := by
     simp [Fintype.card_pi, hcard]
-  have hle := Cslib.Probability.PMF.minEntropy_le_logb_card p
+  have hle := minEntropy_le_logb_card p
   by_cases hn : n = 0
   · subst hn
     by_cases hJ : J.Nonempty
@@ -192,7 +394,7 @@ theorem minEntropyDeficiency_nonneg [Fintype α] {n : ℕ} (hcard : Fintype.card
       simpa using hle
     · have hc' : (Fintype.card (J → α) : ℝ) = (n : ℝ) ^ #J := by exact_mod_cast hc
       have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-      rw [hc', ← Real.rpow_natCast, Real.logb_rpow_eq_mul_logb_of_pos hn_pos] at hle
+      rw [hc', ← Real.rpow_natCast, logb_rpow_eq_mul_logb_of_pos hn_pos] at hle
       exact hle
 
 /-- Pointwise mass of `flatProjPMF X hX I` at `α_I : I → α` equals the fraction of `X` agreeing
@@ -203,7 +405,7 @@ theorem flatProjPMF_apply_toReal [DecidableEq α]
       (#(X.filter fun x ↦ I.restrict x = α_I) : ℝ) / #X := by
   classical
   have heq : (flatProjPMF X hX I α_I).toReal =
-      ((Cslib.Probability.PMF.uniformOfFinset X hX).toOuterMeasure
+      ((uniformOfFinset X hX).toOuterMeasure
         {x | I.restrict x = α_I}).toReal := by
     rw [flatProjPMF, PMF.map_apply, PMF.toOuterMeasure_apply]
     congr 1
@@ -212,15 +414,14 @@ theorem flatProjPMF_apply_toReal [DecidableEq α]
     · subst h; simp
     · have h' : I.restrict x ≠ α_I := Ne.symm h
       simp [h, h']
-  rw [heq, Cslib.Probability.PMF.toOuterMeasure_uniformOfFinset_toReal]
-  rfl
+  rw [heq, toOuterMeasure_uniformOfFinset_toReal]
 
-/-- Equivalence between `IsGammaDense` on `flatProjPMF` and `Cslib.Communication.Lifting.IsDense`
+/-- Equivalence between `IsGammaDense` on `flatProjPMF` and `IsDense`
 with threshold `n ^ γ` on `Fin M → Fin n` (`n ≥ 1`). -/
 theorem isGammaDense_flatProjPMF_iff_isDense {M n : ℕ} [NeZero n] {γ : ℝ}
     {J : Finset (Fin M)} {X : Finset (Fin M → Fin n)} (hX : X.Nonempty) :
     IsGammaDense n γ J (flatProjPMF X hX J) ↔
-      Cslib.Communication.Lifting.IsDense ((n : ℝ) ^ γ) J X := by
+      IsDense ((n : ℝ) ^ γ) J X := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (NeZero.pos n)
   have hX_pos : (0 : ℝ) < #X := Nat.cast_pos.mpr (Finset.card_pos.mpr hX)
   have hpow_eq : ∀ k : ℕ,
@@ -237,11 +438,11 @@ theorem isGammaDense_flatProjPMF_iff_isDense {M n : ℕ} [NeZero n] {γ : ℝ}
             rw [hlog, Real.rpow_mul hn_pos.le, Real.rpow_natCast]
   constructor
   · intro hd I hIJ hIne α
-    have hmap : (flatProjPMF X hX J).map (fun x (i : I) ↦ x ⟨i.1, hIJ i.2⟩) =
+    have hmap : (flatProjPMF X hX J).map (fun x (i : I) ↦ x ⟨i.val, hIJ i.property⟩) =
         flatProjPMF X hX I := by
       rw [flatProjPMF, flatProjPMF, PMF.map_comp]; rfl
     have hmin := hd hIJ hIne
-    rw [hmap, Cslib.Probability.PMF.le_minEntropy_iff] at hmin
+    rw [hmap, le_minEntropy_iff] at hmin
     have hpt := hmin (I.restrict α)
     rw [flatProjPMF_apply_toReal, hpow_eq #I, div_le_iff₀ hX_pos] at hpt
     have hfilt : (X.filter fun x ↦ I.restrict x = I.restrict α) =
@@ -249,15 +450,16 @@ theorem isGammaDense_flatProjPMF_iff_isDense {M n : ℕ} [NeZero n] {γ : ℝ}
       ext x; simp [funext_iff, Finset.restrict]
     rw [hfilt] at hpt
     have hτI : (0 : ℝ) < ((n : ℝ) ^ γ) ^ #I := by positivity
+    dsimp only [agreeOn]
     calc (#(X.filter fun x ↦ ∀ i ∈ I, x i = α i) : ℝ) * ((n : ℝ) ^ γ) ^ #I
         ≤ (((n : ℝ) ^ γ) ^ #I)⁻¹ * #X * ((n : ℝ) ^ γ) ^ #I :=
           mul_le_mul_of_nonneg_right hpt hτI.le
       _ = #X := by field_simp
   · intro hd I hIJ hIne
-    have hmap : (flatProjPMF X hX J).map (fun x (i : I) ↦ x ⟨i.1, hIJ i.2⟩) =
+    have hmap : (flatProjPMF X hX J).map (fun x (i : I) ↦ x ⟨i.val, hIJ i.property⟩) =
         flatProjPMF X hX I := by
       rw [flatProjPMF, flatProjPMF, PMF.map_comp]; rfl
-    rw [hmap, Cslib.Probability.PMF.le_minEntropy_iff]
+    rw [hmap, le_minEntropy_iff]
     intro α_I
     rw [flatProjPMF_apply_toReal, hpow_eq #I, div_le_iff₀ hX_pos]
     let α : Fin M → Fin n := fun i ↦ if hi : i ∈ I then α_I ⟨i, hi⟩ else 0
@@ -271,6 +473,7 @@ theorem isGammaDense_flatProjPMF_iff_isDense {M n : ℕ} [NeZero n] {γ : ℝ}
     rw [hfilt]
     have hτI : (0 : ℝ) < ((n : ℝ) ^ γ) ^ #I := by positivity
     have h1 := hd I hIJ hIne α
+    dsimp only [agreeOn] at h1
     calc (#(X.filter fun x ↦ ∀ i ∈ I, x i = α i) : ℝ)
         = (#(X.filter fun x ↦ ∀ i ∈ I, x i = α i) : ℝ) * ((n : ℝ) ^ γ) ^ #I *
             (((n : ℝ) ^ γ) ^ #I)⁻¹ := by field_simp
@@ -288,7 +491,7 @@ theorem flatProjPMF_singleton_le_rpow {M n : ℕ} [NeZero n] {γ : ℝ}
   have hd' := (isGammaDense_flatProjPMF_iff_isDense hX).mp hd
   have h1 := hd' {i} (Finset.singleton_subset_iff.mpr hi) (Finset.singleton_nonempty i)
     (fun _ ↦ σ)
-  simp only [Finset.mem_singleton, forall_eq, Finset.card_singleton, pow_one] at h1
+  simp only [agreeOn, Finset.mem_singleton, forall_eq, Finset.card_singleton, pow_one] at h1
   rw [div_le_iff₀ hX_pos, Real.rpow_neg hn_pos.le]
   have hpos : (0 : ℝ) < (n : ℝ) ^ γ := Real.rpow_pos_of_pos hn_pos γ
   calc (#(X.filter fun x ↦ x i = σ) : ℝ)
@@ -306,7 +509,7 @@ theorem isGammaDense_flatProjPMF_univ {M n : ℕ} [NeZero n] {γ : ℝ} (hγ : �
   have hn1 : (1 : ℝ) ≤ n := Nat.one_le_cast.mpr (NeZero.pos n)
   have hτ : (n : ℝ) ^ γ ≤ n := by
     simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hn1 hγ
-  exact Cslib.Communication.Lifting.isDense_univ (by positivity) hτ J
+  exact isDense_univ (by positivity) hτ J
 
 end Definitions
 
@@ -371,8 +574,8 @@ theorem sum_card_part_eq {ι α : Type*} [DecidableEq ι]
       (fun i : Fin pieces.length ↦ (pieces[i]).part) := by
     intro i _ j _ hij
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · exact List.pairwise_iff_getElem.mp hp.pairwise_disjoint i.1 j.1 i.2 j.2 hlt
-    · exact (List.pairwise_iff_getElem.mp hp.pairwise_disjoint j.1 i.1 j.2 i.2 hgt).symm
+    · exact List.pairwise_iff_getElem.mp hp.pairwise_disjoint i.val j.val i.isLt j.isLt hlt
+    · exact (List.pairwise_iff_getElem.mp hp.pairwise_disjoint j.val i.val j.isLt i.isLt hgt).symm
   rw [← hbi, Finset.card_biUnion hdisj]
 
 /-- Lexicographic key on `(I, α)` maximizing `#I`, then minimizing `∑ i ∈ I, i.val` (preferring
@@ -390,7 +593,7 @@ noncomputable def chooseGreedyStep {M n : ℕ} [NeZero n] (γ : ℝ) (J : Finset
   let τ : ℝ := (n : ℝ) ^ γ
   let C : Finset (Finset (Fin M) × (Fin M → Fin n)) :=
     (J.powerset ×ˢ Finset.univ).filter fun p ↦
-      Cslib.Communication.Lifting.Violates τ W p.1 p.2
+      Violates τ W p.1 p.2
   by_cases hC : C.Nonempty
   · let minKey := (C.image greedyKey).min' (hC.image greedyKey)
     have hex : ∃ p ∈ C, greedyKey p = minKey :=
@@ -401,12 +604,12 @@ noncomputable def chooseGreedyStep {M n : ℕ} [NeZero n] (γ : ℝ) (J : Finset
 private theorem chooseGreedyStep_spec {M n : ℕ} [NeZero n] (γ : ℝ) (J : Finset (Fin M))
     {W : Finset (Fin M → Fin n)} (hW : W.Nonempty) :
     let p := chooseGreedyStep γ J W
-    let P := Cslib.Communication.Lifting.agreeOn W p.1 p.2
+    let P := agreeOn W p.1 p.2
     p.1 ⊆ J ∧ P.Nonempty ∧ P ⊆ W ∧
       (∀ x ∈ P, ∀ i ∈ p.1, x i = p.2 i) ∧
-      Cslib.Communication.Lifting.IsDense ((n : ℝ) ^ γ) (J \ p.1) P ∧
+      IsDense ((n : ℝ) ^ γ) (J \ p.1) P ∧
       (#W : ℝ) ≤ #P * ((n : ℝ) ^ γ) ^ #p.1 ∧
-      (∀ I' ⊆ J, ∀ α', Cslib.Communication.Lifting.Violates ((n : ℝ) ^ γ) W I' α' →
+      (∀ I' ⊆ J, ∀ α', Violates ((n : ℝ) ^ γ) W I' α' →
         #I' ≤ #p.1) := by
   classical
   have hτ : (0 : ℝ) < (n : ℝ) ^ γ :=
@@ -414,7 +617,7 @@ private theorem chooseGreedyStep_spec {M n : ℕ} [NeZero n] (γ : ℝ) (J : Fin
   set τ : ℝ := (n : ℝ) ^ γ
   set C : Finset (Finset (Fin M) × (Fin M → Fin n)) :=
     (J.powerset ×ˢ Finset.univ).filter fun p ↦
-      Cslib.Communication.Lifting.Violates τ W p.1 p.2
+      Violates τ W p.1 p.2
   dsimp only [chooseGreedyStep]
   split_ifs with hC
   · set minKey := (C.image greedyKey).min' (hC.image greedyKey)
@@ -422,9 +625,9 @@ private theorem chooseGreedyStep_spec {M n : ℕ} [NeZero n] (γ : ℝ) (J : Fin
       Finset.mem_image.mp (Finset.min'_mem (C.image greedyKey) (hC.image greedyKey))
     obtain ⟨hpC, hpKey⟩ := hex.choose_spec
     have hpC' : hex.choose.1 ⊆ J ∧
-        Cslib.Communication.Lifting.Violates τ W hex.choose.1 hex.choose.2 := by
+        Violates τ W hex.choose.1 hex.choose.2 := by
       simpa [C] using hpC
-    have hmax : ∀ I' ⊆ J, ∀ α', Cslib.Communication.Lifting.Violates τ W I' α' →
+    have hmax : ∀ I' ⊆ J, ∀ α', Violates τ W I' α' →
         #I' ≤ #hex.choose.1 := by
       intro I' hI' α' hv
       have hmem : (I', α') ∈ C := by simp [C, hI', hv]
@@ -438,30 +641,30 @@ private theorem chooseGreedyStep_spec {M n : ℕ} [NeZero n] (γ : ℝ) (J : Fin
       have hc2 : #I' ≤ M := by simpa using Finset.card_le_univ I'
       omega
     have hcard : (#W : ℝ) ≤
-        #(Cslib.Communication.Lifting.agreeOn W hex.choose.1 hex.choose.2) *
+        #(agreeOn W hex.choose.1 hex.choose.2) *
           τ ^ #hex.choose.1 := hpC'.2.le
     refine ⟨hpC'.1,
-      Cslib.Communication.Lifting.agreeOn_nonempty_of_card_le hW hcard,
+      agreeOn_nonempty_of_card_le hW hcard,
       Finset.filter_subset _ _,
       fun x hx ↦ (Finset.mem_filter.mp hx).2,
-      Cslib.Communication.Lifting.isDense_agreeOn hτ hcard hmax hpC'.1 (fun _ ↦ hpC'.2),
+      isDense_agreeOn hτ hcard hmax hpC'.1 (fun _ ↦ hpC'.2),
       hcard, hmax⟩
-  · have hmax : ∀ I' ⊆ J, ∀ α', Cslib.Communication.Lifting.Violates τ W I' α' →
+  · have hmax : ∀ I' ⊆ J, ∀ α', Violates τ W I' α' →
         #I' ≤ #(∅ : Finset (Fin M)) := by
       intro I' hI' α' hv
       have hmem : (I', α') ∈ (J.powerset ×ˢ Finset.univ).filter
-          (fun p ↦ Cslib.Communication.Lifting.Violates ((n : ℝ) ^ γ) W p.1 p.2) := by
+          (fun p ↦ Violates ((n : ℝ) ^ γ) W p.1 p.2) := by
         exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr hI',
           Finset.mem_univ _⟩, hv⟩
       exact absurd ⟨(I', α'), hmem⟩ hC
     have hcard : (#W : ℝ) ≤
-        #(Cslib.Communication.Lifting.agreeOn W ∅ (fun _ ↦ 0)) * τ ^ #(∅ : Finset (Fin M)) := by
-      simp [Cslib.Communication.Lifting.agreeOn]
+        #(agreeOn W ∅ (fun _ ↦ 0)) * τ ^ #(∅ : Finset (Fin M)) := by
+      simp [agreeOn]
     refine ⟨Finset.empty_subset _,
-      by simpa [Cslib.Communication.Lifting.agreeOn] using hW,
+      by simpa [agreeOn] using hW,
       Finset.filter_subset _ _,
       by simp,
-      Cslib.Communication.Lifting.isDense_agreeOn hτ hcard hmax (Finset.empty_subset _) (by simp),
+      isDense_agreeOn hτ hcard hmax (Finset.empty_subset _) (by simp),
       hcard, hmax⟩
 
 /-- Auxiliary recursive construction of the greedy density-restoring partition on
@@ -473,7 +676,7 @@ noncomputable def greedyDensityAux {M n : ℕ} [NeZero n] (γ : ℝ) (J : Finset
     classical
     by_cases hW : W.Nonempty
     · let step := chooseGreedyStep γ J W
-      let P := Cslib.Communication.Lifting.agreeOn W step.1 step.2
+      let P := agreeOn W step.1 step.2
       have hspec := chooseGreedyStep_spec γ J hW
       have hlt : #(W \ P) < #W :=
         Finset.card_lt_card (Finset.sdiff_ssubset hspec.2.2.1 hspec.2.1)
@@ -520,7 +723,7 @@ private theorem greedyAuxInv_greedyDensityAux {M n : ℕ} [NeZero n] (γ : ℝ)
     by_cases hW : W.Nonempty
     · have hspec := chooseGreedyStep_spec γ J hW
       set step := chooseGreedyStep γ J W
-      set P := Cslib.Communication.Lifting.agreeOn W step.1 step.2
+      set P := agreeOn W step.1 step.2
       have hPne : P.Nonempty := hspec.2.1
       have hPW : P ⊆ W := hspec.2.2.1
       have hlt : #(W \ P) < #W := Finset.card_lt_card (Finset.sdiff_ssubset hPW hPne)
@@ -576,7 +779,7 @@ private theorem greedyAuxInv_greedyDensityAux {M n : ℕ} [NeZero n] (γ : ℝ)
             ∑ m : Fin L'.length with j ≤ m, #((L'[m]).part) := by
           rw [Finset.sum_filter, Fin.sum_univ_succ, Finset.sum_filter]
           have h0 : ¬ j.succ ≤ (0 : Fin (L'.length + 1)) :=
-            Nat.not_succ_le_zero j.1
+            Nat.not_succ_le_zero j.val
           simp [h0, Fin.succ_le_succ_iff]
         change ((∑ m : Fin (L'.length + 1) with j.succ ≤ m,
             #(((headPiece :: L')[m]).part) : ℕ) : ℝ) ≤
@@ -640,7 +843,7 @@ theorem isDensityRestoringPartition_greedyDensityPartition {M n : ℕ} [NeZero n
   have hlog_pow : Real.logb 2 (((n : ℝ) ^ γ) ^ #(L[i]).coords) =
       γ * #(L[i]).coords * Real.logb 2 n := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hn_pos.le,
-      Real.logb_rpow_eq_mul_logb_of_pos hn_pos]
+      logb_rpow_eq_mul_logb_of_pos hn_pos]
   rw [Real.logb_div htail_pos.ne' hτ_pos.ne', hlog_pow] at hlog_le
   have hring : ((#J : ℝ) - #(L[i]).coords) * Real.logb 2 n =
       (#J : ℝ) * Real.logb 2 n - (1 - γ) * Real.logb 2 n * #(L[i]).coords -
@@ -681,12 +884,12 @@ theorem greedyDensityPartition_empty {M n : ℕ} [NeZero n] (γ : ℝ) (J : Fins
 `(∅, fun _ ↦ 0)`. -/
 theorem chooseGreedyStep_eq_empty_of_not_violates {M n : ℕ} [NeZero n] (γ : ℝ)
     (J : Finset (Fin M)) (W : Finset (Fin M → Fin n))
-    (hno : ∀ I ⊆ J, ∀ α, ¬ Cslib.Communication.Lifting.Violates ((n : ℝ) ^ γ) W I α) :
+    (hno : ∀ I ⊆ J, ∀ α, ¬ Violates ((n : ℝ) ^ γ) W I α) :
     chooseGreedyStep γ J W = (∅, fun _ ↦ 0) := by
   dsimp only [chooseGreedyStep]
   split_ifs with hC
   · obtain ⟨p, hp⟩ := hC
-    have hp' : p.1 ⊆ J ∧ Cslib.Communication.Lifting.Violates ((n : ℝ) ^ γ) W p.1 p.2 := by
+    have hp' : p.1 ⊆ J ∧ Violates ((n : ℝ) ^ γ) W p.1 p.2 := by
       simpa using hp
     exact absurd hp'.2 (hno p.1 hp'.1 p.2)
   · rfl
@@ -695,7 +898,7 @@ theorem chooseGreedyStep_eq_empty_of_not_violates {M n : ℕ} [NeZero n] (γ : �
 the single unsplit piece `[⟨∅, fun _ ↦ 0, W⟩]`. -/
 theorem greedyDensityPartition_eq_singleton_of_not_violates {M n : ℕ} [NeZero n] (γ : ℝ)
     (J : Finset (Fin M)) {W : Finset (Fin M → Fin n)} (hW : W.Nonempty)
-    (hno : ∀ I ⊆ J, ∀ α, ¬ Cslib.Communication.Lifting.Violates ((n : ℝ) ^ γ) W I α) :
+    (hno : ∀ I ⊆ J, ∀ α, ¬ Violates ((n : ℝ) ^ γ) W I α) :
     greedyDensityPartition γ J W = [⟨∅, fun _ ↦ 0, W⟩] := by
   have hstep := chooseGreedyStep_eq_empty_of_not_violates γ J W hno
   obtain ⟨m, hm⟩ : ∃ m, #W = m + 1 := ⟨#W - 1, by have := Finset.card_pos.mpr hW; omega⟩
@@ -704,16 +907,16 @@ theorem greedyDensityPartition_eq_singleton_of_not_violates {M n : ℕ} [NeZero 
     rintro _ hk rfl
     dsimp only [greedyDensityAux]
     simp only [hW, ↓reduceDIte]
-    have hag : Cslib.Communication.Lifting.agreeOn W
+    have hag : agreeOn W
         (chooseGreedyStep γ J W).1 (chooseGreedyStep γ J W).2 = W := by
       rw [hstep]
-      simp [Cslib.Communication.Lifting.agreeOn]
-    have hsdiff : W \ Cslib.Communication.Lifting.agreeOn W
+      simp [agreeOn]
+    have hsdiff : W \ agreeOn W
         (chooseGreedyStep γ J W).1 (chooseGreedyStep γ J W).2 = ∅ := by
       rw [hag]
       exact Finset.sdiff_self W
     congr 1
-    · ext <;> simp [hstep, Cslib.Communication.Lifting.agreeOn]
+    · ext <;> simp [hstep, agreeOn]
     · generalize_proofs hle
       revert hle
       rw [hsdiff]
@@ -807,7 +1010,7 @@ private theorem sum_mul_neg_log_tail_le_ent :
         (∑ j : Fin (m + 1) with k.succ ≤ j, p j) = ∑ j : Fin m with k ≤ j, p j.succ := by
       intro k
       rw [Finset.sum_filter, Fin.sum_univ_succ, Finset.sum_filter]
-      have h0 : ¬ k.succ ≤ (0 : Fin (m + 1)) := Nat.not_succ_le_zero k.1
+      have h0 : ¬ k.succ ≤ (0 : Fin (m + 1)) := Nat.not_succ_le_zero k.val
       simp [h0, Fin.succ_le_succ_iff]
     simp only [h0_sum, hsucc_sum]
     have ih := sum_mul_neg_log_tail_le_ent (fun k : Fin m ↦ p k.succ) (fun k ↦ hp k.succ)

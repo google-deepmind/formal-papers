@@ -310,11 +310,11 @@ private theorem exists_away_lift_finset {A : Type u} [CommRing A]
         IsLocalization.mk' (Localization (nonZeroDivisors A)) p.1 p.2 = x :=
     IsLocalization.mk'_surjective (nonZeroDivisors A) x
   choose rep hrep using hex
-  let s : A := ∏ x ∈ S, (rep x).2.1
-  have hs : s ∈ nonZeroDivisors A := Submonoid.prod_mem _ fun x _ ↦ (rep x).2.2
+  let s : A := ∏ x ∈ S, (rep x).2.val
+  have hs : s ∈ nonZeroDivisors A := Submonoid.prod_mem _ fun x _ ↦ (rep x).2.property
   refine ⟨s, hs, fun x hx ↦ ?_⟩
-  let s' : A := ∏ y ∈ S.erase x, (rep y).2.1
-  have hs_eq : (rep x).2.1 * s' = s := Finset.mul_prod_erase S (fun y ↦ (rep y).2.1) hx
+  let s' : A := ∏ y ∈ S.erase x, (rep y).2.val
+  have hs_eq : (rep x).2.val * s' = s := Finset.mul_prod_erase S (fun y ↦ (rep y).2.val) hx
   refine ⟨IsLocalization.mk' (M := Submonoid.powers s) (Localization.Away s)
     ((rep x).1 * s') ⟨s, 1, pow_one s⟩, ?_⟩
   rw [IsLocalization.map_mk']
@@ -336,7 +336,7 @@ private theorem localizationAway_to_fractionRing_injective {A : Type u} [CommRin
   obtain ⟨⟨a₂, t₂⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers s) y
   rw [IsLocalization.map_mk', IsLocalization.map_mk', IsLocalization.mk'_eq_iff_eq] at hxy
   simp only [RingHom.id_apply] at hxy
-  have heq : t₂.1 * a₁ = t₁.1 * a₂ :=
+  have heq : t₂.val * a₁ = t₁.val * a₂ :=
     IsFractionRing.injective A (Localization (nonZeroDivisors A)) hxy
   exact (IsLocalization.mk'_eq_iff_eq).mpr (congrArg (algebraMap A (Localization.Away s)) heq)
 
@@ -716,7 +716,7 @@ theorem exists_away_factorization_of_fractionRing {A R : Type u} [CommRing A] [I
         (Submonoid.powers (Ideal.Quotient.mk (Ideal.span (Set.range q_b)) Δ_b))
         (S := Localization.Away (Ideal.Quotient.mk (Ideal.span (Set.range q_b)) Δ_b))
         (by rintro _ ⟨k, rfl⟩; exact hΔ_unit.pow k)).symm
-      exact Algebra.Smooth.of_equiv (AlgEquiv.ofRingEquiv (f := eLoc.toRingEquiv) fun a ↦ by
+      exact Algebra.Smooth.of_equiv (AlgEquiv.ofCommutes eLoc.toRingEquiv fun a ↦ by
         change eLoc (algebraMap Cb _ (algebraMap Ab Cb a)) = algebraMap Ab Cb a
         exact eLoc.commutes (algebraMap Ab Cb a))
     have : Algebra.Smooth A Ab := Algebra.Smooth.of_isLocalization_Away b
@@ -840,7 +840,7 @@ private theorem hasSmoothFactorization_of_ringEquiv {A R A' R' : Type u} [CommRi
     let : Algebra A A' := eA.toRingHom.toAlgebra
     have : IsScalarTower A A' B' := .of_algebraMap_eq fun _ ↦ rfl
     have : Algebra.FinitePresentation A A' := by
-      let e : A ≃ₐ[A] A' := AlgEquiv.ofRingEquiv (f := eA) fun _ ↦ rfl
+      let e : A ≃ₐ[A] A' := AlgEquiv.ofCommutes eA fun _ ↦ rfl
       exact Algebra.FinitePresentation.equiv e
     exact Algebra.FinitePresentation.trans A A' B'
   let φ : B' →ₐ[A] R :=
@@ -854,7 +854,7 @@ private theorem hasSmoothFactorization_of_ringEquiv {A R A' R' : Type u} [CommRi
     let : Algebra A' A := eA.symm.toRingHom.toAlgebra
     have : IsScalarTower A' A C := .of_algebraMap_eq fun _ ↦ rfl
     have : Algebra.Smooth A' A :=
-      Algebra.Smooth.of_equiv (AlgEquiv.ofRingEquiv (f := eA.symm) fun _ ↦ rfl)
+      Algebra.Smooth.of_equiv (AlgEquiv.ofCommutes eA.symm fun _ ↦ rfl)
     exact Algebra.Smooth.comp A' A C
   let g' : B' →ₐ[A'] C :=
     { toRingHom := g.toRingHom
@@ -1059,7 +1059,7 @@ theorem hasSmoothFactorization_of_field_case (bound : Option ℕ)
             intro hle
             obtain ⟨q, hqS, hqp⟩ := exists_le_of_sInf_le_prime hS_fin hle
             exact hqS.2 (le_antisymm hqp (hp_min.2 hqS.1.1 hqp))
-          obtain ⟨b, hbS, hbp⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+          obtain ⟨b, hbS, hbp⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
           have hb_ne : b ≠ 0 := fun h0 ↦ hbp (h0 ▸ p.zero_mem)
           have hba_zero : ∀ a ∈ p, b * a = 0 := by
             intro a ha
@@ -1107,7 +1107,7 @@ theorem hasSmoothFactorization_of_field_case (bound : Option ℕ)
           obtain ⟨eR_loc⟩ := quotient_localizationAway_equiv_of_vanish (A := R') bot_le
             (Ideal.Quotient.mk (⊥ : Ideal R') (algebraMap A' R' b)) hvanR
           let eA_bot : A' ≃ₐ[A'] A' ⧸ (⊥ : Ideal A') :=
-            AlgEquiv.ofRingEquiv (f := (RingEquiv.quotientBot A').symm) (fun _ ↦ rfl)
+            AlgEquiv.ofCommutes (RingEquiv.quotientBot A').symm fun _ ↦ rfl
           let eA_Ab : Localization.Away bbar ≃ₐ[A'] Localization.Away b :=
             eA_loc.trans (IsLocalization.algEquivOfAlgEquiv
               (M := Submonoid.powers (Ideal.Quotient.mk (⊥ : Ideal A') b))
@@ -1116,7 +1116,7 @@ theorem hasSmoothFactorization_of_field_case (bound : Option ℕ)
                 rw [Submonoid.map_powers]
                 exact congrArg Submonoid.powers (eA_bot.symm_apply_apply b)))
           let eR_bot : R' ≃ₐ[R'] R' ⧸ (⊥ : Ideal R') :=
-            AlgEquiv.ofRingEquiv (f := (RingEquiv.quotientBot R').symm) (fun _ ↦ rfl)
+            AlgEquiv.ofCommutes (RingEquiv.quotientBot R').symm fun _ ↦ rfl
           let eR_Rb : Localization.Away rbbar ≃ₐ[R'] Localization.Away (algebraMap A' R' b) :=
             eR_loc.trans (IsLocalization.algEquivOfAlgEquiv
               (M := Submonoid.powers (Ideal.Quotient.mk (⊥ : Ideal R') (algebraMap A' R' b)))

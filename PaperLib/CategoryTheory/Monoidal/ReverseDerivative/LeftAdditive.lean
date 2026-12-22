@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import Mathlib.CategoryTheory.Preadditive.Basic
 
 /-!
 # Cartesian Left-Additive Categories, Additive Group Structure, and Iterated Cartesian Powers
@@ -15,14 +16,17 @@ projections `- ≫ fst Q R`, `- ≫ snd Q R` are additive monoid homomorphisms, 
 preadditivity (`(f + g) ≫ h = f ≫ h + g ≫ h` need not hold when `h` is nonlinear). We also provide
 a diamond-free additive inverse extension `CartesianLeftAdditiveGroupCategory` whose induced
 `AddCommGroup (P ⟶ Q)` instance has `.toAddCommMonoid` definitionally equal to
-`CartesianLeftAdditiveCategory.homMonoid P Q`, together with Cartesian injection maps `inlCart`,
-`inrCart` and right-associated iterated Cartesian powers `objPow`, `homPow`, and `powProj`.
+`CartesianLeftAdditiveCategory.homMonoid P Q`, together with `ofPreadditive`, Cartesian injection
+maps `inlCart`, `inrCart`, and right-associated iterated Cartesian powers `objPow`, `homPow`, and
+`powProj`.
 
 ## Main declarations
 
 * `CategoryTheory.CartesianLeftAdditiveCategory`: Cartesian monoidal categories whose hom-sets carry
   `AddCommMonoid` structures compatible with precomposition (`comp_add`, `comp_zero`) and product
   projections (`add_fst`, `zero_fst`, `add_snd`, `zero_snd`).
+* `CategoryTheory.CartesianLeftAdditiveCategory.ofPreadditive`: canonical
+  `CartesianLeftAdditiveCategory` structure on any preadditive Cartesian monoidal category.
 * `CategoryTheory.lift_add`, `CategoryTheory.lift_zero`, `CategoryTheory.tensorHom_add`,
   `CategoryTheory.tensorHom_zero`, `CategoryTheory.eq_zero_of_toUnit`: additivity of pairing and
   Cartesian product maps, and vanishing of morphisms into the terminal unit `𝟙_ C`.
@@ -38,9 +42,14 @@ a diamond-free additive inverse extension `CartesianLeftAdditiveGroupCategory` w
   object and morphism powers normalized so `objPow A 1 = A` and `objPow A 2 = A ⊗ A` definitionally,
   together with functoriality and head-projection naturality (`homPow_id`, `homPow_comp`,
   `homPow_powProj`).
+
+## References
+
+* Dan Shiebler, *Generalized Optimization: A First Step Towards Category Theoretic Learning
+  Theory*, arXiv:2109.10262 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe v u
 
@@ -85,6 +94,19 @@ attribute [reassoc (attr := simp)] CartesianLeftAdditiveCategory.zero_snd
 export CartesianLeftAdditiveCategory (comp_add comp_add_assoc comp_zero comp_zero_assoc
   add_fst add_fst_assoc zero_fst zero_fst_assoc add_snd add_snd_assoc zero_snd zero_snd_assoc)
 
+/-- Every preadditive Cartesian monoidal category is canonically Cartesian left-additive. -/
+@[expose, instance_reducible]
+def CartesianLeftAdditiveCategory.ofPreadditive
+    (C : Type u) [Category.{v} C] [CartesianMonoidalCategory C] [Preadditive C] :
+    CartesianLeftAdditiveCategory C where
+  homMonoid _ _ := inferInstance
+  comp_add _ _ _ := Preadditive.comp_add _ _ _ _ _ _
+  comp_zero _ := Limits.comp_zero
+  add_fst _ _ := Preadditive.add_comp _ _ _ _ _ _
+  zero_fst := Limits.zero_comp
+  add_snd _ _ := Preadditive.add_comp _ _ _ _ _ _
+  zero_snd := Limits.zero_comp
+
 section LeftAdditive
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
@@ -107,6 +129,16 @@ theorem tensorHom_add {P₁ Q₁ P₂ Q₂ : C} (f₁ f₂ : P₁ ⟶ Q₁) (g�
     (f₁ + f₂) ⊗ₘ (g₁ + g₂) = (f₁ ⊗ₘ g₁) + (f₂ ⊗ₘ g₂) := by
   ext <;> simp
 
+/-- Left-component addition formula for `⊗ₘ` in a Cartesian left-additive category. -/
+theorem tensorHom_add_left {P₁ Q₁ P₂ Q₂ : C} (f₁ f₂ : P₁ ⟶ Q₁) (g : P₂ ⟶ Q₂) :
+    (f₁ + f₂) ⊗ₘ g = (f₁ ⊗ₘ g) + (f₂ ⊗ₘ 0) := by
+  simpa using tensorHom_add f₁ f₂ g 0
+
+/-- Right-component addition formula for `⊗ₘ` in a Cartesian left-additive category. -/
+theorem tensorHom_add_right {P₁ Q₁ P₂ Q₂ : C} (f : P₁ ⟶ Q₁) (g₁ g₂ : P₂ ⟶ Q₂) :
+    f ⊗ₘ (g₁ + g₂) = (f ⊗ₘ g₁) + (0 ⊗ₘ g₂) := by
+  simpa using tensorHom_add f 0 g₁ g₂
+
 /-- The Cartesian product of two zero morphisms is the zero morphism. -/
 @[simp]
 theorem tensorHom_zero {P₁ Q₁ P₂ Q₂ : C} : (0 : P₁ ⟶ Q₁) ⊗ₘ (0 : P₂ ⟶ Q₂) = 0 := by
@@ -123,10 +155,12 @@ theorem toUnit_eq_zero (P : C) : toUnit P = 0 :=
 /-! ### 2. Cartesian injection morphisms -/
 
 /-- The first Cartesian injection `⟨𝟙 A, 0⟩ : A ⟶ A ⊗ B`. -/
+@[expose]
 def inlCart (A B : C) : A ⟶ A ⊗ B :=
   lift (𝟙 A) 0
 
 /-- The second Cartesian injection `⟨0, 𝟙 B⟩ : B ⟶ A ⊗ B`. -/
+@[expose]
 def inrCart (A B : C) : B ⟶ A ⊗ B :=
   lift 0 (𝟙 B)
 
@@ -152,6 +186,38 @@ theorem inrCart_fst (A B : C) : inrCart A B ≫ fst A B = 0 := by
 theorem inrCart_snd (A B : C) : inrCart A B ≫ snd A B = 𝟙 B := by
   simp [inrCart_def]
 
+/-- Postcomposing a morphism `f : X ⟶ A` with `inlCart A B` gives `lift f 0`. -/
+@[reassoc]
+theorem comp_inlCart {X A : C} (f : X ⟶ A) (B : C) : f ≫ inlCart A B = lift f 0 := by
+  rw [inlCart_def, comp_lift, Category.comp_id, comp_zero]
+
+/-- Postcomposing a morphism `g : X ⟶ B` with `inrCart A B` gives `lift 0 g`. -/
+@[reassoc]
+theorem comp_inrCart (A : C) {X B : C} (g : X ⟶ B) : g ≫ inrCart A B = lift 0 g := by
+  rw [inrCart_def, comp_lift, comp_zero, Category.comp_id]
+
+/-- First injection `inlCart` preserves addition under postcomposition. -/
+@[reassoc, simp]
+theorem add_inlCart {X A B : C} (f₁ f₂ : X ⟶ A) :
+    (f₁ + f₂) ≫ inlCart A B = f₁ ≫ inlCart A B + f₂ ≫ inlCart A B := by
+  ext <;> simp
+
+/-- First injection `inlCart` preserves zero under postcomposition. -/
+@[reassoc, simp]
+theorem zero_inlCart (X A B : C) : (0 : X ⟶ A) ≫ inlCart A B = 0 := by
+  ext <;> simp
+
+/-- Second injection `inrCart` preserves addition under postcomposition. -/
+@[reassoc, simp]
+theorem add_inrCart {X A B : C} (g₁ g₂ : X ⟶ B) :
+    (g₁ + g₂) ≫ inrCart A B = g₁ ≫ inrCart A B + g₂ ≫ inrCart A B := by
+  ext <;> simp
+
+/-- Second injection `inrCart` preserves zero under postcomposition. -/
+@[reassoc, simp]
+theorem zero_inrCart (X A B : C) : (0 : X ⟶ B) ≫ inrCart A B = 0 := by
+  ext <;> simp
+
 /-- The projections and Cartesian injections resolve the identity on `A ⊗ B`. -/
 @[reassoc, simp]
 theorem fst_inlCart_add_snd_inrCart (A B : C) :
@@ -163,6 +229,12 @@ theorem fst_inlCart_add_snd_inrCart (A B : C) :
 theorem comp_inlCart_add_comp_inrCart {X A B : C} (f : X ⟶ A) (g : X ⟶ B) :
     f ≫ inlCart A B + g ≫ inrCart A B = lift f g := by
   ext <;> simp
+
+/-- Every morphism `f : X ⟶ A ⊗ B` decomposes as
+`(f ≫ fst A B) ≫ inlCart A B + (f ≫ snd A B) ≫ inrCart A B`. -/
+theorem comp_fst_inlCart_add_comp_snd_inrCart {X A B : C} (f : X ⟶ A ⊗ B) :
+    (f ≫ fst A B) ≫ inlCart A B + (f ≫ snd A B) ≫ inrCart A B = f := by
+  rw [comp_inlCart_add_comp_inrCart, lift_comp_fst_snd]
 
 end LeftAdditive
 
@@ -220,7 +292,7 @@ instance CartesianLeftAdditiveGroupCategory.homAddCommGroup
 /-- Construct `CartesianLeftAdditiveGroupCategory C` on a concrete category whose morphism spaces
 already carry `AddCommGroup` instances compatible with
 `CartesianLeftAdditiveCategory.homMonoid`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def CartesianLeftAdditiveGroupCategory.ofHomAddCommGroup
     {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
     [CartesianLeftAdditiveCategory C]
@@ -254,7 +326,7 @@ def CartesianLeftAdditiveGroupCategory.ofHomAddCommGroup
 
 /-- Construct `CartesianLeftAdditiveGroupCategory C` solely from a negation operation satisfying
 `neg f + f = 0`, defining subtraction by `f + neg g` and `ℤ`-action via `zsmulRec`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def CartesianLeftAdditiveGroupCategory.ofNeg
     {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
     [CartesianLeftAdditiveCategory C]
@@ -342,6 +414,7 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
 /-- Right-associated `k`-fold Cartesian power `A^k` of an object `A`, normalized so that
 `objPow A 0 = 𝟙_ C`, `objPow A 1 = A`, and `objPow A 2 = A ⊗ A` definitionally. -/
+@[expose]
 def objPow (A : C) : ℕ → C
   | 0 => 𝟙_ C
   | 1 => A
@@ -371,6 +444,7 @@ theorem objPow_succ_succ (A : C) (k : ℕ) : objPow A (k + 2) = A ⊗ objPow A (
 
 /-- Right-associated `k`-fold Cartesian power `f^k : objPow A k ⟶ objPow B k` of a morphism
 `f : A ⟶ B`. -/
+@[expose]
 def homPow {A B : C} (f : A ⟶ B) : (k : ℕ) → (objPow A k ⟶ objPow B k)
   | 0 => 𝟙 (𝟙_ C)
   | 1 => f
@@ -431,6 +505,7 @@ theorem inv_homPow {A B : C} (f : A ⟶ B) [IsIso f] (k : ℕ) :
 
 /-- Canonical head projection `objPow A (k + 1) ⟶ A`, equal to `𝟙 A` at `k = 0` and
 `fst A (objPow A (k + 1))` at `k + 1`. -/
+@[expose]
 def powProj (A : C) : (k : ℕ) → (objPow A (k + 1) ⟶ A)
   | 0 => 𝟙 A
   | k + 1 => fst A (objPow A (k + 1))

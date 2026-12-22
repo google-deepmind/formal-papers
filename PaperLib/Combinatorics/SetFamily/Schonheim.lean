@@ -32,6 +32,12 @@ and `k = |V| - 1` at strength `t = 2`.
 - `Finset.exists_nontrivial_schonheim_coveringDesign`,
   `Finset.exists_nontrivial_not_schonheim_coveringDesign`: concrete `[Nontrivial]` sharpness and
   non-covering witnesses on `Fin 4`.
+
+## References
+
+* Jessica Bariffi, Antonia Wachter-Zeh, Eitan Yaakobi, *Sequence Reconstruction over Coloring
+  Channels for Protein Identification*, arXiv:2508.02229 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

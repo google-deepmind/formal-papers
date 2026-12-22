@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.InformationTheory.Entropy.Conditional
+public import PaperLib.InformationTheory.Entropy.Finite.BinaryEntropy
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 import TauCeti.Data.Matrix.Scaling.Basic
@@ -70,6 +71,11 @@ Markov-chain entropy inequality (`InformationTheory.entropy_ineq_markov_binary`)
 * **Binary Markov-chain entropy inequality (`InformationTheory`)**:
   * `InformationTheory.entropy_ineq_markov_binary`,
     `InformationTheory.entropy_ineq_markov_binary_of_pos`.
+
+## References
+
+* Simone Costa, *An Improved Upper Bound for Recovering Pairs*, arXiv:2610.03851 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,32 +93,31 @@ section BaseTwoEntropy
 
 variable {Ω α β γ : Type*}
 
-/-- Base-2 binary entropy $h_2(p) = h_{\mathrm{bin}}(p) / \ln 2$. -/
-def binEntropyTwo (p : ℝ) : ℝ := Real.binEntropy p / Real.log 2
+/-- Base-2 binary entropy $h_2(p) = h_{\mathrm{bin}}(p) / \ln 2$, coinciding with
+`InformationTheory.realBinaryEntropyBits`. -/
+abbrev binEntropyTwo : ℝ → ℝ := realBinaryEntropyBits
 
 /-- Definitional unfolding of `binEntropyTwo`. -/
 theorem binEntropyTwo_def (p : ℝ) : binEntropyTwo p = Real.binEntropy p / Real.log 2 := by rfl
 
 /-- `binEntropyTwo 0 = 0`. -/
-@[simp]
-theorem binEntropyTwo_zero : binEntropyTwo 0 = 0 := by simp [binEntropyTwo_def]
+theorem binEntropyTwo_zero : binEntropyTwo 0 = 0 := realBinaryEntropyBits_zero
 
 /-- `binEntropyTwo 1 = 0`. -/
-@[simp]
-theorem binEntropyTwo_one : binEntropyTwo 1 = 0 := by simp [binEntropyTwo_def]
+theorem binEntropyTwo_one : binEntropyTwo 1 = 0 := realBinaryEntropyBits_one
 
 /-- `binEntropyTwo 2⁻¹ = 1`. -/
 @[simp]
 theorem binEntropyTwo_two_inv : binEntropyTwo 2⁻¹ = 1 := by
-  rw [binEntropyTwo_def, Real.binEntropy_two_inv, div_self (Real.log_pos one_lt_two).ne']
+  simpa only [one_div] using realBinaryEntropyBits_half
 
 /-- Reflection symmetry `binEntropyTwo (1 - p) = binEntropyTwo p`. -/
-theorem binEntropyTwo_symm (p : ℝ) : binEntropyTwo (1 - p) = binEntropyTwo p := by
-  rw [binEntropyTwo_def, binEntropyTwo_def, Real.binEntropy_one_sub]
+theorem binEntropyTwo_symm (p : ℝ) : binEntropyTwo (1 - p) = binEntropyTwo p :=
+  realBinaryEntropyBits_one_sub p
 
 /-- Base-2 binary entropy is nonnegative on `[0, 1]`. -/
 theorem binEntropyTwo_nonneg {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) : 0 ≤ binEntropyTwo p :=
-  div_nonneg (Real.binEntropy_nonneg hp₀ hp₁) (Real.log_pos one_lt_two).le
+  realBinaryEntropyBits_nonneg hp₀ hp₁
 
 /-- Explicit base-2 logarithm formula for `binEntropyTwo p` on `(0, 1)`. -/
 theorem binEntropyTwo_eq_neg_mul_logb {p : ℝ} (hp : p ∈ Set.Ioo 0 1) :
@@ -128,24 +133,15 @@ theorem binEntropyTwo_eq_neg_mul_logb {p : ℝ} (hp : p ∈ Set.Ioo 0 1) :
 
 /-- Continuity of `binEntropyTwo` on `[0, 1]`. -/
 theorem continuousOn_binEntropyTwo : ContinuousOn binEntropyTwo (Set.Icc 0 1) :=
-  (Real.binEntropy_continuous.div_const (Real.log 2)).continuousOn
+  continuousOn_realBinaryEntropyBits_Icc
 
 /-- Concavity of `binEntropyTwo` on `[0, 1]`. -/
-theorem concaveOn_binEntropyTwo : ConcaveOn ℝ (Set.Icc 0 1) binEntropyTwo := by
-  have heq : binEntropyTwo = fun t ↦ (Real.log 2)⁻¹ • Real.binEntropy t := by
-    ext t; simp [binEntropyTwo_def, div_eq_inv_mul]
-  rw [heq]
-  exact Real.strictConcave_binEntropy.concaveOn.smul
-    (inv_nonneg.mpr (Real.log_pos one_lt_two).le)
+theorem concaveOn_binEntropyTwo : ConcaveOn ℝ (Set.Icc 0 1) binEntropyTwo :=
+  strictConcaveOn_realBinaryEntropyBits.concaveOn
 
 /-- Upper bound `binEntropyTwo p ≤ 1` for `p ∈ [0, 1]`. -/
-theorem binEntropyTwo_le_one {p : ℝ} (hp : p ∈ Set.Icc 0 1) : binEntropyTwo p ≤ 1 := by
-  have hp' : 1 - p ∈ Set.Icc 0 1 := ⟨sub_nonneg.mpr hp.2, sub_le_self _ hp.1⟩
-  have hconc := concaveOn_binEntropyTwo.2 hp hp' (by norm_num : (0 : ℝ) ≤ 2⁻¹)
-    (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num)
-  simp only [smul_eq_mul, binEntropyTwo_symm] at hconc
-  rw [show 2⁻¹ * p + 2⁻¹ * (1 - p) = (2⁻¹ : ℝ) by ring, binEntropyTwo_two_inv] at hconc
-  linarith
+theorem binEntropyTwo_le_one {p : ℝ} (_hp : p ∈ Set.Icc 0 1) : binEntropyTwo p ≤ 1 :=
+  realBinaryEntropyBits_le_one p
 
 /-- Concave tangent upper bound
 `binEntropyTwo z ≤ -Real.logb 2 (1 - t) + z * Real.logb 2 ((1 - t) / t)`
@@ -579,7 +575,7 @@ theorem shannonEntropyRVTwo_pi_fin_le_sum {n : ℕ} {α : Fin n → Type*}
   refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun k _ ↦ ?_)
     (Real.log_pos one_lt_two).le
   exact condEntropyRVReal_le_shannonEntropyRVReal (hM k)
-    (AEMeasurable.of_eval fun j ↦ hM ⟨j.1, j.isLt.trans k.isLt⟩)
+    (AEMeasurable.of_eval fun j ↦ hM ⟨j.val, j.isLt.trans k.isLt⟩)
 
 private theorem condEntropyRVReal_pi_fin {n : ℕ} {α : Fin n → Type*}
     [∀ i, Fintype (α i)] [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
@@ -588,7 +584,7 @@ private theorem condEntropyRVReal_pi_fin {n : ℕ} {α : Fin n → Type*}
     (hM : ∀ i, AEMeasurable (fun ω ↦ M ω i) P) (hX : AEMeasurable X P) :
     condEntropyRVReal M X P = ∑ i : Fin n,
       condEntropyRVReal (fun ω ↦ M ω i)
-        (fun ω ↦ (X ω, fun j : Fin i.1 ↦ M ω ⟨j.1, j.isLt.trans i.isLt⟩)) P := by
+        (fun ω ↦ (X ω, fun j : Fin i.val ↦ M ω ⟨j.val, j.isLt.trans i.isLt⟩)) P := by
   induction n with
   | zero =>
     rw [Finset.univ_eq_empty, Finset.sum_empty,
@@ -620,7 +616,7 @@ theorem condEntropyRVTwo_pi_fin {n : ℕ} {α : Fin n → Type*}
     (hM : ∀ i, AEMeasurable (fun ω ↦ M ω i) P) (hX : AEMeasurable X P) :
     condEntropyRVTwo M X P = ∑ i : Fin n,
       condEntropyRVTwo (fun ω ↦ M ω i)
-        (fun ω ↦ (X ω, fun j : Fin i.1 ↦ M ω ⟨j.1, j.isLt.trans i.isLt⟩)) P := by
+        (fun ω ↦ (X ω, fun j : Fin i.val ↦ M ω ⟨j.val, j.isLt.trans i.isLt⟩)) P := by
   rw [condEntropyRVTwo_def, condEntropyRVReal_pi_fin hM hX, Finset.sum_div]
   simp_rw [condEntropyRVTwo_def]
 
@@ -637,24 +633,24 @@ theorem condEntropyRVTwo_pi_fin_le_sum {n : ℕ} {α β : Fin n → Type*}
     (hX : AEMeasurable X P) :
     condEntropyRVTwo U (fun ω ↦ (X ω, M ω)) P ≤ ∑ i : Fin n,
       condEntropyRVTwo (fun ω ↦ U ω i)
-        (fun ω ↦ ((X ω, fun j : Fin i.1 ↦ M ω ⟨j.1, j.isLt.trans i.isLt⟩), M ω i)) P := by
+        (fun ω ↦ ((X ω, fun j : Fin i.val ↦ M ω ⟨j.val, j.isLt.trans i.isLt⟩), M ω i)) P := by
   rw [condEntropyRVTwo_pi_fin hU (hX.prodMk (AEMeasurable.of_eval hM))]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  let proj : (γ × (∀ k : Fin n, β k)) × (∀ j : Fin i.1, α ⟨j.1, j.isLt.trans i.isLt⟩) →
-      (γ × (∀ j : Fin i.1, β ⟨j.1, j.isLt.trans i.isLt⟩)) × β i :=
-    fun z ↦ ((z.1.1, fun j : Fin i.1 ↦ z.1.2 ⟨j.1, j.isLt.trans i.isLt⟩), z.1.2 i)
+  let proj : (γ × (∀ k : Fin n, β k)) × (∀ j : Fin i.val, α ⟨j.val, j.isLt.trans i.isLt⟩) →
+      (γ × (∀ j : Fin i.val, β ⟨j.val, j.isLt.trans i.isLt⟩)) × β i :=
+    fun z ↦ ((z.1.1, fun j : Fin i.val ↦ z.1.2 ⟨j.val, j.isLt.trans i.isLt⟩), z.1.2 i)
   have hproj : Measurable proj := by
     refine Measurable.prodMk (Measurable.prodMk (measurable_fst.comp measurable_fst) ?_)
       ((measurable_pi_apply i).comp (measurable_snd.comp measurable_fst))
     exact measurable_pi_iff.mpr fun j ↦
       (measurable_pi_apply _).comp (measurable_snd.comp measurable_fst)
   have hcomp :
-      proj ∘ (fun ω ↦ ((X ω, M ω), fun j : Fin i.1 ↦ U ω ⟨j.1, j.isLt.trans i.isLt⟩)) =
-      fun ω ↦ ((X ω, fun j : Fin i.1 ↦ M ω ⟨j.1, j.isLt.trans i.isLt⟩), M ω i) := rfl
+      proj ∘ (fun ω ↦ ((X ω, M ω), fun j : Fin i.val ↦ U ω ⟨j.val, j.isLt.trans i.isLt⟩)) =
+      fun ω ↦ ((X ω, fun j : Fin i.val ↦ M ω ⟨j.val, j.isLt.trans i.isLt⟩), M ω i) := rfl
   rw [← hcomp]
   exact condEntropyRVTwo_le_comp_right (hU i)
     ((hX.prodMk (AEMeasurable.of_eval hM)).prodMk
-      (AEMeasurable.of_eval fun j ↦ hU ⟨j.1, j.isLt.trans i.isLt⟩)) hproj
+      (AEMeasurable.of_eval fun j ↦ hU ⟨j.val, j.isLt.trans i.isLt⟩)) hproj
 
 /-- Base-2 mutual information $I_2(U; V) = I(U; V)_{\mathrm{toReal}} / \ln 2$. -/
 def mutualInfoRVTwo [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]

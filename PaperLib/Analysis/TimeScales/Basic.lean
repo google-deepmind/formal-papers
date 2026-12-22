@@ -34,11 +34,16 @@ Foundational development of time-scale calculus (`TimeScale`):
 `TimeScale.kappaBot`, `TimeScale.HasDeltaDerivAt`, `TimeScale.deltaDeriv`,
 `TimeScale.HasNablaDerivAt`, `TimeScale.nablaDeriv`, `TimeScale.HasDiamondAlphaDerivAt`,
 `TimeScale.diamondAlphaDeriv`, `TimeScale.diamondAlphaDeriv_eq_add`, `TimeScale.real`,
-`TimeScale.int`, `TimeScale.quantum`, `TimeScale.quantum_two_witness`,
-`TimeScale.exists_deltaDeriv_ne_nablaDeriv_int`.
+`TimeScale.int`, `TimeScale.quantum`, `TimeScale.exists_deltaDeriv_ne_nablaDeriv_int`.
+
+## References
+
+* Nimai Sarkar, Gobinda Ghosh, *Kernel-Type Fractional Extensions of Reverse Callebaut, Rogers
+  Hölder and Cauchy Schwarz Inequalities on Time Scales*, arXiv:2607.22670 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology
@@ -93,16 +98,16 @@ end Carrier
 section Intervals
 variable (𝕋 : TimeScale) (a b : ℝ)
 /-- The closed time-scale interval `[a, b] ∩ 𝕋`. -/
-def Icc : Set ℝ := Set.Icc a b ∩ 𝕋
+@[expose] def Icc : Set ℝ := Set.Icc a b ∩ 𝕋
 
 /-- The half-open time-scale interval `[a, b) ∩ 𝕋`. -/
-def Ico : Set ℝ := Set.Ico a b ∩ 𝕋
+@[expose] def Ico : Set ℝ := Set.Ico a b ∩ 𝕋
 
 /-- The half-open time-scale interval `(a, b] ∩ 𝕋`. -/
-def Ioc : Set ℝ := Set.Ioc a b ∩ 𝕋
+@[expose] def Ioc : Set ℝ := Set.Ioc a b ∩ 𝕋
 
 /-- The open time-scale interval `(a, b) ∩ 𝕋`. -/
-def Ioo : Set ℝ := Set.Ioo a b ∩ 𝕋
+@[expose] def Ioo : Set ℝ := Set.Ioo a b ∩ 𝕋
 
 theorem Icc_def : 𝕋.Icc a b = Set.Icc a b ∩ 𝕋 := rfl
 
@@ -160,19 +165,19 @@ end Intervals
 section JumpAndGraininess
 /-- The forward jump operator $\sigma(t) = \inf \{s \in \mathbb{T} : t < s\}$, defaulting to `t`
 when `t` is an upper bound of `𝕋`. -/
-noncomputable def sigma (𝕋 : TimeScale) (t : ℝ) : ℝ :=
+@[expose] noncomputable def sigma (𝕋 : TimeScale) (t : ℝ) : ℝ :=
   @ite _ (∃ s ∈ 𝕋, t < s) (Classical.propDecidable _) (sInf {s ∈ 𝕋 | t < s}) t
 
 /-- The backward jump operator $\rho(t) = \sup \{s \in \mathbb{T} : s < t\}$, defaulting to `t`
 when `t` is a lower bound of `𝕋`. -/
-noncomputable def rho (𝕋 : TimeScale) (t : ℝ) : ℝ :=
+@[expose] noncomputable def rho (𝕋 : TimeScale) (t : ℝ) : ℝ :=
   @ite _ (∃ s ∈ 𝕋, s < t) (Classical.propDecidable _) (sSup {s ∈ 𝕋 | s < t}) t
 
 /-- The forward graininess function $\mu(t) = \sigma(t) - t$. -/
-noncomputable def mu (𝕋 : TimeScale) (t : ℝ) : ℝ := 𝕋.sigma t - t
+@[expose] noncomputable def mu (𝕋 : TimeScale) (t : ℝ) : ℝ := 𝕋.sigma t - t
 
 /-- The backward graininess function $\nu(t) = t - \rho(t)$. -/
-noncomputable def nu (𝕋 : TimeScale) (t : ℝ) : ℝ := t - 𝕋.rho t
+@[expose] noncomputable def nu (𝕋 : TimeScale) (t : ℝ) : ℝ := t - 𝕋.rho t
 
 theorem sigma_def (𝕋 : TimeScale) (t : ℝ) :
     𝕋.sigma t =
@@ -311,22 +316,22 @@ end JumpAndGraininess
 section Classification
 variable (𝕋 : TimeScale)
 /-- A point `t ∈ 𝕋` is *right-scattered* if `t < 𝕋.sigma t`. -/
-def IsRightScattered (t : ℝ) : Prop := t ∈ 𝕋 ∧ t < 𝕋.sigma t
+@[expose] def IsRightScattered (t : ℝ) : Prop := t ∈ 𝕋 ∧ t < 𝕋.sigma t
 
 /-- A point `t ∈ 𝕋` is *left-scattered* if `𝕋.rho t < t`. -/
-def IsLeftScattered (t : ℝ) : Prop := t ∈ 𝕋 ∧ 𝕋.rho t < t
+@[expose] def IsLeftScattered (t : ℝ) : Prop := t ∈ 𝕋 ∧ 𝕋.rho t < t
 
 /-- A point `t ∈ 𝕋` is *right-dense* if `t` is not an upper bound of `𝕋` and `𝕋.sigma t = t`. -/
-def IsRightDense (t : ℝ) : Prop := t ∈ 𝕋 ∧ (∃ s ∈ 𝕋, t < s) ∧ 𝕋.sigma t = t
+@[expose] def IsRightDense (t : ℝ) : Prop := t ∈ 𝕋 ∧ (∃ s ∈ 𝕋, t < s) ∧ 𝕋.sigma t = t
 
 /-- A point `t ∈ 𝕋` is *left-dense* if `t` is not a lower bound of `𝕋` and `𝕋.rho t = t`. -/
-def IsLeftDense (t : ℝ) : Prop := t ∈ 𝕋 ∧ (∃ s ∈ 𝕋, s < t) ∧ 𝕋.rho t = t
+@[expose] def IsLeftDense (t : ℝ) : Prop := t ∈ 𝕋 ∧ (∃ s ∈ 𝕋, s < t) ∧ 𝕋.rho t = t
 
 /-- The set of all right-scattered points of `𝕋`. -/
-def rightScatteredSet : Set ℝ := {t : ℝ | 𝕋.IsRightScattered t}
+@[expose] def rightScatteredSet : Set ℝ := {t : ℝ | 𝕋.IsRightScattered t}
 
 /-- The set of all left-scattered points of `𝕋`. -/
-def leftScatteredSet : Set ℝ := {t : ℝ | 𝕋.IsLeftScattered t}
+@[expose] def leftScatteredSet : Set ℝ := {t : ℝ | 𝕋.IsLeftScattered t}
 variable {𝕋}
 @[simp, grind =] theorem isRightScattered_iff {t : ℝ} :
     𝕋.IsRightScattered t ↔ t ∈ 𝕋 ∧ t < 𝕋.sigma t := Iff.rfl
@@ -440,14 +445,14 @@ private lemma countable_of_pairwiseDisjoint_Ioo {S : Set ℝ} {lo hi : ℝ → �
     (hlt : ∀ t ∈ S, lo t < hi t)
     (hdisj : S.PairwiseDisjoint fun t ↦ Set.Ioo (lo t) (hi t)) : S.Countable := by
   classical
-  let q : S → ℚ := fun t ↦ Classical.choose (exists_rat_btwn (hlt t.1 t.2))
+  let q : S → ℚ := fun t ↦ Classical.choose (exists_rat_btwn (hlt t.val t.property))
   have hq_inj : Function.Injective q := fun t₁ t₂ heq ↦ by
-    have h₁ : (q t₁ : ℝ) ∈ Set.Ioo (lo t₁.1) (hi t₁.1) :=
-      Classical.choose_spec (exists_rat_btwn (hlt t₁.1 t₁.2))
-    have h₂ : (q t₂ : ℝ) ∈ Set.Ioo (lo t₂.1) (hi t₂.1) :=
-      Classical.choose_spec (exists_rat_btwn (hlt t₂.1 t₂.2))
+    have h₁ : (q t₁ : ℝ) ∈ Set.Ioo (lo t₁.val) (hi t₁.val) :=
+      Classical.choose_spec (exists_rat_btwn (hlt t₁.val t₁.property))
+    have h₂ : (q t₂ : ℝ) ∈ Set.Ioo (lo t₂.val) (hi t₂.val) :=
+      Classical.choose_spec (exists_rat_btwn (hlt t₂.val t₂.property))
     rw [heq] at h₁; by_contra hne
-    exact Set.disjoint_left.mp (hdisj t₁.2 t₂.2 (fun h ↦ hne (Subtype.ext h))) h₁ h₂
+    exact Set.disjoint_left.mp (hdisj t₁.property t₂.property (fun h ↦ hne (Subtype.ext h))) h₁ h₂
   exact Set.countable_coe_iff.mp hq_inj.countable
 
 /-- The set of right-scattered points of any time scale is countable. -/
@@ -455,7 +460,8 @@ theorem countable_rightScatteredSet (𝕋 : TimeScale) : 𝕋.rightScatteredSet.
   countable_of_pairwiseDisjoint_Ioo (fun _ ht ↦ ht.2) 𝕋.pairwiseDisjoint_Ioo_sigma
 
 /-- Typeclass `Countable` instance on `𝕋.rightScatteredSet`. -/
-instance instCountableRightScatteredSet (𝕋 : TimeScale) : Countable 𝕋.rightScatteredSet :=
+instance instCountableRightScatteredSet (𝕋 : TimeScale) :
+    Countable 𝕋.rightScatteredSet :=
   𝕋.countable_rightScatteredSet.to_subtype
 
 /-- The set of left-scattered points of any time scale is countable. -/
@@ -551,11 +557,11 @@ section HilgerCaps
 variable (𝕋 : TimeScale)
 /-- The upper Hilger cap $\mathbb{T}^\kappa$, consisting of points of `𝕋` that either are not the
 maximum of `𝕋` or are left-dense. -/
-def kappaTop : Set ℝ := {t ∈ 𝕋 | (∃ s ∈ 𝕋, t < s) ∨ 𝕋.IsLeftDense t}
+@[expose] def kappaTop : Set ℝ := {t ∈ 𝕋 | (∃ s ∈ 𝕋, t < s) ∨ 𝕋.IsLeftDense t}
 
 /-- The lower Hilger cap $\mathbb{T}_\kappa$, consisting of points of `𝕋` that either are not the
 minimum of `𝕋` or are right-dense. -/
-def kappaBot : Set ℝ := {t ∈ 𝕋 | (∃ s ∈ 𝕋, s < t) ∨ 𝕋.IsRightDense t}
+@[expose] def kappaBot : Set ℝ := {t ∈ 𝕋 | (∃ s ∈ 𝕋, s < t) ∨ 𝕋.IsRightDense t}
 variable {𝕋}
 @[simp, grind =] theorem mem_kappaTop_iff {t : ℝ} :
     t ∈ 𝕋.kappaTop ↔ t ∈ 𝕋 ∧ ((∃ s ∈ 𝕋, t < s) ∨ 𝕋.IsLeftDense t) := Iff.rfl
@@ -631,36 +637,36 @@ end HilgerCaps
 
 section DynamicDerivatives
 /-- `f : ℝ → ℝ` has delta derivative `f'` at `t` on `𝕋` (`t ∈ 𝕋.kappaTop`). -/
-def HasDeltaDerivAt (𝕋 : TimeScale) (f : ℝ → ℝ) (f' t : ℝ) : Prop :=
+@[expose] def HasDeltaDerivAt (𝕋 : TimeScale) (f : ℝ → ℝ) (f' t : ℝ) : Prop :=
   t ∈ 𝕋.kappaTop ∧ ∀ ε > 0, ∃ δ > 0, ∀ s ∈ 𝕋, |s - t| < δ →
     |f (𝕋.sigma t) - f s - f' * (𝕋.sigma t - s)| ≤ ε * |𝕋.sigma t - s|
 
 /-- `f : ℝ → ℝ` has nabla derivative `f'` at `t` on `𝕋` (`t ∈ 𝕋.kappaBot`). -/
-def HasNablaDerivAt (𝕋 : TimeScale) (f : ℝ → ℝ) (f' t : ℝ) : Prop :=
+@[expose] def HasNablaDerivAt (𝕋 : TimeScale) (f : ℝ → ℝ) (f' t : ℝ) : Prop :=
   t ∈ 𝕋.kappaBot ∧ ∀ ε > 0, ∃ δ > 0, ∀ s ∈ 𝕋, |s - t| < δ →
     |f (𝕋.rho t) - f s - f' * (𝕋.rho t - s)| ≤ ε * |𝕋.rho t - s|
 
 /-- `f : ℝ → ℝ` has diamond-alpha derivative `f'` of weight `α` at `t` on `𝕋`
 (`t ∈ 𝕋.kappaTop ∩ 𝕋.kappaBot`). -/
-def HasDiamondAlphaDerivAt (𝕋 : TimeScale) (α : ℝ) (f : ℝ → ℝ) (f' t : ℝ) : Prop :=
+@[expose] def HasDiamondAlphaDerivAt (𝕋 : TimeScale) (α : ℝ) (f : ℝ → ℝ) (f' t : ℝ) : Prop :=
   t ∈ 𝕋.kappaTop ∩ 𝕋.kappaBot ∧ ∀ ε > 0, ∃ δ > 0, ∀ s ∈ 𝕋, |s - t| < δ →
     |α * (f (𝕋.sigma t) - f s) * (𝕋.rho t - s) +
       (1 - α) * (f (𝕋.rho t) - f s) * (𝕋.sigma t - s) -
       f' * ((𝕋.sigma t - s) * (𝕋.rho t - s))| ≤ ε * |(𝕋.sigma t - s) * (𝕋.rho t - s)|
 
 /-- The delta derivative `f^Δ(t)` of `f` at `t` on `𝕋`, defaulting to `0` if undefined. -/
-noncomputable def deltaDeriv (𝕋 : TimeScale) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
+@[expose] noncomputable def deltaDeriv (𝕋 : TimeScale) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
   @dite _ (∃ f', 𝕋.HasDeltaDerivAt f f' t) (Classical.propDecidable _)
     (fun h ↦ Classical.choose h) (fun _ ↦ 0)
 
 /-- The nabla derivative `f^∇(t)` of `f` at `t` on `𝕋`, defaulting to `0` if undefined. -/
-noncomputable def nablaDeriv (𝕋 : TimeScale) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
+@[expose] noncomputable def nablaDeriv (𝕋 : TimeScale) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
   @dite _ (∃ f', 𝕋.HasNablaDerivAt f f' t) (Classical.propDecidable _)
     (fun h ↦ Classical.choose h) (fun _ ↦ 0)
 
 /-- The diamond-alpha derivative `f^{⋄_α}(t)` of `f` at `t` on `𝕋`, defaulting to `0` if
 undefined. -/
-noncomputable def diamondAlphaDeriv (𝕋 : TimeScale) (α : ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
+@[expose] noncomputable def diamondAlphaDeriv (𝕋 : TimeScale) (α : ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
   @dite _ (∃ f', 𝕋.HasDiamondAlphaDerivAt α f f' t) (Classical.propDecidable _)
     (fun h ↦ Classical.choose h) (fun _ ↦ 0)
 
@@ -1068,7 +1074,7 @@ end DynamicDerivatives
 
 section CanonicalInstances
 /-- The continuous real time scale $\mathbb{R}$. -/
-def real : TimeScale := ⟨Set.univ, Set.univ_nonempty, isClosed_univ⟩
+@[expose] def real : TimeScale := ⟨Set.univ, Set.univ_nonempty, isClosed_univ⟩
 
 @[simp] theorem coe_real : (TimeScale.real : Set ℝ) = Set.univ := rfl
 
@@ -1116,7 +1122,7 @@ theorem nablaDeriv_real_eq (f : ℝ → ℝ) (t : ℝ) : TimeScale.real.nablaDer
   rw [nablaDeriv_eq_derivWithin_of_rho_eq (by simp) (real_rho t), coe_real, derivWithin_univ]
 
 /-- The discrete integer time scale $\mathbb{Z} \subset \mathbb{R}$. -/
-def int : TimeScale := ⟨Set.range (Int.cast : ℤ → ℝ), ⟨0, 0, Int.cast_zero⟩,
+@[expose] def int : TimeScale := ⟨Set.range (Int.cast : ℤ → ℝ), ⟨0, 0, Int.cast_zero⟩,
   Real.isClosed_range_intCast⟩
 
 theorem mem_int_iff {t : ℝ} : t ∈ TimeScale.int ↔ ∃ n : ℤ, (n : ℝ) = t := Iff.rfl
@@ -1176,7 +1182,7 @@ theorem nablaDeriv_int_eq (f : ℝ → ℝ) (n : ℤ) :
       (fun h ↦ by linarith [h.sigma_eq, int_sigma n]), int_rho, int_nu, div_one]
 
 /-- The geometric quantum time scale $q^{\mathbb{N}} = \{q^n : n \in \mathbb{N}\}$ for $1 < q$. -/
-def quantum (q : ℝ) (hq : 1 < q) : TimeScale where
+@[expose] def quantum (q : ℝ) (hq : 1 < q) : TimeScale where
   carrier := Set.range (fun n : ℕ ↦ q ^ n)
   nonempty' := ⟨1, 0, pow_zero q⟩
   isClosed' := by
@@ -1320,9 +1326,9 @@ theorem exists_deltaDeriv_ne_nablaDeriv_int :
     by rw [deltaDeriv_real_eq, (hasDerivAt_pow 2 (0 : ℝ)).deriv]; simp,
     by rw [nablaDeriv_real_eq, (hasDerivAt_pow 2 (0 : ℝ)).deriv]; simp⟩
 
-/-- Separation witness on `TimeScale.quantum 2 one_lt_two`: `1` lies in `kappaTop` but not
+/- Separation witness on `TimeScale.quantum 2 one_lt_two`: `1` lies in `kappaTop` but not
 `kappaBot`, while `2` lies in `kappaBot` and has delta derivative `6` for `t ↦ t ^ 2`. -/
-theorem quantum_two_witness :
+example :
     let q2 := TimeScale.quantum 2 one_lt_two
     (1 : ℝ) ∈ q2.kappaTop ∧ (1 : ℝ) ∉ q2.kappaBot ∧ (2 : ℝ) ∈ q2.kappaBot ∧
       q2.deltaDeriv (fun t ↦ t ^ 2) 1 = 3 ∧ q2.deltaDeriv (fun t ↦ t ^ 2) 2 = 6 ∧

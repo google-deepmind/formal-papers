@@ -53,6 +53,8 @@ $2^s$ is lost.
   Cambridge Univ. Press, 1995, `doi:10.1017/CBO9780511623813`, ISBN 0-521-46576-1.
 - K. J. Falconer, *Techniques in Fractal Geometry*, John Wiley & Sons, 1997; *Fractal
   Geometry*, John Wiley & Sons, 2003, `doi:10.1002/0470013850`.
+* Daniel Ingebretson, *The Hausdorff and packing measure of some digital expansions*,
+  arXiv:2204.04725 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,23 +262,23 @@ private lemma separated_finset_card_lt_of_hasBesicovitchCovering {X : Type*} [Me
   let r₀ : ℝ := ε * q ^ (m : ℕ)
   have hr₀_pos : 0 < r₀ := mul_pos hε (pow_pos hq_pos _)
   have hpair : ∀ i j : Fin (N + 1), i ≠ j →
-      r₀ ≤ dist (e i).1 (e j).1 ∧ dist (e i).1 (e j).1 ≤ q * r₀ := by
+      r₀ ≤ dist (e i).val (e j).val ∧ dist (e i).val (e j).val ≤ q * r₀ := by
     intro i j hij
-    have huS : (e i).1 ∈ S := (e i).2
-    have hvS : (e j).1 ∈ S := (e j).2
-    have huv_ne : (e i).1 ≠ (e j).1 := Subtype.val_injective.ne (e.injective.ne hij)
-    have huv_sep : ε ≤ dist (e i).1 (e j).1 := hVsep _ (hSV huS) _ (hSV hvS) huv_ne
-    have huv_diam : dist (e i).1 (e j).1 ≤ 2 * R := by
+    have huS : (e i).val ∈ S := (e i).property
+    have hvS : (e j).val ∈ S := (e j).property
+    have huv_ne : (e i).val ≠ (e j).val := Subtype.val_injective.ne (e.injective.ne hij)
+    have huv_sep : ε ≤ dist (e i).val (e j).val := hVsep _ (hSV huS) _ (hSV hvS) huv_ne
+    have huv_diam : dist (e i).val (e j).val ≤ 2 * R := by
       have hiR := mem_closedBall.mp (hVR (hSV huS))
       have hjR := mem_closedBall.mp (hVR (hSV hvS))
-      linarith [dist_triangle (e i).1 x₀ (e j).1, dist_comm x₀ (e j).1]
-    have hex_m : ∃ k : ℕ, k < M ∧ dist (e i).1 (e j).1 ≤ ε * q ^ (k + 1) :=
+      linarith [dist_triangle (e i).val x₀ (e j).val, dist_comm x₀ (e j).val]
+    have hex_m : ∃ k : ℕ, k < M ∧ dist (e i).val (e j).val ≤ ε * q ^ (k + 1) :=
       ⟨M₀, Nat.lt_succ_self M₀, huv_diam.trans hM_bound.le⟩
     have hcol := hS_col _ huS _ hvS huv_ne
     have hcol' : (⟨Nat.find hex_m, (Nat.find_spec hex_m).1⟩ : Fin M) = m := by
       simpa [c, hex_m] using hcol
     have hfind_eq : Nat.find hex_m = (m : ℕ) := Fin.ext_iff.mp hcol'
-    have hle_top : dist (e i).1 (e j).1 ≤ q * r₀ := by
+    have hle_top : dist (e i).val (e j).val ≤ q * r₀ := by
       have hspec := (Nat.find_spec hex_m).2
       rw [hfind_eq] at hspec
       refine hspec.trans_eq ?_
@@ -294,7 +296,7 @@ private lemma separated_finset_card_lt_of_hasBesicovitchCovering {X : Type*} [Me
       exact hlt_r₀.le
   -- Step 3: Build a common-radius `SatelliteConfig`, contradicting `HasBesicovitchCovering`.
   let sc : Besicovitch.SatelliteConfig X N τ :=
-    { c := fun i ↦ (e i).1
+    { c := fun i ↦ (e i).val
       r := fun _ ↦ r₀
       rpos := fun _ ↦ hr₀_pos
       h := fun i j hij ↦ Or.inl ⟨(hpair i j hij).1, le_mul_of_one_le_left hr₀_pos.le hτ.le⟩
@@ -392,18 +394,19 @@ theorem measure_le_mul_packingPreMeasure (μ : Measure X) [SFinite μ] {s : ℝ}
     by_cases hmem : x ∈ ⋃ y ∈ t, closedBall y (r y)
     · exact Or.inl hmem
     · exact Or.inr ⟨hx, hmem⟩
-  have htsum_le : (∑' x : t, ENNReal.ofReal (2 * r x.1) ^ s) ≤ packingPreMeasureAux s δ E := by
+  have htsum_le : (∑' x : t, ENNReal.ofReal (2 * r x.val) ^ s) ≤ packingPreMeasureAux s δ E := by
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun S ↦ ?_
     let e : Fin S.card ≃ S := (Finset.equivFin S).symm
-    have hp : Metric.IsClosedBallPacking δ E (fun i ↦ (e i).1.1) (fun i ↦ r (e i).1.1) :=
-      ⟨fun i ↦ htE (e i).1.2, fun i ↦ ⟨(hrt _ (e i).1.2).1.1, (hrt _ (e i).1.2).2.2.le⟩,
-        fun i j hij ↦ ht_disj (e i).1.2 (e j).1.2
+    have hp : Metric.IsClosedBallPacking δ E (fun i ↦ (e i).val.val) (fun i ↦ r (e i).val.val) :=
+      ⟨fun i ↦ htE (e i).val.property, fun i ↦ ⟨(hrt _ (e i).val.property).1.1, (hrt _
+          (e i).val.property).2.2.le⟩,
+        fun i j hij ↦ ht_disj (e i).val.property (e j).val.property
           (Subtype.val_injective.ne (Subtype.val_injective.ne (e.injective.ne hij)))⟩
-    have hsum_eq : (∑ x ∈ S, ENNReal.ofReal (2 * r x.1) ^ s) =
-        ∑ i : Fin S.card, ENNReal.ofReal (2 * r (e i).1.1) ^ s := by
+    have hsum_eq : (∑ x ∈ S, ENNReal.ofReal (2 * r x.val) ^ s) =
+        ∑ i : Fin S.card, ENNReal.ofReal (2 * r (e i).val.val) ^ s := by
       rw [← Finset.sum_coe_sort S]
-      exact (e.sum_comp fun x : S ↦ ENNReal.ofReal (2 * r x.1) ^ s).symm
+      exact (e.sum_comp fun x : S ↦ ENNReal.ofReal (2 * r x.val) ^ s).symm
     exact hsum_eq ▸ le_packingPreMeasureAux_of_isClosedBallPacking hp
   calc
     μ E ≤ μ ((⋃ x ∈ t, closedBall x (r x)) ∪ (E \ ⋃ x ∈ t, closedBall x (r x))) :=
@@ -411,11 +414,11 @@ theorem measure_le_mul_packingPreMeasure (μ : Measure X) [SFinite μ] {s : ℝ}
     _ ≤ μ (⋃ x ∈ t, closedBall x (r x)) + μ (E \ ⋃ x ∈ t, closedBall x (r x)) :=
         measure_union_le _ _
     _ = μ (⋃ x ∈ t, closedBall x (r x)) := by rw [hnull, add_zero]
-    _ = ∑' x : t, μ (closedBall x.1 (r x.1)) :=
+    _ = ∑' x : t, μ (closedBall x.val (r x.val)) :=
         measure_biUnion ht_cnt ht_disj fun _ _ ↦ measurableSet_closedBall
-    _ ≤ ∑' x : t, c * ENNReal.ofReal (2 * r x.1) ^ s :=
-        tsum_le_tsum fun x ↦ (hrt x.1 x.2).1.2
-    _ = c * ∑' x : t, ENNReal.ofReal (2 * r x.1) ^ s := ENNReal.tsum_mul_left
+    _ ≤ ∑' x : t, c * ENNReal.ofReal (2 * r x.val) ^ s :=
+        tsum_le_tsum fun x ↦ (hrt x.val x.property).1.2
+    _ = c * ∑' x : t, ENNReal.ofReal (2 * r x.val) ^ s := ENNReal.tsum_mul_left
     _ ≤ c * packingPreMeasureAux s δ E := mul_right_mono htsum_le
 
 /-- **Upper density comparison for packing measure.** In a Borel metric space with the Besicovitch

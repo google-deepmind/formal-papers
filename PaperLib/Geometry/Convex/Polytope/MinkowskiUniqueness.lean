@@ -62,6 +62,8 @@ facet Hausdorff measure positivity, all under standard Lean axioms:
 * [R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*][schneider2014] (2014), 2nd expanded
   ed., Encyclopedia of Mathematics and its Applications 151, Cambridge University Press,
   Section 7.2 and Theorem 8.1.1, ISBN 978-1-107-60101-7, doi:10.1017/CBO9781139003858.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -483,18 +485,18 @@ private lemma volume_badTube_bound
       have hw_u : ⟪(w : E), u⟫ = ⟪x, u⟫ := by
         have horth : ⟪((V.measurableEquivProd 0 x).1 : E), u⟫ = 0 := by
           rw [real_inner_comm]
-          exact (Submodule.mem_orthogonal S _).mp (V.measurableEquivProd 0 x).1.2 u
+          exact (Submodule.mem_orthogonal S _).mp (V.measurableEquivProd 0 x).1.property u
             (Submodule.subset_span (Set.mem_insert u {v}))
         rw [← hdecomp, add_zero, inner_add_left, horth, zero_add]
       have hw_v : ⟪(w : E), v⟫ = ⟪x, v⟫ := by
         have horth : ⟪((V.measurableEquivProd 0 x).1 : E), v⟫ = 0 := by
           rw [real_inner_comm]
-          exact (Submodule.mem_orthogonal S _).mp (V.measurableEquivProd 0 x).1.2 v
+          exact (Submodule.mem_orthogonal S _).mp (V.measurableEquivProd 0 x).1.property v
             (Submodule.subset_span (Set.mem_insert_of_mem u rfl))
         rw [← hdecomp, add_zero, inner_add_left, horth, zero_add]
       have hdiffS : (w : E) - w₀E ∈ S := by
         rw [← show Vᗮ = S from Submodule.orthogonal_orthogonal S]
-        exact Vᗮ.sub_mem w.2 hw₀V
+        exact Vᗮ.sub_mem w.property hw₀V
       obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hdiffS
       have heq1 : a + b * ρ = ⟪x, u⟫ - c₁ := by
         have h := congrArg (fun z : E ↦ ⟪z, u⟫) hab
@@ -568,19 +570,19 @@ private lemma sdiff_add_smul_subset_outPrism_union_badTube
     (u : {F : Set E // _root_.Convex.IsFacet P F} → E)
     (c : {F : Set E // _root_.Convex.IsFacet P F} → ℝ)
     (hu_norm : ∀ F, ‖u F‖ = 1)
-    (hF_supp : ∀ F, F.1 = _root_.Convex.supportFaceSet P (u F))
-    (hF_inner : ∀ F, ∀ x ∈ F.1, ⟪x, u F⟫ = c F)
+    (hF_supp : ∀ F, F.val = _root_.Convex.supportFaceSet P (u F))
+    (hF_inner : ∀ F, ∀ x ∈ F.val, ⟪x, u F⟫ = c F)
     (hP_iInter : P = ⋂ F, {x : E | ⟪x, u F⟫ ≤ c F})
     {RP RQ : ℝ} (hRP_bdd : ∀ p ∈ P, ‖p‖ ≤ RP) (hRQ_bdd : ∀ q ∈ Q, ‖q‖ ≤ RQ)
     (T_bad : {p : {F : Set E // _root_.Convex.IsFacet P F} ×
       {F : Set E // _root_.Convex.IsFacet P F} // u p.2 ≠ u p.1 ∧ u p.2 ≠ -u p.1} →
       ℝ → Set E)
-    (hT_bad : ∀ p t, 0 ≤ t → ∀ x : E, ‖x‖ ≤ RP + RQ → |⟪x, u p.1.1⟫ - c p.1.1| ≤ t * RQ →
-      |⟪x, u p.1.2⟫ - c p.1.2| ≤ 3 * t * RQ → x ∈ T_bad p t)
+    (hT_bad : ∀ p t, 0 ≤ t → ∀ x : E, ‖x‖ ≤ RP + RQ → |⟪x, u p.val.1⟫ - c p.val.1| ≤ t * RQ →
+      |⟪x, u p.val.2⟫ - c p.val.2| ≤ 3 * t * RQ → x ∈ T_bad p t)
     {t : ℝ} (ht_pos : 0 < t) (ht_le : t ≤ 1) :
     let hQ := fun F ↦ sSup ((fun q : E ↦ ⟪q, u F⟫) '' Q)
     (P + t • Q) \ P ⊆
-      (⋃ F, facetOutPrism (u F) (hu_norm F) (c F) F.1 (t * hQ F)) ∪
+      (⋃ F, facetOutPrism (u F) (hu_norm F) (c F) F.val (t * hQ F)) ∪
         ⋃ p, T_bad p t := by
   intro hQ x hx
   obtain ⟨hx_add, hx_notP⟩ := hx
@@ -624,7 +626,7 @@ private lemma sdiff_add_smul_subset_outPrism_union_badTube
     rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hu_norm F,
       one_pow, mul_one]
     ring
-  by_cases hyF : y ∈ F.1
+  by_cases hyF : y ∈ F.val
   · left
     rw [Set.mem_iUnion]
     refine ⟨F, ?_⟩
@@ -649,8 +651,8 @@ private lemma sdiff_add_smul_subset_outPrism_union_badTube
     obtain ⟨G, hG_gt⟩ := hG_ex
     have hne_u : u G ≠ u F := by
       intro heq
-      have hGF : G.1 = F.1 := by rw [hF_supp G, hF_supp F, heq]
-      obtain ⟨z, hzF⟩ := F.2.nonempty
+      have hGF : G.val = F.val := by rw [hF_supp G, hF_supp F, heq]
+      obtain ⟨z, hzF⟩ := F.property.nonempty
       have hc_eq : c G = c F := by
         rw [← hF_inner G z (hGF ▸ hzF), ← hF_inner F z hzF, heq]
       rw [heq, hc_eq, hy_inner] at hG_gt
@@ -706,15 +708,15 @@ private lemma volumeReal_add_smul_le_polytope
     (u : {F : Set E // _root_.Convex.IsFacet P F} → E)
     (c : {F : Set E // _root_.Convex.IsFacet P F} → ℝ)
     (hu_norm : ∀ F, ‖u F‖ = 1)
-    (hF_supp : ∀ F, F.1 = _root_.Convex.supportFaceSet P (u F))
-    (hF_inner : ∀ F, ∀ x ∈ F.1, ⟪x, u F⟫ = c F)
+    (hF_supp : ∀ F, F.val = _root_.Convex.supportFaceSet P (u F))
+    (hF_inner : ∀ F, ∀ x ∈ F.val, ⟪x, u F⟫ = c F)
     (hP_iInter : P = ⋂ F, {x : E | ⟪x, u F⟫ ≤ c F}) :
     let hQ : {F : Set E // _root_.Convex.IsFacet P F} → ℝ :=
       fun F ↦ sSup ((fun q : E ↦ ⟪q, u F⟫) '' Q)
     let : Fintype {F : Set E // _root_.Convex.IsFacet P F} := hP.finite_facets.fintype
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t ∈ Set.Icc (0 : ℝ) 1,
       volume.real (P + t • Q) ≤
-        volume.real P + t * (∑ F, hQ F * (μHE[Module.finrank ℝ E - 1]).real F.1) + C * t ^ 2 := by
+        volume.real P + t * (∑ F, hQ F * (μHE[Module.finrank ℝ E - 1]).real F.val) + C * t ^ 2 := by
   classical
   intro hQ
   let ι := {F : Set E // _root_.Convex.IsFacet P F}
@@ -729,10 +731,11 @@ private lemma volumeReal_add_smul_le_polytope
   have hbad_data : ∀ p : badIdx,
       ∃ (T : ℝ → Set E) (C : ℝ≥0∞), C < ∞ ∧ ∀ t : ℝ, 0 ≤ t →
         volume (T t) ≤ ENNReal.ofReal (t ^ 2) * C ∧
-        ∀ x : E, ‖x‖ ≤ RP + RQ → |⟪x, u p.1.1⟫ - c p.1.1| ≤ t * RQ →
-          |⟪x, u p.1.2⟫ - c p.1.2| ≤ 3 * t * RQ → x ∈ T t := fun p ↦
-    volume_badTube_bound (u p.1.1) (u p.1.2) (hu_norm p.1.1) (hu_norm p.1.2) p.2.1 p.2.2
-      (c p.1.1) (c p.1.2) RP RQ hRQ_pos.le
+        ∀ x : E, ‖x‖ ≤ RP + RQ → |⟪x, u p.val.1⟫ - c p.val.1| ≤ t * RQ →
+          |⟪x, u p.val.2⟫ - c p.val.2| ≤ 3 * t * RQ → x ∈ T t := fun p ↦
+    volume_badTube_bound (u p.val.1) (u p.val.2) (hu_norm p.val.1)
+        (hu_norm p.val.2) p.property.1 p.property.2
+      (c p.val.1) (c p.val.2) RP RQ hRQ_pos.le
   choose T_bad C_bad hC_bad_lt hT_bad using hbad_data
   have : Fintype badIdx := Subtype.fintype _
   let C_total : ℝ≥0∞ := ∑ p : badIdx, C_bad p
@@ -744,26 +747,26 @@ private lemma volumeReal_add_smul_le_polytope
     hF_supp hF_inner hP_iInter hRP_bdd hRQ_bdd T_bad (fun p s hs ↦ (hT_bad p s hs).2)
     ht_pos ht.2
   have hvol_le : volume (P + t • Q) ≤
-      volume P + ((∑ F : ι, volume (facetOutPrism (u F) (hu_norm F) (c F) F.1 (t * hQ F))) +
+      volume P + ((∑ F : ι, volume (facetOutPrism (u F) (hu_norm F) (c F) F.val (t * hQ F))) +
         ∑ p : badIdx, volume (T_bad p t)) := by
     calc volume (P + t • Q) ≤ volume (P ∪ (P + t • Q) \ P) := measure_mono (fun x hx ↦ by
           by_cases hxP : x ∈ P
           · exact Or.inl hxP
           · exact Or.inr ⟨hx, hxP⟩)
       _ ≤ volume P + volume ((P + t • Q) \ P) := measure_union_le _ _
-      _ ≤ volume P + volume ((⋃ F : ι, facetOutPrism (u F) (hu_norm F) (c F) F.1 (t * hQ F)) ∪
+      _ ≤ volume P + volume ((⋃ F : ι, facetOutPrism (u F) (hu_norm F) (c F) F.val (t * hQ F)) ∪
             ⋃ p : badIdx, T_bad p t) := add_le_add le_rfl (measure_mono hcov)
-      _ ≤ volume P + (volume (⋃ F : ι, facetOutPrism (u F) (hu_norm F) (c F) F.1 (t * hQ F)) +
+      _ ≤ volume P + (volume (⋃ F : ι, facetOutPrism (u F) (hu_norm F) (c F) F.val (t * hQ F)) +
             volume (⋃ p : badIdx, T_bad p t)) := add_le_add le_rfl (measure_union_le _ _)
-      _ ≤ volume P + ((∑ F : ι, volume (facetOutPrism (u F) (hu_norm F) (c F) F.1 (t * hQ F))) +
+      _ ≤ volume P + ((∑ F : ι, volume (facetOutPrism (u F) (hu_norm F) (c F) F.val (t * hQ F))) +
             ∑ p : badIdx, volume (T_bad p t)) := by
           gcongr
           · exact (measure_iUnion_le _).trans_eq (tsum_fintype _)
           · exact (measure_iUnion_le _).trans_eq (tsum_fintype _)
   have hout_eq (F : ι) :
-      volume (facetOutPrism (u F) (hu_norm F) (c F) F.1 (t * hQ F)) =
-        μHE[Module.finrank ℝ E - 1] F.1 * ENNReal.ofReal (t * hQ F) :=
-    volume_outPrism_eq (hu_norm F) (c F) (F.2.isFace.isCompact hP.isCompact)
+      volume (facetOutPrism (u F) (hu_norm F) (c F) F.val (t * hQ F)) =
+        μHE[Module.finrank ℝ E - 1] F.val * ENNReal.ofReal (t * hQ F) :=
+    volume_outPrism_eq (hu_norm F) (c F) (F.property.isFace.isCompact hP.isCompact)
       (fun x hx ↦ hF_inner F x hx)
   have hbad_le : ∑ p : badIdx, volume (T_bad p t) ≤ ENNReal.ofReal (t ^ 2) * C_total := by
     calc ∑ p : badIdx, volume (T_bad p t)
@@ -771,11 +774,11 @@ private lemma volumeReal_add_smul_le_polytope
           Finset.sum_le_sum fun p _ ↦ (hT_bad p t ht.1).1
       _ = ENNReal.ofReal (t ^ 2) * C_total := by
           dsimp [C_total]; rw [Finset.mul_sum]
-  have hfin_out (F : ι) : μHE[Module.finrank ℝ E - 1] F.1 * ENNReal.ofReal (t * hQ F) < ∞ :=
+  have hfin_out (F : ι) : μHE[Module.finrank ℝ E - 1] F.val * ENNReal.ofReal (t * hQ F) < ∞ :=
     ENNReal.mul_lt_top (euclideanHausdorffMeasure_facet_lt_top hP ⟨0,
-      h0P⟩ F.2) ENNReal.ofReal_lt_top
+      h0P⟩ F.property) ENNReal.ofReal_lt_top
   have hrhs_lt : volume P +
-      ((∑ F : ι, μHE[Module.finrank ℝ E - 1] F.1 * ENNReal.ofReal (t * hQ F)) +
+      ((∑ F : ι, μHE[Module.finrank ℝ E - 1] F.val * ENNReal.ofReal (t * hQ F)) +
         ENNReal.ofReal (t ^ 2) * C_total) < ∞ :=
     ENNReal.add_lt_top.mpr ⟨hP.isCompact.measure_lt_top, ENNReal.add_lt_top.mpr
       ⟨ENNReal.sum_lt_top.mpr fun F _ ↦ hfin_out F,
@@ -791,12 +794,12 @@ private lemma volumeReal_add_smul_le_polytope
     ENNReal.toReal_sum fun F _ ↦ (hfin_out F).ne,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (sq_nonneg t)] at hreal
   have hsum_eq :
-      ∑ F : ι, (μHE[Module.finrank ℝ E - 1] F.1 * ENNReal.ofReal (t * hQ F)).toReal =
-        t * ∑ F : ι, hQ F * (μHE[Module.finrank ℝ E - 1]).real F.1 := by
+      ∑ F : ι, (μHE[Module.finrank ℝ E - 1] F.val * ENNReal.ofReal (t * hQ F)).toReal =
+        t * ∑ F : ι, hQ F * (μHE[Module.finrank ℝ E - 1]).real F.val := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun F _ ↦ ?_
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg ht.1 (hhQ_nn F))]
-    change (μHE[Module.finrank ℝ E - 1]).real F.1 * (t * hQ F) = _
+    change (μHE[Module.finrank ℝ E - 1]).real F.val * (t * hQ F) = _
     ring
   rw [hsum_eq] at hreal
   simpa only [measureReal_def, add_assoc, mul_comm (t ^ 2) C_total.toReal] using hreal
@@ -815,25 +818,25 @@ private lemma facetCone_subset_and_disjoint
     (u : {F : Set E // _root_.Convex.IsFacet P F} → E)
     (c : {F : Set E // _root_.Convex.IsFacet P F} → ℝ)
     (hu_norm : ∀ F, ‖u F‖ = 1)
-    (hF_supp : ∀ F, F.1 = _root_.Convex.supportFaceSet P (u F))
-    (hF_inner : ∀ F, ∀ x ∈ F.1, ⟪x, u F⟫ = c F)
+    (hF_supp : ∀ F, F.val = _root_.Convex.supportFaceSet P (u F))
+    (hF_inner : ∀ F, ∀ x ∈ F.val, ⟪x, u F⟫ = c F)
     (hP_iInter : P = ⋂ F, {x : E | ⟪x, u F⟫ ≤ c F}) :
-    (∀ F, facetCone (u F) (c F) F.1 ⊆ P) ∧
-      Pairwise (fun F₁ F₂ ↦ Disjoint (facetCone (u F₁) (c F₁) F₁.1)
-        (facetCone (u F₂) (c F₂) F₂.1)) ∧
-      (∀ F, MeasurableSet (facetCone (u F) (c F) F.1)) := by
+    (∀ F, facetCone (u F) (c F) F.val ⊆ P) ∧
+      Pairwise (fun F₁ F₂ ↦ Disjoint (facetCone (u F₁) (c F₁) F₁.val)
+        (facetCone (u F₂) (c F₂) F₂.val)) ∧
+      (∀ F, MeasurableSet (facetCone (u F) (c F) F.val)) := by
   let ι := {F : Set E // _root_.Convex.IsFacet P F}
   have hc_pos (F : ι) : 0 < c F :=
     facet_offset_pos_of_zero_mem_interior h0P (hu_norm F) fun z hz ↦ by
       rw [hP_iInter, Set.mem_iInter] at hz; exact hz F
   let φ : (F : ι) → (ℝ ∙ u F)ᗮ → E := fun F w ↦ c F • u F + (w : E)
   have hF_int_intrinsic (F : ι) :
-      φ F '' interior (φ F ⁻¹' F.1) ⊆ intrinsicInterior ℝ F.1 := by
+      φ F '' interior (φ F ⁻¹' F.val) ⊆ intrinsicInterior ℝ F.val := by
     let ψ : (ℝ ∙ u F)ᗮ →ᵃⁱ[ℝ] E :=
       (AffineIsometryEquiv.constVAdd ℝ E (c F • u F)).toAffineIsometry.comp
         (ℝ ∙ u F)ᗮ.subtypeₗᵢ.toAffineIsometry
-    have himg_F : ψ '' (φ F ⁻¹' F.1) = F.1 := by
-      ext x; refine ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ (show ψ w ∈ F.1 from hw), fun hx ↦ ?_⟩
+    have himg_F : ψ '' (φ F ⁻¹' F.val) = F.val := by
+      ext x; refine ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ (show ψ w ∈ F.val from hw), fun hx ↦ ?_⟩
       have hx_orth : x - c F • u F ∈ (ℝ ∙ u F)ᗮ := by
         rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
           real_inner_smul_left, real_inner_self_eq_norm_sq, hu_norm F, hF_inner F x hx]
@@ -850,8 +853,8 @@ private lemma facetCone_subset_and_disjoint
     let s : ℝ := ⟪x, u F⟫ / c F
     have hs_pos : 0 < s := div_pos hx_pos (hc_pos F)
     have hs_le : s ≤ 1 := (div_le_one (hc_pos F)).mpr hx_le
-    have hy_pre : y ∈ φ F ⁻¹' F.1 := interior_subset hy_int
-    have hyP : φ F y ∈ P := F.2.isFace.subset hy_pre
+    have hy_pre : y ∈ φ F ⁻¹' F.val := interior_subset hy_int
+    have hyP : φ F y ∈ P := F.property.isFace.subset hy_pre
     have hx_comb : (1 - s) • (0 : E) + s • φ F y = x := by
       have hy' : φ F y = (c F / ⟪x, u F⟫) • x := hy_eq
       rw [smul_zero, zero_add, hy', smul_smul]
@@ -871,10 +874,10 @@ private lemma facetCone_subset_and_disjoint
     have hs₂_pos : 0 < s₂ := div_pos hx₂_pos (hc_pos F₂)
     let y₁ : E := φ F₁ w₁
     let y₂ : E := φ F₂ w₂
-    have hy₁_int : y₁ ∈ intrinsicInterior ℝ F₁.1 := hF_int_intrinsic F₁ ⟨w₁, hw₁_int, rfl⟩
-    have hy₁F : y₁ ∈ F₁.1 := intrinsicInterior_subset hy₁_int
-    have hw₂_pre : w₂ ∈ φ F₂ ⁻¹' F₂.1 := interior_subset hw₂_int
-    have hy₂F : y₂ ∈ F₂.1 := hw₂_pre
+    have hy₁_int : y₁ ∈ intrinsicInterior ℝ F₁.val := hF_int_intrinsic F₁ ⟨w₁, hw₁_int, rfl⟩
+    have hy₁F : y₁ ∈ F₁.val := intrinsicInterior_subset hy₁_int
+    have hw₂_pre : w₂ ∈ φ F₂ ⁻¹' F₂.val := interior_subset hw₂_int
+    have hy₂F : y₂ ∈ F₂.val := hw₂_pre
     have hx_y₁ : x = s₁ • y₁ := by
       have hw₁' : φ F₁ w₁ = (c F₁ / ⟪x, u F₁⟫) • x := hw₁_eq
       dsimp [y₁, s₁]; rw [hw₁', smul_smul]
@@ -891,7 +894,7 @@ private lemma facetCone_subset_and_disjoint
         have := congrArg (fun z : E ↦ ⟪z, u F₁⟫) hx_y₁'
         rwa [real_inner_smul_left, real_inner_smul_left, hF_inner F₁ y₁ hy₁F] at this
       have hy₂_P : ⟪y₂, u F₁⟫ ≤ c F₁ := by
-        have := F₂.2.isFace.subset hy₂F
+        have := F₂.property.isFace.subset hy₂F
         rw [hP_iInter, Set.mem_iInter] at this
         exact this F₁
       have hmul : s₁ * c F₁ ≤ s₂ * c F₁ := h_eq ▸ mul_le_mul_of_nonneg_left hy₂_P hs₂_pos.le
@@ -901,7 +904,7 @@ private lemma facetCone_subset_and_disjoint
         have := congrArg (fun z : E ↦ ⟪z, u F₂⟫) hx_y₁'
         rwa [real_inner_smul_left, real_inner_smul_left, hF_inner F₂ y₂ hy₂F] at this
       have hy₁_P : ⟪y₁, u F₂⟫ ≤ c F₂ := by
-        have := F₁.2.isFace.subset hy₁F
+        have := F₁.property.isFace.subset hy₁F
         rw [hP_iInter, Set.mem_iInter] at this
         exact this F₂
       have hmul : s₂ * c F₂ ≤ s₁ * c F₂ := h_eq ▸ mul_le_mul_of_nonneg_left hy₁_P hs₁_pos.le
@@ -910,7 +913,7 @@ private lemma facetCone_subset_and_disjoint
     have hy_eq : y₁ = y₂ := by
       rw [hs_eq] at hx_y₁'
       exact smul_right_injective E hs₂_pos.ne' hx_y₁'
-    have hconst_F₁ : ∀ z ∈ F₁.1, ⟪z, u F₂⟫ = c F₂ := by
+    have hconst_F₁ : ∀ z ∈ F₁.val, ⟪z, u F₂⟫ = c F₂ := by
       let a : E →ᵃ[ℝ] ℝ :=
         { toFun := fun z ↦ c F₂ - ⟪z, u F₂⟫
           linear := -(innerSL ℝ (u F₂)).toLinearMap
@@ -918,8 +921,8 @@ private lemma facetCone_subset_and_disjoint
             simp only [vadd_eq_add, LinearMap.neg_apply, ContinuousLinearMap.coe_coe,
               innerSL_apply_apply, inner_add_left, real_inner_comm v (u F₂)]
             ring }
-      have ha_nn : ∀ z ∈ F₁.1, 0 ≤ a z := fun z hz ↦ by
-        have hzP := F₁.2.isFace.subset hz
+      have ha_nn : ∀ z ∈ F₁.val, 0 ≤ a z := fun z hz ↦ by
+        have hzP := F₁.property.isFace.subset hz
         rw [hP_iInter, Set.mem_iInter] at hzP
         have hzP2 : ⟪z, u F₂⟫ ≤ c F₂ := hzP F₂
         change 0 ≤ c F₂ - ⟪z, u F₂⟫
@@ -931,21 +934,21 @@ private lemma facetCone_subset_and_disjoint
       have hzero := TauCeti.eq_zero_of_nonneg_of_mem_intrinsicInterior ha_nn hy₁_int ha_y₁ hz
       change c F₂ - ⟪z, u F₂⟫ = 0 at hzero
       linarith
-    have hF₁_sub_F₂ : F₁.1 ⊆ F₂.1 := by
+    have hF₁_sub_F₂ : F₁.val ⊆ F₂.val := by
       rw [hF_supp F₂]
       intro z hz
-      refine ⟨F₁.2.isFace.subset hz, fun w hwP ↦ ?_⟩
+      refine ⟨F₁.property.isFace.subset hz, fun w hwP ↦ ?_⟩
       rw [hconst_F₁ z hz]
       rw [hP_iInter, Set.mem_iInter] at hwP
       exact hwP F₂
-    have hu₂_mem : u F₂ ∈ _root_.Convex.normalCone P F₁.1 := by
+    have hu₂_mem : u F₂ ∈ _root_.Convex.normalCone P F₁.val := by
       rw [_root_.Convex.mem_normalCone_iff, ← hF_supp F₂]
       exact hF₁_sub_F₂
     have hu_eq : u F₂ = u F₁ :=
-      (hP.existsUnique_unit_normal_of_isFacet ⟨0, h0P⟩ F₁.2).unique
+      (hP.existsUnique_unit_normal_of_isFacet ⟨0, h0P⟩ F₁.property).unique
         ⟨hu_norm F₂, hu₂_mem⟩ ⟨hu_norm F₁, by
           rw [_root_.Convex.mem_normalCone_iff, ← hF_supp F₁]⟩
-    have hF_eq : F₁.1 = F₂.1 := by rw [hF_supp F₁, hF_supp F₂, hu_eq]
+    have hF_eq : F₁.val = F₂.val := by rw [hF_supp F₁, hF_supp F₂, hu_eq]
     exact hne (Subtype.ext hF_eq)
   · intro F
     let projF : E → (ℝ ∙ u F)ᗮ := fun x ↦
@@ -956,9 +959,9 @@ private lemma facetCone_subset_and_disjoint
       have h2 : Measurable fun x : E ↦ (c F / ⟪x, u F⟫) • x - c F • u F :=
         (h1.smul measurable_id).sub measurable_const
       exact (ℝ ∙ u F)ᗮ.orthogonalProjectionOnto.continuous.measurable.comp h2
-    have hC_eq : facetCone (u F) (c F) F.1 =
+    have hC_eq : facetCone (u F) (c F) F.val =
         {x : E | 0 < ⟪x, u F⟫} ∩ {x : E | ⟪x, u F⟫ ≤ c F} ∩
-          (projF ⁻¹' interior (φ F ⁻¹' F.1)) := by
+          (projF ⁻¹' interior (φ F ⁻¹' F.val)) := by
       ext x
       simp only [facetCone, Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq, and_assoc]
       refine and_congr_right fun hx_pos ↦ and_congr_right fun _ ↦ ?_
@@ -1021,7 +1024,7 @@ private lemma volume_facetCone_eq
       ext y
       have hy_inner : ⟪(y : E) + t • u, u⟫ = t := by
         have hy_orth : ⟪(y : E), u⟫ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
         rw [inner_add_left, hy_orth, zero_add, real_inner_smul_left,
           real_inner_self_eq_norm_sq, hu, one_pow, mul_one]
       have hs_pos : 0 < t / c := div_pos ht.1 hc_pos
@@ -1078,11 +1081,11 @@ private lemma sum_facet_cone_volume_le_finrank_mul_volumeReal
     (u : {F : Set E // _root_.Convex.IsFacet P F} → E)
     (c : {F : Set E // _root_.Convex.IsFacet P F} → ℝ)
     (hu_norm : ∀ F, ‖u F‖ = 1)
-    (hF_supp : ∀ F, F.1 = _root_.Convex.supportFaceSet P (u F))
-    (hF_inner : ∀ F, ∀ x ∈ F.1, ⟪x, u F⟫ = c F)
+    (hF_supp : ∀ F, F.val = _root_.Convex.supportFaceSet P (u F))
+    (hF_inner : ∀ F, ∀ x ∈ F.val, ⟪x, u F⟫ = c F)
     (hP_iInter : P = ⋂ F, {x : E | ⟪x, u F⟫ ≤ c F}) :
     let : Fintype {F : Set E // _root_.Convex.IsFacet P F} := hP.finite_facets.fintype
-    ∑ F, c F * (μHE[Module.finrank ℝ E - 1]).real F.1 ≤
+    ∑ F, c F * (μHE[Module.finrank ℝ E - 1]).real F.val ≤
       (Module.finrank ℝ E : ℝ) * volume.real P := by
   classical
   let ι := {F : Set E // _root_.Convex.IsFacet P F}
@@ -1094,24 +1097,24 @@ private lemma sum_facet_cone_volume_le_finrank_mul_volumeReal
   obtain ⟨hC_sub_P, hC_disj, hC_meas⟩ := facetCone_subset_and_disjoint hP h0P u c hu_norm
     hF_supp hF_inner hP_iInter
   have hC_vol (F : ι) :
-      volume (facetCone (u F) (c F) F.1) = μHE[d - 1] F.1 * ENNReal.ofReal (c F / d) :=
-    volume_facetCone_eq hdim hP ⟨0, h0P⟩ F.2 (hu_norm F) (hc_pos F) (hF_inner F) (hC_meas F)
-  have hsum_le : ∑ F : ι, volume (facetCone (u F) (c F) F.1) ≤ volume P := by
-    calc ∑ F : ι, volume (facetCone (u F) (c F) F.1)
-        = ∑' F : ι, volume (facetCone (u F) (c F) F.1) := (tsum_fintype _).symm
-      _ = volume (⋃ F : ι, facetCone (u F) (c F) F.1) := (measure_iUnion hC_disj hC_meas).symm
+      volume (facetCone (u F) (c F) F.val) = μHE[d - 1] F.val * ENNReal.ofReal (c F / d) :=
+    volume_facetCone_eq hdim hP ⟨0, h0P⟩ F.property (hu_norm F) (hc_pos F) (hF_inner F) (hC_meas F)
+  have hsum_le : ∑ F : ι, volume (facetCone (u F) (c F) F.val) ≤ volume P := by
+    calc ∑ F : ι, volume (facetCone (u F) (c F) F.val)
+        = ∑' F : ι, volume (facetCone (u F) (c F) F.val) := (tsum_fintype _).symm
+      _ = volume (⋃ F : ι, facetCone (u F) (c F) F.val) := (measure_iUnion hC_disj hC_meas).symm
       _ ≤ volume P := measure_mono (Set.iUnion_subset hC_sub_P)
   have hreal := ENNReal.toReal_mono hP.isCompact.measure_lt_top.ne hsum_le
   rw [ENNReal.toReal_sum fun F _ ↦ by
     rw [hC_vol F]; exact (ENNReal.mul_lt_top (euclideanHausdorffMeasure_facet_lt_top hP ⟨0,
-      h0P⟩ F.2) ENNReal.ofReal_lt_top).ne] at hreal
-  have hsum_eq : ∑ F : ι, (volume (facetCone (u F) (c F) F.1)).toReal =
-      (∑ F : ι, c F * (μHE[d - 1]).real F.1) / d := by
+      h0P⟩ F.property) ENNReal.ofReal_lt_top).ne] at hreal
+  have hsum_eq : ∑ F : ι, (volume (facetCone (u F) (c F) F.val)).toReal =
+      (∑ F : ι, c F * (μHE[d - 1]).real F.val) / d := by
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun F _ ↦ ?_
     rw [hC_vol F, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (div_nonneg (hc_pos F).le (by positivity))]
-    change (μHE[d - 1]).real F.1 * (c F / d) = _
+    change (μHE[d - 1]).real F.val * (c F / d) = _
     ring
   dsimp only [d] at hreal hsum_eq
   rw [hsum_eq, div_le_iff₀ (Nat.cast_pos.mpr (by omega)), mul_comm] at hreal
@@ -1207,22 +1210,22 @@ private lemma sum_innerSupportFun_neg_eq_of_opposite_area
     (u : {F : Set E // _root_.Convex.IsFacet P F} → E)
     (c : {F : Set E // _root_.Convex.IsFacet P F} → ℝ)
     (hu_norm : ∀ F, ‖u F‖ = 1)
-    (hu_mem : ∀ F, u F ∈ _root_.Convex.normalCone P F.1)
-    (hF_supp : ∀ F, F.1 = _root_.Convex.supportFaceSet P (u F))
-    (hF_inner : ∀ F, ∀ x ∈ F.1, ⟪x, u F⟫ = c F) :
+    (hu_mem : ∀ F, u F ∈ _root_.Convex.normalCone P F.val)
+    (hF_supp : ∀ F, F.val = _root_.Convex.supportFaceSet P (u F))
+    (hF_inner : ∀ F, ∀ x ∈ F.val, ⟪x, u F⟫ = c F) :
     let : Fintype {F : Set E // _root_.Convex.IsFacet P F} := hP.finite_facets.fintype
-    ∑ F, sSup ((fun q : E ↦ ⟪q, u F⟫) '' (-P)) * (μHE[Module.finrank ℝ E - 1]).real F.1 =
-      ∑ F, c F * (μHE[Module.finrank ℝ E - 1]).real F.1 := by
+    ∑ F, sSup ((fun q : E ↦ ⟪q, u F⟫) '' (-P)) * (μHE[Module.finrank ℝ E - 1]).real F.val =
+      ∑ F, c F * (μHE[Module.finrank ℝ E - 1]).real F.val := by
   classical
   let ι := {F : Set E // _root_.Convex.IsFacet P F}
   let : Fintype ι := hP.finite_facets.fintype
   have hOppFacet (F : ι) :
       _root_.Convex.IsFacet P (_root_.Convex.supportFaceSet P (-u F)) := by
-    have heq := harea F.1 F.2 (u F) (hu_norm F) (hu_mem F)
-    have hpos_F : 0 < (μHE[Module.finrank ℝ E - 1]).real F.1 :=
+    have heq := harea F.val F.property (u F) (hu_norm F) (hu_mem F)
+    have hpos_F : 0 < (μHE[Module.finrank ℝ E - 1]).real F.val :=
       ENNReal.toReal_pos
-        (euclideanHausdorffMeasure_facet_pos hP hPint F.2).ne'
-        (euclideanHausdorffMeasure_facet_lt_top hP hPint F.2).ne
+        (euclideanHausdorffMeasure_facet_pos hP hPint F.property).ne'
+        (euclideanHausdorffMeasure_facet_lt_top hP hPint F.property).ne
     have hpos_opp_real :
         0 < (μHE[Module.finrank ℝ E - 1]).real (_root_.Convex.supportFaceSet P (-u F)) :=
       heq.symm ▸ hpos_F
@@ -1235,16 +1238,16 @@ private lemma sum_innerSupportFun_neg_eq_of_opposite_area
   let σ : ι → ι := fun F ↦ ⟨_root_.Convex.supportFaceSet P (-u F), hOppFacet F⟩
   have hσ_u (F : ι) : u (σ F) = -u F := by
     have hnorm_neg : ‖-u F‖ = 1 := by simp [hu_norm F]
-    have hmem_neg : -u F ∈ _root_.Convex.normalCone P (σ F).1 := by
+    have hmem_neg : -u F ∈ _root_.Convex.normalCone P (σ F).val := by
       rw [_root_.Convex.mem_normalCone_iff]
-    exact (hP.existsUnique_unit_normal_of_isFacet hPint (σ F).2).unique
+    exact (hP.existsUnique_unit_normal_of_isFacet hPint (σ F).property).unique
       ⟨hu_norm (σ F), hu_mem (σ F)⟩ ⟨hnorm_neg, hmem_neg⟩
   have hσ_invol : Function.Involutive σ := fun F ↦ Subtype.ext <| by
-    change _root_.Convex.supportFaceSet P (-u (σ F)) = F.1
+    change _root_.Convex.supportFaceSet P (-u (σ F)) = F.val
     rw [hσ_u F, neg_neg, ← hF_supp F]
   have hh_neg_eq (F : ι) : sSup ((fun q : E ↦ ⟪q, u F⟫) '' (-P)) = c (σ F) := by
-    obtain ⟨y, hy⟩ := (σ F).2.nonempty
-    have hyP : y ∈ P := (σ F).2.isFace.subset hy
+    obtain ⟨y, hy⟩ := (σ F).property.nonempty
+    have hyP : y ∈ P := (σ F).property.isFace.subset hy
     have hy_max : ∀ q ∈ -P, ⟪q, u F⟫ ≤ c (σ F) := by
       intro q hq
       have hzP : -q ∈ P := hq
@@ -1261,11 +1264,11 @@ private lemma sum_innerSupportFun_neg_eq_of_opposite_area
     exact le_antisymm (csSup_le ⟨c (σ F), hy_att⟩ fun _ ⟨q, hq, hqeq⟩ ↦ hqeq ▸ hy_max q hq)
       (le_csSup (hP.isCompact.neg.image (continuous_id.inner continuous_const)).bddAbove hy_att)
   calc ∑ F : ι, sSup ((fun q : E ↦ ⟪q, u F⟫) '' (-P)) *
-        (μHE[Module.finrank ℝ E - 1]).real F.1
-      = ∑ F : ι, c (σ F) * (μHE[Module.finrank ℝ E - 1]).real (σ F).1 := by
+        (μHE[Module.finrank ℝ E - 1]).real F.val
+      = ∑ F : ι, c (σ F) * (μHE[Module.finrank ℝ E - 1]).real (σ F).val := by
         refine Finset.sum_congr rfl fun F _ ↦ ?_
-        rw [hh_neg_eq F, ← harea F.1 F.2 (u F) (hu_norm F) (hu_mem F)]
-    _ = ∑ F : ι, c F * (μHE[Module.finrank ℝ E - 1]).real F.1 :=
+        rw [hh_neg_eq F, ← harea F.val F.property (u F) (hu_norm F) (hu_mem F)]
+    _ = ∑ F : ι, c F * (μHE[Module.finrank ℝ E - 1]).real F.val :=
         Fintype.sum_bijective σ hσ_invol.bijective _ _ fun _ ↦ rfl
 
 /-- **Polytope Minkowski uniqueness for central symmetry**: if `P` is a convex polytope in a
@@ -1322,9 +1325,9 @@ theorem isCentrallySymmetric_of_forall_isFacet_area_opposite_eq
   obtain ⟨u, c, hprops, hP₀_iInter⟩ :=
     hP₀_poly.eq_iInter_facet_halfspace ⟨0, h0int⟩
   have hu_norm : ∀ F, ‖u F‖ = 1 := fun F ↦ (hprops F).1
-  have hu_mem : ∀ F, u F ∈ _root_.Convex.normalCone P₀ F.1 := fun F ↦ (hprops F).2.1
-  have hF_supp : ∀ F, F.1 = _root_.Convex.supportFaceSet P₀ (u F) := fun F ↦ (hprops F).2.2.1
-  have hF_inner : ∀ F, ∀ x ∈ F.1, ⟪x, u F⟫ = c F := fun F ↦ (hprops F).2.2.2
+  have hu_mem : ∀ F, u F ∈ _root_.Convex.normalCone P₀ F.val := fun F ↦ (hprops F).2.1
+  have hF_supp : ∀ F, F.val = _root_.Convex.supportFaceSet P₀ (u F) := fun F ↦ (hprops F).2.2.1
+  have hF_inner : ∀ F, ∀ x ∈ F.val, ⟪x, u F⟫ = c F := fun F ↦ (hprops F).2.2.2
   have hsum_neg_eq := sum_innerSupportFun_neg_eq_of_opposite_area (by omega) hP₀_poly ⟨0, h0int⟩
     hP₀_area u c hu_norm hu_mem hF_supp hF_inner
   have hcone := sum_facet_cone_volume_le_finrank_mul_volumeReal (by omega) hP₀_poly h0int u c

@@ -33,6 +33,11 @@ homeomorphism between the space of regular ultrafilters on $G$ and the canonical
   `AddAction.RegularUltrafilter.ambitEquivUniversalAmbit`,
   `AddAction.isUniversalAmbit_regularUltrafilter`: isomorphism with `AddAction.UniversalAmbit` and
   universality of `(RegularUltrafilter G, principal 0)`.
+
+## References
+
+* Ankit Vishnubhotla, *Minimal Dynamical System for $\mathbb{R}^n$*, arXiv:2211.16413 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +138,7 @@ theorem strongInclusion_le_lt_of_rightUniformCont {G : Type*} [AddGroup G] [Topo
     {a b : ℝ} (hab : a < b) :
     StrongInclusion {x : G | (f x : ℝ) ≤ a} {x : G | (f x : ℝ) < b} := by
   have hfcont : Continuous (fun x : G ↦ (f x : ℝ)) :=
-    continuous_subtype_val.comp hf.continuous
+    continuous_subtypeVal.comp hf.continuous
   refine ⟨isClosed_Iic.preimage hfcont, isOpen_Iio.preimage hfcont, ?_⟩
   obtain ⟨V, hVnhds, hV⟩ := hf (b - a) (sub_pos.mpr hab)
   obtain ⟨V₀, hV₀V, hV₀o, hV₀0⟩ := mem_nhds_iff.mp hVnhds
@@ -165,7 +170,7 @@ private lemma exists_symmetric_open_add_subset {G : Type*} [AddGroup G] [Topolog
 private noncomputable def halvingStep {G : Type*} [AddGroup G] [TopologicalSpace G]
     [IsTopologicalAddGroup G] (S : {W : Set G // IsOpen W ∧ (0 : G) ∈ W ∧ -W = W}) :
     {W : Set G // IsOpen W ∧ (0 : G) ∈ W ∧ -W = W} :=
-  let h := exists_symmetric_open_add_subset S.2.1 S.2.2.1
+  let h := exists_symmetric_open_add_subset S.property.1 S.property.2.1
   ⟨Classical.choose h,
     (Classical.choose_spec h).1,
     (Classical.choose_spec h).2.1,
@@ -180,10 +185,10 @@ private noncomputable def halvingSeq {G : Type*} [AddGroup G] [TopologicalSpace 
 
 private lemma halvingSeq_add_subset {G : Type*} [AddGroup G] [TopologicalSpace G]
     [IsTopologicalAddGroup G] {V₀ : Set G} (hVo : IsOpen V₀) (hV0 : (0 : G) ∈ V₀) (n : ℕ) :
-    (halvingSeq V₀ hVo hV0 (n + 1)).1 + (halvingSeq V₀ hVo hV0 (n + 1)).1 ⊆
-      (halvingSeq V₀ hVo hV0 n).1 := by
+    (halvingSeq V₀ hVo hV0 (n + 1)).val + (halvingSeq V₀ hVo hV0 (n + 1)).val ⊆
+      (halvingSeq V₀ hVo hV0 n).val := by
   let S := halvingSeq V₀ hVo hV0 n
-  exact (Classical.choose_spec (exists_symmetric_open_add_subset S.2.1 S.2.2.1)).2.2.2
+  exact (Classical.choose_spec (exists_symmetric_open_add_subset S.property.1 S.property.2.1)).2.2.2
 
 private def dyadicSet {G : Type*} [AddGroup G] (F U : Set G) (W : ℕ → Set G) :
     ℕ → ℕ → Set G
@@ -282,10 +287,10 @@ theorem exists_rightUniformCont_of_strongInclusion {G : Type*} [AddGroup G] [Top
     ∃ f : G → unitInterval, RightUniformCont G f ∧ (∀ x ∈ F, f x = 0) ∧ (∀ x ∈ Uᶜ, f x = 1) := by
   obtain ⟨_, _, V₀, hVo, hV0, hVU⟩ := hSI
   let S := halvingSeq V₀ hVo hV0
-  let W : ℕ → Set G := fun n ↦ (S n).1
-  have hW_open : ∀ n, IsOpen (W n) := fun n ↦ (S n).2.1
-  have hW0 : ∀ n, (0 : G) ∈ W n := fun n ↦ (S n).2.2.1
-  have hW_symm : ∀ n, -W n = W n := fun n ↦ (S n).2.2.2
+  let W : ℕ → Set G := fun n ↦ (S n).val
+  have hW_open : ∀ n, IsOpen (W n) := fun n ↦ (S n).property.1
+  have hW0 : ∀ n, (0 : G) ∈ W n := fun n ↦ (S n).property.2.1
+  have hW_symm : ∀ n, -W n = W n := fun n ↦ (S n).property.2.2
   have hW_step : ∀ n, W (n + 1) + W (n + 1) ⊆ W n := fun n ↦ halvingSeq_add_subset hVo hV0 n
   have h0 : W 0 + F ⊆ U := (Set.add_subset_add_right Set.inter_subset_left).trans hVU
   let D : G → Set ℝ := fun x ↦
@@ -782,7 +787,7 @@ theorem isTopologicalBasis_basicOpen (G : Type u) [AddGroup G] [TopologicalSpace
     have hmem : ∀ S ∈ f, ∃ U : Set G, IsOpen U ∧ U.Nonempty ∧ S = basicOpen U :=
       fun S hS ↦ hf_sub hS
     choose U hU using hmem
-    let V : Set G := ⋂ S : f, U S.1 S.2
+    let V : Set G := ⋂ S : f, U S.val S.property
     have hf_fintype : Finite f := hf_fin.to_subtype
     have hV_mem : V ∈ F.sets := by
       have hU_mem : ∀ S (hS : S ∈ f), U S hS ∈ F.sets := by
@@ -793,8 +798,8 @@ theorem isTopologicalBasis_basicOpen (G : Type u) [AddGroup G] [TopologicalSpace
       let s : Set {S : Set (RegularUltrafilter G) // S ∈ f} := Set.univ
       have hs : s.Finite := Set.finite_univ
       obtain ⟨W, hW, hWsub⟩ := F.exists_mem_subset_biInter hs
-        (U := fun S : {S // S ∈ f} ↦ U S.1 S.2) (fun S _ ↦ hU_mem S.1 S.2)
-      have hVopen : IsOpen V := isOpen_iInter_of_finite fun S ↦ (hU S.1 S.2).1
+        (U := fun S : {S // S ∈ f} ↦ U S.val S.property) (fun S _ ↦ hU_mem S.val S.property)
+      have hVopen : IsOpen V := isOpen_iInter_of_finite fun S ↦ (hU S.val S.property).1
       have hWV : W ⊆ V := by
         intro x hx
         simp only [V, Set.mem_iInter]
@@ -804,7 +809,7 @@ theorem isTopologicalBasis_basicOpen (G : Type u) [AddGroup G] [TopologicalSpace
     obtain ⟨hVo, hVne⟩ := F.forall_isOpen V hV_mem
     refine ⟨basicOpen V, ⟨V, hVo, hVne, rfl⟩, hV_mem, ?_⟩
     intro F' hF' S hS
-    have hVS : V ⊆ U S hS := Set.iInter_subset (fun T : f ↦ U T.1 T.2) ⟨S, hS⟩
+    have hVS : V ⊆ U S hS := Set.iInter_subset (fun T : f ↦ U T.val T.property) ⟨S, hS⟩
     rw [(hU S hS).2.2, mem_basicOpen_iff]
     exact F'.mem_of_subset hF' (hU S hS).1 hVS
 
@@ -846,20 +851,20 @@ noncomputable def evalRuc {G : Type u} [AddGroup G] [TopologicalSpace G]
     have heq : {g : G | (f g : ℝ) < 2} = Set.univ := by
       ext g
       simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      exact lt_of_le_of_lt (f g).2.2 (by norm_num)
+      exact lt_of_le_of_lt (f g).property.2 (by norm_num)
     change {g : G | (f g : ℝ) < 2} ∈ F.sets
     rw [heq]
     exact F.univ_mem⟩
   have hS_nonneg : ∀ b ∈ S, (0 : ℝ) ≤ b := by
     intro b hb
     obtain ⟨g, hg⟩ := (F.forall_isOpen _ hb).2
-    exact (f g).2.1.trans (le_of_lt hg)
+    exact (f g).property.1.trans (le_of_lt hg)
   have hS_le_one : sInf S ≤ 1 := by
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     have heq : {g : G | (f g : ℝ) < 1 + ε} = Set.univ := by
       ext g
       simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      linarith [(f g).2.2]
+      linarith [(f g).property.2]
     have hmem : 1 + ε ∈ S := by
       change {g : G | (f g : ℝ) < 1 + ε} ∈ F.sets
       rw [heq]
@@ -876,15 +881,15 @@ theorem band_mem_of_evalRuc {G : Type u} [AddGroup G] [TopologicalSpace G]
     {g : G | dist (f g) (evalRuc F f) < ε} ∈ F.sets := by
   let S : Set ℝ := {b : ℝ | {g : G | (f g : ℝ) < b} ∈ F.sets}
   let c : ℝ := (evalRuc F f : ℝ)
-  have hfcont : Continuous (fun g : G ↦ (f g : ℝ)) := continuous_subtype_val.comp hf.continuous
+  have hfcont : Continuous (fun g : G ↦ (f g : ℝ)) := continuous_subtypeVal.comp hf.continuous
   have hS_ne : S.Nonempty := ⟨2, by
     have heq : {g : G | (f g : ℝ) < 2} = Set.univ := by
       ext g; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      exact lt_of_le_of_lt (f g).2.2 (by norm_num)
+      exact lt_of_le_of_lt (f g).property.2 (by norm_num)
     change {g : G | (f g : ℝ) < 2} ∈ F.sets; rw [heq]; exact F.univ_mem⟩
   have hS_bdd : BddBelow S := ⟨0, fun b hb ↦ by
     obtain ⟨g, hg⟩ := (F.forall_isOpen _ hb).2
-    exact (f g).2.1.trans (le_of_lt hg)⟩
+    exact (f g).property.1.trans (le_of_lt hg)⟩
   have hupper : {g : G | (f g : ℝ) < c + ε} ∈ F.sets := by
     obtain ⟨b, hbS, hblt⟩ := exists_lt_of_csInf_lt hS_ne (lt_add_of_pos_right c hε)
     exact F.mem_of_subset hbS (isOpen_Iio.preimage hfcont) fun g hg ↦ lt_trans hg hblt
@@ -912,23 +917,23 @@ theorem band_mem_of_evalRuc {G : Type u} [AddGroup G] [TopologicalSpace G]
 the evaluation functional $f \mapsto \mathrm{eval}(\mathcal{F}, f)$. -/
 noncomputable def toUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpace G]
     [IsTopologicalAddGroup G] (F : RegularUltrafilter G) : UniversalAmbit G where
-  val f := evalRuc F f.1
+  val f := evalRuc F f.val
   property := by
     rw [mem_closure_iff]
     intro O hOo hyO
     rw [isOpen_pi_iff] at hOo
     obtain ⟨s, U, hU, hsU⟩ := hOo _ hyO
     have hball : ∀ f : RUCFun G, f ∈ s →
-        ∃ ε > (0 : ℝ), Metric.ball (evalRuc F f.1) ε ⊆ U f :=
-      fun f hf ↦ Metric.isOpen_iff.mp (hU f hf).1 (evalRuc F f.1) (hU f hf).2
+        ∃ ε > (0 : ℝ), Metric.ball (evalRuc F f.val) ε ⊆ U f :=
+      fun f hf ↦ Metric.isOpen_iff.mp (hU f hf).1 (evalRuc F f.val) (hU f hf).2
     choose ε hεpos hεball using hball
     have hmem : ∀ f : {f : RUCFun G // f ∈ s},
-        {g : G | dist (f.1.1 g) (evalRuc F f.1.1) < ε f.1 f.2} ∈ F.sets :=
-      fun f ↦ band_mem_of_evalRuc F f.1.2 (hεpos f.1 f.2)
+        {g : G | dist (f.val.val g) (evalRuc F f.val.val) < ε f.val f.property} ∈ F.sets :=
+      fun f ↦ band_mem_of_evalRuc F f.val.property (hεpos f.val f.property)
     obtain ⟨V, hV, hVsub⟩ := F.exists_mem_subset_biInter Set.finite_univ
       (fun f _ ↦ hmem f)
     obtain ⟨g₀, hg₀⟩ := (F.forall_isOpen V hV).2
-    refine ⟨fun f ↦ f.1 g₀, hsU ?_, ⟨g₀, rfl⟩⟩
+    refine ⟨fun f ↦ f.val g₀, hsU ?_, ⟨g₀, rfl⟩⟩
     intro f hf
     have hg₀_mem := (Set.mem_iInter₂.mp (hVsub hg₀)) ⟨f, hf⟩ (Set.mem_univ _)
     exact hεball f hf (Metric.mem_ball.mpr hg₀_mem)
@@ -939,12 +944,12 @@ theorem toUniversalAmbit_principal (G : Type u) [AddGroup G] [TopologicalSpace G
     [IsTopologicalAddGroup G] (g : G) :
     toUniversalAmbit G (principal g) = universalAmbitUnit G g := by
   ext f
-  change (evalRuc (principal g) f.1 : ℝ) = (f.1 g : ℝ)
+  change (evalRuc (principal g) f.val : ℝ) = (f.val g : ℝ)
   refine eq_of_forall_dist_le fun ε hε ↦ ?_
-  have hband := band_mem_of_evalRuc (principal g) f.2 hε
+  have hband := band_mem_of_evalRuc (principal g) f.property hε
   rw [mem_principal_iff] at hband
   rw [dist_comm]
-  exact le_of_lt (Subtype.dist_eq (f.1 g) (evalRuc (principal g) f.1) ▸ hband.2)
+  exact le_of_lt (Subtype.dist_eq (f.val g) (evalRuc (principal g) f.val) ▸ hband.2)
 
 /-- The map `toUniversalAmbit` intertwines `leftTranslate` with the $G$-action on
 `UniversalAmbit G`. -/
@@ -953,14 +958,14 @@ theorem toUniversalAmbit_leftTranslate (G : Type u) [AddGroup G] [TopologicalSpa
     [IsTopologicalAddGroup G] (g : G) (F : RegularUltrafilter G) :
     toUniversalAmbit G (leftTranslate g F) = g +ᵥ toUniversalAmbit G F := by
   ext f
-  change (evalRuc (leftTranslate g F) f.1 : ℝ) =
-    (evalRuc F (fun x ↦ f.1 (g + x)) : ℝ)
+  change (evalRuc (leftTranslate g F) f.val : ℝ) =
+    (evalRuc F (fun x ↦ f.val (g + x)) : ℝ)
   congr 1
   dsimp [evalRuc]
   congr 2
   ext b
   simp only [Set.mem_ofPred_eq, mem_leftTranslate_iff]
-  have heq : -g +ᵥ {x : G | (f.1 x : ℝ) < b} = {x : G | (f.1 (g + x) : ℝ) < b} := by
+  have heq : -g +ᵥ {x : G | (f.val x : ℝ) < b} = {x : G | (f.val (g + x) : ℝ) < b} := by
     ext x
     simp only [Set.mem_vadd_set, Set.mem_ofPred_eq, vadd_eq_add]
     constructor
@@ -1007,20 +1012,20 @@ theorem continuous_toUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpace 
   intro F₀
   rw [ContinuousAt, Metric.nhds_basis_ball.tendsto_right_iff]
   intro ε hε
-  let B : Set G := {g : G | dist (f.1 g) (evalRuc F₀ f.1) < ε / 2}
-  have hB : B ∈ F₀.sets := band_mem_of_evalRuc F₀ f.2 (half_pos hε)
+  let B : Set G := {g : G | dist (f.val g) (evalRuc F₀ f.val) < ε / 2}
+  have hB : B ∈ F₀.sets := band_mem_of_evalRuc F₀ f.property (half_pos hε)
   have hopen : IsOpen (basicOpen B) := isOpen_basicOpen (F₀.forall_isOpen B hB).1
   filter_upwards [hopen.mem_nhds hB] with F hFB
   have hBF : B ∈ F.sets := hFB
-  have hB' : {g : G | dist (f.1 g) (evalRuc F f.1) < ε / 2} ∈ F.sets :=
-    band_mem_of_evalRuc F f.2 (half_pos hε)
+  have hB' : {g : G | dist (f.val g) (evalRuc F f.val) < ε / 2} ∈ F.sets :=
+    band_mem_of_evalRuc F f.property (half_pos hε)
   obtain ⟨g, hgB, hgB'⟩ := F.nonempty_inter hBF hB'
   simp only [Metric.mem_ball, Function.comp_apply]
-  change dist (evalRuc F f.1) (evalRuc F₀ f.1) < ε
-  calc dist (evalRuc F f.1) (evalRuc F₀ f.1)
-      ≤ dist (evalRuc F f.1) (f.1 g) + dist (f.1 g) (evalRuc F₀ f.1) := dist_triangle _ _ _
+  change dist (evalRuc F f.val) (evalRuc F₀ f.val) < ε
+  calc dist (evalRuc F f.val) (evalRuc F₀ f.val)
+      ≤ dist (evalRuc F f.val) (f.val g) + dist (f.val g) (evalRuc F₀ f.val) := dist_triangle _ _ _
     _ < ε / 2 + ε / 2 := by
-      rw [dist_comm (evalRuc F f.1) (f.1 g)]
+      rw [dist_comm (evalRuc F f.val) (f.val g)]
       exact add_lt_add hgB' hgB
     _ = ε := add_halves ε
 
@@ -1061,8 +1066,8 @@ private lemma continuous_universalAmbit_val {G : Type u} [AddGroup G] [Topologic
 private lemma val_comp_eq {G : Type u} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     (x : UniversalAmbit G) {φ : unitInterval → unitInterval} (hφ : Continuous φ)
     (f : RUCFun G) :
-    x.val ⟨φ ∘ f.1, rightUniformCont_comp hφ f.2⟩ = φ (x.val f) := by
-  let f' : RUCFun G := ⟨φ ∘ f.1, rightUniformCont_comp hφ f.2⟩
+    x.val ⟨φ ∘ f.val, rightUniformCont_comp hφ f.property⟩ = φ (x.val f) := by
+  let f' : RUCFun G := ⟨φ ∘ f.val, rightUniformCont_comp hφ f.property⟩
   have hcont₁ : Continuous (fun z : UniversalAmbit G ↦ z.val f') :=
     (continuous_apply f').comp (continuous_universalAmbit_val (G := G))
   have hcont₂ : Continuous (fun z : UniversalAmbit G ↦ φ (z.val f)) :=
@@ -1073,9 +1078,10 @@ private lemma val_comp_eq {G : Type u} [AddGroup G] [TopologicalSpace G] [IsTopo
 
 private lemma val_max_eq {G : Type u} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     (x : UniversalAmbit G) (f₁ f₂ : RUCFun G) :
-    x.val ⟨fun g ↦ max (f₁.1 g) (f₂.1 g), rightUniformCont_max f₁.2 f₂.2⟩ =
+    x.val ⟨fun g ↦ max (f₁.val g) (f₂.val g), rightUniformCont_max f₁.property f₂.property⟩ =
       max (x.val f₁) (x.val f₂) := by
-  let f' : RUCFun G := ⟨fun g ↦ max (f₁.1 g) (f₂.1 g), rightUniformCont_max f₁.2 f₂.2⟩
+  let f' : RUCFun G :=
+      ⟨fun g ↦ max (f₁.val g) (f₂.val g), rightUniformCont_max f₁.property f₂.property⟩
   have hcont₁ : Continuous (fun z : UniversalAmbit G ↦ z.val f') :=
     (continuous_apply f').comp (continuous_universalAmbit_val (G := G))
   have hcont₂ : Continuous (fun z : UniversalAmbit G ↦ max (z.val f₁) (z.val f₂)) :=
@@ -1090,16 +1096,16 @@ the regular ultrafilter of open sets $U$ admitting $f \in \mathrm{RUC}(G, [0, 1]
 and $f|_{U^c} = 1$. -/
 noncomputable def fromUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpace G]
     [IsTopologicalAddGroup G] (x : UniversalAmbit G) : RegularUltrafilter G where
-  sets := {U : Set G | IsOpen U ∧ ∃ f : RUCFun G, (x.val f : ℝ) < 1 ∧ ∀ g ∈ Uᶜ, f.1 g = 1}
+  sets := {U : Set G | IsOpen U ∧ ∃ f : RUCFun G, (x.val f : ℝ) < 1 ∧ ∀ g ∈ Uᶜ, f.val g = 1}
   forall_isOpen U hU := by
     refine ⟨hU.1, ?_⟩
     obtain ⟨f, hfx, hfU⟩ := hU.2
     by_contra hne
     rw [Set.not_nonempty_iff_eq_empty] at hne
-    have h1 : ∀ g : G, f.1 g = 1 := fun g ↦ hfU g (by simp [hne])
+    have h1 : ∀ g : G, f.val g = 1 := fun g ↦ hfU g (by simp [hne])
     let c1 : unitInterval → unitInterval := fun _ ↦ 1
     have hval1 : x.val f = 1 := by
-      have heq : f = ⟨c1 ∘ f.1, rightUniformCont_comp continuous_const f.2⟩ := by
+      have heq : f = ⟨c1 ∘ f.val, rightUniformCont_comp continuous_const f.property⟩ := by
         ext g
         exact congr_arg Subtype.val (h1 g)
       rw [heq, val_comp_eq x continuous_const f]
@@ -1111,14 +1117,14 @@ noncomputable def fromUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpace
     by_cases hx : (x.val rf : ℝ) < 1
     · exact Or.inl ⟨hSI.isOpen, rf, hx, hf1⟩
     · refine Or.inr ⟨hSI.isClosed.isOpen_compl, ?_⟩
-      have hx1 : (x.val rf : ℝ) = 1 := le_antisymm (x.val rf).2.2 (le_of_not_gt hx)
+      have hx1 : (x.val rf : ℝ) = 1 := le_antisymm (x.val rf).property.2 (le_of_not_gt hx)
       let φ : unitInterval → unitInterval :=
-        fun t ↦ ⟨1 - (t : ℝ), sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩
+        fun t ↦ ⟨1 - (t : ℝ), sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩
       have hφ : Continuous φ :=
-        Continuous.subtype_mk (continuous_const.sub continuous_subtype_val) _
+        Continuous.subtype_mk (continuous_const.sub continuous_subtypeVal) _
       refine ⟨⟨φ ∘ f, rightUniformCont_comp hφ hf⟩, ?_, fun g hg ↦ ?_⟩
       · have heq := val_comp_eq x hφ rf
-        change ((x.val ⟨φ ∘ rf.1, rightUniformCont_comp hφ rf.2⟩ : unitInterval) : ℝ) < 1
+        change ((x.val ⟨φ ∘ rf.val, rightUniformCont_comp hφ rf.property⟩ : unitInterval) : ℝ) < 1
         rw [heq]
         change 1 - (x.val rf : ℝ) < 1
         rw [hx1]
@@ -1131,57 +1137,60 @@ noncomputable def fromUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpace
   exists_closure_strongInclusion {U₁ U₂} h₁ h₂ := by
     obtain ⟨f₁, hx₁, hf₁⟩ := h₁.2
     obtain ⟨f₂, hx₂, hf₂⟩ := h₂.2
-    let fmax : RUCFun G := ⟨fun g ↦ max (f₁.1 g) (f₂.1 g), rightUniformCont_max f₁.2 f₂.2⟩
+    let fmax : RUCFun G :=
+        ⟨fun g ↦ max (f₁.val g) (f₂.val g), rightUniformCont_max f₁.property f₂.property⟩
     let c : ℝ := (x.val fmax : ℝ)
     have hc : c < 1 := by
       change (x.val fmax : ℝ) < 1
       rw [val_max_eq x f₁ f₂]
       exact max_lt hx₁ hx₂
-    have hc0 : 0 ≤ c := (x.val fmax).2.1
+    have hc0 : 0 ≤ c := (x.val fmax).property.1
     let r₁ : ℝ := (2 * c + 1) / 3
     let r₂ : ℝ := (c + 2) / 3
     have hr₁_pos : 0 < r₁ := by dsimp only [r₁]; linarith
     have hcr₁ : c < r₁ := by dsimp only [r₁]; linarith
     have hr₁₂ : r₁ < r₂ := by dsimp only [r₁, r₂]; linarith
     have hr₂1 : r₂ < 1 := by dsimp only [r₂]; linarith
-    let U : Set G := {g : G | (fmax.1 g : ℝ) < r₁}
-    have hfmax_cont : Continuous (fun g : G ↦ (fmax.1 g : ℝ)) :=
-      continuous_subtype_val.comp fmax.2.continuous
+    let U : Set G := {g : G | (fmax.val g : ℝ) < r₁}
+    have hfmax_cont : Continuous (fun g : G ↦ (fmax.val g : ℝ)) :=
+      continuous_subtypeVal.comp fmax.property.continuous
     have hUo : IsOpen U := isOpen_Iio.preimage hfmax_cont
     refine ⟨U, ⟨hUo, ?_⟩, ?_⟩
     · let ψ : unitInterval → unitInterval := fun t ↦
-        ⟨min 1 ((t : ℝ) / r₁), le_min zero_le_one (div_nonneg t.2.1 hr₁_pos.le), min_le_left _ _⟩
+        ⟨min 1 ((t : ℝ) / r₁), le_min zero_le_one
+            (div_nonneg t.property.1 hr₁_pos.le), min_le_left _ _⟩
       have hψ : Continuous ψ := Continuous.subtype_mk
-        (continuous_const.min (continuous_subtype_val.div_const r₁)) _
-      refine ⟨⟨ψ ∘ fmax.1, rightUniformCont_comp hψ fmax.2⟩, ?_, fun g hg ↦ ?_⟩
+        (continuous_const.min (continuous_subtypeVal.div_const r₁)) _
+      refine ⟨⟨ψ ∘ fmax.val, rightUniformCont_comp hψ fmax.property⟩, ?_, fun g hg ↦ ?_⟩
       · have heq := val_comp_eq x hψ fmax
-        change ((x.val ⟨ψ ∘ fmax.1, rightUniformCont_comp hψ fmax.2⟩ : unitInterval) : ℝ) < 1
+        change ((x.val ⟨ψ ∘ fmax.val, rightUniformCont_comp hψ fmax.property⟩ : unitInterval) : ℝ)
+            < 1
         rw [heq]
         change min 1 (c / r₁) < 1
         exact min_lt_of_right_lt ((div_lt_one hr₁_pos).mpr hcr₁)
       · ext
-        change min 1 ((fmax.1 g : ℝ) / r₁) = 1
-        have hge : r₁ ≤ (fmax.1 g : ℝ) := le_of_not_gt hg
+        change min 1 ((fmax.val g : ℝ) / r₁) = 1
+        have hge : r₁ ≤ (fmax.val g : ℝ) := le_of_not_gt hg
         exact min_eq_left ((one_le_div hr₁_pos).mpr hge)
-    · have hSI := strongInclusion_le_lt_of_rightUniformCont fmax.2 hr₁₂
+    · have hSI := strongInclusion_le_lt_of_rightUniformCont fmax.property hr₁₂
       refine hSI.mono isClosed_closure (h₁.1.inter h₂.1) ?_ ?_
       · refine closure_minimal (fun g hg ↦ ?_) (isClosed_Iic.preimage hfmax_cont)
-        change (fmax.1 g : ℝ) ≤ r₁
+        change (fmax.val g : ℝ) ≤ r₁
         exact le_of_lt hg
       · intro g hg
         by_contra hnot
         rw [Set.mem_inter_iff, not_and_or] at hnot
-        have hfmax1 : (fmax.1 g : ℝ) = 1 := by
+        have hfmax1 : (fmax.val g : ℝ) = 1 := by
           rcases hnot with hg₁ | hg₂
-          · have h1 : (f₁.1 g : ℝ) = 1 := congr_arg Subtype.val (hf₁ g hg₁)
-            have hle : (f₁.1 g : ℝ) ≤ (fmax.1 g : ℝ) := le_max_left _ _
+          · have h1 : (f₁.val g : ℝ) = 1 := congr_arg Subtype.val (hf₁ g hg₁)
+            have hle : (f₁.val g : ℝ) ≤ (fmax.val g : ℝ) := le_max_left _ _
             rw [h1] at hle
-            exact le_antisymm (fmax.1 g).2.2 hle
-          · have h2 : (f₂.1 g : ℝ) = 1 := congr_arg Subtype.val (hf₂ g hg₂)
-            have hle : (f₂.1 g : ℝ) ≤ (fmax.1 g : ℝ) := le_max_right _ _
+            exact le_antisymm (fmax.val g).property.2 hle
+          · have h2 : (f₂.val g : ℝ) = 1 := congr_arg Subtype.val (hf₂ g hg₂)
+            have hle : (f₂.val g : ℝ) ≤ (fmax.val g : ℝ) := le_max_right _ _
             rw [h2] at hle
-            exact le_antisymm (fmax.1 g).2.2 hle
-        have hlt : (fmax.1 g : ℝ) < r₂ := hg
+            exact le_antisymm (fmax.val g).property.2 hle
+        have hlt : (fmax.val g : ℝ) < r₂ := hg
         linarith
 
 /-- `toUniversalAmbit G ∘ fromUniversalAmbit G = id`. -/
@@ -1189,39 +1198,39 @@ theorem toUniversalAmbit_fromUniversalAmbit (G : Type u) [AddGroup G] [Topologic
     [IsTopologicalAddGroup G] (x : UniversalAmbit G) :
     toUniversalAmbit G (fromUniversalAmbit G x) = x := by
   ext f
-  change (evalRuc (fromUniversalAmbit G x) f.1 : ℝ) = (x.val f : ℝ)
+  change (evalRuc (fromUniversalAmbit G x) f.val : ℝ) = (x.val f : ℝ)
   refine eq_of_forall_dist_le fun ε hε ↦ ?_
   let c : ℝ := (x.val f : ℝ)
-  let U : Set G := {g : G | |(f.1 g : ℝ) - c| < ε / 2}
-  have hfcont : Continuous (fun g : G ↦ (f.1 g : ℝ)) :=
-    continuous_subtype_val.comp f.2.continuous
+  let U : Set G := {g : G | |(f.val g : ℝ) - c| < ε / 2}
+  have hfcont : Continuous (fun g : G ↦ (f.val g : ℝ)) :=
+    continuous_subtypeVal.comp f.property.continuous
   have hUo : IsOpen U := isOpen_Iio.preimage (hfcont.sub continuous_const).abs
   let φ : unitInterval → unitInterval := fun t ↦
     ⟨min 1 (|(t : ℝ) - c| / (ε / 2)),
       le_min zero_le_one (div_nonneg (abs_nonneg _) (half_pos hε).le), min_le_left _ _⟩
   have hφ : Continuous φ := Continuous.subtype_mk
-    (continuous_const.min (((continuous_subtype_val.sub continuous_const).abs).div_const _)) _
+    (continuous_const.min (((continuous_subtypeVal.sub continuous_const).abs).div_const _)) _
   have hU_mem : U ∈ (fromUniversalAmbit G x).sets := by
-    refine ⟨hUo, ⟨φ ∘ f.1, rightUniformCont_comp hφ f.2⟩, ?_, fun g hg ↦ ?_⟩
+    refine ⟨hUo, ⟨φ ∘ f.val, rightUniformCont_comp hφ f.property⟩, ?_, fun g hg ↦ ?_⟩
     · have heq := val_comp_eq x hφ f
-      change ((x.val ⟨φ ∘ f.1, rightUniformCont_comp hφ f.2⟩ : unitInterval) : ℝ) < 1
+      change ((x.val ⟨φ ∘ f.val, rightUniformCont_comp hφ f.property⟩ : unitInterval) : ℝ) < 1
       rw [heq]
       change min 1 (|c - c| / (ε / 2)) < 1
       simp
     · ext
-      change min 1 (|(f.1 g : ℝ) - c| / (ε / 2)) = 1
-      have hge : ε / 2 ≤ |(f.1 g : ℝ) - c| := le_of_not_gt hg
+      change min 1 (|(f.val g : ℝ) - c| / (ε / 2)) = 1
+      have hge : ε / 2 ≤ |(f.val g : ℝ) - c| := le_of_not_gt hg
       exact min_eq_left ((one_le_div (half_pos hε)).mpr hge)
-  have hband := band_mem_of_evalRuc (fromUniversalAmbit G x) f.2 (half_pos hε)
+  have hband := band_mem_of_evalRuc (fromUniversalAmbit G x) f.property (half_pos hε)
   obtain ⟨g, hgU, hgB⟩ := (fromUniversalAmbit G x).nonempty_inter hU_mem hband
-  have hd1 : dist (evalRuc (fromUniversalAmbit G x) f.1 : ℝ) (f.1 g : ℝ) < ε / 2 := by
+  have hd1 : dist (evalRuc (fromUniversalAmbit G x) f.val : ℝ) (f.val g : ℝ) < ε / 2 := by
     rw [dist_comm]
-    exact Subtype.dist_eq (f.1 g) _ ▸ hgB
-  have hd2 : dist (f.1 g : ℝ) c < ε / 2 := by
+    exact Subtype.dist_eq (f.val g) _ ▸ hgB
+  have hd2 : dist (f.val g : ℝ) c < ε / 2 := by
     rw [Real.dist_eq]
     exact hgU
-  have htri : dist (evalRuc (fromUniversalAmbit G x) f.1 : ℝ) c ≤
-      dist (evalRuc (fromUniversalAmbit G x) f.1 : ℝ) (f.1 g : ℝ) + dist (f.1 g : ℝ) c :=
+  have htri : dist (evalRuc (fromUniversalAmbit G x) f.val : ℝ) c ≤
+      dist (evalRuc (fromUniversalAmbit G x) f.val : ℝ) (f.val g : ℝ) + dist (f.val g : ℝ) c :=
     dist_triangle _ _ _
   linarith
 
@@ -1234,11 +1243,11 @@ theorem fromUniversalAmbit_toUniversalAmbit (G : Type u) [AddGroup G] [Topologic
   · rintro ⟨hUo, f, hfx, hfU⟩
     let c : ℝ := ((toUniversalAmbit G F).val f : ℝ)
     have hε : 0 < 1 - c := sub_pos.mpr hfx
-    have hband := band_mem_of_evalRuc F f.2 hε
+    have hband := band_mem_of_evalRuc F f.property hε
     refine F.mem_of_subset hband hUo fun g hg ↦ ?_
     by_contra hgU
-    have hf1 : (f.1 g : ℝ) = 1 := congr_arg Subtype.val (hfU g hgU)
-    have hdist : dist (f.1 g : ℝ) c < 1 - c := Subtype.dist_eq (f.1 g) _ ▸ hg
+    have hf1 : (f.val g : ℝ) = 1 := congr_arg Subtype.val (hfU g hgU)
+    have hdist : dist (f.val g : ℝ) c < 1 - c := Subtype.dist_eq (f.val g) _ ▸ hg
     rw [hf1, Real.dist_eq, abs_lt] at hdist
     linarith
   · intro hU
@@ -1261,7 +1270,7 @@ theorem continuous_fromUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpac
   rw [continuous_generateFrom_iff]
   rintro S ⟨U, hUo, _, rfl⟩
   have heq : fromUniversalAmbit G ⁻¹' basicOpen U =
-      ⋃ f ∈ {f : RUCFun G | ∀ g ∈ Uᶜ, f.1 g = 1},
+      ⋃ f ∈ {f : RUCFun G | ∀ g ∈ Uᶜ, f.val g = 1},
         {x : UniversalAmbit G | (x.val f : ℝ) < 1} := by
     ext x
     simp only [Set.mem_preimage, mem_basicOpen_iff, Set.mem_iUnion, Set.mem_ofPred_eq,
@@ -1274,7 +1283,7 @@ theorem continuous_fromUniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpac
   rw [heq]
   refine isOpen_biUnion fun f _ ↦ ?_
   exact isOpen_Iio.preimage
-    (continuous_subtype_val.comp ((continuous_apply f).comp (continuous_universalAmbit_val (G :=
+    (continuous_subtypeVal.comp ((continuous_apply f).comp (continuous_universalAmbit_val (G :=
       G))))
 
 /-- Explicit homeomorphism between `RegularUltrafilter G` and `UniversalAmbit G`. -/

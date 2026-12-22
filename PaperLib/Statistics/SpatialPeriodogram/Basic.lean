@@ -3,7 +3,7 @@ module
 public import PaperLib.Statistics.Nonparametric.MultidimensionalFejerKernel.SpectralEstimation
 
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.ZMod
 
 /-!
@@ -65,7 +65,8 @@ theorem mFourier_neg_apply_neg {d : Type*} [Fintype d] (s : d → ℤ)
     (y : UnitAddTorus d) :
     mFourier (-s) (-y) = conj (mFourier (-s) y) := by
   rw [← mFourier_neg, neg_neg]
-  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_apply, smul_neg, neg_smul,
+  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
+      neg_smul,
     neg_neg]
 
 /-- Character subtraction factorization `mFourier (-s) (x - y) = mFourier (-s) x *
@@ -624,7 +625,7 @@ theorem integral_spatialTaperedPeriodogram (D : Finset (d → ℤ)) (h X : (d �
   have hc := mFourierCoeff_ofReal_spatialTaperedPeriodogram D h X 0
   rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, neg_zero, mFourier_zero,
     spatialTaperedAutocov_zero_lag] at hc
-  simp only [ContinuousMap.one_apply, one_smul] at hc
+  simp only [one_apply, one_smul] at hc
   exact Complex.ofReal_injective ((Complex.ofRealCLM.integral_comp_comm hint).symm.trans hc)
 
 /-- When `0 < taperEnergy D h`, `taperSpectralKernel D h` integrates to `1` on `UnitAddTorus d`. -/

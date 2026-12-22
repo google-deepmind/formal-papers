@@ -55,6 +55,11 @@ positive and negative companion-matrix witnesses over `ZMod 2` and `ZMod 3`.
   `SingerCycle.irreducible_X_sq_add_one_zmod_three`,
   `SingerCycle.not_isSingerSubgroup_zpowers_companionGL_X_sq_add_one_zmod_three`: positive and
   negative companion-matrix witnesses.
+
+## References
+
+* Alessandro Neri, Paolo Santonastaso, Ferdinando Zullo, *The geometry of one-weight codes in
+  the sum-rank metric*, arXiv:2112.04989 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -418,7 +423,7 @@ theorem IsSingerSubgroup.exists_primitiveIrreducible_conj_companionGL {d : ℕ} 
     simp only [Subgroup.mem_zpowers_iff]
     constructor
     · rintro ⟨n, rfl⟩
-      exact Subgroup.zpow_mem G g₀.2 n
+      exact Subgroup.zpow_mem G g₀.property n
     · intro hx
       obtain ⟨n, hn⟩ := hg₀ ⟨x, hx⟩
       exact ⟨n, congrArg Subtype.val hn⟩
@@ -436,7 +441,7 @@ theorem IsSingerSubgroup.exists_primitiveIrreducible_conj_companionGL {d : ℕ} 
   let E : (Fin (d + 1) → F) ≃ₗ[F] (Fin (d + 1) → F) :=
     hdec₁.linearEquivPi.trans hdec₂.linearEquivPi.symm
   have hconj_lin : ∀ v : Fin (d + 1) → F,
-      E ((g₀.1 : Matrix (Fin (d + 1)) (Fin (d + 1)) F) *ᵥ v) =
+      E ((g₀.val : Matrix (Fin (d + 1)) (Fin (d + 1)) F) *ᵥ v) =
         PaperLib.Matrix.companion (d + 1) P *ᵥ E v := fun v ↦ by
     apply hdec₂.linearEquivPi.injective
     ext i
@@ -447,9 +452,10 @@ theorem IsSingerSubgroup.exists_primitiveIrreducible_conj_companionGL {d : ℕ} 
     have hE : hdec₂.linearEquivPi (E v) = hdec₁.linearEquivPi v :=
       hdec₂.linearEquivPi.apply_symm_apply _
     rw [← Matrix.mulVecLin_apply (PaperLib.Matrix.companion (d + 1) P) (E v), h2, hE,
-      ← Matrix.mulVecLin_apply (g₀.1 : Matrix (Fin (d + 1)) (Fin (d + 1)) F) v]
+      ← Matrix.mulVecLin_apply (g₀.val : Matrix (Fin (d + 1)) (Fin (d + 1)) F) v]
     change hdec₂.linearEquivPi (hdec₂.linearEquivPi.symm
-      (hdec₁.linearEquivPi (Matrix.mulVecLin (g₀.1 : Matrix (Fin (d + 1)) (Fin (d + 1)) F) v))) i =
+      (hdec₁.linearEquivPi (Matrix.mulVecLin (g₀.val : Matrix (Fin (d + 1)) (Fin (d +
+          1)) F) v))) i =
       _
     rw [hdec₂.linearEquivPi.apply_symm_apply]
     exact h1
@@ -464,7 +470,7 @@ theorem IsSingerSubgroup.exists_primitiveIrreducible_conj_companionGL {d : ℕ} 
     rw [MulAut.conj_apply, map_mul, map_mul, map_inv, hB]
     rw [mul_apply_eq_comp, mul_apply_eq_comp]
     change E ((Φ g₀) (E.symm v)) = PaperLib.Matrix.companion (d + 1) P *ᵥ v
-    have hΦg : ∀ w, Φ g₀ w = (g₀.1 : Matrix (Fin (d + 1)) (Fin (d + 1)) F) *ᵥ w := fun _ ↦ rfl
+    have hΦg : ∀ w, Φ g₀ w = (g₀.val : Matrix (Fin (d + 1)) (Fin (d + 1)) F) *ᵥ w := fun _ ↦ rfl
     rw [hΦg, hconj_lin, LinearEquiv.apply_symm_apply]
   refine ⟨P, hP, hd, B⁻¹, ?_⟩
   have hmap : G.map (MulAut.conj B).toMonoidHom =
@@ -488,8 +494,8 @@ private lemma mulVec_companion_funCongrLeft {d : ℕ} {F : Type*} [Field F] {P :
   ext i
   simp only [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Matrix.mulVec, dotProduct]
   refine Fintype.sum_equiv (finCongr hd).symm _ _ fun j ↦ ?_
-  have hij : (finCongr hd i).1 = i.1 := rfl
-  have hjj : ((finCongr hd).symm j).1 = j.1 := rfl
+  have hij : (finCongr hd i).val = i.val := rfl
+  have hjj : ((finCongr hd).symm j).val = j.val := rfl
   simp only [Equiv.apply_symm_apply, PaperLib.Matrix.companion_apply, hij, hjj, hd]
 
 private lemma companionGL_conj_linearSingerMatrix {d : ℕ} {F L : Type*} [Field F] [Finite F]
@@ -567,7 +573,7 @@ private lemma companionGL_conj_linearSingerMatrix {d : ℕ} {F L : Type*} [Field
           (PaperLib.Polynomial.conj_quotientSpanEquivFin_mulXLinearMap hP.monic)
           (LinearEquiv.funCongrLeft F F (finCongr hd) x))
       rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
         Matrix.mulVecLin_apply, ← mulVec_companion_funCongrLeft hd x] at hconj
       exact hconj.symm.trans (PaperLib.Polynomial.mulXLinearEquiv_apply h0 (E₁ x)).symm
     have he_mul : e.toLinearEquiv (PaperLib.Polynomial.mulXLinearEquiv h0 (E₁ x)) =
@@ -756,7 +762,7 @@ theorem IsSingerSubgroup.existsUnique_mulVec_eq {k : ℕ} {F : Type*} [Field F] 
     simpa [v', Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using hmul
   obtain ⟨M, ⟨hMmem, hMeq⟩, hMuniq⟩ := linearSingerMatrix_existsUnique_mulVec_eq b hu' hv'
   refine ⟨MulAut.conj B M, ⟨hB ▸ ⟨M, hMmem, rfl⟩, ?_⟩, ?_⟩
-  · change (B * M * B⁻¹ : Matrix.GeneralLinearGroup (Fin k) F).1 *ᵥ u = v
+  · change (B * M * B⁻¹ : Matrix.GeneralLinearGroup (Fin k) F).val *ᵥ u = v
     rw [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul,
       ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
     change (B : Matrix (Fin k) (Fin k) F) *ᵥ ((M : Matrix (Fin k) (Fin k) F) *ᵥ u') = v
@@ -767,7 +773,7 @@ theorem IsSingerSubgroup.existsUnique_mulVec_eq {k : ℕ} {F : Type*} [Field F] 
     rw [hB] at hgmem
     obtain ⟨M', hM'mem, rfl⟩ := hgmem
     have hM'eq : (M' : Matrix (Fin k) (Fin k) F) *ᵥ u' = v' := by
-      change (B * M' * B⁻¹ : Matrix.GeneralLinearGroup (Fin k) F).1 *ᵥ u = v at hgeq
+      change (B * M' * B⁻¹ : Matrix.GeneralLinearGroup (Fin k) F).val *ᵥ u = v at hgeq
       rw [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul,
         ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec] at hgeq
       have hmul := congrArg (fun w ↦
@@ -869,21 +875,22 @@ noncomputable def IsSingerSubgroup.projectivizationEquivQuotient {k : ℕ} {F : 
   let N : Subgroup G := (scalarGLSubgroup k F).subgroupOf G
   let toFun : G ⧸ N → ℙ F (Fin k → F) := fun q ↦
     Quotient.liftOn' q
-      (fun g : G ↦ Projectivization.mk F ((g.1 : Matrix (Fin k) (Fin k) F) *ᵥ v₀) (fun h ↦ hv₀ <| by
+      (fun g : G ↦ Projectivization.mk F ((g.val : Matrix (Fin k) (Fin k) F) *ᵥ v₀)
+          (fun h ↦ hv₀ <| by
         have hmul := congrArg (fun w ↦
-          ((g.1⁻¹ : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ w) h
+          ((g.val⁻¹ : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ w) h
         simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using hmul))
       (fun g₁ g₂ hrel ↦ by
         rw [QuotientGroup.leftRel_apply] at hrel
         obtain ⟨c, hc⟩ := hrel
-        have hc' : (g₁.1⁻¹ * g₂.1 : Matrix.GeneralLinearGroup (Fin k) F) =
+        have hc' : (g₁.val⁻¹ * g₂.val : Matrix.GeneralLinearGroup (Fin k) F) =
             Matrix.GeneralLinearGroup.scalar (Fin k) c := hc.symm
-        have hmul : g₁.1 = Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ * g₂.1 := by
-          calc g₁.1 = g₂.1 * (g₁.1⁻¹ * g₂.1)⁻¹ := by group
-            _ = g₂.1 * (Matrix.GeneralLinearGroup.scalar (Fin k) c)⁻¹ := by rw [hc']
-            _ = g₂.1 * Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ := by rw [map_inv]
-            _ = Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ * g₂.1 :=
-                (Matrix.GeneralLinearGroup.scalar_commute c⁻¹ g₂.1).symm
+        have hmul : g₁.val = Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ * g₂.val := by
+          calc g₁.val = g₂.val * (g₁.val⁻¹ * g₂.val)⁻¹ := by group
+            _ = g₂.val * (Matrix.GeneralLinearGroup.scalar (Fin k) c)⁻¹ := by rw [hc']
+            _ = g₂.val * Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ := by rw [map_inv]
+            _ = Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ * g₂.val :=
+                (Matrix.GeneralLinearGroup.scalar_commute c⁻¹ g₂.val).symm
         have hsmul : ∀ (a : Fˣ) (w : Fin k → F),
             (Matrix.GeneralLinearGroup.scalar (Fin k) a : Matrix (Fin k) (Fin k) F) *ᵥ w =
               (a : F) • w := fun a w ↦ by
@@ -891,7 +898,7 @@ noncomputable def IsSingerSubgroup.projectivizationEquivQuotient {k : ℕ} {F : 
           simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
         rw [Projectivization.mk_eq_mk_iff]
         refine ⟨c⁻¹, ?_⟩
-        rw [Units.smul_def, ← hsmul c⁻¹ ((g₂.1 : Matrix (Fin k) (Fin k) F) *ᵥ v₀),
+        rw [Units.smul_def, ← hsmul c⁻¹ ((g₂.val : Matrix (Fin k) (Fin k) F) *ᵥ v₀),
           Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, ← hmul])
   let invFun : ℙ F (Fin k → F) → G ⧸ N := fun P ↦
     QuotientGroup.mk
@@ -900,19 +907,19 @@ noncomputable def IsSingerSubgroup.projectivizationEquivQuotient {k : ℕ} {F : 
   { toFun := toFun
     invFun := invFun
     left_inv := fun q ↦ by
-      refine Quotient.inductionOn' q fun g ↦ ?_
+      refine Quotient.inductionOn q fun g ↦ ?_
       change invFun (toFun (QuotientGroup.mk g)) = QuotientGroup.mk g
       rw [QuotientGroup.eq]
-      have hne : (g.1 : Matrix (Fin k) (Fin k) F) *ᵥ v₀ ≠ 0 := fun h ↦ hv₀ <| by
+      have hne : (g.val : Matrix (Fin k) (Fin k) F) *ᵥ v₀ ≠ 0 := fun h ↦ hv₀ <| by
         have hmul := congrArg (fun w ↦
-          ((g.1⁻¹ : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ w) h
+          ((g.val⁻¹ : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ w) h
         simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using hmul
-      let P := Projectivization.mk F ((g.1 : Matrix (Fin k) (Fin k) F) *ᵥ v₀) hne
+      let P := Projectivization.mk F ((g.val : Matrix (Fin k) (Fin k) F) *ᵥ v₀) hne
       let g' : Matrix.GeneralLinearGroup (Fin k) F :=
         (hG.existsUnique_mulVec_eq hv₀ P.rep_ne_zero).choose
       have hmk : Projectivization.mk F P.rep P.rep_ne_zero = P := Projectivization.mk_rep P
       obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff F P.rep
-        ((g.1 : Matrix (Fin k) (Fin k) F) *ᵥ v₀) P.rep_ne_zero hne).mp hmk
+        ((g.val : Matrix (Fin k) (Fin k) F) *ᵥ v₀) P.rep_ne_zero hne).mp hmk
       let s : Matrix.GeneralLinearGroup (Fin k) F := Matrix.GeneralLinearGroup.scalar (Fin k) c
       have hsmem : s ∈ G := hG.scalarGLSubgroup_le ⟨c, rfl⟩
       have hsmul : ∀ (a : Fˣ) (w : Fin k → F),
@@ -920,17 +927,18 @@ noncomputable def IsSingerSubgroup.projectivizationEquivQuotient {k : ℕ} {F : 
             (a : F) • w := fun a w ↦ by
         ext i
         simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
-      have hseq : ((s * g.1 : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ
+      have hseq : ((s * g.val : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ
           v₀ = P.rep := by
         rw [Matrix.GeneralLinearGroup.coe_mul, ← Matrix.mulVec_mulVec, hsmul, ← Units.smul_def, hc]
       have hg'_unique := (hG.existsUnique_mulVec_eq hv₀ P.rep_ne_zero).choose_spec.2
-      have h_eq : s * g.1 = g' := hg'_unique (s * g.1) ⟨G.mul_mem hsmem g.2, hseq⟩
+      have h_eq : s * g.val = g' := hg'_unique (s * g.val) ⟨G.mul_mem hsmem g.property, hseq⟩
       refine ⟨c⁻¹, ?_⟩
       change Matrix.GeneralLinearGroup.scalar (Fin k) c⁻¹ =
-        (g'⁻¹ * g.1 : Matrix.GeneralLinearGroup (Fin k) F)
+        (g'⁻¹ * g.val : Matrix.GeneralLinearGroup (Fin k) F)
       rw [← h_eq, mul_inv_rev, mul_assoc]
       dsimp only [s]
-      rw [← map_inv, Matrix.GeneralLinearGroup.scalar_commute c⁻¹ g.1, ← mul_assoc, inv_mul_cancel,
+      rw [← map_inv, Matrix.GeneralLinearGroup.scalar_commute c⁻¹ g.val, ← mul_assoc,
+          inv_mul_cancel,
         one_mul]
     right_inv := fun P ↦ by
       have hchoose := (hG.existsUnique_mulVec_eq hv₀ P.rep_ne_zero).choose_spec.1.2
@@ -942,11 +950,11 @@ noncomputable def IsSingerSubgroup.projectivizationEquivQuotient {k : ℕ} {F : 
     (hG : IsSingerSubgroup G) (g : G) :
     hG.projectivizationEquivQuotient (QuotientGroup.mk g) =
       Projectivization.mk F
-        ((g.1 : Matrix (Fin k) (Fin k) F) *ᵥ
+        ((g.val : Matrix (Fin k) (Fin k) F) *ᵥ
           (Pi.single (⟨0, hG.one_le⟩ : Fin k) 1 : Fin k → F))
         (fun h ↦ one_ne_zero (α := F) <| by
           have hmul := congrArg (fun w ↦
-            ((g.1⁻¹ : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ w) h
+            ((g.val⁻¹ : Matrix.GeneralLinearGroup (Fin k) F) : Matrix (Fin k) (Fin k) F) *ᵥ w) h
           have h0 : (Pi.single (⟨0, hG.one_le⟩ : Fin k) 1 : Fin k → F) = 0 := by
             rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
               Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at hmul

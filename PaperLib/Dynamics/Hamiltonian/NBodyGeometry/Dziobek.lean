@@ -78,6 +78,11 @@ inner-product spaces, serving as the geometric foundation for planar convex and 
   `PaperLib.Dynamics.NBodyGeometry.exists_isCentralConfig_not_isDziobekCentralConfig_fin_four`:
   centered span, configuration dimension, Dziobek central configurations, planar $4$-body
   characterization, and nontrivial witnesses.
+
+## References
+
+* Manuele Santoprete, *On the Uniqueness of Co-circular Four Body Central Configurations*,
+  arXiv:2302.10089 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +103,7 @@ variable {N : ℕ} {E : Type*} [NormedAddCommGroup E]
 theorem sum_mul_norm_sub_sq_eq_two_mul_sum_lt (m : Fin N → ℝ) (q : Fin N → E) :
     ∑ i, ∑ j, m i * m j * ‖q i - q j‖ ^ 2 =
       2 * ∑ p : {p : Fin N × Fin N // p.1 < p.2},
-        m p.1.1 * m p.1.2 * ‖q p.1.1 - q p.1.2‖ ^ 2 := by
+        m p.val.1 * m p.val.2 * ‖q p.val.1 - q p.val.2‖ ^ 2 := by
   classical
   let f : Fin N × Fin N → ℝ := fun p ↦ m p.1 * m p.2 * ‖q p.1 - q p.2‖ ^ 2
   let Slt := Finset.univ.filter fun p : Fin N × Fin N ↦ p.1 < p.2
@@ -133,7 +138,7 @@ squared-distance sum over `i < j`. -/
 theorem totalMass_mul_massNormSq_sub_norm_sum_sq (m : Fin N → ℝ) (q : Fin N → E) :
     totalMass m * massNormSq m q - ‖∑ i, m i • q i‖ ^ 2 =
       ∑ p : {p : Fin N × Fin N // p.1 < p.2},
-        m p.1.1 * m p.1.2 * ‖q p.1.1 - q p.1.2‖ ^ 2 := by
+        m p.val.1 * m p.val.2 * ‖q p.val.1 - q p.val.2‖ ^ 2 := by
   have hnorm : ‖∑ i, m i • q i‖ ^ 2 = ∑ i, ∑ j, m i * m j * ⟪q i, q j⟫_ℝ := by
     rw [← real_inner_self_eq_norm_sq, sum_inner]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -161,7 +166,7 @@ theorem totalMass_mul_massNormSq_sub_norm_sum_sq (m : Fin N → ℝ) (q : Fin N 
 theorem totalMass_mul_massNormSq_recenter {m : Fin N → ℝ} (hm : totalMass m ≠ 0) (q : Fin N → E) :
     totalMass m * massNormSq m (fun k ↦ q k - barycenter m q) =
       ∑ p : {p : Fin N × Fin N // p.1 < p.2},
-        m p.1.1 * m p.1.2 * ‖q p.1.1 - q p.1.2‖ ^ 2 := by
+        m p.val.1 * m p.val.2 * ‖q p.val.1 - q p.val.2‖ ^ 2 := by
   have h := totalMass_mul_massNormSq_sub_norm_sum_sq m (fun k ↦ q k - barycenter m q)
   rw [sum_smul_sub_barycenter hm q, norm_zero, sq, mul_zero, sub_zero] at h
   simpa [sub_sub_sub_cancel_right] using h
@@ -179,7 +184,7 @@ theorem massNormSq_eq_inv_totalMass_mul_sum_lt {m : Fin N → ℝ} (hm : totalMa
     {q : Fin N → E} (hb : barycenter m q = 0) :
     massNormSq m q = (totalMass m)⁻¹ *
       ∑ p : {p : Fin N × Fin N // p.1 < p.2},
-        m p.1.1 * m p.1.2 * ‖q p.1.1 - q p.1.2‖ ^ 2 := by
+        m p.val.1 * m p.val.2 * ‖q p.val.1 - q p.val.2‖ ^ 2 := by
   have h := totalMass_mul_massNormSq_recenter hm q
   simp only [hb, sub_zero] at h
   rw [← h, inv_mul_cancel_left₀ hm]

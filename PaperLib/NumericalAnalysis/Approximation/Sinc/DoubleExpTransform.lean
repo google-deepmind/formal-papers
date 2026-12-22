@@ -41,6 +41,12 @@ vertical-midpoint segment inclusions on both $\psi^{\mathrm{DE}}(\mathcal{D}_d)$
   `Sinc.deDomain_closure_segment_right`, `Sinc.deDomain_closure_vertical_midpoint`.
 - `Sinc.exists_deTransform_strip_decay`, `Sinc.deComplexDeriv_eq_endpoint_prod`,
   `Sinc.exists_norm_mul_deComplexDeriv_le_of_endpoint_rpow`.
+
+## References
+
+* Tomoaki Okayama, *Improvement of Sinc-collocation methods for Volterra-Fredholm integral
+  equations of the second kind and their theoretical analysis*, arXiv:2503.11569 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -51,6 +51,11 @@ factorization systems (`CategoryTheory.MorphismProperty.IsWeakFactorizationSyste
   canonical trivial orthogonal factorization systems on any category and the non-trivial
   epimorphism–monomorphism orthogonal factorization system on `Type u`, together with non-vacuity
   and non-degeneracy witnesses.
+
+## References
+
+* Axel Osmond, *On Diers theory of Spectrum I : Stable functors and right multi-adjoints*,
+  arXiv:2012.00853 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

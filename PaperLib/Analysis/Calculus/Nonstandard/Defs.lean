@@ -37,6 +37,11 @@ right-zero-limit ultrafilters (`Ultrafilter.IsRightZeroLimit`), and entire real-
   arbitrarily small right neighborhoods `(0, ε)`.
 - `Real.IsEntire`, `Real.isEntire_def`: real-valued functions smooth at `0` whose Maclaurin
   series converges to the function on all of `ℝ`.
+
+## References
+
+* Samuel Allen Alexander, Bryan Dawson, *Hyperreal differentiation with an idempotent
+  ultrafilter*, arXiv:2411.14689 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Riordan.QuasiRiordan
 
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -56,6 +56,11 @@ production-matrix characterization. All results are proved under standard Lean a
   `Combinatorics.AlmostRiordanArray.zSeq`, `Combinatorics.AlmostRiordanArray.wSeq`,
   `Combinatorics.AlmostRiordanArray.toMatrix_ltMul_productionMatrix`,
   `Combinatorics.AlmostRiordanArray.pascal_almost_witness`.
+
+## References
+
+* Tian-Xiao He, Roksana Słowik, *Total Positivity of Almost-Riordan Arrays*, arXiv:2406.03774
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -465,7 +470,7 @@ noncomputable instance instInv : Inv (QuasiRiordanArray R) where
   inv Q :=
     let sfInv := PowerSeries.invOfUnit (PowerSeries.shift Q.f)
       (PowerSeries.isUnit_iff_constantCoeff.mp Q.isUnit_shift_f).unit
-    { g := (Q.isUnit_constantCoeff_g.unit⁻¹ : Rˣ).1 •
+    { g := (Q.isUnit_constantCoeff_g.unit⁻¹ : Rˣ).val •
         (1 - sfInv * (Q.g - PowerSeries.C (PowerSeries.constantCoeff Q.g)))
       f := PowerSeries.X * sfInv
       isUnit_constantCoeff_g := by
@@ -497,12 +502,12 @@ noncomputable instance instGroup : Group (QuasiRiordanArray R) where
       exact PowerSeries.shift_X_mul sfInv
     have hmul_sf : sfInv * PowerSeries.shift Q.f = 1 :=
       PowerSeries.invOfUnit_mul (PowerSeries.shift Q.f) u (IsUnit.unit_spec _).symm
-    have hmul_g0 : PowerSeries.constantCoeff Q.g * (Q.isUnit_constantCoeff_g.unit⁻¹ : Rˣ).1 = 1 :=
+    have hmul_g0 : PowerSeries.constantCoeff Q.g * (Q.isUnit_constantCoeff_g.unit⁻¹ : Rˣ).val = 1 :=
       Q.isUnit_constantCoeff_g.mul_val_inv
     ext : 1
     · rw [mul_g, one_g, hshift_inv]
       change PowerSeries.constantCoeff Q.g •
-          ((Q.isUnit_constantCoeff_g.unit⁻¹ : Rˣ).1 •
+          ((Q.isUnit_constantCoeff_g.unit⁻¹ : Rˣ).val •
             (1 - sfInv * (Q.g - PowerSeries.C (PowerSeries.constantCoeff Q.g)))) +
           sfInv * (Q.g - PowerSeries.C (PowerSeries.constantCoeff Q.g)) = 1
       rw [smul_smul, hmul_g0, one_smul, sub_add_cancel]
@@ -806,7 +811,7 @@ theorem toMatrix_mul (A₁ A₂ : AlmostRiordanArray R) :
 noncomputable instance instInv : Inv (AlmostRiordanArray R) where
   inv A :=
     let Rinv := (A.toRiordanArray)⁻¹
-    { d := (A.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1 •
+    { d := (A.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val •
         (1 - PowerSeries.X * Rinv.g * (PowerSeries.shift A.d).subst Rinv.f)
       g := Rinv.g
       f := Rinv.f
@@ -832,11 +837,11 @@ noncomputable instance instGroup : Group (AlmostRiordanArray R) where
       A₂.isLowerTriangular_toMatrix.ltMul_assoc]
   inv_mul_cancel A := by
     have hR : (A⁻¹).toRiordanArray * A.toRiordanArray = 1 := inv_mul_cancel A.toRiordanArray
-    have hmul_d0 : PowerSeries.constantCoeff A.d * (A.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1 = 1 :=
+    have hmul_d0 : PowerSeries.constantCoeff A.d * (A.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val = 1 :=
       A.isUnit_constantCoeff_d.mul_val_inv
     ext : 1
     · change PowerSeries.constantCoeff A.d •
-          ((A.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1 •
+          ((A.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val •
             (1 - PowerSeries.X * (A.toRiordanArray⁻¹).g *
               (PowerSeries.shift A.d).subst (A.toRiordanArray⁻¹).f)) +
           PowerSeries.X * (A.toRiordanArray⁻¹).g *
@@ -1116,7 +1121,7 @@ noncomputable def zSeries (M : AlmostRiordanArray R) : R⟦X⟧ :=
   let fbar := (M.toRiordanArray⁻¹).f
   let gInv := (M.toRiordanArray⁻¹).g
   let sfbarInv := M.aSeries
-  let z₀ : R := PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1
+  let z₀ : R := PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val
   PowerSeries.C z₀ +
     PowerSeries.shift (M.g.subst fbar - z₀ • M.d.subst fbar) * PowerSeries.X * sfbarInv * gInv
 
@@ -1126,7 +1131,7 @@ theorem zSeries_def (M : AlmostRiordanArray R) :
       let fbar := (M.toRiordanArray⁻¹).f
       let gInv := (M.toRiordanArray⁻¹).g
       let sfbarInv := M.aSeries
-      let z₀ : R := PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1
+      let z₀ : R := PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val
       PowerSeries.C z₀ +
         PowerSeries.shift (M.g.subst fbar - z₀ • M.d.subst fbar) * PowerSeries.X *
           sfbarInv * gInv := by
@@ -1139,7 +1144,7 @@ noncomputable def wSeries (M : AlmostRiordanArray R) : R⟦X⟧ :=
   let fbar := (M.toRiordanArray⁻¹).f
   let gInv := (M.toRiordanArray⁻¹).g
   let sfbarInv := M.aSeries
-  let w₀ : R := PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1
+  let w₀ : R := PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val
   PowerSeries.C w₀ +
     PowerSeries.shift ((PowerSeries.shift M.d).subst fbar - w₀ • M.d.subst fbar) *
       PowerSeries.X * sfbarInv * gInv
@@ -1150,7 +1155,7 @@ theorem wSeries_def (M : AlmostRiordanArray R) :
       let fbar := (M.toRiordanArray⁻¹).f
       let gInv := (M.toRiordanArray⁻¹).g
       let sfbarInv := M.aSeries
-      let w₀ : R := PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1
+      let w₀ : R := PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val
       PowerSeries.C w₀ +
         PowerSeries.shift ((PowerSeries.shift M.d).subst fbar - w₀ • M.d.subst fbar) *
           PowerSeries.X * sfbarInv * gInv := by
@@ -1180,12 +1185,12 @@ theorem wSeq_def (M : AlmostRiordanArray R) (j : ℕ) :
 /-- Initial term `z₀ = g(0) * d(0)⁻¹` (`= g(0)` when `d(0) = 1`). -/
 @[simp]
 theorem zSeq_zero (M : AlmostRiordanArray R) :
-    M.zSeq 0 = PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1 := by
+    M.zSeq 0 = PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val := by
   rw [zSeq_def, zSeries_def, PowerSeries.coeff_zero_eq_constantCoeff, map_add,
     PowerSeries.constantCoeff_C]
   have hX : PowerSeries.constantCoeff
       (PowerSeries.shift (M.g.subst (M.toRiordanArray⁻¹).f -
-        (PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1) •
+        (PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val) •
           M.d.subst (M.toRiordanArray⁻¹).f) * PowerSeries.X * M.aSeries *
         (M.toRiordanArray⁻¹).g) = 0 := by
     simp [map_mul]
@@ -1194,12 +1199,12 @@ theorem zSeq_zero (M : AlmostRiordanArray R) :
 /-- Initial term `w₀ = [X¹] d * d(0)⁻¹` (`= [X¹] d` when `d(0) = 1`). -/
 @[simp]
 theorem wSeq_zero (M : AlmostRiordanArray R) :
-    M.wSeq 0 = PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1 := by
+    M.wSeq 0 = PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val := by
   rw [wSeq_def, wSeries_def, PowerSeries.coeff_zero_eq_constantCoeff, map_add,
     PowerSeries.constantCoeff_C]
   have hX : PowerSeries.constantCoeff
       (PowerSeries.shift ((PowerSeries.shift M.d).subst (M.toRiordanArray⁻¹).f -
-        (PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1) •
+        (PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val) •
           M.d.subst (M.toRiordanArray⁻¹).f) * PowerSeries.X * M.aSeries *
         (M.toRiordanArray⁻¹).g) = 0 := by
     simp [map_mul]
@@ -1252,8 +1257,8 @@ theorem toMatrix_ltMul_productionMatrix (M : AlmostRiordanArray R) :
         (PowerSeries.X * M.aSeries.subst M.f) * (gInv.subst M.f * M.g) *
           (PowerSeries.shift φ).subst M.f := by ring
       _ = M.f * (PowerSeries.shift φ).subst M.f := by rw [ha_id, hgInv_g, mul_one]
-  let z₀ : R := PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1
-  let w₀ : R := PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1
+  let z₀ : R := PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val
+  let w₀ : R := PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val
   let φz : R⟦X⟧ := M.g.subst fbar - z₀ • M.d.subst fbar
   let φw : R⟦X⟧ := (PowerSeries.shift M.d).subst fbar - w₀ • M.d.subst fbar
   have hconst_sub (ψ : R⟦X⟧) : PowerSeries.constantCoeff (ψ.subst fbar) =
@@ -1262,7 +1267,7 @@ theorem toMatrix_ltMul_productionMatrix (M : AlmostRiordanArray R) :
     simpa [PowerSeries.constantCoeff_eq] using h
   have hcomp_f (ψ : R⟦X⟧) : PowerSeries.subst M.f (PowerSeries.subst fbar ψ) = ψ := by
     rw [PowerSeries.subst_comp_subst_apply hsfbar hsf ψ, hfbar_f, PowerSeries.X_subst]
-  have hd_unit : (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).1 * PowerSeries.constantCoeff M.d = 1 :=
+  have hd_unit : (M.isUnit_constantCoeff_d.unit⁻¹ : Rˣ).val * PowerSeries.constantCoeff M.d = 1 :=
     M.isUnit_constantCoeff_d.val_inv_mul
   have hφz0 : PowerSeries.constantCoeff φz = 0 := by
     dsimp [φz, z₀]
@@ -1323,9 +1328,9 @@ theorem pascal_almost_witness :
     rw [PowerSeries.shift_X_mul, show M.f = PowerSeries.X from rfl,
       PowerSeries.X_subst, PowerSeries.shift_X] at hsh
     exact hsh
-  have hz0 : PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : ℤˣ).1 = 1 :=
+  have hz0 : PowerSeries.constantCoeff M.g * (M.isUnit_constantCoeff_d.unit⁻¹ : ℤˣ).val = 1 :=
     M.isUnit_constantCoeff_d.mul_val_inv
-  have hw0 : PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : ℤˣ).1 = 1 := by
+  have hw0 : PowerSeries.coeff 1 M.d * (M.isUnit_constantCoeff_d.unit⁻¹ : ℤˣ).val = 1 := by
     have hce : PowerSeries.coeff 1 M.d = PowerSeries.constantCoeff M.d := by simp [M]
     rw [hce]
     exact M.isUnit_constantCoeff_d.mul_val_inv

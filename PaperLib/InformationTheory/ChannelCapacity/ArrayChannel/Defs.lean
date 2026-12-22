@@ -81,6 +81,8 @@ Foundational complex array-response and reconfigurable intelligent surface (RIS)
 * Qingqing Wu and Rui Zhang, *Intelligent Reflecting Surface Enhanced Wireless Network via Joint
   Active and Passive Beamforming*, IEEE Trans. Wireless Commun. 18(11), 2019,
   doi:10.1109/twc.2019.2936025.
+* Zhenyu Kang, Changsheng You, Rui Zhang, *IRS-Aided Wireless Relaying: Optimal Deployment and
+  Capacity Scaling*, arXiv:2105.08495 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

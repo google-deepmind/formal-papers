@@ -48,6 +48,11 @@ metabolicity.
   `IsNondegenerate.nonempty_isometry_orthogonalQuotient_anisotropicCore`,
   `IsNondegenerate.wittEquiv_iff_nonempty_isometry_anisotropicCore`,
   `IsNondegenerate.isMetabolic_iff_subsingleton_anisotropicCore`: uniqueness of anisotropic cores.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem IsNondegenerate.isLagrangian_lagrangianComp {A : FiniteQuadraticModule.{
   have hiso := hL₁.isIsotropic.lagrangianComp hL₂.isIsotropic
   refine ((A.prod C.neg).isLagrangian_def _).mpr ⟨hiso, ?_⟩
   rw [(A.prod C.neg).toFiniteBilinearModule.isLagrangian_def]
-  refine le_antisymm (IsIsotropic.le_orthogonalComplement _ hiso) fun p hxz ↦ ?_
+  refine le_antisymm hiso.le_orthogonalComplement fun p hxz ↦ ?_
   let x : A := p.1
   let z : C := p.2
   let M := (A.prod B.neg).toFiniteBilinearModule.prod (B.prod C.neg).toFiniteBilinearModule
@@ -125,7 +130,7 @@ theorem IsNondegenerate.isLagrangian_lagrangianComp {A : FiniteQuadraticModule.{
   have hP : M.IsLagrangian P :=
     ((A.prod B.neg).toFiniteBilinearModule.isLagrangian_prod_iff
       (B.prod C.neg).toFiniteBilinearModule L₁' L₂').mpr
-      ⟨IsLagrangian.toFiniteBilinearModule _ hL₁, IsLagrangian.toFiniteBilinearModule _ hL₂⟩
+      ⟨hL₁.toFiniteBilinearModule, hL₂.toFiniteBilinearModule⟩
   let ιB : B →+ M :=
     ((0 : B →+ A).prod (AddMonoidHom.id B)).prod ((AddMonoidHom.id B).prod (0 : B →+ C))
   let N : AddSubgroup M := ιB.range
@@ -135,7 +140,7 @@ theorem IsNondegenerate.isLagrangian_lagrangianComp {A : FiniteQuadraticModule.{
     rintro ⟨⟨(a : A), (b₁ : B)⟩, ⟨(b₂ : B), (c : C)⟩⟩ hw
     obtain ⟨hwP, hwN⟩ := AddSubgroup.mem_inf.mp hw
     have hb : b₁ = b₂ :=
-      FiniteBilinearModule.IsNondegenerate.injective B.toFiniteBilinearModule hB <|
+      FiniteBilinearModule.IsNondegenerate.injective hB <|
         AddMonoidHom.ext fun y ↦ by
       have htest := (M.mem_orthogonalComplement_iff N _).mp hwN (ιB y) ⟨y, rfl⟩
       change ((A.toFiniteBilinearModule.pairing a 0 + -B.toFiniteBilinearModule.pairing b₁ y) +
@@ -153,7 +158,7 @@ theorem IsNondegenerate.isLagrangian_lagrangianComp {A : FiniteQuadraticModule.{
     rw [FiniteBilinearModule.pairing_zero_left, neg_zero, add_zero, zero_add]
     exact hpair
   rw [hM.orthogonalComplement_inf P (M.orthogonalComplement N), ← M.isLagrangian_def P |>.mp hP,
-    FiniteBilinearModule.IsNondegenerate.orthogonalComplement_orthogonalComplement M hM N] at hu
+    hM.orthogonalComplement_orthogonalComplement N] at hu
   obtain ⟨⟨⟨a, b₁⟩, ⟨b₂, c⟩⟩, hpP, _, ⟨y, rfl⟩, hsum⟩ := AddSubgroup.mem_sup.mp hu
   have hx_eq : a = x := (add_zero a).symm.trans (congrArg (fun w : M ↦ w.1.1) hsum)
   have hz_eq : c = z := (add_zero c).symm.trans (congrArg (fun w : M ↦ w.2.2) hsum)
@@ -321,7 +326,7 @@ theorem IsNondegenerate.isLagrangian_subquotientCorrespondence {A : FiniteQuadra
     (A.prod (A.orthogonalQuotient H hH).neg).IsLagrangian
       (A.subquotientCorrespondence H hH) := by
   let Q := A.orthogonalQuotient H hH
-  have hQ : Q.IsNondegenerate := IsNondegenerate.isNondegenerate_orthogonalQuotient A hA hH
+  have hQ : Q.IsNondegenerate := hA.isNondegenerate_orthogonalQuotient hH
   have hnd : (A.prod Q.neg).IsNondegenerate :=
     (A.isNondegenerate_prod Q.neg).mpr ⟨hA, Q.isNondegenerate_neg.mpr hQ⟩
   let φ := (A.toFiniteBilinearModule.orthogonalComplement H).subtype.prod
@@ -330,9 +335,8 @@ theorem IsNondegenerate.isLagrangian_subquotientCorrespondence {A : FiniteQuadra
   have hcard_range : Nat.card (A.subquotientCorrespondence H hH) =
       Nat.card (A.toFiniteBilinearModule.orthogonalComplement H) :=
     Nat.card_congr (Equiv.ofInjective φ hφ_inj).symm
-  have hmul₁ := FiniteBilinearModule.IsNondegenerate.card_mul_card_orthogonalComplement
-    A.toFiniteBilinearModule hA H
-  have hmul₂ := IsNondegenerate.card_orthogonalQuotient_mul_card_sq A hA hH
+  have hmul₁ := FiniteBilinearModule.IsNondegenerate.card_mul_card_orthogonalComplement hA H
+  have hmul₂ := hA.card_orthogonalQuotient_mul_card_sq hH
   have hsq : Nat.card (A.subquotientCorrespondence H hH) ^ 2 = Nat.card (A.prod Q.neg) := by
     have hA_eq : Nat.card (A.prod Q.neg) = Nat.card A * Nat.card Q := Nat.card_prod A Q
     rw [hcard_range, hA_eq]
@@ -344,8 +348,7 @@ theorem IsNondegenerate.isLagrangian_subquotientCorrespondence {A : FiniteQuadra
       _ = Nat.card A * Nat.card A := by rw [hmul₁, pow_two]
       _ = Nat.card A * (Nat.card Q * Nat.card H ^ 2) := by rw [← hmul₂]
       _ = Nat.card H ^ 2 * (Nat.card A * Nat.card Q) := by ring
-  exact IsIsotropic.isLagrangian_of_card_sq_eq (A.prod Q.neg)
-    (A.isIsotropic_subquotientCorrespondence H hH) hnd hsq
+  exact (A.isIsotropic_subquotientCorrespondence H hH).isLagrangian_of_card_sq_eq hnd hsq
 
 /-- Every nondegenerate `A` is Witt equivalent to `H⊥ / H` for any quadratic-isotropic `H`. -/
 theorem IsNondegenerate.wittEquiv_orthogonalQuotient {A : FiniteQuadraticModule.{u}}
@@ -496,8 +499,8 @@ theorem IsNondegenerate.nonempty_isometry_orthogonalQuotient_of_maximal
     {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate)
     {H₁ H₂ : AddSubgroup A} (hH₁ : Maximal A.IsIsotropic H₁) (hH₂ : Maximal A.IsIsotropic H₂) :
     Nonempty (Isometry (A.orthogonalQuotient H₁ hH₁.prop) (A.orthogonalQuotient H₂ hH₂.prop)) := by
-  have hQ₁nd := IsNondegenerate.isNondegenerate_orthogonalQuotient A hA hH₁.prop
-  have hQ₂nd := IsNondegenerate.isNondegenerate_orthogonalQuotient A hA hH₂.prop
+  have hQ₁nd := hA.isNondegenerate_orthogonalQuotient hH₁.prop
+  have hQ₂nd := hA.isNondegenerate_orthogonalQuotient hH₂.prop
   exact (hQ₁nd.wittEquiv_trans hA hQ₂nd (wittEquiv_symm (hA.wittEquiv_orthogonalQuotient hH₁.prop))
     (hA.wittEquiv_orthogonalQuotient hH₂.prop)).nonempty_isometry_of_isAnisotropic
       ((isAnisotropic_orthogonalQuotient_iff_maximal hH₁.prop).mpr hH₁)

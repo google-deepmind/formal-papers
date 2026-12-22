@@ -36,6 +36,11 @@ This module proves that for every genus `g : ℕ` and every field `K` (including
   block-inclusion compatibility, `transvectionSubgroup g K = ⊤`, and finite factorizations.
 - `Matrix.SymplecticGroup.transvectionSubgroup_closure_eq_top_of_transitive`:
   prime-field transitivity criterion over `ZMod p`, with witnesses over `ZMod 2`, `ZMod 3`, `ℚ`.
+
+## References
+
+* Meirav Amram, Michael Dettweiler, Stefan Reiter, *Monodromy of the Radon transform*,
+  arXiv:2308.02379 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

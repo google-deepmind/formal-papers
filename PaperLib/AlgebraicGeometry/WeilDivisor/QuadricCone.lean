@@ -261,10 +261,10 @@ private lemma exists_mod_quadricConePoly (f : MvPolynomial (Fin 3) K) :
 
 /-- `quadricConeToBivar K` is injective over every field `K`. -/
 theorem quadricConeToBivar_injective : Function.Injective (quadricConeToBivar K) := by
-  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]; intro x hx
+  rw [injective_iff_map_eq_zero]; intro x hx
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨a, b, hfab⟩ := exists_mod_quadricConePoly K f
-  rw [RingHom.mem_ker, hfab] at hx; rw [hfab]
+  rw [hfab] at hx; rw [hfab]
   let liftEven : MvPolynomial (Fin 2) K →ₐ[K] MvPolynomial (Fin 2) K :=
     aeval fun i : Fin 2 ↦ X i ^ 2
   let j : MvPolynomial (Fin 2) K →ₐ[K] MvPolynomial (Fin 3) K := aeval fun i ↦ X i.castSucc
@@ -288,7 +288,7 @@ theorem quadricConeToBivar_injective : Function.Injective (quadricConeToBivar K)
       · subst hdm; exact ⟨m 0, by simp [two_mul]⟩
       · exact (hd rfl).elim
     | add p q hp hq =>
-      intro d hd; rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hd
+      intro d hd; rw [map_add, AddMonoidAlgebra.coeff_add, add_apply] at hd
       by_cases hdp : (liftEven p).coeff d = 0
       · rw [hdp, zero_add] at hd; exact hq d hd
       · exact hp d hdp
@@ -300,28 +300,26 @@ theorem quadricConeToBivar_injective : Function.Injective (quadricConeToBivar K)
       induction p using MvPolynomial.induction_on' with
       | monomial n c =>
         rw [hlift_mon, coeff_monomial, coeff_monomial]
-        have heq_iff : Finsupp.equivFunOnFinite.symm ![2 * n 0, 2 * n 1] = d ↔ n = m := by
+        have heq_iff : d = Finsupp.equivFunOnFinite.symm ![2 * n 0, 2 * n 1] ↔ m = n := by
           simp only [d, EmbeddingLike.apply_eq_iff_eq]
           refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
           ext i; fin_cases i
           · simpa using congrFun h 0
           · simpa using congrFun h 1
-        by_cases hnm : n = m
-        · rw [ite_eq_left (heq_iff.mpr hnm), ite_eq_left hnm]
-        · rw [ite_eq_right (mt heq_iff.mp hnm), ite_eq_right hnm]
+        exact if_congr heq_iff rfl rfl
       | add p₁ p₂ hp₁ hp₂ =>
-        rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-          AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp₁, hp₂]
+        rw [map_add, AddMonoidAlgebra.coeff_add, add_apply,
+          AddMonoidAlgebra.coeff_add, add_apply, hp₁, hp₂]
   have hlift_inj : Function.Injective liftEven :=
-    (RingHom.injective_iff_ker_eq_bot _).mpr <| eq_bot_iff.mpr fun p hp ↦ by
-      ext m; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, ← hcd_all p m,
-        RingHom.mem_ker.mp hp, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    (injective_iff_map_eq_zero liftEven).mpr fun p hp ↦ by
+      ext m; rw [AddMonoidAlgebra.coeff_zero, zero_apply, ← hcd_all p m,
+        hp, AddMonoidAlgebra.coeff_zero, zero_apply]
   have ha0 : liftEven a = 0 := by
-    ext d; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]; by_contra hne
+    ext d; rw [AddMonoidAlgebra.coeff_zero, zero_apply]; by_contra hne
     obtain ⟨k, hk⟩ := hparity_even a d hne
     have hsum0 := congrArg (fun g : MvPolynomial (Fin 2) K ↦ g.coeff d) himg
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hsum0
+    rw [AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_zero, zero_apply] at hsum0
     have hodd : (X 0 * X 1 * liftEven b).coeff d = 0 := by
       rw [show X 0 * X 1 * liftEven b = liftEven b * X 1 * X 0 by ring, coeff_mul_X', coeff_mul_X']
       split_ifs with h0
@@ -338,7 +336,7 @@ theorem quadricConeToBivar_injective : Function.Injective (quadricConeToBivar K)
   rw [ha0, zero_add] at himg
   have hb_eq : b = 0 := hlift_inj (((mul_eq_zero.mp himg).resolve_left
     (mul_ne_zero (X_ne_zero 0) (X_ne_zero 1))).trans (map_zero _).symm)
-  rw [Submodule.mem_bot, ha_eq, hb_eq]; simp
+  rw [ha_eq, hb_eq]; simp
 
 /-- `QuadricConeRing K` is an integral domain. -/
 instance instIsDomainQuadricConeRing : IsDomain (QuadricConeRing K) := by
@@ -656,7 +654,7 @@ theorem rulingCodimOnePoint_def :
 
 /-- The underlying prime ideal of `rulingCodimOnePoint K` is `rulingPrimeIdeal K`. -/
 @[simp, grind =] lemma asIdeal_rulingCodimOnePoint :
-    ((rulingCodimOnePoint K).1 : PrimeSpectrum (QuadricConeRing K)).asIdeal =
+    ((rulingCodimOnePoint K).val : PrimeSpectrum (QuadricConeRing K)).asIdeal =
       rulingPrimeIdeal K := rfl
 
 /-- `rulingPrimeIdeal K` is the unique height-one prime ideal containing `quadricConeX0 K`. -/
@@ -676,13 +674,13 @@ theorem notMem_basicOpen_quadricConeX0_iff (z : CodimensionOnePoint (quadricCone
     (z : quadricConeScheme K) ∉
         (PrimeSpectrum.basicOpen (quadricConeX0 K) : (quadricConeScheme K).Opens) ↔
       z = rulingCodimOnePoint K := by
-  change ¬ ((quadricConeX0 K) ∉ (z.1 : PrimeSpectrum (QuadricConeRing K)).asIdeal) ↔ _
+  change ¬ ((quadricConeX0 K) ∉ (z.val : PrimeSpectrum (QuadricConeRing K)).asIdeal) ↔ _
   rw [not_not]
   refine ⟨fun hx0 ↦ ?_, fun h ↦ h ▸ Ideal.subset_span (Set.mem_insert _ _)⟩
-  have : (z.1 : PrimeSpectrum (QuadricConeRing K)).asIdeal.IsPrime :=
-    (z.1 : PrimeSpectrum (QuadricConeRing K)).isPrime
+  have : (z.val : PrimeSpectrum (QuadricConeRing K)).asIdeal.IsPrime :=
+    (z.val : PrimeSpectrum (QuadricConeRing K)).isPrime
   exact Subtype.ext (PrimeSpectrum.ext (eq_rulingPrimeIdeal_of_height_eq_one_of_mem K
-    ((idealHeight_eq_coheight (.of (QuadricConeRing K)) z.1).trans z.2) hx0))
+    ((idealHeight_eq_coheight (.of (QuadricConeRing K)) z.val).trans z.property) hx0))
 
 /-- The rational unit in `K(X_cone(K))ˣ` represented by `x₀`. -/
 @[expose] noncomputable def quadricConeX0Unit : Additive (quadricConeScheme K).functionFieldˣ :=
@@ -705,19 +703,19 @@ theorem principalDivisor_quadricConeX0 :
   rw [WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
     SchemeWeilDivisor.orderAt_apply, WeilDivisor.coeff_zsmul]
   change (quadricConeScheme K).ord (Spec.toFunctionField (QuadricConeRing K) (quadricConeX0 K))
-    z.1 = 2 * WeilDivisor.coeff (WeilDivisor.ofPoint (rulingCodimOnePoint K)) z
+    z.val = 2 * WeilDivisor.coeff (WeilDivisor.ofPoint (rulingCodimOnePoint K)) z
   by_cases hzy : z = rulingCodimOnePoint K
   · rw [hzy, WeilDivisor.coeff_ofPoint_self, mul_one, ← hzy]
-    have hz_ideal : (z.1 : PrimeSpectrum (QuadricConeRing K)).asIdeal = rulingPrimeIdeal K := by
+    have hz_ideal : (z.val : PrimeSpectrum (QuadricConeRing K)).asIdeal = rulingPrimeIdeal K := by
       rw [hzy]; rfl
-    have : (z.1 : PrimeSpectrum (QuadricConeRing K)).asIdeal.IsPrime :=
-      (z.1 : PrimeSpectrum (QuadricConeRing K)).isPrime
-    let S := (quadricConeScheme K).presheaf.stalk z.1
+    have : (z.val : PrimeSpectrum (QuadricConeRing K)).asIdeal.IsPrime :=
+      (z.val : PrimeSpectrum (QuadricConeRing K)).isPrime
+    let S := (quadricConeScheme K).presheaf.stalk z.val
     let _ : Algebra (QuadricConeRing K) S :=
-      StructureSheaf.stalkAlgebra (QuadricConeRing K) (z.1 : PrimeSpectrum (QuadricConeRing K))
-    have : IsLocalization.AtPrime S (z.1 : PrimeSpectrum (QuadricConeRing K)).asIdeal :=
+      StructureSheaf.stalkAlgebra (QuadricConeRing K) (z.val : PrimeSpectrum (QuadricConeRing K))
+    have : IsLocalization.AtPrime S (z.val : PrimeSpectrum (QuadricConeRing K)).asIdeal :=
       StructureSheaf.IsLocalization.to_stalk (QuadricConeRing K)
-        (z.1 : PrimeSpectrum (QuadricConeRing K))
+        (z.val : PrimeSpectrum (QuadricConeRing K))
     have hx1_ne : quadricConeX1 K ≠ 0 :=
       fun h0 ↦ quadricConeX1_notMem_rulingPrimeIdeal K (h0 ▸ (rulingPrimeIdeal K).zero_mem)
     have hx2_ne : quadricConeX2 K ≠ 0 := fun h0 ↦
@@ -727,27 +725,27 @@ theorem principalDivisor_quadricConeX0 :
     have hfx1 := (map_ne_zero_iff _ Spec.toFunctionField_injective).mpr hx1_ne
     have hfx2 := (map_ne_zero_iff _ Spec.toFunctionField_injective).mpr hx2_ne
     have hord_rel :
-        (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX0 K)) z.1 +
-          (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX1 K)) z.1 =
-          2 * (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX2 K)) z.1 := by
-      have h1 := (quadricConeScheme K).ord_mul (x := z.1) hfx0 hfx1
-      have h2 := (quadricConeScheme K).ord_mul (x := z.1) hfx2 hfx2
+        (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX0 K)) z.val +
+          (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX1 K)) z.val =
+          2 * (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX2 K)) z.val := by
+      have h1 := (quadricConeScheme K).ord_mul (x := z.val) hfx0 hfx1
+      have h2 := (quadricConeScheme K).ord_mul (x := z.val) hfx2 hfx2
       rw [← map_mul, quadricCone_rel K, sq, map_mul, h2] at h1; linarith
-    have hord_x1 : (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX1 K)) z.1 = 0 :=
+    have hord_x1 : (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX1 K)) z.val = 0 :=
       (Spec.ord_toFunctionField_eq_zero_iff z hx1_ne).mpr
         (hz_ideal ▸ quadricConeX1_notMem_rulingPrimeIdeal K)
-    have hord_x2 : (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX2 K)) z.1 = 1 :=
+    have hord_x2 : (quadricConeScheme K).ord (Spec.toFunctionField _ (quadricConeX2 K)) z.val = 1 :=
       by
       rw [Spec.toFunctionField_eq_algebraMap_stalk]
-      apply Scheme.ord_algebraMap_stalk_eq_one z.2 specializes_rfl
+      apply Scheme.ord_algebraMap_stalk_eq_one z.property specializes_rfl
       rw [TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id,
-        ← IsLocalization.AtPrime.map_eq_maximalIdeal (z.1 : PrimeSpectrum _).asIdeal S]
-      change Ideal.map (algebraMap (QuadricConeRing K) S) (z.1 : PrimeSpectrum _).asIdeal =
+        ← IsLocalization.AtPrime.map_eq_maximalIdeal (z.val : PrimeSpectrum _).asIdeal S]
+      change Ideal.map (algebraMap (QuadricConeRing K) S) (z.val : PrimeSpectrum _).asIdeal =
         Ideal.span ({algebraMap (QuadricConeRing K) S (quadricConeX2 K)})
       rw [hz_ideal]; refine le_antisymm ?_ ?_
       · rw [rulingPrimeIdeal, Ideal.map_span, Ideal.span_le]; rintro _ ⟨w, rfl | rfl, rfl⟩
-        · have hx1_c : quadricConeX1 K ∈ (z.1 : PrimeSpectrum _).asIdeal.primeCompl := by
-            change quadricConeX1 K ∉ (z.1 : PrimeSpectrum _).asIdeal
+        · have hx1_c : quadricConeX1 K ∈ (z.val : PrimeSpectrum _).asIdeal.primeCompl := by
+            change quadricConeX1 K ∉ (z.val : PrimeSpectrum _).asIdeal
             rw [hz_ideal]; exact quadricConeX1_notMem_rulingPrimeIdeal K
           obtain ⟨u, hu⟩ := IsLocalization.map_units S ⟨quadricConeX1 K, hx1_c⟩
           refine Ideal.mem_span_singleton.mpr
@@ -763,10 +761,10 @@ theorem principalDivisor_quadricConeX0 :
   · rw [WeilDivisor.coeff_ofPoint_of_ne hzy, mul_zero,
       Spec.ord_toFunctionField_eq_zero_iff z (quadricConeX0_ne_zero K)]
     intro hx0
-    have : (z.1 : PrimeSpectrum (QuadricConeRing K)).asIdeal.IsPrime :=
-      (z.1 : PrimeSpectrum (QuadricConeRing K)).isPrime
+    have : (z.val : PrimeSpectrum (QuadricConeRing K)).asIdeal.IsPrime :=
+      (z.val : PrimeSpectrum (QuadricConeRing K)).isPrime
     exact hzy (Subtype.ext (PrimeSpectrum.ext (eq_rulingPrimeIdeal_of_height_eq_one_of_mem K
-      ((idealHeight_eq_coheight (.of (QuadricConeRing K)) z.1).trans z.2) hx0)))
+      ((idealHeight_eq_coheight (.of (QuadricConeRing K)) z.val).trans z.property) hx0)))
 
 private def jetTarget (i : Fin 3) : TrivSqZeroExt K (K × K) :=
   match i with | 0 => TrivSqZeroExt.inr (1, 0) | 1 => 0 | 2 => TrivSqZeroExt.inr (0, 1)
@@ -789,7 +787,7 @@ theorem not_isPrincipal_atPrime_vertex {S : Type u} [CommRing S] [Algebra (Quadr
   have hg' : (rulingPrimeIdeal K).map (algebraMap (QuadricConeRing K) S) = Ideal.span {g} := hg
   have hunit : ∀ y : (vertexPrimeIdeal K).primeCompl, IsUnit ((quadricConeJet K).toRingHom y) :=
     fun y ↦ TrivSqZeroExt.isUnit_iff_isUnit_fst.mpr
-      ((fst_quadricConeJet K y).symm ▸ Ne.isUnit (mt RingHom.mem_ker.mpr y.2))
+      ((fst_quadricConeJet K y).symm ▸ Ne.isUnit (mt RingHom.mem_ker.mpr y.property))
   let ψ : S →+* TrivSqZeroExt K (K × K) :=
     IsLocalization.lift (M := (vertexPrimeIdeal K).primeCompl) hunit
   have hg_fst : (ψ g).fst = 0 := by
@@ -860,12 +858,12 @@ private lemma coeff_negInvolutionBivar (f : MvPolynomial (Fin 2) K) (d : Fin 2 �
         mul_pow, mul_pow, pow_add, C_mul, C_mul, ← C_pow, ← C_pow]
       rw [show algebraMap K (MvPolynomial (Fin 2) K) c = C c from rfl]; ring
     rw [hm, coeff_monomial, coeff_monomial]
-    by_cases h : m = d
-    · subst h; rw [ite_eq_left rfl, ite_eq_left rfl]
-    · rw [ite_eq_right h, ite_eq_right h, mul_zero]
+    split_ifs with h
+    · subst h; rfl
+    · rw [mul_zero]
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq, mul_add]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply, hp, hq, mul_add]
 
 private lemma nonempty_basicOpen_quadricConeX0 :
     Nonempty (PrimeSpectrum.basicOpen (quadricConeX0 K) : (quadricConeScheme K).Opens) :=

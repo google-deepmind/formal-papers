@@ -7,6 +7,11 @@ public import PaperLib.Combinatorics.StructuralDecomposition.ProductStructure.Di
 
 This module combines `ArcDecomp.split_distinct_bags` with BFS vertical paths (`split_vPath_join`)
 and proves the positively oriented 3-, 4-, and 5-arc Sperner lemmas on triangulated planar disks.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -707,14 +712,14 @@ variable {V : Type u} [Finite V] {T : SimpleGraph V}
 boundary colors lies in `intDarts M D.faces`. -/
 theorem ArcDecomp.bdyDart_color_step {M : PlanarMap T} {D : Disk M} (AD : ArcDecomp D)
     {d : T.Dart} (hd : d ∈ bdyDarts M D.faces) :
-    (AD.bdyColor d.snd).1 = (AD.bdyColor d.fst).1 ∨
-    (AD.bdyColor d.snd).1 = ((AD.bdyColor d.fst).1 + 1) % AD.arcs.length := by
+    (AD.bdyColor d.snd).val = (AD.bdyColor d.fst).val ∨
+    (AD.bdyColor d.snd).val = ((AD.bdyColor d.fst).val + 1) % AD.arcs.length := by
   set L := AD.arcs.flatten
   have hL_ch : ∀ (t : ℕ) (ht : t < L.length),
       L[t].snd = (L[(t + 1) % L.length]'(Nat.mod_lt _ (by omega))).fst := AD.bdy_cycle.2.2.2
   obtain ⟨a, ha, hda⟩ := List.mem_flatten.mp ((AD.bdy_cycle.2.2.1 d).mpr hd)
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
-  have hfst : (AD.bdyColor d.fst).1 = i := congrArg Fin.val (AD.bdyColor_fst_of_mem_arc hi hda)
+  have hfst : (AD.bdyColor d.fst).val = i := congrArg Fin.val (AD.bdyColor_fst_of_mem_arc hi hda)
   rw [hfst]
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hda
   set off := (AD.arcs.take i).flatten.length
@@ -783,10 +788,10 @@ consecutively advancing (`c(snd) ≠ c(fst)` and `c(snd) ≠ (c(fst) + 1) % m`),
 theorem ArcDecomp.mem_intDarts_of_nonconsec_bdyColor {M : PlanarMap T} (hconn : T.Connected)
     (root : V) {D : Disk M} (hroot : root ∉ intVerts M D.faces) (AD : ArcDecomp D)
     {d : T.Dart} (hd : faceOf M d ∈ D.faces)
-    (hne0 : (AD.bdyColor (hitBdy hconn root D hroot d.snd)).1 ≠
-      (AD.bdyColor (hitBdy hconn root D hroot d.fst)).1)
-    (hne1 : (AD.bdyColor (hitBdy hconn root D hroot d.snd)).1 ≠
-      ((AD.bdyColor (hitBdy hconn root D hroot d.fst)).1 + 1) % AD.arcs.length) :
+    (hne0 : (AD.bdyColor (hitBdy hconn root D hroot d.snd)).val ≠
+      (AD.bdyColor (hitBdy hconn root D hroot d.fst)).val)
+    (hne1 : (AD.bdyColor (hitBdy hconn root D hroot d.snd)).val ≠
+      ((AD.bdyColor (hitBdy hconn root D hroot d.fst)).val + 1) % AD.arcs.length) :
     d ∈ intDarts M D.faces := by
   by_contra hni
   have hdb : d ∈ bdyDarts M D.faces := by
@@ -822,13 +827,13 @@ private theorem d5_symm (a b : Fin 5) : d5 b a = -d5 a b := by
   fin_cases a <;> fin_cases b <;> decide
 
 private theorem sum_f3_cycle :
-    (∑ i : Fin 3, f3 i ⟨(i.1 + 1) % 3, Nat.mod_lt _ (by omega)⟩) = 1 := by decide
+    (∑ i : Fin 3, f3 i ⟨(i.val + 1) % 3, Nat.mod_lt _ (by omega)⟩) = 1 := by decide
 
 private theorem sum_f4_cycle :
-    (∑ i : Fin 4, f4 i ⟨(i.1 + 1) % 4, Nat.mod_lt _ (by omega)⟩) = 1 := by decide
+    (∑ i : Fin 4, f4 i ⟨(i.val + 1) % 4, Nat.mod_lt _ (by omega)⟩) = 1 := by decide
 
 private theorem sum_d5_cycle :
-    (∑ i : Fin 5, d5 i ⟨(i.1 + 1) % 5, Nat.mod_lt _ (by omega)⟩) = 5 := by decide
+    (∑ i : Fin 5, d5 i ⟨(i.val + 1) % 5, Nat.mod_lt _ (by omega)⟩) = 5 := by decide
 
 private lemma hitBdy_cast_color_bag {M : PlanarMap T} (hconn : T.Connected) (root : V)
     {D : Disk M} (hroot : root ∉ intVerts M D.faces) (AD : ArcDecomp D) {k : ℕ}
@@ -951,7 +956,7 @@ theorem exists_opp_intDart_four {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
     rw [hadd] at hc
     generalize c4 e.fst = x at hc; fin_cases x <;> contradiction
   · intro heq
-    have h1 : (c4 e.snd).1 = ((c4 e.fst).1 + 1) % 4 := by simpa [c4, hm] using heq
+    have h1 : (c4 e.snd).val = ((c4 e.fst).val + 1) % 4 := by simpa [c4, hm] using heq
     rw [hadd] at h1
     generalize c4 e.fst = x at h1; fin_cases x <;> contradiction
 

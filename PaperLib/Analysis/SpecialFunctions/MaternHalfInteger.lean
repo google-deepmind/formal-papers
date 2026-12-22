@@ -33,6 +33,11 @@ covariance limit as `ν → +∞`.
   `(ν + 2) / (4 * (ν - 1) * (ν - 2))` of the Matérn inverse-gamma mixing density around `1 / 2`,
   quantitative Gaussian approximation bound, and convergence of `Real.maternProfile` and
   `Real.maternCov` to the Gaussian covariance kernel as `ν → +∞`.
+
+## References
+
+* Uta Seidler, Michael Griebel, *A Dimension-adaptive Combination Technique for Uncertainty
+  Quantification*, arXiv:2204.05574 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

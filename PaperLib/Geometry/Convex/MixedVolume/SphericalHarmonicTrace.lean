@@ -62,15 +62,15 @@ namespace LinearMap
 theorem mixedDiscriminant_if_zero_id {W : Type*} [AddCommGroup W] [Module ℝ W]
     [FiniteDimensional ℝ W] (hm : 1 ≤ Module.finrank ℝ W) (T : W →ₗ[ℝ] W) :
     LinearMap.mixedDiscriminant
-        (fun j : Fin (Module.finrank ℝ W) ↦ if j.1 = 0 then T else LinearMap.id) =
+        (fun j : Fin (Module.finrank ℝ W) ↦ if j.val = 0 then T else LinearMap.id) =
       (1 / (Module.finrank ℝ W : ℝ)) * LinearMap.trace ℝ W T := by
   let j₀ : Fin (Module.finrank ℝ W) := ⟨0, hm⟩
-  have hfun : (fun j : Fin (Module.finrank ℝ W) ↦ if j.1 = 0 then T else LinearMap.id) =
+  have hfun : (fun j : Fin (Module.finrank ℝ W) ↦ if j.val = 0 then T else LinearMap.id) =
       Function.update (fun _ : Fin (Module.finrank ℝ W) ↦ (LinearMap.id : W →ₗ[ℝ] W)) j₀ T := by
     funext j
     by_cases hj : j = j₀
     · subst hj; simp [j₀]
-    · have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+    · have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
       simp [hj, hj0]
   rw [hfun, LinearMap.mixedDiscriminant_update_id]
 
@@ -153,6 +153,7 @@ theorem homogPolyExt_sphere {n : ℕ} (d : ℕ) (p : MvPolynomial (Fin n) ℝ)
   have hu_ne : (u : EuclideanSpace ℝ (Fin n)) ≠ 0 := fun h0 ↦ by
     rw [h0, norm_zero] at hu_norm; norm_num at hu_norm
   rw [homogPolyExt_of_ne_zero d p hu_ne, hu_norm, one_zpow, one_mul, sphereEval_apply]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
 
 @[simp, grind =]
 theorem homogPolyExt_add {n : ℕ} (d : ℕ) (p q : MvPolynomial (Fin n) ℝ)
@@ -414,7 +415,8 @@ theorem trace_tangentialHessian_homogPolyExt {n d : ℕ} {p : MvPolynomial (Fin 
         eval (fun k ↦ (u : EuclideanSpace ℝ (Fin n)) k) p := by
     rw [← Finset.sum_mul, Finset.sum_add_distrib, ← Finset.mul_sum, hnorm_sq, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-  rw [hsum1, ← Finset.mul_sum, heuler, hlap0, add_zero, ← sphereEval_apply]
+  rw [hsum1, ← Finset.mul_sum, heuler, hlap0, add_zero, sphereEval_apply]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
   ring
 
 /-- **Mixed-discriminant eigenvalue identity for spherical harmonics**: for `2 ≤ n`,
@@ -426,7 +428,7 @@ theorem mixedDiscriminant_tangentialHessian_homogPolyExt {n d : ℕ} (hn : 2 ≤
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     LinearMap.mixedDiscriminant
         (fun j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ) ↦
-          if j.1 = 0 then
+          if j.val = 0 then
             ConvexBody.tangentialHessian (homogPolyExt d p) (u : EuclideanSpace ℝ (Fin n))
           else LinearMap.id) =
       (1 - (d : ℝ) * ((d : ℝ) + (n : ℝ) - 2) / ((n : ℝ) - 1)) * sphereEval p u := by

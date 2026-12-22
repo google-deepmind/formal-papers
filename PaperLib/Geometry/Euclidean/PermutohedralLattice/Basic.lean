@@ -73,6 +73,11 @@ carrier and bridges `d = 2` to `Submodule.typeATwoRootLattice`.
   `Euclidean.projectAlongShortestVecEquiv`, `Euclidean.projectAlongShortestVecEquiv_apply`,
   `Euclidean.map_rootLatticeA_projectAlongShortestVec`,
   `Euclidean.map_permutohedralLattice_projectAlongShortestVec`.
+
+## References
+
+* Jan Kristian Haugland, *A generalization of the hexastix arrangement to higher dimensions*,
+  arXiv:2408.07112 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ theorem mem_zeroSumHyperplane_iff {d : ℕ} {x : EuclideanSpace ℝ (Fin (d + 1)
 @[simp]
 theorem sum_coe_zeroSumHyperplane {d : ℕ} (x : zeroSumHyperplane d) :
     ∑ i, (x : EuclideanSpace ℝ (Fin (d + 1))) i = 0 :=
-  mem_zeroSumHyperplane_iff.1 x.2
+  mem_zeroSumHyperplane_iff.1 x.property
 
 private def allOnes (d : ℕ) : EuclideanSpace ℝ (Fin (d + 1)) :=
   WithLp.toLp 2 fun _ ↦ (1 : ℝ)
@@ -380,7 +385,7 @@ theorem inner_meanCenterProj_left (d : ℕ) (x : EuclideanSpace ℝ (Fin (d + 1)
 theorem meanCenterProj_eq_starProjection (d : ℕ) (x : EuclideanSpace ℝ (Fin (d + 1))) :
     (meanCenterProj d x : EuclideanSpace ℝ (Fin (d + 1))) =
       (zeroSumHyperplane d).starProjection x :=
-  (Submodule.eq_starProjection_of_mem_of_inner_eq_zero (meanCenterProj d x).2
+  (Submodule.eq_starProjection_of_mem_of_inner_eq_zero (meanCenterProj d x).property
     fun w hw ↦ inner_sub_meanCenterProj_left d x ⟨w, hw⟩).symm
 
 /-- Pythagorean squared-norm identity for `Euclidean.meanCenterProj d`. -/
@@ -873,7 +878,7 @@ theorem rootLatticeA_lt_permutohedralLattice (d : ℕ) [NeZero d] :
   lt_of_le_of_ne (rootLatticeA_le_permutohedralLattice d) fun h ↦
     permutohedralLatticeShortestVec_notMem_rootLatticeA d 0 (by
       rw [h]
-      exact (permutohedralLatticeShortestVec d 0).2)
+      exact (permutohedralLatticeShortestVec d 0).property)
 
 private theorem norm_sq_eq_of_coords_eq {d : ℕ} (x : zeroSumHyperplane d)
     (m : Fin (d + 1) → ℤ) (k : ℤ) (hsum : ∑ j, m j = k)
@@ -1077,7 +1082,7 @@ theorem projectAlongShortestVec_def (d : ℕ) [NeZero d] (i : Fin (d + 1))
     projectAlongShortestVec d i x =
       meanCenterProj (d - 1)
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
-          (finCongr (Nat.sub_add_cancel (NeZero.pos d)).symm) (deleteCoord d i x.1)) := by
+          (finCongr (Nat.sub_add_cancel (NeZero.pos d)).symm) (deleteCoord d i x.val)) := by
   rfl
 
 /-- Coordinate formula for `Euclidean.projectAlongShortestVec d i x`:
@@ -1090,14 +1095,14 @@ theorem coe_projectAlongShortestVec_apply (d : ℕ) [NeZero d] (i : Fin (d + 1))
         (i.succAbove (Fin.cast (Nat.sub_add_cancel (NeZero.pos d)) j)) +
       (x : EuclideanSpace ℝ (Fin (d + 1))) i / d := by
   have hd : d - 1 + 1 = d := Nat.sub_add_cancel (NeZero.pos d)
-  have hsum : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.1) k =
+  have hsum : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.val) k =
       -(x : EuclideanSpace ℝ (Fin (d + 1))) i := by
-    have heq : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.1) k =
-        ∑ r : Fin d, deleteCoord d i x.1 r :=
+    have heq : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.val) k =
+        ∑ r : Fin d, deleteCoord d i x.val r :=
       Fintype.sum_equiv (finCongr hd) _ _ fun k ↦ rfl
     rw [heq, sum_deleteCoord, sum_coe_zeroSumHyperplane, zero_sub]
   have hd_real : ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) := by exact_mod_cast hd
-  change (meanCenterProj (d - 1) (finCastEuclidean d (deleteCoord d i x.1)) :
+  change (meanCenterProj (d - 1) (finCastEuclidean d (deleteCoord d i x.val)) :
     EuclideanSpace ℝ (Fin (d - 1 + 1))) j = _
   rw [coe_meanCenterProj_apply, finCastEuclidean_apply, deleteCoord_apply, hsum, hd_real]
   ring
@@ -1166,13 +1171,13 @@ theorem norm_sq_projectAlongShortestVec (d : ℕ) [NeZero d] (i : Fin (d + 1))
       ‖x‖ ^ 2 - ((d : ℝ) + 1) / d * (x : EuclideanSpace ℝ (Fin (d + 1))) i ^ 2 := by
   have hd : d - 1 + 1 = d := Nat.sub_add_cancel (NeZero.pos d)
   have hd_real : ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) := by exact_mod_cast hd
-  have hsum : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.1) k =
+  have hsum : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.val) k =
       -(x : EuclideanSpace ℝ (Fin (d + 1))) i := by
-    have heq : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.1) k =
-        ∑ r : Fin d, deleteCoord d i x.1 r :=
+    have heq : ∑ k : Fin (d - 1 + 1), finCastEuclidean d (deleteCoord d i x.val) k =
+        ∑ r : Fin d, deleteCoord d i x.val r :=
       Fintype.sum_equiv (finCongr hd) _ _ fun k ↦ rfl
     rw [heq, sum_deleteCoord, sum_coe_zeroSumHyperplane, zero_sub]
-  change ‖meanCenterProj (d - 1) (finCastEuclidean d (deleteCoord d i x.1))‖ ^ 2 = _
+  change ‖meanCenterProj (d - 1) (finCastEuclidean d (deleteCoord d i x.val))‖ ^ 2 = _
   rw [norm_sq_meanCenterProj, (finCastEuclidean d).norm_map, norm_sq_deleteCoord, hsum, hd_real,
     Submodule.norm_coe]
   have hdR : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
@@ -1200,7 +1205,7 @@ noncomputable def projectAlongShortestVecEquiv (d : ℕ) [NeZero d] (i : Fin (d 
       zeroSumHyperplane (d - 1) :=
   LinearIsometryEquiv.ofSurjective
     { toLinearMap := (projectAlongShortestVec d i).comp (Submodule.subtype _)
-      norm_map' := fun x ↦ norm_projectAlongShortestVec_of_mem_orthogonal d i x.2 }
+      norm_map' := fun x ↦ norm_projectAlongShortestVec_of_mem_orthogonal d i x.property }
     fun y ↦ by
       have hd : d - 1 + 1 = d := Nat.sub_add_cancel (NeZero.pos d)
       let tail : Fin d → ℝ := fun r ↦

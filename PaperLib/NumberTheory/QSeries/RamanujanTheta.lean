@@ -43,6 +43,11 @@ $q$-Pochhammer product splittings, Ramanujan's theta series (`ramanujanPhi`, `ra
   `PowerSeries.signedTriangularSeries_eq_tprod`,
   `PowerSeries.signedTriangularSeries_eq_tprod_odd_mul_expand_four`,
   `PowerSeries.hasSum_signedPentagonalSeries`, `PowerSeries.signedPentagonalSeries_eq_tprod`.
+
+## References
+
+* M. J. Kronenburg, *Computation of $P(n,m)$, the Number of Integer Partitions of $n$ into
+  Exactly $m$ Parts*, arXiv:2205.04988 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

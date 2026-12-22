@@ -60,6 +60,11 @@ functions:
   `BooleanFunction.exists_not_isBentFunction_fin_two`: coordinate encoding bijection, Walsh–Hamming
   weight bridge, bentness of weight-modulo-$4$ functions, and $\mathrm{Fin}\,2 \to \mathrm{Bool}$
   witnesses.
+
+## References
+
+* Aniruddha Biswas, Palash Sarkar, *Influence of a Set of Variables on a Boolean Function*,
+  arXiv:2107.08676 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

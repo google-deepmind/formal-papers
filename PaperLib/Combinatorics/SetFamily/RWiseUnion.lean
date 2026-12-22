@@ -46,6 +46,11 @@ This module builds on `PaperLib.Combinatorics.SetFamily.CrossUnion`,
   rigidity for `¬ (r = 2 ∧ Fintype.card α = 2 * k)`.
 - `Finset.exists_rWiseUnion_witnesses_fin_five`: `[Nontrivial]` attainment and sharpness
   witnesses.
+
+## References
+
+* Stijn Cambie, Jaehoon Kim, Hong Liu, Tuan Tran, *A proof of Frankl's conjecture on cross-union
+  families*, arXiv:2202.10365 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

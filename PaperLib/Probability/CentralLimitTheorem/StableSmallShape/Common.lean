@@ -33,6 +33,12 @@ calculus and compact-cutoff bounded Fubini helpers in `ProbabilityTheory.SmallSh
 * `ProbabilityTheory.SmallShape`: shared tail-measure (`map_neg_real_Ici`, `map_neg_real_Iic`,
   `map_neg_real_Ioi`), scaled Fubini, dominated-convergence, and characteristic-function helpers
   used for $\alpha \in (0, 1)$ and $\alpha = 1$.
+
+## References
+
+* Mindaugas Bloznelis, Joona Karjalainen, Lasse Leskelä, *Normal and stable approximation to
+  subgraph counts in superpositions of Bernoulli random graphs*, arXiv:2107.02683 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -481,7 +487,7 @@ theorem tendsto_pow_exp_of_tendsto_mul_sub_one {z : ℕ → ℂ} {w : ℂ}
   filter_upwards [hz_norm.eventually (gt_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num))] with n hn
   have hzne : z n ≠ 0 := by intro h0; rw [h0, zero_sub, norm_neg, norm_one] at hn; linarith
   change Complex.exp ((n : ℂ) * Complex.log (z n)) = z n ^ n
-  rw [Complex.exp_nat_mul, Complex.exp_log hzne]
+  rw [Complex.exp_natCast_mul, Complex.exp_log hzne]
 
 /-- Characteristic function of `a * (∑_{k < n} X_k - b)` for i.i.d. random variables. -/
 theorem charFun_iid_affine_sum {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

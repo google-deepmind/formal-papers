@@ -30,6 +30,11 @@ projective space `UnitCurvatureCP d` equipped with the unit-curvature Fubini–S
 
 - `ComplexProjective.cutLocus_parallelTransport_inner_eq_cos_psi`
 - `ComplexProjective.realProjective_closedGeodesic_holonomy_neg`
+
+## References
+
+* Mikhail G. Katz, *Mutually unbiased bases via complex projective trigonometry*,
+  arXiv:2405.20873 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +89,7 @@ private theorem alongCurveWithin_tangentSpaceCast_eq_zero {d : ℕ}
       rw [sectionCoord_apply, sectionCoord_apply]
       exact congrArg (fun z : TangentBundle 𝓘(ℝ, Fin d → ℂ) (UnitCurvatureCP d) ↦
         (trivializationAt (Fin d → ℂ) (TangentSpace 𝓘(ℝ, Fin d → ℂ)) (γ₂ t)).continuousLinearMapAt
-          ℝ z.proj z.2) htot
+          ℝ z.proj z.snd) htot
   have hinchart : alongCurveInChartWithin cov γ₁ V₁ s (γ₂ t) t =
       alongCurveInChartWithin cov γ₂
         (fun u ↦ tangentSpaceCast 𝓘(ℝ, Fin d → ℂ) (γ₁ u) (γ₂ u) (V₁ u)) s (γ₂ t) t := by
@@ -356,7 +361,7 @@ private theorem parallelSection_chartOne_e1_e2 {d : ℕ} (hd : 2 ≤ d)
       rw [sectionCoord_apply, sectionCoord_apply]
       exact congrArg (fun p : TangentBundle 𝓘(ℝ, Fin d → ℂ) (UnitCurvatureCP d) ↦
         (trivializationAt (Fin d → ℂ) (TangentSpace 𝓘(ℝ, Fin d → ℂ)) (β r)).continuousLinearMapAt
-          ℝ p.proj p.2) htot
+          ℝ p.proj p.snd) htot
     have hd_z := differentiableWithinAt_sectionCoord_unitCPAffineMap i₁ (s := Icc a b)
       (hz_deriv r (hIcc_sub hr)).differentiableAt.differentiableWithinAt
       (hV_deriv r (hIcc_sub hr)).differentiableAt.differentiableWithinAt

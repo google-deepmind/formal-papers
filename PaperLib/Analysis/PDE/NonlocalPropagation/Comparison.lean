@@ -50,6 +50,12 @@ $r \to 0^+$ vanish by dominated convergence. All theorems are proved under stand
 * `NonlocalPropagation.IsGlobalNonlocalViscositySol.le_of_supersol_on`,
   `NonlocalPropagation.IsGlobalNonlocalViscositySol.ge_of_subsol_on`: domain comparison wrappers
   against viscosity supersolutions and subsolutions.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

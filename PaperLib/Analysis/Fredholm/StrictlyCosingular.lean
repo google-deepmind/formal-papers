@@ -6,6 +6,7 @@ public import PaperLib.Analysis.UnconditionalBasisRigidity.Subprojective
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.ContinuousMap.Compact
+public import TauCeti.Analysis.LocallyConvex.Transpose
 public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 public import TauCeti.Analysis.Normed.Module.Dual.Quotient
 
@@ -77,6 +78,11 @@ closed finite-codimension range, and superprojective Banach spaces (complementin
   `NormedSpace.isSuperprojective_iff`,
   `Submodule.ClosedComplemented.exists_quotientEquiv`,
   `InnerProductSpace.isSuperprojective`, `NormedSpace.isSuperprojective_lp_two`
+
+## References
+
+* Manuel González, Margot Salas-Brown, *Two classes of operators related to the perturbation
+  classes problem*, arXiv:2302.04506 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set Topology
@@ -358,8 +364,8 @@ private lemma not_finite_continuousMap_Icc (𝕜 : Type*) [RCLike 𝕜] :
       simpa [q, Polynomial.coeff_sum, hi₀] using hcoeff
     have hq_eval : ∀ t : Set.Icc (0 : ℝ) 1, q.eval ((t : ℝ) : 𝕜) = 0 := fun t ↦ by
       have ht := DFunLike.congr_fun hsum t
-      simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, ContinuousMap.coe_zero, Pi.zero_apply, v, ContinuousMap.coe_mk] at ht
+      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+        smul_eq_mul, FunLike.coe_zero, Pi.zero_apply, v, ContinuousMap.coe_mk] at ht
       simp only [q, Polynomial.eval_finsetSum, Polynomial.eval_mul_X_pow, Polynomial.eval_C]
       exact ht
     let f : ℕ → 𝕜 := fun k ↦ (((k + 1 : ℝ)⁻¹ : ℝ) : 𝕜)

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Trace
 
 import PaperLib.Probability.Moments.SecondMomentMatrix
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
@@ -18,8 +20,8 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 Coordinate-free second-order Stein calculus for `PaperLib.Optimization.gaussianSmooth`
 $f_\sigma(x) = \int_E f(x + \sigma z)\,\mathrm{d}\gamma_E(z)$ on finite-dimensional real inner
 product spaces $E$, together with scale-symmetry and heat-semigroup bridges, affine and quadratic
-smoothing evaluations, the universal trace identity linking `Laplacian.laplacian` and
-`TauCeti.hessianOperator`, the zero-mean second-order Stein score operator `steinScoreTwo`,
+smoothing evaluations, the orthonormal-basis trace identity linking `Laplacian.laplacian` and
+`TauCeti.hessianMatrix`, the zero-mean second-order Stein score operator `steinScoreTwo`,
 polynomial-growth Gaussian integrability, exact first- and second-order Stein derivative identities
 (vanilla and antithetic control-variate) for measurable functions of polynomial growth, $C^2$
 regularity of $f_\sigma$, and `[Nontrivial E]` variance-reduction witnesses.
@@ -30,7 +32,7 @@ regularity of $f_\sigma$, and `[Nontrivial E]` variance-reduction witnesses.
   `gaussianSmooth_neg_scale`, `gaussianSmooth_abs_scale`, `gaussianSmooth_eq_gaussianHeatSemigroup`,
   `gaussianSmooth_const_add_inner`, `gaussianSmooth_norm_sq`.
 - **Laplacian–Hessian trace bridge and Stein score operator (`ProbabilityTheory`)**:
-  `laplacian_eq_trace_hessianOperator`, `laplacian_eq_trace_orthonormalBasis_hessianMatrix`,
+  `laplacian_eq_trace_orthonormalBasis_hessianMatrix`,
   `steinScoreTwo`, `trace_steinScoreTwo`, `integrable_steinScoreTwo_stdGaussian`,
   `integral_steinScoreTwo_stdGaussian`, `integral_norm_sq_sub_finrank_stdGaussian`,
   `integral_sq_norm_sq_sub_finrank_stdGaussian`.
@@ -57,6 +59,12 @@ regularity of $f_\sigma$, and `[Nontrivial E]` variance-reduction witnesses.
   `steinHessianAntithetic_add_affine`, `steinHessianAntithetic_const_add_inner`,
   `steinLaplacianAntithetic_add_affine`, `steinLaplacianAntithetic_const_add_inner`,
   `integral_sq_steinLaplacianIntegrand_const`, `integral_sq_steinLaplacianIntegrand_const_pos`.
+
+## References
+
+* Zheyuan Hu, Zhouhao Yang, Yezhen Wang, George Em Karniadakis, Kenji Kawaguchi, *Bias-Variance
+  Trade-Off in Physics-Informed Neural Networks with Randomized Smoothing for High-Dimensional
+  PDEs*, arXiv:2311.15283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,24 +80,13 @@ section LaplacianTraceBridge
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- Universal coordinate-free bridge identifying `Laplacian.laplacian g x` with the linear-algebraic
-trace of `TauCeti.hessianOperator g x`, with no regularity assumptions on `g`. -/
-theorem laplacian_eq_trace_hessianOperator (g : E → ℝ) (x : E) :
-    Laplacian.laplacian g x = LinearMap.trace ℝ E (TauCeti.hessianOperator g x).toLinearMap := by
-  let b := stdOrthonormalBasis ℝ E
-  rw [congrFun (InnerProductSpace.laplacian_eq_iteratedFDeriv_stdOrthonormalBasis g) x,
-    LinearMap.trace_eq_sum_inner _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← bilinearIteratedFDerivTwo_eq_iteratedFDeriv, real_inner_comm,
-    ContinuousLinearMap.coe_coe, TauCeti.inner_hessianOperator_left]
-  rfl
-
 /-- In any orthonormal basis `b`, `Laplacian.laplacian g x` equals the matrix trace of
 `TauCeti.hessianMatrix b g x`, with no regularity assumptions on `g`. -/
 theorem laplacian_eq_trace_orthonormalBasis_hessianMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℝ E) (g : E → ℝ) (x : E) :
     Laplacian.laplacian g x = Matrix.trace (TauCeti.hessianMatrix b g x) := by
-  rw [laplacian_eq_trace_hessianOperator, LinearMap.trace_eq_sum_inner _ b, Matrix.trace]
+  rw [TauCeti.laplacian_eq_trace_fderiv_gradient, TauCeti.fderiv_gradient,
+    LinearMap.trace_eq_sum_inner _ b, Matrix.trace]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Matrix.diag_apply, TauCeti.hessianMatrix_apply, ← TauCeti.inner_hessianOperator_left,
     real_inner_comm]
@@ -128,8 +125,9 @@ theorem inner_steinScoreTwo_apply (z u v : E) :
   rw [steinScoreTwo_apply, inner_sub_right, real_inner_smul_right, real_inner_comm u z, mul_comm]
 
 private lemma continuous_steinScoreTwo : Continuous (steinScoreTwo (E := E)) := by
-  have h1 : Continuous (fun z : E ↦ (ContinuousLinearMap.smulRightL ℝ E E (innerSL ℝ z)) z) :=
-    ((ContinuousLinearMap.smulRightL ℝ E E).continuous₂).comp
+  have h1 :
+      Continuous (fun z : E ↦ (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E (innerSL ℝ z)) z) :=
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂).comp
       ((innerSL ℝ).continuous.prodMk continuous_id)
   exact h1.sub continuous_const
 
@@ -1152,7 +1150,7 @@ theorem laplacian_gaussianSmooth {σ : ℝ} (hσ : 0 < σ) {f : E → ℝ}
     (hf_meas : AEStronglyMeasurable f volume) (hf_poly : HasPolynomialGrowth f) (x : E) :
     Laplacian.laplacian (PaperLib.Optimization.gaussianSmooth σ f) x =
       ∫ z, steinLaplacianIntegrand σ f x z ∂(stdGaussian E) := by
-  rw [laplacian_eq_trace_hessianOperator, ← traceCLM_apply,
+  rw [TauCeti.laplacian_eq_trace_fderiv_gradient, TauCeti.fderiv_gradient, ← traceCLM_apply,
     hessianOperator_gaussianSmooth hσ hf_meas hf_poly x,
     ← (traceCLM (E := E)).integral_comp_comm (hf_poly.integrable_steinHessianIntegrand hf_meas σ x)]
   refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
@@ -1168,7 +1166,7 @@ theorem laplacian_gaussianSmooth_eq_antithetic {σ : ℝ} (hσ : 0 < σ) {f : E 
     (hf_meas : AEStronglyMeasurable f volume) (hf_poly : HasPolynomialGrowth f) (x : E) :
     Laplacian.laplacian (PaperLib.Optimization.gaussianSmooth σ f) x =
       ∫ z, steinLaplacianAntithetic σ f x z ∂(stdGaussian E) := by
-  rw [laplacian_eq_trace_hessianOperator, ← traceCLM_apply,
+  rw [TauCeti.laplacian_eq_trace_fderiv_gradient, TauCeti.fderiv_gradient, ← traceCLM_apply,
     hessianOperator_gaussianSmooth_eq_antithetic hσ hf_meas hf_poly x,
     ← (traceCLM (E := E)).integral_comp_comm
       (hf_poly.integrable_steinHessianAntithetic hf_meas σ x)]
@@ -1264,7 +1262,7 @@ theorem integral_norm_sq_steinGradIntegrand_const (σ : ℝ) (c : ℝ) (x : E) :
   have hpt : ∀ z : E, ‖steinGradIntegrand σ (fun _ : E ↦ c) x z‖ ^ 2 =
       (c ^ 2 / σ ^ 2) * ‖z‖ ^ 2 := fun z ↦ by
     rw [steinGradIntegrand_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]; ring
-  simp_rw [hpt, integral_const_mul, PaperLib.Optimization.integral_norm_sq_stdGaussian]
+  simp_rw [hpt, integral_const_mul, TauCeti.Probability.integral_norm_sq_stdGaussian]
 
 /-- `[Nontrivial E]` sharpness witness: on `y ↦ c` (`c ≠ 0`) at scale `σ > 0`, `steinGradIntegrand`
 has strictly positive second moment `(c ^ 2 / σ ^ 2) * d > 0` despite estimating `0`, whereas

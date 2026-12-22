@@ -191,7 +191,7 @@ theorem machineAvailability_eq_zero_of_idle {d S : ι → ℝ} {mach : ι → Fi
     machineAvailability d S mach k = 0 := by
   unfold machineAvailability
   have hnot : ¬ (Finset.univ.filter (fun j : ι ↦ mach j = k)).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, not_not, Finset.filter_eq_empty_iff]
+    rw [← Finset.ne_empty_iff_nonempty, not_not, Finset.filter_eq_empty_iff]
     intro j _
     exact hidle j
   exact dite_eq_right_iff.mpr fun h ↦ absurd h hnot

@@ -47,6 +47,11 @@ Hessian has rank at least $k$.
 - `Microlocal.exists_oscillatoryPhaseIntegral_quadratic_decay`,
   `Microlocal.exists_oscillatoryPhaseIntegral_zero_phase_no_decay`: positive quadratic-phase and
   negative zero-phase sharpness witnesses.
+
+## References
+
+* Cristian Rios, Eric T. Sawyer, *Equivalence of linear and trilinear Kakeya conjectures in
+  three dimensions*, arXiv:2506.21315 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -647,25 +652,25 @@ theorem exists_subspace_hessian_lower_bound_of_finrank_range {E : Type*}
   have hc₀_pos : 0 < c₀ := (Finset.lt_inf'_iff hS₀_ne).mpr fun i hi ↦
     abs_pos.mpr (Finset.mem_filter.mp (hS₀_sub hi)).2
   refine ⟨W, c₀, b.finrank_spanIndices S₀ |>.trans hS₀_card, hc₀_pos, fun w ↦ ?_⟩
-  have hw_mem : H w.1 ∈ W := by
+  have hw_mem : H w.val ∈ W := by
     rw [b.mem_spanIndices_iff]; intro i hi
-    have hrepr := hH_symm.eigenvectorBasis_apply_self_apply rfl w.1 i
-    have h0 := b.repr_eq_zero_of_mem_spanIndices w.2 hi
+    have hrepr := hH_symm.eigenvectorBasis_apply_self_apply rfl w.val i
+    have h0 := b.repr_eq_zero_of_mem_spanIndices w.property hi
     simpa [b, μ, h0] using hrepr
-  have hproj : W.orthogonalProjectionOnto (H w.1) = ⟨H w.1, hw_mem⟩ :=
-    W.orthogonalProjectionOnto_mem_subspace_eq_self ⟨H w.1, hw_mem⟩
+  have hproj : W.orthogonalProjectionOnto (H w.val) = ⟨H w.val, hw_mem⟩ :=
+    W.orthogonalProjectionOnto_mem_subspace_eq_self ⟨H w.val, hw_mem⟩
   rw [hproj, ← Submodule.norm_coe]
-  have hsq : (c₀ * ‖w‖) ^ 2 ≤ ‖H w.1‖ ^ 2 := by
-    rw [mul_pow, ← Submodule.norm_coe w, ← b.repr.norm_map w.1, ← b.repr.norm_map (H w.1),
+  have hsq : (c₀ * ‖w‖) ^ 2 ≤ ‖H w.val‖ ^ 2 := by
+    rw [mul_pow, ← Submodule.norm_coe w, ← b.repr.norm_map w.val, ← b.repr.norm_map (H w.val),
       PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     by_cases hi : i ∈ S₀
     · have hle : c₀ ≤ |μ i| := Finset.inf'_le (fun j ↦ |μ j|) hi
-      have hrepr : (b.repr (H w.1)).ofLp i = μ i * (b.repr w.1).ofLp i :=
-        hH_symm.eigenvectorBasis_apply_self_apply rfl w.1 i
+      have hrepr : (b.repr (H w.val)).ofLp i = μ i * (b.repr w.val).ofLp i :=
+        hH_symm.eigenvectorBasis_apply_self_apply rfl w.val i
       rw [hrepr, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, mul_pow]
       exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc₀_pos.le hle 2) (sq_nonneg _)
-    · rw [b.repr_eq_zero_of_mem_spanIndices w.2 (by simpa using hi), norm_zero,
+    · rw [b.repr_eq_zero_of_mem_spanIndices w.property (by simpa using hi), norm_zero,
         zero_pow two_ne_zero, mul_zero]
       exact sq_nonneg _
   exact (sq_le_sq₀ (by positivity) (norm_nonneg _)).mp hsq
@@ -689,14 +694,14 @@ private lemma norm_iteratedFDeriv_slice_le {E W F : Type*} [NormedAddCommGroup E
 
 private lemma gradient_slice_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] (W : Submodule ℝ E) {f : E → ℝ} {q : E} {w : W}
-    (hf : DifferentiableAt ℝ f (q + w.1)) :
-    ∇ (fun z : W ↦ f (q + z.1)) w = W.orthogonalProjectionOnto (∇ f (q + w.1)) := by
+    (hf : DifferentiableAt ℝ f (q + w.val)) :
+    ∇ (fun z : W ↦ f (q + z.val)) w = W.orthogonalProjectionOnto (∇ f (q + w.val)) := by
   refine ext_inner_right ℝ fun u ↦ ?_
-  have hcomp : HasFDerivAt (fun z : W ↦ f (q + z.1))
-      (fderiv ℝ f (q + w.1) ∘L W.subtypeL) w :=
+  have hcomp : HasFDerivAt (fun z : W ↦ f (q + z.val))
+      (fderiv ℝ f (q + w.val) ∘L W.subtypeL) w :=
     hf.hasFDerivAt.comp w ((W.subtypeL.hasFDerivAt (x := w)).const_add q)
   rw [inner_gradient_left, hcomp.fderiv, ContinuousLinearMap.comp_apply, ← inner_gradient_left]
-  exact (W.inner_orthogonalProjectionOnto_eq_of_mem_right u (∇ f (q + w.1))).symm
+  exact (W.inner_orthogonalProjectionOnto_eq_of_mem_right u (∇ f (q + w.val))).symm
 
 private lemma rpow_neg_le_of_le_mul {s A B c : ℝ} (hs : 0 ≤ s) (hA : 0 < A) (hc : 0 < c)
     (hle : A ≤ c * B) : B ^ (-s) ≤ c ^ s * A ^ (-s) := by
@@ -886,9 +891,9 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
       have hmp : MeasurePreserving sliceMap (volume.prod volume) volume :=
         (measurePreserving_add_left volume p).comp
           (T.measurePreserving.comp (WithLp.volume_preserving_toLp W Wᗮ))
-      have hslice_eq : ∀ q : W × Wᗮ, sliceMap q = p + q.2.1 + q.1.1 := fun q ↦ by
-        simp [sliceMap, T, add_assoc, add_comm q.1.1]
-      have hslice_mem : ∀ {z₁ : W} {z₂ : Wᗮ}, p + z₂.1 + z₁.1 ∈ closedBall p r →
+      have hslice_eq : ∀ q : W × Wᗮ, sliceMap q = p + q.2.val + q.1.val := fun q ↦ by
+        simp [sliceMap, T, add_assoc, add_comm q.1.val]
+      have hslice_mem : ∀ {z₁ : W} {z₂ : Wᗮ}, p + z₂.val + z₁.val ∈ closedBall p r →
           ‖z₁‖ ≤ r ∧ ‖z₂‖ ≤ r := fun {z₁ z₂} hmem ↦ by
         rw [← hslice_eq (z₁, z₂), mem_closedBall, dist_eq_norm] at hmem
         have hsq := pow_le_pow_left₀ (norm_nonneg _) hmem 2
@@ -907,8 +912,8 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
         ((HasCompactSupport.of_support_subset_isCompact hK
           ((subset_tsupport a).trans ha_supp)).mono (support_smul_subset_right ψE a))
       let I_slice : Wᗮ → ℂ := fun z₂ ↦ oscillatoryPhaseIntegral
-        (fun z₁ : W ↦ ⟪v, p + z₂.1 + z₁.1⟫_ℝ + ϕ (p + z₂.1 + z₁.1))
-        (fun z₁ : W ↦ a (p + z₂.1 + z₁.1)) xN
+        (fun z₁ : W ↦ ⟪v, p + z₂.val + z₁.val⟫_ℝ + ϕ (p + z₂.val + z₁.val))
+        (fun z₁ : W ↦ a (p + z₂.val + z₁.val)) xN
       have hfubini : graphOscillatoryIntegral ϕ a x' xN = ∫ z₂ : Wᗮ, I_slice z₂ := by
         rw [graphOscillatoryIntegral_eq_oscillatoryPhaseIntegral ϕ a x' xN hxN_ne,
           oscillatoryPhaseIntegral_def, show (fun y ↦ Complex.exp (Complex.I * (xN : ℂ) *
@@ -931,12 +936,12 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
           (closedBall (0 : Wᗮ) r).indicator (fun _ ↦ C_sp * (1 + |xN|) ^ (-s)) z₂ := fun z₂ ↦ by
         by_cases hz₂ : z₂ ∈ closedBall (0 : Wᗮ) r
         · rw [indicator_of_mem hz₂]
-          let q : E := p + z₂.1; let Φ₀ : W → ℝ := fun z₁ ↦ ϕ (q + z₁.1)
+          let q : E := p + z₂.val; let Φ₀ : W → ℝ := fun z₁ ↦ ϕ (q + z₁.val)
           let vw : W := W.orthogonalProjectionOnto v; let cv : ℝ := ⟪v, q⟫_ℝ
-          let Φw : W → ℝ := fun z₁ ↦ Φ₀ z₁ + ⟪vw, z₁⟫_ℝ; let aw : W → ℂ := fun z₁ ↦ a (q + z₁.1)
-          have hphase_eq : (fun z₁ : W ↦ ⟪v, p + z₂.1 + z₁.1⟫_ℝ + ϕ (p + z₂.1 + z₁.1)) =
+          let Φw : W → ℝ := fun z₁ ↦ Φ₀ z₁ + ⟪vw, z₁⟫_ℝ; let aw : W → ℂ := fun z₁ ↦ a (q + z₁.val)
+          have hphase_eq : (fun z₁ : W ↦ ⟪v, p + z₂.val + z₁.val⟫_ℝ + ϕ (p + z₂.val + z₁.val)) =
               fun z₁ : W ↦ Φw z₁ + cv := funext fun z₁ ↦ by
-            have h0 : ⟪vw, z₁⟫_ℝ = ⟪v, z₁.1⟫_ℝ :=
+            have h0 : ⟪vw, z₁⟫_ℝ = ⟪v, z₁.val⟫_ℝ :=
               W.inner_orthogonalProjectionOnto_eq_of_mem_right z₁ v
             simp only [Φw, Φ₀, q, cv, inner_add_right, h0]; ring
           have hconst_phase : ‖I_slice z₂‖ = ‖oscillatoryPhaseIntegral Φw aw xN‖ := by
@@ -954,10 +959,10 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
           rw [hconst_phase]
           have hz₂_norm : ‖z₂‖ ≤ r := by simpa [mem_closedBall_zero_iff] using hz₂
           let rW : ℝ := 2 * r; have hrW_pos : 0 < rW := by positivity
-          have hq_ball : ∀ z₁ ∈ ball (0 : W) rW, q + z₁.1 ∈ closedBall p r₀ := fun z₁ hz₁ ↦ by
+          have hq_ball : ∀ z₁ ∈ ball (0 : W) rW, q + z₁.val ∈ closedBall p r₀ := fun z₁ hz₁ ↦ by
             have hz₁_lt : ‖z₁‖ < 2 * r := by simpa [mem_ball_zero_iff, rW] using hz₁
-            have htri : ‖q + z₁.1 - p‖ ≤ ‖z₂‖ + ‖z₁‖ := by
-              simpa [q, add_assoc] using norm_add_le z₂.1 z₁.1
+            have htri : ‖q + z₁.val - p‖ ≤ ‖z₂‖ + ‖z₁‖ := by
+              simpa [q, add_assoc] using norm_add_le z₂.val z₁.val
             rw [mem_closedBall, dist_eq_norm]; linarith
           have hΦ₀_c3 : ContDiffOn ℝ (3 : ℕ) Φ₀ (ball 0 rW) :=
             ((hϕ.of_le (by exact_mod_cast (by omega : 3 ≤ k + 2))).comp
@@ -968,7 +973,7 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
               (hcb_r₀ (hq_ball z₁ hz₁)) (by omega)).trans (hϕB 3 (by omega) _ (hq_ball z₁ hz₁))
           have hHess_q : ∀ w : W, (c₀ / 2) * ‖w‖ ≤ ‖fderiv ℝ (∇ Φ₀) 0 w‖ := fun w ↦ by
             have hgrad_ev : ∇ Φ₀ =ᶠ[𝓝 (0 : W)]
-                fun z₁ ↦ W.orthogonalProjectionOnto (∇ ϕ (q + z₁.1)) := by
+                fun z₁ ↦ W.orthogonalProjectionOnto (∇ ϕ (q + z₁.val)) := by
               filter_upwards [isOpen_ball.mem_nhds (mem_ball_self hrW_pos)] with z₁ hz₁
               exact gradient_slice_eq W ((hϕ.contDiffAt (hU.mem_nhds
                 (hcb_r₀ (hq_ball z₁ hz₁)))).differentiableAt
@@ -1003,7 +1008,7 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
             have herr_w : ‖W.orthogonalProjectionOnto ((fderiv ℝ (∇ ϕ) q - fderiv ℝ (∇ ϕ) p) w)‖ ≤
                 (c₀ / 2) * ‖w‖ :=
               (W.norm_orthogonalProjectionOnto_apply_le _).trans
-                (((fderiv ℝ (∇ ϕ) q - fderiv ℝ (∇ ϕ) p).le_opNorm w.1).trans
+                (((fderiv ℝ (∇ ϕ) q - fderiv ℝ (∇ ϕ) p).le_opNorm w.val).trans
                   ((mul_le_mul_of_nonneg_right hdiff_H (norm_nonneg _)).trans_eq (by simp)))
             have htri : ‖W.orthogonalProjectionOnto (fderiv ℝ (∇ ϕ) p w)‖ ≤
                 ‖W.orthogonalProjectionOnto ((fderiv ℝ (∇ ϕ) q - fderiv ℝ (∇ ϕ) p) w)‖ +
@@ -1057,7 +1062,7 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
             fun j hj z₁ ↦ by
               rw [hW_dim] at hj
               exact (norm_iteratedFDeriv_slice_le isOpen_univ W.subtypeL hsub_norm ha.contDiffOn
-                (mem_univ _) hj).trans (ha_jet j hj (q + z₁.1))
+                (mem_univ _) hj).trans (ha_jet j hj (q + z₁.val))
           have hgrad_W' : ∀ z₁ ∈ closedBall (0 : W) r, c₀ / 8 * ‖z₁ - z₁_0‖ ≤ ‖∇ Φw z₁‖ :=
             fun z₁ hz₁ ↦ by
               have h := hgrad_lb_W z₁ hz₁
@@ -1068,7 +1073,7 @@ theorem exists_norm_graphOscillatoryIntegral_le_of_subspace_hessian_lower_bound 
           rwa [hW_dim, hexp_neg] at hres
         · rw [indicator_of_notMem hz₂]
           have hz₂_gt : r < ‖z₂‖ := by simpa [mem_closedBall_zero_iff] using hz₂
-          have haw_zero : (fun z₁ : W ↦ a (p + z₂.1 + z₁.1)) = 0 := by
+          have haw_zero : (fun z₁ : W ↦ a (p + z₂.val + z₁.val)) = 0 := by
             ext z₁; by_contra hne
             exact (not_le_of_gt hz₂_gt) (hslice_mem (ha_supp (subset_tsupport a hne))).2
           dsimp [I_slice]; rw [haw_zero, oscillatoryPhaseIntegral_zero_amp, norm_zero]

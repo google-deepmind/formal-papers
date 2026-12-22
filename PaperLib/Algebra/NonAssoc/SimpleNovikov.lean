@@ -49,6 +49,11 @@ Finite-dimensional simple left Novikov algebras over a field `F` (under standard
 - `LeftNovikovRing`: `zelmanov_simple_exists_left_id`, `zelmanovSimpleCommRing`,
   `zelmanov_simple_isField`, `not_forall_exists_add_eq_mul_of_isSimpleRing`,
   `exists_left_id_of_finrank_eq_one`, `zelmanov_charZero_sharp`.
+
+## References
+
+* A. S. Panasenko, *On radicals of Novikov algebras*, arXiv:2212.13358 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +165,8 @@ private lemma list_prod_nilpotent_eq_zero {E : Type*} [Ring E] [Algebra F E]
     ∃ m : ℕ, 1 ≤ m ∧ ∀ L : List E, (∀ T ∈ L, T ∈ N) → L.length = m → L.prod = 0 := by
   classical
   let b := Module.finBasis F N; let d := Module.finrank F N; let e : Fin d → E := fun i ↦ (b i : E)
-  let r : Fin d → ℕ := fun i ↦ (hnil (e i) (b i).2).choose; let m : ℕ := (∑ i : Fin d, r i) + 1
+  let r : Fin d → ℕ := fun i ↦ (hnil (e i) (b i).property).choose; let m : ℕ :=
+    (∑ i : Fin d, r i) + 1
   let SPow : ℕ → Submodule F E := fun k ↦ Submodule.span F
     {P : E | ∃ c : Fin d → ℕ, (∑ i : Fin d, c i = k) ∧
       P = ((List.finRange d).map fun i ↦ e i ^ c i).prod}
@@ -187,7 +193,7 @@ private lemma list_prod_nilpotent_eq_zero {E : Type*} [Ring E] [Algebra F E]
             Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp]
         simp [Finset.sum_add_distrib, hc_sum]
       · rw [LinearMap.mulLeft_apply]
-        exact mul_list_map_pow e (fun i j ↦ hcomm (e i) (b i).2 (e j) (b j).2)
+        exact mul_list_map_pow e (fun i j ↦ hcomm (e i) (b i).property (e j) (b j).property)
           (List.finRange d) (List.nodup_finRange d) i (List.mem_finRange i) c
   have hSPow_bot : SPow m = ⊥ := eq_bot_iff.mpr fun P hP ↦ by
     refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hu hv ↦ add_mem hu hv)
@@ -198,7 +204,7 @@ private lemma list_prod_nilpotent_eq_zero {E : Type*} [Ring E] [Algebra F E]
       have hle : ∑ i : Fin d, c i ≤ ∑ i : Fin d, r i := Finset.sum_le_sum fun i _ ↦ (hlt i).le
       rw [hc_sum] at hle; dsimp only [m] at hle; omega
     exact List.prod_eq_zero <| List.mem_map.mpr
-      ⟨i, List.mem_finRange i, pow_eq_zero_of_le hic (hnil (e i) (b i).2).choose_spec⟩
+      ⟨i, List.mem_finRange i, pow_eq_zero_of_le hic (hnil (e i) (b i).property).choose_spec⟩
   refine ⟨m, Nat.le_add_left 1 _, fun L hL hlen ↦ ?_⟩
   have hmem := hprod_mem L hL; rwa [hlen, hSPow_bot, Submodule.mem_bot] at hmem
 
@@ -213,7 +219,7 @@ private def nilpotentSubalgebra : NonUnitalSubalgebra F (Module.End F A) where
   smul_mem' := fun c _ hS ↦ ⟨SMulMemClass.smul_mem c hS.1, hS.2.smul c⟩
 
 private lemma isNilpotent_subalgebra_iff {E : Type*} [Ring E] [Algebra F E]
-    {R : Subalgebra F E} (T : ↥R) : IsNilpotent T ↔ IsNilpotent T.1 :=
+    {R : Subalgebra F E} (T : ↥R) : IsNilpotent T ↔ IsNilpotent T.val :=
   (IsNilpotent.map_iff (f := (R.val : ↥R →+* E)) Subtype.coe_injective).symm
 
 private lemma submodule_eq_top_of_twoSided [IsSimpleRing A] {I : Submodule F A}
@@ -292,13 +298,13 @@ private lemma id_mem_and_exists_inv_of_not_isNilpotent [FiniteDimensional F A] [
   have _ : FiniteDimensional F ↥(mulRightSubalgebra F A) := Module.Finite.of_injective
     (mulRightSubalgebra F A).toSubmodule.subtype Subtype.coe_injective
   let f : Module.End F ↥(mulRightSubalgebra F A) :=
-    { toFun := fun T ↦ ⟨S * T.1, mul_mem hS T.2⟩
-      map_add' := fun T₁ T₂ ↦ Subtype.ext (mul_add S T₁.1 T₂.1)
-      map_smul' := fun c T ↦ Subtype.ext (mul_smul_comm c S T.1) }
-  have hf_pow : ∀ (n : ℕ) (T : ↥(mulRightSubalgebra F A)), ((f ^ n) T).1 = S ^ n * T.1 := by
+    { toFun := fun T ↦ ⟨S * T.val, mul_mem hS T.property⟩
+      map_add' := fun T₁ T₂ ↦ Subtype.ext (mul_add S T₁.val T₂.val)
+      map_smul' := fun c T ↦ Subtype.ext (mul_smul_comm c S T.val) }
+  have hf_pow : ∀ (n : ℕ) (T : ↥(mulRightSubalgebra F A)), ((f ^ n) T).val = S ^ n * T.val := by
     intro n; induction n with | zero => intro T; simp | succ n ih =>
       intro T; rw [pow_succ', Module.End.mul_eq_comp, LinearMap.comp_apply]
-      change S * ((f ^ n) T).1 = S ^ (n + 1) * T.1; rw [ih T, ← mul_assoc, ← pow_succ']
+      change S * ((f ^ n) T).val = S ^ (n + 1) * T.val; rw [ih T, ← mul_assoc, ← pow_succ']
   let U : ℕ → Submodule F ↥(mulRightSubalgebra F A) := fun n ↦ LinearMap.range (f ^ n)
   obtain ⟨k₀, hk₀⟩ :=
     Nat.sInf_mem (s := Set.range fun n : ℕ ↦ Module.finrank F (U n)) ⟨_, ⟨0, rfl⟩⟩
@@ -313,16 +319,16 @@ private lemma id_mem_and_exists_inv_of_not_isNilpotent [FiniteDimensional F A] [
         (Nat.sInf_le ⟨2 * k + 2, rfl⟩)))
   obtain ⟨W, hW⟩ : (f ^ k) ⟨S, hS⟩ ∈ U (2 * k + 2) := by
     rw [hUk_eq]; exact LinearMap.mem_range_self (f ^ k) ⟨S, hS⟩
-  have hW_eq : S ^ (2 * k + 2) * W.1 = S ^ (k + 1) := by
+  have hW_eq : S ^ (2 * k + 2) * W.val = S ^ (k + 1) := by
     have h1 := congrArg Subtype.val hW
     rwa [hf_pow (2 * k + 2) W, hf_pow k ⟨S, hS⟩, ← pow_succ] at h1
-  let e : Module.End F A := S ^ (k + 1) * W.1
-  have he_mem : e ∈ mulRightSubalgebra F A := mul_mem (hpow_mem (k + 1) (by omega)) W.2
+  let e : Module.End F A := S ^ (k + 1) * W.val
+  have he_mem : e ∈ mulRightSubalgebra F A := mul_mem (hpow_mem (k + 1) (by omega)) W.property
   have he_idem : e * e = e := by
-    have hSW := mulRightSubalgebra_mul_comm W.2 (hpow_mem (k + 1) (by omega))
-    rw [show e * e = (S ^ (2 * k + 2) * W.1) * W.1 by
+    have hSW := mulRightSubalgebra_mul_comm W.property (hpow_mem (k + 1) (by omega))
+    rw [show e * e = (S ^ (2 * k + 2) * W.val) * W.val by
       simp only [e, mul_assoc]
-      rw [← mul_assoc W.1, hSW, mul_assoc, ← mul_assoc (S ^ (k + 1)), ← pow_add,
+      rw [← mul_assoc W.val, hSW, mul_assoc, ← mul_assoc (S ^ (k + 1)), ← pow_add,
         show (k + 1) + (k + 1) = 2 * k + 2 by omega], hW_eq]
   have he_ne_zero : e ≠ 0 := fun he0 ↦ hnil ⟨k + 1, by
     rw [← hW_eq, show 2 * k + 2 = (k + 1) + (k + 1) by omega, pow_add, mul_assoc]
@@ -350,7 +356,7 @@ private lemma id_mem_and_exists_inv_of_not_isNilpotent [FiniteDimensional F A] [
     obtain ⟨b, rfl⟩ := ha; change e (e b) = e b
     simpa only [Module.End.mul_eq_comp, LinearMap.coe_comp, Function.comp_apply] using
       LinearMap.congr_fun he_idem b
-  refine ⟨he_id ▸ he_mem, S ^ k * W.1, mul_mem (hpow_mem k (by omega)) W.2, ?_⟩
+  refine ⟨he_id ▸ he_mem, S ^ k * W.val, mul_mem (hpow_mem k (by omega)) W.property, ?_⟩
   rw [← mul_assoc, ← pow_succ']; exact he_id
 
 /-- Every non-nilpotent operator `S ∈ mulRightSubalgebra F A` admits an inverse inside
@@ -388,21 +394,23 @@ private lemma mulLeft_comm_mulRight_of_charZero [FiniteDimensional F A] [IsSimpl
       LinearMap.mulRight F y * LinearMap.mulLeft F x := by
   let Ralg : Subalgebra F (Module.End F A) := (mulRightSubalgebra F A).toSubalgebra h1
   let _ : CommRing ↥Ralg := { (inferInstance : Ring ↥Ralg) with
-    mul_comm := fun S T ↦ Subtype.ext (mulRightSubalgebra_mul_comm S.2 T.2) }
+    mul_comm := fun S T ↦ Subtype.ext (mulRightSubalgebra_mul_comm S.property T.property) }
   let d : A → Derivation F ↥Ralg ↥Ralg := fun x ↦
     let L := LinearMap.mulLeft F x
-    { toFun := fun T ↦ ⟨L * T.1 - T.1 * L, lie_mulLeft_mem_mulRightSubalgebra x T.2⟩
+    { toFun := fun T ↦ ⟨L * T.val - T.val * L, lie_mulLeft_mem_mulRightSubalgebra x T.property⟩
       map_add' := fun S T ↦ Subtype.ext <| by
-        change L * (S.1 + T.1) - (S.1 + T.1) * L = (L * S.1 - S.1 * L) + (L * T.1 - T.1 * L)
+        change L * (S.val + T.val) - (S.val + T.val) * L =
+          (L * S.val - S.val * L) + (L * T.val - T.val * L)
         simp only [mul_add, add_mul]; abel
       map_smul' := fun c T ↦ Subtype.ext <| by
-        change L * (c • T.1) - (c • T.1) * L = c • (L * T.1 - T.1 * L)
+        change L * (c • T.val) - (c • T.val) * L = c • (L * T.val - T.val * L)
         simp only [mul_smul_comm, smul_mul_assoc, smul_sub]
       map_one_eq_zero' := Subtype.ext <| by simp
       leibniz' := fun S T ↦ Subtype.ext <| by
-        have hST := mulRightSubalgebra_mul_comm T.2 (lie_mulLeft_mem_mulRightSubalgebra x S.2)
-        change L * (S.1 * T.1) - (S.1 * T.1) * L =
-          S.1 * (L * T.1 - T.1 * L) + T.1 * (L * S.1 - S.1 * L)
+        have hST :=
+          mulRightSubalgebra_mul_comm T.property (lie_mulLeft_mem_mulRightSubalgebra x S.property)
+        change L * (S.val * T.val) - (S.val * T.val) * L =
+          S.val * (L * T.val - T.val * L) + T.val * (L * S.val - S.val * L)
         rw [hST]; simp only [mul_sub, sub_mul, mul_assoc]; abel }
   have hd_nil_of_pow (k : ℕ) : ∀ (T : ↥Ralg), T ^ k = 0 → ∀ x : A, IsNilpotent (d x T) := by
     induction k using Nat.strong_induction_on with | ind k ih =>
@@ -416,7 +424,8 @@ private lemma mulLeft_comm_mulRight_of_charZero [FiniteDimensional F A] [IsSimpl
         have hprod0 : T ^ (k + 1) * d x T = 0 :=
           (smul_eq_zero.mp h0).resolve_left (Nat.cast_ne_zero.mpr (by omega))
         by_contra hnot
-        obtain ⟨U, hU, hinv⟩ := exists_inv_mem_mulRightSubalgebra_of_not_isNilpotent (d x T).2
+        obtain ⟨U, hU, hinv⟩ :=
+          exists_inv_mem_mulRightSubalgebra_of_not_isNilpotent (d x T).property
           fun hnil ↦ hnot ((isNilpotent_subalgebra_iff (d x T)).mpr hnil)
         exact hnot (ih (k + 1) (by omega) T (by
           rw [← mul_one (T ^ (k + 1)), ← (Subtype.ext hinv : d x T * (⟨U, hU⟩ : ↥Ralg) = 1),
@@ -427,12 +436,12 @@ private lemma mulLeft_comm_mulRight_of_charZero [FiniteDimensional F A] [IsSimpl
     (iSup₂_le fun S hPS ↦ Submodule.map_le_iff_le_comap.mpr fun a _ ↦ by
       have hdS_nil := (isNilpotent_subalgebra_iff (d x ⟨S, hPS.1⟩)).mp (hd_nil_of_pow _ _
         ((isNilpotent_subalgebra_iff (⟨S, hPS.1⟩ : ↥Ralg)).mpr hPS.2).choose_spec x)
-      have hsplit : x * S a = S (x * a) + (d x ⟨S, hPS.1⟩).1 a := by
+      have hsplit : x * S a = S (x * a) + (d x ⟨S, hPS.1⟩).val a := by
         change x * S a = S (x * a) + (x * S a - S (x * a)); abel
       exact show x * S a ∈ V from hsplit ▸ V.add_mem
         (Submodule.mem_iSup_of_mem S (Submodule.mem_iSup_of_mem hPS ⟨x * a, trivial, rfl⟩))
-        (Submodule.mem_iSup_of_mem (d x ⟨S, hPS.1⟩).1 (Submodule.mem_iSup_of_mem
-          ⟨(d x ⟨S, hPS.1⟩).2, hdS_nil⟩ ⟨a, trivial, rfl⟩)) :
+        (Submodule.mem_iSup_of_mem (d x ⟨S, hPS.1⟩).val (Submodule.mem_iSup_of_mem
+          ⟨(d x ⟨S, hPS.1⟩).property, hdS_nil⟩ ⟨a, trivial, rfl⟩)) :
       V ≤ Submodule.comap (LinearMap.mulLeft F x) V) hy
   have hV_right : ∀ {x y : A}, x ∈ V → x * y ∈ V := fun {x y} hx ↦
     (iSup₂_le fun S hPS ↦ Submodule.map_le_iff_le_comap.mpr fun a _ ↦
@@ -449,9 +458,9 @@ private lemma mulLeft_comm_mulRight_of_charZero [FiniteDimensional F A] [IsSimpl
       exact (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ z).mp hz
   have h_no_nil : ∀ T : ↥Ralg, IsNilpotent T → T = 0 := fun T hTnil ↦ Subtype.ext <|
     LinearMap.ext fun a ↦ by
-      have haJ : T.1 a ∈ J := (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ (T.1 a)).mpr
-        (Submodule.mem_iSup_of_mem T.1 (Submodule.mem_iSup_of_mem
-          ⟨T.2, (isNilpotent_subalgebra_iff T).mp hTnil⟩ ⟨a, trivial, rfl⟩))
+      have haJ : T.val a ∈ J := (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ (T.val a)).mpr
+        (Submodule.mem_iSup_of_mem T.val (Submodule.mem_iSup_of_mem
+          ⟨T.property, (isNilpotent_subalgebra_iff T).mp hTnil⟩ ⟨a, trivial, rfl⟩))
       rwa [hJ_bot, TwoSidedIdeal.mem_bot] at haJ
   have _ : FiniteDimensional F ↥Ralg :=
     Module.Finite.of_injective Ralg.val.toLinearMap Subtype.coe_injective
@@ -470,7 +479,7 @@ private lemma mulLeft_comm_mulRight_of_charZero [FiniteDimensional F A] [IsSimpl
       have hmap := (d x).map_aeval p S; rw [minpoly.aeval, map_zero, smul_eq_mul] at hmap
       exact hmap.symm
     by_contra hdne
-    obtain ⟨U, hU, hinv⟩ := exists_inv_mem_mulRightSubalgebra_of_not_isNilpotent (d x S).2
+    obtain ⟨U, hU, hinv⟩ := exists_inv_mem_mulRightSubalgebra_of_not_isNilpotent (d x S).property
       fun hnil ↦ hdne (h_no_nil _ ((isNilpotent_subalgebra_iff (d x S)).mpr hnil))
     exact haeval_ne <| by
       rw [← mul_one (Polynomial.aeval S p.derivative),
@@ -561,11 +570,11 @@ theorem not_forall_exists_add_eq_mul_of_isSimpleRing {F A : Type*} [Field F] [Is
     id_mem_mulRightSubalgebra_of_isSimpleRing hmul
   let Ralg : Subalgebra F (Module.End F A) := (mulRightSubalgebra F A).toSubalgebra h1
   let _ : CommRing ↥Ralg := { (inferInstance : Ring ↥Ralg) with
-    mul_comm := fun S T ↦ Subtype.ext (mulRightSubalgebra_mul_comm S.2 T.2) }
+    mul_comm := fun S T ↦ Subtype.ext (mulRightSubalgebra_mul_comm S.property T.property) }
   let Nideal : Ideal ↥Ralg := nilradical ↥Ralg
   have hN_max : Nideal.IsMaximal := Ideal.isMaximal_iff.mpr
     ⟨fun h1N ↦ not_isNilpotent_one (mem_nilradical.mp h1N), fun J S _ hSN hSJ ↦ by
-      obtain ⟨U, hU, hinv⟩ := exists_inv_mem_mulRightSubalgebra_of_not_isNilpotent S.2
+      obtain ⟨U, hU, hinv⟩ := exists_inv_mem_mulRightSubalgebra_of_not_isNilpotent S.property
         fun hnil ↦ hSN <| mem_nilradical.mpr ((isNilpotent_subalgebra_iff S).mpr hnil)
       exact (Subtype.ext hinv : S * ⟨U, hU⟩ = 1) ▸ J.mul_mem_right ⟨U, hU⟩ hSJ⟩
   let Q := ↥Ralg ⧸ Nideal
@@ -589,7 +598,7 @@ theorem not_forall_exists_add_eq_mul_of_isSimpleRing {F A : Type*} [Field F] [Is
       rw [map_sub, hmk]
       change algebraMap F Q (φ y) - algebraMap ↥Ralg Q (algebraMap F ↥Ralg (φ y)) = 0
       rw [← IsScalarTower.algebraMap_apply, sub_self]
-    have hcoe : (mulRightLin y - algebraMap F ↥Ralg (φ y)).1 =
+    have hcoe : (mulRightLin y - algebraMap F ↥Ralg (φ y)).val =
         LinearMap.mulRight F y - φ y • (LinearMap.id : Module.End F A) := by
       simp [mulRightLin, Algebra.algebraMap_eq_smul_one, Module.End.one_eq_id]
     exact hcoe ▸ (isNilpotent_subalgebra_iff _).mp

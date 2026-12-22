@@ -173,7 +173,7 @@ private lemma extendByZero_injective [DecidableEq BEdge] (T : Finset BEdge) :
 private lemma exists_preimage_extendByZero [Fintype BEdge] [DecidableEq BEdge] {T : Finset BEdge}
     {c : BEdge → ZMod 2} (hsupp : chainSupport c ⊆ T) :
     ∃ d : {e : BEdge // e ∈ T} → ZMod 2, extendByZero T d = c := by
-  refine ⟨fun e ↦ c e.1, funext fun e ↦ ?_⟩; by_cases he : e ∈ T
+  refine ⟨fun e ↦ c e.val, funext fun e ↦ ?_⟩; by_cases he : e ∈ T
   · simp [extendByZero, he]
   · simp only [extendByZero, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_right_iff.mpr (he · |>.elim)]
     by_contra hne; exact he (hsupp (mem_chainSupport_iff.mpr (Ne.symm hne)))
@@ -318,20 +318,20 @@ nonzero binary cycle is supported inside `T`. -/
 theorem isSpanningTree_iff_acyclic [Fintype BEdge] (G : MetricGraph V BEdge Ray)
     (T : Finset BEdge) :
     G.IsSpanningTree T ↔ G.IsConnected ∧ (∀ u v : V, ∃ p : G.Walk u v, p.InEdgeSet T) ∧
-      ∀ c : G.cycleSpace, chainSupport c.1 ⊆ T → c = 0 := by
+      ∀ c : G.cycleSpace, chainSupport c.val ⊆ T → c = 0 := by
   classical
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   refine and_congr_right fun hG ↦ and_congr_right fun hspan ↦ ?_
   have hfin := G.finrank_ker_edgeBoundaryOn_add hG.nonempty hspan
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
   have hker : Module.finrank (ZMod 2) (LinearMap.ker (G.edgeBoundaryOn T)) = 0 ↔
-      ∀ c : G.cycleSpace, chainSupport c.1 ⊆ T → c = 0 := by
+      ∀ c : G.cycleSpace, chainSupport c.val ⊆ T → c = 0 := by
     rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
     refine ⟨fun hbot c hsupp ↦ ?_, fun hcyc d hd ↦ ?_⟩
     · obtain ⟨d, hd⟩ := exists_preimage_extendByZero hsupp
       have hd0 : d = 0 := hbot d (by
         change G.edgeBoundary (extendByZero T d) = 0
-        rw [hd]; exact (G.mem_cycleSpace_iff _).mp c.2)
+        rw [hd]; exact (G.mem_cycleSpace_iff _).mp c.property)
       exact Subtype.ext (by rw [← hd, hd0, map_zero]; rfl)
     · have hc : extendByZero T d ∈ G.cycleSpace := (G.mem_cycleSpace_iff _).mpr hd
       have hsupp : chainSupport (extendByZero T d) ⊆ T := fun e he ↦ by
@@ -342,7 +342,7 @@ theorem isSpanningTree_iff_acyclic [Fintype BEdge] (G : MetricGraph V BEdge Ray)
 /-- No nonzero cycle in `G.cycleSpace` can be supported inside a spanning tree `T`. -/
 theorem eq_zero_of_chainSupport_subset_isSpanningTree [Fintype BEdge]
     {G : MetricGraph V BEdge Ray} {T : Finset BEdge} (hT : G.IsSpanningTree T)
-    {c : G.cycleSpace} (hsupp : chainSupport c.1 ⊆ T) : c = 0 :=
+    {c : G.cycleSpace} (hsupp : chainSupport c.val ⊆ T) : c = 0 :=
   ((G.isSpanningTree_iff_acyclic T).mp hT).2.2 c hsupp
 end SpanningTreeDef
 
@@ -436,12 +436,12 @@ noncomputable def fundamentalCycle (T : Finset BEdge) (hT : G.IsSpanningTree T) 
   ⟨(Walk.consFwd e rfl rfl p).toChain, (Walk.consFwd e rfl rfl p).toChain_mem_cycleSpace⟩
 
 lemma fundamentalCycle_def (T : Finset BEdge) (hT : G.IsSpanningTree T) (e : BEdge) :
-    (G.fundamentalCycle T hT e).1 =
+    (G.fundamentalCycle T hT e).val =
       (Classical.choose (hT.exists_walk (G.tgt e) (G.src e))).toChain + singleChain e := rfl
 
 private lemma fundamentalCycle_apply_of_notMem_eq {T : Finset BEdge} (hT : G.IsSpanningTree T)
     (e : BEdge) {e' : BEdge} (he' : e' ∉ T) :
-    (G.fundamentalCycle T hT e).1 e' = singleChain e e' := by
+    (G.fundamentalCycle T hT e).val e' = singleChain e e' := by
   rw [G.fundamentalCycle_def]
   have hp0 : (Classical.choose (hT.exists_walk (G.tgt e) (G.src e))).toChain e' = 0 := by
     by_contra hne0
@@ -452,13 +452,13 @@ private lemma fundamentalCycle_apply_of_notMem_eq {T : Finset BEdge} (hT : G.IsS
 
 /-- Outside `T`, `G.fundamentalCycle T hT e` vanishes on every edge `e' ≠ e`. -/
 theorem fundamentalCycle_apply_of_notMem {T : Finset BEdge} (hT : G.IsSpanningTree T) {e e' : BEdge}
-    (he' : e' ∉ T) (hne : e' ≠ e) : (G.fundamentalCycle T hT e).1 e' = 0 := by
+    (he' : e' ∉ T) (hne : e' ≠ e) : (G.fundamentalCycle T hT e).val e' = 0 := by
   rw [G.fundamentalCycle_apply_of_notMem_eq hT e he', singleChain_of_ne hne]
 
 /-- The support of `G.fundamentalCycle T hT e` is contained in `insert e T`. -/
 theorem chainSupport_fundamentalCycle_subset [DecidableEq BEdge] {T : Finset BEdge}
     (hT : G.IsSpanningTree T) (e : BEdge) :
-    chainSupport (G.fundamentalCycle T hT e).1 ⊆ insert e T := fun e' he' ↦ by
+    chainSupport (G.fundamentalCycle T hT e).val ⊆ insert e T := fun e' he' ↦ by
   rw [Finset.mem_insert]; by_cases h : e' = e
   · exact Or.inl h
   · right; by_contra hnot
@@ -466,7 +466,7 @@ theorem chainSupport_fundamentalCycle_subset [DecidableEq BEdge] {T : Finset BEd
 
 /-- For any chord `e ∉ T`, `G.fundamentalCycle T hT e` evaluates to `1` at `e`. -/
 @[simp, grind =] theorem fundamentalCycle_apply_self {T : Finset BEdge} (hT : G.IsSpanningTree T)
-    {e : BEdge} (he : e ∉ T) : (G.fundamentalCycle T hT e).1 e = 1 := by
+    {e : BEdge} (he : e ∉ T) : (G.fundamentalCycle T hT e).val e = 1 := by
   rw [G.fundamentalCycle_apply_of_notMem_eq hT e he, singleChain_self]
 
 /-- For any tree edge `e ∈ T`, `G.fundamentalCycle T hT e` is `0`. -/
@@ -481,15 +481,15 @@ theorem chainSupport_fundamentalCycle_subset [DecidableEq BEdge] {T : Finset BEd
 /-- Uniqueness of the fundamental cycle: any cycle `c` supported in `insert e T` with `c.1 e = 1`
 (for `e ∉ T`) equals `G.fundamentalCycle T hT e`. -/
 theorem fundamentalCycle_unique [DecidableEq BEdge] {T : Finset BEdge} (hT : G.IsSpanningTree T)
-    {e : BEdge} (he : e ∉ T) {c : G.cycleSpace} (hsupp : chainSupport c.1 ⊆ insert e T)
-    (hce : c.1 e = 1) : c = G.fundamentalCycle T hT e := by
+    {e : BEdge} (he : e ∉ T) {c : G.cycleSpace} (hsupp : chainSupport c.val ⊆ insert e T)
+    (hce : c.val e = 1) : c = G.fundamentalCycle T hT e := by
   have hdiff : c + G.fundamentalCycle T hT e = 0 :=
     eq_zero_of_chainSupport_subset_isSpanningTree hT fun e' he' ↦ by
       rw [mem_chainSupport_iff] at he'; by_cases h : e' = e
-      · subst h; exfalso; apply he'; change c.1 e' + (G.fundamentalCycle T hT e').1 e' = 0
+      · subst h; exfalso; apply he'; change c.val e' + (G.fundamentalCycle T hT e').val e' = 0
         rw [hce, G.fundamentalCycle_apply_self hT he, CharTwo.add_self_eq_zero]
-      · by_contra hnot; apply he'; change c.1 e' + (G.fundamentalCycle T hT e).1 e' = 0
-        have hc0 : c.1 e' = 0 := by
+      · by_contra hnot; apply he'; change c.val e' + (G.fundamentalCycle T hT e).val e' = 0
+        have hc0 : c.val e' = 0 := by
           by_contra hne0
           exact (Finset.mem_insert.mp (hsupp (mem_chainSupport_iff.mpr hne0))).elim h hnot
         rw [hc0, G.fundamentalCycle_apply_of_notMem hT hnot h, add_zero]
@@ -497,46 +497,48 @@ theorem fundamentalCycle_unique [DecidableEq BEdge] {T : Finset BEdge} (hT : G.I
 
 private lemma sum_smul_fundamentalCycle_apply [DecidableEq BEdge] {T : Finset BEdge}
     (hT : G.IsSpanningTree T) (g : {e : BEdge // e ∉ T} → ZMod 2) (e' : {e : BEdge // e ∉ T}) :
-    (∑ e : {e : BEdge // e ∉ T}, g e • G.fundamentalCycle T hT e.1).1 e'.1 = g e' := by
-  have hval : (∑ e : {e : BEdge // e ∉ T}, g e • G.fundamentalCycle T hT e.1).1 e'.1 =
-      ∑ e : {e : BEdge // e ∉ T}, g e * (G.fundamentalCycle T hT e.1).1 e'.1 := by
+    (∑ e : {e : BEdge // e ∉ T}, g e • G.fundamentalCycle T hT e.val).val e'.val = g e' := by
+  have hval : (∑ e : {e : BEdge // e ∉ T}, g e • G.fundamentalCycle T hT e.val).val e'.val =
+      ∑ e : {e : BEdge // e ∉ T}, g e * (G.fundamentalCycle T hT e.val).val e'.val := by
     simp [Finset.sum_apply, smul_eq_mul]
   rw [hval, Finset.sum_eq_single e']
-  · rw [G.fundamentalCycle_apply_self hT e'.2, mul_one]
+  · rw [G.fundamentalCycle_apply_self hT e'.property, mul_one]
   · intro e _ hne
-    rw [G.fundamentalCycle_apply_of_notMem hT e'.2 (Subtype.coe_ne_coe.mpr hne).symm, mul_zero]
+    rw [G.fundamentalCycle_apply_of_notMem hT e'.property
+        (Subtype.coe_ne_coe.mpr hne).symm, mul_zero]
   · exact fun h ↦ absurd (Finset.mem_univ e') h
 
 /-- Fundamental-cycle expansion: every binary cycle `z` equals the sum over chords `e ∉ T` of
 `z.1 e • fundamentalCycle T hT e`. -/
 theorem eq_sum_fundamentalCycle [DecidableEq BEdge] {T : Finset BEdge} (hT : G.IsSpanningTree T)
     (z : G.cycleSpace) :
-    z = ∑ e : {e : BEdge // e ∉ T}, z.1 e.1 • G.fundamentalCycle T hT e.1 := by
-  let s : G.cycleSpace := ∑ e : {e : BEdge // e ∉ T}, z.1 e.1 • G.fundamentalCycle T hT e.1
+    z = ∑ e : {e : BEdge // e ∉ T}, z.val e.val • G.fundamentalCycle T hT e.val := by
+  let s : G.cycleSpace := ∑ e : {e : BEdge // e ∉ T}, z.val e.val • G.fundamentalCycle T hT e.val
   have hdiff : z + s = 0 := eq_zero_of_chainSupport_subset_isSpanningTree hT fun e' he' ↦ by
-    by_contra hnot; apply (mem_chainSupport_iff.mp he'); change z.1 e' + s.1 e' = 0
-    rw [G.sum_smul_fundamentalCycle_apply hT (fun e ↦ z.1 e.1) ⟨e', hnot⟩, CharTwo.add_self_eq_zero]
+    by_contra hnot; apply (mem_chainSupport_iff.mp he'); change z.val e' + s.val e' = 0
+    rw [G.sum_smul_fundamentalCycle_apply hT
+        (fun e ↦ z.val e.val) ⟨e', hnot⟩, CharTwo.add_self_eq_zero]
   ext e'; exact CharTwo.add_eq_zero.mp (congrFun (congrArg Subtype.val hdiff) e')
 
 /-- Filtered `Finset` form of the fundamental-cycle expansion. -/
 theorem eq_sum_filter_fundamentalCycle [DecidableEq BEdge] {T : Finset BEdge}
     (hT : G.IsSpanningTree T) (z : G.cycleSpace) :
-    z = ∑ e ∈ (Tᶜ).filter (fun e ↦ z.1 e = 1), G.fundamentalCycle T hT e := by
+    z = ∑ e ∈ (Tᶜ).filter (fun e ↦ z.val e = 1), G.fundamentalCycle T hT e := by
   conv_lhs => rw [G.eq_sum_fundamentalCycle hT z]
-  rw [show ∑ e : {e : BEdge // e ∉ T}, z.1 e.1 • G.fundamentalCycle T hT e.1 =
-      ∑ e ∈ Tᶜ, z.1 e • G.fundamentalCycle T hT e from
-    Finset.sum_bij (fun e _ ↦ e.1) (fun e _ ↦ Finset.mem_compl.mpr e.2)
+  rw [show ∑ e : {e : BEdge // e ∉ T}, z.val e.val • G.fundamentalCycle T hT e.val =
+      ∑ e ∈ Tᶜ, z.val e • G.fundamentalCycle T hT e from
+    Finset.sum_bij (fun e _ ↦ e.val) (fun e _ ↦ Finset.mem_compl.mpr e.property)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, Finset.mem_compl.mp hb⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl),
     Finset.sum_filter]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  have h : z.1 e = 0 ∨ z.1 e = 1 := match z.1 e with | 0 => Or.inl rfl | 1 => Or.inr rfl
+  have h : z.val e = 0 ∨ z.val e = 1 := match z.val e with | 0 => Or.inl rfl | 1 => Or.inr rfl
   rcases h with h | h <;> simp [h]
 
 /-- Every cycle belongs to the $\mathbb{F}_2$-span of the fundamental cycles of `T`. -/
 theorem fundamentalCycle_mem_span {T : Finset BEdge} (hT : G.IsSpanningTree T) (z : G.cycleSpace) :
     z ∈ Submodule.span (ZMod 2)
-      (Set.range fun e : {e : BEdge // e ∉ T} ↦ G.fundamentalCycle T hT e.1) := by
+      (Set.range fun e : {e : BEdge // e ∉ T} ↦ G.fundamentalCycle T hT e.val) := by
   classical
   rw [G.eq_sum_fundamentalCycle hT z]
   exact Submodule.sum_mem _ fun e _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨e, rfl⟩)
@@ -544,15 +546,15 @@ theorem fundamentalCycle_mem_span {T : Finset BEdge} (hT : G.IsSpanningTree T) (
 /-- The fundamental cycles of `T` span `G.cycleSpace`. -/
 theorem span_fundamentalCycle_eq_top {T : Finset BEdge} (hT : G.IsSpanningTree T) :
     Submodule.span (ZMod 2)
-      (Set.range fun e : {e : BEdge // e ∉ T} ↦ G.fundamentalCycle T hT e.1) = ⊤ :=
+      (Set.range fun e : {e : BEdge // e ∉ T} ↦ G.fundamentalCycle T hT e.val) = ⊤ :=
   eq_top_iff.mpr fun z _ ↦ G.fundamentalCycle_mem_span hT z
 
 /-- The fundamental cycles indexed by chords `e ∉ T` are linearly independent over `ZMod 2`. -/
 theorem linearIndependent_fundamentalCycle {T : Finset BEdge} (hT : G.IsSpanningTree T) :
-    LinearIndependent (ZMod 2) (fun e : {e : BEdge // e ∉ T} ↦ G.fundamentalCycle T hT e.1) := by
+    LinearIndependent (ZMod 2) (fun e : {e : BEdge // e ∉ T} ↦ G.fundamentalCycle T hT e.val) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg e'
-  have h := congrFun (congrArg Subtype.val hg) e'.1
+  have h := congrFun (congrArg Subtype.val hg) e'.val
   rwa [G.sum_smul_fundamentalCycle_apply hT g e'] at h
 
 /-- Explicit $\mathbb{F}_2$-basis of `G.cycleSpace` formed by the fundamental cycles of `T`. -/
@@ -566,13 +568,13 @@ lemma fundamentalCycleBasis_def {T : Finset BEdge} (hT : G.IsSpanningTree T) :
 
 @[simp, grind =] lemma fundamentalCycleBasis_apply {T : Finset BEdge} (hT : G.IsSpanningTree T)
     (e : {e : BEdge // e ∉ T}) :
-    G.fundamentalCycleBasis hT e = G.fundamentalCycle T hT e.1 := by simp [fundamentalCycleBasis]
+    G.fundamentalCycleBasis hT e = G.fundamentalCycle T hT e.val := by simp [fundamentalCycleBasis]
 
 @[simp, grind =] lemma fundamentalCycleBasis_repr_apply {T : Finset BEdge}
     (hT : G.IsSpanningTree T) (z : G.cycleSpace) (e : {e : BEdge // e ∉ T}) :
-    (G.fundamentalCycleBasis hT).repr z e = z.1 e.1 := by
+    (G.fundamentalCycleBasis hT).repr z e = z.val e.val := by
   classical
-  have h := congrFun (congrArg Subtype.val ((G.fundamentalCycleBasis hT).sum_repr z)) e.1
+  have h := congrFun (congrArg Subtype.val ((G.fundamentalCycleBasis hT).sum_repr z)) e.val
   simp only [fundamentalCycleBasis_apply] at h
   rwa [G.sum_smul_fundamentalCycle_apply hT (fun x ↦ (G.fundamentalCycleBasis hT).repr z x) e] at h
 end FundamentalCycleAPI
@@ -586,10 +588,10 @@ variable [Fintype BEdge] (G : MetricGraph V BEdge Ray)
 
 /-- Lengths of basis cycles indexed by `i : ι` for an $\mathbb{F}_2$-basis `b` of `G.cycleSpace`. -/
 noncomputable def basisLengths {ι : Type*} (b : Module.Basis ι (ZMod 2) G.cycleSpace) (i : ι) : ℝ :=
-  G.chainLength (b i).1
+  G.chainLength (b i).val
 
 lemma basisLengths_def {ι : Type*} (b : Module.Basis ι (ZMod 2) G.cycleSpace) (i : ι) :
-    G.basisLengths b i = G.chainLength (b i).1 := rfl
+    G.basisLengths b i = G.chainLength (b i).val := rfl
 
 /-- Every cycle in a basis of `G.cycleSpace` has strictly positive length. -/
 theorem basisLengths_pos {ι : Type*} (b : Module.Basis ι (ZMod 2) G.cycleSpace) (i : ι) :
@@ -641,10 +643,11 @@ private lemma exists_le_notMem_span_lt {M : Type*} [AddCommGroup M] [Module (ZMo
     Submodule.span_le.mpr fun _ ⟨j, hj, hx⟩ ↦ hx ▸ h j hj
   have := Submodule.finrank_mono hsub
   have heqS : {i : Fin n // i < k} ≃ Fin k.val :=
-    ⟨fun i ↦ ⟨i.1.val, i.2⟩, fun j ↦ ⟨⟨j.val, j.2.trans k.2⟩, j.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun i ↦ ⟨i.val.val, i.property⟩, fun j ↦ ⟨⟨j.val, j.isLt.trans k.isLt⟩, j.isLt⟩, fun _ ↦ rfl,
+        fun _ ↦ rfl⟩
   have heqT : {j : Fin n // j ≤ k} ≃ Fin (k.val + 1) :=
-    ⟨fun j ↦ ⟨j.1.val, Nat.lt_succ_of_le j.2⟩,
-     fun i ↦ ⟨⟨i.val, by omega⟩, Nat.le_of_lt_succ i.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun j ↦ ⟨j.val.val, Nat.lt_succ_of_le j.property⟩,
+     fun i ↦ ⟨⟨i.val, by omega⟩, Nat.le_of_lt_succ i.isLt⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hdimS : Module.finrank (ZMod 2) (Submodule.span (ZMod 2) (b '' {i | i < k})) = k := by
     rw [show b '' {i | i < k} = Set.range (⇑b ∘ (Subtype.val : {i : Fin n // i < k} → Fin n)) by
         ext; simp, finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective),
@@ -728,7 +731,7 @@ private lemma linearIndependent_update_of_repr_ne_zero {M : Type*} [AddCommGroup
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rw [Fintype.linearIndependent_iff]; intro g hg
   have heval : ∀ k : Fin n, ∑ x : Fin n, g x * b.repr (Function.update (⇑b) m z x) k = 0 := fun k ↦
-    by simpa [map_sum, map_smul, Finsupp.finsetSum_apply, smul_eq_mul] using
+    by simpa [map_sum, map_smul, sum_apply, smul_eq_mul] using
       congrArg (fun x ↦ b.repr x k) hg
   have hbm : g m = 0 := by
     have h := heval m; rw [Finset.sum_eq_single m] at h
@@ -757,7 +760,7 @@ theorem isShortestLoopSystem_tfae [Fintype BEdge] (G : MetricGraph V BEdge Ray)
        Monotone (G.basisLengths b) ∧
          ∀ (k : Fin (Module.finrank (ZMod 2) G.cycleSpace)) (z : G.cycleSpace),
            z ∉ Submodule.span (ZMod 2) (b '' {j | j < k}) →
-             G.chainLength (b k).1 ≤ G.chainLength z.1,
+             G.chainLength (b k).val ≤ G.chainLength z.val,
        Monotone (G.basisLengths b) ∧
          ∀ (b' : Module.Basis (Fin (Module.finrank (ZMod 2) G.cycleSpace)) (ZMod 2) G.cycleSpace),
            Monotone (G.basisLengths b') →
@@ -781,13 +784,13 @@ theorem isShortestLoopSystem_tfae [Fintype BEdge] (G : MetricGraph V BEdge Ray)
       · rw [hno i (not_lt.mp hik), zero_smul]; exact Submodule.zero_mem _
     obtain ⟨m, hkm, hm⟩ := hex
     let s := Finset.univ.filter fun i : Fin (Module.finrank (ZMod 2) G.cycleSpace) ↦
-      G.chainLength z.1 < G.chainLength (b i).1
+      G.chainLength z.val < G.chainLength (b i).val
     have hks : k ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hlt⟩
     let r := s.min' ⟨k, hks⟩
-    have hr_mem : G.chainLength z.1 < G.chainLength (b r).1 :=
+    have hr_mem : G.chainLength z.val < G.chainLength (b r).val :=
       (Finset.mem_filter.mp (s.min'_mem ⟨k, hks⟩)).2
     have hrm : r ≤ m := (Finset.min'_le s k hks).trans hkm
-    have hr_min : ∀ j < r, G.basisLengths b j ≤ G.chainLength z.1 := fun j hj ↦ by
+    have hr_min : ∀ j < r, G.basisLengths b j ≤ G.chainLength z.val := fun j hj ↦ by
       by_contra hgt; exact not_le_of_gt hj (Finset.min'_le s j (Finset.mem_filter.mpr
         ⟨Finset.mem_univ j, not_le.mp hgt⟩))
     have hli := linearIndependent_update_of_repr_ne_zero b hm
@@ -795,7 +798,7 @@ theorem isShortestLoopSystem_tfae [Fintype BEdge] (G : MetricGraph V BEdge Ray)
     let b' := (basisOfLinearIndependentOfCardEqFinrank' (Function.update (⇑b) m z) hli
       (Fintype.card_fin _)).reindex τ.symm
     have hlen : G.basisLengths b' =
-        fun i ↦ Function.update (G.basisLengths b) m (G.chainLength z.1) (τ i) := by
+        fun i ↦ Function.update (G.basisLengths b) m (G.chainLength z.val) (τ i) := by
       funext i; rw [basisLengths_def, Module.Basis.reindex_apply]
       simp only [Equiv.symm_symm, coe_basisOfLinearIndependentOfCardEqFinrank']
       by_cases h : τ i = m <;> simp [h, basisLengths_def]
@@ -812,16 +815,16 @@ theorem isShortestLoopSystem_iff_greedy [Fintype BEdge] (G : MetricGraph V BEdge
       Monotone (G.basisLengths b) ∧
         ∀ (k : Fin (Module.finrank (ZMod 2) G.cycleSpace)) (z : G.cycleSpace),
           z ∉ Submodule.span (ZMod 2) (b '' {j | j < k}) →
-            G.chainLength (b k).1 ≤ G.chainLength z.1 :=
+            G.chainLength (b k).val ≤ G.chainLength z.val :=
   (G.isShortestLoopSystem_tfae b).out 1 2
 
 private lemma exists_greedy_prefix [Fintype BEdge] (G : MetricGraph V BEdge Ray) :
     ∀ k : ℕ, k ≤ Module.finrank (ZMod 2) G.cycleSpace →
       ∃ v : Fin k → G.cycleSpace,
-        LinearIndependent (ZMod 2) v ∧ Monotone (fun i ↦ G.chainLength (v i).1) ∧
+        LinearIndependent (ZMod 2) v ∧ Monotone (fun i ↦ G.chainLength (v i).val) ∧
         ∀ (i : Fin k) (z : G.cycleSpace),
           z ∉ Submodule.span (ZMod 2) (v '' {j | j < i}) →
-            G.chainLength (v i).1 ≤ G.chainLength z.1 := by
+            G.chainLength (v i).val ≤ G.chainLength z.val := by
   classical
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   intro k; induction k with
@@ -840,7 +843,7 @@ private lemma exists_greedy_prefix [Fintype BEdge] (G : MetricGraph V BEdge Ray)
       exact hWne (eq_top_iff.mpr fun z _ ↦ by
         by_contra hz
         exact Finset.notMem_empty z (h ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ z, hz⟩))
-    obtain ⟨z₀, hz₀S, hz₀min⟩ := Finset.exists_min_image S (fun z ↦ G.chainLength z.1) hSne
+    obtain ⟨z₀, hz₀S, hz₀min⟩ := Finset.exists_min_image S (fun z ↦ G.chainLength z.val) hSne
     have hz₀W : z₀ ∉ W := (Finset.mem_filter.mp hz₀S).2
     let v' : Fin (k + 1) → G.cycleSpace := Fin.snoc v z₀
     have hli' : LinearIndependent (ZMod 2) v' := by
@@ -856,7 +859,7 @@ private lemma exists_greedy_prefix [Fintype BEdge] (G : MetricGraph V BEdge Ray)
       rw [hlast, zero_smul, add_zero] at hsplit
       exact Fin.lastCases hlast
         ((Fintype.linearIndependent_iff.mp hli) (fun i ↦ g i.castSucc) hsplit)
-    have hle_last : ∀ i : Fin k, G.chainLength (v i).1 ≤ G.chainLength z₀.1 := fun i ↦
+    have hle_last : ∀ i : Fin k, G.chainLength (v i).val ≤ G.chainLength z₀.val := fun i ↦
       hgreedy i z₀ fun hz ↦ hz₀W (Submodule.span_mono (by rintro _ ⟨j, _, rfl⟩; exact ⟨j, rfl⟩) hz)
     refine ⟨v', hli', fun i j hij ↦ ?_, fun i ↦ ?_⟩
     · revert hij; refine Fin.lastCases (fun hij ↦ by rw [le_antisymm (Fin.le_last j) hij])
@@ -951,7 +954,7 @@ theorem shortestLoopLengths_le_of_notMem_span {G : MetricGraph V BEdge Ray}
     {b : Module.Basis (Fin (Module.finrank (ZMod 2) G.cycleSpace)) (ZMod 2) G.cycleSpace}
     (hb : G.IsShortestLoopSystem b) (k : Fin (Module.finrank (ZMod 2) G.cycleSpace))
     {z : G.cycleSpace} (hz : z ∉ Submodule.span (ZMod 2) (b '' {j | j < k})) :
-    G.shortestLoopLengths k ≤ G.chainLength z.1 := by
+    G.shortestLoopLengths k ≤ G.chainLength z.val := by
   rw [shortestLoopLengths_eq_of_isShortestLoopSystem hb, basisLengths_def]
   exact ((G.isShortestLoopSystem_iff_greedy b).mp hb).2 k z hz
 
@@ -960,27 +963,27 @@ length `≤ r` equals the span of elements of `b` of length `≤ r`. -/
 theorem span_le_threshold_eq {G : MetricGraph V BEdge Ray}
     {b : Module.Basis (Fin (Module.finrank (ZMod 2) G.cycleSpace)) (ZMod 2) G.cycleSpace}
     (hb : G.IsShortestLoopSystem b) (r : ℝ) :
-    Submodule.span (ZMod 2) {c : G.cycleSpace | G.chainLength c.1 ≤ r} =
-      Submodule.span (ZMod 2) (b '' {i | G.chainLength (b i).1 ≤ r}) := by
+    Submodule.span (ZMod 2) {c : G.cycleSpace | G.chainLength c.val ≤ r} =
+      Submodule.span (ZMod 2) (b '' {i | G.chainLength (b i).val ≤ r}) := by
   refine le_antisymm ?_ (Submodule.span_mono (by rintro _ ⟨i, hi, rfl⟩; exact hi))
   rw [Submodule.span_le]; intro z hz; classical
   let s := Finset.univ.filter fun i : Fin (Module.finrank (ZMod 2) G.cycleSpace) ↦
-    r < G.chainLength (b i).1
+    r < G.chainLength (b i).val
   by_cases hs : s.Nonempty
   · let k := s.min' hs
-    have hkr : r < G.chainLength (b k).1 := (Finset.mem_filter.mp (s.min'_mem hs)).2
-    have hset : {i | i < k} = {i | G.chainLength (b i).1 ≤ r} := by
+    have hkr : r < G.chainLength (b k).val := (Finset.mem_filter.mp (s.min'_mem hs)).2
+    have hset : {i | i < k} = {i | G.chainLength (b i).val ≤ r} := by
       ext i; refine ⟨fun hi ↦ ?_, fun hi ↦ ?_⟩
       · by_contra hgt; exact not_le_of_gt hi
           (Finset.min'_le s i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, not_le.mp hgt⟩))
       · by_contra hge
-        have hle : G.chainLength (b k).1 ≤ G.chainLength (b i).1 := hb.monotone (not_lt.mp hge)
+        have hle : G.chainLength (b k).val ≤ G.chainLength (b i).val := hb.monotone (not_lt.mp hge)
         linarith [Set.mem_ofPred.mp hi]
     rw [← hset]; by_contra hznot
     exact not_lt_of_ge ((((G.isShortestLoopSystem_iff_greedy b).mp hb).2 k z hznot).trans hz) hkr
-  · have hall : ∀ i, G.chainLength (b i).1 ≤ r := fun i ↦ by
+  · have hall : ∀ i, G.chainLength (b i).val ≤ r := fun i ↦ by
       by_contra hgt; exact hs ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, not_le.mp hgt⟩⟩
-    rw [show b '' {i | G.chainLength (b i).1 ≤ r} = Set.range b by ext; simp [hall], b.span_eq]
+    rw [show b '' {i | G.chainLength (b i).val ≤ r} = Set.range b by ext; simp [hall], b.span_eq]
     trivial
 
 /-- Dimension of the sublevel cycle space: for every `r : ℝ`,
@@ -988,7 +991,7 @@ $\dim_{\mathbb{F}_2} \mathrm{span}\{c \in Z_1(G; \mathbb{F}_2) : \ell(c) \le r\}
 number of shortest loop lengths `≤ r`. -/
 theorem finrank_span_le_threshold_eq (r : ℝ) :
     Module.finrank (ZMod 2)
-        (Submodule.span (ZMod 2) {c : G.cycleSpace | G.chainLength c.1 ≤ r}) =
+        (Submodule.span (ZMod 2) {c : G.cycleSpace | G.chainLength c.val ≤ r}) =
       Nat.card {i : Fin (Module.finrank (ZMod 2) G.cycleSpace) // G.shortestLoopLengths i ≤ r} := by
   classical
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -996,7 +999,7 @@ theorem finrank_span_le_threshold_eq (r : ℝ) :
   let b := G.shortestLoopBasis
   have hli := b.linearIndependent.comp
     (Subtype.val : {i : Fin _ // G.shortestLoopLengths i ≤ r} → _) Subtype.val_injective
-  rw [show b '' {i | G.chainLength (b i).1 ≤ r} =
+  rw [show b '' {i | G.chainLength (b i).val ≤ r} =
       Set.range (⇑b ∘ (Subtype.val : {i : Fin _ // G.shortestLoopLengths i ≤ r} → _)) by
         ext; simp [b, shortestLoopLengths_def, basisLengths_def],
     finrank_span_eq_card hli, Nat.card_eq_fintype_card]
@@ -1005,7 +1008,7 @@ theorem finrank_span_le_threshold_eq (r : ℝ) :
 theorem finrank_span_le_threshold_eq_card_filter (r : ℝ)
     [DecidablePred fun i ↦ G.shortestLoopLengths i ≤ r] :
     Module.finrank (ZMod 2)
-        (Submodule.span (ZMod 2) {c : G.cycleSpace | G.chainLength c.1 ≤ r}) =
+        (Submodule.span (ZMod 2) {c : G.cycleSpace | G.chainLength c.val ≤ r}) =
       (Finset.univ.filter (fun i ↦ G.shortestLoopLengths i ≤ r)).card := by
   rw [G.finrank_span_le_threshold_eq r, Nat.card_eq_fintype_card, Fintype.card_subtype]
 end CanonicalLengths
@@ -1091,10 +1094,10 @@ private lemma shortestLoopLengths_sub_le_of_perturb [Fintype BEdge]
     (LinearEquiv.ofEq _ _ (cycleSpace_eq_of_src_tgt hsrc htgt))).reindex (finCongr hdim)
   obtain ⟨j, hji, hjnot⟩ := exists_le_notMem_span_lt G₂.shortestLoopBasis b₁' (Fin.cast hdim i)
   have h1 := G₂.shortestLoopLengths_le_of_notMem_span G₂.shortestLoopBasis_spec _ hjnot
-  have hval : (b₁' j).1 = (G₁.shortestLoopBasis (Fin.cast hdim.symm j)).1 := by
+  have hval : (b₁' j).val = (G₁.shortestLoopBasis (Fin.cast hdim.symm j)).val := by
     rw [Module.Basis.reindex_apply]; rfl
-  have h2 := neg_le_of_abs_le (abs_chainLength_sub_le hδ (b₁' j).1)
-  have h3 : G₁.chainLength (b₁' j).1 ≤ G₁.shortestLoopLengths i := by
+  have h2 := neg_le_of_abs_le (abs_chainLength_sub_le hδ (b₁' j).val)
+  have h3 : G₁.chainLength (b₁' j).val ≤ G₁.shortestLoopLengths i := by
     rw [hval]; exact G₁.monotone_shortestLoopLengths (by change j.val ≤ i.val; exact hji)
   linarith
 
@@ -1155,21 +1158,21 @@ private lemma theta_len (c : Fin 3 → ZMod 2) (i j : Fin 3) (hne : i ≠ j)
     thetaGraph.chainLength c = thetaEdgeLen i + thetaEdgeLen j := by
   rw [thetaGraph.chainLength_def, chainSupport_def, hs, Finset.sum_pair hne]; rfl
 
-private lemma thetaC01_len : thetaGraph.chainLength thetaC01.1 = 3 := by
+private lemma thetaC01_len : thetaGraph.chainLength thetaC01.val = 3 := by
   rw [theta_len _ 0 1 (by decide) (by decide)]; simp [thetaEdgeLen]; norm_num
 
-private lemma thetaC02_len : thetaGraph.chainLength thetaC02.1 = 4 := by
+private lemma thetaC02_len : thetaGraph.chainLength thetaC02.val = 4 := by
   rw [theta_len _ 0 2 (by decide) (by decide)]; simp [thetaEdgeLen]; norm_num
 
-private lemma thetaC12_len : thetaGraph.chainLength thetaC12.1 = 5 := by
+private lemma thetaC12_len : thetaGraph.chainLength thetaC12.val = 5 := by
   rw [theta_len _ 1 2 (by decide) (by decide)]; simp [thetaEdgeLen]; norm_num
 
 private lemma theta_cases (z : thetaGraph.cycleSpace) :
     z = 0 ∨ z = thetaC01 ∨ z = thetaC02 ∨ z = thetaC12 := by
-  have hz := (thetaGraph_mem_cycleSpace_iff z.1).mp z.2
+  have hz := (thetaGraph_mem_cycleSpace_iff z.val).mp z.property
   have h2 : ∀ a : ZMod 2, a = 0 ∨ a = 1 := fun | 0 => Or.inl rfl | 1 => Or.inr rfl
-  rcases h2 (z.1 0) with h0 | h0 <;> rcases h2 (z.1 1) with h1 | h1 <;>
-    rcases h2 (z.1 2) with h2 | h2
+  rcases h2 (z.val 0) with h0 | h0 <;> rcases h2 (z.val 1) with h1 | h1 <;>
+    rcases h2 (z.val 2) with h2 | h2
   · exact Or.inl (by ext i; fin_cases i <;> simp [h0, h1, h2])
   · rw [h0, h1, h2] at hz; exact absurd hz (by decide)
   · rw [h0, h1, h2] at hz; exact absurd hz (by decide)
@@ -1181,11 +1184,11 @@ private lemma theta_cases (z : thetaGraph.cycleSpace) :
 
 private lemma fin_theta_cases (i : Fin (Module.finrank (ZMod 2) thetaGraph.cycleSpace)) :
     i = Fin.cast thetaGraph_finrank.symm 0 ∨ i = Fin.cast thetaGraph_finrank.symm 1 := by
-  have hi : i.val < 2 := lt_of_lt_of_eq i.2 thetaGraph_finrank
+  have hi : i.val < 2 := lt_of_lt_of_eq i.isLt thetaGraph_finrank
   exact (by omega : i.val = 0 ∨ i.val = 1).imp Fin.ext Fin.ext
 
 private lemma theta_li_pair {c₁ c₂ : thetaGraph.cycleSpace} {e₁ e₂ : Fin 3}
-    (h11 : c₁.1 e₁ = 1) (h21 : c₂.1 e₁ = 0) (h12 : c₁.1 e₂ = 0) (h22 : c₂.1 e₂ = 1) :
+    (h11 : c₁.val e₁ = 1) (h21 : c₂.val e₁ = 0) (h12 : c₁.val e₂ = 0) (h22 : c₂.val e₂ = 1) :
     LinearIndependent (ZMod 2) ![c₁, c₂] := by
   rw [Fintype.linearIndependent_iff]; intro g hg
   have ha := congrFun (congrArg Subtype.val hg) e₁

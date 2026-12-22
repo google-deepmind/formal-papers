@@ -32,6 +32,11 @@ centroid, symmedian point, circumcenter, and orthocenter of a Euclidean triangle
   `EuclideanGeometry.isogonalConjugate_centroid`,
   `EuclideanGeometry.isogonalConjugate_circumcenter`,
   `EuclideanGeometry.isogonalConjugate_orthocenter`: center bridges and isogonal dualities.
+
+## References
+
+* Stanley Rabinowitz, *Relationships Between Six Excircles*, arXiv:1910.00418 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +182,7 @@ private theorem affineSpan_triangleSubtype_eq_top (A B C : P) :
       (affineSpan ℝ (Set.range fun i : Fin 3 ↦
         (⟨![A, B, C] i, subset_affineSpan ℝ _ ⟨i, rfl⟩⟩ :
           affineSpan ℝ (Set.range ![A, B, C])))) := by
-    rw [AffineSubspace.map_span, ← Set.range_comp]; exact y.2
+    rw [AffineSubspace.map_span, ← Set.range_comp]; exact y.property
   rcases hy with ⟨z, hz, hzy⟩; exact Subtype.ext hzy ▸ hz
 
 /-- Canonical `AffineBasis` on the affine span $S_{A, B, C} = \mathrm{aff}(A, B, C)$ of an affinely

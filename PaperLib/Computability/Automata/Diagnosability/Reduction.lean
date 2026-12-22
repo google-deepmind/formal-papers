@@ -580,23 +580,23 @@ def coDiagStateToFin (F : FinDFAFamily) : CoDiagState F → Fin F.totalStates
   | .qInit => ⟨0, by have := F.three_le_totalStates; omega⟩
   | .pPre => ⟨1, by have := F.three_le_totalStates; omega⟩
   | .pPost => ⟨2, by have := F.three_le_totalStates; omega⟩
-  | .branchQ i q => ⟨F.blockOffset i.1 + q.1, by
-      have h1 : F.blockOffset (i.1 + 1) ≤ F.totalStates := F.blockOffset_mono i.2
-      rw [F.blockOffset_succ, dite_eq_left i.2] at h1
-      have hfin : (⟨i.1, i.2⟩ : Fin F.numAutomata) = i := Fin.ext rfl
+  | .branchQ i q => ⟨F.blockOffset i.val + q.val, by
+      have h1 : F.blockOffset (i.val + 1) ≤ F.totalStates := F.blockOffset_mono i.isLt
+      rw [F.blockOffset_succ, dite_eq_left i.isLt] at h1
+      have hfin : (⟨i.val, i.isLt⟩ : Fin F.numAutomata) = i := Fin.ext rfl
       rw [hfin] at h1
-      have hq := q.2; omega⟩
-  | .branchAcc i => ⟨F.blockOffset i.1 + F.stateCount i, by
-      have h1 : F.blockOffset (i.1 + 1) ≤ F.totalStates := F.blockOffset_mono i.2
-      rw [F.blockOffset_succ, dite_eq_left i.2] at h1
-      have hfin : (⟨i.1, i.2⟩ : Fin F.numAutomata) = i := Fin.ext rfl
+      have hq := q.isLt; omega⟩
+  | .branchAcc i => ⟨F.blockOffset i.val + F.stateCount i, by
+      have h1 : F.blockOffset (i.val + 1) ≤ F.totalStates := F.blockOffset_mono i.isLt
+      rw [F.blockOffset_succ, dite_eq_left i.isLt] at h1
+      have hfin : (⟨i.val, i.isLt⟩ : Fin F.numAutomata) = i := Fin.ext rfl
       rw [hfin] at h1; omega⟩
 
 /-- Locate the automaton block `(i, d)` containing global state index `x` when
 `3 ≤ x < blockOffset k`. -/
 def locateBlockAux (F : FinDFAFamily) (x : ℕ) :
     ∀ k : ℕ, k ≤ F.numAutomata → 3 ≤ x → x < F.blockOffset k →
-      Σ i : Fin F.numAutomata, {d : ℕ // x = F.blockOffset i.1 + d ∧ d < F.stateCount i + 1}
+      Σ i : Fin F.numAutomata, {d : ℕ // x = F.blockOffset i.val + d ∧ d < F.stateCount i + 1}
   | 0, _, h3, hx => by
     exfalso; rw [FinDFAFamily.blockOffset_zero] at hx; omega
   | k + 1, hk, h3, hx =>
@@ -613,12 +613,12 @@ def locateBlockAux (F : FinDFAFamily) (x : ℕ) :
 
 /-- Inverse map from `Fin F.totalStates` to `CoDiagState F`. -/
 def coDiagStateOfFin (F : FinDFAFamily) (x : Fin F.totalStates) : CoDiagState F :=
-  if hx0 : x.1 = 0 then .qInit
-  else if hx1 : x.1 = 1 then .pPre
-  else if hx2 : x.1 = 2 then .pPost
+  if hx0 : x.val = 0 then .qInit
+  else if hx1 : x.val = 1 then .pPre
+  else if hx2 : x.val = 2 then .pPost
   else
-    let loc := locateBlockAux F x.1 F.numAutomata le_rfl (by omega) x.2
-    if hd : loc.2.1 < F.stateCount loc.1 then .branchQ loc.1 ⟨loc.2.1, hd⟩
+    let loc := locateBlockAux F x.val F.numAutomata le_rfl (by omega) x.isLt
+    if hd : loc.2.val < F.stateCount loc.1 then .branchQ loc.1 ⟨loc.2.val, hd⟩
     else .branchAcc loc.1
 
 /-- `coDiagStateToFin F` is injective. -/
@@ -632,81 +632,81 @@ lemma coDiagStateToFin_injective (F : FinDFAFamily) :
     | qInit => rfl
     | pPre | pPost => simp [coDiagStateToFin] at hval
     | branchQ i q =>
-      have := F.three_le_blockOffset i.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i.val; dsimp [coDiagStateToFin] at hval; omega
     | branchAcc i =>
-      have := F.three_le_blockOffset i.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i.val; dsimp [coDiagStateToFin] at hval; omega
   | pPre =>
     cases s₂ with
     | pPre => rfl
     | qInit | pPost => simp [coDiagStateToFin] at hval
     | branchQ i q =>
-      have := F.three_le_blockOffset i.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i.val; dsimp [coDiagStateToFin] at hval; omega
     | branchAcc i =>
-      have := F.three_le_blockOffset i.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i.val; dsimp [coDiagStateToFin] at hval; omega
   | pPost =>
     cases s₂ with
     | pPost => rfl
     | qInit | pPre => simp [coDiagStateToFin] at hval
     | branchQ i q =>
-      have := F.three_le_blockOffset i.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i.val; dsimp [coDiagStateToFin] at hval; omega
     | branchAcc i =>
-      have := F.three_le_blockOffset i.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i.val; dsimp [coDiagStateToFin] at hval; omega
   | branchQ i₁ q₁ =>
     cases s₂ with
     | qInit | pPre | pPost =>
-      have := F.three_le_blockOffset i₁.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i₁.val; dsimp [coDiagStateToFin] at hval; omega
     | branchQ i₂ q₂ =>
       dsimp only [coDiagStateToFin] at hval
-      rcases lt_trichotomy i₁.1 i₂.1 with hlt | heqi | hgt
-      · have hle : F.blockOffset (i₁.1 + 1) ≤ F.blockOffset i₂.1 := F.blockOffset_mono hlt
-        rw [F.blockOffset_succ, dite_eq_left i₁.2] at hle
-        have hfin : (⟨i₁.1, i₁.2⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
-        rw [hfin] at hle; have := q₁.2; omega
+      rcases lt_trichotomy i₁.val i₂.val with hlt | heqi | hgt
+      · have hle : F.blockOffset (i₁.val + 1) ≤ F.blockOffset i₂.val := F.blockOffset_mono hlt
+        rw [F.blockOffset_succ, dite_eq_left i₁.isLt] at hle
+        have hfin : (⟨i₁.val, i₁.isLt⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
+        rw [hfin] at hle; have := q₁.isLt; omega
       · have hi : i₁ = i₂ := Fin.ext heqi; subst hi
         have hq : q₁ = q₂ := Fin.ext (by omega); subst hq; rfl
-      · have hle : F.blockOffset (i₂.1 + 1) ≤ F.blockOffset i₁.1 := F.blockOffset_mono hgt
-        rw [F.blockOffset_succ, dite_eq_left i₂.2] at hle
-        have hfin : (⟨i₂.1, i₂.2⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
-        rw [hfin] at hle; have := q₂.2; omega
+      · have hle : F.blockOffset (i₂.val + 1) ≤ F.blockOffset i₁.val := F.blockOffset_mono hgt
+        rw [F.blockOffset_succ, dite_eq_left i₂.isLt] at hle
+        have hfin : (⟨i₂.val, i₂.isLt⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
+        rw [hfin] at hle; have := q₂.isLt; omega
     | branchAcc i₂ =>
       dsimp only [coDiagStateToFin] at hval
-      rcases lt_trichotomy i₁.1 i₂.1 with hlt | heqi | hgt
-      · have hle : F.blockOffset (i₁.1 + 1) ≤ F.blockOffset i₂.1 := F.blockOffset_mono hlt
-        rw [F.blockOffset_succ, dite_eq_left i₁.2] at hle
-        have hfin : (⟨i₁.1, i₁.2⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
-        rw [hfin] at hle; have := q₁.2; omega
-      · have hi : i₁ = i₂ := Fin.ext heqi; subst hi; have := q₁.2; omega
-      · have hle : F.blockOffset (i₂.1 + 1) ≤ F.blockOffset i₁.1 := F.blockOffset_mono hgt
-        rw [F.blockOffset_succ, dite_eq_left i₂.2] at hle
-        have hfin : (⟨i₂.1, i₂.2⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
+      rcases lt_trichotomy i₁.val i₂.val with hlt | heqi | hgt
+      · have hle : F.blockOffset (i₁.val + 1) ≤ F.blockOffset i₂.val := F.blockOffset_mono hlt
+        rw [F.blockOffset_succ, dite_eq_left i₁.isLt] at hle
+        have hfin : (⟨i₁.val, i₁.isLt⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
+        rw [hfin] at hle; have := q₁.isLt; omega
+      · have hi : i₁ = i₂ := Fin.ext heqi; subst hi; have := q₁.isLt; omega
+      · have hle : F.blockOffset (i₂.val + 1) ≤ F.blockOffset i₁.val := F.blockOffset_mono hgt
+        rw [F.blockOffset_succ, dite_eq_left i₂.isLt] at hle
+        have hfin : (⟨i₂.val, i₂.isLt⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
         rw [hfin] at hle; omega
   | branchAcc i₁ =>
     cases s₂ with
     | qInit | pPre | pPost =>
-      have := F.three_le_blockOffset i₁.1; dsimp [coDiagStateToFin] at hval; omega
+      have := F.three_le_blockOffset i₁.val; dsimp [coDiagStateToFin] at hval; omega
     | branchQ i₂ q₂ =>
       dsimp only [coDiagStateToFin] at hval
-      rcases lt_trichotomy i₁.1 i₂.1 with hlt | heqi | hgt
-      · have hle : F.blockOffset (i₁.1 + 1) ≤ F.blockOffset i₂.1 := F.blockOffset_mono hlt
-        rw [F.blockOffset_succ, dite_eq_left i₁.2] at hle
-        have hfin : (⟨i₁.1, i₁.2⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
+      rcases lt_trichotomy i₁.val i₂.val with hlt | heqi | hgt
+      · have hle : F.blockOffset (i₁.val + 1) ≤ F.blockOffset i₂.val := F.blockOffset_mono hlt
+        rw [F.blockOffset_succ, dite_eq_left i₁.isLt] at hle
+        have hfin : (⟨i₁.val, i₁.isLt⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
         rw [hfin] at hle; omega
-      · have hi : i₁ = i₂ := Fin.ext heqi; subst hi; have := q₂.2; omega
-      · have hle : F.blockOffset (i₂.1 + 1) ≤ F.blockOffset i₁.1 := F.blockOffset_mono hgt
-        rw [F.blockOffset_succ, dite_eq_left i₂.2] at hle
-        have hfin : (⟨i₂.1, i₂.2⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
-        rw [hfin] at hle; have := q₂.2; omega
+      · have hi : i₁ = i₂ := Fin.ext heqi; subst hi; have := q₂.isLt; omega
+      · have hle : F.blockOffset (i₂.val + 1) ≤ F.blockOffset i₁.val := F.blockOffset_mono hgt
+        rw [F.blockOffset_succ, dite_eq_left i₂.isLt] at hle
+        have hfin : (⟨i₂.val, i₂.isLt⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
+        rw [hfin] at hle; have := q₂.isLt; omega
     | branchAcc i₂ =>
       dsimp only [coDiagStateToFin] at hval
-      rcases lt_trichotomy i₁.1 i₂.1 with hlt | heqi | hgt
-      · have hle : F.blockOffset (i₁.1 + 1) ≤ F.blockOffset i₂.1 := F.blockOffset_mono hlt
-        rw [F.blockOffset_succ, dite_eq_left i₁.2] at hle
-        have hfin : (⟨i₁.1, i₁.2⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
+      rcases lt_trichotomy i₁.val i₂.val with hlt | heqi | hgt
+      · have hle : F.blockOffset (i₁.val + 1) ≤ F.blockOffset i₂.val := F.blockOffset_mono hlt
+        rw [F.blockOffset_succ, dite_eq_left i₁.isLt] at hle
+        have hfin : (⟨i₁.val, i₁.isLt⟩ : Fin F.numAutomata) = i₁ := Fin.ext rfl
         rw [hfin] at hle; omega
       · have hi : i₁ = i₂ := Fin.ext heqi; subst hi; rfl
-      · have hle : F.blockOffset (i₂.1 + 1) ≤ F.blockOffset i₁.1 := F.blockOffset_mono hgt
-        rw [F.blockOffset_succ, dite_eq_left i₂.2] at hle
-        have hfin : (⟨i₂.1, i₂.2⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
+      · have hle : F.blockOffset (i₂.val + 1) ≤ F.blockOffset i₁.val := F.blockOffset_mono hgt
+        rw [F.blockOffset_succ, dite_eq_left i₂.isLt] at hle
+        have hfin : (⟨i₂.val, i₂.isLt⟩ : Fin F.numAutomata) = i₂ := Fin.ext rfl
         rw [hfin] at hle; omega
 
 /-- `coDiagStateToFin F` is a right inverse to `coDiagStateOfFin F`. -/
@@ -717,10 +717,10 @@ lemma coDiagStateToFin_coDiagStateOfFin (F : FinDFAFamily) (x : Fin F.totalState
   · exact Fin.ext hx0.symm
   · exact Fin.ext hx1.symm
   · exact Fin.ext hx2.symm
-  · exact Fin.ext (locateBlockAux F x.1 F.numAutomata le_rfl (by omega) x.2).2.2.1.symm
-  · set loc := locateBlockAux F x.1 F.numAutomata le_rfl (by omega) x.2
-    have hdeq : loc.2.1 = F.stateCount loc.1 := by have := loc.2.2.2; omega
-    exact Fin.ext (by simp [coDiagStateToFin, ← hdeq, ← loc.2.2.1])
+  · exact Fin.ext (locateBlockAux F x.val F.numAutomata le_rfl (by omega) x.isLt).2.property.1.symm
+  · set loc := locateBlockAux F x.val F.numAutomata le_rfl (by omega) x.isLt
+    have hdeq : loc.2.val = F.stateCount loc.1 := by have := loc.2.property.2; omega
+    exact Fin.ext (by simp [coDiagStateToFin, ← hdeq, ← loc.2.property.1])
 
 /-- Equivalence between `CoDiagState F` and `Fin F.totalStates`. -/
 def coDiagStateEquiv (F : FinDFAFamily) : CoDiagState F ≃ Fin F.totalStates where
@@ -735,24 +735,24 @@ def coDiagEventEquiv (m nSym : ℕ) : CoDiagEvent m nSym ≃ Fin (3 + nSym + m) 
     | .fault => ⟨0, by omega⟩
     | .dollar => ⟨1, by omega⟩
     | .hash => ⟨2, by omega⟩
-    | .sym a => ⟨3 + a.1, by omega⟩
-    | .branch i => ⟨3 + nSym + i.1, by omega⟩
+    | .sym a => ⟨3 + a.val, by omega⟩
+    | .branch i => ⟨3 + nSym + i.val, by omega⟩
   invFun e :=
-    if h0 : e.1 = 0 then .fault
-    else if h1 : e.1 = 1 then .dollar
-    else if h2 : e.1 = 2 then .hash
-    else if hs : e.1 < 3 + nSym then .sym ⟨e.1 - 3, by omega⟩
-    else .branch ⟨e.1 - (3 + nSym), by omega⟩
+    if h0 : e.val = 0 then .fault
+    else if h1 : e.val = 1 then .dollar
+    else if h2 : e.val = 2 then .hash
+    else if hs : e.val < 3 + nSym then .sym ⟨e.val - 3, by omega⟩
+    else .branch ⟨e.val - (3 + nSym), by omega⟩
   left_inv e := by
     cases e with
     | fault | dollar | hash => simp
     | sym a =>
-      have ha := a.2
+      have ha := a.isLt
       simp only [Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, false_and, ↓reduceDIte]
       rw [dite_eq_right (by omega), dite_eq_right (by omega), dite_eq_left (by omega)]
       simp
     | branch i =>
-      have hi := i.2
+      have hi := i.isLt
       simp only [Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, false_and, ↓reduceDIte]
       rw [dite_eq_right (by omega), dite_eq_right (by omega), dite_eq_right (by omega)]
       simp
@@ -776,10 +776,10 @@ def coDiagStepNat (F : FinDFAFamily) (x e y : ℕ) : Bool :=
       let idx : Fin F.numAutomata := ⟨i, hi⟩
       let off := F.blockOffset i
       let sc := F.stateCount idx
-      (e == 3 + (F.nSymPred + 1) + i && x == 0 && y == off + (F.init idx).1) ||
+      (e == 3 + (F.nSymPred + 1) + i && x == 0 && y == off + (F.init idx).val) ||
       (if hx : off ≤ x ∧ x < off + sc then
         if he : 3 ≤ e ∧ e < 3 + (F.nSymPred + 1) then
-          y == off + (F.step idx ⟨x - off, by omega⟩ ⟨e - 3, by omega⟩).1
+          y == off + (F.step idx ⟨x - off, by omega⟩ ⟨e - 3, by omega⟩).val
         else false
       else false) ||
       (if hx : off ≤ x ∧ x < off + sc then
@@ -795,93 +795,94 @@ def FinDFAFamily.toCoDiagInstance (F : FinDFAFamily) : FinCoDiagInstance where
   stateCount := F.totalStates
   eventCount := 3 + (F.nSymPred + 1) + F.numAutomata
   numAgents := F.numAutomata
-  step x e y := coDiagStepNat F x.1 e.1 y.1
+  step x e y := coDiagStepNat F x.val e.val y.val
   init := ⟨0, by have := F.three_le_totalStates; omega⟩
-  isFault e := e.1 == 0
+  isFault e := e.val == 0
   isObs i e :=
-    decide (2 ≤ e.1 ∧ e.1 < 3 + (F.nSymPred + 1)) ||
-      (decide (3 + (F.nSymPred + 1) ≤ e.1) && decide (e.1 - (3 + (F.nSymPred + 1)) ≠ i.1))
+    decide (2 ≤ e.val ∧ e.val < 3 + (F.nSymPred + 1)) ||
+      (decide (3 + (F.nSymPred + 1) ≤ e.val) && decide (e.val - (3 + (F.nSymPred + 1)) ≠ i.val))
 
 private lemma coDiagStepNat_block_in (F : FinDFAFamily) (i j : Fin F.numAutomata)
     (d : ℕ) (hd : d < F.stateCount j + 1) :
-    F.blockOffset i.1 ≤ F.blockOffset j.1 + d ∧
-      F.blockOffset j.1 + d < F.blockOffset i.1 + (F.stateCount i + 1) ↔ i = j := by
+    F.blockOffset i.val ≤ F.blockOffset j.val + d ∧
+      F.blockOffset j.val + d < F.blockOffset i.val + (F.stateCount i + 1) ↔ i = j := by
   constructor
   · rintro ⟨h1, h2⟩
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-    · have hle : F.blockOffset (i.1 + 1) ≤ F.blockOffset j.1 := F.blockOffset_mono hlt
-      rw [F.blockOffset_succ, dite_eq_left i.2] at hle
-      have hfin : (⟨i.1, i.2⟩ : Fin F.numAutomata) = i := Fin.ext rfl
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+    · have hle : F.blockOffset (i.val + 1) ≤ F.blockOffset j.val := F.blockOffset_mono hlt
+      rw [F.blockOffset_succ, dite_eq_left i.isLt] at hle
+      have hfin : (⟨i.val, i.isLt⟩ : Fin F.numAutomata) = i := Fin.ext rfl
       rw [hfin] at hle; omega
     · exact Fin.ext heq
-    · have hle : F.blockOffset (j.1 + 1) ≤ F.blockOffset i.1 := F.blockOffset_mono hgt
-      rw [F.blockOffset_succ, dite_eq_left j.2] at hle
-      have hfin : (⟨j.1, j.2⟩ : Fin F.numAutomata) = j := Fin.ext rfl
+    · have hle : F.blockOffset (j.val + 1) ≤ F.blockOffset i.val := F.blockOffset_mono hgt
+      rw [F.blockOffset_succ, dite_eq_left j.isLt] at hle
+      have hfin : (⟨j.val, j.isLt⟩ : Fin F.numAutomata) = j := Fin.ext rfl
       rw [hfin] at hle; omega
   · rintro rfl; omega
 
 private lemma coDiagStepNat_block_acc (F : FinDFAFamily) (i j : Fin F.numAutomata)
     (d : ℕ) (hd : d < F.stateCount j + 1) :
-    F.blockOffset j.1 + d = F.blockOffset i.1 + F.stateCount i ↔
+    F.blockOffset j.val + d = F.blockOffset i.val + F.stateCount i ↔
       i = j ∧ d = F.stateCount i := by
   constructor
   · intro heq
-    have hmem : F.blockOffset i.1 ≤ F.blockOffset j.1 + d ∧
-        F.blockOffset j.1 + d < F.blockOffset i.1 + (F.stateCount i + 1) := by omega
+    have hmem : F.blockOffset i.val ≤ F.blockOffset j.val + d ∧
+        F.blockOffset j.val + d < F.blockOffset i.val + (F.stateCount i + 1) := by omega
     obtain rfl := (coDiagStepNat_block_in F i j d hd).mp hmem
     exact ⟨rfl, by omega⟩
   · rintro ⟨rfl, rfl⟩; rfl
 
 private lemma coDiagStateEquiv_eq_qInit {F : FinDFAFamily} {s : CoDiagState F}
-    (h : (coDiagStateEquiv F s).1 = 0) : s = .qInit := by
+    (h : (coDiagStateEquiv F s).val = 0) : s = .qInit := by
   cases s with
   | qInit => rfl
   | pPre | pPost => simp [coDiagStateEquiv, coDiagStateToFin] at h
   | branchQ i q | branchAcc i =>
-    have := F.three_le_blockOffset i.1; dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
+    have := F.three_le_blockOffset i.val; dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
 
 private lemma coDiagStateEquiv_eq_pPre {F : FinDFAFamily} {s : CoDiagState F}
-    (h : (coDiagStateEquiv F s).1 = 1) : s = .pPre := by
+    (h : (coDiagStateEquiv F s).val = 1) : s = .pPre := by
   cases s with
   | pPre => rfl
   | qInit | pPost => simp [coDiagStateEquiv, coDiagStateToFin] at h
   | branchQ i q | branchAcc i =>
-    have := F.three_le_blockOffset i.1; dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
+    have := F.three_le_blockOffset i.val; dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
 
 private lemma coDiagStateEquiv_eq_pPost {F : FinDFAFamily} {s : CoDiagState F}
-    (h : (coDiagStateEquiv F s).1 = 2) : s = .pPost := by
+    (h : (coDiagStateEquiv F s).val = 2) : s = .pPost := by
   cases s with
   | pPost => rfl
   | qInit | pPre => simp [coDiagStateEquiv, coDiagStateToFin] at h
   | branchQ i q | branchAcc i =>
-    have := F.three_le_blockOffset i.1; dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
+    have := F.three_le_blockOffset i.val; dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
 
 private lemma coDiagStateEquiv_mem_branchQ {F : FinDFAFamily} {s : CoDiagState F} {k : ℕ}
     (hk : k < F.numAutomata)
-    (h1 : F.blockOffset k ≤ (coDiagStateEquiv F s).1)
-    (h2 : (coDiagStateEquiv F s).1 < F.blockOffset k + F.stateCount ⟨k, hk⟩) :
+    (h1 : F.blockOffset k ≤ (coDiagStateEquiv F s).val)
+    (h2 : (coDiagStateEquiv F s).val < F.blockOffset k + F.stateCount ⟨k, hk⟩) :
     ∃ q : Fin (F.stateCount ⟨k, hk⟩),
-      s = .branchQ ⟨k, hk⟩ q ∧ q.1 = (coDiagStateEquiv F s).1 - F.blockOffset k := by
+      s = .branchQ ⟨k, hk⟩ q ∧ q.val = (coDiagStateEquiv F s).val - F.blockOffset k := by
   have h3 := F.three_le_blockOffset k
   cases s with
   | qInit | pPre | pPost => dsimp [coDiagStateEquiv, coDiagStateToFin] at h1; omega
   | branchQ j q =>
     dsimp only [coDiagStateEquiv, Equiv.coe_fn_mk, coDiagStateToFin] at h1 h2 ⊢
     let idx : Fin F.numAutomata := ⟨k, hk⟩
-    have h1' : F.blockOffset idx.1 ≤ F.blockOffset j.1 + q.1 := h1
-    have h2' : F.blockOffset j.1 + q.1 < F.blockOffset idx.1 + (F.stateCount idx + 1) := by
-      have : F.blockOffset j.1 + q.1 < F.blockOffset idx.1 + F.stateCount idx := h2
+    have h1' : F.blockOffset idx.val ≤ F.blockOffset j.val + q.val := h1
+    have h2' : F.blockOffset j.val + q.val < F.blockOffset idx.val + (F.stateCount idx + 1) := by
+      have : F.blockOffset j.val + q.val < F.blockOffset idx.val + F.stateCount idx := h2
       omega
-    obtain rfl := (coDiagStepNat_block_in F idx j q.1 (by have := q.2; omega)).mp ⟨h1', h2'⟩
+    obtain rfl := (coDiagStepNat_block_in F idx j q.val (by have := q.isLt; omega)).mp ⟨h1', h2'⟩
     exact ⟨q, rfl, by
       dsimp only [idx, coDiagStateEquiv, Equiv.coe_fn_mk, coDiagStateToFin]
       omega⟩
   | branchAcc j =>
     dsimp only [coDiagStateEquiv, Equiv.coe_fn_mk, coDiagStateToFin] at h1 h2
     let idx : Fin F.numAutomata := ⟨k, hk⟩
-    have h1' : F.blockOffset idx.1 ≤ F.blockOffset j.1 + F.stateCount j := h1
-    have h2' : F.blockOffset j.1 + F.stateCount j < F.blockOffset idx.1 + F.stateCount idx := h2
-    have h2'' : F.blockOffset j.1 + F.stateCount j < F.blockOffset idx.1 + (F.stateCount idx + 1) :=
+    have h1' : F.blockOffset idx.val ≤ F.blockOffset j.val + F.stateCount j := h1
+    have h2' : F.blockOffset j.val + F.stateCount j < F.blockOffset idx.val + F.stateCount idx := h2
+    have h2'' : F.blockOffset j.val + F.stateCount j < F.blockOffset idx.val + (F.stateCount idx +
+      1) :=
       Nat.lt_trans h2' (by omega)
     obtain rfl := (coDiagStepNat_block_in F idx j (F.stateCount j) (Nat.lt_succ_self _)).mp
       ⟨h1', h2''⟩
@@ -889,38 +890,38 @@ private lemma coDiagStateEquiv_mem_branchQ {F : FinDFAFamily} {s : CoDiagState F
 
 private lemma coDiagStateEquiv_eq_branchQ_of_val {F : FinDFAFamily} {s : CoDiagState F} {k : ℕ}
     (hk : k < F.numAutomata) (q : Fin (F.stateCount ⟨k, hk⟩))
-    (h : (coDiagStateEquiv F s).1 = F.blockOffset k + q.1) :
+    (h : (coDiagStateEquiv F s).val = F.blockOffset k + q.val) :
     s = .branchQ ⟨k, hk⟩ q := by
-  have hq := q.2
-  have h1 : F.blockOffset k ≤ (coDiagStateEquiv F s).1 := by rw [h]; omega
-  have h2 : (coDiagStateEquiv F s).1 < F.blockOffset k + F.stateCount ⟨k, hk⟩ := by rw [h]; omega
+  have hq := q.isLt
+  have h1 : F.blockOffset k ≤ (coDiagStateEquiv F s).val := by rw [h]; omega
+  have h2 : (coDiagStateEquiv F s).val < F.blockOffset k + F.stateCount ⟨k, hk⟩ := by rw [h]; omega
   obtain ⟨q', rfl, hq'⟩ := coDiagStateEquiv_mem_branchQ hk h1 h2
   dsimp only [coDiagStateEquiv, Equiv.coe_fn_mk, coDiagStateToFin] at h hq'
   exact congrArg (CoDiagState.branchQ ⟨k, hk⟩) (Fin.ext (by omega))
 
 private lemma coDiagStateEquiv_eq_branchAcc {F : FinDFAFamily} {s : CoDiagState F} {k : ℕ}
     (hk : k < F.numAutomata)
-    (h : (coDiagStateEquiv F s).1 = F.blockOffset k + F.stateCount ⟨k, hk⟩) :
+    (h : (coDiagStateEquiv F s).val = F.blockOffset k + F.stateCount ⟨k, hk⟩) :
     s = .branchAcc ⟨k, hk⟩ := by
   have h3 := F.three_le_blockOffset k
   cases s with
   | qInit | pPre | pPost => dsimp [coDiagStateEquiv, coDiagStateToFin] at h; omega
   | branchQ j q =>
     dsimp only [coDiagStateEquiv, Equiv.coe_fn_mk, coDiagStateToFin] at h
-    have h' : F.blockOffset j.1 + q.1 =
-        F.blockOffset (⟨k, hk⟩ : Fin F.numAutomata).1 + F.stateCount ⟨k, hk⟩ := h
-    obtain ⟨hj, _⟩ := (coDiagStepNat_block_acc F ⟨k, hk⟩ j q.1 (by have := q.2; omega)).mp h'
-    subst hj; have := q.2; omega
+    have h' : F.blockOffset j.val + q.val =
+        F.blockOffset (⟨k, hk⟩ : Fin F.numAutomata).val + F.stateCount ⟨k, hk⟩ := h
+    obtain ⟨hj, _⟩ := (coDiagStepNat_block_acc F ⟨k, hk⟩ j q.val (by have := q.isLt; omega)).mp h'
+    subst hj; have := q.isLt; omega
   | branchAcc j =>
     dsimp only [coDiagStateEquiv, Equiv.coe_fn_mk, coDiagStateToFin] at h
-    have h' : F.blockOffset j.1 + F.stateCount j =
-        F.blockOffset (⟨k, hk⟩ : Fin F.numAutomata).1 + F.stateCount ⟨k, hk⟩ := h
+    have h' : F.blockOffset j.val + F.stateCount j =
+        F.blockOffset (⟨k, hk⟩ : Fin F.numAutomata).val + F.stateCount ⟨k, hk⟩ := h
     obtain ⟨hj, _⟩ := (coDiagStepNat_block_acc F ⟨k, hk⟩ j (F.stateCount j)
       (Nat.lt_succ_self _)).mp h'
     subst hj; rfl
 
 private lemma coDiagEventEquiv_eq_fault {m nSym : ℕ} {e : CoDiagEvent m nSym}
-    (h : (coDiagEventEquiv m nSym e).1 = 0) : e = .fault := by
+    (h : (coDiagEventEquiv m nSym e).val = 0) : e = .fault := by
   cases e with
   | fault => rfl
   | dollar | hash => simp [coDiagEventEquiv] at h
@@ -928,7 +929,7 @@ private lemma coDiagEventEquiv_eq_fault {m nSym : ℕ} {e : CoDiagEvent m nSym}
   | branch i => simp [coDiagEventEquiv] at h
 
 private lemma coDiagEventEquiv_eq_dollar {m nSym : ℕ} {e : CoDiagEvent m nSym}
-    (h : (coDiagEventEquiv m nSym e).1 = 1) : e = .dollar := by
+    (h : (coDiagEventEquiv m nSym e).val = 1) : e = .dollar := by
   cases e with
   | dollar => rfl
   | fault | hash => simp [coDiagEventEquiv] at h
@@ -936,7 +937,7 @@ private lemma coDiagEventEquiv_eq_dollar {m nSym : ℕ} {e : CoDiagEvent m nSym}
   | branch i => simp [coDiagEventEquiv] at h; omega
 
 private lemma coDiagEventEquiv_eq_hash {m nSym : ℕ} {e : CoDiagEvent m nSym}
-    (h : (coDiagEventEquiv m nSym e).1 = 2) : e = .hash := by
+    (h : (coDiagEventEquiv m nSym e).val = 2) : e = .hash := by
   cases e with
   | hash => rfl
   | fault | dollar => simp [coDiagEventEquiv] at h
@@ -944,29 +945,29 @@ private lemma coDiagEventEquiv_eq_hash {m nSym : ℕ} {e : CoDiagEvent m nSym}
   | branch i => simp [coDiagEventEquiv] at h; omega
 
 private lemma coDiagEventEquiv_mem_sym {m nSym : ℕ} {e : CoDiagEvent m nSym}
-    (h1 : 3 ≤ (coDiagEventEquiv m nSym e).1)
-    (h2 : (coDiagEventEquiv m nSym e).1 < 3 + nSym) :
-    ∃ a : Fin nSym, e = .sym a ∧ a.1 = (coDiagEventEquiv m nSym e).1 - 3 := by
+    (h1 : 3 ≤ (coDiagEventEquiv m nSym e).val)
+    (h2 : (coDiagEventEquiv m nSym e).val < 3 + nSym) :
+    ∃ a : Fin nSym, e = .sym a ∧ a.val = (coDiagEventEquiv m nSym e).val - 3 := by
   cases e with
   | fault | dollar | hash => simp [coDiagEventEquiv] at h1
   | sym a => exact ⟨a, rfl, by simp [coDiagEventEquiv]⟩
   | branch i => simp [coDiagEventEquiv] at h2
 
 private lemma coDiagEventEquiv_eq_branch {m nSym : ℕ} {e : CoDiagEvent m nSym} {k : ℕ}
-    (hk : k < m) (h : (coDiagEventEquiv m nSym e).1 = 3 + nSym + k) :
+    (hk : k < m) (h : (coDiagEventEquiv m nSym e).val = 3 + nSym + k) :
     e = .branch ⟨k, hk⟩ := by
   cases e with
   | fault | dollar | hash => simp [coDiagEventEquiv] at h; omega
-  | sym a => have := a.2; simp [coDiagEventEquiv] at h; omega
+  | sym a => have := a.isLt; simp [coDiagEventEquiv] at h; omega
   | branch i =>
     simp only [coDiagEventEquiv, Equiv.coe_fn_mk] at h
-    have hi : i.1 = k := by omega
+    have hi : i.val = k := by omega
     exact congrArg CoDiagEvent.branch (Fin.ext hi)
 
 private lemma coDiagStepNat_iff (F : FinDFAFamily) (s₁ s₂ : CoDiagState F)
     (e : CoDiagEvent F.numAutomata (F.nSymPred + 1)) :
-    coDiagStepNat F (coDiagStateEquiv F s₁).1 (coDiagEventEquiv _ _ e).1
-      (coDiagStateEquiv F s₂).1 = true ↔
+    coDiagStepNat F (coDiagStateEquiv F s₁).val (coDiagEventEquiv _ _ e).val
+      (coDiagStateEquiv F s₂).val = true ↔
       s₂ ∈ (coDiagLFSA F).step s₁ e := by
   constructor
   · intro h
@@ -1001,11 +1002,11 @@ private lemma coDiagStepNat_iff (F : FinDFAFamily) (s₁ s₂ : CoDiagState F)
         simp only [beq_iff_eq] at h2
         obtain ⟨q, rfl, hq⟩ := coDiagStateEquiv_mem_branchQ hk hx.1 hx.2
         obtain ⟨a, rfl, ha⟩ := coDiagEventEquiv_mem_sym he.1 he.2
-        have hq_idx : (⟨(coDiagStateEquiv F (.branchQ ⟨k, hk⟩ q)).1 - F.blockOffset k,
-            by rw [← hq]; exact q.2⟩ : Fin (F.stateCount ⟨k, hk⟩)) = q :=
+        have hq_idx : (⟨(coDiagStateEquiv F (.branchQ ⟨k, hk⟩ q)).val - F.blockOffset k,
+            by rw [← hq]; exact q.isLt⟩ : Fin (F.stateCount ⟨k, hk⟩)) = q :=
           Fin.ext hq.symm
-        have ha_idx : (⟨(coDiagEventEquiv F.numAutomata (F.nSymPred + 1) (.sym a)).1 - 3,
-            by rw [← ha]; exact a.2⟩ : Fin (F.nSymPred + 1)) = a :=
+        have ha_idx : (⟨(coDiagEventEquiv F.numAutomata (F.nSymPred + 1) (.sym a)).val - 3,
+            by rw [← ha]; exact a.isLt⟩ : Fin (F.nSymPred + 1)) = a :=
           Fin.ext ha.symm
         rw [hq_idx, ha_idx] at h2
         obtain rfl := coDiagStateEquiv_eq_branchQ_of_val hk (F.step ⟨k, hk⟩ q a) h2
@@ -1014,8 +1015,8 @@ private lemma coDiagStepNat_iff (F : FinDFAFamily) (s₁ s₂ : CoDiagState F)
         simp only [Bool.and_eq_true, beq_iff_eq] at h3
         obtain ⟨q, rfl, hq⟩ := coDiagStateEquiv_mem_branchQ hk hx.1 hx.2
         obtain rfl := coDiagEventEquiv_eq_hash h3.1.1
-        have hq_idx : (⟨(coDiagStateEquiv F (.branchQ ⟨k, hk⟩ q)).1 - F.blockOffset k,
-            by rw [← hq]; exact q.2⟩ : Fin (F.stateCount ⟨k, hk⟩)) = q :=
+        have hq_idx : (⟨(coDiagStateEquiv F (.branchQ ⟨k, hk⟩ q)).val - F.blockOffset k,
+            by rw [← hq]; exact q.isLt⟩ : Fin (F.stateCount ⟨k, hk⟩)) = q :=
           Fin.ext hq.symm
         rw [hq_idx] at h3
         obtain rfl := coDiagStateEquiv_eq_branchAcc hk h3.2
@@ -1032,10 +1033,10 @@ private lemma coDiagStepNat_iff (F : FinDFAFamily) (s₁ s₂ : CoDiagState F)
     · subst hs₂; rename_i i
       simp only [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv,
         Equiv.coe_fn_mk, Bool.or_eq_true, List.any_eq_true, List.mem_range]
-      refine Or.inr ⟨i.1, i.2, ?_⟩
-      rw [dite_eq_left i.2]; simp
+      refine Or.inr ⟨i.val, i.isLt, ?_⟩
+      rw [dite_eq_left i.isLt]; simp
     · subst hs₂; simp [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv]
-    · subst hs₂; rename_i a; have ha := a.2
+    · subst hs₂; rename_i a; have ha := a.isLt
       simp [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv, ha]
     · subst hs₂; simp [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv]
     · rename_i i q
@@ -1043,39 +1044,39 @@ private lemma coDiagStepNat_iff (F : FinDFAFamily) (s₁ s₂ : CoDiagState F)
       · simp only [Set.mem_singleton_iff] at hs₂; subst hs₂
         simp only [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv,
           Equiv.coe_fn_mk, Bool.or_eq_true, List.any_eq_true, List.mem_range]
-        refine Or.inr ⟨i.1, i.2, ?_⟩
-        rw [dite_eq_left i.2]
+        refine Or.inr ⟨i.val, i.isLt, ?_⟩
+        rw [dite_eq_left i.isLt]
         simp only [Bool.or_eq_true]
         refine Or.inl (Or.inr ?_)
-        have hx : F.blockOffset i.1 ≤ F.blockOffset i.1 + q.1 ∧
-            F.blockOffset i.1 + q.1 < F.blockOffset i.1 + F.stateCount ⟨i.1, i.2⟩ :=
-          ⟨Nat.le_add_right _ _, Nat.add_lt_add_left q.2 _⟩
-        have hqsub : (⟨F.blockOffset i.1 + q.1 - F.blockOffset i.1, by omega⟩ :
-            Fin (F.stateCount ⟨i.1, i.2⟩)) = q :=
+        have hx : F.blockOffset i.val ≤ F.blockOffset i.val + q.val ∧
+            F.blockOffset i.val + q.val < F.blockOffset i.val + F.stateCount ⟨i.val, i.isLt⟩ :=
+          ⟨Nat.le_add_right _ _, Nat.add_lt_add_left q.isLt _⟩
+        have hqsub : (⟨F.blockOffset i.val + q.val - F.blockOffset i.val, by omega⟩ :
+            Fin (F.stateCount ⟨i.val, i.isLt⟩)) = q :=
           Fin.ext (Nat.add_sub_cancel_left _ _)
-        by_cases hx' : F.blockOffset i.1 ≤ F.blockOffset i.1 + q.1 ∧
-            F.blockOffset i.1 + q.1 < F.blockOffset i.1 + F.stateCount ⟨i.1, i.2⟩
+        by_cases hx' : F.blockOffset i.val ≤ F.blockOffset i.val + q.val ∧
+            F.blockOffset i.val + q.val < F.blockOffset i.val + F.stateCount ⟨i.val, i.isLt⟩
         · simp [hx', hacc]
         · exact absurd hx hx'
       · cases hs₂
     · subst hs₂; rename_i i q a
       simp only [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv,
         Equiv.coe_fn_mk, Bool.or_eq_true, List.any_eq_true, List.mem_range]
-      refine Or.inr ⟨i.1, i.2, ?_⟩
-      rw [dite_eq_left i.2]
+      refine Or.inr ⟨i.val, i.isLt, ?_⟩
+      rw [dite_eq_left i.isLt]
       simp only [Bool.or_eq_true]
       refine Or.inl (Or.inl (Or.inr ?_))
-      have hx : F.blockOffset i.1 ≤ F.blockOffset i.1 + q.1 ∧
-          F.blockOffset i.1 + q.1 < F.blockOffset i.1 + F.stateCount ⟨i.1, i.2⟩ :=
-        ⟨Nat.le_add_right _ _, Nat.add_lt_add_left q.2 _⟩
-      have he : 3 ≤ 3 + a.1 ∧ 3 + a.1 < 3 + (F.nSymPred + 1) :=
-        ⟨Nat.le_add_right _ _, Nat.add_lt_add_left a.2 _⟩
+      have hx : F.blockOffset i.val ≤ F.blockOffset i.val + q.val ∧
+          F.blockOffset i.val + q.val < F.blockOffset i.val + F.stateCount ⟨i.val, i.isLt⟩ :=
+        ⟨Nat.le_add_right _ _, Nat.add_lt_add_left q.isLt _⟩
+      have he : 3 ≤ 3 + a.val ∧ 3 + a.val < 3 + (F.nSymPred + 1) :=
+        ⟨Nat.le_add_right _ _, Nat.add_lt_add_left a.isLt _⟩
       simp [hx.1, hx.2, he.1, he.2]
     · subst hs₂; rename_i i
       simp only [coDiagStepNat, coDiagStateEquiv, coDiagStateToFin, coDiagEventEquiv,
         Equiv.coe_fn_mk, Bool.or_eq_true, List.any_eq_true, List.mem_range]
-      refine Or.inr ⟨i.1, i.2, ?_⟩
-      rw [dite_eq_left i.2]; simp
+      refine Or.inr ⟨i.val, i.isLt, ?_⟩
+      rw [dite_eq_left i.isLt]; simp
 
 lemma FinDFAFamily.toCoDiagInstance_toLFSA_eq (F : FinDFAFamily) :
     F.toCoDiagInstance.toLFSA =
@@ -1111,17 +1112,17 @@ private lemma toCoDiagInstance_isObs_eq_false_iff (F : FinDFAFamily) (i : Fin F.
     have hlt : 2 < 3 + (F.nSymPred + 1) := by omega
     simp [coDiagEventEquiv, coDiagObs, hlt]
   | sym a =>
-    have ha := a.2
-    have h2 : 2 ≤ 3 + a.1 := by omega
-    have h3 : 3 + a.1 < 3 + (F.nSymPred + 1) := by omega
+    have ha := a.isLt
+    have h2 : 2 ≤ 3 + a.val := by omega
+    have h3 : 3 + a.val < 3 + (F.nSymPred + 1) := by omega
     simp [coDiagEventEquiv, coDiagObs, h2, h3]
   | branch j =>
-    have hlt : ¬ (3 + (F.nSymPred + 1) + j.1 < 3 + (F.nSymPred + 1)) := by omega
-    have hle : 3 + (F.nSymPred + 1) ≤ 3 + (F.nSymPred + 1) + j.1 := by omega
-    have hsub : 3 + (F.nSymPred + 1) + j.1 - (3 + (F.nSymPred + 1)) = j.1 := by omega
+    have hlt : ¬ (3 + (F.nSymPred + 1) + j.val < 3 + (F.nSymPred + 1)) := by omega
+    have hle : 3 + (F.nSymPred + 1) ≤ 3 + (F.nSymPred + 1) + j.val := by omega
+    have hsub : 3 + (F.nSymPred + 1) + j.val - (3 + (F.nSymPred + 1)) = j.val := by omega
     by_cases hji : j = i
     · subst hji; simp [coDiagEventEquiv, coDiagObs, hlt, hle, hsub]
-    · have hne : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h)
+    · have hne : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
       simp [coDiagEventEquiv, coDiagObs, hlt, hle, hsub, hji, hne]
 
 lemma FinDFAFamily.toCoDiagInstance_isDeterministic (F : FinDFAFamily) :
@@ -1193,7 +1194,7 @@ theorem FinDFAFamily.toCoDiagInstance_mem_coDiagnosableLanguage_iff (F : FinDFAF
     constructor
     · intro he0
       rw [FinCoDiagInstance.mem_faultEvents_iff] at he0
-      have h0 : e.1 = 0 := by simpa [FinDFAFamily.toCoDiagInstance] using he0
+      have h0 : e.val = 0 := by simpa [FinDFAFamily.toCoDiagInstance] using he0
       exact ⟨.fault, rfl, Fin.ext h0.symm⟩
     · rintro ⟨_, rfl, rfl⟩
       rw [FinCoDiagInstance.mem_faultEvents_iff]
@@ -1268,21 +1269,21 @@ theorem computableInPolyTime_encode_toCoDiagInstance {α αΓ : Type} {ea : α �
     (hns : ComputableInPolyTime ea unaryUnit (fun x ↦ (F x).nSymPred))
     (scFn : α × ℕ → ℕ)
     (hsc : ComputableInPolyTime (encodeProdList ea unaryUnit) unaryUnit scFn)
-    (hsc_eq : ∀ (x : α) (i : Fin (F x).numAutomata), scFn (x, i.1) = (F x).stateCount i)
+    (hsc_eq : ∀ (x : α) (i : Fin (F x).numAutomata), scFn (x, i.val) = (F x).stateCount i)
     (initFn : α × ℕ → ℕ)
     (hinit : ComputableInPolyTime (encodeProdList ea unaryUnit) unaryUnit initFn)
-    (hinit_eq : ∀ (x : α) (i : Fin (F x).numAutomata), initFn (x, i.1) = ((F x).init i).1)
+    (hinit_eq : ∀ (x : α) (i : Fin (F x).numAutomata), initFn (x, i.val) = ((F x).init i).val)
     (stepFn : ((α × ℕ) × ℕ) × ℕ → ℕ)
     (hstep : ComputableInPolyTime
       (encodeProdList (encodeProdList (encodeProdList ea unaryUnit) unaryUnit) unaryUnit)
       unaryUnit stepFn)
     (hstep_eq : ∀ (x : α) (i : Fin (F x).numAutomata) (q : Fin ((F x).stateCount i))
-      (a : Fin ((F x).nSymPred + 1)), stepFn (((x, i.1), q.1), a.1) = ((F x).step i q a).1)
+      (a : Fin ((F x).nSymPred + 1)), stepFn (((x, i.val), q.val), a.val) = ((F x).step i q a).val)
     (accFn : (α × ℕ) × ℕ → Bool)
     (hacc : ComputableInPolyTime (encodeProdList (encodeProdList ea unaryUnit) unaryUnit)
       encodeBool accFn)
     (hacc_eq : ∀ (x : α) (i : Fin (F x).numAutomata) (q : Fin ((F x).stateCount i)),
-      accFn ((x, i.1), q.1) = (F x).accept i q) :
+      accFn ((x, i.val), q.val) = (F x).accept i q) :
     ComputableInPolyTime ea FinCoDiagInstance.encode (fun x ↦ (F x).toCoDiagInstance) := by
   rcases computableInPolyTime_iff.mp hna with ⟨Mna⟩
   let _ := Mna.tm.Γk₀Fin; let _ : Fintype αΓ := Fintype.ofEquiv _ Mna.inputAlphabet
@@ -1413,13 +1414,13 @@ theorem computableInPolyTime_encode_toCoDiagInstance {α αΓ : Type} {ea : α �
     htot_poly hec_poly hna (pconst 0)
     fullStepFn hfullStep_poly ?_
     (fun p ↦ decide (p.2 = 0)) hfault_poly
-    (fun x e ↦ by change decide (e.1 = 0) = (e.1 == 0); rfl)
+    (fun x e ↦ by change decide (e.val = 0) = (e.val == 0); rfl)
     obsFn hobs_poly
     (fun x i e ↦ by
-      change obsFn ((x, i.1), e.1) =
-        (decide (2 ≤ e.1 ∧ e.1 < 3 + ((F x).nSymPred + 1)) ||
-          (decide (3 + ((F x).nSymPred + 1) ≤ e.1) &&
-            decide (e.1 - (3 + ((F x).nSymPred + 1)) ≠ i.1)))
+      change obsFn ((x, i.val), e.val) =
+        (decide (2 ≤ e.val ∧ e.val < 3 + ((F x).nSymPred + 1)) ||
+          (decide (3 + ((F x).nSymPred + 1) ≤ e.val) &&
+            decide (e.val - (3 + ((F x).nSymPred + 1)) ≠ i.val)))
       simp [obsFn, Bool.decide_and])
   intro x q e q'
   dsimp only [fullStepFn, branchPred, coDiagStepNat]
@@ -1433,37 +1434,38 @@ theorem computableInPolyTime_encode_toCoDiagInstance {α αΓ : Type} {ea : α �
     let idx : Fin (F x).numAutomata := ⟨i, hi⟩
     have hoff_i : offFn (x, i) = (F x).blockOffset i := hoff_eq x i (by omega)
     have hsc_i : scFn (x, i) = (F x).stateCount ⟨i, hi⟩ := hsc_eq x idx
-    have hinit_i : initFn (x, i) = ((F x).init ⟨i, hi⟩).1 := hinit_eq x idx
+    have hinit_i : initFn (x, i) = ((F x).init ⟨i, hi⟩).val := hinit_eq x idx
     simp only [hoff_i, hsc_i, hinit_i]
     simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
     refine or_congr (or_congr (or_congr ?_ ?_) ?_) ?_
     · simp [and_assoc]
     · by_cases hx :
-          (F x).blockOffset i ≤ q.1 ∧ q.1 < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩
+          (F x).blockOffset i ≤ q.val ∧ q.val < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩
       · rw [dite_eq_left hx]
-        by_cases he : 3 ≤ e.1 ∧ e.1 < 3 + ((F x).nSymPred + 1)
+        by_cases he : 3 ≤ e.val ∧ e.val < 3 + ((F x).nSymPred + 1)
         · rw [dite_eq_left he]
-          have hst : stepFn (((x, i), q.1 - (F x).blockOffset i), e.1 - 3) =
-              ((F x).step ⟨i, hi⟩ ⟨q.1 - (F x).blockOffset i, by omega⟩ ⟨e.1 - 3, by omega⟩).1 :=
-            hstep_eq x ⟨i, hi⟩ ⟨q.1 - (F x).blockOffset i, by omega⟩ ⟨e.1 - 3, by omega⟩
+          have hst : stepFn (((x, i), q.val - (F x).blockOffset i), e.val - 3) =
+              ((F x).step ⟨i, hi⟩ ⟨q.val - (F x).blockOffset i, by omega⟩ ⟨e.val -
+                3, by omega⟩).val :=
+            hstep_eq x ⟨i, hi⟩ ⟨q.val - (F x).blockOffset i, by omega⟩ ⟨e.val - 3, by omega⟩
           simp [hx.1, hx.2, he.1, he.2, hst]
         · rw [dite_eq_right he]
-          have he' : ¬ (3 ≤ e.1) ∨ ¬ (e.1 < 3 + ((F x).nSymPred + 1)) := by omega
+          have he' : ¬ (3 ≤ e.val) ∨ ¬ (e.val < 3 + ((F x).nSymPred + 1)) := by omega
           rcases he' with h' | h' <;> simp [h']
       · rw [dite_eq_right hx]
-        have hx' : ¬ ((F x).blockOffset i ≤ q.1) ∨
-            ¬ (q.1 < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩) := by omega
+        have hx' : ¬ ((F x).blockOffset i ≤ q.val) ∨
+            ¬ (q.val < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩) := by omega
         rcases hx' with h' | h' <;> simp [h']
     · by_cases hx :
-          (F x).blockOffset i ≤ q.1 ∧ q.1 < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩
+          (F x).blockOffset i ≤ q.val ∧ q.val < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩
       · rw [dite_eq_left hx]
-        have hac : accFn ((x, i), q.1 - (F x).blockOffset i) =
-            (F x).accept ⟨i, hi⟩ ⟨q.1 - (F x).blockOffset i, by omega⟩ :=
-          hacc_eq x ⟨i, hi⟩ ⟨q.1 - (F x).blockOffset i, by omega⟩
+        have hac : accFn ((x, i), q.val - (F x).blockOffset i) =
+            (F x).accept ⟨i, hi⟩ ⟨q.val - (F x).blockOffset i, by omega⟩ :=
+          hacc_eq x ⟨i, hi⟩ ⟨q.val - (F x).blockOffset i, by omega⟩
         simp [hx.1, hx.2, hac, and_assoc]
       · rw [dite_eq_right hx]
-        have hx' : ¬ ((F x).blockOffset i ≤ q.1) ∨
-            ¬ (q.1 < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩) := by omega
+        have hx' : ¬ ((F x).blockOffset i ≤ q.val) ∨
+            ¬ (q.val < (F x).blockOffset i + (F x).stateCount ⟨i, hi⟩) := by omega
         rcases hx' with h' | h' <;> simp [h']
     · simp [and_assoc]
 

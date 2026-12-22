@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.PolynomialIdentity.Defs.Variety
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-!

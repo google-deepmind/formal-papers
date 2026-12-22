@@ -49,6 +49,11 @@ constant), and arbitrary finite caterpillars with prescribed leaf counts along t
   `SimpleGraph.not_isCompleteCaterpillar_caterpillarGraph_one_zero_one`,
   `SimpleGraph.isLeaf_caterpillarGraph_one_one_inl`,
   `SimpleGraph.isLeaf_caterpillarGraph_zero_one_inl`.
+
+## References
+
+* Devsi Bantva, Samir Vaidya, *Hamiltonian chromatic number of trees*, arXiv:2012.07375 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

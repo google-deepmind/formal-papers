@@ -42,6 +42,13 @@ boundary:
   `MeasureTheory.IsBoundedLipschitzDomain.integral_fderiv_mul_add_single_eq_integral_outerNormal`
   (and `_surface`),
   `MeasureTheory.ball_fin_two_smooth_gauss_green_witness`.
+
+## References
+
+* Christopher Wensrich, Sean Holman, William Lionheart, Matias Courdurier, Roxanne Jackson,
+  *Uniqueness of solutions in high-energy x-ray based `eigenstrain tomography' and other inverse
+  eigenstrain problems: Counter examples and necessary conditions for well-posedness*,
+  arXiv:2512.10993 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,8 +306,7 @@ theorem ball_fin_two_smooth_gauss_green_witness :
   have hf_cd : ContDiff ℝ 1 f := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contDiff
   have hGG := hΩ.integral_fderiv_single_eq_integral_outerNormal isOpen_univ (subset_univ _)
     hf_cd.contDiffOn 0
-  have h1 : 1 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 2)) := by simp
-  rw [TauCeti.reducedBoundary_ball h1 0 one_pos] at hGG
+  rw [TauCeti.reducedBoundary_ball one_pos] at hGG
   have hLHS : ∫ x in Ω, fderiv ℝ f x (EuclideanSpace.single 0 1) = volume.real Ω := by
     have hpt : ∀ x ∈ Ω, fderiv ℝ f x (EuclideanSpace.single 0 1) = 1 := fun x _ ↦ by
       have hp : fderiv ℝ f x =

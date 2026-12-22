@@ -9,9 +9,9 @@ public import PaperLib.Analysis.UnboundedOperator.SpectralPowers
 public import PaperLib.Analysis.UnboundedOperator.SpectralTheorem
 public import PaperLib.Analysis.UnboundedOperator.TimeDependentPropagator.Bounded
 public import PaperLib.Analysis.UnboundedOperator.WeylSpectrum
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectralSeparation
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Separation
 
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectralGap
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Gap
 
 /-!
 # Ground-State Energy, Spectral Gap, and Reduced Resolvent
@@ -75,16 +75,14 @@ private lemma ae_of_proj_compl_eq_zero (P : ProjValMeasure ℝ H) {S : Set ℝ}
 
 private lemma integrable_id_diag {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) (u : T.domain) :
     Integrable (fun r : ℝ ↦ r) ((T.spectralPVM hT).diag (u : H)) :=
-  ((integrable_const (1 : ℝ)).add ((mem_domain_iff_integrable_sq hT (u : H)).mp u.2)).mono'
+  ((integrable_const (1 : ℝ)).add ((mem_domain_iff_integrable_sq hT (u : H)).mp u.property)).mono'
     measurable_id.aestronglyMeasurable (Eventually.of_forall fun r ↦ by
       rw [Real.norm_eq_abs, Pi.add_apply]; nlinarith [sq_nonneg (|r| - 1), sq_abs r])
 
 /-- Diagonal spectral measure of `P.proj B hB x` equals `(P.diag x).restrict B`. -/
 theorem pvm_diag_proj_restrict (P : ProjValMeasure ℝ H) {B : Set ℝ} (hB : MeasurableSet B)
     (x : H) : P.diag (P.proj B hB x) = (P.diag x).restrict B :=
-  Measure.ext fun C hC ↦ by
-    rw [← P.enorm_sq_proj_apply C hC, ← mul_apply_eq_comp, P.proj_inter C B hC hB,
-      P.enorm_sq_proj_apply, Measure.restrict_apply hC]
+  P.diag_proj B hB x
 
 /-- Bounded spectral cutoffs `(T.spectralPVM hT).proj B hB x` (`B ⊆ [-N, N]`) lie in `T.domain`.
 -/
@@ -194,9 +192,10 @@ abbrev shiftSub (T : H →ₗ.[ℂ] H) (c : ℝ) : H →ₗ.[ℂ] H := T.addBoun
 omit [CompleteSpace H] in
 private lemma re_inner_shiftSub_apply (T : H →ₗ.[ℂ] H) (c : ℝ) (u : (T.shiftSub c).domain) :
     (⟪(u : H), T.shiftSub c u⟫_ℂ).re =
-      (⟪(u : H), T ⟨(u : H), (addBounded_domain T _) ▸ u.2⟩⟫_ℂ).re - c * ‖(u : H)‖ ^ 2 := by
+      (⟪(u : H), T ⟨(u : H), (addBounded_domain T _) ▸ u.property⟩⟫_ℂ).re - c * ‖(u : H)‖ ^ 2 := by
   have h1 : ((-c : ℝ) • (1 : H →L[ℂ] H)) (u : H) = -((c : ℂ) • (u : H)) := by
-    rw [_root_.smul_apply, one_apply_eq_self, ← Complex.coe_smul, Complex.ofReal_neg, neg_smul]
+    rw [_root_.smul_apply, one_apply_eq_self, ← Complex.coe_smul, Complex.ofReal_neg,
+      _root_.neg_smul]
   rw [addBounded_apply, h1, inner_add_right, inner_neg_right, Complex.add_re, Complex.neg_re,
     re_inner_smul_self]; ring
 
@@ -210,7 +209,7 @@ omit [CompleteSpace H] in
 theorem isNonnegative_shiftSub {T : H →ₗ.[ℂ] H} {c : ℝ} (hc : T.HasLowerBound c) :
     (T.shiftSub c).IsNonnegative := by
   rw [isNonnegative_iff]; intro u; rw [RCLike.re_to_complex, re_inner_shiftSub_apply]
-  have hcu := hc ⟨(u : H), (addBounded_domain T _) ▸ u.2⟩; dsimp at hcu; linarith
+  have hcu := hc ⟨(u : H), (addBounded_domain T _) ▸ u.property⟩; dsimp at hcu; linarith
 
 /-- **Form-domain variational inequality** on `D((T - c)^{1/2})`. -/
 theorem groundEnergy_mul_norm_sq_le_rpow_half {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) {c : ℝ}
@@ -222,13 +221,13 @@ theorem groundEnergy_mul_norm_sq_le_rpow_half {T : H →ₗ.[ℂ] H} (hT : IsSel
   let hTc := isSelfAdjoint_shiftSub hT c; let P := (T.shiftSub c).spectralPVM hTc
   have hlb : (T.shiftSub c).HasLowerBound (T.groundEnergy - c) := fun v ↦ by
     rw [RCLike.re_to_complex, re_inner_shiftSub_apply]
-    linarith [groundEnergy_mul_norm_sq_le hc ⟨(v : H), (addBounded_domain T _) ▸ v.2⟩]
+    linarith [groundEnergy_mul_norm_sq_le hc ⟨(v : H), (addBounded_domain T _) ▸ v.property⟩]
   have h0 : P.proj (Set.Ici (T.groundEnergy - c))ᶜ measurableSet_Ici.compl = 0 := by
     rw [P.proj_congr Set.compl_Ici _ measurableSet_Iio]
     exact (hasLowerBound_iff_spectralPVM_proj_Iio_eq_zero hTc _).mp hlb
   rw [norm_sq_rpow_apply]
   have hle := integral_mono_ae (integrable_const (T.groundEnergy - c))
-    ((mem_rpow_domain_iff hTc (isNonnegative_shiftSub hc) (1 / 2) (u : H)).mp u.2)
+    ((mem_rpow_domain_iff hTc (isNonnegative_shiftSub hc) (1 / 2) (u : H)).mp u.property)
     ((P.ae_diag_of_ae (u : H) (ae_of_proj_compl_eq_zero P measurableSet_Ici h0)).mono
       fun r (hr : T.groundEnergy - c ≤ r) ↦ by
         dsimp only; rw [← Real.rpow_natCast (max r 0 ^ (1 / 2 : ℝ)) 2,
@@ -249,7 +248,7 @@ theorem groundEnergy_eq_sInf_rpow_half [Nontrivial H] {T : H →ₗ.[ℂ] H} (hT
     ‖(u : H)‖ = 1 ∧ ‖Tc.rpow hTc hTc_nn (1 / 2) u‖ ^ 2 + c = r}
   have hsub : S_op ⊆ S_form := by
     rintro r ⟨u, hu1, rfl⟩
-    have huTc : (u : H) ∈ Tc.domain := (addBounded_domain T _).symm ▸ u.2
+    have huTc : (u : H) ∈ Tc.domain := (addBounded_domain T _).symm ▸ u.property
     have hdom1 : (u : H) ∈ (Tc.rpow hTc hTc_nn 1).domain := (rpow_one hTc hTc_nn) ▸ huTc
     have hdh :=
       rpow_domain_le_of_le hTc hTc_nn (p := 1) (q := 1 / 2) (by norm_num) (by norm_num) hdom1
@@ -288,10 +287,12 @@ theorem abs_groundEnergy_addBounded_sub_le [Nontrivial H] {T : H →ₗ.[ℂ] H}
     linarith [(abs_le.mp h1).1]
   have hTV_lb : (T.addBounded V).HasLowerBound (T.groundEnergy - ‖V‖) := fun u ↦ by
     rw [addBounded_apply, inner_add_right, RCLike.re_to_complex, Complex.add_re]
-    linarith [groundEnergy_mul_norm_sq_le hc ⟨(u : H), (addBounded_domain T V) ▸ u.2⟩, hV_bd V u]
+    linarith [groundEnergy_mul_norm_sq_le hc ⟨(u : H),
+        (addBounded_domain T V) ▸ u.property⟩, hV_bd V u]
   have h1 := le_groundEnergy_of_hasLowerBound (isSelfAdjoint_addBounded hT hV) hTV_lb
   have hT_lb2 : T.HasLowerBound ((T.addBounded V).groundEnergy - ‖V‖) := fun u ↦ by
-    have hu := groundEnergy_mul_norm_sq_le hTV_lb ⟨(u : H), (addBounded_domain T V).symm ▸ u.2⟩
+    have hu := groundEnergy_mul_norm_sq_le hTV_lb ⟨(u : H),
+        (addBounded_domain T V).symm ▸ u.property⟩
     rw [addBounded_apply, inner_add_right, Complex.add_re] at hu; dsimp only at hu
     rw [congrArg T (Subtype.ext rfl : ⟨(u : H), _⟩ = u)] at hu; have hnb := hV_bd (-V) (u : H)
     simp only [_root_.neg_apply, inner_neg_right, Complex.neg_re, norm_neg] at hnb
@@ -304,22 +305,22 @@ theorem groundEnergy_le_of_relative_form [Nontrivial H] {T₁ T₂ A : H →ₗ.
     (hA : IsSelfAdjoint A) (hA_nn : A.IsNonnegative)
     (hdom₁ : T₁.domain ≤ (A.rpow hA hA_nn (1 / 2)).domain) {c₁ C₁ δ : ℝ} (hc₁ : 0 < c₁)
     (hδ : 0 ≤ δ) (hcoer₁ : ∀ u : T₁.domain,
-      c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom₁ u.2⟩‖ ^ 2 ≤
+      c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom₁ u.property⟩‖ ^ 2 ≤
         (⟪(u : H), T₁ u⟫_ℂ).re + C₁ * ‖(u : H)‖ ^ 2)
     {q₂ : (A.rpow hA hA_nn (1 / 2)).domain → ℝ}
     (hq₂_lb : ∀ v : (A.rpow hA hA_nn (1 / 2)).domain, ‖(v : H)‖ = 1 → T₂.groundEnergy ≤ q₂ v)
-    (hdiff : ∀ u : T₁.domain, q₂ ⟨(u : H), hdom₁ u.2⟩ ≤
-        (⟪(u : H), T₁ u⟫_ℂ).re + δ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom₁ u.2⟩‖ ^ 2) :
+    (hdiff : ∀ u : T₁.domain, q₂ ⟨(u : H), hdom₁ u.property⟩ ≤
+        (⟪(u : H), T₁ u⟫_ℂ).re + δ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom₁ u.property⟩‖ ^ 2) :
     T₂.groundEnergy ≤ T₁.groundEnergy + (δ / c₁) * max (T₁.groundEnergy + C₁) 0 := by
   refine le_of_forall_pos_lt_add fun ε hε ↦ ?_; set η : ℝ := ε / (2 * (1 + δ / c₁))
   obtain ⟨u₀, hu₀⟩ := exists_norm_eq_one_mem_domain hT₁
   obtain ⟨r, ⟨u, hu1, rfl⟩, hlt⟩ := (csInf_lt_iff (bddBelow_rayleighSet hc₀)
     ⟨_, u₀, hu₀, rfl⟩).mp (lt_add_of_pos_right T₁.groundEnergy (div_pos hε (by positivity) : 0 < η))
-  have hA_sq : ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom₁ u.2⟩‖ ^ 2 ≤
+  have hA_sq : ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom₁ u.property⟩‖ ^ 2 ≤
       c₁⁻¹ * (max (T₁.groundEnergy + C₁) 0 + η) := (le_inv_mul_iff₀ hc₁).mpr <| by
     have := hcoer₁ u; rw [hu1, one_pow, mul_one] at this
     linarith [le_max_left (T₁.groundEnergy + C₁) 0]
-  have hstep := (hq₂_lb ⟨(u : H), hdom₁ u.2⟩ hu1).trans <| (hdiff u).trans <|
+  have hstep := (hq₂_lb ⟨(u : H), hdom₁ u.property⟩ hu1).trans <| (hdiff u).trans <|
     (add_le_add hlt.le (mul_le_mul_of_nonneg_left hA_sq hδ)).trans_eq
       (show T₁.groundEnergy + η + δ * (c₁⁻¹ * (max (T₁.groundEnergy + C₁) 0 + η)) =
         T₁.groundEnergy + (δ / c₁) * max (T₁.groundEnergy + C₁) 0 + (1 + δ / c₁) * η by ring)
@@ -335,7 +336,7 @@ section ReducedResolvent
 theorem norm_sub_smul_sq_eq_integral {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) (e₀ : ℝ)
     (u : T.domain) : ‖T u - (e₀ : ℂ) • (u : H)‖ ^ 2 =
       ∫ r : ℝ, (r - e₀) ^ 2 ∂((T.spectralPVM hT).diag (u : H)) := by
-  set P := T.spectralPVM hT; have hint2 := (mem_domain_iff_integrable_sq hT (u : H)).mp u.2
+  set P := T.spectralPVM hT; have hint2 := (mem_domain_iff_integrable_sq hT (u : H)).mp u.property
   have hnorm : ‖T u - (e₀ : ℂ) • (u : H)‖ ^ 2 =
       ‖T u‖ ^ 2 - 2 * e₀ * (⟪(u : H), T u⟫_ℂ).re + e₀ ^ 2 * ‖(u : H)‖ ^ 2 := by
     rw [norm_sub_rev, @norm_sub_sq ℂ, hT.isFormalAdjoint.re_inner_smul_self_apply (e₀ : ℂ) u,
@@ -417,7 +418,8 @@ theorem isSimpleGroundState_iff_proj_singleton {T : H →ₗ.[ℂ] H} (hT : IsSe
     obtain ⟨hx, hTPx⟩ := (spectralPVM_proj_singleton_eq_self_iff hT T.groundEnergy (P₀ x)).mp
       ((T.spectralPVM hT).proj_apply_proj _ _ x)
     obtain ⟨c, hc⟩ := hsimp ⟨P₀ x, hx⟩ hTPx; dsimp only at hc
-    have hPψ := (spectralPVM_proj_singleton_eq_self_iff hT T.groundEnergy (ψ : H)).mpr ⟨ψ.2, hTψ⟩
+    have hPψ := (spectralPVM_proj_singleton_eq_self_iff hT T.groundEnergy
+        (ψ : H)).mpr ⟨ψ.property, hTψ⟩
     have h1 : ⟪(ψ : H), P₀ x⟫_ℂ = c := by
       rw [hc, inner_smul_right, inner_self_eq_norm_sq_to_K, hψ1]; simp
     exact hc.trans (by
@@ -427,7 +429,8 @@ theorem isSimpleGroundState_iff_proj_singleton {T : H →ₗ.[ℂ] H} (hT : IsSe
     obtain ⟨hdom, hTψ⟩ := (spectralPVM_proj_singleton_eq_self_iff hT _ (ψ : H)).mp hPψ
     rw [show (⟨(ψ : H), hdom⟩ : T.domain) = ψ from Subtype.ext rfl] at hTψ
     exact ⟨hψ1, hTψ, fun v hv ↦ ⟨⟪(ψ : H), (v : H)⟫_ℂ,
-      ((spectralPVM_proj_singleton_eq_self_iff hT _ (v : H)).mpr ⟨v.2, hv⟩).symm.trans (hproj _)⟩⟩
+      ((spectralPVM_proj_singleton_eq_self_iff hT _ (v : H)).mpr ⟨v.property, hv⟩).symm.trans
+          (hproj _)⟩⟩
 
 /-- The **spectral gap** `T.spectralGap` above `T.groundEnergy`. -/
 def spectralGap (T : H →ₗ.[ℂ] H) : ℝ :=
@@ -741,7 +744,7 @@ private lemma rpow_half_reducedResolvent_eq {T : H →ₗ.[ℂ] H} (hT : IsSelfA
     · exact ⟨Real.sqrt (r - e₀)⁻¹, Real.sqrt_nonneg _, rfl⟩)
   have hsq : S * S = T.reducedResolvent hT e₀ Δ₀ := by
     rw [reducedResolvent_of_pos hT hΔ₀, ← map_mul]; congr 1; ext r
-    rw [BoundedBorelFunction.mul_apply, reducedResolventSqrtSymbol_apply,
+    rw [_root_.mul_apply, reducedResolventSqrtSymbol_apply,
       reducedResolventSymbol_apply]; split_ifs with hr
     · simp
     · push Not at hr; rw [← Complex.ofReal_mul, Real.mul_self_sqrt (inv_nonneg.mpr (by linarith))]
@@ -777,7 +780,8 @@ theorem reducedResolvent_sub_smul_of_support {T : H →ₗ.[ℂ] H} (hT : IsSelf
   have hfactor : T.reducedResolvent hT e₀ Δ₀ = T.resolvent (-Complex.I) *
       (((-Complex.I - (e₀ : ℂ)) • T.reducedResolvent hT e₀ Δ₀) - (1 - PK)) := by
     rw [reducedResolvent_of_pos hT hΔ₀, ← spectralPVM_resolvent hT neg_I_im_ne_zero]
-    change P.integral _ = P.integral (LinearPMap.resolventSymbol (-Complex.I) neg_I_im_ne_zero) * _
+    change P.integral _ =
+      P.integral (BoundedBorelFunction.resolventSymbol (-Complex.I) neg_I_im_ne_zero) * _
     rw [show ((-Complex.I - (e₀ : ℂ)) • P.integral (reducedResolventSymbol e₀ Δ₀ hΔ₀)) - (1 - PK) =
         P.integral (((-Complex.I - (e₀ : ℂ)) • reducedResolventSymbol e₀ Δ₀ hΔ₀) -
           (1 - BoundedBorelFunction.indicator K hK 1)) by simp [PK, P.integral_indicator],
@@ -790,17 +794,16 @@ theorem reducedResolvent_sub_smul_of_support {T : H →ₗ.[ℂ] H} (hT : IsSelf
     · change e₀ + Δ₀ ≤ r at hge; have hnotK : r ∉ K := fun hrK ↦ by linarith [hK_le r hrK]
       have hgt : ¬ r ≤ e₀ + Δ₀ / 2 := by linarith
       have hr_ne : (r : ℂ) - (e₀ : ℂ) ≠ 0 := by exact_mod_cast (show r - e₀ ≠ 0 by linarith)
-      simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.sub_apply,
-        BoundedBorelFunction.smul_apply, BoundedBorelFunction.one_apply,
-        BoundedBorelFunction.indicator_apply, Set.indicator_of_notMem hnotK,
-        LinearPMap.resolventSymbol_apply, reducedResolventSymbol_apply, hgt, ↓reduceIte, sub_zero,
-        Complex.ofReal_inv, Complex.ofReal_sub]; field_simp [hne, hr_ne]; ring
+      simp only [_root_.mul_apply, _root_.sub_apply, _root_.smul_apply, smul_eq_mul,
+        _root_.one_apply, BoundedBorelFunction.indicator_apply, Set.indicator_of_notMem hnotK,
+        BoundedBorelFunction.resolventSymbol_apply, reducedResolventSymbol_apply, hgt, ↓reduceIte,
+        sub_zero, Complex.ofReal_inv, Complex.ofReal_sub]; field_simp [hne, hr_ne]; ring
   set R := T.reducedResolvent hT e₀ Δ₀; set w : H := ((-Complex.I - (e₀ : ℂ)) • R - (1 - PK)) x
   have hRx : R x = T.resolvent (-Complex.I) w := by simpa [R, w] using DFunLike.congr_fun hfactor x
-  refine ⟨hRx ▸ resolvent_mem_domain hT.neg_I_mem_resolventSet w, ?_⟩
+  refine ⟨hRx ▸ resolvent_mem_domain hT.neg_I_mem_continuousResolventSet w, ?_⟩
   rw [show (⟨R x, _⟩ : T.domain) = ⟨T.resolvent (-Complex.I) w,
-    resolvent_mem_domain hT.neg_I_mem_resolventSet w⟩ from Subtype.ext hRx,
-    apply_resolvent hT.neg_I_mem_resolventSet w, ← hRx]
+    resolvent_mem_domain hT.neg_I_mem_continuousResolventSet w⟩ from Subtype.ext hRx,
+    apply_resolvent hT.neg_I_mem_continuousResolventSet w, ← hRx]
   simp only [w, _root_.sub_apply, _root_.smul_apply]; module
 
 /-- **Right and left inverse identities for `reducedResolvent` on `ran (1 - P_T({e₀}))`.** -/
@@ -840,7 +843,7 @@ theorem rpow_half_reducedResolvent_mem_rpow_half_domain {T A : H →ₗ.[ℂ] H}
     (hT : IsSelfAdjoint T) (hA : IsSelfAdjoint A) (hA_nn : A.IsNonnegative)
     (hdom : T.domain ≤ (A.rpow hA hA_nn (1 / 2)).domain)
     {e₀ Δ₀ c₁ C₁ : ℝ} (hΔ₀ : 0 < Δ₀) (hc₁ : 0 < c₁) (hgap : T.HasSpectralGapAt hT e₀ Δ₀)
-    (hcoer : ∀ u : T.domain, c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤
+    (hcoer : ∀ u : T.domain, c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤
       (⟪(u : H), T u⟫_ℂ).re + C₁ * ‖(u : H)‖ ^ 2) (x : H) :
     ∃ hx : ((T.reducedResolvent hT e₀ Δ₀) ^ (1 / 2 : ℝ)) x ∈ (A.rpow hA hA_nn (1 / 2)).domain,
       ‖A.rpow hA hA_nn (1 / 2) ⟨((T.reducedResolvent hT e₀ Δ₀) ^ (1 / 2 : ℝ)) x, hx⟩‖ ≤
@@ -960,7 +963,7 @@ theorem reducedResolvent_mem_rpow_half_domain {T A : H →ₗ.[ℂ] H}
     (hT : IsSelfAdjoint T) (hA : IsSelfAdjoint A) (hA_nn : A.IsNonnegative)
     (hdom : T.domain ≤ (A.rpow hA hA_nn (1 / 2)).domain)
     {e₀ Δ₀ c₁ C₁ : ℝ} (hΔ₀ : 0 < Δ₀) (hc₁ : 0 < c₁) (hgap : T.HasSpectralGapAt hT e₀ Δ₀)
-    (hcoer : ∀ u : T.domain, c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤
+    (hcoer : ∀ u : T.domain, c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤
       (⟪(u : H), T u⟫_ℂ).re + C₁ * ‖(u : H)‖ ^ 2) (x : H) :
     ∃ hx : T.reducedResolvent hT e₀ Δ₀ x ∈ (A.rpow hA hA_nn (1 / 2)).domain,
       ‖A.rpow hA hA_nn (1 / 2) ⟨T.reducedResolvent hT e₀ Δ₀ x, hx⟩‖ ≤
@@ -985,7 +988,7 @@ theorem reducedResolvent_rpow_half_mem_rpow_half_domain {T A : H →ₗ.[ℂ] H}
     (hT : IsSelfAdjoint T) (hA : IsSelfAdjoint A) (hA_nn : A.IsNonnegative)
     (hdom : T.domain ≤ (A.rpow hA hA_nn (1 / 2)).domain)
     {e₀ Δ₀ c₁ C₁ : ℝ} (hΔ₀ : 0 < Δ₀) (hc₁ : 0 < c₁) (hgap : T.HasSpectralGapAt hT e₀ Δ₀)
-    (hcoer : ∀ u : T.domain, c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤
+    (hcoer : ∀ u : T.domain, c₁ * ‖A.rpow hA hA_nn (1 / 2) ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤
       (⟪(u : H), T u⟫_ℂ).re + C₁ * ‖(u : H)‖ ^ 2)
     (u : (A.rpow hA hA_nn (1 / 2)).domain) :
     let R := T.reducedResolvent hT e₀ Δ₀; let Ah := A.rpow hA hA_nn (1 / 2)
@@ -1026,7 +1029,7 @@ theorem reducedResolvent_rpow_half_mem_rpow_half_domain {T A : H →ₗ.[ℂ] H}
 theorem norm_apply_reducedResolvent_le_of_op_bound {T A : H →ₗ.[ℂ] H}
     (hT : IsSelfAdjoint T) (hdom : T.domain ≤ A.domain)
     {e₀ Δ₀ C₂ : ℝ} (hΔ₀ : 0 < Δ₀) (hC₂ : 0 ≤ C₂) (hgap : T.HasSpectralGapAt hT e₀ Δ₀)
-    (hop : ∀ u : T.domain, ‖A ⟨(u : H), hdom u.2⟩‖ ≤ C₂ * (‖T u‖ + ‖(u : H)‖)) (x : H) :
+    (hop : ∀ u : T.domain, ‖A ⟨(u : H), hdom u.property⟩‖ ≤ C₂ * (‖T u‖ + ‖(u : H)‖)) (x : H) :
     ∃ hx : T.reducedResolvent hT e₀ Δ₀ x ∈ A.domain,
       ‖A ⟨T.reducedResolvent hT e₀ Δ₀ x, hx⟩‖ ≤ C₂ * (1 + (|e₀| + 1) * Δ₀⁻¹) * ‖x‖ := by
   set R := T.reducedResolvent hT e₀ Δ₀

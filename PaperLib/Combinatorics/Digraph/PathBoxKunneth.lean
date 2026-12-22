@@ -47,6 +47,11 @@ the degreewise rank, boundedness, and Euler characteristic product formulas:
   `PathHomology.finsum_finrank_chainComplex_boxProd`,
   `PathHomology.PathComplex.HasBoundedInvariant.boxProd`,
   `PathHomology.PathComplex.eulerChar_boxProd`
+
+## References
+
+* Alexander Grigor'yan, Yong Lin, Shing-Tung Yau, *Torsion of digraphs and path complexes*,
+  arXiv:2012.07302 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ private theorem mem_range_rTensor_subtype_of_rTensor_eq_zero {R : Type w} [Field
   have hkerC : LinearMap.ker (g.comp C.subtype) = ⊥ := by
     rw [LinearMap.ker_comp, Submodule.eq_bot_iff]
     intro c hc
-    have hmem : (c : A) ∈ U ⊓ C := ⟨hc, c.2⟩
+    have hmem : (c : A) ∈ U ⊓ C := ⟨hc, c.property⟩
     rw [hC.inf_eq_bot, Submodule.mem_bot] at hmem
     exact Subtype.ext hmem
   obtain ⟨r, hr⟩ := LinearMap.exists_leftInverse_of_injective (g.comp C.subtype) hkerC
@@ -105,7 +110,8 @@ private theorem mem_range_lTensor_subtype_of_lTensor_eq_zero {R : Type w} [Field
     have hc : (g.rTensor A) ∘ₗ (TensorProduct.comm R A B).toLinearMap =
         (TensorProduct.comm R A K).toLinearMap ∘ₗ (g.lTensor A) := by
       apply TensorProduct.ext'; intro a b; rfl
-    rw [← LinearEquiv.coe_coe, ← LinearMap.comp_apply, hc, LinearMap.comp_apply, hT, map_zero]
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply, hc, LinearMap.comp_apply, hT,
+      map_zero]
   obtain ⟨S, hS⟩ := mem_range_rTensor_subtype_of_rTensor_eq_zero g hT'
   refine ⟨(TensorProduct.comm R (LinearMap.ker g) A) S, ?_⟩
   have h1 := congrArg (TensorProduct.comm R B A) hS
@@ -139,7 +145,7 @@ private theorem ker_badBoundary (P : PathComplex V) (R : Type w) [CommRing R] (p
       (P.invariantSubmodule R (p' + 1)).comap (P.allowedSubmodule R (p' + 1)).subtype := by
   ext u
   rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype,
-    P.mem_invariantSubmodule_succ, and_iff_right u.2, P.mem_allowedSubmodule_iff]
+    P.mem_invariantSubmodule_succ, and_iff_right u.property, P.mem_allowedSubmodule_iff]
   refine ⟨fun h γ hγ ↦ ?_, fun h ↦ ?_⟩
   · have h1 := congrArg (fun f : {γ : RegularPath V p' // γ ∉ P.allowed p'} →₀ R ↦
         f ⟨γ, hγ⟩) h
@@ -262,38 +268,38 @@ private theorem tensorMap_cast_boxProdRegEval {R : Type w} [CommRing R] {a b a' 
 private theorem boxProdRegEval_regularBoundary_eval {PX : PathComplex X}
     {PY : PathComplex Y} (R : Type w) [CommRing R] {r' p' q' : ℕ} (hpq : p' + q' = r')
     (w : (PX.boxProd PY).invariantSubmodule R (r' + 1)) :
-    boxProdRegEval R hpq (regularBoundary R (X × Y) r' w.1) =
+    boxProdRegEval R hpq (regularBoundary R (X × Y) r' w.val) =
       ((regularBoundary R X p').rTensor (RegularPathSpace R Y q'))
-        (boxProdRegEval R (by omega : (p' + 1) + q' = r' + 1) w.1) +
+        (boxProdRegEval R (by omega : (p' + 1) + q' = r' + 1) w.val) +
       (-1 : R) ^ p' • ((regularBoundary R Y q').lTensor (RegularPathSpace R X p'))
-        (boxProdRegEval R (by omega : p' + (q' + 1) = r' + 1) w.1) := by
+        (boxProdRegEval R (by omega : p' + (q' + 1) = r' + 1) w.val) := by
   have hw := congrArg (fun z ↦ boxProdRegEval R hpq (regularBoundary R (X × Y) r' z))
     (eq_sum_lift_crossProduct_boxProdRegEval R (r' + 1) w)
   rw [map_sum, map_sum] at hw
   have hterm (k : Fin (r' + 2)) :
       boxProdRegEval R hpq (regularBoundary R (X × Y) r' (RegularPathSpace.cast R
         (Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt))
-        (TensorProduct.lift (crossProduct R k.1 (r' + 1 - k.1))
-          (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)) w.1)))) =
+        (TensorProduct.lift (crossProduct R k.val (r' + 1 - k.val))
+          (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)) w.val)))) =
       (if k = ⟨p' + 1, by omega⟩ then
         ((regularBoundary R X p').rTensor (RegularPathSpace R Y q'))
-          (boxProdRegEval R (by omega : (p' + 1) + q' = r' + 1) w.1) else 0) +
+          (boxProdRegEval R (by omega : (p' + 1) + q' = r' + 1) w.val) else 0) +
       (if k = ⟨p', by omega⟩ then
         (-1 : R) ^ p' • ((regularBoundary R Y q').lTensor (RegularPathSpace R X p'))
-          (boxProdRegEval R (by omega : p' + (q' + 1) = r' + 1) w.1) else 0) := by
+          (boxProdRegEval R (by omega : p' + (q' + 1) = r' + 1) w.val) else 0) := by
     rw [boxProdRegEval_regularBoundary_lift hpq _ _]
     congr 1
     · by_cases hk : k = ⟨p' + 1, by omega⟩
-      · have hk1 : k.1 = p' + 1 := congrArg Fin.val hk
+      · have hk1 : k.val = p' + 1 := congrArg Fin.val hk
         rw [dite_eq_left hk1, ite_eq_left hk]; dsimp only
         rw [tensorMap_cast_boxProdRegEval]
-      · have hne : k.1 ≠ p' + 1 := fun h ↦ hk (Fin.ext h)
+      · have hne : k.val ≠ p' + 1 := fun h ↦ hk (Fin.ext h)
         rw [dite_eq_right hne, ite_eq_right hk]
     · by_cases hk : k = ⟨p', by omega⟩
-      · have hk1 : k.1 = p' := congrArg Fin.val hk
+      · have hk1 : k.val = p' := congrArg Fin.val hk
         rw [dite_eq_left hk1, ite_eq_left hk]; dsimp only
         rw [tensorMap_cast_boxProdRegEval]
-      · have hne : k.1 ≠ p' := fun h ↦ hk (Fin.ext h)
+      · have hne : k.val ≠ p' := fun h ↦ hk (Fin.ext h)
         rw [dite_eq_right hne, ite_eq_right hk]
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_add_distrib, Finset.sum_ite_eq',
     Finset.sum_ite_eq'] at hw
@@ -310,12 +316,12 @@ private theorem lcomapDomain_rTensor_allowed_eq_zero {P : PathComplex X}
   | tmul u b =>
     have hu0 : Finsupp.lcomapDomain (M := R) (R := R) (Subtype.val :
         {γ : RegularPath X p' // γ ∉ P.allowed p'} → RegularPath X p')
-        Subtype.val_injective u.1 = 0 := by
+        Subtype.val_injective u.val = 0 := by
       ext ⟨γ, hγ⟩
       have h := congrFun (congrArg DFunLike.coe (Finsupp.lcomapDomain_apply
         (Subtype.val : {γ : RegularPath X p' // γ ∉ P.allowed p'} → RegularPath X p')
-        Subtype.val_injective u.1 (M := R) (R := R))) ⟨γ, hγ⟩
-      rw [h, Finsupp.comapDomain_apply, P.mem_allowedSubmodule_iff.mp u.2 γ hγ]; rfl
+        Subtype.val_injective u.val (M := R) (R := R))) ⟨γ, hγ⟩
+      rw [h, Finsupp.comapDomain_apply, P.mem_allowedSubmodule_iff.mp u.property γ hγ]; rfl
     rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, Submodule.coe_subtype, hu0,
       TensorProduct.zero_tmul]
   | add _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
@@ -331,12 +337,12 @@ private theorem lcomapDomain_lTensor_allowed_eq_zero {P : PathComplex Y}
   | tmul a v =>
     have hv0 : Finsupp.lcomapDomain (M := R) (R := R) (Subtype.val :
         {γ : RegularPath Y q' // γ ∉ P.allowed q'} → RegularPath Y q')
-        Subtype.val_injective v.1 = 0 := by
+        Subtype.val_injective v.val = 0 := by
       ext ⟨γ, hγ⟩
       have h := congrFun (congrArg DFunLike.coe (Finsupp.lcomapDomain_apply
         (Subtype.val : {γ : RegularPath Y q' // γ ∉ P.allowed q'} → RegularPath Y q')
-        Subtype.val_injective v.1 (M := R) (R := R))) ⟨γ, hγ⟩
-      rw [h, Finsupp.comapDomain_apply, P.mem_allowedSubmodule_iff.mp v.2 γ hγ]; rfl
+        Subtype.val_injective v.val (M := R) (R := R))) ⟨γ, hγ⟩
+      rw [h, Finsupp.comapDomain_apply, P.mem_allowedSubmodule_iff.mp v.property γ hγ]; rfl
     rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, Submodule.coe_subtype, hv0,
       TensorProduct.tmul_zero]
   | add _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
@@ -365,15 +371,15 @@ private theorem rTensor_comp_map_comm {R : Type w} [CommRing R]
 private theorem boxProdRegEval_mem_range_map_invariant {PX : PathComplex X}
     {PY : PathComplex Y} (R : Type w) [Field R] {p q r : ℕ} (h : p + q = r)
     (w : (PX.boxProd PY).invariantSubmodule R r) :
-    boxProdRegEval R h w.1 ∈ LinearMap.range
+    boxProdRegEval R h w.val ∈ LinearMap.range
       ((PX.invariantSubmodule R p).subtype ⊗ₘ (PY.invariantSubmodule R q).subtype) := by
   classical
-  have hwA : w.1 ∈ (PX.boxProd PY).allowedSubmodule R r :=
-    (PX.boxProd PY).invariantSubmodule_le_allowedSubmodule R r w.2
-  obtain ⟨E0, hE0⟩ := boxProdRegEval_mem_range_map_allowed R h ⟨w.1, hwA⟩
+  have hwA : w.val ∈ (PX.boxProd PY).allowedSubmodule R r :=
+    (PX.boxProd PY).invariantSubmodule_le_allowedSubmodule R r w.property
+  obtain ⟨E0, hE0⟩ := boxProdRegEval_mem_range_map_allowed R h ⟨w.val, hwA⟩
   have hstep1 : ∃ E1 : PX.invariantSubmodule R p ⊗[R] PY.allowedSubmodule R q,
       ((PX.invariantSubmodule R p).subtype ⊗ₘ (PY.allowedSubmodule R q).subtype) E1 =
-        boxProdRegEval R h w.1 := by
+        boxProdRegEval R h w.val := by
     cases p with
     | zero =>
       let e0 := LinearEquiv.ofEq (PX.allowedSubmodule R 0) (PX.invariantSubmodule R 0)
@@ -385,22 +391,22 @@ private theorem boxProdRegEval_mem_range_map_invariant {PX : PathComplex X}
       cases r with
       | zero => omega
       | succ r' =>
-        have hbd_in : regularBoundary R (X × Y) r' w.1 ∈ (PX.boxProd PY).allowedSubmodule R r' :=
-          ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w.2).2
+        have hbd_in : regularBoundary R (X × Y) r' w.val ∈ (PX.boxProd PY).allowedSubmodule R r' :=
+          ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w.property).2
         obtain ⟨B, hB⟩ := boxProdRegEval_mem_range_map_allowed R (by omega : p' + q = r')
-          ⟨regularBoundary R (X × Y) r' w.1, hbd_in⟩
+          ⟨regularBoundary R (X × Y) r' w.val, hbd_in⟩
         obtain ⟨EA0, hEA0⟩ := boxProdRegEval_mem_range_map_allowed R
-          (by omega : p' + (q + 1) = r' + 1) ⟨w.1, hwA⟩
+          (by omega : p' + (q + 1) = r' + 1) ⟨w.val, hwA⟩
         let lcomapX := Finsupp.lcomapDomain (M := R) (R := R) (Subtype.val :
           {γ : RegularPath X p' // γ ∉ PX.allowed p'} → RegularPath X p') Subtype.val_injective
         let badMap := lcomapX.rTensor (RegularPathSpace R Y q)
         have hbad_zero : badMap (boxProdRegEval R (by omega : p' + q = r')
-            (regularBoundary R (X × Y) r' w.1)) = 0 := by
+            (regularBoundary R (X × Y) r' w.val)) = 0 := by
           rw [← hB, (tensor_map_eq_rTensor_lTensor _ _).1]
           exact lcomapDomain_rTensor_allowed_eq_zero R p' _
         have hbad_second : badMap ((-1 : R) ^ p' •
             ((regularBoundary R Y q).lTensor (RegularPathSpace R X p'))
-              (boxProdRegEval R (by omega : p' + (q + 1) = r' + 1) w.1)) = 0 := by
+              (boxProdRegEval R (by omega : p' + (q + 1) = r' + 1) w.val)) = 0 := by
           rw [map_smul, ← hEA0, ← LinearMap.comp_apply (f := badMap), ← LinearMap.comp_apply,
             LinearMap.comp_assoc, lTensor_comp_map_comm, ← LinearMap.comp_assoc,
             LinearMap.comp_apply, LinearMap.comp_apply, lcomapDomain_rTensor_allowed_eq_zero,
@@ -435,10 +441,10 @@ private theorem boxProdRegEval_mem_range_map_invariant {PX : PathComplex X}
           hbad_E0
         let liftX : LinearMap.ker (badBoundary PX R p') →ₗ[R]
             PX.invariantSubmodule R (p' + 1) :=
-          { toFun := fun u ↦ ⟨u.1.1, by
-              have hu : u.1 ∈ (PX.invariantSubmodule R (p' + 1)).comap
+          { toFun := fun u ↦ ⟨u.val.val, by
+              have hu : u.val ∈ (PX.invariantSubmodule R (p' + 1)).comap
                   (PX.allowedSubmodule R (p' + 1)).subtype := by
-                rw [← ker_badBoundary]; exact u.2
+                rw [← ker_badBoundary]; exact u.property
               exact hu⟩
             map_add' := fun _ _ ↦ rfl
             map_smul' := fun _ _ ↦ rfl }
@@ -456,21 +462,21 @@ private theorem boxProdRegEval_mem_range_map_invariant {PX : PathComplex X}
     cases r with
     | zero => omega
     | succ r' =>
-      have hbd_in : regularBoundary R (X × Y) r' w.1 ∈ (PX.boxProd PY).allowedSubmodule R r' :=
-        ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w.2).2
+      have hbd_in : regularBoundary R (X × Y) r' w.val ∈ (PX.boxProd PY).allowedSubmodule R r' :=
+        ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w.property).2
       obtain ⟨B, hB⟩ := boxProdRegEval_mem_range_map_allowed R (by omega : p + q' = r')
-        ⟨regularBoundary R (X × Y) r' w.1, hbd_in⟩
+        ⟨regularBoundary R (X × Y) r' w.val, hbd_in⟩
       obtain ⟨EA1, hEA1⟩ := boxProdRegEval_mem_range_map_allowed R
-        (by omega : (p + 1) + q' = r' + 1) ⟨w.1, hwA⟩
+        (by omega : (p + 1) + q' = r' + 1) ⟨w.val, hwA⟩
       let lcomapY := Finsupp.lcomapDomain (M := R) (R := R) (Subtype.val :
         {γ : RegularPath Y q' // γ ∉ PY.allowed q'} → RegularPath Y q') Subtype.val_injective
       let badMapY := lcomapY.lTensor (RegularPathSpace R X p)
       have hbad_zero : badMapY (boxProdRegEval R (by omega : p + q' = r')
-          (regularBoundary R (X × Y) r' w.1)) = 0 := by
+          (regularBoundary R (X × Y) r' w.val)) = 0 := by
         rw [← hB, (tensor_map_eq_rTensor_lTensor _ _).2]
         exact lcomapDomain_lTensor_allowed_eq_zero R q' _
       have hbad_first : badMapY (((regularBoundary R X p).rTensor (RegularPathSpace R Y q'))
-          (boxProdRegEval R (by omega : (p + 1) + q' = r' + 1) w.1)) = 0 := by
+          (boxProdRegEval R (by omega : (p + 1) + q' = r' + 1) w.val)) = 0 := by
         rw [← hEA1, ← LinearMap.comp_apply (f := badMapY), ← LinearMap.comp_apply,
           LinearMap.comp_assoc, rTensor_comp_map_comm, ← LinearMap.comp_assoc,
           LinearMap.comp_apply, LinearMap.comp_apply, lcomapDomain_lTensor_allowed_eq_zero]
@@ -507,10 +513,10 @@ private theorem boxProdRegEval_mem_range_map_invariant {PX : PathComplex X}
         hbad_E1
       let liftY : LinearMap.ker (badBoundary PY R q') →ₗ[R]
           PY.invariantSubmodule R (q' + 1) :=
-        { toFun := fun v ↦ ⟨v.1.1, by
-            have hv : v.1 ∈ (PY.invariantSubmodule R (q' + 1)).comap
+        { toFun := fun v ↦ ⟨v.val.val, by
+            have hv : v.val ∈ (PY.invariantSubmodule R (q' + 1)).comap
                 (PY.allowedSubmodule R (q' + 1)).subtype := by
-              rw [← ker_badBoundary]; exact v.2
+              rw [← ker_badBoundary]; exact v.property
             exact hv⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
@@ -523,11 +529,12 @@ $\bigoplus_{p+q=r} \Omega_p(P_X; R) \otimes_R \Omega_q(P_Y; R)$
 into $\Omega_r(P_X \Box P_Y; R)$ over any commutative ring `R`. -/
 noncomputable def boxProdCrossSum (PX : PathComplex X) (PY : PathComplex Y) (R : Type w)
     [CommRing R] (r : ℕ) :
-    (∀ p : Fin (r + 1), PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) →ₗ[R]
+    (∀ p : Fin (r + 1),
+      PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) →ₗ[R]
       (PX.boxProd PY).invariantSubmodule R r :=
   ∑ p : Fin (r + 1),
     ((PX.boxProd PY).invariantCast R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))).toLinearMap ∘ₗ
-      TensorProduct.lift (invariantCrossProduct PX PY R p.1 (r - p.1)) ∘ₗ
+      TensorProduct.lift (invariantCrossProduct PX PY R p.val (r - p.val)) ∘ₗ
       LinearMap.proj p
 
 theorem boxProdCrossSum_def (PX : PathComplex X) (PY : PathComplex Y) (R : Type w)
@@ -536,16 +543,17 @@ theorem boxProdCrossSum_def (PX : PathComplex X) (PY : PathComplex Y) (R : Type 
       ∑ p : Fin (r + 1),
         ((PX.boxProd PY).invariantCast R
           (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))).toLinearMap ∘ₗ
-        TensorProduct.lift (invariantCrossProduct PX PY R p.1 (r - p.1)) ∘ₗ
+        TensorProduct.lift (invariantCrossProduct PX PY R p.val (r - p.val)) ∘ₗ
         LinearMap.proj p := by rfl
 
 @[simp] theorem boxProdCrossSum_apply (PX : PathComplex X) (PY : PathComplex Y) (R : Type w)
     [CommRing R] (r : ℕ)
-    (f : ∀ p : Fin (r + 1), PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) :
+    (f : ∀ p : Fin (r + 1),
+      PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) :
     boxProdCrossSum PX PY R r f =
       ∑ p : Fin (r + 1),
         (PX.boxProd PY).invariantCast R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
-          (TensorProduct.lift (invariantCrossProduct PX PY R p.1 (r - p.1)) (f p)) := by
+          (TensorProduct.lift (invariantCrossProduct PX PY R p.val (r - p.val)) (f p)) := by
   simp [boxProdCrossSum]
 
 private theorem boxProdCrossSum_bijective (PX : PathComplex X) (PY : PathComplex Y) (R : Type w)
@@ -556,30 +564,31 @@ private theorem boxProdCrossSum_bijective (PX : PathComplex X) (PY : PathComplex
     intro f hf
     ext p
     have hp_val := congrArg (fun w : (PX.boxProd PY).invariantSubmodule R r ↦
-      boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.1) hf
+      boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.val) hf
     change boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
-        (boxProdCrossSum PX PY R r f).1 =
+        (boxProdCrossSum PX PY R r f).val =
       boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) (0 : RegularPathSpace R _ r)
       at hp_val
     rw [map_zero, boxProdCrossSum_apply, Submodule.coe_sum, map_sum,
       Finset.sum_eq_single p] at hp_val
-    · have hincl : ((PX.invariantSubmodule R p.1).subtype ⊗ₘ
-          (PY.invariantSubmodule R (r - p.1)).subtype) (f p) =
+    · have hincl : ((PX.invariantSubmodule R p.val).subtype ⊗ₘ
+          (PY.invariantSubmodule R (r - p.val)).subtype) (f p) =
           boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
             ((PX.boxProd PY).invariantCast R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
-              (TensorProduct.lift (invariantCrossProduct PX PY R p.1 (r - p.1)) (f p))).1 := by
+              (TensorProduct.lift
+                (invariantCrossProduct PX PY R p.val (r - p.val)) (f p))).val := by
         generalize f p = Z; induction Z using TensorProduct.inductionOn with
         | tmul _ _ => simp | add _ _ hx hy => simp [map_add, hx, hy]
       rw [← hincl] at hp_val
-      exact tensor_map_subtype_injective (PX.invariantSubmodule R p.1)
-        (PY.invariantSubmodule R (r - p.1)) (hp_val.trans (map_zero _).symm)
+      exact tensor_map_subtype_injective (PX.invariantSubmodule R p.val)
+        (PY.invariantSubmodule R (r - p.val)) (hp_val.trans (map_zero _).symm)
     · intro p' _ hp'
       generalize f p' = Z
       induction Z using TensorProduct.inductionOn with
       | tmul u v =>
         simp only [TensorProduct.lift.tmul, PathComplex.invariantCast_coe,
           invariantCrossProduct_coe]
-        exact boxProdRegEval_crossProduct_of_ne R _ _ (fun h ↦ hp' (Fin.ext h.symm)) u.1 v.1
+        exact boxProdRegEval_crossProduct_of_ne R _ _ (fun h ↦ hp' (Fin.ext h.symm)) u.val v.val
       | add x y hx hy =>
         rw [PathComplex.invariantCast_coe, map_add, Submodule.coe_add, map_add, map_add]
         simp only [PathComplex.invariantCast_coe] at hx hy
@@ -593,10 +602,10 @@ private theorem boxProdCrossSum_bijective (PX : PathComplex X) (PY : PathComplex
     rw [boxProdCrossSum_apply, Submodule.coe_sum]
     have hterm : ∀ p : Fin (r + 1),
         ((PX.boxProd PY).invariantCast R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
-          (TensorProduct.lift (invariantCrossProduct PX PY R p.1 (r - p.1)) (f p))).1 =
+          (TensorProduct.lift (invariantCrossProduct PX PY R p.val (r - p.val)) (f p))).val =
         RegularPathSpace.cast R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
-          (TensorProduct.lift (crossProduct R p.1 (r - p.1))
-            (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.1)) := by
+          (TensorProduct.lift (crossProduct R p.val (r - p.val))
+            (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.val)) := by
       intro p; rw [PathComplex.invariantCast_coe]; congr 1; rw [← hf p]
       generalize f p = Z; induction Z using TensorProduct.inductionOn with
       | tmul _ _ => simp | add _ _ hx hy => simp [map_add, hx, hy]
@@ -609,12 +618,13 @@ $\Omega_r(P_X \Box P_Y; R) \simeq_R \prod_{p=0}^r \Omega_p(P_X; R) \otimes_R \Om
 noncomputable def boxProdKunnethEquiv (PX : PathComplex X) (PY : PathComplex Y) (R : Type w)
     [Field R] (r : ℕ) :
     (PX.boxProd PY).invariantSubmodule R r ≃ₗ[R]
-      (∀ p : Fin (r + 1), PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) :=
+      (∀ p : Fin (r + 1), PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) :=
   (LinearEquiv.ofBijective (boxProdCrossSum PX PY R r) (boxProdCrossSum_bijective PX PY R r)).symm
 
 @[simp] theorem boxProdKunnethEquiv_symm_apply (PX : PathComplex X) (PY : PathComplex Y)
     (R : Type w) [Field R] (r : ℕ)
-    (f : ∀ p : Fin (r + 1), PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) :
+    (f : ∀ p : Fin (r + 1),
+      PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) :
     (boxProdKunnethEquiv PX PY R r).symm f = boxProdCrossSum PX PY R r f :=
   LinearEquiv.ofBijective_apply (boxProdCrossSum PX PY R r)
     (hf := boxProdCrossSum_bijective PX PY R r) f
@@ -624,15 +634,15 @@ theorem boxProdKunnethEquiv_invariantCrossProduct (PX : PathComplex X)
     (u : PX.invariantSubmodule R p) (v : PY.invariantSubmodule R q) (k : Fin (r + 1)) :
     boxProdKunnethEquiv PX PY R r
       ((PX.boxProd PY).invariantCast R h (invariantCrossProduct PX PY R p q u v)) k =
-      if hk : k.1 = p then
+      if hk : k.val = p then
         (PX.invariantCast R hk.symm u) ⊗ₜ[R]
-          (PY.invariantCast R (by omega : q = r - k.1) v)
+          (PY.invariantCast R (by omega : q = r - k.val) v)
       else 0 := by
   classical
   let f₀ : ∀ k : Fin (r + 1),
-      PX.invariantSubmodule R k.1 ⊗[R] PY.invariantSubmodule R (r - k.1) :=
-    fun k ↦ if hk : k.1 = p then
-      (PX.invariantCast R hk.symm u) ⊗ₜ[R] (PY.invariantCast R (by omega : q = r - k.1) v)
+      PX.invariantSubmodule R k.val ⊗[R] PY.invariantSubmodule R (r - k.val) :=
+    fun k ↦ if hk : k.val = p then
+      (PX.invariantCast R hk.symm u) ⊗ₜ[R] (PY.invariantCast R (by omega : q = r - k.val) v)
     else 0
   suffices hwhole : boxProdKunnethEquiv PX PY R r
       ((PX.boxProd PY).invariantCast R h (invariantCrossProduct PX PY R p q u v)) = f₀ from
@@ -645,7 +655,7 @@ theorem boxProdKunnethEquiv_invariantCrossProduct (PX : PathComplex X)
     apply Subtype.ext
     have hq0 : q = r - p := by omega
     subst hq0; simp
-  · intro m _ hmne; simp [f₀, show m.1 ≠ p from fun hmp ↦ hmne (Fin.ext hmp)]
+  · intro m _ hmne; simp [f₀, show m.val ≠ p from fun hmp ↦ hmne (Fin.ext hmp)]
   · intro hp0; exact absurd (Finset.mem_univ p₀) hp0
 
 /-- Over a field `R`, every $\partial$-invariant $r$-chain on $P_X \Box P_Y$ is a finite sum of
@@ -659,8 +669,8 @@ theorem exists_sum_invariantCrossProduct {PX : PathComplex X} {PY : PathComplex 
   have hw := (boxProdKunnethEquiv PX PY R r).symm_apply_apply w
   rw [boxProdKunnethEquiv_symm_apply, boxProdCrossSum_apply] at hw
   have hcomp : ∀ k : Fin (r + 1),
-      ∃ (n : ℕ) (u : Fin n → PX.invariantSubmodule R k.1)
-        (v : Fin n → PY.invariantSubmodule R (r - k.1)),
+      ∃ (n : ℕ) (u : Fin n → PX.invariantSubmodule R k.val)
+        (v : Fin n → PY.invariantSubmodule R (r - k.val)),
         boxProdKunnethEquiv PX PY R r w k = ∑ i : Fin n, u i ⊗ₜ[R] v i := by
     intro k
     induction boxProdKunnethEquiv PX PY R r w k using TensorProduct.inductionOn with
@@ -673,14 +683,14 @@ theorem exists_sum_invariantCrossProduct {PX : PathComplex X} {PY : PathComplex 
   choose nk uk vk hfk using hcomp
   let eqv := Fintype.equivFin (Σ k : Fin (r + 1), Fin (nk k))
   refine ⟨Fintype.card (Σ k : Fin (r + 1), Fin (nk k)),
-    fun i ↦ (eqv.symm i).1.1, fun i ↦ r - (eqv.symm i).1.1,
+    fun i ↦ (eqv.symm i).1.val, fun i ↦ r - (eqv.symm i).1.val,
     fun i ↦ Nat.add_sub_of_le (Nat.le_of_lt_succ (eqv.symm i).1.isLt),
     fun i ↦ uk (eqv.symm i).1 (eqv.symm i).2, fun i ↦ vk (eqv.symm i).1 (eqv.symm i).2, ?_⟩
   conv_lhs => rw [← hw]
   symm
   rw [Fintype.sum_equiv eqv.symm _ (fun s : Σ k : Fin (r + 1), Fin (nk k) ↦
     (PX.boxProd PY).invariantCast R (Nat.add_sub_of_le (Nat.le_of_lt_succ s.1.isLt))
-      (invariantCrossProduct PX PY R s.1.1 (r - s.1.1) (uk s.1 s.2) (vk s.1 s.2)))
+      (invariantCrossProduct PX PY R s.1.val (r - s.1.val) (uk s.1 s.2) (vk s.1 s.2)))
     (fun _ ↦ rfl), Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hfk k, map_sum, map_sum]
@@ -703,10 +713,10 @@ theorem finrank_invariantSubmodule_boxProd (PX : PathComplex X) (PY : PathComple
         Module.finrank R (PX.invariantSubmodule R p) *
           Module.finrank R (PY.invariantSubmodule R (r - p)) := by
   have hfin : ∀ p : Fin (r + 1),
-      Module.Finite R (PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) :=
+      Module.Finite R (PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) :=
     fun p ↦ inferInstance
   have hfree : ∀ p : Fin (r + 1),
-      Module.Free R (PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) :=
+      Module.Free R (PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) :=
     fun p ↦ Module.Free.of_divisionRing _ _
   rw [(boxProdKunnethEquiv PX PY R r).finrank_eq, Module.finrank_pi_fintype]
   simp only [Module.finrank_tensorProduct]
@@ -775,27 +785,28 @@ theorem PathComplex.HasBoundedInvariant.boxProd {PX : PathComplex X} {PY : PathC
   rw [PathComplex.hasBoundedInvariant_iff]
   refine ⟨NX + NY, fun r hr ↦ ?_⟩
   have hsub : ∀ p : Fin (r + 1),
-      Subsingleton (PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) := by
+      Subsingleton (PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) := by
     intro p
-    by_cases hp : NX < p.1
-    · have : Subsingleton (PX.invariantSubmodule R p.1) := hNX p.1 hp
+    by_cases hp : NX < p.val
+    · have : Subsingleton (PX.invariantSubmodule R p.val) := hNX p.val hp
       exact ⟨fun a b ↦ by
-        have hzero : ∀ z : PX.invariantSubmodule R p.1 ⊗[R]
-            PY.invariantSubmodule R (r - p.1), z = 0 := fun z ↦ by
+        have hzero : ∀ z : PX.invariantSubmodule R p.val ⊗[R]
+            PY.invariantSubmodule R (r - p.val), z = 0 := fun z ↦ by
           induction z using TensorProduct.inductionOn with
           | tmul a₀ _ => simp [Subsingleton.elim a₀ 0]
           | add _ _ hx hy => simp [hx, hy]
         rw [hzero a, hzero b]⟩
-    · have : Subsingleton (PY.invariantSubmodule R (r - p.1)) := hNY (r - p.1) (by omega)
+    · have : Subsingleton (PY.invariantSubmodule R (r - p.val)) := hNY (r - p.val) (by omega)
       exact ⟨fun a b ↦ by
-        have hzero : ∀ z : PX.invariantSubmodule R p.1 ⊗[R]
-            PY.invariantSubmodule R (r - p.1), z = 0 := fun z ↦ by
+        have hzero : ∀ z : PX.invariantSubmodule R p.val ⊗[R]
+            PY.invariantSubmodule R (r - p.val), z = 0 := fun z ↦ by
           induction z using TensorProduct.inductionOn with
           | tmul _ b₀ => simp [Subsingleton.elim b₀ 0]
           | add _ _ hx hy => simp [hx, hy]
         rw [hzero a, hzero b]⟩
   have hpi : Subsingleton
-      (∀ p : Fin (r + 1), PX.invariantSubmodule R p.1 ⊗[R] PY.invariantSubmodule R (r - p.1)) :=
+      (∀ p : Fin (r + 1),
+        PX.invariantSubmodule R p.val ⊗[R] PY.invariantSubmodule R (r - p.val)) :=
     Pi.instSubsingleton
   exact (boxProdKunnethEquiv PX PY R r).toEquiv.subsingleton
 

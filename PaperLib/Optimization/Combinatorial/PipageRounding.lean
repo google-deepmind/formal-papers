@@ -47,6 +47,12 @@ approximation theorem for the multilinear extension `Optimization.multilinearExt
   `Optimization.multilinearPartialDeriv_uniformCapOneRealFinTwo`,
   `Optimization.multilinearSecondPartialDeriv_uniformCapOneRealFinTwo`,
   `Optimization.pipage_rounding_uniformCapOneRealFinTwo`.
+
+## References
+
+* Mohamad H. Kazma, Ahmad F. Taha, *Multilinear Extensions in Submodular Optimization for
+  Optimal Sensor Scheduling in Nonlinear Networks*, arXiv:2408.03833 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +276,7 @@ theorem exists_card_eq_ge_multilinearExtension {f : Finset E → ℝ} (hf : TauC
       intro y hcard hy hyr
       by_cases hempty : fracSet y = ∅
       · exact ih y (by simp [hempty]) hy hyr
-      · obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+      · obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp hempty
         obtain ⟨ha0, ha1⟩ := (Finset.mem_filter.mp ha).2
         obtain ⟨b, hba, hb0, hb1⟩ := exists_two_frac_of_sum_eq_nat hy hyr ha0 ha1
         have hab : a ≠ b := hba.symm

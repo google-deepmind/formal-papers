@@ -8,7 +8,7 @@ import Mathlib.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 
 /-!
 # Two-Parameter Wright and Mainardi Special Functions
@@ -49,6 +49,12 @@ and closed-form evaluations of $M_0$, $M_{1/2}$, and $M_{1/3}$.
   $\beta < 1$, and closed-form evaluations at $\beta \in \{0, 1/2, 1/3\}$.
 * `Real.not_summable_wright_term_neg_one`: divergence counterexample at the critical slope
   $\lambda = -1$.
+
+## References
+
+* José Luís da Silva, Mohamed Erraoui, *Identification of the residual term in multiplicative
+  self-decomposition using Fox $H$-functions*, arXiv:2507.23467 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -358,10 +364,10 @@ theorem analyticOnNhd_wright {lam : ℝ} (hlam : -1 < lam) (μ : ℂ) :
     ((n.factorial : ℂ) * Complex.Gamma ((lam : ℂ) * n + μ))⁻¹
   have hrad : p.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ p.le_radius_of_summable_norm ?_
-    refine (summable_norm_wright_term hlam μ (Complex.ofReal r.1)).congr fun n ↦ ?_
+    refine (summable_norm_wright_term hlam μ (Complex.ofReal r.val)).congr fun n ↦ ?_
     dsimp only [p]
     rw [FormalMultilinearSeries.ofScalars_norm, norm_div, norm_pow, norm_inv,
-      Complex.norm_real, Real.norm_of_nonneg r.2, div_eq_mul_inv, mul_comm]; rfl
+      Complex.norm_real, Real.norm_of_nonneg r.val_nonneg, div_eq_mul_inv, mul_comm]; rfl
   have hp : HasFPowerSeriesOnBall (wright lam μ) p 0 ⊤ := by
     have h0 := p.hasFPowerSeriesOnBall (by simp [hrad])
     rw [hrad] at h0; refine h0.congr fun z _ ↦ ?_

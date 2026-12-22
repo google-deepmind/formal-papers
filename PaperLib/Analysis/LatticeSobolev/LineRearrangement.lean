@@ -59,6 +59,11 @@ discrete Pólya–Szegő Dirichlet-energy inequality.
   one-dimensional discrete Hardy–Littlewood inequalities, `ℓ²` contraction, discrete Pólya–Szegő
   Dirichlet-energy inequality, and strict inequality benchmark (`2 < 4`) on the indicator of
   `{0, 2}`.
+
+## References
+
+* Zhentao He, Chao Ji, Yifan Tao, *Existence of normalized solutions to nonlinear Schrödinger
+  equations on lattice graphs*, arXiv:2507.01591 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -788,8 +793,8 @@ theorem exists_posSupport_equiv_lineSchwarzRearr {v : ℤ → ℝ} (hv : IsLineA
   classical
   let A := {w : ℤ // 0 < v w}
   let B := {z : ℤ // 0 < lineSchwarzRearr v z}
-  let p : A → ℝ := fun w ↦ v w.1
-  let q : B → ℝ := fun z ↦ lineSchwarzRearr v z.1
+  let p : A → ℝ := fun w ↦ v w.val
+  let q : B → ℝ := fun z ↦ lineSchwarzRearr v z.val
   have hvr : IsLineAdmissible (lineSchwarzRearr v) := hv.lineSchwarzRearr
   have hfiber : ∀ t : ℝ, Nonempty ({w : A // p w = t} ≃ {z : B // q z = t}) := by
     intro t
@@ -808,31 +813,31 @@ theorem exists_posSupport_equiv_lineSchwarzRearr {v : ℤ → ℝ} (hv : IsLineA
             encard_eq_lineSchwarzRearr hv ht]
         exact Nat.cast_injective hcast
       let eA : {w : A // p w = t} ≃ {w : ℤ // w ∈ hfin_v.toFinset} :=
-        { toFun := fun x ↦ ⟨x.1.1, hfin_v.mem_toFinset.mpr x.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, hfin_v.mem_toFinset.mpr x.property⟩
           invFun := fun y ↦
-            have hy : v y.1 = t := hfin_v.mem_toFinset.mp y.2
-            ⟨⟨y.1, lt_of_lt_of_eq ht hy.symm⟩, hy⟩
+            have hy : v y.val = t := hfin_v.mem_toFinset.mp y.property
+            ⟨⟨y.val, lt_of_lt_of_eq ht hy.symm⟩, hy⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       let eB : {z : B // q z = t} ≃ {z : ℤ // z ∈ hfin_r.toFinset} :=
-        { toFun := fun x ↦ ⟨x.1.1, hfin_r.mem_toFinset.mpr x.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, hfin_r.mem_toFinset.mpr x.property⟩
           invFun := fun y ↦
-            have hy : lineSchwarzRearr v y.1 = t := hfin_r.mem_toFinset.mp y.2
-            ⟨⟨y.1, lt_of_lt_of_eq ht hy.symm⟩, hy⟩
+            have hy : lineSchwarzRearr v y.val = t := hfin_r.mem_toFinset.mp y.property
+            ⟨⟨y.val, lt_of_lt_of_eq ht hy.symm⟩, hy⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       exact ⟨eA.trans ((Finset.equivOfCardEq hcard_eq).trans eB.symm)⟩
     · have hemptyA : IsEmpty {w : A // p w = t} :=
-        ⟨fun x ↦ ht (lt_of_lt_of_eq x.1.2 x.2)⟩
+        ⟨fun x ↦ ht (lt_of_lt_of_eq x.val.property x.property)⟩
       have hemptyB : IsEmpty {z : B // q z = t} :=
-        ⟨fun x ↦ ht (lt_of_lt_of_eq x.1.2 x.2)⟩
+        ⟨fun x ↦ ht (lt_of_lt_of_eq x.val.property x.property)⟩
       exact ⟨Equiv.equivOfIsEmpty _ _⟩
   let ef : ∀ t : ℝ, {w : A // p w = t} ≃ {z : B // q z = t} := fun t ↦ (hfiber t).some
   let e : A ≃ B :=
     (Equiv.sigmaFiberEquiv p).symm.trans
       ((Equiv.sigmaCongrRight ef).trans (Equiv.sigmaFiberEquiv q))
   refine ⟨e, fun w ↦ ?_⟩
-  exact (ef (p w) ⟨w, rfl⟩).2
+  exact (ef (p w) ⟨w, rfl⟩).property
 
 private lemma support_comp_lineSchwarzRearr_subset {α : Type*} [Zero α] {v : ℤ → ℝ}
     (hv : IsLineAdmissible v) {g : ℝ → α} (hg0 : g 0 = 0) :
@@ -858,7 +863,7 @@ theorem tsum_ennreal_comp_lineSchwarzRearr {v : ℤ → ℝ} (hv : IsLineAdmissi
   rw [← tsum_subtype_eq_of_support_subset (support_comp_lineSchwarzRearr_subset hv hg0),
     ← tsum_subtype_eq_of_support_subset (support_comp_subset hv hg0)]
   refine (e.tsum_eq
-    fun z : {z : ℤ // 0 < lineSchwarzRearr v z} ↦ g (lineSchwarzRearr v z.1)).symm.trans ?_
+    fun z : {z : ℤ // 0 < lineSchwarzRearr v z} ↦ g (lineSchwarzRearr v z.val)).symm.trans ?_
   exact tsum_congr fun w ↦ congrArg g (he w)
 
 /-- Summability equivalence under discrete Schwarz rearrangement for any real-valued function `g`
@@ -868,13 +873,13 @@ theorem summable_comp_lineSchwarzRearr_iff {v : ℤ → ℝ} (hv : IsLineAdmissi
     Summable (fun z : ℤ ↦ g (lineSchwarzRearr v z)) ↔ Summable (fun z : ℤ ↦ g (v z)) := by
   obtain ⟨e, he⟩ := exists_posSupport_equiv_lineSchwarzRearr hv
   have hr_iff : Summable (fun z : ℤ ↦ g (lineSchwarzRearr v z)) ↔
-      Summable (fun z : {z : ℤ // 0 < lineSchwarzRearr v z} ↦ g (lineSchwarzRearr v z.1)) :=
+      Summable (fun z : {z : ℤ // 0 < lineSchwarzRearr v z} ↦ g (lineSchwarzRearr v z.val)) :=
     (Subtype.val_injective.summable_iff (by
       intro z hz
       by_contra hne
       exact hz ⟨⟨z, support_comp_lineSchwarzRearr_subset hv hg0 hne⟩, rfl⟩)).symm
   have hv_iff : Summable (fun w : ℤ ↦ g (v w)) ↔
-      Summable (fun w : {w : ℤ // 0 < v w} ↦ g (v w.1)) :=
+      Summable (fun w : {w : ℤ // 0 < v w} ↦ g (v w.val)) :=
     (Subtype.val_injective.summable_iff (by
       intro w hw
       by_contra hne
@@ -891,7 +896,7 @@ theorem tsum_comp_lineSchwarzRearr {v : ℤ → ℝ} (hv : IsLineAdmissible v) {
   rw [← tsum_subtype_eq_of_support_subset (support_comp_lineSchwarzRearr_subset hv hg0),
     ← tsum_subtype_eq_of_support_subset (support_comp_subset hv hg0)]
   refine (e.tsum_eq
-    fun z : {z : ℤ // 0 < lineSchwarzRearr v z} ↦ g (lineSchwarzRearr v z.1)).symm.trans ?_
+    fun z : {z : ℤ // 0 < lineSchwarzRearr v z} ↦ g (lineSchwarzRearr v z.val)).symm.trans ?_
   exact tsum_congr fun w ↦ congrArg g (he w)
 
 /-- Discrete Schwarz rearrangement preserves `ℓ^p(ℤ)` membership for all `0 < p ≤ ∞`. -/
@@ -926,7 +931,7 @@ theorem norm_lp_lineSchwarzRearr_eq {v : ℤ → ℝ} (hv : IsLineAdmissible v) 
   by_cases htop : p = ⊤
   · subst htop
     rw [lp.norm_eq_ciSup, lp.norm_eq_ciSup]
-    simp only [Real.norm_eq_abs]
+    simp only [lp.coe_mk, Real.norm_eq_abs]
     have hcongr_r : (fun z : ℤ ↦ |lineSchwarzRearr v z|) = lineSchwarzRearr v :=
       funext fun z ↦ abs_of_nonneg (lineSchwarzRearr_nonneg hv z)
     have hcongr_v : (fun z : ℤ ↦ |v z|) = v :=

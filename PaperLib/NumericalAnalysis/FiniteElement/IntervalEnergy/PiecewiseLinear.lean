@@ -53,6 +53,11 @@ and Aubin–Nitsche `L²` error estimates, and strong energy-norm convergence as
   `unitQuadraticEnergyWitness_mem_intervalH2Submodule`,
   `unitQuadraticEnergyWitness_notMem_p1Submodule_two`,
   `unitQuadraticEnergyWitness_p1_error_bounds`.
+
+## References
+
+* Matthias Chung, Justin Krueger, Honghu Liu, *Least-Squares Finite Element Method for Ordinary
+  Differential Equations*, arXiv:2109.15133 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,7 +423,7 @@ theorem toContinuousMapL_p1OfNodes_eq_lineMap (P : IntervalSubdivision a b) (hP 
       (s := Ioc (P.pts k.castSucc) (P.pts k.succ)) 2 measurableSet_Ioc
       (measure_restrict_Ioo_ne_top (a := a) (b := b) _)
       ((P.pts k.succ - P.pts k.castSucc)⁻¹ • (vals k.succ - vals k.castSucc))
-  have hsum_ae := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right t.2.2)
+  have hsum_ae := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right t.property.2)
     (coeFn_finset_sum_lp Finset.univ g)
   have hint_sum : ∫ s in a..(t : ℝ), (∑ k : Fin P.n, g k) s =
       ∑ k : Fin P.n, ∫ s in a..(t : ℝ), (g k) s := by
@@ -426,14 +431,14 @@ theorem toContinuousMapL_p1OfNodes_eq_lineMap (P : IntervalSubdivision a b) (hP 
       isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
     have hsub_int : ∀ k ∈ (Finset.univ : Finset (Fin P.n)),
         IntegrableOn (fun s ↦ (g k) s) (Ioo a (t : ℝ)) := fun k _ ↦
-      (memLp_restrict_Ioo_subset (Ioo_subset_Ioo_right t.2.2) (g k)).integrable one_le_two
-    rw [intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo,
+      (memLp_restrict_Ioo_subset (Ioo_subset_Ioo_right t.property.2) (g k)).integrable one_le_two
+    rw [intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo,
       MeasureTheory.integral_congr_ae hsum_ae, integral_finsetSum Finset.univ hsub_int]
     exact Finset.sum_congr rfl fun _ _ ↦ by
-      rw [intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo]
+      rw [intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo]
   change vals 0 + ∫ s in a..(t : ℝ), (∑ k : Fin P.n, g k) s = _
   rw [hint_sum]
-  simp_rw [g, setIntegral_indicatorConstLp_Ioc_Ioo P _ (t : ℝ) t.2]
+  simp_rw [g, setIntegral_indicatorConstLp_Ioc_Ioo P _ (t : ℝ) t.property]
   rw [sum_max_min_sub_eq hP vals ht, AffineMap.lineMap_apply_module', add_comm]
 
 /-- `p1OfNodes P hP vals` interpolates `vals` at every node `P.pts j`. -/
@@ -479,7 +484,7 @@ theorem toContinuousMapL_p1OfNodes_eq_piecewiseLinear (P : IntervalSubdivision a
     (hP : StrictMono P.pts) (vals : Fin (P.n + 1) → H) {γ : ℝ → H}
     (hγ : ∀ j : Fin (P.n + 1), γ (P.pts j) = vals j) (t : Icc a b) :
     toContinuousMapL (p1OfNodes P hP vals) t = P.piecewiseLinear γ t := by
-  obtain ⟨i, hi⟩ := P.exists_mem_Icc t.2
+  obtain ⟨i, hi⟩ := P.exists_mem_Icc t.property
   rw [toContinuousMapL_p1OfNodes_eq_lineMap P hP vals i hi, P.piecewiseLinear_eq_lineMap γ i hi,
     hγ i.castSucc, hγ i.succ]
 
@@ -503,13 +508,13 @@ theorem mem_p1Submodule_iff (P : IntervalSubdivision a b) (hP : StrictMono P.pts
 finite element subspace `p1Submodule P hP`. -/
 def p1NodesCLE (P : IntervalSubdivision a b) (hP : StrictMono P.pts) :
     (Fin (P.n + 1) → H) ≃L[ℝ] p1Submodule (H := H) P hP :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((p1OfNodes (H := H) P hP).codRestrict (p1Submodule P hP) fun vals ↦ ⟨vals, rfl⟩)
     ((evalNodesCLM (H := H) P).comp (p1Submodule (H := H) P hP).subtypeL)
-    (fun vals ↦ evalNodesCLM_p1OfNodes P hP vals)
-    (fun ⟨u, hu⟩ ↦ Subtype.ext <| by
+    (ContinuousLinearMap.ext fun ⟨u, hu⟩ ↦ Subtype.ext <| by
       rcases (mem_p1Submodule_iff P hP).mp hu with ⟨vals, rfl⟩
       exact congrArg (p1OfNodes P hP) (evalNodesCLM_p1OfNodes P hP vals))
+    (ContinuousLinearMap.ext fun vals ↦ evalNodesCLM_p1OfNodes P hP vals)
 
 /-- Evaluation formula for `p1NodesCLE`. -/
 @[simp, grind =]
@@ -522,7 +527,7 @@ theorem coe_p1NodesCLE_apply (P : IntervalSubdivision a b) (hP : StrictMono P.pt
 @[simp, grind =]
 theorem p1NodesCLE_symm_apply (P : IntervalSubdivision a b) (hP : StrictMono P.pts)
     (v : p1Submodule (H := H) P hP) :
-    (p1NodesCLE P hP).symm v = evalNodesCLM P v.1 := by rfl
+    (p1NodesCLE P hP).symm v = evalNodesCLM P v.val := by rfl
 
 /-- The `P₁` finite element subspace `p1Submodule P hP` is closed in `IntervalEnergySpace H a b`. -/
 theorem isClosed_p1Submodule (P : IntervalSubdivision a b) (hP : StrictMono P.pts) :

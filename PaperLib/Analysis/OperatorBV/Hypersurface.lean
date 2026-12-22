@@ -62,6 +62,11 @@ $W^{1,p}$ trace operator on bounded Lipschitz hypersurfaces.
   `MeasureTheory.hypersurfaceTraceEuclidL_restrictL_ae_eq`,
   `MeasureTheory.hypersurfaceTraceEuclidL_const_ball_ne_zero`,
   `MeasureTheory.exists_extensionEuclidL`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +206,7 @@ theorem IsLipschitzHypersurface.hausdorffMeasure_lt_top_of_isBounded
     (hb : Bornology.IsBounded Γ) : μHE[d - 1] Γ < ⊤ := by
   let K := closure Γ
   have hK : IsCompact K := isCompact_of_isClosed_isBounded isClosed_closure hb.closure
-  choose e h r₀ L φ V S hh hr₀ hL hex _ _ _ _ _ _ heq using fun x : K ↦ hΓ.2.2 x.1 x.2
+  choose e h r₀ L φ V S hh hr₀ hL hex _ _ _ _ _ _ heq using fun x : K ↦ hΓ.2.2 x.val x.property
   obtain ⟨t, hcov⟩ := hK.elim_finite_subcover
     (fun x : K ↦ e x ⁻¹' normalCylinder (h x) (r₀ x))
     (fun x ↦ (isOpen_normalCylinder (h x) (r₀ x)).preimage (e x).continuous)
@@ -605,14 +610,14 @@ private lemma restrict_reducedBoundary_mono_opens {E : Type*} [NormedAddCommGrou
   rw [← map_variationMeasure_eq_restrict_reducedBoundary U s,
     ← map_variationMeasure_eq_restrict_reducedBoundary Ω s]
   have hcomp : ((↑) : U → E) = ((↑) : Ω → E) ∘ Set.inclusion (SetLike.coe_subset_coe.2 hU) := rfl
-  rw [hcomp, ← Measure.map_map measurable_subtype_coe (continuous_inclusion _).measurable,
+  rw [hcomp, ← Measure.map_map measurable_subtypeVal (continuous_inclusion _).measurable,
     map_inclusion_variationMeasure hs.locallyIntegrableOn
       (fun _ ↦ hs.exists_opens_totalVariationOn_ne_top) hU]
   ext A hA
-  rw [Measure.map_apply measurable_subtype_coe hA,
-    Measure.restrict_apply' (U.isOpen.measurableSet.preimage measurable_subtype_coe),
+  rw [Measure.map_apply measurable_subtypeVal hA,
+    Measure.restrict_apply' (U.isOpen.measurableSet.preimage measurable_subtypeVal),
     Measure.restrict_apply' U.isOpen.measurableSet,
-    Measure.map_apply measurable_subtype_coe (hA.inter U.isOpen.measurableSet)]; congr 1
+    Measure.map_apply measurable_subtypeVal (hA.inter U.isOpen.measurableSet)]; congr 1
 
 private lemma frontier_subset_reducedBoundary_fin_one
     {Ω : Set (EuclideanSpace ℝ (Fin 1))} (hΩ : IsBoundedLipschitzDomain Ω) :
@@ -677,9 +682,8 @@ private lemma frontier_subset_reducedBoundary_fin_one
       ⟨fun h ↦ (Set.ext_iff.mp hinter z |>.mp ⟨h, hzU⟩).1,
         fun h ↦ (Set.ext_iff.mp hinter z |>.mpr ⟨h, hzU⟩).1⟩
   have hx_ball : x ∈ reducedBoundary volume (⊤ : Opens (EuclideanSpace ℝ (Fin 1))) (ball c₀ r) := by
-    rw [reducedBoundary_ball (by simp : 1 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 1))) c₀ hr_pos,
-      mem_sphere, dist_eq_norm, show x - c₀ = r • ν by simp [c₀], norm_smul,
-      Real.norm_of_nonneg hr_pos.le, hν_norm, mul_one]
+    rw [reducedBoundary_ball hr_pos, mem_sphere, dist_eq_norm, show x - c₀ = r • ν by simp [c₀],
+      norm_smul, Real.norm_of_nonneg hr_pos.le, hν_norm, mul_one]
   have h_mem_iff (s : Set (EuclideanSpace ℝ (Fin 1)))
       (hs : HasLocallyFinitePerimeterOn volume (⊤ : Opens (EuclideanSpace ℝ (Fin 1))) s) :
       x ∈ reducedBoundary volume U s ↔
@@ -929,28 +933,29 @@ private lemma exists_hypersurfaceTraceTopEuclidL (hp : p ≠ (∞ : ℝ≥0∞))
   classical
   let K := closure Γ
   have hK : IsCompact K := isCompact_of_isClosed_isBounded isClosed_closure hΓb.closure
-  choose e h r₀ L φ V S hh hr₀ hL hex _ _ _ _ _ _ heq using fun x : K ↦ hΓ.2.2 x.1 x.2
+  choose e h r₀ L φ V S hh hr₀ hL hex _ _ _ _ _ _ heq using fun x : K ↦ hΓ.2.2 x.val x.property
   obtain ⟨t, hcov⟩ := hK.elim_finite_subcover
     (fun x : K ↦ e x ⁻¹' normalCylinder (h x) (r₀ x))
     (fun x ↦ (isOpen_normalCylinder (h x) (r₀ x)).preimage (e x).continuous)
     fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, by
       rw [mem_preimage, hex ⟨x, hx⟩]; exact zero_mem_normalCylinder (hh _) (hr₀ _)⟩
   let U_t : t → Set (EuclideanSpace ℝ (Fin d)) :=
-    fun i ↦ e i.1 ⁻¹' normalCylinder (h i.1) (r₀ i.1)
+    fun i ↦ e i.val ⁻¹' normalCylinder (h i.val) (r₀ i.val)
   obtain ⟨ρ, hρ_sub⟩ := SmoothPartitionOfUnity.exists_isSubordinate
     (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) isClosed_closure U_t
-    (fun i ↦ (isOpen_normalCylinder (h i.1) (r₀ i.1)).preimage (e i.1).continuous)
+    (fun i ↦ (isOpen_normalCylinder (h i.val) (r₀ i.val)).preimage (e i.val).continuous)
     fun x hx ↦ by
       obtain ⟨y, hyt, hyx⟩ := mem_iUnion₂.mp (hcov hx); exact mem_iUnion.mpr ⟨⟨y, hyt⟩, hyx⟩
   have hρ_diff (i : t) : ContDiff ℝ ∞ (ρ i) := (ρ i).contMDiff.contDiff
   have hρ_cpt (i : t) : HasCompactSupport (ρ i) :=
     isCompact_of_isClosed_isBounded (isClosed_tsupport _)
-      (((e i.1).antilipschitzWith.isBounded_preimage (isBounded_normalCylinder _ _)).subset
+      (((e i.val).antilipschitzWith.isBounded_preimage (isBounded_normalCylinder _ _)).subset
         (hρ_sub i))
   choose M hM hρM hgM using fun i : t ↦
     ((hρ_diff i).of_le (by simp)).exists_abs_le_and_norm_gradient_le (hρ_cpt i)
-  refine ⟨∑ i : t, hypersurfaceChartTraceL hp hΓ (e i.1) (h i.1) (r₀ i.1) (φ i.1) (heq i.1)
-      (hL i.1) (ρ i) (hρ_diff i) (hM i) (hρM i) (hgM i), fun w f hf hw ↦
+  refine ⟨∑ i : t, hypersurfaceChartTraceL hp hΓ (e i.val) (h i.val) (r₀ i.val) (φ i.val)
+      (heq i.val)
+      (hL i.val) (ρ i) (hρ_diff i) (hM i) (hρM i) (hgM i), fun w f hf hw ↦
     sum_hypersurfaceChartTraceL_ae_eq hp hΓ _ _ _ _ _ _ _ hρ_diff hM hρM hgM hρ_sub
       (fun x hx ↦ by
         have hs := ρ.sum_eq_one (subset_closure hx); rwa [finsum_eq_sum_of_fintype] at hs)
@@ -1002,41 +1007,15 @@ theorem exists_extensionEuclidL {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ∃ E : W1p volume Ω p →L[ℝ] W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin d))) p,
       ∀ u, W1p.restrictL (le_top : Ω ≤ ⊤) (E u) = u := by
-  let hd : 0 < d := hΩ.dim_pos; let g := (euclideanSplitEquiv hd).toAffineIsometryEquiv
-  obtain ⟨L, hLD, hbdd⟩ := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
-  obtain ⟨ext', hext, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p)
-    (Ω := splitOpens hd Ω) hLD hbdd
-  let pullL := W1p.compAffineIsometryEquivL (p := p) g.symm (splitOpens_eq_preimage hd Ω)
-  have htop : ((⊤ : Opens (EuclideanSpace ℝ (Fin d))) : Set _) =
-      g ⁻¹' ((⊤ : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) : Set _) := by simp
-  let pushL := W1p.compAffineIsometryEquivL (p := p) g htop
-  refine ⟨pushL.comp (ext'.comp pullL), fun u ↦ ?_⟩
-  have hres : W1p.restrictL le_top (ext' (pullL u)) = pullL u :=
-    DFunLike.congr_fun hext (pullL u)
-  have hmp : MeasurePreserving g (volume.restrict (Ω : Set _))
-      (volume.restrict (splitOpens hd Ω : Set _)) := by
-    have h1 := g.measurePreserving.restrict_preimage (splitOpens hd Ω).isOpen.measurableSet
-    have hpre : g ⁻¹' (splitOpens hd Ω : Set _) = (Ω : Set _) := by
-      rw [splitOpens_eq_preimage hd Ω]; ext x
-      simp only [Set.mem_preimage]; exact (g.symm_apply_apply x).symm ▸ Iff.rfl
-    rwa [hpre] at h1
-  refine W1p.ext_value (Lp.ext ?_)
-  have hle_univ : volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))) ≤
-      volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin d))) : Set _) := by
-    rw [Opens.coe_top, Measure.restrict_univ]; exact Measure.restrict_le_self
-  have hpush := (W1p.value_compAffineIsometryEquivL_ae g htop (ext' (pullL u))).filter_mono
-    (ae_mono hle_univ)
-  have hval_res : W1p.value (ext' (pullL u)) =ᵐ[volume.restrict (splitOpens hd Ω : Set _)]
-      W1p.value (pullL u) :=
-    (W1p.value_restrictL_ae (le_top : splitOpens hd Ω ≤ ⊤) (ext' (pullL u))).symm.trans
-      (Filter.EventuallyEq.of_eq (congrArg (fun v ↦ (W1p.value v : _ → ℝ)) hres))
-  filter_upwards [W1p.value_restrictL_ae (le_top : Ω ≤ ⊤) (pushL (ext' (pullL u))),
-    hpush, hmp.quasiMeasurePreserving.ae hval_res,
-    hmp.quasiMeasurePreserving.ae
-      (W1p.value_compAffineIsometryEquivL_ae g.symm (splitOpens_eq_preimage hd Ω) u)]
-    with x hx1 hx2 hx3 hx4
-  change W1p.value (W1p.restrictL le_top (pushL (ext' (pullL u)))) x = W1p.value u x
-  rw [hx1, hx2, hx3, hx4, g.symm_apply_apply]
+  have hd : 0 < d := hΩ.dim_pos
+  obtain ⟨_, hLD, _⟩ := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
+  have hdom : (Ω : Set (EuclideanSpace ℝ (Fin d))).IsLipschitzDomain
+      (EuclideanSpace ℝ (Fin (d - 1))) :=
+    (Set.isLipschitzDomain_image_iff (euclideanSplitEquiv hd).toAffineIsometryEquiv).mp
+      hLD.isLipschitzDomain
+  obtain ⟨E, hE, _⟩ := W1p.exists_extensionL_of_isLipschitzDomain (p := p) (mu := volume) hdom
+    (isBoundedLipschitzDomain_iff.mp hΩ).1
+  exact ⟨E, fun u ↦ DFunLike.congr_fun hE u⟩
 
 private lemma exists_frontierTraceEuclidLpL (hp : p ≠ (∞ : ℝ≥0∞))
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
@@ -1214,11 +1193,11 @@ theorem hypersurfaceTraceEuclidL_ae_eq_of_continuousOn (hp : p ≠ (∞ : ℝ≥
       (μHE[d - 1] : Measure F).restrict (Γ ∩ (Ω : Set F))] f := by
     have := Ω.isOpen.locallyCompactSpace
     let KΩ := CompactExhaustion.choice Ω; let C : ℕ → Set F := fun n ↦ ((↑) : Ω → F) '' KΩ n
-    have hC_comp (n : ℕ) : IsCompact (C n) := (KΩ.isCompact n).image continuous_subtype_val
+    have hC_comp (n : ℕ) : IsCompact (C n) := (KΩ.isCompact n).image continuous_subtypeVal
     have hC_sub (n : ℕ) : C n ⊆ (Ω : Set F) := Subtype.coe_image_subset _ _
     have hC_union : (⋃ n : ℕ, C n) = (Ω : Set F) := by
       ext x; constructor
-      · rintro ⟨_, ⟨n, rfl⟩, y, _, rfl⟩; exact y.2
+      · rintro ⟨_, ⟨n, rfl⟩, y, _, rfl⟩; exact y.property
       · intro hx; obtain ⟨n, hn⟩ := mem_iUnion.mp (KΩ.iUnion_eq ▸ mem_univ (⟨x, hx⟩ : Ω))
         exact mem_iUnion.mpr ⟨n, ⟨x, hx⟩, hn, rfl⟩
     have h_piece (n : ℕ) : hypersurfaceTraceTopEuclidL hp hΓ hΓb w =ᵐ[

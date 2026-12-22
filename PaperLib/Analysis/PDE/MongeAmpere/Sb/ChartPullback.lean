@@ -213,7 +213,7 @@ theorem continuousOn_u1Fun {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace �
         (u.iteratedFDeriv 1 y) :=
     (continuousMultilinearCurryFin1 ℝ (EuclideanSpace ℝ (Fin (m + 1))) ℝ).continuous.comp
       (u.iteratedFDeriv 1).continuous
-  exact hcont.congr fun y ↦ (u1Fun_of_mem_closure u y.2).symm
+  exact hcont.congr fun y ↦ (u1Fun_of_mem_closure u y.property).symm
 
 theorem continuousOn_u2Fun {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
     (u : DomainCkHolderSpace 2 α U ℝ) :
@@ -224,7 +224,7 @@ theorem continuousOn_u2Fun {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace �
         (u.iteratedFDeriv 2 y) :=
     (TauCeti.continuousMultilinearCurryFin2 ℝ (EuclideanSpace ℝ (Fin (m + 1))) ℝ).continuous.comp
       (u.iteratedFDeriv 2).continuous
-  exact hcont.congr fun y ↦ (u2Fun_of_mem_closure u y.2).symm
+  exact hcont.congr fun y ↦ (u2Fun_of_mem_closure u y.property).symm
 
 /-- On `closure U`, `u.toAmbientFun x` coincides with `(u.iteratedFDeriv 0 ⟨x, hx⟩).curry0`. -/
 theorem toAmbientFun_eq_curry0 {m k : ℕ} {α : ℝ≥0}
@@ -246,7 +246,7 @@ theorem toAmbientFun_eq_curry0 {m k : ℕ} {α : ℝ≥0}
           (u.iteratedFDeriv 0 w).curry0 :=
         (continuousMultilinearCurryFin0 ℝ (EuclideanSpace ℝ (Fin (m + 1))) ℝ).continuous.comp
           (u.iteratedFDeriv 0).continuous
-      exact hc.congr fun w ↦ by simp [w.2]
+      exact hc.congr fun w ↦ by simp [w.property]
     · simp only [subset_closure hz.2, ↓reduceDIte]
       have h0 : u.iteratedFDeriv 0 ⟨z, subset_closure hz.2⟩ =
           iteratedFDeriv ℝ 0 u.toAmbientFun z := by

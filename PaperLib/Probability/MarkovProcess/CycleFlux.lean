@@ -39,6 +39,12 @@ distributions, irreducible generator positivity, macroscopic scaling limits, and
 * `Matrix.cycleFlux_smul`, `Matrix.tendsto_cycleFlux_div_of_tendsto`.
 * `Matrix.asymCycleGeneratorFinThree`, `Matrix.witness_asymCycleGeneratorFinThree`,
   `Matrix.witness_reducible_zero_fin_two`.
+
+## References
+
+* Yong Chen, Wu-Jun Gao, Lu-Yao Qiao, Ying Sheng, *The limit of mesoscopic one-way fluxes in a
+  nonequilibrium chemical reaction with complex mechanism*, arXiv:2111.07497 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,7 +60,7 @@ variable {α : Type*}
 
 theorem mem_toFinset [DecidableEq α] {x : α} {c : Cycle α} :
     x ∈ c.toFinset ↔ x ∈ c := by
-  induction c using Quotient.inductionOn' with | h l => simp [mk''_eq_coe]
+  induction c using Quotient.inductionOn with | h l => simp [mk''_eq_coe]
 
 attribute [local simp] mem_toFinset
 
@@ -100,7 +106,7 @@ theorem IsSimpleCycle.nonempty_toFinset [DecidableEq α] {c : Cycle α} (hc : c.
 /-- For any nodup cycle `c`, the cardinality of `c.toFinset` equals `c.length`. -/
 theorem card_toFinset_eq_length [DecidableEq α] {c : Cycle α} (hc : c.Nodup) :
     c.toFinset.card = c.length := by
-  induction c using Quotient.inductionOn' with | h l =>
+  induction c using Quotient.inductionOn with | h l =>
   simp only [mk''_eq_coe, nodup_coe_iff, coe_toFinset, length_coe] at hc ⊢
   exact List.toFinset_card_of_nodup hc
 
@@ -120,7 +126,7 @@ theorem edgeCycle_def (l : List α) : (l : Cycle α).edgeCycle = ↑(l.zip (l.ro
   rw [edgeCycle_def, List.rotate_cons_succ, List.rotate_zero]
 
 @[simp, grind =] theorem length_edgeCycle (c : Cycle α) : c.edgeCycle.length = c.length := by
-  induction c using Quotient.inductionOn' with | h l => simp [mk''_eq_coe, edgeCycle_def]
+  induction c using Quotient.inductionOn with | h l => simp [mk''_eq_coe, edgeCycle_def]
 
 /-- Predicate expressing that `c` traverses the directed edge `(x, y)`. -/
 def hasDirectedEdge (c : Cycle α) (x y : α) : Prop := (x, y) ∈ c.edgeCycle
@@ -139,12 +145,13 @@ instance decidableHasDirectedEdge [DecidableEq α] (c : Cycle α) (x y : α) :
 /-- Finite type of simple directed cycles traversing a directed edge `(x, y)`. -/
 instance fintypeSimpleDirectedEdgeCycle [Fintype α] [DecidableEq α] (x y : α) :
     Fintype {c : Cycle α // c.IsSimpleCycle ∧ c.hasDirectedEdge x y} :=
-  Fintype.ofEquiv {c : {c : Cycle α // c.IsSimpleCycle} // c.1.hasDirectedEdge x y}
-    ⟨fun c ↦ ⟨c.1.1, c.1.2, c.2⟩, fun c ↦ ⟨⟨c.1, c.2.1⟩, c.2.2⟩,
+  Fintype.ofEquiv {c : {c : Cycle α // c.IsSimpleCycle} // c.val.hasDirectedEdge x y}
+    ⟨fun c ↦ ⟨c.val.val, c.val.property, c.property⟩,
+      fun c ↦ ⟨⟨c.val, c.property.1⟩, c.property.2⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma list_zip_rotate_one_eq_map_next [DecidableEq α] {l : List α} (hl : l.Nodup) :
-    l.zip (l.rotate 1) = l.attach.map (fun u ↦ (u.1, l.next u.1 u.2)) := by
+    l.zip (l.rotate 1) = l.attach.map (fun u ↦ (u.val, l.next u.val u.property)) := by
   refine List.ext_getElem (by simp) fun i hi1 _ ↦ ?_
   have hi : i < l.length := by simpa using hi1
   simp only [List.getElem_zip, List.getElem_rotate, List.getElem_map, List.getElem_attach]
@@ -153,7 +160,7 @@ private lemma list_zip_rotate_one_eq_map_next [DecidableEq α] {l : List α} (hl
 /-- For a nodup cycle `c`, `(x, y)` is a directed edge of `c` iff `x ∈ c` and `c.next = y`. -/
 theorem hasDirectedEdge_iff_next [DecidableEq α] {c : Cycle α} (hc : c.Nodup) {x y : α} :
     c.hasDirectedEdge x y ↔ ∃ hx : x ∈ c, c.next hc x hx = y := by
-  induction c using Quotient.inductionOn' with | h l =>
+  induction c using Quotient.inductionOn with | h l =>
   simp only [mk''_eq_coe] at hc ⊢; have hl : l.Nodup := nodup_coe_iff.mp hc
   rw [hasDirectedEdge_iff, edgeCycle_def, mem_coe_iff, list_zip_rotate_one_eq_map_next hl]
   simp only [List.mem_map, List.mem_attach, true_and, Subtype.exists, Prod.mk.injEq]
@@ -162,7 +169,7 @@ theorem hasDirectedEdge_iff_next [DecidableEq α] {c : Cycle α} (hc : c.Nodup) 
 /-- In a simple directed cycle, the successor of any vertex differs from the vertex itself. -/
 theorem next_ne_self_of_isSimpleCycle [DecidableEq α] {c : Cycle α} (hc : c.IsSimpleCycle)
     {x : α} (hx : x ∈ c) : c.next hc.nodup x hx ≠ x := by
-  induction c using Quotient.inductionOn' with | h l =>
+  induction c using Quotient.inductionOn with | h l =>
   simp only [mk''_eq_coe] at hc hx ⊢
   have hl : l.Nodup := hc.nodup; have hlen : 2 ≤ l.length := hc.two_le_length
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (mem_coe_iff.mp hx)
@@ -216,7 +223,7 @@ theorem cycleEdgeProd_two [CommRing R] (Q : Matrix S S R) (a b : S) :
 
 @[simp, grind =] theorem cycleEdgeProd_smul [CommRing R] (r : R) (Q : Matrix S S R) (c : Cycle S) :
     (r • Q).cycleEdgeProd c = r ^ c.length * Q.cycleEdgeProd c := by
-  induction c using Quotient.inductionOn' with | h l =>
+  induction c using Quotient.inductionOn with | h l =>
   simp only [Cycle.mk''_eq_coe, cycleEdgeProd_def, Cycle.edgeCycle_def, Cycle.coe_toMultiset,
     Cycle.length_coe, Multiset.map_coe, Multiset.prod_coe, Matrix.smul_apply, smul_eq_mul]
   rw [← show (l.zip (l.rotate 1)).length = l.length by simp]
@@ -224,29 +231,30 @@ theorem cycleEdgeProd_two [CommRing R] (Q : Matrix S S R) (a b : S) :
   | nil => simp
   | cons _ _ ih => simp only [List.map_cons, List.prod_cons, List.length_cons, pow_succ', ih]; ring
 
-/-- For a nodup cycle `c`, `Q.cycleEdgeProd c` equals `∏ u : c.toFinset, Q u.1 (c.next hc u.1 _)`.
--/
+/-- For a nodup cycle `c`, `Q.cycleEdgeProd c` equals
+`∏ u : c.toFinset, Q u.val (c.next hc u.val _)`. -/
 theorem cycleEdgeProd_eq_prod_next [DecidableEq S] [CommRing R] (Q : Matrix S S R)
     {c : Cycle S} (hc : c.Nodup) :
-    Q.cycleEdgeProd c = ∏ u : c.toFinset, Q u.1 (c.next hc u.1 (Cycle.mem_toFinset.mp u.2)) := by
-  induction c using Quotient.inductionOn' with | h l =>
+    Q.cycleEdgeProd c =
+      ∏ u : c.toFinset, Q u.val (c.next hc u.val (Cycle.mem_toFinset.mp u.property)) := by
+  induction c using Quotient.inductionOn with | h l =>
   simp only [Cycle.mk''_eq_coe] at hc ⊢; have hl : l.Nodup := Cycle.nodup_coe_iff.mp hc
   let f : S → R := fun u ↦ if hu : u ∈ l then Q u (l.next u hu) else 1
-  have hmap : (l.attach.map fun u ↦ Q u.1 (l.next u.1 u.2)) = l.map f := by
+  have hmap : (l.attach.map fun u ↦ Q u.val (l.next u.val u.property)) = l.map f := by
     refine List.ext_getElem (by simp) fun i hi1 _ ↦ ?_
     have hi : i < l.length := by simpa using hi1
     simp [f, List.getElem_mem hi]
   rw [cycleEdgeProd_def, Cycle.edgeCycle_def, Cycle.coe_toMultiset,
     Cycle.list_zip_rotate_one_eq_map_next hl]
   simp only [Multiset.map_coe, Multiset.prod_coe, List.map_map, Function.comp_def]
-  change (l.attach.map fun u ↦ Q u.1 (l.next u.1 u.2)).prod = _
+  change (l.attach.map fun u ↦ Q u.val (l.next u.val u.property)).prod = _
   have hval : (l : Multiset S) = l.toFinset.val := by
     rw [List.toFinset_val, List.dedup_eq_self.mpr hl]
   rw [hmap, ← Multiset.prod_coe, ← Multiset.map_coe, hval, ← Finset.prod_eq_multiset_prod,
     ← Finset.prod_coe_sort l.toFinset]
   refine Fintype.prod_equiv (Equiv.subtypeEquivRight fun u ↦ by
     simp only [Cycle.mk''_eq_coe, Cycle.coe_toFinset]) _ _ fun u ↦ ?_
-  have hu : u.1 ∈ l := List.mem_toFinset.mp u.2
+  have hu : u.val ∈ l := List.mem_toFinset.mp u.property
   simp [f, hu]; rfl
 
 variable [Fintype S] [DecidableEq S]
@@ -267,7 +275,8 @@ theorem complPrincipalMinor_def [CommRing R] (Q : Matrix S S R) (H : Finset S) :
 
 @[simp, grind =] theorem complPrincipalMinor_univ [CommRing R] (Q : Matrix S S R) :
     Q.complPrincipalMinor Finset.univ = 1 := by
-  have : IsEmpty {j : S // j ∉ (Finset.univ : Finset S)} := ⟨fun x ↦ x.2 (Finset.mem_univ x.1)⟩
+  have : IsEmpty {j : S // j ∉ (Finset.univ : Finset S)} :=
+    ⟨fun x ↦ x.property (Finset.mem_univ x.val)⟩
   exact Matrix.det_isEmpty
 
 @[simp, grind =] theorem complPrincipalMinor_smul [CommRing R] (r : R) (Q : Matrix S S R)
@@ -383,15 +392,15 @@ theorem mk_eq_contractRoot_iff {H : Finset V} (hH : H.Nonempty) (v : V) :
 noncomputable def contractSetEquivCompl (H : Finset V) (hH : H.Nonempty) :
     {v : V // v ∉ H} ≃ {x : Quotient (contractSetSetoid H) // x ≠ contractRoot H hH} :=
   Equiv.ofBijective
-    (fun v ↦ ⟨Quotient.mk (contractSetSetoid H) v.1,
-      fun h ↦ v.2 ((mk_eq_contractRoot_iff hH v.1).mp h)⟩)
-    ⟨fun _ v₂ h ↦ Subtype.ext ((mk_eq_mk_of_notMem v₂.2).mp (congrArg Subtype.val h)), by
+    (fun v ↦ ⟨Quotient.mk (contractSetSetoid H) v.val,
+      fun h ↦ v.property ((mk_eq_contractRoot_iff hH v.val).mp h)⟩)
+    ⟨fun _ v₂ h ↦ Subtype.ext ((mk_eq_mk_of_notMem v₂.property).mp (congrArg Subtype.val h)), by
       rintro ⟨x, hx⟩; induction x using Quotient.inductionOn with | _ v
       exact ⟨⟨v, fun h ↦ hx ((mk_eq_contractRoot_iff hH v).mpr h)⟩, rfl⟩⟩
 
 @[simp] theorem contractSetEquivCompl_apply_coe (H : Finset V) (hH : H.Nonempty)
     (v : {v : V // v ∉ H}) :
-    (contractSetEquivCompl H hH v).1 = Quotient.mk (contractSetSetoid H) v.1 := rfl
+    (contractSetEquivCompl H hH v).val = Quotient.mk (contractSetSetoid H) v.val := rfl
 
 end ContractSet
 end DirectedMultigraph
@@ -403,40 +412,42 @@ variable {S : Type*}
 
 /-- Complete loopless directed multigraph on `S` whose edges are off-diagonal pairs `(u, v)`. -/
 def offDiagMultigraph (S : Type*) : DirectedMultigraph S {p : S × S // p.1 ≠ p.2} where
-  src e := e.1.1
-  tgt e := e.1.2
+  src e := e.val.1
+  tgt e := e.val.2
 
 @[simp, grind =] theorem offDiagMultigraph_src (e : {p : S × S // p.1 ≠ p.2}) :
-    (offDiagMultigraph S).src e = e.1.1 := rfl
+    (offDiagMultigraph S).src e = e.val.1 := rfl
 
 @[simp, grind =] theorem offDiagMultigraph_tgt (e : {p : S × S // p.1 ≠ p.2}) :
-    (offDiagMultigraph S).tgt e = e.1.2 := rfl
+    (offDiagMultigraph S).tgt e = e.val.2 := rfl
 
 /-- The complete off-diagonal directed multigraph is loopless. -/
-theorem isLoopless_offDiagMultigraph (S : Type*) : (offDiagMultigraph S).IsLoopless := fun e ↦ e.2
+theorem isLoopless_offDiagMultigraph (S : Type*) :
+    (offDiagMultigraph S).IsLoopless := fun e ↦ e.property
 
 /-- Outgoing Laplacian of `Matrix.offDiagMultigraph S` weighted by off-diagonal entries of a
 zero-row-sum matrix `Q` equals `-Q`. -/
 theorem outLaplacianMatrix_offDiagMultigraph_eq_neg {R : Type*} [Fintype S] [DecidableEq S]
     [CommRing R] {Q : Matrix S S R} (hrow : ∀ i : S, ∑ j : S, Q i j = 0) :
-    (offDiagMultigraph S).outLaplacianMatrix (fun e ↦ Q e.1.1 e.1.2) = -Q := by
+    (offDiagMultigraph S).outLaplacianMatrix (fun e ↦ Q e.val.1 e.val.2) = -Q := by
   classical
-  let G := offDiagMultigraph S; let w : {p : S × S // p.1 ≠ p.2} → R := fun e ↦ Q e.1.1 e.1.2
+  let G := offDiagMultigraph S
+  let w : {p : S × S // p.1 ≠ p.2} → R := fun e ↦ Q e.val.1 e.val.2
   ext u v; rw [DirectedMultigraph.outLaplacianMatrix_apply, Matrix.neg_apply]
   have hout : (∑ e ∈ G.outEdges u, w e) = ∑ j ∈ Finset.univ.erase u, Q u j :=
-    Finset.sum_bij (fun e _ ↦ e.1.2)
+    Finset.sum_bij (fun e _ ↦ e.val.2)
       (fun e he ↦ Finset.mem_erase.mpr
-        ⟨by rw [← (G.mem_outEdges u e).mp he]; exact e.2.symm, Finset.mem_univ _⟩)
+        ⟨by rw [← (G.mem_outEdges u e).mp he]; exact e.property.symm, Finset.mem_univ _⟩)
       (fun e₁ he₁ e₂ he₂ heq ↦ Subtype.ext (Prod.ext
         (((G.mem_outEdges u e₁).mp he₁).trans ((G.mem_outEdges u e₂).mp he₂).symm) heq))
       (fun j hj ↦ ⟨⟨(u, j), (Finset.mem_erase.mp hj).1.symm⟩, (G.mem_outEdges u _).mpr rfl, rfl⟩)
-      (fun e he ↦ by have hs : e.1.1 = u := (G.mem_outEdges u e).mp he; simp [w, hs])
+      (fun e he ↦ by have hs : e.val.1 = u := (G.mem_outEdges u e).mp he; simp [w, hs])
   by_cases huv : u = v
   · subst huv
     have hedge : (∑ e ∈ (G.outEdges u).filter (fun e ↦ G.tgt e = u), w e) = 0 :=
       Finset.sum_eq_zero fun e he ↦ absurd
         (((G.mem_outEdges u e).mp (Finset.mem_filter.mp he).1).trans
-          (Finset.mem_filter.mp he).2.symm) e.2
+          (Finset.mem_filter.mp he).2.symm) e.property
     have hsum : Q u u + ∑ j ∈ Finset.univ.erase u, Q u j = 0 := by
       rw [Finset.add_sum_erase _ _ (Finset.mem_univ u)]; exact hrow u
     rw [ite_eq_left rfl, hout, hedge, sub_zero]; exact eq_neg_of_add_eq_zero_right hsum
@@ -520,12 +531,12 @@ variable {S : Type*}
 
 /-- An `H`-rooted spanning acyclic forest choice `φ : {v : S // v ∉ H} → S`. -/
 def IsForestChoice (H : Finset S) (φ : {v : S // v ∉ H} → S) : Prop :=
-  (∀ v, φ v ≠ v.1) ∧ ∀ v : {v : S // v ∉ H},
-    ∃ h ∈ H, Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, φ ⟨x, hx⟩ = y) v.1 h
+  (∀ v, φ v ≠ v.val) ∧ ∀ v : {v : S // v ∉ H},
+    ∃ h ∈ H, Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, φ ⟨x, hx⟩ = y) v.val h
 
 theorem isForestChoice_def (H : Finset S) (φ : {v : S // v ∉ H} → S) :
-    IsForestChoice H φ ↔ (∀ v, φ v ≠ v.1) ∧ ∀ v : {v : S // v ∉ H},
-      ∃ h ∈ H, Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, φ ⟨x, hx⟩ = y) v.1 h := Iff.rfl
+    IsForestChoice H φ ↔ (∀ v, φ v ≠ v.val) ∧ ∀ v : {v : S // v ∉ H},
+      ∃ h ∈ H, Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, φ ⟨x, hx⟩ = y) v.val h := Iff.rfl
 
 section ForestStep
 variable [DecidableEq S]
@@ -554,12 +565,12 @@ private lemma reflTransGen_forestStep_iterate (H : Finset S) (φ : {v : S // v �
 /-- Characterization of `Matrix.IsForestChoice` via iterates of `forestStep` reaching `H`. -/
 theorem isForestChoice_iff_exists_iterate (H : Finset S) (φ : {v : S // v ∉ H} → S) :
     IsForestChoice H φ ↔
-      (∀ v, φ v ≠ v.1) ∧ ∀ v : {v : S // v ∉ H}, ∃ n : ℕ, (forestStep H φ)^[n] v.1 ∈ H := by
+      (∀ v, φ v ≠ v.val) ∧ ∀ v : {v : S // v ∉ H}, ∃ n : ℕ, (forestStep H φ)^[n] v.val ∈ H := by
   refine and_congr Iff.rfl (forall_congr' fun v ↦ ⟨?_, fun ⟨n, hn⟩ ↦
-    ⟨(forestStep H φ)^[n] v.1, hn, reflTransGen_forestStep_iterate H φ n v.1⟩⟩)
+    ⟨(forestStep H φ)^[n] v.val, hn, reflTransGen_forestStep_iterate H φ n v.val⟩⟩)
   rintro ⟨h, hh, hreach⟩
   suffices key : ∀ a : S, Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, φ ⟨x, hx⟩ = y) a h →
-      ∃ n : ℕ, (forestStep H φ)^[n] a ∈ H from key v.1 hreach
+      ∃ n : ℕ, (forestStep H φ)^[n] a ∈ H from key v.val hreach
   intro a ha; induction ha using Relation.ReflTransGen.head_induction_on with
   | refl => exact ⟨0, hh⟩
   | @head c d hcd _ ih =>
@@ -596,42 +607,45 @@ private noncomputable def contractedAcyclicEquivForestChoice (H : Finset S) (hH 
   let q : S → Quotient (DirectedMultigraph.contractSetSetoid H) :=
     Quotient.mk (DirectedMultigraph.contractSetSetoid H)
   refine
-    { toFun := fun ⟨ψ, hψ⟩ ↦ ⟨fun v ↦ (ψ (eV v)).1.2, fun v ↦ ?_, fun v ↦ ?_⟩
+    { toFun := fun ⟨ψ, hψ⟩ ↦ ⟨fun v ↦ (ψ (eV v)).val.2, fun v ↦ ?_, fun v ↦ ?_⟩
       invFun := fun ⟨φ, hφ⟩ ↦
-        ⟨fun x ↦ ⟨((eV.symm x).1, φ (eV.symm x)), (hφ.1 _).symm⟩, fun x ↦ ?_, fun x ↦ ?_⟩
+        ⟨fun x ↦ ⟨((eV.symm x).val, φ (eV.symm x)), (hφ.1 _).symm⟩, fun x ↦ ?_, fun x ↦ ?_⟩
       left_inv := fun ⟨ψ, hψ⟩ ↦ Subtype.ext <| funext fun x ↦ ?_
       right_inv := fun ⟨φ, hφ⟩ ↦ Subtype.ext <| funext fun v ↦ by simp [eV.symm_apply_apply v] }
-  · have heq : (ψ (eV v)).1.1 = v.1 := (DirectedMultigraph.mk_eq_mk_of_notMem v.2).mp (hψ.1 (eV v))
-    exact fun h ↦ (ψ (eV v)).2 (heq.trans h.symm)
+  · have heq : (ψ (eV v)).val.1 = v.val :=
+      (DirectedMultigraph.mk_eq_mk_of_notMem v.property).mp (hψ.1 (eV v))
+    exact fun h ↦ (ψ (eV v)).property (heq.trans h.symm)
   · have key : ∀ a, Relation.ReflTransGen (fun x y ↦ ∃ hx : x ≠ root, GH.tgt (ψ ⟨x, hx⟩) = y) a
         root → ∀ u, u ∉ H → q u = a → ∃ h ∈ H,
-          Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, (ψ (eV ⟨x, hx⟩)).1.2 = y) u h := by
+          Relation.ReflTransGen (fun x y ↦ ∃ hx : x ∉ H, (ψ (eV ⟨x, hx⟩)).val.2 = y) u h := by
       intro a ha; induction ha using Relation.ReflTransGen.head_induction_on with
       | refl =>
         exact fun u hu hq ↦ absurd ((DirectedMultigraph.mk_eq_contractRoot_iff hH u).mp hq) hu
       | @head a b hab _ ih =>
         intro u hu hq; obtain ⟨ha', htgt⟩ := hab
-        have hqy : q (ψ (eV ⟨u, hu⟩)).1.2 = b := by
+        have hqy : q (ψ (eV ⟨u, hu⟩)).val.2 = b := by
           rw [← htgt, ← (show eV ⟨u, hu⟩ = ⟨a, ha'⟩ from Subtype.ext hq)]; rfl
-        by_cases hy : (ψ (eV ⟨u, hu⟩)).1.2 ∈ H
+        by_cases hy : (ψ (eV ⟨u, hu⟩)).val.2 ∈ H
         · exact ⟨_, hy, Relation.ReflTransGen.single ⟨hu, rfl⟩⟩
         · obtain ⟨h, hh, hrec⟩ := ih _ hy hqy
           exact ⟨h, hh, Relation.ReflTransGen.head ⟨hu, rfl⟩ hrec⟩
-    exact key (eV v).1 (hψ.2 (eV v)) v.1 v.2 rfl
+    exact key (eV v).val (hψ.2 (eV v)) v.val v.property rfl
   · exact congrArg Subtype.val (eV.apply_symm_apply x)
   · obtain ⟨v, rfl⟩ := eV.surjective x; obtain ⟨h, hh, hrec⟩ := hφ.2 v
     have key : ∀ {a : S}, Relation.ReflTransGen (fun u w ↦ ∃ hu : u ∉ H, φ ⟨u, hu⟩ = w) a h →
         Relation.ReflTransGen (fun y z ↦ ∃ hy : y ≠ root,
-          GH.tgt ⟨((eV.symm ⟨y, hy⟩).1, φ (eV.symm ⟨y, hy⟩)), (hφ.1 _).symm⟩ = z) (q a) root := by
+          GH.tgt ⟨((eV.symm ⟨y, hy⟩).val, φ (eV.symm ⟨y, hy⟩)), (hφ.1 _).symm⟩ = z)
+            (q a) root := by
       intro a hab; induction hab using Relation.ReflTransGen.head_induction_on with
       | refl => dsimp only [q]; rw [(DirectedMultigraph.mk_eq_contractRoot_iff hH h).mpr hh]
       | @head a c hac _ ih =>
-        obtain ⟨ha, rfl⟩ := hac; have ha_ne : q a ≠ root := (eV ⟨a, ha⟩).2
+        obtain ⟨ha, rfl⟩ := hac; have ha_ne : q a ≠ root := (eV ⟨a, ha⟩).property
         refine Relation.ReflTransGen.head ⟨ha_ne, ?_⟩ ih
         exact congrArg (fun u ↦ q (φ u)) (eV.symm_apply_apply ⟨a, ha⟩)
     exact key hrec
   · obtain ⟨v, rfl⟩ := eV.surjective x
-    have heq1 : (ψ (eV v)).1.1 = v.1 := (DirectedMultigraph.mk_eq_mk_of_notMem v.2).mp (hψ.1 (eV v))
+    have heq1 : (ψ (eV v)).val.1 = v.val :=
+      (DirectedMultigraph.mk_eq_mk_of_notMem v.property).mp (hψ.1 (eV v))
     exact Subtype.ext (Prod.ext (by simp [eV.symm_apply_apply v, heq1])
       (by simp [eV.symm_apply_apply v]))
 
@@ -642,26 +656,27 @@ theorem neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice {R : Type*} [C
     {Q : Matrix S S R} (hrow : ∀ i : S, ∑ j : S, Q i j = 0) {H : Finset S} (hH : H.Nonempty) :
     (-1 : R) ^ (Fintype.card S - H.card) * Q.complPrincipalMinor H =
       ∑ φ ∈ @Finset.filter _ (IsForestChoice H) (Classical.decPred _) Finset.univ,
-        ∏ v : {v : S // v ∉ H}, Q v.1 (φ v) := by
+        ∏ v : {v : S // v ∉ H}, Q v.val (φ v) := by
   classical
-  let G := offDiagMultigraph S; let w : {p : S × S // p.1 ≠ p.2} → R := fun e ↦ Q e.1.1 e.1.2
+  let G := offDiagMultigraph S
+  let w : {p : S × S // p.1 ≠ p.2} → R := fun e ↦ Q e.val.1 e.val.2
   let GH := G.contractSet H; let root := DirectedMultigraph.contractRoot H hH
   let eV := DirectedMultigraph.contractSetEquivCompl H hH
   have hsub : ((GH.outLaplacianMatrix w).submatrix Subtype.val Subtype.val).submatrix eV eV =
       -(Q.submatrix Subtype.val Subtype.val) := by
     ext u v; simp only [Matrix.submatrix_apply, Matrix.neg_apply, eV,
       DirectedMultigraph.contractSetEquivCompl_apply_coe]
-    have hmk_out : GH.outEdges (Quotient.mk (DirectedMultigraph.contractSetSetoid H) u.1) =
-        G.outEdges u.1 := by
+    have hmk_out : GH.outEdges (Quotient.mk (DirectedMultigraph.contractSetSetoid H) u.val) =
+        G.outEdges u.val := by
       ext e; simp only [DirectedMultigraph.mem_outEdges, DirectedMultigraph.contractSet_src,
-        DirectedMultigraph.mk_eq_mk_of_notMem u.2, GH, G]
-    have hfilt : (G.outEdges u.1).filter (fun e ↦ GH.tgt e =
-          Quotient.mk (DirectedMultigraph.contractSetSetoid H) v.1) =
-        (G.outEdges u.1).filter (fun e ↦ G.tgt e = v.1) := by
+        DirectedMultigraph.mk_eq_mk_of_notMem u.property, GH, G]
+    have hfilt : (G.outEdges u.val).filter (fun e ↦ GH.tgt e =
+          Quotient.mk (DirectedMultigraph.contractSetSetoid H) v.val) =
+        (G.outEdges u.val).filter (fun e ↦ G.tgt e = v.val) := by
       ext e; simp only [Finset.mem_filter, DirectedMultigraph.mem_outEdges,
-        DirectedMultigraph.contractSet_tgt, DirectedMultigraph.mk_eq_mk_of_notMem v.2, GH, G]
+        DirectedMultigraph.contractSet_tgt, DirectedMultigraph.mk_eq_mk_of_notMem v.property, GH, G]
     rw [DirectedMultigraph.outLaplacianMatrix_apply, hmk_out, hfilt,
-      if_congr (DirectedMultigraph.mk_eq_mk_of_notMem v.2) rfl rfl,
+      if_congr (DirectedMultigraph.mk_eq_mk_of_notMem v.property) rfl rfl,
       ← DirectedMultigraph.outLaplacianMatrix_apply,
       outLaplacianMatrix_offDiagMultigraph_eq_neg hrow]; rfl
   have hdet : (-1 : R) ^ (Fintype.card S - H.card) * Q.complPrincipalMinor H =
@@ -676,20 +691,21 @@ theorem neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice {R : Type*} [C
     (@Finset.filter _ (GH.IsInArborescence root) (Classical.decPred _) Finset.univ)
     (fun _ ↦ by simp) (fun T ↦ ∏ e ∈ T, w e)]
   have hsum1 := Fintype.sum_equiv (GH.inArborescenceEquivAcyclicChoice root).symm
-    (fun ψ ↦ ∏ x, w (ψ.1 x)) (fun T ↦ ∏ e ∈ T.1, w e) fun ψ ↦ by
+    (fun ψ ↦ ∏ x, w (ψ.val x)) (fun T ↦ ∏ e ∈ T.val, w e) fun ψ ↦ by
     rw [DirectedMultigraph.inArborescenceEquivAcyclicChoice_symm_coe]
     exact (Finset.prod_image fun x₁ _ x₂ _ heq ↦
-      Subtype.ext ((ψ.2.1 x₁).symm.trans ((congrArg GH.src heq).trans (ψ.2.1 x₂)))).symm
+      Subtype.ext
+        ((ψ.property.1 x₁).symm.trans ((congrArg GH.src heq).trans (ψ.property.1 x₂)))).symm
   have hsum2 := Fintype.sum_equiv (contractedAcyclicEquivForestChoice H hH)
-    (fun ψ ↦ ∏ x, w (ψ.1 x)) (fun φ ↦ ∏ v : {v : S // v ∉ H}, Q v.1 (φ.1 v)) fun ψ ↦
+    (fun ψ ↦ ∏ x, w (ψ.val x)) (fun φ ↦ ∏ v : {v : S // v ∉ H}, Q v.val (φ.val v)) fun ψ ↦
       (Fintype.prod_equiv eV _ _ fun v ↦ by
-        have heq : (ψ.1 (eV v)).1.1 = v.1 :=
-          (DirectedMultigraph.mk_eq_mk_of_notMem v.2).mp (ψ.2.1 (eV v))
+        have heq : (ψ.val (eV v)).val.1 = v.val :=
+          (DirectedMultigraph.mk_eq_mk_of_notMem v.property).mp (ψ.property.1 (eV v))
         dsimp only [contractedAcyclicEquivForestChoice, w, eV]
-        exact (congrArg (fun a ↦ Q a (ψ.1 (eV v)).1.2) heq).symm).symm
+        exact (congrArg (fun a ↦ Q a (ψ.val (eV v)).val.2) heq).symm).symm
   rw [← hsum1, hsum2, Finset.sum_subtype (p := IsForestChoice H) (F := inferInstance)
     (@Finset.filter _ (IsForestChoice H) (Classical.decPred _) Finset.univ)
-    (fun _ ↦ by simp) (fun φ ↦ ∏ v : {v : S // v ∉ H}, Q v.1 (φ v))]
+    (fun _ ↦ by simp) (fun φ ↦ ∏ v : {v : S // v ∉ H}, Q v.val (φ v))]
 
 /-- For an irreducible generator `Q`, every nonempty `H : Finset S` has strictly positive signed
 complementary minor `0 < (-1) ^ (|S| - |H|) * Q.complPrincipalMinor H`. -/
@@ -700,21 +716,24 @@ theorem neg_one_pow_mul_complPrincipalMinor_pos_of_isIrreducibleGenerator {Q : M
   rw [neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hQ.isMarkovGenerator.row_sum hH]
   have hex := exists_posPathToSet_of_isIrreducibleGenerator hQ hH
   let d : S → ℕ := fun u ↦ Nat.find (hex u)
-  have hstep_ex : ∀ v : {v : S // v ∉ H}, ∃ w : S, v.1 ≠ w ∧ 0 < Q v.1 w ∧ d w < d v.1 := fun v ↦ by
-    have hd_pos : 0 < d v.1 := by
-      rcases Nat.eq_zero_or_pos (d v.1) with h0 | hpos
-      · have hspec : PosPathToSet Q H (d v.1) v.1 := Nat.find_spec (hex v.1); rw [h0] at hspec
-        cases hspec with | zero hv => exact absurd hv v.2
+  have hstep_ex :
+      ∀ v : {v : S // v ∉ H}, ∃ w : S, v.val ≠ w ∧ 0 < Q v.val w ∧ d w < d v.val := fun v ↦ by
+    have hd_pos : 0 < d v.val := by
+      rcases Nat.eq_zero_or_pos (d v.val) with h0 | hpos
+      · have hspec : PosPathToSet Q H (d v.val) v.val := Nat.find_spec (hex v.val)
+        rw [h0] at hspec
+        cases hspec with | zero hv => exact absurd hv v.property
       · exact hpos
     obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hd_pos.ne'
-    have hspec : PosPathToSet Q H (d v.1) v.1 := Nat.find_spec (hex v.1); rw [hm] at hspec
+    have hspec : PosPathToSet Q H (d v.val) v.val := Nat.find_spec (hex v.val)
+    rw [hm] at hspec
     cases hspec with | @step _ _ w hvw hpos hw =>
       exact ⟨w, hvw, hpos, hm ▸ Nat.lt_succ_of_le (Nat.find_le hw)⟩
   let φ₀ : {v : S // v ∉ H} → S := fun v ↦ Classical.choose (hstep_ex v)
   have hφ₀ := fun v ↦ Classical.choose_spec (hstep_ex v)
   have hφ₀_mem : IsForestChoice H φ₀ := by
     rw [isForestChoice_iff_exists_iterate]; refine ⟨fun v ↦ (hφ₀ v).1.symm, fun v ↦ ?_⟩
-    suffices h : ∀ k u, d u ≤ k → ∃ n, (forestStep H φ₀)^[n] u ∈ H from h (d v.1) v.1 le_rfl
+    suffices h : ∀ k u, d u ≤ k → ∃ n, (forestStep H φ₀)^[n] u ∈ H from h (d v.val) v.val le_rfl
     intro k; induction k with
     | zero =>
       intro u hu; have hspec : PosPathToSet Q H (d u) u := Nat.find_spec (hex u)
@@ -725,9 +744,10 @@ theorem neg_one_pow_mul_complPrincipalMinor_pos_of_isIrreducibleGenerator {Q : M
       · have hlt : d (φ₀ ⟨u, huH⟩) < d u := (hφ₀ ⟨u, huH⟩).2.2
         obtain ⟨n, hn⟩ := ih (φ₀ ⟨u, huH⟩) (by omega)
         exact ⟨n + 1, by rwa [Function.iterate_succ_apply, forestStep_of_notMem φ₀ huH]⟩
-  have hprod_pos : 0 < ∏ v : {v : S // v ∉ H}, Q v.1 (φ₀ v) := Finset.prod_pos fun v _ ↦ (hφ₀ v).2.1
+  have hprod_pos : 0 < ∏ v : {v : S // v ∉ H}, Q v.val (φ₀ v) :=
+    Finset.prod_pos fun v _ ↦ (hφ₀ v).2.1
   have hterm_nonneg : ∀ φ ∈ Finset.univ.filter (IsForestChoice H),
-      0 ≤ ∏ v : {v : S // v ∉ H}, Q v.1 (φ v) := fun φ hφ ↦
+      0 ≤ ∏ v : {v : S // v ∉ H}, Q v.val (φ v) := fun φ hφ ↦
     Finset.prod_nonneg fun v _ ↦ hQ.isMarkovGenerator.offDiag ((Finset.mem_filter.mp hφ).2.1 v).symm
   exact lt_of_lt_of_le hprod_pos
     (Finset.single_le_sum hterm_nonneg (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hφ₀_mem⟩))
@@ -774,7 +794,8 @@ singleton complementary principal minors is a left null vector of `Q`. -/
 theorem complPrincipalMinor_singleton_vecMul_eq_zero [Nonempty S] {R : Type*} [CommRing R]
     {Q : Matrix S S R} (hrow : ∀ i : S, ∑ j : S, Q i j = 0) :
     (fun i : S ↦ Q.complPrincipalMinor {i}) ᵥ* Q = 0 := by
-  let G := offDiagMultigraph S; let w : {p : S × S // p.1 ≠ p.2} → R := fun e ↦ Q e.1.1 e.1.2
+  let G := offDiagMultigraph S
+  let w : {p : S × S // p.1 ≠ p.2} → R := fun e ↦ Q e.val.1 e.val.2
   have hL : G.outLaplacianMatrix w = -Q := outLaplacianMatrix_offDiagMultigraph_eq_neg hrow
   have hmul : (-Q).adjugate * (-Q) = 0 := by
     rw [Matrix.adjugate_mul, ← hL, G.det_outLaplacianMatrix_eq_zero w, zero_smul]
@@ -784,11 +805,11 @@ theorem complPrincipalMinor_singleton_vecMul_eq_zero [Nonempty S] {R : Type*} [C
       ← G.det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum w r, hL]
     let e : {x : S // x ≠ r} ≃ {x : S // x ∉ ({r} : Finset S)} :=
       Equiv.subtypeEquivRight fun x ↦ by simp
-    have hsub : ((-Q).submatrix (fun x : {v : S // v ≠ r} ↦ x.1)
-          (fun x : {v : S // v ≠ r} ↦ x.1)) =
+    have hsub : ((-Q).submatrix (fun x : {v : S // v ≠ r} ↦ x.val)
+          (fun x : {v : S // v ≠ r} ↦ x.val)) =
         -(Q.submatrix Subtype.val Subtype.val).submatrix e e := by ext a b; rfl
     have h1 : Fintype.card {x : S // x = r} = 1 :=
-      Fintype.card_eq_one_iff.mpr ⟨⟨r, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+      Fintype.card_eq_one_iff.mpr ⟨⟨r, rfl⟩, fun x ↦ Subtype.ext x.property⟩
     rw [hsub, Matrix.det_neg, Fintype.card_subtype_compl, h1,
       Matrix.det_submatrix_equiv_self e, ← complPrincipalMinor_def]
   obtain ⟨v₀⟩ := ‹Nonempty S›; ext j
@@ -853,7 +874,7 @@ theorem cycleFlux_nonneg_of_isSimpleCycle [Nonempty S] {Q : Matrix S S ℝ}
   have hedge : 0 ≤ Q.cycleEdgeProd c := by
     rw [Q.cycleEdgeProd_eq_prod_next hc.nodup]
     exact Finset.prod_nonneg fun u _ ↦ hQ.isMarkovGenerator.offDiag
-      (Cycle.next_ne_self_of_isSimpleCycle hc (Cycle.mem_toFinset.mp u.2)).symm
+      (Cycle.next_ne_self_of_isSimpleCycle hc (Cycle.mem_toFinset.mp u.property)).symm
   exact div_nonneg (mul_nonneg hedge
     (neg_one_pow_mul_complPrincipalMinor_pos_of_isIrreducibleGenerator hQ
       hc.nonempty_toFinset).le) (neg_one_pow_mul_cycleFluxDenominator_pos hQ).le
@@ -870,16 +891,18 @@ theorem cycleFlux_pos_iff_of_isSimpleCycle [Nonempty S] {Q : Matrix S S ℝ}
   rw [div_pos_iff_of_pos_right hD, mul_pos_iff_of_pos_right hF,
     Q.cycleEdgeProd_eq_prod_next hc.nodup]
   have hnn : ∀ u : c.toFinset,
-      0 ≤ Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2)) := fun u ↦
+      0 ≤ Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property)) := fun u ↦
     hQ.isMarkovGenerator.offDiag
-      (Cycle.next_ne_self_of_isSimpleCycle hc (Cycle.mem_toFinset.mp u.2)).symm
+      (Cycle.next_ne_self_of_isSimpleCycle hc (Cycle.mem_toFinset.mp u.property)).symm
   refine ⟨fun h x y hxy ↦ ?_, fun h ↦ Finset.prod_pos fun u _ ↦
-    h u.1 _ ((Cycle.hasDirectedEdge_iff_next hc.nodup).mpr ⟨Cycle.mem_toFinset.mp u.2, rfl⟩)⟩
+    h u.val _
+      ((Cycle.hasDirectedEdge_iff_next hc.nodup).mpr ⟨Cycle.mem_toFinset.mp u.property, rfl⟩)⟩
   obtain ⟨hx, rfl⟩ := (Cycle.hasDirectedEdge_iff_next hc.nodup).mp hxy
   by_contra h0; push Not at h0
   have hu0 : Q x (c.next hc.nodup x hx) = 0 :=
     le_antisymm h0 (hnn ⟨x, Cycle.mem_toFinset.mpr hx⟩)
-  have hp0 : (∏ u : c.toFinset, Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2))) = 0 :=
+  have hp0 :
+      (∏ u : c.toFinset, Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property))) = 0 :=
     Finset.prod_eq_zero (Finset.mem_univ ⟨x, Cycle.mem_toFinset.mpr hx⟩) hu0
   linarith
 
@@ -893,7 +916,7 @@ private lemma simpleCycle_rotate_head_next {S : Type*} {c : Cycle S} (hc : c.IsS
     {x y : S} (hxy : c.hasDirectedEdge x y) :
     ∃ t : List S, (x :: y :: t : List S).Nodup ∧ ((x :: y :: t : List S) : Cycle S) = c := by
   classical
-  induction c using Quotient.inductionOn' with | h l₀ =>
+  induction c using Quotient.inductionOn with | h l₀ =>
   simp only [Cycle.mk''_eq_coe] at hc hxy ⊢
   obtain ⟨hx, rfl⟩ := (Cycle.hasDirectedEdge_iff_next hc.nodup).mp hxy
   have hl₀ : l₀.Nodup := hc.nodup; have hx₀ : x ∈ l₀ := Cycle.mem_coe_iff.mp hx
@@ -926,13 +949,16 @@ private lemma iterate_mem_of_eqOn {S : Type*} {A : Finset S} {f₁ f₂ : S → 
       obtain ⟨m, hm⟩ := ih hk; exact ⟨m + 1, by rwa [Function.iterate_succ_apply]⟩
 
 private noncomputable def qianForward {S : Type*} [DecidableEq S] (x : S)
-    (c : {c : Cycle S // c.IsSimpleCycle}) (ψ : {u : S // u ∉ c.1.toFinset} → S)
+    (c : {c : Cycle S // c.IsSimpleCycle}) (ψ : {u : S // u ∉ c.val.toFinset} → S)
     (v : {v : S // v ∉ ({x} : Finset S)}) : S :=
-  if hv : v.1 ∈ c.1.toFinset then c.1.next c.2.nodup v.1 (Cycle.mem_toFinset.mp hv) else ψ ⟨v.1, hv⟩
+  if hv : v.val ∈ c.val.toFinset then
+    c.val.next c.property.nodup v.val (Cycle.mem_toFinset.mp hv)
+  else ψ ⟨v.val, hv⟩
 
 private lemma qianForward_iterate_list {S : Type*} [DecidableEq S] {x y : S}
-    {c : {c : Cycle S // c.IsSimpleCycle}} {ψ : {u : S // u ∉ c.1.toFinset} → S}
-    {t : List S} (hnd : (x :: y :: t).Nodup) (hcoe : ((x :: y :: t : List S) : Cycle S) = c.1)
+    {c : {c : Cycle S // c.IsSimpleCycle}} {ψ : {u : S // u ∉ c.val.toFinset} → S}
+    {t : List S} (hnd : (x :: y :: t).Nodup)
+    (hcoe : ((x :: y :: t : List S) : Cycle S) = c.val)
     (i : ℕ) (hi : i ≤ (y :: t).length) :
     (forestStep {x} (qianForward x c ψ))^[i] y =
       if hi' : i < (y :: t).length then (y :: t)[i] else x := by
@@ -943,13 +969,13 @@ private lemma qianForward_iterate_list {S : Type*} [DecidableEq S] {x y : S}
   | succ i ih =>
     rw [Function.iterate_succ_apply', ih (Nat.le_of_lt hi)]
     have hi_lt : i < L.length := Nat.lt_of_succ_le hi; simp only [L, hi_lt, ↓reduceDIte]
-    have hmem : L[i] ∈ c.1.toFinset := by
+    have hmem : L[i] ∈ c.val.toFinset := by
       rw [← hcoe, Cycle.coe_toFinset, List.mem_toFinset]
       exact List.mem_cons_of_mem x (List.getElem_mem hi_lt)
     rw [forestStep_of_notMem φ (fun h ↦
       hx_not_L ((Finset.mem_singleton.mp h).symm ▸ List.getElem_mem hi_lt))]
     dsimp only [φ, qianForward]; rw [dite_eq_left hmem]
-    have hed : c.1.hasDirectedEdge L[i] (if h : i + 1 < L.length then L[i + 1] else x) := by
+    have hed : c.val.hasDirectedEdge L[i] (if h : i + 1 < L.length then L[i + 1] else x) := by
       rw [← hcoe, Cycle.hasDirectedEdge_iff_next (Cycle.nodup_coe_iff.mpr hnd)]
       refine ⟨Cycle.mem_coe_iff.mpr (List.mem_cons_of_mem x (List.getElem_mem hi_lt)), ?_⟩
       have hxi : i + 1 < (x :: L).length := by simpa [L] using Nat.succ_lt_succ hi_lt
@@ -965,19 +991,19 @@ private lemma qianForward_iterate_list {S : Type*} [DecidableEq S] {x y : S}
       · have hmod : (i + 1 + 1) % (x :: L).length = 0 := by
           rw [List.length_cons, show i + 1 = L.length by omega, Nat.mod_self]
         simp only [hi1, ↓reduceDIte, hmod, List.getElem_cons_zero]
-    obtain ⟨_, hnext⟩ := (Cycle.hasDirectedEdge_iff_next c.2.nodup).mp hed; exact hnext
+    obtain ⟨_, hnext⟩ := (Cycle.hasDirectedEdge_iff_next c.property.nodup).mp hed; exact hnext
 
 private lemma isForestChoice_qianForward {S : Type*} [DecidableEq S] {x y : S}
-    {c : {c : Cycle S // c.IsSimpleCycle}} (hce : c.1.hasDirectedEdge x y)
-    {ψ : {u : S // u ∉ c.1.toFinset} → S} (hψ : IsForestChoice c.1.toFinset ψ) :
+    {c : {c : Cycle S // c.IsSimpleCycle}} (hce : c.val.hasDirectedEdge x y)
+    {ψ : {u : S // u ∉ c.val.toFinset} → S} (hψ : IsForestChoice c.val.toFinset ψ) :
     IsForestChoice {x} (qianForward x c ψ) := by
   let φ := qianForward x c ψ; rw [isForestChoice_iff_exists_iterate]
   refine ⟨fun v ↦ ?_, fun v ↦ ?_⟩
   · dsimp only [φ, qianForward]; split_ifs with hv
-    · exact Cycle.next_ne_self_of_isSimpleCycle c.2 (Cycle.mem_toFinset.mp hv)
-    · exact hψ.1 ⟨v.1, hv⟩
-  · obtain ⟨t, hnd, hcoe⟩ := simpleCycle_rotate_head_next c.2 hce; let L := y :: t
-    have hreach_c : ∀ u ∈ c.1.toFinset, ∃ n : ℕ, (forestStep {x} φ)^[n] u = x := fun u hu ↦ by
+    · exact Cycle.next_ne_self_of_isSimpleCycle c.property (Cycle.mem_toFinset.mp hv)
+    · exact hψ.1 ⟨v.val, hv⟩
+  · obtain ⟨t, hnd, hcoe⟩ := simpleCycle_rotate_head_next c.property hce; let L := y :: t
+    have hreach_c : ∀ u ∈ c.val.toFinset, ∃ n : ℕ, (forestStep {x} φ)^[n] u = x := fun u hu ↦ by
       have hu_mem : u ∈ x :: L := by rwa [← List.mem_toFinset, ← Cycle.coe_toFinset, hcoe]
       rcases List.mem_cons.mp hu_mem with rfl | huL
       · exact ⟨0, rfl⟩
@@ -986,12 +1012,14 @@ private lemma isForestChoice_qianForward {S : Type*} [DecidableEq S] {x y : S}
         have h2 := qianForward_iterate_list (ψ := ψ) hnd hcoe L.length le_rfl
         simp only [L, hi, ↓reduceDIte] at h1; simp only [L, lt_irrefl, ↓reduceDIte] at h2
         rw [← h1, ← Function.iterate_add_apply, Nat.sub_add_cancel hi.le]; exact h2
-    by_cases hvc : v.1 ∈ c.1.toFinset
-    · obtain ⟨n, hn⟩ := hreach_c v.1 hvc; exact ⟨n, by rw [hn, Finset.mem_singleton]⟩
-    · obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate c.1.toFinset ψ).mp hψ).2 ⟨v.1, hvc⟩
-      have hx_in : x ∈ c.1.toFinset :=
-        Cycle.mem_toFinset.mpr (Cycle.mem_of_hasDirectedEdge c.2.nodup hce).1
-      have heqOn : ∀ u, u ∉ c.1.toFinset → forestStep c.1.toFinset ψ u = forestStep {x} φ u :=
+    by_cases hvc : v.val ∈ c.val.toFinset
+    · obtain ⟨n, hn⟩ := hreach_c v.val hvc; exact ⟨n, by rw [hn, Finset.mem_singleton]⟩
+    · obtain ⟨n, hn⟩ :=
+        ((isForestChoice_iff_exists_iterate c.val.toFinset ψ).mp hψ).2 ⟨v.val, hvc⟩
+      have hx_in : x ∈ c.val.toFinset :=
+        Cycle.mem_toFinset.mpr (Cycle.mem_of_hasDirectedEdge c.property.nodup hce).1
+      have heqOn : ∀ u, u ∉ c.val.toFinset →
+          forestStep c.val.toFinset ψ u = forestStep {x} φ u :=
         fun u hu ↦ by
           have hux : u ∉ ({x} : Finset S) := fun h ↦ hu (Finset.mem_singleton.mp h ▸ hx_in)
           rw [forestStep_of_notMem ψ hu, forestStep_of_notMem φ hux]
@@ -1001,29 +1029,29 @@ private lemma isForestChoice_qianForward {S : Type*} [DecidableEq S] {x y : S}
 
 private lemma qian_sigma_ext {S : Type*} [DecidableEq S] {P : Cycle S → Prop}
     {Q : ∀ c : Cycle S, ({u : S // u ∉ c.toFinset} → S) → Prop}
-    {c₁ c₂ : {c : Cycle S // P c}} {ψ₁ : {ψ // Q c₁.1 ψ}} {ψ₂ : {ψ // Q c₂.1 ψ}}
-    (hc : c₁ = c₂) (hψ : ∀ u (hu₁ : u ∉ c₁.1.toFinset) (hu₂ : u ∉ c₂.1.toFinset),
-      ψ₁.1 ⟨u, hu₁⟩ = ψ₂.1 ⟨u, hu₂⟩) :
-    (⟨c₁, ψ₁⟩ : Σ c : {c : Cycle S // P c}, {ψ // Q c.1 ψ}) = ⟨c₂, ψ₂⟩ := by
+    {c₁ c₂ : {c : Cycle S // P c}} {ψ₁ : {ψ // Q c₁.val ψ}} {ψ₂ : {ψ // Q c₂.val ψ}}
+    (hc : c₁ = c₂) (hψ : ∀ u (hu₁ : u ∉ c₁.val.toFinset) (hu₂ : u ∉ c₂.val.toFinset),
+      ψ₁.val ⟨u, hu₁⟩ = ψ₂.val ⟨u, hu₂⟩) :
+    (⟨c₁, ψ₁⟩ : Σ c : {c : Cycle S // P c}, {ψ // Q c.val ψ}) = ⟨c₂, ψ₂⟩ := by
   cases hc; congr 1; ext ⟨u, hu⟩; exact hψ u hu hu
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
 private noncomputable def qianCycleBijection {x y : S} (hxy : x ≠ y) :
     (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ c.hasDirectedEdge x y},
-        {ψ : {u : S // u ∉ c.1.toFinset} → S // IsForestChoice c.1.toFinset ψ}) ≃
+        {ψ : {u : S // u ∉ c.val.toFinset} → S // IsForestChoice c.val.toFinset ψ}) ≃
       {φ : {v : S // v ∉ ({x} : Finset S)} → S // IsForestChoice {x} φ} := by
   classical
   let reach : ∀ φ : {φ : {v : S // v ∉ ({x} : Finset S)} → S // IsForestChoice {x} φ},
-      ∃ n : ℕ, (forestStep {x} φ.1)^[n] y = x := fun φ ↦ by
-    obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate {x} φ.1).mp φ.2).2
+      ∃ n : ℕ, (forestStep {x} φ.val)^[n] y = x := fun φ ↦ by
+    obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate {x} φ.val).mp φ.property).2
       ⟨y, by simpa using hxy.symm⟩
     exact ⟨n, Finset.mem_singleton.mp hn⟩
   let N := fun φ ↦ Nat.find (reach φ)
   have hN_pos : ∀ φ, 0 < N φ := fun φ ↦ by
-    by_contra h0; have hspec : (forestStep {x} φ.1)^[N φ] y = x := Nat.find_spec (reach φ)
+    by_contra h0; have hspec : (forestStep {x} φ.val)^[N φ] y = x := Nat.find_spec (reach φ)
     rw [Nat.eq_zero_of_not_pos h0, Function.iterate_zero_apply] at hspec; exact hxy hspec.symm
-  let mkList := fun φ ↦ x :: (List.range (N φ)).map (fun i ↦ (forestStep {x} φ.1)^[i] y)
+  let mkList := fun φ ↦ x :: (List.range (N φ)).map (fun i ↦ (forestStep {x} φ.val)^[i] y)
   have hNodup : ∀ φ, (mkList φ).Nodup := fun φ ↦ by
     rw [List.nodup_cons]; refine ⟨fun hmem ↦ ?_, ?_⟩
     · obtain ⟨i, hi, heq⟩ := List.mem_map.mp hmem
@@ -1031,9 +1059,9 @@ private noncomputable def qianCycleBijection {x y : S} (hxy : x ≠ y) :
     · rw [List.nodup_map_iff_inj_on List.nodup_range]
       intro i hi j hj heq; change i ∈ List.range (N φ) at hi; change j ∈ List.range (N φ) at hj
       rw [List.mem_range] at hi hj; by_contra hij
-      have hbad : ∀ {a b : ℕ}, a < b → b < N φ → (forestStep {x} φ.1)^[a] y =
-          (forestStep {x} φ.1)^[b] y → False := fun {a b} hab hb hEq ↦ by
-        have hstep : (forestStep {x} φ.1)^[a + (N φ - b)] y = x := by
+      have hbad : ∀ {a b : ℕ}, a < b → b < N φ → (forestStep {x} φ.val)^[a] y =
+          (forestStep {x} φ.val)^[b] y → False := fun {a b} hab hb hEq ↦ by
+        have hstep : (forestStep {x} φ.val)^[a + (N φ - b)] y = x := by
           rw [add_comm, Function.iterate_add_apply, hEq, ← Function.iterate_add_apply,
             Nat.sub_add_cancel hb.le]; exact Nat.find_spec (reach φ)
         exact Nat.find_min (reach φ) (show a + (N φ - b) < N φ by omega) hstep
@@ -1046,31 +1074,32 @@ private noncomputable def qianCycleBijection {x y : S} (hxy : x ≠ y) :
     refine ⟨⟨Cycle.nodup_coe_iff.mpr hnd, (Cycle.nontrivial_coe_nodup_iff hnd).mpr
       (by simp [mkList, hm])⟩, ?_⟩
     have hlist : mkList φ = x :: y :: ((List.range m).map
-        (fun i ↦ (forestStep {x} φ.1)^[i + 1] y)) := by
+        (fun i ↦ (forestStep {x} φ.val)^[i + 1] y)) := by
       simp only [mkList, hm, List.range_succ_eq_map, List.map_cons, Function.iterate_zero_apply,
         List.map_map]; rfl
     change (x, y) ∈ ((mkList φ : List S) : Cycle S).edgeCycle
     rw [hlist, Cycle.edgeCycle_cons, Cycle.mem_coe_iff]; simp
   let invC : _ → {c : Cycle S // c.IsSimpleCycle ∧ c.hasDirectedEdge x y} :=
     fun φ ↦ ⟨mkList φ, hCycOk φ⟩
-  have hx_mem : ∀ φ, x ∈ (invC φ).1.toFinset := fun φ ↦ by
+  have hx_mem : ∀ φ, x ∈ (invC φ).val.toFinset := fun φ ↦ by
     change x ∈ ((mkList φ : List S) : Cycle S).toFinset
     rw [Cycle.coe_toFinset, List.mem_toFinset]; exact List.mem_cons_self
-  let invPsi : ∀ φ, {u : S // u ∉ (invC φ).1.toFinset} → S := fun φ u ↦
-    φ.1 ⟨u.1, fun hux ↦ u.2 (by rw [Finset.mem_singleton.mp hux]; exact hx_mem φ)⟩
-  have hPsiOk : ∀ φ, IsForestChoice (invC φ).1.toFinset (invPsi φ) := fun φ ↦ by
-    rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ φ.2.1 _, fun u ↦ ?_⟩
-    have hu_ne : u.1 ∉ ({x} : Finset S) := fun h ↦
-      u.2 (by rw [Finset.mem_singleton.mp h]; exact hx_mem φ)
-    obtain ⟨n, hn⟩ := ((isForestChoice_iff_exists_iterate {x} φ.1).mp φ.2).2 ⟨u.1, hu_ne⟩
-    have hn' : (forestStep {x} φ.1)^[n] u.1 ∈ (invC φ).1.toFinset := by
+  let invPsi : ∀ φ, {u : S // u ∉ (invC φ).val.toFinset} → S := fun φ u ↦
+    φ.val ⟨u.val, fun hux ↦ u.property (by rw [Finset.mem_singleton.mp hux]; exact hx_mem φ)⟩
+  have hPsiOk : ∀ φ, IsForestChoice (invC φ).val.toFinset (invPsi φ) := fun φ ↦ by
+    rw [isForestChoice_iff_exists_iterate]; refine ⟨fun u ↦ φ.property.1 _, fun u ↦ ?_⟩
+    have hu_ne : u.val ∉ ({x} : Finset S) := fun h ↦
+      u.property (by rw [Finset.mem_singleton.mp h]; exact hx_mem φ)
+    obtain ⟨n, hn⟩ :=
+      ((isForestChoice_iff_exists_iterate {x} φ.val).mp φ.property).2 ⟨u.val, hu_ne⟩
+    have hn' : (forestStep {x} φ.val)^[n] u.val ∈ (invC φ).val.toFinset := by
       rw [Finset.mem_singleton.mp hn]; exact hx_mem φ
     exact iterate_mem_of_eqOn (fun w hw ↦ by
       rw [forestStep_of_notMem _ (fun h ↦ hw (by rw [Finset.mem_singleton.mp h]; exact hx_mem φ)),
         forestStep_of_notMem _ hw]) hn'
   refine
-    { toFun := fun ⟨c, ψ⟩ ↦ ⟨qianForward x ⟨c.1, c.2.1⟩ ψ.1,
-        isForestChoice_qianForward c.2.2 ψ.2⟩
+    { toFun := fun ⟨c, ψ⟩ ↦ ⟨qianForward x ⟨c.val, c.property.1⟩ ψ.val,
+        isForestChoice_qianForward c.property.2 ψ.property⟩
       invFun := fun φ ↦ ⟨invC φ, ⟨invPsi φ, hPsiOk φ⟩⟩
       left_inv := ?_, right_inv := ?_ }
   · rintro ⟨⟨c, hc, hce⟩, ⟨ψ, hψ⟩⟩
@@ -1099,25 +1128,25 @@ private noncomputable def qianCycleBijection {x y : S} (hxy : x ≠ y) :
       exact Subtype.ext (by dsimp [invC]; rw [hlist_eq, ← hcoe])
     change (⟨invC ⟨φ, hφ⟩, ⟨invPsi ⟨φ, hφ⟩, hPsiOk ⟨φ, hφ⟩⟩⟩ :
       Σ c : {c : Cycle S // c.IsSimpleCycle ∧ c.hasDirectedEdge x y},
-        {ψ : {u : S // u ∉ c.1.toFinset} → S // IsForestChoice c.1.toFinset ψ}) = _
+        {ψ : {u : S // u ∉ c.val.toFinset} → S // IsForestChoice c.val.toFinset ψ}) = _
     exact qian_sigma_ext (P := fun c ↦ c.IsSimpleCycle ∧ c.hasDirectedEdge x y)
       (Q := fun c ψ ↦ IsForestChoice c.toFinset ψ) hc_eq fun u _ hu₂ ↦ by
         dsimp only [invPsi, φ, qianForward]; rw [dite_eq_right hu₂]
   · intro ⟨φ, hφ⟩; ext v; dsimp only [qianForward, invC]
     split_ifs with hv
     · have hnd := hNodup ⟨φ, hφ⟩
-      have hv_mem : v.1 ∈ mkList ⟨φ, hφ⟩ := by simpa [mkList] using hv
+      have hv_mem : v.val ∈ mkList ⟨φ, hφ⟩ := by simpa [mkList] using hv
       obtain ⟨j, hj, hjeq⟩ := List.getElem_of_mem hv_mem
       have hnext_eq : ((mkList ⟨φ, hφ⟩ : List S) : Cycle S).next
-          (Cycle.nodup_coe_iff.mpr hnd) v.1 (Cycle.mem_toFinset.mp hv) =
+          (Cycle.nodup_coe_iff.mpr hnd) v.val (Cycle.mem_toFinset.mp hv) =
           (mkList ⟨φ, hφ⟩).next (mkList ⟨φ, hφ⟩)[j] (List.getElem_mem hj) := by
-        change (mkList ⟨φ, hφ⟩).next v.1 hv_mem = _; simp only [hjeq]
+        change (mkList ⟨φ, hφ⟩).next v.val hv_mem = _; simp only [hjeq]
       rw [hnext_eq, List.next_getElem (mkList ⟨φ, hφ⟩) hnd j hj]
       rcases Nat.eq_zero_or_pos j with rfl | hj0
-      · simp [mkList] at hjeq; exact absurd (Finset.mem_singleton.mpr hjeq.symm) v.2
+      · simp [mkList] at hjeq; exact absurd (Finset.mem_singleton.mpr hjeq.symm) v.property
       · obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj0.ne'
         have hi : i < N ⟨φ, hφ⟩ := by simpa [mkList] using hj
-        have hvi : (forestStep {x} φ)^[i] y = v.1 := by simpa [mkList] using hjeq
+        have hvi : (forestStep {x} φ)^[i] y = v.val := by simpa [mkList] using hjeq
         have hlen : (mkList ⟨φ, hφ⟩).length = N ⟨φ, hφ⟩ + 1 := by simp [mkList]
         by_cases hi1 : i + 1 < N ⟨φ, hφ⟩
         · have hmod : (i.succ + 1) % (mkList ⟨φ, hφ⟩).length = i + 2 := by
@@ -1125,7 +1154,7 @@ private noncomputable def qianCycleBijection {x y : S} (hxy : x ≠ y) :
           simp only [hmod]
           rw [show (mkList ⟨φ, hφ⟩)[i + 2]'(by rw [hlen]; omega) =
             (forestStep {x} φ)^[i + 1] y by simp [mkList],
-            Function.iterate_succ_apply', hvi, forestStep_of_notMem φ v.2]
+            Function.iterate_succ_apply', hvi, forestStep_of_notMem φ v.property]
         · have hieq : i + 1 = N ⟨φ, hφ⟩ := by omega
           have hmod : (i.succ + 1) % (mkList ⟨φ, hφ⟩).length = 0 := by
             rw [hlen, show i.succ + 1 = N ⟨φ, hφ⟩ + 1 by omega, Nat.mod_self]
@@ -1133,7 +1162,7 @@ private noncomputable def qianCycleBijection {x y : S} (hxy : x ≠ y) :
           have hspec : (forestStep {x} φ)^[N ⟨φ, hφ⟩] y = x := Nat.find_spec (reach ⟨φ, hφ⟩)
           exact (show (mkList ⟨φ, hφ⟩)[0]'(by rw [hlen]; omega) = x from rfl).trans
             (hspec.symm.trans (by
-              rw [← hieq, Function.iterate_succ_apply', hvi, forestStep_of_notMem φ v.2]))
+              rw [← hieq, Function.iterate_succ_apply', hvi, forestStep_of_notMem φ v.property]))
     · rfl
 
 private lemma neg_one_pow_mul_eq_iff {R : Type*} [CommRing R] (k : ℕ) {a b : R} :
@@ -1150,99 +1179,112 @@ directed cycles traversing `(x, y)` equals `Q.complPrincipalMinor {x} * Q x y`. 
 theorem sum_simpleCycle_cycleFlux_term_eq_complPrincipalMinor_mul {R : Type*} [CommRing R]
     {Q : Matrix S S R} (hrow : ∀ i : S, ∑ j : S, Q i j = 0) {x y : S} (hxy : x ≠ y) :
     ∑ c : {c : Cycle S // c.IsSimpleCycle},
-        (if c.1.hasDirectedEdge x y then
-          (-1 : R) ^ (c.1.length - 1) * Q.cycleEdgeProd c.1 * Q.complPrincipalMinor c.1.toFinset
+        (if c.val.hasDirectedEdge x y then
+          (-1 : R) ^ (c.val.length - 1) * Q.cycleEdgeProd c.val *
+            Q.complPrincipalMinor c.val.toFinset
         else 0) =
       Q.complPrincipalMinor {x} * Q x y := by
   classical
   rw [← neg_one_pow_mul_eq_iff (Fintype.card S - 1), Finset.mul_sum]
   have hL :
       (∑ c : {c : Cycle S // c.IsSimpleCycle}, (-1 : R) ^ (Fintype.card S - 1) *
-        (if c.1.hasDirectedEdge x y then
-          (-1 : R) ^ (c.1.length - 1) * Q.cycleEdgeProd c.1 * Q.complPrincipalMinor c.1.toFinset
+        (if c.val.hasDirectedEdge x y then
+          (-1 : R) ^ (c.val.length - 1) * Q.cycleEdgeProd c.val *
+            Q.complPrincipalMinor c.val.toFinset
         else 0)) =
       ∑ c : {c : Cycle S // c.IsSimpleCycle ∧ c.hasDirectedEdge x y},
-        ∑ ψ : {ψ : {u : S // u ∉ c.1.toFinset} → S // IsForestChoice c.1.toFinset ψ},
-          Q.cycleEdgeProd c.1 * ∏ u : {u : S // u ∉ c.1.toFinset}, Q u.1 (ψ.1 u) := by
+        ∑ ψ : {ψ : {u : S // u ∉ c.val.toFinset} → S // IsForestChoice c.val.toFinset ψ},
+          Q.cycleEdgeProd c.val * ∏ u : {u : S // u ∉ c.val.toFinset}, Q u.val (ψ.val u) := by
     have hite : ∀ c : {c : Cycle S // c.IsSimpleCycle}, (-1 : R) ^ (Fintype.card S - 1) *
-        (if c.1.hasDirectedEdge x y then (-1 : R) ^ (c.1.length - 1) * Q.cycleEdgeProd c.1 *
-          Q.complPrincipalMinor c.1.toFinset else 0) =
-        if c.1.hasDirectedEdge x y then (-1 : R) ^ (Fintype.card S - 1) *
-          ((-1 : R) ^ (c.1.length - 1) * Q.cycleEdgeProd c.1 * Q.complPrincipalMinor c.1.toFinset)
+        (if c.val.hasDirectedEdge x y then
+          (-1 : R) ^ (c.val.length - 1) * Q.cycleEdgeProd c.val *
+            Q.complPrincipalMinor c.val.toFinset
+        else 0) =
+        if c.val.hasDirectedEdge x y then (-1 : R) ^ (Fintype.card S - 1) *
+          ((-1 : R) ^ (c.val.length - 1) * Q.cycleEdgeProd c.val *
+            Q.complPrincipalMinor c.val.toFinset)
         else 0 := fun c ↦ by split_ifs <;> simp
     simp_rw [hite, ← Finset.sum_filter]
-    refine Finset.sum_bij (fun c hc ↦ ⟨c.1, c.2, (Finset.mem_filter.mp hc).2⟩)
+    refine Finset.sum_bij (fun c hc ↦ ⟨c.val, c.property, (Finset.mem_filter.mp hc).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ heq ↦ Subtype.ext (congrArg
         (Subtype.val : {c : Cycle S // c.IsSimpleCycle ∧ c.hasDirectedEdge x y} → Cycle S) heq))
-      (fun c _ ↦ ⟨⟨c.1, c.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2.2⟩, rfl⟩)
+      (fun c _ ↦
+        ⟨⟨c.val, c.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.property.2⟩, rfl⟩)
       fun c _ ↦ ?_
     calc (-1 : R) ^ (Fintype.card S - 1) *
-          ((-1 : R) ^ (c.1.length - 1) * Q.cycleEdgeProd c.1 * Q.complPrincipalMinor c.1.toFinset)
-        = Q.cycleEdgeProd c.1 * (((-1 : R) ^ (Fintype.card S - 1) *
-            (-1 : R) ^ (c.1.length - 1)) * Q.complPrincipalMinor c.1.toFinset) := by ring
+          ((-1 : R) ^ (c.val.length - 1) * Q.cycleEdgeProd c.val *
+            Q.complPrincipalMinor c.val.toFinset)
+        = Q.cycleEdgeProd c.val * (((-1 : R) ^ (Fintype.card S - 1) *
+            (-1 : R) ^ (c.val.length - 1)) * Q.complPrincipalMinor c.val.toFinset) := by ring
       _ = _ := by
-          rw [neg_one_pow_cycle_sign c.2,
-            neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow c.2.nonempty_toFinset,
-            Finset.mul_sum, ← Finset.sum_subtype (@Finset.filter _ (IsForestChoice c.1.toFinset)
+          rw [neg_one_pow_cycle_sign c.property,
+            neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow
+              c.property.nonempty_toFinset,
+            Finset.mul_sum, ← Finset.sum_subtype (@Finset.filter _ (IsForestChoice c.val.toFinset)
               (Classical.decPred _) Finset.univ) (fun _ ↦ by simp)
-              (fun ψ ↦ Q.cycleEdgeProd c.1 * ∏ u, Q u.1 (ψ u))]
+              (fun ψ ↦ Q.cycleEdgeProd c.val * ∏ u, Q u.val (ψ u))]
   have hR : (-1 : R) ^ (Fintype.card S - 1) * (Q.complPrincipalMinor {x} * Q x y) =
       ∑ φ : {φ : {v : S // v ∉ ({x} : Finset S)} → S // IsForestChoice {x} φ},
-        (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.1 (φ.1 v)) * Q x y := by
+        (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.val (φ.val v)) * Q x y := by
     have hmt := neg_one_pow_mul_complPrincipalMinor_eq_sum_isForestChoice hrow
       (Finset.singleton_nonempty x)
     rw [Finset.card_singleton] at hmt
     rw [← mul_assoc, hmt, Finset.sum_mul,
       ← Finset.sum_subtype (@Finset.filter _ (IsForestChoice {x}) (Classical.decPred _)
         Finset.univ) (fun _ ↦ by simp)
-        (fun φ ↦ (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.1 (φ v)) * Q x y)]
+        (fun φ ↦ (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.val (φ v)) * Q x y)]
   rw [hL, hR, ← Fintype.sum_sigma (f := fun p :
     (Σ c : {c : Cycle S // c.IsSimpleCycle ∧ c.hasDirectedEdge x y},
-      {ψ : {u : S // u ∉ c.1.toFinset} → S // IsForestChoice c.1.toFinset ψ}) ↦
-        Q.cycleEdgeProd p.1.1 * ∏ u : {u : S // u ∉ p.1.1.toFinset}, Q u.1 (p.2.1 u))]
+      {ψ : {u : S // u ∉ c.val.toFinset} → S // IsForestChoice c.val.toFinset ψ}) ↦
+        Q.cycleEdgeProd p.fst.val *
+          ∏ u : {u : S // u ∉ p.fst.val.toFinset}, Q u.val (p.snd.val u))]
   refine Fintype.sum_equiv (qianCycleBijection hxy) _ _ fun ⟨⟨c, hc, hce⟩, ⟨ψ, hψ⟩⟩ ↦ ?_
   dsimp only [qianCycleBijection, Equiv.coe_fn_mk]
   obtain ⟨hx, hnext_x⟩ := (Cycle.hasDirectedEdge_iff_next hc.nodup).mp hce
   let eSplit : {v : S // v ∉ ({x} : Finset S)} ≃
       {u : S // u ∈ c.toFinset ∧ u ≠ x} ⊕ {u : S // u ∉ c.toFinset} :=
-    { toFun := fun v ↦ if hv : v.1 ∈ c.toFinset then
-        Sum.inl ⟨v.1, hv, by simpa using v.2⟩ else Sum.inr ⟨v.1, hv⟩
+    { toFun := fun v ↦ if hv : v.val ∈ c.toFinset then
+        Sum.inl ⟨v.val, hv, by simpa using v.property⟩ else Sum.inr ⟨v.val, hv⟩
       invFun := fun
-        | Sum.inl u => ⟨u.1, by simpa using u.2.2⟩
-        | Sum.inr u => ⟨u.1, fun h ↦ u.2 (Finset.mem_singleton.mp h ▸ Cycle.mem_toFinset.mpr hx)⟩
-      left_inv := fun v ↦ by by_cases hv : v.1 ∈ c.toFinset <;> simp [hv]
-      right_inv := fun | Sum.inl u => by simp [u.2.1] | Sum.inr u => by simp [u.2] }
-  have hprod_split : (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.1 (qianForward x ⟨c, hc⟩ ψ v)) =
+        | Sum.inl u => ⟨u.val, by simpa using u.property.2⟩
+        | Sum.inr u =>
+          ⟨u.val, fun h ↦ u.property (Finset.mem_singleton.mp h ▸ Cycle.mem_toFinset.mpr hx)⟩
+      left_inv := fun v ↦ by by_cases hv : v.val ∈ c.toFinset <;> simp [hv]
+      right_inv := fun | Sum.inl u => by simp [u.property.1] | Sum.inr u => by simp [u.property] }
+  have hprod_split :
+      (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.val (qianForward x ⟨c, hc⟩ ψ v)) =
       (∏ u : {u : S // u ∈ c.toFinset ∧ u ≠ x},
-          Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1))) *
-        (∏ u : {u : S // u ∉ c.toFinset}, Q u.1 (ψ u)) := by
-    calc (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.1 (qianForward x ⟨c, hc⟩ ψ v))
+          Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1))) *
+        (∏ u : {u : S // u ∉ c.toFinset}, Q u.val (ψ u)) := by
+    calc (∏ v : {v : S // v ∉ ({x} : Finset S)}, Q v.val (qianForward x ⟨c, hc⟩ ψ v))
         = ∏ s : {u : S // u ∈ c.toFinset ∧ u ≠ x} ⊕ {u : S // u ∉ c.toFinset},
-            Sum.elim (fun u ↦ Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1)))
-              (fun u ↦ Q u.1 (ψ u)) s :=
+            Sum.elim (fun u ↦ Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1)))
+              (fun u ↦ Q u.val (ψ u)) s :=
           Fintype.prod_equiv eSplit _ _ fun v ↦ by
-            by_cases hv : v.1 ∈ c.toFinset
+            by_cases hv : v.val ∈ c.toFinset
             · dsimp only [eSplit, Equiv.coe_fn_mk, qianForward]
               rw [dite_eq_left hv, dite_eq_left hv]; rfl
             · dsimp only [eSplit, Equiv.coe_fn_mk, qianForward]
               rw [dite_eq_right hv, dite_eq_right hv]; rfl
       _ = _ := Fintype.prod_sum_type _
   let eCyc : c.toFinset ≃ Unit ⊕ {u : S // u ∈ c.toFinset ∧ u ≠ x} :=
-    { toFun := fun u ↦ if hu : u.1 = x then Sum.inl () else Sum.inr ⟨u.1, u.2, hu⟩
-      invFun := fun | Sum.inl () => ⟨x, Cycle.mem_toFinset.mpr hx⟩ | Sum.inr u => ⟨u.1, u.2.1⟩
-      left_inv := fun u ↦ by by_cases hu : u.1 = x <;> simp [hu, Subtype.ext_iff]
-      right_inv := fun | Sum.inl () => by simp | Sum.inr u => by simp [u.2.2] }
+    { toFun := fun u ↦ if hu : u.val = x then Sum.inl () else Sum.inr ⟨u.val, u.property, hu⟩
+      invFun := fun
+        | Sum.inl () => ⟨x, Cycle.mem_toFinset.mpr hx⟩
+        | Sum.inr u => ⟨u.val, u.property.1⟩
+      left_inv := fun u ↦ by by_cases hu : u.val = x <;> simp [hu, Subtype.ext_iff]
+      right_inv := fun | Sum.inl () => by simp | Sum.inr u => by simp [u.property.2] }
   have hprod_cyc : Q.cycleEdgeProd c =
       Q x y * ∏ u : {u : S // u ∈ c.toFinset ∧ u ≠ x},
-          Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1)) := by
+          Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1)) := by
     rw [Q.cycleEdgeProd_eq_prod_next hc.nodup]
-    calc (∏ u : c.toFinset, Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2)))
+    calc (∏ u : c.toFinset, Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property)))
         = ∏ s : Unit ⊕ {u : S // u ∈ c.toFinset ∧ u ≠ x},
             Sum.elim (fun _ ↦ Q x y)
-              (fun u ↦ Q u.1 (c.next hc.nodup u.1 (Cycle.mem_toFinset.mp u.2.1))) s :=
+              (fun u ↦ Q u.val (c.next hc.nodup u.val (Cycle.mem_toFinset.mp u.property.1))) s :=
           Fintype.prod_equiv eCyc _ _ fun u ↦ by
-            by_cases hu : u.1 = x
+            by_cases hu : u.val = x
             · subst hu; simp [eCyc, hnext_x]
             · simp [eCyc, hu]
       _ = _ := by rw [Fintype.prod_sum_type, Fintype.prod_unique]; rfl
@@ -1256,7 +1298,7 @@ theorem sum_simpleCycle_cycleFlux_eq_stationaryWeight_mul {K : Type*} [Field K]
     {Q : Matrix S S K} (hrow : ∀ i : S, ∑ j : S, Q i j = 0)
     (hD : Q.cycleFluxDenominator ≠ 0) {x y : S} (hxy : x ≠ y) :
     ∑ c : {c : Cycle S // c.IsSimpleCycle},
-        (if c.1.hasDirectedEdge x y then Q.cycleFlux c.1 else 0) =
+        (if c.val.hasDirectedEdge x y then Q.cycleFlux c.val else 0) =
       Q.stationaryWeight x * Q x y := by
   have h1 := sum_simpleCycle_cycleFlux_term_eq_complPrincipalMinor_mul hrow hxy
   rw [stationaryWeight_def, div_mul_eq_mul_div, eq_div_iff hD, Finset.sum_mul, ← h1]
@@ -1300,7 +1342,7 @@ theorem cycleFlux_smul {S K : Type*} [Fintype S] [DecidableEq S] [Field K] {c : 
 /-- Continuity of `A ↦ A.cycleEdgeProd c` on `Matrix S S ℝ`. -/
 theorem continuous_cycleEdgeProd {S : Type*} (c : Cycle S) :
     Continuous (fun A : Matrix S S ℝ ↦ A.cycleEdgeProd c) := by
-  induction c using Quotient.inductionOn' with | h l =>
+  induction c using Quotient.inductionOn with | h l =>
   simp only [Cycle.mk''_eq_coe, cycleEdgeProd_def, Cycle.edgeCycle_def, Cycle.coe_toMultiset,
     Multiset.map_coe, Multiset.prod_coe]
   induction (l.zip (l.rotate 1)) with
@@ -1434,7 +1476,7 @@ theorem witness_reducible_zero_fin_two :
       | refl => rfl
       | @tail _ _ _ hab _ => have hlt := hab.2; simp [Q0] at hlt
     exact absurd (hfix 1 (hirr.reachable 0 1)) (by decide)
-  · simp [Q0, cycleFluxDenominator_def, complPrincipalMinor_def]
+  · simpa [Q0] using cycleFluxDenominator_smul (0 : ℝ) Q0
 
 end Witnesses
 

@@ -9,7 +9,8 @@ public import TauCeti.Probability.Process.MarkovChain
 public import TauCeti.Probability.Process.PathLaw.ProcessShift
 
 import PaperLib.Analysis.LectureErgodicTransformations.PointwiseErgodic
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Exchangeability.Stationary
 import TauCeti.Probability.MarkovChain.Stationary
 

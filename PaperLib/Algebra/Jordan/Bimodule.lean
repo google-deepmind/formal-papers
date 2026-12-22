@@ -49,6 +49,11 @@ rings `R`:
 - `CommJordan.exists_nonzero_isLeftAction_dual_spinFactor_rat`,
   `CommJordan.exists_not_isLeftAction_spinFactor_rat`,
   `CommJordan.exists_isLeftAction_not_isBimodule_rat`
+
+## References
+
+* A. L. Agore, G. Militaru, *The factorization problem for Jordan algebras. Applications*,
+  arXiv:2202.05121 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -441,7 +441,7 @@ theorem uniformDiagonalMatrix_surviving_hypotheses (N : ℕ) :
     (∀ x, (uniformDiagonalMatrix N x).IsHermitian) ∧
     (∀ i j : Fin N, Measurable fun x ↦ uniformDiagonalMatrix N x i j) ∧
     iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-      fun x ↦ uniformDiagonalMatrix N x p.1.1 p.1.2) P ∧
+      fun x ↦ uniformDiagonalMatrix N x p.val.1 p.val.2) P ∧
     IsComplexHermitianEnsemble (uniformDiagonalMatrix N) P ∧
     (∀ i j : Fin N, MemLp (fun x ↦ uniformDiagonalMatrix N x i j) 2 P) ∧
     (∀ i j : Fin N, ∫ x, uniformDiagonalMatrix N x i j ∂P = 0) ∧
@@ -459,7 +459,7 @@ theorem uniformDiagonalMatrix_surviving_hypotheses (N : ℕ) :
   have hmean : ∫ t : ℝ, t ∂μ = 0 := by
     rw [integral_id_uniformMeasure neg_sqrt_three_lt_sqrt_three]; ring
   have hsq : ∫ t : ℝ, t ^ 2 ∂μ = 1 := by
-    have hv := variance_id_uniformMeasure neg_sqrt_three_lt_sqrt_three
+    have hv := variance_id_uniformMeasure neg_sqrt_three_lt_sqrt_three.le
     rw [variance_eq_integral measurable_id.aemeasurable,
       show ∫ t : ℝ, id t ∂μ = 0 from hmean] at hv
     simp only [id_eq, sub_zero] at hv
@@ -493,7 +493,7 @@ theorem uniformDiagonalMatrix_surviving_hypotheses (N : ℕ) :
   · have hpi : iIndepFun (fun i : Fin N ↦ fun x : Fin N → ℝ ↦ x i) P :=
       iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
     let S : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Finset (Fin N) :=
-      fun p ↦ if p.1.1 = p.1.2 then {p.1.1} else ∅
+      fun p ↦ if p.val.1 = p.val.2 then {p.val.1} else ∅
     have hdisj : Pairwise (Disjoint on S) := by
       rintro ⟨⟨i, j⟩, hij⟩ ⟨⟨a, b⟩, hab⟩ hpq
       change Disjoint (S ⟨(i, j), hij⟩) (S ⟨(a, b), hab⟩); simp only [S]
@@ -503,7 +503,7 @@ theorem uniformDiagonalMatrix_surviving_hypotheses (N : ℕ) :
       · exact Finset.disjoint_empty_left _
       · exact Finset.disjoint_empty_left _
     let φ : (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) → (S p → ℝ) → ℂ := fun p u ↦
-      if h : p.1.1 = p.1.2 then (u ⟨p.1.1, by simp [S, h]⟩ : ℂ) else 0
+      if h : p.val.1 = p.val.2 then (u ⟨p.val.1, by simp [S, h]⟩ : ℂ) else 0
     refine ((hpi.finsets_comp (fun i ↦ (measurable_pi_apply i).aemeasurable) S hdisj).comp
       φ (fun p ↦ by dsimp only [φ]; split_ifs <;> fun_prop)).congr fun p ↦ .of_forall fun x ↦ ?_
     rcases p with ⟨⟨i, j⟩, hij⟩; dsimp only [Function.comp_def, φ]

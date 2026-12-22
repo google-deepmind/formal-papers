@@ -43,6 +43,11 @@ families (`2 * k ≤ n`) exceeds `(n - 1).choose (k - 1)` in size.
   `Finset.not_choose_pred_lt_of_crossIntersecting_fin`,
   `Finset.not_choose_pred_lt_of_crossIntersecting`: Hilton's lemma on `Fin n` and arbitrary finite
   types, together with the one-large star-bound corollary and sharpness witnesses.
+
+## References
+
+* Yongjiang Wu, Yongtao Li, Tingzeng Wu, Lihua Feng, *Non-uniform pairwise cross
+  $t$-intersecting families*, arXiv:2508.19725 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

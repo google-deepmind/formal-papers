@@ -339,7 +339,7 @@ theorem finite_isBinaryVec [Finite ι] : {x : ι → ℝ | IsBinaryVec x}.Finite
   refine ⟨fun i ↦ decide (x i = 1), funext fun i ↦ ?_⟩
   by_cases h1 : x i = 1
   · simp [h1]
-  · simp [(hx i).eq_zero_of_ne_one h1]
+  · simp [(isBinaryVec_iff.mp hx i).eq_zero_of_ne_one h1]
 
 /-- On a nonempty binary coordinate slice `x j = θ` (`θ ∈ {0, 1}`), every linear objective
 `α ⬝ᵥ x + γ * z` with `0 ≤ γ` attains its maximum over the convex hull of the binary-domain

@@ -106,6 +106,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   University Press, 2002, `doi:10.1017/cbo9780511809088`.
 - S. Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Mathematics **5**,
   Springer, 1971, `doi:10.1007/978-1-4612-9839-7`.
+* David C. Norris, *Dose-Escalation Trial Protocols that Extend Naturally to Admit Titration*,
+  arXiv:2507.01370 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

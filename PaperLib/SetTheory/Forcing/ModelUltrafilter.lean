@@ -158,23 +158,23 @@ private theorem modAntichain_groundFilterBelow_card_lt {κ : Cardinal.{w}}
     (h𝒜 : (t.groundFilterBelow p₀).negligibleIdeal.IsModAntichain 𝒜) :
     Cardinal.lift.{w} #𝒜 < Cardinal.lift.{u} κ := by
   classical
-  have hpos : ∀ A : 𝒜, ∃ q : P, q ≤ p₀ ∧ t.ForcesMem q A.1 := fun A ↦ by
-    have hnot : A.1 ∉ (t.groundFilterBelow p₀).negligibleIdeal := h𝒜.1 A.1 A.2
+  have hpos : ∀ A : 𝒜, ∃ q : P, q ≤ p₀ ∧ t.ForcesMem q A.val := fun A ↦ by
+    have hnot : A.val ∉ (t.groundFilterBelow p₀).negligibleIdeal := h𝒜.1 A.val A.property
     rw [Filter.mem_negligibleIdeal_iff, mem_groundFilterBelow_iff,
       ← t.forcesNotMem_iff_forcesMem_compl, ← t.mem_hopelessIdeal_iff,
       t.notMem_hopelessIdeal_iff_exists_le_forcesMem] at hnot
     exact hnot
   let q : 𝒜 → P := fun A ↦ Classical.choose (hpos A)
   have hq_le : ∀ A : 𝒜, q A ≤ p₀ := fun A ↦ (Classical.choose_spec (hpos A)).1
-  have hq_for : ∀ A : 𝒜, t.ForcesMem (q A) A.1 := fun A ↦ (Classical.choose_spec (hpos A)).2
+  have hq_for : ∀ A : 𝒜, t.ForcesMem (q A) A.val := fun A ↦ (Classical.choose_spec (hpos A)).2
   have hincomp : ∀ ⦃A B : 𝒜⦄, A ≠ B → ¬ Compat (q A) (q B) := by
     intro A B hne ⟨r, hrA, hrB⟩
-    have hAB_neg : A.1 ∩ B.1 ∈ (t.groundFilterBelow p₀).negligibleIdeal :=
-      h𝒜.2 A.2 B.2 (Subtype.coe_ne_coe.mpr hne)
+    have hAB_neg : A.val ∩ B.val ∈ (t.groundFilterBelow p₀).negligibleIdeal :=
+      h𝒜.2 A.property B.property (Subtype.coe_ne_coe.mpr hne)
     rw [Filter.mem_negligibleIdeal_iff, mem_groundFilterBelow_iff,
       ← t.forcesNotMem_iff_forcesMem_compl] at hAB_neg
-    have hr_not : t.ForcesNotMem r (A.1 ∩ B.1) := hAB_neg.mono_cond (hrA.trans (hq_le A))
-    have hr_mem : t.ForcesMem r (A.1 ∩ B.1) :=
+    have hr_not : t.ForcesNotMem r (A.val ∩ B.val) := hAB_neg.mono_cond (hrA.trans (hq_le A))
+    have hr_mem : t.ForcesMem r (A.val ∩ B.val) :=
       ((hq_for A).mono_cond hrA).inter ((hq_for B).mono_cond hrB)
     exact hr_mem.not_forcesNotMem hr_not
   have hq_inj : Function.Injective q := fun A B hab ↦ by
@@ -206,20 +206,20 @@ theorem lift_card_lt_of_isModAntichain_groundFilter {κ : Cardinal.{w}}
     (h𝒜 : t.groundFilter.negligibleIdeal.IsModAntichain 𝒜) :
     Cardinal.lift.{w} #𝒜 < Cardinal.lift.{u} κ := by
   classical
-  have hpos : ∀ A : 𝒜, ∃ q : P, toRegularOpen q ≤ t.val A.1 := fun A ↦ by
+  have hpos : ∀ A : 𝒜, ∃ q : P, toRegularOpen q ≤ t.val A.val := fun A ↦ by
     apply exists_toRegularOpen_le
     intro hbot
-    apply h𝒜.1 A.1 A.2
+    apply h𝒜.1 A.val A.property
     rw [Filter.mem_negligibleIdeal_iff, mem_groundFilter_iff, t.val_compl, hbot, compl_bot]
   let q : 𝒜 → P := fun A ↦ Classical.choose (hpos A)
-  have hq_val : ∀ A : 𝒜, toRegularOpen (q A) ≤ t.val A.1 :=
+  have hq_val : ∀ A : 𝒜, toRegularOpen (q A) ≤ t.val A.val :=
     fun A ↦ Classical.choose_spec (hpos A)
   have hincomp : ∀ ⦃A B : 𝒜⦄, A ≠ B → ¬ Compat (q A) (q B) := by
     intro A B hne ⟨r, hrA, hrB⟩
-    have hAB_neg : A.1 ∩ B.1 ∈ t.groundFilter.negligibleIdeal :=
-      h𝒜.2 A.2 B.2 (Subtype.coe_ne_coe.mpr hne)
+    have hAB_neg : A.val ∩ B.val ∈ t.groundFilter.negligibleIdeal :=
+      h𝒜.2 A.property B.property (Subtype.coe_ne_coe.mpr hne)
     rw [Filter.mem_negligibleIdeal_iff, mem_groundFilter_iff, t.val_compl, compl_eq_top] at hAB_neg
-    have hle : toRegularOpen r ≤ t.val (A.1 ∩ B.1) := by
+    have hle : toRegularOpen r ≤ t.val (A.val ∩ B.val) := by
       rw [t.val_inter, le_inf_iff]
       exact ⟨(toRegularOpen.mono hrA).trans (hq_val A),
         (toRegularOpen.mono hrB).trans (hq_val B)⟩
@@ -288,19 +288,19 @@ theorem isSaturated_aleph_one_groundFilter_binarySplit :
 private def nonemptyPowersetVal {α : Type u} (A : Set α) :
     RegularOpenAlgebra {s : Set α // s.Nonempty} :=
   Heyting.Regular.toRegular
-    { carrier := {p : {s : Set α // s.Nonempty} | p.1 ⊆ A}
+    { carrier := {p : {s : Set α // s.Nonempty} | p.val ⊆ A}
       lower' := fun {_ _} hpq hp ↦ Subset.trans hpq hp }
 
 private theorem mem_nonemptyPowersetVal_iff {α : Type u} {A : Set α}
     {p : {s : Set α // s.Nonempty}} :
     p ∈ ((nonemptyPowersetVal A : RegularOpenAlgebra {s : Set α // s.Nonempty}) :
-      LowerSet {s : Set α // s.Nonempty}) ↔ p.1 ⊆ A := by
+      LowerSet {s : Set α // s.Nonempty}) ↔ p.val ⊆ A := by
   rw [nonemptyPowersetVal, Heyting.Regular.coe_toRegular]
   rw [LowerSet.mem_compl_compl_iff_forall]
   refine ⟨fun h x hx ↦ ?_, fun hp q hqp ↦ ⟨q, le_rfl, Subset.trans hqp hp⟩⟩
   have hne : ({x} : Set α).Nonempty := ⟨x, rfl⟩
   obtain ⟨r, hrle, hrsub⟩ := h ⟨{x}, hne⟩ (fun _ hy ↦ (mem_singleton_iff.mp hy) ▸ hx)
-  obtain ⟨y, hy⟩ := r.2
+  obtain ⟨y, hy⟩ := r.property
   have hyx : y = x := mem_singleton_iff.mp (hrle hy)
   exact hyx ▸ hrsub hy
 
@@ -311,7 +311,7 @@ noncomputable def nonemptyPowerset (α : Type u) :
   ofVal (nonemptyPowersetVal (α := α))
     (by
       refine Heyting.Regular.coe_injective (SetLike.ext fun p ↦ ?_)
-      simp [mem_nonemptyPowersetVal_iff, p.2.ne_empty])
+      simp [mem_nonemptyPowersetVal_iff, p.property.ne_empty])
     (by
       refine Heyting.Regular.coe_injective (SetLike.ext fun p ↦ ?_)
       simp [mem_nonemptyPowersetVal_iff])
@@ -322,7 +322,7 @@ noncomputable def nonemptyPowerset (α : Type u) :
       refine Heyting.Regular.coe_injective (SetLike.ext fun p ↦ ?_)
       simp only [Heyting.Regular.coe_compl, LowerSet.mem_compl, mem_nonemptyPowersetVal_iff]
       refine ⟨fun h q hqp hsub ↦ ?_, fun h x hx hmem ↦ ?_⟩
-      · obtain ⟨y, hy⟩ := q.2
+      · obtain ⟨y, hy⟩ := q.property
         exact h (hqp hy) (hsub hy)
       · exact h ⟨{x}, ⟨x, rfl⟩⟩ (fun _ hy ↦ (mem_singleton_iff.mp hy) ▸ hx)
           (fun _ hy ↦ (mem_singleton_iff.mp hy) ▸ hmem))
@@ -332,13 +332,13 @@ theorem mem_val_nonemptyPowerset_iff {α : Type u} {A : Set α}
     {p : {s : Set α // s.Nonempty}} :
     p ∈ (((nonemptyPowerset α).val A :
       RegularOpenAlgebra {s : Set α // s.Nonempty}) :
-      LowerSet {s : Set α // s.Nonempty}) ↔ p.1 ⊆ A := by
+      LowerSet {s : Set α // s.Nonempty}) ↔ p.val ⊆ A := by
   rw [nonemptyPowerset, val_ofVal, mem_nonemptyPowersetVal_iff]
 
 @[simp]
 theorem forcesMem_nonemptyPowerset_iff {α : Type u} {A : Set α}
     {p : {s : Set α // s.Nonempty}} :
-    (nonemptyPowerset α).ForcesMem p A ↔ p.1 ⊆ A := by
+    (nonemptyPowerset α).ForcesMem p A ↔ p.val ⊆ A := by
   rw [forcesMem_iff, toRegularOpen_le_iff_mem, mem_val_nonemptyPowerset_iff]
 
 @[simp]
@@ -373,7 +373,7 @@ theorem not_isSaturated_aleph_one_groundFilter_nonemptyPowerset_set_nat :
     refine ⟨?_, ?_⟩
     · rintro _ ⟨s, rfl⟩ hmem
       rw [Filter.mem_negligibleIdeal_iff, Filter.mem_top, compl_univ_iff] at hmem
-      exact Set.singleton_ne_empty s hmem
+      exact (Set.singleton_nonempty s).ne_empty hmem
     · rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩ hne
       have hst : s ≠ t := fun h ↦ hne (congrArg _ h)
       rw [Filter.mem_negligibleIdeal_iff, Filter.mem_top, compl_univ_iff]
@@ -503,12 +503,13 @@ theorem mem_negIdealM_iff {M : ZFClass.{u}} {X F a : ZFSet.{u}} :
 
 theorem IsZFModel.negIdealM_mem {M : ZFClass.{u}} (hM : M.IsZFModel) {X F : ZFSet.{u}}
     (hXM : X ∈ M) (hFM : F ∈ M) : M.negIdealM X F ∈ M := by
-  have hdef : M.ModelDef 1 (fun xs ↦ X \ (xs 0).1 ∈ F) := by
+  have hdef : M.ModelDef 1 (fun xs ↦ X \ (xs 0).val ∈ F) := by
     refine ModelDef.congr (fun xs ↦ ?_) <|
       ModelDef.ex ((((uDef_isSdiff.toModelDef hM.isTransitiveClass).fix ⟨X, hXM⟩).relabel
         ![1, 0]).and (ModelDef.of_mem_const 0 ⟨F, hFM⟩))
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-    refine ⟨fun h ↦ ⟨⟨X \ (xs 0).1, hM.isRudimentaryClosed.sdiff_mem hXM (xs 0).2⟩, rfl, h⟩,
+    refine ⟨fun h ↦ ⟨⟨X \ (xs 0).val, hM.isRudimentaryClosed.sdiff_mem hXM
+        (xs 0).property⟩, rfl, h⟩,
       fun ⟨d, hd, hmem⟩ ↦ hd ▸ hmem⟩
   exact hdef.sep_mem hM.isTransitiveClass hM.satisfiesComprehension (hM.powersetM_mem hXM)
 
@@ -688,21 +689,22 @@ theorem IsZFModel.forcedGroundFilter_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
   have htr := hM.isTransitiveClass
   have hpowM : M.powersetM X ∈ M := hM.powersetM_mem hXM
   obtain ⟨fChk, hfChkM, hfChkPart, _, hfChkSpec⟩ := hM.exists_checkName_func honeM hpowM
-  have hfm : ModelDef M 1 (fun xs ↦ ForcesMem pSet leSet one (xs 0).1 uDot) :=
+  have hfm : ModelDef M 1 (fun xs ↦ ForcesMem pSet leSet one (xs 0).val uDot) :=
     (((((uDef_forcesMem.toModelDef hM).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).fix ⟨one, honeM⟩).relabel
       ![1, 0]).fix ⟨uDot, huM⟩
   have hdef : M.ModelDef 1 (fun xs ↦
-      (xs 0).1 ∈ M.powersetM X ∧ ForcesMem pSet leSet one (ZFSet.checkName one (xs 0).1) uDot) := by
+      (xs 0).val ∈ M.powersetM X ∧
+          ForcesMem pSet leSet one (ZFSet.checkName one (xs 0).val) uDot) := by
     refine ModelDef.congr (fun xs ↦ ?_) <|
       (ModelDef.of_mem_const 0 ⟨M.powersetM X, hpowM⟩).and <|
         ModelDef.ex ((mDef_pairMem_const htr ⟨fChk, hfChkM⟩ 1 0).and (hfm.relabel ![0]))
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-    refine ⟨fun ⟨hA, hfor⟩ ↦ ⟨hA, ⟨⟨ZFSet.checkName one (xs 0).1,
-        pfa_pairR_mem htr (htr.mem_of_mem hfChkM (hfChkSpec (xs 0).1 hA))⟩,
-      hfChkSpec (xs 0).1 hA, hfor⟩⟩,
+    refine ⟨fun ⟨hA, hfor⟩ ↦ ⟨hA, ⟨⟨ZFSet.checkName one (xs 0).val,
+        pfa_pairR_mem htr (htr.mem_of_mem hfChkM (hfChkSpec (xs 0).val hA))⟩,
+      hfChkSpec (xs 0).val hA, hfor⟩⟩,
       fun ⟨hA, c, hpair, hfor⟩ ↦ ⟨hA, ?_⟩⟩
-    have hcEq : c.1 = ZFSet.checkName one (xs 0).1 :=
-      hfChkPart.2 (xs 0).1 c.1 (ZFSet.checkName one (xs 0).1) hpair (hfChkSpec (xs 0).1 hA)
+    have hcEq : c.val = ZFSet.checkName one (xs 0).val :=
+      hfChkPart.2 (xs 0).val c.val (ZFSet.checkName one (xs 0).val) hpair (hfChkSpec (xs 0).val hA)
     exact hcEq ▸ hfor
   have hEq : M.forcedGroundFilter pSet leSet one X uDot =
       (M.powersetM X).sep (fun A ↦
@@ -862,17 +864,17 @@ theorem IsZFCModel.isModelFilterSaturated_forcedGroundFilter {M : ZFClass.{u}}
   refine ⟨hIM, hXM, hκ, fun 𝒜 h𝒜M h𝒜 ↦ ?_⟩
   have hpowM : M.powersetM X ∈ M := hZF.powersetM_mem hXM
   obtain ⟨fChk, hfChkM, hfChkPart, _, hfChkSpec⟩ := hZF.exists_checkName_func honeM hpowM
-  have hfm : ModelDef M 2 (fun xs ↦ ForcesMem pSet leSet (xs 1).1 (xs 0).1 uDot) :=
+  have hfm : ModelDef M 2 (fun xs ↦ ForcesMem pSet leSet (xs 1).val (xs 0).val uDot) :=
     ((((uDef_forcesMem.toModelDef hZF).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).relabel
       ![2, 1, 0]).fix ⟨uDot, huM⟩
   let R : ZFSet.{u} → ZFSet.{u} → Prop := fun a q ↦
     ∃ c : ZFSet.{u}, ZFSet.pair a c ∈ fChk ∧ ForcesMem pSet leSet q c uDot
-  have hR : ModelDef M 2 (fun xs ↦ R (xs 0).1 (xs 1).1) := by
+  have hR : ModelDef M 2 (fun xs ↦ R (xs 0).val (xs 1).val) := by
     refine ModelDef.congr (fun xs ↦ ?_) <|
       ModelDef.ex ((mDef_pairMem_const htr ⟨fChk, hfChkM⟩ 1 0).and (hfm.relabel ![0, 2]))
     simp only [R, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     exact ⟨fun ⟨c, hpair, hf⟩ ↦ ⟨⟨c, pfa_pairR_mem htr (htr.mem_of_mem hfChkM hpair)⟩, hpair, hf⟩,
-      fun ⟨c, hpair, hf⟩ ↦ ⟨c.1, hpair, hf⟩⟩
+      fun ⟨c, hpair, hf⟩ ↦ ⟨c.val, hpair, hf⟩⟩
   have htot : ∀ a ∈ 𝒜, ∃ q ∈ pSet, R a q := by
     intro a ha𝒜
     have haSub : a ⊆ X := ZFSet.mem_powerset.mp (h𝒜.1 ha𝒜)

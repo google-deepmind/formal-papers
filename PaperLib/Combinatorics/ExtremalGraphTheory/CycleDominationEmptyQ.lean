@@ -90,12 +90,12 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
   let Uout : Finset V := U \ Dset
   -- Step 1: Apply Menger's set-to-set theorem in `B' := B.induce (UD : Set V)ᶜ`.
   let B' := B.induce (UD : Set V)ᶜ
-  let A' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.1 ∈ WD
-  let C' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.1 ∈ Uout
+  let A' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.val ∈ WD
+  let C' : Finset ↥((UD : Set V)ᶜ) := Finset.univ.filter fun x ↦ x.val ∈ Uout
   obtain ⟨k, a', b', P', R', ha', hb', hP', hint', hdisj', hsep', hR'_card⟩ :=
     exists_paths_setSeparator_card_eq (G := B') A' C'
-  let a : Fin k → V := fun i ↦ (a' i).1
-  let b : Fin k → V := fun i ↦ (b' i).1
+  let a : Fin k → V := fun i ↦ (a' i).val
+  let b : Fin k → V := fun i ↦ (b' i).val
   let P : ∀ i : Fin k, B.Walk (a i) (b i) :=
     fun i ↦ (P' i).map (Embedding.induce (G := B) (UD : Set V)ᶜ).toHom
   let R : Finset V := R'.image Subtype.val
@@ -104,24 +104,24 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
   have hR_not_UD : ∀ x ∈ R, x ∉ UD := by
     intro x hx
     rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have ha_WD : ∀ i : Fin k, a i ∈ WD := fun i ↦ (Finset.mem_filter.mp (ha' i)).2
   have hb_Uout : ∀ i : Fin k, b i ∈ Uout := fun i ↦ (Finset.mem_filter.mp (hb' i)).2
   have hP_path : ∀ i : Fin k, (P i).IsPath := fun i ↦ (hP' i).map Subtype.val_injective
   have hP_not_UD : ∀ (i : Fin k) (z : V), z ∈ (P i).support → z ∉ UD := by
     intro i z hz
     obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz
-    exact y.2
+    exact y.property
   have hP_meet_D : ∀ (i : Fin k) (z : V), z ∈ (P i).support → z ∈ Dset → z = a i := by
     intro i z hz hzD
     obtain ⟨y, hy, rfl⟩ := mem_support_map_induce_menger hz
     by_contra hne
     have hne_a' : y ≠ a' i := fun h ↦ hne (congrArg Subtype.val h)
     have hne_b' : y ≠ b' i := fun h ↦ by
-      have h1 : y.1 = b i := congrArg Subtype.val h
+      have h1 : y.val = b i := congrArg Subtype.val h
       exact (Finset.mem_sdiff.mp (hb_Uout i)).2 (h1 ▸ hzD)
     have hnotA := (hint' i y hy hne_a' hne_b').1
-    have hyWD : y.1 ∈ WD := Finset.mem_sdiff.mpr ⟨hzD, y.2⟩
+    have hyWD : y.val ∈ WD := Finset.mem_sdiff.mpr ⟨hzD, y.property⟩
     exact hnotA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyWD⟩)
   have hP_disj : Pairwise fun i j : Fin k ↦ (P i).support.Disjoint (P j).support := by
     intro i j hij
@@ -133,7 +133,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
     exact List.disjoint_left.mp (hdisj' hij) hyi (hyij ▸ hyj)
   have hmem_induce_val : ∀ {s : Set V} {u w : V} {p : B.Walk u w}
       {hp : ∀ x ∈ p.support, x ∈ s} {z : s},
-      z ∈ (p.induce s hp).support → z.1 ∈ p.support := by
+      z ∈ (p.induce s hp).support → z.val ∈ p.support := by
     intro s u w p hp z hz
     have hmap := Walk.map_induce p hp
     have hmem : ((Embedding.induce (G := B) s).toHom z) ∈
@@ -149,7 +149,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
     let p' : B'.Walk ⟨x, hx'⟩ ⟨y, hy'⟩ := p.induce (UD : Set V)ᶜ hp_out
     obtain ⟨v, hv_supp, hv_R'⟩ := hsep' ⟨x, hx'⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩)
       ⟨y, hy'⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩) p'
-    exact ⟨v.1, hmem_induce_val hv_supp, Finset.mem_image.mpr ⟨v, hv_R', rfl⟩⟩
+    exact ⟨v.val, hmem_induce_val hv_supp, Finset.mem_image.mpr ⟨v, hv_R', rfl⟩⟩
   have hPi_hits_R : ∀ i : Fin k, ∃ v ∈ (P i).support, v ∈ R := fun i ↦
     hsep (a i) (ha_WD i) (b i) (hb_Uout i) (P i) (hP_not_UD i)
   let r : Fin k → V := fun i ↦ (hPi_hits_R i).choose
@@ -216,7 +216,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       rcases hv0 with rfl | hv'
       · exact ⟨(Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hw).1).2, (Finset.mem_sdiff.mp hw).2⟩
       · obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hv'
-        have hyn := not_or.mp (by simpa [Finset.mem_union] using y.2)
+        have hyn := not_or.mp (by simpa [Finset.mem_union] using y.property)
         exact ⟨fun h ↦ hyn.1 (Finset.mem_inter.mp h).2, hyn.2⟩
     obtain ⟨v, hv_supp, hv_R⟩ := hsep w (Finset.mem_sdiff.mp hw).1 x hxUout p0
       (fun v hv ↦ (hp0_out v hv).1)
@@ -459,7 +459,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
   -- Prove `Q = ∅` via end-block extraction + `d`-cancellation!
   have hQ_empty : Q = ∅ := by
     by_contra hQ_ne
-    obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hQ_ne
+    obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hQ_ne
     let BQ := B.induce (Q : Set V)
     let Q₀ : Finset V := Q.filter fun x ↦ ∃ hx : x ∈ Q, BQ.Reachable ⟨x₀, hx₀⟩ ⟨x, hx⟩
     have hQ₀_sub : Q₀ ⊆ Q := Finset.filter_subset _ Q
@@ -477,67 +477,67 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       obtain ⟨p⟩ := hrx.symm.trans hry
       refine ⟨(p.map (Embedding.induce _).toHom).induce (Q₀ : Set V) fun z hz ↦ ?_⟩
       obtain ⟨w, hw, rfl⟩ := mem_support_map_induce_menger hz
-      exact Finset.mem_filter.mpr ⟨w.2, w.2, hrx.trans ⟨p.takeUntil w hw⟩⟩
+      exact Finset.mem_filter.mpr ⟨w.property, w.property, hrx.trans ⟨p.takeUntil w hw⟩⟩
     have hQ₀_deg1 : ∀ x : (Q₀ : Set V), 1 ≤ (B.induce (Q₀ : Set V)).degree x := by
       intro x
-      have hsub : B.neighborFinset x.1 ∩ Q ⊆
+      have hsub : B.neighborFinset x.val ∩ Q ⊆
           ((B.induce (Q₀ : Set V)).neighborFinset x).map (Function.Embedding.subtype _) := by
         intro y hy
         obtain ⟨hyN, hyQ⟩ := Finset.mem_inter.mp hy
-        have hyQ₀ := hQ₀_closed x.1 x.2 y hyQ ((B.mem_neighborFinset x.1 y).mp hyN)
+        have hyQ₀ := hQ₀_closed x.val x.property y hyQ ((B.mem_neighborFinset x.val y).mp hyN)
         rw [Finset.mem_map]
         exact ⟨⟨y, hyQ₀⟩,
-          (mem_neighborFinset _ x ⟨y, hyQ₀⟩).mpr ((B.mem_neighborFinset x.1 y).mp hyN), rfl⟩
+          (mem_neighborFinset _ x ⟨y, hyQ₀⟩).mpr ((B.mem_neighborFinset x.val y).mp hyN), rfl⟩
       have hle := Finset.card_le_card hsub
       rw [Finset.card_map, card_neighborFinset_eq_degree] at hle
-      exact (hQ_inner_deg x.1 (hQ₀_sub x.2)).trans hle
+      exact (hQ_inner_deg x.val (hQ₀_sub x.property)).trans hle
     have hQ₀_card2 : 2 ≤ Fintype.card (Q₀ : Set V) := by
       have h1 := hQ₀_deg1 ⟨x₀, Finset.mem_filter.mpr ⟨hx₀, hx₀, Reachable.refl _⟩⟩
       have h2' := (B.induce (Q₀ : Set V)).degree_lt_card_verts
         ⟨x₀, Finset.mem_filter.mpr ⟨hx₀, hx₀, Reachable.refl _⟩⟩
       omega
     obtain ⟨S', c₀'0, hc₀'0_S', hS'_card2, hS'_closed0, hS'_type0, hS'_pref1, hS'_pref2⟩ :=
-      exists_preferred_end_block hQ₀_conn hQ₀_card2 (fun x ↦ ∃ p, B.Adj x.1 (dv D hD p))
+      exists_preferred_end_block hQ₀_conn hQ₀_card2 (fun x ↦ ∃ p, B.Adj x.val (dv D hD p))
     let S : Finset V := S'.image Subtype.val
     have hS_card : S.card = S'.card := Finset.card_image_of_injective _ Subtype.val_injective
     have hS_sub_Q₀ : S ⊆ Q₀ := fun x hx ↦ by
-      rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.2
+      rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩; exact y.property
     have hS_sub_Q : S ⊆ Q := fun x hx ↦ hQ₀_sub (hS_sub_Q₀ hx)
     have hS_disj_D : ∀ x ∈ S, x ∉ D.support := fun x hx hxD ↦
       (hQ_out x (hS_sub_Q hx)).1 ((hDset_mem x).mpr hxD)
     have hS_iso : ((B.induce (Q₀ : Set V)).induce (S' : Set (Q₀ : Set V))) ≃g
         (B.induce (S : Set V)) :=
-      { toFun := fun x ↦ ⟨x.1.1, Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨⟨y.1, hS_sub_Q₀ y.2⟩, by
-          rcases Finset.mem_image.mp y.2 with ⟨z, hz, hzeq⟩
-          exact (Subtype.ext hzeq : z = ⟨y.1, hS_sub_Q₀ y.2⟩) ▸ hz⟩
+      { toFun := fun x ↦ ⟨x.val.val, Finset.mem_image.mpr ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨⟨y.val, hS_sub_Q₀ y.property⟩, by
+          rcases Finset.mem_image.mp y.property with ⟨z, hz, hzeq⟩
+          exact (Subtype.ext hzeq : z = ⟨y.val, hS_sub_Q₀ y.property⟩) ▸ hz⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl,
         map_rel_iff' := Iff.rfl }
     have hS_deg_eq : ∀ x : (S : Set V),
-        (B.induce (S : Set V)).degree x = (B.neighborFinset x.1 ∩ S).card := by
+        (B.induce (S : Set V)).degree x = (B.neighborFinset x.val ∩ S).card := by
       intro x
       rw [← card_neighborFinset_eq_degree]
-      refine Finset.card_bij (fun y _ ↦ y.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+      refine Finset.card_bij (fun y _ ↦ y.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
       · intro y hy
         exact Finset.mem_inter.mpr
-          ⟨(B.mem_neighborFinset x.1 y.1).mpr ((mem_neighborFinset _ x y).mp hy), y.2⟩
+          ⟨(B.mem_neighborFinset x.val y.val).mpr ((mem_neighborFinset _ x y).mp hy), y.property⟩
       · intro y hy
         obtain ⟨hyN, hyS⟩ := Finset.mem_inter.mp hy
         exact ⟨⟨y, hyS⟩, (mem_neighborFinset _ x ⟨y, hyS⟩).mpr
-          ((B.mem_neighborFinset x.1 y).mp hyN), rfl⟩
+          ((B.mem_neighborFinset x.val y).mp hyN), rfl⟩
     obtain ⟨c₀', hc₀'_S', hS'_closed, hS'_type, v, hvS, hv_ne_c₀, hv_min_er, hv_min_all,
         hS_pref1, hS_pref2⟩ :
         ∃ (c₀' : (Q₀ : Set V)), c₀' ∈ S' ∧
           (∀ x ∈ S', x ≠ c₀' → ∀ y : (Q₀ : Set V), (B.induce (Q₀ : Set V)).Adj x y → y ∈ S') ∧
           ((S'.card = 2 ∧ ∃ u ∈ S', u ≠ c₀' ∧ (B.induce (Q₀ : Set V)).Adj c₀' u) ∨
             ((B.induce (Q₀ : Set V)).induce (S' : Set (Q₀ : Set V))).IsVertexConnected 2) ∧
-          ∃ v ∈ S, v ≠ c₀'.1 ∧
-            (∀ x ∈ S.erase c₀'.1, (B.neighborFinset v ∩ S).card ≤ (B.neighborFinset x ∩ S).card) ∧
+          ∃ v ∈ S, v ≠ c₀'.val ∧
+            (∀ x ∈ S.erase c₀'.val, (B.neighborFinset v ∩ S).card ≤ (B.neighborFinset x ∩ S).card) ∧
             ((∀ x ∈ Q₀, x ∈ S) → ∀ x ∈ S,
               (B.neighborFinset v ∩ S).card ≤ (B.neighborFinset x ∩ S).card) ∧
-            ((∀ x ∈ S, x ≠ c₀'.1 → ∀ p, ¬B.Adj x (dv D hD p)) ∨ (∀ x ∈ Q₀, x ∈ S) ∨
+            ((∀ x ∈ S, x ≠ c₀'.val → ∀ p, ¬B.Adj x (dv D hD p)) ∨ (∀ x ∈ Q₀, x ∈ S) ∨
               (∃ y ∈ Q₀, y ∉ S ∧ ∃ p, B.Adj y (dv D hD p))) ∧
-            ((∀ x ∈ S, x ≠ c₀'.1 → ∀ p, ¬B.Adj x (dv D hD p)) ∨ (∀ x ∈ Q₀, x ∈ S) ∨
+            ((∀ x ∈ S, x ≠ c₀'.val → ∀ p, ¬B.Adj x (dv D hD p)) ∨ (∀ x ∈ Q₀, x ∈ S) ∨
               (B.induce (S : Set V)).IsVertexConnected 2 ∨
               (∃ v₂ ∈ Q₀, v₂ ∉ S ∧ (B.neighborFinset v₂ ∩ Q₀).card = 1 ∧
                 ∃ p₂, B.Adj v₂ (dv D hD p₂))) := by
@@ -554,7 +554,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           rcases Finset.mem_image.mp hcS with ⟨z, hz, hzeq⟩
           exact (Subtype.ext hzeq : z = ⟨c, hS_sub_Q₀ hcS⟩) ▸ hz
         have hS'_all : ∀ y : (Q₀ : Set V), y ∈ S' := fun y ↦ by
-          rcases Finset.mem_image.mp (hS_all y.1 y.2) with ⟨z, hz, hzeq⟩
+          rcases Finset.mem_image.mp (hS_all y.val y.property) with ⟨z, hz, hzeq⟩
           exact (Subtype.ext hzeq : z = y) ▸ hz
         refine ⟨⟨c, hS_sub_Q₀ hcS⟩, hcS', fun _ _ _ y _ ↦ hS'_all y, ?_, v, hvS, hc_ne_v.symm,
           fun x hx ↦ hv_min x (Finset.mem_of_mem_erase hx), fun _ ↦ hv_min,
@@ -577,10 +577,10 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           · rw [h1b, h2a]; exact hadj0.symm
           · exact (hc_ne_v (congrArg Subtype.val (h1b.trans h2b.symm))).elim
         · exact Or.inr h2conn
-      · have hc₀S0 : c₀'0.1 ∈ S := Finset.mem_image.mpr ⟨c₀'0, hc₀'0_S', rfl⟩
-        have hEr_ne : (S.erase c₀'0.1).Nonempty := Finset.card_pos.mp (by
+      · have hc₀S0 : c₀'0.val ∈ S := Finset.mem_image.mpr ⟨c₀'0, hc₀'0_S', rfl⟩
+        have hEr_ne : (S.erase c₀'0.val).Nonempty := Finset.card_pos.mp (by
           rw [Finset.card_erase_of_mem hc₀S0]; omega)
-        obtain ⟨v, hv_er, hv_min⟩ := Finset.exists_min_image (S.erase c₀'0.1)
+        obtain ⟨v, hv_er, hv_min⟩ := Finset.exists_min_image (S.erase c₀'0.val)
           (fun x ↦ (B.neighborFinset x ∩ S).card) hEr_ne
         refine ⟨c₀'0, hc₀'0_S', hS'_closed0, hS'_type0, v, (Finset.mem_erase.mp hv_er).2,
           (Finset.mem_erase.mp hv_er).1, hv_min, fun h ↦ (hS_all h).elim, ?_, ?_⟩
@@ -589,7 +589,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
               rcases Finset.mem_image.mp hx with ⟨z, hz, rfl⟩
               exact hnoD z hz (fun h ↦ hxne (congrArg Subtype.val h)) ⟨p, hadj⟩
           · exact Or.inr (Or.inl fun x hx ↦ Finset.mem_image.mpr ⟨⟨x, hx⟩, hall _, rfl⟩)
-          · exact Or.inr (Or.inr ⟨y.1, y.2, fun hyS ↦ by
+          · exact Or.inr (Or.inr ⟨y.val, y.property, fun hyS ↦ by
               rcases Finset.mem_image.mp hyS with ⟨z, hz, hzeq⟩
               exact hy_notS' ((Subtype.ext hzeq : z = y) ▸ hz), p, hadj⟩)
         · rcases hS'_pref2 with hnoD | hall | h2c | ⟨v₂, hv₂_notS', hv₂_deg, p₂, hadj⟩
@@ -598,20 +598,20 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
               exact hnoD z hz (fun h ↦ hxne (congrArg Subtype.val h)) ⟨p, hadj⟩
           · exact Or.inr (Or.inl fun x hx ↦ Finset.mem_image.mpr ⟨⟨x, hx⟩, hall _, rfl⟩)
           · exact Or.inr (Or.inr (Or.inl (hS_iso.symm.isVertexConnected_iff.mp h2c)))
-          · refine Or.inr (Or.inr (Or.inr ⟨v₂.1, v₂.2, fun hv₂S ↦ by
+          · refine Or.inr (Or.inr (Or.inr ⟨v₂.val, v₂.property, fun hv₂S ↦ by
               rcases Finset.mem_image.mp hv₂S with ⟨z, hz, hzeq⟩
               exact hv₂_notS' ((Subtype.ext hzeq : z = v₂) ▸ hz), ?_, p₂, hadj⟩))
             rw [← hv₂_deg]
             refine Finset.card_bij (fun y hy ↦ ⟨y, (Finset.mem_inter.mp hy).2⟩) ?_
               (fun _ _ _ _ h ↦ congrArg Subtype.val h) ?_
             · intro y hy
-              exact (mem_neighborFinset _ v₂ _).mpr ((B.mem_neighborFinset v₂.1 y).mp
+              exact (mem_neighborFinset _ v₂ _).mpr ((B.mem_neighborFinset v₂.val y).mp
                 (Finset.mem_inter.mp hy).1)
             · intro y hy
-              exact ⟨y.1, Finset.mem_inter.mpr ⟨(B.mem_neighborFinset v₂.1 y.1).mpr
-                ((mem_neighborFinset _ v₂ y).mp hy), y.2⟩, rfl⟩
-    have hc₀S : c₀'.1 ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
-    have hS_nbr_eq : ∀ x ∈ S, x ≠ c₀'.1 →
+              exact ⟨y.val, Finset.mem_inter.mpr ⟨(B.mem_neighborFinset v₂.val y.val).mpr
+                ((mem_neighborFinset _ v₂ y).mp hy), y.property⟩, rfl⟩
+    have hc₀S : c₀'.val ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
+    have hS_nbr_eq : ∀ x ∈ S, x ≠ c₀'.val →
         B.neighborFinset x ∩ Q = B.neighborFinset x ∩ S := by
       intro x hx hxne
       ext y
@@ -630,10 +630,10 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       have h1 := hQ_inner_deg v hvQ
       rw [hS_nbr_eq v hvS hv_ne_c₀] at h1
       exact h1
-    have hS_deg_ge : ∀ x : (S : Set V), x.1 ≠ c₀'.1 → d ≤ (B.induce (S : Set V)).degree x := by
+    have hS_deg_ge : ∀ x : (S : Set V), x.val ≠ c₀'.val → d ≤ (B.induce (S : Set V)).degree x := by
       intro x hxne
       rw [hS_deg_eq x]
-      exact hv_min_er x.1 (Finset.mem_erase.mpr ⟨hxne, x.2⟩)
+      exact hv_min_er x.val (Finset.mem_erase.mpr ⟨hxne, x.property⟩)
     -- Every distinct pair `u ≠ w ∈ S` has a simple `(u, w)`-path in `S` of length `≥ d`.
     have hS_path : ∀ u ∈ S, ∀ w ∈ S, u ≠ w →
         ∃ Qp : B.Walk u w, Qp.IsPath ∧ d ≤ Qp.length ∧ ∀ z ∈ Qp.support, z ∈ S := by
@@ -644,8 +644,8 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           have hcardS : Fintype.card (S : Set V) = S.card := by simp
           rw [hcardS, hS_card, hS'2] at hlt
           dsimp only at hlt; dsimp only [d]; omega
-        have hPair : S = {c₀'.1, u'.1} := by
-          refine (Finset.eq_of_subset_of_card_le (s := {c₀'.1, u'.1}) (t := S) ?_ ?_).symm
+        have hPair : S = {c₀'.val, u'.val} := by
+          refine (Finset.eq_of_subset_of_card_le (s := {c₀'.val, u'.val}) (t := S) ?_ ?_).symm
           · intro z hz
             simp only [Finset.mem_insert, Finset.mem_singleton] at hz
             rcases hz with rfl | rfl
@@ -654,7 +654,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           · rw [Finset.card_pair (fun h ↦ hu'ne (Subtype.ext h.symm)), hS_card, hS'2]
         intro u hu w hw huw
         rw [hPair, Finset.mem_insert, Finset.mem_singleton] at hu hw
-        have hcuB : B.Adj c₀'.1 u'.1 := hcu'
+        have hcuB : B.Adj c₀'.val u'.val := hcu'
         rcases hu with rfl | rfl <;> rcases hw with rfl | rfl
         · exact (huw rfl).elim
         · exact ⟨Walk.cons hcuB .nil,
@@ -675,24 +675,24 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
         · have hpre := (isVertexConnected_iff.mp hS_2conn).2 (s := ∅) (by simp)
           obtain ⟨p⟩ := hpre ⟨⟨u, hu⟩, by simp⟩ ⟨⟨w, hw⟩, by simp⟩
           let pP := p.toPath
-          let p1 := pP.1.map (Embedding.induce (G := B.induce (S : Set V)) _).toHom
+          let p1 := pP.val.map (Embedding.induce (G := B.induce (S : Set V)) _).toHom
           let pS : B.Walk u w := p1.map (Embedding.induce (S : Set V)).toHom
           have hpS_path : pS.IsPath :=
-            (pP.2.map Subtype.val_injective).map Subtype.val_injective
+            (pP.property.map Subtype.val_injective).map Subtype.val_injective
           have hpS_pos : 1 ≤ pS.length := by
             by_contra h0; exact huw (Walk.eq_of_length_eq_zero (p := pS) (by omega))
           refine ⟨pS, hpS_path, by omega, fun z hz ↦ ?_⟩
           obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz
-          exact y.2
+          exact y.property
         · obtain ⟨p, hp, hplen⟩ := exists_isPath_length_ge_of_isVertexConnected_two_except_one
-            hS_2conn ⟨c₀'.1, hc₀S⟩ (by omega : 2 ≤ d)
+            hS_2conn ⟨c₀'.val, hc₀S⟩ (by omega : 2 ≤ d)
             (fun x hx ↦ hS_deg_ge x (fun h ↦ hx (Subtype.ext h)))
             (x := ⟨u, hu⟩) (y := ⟨w, hw⟩) (fun h ↦ huw (congrArg Subtype.val h))
           let pB : B.Walk u w := p.map (Embedding.induce (S : Set V)).toHom
           have hpB_len : pB.length = p.length := Walk.length_map _ p
           refine ⟨pB, hp.map Subtype.val_injective, by rw [hpB_len]; exact hplen, fun z hz ↦ ?_⟩
           obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz
-          exact y.2
+          exact y.property
     -- Gluing `S` to `D` via two disjoint paths gives `d + (t + 1) / 2 + 2 ≤ t`, so `2 * d + 4 ≤ t`.
     have h2d4 : 2 * d + 4 ≤ D.length := by
       obtain ⟨w, C, hC, hClen⟩ := exists_cycle_of_two_disjoint_paths_from_set_to_cycle h2 hD
@@ -742,7 +742,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       dsimp only [d]; omega
     have hQ₀_disj_D : ∀ x ∈ Q₀, x ∉ D.support := fun x hx hxD ↦
       (hQ_out x (hQ₀_sub hx)).1 ((hDset_mem x).mpr hxD)
-    have hS_closed_V : ∀ x ∈ S, x ≠ c₀'.1 → ∀ y ∈ Q₀, B.Adj x y → y ∈ S :=
+    have hS_closed_V : ∀ x ∈ S, x ≠ c₀'.val → ∀ y ∈ Q₀, B.Adj x y → y ∈ S :=
       fun x hx hxne y hy hxy ↦ by
       have hx' : (⟨x, hS_sub_Q₀ hx⟩ : (Q₀ : Set V)) ∈ S' := by
         rcases Finset.mem_image.mp hx with ⟨z, hz, hzeq⟩
@@ -908,18 +908,19 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       have hJ_card : J.card = Iv.card := by
         rw [hIhit_empty, Finset.card_empty, zero_add] at hIv_split; exact hIv_split
       have hreach_ext := (isVertexConnected_iff.mp h2).2 (s := {v}) (by simp)
-        ⟨c₀'.1, by simp [hv_ne_c₀.symm]⟩
+        ⟨c₀'.val, by simp [hv_ne_c₀.symm]⟩
         ⟨v₀, by simp [show v₀ ≠ v from fun h ↦
           (hQ_out v hvQ).1 ((hDset_mem v).mpr (h ▸ D.start_mem_support))]⟩
       obtain ⟨p_raw⟩ := hreach_ext
-      let p_ext : B.Walk c₀'.1 v₀ := p_raw.toPath.1.map (Embedding.induce ({v} : Set V)ᶜ).toHom
-      have hp_ext_path : p_ext.IsPath := p_raw.toPath.2.map Subtype.val_injective
+      let p_ext : B.Walk c₀'.val v₀ := p_raw.toPath.val.map (Embedding.induce ({v} : Set V)ᶜ).toHom
+      have hp_ext_path : p_ext.IsPath := p_raw.toPath.property.map Subtype.val_injective
       have hp_ext_no_v : v ∉ p_ext.support := fun h ↦ by
         obtain ⟨y, _, hy⟩ := mem_support_map_induce_menger h
-        exact y.2 (by simpa using hy)
+        exact y.property (by simpa using hy)
       -- Take the last vertex of `p_ext` in `S` (first vertex of `p_ext.reverse` in `S`).
       have hex_S_rev : ∃ z ∈ p_ext.reverse.support, z ∈ S :=
-        ⟨c₀'.1, by rw [Walk.support_reverse, List.mem_reverse]; exact p_ext.start_mem_support, hc₀S⟩
+        ⟨c₀'.val, by rw [Walk.support_reverse, List.mem_reverse]; exact p_ext.start_mem_support,
+            hc₀S⟩
       obtain ⟨s_ext, hs_ext_rev, hs_ext_S, hs_ext_last⟩ :=
         exists_first_mem_walk p_ext.reverse (fun z ↦ z ∈ S) hex_S_rev
       have hs_ext_ne_v : s_ext ≠ v := fun h ↦
@@ -1070,7 +1071,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
               exact ⟨(Finset.mem_filter.mp hjS).2.1, (Finset.mem_filter.mp hjS).2.2, hnot⟩))
           hbridge_N_len hbridge_J_len
     · -- Case 2: `Ihit.Nonempty`!
-      have hIhit_ne : Ihit.Nonempty := Finset.nonempty_iff_ne_empty.mpr hIhit_empty
+      have hIhit_ne : Ihit.Nonempty := Finset.ne_empty_iff_nonempty.mp hIhit_empty
       -- For every `i ∈ Ihit`, extract the prefix of `pref i` up to its first hit `s_i ∈ S \ {v}`.
       have hex_hit_leg : ∀ i ∈ Ihit, ∃ (s_i u_i : V) (K_i : B.Walk u_i s_i),
           s_i ∈ S ∧ s_i ≠ v ∧ B.Adj (dv D hD (idxA i)) u_i ∧ K_i.IsPath ∧
@@ -1186,8 +1187,8 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
         have hH1 : Hset.card = 1 := by
           rcases hS'_type with ⟨hS'2, u', hu'S', hu'ne, _⟩ | hS'_2conn
           · rw [hH_card]
-            have hPair : S = {c₀'.1, v} := by
-              refine (Finset.eq_of_subset_of_card_le (s := {c₀'.1, v}) (t := S) ?_ ?_).symm
+            have hPair : S = {c₀'.val, v} := by
+              refine (Finset.eq_of_subset_of_card_le (s := {c₀'.val, v}) (t := S) ?_ ?_).symm
               · intro z hz
                 simp only [Finset.mem_insert, Finset.mem_singleton] at hz
                 rcases hz with rfl | rfl
@@ -1199,8 +1200,8 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
               obtain ⟨s1, _, K1, hs1S, hs1v, _, _, _, _, hK1P⟩ := hex_hit_leg i1 hi1
               obtain ⟨s2, _, K2, hs2S, hs2v, _, _, _, _, hK2P⟩ := hex_hit_leg i2 hi2
               rw [hPair, Finset.mem_insert, Finset.mem_singleton] at hs1S hs2S
-              have hs1_eq : s1 = c₀'.1 := hs1S.resolve_right hs1v
-              have hs2_eq : s2 = c₀'.1 := hs2S.resolve_right hs2v
+              have hs1_eq : s1 = c₀'.val := hs1S.resolve_right hs1v
+              have hs2_eq : s2 = c₀'.val := hs2S.resolve_right hs2v
               by_contra hne
               exact List.disjoint_left.mp (hP_disj hne)
                 (Walk.support_takeUntil_subset_support _ _ (hK1P s1 K1.end_mem_support))
@@ -1213,7 +1214,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
             have hS_2conn : (B.induce (S : Set V)).IsVertexConnected 2 :=
               hS_iso.symm.isVertexConnected_iff.mp hS'_2conn
             have : Nontrivial (S : Set V) :=
-              ⟨⟨⟨v, hvS⟩, ⟨c₀'.1, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
+              ⟨⟨⟨v, hvS⟩, ⟨c₀'.val, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
             have hedge := hS_2conn.isEdgeConnected
             have hdeg2 : 2 ≤ (B.induce (S : Set V)).degree ⟨v, hvS⟩ := by
               exact_mod_cast hedge.le_degree (u := ⟨v, hvS⟩)
@@ -1224,23 +1225,23 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           hH_ne hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3
         by_cases ht_lt : D.length ≤ 2 * q - 3
         · omega
-        · have hPair_adj : S = {c₀'.1, v} ∧ B.Adj c₀'.1 v := by
+        · have hPair_adj : S = {c₀'.val, v} ∧ B.Adj c₀'.val v := by
             rcases hS'_type with ⟨hS'2, u', hu'S', hu'ne, hcu'⟩ | hS'_2conn
-            · have hPair : S = {c₀'.1, v} :=
-                (Finset.eq_of_subset_of_card_le (s := {c₀'.1, v}) (t := S) (fun z hz ↦ by
+            · have hPair : S = {c₀'.val, v} :=
+                (Finset.eq_of_subset_of_card_le (s := {c₀'.val, v}) (t := S) (fun z hz ↦ by
                   simp only [Finset.mem_insert, Finset.mem_singleton] at hz
                   rcases hz with rfl | rfl
                   · exact hc₀S
                   · exact hvS)
                   (by rw [Finset.card_pair hv_ne_c₀.symm, hS_card, hS'2])).symm
-              have hu'in : u'.1 ∈ S := Finset.mem_image.mpr ⟨u', hu'S', rfl⟩
+              have hu'in : u'.val ∈ S := Finset.mem_image.mpr ⟨u', hu'S', rfl⟩
               rw [hPair, Finset.mem_insert, Finset.mem_singleton] at hu'in
-              have hu'eq : u'.1 = v := hu'in.resolve_left fun h ↦ hu'ne (Subtype.ext h)
+              have hu'eq : u'.val = v := hu'in.resolve_left fun h ↦ hu'ne (Subtype.ext h)
               exact ⟨hPair, hu'eq ▸ hcu'⟩
             · exfalso
               have hS2 := hS_iso.symm.isVertexConnected_iff.mp hS'_2conn
               have : Nontrivial (S : Set V) :=
-                ⟨⟨⟨v, hvS⟩, ⟨c₀'.1, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
+                ⟨⟨⟨v, hvS⟩, ⟨c₀'.val, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
               have hdeg2 : 2 ≤ (B.induce (S : Set V)).degree ⟨v, hvS⟩ := by
                 exact_mod_cast hS2.isEdgeConnected.le_degree (u := ⟨v, hvS⟩)
               rw [hS_deg_eq ⟨v, hvS⟩] at hdeg2; dsimp only at hdeg2; dsimp only [d] at hd1; omega
@@ -1270,7 +1271,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
               hex_hit_leg (fun s hsQ₀ ↦ hex_pref_leg s (hQ₀_sub hsQ₀))
           · exfalso
             have : Nontrivial (S : Set V) :=
-              ⟨⟨⟨v, hvS⟩, ⟨c₀'.1, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
+              ⟨⟨⟨v, hvS⟩, ⟨c₀'.val, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
             have hdeg2 : 2 ≤ (B.induce (S : Set V)).degree ⟨v, hvS⟩ := by
               exact_mod_cast h2c.isEdgeConnected.le_degree (u := ⟨v, hvS⟩)
             rw [hS_deg_eq ⟨v, hvS⟩] at hdeg2; dsimp only at hdeg2; dsimp only [d] at hd1; omega

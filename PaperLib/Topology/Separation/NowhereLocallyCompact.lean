@@ -61,6 +61,11 @@ carriers, and derives two independent obstructions to the semi-Hausdorff separat
   `TopologicalSpace.exists_nontrivial_not_isNowhereLocallyCompactSpace`:
   compact $T_1$ non-semi-Hausdorff witness on `OnePoint ℚ` and positive/negative nontrivial
   witnesses on $\mathbb{Q}$ and $\mathbb{R}$.
+
+## References
+
+* Steven Clontz, *Non-Hausdorff $T_1$ Properties*, arXiv:2312.08328 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

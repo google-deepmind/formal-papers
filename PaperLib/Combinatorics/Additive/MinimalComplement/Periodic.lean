@@ -56,6 +56,8 @@ witnesses. All results are proved unconditionally under standard Lean axioms (`p
   doi:10.1142/s1793042111004940.
 - M. B. Nathanson, *Additive Number Theory*, Springer, 1996, doi:10.1007/978-1-4757-3845-2.
 - H. Halberstam and K. F. Roth, *Sequences*, Springer, 1983, doi:10.1007/978-1-4613-8227-0.
+* Shi--Qiang Chen, Yuchen Ding, *On a problem of Nathanson on non-minimal additive complements*,
+  arXiv:2407.04388 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

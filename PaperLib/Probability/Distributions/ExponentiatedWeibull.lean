@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Univariate Exponentiated Weibull Distribution
@@ -39,13 +40,11 @@ $0 < a \le 1$ and $0 < \theta \le 1$, contrasting with `¬ IsDFR (ewMeasure a b 
 
 ## Main declarations
 
-* **Generalized binomial and Sibuya series helpers**:
-  `ProbabilityTheory.hasSum_choose_mul_neg_pow`, `ProbabilityTheory.tsum_choose_mul_neg_pow`,
+* **Sibuya series helpers**:
   `ProbabilityTheory.sibuyaTerm_eq_prod`, `ProbabilityTheory.sibuyaTermPos`,
   `ProbabilityTheory.sibuyaTermNonneg`, `ProbabilityTheory.sibuyaTerm_le_one`,
   `ProbabilityTheory.hasSum_sibuyaTerm_one`, `ProbabilityTheory.hasSum_sibuyaTerm_mul_sq`.
-* **Scaled Weibull--Gamma integral helpers**:
-  `ProbabilityTheory.integral_Ioi_rpow_mul_exp_neg_mul_rpow`,
+* **Scaled Weibull--Gamma integral helper**:
   `ProbabilityTheory.integral_Ioi_scaled_weibull_rpow`.
 * **Density, measure, CDF, and survival**:
   `ProbabilityTheory.ewPDFReal`, `ProbabilityTheory.ewPDFReal_def`,
@@ -85,6 +84,12 @@ $0 < a \le 1$ and $0 < \theta \le 1$, contrasting with `¬ IsDFR (ewMeasure a b 
   `ProbabilityTheory.isProbabilityMeasure_ewMeasure_witness`,
   `ProbabilityTheory.isDFR_ewMeasure_witness`,
   `ProbabilityTheory.not_isDFR_ewMeasure_witness`.
+
+## References
+
+* Ashok Kumar Pathak, Mohd. Arshad, Qazi J. Azhad, Mukti Khetan, Arvind Pandey, *A Novel
+  Bivariate Generalized Weibull Distribution with Properties and Applications*, arXiv:2107.11998
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -100,17 +105,6 @@ namespace ProbabilityTheory
 
 section BinomialAndSibuya
 
-private lemma multichoose_neg_eq_choose_mul_neg_one_pow (α : ℝ) (n : ℕ) :
-    Ring.multichoose (-α) n = Ring.choose α n * (-1 : ℝ) ^ n := by
-  have hfac : (Nat.factorial n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-  have hm := Ring.factorial_nsmul_multichoose_eq_ascPochhammer (-α) n
-  rw [nsmul_eq_mul, Polynomial.ascPochhammer_smeval_neg_eq_descPochhammer,
-    Units.smul_def, zsmul_eq_mul, Int.coe_negOnePow_natCast] at hm
-  rw [Ring.choose_eq_smul, smul_eq_mul]
-  push_cast at hm
-  field_simp [hfac]
-  linarith
-
 private lemma mul_choose_succ (θ : ℝ) (j : ℕ) :
     θ * Ring.choose (θ - 1) j = (j + 1 : ℝ) * Ring.choose θ (j + 1) := by
   have hfac : (Nat.factorial j : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
@@ -120,24 +114,6 @@ private lemma mul_choose_succ (θ : ℝ) (j : ℕ) :
     Polynomial.smeval_comp, Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_one,
     npow_one, npow_zero, one_smul, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
   field_simp [hfac, hj1]
-
-/-- Generalized binomial series for $(1 - x)^\alpha$ when $|x| < 1$:
-$\sum_{n=0}^\infty \binom{\alpha}{n} (-1)^n x^n = (1 - x)^\alpha$. -/
-theorem hasSum_choose_mul_neg_pow (α : ℝ) {x : ℝ} (hx : |x| < 1) :
-    HasSum (fun n : ℕ ↦ Ring.choose α n * (-1 : ℝ) ^ n * x ^ n) ((1 - x) ^ α) := by
-  have h1x : 0 < 1 - x := sub_pos.mpr (abs_lt.mp hx).2
-  have hs := TauCeti.hasSum_multichoose_mul_geometric_of_abs_lt_one (r := -α) hx
-  have hrhs : 1 / (1 - x) ^ (-α) = (1 - x) ^ α := by
-    rw [Real.rpow_neg h1x.le, one_div, inv_inv]
-  rw [hrhs] at hs
-  refine hs.congr_fun fun n ↦ ?_
-  rw [multichoose_neg_eq_choose_mul_neg_one_pow]
-
-/-- Series sum identity for $(1 - x)^\alpha$ when $|x| < 1$:
-$\sum_{n=0}^\infty \binom{\alpha}{n} (-1)^n x^n = (1 - x)^\alpha$. -/
-theorem tsum_choose_mul_neg_pow (α : ℝ) {x : ℝ} (hx : |x| < 1) :
-    ∑' n : ℕ, Ring.choose α n * (-1 : ℝ) ^ n * x ^ n = (1 - x) ^ α :=
-  (hasSum_choose_mul_neg_pow α hx).tsum_eq
 
 /-- Product representation of the $j$-th Sibuya binomial term:
 $(-1)^j \binom{\theta}{j + 1} = \frac{\theta}{j + 1} \prod_{i=0}^{j-1} (1 - \theta / (i + 1))$. -/
@@ -244,11 +220,12 @@ theorem hasSum_sibuyaTerm_mul_sq (θ : ℝ) {z : ℝ} (hz : 0 < z) :
   set x : ℝ := Real.exp (-z)
   have hx_pos : 0 < x := Real.exp_pos (-z)
   have hx_lt : x < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hz)
-  have hx_abs : |x| < 1 := abs_lt.mpr ⟨by linarith, hx_lt⟩
+  have hx_neg_abs : |-x| < 1 := by rw [abs_neg]; exact abs_lt.mpr ⟨by linarith, hx_lt⟩
   have h1x_pos : 0 < 1 - x := sub_pos.mpr hx_lt
-  have hs1 := hasSum_choose_mul_neg_pow (θ - 1) hx_abs
-  have hs2 := (hasSum_choose_mul_neg_pow (θ - 2) hx_abs).mul_left (-((θ - 1) * x))
-  let g : ℕ → ℝ := fun j ↦ (j : ℝ) * Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * x ^ j
+  have hs1 := Real.hasSum_ringChoose_mul_pow (θ - 1) hx_neg_abs
+  have hs2 := (Real.hasSum_ringChoose_mul_pow (θ - 2) hx_neg_abs).mul_left (-((θ - 1) * x))
+  rw [← sub_eq_add_neg] at hs1 hs2
+  let g : ℕ → ℝ := fun j ↦ (j : ℝ) * Ring.choose (θ - 1) j * (-x) ^ j
   have hs2' : HasSum g (0 + -((θ - 1) * x) * (1 - x) ^ (θ - 2)) := by
     have hg0 : g 0 = 0 := by simp [g]
     rw [← hg0]
@@ -256,14 +233,13 @@ theorem hasSum_sibuyaTerm_mul_sq (θ : ℝ) {z : ℝ} (hz : 0 < z) :
     have hmc : (θ - 1) * Ring.choose (θ - 2) k = (k + 1 : ℝ) * Ring.choose (θ - 1) (k + 1) := by
       simpa [show (θ - 1 : ℝ) - 1 = θ - 2 by ring] using mul_choose_succ (θ - 1) k
     have hterm :
-        -((θ - 1) * x) * (Ring.choose (θ - 2) k * (-1 : ℝ) ^ k * x ^ k) =
-          ((k + 1 : ℕ) : ℝ) * Ring.choose (θ - 1) (k + 1) * (-1 : ℝ) ^ (k + 1) * x ^ (k + 1) := by
-      rw [Nat.cast_add, Nat.cast_one, pow_succ (-1 : ℝ), pow_succ x]
+        -((θ - 1) * x) * (Ring.choose (θ - 2) k * (-x) ^ k) =
+          ((k + 1 : ℕ) : ℝ) * Ring.choose (θ - 1) (k + 1) * (-x) ^ (k + 1) := by
+      rw [Nat.cast_add, Nat.cast_one, pow_succ (-x)]
       calc
-        -((θ - 1) * x) * (Ring.choose (θ - 2) k * (-1 : ℝ) ^ k * x ^ k)
-            = ((θ - 1) * Ring.choose (θ - 2) k) * ((-1 : ℝ) ^ k * -1) * (x ^ k * x) := by ring
-        _ = (k + 1 : ℝ) * Ring.choose (θ - 1) (k + 1) * ((-1 : ℝ) ^ k * -1) * (x ^ k * x) := by
-          rw [hmc]
+        -((θ - 1) * x) * (Ring.choose (θ - 2) k * (-x) ^ k)
+            = ((θ - 1) * Ring.choose (θ - 2) k) * ((-x) ^ k * -x) := by ring
+        _ = (k + 1 : ℝ) * Ring.choose (θ - 1) (k + 1) * ((-x) ^ k * -x) := by rw [hmc]
     exact hterm.symm
   have hs_add := (hs1.add hs2').mul_left (θ * x)
   have hrhs :
@@ -278,17 +254,18 @@ theorem hasSum_sibuyaTerm_mul_sq (θ : ℝ) {z : ℝ} (hz : 0 < z) :
   have hmc := mul_choose_succ θ j
   have hexp : x * x ^ j = Real.exp (-((j + 1 : ℝ) * z)) := by
     simp only [x]
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    rw [← exp_natCast_mul, ← Real.exp_add]
     congr 1
     ring
+  have hneg : (-x) ^ j = (-1 : ℝ) ^ j * x ^ j := by rw [neg_eq_neg_one_mul, mul_pow]
   have hterm :
-      (θ * x) * (Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * x ^ j +
-          (j : ℝ) * Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * x ^ j) =
+      (θ * x) * (Ring.choose (θ - 1) j * (-x) ^ j + (j : ℝ) * Ring.choose (θ - 1) j * (-x) ^ j) =
         (-1 : ℝ) ^ j * Ring.choose θ (j + 1) * ((j + 1 : ℝ) ^ 2) *
           Real.exp (-((j + 1 : ℝ) * z)) := by
+    rw [hneg]
     calc
-      (θ * x) * (Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * x ^ j +
-          (j : ℝ) * Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * x ^ j)
+      (θ * x) * (Ring.choose (θ - 1) j * ((-1 : ℝ) ^ j * x ^ j) +
+          (j : ℝ) * Ring.choose (θ - 1) j * ((-1 : ℝ) ^ j * x ^ j))
           = (-1 : ℝ) ^ j * (θ * Ring.choose (θ - 1) j) * (j + 1 : ℝ) * (x * x ^ j) := by ring
       _ = (-1 : ℝ) ^ j * ((j + 1 : ℝ) * Ring.choose θ (j + 1)) * (j + 1 : ℝ) *
             Real.exp (-((j + 1 : ℝ) * z)) := by rw [hmc, hexp]
@@ -298,20 +275,9 @@ theorem hasSum_sibuyaTerm_mul_sq (θ : ℝ) {z : ℝ} (hz : 0 < z) :
 
 end BinomialAndSibuya
 
-/-! ### 2. Scaled Weibull--Gamma integral helpers -/
+/-! ### 2. Scaled Weibull--Gamma integral helper -/
 
 section GammaIntegrals
-
-/-- Scaled Weibull--Gamma integral over $(0, \infty)$ for $a > 0$, $c > 0$, $s > 0$:
-$\int_0^\infty x^{s - 1} e^{-c x^a}\,\mathrm{d}x = \frac{\Gamma(s / a)}{a c^{s / a}}$. -/
-theorem integral_Ioi_rpow_mul_exp_neg_mul_rpow {a c s : ℝ}
-    (ha : 0 < a) (hc : 0 < c) (hs : 0 < s) :
-    ∫ x in Set.Ioi (0 : ℝ), x ^ (s - 1) * Real.exp (-c * x ^ a) =
-      Real.Gamma (s / a) / (a * c ^ (s / a)) := by
-  have hq : -1 < s - 1 := by linarith
-  rw [integral_rpow_mul_exp_neg_mul_rpow ha hq hc, show s - 1 + 1 = s by ring,
-    neg_div, Real.rpow_neg hc.le (s / a)]
-  ring
 
 /-- Normalized scaled Weibull--Gamma moment integral over $(0, \infty)$ for $a > 0$, $c > 0$,
 and $r > -a$:
@@ -320,12 +286,13 @@ theorem integral_Ioi_scaled_weibull_rpow {a c r : ℝ}
     (ha : 0 < a) (hc : 0 < c) (hr : -a < r) :
     ∫ x in Set.Ioi (0 : ℝ), a * c * x ^ (r + a - 1) * Real.exp (-c * x ^ a) =
       Real.Gamma (1 + r / a) / c ^ (r / a) := by
-  have hs : 0 < r + a := by linarith
+  have hq : -1 < r + a - 1 := by linarith
   have hcongr :
       (fun x : ℝ ↦ a * c * x ^ (r + a - 1) * Real.exp (-c * x ^ a)) =
         fun x : ℝ ↦ (a * c) * (x ^ (r + a - 1) * Real.exp (-c * x ^ a)) := by
     ext x; ring
-  rw [hcongr, integral_const_mul, integral_Ioi_rpow_mul_exp_neg_mul_rpow ha hc hs]
+  rw [hcongr, integral_const_mul, integral_rpow_mul_exp_neg_mul_rpow ha hq hc,
+    show r + a - 1 + 1 = r + a by ring, neg_div, Real.rpow_neg hc.le ((r + a) / a)]
   have hdiv : (r + a) / a = 1 + r / a := by field_simp [ha.ne']; ring
   have hpow : c ^ (1 + r / a) = c * c ^ (r / a) := by
     rw [Real.rpow_add hc, Real.rpow_one]
@@ -518,14 +485,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem integrable_ewMeasure_iff (a b θ : ℝ) {g : ℝ → E} :
     Integrable g (ewMeasure a b θ) ↔ Integrable (fun x ↦ ewPDFReal a b θ x • g x) := by
   rw [ewMeasure_def, funext (ewPDF_eq_ofReal a b θ)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_ewPDFReal a b θ).aemeasurable (ae_of_all _ (ewPDFReal_nonneg a b θ))
 
 /-- Bochner integral transfer for `ProbabilityTheory.ewMeasure`. -/
 theorem integral_ewMeasure_eq (a b θ : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂ewMeasure a b θ = ∫ x, ewPDFReal a b θ x • g x := by
   rw [ewMeasure_def, funext (ewPDF_eq_ofReal a b θ)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_ewPDFReal a b θ).aemeasurable (ae_of_all _ (ewPDFReal_nonneg a b θ)) g
 
 end Transfer
@@ -731,8 +698,8 @@ theorem isProbabilityMeasure_ewMeasure_iff :
 private lemma measureReal_ewMeasure {s : Set ℝ} (hs : MeasurableSet s) :
     (ewMeasure a b θ).real s = ∫ t in s, ewPDFReal a b θ t := by
   rw [ewMeasure_def, funext (ewPDF_eq_ofReal a b θ)]
-  exact TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_of_all _ (ewPDFReal_nonneg a b θ)) hs
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (ewPDFReal_nonneg a b θ)) hs.nullMeasurableSet
     (integrable_ewPDFReal a b θ).integrableOn.aemeasurable
 
 /-- Closed-form CDF of `ProbabilityTheory.ewMeasure a b θ` for $a, b, \theta > 0$. -/
@@ -815,9 +782,10 @@ private lemma hasSum_ewMomentTerm {a b θ : ℝ}
   · set u : ℝ := Real.exp (-b * x ^ a)
     have hu_pos : 0 < u := Real.exp_pos (-b * x ^ a)
     have hu_lt : u < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [Real.rpow_pos_of_pos hx a])
-    have hu_abs : |u| < 1 := abs_lt.mpr ⟨by linarith, hu_lt⟩
+    have hu_neg_abs : |-u| < 1 := by rw [abs_neg]; exact abs_lt.mpr ⟨by linarith, hu_lt⟩
     set C : ℝ := θ * a * b * x ^ (r + a - 1) * Real.exp (-b * x ^ a)
-    have hs := (hasSum_choose_mul_neg_pow (θ - 1) hu_abs).mul_left C
+    have hs := (Real.hasSum_ringChoose_mul_pow (θ - 1) hu_neg_abs).mul_left C
+    rw [← sub_eq_add_neg] at hs
     have hrhs : C * (1 - u) ^ (θ - 1) = ewPDFReal a b θ x * x ^ r := by
       rw [ewPDFReal_of_pos ha hb hθ hx]
       have hxpow : x ^ (r + a - 1) = x ^ (a - 1) * x ^ r := by
@@ -829,16 +797,18 @@ private lemma hasSum_ewMomentTerm {a b θ : ℝ}
     have hmc := mul_choose_succ θ j
     have hexp : Real.exp (-b * x ^ a) * u ^ j = Real.exp (-((j + 1 : ℝ) * b) * x ^ a) := by
       simp only [u]
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← exp_natCast_mul, ← Real.exp_add]
       congr 1
       ring
+    have hneg : (-u) ^ j = (-1 : ℝ) ^ j * u ^ j := by rw [neg_eq_neg_one_mul, mul_pow]
     have hterm :
-        C * (Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * u ^ j) =
+        C * (Ring.choose (θ - 1) j * (-u) ^ j) =
           ((-1 : ℝ) ^ j * Ring.choose θ (j + 1)) *
             (a * ((j + 1 : ℝ) * b) * x ^ (r + a - 1) *
               Real.exp (-((j + 1 : ℝ) * b) * x ^ a)) := by
+      rw [hneg]
       calc
-        C * (Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * u ^ j)
+        C * (Ring.choose (θ - 1) j * ((-1 : ℝ) ^ j * u ^ j))
             = (-1 : ℝ) ^ j * (θ * Ring.choose (θ - 1) j) *
                 (a * b * x ^ (r + a - 1) * (Real.exp (-b * x ^ a) * u ^ j)) := by
           simp only [C]; ring
@@ -1127,14 +1097,15 @@ private lemma antitoneOn_ewHazardCore {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ ≤ 
   have hnonpos : ∀ z ∈ Set.Ioi (0 : ℝ), (N z ^ 2 - M z * D z) / D z ^ 2 ≤ 0 := by
     intro z hz
     have hexp_lt : Real.exp (-z) < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hz)
-    have hx_abs : |Real.exp (-z)| < 1 := abs_lt.mpr ⟨by linarith [Real.exp_pos (-z)], hexp_lt⟩
+    have hx_neg_abs : |-Real.exp (-z)| < 1 := by
+      rw [abs_neg]; exact abs_lt.mpr ⟨by linarith [Real.exp_pos (-z)], hexp_lt⟩
     let w : ℕ → ℝ := fun j ↦
       (-1 : ℝ) ^ j * Ring.choose θ (j + 1) * Real.exp (-((j + 1 : ℝ) * z))
     have hw_nonneg : ∀ j : ℕ, 0 ≤ w j := fun j ↦
       mul_nonneg (sibuyaTermNonneg hθ0.le hθ1 j) (Real.exp_pos _).le
     have hw0 : HasSum w (D z) := by
-      have hs := hasSum_choose_mul_neg_pow θ hx_abs
-      rw [← hasSum_nat_add_iff' 1] at hs
+      have hs := Real.hasSum_ringChoose_mul_pow θ hx_neg_abs
+      rw [← sub_eq_add_neg, ← hasSum_nat_add_iff' 1] at hs
       simp only [Finset.range_one, Finset.sum_singleton, Ring.choose_zero_right,
         pow_zero, mul_one] at hs
       have hsum_eq : -((1 - Real.exp (-z)) ^ θ - 1) = D z := by
@@ -1144,25 +1115,30 @@ private lemma antitoneOn_ewHazardCore {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ ≤ 
       refine hs.neg.congr_fun fun j ↦ ?_
       dsimp only [w]
       have hexp : Real.exp (-z) ^ j * Real.exp (-z) = Real.exp (-((j + 1 : ℝ) * z)) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← exp_natCast_mul, ← Real.exp_add]
         congr 1
         ring
-      rw [pow_succ (-1 : ℝ), pow_succ (Real.exp (-z)), ← hexp]
+      rw [neg_eq_neg_one_mul (Real.exp (-z)), mul_pow, pow_succ (-1 : ℝ),
+        pow_succ (Real.exp (-z)), ← hexp]
       ring
     have hw1 : HasSum (fun j : ℕ ↦ (j + 1 : ℝ) * w j) (N z) := by
-      have hs := (hasSum_choose_mul_neg_pow (θ - 1) hx_abs).mul_left (θ * Real.exp (-z))
+      have hs := (Real.hasSum_ringChoose_mul_pow (θ - 1) hx_neg_abs).mul_left (θ * Real.exp (-z))
+      rw [← sub_eq_add_neg] at hs
       refine hs.congr_fun fun j ↦ ?_
       have hmc := mul_choose_succ θ j
       have hexp : Real.exp (-z) * Real.exp (-z) ^ j = Real.exp (-((j + 1 : ℝ) * z)) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← exp_natCast_mul, ← Real.exp_add]
         congr 1
         ring
+      have hneg : (-Real.exp (-z)) ^ j = (-1 : ℝ) ^ j * Real.exp (-z) ^ j := by
+        rw [neg_eq_neg_one_mul, mul_pow]
       have hterm :
-          (θ * Real.exp (-z)) * (Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * Real.exp (-z) ^ j) =
+          (θ * Real.exp (-z)) * (Ring.choose (θ - 1) j * (-Real.exp (-z)) ^ j) =
             (j + 1 : ℝ) * w j := by
         dsimp only [w]
+        rw [hneg]
         calc
-          (θ * Real.exp (-z)) * (Ring.choose (θ - 1) j * (-1 : ℝ) ^ j * Real.exp (-z) ^ j)
+          (θ * Real.exp (-z)) * (Ring.choose (θ - 1) j * ((-1 : ℝ) ^ j * Real.exp (-z) ^ j))
               = (-1 : ℝ) ^ j * (θ * Ring.choose (θ - 1) j) *
                   (Real.exp (-z) * Real.exp (-z) ^ j) := by ring
           _ = (-1 : ℝ) ^ j * ((j + 1 : ℝ) * Ring.choose θ (j + 1)) *

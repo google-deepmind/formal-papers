@@ -402,8 +402,8 @@ private noncomputable def mSequenceOutside {I : Ideal R}
   | 0 => ⟨a, ha⟩
   | n + 1 =>
     let cur := mSequenceOutside hstep a ha n
-    ⟨cur.1 * Classical.choose (hstep cur.1 cur.2) * cur.1,
-      Classical.choose_spec (hstep cur.1 cur.2)⟩
+    ⟨cur.val * Classical.choose (hstep cur.val cur.property) * cur.val,
+      Classical.choose_spec (hstep cur.val cur.property)⟩
 
 /-- **Baer–McCoy Theorem (`m`-sequence form)**: for a two-sided ideal `I` of `R`,
 `a ∈ I.primeRadical` if and only if every `m`-sequence starting at `a` eventually enters `I`. -/
@@ -418,9 +418,9 @@ theorem mem_primeRadical_iff_forall_isMSequence {I : Ideal R} [I.IsTwoSided] {a 
     have hstep : ∀ s : R, s ∉ P → ∃ x : R, s * x * s ∉ P := fun s hs ↦
       (@IsTwoSidedPrime.isMSystem_compl R _ P hP).exists_mul_mul_mem hs hs
     let g := mSequenceOutside hstep a haP
-    obtain ⟨n, hnI⟩ := h (fun k ↦ (g k).1) rfl
-      fun n ↦ ⟨Classical.choose (hstep (g n).1 (g n).2), rfl⟩
-    exact (g n).2 (hIP hnI)
+    obtain ⟨n, hnI⟩ := h (fun k ↦ (g k).val) rfl
+      fun n ↦ ⟨Classical.choose (hstep (g n).val (g n).property), rfl⟩
+    exact (g n).property (hIP hnI)
 
 /-- An ideal `I` of `R` is two-sided semiprime if and only if `I.primeRadical = I`. -/
 theorem isTwoSidedSemiprime_iff_primeRadical_eq_self {I : Ideal R} :
@@ -432,9 +432,9 @@ theorem isTwoSidedSemiprime_iff_primeRadical_eq_self {I : Ideal R} :
   have hstep : ∀ s : R, s ∉ I → ∃ x : R, s * x * s ∉ I := fun s hsI ↦ by
     by_contra! hall; exact hsI (hmccoy s hall)
   let g := mSequenceOutside hstep a haI
-  obtain ⟨n, hnI⟩ := mem_primeRadical_iff_forall_isMSequence.mp ha_rad (fun k ↦ (g k).1) rfl
-    fun n ↦ ⟨Classical.choose (hstep (g n).1 (g n).2), rfl⟩
-  exact (g n).2 hnI
+  obtain ⟨n, hnI⟩ := mem_primeRadical_iff_forall_isMSequence.mp ha_rad (fun k ↦ (g k).val) rfl
+    fun n ↦ ⟨Classical.choose (hstep (g n).val (g n).property), rfl⟩
+  exact (g n).property hnI
 
 /-- Idempotence of the relative Baer–McCoy prime radical. -/
 @[simp] theorem primeRadical_idem (I : Ideal R) : I.primeRadical.primeRadical = I.primeRadical :=

@@ -8,7 +8,10 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -21,6 +24,11 @@ Nowhere-vanishing conformal rescaling laws, `C^∞` regularity of the Lorentzian
 Hodge dual, self-dual Weyl curvature, and complex Weyl scalars `a`, `b`, `w`, general
 `IsLocalIsometry` and open-submanifold transport, and four-dimensional algebraic Weyl Hodge
 duality (`(* W)* = -W` and `Re(a) = W · W / 2` in Lorentzian signature `(3, 1)`).
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +308,6 @@ private lemma localChartCoordCLM_frame (a : M) {y : M}
   rw [localChartCoordCLM, ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
     chartLocalFrame_def, TauCeti.Manifold.continuousLinearMapAt_localFrame (Module.finBasis ℝ E)
       hy j, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp_all
 
 private def localMetricDualFrame (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (a : M)
     (i : Fin (Module.finrank ℝ E)) (y : M) : TangentSpace I y :=
@@ -1208,17 +1215,17 @@ private lemma prod_eps_eq_neg_one_of_signature
   have hε_pm (i : Fin 4) : ε i = 1 ∨ ε i = -1 := sq_eq_one_iff.mp (hε i)
   let Sneg : Finset (Fin 4) := Finset.univ.filter (fun i ↦ ε i < 0)
   let Spos : Finset (Fin 4) := Finset.univ.filter (fun i ↦ 0 < ε i)
-  have hortho (S : Finset (Fin 4)) : (g x).toBilinForm.iIsOrtho (fun i : S ↦ e i.1) :=
+  have hortho (S : Finset (Fin 4)) : (g x).toBilinForm.iIsOrtho (fun i : S ↦ e i.val) :=
     LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij ↦ by
-      simpa [Subtype.coe_ne_coe.mpr hij] using hb i.1 j.1
+      simpa [Subtype.coe_ne_coe.mpr hij] using hb i.val j.val
   have hcard_neg : Sneg.card ≤ 1 := by
     simpa [← ContMDiffNondegenerateMetric.signature_snd g x, hgx] using
       LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho (g x).toBilinForm
-        (hortho Sneg) fun i ↦ by simpa [hb] using (Finset.mem_filter.mp i.2).2
+        (hortho Sneg) fun i ↦ by simpa [hb] using (Finset.mem_filter.mp i.property).2
   have hcard_pos : Spos.card ≤ 3 := by
     simpa [← ContMDiffNondegenerateMetric.signature_fst g x, hgx] using
       LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho (g x).toBilinForm
-        (hortho Spos) fun i ↦ by simpa [hb] using (Finset.mem_filter.mp i.2).2
+        (hortho Spos) fun i ↦ by simpa [hb] using (Finset.mem_filter.mp i.property).2
   have hcompl : Spos = Snegᶜ := by
     ext i; rcases hε_pm i with h | h <;> simp [Sneg, Spos, h]; norm_num
   obtain ⟨i₀, hi₀_eq⟩ := Finset.card_eq_one.mp (by

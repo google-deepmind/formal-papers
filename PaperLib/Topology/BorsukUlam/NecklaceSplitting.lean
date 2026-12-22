@@ -38,6 +38,13 @@ disjointness sharpness counterexamples.
   ($k$ intervals do not suffice for $k \ge 1$ disjoint color pairs on `Fin (2 * k)`) and
   disjointness sharpness (three pairwise overlapping color pairs on `Fin 3` admit no balanced
   bipartition or interval partition of any size).
+
+## References
+
+* Nemanja Draganić, Marc Kaufmann, David Munhá Correia, Kalina Petrova, Raphael Steiner,
+  *Size‐Ramsey Numbers of Structurally Sparse Graphs* (`arXiv:2307.12028v1` header:
+  *\vspace{-0.85 cm} Size-Ramsey numbers of structurally sparse graphs*)*, arXiv:2307.12028
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,13 +225,13 @@ section SphereCutBeadWeights
 a point `x` on the unit Euclidean `k`-sphere `S^k ⊂ ℝ^{k+1}`. -/
 noncomputable def sphereCutPos (n : ℕ) {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (j : ℕ) : ℝ :=
-  (n : ℝ) * ∑ r ∈ Finset.univ.filter (fun r : Fin (k + 1) ↦ r.1 < j), (x.1 r) ^ 2
+  (n : ℝ) * ∑ r ∈ Finset.univ.filter (fun r : Fin (k + 1) ↦ r.val < j), (x.val r) ^ 2
 
 /-- Explicit definitional formula for `sphereCutPos`. -/
 theorem sphereCutPos_def (n : ℕ) {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (j : ℕ) :
     sphereCutPos n x j =
-      (n : ℝ) * ∑ r ∈ Finset.univ.filter (fun r : Fin (k + 1) ↦ r.1 < j), (x.1 r) ^ 2 := by
+      (n : ℝ) * ∑ r ∈ Finset.univ.filter (fun r : Fin (k + 1) ↦ r.val < j), (x.val r) ^ 2 := by
   rfl
 
 @[simp, grind =]
@@ -235,19 +242,20 @@ theorem sphereCutPos_zero (n : ℕ) {k : ℕ}
 /-- Step recurrence `s_{j+1}(x) = s_j(x) + n * x_j^2` for `j < k + 1`. -/
 theorem sphereCutPos_succ_of_lt (n : ℕ) {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) {j : ℕ} (hj : j < k + 1) :
-    sphereCutPos n x (j + 1) = sphereCutPos n x j + (n : ℝ) * (x.1 ⟨j, hj⟩) ^ 2 := by
-  have hfilt : Finset.univ.filter (fun r : Fin (k + 1) ↦ r.1 < j + 1) =
-      insert (⟨j, hj⟩ : Fin (k + 1)) (Finset.univ.filter (fun r : Fin (k + 1) ↦ r.1 < j)) := by
+    sphereCutPos n x (j + 1) = sphereCutPos n x j + (n : ℝ) * (x.val ⟨j, hj⟩) ^ 2 := by
+  have hfilt : Finset.univ.filter (fun r : Fin (k + 1) ↦ r.val < j + 1) =
+      insert (⟨j, hj⟩ : Fin (k + 1)) (Finset.univ.filter (fun r : Fin (k + 1) ↦ r.val < j)) := by
     ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
-  have hnotMem : (⟨j, hj⟩ : Fin (k + 1)) ∉ Finset.univ.filter (fun r : Fin (k + 1) ↦ r.1 < j) := by
+  have hnotMem :
+      (⟨j, hj⟩ : Fin (k + 1)) ∉ Finset.univ.filter (fun r : Fin (k + 1) ↦ r.val < j) := by
     simp
   rw [sphereCutPos_def, sphereCutPos_def, hfilt, Finset.sum_insert hnotMem]; ring
 
 /-- Piece width identity `s_{j+1}(x) - s_j(x) = n * x_j^2` for `j : Fin (k + 1)`. -/
 theorem sphereCutPos_succ_sub (n : ℕ) {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (j : Fin (k + 1)) :
-    sphereCutPos n x (j.1 + 1) - sphereCutPos n x j.1 = (n : ℝ) * (x.1 j) ^ 2 := by
+    sphereCutPos n x (j.val + 1) - sphereCutPos n x j.val = (n : ℝ) * (x.val j) ^ 2 := by
   rw [sphereCutPos_succ_of_lt n x j.isLt]; ring
 
 /-- Cumulative sphere-cut positions `j ↦ sphereCutPos n x j` are monotone. -/
@@ -256,7 +264,7 @@ theorem sphereCutPos_mono (n : ℕ) {k : ℕ}
     Monotone (sphereCutPos n x) := by
   intro j₁ j₂ hj; rw [sphereCutPos_def, sphereCutPos_def]
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg n)
-  refine Finset.sum_le_sum_of_subset_of_nonneg (fun r hr ↦ ?_) (fun r _ _ ↦ sq_nonneg (x.1 r))
+  refine Finset.sum_le_sum_of_subset_of_nonneg (fun r hr ↦ ?_) (fun r _ _ ↦ sq_nonneg (x.val r))
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
   exact lt_of_lt_of_le hr hj
 
@@ -271,10 +279,10 @@ theorem sphereCutPos_nonneg (n : ℕ) {k : ℕ}
 theorem sphereCutPos_last (n : ℕ) {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     sphereCutPos n x (k + 1) = (n : ℝ) := by
-  have hfilt : Finset.univ.filter (fun r : Fin (k + 1) ↦ r.1 < k + 1) = Finset.univ := by
+  have hfilt : Finset.univ.filter (fun r : Fin (k + 1) ↦ r.val < k + 1) = Finset.univ := by
     ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]; exact r.isLt
-  let v : EuclideanSpace ℝ (Fin (k + 1)) := x.1
-  have hv : v ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 := x.2
+  let v : EuclideanSpace ℝ (Fin (k + 1)) := x.val
+  have hv : v ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 := x.property
   rw [EuclideanSpace.sphere_zero_eq 1 zero_le_one, Set.mem_ofPred, one_pow] at hv
   rw [sphereCutPos_def, hfilt, hv, mul_one]
 
@@ -283,13 +291,13 @@ theorem sphereCutPos_last (n : ℕ) {k : ℕ}
 theorem sphereCutPos_neg (n : ℕ) {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (j : ℕ) :
     sphereCutPos n (-x) j = sphereCutPos n x j := by
-  have hcoord : ∀ r : Fin (k + 1), ((-x).1 r) ^ 2 = (x.1 r) ^ 2 := fun r ↦ by
-    change (-x.1 r) ^ 2 = (x.1 r) ^ 2; ring
+  have hcoord : ∀ r : Fin (k + 1), ((-x).val r) ^ 2 = (x.val r) ^ 2 := fun r ↦ by
+    change (-x.val r) ^ 2 = (x.val r) ^ 2; ring
   simp only [sphereCutPos_def, hcoord]
 
 private lemma continuous_sphereCoord {k : ℕ} (j : Fin (k + 1)) :
-    Continuous (fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 ↦ x.1 j) :=
-  (EuclideanSpace.proj j).continuous.comp continuous_subtype_val
+    Continuous (fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 ↦ x.val j) :=
+  (EuclideanSpace.proj j).continuous.comp continuous_subtypeVal
 
 /-- Continuity of `x ↦ sphereCutPos n x j` on `S^k`. -/
 theorem continuous_sphereCutPos (n : ℕ) {k : ℕ} (j : ℕ) :
@@ -303,16 +311,16 @@ unit bead interval `[b, b + 1] ⊆ [0, n]` with the `j`-th sphere-cut piece `[s_
 noncomputable def beadPieceOverlap {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n)
     (j : Fin (k + 1)) : ℝ :=
-  max 0 (min (sphereCutPos n x (j.1 + 1)) ((b.1 : ℝ) + 1) -
-    max (sphereCutPos n x j.1) (b.1 : ℝ))
+  max 0 (min (sphereCutPos n x (j.val + 1)) ((b.val : ℝ) + 1) -
+    max (sphereCutPos n x j.val) (b.val : ℝ))
 
 /-- Explicit definitional formula for `beadPieceOverlap`. -/
 theorem beadPieceOverlap_def {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n)
     (j : Fin (k + 1)) :
     beadPieceOverlap x b j =
-      max 0 (min (sphereCutPos n x (j.1 + 1)) ((b.1 : ℝ) + 1) -
-        max (sphereCutPos n x j.1) (b.1 : ℝ)) := by
+      max 0 (min (sphereCutPos n x (j.val + 1)) ((b.val : ℝ) + 1) -
+        max (sphereCutPos n x j.val) (b.val : ℝ)) := by
   rfl
 
 /-- Antipodal invariance `L_j(-x, b) = L_j(x, b)` of bead-piece overlap lengths. -/
@@ -329,8 +337,8 @@ theorem continuous_beadPieceOverlap {n k : ℕ} (b : Fin n) (j : Fin (k + 1)) :
       beadPieceOverlap x b j) := by
   unfold beadPieceOverlap
   exact continuous_const.max
-    (((continuous_sphereCutPos n (j.1 + 1)).min continuous_const).sub
-      ((continuous_sphereCutPos n j.1).max continuous_const))
+    (((continuous_sphereCutPos n (j.val + 1)).min continuous_const).sub
+      ((continuous_sphereCutPos n j.val).max continuous_const))
 
 /-- Nonnegativity `0 ≤ L_j(x, b)` of bead-piece overlap lengths. -/
 theorem beadPieceOverlap_nonneg {n k : ℕ}
@@ -343,19 +351,19 @@ theorem beadPieceOverlap_nonneg {n k : ℕ}
 theorem beadPieceOverlap_le {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n)
     (j : Fin (k + 1)) :
-    beadPieceOverlap x b j ≤ (n : ℝ) * (x.1 j) ^ 2 := by
+    beadPieceOverlap x b j ≤ (n : ℝ) * (x.val j) ^ 2 := by
   rw [beadPieceOverlap_def]
-  refine max_le (mul_nonneg (Nat.cast_nonneg n) (sq_nonneg (x.1 j))) ?_
-  have h1 : min (sphereCutPos n x (j.1 + 1)) ((b.1 : ℝ) + 1) ≤ sphereCutPos n x (j.1 + 1) :=
+  refine max_le (mul_nonneg (Nat.cast_nonneg n) (sq_nonneg (x.val j))) ?_
+  have h1 : min (sphereCutPos n x (j.val + 1)) ((b.val : ℝ) + 1) ≤ sphereCutPos n x (j.val + 1) :=
     min_le_left _ _
-  have h2 : sphereCutPos n x j.1 ≤ max (sphereCutPos n x j.1) (b.1 : ℝ) :=
+  have h2 : sphereCutPos n x j.val ≤ max (sphereCutPos n x j.val) (b.val : ℝ) :=
     le_max_left _ _
   linarith [sphereCutPos_succ_sub n x j]
 
 /-- Vanishing of `L_j(x, b)` whenever the `j`-th sphere coordinate `x.1 j` is zero. -/
 theorem beadPieceOverlap_eq_zero_of_coord_eq_zero {n k : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1} (b : Fin n)
-    {j : Fin (k + 1)} (hj : x.1 j = 0) :
+    {j : Fin (k + 1)} (hj : x.val j = 0) :
     beadPieceOverlap x b j = 0 := by
   have hle := beadPieceOverlap_le x b j
   rw [hj, sq, mul_zero, mul_zero] at hle
@@ -371,17 +379,17 @@ theorem sum_beadPieceOverlap {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n) :
     ∑ j : Fin (k + 1), beadPieceOverlap x b j = 1 := by
   let F : ℕ → ℝ := fun m ↦
-    max 0 (min (sphereCutPos n x (m + 1)) ((b.1 : ℝ) + 1) - max (sphereCutPos n x m) (b.1 : ℝ))
-  let g : ℕ → ℝ := fun m ↦ max (b.1 : ℝ) (min ((b.1 : ℝ) + 1) (sphereCutPos n x m))
+    max 0 (min (sphereCutPos n x (m + 1)) ((b.val : ℝ) + 1) - max (sphereCutPos n x m) (b.val : ℝ))
+  let g : ℕ → ℝ := fun m ↦ max (b.val : ℝ) (min ((b.val : ℝ) + 1) (sphereCutPos n x m))
   have hterm : ∀ m : ℕ, F m = g (m + 1) - g m := fun m ↦
     max_zero_min_sub_max_eq (by linarith) (sphereCutPos_mono n x (Nat.le_succ m))
-  change ∑ j : Fin (k + 1), F j.1 = 1
+  change ∑ j : Fin (k + 1), F j.val = 1
   rw [Fin.sum_univ_eq_sum_range F]; simp_rw [hterm]; rw [Finset.sum_range_sub]
-  have hb0 : (0 : ℝ) ≤ (b.1 : ℝ) := Nat.cast_nonneg b.1
-  have hbn : (b.1 : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast b.isLt
-  have hg0 : g 0 = (b.1 : ℝ) := by
+  have hb0 : (0 : ℝ) ≤ (b.val : ℝ) := Nat.cast_nonneg b.val
+  have hbn : (b.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast b.isLt
+  have hg0 : g 0 = (b.val : ℝ) := by
     dsimp only [g]; rw [sphereCutPos_zero, min_eq_right (by linarith), max_eq_left hb0]
-  have hglast : g (k + 1) = (b.1 : ℝ) + 1 := by
+  have hglast : g (k + 1) = (b.val : ℝ) + 1 := by
     dsimp only [g]; rw [sphereCutPos_last, min_eq_left hbn, max_eq_right (by linarith)]
   linarith
 
@@ -393,20 +401,20 @@ theorem le_of_beadPieceOverlap_pos {n k : ℕ}
     (hj₂ : 0 < beadPieceOverlap x b₂ j₂) :
     j₁ ≤ j₂ := by
   rw [beadPieceOverlap_def, lt_max_iff] at hj₁ hj₂
-  have h1 : max (sphereCutPos n x j₁.1) (b₁.1 : ℝ) <
-      min (sphereCutPos n x (j₁.1 + 1)) ((b₁.1 : ℝ) + 1) := by
+  have h1 : max (sphereCutPos n x j₁.val) (b₁.val : ℝ) <
+      min (sphereCutPos n x (j₁.val + 1)) ((b₁.val : ℝ) + 1) := by
     rcases hj₁ with h | h; · exact absurd h (lt_irrefl 0)
     linarith
-  have h2 : max (sphereCutPos n x j₂.1) (b₂.1 : ℝ) <
-      min (sphereCutPos n x (j₂.1 + 1)) ((b₂.1 : ℝ) + 1) := by
+  have h2 : max (sphereCutPos n x j₂.val) (b₂.val : ℝ) <
+      min (sphereCutPos n x (j₂.val + 1)) ((b₂.val : ℝ) + 1) := by
     rcases hj₂ with h | h; · exact absurd h (lt_irrefl 0)
     linarith
-  have hs₁ : sphereCutPos n x j₁.1 < (b₁.1 : ℝ) + 1 :=
+  have hs₁ : sphereCutPos n x j₁.val < (b₁.val : ℝ) + 1 :=
     lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le h1 (min_le_right _ _))
-  have hs₂ : (b₂.1 : ℝ) < sphereCutPos n x (j₂.1 + 1) :=
+  have hs₂ : (b₂.val : ℝ) < sphereCutPos n x (j₂.val + 1) :=
     lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le h2 (min_le_left _ _))
-  have hb₁₂ : (b₁.1 : ℝ) + 1 ≤ (b₂.1 : ℝ) := by exact_mod_cast hb
-  have hslt : sphereCutPos n x j₁.1 < sphereCutPos n x (j₂.1 + 1) := by linarith
+  have hb₁₂ : (b₁.val : ℝ) + 1 ≤ (b₂.val : ℝ) := by exact_mod_cast hb
+  have hslt : sphereCutPos n x j₁.val < sphereCutPos n x (j₂.val + 1) := by linarith
   by_contra! hgt; exact not_le_of_gt hslt (sphereCutPos_mono n x hgt)
 
 /-- Signed bead-piece weight `g_j(x, b) = (if 0 ≤ x_j then 1 else -1) * L_j(x, b)` assigned to bead
@@ -414,34 +422,34 @@ theorem le_of_beadPieceOverlap_pos {n k : ℕ}
 noncomputable def signedBeadPieceWeight {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n)
     (j : Fin (k + 1)) : ℝ :=
-  if 0 ≤ x.1 j then beadPieceOverlap x b j else -beadPieceOverlap x b j
+  if 0 ≤ x.val j then beadPieceOverlap x b j else -beadPieceOverlap x b j
 
 /-- Explicit definitional formula for `signedBeadPieceWeight`. -/
 theorem signedBeadPieceWeight_def {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n)
     (j : Fin (k + 1)) :
     signedBeadPieceWeight x b j =
-      if 0 ≤ x.1 j then beadPieceOverlap x b j else -beadPieceOverlap x b j := by
+      if 0 ≤ x.val j then beadPieceOverlap x b j else -beadPieceOverlap x b j := by
   rfl
 
 /-- Evaluation of `signedBeadPieceWeight` when `0 ≤ x.1 j`. -/
 theorem signedBeadPieceWeight_of_nonneg {n k : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1} (b : Fin n)
-    {j : Fin (k + 1)} (hj : 0 ≤ x.1 j) :
+    {j : Fin (k + 1)} (hj : 0 ≤ x.val j) :
     signedBeadPieceWeight x b j = beadPieceOverlap x b j := by
   simp [signedBeadPieceWeight, hj]
 
 /-- Evaluation of `signedBeadPieceWeight` when `x.1 j < 0`. -/
 theorem signedBeadPieceWeight_of_neg {n k : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1} (b : Fin n)
-    {j : Fin (k + 1)} (hj : x.1 j < 0) :
+    {j : Fin (k + 1)} (hj : x.val j < 0) :
     signedBeadPieceWeight x b j = -beadPieceOverlap x b j := by
   simp [signedBeadPieceWeight, not_le_of_gt hj]
 
 /-- Vanishing of `signedBeadPieceWeight` when `x.1 j = 0`. -/
 theorem signedBeadPieceWeight_of_coord_eq_zero {n k : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1} (b : Fin n)
-    {j : Fin (k + 1)} (hj : x.1 j = 0) :
+    {j : Fin (k + 1)} (hj : x.val j = 0) :
     signedBeadPieceWeight x b j = 0 := by
   rw [signedBeadPieceWeight_def, beadPieceOverlap_eq_zero_of_coord_eq_zero b hj, neg_zero, ite_self]
 
@@ -462,15 +470,15 @@ theorem signedBeadPieceWeight_neg {n k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (b : Fin n)
     (j : Fin (k + 1)) :
     signedBeadPieceWeight (-x) b j = -signedBeadPieceWeight x b j := by
-  have hneg : (-x).1 j = -(x.1 j) := rfl
-  rcases lt_trichotomy (x.1 j) 0 with hlt | hzero | hgt
-  · have hpos : 0 ≤ (-x).1 j := by rw [hneg]; linarith
+  have hneg : (-x).val j = -(x.val j) := rfl
+  rcases lt_trichotomy (x.val j) 0 with hlt | hzero | hgt
+  · have hpos : 0 ≤ (-x).val j := by rw [hneg]; linarith
     rw [signedBeadPieceWeight_of_nonneg b hpos, signedBeadPieceWeight_of_neg b hlt,
       beadPieceOverlap_neg, neg_neg]
-  · have hneg0 : (-x).1 j = 0 := by rw [hneg, hzero, neg_zero]
+  · have hneg0 : (-x).val j = 0 := by rw [hneg, hzero, neg_zero]
     rw [signedBeadPieceWeight_of_coord_eq_zero b hneg0,
       signedBeadPieceWeight_of_coord_eq_zero b hzero, neg_zero]
-  · have hneg_lt : (-x).1 j < 0 := by rw [hneg]; linarith
+  · have hneg_lt : (-x).val j < 0 := by rw [hneg]; linarith
     rw [signedBeadPieceWeight_of_neg b hneg_lt, signedBeadPieceWeight_of_nonneg b (le_of_lt hgt),
       beadPieceOverlap_neg]
 
@@ -497,7 +505,7 @@ section NecklaceSplitting
 
 private noncomputable def spherePieceSign {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (j : Fin (k + 1)) : ℤ :=
-  if 0 ≤ x.1 j then 1 else -1
+  if 0 ≤ x.val j then 1 else -1
 
 private lemma spherePieceSign_eq_one_or_neg_one {k : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (j : Fin (k + 1)) :
@@ -826,11 +834,11 @@ section Sharpness
 /-- Contiguous monochromatic bead pairs `C_i = {2 * i, 2 * i + 1}` on `Fin (2 * k)` witnessing
 sharpness of the `k + 1` interval count in the Goldberg–West theorem. -/
 def pairedBeadColoring (k : ℕ) (i : Fin k) : Finset (Fin (2 * k)) :=
-  {⟨2 * i.1, by omega⟩, ⟨2 * i.1 + 1, by omega⟩}
+  {⟨2 * i.val, by omega⟩, ⟨2 * i.val + 1, by omega⟩}
 
 /-- Explicit definitional formula for `pairedBeadColoring`. -/
 theorem pairedBeadColoring_def (k : ℕ) (i : Fin k) :
-    pairedBeadColoring k i = {⟨2 * i.1, by omega⟩, ⟨2 * i.1 + 1, by omega⟩} := by
+    pairedBeadColoring k i = {⟨2 * i.val, by omega⟩, ⟨2 * i.val + 1, by omega⟩} := by
   rfl
 
 /-- Every color class `pairedBeadColoring k i` has cardinality `2`. -/
@@ -873,8 +881,8 @@ theorem not_exists_orderedIntervalPartition_pairedBeadColoring {k : ℕ} (hk : 1
         #((A.biUnion I) ∩ pairedBeadColoring k i) ≤ 1 ∧
         #((B.biUnion I) ∩ pairedBeadColoring k i) ≤ 1 := by
   rintro ⟨I, A, B, hI, _, hcov, hbounds⟩
-  let x : Fin k → Fin (2 * k) := fun i ↦ ⟨2 * i.1, by omega⟩
-  let y : Fin k → Fin (2 * k) := fun i ↦ ⟨2 * i.1 + 1, by omega⟩
+  let x : Fin k → Fin (2 * k) := fun i ↦ ⟨2 * i.val, by omega⟩
+  let y : Fin k → Fin (2 * k) := fun i ↦ ⟨2 * i.val + 1, by omega⟩
   choose a ha using fun i : Fin k ↦ hI.exists_mem (x i)
   choose b hb using fun i : Fin k ↦ hI.exists_mem (y i)
   have hsub_pair : ∀ (i : Fin k) (S : Finset (Fin k)), b i ∈ S → a i = b i →
@@ -893,16 +901,16 @@ theorem not_exists_orderedIntervalPartition_pairedBeadColoring {k : ℕ} (hk : 1
       rw [card_pairedBeadColoring] at hcard; exact absurd ((hbounds i).1) (by omega)
     · have hcard := Finset.card_le_card (hsub_pair i B hbB heq)
       rw [card_pairedBeadColoring] at hcard; exact absurd ((hbounds i).2) (by omega)
-  have hstep : ∀ (m : ℕ) (hm : m < k), m + 1 ≤ (b ⟨m, hm⟩).1 := by
+  have hstep : ∀ (m : ℕ) (hm : m < k), m + 1 ≤ (b ⟨m, hm⟩).val := by
     intro m; induction m with
-    | zero => intro hm; have hlt : (a ⟨0, hm⟩).1 < (b ⟨0, hm⟩).1 := hab_lt ⟨0, hm⟩; omega
+    | zero => intro hm; have hlt : (a ⟨0, hm⟩).val < (b ⟨0, hm⟩).val := hab_lt ⟨0, hm⟩; omega
     | succ m ih =>
       intro hm; have hm' : m < k := Nat.lt_of_succ_lt hm
-      have hih : m + 1 ≤ (b ⟨m, hm'⟩).1 := ih hm'
+      have hih : m + 1 ≤ (b ⟨m, hm'⟩).val := ih hm'
       have hyx : y ⟨m, hm'⟩ ≤ x ⟨m + 1, hm⟩ := by simp only [x, y, Fin.le_iff_val_le_val]; omega
-      have hba : (b ⟨m, hm'⟩).1 ≤ (a ⟨m + 1, hm⟩).1 :=
+      have hba : (b ⟨m, hm'⟩).val ≤ (a ⟨m + 1, hm⟩).val :=
         hI.le_of_mem_of_le (hb ⟨m, hm'⟩) (ha ⟨m + 1, hm⟩) hyx
-      have hlt : (a ⟨m + 1, hm⟩).1 < (b ⟨m + 1, hm⟩).1 := hab_lt ⟨m + 1, hm⟩
+      have hlt : (a ⟨m + 1, hm⟩).val < (b ⟨m + 1, hm⟩).val := hab_lt ⟨m + 1, hm⟩
       omega
   have hlast_lt : k - 1 < k := by omega
   have hge := hstep (k - 1) hlast_lt

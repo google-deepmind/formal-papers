@@ -10,6 +10,7 @@ public import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Complex.Conformal.Schwarzian
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
@@ -34,6 +35,11 @@ diagonal Koebe series identity.
   `Complex.higherSchwarzian_one_one`.
 * `Complex.hasSum_higherSchwarzianGen`, `Complex.hasSum_higherSchwarzian`,
   `Complex.higherSchwarzianGen_koebeFun`, `Complex.hasSum_grunsky_koebe_diagonal`.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ and zero-diagonal, and include concrete realizable and non-realizable examples o
 * `Graph.isMultigraphDegreeSeq_fin3_const_two`, `Graph.not_isMultigraphDegreeSeq_fin3_odd`,
   `Graph.not_isMultigraphDegreeSeq_fin3_heavy`: concrete realizable and non-realizable examples
   on `Fin 3`.
+
+## References
+
+* Levent Ali Mengütürk, *From Triangular Array Progression to Near-Log-Concave State
+  Transitions*, arXiv:2608.03956 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,21 +120,21 @@ private theorem relabel_isMultigraphDegreeSeq (e : V ≃ W) {d : W → ℕ}
   have hE' : E(G').Finite := hE.preimage hinj.injOn
   let Φ : G'.Iso G :=
     { vertexEquiv :=
-        { toFun := fun v ↦ ⟨e v.1, hV.symm ▸ Set.mem_univ (e v.1)⟩
-          invFun := fun w ↦ ⟨e.symm w.1, Set.mem_univ _⟩
+        { toFun := fun v ↦ ⟨e v.val, hV.symm ▸ Set.mem_univ (e v.val)⟩
+          invFun := fun w ↦ ⟨e.symm w.val, Set.mem_univ _⟩
           left_inv := fun v ↦ by ext; simp
           right_inv := fun w ↦ by ext; simp }
       edgeEquiv :=
-        { toFun := fun p ↦ ⟨(Sym2.map e p.1.1, p.1.2), p.2⟩
-          invFun := fun q ↦ ⟨(Sym2.map e.symm q.1.1, q.1.2), by
-            change (Sym2.map e (Sym2.map e.symm q.1.1), q.1.2) ∈ E(G)
+        { toFun := fun p ↦ ⟨(Sym2.map e p.val.1, p.val.2), p.property⟩
+          invFun := fun q ↦ ⟨(Sym2.map e.symm q.val.1, q.val.2), by
+            change (Sym2.map e (Sym2.map e.symm q.val.1), q.val.2) ∈ E(G)
             rw [Sym2.map_map, Equiv.self_comp_symm, Sym2.map_id]
-            exact q.2⟩
+            exact q.property⟩
           left_inv := fun p ↦ Subtype.ext (Prod.ext (by
-            change Sym2.map e.symm (Sym2.map e p.1.1) = p.1.1
+            change Sym2.map e.symm (Sym2.map e p.val.1) = p.val.1
             rw [Sym2.map_map, Equiv.symm_comp_self, Sym2.map_id, id_eq]) rfl)
           right_inv := fun q ↦ Subtype.ext (Prod.ext (by
-            change Sym2.map e (Sym2.map e.symm q.1.1) = q.1.1
+            change Sym2.map e (Sym2.map e.symm q.val.1) = q.val.1
             rw [Sym2.map_map, Equiv.self_comp_symm, Sym2.map_id, id_eq]) rfl) }
       map_isLink_iff := fun _ _ _ ↦ Iff.rfl }
   refine ⟨G', hloop', rfl, hE', fun v ↦ ?_⟩
@@ -158,11 +163,11 @@ theorem sum_degree_eq_two_mul_ncard_edgeSet_of_vertexSet_univ {β : Type*} [Fint
   have : Finite E(G) := hE.to_subtype
   let e : V ≃ V(G) :=
     { toFun := fun v ↦ ⟨v, hV.symm ▸ Set.mem_univ v⟩
-      invFun := fun x ↦ x.1
+      invFun := fun x ↦ x.val
       left_inv := fun _ ↦ rfl
       right_inv := fun x ↦ Subtype.ext rfl }
-  have hsum : ∑ v : V, G.degree v = ∑ x : V(G), G.degree x.1 :=
-    Equiv.sum_comp e (fun x : V(G) ↦ G.degree x.1)
+  have hsum : ∑ v : V, G.degree v = ∑ x : V(G), G.degree x.val :=
+    Equiv.sum_comp e (fun x : V(G) ↦ G.degree x.val)
   rw [hsum, G.sum_degree_eq_two_mul_ncard_edgeSet]
 
 /-- Every multigraph-realizable degree sequence on a finite vertex type has even sum. -/
@@ -324,7 +329,7 @@ private theorem exists_adj_of_even_and_two_mul_le_sum {V : Type*} [Fintype V] :
         (Finset.sum_eq_zero_iff.mp hsum) v (Finset.mem_univ v)
       exact ⟨fun _ _ ↦ 0, fun _ ↦ rfl, fun _ _ ↦ rfl, fun x ↦ by simp [hd0 x]⟩
     · have huniv : (Finset.univ : Finset V).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         rw [hemp, Finset.sum_empty] at hsum
         exact hS0 hsum.symm
@@ -342,7 +347,7 @@ private theorem exists_adj_of_even_and_two_mul_le_sum {V : Type*} [Fintype V] :
         have hb := hbound v₁
         omega
       have herase_ne : (Finset.univ.erase v₁).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         rw [hemp, Finset.sum_empty] at herase_ge
         omega

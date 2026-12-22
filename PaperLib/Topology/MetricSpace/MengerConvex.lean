@@ -56,6 +56,11 @@ isometric copy of $[0, d(x, y)]$. We also establish sharpness and separation wit
   `Metric.not_completeSpace_Ioo_zero_one`, `Metric.not_isStronglyExternallyConvex_Ioo_zero_one`,
   `Metric.separation_Ioo_zero_one`, `Metric.not_isMengerConvex_pair_zero_one`,
   `Metric.separation_pair_zero_one`: sharpness and separation witnesses.
+
+## References
+
+* Jitender Singh, T. D. Narang, *Metrically Round and Sleek Metric Spaces*, arXiv:2108.11203
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,10 +143,11 @@ endpoints. -/
 theorem IsMetricSegmentBetween.symm {S : Set X} {x y : X}
     (h : IsMetricSegmentBetween S x y) : IsMetricSegmentBetween S y x := by
   obtain ⟨hxy, a, b, hab, γ, hγ, hrng, hxa, hyb⟩ := h
-  let ρ : Icc a b → Icc a b := fun t ↦ ⟨a + b - t.1, ⟨by linarith [t.2.2], by linarith [t.2.1]⟩⟩
+  let ρ : Icc a b → Icc a b :=
+    fun t ↦ ⟨a + b - t.val, ⟨by linarith [t.property.2], by linarith [t.property.1]⟩⟩
   have hρ_isom : Isometry ρ := Isometry.of_dist_eq fun s t ↦ by
     simp only [ρ, Subtype.dist_eq, Real.dist_eq]
-    rw [show a + b - s.1 - (a + b - t.1) = t.1 - s.1 by ring, abs_sub_comm]
+    rw [show a + b - s.val - (a + b - t.val) = t.val - s.val by ring, abs_sub_comm]
   have hρ_surj : Function.Surjective ρ := fun t ↦ ⟨ρ t, Subtype.ext (by simp [ρ])⟩
   refine ⟨hxy.symm, a, b, hab, γ ∘ ρ, hγ.comp hρ_isom, ?_, ?_, ?_⟩
   · rw [range_comp, hρ_surj.range_eq, image_univ, hrng]
@@ -191,9 +197,9 @@ theorem exists_isMetricSegmentBetween_iff_dist_pos {x y : X} :
   · rintro ⟨hpos, η, hη⟩
     have hxy : x ≠ y := fun heq ↦ by rw [heq, dist_self] at hpos; exact lt_irrefl 0 hpos
     let L : ℝ := dist x y
-    have hdiv : ∀ t : Icc (0 : ℝ) L, t.1 / L ∈ Icc (0 : ℝ) 1 := fun t ↦
-      ⟨div_nonneg t.2.1 hpos.le, (div_le_one hpos).2 t.2.2⟩
-    let γ : Icc (0 : ℝ) L → X := fun t ↦ η (t.1 / L)
+    have hdiv : ∀ t : Icc (0 : ℝ) L, t.val / L ∈ Icc (0 : ℝ) 1 := fun t ↦
+      ⟨div_nonneg t.property.1 hpos.le, (div_le_one hpos).2 t.property.2⟩
+    let γ : Icc (0 : ℝ) L → X := fun t ↦ η (t.val / L)
     have hγ_isom : Isometry γ := Isometry.of_dist_eq fun s t ↦ by
       simp only [γ]; rw [hη.dist_eq _ (hdiv s) _ (hdiv t), ← sub_div, abs_div, abs_of_pos hpos,
         div_mul_cancel₀ _ hpos.ne', Subtype.dist_eq, Real.dist_eq]
@@ -324,7 +330,7 @@ theorem _root_.Convex.isMengerConvex {s : Set E} (hs : Convex ℝ s) : IsMengerC
   exists_strict_between x y hxy := by
     have hnorm_pos : 0 < ‖(x : E) - (y : E)‖ := norm_sub_pos_iff.2 (Subtype.coe_ne_coe.2 hxy)
     let z : s := ⟨(1 / 2 : ℝ) • (x : E) + (1 / 2 : ℝ) • (y : E),
-      hs x.2 y.2 (by norm_num) (by norm_num) (by norm_num)⟩
+      hs x.property y.property (by norm_num) (by norm_num) (by norm_num)⟩
     have hxz : dist x z = (1 / 2 : ℝ) * ‖(x : E) - (y : E)‖ := by
       rw [Subtype.dist_eq, dist_eq_norm,
         show (x : E) - ((1 / 2 : ℝ) • (x : E) + (1 / 2 : ℝ) • (y : E)) =
@@ -635,20 +641,21 @@ private lemma bddAbove_chain_partialClosedSegment {X : Type*} [MetricSpace X] [C
       closure_minimal (iUnion₂_subset fun p _ ↦ p.dom_subset) isClosed_Icc
     have h0U : (0 : ℝ) ∈ U := mem_iUnion₂.2 ⟨p₀, hp₀, p₀.zero_mem⟩
     have hLU : dist x y ∈ U := mem_iUnion₂.2 ⟨p₀, hp₀, p₀.dist_mem⟩
-    let pick : U → PartialClosedSegment x y := fun u ↦ (mem_iUnion₂.1 u.2).choose
-    have hpick_c : ∀ u : U, pick u ∈ c := fun u ↦ (mem_iUnion₂.1 u.2).choose_spec.1
-    have hpick_dom : ∀ u : U, u.1 ∈ (pick u).dom := fun u ↦ (mem_iUnion₂.1 u.2).choose_spec.2
-    let γU : U → X := fun u ↦ (pick u).toFun u.1
-    have hγU_eq : ∀ {p : PartialClosedSegment x y}, p ∈ c → ∀ u : U, u.1 ∈ p.dom →
-        γU u = p.toFun u.1 := fun hp u hu ↦
+    let pick : U → PartialClosedSegment x y := fun u ↦ (mem_iUnion₂.1 u.property).choose
+    have hpick_c : ∀ u : U, pick u ∈ c := fun u ↦ (mem_iUnion₂.1 u.property).choose_spec.1
+    have hpick_dom : ∀ u : U, u.val ∈ (pick u).dom :=
+      fun u ↦ (mem_iUnion₂.1 u.property).choose_spec.2
+    let γU : U → X := fun u ↦ (pick u).toFun u.val
+    have hγU_eq : ∀ {p : PartialClosedSegment x y}, p ∈ c → ∀ u : U, u.val ∈ p.dom →
+        γU u = p.toFun u.val := fun hp u hu ↦
       (hc.total (hpick_c u) hp).elim (fun hle ↦ hle.2 (hpick_dom u)) (fun hle ↦ (hle.2 hu).symm)
     have hγU_isom : Isometry γU := Isometry.of_dist_eq fun u v ↦ by
       rcases hc.total (hpick_c u) (hpick_c v) with hle | hle
       · rw [hγU_eq (hpick_c v) u (hle.1 (hpick_dom u)), hγU_eq (hpick_c v) v (hpick_dom v),
-          (pick v).dist_eq u.1 (hle.1 (hpick_dom u)) v.1 (hpick_dom v),
+          (pick v).dist_eq u.val (hle.1 (hpick_dom u)) v.val (hpick_dom v),
           Subtype.dist_eq, Real.dist_eq]
       · rw [hγU_eq (hpick_c u) u (hpick_dom u), hγU_eq (hpick_c u) v (hle.1 (hpick_dom v)),
-          (pick u).dist_eq u.1 (hpick_dom u) v.1 (hle.1 (hpick_dom v)),
+          (pick u).dist_eq u.val (hpick_dom u) v.val (hle.1 (hpick_dom v)),
           Subtype.dist_eq, Real.dist_eq]
     let inc : U → closure U := inclusion subset_closure
     have hinc_ui : IsUniformInducing inc :=
@@ -659,9 +666,9 @@ private lemma bddAbove_chain_partialClosedSegment {X : Type*} [MetricSpace X] [C
       (uniformContinuous_uniformly_extend hinc_ui hinc_dense hγU_isom.uniformContinuous).continuous
     have hγBar_inc : ∀ u : U, γBar (inc u) = γU u :=
       uniformly_extend_of_ind hinc_ui hinc_dense hγU_isom.uniformContinuous
-    have hγBar_dist : ∀ a b : closure U, dist (γBar a) (γBar b) = |a.1 - b.1| := by
+    have hγBar_dist : ∀ a b : closure U, dist (γBar a) (γBar b) = |a.val - b.val| := by
       let f₁ : closure U × closure U → ℝ := fun q ↦ dist (γBar q.1) (γBar q.2)
-      let f₂ : closure U × closure U → ℝ := fun q ↦ |q.1.1 - q.2.1|
+      let f₂ : closure U × closure U → ℝ := fun q ↦ |q.1.val - q.2.val|
       have heq : f₁ = f₂ := by
         refine (hinc_dense.prodMap hinc_dense).equalizer (by fun_prop) (by fun_prop) ?_
         ext ⟨u, v⟩
@@ -781,10 +788,11 @@ theorem exists_isMetricSegmentBetween_of_complete_isMengerConvex {X : Type*} [Me
   obtain ⟨m, hm⟩ := zorn_le fun c hc ↦ bddAbove_chain_partialClosedSegment hxy hc
   have hdom : m.dom = Icc 0 (dist x y) := dom_eq_Icc_of_isMax_partialClosedSegment hm
   have hL : 0 ≤ dist x y := dist_nonneg
-  let γ : Icc 0 (dist x y) → X := fun t ↦ m.toFun t.1
+  let γ : Icc 0 (dist x y) → X := fun t ↦ m.toFun t.val
   have hγ : Isometry γ := Isometry.of_dist_eq fun s t ↦ by
     simp only [γ]
-    rw [m.dist_eq s.1 (hdom.symm ▸ s.2) t.1 (hdom.symm ▸ t.2), Subtype.dist_eq, Real.dist_eq]
+    rw [m.dist_eq s.val (hdom.symm ▸ s.property) t.val (hdom.symm ▸ t.property), Subtype.dist_eq,
+      Real.dist_eq]
   exact ⟨range γ, hxy, 0, dist x y, hL, γ, hγ, rfl, m.map_zero, m.map_dist⟩
 
 /-- **Menger's fundamental theorem of metric convexity (geodesic-space form).** Every complete
@@ -882,9 +890,9 @@ theorem not_isExternallyConvex_Icc_zero_one : ¬ IsExternallyConvex (Icc (0 : �
     (fun h ↦ zero_ne_one (congrArg Subtype.val h))
   rw [Subtype.dist_eq, Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq,
     Real.dist_eq] at hdist
-  change |0 - 1| + |1 - z.1| = |0 - z.1| at hdist
-  rw [zero_sub, abs_neg, abs_one, zero_sub, abs_neg, abs_of_nonneg z.2.1,
-    abs_of_nonneg (sub_nonneg.2 z.2.2)] at hdist
+  change |0 - 1| + |1 - z.val| = |0 - z.val| at hdist
+  rw [zero_sub, abs_neg, abs_one, zero_sub, abs_neg, abs_of_nonneg z.property.1,
+    abs_of_nonneg (sub_nonneg.2 z.property.2)] at hdist
   exact hzy (Subtype.ext (by linarith))
 
 /-- The closed unit interval `Set.Icc (0 : ℝ) 1` is nontrivial, complete, and Menger-convex, yet
@@ -904,18 +912,20 @@ instance instIsMengerConvexIoo {a b : ℝ} : IsMengerConvex (Ioo a b) :=
 instance instIsExternallyConvexIoo {a b : ℝ} : IsExternallyConvex (Ioo a b) where
   exists_external x y hxy := by
     rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.2 hxy) with hlt | hgt
-    · let z : Ioo a b := ⟨(y.1 + b) / 2, ⟨by linarith [x.2.1, y.2.2], by linarith [y.2.2]⟩⟩
-      refine ⟨z, Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.2.2]),
-        Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.2.2]), ?_⟩
+    · let z : Ioo a b :=
+      ⟨(y.val + b) / 2, ⟨by linarith [x.property.1, y.property.2], by linarith [y.property.2]⟩⟩
+      refine ⟨z, Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.property.2]),
+        Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.property.2]), ?_⟩
       simp only [Subtype.dist_eq, Real.dist_eq, z]
-      rw [abs_of_neg (sub_neg.2 hlt), abs_of_neg (by linarith [y.2.2]),
-        abs_of_neg (by linarith [y.2.2])]; ring
-    · let z : Ioo a b := ⟨(a + y.1) / 2, ⟨by linarith [y.2.1], by linarith [y.2.1, x.2.2]⟩⟩
-      refine ⟨z, Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.2.1]),
-        Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.2.1]), ?_⟩
+      rw [abs_of_neg (sub_neg.2 hlt), abs_of_neg (by linarith [y.property.2]),
+        abs_of_neg (by linarith [y.property.2])]; ring
+    · let z : Ioo a b :=
+      ⟨(a + y.val) / 2, ⟨by linarith [y.property.1], by linarith [y.property.1, x.property.2]⟩⟩
+      refine ⟨z, Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.property.1]),
+        Subtype.coe_ne_coe.1 (by dsimp [z]; linarith [y.property.1]), ?_⟩
       simp only [Subtype.dist_eq, Real.dist_eq, z]
-      rw [abs_of_pos (sub_pos.2 hgt), abs_of_pos (by linarith [y.2.1]),
-        abs_of_pos (by linarith [y.2.1])]; ring
+      rw [abs_of_pos (sub_pos.2 hgt), abs_of_pos (by linarith [y.property.1]),
+        abs_of_pos (by linarith [y.property.1])]; ring
 
 /-- The open unit interval `Set.Ioo (0 : ℝ) 1` is not complete. -/
 theorem not_completeSpace_Ioo_zero_one : ¬ CompleteSpace (Ioo (0 : ℝ) 1) := fun hcomp ↦ by
@@ -933,8 +943,9 @@ theorem not_isStronglyExternallyConvex_Ioo_zero_one :
   have hs : dist x₀ y₀ < 2 := by
     rw [Subtype.dist_eq, Real.dist_eq]; change |1 / 4 - 1 / 2| < (2 : ℝ); norm_num
   obtain ⟨z, -, hxz⟩ := hsec.exists_external_of_lt hxy hs
-  rw [Subtype.dist_eq, Real.dist_eq] at hxz; change |1 / 4 - z.1| = 2 at hxz
-  have hlt : |1 / 4 - z.1| < 2 := abs_lt.2 ⟨by linarith [z.2.2], by linarith [z.2.1]⟩
+  rw [Subtype.dist_eq, Real.dist_eq] at hxz; change |1 / 4 - z.val| = 2 at hxz
+  have hlt : |1 / 4 - z.val| < 2 :=
+    abs_lt.2 ⟨by linarith [z.property.2], by linarith [z.property.1]⟩
   linarith
 
 /-- The open unit interval `Set.Ioo (0 : ℝ) 1` is nontrivial, Menger-convex, and externally convex,
@@ -954,7 +965,7 @@ theorem not_isMengerConvex_pair_zero_one : ¬ IsMengerConvex ({0, 1} : Set ℝ) 
     (x := (⟨0, mem_insert 0 _⟩ : ({0, 1} : Set ℝ)))
     (y := (⟨1, mem_insert_of_mem 0 rfl⟩ : ({0, 1} : Set ℝ)))
     (fun h ↦ zero_ne_one (congrArg Subtype.val h))
-  exact z.2.elim (fun hz0 ↦ hzx (Subtype.ext hz0)) (fun hz1 ↦ hzy (Subtype.ext hz1))
+  exact z.property.elim (fun hz0 ↦ hzx (Subtype.ext hz0)) (fun hz1 ↦ hzy (Subtype.ext hz1))
 
 /-- The two-point subspace `({0, 1} : Set ℝ)` is nontrivial and complete, yet not Menger-convex. -/
 theorem separation_pair_zero_one :

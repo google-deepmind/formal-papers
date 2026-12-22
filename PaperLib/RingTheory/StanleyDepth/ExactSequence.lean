@@ -29,7 +29,7 @@ open DirectSum
 
 namespace MvPolynomial
 
-/-! ### 1. Lifting Stanley decompositions across short exact sequences (`\label{exact}`) -/
+/-! ### 1. Lifting Stanley decompositions across short exact sequences -/
 
 section ShortExact
 
@@ -49,7 +49,7 @@ theorem exists_homogeneous_lift_of_surjective [DecidableEq (σ →₀ ℤ)]
     (hg_hom : ∀ a x, x ∈ ℳ a → g x ∈ 𝒩 a) {a : σ →₀ ℤ} {y : N} (hy : y ∈ 𝒩 a) :
     ∃ x ∈ ℳ a, g x = y := by
   obtain ⟨z, rfl⟩ := hg_surj y
-  refine ⟨(DirectSum.decompose ℳ z a : M), (DirectSum.decompose ℳ z a).2, ?_⟩
+  refine ⟨(DirectSum.decompose ℳ z a : M), (DirectSum.decompose ℳ z a).property, ?_⟩
   have hshift := DirectSum.map_decompose_shift ℳ 𝒩 g.toAddMonoidHom id Function.injective_id
     hg_hom a z
   simpa [DirectSum.decompose_of_mem_same 𝒩 hy] using hshift
@@ -364,7 +364,7 @@ theorem inf_quotient_stanleyDepth_le_of_filtration [IsScalarTower K (MvPolynomia
         intro y
         rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
           Set.mem_range]
-        exact ⟨fun hy ↦ ⟨⟨y.1, hy⟩, rfl⟩, fun ⟨u, hu⟩ ↦ hu ▸ u.2⟩
+        exact ⟨fun hy ↦ ⟨⟨y.val, hy⟩, rfl⟩, fun ⟨u, hu⟩ ↦ hu ▸ u.property⟩
       have hmin := min_stanleyDepth_le_of_exact (𝒰 := 𝒰) (ℳ := ℳ') (𝒩 := 𝒩)
         (Submodule.inclusion_injective (hmono j₀)) hexact (Submodule.mkQ_surjective _)
         (fun _ _ hu ↦ hu) (fun _ x hx ↦ ⟨x, hx, rfl⟩)

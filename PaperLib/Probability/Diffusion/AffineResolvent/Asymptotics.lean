@@ -39,6 +39,11 @@ This module establishes the asymptotic behavior of the fundamental pair
   `ProbabilityTheory.tendsto_affineEigenUp_zero_of_pos`,
   `ProbabilityTheory.tendsto_affineEigenDown_zero_of_pos`,
   `ProbabilityTheory.tendsto_affineEigenDown_zero_of_nonneg`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

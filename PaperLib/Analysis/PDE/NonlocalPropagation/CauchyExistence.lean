@@ -33,6 +33,12 @@ kernel $J$ and reaction $f$ that is Lipschitz on $[0, 1]$ with $f(0) = f(1) = 0$
   uniform continuity for global viscosity solutions.
 * `NonlocalPropagation.IsGlobalNonlocalViscositySol.exists_const_growth_of_monostable`: uniform
   finite-time upward growth from constant lower bounds under monostable reactions.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

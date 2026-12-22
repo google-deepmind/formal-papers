@@ -48,7 +48,7 @@ private lemma units_smul_comm_smul {R M : Type*} [Ring R] [AddCommGroup M] [Modu
 def zmod2DecompOfProj {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     (ℳ : ZMod 2 → Submodule R M) (p : ∀ d, M →ₗ[R] ↥(ℳ d))
     (hsum : ∀ x, (p 0 x : M) + (p 1 x : M) = x)
-    (hpart : ∀ (d k : ZMod 2) (y : ↥(ℳ d)), (p k y.1 : M) = if k = d then y.1 else 0) :
+    (hpart : ∀ (d k : ZMod 2) (y : ↥(ℳ d)), (p k y.val : M) = if k = d then y.val else 0) :
     DirectSum.Decomposition ℳ :=
   DirectSum.Decomposition.ofLinearMap ℳ
     ((DirectSum.lof R (ZMod 2) (fun d ↦ ↥(ℳ d)) 0).comp (p 0) +
@@ -58,10 +58,10 @@ def zmod2DecompOfProj {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases Superalgebra.eq_zero_or_eq_one d with rfl | rfl
-      · rw [show p 0 y.1 = y from Subtype.ext (by simpa using hpart 0 0 y),
-          show p 1 y.1 = 0 from Subtype.ext (by simpa using hpart 0 1 y), map_zero, add_zero]
-      · rw [show p 0 y.1 = 0 from Subtype.ext (by simpa using hpart 1 0 y),
-          show p 1 y.1 = y from Subtype.ext (by simpa using hpart 1 1 y), map_zero, zero_add])
+      · rw [show p 0 y.val = y from Subtype.ext (by simpa using hpart 0 0 y),
+          show p 1 y.val = 0 from Subtype.ext (by simpa using hpart 0 1 y), map_zero, add_zero]
+      · rw [show p 0 y.val = 0 from Subtype.ext (by simpa using hpart 1 0 y),
+          show p 1 y.val = y from Subtype.ext (by simpa using hpart 1 1 y), map_zero, zero_add])
 
 /-! ### Part 1: Divided-Power Grassmann Superalgebra `Λ_R(m, n)` -/
 /-- The divided-power Grassmann superalgebra `Λ_R(m, n) = Γ_R(R^m) ⊗_R Λ_R(R^n)`. -/
@@ -147,8 +147,8 @@ private lemma repr_map_eq_of_unique
     (dpGrassmannBasis R m n).repr (L f) q = (dpGrassmannBasis R m n).repr f p₀ * c := by
   conv_lhs =>
     rw [← (dpGrassmannBasis R m n).linearCombination_repr f, Finsupp.linearCombination_apply,
-      Finsupp.sum, map_sum, map_sum, Finsupp.finsetSum_apply]
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, dpGrassmannBasis_apply, hL, mul_ite,
+      Finsupp.sum, map_sum, map_sum, sum_apply]
+  simp only [map_smul, smul_apply, smul_eq_mul, dpGrassmannBasis_apply, hL, mul_ite,
     mul_zero, Finset.sum_ite_eq']
   split_ifs with hmem; · rfl
   · rw [Finsupp.notMem_support_iff.mp hmem, zero_mul]
@@ -158,10 +158,10 @@ private lemma eq_algebraMap_of_repr_eq_zero {f : DividedPowerGrassmann R m n}
     f = algebraMap R (DividedPowerGrassmann R m n) ((dpGrassmannBasis R m n).repr f (0, ∅)) := by
   apply (dpGrassmannBasis R m n).repr.injective; ext ⟨α, u⟩
   rw [Algebra.algebraMap_eq_smul_one, ← dpGrassmannMonomial_zero_empty R (m := m) (n := n),
-    map_smul, dpGrassmannBasis_repr_monomial, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    map_smul, dpGrassmannBasis_repr_monomial, smul_apply, Finsupp.single_apply, smul_eq_mul]
   by_cases h0 : (0, (∅ : Finset (Fin n))) = (α, u)
   · rcases Prod.mk.inj h0 with ⟨rfl, rfl⟩; simp
-  · rw [ite_eq_right h0, mul_zero, hf α u h0]
+  · rw [ite_eq_right (Ne.symm h0), mul_zero, hf α u h0]
 
 /-- Product law for divided-power monomials in `DividedPowerAlgebra R (Fin m → R)`. -/
 theorem dpMonomial_mul_dpMonomial (α β : Fin m → ℕ) :
@@ -268,7 +268,7 @@ theorem lTensor_proj_mem_dpGrassmannGrading {R : Type*} [CommRing R] {m n : ℕ}
 theorem dpGrassmannGrading_induction {R : Type*} [CommRing R] {m n : ℕ}
     {P : ZMod 2 → DividedPowerGrassmann R m n → Prop}
     (htmul : ∀ {d} (a : DividedPowerAlgebra R (Fin m → R))
-        (x : ↥(CliffordAlgebra.evenOdd (0 : QuadraticForm R (Fin n → R)) d)), P d (a ⊗ₜ[R] x.1))
+        (x : ↥(CliffordAlgebra.evenOdd (0 : QuadraticForm R (Fin n → R)) d)), P d (a ⊗ₜ[R] x.val))
     (hadd : ∀ {d} {f g : DividedPowerGrassmann R m n}, P d f → P d g → P d (f + g)) {d : ZMod 2}
     {f : DividedPowerGrassmann R m n} (hf : f ∈ dpGrassmannGrading R m n d) : P d f := by
   rcases hf with ⟨u, rfl⟩
@@ -295,8 +295,8 @@ noncomputable instance instDecompositionDPGrassmannGrading :
       induction z using TensorProduct.inductionOn with
       | tmul _ x =>
         simp only [LinearMap.lTensor_tmul, Submodule.coe_subtype]; split_ifs with hkd
-        · subst hkd; rw [Superalgebra.proj_of_mem_same _ x.2]
-        · rw [Superalgebra.proj_of_mem_ne _ x.2 (Ne.symm hkd), TensorProduct.tmul_zero]
+        · subst hkd; rw [Superalgebra.proj_of_mem_same _ x.property]
+        · rw [Superalgebra.proj_of_mem_ne _ x.property (Ne.symm hkd), TensorProduct.tmul_zero]
       | add _ _ ih₁ ih₂ => rw [map_add, map_add, ih₁, ih₂]; split_ifs <;> simp)
 
 /-- `ZMod 2`-graded `R`-algebra structure on `DividedPowerGrassmann R m n`. -/
@@ -307,10 +307,11 @@ noncomputable instance instGradedAlgebraDPGrassmannGrading :
     mul_mem := fun {_ j _ g} hf hg ↦
       dpGrassmannGrading_induction (P := fun d a ↦ a * g ∈ dpGrassmannGrading R m n (d + j))
         (fun a x ↦ dpGrassmannGrading_induction
-          (P := fun e b ↦ (a ⊗ₜ[R] x.1) * b ∈ dpGrassmannGrading R m n (_ + e))
+          (P := fun e b ↦ (a ⊗ₜ[R] x.val) * b ∈ dpGrassmannGrading R m n (_ + e))
           (fun b y ↦ by
             rw [Algebra.TensorProduct.tmul_mul_tmul]
-            exact tmul_mem_dpGrassmannGrading (a * b) (SetLike.GradedMul.mul_mem x.2 y.2))
+            exact tmul_mem_dpGrassmannGrading (a * b)
+                (SetLike.GradedMul.mul_mem x.property y.property))
           (fun h₁ h₂ ↦ by rw [mul_add]; exact Submodule.add_mem _ h₁ h₂) hg)
         (fun h₁ h₂ ↦ by rw [add_mul]; exact Submodule.add_mem _ h₁ h₂) hf }
 
@@ -320,10 +321,10 @@ instance instIsSuperCommutativeDPGrassmannGrading :
   mul_comm_koszul _ j _ g hf hg :=
     dpGrassmannGrading_induction (P := fun d a ↦ a * g = Superalgebra.koszulSign d j • (g * a))
       (fun a x ↦ dpGrassmannGrading_induction
-        (P := fun e b ↦ (a ⊗ₜ[R] x.1) * b = Superalgebra.koszulSign _ e • (b * (a ⊗ₜ[R] x.1)))
+        (P := fun e b ↦ (a ⊗ₜ[R] x.val) * b = Superalgebra.koszulSign _ e • (b * (a ⊗ₜ[R] x.val)))
         (fun b y ↦ by
           simp only [Algebra.TensorProduct.tmul_mul_tmul]
-          rw [mul_comm a b, Superalgebra.IsSuperCommutative.mul_comm_koszul x.2 y.2,
+          rw [mul_comm a b, Superalgebra.IsSuperCommutative.mul_comm_koszul x.property y.property,
             TensorProduct.tmul_smul]; rfl)
         (fun h₁ h₂ ↦ by rw [mul_add, add_mul, smul_add, h₁, h₂]) hg)
       (fun h₁ h₂ ↦ by rw [add_mul, mul_add, smul_add, h₁, h₂]) hf
@@ -352,7 +353,7 @@ theorem genVar_mem_grading (y : Fin m ⊕ Fin n) :
         dpGrassmannBasis_repr_monomial, Finsupp.single_apply]
       by_cases hp : (β, v) = (α, u)
       · rcases Prod.mk.inj hp with ⟨rfl, rfl⟩; simp [hv]
-      · simp [hp]
+      · simp [hp, Ne.symm hp]
     · rw [Superalgebra.proj_of_mem_ne _ (dpGrassmannMonomial_mem_grading β v) hv]
       by_cases hp : (β, v) = (α, u)
       · rcases Prod.mk.inj hp with ⟨rfl, rfl⟩; simp [hv]
@@ -408,12 +409,12 @@ noncomputable def truncDPGrassmannSubmodule (R : Type*) [CommRing R] {m : ℕ} (
   carrier := {f | ∀ α u, (dpGrassmannBasis R m n).repr f (α, u) ≠ 0 → IsTruncMultiIndex p t_vec α}
   zero_mem' _ _ h := absurd (by simp) h
   add_mem' {f g} hf hg α u h := by
-    rw [map_add, Finsupp.add_apply] at h
+    rw [map_add, add_apply] at h
     by_cases h1 : (dpGrassmannBasis R m n).repr f (α, u) = 0
     · exact hg α u (by rwa [h1, zero_add] at h)
     · exact hf α u h1
   smul_mem' _ _ hf α u h := by
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at h; exact hf α u (right_ne_zero_of_mul h)
+    rw [map_smul, smul_apply, smul_eq_mul] at h; exact hf α u (right_ne_zero_of_mul h)
 
 variable {R : Type*} [CommRing R] {m n p : ℕ} {t_vec : Fin m → ℕ}
 @[simp, grind =] theorem mem_truncDPGrassmannSubmodule_iff {f : DividedPowerGrassmann R m n} :
@@ -589,9 +590,9 @@ theorem isSuperderivation_specialDeriv (y : Fin m ⊕ Fin n) :
     Superalgebra.IsSuperderivation (dpGrassmannGrading R m n) (varParity y) (specialDeriv R y) := by
   rw [Superalgebra.isSuperderivation_iff]; cases y with
   | inl i =>
-    refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hf ↦ dpGrassmannGrading_induction
+    refine ⟨LinearMap.isHomogeneous_def.mpr fun _ _ hf ↦ dpGrassmannGrading_induction
       (P := fun d a ↦ specialDeriv R (Sum.inl i) a ∈ dpGrassmannGrading R m n (d + 0))
-      (fun _ x ↦ by rw [add_zero]; exact tmul_mem_dpGrassmannGrading _ x.2)
+      (fun _ x ↦ by rw [add_zero]; exact tmul_mem_dpGrassmannGrading _ x.property)
       (fun h₁ h₂ ↦ by rw [map_add]; exact Submodule.add_mem _ h₁ h₂) hf, fun _ a ha b ↦ ?_⟩
     clear ha; rw [varParity_inl, Superalgebra.koszulSign_zero_left, one_smul]
     induction a using TensorProduct.inductionOn with
@@ -605,9 +606,9 @@ theorem isSuperderivation_specialDeriv (y : Fin m ⊕ Fin n) :
   | inr j =>
     have hD := Superalgebra.isSuperderivation_contractLeft (R := R) (M := Fin n → R)
       (LinearMap.proj j)
-    refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hf ↦ dpGrassmannGrading_induction
+    refine ⟨LinearMap.isHomogeneous_def.mpr fun _ _ hf ↦ dpGrassmannGrading_induction
       (P := fun d a ↦ specialDeriv R (Sum.inr j) a ∈ dpGrassmannGrading R m n (d + 1))
-      (fun c x ↦ tmul_mem_dpGrassmannGrading c (hD.map_mem x.2))
+      (fun c x ↦ tmul_mem_dpGrassmannGrading c (hD.map_mem x.property))
       (fun h₁ h₂ ↦ by rw [map_add]; exact Submodule.add_mem _ h₁ h₂) hf,
       fun _ _ ha b ↦ dpGrassmannGrading_induction
         (P := fun d u ↦ specialDeriv R (Sum.inr j) (u * b) = specialDeriv R (Sum.inr j) u * b +
@@ -616,7 +617,7 @@ theorem isSuperderivation_specialDeriv (y : Fin m ⊕ Fin n) :
           induction b using TensorProduct.inductionOn with
           | tmul _ z =>
             simp only [Algebra.TensorProduct.tmul_mul_tmul, specialDeriv_inr_tmul]
-            rw [hD.leibniz x.2 z, TensorProduct.tmul_add, TensorProduct.tmul_smul]; rfl
+            rw [hD.leibniz x.property z, TensorProduct.tmul_add, TensorProduct.tmul_smul]; rfl
           | add _ _ ih₁ ih₂ =>
             rw [mul_add, map_add, ih₁, ih₂, map_add, mul_add, mul_add, smul_add]; abel)
         (fun h₁ h₂ ↦ by
@@ -682,7 +683,7 @@ theorem eq_algebraMap_of_forall_specialDeriv_eq_zero {R : Type*} [CommRing R] {m
   refine eq_algebraMap_of_repr_eq_zero R fun α u h0 ↦ ?_
   by_cases hα : α = 0
   · subst hα
-    obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr fun (hu : u = ∅) ↦ h0 (by simp [hu])
+    obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp fun (hu : u = ∅) ↦ h0 (by simp [hu])
     have hks : Finset.koszulSign (R := ℤ) u j = Finset.koszulSign (R := ℤ) (u.erase j) j := by
       conv_lhs => rw [← Finset.insert_erase hj]; exact Finset.koszulSign_insert_self _ _
     have hrepr : (dpGrassmannBasis R m n).repr (specialDeriv R (Sum.inr j) f) (0, u.erase j) =
@@ -692,15 +693,15 @@ theorem eq_algebraMap_of_forall_specialDeriv_eq_zero {R : Type*} [CommRing R] {m
       · rw [zsmul_eq_mul, zsmul_eq_mul, mul_one, mul_comm]
       · intro ⟨β, v⟩; dsimp only; rw [specialDeriv_inr_monomial]; split_ifs with hju heq heq
         · rcases Prod.mk.inj heq with ⟨rfl, rfl⟩
-          rw [hks, map_zsmul, Finsupp.smul_apply, dpGrassmannBasis_repr_monomial,
+          rw [hks, map_zsmul, smul_apply, dpGrassmannBasis_repr_monomial,
             Finsupp.single_eq_same]
-        · rw [map_zsmul, Finsupp.smul_apply, dpGrassmannBasis_repr_monomial, Finsupp.single_apply,
+        · rw [map_zsmul, smul_apply, dpGrassmannBasis_repr_monomial, Finsupp.single_apply,
             ite_eq_right, smul_zero]
           intro hp; rcases Prod.mk.inj hp with ⟨rfl, hv⟩
-          exact heq (by congr 1; rw [← Finset.insert_erase hju, hv, Finset.insert_erase hj])
+          exact heq (by congr 1; rw [← Finset.insert_erase hju, ← hv, Finset.insert_erase hj])
         · rcases Prod.mk.inj heq with ⟨rfl, rfl⟩; exact absurd hj hju
         · simp
-    rw [hf (Sum.inr j), map_zero, Finsupp.zero_apply] at hrepr
+    rw [hf (Sum.inr j), map_zero, zero_apply] at hrepr
     simpa only [smul_smul, Finset.koszulSign_mul_self, one_smul, smul_zero] using
       congrArg (fun r : R ↦ Finset.koszulSign (R := ℤ) (u.erase j) j • r) hrepr.symm
   · obtain ⟨i, hi⟩ := Function.ne_iff.mp hα; rw [Pi.zero_apply] at hi
@@ -714,10 +715,10 @@ theorem eq_algebraMap_of_forall_specialDeriv_eq_zero {R : Type*} [CommRing R] {m
         intro hp; rcases Prod.mk.inj hp with ⟨hγ, rfl⟩; apply heq; congr 1; ext k
         by_cases hk : k = i
         · subst hk; have h1 := congrFun hγ k; simp only [β, Function.update_self] at h1; omega
-        · simpa [β, Function.update_of_ne hk] using congrFun hγ k
+        · simpa [β, Function.update_of_ne hk] using (congrFun hγ k).symm
       · rcases Prod.mk.inj heq with ⟨rfl, rfl⟩; omega
       · simp
-    rwa [hf (Sum.inl i), map_zero, Finsupp.zero_apply, eq_comm] at hrepr
+    rwa [hf (Sum.inl i), map_zero, zero_apply, eq_comm] at hrepr
 end SpecialDeriv
 
 /-! ### Part 4: Generalized and Truncated Witt Lie Superalgebras `W_R(m, n)` and `W_R(m, n; t)` -/
@@ -762,8 +763,8 @@ noncomputable instance instDecompositionWittGrading (R : Type*) [CommRing R] (m 
         fun _ ↦ mem_wittGrading_iff.mpr fun _ ↦ Superalgebra.proj_mem _ _ _)
     wittProj_add_eq
     (fun _ k E ↦ funext fun y ↦ by
-      have hEy := mem_wittGrading_iff.mp E.2 y
-      change Superalgebra.proj (dpGrassmannGrading R m n) (k + varParity y) (E.1 y) = _
+      have hEy := mem_wittGrading_iff.mp E.property y
+      change Superalgebra.proj (dpGrassmannGrading R m n) (k + varParity y) (E.val y) = _
       split_ifs with hkd
       · subst hkd; exact Superalgebra.proj_of_mem_same _ hEy
       · exact Superalgebra.proj_of_mem_ne _ hEy fun h ↦ hkd (add_right_cancel h).symm)
@@ -820,7 +821,7 @@ theorem isSuperderivation_wittAction {R : Type*} [CommRing R] {m n : ℕ} {d : Z
   have hEy := mem_wittGrading_iff.mp hE y
   have hDy := isSuperderivation_specialDeriv R (m := m) (n := n) y
   rw [Superalgebra.isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun k f hf ↦ ?_, fun k a ha b ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun k f hf ↦ ?_, fun k a ha b ↦ ?_⟩
   · rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← hadd (varParity y) d k]
     exact SetLike.mul_mem_graded hEy (hDy.map_mem hf)
   · simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, hDy.leibniz ha b, mul_add]
@@ -946,12 +947,12 @@ noncomputable def truncWittGradedPart (R : Type*) [CommRing R] {m : ℕ} (n p : 
       ((∑ i, α i + u.card : ℕ) : ℤ) = r + 1}
   zero_mem' := ⟨Submodule.zero_mem _, fun _ _ _ h ↦ absurd (by simp) h⟩
   add_mem' {E F} hE hF := ⟨Submodule.add_mem _ hE.1 hF.1, fun y α u h ↦ by
-    rw [Pi.add_apply, map_add, Finsupp.add_apply] at h
+    rw [Pi.add_apply, map_add, add_apply] at h
     by_cases h1 : (dpGrassmannBasis R m n).repr (E y) (α, u) = 0
     · exact hF.2 y α u (by rwa [h1, zero_add] at h)
     · exact hE.2 y α u h1⟩
   smul_mem' c {E} hE := ⟨Submodule.smul_mem _ c hE.1, fun y α u h ↦ by
-    rw [Pi.smul_apply, map_smul, Finsupp.smul_apply, smul_eq_mul] at h
+    rw [Pi.smul_apply, map_smul, smul_apply, smul_eq_mul] at h
     exact hE.2 y α u (right_ne_zero_of_mul h)⟩
 
 section TruncatedWittAPI
@@ -1012,7 +1013,7 @@ theorem truncWittGradedPart_neg_one_iff {E : WittSuperalgebra R m n} :
     exact Submodule.smul_mem _ _ one_mem_truncDPGrassmannSubmodule
   · rw [hE y, Algebra.algebraMap_eq_smul_one,
       ← dpGrassmannMonomial_zero_empty R (m := m) (n := n), map_smul,
-      dpGrassmannBasis_repr_monomial, Finsupp.smul_apply, Finsupp.single_apply] at hne
+      dpGrassmannBasis_repr_monomial, smul_apply, Finsupp.single_apply] at hne
     split_ifs at hne with h0; · rcases Prod.mk.inj h0 with ⟨rfl, rfl⟩; simp
     · simp at hne
 
@@ -1021,7 +1022,7 @@ theorem truncWittGradedPart_eq_bot_of_lt_neg_one {r : ℤ} (hr : r < -1) :
     truncWittGradedPart R n p t_vec r = ⊥ :=
   (Submodule.eq_bot_iff _).mpr fun _ hE ↦ funext fun y ↦ (dpGrassmannBasis R m n).repr.injective <|
     Finsupp.ext fun ⟨α, u⟩ ↦ by
-      rw [Pi.zero_apply, map_zero, Finsupp.zero_apply]; by_contra hne; have := hE.2 y α u hne; omega
+      rw [Pi.zero_apply, map_zero, zero_apply]; by_contra hne; have := hE.2 y α u hne; omega
 end TruncatedWittAPI
 end WittSuperalgebra
 

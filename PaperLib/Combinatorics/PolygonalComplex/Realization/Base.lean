@@ -38,6 +38,11 @@ to form `C.OneSkeleton`, and attaching 2-disks for faces along `C.faceBoundaryPa
   `instLocallyPathConnectedSpaceRealization`, `instSemilocallySimplyConnectedSpaceRealization`,
   `cellZeroEquivRealization`, `cellOneEquivRealization`, `cellTwoEquivRealization`,
   `isEmpty_cell_realization`.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,13 +153,14 @@ theorem diskTwoHomeomorphComplexClosedBall_center :
 def diskTwoPolar (r : I) (z : Circle) : TopCat.disk.{0} 2 :=
   diskTwoHomeomorphComplexClosedBall.symm
     ⟨(r : ℝ) • (z : ℂ), by
-      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg r.2.1, Circle.norm_coe, mul_one]
-      exact r.2.2⟩
+      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg r.property.1, Circle.norm_coe,
+          mul_one]
+      exact r.property.2⟩
 
 theorem continuous_diskTwoPolar : Continuous (fun p : I × Circle ↦ diskTwoPolar p.1 p.2) :=
   diskTwoHomeomorphComplexClosedBall.symm.continuous.comp
-    (Continuous.subtype_mk ((continuous_subtype_val.comp continuous_fst).smul
-      (continuous_subtype_val.comp continuous_snd)) _)
+    (Continuous.subtype_mk ((continuous_subtypeVal.comp continuous_fst).smul
+      (continuous_subtypeVal.comp continuous_snd)) _)
 
 @[simp]
 theorem coe_diskTwoHomeomorphComplexClosedBall_polar (r : I) (z : Circle) :
@@ -177,7 +183,7 @@ theorem diskTwoPolar_one (z : Circle) :
 /-- The radial norm `r ∈ [0, 1]` of a point of `TopCat.disk.{0} 2`. -/
 def diskTwoRadius (x : TopCat.disk.{0} 2) : I :=
   ⟨‖(diskTwoHomeomorphComplexClosedBall x : ℂ)‖, norm_nonneg _,
-    mem_closedBall_zero_iff.mp (diskTwoHomeomorphComplexClosedBall x).2⟩
+    mem_closedBall_zero_iff.mp (diskTwoHomeomorphComplexClosedBall x).property⟩
 
 @[simp]
 theorem diskTwoRadius_center : diskTwoRadius (TauCeti.diskCenter.{0} 2) = 0 := by
@@ -188,7 +194,7 @@ theorem diskTwoRadius_center : diskTwoRadius (TauCeti.diskCenter.{0} 2) = 0 := b
 theorem diskTwoRadius_diskTwoPolar (r : I) (z : Circle) : diskTwoRadius (diskTwoPolar r z) = r := by
   ext
   change ‖(diskTwoHomeomorphComplexClosedBall (diskTwoPolar r z) : ℂ)‖ = (r : ℝ)
-  rw [coe_diskTwoHomeomorphComplexClosedBall_polar, norm_smul, Real.norm_of_nonneg r.2.1,
+  rw [coe_diskTwoHomeomorphComplexClosedBall_polar, norm_smul, Real.norm_of_nonneg r.property.1,
     Circle.norm_coe, mul_one]
 
 /-- Angular projection `TopCat.disk.{0} 2 \ {0} → Circle`. -/
@@ -656,9 +662,9 @@ def serrePathToTopPath :
   | _, _, .nil => Path.refl _
   | _, _, .cons p e =>
       (serrePathToTopPath p).trans
-        ((C.dartPathTop e.1).cast
-          (congrArg C.oneSkeletonVert e.2.1.symm)
-          (congrArg C.oneSkeletonVert e.2.2.symm))
+        ((C.dartPathTop e.val).cast
+          (congrArg C.oneSkeletonVert e.property.1.symm)
+          (congrArg C.oneSkeletonVert e.property.2.symm))
 
 @[simp]
 theorem serrePathToTopPath_nil (u : C.graph.V) :
@@ -670,9 +676,9 @@ theorem serrePathToTopPath_cons {u v w : C.graph.V} (p : C.graph.Path u v)
     (e : @Quiver.Hom C.graph.V C.graph.toQuiver v w) :
     C.serrePathToTopPath (p.cons e) =
       (C.serrePathToTopPath p).trans
-        ((C.dartPathTop e.1).cast
-          (congrArg C.oneSkeletonVert e.2.1.symm)
-          (congrArg C.oneSkeletonVert e.2.2.symm)) := by
+        ((C.dartPathTop e.val).cast
+          (congrArg C.oneSkeletonVert e.property.1.symm)
+          (congrArg C.oneSkeletonVert e.property.2.symm)) := by
   rw [serrePathToTopPath]
 
 private def weightedTrans {X : Type*} [TopologicalSpace X] {a b c : X}
@@ -684,11 +690,11 @@ private def weightedTrans {X : Type*} [TopologicalSpace X] {a b c : X}
       q (Set.projIcc 0 1 zero_le_one ((t : ℝ) * ((k : ℝ) + 1) - (k : ℝ)))
   continuous_toFun := by
     have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
-    refine continuous_if_le (continuous_subtype_val.mul continuous_const) continuous_const
+    refine continuous_if_le (continuous_subtypeVal.mul continuous_const) continuous_const
       (p.continuous.comp (continuous_projIcc.comp
-        ((continuous_subtype_val.mul continuous_const).div_const _))).continuousOn
+        ((continuous_subtypeVal.mul continuous_const).div_const _))).continuousOn
       (q.continuous.comp (continuous_projIcc.comp
-        ((continuous_subtype_val.mul continuous_const).sub continuous_const))).continuousOn
+        ((continuous_subtypeVal.mul continuous_const).sub continuous_const))).continuousOn
       fun t ht ↦ ?_
     rw [(div_eq_one_iff_eq hkpos.ne').mpr ht, sub_eq_zero.mpr ht,
       Set.projIcc_right, Set.projIcc_left]
@@ -722,11 +728,11 @@ private theorem weightedTrans_homotopic_trans {X : Type*} [TopologicalSpace X] {
         else
           Set.projIcc 0 1 zero_le_one ((1 + ((t : ℝ) * ((k : ℝ) + 1) - (k : ℝ))) / 2)
       continuous_toFun := by
-        refine continuous_if_le (continuous_subtype_val.mul continuous_const) continuous_const
+        refine continuous_if_le (continuous_subtypeVal.mul continuous_const) continuous_const
           (continuous_projIcc.comp
-            ((continuous_subtype_val.mul continuous_const).div_const _)).continuousOn
+            ((continuous_subtypeVal.mul continuous_const).div_const _)).continuousOn
           (continuous_projIcc.comp (((continuous_const.add
-            ((continuous_subtype_val.mul continuous_const).sub
+            ((continuous_subtypeVal.mul continuous_const).sub
               continuous_const))).div_const _)).continuousOn
           fun t ht ↦ by
             rw [show (t : ℝ) * ((k : ℝ) + 1) / (2 * (k : ℝ)) = 1 / 2 by
@@ -750,17 +756,17 @@ private theorem weightedTrans_homotopic_trans {X : Type*} [TopologicalSpace X] {
           ((t : ℝ) * ((k : ℝ) + 1) / (2 * (k : ℝ))) : ℝ) =
           (t : ℝ) * ((k : ℝ) + 1) / (2 * (k : ℝ)) :=
         congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-          ⟨by have := t.2.1; positivity, hhalf.trans (by norm_num)⟩)
+          ⟨by have := t.property.1; positivity, hhalf.trans (by norm_num)⟩)
       rw [dite_eq_left (by rw [hproj]; exact hhalf)]
       congr 1; apply Subtype.ext
       change (Set.projIcc 0 1 zero_le_one ((t : ℝ) * ((k : ℝ) + 1) / (k : ℝ)) : ℝ) =
         2 * (Set.projIcc 0 1 zero_le_one ((t : ℝ) * ((k : ℝ) + 1) / (2 * (k : ℝ))) : ℝ)
       rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-        ⟨by have := t.2.1; positivity, (div_le_one hkpos).mpr ht⟩), hproj]
+        ⟨by have := t.property.1; positivity, (div_le_one hkpos).mpr ht⟩), hproj]
       field_simp [hkpos.ne']
     · rw [ite_eq_right ht, ite_eq_right ht]
       have hgt : (k : ℝ) < (t : ℝ) * ((k : ℝ) + 1) := lt_of_not_ge ht
-      have hle1 : (t : ℝ) * ((k : ℝ) + 1) - (k : ℝ) ≤ 1 := by have := t.2.2; nlinarith
+      have hle1 : (t : ℝ) * ((k : ℝ) + 1) - (k : ℝ) ≤ 1 := by have := t.property.2; nlinarith
       have hproj : (Set.projIcc 0 1 zero_le_one
           ((1 + ((t : ℝ) * ((k : ℝ) + 1) - (k : ℝ))) / 2) : ℝ) =
           (1 + ((t : ℝ) * ((k : ℝ) + 1) - (k : ℝ))) / 2 :=
@@ -831,7 +837,7 @@ theorem map_faceBoundaryPath_eq {C' C : PolygonalComplex.{0, 0, 0}}
     (hsides : C.sides f = C'.sides f')
     (hside : ∀ (k : Fin (C'.sides f')) (t : I),
       g (C'.dartPathTop (C'.side f' k) t) =
-        C.dartPathTop (C.side f ⟨k.1, hsides.symm ▸ k.2⟩) t) (t : I) :
+        C.dartPathTop (C.side f ⟨k.val, hsides.symm ▸ k.isLt⟩) t) (t : I) :
     g (C'.faceBoundaryPath f' t) = C.faceBoundaryPath f t := by
   have hprefix : ∀ (k : ℕ) (hk0 : 0 < k) (hk' : k ≤ C'.sides f') (hk : k ≤ C.sides f) (t : I),
       g (C'.facePrefixTop f' k hk0 hk' t) = C.facePrefixTop f k hk0 hk t := by
@@ -910,7 +916,8 @@ theorem faceBoundaryPath_subinterval_eq (f : C.Face) (j : ℕ) (hj : j < C.sides
           rw [ite_eq_left hle]
           set u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) * ((k + 1 : ℕ) + 1) / (k + 1 : ℕ))
           have hu_mem : (t : ℝ) * ((k + 1 : ℕ) + 1) / (k + 1 : ℕ) ∈ Set.Icc (0 : ℝ) 1 :=
-            ⟨div_nonneg (mul_nonneg t.2.1 (by positivity)) hk1pos.le, (div_le_one hk1pos).mpr hle⟩
+            ⟨div_nonneg (mul_nonneg t.property.1 (by positivity)) hk1pos.le,
+                (div_le_one hk1pos).mpr hle⟩
           have huk : (u : ℝ) * (k + 1 : ℕ) = (t : ℝ) * (k + 1 + 1 : ℕ) := by
             have hu : (u : ℝ) = (t : ℝ) * ((k + 1 : ℕ) + 1) / (k + 1 : ℕ) :=
               congrArg Subtype.val (Set.projIcc_of_mem zero_le_one hu_mem)
@@ -1117,17 +1124,17 @@ theorem surjective_map_realizationIncl_aux (x₀ : C.OneSkeleton)
   rw [hγ₁, ← hγ]
   refine congrArg _root_.FundamentalGroup.fromPath (Quotient.sound ?_)
   have hmap : γ₁.map C.realizationIncl.continuous =
-      ((γ'.map (continuous_inclusion (subset_univ _))).map continuous_subtype_val).cast
+      ((γ'.map (continuous_inclusion (subset_univ _))).map continuous_subtypeVal).cast
         ha₀ ha₀ := by
     ext t
     change C.realizationIncl (e.symm (γ' t)) = (γ' t : C.Realization)
     rw [C.realizationIncl_eq_hom]
     exact congrArg Subtype.val (e.apply_symm_apply (γ' t))
   rw [hmap]
-  have hγU : (γU.map continuous_subtype_val).cast ha₀ ha₀ = γ := by ext; rfl
+  have hγU : (γU.map continuous_subtypeVal).cast ha₀ ha₀ = γ := by ext; rfl
   have hhom : ((γ'.map (continuous_inclusion (subset_univ _))).map
-      continuous_subtype_val).Homotopic (γU.map continuous_subtype_val) :=
-    hγ'.map ⟨Subtype.val, continuous_subtype_val⟩
+      continuous_subtypeVal).Homotopic (γU.map continuous_subtypeVal) :=
+    hγ'.map ⟨Subtype.val, continuous_subtypeVal⟩
   have hhom2 := path_cast_homotopic_cast hhom ha₀ ha₀
   rwa [hγU] at hhom2
 

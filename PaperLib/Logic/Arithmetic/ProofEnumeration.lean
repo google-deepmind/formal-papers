@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.Computability.ComputablePred
+public import TauCeti.Computability.RE
 public import PaperLib.Logic.Arithmetic.CodingPrimrec
 public import PaperLib.Logic.Arithmetic.NaturalDeduction
 
@@ -267,8 +267,8 @@ private lemma ofNatProofTree_encodeProofTree (tr : ProofTree) :
     have henc : encodeProofTree (.impElim tr₁ tr₂) =
         Nat.pair 4 (Nat.pair (encodeProofTree tr₁) (encodeProofTree tr₂)) := rfl
     rw [henc, ofNatProofTree, ofNatProofTreeAux]
-    repeat rw [Nat.unpair_pair]
-    dsimp only []; rw [hs₁, hs₂]; rfl
+    dsimp only []; repeat rw [Nat.unpair_pair]; dsimp only []
+    rw [hs₁, hs₂]; rfl
   | botElim n φ tr ih =>
     have hlt : encodeProofTree tr < encodeProofTree (.botElim n φ tr) :=
       lt_of_le_of_lt (Nat.left_le_pair _ _) (lt_pair_of_pos_left (tag := 5) (by decide))
@@ -1380,14 +1380,21 @@ theorem rePred_provable {T : Set ArithSentence} (hT : REPred (· ∈ T)) :
     REPred (Provable T) := by
   have hT_nat : REPred (fun m : ℕ ↦ ofNatFormula 0 m ∈ T) :=
     hT.comp (primrec_ofNatFormula 0).to_comp
-  obtain ⟨c, hc⟩ := rePred_iff_exists_code.mp hT_nat
-  have hc_mem : ∀ m : ℕ, ofNatFormula 0 m ∈ T ↔ (c.eval m).Dom := fun m ↦ by simpa using hc m
+  have hpart : Nat.Partrec
+      (fun m : ℕ ↦ (Part.assert (ofNatFormula 0 m ∈ T) fun _ ↦ Part.some ()).map
+        fun _ ↦ (0 : ℕ)) :=
+    Partrec.nat_iff.mp (hT_nat.map (Computable.const 0).partrec)
+  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.mp hpart
+  have hc_mem : ∀ m : ℕ, ofNatFormula 0 m ∈ T ↔ (c.eval m).Dom := fun m ↦ by
+    simp [hc, Part.dom_iff_mem]
   have hcp : ComputablePred (Function.uncurry fun (φc : ℕ) (w : ℕ × ℕ) ↦
       checkCodeProofBool c φc w = true) :=
     (Primrec.eq.comp (primrec_checkCodeProofBool c) (Primrec.const true)).computablePred
   have hre_code : REPred (fun φc : ℕ ↦ ∃ w : ℕ × ℕ, checkCodeProofBool c φc w = true) :=
-    ComputablePred.rePred_exists hcp
+    REPred.exists hcp.to_re
   refine (hre_code.comp (Primrec.encode (α := ArithSentence)).to_comp).of_eq fun φ ↦ ?_
+  suffices hiff : (∃ w, checkCodeProofBool c (Encodable.encode φ) w = true) ↔ Provable T φ by
+    exact Part.ext fun _ ↦ by simp [hiff]
   rw [provable_iff_exists_checkProofNat]
   constructor
   · rintro ⟨⟨k, fuel⟩, htrue⟩

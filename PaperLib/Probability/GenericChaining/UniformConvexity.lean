@@ -743,20 +743,14 @@ theorem exists_finset_cover_euclideanClosedBall {ι : Type*} [Fintype ι] {ε : 
       (F : Set (EuclideanSpace ℝ ι)) ⊆ Metric.closedBall 0 1 ∧
       (∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ ι) 1, ∃ y ∈ F, ‖x - y‖ ≤ ε) ∧
       (F.card : ℝ) ≤ (3 / ε) ^ Fintype.card ι := by
-  set εnn : ℝ≥0 := ⟨ε, hε0.le⟩
-  obtain ⟨F, hF_sub, hF_cov, hF_card⟩ :=
-    TauCeti.exists_finset_isCover_of_subset_closedBall (E := EuclideanSpace ℝ ι)
-      (x := 0) (r := 1) (ne_of_gt (Subtype.mk_lt_mk.mpr hε0)) Subset.rfl
+  obtain ⟨F, hF_sub, hF_card, hF_cov⟩ :=
+    TauCeti.exists_finset_subset_closedBall_forall_dist_le (E := EuclideanSpace ℝ ι)
+      (y := 0) (R := 1) (δ := ε) zero_le_one hε0
   rw [finrank_euclideanSpace] at hF_card
-  have hbase_nn : (0 : ℝ) ≤ 1 + 2 * ((1 : ℝ≥0) : ℝ) / (εnn : ℝ) := by
-    have : (0 : ℝ) < (εnn : ℝ) := hε0; positivity
-  refine ⟨F, hF_sub, fun x hx ↦ ?_, hF_card.trans (pow_le_pow_left₀ hbase_nn ?_ _)⟩
-  · obtain ⟨y, hyF, hxy⟩ := hF_cov hx
-    have hed : edist x y ≤ ENNReal.ofReal ε := by rwa [ENNReal.ofReal_eq_coe_nnreal hε0.le]
-    rw [edist_dist, ENNReal.ofReal_le_ofReal_iff hε0.le, dist_eq_norm] at hed
-    exact ⟨y, hyF, hed⟩
-  · change 1 + (2 : ℝ) * (1 : ℝ≥0) / ε ≤ 3 / ε
-    rw [NNReal.coe_one, mul_one, le_div_iff₀ hε0, add_mul, div_mul_cancel₀ 2 hε0.ne']; linarith
+  refine ⟨F, hF_sub, fun x hx ↦ ?_, hF_card.trans (pow_le_pow_left₀ (by positivity) ?_ _)⟩
+  · obtain ⟨y, hyF, hxy⟩ := hF_cov x hx
+    exact ⟨y, hyF, by rwa [← dist_eq_norm]⟩
+  · rw [mul_one, le_div_iff₀ hε0, add_mul, div_mul_cancel₀ 2 hε0.ne']; linarith
 
 private lemma ennrealEntropyNumber_closedBall_eq_zero_of_isEmpty {ι : Type*} [Fintype ι]
     [IsEmpty ι] (p : Seminorm ℝ (EuclideanSpace ℝ ι)) (h : ℕ) :

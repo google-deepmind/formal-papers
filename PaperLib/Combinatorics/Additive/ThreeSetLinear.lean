@@ -55,6 +55,11 @@ three-variable linear equations `x + y + z = 0` in linearly ordered abelian grou
 * `Finset.card_add_add_eq_zero_le`, `Finset.card_threeSetLinear_le`,
   `Finset.card_add_add_eq_zero_tight_witness`: Lev–Pinchasi three-set linear equation upper bounds
   and integer tightness witness.
+
+## References
+
+* Samuel Korsky, *Affine Copies of Three-Point Patterns in Sets of Integers*, arXiv:2609.02308
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

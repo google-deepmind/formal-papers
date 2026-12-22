@@ -52,6 +52,11 @@ common neighbors (`SimpleGraph.card_commonNeighbors_four_le_three_of_free_cycleG
 * `SimpleGraph.codegreeGraph_completeBipartiteGraph_three`,
   `SimpleGraph.not_free_cycleGraph_four_codegreeGraph_top_fin_four`:
   concrete nontrivial positive and threshold-sharpness witnesses.
+
+## References
+
+* Zian Chen, Jinghua Deng, *The exact generalized Turán number for \(C_6\) in \(C_8\)-free
+  graphs*, arXiv:2607.03856 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -321,14 +326,14 @@ theorem free_pathGraph_four_induce_neighborSet_codegreeGraph {V : Type*}
     (pathGraph 4).Free ((G.codegreeGraph t).induce (G.neighborSet w)) := by
   classical
   rintro ⟨f⟩
-  let a := (f 0).1
-  let b := (f 1).1
-  let c := (f 2).1
-  let d := (f 3).1
-  have hwa : G.Adj w a := (f 0).2
-  have hwb : G.Adj w b := (f 1).2
-  have hwc : G.Adj w c := (f 2).2
-  have hwd : G.Adj w d := (f 3).2
+  let a := (f 0).val
+  let b := (f 1).val
+  let c := (f 2).val
+  let d := (f 3).val
+  have hwa : G.Adj w a := (f 0).property
+  have hwb : G.Adj w b := (f 1).property
+  have hwc : G.Adj w c := (f 2).property
+  have hwd : G.Adj w d := (f 3).property
   have hab : (G.codegreeGraph t).Adj a b :=
     f.toHom.map_adj (by simp [pathGraph_adj] : (pathGraph 4).Adj 0 1)
   have hbc : (G.codegreeGraph t).Adj b c :=
@@ -350,7 +355,7 @@ theorem free_pathGraph_four_induce_neighborSet_codegreeGraph {V : Type*}
   let F₃ : Finset V := insert w₂ F₂
   have hF₃ : F₃.card ≤ 7 := (card_insert_le w₂ F₂).trans (by omega)
   obtain ⟨w₃, hw₃₁, hw₃₂, hw₃F⟩ := exists_mem_commonNeighbors_notMem hcd F₃ (by omega)
-  have hsub_inj : ∀ i j : Fin 4, i ≠ j → (f i).1 ≠ (f j).1 := fun _ _ hij ↦
+  have hsub_inj : ∀ i j : Fin 4, i ≠ j → (f i).val ≠ (f j).val := fun _ _ hij ↦
     Subtype.val_injective.ne (f.injective.ne hij)
   simp only [F₃, F₂, F₁, Finset.mem_insert, Finset.mem_singleton, not_or] at hw₁F hw₂F hw₃F
   rcases hw₁F with ⟨h₁w, h₁a, h₁b, h₁c, h₁d⟩
@@ -383,8 +388,8 @@ theorem card_edgeFinset_induce_neighborSet_codegreeGraph_le {V : Type*}
     #((G.codegreeGraph t).induce (G.neighborFinset w : Set V)).edgeFinset ≤ G.degree w := by
   have hiso : (G.codegreeGraph t).induce (G.neighborFinset w : Set V) ≃g
       (G.codegreeGraph t).induce (G.neighborSet w) :=
-    { toFun := fun x ↦ ⟨x.1, (G.mem_neighborFinset w x.1).mp x.2⟩
-      invFun := fun x ↦ ⟨x.1, (G.mem_neighborFinset w x.1).mpr x.2⟩
+    { toFun := fun x ↦ ⟨x.val, (G.mem_neighborFinset w x.val).mp x.property⟩
+      invFun := fun x ↦ ⟨x.val, (G.mem_neighborFinset w x.val).mpr x.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_rel_iff' := Iff.rfl }

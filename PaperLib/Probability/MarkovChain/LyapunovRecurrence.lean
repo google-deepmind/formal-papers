@@ -39,6 +39,11 @@ sharpness of coercivity via a biased walk with constant Lyapunov function).
 * `ProbabilityTheory.Kernel.isRecurrent_symmetric_integerWalk_of_lyapunov`,
   `ProbabilityTheory.Kernel.exists_superharmonic_noncoercive_transient_integerWalk`: explicit
   `[Nontrivial]` application and coercivity-sharpness witnesses on `ℤ`.
+
+## References
+
+* Luis Fredes, Jean-François Marckert, *Markov chains on trees: Almost lower and upper directed
+  cases*, arXiv:2411.07158 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

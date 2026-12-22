@@ -6,7 +6,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import PaperLib.Combinatorics.Enumerative.CentralBinomial
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
+import TauCeti.Combinatorics.Enumerative.Catalan.Hankel
+import TauCeti.Combinatorics.Enumerative.Catalan.Triangulation
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Singular Series Asymptotics, Darboux Convolution Transfer, and Motzkin Asymptotics
@@ -67,6 +71,12 @@ evaluations of $(1 + X)^{-b / 2}$ at $X = 1 / 3$.
   `PowerSeries.tsum_coeff_invSqrtOneAddX_pow_div_three_pow`,
   `PowerSeries.latticePath_asymptotics_witnesses`, `Real.not_summable_const_one_div_one_pow`,
   `Real.not_pos_Gamma_zero_div_two`.
+
+## References
+
+* AJ Bu, Shalosh B. Ekhad, Doron Zeilberger, *Explicit Expressions for the First 20 Moments of
+  the Area Under Dyck and Motzkin Paths*, arXiv:2405.03079 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -238,12 +248,6 @@ end Real
 /-! ### Singular inverse square-root power series and power-coefficient asymptotics -/
 
 namespace PowerSeries
-
-private lemma coeff_X_mul_derivative {R : Type*} [CommSemiring R] (f : R⟦X⟧) (n : ℕ) :
-    coeff n (X * d⁄dX f) = (n : R) * coeff n f := by
-  cases n with
-  | zero => simp [coeff_zero_X_mul]
-  | succ k => rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
 
 private lemma rescale_one_sub_four_mul_X {R : Type*} [CommRing R] (a : R) :
     rescale a (1 - 4 * X : R⟦X⟧) = 1 - C (4 * a) * X := by

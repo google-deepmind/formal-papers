@@ -107,7 +107,7 @@ private theorem isSetFilterBase_baireZeroSetUltrafilter (μ : @Measure X (TauCet
   have hAB1 : μ (A ∩ B) = 1 := IsZeroOneMeasure.measure_inter_eq_one
     (measurableSet_baire_of_mem_zeroSets hAz) (measurableSet_baire_of_mem_zeroSets hBz) hA1 hB1
   refine ⟨A ∩ B, ⟨inter_mem_zeroSets hAz hBz, hAB1⟩,
-    Set.nonempty_iff_ne_empty.mpr fun h ↦ zero_ne_one (by rwa [h, measure_empty] at hAB1),
+    Set.ne_empty_iff_nonempty.mp fun h ↦ zero_ne_one (by rwa [h, measure_empty] at hAB1),
     Subset.rfl⟩
 
 /-- For any $\{0, 1\}$-valued Baire probability measure $\mu$ on $X$,
@@ -121,7 +121,7 @@ theorem isSetUltrafilter_baireZeroSetUltrafilter (μ : @Measure X (TauCeti.baire
   intro Z hZ hmeet
   refine ⟨hZ, (μ.zero_one Z).resolve_left fun hZ0 ↦ ?_⟩
   obtain ⟨f, rfl⟩ := mem_zeroSets_iff_exists_unitInterval.mp hZ
-  let g : C(X, ℝ) := ⟨fun x ↦ (f x : ℝ), continuous_subtype_val.comp f.continuous⟩
+  let g : C(X, ℝ) := ⟨fun x ↦ (f x : ℝ), continuous_subtypeVal.comp f.continuous⟩
   let S : ℕ → Set X := fun n ↦ g ⁻¹' Set.Ici (1 / ((n : ℝ) + 1))
   have hSz : ∀ n, S n ∈ zeroSets X := fun n ↦ preimage_Ici_mem_zeroSets g (1 / ((n : ℝ) + 1))
   have hdisj : ∀ n, Disjoint (f ⁻¹' {0}) (S n) := fun n ↦
@@ -135,7 +135,7 @@ theorem isSetUltrafilter_baireZeroSetUltrafilter (μ : @Measure X (TauCeti.baire
       ContinuousMap.coe_mk]
     refine ⟨fun hne ↦ ?_, fun ⟨n, hn⟩ h0 ↦ ?_⟩
     · have hpos : (0 : ℝ) < (f x : ℝ) :=
-        lt_of_le_of_ne (f x).2.1 (Subtype.coe_ne_coe.mpr hne).symm
+        lt_of_le_of_ne (f x).property.1 (Subtype.coe_ne_coe.mpr hne).symm
       obtain ⟨n, hn⟩ := exists_nat_one_div_lt hpos
       exact ⟨n, hn.le⟩
     · have hfx : (f x : ℝ) = 0 := congrArg Subtype.val h0
@@ -216,16 +216,17 @@ theorem existsUnique_mem_iInter_closure_stoneCechUnit_of_isSetUltrafilter {𝒰 
   have hex : ∃ p : StoneCech X, ∀ Z ∈ 𝒰, p ∈ closure (stoneCechUnit '' Z) := by
     by_contra hno
     have hdisj : Disjoint (Set.univ : Set (StoneCech X))
-        (⋂ Z : 𝒰, closure (stoneCechUnit '' Z.1)) := by
+        (⋂ Z : 𝒰, closure (stoneCechUnit '' Z.val)) := by
       rw [Set.disjoint_iff_inter_eq_empty, Set.univ_inter, Set.eq_empty_iff_forall_notMem]
       intro p hp
       exact hno ⟨p, fun Z hZ ↦ Set.mem_iInter.mp hp ⟨Z, hZ⟩⟩
     obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subfamily_closed
-      (fun Z : 𝒰 ↦ closure (stoneCechUnit '' Z.1)) (fun _ ↦ isClosed_closure) hdisj
-    have hinter_mem : (⋂ Z ∈ F, Z.1) ∈ 𝒰 :=
-      h𝒰.1.biInter_mem (fun _ hA _ hB ↦ inter_mem_zeroSets hA hB) univ_mem_zeroSets fun Z _ ↦ Z.2
+      (fun Z : 𝒰 ↦ closure (stoneCechUnit '' Z.val)) (fun _ ↦ isClosed_closure) hdisj
+    have hinter_mem : (⋂ Z ∈ F, Z.val) ∈ 𝒰 :=
+      h𝒰.1.biInter_mem (fun _ hA _ hB ↦ inter_mem_zeroSets hA hB) univ_mem_zeroSets
+        fun Z _ ↦ Z.property
     obtain ⟨x, hx⟩ := h𝒰.1.1.nonempty_of_mem hinter_mem
-    have hmem : stoneCechUnit x ∈ ⋂ Z ∈ F, closure (stoneCechUnit '' Z.1) :=
+    have hmem : stoneCechUnit x ∈ ⋂ Z ∈ F, closure (stoneCechUnit '' Z.val) :=
       Set.mem_iInter₂.mpr fun Z hZF ↦ subset_closure ⟨x, Set.mem_iInter₂.mp hx Z hZF, rfl⟩
     exact Set.disjoint_left.mp hF (Set.mem_univ _) hmem
   obtain ⟨p, hp⟩ := hex
@@ -278,7 +279,7 @@ theorem mem_hewittRealcompactification_of_mem_iInter_closure_stoneCechUnit {𝒰
   rw [mem_hewittRealcompactification_iff_forall_zeroSet]
   intro W hW hpW
   obtain ⟨f, rfl⟩ := mem_zeroSets_iff_exists_unitInterval.mp hW
-  let g : C(StoneCech X, ℝ) := ⟨fun q ↦ (f q : ℝ), continuous_subtype_val.comp f.continuous⟩
+  let g : C(StoneCech X, ℝ) := ⟨fun q ↦ (f q : ℝ), continuous_subtypeVal.comp f.continuous⟩
   let Z : ℕ → Set X := fun n ↦ stoneCechUnit ⁻¹' (g ⁻¹' Set.Iic (1 / ((n : ℝ) + 1)))
   have hcrit := (isSetUltrafilter_iff_forall_inter_nonempty
     (fun _ hA _ hB ↦ inter_mem_zeroSets hA hB) h𝒰.1.1).mp h𝒰
@@ -294,7 +295,7 @@ theorem mem_hewittRealcompactification_of_mem_iInter_closure_stoneCechUnit {𝒰
   obtain ⟨x, hx⟩ := hcip Z hZ_mem
   refine ⟨stoneCechUnit x, ?_, ⟨x, rfl⟩⟩
   change f (stoneCechUnit x) = 0
-  refine Subtype.ext (le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (f _).2.1)
+  refine Subtype.ext (le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (f _).property.1)
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
   have hxn : (f (stoneCechUnit x) : ℝ) ≤ 1 / ((n : ℝ) + 1) := Set.mem_iInter.mp hx n
   exact hxn.trans (hn.le.trans (by simp))
@@ -364,7 +365,7 @@ private theorem mem_or_compl_mem_baireUltrafilterOfHewittPoint (p : StoneCech X)
     obtain ⟨f, rfl⟩ := mem_zeroSets_iff_exists_unitInterval.mp hF
     let Fext : StoneCech X → unitInterval := stoneCechExtend f.continuous
     let g : C(StoneCech X, ℝ) :=
-      ⟨fun q ↦ (Fext q : ℝ), continuous_subtype_val.comp (continuous_stoneCechExtend f.continuous)⟩
+      ⟨fun q ↦ (Fext q : ℝ), continuous_subtypeVal.comp (continuous_stoneCechExtend f.continuous)⟩
     by_cases hp0 : Fext p = 0
     · refine Or.inl ⟨g ⁻¹' {0}, mem_zeroSets_iff_exists_preimage_singleton.mpr ⟨g, rfl⟩,
         congrArg Subtype.val hp0, fun x hx ↦ ?_⟩
@@ -372,7 +373,7 @@ private theorem mem_or_compl_mem_baireUltrafilterOfHewittPoint (p : StoneCech X)
       dsimp only [Fext] at hgx; rw [stoneCechExtend_stoneCechUnit] at hgx
       exact Subtype.ext hgx
     · have hpos : (0 : ℝ) < (Fext p : ℝ) :=
-        lt_of_le_of_ne (Fext p).2.1 (Subtype.coe_ne_coe.mpr hp0).symm
+        lt_of_le_of_ne (Fext p).property.1 (Subtype.coe_ne_coe.mpr hp0).symm
       refine Or.inr ⟨g ⁻¹' Set.Ici (Fext p : ℝ), preimage_Ici_mem_zeroSets g _, le_rfl,
         fun x hx hfx ↦ ?_⟩
       have hge : (Fext p : ℝ) ≤ (Fext (stoneCechUnit x) : ℝ) := hx

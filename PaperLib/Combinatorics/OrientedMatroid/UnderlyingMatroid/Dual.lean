@@ -18,6 +18,11 @@ equals the matroid dual `(χ.toMatroid)✶`.
 - `OrientedMatroid.Chirotope.dual`: orthogonal dual chirotope on an arbitrary finite type `E` of
   rank `Fintype.card E - r`.
 - `OrientedMatroid.Chirotope.dual_toMatroid`: equality `χ.dual.toMatroid = (χ.toMatroid)✶`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

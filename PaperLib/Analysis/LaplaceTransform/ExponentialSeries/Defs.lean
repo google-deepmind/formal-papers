@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.Dual
@@ -259,7 +260,7 @@ lemma exists_nontrivial_isHalfPlaneSummable :
   have hgeom : Summable (fun k : ℕ ↦ (Real.exp (-δ)) ^ k) :=
     summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by linarith))
   refine (hgeom.mul_left 2).congr fun k ↦ ?_
-  rw [norm_one, Complex.norm_I, one_add_one_eq_two, ← Real.exp_nat_mul]
+  rw [norm_one, Complex.norm_I, one_add_one_eq_two, ← Real.exp_natCast_mul]
   ring_nf
 
 /-- Negative non-tautology witness: constant exponents $\mu_k = 0$ with constant nonzero

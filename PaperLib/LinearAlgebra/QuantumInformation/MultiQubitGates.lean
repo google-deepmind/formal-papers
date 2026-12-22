@@ -34,6 +34,12 @@ registers `Fin n → Bool` over `ℂ`, building on `QuantumInformation` and `Mat
 - `QuantumInformation.controlledGate`, `QuantumInformation.controlledNot`,
   `QuantumInformation.qubitSwap`, `QuantumInformation.diffusionOp`,
   `QuantumInformation.cnotChain`.
+
+## References
+
+* Diyi Liu, Weijie Du, Lin Lin, James P. Vary, Chao Yang, *An Efficient Quantum Circuit for
+  Block Encoding a Pairing Hamiltonian*, arXiv:2402.11205 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -137,9 +143,9 @@ theorem bitsToNat_natToBits {m l : ℕ} (hl : l < 2 ^ m) : bitsToNat (natToBits 
 /-- Canonical little-endian equivalence `(Fin m → Bool) ≃ Fin (2 ^ m)`. -/
 def bitsFinEquiv (m : ℕ) : (Fin m → Bool) ≃ Fin (2 ^ m) where
   toFun b := ⟨bitsToNat b, bitsToNat_lt b⟩
-  invFun x := natToBits m x.1
+  invFun x := natToBits m x.val
   left_inv := natToBits_bitsToNat
-  right_inv x := Fin.ext (bitsToNat_natToBits x.2)
+  right_inv x := Fin.ext (bitsToNat_natToBits x.isLt)
 
 /-- Definitional forward map of `bitsFinEquiv`. -/
 lemma bitsFinEquiv_apply (m : ℕ) (b : Fin m → Bool) :
@@ -148,7 +154,7 @@ lemma bitsFinEquiv_apply (m : ℕ) (b : Fin m → Bool) :
 
 /-- Definitional inverse map of `bitsFinEquiv`. -/
 lemma bitsFinEquiv_symm_apply (m : ℕ) (x : Fin (2 ^ m)) :
-    (bitsFinEquiv m).symm x = natToBits m x.1 := by
+    (bitsFinEquiv m).symm x = natToBits m x.val := by
   rfl
 
 end BinaryEncoding
@@ -160,7 +166,7 @@ section SingleQubitBool
 /-- Canonical equivalence `Bool ≃ Fin 2` sending `false ↦ 0` and `true ↦ 1`. -/
 def boolEquivFinTwo : Bool ≃ Fin 2 where
   toFun b := if b then 1 else 0
-  invFun i := i.1 == 1
+  invFun i := i.val == 1
   left_inv b := by cases b <;> rfl
   right_inv i := by fin_cases i <;> rfl
 

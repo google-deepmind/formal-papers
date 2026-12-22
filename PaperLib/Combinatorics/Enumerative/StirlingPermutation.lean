@@ -51,6 +51,11 @@ All declarations in this module are proved under standard Lean axioms.
   `Multiset.stirlingPoly_Icc_eq_X_mul_hirzebruchEulerianPoly`: Brenti's contiguous-maximum
   insertion bijection, descent-slot partition, differential recurrence, and specialization to
   Hirzebruch–Eulerian polynomials, together with concrete witnesses.
+
+## References
+
+* Sherry H. F. Yan, Xue Zhu, *Quasi-Stirling Polynomials on Multisets*, arXiv:2106.04347 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -800,7 +805,7 @@ def stirlingInsertMaxEquiv {M : Multiset α} {a : α} {k : ℕ} (ha : ∀ x ∈ 
     {π // π ∈ M.stirlingPerms} × Fin (M.card + 1) ≃
       {σ // σ ∈ (M + Multiset.replicate k a).stirlingPerms} where
   toFun p :=
-    ⟨p.1.1.take p.2.val ++ List.replicate k a ++ p.1.1.drop p.2.val, by
+    ⟨p.1.val.take p.2.val ++ List.replicate k a ++ p.1.val.drop p.2.val, by
       obtain ⟨⟨π, hπ⟩, j⟩ := p
       rw [mem_stirlingPerms] at hπ ⊢
       refine ⟨?_, isStirlingWord_insert_replicate hπ.2 (fun x hx ↦ ha x (hπ.1 ▸ mem_coe.mpr hx))
@@ -808,12 +813,12 @@ def stirlingInsertMaxEquiv {M : Multiset α} {a : α} {k : ℕ} (ha : ∀ x ∈ 
       rw [← coe_add, ← coe_add, add_right_comm, coe_add, List.take_append_drop, hπ.1,
         coe_replicate]⟩
   invFun σ :=
-    ⟨⟨σ.1.filter (· != a), by
-        have hσ := mem_stirlingPerms.mp σ.2
+    ⟨⟨σ.val.filter (· != a), by
+        have hσ := mem_stirlingPerms.mp σ.property
         rw [mem_stirlingPerms]
         refine ⟨?_, hσ.2.sublist List.filter_sublist⟩
-        have hcoe : ((σ.1.filter (· != a) : List α) : Multiset α) =
-            (σ.1 : Multiset α).filter (fun x ↦ x ≠ a) := by
+        have hcoe : ((σ.val.filter (· != a) : List α) : Multiset α) =
+            (σ.val : Multiset α).filter (fun x ↦ x ≠ a) := by
           rw [show (fun x : α ↦ x != a) = (fun x ↦ decide (x ≠ a)) from by
             funext x; by_cases hx : x = a <;> simp [hx]]
           rw [filter_coe]
@@ -823,13 +828,14 @@ def stirlingInsertMaxEquiv {M : Multiset α} {a : α} {k : ℕ} (ha : ∀ x ∈ 
         · intro x hx
           rw [mem_replicate] at hx
           exact not_not.mpr hx.2⟩,
-      ⟨(σ.1.takeWhile (· != a)).length, by
-        have hσ := (mem_stirlingPerms.mp σ.2).1
-        have hsub : (σ.1.takeWhile (· != a)).Sublist (σ.1.filter (· != a)) := by
-          have htw := List.takeWhile_append_dropWhile (p := (· != a)) (l := σ.1)
+      ⟨(σ.val.takeWhile (· != a)).length, by
+        have hσ := (mem_stirlingPerms.mp σ.property).1
+        have hsub : (σ.val.takeWhile (· != a)).Sublist (σ.val.filter (· != a)) := by
+          have htw := List.takeWhile_append_dropWhile (p := (· != a)) (l := σ.val)
           conv_rhs => rw [← htw, List.filter_append]
-          have htw_filt : (σ.1.takeWhile (· != a)).filter (· != a) = σ.1.takeWhile (· != a) := by
-            induction σ.1 with
+          have htw_filt : (σ.val.takeWhile (· != a)).filter (· != a) =
+            σ.val.takeWhile (· != a) := by
+            induction σ.val with
             | nil => rfl
             | cons b bs ih =>
               simp only [List.takeWhile_cons]
@@ -838,10 +844,10 @@ def stirlingInsertMaxEquiv {M : Multiset α} {a : α} {k : ℕ} (ha : ∀ x ∈ 
               · rfl
           rw [htw_filt]
           exact List.sublist_append_left _ _
-        have hfilt_len : (σ.1.filter (· != a)).length = M.card := by
-          have hcoe : ((σ.1.filter (· != a) : List α) : Multiset α) = M := by
-            have hc : ((σ.1.filter (· != a) : List α) : Multiset α) =
-                (σ.1 : Multiset α).filter (fun x ↦ x ≠ a) := by
+        have hfilt_len : (σ.val.filter (· != a)).length = M.card := by
+          have hcoe : ((σ.val.filter (· != a) : List α) : Multiset α) = M := by
+            have hc : ((σ.val.filter (· != a) : List α) : Multiset α) =
+                (σ.val : Multiset α).filter (fun x ↦ x ≠ a) := by
               rw [show (fun x : α ↦ x != a) = (fun x ↦ decide (x ≠ a)) from by
                 funext x; by_cases hx : x = a <;> simp [hx]]
               rw [filter_coe]
@@ -892,21 +898,21 @@ theorem stirlingInsertMaxEquiv_apply_coe {M : Multiset α} {a : α} {k : ℕ}
     (ha : ∀ x ∈ M, x < a) (hk : 1 ≤ k)
     (p : {π // π ∈ M.stirlingPerms} × Fin (M.card + 1)) :
     (stirlingInsertMaxEquiv ha hk p : List α) =
-      p.1.1.take p.2.val ++ List.replicate k a ++ p.1.1.drop p.2.val := by
+      p.1.val.take p.2.val ++ List.replicate k a ++ p.1.val.drop p.2.val := by
   rfl
 
 @[simp, grind =]
 theorem stirlingInsertMaxEquiv_symm_apply_fst_coe {M : Multiset α} {a : α} {k : ℕ}
     (ha : ∀ x ∈ M, x < a) (hk : 1 ≤ k)
     (σ : {σ // σ ∈ (M + Multiset.replicate k a).stirlingPerms}) :
-    (((stirlingInsertMaxEquiv ha hk).symm σ).1 : List α) = σ.1.filter (· != a) := by
+    (((stirlingInsertMaxEquiv ha hk).symm σ).1 : List α) = σ.val.filter (· != a) := by
   rfl
 
 @[simp, grind =]
 theorem stirlingInsertMaxEquiv_symm_apply_snd_val {M : Multiset α} {a : α} {k : ℕ}
     (ha : ∀ x ∈ M, x < a) (hk : 1 ≤ k)
     (σ : {σ // σ ∈ (M + Multiset.replicate k a).stirlingPerms}) :
-    ((stirlingInsertMaxEquiv ha hk).symm σ).2.val = (σ.1.takeWhile (· != a)).length := by
+    ((stirlingInsertMaxEquiv ha hk).symm σ).2.val = (σ.val.takeWhile (· != a)).length := by
   rfl
 
 private lemma strictDescentCount_insert_replicate_interior {π : List α} {a : α}

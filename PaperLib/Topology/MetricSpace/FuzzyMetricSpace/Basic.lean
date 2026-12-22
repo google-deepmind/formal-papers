@@ -64,6 +64,8 @@ on `Bool`:
   Publishers, Dordrecht, 2000, DOI: 10.1007/978-94-015-9540-7.
 - O. Hadžić and E. Pap, *Fixed Point Theory in Probabilistic Metric Spaces*, Kluwer Academic
   Publishers, Dordrecht, 2001, DOI: 10.1007/978-94-017-1560-7.
+* Nicola Fabiano, *Fixed Points in Quantum Metric Spaces: A Structural Advantage over Fuzzy
+  Frameworks*, arXiv:2512.01583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

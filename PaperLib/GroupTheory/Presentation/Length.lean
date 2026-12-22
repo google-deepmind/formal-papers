@@ -54,6 +54,11 @@ $m \ge 3$ and exact evaluation $\ell(\mathbb{Z}/3\mathbb{Z}) = 1$.
   `Group.presentationLength_freeGroup_fin`, `Group.presentationLength_zmod_two`,
   `Group.presentationLength_zmod_le`, `Group.presentationLength_zmod_of_odd_gt_one`,
   `Group.presentationLength_zmod_three`: exact presentation lengths and upper/lower bounds.
+
+## References
+
+* Yi Liu, *Entropy versus volume via Heegaard diagrams*, arXiv:2312.14255 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -532,7 +537,7 @@ private lemma odd_nsmul_mem_closure_finsupp_single_le_two {Q : Type*} {T : Set (
     · rcases hT (Finsupp.single C c) hc with hzero | ⟨C₀, c₀, hc₀, heq⟩
       · exfalso
         have hval := congrArg (fun f : Q →₀ ℤ ↦ f C) hzero
-        rw [Finsupp.single_eq_same, Finsupp.coe_zero, Pi.zero_apply] at hval
+        rw [Finsupp.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at hval
         exact hc_zero hval
       · have hCeq : C = C₀ := by
           by_contra hne

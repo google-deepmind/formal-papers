@@ -359,7 +359,7 @@ private lemma summable_exp_neg_quad_add_lin {a : ℝ} (ha : 0 < a) (b : ℝ) :
   have hr : Real.exp (-(a / 2)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hnat : Summable (fun k : ℕ ↦ Real.exp (-(a / 2) * (k : ℝ))) :=
     (summable_geometric_of_lt_one (Real.exp_nonneg _) hr).congr fun k ↦ by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
   have hgeom : Summable (fun k : ℤ ↦ Real.exp (-(a / 2) * |(k : ℝ)|)) := by
     rw [summable_int_iff_summable_nat_and_neg]
     exact ⟨hnat.congr fun k ↦ by simp, hnat.congr fun k ↦ by simp⟩

@@ -50,6 +50,11 @@ second-order linear recurrences `horadam 0 1 a b`, building on `LinearRecurrence
 * `LinearRecurrence.eventualPisanoPeriod`, `LinearRecurrence.eventualPisanoPreperiod`,
   `LinearRecurrence.eventualPisanoOrder`:
   eventual Pisano invariants for general `(a, b)` and bridge to the coprime case.
+
+## References
+
+* Brennan Benfield, Oliver Lippard, *Connecting Zeros in Pisano Periods to Prime Factors of
+  $K$-Fibonacci Numbers*, arXiv:2407.20048 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

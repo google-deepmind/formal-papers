@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.SimpleGraph.OddGirth
 public import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
 public import PaperLib.Combinatorics.Digraph.Isoperimetry
 public import PaperLib.Combinatorics.SpectralGraph.CanonicalGraphSpectra
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -18,8 +19,9 @@ This module establishes the three direct-product inheritance criteria (`ProductC
 `SimpleGraph.tensorProd` — bipartiteness (`G.tensorProd H`), twin-freeness (`IsTwinFree`), and
 Weichsel connectivity / two-component structure on bipartite connected pairs — together with the
 elementary graph-invariant toolkit for complete graphs `completeGraph (Fin m)` and cycle graphs
-`cycleGraph m` (`Connected`, `IsRegularOfDegree`, `IsVertexTransitive`, `IsTwinFree`,
-`IsBipartite`), and explicit isolated-vertex sharpness witnesses for the twin-freeness criterion.
+`cycleGraph m` (`IsTwinFree`, non-bipartiteness of `completeGraph (Fin m)`, and nontrivial
+automorphism groups), and explicit isolated-vertex sharpness witnesses for the twin-freeness
+criterion.
 
 ## Main declarations
 
@@ -41,12 +43,16 @@ elementary graph-invariant toolkit for complete graphs `completeGraph (Fin m)` a
   Weichsel connectivity and two-component theorem for direct products of connected graphs of
   order at least `2`.
 * `SimpleGraph.not_isBipartite_completeGraph`, `SimpleGraph.nontrivial_aut_completeGraph`,
-  `SimpleGraph.isVertexTransitive_cycleGraph`, `SimpleGraph.isTwinFree_cycleGraph_iff`,
-  `SimpleGraph.isBipartite_cycleGraph_iff`, `SimpleGraph.nontrivial_aut_cycleGraph`: toolkit for
+  `SimpleGraph.isTwinFree_cycleGraph_iff`, `SimpleGraph.nontrivial_aut_cycleGraph`: toolkit for
   `completeGraph (Fin m)` and `cycleGraph m`.
 * Witnesses: `SimpleGraph.exists_nontrivial_isTwinFree_not_tensorProd_isTwinFree`,
   `SimpleGraph.isTwinFree_fin_one_completeGraph_fin_two_not_tensorProd_isTwinFree`,
   `SimpleGraph.card_connectedComponent_cycleGraph_four_six`.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,7 +70,7 @@ private def walkRepeat {u : V} (p : G.Walk u u) :
   | 0 => ⟨Walk.nil, by simp⟩
   | k + 1 =>
     let q' := walkRepeat p k
-    ⟨q'.1.append p, by rw [Walk.length_append, q'.2, Nat.succ_mul]⟩
+    ⟨q'.val.append p, by rw [Walk.length_append, q'.property, Nat.succ_mul]⟩
 
 private def walkPair {u₀ u₁ : V} {w₀ w₁ : W} :
     ∀ (p : G.Walk u₀ u₁) (q : H.Walk w₀ w₁),
@@ -75,7 +81,8 @@ private def walkPair {u₀ u₁ : V} {w₀ w₁ : W} :
   | .cons hp p', .cons hq q', hlen =>
     have hsub : p'.length = q'.length := by simpa [Walk.length_cons] using hlen
     let r' := walkPair p' q' hsub
-    ⟨Walk.cons (tensorProd_adj.mpr ⟨hp, hq⟩) r'.1, by rw [Walk.length_cons, Walk.length_cons, r'.2]⟩
+    ⟨Walk.cons (tensorProd_adj.mpr ⟨hp, hq⟩) r'.val, by rw [Walk.length_cons, Walk.length_cons,
+        r'.property]⟩
 
 /-- If `G` is bipartite, then `G.tensorProd H` is bipartite. -/
 theorem tensorProd_isBipartite_of_left (hG : G.IsBipartite) : (G.tensorProd H).IsBipartite := by
@@ -95,7 +102,7 @@ theorem tensorProd_isBipartite_iff (G : SimpleGraph V) (H : SimpleGraph W) :
   by_contra hboth
   rw [not_or] at hboth
   obtain ⟨hGnb, hHnb⟩ := hboth
-  rw [isBipartite_iff_forall_walk_even] at hGnb hHnb hbip
+  rw [isBipartite_iff_forall_walk_even_length] at hGnb hHnb hbip
   push Not at hGnb hHnb
   obtain ⟨u, p, hp⟩ := hGnb
   obtain ⟨w, q, hq⟩ := hHnb
@@ -213,8 +220,8 @@ private def walkExtendTwoStep {a : V} {b : V} (hadj : G.Adj a b) :
   | 0 => ⟨Walk.nil, rfl⟩
   | k + 1 =>
     let w' := walkExtendTwoStep hadj k
-    ⟨Walk.cons hadj (Walk.cons hadj.symm w'.1),
-      by rw [Walk.length_cons, Walk.length_cons, w'.2]; omega⟩
+    ⟨Walk.cons hadj (Walk.cons hadj.symm w'.val),
+      by rw [Walk.length_cons, Walk.length_cons, w'.property]; omega⟩
 
 /-- In `G.tensorProd H`, two pairs `(u₀, w₀)` and `(u₁, w₁)` are reachable whenever there exist
 walks in `G` and `H` between their coordinates whose lengths have the same parity. -/
@@ -228,18 +235,18 @@ theorem tensorProd_reachable_of_same_parity [Nontrivial V] [Nontrivial W]
     obtain ⟨loop, hloop⟩ := walkExtendTwoStep hu' ((q.length - p.length) / 2)
     have hlen : (loop.append p).length = q.length := by
       rw [Walk.length_append, hloop]; omega
-    exact (walkPair (loop.append p) q hlen).1.reachable
+    exact (walkPair (loop.append p) q hlen).val.reachable
   · obtain ⟨w', hw'⟩ := hH.neighborSet_nonempty w₀
     have hk_eq : p.length - q.length = 2 * ((p.length - q.length) / 2) := by omega
     obtain ⟨loop, hloop⟩ := walkExtendTwoStep hw' ((p.length - q.length) / 2)
     have hlen : p.length = (loop.append q).length := by
       rw [Walk.length_append, hloop]; omega
-    exact (walkPair p (loop.append q) hlen).1.reachable
+    exact (walkPair p (loop.append q) hlen).val.reachable
 
 /-- In a connected non-bipartite graph, every vertex lies on an odd closed walk. -/
 theorem Connected.exists_odd_closed_walk (hG : G.Connected) (hnb : ¬ G.IsBipartite) (u : V) :
     ∃ c : G.Walk u u, Odd c.length := by
-  rw [isBipartite_iff_forall_walk_even] at hnb
+  rw [isBipartite_iff_forall_walk_even_length] at hnb
   push Not at hnb
   obtain ⟨v, c₀, hcv⟩ := hnb
   obtain ⟨p⟩ := hG.preconnected u v
@@ -398,17 +405,6 @@ theorem nontrivial_aut_completeGraph {m : ℕ} (hm : 2 ≤ m) :
   dsimp at hv
   omega
 
-/-- Every cycle graph `cycleGraph m` is vertex-transitive. -/
-theorem isVertexTransitive_cycleGraph (m : ℕ) : (cycleGraph m).IsVertexTransitive := by
-  cases m with
-  | zero =>
-    rw [isVertexTransitive_iff]
-    intro u
-    exact u.elim0
-  | succ n =>
-    rw [cycleGraph_eq_circulantGraph n]
-    exact circulantGraph_isVertexTransitive {1}
-
 private lemma four_ne_zero_fin_of_five_le {m : ℕ} [NeZero m] (hm : 5 ≤ m) :
     (4 : Fin m) ≠ 0 := by
   intro h
@@ -485,39 +481,16 @@ theorem isTwinFree_cycleGraph_iff {m : ℕ} (hm : 3 ≤ m) :
       · exact sub_left_inj.mp h2
       · exact add_right_cancel h1
 
-/-- For `3 ≤ m`, `cycleGraph m` is bipartite if and only if `m` is even. -/
-theorem isBipartite_cycleGraph_iff {m : ℕ} (hm : 3 ≤ m) :
-    (cycleGraph m).IsBipartite ↔ Even m := by
-  refine ⟨fun hbip ↦ ?_, fun hev ↦ ?_⟩
-  · rcases Nat.even_or_odd m with he | ho
-    · exact he
-    · obtain ⟨k, rfl⟩ := ho
-      have hk : 1 ≤ k := by omega
-      obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-      have hodd := not_isBipartite_cycleGraph_odd j
-      rw [show 2 * (j + 1) + 1 = 2 * j + 3 by omega] at hbip
-      exact absurd hbip hodd
-  · obtain ⟨k, rfl⟩ := hev
-    rw [← two_mul]
-    exact isBipartite_cycleGraph_even k
-
 /-- For `3 ≤ m`, `cycleGraph m` has a nontrivial automorphism group. -/
 theorem nontrivial_aut_cycleGraph {m : ℕ} (hm : 3 ≤ m) :
     Nontrivial (cycleGraph m ≃g cycleGraph m) := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  let φ : cycleGraph (n + 1) ≃g cycleGraph (n + 1) :=
-    { toEquiv := Equiv.addRight (1 : Fin (n + 1))
-      map_rel_iff' := by
-        rw [cycleGraph_eq_circulantGraph n]
-        intro u v
-        exact circulantGraph_adj_translate }
-  refine ⟨1, φ, fun h ↦ ?_⟩
-  have h0 := DFunLike.congr_fun h (0 : Fin (n + 1))
-  have h0' : (1 : Fin (n + 1)) = 0 := by
-    simpa [φ] using h0
-  have hv := congrArg Fin.val h0'
-  rw [Fin.val_one', Fin.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
-  exact one_ne_zero hv
+  refine ⟨1, TauCeti.cycleGraphAddRightIso (1 : Fin (n + 1)), fun h ↦ ?_⟩
+  have h0 : (0 : Fin (n + 1)) = 1 := by
+    simpa [TauCeti.cycleGraphAddRightIso_apply] using DFunLike.congr_fun h 0
+  have hv := congrArg Fin.val h0
+  rw [Fin.val_zero, Fin.val_one', Nat.mod_eq_of_lt (by omega)] at hv
+  exact zero_ne_one hv
 
 end CompleteAndCycle
 
@@ -581,7 +554,8 @@ connected components. -/
 theorem card_connectedComponent_cycleGraph_four_six :
     Nat.card ((cycleGraph 4).tensorProd (cycleGraph 6)).ConnectedComponent = 2 :=
   card_connectedComponent_tensorProd_of_isBipartite connected_cycleGraph_add_one
-    connected_cycleGraph_add_one (isBipartite_cycleGraph_even 2) (isBipartite_cycleGraph_even 3)
+    connected_cycleGraph_add_one (IsBipartite.cycleGraph_of_even (by decide))
+    (IsBipartite.cycleGraph_of_even (by decide))
 
 end Witnesses
 

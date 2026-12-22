@@ -54,6 +54,11 @@ distance-$k$ dimension $\dim_k(G)$ (also known as the $k$-metric dimension) on c
 * `SimpleGraph.edistK_one_eq_coe_adjCode`, `SimpleGraph.distK_one_eq_adjCode`,
   `SimpleGraph.isDistKResolvingSet_one_iff_isAdjacencyResolvingSet`,
   `SimpleGraph.distKDim_one_eq_adjacencyDim`, `SimpleGraph.isDistKBasis_one_iff_isAdjacencyBasis`.
+
+## References
+
+* Jesse Geneson, Eunjeong Yi, *The distance-k dimension of graphs*, arXiv:2106.08303 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

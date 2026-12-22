@@ -56,6 +56,12 @@ semilinear ODEs $u'(t) = L u(t) + N(t, u(t))$.
   `NumericalAnalysis.exists_isSemilinearMatrixODESolution`,
   `NumericalAnalysis.exists_not_isSemilinearMatrixODESolution`: matrix semilinear ODE predicate,
   full `iff` Duhamel characterization, polynomial-forcing response, and nontrivial witnesses.
+
+## References
+
+* Gang Wu, Lu Zhang, Ting-ting Xu, *A framework of the harmonic Arnoldi method for evaluating
+  $φ$-functions with applications to exponential integrators*, arXiv:1409.0349 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section

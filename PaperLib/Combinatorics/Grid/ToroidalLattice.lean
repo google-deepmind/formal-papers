@@ -35,6 +35,12 @@ vertex coloring along an arbitrary vertex visitation order (`SimpleGraph.greedyC
 - `SimpleGraph.greedyColoringOfNbrs`, `SimpleGraph.greedyOrderColoring`,
   `SimpleGraph.colorable_of_forall_card_neighborFinset_le`: computable order-based greedy vertex
   coloring and the $(\Delta + 1)$-colorability theorem.
+
+## References
+
+* Heather Switzer, Andreas Stathopoulos, Eloy Romero, Jesse Laeuchli, Kostas Orginos, *Probing
+  for the Trace Estimation of a Permuted Matrix Inverse Corresponding to a Lattice
+  Displacement*, arXiv:2106.01275 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -78,6 +78,11 @@ period pair $L = (\omega_1, \omega_2)$ spanning $\Lambda_L = \mathbb{Z}\omega_1 
   `PeriodPair.weierstrassSigma_lemniscatic_eq_mul_exp_neg_tsum`,
   `PeriodPair.not_summable_lemniscatic_G_div_mul_pow_two`: concrete sharp-radius witnesses on
   `PeriodPair.lemniscatic`.
+
+## References
+
+* Tewodros Amdeberhan, Michael Griffin, Ken Ono, *Some topological genera and Jacobi forms*,
+  arXiv:2502.02432 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,8 +493,8 @@ private def latticeDecompEquiv (L : PeriodPair) :
   refine
     { toFun := fun x ↦ match x with
         | .inl () => 0
-        | .inr (.inl l) => l.1
-        | .inr (.inr l) => -l.1
+        | .inr (.inl l) => l.val
+        | .inr (.inr l) => -l.val
       invFun := fun w ↦
         if hw0 : (w : ℂ) = 0 then .inl ()
         else if hw : Complex.IsPosHalfPlane (w : ℂ) then .inr (.inl ⟨w, hw⟩)
@@ -498,8 +503,8 @@ private def latticeDecompEquiv (L : PeriodPair) :
       right_inv := fun w ↦ ?_ }
   · rcases x with ⟨⟩ | (l | l)
     · simp
-    · simp [l.2.ne_zero, l.2]
-    · simp [l.2.ne_zero, l.2.not_neg]
+    · simp [l.property.ne_zero, l.property]
+    · simp [l.property.ne_zero, l.property.not_neg]
   · by_cases hw0 : (w : ℂ) = 0
     · simp only [hw0, ↓reduceDIte]
       exact Subtype.ext hw0.symm
@@ -560,7 +565,7 @@ theorem summable_norm_weierstrassFactor_posHalf (L : PeriodPair) (z : ℂ) :
   refine hu.of_norm_bounded_eventually ?_
   filter_upwards [hev] with l hl
   rw [Real.norm_of_nonneg (norm_nonneg _)]
-  exact norm_quadFactor_sub_one_le le_rfl hl l.2.ne_zero
+  exact norm_quadFactor_sub_one_le le_rfl hl l.property.ne_zero
 
 /-- Unconditional multipliability of the positive half-lattice quadratic Weierstrass product at
 every $z \in \mathbb{C}$. -/
@@ -593,7 +598,7 @@ private lemma hasProdLocallyUniformlyOn_posHalf_tprod (L : PeriodPair) :
   have hev : ∀ᶠ l : S in cofinite, ∀ z ∈ K, ‖F l z - 1‖ ≤ 3 * R ^ 4 * ‖(l : ℂ)‖ ^ (-4 : ℝ) :=
     (Subtype.coe_injective.tendsto_cofinite.eventually
       (L.eventually_cofinite_le_norm_lattice R)).mono fun l hl z hz ↦
-        norm_quadFactor_sub_one_le (hKR z hz) hl l.2.ne_zero
+        norm_quadFactor_sub_one_le (hKR z hz) hl l.property.ne_zero
   have hcts : ∀ l : S, ContinuousOn (fun z ↦ F l z - 1) K := fun l ↦ by
     dsimp [F]
     fun_prop
@@ -655,10 +660,10 @@ private lemma tprod_posHalf_eq_dslope_weierstrassSigma (L : PeriodPair) (z : ℂ
       dsimp [F] at h0
       rcases mul_eq_zero.mp h0 with hlin | hexp
       · have hsq : w ^ 2 = (l : ℂ) ^ 2 :=
-          (div_eq_one_iff_eq (pow_ne_zero 2 l.2.ne_zero)).mp (sub_eq_zero.mp hlin).symm
+          (div_eq_one_iff_eq (pow_ne_zero 2 l.property.ne_zero)).mp (sub_eq_zero.mp hlin).symm
         rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with rfl | rfl
-        · exact hw_not l.1.2
-        · exact hw_not (L.lattice.neg_mem l.1.2)
+        · exact hw_not l.val.property
+        · exact hw_not (L.lattice.neg_mem l.val.property)
       · exact Complex.exp_ne_zero _ hexp
     have hQw_ne : Q w ≠ 0 := by
       simpa [Q, F] using tprod_one_add_ne_zero_of_summable
@@ -668,13 +673,14 @@ private lemma tprod_posHalf_eq_dslope_weierstrassSigma (L : PeriodPair) (z : ℂ
       (L.hasSum_weierstrassZeta w).summable
     have hsum_pos : Summable (fun l : S ↦ ζTerm (l : ℂ)) :=
       hζ_sum.comp_injective Subtype.coe_injective
-    have hinj_neg : Function.Injective (fun l : S ↦ -l.1) := fun a b hab ↦
+    have hinj_neg : Function.Injective (fun l : S ↦ -l.val) := fun a b hab ↦
       Subtype.ext (neg_inj.mp hab)
     have hsum_neg : Summable (fun l : S ↦ ζTerm (-(l : ℂ))) :=
       (hζ_sum.comp_injective hinj_neg).congr fun _ ↦ rfl
     have hlog_eq : ∀ l : S, logDeriv (F l) w = ζTerm (l : ℂ) + ζTerm (-(l : ℂ)) := fun l ↦
-      logDeriv_quadFactor_eq_zeta_pair l.2.ne_zero
-        (fun h ↦ hw_not (h ▸ l.1.2)) (fun h ↦ hw_not (h ▸ L.lattice.neg_mem l.1.2))
+      logDeriv_quadFactor_eq_zeta_pair l.property.ne_zero
+        (fun h ↦ hw_not (h ▸ l.val.property)) (fun h ↦ hw_not
+            (h ▸ L.lattice.neg_mem l.val.property))
     have hlog_sum : Summable (fun l : S ↦ logDeriv (F l) w) :=
       (hsum_pos.add hsum_neg).congr fun l ↦ (hlog_eq l).symm
     have hQ_unif : MultipliableLocallyUniformlyOn F U :=
@@ -842,15 +848,15 @@ theorem hasProd_weierstrassSigma_lattice (L : PeriodPair) (z : ℂ) :
   let H : Unit ⊕ (S ⊕ S) → ℂ := g ∘ L.latticeDecompEquiv
   have hH_inl : Multipliable (H ∘ Sum.inl) := Multipliable.of_finite
   have hm_pos : Multipliable ((H ∘ Sum.inr) ∘ Sum.inl) := by
-    have hs : Summable (fun l : S ↦ ‖g l.1 - 1‖) :=
+    have hs : Summable (fun l : S ↦ ‖g l.val - 1‖) :=
       hsum_lat.comp_injective Subtype.coe_injective
-    exact (multipliable_one_add_of_summable hs).congr fun l ↦ add_sub_cancel 1 (g l.1)
-  have hinj_neg : Function.Injective (fun l : S ↦ -l.1) := fun a b hab ↦
+    exact (multipliable_one_add_of_summable hs).congr fun l ↦ add_sub_cancel 1 (g l.val)
+  have hinj_neg : Function.Injective (fun l : S ↦ -l.val) := fun a b hab ↦
     Subtype.ext (neg_inj.mp hab)
   have hm_neg : Multipliable ((H ∘ Sum.inr) ∘ Sum.inr) := by
-    have hs : Summable (fun l : S ↦ ‖g (-l.1) - 1‖) :=
+    have hs : Summable (fun l : S ↦ ‖g (-l.val) - 1‖) :=
       (hsum_lat.comp_injective hinj_neg).congr fun _ ↦ rfl
-    exact (multipliable_one_add_of_summable hs).congr fun l ↦ add_sub_cancel 1 (g (-l.1))
+    exact (multipliable_one_add_of_summable hs).congr fun l ↦ add_sub_cancel 1 (g (-l.val))
   have hH_inr : Multipliable (H ∘ Sum.inr) := Multipliable.sum _ hm_pos hm_neg
   have hsplit : (∏' i : S ⊕ S, H (.inr i)) =
       (∏' l : S, H (.inr (.inl l))) * (∏' l : S, H (.inr (.inr l))) :=
@@ -867,9 +873,9 @@ theorem hasProd_weierstrassSigma_lattice (L : PeriodPair) (z : ℂ) :
     (hm_pos.hasProd.mul hm_neg.hasProd).tprod_eq.symm
   rw [h0, one_mul, hprod_mul, ← L.tprod_posHalf_eq_dslope_weierstrassSigma z]
   refine tprod_congr fun l ↦ ?_
-  have hl0 : (l.1 : ℂ) ≠ 0 := l.2.ne_zero
-  have hinl : L.latticeDecompEquiv (.inr (.inl l)) = l.1 := rfl
-  have hinr : L.latticeDecompEquiv (.inr (.inr l)) = -l.1 := rfl
+  have hl0 : (l.val : ℂ) ≠ 0 := l.property.ne_zero
+  have hinl : L.latticeDecompEquiv (.inr (.inl l)) = l.val := rfl
+  have hinr : L.latticeDecompEquiv (.inr (.inr l)) = -l.val := rfl
   simp only [H, Function.comp_apply, hinl, hinr, g, Submodule.coe_neg, neg_eq_zero, hl0,
     ↓reduceIte]
   calc (1 - z / (l : ℂ)) * cexp (z / (l : ℂ) + z ^ 2 / (2 * (l : ℂ) ^ 2)) *
@@ -907,25 +913,25 @@ private def coprimePosHalfEquiv (τ : ℍ) :
       {l : τ.periodPair.lattice // Complex.IsPosHalfPlane (l : ℂ)} where
   toFun q :=
     let d : ℤ := (q.1 : ℤ) + 1
-    ⟨τ.periodPair.latticeEquivProd.symm (d * q.2.1.1, d * q.2.1.2), by
-      have hcoe : (τ.periodPair.latticeEquivProd.symm (d * q.2.1.1, d * q.2.1.2) : ℂ) =
-          (((q.1 : ℝ) + 1 : ℝ) : ℂ) * ((q.2.1.1 : ℂ) * (τ : ℂ) + q.2.1.2) := by
+    ⟨τ.periodPair.latticeEquivProd.symm (d * q.2.val.1, d * q.2.val.2), by
+      have hcoe : (τ.periodPair.latticeEquivProd.symm (d * q.2.val.1, d * q.2.val.2) : ℂ) =
+          (((q.1 : ℝ) + 1 : ℝ) : ℂ) * ((q.2.val.1 : ℂ) * (τ : ℂ) + q.2.val.2) := by
         rw [τ.periodPair.latticeEquiv_symm_apply]
         simp only [d, periodPair_ω₁, periodPair_ω₂, mul_one]
         push_cast
         ring
       rw [hcoe, Complex.isPosHalfPlane_pos_mul (by positivity)]
-      exact q.2.2.2⟩
+      exact q.2.property.2⟩
   invFun l :=
-    let ab := τ.periodPair.latticeEquivProd l.1
+    let ab := τ.periodPair.latticeEquivProd l.val
     let g : ℕ := ab.1.gcd ab.2
-    have hl_eq : (ab.1 : ℂ) * (τ : ℂ) + ab.2 = (l.1 : ℂ) := by
+    have hl_eq : (ab.1 : ℂ) * (τ : ℂ) + ab.2 = (l.val : ℂ) := by
       simpa [ab] using τ.periodPair.latticeEquiv_symm_apply ab |>.symm.trans
-        (congrArg Subtype.val (τ.periodPair.latticeEquivProd.symm_apply_apply l.1))
+        (congrArg Subtype.val (τ.periodPair.latticeEquivProd.symm_apply_apply l.val))
     have hg_ne : g ≠ 0 := by
       intro hg0
       obtain ⟨ha0, hb0⟩ := Int.gcd_eq_zero_iff.mp hg0
-      apply l.2.ne_zero
+      apply l.property.ne_zero
       rw [← hl_eq, ha0, hb0]
       simp
     have hg_pos : 0 < g := Nat.pos_of_ne_zero hg_ne
@@ -939,13 +945,13 @@ private def coprimePosHalfEquiv (τ : ℍ) :
       rw [Int.gcd_mul_left, Int.natAbs_natCast] at hgcd
       exact Nat.eq_of_mul_eq_mul_left hg_pos (hgcd.trans (mul_one g).symm), by
       have hscale : (((g : ℝ) : ℂ) *
-          (((ab.1 / (g : ℤ) : ℤ) : ℂ) * (τ : ℂ) + ((ab.2 / (g : ℤ) : ℤ) : ℂ))) = (l.1 : ℂ) := by
+          (((ab.1 / (g : ℤ) : ℤ) : ℂ) * (τ : ℂ) + ((ab.2 / (g : ℤ) : ℤ) : ℂ))) = (l.val : ℂ) := by
         calc (((g : ℝ) : ℂ) *
               (((ab.1 / (g : ℤ) : ℤ) : ℂ) * (τ : ℂ) + ((ab.2 / (g : ℤ) : ℤ) : ℂ)))
             = (((g : ℤ) * (ab.1 / (g : ℤ)) : ℤ) : ℂ) * (τ : ℂ) +
                 (((g : ℤ) * (ab.2 / (g : ℤ)) : ℤ) : ℂ) := by push_cast; ring
-          _ = (l.1 : ℂ) := by rw [hmul_a, hmul_b, hl_eq]
-      exact (Complex.isPosHalfPlane_pos_mul (Nat.cast_pos.mpr hg_pos) _).mp (hscale ▸ l.2)⟩⟩
+          _ = (l.val : ℂ) := by rw [hmul_a, hmul_b, hl_eq]
+      exact (Complex.isPosHalfPlane_pos_mul (Nat.cast_pos.mpr hg_pos) _).mp (hscale ▸ l.property)⟩⟩
   left_inv q := by
     rcases q with ⟨k, ⟨⟨m, n⟩, hcop, hpos⟩⟩
     have hd : ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) := by push_cast; rfl
@@ -965,15 +971,15 @@ private def coprimePosHalfEquiv (τ : ℍ) :
     ext1
     apply τ.periodPair.latticeEquivProd.injective
     rw [LinearEquiv.apply_symm_apply]
-    set ab := τ.periodPair.latticeEquivProd l.1
+    set ab := τ.periodPair.latticeEquivProd l.val
     set g : ℕ := ab.1.gcd ab.2
-    have hl_eq : (ab.1 : ℂ) * (τ : ℂ) + ab.2 = (l.1 : ℂ) := by
+    have hl_eq : (ab.1 : ℂ) * (τ : ℂ) + ab.2 = (l.val : ℂ) := by
       simpa [ab] using τ.periodPair.latticeEquiv_symm_apply ab |>.symm.trans
-        (congrArg Subtype.val (τ.periodPair.latticeEquivProd.symm_apply_apply l.1))
+        (congrArg Subtype.val (τ.periodPair.latticeEquivProd.symm_apply_apply l.val))
     have hg_ne : g ≠ 0 := by
       intro hg0
       obtain ⟨ha0, hb0⟩ := Int.gcd_eq_zero_iff.mp hg0
-      apply l.2.ne_zero
+      apply l.property.ne_zero
       rw [← hl_eq, ha0, hb0]
       simp
     have hg_sub : ((g - 1 : ℕ) : ℤ) + 1 = (g : ℤ) := by omega
@@ -987,8 +993,8 @@ private def coprimePosHalfEquiv (τ : ℍ) :
 
 private lemma coe_coprimePosHalfEquiv (τ : ℍ) (k : ℕ)
     (p : {p : ℤ × ℤ // p.1.gcd p.2 = 1 ∧ Complex.IsPosHalfPlane ((p.1 : ℂ) * (τ : ℂ) + p.2)}) :
-    ((coprimePosHalfEquiv τ (k, p)).1 : ℂ) =
-      ((k : ℂ) + 1) * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) := by
+    ((coprimePosHalfEquiv τ (k, p)).val : ℂ) =
+      ((k : ℂ) + 1) * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) := by
   dsimp [coprimePosHalfEquiv]
   rw [τ.periodPair.latticeEquiv_symm_apply]
   simp only [periodPair_ω₁, periodPair_ω₂, mul_one]
@@ -1011,16 +1017,16 @@ private noncomputable def invSqCoprimeEquiv (τ : ℍ) :
     {p : ℤ × ℤ // p.1.gcd p.2 = 1 ∧ Complex.IsPosHalfPlane ((p.1 : ℂ) * (τ : ℂ) + p.2)} ≃
       {x : ℂ // ∃ m n : ℤ, m.gcd n = 1 ∧ x = (((m : ℂ) * (τ : ℂ) + n) ^ 2)⁻¹} :=
   Equiv.ofBijective
-    (fun p ↦ ⟨(((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2)⁻¹, p.1.1, p.1.2, p.2.1, rfl⟩)
+    (fun p ↦ ⟨(((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2)⁻¹, p.val.1, p.val.2, p.property.1, rfl⟩)
     ⟨fun p₁ p₂ heq ↦ by
-      have hval : (((p₁.1.1 : ℂ) * (τ : ℂ) + p₁.1.2) ^ 2)⁻¹ =
-          (((p₂.1.1 : ℂ) * (τ : ℂ) + p₂.1.2) ^ 2)⁻¹ := congrArg Subtype.val heq
-      have hsq : ((p₁.1.1 : ℂ) * (τ : ℂ) + p₁.1.2) ^ 2 =
-          ((p₂.1.1 : ℂ) * (τ : ℂ) + p₂.1.2) ^ 2 := inv_inj.mp hval
-      have hlin : (p₁.1.1 : ℂ) * (τ : ℂ) + p₁.1.2 = (p₂.1.1 : ℂ) * (τ : ℂ) + p₂.1.2 :=
-        Complex.eq_of_sq_eq_of_isPosHalfPlane p₁.2.2 p₂.2.2 hsq
-      have hlat : τ.periodPair.latticeEquivProd.symm p₁.1 =
-          τ.periodPair.latticeEquivProd.symm p₂.1 := by
+      have hval : (((p₁.val.1 : ℂ) * (τ : ℂ) + p₁.val.2) ^ 2)⁻¹ =
+          (((p₂.val.1 : ℂ) * (τ : ℂ) + p₂.val.2) ^ 2)⁻¹ := congrArg Subtype.val heq
+      have hsq : ((p₁.val.1 : ℂ) * (τ : ℂ) + p₁.val.2) ^ 2 =
+          ((p₂.val.1 : ℂ) * (τ : ℂ) + p₂.val.2) ^ 2 := inv_inj.mp hval
+      have hlin : (p₁.val.1 : ℂ) * (τ : ℂ) + p₁.val.2 = (p₂.val.1 : ℂ) * (τ : ℂ) + p₂.val.2 :=
+        Complex.eq_of_sq_eq_of_isPosHalfPlane p₁.property.2 p₂.property.2 hsq
+      have hlat : τ.periodPair.latticeEquivProd.symm p₁.val =
+          τ.periodPair.latticeEquivProd.symm p₂.val := by
         ext
         simpa [τ.periodPair.latticeEquiv_symm_apply] using hlin
       exact Subtype.ext (τ.periodPair.latticeEquivProd.symm.injective hlat),
@@ -1041,7 +1047,7 @@ private noncomputable def invSqCoprimeEquiv (τ : ℍ) :
 
 private lemma coe_invSqCoprimeEquiv (τ : ℍ)
     (p : {p : ℤ × ℤ // p.1.gcd p.2 = 1 ∧ Complex.IsPosHalfPlane ((p.1 : ℂ) * (τ : ℂ) + p.2)}) :
-    (invSqCoprimeEquiv τ p : ℂ) = (((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2)⁻¹ :=
+    (invSqCoprimeEquiv τ p : ℂ) = (((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2)⁻¹ :=
   (rfl)
 
 /-- **Coprime-ray canonical Weierstrass product on $\mathbb{H}$**: for every $\tau \in \mathbb{H}$
@@ -1053,12 +1059,12 @@ theorem weierstrassSigma_eq_mul_tprod_pnat_coprime (τ : ℍ) (z : ℂ) :
       z * ∏' k : ℕ,
         ∏' p : {p : ℤ × ℤ // p.1.gcd p.2 = 1 ∧
             Complex.IsPosHalfPlane ((p.1 : ℂ) * (τ : ℂ) + p.2)},
-          (1 - z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2)) *
-            cexp (z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2)) := by
+          (1 - z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2)) *
+            cexp (z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2)) := by
   let P := {p : ℤ × ℤ // p.1.gcd p.2 = 1 ∧ Complex.IsPosHalfPlane ((p.1 : ℂ) * (τ : ℂ) + p.2)}
   let g : ℕ → P → ℂ := fun k p ↦
-    (1 - z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2)) *
-      cexp (z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2))
+    (1 - z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2)) *
+      cexp (z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2))
   have hpull : ∀ q : ℕ × P,
       (1 - z ^ 2 / (coprimePosHalfEquiv τ q : ℂ) ^ 2) *
         cexp (z ^ 2 / (coprimePosHalfEquiv τ q : ℂ) ^ 2) = g q.1 q.2 := fun ⟨k, p⟩ ↦ by
@@ -1090,10 +1096,10 @@ private lemma summable_norm_inv_sq_coprime_uncurry (τ : ℍ) (z : ℂ) :
   have hs := e.summable_iff.mpr (τ.periodPair.summable_norm_weierstrassFactor_posHalf z)
   refine hs.congr fun ⟨k, x⟩ ↦ ?_
   set p := (invSqCoprimeEquiv τ).symm x
-  have hx : (x : ℂ) = (((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2)⁻¹ := by
+  have hx : (x : ℂ) = (((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2)⁻¹ := by
     have h1 := (invSqCoprimeEquiv τ).apply_symm_apply x
     exact congrArg Subtype.val h1.symm
-  have he : (e (k, x) : ℂ) = ((k : ℂ) + 1) * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) :=
+  have he : (e (k, x) : ℂ) = ((k : ℂ) + 1) * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) :=
     coe_coprimePosHalfEquiv τ k p
   have harg : z ^ 2 / (e (k, x) : ℂ) ^ 2 = z ^ 2 * (x : ℂ) / ((k : ℂ) + 1) ^ 2 := by
     rw [he, hx, mul_pow, div_eq_mul_inv, mul_inv, div_eq_mul_inv]
@@ -1144,7 +1150,7 @@ theorem weierstrassSigma_eq_mul_tprod_inv_sq_coprime (τ : ℍ) (z : ℂ) :
   rw [← (invSqCoprimeEquiv τ).tprod_eq]
   refine tprod_congr fun p ↦ ?_
   have harg : z ^ 2 * (invSqCoprimeEquiv τ p : ℂ) / ((k : ℂ) + 1) ^ 2 =
-      z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.1.1 : ℂ) * (τ : ℂ) + p.1.2) ^ 2) := by
+      z ^ 2 / (((k : ℂ) + 1) ^ 2 * ((p.val.1 : ℂ) * (τ : ℂ) + p.val.2) ^ 2) := by
     rw [coe_invSqCoprimeEquiv, div_eq_mul_inv, div_eq_mul_inv, mul_inv]
     ring
   rw [harg]
@@ -1250,7 +1256,7 @@ namespace PeriodPair
 Euclidean norm at least $1$. -/
 theorem one_le_norm_lemniscatic_lattice_of_ne_zero (l : PeriodPair.lemniscatic.lattice)
     (hl : (l : ℂ) ≠ 0) : (1 : ℝ) ≤ ‖(l : ℂ)‖ := by
-  obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp l.2
+  obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp l.property
   rw [lemniscatic_ω₁, lemniscatic_ω₂, mul_one] at hmn
   have hmn_ne : m ≠ 0 ∨ n ≠ 0 := by
     by_contra! hboth

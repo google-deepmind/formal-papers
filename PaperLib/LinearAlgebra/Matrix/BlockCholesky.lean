@@ -97,6 +97,11 @@ and `Matrix.blockBorder` bordering updates:
   `Matrix.inv_blockBorder_eq_cholesky_transpose_inv_mul_inv`.
 * `Matrix.blockCholesky_fin_two_witness`,
   `Matrix.not_posDef_fromBlocks_of_schurComplement_nonpos_witness`.
+
+## References
+
+* Akil Narayan, Liang Yan, Tao Zhou, *Optimal design for kernel interpolation: applications to
+  uncertainty quantification*, arXiv:2104.06291 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,12 +199,12 @@ namespace TauCeti
 /-- Dot-notation bridge: every `TauCeti.PosDiagLowerTriangular p` matrix satisfies
 `Matrix.IsPosDiagLowerTriangular`. -/
 theorem PosDiagLowerTriangular.isPosDiagLowerTriangular {p : ℕ}
-    (L : PosDiagLowerTriangular p) : L.1.IsPosDiagLowerTriangular :=
+    (L : PosDiagLowerTriangular p) : L.val.IsPosDiagLowerTriangular :=
   Matrix.isPosDiagLowerTriangular_of_tauCeti L
 
 /-- Proof-irrelevance congruence for `TauCeti.cholesky` along equality of underlying matrices. -/
 theorem cholesky_congr {p : ℕ} {A B : PosDefMatrix p}
-    (hAB : (A.1 : Matrix (Fin p) (Fin p) ℝ) = (B.1 : Matrix (Fin p) (Fin p) ℝ)) :
+    (hAB : (A.val : Matrix (Fin p) (Fin p) ℝ) = (B.val : Matrix (Fin p) (Fin p) ℝ)) :
     cholesky A = cholesky B := by
   cases A with
   | mk A₁ hA₂ =>
@@ -217,29 +222,29 @@ namespace Matrix.PosDef
 `Matrix.IsPosDiagLowerTriangular`. -/
 theorem cholesky_isPosDiagLowerTriangular {p : ℕ} {S : Matrix (Fin p) (Fin p) ℝ} (hS : S.PosDef) :
     ((TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩,
-      hS⟩).1).IsPosDiagLowerTriangular :=
+      hS⟩).val).IsPosDiagLowerTriangular :=
   TauCeti.PosDiagLowerTriangular.isPosDiagLowerTriangular _
 
 /-- Uniqueness of the `TauCeti.cholesky` factor: any `IsPosDiagLowerTriangular` matrix `L`
 satisfying `L * Lᵀ = S` coincides with `TauCeti.cholesky` applied to `S`. -/
 theorem eq_cholesky_of_isPosDiagLowerTriangular {p : ℕ} {S L : Matrix (Fin p) (Fin p) ℝ}
     (hS : S.PosDef) (hL : L.IsPosDiagLowerTriangular) (hgram : L * Lᵀ = S) :
-    L = (TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).1 :=
+    L = (TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).val :=
   congrArg Subtype.val
     (TauCeti.eq_cholesky_of_mul_transpose_self_eq
       ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩ ⟨L, hL⟩ hgram)
 
 /-- Cholesky reconstruction identity directly on `hS : S.PosDef`. -/
 theorem cholesky_mul_transpose {p : ℕ} {S : Matrix (Fin p) (Fin p) ℝ} (hS : S.PosDef) :
-    (TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).1 *
-      ((TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).1)ᵀ = S :=
+    (TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).val *
+      ((TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).val)ᵀ = S :=
   TauCeti.cholesky_mul_transpose ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩
 
 /-- Inverse Cholesky factorization `S⁻¹ = (L⁻¹)ᵀ * L⁻¹` directly on `hS : S.PosDef`. -/
 theorem cholesky_inv_mul_transpose_inv {p : ℕ} {S : Matrix (Fin p) (Fin p) ℝ} (hS : S.PosDef) :
     S⁻¹ =
-      ((TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).1⁻¹)ᵀ *
-        (TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).1⁻¹ := by
+      ((TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).val⁻¹)ᵀ *
+        (TauCeti.cholesky ⟨⟨S, isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩, hS⟩).val⁻¹ := by
   have hgram := hS.cholesky_mul_transpose
   conv_lhs => rw [← hgram]
   exact hS.cholesky_isPosDiagLowerTriangular.transpose_inv_mul_inv
@@ -656,11 +661,11 @@ noncomputable def blockCholesky {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) 
   let hC : (S.toBlocks₂₂ - S.toBlocks₂₁ * S.toBlocks₁₁⁻¹ * S.toBlocks₁₂).PosDef :=
     hS.schurComplement_toBlocks₁₁
   let L₁₁ : Matrix (Fin m) (Fin m) ℝ :=
-    (TauCeti.cholesky ⟨⟨S.toBlocks₁₁, isHermitian_iff_isSelfAdjoint.mp hS₁₁.isHermitian⟩, hS₁₁⟩).1
+    (TauCeti.cholesky ⟨⟨S.toBlocks₁₁, isHermitian_iff_isSelfAdjoint.mp hS₁₁.isHermitian⟩, hS₁₁⟩).val
   let L₂₂ : Matrix (Fin n) (Fin n) ℝ :=
     (TauCeti.cholesky
       ⟨⟨S.toBlocks₂₂ - S.toBlocks₂₁ * S.toBlocks₁₁⁻¹ * S.toBlocks₁₂,
-        isHermitian_iff_isSelfAdjoint.mp hC.isHermitian⟩, hC⟩).1
+        isHermitian_iff_isSelfAdjoint.mp hC.isHermitian⟩, hC⟩).val
   fromBlocks L₁₁ 0 (S.toBlocks₂₁ * (L₁₁⁻¹)ᵀ) L₂₂
 
 /-- Definitional formula for `Matrix.blockCholesky`. -/
@@ -671,11 +676,11 @@ theorem blockCholesky_def {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ} (
         hS.schurComplement_toBlocks₁₁
       let L₁₁ : Matrix (Fin m) (Fin m) ℝ :=
         (TauCeti.cholesky
-          ⟨⟨S.toBlocks₁₁, isHermitian_iff_isSelfAdjoint.mp hS₁₁.isHermitian⟩, hS₁₁⟩).1
+          ⟨⟨S.toBlocks₁₁, isHermitian_iff_isSelfAdjoint.mp hS₁₁.isHermitian⟩, hS₁₁⟩).val
       let L₂₂ : Matrix (Fin n) (Fin n) ℝ :=
         (TauCeti.cholesky
           ⟨⟨S.toBlocks₂₂ - S.toBlocks₂₁ * S.toBlocks₁₁⁻¹ * S.toBlocks₁₂,
-            isHermitian_iff_isSelfAdjoint.mp hC.isHermitian⟩, hC⟩).1
+            isHermitian_iff_isSelfAdjoint.mp hC.isHermitian⟩, hC⟩).val
       fromBlocks L₁₁ 0 (S.toBlocks₂₁ * (L₁₁⁻¹)ᵀ) L₂₂ := rfl
 
 @[simp, grind =]
@@ -684,7 +689,7 @@ theorem toBlocks₁₁_blockCholesky {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fi
       (TauCeti.cholesky
         ⟨⟨S.toBlocks₁₁,
           isHermitian_iff_isSelfAdjoint.mp (hS.submatrix Sum.inl_injective).isHermitian⟩,
-          hS.submatrix Sum.inl_injective⟩).1 := rfl
+          hS.submatrix Sum.inl_injective⟩).val := rfl
 
 @[simp, grind =]
 theorem toBlocks₁₂_blockCholesky {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ} (hS : S.PosDef) :
@@ -700,7 +705,7 @@ theorem toBlocks₂₂_blockCholesky {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fi
       (TauCeti.cholesky
         ⟨⟨S.toBlocks₂₂ - S.toBlocks₂₁ * S.toBlocks₁₁⁻¹ * S.toBlocks₁₂,
           isHermitian_iff_isSelfAdjoint.mp hS.schurComplement_toBlocks₁₁.isHermitian⟩,
-          hS.schurComplement_toBlocks₁₁⟩).1 := rfl
+          hS.schurComplement_toBlocks₁₁⟩).val := rfl
 
 private theorem toBlocks₁₂_transpose_eq_toBlocks₂₁
     {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ} (hS : S.PosDef) :
@@ -940,7 +945,7 @@ theorem cholesky_reindex_finSumFinEquiv {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕
       ⟨⟨S.reindex finSumFinEquiv finSumFinEquiv,
         isHermitian_iff_isSelfAdjoint.mp
           (hS.submatrix finSumFinEquiv.symm.injective).isHermitian⟩,
-        hS.submatrix finSumFinEquiv.symm.injective⟩).1 =
+        hS.submatrix finSumFinEquiv.symm.injective⟩).val =
       (blockCholesky hS).reindex finSumFinEquiv finSumFinEquiv := by
   have hS' : (S.reindex finSumFinEquiv finSumFinEquiv).PosDef :=
     hS.submatrix finSumFinEquiv.symm.injective
@@ -955,7 +960,7 @@ theorem cholesky_reindex_finSumFinEquiv {S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕
 
 private lemma cholesky_eq_reindex_blockCholesky {m n : ℕ}
     {M : Matrix (Fin (m + n)) (Fin (m + n)) ℝ} (hM : M.PosDef) :
-    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).1 =
+    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).val =
       (blockCholesky (hM.submatrix finSumFinEquiv.injective)).reindex
         finSumFinEquiv finSumFinEquiv := by
   let S : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ :=
@@ -972,13 +977,13 @@ private lemma cholesky_eq_reindex_blockCholesky {m n : ℕ}
 /-- Leading `m × m` submatrix of `TauCeti.cholesky` on `Fin (m + n)` equals `TauCeti.cholesky` of
 the leading `m × m` principal submatrix. -/
 theorem cholesky_submatrix_castAdd {M : Matrix (Fin (m + n)) (Fin (m + n)) ℝ} (hM : M.PosDef) :
-    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).1.submatrix
+    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).val.submatrix
         (Fin.castAdd n) (Fin.castAdd n) =
       (TauCeti.cholesky
         ⟨⟨M.submatrix (Fin.castAdd n) (Fin.castAdd n),
           isHermitian_iff_isSelfAdjoint.mp
             (hM.submatrix (Fin.castAdd_injective m n)).isHermitian⟩,
-          hM.submatrix (Fin.castAdd_injective m n)⟩).1 := by
+          hM.submatrix (Fin.castAdd_injective m n)⟩).val := by
   have h11 : (M.reindex finSumFinEquiv.symm finSumFinEquiv.symm).toBlocks₁₁ =
       M.submatrix (Fin.castAdd n) (Fin.castAdd n) := by
     ext i j; rfl
@@ -994,7 +999,7 @@ theorem cholesky_submatrix_castAdd {M : Matrix (Fin (m + n)) (Fin (m + n)) ℝ} 
 of the Schur complement `M₂₂ - M₂₁ * M₁₁⁻¹ * M₁₂`. -/
 theorem cholesky_submatrix_natAdd_schur {M : Matrix (Fin (m + n)) (Fin (m + n)) ℝ}
     (hM : M.PosDef) :
-    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).1.submatrix
+    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).val.submatrix
         (Fin.natAdd m) (Fin.natAdd m) =
       (TauCeti.cholesky
         ⟨⟨M.submatrix (Fin.natAdd m) (Fin.natAdd m) -
@@ -1003,7 +1008,7 @@ theorem cholesky_submatrix_natAdd_schur {M : Matrix (Fin (m + n)) (Fin (m + n)) 
               M.submatrix (Fin.castAdd n) (Fin.natAdd m),
           isHermitian_iff_isSelfAdjoint.mp
             (hM.submatrix finSumFinEquiv.injective).schurComplement_toBlocks₁₁.isHermitian⟩,
-          (hM.submatrix finSumFinEquiv.injective).schurComplement_toBlocks₁₁⟩).1 := by
+          (hM.submatrix finSumFinEquiv.injective).schurComplement_toBlocks₁₁⟩).val := by
   have hsub : ((blockCholesky (hM.submatrix finSumFinEquiv.injective)).reindex
       finSumFinEquiv finSumFinEquiv).submatrix (Fin.natAdd m) (Fin.natAdd m) =
       (blockCholesky (hM.submatrix finSumFinEquiv.injective)).toBlocks₂₂ := by
@@ -1016,14 +1021,14 @@ theorem cholesky_submatrix_natAdd_schur {M : Matrix (Fin (m + n)) (Fin (m + n)) 
 `M₂₁ * (L₁₁⁻¹)ᵀ`. -/
 theorem cholesky_submatrix_natAdd_castAdd {M : Matrix (Fin (m + n)) (Fin (m + n)) ℝ}
     (hM : M.PosDef) :
-    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).1.submatrix
+    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).val.submatrix
         (Fin.natAdd m) (Fin.castAdd n) =
       M.submatrix (Fin.natAdd m) (Fin.castAdd n) *
         ((TauCeti.cholesky
           ⟨⟨M.submatrix (Fin.castAdd n) (Fin.castAdd n),
             isHermitian_iff_isSelfAdjoint.mp
               (hM.submatrix (Fin.castAdd_injective m n)).isHermitian⟩,
-            hM.submatrix (Fin.castAdd_injective m n)⟩).1⁻¹)ᵀ := by
+            hM.submatrix (Fin.castAdd_injective m n)⟩).val⁻¹)ᵀ := by
   have hsub : ((blockCholesky (hM.submatrix finSumFinEquiv.injective)).reindex
       finSumFinEquiv finSumFinEquiv).submatrix (Fin.natAdd m) (Fin.castAdd n) =
       (blockCholesky (hM.submatrix finSumFinEquiv.injective)).toBlocks₂₁ := by
@@ -1036,7 +1041,7 @@ theorem cholesky_submatrix_natAdd_castAdd {M : Matrix (Fin (m + n)) (Fin (m + n)
 /-- Upper-right `m × n` submatrix of `TauCeti.cholesky` on `Fin (m + n)` vanishes. -/
 theorem cholesky_submatrix_castAdd_natAdd {M : Matrix (Fin (m + n)) (Fin (m + n)) ℝ}
     (hM : M.PosDef) :
-    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).1.submatrix
+    (TauCeti.cholesky ⟨⟨M, isHermitian_iff_isSelfAdjoint.mp hM.isHermitian⟩, hM⟩).val.submatrix
         (Fin.castAdd n) (Fin.natAdd m) = 0 := by
   ext i j
   exact (hM.cholesky_isPosDiagLowerTriangular.isLowerTriangular
@@ -1081,17 +1086,17 @@ theorem cholesky_blockBorder {A₁₁ : Matrix (Fin p) (Fin p) ℝ} (hA₁₁ : 
           ((posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
             (TauCeti.finSumUnitEquiv p).symm.injective).isHermitian⟩,
         (posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
-          (TauCeti.finSumUnitEquiv p).symm.injective⟩).1 =
+          (TauCeti.finSumUnitEquiv p).symm.injective⟩).val =
       (fromBlocks
-        (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).1
+        (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).val
         0
         (replicateRow Unit
           ((TauCeti.cholesky
-            ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).1⁻¹ *ᵥ u))
+            ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).val⁻¹ *ᵥ u))
         (of fun _ _ ↦ Real.sqrt (schurComplementScalar A₁₁ u s))).reindex
         (TauCeti.finSumUnitEquiv p) (TauCeti.finSumUnitEquiv p) := by
   let L₁₁ :=
-    (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).1
+    (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).val
   let v := schurComplementScalar A₁₁ u s
   let L_b : Matrix (Fin p ⊕ Unit) (Fin p ⊕ Unit) ℝ :=
     fromBlocks L₁₁ 0 (replicateRow Unit (L₁₁⁻¹ *ᵥ u)) (of fun _ _ ↦ Real.sqrt v)
@@ -1156,16 +1161,16 @@ theorem cholesky_blockBorder_inv {A₁₁ : Matrix (Fin p) (Fin p) ℝ} (hA₁�
           ((posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
             (TauCeti.finSumUnitEquiv p).symm.injective).isHermitian⟩,
         (posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
-          (TauCeti.finSumUnitEquiv p).symm.injective⟩).1)⁻¹ =
+          (TauCeti.finSumUnitEquiv p).symm.injective⟩).val)⁻¹ =
       (fromBlocks
-        (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).1⁻¹
+        (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).val⁻¹
         0
         (replicateRow Unit
           (-((Real.sqrt (schurComplementScalar A₁₁ u s))⁻¹ • (A₁₁⁻¹ *ᵥ u))))
         (of fun _ _ ↦ (Real.sqrt (schurComplementScalar A₁₁ u s))⁻¹)).reindex
         (TauCeti.finSumUnitEquiv p) (TauCeti.finSumUnitEquiv p) := by
   let L₁₁ :=
-    (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).1
+    (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).val
   let v := schurComplementScalar A₁₁ u s
   have hL₁₁_tri : L₁₁.IsPosDiagLowerTriangular := hA₁₁.cholesky_isPosDiagLowerTriangular
   have hL₁₁_inv_sq : (L₁₁⁻¹)ᵀ * L₁₁⁻¹ = A₁₁⁻¹ := hA₁₁.cholesky_inv_mul_transpose_inv.symm
@@ -1200,9 +1205,9 @@ theorem cholesky_blockBorder_mul_inv {A₁₁ : Matrix (Fin p) (Fin p) ℝ} (hA�
           ((posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
             (TauCeti.finSumUnitEquiv p).symm.injective).isHermitian⟩,
         (posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
-          (TauCeti.finSumUnitEquiv p).symm.injective⟩).1 *
+          (TauCeti.finSumUnitEquiv p).symm.injective⟩).val *
       (fromBlocks
-        (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).1⁻¹
+        (TauCeti.cholesky ⟨⟨A₁₁, isHermitian_iff_isSelfAdjoint.mp hA₁₁.isHermitian⟩, hA₁₁⟩).val⁻¹
         0
         (replicateRow Unit
           (-((Real.sqrt (schurComplementScalar A₁₁ u s))⁻¹ • (A₁₁⁻¹ *ᵥ u))))
@@ -1224,7 +1229,7 @@ theorem inv_blockBorder_eq_cholesky_transpose_inv_mul_inv
     let hB : B.PosDef :=
       (posDef_blockBorder_iff.mpr ⟨hA₁₁, hv⟩).submatrix
         (TauCeti.finSumUnitEquiv p).symm.injective
-    let L := (TauCeti.cholesky ⟨⟨B, isHermitian_iff_isSelfAdjoint.mp hB.isHermitian⟩, hB⟩).1
+    let L := (TauCeti.cholesky ⟨⟨B, isHermitian_iff_isSelfAdjoint.mp hB.isHermitian⟩, hB⟩).val
     B⁻¹ = (L⁻¹)ᵀ * L⁻¹ ∧
       (L⁻¹)ᵀ * L⁻¹ =
         (blockBorderInv A₁₁ u (schurComplementScalar A₁₁ u s)).reindex
@@ -1263,7 +1268,7 @@ theorem blockCholesky_fin_two_witness :
           ⟨⟨S.reindex finSumFinEquiv finSumFinEquiv,
             isHermitian_iff_isSelfAdjoint.mp
               (hS.submatrix finSumFinEquiv.symm.injective).isHermitian⟩,
-            hS.submatrix finSumFinEquiv.symm.injective⟩).1 =
+            hS.submatrix finSumFinEquiv.symm.injective⟩).val =
           Matrix.of ![![2, 0], ![1, 3]] ∧
         (blockCholesky hS)⁻¹ =
           fromBlocks (Matrix.of ![![1 / 2]]) 0 (Matrix.of ![![-1 / 6]])
@@ -1330,7 +1335,7 @@ theorem blockCholesky_fin_two_witness :
       ⟨⟨S.reindex finSumFinEquiv finSumFinEquiv,
         isHermitian_iff_isSelfAdjoint.mp
           (hS.submatrix finSumFinEquiv.symm.injective).isHermitian⟩,
-        hS.submatrix finSumFinEquiv.symm.injective⟩).1 =
+        hS.submatrix finSumFinEquiv.symm.injective⟩).val =
       Matrix.of ![![2, 0], ![1, 3]] := by
     rw [cholesky_reindex_finSumFinEquiv hS, hblk_chol]
     have hs0 : (finSumFinEquiv.symm (0 : Fin 2) : Fin 1 ⊕ Fin 1) = Sum.inl 0 := by decide

@@ -393,7 +393,7 @@ theorem ContainsOrientedPathFromTo.append_induce {V : Type*} {D : Digraph V} {S�
   let g₁ : (orientedPath k₁ dirs₁).Copy D := (Copy.induce D S₁).comp f₁
   let g₂ : (orientedPath k₂ dirs₂).Copy D := (Copy.induce D S₂).comp f₂
   have hdisj : ∀ i j, g₁ i = g₂ j → i = Fin.last k₁ ∧ j = 0 := fun i j hij ↦
-    have hv : g₁ i = y := hinter (g₁ i) (f₁ i).2 (hij ▸ (f₂ j).2)
+    have hv : g₁ i = y := hinter (g₁ i) (f₁ i).property (hij ▸ (f₂ j).property)
     ⟨f₁.injective (Subtype.ext (hv.trans (congrArg Subtype.val hf₁last).symm)),
       f₂.injective (Subtype.ext ((hij.symm.trans hv).trans (congrArg Subtype.val hf₂0).symm))⟩
   exact ⟨Copy.appendOrientedPath g₁ g₂ (by simp [g₁, g₂, hf₁last, hf₂0]) hdisj,
@@ -742,7 +742,7 @@ theorem IsAntiDirected.reverse {V : Type*} {D : Digraph V} (h : D.IsAntiDirected
 
 theorem IsAntiDirected.induce {V : Type*} {D : Digraph V} (h : D.IsAntiDirected) (S : Set V) :
     (D.induce S).IsAntiDirected :=
-  fun u v w ⟨huv, hvw⟩ ↦ h u.1 v.1 w.1 ⟨induce_adj.mp huv, induce_adj.mp hvw⟩
+  fun u v w ⟨huv, hvw⟩ ↦ h u.val v.val w.val ⟨induce_adj.mp huv, induce_adj.mp hvw⟩
 
 theorem IsAntiDirected.mono {V : Type*} {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂)
     (h : D₂.IsAntiDirected) : D₁.IsAntiDirected :=
@@ -895,7 +895,7 @@ private lemma card_highOutDegree_bipartite_ge {V : Type*} [Fintype V] [Nonempty 
   have hpos_e : 0 < D.arcCountBetween X Y :=
     Nat.cast_pos.mp (lt_of_lt_of_le (div_pos (Nat.cast_pos.mpr Fintype.card_pos) hρ) he)
   have hpos_Y : (0 : ℝ) < (#Y : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr
-    (Finset.nonempty_iff_ne_empty.mpr fun hY ↦ by
+    (Finset.ne_empty_iff_nonempty.mp fun hY ↦ by
       rw [hY, arcCountBetween_empty_right] at hpos_e; exact Nat.lt_irrefl 0 hpos_e))
   have hsum_eq : (D.arcCountBetween X Y : ℝ) =
       (∑ x ∈ X \ X', ((D.outNeighborSet x ∩ (Y : Set V)).ncard : ℝ)) +

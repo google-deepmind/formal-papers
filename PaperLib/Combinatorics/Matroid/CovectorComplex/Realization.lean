@@ -57,6 +57,11 @@ comparison.
   `CovectorComplex.allPos_notMem_topes_contract_collinearFour_one`,
   `CovectorComplex.allPos_notMem_topes_contract_collinearFour_compl_pair`,
   `CovectorComplex.allPos_mem_topes_contract_collinearFour_compl_triple`.
+
+## References
+
+* Winfried Hochstättler, Sophia Keip, Kolja Knauer, *Kirchberger's Theorem for Complexes of
+  Oriented Matroids*, arXiv:2112.03589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -432,24 +437,24 @@ theorem affinePointComplex_add_const [Finite E] (v : E → V) (c : V) :
 /-- Restricting `affinePointComplex v` to a subset `A : Set E` coincides with
 `affinePointComplex` of the restricted configuration `fun a : A ↦ v a.1`. -/
 theorem affinePointComplex_restrict [Finite E] (v : E → V) (A : Set E) :
-    (affinePointComplex v).restrict A = affinePointComplex (fun a : A ↦ v a.1) := by
+    (affinePointComplex v).restrict A = affinePointComplex (fun a : A ↦ v a.val) := by
   ext Y
   simp only [mem_covectors_iff, mem_restrict_iff, mem_affinePointComplex_iff]
   constructor
   · rintro ⟨X, ⟨f, α, hX⟩, hYX⟩
-    exact ⟨f, α, fun a ↦ by rw [hYX a, hX a.1]⟩
+    exact ⟨f, α, fun a ↦ by rw [hYX a, hX a.val]⟩
   · rintro ⟨f, α, hY⟩
     exact ⟨fun e ↦ SignType.sign (f (v e) - α), ⟨f, α, fun _ ↦ rfl⟩, fun a ↦ hY a⟩
 
 /-- Restricting `linearVectorComplex v` to a subset `A : Set E` coincides with
 `linearVectorComplex` of the restricted configuration `fun a : A ↦ v a.1`. -/
 theorem linearVectorComplex_restrict [Finite E] (v : E → V) (A : Set E) :
-    (linearVectorComplex v).restrict A = linearVectorComplex (fun a : A ↦ v a.1) := by
+    (linearVectorComplex v).restrict A = linearVectorComplex (fun a : A ↦ v a.val) := by
   ext Y
   simp only [mem_covectors_iff, mem_restrict_iff, mem_linearVectorComplex_iff]
   constructor
   · rintro ⟨X, ⟨f, hX⟩, hYX⟩
-    exact ⟨f, fun a ↦ by rw [hYX a, hX a.1]⟩
+    exact ⟨f, fun a ↦ by rw [hYX a, hX a.val]⟩
   · rintro ⟨f, hY⟩
     exact ⟨fun e ↦ SignType.sign (f (v e)), ⟨f, fun _ ↦ rfl⟩, fun a ↦ hY a⟩
 
@@ -539,7 +544,7 @@ theorem rank_linearVectorComplex_le_finrank [Finite E] [FiniteDimensional ℝ V]
   refine csSup_le' ?_
   rintro _ ⟨A, rfl, hAshat⟩
   by_contra! hgt
-  have hnot : ¬ LinearIndependent ℝ (fun a : A ↦ v a.1) := by
+  have hnot : ¬ LinearIndependent ℝ (fun a : A ↦ v a.val) := by
     intro hli
     have hle := hli.fintype_card_le_finrank
     simp only [Fintype.card_coe] at hle
@@ -550,18 +555,18 @@ theorem rank_linearVectorComplex_le_finrank [Finite E] [FiniteDimensional ℝ V]
   obtain ⟨X, hX, hXY⟩ := hAshat (fun a : A ↦ SignType.sign (w a))
   rw [mem_linearVectorComplex_iff] at hX
   obtain ⟨f, hXf⟩ := hX
-  have hsign : ∀ a : A, SignType.sign (f (v a.1)) = SignType.sign (w a) := fun a ↦ by
-    rw [← hXf a.1, hXY a]
-  have hnonneg : ∀ a ∈ (Finset.univ : Finset A), 0 ≤ w a * f (v a.1) := fun a _ ↦ by
+  have hsign : ∀ a : A, SignType.sign (f (v a.val)) = SignType.sign (w a) := fun a ↦ by
+    rw [← hXf a.val, hXY a]
+  have hnonneg : ∀ a ∈ (Finset.univ : Finset A), 0 ≤ w a * f (v a.val) := fun a _ ↦ by
     by_cases hwa : w a = 0
     · simp [hwa]
     · exact (mul_pos_of_sign_eq hwa (hsign a)).le
-  have hpos : 0 < w a₀ * f (v a₀.1) := mul_pos_of_sign_eq ha₀ (hsign a₀)
-  have hsum_pos : 0 < ∑ a : A, w a * f (v a.1) :=
+  have hpos : 0 < w a₀ * f (v a₀.val) := mul_pos_of_sign_eq ha₀ (hsign a₀)
+  have hsum_pos : 0 < ∑ a : A, w a * f (v a.val) :=
     Finset.sum_pos' hnonneg ⟨a₀, Finset.mem_univ a₀, hpos⟩
-  have hsum_zero : (∑ a : A, w a * f (v a.1)) = 0 := by
+  have hsum_zero : (∑ a : A, w a * f (v a.val)) = 0 := by
     calc
-      (∑ a : A, w a * f (v a.1)) = f (∑ a : A, w a • v a.1) := by
+      (∑ a : A, w a * f (v a.val)) = f (∑ a : A, w a • v a.val) := by
         simp [map_sum, smul_eq_mul]
       _ = f 0 := by rw [hsum]
       _ = 0 := map_zero f
@@ -578,14 +583,14 @@ theorem rank_affinePointComplex_le_finrank_add_one [Finite E] [FiniteDimensional
   rintro _ ⟨A, rfl, hAshat⟩
   by_contra! hgt
   let _ : Module.Free ℝ V := Module.Free.of_divisionRing ℝ V
-  have hnot : ¬ LinearIndependent ℝ (fun a : A ↦ (v a.1, (1 : ℝ))) := by
+  have hnot : ¬ LinearIndependent ℝ (fun a : A ↦ (v a.val, (1 : ℝ))) := by
     intro hli
     have hle := hli.fintype_card_le_finrank
     rw [Module.finrank_prod, Module.finrank_self, Fintype.card_coe] at hle
     omega
   rw [Fintype.not_linearIndependent_iff] at hnot
   obtain ⟨w, hsum, a₀, ha₀⟩ := hnot
-  have hsumV : (∑ a : A, w a • v a.1) = 0 := by
+  have hsumV : (∑ a : A, w a • v a.val) = 0 := by
     have h1 := congrArg Prod.fst hsum
     simpa [Prod.fst_sum] using h1
   have hsumR : (∑ a : A, w a) = 0 := by
@@ -595,21 +600,21 @@ theorem rank_affinePointComplex_le_finrank_add_one [Finite E] [FiniteDimensional
   obtain ⟨X, hX, hXY⟩ := hAshat (fun a : A ↦ SignType.sign (w a))
   rw [mem_affinePointComplex_iff] at hX
   obtain ⟨f, α, hXf⟩ := hX
-  have hsign : ∀ a : A, SignType.sign (f (v a.1) - α) = SignType.sign (w a) := fun a ↦ by
-    rw [← hXf a.1, hXY a]
-  have hnonneg : ∀ a ∈ (Finset.univ : Finset A), 0 ≤ w a * (f (v a.1) - α) := fun a _ ↦ by
+  have hsign : ∀ a : A, SignType.sign (f (v a.val) - α) = SignType.sign (w a) := fun a ↦ by
+    rw [← hXf a.val, hXY a]
+  have hnonneg : ∀ a ∈ (Finset.univ : Finset A), 0 ≤ w a * (f (v a.val) - α) := fun a _ ↦ by
     by_cases hwa : w a = 0
     · simp [hwa]
     · exact (mul_pos_of_sign_eq hwa (hsign a)).le
-  have hpos : 0 < w a₀ * (f (v a₀.1) - α) := mul_pos_of_sign_eq ha₀ (hsign a₀)
-  have hsum_pos : 0 < ∑ a : A, w a * (f (v a.1) - α) :=
+  have hpos : 0 < w a₀ * (f (v a₀.val) - α) := mul_pos_of_sign_eq ha₀ (hsign a₀)
+  have hsum_pos : 0 < ∑ a : A, w a * (f (v a.val) - α) :=
     Finset.sum_pos' hnonneg ⟨a₀, Finset.mem_univ a₀, hpos⟩
-  have hsum_zero : (∑ a : A, w a * (f (v a.1) - α)) = 0 := by
+  have hsum_zero : (∑ a : A, w a * (f (v a.val) - α)) = 0 := by
     calc
-      (∑ a : A, w a * (f (v a.1) - α))
-          = (∑ a : A, w a * f (v a.1)) - α * (∑ a : A, w a) := by
+      (∑ a : A, w a * (f (v a.val) - α))
+          = (∑ a : A, w a * f (v a.val)) - α * (∑ a : A, w a) := by
         simp_rw [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, mul_comm α]
-      _ = f (∑ a : A, w a • v a.1) - α * (∑ a : A, w a) := by
+      _ = f (∑ a : A, w a • v a.val) - α * (∑ a : A, w a) := by
         simp [map_sum, smul_eq_mul]
       _ = 0 := by rw [hsumV, map_zero, hsumR, mul_zero, sub_zero]
   linarith
@@ -624,9 +629,9 @@ theorem finrank_add_one_le_rank_affinePointComplex_of_affineSpan_eq_top [Finite 
   have hs_fin : s.Finite := (Set.finite_range v).subset hs_sub
   let _ : Fintype s := hs_fin.fintype
   have hcard_s : Fintype.card s = Module.finrank ℝ V + 1 := b.card_eq_finrank_add_one
-  have hpick : ∀ x : s, ∃ e : E, v e = x.1 := fun x ↦ hs_sub x.2
+  have hpick : ∀ x : s, ∃ e : E, v e = x.val := fun x ↦ hs_sub x.property
   let g : s → E := fun x ↦ (hpick x).choose
-  have hg_spec : ∀ x : s, v (g x) = x.1 := fun x ↦ (hpick x).choose_spec
+  have hg_spec : ∀ x : s, v (g x) = x.val := fun x ↦ (hpick x).choose_spec
   have hg_inj : Function.Injective g := by
     intro x₁ x₂ hx
     apply Subtype.ext
@@ -637,14 +642,14 @@ theorem finrank_add_one_le_rank_affinePointComplex_of_affineSpan_eq_top [Finite 
   have hAshat : (affinePointComplex v).Shatters (A : Set E) := by
     rw [shatters_iff]
     intro Y
-    have ha_pre : ∀ a : A, ∃ x : s, g x = a.1 := fun a ↦ by
-      obtain ⟨x, -, hx⟩ := Finset.mem_image.mp a.2
+    have ha_pre : ∀ a : A, ∃ x : s, g x = a.val := fun a ↦ by
+      obtain ⟨x, -, hx⟩ := Finset.mem_image.mp a.property
       exact ⟨x, hx⟩
     let invA : A → s := fun a ↦ (ha_pre a).choose
-    have hinvA : ∀ a : A, g (invA a) = a.1 := fun a ↦ (ha_pre a).choose_spec
+    have hinvA : ∀ a : A, g (invA a) = a.val := fun a ↦ (ha_pre a).choose_spec
     let ys : s → ℝ := fun x ↦ if hx : g x ∈ A then ((Y ⟨g x, hx⟩ : ℤ) : ℝ) else 0
     have hys_eq : ∀ a : A, ys (invA a) = ((Y a : ℤ) : ℝ) := fun a ↦ by
-      have hmem : g (invA a) ∈ A := (hinvA a).symm ▸ a.2
+      have hmem : g (invA a) ∈ A := (hinvA a).symm ▸ a.property
       simp only [ys, hmem, dite_true]
       exact congrArg (fun u ↦ ((Y u : ℤ) : ℝ)) (Subtype.ext (hinvA a))
     have hs_ne : Nonempty s := by
@@ -652,11 +657,11 @@ theorem finrank_add_one_le_rank_affinePointComplex_of_affineSpan_eq_top [Finite 
       exact Nat.succ_pos _
     obtain ⟨x₀⟩ := hs_ne
     let basis0 := b.basisOf x₀
-    let f : V →ₗ[ℝ] ℝ := basis0.constr ℝ (fun j ↦ ys j.1 - ys x₀)
+    let f : V →ₗ[ℝ] ℝ := basis0.constr ℝ (fun j ↦ ys j.val - ys x₀)
     let α : ℝ := f (b x₀) - ys x₀
     refine ⟨fun e ↦ SignType.sign (f (v e) - α), ⟨f, α, fun _ ↦ rfl⟩, fun a ↦ ?_⟩
-    have hba : v a.1 = b (invA a) := by
-      have hv1 : v a.1 = v (g (invA a)) := by rw [hinvA a]
+    have hba : v a.val = b (invA a) := by
+      have hv1 : v a.val = v (g (invA a)) := by rw [hinvA a]
       rw [hv1, hg_spec (invA a), hb_eq]
     have heval : f (b (invA a)) - α = ((Y a : ℤ) : ℝ) := by
       rw [← hys_eq a]
@@ -864,7 +869,7 @@ theorem not_linearIndependent_cycleBasisDiff {n : ℕ} (hn : 1 ≤ n) :
 
 /-- Any proper subset `S` (`S.card < n`) of `cycleBasisDiff n` is linearly independent. -/
 theorem linearIndependent_cycleBasisDiff_of_lt {n : ℕ} {S : Finset (Fin n)} (hS : S.card < n) :
-    LinearIndependent ℝ (fun s : S ↦ cycleBasisDiff n s.1) := by
+    LinearIndependent ℝ (fun s : S ↦ cycleBasisDiff n s.val) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hsum s₀
@@ -874,10 +879,10 @@ theorem linearIndependent_cycleBasisDiff_of_lt {n : ℕ} {S : Finset (Fin n)} (h
   have hc'_k0 : c' k₀ = 0 := by simp [c', hk₀S]
   have hsum_full : (∑ i : Fin n, c' i • cycleBasisDiff n i) = 0 := by
     have hsub : (∑ i : Fin n, c' i • cycleBasisDiff n i) =
-        ∑ s : S, c s • cycleBasisDiff n s.1 := by
+        ∑ s : S, c s • cycleBasisDiff n s.val := by
       rw [← Finset.sum_subset (Finset.subset_univ S) (fun i _ hi ↦ by simp [c', hi]),
         ← Finset.sum_coe_sort S (fun i ↦ c' i • cycleBasisDiff n i)]
-      exact Finset.sum_congr rfl fun s _ ↦ by simp [c', s.2]
+      exact Finset.sum_congr rfl fun s _ ↦ by simp [c', s.property]
     rw [hsub, hsum]
   have hstep : ∀ i : Fin n, c' (finNext i) = c' i := by
     intro i
@@ -918,20 +923,20 @@ theorem linearIndependent_cycleBasisDiff_of_lt {n : ℕ} {S : Finset (Fin n)} (h
         dsimp only [finNext, Fin.val_mk]
         rw [← Nat.add_assoc, Nat.mod_add_mod]
       rw [heq, hstep, ih]
-  have hs_val := hconst ((n - k₀.val) + s₀.1.val)
-  have hmod : (k₀.val + ((n - k₀.val) + s₀.1.val)) % n = s₀.1.val := by
+  have hs_val := hconst ((n - k₀.val) + s₀.val.val)
+  have hmod : (k₀.val + ((n - k₀.val) + s₀.val.val)) % n = s₀.val.val := by
     have _hle : k₀.val ≤ n := k₀.isLt.le
-    rw [show k₀.val + ((n - k₀.val) + s₀.1.val) = n + s₀.1.val by omega, Nat.add_mod_left,
-      Nat.mod_eq_of_lt s₀.1.isLt]
-  have hs0_eq : (⟨(k₀.val + ((n - k₀.val) + s₀.1.val)) % n, Nat.mod_lt _ k₀.pos⟩ : Fin n) =
-      s₀.1 := Fin.ext hmod
+    rw [show k₀.val + ((n - k₀.val) + s₀.val.val) = n + s₀.val.val by omega, Nat.add_mod_left,
+      Nat.mod_eq_of_lt s₀.val.isLt]
+  have hs0_eq : (⟨(k₀.val + ((n - k₀.val) + s₀.val.val)) % n, Nat.mod_lt _ k₀.pos⟩ : Fin n) =
+      s₀.val := Fin.ext hmod
   rw [hs0_eq] at hs_val
-  simpa [c', s₀.2] using hs_val
+  simpa [c', s₀.property] using hs_val
 
 /-- For `1 ≤ n`, any `(n - 1)`-element subset of `cycleBasisDiff n` is linearly independent. -/
 theorem linearIndependent_cycleBasisDiff_of_card_eq_sub_one {n : ℕ} (hn : 1 ≤ n)
     {S : Finset (Fin n)} (hS : S.card = n - 1) :
-    LinearIndependent ℝ (fun s : S ↦ cycleBasisDiff n s.1) :=
+    LinearIndependent ℝ (fun s : S ↦ cycleBasisDiff n s.val) :=
   linearIndependent_cycleBasisDiff_of_lt (by omega)
 
 /-- The **collinear four-point configuration** `{1, 2, 3, 4} ⊂ ℝ` indexed by `Fin 4`. -/
@@ -979,7 +984,7 @@ theorem rank_delete_collinearFour_one :
   refine rank_affinePointComplex_eq_finrank_add_one ?_ |>.trans (by simp [Module.finrank_self])
   rw [eq_top_iff]
   intro x _
-  let S : Set ℝ := Set.range fun a : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) ↦ collinearFour a.1
+  let S : Set ℝ := Set.range fun a : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) ↦ collinearFour a.val
   have hx0 : collinearFour 0 ∈ affineSpan ℝ S := subset_affineSpan ℝ _ ⟨⟨0, by decide⟩, rfl⟩
   have hx2 : collinearFour 2 ∈ affineSpan ℝ S := subset_affineSpan ℝ _ ⟨⟨2, by decide⟩, rfl⟩
   have heq : x = ((x - 1) / 2) • (collinearFour 2 -ᵥ collinearFour 0) +ᵥ collinearFour 0 := by
@@ -992,7 +997,7 @@ theorem rank_delete_collinearFour_one :
 /-- The pattern `(+, +, -)` on `{1, 3, 4}` belongs to
 `(affinePointComplex collinearFour).delete {1}`. -/
 theorem posPosNeg_mem_delete_collinearFour_one :
-    (fun e : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) ↦ if e.1 = 3 then (-1 : SignType) else 1) ∈
+    (fun e : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) ↦ if e.val = 3 then (-1 : SignType) else 1) ∈
       (affinePointComplex collinearFour).delete ({(1 : Fin 4)} : Set (Fin 4)) := by
   refine ⟨fun x ↦ SignType.sign ((-LinearMap.id : ℝ →ₗ[ℝ] ℝ) (collinearFour x) - (-7 / 2)),
     ⟨-LinearMap.id, -7 / 2, fun _ ↦ rfl⟩, ?_⟩
@@ -1019,7 +1024,7 @@ private lemma collinearFour_contract_one_alpha {X : Fin 4 → SignType} {f : ℝ
 /-- The pattern `(+, +, -)` on `{1, 3, 4}` does not belong to
 `(affinePointComplex collinearFour).contract {1}`. -/
 theorem posPosNeg_notMem_contract_collinearFour_one :
-    (fun e : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) ↦ if e.1 = 3 then (-1 : SignType) else 1) ∉
+    (fun e : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) ↦ if e.val = 3 then (-1 : SignType) else 1) ∉
       (affinePointComplex collinearFour).contract ({(1 : Fin 4)} : Set (Fin 4)) := by
   rintro ⟨X, ⟨f, α, hX⟩, hzero, hY⟩
   have hα := collinearFour_contract_one_alpha hX hzero
@@ -1047,8 +1052,8 @@ theorem mem_contract_collinearFour_one_iff
     (Y : ↥(({(1 : Fin 4)} : Set (Fin 4))ᶜ) → SignType) :
     Y ∈ (affinePointComplex collinearFour).contract ({(1 : Fin 4)} : Set (Fin 4)) ↔
       Y = 0 ∨
-        Y = (fun e ↦ if e.1 = 0 then -1 else 1) ∨
-        Y = (fun e ↦ if e.1 = 0 then 1 else -1) := by
+        Y = (fun e ↦ if e.val = 0 then -1 else 1) ∨
+        Y = (fun e ↦ if e.val = 0 then 1 else -1) := by
   constructor
   · rintro ⟨X, ⟨f, α, hX⟩, hzero, hY⟩
     have hα := collinearFour_contract_one_alpha hX hzero
@@ -1124,16 +1129,16 @@ theorem rank_contract_collinearFour_one :
       intro Z
       have he0mem : e0 ∈ ({e0} : Finset _) := Finset.mem_singleton_self e0
       rcases SignType.trichotomy (Z ⟨e0, he0mem⟩) with h | h | h
-      · refine ⟨fun e ↦ if e.1 = 0 then -1 else 1,
+      · refine ⟨fun e ↦ if e.val = 0 then -1 else 1,
           (mem_contract_collinearFour_one_iff _).mpr (Or.inr (Or.inl rfl)), fun a ↦ ?_⟩
-        have ha : a = ⟨e0, he0mem⟩ := Subtype.ext (Finset.mem_singleton.mp a.2)
+        have ha : a = ⟨e0, he0mem⟩ := Subtype.ext (Finset.mem_singleton.mp a.property)
         rw [ha, h]; rfl
       · refine ⟨0, (mem_contract_collinearFour_one_iff _).mpr (Or.inl rfl), fun a ↦ ?_⟩
-        have ha : a = ⟨e0, he0mem⟩ := Subtype.ext (Finset.mem_singleton.mp a.2)
+        have ha : a = ⟨e0, he0mem⟩ := Subtype.ext (Finset.mem_singleton.mp a.property)
         rw [ha, h]; rfl
-      · refine ⟨fun e ↦ if e.1 = 0 then 1 else -1,
+      · refine ⟨fun e ↦ if e.val = 0 then 1 else -1,
           (mem_contract_collinearFour_one_iff _).mpr (Or.inr (Or.inr rfl)), fun a ↦ ?_⟩
-        have ha : a = ⟨e0, he0mem⟩ := Subtype.ext (Finset.mem_singleton.mp a.2)
+        have ha : a = ⟨e0, he0mem⟩ := Subtype.ext (Finset.mem_singleton.mp a.property)
         rw [ha, h]; rfl
     simpa using card_le_rank_of_shatters hshat
   have h_le1 : ((affinePointComplex collinearFour).contract
@@ -1144,13 +1149,13 @@ theorem rank_contract_collinearFour_one :
     by_contra! hgt
     obtain ⟨a, haA, b, hbA, hab⟩ := Finset.one_lt_card.mp hgt
     rw [shatters_iff] at hAshat
-    obtain ⟨Y, hY, hYab⟩ := hAshat (fun x : A ↦ if x.1 = a then 1 else 0)
+    obtain ⟨Y, hY, hYab⟩ := hAshat (fun x : A ↦ if x.val = a then 1 else 0)
     have hYa : Y a = 1 := by simpa using hYab ⟨a, haA⟩
     have hYb : Y b = 0 := by simpa [hab.symm] using hYab ⟨b, hbA⟩
     rcases (mem_contract_collinearFour_one_iff Y).mp hY with rfl | rfl | rfl
     · simp at hYa
-    · by_cases hb0 : b.1 = 0 <;> simp [hb0] at hYb
-    · by_cases hb0 : b.1 = 0 <;> simp [hb0] at hYb
+    · by_cases hb0 : b.val = 0 <;> simp [hb0] at hYb
+    · by_cases hb0 : b.val = 0 <;> simp [hb0] at hYb
   exact le_antisymm h_le1 h1_le
 
 /-- `allPos (Fin 4)` is a tope of `affinePointComplex collinearFour`. -/

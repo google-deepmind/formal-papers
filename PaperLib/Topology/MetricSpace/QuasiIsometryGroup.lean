@@ -44,6 +44,11 @@ on $\mathbb{R}$ and $\mathbb{Z}$ (including $\mathrm{QI}(\mathbb{Z}) \simeq^*
   `Metric.QuasiIsometryGroup.realScaleTwo`, `Metric.QuasiIsometryGroup.realNeg`,
   `Metric.QuasiIsometryGroup.nontrivial_real`,
   `Metric.QuasiIsometryGroup.intMulEquivReal`: concrete trivial and nontrivial witnesses.
+
+## References
+
+* Shengkui Ye, Yanxin Zhao, *The group of quasi-isometries of the real line cannot act
+  effectively on the line*, arXiv:2202.04911 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -613,7 +618,7 @@ theorem subsingleton_Icc_zero_one : Subsingleton (QuasiIsometryGroup (Icc (0 : �
   have : BoundedSpace (Icc (0 : ℝ) 1) :=
     boundedSpace_iff.mpr ⟨1, fun a b ↦ by
       rw [Subtype.dist_eq]
-      simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.2 b.2⟩
+      simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.property b.property⟩
   exact subsingleton_of_boundedSpace
 
 /-- Every translation $x \mapsto x + a$ of $\mathbb{R}$ represents the identity in

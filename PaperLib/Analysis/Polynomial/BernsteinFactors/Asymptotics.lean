@@ -39,6 +39,11 @@ sharpness counterexamples:
   `Polynomial.tendsto_circleSupNorm_derivative_div_bernsteinSharpnessTrinomial`,
   `Polynomial.tendsto_div_integral_norm_derivative_sq_bernsteinSharpnessTrinomial`,
   `Polynomial.not_isUltraflat_sum_X_pow`, `Polynomial.circleSupNorm_derivative_div_sum_X_pow`.
+
+## References
+
+* Tamás Erdélyi, *The sequence of partial sums of a unimodular power series is not ultraflat*,
+  arXiv:2504.19336 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

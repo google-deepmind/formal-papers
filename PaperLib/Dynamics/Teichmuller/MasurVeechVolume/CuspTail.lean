@@ -182,7 +182,7 @@ theorem det_fderiv_torusModularRealChart (x : Fin 4 → ℝ) :
     (fderiv ℝ torusModularRealChart x).det = (x 0) ^ 3 := by
   rw [(hasFDerivAt_torusModularRealChart x).fderiv, ContinuousLinearMap.det]
   change (Matrix.toLin' (torusModularJacobianMatrix x)).det = (x 0) ^ 3
-  rw [LinearMap.det_toLin', det_torusModularJacobianMatrix]
+  rw [Matrix.toLin'_apply', Matrix.det_mulVecLin, det_torusModularJacobianMatrix]
 
 /-- Upper half-plane plus positive real ray `{w : ℂ | 0 < w.im ∨ (w.im = 0 ∧ 0 < w.re)}`,
 the canonical `±1`-fundamental domain for the first torus period `z₁ ∈ ℂ \ {0}`. -/

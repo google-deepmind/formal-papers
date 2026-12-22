@@ -49,6 +49,11 @@ all proved under standard Lean axioms.
   ($|P| = 2n$, $E_2(P) \ge 4n^4$) refuting the naive energy bound for $m \ge 4$, together with the
   collinear refutation for $m = 1$ and the planar equilateral benchmark
   `EuclideanGeometry.exists_equilateral_finset_distanceEnergy`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

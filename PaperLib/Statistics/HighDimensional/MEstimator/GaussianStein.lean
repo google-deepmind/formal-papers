@@ -15,8 +15,11 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
 import TauCeti.Probability.Concentration.Poincare.Lipschitz
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.L2
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 
@@ -46,6 +49,11 @@ This file proves:
 * `ProbabilityTheory.sum_sqrt_le_sqrt_card_mul_sum`
 * `PaperLib.Statistics.HighDimensional.MEstimator.memLp_eval_pi_gaussianReal`
 * `ProbabilityTheory.integral_eval_mul_eq_integral_fderiv_pi_gaussianReal`
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,12 @@ regularity analysis:
 - `LaplaceTransform.laplaceTransform_deriv_eq`,
   `LaplaceTransform.laplaceTransform_deriv_eq_of_zero`,
   `LaplaceTransform.laplaceTransform_second_deriv_eq_of_zero`
+
+## References
+
+* Deeksha Tomer, Bankim Chandra Mandal, *Dirichlet-Neumann and Neumann-Neumann Waveform
+  Relaxation Methods for PDEs with Time Delay*, arXiv:2408.11171 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

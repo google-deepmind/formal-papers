@@ -58,7 +58,7 @@ theorem IsConvexThreePolytope.isCompact {P : Set (EuclideanSpace ℝ (Fin 3))}
 /-- Every convex $3$-polytope is nonempty. -/
 theorem IsConvexThreePolytope.nonempty {P : Set (EuclideanSpace ℝ (Fin 3))}
     (hP : IsConvexThreePolytope P) : P.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   rintro rfl
   rcases hP with ⟨_, _, hdim⟩
   rw [vectorSpan_empty, finrank_bot] at hdim
@@ -184,7 +184,7 @@ graph on the $0$-faces `{v // IsPolytopeZeroFace P v}` in which two $0$-faces ar
 only if they span a $1$-face `IsPolytopeOneFace P u.1 v.1`. -/
 def polytopeOneSkeleton (P : Set (EuclideanSpace ℝ (Fin 3))) :
     SimpleGraph {v : EuclideanSpace ℝ (Fin 3) // IsPolytopeZeroFace P v} where
-  Adj u v := IsPolytopeOneFace P u.1 v.1
+  Adj u v := IsPolytopeOneFace P u.val v.val
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.ne rfl⟩
 
@@ -193,13 +193,13 @@ theorem polytopeOneSkeleton_def (P : Set (EuclideanSpace ℝ (Fin 3))) :
     polytopeOneSkeleton P =
       SimpleGraph.mk
         (fun u v : {v : EuclideanSpace ℝ (Fin 3) // IsPolytopeZeroFace P v} ↦
-          IsPolytopeOneFace P u.1 v.1)
+          IsPolytopeOneFace P u.val v.val)
         ⟨fun _ _ h ↦ h.symm⟩ ⟨fun _ h ↦ h.ne rfl⟩ := rfl
 
 @[simp, grind =]
 theorem polytopeOneSkeleton_adj {P : Set (EuclideanSpace ℝ (Fin 3))}
     {u v : {v : EuclideanSpace ℝ (Fin 3) // IsPolytopeZeroFace P v}} :
-    (polytopeOneSkeleton P).Adj u v ↔ IsPolytopeOneFace P u.1 v.1 := Iff.rfl
+    (polytopeOneSkeleton P).Adj u v ↔ IsPolytopeOneFace P u.val v.val := Iff.rfl
 
 /-- For every convex $3$-polytope `P`, a point is a supporting-hyperplane $0$-face if and only if
 it is an extreme point of `P`. -/

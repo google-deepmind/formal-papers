@@ -373,7 +373,7 @@ theorem span_pow_image_Iio_subalgebra_of_X_pow_mem
   | zero => exact Submodule.zero_mem _
   | add x y _ _ hx hy => exact Submodule.add_mem _ hx hy
   | smul r x _ hx =>
-    exact Submodule.smul_mem _ ⟨r.1, expandRange_le_of_X_pow_mem hXk r.2⟩ hx
+    exact Submodule.smul_mem _ ⟨r.val, expandRange_le_of_X_pow_mem hXk r.property⟩ hx
 
 /-- Over any commutative semiring $R$, if $B \le R[X]$ is an $R$-subalgebra containing $X^k$ for
 some $k > 0$, then the finite set of monomial powers $\{1, X, \dots, X^{k-1}\}$ spans $R[X]$ as a
@@ -434,7 +434,7 @@ theorem moduleFinite_subalgebra_of_X_pow_mem [IsNoetherianRing R]
     rcases moduleFinite_expandRange_of_X_pow_mem hk hXk with ⟨⟨s, hs⟩⟩
     refine ⟨s, fun b ↦ ?_⟩
     obtain ⟨g, -, hsum⟩ := Submodule.mem_span_finset.mp (hs ▸ Submodule.mem_top : b ∈ _)
-    choose f hf using fun x : B ↦ mem_expandRange_iff.mp (g x).2
+    choose f hf using fun x : B ↦ mem_expandRange_iff.mp (g x).property
     refine ⟨f, hsum ▸ Finset.sum_congr rfl fun x _ ↦ Subtype.ext ?_⟩
     rw [Submonoid.coe_mul, Algebra.smul_def, Submonoid.coe_mul]
     exact congr_arg (· * (x : R[X])) (hf x)

@@ -32,6 +32,11 @@ lemma used to construct independent uniform random variables on Loeb ultraproduc
 * `UniformHypergraphon.noiseThresh`
 * `UniformHypergraphon.noiseThresh_def`
 * `UniformHypergraphon.exists_good_coloring`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,7 +154,7 @@ lemma hoeffding_fin_coloring {ι : Type*} [Fintype ι] [DecidableEq ι]
           rw [Finset.prod_const, Finset.card_univ]
       _ = (Fintype.card (ι → Fin d → Bool) : ℝ) *
             Real.exp (s ^ 2 * (Fintype.card ι : ℝ)) := by
-          rw [mul_pow, ← hcardFun, ← Real.exp_nat_mul]
+          rw [mul_pow, ← hcardFun, ← Real.exp_natCast_mul]
           congr 2; ring
   let D : (ι → Fin d → Bool) → ℝ :=
     fun χ ↦ (#(A.filter fun u ↦ χ u = v) : ℝ) - p * (#A : ℝ)
@@ -243,10 +248,11 @@ lemma exists_good_coloring {k N d : ℕ} {S : Finset (Fin k)}
     (C : Fin d → Finset (S → Fin N)) :
     ∃ χ : (S → Fin N) → Fin d → Bool,
       ∀ (v : Fin d → Bool) (I : Finset (Fin d))
-        (B : ∀ T : S.ssubsets, Finset (T.1 → Fin N)),
+        (B : ∀ T : S.ssubsets, Finset (T.val → Fin N)),
         let A : Finset (S → Fin N) := Finset.univ.filter fun u ↦
           (∀ T : S.ssubsets,
-            (fun i : T.1 ↦ u ⟨i.1, (Finset.mem_ssubsets.mp T.2).subset i.2⟩) ∈ B T) ∧
+            (fun i : T.val ↦ u ⟨i.val,
+              (Finset.mem_ssubsets.mp T.property).subset i.property⟩) ∈ B T) ∧
           (∀ j ∈ I, u ∈ C j)
         |(#(A.filter fun u ↦ χ u = v) : ℝ) - (2⁻¹ : ℝ) ^ d * (#A : ℝ)| <
           (1 / (((d : ℝ) + 1) * (2 : ℝ) ^ d)) * (N : ℝ) ^ #S := by
@@ -262,10 +268,11 @@ lemma exists_good_coloring {k N d : ℕ} {S : Finset (Fin k)}
     have h1 : (1 : ℝ) ≤ (d : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) d]
     have h2 : (1 : ℝ) ≤ (2 : ℝ) ^ d := one_le_pow₀ (by norm_num)
     nlinarith
-  let Param := (Fin d → Bool) × Finset (Fin d) × ((T : S.ssubsets) → Finset (T.1 → Fin N))
+  let Param := (Fin d → Bool) × Finset (Fin d) × ((T : S.ssubsets) → Finset (T.val → Fin N))
   let testSet : Param → Finset ι := fun p ↦ Finset.univ.filter fun u ↦
     (∀ T : S.ssubsets,
-      (fun i : T.1 ↦ u ⟨i.1, (Finset.mem_ssubsets.mp T.2).subset i.2⟩) ∈ p.2.2 T) ∧
+      (fun i : T.val ↦ u ⟨i.val,
+        (Finset.mem_ssubsets.mp T.property).subset i.property⟩) ∈ p.2.2 T) ∧
     (∀ j ∈ p.2.1, u ∈ C j)
   let bad : Param → Finset (ι → Fin d → Bool) := fun p ↦
     Finset.univ.filter fun χ ↦
@@ -276,17 +283,17 @@ lemma exists_good_coloring {k N d : ℕ} {S : Finset (Fin k)}
       rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
     have h2 : Fintype.card (Finset (Fin d)) = 2 ^ d := by
       rw [Fintype.card_finset, Fintype.card_fin]
-    have h3 : Fintype.card ((T : S.ssubsets) → Finset (T.1 → Fin N)) ≤
+    have h3 : Fintype.card ((T : S.ssubsets) → Finset (T.val → Fin N)) ≤
         2 ^ (2 ^ #S * N ^ (#S - 1)) := by
       rw [Fintype.card_pi]
-      have hfac : ∀ T : S.ssubsets, Fintype.card (Finset (T.1 → Fin N)) = 2 ^ (N ^ #T.1) := by
+      have hfac : ∀ T : S.ssubsets, Fintype.card (Finset (T.val → Fin N)) = 2 ^ (N ^ #T.val) := by
         intro T
         rw [Fintype.card_finset, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
       simp_rw [hfac, Finset.prod_pow_eq_pow_sum]
       refine Nat.pow_le_pow_right (by decide) ?_
-      have hsum_le : ∑ T : S.ssubsets, N ^ #T.1 ≤ ∑ _T : S.ssubsets, N ^ (#S - 1) := by
+      have hsum_le : ∑ T : S.ssubsets, N ^ #T.val ≤ ∑ _T : S.ssubsets, N ^ (#S - 1) := by
         refine Finset.sum_le_sum fun T _ ↦ Nat.pow_le_pow_right hN ?_
-        have hlt : #T.1 < #S := Finset.card_lt_card (Finset.mem_ssubsets.mp T.2)
+        have hlt : #T.val < #S := Finset.card_lt_card (Finset.mem_ssubsets.mp T.property)
         omega
       refine hsum_le.trans ?_
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
@@ -296,7 +303,7 @@ lemma exists_good_coloring {k N d : ℕ} {S : Finset (Fin k)}
       exact (Finset.card_le_card hsub).trans_eq (Finset.card_powerset S)
     calc Fintype.card Param
         = Fintype.card (Fin d → Bool) * Fintype.card (Finset (Fin d)) *
-            Fintype.card ((T : S.ssubsets) → Finset (T.1 → Fin N)) := by
+            Fintype.card ((T : S.ssubsets) → Finset (T.val → Fin N)) := by
           dsimp only [Param]
           rw [Fintype.card_prod, Fintype.card_prod, mul_assoc]
       _ ≤ 2 ^ d * 2 ^ d * 2 ^ (2 ^ #S * N ^ (#S - 1)) := by
@@ -309,7 +316,7 @@ lemma exists_good_coloring {k N d : ℕ} {S : Finset (Fin k)}
     have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have hpow_exp : ∀ m : ℕ, (2 : ℝ) ^ m ≤ Real.exp (m : ℝ) := fun m ↦ by
       calc (2 : ℝ) ^ m ≤ (Real.exp 1) ^ m := pow_le_pow_left₀ (by norm_num) h2e m
-        _ = Real.exp ((m : ℝ) * 1) := (Real.exp_nat_mul 1 m).symm
+        _ = Real.exp ((m : ℝ) * 1) := (Real.exp_natCast_mul m 1).symm
         _ = Real.exp (m : ℝ) := by rw [mul_one]
     have hP_exp : 2 * (Fintype.card Param : ℝ) ≤
         Real.exp ((1 + 2 * d + 2 ^ #S * N ^ (#S - 1) : ℕ) : ℝ) := by

@@ -39,6 +39,11 @@ Sato Grassmannian $\mathrm{Gr}(K)$:
   `LaurentSeries.SatoGrassmannian.isCommensurable`,
   `LaurentSeries.SatoGrassmannian.relDim_cocycle`,
   `LaurentSeries.SatoGrassmannian.relDim_eq_index_sub_index`
+
+## References
+
+* Alexander Alexandrov, *On W-operators and superintegrability for dessins d'enfant*,
+  arXiv:2212.10952 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ private lemma quotient_comap_inclusion_injective {W₁ W₂ N : Submodule K K⸨
         fun _ hx ↦ hx) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro q hq; obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  change (Submodule.Quotient.mk ⟨x.1, hW x.2⟩ : W₂ ⧸ N.comap W₂.subtype) = 0 at hq
+  change (Submodule.Quotient.mk ⟨x.val, hW x.property⟩ : W₂ ⧸ N.comap W₂.subtype) = 0 at hq
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at hq
   exact (Submodule.Quotient.mk_eq_zero _).mpr hq
 
@@ -84,15 +89,15 @@ private lemma ker_factor_comap_eq_range_mapQ {W M N : Submodule K K⸨X⸩}
   simp only [LinearMap.mem_ker, LinearMap.mem_range]
   change (Submodule.Quotient.mk x : W ⧸ M.comap W.subtype) = 0 ↔ _
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
-  refine ⟨fun hx ↦ ⟨Submodule.Quotient.mk ⟨x.1, hx⟩, rfl⟩, fun ⟨z, hz⟩ ↦ ?_⟩
+  refine ⟨fun hx ↦ ⟨Submodule.Quotient.mk ⟨x.val, hx⟩, rfl⟩, fun ⟨z, hz⟩ ↦ ?_⟩
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  change (Submodule.Quotient.mk ⟨y.1, hMW y.2⟩ : W ⧸ N.comap W.subtype) =
+  change (Submodule.Quotient.mk ⟨y.val, hMW y.property⟩ : W ⧸ N.comap W.subtype) =
       Submodule.Quotient.mk x at hz
   rw [Submodule.Quotient.eq, Submodule.mem_comap] at hz
-  have hsub : y.1 - x.1 ∈ M := hNM hz
-  change x.1 ∈ M
-  rw [show x.1 = y.1 - (y.1 - x.1) from (sub_sub_cancel y.1 x.1).symm]
-  exact M.sub_mem y.2 hsub
+  have hsub : y.val - x.val ∈ M := hNM hz
+  change x.val ∈ M
+  rw [show x.val = y.val - (y.val - x.val) from (sub_sub_cancel y.val x.val).symm]
+  exact M.sub_mem y.property hsub
 
 private lemma finrank_quotient_comap_add {W M N : Submodule K K⸨X⸩}
     (hNM : N ≤ M) (hMW : M ≤ W) (hfin : FiniteDimensional K (W ⧸ N.comap W.subtype)) :
@@ -435,7 +440,7 @@ private lemma exists_lattice_ge_of_finiteDimensional {W : Submodule K K⸨X⸩} 
   let Q := W ⧸ N
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := K) (M := Q)
   choose rep hrep using fun q : Q ↦ Submodule.Quotient.mk_surjective N q
-  let t : Finset ℤ := insert 0 (insert b (s.image fun q ↦ (rep q).1.order))
+  let t : Finset ℤ := insert 0 (insert b (s.image fun q ↦ (rep q).val.order))
   have ht_ne : t.Nonempty := Finset.insert_nonempty _ _
   let a : ℤ := t.min' ht_ne
   have ha0 : a ≤ 0 := Finset.min'_le t 0 (Finset.mem_insert_self _ _)
@@ -443,26 +448,26 @@ private lemma exists_lattice_ge_of_finiteDimensional {W : Submodule K K⸨X⸩} 
   refine ⟨a, hab, fun w hw ↦ ?_⟩
   have hmem : N.mkQ ⟨w, hw⟩ ∈ Submodule.span K (s : Set Q) := by rw [hs]; trivial
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp hmem
-  have hdiff : w - ∑ q ∈ s, c q • (rep q).1 ∈ TauCeti.LaurentSeries.lattice K K 0 := by
+  have hdiff : w - ∑ q ∈ s, c q • (rep q).val ∈ TauCeti.LaurentSeries.lattice K K 0 := by
     let u : W := ∑ q ∈ s, c q • rep q
     have hmk : N.mkQ u = N.mkQ ⟨w, hw⟩ := by
       rw [← hc, map_sum]
       exact Finset.sum_congr rfl fun q _ ↦ by rw [map_smul, Submodule.mkQ_apply, hrep q]
     change (Submodule.Quotient.mk u : Q) = Submodule.Quotient.mk ⟨w, hw⟩ at hmk
     rw [Submodule.Quotient.eq, Submodule.mem_comap] at hmk
-    have hu_coe : (u : K⸨X⸩) = ∑ q ∈ s, c q • (rep q).1 := by
+    have hu_coe : (u : K⸨X⸩) = ∑ q ∈ s, c q • (rep q).val := by
       simp only [u, Submodule.coe_sum, Submodule.coe_smul_of_tower]
-    have hneg : (⟨w, hw⟩ - u : W).1 ∈ TauCeti.LaurentSeries.lattice K K 0 := by
+    have hneg : (⟨w, hw⟩ - u : W).val ∈ TauCeti.LaurentSeries.lattice K K 0 := by
       rw [show (⟨w, hw⟩ - u : W) = -(u - ⟨w, hw⟩) by abel]
       exact ((W ⊓ TauCeti.LaurentSeries.lattice K K 0).neg_mem hmk).2
     simpa only [Submodule.coe_sub, hu_coe] using hneg
-  have hsum_mem : ∑ q ∈ s, c q • (rep q).1 ∈ TauCeti.LaurentSeries.lattice K K a := by
+  have hsum_mem : ∑ q ∈ s, c q • (rep q).val ∈ TauCeti.LaurentSeries.lattice K K a := by
     refine Submodule.sum_mem _ fun q hq ↦ Submodule.smul_mem _ _ ?_
-    have haq : a ≤ (rep q).1.order := Finset.min'_le t _
+    have haq : a ≤ (rep q).val.order := Finset.min'_le t _
       (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hq)))
     exact TauCeti.LaurentSeries.mem_lattice_iff.mpr fun n hn ↦
       coeff_eq_zero_of_lt_order (lt_of_lt_of_le hn haq)
-  rw [← sub_add_cancel w (∑ q ∈ s, c q • (rep q).1)]
+  rw [← sub_add_cancel w (∑ q ∈ s, c q • (rep q).val)]
   exact Submodule.add_mem _ (TauCeti.LaurentSeries.lattice_antitone ha0 hdiff) hsum_mem
 
 /-- A $K$-subspace $W \subseteq K((X))$ is a Sato subspace if and only if it contains some lattice

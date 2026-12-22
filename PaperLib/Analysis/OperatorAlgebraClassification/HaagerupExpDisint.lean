@@ -12,7 +12,7 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupModDisint
 This module extends `haagerupDisint` to continuous functional calculus (`unitaryRep`), operator
 exponentials (`NormedSpace.exp`), and the Haagerup generators (`haagerupB`, `haagerupA`,
 `haagerupH`, `haagerupV`) on fibers `fiberSubspace sk x`. It also provides Riemann-sum convergence
-and commutativity results for `haagerupExp` with central projections (`lpDiagConst`).
+and commutativity results for `haagerupExp` with central projections (`lp.ampliation`).
 -/
 
 @[expose] public section
@@ -27,57 +27,57 @@ section HaagerupGenDisint
 variable {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
   [CompleteSpace K] [SeparableSpace K] {N : VonNeumannAlgebra K}
 
-private lemma unitCircle_norm' (z : UnitCircle) : ‖z.1‖ = 1 := by
+private lemma unitCircle_norm' (z : UnitCircle) : ‖z.val‖ = 1 := by
   simp
 
 private noncomputable def cutoffArgCircle (m : ℕ) : C(UnitCircle, ℂ) :=
-  ⟨fun z ↦ ((min (1 : ℝ) (((m : ℝ) + 1) * ‖z.1 - 1‖) : ℝ) : ℂ) *
-      ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ), by
+  ⟨fun z ↦ ((min (1 : ℝ) (((m : ℝ) + 1) * ‖z.val - 1‖) : ℝ) : ℂ) *
+      ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ), by
     rw [continuous_iff_continuousAt]; intro z
-    by_cases hz : z.1 = 1
+    by_cases hz : z.val = 1
     · rw [Metric.continuousAt_iff]; intro ε hε
       refine ⟨ε / (2 * Real.pi * ((m : ℝ) + 1) + 1), by positivity, fun w hw ↦ ?_⟩
       rw [hz, sub_self, norm_zero, mul_zero, min_eq_right zero_le_one, Complex.ofReal_zero,
         zero_mul, dist_zero_right, norm_mul, Complex.norm_real, Complex.norm_real,
         Real.norm_of_nonneg (le_min zero_le_one (by positivity))]
-      have harg_bd : |Real.pi + Complex.arg (-w.1)| ≤ 2 * Real.pi := by
-        have hlo := Complex.neg_pi_lt_arg (-w.1)
-        have hhi := Complex.arg_le_pi (-w.1)
+      have harg_bd : |Real.pi + Complex.arg (-w.val)| ≤ 2 * Real.pi := by
+        have hlo := Complex.neg_pi_lt_arg (-w.val)
+        have hhi := Complex.arg_le_pi (-w.val)
         exact abs_le.mpr ⟨by linarith, by linarith⟩
-      have hdw : ‖w.1 - 1‖ < ε / (2 * Real.pi * ((m : ℝ) + 1) + 1) := by
+      have hdw : ‖w.val - 1‖ < ε / (2 * Real.pi * ((m : ℝ) + 1) + 1) := by
         simpa [Subtype.dist_eq, dist_eq_norm, hz] using hw
-      calc min 1 (((m : ℝ) + 1) * ‖w.1 - 1‖) * |Real.pi + Complex.arg (-w.1)|
-          ≤ (((m : ℝ) + 1) * ‖w.1 - 1‖) * (2 * Real.pi) :=
+      calc min 1 (((m : ℝ) + 1) * ‖w.val - 1‖) * |Real.pi + Complex.arg (-w.val)|
+          ≤ (((m : ℝ) + 1) * ‖w.val - 1‖) * (2 * Real.pi) :=
             mul_le_mul (min_le_right _ _) harg_bd (abs_nonneg _) (by positivity)
-        _ = (2 * Real.pi * ((m : ℝ) + 1)) * ‖w.1 - 1‖ := by ring
-        _ ≤ (2 * Real.pi * ((m : ℝ) + 1) + 1) * ‖w.1 - 1‖ := by
+        _ = (2 * Real.pi * ((m : ℝ) + 1)) * ‖w.val - 1‖ := by ring
+        _ ≤ (2 * Real.pi * ((m : ℝ) + 1) + 1) * ‖w.val - 1‖ := by
             gcongr; linarith
         _ < (2 * Real.pi * ((m : ℝ) + 1) + 1) * (ε / (2 * Real.pi * ((m : ℝ) + 1) + 1)) :=
             mul_lt_mul_of_pos_left hdw (by positivity)
         _ = ε := mul_div_cancel₀ ε (by positivity)
-    · have hslit : -z.1 ∈ Complex.slitPlane := by
+    · have hslit : -z.val ∈ Complex.slitPlane := by
         rw [Complex.mem_slitPlane_iff]
-        by_cases him : (-z.1).im = 0
+        by_cases him : (-z.val).im = 0
         · left
-          have hre_sq : (-z.1).re ^ 2 = 1 := by
+          have hre_sq : (-z.val).re ^ 2 = 1 := by
             have hn := unitCircle_norm' z
             rw [← norm_neg, Complex.norm_def, Real.sqrt_eq_iff_eq_sq (Complex.normSq_nonneg _)
               zero_le_one, one_pow, Complex.normSq_apply, him, mul_zero, add_zero, ← sq] at hn
             exact hn
-          have hre_ne : (-z.1).re ≠ -1 := fun h1 ↦ hz <| by
+          have hre_ne : (-z.val).re ≠ -1 := fun h1 ↦ hz <| by
             apply neg_inj.mp; apply Complex.ext <;> simp [h1, him]
           rcases sq_eq_one_iff.mp hre_sq with h1 | h1
           · linarith
           · exact absurd h1 hre_ne
         · right; exact him
-      have harg : ContinuousAt (fun w : UnitCircle ↦ Complex.arg (-w.1)) z :=
-        (Complex.continuousAt_arg hslit).comp (f := fun w : UnitCircle ↦ -w.1)
-          (continuous_neg.comp continuous_subtype_val).continuousAt
+      have harg : ContinuousAt (fun w : UnitCircle ↦ Complex.arg (-w.val)) z :=
+        (Complex.continuousAt_arg hslit).comp (f := fun w : UnitCircle ↦ -w.val)
+          (continuous_neg.comp continuous_subtypeVal).continuousAt
       have hamp : Continuous (fun w : UnitCircle ↦
-          ((min (1 : ℝ) (((m : ℝ) + 1) * ‖w.1 - 1‖) : ℝ) : ℂ)) :=
+          ((min (1 : ℝ) (((m : ℝ) + 1) * ‖w.val - 1‖) : ℝ) : ℂ)) :=
         Complex.continuous_ofReal.comp
           (continuous_const.min
-            (continuous_const.mul (continuous_subtype_val.sub continuous_const).norm))
+            (continuous_const.mul (continuous_subtypeVal.sub continuous_const).norm))
       exact hamp.continuousAt.mul (Complex.continuous_ofReal.continuousAt.comp
         (continuousAt_const.add harg))⟩
 
@@ -123,10 +123,10 @@ private lemma tendsto_l2_cutoffArgCircle :
       (cutoffArgCircle m).continuous.measurable).norm.pow_const 2).aestronglyMeasurable)
     (integrable_const _)
     (fun m ↦ ae_of_all _ fun z ↦ by
-      have hlo := Complex.neg_pi_lt_arg (-z.1)
-      have hhi := Complex.arg_le_pi (-z.1)
-      have harg_nn : 0 ≤ Real.pi + Complex.arg (-z.1) := by linarith
-      have harg_le : Real.pi + Complex.arg (-z.1) ≤ 2 * Real.pi := by linarith
+      have hlo := Complex.neg_pi_lt_arg (-z.val)
+      have hhi := Complex.arg_le_pi (-z.val)
+      have harg_nn : 0 ≤ Real.pi + Complex.arg (-z.val) := by linarith
+      have harg_le : Real.pi + Complex.arg (-z.val) ≤ 2 * Real.pi := by linarith
       have hc1 : ‖circleArgSym z‖ ≤ 2 * Real.pi := by
         rw [circleArgSym_apply, Complex.norm_real, Real.norm_of_nonneg harg_nn]
         exact harg_le
@@ -141,12 +141,12 @@ private lemma tendsto_l2_cutoffArgCircle :
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       nlinarith [norm_nonneg (circleArgSym z - cutoffArgCircle m z), Real.pi_pos])
     (hae.mono fun z hz ↦ by
-      have hpos : 0 < ‖z.1 - 1‖ :=
+      have hpos : 0 < ‖z.val - 1‖ :=
         norm_pos_iff.mpr (sub_ne_zero.mpr fun h1 ↦ hz (Subtype.ext h1))
-      obtain ⟨N, hN⟩ := exists_nat_gt (‖z.1 - 1‖⁻¹)
+      obtain ⟨N, hN⟩ := exists_nat_gt (‖z.val - 1‖⁻¹)
       refine tendsto_atTop_of_eventually_const (i₀ := N) fun m hm ↦ ?_
-      have hge : 1 ≤ ((m : ℝ) + 1) * ‖z.1 - 1‖ := by
-        have h1 : ‖z.1 - 1‖⁻¹ ≤ (m : ℝ) + 1 := by
+      have hge : 1 ≤ ((m : ℝ) + 1) * ‖z.val - 1‖ := by
+        have h1 : ‖z.val - 1‖⁻¹ ≤ (m : ℝ) + 1 := by
           have : (N : ℝ) ≤ m := Nat.cast_le.mpr hm; linarith
         simpa [inv_mul_cancel₀ hpos.ne'] using mul_le_mul_of_nonneg_right h1 hpos.le
       simp [cutoffArgCircle, circleArgSym_apply, min_eq_left hge])
@@ -174,26 +174,26 @@ private lemma haagerupDisint_unitaryRep_span (sk : CountableSkeleton K N) (n : �
     filter_upwards [haagerupDisint_lpShift sk (k • dyadicUnit n)] with x hx
     rw [hx, unitaryRep_lpShift_zpow]
   have hcomm_uK : ∀ (q : C(UnitCircle, ℂ)) (m : ℕ),
-      unitaryRep uK huK q * lpDiagConst (sk.z m) =
-        lpDiagConst (sk.z m) * unitaryRep uK huK q := by
+      unitaryRep uK huK q * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * unitaryRep uK huK q := by
     intro q m
     let S : Submodule ℂ C(UnitCircle, ℂ) := Submodule.span ℂ (Set.range zpowCircle)
-    have hS : ∀ r ∈ S, unitaryRep uK huK r * lpDiagConst (sk.z m) =
-        lpDiagConst (sk.z m) * unitaryRep uK huK r := fun r hr ↦ by
+    have hS : ∀ r ∈ S, unitaryRep uK huK r * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * unitaryRep uK huK r := fun r hr ↦ by
       refine Submodule.span_induction ?_ (by simp) (fun a b _ _ ha hb ↦ ?_)
         (fun c a _ ha ↦ ?_) hr
       · rintro _ ⟨k, rfl⟩
         rw [unitaryRep_lpShift_zpow]
-        exact (lpShift_commute_lpDiagConst _ _).eq
+        exact (lpShift_commute_ampliation _ _).eq
       · rw [map_add, add_mul, mul_add, ha, hb]
       · rw [map_smul, smul_mul_assoc, mul_smul_comm, ha]
     have hcont : Continuous (unitaryRep uK huK) :=
       AddMonoidHomClass.continuous_of_bound (unitaryRep uK huK) 1 fun r ↦ by
         rw [one_mul]; exact NonUnitalStarAlgHom.norm_apply_le _ r
     have hL : Continuous (fun r : C(UnitCircle, ℂ) ↦
-        unitaryRep uK huK r * lpDiagConst (sk.z m)) := hcont.mul continuous_const
+        unitaryRep uK huK r * lp.ampliation DyadicG 2 (sk.z m)) := hcont.mul continuous_const
     have hR : Continuous (fun r : C(UnitCircle, ℂ) ↦
-        lpDiagConst (sk.z m) * unitaryRep uK huK r) := continuous_const.mul hcont
+        lp.ampliation DyadicG 2 (sk.z m) * unitaryRep uK huK r) := continuous_const.mul hcont
     exact congrFun (hL.ext_on dense_span_zpowCircle hR hS) q
   induction hp using Submodule.span_induction with
   | mem _ hx =>
@@ -216,28 +216,29 @@ private lemma haagerupDisint_unitaryRep_span (sk : CountableSkeleton K N) (n : �
 
 private lemma unitaryRep_lpShift_comm_lpDiagConst (sk : CountableSkeleton K N) (n : ℕ)
     (q : C(UnitCircle, ℂ)) (m : ℕ) :
-    unitaryRep (lpShift (K := K) (dyadicUnit n)) (lpShift_mem_unitary _) q * lpDiagConst (sk.z m) =
-      lpDiagConst (sk.z m) *
+    unitaryRep (lpShift (K := K) (dyadicUnit n)) (lpShift_mem_unitary _) q *
+        lp.ampliation DyadicG 2 (sk.z m) =
+      lp.ampliation DyadicG 2 (sk.z m) *
         unitaryRep (lpShift (K := K) (dyadicUnit n)) (lpShift_mem_unitary _) q := by
   let uK := lpShift (K := K) (dyadicUnit n)
   have huK : uK ∈ unitary (HaagerupSpace K →L[ℂ] HaagerupSpace K) := lpShift_mem_unitary _
   let S : Submodule ℂ C(UnitCircle, ℂ) := Submodule.span ℂ (Set.range zpowCircle)
-  have hS : ∀ r ∈ S, unitaryRep uK huK r * lpDiagConst (sk.z m) =
-      lpDiagConst (sk.z m) * unitaryRep uK huK r := fun r hr ↦ by
+  have hS : ∀ r ∈ S, unitaryRep uK huK r * lp.ampliation DyadicG 2 (sk.z m) =
+      lp.ampliation DyadicG 2 (sk.z m) * unitaryRep uK huK r := fun r hr ↦ by
     refine Submodule.span_induction ?_ (by simp) (fun a b _ _ ha hb ↦ ?_)
       (fun c a _ ha ↦ ?_) hr
     · rintro _ ⟨k, rfl⟩
       rw [unitaryRep_lpShift_zpow]
-      exact (lpShift_commute_lpDiagConst _ _).eq
+      exact (lpShift_commute_ampliation _ _).eq
     · rw [map_add, add_mul, mul_add, ha, hb]
     · rw [map_smul, smul_mul_assoc, mul_smul_comm, ha]
   have hcont : Continuous (unitaryRep uK huK) :=
     AddMonoidHomClass.continuous_of_bound (unitaryRep uK huK) 1 fun r ↦ by
       rw [one_mul]; exact NonUnitalStarAlgHom.norm_apply_le _ r
   have hL : Continuous (fun r : C(UnitCircle, ℂ) ↦
-      unitaryRep uK huK r * lpDiagConst (sk.z m)) := hcont.mul continuous_const
+      unitaryRep uK huK r * lp.ampliation DyadicG 2 (sk.z m)) := hcont.mul continuous_const
   have hR : Continuous (fun r : C(UnitCircle, ℂ) ↦
-      lpDiagConst (sk.z m) * unitaryRep uK huK r) := continuous_const.mul hcont
+      lp.ampliation DyadicG 2 (sk.z m) * unitaryRep uK huK r) := continuous_const.mul hcont
   exact congrFun (hL.ext_on dense_span_zpowCircle hR hS) q
 
 lemma continuous_lpSingle' {E : Type*} [NormedAddCommGroup E]
@@ -412,10 +413,10 @@ lemma haagerupDisint_haagerupB (sk : CountableSkeleton K N) (n : ℕ) :
     refine (NonUnitalStarAlgHom.norm_apply_le (unitaryRep uK huK) _).trans ?_
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun z ↦ ?_
     dsimp only [cutoffArgCircle, ContinuousMap.coe_mk]
-    have hlo := Complex.neg_pi_lt_arg (-z.1)
-    have hhi := Complex.arg_le_pi (-z.1)
-    have harg_nn : 0 ≤ Real.pi + Complex.arg (-z.1) := by linarith
-    have harg_le : Real.pi + Complex.arg (-z.1) ≤ 2 * Real.pi := by linarith
+    have hlo := Complex.neg_pi_lt_arg (-z.val)
+    have hhi := Complex.arg_le_pi (-z.val)
+    have harg_nn : 0 ≤ Real.pi + Complex.arg (-z.val) := by linarith
+    have harg_le : Real.pi + Complex.arg (-z.val) ≤ 2 * Real.pi := by linarith
     rw [norm_mul, Complex.norm_real, Complex.norm_real,
       Real.norm_of_nonneg (le_min zero_le_one (by positivity)), Real.norm_of_nonneg harg_nn]
     exact (mul_le_mul (min_le_left _ _) harg_le harg_nn zero_le_one).trans_eq (one_mul _)
@@ -440,7 +441,7 @@ lemma haagerupDisint_haagerupB (sk : CountableSkeleton K N) (n : ℕ) :
     exact mul_le_mul_of_nonneg_left (hM j) (sq_nonneg _)
   have hsot := ae_haagerupDisint_sot_tendsto sk T (haagerupB (K := K) n)
     (fun j m ↦ unitaryRep_lpShift_comm_lpDiagConst sk n (cutoffArgCircle (M j)) m)
-    (fun m ↦ (haagerupB_comm_lpDiagConst n (sk.z m)).symm)
+    (fun m ↦ (haagerupB_comm_ampliation n (sk.z m)).symm)
     (2 * Real.pi) (by positivity) hT_bd
     (fun _ m ↦ ‖sk.v₀ m‖ ^ 2) (fun _ _ ↦ sq_nonneg _) hfast
   have hrep := ae_all_iff.mpr fun j ↦ haagerupDisint_unitaryRep sk n (cutoffArgCircle (M j))
@@ -492,24 +493,29 @@ lemma haagerupDisint_haagerupA (sk : CountableSkeleton K N) (n : ℕ) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (haagerupA (K := K) n) x = haagerupA (K := fiberSubspace sk x) n := by
   have hsm := haagerupDisint_smul sk (((2 : ℝ) ^ n : ℝ) : ℂ) (haagerupB (K := K) n)
-    (fun m ↦ (haagerupB_comm_lpDiagConst n (sk.z m)).symm)
+    (fun m ↦ (haagerupB_comm_ampliation n (sk.z m)).symm)
   filter_upwards [hsm, haagerupDisint_haagerupB sk n] with x hxsm hxb
   rw [haagerupA_def, hxsm, hxb, haagerupA_def]
 
 lemma haagerupDisint_exp (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA_comm : ∀ m, A * lpDiagConst (sk.z m) = lpDiagConst (sk.z m) * A) :
+    (hA_comm : ∀ m,
+      A * lp.ampliation DyadicG 2 (sk.z m) = lp.ampliation DyadicG 2 (sk.z m) * A) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (NormedSpace.exp A) x =
         NormedSpace.exp (haagerupDisint sk A x) := by
   let S : ℕ → HaagerupSpace K →L[ℂ] HaagerupSpace K := fun M ↦
     ∑ k ∈ Finset.range M, ((Nat.factorial k : ℂ)⁻¹) • (A ^ k)
-  have hpow_comm : ∀ k m, (A ^ k) * lpDiagConst (sk.z m) = lpDiagConst (sk.z m) * (A ^ k) :=
+  have hpow_comm : ∀ k m,
+      (A ^ k) * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * (A ^ k) :=
     fun k m ↦ by
     induction k with
     | zero => simp
     | succ k ih => rw [pow_succ, mul_assoc, hA_comm m, ← mul_assoc, ih, mul_assoc]
-  have hS_comm : ∀ M m, S M * lpDiagConst (sk.z m) = lpDiagConst (sk.z m) * S M := fun M m ↦ by
+  have hS_comm : ∀ M m,
+      S M * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * S M := fun M m ↦ by
     induction M with
     | zero => simp [S]
     | succ M ih =>
@@ -517,17 +523,18 @@ lemma haagerupDisint_exp (sk : CountableSkeleton K N)
           Finset.sum_range_succ _ M,
           add_mul, mul_add, ih, smul_mul_assoc, mul_smul_comm, hpow_comm M m]
   have hexp_comm : ∀ m,
-      NormedSpace.exp A * lpDiagConst (sk.z m) = lpDiagConst (sk.z m) * NormedSpace.exp A :=
+      NormedSpace.exp A * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * NormedSpace.exp A :=
     fun m ↦ by
-    have hL : Tendsto (fun M ↦ S M * lpDiagConst (sk.z m)) atTop
-        (𝓝 (NormedSpace.exp A * lpDiagConst (sk.z m))) := by
+    have hL : Tendsto (fun M ↦ S M * lp.ampliation DyadicG 2 (sk.z m)) atTop
+        (𝓝 (NormedSpace.exp A * lp.ampliation DyadicG 2 (sk.z m))) := by
       have ht : Tendsto S atTop (𝓝 (NormedSpace.exp A)) := by
         rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
         simpa only [NormedSpace.expSeries_apply_eq] using
           (NormedSpace.expSeries_summable (𝕂 := ℂ) A).hasSum.tendsto_sum_nat
       exact ht.mul tendsto_const_nhds
-    have hR : Tendsto (fun M ↦ lpDiagConst (sk.z m) * S M) atTop
-        (𝓝 (lpDiagConst (sk.z m) * NormedSpace.exp A)) := by
+    have hR : Tendsto (fun M ↦ lp.ampliation DyadicG 2 (sk.z m) * S M) atTop
+        (𝓝 (lp.ampliation DyadicG 2 (sk.z m) * NormedSpace.exp A)) := by
       have ht : Tendsto S atTop (𝓝 (NormedSpace.exp A)) := by
         rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
         simpa only [NormedSpace.expSeries_apply_eq] using
@@ -552,8 +559,8 @@ lemma haagerupDisint_exp (sk : CountableSkeleton K N)
         exact ae_of_all _ fun x ↦ haagerupDisint_zero sk x
     | succ M ih =>
         have hterm_comm : ∀ m,
-            (((Nat.factorial M : ℂ)⁻¹) • (A ^ M)) * lpDiagConst (sk.z m) =
-            lpDiagConst (sk.z m) * (((Nat.factorial M : ℂ)⁻¹) • (A ^ M)) := fun m ↦ by
+            (((Nat.factorial M : ℂ)⁻¹) • (A ^ M)) * lp.ampliation DyadicG 2 (sk.z m) =
+            lp.ampliation DyadicG 2 (sk.z m) * (((Nat.factorial M : ℂ)⁻¹) • (A ^ M)) := fun m ↦ by
           rw [smul_mul_assoc, mul_smul_comm, hpow_comm M m]
         filter_upwards [ih, hpow_ae M,
           haagerupDisint_add sk (S M) (((Nat.factorial M : ℂ)⁻¹) • (A ^ M))
@@ -596,9 +603,9 @@ lemma haagerupDisint_haagerupH (sk : CountableSkeleton K N) (n : ℕ) :
       haagerupDisint sk (haagerupH (K := K) n) x = haagerupH (K := fiberSubspace sk x) n := by
   have hexp := haagerupDisint_exp sk (((-(2⁻¹ : ℝ) : ℝ) : ℂ) • haagerupA (K := K) n)
     (fun m ↦ by
-      rw [smul_mul_assoc, mul_smul_comm, (haagerupA_comm_lpDiagConst n (sk.z m)).symm.eq])
+      rw [smul_mul_assoc, mul_smul_comm, (haagerupA_comm_ampliation n (sk.z m)).symm.eq])
   have hsm := haagerupDisint_smul sk (((-(2⁻¹ : ℝ) : ℝ) : ℂ)) (haagerupA (K := K) n)
-    (fun m ↦ (haagerupA_comm_lpDiagConst n (sk.z m)).symm)
+    (fun m ↦ (haagerupA_comm_ampliation n (sk.z m)).symm)
   filter_upwards [hexp, hsm, haagerupDisint_haagerupA sk n] with x hxe hxsm hxa
   rw [haagerupH_def, hxe, hxsm, hxa, haagerupH_def]
 
@@ -617,9 +624,9 @@ lemma ae_disintOp_U_mod_real (sk : CountableSkeleton K N) (Ω : K)
   have hex : ∀ j : ℕ, ∃ q : ℚ, |(q : ℝ) - t| < (1 / 4 : ℝ) ^ j ∧
       ∀ m ≤ j, ‖U_mod (q : ℝ) (sk.v₀ m) - U_mod t (sk.v₀ m)‖ < (1 / 4 : ℝ) ^ j :=
     fun j ↦ by
-    let Φ : ℝ → ℝ × (Fin (j + 1) → K) := fun s ↦ (s, fun m ↦ U_mod s (sk.v₀ m.1))
+    let Φ : ℝ → ℝ × (Fin (j + 1) → K) := fun s ↦ (s, fun m ↦ U_mod s (sk.v₀ m.val))
     have hΦ_cont : Continuous Φ := continuous_id.prodMk
-      (continuous_pi fun m ↦ tomitaDeltaPow_continuous_apply N Ω hΩ_cyc hΩ_sep (sk.v₀ m.1))
+      (continuous_pi fun m ↦ tomitaDeltaPow_continuous_apply N Ω hΩ_cyc hΩ_sep (sk.v₀ m.val))
     have hopen : IsOpen (Φ ⁻¹' Metric.ball (Φ t) ((1 / 4 : ℝ) ^ j)) :=
       Metric.isOpen_ball.preimage hΦ_cont
     have ht_mem : t ∈ Φ ⁻¹' Metric.ball (Φ t) ((1 / 4 : ℝ) ^ j) :=
@@ -676,28 +683,28 @@ lemma haagerupDisint_haagerupV (sk : CountableSkeleton K N) (Ω : K)
   intro H_mod U_mod
   let A_exp : HaagerupSpace K →L[ℂ] HaagerupSpace K :=
     (-Complex.I * (t : ℂ)) • haagerupA (K := K) n
-  have hA_comm : ∀ m, A_exp * lpDiagConst (sk.z m) = lpDiagConst (sk.z m) * A_exp := fun m ↦ by
+  have hA_comm : ∀ m,
+      A_exp * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * A_exp := fun m ↦ by
     dsimp only [A_exp]
-    rw [smul_mul_assoc, mul_smul_comm, (haagerupA_comm_lpDiagConst n (sk.z m)).symm.eq]
+    rw [smul_mul_assoc, mul_smul_comm, (haagerupA_comm_ampliation n (sk.z m)).symm.eq]
   have hU_comm : ∀ m, U_mod t * sk.z m = sk.z m * U_mod t := fun m ↦
     (central_comm_tomitaDeltaPow N Ω hΩ_cyc hΩ_sep (sk.hz_mem m)
       (mem_commutant_iff.mpr fun a ha ↦ (sk.hz_cent m a ha).symm)
       (sk.hz_proj m).isSelfAdjoint t).symm
   have hexp_comm : ∀ m,
-      NormedSpace.exp A_exp * lpDiagConst (sk.z m) =
-        lpDiagConst (sk.z m) * NormedSpace.exp A_exp := fun m ↦
-    (exp_smul_comm (haagerupA_comm_lpDiagConst n (sk.z m)) (-Complex.I * (t : ℂ))).eq.symm
+      NormedSpace.exp A_exp * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * NormedSpace.exp A_exp := fun m ↦
+    (exp_smul_comm (haagerupA_comm_ampliation n (sk.z m)) (-Complex.I * (t : ℂ))).eq.symm
   have hdiag_comm : ∀ m,
-      lpDiagConst (U_mod t) * lpDiagConst (sk.z m) =
-        lpDiagConst (sk.z m) * lpDiagConst (U_mod t) := fun m ↦ by
-    change lpDiagConstHom K (U_mod t) * lpDiagConstHom K (sk.z m) =
-      lpDiagConstHom K (sk.z m) * lpDiagConstHom K (U_mod t)
-    rw [← map_mul, ← map_mul, hU_comm m]
-  have hmul := haagerupDisint_mul sk (NormedSpace.exp A_exp) (lpDiagConst (U_mod t))
+      lp.ampliation DyadicG 2 (U_mod t) * lp.ampliation DyadicG 2 (sk.z m) =
+        lp.ampliation DyadicG 2 (sk.z m) * lp.ampliation DyadicG 2 (U_mod t) := fun m ↦ by
+    rw [← lp.ampliation_mul, ← lp.ampliation_mul, hU_comm m]
+  have hmul := haagerupDisint_mul sk (NormedSpace.exp A_exp) (lp.ampliation DyadicG 2 (U_mod t))
     hexp_comm hdiag_comm
   have hexp := haagerupDisint_exp sk A_exp hA_comm
   have hsm := haagerupDisint_smul sk (-Complex.I * (t : ℂ)) (haagerupA (K := K) n)
-    (fun m ↦ (haagerupA_comm_lpDiagConst n (sk.z m)).symm)
+    (fun m ↦ (haagerupA_comm_ampliation n (sk.z m)).symm)
   filter_upwards [hmul, hexp, hsm, haagerupDisint_haagerupA sk n,
     haagerupDisint_lpDiagConst sk (U_mod t) hU_comm,
     ae_disintOp_U_mod_real sk Ω hΩ_cyc hΩ_sep t]
@@ -815,43 +822,32 @@ lemma riemannSum_tendsto_intervalIntegral {a : ℝ} (ha : 0 < a) {g : ℝ → �
 
 lemma lpDiagConst_cylProj_comm (sk : CountableSkeleton K N)
     {A : HaagerupSpace K →L[ℂ] HaagerupSpace K}
-    (hA : ∀ i, A * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * A) :
+    (hA : ∀ i, A * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * A) :
     ∀ (m : ℕ) (b : Fin m → Bool),
-      A * lpDiagConst (cylProj sk.z m b) = lpDiagConst (cylProj sk.z m b) * A := by
+      A * lp.ampliation DyadicG 2 (cylProj sk.z m b) =
+        lp.ampliation DyadicG 2 (cylProj sk.z m b) * A := by
   intro m
   induction m with
   | zero =>
       intro b
-      rw [cylProj_zero]
-      have h1 : lpDiagConst (1 : K →L[ℂ] K) = 1 := map_one (lpDiagConstHom K)
-      rw [h1, mul_one, one_mul]
+      rw [cylProj_zero, lp.ampliation_one, mul_one, one_mul]
   | succ m ih =>
       intro b
-      rw [← Fin.snoc_init_self b, cylProj_succ]
-      change A * lpDiagConstHom K _ = lpDiagConstHom K _ * A
-      rw [map_mul]
-      change A * (lpDiagConst (cylProj sk.z m (Fin.init b)) *
-        lpDiagConst (if b (Fin.last m) then sk.z m else 1 - sk.z m)) =
-        (lpDiagConst (cylProj sk.z m (Fin.init b)) *
-          lpDiagConst (if b (Fin.last m) then sk.z m else 1 - sk.z m)) * A
-      have hlast : A * lpDiagConst (if b (Fin.last m) then sk.z m else 1 - sk.z m) =
-          lpDiagConst (if b (Fin.last m) then sk.z m else 1 - sk.z m) * A := by
+      rw [← Fin.snoc_init_self b, cylProj_succ, lp.ampliation_mul]
+      have hlast :
+          A * lp.ampliation DyadicG 2 (if b (Fin.last m) then sk.z m else 1 - sk.z m) =
+            lp.ampliation DyadicG 2 (if b (Fin.last m) then sk.z m else 1 - sk.z m) * A := by
         split_ifs
         · exact hA m
-        · have hsub : lpDiagConst (1 - sk.z m) = 1 - lpDiagConst (sk.z m) := by
-            change lpDiagConstHom K (1 - sk.z m) = 1 - lpDiagConstHom K (sk.z m)
-            rw [map_sub, map_one]
-          rw [hsub, mul_sub, sub_mul, mul_one, one_mul, hA m]
+        · rw [map_sub, lp.ampliation_one, mul_sub, sub_mul, mul_one, one_mul, hA m]
       rw [← mul_assoc, ih (Fin.init b), mul_assoc, hlast, ← mul_assoc]
 
 lemma lpDiagConst_cylProj_adjoint (sk : CountableSkeleton K N) (m : ℕ) (b : Fin m → Bool) :
-    ContinuousLinearMap.adjoint (lpDiagConst (cylProj sk.z m b)) =
-      lpDiagConst (cylProj sk.z m b) := by
-  rw [← ContinuousLinearMap.star_eq_adjoint]
-  change star (lpDiagConstHom K (cylProj sk.z m b)) = lpDiagConstHom K (cylProj sk.z m b)
-  rw [← map_star]
+    ContinuousLinearMap.adjoint (lp.ampliation DyadicG 2 (cylProj sk.z m b)) =
+      lp.ampliation DyadicG 2 (cylProj sk.z m b) := by
+  rw [lp.adjoint_ampliation]
   congr 1
-  rw [ContinuousLinearMap.star_eq_adjoint]
+  rw [← ContinuousLinearMap.star_eq_adjoint]
   exact (cylProj_isStarProjection sk.z sk.hz_proj sk.hz_comm m b).isSelfAdjoint
 
 lemma haagerupExp_comm_lpDiagConst (sk : CountableSkeleton K N)
@@ -862,28 +858,28 @@ lemma haagerupExp_comm_lpDiagConst (sk : CountableSkeleton K N)
     (hU_cont : ∀ v : K, Continuous (fun t : ℝ ↦ U_mod t v))
     (hU_comm : ∀ t i, U_mod t * sk.z i = sk.z i * U_mod t)
     (n : ℕ) (y : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hy_comm : ∀ i, y * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * y) (i : ℕ) :
-    haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n y * lpDiagConst (sk.z i) =
-      lpDiagConst (sk.z i) *
+    (hy_comm : ∀ i, y * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * y)
+    (i : ℕ) :
+    haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n y *
+        lp.ampliation DyadicG 2 (sk.z i) =
+      lp.ampliation DyadicG 2 (sk.z i) *
         haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n y := by
   have hV_comm : ∀ t,
-      haagerupV U_mod n t * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * haagerupV U_mod n t :=
+      haagerupV U_mod n t * lp.ampliation DyadicG 2 (sk.z i) =
+        lp.ampliation DyadicG 2 (sk.z i) * haagerupV U_mod n t :=
     fun t ↦ by
-    have hUdiag : lpDiagConst (U_mod t) * lpDiagConst (sk.z i) =
-        lpDiagConst (sk.z i) * lpDiagConst (U_mod t) := by
-      change lpDiagConstHom K (U_mod t) * lpDiagConstHom K (sk.z i) =
-        lpDiagConstHom K (sk.z i) * lpDiagConstHom K (U_mod t)
-      rw [← map_mul, ← map_mul, hU_comm t i]
+    have hUdiag :
+        lp.ampliation DyadicG 2 (U_mod t) * lp.ampliation DyadicG 2 (sk.z i) =
+          lp.ampliation DyadicG 2 (sk.z i) * lp.ampliation DyadicG 2 (U_mod t) := by
+      rw [← lp.ampliation_mul, ← lp.ampliation_mul, hU_comm t i]
     rw [haagerupV_def, mul_assoc, hUdiag, ← mul_assoc,
-      (exp_smul_comm (haagerupA_comm_lpDiagConst n (sk.z i)) (-Complex.I * (t : ℂ))).eq.symm,
+      (exp_smul_comm (haagerupA_comm_ampliation n (sk.z i)) (-Complex.I * (t : ℂ))).eq.symm,
       mul_assoc]
-  have hz_adj : ContinuousLinearMap.adjoint (lpDiagConst (K := K) (sk.z i)) =
-      lpDiagConst (K := K) (sk.z i) := by
-    rw [← ContinuousLinearMap.star_eq_adjoint]
-    change star (lpDiagConstHom K (sk.z i)) = lpDiagConstHom K (sk.z i)
-    rw [← map_star]
+  have hz_adj : ContinuousLinearMap.adjoint (lp.ampliation DyadicG 2 (sk.z i)) =
+      lp.ampliation DyadicG 2 (sk.z i) := by
+    rw [lp.adjoint_ampliation]
     congr 1
-    rw [ContinuousLinearMap.star_eq_adjoint]
+    rw [← ContinuousLinearMap.star_eq_adjoint]
     exact (sk.hz_proj i).isSelfAdjoint
   ext1 η; apply ext_inner_left ℂ; intro ξ
   rw [mul_apply_eq_comp, mul_apply_eq_comp, haagerupExp_inner]
@@ -892,8 +888,9 @@ lemma haagerupExp_comm_lpDiagConst (sk : CountableSkeleton K N)
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   conv_rhs => rw [← hz_adj, ContinuousLinearMap.adjoint_inner_left]
   simp only [← mul_apply_eq_comp]
-  have hconj : (haagerupV U_mod n t * y * haagerupV U_mod n (-t)) * lpDiagConst (sk.z i) =
-      lpDiagConst (sk.z i) * (haagerupV U_mod n t * y * haagerupV U_mod n (-t)) := by
+  have hconj :
+      (haagerupV U_mod n t * y * haagerupV U_mod n (-t)) * lp.ampliation DyadicG 2 (sk.z i) =
+        lp.ampliation DyadicG 2 (sk.z i) * (haagerupV U_mod n t * y * haagerupV U_mod n (-t)) := by
     rw [mul_assoc, hV_comm (-t), ← mul_assoc, mul_assoc (haagerupV U_mod n t), hy_comm i,
       ← mul_assoc, ← mul_assoc, hV_comm t, mul_assoc]
     simp only [mul_assoc]

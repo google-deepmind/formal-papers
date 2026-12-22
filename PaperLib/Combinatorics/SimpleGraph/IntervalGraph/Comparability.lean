@@ -65,6 +65,11 @@ and `(pathGraph 4)ᶜ`).
 - **Concrete witnesses**: `PaperLib.Combinatorics.IntervalGraph.isComparabilityGraph_pathGraph`,
   `PaperLib.Combinatorics.IntervalGraph.isComparabilityGraph_compl_pathGraph_four`,
   `PaperLib.Combinatorics.IntervalGraph.not_nonempty_cycleGraph_four_embedding_pathGraph_four`.
+
+## References
+
+* Rain Jiang, Kai Jiang, Minghui Jiang, *Partitioning an interval graph into subgraphs with
+  small claws*, arXiv:2109.11498 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -743,7 +748,7 @@ theorem nonempty_cycleGraph_four_embedding_iff {V : Type*} (G : SimpleGraph V) :
       mt f.map_adj_iff.mp (by decide), mt f.map_adj_iff.mp (by decide)⟩
   · rintro ⟨a, b, c, d, hac, hbd, hab, hbc, hcd, hda, hnac, hnbd⟩
     let f : Fin 4 → V := fun i ↦
-      if i.1 = 0 then a else if i.1 = 1 then b else if i.1 = 2 then c else d
+      if i.val = 0 then a else if i.val = 1 then b else if i.val = 2 then c else d
     have hinj : Function.Injective f := by
       intro i j hij
       fin_cases i <;> fin_cases j <;> simp only [f, ↓reduceIte] at hij
@@ -837,7 +842,7 @@ theorem fishburnLeft_eq_card {n : ℕ} (F : Fin n → Fin n → Bool) (x : Fin n
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [hmap, List.filter_map, List.length_map]
   congr 1
-  exact List.filter_congr fun u _ ↦ by simp [u.2]
+  exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 /-- Canonical Fishburn right endpoint of `x : Fin n` relative to `F : Fin n → Fin n → Bool`: the
 number of `t ∈ {0, ..., n}` strictly below `fishburnLeft F y` for all successors `y` (`F x y`). -/
@@ -906,8 +911,8 @@ private lemma lt_fishburnRight_iff {n : ℕ} (F : Fin n → Fin n → Bool) (x :
   simp only [P, List.all_eq_true, List.mem_range]
   constructor
   · intro h y hxy
-    have hy := h y.1 y.2
-    simp only [y.2, ↓reduceDIte, Fin.eta, Bool.or_eq_true, Bool.not_eq_true',
+    have hy := h y.val y.isLt
+    simp only [y.isLt, ↓reduceDIte, Fin.eta, Bool.or_eq_true, Bool.not_eq_true',
       decide_eq_true_eq] at hy
     exact hy.resolve_left (fun hf ↦ Bool.false_ne_true (hf.symm.trans hxy))
   · intro h y hy

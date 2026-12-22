@@ -35,6 +35,12 @@ phase-space translations by compactly supported smooth four-fold Hénon layers, 
   smooth four-fold Hénon layers.
 - `Dynamics.exists_henonComp_sub_lt_of_gradient_sub_lt`: uniform perturbation stability of finite
   four-fold Hénon compositions under `C¹`-small gradient perturbations on compact sets.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

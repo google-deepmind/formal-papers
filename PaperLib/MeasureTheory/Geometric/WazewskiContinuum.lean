@@ -23,21 +23,19 @@ Formalization of Ważewski's continuum parametrization theorem on general metric
 curve-length identities, closure-boundary `μH[1]`-nullity for preconnected sets of finite length,
 and planar tripod and hypothesis-sharpness witnesses:
 
-1. **Connected distance and diameter bounds**: `IsPreconnected.dist_le_toReal_hausdorffMeasure`
-   (`\label{prop:wazewski_connected_diam_bounds}`).
-2. **Total variation and trace Hausdorff length**: `Path.hausdorffMeasure_range_le_eVariationOn`
-   (`\label{prop:wazewski_variation_hausdorff_arc}`).
-3. **Ważewski's continuum parametrization** (`\label{lem:wazewski_coarse_surjection}`,
-   `\label{thm:wazewski_parametrization}`).
-4. **Closure-boundary `μH[1]`-nullity** (`\label{thm:wazewski_closure_diff_null}`).
-5. **Planar tripod and sharpness witnesses** (`\label{def:wazewski_planar_tripod}`,
-   `\label{prop:wazewski_tripod_and_sharpness}`).
+1. **Connected distance and diameter bounds**: `IsPreconnected.dist_le_toReal_hausdorffMeasure`.
+2. **Total variation and trace Hausdorff length**: `Path.hausdorffMeasure_range_le_eVariationOn`.
+3. **Ważewski's continuum parametrization**.
+4. **Closure-boundary `μH[1]`-nullity**.
+5. **Planar tripod and sharpness witnesses**.
 
 ## References
 
 - T. Ważewski (1927), *Kontinua prostowalne w związku z funkcjami i odwzorowaniami absolutnie
   ciągłymi*, Dodatek do Rocznika Polskiego Towarzystwa Matematycznego.
 - L. Ambrosio and P. Tilli (2004), *Topics on Analysis in Metric Spaces*, Oxford Univ. Press, Ch. 4.
+* Enrique G Alvarado, Louisa Catalano, Tomás Merchán, Lisa Naples, *Asymptotics of maximum
+  distance minimizers*, arXiv:2309.08055 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +111,7 @@ private lemma path_extend_image_Icc {Y : Type*} [TopologicalSpace Y] {x y : Y} (
     γ.extend '' Icc 0 1 = range γ := by
   ext z; simp only [mem_image, mem_Icc, mem_range]
   exact ⟨by rintro ⟨t, ht, rfl⟩; exact ⟨⟨t, ht⟩, (γ.extend_apply ht).symm⟩,
-    by rintro ⟨t, rfl⟩; exact ⟨t.1, t.2, γ.extend_apply t.2⟩⟩
+    by rintro ⟨t, rfl⟩; exact ⟨t.val, t.property, γ.extend_apply t.property⟩⟩
 
 /-- For injective `γ : Path x y`, `μH[1] (Set.range γ) = eVariationOn γ Set.univ`. -/
 theorem Path.hausdorffMeasure_range_eq_eVariationOn_of_injective {x y : X} {γ : Path x y}
@@ -227,21 +225,22 @@ private lemma exists_r_net_card_le {X : Type*} [MetricSpace X] [MeasurableSpace 
   have hsep_card_le : ∀ S : Finset Γ, (∀ x ∈ S, ∀ y ∈ S, x ≠ y → r ≤ dist x y) →
       (∃ z : Γ, ∀ x ∈ S, r ≤ dist z x) → S.card ≤ ⌊2 * L / r⌋₊ := by
     intro S hsep ⟨z, hz⟩
-    have hball_le : ∀ x ∈ S, ENNReal.ofReal (r / 2) ≤ μH[1] (Γ ∩ ball x.1 (r / 2)) := fun x hx ↦ by
-      have hrz : ENNReal.ofReal (r / 2) ≤ edist x.1 z.1 := by
+    have hball_le : ∀ x ∈ S, ENNReal.ofReal (r / 2) ≤ μH[1] (Γ ∩ ball x.val (r / 2)) :=
+        fun x hx ↦ by
+      have hrz : ENNReal.ofReal (r / 2) ≤ edist x.val z.val := by
         rw [edist_dist]; refine ENNReal.ofReal_le_ofReal ?_
         have hxz := hz x hx; rw [Subtype.dist_eq, dist_comm] at hxz; linarith
       simpa only [Metric.eball_ofReal] using
-        hΓ_conn.isPreconnected.le_hausdorffMeasure_of_le_edist x.2 z.2 hrz
-    have hdisj : (S : Set Γ).PairwiseDisjoint (fun x : Γ ↦ Γ ∩ ball x.1 (r / 2)) :=
+        hΓ_conn.isPreconnected.le_hausdorffMeasure_of_le_edist x.property z.property hrz
+    have hdisj : (S : Set Γ).PairwiseDisjoint (fun x : Γ ↦ Γ ∩ ball x.val (r / 2)) :=
       fun x hx y hy hxy ↦ Disjoint.mono inter_subset_right inter_subset_right
         (Metric.ball_disjoint_ball (by
           have := hsep x hx y hy hxy; rw [Subtype.dist_eq] at this; linarith))
     have hsum : (S.card : ℝ≥0∞) * ENNReal.ofReal (r / 2) ≤ μH[1] Γ := by
       calc (S.card : ℝ≥0∞) * ENNReal.ofReal (r / 2)
           = ∑ _x ∈ S, ENNReal.ofReal (r / 2) := by simp
-        _ ≤ ∑ x ∈ S, μH[1] (Γ ∩ ball x.1 (r / 2)) := Finset.sum_le_sum hball_le
-        _ = μH[1] (⋃ x ∈ S, Γ ∩ ball x.1 (r / 2)) := (measure_biUnion_finset hdisj fun _ _ ↦
+        _ ≤ ∑ x ∈ S, μH[1] (Γ ∩ ball x.val (r / 2)) := Finset.sum_le_sum hball_le
+        _ = μH[1] (⋃ x ∈ S, Γ ∩ ball x.val (r / 2)) := (measure_biUnion_finset hdisj fun _ _ ↦
               hΓ_comp.isClosed.measurableSet.inter measurableSet_ball).symm
         _ ≤ μH[1] Γ := measure_mono (iUnion₂_subset fun _ _ ↦ inter_subset_left)
     have hreal : (S.card : ℝ) * (r / 2) ≤ L :=
@@ -404,11 +403,11 @@ private lemma exists_coarse_lipschitz_surjective {X : Type*} [MetricSpace X] [Me
       min_le_min_right (N k) (Nat.floor_mono (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _)))
     rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr hmono))]
     have hidx_eq : ∀ u : I, idx k u = ⌊(N k : ℝ) * (u : ℝ)⌋₊ := fun u ↦
-      min_eq_left (Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) u.2.2))
+      min_eq_left (Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) u.property.2))
     have ha_gt : (N k : ℝ) * (s : ℝ) < (idx k s : ℝ) + 1 := by
       rw [hidx_eq s]; exact Nat.lt_floor_add_one _
     have hb_le : (idx k t : ℝ) ≤ (N k : ℝ) * (t : ℝ) := by
-      rw [hidx_eq t]; exact Nat.floor_le (mul_nonneg (Nat.cast_nonneg _) t.2.1)
+      rw [hidx_eq t]; exact Nat.floor_le (mul_nonneg (Nat.cast_nonneg _) t.property.1)
     have hsd : dist s t = (t : ℝ) - s := by
       rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm,
         abs_of_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hst))]
@@ -449,11 +448,12 @@ theorem isPathConnected_of_isCompact_isConnected_of_hausdorffMeasure_ne_top
   refine ⟨hΓ_conn.nonempty.some, hΓ_conn.nonempty.some_mem, fun y hy ↦ ?_⟩
   obtain ⟨s, hs⟩ := hf₀_surj ⟨hΓ_conn.nonempty.some, hΓ_conn.nonempty.some_mem⟩
   obtain ⟨t, ht⟩ := hf₀_surj ⟨y, hy⟩; let φ : I → I := fun u ↦ ⟨(s : ℝ) * (1 - u) + (t : ℝ) * u,
-    ⟨by nlinarith [s.2.1, t.2.1, u.2.1, u.2.2], by nlinarith [s.2.2, t.2.2, u.2.1, u.2.2]⟩⟩
+    ⟨by nlinarith [s.property.1, t.property.1, u.property.1, u.property.2], by nlinarith
+        [s.property.2, t.property.2, u.property.1, u.property.2]⟩⟩
   refine ⟨{ toFun := fun u ↦ (f₀ (φ u) : X)
-            continuous_toFun := continuous_subtype_val.comp
+            continuous_toFun := continuous_subtypeVal.comp
               (hf₀_lip.continuous.comp (Continuous.subtype_mk (by fun_prop) _))
-            source' := ?_, target' := ?_ }, fun u ↦ (f₀ (φ u)).2⟩
+            source' := ?_, target' := ?_ }, fun u ↦ (f₀ (φ u)).property⟩
   · rw [show φ 0 = s by ext; simp [φ], hs]
   · rw [show φ 1 = t by ext; simp [φ], ht]
 
@@ -463,7 +463,7 @@ private lemma locallyConnectedSpace_unitInterval : LocallyConnectedSpace I := by
   refine ⟨ball x ε, ball_mem_nhds x hε, ?_, hball⟩; have heq : (ball x ε : Set I) =
       projIcc 0 1 zero_le_one '' (Icc (0 : ℝ) 1 ∩ ball (x : ℝ) ε) := by
     ext y; simp only [mem_ball, Subtype.dist_eq, mem_image, mem_inter_iff]
-    exact ⟨fun hy ↦ ⟨y.1, ⟨y.2, hy⟩, projIcc_of_mem zero_le_one y.2⟩,
+    exact ⟨fun hy ↦ ⟨y.val, ⟨y.property, hy⟩, projIcc_of_mem zero_le_one y.property⟩,
       by rintro ⟨r, ⟨hrI, hrε⟩, rfl⟩; rwa [projIcc_of_mem zero_le_one hrI]⟩
   rw [heq]; exact ((convex_Icc (0 : ℝ) 1).inter (convex_ball (x : ℝ) ε)).isPreconnected.image _
     lipschitzWith_projIcc_zero_one.continuous.continuousOn
@@ -515,7 +515,7 @@ private noncomputable def treeLoopStep {X : Type*} [MetricSpace X] [MeasurableSp
       (fun w ⟨hwT, hwα⟩ ↦ hpref_inter ⟨hα_sub hwα, hwT⟩)
       (by rintro w rfl; exact ⟨hp_mem, α.source_mem_range⟩)
     let s₀ : I := hp_mem.choose; have hs₀ : T.loop s₀ = p := hp_mem.choose_spec
-    have h0s₀ : (0 : I) ≤ s₀ := s₀.2.1; have hs₀1 : s₀ ≤ (1 : I) := s₀.2.2
+    have h0s₀ : (0 : I) ≤ s₀ := s₀.property.1; have hs₀1 : s₀ ≤ (1 : I) := s₀.property.2
     let leftP : Path x₀ (T.loop s₀) := (T.loop.subpath 0 s₀).cast T.loop.source.symm rfl
     let midP : Path (T.loop s₀) (T.loop s₀) := (α.trans α.symm).cast hs₀ hs₀
     let rightP : Path (T.loop s₀) x₀ := (T.loop.subpath s₀ 1).cast rfl T.loop.target.symm
@@ -562,12 +562,12 @@ private noncomputable def treeLoopStep {X : Type*} [MetricSpace X] [MeasurableSp
 
 private lemma exists_tree_loop_seq {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
     {Γ : Set X} (hΓ_comp : IsCompact Γ) (hΓ_conn : IsConnected Γ) (hΓ_fin : μH[1] Γ ≠ ∞) :
-    ∃ (z : ℕ → Γ) (T : ℕ → TreeLoopApprox Γ (z 0).1),
-      DenseRange z ∧ range (T 0).loop = {(z 0).1} ∧
+    ∃ (z : ℕ → Γ) (T : ℕ → TreeLoopApprox Γ (z 0).val),
+      DenseRange z ∧ range (T 0).loop = {(z 0).val} ∧
       (∀ n, range (T n).loop ⊆ range (T (n + 1)).loop) ∧
-      (∀ k n, k ≤ n → (z k).1 ∈ range (T n).loop) ∧
+      (∀ k n, k ≤ n → (z k).val ∈ range (T n).loop) ∧
       (∀ n, range (T (n + 1)).loop = range (T n).loop ∨
-        ∃ (p : X) (α : Path p (z (n + 1)).1), p ≠ (z (n + 1)).1 ∧
+        ∃ (p : X) (α : Path p (z (n + 1)).val), p ≠ (z (n + 1)).val ∧
           Injective α ∧ range α ⊆ Γ ∧ range (T (n + 1)).loop = range (T n).loop ∪ range α) := by
   classical
   have : CompactSpace Γ := isCompact_iff_compactSpace.mp hΓ_comp
@@ -575,23 +575,26 @@ private lemma exists_tree_loop_seq {X : Type*} [MetricSpace X] [MeasurableSpace 
   obtain ⟨z, hz_dense⟩ := TopologicalSpace.exists_dense_seq Γ
   have hΓ_path := isPathConnected_of_isCompact_isConnected_of_hausdorffMeasure_ne_top
     hΓ_comp hΓ_conn hΓ_fin
-  let T₀ : TreeLoopApprox Γ (z 0).1 :=
-    { loop := Path.refl (z 0).1, range_sub := by simp [(z 0).2], var_le := by simp }
-  let T : ℕ → TreeLoopApprox Γ (z 0).1 := fun n ↦
-    Nat.recOn n T₀ (fun m Tm ↦ (treeLoopStep hΓ_path (z 0).2 Tm (z (m + 1)).2).1)
+  let T₀ : TreeLoopApprox Γ (z 0).val :=
+    { loop := Path.refl (z 0).val, range_sub := by simp [(z 0).property], var_le := by simp }
+  let T : ℕ → TreeLoopApprox Γ (z 0).val := fun n ↦
+    Nat.recOn n T₀ (fun m Tm ↦ (treeLoopStep hΓ_path (z 0).property Tm (z (m + 1)).property).val)
   have hmono : ∀ n, range (T n).loop ⊆ range (T (n + 1)).loop := fun n ↦
-    (treeLoopStep hΓ_path (z 0).2 (T n) (z (n + 1)).2).2.1
+    (treeLoopStep hΓ_path (z 0).property (T n) (z (n + 1)).property).property.1
   refine ⟨z, T, hz_dense, by simp [T, T₀], hmono, fun k n hkn ↦ ?_, fun n ↦ ?_⟩
   · induction hkn with
     | refl =>
       cases k with
       | zero => exact (T 0).loop.source_mem_range
-      | succ m => exact (treeLoopStep hΓ_path (z 0).2 (T m) (z (m + 1)).2).2.2.1
+      | succ m =>
+        exact (treeLoopStep hΓ_path (z 0).property (T m) (z (m + 1)).property).property.2.1
     | step _ ih => exact hmono _ ih
-  · by_cases hz_in : (z (n + 1)).1 ∈ range (T n).loop
-    · left; change range (treeLoopStep hΓ_path (z 0).2 (T n) (z (n + 1)).2).1.loop = _
+  · by_cases hz_in : (z (n + 1)).val ∈ range (T n).loop
+    · left; change range (treeLoopStep hΓ_path (z 0).property (T n) (z (n +
+        1)).property).val.loop = _
       simp only [treeLoopStep, hz_in, ↓reduceDIte]
-    · right; exact (treeLoopStep hΓ_path (z 0).2 (T n) (z (n + 1)).2).2.2.2 hz_in
+    · right; exact (treeLoopStep hΓ_path (z 0).property (T n) (z (n +
+        1)).property).property.2.2 hz_in
 
 /-- **Ważewski's Continuum Parametrization Theorem**: every compact connected subset `Γ` of a
 metric Borel space with `μH[1] Γ ≠ ∞` admits a closed Lipschitz curve `γ : ℝ → X` with Lipschitz
@@ -610,7 +613,7 @@ theorem exists_lipschitzWith_surjOn_Icc_of_isCompact_isConnected
     (T n).var_le.trans (by gcongr; exact (T n).range_sub)
   have hbv : ∀ n, BoundedVariationOn (T n).loop univ := fun n ↦
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hΓ_fin) (hvar_le_Γ n)
-  let c : ℕ → Path (z 0).1 (z 0).1 := fun n ↦ (T n).loop.constantSpeed (hbv n)
+  let c : ℕ → Path (z 0).val (z 0).val := fun n ↦ (T n).loop.constantSpeed (hbv n)
   have hc_range : ∀ n, range (c n) = range (T n).loop :=
     fun n ↦ (T n).loop.range_constantSpeed (hbv n)
   let g : ℕ → I → Γ := fun n u ↦ ⟨c n u, (T n).range_sub (hc_range n ▸ mem_range_self u)⟩
@@ -633,7 +636,7 @@ theorem exists_lipschitzWith_surjOn_Icc_of_isCompact_isConnected
     have hdense_sub : range z ⊆ range f_lim := by
       rintro _ ⟨m, rfl⟩; rw [← hcl.closure_eq, Metric.mem_closure_iff]; intro ε hε
       obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hf_unif ε hε); let k := max m N
-      obtain ⟨t, ht⟩ : (z m).1 ∈ range (c (φ k)) := by
+      obtain ⟨t, ht⟩ : (z m).val ∈ range (c (φ k)) := by
         rw [hc_range]; exact hz_mem m (φ k) ((le_max_left m N).trans (hφ_mono.id_le k))
       refine ⟨f_lim t, mem_range_self t, ?_⟩
       simpa only [show g (φ k) t = z m from Subtype.ext ht] using hN k (le_max_right m N) t
@@ -641,20 +644,20 @@ theorem exists_lipschitzWith_surjOn_Icc_of_isCompact_isConnected
     exact hcl.closure_eq ▸ closure_mono hdense_sub (hz_dense.closure_eq ▸ mem_univ y)
   let γ : ℝ → X := ((Subtype.val : Γ → X) ∘ f_lim) ∘ projIcc 0 1 zero_le_one
   refine ⟨γ, by simpa [γ] using
-      ((LipschitzWith.subtype_val Γ).comp hf_lip).comp lipschitzWith_projIcc_zero_one, ?_, ?_, ?_⟩
+      ((LipschitzWith.subtypeVal Γ).comp hf_lip).comp lipschitzWith_projIcc_zero_one, ?_, ?_, ?_⟩
   · have h0 : projIcc (0 : ℝ) 1 zero_le_one 0 = 0 := projIcc_left zero_le_one
     have h1 : projIcc (0 : ℝ) 1 zero_le_one 1 = 1 := projIcc_right zero_le_one
     simp only [γ, comp_apply, h0, h1, hf_end 0 fun n ↦ Subtype.ext (c n).source,
       hf_end 1 fun n ↦ Subtype.ext (c n).target]
   · ext x; simp only [γ, comp_apply, mem_image, mem_Icc]
-    refine ⟨fun ⟨_, _, h⟩ ↦ h ▸ (f_lim _).2, fun hx ↦ ?_⟩; obtain ⟨u, hu⟩ := hf_surj ⟨x, hx⟩
-    exact ⟨u.1, u.2, by rw [projIcc_of_mem zero_le_one u.2, hu]⟩
+    refine ⟨fun ⟨_, _, h⟩ ↦ h ▸ (f_lim _).property, fun hx ↦ ?_⟩; obtain ⟨u, hu⟩ := hf_surj ⟨x, hx⟩
+    exact ⟨u.val, u.property, by rw [projIcc_of_mem zero_le_one u.property, hu]⟩
   · calc eVariationOn γ (Icc 0 1)
         = eVariationOn ((Subtype.val : Γ → X) ∘ f_lim) (projIcc 0 1 zero_le_one '' Icc 0 1) :=
             eVariationOn.comp_eq_of_monotoneOn _ _ ((monotone_projIcc zero_le_one).monotoneOn _)
       _ ≤ eVariationOn ((Subtype.val : Γ → X) ∘ f_lim) univ := eVariationOn.mono _ (subset_univ _)
-      _ ≤ K := (by simpa using (LipschitzWith.subtype_val Γ).comp hf_lip :
-            LipschitzWith K ((Subtype.val : Γ → X) ∘ f_lim)).eVariationOn_unitInterval_le
+      _ ≤ K := by simpa using
+        ((LipschitzWith.subtypeVal Γ).comp hf_lip).lipschitzOnWith.eVariationOn_unitInterval_le
       _ = 2 * μH[1] Γ := by
             simp only [K, ENNReal.coe_mul, ENNReal.coe_ofNat, ENNReal.coe_toNNReal hΓ_fin]
 
@@ -739,7 +742,7 @@ private lemma hausdorffMeasure_closure_diff_eq_zero_of_nullMeasurableSet
       (Or.inl (ENNReal.ofReal_pos.mpr (by positivity)).ne') (Or.inl ENNReal.ofReal_ne_top)]
     rwa [show c₀ * ENNReal.ofReal (2 * r) = ENNReal.ofReal (r / 2) by
       dsimp only [c₀]; rw [← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring]
-  have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div zero_le_one hM_meas hM_fin
+  have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div hM_meas hM_fin
   rw [measure_eq_zero_iff_ae_notMem]; filter_upwards [hae] with x hx ⟨hxcl, hxM⟩
   obtain ⟨r, hr1, hr2⟩ :=
     (((hx hxM).eventually (gt_mem_nhds hc₀_pos)).and (Ioo_mem_nhdsGT (half_pos hd₀))).exists
@@ -808,22 +811,23 @@ private lemma exists_positive_volume_metricDeriv_locus {Y : Type*} [MetricSpace 
         F '' {v : E1 | ¬ MetricDifferentiableAt F v} ∪
         F '' {v : E1 | MetricDifferentiableAt F v ∧ ∃ w ≠ 0, metricDeriv F v w = 0} ∪
         (F ∘ e) '' S_good := by
-      rintro y ⟨⟨t, rfl⟩, hyC⟩; rcases eq_or_lt_of_le (t.2.1 : (0 : ℝ) ≤ t.1) with ht0 | ht0
+      rintro y ⟨⟨t, rfl⟩, hyC⟩; rcases eq_or_lt_of_le (t.property.1 : (0 : ℝ) ≤
+          t.val) with ht0 | ht0
       · rw [show t = (0 : I) from Subtype.ext ht0.symm]
         exact Or.inl (Or.inl (Or.inl (Or.inl (mem_insert (c 0) {c 1}))))
-      rcases eq_or_lt_of_le (t.2.2 : t.1 ≤ 1) with ht1 | ht1
+      rcases eq_or_lt_of_le (t.property.2 : t.val ≤ 1) with ht1 | ht1
       · rw [show t = (1 : I) from Subtype.ext ht1]
         exact Or.inl (Or.inl (Or.inl (Or.inl (mem_insert_of_mem (c 0) rfl))))
-      have hFt : F (e t.1) = c t := by
-        change c (projIcc 0 1 zero_le_one t.1) = c t; rw [projIcc_of_mem zero_le_one t.2]
+      have hFt : F (e t.val) = c t := by
+        change c (projIcc 0 1 zero_le_one t.val) = c t; rw [projIcc_of_mem zero_le_one t.property]
       by_cases hyE : c t ∈ E₁
       · exact Or.inl (Or.inl (Or.inl (Or.inr hyE)))
-      by_cases hmd : MetricDifferentiableAt F (e t.1)
-      · by_cases hker : metricDeriv F (e t.1) (e 1) = 0
-        · refine Or.inl (Or.inr ⟨e t.1, ⟨hmd, e 1, fun he1 ↦ ?_, hker⟩, hFt⟩)
+      by_cases hmd : MetricDifferentiableAt F (e t.val)
+      · by_cases hker : metricDeriv F (e t.val) (e 1) = 0
+        · refine Or.inl (Or.inr ⟨e t.val, ⟨hmd, e 1, fun he1 ↦ ?_, hker⟩, hFt⟩)
           have : (1 : ℝ) = 0 := congrArg coord he1; norm_num at this
-        · exact Or.inr ⟨t.1, ⟨⟨ht0, ht1⟩, hFt ▸ fun h ↦ h.elim hyC hyE, hmd, hker⟩, hFt⟩
-      · exact Or.inl (Or.inl (Or.inr ⟨e t.1, hmd, hFt⟩))
+        · exact Or.inr ⟨t.val, ⟨⟨ht0, ht1⟩, hFt ▸ fun h ↦ h.elim hyC hyE, hmd, hker⟩, hFt⟩
+      · exact Or.inl (Or.inl (Or.inr ⟨e t.val, hmd, hFt⟩))
     refine hpos (nonpos_iff_eq_zero.mp ((measure_mono hcov).trans ?_))
     refine (measure_union_le _ _).trans ?_; rw [h_im_good, add_zero]
     refine (measure_union_le _ _).trans ?_; rw [h_sing, add_zero]
@@ -891,10 +895,11 @@ private lemma exists_cluster_pair_of_countable_intervals {ι : Type*} [Countable
     exact hS₀_pos (nonpos_iff_eq_zero.mp ((measure_mono hcov0).trans
       ((measure_union_le S₁ (S₀ \ S₁)).trans_eq
         (by rw [hcount.measure_zero volume, hdiff0, add_zero]))))
-  let sig : S₁ → Finset ℕ := fun u ↦ (Finset.range u.2.2.choose).filter (fun n ↦ u.1 ∈ s_bc n)
-  have hsig_iff : ∀ (u : S₁) (i : ι), u.1 ∈ J i ↔ enc i ∈ sig u := fun u i ↦ by
+  let sig : S₁ → Finset ℕ :=
+      fun u ↦ (Finset.range u.property.2.choose).filter (fun n ↦ u.val ∈ s_bc n)
+  have hsig_iff : ∀ (u : S₁) (i : ι), u.val ∈ J i ↔ enc i ∈ sig u := fun u i ↦ by
     simp only [sig, Finset.mem_filter, Finset.mem_range, hs_bc_enc]
-    exact ⟨fun huJ ↦ ⟨lt_of_not_ge fun hge ↦ u.2.2.choose_spec (enc i) hge
+    exact ⟨fun huJ ↦ ⟨lt_of_not_ge fun hge ↦ u.property.2.choose_spec (enc i) hge
       (by rwa [hs_bc_enc]), huJ⟩, fun h ↦ h.2⟩
   obtain ⟨F_sig, hSF_uncount⟩ : ∃ F_sig : Finset ℕ,
       ¬ {u ∈ S₀ | ∀ i : ι, u ∈ J i ↔ enc i ∈ F_sig}.Countable := by
@@ -903,15 +908,16 @@ private lemma exists_cluster_pair_of_countable_intervals {ι : Type*} [Countable
     exact mem_iUnion.mpr ⟨sig ⟨u, hu⟩, hu.1, fun i ↦ hsig_iff ⟨u, hu⟩ i⟩
   let F_set : Set ι := {i : ι | enc i ∈ F_sig}
   have hF_fin : F_set.Finite := Finite.of_injective
-    (f := fun i : F_set ↦ (⟨enc i.1, i.2⟩ : F_sig))
+    (f := fun i : F_set ↦ (⟨enc i.val, i.property⟩ : F_sig))
     fun i₁ i₂ h ↦ Subtype.ext (henc_inj (congrArg Subtype.val h))
   let S_F : Set ℝ := {u ∈ S₀ | ∀ i : ι, u ∈ J i ↔ i ∈ F_set}
   obtain ⟨u₁, hu₁_SF, hu₁_acc⟩ : ∃ u₁ ∈ S_F, ∀ ε > 0, ∃ u₂ ∈ S_F, u₂ ≠ u₁ ∧ dist u₂ u₁ < ε := by
     by_contra hno; push Not at hno; have hdisc : ∀ x : S_F, IsOpen ({x} : Set S_F) := fun x ↦ by
-      obtain ⟨r, hr_pos, hr_sub⟩ := hno x.1 x.2
+      obtain ⟨r, hr_pos, hr_sub⟩ := hno x.val x.property
       rw [Metric.isOpen_iff]; intro y hy; rw [mem_singleton_iff.mp hy]
       exact ⟨r, hr_pos, fun z hz ↦ by
-        by_contra hzx; exact (mem_ball.mp hz).not_ge (hr_sub z.1 z.2 (Subtype.coe_ne_coe.mpr hzx))⟩
+        by_contra hzx; exact (mem_ball.mp hz).not_ge (hr_sub z.val z.property
+            (Subtype.coe_ne_coe.mpr hzx))⟩
     exact hSF_uncount (Set.countable_coe_iff.mp (Pairwise.countable_of_isOpen_disjoint
       (fun x y hxy ↦ Set.disjoint_singleton.mpr hxy) hdisc (fun x ↦ ⟨x, rfl⟩)))
   exact ⟨F_set, u₁, hF_fin, hu₁_SF.1, hu₁_SF.2, fun ε hε ↦ by
@@ -965,7 +971,8 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
   have hc_inj : Injective c := by
     have hφ_surj : Surjective (α.normalizedArclength hbv) := fun u ↦ by
       have hu : u ∈ Icc (α.normalizedArclength hbv 0) (α.normalizedArclength hbv 1) := by
-        rw [α.normalizedArclength_zero hbv, α.normalizedArclength_one hbv]; exact ⟨u.2.1, u.2.2⟩
+        rw [α.normalizedArclength_zero hbv, α.normalizedArclength_one hbv]; exact ⟨u.property.1,
+            u.property.2⟩
       obtain ⟨s, -, hs⟩ := intermediate_value_Icc (zero_le_one : (0 : I) ≤ 1)
         (α.continuous_normalizedArclength hbv).continuousOn hu
       exact ⟨s, hs⟩
@@ -1007,7 +1014,7 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
           = ∑' G : Comp, ediam ((Subtype.val : K → Y) '' (G : Set K)) :=
             tsum_congr fun G ↦ (hisom_K.ediam_image (G : Set K)).symm
         _ ≤ ∑' G : Comp, μH[1] ((Subtype.val : K → Y) '' (G : Set K)) := tsum_le_tsum fun G ↦
-            ((hG_pre G).image _ continuous_subtype_val.continuousOn).ediam_le_hausdorffMeasure
+            ((hG_pre G).image _ continuous_subtypeVal.continuousOn).ediam_le_hausdorffMeasure
         _ = μH[1] (⋃ G : Comp, (Subtype.val : K → Y) '' (G : Set K)) :=
             (measure_iUnion hdisjY hGY_meas).symm
         _ ≤ μH[1] K := measure_mono (iUnion_subset fun _ ↦ Subtype.coe_image_subset K _)
@@ -1015,18 +1022,18 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
   let E₁ : Set Y := ⋃ G : Comp, (Subtype.val : K → Y) '' (closure (G : Set K) ∩ A_K)
   have hE₁_null : μH[1] E₁ = 0 := measure_iUnion_null fun G ↦ by
     have hnull := hausdorffMeasure_closure_diff_eq_zero_of_nullMeasurableSet
-      ((hG_pre G).image _ continuous_subtype_val.continuousOn) Subset.rfl
+      ((hG_pre G).image _ continuous_subtypeVal.continuousOn) Subset.rfl
       (hGY_meas G).nullMeasurableSet
       (ne_top_of_le_ne_top hK_fin (measure_mono (Subtype.coe_image_subset K _)))
     refine measure_mono_null ?_ hnull; rintro _ ⟨x, ⟨hx_cl, hx_A⟩, rfl⟩
-    refine ⟨image_closure_subset_closure_image continuous_subtype_val ⟨x, hx_cl, rfl⟩, ?_⟩
+    refine ⟨image_closure_subset_closure_image continuous_subtypeVal ⟨x, hx_cl, rfl⟩, ?_⟩
     rintro ⟨w, hwG, hwx⟩; exact hG_sub G (Subtype.val_injective hwx ▸ hwG) hx_A
   obtain ⟨c₁, δ₁, S₀, hc₁_pos, hδ₁_pos, hS₀_pos, hS₀_Ioo, hS₀_avoid, hS₀_lip⟩ :=
     exists_positive_volume_metricDeriv_locus (α.lipschitzWith_constantSpeed hbv) hE₁_null hpos
   let D_δ : Set (I × I) := {q : I × I | δ₁ ≤ |(q.1 : ℝ) - q.2|}
   have hD_closed : IsClosed D_δ := isClosed_le continuous_const
-    ((continuous_subtype_val.comp continuous_fst).sub
-      (continuous_subtype_val.comp continuous_snd)).abs
+    ((continuous_subtypeVal.comp continuous_fst).sub
+      (continuous_subtypeVal.comp continuous_snd)).abs
   obtain ⟨η₁, hη₁_pos, hη₁_le⟩ : ∃ η₁ > 0, ∀ q ∈ D_δ, η₁ ≤ dist (cK q.1) (cK q.2) := by
     rcases D_δ.eq_empty_or_nonempty with hD_emp | hD_ne
     · exact ⟨1, one_pos, fun _ hq ↦ (hD_emp ▸ hq).elim⟩
@@ -1043,8 +1050,8 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
   let J : Comp → Set ℝ := fun G ↦
     if (P_G G).Nonempty ∧ (Icc (a_G G) (b_G G) ∩ S₀).Nonempty then Icc (a_G G) (b_G G) else ∅
   have hP_comp : ∀ G : Comp, IsCompact (P_G G) := fun G ↦
-    ((isClosed_closure.preimage hcK_cont).isCompact).image continuous_subtype_val
-  have hP_sub : ∀ G : Comp, P_G G ⊆ Icc (0 : ℝ) 1 := by rintro G _ ⟨t, _, rfl⟩; exact t.2
+    ((isClosed_closure.preimage hcK_cont).isCompact).image continuous_subtypeVal
+  have hP_sub : ∀ G : Comp, P_G G ⊆ Icc (0 : ℝ) 1 := by rintro G _ ⟨t, _, rfl⟩; exact t.property
   have hvol_J_le : ∀ G : Comp, volume (J G) ≤ ENNReal.ofReal C_real * ediam (G : Set K) := by
     intro G; dsimp only [J]; split_ifs with hcond
     · rcases hcond with ⟨hP_ne, u_star, ⟨hau, hub⟩, huS₀⟩
@@ -1079,7 +1086,7 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
   let τ_u₁ : I := ⟨u₁, Ioo_subset_Icc_self hu₁_Ioo⟩
   have hc_u₁_not_BF : cK τ_u₁ ∉ B_F := fun hmem ↦ by
     obtain ⟨G, -, hxcl⟩ := mem_iUnion₂.mp hmem; refine hS₀_avoid u₁ hu₁_S₀ (Or.inr ?_)
-    rw [projIcc_of_mem zero_le_one τ_u₁.2]
+    rw [projIcc_of_mem zero_le_one τ_u₁.property]
     exact mem_iUnion.mpr ⟨G, cK τ_u₁, ⟨hxcl, mem_range_self τ_u₁⟩, rfl⟩
   obtain ⟨ε₀, hε₀_pos, hε₀_ball⟩ := Metric.isOpen_iff.mp
     ((hF_fin.isClosed_biUnion fun _ _ ↦ isClosed_closure).isOpen_compl.preimage hcK_cont)
@@ -1111,22 +1118,22 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
       closure (G : Set K) ∩ A_K ⊆ J_K := by
     rintro G ⟨_, hy_cl, s, hs_Ioo, rfl⟩ _ ⟨hz_cl, r, rfl⟩
     have hs_not_BF : cK s ∉ B_F := hε₀_ball (mem_ball.mpr (by
-      rw [Subtype.dist_eq, Real.dist_eq]; exact (ht_Ioo s.1 (Ioo_subset_Icc_self hs_Ioo)).2))
+      rw [Subtype.dist_eq, Real.dist_eq]; exact (ht_Ioo s.val (Ioo_subset_Icc_self hs_Ioo)).2))
     have hG_not_F : G ∉ F_set := fun hmem ↦ hs_not_BF (mem_biUnion hmem hy_cl)
-    have hsP : s.1 ∈ P_G G := ⟨s, hy_cl, rfl⟩; have hrP : r.1 ∈ P_G G := ⟨r, hz_cl, rfl⟩
+    have hsP : s.val ∈ P_G G := ⟨s, hy_cl, rfl⟩; have hrP : r.val ∈ P_G G := ⟨r, hz_cl, rfl⟩
     have hP_lo : BddBelow (P_G G) := ⟨0, fun _ hx ↦ (hP_sub G hx).1⟩
     have hP_hi : BddAbove (P_G G) := ⟨1, fun _ hx ↦ (hP_sub G hx).2⟩
     refine ⟨r, ⟨lt_of_not_ge fun hle ↦ ?_, lt_of_not_ge fun hge ↦ ?_⟩, rfl⟩
     · have ht₁_in : t₁ ∈ Icc (a_G G) (b_G G) := ⟨(csInf_le hP_lo hrP).trans hle,
         (Subtype.coe_lt_coe.mpr hs_Ioo.1).le.trans (le_csSup hP_hi hsP)⟩
       have ht₁_J : t₁ ∈ J G := by
-        dsimp only [J]; rw [ite_eq_left ⟨⟨s.1, hsP⟩, t₁, ht₁_in, ht₁_S₀.1⟩]; exact ht₁_in
+        dsimp only [J]; rw [ite_eq_left ⟨⟨s.val, hsP⟩, t₁, ht₁_in, ht₁_S₀.1⟩]; exact ht₁_in
       exact hG_not_F ((ht₁_S₀.2 G).mp ht₁_J)
     · have ht₂_in : t₂ ∈ Icc (a_G G) (b_G G) :=
         ⟨(csInf_le hP_lo hsP).trans (Subtype.coe_lt_coe.mpr hs_Ioo.2).le,
           (Subtype.coe_le_coe.mpr hge).trans (le_csSup hP_hi hrP)⟩
       have ht₂_J : t₂ ∈ J G := by
-        dsimp only [J]; rw [ite_eq_left ⟨⟨s.1, hsP⟩, t₂, ht₂_in, ht₂_S₀.1⟩]; exact ht₂_in
+        dsimp only [J]; rw [ite_eq_left ⟨⟨s.val, hsP⟩, t₂, ht₂_in, ht₂_S₀.1⟩]; exact ht₂_in
       exact hG_not_F ((ht₂_S₀.2 G).mp ht₂_J)
   let W : Set K := J_K ∪ ⋃ (G : Comp) (_ : (closure (G : Set K) ∩ J_K).Nonempty), (G : Set K)
   let W' : Set K := I_out ∪ ⋃ (G : Comp) (_ : Disjoint (closure (G : Set K)) J_K), (G : Set K)
@@ -1176,16 +1183,16 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
     obtain ⟨U', hU'o, rfl⟩ := isOpen_induced_iff.mp hUo
     obtain ⟨V', hV'o, rfl⟩ := isOpen_induced_iff.mp hVo
     obtain ⟨y, hyC, hyU, hyV⟩ := hC U' V' hU'o hV'o (fun y hy ↦ @hcov ⟨y, subset_closure hy⟩ hy)
-      ⟨u₀.1, hu₀C, hu₀U⟩ ⟨v₀.1, hv₀C, hv₀V⟩
+      ⟨u₀.val, hu₀C, hu₀U⟩ ⟨v₀.val, hv₀C, hv₀V⟩
     exact ⟨⟨y, subset_closure hyC⟩, hyC, hyU, hyV⟩
   have hCK_dense : Dense C_K := fun x ↦ Metric.mem_closure_iff.mpr fun ε hε ↦ by
-    obtain ⟨y, hyC, hxy⟩ := Metric.mem_closure_iff.mp x.2 ε hε
+    obtain ⟨y, hyC, hxy⟩ := Metric.mem_closure_iff.mp x.property ε hε
     exact ⟨⟨y, subset_closure hyC⟩, hyC, hxy⟩
   have hCK_cov : C_K ⊆ W ∪ W' := fun x hxC ↦ by
     have hx_ne₁ : x ≠ cK τ₁ := fun heq ↦ hS₀_avoid t₁ ht₁_S₀.1 (Or.inl (by
-      rw [projIcc_of_mem zero_le_one τ₁.2]; rw [heq] at hxC; exact hxC))
+      rw [projIcc_of_mem zero_le_one τ₁.property]; rw [heq] at hxC; exact hxC))
     have hx_ne₂ : x ≠ cK τ₂ := fun heq ↦ hS₀_avoid t₂ ht₂_S₀.1 (Or.inl (by
-      rw [projIcc_of_mem zero_le_one τ₂.2]; rw [heq] at hxC; exact hxC))
+      rw [projIcc_of_mem zero_le_one τ₂.property]; rw [heq] at hxC; exact hxC))
     by_cases hxA : x ∈ A_K
     · obtain ⟨t, htx⟩ := hxA; subst htx; rcases lt_trichotomy t τ₁ with ht1 | rfl | ht1
       · exact Or.inr (Or.inl ⟨t, Or.inl ht1, rfl⟩)
@@ -1198,7 +1205,9 @@ private lemma hausdorffMeasure_arc_diff_eq_zero {Y : Type*} [MetricSpace Y] [Mea
       · exact Or.inl (Or.inr (mem_iUnion₂.mpr ⟨G, hhit, mem_connectedComponentIn hxA⟩))
       · rw [Set.not_nonempty_iff_eq_empty, ← Set.disjoint_iff_inter_eq_empty] at hhit
         exact Or.inr (Or.inr (mem_iUnion₂.mpr ⟨G, hhit, mem_connectedComponentIn hxA⟩))
-  let τ_mid : I := ⟨(t₁ + t₂) / 2, by linarith [τ₁.2.1, τ₂.2.1], by linarith [τ₁.2.2, τ₂.2.2]⟩
+  let τ_mid : I :=
+      ⟨(t₁ + t₂) / 2, by linarith [τ₁.property.1, τ₂.property.1], by linarith [τ₁.property.2,
+          τ₂.property.2]⟩
   have hW_ne : W.Nonempty := ⟨cK τ_mid, Or.inl ⟨τ_mid,
     ⟨by change t₁ < (t₁ + t₂) / 2; linarith, by change (t₁ + t₂) / 2 < t₂; linarith⟩, rfl⟩⟩
   have hW'_ne : W'.Nonempty := ⟨cK 0, Or.inl ⟨0, Or.inl
@@ -1224,7 +1233,7 @@ private lemma hausdorffMeasure_closure_diff_eq_zero_of_completeSpace
   let T_inf : Set Y := ⋃ n : ℕ, range (T n).loop; have hT_inf_meas : MeasurableSet T_inf :=
     MeasurableSet.iUnion fun n ↦ (isCompact_range (T n).loop.continuous).isClosed.measurableSet
   have hT_inf_pre : IsPreconnected T_inf := isPreconnected_iUnion
-    ⟨(z 0).1, mem_iInter.mpr fun n ↦ (T n).loop.source_mem_range⟩ fun n ↦ by
+    ⟨(z 0).val, mem_iInter.mpr fun n ↦ (T n).loop.source_mem_range⟩ fun n ↦ by
       rw [← image_univ]; exact isPreconnected_univ.image _ (T n).loop.continuous.continuousOn
   have hT_inf_sub : T_inf ⊆ K := iUnion_subset fun n ↦ (T n).range_sub
   have hT_inf_cl : closure T_inf = K := Subset.antisymm
@@ -1232,7 +1241,7 @@ private lemma hausdorffMeasure_closure_diff_eq_zero_of_completeSpace
       Metric.mem_closure_iff.mpr fun ε hε ↦ by
         obtain ⟨_, ⟨m, rfl⟩, hyw⟩ :=
           Metric.mem_closure_iff.mp (hz_dense.closure_eq ▸ mem_univ (⟨y, hy⟩ : K)) ε hε
-        exact ⟨(z m).1, mem_iUnion.mpr ⟨m, hz_mem m m le_rfl⟩, hyw⟩
+        exact ⟨(z m).val, mem_iUnion.mpr ⟨m, hz_mem m m le_rfl⟩, hyw⟩
   have hK_diff_T : μH[1] (K \ T_inf) = 0 := by
     rw [← hT_inf_cl]
     exact hausdorffMeasure_closure_diff_eq_zero_of_nullMeasurableSet hT_inf_pre Subset.rfl
@@ -1449,9 +1458,8 @@ theorem exists_lipschitzWith_six_surjOn_planarTripod :
     exists_lipschitzWith_surjOn_Icc_of_isCompact_isConnected isCompact_planarTripod
       isConnected_planarTripod (by rw [hausdorffMeasure_planarTripod]; exact ENNReal.ofNat_ne_top)
   rw [hausdorffMeasure_planarTripod] at hlip hvar
-  have h6 : (2 : ℝ≥0) * (3 : ℝ≥0∞).toNNReal = 6 := by
-    have : (3 : ℝ≥0∞).toNNReal = 3 := rfl; rw [this]; norm_num
-  rw [h6] at hlip; rw [show (2 : ℝ≥0∞) * 3 = 6 by norm_num] at hvar
+  rw [show (3 : ℝ≥0∞).toNNReal = 3 from rfl] at hlip; norm_num at hlip
+  rw [show (2 : ℝ≥0∞) * 3 = 6 by norm_num] at hvar
   exact ⟨γ, hlip, h01, himg, hvar⟩
 
 /-- Sharpness of connectedness: `{0, 1} ⊆ ℝ` is compact with `μH[1] = 0`, yet disconnected and not
@@ -1487,5 +1495,4 @@ theorem not_exists_continuousOn_surjOn_Ioo_real :
     fun ⟨_, hcont, himg⟩ ↦ hncomp (himg ▸ isCompact_Icc.image_of_continuousOn hcont)⟩
 end Witnesses
 end MeasureTheory
-
 end

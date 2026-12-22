@@ -47,6 +47,11 @@ sampling.
   periodicity preservation and first-difference recovery on sub-threshold increments.
 - `Real.centeredModulo_witness_fold`, `Real.centeredModulo_shift_collision`: concrete folding
   and `2 λ`-shift non-injectivity witnesses under standard Lean axioms.
+
+## References
+
+* Ayush Bhandari, *Back in the US-SR: Unlimited Sampling and Sparse Super-Resolution with its
+  Hardware Validation*, arXiv:2207.13230 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -143,13 +143,13 @@ theorem coeff_seqZeta_nonneg_and_le_pow {c : ℕ → ℚ} {B : ℚ}
 /-- The `(s + 1) × (s + 1)` Hankel matrix of a power series `f` starting at index `m`. -/
 noncomputable def hankelMatrix {R : Type*} [CommRing R] (f : R⟦X⟧) (m s : ℕ) :
     Matrix (Fin (s + 1)) (Fin (s + 1)) R :=
-  Matrix.of fun i j ↦ PowerSeries.coeff (m + i.1 + j.1) f
+  Matrix.of fun i j ↦ PowerSeries.coeff (m + i.val + j.val) f
 
 /-- Entry evaluation of the Hankel matrix `hankelMatrix f m s`. -/
 @[simp, grind =]
 theorem hankelMatrix_apply {R : Type*} [CommRing R] (f : R⟦X⟧) (m s : ℕ)
     (i j : Fin (s + 1)) :
-    (hankelMatrix f m s) i j = PowerSeries.coeff (m + i.1 + j.1) f :=
+    (hankelMatrix f m s) i j = PowerSeries.coeff (m + i.val + j.val) f :=
   rfl
 
 /-- Kronecker's Hankel criterion: if all Hankel determinants `(hankelMatrix f 0 s).det` vanish for
@@ -158,7 +158,7 @@ theorem exists_poly_mul_eq_of_hankelDet_eq_zero {K : Type*} [Field K] (f : K⟦X
     {S : ℕ} (hdet : ∀ s, S ≤ s → (hankelMatrix f 0 s).det = 0) :
     ∃ P Q : Polynomial K, Q.coeff 0 = 1 ∧ Q.toPowerSeries * f = P.toPowerSeries := by
   classical
-  let H (n : ℕ) : Matrix (Fin n) (Fin n) K := of fun i j ↦ coeff (i.1 + j.1) f
+  let H (n : ℕ) : Matrix (Fin n) (Fin n) K := of fun i j ↦ coeff (i.val + j.val) f
   let T := (range (S + 1)).filter fun n ↦ (H n).det ≠ 0
   have hTne : T.Nonempty := ⟨0, by simp [T]⟩
   let r := T.max' hTne
@@ -169,25 +169,26 @@ theorem exists_poly_mul_eq_of_hankelDet_eq_zero {K : Type*} [Field K] (f : K⟦X
     by_cases hs : S ≤ s
     · exact hne (by simpa [H, hankelMatrix] using hdet s hs)
     · have := le_max' T (s + 1) (mem_filter.mpr ⟨mem_range.mpr (by omega), hne⟩); omega
-  let c : Fin r → K := (H r)⁻¹.mulVec fun i ↦ coeff (i.1 + r) f
-  have hc_eq : ∀ i : Fin r, ∑ t : Fin r, coeff (i.1 + t.1) f * c t = coeff (i.1 + r) f := fun i ↦ by
-    have hm : (H r).mulVec c = fun i ↦ coeff (i.1 + r) f := by
+  let c : Fin r → K := (H r)⁻¹.mulVec fun i ↦ coeff (i.val + r) f
+  have hc_eq : ∀ i : Fin r, ∑ t : Fin r, coeff (i.val + t.val) f * c t = coeff (i.val + r) f :=
+      fun i ↦ by
+    have hm : (H r).mulVec c = fun i ↦ coeff (i.val + r) f := by
       simp only [c, mulVec_mulVec, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hr_ne), one_mulVec]
     simpa [H, mulVec, dotProduct] using congrFun hm i
-  let Q : Polynomial K := 1 - ∑ t : Fin r, Polynomial.C (c t) * Polynomial.X ^ (r - t.1)
+  let Q : Polynomial K := 1 - ∑ t : Fin r, Polynomial.C (c t) * Polynomial.X ^ (r - t.val)
   have hQ0 : Q.coeff 0 = 1 := by
-    simp [Q, show ∀ t : Fin r, 0 ≠ r - t.1 from fun t ↦ by omega]
+    simp [Q, show ∀ t : Fin r, 0 ≠ r - t.val from fun t ↦ by omega]
   have hQ_gt : ∀ d, r < d → Q.coeff d = 0 := fun d hd ↦ by
     simp [Q, Polynomial.coeff_one, show d ≠ 0 by omega,
-      show ∀ t : Fin r, d ≠ r - t.1 from fun t ↦ by omega]
+      show ∀ t : Fin r, d ≠ r - t.val from fun t ↦ by omega]
   have hg_lt : ∀ n, n < r → coeff (n + r) (Q.toPowerSeries * f) = 0 := fun n hn ↦ by
-    have hQps : Q.toPowerSeries = 1 - ∑ t : Fin r, C (c t) * X ^ (r - t.1) := by
+    have hQps : Q.toPowerSeries = 1 - ∑ t : Fin r, C (c t) * X ^ (r - t.val) := by
       change Polynomial.coeToPowerSeries.ringHom Q = _
       rw [map_sub, map_one, map_sum]; simp [Polynomial.coeToPowerSeries.ringHom_apply]
     rw [hQps, sub_mul, one_mul, sum_mul, map_sub, map_sum, sub_eq_zero, ← hc_eq ⟨n, hn⟩]
     refine sum_congr rfl fun t _ ↦ ?_
     rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
-    simp [show r - t.1 ≤ n + r by omega, show n + r - (r - t.1) = n + t.1 by omega, mul_comm]
+    simp [show r - t.val ≤ n + r by omega, show n + r - (r - t.val) = n + t.val by omega, mul_comm]
   have hg_zero : ∀ k, coeff (k + r) (Q.toPowerSeries * f) = 0 := fun k ↦ by
     induction k using Nat.strong_induction_on with
     | _ k ih =>
@@ -196,40 +197,41 @@ theorem exists_poly_mul_eq_of_hankelDet_eq_zero {K : Type*} [Field K] (f : K⟦X
       · let m := k + 1 - r
         have hrm : r + m = k + 1 := by omega
         let U : Matrix (Fin (r + m)) (Fin (r + m)) K := of fun l j ↦
-          if j.1 < r then (if l = j then 1 else 0)
-          else if l.1 ≤ j.1 then Q.coeff (j.1 - l.1) else 0
+          if j.val < r then (if l = j then 1 else 0)
+          else if l.val ≤ j.val then Q.coeff (j.val - l.val) else 0
         have hU_det : U.det = 1 := by
           rw [det_of_isUpperTriangular fun l j hlj ↦ by
-            have : j.1 < l.1 := hlj; dsimp only [U, of_apply]
+            have : j.val < l.val := hlj; dsimp only [U, of_apply]
             split_ifs <;> first | rfl | omega]
           exact prod_eq_one fun j _ ↦ by
-            dsimp only [U, of_apply]; by_cases h1 : j.1 < r <;> simp [h1, hQ0]
+            dsimp only [U, of_apply]; by_cases h1 : j.val < r <;> simp [h1, hQ0]
         let M := H (r + m) * U
-        have hM_ge : ∀ i j : Fin (r + m), r ≤ j.1 →
-            M i j = coeff (i.1 + j.1) (Q.toPowerSeries * f) := by
+        have hM_ge : ∀ i j : Fin (r + m), r ≤ j.val →
+            M i j = coeff (i.val + j.val) (Q.toPowerSeries * f) := by
           intro i j hj
           change ∑ l : Fin (r + m), H (r + m) i l * U l j = _
-          simp only [H, U, of_apply, show ¬ j.1 < r by omega, ↓reduceIte]
+          simp only [H, U, of_apply, show ¬ j.val < r by omega, ↓reduceIte]
           rw [Fin.sum_univ_eq_sum_range (fun l ↦
-            coeff (i.1 + l) f * (if l ≤ j.1 then Q.coeff (j.1 - l) else 0)),
-            ← sum_subset (range_mono (by omega : j.1 + 1 ≤ r + m)) (fun l _ hl ↦ by
-              simp [show ¬ l ≤ j.1 by simp at hl; omega]),
+            coeff (i.val + l) f * (if l ≤ j.val then Q.coeff (j.val - l) else 0)),
+            ← sum_subset (range_mono (by omega : j.val + 1 ≤ r + m)) (fun l _ hl ↦ by
+              simp [show ¬ l ≤ j.val by simp at hl; omega]),
             ← sum_range_reflect, coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ
               (fun a b ↦ coeff a Q.toPowerSeries * coeff b f),
-            ← sum_subset (range_mono (by omega : j.1 + 1 ≤ i.1 + j.1 + 1)) (fun d _ hd ↦ by
+            ← sum_subset (range_mono (by omega : j.val + 1 ≤ i.val + j.val + 1)) (fun d _ hd ↦ by
               simp [hQ_gt d (by simp at hd; omega)])]
           refine sum_congr rfl fun d hd ↦ ?_
           simp only [mem_range] at hd
-          simp [show j.1 - d ≤ j.1 by omega, show j.1 - (j.1 - d) = d by omega,
-            show i.1 + (j.1 - d) = i.1 + j.1 - d by omega, mul_comm]
+          simp [show j.val - d ≤ j.val by omega, show j.val - (j.val - d) = d by omega,
+            show i.val + (j.val - d) = i.val + j.val - d by omega, mul_comm]
         let B := M.submatrix finSumFinEquiv finSumFinEquiv
         have hB12 : B.toBlocks₁₂ = 0 := by
           ext i j
           simp only [B, toBlocks₁₂, submatrix_apply, of_apply,
             finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
           rw [hM_ge _ _ (by simp)]
-          simpa [show i.1 + (r + j.1) = i.1 + j.1 + r by omega] using ih (i.1 + j.1) (by omega)
+          simpa [show i.val + (r + j.val) =
+              i.val + j.val + r by omega] using ih (i.val + j.val) (by omega)
         have hB11 : B.toBlocks₁₁ = H r := by
           ext i j
           change ∑ l : Fin (r + m), H (r + m) (Fin.castAdd m i) l * U l (Fin.castAdd m j) = _
@@ -242,19 +244,19 @@ theorem exists_poly_mul_eq_of_hankelDet_eq_zero {K : Type*} [Field K] (f : K⟦X
           rw [← hB11, ← det_fromBlocks_zero₁₂, ← hB12, fromBlocks_toBlocks]
           simpa [B, M, det_mul, hU_det] using hdet_gt (r + m) (by omega)
         have hD_entry : ∀ i j : Fin m,
-            D i j = coeff (r + i.1 + j.1 + r) (Q.toPowerSeries * f) := fun i j ↦ by
+            D i j = coeff (r + i.val + j.val + r) (Q.toPowerSeries * f) := fun i j ↦ by
           simp only [D, B, toBlocks₂₂, submatrix_apply, of_apply, finSumFinEquiv_apply_right]
           rw [hM_ge _ _ (by simp), Fin.val_natAdd, Fin.val_natAdd,
-            show r + i.1 + (r + j.1) = r + i.1 + j.1 + r by omega]
+            show r + i.val + (r + j.val) = r + i.val + j.val + r by omega]
         have hpow : coeff (k + r) (Q.toPowerSeries * f) ^ m = 0 := by
           have h1 : (D.submatrix id Fin.revPerm).det = 0 := by
             rw [det_permute', (mul_eq_zero.mp hB_det).resolve_left hr_ne, mul_zero]
           rw [det_of_isLowerTriangular _ fun i j hij ↦ by
-            have : i.1 < j.1 := hij
+            have : i.val < j.val := hij
             simp only [submatrix_apply, id_eq, Fin.revPerm_apply, hD_entry, Fin.val_rev]
             exact ih _ (by omega)] at h1
           simpa [hD_entry, Fin.val_rev,
-            show ∀ i : Fin m, r + i.1 + (m - (i.1 + 1)) = k from fun i ↦ by omega] using h1
+            show ∀ i : Fin m, r + i.val + (m - (i.val + 1)) = k from fun i ↦ by omega] using h1
         exact eq_zero_of_pow_eq_zero hpow
   refine ⟨trunc r (Q.toPowerSeries * f), Q, hQ0, ?_⟩
   ext d; rw [Polynomial.coeff_coe, coeff_trunc]
@@ -474,7 +476,7 @@ theorem isIntRational_of_entire_quotient (p : ℕ) [hp : Fact p.Prime]
     rw [show (hankelMatrix (f.map (Int.castRingHom ℚ)) 0 s).det = D from
       (RingHom.map_det (Int.castRingHom ℚ) (hankelMatrix f 0 s)).symm, Int.cast_eq_zero]
     by_contra hD_ne
-    let k := ∑ i : Fin (s + 1), i.1
+    let k := ∑ i : Fin (s + 1), i.val
     have hk2 : 2 * k = s * (s + 1) := by
       dsimp only [k]
       rw [two_mul, ← mul_two, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) (s + 1),
@@ -489,9 +491,9 @@ theorem isIntRational_of_entire_quotient (p : ℕ) [hp : Fact p.Prime]
                   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
                 rw [hsign, one_mul]
                 refine (prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ by
-                  simpa [hankelMatrix] using harch ((σ i).1 + i.1)).trans_eq ?_
+                  simpa [hankelMatrix] using harch ((σ i).val + i.val)).trans_eq ?_
                 rw [prod_pow_eq_pow_sum, sum_add_distrib,
-                  Equiv.sum_comp σ (fun i : Fin (s + 1) ↦ i.1), ← two_mul]
+                  Equiv.sum_comp σ (fun i : Fin (s + 1) ↦ i.val), ← two_mul]
         _ ≤ (s + 1 : ℝ) ^ (s + 1) * B ^ (2 * k) := by
               rw [sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
               exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.factorial_le_pow (s + 1))
@@ -499,55 +501,57 @@ theorem isIntRational_of_entire_quotient (p : ℕ) [hp : Fact p.Prime]
     have hD_padic : ‖(D : ℂ_[p])‖ ≤ C ^ (s + 1) * R⁻¹ ^ k := by
       let H := (hankelMatrix f 0 s).map (Int.castRingHom ℂ_[p])
       let L : Matrix (Fin (s + 1)) (Fin (s + 1)) ℂ_[p] := of fun i l ↦
-        if l.1 ≤ i.1 then coeff (i.1 - l.1) g else 0
+        if l.val ≤ i.val then coeff (i.val - l.val) g else 0
       have hL_det : L.det = 1 := by
         rw [det_of_isLowerTriangular L fun i l hil ↦ by
-          have : i.1 < l.1 := hil
-          simp only [L, of_apply, show ¬ l.1 ≤ i.1 by omega, ↓reduceIte]]
+          have : i.val < l.val := hil
+          simp only [L, of_apply, show ¬ l.val ≤ i.val by omega, ↓reduceIte]]
         exact prod_eq_one fun i _ ↦ by simp [L, coeff_zero_eq_constantCoeff_apply, hg0]
       have hRpow : ∀ {a b}, a ≤ b → R⁻¹ ^ b ≤ R⁻¹ ^ a := fun h ↦
         pow_le_pow_of_le_one (inv_nonneg.mpr hR_pos.le) (inv_le_one_of_one_le₀ hR_gt1.le) h
-      have hLH_entry : ∀ i j : Fin (s + 1), ‖(L * H) i j‖ ≤ C * R⁻¹ ^ i.1 := fun i j ↦ by
-        let F (t : ℕ) : ℂ_[p] := coeff t g * (coeff (R := ℤ) (i.1 + j.1 - t) f : ℂ_[p])
-        have h1 : coeff (i.1 + j.1) h = ∑ t ∈ range (i.1 + j.1 + 1), F t := by
+      have hLH_entry : ∀ i j : Fin (s + 1), ‖(L * H) i j‖ ≤ C * R⁻¹ ^ i.val := fun i j ↦ by
+        let F (t : ℕ) : ℂ_[p] := coeff t g * (coeff (R := ℤ) (i.val + j.val - t) f : ℂ_[p])
+        have h1 : coeff (i.val + j.val) h = ∑ t ∈ range (i.val + j.val + 1), F t := by
           rw [← hgh, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
             (fun t u ↦ coeff t g * coeff u (f.map (Int.castRingHom ℂ_[p])))]
           simp [F, coeff_map]
-        have h2 : (L * H) i j = ∑ t ∈ range (i.1 + 1), F t := by
+        have h2 : (L * H) i j = ∑ t ∈ range (i.val + 1), F t := by
           change ∑ l : Fin (s + 1), L i l * H l j = _
           simp only [L, H, hankelMatrix, of_apply, map_apply, zero_add, eq_intCast]
           rw [Fin.sum_univ_eq_sum_range (fun l ↦
-            (if l ≤ i.1 then coeff (i.1 - l) g else 0) *
-              (coeff (R := ℤ) (l + j.1) f : ℂ_[p])),
-            ← sum_subset (range_mono (by omega : i.1 + 1 ≤ s + 1)) (fun l _ hl ↦ by
-              simp [show ¬ l ≤ i.1 by simp at hl; omega]),
+            (if l ≤ i.val then coeff (i.val - l) g else 0) *
+              (coeff (R := ℤ) (l + j.val) f : ℂ_[p])),
+            ← sum_subset (range_mono (by omega : i.val + 1 ≤ s + 1)) (fun l _ hl ↦ by
+              simp [show ¬ l ≤ i.val by simp at hl; omega]),
             ← sum_range_reflect]
           refine sum_congr rfl fun t ht ↦ ?_
           simp only [mem_range] at ht
-          simp [F, show i.1 - t ≤ i.1 by omega, show i.1 - (i.1 - t) = t by omega,
-            show i.1 - t + j.1 = i.1 + j.1 - t by omega]
-        rw [show (L * H) i j = coeff (i.1 + j.1) h - ∑ t ∈ Ico (i.1 + 1) (i.1 + j.1 + 1), F t by
+          simp [F, show i.val - t ≤ i.val by omega, show i.val - (i.val - t) = t by omega,
+            show i.val - t + j.val = i.val + j.val - t by omega]
+        rw [show (L * H) i j =
+            coeff (i.val + j.val) h - ∑ t ∈ Ico (i.val + 1) (i.val + j.val + 1), F t by
           rw [h1, h2, range_eq_Ico, range_eq_Ico,
-            ← sum_Ico_consecutive _ (Nat.zero_le (i.1 + 1)) (by omega : i.1 + 1 ≤ i.1 + j.1 + 1),
+            ← sum_Ico_consecutive _ (Nat.zero_le (i.val + 1)) (by omega : i.val + 1 ≤
+                i.val + j.val + 1),
             add_sub_cancel_right]]
         refine (norm_sub_le_max' _ _).trans (max_le ?_ ?_)
         · exact (hC₂ _).trans (mul_le_mul (le_max_right _ _) (hRpow (by omega))
             (by positivity) hC_pos.le)
         · refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun t ht ↦ ?_
           rw [mem_Ico] at ht; dsimp only [F]; rw [norm_mul]
-          have hgt : ‖coeff t g‖ ≤ C * R⁻¹ ^ i.1 :=
+          have hgt : ‖coeff t g‖ ≤ C * R⁻¹ ^ i.val :=
             (hC₁ t).trans (mul_le_mul (le_max_left _ _) (hRpow (by omega))
               (by positivity) hC_pos.le)
-          have hf1 : ‖(coeff (R := ℤ) (i.1 + j.1 - t) f : ℂ_[p])‖ ≤ 1 := by
+          have hf1 : ‖(coeff (R := ℤ) (i.val + j.val - t) f : ℂ_[p])‖ ≤ 1 := by
             rw [norm_int_cp]; exact Padic.norm_int_le_one _
           simpa using mul_le_mul hgt hf1 (norm_nonneg _) (by positivity)
       rw [show (D : ℂ_[p]) = (L * H).det by
         rw [det_mul, hL_det, one_mul]
         exact RingHom.map_det (Int.castRingHom ℂ_[p]) (hankelMatrix f 0 s), det_apply]
-      calc _ ≤ ∏ i : Fin (s + 1), (C * R⁻¹ ^ i.1) :=
+      calc _ ≤ ∏ i : Fin (s + 1), (C * R⁻¹ ^ i.val) :=
               IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun σ _ ↦ by
                 rw [Units.smul_def, zsmul_eq_mul, norm_mul, norm_prod,
-                  ← Equiv.prod_comp σ (fun i : Fin (s + 1) ↦ C * R⁻¹ ^ i.1)]
+                  ← Equiv.prod_comp σ (fun i : Fin (s + 1) ↦ C * R⁻¹ ^ i.val)]
                 have hsign : ‖((Equiv.Perm.sign σ : ℤ) : ℂ_[p])‖ ≤ 1 := by
                   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
                 simpa using mul_le_mul hsign
@@ -557,7 +561,7 @@ theorem isIntRational_of_entire_quotient (p : ℕ) [hp : Fact p.Prime]
     have hprod_ge : (1 : ℝ) ≤ |(D : ℝ)| * ‖(D : ℂ_[p])‖ := by
       rw [norm_int_cp, Padic.norm_eq_zpow_neg_valuation (Int.cast_ne_zero.mpr hD_ne),
         Padic.valuation_intCast, zpow_neg, zpow_natCast]
-      refine (le_mul_inv_iff₀ (pow_pos (Nat.cast_pos.mpr hp.1.pos) _)).mpr ?_
+      refine (le_mul_inv_iff₀ (pow_pos (Nat.cast_pos.mpr hp.out.pos) _)).mpr ?_
       rw [one_mul, ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
       exact_mod_cast Nat.le_of_dvd (Int.natAbs_pos.mpr hD_ne) (pow_multiplicity_dvd p D.natAbs)
     have hBR : B ^ 2 * R⁻¹ = (1 / 2 : ℝ) ^ 2 := by

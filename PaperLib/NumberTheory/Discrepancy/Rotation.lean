@@ -35,6 +35,11 @@ $[0, 1]^1$.
   `NumberTheory.Discrepancy.not_exists_frequently_seqExtremeDiscrepancy_fract_mul_half`:
   concrete irrational ($\alpha = \sqrt{2}$) and rational ($\alpha = 0$, $\alpha = 1 / 2$)
   examples.
+
+## References
+
+* Gerardo González Robert, Mumtaz Hussain, Nikita Shulga, Benjamin Ward, *Approximation by
+  uniformly distributed sequences*, arXiv:2507.06583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ counterexamples, under standard Lean axioms:
 ## Source notes
 
 None.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -69,7 +74,7 @@ private abbrev OrientedEdge {V : Type u} (T : SimpleGraph V) : Type u :=
 
 private instance instMulActionAutOrientedEdge {V : Type u} (T : SimpleGraph V) :
     MulAction (T ≃g T) (OrientedEdge T) where
-  smul g e := ⟨(g e.1.1, g e.1.2), g.map_adj_iff.mpr e.2⟩
+  smul g e := ⟨(g e.val.1, g e.val.2), g.map_adj_iff.mpr e.property⟩
   one_smul e := by ext <;> rfl
   mul_smul g₁ g₂ e := by ext <;> rfl
 
@@ -85,8 +90,8 @@ private lemma exists_aut_of_mkEdgeOrbit_eq {V : Type u} {T : SimpleGraph V}
     (heq : mkEdgeOrbit h₁ = mkEdgeOrbit h₂) :
     ∃ g : T ≃g T, g u₂ = u₁ ∧ g v₂ = v₁ := by
   obtain ⟨g, hg⟩ := Quotient.exact heq
-  exact ⟨g, congrArg (fun e : OrientedEdge T ↦ e.1.1) hg,
-    congrArg (fun e : OrientedEdge T ↦ e.1.2) hg⟩
+  exact ⟨g, congrArg (fun e : OrientedEdge T ↦ e.val.1) hg,
+    congrArg (fun e : OrientedEdge T ↦ e.val.2) hg⟩
 
 private lemma mkEdgeOrbit_aut {V : Type u} {T : SimpleGraph V} (g : T ≃g T)
     {u v : V} (h : T.Adj u v) :
@@ -116,7 +121,7 @@ private lemma finite_edgeOrbit {V : Type u} (T : SimpleGraph V) [T.LocallyFinite
     Quotient.sound ⟨g, Subtype.ext (Prod.ext hgu rfl)⟩⟩
 
 private def revEdge {V : Type u} {T : SimpleGraph V} (e : OrientedEdge T) : OrientedEdge T :=
-  ⟨(e.1.2, e.1.1), e.2.symm⟩
+  ⟨(e.val.2, e.val.1), e.property.symm⟩
 
 private def revOrbit {V : Type u} {T : SimpleGraph V} : EdgeOrbit T → EdgeOrbit T :=
   Quotient.map' revEdge fun _ _ ⟨g, hg⟩ ↦ ⟨g, by rw [← hg]; rfl⟩
@@ -392,7 +397,7 @@ open Quiver (FocalCycleVertex FocalCycleQuiver FocalCycleHom)
 
 private def optionSubtypeNeEquiv {α : Type*} [DecidableEq α] (a₀ : α) :
     Option { a : α // a ≠ a₀ } ≃ α where
-  toFun | none => a₀ | some x => x.1
+  toFun | none => a₀ | some x => x.val
   invFun a := if h : a = a₀ then none else some ⟨a, h⟩
   left_inv | none => by simp | some ⟨a, ha⟩ => by simp [ha]
   right_inv a := by by_cases h : a = a₀ <;> simp [h]
@@ -573,7 +578,7 @@ private noncomputable def spinePredEquiv (hf_adj : ∀ x, T.Adj x (f x)) (hf_ne 
       { j : Fin (k (idx (f^[m + 1] x₀))) // j ≠ i₀ } :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, card_subtype_ne i₀, Fintype.card_fin])
   refine e₁.trans
-    { toFun := fun ⟨j, hj⟩ ↦ ⟨(e j).1, (e j).2, fun h ↦ hj (by
+    { toFun := fun ⟨j, hj⟩ ↦ ⟨(e j).val, (e j).property, fun h ↦ hj (by
         apply e.injective; rw [e.apply_symm_apply]; exact Subtype.ext h)⟩
       invFun := fun ⟨z, hfz, hzne⟩ ↦
         ⟨e.symm ⟨z, hfz⟩, fun h ↦ hzne (congrArg Subtype.val (e.symm.injective h))⟩
@@ -594,10 +599,10 @@ private noncomputable def focalStepVal :
     by_cases hj : j = Fin.ofNat N 1
     · let z := predEquiv hf_adj hf_ne hadj_iff hdeg x₀
         (finCongr (congrArg k hidx_x₀.symm) (iteTargetEquiv hj _ a))
-      refine ⟨z.1, not_isSpine_of_f_eq_x₀ hTree hf_adj hf_ne z.2, ?_⟩
-      have hidx_z : idx z.1 = idx x₀ + 1 :=
-        fin_eq_add_one_of_sub_one_eq ((hidx_f z.1).symm.trans (congrArg idx z.2))
-      change idx z.1 = j
+      refine ⟨z.val, not_isSpine_of_f_eq_x₀ hTree hf_adj hf_ne z.property, ?_⟩
+      have hidx_z : idx z.val = idx x₀ + 1 :=
+        fin_eq_add_one_of_sub_one_eq ((hidx_f z.val).symm.trans (congrArg idx z.property))
+      change idx z.val = j
       rw [hidx_z, hidx_x₀, hj]
       change (0 : Fin N) + 1 = 1
       rw [zero_add]
@@ -620,19 +625,19 @@ private noncomputable def focalStepVal :
       have hki : k i - 1 = k (idx (f^[m + 1] x₀)) - 1 := by rw [hlen, ← hx.2.1, hx.2.2]
       let z := spinePredEquiv hf_adj hf_ne hadj_iff hdeg x₀ m
         (finCongr hki (iteTargetEquiv hj _ a))
-      refine ⟨z.1, not_isSpine_of_f_eq_succ_ne hTree hf_adj hf_ne z.2.1 z.2.2, ?_⟩
-      have hfz : f z.1 = x := by rw [z.2.1, hlen, hx.2.1]
-      have hidx_z : idx z.1 = idx x + 1 :=
-        fin_eq_add_one_of_sub_one_eq ((hidx_f z.1).symm.trans (congrArg idx hfz))
+      refine ⟨z.val, not_isSpine_of_f_eq_succ_ne hTree hf_adj hf_ne z.property.1 z.property.2, ?_⟩
+      have hfz : f z.val = x := by rw [z.property.1, hlen, hx.2.1]
+      have hidx_z : idx z.val = idx x + 1 :=
+        fin_eq_add_one_of_sub_one_eq ((hidx_f z.val).symm.trans (congrArg idx hfz))
       rw [hidx_z, hx.2.2, hj]
     · exact elimIteEmpty hj a
   | .inner i, .inner j, _, x, hx, a => by
     by_cases hj : j = i + 1
     · let z := predEquiv hf_adj hf_ne hadj_iff hdeg x
         (finCongr (congrArg k hx.2.symm) (iteTargetEquiv hj _ a))
-      refine ⟨z.1, not_isSpine_of_not_isSpine_f hx.1 z.2, ?_⟩
-      have hidx_z : idx z.1 = idx x + 1 :=
-        fin_eq_add_one_of_sub_one_eq ((hidx_f z.1).symm.trans (congrArg idx z.2))
+      refine ⟨z.val, not_isSpine_of_not_isSpine_f hx.1 z.property, ?_⟩
+      have hidx_z : idx z.val = idx x + 1 :=
+        fin_eq_add_one_of_sub_one_eq ((hidx_f z.val).symm.trans (congrArg idx z.property))
       rw [hidx_z, hx.2, hj]
     · exact elimIteEmpty hj a
   | .root, .root, _, _, _, a => Empty.elim a
@@ -648,16 +653,16 @@ private noncomputable def evalFocalPath :
   | _, @Quiver.Path.cons _ _ _ b c q a =>
     focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
       (FocalCycleQuiver.equivVertex hN k b) (FocalCycleQuiver.equivVertex hN k c) q.length
-      (evalFocalPath q).1 (evalFocalPath q).2 a
+      (evalFocalPath q).val (evalFocalPath q).property a
 
 private noncomputable def focalToV
     (u : Quiver.UnfoldingVertex (FocalCycleQuiver.root (hN := hN) (k := k))) : V :=
-  (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg u.path).1
+  (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg u.path).val
 
 private lemma focalStepVal_outer_eq_f (b : FocalCycleVertex N) (j : Fin N) (len : ℕ) (x : V)
     (hx : FocalPathInv f idx x₀ b len x) (a : FocalCycleHom hN k b (.outer j)) :
     (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-      b (.outer j) len x hx a).1 = f x := by
+      b (.outer j) len x hx a).val = f x := by
   cases b with
   | root =>
     dsimp only [focalStepVal]
@@ -672,30 +677,30 @@ private lemma focalStepVal_outer_eq_f (b : FocalCycleVertex N) (j : Fin N) (len 
 private lemma focalStepVal_inner_f_eq (b : FocalCycleVertex N) (j : Fin N) (len : ℕ) (x : V)
     (hx : FocalPathInv f idx x₀ b len x) (a : FocalCycleHom hN k b (.inner j)) :
     f (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-      b (.inner j) len x hx a).1 = x := by
+      b (.inner j) len x hx a).val = x := by
   cases b with
   | root =>
     dsimp only [focalStepVal]
-    split_ifs with hj; · exact (predEquiv hf_adj hf_ne hadj_iff hdeg x₀ _).2.trans hx.2.symm
+    split_ifs with hj; · exact (predEquiv hf_adj hf_ne hadj_iff hdeg x₀ _).property.trans hx.2.symm
     exact elimIteEmpty hj a
   | outer i =>
     dsimp only [focalStepVal]
     split_ifs with hj
     · have hlen : len - 1 + 1 = len := Nat.sub_add_cancel hx.1
-      exact (spinePredEquiv hf_adj hf_ne hadj_iff hdeg x₀ (len - 1) _).2.1.trans
+      exact (spinePredEquiv hf_adj hf_ne hadj_iff hdeg x₀ (len - 1) _).property.1.trans
         (by rw [hlen, hx.2.1])
     · exact elimIteEmpty hj a
   | inner i =>
     dsimp only [focalStepVal]
-    split_ifs with hj; · exact (predEquiv hf_adj hf_ne hadj_iff hdeg x _).2
+    split_ifs with hj; · exact (predEquiv hf_adj hf_ne hadj_iff hdeg x _).property
     exact elimIteEmpty hj a
 
 private lemma focalStepVal_injective_arrow (b c : FocalCycleVertex N) (len : ℕ) (x : V)
     (hx : FocalPathInv f idx x₀ b len x) {a₁ a₂ : FocalCycleHom hN k b c}
     (heq : (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-      b c len x hx a₁).1 =
+      b c len x hx a₁).val =
       (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-      b c len x hx a₂).1) : a₁ = a₂ := by
+      b c len x hx a₂).val) : a₁ = a₂ := by
   cases b <;> cases c
   · exact Empty.elim a₁
   · dsimp only [focalStepVal] at heq
@@ -735,15 +740,15 @@ private lemma focalToV_injective :
   rintro ⟨v₁, p₁⟩; induction p₁ with
   | nil =>
     rintro ⟨v₂, p₂⟩ heq
-    have hinv₂ := (evalP p₂).2
-    change (evalP .nil).1 = (evalP p₂).1 at heq; rw [← heq] at hinv₂
+    have hinv₂ := (evalP p₂).property
+    change (evalP .nil).val = (evalP p₂).val at heq; rw [← heq] at hinv₂
     have hv : FocalCycleQuiver.root = v₂ := (FocalCycleQuiver.equivVertex hN k).injective
-      (focalTarget_eq_of_pathInv hTree hf_adj hf_ne (evalP .nil).2 hinv₂)
-    subst hv; rw [Quiver.Path.eq_nil_of_length_zero p₂ (evalP p₂).2.1]
+      (focalTarget_eq_of_pathInv hTree hf_adj hf_ne (evalP .nil).property hinv₂)
+    subst hv; rw [Quiver.Path.eq_nil_of_length_zero p₂ (evalP p₂).property.1]
   | @cons b₁ v₁ q₁ a₁ ih =>
     rintro ⟨v₂, p₂⟩ heq
-    have hinv₁ := (evalP (q₁.cons a₁)).2; have hinv₂ := (evalP p₂).2
-    change (evalP (q₁.cons a₁)).1 = (evalP p₂).1 at heq; rw [← heq] at hinv₂
+    have hinv₁ := (evalP (q₁.cons a₁)).property; have hinv₂ := (evalP p₂).property
+    change (evalP (q₁.cons a₁)).val = (evalP p₂).val at heq; rw [← heq] at hinv₂
     have hv : v₁ = v₂ := (FocalCycleQuiver.equivVertex hN k).injective
       (focalTarget_eq_of_pathInv hTree hf_adj hf_ne hinv₁ hinv₂)
     subst hv
@@ -763,22 +768,23 @@ private lemma focalToV_injective :
             induction b₂ using FocalCycleQuiver.casesOn' with
             | inner _ => exact fun _ _ ↦ Empty.elim a₂
             | _ => simp
-          have hlen_eq := hinj_f (hinv₁.2.1.symm.trans (heq.trans (evalP (q₂.cons a₂)).2.2.1))
-          exact (iterate_spine_eq_of_not_inner (evalP q₁).2 hnot₁).trans
+          have hlen_eq :=
+              hinj_f (hinv₁.2.1.symm.trans (heq.trans (evalP (q₂.cons a₂)).property.2.1))
+          exact (iterate_spine_eq_of_not_inner (evalP q₁).property hnot₁).trans
             ((congrArg (f^[·] x₀) (Nat.succ.inj hlen_eq)).trans
-              (iterate_spine_eq_of_not_inner (evalP q₂).2 hnot₂).symm)
+              (iterate_spine_eq_of_not_inner (evalP q₂).property hnot₂).symm)
         | inner j =>
           have hf1 := focalStepVal_inner_f_eq hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-            (FocalCycleQuiver.equivVertex hN k b₁) j q₁.length _ (evalP q₁).2 a₁
+            (FocalCycleQuiver.equivVertex hN k b₁) j q₁.length _ (evalP q₁).property a₁
           have hf2 := focalStepVal_inner_f_eq hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-            (FocalCycleQuiver.equivVertex hN k b₂) j q₂.length _ (evalP q₂).2 a₂
+            (FocalCycleQuiver.equivVertex hN k b₂) j q₂.length _ (evalP q₂).property a₂
           exact hf1.symm.trans ((congrArg f heq).trans hf2)
       have hu_eq := ih hq_val
       have hb_eq : b₁ = b₂ := congrArg Quiver.UnfoldingVertex.target hu_eq; subst hb_eq
       have hq_eq : q₁ = q₂ := eq_of_heq (Quiver.UnfoldingVertex.ext_iff.mp hu_eq).2; subst hq_eq
       rw [focalStepVal_injective_arrow hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
         (FocalCycleQuiver.equivVertex hN k b₁) (FocalCycleQuiver.equivVertex hN k v₁)
-        q₁.length _ (evalP q₁).2 heq]
+        q₁.length _ (evalP q₁).property heq]
 
 private lemma exists_focalCycleTree_adj_f
     (u : Quiver.UnfoldingVertex (FocalCycleQuiver.root (hN := hN) (k := k))) :
@@ -790,7 +796,7 @@ private lemma exists_focalCycleTree_adj_f
   induction b using FocalCycleQuiver.casesOn' with
   | root =>
     have hq0 := Quiver.Path.eq_nil_of_length_zero q
-      (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2.1
+      (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property.1
     subst hq0
     let j₀ : Fin N := ⟨N - 1, Nat.sub_lt hN Nat.zero_lt_one⟩
     let a₀ : FocalCycleQuiver.root (hN := hN) (k := k) ⟶ FocalCycleQuiver.outer j₀ :=
@@ -806,14 +812,14 @@ private lemma exists_focalCycleTree_adj_f
     refine ⟨⟨FocalCycleQuiver.outer (i - 1), q.cons a₀⟩, ?_,
       focalStepVal_outer_eq_f hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg (.outer i)
         (i - 1) q.length _
-        (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2 a₀⟩
+        (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property a₀⟩
     rw [focalCycleTree_def, Quiver.unfoldingUnderlyingGraph_adj]
     exact Or.inl ⟨ULift.up ⟨a₀, rfl⟩⟩
   | inner i =>
     obtain ⟨b₀, q₀, a₀, rfl⟩ := path_cons_of_ne_root q fun h ↦ by cases h
     refine ⟨⟨b₀, q₀⟩, ?_, (focalStepVal_inner_f_eq hTree hf_adj hf_ne hadj_iff hN hidx_x₀
       hidx_f hdeg (FocalCycleQuiver.equivVertex hN k b₀) i q₀.length _
-      (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q₀).2 a₀).symm⟩
+      (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q₀).property a₀).symm⟩
     rw [focalCycleTree_def, Quiver.unfoldingUnderlyingGraph_adj]
     exact Or.inr ⟨ULift.up ⟨a₀, rfl⟩⟩
 
@@ -837,7 +843,7 @@ private lemma focalToV_surjective :
     rintro z hz_not ⟨⟨b, q⟩, hu⟩
     induction b using FocalCycleQuiver.casesOn' with
     | root =>
-      have hinv := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2
+      have hinv := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property
       dsimp only [FocalCycleQuiver.equivVertex_root, FocalPathInv] at hinv
       let idx_s : Fin (k (Fin.ofNat N 0)) :=
         (finCongr (congrArg k hidx_x₀.symm)).symm
@@ -847,15 +853,15 @@ private lemma focalToV_surjective :
         (iteTargetEquiv (rfl : Fin.ofNat N 1 = Fin.ofNat N 1) _).symm idx_s
       refine ⟨⟨FocalCycleQuiver.inner (Fin.ofNat N 1), q.cons a⟩, ?_⟩
       change (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-        .root (.inner (Fin.ofNat N 1)) q.length _ hinv a).1 = z
+        .root (.inner (Fin.ofNat N 1)) q.length _ hinv a).val = z
       dsimp only [focalStepVal]; split_ifs with h_eq
       · change (predEquiv hf_adj hf_ne hadj_iff hdeg x₀ (finCongr (congrArg k hidx_x₀.symm)
-          ((iteTargetEquiv (rfl : Fin.ofNat N 1 = Fin.ofNat N 1) _) a))).1 = z
+          ((iteTargetEquiv (rfl : Fin.ofNat N 1 = Fin.ofNat N 1) _) a))).val = z
         dsimp only [a, idx_s]
         rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
       · exact absurd rfl h_eq
     | outer i =>
-      have hinv := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2
+      have hinv := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property
       dsimp only [FocalCycleQuiver.equivVertex_outer, FocalPathInv] at hinv
       let m := q.length - 1
       have hlen : m + 1 = q.length := Nat.sub_add_cancel hinv.1
@@ -869,16 +875,16 @@ private lemma focalToV_surjective :
         (iteTargetEquiv (rfl : i + 1 = i + 1) _).symm idx_s
       refine ⟨⟨FocalCycleQuiver.inner (i + 1), q.cons a⟩, ?_⟩
       change (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-        (.outer i) (.inner (i + 1)) q.length _ hinv a).1 = z
+        (.outer i) (.inner (i + 1)) q.length _ hinv a).val = z
       dsimp only [focalStepVal]; split_ifs with h_eq
       · change (spinePredEquiv hf_adj hf_ne hadj_iff hdeg x₀ m
-          (finCongr hki ((iteTargetEquiv (rfl : i + 1 = i + 1) _) a))).1 = z
+          (finCongr hki ((iteTargetEquiv (rfl : i + 1 = i + 1) _) a))).val = z
         dsimp only [a, idx_s]
         rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
       · exact absurd rfl h_eq
     | inner i =>
-      have hinv := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2
-      let x := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).1
+      have hinv := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property
+      let x := (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).val
       change ¬ IsSpine f x₀ x ∧ idx x = i at hinv
       let idx_s : Fin (k i) := (finCongr (congrArg k hinv.2.symm)).symm
         ((predEquiv hf_adj hf_ne hadj_iff hdeg x).symm ⟨z, hu.symm⟩)
@@ -886,10 +892,10 @@ private lemma focalToV_surjective :
         (iteTargetEquiv (rfl : i + 1 = i + 1) _).symm idx_s
       refine ⟨⟨FocalCycleQuiver.inner (i + 1), q.cons a⟩, ?_⟩
       change (focalStepVal hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg
-        (.inner i) (.inner (i + 1)) q.length x hinv a).1 = z
+        (.inner i) (.inner (i + 1)) q.length x hinv a).val = z
       dsimp only [focalStepVal]; split_ifs with h_eq
       · change (predEquiv hf_adj hf_ne hadj_iff hdeg x (finCongr (congrArg k hinv.2.symm)
-          ((iteTargetEquiv (rfl : i + 1 = i + 1) _) a))).1 = z
+          ((iteTargetEquiv (rfl : i + 1 = i + 1) _) a))).val = z
         dsimp only [a, idx_s]
         rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
       · exact absurd rfl h_eq
@@ -921,11 +927,11 @@ private noncomputable def focalTreeIso : focalCycleTree hN k ≃g T := by
     | outer j =>
       exact Or.inl (focalStepVal_outer_eq_f hTree hf_adj hf_ne hadj_iff hN
         hidx_x₀ hidx_f hdeg (FocalCycleQuiver.equivVertex hN k b) j q.length _
-        (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2 a)
+        (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property a)
     | inner j =>
       exact Or.inr (focalStepVal_inner_f_eq hTree hf_adj hf_ne hadj_iff hN
         hidx_x₀ hidx_f hdeg (FocalCycleQuiver.equivVertex hN k b) j q.length _
-        (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).2 a).symm
+        (evalFocalPath hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg q).property a).symm
   refine
     { toEquiv := Equiv.ofBijective _ ⟨htoV_inj, htoV_surj⟩
       map_rel_iff' := fun {u₁ u₂} ↦ ?_ }
@@ -1068,7 +1074,7 @@ theorem cocompactTree_isGeometricallyDense_or_focalCycle
   let Cbar := { δ : EdgeOrbit T // δ ∈ cbarSet T α₀ }
   let _ : Fintype Cbar := Fintype.ofFinite Cbar
   have hstep_cbar_unique : ∀ (δ γ₁ γ₂ : Cbar),
-      EdgeStep T δ.1 γ₁.1 → EdgeStep T δ.1 γ₂.1 → γ₁ = γ₂ := by
+      EdgeStep T δ.val γ₁.val → EdgeStep T δ.val γ₂.val → γ₁ = γ₂ := by
     rintro ⟨δ, hδ⟩ ⟨γ₁, hγ₁⟩ ⟨γ₂, hγ₂⟩ hs₁ hs₂
     dsimp only at hs₁ hs₂; apply Subtype.ext
     obtain ⟨⟨⟨u, v⟩, huv⟩, hrep⟩ := Quotient.exists_rep δ
@@ -1077,10 +1083,10 @@ theorem cocompactTree_isGeometricallyDense_or_focalCycle
     obtain ⟨w₂, hvw₂, -, rfl⟩ := edgeStep_lift huv hs₂
     have hw : w₁ = w₂ := (hf_eq ⟨hvw₁, hγ₁⟩).trans (hf_eq ⟨hvw₂, hγ₂⟩).symm
     subst hw; rfl
-  have hex_next : ∀ δ : Cbar, ∃ γ : Cbar, EdgeStep T δ.1 γ.1 := fun ⟨δ, hδ⟩ ↦
+  have hex_next : ∀ δ : Cbar, ∃ γ : Cbar, EdgeStep T δ.val γ.val := fun ⟨δ, hδ⟩ ↦
     let ⟨δ', hδ', hs⟩ := cbarSet_exists_step hLeafless hscc hδ; ⟨⟨δ', hδ'⟩, hs⟩
   let nextCbar (δ : Cbar) : Cbar := (hex_next δ).choose
-  have hnext_eq : ∀ {δ γ : Cbar}, EdgeStep T δ.1 γ.1 → nextCbar δ = γ :=
+  have hnext_eq : ∀ {δ γ : Cbar}, EdgeStep T δ.val γ.val → nextCbar δ = γ :=
     fun hs ↦ hstep_cbar_unique _ _ _ (hex_next _).choose_spec hs
   let orbCbar (x : V) : Cbar := ⟨mkEdgeOrbit (hf_adj x), hf_mem x⟩
   have horb_f : ∀ x : V, orbCbar (f x) = nextCbar (orbCbar x) := fun x ↦
@@ -1095,7 +1101,7 @@ theorem cocompactTree_isGeometricallyDense_or_focalCycle
         intro ha he
         obtain ⟨m, hm⟩ := ih ha (cbarSet_backwards_closed hde he)
         exact ⟨m + 1, by rw [Function.iterate_succ_apply', hm]; exact hnext_eq hde⟩
-    exact haux (cbarSet_scc hscc δ.2 γ.2) δ.2 γ.2
+    exact haux (cbarSet_scc hscc δ.property γ.property) δ.property γ.property
   obtain ⟨x₀⟩ := ‹Nonempty V›
   have : Nonempty Cbar := ⟨orbCbar x₀⟩
   let N : ℕ := Fintype.card Cbar
@@ -1108,17 +1114,17 @@ theorem cocompactTree_isGeometricallyDense_or_focalCycle
   have hidx_f : ∀ x : V, idx (f x) = idx x - 1 := fun x ↦ by
     apply cyc.injective; rw [cyc.apply_symm_apply, horb_f x, ← hcyc_next (idx x)]
     exact congrArg nextCbar (cyc.apply_symm_apply (orbCbar x)).symm
-  let k (i : Fin N) : ℕ := T.degree (cyc i).1.out.1.1 - 1
+  let k (i : Fin N) : ℕ := T.degree (cyc i).val.out.val.1 - 1
   have hk : ∀ i : Fin N, 1 ≤ k i := fun i ↦ by
-    have := (isLeafless_iff T).mp hLeafless (cyc i).1.out.1.1; dsimp only [k]; omega
+    have := (isLeafless_iff T).mp hLeafless (cyc i).val.out.val.1; dsimp only [k]; omega
   have hdeg : ∀ x : V, T.degree x = k (idx x) + 1 := fun x ↦ by
-    have hcyc_x : (cyc (idx x)).1 = mkEdgeOrbit (hf_adj x) :=
+    have hcyc_x : (cyc (idx x)).val = mkEdgeOrbit (hf_adj x) :=
       congrArg Subtype.val (cyc.apply_symm_apply (orbCbar x))
-    have hout_eq : (⟦(cyc (idx x)).1.out⟧ : EdgeOrbit T) = mkEdgeOrbit (hf_adj x) :=
-      (Quotient.out_eq (cyc (idx x)).1).trans hcyc_x
-    dsimp only [k]; generalize (cyc (idx x)).1.out = e at hout_eq ⊢
-    obtain ⟨g, hgx, -⟩ := exists_aut_of_mkEdgeOrbit_eq (h₁ := e.2) hout_eq
-    have hdeg_eq : T.degree e.1.1 = T.degree x := by rw [← hgx, g.degree_eq x]
+    have hout_eq : (⟦(cyc (idx x)).val.out⟧ : EdgeOrbit T) = mkEdgeOrbit (hf_adj x) :=
+      (Quotient.out_eq (cyc (idx x)).val).trans hcyc_x
+    dsimp only [k]; generalize (cyc (idx x)).val.out = e at hout_eq ⊢
+    obtain ⟨g, hgx, -⟩ := exists_aut_of_mkEdgeOrbit_eq (h₁ := e.property) hout_eq
+    have hdeg_eq : T.degree e.val.1 = T.degree x := by rw [← hgx, g.degree_eq x]
     have := (isLeafless_iff T).mp hLeafless x; rw [hdeg_eq]; omega
   exact (hNotFocal N hN k hk).false
     (focalTreeIso hTree hf_adj hf_ne hadj_iff hN hidx_x₀ hidx_f hdeg).symm
@@ -1393,7 +1399,7 @@ private def threeRayWalkFromNone (i : Fin 3) :
 private lemma threeRayTree_connected : threeRayTree.Connected := by
   have hreach : ∀ v : ThreeRayVertex, threeRayTree.Reachable none v := by
     rintro (_ | ⟨i, n⟩); · exact Reachable.rfl
-    exact ⟨(threeRayWalkFromNone i n).1⟩
+    exact ⟨(threeRayWalkFromNone i n).val⟩
   exact ⟨fun u v ↦ (hreach u).symm.trans (hreach v)⟩
 
 private lemma threeRayTree_dist_none (i : Fin 3) (n : ℕ) :

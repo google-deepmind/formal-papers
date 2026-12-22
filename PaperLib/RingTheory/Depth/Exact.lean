@@ -4,8 +4,11 @@ public import Mathlib.RingTheory.Depth.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.Algebra.Category.ModuleCat.Products
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.Algebra.Homology.Ext.Coproduct
-import TauCeti.Algebra.Homology.Ext.LeftDerived
+import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 import TauCeti.RingTheory.Depth.Basic
 
 /-!
@@ -534,49 +537,13 @@ theorem depth_directSum_left {ι : Type v} (N : ι → Type v)
   classical
   let Z : ι → ModuleCat.{v} R := fun j ↦ ModuleCat.of R (N j)
   let hc := ModuleCat.coproductCoconeIsColimit Z
-  have hExt : ∀ (i : ℕ) (Y : ModuleCat.{v} R),
-      Subsingleton (Ext (ModuleCat.coproductCocone Z).pt Y i) ↔
-        ∀ j : ι, Subsingleton (Ext (Z j) Y i) := by
-    intro i
-    induction i with
-    | zero =>
-      intro Y
-      simp only [Ext.homEquiv₀.subsingleton_congr]
-      refine ⟨fun _ j ↦ ⟨fun f g ↦ ?_⟩, fun _ ↦ ⟨fun f g ↦ ?_⟩⟩
-      · let f' := Cofan.IsColimit.desc hc
-          fun k ↦ if hkj : k = j then eqToHom (by rw [hkj]) ≫ f else 0
-        let g' := Cofan.IsColimit.desc hc
-          fun k ↦ if hkj : k = j then eqToHom (by rw [hkj]) ≫ g else 0
-        have hfg : (ModuleCat.coproductCocone Z).inj j ≫ f' =
-            (ModuleCat.coproductCocone Z).inj j ≫ g' := by
-          rw [Subsingleton.elim f' g']
-        rw [Cofan.IsColimit.fac hc _ j, Cofan.IsColimit.fac hc _ j] at hfg
-        simpa using hfg
-      · exact Cofan.IsColimit.hom_ext hc _ _ fun _ ↦ Subsingleton.elim _ _
-    | succ i ih =>
-      cases i with
-      | zero =>
-        intro Y
-        rw [(Ext.coproductAddEquiv₁ hc Y).subsingleton_congr]
-        exact ⟨fun h j ↦ ⟨fun a b ↦ by
-            let f₁ := Function.update (0 : ∀ k, Ext (ModuleCat.of R (N k)) Y 1) j a
-            let f₂ := Function.update (0 : ∀ k, Ext (ModuleCat.of R (N k)) Y 1) j b
-            simpa [f₁, f₂] using congr_fun (@Subsingleton.elim _ h f₁ f₂) j⟩,
-          fun h ↦ ⟨fun a b ↦ funext fun j ↦ @Subsingleton.elim _ (h j) (a j) (b j)⟩⟩
-      | succ k =>
-        intro Y
-        let S := TauCeti.injectiveCokernelSequence Y
-        have hS := TauCeti.injectiveCokernelSequence_shortExact Y
-        have hbij (Z : ModuleCat.{v} R) :
-            Subsingleton (Ext Z S.X₃ (k + 1)) ↔ Subsingleton (Ext Z Y (k + 2)) := by
-          have s1 : Subsingleton (Ext Z S.X₂ (k + 1)) :=
-            subsingleton_of_forall_eq 0 fun e ↦ Ext.eq_zero_of_injective e
-          have s2 : Subsingleton (Ext Z S.X₂ (k + 2)) :=
-            subsingleton_of_forall_eq 0 fun e ↦ Ext.eq_zero_of_injective e
-          exact (Equiv.ofBijective _
-            (hS.extClass_postcomp_bijective Z rfl s1 s2)).subsingleton_congr
-        rw [← hbij]; simp_rw [← hbij]; exact ih S.X₃
-  exact depth_eq_iInf_of_subsingleton_ext_iff fun i ↦ hExt i M
+  refine depth_eq_iInf_of_subsingleton_ext_iff fun i ↦ ?_
+  refine (Ext.coproductAddEquiv hc M i).subsingleton_congr.trans
+    ⟨fun h j ↦ ⟨fun a b ↦ by
+        let f₁ := Function.update (0 : ∀ k, Ext (ModuleCat.of R (N k)) M i) j a
+        let f₂ := Function.update (0 : ∀ k, Ext (ModuleCat.of R (N k)) M i) j b
+        simpa [f₁, f₂] using congr_fun (@Subsingleton.elim _ h f₁ f₂) j⟩,
+      fun h ↦ ⟨fun a b ↦ funext fun j ↦ @Subsingleton.elim _ (h j) (a j) (b j)⟩⟩
 
 /-- **Depth of an arbitrary direct sum in the second slot against a finite module over a Noetherian
 ring.** Over a Noetherian commutative ring `R`, for any finitely generated `R`-module `N`, any

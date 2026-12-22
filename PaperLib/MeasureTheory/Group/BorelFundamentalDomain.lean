@@ -61,6 +61,11 @@ topological group `G`:
   `MeasureTheory.integral_eq_tsum_rightCosetMeasure`.
 * `MeasureTheory.rightCosetMeasure_zpowers_multiplicativeReal_univ`,
   `MeasureTheory.not_hasFundamentalDomain_ratSubgroup_multiplicativeReal`.
+
+## References
+
+* Sudipta Sarkar, Niraj K. Shukla, *A characterization of MG Dual frames using infimum cosine
+  angle*, arXiv:2301.07448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

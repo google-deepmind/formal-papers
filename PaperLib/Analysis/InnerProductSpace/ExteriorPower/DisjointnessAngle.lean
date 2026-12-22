@@ -51,6 +51,11 @@ factor: `(U.restrictScalars ℝ).sinDisjointness (V.restrictScalars ℝ) = U.sin
 * `Submodule.sinDisjointness_map_linearIsometry`, `Submodule.sinDisjointness_restrictScalars`,
   `Submodule.sinDisjointness_map_realIsometry_complex`: isometric invariance and complex-to-real
   squaring law.
+
+## References
+
+* André L. G. Mandolesi, *Hermitian Geometry of Complex Multivectors, Determinants and
+  Orientations*, arXiv:2403.17022 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -187,7 +192,7 @@ theorem sinDisjointness_eq_zero_iff : U.sinDisjointness V = 0 ↔ U ⊓ V ≠ �
   · intro h x hx
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sinThetaEmbedding_apply,
       starProjection_apply_eq_zero_iff, orthogonal_orthogonal] at hx
-    exact Subtype.ext (h ⟨x.2, hx⟩)
+    exact Subtype.ext (h ⟨x.property, hx⟩)
 
 /-- The disjointness factor is strictly positive if and only if `U` and `V` are disjoint. -/
 theorem sinDisjointness_pos_iff : 0 < U.sinDisjointness V ↔ Disjoint U V := by
@@ -248,7 +253,7 @@ theorem sinDisjointness_eq_one_iff : U.sinDisjointness V = 1 ↔ U ⟂ V := by
       { toLinearMap := (U.sinThetaEmbedding V : U →ₗ[𝕜] E)
         norm_map' := fun x ↦ by
           rw [ContinuousLinearMap.coe_coe, sinThetaEmbedding_apply,
-            starProjection_eq_self_iff.mpr (hle x.2), Submodule.norm_coe] }
+            starProjection_eq_self_iff.mpr (hle x.property), Submodule.norm_coe] }
     rw [sinDisjointness_def, show (U.sinThetaEmbedding V : U →ₗ[𝕜] E) = f.toLinearMap from rfl]
     exact f.normDet_eq_one
 
@@ -807,7 +812,7 @@ theorem sinDisjointness_map_linearIsometry {𝕜 E E' : Type*} [RCLike 𝕜]
     (U.map e.toLinearMap).sinDisjointness (V.map e.toLinearMap) = U.sinDisjointness V := by
   let f : U ≃ₗ[𝕜] ↥(U.map e.toLinearMap) :=
     LinearEquiv.ofBijective
-      ({ toFun := fun x ↦ ⟨e (x : E), Submodule.mem_map_of_mem x.2⟩
+      ({ toFun := fun x ↦ ⟨e (x : E), Submodule.mem_map_of_mem x.property⟩
          map_add' := fun _ _ ↦ Subtype.ext (e.map_add _ _)
          map_smul' := fun _ _ ↦ Subtype.ext (e.map_smul _ _) } :
         U →ₗ[𝕜] ↥(U.map e.toLinearMap))
@@ -820,7 +825,7 @@ theorem sinDisjointness_map_linearIsometry {𝕜 E E' : Type*} [RCLike 𝕜]
         ↥(U.map e.toLinearMap) →ₗ[𝕜] E') ∘ₗ eU.toLinearMap =
       e.toLinearMap ∘ₗ (U.sinThetaEmbedding V : U →ₗ[𝕜] E) := by
     ext x
-    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
       sinThetaEmbedding_apply]
     exact starProjection_orthogonal_map_linearIsometry e V (x : E)
   have hl := LinearMap.normDet_comp_of_finrank_eq eU.toLinearMap
@@ -850,8 +855,8 @@ instance (priority := 500) finiteDimensional_restrictScalars {E : Type*} [AddCom
     FiniteDimensional ℝ ↥(U.restrictScalars ℝ) := by
   have hfinU : FiniteDimensional ℝ ↥U := FiniteDimensional.trans ℝ ℂ ↥U
   let e : ↥U ≃ₗ[ℝ] ↥(U.restrictScalars ℝ) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -868,8 +873,8 @@ theorem sinDisjointness_restrictScalars {E : Type*} [NormedAddCommGroup E] [Inne
     (U V : Submodule ℂ E) [FiniteDimensional ℂ U] [V.HasOrthogonalProjection] :
     (U.restrictScalars ℝ).sinDisjointness (V.restrictScalars ℝ) = U.sinDisjointness V ^ 2 := by
   let eU : ↥U ≃ₗᵢ[ℝ] ↥(U.restrictScalars ℝ) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl

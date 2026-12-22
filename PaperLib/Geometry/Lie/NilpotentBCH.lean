@@ -44,6 +44,8 @@ nilpotent smooth real Lie groups and Lie algebras:
   Applications*, Cambridge University Press, 1990, Section 1.2.
 - V. S. Varadarajan, *Lie Groups, Lie Algebras, and Their Representations*, Graduate Texts in
   Mathematics **102**, Springer, 1984, Section 3.6.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

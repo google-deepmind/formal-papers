@@ -11,18 +11,20 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
-# Vieta–Fibonacci, Vieta–Lucas, and Parameterized Serre–Chebyshev Polynomials
+# Vieta–Lucas and Parameterized Serre–Chebyshev Polynomials
 
-This module develops the Vieta–Fibonacci polynomials $X_r \in R[X]$, the Vieta–Lucas polynomials
-$Y_r \in R[X]$ (normalized with $Y_0 = 1$), and the parameterized Serre–Chebyshev polynomials
-$X_{r,q} \in K[X]$ ($q \in \mathbb{N}^\infty$, with $q^{-1} = 0$ at $q = 0, \infty$) governing
-non-backtracking walk operators and spherical functions on regular graphs and trees:
-1. Recurrences, specializations $X_{r,1} = Y_r$ and $X_{r,\infty} = X_r$, scalar-extension
-   invariance, monicity, degree $r$, the basis `PaperLib.Polynomial.serreChebyshevBasis` and
-   expansion
-   `PaperLib.Polynomial.eq_sum_serreChebyshev`, parity, and values at $0$.
-2. Inversion $X_r = \sum_{k=0}^{\lfloor r/2 \rfloor} q^{-k} X_{r-2k,q}$, Joukowsky Laurent
-   identities, formal derivative $Y'_{r+1} = (r + 1) X_r$, `Polynomial.Chebyshev.T`/`U` bridges,
+This module develops additional properties of Mathlib's `Polynomial.Chebyshev.S` ($X_r \in R[X]$,
+the Vieta–Fibonacci polynomials), the Serre-normalized Vieta–Lucas polynomials $Y_r \in R[X]$
+(normalized with $Y_0 = 1$, differing at $r = 0$ from `Polynomial.Chebyshev.C R 0 = 2`), and the
+parameterized Serre–Chebyshev polynomials $X_{r,q} \in K[X]$ ($q \in \mathbb{N}^\infty$, with
+$q^{-1} = 0$ at $q = 0, \infty$) governing non-backtracking walk operators and spherical functions
+on regular graphs and trees:
+1. Degree, monicity, parity, and values at $0$ for `Polynomial.Chebyshev.S`, `vietaLucas`, and
+   `serreChebyshev`; recurrences, specializations $X_{r,1} = Y_r$ and $X_{r,\infty} = S_r$,
+   scalar-extension invariance, the basis `PaperLib.Polynomial.serreChebyshevBasis`, and expansion
+   `PaperLib.Polynomial.eq_sum_serreChebyshev`.
+2. Inversion $S_r = \sum_{k=0}^{\lfloor r/2 \rfloor} q^{-k} X_{r-2k,q}$, Joukowsky Laurent
+   identities, formal derivative $Y'_{r+1} = (r + 1) S_r$, `Polynomial.Chebyshev.T`/`U` bridges,
    trigonometric evaluations, and $\|X_{r,q}(t + t^{-1})\| \le (r + 1) \|t\|^r$ ($q \neq 0$,
    $\|t\| \ge 1$).
 3. Rational generating function $(1 - q^{-1} t^2) / (1 - (z + z^{-1}) t + t^2)$, compact uniform
@@ -32,21 +34,20 @@ non-backtracking walk operators and spherical functions on regular graphs and tr
 
 ## Main declarations
 
-* `PaperLib.Polynomial.vietaFibonacci`, `PaperLib.Polynomial.vietaLucas`,
-  `PaperLib.Polynomial.serreParamInv`, `PaperLib.Polynomial.serreChebyshev`,
-  `PaperLib.Polynomial.serreChebyshev_add_three`, `PaperLib.Polynomial.serreChebyshevBasis`,
-  `PaperLib.Polynomial.eq_sum_serreChebyshev`.
-* `PaperLib.Polynomial.vietaFibonacci_eq_sum_serreChebyshev`,
-  `PaperLib.Polynomial.eval_vietaFibonacci_add_inv_sum`,
-  `PaperLib.Polynomial.mul_eval_vietaFibonacci_add_inv`,
-  `PaperLib.Polynomial.eval_vietaFibonacci_add_inv`,
+* `PaperLib.Polynomial.degree_chebyshevS_natCast`, `PaperLib.Polynomial.monic_chebyshevS_natCast`,
+  `PaperLib.Polynomial.vietaLucas`, `PaperLib.Polynomial.serreParamInv`,
+  `PaperLib.Polynomial.serreChebyshev`, `PaperLib.Polynomial.serreChebyshev_add_three`,
+  `PaperLib.Polynomial.serreChebyshevBasis`, `PaperLib.Polynomial.eq_sum_serreChebyshev`.
+* `PaperLib.Polynomial.chebyshevS_eq_sum_serreChebyshev`,
+  `PaperLib.Polynomial.eval_chebyshevS_add_inv_sum`,
+  `PaperLib.Polynomial.mul_eval_chebyshevS_add_inv`,
+  `PaperLib.Polynomial.eval_chebyshevS_add_inv`,
   `PaperLib.Polynomial.eval_vietaLucas_add_inv`,
   `PaperLib.Polynomial.eval_vietaLucas_zero_one_add_inv_ne`,
   `PaperLib.Polynomial.derivative_vietaLucas`,
-  `PaperLib.Polynomial.eval_vietaFibonacci_eq_eval_chebyshevU`,
+  `PaperLib.Polynomial.eval_chebyshevS_eq_eval_chebyshevU`,
   `PaperLib.Polynomial.eval_vietaLucas_eq_two_mul_eval_chebyshevT`,
   `PaperLib.Polynomial.eval_vietaLucas_two_mul_cos`,
-  `PaperLib.Polynomial.eval_vietaFibonacci_two_mul_cos_mul_sin`,
   `PaperLib.Polynomial.norm_eval_serreChebyshev_add_inv_le`.
 * `PaperLib.Polynomial.one_sub_add_inv_mul_add_sq`,
   `PaperLib.Polynomial.one_sub_add_inv_mul_add_sq_ne_zero`,
@@ -56,8 +57,14 @@ non-backtracking walk operators and spherical functions on regular graphs and tr
   `PaperLib.Polynomial.hasSum_eval_serreChebyshev_real_mul_pow_of_abs_le_add_inv`,
   `PaperLib.Polynomial.hasSum_eval_serreChebyshev_real_mul_pow_of_abs_le_two`.
 * `PaperLib.Polynomial.ballotChooseDiff`, `PaperLib.Polynomial.ballotChooseDiff_nonneg`,
-  `PaperLib.Polynomial.X_pow_eq_sum_vietaLucas`, `PaperLib.Polynomial.X_pow_eq_sum_vietaFibonacci`,
+  `PaperLib.Polynomial.X_pow_eq_sum_vietaLucas`, `PaperLib.Polynomial.X_pow_eq_sum_chebyshevS`,
   `PaperLib.Polynomial.X_pow_eq_sum_serreChebyshev`.
+
+## References
+
+* Yulin Gong, Wenbo Li, Shiping Liu, *Discrete trace formulas and holomorphic functional
+  calculus for the adjacency matrix of regular graphs*, arXiv:2406.17505 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -75,56 +82,17 @@ section CommRing
 
 variable (R : Type*) [CommRing R]
 
-/-- The Vieta–Fibonacci polynomial $X_r \in R[X]$ ($r \in \mathbb{N}$), defined by $X_0 = 1$,
-$X_1 = X$, and $X_{r+2} = X X_{r+1} - X_r$. -/
-noncomputable def vietaFibonacci : ℕ → R[X]
-  | 0 => 1
-  | 1 => X
-  | r + 2 => X * vietaFibonacci (r + 1) - vietaFibonacci r
-
-/-- Explicit recursive unfolding of `PaperLib.Polynomial.vietaFibonacci`. -/
-theorem vietaFibonacci_def (r : ℕ) :
-    vietaFibonacci R r =
-      match r with
-      | 0 => 1
-      | 1 => X
-      | m + 2 => X * vietaFibonacci R (m + 1) - vietaFibonacci R m := by
-  cases r with | zero => rfl | succ n => cases n <;> rfl
-
-/-- Zeroth Vieta–Fibonacci polynomial $X_0 = 1$. -/
-@[simp, grind =] theorem vietaFibonacci_zero : vietaFibonacci R 0 = 1 := by rfl
-
-/-- First Vieta–Fibonacci polynomial $X_1 = X$. -/
-@[simp, grind =] theorem vietaFibonacci_one : vietaFibonacci R 1 = X := by rfl
-
-/-- Three-term recurrence $X_{r+2} = X X_{r+1} - X_r$ for `PaperLib.Polynomial.vietaFibonacci`. -/
-@[grind =]
-theorem vietaFibonacci_add_two (r : ℕ) :
-    vietaFibonacci R (r + 2) = X * vietaFibonacci R (r + 1) - vietaFibonacci R r := by rfl
-
-/-- Explicit formula $X_2 = X^2 - 1$ for the second Vieta–Fibonacci polynomial. -/
-@[grind =]
-theorem vietaFibonacci_two : vietaFibonacci R 2 = X ^ 2 - 1 := by
-  rw [show (2 : ℕ) = 0 + 2 from rfl, vietaFibonacci_add_two, vietaFibonacci_one,
-    vietaFibonacci_zero, sq]
-
-/-- `PaperLib.Polynomial.vietaFibonacci` agrees at every natural index with
-`Polynomial.Chebyshev.S`. -/
-theorem vietaFibonacci_eq_chebyshevS (r : ℕ) :
-    vietaFibonacci R r = _root_.Polynomial.Chebyshev.S R r := by
-  induction r using Nat.twoStepInduction with
-  | zero => simp
-  | one => simp
-  | more n ih0 ih1 =>
-    push_cast at ih1 ⊢
-    rw [vietaFibonacci_add_two, _root_.Polynomial.Chebyshev.S_add_two, ih0, ih1]
+private lemma chebyshevS_natCast_add_two (r : ℕ) :
+    Chebyshev.S R ((r + 2 : ℕ) : ℤ) =
+      X * Chebyshev.S R ((r + 1 : ℕ) : ℤ) - Chebyshev.S R (r : ℕ) := by
+  push_cast; exact Chebyshev.S_add_two R r
 
 /-- The Vieta–Lucas polynomial $Y_r \in R[X]$ ($r \in \mathbb{N}$) with Serre normalization
-$Y_0 = 1$, $Y_1 = X$, and $Y_{r+2} = X_{r+2} - X_r$. -/
+$Y_0 = 1$, $Y_1 = X$, and $Y_{r+2} = S_{r+2} - S_r$. -/
 noncomputable def vietaLucas : ℕ → R[X]
   | 0 => 1
   | 1 => X
-  | r + 2 => vietaFibonacci R (r + 2) - vietaFibonacci R r
+  | r + 2 => Chebyshev.S R (r + 2 : ℕ) - Chebyshev.S R (r : ℕ)
 
 /-- Explicit case-split formula for `PaperLib.Polynomial.vietaLucas`. -/
 theorem vietaLucas_def (r : ℕ) :
@@ -132,7 +100,7 @@ theorem vietaLucas_def (r : ℕ) :
       match r with
       | 0 => 1
       | 1 => X
-      | m + 2 => vietaFibonacci R (m + 2) - vietaFibonacci R m := by
+      | m + 2 => Chebyshev.S R (m + 2 : ℕ) - Chebyshev.S R (m : ℕ) := by
   cases r with | zero => rfl | succ n => cases n <;> rfl
 
 /-- Zeroth Vieta–Lucas polynomial $Y_0 = 1$. -/
@@ -141,29 +109,29 @@ theorem vietaLucas_def (r : ℕ) :
 /-- First Vieta–Lucas polynomial $Y_1 = X$. -/
 @[simp, grind =] theorem vietaLucas_one : vietaLucas R 1 = X := by rfl
 
-/-- Defining relation $Y_{r+2} = X_{r+2} - X_r$ for `PaperLib.Polynomial.vietaLucas`. -/
+/-- Defining relation $Y_{r+2} = S_{r+2} - S_r$ for `PaperLib.Polynomial.vietaLucas`. -/
 @[simp, grind =]
 theorem vietaLucas_add_two (r : ℕ) :
-    vietaLucas R (r + 2) = vietaFibonacci R (r + 2) - vietaFibonacci R r := by rfl
+    vietaLucas R (r + 2) = Chebyshev.S R (r + 2 : ℕ) - Chebyshev.S R (r : ℕ) := by rfl
 
 /-- Explicit formula $Y_2 = X^2 - 2$ for the second Vieta–Lucas polynomial. -/
 @[grind =]
 theorem vietaLucas_two : vietaLucas R 2 = X ^ 2 - 2 := by
-  rw [show (2 : ℕ) = 0 + 2 from rfl, vietaLucas_add_two, vietaFibonacci_two, vietaFibonacci_zero]
+  change Chebyshev.S R 2 - Chebyshev.S R 0 = X ^ 2 - 2
+  rw [Chebyshev.S_two, Chebyshev.S_zero]
   ring
 
 /-- For $r \ge 1$, `PaperLib.Polynomial.vietaLucas` agrees with `Polynomial.Chebyshev.C`. -/
 theorem vietaLucas_eq_chebyshevC_of_pos {r : ℕ} (hr : 1 ≤ r) :
-    vietaLucas R r = _root_.Polynomial.Chebyshev.C R r := by
+    vietaLucas R r = Chebyshev.C R r := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hr
   cases m with
   | zero => simp
   | succ k =>
-    rw [show k + 1 + 1 = k + 2 by omega, vietaLucas_add_two, vietaFibonacci_eq_chebyshevS,
-      vietaFibonacci_eq_chebyshevS]
-    have h1 := _root_.Polynomial.Chebyshev.C_eq_S_sub_X_mul_S R ((k : ℤ) + 2)
+    rw [show k + 1 + 1 = k + 2 by omega, vietaLucas_add_two]
+    have h1 := Chebyshev.C_eq_S_sub_X_mul_S R ((k : ℤ) + 2)
     rw [show (k : ℤ) + 2 - 1 = (k : ℤ) + 1 by ring] at h1
-    have h2 := _root_.Polynomial.Chebyshev.S_add_two R k
+    have h2 := Chebyshev.S_add_two R k
     push_cast
     linear_combination -h1 - h2
 
@@ -174,36 +142,37 @@ theorem vietaLucas_add_two_of_pos {r : ℕ} (hr : 1 ≤ r) :
   rw [vietaLucas_eq_chebyshevC_of_pos R (by omega), vietaLucas_eq_chebyshevC_of_pos R (by omega),
     vietaLucas_eq_chebyshevC_of_pos R hr]
   push_cast
-  exact _root_.Polynomial.Chebyshev.C_add_two R r
+  exact Chebyshev.C_add_two R r
 
-/-- Exact degree $\deg X_r = r$ over any nontrivial commutative ring. -/
+/-- Exact degree $\deg S_r = r$ over any nontrivial commutative ring. -/
 @[simp, grind =]
-theorem degree_vietaFibonacci [Nontrivial R] (r : ℕ) : (vietaFibonacci R r).degree = r := by
+theorem degree_chebyshevS_natCast [Nontrivial R] (r : ℕ) :
+    (Chebyshev.S R (r : ℕ)).degree = r := by
   induction r using Nat.twoStepInduction with
-  | zero => exact degree_one
-  | one => exact degree_X
+  | zero => simp
+  | one => simp
   | more m ih0 ih1 =>
-    have hdegX : (X * vietaFibonacci R (m + 1)).degree = ((m + 2 : ℕ) : WithBot ℕ) := by
+    have hdegX : (X * Chebyshev.S R ((m + 1 : ℕ) : ℤ)).degree = ((m + 2 : ℕ) : WithBot ℕ) := by
       rw [mul_comm, degree_mul_X, ih1]; norm_cast
-    rw [vietaFibonacci_add_two, degree_sub_eq_left_of_degree_lt]
+    rw [chebyshevS_natCast_add_two, degree_sub_eq_left_of_degree_lt]
     · exact hdegX
     · rw [ih0, hdegX]; exact Nat.cast_lt.mpr (by omega)
 
-/-- Natural degree $\mathrm{natDegree}\, X_r = r$ over any nontrivial commutative ring. -/
-@[simp, grind =] theorem natDegree_vietaFibonacci [Nontrivial R] (r : ℕ) :
-    (vietaFibonacci R r).natDegree = r :=
-  natDegree_eq_of_degree_eq_some (degree_vietaFibonacci R r)
+/-- Natural degree $\mathrm{natDegree}\, S_r = r$ over any nontrivial commutative ring. -/
+@[simp, grind =] theorem natDegree_chebyshevS_natCast [Nontrivial R] (r : ℕ) :
+    (Chebyshev.S R (r : ℕ)).natDegree = r :=
+  natDegree_eq_of_degree_eq_some (degree_chebyshevS_natCast R r)
 
-/-- Every Vieta–Fibonacci polynomial $X_r$ is monic. -/
-theorem monic_vietaFibonacci (r : ℕ) : (vietaFibonacci R r).Monic := by
+/-- Every natural-indexed polynomial `Polynomial.Chebyshev.S R r` is monic. -/
+theorem monic_chebyshevS_natCast (r : ℕ) : (Chebyshev.S R (r : ℕ)).Monic := by
   nontriviality R
   induction r using Nat.twoStepInduction with
-  | zero => exact monic_one
-  | one => exact monic_X
+  | zero => simp [monic_one]
+  | one => simp [monic_X]
   | more m _ ih1 =>
-    rw [vietaFibonacci_add_two]
+    rw [chebyshevS_natCast_add_two]
     refine (monic_X.mul ih1).sub_of_left ?_
-    rw [mul_comm, degree_mul_X, degree_vietaFibonacci, degree_vietaFibonacci]
+    rw [mul_comm, degree_mul_X, degree_chebyshevS_natCast, degree_chebyshevS_natCast]
     exact_mod_cast (by omega : m < m + 1 + 1)
 
 /-- Exact degree $\deg Y_r = r$ over any nontrivial commutative ring. -/
@@ -216,8 +185,9 @@ theorem monic_vietaFibonacci (r : ℕ) : (vietaFibonacci R r).Monic := by
     | zero => exact degree_X
     | succ m =>
       rw [vietaLucas_add_two, degree_sub_eq_left_of_degree_lt]
-      · exact degree_vietaFibonacci R (m + 2)
-      · rw [degree_vietaFibonacci, degree_vietaFibonacci]; exact Nat.cast_lt.mpr (by omega)
+      · exact degree_chebyshevS_natCast R (m + 2)
+      · rw [degree_chebyshevS_natCast, degree_chebyshevS_natCast]
+        exact Nat.cast_lt.mpr (by omega)
 
 /-- Natural degree $\mathrm{natDegree}\, Y_r = r$ over any nontrivial commutative ring. -/
 @[simp, grind =] theorem natDegree_vietaLucas [Nontrivial R] (r : ℕ) :
@@ -234,17 +204,19 @@ theorem monic_vietaLucas (r : ℕ) : (vietaLucas R r).Monic := by
     | zero => exact monic_X
     | succ m =>
       rw [vietaLucas_add_two]
-      refine (monic_vietaFibonacci R (m + 2)).sub_of_left ?_
-      rw [degree_vietaFibonacci, degree_vietaFibonacci]; exact Nat.cast_lt.mpr (by omega)
+      refine (monic_chebyshevS_natCast R (m + 2)).sub_of_left ?_
+      rw [degree_chebyshevS_natCast, degree_chebyshevS_natCast]
+      exact Nat.cast_lt.mpr (by omega)
 
-/-- Parity of `PaperLib.Polynomial.vietaFibonacci` under $x \mapsto -x$. -/
-@[simp, grind =] theorem eval_neg_vietaFibonacci (r : ℕ) (x : R) :
-    (vietaFibonacci R r).eval (-x) = (-1) ^ r * (vietaFibonacci R r).eval x := by
+/-- Parity of `Polynomial.Chebyshev.S` at natural indices under $x \mapsto -x$. -/
+@[simp, grind =] theorem eval_neg_chebyshevS_natCast (r : ℕ) (x : R) :
+    (Chebyshev.S R (r : ℕ)).eval (-x) = (-1) ^ r * (Chebyshev.S R (r : ℕ)).eval x := by
   induction r using Nat.twoStepInduction with
   | zero => simp
   | one => simp
   | more m ih0 ih1 =>
-    rw [vietaFibonacci_add_two, eval_sub, eval_mul, eval_X, eval_sub, eval_mul, eval_X, ih0, ih1]
+    rw [chebyshevS_natCast_add_two, eval_sub, eval_mul, eval_X, eval_sub, eval_mul, eval_X,
+      ih0, ih1]
     simp only [pow_add, pow_one, pow_two]; ring
 
 /-- Parity of `PaperLib.Polynomial.vietaLucas` under $x \mapsto -x$. -/
@@ -256,30 +228,32 @@ theorem monic_vietaLucas (r : ℕ) : (vietaLucas R r).Monic := by
     cases n with
     | zero => simp
     | succ m =>
-      rw [vietaLucas_add_two, eval_sub, eval_sub, eval_neg_vietaFibonacci, eval_neg_vietaFibonacci]
+      rw [vietaLucas_add_two, eval_sub, eval_sub, eval_neg_chebyshevS_natCast,
+        eval_neg_chebyshevS_natCast]
       simp only [pow_add, pow_two]; ring
 
-/-- Even-index evaluation $X_{2k}(0) = (-1)^k$. -/
-@[simp, grind =] theorem eval_zero_vietaFibonacci_two_mul (k : ℕ) :
-    (vietaFibonacci R (2 * k)).eval 0 = (-1) ^ k := by
+/-- Even-index evaluation $S_{2k}(0) = (-1)^k$. -/
+@[simp, grind =] theorem eval_zero_chebyshevS_two_mul (k : ℕ) :
+    (Chebyshev.S R (2 * (k : ℤ))).eval 0 = (-1) ^ k := by
   induction k with
   | zero => simp
   | succ m ih =>
-    rw [Nat.mul_succ, vietaFibonacci_add_two, eval_sub, eval_mul, eval_X, zero_mul, zero_sub, ih,
-      pow_succ]; ring
+    rw [show 2 * ((m + 1 : ℕ) : ℤ) = 2 * (m : ℤ) + 2 by push_cast; ring, Chebyshev.S_add_two,
+      eval_sub, eval_mul, eval_X, zero_mul, zero_sub, ih, pow_succ]
+    ring
 
-/-- Odd-index evaluation $X_{2k+1}(0) = 0$. -/
-@[simp, grind =] theorem eval_zero_vietaFibonacci_two_mul_add_one (k : ℕ) :
-    (vietaFibonacci R (2 * k + 1)).eval 0 = 0 := by
+/-- Odd-index evaluation $S_{2k+1}(0) = 0$. -/
+@[simp, grind =] theorem eval_zero_chebyshevS_two_mul_add_one (k : ℕ) :
+    (Chebyshev.S R (2 * (k : ℤ) + 1)).eval 0 = 0 := by
   induction k with
   | zero => simp
   | succ m ih =>
-    rw [show 2 * (m + 1) + 1 = (2 * m + 1) + 2 by omega, vietaFibonacci_add_two, eval_sub,
-      eval_mul, eval_X, zero_mul, ih, sub_self]
+    rw [show 2 * ((m + 1 : ℕ) : ℤ) + 1 = (2 * (m : ℤ) + 1) + 2 by push_cast; ring,
+      Chebyshev.S_add_two, eval_sub, eval_mul, eval_X, zero_mul, ih, sub_self]
 
-/-- Evaluation of `PaperLib.Polynomial.vietaFibonacci` at $0$ for arbitrary $r \in \mathbb{N}$. -/
-theorem eval_zero_vietaFibonacci (r : ℕ) :
-    (vietaFibonacci R r).eval 0 = if Even r then (-1) ^ (r / 2) else 0 := by
+/-- Evaluation of `Polynomial.Chebyshev.S` at $0$ for arbitrary $r \in \mathbb{N}$. -/
+theorem eval_zero_chebyshevS_natCast (r : ℕ) :
+    (Chebyshev.S R (r : ℕ)).eval 0 = if Even r then (-1) ^ (r / 2) else 0 := by
   rcases Nat.even_or_odd' r with ⟨k, rfl | rfl⟩
   · simp [show (2 * k) / 2 = k by omega]
   · simp
@@ -290,8 +264,11 @@ theorem eval_zero_vietaLucas_zero : (vietaLucas R 0).eval 0 = 1 := by simp
 /-- Positive even-index evaluation $Y_{2k+2}(0) = 2 (-1)^{k+1}$. -/
 theorem eval_zero_vietaLucas_two_mul_add_two (k : ℕ) :
     (vietaLucas R (2 * k + 2)).eval 0 = 2 * (-1) ^ (k + 1) := by
-  rw [vietaLucas_add_two, eval_sub, show 2 * k + 2 = 2 * (k + 1) by omega,
-    eval_zero_vietaFibonacci_two_mul, eval_zero_vietaFibonacci_two_mul, pow_succ]; ring
+  rw [vietaLucas_add_two, eval_sub,
+    show ((2 * k + 2 : ℕ) : ℤ) = 2 * ((k + 1 : ℕ) : ℤ) by push_cast; ring,
+    show ((2 * k : ℕ) : ℤ) = 2 * (k : ℤ) by push_cast; ring,
+    eval_zero_chebyshevS_two_mul, eval_zero_chebyshevS_two_mul, pow_succ]
+  ring
 
 /-- Odd-index evaluation $Y_{2k+1}(0) = 0$. -/
 @[simp, grind =] theorem eval_zero_vietaLucas_two_mul_add_one (k : ℕ) :
@@ -300,8 +277,9 @@ theorem eval_zero_vietaLucas_two_mul_add_two (k : ℕ) :
   | zero => simp
   | succ m =>
     rw [show 2 * (m + 1) + 1 = (2 * m + 1) + 2 by omega, vietaLucas_add_two, eval_sub,
-      show 2 * m + 1 + 2 = 2 * (m + 1) + 1 by omega, eval_zero_vietaFibonacci_two_mul_add_one,
-      eval_zero_vietaFibonacci_two_mul_add_one, sub_self]
+      show (((2 * m + 1) + 2 : ℕ) : ℤ) = 2 * ((m + 1 : ℕ) : ℤ) + 1 by push_cast; ring,
+      show ((2 * m + 1 : ℕ) : ℤ) = 2 * (m : ℤ) + 1 by push_cast; ring,
+      eval_zero_chebyshevS_two_mul_add_one, eval_zero_chebyshevS_two_mul_add_one, sub_self]
 
 /-- Evaluation of `PaperLib.Polynomial.vietaLucas` at $0$ for arbitrary $r \in \mathbb{N}$. -/
 theorem eval_zero_vietaLucas (r : ℕ) :
@@ -323,26 +301,6 @@ end CommRing
 section RingMap
 
 variable {R S : Type*} [CommRing R] [CommRing S]
-
-/-- Ring homomorphism invariance of `PaperLib.Polynomial.vietaFibonacci`. -/
-@[simp, grind =] theorem map_vietaFibonacci (f : R →+* S) (r : ℕ) :
-    (vietaFibonacci R r).map f = vietaFibonacci S r := by simp [vietaFibonacci_eq_chebyshevS]
-
-/-- `aeval` invariance of `PaperLib.Polynomial.vietaFibonacci`. -/
-@[simp, grind =] theorem aeval_vietaFibonacci [Algebra R S] (x : S) (r : ℕ) :
-    aeval x (vietaFibonacci R r) = (vietaFibonacci S r).eval x := by
-  rw [aeval_def, eval₂_eq_eval_map, map_vietaFibonacci]
-
-/-- `algebraMap` evaluation compatibility of `PaperLib.Polynomial.vietaFibonacci`. -/
-@[simp, grind =] theorem algebraMap_eval_vietaFibonacci [Algebra R S] (x : R) (r : ℕ) :
-    algebraMap R S ((vietaFibonacci R r).eval x) =
-      (vietaFibonacci S r).eval (algebraMap R S x) := by
-  rw [← aeval_algebraMap_apply_eq_algebraMap_eval, aeval_vietaFibonacci]
-
-/-- Real-to-complex cast compatibility for evaluating `PaperLib.Polynomial.vietaFibonacci`. -/
-@[simp, norm_cast, grind =] theorem ofReal_eval_vietaFibonacci (x : ℝ) (r : ℕ) :
-    (((vietaFibonacci ℝ r).eval x : ℝ) : ℂ) = (vietaFibonacci ℂ r).eval (x : ℂ) :=
-  algebraMap_eval_vietaFibonacci (R := ℝ) (S := ℂ) x r
 
 /-- Ring homomorphism invariance of `PaperLib.Polynomial.vietaLucas`. -/
 @[simp, grind =] theorem map_vietaLucas (f : R →+* S) (r : ℕ) :
@@ -412,11 +370,11 @@ variable (K : Type*) [Field K]
 
 /-- The parameterized Serre–Chebyshev polynomial $X_{r,q} \in K[X]$ ($q \in \mathbb{N}^\infty$,
 $r \in \mathbb{N}$), defined by $X_{0,q} = 1$, $X_{1,q} = X$, and
-$X_{r+2,q} = X_{r+2} - q^{-1} X_r$. -/
+$X_{r+2,q} = S_{r+2} - q^{-1} S_r$. -/
 noncomputable def serreChebyshev (q : ℕ∞) : ℕ → K[X]
   | 0 => 1
   | 1 => X
-  | r + 2 => vietaFibonacci K (r + 2) - C (serreParamInv K q) * vietaFibonacci K r
+  | r + 2 => Chebyshev.S K (r + 2 : ℕ) - C (serreParamInv K q) * Chebyshev.S K (r : ℕ)
 
 /-- Explicit case-split formula for `PaperLib.Polynomial.serreChebyshev`. -/
 theorem serreChebyshev_def (q : ℕ∞) (r : ℕ) :
@@ -424,7 +382,7 @@ theorem serreChebyshev_def (q : ℕ∞) (r : ℕ) :
       match r with
       | 0 => 1
       | 1 => X
-      | m + 2 => vietaFibonacci K (m + 2) - C (serreParamInv K q) * vietaFibonacci K m := by
+      | m + 2 => Chebyshev.S K (m + 2 : ℕ) - C (serreParamInv K q) * Chebyshev.S K (m : ℕ) := by
   cases r with | zero => rfl | succ n => cases n <;> rfl
 
 /-- Zeroth Serre–Chebyshev polynomial $X_{0,q} = 1$. -/
@@ -433,17 +391,18 @@ theorem serreChebyshev_def (q : ℕ∞) (r : ℕ) :
 /-- First Serre–Chebyshev polynomial $X_{1,q} = X$. -/
 @[simp, grind =] theorem serreChebyshev_one (q : ℕ∞) : serreChebyshev K q 1 = X := by rfl
 
-/-- Defining relation $X_{r+2,q} = X_{r+2} - q^{-1} X_r$ for
+/-- Defining relation $X_{r+2,q} = S_{r+2} - q^{-1} S_r$ for
 `PaperLib.Polynomial.serreChebyshev`. -/
 @[simp, grind =] theorem serreChebyshev_add_two (q : ℕ∞) (r : ℕ) :
     serreChebyshev K q (r + 2) =
-      vietaFibonacci K (r + 2) - C (serreParamInv K q) * vietaFibonacci K r := by rfl
+      Chebyshev.S K (r + 2 : ℕ) - C (serreParamInv K q) * Chebyshev.S K (r : ℕ) := by rfl
 
 /-- Explicit formula $X_{2,q} = X^2 - (1 + q^{-1})$ for the second Serre–Chebyshev polynomial. -/
 @[grind =] theorem serreChebyshev_two (q : ℕ∞) :
     serreChebyshev K q 2 = X ^ 2 - C (1 + serreParamInv K q) := by
-  rw [show (2 : ℕ) = 0 + 2 from rfl, serreChebyshev_add_two, vietaFibonacci_two,
-    vietaFibonacci_zero, map_add, map_one]; ring
+  change Chebyshev.S K 2 - C (serreParamInv K q) * Chebyshev.S K 0 =
+    X ^ 2 - C (1 + serreParamInv K q)
+  rw [Chebyshev.S_two, Chebyshev.S_zero, map_add, map_one]; ring
 
 /-- At $q = 1$, `PaperLib.Polynomial.serreChebyshev` specializes to
 `PaperLib.Polynomial.vietaLucas`. -/
@@ -452,10 +411,15 @@ theorem serreChebyshev_def (q : ℕ∞) (r : ℕ) :
   cases r with | zero => simp | succ n => cases n <;> simp
 
 /-- At $q = \top$, `PaperLib.Polynomial.serreChebyshev` specializes to
-`PaperLib.Polynomial.vietaFibonacci`. -/
+`Polynomial.Chebyshev.S`. -/
 @[simp, grind =] theorem serreChebyshev_top_left (r : ℕ) :
-    serreChebyshev K ⊤ r = vietaFibonacci K r := by
-  cases r with | zero => simp | succ n => cases n <;> simp
+    serreChebyshev K ⊤ r = Chebyshev.S K (r : ℕ) := by
+  cases r with
+  | zero => simp
+  | succ n =>
+    cases n with
+    | zero => simp
+    | succ m => rw [serreChebyshev_add_two, serreParamInv_top, map_zero, zero_mul, sub_zero]
 
 /-- Three-term recurrence $X_{r+3,q} = X X_{r+2,q} - X_{r+1,q}$ for
 `PaperLib.Polynomial.serreChebyshev`. -/
@@ -465,13 +429,16 @@ theorem serreChebyshev_add_three (q : ℕ∞) (r : ℕ) :
   cases r with
   | zero =>
     rw [show 0 + 3 = 1 + 2 from rfl, show 0 + 2 = 0 + 2 from rfl, show 0 + 1 = 1 from rfl,
-      serreChebyshev_add_two, serreChebyshev_add_two, serreChebyshev_one, vietaFibonacci_add_two,
-      vietaFibonacci_one, vietaFibonacci_zero]
+      serreChebyshev_add_two, serreChebyshev_add_two, serreChebyshev_one,
+      chebyshevS_natCast_add_two]
+    norm_cast
+    rw [Chebyshev.S_one, Chebyshev.S_zero]
     ring
   | succ m =>
     rw [show m + 1 + 3 = (m + 2) + 2 by omega, show m + 1 + 2 = (m + 1) + 2 by omega,
       show m + 1 + 1 = m + 2 by omega, serreChebyshev_add_two, serreChebyshev_add_two,
-      serreChebyshev_add_two, vietaFibonacci_add_two K (m + 2), vietaFibonacci_add_two K m]
+      serreChebyshev_add_two, chebyshevS_natCast_add_two K (m + 2),
+      chebyshevS_natCast_add_two K m]
     ring
 
 /-- Three-term recurrence $X_{r+2,q} = X X_{r+1,q} - X_{r,q}$ for $r \ge 1$. -/
@@ -480,11 +447,12 @@ theorem serreChebyshev_add_two_of_pos (q : ℕ∞) {r : ℕ} (hr : 1 ≤ r) :
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hr
   simpa [Nat.add_assoc] using serreChebyshev_add_three K q m
 
-private lemma degree_C_mul_vietaFibonacci_lt (q : ℕ∞) (m : ℕ) :
-    (C (serreParamInv K q) * vietaFibonacci K m).degree < (vietaFibonacci K (m + 2)).degree := by
-  refine lt_of_le_of_lt (degree_mul_le (C (serreParamInv K q)) (vietaFibonacci K m)) ?_
+private lemma degree_C_mul_chebyshevS_lt (q : ℕ∞) (m : ℕ) :
+    (C (serreParamInv K q) * Chebyshev.S K (m : ℕ)).degree <
+      (Chebyshev.S K ((m + 2 : ℕ) : ℤ)).degree := by
+  refine lt_of_le_of_lt (degree_mul_le (C (serreParamInv K q)) (Chebyshev.S K (m : ℕ))) ?_
   refine lt_of_le_of_lt (add_le_add_left degree_C_le _) ?_
-  rw [zero_add, degree_vietaFibonacci, degree_vietaFibonacci]
+  rw [zero_add, degree_chebyshevS_natCast, degree_chebyshevS_natCast]
   exact Nat.cast_lt.mpr (by omega)
 
 /-- Every Serre–Chebyshev polynomial $X_{r,q}$ is monic. -/
@@ -496,7 +464,7 @@ theorem monic_serreChebyshev (q : ℕ∞) (r : ℕ) : (serreChebyshev K q r).Mon
     | zero => exact monic_X
     | succ m =>
       rw [serreChebyshev_add_two]
-      exact (monic_vietaFibonacci K (m + 2)).sub_of_left (degree_C_mul_vietaFibonacci_lt K q m)
+      exact (monic_chebyshevS_natCast K (m + 2)).sub_of_left (degree_C_mul_chebyshevS_lt K q m)
 
 /-- Exact degree $\deg X_{r,q} = r$. -/
 @[simp, grind =] theorem degree_serreChebyshev (q : ℕ∞) (r : ℕ) :
@@ -508,7 +476,7 @@ theorem monic_serreChebyshev (q : ℕ∞) (r : ℕ) : (serreChebyshev K q r).Mon
     | zero => exact degree_X
     | succ m =>
       rw [serreChebyshev_add_two, degree_sub_eq_left_of_degree_lt
-        (degree_C_mul_vietaFibonacci_lt K q m), degree_vietaFibonacci]
+        (degree_C_mul_chebyshevS_lt K q m), degree_chebyshevS_natCast]
 
 /-- Natural degree $\mathrm{natDegree}\, X_{r,q} = r$. -/
 @[simp, grind =] theorem natDegree_serreChebyshev (q : ℕ∞) (r : ℕ) :
@@ -590,7 +558,7 @@ theorem eq_sum_serreChebyshev (q : ℕ∞) (P : K[X]) :
     rw [← Module.Basis.coord_apply, hP_smul, map_sum]
     simp only [LinearMap.map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
       Finsupp.single_apply]
-    rw [Finset.sum_eq_single r (fun i _ hir ↦ by simp [hir]) (fun hnot ↦ absurd hr hnot)]; simp
+    rw [Finset.sum_eq_single r (fun i _ hir ↦ by simp [hir.symm]) (fun hnot ↦ absurd hr hnot)]; simp
   rw [hrepr]
 
 /-- Parity of `PaperLib.Polynomial.serreChebyshev` under $x \mapsto -x$. -/
@@ -603,7 +571,7 @@ theorem eq_sum_serreChebyshev (q : ℕ∞) (P : K[X]) :
     | zero => simp
     | succ m =>
       rw [serreChebyshev_add_two, eval_sub, eval_mul, eval_C, eval_sub, eval_mul, eval_C,
-        eval_neg_vietaFibonacci, eval_neg_vietaFibonacci]
+        eval_neg_chebyshevS_natCast, eval_neg_chebyshevS_natCast]
       simp only [pow_add, pow_two]; ring
 
 /-- Evaluation $X_{0,q}(0) = 1$. -/
@@ -613,8 +581,10 @@ theorem eval_zero_serreChebyshev_zero (q : ℕ∞) :
 /-- Positive even-index evaluation $X_{2k+2,q}(0) = (-1)^{k+1} (1 + q^{-1})$. -/
 theorem eval_zero_serreChebyshev_two_mul_add_two (q : ℕ∞) (k : ℕ) :
     (serreChebyshev K q (2 * k + 2)).eval 0 = (-1) ^ (k + 1) * (1 + serreParamInv K q) := by
-  rw [serreChebyshev_add_two, eval_sub, eval_mul, eval_C, show 2 * k + 2 = 2 * (k + 1) by omega,
-    eval_zero_vietaFibonacci_two_mul, eval_zero_vietaFibonacci_two_mul, pow_succ]
+  rw [serreChebyshev_add_two, eval_sub, eval_mul, eval_C,
+    show ((2 * k + 2 : ℕ) : ℤ) = 2 * ((k + 1 : ℕ) : ℤ) by push_cast; ring,
+    show ((2 * k : ℕ) : ℤ) = 2 * (k : ℤ) by push_cast; ring,
+    eval_zero_chebyshevS_two_mul, eval_zero_chebyshevS_two_mul, pow_succ]
   ring
 
 /-- Odd-index evaluation $X_{2k+1,q}(0) = 0$. -/
@@ -624,8 +594,10 @@ theorem eval_zero_serreChebyshev_two_mul_add_two (q : ℕ∞) (k : ℕ) :
   | zero => simp
   | succ m =>
     rw [show 2 * (m + 1) + 1 = (2 * m + 1) + 2 by omega, serreChebyshev_add_two, eval_sub,
-      eval_mul, eval_C, show 2 * m + 1 + 2 = 2 * (m + 1) + 1 by omega,
-      eval_zero_vietaFibonacci_two_mul_add_one, eval_zero_vietaFibonacci_two_mul_add_one, mul_zero,
+      eval_mul, eval_C,
+      show (((2 * m + 1) + 2 : ℕ) : ℤ) = 2 * ((m + 1 : ℕ) : ℤ) + 1 by push_cast; ring,
+      show ((2 * m + 1 : ℕ) : ℤ) = 2 * (m : ℤ) + 1 by push_cast; ring,
+      eval_zero_chebyshevS_two_mul_add_one, eval_zero_chebyshevS_two_mul_add_one, mul_zero,
       sub_self]
 
 /-- Evaluation of `PaperLib.Polynomial.serreChebyshev` at $0$ for arbitrary $r \in \mathbb{N}$. -/
@@ -683,10 +655,10 @@ end FieldMap
 
 section Identities
 
-/-- Finite inversion formula $X_r = \sum_{k=0}^{\lfloor r/2 \rfloor} q^{-k} X_{r-2k,q}$ expressing
-`PaperLib.Polynomial.vietaFibonacci` in terms of `PaperLib.Polynomial.serreChebyshev`. -/
-theorem vietaFibonacci_eq_sum_serreChebyshev (K : Type*) [Field K] (q : ℕ∞) (r : ℕ) :
-    vietaFibonacci K r =
+/-- Finite inversion formula $S_r = \sum_{k=0}^{\lfloor r/2 \rfloor} q^{-k} X_{r-2k,q}$ expressing
+`Polynomial.Chebyshev.S` in terms of `PaperLib.Polynomial.serreChebyshev`. -/
+theorem chebyshevS_eq_sum_serreChebyshev (K : Type*) [Field K] (q : ℕ∞) (r : ℕ) :
+    Chebyshev.S K (r : ℕ) =
       ∑ k ∈ Finset.range (r / 2 + 1),
         C (serreParamInv K q ^ k) * serreChebyshev K q (r - 2 * k) := by
   induction r using Nat.twoStepInduction with
@@ -705,16 +677,17 @@ theorem vietaFibonacci_eq_sum_serreChebyshev (K : Type*) [Field K] (q : ℕ∞) 
       rw [pow_succ', map_mul, mul_assoc, show m + 2 - 2 * (k + 1) = m - 2 * k by omega]
     rw [hsum, ← ih0, serreChebyshev_add_two]; ring
 
-/-- Symmetric Laurent sum formula $X_r(z + z^{-1}) = \sum_{i=0}^r z^{r-i} (z^{-1})^i$ for any
+/-- Symmetric Laurent sum formula $S_r(z + z^{-1}) = \sum_{i=0}^r z^{r-i} (z^{-1})^i$ for any
 nonzero $z$ in a field $K$. -/
-theorem eval_vietaFibonacci_add_inv_sum {K : Type*} [Field K] {z : K} (hz : z ≠ 0) (r : ℕ) :
-    (vietaFibonacci K r).eval (z + z⁻¹) =
+theorem eval_chebyshevS_add_inv_sum {K : Type*} [Field K] {z : K} (hz : z ≠ 0) (r : ℕ) :
+    (Chebyshev.S K (r : ℕ)).eval (z + z⁻¹) =
       ∑ i ∈ Finset.range (r + 1), z ^ (r - i) * (z⁻¹) ^ i := by
   induction r using Nat.twoStepInduction with
   | zero => simp
-  | one => rw [vietaFibonacci_one, eval_X, Finset.sum_range_succ, Finset.sum_range_one]; simp
+  | one =>
+    rw [Nat.cast_one, Chebyshev.S_one, eval_X, Finset.sum_range_succ, Finset.sum_range_one]; simp
   | more m ih0 ih1 =>
-    rw [vietaFibonacci_add_two, eval_sub, eval_mul, eval_X, ih0, ih1, add_mul, Finset.mul_sum,
+    rw [chebyshevS_natCast_add_two, eval_sub, eval_mul, eval_X, ih0, ih1, add_mul, Finset.mul_sum,
       Finset.mul_sum]
     have hleft :
         (∑ i ∈ Finset.range (m + 2), z * (z ^ (m + 1 - i) * (z⁻¹) ^ i)) =
@@ -734,37 +707,37 @@ theorem eval_vietaFibonacci_add_inv_sum {K : Type*} [Field K] {z : K} (hz : z �
       · rw [Nat.sub_self, pow_zero, one_mul]; ring
     rw [hleft, hright, Finset.sum_range_succ _ (m + 2), Nat.sub_self, pow_zero, one_mul]; ring
 
-/-- Difference-of-powers identity $(z - z^{-1}) X_r(z + z^{-1}) = z^{r+1} - (z^{-1})^{r+1}$ for any
+/-- Difference-of-powers identity $(z - z^{-1}) S_r(z + z^{-1}) = z^{r+1} - (z^{-1})^{r+1}$ for any
 nonzero $z$ in a field $K$. -/
-theorem mul_eval_vietaFibonacci_add_inv {K : Type*} [Field K] {z : K} (hz : z ≠ 0) (r : ℕ) :
-    (z - z⁻¹) * (vietaFibonacci K r).eval (z + z⁻¹) = z ^ (r + 1) - (z⁻¹) ^ (r + 1) := by
+theorem mul_eval_chebyshevS_add_inv {K : Type*} [Field K] {z : K} (hz : z ≠ 0) (r : ℕ) :
+    (z - z⁻¹) * (Chebyshev.S K (r : ℕ)).eval (z + z⁻¹) = z ^ (r + 1) - (z⁻¹) ^ (r + 1) := by
   induction r using Nat.twoStepInduction with
   | zero => simp
-  | one => rw [vietaFibonacci_one, eval_X]; ring
+  | one => rw [Nat.cast_one, Chebyshev.S_one, eval_X]; ring
   | more m ih0 ih1 =>
-    rw [vietaFibonacci_add_two, eval_sub, eval_mul, eval_X]
+    rw [chebyshevS_natCast_add_two, eval_sub, eval_mul, eval_X]
     have hstep :
-        (z - z⁻¹) * ((z + z⁻¹) * (vietaFibonacci K (m + 1)).eval (z + z⁻¹) -
-          (vietaFibonacci K m).eval (z + z⁻¹)) =
-        (z + z⁻¹) * ((z - z⁻¹) * (vietaFibonacci K (m + 1)).eval (z + z⁻¹)) -
-          (z - z⁻¹) * (vietaFibonacci K m).eval (z + z⁻¹) := by ring
+        (z - z⁻¹) * ((z + z⁻¹) * (Chebyshev.S K ((m + 1 : ℕ) : ℤ)).eval (z + z⁻¹) -
+          (Chebyshev.S K (m : ℕ)).eval (z + z⁻¹)) =
+        (z + z⁻¹) * ((z - z⁻¹) * (Chebyshev.S K ((m + 1 : ℕ) : ℤ)).eval (z + z⁻¹)) -
+          (z - z⁻¹) * (Chebyshev.S K (m : ℕ)).eval (z + z⁻¹) := by ring
     rw [hstep, ih1, ih0, show m + 2 + 1 = (m + 1) + 2 by omega, pow_add z (m + 1) 2,
       pow_add z⁻¹ (m + 1) 2, pow_succ z m, pow_succ z⁻¹ m]
     linear_combination (z ^ (m + 1) - (z⁻¹) ^ (m + 1)) * mul_inv_cancel₀ hz
 
 /-- Divided Joukowsky Laurent formula
-$X_r(z + z^{-1}) = (z^{r+1} - (z^{-1})^{r+1}) / (z - z^{-1})$ for $z \neq 0$ and
+$S_r(z + z^{-1}) = (z^{r+1} - (z^{-1})^{r+1}) / (z - z^{-1})$ for $z \neq 0$ and
 $z - z^{-1} \neq 0$. -/
-theorem eval_vietaFibonacci_add_inv {K : Type*} [Field K] {z : K} (hz : z ≠ 0)
+theorem eval_chebyshevS_add_inv {K : Type*} [Field K] {z : K} (hz : z ≠ 0)
     (hzz : z - z⁻¹ ≠ 0) (r : ℕ) :
-    (vietaFibonacci K r).eval (z + z⁻¹) = (z ^ (r + 1) - (z⁻¹) ^ (r + 1)) / (z - z⁻¹) :=
-  eq_div_of_mul_eq hzz (by rw [mul_comm, mul_eval_vietaFibonacci_add_inv hz])
+    (Chebyshev.S K (r : ℕ)).eval (z + z⁻¹) = (z ^ (r + 1) - (z⁻¹) ^ (r + 1)) / (z - z⁻¹) :=
+  eq_div_of_mul_eq hzz (by rw [mul_comm, mul_eval_chebyshevS_add_inv hz])
 
-private lemma eval_vietaFibonacci_add_two_add_inv {K : Type*} [Field K] {z : K} (hz : z ≠ 0)
+private lemma eval_chebyshevS_add_two_add_inv {K : Type*} [Field K] {z : K} (hz : z ≠ 0)
     (m : ℕ) :
-    (vietaFibonacci K (m + 2)).eval (z + z⁻¹) =
-      z ^ (m + 2) + (vietaFibonacci K m).eval (z + z⁻¹) + (z⁻¹) ^ (m + 2) := by
-  rw [eval_vietaFibonacci_add_inv_sum hz (m + 2), eval_vietaFibonacci_add_inv_sum hz m,
+    (Chebyshev.S K ((m + 2 : ℕ) : ℤ)).eval (z + z⁻¹) =
+      z ^ (m + 2) + (Chebyshev.S K (m : ℕ)).eval (z + z⁻¹) + (z⁻¹) ^ (m + 2) := by
+  rw [eval_chebyshevS_add_inv_sum hz (m + 2), eval_chebyshevS_add_inv_sum hz m,
     Finset.sum_range_succ', Finset.sum_range_succ _ (m + 1)]
   simp only [Nat.sub_zero, pow_zero, mul_one, Nat.sub_self, one_mul]
   have hmid :
@@ -786,7 +759,7 @@ theorem eval_vietaLucas_add_inv {K : Type*} [Field K] {z : K} {r : ℕ} (hr : 1 
   | zero => simp
   | succ k =>
     rw [show k + 1 + 1 = k + 2 by omega, vietaLucas_add_two, eval_sub,
-      eval_vietaFibonacci_add_two_add_inv hz k]
+      eval_chebyshevS_add_two_add_inv hz k]
     ring
 
 /-- Sharpness of the hypothesis $1 \le r$ in `PaperLib.Polynomial.eval_vietaLucas_add_inv`:
@@ -799,50 +772,46 @@ theorem eval_vietaLucas_zero_one_add_inv_ne :
 theorem derivative_vietaLucas_zero (R : Type*) [CommRing R] :
     derivative (vietaLucas R 0) = 0 := by simp
 
-/-- Formal derivative identity $Y'_{r+1} = (r + 1) X_r$ over any commutative ring $R$. -/
+/-- Formal derivative identity $Y'_{r+1} = (r + 1) S_r$ over any commutative ring $R$. -/
 @[simp, grind =] theorem derivative_vietaLucas_add_one (R : Type*) [CommRing R] (r : ℕ) :
-    derivative (vietaLucas R (r + 1)) = C ((r + 1 : ℕ) : R) * vietaFibonacci R r := by
+    derivative (vietaLucas R (r + 1)) = C ((r + 1 : ℕ) : R) * Chebyshev.S R (r : ℕ) := by
   induction r using Nat.twoStepInduction with
   | zero => simp
   | one =>
-    rw [show 1 + 1 = 2 from rfl, vietaLucas_two, vietaFibonacci_one, derivative_sub,
+    rw [show 1 + 1 = 2 from rfl, vietaLucas_two, Nat.cast_one, Chebyshev.S_one, derivative_sub,
       derivative_X_pow, derivative_ofNat]; simp
   | more m ih0 ih1 =>
     rw [show m + 2 + 1 = m + 3 by omega, vietaLucas_add_two_of_pos R (r := m + 1) (by omega),
       derivative_sub, derivative_mul, derivative_X, one_mul, ih1, ih0, vietaLucas_add_two R m]
-    simp only [C_eq_natCast]; push_cast
-    linear_combination ((m : R[X]) + 2) * (-(vietaFibonacci_add_two R m))
+    have hrec := chebyshevS_natCast_add_two R m
+    simp only [C_eq_natCast]
+    push_cast at hrec ⊢
+    linear_combination ((m : R[X]) + 2) * (-hrec)
 
 /-- Formal derivative formula for `PaperLib.Polynomial.vietaLucas` at every index
 $r \in \mathbb{N}$. -/
 theorem derivative_vietaLucas (R : Type*) [CommRing R] (r : ℕ) :
-    derivative (vietaLucas R r) = if r = 0 then 0 else C (r : R) * vietaFibonacci R (r - 1) := by
+    derivative (vietaLucas R r) =
+      if r = 0 then 0 else C (r : R) * Chebyshev.S R ((r - 1 : ℕ) : ℤ) := by
   cases r <;> simp
-
-/-- Polynomial composition identity $X_r(2 X) = U_r(X)$ relating
-`PaperLib.Polynomial.vietaFibonacci` to
-`Polynomial.Chebyshev.U`. -/
-theorem vietaFibonacci_comp_two_mul_X (R : Type*) [CommRing R] (r : ℕ) :
-    (vietaFibonacci R r).comp (2 * X) = _root_.Polynomial.Chebyshev.U R r := by
-  rw [vietaFibonacci_eq_chebyshevS, _root_.Polynomial.Chebyshev.S_comp_two_mul_X]
 
 /-- Polynomial composition identity $Y_r(2 X) = 2 T_r(X)$ for $r \ge 1$, relating
 `PaperLib.Polynomial.vietaLucas` to `Polynomial.Chebyshev.T`. -/
 theorem vietaLucas_comp_two_mul_X (R : Type*) [CommRing R] {r : ℕ} (hr : 1 ≤ r) :
-    (vietaLucas R r).comp (2 * X) = 2 * _root_.Polynomial.Chebyshev.T R r := by
-  rw [vietaLucas_eq_chebyshevC_of_pos R hr, _root_.Polynomial.Chebyshev.C_comp_two_mul_X]
+    (vietaLucas R r).comp (2 * X) = 2 * Chebyshev.T R r := by
+  rw [vietaLucas_eq_chebyshevC_of_pos R hr, Chebyshev.C_comp_two_mul_X]
 
-/-- Over a characteristic-zero field $K$, $X_r(x) = U_r(x / 2)$ for all $r \in \mathbb{N}$. -/
-theorem eval_vietaFibonacci_eq_eval_chebyshevU {K : Type*} [Field K] [CharZero K]
-    (r : ℕ) (x : K) :
-    (vietaFibonacci K r).eval x = (_root_.Polynomial.Chebyshev.U K r).eval (x / 2) := by
+/-- Over a characteristic-zero field $K$, $S_n(x) = U_n(x / 2)$ for all $n \in \mathbb{Z}$. -/
+theorem eval_chebyshevS_eq_eval_chebyshevU {K : Type*} [Field K] [CharZero K]
+    (n : ℤ) (x : K) :
+    (Chebyshev.S K n).eval x = (Chebyshev.U K n).eval (x / 2) := by
   simpa [eval_comp, mul_div_cancel₀ x (two_ne_zero : (2 : K) ≠ 0)] using
-    congr_arg (eval (x / 2)) (vietaFibonacci_comp_two_mul_X K r)
+    congr_arg (eval (x / 2)) (Chebyshev.S_comp_two_mul_X K n)
 
 /-- Over a characteristic-zero field $K$, $Y_r(x) = 2 T_r(x / 2)$ for all $r \ge 1$. -/
 theorem eval_vietaLucas_eq_two_mul_eval_chebyshevT {K : Type*} [Field K] [CharZero K]
     {r : ℕ} (hr : 1 ≤ r) (x : K) :
-    (vietaLucas K r).eval x = 2 * (_root_.Polynomial.Chebyshev.T K r).eval (x / 2) := by
+    (vietaLucas K r).eval x = 2 * (Chebyshev.T K r).eval (x / 2) := by
   simpa [eval_comp, mul_div_cancel₀ x (two_ne_zero : (2 : K) ≠ 0)] using
     congr_arg (eval (x / 2)) (vietaLucas_comp_two_mul_X K hr)
 
@@ -851,20 +820,14 @@ theorem eval_vietaLucas_two_mul_cos {r : ℕ} (hr : 1 ≤ r) (θ : ℝ) :
     (vietaLucas ℝ r).eval (2 * Real.cos θ) = 2 * Real.cos (r * θ) := by
   rw [vietaLucas_eq_chebyshevC_of_pos ℝ hr]; simp
 
-/-- Real trigonometric identity $X_r(2 \cos \theta) \sin \theta = \sin((r + 1) \theta)$ for all
-$r \in \mathbb{N}$. -/
-theorem eval_vietaFibonacci_two_mul_cos_mul_sin (r : ℕ) (θ : ℝ) :
-    (vietaFibonacci ℝ r).eval (2 * Real.cos θ) * Real.sin θ = Real.sin ((r + 1) * θ) := by
-  rw [vietaFibonacci_eq_chebyshevS]; simp
-
-/-- Exterior Joukowsky bound $\|X_r(t + t^{-1})\| \le (r + 1) \|t\|^r$ on $\mathbb{C}$ for
+/-- Exterior Joukowsky bound $\|S_r(t + t^{-1})\| \le (r + 1) \|t\|^r$ on $\mathbb{C}$ for
 $\|t\| \ge 1$. -/
-theorem norm_eval_vietaFibonacci_add_inv_le {t : ℂ} (ht : 1 ≤ ‖t‖) (r : ℕ) :
-    ‖(vietaFibonacci ℂ r).eval (t + t⁻¹)‖ ≤ (r + 1 : ℝ) * ‖t‖ ^ r := by
+theorem norm_eval_chebyshevS_add_inv_le {t : ℂ} (ht : 1 ≤ ‖t‖) (r : ℕ) :
+    ‖(Chebyshev.S ℂ (r : ℕ)).eval (t + t⁻¹)‖ ≤ (r + 1 : ℝ) * ‖t‖ ^ r := by
   have ht0 : t ≠ 0 := norm_ne_zero_iff.mp (by linarith)
   have ht_pos : 0 < ‖t‖ := zero_lt_one.trans_le ht
   have hinv_le : ‖t‖⁻¹ ≤ ‖t‖ := (inv_le_one_of_one_le₀ ht).trans ht
-  rw [eval_vietaFibonacci_add_inv_sum ht0]
+  rw [eval_chebyshevS_add_inv_sum ht0]
   refine (norm_sum_le _ _).trans ?_
   calc
     (∑ i ∈ Finset.range (r + 1), ‖t ^ (r - i) * (t⁻¹) ^ i‖)
@@ -910,25 +873,25 @@ theorem norm_eval_serreChebyshev_add_inv_le {q : ℕ∞} (hq : q ≠ 0) (r : ℕ
     | succ m =>
       rw [show m + 1 + 1 = m + 2 from rfl]
       have hdecomp : (serreChebyshev ℂ q (m + 2)).eval (t + t⁻¹) = t ^ (m + 2) + (t⁻¹) ^ (m + 2) +
-            (1 - serreParamInv ℂ q) * (vietaFibonacci ℂ m).eval (t + t⁻¹) := by
+            (1 - serreParamInv ℂ q) * (Chebyshev.S ℂ (m : ℕ)).eval (t + t⁻¹) := by
         rw [serreChebyshev_add_two, eval_sub, eval_mul, eval_C,
-          eval_vietaFibonacci_add_two_add_inv ht0 m]; ring
+          eval_chebyshevS_add_two_add_inv ht0 m]; ring
       rw [hdecomp]
       have h1 : ‖t ^ (m + 2)‖ = ‖t‖ ^ (m + 2) := norm_pow t (m + 2)
       have h2 : ‖(t⁻¹) ^ (m + 2)‖ ≤ ‖t‖ ^ (m + 2) := by
         rw [norm_pow, norm_inv]
         exact (pow_le_one₀ (inv_nonneg.mpr ht_pos.le) (inv_le_one_of_one_le₀ ht)).trans
           (one_le_pow₀ ht)
-      have h3 : ‖(1 - serreParamInv ℂ q) * (vietaFibonacci ℂ m).eval (t + t⁻¹)‖ ≤
+      have h3 : ‖(1 - serreParamInv ℂ q) * (Chebyshev.S ℂ (m : ℕ)).eval (t + t⁻¹)‖ ≤
           (m + 1 : ℝ) * ‖t‖ ^ (m + 2) := by
         rw [norm_mul]
         have hstep1 := mul_le_mul (norm_one_sub_serreParamInv_le_one hq)
-          (norm_eval_vietaFibonacci_add_inv_le ht m) (norm_nonneg _) zero_le_one
+          (norm_eval_chebyshevS_add_inv_le ht m) (norm_nonneg _) zero_le_one
         have hm_nn : (0 : ℝ) ≤ m + 1 := by positivity
         have hstep2 := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ ht (by omega : m ≤ m + 2)) hm_nn
         linarith
       have htri1 := norm_add_le (t ^ (m + 2) + (t⁻¹) ^ (m + 2))
-        ((1 - serreParamInv ℂ q) * (vietaFibonacci ℂ m).eval (t + t⁻¹))
+        ((1 - serreParamInv ℂ q) * (Chebyshev.S ℂ (m : ℕ)).eval (t + t⁻¹))
       have htri2 := norm_add_le (t ^ (m + 2)) ((t⁻¹) ^ (m + 2))
       have hcomb : ‖t‖ ^ (m + 2) + ‖t‖ ^ (m + 2) + (m + 1 : ℝ) * ‖t‖ ^ (m + 2) =
           ((m + 2 : ℕ) + 1 : ℝ) * ‖t‖ ^ (m + 2) := by push_cast; ring
@@ -994,10 +957,15 @@ private lemma norm_eval_serreChebyshev_add_inv_le_max (q : ℕ∞) {z : ℂ} (hz
   rw [← hw_eq, ← hw_norm]
   by_cases hq : q = 0
   · subst hq
-    have h0 : serreChebyshev ℂ 0 r = vietaFibonacci ℂ r := by
-      cases r with | zero => simp | succ n => cases n <;> simp
+    have h0 : serreChebyshev ℂ 0 r = Chebyshev.S ℂ (r : ℕ) := by
+      cases r with
+      | zero => simp
+      | succ n =>
+        cases n with
+        | zero => simp
+        | succ m => rw [serreChebyshev_add_two, serreParamInv_zero, map_zero, zero_mul, sub_zero]
     rw [h0]
-    exact norm_eval_vietaFibonacci_add_inv_le hw1 r
+    exact norm_eval_chebyshevS_add_inv_le hw1 r
   · exact norm_eval_serreChebyshev_add_inv_le hq r hw1
 
 private lemma prod_max_lt_one_of_lt_min {z : ℂ} {s : ℝ} (hz : z ≠ 0) (hs0 : 0 ≤ s)
@@ -1366,41 +1334,50 @@ theorem X_pow_eq_sum_vietaLucas (R : Type*) [CommRing R] (n : ℕ) :
   simpa [_root_.Polynomial.map_sum, map_vietaLucas] using
     congr_arg (_root_.Polynomial.map (Int.castRingHom R)) hint
 
-/-- Expansion of the monomial $X^n \in R[X]$ in the Vieta–Fibonacci basis:
-$X^n = \sum_{k=0}^{\lfloor n/2 \rfloor} (\binom{n}{k} - \binom{n}{k-1}) X_{n-2k}$ for all
+/-- Expansion of the monomial $X^n \in R[X]$ in the `Polynomial.Chebyshev.S` basis:
+$X^n = \sum_{k=0}^{\lfloor n/2 \rfloor} (\binom{n}{k} - \binom{n}{k-1}) S_{n-2k}$ for all
 $n \in \mathbb{N}$ and any commutative ring $R$. -/
-theorem X_pow_eq_sum_vietaFibonacci (R : Type*) [CommRing R] (n : ℕ) :
+theorem X_pow_eq_sum_chebyshevS (R : Type*) [CommRing R] (n : ℕ) :
     (X : R[X]) ^ n =
       ∑ k ∈ Finset.range (n / 2 + 1),
-        C (ballotChooseDiff n k : R) * vietaFibonacci R (n - 2 * k) := by
+        C (ballotChooseDiff n k : R) * Chebyshev.S R ((n - 2 * k : ℕ) : ℤ) := by
   rw [X_pow_eq_sum_vietaLucas R n]
   let M : ℕ := n / 2
   change (∑ k ∈ Finset.range (M + 1), C (n.choose k : R) * vietaLucas R (n - 2 * k)) =
-    ∑ k ∈ Finset.range (M + 1), C (ballotChooseDiff n k : R) * vietaFibonacci R (n - 2 * k)
+    ∑ k ∈ Finset.range (M + 1),
+      C (ballotChooseDiff n k : R) * Chebyshev.S R ((n - 2 * k : ℕ) : ℤ)
   rw [Finset.sum_range_succ _ M]
   have hmid : (∑ k ∈ Finset.range M, C (n.choose k : R) * vietaLucas R (n - 2 * k)) =
-      (∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * k)) -
-        ∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * (k + 1)) := by
+      (∑ k ∈ Finset.range M, C (n.choose k : R) * Chebyshev.S R ((n - 2 * k : ℕ) : ℤ)) -
+        ∑ k ∈ Finset.range M,
+          C (n.choose k : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ) := by
     rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k hk ↦ by
       rw [Finset.mem_range] at hk
       rw [show n - 2 * k = (n - 2 * (k + 1)) + 2 by omega, vietaLucas_add_two, mul_sub]
-  have hlast : vietaLucas R (n - 2 * M) = vietaFibonacci R (n - 2 * M) := by
+  have hlast : vietaLucas R (n - 2 * M) = Chebyshev.S R ((n - 2 * M : ℕ) : ℤ) := by
     rcases (by omega : n - 2 * M = 0 ∨ n - 2 * M = 1) with h0 | h1 <;> [simp [h0]; simp [h1]]
-  have hcomb : (∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * k)) -
-        (∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * (k + 1))) +
-        C (n.choose M : R) * vietaFibonacci R (n - 2 * M) =
-      (∑ k ∈ Finset.range (M + 1), C (n.choose k : R) * vietaFibonacci R (n - 2 * k)) -
-        ∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * (k + 1)) := by
+  have hcomb :
+      (∑ k ∈ Finset.range M, C (n.choose k : R) * Chebyshev.S R ((n - 2 * k : ℕ) : ℤ)) -
+        (∑ k ∈ Finset.range M,
+          C (n.choose k : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ)) +
+        C (n.choose M : R) * Chebyshev.S R ((n - 2 * M : ℕ) : ℤ) =
+      (∑ k ∈ Finset.range (M + 1), C (n.choose k : R) * Chebyshev.S R ((n - 2 * k : ℕ) : ℤ)) -
+        ∑ k ∈ Finset.range M,
+          C (n.choose k : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ) := by
     rw [Finset.sum_range_succ _ M]; ring
   rw [hmid, hlast, hcomb, Finset.sum_range_succ' _ M, Finset.sum_range_succ' _ M]
   have hrearr :
-      (∑ k ∈ Finset.range M, C (n.choose (k + 1) : R) * vietaFibonacci R (n - 2 * (k + 1))) +
-          C (n.choose 0 : R) * vietaFibonacci R (n - 2 * 0) -
-          ∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * (k + 1)) =
-        ((∑ k ∈ Finset.range M, C (n.choose (k + 1) : R) * vietaFibonacci R (n - 2 * (k + 1))) -
-          ∑ k ∈ Finset.range M, C (n.choose k : R) * vietaFibonacci R (n - 2 * (k + 1))) +
-          C (n.choose 0 : R) * vietaFibonacci R (n - 2 * 0) := by ring
+      (∑ k ∈ Finset.range M,
+          C (n.choose (k + 1) : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ)) +
+          C (n.choose 0 : R) * Chebyshev.S R ((n - 2 * 0 : ℕ) : ℤ) -
+          ∑ k ∈ Finset.range M,
+            C (n.choose k : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ) =
+        ((∑ k ∈ Finset.range M,
+            C (n.choose (k + 1) : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ)) -
+          ∑ k ∈ Finset.range M,
+            C (n.choose k : R) * Chebyshev.S R ((n - 2 * (k + 1) : ℕ) : ℤ)) +
+          C (n.choose 0 : R) * Chebyshev.S R ((n - 2 * 0 : ℕ) : ℤ) := by ring
   rw [hrearr, ← Finset.sum_sub_distrib]
   congr 1
   · exact Finset.sum_congr rfl fun k _ ↦ by
@@ -1433,22 +1410,23 @@ theorem X_pow_eq_sum_serreChebyshev (K : Type*) [Field K] (q : ℕ∞) (n : ℕ)
       ∑ k ∈ Finset.range (n / 2 + 1),
         C (∑ m ∈ Finset.range (k + 1), serreParamInv K q ^ (k - m) * (ballotChooseDiff n m : K)) *
           serreChebyshev K q (n - 2 * k) := by
-  rw [X_pow_eq_sum_vietaFibonacci K n]
+  rw [X_pow_eq_sum_chebyshevS K n]
   let M : ℕ := n / 2
   let F : ℕ → ℕ → K[X] := fun m k ↦
     C (serreParamInv K q ^ (k - m) * (ballotChooseDiff n m : K)) * serreChebyshev K q (n - 2 * k)
   have hstep : (∑ m ∈ Finset.range (M + 1), C (ballotChooseDiff n m : K) *
-        vietaFibonacci K (n - 2 * m)) =
+        Chebyshev.S K ((n - 2 * m : ℕ) : ℤ)) =
       ∑ m ∈ Finset.range (M + 1), ∑ j ∈ Finset.range (M - m + 1), F m (m + j) := by
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     rw [Finset.mem_range] at hm
-    rw [vietaFibonacci_eq_sum_serreChebyshev K q (n - 2 * m),
+    rw [chebyshevS_eq_sum_serreChebyshev K q (n - 2 * m),
       show (n - 2 * m) / 2 + 1 = M - m + 1 by omega, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     dsimp [F]
     rw [Nat.add_sub_cancel_left, ← mul_assoc, ← map_mul, mul_comm (ballotChooseDiff n m : K),
       show n - 2 * m - 2 * j = n - 2 * (m + j) by omega]
-  change (∑ m ∈ Finset.range (M + 1), C (ballotChooseDiff n m : K) * vietaFibonacci K (n - 2 * m)) =
+  change (∑ m ∈ Finset.range (M + 1),
+      C (ballotChooseDiff n m : K) * Chebyshev.S K ((n - 2 * m : ℕ) : ℤ)) =
     ∑ k ∈ Finset.range (M + 1),
       C (∑ m ∈ Finset.range (k + 1), serreParamInv K q ^ (k - m) * (ballotChooseDiff n m : K)) *
         serreChebyshev K q (n - 2 * k)
@@ -1461,12 +1439,12 @@ theorem pow_eq_sum_eval_vietaLucas {R : Type*} [CommRing R] (n : ℕ) (x : R) :
       ∑ k ∈ Finset.range (n / 2 + 1), (n.choose k : R) * (vietaLucas R (n - 2 * k)).eval x := by
   simpa [eval_finsetSum] using congr_arg (eval x) (X_pow_eq_sum_vietaLucas R n)
 
-/-- Scalar evaluation form of `PaperLib.Polynomial.X_pow_eq_sum_vietaFibonacci`. -/
-theorem pow_eq_sum_eval_vietaFibonacci {R : Type*} [CommRing R] (n : ℕ) (x : R) :
+/-- Scalar evaluation form of `PaperLib.Polynomial.X_pow_eq_sum_chebyshevS`. -/
+theorem pow_eq_sum_eval_chebyshevS {R : Type*} [CommRing R] (n : ℕ) (x : R) :
     x ^ n =
       ∑ k ∈ Finset.range (n / 2 + 1),
-        (ballotChooseDiff n k : R) * (vietaFibonacci R (n - 2 * k)).eval x := by
-  simpa [eval_finsetSum] using congr_arg (eval x) (X_pow_eq_sum_vietaFibonacci R n)
+        (ballotChooseDiff n k : R) * (Chebyshev.S R ((n - 2 * k : ℕ) : ℤ)).eval x := by
+  simpa [eval_finsetSum] using congr_arg (eval x) (X_pow_eq_sum_chebyshevS R n)
 
 /-- Scalar evaluation form of `PaperLib.Polynomial.X_pow_eq_sum_serreChebyshev`. -/
 theorem pow_eq_sum_eval_serreChebyshev {K : Type*} [Field K] (q : ℕ∞) (n : ℕ) (x : K) :

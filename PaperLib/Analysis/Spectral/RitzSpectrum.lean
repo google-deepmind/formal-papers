@@ -5,12 +5,13 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.Spectral.CompactCoercive
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.Normed.Operator.Coercive
 
 import Mathlib.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
 
 /-!
@@ -22,7 +23,7 @@ compact operator `J : V →L[ℝ] X`.
 
 * **Canonical monotone variational spectrum**: extracts `IsCoercive.variationalBasis`,
   `IsCoercive.variationalEigval`, and `IsCoercive.variationalEigenvec` from
-  `IsCoercive.exists_hilbertBasis_nat_forall_apply_eq_smul_inner`, establishes Rayleigh quotient
+  `IsCoercive.exists_hilbertBasis_nat_monotone`, establishes Rayleigh quotient
   minimization (`IsCoercive.variationalEigval_zero_eq_sInf`), finite-span upper and orthogonal
   lower bounds, spectral completeness (`IsCoercive.exists_variationalEigval_eq_of_forall_apply_eq`),
   and form monotonicity (`IsCoercive.variationalEigval_le_of_apply_self_le`).
@@ -55,6 +56,9 @@ compact operator `J : V →L[ℝ] X`.
 * X. Liu, *A framework of verified eigenvalue bounds for self-adjoint differential operators*,
   Appl. Math. Comput. 267 (2015), 341–355.
 * H. F. Weinberger, *Variational Methods for Eigenvalue Approximation*, SIAM, 1974.
+* Kouta Sekine, Kazuaki Tanaka, Shin'ichi Oishi, *Inverse norm estimation of perturbed Laplace
+  operators and corresponding eigenvalue problems*, arXiv:1910.02200 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,14 +77,14 @@ private lemma exists_mem_span_ne_zero_forall_eq_zero {V : Type*} [AddCommGroup V
   have hWdim : Module.finrank ℝ W = k + 1 := by rw [finrank_span_eq_card hf, Fintype.card_fin]
   have : FiniteDimensional ℝ W := Module.finite_of_finrank_pos (by omega)
   let F : W →ₗ[ℝ] (Fin k → ℝ) :=
-    { toFun := fun w j ↦ g j w.1
+    { toFun := fun w j ↦ g j w.val
       map_add' := fun w₁ w₂ ↦ by ext j; simp [map_add]
       map_smul' := fun r w ↦ by ext j; simp [map_smul] }
   have hlt : Module.finrank ℝ (Fin k → ℝ) < Module.finrank ℝ W := by
     rw [Module.finrank_fin_fun, hWdim]; exact Nat.lt_succ_self k
   obtain ⟨w, hwker, hwne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (LinearMap.ker_ne_bot_of_finrank_lt (f := F) hlt)
-  refine ⟨w.1, w.2, fun h ↦ hwne (Subtype.ext h), fun j ↦ ?_⟩
+  refine ⟨w.val, w.property, fun h ↦ hwne (Subtype.ext h), fun j ↦ ?_⟩
   exact congrFun (LinearMap.mem_ker.mp hwker) j
 
 /-! ### 1. Canonical Monotone Variational Spectrum -/
@@ -94,60 +98,62 @@ variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Complet
 
 /-- Canonical `ℕ`-indexed orthonormal eigenbasis in `X` associated with `M` and `J`. -/
 def variationalBasis : HilbertBasis ℕ ℝ X :=
-  Classical.choose (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf)
+  Classical.choose (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf)
 
 theorem variationalBasis_def :
     hM.variationalBasis hsymm J hJ hdense hinf = Classical.choose
-      (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf) := rfl
+      (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf) := rfl
 
 /-- Canonical nondecreasing sequence of variational eigenvalues `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞`. -/
 def variationalEigval : ℕ → ℝ :=
   Classical.choose (Classical.choose_spec
-    (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf))
+    (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf))
 
 theorem variationalEigval_def :
     hM.variationalEigval hsymm J hJ hdense hinf = Classical.choose (Classical.choose_spec
-      (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf)) := rfl
+      (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf)) := rfl
 
 /-- Canonical variational eigenfunctions in `V` corresponding to `IsCoercive.variationalEigval`. -/
 def variationalEigenvec : ℕ → V :=
   Classical.choose (Classical.choose_spec (Classical.choose_spec
-    (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf)))
+    (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf)))
 
 theorem variationalEigenvec_def :
     hM.variationalEigenvec hsymm J hJ hdense hinf =
       Classical.choose (Classical.choose_spec (Classical.choose_spec
-        (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf))) := rfl
+        (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf))) := rfl
 
 private lemma variational_spec :
-    (∀ n, 0 < hM.variationalEigval hsymm J hJ hdense hinf n) ∧
     Monotone (hM.variationalEigval hsymm J hJ hdense hinf) ∧
     Tendsto (hM.variationalEigval hsymm J hJ hdense hinf) atTop atTop ∧
+    (∀ n, 0 < hM.variationalEigval hsymm J hJ hdense hinf n) ∧
     (∀ n, J (hM.variationalEigenvec hsymm J hJ hdense hinf n) =
       hM.variationalBasis hsymm J hJ hdense hinf n) ∧
     (∀ (n : ℕ) (v : V), M (hM.variationalEigenvec hsymm J hJ hdense hinf n) v =
       hM.variationalEigval hsymm J hJ hdense hinf n *
         ⟪J (hM.variationalEigenvec hsymm J hJ hdense hinf n), J v⟫_ℝ) ∧
+    (∀ κ' : ℝ, (∃ w : V, w ≠ 0 ∧ ∀ v : V, M w v = κ' * ⟪J w, J v⟫_ℝ) ↔
+      ∃ n : ℕ, hM.variationalEigval hsymm J hJ hdense hinf n = κ') ∧
     ∀ x : X, HasSum (fun n ↦ (hM.variationalEigval hsymm J hJ hdense hinf n)⁻¹ •
         (hM.variationalBasis hsymm J hJ hdense hinf).repr x n •
           hM.variationalBasis hsymm J hJ hdense hinf n) (hM.formSolutionOperator J x) :=
   Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
-    (hM.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf)))
+    (hM.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf)))
 
 /-- Every canonical variational eigenvalue is strictly positive. -/
 theorem variationalEigval_pos (n : ℕ) :
     0 < hM.variationalEigval hsymm J hJ hdense hinf n :=
-  (variational_spec hM hsymm J hJ hdense hinf).1 n
+  (variational_spec hM hsymm J hJ hdense hinf).2.2.1 n
 
 /-- The canonical variational eigenvalue sequence is nondecreasing. -/
 theorem variationalEigval_monotone :
     Monotone (hM.variationalEigval hsymm J hJ hdense hinf) :=
-  (variational_spec hM hsymm J hJ hdense hinf).2.1
+  (variational_spec hM hsymm J hJ hdense hinf).1
 
 /-- The canonical variational eigenvalue sequence diverges to `+∞`. -/
 theorem variationalEigval_tendsto_atTop :
     Tendsto (hM.variationalEigval hsymm J hJ hdense hinf) atTop atTop :=
-  (variational_spec hM hsymm J hJ hdense hinf).2.2.1
+  (variational_spec hM hsymm J hJ hdense hinf).2.1
 
 /-- Each canonical variational eigenfunction maps under `J` to the corresponding basis vector. -/
 @[simp, grind =]
@@ -168,7 +174,7 @@ theorem hasSum_variationalBasis_formSolutionOperator (x : X) :
     HasSum (fun n ↦ (hM.variationalEigval hsymm J hJ hdense hinf n)⁻¹ •
         (hM.variationalBasis hsymm J hJ hdense hinf).repr x n •
           hM.variationalBasis hsymm J hJ hdense hinf n) (hM.formSolutionOperator J x) :=
-  (variational_spec hM hsymm J hJ hdense hinf).2.2.2.2.2 x
+  (variational_spec hM hsymm J hJ hdense hinf).2.2.2.2.2.2 x
 
 /-- Every canonical variational eigenfunction is nonzero. -/
 theorem variationalEigenvec_ne_zero (n : ℕ) :
@@ -209,44 +215,44 @@ theorem apply_self_le_variationalEigval_mul_sq {i : ℕ} {v : V}
   let b := hM.variationalBasis hsymm J hJ hdense hinf
   let eigval := hM.variationalEigval hsymm J hJ hdense hinf
   let eigvec := hM.variationalEigenvec hsymm J hJ hdense hinf
-  have himg : eigvec '' Set.Iic i = Set.range (fun k : Fin (i + 1) ↦ eigvec k.1) := by
+  have himg : eigvec '' Set.Iic i = Set.range (fun k : Fin (i + 1) ↦ eigvec k.val) := by
     ext x
     exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hk⟩, h⟩,
-      fun ⟨k, h⟩ ↦ ⟨k.1, Nat.le_of_lt_succ k.2, h⟩⟩
+      fun ⟨k, h⟩ ↦ ⟨k.val, Nat.le_of_lt_succ k.isLt, h⟩⟩
   rw [himg] at hv
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hv
   have hMpair : ∀ k l : Fin (i + 1),
-      M (eigvec k.1) (eigvec l.1) = if k = l then eigval k.1 else 0 := fun k l ↦ by
-    rw [hM.variationalEigenvec_apply_eq hsymm J hJ hdense hinf k.1 (eigvec l.1),
+      M (eigvec k.val) (eigvec l.val) = if k = l then eigval k.val else 0 := fun k l ↦ by
+    rw [hM.variationalEigenvec_apply_eq hsymm J hJ hdense hinf k.val (eigvec l.val),
       map_variationalEigenvec, map_variationalEigenvec,
-      orthonormal_iff_ite.mp b.orthonormal k.1 l.1]
+      orthonormal_iff_ite.mp b.orthonormal k.val l.val]
     by_cases hkl : k = l
     · subst hkl; simp [eigval]
     · simp [hkl, Fin.val_ne_of_ne hkl]
-  have hMsum : M (∑ k : Fin (i + 1), c k • eigvec k.1) (∑ l : Fin (i + 1), c l • eigvec l.1) =
-      ∑ k : Fin (i + 1), c k ^ 2 * eigval k.1 := by
+  have hMsum : M (∑ k : Fin (i + 1), c k • eigvec k.val) (∑ l : Fin (i + 1), c l • eigvec l.val) =
+      ∑ k : Fin (i + 1), c k ^ 2 * eigval k.val := by
     simp only [map_sum, map_smul, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul]
-    rw [show (∑ l, c l * ∑ k, c k * M (eigvec k.1) (eigvec l.1)) =
-        ∑ k, ∑ l, c l * (c k * M (eigvec k.1) (eigvec l.1)) by
+    rw [show (∑ l, c l * ∑ k, c k * M (eigvec k.val) (eigvec l.val)) =
+        ∑ k, ∑ l, c l * (c k * M (eigvec k.val) (eigvec l.val)) by
       simp_rw [Finset.mul_sum]; exact Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hrow : ∀ l : Fin (i + 1), c l * (c k * M (eigvec k.1) (eigvec l.1)) =
-        if l = k then c k ^ 2 * eigval k.1 else 0 := fun l ↦ by
+    have hrow : ∀ l : Fin (i + 1), c l * (c k * M (eigvec k.val) (eigvec l.val)) =
+        if l = k then c k ^ 2 * eigval k.val else 0 := fun l ↦ by
       rw [hMpair k l]
       by_cases hlk : l = k
       · subst hlk; simp [sq]; ring
       · simp [hlk, Ne.symm hlk]
     rw [Finset.sum_congr rfl fun l _ ↦ hrow l]; simp
-  have hJsum : ‖J (∑ k : Fin (i + 1), c k • eigvec k.1)‖ ^ 2 = ∑ k : Fin (i + 1), c k ^ 2 := by
+  have hJsum : ‖J (∑ k : Fin (i + 1), c k • eigvec k.val)‖ ^ 2 = ∑ k : Fin (i + 1), c k ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, map_sum]
     simp only [map_smul, inner_sum, sum_inner, inner_smul_left, inner_smul_right,
       RCLike.conj_to_real]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hrow : ∀ l : Fin (i + 1), c k * (c l * ⟪J (eigvec l.1), J (eigvec k.1)⟫_ℝ) =
+    have hrow : ∀ l : Fin (i + 1), c k * (c l * ⟪J (eigvec l.val), J (eigvec k.val)⟫_ℝ) =
         if l = k then c k ^ 2 else 0 := fun l ↦ by
       rw [map_variationalEigenvec, map_variationalEigenvec,
-        orthonormal_iff_ite.mp b.orthonormal l.1 k.1]
+        orthonormal_iff_ite.mp b.orthonormal l.val k.val]
       by_cases hlk : l = k
       · subst hlk; simp [sq]
       · simp [hlk, Fin.val_ne_of_ne hlk]
@@ -255,7 +261,7 @@ theorem apply_self_le_variationalEigval_mul_sq {i : ℕ} {v : V}
   refine Finset.sum_le_sum fun k _ ↦ ?_
   rw [mul_comm (eigval i)]
   exact mul_le_mul_of_nonneg_left
-    (hM.variationalEigval_monotone hsymm J hJ hdense hinf (Nat.le_of_lt_succ k.2)) (sq_nonneg _)
+    (hM.variationalEigval_monotone hsymm J hJ hdense hinf (Nat.le_of_lt_succ k.isLt)) (sq_nonneg _)
 
 /-- **Lower bound on the orthogonal complement of the first `i` modes**: if `⟪basis k, J v⟫_ℝ = 0`
 for all `k < i`, then `eigval i * ‖J v‖ ^ 2 ≤ M v v`. -/
@@ -391,28 +397,28 @@ theorem variationalEigval_le_of_apply_self_le {M₁ M₂ : V →L[ℝ] V →L[�
       hM₂.variationalEigval hsymm₂ J hJ hdense hinf k := by
   let b₁ := hM₁.variationalBasis hsymm₁ J hJ hdense hinf
   let e₂ := hM₂.variationalEigenvec hsymm₂ J hJ hdense hinf
-  let f : Fin (k + 1) → V := fun j ↦ e₂ j.1
+  let f : Fin (k + 1) → V := fun j ↦ e₂ j.val
   have hlin : LinearIndependent ℝ f :=
     (hM₂.linearIndependent_variationalEigenvec hsymm₂ J hJ hdense hinf).comp _ Fin.val_injective
-  let g : Fin k → V →ₗ[ℝ] ℝ := fun j ↦ (innerSL ℝ (b₁ j.1)).toLinearMap ∘ₗ J.toLinearMap
+  let g : Fin k → V →ₗ[ℝ] ℝ := fun j ↦ (innerSL ℝ (b₁ j.val)).toLinearMap ∘ₗ J.toLinearMap
   obtain ⟨w, hwmem, hwne, hwker⟩ := exists_mem_span_ne_zero_forall_eq_zero f hlin g
   have hJne : J w ≠ 0 := by
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hwmem
     intro hJ0
     have hsum0 : ∑ j : Fin (k + 1), c j •
-        hM₂.variationalBasis hsymm₂ J hJ hdense hinf j.1 = 0 := by
-      have hj : ∀ j : Fin (k + 1), J (f j) = hM₂.variationalBasis hsymm₂ J hJ hdense hinf j.1 :=
-        fun j ↦ hM₂.map_variationalEigenvec hsymm₂ J hJ hdense hinf j.1
+        hM₂.variationalBasis hsymm₂ J hJ hdense hinf j.val = 0 := by
+      have hj : ∀ j : Fin (k + 1), J (f j) = hM₂.variationalBasis hsymm₂ J hJ hdense hinf j.val :=
+        fun j ↦ hM₂.map_variationalEigenvec hsymm₂ J hJ hdense hinf j.val
       rw [← hc, map_sum] at hJ0
       simpa [map_smul, hj] using hJ0
     have hlin₂ : LinearIndependent ℝ
-        (fun j : Fin (k + 1) ↦ hM₂.variationalBasis hsymm₂ J hJ hdense hinf j.1) :=
+        (fun j : Fin (k + 1) ↦ hM₂.variationalBasis hsymm₂ J hJ hdense hinf j.val) :=
       (hM₂.variationalBasis hsymm₂ J hJ hdense hinf).orthonormal.linearIndependent.comp
         Fin.val Fin.val_injective
     have hc0 := Fintype.linearIndependent_iff.mp hlin₂ c hsum0
     apply hwne; rw [← hc]; simp [hc0]
   have hwIic : w ∈ Submodule.span ℝ (e₂ '' Set.Iic k) :=
-    Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.1, Nat.le_of_lt_succ j.2, rfl⟩) hwmem
+    Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.val, Nat.le_of_lt_succ j.isLt, rfl⟩) hwmem
   have hlow := hM₁.variationalEigval_mul_sq_le_apply_self hsymm₁ J hJ hdense hinf
     (fun j hj ↦ by simpa [g] using hwker ⟨j, hj⟩)
   have hup := hM₂.apply_self_le_variationalEigval_mul_sq hsymm₂ J hJ hdense hinf hwIic
@@ -536,7 +542,8 @@ theorem exists_ritzBasis_of_core (M : V →ₗ[ℝ] V →ₗ[ℝ] ℝ)
   refine ⟨eigval, eigvec, fun k ↦ inv_pos.mpr (hμpos k),
     fun i j hij ↦ inv_anti₀ (hμpos j) (hTsymm.eigenvalues_antitone rfl hij), hJorth, heq, ?_, ?_⟩
   · intro i w hw
-    have hwVh : w ∈ V_h := Submodule.span_le.mpr (by rintro _ ⟨k, -, rfl⟩; exact (eigvec k).2) hw
+    have hwVh : w ∈ V_h :=
+      Submodule.span_le.mpr (by rintro _ ⟨k, -, rfl⟩; exact (eigvec k).property) hw
     let w' : V_h := ⟨w, hwVh⟩
     have hcoeff : ∀ k : Fin (Module.finrank ℝ V_h), i < k → ψ.repr w' k = 0 := fun k hik ↦ by
       rw [ψ.repr_apply_apply, hMinner]
@@ -776,7 +783,7 @@ theorem forall_apply_eq_iff_ritzStiffnessMatrix_mulVec (M : V →L[ℝ] V →L[�
       map_sum, map_smul, sum_inner, inner_smul_left, RCLike.conj_to_real]
     congr 1; exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   constructor
-  · intro h; ext i; rw [hlhs i, hrhs i]; exact h (φ i : V) (φ i).2
+  · intro h; ext i; rw [hlhs i, hrhs i]; exact h (φ i : V) (φ i).property
   · intro hmat v_h hv_h
     let c : Fin N → ℝ := fun i ↦ φ.repr ⟨v_h, hv_h⟩ i
     have hcoeff : v_h = ∑ i, c i • (φ i : V) := by

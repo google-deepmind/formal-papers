@@ -62,6 +62,8 @@ is `e_x * e_y = e_{y ◃ x}`, where `y ◃ x` is `Mathlib`'s left-action shelf o
   DOI `10.1090/stml/074`.
 - I. B. S. Passi, *Group Rings and Their Augmentation Ideals*, Lecture Notes in Mathematics **715**,
   Springer-Verlag, Berlin, 1979, DOI `10.1007/BFb0067186`.
+* Saikat Panja, Sachchidanand Prasad, *Counterexample to a conjecture about dihedral quandle*,
+  arXiv:2205.15024 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +272,7 @@ theorem ext {u v : QuandleRing k S} (h : ∀ x : S, coeff u x = coeff v x) : u =
 @[simp] theorem coeff_sum {ι : Type*} (s : Finset ι) (f : ι → QuandleRing k S) (x : S) :
     coeff (∑ i ∈ s, f i) x = ∑ i ∈ s, coeff (f i) x := by
   rw [coeff_def, MonoidAlgebra.coeff_sum]
-  exact map_sum (Finsupp.applyAddHom (Shelf.RightMagma.ofVal x))
+  exact map_sum (FunLike.evalAddMonoidHom _ (Shelf.RightMagma.ofVal x))
     (fun i ↦ MonoidAlgebra.coeff (f i)) s
 
 /-- Evaluation of `coeff (single x r) y` using decidable equality on `x = y`. -/
@@ -577,16 +579,16 @@ variable (k) in
 noncomputable def lift [Module k A] [IsScalarTower k A A] [SMulCommClass k A A] :
     {g : S → A // ∀ x y : S, g (y ◃ x) = g x * g y} ≃ (QuandleRing k S →ₙₐ[k] A) where
   toFun g := MonoidAlgebra.liftMagma k
-    ({ toFun := fun m ↦ g.1 m.val
-       map_mul' := fun m₁ m₂ ↦ g.2 m₁.val m₂.val } : Shelf.RightMagma S →ₙ* A)
+    ({ toFun := fun m ↦ g.val m.val
+       map_mul' := fun m₁ m₂ ↦ g.property m₁.val m₂.val } : Shelf.RightMagma S →ₙ* A)
   invFun φ := ⟨fun x ↦ φ (of k x), fun x y ↦ by dsimp only; rw [← of_mul_of, map_mul]⟩
   left_inv g := by
     apply Subtype.ext
     funext x
     change MonoidAlgebra.liftMagma k
-      ({ toFun := fun m ↦ g.1 m.val
-         map_mul' := fun m₁ m₂ ↦ g.2 m₁.val m₂.val } : Shelf.RightMagma S →ₙ* A)
-      (MonoidAlgebra.single (Shelf.RightMagma.ofVal x) 1) = g.1 x
+      ({ toFun := fun m ↦ g.val m.val
+         map_mul' := fun m₁ m₂ ↦ g.property m₁.val m₂.val } : Shelf.RightMagma S →ₙ* A)
+      (MonoidAlgebra.single (Shelf.RightMagma.ofVal x) 1) = g.val x
     simp
   right_inv φ := by
     apply algHom_ext
@@ -601,23 +603,23 @@ noncomputable def lift [Module k A] [IsScalarTower k A A] [SMulCommClass k A A] 
 /-- Evaluation of `QuandleRing.lift k g` on a basis element `of k x`. -/
 @[simp, grind =] theorem lift_of [Module k A] [IsScalarTower k A A] [SMulCommClass k A A]
     (g : {g : S → A // ∀ x y : S, g (y ◃ x) = g x * g y}) (x : S) :
-    lift k g (of k x) = g.1 x := by
+    lift k g (of k x) = g.val x := by
   change MonoidAlgebra.liftMagma k
-    ({ toFun := fun m ↦ g.1 m.val
-       map_mul' := fun m₁ m₂ ↦ g.2 m₁.val m₂.val } : Shelf.RightMagma S →ₙ* A)
-    (MonoidAlgebra.single (Shelf.RightMagma.ofVal x) 1) = g.1 x
+    ({ toFun := fun m ↦ g.val m.val
+       map_mul' := fun m₁ m₂ ↦ g.property m₁.val m₂.val } : Shelf.RightMagma S →ₙ* A)
+    (MonoidAlgebra.single (Shelf.RightMagma.ofVal x) 1) = g.val x
   simp
 
 /-- Evaluation of `QuandleRing.lift k g` on a basis multiple `single x r`. -/
 @[simp, grind =] theorem lift_single [Module k A] [IsScalarTower k A A] [SMulCommClass k A A]
     (g : {g : S → A // ∀ x y : S, g (y ◃ x) = g x * g y}) (x : S) (r : k) :
-    lift k g (single x r) = r • g.1 x := by
+    lift k g (single x r) = r • g.val x := by
   rw [single_eq_smul_of, map_smul, lift_of]
 
 /-- Evaluation of `(QuandleRing.lift k).symm φ` at `x : S`. -/
 @[simp, grind =] theorem lift_symm_apply [Module k A] [IsScalarTower k A A] [SMulCommClass k A A]
     (φ : QuandleRing k S →ₙₐ[k] A) (x : S) :
-    ((lift k).symm φ).1 x = φ (of k x) := by rfl
+    ((lift k).symm φ).val x = φ (of k x) := by rfl
 
 end UniversalProperty
 

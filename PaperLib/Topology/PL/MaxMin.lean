@@ -43,6 +43,11 @@ do not admit finite max–min affine representations.
   `ContinuousAffineMap.not_exists_max_min_affine_natSlopeRamp`,
   `ContinuousAffineMap.not_exists_max_min_real_natSlopeRamp`,
   `ContinuousAffineMap.exists_isPLOn_continuous_not_max_min_affine`: sharpness witnesses on `ℝ`.
+
+## References
+
+* Alex Massucco, Davide Murari, Carola-Bibiane Schönlieb, *Deep Network Trainability via
+  Persistent Subspace Orthogonality*, arXiv:2508.02882 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,42 +186,42 @@ theorem exists_max_min_of_polyhedral_cover {f : E → ℝ} {V : Set E}
           fun i ↦ (Finset.univ : Finset (Fin (ℓ i))).inf'
             (Finset.univ_nonempty_iff.mpr ⟨⟨0, hℓ i⟩⟩) fun j ↦ A (idx i j) x := by
   classical
-  let S : V → Finset (Fin m) := fun x ↦ Finset.univ.filter fun r ↦ f x.1 ≤ A r x.1
-  have hS_mem (x : V) (r : Fin m) : r ∈ S x ↔ f x.1 ≤ A r x.1 := by simp [S]
-  have hS_attains (x : V) : ∃ r₀ ∈ S x, A r₀ x.1 = f x.1 := by
-    obtain ⟨r₀, hr₀⟩ := mem_iUnion.mp (hcov x.2)
-    have heq₀ : f x.1 = A r₀ x.1 := heq r₀ ⟨x.2, hr₀⟩
+  let S : V → Finset (Fin m) := fun x ↦ Finset.univ.filter fun r ↦ f x.val ≤ A r x.val
+  have hS_mem (x : V) (r : Fin m) : r ∈ S x ↔ f x.val ≤ A r x.val := by simp [S]
+  have hS_attains (x : V) : ∃ r₀ ∈ S x, A r₀ x.val = f x.val := by
+    obtain ⟨r₀, hr₀⟩ := mem_iUnion.mp (hcov x.property)
+    have heq₀ : f x.val = A r₀ x.val := heq r₀ ⟨x.property, hr₀⟩
     exact ⟨r₀, (hS_mem x r₀).mpr heq₀.le, heq₀.symm⟩
   have hS_ne (x : V) : (S x).Nonempty :=
     let ⟨r₀, hr₀, _⟩ := hS_attains x; ⟨r₀, hr₀⟩
-  have hS_eq (x : V) : (S x).inf' (hS_ne x) (fun r ↦ A r x.1) = f x.1 := by
+  have hS_eq (x : V) : (S x).inf' (hS_ne x) (fun r ↦ A r x.val) = f x.val := by
     obtain ⟨r₀, hr₀, hr₀_eq⟩ := hS_attains x
-    exact le_antisymm ((Finset.inf'_le (fun r ↦ A r x.1) hr₀).trans hr₀_eq.le)
+    exact le_antisymm ((Finset.inf'_le (fun r ↦ A r x.val) hr₀).trans hr₀_eq.le)
       (Finset.le_inf' (hS_ne x) _ fun r hr ↦ (hS_mem x r).mp hr)
-  have hS_le (x y : V) : (S x).inf' (hS_ne x) (fun r ↦ A r y.1) ≤ f y.1 := by
+  have hS_le (x y : V) : (S x).inf' (hS_ne x) (fun r ↦ A r y.val) ≤ f y.val := by
     obtain ⟨r, hrS, hry⟩ :=
-      exists_mem_filter_le_of_segment hVconv hC hcov heq x.2 y.2 (hS_mem x)
-    exact (Finset.inf'_le (fun r ↦ A r y.1) hrS).trans hry
+      exists_mem_filter_le_of_segment hVconv hC hcov heq x.property y.property (hS_mem x)
+    exact (Finset.inf'_le (fun r ↦ A r y.val) hrS).trans hry
   let Fset : Finset (Finset (Fin m)) := (Set.range S).toFinset
   have hF_ne : Fset.Nonempty :=
     let ⟨x₀, hx₀⟩ := hVne; ⟨S ⟨x₀, hx₀⟩, Set.mem_toFinset.mpr ⟨⟨x₀, hx₀⟩, rfl⟩⟩
   let k : ℕ := Fset.card
   have hk : 0 < k := Finset.card_pos.mpr hF_ne
   let eF : Fin k ≃ Fset := Fset.equivFin.symm
-  have hI_src (i : Fin k) : ∃ x : V, (eF i).1 = S x := by
-    obtain ⟨x, hx⟩ := Set.mem_toFinset.mp (eF i).2; exact ⟨x, hx.symm⟩
-  let ℓ : Fin k → ℕ := fun i ↦ (eF i).1.card
-  have hI_ne (i : Fin k) : (eF i).1.Nonempty :=
+  have hI_src (i : Fin k) : ∃ x : V, (eF i).val = S x := by
+    obtain ⟨x, hx⟩ := Set.mem_toFinset.mp (eF i).property; exact ⟨x, hx.symm⟩
+  let ℓ : Fin k → ℕ := fun i ↦ (eF i).val.card
+  have hI_ne (i : Fin k) : (eF i).val.Nonempty :=
     let ⟨x, hx⟩ := hI_src i; hx ▸ hS_ne x
   have hℓ (i : Fin k) : 0 < ℓ i := Finset.card_pos.mpr (hI_ne i)
-  let eI : ∀ i : Fin k, Fin (ℓ i) ≃ (eF i).1 := fun i ↦ (eF i).1.equivFin.symm
-  let idx : ∀ i : Fin k, Fin (ℓ i) → Fin m := fun i j ↦ (eI i j).1
+  let eI : ∀ i : Fin k, Fin (ℓ i) ≃ (eF i).val := fun i ↦ (eF i).val.equivFin.symm
+  let idx : ∀ i : Fin k, Fin (ℓ i) → Fin m := fun i j ↦ (eI i j).val
   have hinf_eq (i : Fin k) (y : E) :
       (Finset.univ : Finset (Fin (ℓ i))).inf'
         (Finset.univ_nonempty_iff.mpr ⟨⟨0, hℓ i⟩⟩) (fun j ↦ A (idx i j) y) =
-        (eF i).1.inf' (hI_ne i) (fun r ↦ A r y) := by
+        (eF i).val.inf' (hI_ne i) (fun r ↦ A r y) := by
     refine le_antisymm (Finset.le_inf' (hI_ne i) _ fun r hr ↦ ?_)
-      (Finset.le_inf' _ _ fun j _ ↦ Finset.inf'_le (fun r ↦ A r y) (eI i j).2)
+      (Finset.le_inf' _ _ fun j _ ↦ Finset.inf'_le (fun r ↦ A r y) (eI i j).property)
     let j : Fin (ℓ i) := (eI i).symm ⟨r, hr⟩
     have hj : idx i j = r := congrArg Subtype.val ((eI i).apply_symm_apply ⟨r, hr⟩)
     exact hj ▸ Finset.inf'_le (fun j ↦ A (idx i j) y) (Finset.mem_univ j)
@@ -224,10 +229,10 @@ theorem exists_max_min_of_polyhedral_cover {f : E → ℝ} {V : Set E}
   · let yV : V := ⟨y, hy⟩
     have hyF : S yV ∈ Fset := Set.mem_toFinset.mpr ⟨yV, rfl⟩
     let i₀ : Fin k := eF.symm ⟨S yV, hyF⟩
-    have hi₀ : (eF i₀).1 = S yV := congrArg Subtype.val (eF.apply_symm_apply ⟨S yV, hyF⟩)
+    have hi₀ : (eF i₀).val = S yV := congrArg Subtype.val (eF.apply_symm_apply ⟨S yV, hyF⟩)
     calc
       f y = (S yV).inf' (hS_ne yV) (fun r ↦ A r y) := (hS_eq yV).symm
-      _ = (eF i₀).1.inf' (hI_ne i₀) (fun r ↦ A r y) := by simp [hi₀]
+      _ = (eF i₀).val.inf' (hI_ne i₀) (fun r ↦ A r y) := by simp [hi₀]
       _ = (Finset.univ : Finset (Fin (ℓ i₀))).inf'
             (Finset.univ_nonempty_iff.mpr ⟨⟨0, hℓ i₀⟩⟩) (fun j ↦ A (idx i₀ j) y) :=
           (hinf_eq i₀ y).symm
@@ -238,7 +243,7 @@ theorem exists_max_min_of_polyhedral_cover {f : E → ℝ} {V : Set E}
   · refine Finset.sup'_le _ _ fun i _ ↦ ?_
     rw [hinf_eq i y]
     obtain ⟨x, hx⟩ := hI_src i
-    exact (by simp [hx] : (eF i).1.inf' (hI_ne i) (fun r ↦ A r y) =
+    exact (by simp [hx] : (eF i).val.inf' (hI_ne i) (fun r ↦ A r y) =
       (S x).inf' (hS_ne x) (fun r ↦ A r y)).trans_le (hS_le x ⟨y, hy⟩)
 
 private lemma neg_finset_inf'_eq_sup' {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (g : ι → ℝ) :

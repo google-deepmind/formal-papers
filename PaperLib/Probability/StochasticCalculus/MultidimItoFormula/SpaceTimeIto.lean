@@ -33,6 +33,12 @@ pre-Brownian motions `hB : IsFilteredIndepPreBrownian ℱ B P`:
    `ito_formula_spacetime_multidim`, `ito_formula_spacetime_multidim_predictable`,
    `ito_formula_spacetime_multidim_sub`).
 * `ProbabilityTheory.locallyBrownianIntegrable_spaceTimeGradCoord_mul`.
+
+## References
+
+* Bangyan Liao, Chenglei Yu, Yuchen Yang, Chuanrui Wang, Zhisheng Song, et al., *Path Integral
+  Value Matching for Linear Quadratic Stochastic Optimal Control*, arXiv:2608.10777 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,16 +81,6 @@ private lemma brownianIntegrable_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {P 
     BrownianIntegrable ℱ P (fun t ω ↦ σ₁ t ω - σ₂ t ω) :=
   ⟨h₁.isStronglyPredictable.sub h₂.isStronglyPredictable,
     fun T ↦ (h₁.memLp T).sub (h₂.memLp T)⟩
-
-private lemma brownianIntegrable_ite_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [SFinite P] {ℱ : Filtration ℝ≥0 mΩ} {σ : ℝ≥0 → Ω → ℝ} (hσ : BrownianIntegrable ℱ P σ)
-    {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) :
-    BrownianIntegrable ℱ P (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then σ t ω else 0) :=
-  ⟨(hσ.locallyBrownianIntegrable.ite_le hτ).isStronglyPredictable, fun T ↦
-    (hσ.memLp T).mono
-      ((hσ.locallyBrownianIntegrable.ite_le hτ).isStronglyPredictable.mono
-        ℱ.predictable_le_prod).aestronglyMeasurable
-      (.of_forall fun ⟨t, ω⟩ ↦ by dsimp only [Function.uncurry]; split_ifs <;> simp)⟩
 
 private lemma locallyBrownianIntegrable_finset_sum {κ Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} (s : Finset κ) {σ : κ → ℝ≥0 → Ω → ℝ}
@@ -337,9 +333,9 @@ theorem IsFilteredIndepPreBrownian.tendstoInMeasure_covariationSum_multiLocalIto
       atTop (fun ω ↦ ∫ s in Ioc 0 u, ∑ r : ι, σ₁ r s ω * σ₂ r s ω ∂nnvolume) := by
   classical
   have := hB.isProbabilityMeasure
-  let 𝒢 := ℱ.ambientNullAugmentation P
+  let 𝒢 := Filtration.ambientNullAugmentation P ℱ
   let hB' := hB.ambientNullAugmentation
-  have hle := ℱ.le_ambientNullAugmentation P
+  have hle := (Filtration.ambientNullAugmentation P).le_closure ℱ
   let f (p : Bool × ι) : ℝ≥0 → Ω → ℝ := fun s ω ↦ if p.1 then σ₁ p.2 s ω else σ₂ p.2 s ω
   have hf_loc (p : Bool × ι) : LocallyBrownianIntegrable ℱ P (f p) := by
     cases hp : p.1
@@ -371,7 +367,7 @@ theorem IsFilteredIndepPreBrownian.tendstoInMeasure_covariationSum_multiLocalIto
           h1.trans (Finset.inf_le (Finset.mem_univ (true, r)))
         rw [ite_eq_left h1, ite_eq_left h1, ite_eq_left h2]
       · rw [ite_eq_right h1, ite_eq_right h1]
-    rw [heq]; exact brownianIntegrable_ite_le (hτp_bi (true, r) R) (hτ_st R)
+    rw [heq]; exact (hτp_bi (true, r) R).ite_le (hτ_st R)
   have hσ₂R_bi (R : ℕ) (r : ι) : BrownianIntegrable 𝒢 P (σ₂R R r) := by
     have heq : σ₂R R r = fun (s : ℝ≥0) ω ↦ if (s : WithTop ℝ≥0) ≤ τ R ω then
         (if (s : WithTop ℝ≥0) ≤ τp (false, r) R ω then f (false, r) s ω else 0) else 0 := by
@@ -381,7 +377,7 @@ theorem IsFilteredIndepPreBrownian.tendstoInMeasure_covariationSum_multiLocalIto
           h1.trans (Finset.inf_le (Finset.mem_univ (false, r)))
         rw [ite_eq_left h1, ite_eq_left h1, ite_eq_left h2]
       · rw [ite_eq_right h1, ite_eq_right h1]
-    rw [heq]; exact brownianIntegrable_ite_le (hτp_bi (false, r) R) (hτ_st R)
+    rw [heq]; exact (hτp_bi (false, r) R).ite_le (hτ_st R)
   let L (ω : Ω) : ℝ := ∫ s in Ioc 0 u, ∑ r : ι, σ₁ r s ω * σ₂ r s ω ∂nnvolume
   let FR (R n : ℕ) (ω : Ω) : ℝ :=
     covariationSum (fun s ↦ indepMultiIto hB' (σ₁R R) s ω)
@@ -600,9 +596,9 @@ private lemma ito_formula_spacetime_multidim_fixed_time
         ∂nnvolume := by
   classical
   have := hB.isProbabilityMeasure
-  let 𝒢 := ℱ.ambientNullAugmentation P
+  let 𝒢 := Filtration.ambientNullAugmentation P ℱ
   let hB' := hB.ambientNullAugmentation
-  have hle := ℱ.le_ambientNullAugmentation P
+  have hle := (Filtration.ambientNullAugmentation P).le_closure ℱ
   have hσ' (i : Fin d) (r : ι) := locallyBrownianIntegrable_mono hle (hσ i r)
   have hloc (p : Fin d × ι) : ∃ τ : ℕ → Ω → WithTop ℝ≥0,
       IsLocalizingSequence 𝒢 τ P ∧ Monotone τ ∧ (∀ n ω, 0 < τ n ω) ∧
@@ -685,7 +681,7 @@ private lemma ito_formula_spacetime_multidim_fixed_time
             h1.trans (Finset.inf_le (Finset.mem_univ (i, r)))
           rw [ite_eq_left h1, ite_eq_left h1, ite_eq_left h2]
         · rw [ite_eq_right h1, ite_eq_right h1]
-      rw [heq]; exact brownianIntegrable_ite_le (hτp_bi (i, r) R) (hτ_st R)
+      rw [heq]; exact (hτp_bi (i, r) R).ite_le (hτ_st R)
     let M_R (i : Fin d) : ℝ≥0 → Ω → ℝ := indepMultiIto hB' (σR i)
     let gPM (sgn : Bool) (i j : Fin d) (s : ℝ≥0) (ω : Ω) : ℝ :=
       ∑ r : ι, (if sgn then σR i r s ω + σR j r s ω else σR i r s ω - σR j r s ω) ^ 2
@@ -702,7 +698,7 @@ private lemma ito_formula_spacetime_multidim_fixed_time
         with ω hω S
       exact integrableOn_finset_sum Finset.univ fun r _ ↦ hω r S
     let Q_rat := {q : ℚ // (q : ℝ) ∈ Icc 0 (t : ℝ)}
-    let q_nn (q : Q_rat) : ℝ≥0 := ⟨(q : ℝ), q.2.1⟩
+    let q_nn (q : Q_rat) : ℝ≥0 := ⟨(q : ℝ), q.property.1⟩
     let idx := Unit ⊕ ((Fin d × Fin d) × Bool × (Unit ⊕ Q_rat))
     let seq : idx → ℕ → Ω → ℝ
       | Sum.inl (), m, ω => ∑ k ∈ Finset.range (2 ^ m), ∑ i : Fin d,
@@ -786,7 +782,7 @@ private lemma ito_formula_spacetime_multidim_fixed_time
             filter_upwards [hall] with ω hω s
             simp only [↓reduceIte, M_R, indepMultiIto_apply, ← Finset.sum_add_distrib]
             exact Finset.sum_congr rfl fun r _ ↦ hω r s
-        have hu : q_nn q ≤ t := NNReal.coe_le_coe.mp q.2.2
+        have hu : q_nn q ≤ t := NNReal.coe_le_coe.mp q.property.2
         have hqv := hB'.tendstoInMeasure_covariationSum_indepMultiIto hc hbi
           (fun m ↦ isGridPartition_min hu (hπ m))
           (squeeze_zero (fun _ ↦ NNReal.coe_nonneg _)

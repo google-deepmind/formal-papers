@@ -28,6 +28,11 @@ multiplicative equivalences; and elasticity characterizations of half-factoriali
   factorization monoids.
 - `elementElasticity`, `monoidElasticity`: `ℝ≥0∞`-valued element elasticity $\rho(x)$ and global
   monoid elasticity $\rho(M_0)$.
+
+## References
+
+* William Gasarch, *Fermat's Last Theorem, Schur's Theorem (in Ramsey Theory), and the
+  infinitude of the primes*, arXiv:2302.04755 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ lemma MulEquiv.isIrreducibleFactorization_map_iff {N : Type*} [CommMonoid N]
 lemma not_isIrreducibleFactorization_zero {M₀ : Type*} [CommMonoidWithZero M₀]
     [NoZeroDivisors M₀] [Nontrivial M₀] (L : Multiset M₀) :
     ¬ IsIrreducibleFactorization (0 : M₀) L := fun ⟨h₁, h₂⟩ ↦
-  not_irreducible_zero (h₁ 0 (Multiset.prod_eq_zero_iff.mp ((associated_zero_iff_eq_zero _).mp h₂)))
+  not_irreducible_zero (h₁ 0 (Multiset.prod_eq_zero_iff.mp (associated_zero_iff.mp h₂)))
 
 /-- There exists a nontrivial commutative monoid with an element admitting an irreducible
 factorization (witnessed by $2 \in \mathbb{N}$ factored by $\{2\}$). -/

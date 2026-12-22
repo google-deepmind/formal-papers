@@ -32,6 +32,11 @@ metrizable spaces, Kerr's compactness gap lemma, and the uniform Følner orbit-c
 - `MulAction.exists_thickening_add_lt_shrinking_of_measure_lt`: Kerr's compactness gap lemma.
 - `MulAction.exists_isFolnerInvariant_ncard_lt_of_measure_lt`: uniform Følner orbit-counting
   inequality.
+
+## References
+
+* Rachel Greenfeld, Terence Tao, *Some variants of the periodic tiling conjecture*,
+  arXiv:2505.06757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,8 +180,8 @@ private lemma exists_clusterPt_smulInvariantMeasure {G X : Type*} [Group G] [Dec
     let fg : X →ᵇ ℝ := f.compContinuous ⟨(g • ·), continuous_const_smul g⟩
     let φ : ProbabilityMeasure X → ℝ := fun ρ ↦ ∫ y, fg y ∂ρ - ∫ y, f y ∂ρ
     have hcont : Continuous φ :=
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction fg).sub
-        (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f)
+      (ProbabilityMeasure.continuous_integral fg).sub
+        (ProbabilityMeasure.continuous_integral f)
     have htend : Tendsto (fun i ↦ φ (ν i)) atTop (𝓝 0) := by
       have hsnd : Tendsto (fun i : Finset G × ℕ ↦ i.2) atTop atTop :=
         tendsto_atTop_atTop_of_monotone

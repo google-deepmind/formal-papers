@@ -44,6 +44,11 @@ $M(x) = x(1 - x)(\eta x + \beta)$ on $[0, 1]$.
   complete $\mathbb{N}$-indexed spectral sequence $0 < \lambda_0 \le \lambda_1 \le \cdots$,
   primal eigenfunctions $\eta_j$, interior dual modes $\alpha_j^{\mathrm{raw}} = w \eta_j$, and
   almost-everywhere Volterra flux identity.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,14 +94,14 @@ theorem continuous_kimuraContRep (u : KimuraH10) : Continuous (kimuraContRep u) 
 private theorem intervalRep_zero (u : KimuraH10) :
     TauCeti.W1p.intervalRepresentativeL (p := 2) zero_lt_one (u : KimuraW12)
       ⟨0, left_mem_Icc.2 zero_le_one⟩ = 0 := by
-  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule zero_lt_one u.2
+  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule zero_lt_one u.property
   rw [TauCeti.W1p.intervalTraceL_apply] at htr
   exact congrArg Prod.fst htr
 
 private theorem intervalRep_one (u : KimuraH10) :
     TauCeti.W1p.intervalRepresentativeL (p := 2) zero_lt_one (u : KimuraW12)
       ⟨1, right_mem_Icc.2 zero_le_one⟩ = 0 := by
-  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule zero_lt_one u.2
+  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule zero_lt_one u.property
   rw [TauCeti.W1p.intervalTraceL_apply] at htr
   exact congrArg Prod.snd htr
 
@@ -137,11 +142,11 @@ private theorem kimuraContRep_eq_neg_integral_gradient (u : KimuraH10) {x : ℝ}
 
 lemma kimuraContRep_add (u v : KimuraH10) (x : ℝ) :
     kimuraContRep (u + v) x = kimuraContRep u x + kimuraContRep v x := by
-  simp only [kimuraContRep_def, map_add, ContinuousMap.add_apply]
+  simp only [kimuraContRep_def, map_add, add_apply]
 
 lemma kimuraContRep_smul (c : ℝ) (u : KimuraH10) (x : ℝ) :
     kimuraContRep (c • u) x = c * kimuraContRep u x := by
-  simp only [kimuraContRep_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [kimuraContRep_def, map_smul, smul_apply, smul_eq_mul]
 
 private theorem integral_gradient_sq_eq (u : KimuraH10) :
     ∫ x in Ioo (0 : ℝ) 1, (TauCeti.W1p.gradient (u : KimuraW12) x) ^ 2 =
@@ -919,7 +924,7 @@ def kimuraFormₗ (η β : ℝ) : KimuraH10 →ₗ[ℝ] KimuraH10 →ₗ[ℝ] �
     ∫ x in Ioo (0 : ℝ) 1, Real.exp (-kimuraPotential η β x) *
       (TauCeti.W1p.gradient (u : KimuraW12) x * TauCeti.W1p.gradient (v : KimuraW12) x)
   have hB_add (u v₁ v₂ : KimuraH10) : B u (v₁ + v₂) = B u v₁ + B u v₂ := by
-    have hg := TauCeti.W1p.gradient_add (v₁ : KimuraW12) (v₂ : KimuraW12)
+    have hg := map_add TauCeti.W1p.gradient (v₁ : KimuraW12) (v₂ : KimuraW12)
     have hae : (fun x ↦ Real.exp (-kimuraPotential η β x) *
           (TauCeti.W1p.gradient (u : KimuraW12) x *
             TauCeti.W1p.gradient ((v₁ + v₂ : KimuraH10) : KimuraW12) x))
@@ -938,8 +943,8 @@ def kimuraFormₗ (η β : ℝ) : KimuraH10 →ₗ[ℝ] KimuraH10 →ₗ[ℝ] �
       (integrableOn_exp_neg_potential_mul_grad η β u v₂))
   have hB_smul (u : KimuraH10) (c : ℝ) (v : KimuraH10) : B u (c • v) = c * B u v := by
     have hg : TauCeti.W1p.gradient (c • (v : KimuraW12)) =
-        c • TauCeti.W1p.gradient (v : KimuraW12) := by
-      rw [← TauCeti.W1p.gradientL_apply, ← TauCeti.W1p.gradientL_apply, map_smul]
+        c • TauCeti.W1p.gradient (v : KimuraW12) :=
+      map_smul TauCeti.W1p.gradient c (v : KimuraW12)
     have hae : (fun x ↦ Real.exp (-kimuraPotential η β x) *
           (TauCeti.W1p.gradient (u : KimuraW12) x *
             TauCeti.W1p.gradient ((c • v : KimuraH10) : KimuraW12) x))
@@ -1060,8 +1065,8 @@ theorem exists_kimura_spectrum (η β : ℝ) :
       (∀ (n : ℕ) (v : KimuraH10),
         kimuraForm η β (eigvec n) v =
           eigval n * ⟪kimuraEmbed η β (eigvec n), kimuraEmbed η β v⟫_ℝ) := by
-  obtain ⟨basis, eigval, eigvec, hpos, hmono, htend, hemb, hform, _⟩ :=
-    (isCoercive_kimuraForm η β).exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+  obtain ⟨basis, eigval, eigvec, hmono, htend, hpos, hemb, hform, -, -⟩ :=
+    (isCoercive_kimuraForm η β).exists_hilbertBasis_nat_monotone
       (isCompactOperator_kimuraEmbed η β) (denseRange_kimuraEmbed η β) (kimuraForm_symm η β)
       (not_finiteDimensional_kimuraL2 η β)
   exact ⟨basis, eigval, eigvec, hpos, hmono, htend, hemb, hform⟩

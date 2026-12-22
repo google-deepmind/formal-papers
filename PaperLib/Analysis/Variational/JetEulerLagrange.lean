@@ -38,6 +38,12 @@ Ch. IV; Ince 1956, Ch. V): `jetVec`, `jetPartial`, `eulerLagrangeOrder`, bridge 
 * `linearOpLagrangian`, `eulerLagrangeOrder_linearOpLagrangian`,
   `eulerLagrangeOrder_linearOpLagrangian_of_isSelfAdjoint`, witness theorems: Hojman's
   linear-operator Lagrangian theorem and concrete gauge/point-transformation witnesses.
+
+## References
+
+* Pranab Sarkar, Pratik Majhi, Madan Mohan Panja, Benoy Talukdar, *Inverse variational problem
+  for equations in the Riccati chain*, arXiv:2406.17529 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -700,16 +706,16 @@ theorem deriv_chainJet_eq {φ W : ℝ → ℝ} {k : ℕ} {x : ℝ}
 /-- Pullback of a jet Lagrangian `L` along a dependent-variable point transformation `y = φ ∘ W`. -/
 noncomputable def pullbackJetLagrangian (n : ℕ) (φ : ℝ → ℝ) (L : ℝ → (Fin (n + 1) → ℝ) → ℝ)
     (x : ℝ) (w : Fin (n + 1) → ℝ) : ℝ :=
-  L x (fun k : Fin (n + 1) ↦ chainJet φ k.1 (fun j : Fin (k.1 + 1) ↦ w ⟨j.1, by omega⟩))
+  L x (fun k : Fin (n + 1) ↦ chainJet φ k.val (fun j : Fin (k.val + 1) ↦ w ⟨j.val, by omega⟩))
 
 theorem pullbackJetLagrangian_def (n : ℕ) (φ : ℝ → ℝ) (L : ℝ → (Fin (n + 1) → ℝ) → ℝ) :
     pullbackJetLagrangian n φ L = fun x w ↦ L x (fun k : Fin (n + 1) ↦
-      chainJet φ k.1 (fun j : Fin (k.1 + 1) ↦ w ⟨j.1, by omega⟩)) := rfl
+      chainJet φ k.val (fun j : Fin (k.val + 1) ↦ w ⟨j.val, by omega⟩)) := rfl
 
 @[simp, grind =] theorem pullbackJetLagrangian_apply (n : ℕ) (φ : ℝ → ℝ)
     (L : ℝ → (Fin (n + 1) → ℝ) → ℝ) (x : ℝ) (w : Fin (n + 1) → ℝ) :
     pullbackJetLagrangian n φ L x w = L x (fun k : Fin (n + 1) ↦
-      chainJet φ k.1 (fun j : Fin (k.1 + 1) ↦ w ⟨j.1, by omega⟩)) := rfl
+      chainJet φ k.val (fun j : Fin (k.val + 1) ↦ w ⟨j.val, by omega⟩)) := rfl
 
 /-- **Dependent-variable point-transformation covariance** of `eulerLagrangeOrder`:
 `E_n(pullbackJetLagrangian n φ L)[W](x) = φ'(W(x)) * E_n(L)[φ ∘ W](x)`. -/
@@ -721,9 +727,9 @@ theorem eulerLagrangeOrder_comp_dependent {n : ℕ} {φ : ℝ → ℝ} {L : ℝ 
     eulerLagrangeOrder n (pullbackJetLagrangian n φ L) W x =
       deriv φ (W x) * eulerLagrangeOrder n L (φ ∘ W) x := by
   let Ψ : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ := fun w k ↦
-    chainJet φ k.1 (fun j : Fin (k.1 + 1) ↦ w ⟨j.1, by omega⟩)
-  have hΨ_cd : ContDiff ℝ ∞ Ψ := contDiff_pi.mpr fun k ↦ (contDiff_chainJet hφ k.1).comp
-    (ContinuousLinearMap.pi fun j : Fin (k.1 + 1) ↦ finProj (n + 1) ⟨j.1, by omega⟩).contDiff
+    chainJet φ k.val (fun j : Fin (k.val + 1) ↦ w ⟨j.val, by omega⟩)
+  have hΨ_cd : ContDiff ℝ ∞ Ψ := contDiff_pi.mpr fun k ↦ (contDiff_chainJet hφ k.val).comp
+    (ContinuousLinearMap.pi fun j : Fin (k.val + 1) ↦ finProj (n + 1) ⟨j.val, by omega⟩).contDiff
   have hΨ_diff : ∀ w, DifferentiableAt ℝ Ψ w := fun w ↦ hΨ_cd.differentiable (by simp) w
   let p : Fin (n + 1) → ℝ → ℝ := fun k t ↦ jetPartial n L k t (jetVec n (φ ∘ W) t)
   let q : ℕ → ℝ → ℝ := fun m t ↦ iteratedDeriv m (deriv φ ∘ W) t
@@ -749,9 +755,9 @@ theorem eulerLagrangeOrder_comp_dependent {n : ℕ} {φ : ℝ → ℝ} {L : ℝ 
         (hasDerivAt_update (jetVec n W t) i (jetVec n W t i))) k).deriv.symm
     rw [← jetPartial_eq_fderiv hL_fd k, hΨ_eq, hder_k]
     by_cases hik : (i : ℕ) ≤ (k : ℕ)
-    · simp only [hik, ↓reduceIte]; let i' : Fin (k.1 + 1) := ⟨i.1, Nat.lt_succ_of_le hik⟩
-      rw [show (fun s ↦ Ψ (Function.update (jetVec n W t) i s) k) = fun s ↦ chainJet φ k.1
-          (Function.update (fun j : Fin (k.1 + 1) ↦ iteratedDeriv (j : ℕ) W t) i' s) from
+    · simp only [hik, ↓reduceIte]; let i' : Fin (k.val + 1) := ⟨i.val, Nat.lt_succ_of_le hik⟩
+      rw [show (fun s ↦ Ψ (Function.update (jetVec n W t) i s) k) = fun s ↦ chainJet φ k.val
+          (Function.update (fun j : Fin (k.val + 1) ↦ iteratedDeriv (j : ℕ) W t) i' s) from
           funext fun s ↦ by
             dsimp only [Ψ]; congr 1; ext j
             simp only [Function.update_apply, Fin.ext_iff, i', jetVec_apply],

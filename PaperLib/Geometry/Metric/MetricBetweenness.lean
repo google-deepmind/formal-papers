@@ -48,6 +48,11 @@ Specialization and geometric realization theory of metric betweenness on metric 
   `Metric.not_exists_isometry_real_fourCycleMetricSpace`.
 * `Metric.ptolemyCrossingBetweenness`, `Metric.instIsPseudometricBetweennessPtolemyCrossing`,
   `Metric.not_exists_metricSpace_strictBetween_iff_ptolemyCrossingBetweenness`.
+
+## References
+
+* Vašek Chvátal, Ida Kantor, *Metric spaces in which many triangles are degenerate*,
+  arXiv:2209.14361 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

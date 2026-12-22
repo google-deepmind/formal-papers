@@ -284,15 +284,14 @@ theorem greenFirstIdentity_w1p (hn : 2 ≤ n) {Ω : Opens (EuclideanSpace ℝ (F
       (surfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin n)))) :=
     hbd_top.mono_exponent le_top
   let L₁ : W1p volume Ω 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (hΔ_mem.toLp (Laplacian.laplacian u))).comp W1p.valueL
+    (innerSL ℝ (hΔ_mem.toLp (Laplacian.laplacian u))).comp W1p.value
   let L₂ : W1p volume Ω 2 →L[ℝ] ℝ :=
-    -((innerSL ℝ (hgrad_u_mem.toLp (gradient u))).comp W1p.gradientL) -
+    -((innerSL ℝ (hgrad_u_mem.toLp (gradient u))).comp W1p.gradient) -
       (innerSL ℝ (hbd_mem.toLp (fun x ↦ ⟪gradient u x, gradient ρ x⟫_ℝ))).comp
         (smoothDomainTrace hn hΩ)
   have hL₁_eq : ∀ w : W1p volume Ω 2,
       L₁ w = ∫ x in (Ω : Set _), Laplacian.laplacian u x * W1p.value w x := fun w ↦ by
-    simp only [L₁, ContinuousLinearMap.comp_apply, W1p.valueL_apply, innerSL_apply_apply,
-      L2.inner_def]
+    simp only [L₁, ContinuousLinearMap.comp_apply, innerSL_apply_apply, L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hΔ_mem.coeFn_toLp] with x hx
     rw [hx, real_inner_comm]
@@ -301,7 +300,7 @@ theorem greenFirstIdentity_w1p (hn : 2 ≤ n) {Ω : Opens (EuclideanSpace ℝ (F
       L₂ w = -(∫ x in (Ω : Set _), ⟪gradient u x, W1p.gradient w x⟫_ℝ) -
         ∫ x, smoothDomainTrace hn hΩ w x * ⟪gradient u x, gradient ρ x⟫_ℝ
           ∂(surfaceMeasure (Ω : Set _)) := fun w ↦ by
-    simp only [L₂, sub_apply, neg_apply, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
+    simp only [L₂, sub_apply, neg_apply, ContinuousLinearMap.comp_apply,
       innerSL_apply_apply, L2.inner_def]
     congr 1
     · congr 1
@@ -482,8 +481,7 @@ private theorem integral_sq_smoothDomainTrace (hn : 2 ≤ n)
 private theorem integral_sq_w1p_gradient {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (w : W1p volume Ω 2) :
     ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))), ‖W1p.gradient w x‖ ^ 2 =
-      ‖W1p.gradientL w‖ ^ 2 := by
-  rw [W1p.gradientL_apply]
+      ‖W1p.gradient w‖ ^ 2 := by
   have h : ⟪W1p.gradient w, W1p.gradient w⟫_ℝ =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))), ⟪W1p.gradient w x, W1p.gradient w x⟫_ℝ :=
     L2.inner_def _ _
@@ -496,8 +494,7 @@ private theorem integral_sq_w1p_gradient {Ω : Opens (EuclideanSpace ℝ (Fin n)
 private theorem integral_sq_w1p_value {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (w : W1p volume Ω 2) :
     ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))), (W1p.value w x) ^ 2 =
-      ‖W1p.valueL w‖ ^ 2 := by
-  rw [W1p.valueL_apply]
+      ‖W1p.value w‖ ^ 2 := by
   have h : ⟪W1p.value w, W1p.value w⟫_ℝ =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))), ⟪W1p.value w x, W1p.value w x⟫_ℝ :=
     L2.inner_def _ _
@@ -538,12 +535,12 @@ theorem trace_sq_le_eps_grad_add (hn : 2 ≤ n) {Ω : Opens (EuclideanSpace ℝ 
   rw [integral_sq_smoothDomainTrace hn hΩ u, integral_sq_w1p_gradient u, integral_sq_w1p_value u]
   refine (denseRange_restrictL_ofTestFunctionₗ_smoothDomain hn hΩ).induction_on u
     (isClosed_le ((smoothDomainTrace hn hΩ).continuous.norm.pow 2)
-      ((continuous_const.mul (W1p.gradientL.continuous.norm.pow 2)).add
-        (continuous_const.mul (W1p.valueL.continuous.norm.pow 2)))) fun φ ↦ ?_
+      ((continuous_const.mul (W1p.gradient.continuous.norm.pow 2)).add
+        (continuous_const.mul (W1p.value.continuous.norm.pow 2)))) fun φ ↦ ?_
   let wφ : W1p volume Ω 2 :=
     W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ 2 φ)
   change ‖smoothDomainTrace hn hΩ wφ‖ ^ 2 ≤
-    ε * ‖W1p.gradientL wφ‖ ^ 2 + C * ‖W1p.valueL wφ‖ ^ 2
+    ε * ‖W1p.gradient wφ‖ ^ 2 + C * ‖W1p.value wφ‖ ^ 2
   rw [← integral_sq_smoothDomainTrace hn hΩ wφ, ← integral_sq_w1p_gradient wφ,
     ← integral_sq_w1p_value wφ]
   have hval := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (le_top : Ω ≤ ⊤) (p := 2) φ
@@ -615,7 +612,7 @@ private theorem exists_ibp_wgrad_form {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     ∃ Wgrad : W1p volume Ω 2 →L[ℝ]
         Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))),
       (∀ a b : W1p volume Ω 2,
-        ⟪W1p.valueL a, Wgrad b⟫_ℝ =
+        ⟪W1p.value a, Wgrad b⟫_ℝ =
           ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))),
             W1p.value a x * ⟪W1p.gradient b x, w x⟫_ℝ) ∧
       (∀ a b : W1p volume Ω 2,
@@ -630,22 +627,24 @@ private theorem exists_ibp_wgrad_form {Ω : Opens (EuclideanSpace ℝ (Fin n))}
         (by simpa using hMw x (subset_closure hx) : ‖w x‖ ≤ Mw).trans (le_max_right _ _)
   let Wgrad : W1p volume Ω 2 →L[ℝ] Lp ℝ 2 (volume.restrict S) :=
     ((innerSL ℝ : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).holderL
-      (volume.restrict S) ∞ 2 2 (hw_top.toLp w)).comp W1p.gradientL
+      (volume.restrict S) ∞ 2 2 (hw_top.toLp w)).comp W1p.gradient
   have hWgrad_ae : ∀ z : W1p volume Ω 2,
       Wgrad z =ᵐ[volume.restrict S] fun x ↦ ⟪W1p.gradient z x, w x⟫_ℝ := fun z ↦ by
-    filter_upwards [(innerSL ℝ).coeFn_holder (r := 2) (hw_top.toLp w) (W1p.gradientL z),
+    filter_upwards [(innerSL ℝ).coeFn_holder (r := 2) (hw_top.toLp w) (W1p.gradient z),
       hw_top.coeFn_toLp] with x h1 h2
     simp only [Wgrad, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.holderL_apply_apply] at h1 ⊢
-    rw [h1, h2, innerSL_apply_apply, real_inner_comm, W1p.gradientL_apply]
+    rw [h1, h2, innerSL_apply_apply, real_inner_comm]
   refine ⟨Wgrad, fun a b ↦ ?_, fun a b ↦ ?_⟩
-  · rw [W1p.valueL_apply, L2.inner_def]
+  · rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hWgrad_ae b] with x hx
-    simp [hx, RCLike.inner_apply, mul_comm]
+    simp only [hx, RCLike.inner_apply, conj_trivial]
+    rw [mul_comm]
   · refine (L2.integrable_inner (W1p.value a) (Wgrad b)).congr ?_
     filter_upwards [hWgrad_ae b] with x hx
-    simp [hx, RCLike.inner_apply, mul_comm]
+    simp only [hx, RCLike.inner_apply, conj_trivial]
+    rw [mul_comm]
 
 /-- Continuous linear map `Dval : W^{1,2}(Ω) →L[ℝ] L²(Ω)` sending `u ↦ (div w) u`. -/
 private theorem exists_ibp_dval_form {Ω : Opens (EuclideanSpace ℝ (Fin n))}
@@ -654,7 +653,7 @@ private theorem exists_ibp_dval_form {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     ∃ Dval : W1p volume Ω 2 →L[ℝ]
         Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))),
       (∀ a b : W1p volume Ω 2,
-        ⟪W1p.valueL a, Dval b⟫_ℝ =
+        ⟪W1p.value a, Dval b⟫_ℝ =
           ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))),
             W1p.value a x * W1p.value b x * divVec w x) ∧
       (∀ a b : W1p volume Ω 2,
@@ -669,17 +668,17 @@ private theorem exists_ibp_dval_form {Ω : Opens (EuclideanSpace ℝ (Fin n))}
         (by simpa using hMd x (subset_closure hx) : ‖divVec w x‖ ≤ Md).trans (le_max_right _ _)
   let Dval : W1p volume Ω 2 →L[ℝ] Lp ℝ 2 (volume.restrict S) :=
     ((ContinuousLinearMap.lsmul ℝ ℝ).holderL
-      (volume.restrict S) ∞ 2 2 (hdiv_top.toLp (divVec w))).comp W1p.valueL
+      (volume.restrict S) ∞ 2 2 (hdiv_top.toLp (divVec w))).comp W1p.value
   have hDval_ae : ∀ z : W1p volume Ω 2,
       Dval z =ᵐ[volume.restrict S] fun x ↦ divVec w x * W1p.value z x := fun z ↦ by
     filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).coeFn_holder (r := 2)
-      (hdiv_top.toLp (divVec w)) (W1p.valueL z), hdiv_top.coeFn_toLp] with x h1 h2
+      (hdiv_top.toLp (divVec w)) (W1p.value z), hdiv_top.coeFn_toLp] with x h1 h2
     simp only [Dval, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.lsmul_apply,
       smul_eq_mul] at h1 ⊢
-    rw [h1, h2, W1p.valueL_apply]
+    rw [h1, h2]
   refine ⟨Dval, fun a b ↦ ?_, fun a b ↦ ?_⟩
-  · rw [W1p.valueL_apply, L2.inner_def]
+  · rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hDval_ae b] with x hx
     simp only [hx, RCLike.inner_apply, conj_trivial]
@@ -764,7 +763,7 @@ theorem ibp_w1p_mul_contDiff (hn : 2 ≤ n) {Ω : Opens (EuclideanSpace ℝ (Fin
   obtain ⟨Dval, hDval, hiDval⟩ := exists_ibp_dval_form hΩ hw
   obtain ⟨Btr, hRHS_eq⟩ := exists_ibp_boundary_form hn hΩ hρ_cd hw
   let L : W1p volume Ω 2 → W1p volume Ω 2 → ℝ := fun a b ↦
-    ⟪W1p.valueL a, Wgrad b⟫_ℝ + ⟪W1p.valueL b, Wgrad a⟫_ℝ + ⟪W1p.valueL a, Dval b⟫_ℝ
+    ⟪W1p.value a, Wgrad b⟫_ℝ + ⟪W1p.value b, Wgrad a⟫_ℝ + ⟪W1p.value a, Dval b⟫_ℝ
   let R : W1p volume Ω 2 → W1p volume Ω 2 → ℝ := fun a b ↦
     -⟪smoothDomainTrace hn hΩ a, Btr b⟫_ℝ
   have hL_eq : ∀ a b : W1p volume Ω 2,
@@ -775,19 +774,19 @@ theorem ibp_w1p_mul_contDiff (hn : 2 ≤ n) {Ω : Opens (EuclideanSpace ℝ (Fin
     have hi12 : IntegrableOn (fun x ↦ W1p.value a x * ⟪W1p.gradient b x, w x⟫_ℝ +
         W1p.value b x * ⟪W1p.gradient a x, w x⟫_ℝ) (Ω : Set (EuclideanSpace ℝ (Fin n))) :=
       (hiWgrad a b).add (hiWgrad b a)
-    change ⟪W1p.valueL a, Wgrad b⟫_ℝ + ⟪W1p.valueL b, Wgrad a⟫_ℝ + ⟪W1p.valueL a, Dval b⟫_ℝ = _
+    change ⟪W1p.value a, Wgrad b⟫_ℝ + ⟪W1p.value b, Wgrad a⟫_ℝ + ⟪W1p.value a, Dval b⟫_ℝ = _
     rw [hWgrad a b, hWgrad b a, hDval a b, ← integral_add (hiWgrad a b) (hiWgrad b a),
       ← integral_add hi12 (hiDval a b)]
   rw [← hL_eq u v, ← hRHS_eq u v]
   refine eq_of_dense_bilinear (denseRange_restrictL_ofTestFunctionₗ_smoothDomain hn hΩ)
     (L := L) (R := R) ?_ ?_ ?_ ?_ ?_ u v
   · intro b
-    exact (((W1p.valueL.continuous.inner continuous_const).add
+    exact (((W1p.value.continuous.inner continuous_const).add
       (continuous_const.inner Wgrad.continuous)).add
-        (W1p.valueL.continuous.inner continuous_const))
+        (W1p.value.continuous.inner continuous_const))
   · intro a
     exact (((continuous_const.inner Wgrad.continuous).add
-      (W1p.valueL.continuous.inner continuous_const)).add
+      (W1p.value.continuous.inner continuous_const)).add
         (continuous_const.inner Dval.continuous))
   · intro b
     exact ((smoothDomainTrace hn hΩ).continuous.inner continuous_const).neg

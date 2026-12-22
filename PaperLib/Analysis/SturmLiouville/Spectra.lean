@@ -50,6 +50,12 @@ Dirichlet–Dirichlet and Neumann–Dirichlet boundary conditions, proved under 
   `SturmLiouville.inv_phiDeriv_end_eq_termSol_zero`,
   `SturmLiouville.termSol_zero_ne_zero_of_phiSol_end_eq_zero`,
   `SturmLiouville.phiDeriv_end_im_eq_zero_of_phiSol_end_eq_zero`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

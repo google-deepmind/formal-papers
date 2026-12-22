@@ -36,6 +36,11 @@ deterministic update (`unmark`, `spawn`, `powersetStep`, `horizontalMerge`, `pru
   `SafraTree.{step,step_empty,root?_step,step_eq_empty_iff,step_isMarked_iff}`.
 - **Finiteness & witness**: `SafraTree.{finite_safraTree,instFintype,
   exists_wellFormed_and_step_witness}`.
+
+## References
+
+* Michaël Cadilhac, Guillermo A. Pérez, *Acacia-Bonsai: A Modern Implementation of Downset-Based
+  LTL Realizability*, arXiv:2204.06079 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1176,7 +1181,8 @@ theorem isWellFormed_root {T : SafraTree Q} {t : SafraNode Q} (ht : T.root? = so
     t.IsWellFormed (2 * Fintype.card Q) := by
   cases T with
   | none => simp [root?] at ht
-  | some s => simp only [root?, Option.map_some, Option.some.injEq] at ht; subst ht; exact s.2
+  | some s => simp only [root?, Option.map_some,
+    Option.some.injEq] at ht; subst ht; exact s.property
 
 /-- Whether node identifier `j` occurs in the Safra tree `T`. -/
 def containsName (T : SafraTree Q) (j : ℕ) : Bool :=
@@ -1367,7 +1373,7 @@ theorem step_isMarked_iff (succ : Q → Finset Q) (accept : Finset Q) (T : Safra
 
 private def packTree (t : SafraNode Q) (i : Fin (Fintype.card Q)) :
     Option (Fin (2 * Fintype.card Q + 1) × Finset Q × Bool × Fin (Fintype.card Q + 1)) :=
-  t.encodePre[i.1]?.map fun p ↦
+  t.encodePre[i.val]?.map fun p ↦
     (Fin.ofNat (2 * Fintype.card Q + 1) p.1, p.2.1, p.2.2.1,
       Fin.ofNat (Fintype.card Q + 1) p.2.2.2)
 
@@ -1376,7 +1382,7 @@ theorem finite_safraTree : Finite (SafraTree Q) := by
   let pack : { t : SafraNode Q // t.IsWellFormed (2 * Fintype.card Q) } →
       Fin (Fintype.card Q) →
         Option (Fin (2 * Fintype.card Q + 1) × Finset Q × Bool × Fin (Fintype.card Q + 1)) :=
-    fun s ↦ packTree s.1
+    fun s ↦ packTree s.val
   have hinj : Function.Injective pack := by
     intro ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩ heq
     apply Subtype.ext; apply SafraNode.encodePre_injective; apply List.ext_getElem?; intro i

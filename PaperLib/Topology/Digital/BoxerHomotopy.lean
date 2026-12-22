@@ -50,9 +50,9 @@ theorem isKhalimskyHomotopic_iff {G₁ : SimpleGraph V} {G₂ : SimpleGraph W} {
     exact ⟨by simpa [funext h0] using hslice ⟨0, by simp⟩,
       by simpa [funext hm] using hslice ⟨m, by simp⟩⟩
   · rintro ⟨hf, hg⟩
-    refine ⟨1, Nat.one_pos, fun x t ↦ if t.1 = 0 then f x else g x,
+    refine ⟨1, Nat.one_pos, fun x t ↦ if t.val = 0 then f x else g x,
       fun _ ↦ by simp, fun _ ↦ by simp, fun t ↦ ?_⟩
-    by_cases ht : t.1 = 0
+    by_cases ht : t.val = 0
     · simpa [ht] using hf
     · simpa [ht] using hg
 
@@ -249,21 +249,22 @@ theorem IsDigitalHomotopicRel.symm {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
     {A : Set V} {f g : V → W} (h : G₁.IsDigitalHomotopicRel G₂ A f g) :
     G₁.IsDigitalHomotopicRel G₂ A g f := by
   rcases h with ⟨m, hm, H, h0, hm', hsp, htm, hrel⟩
-  refine ⟨m, hm, fun x t ↦ H x ⟨m - t.1, sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩,
+  refine ⟨m, hm, fun x t ↦ H x ⟨m - t.val, sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩,
     ?_, ?_, ?_, ?_, ?_⟩
   · intro x; simpa [sub_zero] using hm' x
   · intro x; simpa [sub_self] using h0 x
-  · intro t; exact hsp ⟨m - t.1, sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩
+  · intro t; exact hsp ⟨m - t.val, sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩
   · intro x s t hst
     rw [digitalIntervalGraph_adj] at hst
     have hadj : (digitalIntervalGraph 0 m).Adj
-        ⟨m - s.1, sub_nonneg.mpr s.2.2, sub_le_self _ s.2.1⟩
-        ⟨m - t.1, sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩ := by
+        ⟨m - s.val, sub_nonneg.mpr s.property.2, sub_le_self _ s.property.1⟩
+        ⟨m - t.val, sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩ := by
       rw [digitalIntervalGraph_adj]
-      simpa [show (m : ℤ) - s.1 - (m - t.1) = t.1 - s.1 by ring, abs_sub_comm] using hst
+      simpa [show (m : ℤ) - s.val - (m - t.val) = t.val - s.val by ring, abs_sub_comm] using hst
     exact htm x hadj
   · intro t x hx
-    obtain ⟨hHx, hfg⟩ := hrel ⟨m - t.1, sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩ x hx
+    obtain ⟨hHx, hfg⟩ :=
+        hrel ⟨m - t.val, sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩ x hx
     exact ⟨hHx.trans hfg, hfg.symm⟩
 
 /-- Transitivity of relative digital homotopy, obtained by concatenating homotopies on `[0, m₁]`
@@ -277,8 +278,8 @@ theorem IsDigitalHomotopicRel.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph W
   have hle_sum : ∀ {z : ℤ}, z ∈ Set.Icc (0 : ℤ) ((m₁ + m₂ : ℕ) : ℤ) → z ≤ (m₁ : ℤ) + m₂ := by
     intro z hz; exact_mod_cast hz.2
   let H : V → Set.Icc (0 : ℤ) ((m₁ + m₂ : ℕ) : ℤ) → W := fun x t ↦
-    if ht : t.1 ≤ m₁ then H₁ x ⟨t.1, t.2.1, ht⟩
-    else H₂ x ⟨t.1 - m₁, by omega, by have := hle_sum t.2; omega⟩
+    if ht : t.val ≤ m₁ then H₁ x ⟨t.val, t.property.1, ht⟩
+    else H₂ x ⟨t.val - m₁, by omega, by have := hle_sum t.property; omega⟩
   refine ⟨m₁ + m₂, Nat.add_pos_left hm₁ m₂, H, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
     simp only [H, Int.natCast_nonneg m₁, ↓reduceDIte]
@@ -291,23 +292,24 @@ theorem IsDigitalHomotopicRel.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph W
     rw [hpt]
     exact h₂m x
   · intro t
-    by_cases ht : t.1 ≤ m₁
-    · simpa [H, ht] using h₁sp ⟨t.1, t.2.1, ht⟩
-    · have := hle_sum t.2
-      simpa [H, ht] using h₂sp ⟨t.1 - m₁, by omega, by omega⟩
+    by_cases ht : t.val ≤ m₁
+    · simpa [H, ht] using h₁sp ⟨t.val, t.property.1, ht⟩
+    · have := hle_sum t.property
+      simpa [H, ht] using h₂sp ⟨t.val - m₁, by omega, by omega⟩
   · intro x s t hst
-    have hs_le := hle_sum s.2
-    have ht_le := hle_sum t.2
+    have hs_le := hle_sum s.property
+    have ht_le := hle_sum t.property
     rw [digitalIntervalGraph_adj] at hst
     have hcross : ∀ u v : Set.Icc (0 : ℤ) ((m₁ + m₂ : ℕ) : ℤ),
-        u.1 ≤ m₁ → ¬ v.1 ≤ m₁ → |u.1 - v.1| = 1 →
+        u.val ≤ m₁ → ¬ v.val ≤ m₁ → |u.val - v.val| = 1 →
         H x u = H x v ∨ G₂.Adj (H x u) (H x v) := by
       intro u v hu hv huv
-      have hv_le := hle_sum v.2
-      have hu_eq : u.1 = m₁ := by rw [abs_eq zero_le_one] at huv; omega
-      have hv_eq : v.1 = m₁ + 1 := by rw [abs_eq zero_le_one] at huv; omega
-      have hu1 : (⟨u.1, u.2.1, hu⟩ : Set.Icc (0 : ℤ) m₁) = ⟨m₁, by simp⟩ := Subtype.ext hu_eq
-      have hv2 : (⟨v.1 - m₁, by omega, by omega⟩ : Set.Icc (0 : ℤ) m₂) =
+      have hv_le := hle_sum v.property
+      have hu_eq : u.val = m₁ := by rw [abs_eq zero_le_one] at huv; omega
+      have hv_eq : v.val = m₁ + 1 := by rw [abs_eq zero_le_one] at huv; omega
+      have hu1 : (⟨u.val, u.property.1, hu⟩ : Set.Icc (0 : ℤ) m₁) = ⟨m₁, by simp⟩ :=
+          Subtype.ext hu_eq
+      have hv2 : (⟨v.val - m₁, by omega, by omega⟩ : Set.Icc (0 : ℤ) m₂) =
           ⟨1, by simp only [Set.mem_Icc]; omega⟩ := Subtype.ext (by dsimp; omega)
       have heq_u : H x u = H₂ x ⟨0, by simp⟩ := by
         simp only [H, hu, ↓reduceDIte, hu1, h₁m x, h₂0 x]
@@ -315,7 +317,7 @@ theorem IsDigitalHomotopicRel.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph W
         simp only [H, hv, ↓reduceDIte, hv2]
       rw [heq_u, heq_v]
       exact h₂tm x (by rw [digitalIntervalGraph_adj]; norm_num)
-    by_cases hs : s.1 ≤ m₁ <;> by_cases ht : t.1 ≤ m₁
+    by_cases hs : s.val ≤ m₁ <;> by_cases ht : t.val ≤ m₁
     · simp only [H, hs, ht, ↓reduceDIte]
       exact h₁tm x (by simpa [digitalIntervalGraph_adj] using hst)
     · exact hcross s t hs ht hst
@@ -323,20 +325,20 @@ theorem IsDigitalHomotopicRel.trans {G₁ : SimpleGraph V} {G₂ : SimpleGraph W
       exact (hcross t s ht hs hst).imp Eq.symm SimpleGraph.Adj.symm
     · simp only [H, hs, ht, ↓reduceDIte]
       have hadj : (digitalIntervalGraph 0 m₂).Adj
-          ⟨s.1 - m₁, by omega, by omega⟩ ⟨t.1 - m₁, by omega, by omega⟩ := by
+          ⟨s.val - m₁, by omega, by omega⟩ ⟨t.val - m₁, by omega, by omega⟩ := by
         rw [digitalIntervalGraph_adj]
-        simpa [show s.1 - m₁ - (t.1 - m₁) = s.1 - t.1 by ring] using hst
+        simpa [show s.val - m₁ - (t.val - m₁) = s.val - t.val by ring] using hst
       exact h₂tm x hadj
   · intro t x hx
     obtain ⟨h1x, hfg⟩ := h₁rel ⟨0, by simp⟩ x hx
     obtain ⟨_, hgk⟩ := h₂rel ⟨0, by simp⟩ x hx
     refine ⟨?_, hfg.trans hgk⟩
-    by_cases ht : t.1 ≤ m₁
+    by_cases ht : t.val ≤ m₁
     · simp only [H, ht, ↓reduceDIte]
-      exact (h₁rel ⟨t.1, t.2.1, ht⟩ x hx).1
-    · have := hle_sum t.2
+      exact (h₁rel ⟨t.val, t.property.1, ht⟩ x hx).1
+    · have := hle_sum t.property
       simp only [H, ht, ↓reduceDIte]
-      exact (h₂rel ⟨t.1 - m₁, by omega, by omega⟩ x hx).1.trans hfg.symm
+      exact (h₂rel ⟨t.val - m₁, by omega, by omega⟩ x hx).1.trans hfg.symm
 
 /-- Reflexivity of Boxer homotopy on digitally continuous maps. -/
 theorem IsBoxerHomotopic.refl {G₁ : SimpleGraph V} {G₂ : SimpleGraph W}
@@ -444,20 +446,20 @@ lemma IsPointedBoxerContractible.isBoxerHomotopic {G : SimpleGraph V} {x₀ : V}
 digitally continuous retraction `r : V → A` such that `Subtype.val ∘ r` is digitally homotopic to
 `id` relative to `A`. -/
 def IsStrongDigitalDeformationRetract (G : SimpleGraph V) (A : Set V) : Prop :=
-  ∃ r : V → A, G.DigitalContinuous (G.induce A) r ∧ (∀ a : A, r a.1 = a) ∧
+  ∃ r : V → A, G.DigitalContinuous (G.induce A) r ∧ (∀ a : A, r a.val = a) ∧
     G.IsDigitalHomotopicRel G A (Subtype.val ∘ r) id
 
 /-- Definitional expansion of `SimpleGraph.IsStrongDigitalDeformationRetract`. -/
 lemma isStrongDigitalDeformationRetract_def (G : SimpleGraph V) (A : Set V) :
     G.IsStrongDigitalDeformationRetract A =
-      (∃ r : V → A, G.DigitalContinuous (G.induce A) r ∧ (∀ a : A, r a.1 = a) ∧
+      (∃ r : V → A, G.DigitalContinuous (G.induce A) r ∧ (∀ a : A, r a.val = a) ∧
         G.IsDigitalHomotopicRel G A (Subtype.val ∘ r) id) :=
   rfl
 
 /-- Logical characterization of `SimpleGraph.IsStrongDigitalDeformationRetract`. -/
 lemma isStrongDigitalDeformationRetract_iff {G : SimpleGraph V} {A : Set V} :
     G.IsStrongDigitalDeformationRetract A ↔
-      ∃ r : V → A, G.DigitalContinuous (G.induce A) r ∧ (∀ a : A, r a.1 = a) ∧
+      ∃ r : V → A, G.DigitalContinuous (G.induce A) r ∧ (∀ a : A, r a.val = a) ∧
         G.IsDigitalHomotopicRel G A (Subtype.val ∘ r) id :=
   Iff.rfl
 
@@ -613,8 +615,8 @@ theorem IsStrongDigitalDeformationRetract.isDigitalHomotopyEquiv {G : SimpleGrap
 
 private def induceNestedIso {G : SimpleGraph V} {S T : Set V} (hST : T ⊆ S) :
     (G.induce S).induce (Subtype.val ⁻¹' T) ≃g G.induce T where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun y := ⟨⟨y.1, hST y.2⟩, y.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun y := ⟨⟨y.val, hST y.property⟩, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -651,7 +653,7 @@ theorem IsStrongDigitalDeformationRetract.of_pointedContractible {G : SimpleGrap
     (h : G.IsPointedBoxerContractible x₀) :
     G.IsStrongDigitalDeformationRetract {x₀} := by
   refine ⟨fun _ ↦ ⟨x₀, rfl⟩, digitalContinuous_const G (G.induce {x₀}) ⟨x₀, rfl⟩,
-    fun a ↦ Subtype.ext a.2.symm, ?_⟩
+    fun a ↦ Subtype.ext a.property.symm, ?_⟩
   exact h.symm
 
 /-- Every pointed digitally contractible graph is digitally homotopy equivalent to the singleton
@@ -827,28 +829,28 @@ theorem isBoxerContractibleIn_iff_of_nonempty [Nonempty Y] {U : Set Y} :
     IsBoxerContractibleIn κ U ↔
       ∃ y₀ : Y, (κ.induce U).IsBoxerHomotopic κ Subtype.val (fun _ ↦ y₀) := by
   refine ⟨fun h ↦ h.elim (fun hU ↦ ?_) id, Or.inr⟩
-  refine ⟨Classical.arbitrary Y, 1, Nat.one_pos, fun u _ ↦ u.1, fun _ ↦ rfl,
-    fun u ↦ False.elim (by rw [hU] at u; exact u.2),
+  refine ⟨Classical.arbitrary Y, 1, Nat.one_pos, fun u _ ↦ u.val, fun _ ↦ rfl,
+    fun u ↦ False.elim (by rw [hU] at u; exact u.property),
     fun _ ↦ digitalContinuous_subtypeVal κ U,
-    fun u ↦ False.elim (by rw [hU] at u; exact u.2)⟩
+    fun u ↦ False.elim (by rw [hU] at u; exact u.property)⟩
 
 /-- Digital retraction `r : Y → U` of `(Y, κ)` onto a subset `U ⊆ Y`. -/
 def IsDigitalSubsetRetraction (κ : SimpleGraph Y) (U : Set Y) (r : Y → U) : Prop :=
-  κ.DigitalContinuous (κ.induce U) r ∧ ∀ u : U, r u.1 = u
+  κ.DigitalContinuous (κ.induce U) r ∧ ∀ u : U, r u.val = u
 
 /-- Definitional unfolding of `SimpleGraph.IsDigitalSubsetRetraction`. -/
 theorem isDigitalSubsetRetraction_def (κ : SimpleGraph Y) (U : Set Y) (r : Y → U) :
     IsDigitalSubsetRetraction κ U r =
-      (κ.DigitalContinuous (κ.induce U) r ∧ ∀ u : U, r u.1 = u) := rfl
+      (κ.DigitalContinuous (κ.induce U) r ∧ ∀ u : U, r u.val = u) := rfl
 
 /-- Logical characterization of `SimpleGraph.IsDigitalSubsetRetraction`. -/
 @[simp, grind =] theorem isDigitalSubsetRetraction_iff {U : Set Y} {r : Y → U} :
     IsDigitalSubsetRetraction κ U r ↔
-      κ.DigitalContinuous (κ.induce U) r ∧ ∀ u : U, r u.1 = u := Iff.rfl
+      κ.DigitalContinuous (κ.induce U) r ∧ ∀ u : U, r u.val = u := Iff.rfl
 
 /-- Every digital subset retraction is surjective. -/
 theorem IsDigitalSubsetRetraction.surjective {U : Set Y} {r : Y → U}
-    (hr : IsDigitalSubsetRetraction κ U r) : Function.Surjective r := fun u ↦ ⟨u.1, hr.2 u⟩
+    (hr : IsDigitalSubsetRetraction κ U r) : Function.Surjective r := fun u ↦ ⟨u.val, hr.2 u⟩
 
 end UncurriedBoxerAndContractibility
 

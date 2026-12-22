@@ -64,6 +64,11 @@ proves the Dirac–Farber–Jamison simplicial induced-path theorem on finite ch
   `SimpleGraph.IsChordal.bridge_length_three_of_isInducedPath`
 - `SimpleGraph.IsChordal.exists_isInducedPath_between_isSimplicial_of_not_isSimplicial`,
   `SimpleGraph.IsChordal.exists_isInducedPath_between_isSimplicial`
+
+## References
+
+* Marisa Gutierrez, Fábio Protti, Silvia B. Tondato, *Convex geometries over induced paths with
+  bounded length*, arXiv:2203.05588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,15 +142,15 @@ theorem IsInducedPath.adj_getVert_iff {u v : V} {p : G.Walk u v} (hp : p.IsInduc
   · have hmem := hp.mem_edges_of_adj (p.getVert_mem_support i) (p.getVert_mem_support j) hadj
     obtain ⟨k, hk, heq⟩ := p.mk_mem_edges_iff_exists.mp hmem
     rcases Sym2.eq_iff.mp heq with ⟨hki, hkj⟩ | ⟨hkj, hki⟩
-    · have h1 : k = i := hp_inj (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) hki
-      have h2 : k + 1 = j := hp_inj (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) hkj
+    · have h1 : k = i := hp_inj (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; omega) hki
+      have h2 : k + 1 = j := hp_inj (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; omega) hkj
       exact .inl (h1 ▸ h2)
-    · have h1 : k = j := hp_inj (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) hkj
-      have h2 : k + 1 = i := hp_inj (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) hki
+    · have h1 : k = j := hp_inj (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; omega) hkj
+      have h2 : k + 1 = i := hp_inj (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; omega) hki
       exact .inr (h1 ▸ h2)
   · rcases h with rfl | rfl
     · exact p.adj_getVert_succ (by omega)
@@ -160,10 +165,10 @@ theorem isInducedPath_iff_getVert {u v : V} {p : G.Walk u v} :
         ∀ i j, i ≤ p.length → j ≤ p.length →
           G.Adj (p.getVert i) (p.getVert j) → i + 1 = j ∨ j + 1 = i := by
   refine ⟨fun hp ↦ ⟨fun i j hij ↦ Fin.ext <| (IsInducedPath.isPath hp).getVert_injOn
-      (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) hij,
+      (by rw [Set.mem_Iic]; omega) (by rw [Set.mem_Iic]; omega) hij,
     fun i j hi hj hadj ↦ (hp.adj_getVert_iff hi hj).mp hadj⟩, fun ⟨hinj, hadj_imp⟩ ↦ ?_⟩
   have hp_path : p.IsPath := (IsPath.getVert_injOn_iff p).mp fun i hi j hj hij ↦ by
-    simp only [Set.mem_ofPred_eq] at hi hj
+    simp only [Set.mem_Iic] at hi hj
     exact congrArg Fin.val (hinj (a₁ := ⟨i, by omega⟩) (a₂ := ⟨j, by omega⟩) hij)
   rw [isInducedPath_iff]
   refine ⟨hp_path, fun x hx y hy hadj ↦ ?_⟩
@@ -254,7 +259,7 @@ theorem isInducedPath_of_length_eq_dist {u v : V} (p : G.Walk u v) (hp : p.lengt
   have hpath : p.IsPath := p.isPath_of_length_eq_dist hp
   rw [isInducedPath_iff_getVert]
   refine ⟨fun i j hij ↦ Fin.ext <| hpath.getVert_injOn
-    (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) hij, ?_⟩
+    (by rw [Set.mem_Iic]; omega) (by rw [Set.mem_Iic]; omega) hij, ?_⟩
   have step {i j : ℕ} (hij : i ≤ j) (hi : i ≤ p.length) (hj : j ≤ p.length)
       (hadj : G.Adj (p.getVert i) (p.getVert j)) : i + 1 = j := by
     rcases eq_or_lt_of_le hij with rfl | hlt
@@ -296,8 +301,8 @@ def IsInducedPath.pathGraphEmbedding {u v : V} {p : G.Walk u v} (hp : p.IsInduce
     pathGraph (p.length + 1) ↪g G where
   toFun i := p.getVert i.val
   inj' i j hij := Fin.ext <| (IsInducedPath.isPath hp).getVert_injOn
-    (by rw [Set.mem_ofPred_eq]; exact Nat.le_of_lt_succ i.isLt)
-    (by rw [Set.mem_ofPred_eq]; exact Nat.le_of_lt_succ j.isLt) hij
+    (by rw [Set.mem_Iic]; exact Nat.le_of_lt_succ i.isLt)
+    (by rw [Set.mem_Iic]; exact Nat.le_of_lt_succ j.isLt) hij
   map_rel_iff' {i j} := by
     change G.Adj (p.getVert i.val) (p.getVert j.val) ↔ (pathGraph (p.length + 1)).Adj i j
     rw [hp.adj_getVert_iff (Nat.le_of_lt_succ i.isLt) (Nat.le_of_lt_succ j.isLt), pathGraph_adj]
@@ -307,8 +312,8 @@ lemma IsInducedPath.pathGraphEmbedding_def {u v : V} {p : G.Walk u v} (hp : p.Is
     hp.pathGraphEmbedding =
       { toFun := fun i ↦ p.getVert i.val
         inj' := fun i j hij ↦ Fin.ext <| (IsInducedPath.isPath hp).getVert_injOn
-          (by rw [Set.mem_ofPred_eq]; exact Nat.le_of_lt_succ i.isLt)
-          (by rw [Set.mem_ofPred_eq]; exact Nat.le_of_lt_succ j.isLt) hij
+          (by rw [Set.mem_Iic]; exact Nat.le_of_lt_succ i.isLt)
+          (by rw [Set.mem_Iic]; exact Nat.le_of_lt_succ j.isLt) hij
         map_rel_iff' := by
           intro i j
           change G.Adj (p.getVert i.val) (p.getVert j.val) ↔ (pathGraph (p.length + 1)).Adj i j
@@ -336,7 +341,7 @@ theorem IsInducedPath.not_isSimplicial_of_mem_support {u v z : V} {p : G.Walk u 
     p.adj_getVert_succ (by omega)
   have hne : p.getVert (k - 1) ≠ p.getVert (k + 1) := fun heq ↦ by
     have := (IsInducedPath.isPath hp).getVert_injOn
-      (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) heq
+      (by rw [Set.mem_Iic]; omega) (by rw [Set.mem_Iic]; omega) heq
     omega
   have hadj_chord : G.Adj (p.getVert (k - 1)) (p.getVert (k + 1)) :=
     isSimplicial_iff.mp hsimp hadj_prev hadj_next hne
@@ -464,8 +469,8 @@ def Walk.IsInducedPath.pathGraphEmbeddingOfLength {u v : V} {p : G.Walk u v} {n 
     pathGraph (n + 1) ↪g G where
   toFun i := p.getVert i.val
   inj' i j hij := Fin.ext <| (Walk.IsInducedPath.isPath hp).getVert_injOn
-    (by rw [Set.mem_ofPred_eq]; have := i.isLt; omega)
-    (by rw [Set.mem_ofPred_eq]; have := j.isLt; omega) hij
+    (by rw [Set.mem_Iic]; have := i.isLt; omega)
+    (by rw [Set.mem_Iic]; have := j.isLt; omega) hij
   map_rel_iff' {i j} := by
     change G.Adj (p.getVert i.val) (p.getVert j.val) ↔ (pathGraph (n + 1)).Adj i j
     rw [hp.adj_getVert_iff (by have := i.isLt; omega) (by have := j.isLt; omega), pathGraph_adj]
@@ -476,8 +481,8 @@ lemma Walk.IsInducedPath.pathGraphEmbeddingOfLength_def {u v : V} {p : G.Walk u 
     hp.pathGraphEmbeddingOfLength hlen =
       { toFun := fun i ↦ p.getVert i.val
         inj' := fun i j hij ↦ Fin.ext <| (Walk.IsInducedPath.isPath hp).getVert_injOn
-          (by rw [Set.mem_ofPred_eq]; have := i.isLt; omega)
-          (by rw [Set.mem_ofPred_eq]; have := j.isLt; omega) hij
+          (by rw [Set.mem_Iic]; have := i.isLt; omega)
+          (by rw [Set.mem_Iic]; have := j.isLt; omega) hij
         map_rel_iff' := by
           intro i j
           change G.Adj (p.getVert i.val) (p.getVert j.val) ↔ (pathGraph (n + 1)).Adj i j
@@ -491,7 +496,7 @@ theorem Walk.IsInducedPath.pathGraphEmbeddingOfLength_apply {u v : V} {p : G.Wal
 
 private lemma sigma_inducedPath_eq_of_support {n : ℕ}
     {x y : Σ u v : V, {p : G.Walk u v // p.IsInducedPath ∧ p.length = n}}
-    (hsup : x.2.2.1.support = y.2.2.1.support) : x = y := by
+    (hsup : x.2.2.val.support = y.2.2.val.support) : x = y := by
   rcases x with ⟨u₁, v₁, ⟨p₁, hp₁, hl₁⟩⟩
   rcases y with ⟨u₂, v₂, ⟨p₂, hp₂, hl₂⟩⟩
   dsimp only at hsup
@@ -534,7 +539,7 @@ theorem Walk.IsInducedPath.toInducedPath_pathGraphEmbedding {u v : V} {p : G.Wal
 embeddings `pathGraph (n + 1) ↪g G`. -/
 def Walk.inducedPathEquivPathGraphEmbedding (G : SimpleGraph V) (n : ℕ) :
     (Σ u v : V, {p : G.Walk u v // p.IsInducedPath ∧ p.length = n}) ≃ (pathGraph (n + 1) ↪g G) where
-  toFun x := x.2.2.2.1.pathGraphEmbeddingOfLength x.2.2.2.2
+  toFun x := x.2.2.property.1.pathGraphEmbeddingOfLength x.2.2.property.2
   invFun f := ⟨f 0, f (Fin.last n),
     ⟨f.toInducedPath, f.isInducedPath_toInducedPath, f.length_toInducedPath⟩⟩
   right_inv f := RelEmbedding.ext fun i ↦ f.getVert_toInducedPath_fin i
@@ -555,7 +560,7 @@ def Walk.inducedPathEquivPathGraphEmbedding (G : SimpleGraph V) (n : ℕ) :
 /-- Definitional characterization of `SimpleGraph.Walk.inducedPathEquivPathGraphEmbedding` on both
 directions. -/
 lemma Walk.inducedPathEquivPathGraphEmbedding_def (G : SimpleGraph V) (n : ℕ) :
-    (∀ x i, Walk.inducedPathEquivPathGraphEmbedding G n x i = x.2.2.1.getVert i.val) ∧
+    (∀ x i, Walk.inducedPathEquivPathGraphEmbedding G n x i = x.2.2.val.getVert i.val) ∧
       ∀ f, (Walk.inducedPathEquivPathGraphEmbedding G n).symm f =
         ⟨f 0, f (Fin.last n),
           ⟨f.toInducedPath, f.isInducedPath_toInducedPath, f.length_toInducedPath⟩⟩ := by
@@ -564,7 +569,7 @@ lemma Walk.inducedPathEquivPathGraphEmbedding_def (G : SimpleGraph V) (n : ℕ) 
 @[simp, grind =]
 theorem Walk.inducedPathEquivPathGraphEmbedding_apply (G : SimpleGraph V) (n : ℕ)
     (x : Σ u v : V, {p : G.Walk u v // p.IsInducedPath ∧ p.length = n}) (i : Fin (n + 1)) :
-    Walk.inducedPathEquivPathGraphEmbedding G n x i = x.2.2.1.getVert i.val := by rfl
+    Walk.inducedPathEquivPathGraphEmbedding G n x i = x.2.2.val.getVert i.val := by rfl
 
 @[simp, grind =]
 theorem Walk.inducedPathEquivPathGraphEmbedding_symm_apply (G : SimpleGraph V) (n : ℕ)
@@ -743,7 +748,7 @@ theorem IsChordal.adj_getVert_one_of_isInducedPath_length_three {u v : V} {p q :
     intro w hw
     rw [Walk.support_map, List.mem_map] at hw
     obtain ⟨z, -, rfl⟩ := hw
-    exact z.2
+    exact z.property
   have hu_notMem : u ∉ r.support := fun hu_mem ↦ by
     rcases hr_supp u hu_mem with ⟨-, hne⟩ | hu_y1 | hu_y2
     · exact hne rfl
@@ -959,11 +964,11 @@ private lemma exists_isSimplicial_in_sep_component [Finite V] (hG : G.IsChordal)
       refine .inl ⟨hyS, rz.concat hadj, fun w hw ↦ ?_⟩
       rw [Walk.support_concat, List.mem_append, List.mem_singleton] at hw
       exact hw.elim (hrz w) (fun hwy ↦ hwy ▸ hyS)
-  have hlift (z : ↥(Cu ∪ S)) (hzCu : z.1 ∈ Cu) (hzs : (G.induce (Cu ∪ S)).IsSimplicial z) :
-      G.IsSimplicial z.1 := by
+  have hlift (z : ↥(Cu ∪ S)) (hzCu : z.val ∈ Cu) (hzs : (G.induce (Cu ∪ S)).IsSimplicial z) :
+      G.IsSimplicial z.val := by
     rw [isSimplicial_iff] at hzs ⊢
     intro a ha b hb hne
-    exact hzs (x := ⟨a, hN z.1 hzCu ha⟩) ha (y := ⟨b, hN z.1 hzCu hb⟩) hb
+    exact hzs (x := ⟨a, hN z.val hzCu ha⟩) ha (y := ⟨b, hN z.val hzCu hb⟩) hb
       (Subtype.coe_ne_coe.mp hne)
   by_cases htop : G.induce (Cu ∪ S) = ⊤
   · refine ⟨u, huCu, hlift ⟨u, .inl huCu⟩ huCu ?_⟩
@@ -971,11 +976,11 @@ private lemma exists_isSimplicial_in_sep_component [Finite V] (hG : G.IsChordal)
     exact isSimplicial_top _
   · obtain ⟨a, b, hne, hnadj, hsa, hsb⟩ :=
       (hG.induce (Cu ∪ S)).exists_two_not_adj_isSimplicial_of_ne_top htop
-    by_cases haCu : a.1 ∈ Cu
-    · exact ⟨a.1, haCu, hlift a haCu hsa⟩
-    · by_cases hbCu : b.1 ∈ Cu
-      · exact ⟨b.1, hbCu, hlift b hbCu hsb⟩
-      · exact (hnadj (hScl (a.2.resolve_left haCu) (b.2.resolve_left hbCu)
+    by_cases haCu : a.val ∈ Cu
+    · exact ⟨a.val, haCu, hlift a haCu hsa⟩
+    · by_cases hbCu : b.val ∈ Cu
+      · exact ⟨b.val, hbCu, hlift b hbCu hsb⟩
+      · exact (hnadj (hScl (a.property.resolve_left haCu) (b.property.resolve_left hbCu)
           (Subtype.coe_ne_coe.mpr hne))).elim
 
 private lemma exists_isInducedPath_from_sep_component {u x s : V} {S : Set V}
@@ -1000,7 +1005,7 @@ private lemma exists_isInducedPath_from_sep_component {u x s : V} {S : Set V}
   have hp_supp : ∀ w ∈ p.support, w ≠ x → w ∈ Cu := fun w hw hne ↦ by
     rw [Walk.support_map, List.mem_map] at hw
     obtain ⟨z, -, rfl⟩ := hw
-    exact z.2.resolve_right hne
+    exact z.property.resolve_right hne
   exact ⟨p, hp₀.map_embedding (Embedding.induce (Cu ∪ {x})), hp_supp⟩
 
 /-- **Dirac–Farber–Jamison Simplicial Induced-Path Theorem (non-simplicial case)**: in any chordal

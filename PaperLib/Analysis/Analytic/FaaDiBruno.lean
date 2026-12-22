@@ -42,6 +42,11 @@ Reusable real-analytic and formal power-series infrastructure for:
 * `PowerSeries.abs_rpowCoeff_le_of_cubic_weight`, `PowerSeries.abs_rpowCoeff_le_cubic_plus_quad`
 * `PowerSeries.rpowCoeff_half_one_add_X_two`, `PowerSeries.rpowCoeff_two_one_add_X_three`,
   `PowerSeries.not_exists_inv_mul_inv_le_div`, `PowerSeries.not_exists_inv_mul_inv_le_div_sq`
+
+## References
+
+* Christopher Alexander, Mahir Hadžić, Matthew Schrecker, *Supersonic Gravitational Collapse for
+  Non-Isentropic Gaseous Stars*, arXiv:2311.18795 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,21 +287,21 @@ section PartitionFaaDiBruno
 i.e., satisfying `∑ k : Fin M, (k.1 + 1) * lam k = M`. -/
 def weightedPartitions (M : ℕ) : Finset (Fin M → ℕ) :=
   (Fintype.piFinset fun _ : Fin M ↦ Finset.range (M + 1)).filter fun lam ↦
-    ∑ k : Fin M, (k.1 + 1) * lam k = M
+    ∑ k : Fin M, (k.val + 1) * lam k = M
 
 theorem weightedPartitions_def (M : ℕ) :
     weightedPartitions M = (Fintype.piFinset fun _ : Fin M ↦ Finset.range (M + 1)).filter fun lam ↦
-      ∑ k : Fin M, (k.1 + 1) * lam k = M := rfl
+      ∑ k : Fin M, (k.val + 1) * lam k = M := rfl
 
 @[simp, grind =]
 theorem mem_weightedPartitions_iff {M : ℕ} {lam : Fin M → ℕ} :
-    lam ∈ weightedPartitions M ↔ ∑ k : Fin M, (k.1 + 1) * lam k = M := by
+    lam ∈ weightedPartitions M ↔ ∑ k : Fin M, (k.val + 1) * lam k = M := by
   simp only [weightedPartitions, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
     and_iff_right_iff_imp]
   intro h k
-  have hk : lam k ≤ (k.1 + 1) * lam k := Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
-  have hle : (k.1 + 1) * lam k ≤ ∑ j : Fin M, (j.1 + 1) * lam j :=
-    Finset.single_le_sum (f := fun j : Fin M ↦ (j.1 + 1) * lam j)
+  have hk : lam k ≤ (k.val + 1) * lam k := Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
+  have hle : (k.val + 1) * lam k ≤ ∑ j : Fin M, (j.val + 1) * lam j :=
+    Finset.single_le_sum (f := fun j : Fin M ↦ (j.val + 1) * lam j)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)
   omega
 
@@ -311,7 +316,7 @@ theorem partitionLength_le_of_mem_weightedPartitions {M : ℕ} {lam : Fin M → 
     (h : lam ∈ weightedPartitions M) : partitionLength lam ≤ M := by
   rw [mem_weightedPartitions_iff] at h
   calc partitionLength lam = ∑ k : Fin M, lam k := rfl
-    _ ≤ ∑ k : Fin M, (k.1 + 1) * lam k :=
+    _ ≤ ∑ k : Fin M, (k.val + 1) * lam k :=
         Finset.sum_le_sum fun k _ ↦ Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
     _ = M := h
 
@@ -322,7 +327,7 @@ theorem one_le_partitionLength_of_mem_weightedPartitions {M : ℕ} (hM : 1 ≤ M
   by_contra hlt
   have h0 : partitionLength lam = 0 := by omega
   rw [partitionLength_def, Finset.sum_eq_zero_iff] at h0
-  have : ∑ k : Fin M, (k.1 + 1) * lam k = 0 :=
+  have : ∑ k : Fin M, (k.val + 1) * lam k = 0 :=
     Finset.sum_eq_zero fun k _ ↦ by rw [h0 k (Finset.mem_univ k), mul_zero]
   omega
 
@@ -381,13 +386,13 @@ noncomputable def rpowCoeff (θ : ℝ) (a : ℕ → ℝ) (M : ℕ) : ℝ :=
   if M = 0 then (a 0) ^ θ
   else ∑ lam ∈ weightedPartitions M,
     (fallingProd θ (partitionLength lam) / ∏ k : Fin M, ((lam k).factorial : ℝ)) *
-    (a 0) ^ (θ - (partitionLength lam : ℝ)) * ∏ k : Fin M, (a (k.1 + 1)) ^ (lam k)
+    (a 0) ^ (θ - (partitionLength lam : ℝ)) * ∏ k : Fin M, (a (k.val + 1)) ^ (lam k)
 
 theorem rpowCoeff_def (θ : ℝ) (a : ℕ → ℝ) (M : ℕ) :
     rpowCoeff θ a M = if M = 0 then (a 0) ^ θ
       else ∑ lam ∈ weightedPartitions M,
         (fallingProd θ (partitionLength lam) / ∏ k : Fin M, ((lam k).factorial : ℝ)) *
-        (a 0) ^ (θ - (partitionLength lam : ℝ)) * ∏ k : Fin M, (a (k.1 + 1)) ^ (lam k) := rfl
+        (a 0) ^ (θ - (partitionLength lam : ℝ)) * ∏ k : Fin M, (a (k.val + 1)) ^ (lam k) := rfl
 
 @[simp, grind =]
 theorem rpowCoeff_zero (θ : ℝ) (a : ℕ → ℝ) : rpowCoeff θ a 0 = (a 0) ^ θ := by simp [rpowCoeff]
@@ -395,7 +400,7 @@ theorem rpowCoeff_zero (θ : ℝ) (a : ℕ → ℝ) : rpowCoeff θ a 0 = (a 0) ^
 theorem rpowCoeff_of_ne_zero (θ : ℝ) (a : ℕ → ℝ) {M : ℕ} (hM : M ≠ 0) :
     rpowCoeff θ a M = ∑ lam ∈ weightedPartitions M,
       (fallingProd θ (partitionLength lam) / ∏ k : Fin M, ((lam k).factorial : ℝ)) *
-      (a 0) ^ (θ - (partitionLength lam : ℝ)) * ∏ k : Fin M, (a (k.1 + 1)) ^ (lam k) := by
+      (a 0) ^ (θ - (partitionLength lam : ℝ)) * ∏ k : Fin M, (a (k.val + 1)) ^ (lam k) := by
   simp [rpowCoeff, hM]
 
 /-- Degree-`1` Faà di Bruno coefficient: `rpowCoeff θ a 1 = θ * (a 0) ^ (θ - 1) * a 1`. -/
@@ -444,9 +449,9 @@ private lemma coeff_pow_eq_of_coeff_eq_le {φ ψ : PowerSeries ℝ} {M : ℕ}
 theorem coeff_pow_shiftSeries_eq_sum_weightedPartitions (a : ℕ → ℝ) (M r : ℕ) :
     coeff M ((shiftSeries a) ^ r) =
       ∑ lam ∈ (weightedPartitions M).filter (fun lam ↦ partitionLength lam = r),
-        (Nat.multinomial Finset.univ lam : ℝ) * ∏ k : Fin M, (a (k.1 + 1)) ^ (lam k) := by
+        (Nat.multinomial Finset.univ lam : ℝ) * ∏ k : Fin M, (a (k.val + 1)) ^ (lam k) := by
   classical
-  let P : PowerSeries ℝ := ∑ k : Fin M, C (a (k.1 + 1)) * (X : PowerSeries ℝ) ^ (k.1 + 1)
+  let P : PowerSeries ℝ := ∑ k : Fin M, C (a (k.val + 1)) * (X : PowerSeries ℝ) ^ (k.val + 1)
   have hP_coeff : ∀ m ≤ M, coeff m (shiftSeries a) = coeff m P := fun m hm ↦ by
     simp only [P, map_sum, coeff_C_mul, coeff_X_pow]
     rcases eq_or_ne m 0 with rfl | hm0
@@ -454,25 +459,26 @@ theorem coeff_pow_shiftSeries_eq_sum_weightedPartitions (a : ℕ → ℝ) (M r :
     · rw [coeff_shiftSeries_of_ne_zero a hm0]
       let k₀ : Fin M := ⟨m - 1, by omega⟩
       symm; rw [Finset.sum_eq_single k₀]
-      · have hm_eq : k₀.1 + 1 = m := by simp only [k₀]; omega
+      · have hm_eq : k₀.val + 1 = m := by simp only [k₀]; omega
         simp [hm_eq]
-      · intro k _ hk; simp [show m ≠ k.1 + 1 from fun heq ↦ hk (Fin.ext (by simp only [k₀]; omega))]
+      · intro k _ hk; simp [show m ≠ k.val +
+          1 from fun heq ↦ hk (Fin.ext (by simp only [k₀]; omega))]
       · intro h; exact absurd (Finset.mem_univ k₀) h
   rw [coeff_pow_eq_of_coeff_eq_le hP_coeff r M le_rfl]
   simp only [P, Finset.sum_pow_eq_sum_piAntidiag, map_sum]
   have hterm : ∀ lam : Fin M → ℕ,
       coeff M ((Nat.multinomial Finset.univ lam : PowerSeries ℝ) *
-        ∏ k : Fin M, (C (a (k.1 + 1)) * (X : PowerSeries ℝ) ^ (k.1 + 1)) ^ (lam k)) =
-      if ∑ k : Fin M, (k.1 + 1) * lam k = M then
-        (Nat.multinomial Finset.univ lam : ℝ) * ∏ k : Fin M, (a (k.1 + 1)) ^ (lam k)
+        ∏ k : Fin M, (C (a (k.val + 1)) * (X : PowerSeries ℝ) ^ (k.val + 1)) ^ (lam k)) =
+      if ∑ k : Fin M, (k.val + 1) * lam k = M then
+        (Nat.multinomial Finset.univ lam : ℝ) * ∏ k : Fin M, (a (k.val + 1)) ^ (lam k)
       else 0 := fun lam ↦ by
-    have hprod : ∏ k : Fin M, (C (a (k.1 + 1)) * (X : PowerSeries ℝ) ^ (k.1 + 1)) ^ (lam k) =
-        C (∏ k : Fin M, (a (k.1 + 1)) ^ (lam k)) *
-          (X : PowerSeries ℝ) ^ (∑ k : Fin M, (k.1 + 1) * lam k) := by
+    have hprod : ∏ k : Fin M, (C (a (k.val + 1)) * (X : PowerSeries ℝ) ^ (k.val + 1)) ^ (lam k) =
+        C (∏ k : Fin M, (a (k.val + 1)) ^ (lam k)) *
+          (X : PowerSeries ℝ) ^ (∑ k : Fin M, (k.val + 1) * lam k) := by
       simp_rw [mul_pow, Finset.prod_mul_distrib, ← map_pow, ← map_prod, ← pow_mul,
         ← Finset.prod_pow_eq_pow_sum]
     rw [hprod, coeff_natCast_mul, coeff_C_mul, coeff_X_pow]
-    by_cases h : ∑ k : Fin M, (k.1 + 1) * lam k = M
+    by_cases h : ∑ k : Fin M, (k.val + 1) * lam k = M
     · simp [h]
     · simp [h, Ne.symm h]
   simp_rw [hterm, ← Finset.sum_filter]
@@ -597,7 +603,7 @@ theorem coeff_taylorSeries_rpow_eq_rpowCoeff {f : ℝ → ℝ} {x₀ θ : ℝ}
       rw [hzero, mul_zero, smul_zero]
     rw [TauCeti.taylorSeries_congr hev,
       TauCeti.taylorSeries_add (Finset.analyticAt_sum _ fun r _ ↦ hterm_an r) hrem_an,
-      TauCeti.taylorSeries_sum _ _ (fun r _ ↦ hterm_an r), map_add, hrem_coeff, add_zero, map_sum,
+      TauCeti.taylorSeries_sum _ (fun r _ ↦ hterm_an r), map_add, hrem_coeff, add_zero, map_sum,
       rpowCoeff_eq_sum_coeff_pow θ a (Nat.pos_of_ne_zero hM),
       show Finset.range (M + 1) = insert 0 (Finset.Icc 1 M) by
         ext r; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega,

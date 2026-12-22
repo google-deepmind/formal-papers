@@ -630,7 +630,7 @@ theorem Functor.compatiblePreserving_of_isCoveringFlat (G : C ⥤ D) (K : Grothe
       refine ⟨W', v ≫ u₁, v ≫ u₂, k, by simpa only [Category.assoc] using hv, ?_, ?_⟩
       · rw [G.map_comp, ← Category.assoc, hk, Category.assoc, hu₁, Category.assoc]
       · rw [G.map_comp, ← Category.assoc, hk, Category.assoc, hu₂, Category.assoc]
-    apply (((isSheaf_iff_isSheaf_of_type K ℱ.obj).1 ℱ.2).isSeparated _ hR).ext
+    apply (((isSheaf_iff_isSheaf_of_type K ℱ.obj).1 ℱ.property).isSeparated _ hR).ext
     rintro Q q ⟨W, v₁, v₂, k, hv, hk₁, hk₂⟩
     have hx_eq :
         (G.op ⋙ ℱ.obj).map v₁.op (x g₁ hg₁) = (G.op ⋙ ℱ.obj).map v₂.op (x g₂ hg₂) :=

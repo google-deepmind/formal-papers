@@ -43,6 +43,11 @@ quantitative Schur criterion (`18 ≤ α * ‖a‖ ^ 2`).
 - `Complex.exists_uniformlyDiscrete_isInterpolatingSet_bargmannFock_of_lt_density`: existence of
   infinite uniformly discrete interpolating sets in `BargmannFockSpace α` of every uniform
   Beurling density `d ∈ (0, α / Real.pi)`.
+
+## References
+
+* Karlheinz Gröchenig, Joaquim Ortega-Cerdà, *Marcinkiewicz-Zygmund Inequalities for Polynomials
+  in Fock Space*, arXiv:2109.11825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

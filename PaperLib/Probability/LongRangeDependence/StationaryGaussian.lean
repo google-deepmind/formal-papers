@@ -38,6 +38,11 @@ third moment / skewness).
 * `IsStationaryCenteredGaussianSeq.integral_sum_hermite_two_cube_pos`,
   `IsStationaryCenteredGaussianSeq.not_hasGaussianLaw_sum_hermite_two`,
   `not_hasGaussianLaw_sum_hermite_two_fbmIncrementLaw`.
+
+## References
+
+* Andrew Feutrill, Matthew Roughan, *NPD Entropy: A Non-Parametric Differential Entropy Rate
+  Estimator*, arXiv:2105.11580 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

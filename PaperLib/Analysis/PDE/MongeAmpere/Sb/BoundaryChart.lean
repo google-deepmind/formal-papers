@@ -885,7 +885,7 @@ theorem exists_normalBoundaryChart {m : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin 
       have happly := toEuclideanCLM_apply_apply
         ((toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ c.Ψ (c.Φ x))) (EuclideanSpace.single q 1) p
       rw [StarAlgEquiv.apply_symm_apply] at happly
-      simpa [EuclideanSpace.single] using happly.symm
+      simp [EuclideanSpace.single]
     have hinv_eq : ∀ x ∈ ball (0 : Euc m) c.R,
         ((toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ c.Φ x))⁻¹ =
           (toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ c.Ψ (c.Φ x)) := fun x hx ↦ by

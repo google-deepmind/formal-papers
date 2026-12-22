@@ -52,6 +52,11 @@ Hall-type inequality `|Q| * |X| ≤ |P| * |leftImage R X|` for all `X : Finset P
   `Relation.not_exists_perm_crossedSquare_exFailRel`, `Relation.exPassRel`, `Relation.exPassWeight`,
   `Relation.isBalancedWeighting_exPassRel`, `Relation.exists_perm_crossedSquare_exPassRel`:
   concrete negative and positive benchmark witnesses.
+
+## References
+
+* Peter M. Higgins, *Balanced weightings and permutation matchings applied to the monoid of
+  order-preserving mappings*, arXiv:2610.01912 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -648,7 +653,7 @@ theorem weightingFlow_of_isBalancedWeighting [Nonempty P] [Nonempty Q]
     | _, _, .sourceLeft _ => (Fintype.card Q : ℝ)
     | _, _, .leftRight (a := i) (d := j) _ => wn i j
     | _, _, .rightSink _ => (Fintype.card P : ℝ)
-  have hmem : g ∈ Set.Icc 0 ((weightingCap R).map Subtype.val) := by
+  have hmem : g ∈ Set.Icc 0 ((weightingCap R).map Nonneg.val) := by
     refine ⟨fun _ _ e ↦ ?_, fun x y e ↦ ?_⟩
     · cases e <;> [exact Nat.cast_nonneg _; exact hwn.nonneg _ _; exact Nat.cast_nonneg _]
     · rw [Assignment.map_apply]
@@ -696,8 +701,8 @@ theorem card_mul_le_arrowSum_weightingCap [DecidableEq (WeightingVertex P Q)]
   · obtain ⟨a, ha, d, hd, hR⟩ := hcross
     have hdSc : WeightingVertex.right d ∈ Sᶜ :=
       Finset.mem_compl.mpr fun hdS ↦ hd (Finset.mem_filter.mpr ⟨Finset.mem_univ d, hdS⟩)
-    simpa [Assignment.map_apply] using apply_le_arrowSum (f := (weightingCap R).map Subtype.val)
-      (fun _ _ e ↦ (weightingCap R e).property) (Finset.mem_filter.mp ha).2 hdSc
+    simpa [Assignment.map_apply] using apply_le_arrowSum (f := (weightingCap R).map Nonneg.val)
+      (fun _ _ e ↦ (weightingCap R e).val_nonneg) (Finset.mem_filter.mp ha).2 hdSc
       (WeightingArrow.leftRight hR)
   · push Not at hcross
     have hsub : Relation.leftImage R A ⊆ B := fun d hd ↦ by
@@ -724,7 +729,7 @@ theorem card_mul_le_arrowSum_weightingCap [DecidableEq (WeightingVertex P Q)]
         rw [Finset.sum_image (fun _ _ _ _ h ↦ by cases h; rfl)]
         simp [sum_weightingArrow_sourceLeft, nsmul_eq_mul]
       exact h1 ▸ Finset.sum_le_sum_of_subset_of_nonneg hAc_sub fun _ _ _ ↦
-        Finset.sum_nonneg fun e _ ↦ (weightingCap R e).property
+        Finset.sum_nonneg fun e _ ↦ (weightingCap R e).val_nonneg
     have hsum_right : (B.card : ℝ) * (Fintype.card P : ℝ) ≤ ∑ v ∈ B.image WeightingVertex.right,
         ∑ w ∈ Sᶜ, ∑ e : WeightingArrow R v w, (weightingCap R e : ℝ) := by
       rw [Finset.sum_image (fun _ _ _ _ h ↦ by cases h; rfl)]
@@ -733,12 +738,12 @@ theorem card_mul_le_arrowSum_weightingCap [DecidableEq (WeightingVertex P Q)]
         simp [sum_weightingArrow_rightSink, nsmul_eq_mul]
       exact h1 ▸ Finset.sum_le_sum fun d _ ↦ Finset.single_le_sum
         (f := fun w ↦ ∑ e : WeightingArrow R (.right d) w, (weightingCap R e : ℝ))
-        (fun w _ ↦ Finset.sum_nonneg fun e _ ↦ (weightingCap R e).property)
+        (fun w _ ↦ Finset.sum_nonneg fun e _ ↦ (weightingCap R e).val_nonneg)
         (Finset.mem_compl.mpr ht)
     have hsum_le : (Aᶜ.card : ℝ) * (Fintype.card Q : ℝ) + (B.card : ℝ) * (Fintype.card P : ℝ) ≤
-        arrowSum ((weightingCap R).map Subtype.val) S Sᶜ := by
+        arrowSum ((weightingCap R).map Nonneg.val) S Sᶜ := by
       let f_cut : WeightingVertex P Q → ℝ :=
-        fun u ↦ ∑ w ∈ Sᶜ, ∑ e : WeightingArrow R u w, ((weightingCap R).map Subtype.val) e
+        fun u ↦ ∑ w ∈ Sᶜ, ∑ e : WeightingArrow R u w, ((weightingCap R).map Nonneg.val) e
       have hadd : (Aᶜ.card : ℝ) * (Fintype.card Q : ℝ) + (B.card : ℝ) * (Fintype.card P : ℝ) ≤
           f_cut .source + ∑ u ∈ B.image WeightingVertex.right, f_cut u :=
         add_le_add hsum_src hsum_right
@@ -746,7 +751,7 @@ theorem card_mul_le_arrowSum_weightingCap [DecidableEq (WeightingVertex P Q)]
       refine hadd.trans ?_
       rw [arrowSum_def]
       exact Finset.sum_le_sum_of_subset_of_nonneg hpart_sub fun u _ _ ↦
-        Finset.sum_nonneg fun v _ ↦ Finset.sum_nonneg fun e _ ↦ (weightingCap R e).property
+        Finset.sum_nonneg fun v _ ↦ Finset.sum_nonneg fun e _ ↦ (weightingCap R e).val_nonneg
     have hcompl : (Aᶜ.card : ℝ) + (A.card : ℝ) = (Fintype.card P : ℝ) := by
       exact_mod_cast Finset.card_compl_add_card A
     exact le_trans (by nlinarith) hsum_le
@@ -789,7 +794,7 @@ theorem hasBalancedWeighting_iff_forall_card_le [Nonempty P] [Nonempty Q] (R : P
           Finset.univ.erase .source := by ext v; simp
       have herase := Finset.add_sum_erase Finset.univ
         (fun v ↦ ∑ e : TauCeti.WeightingArrow R .source v,
-          ((TauCeti.weightingCap R).map Subtype.val) e)
+          ((TauCeti.weightingCap R).map Nonneg.val) e)
         (Finset.mem_univ (TauCeti.WeightingVertex.source : TauCeti.WeightingVertex P Q))
       simp only [Fintype.sum_empty, zero_add] at herase
       rw [hcomp, herase, TauCeti.sum_weightingVertex]; simp [TauCeti.sum_weightingArrow_sourceLeft]

@@ -48,6 +48,12 @@ standard Lean axioms.
 
 * T. Valent, *Boundary Value Problems of Finite Elasticity*, Springer-Verlag, New York, 1988,
   Theorem 5.2 (specialized here to affine dilations in real-analytic targets).
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -163,11 +169,11 @@ def ofLipschitzFDeriv {α : ℝ≥0} {U : Set E} (hα : (α : ℝ) ≤ 1)
   classical
   exact if hcl : closure (interior U) = closure U then
     let valH : TauCeti.HolderSpace α (closure U) F :=
-      holderSpaceOfLipschitz hα (fun z : closure U ↦ f z.1)
-        (fun z ↦ hf₀ z.1 z.2) (lipschitzOnWith_iff_restrict.mp hLip₀)
+      holderSpaceOfLipschitz hα (fun z : closure U ↦ f z.val)
+        (fun z ↦ hf₀ z.val z.property) (lipschitzOnWith_iff_restrict.mp hLip₀)
     let gradH : TauCeti.HolderSpace α (closure U) (E →L[ℝ] F) :=
-      holderSpaceOfLipschitz hα (fun z : closure U ↦ fderiv ℝ f z.1)
-        (fun z ↦ hf₁ z.1 z.2) (lipschitzOnWith_iff_restrict.mp hLip₁)
+      holderSpaceOfLipschitz hα (fun z : closure U ↦ fderiv ℝ f z.val)
+        (fun z ↦ hf₁ z.val z.property) (lipschitzOnWith_iff_restrict.mp hLip₁)
     ClosureC1Holder.mkOfHolder f valH gradH
       (fun z ↦ holderSpaceOfLipschitz_apply hα _ _ _ z)
       (fun x hx ↦ by
@@ -175,7 +181,7 @@ def ofLipschitzFDeriv {α : ℝ≥0} {U : Set E} (hα : (α : ℝ) ≤ 1)
           holderSpaceOfLipschitz_apply hα _ _ _ _
         rw [hgx]
         exact hdiff x hx)
-      (fun z hz ↦ (hz (by rw [hcl]; exact z.2)).elim)
+      (fun z hz ↦ (hz (by rw [hcl]; exact z.property)).elim)
   else 0
 
 theorem norm_ofLipschitzFDeriv_le {α : ℝ≥0} {U : Set E} (hα : (α : ℝ) ≤ 1)
@@ -190,13 +196,13 @@ theorem norm_ofLipschitzFDeriv_le {α : ℝ≥0} {U : Set E} (hα : (α : ℝ) �
   by_cases hcl : closure (interior U) = closure U
   · rw [ofLipschitzFDeriv, dite_eq_left_of_eq_true (eq_true hcl), ClosureC1Holder.norm_def,
       ClosureC1Holder.valHolder_mkOfHolder, ClosureC1Holder.gradHolder_mkOfHolder]
-    have h0 : ‖holderSpaceOfLipschitz hα (fun z : closure U ↦ f z.1)
-          (fun z ↦ hf₀ z.1 z.2) (lipschitzOnWith_iff_restrict.mp hLip₀)‖ ≤
+    have h0 : ‖holderSpaceOfLipschitz hα (fun z : closure U ↦ f z.val)
+          (fun z ↦ hf₀ z.val z.property) (lipschitzOnWith_iff_restrict.mp hLip₀)‖ ≤
         3 * ((M₀ : ℝ) + M₁ + L₀ + L₁) :=
       (norm_holderSpaceOfLipschitz_le hα _ _ _).trans
         (by linarith [M₁.coe_nonneg, L₀.coe_nonneg, L₁.coe_nonneg])
-    have h1 : ‖holderSpaceOfLipschitz hα (fun z : closure U ↦ fderiv ℝ f z.1)
-          (fun z ↦ hf₁ z.1 z.2) (lipschitzOnWith_iff_restrict.mp hLip₁)‖ ≤
+    have h1 : ‖holderSpaceOfLipschitz hα (fun z : closure U ↦ fderiv ℝ f z.val)
+          (fun z ↦ hf₁ z.val z.property) (lipschitzOnWith_iff_restrict.mp hLip₁)‖ ≤
         3 * ((M₀ : ℝ) + M₁ + L₀ + L₁) :=
       (norm_holderSpaceOfLipschitz_le hα _ _ _).trans
         (by linarith [M₀.coe_nonneg, L₀.coe_nonneg, L₁.coe_nonneg])
@@ -213,11 +219,11 @@ theorem ofLipschitzFDeriv_apply_of_closure_interior {α : ℝ≥0} {U : Set E}
     (hLip₁ : LipschitzOnWith L₁ (fderiv ℝ f) (closure U))
     (hdiff : ∀ x ∈ interior U, HasFDerivAt f (fderiv ℝ f x) x)
     (z : closure U) :
-    ofLipschitzFDeriv (α := α) hα f hf₀ hf₁ hLip₀ hLip₁ hdiff z = f z.1 := by
+    ofLipschitzFDeriv (α := α) hα f hf₀ hf₁ hLip₀ hLip₁ hdiff z = f z.val := by
   rw [ofLipschitzFDeriv, dite_eq_left_of_eq_true (eq_true hcl), ← ClosureC1Holder.valHolder_apply,
     ClosureC1Holder.valHolder_mkOfHolder]
-  exact holderSpaceOfLipschitz_apply hα (fun w : closure U ↦ f w.1)
-    (fun w ↦ hf₀ w.1 w.2) (lipschitzOnWith_iff_restrict.mp hLip₀) z
+  exact holderSpaceOfLipschitz_apply hα (fun w : closure U ↦ f w.val)
+    (fun w ↦ hf₀ w.val w.property) (lipschitzOnWith_iff_restrict.mp hLip₀) z
 
 @[simp] theorem ofLipschitzFDeriv_apply {α : ℝ≥0} {U : Set E} (hU : IsOpen U)
     (hα : (α : ℝ) ≤ 1) {M₀ M₁ L₀ L₁ : ℝ≥0} (f : E → F)
@@ -227,7 +233,7 @@ theorem ofLipschitzFDeriv_apply_of_closure_interior {α : ℝ≥0} {U : Set E}
     (hLip₁ : LipschitzOnWith L₁ (fderiv ℝ f) (closure U))
     (hdiff : ∀ x ∈ interior U, HasFDerivAt f (fderiv ℝ f x) x)
     (z : closure U) :
-    ofLipschitzFDeriv (α := α) hα f hf₀ hf₁ hLip₀ hLip₁ hdiff z = f z.1 :=
+    ofLipschitzFDeriv (α := α) hα f hf₀ hf₁ hLip₀ hLip₁ hdiff z = f z.val :=
   ofLipschitzFDeriv_apply_of_closure_interior (by simp [hU.interior_eq]) hα f hf₀ hf₁ hLip₀ hLip₁
     hdiff z
 
@@ -241,11 +247,11 @@ theorem gradHolder_ofLipschitzFDeriv_apply_of_closure_interior {α : ℝ≥0} {U
     (hdiff : ∀ x ∈ interior U, HasFDerivAt f (fderiv ℝ f x) x)
     (z : closure U) :
     (ofLipschitzFDeriv (α := α) hα f hf₀ hf₁ hLip₀ hLip₁ hdiff).gradHolder z =
-      fderiv ℝ f z.1 := by
+      fderiv ℝ f z.val := by
   rw [ofLipschitzFDeriv, dite_eq_left_of_eq_true (eq_true hcl),
     ClosureC1Holder.gradHolder_mkOfHolder]
-  exact holderSpaceOfLipschitz_apply hα (fun w : closure U ↦ fderiv ℝ f w.1)
-    (fun w ↦ hf₁ w.1 w.2) (lipschitzOnWith_iff_restrict.mp hLip₁) z
+  exact holderSpaceOfLipschitz_apply hα (fun w : closure U ↦ fderiv ℝ f w.val)
+    (fun w ↦ hf₁ w.val w.property) (lipschitzOnWith_iff_restrict.mp hLip₁) z
 
 @[simp] theorem gradHolder_ofLipschitzFDeriv_apply {α : ℝ≥0} {U : Set E} (hU : IsOpen U)
     (hα : (α : ℝ) ≤ 1) {M₀ M₁ L₀ L₁ : ℝ≥0} (f : E → F)
@@ -256,7 +262,7 @@ theorem gradHolder_ofLipschitzFDeriv_apply_of_closure_interior {α : ℝ≥0} {U
     (hdiff : ∀ x ∈ interior U, HasFDerivAt f (fderiv ℝ f x) x)
     (z : closure U) :
     (ofLipschitzFDeriv (α := α) hα f hf₀ hf₁ hLip₀ hLip₁ hdiff).gradHolder z =
-      fderiv ℝ f z.1 :=
+      fderiv ℝ f z.val :=
   gradHolder_ofLipschitzFDeriv_apply_of_closure_interior (by simp [hU.interior_eq]) hα f hf₀ hf₁
     hLip₀ hLip₁ hdiff z
 
@@ -342,7 +348,7 @@ def ofContDiffOnTwo [ProperSpace E] {α : ℝ≥0} {U W : Set E}
     (hU : IsOpen U) (hU_bdd : Bornology.IsBounded U) (hα : (α : ℝ) ≤ 1)
     (hW_open : IsOpen W) (hUW : closure U ⊆ W) {f : E → F} (hf : ContDiffOn ℝ 2 f W)
     (z : closure U) :
-    ofContDiffOnTwo (α := α) hU_bdd hα hW_open hUW hf z = f z.1 := by
+    ofContDiffOnTwo (α := α) hU_bdd hα hW_open hUW hf z = f z.val := by
   rw [ofContDiffOnTwo]
   exact ofLipschitzFDeriv_apply hU hα f _ _ _ _ _ z
 
@@ -350,7 +356,7 @@ def ofContDiffOnTwo [ProperSpace E] {α : ℝ≥0} {U W : Set E}
     (hU : IsOpen U) (hU_bdd : Bornology.IsBounded U) (hα : (α : ℝ) ≤ 1)
     (hW_open : IsOpen W) (hUW : closure U ⊆ W) {f : E → F} (hf : ContDiffOn ℝ 2 f W)
     (z : closure U) :
-    (ofContDiffOnTwo (α := α) hU_bdd hα hW_open hUW hf).gradHolder z = fderiv ℝ f z.1 := by
+    (ofContDiffOnTwo (α := α) hU_bdd hα hW_open hUW hf).gradHolder z = fderiv ℝ f z.val := by
   rw [ofContDiffOnTwo]
   exact gradHolder_ofLipschitzFDeriv_apply hU hα f _ _ _ _ _ z
 
@@ -414,7 +420,7 @@ theorem norm_ofContDiffOnTwoConvex_le {α : ℝ≥0} {U W : Set E} (hα : (α : 
     {M₀ M₁ M₂ : ℝ≥0} {f : E → F} (hf : ContDiffOn ℝ 2 f W)
     (hM₀ : ∀ x ∈ W, ‖f x‖ ≤ M₀) (hM₁ : ∀ x ∈ W, ‖fderiv ℝ f x‖ ≤ M₁)
     (hM₂ : ∀ x ∈ W, ‖iteratedFDeriv ℝ 2 f x‖ ≤ M₂) (z : closure U) :
-    ofContDiffOnTwoConvex (α := α) hα hW_open hW_conv hUW hf hM₀ hM₁ hM₂ z = f z.1 := by
+    ofContDiffOnTwoConvex (α := α) hα hW_open hW_conv hUW hf hM₀ hM₁ hM₂ z = f z.val := by
   rw [ofContDiffOnTwoConvex]
   exact ofLipschitzFDeriv_apply hU hα f _ _ _ _ _ z
 
@@ -424,7 +430,7 @@ theorem norm_ofContDiffOnTwoConvex_le {α : ℝ≥0} {U W : Set E} (hα : (α : 
     (hM₀ : ∀ x ∈ W, ‖f x‖ ≤ M₀) (hM₁ : ∀ x ∈ W, ‖fderiv ℝ f x‖ ≤ M₁)
     (hM₂ : ∀ x ∈ W, ‖iteratedFDeriv ℝ 2 f x‖ ≤ M₂) (z : closure U) :
     (ofContDiffOnTwoConvex (α := α) hα hW_open hW_conv hUW hf hM₀ hM₁ hM₂).gradHolder z =
-      fderiv ℝ f z.1 := by
+      fderiv ℝ f z.val := by
   rw [ofContDiffOnTwoConvex]
   exact gradHolder_ofLipschitzFDeriv_apply hU hα f _ _ _ _ _ z
 
@@ -456,7 +462,7 @@ def dilationPullback (α : ℝ≥0) (V Ωo : Set E) (h : E → F) (ε : ℝ) : C
     (hV : IsOpen V) (hV_bdd : Bornology.IsBounded V) (hα : (α : ℝ) ≤ 1)
     (hΩ : IsOpen Ωo) (hh : AnalyticOnNhd ℝ h Ωo) (hsub : ∀ t ∈ closure V, ε • t ∈ Ωo)
     (z : closure V) :
-    dilationPullback α V Ωo h ε z = h (ε • z.1) := by
+    dilationPullback α V Ωo h ε z = h (ε • z.val) := by
   have hc : IsOpen V ∧ Bornology.IsBounded V ∧ (α : ℝ) ≤ 1 ∧ IsOpen Ωo ∧
       AnalyticOnNhd ℝ h Ωo ∧ ∀ t ∈ closure V, ε • t ∈ Ωo :=
     ⟨hV, hV_bdd, hα, hΩ, hh, hsub⟩
@@ -468,7 +474,7 @@ def dilationPullback (α : ℝ≥0) (V Ωo : Set E) (h : E → F) (ε : ℝ) : C
     (hΩ : IsOpen Ωo) (hh : AnalyticOnNhd ℝ h Ωo) (hsub : ∀ t ∈ closure V, ε • t ∈ Ωo)
     (z : closure V) :
     (dilationPullback α V Ωo h ε).gradHolder z =
-      ε • fderiv ℝ h (ε • z.1) := by
+      ε • fderiv ℝ h (ε • z.val) := by
   have hc : IsOpen V ∧ Bornology.IsBounded V ∧ (α : ℝ) ≤ 1 ∧ IsOpen Ωo ∧
       AnalyticOnNhd ℝ h Ωo ∧ ∀ t ∈ closure V, ε • t ∈ Ωo :=
     ⟨hV, hV_bdd, hα, hΩ, hh, hsub⟩
@@ -477,13 +483,13 @@ def dilationPullback (α : ℝ≥0) (V Ωo : Set E) (h : E → F) (ε : ℝ) : C
     (hΩ.preimage (ε • ContinuousLinearMap.id ℝ E).continuous) hsub
     ((hh.comp ((ε • ContinuousLinearMap.id ℝ E).analyticOnNhd _)
       fun _ ht ↦ ht).contDiffOn_of_completeSpace) z).trans ?_
-  have hd : DifferentiableAt ℝ h (ε • z.1) := (hh _ (hsub z.1 z.2)).differentiableAt
+  have hd : DifferentiableAt ℝ h (ε • z.val) := (hh _ (hsub z.val z.property)).differentiableAt
   have hL : HasFDerivAt (⇑(ε • ContinuousLinearMap.id ℝ E))
-      (ε • ContinuousLinearMap.id ℝ E) z.1 :=
+      (ε • ContinuousLinearMap.id ℝ E) z.val :=
     (ε • ContinuousLinearMap.id ℝ E).hasFDerivAt
   have hd_comp : HasFDerivAt (h ∘ ⇑(ε • ContinuousLinearMap.id ℝ E))
-      ((fderiv ℝ h (ε • z.1)).comp (ε • ContinuousLinearMap.id ℝ E)) z.1 :=
-    hd.hasFDerivAt.comp z.1 hL
+      ((fderiv ℝ h (ε • z.val)).comp (ε • ContinuousLinearMap.id ℝ E)) z.val :=
+    hd.hasFDerivAt.comp z.val hL
   refine hd_comp.fderiv.trans ?_
   ext v
   simp
@@ -831,15 +837,15 @@ theorem analyticAt_dilationPullback {α : ℝ≥0} {V Ωo : Set E} {h : E → F}
   · obtain ⟨r₁, hr₁_pos, hr₁⟩ := exists_radius_smul_mem hV_bdd hΩ hsub
     let g : ℝ × E → F := fun p ↦ h (p.1 • p.2)
     have hpt : ∀ t : closure V, ∃ (δ R C : ℝ), 0 < δ ∧ 0 < R ∧ 0 ≤ C ∧
-        (∀ y ∈ ball t.1 δ, AnalyticAt ℝ g (ε₀, y)) ∧
-        (∀ y ∈ ball t.1 δ, ∀ m : ℕ, ∀ k ≤ 2,
+        (∀ y ∈ ball t.val δ, AnalyticAt ℝ g (ε₀, y)) ∧
+        (∀ y ∈ ball t.val δ, ∀ m : ℕ, ∀ k ≤ 2,
           ((m.factorial : ℝ)⁻¹ * ‖iteratedFDeriv ℝ (m + k) g (ε₀, y)‖ ≤ C * R ^ m)) ∧
-        (∀ y ∈ ball t.1 δ, ∀ ε : ℝ, |ε - ε₀| < R⁻¹ →
+        (∀ y ∈ ball t.val δ, ∀ ε : ℝ, |ε - ε₀| < R⁻¹ →
           HasSum (fun m : ℕ ↦ (ε - ε₀) ^ m • sliceCoeff g ε₀ m y) (g (ε, y))) := fun t ↦
-      exists_cauchy_bound_around_point (analyticAt_smul_eval hh (hsub t.1 t.2))
+      exists_cauchy_bound_around_point (analyticAt_smul_eval hh (hsub t.val t.property))
     choose δ R C hδ_pos hR_pos hC_nn hg_an hg_bd hg_sum using hpt
     obtain ⟨tfin, hcov⟩ := hV_bdd.isCompact_closure.elim_finite_subcover
-      (fun t : closure V ↦ ball t.1 (δ t)) (fun _ ↦ isOpen_ball)
+      (fun t : closure V ↦ ball t.val (δ t)) (fun _ ↦ isOpen_ball)
       fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hδ_pos _)⟩
     have htfin_ne : tfin.Nonempty := by
       by_contra hne_t
@@ -854,7 +860,7 @@ theorem analyticAt_dilationPullback {α : ℝ≥0} {V Ωo : Set E} {h : E → F}
     have hC₀_nn : 0 ≤ C₀ := by
       obtain ⟨t, ht⟩ := htfin_ne
       exact (hC_nn t).trans (Finset.le_sup' C ht)
-    let W₀ : Set E := (⋃ t ∈ tfin, ball t.1 (δ t)) ∩ (fun y : E ↦ ε₀ • y) ⁻¹' Ωo
+    let W₀ : Set E := (⋃ t ∈ tfin, ball t.val (δ t)) ∩ (fun y : E ↦ ε₀ • y) ⁻¹' Ωo
     have hW₀_open : IsOpen W₀ :=
       (isOpen_biUnion fun _ _ ↦ isOpen_ball).inter
         (hΩ.preimage (continuous_const.smul continuous_id))
@@ -879,7 +885,7 @@ theorem analyticAt_dilationPullback {α : ℝ≥0} {V Ωo : Set E} {h : E → F}
         ((thickening_mono (by change δ_th / 2 ≤ δ_th; linarith) _).trans hthick)
     let K_lip : ℝ≥0 := max 1 (2 / δr)
     have ha_exists : ∀ m : ℕ, ∃ a : ClosureC1Holder α V F,
-        (∀ z : closure V, a z = sliceCoeff g ε₀ m z.1) ∧
+        (∀ z : closure V, a z = sliceCoeff g ε₀ m z.val) ∧
         ‖a‖ ≤ 3 * (2 + 2 * (K_lip : ℝ)) * C₀ * R₀ ^ m := by
       intro m
       obtain ⟨hcd2, hbd0, hbd1, hbd2⟩ := norm_sliceCoeff_deriv_bounds hW₀_open hg_W₀ m
@@ -998,19 +1004,19 @@ theorem analyticAt_dilationPullback {α : ℝ≥0} {V Ωo : Set E} {h : E → F}
         have heval := hsummable_series.hasSum.map
           (ClosureC1Holder.evalCLM (α := α) (U := V) (F := F) z).toAddMonoidHom
           (ClosureC1Holder.evalCLM (α := α) (U := V) (F := F) z).continuous
-        have heval' : HasSum (fun m : ℕ ↦ (ε - ε₀) ^ m • sliceCoeff g ε₀ m z.1)
+        have heval' : HasSum (fun m : ℕ ↦ (ε - ε₀) ^ m • sliceCoeff g ε₀ m z.val)
             ((ClosureC1Holder.evalCLM z) (∑' m : ℕ, (ε - ε₀) ^ m • a m)) := by
           refine heval.congr_fun fun m ↦ ?_
           symm
           change (ClosureC1Holder.evalCLM z) ((ε - ε₀) ^ m • a m) =
-            (ε - ε₀) ^ m • sliceCoeff g ε₀ m z.1
+            (ε - ε₀) ^ m • sliceCoeff g ε₀ m z.val
           rw [map_smul, ClosureC1Holder.evalCLM_apply, ha_apply m z]
-        have hpt_sum : HasSum (fun m : ℕ ↦ (ε - ε₀) ^ m • sliceCoeff g ε₀ m z.1)
-            (g (ε, z.1)) := by
-          obtain ⟨t, ht, hz_ball⟩ := mem_iUnion₂.mp (hVW₀ z.2).1
+        have hpt_sum : HasSum (fun m : ℕ ↦ (ε - ε₀) ^ m • sliceCoeff g ε₀ m z.val)
+            (g (ε, z.val)) := by
+          obtain ⟨t, ht, hz_ball⟩ := mem_iUnion₂.mp (hVW₀ z.property).1
           have hε_Rt : |ε - ε₀| < (R t)⁻¹ :=
             hε_R0_lt.trans_le (inv_anti₀ (hR_pos t) (Finset.le_sup' R ht))
-          exact hg_sum t z.1 hz_ball ε hε_Rt
+          exact hg_sum t z.val hz_ball ε hε_Rt
         have hval_eq := heval'.unique hpt_sum
         rw [ClosureC1Holder.evalCLM_apply] at hval_eq
         rw [hval_eq, dilationPullback_apply hV hV_bdd hα hΩ hh hsub_ε z]
@@ -1020,7 +1026,7 @@ theorem analyticAt_dilationPullback {α : ℝ≥0} {V Ωo : Set E} {h : E → F}
       rw [ContinuousMultilinearMap.mkPiRing_apply, Finset.prod_const, Finset.card_fin]
   · have hev : dilationPullback α V Ωo h = fun _ ↦ (0 : ClosureC1Holder α V F) := by
       ext ε z
-      exact False.elim (hne ⟨z.1, z.2⟩)
+      exact False.elim (hne ⟨z.val, z.property⟩)
     rw [hev]
     exact analyticAt_const
 

@@ -13,9 +13,9 @@ This module develops ancestral hulls (`Digraph.ancestorSet`, `Digraph.descendant
 (`Digraph.isDSeparated_iff_isMoralSeparated`), the semi-graphoid axioms, Berkson's collider
 phenomenon (`Digraph.colliderDigraphFinThree`), directed local Markov separation
 (`Digraph.IsAcyclic.isDSeparated_singleton_nonDescendant`), and Pearl's graphical back-door
-criterion (`Digraph.IsBackDoorSet`) on arbitrary universe-polymorphic vertex types `V : Type*`.
+criterion (`Digraph.IsBackDoorSet`) on arbitrary universe-polymorphic vertex types `V: Type*`.
 Overlapping query sets require neither finiteness nor disjointness
-(`\label{rem:d_separation_generality}`), satisfying `D.IsDSeparated X X Z ↔ X ⊆ Z`
+, satisfying `D.IsDSeparated X X Z ↔ X ⊆ Z`
 (`Digraph.isDSeparated_self_iff_subset`).
 
 ## Main declarations
@@ -34,6 +34,11 @@ Overlapping query sets require neither finiteness nor disjointness
   `Digraph.IsBackDoorSet.isDSeparated_deleteInEdges_empty`,
   `Digraph.IsBackDoorSet.hasFwdStepFrom_of_isActive`,
   `Digraph.IsBackDoorSet.exists_outEdge_of_isActive`
+
+## References
+
+* Bohao Yao, Robin J. Evans, *Regression Identifiability and Edge Interventions in Linear
+  Structural Equation Models*, arXiv:2205.13432 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -758,7 +763,8 @@ private lemma exists_isActive_of_moralWalk_avoiding {X Y Z : Set V} :
     · have hbZ : (b : V) ∉ Z := hw_tail.start_notMem
       have hbA' : (b : V) ∈ D.ancestorSet (({(a : V)} ∪ X) ∪ Y ∪ Z) :=
         D.ancestorSet_mono
-          (by intro t ht; simp only [Set.mem_union, Set.mem_singleton_iff] at ht ⊢; tauto) b.2
+          (by intro t ht; simp only [Set.mem_union, Set.mem_singleton_iff] at ht ⊢; tauto)
+              b.property
       rcases hadj.2 with hab | hba | ⟨c, hac, hbc⟩
       · exact glue_active_walks hbA' (.inl rfl) hy₀
           (consFwd (induce_adj.mp hab) nil) ⟨haZ, hbZ⟩ w_tail hw_tail
@@ -770,11 +776,11 @@ private lemma exists_isActive_of_moralWalk_avoiding {X Y Z : Set V} :
         · exact glue_active_walks hbA' (.inl rfl) hy₀
             (consFwd hac' (consBwd hbc' nil)) ⟨haZ, hcZ, hbZ⟩ w_tail hw_tail
         · have hc_notZ : (c : V) ∉ Z := fun hz ↦ hcZ ⟨c, hz, .refl⟩
-          have hcA := c.2; simp only [ancestorSet_union, Set.mem_union] at hcA
+          have hcA := c.property; simp only [ancestorSet_union, Set.mem_union] at hcA
           rcases hcA with (⟨x'', hx'', hcx''⟩ | ⟨y'', hy'', hcy''⟩) | hcZ'
           · obtain ⟨b_walk, _, hglue⟩ := exists_bwd_signedWalk_of_reflTransGen (Z := Z) hcx'' hcZ
             obtain ⟨x', hx', y', hy', w', hw'⟩ :=
-              glue_active_walks (X' := X) b.2 hx'' hy₀ (b_walk.append (consBwd hbc' nil))
+              glue_active_walks (X' := X) b.property hx'' hy₀ (b_walk.append (consBwd hbc' nil))
                 (hglue (consBwd hbc' nil) ⟨hc_notZ, hbZ⟩) w_tail hw_tail
             exact ⟨x', .inr hx', y', hy', w', hw'⟩
           · obtain ⟨f_walk, hf_walk, hnobwd⟩ :=

@@ -27,6 +27,11 @@ sharpness witness `subsingleton_coloring_pathGraph_zero` and odd-cycle non-exist
 - **Witnesses**: `SimpleGraph.exists_ne_respectsList_pathGraph_three`,
   `SimpleGraph.exists_ne_respectsList_cycleGraph_four`,
   `SimpleGraph.not_hasListColoring_cycleGraph_three_fin_two`.
+
+## References
+
+* Manju S Nair, Aparna Lakshmanan S, S Arumugam, *The k-Sudoku Number of Graphs*,
+  arXiv:2505.04920 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ Cremona pullback identity and Coble–Cremona Gale duality over any field $K$.
   `AlgebraicGeometry.exists_isSchlafliDoubleSix_and_not`,
   `AlgebraicGeometry.exists_isDelPezzoHalfDoubleSix_and_not`,
   `AlgebraicGeometry.exists_areGaleDual_and_not_rat`.
+
+## References
+
+* Valentina Beorchia, Rosa M. Miró-Roig, *Configurations of eigenpoints*, arXiv:2205.05196
+  (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1003,11 +1008,11 @@ theorem exists_skewSixTuple_image_eq {A : Finset (ℤ × (Fin 6 → ℤ))}
     ∃ a : Fin 6 → ℤ × (Fin 6 → ℤ), IsDelPezzoSkewSixTuple a ∧ Finset.univ.image a = A := by
   obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simpa [Fintype.card_coe] using hA.1 :
     Fintype.card A = 6)
-  refine ⟨fun i ↦ (e.symm i).1, ⟨fun i ↦ hA.2.1 _ (e.symm i).2, fun i j hij ↦
-    hA.2.2 _ (e.symm i).2 _ (e.symm j).2 fun heq ↦
+  refine ⟨fun i ↦ (e.symm i).val, ⟨fun i ↦ hA.2.1 _ (e.symm i).property, fun i j hij ↦
+    hA.2.2 _ (e.symm i).property _ (e.symm j).property fun heq ↦
       hij (e.symm.injective (Subtype.ext heq))⟩, ?_⟩
   ext v; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun hv ↦ ⟨e ⟨v, hv⟩, by simp⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hv ↦ ⟨e ⟨v, hv⟩, by simp⟩⟩
 
 /-- `rootHalfDoubleSix` is a left inverse to `halfDoubleSixRoot` on half double-sixes. -/
 theorem rootHalfDoubleSix_halfDoubleSixRoot {A : Finset (ℤ × (Fin 6 → ℤ))}
@@ -1098,28 +1103,28 @@ private lemma halfDoubleSix_image_root_pair {α : ℤ × (Fin 6 → ℤ)}
 pairs in $\Phi(6)$. -/
 def delPezzoDoubleSixEquivRootPair :
     {D // D ∈ delPezzoDoubleSixFinset} ≃ {P // P ∈ delPezzoRootPairFinset} where
-  toFun D := ⟨D.1.image halfDoubleSixRoot, by
-    rcases Finset.mem_image.mp D.2 with ⟨α, hα, hD⟩
+  toFun D := ⟨D.val.image halfDoubleSixRoot, by
+    rcases Finset.mem_image.mp D.property with ⟨α, hα, hD⟩
     rw [← hD, halfDoubleSix_image_root_pair hα]; exact Finset.mem_image.mpr ⟨α, hα, rfl⟩⟩
-  invFun P := ⟨P.1.image rootHalfDoubleSix, by
-    rcases Finset.mem_image.mp P.2 with ⟨α, hα, hP⟩
+  invFun P := ⟨P.val.image rootHalfDoubleSix, by
+    rcases Finset.mem_image.mp P.property with ⟨α, hα, hP⟩
     rw [← hP, image_pair_eq]; exact Finset.mem_image.mpr ⟨α, hα, rfl⟩⟩
   left_inv D := by
-    ext A; rcases Finset.mem_image.mp D.2 with ⟨α, hα, hD⟩
-    change A ∈ (Finset.image halfDoubleSixRoot D.1).image rootHalfDoubleSix ↔ A ∈ D.1
+    ext A; rcases Finset.mem_image.mp D.property with ⟨α, hα, hD⟩
+    change A ∈ (Finset.image halfDoubleSixRoot D.val).image rootHalfDoubleSix ↔ A ∈ D.val
     rw [← hD, halfDoubleSix_image_root_pair hα, image_pair_eq]
   right_inv P := by
-    ext β; rcases Finset.mem_image.mp P.2 with ⟨α, hα, hP⟩
-    change β ∈ (Finset.image rootHalfDoubleSix P.1).image halfDoubleSixRoot ↔ β ∈ P.1
+    ext β; rcases Finset.mem_image.mp P.property with ⟨α, hα, hP⟩
+    change β ∈ (Finset.image rootHalfDoubleSix P.val).image halfDoubleSixRoot ↔ β ∈ P.val
     rw [← hP, image_pair_eq, halfDoubleSix_image_root_pair hα]
 
 @[simp, grind =] theorem delPezzoDoubleSixEquivRootPair_apply
     (D : {D // D ∈ delPezzoDoubleSixFinset}) :
-    (delPezzoDoubleSixEquivRootPair D).1 = D.1.image halfDoubleSixRoot := rfl
+    (delPezzoDoubleSixEquivRootPair D).val = D.val.image halfDoubleSixRoot := rfl
 
 @[simp, grind =] theorem delPezzoDoubleSixEquivRootPair_symm_apply
     (P : {P // P ∈ delPezzoRootPairFinset}) :
-    (delPezzoDoubleSixEquivRootPair.symm P).1 = P.1.image rootHalfDoubleSix := rfl
+    (delPezzoDoubleSixEquivRootPair.symm P).val = P.val.image rootHalfDoubleSix := rfl
 
 /-- There are exactly $36$ unordered Schläfli double-sixes on the $27$ lines of a smooth cubic
 surface. -/
@@ -1256,11 +1261,11 @@ theorem areGaleDual_comm {P Q : Fin 6 → Fin 3 → K} : AreGaleDual P Q ↔ Are
     simpa [mul_right_comm] using hw s r
 
 private lemma rank_mulVec_gl (g : Matrix.GeneralLinearGroup (Fin 3) K) (P : Fin 6 → Fin 3 → K) :
-    Matrix.rank (Matrix.of fun i ↦ g.1.mulVec (P i)) = Matrix.rank (Matrix.of P) := by
-  have hmat : (Matrix.of fun i ↦ g.1.mulVec (P i)) = Matrix.of P * g.1.transpose := by
+    Matrix.rank (Matrix.of fun i ↦ g.val.mulVec (P i)) = Matrix.rank (Matrix.of P) := by
+  have hmat : (Matrix.of fun i ↦ g.val.mulVec (P i)) = Matrix.of P * g.val.transpose := by
     ext i r; simp [Matrix.mulVec, dotProduct, Matrix.mul_apply, mul_comm]
   rw [hmat]; apply le_antisymm (Matrix.rank_mul_le_left _ _)
-  have hinv : Matrix.of P = Matrix.of P * g.1.transpose * (g⁻¹).1.transpose := by
+  have hinv : Matrix.of P = Matrix.of P * g.val.transpose * (g⁻¹).val.transpose := by
     rw [Matrix.mul_assoc, ← Matrix.transpose_mul, ← Units.val_mul, inv_mul_cancel,
       Units.val_one, Matrix.transpose_one, Matrix.mul_one]
   conv_lhs => rw [hinv]
@@ -1269,27 +1274,27 @@ private lemma rank_mulVec_gl (g : Matrix.GeneralLinearGroup (Fin 3) K) (P : Fin 
 /-- Left $\mathrm{GL}_3(K)$-invariance of Gale duality. -/
 theorem areGaleDual_mulVec_left (g : Matrix.GeneralLinearGroup (Fin 3) K)
     (P Q : Fin 6 → Fin 3 → K) :
-    AreGaleDual (fun i ↦ g.1.mulVec (P i)) Q ↔ AreGaleDual P Q := by
+    AreGaleDual (fun i ↦ g.val.mulVec (P i)) Q ↔ AreGaleDual P Q := by
   have hfwd : ∀ (h : Matrix.GeneralLinearGroup (Fin 3) K) (A : Fin 6 → Fin 3 → K),
-      AreGaleDual A Q → AreGaleDual (fun i ↦ h.1.mulVec (A i)) Q := by
+      AreGaleDual A Q → AreGaleDual (fun i ↦ h.val.mulVec (A i)) Q := by
     intro h A ⟨hA, hQ, w, hw⟩
     refine ⟨by rw [rank_mulVec_gl]; exact hA, hQ, w, fun r s ↦ ?_⟩
-    calc ∑ i : Fin 6, (w i : K) * h.1.mulVec (A i) r * Q i s
-        = ∑ i : Fin 6, ∑ t : Fin 3, h.1 r t * ((w i : K) * A i t * Q i s) :=
+    calc ∑ i : Fin 6, (w i : K) * h.val.mulVec (A i) r * Q i s
+        = ∑ i : Fin 6, ∑ t : Fin 3, h.val r t * ((w i : K) * A i t * Q i s) :=
           Finset.sum_congr rfl fun i _ ↦ by
             simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, Finset.sum_mul]
             exact Finset.sum_congr rfl fun t _ ↦ by ring
-      _ = ∑ t : Fin 3, h.1 r t * ∑ i : Fin 6, (w i : K) * A i t * Q i s := by
+      _ = ∑ t : Fin 3, h.val r t * ∑ i : Fin 6, (w i : K) * A i t * Q i s := by
           rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun t _ ↦ (Finset.mul_sum _ _ _).symm
       _ = 0 := by simp [hw]
   refine ⟨fun h ↦ ?_, hfwd g P⟩
-  convert hfwd g⁻¹ (fun i ↦ g.1.mulVec (P i)) h using 1; funext i
+  convert hfwd g⁻¹ (fun i ↦ g.val.mulVec (P i)) h using 1; funext i
   rw [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mulVec]
 
 /-- Right $\mathrm{GL}_3(K)$-invariance of Gale duality. -/
 theorem areGaleDual_mulVec_right (g : Matrix.GeneralLinearGroup (Fin 3) K)
     (P Q : Fin 6 → Fin 3 → K) :
-    AreGaleDual P (fun i ↦ g.1.mulVec (Q i)) ↔ AreGaleDual P Q := by
+    AreGaleDual P (fun i ↦ g.val.mulVec (Q i)) ↔ AreGaleDual P Q := by
   rw [areGaleDual_comm, areGaleDual_mulVec_left, areGaleDual_comm]
 
 private lemma rank_smul_rows (c : Fin 6 → Kˣ) (P : Fin 6 → Fin 3 → K) :

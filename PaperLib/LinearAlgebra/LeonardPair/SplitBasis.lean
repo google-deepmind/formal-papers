@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.LinearAlgebra.LeonardPair.LeonardSystem
+import Mathlib.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 
 /-!
 # Split Bases, Split Sequences, and Parameter Arrays for Leonard Systems
@@ -37,6 +38,11 @@ $\Phi = (A; \{E_i\}_{i=0}^d; A^*; \{E^*_i\}_{i=0}^d)$ over an arbitrary field $K
   `Module.End.LeonardSys.dual_paramArray`, `Module.End.LeonardSys.down_paramArray`,
   `Module.End.LeonardSys.ddown_paramArray`, `Module.End.LeonardSys.affine_paramArray`,
   `Module.End.LeonardSys.IsIsomorphic.paramArray_eq`.
+
+## References
+
+* Kazumasa Nomura, Paul Terwilliger, *Compatibility and companions for Leonard pairs*,
+  arXiv:2112.13326 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -77,12 +83,12 @@ def splitUpperBidiag [Zero R] (θstar : Fin (d + 1) → R) (φ : Fin d → R) :
     Matrix (Fin (d + 1)) (Fin (d + 1)) R :=
   Matrix.of fun (i j : Fin (d + 1)) ↦
     if (i : ℕ) = (j : ℕ) then θstar i
-    else if h : (i : ℕ) + 1 = (j : ℕ) then φ ⟨i.1, by have := j.isLt; omega⟩ else 0
+    else if h : (i : ℕ) + 1 = (j : ℕ) then φ ⟨i.val, by have := j.isLt; omega⟩ else 0
 
 lemma splitUpperBidiag_def [Zero R] (θstar : Fin (d + 1) → R) (φ : Fin d → R) :
     splitUpperBidiag θstar φ = Matrix.of fun (i j : Fin (d + 1)) ↦
       if (i : ℕ) = (j : ℕ) then θstar i
-      else if h : (i : ℕ) + 1 = (j : ℕ) then φ ⟨i.1, by have := j.isLt; omega⟩ else 0 := rfl
+      else if h : (i : ℕ) + 1 = (j : ℕ) then φ ⟨i.val, by have := j.isLt; omega⟩ else 0 := rfl
 
 @[simp, grind =] lemma splitUpperBidiag_diag [Zero R] (θstar : Fin (d + 1) → R) (φ : Fin d → R)
     (i : Fin (d + 1)) : splitUpperBidiag θstar φ i i = θstar i := by simp [splitUpperBidiag_def]
@@ -134,7 +140,7 @@ theorem unop_scaledTranspose_splitLowerBidiag (θstar : Fin (d + 1) → K) {φ :
         = θstar i * ((bidiagSymmScale φ i)⁻¹ * bidiagSymmScale φ i) := by ring
       _ = θstar i := by rw [inv_mul_cancel₀ (hs i), mul_one]
   · by_cases hsup : (i : ℕ) + 1 = (j : ℕ)
-    · let k : Fin d := ⟨i.1, by have := j.isLt; omega⟩
+    · let k : Fin d := ⟨i.val, by have := j.isLt; omega⟩
       rw [show i = k.castSucc from Fin.ext rfl, show j = k.succ from Fin.ext hsup.symm,
         splitLowerBidiag_subdiag, splitUpperBidiag_superdiag, bidiagSymmScale_succ, mul_one,
         mul_comm (φ k), ← mul_assoc, inv_mul_cancel₀ (hs k.castSucc), one_mul]
@@ -208,7 +214,7 @@ theorem natDegree_tauPoly {n : ℕ} (θ : Fin n → K) {k : ℕ} (hk : k ≤ n) 
       (X - C (θ j)).natDegree = (Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < k)).card := by simp
   rw [hsum]
   let e : {j : Fin n // (j : ℕ) < k} ≃ Fin k :=
-    ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, hj⟩, fun ⟨m, hm⟩ ↦ ⟨⟨m, Nat.lt_of_lt_of_le hm hk⟩, hm⟩,
+    ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, hj⟩, fun ⟨m, hm⟩ ↦ ⟨⟨m, Nat.lt_of_lt_of_le hm hk⟩, hm⟩,
       fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   simpa [Fintype.card_subtype] using Fintype.card_congr e
 
@@ -286,43 +292,43 @@ private lemma toMatrix_eq_splitLowerBidiag_iff (b : Module.Basis (Fin (d + 1)) K
       rw [← LinearMap.toMatrix_apply, hmat]
     refine ⟨fun k ↦ b.repr.injective (Finsupp.ext fun i ↦ ?_),
       b.repr.injective (Finsupp.ext fun i ↦ ?_)⟩
-    · rw [hrepr, map_add, map_smul, b.repr_self, b.repr_self, Finsupp.add_apply,
-        Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, Finsupp.single_apply]
+    · rw [hrepr, map_add, map_smul, b.repr_self, b.repr_self, add_apply,
+        smul_apply, smul_eq_mul, Finsupp.single_apply, Finsupp.single_apply]
       by_cases hik : i = k.castSucc
       · subst hik
-        have hne : k.succ ≠ k.castSucc :=
+        have hne : k.castSucc ≠ k.succ :=
           Fin.ne_of_val_ne (by simp [Fin.val_succ, Fin.val_castSucc])
         simp [hne]
       · by_cases his : i = k.succ
-        · subst his; simp [Ne.symm hik]
+        · subst his; simp [hik]
         · have hsub : (k.castSucc : ℕ) + 1 ≠ (i : ℕ) := fun h ↦
             his (Fin.ext (by rw [Fin.val_succ, ← h, Fin.val_castSucc]))
-          rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hik hsub]; simp [Ne.symm hik, Ne.symm his]
-    · rw [hrepr, map_smul, b.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+          rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hik hsub]; simp [hik, his]
+    · rw [hrepr, map_smul, b.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply]
       by_cases hil : i = Fin.last d
       · subst hil; simp
       · have hsub : (Fin.last d : ℕ) + 1 ≠ (i : ℕ) := by have := i.isLt; simp; omega
-        rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hil hsub]; simp [Ne.symm hil]
+        rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hil hsub]; simp [hil]
   · rintro ⟨hstep, hlast⟩
     ext i j; rw [LinearMap.toMatrix_apply]
     rcases Fin.eq_castSucc_or_eq_last j with ⟨k, rfl⟩ | rfl
-    · rw [hstep k, map_add, map_smul, b.repr_self, b.repr_self, Finsupp.add_apply,
-        Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, Finsupp.single_apply]
+    · rw [hstep k, map_add, map_smul, b.repr_self, b.repr_self, add_apply,
+        smul_apply, smul_eq_mul, Finsupp.single_apply, Finsupp.single_apply]
       by_cases hik : i = k.castSucc
       · subst hik
-        have hne : k.succ ≠ k.castSucc :=
+        have hne : k.castSucc ≠ k.succ :=
           Fin.ne_of_val_ne (by simp [Fin.val_succ, Fin.val_castSucc])
         simp [hne]
       · by_cases his : i = k.succ
-        · subst his; simp [Ne.symm hik]
+        · subst his; simp [hik]
         · have hsub : (k.castSucc : ℕ) + 1 ≠ (i : ℕ) := fun h ↦
             his (Fin.ext (by rw [Fin.val_succ, ← h, Fin.val_castSucc]))
-          rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hik hsub]; simp [Ne.symm hik, Ne.symm his]
-    · rw [hlast, map_smul, b.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+          rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hik hsub]; simp [hik, his]
+    · rw [hlast, map_smul, b.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply]
       by_cases hil : i = Fin.last d
       · subst hil; simp
       · have hsub : (Fin.last d : ℕ) + 1 ≠ (i : ℕ) := by have := i.isLt; simp; omega
-        rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hil hsub]; simp [Ne.symm hil]
+        rw [Matrix.splitLowerBidiag_eq_zero_of_ne θ hil hsub]; simp [hil]
 
 private lemma toMatrix_eq_splitUpperBidiag_iff (b : Module.Basis (Fin (d + 1)) K V)
     (T : Module.End K V) (θstar : Fin (d + 1) → K) (φ : Fin d → K) :
@@ -335,45 +341,45 @@ private lemma toMatrix_eq_splitUpperBidiag_iff (b : Module.Basis (Fin (d + 1)) K
       rw [← LinearMap.toMatrix_apply, hmat]
     refine ⟨b.repr.injective (Finsupp.ext fun i ↦ ?_),
       fun k ↦ b.repr.injective (Finsupp.ext fun i ↦ ?_)⟩
-    · rw [hrepr, map_smul, b.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+    · rw [hrepr, map_smul, b.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply]
       by_cases hi0 : i = 0
       · subst hi0; simp
-      · rw [Matrix.splitUpperBidiag_eq_zero_of_ne θstar φ hi0 (by simp)]; simp [Ne.symm hi0]
-    · rw [hrepr, map_add, map_smul, map_smul, b.repr_self, b.repr_self, Finsupp.add_apply,
-        Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, Finsupp.single_apply,
+      · rw [Matrix.splitUpperBidiag_eq_zero_of_ne θstar φ hi0 (by simp)]; simp [hi0]
+    · rw [hrepr, map_add, map_smul, map_smul, b.repr_self, b.repr_self, add_apply,
+        smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, Finsupp.single_apply,
         Finsupp.single_apply]
       by_cases his : i = k.succ
       · subst his
-        have hne : k.castSucc ≠ k.succ :=
+        have hne : k.succ ≠ k.castSucc :=
           Fin.ne_of_val_ne (by simp [Fin.val_succ, Fin.val_castSucc])
         simp [hne]
       · by_cases hik : i = k.castSucc
-        · subst hik; simp [Ne.symm his]
+        · subst hik; simp [his]
         · have hsup : (i : ℕ) + 1 ≠ (k.succ : ℕ) := fun h ↦
             hik (Fin.ext (by rw [Fin.val_succ] at h; rw [Fin.val_castSucc]; omega))
           rw [Matrix.splitUpperBidiag_eq_zero_of_ne θstar φ his hsup]
-          simp [Ne.symm hik, Ne.symm his]
+          simp [hik, his]
   · rintro ⟨hzero, hstep⟩
     ext i j; rw [LinearMap.toMatrix_apply]
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
-    · rw [hzero, map_smul, b.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+    · rw [hzero, map_smul, b.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply]
       by_cases hi0 : i = 0
       · subst hi0; simp
-      · rw [Matrix.splitUpperBidiag_eq_zero_of_ne θstar φ hi0 (by simp)]; simp [Ne.symm hi0]
-    · rw [hstep k, map_add, map_smul, map_smul, b.repr_self, b.repr_self, Finsupp.add_apply,
-        Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, Finsupp.single_apply,
+      · rw [Matrix.splitUpperBidiag_eq_zero_of_ne θstar φ hi0 (by simp)]; simp [hi0]
+    · rw [hstep k, map_add, map_smul, map_smul, b.repr_self, b.repr_self, add_apply,
+        smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, Finsupp.single_apply,
         Finsupp.single_apply]
       by_cases his : i = k.succ
       · subst his
-        have hne : k.castSucc ≠ k.succ :=
+        have hne : k.succ ≠ k.castSucc :=
           Fin.ne_of_val_ne (by simp [Fin.val_succ, Fin.val_castSucc])
         simp [hne]
       · by_cases hik : i = k.castSucc
-        · subst hik; simp [Ne.symm his]
+        · subst hik; simp [his]
         · have hsup : (i : ℕ) + 1 ≠ (k.succ : ℕ) := fun h ↦
             hik (Fin.ext (by rw [Fin.val_succ] at h; rw [Fin.val_castSucc]; omega))
           rw [Matrix.splitUpperBidiag_eq_zero_of_ne θstar φ his hsup]
-          simp [Ne.symm hik, Ne.symm his]
+          simp [hik, his]
 
 private lemma repr_sum {ι α : Type*} (B : Module.Basis ι K V) (s : Finset α) (f : α → V)
     (j : ι) : B.repr (∑ x ∈ s, f x) j = ∑ x ∈ s, B.repr (f x) j := by
@@ -475,12 +481,12 @@ theorem linearIndependent_tauPoly_apply (Φ : LeonardSys K V d) {v₀ : V}
       intro ht; let m : Fin (d + 1) := ⟨d - t, by omega⟩
       have hm_eq : bstar.repr (∑ i : Fin (d + 1),
           c i • (Polynomial.aeval Φ.A (tauPoly Φ.theta i)) v₀) m = 0 := by
-        rw [hc, map_zero, Finsupp.zero_apply]
+        rw [hc, map_zero, zero_apply]
       rw [repr_sum, Finset.sum_eq_single m] at hm_eq
-      · rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at hm_eq
+      · rw [map_smul, smul_apply, smul_eq_mul] at hm_eq
         exact (mul_eq_zero.mp hm_eq).resolve_right (repr_tauPoly_diag_ne_zero Φ hv₀_mem hv₀_ne m)
       · intro i _ him
-        rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [map_smul, smul_apply, smul_eq_mul]
         rcases lt_trichotomy i m with hlt | rfl | hgt
         · rw [repr_tauPoly_eq_zero_of_lt Φ hv₀_mem hv₀_ne hlt, mul_zero]
         · exact absurd rfl him
@@ -655,14 +661,14 @@ private lemma toMatrix_Astar_splitBasisOfMemRange (Φ : LeonardSys K V d) {v₀ 
   have hdiag : ∀ j : Fin (d + 1), LinearMap.toMatrix b b Φ.Astar j j = Φ.thetaStar j := fun j ↦ by
     have h0 := hrepr_outside_span (hupper j) (r := j) (by simp)
     rw [LinearMap.sub_apply, algebraMap_end_apply, map_sub, map_smul, b.repr_self,
-      Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_same, mul_one,
+      sub_apply, smul_apply, smul_eq_mul, Finsupp.single_eq_same, mul_one,
       sub_eq_zero, ← LinearMap.toMatrix_apply] at h0; exact h0
   have hbelow : ∀ {i j : Fin (d + 1)}, j < i → LinearMap.toMatrix b b Φ.Astar i j = 0 :=
     fun {i j} hji ↦ by
       have h0 := hrepr_outside_span (hupper j) (r := i) (by simp [not_lt.mpr (le_of_lt hji)])
-      have hne : j ≠ i := ne_of_lt hji
+      have hne : i ≠ j := ne_of_gt hji
       rw [LinearMap.sub_apply, algebraMap_end_apply, map_sub, map_smul, b.repr_self,
-        Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply] at h0
+        sub_apply, smul_apply, smul_eq_mul, Finsupp.single_apply] at h0
       simp only [hne, ↓reduceIte, mul_zero, sub_zero, ← LinearMap.toMatrix_apply] at h0; exact h0
   have habove : ∀ {i j : Fin (d + 1)}, (i : ℕ) + 1 < (j : ℕ) →
       LinearMap.toMatrix b b Φ.Astar i j = 0 := fun {i j} hij ↦ by
@@ -701,7 +707,7 @@ private lemma toMatrix_Astar_splitBasisOfMemRange (Φ : LeonardSys K V d) {v₀ 
   by_cases hij : i = j
   · subst hij; rw [hdiag i, Matrix.splitUpperBidiag_diag]
   · by_cases hsup : (i : ℕ) + 1 = (j : ℕ)
-    · let k : Fin d := ⟨i.1, by have := j.isLt; omega⟩
+    · let k : Fin d := ⟨i.val, by have := j.isLt; omega⟩
       rw [show i = k.castSucc from Fin.ext rfl, show j = k.succ from Fin.ext hsup.symm,
         Matrix.splitUpperBidiag_superdiag]
     · rw [Matrix.splitUpperBidiag_eq_zero_of_ne Φ.thetaStar φ hij hsup]
@@ -816,7 +822,7 @@ theorem IsSplitBasis.eq_and_exists_smul {Φ : LeonardSys K V d}
   obtain ⟨-, hcol⟩ := (toMatrix_eq_splitUpperBidiag_iff b Φ.Astar Φ.thetaStar φ).mp hb.2
   obtain ⟨-, hcol'⟩ := (toMatrix_eq_splitUpperBidiag_iff b' Φ.Astar Φ.thetaStar φ').mp hb'.2
   refine ⟨funext fun k ↦ ?_, c, hc_ne, hbi_eq⟩
-  have hne : k.succ ≠ k.castSucc := Fin.ne_of_val_ne (by simp [Fin.val_succ, Fin.val_castSucc])
+  have hne : k.castSucc ≠ k.succ := Fin.ne_of_val_ne (by simp [Fin.val_succ, Fin.val_castSucc])
   have h1 : Φ.Astar (b' k.succ) =
       (c * φ' k) • b k.castSucc + (c * Φ.thetaStar k.succ) • b k.succ := by
     rw [hcol' k, hbi_eq k.castSucc, hbi_eq k.succ, smul_smul, smul_smul,
@@ -825,7 +831,7 @@ theorem IsSplitBasis.eq_and_exists_smul {Φ : LeonardSys K V d}
       (c * φ k) • b k.castSucc + (c * Φ.thetaStar k.succ) • b k.succ := by
     rw [hbi_eq k.succ, map_smul, hcol k, smul_add, smul_smul, smul_smul]
   have heq := congrArg (fun v ↦ b.repr v k.castSucc) (h1.symm.trans h2)
-  simp only [map_add, map_smul, b.repr_self, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+  simp only [map_add, map_smul, b.repr_self, add_apply, smul_apply, smul_eq_mul,
     Finsupp.single_apply, ↓reduceIte, hne, mul_one, mul_zero, add_zero] at heq
   exact mul_left_cancel₀ hc_ne heq
 
@@ -917,54 +923,21 @@ lemma paramArray_def (Φ : LeonardSys K V d) :
 @[simp, grind =] lemma paramArray_phi (Φ : LeonardSys K V d) :
     Φ.paramArray.phi = Φ.secondSplitSeq := rfl
 
-private def conjLinearEquivAlgEquiv (e : V ≃ₗ[K] V') :
-    Module.End K V ≃ₐ[K] Module.End K V' where
-  toFun X := e.toLinearMap ∘ₗ X ∘ₗ e.symm.toLinearMap
-  invFun Y := e.symm.toLinearMap ∘ₗ Y ∘ₗ e.toLinearMap
-  left_inv X := by ext v; simp
-  right_inv Y := by ext v; simp
-  map_mul' X₁ X₂ := by ext v; simp [mul_apply_eq_comp]
-  map_add' X₁ X₂ := by ext v; simp
-  commutes' c := by ext v; simp [algebraMap_end_apply]
-
-private lemma toMatrix_map_conjLinearEquiv {n : ℕ} (b : Module.Basis (Fin n) K V)
+private lemma toMatrix_map_conjAlgEquiv {n : ℕ} (b : Module.Basis (Fin n) K V)
     (e : V ≃ₗ[K] V') (X : Module.End K V) :
-    LinearMap.toMatrix (b.map e) (b.map e) (conjLinearEquivAlgEquiv e X) =
+    LinearMap.toMatrix (b.map e) (b.map e) (e.conjAlgEquiv K X) =
       LinearMap.toMatrix b b X := by
-  ext i j; simp [LinearMap.toMatrix_apply, conjLinearEquivAlgEquiv, Module.Basis.map_repr]
-
-private lemma exists_linearEquiv_conj_of_algEquiv (Φ : LeonardSys K V d)
-    (σ : Module.End K V ≃ₐ[K] Module.End K V') :
-    ∃ f : V ≃ₗ[K] V',
-      σ Φ.A = conjLinearEquivAlgEquiv f Φ.A ∧
-        σ Φ.Astar = conjLinearEquivAlgEquiv f Φ.Astar ∧
-        ∀ i, σ (Φ.Estar i) = conjLinearEquivAlgEquiv f (Φ.Estar i) := by
-  let b := Φ.isStandardOrdering_E.1.someBasis
-  let b' := (Φ.mapAlgEquiv σ).isStandardOrdering_E.1.someBasis
-  let e : V ≃ₗ[K] V' := b.equiv b' (Equiv.refl (Fin (d + 1)))
-  let Φ'' : LeonardSys K V d := Φ.mapAlgEquiv (σ.trans (conjLinearEquivAlgEquiv e).symm)
-  have hiso : Φ.IsIsomorphic Φ'' :=
-    ⟨σ.trans (conjLinearEquivAlgEquiv e).symm, rfl, rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  obtain ⟨S, hSA, hSAs, -, hSEs⟩ := (isIsomorphic_self_iff_exists_unit_conj Φ Φ'').mp hiso
-  let eS : V ≃ₗ[K] V :=
-    LinearEquiv.ofLinearMap (S : V →ₗ[K] V) (↑S⁻¹ : V →ₗ[K] V) S.mul_inv S.inv_mul
-  have htransfer : ∀ (X : Module.End K V),
-      (conjLinearEquivAlgEquiv e).symm (σ X) = (S : Module.End K V) * X * (↑S⁻¹ : Module.End K V) →
-      σ X = conjLinearEquivAlgEquiv (eS.trans e) X := fun X hX ↦
-    LinearMap.ext fun w ↦ by
-      have hw := LinearMap.congr_fun hX (e.symm w)
-      simpa [conjLinearEquivAlgEquiv, eS, mul_apply_eq_comp] using congrArg e hw
-  exact ⟨eS.trans e, htransfer Φ.A hSA, htransfer Φ.Astar hSAs, fun i ↦ htransfer _ (hSEs i)⟩
+  ext i j; simp [LinearMap.toMatrix_apply, LinearEquiv.conjAlgEquiv_apply, Module.Basis.map_repr]
 
 @[simp, grind =]
 theorem mapAlgEquiv_firstSplitSeq (Φ : LeonardSys K V d)
     (σ : Module.End K V ≃ₐ[K] Module.End K V') :
     (Φ.mapAlgEquiv σ).firstSplitSeq = Φ.firstSplitSeq := by
   obtain ⟨b, hb⟩ := Φ.exists_isSplitBasis_firstSplitSeq
-  obtain ⟨f, hA, hAs, -⟩ := exists_linearEquiv_conj_of_algEquiv Φ σ
-  have hb' : (Φ.mapAlgEquiv σ).IsSplitBasis (b.map f) Φ.firstSplitSeq :=
-    ⟨by rw [mapAlgEquiv_A, hA, toMatrix_map_conjLinearEquiv, hb.1, mapAlgEquiv_theta],
-      by rw [mapAlgEquiv_Astar, hAs, toMatrix_map_conjLinearEquiv, hb.2, mapAlgEquiv_thetaStar]⟩
+  obtain ⟨f, rfl⟩ := σ.eq_linearEquivConjAlgEquiv
+  have hb' : (Φ.mapAlgEquiv (f.conjAlgEquiv K)).IsSplitBasis (b.map f) Φ.firstSplitSeq :=
+    ⟨by rw [mapAlgEquiv_A, toMatrix_map_conjAlgEquiv, hb.1, mapAlgEquiv_theta],
+      by rw [mapAlgEquiv_Astar, toMatrix_map_conjAlgEquiv, hb.2, mapAlgEquiv_thetaStar]⟩
   exact hb'.eq_firstSplitSeq.symm
 
 @[simp, grind =]
@@ -1024,7 +997,7 @@ private lemma transpose_submatrix_rev_splitLowerBidiag (θ : Fin (d + 1) → K) 
   by_cases hij : i = j
   · subst hij; simp
   · by_cases hsub : (j : ℕ) + 1 = (i : ℕ)
-    · let k : Fin d := ⟨j.1, by have := i.isLt; omega⟩
+    · let k : Fin d := ⟨j.val, by have := i.isLt; omega⟩
       have hj : j = k.castSucc := Fin.ext rfl
       have hi : i = k.succ := Fin.ext hsub.symm
       let k' : Fin d := Fin.rev k
@@ -1046,7 +1019,7 @@ private lemma transpose_submatrix_rev_splitUpperBidiag (θstar : Fin (d + 1) →
   by_cases hij : i = j
   · subst hij; simp
   · by_cases hsup : (i : ℕ) + 1 = (j : ℕ)
-    · let k : Fin d := ⟨i.1, by have := j.isLt; omega⟩
+    · let k : Fin d := ⟨i.val, by have := j.isLt; omega⟩
       have hi : i = k.castSucc := Fin.ext rfl
       have hj : j = k.succ := Fin.ext hsup.symm
       let k' : Fin d := Fin.rev k
@@ -1073,12 +1046,12 @@ private lemma ddown_down_firstSplitSeq (Φ : LeonardSys K V d) :
     have hbrev_repr : ∀ x m, brev.repr x m = b.repr x (Fin.rev m) := fun x m ↦ by
       conv_lhs => rw [← b.sum_repr x]
       rw [repr_sum, Finset.sum_eq_single (Fin.rev m)]
-      · rw [← hbrev_apply m, map_smul, brev.repr_self, Finsupp.smul_apply, smul_eq_mul,
+      · rw [← hbrev_apply m, map_smul, brev.repr_self, smul_apply, smul_eq_mul,
           Finsupp.single_eq_same, mul_one]
       · intro r _ hr
-        have hrm : Fin.rev r ≠ m := fun h ↦ hr (by rw [← h, Fin.rev_rev])
+        have hrm : m ≠ Fin.rev r := fun h ↦ hr (by rw [h, Fin.rev_rev])
         rw [← Fin.rev_rev r, ← hbrev_apply (Fin.rev r), map_smul, brev.repr_self,
-          Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+          smul_apply, smul_eq_mul, Finsupp.single_apply]
         simp [hrm]
       · simp
     simp [LinearMap.toMatrix_apply, hbrev_apply, hbrev_repr]

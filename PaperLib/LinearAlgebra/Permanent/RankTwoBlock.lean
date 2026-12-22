@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import PaperLib.LinearAlgebra.Permanent.CarlitzLevine
 import PaperLib.LinearAlgebra.Permanent.KroneckerBounds
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 
 /-!
 # Block-Repeated Permanents, Exact Low-Rank Identities, and the Rank-Two Conjecture
@@ -92,9 +93,10 @@ private def finTwoProdEquivSum (n : ℕ) : Fin 2 × Fin n ≃ Fin n ⊕ Fin n wh
 
 /-- Every matrix of rank at most `1` over a field factors as a single outer product
 `vecMulVec u v`. -/
-theorem exists_vecMulVec_of_rank_le_one {F m n : Type*} [Field F] [Fintype n]
+theorem exists_vecMulVec_of_rank_le_one {F m n : Type*} [Field F] [Finite n]
     {M : Matrix m n F} (hM : M.rank ≤ 1) :
     ∃ (u : m → F) (v : n → F), M = vecMulVec u v := by
+  have := Fintype.ofFinite n
   obtain ⟨L, R', hLR⟩ := exists_eq_mul_of_rank_le M hM
   refine ⟨fun i ↦ L i 0, fun j ↦ R' 0 j, ?_⟩
   ext i j
@@ -200,6 +202,14 @@ end OuterProductAndKronecker
 
 section FinTwoIdentity
 
+private lemma permanent_succ_row_zero {n : ℕ} {R : Type*} [CommSemiring R]
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    A.permanent = ∑ j : Fin (n + 1), A 0 j * (A.submatrix Fin.succ j.succAbove).permanent := by
+  rw [← Matrix.permanent_transpose A, Matrix.permanent_succ_column A.transpose 0]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Matrix.permanent_transpose]
+  rfl
+
 private lemma permanent_fin_one {R : Type*} [CommSemiring R] (A : Matrix (Fin 1) (Fin 1) R) :
     A.permanent = A 0 0 := by
   rw [permanent_succ_row_zero, Fin.sum_univ_one]
@@ -271,8 +281,8 @@ theorem choose_four_two_mul_permanent_sq_sub_fromBlocks_fin_two {R : Type*} [Com
       2 * T.det ^ 2 := by
   let B4 : Matrix (Fin 4) (Fin 4) R :=
     Matrix.of fun i j ↦
-      if i.1 % 2 = 0 then (if j.1 % 2 = 0 then T 0 0 else T 0 1)
-      else (if j.1 % 2 = 0 then T 1 0 else T 1 1)
+      if i.val % 2 = 0 then (if j.val % 2 = 0 then T 0 0 else T 0 1)
+      else (if j.val % 2 = 0 then T 1 0 else T 1 1)
   have hre : (Matrix.fromBlocks T T T T).reindex finSumFinEquiv finSumFinEquiv = B4 := by
     ext i j
     fin_cases i <;> fin_cases j <;> rfl
@@ -398,14 +408,14 @@ theorem exists_rank_three_permanent_fromBlocks_gt :
         (Nat.choose 6 3 : ℝ) * T.permanent ^ 2 < (Matrix.fromBlocks T T T T).permanent := by
   let T : Matrix (Fin 3) (Fin 3) ℝ :=
     Matrix.of fun i j ↦
-      if i.1 = 0 then 1
-      else if i.1 = 1 then (if j.1 = 0 then 1 else if j.1 = 1 then -1 else 0)
-      else (if j.1 = 0 then 1 else if j.1 = 2 then -1 else 0)
+      if i.val = 0 then 1
+      else if i.val = 1 then (if j.val = 0 then 1 else if j.val = 1 then -1 else 0)
+      else (if j.val = 0 then 1 else if j.val = 2 then -1 else 0)
   let B6 : Matrix (Fin 6) (Fin 6) ℝ :=
     Matrix.of fun i j ↦
-      if i.1 % 3 = 0 then 1
-      else if i.1 % 3 = 1 then (if j.1 % 3 = 0 then 1 else if j.1 % 3 = 1 then -1 else 0)
-      else (if j.1 % 3 = 0 then 1 else if j.1 % 3 = 2 then -1 else 0)
+      if i.val % 3 = 0 then 1
+      else if i.val % 3 = 1 then (if j.val % 3 = 0 then 1 else if j.val % 3 = 1 then -1 else 0)
+      else (if j.val % 3 = 0 then 1 else if j.val % 3 = 2 then -1 else 0)
   have hdet : T.det ≠ 0 := by
     rw [det_fin_three]
     norm_num [T]

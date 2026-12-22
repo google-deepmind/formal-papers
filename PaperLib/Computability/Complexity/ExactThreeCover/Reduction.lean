@@ -107,9 +107,9 @@ private lemma exists_consistent_assignment_of_isExactCover (Φ : ThreeSATInstanc
     (hC : (⟨18 * (Φ.numVars * Φ.clauses.length), threeSATReductionTriples Φ⟩ :
       ExactThreeCoverInstance).IsExactCover C) :
     ∃ τ : Fin Φ.numVars → Bool, ∀ (i : Fin Φ.numVars) (k : ℕ), k < 3 * Φ.clauses.length →
-      (if τ i then (varTrueTriple Φ.numVars Φ.clauses.length i.1 k).toFinset
+      (if τ i then (varTrueTriple Φ.numVars Φ.clauses.length i.val k).toFinset
           (18 * (Φ.numVars * Φ.clauses.length))
-       else (varFalseTriple Φ.numVars Φ.clauses.length i.1 k).toFinset
+       else (varFalseTriple Φ.numVars Φ.clauses.length i.val k).toFinset
           (18 * (Φ.numVars * Φ.clauses.length))) ∈ C := by
   have hn : 0 < Φ.numVars := numVars_pos_of_clauses_pos hm
   have htop := two_mul_add_twelve_le (m := Φ.clauses.length) hn
@@ -208,33 +208,33 @@ private lemma exists_consistent_assignment_of_isExactCover (Φ : ThreeSATInstanc
     exact hwalk (3 * Φ.clauses.length - k₀ + k)
   classical
   let τ : Fin Φ.numVars → Bool := fun i ↦
-    decide ((varTrueTriple Φ.numVars Φ.clauses.length i.1 0).toFinset
+    decide ((varTrueTriple Φ.numVars Φ.clauses.length i.val 0).toFinset
       (18 * (Φ.numVars * Φ.clauses.length)) ∈ C)
   refine ⟨τ, fun i k hk ↦ ?_⟩
   cases hτi : τ i
-  · have hnt : (varTrueTriple Φ.numVars Φ.clauses.length i.1 0).toFinset
+  · have hnt : (varTrueTriple Φ.numVars Φ.clauses.length i.val 0).toFinset
         (18 * (Φ.numVars * Φ.clauses.length)) ∉ C := by simpa [τ] using hτi
-    have hf0 := (hvar_choice i.1 i.2 0 (by omega)).resolve_left hnt
-    simpa using hfalse_all i.1 i.2 0 (by omega) hf0 k hk
-  · have ht0 : (varTrueTriple Φ.numVars Φ.clauses.length i.1 0).toFinset
+    have hf0 := (hvar_choice i.val i.isLt 0 (by omega)).resolve_left hnt
+    simpa using hfalse_all i.val i.isLt 0 (by omega) hf0 k hk
+  · have ht0 : (varTrueTriple Φ.numVars Φ.clauses.length i.val 0).toFinset
         (18 * (Φ.numVars * Φ.clauses.length)) ∈ C := by simpa [τ] using hτi
-    rcases hvar_choice i.1 i.2 k hk with htk | hfk
+    rcases hvar_choice i.val i.isLt k hk with htk | hfk
     · simpa using htk
     · exfalso
-      have hf0 := hfalse_all i.1 i.2 k hk hfk 0 (by omega)
-      have hhub0 : hubIdx Φ.clauses.length i.1 0 < 18 * (Φ.numVars * Φ.clauses.length) := by
-        have hr := hubIdx_range i.2 (by omega : 0 < 3 * Φ.clauses.length); omega
-      have hmemT : (⟨hubIdx Φ.clauses.length i.1 0, hhub0⟩ :
+      have hf0 := hfalse_all i.val i.isLt k hk hfk 0 (by omega)
+      have hhub0 : hubIdx Φ.clauses.length i.val 0 < 18 * (Φ.numVars * Φ.clauses.length) := by
+        have hr := hubIdx_range i.isLt (by omega : 0 < 3 * Φ.clauses.length); omega
+      have hmemT : (⟨hubIdx Φ.clauses.length i.val 0, hhub0⟩ :
           Fin (18 * (Φ.numVars * Φ.clauses.length))) ∈
-          (varTrueTriple Φ.numVars Φ.clauses.length i.1 0).toFinset
+          (varTrueTriple Φ.numVars Φ.clauses.length i.val 0).toFinset
             (18 * (Φ.numVars * Φ.clauses.length)) :=
         ExactThreeCoverTriple.mem_toFinset_iff.mpr (Or.inl rfl)
-      have hmemF : (⟨hubIdx Φ.clauses.length i.1 0, hhub0⟩ :
+      have hmemF : (⟨hubIdx Φ.clauses.length i.val 0, hhub0⟩ :
           Fin (18 * (Φ.numVars * Φ.clauses.length))) ∈
-          (varFalseTriple Φ.numVars Φ.clauses.length i.1 0).toFinset
+          (varFalseTriple Φ.numVars Φ.clauses.length i.val 0).toFinset
             (18 * (Φ.numVars * Φ.clauses.length)) :=
         ExactThreeCoverTriple.mem_toFinset_iff.mpr (Or.inl rfl)
-      exact hne_tv i.1 0 i.1 0 i.2 (by omega) i.2 (by omega)
+      exact hne_tv i.val 0 i.val 0 i.isLt (by omega) i.isLt (by omega)
         (hdisj _ ht0 _ hf0 _ hmemT hmemF)
 
 private lemma nonEmptyReduction_sound (Φ : ThreeSATInstance) (hm : 0 < Φ.clauses.length) :
@@ -262,20 +262,20 @@ private lemma nonEmptyReduction_sound (Φ : ThreeSATInstance) (hm : 0 < Φ.claus
   have hpol : τ v = clauseSlotPol Φ j r := by
     by_contra hne
     let bPol : ℕ := if clauseSlotPol Φ j r then 1 else 0
-    have hlit_lt : litIdx Φ.numVars Φ.clauses.length v.1 (3 * j + r) bPol <
+    have hlit_lt : litIdx Φ.numVars Φ.clauses.length v.val (3 * j + r) bPol <
         18 * (Φ.numVars * Φ.clauses.length) := by
-      have hlr := litIdx_range v.2 (by omega : 3 * j + r < 3 * Φ.clauses.length)
+      have hlr := litIdx_range v.isLt (by omega : 3 * j + r < 3 * Φ.clauses.length)
         (ite_one_zero_lt_two (clauseSlotPol Φ j r))
       dsimp only [bPol] at *; omega
-    have hmemC : (⟨litIdx Φ.numVars Φ.clauses.length v.1 (3 * j + r) bPol, hlit_lt⟩ :
+    have hmemC : (⟨litIdx Φ.numVars Φ.clauses.length v.val (3 * j + r) bPol, hlit_lt⟩ :
         Fin (18 * (Φ.numVars * Φ.clauses.length))) ∈
         (clauseTriple Φ j r).toFinset (18 * (Φ.numVars * Φ.clauses.length)) :=
       ExactThreeCoverTriple.mem_toFinset_iff.mpr (Or.inr (Or.inr rfl))
     have hvk := hvar_mem v (3 * j + r) (by omega)
     have hne_cl : ∀ S_v : Finset (Fin (18 * (Φ.numVars * Φ.clauses.length))),
-        (S_v = (varTrueTriple Φ.numVars Φ.clauses.length v.1 (3 * j + r)).toFinset
+        (S_v = (varTrueTriple Φ.numVars Φ.clauses.length v.val (3 * j + r)).toFinset
             (18 * (Φ.numVars * Φ.clauses.length)) ∨
-         S_v = (varFalseTriple Φ.numVars Φ.clauses.length v.1 (3 * j + r)).toFinset
+         S_v = (varFalseTriple Φ.numVars Φ.clauses.length v.val (3 * j + r)).toFinset
             (18 * (Φ.numVars * Φ.clauses.length))) →
         (clauseTriple Φ j r).toFinset (18 * (Φ.numVars * Φ.clauses.length)) ≠ S_v := by
       intro S_v hSv heq
@@ -284,12 +284,14 @@ private lemma nonEmptyReduction_sound (Φ : ThreeSATInstance) (hm : 0 < Φ.claus
         ExactThreeCoverTriple.mem_toFinset_iff.mpr (Or.inl rfl)
       rw [heq] at hmemCl
       have hclj := clIdx_lt hj (by omega : 0 < 2)
-      have hh := hubIdx_range v.2 (by omega : 3 * j + r < 3 * Φ.clauses.length)
-      have hl1 := linkIdx_range v.2 (by omega : 3 * j + r < 3 * Φ.clauses.length)
-      have hl2 := linkIdx_range v.2
+      have hh := hubIdx_range v.isLt (by omega : 3 * j + r < 3 * Φ.clauses.length)
+      have hl1 := linkIdx_range v.isLt (by omega : 3 * j + r < 3 * Φ.clauses.length)
+      have hl2 := linkIdx_range v.isLt
         (Nat.mod_lt (3 * j + r + 1) (by omega : 0 < 3 * Φ.clauses.length))
-      have hlt0 := litIdx_range v.2 (by omega : 3 * j + r < 3 * Φ.clauses.length) (by omega : 0 < 2)
-      have hlt1 := litIdx_range v.2 (by omega : 3 * j + r < 3 * Φ.clauses.length) (by omega : 1 < 2)
+      have hlt0 := litIdx_range v.isLt (by omega : 3 * j +
+          r < 3 * Φ.clauses.length) (by omega : 0 < 2)
+      have hlt1 := litIdx_range v.isLt (by omega : 3 * j +
+          r < 3 * Φ.clauses.length) (by omega : 1 < 2)
       rcases hSv with rfl | rfl
       · rw [ExactThreeCoverTriple.mem_toFinset_iff, varTrueTriple_def] at hmemCl
         dsimp only at hmemCl; omega
@@ -298,17 +300,17 @@ private lemma nonEmptyReduction_sound (Φ : ThreeSATInstance) (hm : 0 < Φ.claus
     cases hτv : τ v <;> cases hp : clauseSlotPol Φ j r
     · exact hne (hτv.trans hp.symm)
     · rw [hτv] at hvk; simp only [Bool.false_eq_true, ↓reduceIte] at hvk
-      have hmemV : (⟨litIdx Φ.numVars Φ.clauses.length v.1 (3 * j + r) bPol, hlit_lt⟩ :
+      have hmemV : (⟨litIdx Φ.numVars Φ.clauses.length v.val (3 * j + r) bPol, hlit_lt⟩ :
           Fin (18 * (Φ.numVars * Φ.clauses.length))) ∈
-          (varFalseTriple Φ.numVars Φ.clauses.length v.1 (3 * j + r)).toFinset
+          (varFalseTriple Φ.numVars Φ.clauses.length v.val (3 * j + r)).toFinset
             (18 * (Φ.numVars * Φ.clauses.length)) := by
         rw [ExactThreeCoverTriple.mem_toFinset_iff, varFalseTriple_def]
         right; right; simp [bPol, hp]
       exact hne_cl _ (Or.inr rfl) (hdisj _ hSC _ hvk _ hmemC hmemV)
     · rw [hτv] at hvk; simp only [↓reduceIte] at hvk
-      have hmemV : (⟨litIdx Φ.numVars Φ.clauses.length v.1 (3 * j + r) bPol, hlit_lt⟩ :
+      have hmemV : (⟨litIdx Φ.numVars Φ.clauses.length v.val (3 * j + r) bPol, hlit_lt⟩ :
           Fin (18 * (Φ.numVars * Φ.clauses.length))) ∈
-          (varTrueTriple Φ.numVars Φ.clauses.length v.1 (3 * j + r)).toFinset
+          (varTrueTriple Φ.numVars Φ.clauses.length v.val (3 * j + r)).toFinset
             (18 * (Φ.numVars * Φ.clauses.length)) := by
         rw [ExactThreeCoverTriple.mem_toFinset_iff, varTrueTriple_def]
         right; right; simp [bPol, hp]
@@ -333,34 +335,35 @@ private abbrev CoverKey (Φ : ThreeSATInstance) : Type :=
 
 private def qStar (Φ : ThreeSATInstance) (rOf : Fin Φ.clauses.length → Fin 3)
     (j : Fin Φ.clauses.length) : ℕ :=
-  Φ.numVars * (rOf j).1 + clauseSlotVar Φ j.1 (rOf j).1
+  Φ.numVars * (rOf j).val + clauseSlotVar Φ j.val (rOf j).val
 
 private def coverQ (Φ : ThreeSATInstance) (rOf : Fin Φ.clauses.length → Fin 3)
     (s : Fin ((3 * Φ.numVars - 1) * Φ.clauses.length)) : ℕ :=
-  skipNat (qStar Φ rOf ⟨s.1 / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s.2⟩)
-    (s.1 % (3 * Φ.numVars - 1))
+  skipNat (qStar Φ rOf ⟨s.val / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s.isLt⟩)
+    (s.val % (3 * Φ.numVars - 1))
 
 private def coverU (Φ : ThreeSATInstance) (hn : 0 < Φ.numVars) (τ : Fin Φ.numVars → Bool)
     (rOf : Fin Φ.clauses.length → Fin 3)
     (s : Fin ((3 * Φ.numVars - 1) * Φ.clauses.length)) : ℕ :=
-  2 * (Φ.numVars * (3 * (s.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
+  2 * (Φ.numVars * (3 * (s.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
     coverQ Φ rOf s % Φ.numVars) +
     if τ ⟨coverQ Φ rOf s % Φ.numVars, Nat.mod_lt (coverQ Φ rOf s) hn⟩ then 1 else 0
 
 private def pickTriple (Φ : ThreeSATInstance) (hn : 0 < Φ.numVars) (τ : Fin Φ.numVars → Bool)
     (rOf : Fin Φ.clauses.length → Fin 3) : CoverKey Φ → ExactThreeCoverTriple
-  | .inl j => clauseTriple Φ j.1 (rOf j).1
+  | .inl j => clauseTriple Φ j.val (rOf j).val
   | .inr (.inl ⟨i, k⟩) =>
-    if τ i then varTrueTriple Φ.numVars Φ.clauses.length i.1 k.1
-    else varFalseTriple Φ.numVars Φ.clauses.length i.1 k.1
-  | .inr (.inr s) => garbageTriple Φ.numVars Φ.clauses.length (coverU Φ hn τ rOf s) s.1
+    if τ i then varTrueTriple Φ.numVars Φ.clauses.length i.val k.val
+    else varFalseTriple Φ.numVars Φ.clauses.length i.val k.val
+  | .inr (.inr s) => garbageTriple Φ.numVars Φ.clauses.length (coverU Φ hn τ rOf s) s.val
 
 private lemma coverQ_lt {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
     (rOf : Fin Φ.clauses.length → Fin 3)
     (s : Fin ((3 * Φ.numVars - 1) * Φ.clauses.length)) :
     coverQ Φ rOf s < 3 * Φ.numVars := by
-  have ht_lt : s.1 % (3 * Φ.numVars - 1) < 3 * Φ.numVars - 1 := Nat.mod_lt _ (by omega)
-  have hlt := skipNat_lt (q := qStar Φ rOf ⟨s.1 / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s.2⟩)
+  have ht_lt : s.val % (3 * Φ.numVars - 1) < 3 * Φ.numVars - 1 := Nat.mod_lt _ (by omega)
+  have hlt := skipNat_lt (q :=
+      qStar Φ rOf ⟨s.val / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s.isLt⟩)
     ht_lt
   dsimp only [coverQ]; omega
 
@@ -369,12 +372,12 @@ private lemma coverU_lt {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
     (s : Fin ((3 * Φ.numVars - 1) * Φ.clauses.length)) :
     coverU Φ hn τ rOf s < 6 * (Φ.numVars * Φ.clauses.length) := by
   dsimp only [coverU]
-  have hj_lt : s.1 / (3 * Φ.numVars - 1) < Φ.clauses.length := Nat.div_lt_of_lt_mul s.2
+  have hj_lt : s.val / (3 * Φ.numVars - 1) < Φ.clauses.length := Nat.div_lt_of_lt_mul s.isLt
   have hq_lt := coverQ_lt hn rOf s
   have hr_lt : coverQ Φ rOf s / Φ.numVars < 3 :=
     Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hq_lt)
   have hi_lt : coverQ Φ rOf s % Φ.numVars < Φ.numVars := Nat.mod_lt (coverQ Φ rOf s) hn
-  have hk_lt : 3 * (s.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars <
+  have hk_lt : 3 * (s.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars <
       3 * Φ.clauses.length := by omega
   have hnk := n_mul_add_lt hi_lt hk_lt
   have hb := ite_one_zero_lt_two (τ ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩)
@@ -383,25 +386,25 @@ private lemma coverU_lt {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
 private lemma pickTriple_clause_var_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clauses.length)
     (hn : 0 < Φ.numVars) {τ : Fin Φ.numVars → Bool} {rOf : Fin Φ.clauses.length → Fin 3}
     (hrOf : ∀ j : Fin Φ.clauses.length,
-      τ ⟨clauseSlotVar Φ j.1 (rOf j).1, clauseSlotVar_lt j.2 (rOf j).1⟩ =
-        clauseSlotPol Φ j.1 (rOf j).1)
+      τ ⟨clauseSlotVar Φ j.val (rOf j).val, clauseSlotVar_lt j.isLt (rOf j).val⟩ =
+        clauseSlotPol Φ j.val (rOf j).val)
     (j : Fin Φ.clauses.length) (i : Fin Φ.numVars) (k : Fin (3 * Φ.clauses.length)) (v : ℕ)
     (h1 : v = (pickTriple Φ hn τ rOf (.inl j)).a₁ ∨ v = (pickTriple Φ hn τ rOf (.inl j)).a₂ ∨
       v = (pickTriple Φ hn τ rOf (.inl j)).a₃)
     (h2 : v = (pickTriple Φ hn τ rOf (.inr (.inl ⟨i, k⟩))).a₁ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inl ⟨i, k⟩))).a₂ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inl ⟨i, k⟩))).a₃) : False := by
-  have hc0 := clIdx_lt j.2 (by omega : 0 < 2)
-  have hc1 := clIdx_lt j.2 (by omega : 1 < 2)
-  have hv := clauseSlotVar_lt j.2 (rOf j).1
+  have hc0 := clIdx_lt j.isLt (by omega : 0 < 2)
+  have hc1 := clIdx_lt j.isLt (by omega : 1 < 2)
+  have hv := clauseSlotVar_lt j.isLt (rOf j).val
   have hlc := litIdx_range (n := Φ.numVars) (m := Φ.clauses.length) hv
-    (by omega : 3 * j.1 + (rOf j).1 < 3 * Φ.clauses.length)
-    (ite_one_zero_lt_two (clauseSlotPol Φ j.1 (rOf j).1))
-  have hh := hubIdx_range i.2 k.2
-  have hl1 := linkIdx_range i.2 k.2
-  have hl2 := linkIdx_range i.2 (Nat.mod_lt (k.1 + 1) (by omega : 0 < 3 * Φ.clauses.length))
-  have hlv0 := litIdx_range i.2 k.2 (by omega : 0 < 2)
-  have hlv1 := litIdx_range i.2 k.2 (by omega : 1 < 2)
+    (by omega : 3 * j.val + (rOf j).val < 3 * Φ.clauses.length)
+    (ite_one_zero_lt_two (clauseSlotPol Φ j.val (rOf j).val))
+  have hh := hubIdx_range i.isLt k.isLt
+  have hl1 := linkIdx_range i.isLt k.isLt
+  have hl2 := linkIdx_range i.isLt (Nat.mod_lt (k.val + 1) (by omega : 0 < 3 * Φ.clauses.length))
+  have hlv0 := litIdx_range i.isLt k.isLt (by omega : 0 < 2)
+  have hlv1 := litIdx_range i.isLt k.isLt (by omega : 1 < 2)
   dsimp only [pickTriple] at h1 h2
   rw [clauseTriple_def] at h1; dsimp only at h1
   cases hτi : τ i
@@ -414,16 +417,16 @@ private lemma pickTriple_clause_var_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.cl
       · omega
       · omega
       · rw [litIdx_def, litIdx_def] at he
-        have hb_pol := ite_one_zero_lt_two (clauseSlotPol Φ j.1 (rOf j).1)
-        have hb_eq : (if clauseSlotPol Φ j.1 (rOf j).1 then 1 else 0) = 1 := by omega
-        have hpol : clauseSlotPol Φ j.1 (rOf j).1 = true := by
-          cases hc : clauseSlotPol Φ j.1 (rOf j).1 <;> simp [hc] at hb_eq ⊢
-        have hp : Φ.numVars * (3 * j.1 + (rOf j).1) + clauseSlotVar Φ j.1 (rOf j).1 =
-            Φ.numVars * k.1 + i.1 := by omega
+        have hb_pol := ite_one_zero_lt_two (clauseSlotPol Φ j.val (rOf j).val)
+        have hb_eq : (if clauseSlotPol Φ j.val (rOf j).val then 1 else 0) = 1 := by omega
+        have hpol : clauseSlotPol Φ j.val (rOf j).val = true := by
+          cases hc : clauseSlotPol Φ j.val (rOf j).val <;> simp [hc] at hb_eq ⊢
+        have hp : Φ.numVars * (3 * j.val + (rOf j).val) + clauseSlotVar Φ j.val (rOf j).val =
+            Φ.numVars * k.val + i.val := by omega
         have hmodn := congrArg (· % Φ.numVars) hp
         rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hv, Nat.mul_add_mod,
-          Nat.mod_eq_of_lt i.2] at hmodn
-        have hfin : (⟨clauseSlotVar Φ j.1 (rOf j).1, hv⟩ : Fin Φ.numVars) = i := Fin.ext hmodn
+          Nat.mod_eq_of_lt i.isLt] at hmodn
+        have hfin : (⟨clauseSlotVar Φ j.val (rOf j).val, hv⟩ : Fin Φ.numVars) = i := Fin.ext hmodn
         have htr := hrOf j; rw [hfin, hτi, hpol] at htr; exact Bool.false_ne_true htr
   · rw [hτi] at h2; simp only [↓reduceIte] at h2
     rw [varTrueTriple_def] at h2; dsimp only at h2
@@ -434,16 +437,16 @@ private lemma pickTriple_clause_var_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.cl
       · omega
       · omega
       · rw [litIdx_def, litIdx_def] at he
-        have hb_pol := ite_one_zero_lt_two (clauseSlotPol Φ j.1 (rOf j).1)
-        have hb_eq : (if clauseSlotPol Φ j.1 (rOf j).1 then 1 else 0) = 0 := by omega
-        have hpol : clauseSlotPol Φ j.1 (rOf j).1 = false := by
-          cases hc : clauseSlotPol Φ j.1 (rOf j).1 <;> simp [hc] at hb_eq ⊢
-        have hp : Φ.numVars * (3 * j.1 + (rOf j).1) + clauseSlotVar Φ j.1 (rOf j).1 =
-            Φ.numVars * k.1 + i.1 := by omega
+        have hb_pol := ite_one_zero_lt_two (clauseSlotPol Φ j.val (rOf j).val)
+        have hb_eq : (if clauseSlotPol Φ j.val (rOf j).val then 1 else 0) = 0 := by omega
+        have hpol : clauseSlotPol Φ j.val (rOf j).val = false := by
+          cases hc : clauseSlotPol Φ j.val (rOf j).val <;> simp [hc] at hb_eq ⊢
+        have hp : Φ.numVars * (3 * j.val + (rOf j).val) + clauseSlotVar Φ j.val (rOf j).val =
+            Φ.numVars * k.val + i.val := by omega
         have hmodn := congrArg (· % Φ.numVars) hp
         rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hv, Nat.mul_add_mod,
-          Nat.mod_eq_of_lt i.2] at hmodn
-        have hfin : (⟨clauseSlotVar Φ j.1 (rOf j).1, hv⟩ : Fin Φ.numVars) = i := Fin.ext hmodn
+          Nat.mod_eq_of_lt i.isLt] at hmodn
+        have hfin : (⟨clauseSlotVar Φ j.val (rOf j).val, hv⟩ : Fin Φ.numVars) = i := Fin.ext hmodn
         have htr := hrOf j; rw [hfin, hτi, hpol] at htr; exact Bool.false_ne_true htr.symm
 
 private lemma pickTriple_clause_gb_disj {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
@@ -454,14 +457,14 @@ private lemma pickTriple_clause_gb_disj {Φ : ThreeSATInstance} (hn : 0 < Φ.num
     (h2 : v = (pickTriple Φ hn τ rOf (.inr (.inr s))).a₁ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inr s))).a₂ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inr s))).a₃) : False := by
-  have hc0 := clIdx_lt j.2 (by omega : 0 < 2)
-  have hc1 := clIdx_lt j.2 (by omega : 1 < 2)
-  have hv := clauseSlotVar_lt j.2 (rOf j).1
+  have hc0 := clIdx_lt j.isLt (by omega : 0 < 2)
+  have hc1 := clIdx_lt j.isLt (by omega : 1 < 2)
+  have hv := clauseSlotVar_lt j.isLt (rOf j).val
   have hlc := litIdx_range (n := Φ.numVars) (m := Φ.clauses.length) hv
-    (by omega : 3 * j.1 + (rOf j).1 < 3 * Φ.clauses.length)
-    (ite_one_zero_lt_two (clauseSlotPol Φ j.1 (rOf j).1))
-  have hg0 := gbIdx_range (m := Φ.clauses.length) hn s.2 (by omega : 0 < 2)
-  have hg1 := gbIdx_range (m := Φ.clauses.length) hn s.2 (by omega : 1 < 2)
+    (by omega : 3 * j.val + (rOf j).val < 3 * Φ.clauses.length)
+    (ite_one_zero_lt_two (clauseSlotPol Φ j.val (rOf j).val))
+  have hg0 := gbIdx_range (m := Φ.clauses.length) hn s.isLt (by omega : 0 < 2)
+  have hg1 := gbIdx_range (m := Φ.clauses.length) hn s.isLt (by omega : 1 < 2)
   have hu := coverU_lt hn τ rOf s
   dsimp only [pickTriple] at h1 h2
   rw [clauseTriple_def] at h1; dsimp only at h1
@@ -475,10 +478,10 @@ private lemma pickTriple_clause_gb_disj {Φ : ThreeSATInstance} (hn : 0 < Φ.num
       have hr_lt : coverQ Φ rOf s / Φ.numVars < 3 :=
         Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hq_lt)
       have hi_lt : coverQ Φ rOf s % Φ.numVars < Φ.numVars := Nat.mod_lt (coverQ Φ rOf s) hn
-      have hb1 := ite_one_zero_lt_two (clauseSlotPol Φ j.1 (rOf j).1)
+      have hb1 := ite_one_zero_lt_two (clauseSlotPol Φ j.val (rOf j).val)
       have hb2 := ite_one_zero_lt_two (τ ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩)
-      have hpair : Φ.numVars * (3 * j.1 + (rOf j).1) + clauseSlotVar Φ j.1 (rOf j).1 =
-          Φ.numVars * (3 * (s.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
+      have hpair : Φ.numVars * (3 * j.val + (rOf j).val) + clauseSlotVar Φ j.val (rOf j).val =
+          Φ.numVars * (3 * (s.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
             coverQ Φ rOf s % Φ.numVars := by omega
       have hdivn := congrArg (· / Φ.numVars) hpair
       rw [Nat.mul_add_div hn, Nat.div_eq_of_lt hv, Nat.mul_add_div hn,
@@ -486,14 +489,14 @@ private lemma pickTriple_clause_gb_disj {Φ : ThreeSATInstance} (hn : 0 < Φ.num
       have hmodn := congrArg (· % Φ.numVars) hpair
       rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hv, Nat.mul_add_mod,
         Nat.mod_eq_of_lt hi_lt] at hmodn
-      have hr_lt' := (rOf j).2
-      have hj_eq : j.1 = s.1 / (3 * Φ.numVars - 1) := by
+      have hr_lt' := (rOf j).isLt
+      have hj_eq : j.val = s.val / (3 * Φ.numVars - 1) := by
         have hd3 := congrArg (· / 3) hdivn
         rw [Nat.mul_add_div (by omega : 0 < 3), Nat.div_eq_of_lt hr_lt',
           Nat.mul_add_div (by omega : 0 < 3), Nat.div_eq_of_lt hr_lt] at hd3
         omega
-      have hr_eq : (rOf j).1 = coverQ Φ rOf s / Φ.numVars := by rw [hj_eq] at hdivn; omega
-      have hj_fin : j = ⟨s.1 / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s.2⟩ := Fin.ext hj_eq
+      have hr_eq : (rOf j).val = coverQ Φ rOf s / Φ.numVars := by rw [hj_eq] at hdivn; omega
+      have hj_fin : j = ⟨s.val / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s.isLt⟩ := Fin.ext hj_eq
       have hq_eq : coverQ Φ rOf s = qStar Φ rOf j := by
         dsimp only [qStar]; rw [hmodn, hr_eq, Nat.div_add_mod]
       rw [hj_fin] at hq_eq
@@ -511,13 +514,13 @@ private lemma pickTriple_var_gb_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clause
     (h2 : v = (pickTriple Φ hn τ rOf (.inr (.inr s))).a₁ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inr s))).a₂ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inr s))).a₃) : False := by
-  have hh := hubIdx_range i.2 k.2
-  have hl1 := linkIdx_range i.2 k.2
-  have hl2 := linkIdx_range i.2 (Nat.mod_lt (k.1 + 1) (by omega : 0 < 3 * Φ.clauses.length))
-  have hlv0 := litIdx_range i.2 k.2 (by omega : 0 < 2)
-  have hlv1 := litIdx_range i.2 k.2 (by omega : 1 < 2)
-  have hg0 := gbIdx_range (m := Φ.clauses.length) hn s.2 (by omega : 0 < 2)
-  have hg1 := gbIdx_range (m := Φ.clauses.length) hn s.2 (by omega : 1 < 2)
+  have hh := hubIdx_range i.isLt k.isLt
+  have hl1 := linkIdx_range i.isLt k.isLt
+  have hl2 := linkIdx_range i.isLt (Nat.mod_lt (k.val + 1) (by omega : 0 < 3 * Φ.clauses.length))
+  have hlv0 := litIdx_range i.isLt k.isLt (by omega : 0 < 2)
+  have hlv1 := litIdx_range i.isLt k.isLt (by omega : 1 < 2)
+  have hg0 := gbIdx_range (m := Φ.clauses.length) hn s.isLt (by omega : 0 < 2)
+  have hg1 := gbIdx_range (m := Φ.clauses.length) hn s.isLt (by omega : 1 < 2)
   have hu := coverU_lt hn τ rOf s
   have hi_lt : coverQ Φ rOf s % Φ.numVars < Φ.numVars := Nat.mod_lt (coverQ Φ rOf s) hn
   have hb2 := ite_one_zero_lt_two (τ ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩)
@@ -532,11 +535,11 @@ private lemma pickTriple_var_gb_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clause
     · rcases h2 with he | he | he
       · rw [litIdx_def] at he; dsimp only [coverU] at he
         have hb_eq : 1 = (if τ ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩ then 1 else 0) := by omega
-        have hp : Φ.numVars * k.1 + i.1 =
-            Φ.numVars * (3 * (s.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
+        have hp : Φ.numVars * k.val + i.val =
+            Φ.numVars * (3 * (s.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
               coverQ Φ rOf s % Φ.numVars := by omega
         have hmodn := congrArg (· % Φ.numVars) hp
-        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.2, Nat.mul_add_mod,
+        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt, Nat.mul_add_mod,
           Nat.mod_eq_of_lt hi_lt] at hmodn
         have hfin : i = ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩ := Fin.ext hmodn
         rw [← hfin, hτi] at hb_eq; simp at hb_eq
@@ -550,11 +553,11 @@ private lemma pickTriple_var_gb_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clause
     · rcases h2 with he | he | he
       · rw [litIdx_def] at he; dsimp only [coverU] at he
         have hb_eq : 0 = (if τ ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩ then 1 else 0) := by omega
-        have hp : Φ.numVars * k.1 + i.1 =
-            Φ.numVars * (3 * (s.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
+        have hp : Φ.numVars * k.val + i.val =
+            Φ.numVars * (3 * (s.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s / Φ.numVars) +
               coverQ Φ rOf s % Φ.numVars := by omega
         have hmodn := congrArg (· % Φ.numVars) hp
-        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.2, Nat.mul_add_mod,
+        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt, Nat.mul_add_mod,
           Nat.mod_eq_of_lt hi_lt] at hmodn
         have hfin : i = ⟨coverQ Φ rOf s % Φ.numVars, hi_lt⟩ := Fin.ext hmodn
         rw [← hfin, hτi] at hb_eq; simp at hb_eq
@@ -571,30 +574,30 @@ private lemma pickTriple_var_var_fst_eq {Φ : ThreeSATInstance} (hm : 0 < Φ.cla
       v = (pickTriple Φ hn τ rOf (.inr (.inl ⟨i₂, c₂⟩))).a₂ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inl ⟨i₂, c₂⟩))).a₃) : i₁ = i₂ := by
   have h3m : 0 < 3 * Φ.clauses.length := by omega
-  have hh₁ := hubIdx_range i₁.2 c₁.2
-  have hh₂ := hubIdx_range i₂.2 c₂.2
-  have hl1₁ := linkIdx_range i₁.2 c₁.2
-  have hl1₂ := linkIdx_range i₂.2 c₂.2
-  have hc1_mod : (c₁.1 + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
-  have hc2_mod : (c₂.1 + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
-  have hl2₁ := linkIdx_range i₁.2 hc1_mod
-  have hl2₂ := linkIdx_range i₂.2 hc2_mod
-  have hlv0₁ := litIdx_range i₁.2 c₁.2 (by omega : 0 < 2)
-  have hlv1₁ := litIdx_range i₁.2 c₁.2 (by omega : 1 < 2)
-  have hlv0₂ := litIdx_range i₂.2 c₂.2 (by omega : 0 < 2)
-  have hlv1₂ := litIdx_range i₂.2 c₂.2 (by omega : 1 < 2)
+  have hh₁ := hubIdx_range i₁.isLt c₁.isLt
+  have hh₂ := hubIdx_range i₂.isLt c₂.isLt
+  have hl1₁ := linkIdx_range i₁.isLt c₁.isLt
+  have hl1₂ := linkIdx_range i₂.isLt c₂.isLt
+  have hc1_mod : (c₁.val + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
+  have hc2_mod : (c₂.val + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
+  have hl2₁ := linkIdx_range i₁.isLt hc1_mod
+  have hl2₂ := linkIdx_range i₂.isLt hc2_mod
+  have hlv0₁ := litIdx_range i₁.isLt c₁.isLt (by omega : 0 < 2)
+  have hlv1₁ := litIdx_range i₁.isLt c₁.isLt (by omega : 1 < 2)
+  have hlv0₂ := litIdx_range i₂.isLt c₂.isLt (by omega : 0 < 2)
+  have hlv1₂ := litIdx_range i₂.isLt c₂.isLt (by omega : 1 < 2)
   dsimp only [pickTriple] at hx₁ hx₂
   cases hτ1 : τ i₁ <;> cases hτ2 : τ i₂ <;>
     simp only [hτ1, hτ2, ↓reduceIte, Bool.false_eq_true,
       varTrueTriple_def, varFalseTriple_def] at hx₁ hx₂
   · rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
-    · exact Fin.ext (hubIdx_inj c₁.2 c₂.2 (h1.symm.trans h2)).1
+    · exact Fin.ext (hubIdx_inj c₁.isLt c₂.isLt (h1.symm.trans h2)).1
     · omega
     · omega
     · omega
     · simp only [linkIdx_def] at h1 h2
-      have hs : 3 * Φ.clauses.length * i₁.1 + (c₁.1 + 1) % (3 * Φ.clauses.length) =
-          3 * Φ.clauses.length * i₂.1 + (c₂.1 + 1) % (3 * Φ.clauses.length) := by omega
+      have hs : 3 * Φ.clauses.length * i₁.val + (c₁.val + 1) % (3 * Φ.clauses.length) =
+          3 * Φ.clauses.length * i₂.val + (c₂.val + 1) % (3 * Φ.clauses.length) := by omega
       have hd := congrArg (· / (3 * Φ.clauses.length)) hs
       rw [Nat.mul_add_div h3m, Nat.div_eq_of_lt hc1_mod, Nat.mul_add_div h3m,
         Nat.div_eq_of_lt hc2_mod, Nat.add_zero, Nat.add_zero] at hd
@@ -603,37 +606,37 @@ private lemma pickTriple_var_var_fst_eq {Φ : ThreeSATInstance} (hm : 0 < Φ.cla
     · omega
     · omega
     · simp only [litIdx_def] at h1 h2
-      have hp : Φ.numVars * c₁.1 + i₁.1 = Φ.numVars * c₂.1 + i₂.1 := by omega
+      have hp : Φ.numVars * c₁.val + i₁.val = Φ.numVars * c₂.val + i₂.val := by omega
       have hm' := congrArg (· % Φ.numVars) hp
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i₁.2, Nat.mul_add_mod,
-        Nat.mod_eq_of_lt i₂.2] at hm'
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i₁.isLt, Nat.mul_add_mod,
+        Nat.mod_eq_of_lt i₂.isLt] at hm'
       exact Fin.ext hm'
   · rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
-    · exact Fin.ext (hubIdx_inj c₁.2 c₂.2 (h1.symm.trans h2)).1
+    · exact Fin.ext (hubIdx_inj c₁.isLt c₂.isLt (h1.symm.trans h2)).1
     · omega
     · omega
     · omega
     · simp only [linkIdx_def] at h1 h2
-      have hs : 3 * Φ.clauses.length * i₁.1 + (c₁.1 + 1) % (3 * Φ.clauses.length) =
-          3 * Φ.clauses.length * i₂.1 + c₂.1 := by omega
+      have hs : 3 * Φ.clauses.length * i₁.val + (c₁.val + 1) % (3 * Φ.clauses.length) =
+          3 * Φ.clauses.length * i₂.val + c₂.val := by omega
       have hd := congrArg (· / (3 * Φ.clauses.length)) hs
       rw [Nat.mul_add_div h3m, Nat.div_eq_of_lt hc1_mod, Nat.mul_add_div h3m,
-        Nat.div_eq_of_lt c₂.2, Nat.add_zero, Nat.add_zero] at hd
+        Nat.div_eq_of_lt c₂.isLt, Nat.add_zero, Nat.add_zero] at hd
       exact Fin.ext hd
     · omega
     · omega
     · omega
     · simp only [litIdx_def] at h1 h2; omega
   · rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
-    · exact Fin.ext (hubIdx_inj c₁.2 c₂.2 (h1.symm.trans h2)).1
+    · exact Fin.ext (hubIdx_inj c₁.isLt c₂.isLt (h1.symm.trans h2)).1
     · omega
     · omega
     · omega
     · simp only [linkIdx_def] at h1 h2
-      have hs : 3 * Φ.clauses.length * i₁.1 + c₁.1 =
-          3 * Φ.clauses.length * i₂.1 + (c₂.1 + 1) % (3 * Φ.clauses.length) := by omega
+      have hs : 3 * Φ.clauses.length * i₁.val + c₁.val =
+          3 * Φ.clauses.length * i₂.val + (c₂.val + 1) % (3 * Φ.clauses.length) := by omega
       have hd := congrArg (· / (3 * Φ.clauses.length)) hs
-      rw [Nat.mul_add_div h3m, Nat.div_eq_of_lt c₁.2, Nat.mul_add_div h3m,
+      rw [Nat.mul_add_div h3m, Nat.div_eq_of_lt c₁.isLt, Nat.mul_add_div h3m,
         Nat.div_eq_of_lt hc2_mod, Nat.add_zero, Nat.add_zero] at hd
       exact Fin.ext hd
     · omega
@@ -641,25 +644,25 @@ private lemma pickTriple_var_var_fst_eq {Φ : ThreeSATInstance} (hm : 0 < Φ.cla
     · omega
     · simp only [litIdx_def] at h1 h2; omega
   · rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
-    · exact Fin.ext (hubIdx_inj c₁.2 c₂.2 (h1.symm.trans h2)).1
+    · exact Fin.ext (hubIdx_inj c₁.isLt c₂.isLt (h1.symm.trans h2)).1
     · omega
     · omega
     · omega
     · simp only [linkIdx_def] at h1 h2
-      have hs : 3 * Φ.clauses.length * i₁.1 + c₁.1 =
-          3 * Φ.clauses.length * i₂.1 + c₂.1 := by omega
+      have hs : 3 * Φ.clauses.length * i₁.val + c₁.val =
+          3 * Φ.clauses.length * i₂.val + c₂.val := by omega
       have hd := congrArg (· / (3 * Φ.clauses.length)) hs
-      rw [Nat.mul_add_div h3m, Nat.div_eq_of_lt c₁.2, Nat.mul_add_div h3m,
-        Nat.div_eq_of_lt c₂.2, Nat.add_zero, Nat.add_zero] at hd
+      rw [Nat.mul_add_div h3m, Nat.div_eq_of_lt c₁.isLt, Nat.mul_add_div h3m,
+        Nat.div_eq_of_lt c₂.isLt, Nat.add_zero, Nat.add_zero] at hd
       exact Fin.ext hd
     · omega
     · omega
     · omega
     · simp only [litIdx_def] at h1 h2
-      have hp : Φ.numVars * c₁.1 + i₁.1 = Φ.numVars * c₂.1 + i₂.1 := by omega
+      have hp : Φ.numVars * c₁.val + i₁.val = Φ.numVars * c₂.val + i₂.val := by omega
       have hm' := congrArg (· % Φ.numVars) hp
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i₁.2, Nat.mul_add_mod,
-        Nat.mod_eq_of_lt i₂.2] at hm'
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i₁.isLt, Nat.mul_add_mod,
+        Nat.mod_eq_of_lt i₂.isLt] at hm'
       exact Fin.ext hm'
 
 private lemma pickTriple_var_var_inj {Φ : ThreeSATInstance} (hm : 0 < Φ.clauses.length)
@@ -675,50 +678,50 @@ private lemma pickTriple_var_var_inj {Φ : ThreeSATInstance} (hm : 0 < Φ.clause
   have hi_eq := pickTriple_var_var_fst_eq hm hn τ rOf i₁ i₂ c₁ c₂ v hx₁ hx₂
   subst hi_eq
   have h3m : 0 < 3 * Φ.clauses.length := by omega
-  have hh₁ := hubIdx_range i₁.2 c₁.2
-  have hh₂ := hubIdx_range i₁.2 c₂.2
-  have hl1₁ := linkIdx_range i₁.2 c₁.2
-  have hl1₂ := linkIdx_range i₁.2 c₂.2
-  have hc1_mod : (c₁.1 + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
-  have hc2_mod : (c₂.1 + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
-  have hl2₁ := linkIdx_range i₁.2 hc1_mod
-  have hl2₂ := linkIdx_range i₁.2 hc2_mod
-  have hlv0₁ := litIdx_range i₁.2 c₁.2 (by omega : 0 < 2)
-  have hlv1₁ := litIdx_range i₁.2 c₁.2 (by omega : 1 < 2)
-  have hlv0₂ := litIdx_range i₁.2 c₂.2 (by omega : 0 < 2)
-  have hlv1₂ := litIdx_range i₁.2 c₂.2 (by omega : 1 < 2)
+  have hh₁ := hubIdx_range i₁.isLt c₁.isLt
+  have hh₂ := hubIdx_range i₁.isLt c₂.isLt
+  have hl1₁ := linkIdx_range i₁.isLt c₁.isLt
+  have hl1₂ := linkIdx_range i₁.isLt c₂.isLt
+  have hc1_mod : (c₁.val + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
+  have hc2_mod : (c₂.val + 1) % (3 * Φ.clauses.length) < 3 * Φ.clauses.length := Nat.mod_lt _ h3m
+  have hl2₁ := linkIdx_range i₁.isLt hc1_mod
+  have hl2₂ := linkIdx_range i₁.isLt hc2_mod
+  have hlv0₁ := litIdx_range i₁.isLt c₁.isLt (by omega : 0 < 2)
+  have hlv1₁ := litIdx_range i₁.isLt c₁.isLt (by omega : 1 < 2)
+  have hlv0₂ := litIdx_range i₁.isLt c₂.isLt (by omega : 0 < 2)
+  have hlv1₂ := litIdx_range i₁.isLt c₂.isLt (by omega : 1 < 2)
   dsimp only [pickTriple] at hx₁ hx₂
-  have hc_eq : c₁.1 = c₂.1 := by
+  have hc_eq : c₁.val = c₂.val := by
     cases hτ1 : τ i₁
     · rw [hτ1] at hx₁ hx₂
       simp only [Bool.false_eq_true, ↓reduceIte, varFalseTriple_def] at hx₁ hx₂
       rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
-      · exact (hubIdx_inj c₁.2 c₂.2 (h1.symm.trans h2)).2
+      · exact (hubIdx_inj c₁.isLt c₂.isLt (h1.symm.trans h2)).2
       · omega
       · omega
       · omega
       · simp only [linkIdx_def] at h1 h2
-        have hmod_eq : (c₁.1 + 1) % (3 * Φ.clauses.length) =
-            (c₂.1 + 1) % (3 * Φ.clauses.length) := by omega
-        have hc1_lt := c₁.2; have hc2_lt := c₂.2
-        by_cases hw1 : c₁.1 + 1 < 3 * Φ.clauses.length <;>
-          by_cases hw2 : c₂.1 + 1 < 3 * Φ.clauses.length
+        have hmod_eq : (c₁.val + 1) % (3 * Φ.clauses.length) =
+            (c₂.val + 1) % (3 * Φ.clauses.length) := by omega
+        have hc1_lt := c₁.isLt; have hc2_lt := c₂.isLt
+        by_cases hw1 : c₁.val + 1 < 3 * Φ.clauses.length <;>
+          by_cases hw2 : c₂.val + 1 < 3 * Φ.clauses.length
         · rw [Nat.mod_eq_of_lt hw1, Nat.mod_eq_of_lt hw2] at hmod_eq; omega
-        · have he2 : c₂.1 + 1 = 3 * Φ.clauses.length := by omega
+        · have he2 : c₂.val + 1 = 3 * Φ.clauses.length := by omega
           rw [Nat.mod_eq_of_lt hw1, he2, Nat.mod_self] at hmod_eq; omega
-        · have he1 : c₁.1 + 1 = 3 * Φ.clauses.length := by omega
+        · have he1 : c₁.val + 1 = 3 * Φ.clauses.length := by omega
           rw [he1, Nat.mod_self, Nat.mod_eq_of_lt hw2] at hmod_eq; omega
         · omega
       · omega
       · omega
       · omega
       · simp only [litIdx_def] at h1 h2
-        have hp : Φ.numVars * c₁.1 = Φ.numVars * c₂.1 := by omega
+        have hp : Φ.numVars * c₁.val = Φ.numVars * c₂.val := by omega
         exact Nat.eq_of_mul_eq_mul_left hn hp
     · rw [hτ1] at hx₁ hx₂
       simp only [↓reduceIte, varTrueTriple_def] at hx₁ hx₂
       rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
-      · exact (hubIdx_inj c₁.2 c₂.2 (h1.symm.trans h2)).2
+      · exact (hubIdx_inj c₁.isLt c₂.isLt (h1.symm.trans h2)).2
       · omega
       · omega
       · omega
@@ -727,7 +730,7 @@ private lemma pickTriple_var_var_inj {Φ : ThreeSATInstance} (hm : 0 < Φ.clause
       · omega
       · omega
       · simp only [litIdx_def] at h1 h2
-        have hp : Φ.numVars * c₁.1 = Φ.numVars * c₂.1 := by omega
+        have hp : Φ.numVars * c₁.val = Φ.numVars * c₂.val := by omega
         exact Nat.eq_of_mul_eq_mul_left hn hp
   exact Prod.ext rfl (Fin.ext hc_eq)
 
@@ -741,10 +744,10 @@ private lemma pickTriple_gb_gb_inj {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
       v = (pickTriple Φ hn τ rOf (.inr (.inr s₂))).a₂ ∨
       v = (pickTriple Φ hn τ rOf (.inr (.inr s₂))).a₃) : s₁ = s₂ := by
   ext
-  have hg0₁ := gbIdx_range (m := Φ.clauses.length) hn s₁.2 (by omega : 0 < 2)
-  have hg1₁ := gbIdx_range (m := Φ.clauses.length) hn s₁.2 (by omega : 1 < 2)
-  have hg0₂ := gbIdx_range (m := Φ.clauses.length) hn s₂.2 (by omega : 0 < 2)
-  have hg1₂ := gbIdx_range (m := Φ.clauses.length) hn s₂.2 (by omega : 1 < 2)
+  have hg0₁ := gbIdx_range (m := Φ.clauses.length) hn s₁.isLt (by omega : 0 < 2)
+  have hg1₁ := gbIdx_range (m := Φ.clauses.length) hn s₁.isLt (by omega : 1 < 2)
+  have hg0₂ := gbIdx_range (m := Φ.clauses.length) hn s₂.isLt (by omega : 0 < 2)
+  have hg1₂ := gbIdx_range (m := Φ.clauses.length) hn s₂.isLt (by omega : 1 < 2)
   have hu₁ := coverU_lt hn τ rOf s₁
   have hu₂ := coverU_lt hn τ rOf s₂
   dsimp only [pickTriple] at hx₁ hx₂
@@ -761,9 +764,9 @@ private lemma pickTriple_gb_gb_inj {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
     have hi₂ : coverQ Φ rOf s₂ % Φ.numVars < Φ.numVars := Nat.mod_lt _ hn
     have hb₁ := ite_one_zero_lt_two (τ ⟨coverQ Φ rOf s₁ % Φ.numVars, hi₁⟩)
     have hb₂ := ite_one_zero_lt_two (τ ⟨coverQ Φ rOf s₂ % Φ.numVars, hi₂⟩)
-    have hp : Φ.numVars * (3 * (s₁.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s₁ / Φ.numVars) +
+    have hp : Φ.numVars * (3 * (s₁.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s₁ / Φ.numVars) +
         coverQ Φ rOf s₁ % Φ.numVars =
-        Φ.numVars * (3 * (s₂.1 / (3 * Φ.numVars - 1)) + coverQ Φ rOf s₂ / Φ.numVars) +
+        Φ.numVars * (3 * (s₂.val / (3 * Φ.numVars - 1)) + coverQ Φ rOf s₂ / Φ.numVars) +
         coverQ Φ rOf s₂ % Φ.numVars := by omega
     have hd := congrArg (· / Φ.numVars) hp
     rw [Nat.mul_add_div hn, Nat.div_eq_of_lt hi₁, Nat.mul_add_div hn,
@@ -771,7 +774,7 @@ private lemma pickTriple_gb_gb_inj {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
     have hm' := congrArg (· % Φ.numVars) hp
     rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hi₁, Nat.mul_add_mod,
       Nat.mod_eq_of_lt hi₂] at hm'
-    have hj_eq : s₁.1 / (3 * Φ.numVars - 1) = s₂.1 / (3 * Φ.numVars - 1) := by
+    have hj_eq : s₁.val / (3 * Φ.numVars - 1) = s₂.val / (3 * Φ.numVars - 1) := by
       have hd3 := congrArg (· / 3) hd
       rw [Nat.mul_add_div (by omega : 0 < 3), Nat.div_eq_of_lt hr₁,
         Nat.mul_add_div (by omega : 0 < 3), Nat.div_eq_of_lt hr₂] at hd3
@@ -782,13 +785,13 @@ private lemma pickTriple_gb_gb_inj {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
       rw [← Nat.div_add_mod (coverQ Φ rOf s₁) Φ.numVars,
         ← Nat.div_add_mod (coverQ Φ rOf s₂) Φ.numVars, hr_eq, hm']
     dsimp only [coverQ] at hq_eq
-    have hj_fin : (⟨s₁.1 / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s₁.2⟩ :
-        Fin Φ.clauses.length) = ⟨s₂.1 / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s₂.2⟩ :=
+    have hj_fin : (⟨s₁.val / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s₁.isLt⟩ :
+        Fin Φ.clauses.length) = ⟨s₂.val / (3 * Φ.numVars - 1), Nat.div_lt_of_lt_mul s₂.isLt⟩ :=
       Fin.ext hj_eq
     rw [hj_fin] at hq_eq
     have ht_eq := skipNat_inj _ hq_eq
-    rw [← Nat.div_add_mod s₁.1 (3 * Φ.numVars - 1),
-      ← Nat.div_add_mod s₂.1 (3 * Φ.numVars - 1), hj_eq, ht_eq]
+    rw [← Nat.div_add_mod s₁.val (3 * Φ.numVars - 1),
+      ← Nat.div_add_mod s₂.val (3 * Φ.numVars - 1), hj_eq, ht_eq]
   · omega
   · omega
   · omega
@@ -801,8 +804,8 @@ private lemma pickTriple_gb_gb_inj {Φ : ThreeSATInstance} (hn : 0 < Φ.numVars)
 private lemma pickTriple_key_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clauses.length)
     (hn : 0 < Φ.numVars) {τ : Fin Φ.numVars → Bool} {rOf : Fin Φ.clauses.length → Fin 3}
     (hrOf : ∀ j : Fin Φ.clauses.length,
-      τ ⟨clauseSlotVar Φ j.1 (rOf j).1, clauseSlotVar_lt j.2 (rOf j).1⟩ =
-        clauseSlotPol Φ j.1 (rOf j).1)
+      τ ⟨clauseSlotVar Φ j.val (rOf j).val, clauseSlotVar_lt j.isLt (rOf j).val⟩ =
+        clauseSlotPol Φ j.val (rOf j).val)
     (k₁ k₂ : CoverKey Φ) (x : Fin (18 * (Φ.numVars * Φ.clauses.length)))
     (hx₁ : x ∈ (pickTriple Φ hn τ rOf k₁).toFinset (18 * (Φ.numVars * Φ.clauses.length)))
     (hx₂ : x ∈ (pickTriple Φ hn τ rOf k₂).toFinset (18 * (Φ.numVars * Φ.clauses.length))) :
@@ -810,18 +813,18 @@ private lemma pickTriple_key_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clauses.l
   rw [ExactThreeCoverTriple.mem_toFinset_iff] at hx₁ hx₂
   rcases k₁ with j₁ | ⟨i₁, c₁⟩ | s₁ <;> rcases k₂ with j₂ | ⟨i₂, c₂⟩ | s₂
   · congr 1; ext
-    have hc0₁ := clIdx_lt j₁.2 (by omega : 0 < 2)
-    have hc1₁ := clIdx_lt j₁.2 (by omega : 1 < 2)
-    have hc0₂ := clIdx_lt j₂.2 (by omega : 0 < 2)
-    have hc1₂ := clIdx_lt j₂.2 (by omega : 1 < 2)
-    have hv₁ := clauseSlotVar_lt j₁.2 (rOf j₁).1
-    have hv₂ := clauseSlotVar_lt j₂.2 (rOf j₂).1
+    have hc0₁ := clIdx_lt j₁.isLt (by omega : 0 < 2)
+    have hc1₁ := clIdx_lt j₁.isLt (by omega : 1 < 2)
+    have hc0₂ := clIdx_lt j₂.isLt (by omega : 0 < 2)
+    have hc1₂ := clIdx_lt j₂.isLt (by omega : 1 < 2)
+    have hv₁ := clauseSlotVar_lt j₁.isLt (rOf j₁).val
+    have hv₂ := clauseSlotVar_lt j₂.isLt (rOf j₂).val
     have hlc₁ := litIdx_range (n := Φ.numVars) (m := Φ.clauses.length) hv₁
-      (by omega : 3 * j₁.1 + (rOf j₁).1 < 3 * Φ.clauses.length)
-      (ite_one_zero_lt_two (clauseSlotPol Φ j₁.1 (rOf j₁).1))
+      (by omega : 3 * j₁.val + (rOf j₁).val < 3 * Φ.clauses.length)
+      (ite_one_zero_lt_two (clauseSlotPol Φ j₁.val (rOf j₁).val))
     have hlc₂ := litIdx_range (n := Φ.numVars) (m := Φ.clauses.length) hv₂
-      (by omega : 3 * j₂.1 + (rOf j₂).1 < 3 * Φ.clauses.length)
-      (ite_one_zero_lt_two (clauseSlotPol Φ j₂.1 (rOf j₂).1))
+      (by omega : 3 * j₂.val + (rOf j₂).val < 3 * Φ.clauses.length)
+      (ite_one_zero_lt_two (clauseSlotPol Φ j₂.val (rOf j₂).val))
     dsimp only [pickTriple] at hx₁ hx₂
     simp only [clauseTriple_def] at hx₁ hx₂
     rcases hx₁ with h1 | h1 | h1 <;> rcases hx₂ with h2 | h2 | h2
@@ -834,23 +837,23 @@ private lemma pickTriple_key_disj {Φ : ThreeSATInstance} (hm : 0 < Φ.clauses.l
     · omega
     · omega
     · simp only [litIdx_def] at h1 h2
-      have hb₁ := ite_one_zero_lt_two (clauseSlotPol Φ j₁.1 (rOf j₁).1)
-      have hb₂ := ite_one_zero_lt_two (clauseSlotPol Φ j₂.1 (rOf j₂).1)
-      have hpair : Φ.numVars * (3 * j₁.1 + (rOf j₁).1) + clauseSlotVar Φ j₁.1 (rOf j₁).1 =
-          Φ.numVars * (3 * j₂.1 + (rOf j₂).1) + clauseSlotVar Φ j₂.1 (rOf j₂).1 := by omega
+      have hb₁ := ite_one_zero_lt_two (clauseSlotPol Φ j₁.val (rOf j₁).val)
+      have hb₂ := ite_one_zero_lt_two (clauseSlotPol Φ j₂.val (rOf j₂).val)
+      have hpair : Φ.numVars * (3 * j₁.val + (rOf j₁).val) + clauseSlotVar Φ j₁.val (rOf j₁).val =
+          Φ.numVars * (3 * j₂.val + (rOf j₂).val) + clauseSlotVar Φ j₂.val (rOf j₂).val := by omega
       have hd := congrArg (· / Φ.numVars) hpair
       rw [Nat.mul_add_div hn, Nat.div_eq_of_lt hv₁, Nat.mul_add_div hn,
         Nat.div_eq_of_lt hv₂, Nat.add_zero, Nat.add_zero] at hd
-      have := (rOf j₁).2; have := (rOf j₂).2; omega
-  · exact False.elim (pickTriple_clause_var_disj hm hn hrOf j₁ i₂ c₂ x.1 hx₁ hx₂)
-  · exact False.elim (pickTriple_clause_gb_disj hn τ rOf j₁ s₂ x.1 hx₁ hx₂)
-  · exact False.elim (pickTriple_clause_var_disj hm hn hrOf j₂ i₁ c₁ x.1 hx₂ hx₁)
+      have := (rOf j₁).isLt; have := (rOf j₂).isLt; omega
+  · exact False.elim (pickTriple_clause_var_disj hm hn hrOf j₁ i₂ c₂ x.val hx₁ hx₂)
+  · exact False.elim (pickTriple_clause_gb_disj hn τ rOf j₁ s₂ x.val hx₁ hx₂)
+  · exact False.elim (pickTriple_clause_var_disj hm hn hrOf j₂ i₁ c₁ x.val hx₂ hx₁)
   · exact congrArg (Sum.inr ∘ Sum.inl)
-      (pickTriple_var_var_inj hm hn τ rOf i₁ i₂ c₁ c₂ x.1 hx₁ hx₂)
-  · exact False.elim (pickTriple_var_gb_disj hm hn τ rOf i₁ c₁ s₂ x.1 hx₁ hx₂)
-  · exact False.elim (pickTriple_clause_gb_disj hn τ rOf j₂ s₁ x.1 hx₂ hx₁)
-  · exact False.elim (pickTriple_var_gb_disj hm hn τ rOf i₂ c₂ s₁ x.1 hx₂ hx₁)
-  · exact congrArg (Sum.inr ∘ Sum.inr) (pickTriple_gb_gb_inj hn τ rOf s₁ s₂ x.1 hx₁ hx₂)
+      (pickTriple_var_var_inj hm hn τ rOf i₁ i₂ c₁ c₂ x.val hx₁ hx₂)
+  · exact False.elim (pickTriple_var_gb_disj hm hn τ rOf i₁ c₁ s₂ x.val hx₁ hx₂)
+  · exact False.elim (pickTriple_clause_gb_disj hn τ rOf j₂ s₁ x.val hx₂ hx₁)
+  · exact False.elim (pickTriple_var_gb_disj hm hn τ rOf i₂ c₂ s₁ x.val hx₂ hx₁)
+  · exact congrArg (Sum.inr ∘ Sum.inr) (pickTriple_gb_gb_inj hn τ rOf s₁ s₂ x.val hx₁ hx₂)
 
 private lemma nonEmptyReduction_complete (Φ : ThreeSATInstance) (hm : 0 < Φ.clauses.length) :
     Φ.IsSatisfiable →
@@ -861,26 +864,26 @@ private lemma nonEmptyReduction_complete (Φ : ThreeSATInstance) (hm : 0 < Φ.cl
   obtain ⟨τ, hτ⟩ := ThreeSATInstance.isSatisfiable_iff.mp hsat
   classical
   let rOf : Fin Φ.clauses.length → Fin 3 := fun j ↦
-    Classical.choose (exists_slot_of_clause_satisfies j.2
-      (hτ (Φ.clauses[j.1]'j.2) (List.getElem_mem j.2)))
+    Classical.choose (exists_slot_of_clause_satisfies j.isLt
+      (hτ (Φ.clauses[j.val]'j.isLt) (List.getElem_mem j.isLt)))
   have hrOf : ∀ j : Fin Φ.clauses.length,
-      τ ⟨clauseSlotVar Φ j.1 (rOf j).1, clauseSlotVar_lt j.2 (rOf j).1⟩ =
-        clauseSlotPol Φ j.1 (rOf j).1 := fun j ↦
-    Classical.choose_spec (exists_slot_of_clause_satisfies j.2
-      (hτ (Φ.clauses[j.1]'j.2) (List.getElem_mem j.2)))
+      τ ⟨clauseSlotVar Φ j.val (rOf j).val, clauseSlotVar_lt j.isLt (rOf j).val⟩ =
+        clauseSlotPol Φ j.val (rOf j).val := fun j ↦
+    Classical.choose_spec (exists_slot_of_clause_satisfies j.isLt
+      (hτ (Φ.clauses[j.val]'j.isLt) (List.getElem_mem j.isLt)))
   have hpick_mem : ∀ key : CoverKey Φ,
       pickTriple Φ hn τ rOf key ∈ threeSATReductionTriples Φ := by
     rintro (j | ⟨i, k⟩ | s)
     · exact (mem_threeSATReductionTriples_iff Φ hm).mpr
-        (Or.inl ⟨j.1, j.2, (rOf j).1, (rOf j).2, rfl⟩)
+        (Or.inl ⟨j.val, j.isLt, (rOf j).val, (rOf j).isLt, rfl⟩)
     · dsimp only [pickTriple]
       split_ifs
       · exact (mem_threeSATReductionTriples_iff Φ hm).mpr
-          (Or.inr (Or.inl ⟨i.1, i.2, k.1, k.2, Or.inl rfl⟩))
+          (Or.inr (Or.inl ⟨i.val, i.isLt, k.val, k.isLt, Or.inl rfl⟩))
       · exact (mem_threeSATReductionTriples_iff Φ hm).mpr
-          (Or.inr (Or.inl ⟨i.1, i.2, k.1, k.2, Or.inr rfl⟩))
+          (Or.inr (Or.inl ⟨i.val, i.isLt, k.val, k.isLt, Or.inr rfl⟩))
     · exact (mem_threeSATReductionTriples_iff Φ hm).mpr
-        (Or.inr (Or.inr ⟨coverU Φ hn τ rOf s, coverU_lt hn τ rOf s, s.1, s.2, rfl⟩))
+        (Or.inr (Or.inr ⟨coverU Φ hn τ rOf s, coverU_lt hn τ rOf s, s.val, s.isLt, rfl⟩))
   have hwf_inst : (threeSATToExactThreeCover Φ).IsWellFormed :=
     (threeSATToExactThreeCover_isCanonical Φ).1
   have hpick_wf : ∀ key : CoverKey Φ,

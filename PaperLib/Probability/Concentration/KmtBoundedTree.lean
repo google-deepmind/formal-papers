@@ -118,49 +118,49 @@ lemma perm_avg_eq_double_avg {α ι : Type*} [MeasurableSpace α] [Fintype ι] [
 
 /-- Prefix of length `2 * k` of a vector of length `2 * k + 1`. -/
 def initVec (k : ℕ) (x : Fin (2 * k + 1) → ℝ) : Fin (2 * k) → ℝ :=
-  fun i ↦ x ⟨i.1, by omega⟩
+  fun i ↦ x ⟨i.val, by omega⟩
 
 @[simp]
 lemma initVec_apply (k : ℕ) (x : Fin (2 * k + 1) → ℝ) (i : Fin (2 * k)) :
-    initVec k x i = x ⟨i.1, by omega⟩ := rfl
+    initVec k x i = x ⟨i.val, by omega⟩ := rfl
 
 lemma measurable_initVec (k : ℕ) : Measurable (initVec k) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.1, by omega⟩ : Fin (2 * k + 1))
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.val, by omega⟩ : Fin (2 * k + 1))
 
 /-- Left half of length `k` of a vector of length `2 * k`. -/
 def leftVec (k : ℕ) (x : Fin (2 * k) → ℝ) : Fin k → ℝ :=
-  fun i ↦ x ⟨i.1, by omega⟩
+  fun i ↦ x ⟨i.val, by omega⟩
 
 @[simp]
 lemma leftVec_apply (k : ℕ) (x : Fin (2 * k) → ℝ) (i : Fin k) :
-    leftVec k x i = x ⟨i.1, by omega⟩ := rfl
+    leftVec k x i = x ⟨i.val, by omega⟩ := rfl
 
 lemma measurable_leftVec (k : ℕ) : Measurable (leftVec k) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.1, by omega⟩ : Fin (2 * k))
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.val, by omega⟩ : Fin (2 * k))
 
 /-- Right half of length `k` of a vector of length `2 * k`. -/
 def rightVec (k : ℕ) (x : Fin (2 * k) → ℝ) : Fin k → ℝ :=
-  fun i ↦ x ⟨k + i.1, by omega⟩
+  fun i ↦ x ⟨k + i.val, by omega⟩
 
 @[simp]
 lemma rightVec_apply (k : ℕ) (x : Fin (2 * k) → ℝ) (i : Fin k) :
-    rightVec k x i = x ⟨k + i.1, by omega⟩ := rfl
+    rightVec k x i = x ⟨k + i.val, by omega⟩ := rfl
 
 lemma measurable_rightVec (k : ℕ) : Measurable (rightVec k) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨k + i.1, by omega⟩ : Fin (2 * k))
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨k + i.val, by omega⟩ : Fin (2 * k))
 
 /-- Embed a permutation of `Fin (2 * k)` into `Equiv.Perm (Fin (2 * k + 1))` fixing the last
 coordinate `2 * k`. -/
 def embedLeft (k : ℕ) (σ : Equiv.Perm (Fin (2 * k))) : Equiv.Perm (Fin (2 * k + 1)) where
-  toFun i := if hi : i.1 < 2 * k then ⟨(σ ⟨i.1, hi⟩).1, by omega⟩ else i
-  invFun i := if hi : i.1 < 2 * k then ⟨(σ.symm ⟨i.1, hi⟩).1, by omega⟩ else i
+  toFun i := if hi : i.val < 2 * k then ⟨(σ ⟨i.val, hi⟩).val, by omega⟩ else i
+  invFun i := if hi : i.val < 2 * k then ⟨(σ.symm ⟨i.val, hi⟩).val, by omega⟩ else i
   left_inv i := by
-    by_cases hi : i.1 < 2 * k
-    · simp only [hi, dite_true, (σ ⟨i.1, hi⟩).isLt, Fin.eta, Equiv.symm_apply_apply]
+    by_cases hi : i.val < 2 * k
+    · simp only [hi, dite_true, (σ ⟨i.val, hi⟩).isLt, Fin.eta, Equiv.symm_apply_apply]
     · simp only [hi, dite_false]
   right_inv i := by
-    by_cases hi : i.1 < 2 * k
-    · simp only [hi, dite_true, (σ.symm ⟨i.1, hi⟩).isLt, Fin.eta, Equiv.apply_symm_apply]
+    by_cases hi : i.val < 2 * k
+    · simp only [hi, dite_true, (σ.symm ⟨i.val, hi⟩).isLt, Fin.eta, Equiv.apply_symm_apply]
     · simp only [hi, dite_false]
 
 lemma initVec_comp_embedLeft (k : ℕ) (x : Fin (2 * k + 1) → ℝ) (σ : Equiv.Perm (Fin (2 * k))) :
@@ -172,31 +172,33 @@ lemma initVec_comp_embedLeft (k : ℕ) (x : Fin (2 * k + 1) → ℝ) (σ : Equiv
 independently on the left and right halves. -/
 def embedLR (k : ℕ) (p : Equiv.Perm (Fin k) × Equiv.Perm (Fin k)) : Equiv.Perm (Fin (2 * k)) where
   toFun i :=
-    if hi : i.1 < k then ⟨(p.1 ⟨i.1, hi⟩).1, by omega⟩
-    else ⟨k + (p.2 ⟨i.1 - k, by omega⟩).1, by omega⟩
+    if hi : i.val < k then ⟨(p.1 ⟨i.val, hi⟩).val, by omega⟩
+    else ⟨k + (p.2 ⟨i.val - k, by omega⟩).val, by omega⟩
   invFun i :=
-    if hi : i.1 < k then ⟨(p.1.symm ⟨i.1, hi⟩).1, by omega⟩
-    else ⟨k + (p.2.symm ⟨i.1 - k, by omega⟩).1, by omega⟩
+    if hi : i.val < k then ⟨(p.1.symm ⟨i.val, hi⟩).val, by omega⟩
+    else ⟨k + (p.2.symm ⟨i.val - k, by omega⟩).val, by omega⟩
   left_inv i := by
-    by_cases hi : i.1 < k
-    · simp only [hi, dite_true, (p.1 ⟨i.1, hi⟩).isLt, Fin.eta, Equiv.symm_apply_apply]
-    · have hge : ¬ (k + (p.2 ⟨i.1 - k, by omega⟩).1 < k) := by omega
+    by_cases hi : i.val < k
+    · simp only [hi, dite_true, (p.1 ⟨i.val, hi⟩).isLt, Fin.eta, Equiv.symm_apply_apply]
+    · have hge : ¬ (k + (p.2 ⟨i.val - k, by omega⟩).val < k) := by omega
       simp only [hi, hge, dite_false]
       ext; dsimp only
-      have hsub : k + (p.2 ⟨i.1 - k, by omega⟩).1 - k = (p.2 ⟨i.1 - k, by omega⟩).1 := by omega
-      have hfin : (⟨k + (p.2 ⟨i.1 - k, by omega⟩).1 - k, by omega⟩ : Fin k) =
-          p.2 ⟨i.1 - k, by omega⟩ := Fin.ext hsub
+      have hsub : k + (p.2 ⟨i.val - k, by omega⟩).val - k = (p.2 ⟨i.val - k, by omega⟩).val := by
+          omega
+      have hfin : (⟨k + (p.2 ⟨i.val - k, by omega⟩).val - k, by omega⟩ : Fin k) =
+          p.2 ⟨i.val - k, by omega⟩ := Fin.ext hsub
       rw [hfin, Equiv.symm_apply_apply]; dsimp only; omega
   right_inv i := by
-    by_cases hi : i.1 < k
-    · simp only [hi, dite_true, (p.1.symm ⟨i.1, hi⟩).isLt, Fin.eta, Equiv.apply_symm_apply]
-    · have hge : ¬ (k + (p.2.symm ⟨i.1 - k, by omega⟩).1 < k) := by omega
+    by_cases hi : i.val < k
+    · simp only [hi, dite_true, (p.1.symm ⟨i.val, hi⟩).isLt, Fin.eta, Equiv.apply_symm_apply]
+    · have hge : ¬ (k + (p.2.symm ⟨i.val - k, by omega⟩).val < k) := by omega
       simp only [hi, hge, dite_false]
       ext; dsimp only
-      have hsub : k + (p.2.symm ⟨i.1 - k, by omega⟩).1 - k = (p.2.symm ⟨i.1 - k, by omega⟩).1 := by
+      have hsub : k + (p.2.symm ⟨i.val - k, by omega⟩).val - k =
+          (p.2.symm ⟨i.val - k, by omega⟩).val := by
         omega
-      have hfin : (⟨k + (p.2.symm ⟨i.1 - k, by omega⟩).1 - k, by omega⟩ : Fin k) =
-          p.2.symm ⟨i.1 - k, by omega⟩ := Fin.ext hsub
+      have hfin : (⟨k + (p.2.symm ⟨i.val - k, by omega⟩).val - k, by omega⟩ : Fin k) =
+          p.2.symm ⟨i.val - k, by omega⟩ := Fin.ext hsub
       rw [hfin, Equiv.apply_symm_apply]; dsimp only; omega
 
 lemma leftVec_comp_embedLR (k : ℕ) (x : Fin (2 * k) → ℝ)
@@ -209,45 +211,45 @@ lemma rightVec_comp_embedLR (k : ℕ) (x : Fin (2 * k) → ℝ)
     (p : Equiv.Perm (Fin k) × Equiv.Perm (Fin k)) :
     rightVec k (x ∘ embedLR k p) = rightVec k x ∘ p.2 := by
   ext i
-  have hnot : ¬ (k + i.1 < k) := by omega
+  have hnot : ¬ (k + i.val < k) := by omega
   simp only [rightVec, Function.comp_apply, embedLR, Equiv.coe_fn_mk, hnot, dite_false]
   congr 1
   ext; dsimp only
-  have hsub : k + i.1 - k = i.1 := by omega
-  have hfin : (⟨k + i.1 - k, by omega⟩ : Fin k) = i := Fin.ext hsub
+  have hsub : k + i.val - k = i.val := by omega
+  have hfin : (⟨k + i.val - k, by omega⟩ : Fin k) = i := Fin.ext hsub
   rw [hfin]
 
 /-- Underlying involution function of `swapPerm`. -/
 def swapPermFun (k : ℕ) (τ : Equiv.Perm (Fin k)) (b : Fin k → Bool)
     (i : Fin (2 * k)) : Fin (2 * k) :=
-  if hi : i.1 < k then
-    if b ⟨i.1, hi⟩ then i else ⟨k + (τ ⟨i.1, hi⟩).1, by omega⟩
+  if hi : i.val < k then
+    if b ⟨i.val, hi⟩ then i else ⟨k + (τ ⟨i.val, hi⟩).val, by omega⟩
   else
-    if b (τ.symm ⟨i.1 - k, by omega⟩) then i else ⟨(τ.symm ⟨i.1 - k, by omega⟩).1, by omega⟩
+    if b (τ.symm ⟨i.val - k, by omega⟩) then i else ⟨(τ.symm ⟨i.val - k, by omega⟩).val, by omega⟩
 
 lemma swapPermFun_invol (k : ℕ) (τ : Equiv.Perm (Fin k)) (b : Fin k → Bool)
     (i : Fin (2 * k)) :
     swapPermFun k τ b (swapPermFun k τ b i) = i := by
-  by_cases hi : i.1 < k
-  · by_cases hb : b ⟨i.1, hi⟩ = true
+  by_cases hi : i.val < k
+  · by_cases hb : b ⟨i.val, hi⟩ = true
     · simp [swapPermFun, hi, hb]
-    · have h1 : swapPermFun k τ b i = ⟨k + (τ ⟨i.1, hi⟩).1, by omega⟩ := by
+    · have h1 : swapPermFun k τ b i = ⟨k + (τ ⟨i.val, hi⟩).val, by omega⟩ := by
         simp [swapPermFun, hi, hb]
       rw [h1]
-      have hlt : (τ ⟨i.1, hi⟩).1 < k := (τ ⟨i.1, hi⟩).isLt
-      have hnot : ¬ (k + (τ ⟨i.1, hi⟩).1 < k) := by omega
-      have hfin : (⟨k + (τ ⟨i.1, hi⟩).1 - k, by omega⟩ : Fin k) = τ ⟨i.1, hi⟩ :=
+      have hlt : (τ ⟨i.val, hi⟩).val < k := (τ ⟨i.val, hi⟩).isLt
+      have hnot : ¬ (k + (τ ⟨i.val, hi⟩).val < k) := by omega
+      have hfin : (⟨k + (τ ⟨i.val, hi⟩).val - k, by omega⟩ : Fin k) = τ ⟨i.val, hi⟩ :=
         Fin.ext (by dsimp; omega)
       simp only [swapPermFun, hnot, dite_false, hfin, Equiv.symm_apply_apply, hb]
       exact Fin.ext rfl
-  · by_cases hb : b (τ.symm ⟨i.1 - k, by omega⟩) = true
+  · by_cases hb : b (τ.symm ⟨i.val - k, by omega⟩) = true
     · simp [swapPermFun, hi, hb]
-    · have h1 : swapPermFun k τ b i = ⟨(τ.symm ⟨i.1 - k, by omega⟩).1, by omega⟩ := by
+    · have h1 : swapPermFun k τ b i = ⟨(τ.symm ⟨i.val - k, by omega⟩).val, by omega⟩ := by
         simp [swapPermFun, hi, hb]
       rw [h1]
-      have hlt : (τ.symm ⟨i.1 - k, by omega⟩).1 < k := (τ.symm _).isLt
-      have hfin : (⟨(τ.symm ⟨i.1 - k, by omega⟩).1, hlt⟩ : Fin k) =
-          τ.symm ⟨i.1 - k, by omega⟩ := Fin.ext rfl
+      have hlt : (τ.symm ⟨i.val - k, by omega⟩).val < k := (τ.symm _).isLt
+      have hfin : (⟨(τ.symm ⟨i.val - k, by omega⟩).val, hlt⟩ : Fin k) =
+          τ.symm ⟨i.val - k, by omega⟩ := Fin.ext rfl
       simp only [swapPermFun, hlt, dite_true, hfin, hb, Equiv.apply_symm_apply]
       exact Fin.ext (by dsimp; omega)
 
@@ -262,17 +264,17 @@ lemma leftVec_sub_rightVec_swapPerm (k : ℕ) (τ : Equiv.Perm (Fin k)) (b : Fin
     (x : Fin (2 * k) → ℝ) (j : Fin k) :
     leftVec k (x ∘ swapPerm k τ b) j - rightVec k (x ∘ swapPerm k τ b) (τ j) =
       radSign (b j) * (leftVec k x j - rightVec k x (τ j)) := by
-  have hj : j.1 < k := j.isLt
-  have hτj : (τ j).1 < k := (τ j).isLt
-  have hnot : ¬ (k + (τ j).1 < k) := by omega
-  have hfin : (⟨k + (τ j).1 - k, by omega⟩ : Fin k) = τ j := Fin.ext (by dsimp; omega)
-  have hL : swapPerm k τ b ⟨j.1, by omega⟩ =
-      if b j then ⟨j.1, by omega⟩ else ⟨k + (τ j).1, by omega⟩ := by
-    change swapPermFun k τ b ⟨j.1, by omega⟩ = _
+  have hj : j.val < k := j.isLt
+  have hτj : (τ j).val < k := (τ j).isLt
+  have hnot : ¬ (k + (τ j).val < k) := by omega
+  have hfin : (⟨k + (τ j).val - k, by omega⟩ : Fin k) = τ j := Fin.ext (by dsimp; omega)
+  have hL : swapPerm k τ b ⟨j.val, by omega⟩ =
+      if b j then ⟨j.val, by omega⟩ else ⟨k + (τ j).val, by omega⟩ := by
+    change swapPermFun k τ b ⟨j.val, by omega⟩ = _
     simp only [swapPermFun, hj, dite_true, Fin.eta]
-  have hR : swapPerm k τ b ⟨k + (τ j).1, by omega⟩ =
-      if b j then ⟨k + (τ j).1, by omega⟩ else ⟨j.1, by omega⟩ := by
-    change swapPermFun k τ b ⟨k + (τ j).1, by omega⟩ = _
+  have hR : swapPerm k τ b ⟨k + (τ j).val, by omega⟩ =
+      if b j then ⟨k + (τ j).val, by omega⟩ else ⟨j.val, by omega⟩ := by
+    change swapPermFun k τ b ⟨k + (τ j).val, by omega⟩ = _
     simp only [swapPermFun, hnot, dite_false, hfin, Equiv.symm_apply_apply]
   simp only [leftVec_apply, rightVec_apply, Function.comp_apply, hL, hR]
   cases b j <;> simp [radSign_true, radSign_false]
@@ -671,26 +673,26 @@ private lemma sum_combineEven {k : ℕ} (hk : 1 ≤ k) (zL zR : Fin k → ℝ) (
     ∑ i : Fin (2 * k), combineEven k ((zL, zR), v) i = 0 := by
   have hk_ne : (k : ℝ) ≠ 0 := by positivity
   have hsplit : ∑ i : Fin (2 * k), combineEven k ((zL, zR), v) i =
-      (∑ j : Fin k, combineEven k ((zL, zR), v) ⟨j.1, by omega⟩) +
-      (∑ j : Fin k, combineEven k ((zL, zR), v) ⟨k + j.1, by omega⟩) := by
+      (∑ j : Fin k, combineEven k ((zL, zR), v) ⟨j.val, by omega⟩) +
+      (∑ j : Fin k, combineEven k ((zL, zR), v) ⟨k + j.val, by omega⟩) := by
     rw [← Equiv.sum_comp (finCongr (by omega : k + k = 2 * k)), Fin.sum_univ_add]
     congr 1
-  have hsumL : ∑ j : Fin k, combineEven k ((zL, zR), v) ⟨j.1, by omega⟩ =
+  have hsumL : ∑ j : Fin k, combineEven k ((zL, zR), v) ⟨j.val, by omega⟩ =
       (∑ j : Fin k, zL j) + v / 2 := by
     have hpt (j : Fin k) :
-        combineEven k ((zL, zR), v) ⟨j.1, by omega⟩ = zL j + ((2 * k : ℝ)⁻¹) * v :=
+        combineEven k ((zL, zR), v) ⟨j.val, by omega⟩ = zL j + ((2 * k : ℝ)⁻¹) * v :=
       combineEven_lt ((zL, zR), v) j.isLt
     simp_rw [hpt, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul]
     congr 1; field_simp [hk_ne]
-  have hsumR : ∑ j : Fin k, combineEven k ((zL, zR), v) ⟨k + j.1, by omega⟩ =
+  have hsumR : ∑ j : Fin k, combineEven k ((zL, zR), v) ⟨k + j.val, by omega⟩ =
       (∑ j : Fin k, zR j) - v / 2 := by
     have hpt (j : Fin k) :
-        combineEven k ((zL, zR), v) ⟨k + j.1, by omega⟩ = zR j - ((2 * k : ℝ)⁻¹) * v := by
-      have hj : j.1 < k := j.isLt
-      have hge : ¬ (k + j.1 < k) := by omega
-      have h1 := combineEven_ge ((zL, zR), v) (i := ⟨k + j.1, by omega⟩) hge
-      have hfin : (⟨k + j.1 - k, by omega⟩ : Fin k) = j := Fin.ext (by dsimp; omega)
+        combineEven k ((zL, zR), v) ⟨k + j.val, by omega⟩ = zR j - ((2 * k : ℝ)⁻¹) * v := by
+      have hj : j.val < k := j.isLt
+      have hge : ¬ (k + j.val < k) := by omega
+      have h1 := combineEven_ge ((zL, zR), v) (i := ⟨k + j.val, by omega⟩) hge
+      have hfin : (⟨k + j.val - k, by omega⟩ : Fin k) = j := Fin.ext (by dsimp; omega)
       simpa [hfin] using h1
     simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul]

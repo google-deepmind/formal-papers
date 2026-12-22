@@ -78,7 +78,7 @@ theorem ordSeg_succ_union (γ : Ordinal.{u}) (p : List Ordinal.{u}) :
     · exact Or.inr ⟨o, ho, rfl⟩
 
 theorem ordSeg_of_isSuccLimit {lam : Ordinal.{u}} (hLim : IsSuccLimit lam) :
-    ordSeg lam = ⋃ ξ : Set.Iio lam, ordSeg ξ.1 := by
+    ordSeg lam = ⋃ ξ : Set.Iio lam, ordSeg ξ.val := by
   ext z; simp only [ordSeg, Set.mem_ofPred_eq, Set.mem_iUnion]
   constructor
   · rintro ⟨ζ, hζ, rfl⟩
@@ -91,16 +91,16 @@ theorem ordSeg_of_isSuccLimit {lam : Ordinal.{u}} (hLim : IsSuccLimit lam) :
 theorem strictHullA_ordSeg_union_eq_iUnion {ρ lam : Ordinal.{u}} {A P : Set ZFSet.{u}}
     (hLim : IsSuccLimit lam) :
     StrictHullA ρ A (ordSeg lam ∪ P) =
-      ⋃ ξ : Set.Iio lam, StrictHullA ρ A (ordSeg ξ.1 ∪ P) := by
+      ⋃ ξ : Set.Iio lam, StrictHullA ρ A (ordSeg ξ.val ∪ P) := by
   let hNE : Nonempty (Set.Iio lam) := ⟨⟨0, hLim.bot_lt⟩⟩
-  have hU : ordSeg lam ∪ P = ⋃ ξ : Set.Iio lam, (ordSeg ξ.1 ∪ P) := by
+  have hU : ordSeg lam ∪ P = ⋃ ξ : Set.Iio lam, (ordSeg ξ.val ∪ P) := by
     rw [ordSeg_of_isSuccLimit hLim]
     ext z; simp only [Set.mem_union, Set.mem_iUnion]
     exact ⟨fun h ↦ h.elim (fun ⟨ξ, hξ⟩ ↦ ⟨ξ, Or.inl hξ⟩) (fun hP ↦ ⟨⟨0, hLim.bot_lt⟩, Or.inr hP⟩),
       fun ⟨ξ, h⟩ ↦ h.elim (fun hξ ↦ Or.inl ⟨ξ, hξ⟩) Or.inr⟩
   rw [hU]
   exact @strictHullA_iUnion_directed _ _ _ hNE _ fun a b ↦
-    ⟨⟨max a.1 b.1, show max a.1 b.1 < lam from max_lt a.2 b.2⟩,
+    ⟨⟨max a.val b.val, show max a.val b.val < lam from max_lt a.property b.property⟩,
       Set.union_subset_union_left _ (ordSeg_mono (le_max_left _ _)),
       Set.union_subset_union_left _ (ordSeg_mono (le_max_right _ _))⟩
 
@@ -204,11 +204,11 @@ theorem exists_list_strictHullA_ordSeg_union {ρ α : Ordinal.{u}} {A P : Set ZF
 /-- Recursive natural-number coding of `Delta0A n` formulas (for countability). -/
 def Delta0A.toNatCode : {n : ℕ} → Delta0A n → ℕ
   | _, .falsum => Nat.pair 0 0
-  | _, .eq i j => Nat.pair 1 (Nat.pair i.1 j.1)
-  | _, .mem i j => Nat.pair 2 (Nat.pair i.1 j.1)
-  | _, .pred i => Nat.pair 3 i.1
+  | _, .eq i j => Nat.pair 1 (Nat.pair i.val j.val)
+  | _, .mem i j => Nat.pair 2 (Nat.pair i.val j.val)
+  | _, .pred i => Nat.pair 3 i.val
   | _, .imp φ₁ φ₂ => Nat.pair 4 (Nat.pair φ₁.toNatCode φ₂.toNatCode)
-  | _, .bdAll b ψ => Nat.pair 5 (Nat.pair b.1 ψ.toNatCode)
+  | _, .bdAll b ψ => Nat.pair 5 (Nat.pair b.val ψ.toNatCode)
 
 theorem Delta0A.toNatCode_injective :
     ∀ {n : ℕ} {φ₁ φ₂ : Delta0A n}, φ₁.toNatCode = φ₂.toNatCode → φ₁ = φ₂
@@ -318,9 +318,9 @@ theorem natSeqClub_spec {α : Ordinal.{u}} (hωα : Ordinal.omega0 < α)
       obtain ⟨_, ⟨j, rfl⟩, hkj, hjβ⟩ := hLim.2 (f k) hk
       have hjk : k < j := hf.lt_iff_lt.mp hkj
       exact (hm.trans (hf.monotone (Nat.succ_le_of_lt hjk))).not_gt hjβ
-  · let idx : Set.range f → ℕ := fun x ↦ Classical.choose (Set.mem_range.mp x.2)
-    have hIdx : ∀ x : Set.range f, f (idx x) = x.1 := fun x ↦
-      Classical.choose_spec (Set.mem_range.mp x.2)
+  · let idx : Set.range f → ℕ := fun x ↦ Classical.choose (Set.mem_range.mp x.property)
+    have hIdx : ∀ x : Set.range f, f (idx x) = x.val := fun x ↦
+      Classical.choose_spec (Set.mem_range.mp x.property)
     let emb : ((· < · : Set.range f → Set.range f → Prop) ↪r
         (· < · : Set.Iio (Ordinal.omega0 : Ordinal.{u}) →
           Set.Iio (Ordinal.omega0 : Ordinal.{u}) → Prop)) :=
@@ -329,7 +329,7 @@ theorem natSeqClub_spec {α : Ordinal.{u}} (hωα : Ordinal.omega0 < α)
           have h1 : idx x = idx y := Nat.cast_injective (congrArg Subtype.val h)
           exact Subtype.ext (by rw [← hIdx x, ← hIdx y, h1])⟩,
         fun {x y} ↦ by
-          change ((idx x : ℕ) : Ordinal.{u}) < (idx y : ℕ) ↔ x.1 < y.1
+          change ((idx x : ℕ) : Ordinal.{u}) < (idx y : ℕ) ↔ x.val < y.val
           rw [Nat.cast_lt, ← hf.lt_iff_lt, hIdx x, hIdx y]⟩
     calc Ordinal.type (· < · : Set.range f → Set.range f → Prop)
       _ ≤ Ordinal.type (· < · : Set.Iio (Ordinal.omega0 : Ordinal.{u}) →
@@ -555,8 +555,8 @@ of `S` is attained at a least limit ordinal `lam < γ` with `∀ ξ < lam, f ξ 
 theorem mono_cont_image_club {f : Ordinal.{u} → Ordinal.{u}} {γ ρ : Ordinal.{u}}
     (hLt : ∀ ξ < γ, f ξ < ρ)
     (hMono : ∀ ξ₁ ξ₂, ξ₁ ≤ ξ₂ → ξ₂ < γ → f ξ₁ ≤ f ξ₂)
-    (hCont : ∀ lam < γ, IsSuccLimit lam → f lam = ⨆ ξ : Set.Iio lam, f ξ.1)
-    (hSup : (⨆ ξ : Set.Iio γ, f ξ.1) = ρ) :
+    (hCont : ∀ lam < γ, IsSuccLimit lam → f lam = ⨆ ξ : Set.Iio lam, f ξ.val)
+    (hSup : (⨆ ξ : Set.Iio γ, f ξ.val) = ρ) :
     let S : Set Ordinal.{u} := f '' Set.Iio γ
     S ⊆ Set.Iio ρ ∧
     (∀ μ < ρ, ∃ η ∈ S, μ ≤ η) ∧
@@ -571,7 +571,8 @@ theorem mono_cont_image_club {f : Ordinal.{u} → Ordinal.{u}} {γ ρ : Ordinal.
   have hUnb : ∀ μ < ρ, ∃ η ∈ S, μ ≤ η := by
     intro μ hμ
     by_contra hNo; push Not at hNo
-    have hLe : (⨆ ξ : Set.Iio γ, f ξ.1) ≤ μ := ciSup_le' fun ξ ↦ (hNo (f ξ.1) ⟨ξ.1, ξ.2, rfl⟩).le
+    have hLe : (⨆ ξ : Set.Iio γ, f ξ.val) ≤ μ :=
+        ciSup_le' fun ξ ↦ (hNo (f ξ.val) ⟨ξ.val, ξ.property, rfl⟩).le
     rw [hSup] at hLe
     exact hμ.not_ge hLe
   have hLimPt : ∀ β < ρ, IsLimitPoint S β →
@@ -606,7 +607,7 @@ theorem mono_cont_image_club {f : Ordinal.{u} → Ordinal.{u}} {γ ρ : Ordinal.
     have hflamEq : f lam = β := by
       refine le_antisymm ?_ hβle
       rw [hCont lam hlamγ hlamLim]
-      exact ciSup_le' fun ξ ↦ (hLtlam ξ.1 ξ.2).le
+      exact ciSup_le' fun ξ ↦ (hLtlam ξ.val ξ.property).le
     have hInter : S ∩ Set.Iio β = f '' Set.Iio lam := by
       ext y; simp only [Set.mem_inter_iff, Set.mem_Iio, Set.mem_image, S]
       constructor
@@ -618,19 +619,19 @@ theorem mono_cont_image_club {f : Ordinal.{u} → Ordinal.{u}} {γ ρ : Ordinal.
         exact ⟨⟨ξ, hξlam.trans hlamγ, rfl⟩, hLtlam ξ hξlam⟩
     exact ⟨lam, hlamγ, hlamLim, hLtlam, hflamEq, hInter⟩
   have hOtp : Ordinal.type (· < · : S → S → Prop) ≤ Ordinal.lift.{u + 1} γ := by
-    let g : S → Ordinal.{u} := fun x ↦ sInf {ξ : Ordinal.{u} | ξ < γ ∧ f ξ = x.1}
-    have hgSpec : ∀ x : S, g x < γ ∧ f (g x) = x.1 := fun x ↦
-      csInf_mem (s := {ξ : Ordinal.{u} | ξ < γ ∧ f ξ = x.1}) x.2
+    let g : S → Ordinal.{u} := fun x ↦ sInf {ξ : Ordinal.{u} | ξ < γ ∧ f ξ = x.val}
+    have hgSpec : ∀ x : S, g x < γ ∧ f (g x) = x.val := fun x ↦
+      csInf_mem (s := {ξ : Ordinal.{u} | ξ < γ ∧ f ξ = x.val}) x.property
     let emb : ((· < · : S → S → Prop) ↪r (· < · : Set.Iio γ → Set.Iio γ → Prop)) :=
       ⟨⟨fun x ↦ ⟨g x, (hgSpec x).1⟩, fun x y h ↦ Subtype.ext (by
           have h1 : g x = g y := congrArg Subtype.val h
           rw [← (hgSpec x).2, ← (hgSpec y).2, h1])⟩,
         fun {x y} ↦ by
-          change g x < g y ↔ x.1 < y.1
+          change g x < g y ↔ x.val < y.val
           constructor
           · intro hlt
             by_contra hge
-            have hle : y.1 ≤ x.1 := not_lt.mp hge
+            have hle : y.val ≤ x.val := not_lt.mp hge
             rcases hle.eq_or_lt with hEq | hylt
             · exact hlt.ne (congrArg g (Subtype.ext hEq.symm))
             · exact hylt.not_ge ((hgSpec x).2 ▸ (hgSpec y).2 ▸
@@ -734,15 +735,15 @@ theorem exists_isDropGen {β α : Ordinal.{u}} (hM : IsMultIndec α) (hβ : 0 < 
 noncomputable def dropGenList (β α : Ordinal.{u}) (j : ℕ) : List Ordinal.{u} := by
   classical
   exact if h : ∃ Q, IsDropGen β α j Q then
-    (WellFounded.min wf_lex_pairwise_gt {q | IsDropGen β α j q.1}
-      (let ⟨Q, hQ⟩ := h; ⟨⟨Q, hQ.1⟩, hQ⟩)).1
+    (WellFounded.min wf_lex_pairwise_gt {q | IsDropGen β α j q.val}
+      (let ⟨Q, hQ⟩ := h; ⟨⟨Q, hQ.1⟩, hQ⟩)).val
   else []
 
 theorem dropGenList_spec {β α : Ordinal.{u}} {j : ℕ} (h : ∃ Q, IsDropGen β α j Q) :
     IsDropGen β α j (dropGenList β α j) := by
   classical
   simp only [dropGenList, h, ↓reduceDIte]
-  exact WellFounded.min_mem wf_lex_pairwise_gt {q | IsDropGen β α j q.1}
+  exact WellFounded.min_mem wf_lex_pairwise_gt {q | IsDropGen β α j q.val}
     (let ⟨Q, hQ⟩ := h; ⟨⟨Q, hQ.1⟩, hQ⟩)
 
 theorem dropGenList_min {β α : Ordinal.{u}} {j : ℕ} (h : ∃ Q, IsDropGen β α j Q)
@@ -750,7 +751,7 @@ theorem dropGenList_min {β α : Ordinal.{u}} {j : ℕ} (h : ∃ Q, IsDropGen β
     ¬ List.Lex (· < ·) Q (dropGenList β α j) := by
   classical
   simp only [dropGenList, h, ↓reduceDIte]
-  exact fun hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {r | IsDropGen β α j r.1}
+  exact fun hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {r | IsDropGen β α j r.val}
     (x := ⟨Q, hQ.1⟩) hQ hlex
 
 /-- Exact reflection of `dropGenList` along the drop-stage embedding `π₀` from
@@ -955,13 +956,13 @@ theorem branch2BClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
     have hfMono : ∀ ξ₁ ξ₂, ξ₁ ≤ ξ₂ → ξ₂ < γ → f ξ₁ ≤ f ξ₂ := fun ξ₁ ξ₂ hle _ ↦
       hullSupOrd_mono (strictHullA_mono (Set.union_subset_union_left _ (ordSeg_mono hle)))
         ⟨α, fun _ hy ↦ hy.1⟩
-    have hfCont : ∀ lam ≤ γ, IsSuccLimit lam → f lam = ⨆ ξ : Set.Iio lam, f ξ.1 :=
+    have hfCont : ∀ lam ≤ γ, IsSuccLimit lam → f lam = ⨆ ξ : Set.Iio lam, f ξ.val :=
       fun lam _ hlamLim ↦ by
         let hNE : Nonempty (Set.Iio lam) := ⟨⟨0, hlamLim.bot_lt⟩⟩
         simp only [f]
         rw [strictHullA_ordSeg_union_eq_iUnion hlamLim]
         exact @hullSupOrd_iUnion (Set.Iio lam) hNE _ ⟨α, fun _ _ hy ↦ hy.1⟩
-    have hfSup : (⨆ ξ : Set.Iio γ, f ξ.1) = α := by
+    have hfSup : (⨆ ξ : Set.Iio γ, f ξ.val) = α := by
       rw [← hfCont γ le_rfl hγLim]
       exact peelOrd_mem_cofinal h0 k
     obtain ⟨hSub, hUnb, hLimPt, hOtpLe⟩ :=

@@ -36,6 +36,11 @@ finite-dimensional real inner product spaces.
   amplitudes ($N = \dim E_- + \dim E_+$), linear in the $C^{N+2}$ jet norm bound $A$.
 - `Microlocal.exists_splitQuadraticIntegral_bump_asymptotics`: smooth compactly supported bump
   witness with $f(0) = 1$ exhibiting exact non-vanishing $\lambda^{-N/2}$ leading decay.
+
+## References
+
+* Maxim N. Demchenko, *Asymptotic properties of solutions to the characteristic problem for the
+  ultrahyperbolic equation*, arXiv:2605.05839 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +182,7 @@ private lemma cpow_two_pi_div_I_sign {lam : ℝ} (hlam : 0 < lam) (s : ℝ) (d :
   have harg_si : ((-s : ℂ) * Complex.I).arg = -s * (Real.pi / 2) := by
     rcases hs with rfl | rfl <;> simp [arg_neg_I, arg_I]
   rw [hz, cpow_def_of_ne_zero hne, Complex.log, norm_mul, Complex.norm_of_nonneg hr.le,
-    hnorm_si, mul_one, arg_real_mul _ hr, harg_si]
+    hnorm_si, mul_one, arg_ofReal_mul hr _, harg_si]
   have hexp : ((Real.log r : ℂ) + ↑(-s * (Real.pi / 2)) * Complex.I) * ((d : ℂ) / 2) =
       (((Real.log r * ((d : ℝ) / 2) : ℝ) : ℂ) +
         (-s * Complex.I * ((Real.pi * (d : ℝ) / 4 : ℝ) : ℂ))) := by push_cast; ring

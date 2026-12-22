@@ -480,23 +480,24 @@ private lemma cos_ne_zero_of_abs_sub_lt {p x t : ℝ} (hp : 1 < p)
 /-- Order isomorphism `Icc (-1) 1 ≃o Icc (-(piP p / 2)) (piP p / 2)` given by `arcsinP p`. -/
 private def arcsinPOrderIso {p : ℝ} (hp : 1 < p) :
     Icc (-1 : ℝ) 1 ≃o Icc (-(piP p / 2)) (piP p / 2) where
-  toFun y := ⟨arcsinP p y.1, (bijOn_arcsinP hp).mapsTo y.2⟩
-  invFun u := ⟨Function.invFunOn (arcsinP p) (Icc (-1) 1) u.1,
-    Function.invFunOn_mem ((bijOn_arcsinP hp).surjOn u.2)⟩
+  toFun y := ⟨arcsinP p y.val, (bijOn_arcsinP hp).mapsTo y.property⟩
+  invFun u := ⟨Function.invFunOn (arcsinP p) (Icc (-1) 1) u.val,
+    Function.invFunOn_mem ((bijOn_arcsinP hp).surjOn u.property)⟩
   left_inv y := Subtype.ext <|
     (bijOn_arcsinP hp).injOn
-      (Function.invFunOn_mem ((bijOn_arcsinP hp).surjOn ((bijOn_arcsinP hp).mapsTo y.2)))
-      y.2 (Function.invFunOn_eq ((bijOn_arcsinP hp).surjOn ((bijOn_arcsinP hp).mapsTo y.2)))
-  right_inv u := Subtype.ext <| Function.invFunOn_eq ((bijOn_arcsinP hp).surjOn u.2)
+      (Function.invFunOn_mem ((bijOn_arcsinP hp).surjOn ((bijOn_arcsinP hp).mapsTo y.property)))
+      y.property (Function.invFunOn_eq ((bijOn_arcsinP hp).surjOn
+          ((bijOn_arcsinP hp).mapsTo y.property)))
+  right_inv u := Subtype.ext <| Function.invFunOn_eq ((bijOn_arcsinP hp).surjOn u.property)
   map_rel_iff' {y₁ y₂} := by
-    change arcsinP p y₁.1 ≤ arcsinP p y₂.1 ↔ y₁.1 ≤ y₂.1
-    exact (strictMonoOn_arcsinP hp).le_iff_le y₁.2 y₂.2
+    change arcsinP p y₁.val ≤ arcsinP p y₂.val ↔ y₁.val ≤ y₂.val
+    exact (strictMonoOn_arcsinP hp).le_iff_le y₁.property y₂.property
 
 /-- Continuity of the principal inverse of `arcsinP p` on `[-piP p / 2, piP p / 2]`. -/
 private lemma continuousOn_invFunOn_arcsinP {p : ℝ} (hp : 1 < p) :
     ContinuousOn (Function.invFunOn (arcsinP p) (Icc (-1) 1)) (Icc (-(piP p / 2)) (piP p / 2)) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp (arcsinPOrderIso hp).toHomeomorph.symm.continuous
+  exact continuous_subtypeVal.comp (arcsinPOrderIso hp).toHomeomorph.symm.continuous
 
 /-- Oddness of the principal inverse of `arcsinP p` on `[-piP p / 2, piP p / 2]`. -/
 private lemma invFunOn_arcsinP_neg {p u : ℝ} (hp : 1 < p)

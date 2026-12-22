@@ -77,7 +77,7 @@ private lemma gamma_three : Real.Gamma (3 : ℝ) = 2 := by
   rw [show (3 : ℝ) = (2 : ℕ) + 1 by norm_num, Real.Gamma_nat_eq_factorial]; norm_num
 
 private lemma Ioo_sub_unit (x : Icc (0 : ℝ) 1) : Ioo (0 : ℝ) (x : ℝ) ⊆ Ioo (0 : ℝ) 1 :=
-  fun _ hs ↦ ⟨hs.1, lt_of_lt_of_le hs.2 x.2.2⟩
+  fun _ hs ↦ ⟨hs.1, lt_of_lt_of_le hs.2 x.property.2⟩
 
 private lemma Ioo_inter_Iio {a b t : ℝ} (ht : t ∈ Ioo a b) : Ioo a b ∩ Iio t = Ioo a t :=
   Set.ext fun _ ↦ ⟨fun ⟨⟨h1, _⟩, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨h1, h2.trans ht.2⟩, h2⟩⟩
@@ -218,7 +218,7 @@ theorem integral_constLpCLM (c : ℝ) (x : Icc (0 : ℝ) 1) :
     ∫ s in Ioo (0 : ℝ) (x : ℝ), (constLpCLM c : ℝ → ℝ) s = c * (x : ℝ) := by
   rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ioo_sub_unit x)
     (constLpCLM_coeFn_ae c)), setIntegral_const, Measure.real, Real.volume_Ioo, sub_zero,
-    ENNReal.toReal_ofReal x.2.1, smul_eq_mul, mul_comm]
+    ENNReal.toReal_ofReal x.property.1, smul_eq_mul, mul_comm]
 
 /-- The identity function $t \mapsto t$ lies in $L^2((0, 1))$. -/
 theorem memLp_id_Ioo : MemLp (id : ℝ → ℝ) 2 (volume.restrict (Ioo (0 : ℝ) 1)) :=
@@ -240,7 +240,7 @@ theorem idLp_coeFn_ae :
 theorem integral_idLp (x : Icc (0 : ℝ) 1) :
     ∫ s in Ioo (0 : ℝ) (x : ℝ), (idLp : ℝ → ℝ) s = (x : ℝ) ^ 2 / 2 := by
   rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ioo_sub_unit x) idLp_coeFn_ae),
-    ← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le x.2.1]
+    ← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le x.property.1]
   simp [integral_id]
 
 /-- The singular power $t \mapsto t^{-\alpha} / \Gamma(1 - \alpha)$ lies in $L^2((0, 1))$
@@ -279,7 +279,7 @@ theorem integral_rpowNegLp {α : ℝ} (hαhalf : α < 1 / 2) (x : Icc (0 : ℝ) 
       (x : ℝ) ^ (1 - α) / Real.Gamma (2 - α) := by
   rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ioo_sub_unit x)
     (rpowNegLp_coeFn_ae α hαhalf)), integral_div, ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le x.2.1, integral_rpow (Or.inl (by linarith)),
+    ← intervalIntegral.integral_of_le x.property.1, integral_rpow (Or.inl (by linarith)),
     Real.zero_rpow (by linarith), sub_zero, div_div,
     show 2 - α = (1 - α) + 1 by ring, Real.Gamma_add_one (by linarith)]
   ring_nf
@@ -522,7 +522,7 @@ theorem integral_rlL2CLM_eq {β : ℝ} (hβ : 0 < β) (g : Lp ℝ 2 (volume.rest
       integral_lt_indicator_Ioo ht (F := fun q ↦ (q.1 - q.2) ^ (β - 1) * g₀ q.2),
       ← integral_const_mul]
     refine integral_congr_ae ((ae_restrict_of_ae_restrict_of_subset
-      (Ioo_sub_unit ⟨t, ht.1.le, ht.2.le.trans x.2.2⟩) hg₀_ae).mono fun s hs ↦ ?_)
+      (Ioo_sub_unit ⟨t, ht.1.le, ht.2.le.trans x.property.2⟩) hg₀_ae).mono fun s hs ↦ ?_)
     dsimp only; rw [hs, smul_eq_mul]; ring
   rw [hL, ← integral_prod _ hint_x, integral_prod_symm _ hint_x, riemannLiouvilleIntegral_def,
     ← integral_const_mul]
@@ -622,7 +622,7 @@ theorem riemannLiouvilleIntegral_volterra_eq {β : ℝ} (hβ : 0 < β) {f : ℝ 
       dsimp only
       rw [integral_mul_const, integral_sub_rpow_Ioo hβ hs.2.le, div_eq_inv_mul, mul_assoc]
       exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (norm_nonneg _)
-        (rpow_le_one_of_mem (by linarith [hs.2]) (by linarith [hs.1, x.2.2]) hβ))
+        (rpow_le_one_of_mem (by linarith [hs.2]) (by linarith [hs.1, x.property.2]) hβ))
         (inv_nonneg.mpr hβ.le)
   rw [riemannLiouvilleIntegral_def, riemannLiouvilleIntegral_def]
   have hL : ∫ τ in Ioo (0 : ℝ) (x : ℝ),
@@ -636,7 +636,7 @@ theorem riemannLiouvilleIntegral_volterra_eq {β : ℝ} (hβ : 0 < β) {f : ℝ 
         ← integral_lt_indicator_Ioo hτ (F := fun q ↦ ((x : ℝ) - q.1) ^ (β - 1) * g₀ q.2)]
     rw [hKτ, smul_eq_mul, div_eq_inv_mul, mul_assoc, integral_congr_ae
       (ae_restrict_of_ae_restrict_of_subset
-        (Ioo_sub_unit ⟨τ, hτ.1.le, hτ.2.le.trans x.2.2⟩) hg₀_ae)]
+        (Ioo_sub_unit ⟨τ, hτ.1.le, hτ.2.le.trans x.property.2⟩) hg₀_ae)]
   rw [hL, ← integral_prod _ hK_int, integral_prod_symm _ hK_int, ← integral_const_mul]
   refine integral_congr_ae ((ae_restrict_of_ae_restrict_of_subset (Ioo_sub_unit x) hg₀_ae).and
     (ae_restrict_mem measurableSet_Ioo) |>.mono fun s ⟨hs_eq, hs⟩ ↦ ?_)
@@ -987,7 +987,7 @@ theorem integral_mul_rlTime2DCLM_eq {β : ℝ} (hβ : 0 < β)
     rw [norm_mul, norm_mul, Real.norm_of_nonneg (div_nonneg
       (Real.rpow_nonneg (by linarith [hq2.2]) _) hG.le)]
     have hpow : ((t : ℝ) - q.2) ^ β ≤ 1 :=
-      rpow_le_one_of_mem (by linarith [hq2.2]) (by linarith [hq2.1, t.2.2]) hβ
+      rpow_le_one_of_mem (by linarith [hq2.2]) (by linarith [hq2.1, t.property.2]) hβ
     calc ‖w q.1‖ * (((t : ℝ) - q.2) ^ β / Real.Gamma (β + 1)) * ‖(m : ℝ × ℝ → ℝ) q‖
         ≤ max C 0 * (1 / Real.Gamma (β + 1)) * ‖(m : ℝ × ℝ → ℝ) q‖ :=
           mul_le_mul_of_nonneg_right (mul_le_mul
@@ -1010,8 +1010,8 @@ theorem integral_mul_rlTime2DCLM_eq {β : ℝ} (hβ : 0 < β)
     dsimp only at h1 h2 ⊢
     rw [h1, h2, riemannLiouvilleIntegral_def, riemannLiouvilleIntegral_def]
     exact integral_congr_ae ((ae_restrict_of_ae_restrict_of_subset
-      (Ioo_sub_unit ⟨τ, hτ.1.le, hτ.2.le.trans t.2.2⟩) hm_fib.coeFn_toLp.symm).mono fun _ h ↦ by
-        dsimp only at h ⊢; rw [h])
+      (Ioo_sub_unit ⟨τ, hτ.1.le, hτ.2.le.trans t.property.2⟩) hm_fib.coeFn_toLp.symm).mono
+        fun _ h ↦ by dsimp only at h ⊢; rw [h])
   rw [hL1, integral_rlL2CLM_eq hβ (hm_fib.toLp _) t, riemannLiouvilleIntegral_def,
     add_sub_cancel_right]
   exact integral_congr_ae ((ae_restrict_of_ae_restrict_of_subset (Ioo_sub_unit t)
@@ -1368,7 +1368,7 @@ instance instNontrivialBivDirichletZeroVelSubmodule32 :
       exact ⟨fun i ↦ by simp [hg_vel], by simp [hg_vel]⟩
   refine ⟨⟨tensorProd f g, hmem⟩, 0, fun heq ↦ ?_⟩
   have hval := congrArg (fun v : bivDirichletZeroVelSubmodule32 ↦
-    v.1 (⟨1 / 2, by norm_num⟩, ⟨1, right_mem_Icc.mpr zero_le_one⟩)) heq
+    v.val (⟨1 / 2, by norm_num⟩, ⟨1, right_mem_Icc.mpr zero_le_one⟩)) heq
   change (tensorProd f g) (⟨1 / 2, by norm_num⟩, ⟨1, right_mem_Icc.mpr zero_le_one⟩) =
     (0 : BivariateTaylorSobolevSpace 3 2) _ at hval
   rw [tensorProd_apply, ofContDiffOn_apply, ofContDiffOn_apply] at hval
@@ -1380,7 +1380,7 @@ instance instNontrivialBivDirichletZeroVelSubmodule32 :
 /-- Non-vacuity of `bivZeroVelSubmodule32`. -/
 instance instNontrivialBivZeroVelSubmodule32 : Nontrivial bivZeroVelSubmodule32 :=
   let ⟨u, v, huv⟩ := exists_pair_ne bivDirichletZeroVelSubmodule32
-  ⟨⟨u.1, u.2.2⟩, ⟨v.1, v.2.2⟩, fun h ↦
+  ⟨⟨u.val, u.property.2⟩, ⟨v.val, v.property.2⟩, fun h ↦
     huv (Subtype.ext (congrArg (Subtype.val : bivZeroVelSubmodule32 → _) h))⟩
 
 end ZeroVelSubmodule

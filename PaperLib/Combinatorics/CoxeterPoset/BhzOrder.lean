@@ -283,13 +283,13 @@ private lemma exists_list_map_subtype_val {J : Set B} {I : Set J} :
   | b :: σ, hσ => by
     obtain ⟨i, hiI, rfl⟩ := hσ b List.mem_cons_self
     obtain ⟨ω, hω, hmap⟩ :=
-      exists_list_map_subtype_val fun c hc ↦ hσ c (List.mem_cons_of_mem i.1 hc)
+      exists_list_map_subtype_val fun c hc ↦ hσ c (List.mem_cons_of_mem i.val hc)
     exact ⟨i :: ω, fun j hj ↦ (List.mem_cons.mp hj).elim (· ▸ hiI) (hω j), by simp [hmap]⟩
 
 /-- Standard parabolic subgroups of `cs.parabolicSystem J` agree with ambient parabolic
 subgroups. -/
 theorem parabolicSystem_mem_parabolic_iff (J : Set B) (I : Set J) (x : cs.parabolic J) :
-    x ∈ (cs.parabolicSystem J).parabolic I ↔ x.1 ∈ cs.parabolic (Subtype.val '' I) := by
+    x ∈ (cs.parabolicSystem J).parabolic I ↔ x.val ∈ cs.parabolic (Subtype.val '' I) := by
   rw [mem_parabolic_iff_exists_wordProd_eq, mem_parabolic_iff_exists_wordProd_eq]
   refine ⟨?_, ?_⟩
   · rintro ⟨ω, hω, rfl⟩
@@ -301,14 +301,15 @@ theorem parabolicSystem_mem_parabolic_iff (J : Set B) (I : Set J) (x : cs.parabo
 
 /-- Right descents in `cs.parabolicSystem J` agree with ambient right descents. -/
 @[simp] theorem parabolicSystem_isRightDescent_iff (J : Set B) (w : cs.parabolic J) (i : J) :
-    (cs.parabolicSystem J).IsRightDescent w i ↔ cs.IsRightDescent w.1 i.1 := by
+    (cs.parabolicSystem J).IsRightDescent w i ↔ cs.IsRightDescent w.val i.val := by
   rw [IsRightDescent, IsRightDescent, cs.parabolicSystem_length, cs.parabolicSystem_length,
     Subgroup.coe_mul, cs.parabolicSystem_simple]
 
 /-- Minimal coset representatives in `cs.parabolicSystem J` agree with ambient ones modulo
 `Subtype.val '' I`. -/
 theorem parabolicSystem_isMinimalCosetRep_iff (J : Set B) (I : Set J) (w : cs.parabolic J) :
-    (cs.parabolicSystem J).IsMinimalCosetRep I w ↔ cs.IsMinimalCosetRep (Subtype.val '' I) w.1 := by
+    (cs.parabolicSystem J).IsMinimalCosetRep I w ↔
+        cs.IsMinimalCosetRep (Subtype.val '' I) w.val := by
   rw [isMinimalCosetRep_iff, isMinimalCosetRep_iff]
   simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
     cs.parabolicSystem_isRightDescent_iff]
@@ -316,7 +317,7 @@ theorem parabolicSystem_isMinimalCosetRep_iff (J : Set B) (I : Set J) (w : cs.pa
 /-- The image of the parabolic support in `cs.parabolicSystem J` under `Subtype.val` equals the
 ambient parabolic support. -/
 @[simp] theorem parabolicSystem_support (J : Set B) (w : cs.parabolic J) :
-    Subtype.val '' (cs.parabolicSystem J).support w = cs.support w.1 := by
+    Subtype.val '' (cs.parabolicSystem J).support w = cs.support w.val := by
   obtain ⟨ω, hω, rfl⟩ := (cs.parabolicSystem J).exists_isReduced w
   have hred : cs.IsReduced (ω.map Subtype.val) := (cs.parabolicSystem_isReduced_iff J ω).mp hω
   rw [cs.parabolicSystem_wordProd, cs.support_eq_setOf_mem_of_isReduced hred,
@@ -325,14 +326,14 @@ ambient parabolic support. -/
 
 /-- The parabolic support in `cs.parabolicSystem J` is the preimage of `cs.support w.1`. -/
 theorem parabolicSystem_support_eq_preimage (J : Set B) (w : cs.parabolic J) :
-    (cs.parabolicSystem J).support w = Subtype.val ⁻¹' cs.support w.1 := by
+    (cs.parabolicSystem J).support w = Subtype.val ⁻¹' cs.support w.val := by
   rw [← cs.parabolicSystem_support J w, Set.preimage_image_eq _ Subtype.val_injective]
 
 /-- Minimal coset representatives in `cs.parabolicSystem J` coerce to ambient ones modulo
 `Subtype.val '' I`. -/
 @[simp] theorem parabolicSystem_minimalCosetRep (J : Set B) (I : Set J) (w : cs.parabolic J) :
     ((cs.parabolicSystem J).minimalCosetRep I w : W) =
-      cs.minimalCosetRep (Subtype.val '' I) w.1 :=
+      cs.minimalCosetRep (Subtype.val '' I) w.val :=
   cs.eq_minimalCosetRep_iff.mpr
     ⟨(cs.parabolicSystem_isMinimalCosetRep_iff J I _).mp
       ((cs.parabolicSystem J).isMinimalCosetRep_minimalCosetRep I w),
@@ -343,7 +344,7 @@ theorem parabolicSystem_support_eq_preimage (J : Set B) (w : cs.parabolic J) :
 `Subtype.val '' I`. -/
 @[simp] theorem parabolicSystem_rightParabolicPart (J : Set B) (I : Set J) (w : cs.parabolic J) :
     ((cs.parabolicSystem J).rightParabolicPart I w : W) =
-      cs.rightParabolicPart (Subtype.val '' I) w.1 := by
+      cs.rightParabolicPart (Subtype.val '' I) w.val := by
   rw [rightParabolicPart, rightParabolicPart, Subgroup.coe_mul, Subgroup.coe_inv,
     cs.parabolicSystem_minimalCosetRep]
 
@@ -459,7 +460,7 @@ theorem rightParabolicPart_bhzLE (J : Set B) (v : W) :
 
 /-- The BHZ order on `cs.parabolicSystem J` is the restriction of the ambient BHZ order. -/
 theorem bhzLE_parabolicSystem_iff {J : Set B} {u v : cs.parabolic J} :
-    (cs.parabolicSystem J).BhzLE u v ↔ cs.BhzLE u.1 v.1 := by
+    (cs.parabolicSystem J).BhzLE u v ↔ cs.BhzLE u.val v.val := by
   rw [BhzLE, BhzLE, Subtype.ext_iff, cs.parabolicSystem_rightParabolicPart,
     cs.parabolicSystem_support]
 
@@ -574,21 +575,21 @@ canonical bijection with the minimal coset representatives modulo `cs.support u`
 `v ↦ v^{S(u)}` and `w ↦ w * u`. -/
 noncomputable def bhzIciEquiv (u : W) :
     Set.Ici (BhzPoset.ofElem cs u) ≃ {w : W // cs.IsMinimalCosetRep (cs.support u) w} where
-  toFun v := ⟨cs.minimalCosetRep (cs.support u) v.1.elem,
-    cs.isMinimalCosetRep_minimalCosetRep (cs.support u) v.1.elem⟩
-  invFun w := ⟨BhzPoset.ofElem cs (w.1 * u), cs.bhzLE_mul_left_of_isMinimalCosetRep w.2⟩
-  left_inv v := Subtype.ext (BhzPoset.ext (BhzPoset.le_iff.mp v.2).minimalCosetRep_mul_eq)
+  toFun v := ⟨cs.minimalCosetRep (cs.support u) v.val.elem,
+    cs.isMinimalCosetRep_minimalCosetRep (cs.support u) v.val.elem⟩
+  invFun w := ⟨BhzPoset.ofElem cs (w.val * u), cs.bhzLE_mul_left_of_isMinimalCosetRep w.property⟩
+  left_inv v := Subtype.ext (BhzPoset.ext (BhzPoset.le_iff.mp v.property).minimalCosetRep_mul_eq)
   right_inv w := Subtype.ext
-    (cs.minimalCosetRep_mul_of_isMinimalCosetRep w.2 (cs.mem_parabolic_support u))
+    (cs.minimalCosetRep_mul_of_isMinimalCosetRep w.property (cs.mem_parabolic_support u))
 
 /-- Evaluation of `cs.bhzIciEquiv u` returns `v^{S(u)}`. -/
 @[simp] theorem bhzIciEquiv_apply (u : W) (v : Set.Ici (BhzPoset.ofElem cs u)) :
-    (cs.bhzIciEquiv u v : W) = cs.minimalCosetRep (cs.support u) v.1.elem := (rfl)
+    (cs.bhzIciEquiv u v : W) = cs.minimalCosetRep (cs.support u) v.val.elem := (rfl)
 
 /-- Evaluation of `(cs.bhzIciEquiv u).symm` multiplies on the right by `u`. -/
 @[simp] theorem bhzIciEquiv_symm_apply (u : W)
     (w : {w : W // cs.IsMinimalCosetRep (cs.support u) w}) :
-    ((cs.bhzIciEquiv u).symm w).1 = BhzPoset.ofElem cs (w.1 * u) := (rfl)
+    ((cs.bhzIciEquiv u).symm w).val = BhzPoset.ofElem cs (w.val * u) := (rfl)
 
 /-- **Fixed-support upper-ideal bijection.** Elements `v` with `cs.BhzLE u v` and `cs.support v = J`
 correspond bijectively to minimal coset representatives `w` modulo `cs.support u` with
@@ -596,26 +597,26 @@ correspond bijectively to minimal coset representatives `w` modulo `cs.support u
 noncomputable def bhzFixedSupportEquiv (u : W) (J : Set B) :
     {v : W // cs.BhzLE u v ∧ cs.support v = J} ≃
       {w : W // cs.IsMinimalCosetRep (cs.support u) w ∧ cs.support w ∪ cs.support u = J} where
-  toFun v := ⟨cs.minimalCosetRep (cs.support u) v.1,
-    cs.isMinimalCosetRep_minimalCosetRep (cs.support u) v.1, by
-      have h := cs.support_eq_union_minimalCosetRep_rightParabolicPart (cs.support u) v.1
-      rw [v.2.1] at h; exact h.symm.trans v.2.2⟩
-  invFun w := ⟨w.1 * u, cs.bhzLE_mul_left_of_isMinimalCosetRep w.2.1, by
+  toFun v := ⟨cs.minimalCosetRep (cs.support u) v.val,
+    cs.isMinimalCosetRep_minimalCosetRep (cs.support u) v.val, by
+      have h := cs.support_eq_union_minimalCosetRep_rightParabolicPart (cs.support u) v.val
+      rw [v.property.1] at h; exact h.symm.trans v.property.2⟩
+  invFun w := ⟨w.val * u, cs.bhzLE_mul_left_of_isMinimalCosetRep w.property.1, by
     rw [cs.support_mul_of_length_add
-      (cs.length_mul_of_isMinimalCosetRep w.2.1 (cs.mem_parabolic_support u)), w.2.2]⟩
-  left_inv v := Subtype.ext v.2.1.minimalCosetRep_mul_eq
+      (cs.length_mul_of_isMinimalCosetRep w.property.1 (cs.mem_parabolic_support u)), w.property.2]⟩
+  left_inv v := Subtype.ext v.property.1.minimalCosetRep_mul_eq
   right_inv w := Subtype.ext
-    (cs.minimalCosetRep_mul_of_isMinimalCosetRep w.2.1 (cs.mem_parabolic_support u))
+    (cs.minimalCosetRep_mul_of_isMinimalCosetRep w.property.1 (cs.mem_parabolic_support u))
 
 /-- Evaluation of `cs.bhzFixedSupportEquiv u J` returns `v^{S(u)}`. -/
 @[simp] theorem bhzFixedSupportEquiv_apply (u : W) (J : Set B)
     (v : {v : W // cs.BhzLE u v ∧ cs.support v = J}) :
-    (cs.bhzFixedSupportEquiv u J v : W) = cs.minimalCosetRep (cs.support u) v.1 := (rfl)
+    (cs.bhzFixedSupportEquiv u J v : W) = cs.minimalCosetRep (cs.support u) v.val := (rfl)
 
 /-- Evaluation of `(cs.bhzFixedSupportEquiv u J).symm` multiplies on the right by `u`. -/
 @[simp] theorem bhzFixedSupportEquiv_symm_apply (u : W) (J : Set B)
     (w : {w : W // cs.IsMinimalCosetRep (cs.support u) w ∧ cs.support w ∪ cs.support u = J}) :
-    ((cs.bhzFixedSupportEquiv u J).symm w : W) = w.1 * u := (rfl)
+    ((cs.bhzFixedSupportEquiv u J).symm w : W) = w.val * u := (rfl)
 
 end BundledBhz
 

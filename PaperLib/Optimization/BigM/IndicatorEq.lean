@@ -67,6 +67,12 @@ Reusable disjunctive and mixed-integer linear programming infrastructure over `â
   `Optimization.isMinOn_isNonDecrBinaryChain_comp_of_permInvariant`,
   `Optimization.isMinOn_isNonIncrBinaryChain_of_permInvariant`,
   `Optimization.isMinOn_isNonDecrBinaryChain_of_permInvariant`.
+
+## References
+
+* Tomasz Janus, Bogumil Ulanicki, Kegong Diao, *Optimal Scheduling of Variable Speed Pumps Using
+  Mixed Integer Linear Programming -- Towards An Automated Approach*, arXiv:2309.04715 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -50,6 +50,11 @@ letter of one yields the length-`(n - 1)` prefix of the other).
   Petyuk's Conjecture (2022) that `simplifiedDeBruijnGraph (Fin k) n` is not word-representable
   for all `n ≥ 4` and `k ≥ 3`, its exact equivalence with the ternary specialization `k = 3`, and
   conditional non-word-representability over any alphabet admitting an injection from `Fin 3`.
+
+## References
+
+* Sumin Huang, Sergey Kitaev, Artem Pyatkin, *An embedding technique in the study of
+  word-representabiliy of graphs*, arXiv:2312.10377 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

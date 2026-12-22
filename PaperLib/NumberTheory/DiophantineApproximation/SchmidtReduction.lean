@@ -167,13 +167,13 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
     {n : ℕ} (hn : 2 ≤ n)
     (Sfin : Finset (FinitePlace E))
     (L : AbsoluteValue E ℝ → Fin n → Dual E (Fin n → E))
-    (hLInf : ∀ v : InfinitePlace E, LinearIndependent E (L v.1))
-    (hLFin : ∀ v ∈ Sfin, LinearIndependent E (L v.1))
+    (hLInf : ∀ v : InfinitePlace E, LinearIndependent E (L v.val))
+    (hLFin : ∀ v ∈ Sfin, LinearIndependent E (L v.val))
     {ε : ℝ} (hε : 0 < ε)
     (hparam : ∀ (S₀ : Finset (FinitePlace E))
       (L₀ : AbsoluteValue E ℝ → Fin n → Dual E (Fin n → E)),
-      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.1)) →
-      (∀ v ∈ S₀, LinearIndependent E (L₀ v.1)) →
+      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.val)) →
+      (∀ v ∈ S₀, LinearIndependent E (L₀ v.val)) →
       ∀ (c : AbsoluteValue E ℝ → Fin n → ℝ),
       TauCeti.NumberField.approxWeight S₀ c < 0 →
       ∃ (Q₁ : ℝ) (T : Finset (Submodule E (Fin n → E))),
@@ -207,28 +207,28 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
     rw [hS₀_img]; exact hPID
   -- Replace `L` by coordinate forms on `S₀ \ Sfin`.
   let L₀ : AbsoluteValue E ℝ → Fin n → Dual E (Fin n → E) := fun v ↦
-    if v ∈ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.1) then fun i ↦ LinearMap.proj i else L v
-  have hL₀_inf (v : InfinitePlace E) : L₀ v.1 = L v.1 := by
-    have hnot : v.1 ∉ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.1) := by
+    if v ∈ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.val) then fun i ↦ LinearMap.proj i else L v
+  have hL₀_inf (v : InfinitePlace E) : L₀ v.val = L v.val := by
+    have hnot : v.val ∉ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.val) := by
       simp only [Finset.mem_image, not_exists, not_and]
       intro w _ hw
       exact InfinitePlace.not_isNonarchimedean v (hw ▸ w.add_le)
     dsimp only [L₀]; simp only [hnot, ↓reduceIte]
-  have hL₀_fin_mem {v : FinitePlace E} (hv : v ∈ Sfin) : L₀ v.1 = L v.1 := by
-    have hnot : v.1 ∉ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.1) := by
+  have hL₀_fin_mem {v : FinitePlace E} (hv : v ∈ Sfin) : L₀ v.val = L v.val := by
+    have hnot : v.val ∉ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.val) := by
       simp only [Finset.mem_image, Finset.mem_sdiff, not_exists, not_and]
       intro w hw hvw
       have heq : w = v := Subtype.ext hvw
       exact hw.2 (heq ▸ hv)
     dsimp only [L₀]; simp only [hnot, ↓reduceIte]
   have hL₀_fin_sdiff {v : FinitePlace E} (hv : v ∈ S₀) (hv' : v ∉ Sfin) :
-      L₀ v.1 = fun i ↦ LinearMap.proj i := by
-    have hmem : v.1 ∈ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.1) :=
+      L₀ v.val = fun i ↦ LinearMap.proj i := by
+    have hmem : v.val ∈ (S₀ \ Sfin).image (fun w : FinitePlace E ↦ w.val) :=
       Finset.mem_image.mpr ⟨v, Finset.mem_sdiff.mpr ⟨hv, hv'⟩, rfl⟩
     dsimp only [L₀]; simp only [hmem, ↓reduceIte]
-  have hL₀Inf : ∀ v : InfinitePlace E, LinearIndependent E (L₀ v.1) := fun v ↦ by
+  have hL₀Inf : ∀ v : InfinitePlace E, LinearIndependent E (L₀ v.val) := fun v ↦ by
     rw [hL₀_inf]; exact hLInf v
-  have hL₀Fin : ∀ v ∈ S₀, LinearIndependent E (L₀ v.1) := fun v hv ↦ by
+  have hL₀Fin : ∀ v ∈ S₀, LinearIndependent E (L₀ v.val) := fun v hv ↦ by
     by_cases hv' : v ∈ Sfin
     · rw [hL₀_fin_mem hv']; exact hLFin v hv'
     · rw [hL₀_fin_sdiff hv hv']; exact linearIndependent_proj
@@ -252,8 +252,8 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
   have hparam_c (c : {c // c ∈ Cgrid}) :
       ∃ (Q₁ : ℝ) (T : Finset (Submodule E (Fin n → E))),
         (∀ W ∈ T, W ≠ ⊤) ∧
-        ∀ Q : ℝ, Q₁ ≤ Q → ∃ W ∈ T, TauCeti.NumberField.approxSpan S₀ L₀ c.1 Q ≤ W :=
-    hparam S₀ L₀ hL₀Inf hL₀Fin c.1 ((hCgrid_wt c.1 c.2).trans_lt (by linarith))
+        ∀ Q : ℝ, Q₁ ≤ Q → ∃ W ∈ T, TauCeti.NumberField.approxSpan S₀ L₀ c.val Q ≤ W :=
+    hparam S₀ L₀ hL₀Inf hL₀Fin c.val ((hCgrid_wt c.val c.property).trans_lt (by linarith))
   choose Q₁ Tc hTc_prop hTc_cov using hparam_c
   set Qmax : ℝ := max Q₀ 1 + ∑ c ∈ Cgrid.attach, max (Q₁ c) 0
   have hsum_nn : 0 ≤ ∑ c ∈ Cgrid.attach, max (Q₁ c) 0 :=
@@ -269,10 +269,10 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
   -- (1) Kernels `ker (L₀ v.1 i)` at infinite places and `S₀`.
   let TkerInf : Finset (Submodule E (Fin n → E)) :=
     (Finset.univ.product Finset.univ).image fun p : InfinitePlace E × Fin n ↦
-      LinearMap.ker (L₀ p.1.1 p.2)
+      LinearMap.ker (L₀ p.1.val p.2)
   let TkerFin : Finset (Submodule E (Fin n → E)) :=
     (S₀.product Finset.univ).image fun p : FinitePlace E × Fin n ↦
-      LinearMap.ker (L₀ p.1.1 p.2)
+      LinearMap.ker (L₀ p.1.val p.2)
   -- (2) Lines spanned by projective points of height `≤ Qmax` (finite by Northcott).
   have hfin_low : {p : Projectivization E (Fin n → E) | p.mulHeight ≤ Qmax}.Finite :=
     Northcott.finite_le Qmax
@@ -288,11 +288,11 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
     rcases hW with ((hW | hW) | hW) | hW
     · obtain ⟨⟨v, i⟩, -, rfl⟩ := Finset.mem_image.mp hW
       intro htop
-      have h0 : L₀ v.1 i = 0 := LinearMap.ker_eq_top.mp htop
+      have h0 : L₀ v.val i = 0 := LinearMap.ker_eq_top.mp htop
       exact (hL₀Inf v).ne_zero i h0
     · obtain ⟨⟨v, i⟩, hvi, rfl⟩ := Finset.mem_image.mp hW
       intro htop
-      have h0 : L₀ v.1 i = 0 := LinearMap.ker_eq_top.mp htop
+      have h0 : L₀ v.val i = 0 := LinearMap.ker_eq_top.mp htop
       exact (hL₀Fin v (Finset.mem_product.mp hvi).1).ne_zero i h0
     · obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp hW
       intro htop
@@ -303,14 +303,14 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
       exact hTc_prop c W hWc
   · -- Every nonzero solution lies in one of the proper subspaces.
     intro x hx happrox
-    by_cases hkerInf : ∃ (v : InfinitePlace E) (i : Fin n), L₀ v.1 i x = 0
+    by_cases hkerInf : ∃ (v : InfinitePlace E) (i : Fin n), L₀ v.val i x = 0
     · obtain ⟨v, i, hvi⟩ := hkerInf
-      refine ⟨LinearMap.ker (L₀ v.1 i), ?_, hvi⟩
+      refine ⟨LinearMap.ker (L₀ v.val i), ?_, hvi⟩
       exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
         (Finset.mem_image.mpr ⟨(v, i), Finset.mem_univ _, rfl⟩)))
-    by_cases hkerFin : ∃ v ∈ S₀, ∃ i : Fin n, L₀ v.1 i x = 0
+    by_cases hkerFin : ∃ v ∈ S₀, ∃ i : Fin n, L₀ v.val i x = 0
     · obtain ⟨v, hv, i, hvi⟩ := hkerFin
-      refine ⟨LinearMap.ker (L₀ v.1 i), ?_, hvi⟩
+      refine ⟨LinearMap.ker (L₀ v.val i), ?_, hvi⟩
       exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
         (Finset.mem_image.mpr ⟨(v, i), Finset.mem_product.mpr ⟨hv, Finset.mem_univ _⟩, rfl⟩)))
     by_cases hH : Height.mulHeight x ≤ Qmax
@@ -330,10 +330,10 @@ private theorem schmidt_same_field_of_parametric {E : Type*} [Field E] [NumberFi
     set y : Fin n → E := a • x
     have hHy : Height.mulHeight y = Height.mulHeight x :=
       Height.mulHeight_smul_eq_mulHeight x ha0
-    have hL₀y_inf (v : InfinitePlace E) (i : Fin n) : L₀ v.1 i y ≠ 0 := by
+    have hL₀y_inf (v : InfinitePlace E) (i : Fin n) : L₀ v.val i y ≠ 0 := by
       simp only [y, map_smul, smul_eq_mul, ne_eq, mul_eq_zero, ha0, false_or]
       exact hkerInf v i
-    have hL₀y_fin (v : FinitePlace E) (hv : v ∈ S₀) (i : Fin n) : L₀ v.1 i y ≠ 0 := by
+    have hL₀y_fin (v : FinitePlace E) (hv : v ∈ S₀) (i : Fin n) : L₀ v.val i y ≠ 0 := by
       simp only [y, map_smul, smul_eq_mul, ne_eq, mul_eq_zero, ha0, false_or]
       exact hkerFin v hv i
     have happrox_y : approxProd Finset.univ S₀ id L₀ y ≤ Height.mulHeight y ^ (-(n : ℝ) - ε) := by
@@ -420,16 +420,16 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
     {n : ℕ} (hn : 2 ≤ n)
     (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
     (wM : AbsoluteValue K ℝ → AbsoluteValue M ℝ)
-    (hwM_inf : ∀ v ∈ Sinf, (wM v.1).LiesOver v.1)
-    (hwM_fin : ∀ v ∈ Sfin, (wM v.1).LiesOver v.1)
+    (hwM_inf : ∀ v ∈ Sinf, (wM v.val).LiesOver v.val)
+    (hwM_fin : ∀ v ∈ Sfin, (wM v.val).LiesOver v.val)
     (LM : AbsoluteValue K ℝ → Fin n → Dual M (Fin n → M))
-    (hLM_inf_li : ∀ v ∈ Sinf, LinearIndependent M (LM v.1))
-    (hLM_fin_li : ∀ v ∈ Sfin, LinearIndependent M (LM v.1))
+    (hLM_inf_li : ∀ v ∈ Sinf, LinearIndependent M (LM v.val))
+    (hLM_fin_li : ∀ v ∈ Sfin, LinearIndependent M (LM v.val))
     {ε : ℝ} (hε : 0 < ε)
     (hparamE : ∀ (S₀ : Finset (FinitePlace E))
       (L₀ : AbsoluteValue E ℝ → Fin n → Dual E (Fin n → E)),
-      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.1)) →
-      (∀ v ∈ S₀, LinearIndependent E (L₀ v.1)) →
+      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.val)) →
+      (∀ v ∈ S₀, LinearIndependent E (L₀ v.val)) →
       ∀ (c : AbsoluteValue E ℝ → Fin n → ℝ),
       TauCeti.NumberField.approxWeight S₀ c < 0 →
       ∃ (Q₁ : ℝ) (T : Finset (Submodule E (Fin n → E))),
@@ -443,11 +443,12 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
   classical
   -- Extend `wM v.1` to `E` for `v ∈ Sinf` and `v ∈ Sfin`.
   have hex_inf (v : {v : InfinitePlace K // v ∈ Sinf}) :
-      ∃ uE : InfinitePlace E, uE.LiesOver v.1 ∧ ∀ y : M, uE (algebraMap M E y) = wM v.1.1 y := by
-    have _ := hwM_inf v.1 v.2
-    obtain ⟨uM, huM_eq, huM_over⟩ := exists_infinitePlace_eq_of_liesOver v.1 (wM v.1.1)
+      ∃ uE : InfinitePlace E, uE.LiesOver v.val ∧
+          ∀ y : M, uE (algebraMap M E y) = wM v.val.val y := by
+    have _ := hwM_inf v.val v.property
+    obtain ⟨uM, huM_eq, huM_over⟩ := exists_infinitePlace_eq_of_liesOver v.val (wM v.val.val)
     obtain ⟨uE, huE_over⟩ := exists_infinitePlace_liesOver (E := E) uM
-    refine ⟨uE, InfinitePlace.LiesOver.trans uE uM v.1, fun y ↦ ?_⟩
+    refine ⟨uE, AbsoluteValue.LiesOver.trans v.val.val uM.val uE.val, fun y ↦ ?_⟩
     have h1 : uE (algebraMap M E y) = uM y := by
       have hcomap := InfinitePlace.LiesOver.comap_eq uE uM
       simpa [InfinitePlace.comap_apply] using congrArg (fun p : InfinitePlace M ↦ p y) hcomap
@@ -455,13 +456,13 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
     exact congrFun (congrArg DFunLike.coe huM_eq) y
   choose uInf huInf_over huInf_val using hex_inf
   have hex_fin (v : {v : FinitePlace K // v ∈ Sfin}) :
-      ∃ wE : AbsoluteValue E ℝ, wE.LiesOver (wM v.1.1) ∧ wE.LiesOver v.1.1 := by
-    have _ := hwM_fin v.1 v.2
-    obtain ⟨wE, hwE⟩ := FinitePlace.exists_liesOver_of_liesOver (E := E) v.1 (wM v.1.1)
+      ∃ wE : AbsoluteValue E ℝ, wE.LiesOver (wM v.val.val) ∧ wE.LiesOver v.val.val := by
+    have _ := hwM_fin v.val v.property
+    obtain ⟨wE, hwE⟩ := FinitePlace.exists_liesOver_of_liesOver (E := E) v.val (wM v.val.val)
     refine ⟨wE, hwE, ⟨AbsoluteValue.ext fun x ↦ ?_⟩⟩
-    change wE (algebraMap K E x) = v.1.1 x
-    rw [IsScalarTower.algebraMap_apply K M E, LiesOver.apply_algebraMap (wM v.1.1),
-      LiesOver.apply_algebraMap v.1.1]
+    change wE (algebraMap K E x) = v.val.val x
+    rw [IsScalarTower.algebraMap_apply K M E, LiesOver.apply_algebraMap (wM v.val.val),
+      LiesOver.apply_algebraMap v.val.val]
   choose wFin hwFin_M hwFin_K using hex_fin
   -- For each place `u` of `E` over `Sinf` or `Sfin`, pick a Galois conjugate and define `LE`.
   let SfinE : Finset (FinitePlace E) :=
@@ -479,48 +480,49 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
         u.LiesOver v ∧ σ • wFin ⟨v, hv⟩ = u.relativeAbsValue K := by
     obtain ⟨v, hv, huv⟩ := (hmem_SfinE u).mp hu
     have _ := hwFin_K ⟨v, hv⟩
-    have _ : (u.relativeAbsValue K).LiesOver v.1 := by
+    have _ : (u.relativeAbsValue K).LiesOver v.val := by
       refine ⟨AbsoluteValue.ext fun x ↦ ?_⟩
       exact FinitePlace.relativeAbsValue_algebraMap u v x
     obtain ⟨σ, hσ⟩ := exists_smul_eq_of_liesOver_finitePlace v (wFin ⟨v, hv⟩) (u.relativeAbsValue K)
     exact ⟨v, hv, σ, huv, hσ⟩
   let LE : AbsoluteValue E ℝ → Fin n → Dual E (Fin n → E) := fun abv i ↦
-    if h : ∃ u : InfinitePlace E, u.1 = abv ∧ u.comap (algebraMap K E) ∈ Sinf then
+    if h : ∃ u : InfinitePlace E, u.val = abv ∧ u.comap (algebraMap K E) ∈ Sinf then
       let u := h.choose
       let hu := h.choose_spec.2
       let σ := (hex_gal_inf u hu).choose
-      conjForm σ.symm (mapForm (algebraMap M E) (LM (u.comap (algebraMap K E)).1 i))
-    else if h' : ∃ u : FinitePlace E, u.1 = abv ∧ u ∈ SfinE then
+      conjForm σ.symm (mapForm (algebraMap M E) (LM (u.comap (algebraMap K E)).val i))
+    else if h' : ∃ u : FinitePlace E, u.val = abv ∧ u ∈ SfinE then
       let u := h'.choose
       let hu := h'.choose_spec.2
       let v := (hex_gal_fin u hu).choose
       let σ := (hex_gal_fin u hu).choose_spec.choose_spec.choose
-      conjForm σ.symm (mapForm (algebraMap M E) (LM v.1 i))
+      conjForm σ.symm (mapForm (algebraMap M E) (LM v.val i))
     else LinearMap.proj i
-  have hLE_inf_li (u : InfinitePlace E) : LinearIndependent E (LE u.1) := by
-    by_cases h : ∃ u' : InfinitePlace E, u'.1 = u.1 ∧ u'.comap (algebraMap K E) ∈ Sinf
-    · have heq : LE u.1 = fun i ↦ conjForm (hex_gal_inf h.choose h.choose_spec.2).choose.symm
-          (mapForm (algebraMap M E) (LM (h.choose.comap (algebraMap K E)).1 i)) := by
+  have hLE_inf_li (u : InfinitePlace E) : LinearIndependent E (LE u.val) := by
+    by_cases h : ∃ u' : InfinitePlace E, u'.val = u.val ∧ u'.comap (algebraMap K E) ∈ Sinf
+    · have heq : LE u.val = fun i ↦ conjForm (hex_gal_inf h.choose h.choose_spec.2).choose.symm
+          (mapForm (algebraMap M E) (LM (h.choose.comap (algebraMap K E)).val i)) := by
         ext i z; simp [LE, h]
       rw [heq]
       exact linearIndependent_conjForm _ (linearIndependent_mapForm _
         (hLM_inf_li _ h.choose_spec.2))
-    · have hnot : ¬ ∃ u' : FinitePlace E, u'.1 = u.1 ∧ u' ∈ SfinE := by
+    · have hnot : ¬ ∃ u' : FinitePlace E, u'.val = u.val ∧ u' ∈ SfinE := by
         rintro ⟨u', hu', _⟩
         exact InfinitePlace.not_isNonarchimedean u (hu' ▸ u'.add_le)
-      have heq : LE u.1 = fun i ↦ LinearMap.proj i := by
-        ext i z; simp [LE, h, hnot]
+      have heq : LE u.val = fun i ↦ LinearMap.proj i := by
+        ext i z; simp [LE, h]
       rw [heq]
       exact linearIndependent_proj
-  have hLE_fin_li (u : FinitePlace E) (hu : u ∈ SfinE) : LinearIndependent E (LE u.1) := by
-    have hnot : ¬ ∃ u' : InfinitePlace E, u'.1 = u.1 ∧ u'.comap (algebraMap K E) ∈ Sinf := by
+  have hLE_fin_li (u : FinitePlace E) (hu : u ∈ SfinE) : LinearIndependent E (LE u.val) := by
+    have hnot : ¬ ∃ u' : InfinitePlace E, u'.val = u.val ∧ u'.comap (algebraMap K E) ∈ Sinf := by
       rintro ⟨u', hu', _⟩
       exact InfinitePlace.not_isNonarchimedean u' (hu' ▸ u.add_le)
-    have h' : ∃ u' : FinitePlace E, u'.1 = u.1 ∧ u' ∈ SfinE := ⟨u, rfl, hu⟩
-    have heq : LE u.1 = fun i ↦
+    have h' : ∃ u' : FinitePlace E, u'.val = u.val ∧ u' ∈ SfinE := ⟨u, rfl, hu⟩
+    have heq : LE u.val = fun i ↦
         conjForm (hex_gal_fin h'.choose h'.choose_spec.2).choose_spec.choose_spec.choose.symm
-          (mapForm (algebraMap M E) (LM (hex_gal_fin h'.choose h'.choose_spec.2).choose.1 i)) := by
-      ext i z; simp [LE, hnot, h']
+          (mapForm (algebraMap M E) (LM
+              (hex_gal_fin h'.choose h'.choose_spec.2).choose.val i)) := by
+      ext i z; simp [LE, h']
     rw [heq]
     exact linearIndependent_conjForm _ (linearIndependent_mapForm _
       (hLM_fin_li _ (hex_gal_fin h'.choose h'.choose_spec.2).choose_spec.choose))
@@ -531,46 +533,48 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
     let xE : Fin n → E := algebraMap K E ∘ x
     have hinf_prod :
         ∏ u : InfinitePlace E,
-          (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) ^ u.mult ≤
+          (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) ^ u.mult ≤
         (∏ v ∈ Sinf,
-          (∏ i : Fin n, wM v.1 (LM v.1 i fun j ↦ algebraMap K M (x j)) / ⨆ j, v (x j)) ^ v.mult) ^
+          (∏ i : Fin n, wM v.val (LM v.val i fun j ↦ algebraMap K M (x j)) / ⨆ j, v
+              (x j)) ^ v.mult) ^
             Module.finrank K E := by
       let SinfE : Finset (InfinitePlace E) :=
         Finset.univ.filter fun u : InfinitePlace E ↦ u.comap (algebraMap K E) ∈ Sinf
       have hcompl_le : ∏ u ∈ SinfEᶜ,
-          (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) ^ u.mult ≤ 1 := by
+          (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) ^ u.mult ≤ 1 := by
         refine Finset.prod_le_one₀
-          (fun u _ ↦ pow_nonneg (prod_div_iSup_nonneg u.1 u.1 (LE u.1) xE) _) fun u hu ↦ ?_
+          (fun u _ ↦ pow_nonneg (prod_div_iSup_nonneg u.val u.val (LE u.val) xE) _) fun u hu ↦ ?_
         have hu_not : u.comap (algebraMap K E) ∉ Sinf := by simpa [SinfE] using hu
-        have hnot1 : ¬ ∃ u' : InfinitePlace E, u'.1 = u.1 ∧ u'.comap (algebraMap K E) ∈ Sinf := by
+        have hnot1 : ¬ ∃ u' : InfinitePlace E, u'.val = u.val ∧
+            u'.comap (algebraMap K E) ∈ Sinf := by
           rintro ⟨u', hu', hmem⟩
           have heq : u' = u := Subtype.ext hu'
           exact hu_not (heq ▸ hmem)
-        have hnot2 : ¬ ∃ u' : FinitePlace E, u'.1 = u.1 ∧ u' ∈ SfinE := by
+        have hnot2 : ¬ ∃ u' : FinitePlace E, u'.val = u.val ∧ u' ∈ SfinE := by
           rintro ⟨u', hu', _⟩
           exact InfinitePlace.not_isNonarchimedean u (hu' ▸ u'.add_le)
-        have hproj : ∀ i, LE u.1 i = LinearMap.proj i := fun i ↦ by simp [LE, hnot1, hnot2]
-        refine pow_le_one₀ (prod_div_iSup_nonneg u.1 u.1 (LE u.1) xE) ?_
+        have hproj : ∀ i, LE u.val i = LinearMap.proj i := fun i ↦ by simp [LE, hnot1]
+        refine pow_le_one₀ (prod_div_iSup_nonneg u.val u.val (LE u.val) xE) ?_
         simp_rw [hproj]
-        have _ : u.1.LiesOver u.1 := ⟨rfl⟩
-        exact prod_proj_div_iSup_le_one (v := u.1) (w := u.1) xE
+        have _ : u.val.LiesOver u.val := ⟨rfl⟩
+        exact prod_proj_div_iSup_le_one (v := u.val) (w := u.val) xE
       have hsplit :
-          ∏ u : InfinitePlace E, (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) ^ u.mult =
-          (∏ u ∈ SinfE, (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) ^ u.mult) *
-          (∏ u ∈ SinfEᶜ, (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) ^ u.mult) :=
+          ∏ u : InfinitePlace E, (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) ^ u.mult =
+          (∏ u ∈ SinfE, (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) ^ u.mult) *
+          (∏ u ∈ SinfEᶜ, (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) ^ u.mult) :=
         (Finset.prod_mul_prod_compl SinfE _).symm
       rw [hsplit]
       refine (mul_le_of_le_one_right
-        (Finset.prod_nonneg fun u _ ↦ pow_nonneg (prod_div_iSup_nonneg u.1 u.1 (LE u.1) xE) _)
+        (Finset.prod_nonneg fun u _ ↦ pow_nonneg (prod_div_iSup_nonneg u.val u.val (LE u.val) xE) _)
         hcompl_le).trans_eq ?_
       have hlocal (u : InfinitePlace E) (hu : u ∈ SinfE) :
-          (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) =
+          (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) =
           ∏ i : Fin n,
-            wM (u.comap (algebraMap K E)).1
-              (LM (u.comap (algebraMap K E)).1 i fun j ↦ algebraMap K M (x j)) /
+            wM (u.comap (algebraMap K E)).val
+              (LM (u.comap (algebraMap K E)).val i fun j ↦ algebraMap K M (x j)) /
               ⨆ j, (u.comap (algebraMap K E)) (x j) := by
         have hv : u.comap (algebraMap K E) ∈ Sinf := (Finset.mem_filter.mp hu).2
-        have hex : ∃ u' : InfinitePlace E, u'.1 = u.1 ∧ u'.comap (algebraMap K E) ∈ Sinf :=
+        have hex : ∃ u' : InfinitePlace E, u'.val = u.val ∧ u'.comap (algebraMap K E) ∈ Sinf :=
           ⟨u, rfl, hv⟩
         have hu_eq : hex.choose = u := Subtype.ext hex.choose_spec.1
         refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -578,26 +582,26 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
         · set σ := (hex_gal_inf hex.choose hex.choose_spec.2).choose
           have hσ : σ • uInf ⟨hex.choose.comap (algebraMap K E), hex.choose_spec.2⟩ = hex.choose :=
             (hex_gal_inf hex.choose hex.choose_spec.2).choose_spec
-          have hLE_eq : LE u.1 i =
+          have hLE_eq : LE u.val i =
               conjForm σ.symm
-                (mapForm (algebraMap M E) (LM (hex.choose.comap (algebraMap K E)).1 i)) := by
+                (mapForm (algebraMap M E) (LM (hex.choose.comap (algebraMap K E)).val i)) := by
             simp only [LE, hex, ↓reduceDIte]; rfl
           rw [hLE_eq]
           have hσ_val : ∀ z : E, hex.choose z =
               uInf ⟨hex.choose.comap (algebraMap K E), hex.choose_spec.2⟩ (σ⁻¹ z) := fun z ↦ by
             conv_lhs => rw [← hσ]
             exact InfinitePlace.smul_apply _ _ _
-          have hu_val : ∀ z : E, u.1 z = hex.choose z := fun z ↦ congrArg (fun p ↦ p z) hu_eq.symm
+          have hu_val : ∀ z : E, u.val z = hex.choose z := fun z ↦ congrArg (fun p ↦ p z) hu_eq.symm
           rw [hu_val, hσ_val]
           change uInf ⟨hex.choose.comap (algebraMap K E), hex.choose_spec.2⟩
             (σ⁻¹ (conjForm σ.symm
-              (mapForm (algebraMap M E) (LM (hex.choose.comap (algebraMap K E)).1 i))
+              (mapForm (algebraMap M E) (LM (hex.choose.comap (algebraMap K E)).val i))
               (fun j ↦ algebraMap K E (x j)))) = _
           rw [conjForm_apply_algebraMap, AlgEquiv.symm_symm, AlgEquiv.aut_inv,
             AlgEquiv.symm_apply_apply]
-          have hmap : mapForm (algebraMap M E) (LM (hex.choose.comap (algebraMap K E)).1 i)
+          have hmap : mapForm (algebraMap M E) (LM (hex.choose.comap (algebraMap K E)).val i)
               (fun j ↦ algebraMap K E (x j)) =
-              algebraMap M E (LM (hex.choose.comap (algebraMap K E)).1 i
+              algebraMap M E (LM (hex.choose.comap (algebraMap K E)).val i
                 (fun j ↦ algebraMap K M (x j))) := by
             have hxM : (fun j ↦ algebraMap K E (x j)) =
                 fun j ↦ algebraMap M E (algebraMap K M (x j)) := by
@@ -623,9 +627,9 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
         have hu_mem : u ∈ SinfE := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv' ▸ hv⟩
         rw [hlocal u hu_mem, hv']
     have hfin_prod :
-        ∏ u ∈ SfinE, (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) =
+        ∏ u ∈ SfinE, (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) =
         (∏ v ∈ Sfin,
-          ∏ i : Fin n, wM v.1 (LM v.1 i fun j ↦ algebraMap K M (x j)) / ⨆ j, v (x j)) ^
+          ∏ i : Fin n, wM v.val (LM v.val i fun j ↦ algebraMap K M (x j)) / ⨆ j, v (x j)) ^
             Module.finrank K E := by
       have huniq {u : FinitePlace E} {v₁ v₂ : FinitePlace K}
           [u.LiesOver v₁] [u.LiesOver v₂] : v₁ = v₂ := by
@@ -637,14 +641,15 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
         have heq : v₁ y ^ u.localDegree K = v₂ y ^ u.localDegree K := h1.symm.trans h2
         exact (pow_left_inj₀ (apply_nonneg _ _) (apply_nonneg _ _) hd.ne').mp heq
       have hlocal (u : FinitePlace E) (v : FinitePlace K) (hv : v ∈ Sfin) [u.LiesOver v] :
-          (∏ i : Fin n, u.1 (LE u.1 i xE) / ⨆ j, u (xE j)) =
-          (∏ i : Fin n, wM v.1 (LM v.1 i fun j ↦ algebraMap K M (x j)) / ⨆ j, v (x j)) ^
+          (∏ i : Fin n, u.val (LE u.val i xE) / ⨆ j, u (xE j)) =
+          (∏ i : Fin n, wM v.val (LM v.val i fun j ↦ algebraMap K M (x j)) / ⨆ j, v (x j)) ^
             u.localDegree K := by
         have huS : u ∈ SfinE := (hmem_SfinE u).mpr ⟨v, hv, inferInstance⟩
-        have hnot : ¬ ∃ u' : InfinitePlace E, u'.1 = u.1 ∧ u'.comap (algebraMap K E) ∈ Sinf := by
+        have hnot : ¬ ∃ u' : InfinitePlace E, u'.val = u.val ∧
+            u'.comap (algebraMap K E) ∈ Sinf := by
           rintro ⟨u', hu', _⟩
           exact InfinitePlace.not_isNonarchimedean u' (hu' ▸ u.add_le)
-        have h' : ∃ u' : FinitePlace E, u'.1 = u.1 ∧ u' ∈ SfinE := ⟨u, rfl, huS⟩
+        have h' : ∃ u' : FinitePlace E, u'.val = u.val ∧ u' ∈ SfinE := ⟨u, rfl, huS⟩
         have hu_eq : h'.choose = u := Subtype.ext h'.choose_spec.1
         set v0 := (hex_gal_fin h'.choose h'.choose_spec.2).choose
         have hv0 : v0 ∈ Sfin := (hex_gal_fin h'.choose h'.choose_spec.2).choose_spec.choose
@@ -658,24 +663,24 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
           ciSup_finitePlace_algebraMap (by omega : 0 < n) v u x
         rw [div_pow, hden]
         congr 1
-        have hLE_eq : LE u.1 i = conjForm σ.symm (mapForm (algebraMap M E) (LM v0.1 i)) := by
-          simp [LE, hnot, h', v0, σ]
+        have hLE_eq : LE u.val i = conjForm σ.symm (mapForm (algebraMap M E) (LM v0.val i)) := by
+          simp [LE, h', v0, σ]
         rw [hLE_eq]
-        change u (conjForm σ.symm (mapForm (algebraMap M E) (LM v0.1 i))
+        change u (conjForm σ.symm (mapForm (algebraMap M E) (LM v0.val i))
           (fun j ↦ algebraMap K E (x j))) = _
         rw [← FinitePlace.relativeAbsValue_pow_localDegree (K := K) u]
         congr 1
         rw [conjForm_apply_algebraMap, AlgEquiv.symm_symm, ← hu_eq, ← hspec.2,
-          AbsoluteValue.smul_apply, AlgEquiv.symm_apply_apply]
-        have hmap : mapForm (algebraMap M E) (LM v0.1 i) (fun j ↦ algebraMap K E (x j)) =
-            algebraMap M E (LM v0.1 i (fun j ↦ algebraMap K M (x j))) := by
+          AbsoluteValue.smul_apply, ← AlgEquiv.smul_def, inv_smul_smul]
+        have hmap : mapForm (algebraMap M E) (LM v0.val i) (fun j ↦ algebraMap K E (x j)) =
+            algebraMap M E (LM v0.val i (fun j ↦ algebraMap K M (x j))) := by
           have hxM : (fun j ↦ algebraMap K E (x j)) =
               fun j ↦ algebraMap M E (algebraMap K M (x j)) := by
             ext j; exact IsScalarTower.algebraMap_apply K M E (x j)
           rw [hxM, mapForm_apply_comp]
         rw [hmap]
         have _ := hwFin_M ⟨v0, hv0⟩
-        rw [LiesOver.apply_algebraMap (wM v0.1), hv0_eq]
+        rw [LiesOver.apply_algebraMap (wM v0.val), hv0_eq]
       have hdisj : (Sfin : Set (FinitePlace K)).PairwiseDisjoint
           fun v ↦ (FinitePlace.finite_placesOver (F := E) v).toFinset := by
         intro v₁ _ v₂ _ hne
@@ -701,7 +706,8 @@ private theorem schmidt_fin_of_galois {K M E : Type*} [Field K] [NumberField K]
     simp only [approxProd_def, id_eq, Algebra.algebraMap_self, RingHom.id_apply, mul_pow]
     rw [hfin_prod]
     exact mul_le_mul_of_nonneg_right hinf_prod
-      (pow_nonneg (Finset.prod_nonneg fun v _ ↦ prod_div_iSup_nonneg v.1 (wM v.1) (LM v.1) x) _)
+      (pow_nonneg (Finset.prod_nonneg fun v _ ↦ prod_div_iSup_nonneg v.val (wM v.val)
+          (LM v.val) x) _)
   -- Invoke `schmidt_same_field_of_parametric` on `E` and pull back subspaces to `K`.
   obtain ⟨TE, hTE_prop, hTE_cov⟩ :=
     schmidt_same_field_of_parametric hn SfinE LE hLE_inf_li hLE_fin_li hε hparamE
@@ -738,17 +744,17 @@ private theorem schmidt_fin_of_parametric.{uK, uF} {K : Type uK} {F : Type uF}
     {n : ℕ} (hn : 2 ≤ n)
     (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ)
-    (hwInf : ∀ v ∈ Sinf, (w v.1).LiesOver v.1)
-    (hwFin : ∀ v ∈ Sfin, (w v.1).LiesOver v.1)
+    (hwInf : ∀ v ∈ Sinf, (w v.val).LiesOver v.val)
+    (hwFin : ∀ v ∈ Sfin, (w v.val).LiesOver v.val)
     (L : AbsoluteValue K ℝ → Fin n → Dual F (Fin n → F))
-    (hLInf : ∀ v ∈ Sinf, LinearIndependent F (L v.1))
-    (hLFin : ∀ v ∈ Sfin, LinearIndependent F (L v.1))
+    (hLInf : ∀ v ∈ Sinf, LinearIndependent F (L v.val))
+    (hLFin : ∀ v ∈ Sfin, LinearIndependent F (L v.val))
     {ε : ℝ} (hε : 0 < ε)
     (hparam : ∀ (E : Type uF) [Field E] [NumberField E]
       (S₀ : Finset (FinitePlace E))
       (L₀ : AbsoluteValue E ℝ → Fin n → Dual E (Fin n → E)),
-      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.1)) →
-      (∀ v ∈ S₀, LinearIndependent E (L₀ v.1)) →
+      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.val)) →
+      (∀ v ∈ S₀, LinearIndependent E (L₀ v.val)) →
       ∀ (c : AbsoluteValue E ℝ → Fin n → ℝ),
       TauCeti.NumberField.approxWeight S₀ c < 0 →
       ∃ (Q₁ : ℝ) (T : Finset (Submodule E (Fin n → E))),
@@ -763,10 +769,10 @@ private theorem schmidt_fin_of_parametric.{uK, uF} {K : Type uK} {F : Type uF}
   -- Step 1: Adjoin all matrix entries of `L v.1` (`v ∈ Sinf ∪ Sfin`) to `K` inside `F`.
   let coeffInf : Finset F :=
     (Sinf.product (Finset.univ.product Finset.univ)).image
-      fun p : InfinitePlace K × Fin n × Fin n ↦ L p.1.1 p.2.1 (Pi.single p.2.2 1)
+      fun p : InfinitePlace K × Fin n × Fin n ↦ L p.1.val p.2.1 (Pi.single p.2.2 1)
   let coeffFin : Finset F :=
     (Sfin.product (Finset.univ.product Finset.univ)).image
-      fun p : FinitePlace K × Fin n × Fin n ↦ L p.1.1 p.2.1 (Pi.single p.2.2 1)
+      fun p : FinitePlace K × Fin n × Fin n ↦ L p.1.val p.2.1 (Pi.single p.2.2 1)
   let coeffs : Finset F := coeffInf ∪ coeffFin
   let M : IntermediateField K F := IntermediateField.adjoin K (coeffs : Set F)
   have _ : Algebra.IsIntegral K F := Algebra.IsAlgebraic.isIntegral
@@ -778,23 +784,23 @@ private theorem schmidt_fin_of_parametric.{uK, uF} {K : Type uK} {F : Type uF}
   -- Restrict `w` and `L` to `M`.
   let wM : AbsoluteValue K ℝ → AbsoluteValue M ℝ := fun v ↦
     (w v).comp (f := M.val.toRingHom) M.val.injective
-  have hwM_inf : ∀ v ∈ Sinf, (wM v.1).LiesOver v.1 := fun v hv ↦ by
+  have hwM_inf : ∀ v ∈ Sinf, (wM v.val).LiesOver v.val := fun v hv ↦ by
     have _ := hwInf v hv
     refine ⟨AbsoluteValue.ext fun x ↦ ?_⟩
-    change w v.1 (M.val (algebraMap K M x)) = v.1 x
-    rw [M.val.commutes, LiesOver.apply_algebraMap v.1]
-  have hwM_fin : ∀ v ∈ Sfin, (wM v.1).LiesOver v.1 := fun v hv ↦ by
+    change w v.val (M.val (algebraMap K M x)) = v.val x
+    rw [M.val.commutes, LiesOver.apply_algebraMap v.val]
+  have hwM_fin : ∀ v ∈ Sfin, (wM v.val).LiesOver v.val := fun v hv ↦ by
     have _ := hwFin v hv
     refine ⟨AbsoluteValue.ext fun x ↦ ?_⟩
-    change w v.1 (M.val (algebraMap K M x)) = v.1 x
-    rw [M.val.commutes, LiesOver.apply_algebraMap v.1]
+    change w v.val (M.val (algebraMap K M x)) = v.val x
+    rw [M.val.commutes, LiesOver.apply_algebraMap v.val]
   have hmemM_inf {v : InfinitePlace K} (hv : v ∈ Sinf) (i j : Fin n) :
-      L v.1 i (Pi.single j 1) ∈ M :=
+      L v.val i (Pi.single j 1) ∈ M :=
     IntermediateField.subset_adjoin K (coeffs : Set F)
       (Finset.mem_coe.mpr (Finset.mem_union_left _ (Finset.mem_image.mpr
         ⟨(v, i, j), Finset.mem_product.mpr ⟨hv, Finset.mem_univ _⟩, rfl⟩)))
   have hmemM_fin {v : FinitePlace K} (hv : v ∈ Sfin) (i j : Fin n) :
-      L v.1 i (Pi.single j 1) ∈ M :=
+      L v.val i (Pi.single j 1) ∈ M :=
     IntermediateField.subset_adjoin K (coeffs : Set F)
       (Finset.mem_coe.mpr (Finset.mem_union_right _ (Finset.mem_image.mpr
         ⟨(v, i, j), Finset.mem_product.mpr ⟨hv, Finset.mem_univ _⟩, rfl⟩)))
@@ -842,43 +848,43 @@ private theorem schmidt_fin_of_parametric.{uK, uF} {K : Type uK} {F : Type uF}
         _ = 0 := by rw [hjF, mul_zero]
     exact Subtype.ext (hli (fun k ↦ (c k : F)) hcF i)
   let LM : AbsoluteValue K ℝ → Fin n → Dual M (Fin n → M) := fun abv i ↦
-    if h : ∃ v ∈ Sinf, v.1 = abv then
+    if h : ∃ v ∈ Sinf, v.val = abv then
       restrictForm (L abv i) (fun j ↦ h.choose_spec.2 ▸ hmemM_inf h.choose_spec.1 i j)
-    else if h' : ∃ v ∈ Sfin, v.1 = abv then
+    else if h' : ∃ v ∈ Sfin, v.val = abv then
       restrictForm (L abv i) (fun j ↦ h'.choose_spec.2 ▸ hmemM_fin h'.choose_spec.1 i j)
     else LinearMap.proj i
   have hLM_inf_w {v : InfinitePlace K} (hv : v ∈ Sinf) (i : Fin n) (x : Fin n → K) :
-      wM v.1 (LM v.1 i (fun j ↦ algebraMap K M (x j))) =
-        w v.1 (L v.1 i (fun j ↦ algebraMap K F (x j))) := by
-    have h : ∃ v' ∈ Sinf, v'.1 = v.1 := ⟨v, hv, rfl⟩
-    change w v.1 (M.val (LM v.1 i (fun j ↦ algebraMap K M (x j)))) = _
+      wM v.val (LM v.val i (fun j ↦ algebraMap K M (x j))) =
+        w v.val (L v.val i (fun j ↦ algebraMap K F (x j))) := by
+    have h : ∃ v' ∈ Sinf, v'.val = v.val := ⟨v, hv, rfl⟩
+    change w v.val (M.val (LM v.val i (fun j ↦ algebraMap K M (x j)))) = _
     simp only [LM, h, ↓reduceDIte]
     rw [hrestrict_val]
   have hLM_fin_w {v : FinitePlace K} (hv : v ∈ Sfin) (i : Fin n) (x : Fin n → K) :
-      wM v.1 (LM v.1 i (fun j ↦ algebraMap K M (x j))) =
-        w v.1 (L v.1 i (fun j ↦ algebraMap K F (x j))) := by
-    have hnot : ¬ ∃ v' ∈ Sinf, v'.1 = v.1 := by
+      wM v.val (LM v.val i (fun j ↦ algebraMap K M (x j))) =
+        w v.val (L v.val i (fun j ↦ algebraMap K F (x j))) := by
+    have hnot : ¬ ∃ v' ∈ Sinf, v'.val = v.val := by
       rintro ⟨v', _, hv'⟩
       exact InfinitePlace.not_isNonarchimedean v' (hv' ▸ v.add_le)
-    have h' : ∃ v' ∈ Sfin, v'.1 = v.1 := ⟨v, hv, rfl⟩
-    change w v.1 (M.val (LM v.1 i (fun j ↦ algebraMap K M (x j)))) = _
+    have h' : ∃ v' ∈ Sfin, v'.val = v.val := ⟨v, hv, rfl⟩
+    change w v.val (M.val (LM v.val i (fun j ↦ algebraMap K M (x j)))) = _
     simp only [LM, hnot, ↓reduceDIte, h']
     rw [hrestrict_val]
-  have hLM_inf_li {v : InfinitePlace K} (hv : v ∈ Sinf) : LinearIndependent M (LM v.1) := by
-    have h : ∃ v' ∈ Sinf, v'.1 = v.1 := ⟨v, hv, rfl⟩
-    have heq : LM v.1 = fun i ↦
-        restrictForm (L v.1 i) (fun j ↦ h.choose_spec.2 ▸ hmemM_inf h.choose_spec.1 i j) := by
+  have hLM_inf_li {v : InfinitePlace K} (hv : v ∈ Sinf) : LinearIndependent M (LM v.val) := by
+    have h : ∃ v' ∈ Sinf, v'.val = v.val := ⟨v, hv, rfl⟩
+    have heq : LM v.val = fun i ↦
+        restrictForm (L v.val i) (fun j ↦ h.choose_spec.2 ▸ hmemM_inf h.choose_spec.1 i j) := by
       ext i z; simp [LM, h]
     rw [heq]
     exact hrestrict_linInd _ _ (hLInf v hv)
-  have hLM_fin_li {v : FinitePlace K} (hv : v ∈ Sfin) : LinearIndependent M (LM v.1) := by
-    have hnot : ¬ ∃ v' ∈ Sinf, v'.1 = v.1 := by
+  have hLM_fin_li {v : FinitePlace K} (hv : v ∈ Sfin) : LinearIndependent M (LM v.val) := by
+    have hnot : ¬ ∃ v' ∈ Sinf, v'.val = v.val := by
       rintro ⟨v', _, hv'⟩
       exact InfinitePlace.not_isNonarchimedean v' (hv' ▸ v.add_le)
-    have h' : ∃ v' ∈ Sfin, v'.1 = v.1 := ⟨v, hv, rfl⟩
-    have heq : LM v.1 = fun i ↦
-        restrictForm (L v.1 i) (fun j ↦ h'.choose_spec.2 ▸ hmemM_fin h'.choose_spec.1 i j) := by
-      ext i z; simp [LM, hnot, h']
+    have h' : ∃ v' ∈ Sfin, v'.val = v.val := ⟨v, hv, rfl⟩
+    have heq : LM v.val = fun i ↦
+        restrictForm (L v.val i) (fun j ↦ h'.choose_spec.2 ▸ hmemM_fin h'.choose_spec.1 i j) := by
+      ext i z; simp [LM, h']
     rw [heq]
     exact hrestrict_linInd _ _ (hLFin v hv)
   -- Step 2: Construct finite Galois closure `E` of `M / K` inside `AlgebraicClosure M`.
@@ -918,17 +924,17 @@ theorem schmidt_subspace_of_parametric.{uK, uF, uι} {K : Type uK} {F : Type uF}
     (hι : 2 ≤ Fintype.card ι)
     (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ)
-    (hwInf : ∀ v ∈ Sinf, (w v.1).LiesOver v.1)
-    (hwFin : ∀ v ∈ Sfin, (w v.1).LiesOver v.1)
+    (hwInf : ∀ v ∈ Sinf, (w v.val).LiesOver v.val)
+    (hwFin : ∀ v ∈ Sfin, (w v.val).LiesOver v.val)
     (L : AbsoluteValue K ℝ → ι → Dual F (ι → F))
-    (hLInf : ∀ v ∈ Sinf, LinearIndependent F (L v.1))
-    (hLFin : ∀ v ∈ Sfin, LinearIndependent F (L v.1))
+    (hLInf : ∀ v ∈ Sinf, LinearIndependent F (L v.val))
+    (hLFin : ∀ v ∈ Sfin, LinearIndependent F (L v.val))
     {ε : ℝ} (hε : 0 < ε)
     (hparam : ∀ (E : Type uF) [Field E] [NumberField E]
       (S₀ : Finset (FinitePlace E))
       (L₀ : AbsoluteValue E ℝ → Fin (Fintype.card ι) → Dual E (Fin (Fintype.card ι) → E)),
-      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.1)) →
-      (∀ v ∈ S₀, LinearIndependent E (L₀ v.1)) →
+      (∀ v : InfinitePlace E, LinearIndependent E (L₀ v.val)) →
+      (∀ v ∈ S₀, LinearIndependent E (L₀ v.val)) →
       ∀ (c : AbsoluteValue E ℝ → Fin (Fintype.card ι) → ℝ),
       TauCeti.NumberField.approxWeight S₀ c < 0 →
       ∃ (Q₁ : ℝ) (T : Finset (Submodule E (Fin (Fintype.card ι) → E))),
@@ -954,12 +960,12 @@ theorem schmidt_subspace_of_parametric.{uK, uF, uι} {K : Type uK} {F : Type uF}
       refine LinearMap.ext fun z ↦ ?_
       have h := LinearMap.congr_fun hc (eLinF z)
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply,
-        L', LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at h ⊢
+        L', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h ⊢
       rw [← Equiv.sum_comp e (fun j : Fin n ↦ c j * L abv (e.symm j) z)] at h
       simpa using h
     simpa using hli (fun j ↦ c (e j)) hc' (e.symm i)
   obtain ⟨T', hT'_prop, hT'_cov⟩ := schmidt_fin_of_parametric (n := n) hι Sinf Sfin w hwInf hwFin
-    L' (fun v hv ↦ hL'_li v.1 (hLInf v hv)) (fun v hv ↦ hL'_li v.1 (hLFin v hv)) hε hparam
+    L' (fun v hv ↦ hL'_li v.val (hLInf v hv)) (fun v hv ↦ hL'_li v.val (hLFin v hv)) hε hparam
   refine ⟨T'.image (Submodule.comap eLinK.toLinearMap), ?_, ?_⟩
   · intro W hW
     obtain ⟨W', hW', rfl⟩ := Finset.mem_image.mp hW
@@ -990,8 +996,8 @@ theorem schmidt_subspace_of_parametric.{uK, uF, uι} {K : Type uK} {F : Type uF}
         simp [L', harg]
       simp only [approxProd_def, InfinitePlace.coe_apply, FinitePlace.coe_apply]
       congr 1
-      · exact Finset.prod_congr rfl fun v _ ↦ congrArg (· ^ v.mult) (hloc v.1)
-      · exact Finset.prod_congr rfl fun v _ ↦ hloc v.1
+      · exact Finset.prod_congr rfl fun v _ ↦ congrArg (· ^ v.mult) (hloc v.val)
+      · exact Finset.prod_congr rfl fun v _ ↦ hloc v.val
     obtain ⟨W', hW', hxW'⟩ := hT'_cov (eLinK x) hx' (by rwa [hprod_eq, hH])
     exact ⟨W'.comap eLinK.toLinearMap, Finset.mem_image_of_mem _ hW', hxW'⟩
 

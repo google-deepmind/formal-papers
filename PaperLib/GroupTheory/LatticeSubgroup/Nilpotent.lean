@@ -68,6 +68,11 @@ complete lattice or frame $L$:
   `LSubgroup.normalizerSeries_eq_top_of_isNilpotent`,
   `LSubgroup.IsSubnormalIn.of_descendingCentralChain_eq`,
   `LSubgroup.IsSubnormalIn.of_isNilpotent`, `LSubgroup.dihedralProdPerm_nilpotent_witness`.
+
+## References
+
+* Iffat Jahan, Ananya Manas, *Pronormal L-subgroups of an L-group*, arXiv:2506.21652 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

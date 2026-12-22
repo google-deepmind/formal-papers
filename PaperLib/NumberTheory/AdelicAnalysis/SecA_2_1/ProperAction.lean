@@ -65,7 +65,7 @@ theorem finite_translate_inter_nonempty_of_isCompact {G : Type*} [AddGroup G]
     · exact Set.inter_subset_right.trans (by simp)
   refine hpre.finite_of_discrete.subset fun γ hγ ↦ ?_
   rcases hγ with ⟨y, ⟨c, hc, rfl⟩, hyS⟩
-  exact ⟨⟨((γ : G) + c, c), ⟨hyS, hc⟩, add_sub_cancel_right (γ : G) c⟩, γ.2⟩
+  exact ⟨⟨((γ : G) + c, c), ⟨hyS, hc⟩, add_sub_cancel_right (γ : G) c⟩, γ.property⟩
 
 /-- Pointwise-`vadd` formulation of `AddSubgroup.finite_translate_inter_nonempty_of_isCompact`. -/
 theorem finite_vadd_inter_nonempty_of_isCompact {G : Type*} [AddGroup G]
@@ -186,7 +186,7 @@ noncomputable def quotientEquivOfExistsUnique {D : Set 𝔸[K]}
     (huniq : ∀ a : 𝔸[K], ∃! ξ : K, a - algebraMap K 𝔸[K] ξ ∈ D) :
     (𝔸[K] ⧸ AdeleRing.principalSubgroup (𝓞 K) K) ≃ D :=
   (Equiv.ofBijective
-    (fun x : D ↦ (QuotientAddGroup.mk x.1 : 𝔸[K] ⧸ AdeleRing.principalSubgroup (𝓞 K) K))
+    (fun x : D ↦ (QuotientAddGroup.mk x.val : 𝔸[K] ⧸ AdeleRing.principalSubgroup (𝓞 K) K))
     ⟨by
       rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
       rw [QuotientAddGroup.eq] at hxy
@@ -216,7 +216,7 @@ noncomputable def quotientEquivOfExistsUnique {D : Set 𝔸[K]}
 @[simp]
 theorem quotientEquivOfExistsUnique_symm_apply {D : Set 𝔸[K]}
     (huniq : ∀ a : 𝔸[K], ∃! ξ : K, a - algebraMap K 𝔸[K] ξ ∈ D) (x : D) :
-    (quotientEquivOfExistsUnique huniq).symm x = QuotientAddGroup.mk x.1 := by
+    (quotientEquivOfExistsUnique huniq).symm x = QuotientAddGroup.mk x.val := by
   rw [quotientEquivOfExistsUnique]
   rfl
 
@@ -231,7 +231,7 @@ theorem quotientEquivOfExistsUnique_apply_mk_of_mem {D : Set 𝔸[K]}
 theorem continuous_quotientEquivOfExistsUnique_symm {D : Set 𝔸[K]}
     (huniq : ∀ a : 𝔸[K], ∃! ξ : K, a - algebraMap K 𝔸[K] ξ ∈ D) :
     Continuous (quotientEquivOfExistsUnique huniq).symm :=
-  continuous_quot_mk.comp continuous_subtype_val
+  continuous_quot_mk.comp continuous_subtypeVal
 
 /-- Any subset $D \subset \mathbb{A}_K$ whose $K$-translates cover $\mathbb{A}_K$ surjects onto
 the additive adele class group $\mathbb{A}_K / K$. -/

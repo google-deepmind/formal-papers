@@ -84,6 +84,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   North-Holland, Amsterdam, 1977, `doi:10.1016/s0304-0208(08)x7105-1`.
 * Ryszard Engelking, *General Topology*, 2nd ed., Sigma Ser. Pure Math. **6**, Heldermann Verlag,
   Berlin, 1989, `ISBN 3-88538-006-4`.
+* Tarun Kumar Chauhan, Varun Jindal, *Cardinal Functions, Bornologies and Strong Whitney
+  convergence*, arXiv:2202.02023 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

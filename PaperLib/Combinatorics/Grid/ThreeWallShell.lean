@@ -35,6 +35,11 @@ handle-gluing three-dimensional grids with all even side lengths.
   `Combinatorics.Grid.rotationFaceDegree_threeWallShellOuterDart`: exact face count
   $\alpha_1\alpha_2 + \alpha_0\alpha_2 + \alpha_0\alpha_1 + 1$, planarity ($g = 0$), and outer
   boundary face degree $2\alpha_0 + 2\alpha_1 + 2\alpha_2$.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

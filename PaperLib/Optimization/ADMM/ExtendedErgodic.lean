@@ -4,8 +4,7 @@ public import PaperLib.Optimization.ADMM.Basic
 public import PaperLib.Optimization.ADMM.Convergence
 
 import Mathlib.Algebra.Order.Floor.Semiring
-import TauCeti.Analysis.Convex.EffectiveDomain
-
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 /-!
 # Extended-Real ADMM and Ergodic $O(1/N)$ Convergence
 
@@ -52,6 +51,8 @@ product and Hilbert spaces `H₁`, `H₂`, `H₃`:
 
 * B. He and X. Yuan, "On the $O(1/n)$ convergence rate of the Douglas--Rachford alternating
   direction method", *SIAM Journal on Numerical Analysis* 50(2), 700--709, 2012.
+* Ali Ghafelebashi, Meisam Razaviyayn, Maged Dessouky, *Congestion Reduction via Personalized
+  Incentives*, arXiv:2204.07306 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

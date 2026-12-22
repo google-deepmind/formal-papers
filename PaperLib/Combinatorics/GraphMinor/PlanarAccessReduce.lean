@@ -56,13 +56,13 @@ def Iso.paMapE {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) : G.GraphE
     obtain ⟨ha₂, hc₂⟩ := hN₂ n (le_trans (le_max_right _ _) (le_max_left _ _))
     obtain ⟨hb₁, hd₁⟩ := hM₁ n (le_trans (le_max_left _ _) (le_max_right _ _))
     obtain ⟨hb₂, hd₂⟩ := hM₂ n (le_trans (le_max_right _ _) (le_max_right _ _))
-    have hreach : (G.induce (e.symm '' K)ᶜ).Reachable ⟨r₁.1 n, hb₁⟩ ⟨r₂.1 n, hb₂⟩ :=
+    have hreach : (G.induce (e.symm '' K)ᶜ).Reachable ⟨r₁.val n, hb₁⟩ ⟨r₂.val n, hb₂⟩ :=
       ConnectedComponent.exact (hd₁.trans (heq.trans hd₂.symm))
     obtain ⟨p⟩ := hreach
     let φ : G.induce (e.symm '' K)ᶜ →g H.induce Kᶜ :=
-      { toFun := fun x ↦ ⟨e x.1, fun hmem ↦ x.2 ⟨e x.1, hmem, e.symm_apply_apply x.1⟩⟩
+      { toFun := fun x ↦ ⟨e x.val, fun hmem ↦ x.property ⟨e x.val, hmem, e.symm_apply_apply x.val⟩⟩
         map_rel' := fun {a b} hab ↦ e.map_rel_iff.mpr hab }
-    have hp : (H.induce Kᶜ).Reachable ⟨(e.mapRay r₁).1 n, ha₁⟩ ⟨(e.mapRay r₂).1 n, ha₂⟩ :=
+    have hp : (H.induce Kᶜ).Reachable ⟨(e.mapRay r₁).val n, ha₁⟩ ⟨(e.mapRay r₂).val n, ha₂⟩ :=
       ⟨(p.map φ).copy rfl rfl⟩
     exact hc₁.symm.trans ((ConnectedComponent.sound hp).trans hc₂)
 
@@ -74,7 +74,7 @@ theorem Iso.mapEnd_symm_mapEnd {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
   | h r =>
     change (e.symm.mapRay (e.mapRay r)).toEnd = r.toEnd
     have hEq : e.symm.mapRay (e.mapRay r) = r := by
-      ext n; exact e.symm_apply_apply (r.1 n)
+      ext n; exact e.symm_apply_apply (r.val n)
     rw [hEq]
 
 /-- `Iso.paMapE` is injective. -/
@@ -111,10 +111,11 @@ theorem Iso.isVertexAccessible {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
       obtain ⟨hb₂, hd₂⟩ := hM₂ n (le_trans (le_max_right _ _) (le_max_right _ _))
       obtain ⟨p⟩ := ConnectedComponent.exact (hc₁.trans (heq.trans hc₂.symm))
       let φ : H.induce (e '' K)ᶜ →g G.induce Kᶜ :=
-        { toFun := fun x ↦ ⟨e.symm x.1, fun hmem ↦ x.2 ⟨e.symm x.1, hmem, e.apply_symm_apply x.1⟩⟩
+        { toFun := fun x ↦ ⟨e.symm x.val, fun hmem ↦ x.property ⟨e.symm x.val, hmem,
+            e.apply_symm_apply x.val⟩⟩
           map_rel' := fun {a b} hab ↦ e.symm.map_rel_iff.mpr hab }
-      have hp : (G.induce Kᶜ).Reachable ⟨(e.symm.mapRay r₁).1 n, hb₁⟩
-          ⟨(e.symm.mapRay r₂).1 n, hb₂⟩ :=
+      have hp : (G.induce Kᶜ).Reachable ⟨(e.symm.mapRay r₁).val n, hb₁⟩
+          ⟨(e.symm.mapRay r₂).val n, hb₂⟩ :=
         ⟨(p.map φ).copy rfl rfl⟩
       exact hd₁.symm.trans ((ConnectedComponent.sound hp).trans hd₂)
 
@@ -135,9 +136,9 @@ noncomputable def paLocFinInduce {G : SimpleGraph V} [G.LocallyFinite] (s : Set 
   classical
   intro v
   have hsub : ((G.induce s).neighborSet v).Finite := by
-    refine ((G.neighborFinset v.1).finite_toSet.preimage Subtype.val_injective.injOn).subset ?_
+    refine ((G.neighborFinset v.val).finite_toSet.preimage Subtype.val_injective.injOn).subset ?_
     intro w hw
-    exact (G.mem_neighborFinset v.1 w.1).mpr hw
+    exact (G.mem_neighborFinset v.val w.val).mpr hw
   exact hsub.fintype
 
 end BasicInvariance
@@ -151,21 +152,21 @@ variable {V : Type u}
 def Iso.mapConnectedComponentOfEq {G : SimpleGraph V} (f : G ≃g G)
     {c₁ c₂ : G.ConnectedComponent} (hmap : c₁.map f.toHom = c₂) :
     G.induce c₁.supp ≃g G.induce c₂.supp where
-  toFun v := ⟨f v.1, by
-    change G.connectedComponentMk (f v.1) = c₂
-    exact (ConnectedComponent.map_mk f.toHom v.1).symm.trans
-      ((congrArg (ConnectedComponent.map f.toHom) v.2).trans hmap)⟩
-  invFun w := ⟨f.symm w.1, by
-    change G.connectedComponentMk (f.symm w.1) = c₁
+  toFun v := ⟨f v.val, by
+    change G.connectedComponentMk (f v.val) = c₂
+    exact (ConnectedComponent.map_mk f.toHom v.val).symm.trans
+      ((congrArg (ConnectedComponent.map f.toHom) v.property).trans hmap)⟩
+  invFun w := ⟨f.symm w.val, by
+    change G.connectedComponentMk (f.symm w.val) = c₁
     rcases c₁.exists_rep with ⟨u, rfl⟩
-    have hw : G.connectedComponentMk w.1 = G.connectedComponentMk (f u) :=
-      w.2.trans (hmap.symm.trans (ConnectedComponent.map_mk f.toHom u))
+    have hw : G.connectedComponentMk w.val = G.connectedComponentMk (f u) :=
+      w.property.trans (hmap.symm.trans (ConnectedComponent.map_mk f.toHom u))
     have hstep := congrArg (ConnectedComponent.map f.symm.toHom) hw
     rw [ConnectedComponent.map_mk, ConnectedComponent.map_mk] at hstep
-    change G.connectedComponentMk (f.symm w.1) = G.connectedComponentMk (f.symm (f u)) at hstep
+    change G.connectedComponentMk (f.symm w.val) = G.connectedComponentMk (f.symm (f u)) at hstep
     rwa [f.symm_apply_apply] at hstep⟩
-  left_inv v := Subtype.ext (f.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (f.apply_symm_apply w.1)
+  left_inv v := Subtype.ext (f.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (f.apply_symm_apply w.val)
   map_rel_iff' := f.map_rel_iff
 
 /-- Extend an automorphism of a single connected component to the ambient graph by fixing all
@@ -174,37 +175,37 @@ noncomputable def extendConnectedComponentIso {G : SimpleGraph V} (c : G.Connect
     (e : G.induce c.supp ≃g G.induce c.supp) : G ≃g G := by
   classical
   refine
-    { toFun := fun v ↦ if hv : v ∈ c.supp then (e ⟨v, hv⟩).1 else v
-      invFun := fun v ↦ if hv : v ∈ c.supp then (e.symm ⟨v, hv⟩).1 else v
+    { toFun := fun v ↦ if hv : v ∈ c.supp then (e ⟨v, hv⟩).val else v
+      invFun := fun v ↦ if hv : v ∈ c.supp then (e.symm ⟨v, hv⟩).val else v
       left_inv := fun v ↦ by
         by_cases hv : v ∈ c.supp
-        · simp [hv, (e ⟨v, hv⟩).2]
+        · simp [hv, (e ⟨v, hv⟩).property]
         · simp [hv]
       right_inv := fun v ↦ by
         by_cases hv : v ∈ c.supp
-        · simp [hv, (e.symm ⟨v, hv⟩).2]
+        · simp [hv, (e.symm ⟨v, hv⟩).property]
         · simp [hv]
       map_rel_iff' := fun {a b} ↦ by
-        change G.Adj (if hv : a ∈ c.supp then (e ⟨a, hv⟩).1 else a)
-          (if hv : b ∈ c.supp then (e ⟨b, hv⟩).1 else b) ↔ G.Adj a b
+        change G.Adj (if hv : a ∈ c.supp then (e ⟨a, hv⟩).val else a)
+          (if hv : b ∈ c.supp then (e ⟨b, hv⟩).val else b) ↔ G.Adj a b
         by_cases ha : a ∈ c.supp <;> by_cases hb : b ∈ c.supp
         · rw [dite_eq_left ha, dite_eq_left hb]
           exact e.map_rel_iff (a := ⟨a, ha⟩) (b := ⟨b, hb⟩)
         · rw [dite_eq_left ha, dite_eq_right hb]
           refine ⟨fun hadj ↦ (hb ?_).elim, fun hadj ↦ (hb ?_).elim⟩
-          · exact (ConnectedComponent.sound hadj.symm.reachable).trans (e ⟨a, ha⟩).2
+          · exact (ConnectedComponent.sound hadj.symm.reachable).trans (e ⟨a, ha⟩).property
           · exact (ConnectedComponent.sound hadj.symm.reachable).trans ha
         · rw [dite_eq_right ha, dite_eq_left hb]
           refine ⟨fun hadj ↦ (ha ?_).elim, fun hadj ↦ (ha ?_).elim⟩
-          · exact (ConnectedComponent.sound hadj.reachable).trans (e ⟨b, hb⟩).2
+          · exact (ConnectedComponent.sound hadj.reachable).trans (e ⟨b, hb⟩).property
           · exact (ConnectedComponent.sound hadj.reachable).trans hb
         · rw [dite_eq_right ha, dite_eq_right hb] }
 
 private lemma extendConnectedComponentIso_apply_mem {G : SimpleGraph V} (c : G.ConnectedComponent)
     (e : G.induce c.supp ≃g G.induce c.supp) {v : V} (hv : v ∈ c.supp) :
-    extendConnectedComponentIso c e v = (e ⟨v, hv⟩).1 := by
+    extendConnectedComponentIso c e v = (e ⟨v, hv⟩).val := by
   classical
-  change (if h : v ∈ c.supp then (e ⟨v, h⟩).1 else v) = (e ⟨v, hv⟩).1
+  change (if h : v ∈ c.supp then (e ⟨v, h⟩).val else v) = (e ⟨v, hv⟩).val
   rw [dite_eq_left hv]
 
 /-- Every connected component of a quasi-transitive graph is quasi-transitive. -/
@@ -215,10 +216,10 @@ theorem IsQuasiTransitive.connectedComponent_isQuasiTransitive {G : SimpleGraph 
   have _ : Finite (MulAction.orbitRel.Quotient (G ≃g G) V) := hqt
   let ι : MulAction.orbitRel.Quotient (G.induce c.supp ≃g G.induce c.supp) c.supp →
       MulAction.orbitRel.Quotient (G ≃g G) V :=
-    Quotient.lift (fun v ↦ Quotient.mk _ v.1) fun v₁ v₂ ⟨e, he⟩ ↦ by
+    Quotient.lift (fun v ↦ Quotient.mk _ v.val) fun v₁ v₂ ⟨e, he⟩ ↦ by
       refine Quotient.sound ⟨extendConnectedComponentIso c e, ?_⟩
-      change extendConnectedComponentIso c e v₂.1 = v₁.1
-      rw [extendConnectedComponentIso_apply_mem c e v₂.2]
+      change extendConnectedComponentIso c e v₂.val = v₁.val
+      rw [extendConnectedComponentIso_apply_mem c e v₂.property]
       exact congrArg Subtype.val he
   refine Finite.of_injective ι ?_
   intro q₁ q₂ hq
@@ -227,13 +228,13 @@ theorem IsQuasiTransitive.connectedComponent_isQuasiTransitive {G : SimpleGraph 
     induction q₂ using Quotient.ind with
     | _ v₂ =>
       obtain ⟨f, hf⟩ := Quotient.exact hq
-      change f v₂.1 = v₁.1 at hf
+      change f v₂.val = v₁.val at hf
       have hmap : c.map f.toHom = c := by
-        have hv₂ : c = G.connectedComponentMk v₂.1 := v₂.2.symm
+        have hv₂ : c = G.connectedComponentMk v₂.val := v₂.property.symm
         rw [hv₂, ConnectedComponent.map_mk]
-        change G.connectedComponentMk (f v₂.1) = G.connectedComponentMk v₂.1
+        change G.connectedComponentMk (f v₂.val) = G.connectedComponentMk v₂.val
         rw [hf]
-        exact v₁.2.trans hv₂
+        exact v₁.property.trans hv₂
       exact Quotient.sound ⟨Iso.mapConnectedComponentOfEq f hmap, Subtype.ext hf⟩
 
 /-- Every connected component of a graph induces a connected simple graph. -/
@@ -242,33 +243,33 @@ theorem connected_induce_paComp {G : SimpleGraph V} (c : G.ConnectedComponent) :
   classical
   rcases c.exists_rep with ⟨u, rfl⟩
   refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨u, rfl⟩⟩⟩
-  obtain ⟨p⟩ := ConnectedComponent.exact (x.2.trans y.2.symm)
+  obtain ⟨p⟩ := ConnectedComponent.exact (x.property.trans y.property.symm)
   refine ⟨p.induce (G.connectedComponentMk u).supp fun z hz ↦ ?_⟩
-  exact (ConnectedComponent.sound ⟨p.takeUntil z hz⟩).symm.trans x.2
+  exact (ConnectedComponent.sound ⟨p.takeUntil z hz⟩).symm.trans x.property
 
 /-- A ray lies entirely in a single connected component of `G`. -/
 theorem Ray.connectedComponentMk_eq {G : SimpleGraph V} (r : G.Ray) (n : ℕ) :
-    G.connectedComponentMk (r.1 n) = G.connectedComponentMk (r.1 0) := by
+    G.connectedComponentMk (r.val n) = G.connectedComponentMk (r.val 0) := by
   induction n with
   | zero => rfl
   | succ n ih => exact (ConnectedComponent.sound (r.adj n).symm.reachable).trans ih
 
 /-- Lift a ray of `G` into the connected component containing its starting vertex. -/
 def Ray.toConnectedComponent {G : SimpleGraph V} (r : G.Ray) :
-    (G.induce (G.connectedComponentMk (r.1 0)).supp).Ray :=
-  ⟨fun n ↦ ⟨r.1 n, r.connectedComponentMk_eq n⟩,
+    (G.induce (G.connectedComponentMk (r.val 0)).supp).Ray :=
+  ⟨fun n ↦ ⟨r.val n, r.connectedComponentMk_eq n⟩,
     fun _ _ h ↦ r.injective (congrArg Subtype.val h), fun n ↦ r.adj n⟩
 
 /-- Two equivalent rays in `G` lie in the same connected component of `G`. -/
 theorem RayEquiv.connectedComponentMk_eq {G : SimpleGraph V} {r₁ r₂ : G.Ray}
     (h : G.RayEquiv r₁ r₂) :
-    G.connectedComponentMk (r₁.1 0) = G.connectedComponentMk (r₂.1 0) := by
+    G.connectedComponentMk (r₁.val 0) = G.connectedComponentMk (r₂.val 0) := by
   obtain ⟨N₁, hN₁⟩ := r₁.eventually_mem_endComponent Set.finite_empty
   obtain ⟨N₂, hN₂⟩ := r₂.eventually_mem_endComponent Set.finite_empty
   obtain ⟨_, hc₁⟩ := hN₁ N₁ le_rfl
   obtain ⟨_, hc₂⟩ := (h Set.finite_empty) ▸ hN₂ N₂ le_rfl
   obtain ⟨p⟩ := ConnectedComponent.exact (hc₁.trans hc₂.symm)
-  have hmid : G.connectedComponentMk (r₁.1 N₁) = G.connectedComponentMk (r₂.1 N₂) :=
+  have hmid : G.connectedComponentMk (r₁.val N₁) = G.connectedComponentMk (r₂.val N₂) :=
     ConnectedComponent.sound (p.map (Embedding.induce (∅ : Set V)ᶜ).toHom).reachable
   exact (r₁.connectedComponentMk_eq N₁).symm.trans (hmid.trans (r₂.connectedComponentMk_eq N₂))
 
@@ -289,8 +290,8 @@ theorem isVertexAccessible_of_forall_connectedComponent {G : SimpleGraph V}
   | h r₁ =>
     induction ω₂ using GraphEnd.ind with
     | h r₂ =>
-      let c₁ := G.connectedComponentMk (r₁.1 0)
-      let c₂ := G.connectedComponentMk (r₂.1 0)
+      let c₁ := G.connectedComponentMk (r₁.val 0)
+      let c₂ := G.connectedComponentMk (r₂.val 0)
       by_cases hc : c₁ ≠ c₂
       · refine ⟨∅, Set.finite_empty, by simp, fun heq ↦ hc ?_⟩
         have heq' : r₁.endComponent Set.finite_empty = r₂.endComponent Set.finite_empty := heq
@@ -299,28 +300,28 @@ theorem isVertexAccessible_of_forall_connectedComponent {G : SimpleGraph V}
         obtain ⟨_, ha₁⟩ := hN₁ N₁ le_rfl
         obtain ⟨_, ha₂⟩ := hN₂ N₂ le_rfl
         obtain ⟨p⟩ := ConnectedComponent.exact (ha₁.trans (heq'.trans ha₂.symm))
-        have hmid : G.connectedComponentMk (r₁.1 N₁) = G.connectedComponentMk (r₂.1 N₂) :=
+        have hmid : G.connectedComponentMk (r₁.val N₁) = G.connectedComponentMk (r₂.val N₂) :=
           ConnectedComponent.sound (p.map (Embedding.induce (∅ : Set V)ᶜ).toHom).reachable
         exact (r₁.connectedComponentMk_eq N₁).symm.trans
           (hmid.trans (r₂.connectedComponentMk_eq N₂))
       · push Not at hc
-        let q := Quotient.mk (MulAction.orbitRel (G ≃g G) V) (r₁.1 0)
-        have hrel : MulAction.orbitRel (G ≃g G) V q.out (r₁.1 0) :=
+        let q := Quotient.mk (MulAction.orbitRel (G ≃g G) V) (r₁.val 0)
+        have hrel : MulAction.orbitRel (G ≃g G) V q.out (r₁.val 0) :=
           Quotient.exact (Quotient.out_eq q)
         obtain ⟨f, hf⟩ := hrel
-        change f (r₁.1 0) = q.out at hf
+        change f (r₁.val 0) = q.out at hf
         let c₀ := G.connectedComponentMk q.out
         have hmap : c₁.map f.toHom = c₀ := by
-          change (G.connectedComponentMk (r₁.1 0)).map f.toHom = G.connectedComponentMk q.out
+          change (G.connectedComponentMk (r₁.val 0)).map f.toHom = G.connectedComponentMk q.out
           rw [ConnectedComponent.map_mk]
-          change G.connectedComponentMk (f (r₁.1 0)) = G.connectedComponentMk q.out
+          change G.connectedComponentMk (f (r₁.val 0)) = G.connectedComponentMk q.out
           rw [hf]
         let e : G.induce c₁.supp ≃g G.induce c₀.supp := Iso.mapConnectedComponentOfEq f hmap
-        have he_val : ∀ x : c₁.supp, (e x).1 = f x.1 := fun _ ↦ rfl
+        have he_val : ∀ x : c₁.supp, (e x).val = f x.val := fun _ ↦ rfl
         have hk₀ := (hcomp c₀).choose_spec
         let r₁' : (G.induce c₁.supp).Ray := r₁.toConnectedComponent
         let r₂' : (G.induce c₁.supp).Ray :=
-          ⟨fun n ↦ ⟨r₂.1 n, (r₂.connectedComponentMk_eq n).trans hc.symm⟩,
+          ⟨fun n ↦ ⟨r₂.val n, (r₂.connectedComponentMk_eq n).trans hc.symm⟩,
             fun _ _ h ↦ r₂.injective (congrArg Subtype.val h), fun n ↦ r₂.adj n⟩
         have hne' : (e.mapRay r₁').toEnd ≠ (e.mapRay r₂').toEnd := by
           intro heq
@@ -341,18 +342,18 @@ theorem isVertexAccessible_of_forall_connectedComponent {G : SimpleGraph V}
           obtain ⟨hb₂, hd₂⟩ := hM₂ n (le_trans (le_max_right _ _) (le_max_right _ _))
           obtain ⟨p⟩ := ConnectedComponent.exact (ha₁.trans (heq'.trans ha₂.symm))
           let φ : (G.induce c₀.supp).induce K'ᶜ →g G.induce Kᶜ :=
-            { toFun := fun x ↦ ⟨f.symm x.1.1, fun hmem ↦ x.2 ⟨f.symm x.1.1, hmem,
-                f.apply_symm_apply x.1.1⟩⟩
+            { toFun := fun x ↦ ⟨f.symm x.val.val, fun hmem ↦ x.property ⟨f.symm x.val.val, hmem,
+                f.apply_symm_apply x.val.val⟩⟩
               map_rel' := fun {a b} hab ↦ f.symm.map_rel_iff.mpr hab }
-          have hstart : f.symm ((e.mapRay r₁').1 n).1 = r₁.1 n := by
-            change f.symm (e (r₁'.1 n)).1 = r₁.1 n
+          have hstart : f.symm ((e.mapRay r₁').val n).val = r₁.val n := by
+            change f.symm (e (r₁'.val n)).val = r₁.val n
             rw [he_val]
-            exact f.symm_apply_apply (r₁.1 n)
-          have hend : f.symm ((e.mapRay r₂').1 n).1 = r₂.1 n := by
-            change f.symm (e (r₂'.1 n)).1 = r₂.1 n
+            exact f.symm_apply_apply (r₁.val n)
+          have hend : f.symm ((e.mapRay r₂').val n).val = r₂.val n := by
+            change f.symm (e (r₂'.val n)).val = r₂.val n
             rw [he_val]
-            exact f.symm_apply_apply (r₂.1 n)
-          have hp : (G.induce Kᶜ).Reachable ⟨r₁.1 n, hb₁⟩ ⟨r₂.1 n, hb₂⟩ :=
+            exact f.symm_apply_apply (r₂.val n)
+          have hp : (G.induce Kᶜ).Reachable ⟨r₁.val n, hb₁⟩ ⟨r₂.val n, hb₂⟩ :=
             ⟨(p.map φ).copy (Subtype.ext hstart) (Subtype.ext hend)⟩
           exact hd₁.symm.trans ((ConnectedComponent.sound hp).trans hd₂)
         obtain ⟨K₀, hK₀, hcard₀, hsep₀⟩ := hk₀ hne'
@@ -374,19 +375,19 @@ theorem isVertexAccessible_of_forall_connectedComponent {G : SimpleGraph V}
         obtain ⟨_, hd₁⟩ := hM₁ n (le_trans (le_max_left _ _) (le_max_right _ _))
         obtain ⟨_, hd₂⟩ := hM₂ n (le_trans (le_max_right _ _) (le_max_right _ _))
         obtain ⟨p⟩ := ConnectedComponent.exact (hd₁.trans (heq.trans hd₂.symm))
-        have hsupp : ∀ z ∈ p.support, z.1 ∈ c₁.supp := fun z hz ↦ by
-          have hreach : G.Reachable (r₁.1 n) z.1 :=
+        have hsupp : ∀ z ∈ p.support, z.val ∈ c₁.supp := fun z hz ↦ by
+          have hreach : G.Reachable (r₁.val n) z.val :=
             ((p.takeUntil z hz).map (Embedding.induce Kᶜ).toHom).reachable
           exact (ConnectedComponent.sound hreach.symm).trans (r₁.connectedComponentMk_eq n)
-        let p_ind := p.induce {z : (Kᶜ : Set V) | z.1 ∈ c₁.supp} fun z hz ↦ hsupp z hz
-        let ψ : (G.induce Kᶜ).induce {z : (Kᶜ : Set V) | z.1 ∈ c₁.supp} →g
+        let p_ind := p.induce {z : (Kᶜ : Set V) | z.val ∈ c₁.supp} fun z hz ↦ hsupp z hz
+        let ψ : (G.induce Kᶜ).induce {z : (Kᶜ : Set V) | z.val ∈ c₁.supp} →g
             (G.induce c₀.supp).induce K₀ᶜ :=
-          { toFun := fun x ↦ ⟨e ⟨x.1.1, x.2⟩, fun hmem ↦
-              x.1.2 ⟨(e ⟨x.1.1, x.2⟩).1, ⟨_, hmem, rfl⟩, by
-                rw [he_val]; exact f.symm_apply_apply x.1.1⟩⟩
+          { toFun := fun x ↦ ⟨e ⟨x.val.val, x.property⟩, fun hmem ↦
+              x.val.property ⟨(e ⟨x.val.val, x.property⟩).val, ⟨_, hmem, rfl⟩, by
+                rw [he_val]; exact f.symm_apply_apply x.val.val⟩⟩
             map_rel' := fun {a b} hab ↦ e.map_rel_iff.mpr hab }
-        let p' : ((G.induce c₀.supp).induce K₀ᶜ).Walk ⟨(e.mapRay r₁').1 n, ha₁⟩
-            ⟨(e.mapRay r₂').1 n, ha₂⟩ :=
+        let p' : ((G.induce c₀.supp).induce K₀ᶜ).Walk ⟨(e.mapRay r₁').val n, ha₁⟩
+            ⟨(e.mapRay r₂').val n, ha₂⟩ :=
           (p_ind.map ψ).copy rfl rfl
         exact hc₁.symm.trans ((ConnectedComponent.sound ⟨p'⟩).trans hc₂)
 
@@ -433,25 +434,25 @@ theorem exists_paBlock_superset_inf {G : SimpleGraph V} {B : Set V}
     · obtain ⟨s₀, hs₀⟩ := hne
       obtain ⟨⟨v₀, hv₀⟩⟩ := (hcP hs₀).1.nonempty
       refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨v₀, Set.mem_sUnion.mpr ⟨s₀, hs₀, hv₀⟩⟩⟩⟩
-      obtain ⟨sx, hsx, hx⟩ := Set.mem_sUnion.mp x.2
-      obtain ⟨sy, hsy, hy⟩ := Set.mem_sUnion.mp y.2
-      obtain ⟨s, hs, hxs, hys⟩ : ∃ s ∈ c, x.1 ∈ s ∧ y.1 ∈ s := by
+      obtain ⟨sx, hsx, hx⟩ := Set.mem_sUnion.mp x.property
+      obtain ⟨sy, hsy, hy⟩ := Set.mem_sUnion.mp y.property
+      obtain ⟨s, hs, hxs, hys⟩ : ∃ s ∈ c, x.val ∈ s ∧ y.val ∈ s := by
         rcases eq_or_ne sx sy with rfl | hne_s
         · exact ⟨sx, hsx, hx, hy⟩
         · rcases hch hsx hsy hne_s with hsub | hsub
           · exact ⟨sy, hsy, hsub hx, hy⟩
           · exact ⟨sx, hsx, hx, hsub hy⟩
-      obtain ⟨p⟩ := (hcP hs).1.preconnected ⟨x.1, hxs⟩ ⟨y.1, hys⟩
+      obtain ⟨p⟩ := (hcP hs).1.preconnected ⟨x.val, hxs⟩ ⟨y.val, hys⟩
       let ι : G.induce s →g G.induce (⋃₀ c) :=
-        { toFun := fun z ↦ ⟨z.1, Set.mem_sUnion.mpr ⟨s, hs, z.2⟩⟩
+        { toFun := fun z ↦ ⟨z.val, Set.mem_sUnion.mpr ⟨s, hs, z.property⟩⟩
           map_rel' := id }
       exact ⟨(p.map ι).copy rfl rfl⟩
     · intro v hcv
       rw [isCutVertex_iff_exists_forall_walk_mem_support] at hcv
       obtain ⟨x, y, hxv, hyv, -, hall⟩ := hcv
-      obtain ⟨sv, hsv, hv⟩ := Set.mem_sUnion.mp v.2
-      obtain ⟨sx, hsx, hx⟩ := Set.mem_sUnion.mp x.2
-      obtain ⟨sy, hsy, hy⟩ := Set.mem_sUnion.mp y.2
+      obtain ⟨sv, hsv, hv⟩ := Set.mem_sUnion.mp v.property
+      obtain ⟨sx, hsx, hx⟩ := Set.mem_sUnion.mp x.property
+      obtain ⟨sy, hsy, hy⟩ := Set.mem_sUnion.mp y.property
       have hex2 : ∀ {s₁ s₂ : Set V}, s₁ ∈ c → s₂ ∈ c → ∃ s ∈ c, s₁ ⊆ s ∧ s₂ ⊆ s := by
         intro s₁ s₂ h₁ h₂
         rcases eq_or_ne s₁ s₂ with rfl | hne_s
@@ -461,20 +462,20 @@ theorem exists_paBlock_superset_inf {G : SimpleGraph V} {B : Set V}
           · exact ⟨s₁, h₁, subset_rfl, h⟩
       obtain ⟨s₁, hs₁, hsv₁, hsx₁⟩ := hex2 hsv hsx
       obtain ⟨s, hs, hs₁s, hsys⟩ := hex2 hs₁ hsy
-      have hvs : v.1 ∈ s := hs₁s (hsv₁ hv)
-      have hxs : x.1 ∈ s := hs₁s (hsx₁ hx)
-      have hys : y.1 ∈ s := hsys hy
-      have hreach := (hcP hs).1.preconnected ⟨x.1, hxs⟩ ⟨y.1, hys⟩
+      have hvs : v.val ∈ s := hs₁s (hsv₁ hv)
+      have hxs : x.val ∈ s := hs₁s (hsx₁ hx)
+      have hys : y.val ∈ s := hsys hy
+      have hreach := (hcP hs).1.preconnected ⟨x.val, hxs⟩ ⟨y.val, hys⟩
       obtain ⟨p, hp⟩ := hreach.exists_walk_notMem_support_of_not_isCutVertex
-        ((hcP hs).2 ⟨v.1, hvs⟩) (fun h ↦ hxv (Subtype.ext (congrArg (fun a : s ↦ a.1) h)))
-        (fun h ↦ hyv (Subtype.ext (congrArg (fun a : s ↦ a.1) h)))
+        ((hcP hs).2 ⟨v.val, hvs⟩) (fun h ↦ hxv (Subtype.ext (congrArg (fun a : s ↦ a.val) h)))
+        (fun h ↦ hyv (Subtype.ext (congrArg (fun a : s ↦ a.val) h)))
       let ι : G.induce s →g G.induce (⋃₀ c) :=
-        { toFun := fun z ↦ ⟨z.1, Set.mem_sUnion.mpr ⟨s, hs, z.2⟩⟩
+        { toFun := fun z ↦ ⟨z.val, Set.mem_sUnion.mpr ⟨s, hs, z.property⟩⟩
           map_rel' := id }
       have hmem := hall ((p.map ι).copy rfl rfl)
       rw [Walk.support_copy, Walk.support_map] at hmem
       obtain ⟨z, hz, hzv⟩ := List.mem_map.mp hmem
-      have hzeq : z = ⟨v.1, hvs⟩ := Subtype.ext (congrArg (fun a : ⋃₀ c ↦ a.1) hzv)
+      have hzeq : z = ⟨v.val, hvs⟩ := Subtype.ext (congrArg (fun a : ⋃₀ c ↦ a.val) hzv)
       exact hp (hzeq ▸ hz)
   obtain ⟨C, hBC, hmax⟩ := zorn_subset_nonempty P hchain B hBP
   refine ⟨C, isBlock_iff.mpr ⟨hmax.prop.1, hmax.prop.2, fun {D} hDc hDcut hCD ↦ ?_⟩, hBC⟩
@@ -491,13 +492,13 @@ theorem Adj.existsUnique_isBlock_superset_pair_infinite {G : SimpleGraph V} {u v
 /-- Transport of an induced subgraph along a graph isomorphism. -/
 def Iso.paIndImg {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (s : Set V) : G.induce s ≃g H.induce (e '' s) where
-  toFun x := ⟨e x.1, x.1, x.2, rfl⟩
-  invFun y := ⟨e.symm y.1, by
-    obtain ⟨x, hx, hxy⟩ := y.2
+  toFun x := ⟨e x.val, x.val, x.property, rfl⟩
+  invFun y := ⟨e.symm y.val, by
+    obtain ⟨x, hx, hxy⟩ := y.property
     rw [← hxy, e.symm_apply_apply]
     exact hx⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_rel_iff
 
 /-- In a locally finite graph, only finitely many blocks contain a given vertex. -/
@@ -511,7 +512,7 @@ theorem finite_isBlock_mem {G : SimpleGraph V} [G.LocallyFinite] (v : V) :
     exact ((G.isBlock_singleton_iff_isIsolated v).mpr hiso).eq_of_subset hB.connected
       hB.not_isCutVertex (Set.singleton_subset_iff.mpr hvB) |>.symm
   · let f : G.neighborSet v → Set V := fun w ↦
-      (w.2.existsUnique_isBlock_superset_pair_infinite).choose
+      (w.property.existsUnique_isBlock_superset_pair_infinite).choose
     refine (Set.finite_univ (α := G.neighborSet v)).image f |>.subset ?_
     rintro B ⟨hB, hvB⟩
     obtain ⟨w, hwB, hvw⟩ := hB.exists_adj_of_not_isIsolated_mem hiso hvB
@@ -536,47 +537,47 @@ theorem IsBlock.isQuasiTransitive {G : SimpleGraph V} [G.LocallyFinite]
       chooseIso v v = (Quotient.mk (MulAction.orbitRel (G ≃g G) V) v).out :=
     (Quotient.exact (Quotient.out_eq (Quotient.mk (MulAction.orbitRel (G ≃g G) V) v))).choose_spec
   let mapPair (v : B) : Pair :=
-    ⟨Quotient.mk _ v.1, ⟨chooseIso v.1 '' B, hB.image (chooseIso v.1),
-      ⟨v.1, v.2, hchooseIso v.1⟩⟩⟩
+    ⟨Quotient.mk _ v.val, ⟨chooseIso v.val '' B, hB.image (chooseIso v.val),
+      ⟨v.val, v.property, hchooseIso v.val⟩⟩⟩
   let ι : MulAction.orbitRel.Quotient (G.induce B ≃g G.induce B) B → Pair :=
     fun o ↦ mapPair o.out
   refine Finite.of_injective ι ?_
   intro o₁ o₂ heq
-  have hq : Quotient.mk (MulAction.orbitRel (G ≃g G) V) o₁.out.1 =
-      Quotient.mk (MulAction.orbitRel (G ≃g G) V) o₂.out.1 := congrArg Sigma.fst heq
-  have hC : chooseIso o₁.out.1 '' B = chooseIso o₂.out.1 '' B :=
-    congrArg (fun p : Pair ↦ p.2.1) heq
-  let g : G ≃g G := (chooseIso o₂.out.1).trans (chooseIso o₁.out.1).symm
+  have hq : Quotient.mk (MulAction.orbitRel (G ≃g G) V) o₁.out.val =
+      Quotient.mk (MulAction.orbitRel (G ≃g G) V) o₂.out.val := congrArg Sigma.fst heq
+  have hC : chooseIso o₁.out.val '' B = chooseIso o₂.out.val '' B :=
+    congrArg (fun p : Pair ↦ p.2.val) heq
+  let g : G ≃g G := (chooseIso o₂.out.val).trans (chooseIso o₁.out.val).symm
   have hgB : g '' B = B := by
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
-      have hmem : chooseIso o₂.out.1 y ∈ chooseIso o₁.out.1 '' B := hC ▸ ⟨y, hy, rfl⟩
+      have hmem : chooseIso o₂.out.val y ∈ chooseIso o₁.out.val '' B := hC ▸ ⟨y, hy, rfl⟩
       obtain ⟨z, hz, hzy⟩ := hmem
       have : g y = z := by
-        change (chooseIso o₁.out.1).symm (chooseIso o₂.out.1 y) = z
+        change (chooseIso o₁.out.val).symm (chooseIso o₂.out.val y) = z
         rw [← hzy, RelIso.symm_apply_apply]
       exact this ▸ hz
     · intro hx
-      have hmem : chooseIso o₁.out.1 x ∈ chooseIso o₂.out.1 '' B := hC.symm ▸ ⟨x, hx, rfl⟩
+      have hmem : chooseIso o₁.out.val x ∈ chooseIso o₂.out.val '' B := hC.symm ▸ ⟨x, hx, rfl⟩
       obtain ⟨y, hy, hyx⟩ := hmem
       refine ⟨y, hy, ?_⟩
-      change (chooseIso o₁.out.1).symm (chooseIso o₂.out.1 y) = x
+      change (chooseIso o₁.out.val).symm (chooseIso o₂.out.val y) = x
       rw [hyx, RelIso.symm_apply_apply]
-  have hgv : g o₂.out.1 = o₁.out.1 := by
-    change (chooseIso o₁.out.1).symm (chooseIso o₂.out.1 o₂.out.1) = o₁.out.1
-    rw [hchooseIso o₂.out.1, ← hq, ← hchooseIso o₁.out.1, RelIso.symm_apply_apply]
+  have hgv : g o₂.out.val = o₁.out.val := by
+    change (chooseIso o₁.out.val).symm (chooseIso o₂.out.val o₂.out.val) = o₁.out.val
+    rw [hchooseIso o₂.out.val, ← hq, ← hchooseIso o₁.out.val, RelIso.symm_apply_apply]
   let e : G.induce B ≃g G.induce B :=
-    { toFun := fun x ↦ ⟨g x.1, by
-        have hx : g x.1 ∈ g '' B := ⟨x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨g x.val, by
+        have hx : g x.val ∈ g '' B := ⟨x.val, x.property, rfl⟩
         rwa [hgB] at hx⟩
-      invFun := fun y ↦ ⟨g.symm y.1, by
-        have hy : y.1 ∈ g '' B := by rw [hgB]; exact y.2
+      invFun := fun y ↦ ⟨g.symm y.val, by
+        have hy : y.val ∈ g '' B := by rw [hgB]; exact y.property
         obtain ⟨z, hz, hzy⟩ := hy
         rw [← hzy, g.symm_apply_apply]
         exact hz⟩
-      left_inv := fun x ↦ Subtype.ext (g.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (g.apply_symm_apply y.1)
+      left_inv := fun x ↦ Subtype.ext (g.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (g.apply_symm_apply y.val)
       map_rel_iff' := g.map_rel_iff }
   have hout : Quotient.mk (MulAction.orbitRel (G.induce B ≃g G.induce B) B) o₁.out =
       Quotient.mk (MulAction.orbitRel (G.induce B ≃g G.induce B) B) o₂.out :=
@@ -586,26 +587,26 @@ theorem IsBlock.isQuasiTransitive {G : SimpleGraph V} [G.LocallyFinite]
 
 /-- A ray cannot leave a block and later return to it. -/
 theorem Ray.block_convex {G : SimpleGraph V} (r : G.Ray) {B : Set V} (hB : G.IsBlock B)
-    {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (hi : r.1 i ∈ B) (hk : r.1 k ∈ B) :
-    r.1 j ∈ B := by
+    {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (hi : r.val i ∈ B) (hk : r.val k ∈ B) :
+    r.val j ∈ B := by
   classical
   by_contra hj
-  have hex : ∃ m, i ≤ m ∧ m < k ∧ r.1 m ∈ B ∧ r.1 (m + 1) ∉ B := by
-    have hS : {m | m ≤ j ∧ r.1 m ∈ B}.Finite := (Set.finite_Iic j).subset fun m hm ↦ hm.1
-    have hne : {m | m ≤ j ∧ r.1 m ∈ B}.Nonempty := ⟨i, hij, hi⟩
+  have hex : ∃ m, i ≤ m ∧ m < k ∧ r.val m ∈ B ∧ r.val (m + 1) ∉ B := by
+    have hS : {m | m ≤ j ∧ r.val m ∈ B}.Finite := (Set.finite_Iic j).subset fun m hm ↦ hm.1
+    have hne : {m | m ≤ j ∧ r.val m ∈ B}.Nonempty := ⟨i, hij, hi⟩
     let m := hS.toFinset.max' (hS.toFinset_nonempty.mpr hne)
-    have hm_mem : m ≤ j ∧ r.1 m ∈ B := (hS.mem_toFinset).mp (Finset.max'_mem _ _)
+    have hm_mem : m ≤ j ∧ r.val m ∈ B := (hS.mem_toFinset).mp (Finset.max'_mem _ _)
     have hm_ge : i ≤ m := Finset.le_max' _ i ((hS.mem_toFinset).mpr ⟨hij, hi⟩)
     have hmj : m < j := lt_of_le_of_ne hm_mem.1 (fun heq ↦ hj (heq ▸ hm_mem.2))
-    have hm1 : r.1 (m + 1) ∉ B := fun hmem ↦ by
+    have hm1 : r.val (m + 1) ∉ B := fun hmem ↦ by
       have hle : m + 1 ≤ m := Finset.le_max' _ (m + 1) ((hS.mem_toFinset).mpr ⟨hmj, hmem⟩)
       omega
     exact ⟨m, hm_ge, lt_of_lt_of_le hmj hjk, hm_mem.2, hm1⟩
   obtain ⟨m, _, hmk, hmB, hm1B⟩ := hex
   obtain ⟨C, ⟨hC, hm1C⟩, _⟩ := (r.adj m).existsUnique_isBlock_superset_pair_infinite
   have hBC : B ≠ C := fun heq ↦ hm1B (heq ▸ hm1C (by simp))
-  have hwalk : ∀ (d : ℕ), ∃ p : G.Walk (r.1 (m + 1)) (r.1 (m + 1 + d)),
-      ∀ z ∈ p.support, ∃ t, m + 1 ≤ t ∧ z = r.1 t := by
+  have hwalk : ∀ (d : ℕ), ∃ p : G.Walk (r.val (m + 1)) (r.val (m + 1 + d)),
+      ∀ z ∈ p.support, ∃ t, m + 1 ≤ t ∧ z = r.val t := by
     intro d
     induction d with
     | zero => exact ⟨.nil, fun z hz ↦ ⟨m + 1, le_rfl, List.mem_singleton.mp hz⟩⟩
@@ -618,9 +619,9 @@ theorem Ray.block_convex {G : SimpleGraph V} (r : G.Ray) {B : Set V} (hB : G.IsB
       · exact ⟨m + 1 + d + 1, by omega, List.mem_singleton.mp h⟩
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hmk)
   obtain ⟨p, hp⟩ := hwalk d
-  have hmem : r.1 m ∈ p.support :=
+  have hmem : r.val m ∈ p.support :=
     hC.mem_support_of_ne hB hBC.symm (hm1C (by simp)) hmB (hm1C (by simp)) (hd ▸ hk) p
-  obtain ⟨t, ht, hrt⟩ := hp (r.1 m) hmem
+  obtain ⟨t, ht, hrt⟩ := hp (r.val m) hmem
   have : m = t := r.injective hrt
   omega
 
@@ -687,7 +688,7 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
   have _ : ∀ q : Q, Finite {C : Set V // G.IsBlock C ∧ q.out ∈ C} := fun q ↦
     (finite_isBlock_mem q.out).to_subtype
   let finP : Fintype Pair := Fintype.ofFinite Pair
-  let kOf : Pair → ℕ := fun p ↦ (hblock_all p.2.1 p.2.2.1).choose
+  let kOf : Pair → ℕ := fun p ↦ (hblock_all p.2.val p.2.property.1).choose
   let Kmax : ℕ := max 1 (finP.elems.sup kOf)
   have hKmax_block : ∀ B : Set V, G.IsBlock B →
       ∃ k ≤ Kmax, ∀ {ω₁ ω₂ : (G.induce B).GraphEnd}, ω₁ ≠ ω₂ →
@@ -727,10 +728,11 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
         obtain ⟨_, hd₂⟩ := hM₂ n (le_trans (le_max_right _ _) (le_max_right _ _))
         obtain ⟨w⟩ := ConnectedComponent.exact (hd₁.trans (heq'.trans hd₂.symm))
         let φ : (G.induce B).induce (e.symm '' K₀)ᶜ →g (G.induce B₀).induce K₀ᶜ :=
-          { toFun := fun x ↦ ⟨e x.1, fun hmem ↦ x.2 ⟨e x.1, hmem, e.symm_apply_apply x.1⟩⟩
+          { toFun := fun x ↦ ⟨e x.val, fun hmem ↦ x.property ⟨e x.val, hmem, e.symm_apply_apply
+              x.val⟩⟩
             map_rel' := fun {a b} hab ↦ e.map_rel_iff.mpr hab }
-        have hw : ((G.induce B₀).induce K₀ᶜ).Reachable ⟨(e.mapRay r₁).1 n, ha₁⟩
-            ⟨(e.mapRay r₂).1 n, ha₂⟩ := ⟨(w.map φ).copy rfl rfl⟩
+        have hw : ((G.induce B₀).induce K₀ᶜ).Reachable ⟨(e.mapRay r₁).val n, ha₁⟩
+            ⟨(e.mapRay r₂).val n, ha₂⟩ := ⟨(w.map φ).copy rfl rfl⟩
         exact hc₁.symm.trans ((ConnectedComponent.sound hw).trans hc₂)
   refine ⟨Kmax, fun ω₁ ω₂ hne ↦ ?_⟩
   induction ω₁ using GraphEnd.ind with
@@ -738,20 +740,20 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
     induction ω₂ using GraphEnd.ind with
     | h r₂ =>
       have hsep_of_untrapped : ∀ (ra rb : G.Ray), ra.toEnd ≠ rb.toEnd →
-          (∀ B : Set V, G.IsBlock B → ¬ ∃ N, ∀ n ≥ N, ra.1 n ∈ B) →
+          (∀ B : Set V, G.IsBlock B → ¬ ∃ N, ∀ n ≥ N, ra.val n ∈ B) →
           ∃ v : V, ra.toEnd.endComponent (Set.finite_singleton v) ≠
             rb.toEnd.endComponent (Set.finite_singleton v) := by
         intro ra rb hrne huntrapped
-        obtain ⟨p₀⟩ := hconn.preconnected (ra.1 0) (rb.1 0)
-        have hnot_inf : ¬ ∀ N, ∃ n ≥ N, ra.1 n ∈ Set.range rb.1 := by
+        obtain ⟨p₀⟩ := hconn.preconnected (ra.val 0) (rb.val 0)
+        have hnot_inf : ¬ ∀ N, ∃ n ≥ N, ra.val n ∈ Set.range rb.val := by
           intro hinf
           apply hrne
           rw [Ray.toEnd_eq_iff]
           intro K hK
           obtain ⟨N₁, hN₁⟩ := ra.eventually_mem_endComponent hK
           obtain ⟨N₂, hN₂⟩ := rb.eventually_mem_endComponent hK
-          have hfin_pre : {m : ℕ | ∃ t < N₂, ra.1 m = rb.1 t}.Finite := by
-            refine ((Set.finite_Iio N₂).image rb.1).preimage ra.injective.injOn |>.subset ?_
+          have hfin_pre : {m : ℕ | ∃ t < N₂, ra.val m = rb.val t}.Finite := by
+            refine ((Set.finite_Iio N₂).image rb.val).preimage ra.injective.injOn |>.subset ?_
             rintro m ⟨t, ht, hEq⟩
             exact ⟨t, ht, hEq.symm⟩
           obtain ⟨M, hM⟩ := hfin_pre.bddAbove
@@ -763,12 +765,12 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
             omega
           obtain ⟨_, hc₁⟩ := hN₁ n (le_trans (le_max_left _ _) hn)
           obtain ⟨_, hc₂⟩ := hN₂ t htN₂
-          have hpt : (⟨ra.1 n, (hN₁ n (le_trans (le_max_left _ _) hn)).1⟩ : (Kᶜ : Set V)) =
-              ⟨rb.1 t, (hN₂ t htN₂).1⟩ := Subtype.ext ht.symm
+          have hpt : (⟨ra.val n, (hN₁ n (le_trans (le_max_left _ _) hn)).1⟩ : (Kᶜ : Set V)) =
+              ⟨rb.val t, (hN₂ t htN₂).1⟩ := Subtype.ext ht.symm
           exact hc₁.symm.trans ((congrArg (G.induce Kᶜ).connectedComponentMk hpt).trans hc₂)
         push Not at hnot_inf
         obtain ⟨N_disj, hN_disj⟩ := hnot_inf
-        have hfin_p₀ : {m : ℕ | ra.1 m ∈ p₀.support}.Finite :=
+        have hfin_p₀ : {m : ℕ | ra.val m ∈ p₀.support}.Finite :=
           p₀.support.finite_toSet.preimage ra.injective.injOn
         obtain ⟨M_p, hMp⟩ := (hfin_p₀.insert 0).bddAbove
         let N₀ := max N_disj (M_p + 1)
@@ -776,16 +778,16 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
         have hnot_stay := huntrapped B₀ hB₀
         push Not at hnot_stay
         obtain ⟨k, hk, hkB₀⟩ := hnot_stay (N₀ + 1)
-        have hex_exit : ∃ m, N₀ ≤ m ∧ m < k ∧ ra.1 m ∈ B₀ ∧ ra.1 (m + 1) ∉ B₀ := by
-          have hS : {m | m ≤ k ∧ ra.1 m ∈ B₀}.Finite := (Set.finite_Iic k).subset fun m hm ↦ hm.1
-          have hneS : {m | m ≤ k ∧ ra.1 m ∈ B₀}.Nonempty :=
+        have hex_exit : ∃ m, N₀ ≤ m ∧ m < k ∧ ra.val m ∈ B₀ ∧ ra.val (m + 1) ∉ B₀ := by
+          have hS : {m | m ≤ k ∧ ra.val m ∈ B₀}.Finite := (Set.finite_Iic k).subset fun m hm ↦ hm.1
+          have hneS : {m | m ≤ k ∧ ra.val m ∈ B₀}.Nonempty :=
             ⟨N₀, by omega, h01 (by simp)⟩
           let m := hS.toFinset.max' (hS.toFinset_nonempty.mpr hneS)
-          have hm_mem : m ≤ k ∧ ra.1 m ∈ B₀ := (hS.mem_toFinset).mp (Finset.max'_mem _ _)
+          have hm_mem : m ≤ k ∧ ra.val m ∈ B₀ := (hS.mem_toFinset).mp (Finset.max'_mem _ _)
           have hm_ge : N₀ ≤ m :=
             Finset.le_max' _ N₀ ((hS.mem_toFinset).mpr ⟨by omega, h01 (by simp)⟩)
           have hmk : m < k := lt_of_le_of_ne hm_mem.1 (fun heq ↦ hkB₀ (heq ▸ hm_mem.2))
-          have hm1 : ra.1 (m + 1) ∉ B₀ := fun hmem ↦ by
+          have hm1 : ra.val (m + 1) ∉ B₀ := fun hmem ↦ by
             have hle : m + 1 ≤ m := Finset.le_max' _ (m + 1) ((hS.mem_toFinset).mpr ⟨hmk, hmem⟩)
             omega
           exact ⟨m, hm_ge, hmk, hm_mem.2, hm1⟩
@@ -793,20 +795,20 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
         obtain ⟨C, ⟨hC, hmC⟩, _⟩ := (ra.adj m).existsUnique_isBlock_superset_pair_infinite
         have hB₀C : B₀ ≠ C := fun heq ↦ hm1B₀ (heq ▸ hmC (by simp))
         have hvm_ne_zero : m ≠ 0 := by omega
-        have hvm_notin_p₀ : ra.1 m ∉ p₀.support := fun hmem ↦ by
+        have hvm_notin_p₀ : ra.val m ∉ p₀.support := fun hmem ↦ by
           have hle := hMp (Set.mem_insert_of_mem 0 hmem)
           omega
-        have hvm_notin_rb : ∀ t, rb.1 t ≠ ra.1 m := fun t ht ↦
+        have hvm_notin_rb : ∀ t, rb.val t ≠ ra.val m := fun t ht ↦
           hN_disj m (le_trans (le_max_left _ _) hmN₀) ⟨t, ht⟩
-        refine ⟨ra.1 m, fun heq ↦ ?_⟩
-        obtain ⟨N₁, hN₁⟩ := ra.eventually_mem_endComponent (Set.finite_singleton (ra.1 m))
-        obtain ⟨N₂, hN₂⟩ := rb.eventually_mem_endComponent (Set.finite_singleton (ra.1 m))
+        refine ⟨ra.val m, fun heq ↦ ?_⟩
+        obtain ⟨N₁, hN₁⟩ := ra.eventually_mem_endComponent (Set.finite_singleton (ra.val m))
+        obtain ⟨N₂, hN₂⟩ := rb.eventually_mem_endComponent (Set.finite_singleton (ra.val m))
         let n₁ := max N₁ (m + 1)
         obtain ⟨ha₁, hc₁⟩ := hN₁ n₁ (le_max_left _ _)
         obtain ⟨ha₂, hc₂⟩ := hN₂ N₂ le_rfl
         obtain ⟨w⟩ := ConnectedComponent.exact (hc₁.trans (heq.trans hc₂.symm))
-        have hwalk_ra : ∀ (a b : ℕ), a ≤ b → ∃ q : G.Walk (ra.1 a) (ra.1 b),
-            ∀ z ∈ q.support, ∃ t, a ≤ t ∧ t ≤ b ∧ z = ra.1 t := by
+        have hwalk_ra : ∀ (a b : ℕ), a ≤ b → ∃ q : G.Walk (ra.val a) (ra.val b),
+            ∀ z ∈ q.support, ∃ t, a ≤ t ∧ t ≤ b ∧ z = ra.val t := by
           intro a b hab
           obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
           induction d with
@@ -819,8 +821,8 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
             · obtain ⟨t, h1, h2, rfl⟩ := hq z h
               exact ⟨t, h1, by omega, rfl⟩
             · exact ⟨a + d + 1, by omega, le_rfl, List.mem_singleton.mp h⟩
-        have hwalk_rb : ∀ (b : ℕ), ∃ q : G.Walk (rb.1 0) (rb.1 b),
-            ∀ z ∈ q.support, ∃ t, z = rb.1 t := by
+        have hwalk_rb : ∀ (b : ℕ), ∃ q : G.Walk (rb.val 0) (rb.val b),
+            ∀ z ∈ q.support, ∃ t, z = rb.val t := by
           intro b
           induction b with
           | zero => exact ⟨.nil, fun z hz ↦ ⟨0, List.mem_singleton.mp hz⟩⟩
@@ -839,38 +841,39 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
           have hm_eq : m = N₀ := by omega
           rw [hm_eq] at hm1B₀
           exact hm1B₀ (h01 (by simp))
-        let wG : G.Walk (ra.1 n₁) (rb.1 N₂) := w.map (Embedding.induce ({ra.1 m} : Set V)ᶜ).toHom
-        let full : G.Walk (ra.1 (m + 1)) (ra.1 N₀) :=
+        let wG : G.Walk (ra.val n₁) (rb.val N₂) :=
+            w.map (Embedding.induce ({ra.val m} : Set V)ᶜ).toHom
+        let full : G.Walk (ra.val (m + 1)) (ra.val N₀) :=
           ((q_tail.append wG).append q_rb.reverse).append (p₀.reverse.append q_head)
         have hmem := hC.mem_support_of_ne hB₀ hB₀C.symm (hmC (by simp)) hmB₀
           (hmC (by simp)) (h01 (by simp)) full
         simp only [full, Walk.mem_support_append_iff, Walk.support_reverse,
           List.mem_reverse] at hmem
         rcases hmem with (((h | h) | h) | (h | h))
-        · obtain ⟨t, ht1, _, hrt⟩ := hq_tail (ra.1 m) h
+        · obtain ⟨t, ht1, _, hrt⟩ := hq_tail (ra.val m) h
           have := ra.injective hrt; omega
-        · have h' : ra.1 m ∈ (w.map (Embedding.induce ({ra.1 m} : Set V)ᶜ).toHom).support := h
+        · have h' : ra.val m ∈ (w.map (Embedding.induce ({ra.val m} : Set V)ᶜ).toHom).support := h
           rw [Walk.support_map] at h'
           obtain ⟨⟨z, hz⟩, -, rfl⟩ := List.mem_map.mp h'
           exact hz rfl
-        · obtain ⟨t, ht⟩ := hq_rb (ra.1 m) h
+        · obtain ⟨t, ht⟩ := hq_rb (ra.val m) h
           exact hvm_notin_rb t ht.symm
         · exact hvm_notin_p₀ h
-        · obtain ⟨t, _, ht2, hrt⟩ := hq_head (ra.1 m) h
+        · obtain ⟨t, _, ht2, hrt⟩ := hq_head (ra.val m) h
           have := ra.injective hrt; omega
-      by_cases h1 : ∃ B : Set V, G.IsBlock B ∧ ∃ N, ∀ n ≥ N, r₁.1 n ∈ B
-      · by_cases h2 : ∃ B : Set V, G.IsBlock B ∧ ∃ N, ∀ n ≥ N, r₂.1 n ∈ B
+      by_cases h1 : ∃ B : Set V, G.IsBlock B ∧ ∃ N, ∀ n ≥ N, r₁.val n ∈ B
+      · by_cases h2 : ∃ B : Set V, G.IsBlock B ∧ ∃ N, ∀ n ≥ N, r₂.val n ∈ B
         · obtain ⟨B₁, hB₁, N₁, hN₁⟩ := h1
           obtain ⟨B₂, hB₂, N₂, hN₂⟩ := h2
           by_cases hBeq : B₁ = B₂
           · subst hBeq
             obtain ⟨k, hk, haccB⟩ := hKmax_block B₁ hB₁
             let r₁' : (G.induce B₁).Ray :=
-              ⟨fun n ↦ ⟨r₁.1 (N₁ + n), hN₁ (N₁ + n) (Nat.le_add_right _ _)⟩,
+              ⟨fun n ↦ ⟨r₁.val (N₁ + n), hN₁ (N₁ + n) (Nat.le_add_right _ _)⟩,
                 fun _ _ h ↦ Nat.add_left_cancel (r₁.injective (congrArg Subtype.val h)),
                 fun n ↦ r₁.adj (N₁ + n)⟩
             let r₂' : (G.induce B₁).Ray :=
-              ⟨fun n ↦ ⟨r₂.1 (N₂ + n), hN₂ (N₂ + n) (Nat.le_add_right _ _)⟩,
+              ⟨fun n ↦ ⟨r₂.val (N₂ + n), hN₂ (N₂ + n) (Nat.le_add_right _ _)⟩,
                 fun _ _ h ↦ Nat.add_left_cancel (r₂.injective (congrArg Subtype.val h)),
                 fun n ↦ r₂.adj (N₂ + n)⟩
             have hne' : r₁'.toEnd ≠ r₂'.toEnd := by
@@ -894,9 +897,9 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
                 (le_max_right _ _)) (Nat.le_add_left _ _))
               obtain ⟨p⟩ := ConnectedComponent.exact (ha₁.trans (heq'.trans ha₂.symm))
               let φ : (G.induce B₁).induce K'ᶜ →g G.induce Kᶜ :=
-                { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+                { toFun := fun x ↦ ⟨x.val.val, x.property⟩
                   map_rel' := id }
-              have hp : (G.induce Kᶜ).Reachable ⟨r₁.1 (N₁ + n), hb₁⟩ ⟨r₂.1 (N₂ + n), hb₂⟩ :=
+              have hp : (G.induce Kᶜ).Reachable ⟨r₁.val (N₁ + n), hb₁⟩ ⟨r₂.val (N₂ + n), hb₂⟩ :=
                 ⟨(p.map φ).copy rfl rfl⟩
               exact hd₁.symm.trans ((ConnectedComponent.sound hp).trans hd₂)
             obtain ⟨K₀, hK₀, hcard₀, hsep₀⟩ := haccB hne'
@@ -925,22 +928,23 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
               (p.map (Embedding.induce Kᶜ).toHom) hp_avoid
             obtain ⟨w⟩ := hreach
             let ψ : G.induce (B₁ \ K) →g (G.induce B₁).induce K₀ᶜ :=
-              { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, fun hmem ↦ x.2.2 ⟨⟨x.1, x.2.1⟩, hmem, rfl⟩⟩
+              { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, fun hmem ↦ x.property.2 ⟨⟨x.val,
+                  x.property.1⟩, hmem, rfl⟩⟩
                 map_rel' := id }
-            have hw : ((G.induce B₁).induce K₀ᶜ).Reachable ⟨r₁'.1 n, ha₁⟩ ⟨r₂'.1 n, ha₂⟩ :=
+            have hw : ((G.induce B₁).induce K₀ᶜ).Reachable ⟨r₁'.val n, ha₁⟩ ⟨r₂'.val n, ha₂⟩ :=
               ⟨(w.map ψ).copy rfl rfl⟩
             exact hc₁.symm.trans ((ConnectedComponent.sound hw).trans hc₂)
           · -- Distinct blocks B₁ ≠ B₂: find a single cut vertex separating them.
-            have hnot_all : r₂.1 (N₂ + 1) ∉ B₁ ∨ r₂.1 N₂ ∉ B₁ := by
+            have hnot_all : r₂.val (N₂ + 1) ∉ B₁ ∨ r₂.val N₂ ∉ B₁ := by
               by_contra hboth
               push Not at hboth
               exact hBeq (hB₁.eq_of_adj_mem hB₂ (r₂.adj N₂) hboth.2 hboth.1
                 (hN₂ N₂ le_rfl) (hN₂ (N₂ + 1) (Nat.le_succ _)))
             obtain ⟨x₂, hx₂B₂, hx₂nB₁⟩ : ∃ x₂ ∈ B₂, x₂ ∉ B₁ := by
               rcases hnot_all with h | h
-              · exact ⟨r₂.1 (N₂ + 1), hN₂ (N₂ + 1) (Nat.le_succ _), h⟩
-              · exact ⟨r₂.1 N₂, hN₂ N₂ le_rfl, h⟩
-            obtain ⟨p'⟩ := hconn.preconnected (r₁.1 N₁) x₂
+              · exact ⟨r₂.val (N₂ + 1), hN₂ (N₂ + 1) (Nat.le_succ _), h⟩
+              · exact ⟨r₂.val N₂, hN₂ N₂ le_rfl, h⟩
+            obtain ⟨p'⟩ := hconn.preconnected (r₁.val N₁) x₂
             have hex_last : ∀ (len : ℕ) {a b : V} (q : G.Walk a b),
                 q.length = len → a ∈ B₁ → b ∉ B₁ →
                 ∃ (v w : V) (q₂ : G.Walk w b),
@@ -976,13 +980,13 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
             obtain ⟨_, hc₁⟩ := hA₁ m₁ (le_max_left _ _)
             obtain ⟨ha₂, hc₂⟩ := hA₂ m₂ (le_max_left _ _)
             obtain ⟨p_avoid⟩ := ConnectedComponent.exact (hc₁.trans (heq.trans hc₂.symm))
-            have hv_ne_r2 : r₂.1 m₂ ≠ v := ha₂
+            have hv_ne_r2 : r₂.val m₂ ≠ v := ha₂
             have hv_ne_x2 : x₂ ≠ v := fun h ↦ hx₂nB₁ (h ▸ hvB₁)
-            have hr2m₂B₂ : r₂.1 m₂ ∈ B₂ := hN₂ m₂ (le_max_right _ _)
-            have hreach_B₂ : ∃ qB : G.Walk (r₂.1 m₂) x₂, v ∉ qB.support := by
+            have hr2m₂B₂ : r₂.val m₂ ∈ B₂ := hN₂ m₂ (le_max_right _ _)
+            have hreach_B₂ : ∃ qB : G.Walk (r₂.val m₂) x₂, v ∉ qB.support := by
               by_cases hvB₂ : v ∈ B₂
               · obtain ⟨qB, hqB⟩ :=
-                  (hB₂.connected.preconnected ⟨r₂.1 m₂, hr2m₂B₂⟩ ⟨x₂, hx₂B₂⟩)
+                  (hB₂.connected.preconnected ⟨r₂.val m₂, hr2m₂B₂⟩ ⟨x₂, hx₂B₂⟩)
                   |>.exists_walk_notMem_support_of_not_isCutVertex (hB₂.not_isCutVertex ⟨v, hvB₂⟩)
                     (fun h ↦ hv_ne_r2 (congrArg Subtype.val h))
                     (fun h ↦ hv_ne_x2 (congrArg Subtype.val h))
@@ -990,17 +994,17 @@ theorem isVertexAccessible_of_forall_isBlock_twoConnected {G : SimpleGraph V}
                 have hmem' : v ∈ (qB.map (Embedding.induce B₂).toHom).support := hmem
                 rw [Walk.support_map] at hmem'
                 obtain ⟨z, hz, hzv⟩ := List.mem_map.mp hmem'
-                exact hqB (Subtype.ext (show z.1 = (⟨v, hvB₂⟩ : B₂).1 from hzv) ▸ hz)
-              · obtain ⟨qB⟩ := hB₂.connected.preconnected ⟨r₂.1 m₂, hr2m₂B₂⟩ ⟨x₂, hx₂B₂⟩
+                exact hqB (Subtype.ext (show z.val = (⟨v, hvB₂⟩ : B₂).val from hzv) ▸ hz)
+              · obtain ⟨qB⟩ := hB₂.connected.preconnected ⟨r₂.val m₂, hr2m₂B₂⟩ ⟨x₂, hx₂B₂⟩
                 refine ⟨qB.map (Embedding.induce B₂).toHom, fun hmem ↦ ?_⟩
                 have hmem' : v ∈ (qB.map (Embedding.induce B₂).toHom).support := hmem
                 rw [Walk.support_map] at hmem'
                 obtain ⟨z, -, hzv⟩ := List.mem_map.mp hmem'
-                exact hvB₂ ((show z.1 = v from hzv) ▸ z.2)
+                exact hvB₂ ((show z.val = v from hzv) ▸ z.property)
             obtain ⟨qB, hqB⟩ := hreach_B₂
-            let pG : G.Walk (r₁.1 m₁) (r₂.1 m₂) :=
+            let pG : G.Walk (r₁.val m₁) (r₂.val m₂) :=
               p_avoid.map (Embedding.induce ({v} : Set V)ᶜ).toHom
-            let full : G.Walk (r₁.1 m₁) w := (pG.append qB).append q₂.reverse
+            let full : G.Walk (r₁.val m₁) w := (pG.append qB).append q₂.reverse
             have hmem := hB₁.mem_support_of_ne hC hB₁C hvB₁ (hvwC (by simp))
               (hN₁ m₁ (le_max_right _ _)) (hvwC (by simp)) full
             simp only [full, Walk.mem_support_append_iff, Walk.support_reverse,

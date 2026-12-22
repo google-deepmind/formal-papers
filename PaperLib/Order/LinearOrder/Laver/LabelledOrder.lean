@@ -347,7 +347,7 @@ theorem restrict_iUnion_blocks {W : Type u} [LinearOrder W] (A : QLO.{u} Q)
       Set.mem_iUnion.2 ⟨(ofLex x).1, Subtype.property (show ↥(P (ofLex x).1) from (ofLex x).2)⟩⟩)
     ?_ ?_ (fun _ ↦ rfl))
   · rintro ⟨w, x⟩ ⟨w', y⟩ (⟨_, _, h⟩ | ⟨_, _, h⟩)
-    · exact hP _ _ h _ x.2 _ y.2
+    · exact hP _ _ h _ x.property _ y.property
     · exact h
   · rintro ⟨x, hx⟩
     obtain ⟨w, hw⟩ := Set.mem_iUnion.1 hx
@@ -358,12 +358,12 @@ theorem restrict_union {A : QLO.{u} Q} {K₁ K₂ : Set A.carrier}
     (hK : ∀ x ∈ K₁, ∀ y ∈ K₂, x < y) :
     LIso (restrict A (K₁ ∪ K₂)) (add (restrict A K₁) (restrict A K₂)) := by
   refine LIso.symm (liso_of_strictMono (B := restrict A (K₁ ∪ K₂))
-    (fun x ↦ Sum.elim (fun a : K₁ ↦ (⟨a.1, Or.inl a.2⟩ : (K₁ ∪ K₂ : Set A.carrier)))
-      (fun a : K₂ ↦ ⟨a.1, Or.inr a.2⟩) (ofLex x)) ?_ ?_ ?_)
+    (fun x ↦ Sum.elim (fun a : K₁ ↦ (⟨a.val, Or.inl a.property⟩ : (K₁ ∪ K₂ : Set A.carrier)))
+      (fun a : K₂ ↦ ⟨a.val, Or.inr a.property⟩) (ofLex x)) ?_ ?_ ?_)
   · rintro (a | a) (b | b) h
     · have h' := Sum.Lex.inl_lt_inl_iff.1 h
       exact h'
-    · exact hK _ a.2 _ b.2
+    · exact hK _ a.property _ b.property
     · exact absurd h Sum.Lex.not_inr_lt_inl
     · have h' := Sum.Lex.inr_lt_inr_iff.1 h
       exact h'
@@ -500,7 +500,7 @@ theorem liso_restrict_univ (A : QLO.{u} Q) : LIso (restrict A Set.univ) A := by
 theorem restrict_restrict (A : QLO.{u} Q) (K : Set A.carrier) (K' : Set K) :
     LIso (restrict (restrict A K) K') (restrict A (Subtype.val '' K')) := by
   refine liso_of_strictMono (B := restrict A (Subtype.val '' K'))
-    (fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩) (fun x y h ↦ h) ?_ (fun _ ↦ rfl)
+    (fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩) (fun x y h ↦ h) ?_ (fun _ ↦ rfl)
   rintro ⟨_, ⟨⟨x, hx⟩, hx', rfl⟩⟩
   exact ⟨⟨⟨x, hx⟩, hx'⟩, rfl⟩
 
@@ -541,7 +541,7 @@ theorem sum_split (A : I → QLO.{u} Q) (v : I) :
 
 /-- Dropping empty summands from an ordered sum. -/
 theorem sum_nonempty (A : I → QLO.{u} Q) :
-    LIso (sum I A) (sum {i // Nonempty (A i).carrier} (fun i ↦ A i.1)) := by
+    LIso (sum I A) (sum {i // Nonempty (A i).carrier} (fun i ↦ A i.val)) := by
   exact sum_restrict_index_aux A {i | Nonempty (A i).carrier} (fun _ hi ↦ not_nonempty_iff.1 hi)
 
 /-- Restricting the index order of a sum to a set containing every nonempty block. -/

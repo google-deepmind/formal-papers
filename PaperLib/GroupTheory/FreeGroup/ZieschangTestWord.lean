@@ -70,6 +70,11 @@ representation, test-element rigidity, and minimal reduced word length across al
 
 - H. Zieschang, *Über Automorphismen ebener diskontinuierlicher Gruppen*, Math. Ann. **166**
   (1966), 148–167;
+
+## References
+
+* Dongxiao Zhao, Qiang Zhang, *A note on test elements for monomorphisms of free groups*,
+  arXiv:2408.13449 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,23 +184,20 @@ namespace FreeGroup
 
 /-- Every commutator element in `FreeGroup α` has zero exponent sum in each generator
 $i \in \alpha$. -/
-theorem expSum_eq_zero_of_mem_commutator {α : Type*} (i : α) {y : FreeGroup α}
-    (hy : y ∈ commutator (FreeGroup α)) : expSum i y = 0 := by
-  rw [commutator_def, Subgroup.commutator_def] at hy
-  refine Subgroup.closure_induction ?_ (expSum_one i)
-    (fun _ _ _ _ ha hb ↦ by rw [expSum_mul, ha, hb, add_zero])
-    (fun _ _ ha ↦ by rw [expSum_inv, ha, neg_zero]) hy
-  rintro _ ⟨a, _, b, _, rfl⟩
-  simp only [commutatorElement_def, expSum_mul, expSum_inv]
-  ring
+theorem expSum_eq_zero_of_mem_commutator {α : Type*} [DecidableEq α] (i : α) {y : FreeGroup α}
+    (hy : y ∈ commutator (FreeGroup α)) : (expSum y).toAdd i = 0 := by
+  have hker : y ∈ (expSum (ι := α)).ker := (ker_expSum (ι := α)).symm ▸ hy
+  simp [MonoidHom.mem_ker.mp hker]
 
 /-- Every element of `Group.squareCommutator (FreeGroup α)` has even exponent sum in each generator
 $i \in \alpha$. -/
-theorem even_expSum_of_mem_squareCommutator {α : Type*} (i : α) {w : FreeGroup α}
-    (hw : w ∈ Group.squareCommutator (FreeGroup α)) : Even (expSum i w) := by
+theorem even_expSum_of_mem_squareCommutator {α : Type*} [DecidableEq α] (i : α)
+    {w : FreeGroup α} (hw : w ∈ Group.squareCommutator (FreeGroup α)) :
+    Even ((expSum w).toAdd i) := by
   obtain ⟨x, y, hy, rfl⟩ := Group.mem_squareCommutator_iff.mp hw
-  rw [expSum_mul, expSum_pow, expSum_eq_zero_of_mem_commutator i hy, add_zero]
-  exact ⟨expSum i x, by push_cast; ring⟩
+  simp only [_root_.map_mul, _root_.map_pow, toAdd_mul, toAdd_pow, Pi.add_apply, Pi.smul_apply]
+  rw [expSum_eq_zero_of_mem_commutator i hy, add_zero]
+  exact ⟨(expSum x).toAdd i, by ring⟩
 
 end FreeGroup
 
@@ -203,9 +205,9 @@ namespace FreeGroupBasis
 
 /-- Relative to any free basis `b : FreeGroupBasis ι G`, every element of
 `Group.squareCommutator G` has even $b_i$-exponent sum for each $i \in \iota$. -/
-theorem even_expSum_of_mem_squareCommutator {G : Type*} [Group G] {ι : Type*}
+theorem even_expSum_of_mem_squareCommutator {G : Type*} [Group G] {ι : Type*} [DecidableEq ι]
     (b : FreeGroupBasis ι G) (i : ι) {g : G} (hg : g ∈ Group.squareCommutator G) :
-    Even (FreeGroup.expSum i (b.repr g)) :=
+    Even ((FreeGroup.expSum (b.repr g)).toAdd i) :=
   FreeGroup.even_expSum_of_mem_squareCommutator i
     (Group.map_squareCommutator_le b.repr.toMonoidHom ⟨g, hg, rfl⟩)
 
@@ -229,14 +231,14 @@ theorem powerProduct_def (r k : ℕ) :
 $[x_0, x_1][x_2, x_3] \cdots [x_{2n-2}, x_{2n-1}]$ in `FreeGroup (Fin (2 * n))`. -/
 def commutatorProduct (n : ℕ) : FreeGroup (Fin (2 * n)) :=
   ((List.finRange n).map fun j ↦
-    ⁅FreeGroup.of (⟨2 * j.1, by omega⟩ : Fin (2 * n)),
-      FreeGroup.of (⟨2 * j.1 + 1, by omega⟩ : Fin (2 * n))⁆).prod
+    ⁅FreeGroup.of (⟨2 * j.val, by omega⟩ : Fin (2 * n)),
+      FreeGroup.of (⟨2 * j.val + 1, by omega⟩ : Fin (2 * n))⁆).prod
 
 /-- Definitional formula for `FreeGroup.commutatorProduct`. -/
 theorem commutatorProduct_def (n : ℕ) :
     commutatorProduct n = ((List.finRange n).map fun j ↦
-      ⁅FreeGroup.of (⟨2 * j.1, by omega⟩ : Fin (2 * n)),
-        FreeGroup.of (⟨2 * j.1 + 1, by omega⟩ : Fin (2 * n))⁆).prod := by
+      ⁅FreeGroup.of (⟨2 * j.val, by omega⟩ : Fin (2 * n)),
+        FreeGroup.of (⟨2 * j.val + 1, by omega⟩ : Fin (2 * n))⁆).prod := by
   rw [commutatorProduct]
 
 /-- The square product `FreeGroup.powerProduct r 2` belongs to `Group.squareCommutator`. -/
@@ -312,7 +314,7 @@ open TauCeti TauCeti.WordSeries
 
 private noncomputable def abMat (R₀ : Type*) [Ring R₀] {a b : ℕ}
     (f : FreeGroup (Fin a) →* FreeGroup (Fin b)) : Matrix (Fin b) (Fin a) R₀ :=
-  Matrix.of fun i j ↦ (FreeGroup.expSum i (f (FreeGroup.of j)) : R₀)
+  Matrix.of fun i j ↦ ((FreeGroup.expSum (f (FreeGroup.of j))).toAdd i : R₀)
 
 private lemma abMat_comp (R₀ : Type*) [CommRing R₀] {a b c : ℕ}
     (g : FreeGroup (Fin b) →* FreeGroup (Fin c))
@@ -321,22 +323,22 @@ private lemma abMat_comp (R₀ : Type*) [CommRing R₀] {a b c : ℕ}
   ext i j
   simp only [abMat, Matrix.of_apply, MonoidHom.comp_apply, Matrix.mul_apply]
   have hexp : ∀ x : FreeGroup (Fin b),
-      FreeGroup.expSum i (g x) = ∑ k : Fin b, FreeGroup.expSum i (g (FreeGroup.of k)) *
-        FreeGroup.expSum k x := by
+      (FreeGroup.expSum (g x)).toAdd i =
+        ∑ k : Fin b, (FreeGroup.expSum (g (FreeGroup.of k))).toAdd i *
+          (FreeGroup.expSum x).toAdd k := by
     intro x
     induction x using FreeGroup.induction_on with
     | one => simp
     | of d =>
       rw [Finset.sum_eq_single d]
       · simp
-      · intro k _ hkd; rw [FreeGroup.expSum_of_ne hkd.symm, mul_zero]
+      · intro k _ hkd; simp [Pi.single_eq_of_ne hkd]
       · intro hd; exact (hd (Finset.mem_univ d)).elim
     | inv_of d ih =>
-      rw [_root_.map_inv, FreeGroup.expSum_inv, ih, ← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun k _ ↦ by rw [FreeGroup.expSum_inv, mul_neg]
+      simp only [_root_.map_inv, toAdd_inv, Pi.neg_apply, ih, ← Finset.sum_neg_distrib, mul_neg]
     | mul x y ihx ihy =>
-      rw [_root_.map_mul, FreeGroup.expSum_mul, ihx, ihy, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun k _ ↦ by rw [FreeGroup.expSum_mul, mul_add]
+      simp only [_root_.map_mul, toAdd_mul, Pi.add_apply, ihx, ihy, ← Finset.sum_add_distrib,
+        mul_add]
   rw [hexp (f (FreeGroup.of j))]
   push_cast
   rfl
@@ -347,7 +349,7 @@ private lemma abMat_id (R₀ : Type*) [Ring R₀] (r : ℕ) :
   dsimp only [abMat, Matrix.of_apply, MonoidHom.id_apply, Matrix.one_apply]
   by_cases hij : i = j
   · subst hij; simp
-  · simp [hij, FreeGroup.expSum_of_ne (Ne.symm hij)]
+  · simp [hij]
 
 private lemma exists_left_kernel_of_isProperRetract (K : Type*) [Field K] {r : ℕ}
     {R : Subgroup (FreeGroup (Fin r))} (hR : R.IsProperRetract) :
@@ -451,18 +453,20 @@ private lemma coeff_of_mul_of_mul {ι R₀ : Type*} [Semiring R₀] (a b : ι)
     Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
   simp [FreeMonoid.ofList_cons, add_assoc]
 
-private lemma coeff_of_magnusSeries {ι R₀ : Type*} [Ring R₀] (a : ι) (w : FreeGroup ι) :
-    coeff (FreeMonoid.of a) (magnusSeries (R₀ := R₀) w) = (FreeGroup.expSum a w : R₀) := by
+private lemma coeff_of_magnusSeries {ι R₀ : Type*} [DecidableEq ι] [Ring R₀] (a : ι)
+    (w : FreeGroup ι) :
+    coeff (FreeMonoid.of a) (magnusSeries (R₀ := R₀) w) =
+      ((FreeGroup.expSum w).toAdd a : R₀) := by
   have hof : ∀ b : ι, coeff (FreeMonoid.of a) (magnusSeries (R₀ := R₀) (FreeGroup.of b)) =
-      (FreeGroup.expSum a (FreeGroup.of b) : R₀) := by
+      ((FreeGroup.expSum (FreeGroup.of b)).toAdd a : R₀) := by
     intro b; classical
     simp only [magnusSeries, FreeGroup.magnusHom_of, coe_magnusElemUnit, coeff_add, coeff_one,
-      coeff_X]
+      coeff_X, FreeGroup.expSum_of, toAdd_ofAdd]
     by_cases hba : b = a
     · subst hba; simp
     · have hne : FreeMonoid.of a ≠ FreeMonoid.of b :=
         fun h ↦ hba (FreeMonoid.of_injective h).symm
-      simp [FreeGroup.expSum_of_ne hba, hne]
+      simp [Pi.single_eq_of_ne (Ne.symm hba), hne]
   induction w using FreeGroup.induction_on with
   | one => classical rw [magnusSeries_one]; simp
   | of b => exact hof b
@@ -474,11 +478,12 @@ private lemma coeff_of_magnusSeries {ι R₀ : Type*} [Ring R₀] (a : ι) (w : 
       classical simp
     rw [coeff_of_mul, coeff_one_magnusSeries, coeff_one_magnusSeries, one_mul, mul_one,
       add_comm, hof b] at hmul
-    rw [FreeGroup.expSum_inv, Int.cast_neg]
+    simp only [_root_.map_inv, toAdd_inv, Pi.neg_apply, Int.cast_neg]
     exact eq_neg_of_add_eq_zero_right hmul
   | mul u v ihu ihv =>
     rw [magnusSeries_mul, coeff_of_mul, coeff_one_magnusSeries, coeff_one_magnusSeries,
-      one_mul, mul_one, ihu, ihv, FreeGroup.expSum_mul, Int.cast_add, add_comm]
+      one_mul, mul_one, ihu, ihv]
+    simp only [_root_.map_mul, toAdd_mul, Pi.add_apply, Int.cast_add, add_comm]
 
 private lemma coeff_magnusSeries_commutator_degree_two {ι R₀ : Type*} [CommRing R₀]
     (u v : FreeGroup ι) :
@@ -537,19 +542,19 @@ private lemma coeff_list_prod_degree_two {ι R₀ : Type*} [CommRing R₀]
         hcdeg1 a, zero_mul, add_zero, one_mul, mul_one, ihdeg2 a b, add_comm]
 
 private def sympPartner {n : ℕ} (p : Fin (2 * n)) : Fin (2 * n) :=
-  ⟨2 * (p.1 / 2) + (1 - p.1 % 2), by have := p.2; omega⟩
+  ⟨2 * (p.val / 2) + (1 - p.val % 2), by have := p.isLt; omega⟩
 
 private def sympJ (n : ℕ) : Matrix (Fin (2 * n)) (Fin (2 * n)) ℚ :=
   Matrix.of fun p q ↦
-    if p.1 / 2 = q.1 / 2 then
-      if p.1 % 2 = 0 ∧ q.1 % 2 = 1 then 1
-      else if p.1 % 2 = 1 ∧ q.1 % 2 = 0 then -1
+    if p.val / 2 = q.val / 2 then
+      if p.val % 2 = 0 ∧ q.val % 2 = 1 then 1
+      else if p.val % 2 = 1 ∧ q.val % 2 = 0 then -1
       else 0
     else 0
 
 private lemma sympJ_eq_zero_of_ne_partner {n : ℕ} {p q : Fin (2 * n)} (h : q ≠ sympPartner p) :
     sympJ n p q = 0 := by
-  have hp2 := p.2; have hq2 := q.2
+  have hp2 := p.isLt; have hq2 := q.isLt
   dsimp only [sympJ, Matrix.of_apply]
   split_ifs with hdiv hev hodd
   · exfalso; apply h; ext; dsimp only [sympPartner]; omega
@@ -559,19 +564,19 @@ private lemma sympJ_eq_zero_of_ne_partner {n : ℕ} {p q : Fin (2 * n)} (h : q �
 
 private lemma sympJ_mul_neg_sympJ (n : ℕ) : sympJ n * (-sympJ n) = 1 := by
   ext p r
-  have hp2 := p.2; have hr2 := r.2
+  have hp2 := p.isLt; have hr2 := r.isLt
   simp only [Matrix.mul_apply, Matrix.neg_apply, Matrix.one_apply]
   rw [Finset.sum_eq_single (sympPartner p)]
   · split_ifs with hpr
     · subst hpr
-      by_cases hp : p.1 % 2 = 0
-      · have h1 : (2 * (p.1 / 2) + (1 - 0)) / 2 = p.1 / 2 := by omega
-        have h2 : (2 * (p.1 / 2) + (1 - 0)) % 2 = 1 := by omega
+      by_cases hp : p.val % 2 = 0
+      · have h1 : (2 * (p.val / 2) + (1 - 0)) / 2 = p.val / 2 := by omega
+        have h2 : (2 * (p.val / 2) + (1 - 0)) % 2 = 1 := by omega
         dsimp only [sympJ, Matrix.of_apply, sympPartner]
         simp only [hp, h1, h2, ↓reduceIte, zero_ne_one, and_self, and_false]; norm_num
-      · have hp1 : p.1 % 2 = 1 := by omega
-        have h1 : (2 * (p.1 / 2) + (1 - 1)) / 2 = p.1 / 2 := by omega
-        have h2 : (2 * (p.1 / 2) + (1 - 1)) % 2 = 0 := by omega
+      · have hp1 : p.val % 2 = 1 := by omega
+        have h1 : (2 * (p.val / 2) + (1 - 1)) / 2 = p.val / 2 := by omega
+        have h2 : (2 * (p.val / 2) + (1 - 1)) % 2 = 0 := by omega
         dsimp only [sympJ, Matrix.of_apply, sympPartner]
         simp only [hp1, h1, h2, ↓reduceIte, zero_ne_one, and_self, and_false]; norm_num
     · have h0 : sympJ n (sympPartner p) r = 0 := by
@@ -592,8 +597,8 @@ private lemma mul_sympJ_mul_transpose_eq (n : ℕ) (M : Matrix (Fin (2 * n)) (Fi
     (a b : Fin (2 * n)) :
     (M * sympJ n * Mᵀ) a b =
       ∑ j : Fin n,
-        (M a ⟨2 * j.1, by omega⟩ * M b ⟨2 * j.1 + 1, by omega⟩ -
-          M a ⟨2 * j.1 + 1, by omega⟩ * M b ⟨2 * j.1, by omega⟩) := by
+        (M a ⟨2 * j.val, by omega⟩ * M b ⟨2 * j.val + 1, by omega⟩ -
+          M a ⟨2 * j.val + 1, by omega⟩ * M b ⟨2 * j.val, by omega⟩) := by
   simp only [Matrix.mul_apply, Matrix.transpose_apply]
   have hpair : ∀ p : Fin (2 * n),
       (∑ j : Fin (2 * n), M a j * sympJ n j p) * M b p =
@@ -603,7 +608,7 @@ private lemma mul_sympJ_mul_transpose_eq (n : ℕ) (M : Matrix (Fin (2 * n)) (Fi
     · intro j _ hjp
       have hne : p ≠ sympPartner j := fun h ↦ hjp (Fin.ext (by
         have := congrArg Fin.val h; dsimp only [sympPartner] at this ⊢
-        have := p.2; have := j.2; omega))
+        have := p.isLt; have := j.isLt; omega))
       rw [sympJ_eq_zero_of_ne_partner hne, mul_zero]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
   conv_lhs => arg 2; ext p; rw [hpair p]
@@ -660,10 +665,10 @@ private lemma coeff_commutatorProduct_degree_two (n : ℕ)
       ((abMat ℚ f) * sympJ n * (abMat ℚ f)ᵀ) a b := by
   rw [FreeGroup.commutatorProduct_def, map_list_prod, magnusSeries_list_prod]
   let l := (List.finRange n).map fun j ↦
-    ⁅f (FreeGroup.of ⟨2 * j.1, by omega⟩), f (FreeGroup.of ⟨2 * j.1 + 1, by omega⟩)⁆
+    ⁅f (FreeGroup.of ⟨2 * j.val, by omega⟩), f (FreeGroup.of ⟨2 * j.val + 1, by omega⟩)⁆
   have hl_eq : ((List.finRange n).map fun j ↦
-      ⁅FreeGroup.of (⟨2 * j.1, by omega⟩ : Fin (2 * n)),
-        FreeGroup.of (⟨2 * j.1 + 1, by omega⟩ : Fin (2 * n))⁆).map f = l := by
+      ⁅FreeGroup.of (⟨2 * j.val, by omega⟩ : Fin (2 * n)),
+        FreeGroup.of (⟨2 * j.val + 1, by omega⟩ : Fin (2 * n))⁆).map f = l := by
     simp [l, List.map_map, Function.comp_def]
   rw [hl_eq]
   obtain ⟨_, _, hdeg2⟩ := coeff_list_prod_degree_two (l.map (magnusSeries (R₀ := ℚ)))
@@ -1048,7 +1053,7 @@ theorem not_mem_isProperRetract_powerProduct {r k : ℕ} (hk : 2 ≤ k)
   obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin r, c a₀ ≠ 0 := Function.ne_iff.mp hc0
   let q := p ^ e
   have hq1 : 1 ≤ q := Nat.one_le_pow e p hp.pos
-  let idxPrefix : Fin (q - 1) → Fin q := fun t ↦ ⟨t.1, by omega⟩
+  let idxPrefix : Fin (q - 1) → Fin q := fun t ↦ ⟨t.val, by omega⟩
   let idxLast : Fin q := ⟨q - 1, by omega⟩
   let Φ : (Fin q → Fin r) → ZMod p := fun w ↦
     (∏ t : Fin (q - 1), c (w (idxPrefix t))) * (if w idxLast = a₀ then 1 else 0)
@@ -1064,14 +1069,14 @@ theorem not_mem_isProperRetract_powerProduct {r k : ℕ} (hk : 2 ≤ k)
         (∏ _t : Fin (q - 1), ∑ a : Fin r, c a * M a i) * M a₀ i := by
     intro M i
     let splitEquiv : (Fin (q - 1) → Fin r) × Fin r ≃ (Fin q → Fin r) :=
-      { toFun := fun p' t ↦ if ht : t.1 < q - 1 then p'.1 ⟨t.1, ht⟩ else p'.2
+      { toFun := fun p' t ↦ if ht : t.val < q - 1 then p'.1 ⟨t.val, ht⟩ else p'.2
         invFun := fun w ↦ (fun t ↦ w (idxPrefix t), w idxLast)
         left_inv := fun ⟨w', last⟩ ↦ Prod.ext
-          (funext fun t ↦ by simp [idxPrefix, t.2])
+          (funext fun t ↦ by simp [idxPrefix, t.isLt])
           (by simp [idxLast])
         right_inv := fun w ↦ funext fun t ↦ by
-          have ht2 := t.2
-          by_cases ht : t.1 < q - 1
+          have ht2 := t.isLt
+          by_cases ht : t.val < q - 1
           · simp [idxPrefix, ht]
           · simp only [ht, ↓reduceDIte]; congr 1; ext; simp [idxLast]; omega }
     rw [← Equiv.sum_comp splitEquiv]
@@ -1082,7 +1087,7 @@ theorem not_mem_isProperRetract_powerProduct {r k : ℕ} (hk : 2 ≤ k)
             ((if last = a₀ then 1 else 0) * M last i) := by
       intro w' last
       have hpref : ∀ t : Fin (q - 1), splitEquiv (w', last) (idxPrefix t) = w' t :=
-        fun t ↦ by simp [splitEquiv, idxPrefix, t.2]
+        fun t ↦ by simp [splitEquiv, idxPrefix, t.isLt]
       have hlast : splitEquiv (w', last) idxLast = last := by simp [splitEquiv, idxLast]
       have hprod_q : ∏ t : Fin q, M (splitEquiv (w', last) t) i =
           (∏ t : Fin (q - 1), M (w' t) i) * M last i := by
@@ -1296,8 +1301,8 @@ private lemma isReduced_powerWord (r k : ℕ) : FreeGroup.IsReduced (powerWord r
   rw [(List.mem_replicate.mp hp').2]
 
 private def commBlock (n : ℕ) (j : Fin n) : List (Fin (2 * n) × Bool) :=
-  [(⟨2 * j.1, by omega⟩, true), (⟨2 * j.1 + 1, by omega⟩, true),
-   (⟨2 * j.1, by omega⟩, false), (⟨2 * j.1 + 1, by omega⟩, false)]
+  [(⟨2 * j.val, by omega⟩, true), (⟨2 * j.val + 1, by omega⟩, true),
+   (⟨2 * j.val, by omega⟩, false), (⟨2 * j.val + 1, by omega⟩, false)]
 
 private def commWord (n : ℕ) : List (Fin (2 * n) × Bool) :=
   (List.finRange n).flatMap (commBlock n)
@@ -1308,8 +1313,8 @@ private lemma length_commWord (n : ℕ) : (commWord n).length = 4 * n := by
 private lemma mk_commWord_aux (n : ℕ) :
     ∀ l : List (Fin n),
       FreeGroup.mk (l.flatMap (commBlock n)) =
-        (l.map fun j ↦ ⁅FreeGroup.of (⟨2 * j.1, by omega⟩ : Fin (2 * n)),
-          FreeGroup.of (⟨2 * j.1 + 1, by omega⟩ : Fin (2 * n))⁆).prod
+        (l.map fun j ↦ ⁅FreeGroup.of (⟨2 * j.val, by omega⟩ : Fin (2 * n)),
+          FreeGroup.of (⟨2 * j.val + 1, by omega⟩ : Fin (2 * n))⁆).prod
   | [] => by simp [← FreeGroup.one_eq_mk]
   | j :: l => by
     rw [List.flatMap_cons, List.map_cons, List.prod_cons, ← FreeGroup.mul_mk, mk_commWord_aux n l]
@@ -1320,22 +1325,23 @@ private lemma mk_commWord (n : ℕ) :
   rw [commWord, FreeGroup.commutatorProduct_def]; exact mk_commWord_aux n (List.finRange n)
 
 private lemma isReduced_commBlock (n : ℕ) (j : Fin n) : FreeGroup.IsReduced (commBlock n j) := by
-  have aux (a b : Fin (2 * n) × Bool) (hab : a.1.1 ≠ b.1.1) (h : a = FreeGroup.SignedGen.bar b) :
-      False := hab (by simpa using congrArg (fun p ↦ p.1.1) h)
+  have aux (a b : Fin (2 * n) × Bool) (hab : a.1.val ≠ b.1.val) (h : a =
+      FreeGroup.SignedGen.bar b) :
+      False := hab (by simpa using congrArg (fun p ↦ p.1.val) h)
   dsimp only [commBlock]
   rw [FreeGroup.isReduced_cons_cons_iff, FreeGroup.isReduced_cons_cons_iff,
     FreeGroup.isReduced_cons_cons_iff]
   exact ⟨aux _ _ (by simp), aux _ _ (by simp), ⟨aux _ _ (by simp), FreeGroup.IsReduced.singleton⟩⟩
 
 private lemma isReduced_commWord_aux (n : ℕ) :
-    ∀ (l : List (Fin n)), l.IsChain (fun a b ↦ a.1 < b.1) →
+    ∀ (l : List (Fin n)), l.IsChain (fun a b ↦ a.val < b.val) →
       FreeGroup.IsReduced (l.flatMap (commBlock n))
   | [], _ => FreeGroup.IsReduced.nil
   | j :: l, hl => by
     rw [List.flatMap_cons]
     refine FreeGroup.isReduced_append_of_boundary (isReduced_commBlock n j)
       (isReduced_commWord_aux n l hl.tail) fun a b ha hb ↦ ?_
-    have ha_eq : a = (⟨2 * j.1 + 1, by omega⟩, false) := by
+    have ha_eq : a = (⟨2 * j.val + 1, by omega⟩, false) := by
       dsimp only [commBlock] at ha; simp at ha; exact ha.symm
     subst ha_eq
     rcases l with _ | ⟨j', l'⟩
@@ -1343,8 +1349,8 @@ private lemma isReduced_commWord_aux (n : ℕ) :
     · rw [List.flatMap_cons] at hb; dsimp only [commBlock] at hb
       simp only [List.cons_append, List.head?_cons, Option.some.injEq] at hb
       subst hb
-      have hlt : j.1 < j'.1 := (List.isChain_cons_cons.mp hl).1
-      intro hbar; have h1 := congrArg (fun p ↦ p.1.1) hbar; simp at h1; omega
+      have hlt : j.val < j'.val := (List.isChain_cons_cons.mp hl).1
+      intro hbar; have h1 := congrArg (fun p ↦ p.1.val) hbar; simp at h1; omega
 
 private lemma isReduced_commWord (n : ℕ) : FreeGroup.IsReduced (commWord n) :=
   isReduced_commWord_aux n (List.finRange n) (List.isChain_iff_getElem.mpr fun _ _ ↦ by simp)
@@ -1380,21 +1386,21 @@ private lemma countGen_eq_pos_add_neg {ι : Type*} [DecidableEq ι] (j : ι) (L 
     rcases p with ⟨i, _ | _⟩ <;> by_cases hij : i = j <;> simp [hij] <;> omega
 
 private lemma expSum_mk_eq_pos_sub_neg {ι : Type*} [DecidableEq ι] (j : ι) (L : List (ι × Bool)) :
-    FreeGroup.expSum j (FreeGroup.mk L) =
+    (FreeGroup.expSum (FreeGroup.mk L)).toAdd j =
       (L.countP (fun p ↦ decide (p = (j, true))) : ℤ) -
         (L.countP (fun p ↦ decide (p = (j, false))) : ℤ) := by
   induction L with
   | nil => simp [← FreeGroup.one_eq_mk]
   | cons p L ih =>
     rw [show FreeGroup.mk (p :: L) = FreeGroup.mk [p] * FreeGroup.mk L by
-        rw [FreeGroup.mul_mk, List.singleton_append], FreeGroup.expSum_mul, ih,
-      List.countP_cons, List.countP_cons]
-    rcases p with ⟨i, _ | _⟩ <;> by_cases hij : i = j <;> simp [FreeGroup.mk_singleton_eq, hij] <;>
-      omega
+        rw [FreeGroup.mul_mk, List.singleton_append], _root_.map_mul, toAdd_mul,
+      Pi.add_apply, ih, List.countP_cons, List.countP_cons]
+    rcases p with ⟨i, _ | _⟩ <;> by_cases hij : i = j <;>
+      simp [FreeGroup.mk_singleton_eq, hij] <;> omega
 
 private lemma two_le_countGen_of_even_expSum {ι : Type*} [DecidableEq ι] {j : ι}
     {L : List (ι × Bool)} (hex : ∃ s : Bool, (j, s) ∈ L)
-    (heven : Even (FreeGroup.expSum j (FreeGroup.mk L))) :
+    (heven : Even ((FreeGroup.expSum (FreeGroup.mk L)).toAdd j)) :
     2 ≤ countGen j L := by
   rcases hex with ⟨s, hs⟩
   have h1 : 1 ≤ countGen j L := by
@@ -1471,7 +1477,7 @@ theorem minimizesLength_commutatorProduct {G : Type u} [Group G] {n : ℕ}
           have hmap : (commutator G).map b'.repr.toMonoidHom ≤ commutator (FreeGroup κ) := by
             rw [commutator_def, Subgroup.map_commutator]
             exact Subgroup.commutator_mono le_top le_top
-          have hzero : FreeGroup.expSum (eqv.symm j) (b'.repr b.commutatorProduct) = 0 :=
+          have hzero : (FreeGroup.expSum (b'.repr b.commutatorProduct)).toAdd (eqv.symm j) = 0 :=
             FreeGroup.expSum_eq_zero_of_mem_commutator (eqv.symm j)
               (hmap ⟨b.commutatorProduct, b.commutatorProduct_mem_commutator, rfl⟩)
           rw [hzero]; exact Even.zero

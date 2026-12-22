@@ -8,9 +8,7 @@ module
 public import PaperLib.Dynamics.Complex.HalfPlaneIteration.Nontangential
 public import TauCeti.Analysis.Complex.Pick.Nevanlinna
 
-import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 
 /-!
 # Herglotz–Nevanlinna Characterization of Parabolic Self-Maps at Infinity
@@ -19,10 +17,10 @@ Nevanlinna–Herglotz integral representation for parabolic holomorphic self-map
 `upperHalfPlaneSet`:
 
 1. **Cayley measure pushforward & Nevanlinna kernel properties**:
-   `cayleyPushforward_map_boundaryCayley`, `I_mul_herglotzTransform_map_boundaryCayley`,
-   `differentiableOn_integral_nevanlinnaKernel`, `im_integral_nevanlinnaKernel`,
-   `hasUHPInfNontangentialLimit_integral_nevanlinnaKernel_div_id`, and measure uniqueness
-   `nevanlinna_eq_of_integral_eq` / `herglotz_representation_unique`.
+   `I_mul_herglotzTransform_map_boundaryCayley`, `differentiableOn_integral_nevanlinnaKernel`,
+   `im_integral_nevanlinnaKernel`,
+   `hasUHPInfNontangentialLimit_integral_nevanlinnaKernel_div_id`, and triple uniqueness
+   `herglotz_representation_unique`.
 2. **Herglotz characterization & reflection**: `uhpHerglotzShift`, `uhpHerglotzMeasure`,
    `IsParabolicAtInf.eq_add_uhpHerglotz`, `isParabolicAtInf_iff_exists_herglotz`, `uhpReflect`, and
    `IsParabolicAtInf.uhpReflect`.
@@ -31,11 +29,10 @@ Nevanlinna–Herglotz integral representation for parabolic holomorphic self-map
 
 ## Main declarations
 
-- `Complex.cayleyPushforward_map_boundaryCayley`,
-  `Complex.I_mul_herglotzTransform_map_boundaryCayley`,
+- `Complex.I_mul_herglotzTransform_map_boundaryCayley`,
   `Complex.differentiableOn_integral_nevanlinnaKernel`, `Complex.im_integral_nevanlinnaKernel`,
   `Complex.hasUHPInfNontangentialLimit_integral_nevanlinnaKernel_div_id`,
-  `Complex.nevanlinna_eq_of_integral_eq`, `Complex.herglotz_representation_unique`
+  `Complex.herglotz_representation_unique`
 - `Complex.uhpHerglotzShift`, `Complex.uhpHerglotzMeasure`,
   `Complex.IsParabolicAtInf.eq_add_uhpHerglotz`,
   `Complex.IsParabolicAtInf.uhpHerglotzShift_or_uhpHerglotzMeasure_ne_zero`,
@@ -44,12 +41,17 @@ Nevanlinna–Herglotz integral representation for parabolic holomorphic self-map
 - `Complex.uhpReflect`, `Complex.IsParabolicAtInf.uhpReflect`
 - `Complex.isParabolicAtInf_add_real`, `Complex.not_isParabolicAtInf_id`,
   `Complex.not_isParabolicAtInf_mul_two`
+
+## References
+
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter MeasureTheory Metric Set Topology UpperHalfPlane
-open scoped CompactlySupported ComplexConjugate OnePoint
+open scoped ComplexConjugate OnePoint
 
 namespace Complex
 
@@ -65,97 +67,18 @@ private lemma tendsto_div_of_tendsto_norm_atTop {α : Type*} {l : Filter α} {f 
     tendsto_const_nhds.div_atTop hf
   exact hnorm.congr fun a ↦ (norm_div c (f a)).symm
 
-private lemma boundaryCayley_preimage_one :
-    (TauCeti.boundaryCayley ⁻¹' ({1} : Set Circle)) = ∅ := by
-  ext t
-  simp only [mem_preimage, mem_singleton_iff, TauCeti.boundaryCayley_ne_one, mem_empty_iff_false]
-
-private lemma continuous_of_one_eq_zero_of_ne_one_eq (f : C_c(ℝ, ℝ)) (g : Circle → ℝ)
-    (hg_one : g 1 = 0) (hg_ne : ∀ w : Circle, w ≠ 1 → g w = f (TauCeti.circleCayleyInv w)) :
-    Continuous g := by
-  rw [continuous_iff_continuousAt]
-  intro z
-  by_cases hz : z = 1
-  · subst hz
-    let K : Set ℝ := tsupport (f : ℝ → ℝ)
-    have hK_cpt : IsCompact K := f.hasCompactSupport
-    let K' : Set Circle := TauCeti.boundaryCayley '' K
-    have hK'_closed : IsClosed K' :=
-      (hK_cpt.image TauCeti.continuous_boundaryCayley).isClosed
-    have h1_not_mem : (1 : Circle) ∉ K' := by
-      rintro ⟨t, _, ht⟩
-      exact TauCeti.boundaryCayley_ne_one t ht
-    have hmem : (K')ᶜ ∈ 𝓝 (1 : Circle) := hK'_closed.isOpen_compl.mem_nhds h1_not_mem
-    have hev : g =ᶠ[𝓝 (1 : Circle)] fun _ ↦ (0 : ℝ) := by
-      refine Filter.eventually_of_mem hmem fun w hw ↦ ?_
-      by_cases hw1 : w = 1
-      · rw [hw1, hg_one]
-      · rw [hg_ne w hw1]
-        set t : ℝ := TauCeti.circleCayleyInv w
-        have ht_not : t ∉ K := by
-          intro htK
-          exact hw ⟨t, htK, TauCeti.boundaryCayley_circleCayleyInv hw1⟩
-        exact image_eq_zero_of_notMem_tsupport ht_not
-    exact (continuousAt_const : ContinuousAt (fun _ : Circle ↦ (0 : ℝ)) 1).congr hev.symm
-  · have hcont_on : ContinuousOn g ({1}ᶜ : Set Circle) := by
-      rw [continuousOn_iff_continuous_domRestrict]
-      have heq : (({1}ᶜ : Set Circle).domRestrict g) =
-          fun w : ({1}ᶜ : Set Circle) ↦ f (TauCeti.circleCayleyInv w) := by
-        ext w
-        exact hg_ne w.1 w.2
-      rw [heq]
-      exact f.continuous.comp TauCeti.continuous_circleCayleyInv_restrict
-    exact hcont_on.continuousAt (isOpen_compl_singleton.mem_nhds hz)
-
-/-- Under pushing forward a finite real measure `μ` via `TauCeti.boundaryCayley`, its Cayley
-pushforward back to `ℝ` recovers `μ`. -/
-theorem cayleyPushforward_map_boundaryCayley (μ : Measure ℝ) [IsFiniteMeasure μ] :
-    (μ.map TauCeti.boundaryCayley).cayleyPushforward = μ := by
-  classical
-  let ν : Measure Circle := μ.map TauCeti.boundaryCayley
-  have hν_fin : IsFiniteMeasure ν := Measure.isFiniteMeasure_map μ TauCeti.boundaryCayley
-  have hν1 : ν {1} = 0 := by
-    rw [Measure.map_apply TauCeti.continuous_boundaryCayley.measurable (measurableSet_singleton 1),
-      boundaryCayley_preimage_one, measure_empty]
-  have hν1_real : ν.real {1} = 0 := by simp [Measure.real, hν1]
-  refine Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
-  let gfun : Circle → ℝ := fun z ↦ if z = 1 then 0 else f (TauCeti.circleCayleyInv z)
-  have hg_cont : Continuous gfun := continuous_of_one_eq_zero_of_ne_one_eq f gfun
-    (ite_eq_left_iff.mpr fun h ↦ (h rfl).elim)
-    (fun w hw ↦ by dsimp [gfun]; exact ite_eq_right_iff.mpr fun h ↦ (hw h).elim)
-  have hsplit := TauCeti.integral_circle_eq_atom_add_integral_cayleyPushforward ν gfun hg_cont
-  rw [hν1_real, zero_smul, zero_add] at hsplit
-  have hlhs : ∫ z : Circle, gfun z ∂ν = ∫ x : ℝ, f x ∂μ := by
-    rw [integral_map TauCeti.continuous_boundaryCayley.aemeasurable
-      hg_cont.aestronglyMeasurable]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    dsimp [gfun]
-    rw [ite_eq_right_iff.mpr fun h ↦ (TauCeti.boundaryCayley_ne_one x h).elim,
-      TauCeti.circleCayleyInv_boundaryCayley]
-  have hrhs : ∫ x : ℝ, gfun (TauCeti.boundaryCayley x) ∂ν.cayleyPushforward =
-      ∫ x : ℝ, f x ∂ν.cayleyPushforward := by
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    dsimp [gfun]
-    rw [ite_eq_right_iff.mpr fun h ↦ (TauCeti.boundaryCayley_ne_one x h).elim,
-      TauCeti.circleCayleyInv_boundaryCayley]
-  rw [hlhs, hrhs] at hsplit
-  exact hsplit.symm
-
 /-- Exact Herglotz-transform representation of the Nevanlinna kernel integral of a finite measure
 `μ` on `ℝ`. -/
 theorem I_mul_herglotzTransform_map_boundaryCayley (μ : Measure ℝ) [IsFiniteMeasure μ]
     {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     I * (μ.map TauCeti.boundaryCayley).herglotzTransform (uhpToDisc 1 z) =
       ∫ t : ℝ, TauCeti.nevanlinnaKernel z t ∂μ := by
-  let ν : Measure Circle := μ.map TauCeti.boundaryCayley
-  have hν_fin : IsFiniteMeasure ν := Measure.isFiniteMeasure_map μ TauCeti.boundaryCayley
-  have hν1 : ν {1} = 0 := by
-    rw [Measure.map_apply TauCeti.continuous_boundaryCayley.measurable (measurableSet_singleton 1),
-      boundaryCayley_preimage_one, measure_empty]
-  have hν1_real : ν.real {1} = 0 := by simp [Measure.real, hν1]
-  have h := TauCeti.I_mul_herglotzTransform_cayley_eq ν hz
-  rw [cayleyPushforward_map_boundaryCayley μ, hν1_real, Complex.ofReal_zero, zero_mul,
-    zero_add] at h
+  have _ : IsFiniteMeasure (μ.map TauCeti.boundaryCayley) :=
+    Measure.isFiniteMeasure_map μ TauCeti.boundaryCayley
+  have hpush : (μ.map TauCeti.boundaryCayley).cayleyPushforward = μ := by
+    simpa using μ.cayleyPushforward_map_boundaryCayley_add_smul_dirac 0
+  have h := TauCeti.I_mul_herglotzTransform_cayley_eq (μ.map TauCeti.boundaryCayley) hz
+  rw [hpush, Measure.real, Measure.map_boundaryCayley_apply_one] at h
   simpa [uhpToDisc_one] using h
 
 /-- For any finite Borel measure `μ` on `ℝ`, `z ↦ ∫ t, nevanlinnaKernel z t ∂μ` is holomorphic on
@@ -296,32 +219,6 @@ theorem hasUHPInfNontangentialLimit_integral_nevanlinnaKernel_div_id (μ : Measu
   rw [integral_zero] at hlim
   exact hlim.congr fun z ↦ by rw [integral_div]
 
-/-- Two finite Borel measures on `ℝ` whose Nevanlinna kernel integrals coincide on
-`upperHalfPlaneSet` are equal. -/
-theorem nevanlinna_eq_of_integral_eq {μ₁ μ₂ : Measure ℝ}
-    [IsFiniteMeasure μ₁] [IsFiniteMeasure μ₂]
-    (h : ∀ z ∈ upperHalfPlaneSet,
-      ∫ t : ℝ, TauCeti.nevanlinnaKernel z t ∂μ₁ = ∫ t : ℝ, TauCeti.nevanlinnaKernel z t ∂μ₂) :
-    μ₁ = μ₂ := by
-  let ν₁ : Measure Circle := μ₁.map TauCeti.boundaryCayley
-  let ν₂ : Measure Circle := μ₂.map TauCeti.boundaryCayley
-  have hν₁ : IsFiniteMeasure ν₁ := Measure.isFiniteMeasure_map μ₁ TauCeti.boundaryCayley
-  have hν₂ : IsFiniteMeasure ν₂ := Measure.isFiniteMeasure_map μ₂ TauCeti.boundaryCayley
-  have hν_eq : ν₁ = ν₂ := by
-    refine Measure.ext_of_herglotzTransform_eq fun w hw ↦ ?_
-    set z : ℂ := cayleyToUHP 1 w
-    have hz : z ∈ upperHalfPlaneSet := (bijOn_cayleyToUHP norm_one).mapsTo hw
-    have hw_eq : uhpToDisc 1 z = w :=
-      uhpToDisc_cayleyToUHP one_ne_zero
-        (fun h1 ↦ (mem_ball_zero_iff.mp hw).ne (by rw [h1, norm_one]))
-    have h1 := I_mul_herglotzTransform_map_boundaryCayley μ₁ hz
-    have h2 := I_mul_herglotzTransform_map_boundaryCayley μ₂ hz
-    rw [hw_eq] at h1 h2
-    exact mul_left_cancel₀ Complex.I_ne_zero (h1.trans ((h z hz).trans h2.symm))
-  have hpush := congrArg Measure.cayleyPushforward hν_eq
-  dsimp only [ν₁, ν₂] at hpush
-  rwa [cayleyPushforward_map_boundaryCayley, cayleyPushforward_map_boundaryCayley] at hpush
-
 /-- Full uniqueness of Nevanlinna–Herglotz triples `(α, β, μ)` on `upperHalfPlaneSet`. -/
 theorem herglotz_representation_unique {α₁ α₂ β₁ β₂ : ℝ} {μ₁ μ₂ : Measure ℝ}
     [IsFiniteMeasure μ₁] [IsFiniteMeasure μ₂]
@@ -363,7 +260,7 @@ theorem herglotz_representation_unique {α₁ α₂ β₁ β₂ : ℝ} {μ₁ μ
   simp only [add_re, mul_re, ofReal_re, I_re, mul_zero, ofReal_im, I_im, sub_zero, zero_mul,
     add_zero, zero_add] at hre
   subst hre
-  refine ⟨rfl, rfl, nevanlinna_eq_of_integral_eq fun z hz ↦ ?_⟩
+  refine ⟨rfl, rfl, Measure.ext_of_integral_nevanlinnaKernel fun z hz ↦ ?_⟩
   have hz_eq := h z hz
   linear_combination hz_eq
 
@@ -565,8 +462,8 @@ private lemma isParabolicAtInf_of_herglotz {f : ℂ → ℂ} {β : ℝ} {μ : Me
     field_simp [hz_ne]
   exact ⟨hf_ne, hinf, hquot⟩
 
-/-- **Herglotz–Nevanlinna Characterization (`\label{thm:uhp-herglotz-parabolic}`)**:
-a map `f : ℂ → ℂ` satisfies `IsParabolicAtInf f` iff there exist `β : ℝ` and a finite positive
+/-- **Herglotz–Nevanlinna Characterization**:
+a map `f: ℂ → ℂ` satisfies `IsParabolicAtInf f` iff there exist `β: ℝ` and a finite positive
 measure `μ` on `ℝ` with `(β, μ) ≠ (0, 0)` such that
 `f z = z + β + ∫ t, nevanlinnaKernel z t ∂μ` on `upperHalfPlaneSet`; in that case
 `β = uhpHerglotzShift f` and `μ = uhpHerglotzMeasure f`. -/
@@ -639,7 +536,7 @@ private lemma uhpReflect_nevanlinnaKernel (z : ℂ) (t : ℝ) :
     show (-(t : ℂ) - z) = -((t : ℂ) + z) by ring, div_neg]
   ring
 
-/-- **Reflection stability (`\label{thm:uhp-herglotz-parabolic}`)**: if `IsParabolicAtInf f`
+/-- **Reflection stability**: if `IsParabolicAtInf f`
 with parameters `(β, μ)`, then `uhpReflect f` is also parabolic at `∞`, with Herglotz shift
 `-β` and Herglotz measure `(μ.map Neg.neg)`. -/
 theorem IsParabolicAtInf.uhpReflect {f : ℂ → ℂ} (hf : IsParabolicAtInf f) :

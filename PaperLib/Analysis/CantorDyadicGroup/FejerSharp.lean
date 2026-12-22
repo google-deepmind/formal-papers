@@ -18,6 +18,11 @@ This file establishes Toledo's sharp `L¹(haar)` upper bound `17 / 15` and exact
   upper bound `∫ x, |fejerKernel n x| ∂haar ≤ 17 / 15` for all `n : ℕ`.
 * `CantorDyadicGroup.sSup_integral_abs_fejerKernel`: exact supremum
   `sSup {r : ℝ | ∃ n : ℕ, 1 ≤ n ∧ r = ∫ x, |fejerKernel n x| ∂haar} = 17 / 15`.
+
+## References
+
+* István Blahota, *Approximation by a special de la Vall\'ee Poussin type matrix transform mean
+  of Walsh-Fourier series*, arXiv:2304.06003 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

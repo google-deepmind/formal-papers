@@ -38,6 +38,11 @@ existence for boundary-conditioned specifications.
   `ProbabilityTheory.boundarySpecKernel_preModKernel_eq`,
   `ProbabilityTheory.preModDobrushinBound_subtypeTrace_le`,
   `ProbabilityTheory.exists_isVolDLRCompatible_boundarySpecKernel`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,12 +107,12 @@ theorem preModKernel_apply_eq_of_eqOn_union_vertexBoundary {V S : Type*} [Measur
   have hA_pi : MeasurableSet A := cylinderEvents_le_pi A hA
   have hA_eq : ∀ ξ : ↥Γ → S, patchFinset Γ ξ η ∈ A ↔ patchFinset Γ ξ ζ ∈ A := fun ξ ↦ by
     obtain ⟨B, _, hB⟩ := (cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) Δ ▸ hA :
-      MeasurableSet[MeasurableSpace.comap (fun (σ : V → S) (k : Δ) ↦ σ k.1) inferInstance] A)
-    have hr : (fun k : Δ ↦ patchFinset Γ ξ η k.1) = fun k : Δ ↦ patchFinset Γ ξ ζ k.1 :=
+      MeasurableSet[MeasurableSpace.comap (fun (σ : V → S) (k : Δ) ↦ σ k.val) inferInstance] A)
+    have hr : (fun k : Δ ↦ patchFinset Γ ξ η k.val) = fun k : Δ ↦ patchFinset Γ ξ ζ k.val :=
       funext fun k ↦ by
-        by_cases hkΓ : k.1 ∈ Γ
+        by_cases hkΓ : k.val ∈ Γ
         · simp [hkΓ]
-        · simp [hkΓ, heq k.1 (Or.inl k.2)]
+        · simp [hkΓ, heq k.val (Or.inl k.property)]
     change patchFinset Γ ξ η ∈ A ↔ patchFinset Γ ξ ζ ∈ A; rw [← hB, mem_preimage, mem_preimage, hr]
   have hm_prod : Measurable fun σ ↦ (preModProdWeight H hH h Γ σ : ℝ≥0∞) * A.indicator 1 σ :=
     (measurable_coe_nnreal_ennreal.comp (measurable_preModProdWeight hH hw Γ)).mul
@@ -143,8 +148,8 @@ private lemma exists_strictMono_tendsto_of_mem_Icc (f : ℕ → ℕ → ℝ)
   have : CompactSpace (Set.Icc (0 : ℝ) 1) := isCompact_iff_compactSpace.mp isCompact_Icc
   obtain ⟨l, ψ, hψ, hlim⟩ :=
     CompactSpace.tendsto_subseq fun n m ↦ (⟨f m n, hf m n⟩ : Set.Icc (0 : ℝ) 1)
-  exact ⟨ψ, fun m ↦ (l m).1, hψ, fun m ↦ (l m).2, fun m ↦
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hlim) m)⟩
+  exact ⟨ψ, fun m ↦ (l m).val, hψ, fun m ↦ (l m).property, fun m ↦
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hlim) m)⟩
 
 private lemma abs_measureReal_sub_le_symmDiff {α : Type*} [MeasurableSpace α] (ν : Measure α)
     [IsFiniteMeasure ν] {E B : Set α} (hE : MeasurableSet E) (hB : MeasurableSet B) :
@@ -294,11 +299,11 @@ private lemma preModKernel_map_frestrictLe_le_const_mul_pi {V S : Type*} [Measur
   rw [lintegral_preModRefKernel χ Λa σ hm_prod]
   let πΛ : Measure (↥Λa → S) := Measure.pi fun _ ↦ χ
   let e_a : Finset.Iic a ≃ ↥Λa :=
-    { toFun := fun i ↦ ⟨e i.1, Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩⟩
-      invFun := fun v ↦ ⟨e.symm v.1, by
-        rcases Finset.mem_map.mp v.2 with ⟨j, hj, hje⟩; simpa [← hje] using hj⟩
-      left_inv := fun i ↦ Subtype.ext (e.symm_apply_apply i.1)
-      right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.1) }
+    { toFun := fun i ↦ ⟨e i.val, Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩⟩
+      invFun := fun v ↦ ⟨e.symm v.val, by
+        rcases Finset.mem_map.mp v.property with ⟨j, hj, hje⟩; simpa [← hje] using hj⟩
+      left_inv := fun i ↦ Subtype.ext (e.symm_apply_apply i.val)
+      right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.val) }
   let Ψa : (↥Λa → S) ≃ᵐ (Finset.Iic a → S) :=
     (MeasurableEquiv.piCongrLeft (fun _ : ↥Λa ↦ S) e_a).symm
   have hmp : MeasurePreserving Ψa πΛ χa :=
@@ -306,12 +311,12 @@ private lemma preModKernel_map_frestrictLe_le_const_mul_pi {V S : Type*} [Measur
   have hpatch_proj : ∀ ξ : ↥Λa → S,
       Preorder.frestrictLe a (Φ.symm (patchFinset Λa ξ σ)) = Ψa ξ := fun ξ ↦ by
     ext i
-    have hiΛ : e i.1 ∈ Λa := Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩
-    have h1 : Φ.symm (patchFinset Λa ξ σ) i.1 = patchFinset Λa ξ σ (e i.1) :=
-      Equiv.piCongrLeft_symm_apply (P := fun _ : V ↦ S) (e := e) (patchFinset Λa ξ σ) i.1
+    have hiΛ : e i.val ∈ Λa := Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩
+    have h1 : Φ.symm (patchFinset Λa ξ σ) i.val = patchFinset Λa ξ σ (e i.val) :=
+      Equiv.piCongrLeft_symm_apply (P := fun _ : V ↦ S) (e := e) (patchFinset Λa ξ σ) i.val
     have h2 : Ψa ξ i = ξ (e_a i) :=
       Equiv.piCongrLeft_symm_apply (P := fun _ : ↥Λa ↦ S) (e := e_a) ξ i
-    change Φ.symm (patchFinset Λa ξ σ) i.1 = Ψa ξ i; rw [h1, patchFinset_of_mem _ _ hiΛ, h2]; rfl
+    change Φ.symm (patchFinset Λa ξ σ) i.val = Ψa ξ i; rw [h1, patchFinset_of_mem _ _ hiΛ, h2]; rfl
   let Mprod : ℝ≥0 := ∏ ed ∈ H.edgesTouchingFinset hH Λa, M ed
   let mprod : ℝ≥0 := ∏ ed ∈ H.edgesTouchingFinset hH Λa, m ed
   have hnum_le :
@@ -379,14 +384,15 @@ private lemma exists_subseq_measureReal_tendsto_of_dom {S : Type*} [MeasurableSp
   have hidx_ne : Nonempty idxType := ⟨⟨0, ⟨∅, (h𝒜_alg 0).empty_mem⟩⟩⟩
   obtain ⟨u, hu_surj⟩ := exists_surjective_nat idxType
   obtain ⟨ψ, l_diag, hψ_mono, hl_mem, hψ_lim⟩ := exists_strictMono_tendsto_of_mem_Icc
-    (fun m n ↦ (Q_le n (u m).1).real (u m).2.1) (fun _ _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
+    (fun m n ↦ (Q_le n (u m).1).real (u m).2.val)
+        (fun _ _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
   have hconv_alg : ∀ a : ℕ, ∀ B ∈ 𝒜 a,
       ∃ l ∈ Set.Icc (0 : ℝ) 1, Tendsto (fun k ↦ (Q_le (ψ k) a).real B) atTop (𝓝 l) := by
     intro a B hB; obtain ⟨m, hm⟩ := hu_surj ⟨a, ⟨B, hB⟩⟩
-    have heq : ∀ k, (Q_le (ψ k) (u m).1).real (u m).2.1 = (Q_le (ψ k) a).real B :=
+    have heq : ∀ k, (Q_le (ψ k) (u m).1).real (u m).2.val = (Q_le (ψ k) a).real B :=
       fun k ↦ by rw [hm]
     exact ⟨l_diag m, hl_mem m, by simpa only [← heq] using hψ_lim m⟩
-  choose L hL_mem hL_lim using fun (a : ℕ) (B : ↥(𝒜 a)) ↦ hconv_alg a B.1 B.2
+  choose L hL_mem hL_lim using fun (a : ℕ) (B : ↥(𝒜 a)) ↦ hconv_alg a B.val B.property
   let m₀ : (a : ℕ) → Set (Finset.Iic a → S) → ℝ≥0∞ := fun a B ↦
     if hB : B ∈ 𝒜 a then ENNReal.ofReal (L a ⟨B, hB⟩) else 0
   have hm₀_eq : ∀ a {B} (hB : B ∈ 𝒜 a), m₀ a B = ENNReal.ofReal (L a ⟨B, hB⟩) :=
@@ -407,16 +413,16 @@ private lemma exists_subseq_measureReal_tendsto_of_dom {S : Type*} [MeasurableSp
           exact tendsto_nhds_unique (hL_lim a ⟨s ∪ t, (h𝒜_alg a).union_mem hs ht⟩) hlim
         rw [hm₀_eq a ((h𝒜_alg a).union_mem hs ht), hm₀_eq a hs, hm₀_eq a ht, hadd,
           ENNReal.ofReal_add (hL_mem a ⟨s, hs⟩).1 (hL_mem a ⟨t, ht⟩).1])
-  have hcontent_le : ∀ a (B : ↥(𝒜 a)), content a B.1 ≤ (C a : ℝ≥0∞) * χ_le a B.1 := fun a B ↦ by
-    change m₀ a B.1 ≤ _; rw [hm₀_eq a B.2]
-    have hreal_le : L a B ≤ (C a : ℝ) * (χ_le a).real B.1 := by
+  have hcontent_le : ∀ a (B : ↥(𝒜 a)), content a B.val ≤ (C a : ℝ≥0∞) * χ_le a B.val := fun a B ↦ by
+    change m₀ a B.val ≤ _; rw [hm₀_eq a B.property]
+    have hreal_le : L a B ≤ (C a : ℝ) * (χ_le a).real B.val := by
       refine le_of_tendsto (hL_lim a B) (eventually_atTop.mpr ⟨a, fun k hk ↦ ?_⟩)
       have h1 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _))
-        (hdom a (ψ k) (hk.trans (hψ_mono.id_le k)) B.1 (h𝒜_meas a B.1 B.2))
+        (hdom a (ψ k) (hk.trans (hψ_mono.id_le k)) B.val (h𝒜_meas a B.val B.property))
       simpa [measureReal_def, ENNReal.toReal_mul] using h1
     calc ENNReal.ofReal (L a B)
-        ≤ ENNReal.ofReal ((C a : ℝ) * (χ_le a).real B.1) := ENNReal.ofReal_le_ofReal hreal_le
-      _ = (C a : ℝ≥0∞) * χ_le a B.1 := by
+        ≤ ENNReal.ofReal ((C a : ℝ) * (χ_le a).real B.val) := ENNReal.ofReal_le_ofReal hreal_le
+      _ = (C a : ℝ≥0∞) * χ_le a B.val := by
           rw [ENNReal.ofReal_mul (C a).coe_nonneg, ENNReal.ofReal_coe_nnreal,
             measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
   have hsigma : ∀ a, (content a).IsSigmaSubadditive := fun a ↦ by
@@ -434,9 +440,9 @@ private lemma exists_subseq_measureReal_tendsto_of_dom {S : Type*} [MeasurableSp
       fun n ↦ hcontent_le a ⟨s n, hs n⟩
   let P : (a : ℕ) → Measure (Finset.Iic a → S) := fun a ↦
     (content a).measure (h𝒜_alg a).isSetRing.isSetSemiring (h𝒜_gen a).le (hsigma a)
-  have hP_eq_alg : ∀ a (B : ↥(𝒜 a)), P a B.1 = ENNReal.ofReal (L a B) := fun a B ↦ by
-    rw [AddContent.measure_eq (content a) _ (h𝒜_gen a) (hsigma a) B.2]
-    exact hm₀_eq a B.2
+  have hP_eq_alg : ∀ a (B : ↥(𝒜 a)), P a B.val = ENNReal.ofReal (L a B) := fun a B ↦ by
+    rw [AddContent.measure_eq (content a) _ (h𝒜_gen a) (hsigma a) B.property]
+    exact hm₀_eq a B.property
   have hP_prob : ∀ a, IsProbabilityMeasure (P a) := fun a ↦ ⟨by
     have huniv : L a ⟨Set.univ, (h𝒜_alg a).univ_mem⟩ = 1 :=
       tendsto_nhds_unique (hL_lim a ⟨Set.univ, (h𝒜_alg a).univ_mem⟩) (by simp)
@@ -558,14 +564,14 @@ theorem exists_isVolDLRCompatible_preModKernel {V S : Type*} [Countable V]
           (𝓝 (∫ σ, f (Δ.restrict σ) ∂μ)) := by
       intro Δ f hf ⟨M₀, hM₀⟩; classical
       let a : ℕ := (Δ.image e.symm).sup id
-      let F : (Finset.Iic a → S) → ℝ := fun u ↦ f fun d : ↥Δ ↦ u ⟨e.symm d.1, Finset.mem_Iic.mpr
-        (Finset.le_sup (f := id) (Finset.mem_image_of_mem e.symm d.2))⟩
+      let F : (Finset.Iic a → S) → ℝ := fun u ↦ f fun d : ↥Δ ↦ u ⟨e.symm d.val, Finset.mem_Iic.mpr
+        (Finset.le_sup (f := id) (Finset.mem_image_of_mem e.symm d.property))⟩
       have hF_m : Measurable F := hf.comp (measurable_pi_iff.mpr fun d ↦ measurable_pi_apply _)
       have hF_eq : ∀ σ : V → S, F (Preorder.frestrictLe a (Φ.symm σ)) = f (Δ.restrict σ) :=
         fun σ ↦ by
           dsimp only [F]; refine congrArg f <| funext fun d ↦ ?_
-          change Φ.symm σ (e.symm d.1) = σ d.1
-          exact (Equiv.piCongrLeft_symm_apply (P := fun _ : V ↦ S) (e := e) σ (e.symm d.1)).trans
+          change Φ.symm σ (e.symm d.val) = σ d.val
+          exact (Equiv.piCongrLeft_symm_apply (P := fun _ : V ↦ S) (e := e) σ (e.symm d.val)).trans
             (by rw [e.apply_symm_apply])
       have hlim := tendsto_integral_of_tendsto_measureReal (fun k ↦ Q_le (ψ k) a) (P a)
         (hconv_all a) hF_m fun u ↦ hM₀ _
@@ -600,7 +606,7 @@ theorem exists_isVolDLRCompatible_preModKernel {V S : Type*} [Countable V]
     let f1 : (↥Δ' → S) → ℝ := fun τ ↦
       (preModKernel H hH h χ Γ (patchFinset Δ' τ ω₀)).real (cylinder (α := fun _ : V ↦ S) Δ E)
     let f2 : (↥Δ' → S) → ℝ := fun τ ↦ E.indicator (1 : (↥Δ → S) → ℝ)
-      (fun d : ↥Δ ↦ τ ⟨d.1, Finset.mem_union_left _ d.2⟩)
+      (fun d : ↥Δ ↦ τ ⟨d.val, Finset.mem_union_left _ d.property⟩)
     have hf1_m : Measurable f1 := ENNReal.measurable_toReal.comp
       (((preModKernel H hH h χ Γ).measurable_coe hC_m).comp (measurable_patchFinset_left Δ' ω₀))
     have hf2_m : Measurable f2 := (measurable_one.indicator hE).comp
@@ -615,7 +621,7 @@ theorem exists_isVolDLRCompatible_preModKernel {V S : Type*} [Countable V]
       simp [Finset.restrict, hkΔ']
     have hf2_eq : ∀ σ : V → S, f2 (Δ'.restrict σ) =
         (cylinder (α := fun _ : V ↦ S) Δ E).indicator (1 : (V → S) → ℝ) σ := fun σ ↦ by
-      have hEσ : (fun d : ↥Δ ↦ Δ'.restrict σ ⟨d.1, Finset.mem_union_left _ d.2⟩) ∈ E ↔
+      have hEσ : (fun d : ↥Δ ↦ Δ'.restrict σ ⟨d.val, Finset.mem_union_left _ d.property⟩) ∈ E ↔
           σ ∈ cylinder (α := fun _ : V ↦ S) Δ E := by rw [mem_cylinder]; rfl
       dsimp only [f2]
       by_cases hσ : σ ∈ cylinder (α := fun _ : V ↦ S) Δ E
@@ -631,7 +637,8 @@ theorem exists_isVolDLRCompatible_preModKernel {V S : Type*} [Countable V]
         atTop (𝓝 (μ.real (cylinder (α := fun _ : V ↦ S) Δ E))) := by
       have h := hconv_finset Δ' f2 hf2_m ⟨1, fun τ ↦ by
         dsimp only [f2]
-        by_cases hmem : (fun d : ↥Δ ↦ τ ⟨d.1, Finset.mem_union_left _ d.2⟩) ∈ E <;> simp [hmem]⟩
+        by_cases hmem : (fun d : ↥Δ ↦ τ ⟨d.val, Finset.mem_union_left _ d.property⟩) ∈ E <;> simp
+            [hmem]⟩
       simpa only [hf2_eq, integral_indicator_one hC_m] using h
     have hbind_real_eq : ∀ (ν' : Measure (V → S)) [IsProbabilityMeasure ν'],
         ∫ σ, (preModKernel H hH h χ Γ σ).real (cylinder (α := fun _ : V ↦ S) Δ E) ∂ν' =
@@ -691,7 +698,7 @@ theorem mem_subtypeTrace_edgeSet_iff {H : Hypergraph V} {Δ : Set V} {f : Set �
 /-- Local finiteness is inherited by `H.subtypeTrace Δ`. -/
 theorem IsLocallyFinite.subtypeTrace {H : Hypergraph V} (hH : H.IsLocallyFinite) (Δ : Set V) :
     (H.subtypeTrace Δ).IsLocallyFinite := fun x ↦ by
-  refine ((hH x.1).image (fun e : Set V ↦ (Subtype.val : ↥Δ → V) ⁻¹' e)).subset ?_
+  refine ((hH x.val).image (fun e : Set V ↦ (Subtype.val : ↥Δ → V) ⁻¹' e)).subset ?_
   rintro f ⟨⟨_, e, he, rfl⟩, hxf⟩; exact ⟨e, ⟨he, hxf⟩, rfl⟩
 
 /-- Edge finiteness is inherited by `H.subtypeTrace Δ`. -/
@@ -713,22 +720,22 @@ variable {V S : Type*}
 noncomputable def boundaryWeightFiber (H : Hypergraph V) (hH : H.IsLocallyFinite) (Δ : Set V)
     (f : ↥E(H.subtypeTrace Δ)) : Finset ↥E(H) := by
   classical
-  exact (H.incEdgesSubFinset hH f.2.1.some.1).filter
-    fun e ↦ (Subtype.val : ↥Δ → V) ⁻¹' e.1 = f.1
+  exact (H.incEdgesSubFinset hH f.property.1.some.val).filter
+    fun e ↦ (Subtype.val : ↥Δ → V) ⁻¹' e.val = f.val
 
 /-- Membership characterization for `boundaryWeightFiber`. -/
 @[simp, grind =]
 theorem mem_boundaryWeightFiber_iff {H : Hypergraph V} (hH : H.IsLocallyFinite) (Δ : Set V)
     {f : ↥E(H.subtypeTrace Δ)} {e : ↥E(H)} :
-    e ∈ boundaryWeightFiber H hH Δ f ↔ (Subtype.val : ↥Δ → V) ⁻¹' e.1 = f.1 := by
+    e ∈ boundaryWeightFiber H hH Δ f ↔ (Subtype.val : ↥Δ → V) ⁻¹' e.val = f.val := by
   classical
   simp only [boundaryWeightFiber, Finset.mem_filter, H.mem_incEdgesSubFinset_iff]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨((Set.ext_iff.mp h) f.2.1.some).mpr f.2.1.some_mem, h⟩⟩
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨((Set.ext_iff.mp h) f.property.1.some).mpr f.property.1.some_mem, h⟩⟩
 
 /-- `boundaryWeightFiber H hH Δ f` is always nonempty. -/
 theorem nonempty_boundaryWeightFiber {H : Hypergraph V} (hH : H.IsLocallyFinite) (Δ : Set V)
     (f : ↥E(H.subtypeTrace Δ)) : (boundaryWeightFiber H hH Δ f).Nonempty := by
-  obtain ⟨e, he, hfe⟩ := f.2.2
+  obtain ⟨e, he, hfe⟩ := f.property.2
   exact ⟨⟨e, he⟩, (mem_boundaryWeightFiber_iff hH Δ).mpr hfe⟩
 
 /-- Boundary-conditioned pre-modification weight on `H.subtypeTrace Δ` with exterior
@@ -776,12 +783,12 @@ theorem isPreModWeights_boundaryPreModWeight [MeasurableSpace S] {H : Hypergraph
     fun f ↦ Finset.prod_pos fun e _ ↦ hw.m_pos e,
     fun f σΔ ↦ ⟨Finset.prod_le_prod fun e _ ↦ hw.m_le e _,
       Finset.prod_le_prod fun e _ ↦ hw.le_M e _⟩⟩
-  have hm_sp : Measurable[cylinderEvents (X := fun _ : ↥Δ ↦ S) f.1,
-      cylinderEvents (X := fun _ : V ↦ S) e.1] (fun σΔ : ↥Δ → S ↦ spliceSet Δ σΔ ω) := by
+  have hm_sp : Measurable[cylinderEvents (X := fun _ : ↥Δ ↦ S) f.val,
+      cylinderEvents (X := fun _ : V ↦ S) e.val] (fun σΔ : ↥Δ → S ↦ spliceSet Δ σΔ ω) := by
     rw [measurable_cylinderEvents_iff]; intro k hk
     by_cases hkΔ : k ∈ Δ
-    · have hkf : (⟨k, hkΔ⟩ : ↥Δ) ∈ f.1 := by
-        have hk' : (⟨k, hkΔ⟩ : ↥Δ) ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.1 := hk
+    · have hkf : (⟨k, hkΔ⟩ : ↥Δ) ∈ f.val := by
+        have hk' : (⟨k, hkΔ⟩ : ↥Δ) ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.val := hk
         rwa [(mem_boundaryWeightFiber_iff hH Δ).mp he] at hk'
       simpa [spliceSet_of_mem _ _ hkΔ] using
         measurable_cylinderEvent_apply (X := fun _ : ↥Δ ↦ S) hkf
@@ -808,9 +815,9 @@ private lemma preModProdWeight_spliceSet_eq_boundaryPreModWeight {H : Hypergraph
     mem_boundaryWeightFiber_iff]
   constructor
   · rintro ⟨v, hvΛV, hve⟩; obtain ⟨d, hdΛ, rfl⟩ := Finset.mem_map.mp hvΛV
-    exact ⟨⟨(Subtype.val : ↥Δ → V) ⁻¹' e.1, ⟨d, hve⟩, e.1, e.2, rfl⟩, ⟨d, hdΛ, hve⟩, rfl⟩
-  · rintro ⟨f, ⟨d, hdΛ, hdf⟩, hge⟩; refine ⟨d.1, Finset.mem_map.mpr ⟨d, hdΛ, rfl⟩, ?_⟩
-    change d ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.1; rwa [hge]
+    exact ⟨⟨(Subtype.val : ↥Δ → V) ⁻¹' e.val, ⟨d, hve⟩, e.val, e.property, rfl⟩, ⟨d, hdΛ, hve⟩, rfl⟩
+  · rintro ⟨f, ⟨d, hdΛ, hdf⟩, hge⟩; refine ⟨d.val, Finset.mem_map.mpr ⟨d, hdΛ, rfl⟩, ?_⟩
+    change d ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.val; rwa [hge]
 
 /-- `boundarySpecKernel (preModKernel H hH h χ) Δ ω` equals `preModKernel` for the trace
 hypergraph `H.subtypeTrace Δ` and boundary weights `boundaryPreModWeight H hH h Δ ω`. -/
@@ -825,20 +832,20 @@ theorem boundarySpecKernel_preModKernel_eq [MeasurableSpace S] {H : Hypergraph V
   ext Λ σΔ B hB
   let ΛV : Finset V := Λ.map ⟨Subtype.val, Subtype.val_injective⟩
   have hres_m : Measurable (Δ.domRestrict : (V → S) → (↥Δ → S)) :=
-    measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.1
+    measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.val
   have hwΔ := isPreModWeights_boundaryPreModWeight hH hw Δ ω
   rw [boundarySpecKernel_apply, Measure.map_apply hres_m hB,
     ← lintegral_indicator_one (hres_m hB), ← lintegral_indicator_one hB,
     lintegral_preModKernel hH hw χ ΛV (spliceSet Δ σΔ ω) (measurable_one.indicator (hres_m hB)),
     lintegral_preModKernel (hH.subtypeTrace Δ) hwΔ χ Λ σΔ (measurable_one.indicator hB)]
   let eΛ : ↥Λ ≃ ↥ΛV :=
-    { toFun := fun d ↦ ⟨d.1.1, Finset.mem_map.mpr ⟨d.1, d.2, rfl⟩⟩
+    { toFun := fun d ↦ ⟨d.val.val, Finset.mem_map.mpr ⟨d.val, d.property, rfl⟩⟩
       invFun := fun v ↦
-        have hv : v.1 ∈ Δ := by
-          rcases Finset.mem_map.mp v.2 with ⟨d, _, hdv⟩; exact hdv ▸ d.2
-        ⟨⟨v.1, hv⟩, by
-          rcases Finset.mem_map.mp v.2 with ⟨d, hd, hdv⟩
-          exact (Subtype.ext hdv : d = ⟨v.1, hv⟩) ▸ hd⟩
+        have hv : v.val ∈ Δ := by
+          rcases Finset.mem_map.mp v.property with ⟨d, _, hdv⟩; exact hdv ▸ d.property
+        ⟨⟨v.val, hv⟩, by
+          rcases Finset.mem_map.mp v.property with ⟨d, hd, hdv⟩
+          exact (Subtype.ext hdv : d = ⟨v.val, hv⟩) ▸ hd⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   let Ψ : (↥Λ → S) ≃ᵐ (↥ΛV → S) := MeasurableEquiv.piCongrLeft (fun _ : ↥ΛV ↦ S) eΛ
@@ -847,20 +854,20 @@ theorem boundarySpecKernel_preModKernel_eq [MeasurableSpace S] {H : Hypergraph V
   have hpatch_res : ∀ ξ : ↥Λ → S,
       Δ.domRestrict (patchFinset ΛV (Ψ ξ) (spliceSet Δ σΔ ω)) = patchFinset Λ ξ σΔ := fun ξ ↦ by
     ext d; by_cases hdΛ : d ∈ Λ
-    · have hdΛV : d.1 ∈ ΛV := Finset.mem_map.mpr ⟨d, hdΛ, rfl⟩
-      have hΨ_eq : Ψ ξ ⟨d.1, hdΛV⟩ = ξ ⟨d, hdΛ⟩ :=
+    · have hdΛV : d.val ∈ ΛV := Finset.mem_map.mpr ⟨d, hdΛ, rfl⟩
+      have hΨ_eq : Ψ ξ ⟨d.val, hdΛV⟩ = ξ ⟨d, hdΛ⟩ :=
         MeasurableEquiv.piCongrLeft_apply_apply eΛ (β := fun _ : ↥ΛV ↦ S) ξ ⟨d, hdΛ⟩
       simp [hdΛV, hdΛ, hΨ_eq]
-    · have hdΛV : d.1 ∉ ΛV := fun hm ↦ by
+    · have hdΛV : d.val ∉ ΛV := fun hm ↦ by
         rcases Finset.mem_map.mp hm with ⟨d', hd', hdd'⟩
         exact hdΛ ((Subtype.ext hdd'.symm) ▸ hd')
-      simp [hdΛV, hdΛ, d.2]
+      simp [hdΛV, hdΛ, d.property]
   have hsp : ∀ ξ : ↥Λ → S, patchFinset ΛV (Ψ ξ) (spliceSet Δ σΔ ω) =
       spliceSet Δ (patchFinset Λ ξ σΔ) ω := fun ξ ↦ by
     ext k; by_cases hkΔ : k ∈ Δ
     · simpa [spliceSet_of_mem _ _ hkΔ] using congrArg (fun f : ↥Δ → S ↦ f ⟨k, hkΔ⟩) (hpatch_res ξ)
     · have hkΛV : k ∉ ΛV := fun hm ↦ by
-        rcases Finset.mem_map.mp hm with ⟨d, _, rfl⟩; exact hkΔ d.2
+        rcases Finset.mem_map.mp hm with ⟨d, _, rfl⟩; exact hkΔ d.property
       simp [hkΛV, hkΔ]
   have hZ_eq : preModPartition H hH h χ ΛV (spliceSet Δ σΔ ω) =
       preModPartition (H.subtypeTrace Δ) (hH.subtypeTrace Δ)
@@ -909,7 +916,7 @@ theorem preModDobrushinBound_subtypeTrace_le {H : Hypergraph V} (hH : H.IsLocall
     preModDobrushinBound (H.subtypeTrace Δ) (hH.subtypeTrace Δ)
         (H.finite_edges_subtypeTrace hfin Δ)
         (boundaryPreModLower H hH m Δ) (boundaryPreModUpper H hH M Δ) x ≤
-      preModDobrushinBound H hH hfin m M x.1 := by
+      preModDobrushinBound H hH hfin m M x.val := by
   classical
   rw [preModDobrushinBound_def, preModDobrushinBound_def]
   refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
@@ -928,7 +935,7 @@ theorem preModDobrushinBound_subtypeTrace_le {H : Hypergraph V} (hH : H.IsLocall
     obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hv
     rw [H.mem_edgeVertexFinset_iff]
     rw [(H.subtypeTrace Δ).mem_edgeVertexFinset_iff] at hd
-    change d ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.1; rwa [(mem_boundaryWeightFiber_iff hH Δ).mp he]
+    change d ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.val; rwa [(mem_boundaryWeightFiber_iff hH Δ).mp he]
   have hterm_le : ∀ f ∈ (H.subtypeTrace Δ).incEdgesSubFinset (hH.subtypeTrace Δ) x,
       (((H.subtypeTrace Δ).edgeVertexFinset (H.finite_edges_subtypeTrace hfin Δ) f).card -
           1 : ℝ) *
@@ -950,8 +957,8 @@ theorem preModDobrushinBound_subtypeTrace_le {H : Hypergraph V} (hH : H.IsLocall
   refine Finset.sum_congr ?_ fun _ _ ↦ rfl
   ext e; simp only [Finset.mem_biUnion, Hypergraph.mem_incEdgesSubFinset_iff,
     mem_boundaryWeightFiber_iff]
-  exact ⟨fun ⟨_, hxf, hfe⟩ ↦ by change x ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.1; rwa [hfe],
-    fun hxe ↦ ⟨⟨(Subtype.val : ↥Δ → V) ⁻¹' e.1, ⟨x, hxe⟩, e.1, e.2, rfl⟩, hxe, rfl⟩⟩
+  exact ⟨fun ⟨_, hxf, hfe⟩ ↦ by change x ∈ (Subtype.val : ↥Δ → V) ⁻¹' e.val; rwa [hfe],
+    fun hxe ↦ ⟨⟨(Subtype.val : ↥Δ → V) ⁻¹' e.val, ⟨x, hxe⟩, e.val, e.property, rfl⟩, hxe, rfl⟩⟩
 
 /-- Existence of a DLR-compatible probability measure for the boundary-conditioned specification
 `boundarySpecKernel (preModKernel H hH h χ) Δ ω`. -/

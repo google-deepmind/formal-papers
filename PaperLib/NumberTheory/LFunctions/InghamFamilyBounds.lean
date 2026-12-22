@@ -33,6 +33,11 @@ theorem for complex Dirichlet $L$-functions:
 - `DirichletCharacter.ingham_one_separated_family_bound`: uniform upper bound on
   `∑ χ, (R χ).card` for any `1`-separated family of critical-strip zeros satisfying the
   principal-character low-height exclusion.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +212,7 @@ private lemma sum_exp_neg_sq_le_four {R : Finset ℂ}
       calc Real.exp (-(v₀ - z.im) ^ 2)
           ≤ Real.exp (-(kmap z : ℝ)) := Real.exp_le_exp.mpr (by linarith)
         _ = Real.exp (-1) ^ kmap z := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
     set N : ℕ := S.sup kmap + 1
     have hsub : S.image kmap ⊆ Finset.range N := fun k hk ↦ by
       rcases Finset.mem_image.mp hk with ⟨z, hz, rfl⟩

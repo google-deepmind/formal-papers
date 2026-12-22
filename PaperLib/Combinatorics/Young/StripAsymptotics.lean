@@ -61,6 +61,11 @@ and uniform multinomial Stirling estimates:
   `Real.multinomial_uniform_le`, `Real.multinomial_uniform_le_of_lower`,
   `Real.tendsto_multinomial_uniform_ratio`, `Real.zeroSumExt`, `Real.latticeRoundBeta`,
   `Real.tendsto_multinomial_uniform_latticeRound`
+
+## References
+
+* Miklós Bóna, *Long increasing subsequences and non-algebraicity*, arXiv:2310.13649 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,26 +194,26 @@ private noncomputable def betaNumber_perm_equiv {d n : ℕ} :
     {μ : n.Partition // (ofPartition μ).colLen 0 ≤ d} × Equiv.Perm (Fin d) ≃
       {β : Fin d → ℕ // Function.Injective β ∧ ∑ i : Fin d, β i = n + d.choose 2} where
   toFun p :=
-    ⟨fun i ↦ (ofPartition p.1.1).betaNumber d (p.2.symm i),
-      fun i j h ↦ p.2.symm.injective (Fin.ext ((ofPartition p.1.1).injOn_betaNumber d
+    ⟨fun i ↦ (ofPartition p.1.val).betaNumber d (p.2.symm i),
+      fun i j h ↦ p.2.symm.injective (Fin.ext ((ofPartition p.1.val).injOn_betaNumber d
         (Set.mem_Iio.mpr (p.2.symm i).isLt) (Set.mem_Iio.mpr (p.2.symm j).isLt) h)),
       by
-        have hsum : ∑ i : Fin d, (ofPartition p.1.1).betaNumber d (p.2.symm i) =
-            ∑ j : Fin d, (ofPartition p.1.1).betaNumber d j :=
-          Equiv.sum_comp p.2.symm (fun j : Fin d ↦ (ofPartition p.1.1).betaNumber d j)
-        rw [hsum, sum_betaNumber _ p.1.2, card_ofPartition, sum_fin_sub_one_sub]⟩
+        have hsum : ∑ i : Fin d, (ofPartition p.1.val).betaNumber d (p.2.symm i) =
+            ∑ j : Fin d, (ofPartition p.1.val).betaNumber d j :=
+          Equiv.sum_comp p.2.symm (fun j : Fin d ↦ (ofPartition p.1.val).betaNumber d j)
+        rw [hsum, sum_betaNumber _ p.1.property, card_ofPartition, sum_fin_sub_one_sub]⟩
   invFun q :=
-    let τ := Tuple.sortDesc q.1
-    have hη : StrictAnti (q.1 ∘ τ) := q.2.1.strictAnti_sortDesc
+    let τ := Tuple.sortDesc q.val
+    have hη : StrictAnti (q.val ∘ τ) := q.property.1.strictAnti_sortDesc
     let hEx := exists_eq_betaNumber_of_strictAnti hη
     let ν := Classical.choose hEx
-    have hν : ν.colLen 0 ≤ d ∧ ∀ j : Fin d, ν.betaNumber d j = (q.1 ∘ τ) j :=
+    have hν : ν.colLen 0 ≤ d ∧ ∀ j : Fin d, ν.betaNumber d j = (q.val ∘ τ) j :=
       Classical.choose_spec hEx
     have hcard : ν.card = n := by
       have hsum := sum_betaNumber ν hν.1
-      have hsumη : ∑ j : Fin d, (q.1 ∘ τ) j = n + d.choose 2 := by
-        calc ∑ j : Fin d, (q.1 ∘ τ) j = ∑ i : Fin d, q.1 i := Equiv.sum_comp τ q.1
-          _ = n + d.choose 2 := q.2.2
+      have hsumη : ∑ j : Fin d, (q.val ∘ τ) j = n + d.choose 2 := by
+        calc ∑ j : Fin d, (q.val ∘ τ) j = ∑ i : Fin d, q.val i := Equiv.sum_comp τ q.val
+          _ = n + d.choose 2 := q.property.2
       simp_rw [hν.2] at hsum
       rw [hsumη, sum_fin_sub_one_sub] at hsum
       omega
@@ -310,7 +315,7 @@ theorem sum_sq_standardCount_colLen_le (d n : ℕ) :
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def]
           exact (Finset.mem_Ico.mp hl).1
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hj
-          exact ⟨j.1, Finset.mem_Ico.mpr ⟨hj, j.2⟩, rfl⟩
+          exact ⟨j.val, Finset.mem_Ico.mpr ⟨hj, j.isLt⟩, rfl⟩
         · have hle : (ofPartition μ).betaNumber d l ≤ (ofPartition μ).betaNumber d (i : ℕ) :=
             ((ofPartition μ).betaNumber_lt_betaNumber
               (Finset.mem_Ico.mp hl).1 (Finset.mem_Ico.mp hl).2).le
@@ -355,16 +360,17 @@ theorem sum_sq_standardCount_colLen_le (d n : ℕ) :
         ∑ β ∈ (Finset.piAntidiag (Finset.univ : Finset (Fin d)) (n + d.choose 2)).filter
             Function.Injective, g β =
           ∑ p : {μ : n.Partition // (ofPartition μ).colLen 0 ≤ d} × Equiv.Perm (Fin d),
-            g (betaNumber_perm_equiv p).1 := by
+            g (betaNumber_perm_equiv p).val := by
       refine Finset.sum_bij'
         (fun β hβ ↦ betaNumber_perm_equiv.symm
           ⟨β, (Finset.mem_filter.mp hβ).2,
             (Finset.mem_piAntidiag.mp (Finset.mem_filter.mp hβ).1).1⟩)
-        (fun p _ ↦ (betaNumber_perm_equiv p).1)
+        (fun p _ ↦ (betaNumber_perm_equiv p).val)
         (fun β hβ ↦ Finset.mem_univ _)
         (fun p _ ↦ Finset.mem_filter.mpr
-          ⟨Finset.mem_piAntidiag.mpr ⟨(betaNumber_perm_equiv p).2.2, fun i _ ↦ Finset.mem_univ i⟩,
-            (betaNumber_perm_equiv p).2.1⟩)
+          ⟨Finset.mem_piAntidiag.mpr ⟨(betaNumber_perm_equiv p).property.2, fun i _ ↦
+              Finset.mem_univ i⟩,
+            (betaNumber_perm_equiv p).property.1⟩)
         (fun β hβ ↦ by simp)
         (fun p _ ↦ by simp)
         (fun β hβ ↦ by
@@ -376,18 +382,18 @@ theorem sum_sq_standardCount_colLen_le (d n : ℕ) :
           rw [h])
     rw [hsum_eq, Fintype.sum_prod_type]
     have hinner : ∀ x : {μ : n.Partition // (ofPartition μ).colLen 0 ≤ d},
-        ∑ τ : Equiv.Perm (Fin d), g (betaNumber_perm_equiv (x, τ)).1 =
-          (d.factorial : ℝ) * (TauCeti.standardCount (ofPartition x.1) : ℝ) ^ 2 := by
+        ∑ τ : Equiv.Perm (Fin d), g (betaNumber_perm_equiv (x, τ)).val =
+          (d.factorial : ℝ) * (TauCeti.standardCount (ofPartition x.val) : ℝ) ^ 2 := by
       intro ⟨μ, hμ⟩
       simp_rw [show ∀ τ : Equiv.Perm (Fin d),
-          g (betaNumber_perm_equiv (⟨μ, hμ⟩, τ)).1 =
+          g (betaNumber_perm_equiv (⟨μ, hμ⟩, τ)).val =
             (TauCeti.standardCount (ofPartition μ) : ℝ) ^ 2 from
           fun τ ↦ hsingle μ hμ τ]
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
     simp_rw [hinner, ← Finset.mul_sum]
     congr 1
-    refine Finset.sum_bij (fun (x : {μ : n.Partition // (ofPartition μ).colLen 0 ≤ d}) _ ↦ x.1)
-      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+    refine Finset.sum_bij (fun (x : {μ : n.Partition // (ofPartition μ).colLen 0 ≤ d}) _ ↦ x.val)
+      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
       (fun x₁ _ x₂ _ h ↦ Subtype.ext h)
       (fun μ hμ ↦ ⟨⟨μ, (Finset.mem_filter.mp hμ).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -420,7 +426,7 @@ private theorem containsPattern_increasingPerm_iff_exists_sortedLT_sublist {k n 
       List.length_ofFn⟩
     rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq]
     refine ⟨OrderEmbedding.ofStrictMono
-        (fun ix ↦ ⟨(e' ⟨ix.1, by simpa using ix.isLt⟩).1, by simp⟩)
+        (fun ix ↦ ⟨(e' ⟨ix.val, by simpa using ix.isLt⟩).val, by simp⟩)
         (fun a b hab ↦ Fin.mk_lt_mk.mpr (e'.strictMono (Fin.mk_lt_mk.mpr hab))),
       fun ix ↦ by
         rw [List.get_eq_getElem, List.get_eq_getElem, List.getElem_ofFn, List.getElem_ofFn]
@@ -429,13 +435,13 @@ private theorem containsPattern_increasingPerm_iff_exists_sortedLT_sublist {k n 
     rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq] at hs
     rcases hs with ⟨f, hf⟩
     let e : Fin π.size ↪o Fin n := OrderEmbedding.ofStrictMono
-      (fun t ↦ ⟨(f ⟨(iso t).1, by omega⟩).1, by
-        have := (f ⟨(iso t).1, by omega⟩).isLt
+      (fun t ↦ ⟨(f ⟨(iso t).val, by omega⟩).val, by
+        have := (f ⟨(iso t).val, by omega⟩).isLt
         simpa using this⟩)
       (fun a b hab ↦ Fin.mk_lt_mk.mpr (f.strictMono (Fin.mk_lt_mk.mpr (iso.lt_iff_lt.mpr hab))))
     refine ⟨e, (isOrderIsomorphic_def _ _).mpr fun i j ↦ ?_⟩
-    have heq : ∀ t : Fin π.size, σ (e t) = s.get ⟨(iso t).1, by omega⟩ := fun t ↦ by
-      refine Eq.trans ?_ (hf ⟨(iso t).1, by omega⟩).symm
+    have heq : ∀ t : Fin π.size, σ (e t) = s.get ⟨(iso t).val, by omega⟩ := fun t ↦ by
+      refine Eq.trans ?_ (hf ⟨(iso t).val, by omega⟩).symm
       rw [List.get_eq_getElem, List.getElem_ofFn]
       rfl
     rw [heq i, heq j, hperm i j]
@@ -465,8 +471,8 @@ theorem avoidsPattern_increasingPerm_iff_rowLen_rsk_lt {k n : ℕ} (hk : 0 < k)
   rw [hhead, not_le]
 
 private theorem sigma_subtype_eq {α : Type*} {P : α → Prop} {F : α → Type*}
-    {x : {a // P a}} {fx : F x.1} {z : Σ a, F a} (hz : z = ⟨x.1, fx⟩) (hp : P z.1) :
-    (⟨⟨z.1, hp⟩, z.2⟩ : Σ y : {a // P a}, F y.1) = ⟨x, fx⟩ := by
+    {x : {a // P a}} {fx : F x.val} {z : Σ a, F a} (hz : z = ⟨x.val, fx⟩) (hp : P z.1) :
+    (⟨⟨z.1, hp⟩, z.2⟩ : Σ y : {a // P a}, F y.val) = ⟨x, fx⟩ := by
   rcases x with ⟨a, ha⟩
   subst hz
   rfl
@@ -499,15 +505,15 @@ theorem card_avoidsFinset_increasingPerm_eq_sum_sq_standardCount {k n : ℕ} (hk
         {σ : Perm (Fin n) //
             (YoungDiagram.ofPartition (TauCeti.rsk n σ).1.conjugate).colLen 0 ≤ k - 1} ≃
           Σ μ : {μ : n.Partition // (YoungDiagram.ofPartition μ.conjugate).colLen 0 ≤ k - 1},
-            TauCeti.StandardYoungTableau (YoungDiagram.ofPartition μ.1) ×
-              TauCeti.StandardYoungTableau (YoungDiagram.ofPartition μ.1) :=
-      { toFun := fun σ ↦ ⟨⟨(TauCeti.rsk n σ.1).1, σ.2⟩, (TauCeti.rsk n σ.1).2⟩
-        invFun := fun x ↦ ⟨(TauCeti.rsk n).symm ⟨x.1.1, x.2⟩, by
+            TauCeti.StandardYoungTableau (YoungDiagram.ofPartition μ.val) ×
+              TauCeti.StandardYoungTableau (YoungDiagram.ofPartition μ.val) :=
+      { toFun := fun σ ↦ ⟨⟨(TauCeti.rsk n σ.val).1, σ.property⟩, (TauCeti.rsk n σ.val).2⟩
+        invFun := fun x ↦ ⟨(TauCeti.rsk n).symm ⟨x.1.val, x.2⟩, by
           rw [Equiv.apply_symm_apply]
-          exact x.1.2⟩
-        left_inv := fun σ ↦ Subtype.ext ((TauCeti.rsk n).symm_apply_apply σ.1)
+          exact x.1.property⟩
+        left_inv := fun σ ↦ Subtype.ext ((TauCeti.rsk n).symm_apply_apply σ.val)
         right_inv := fun ⟨μ, PQ⟩ ↦
-          sigma_subtype_eq ((TauCeti.rsk n).apply_symm_apply ⟨μ.1, PQ⟩) _ }
+          sigma_subtype_eq ((TauCeti.rsk n).apply_symm_apply ⟨μ.val, PQ⟩) _ }
     have h2 : Fintype.card {σ : Perm (Fin n) //
           (YoungDiagram.ofPartition (TauCeti.rsk n σ).1.conjugate).colLen 0 ≤ k - 1} =
         ∑ μ : n.Partition with (YoungDiagram.ofPartition μ.conjugate).colLen 0 ≤ k - 1,
@@ -515,8 +521,8 @@ theorem card_avoidsFinset_increasingPerm_eq_sum_sq_standardCount {k n : ℕ} (hk
       rw [Fintype.card_congr heq, Fintype.card_sigma]
       simp_rw [Fintype.card_prod, ← TauCeti.standardCount_def, ← sq]
       refine Finset.sum_bij (fun (x : {μ : n.Partition //
-            (YoungDiagram.ofPartition μ.conjugate).colLen 0 ≤ k - 1}) _ ↦ x.1)
-        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+            (YoungDiagram.ofPartition μ.conjugate).colLen 0 ≤ k - 1}) _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
         (fun x₁ _ x₂ _ h ↦ Subtype.ext h)
         (fun μ hμ ↦ ⟨⟨μ, (Finset.mem_filter.mp hμ).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -1016,12 +1022,12 @@ private theorem factorial_eq_exp_robbinsRem {k : ℕ} (hk : 1 ≤ k) :
     rw [exp_sub, exp_log hfac_pos, exp_add]
     have hsqrt : exp (log (2 * Real.pi * k) / 2) = sqrt (2 * Real.pi * k) := by
       have hsq : exp (log (2 * Real.pi * k) / 2) ^ 2 = sqrt (2 * Real.pi * k) ^ 2 := by
-        rw [← exp_nat_mul,
+        rw [← exp_natCast_mul,
           show (2 : ℕ) * (log (2 * Real.pi * k) / 2) = log (2 * Real.pi * k) by push_cast; ring,
           exp_log (by positivity), sq_sqrt (by positivity)]
       exact (sq_eq_sq₀ (exp_nonneg _) (sqrt_nonneg _)).mp hsq
     have hpow : exp ((k : ℝ) * log k - k) = ((k : ℝ) / exp 1) ^ k := by
-      rw [show (k : ℝ) * log k - k = (k : ℕ) * (log k - 1) by ring, exp_nat_mul, exp_sub,
+      rw [show (k : ℝ) * log k - k = (k : ℕ) * (log k - 1) by ring, exp_natCast_mul, exp_sub,
         exp_log hk_pos]
     rw [hpow, hsqrt, mul_comm]
   rw [h1]
@@ -1246,7 +1252,7 @@ theorem sum_zeroSumExt {d : ℕ} (hd : 1 ≤ d) (y : Fin (d - 1) → ℝ) :
   rw [Fin.sum_univ_castSucc]
   simp only [Nat.add_sub_cancel, zeroSumExt_def, Fin.val_castSucc, Fin.is_lt, ↓reduceDIte,
     Fin.val_last, lt_self_iff_false]
-  have hcongr : ∑ x : Fin m, y ⟨x.1, x.isLt⟩ = ∑ j : Fin m, y j :=
+  have hcongr : ∑ x : Fin m, y ⟨x.val, x.isLt⟩ = ∑ j : Fin m, y j :=
     Finset.sum_congr rfl fun _ _ ↦ rfl
   rw [hcongr]
   exact add_neg_cancel _
@@ -1341,7 +1347,7 @@ theorem tendsto_multinomial_uniform_latticeRound {d : ℕ} (hd : 2 ≤ d) {M : �
     rw [Fin.sum_univ_castSucc]
     simp only [Nat.add_sub_cancel, latticeRoundBeta_def, Fin.val_castSucc, Fin.is_lt,
       ↓reduceDIte, Fin.val_last, lt_self_iff_false]
-    have hcongr : ∑ x : Fin m, ⌊(M n : ℝ) / ↑(m + 1) + sqrt ↑(M n) * y ⟨x.1, x.isLt⟩⌋₊ =
+    have hcongr : ∑ x : Fin m, ⌊(M n : ℝ) / ↑(m + 1) + sqrt ↑(M n) * y ⟨x.val, x.isLt⟩⌋₊ =
         ∑ j : Fin m, ⌊(M n : ℝ) / ↑(m + 1) + sqrt ↑(M n) * y j⌋₊ :=
       Finset.sum_congr rfl fun _ _ ↦ rfl
     rw [hcongr]

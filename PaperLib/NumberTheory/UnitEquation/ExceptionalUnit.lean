@@ -40,6 +40,11 @@ obstructions, and exact prime-power and Chinese-Remainder formulas over `ZMod`, 
   `Ring.exists_isExceptional_and_not_rat`, `Ring.isExceptionalClique_zero_one_half_rat`,
   `Ring.not_isExceptionalClique_zero_two_int`: concrete positive and negative witnesses on `ZMod 5`,
   `ℚ`, and `ℤ`.
+
+## References
+
+* Elchin Hasanalizade, *On a conjecture of Deaconescu*, arXiv:2206.10355 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -199,24 +204,25 @@ end Basic
 `{u : R // Ring.IsExceptionalUnit u}` given by coercion `Rˣ → R` and `IsUnit.unit`. -/
 noncomputable def exceptionalEquivRing (R : Type*) [Ring R] :
     {u : Rˣ // IsExceptional u} ≃ {u : R // Ring.IsExceptionalUnit u} where
-  toFun u := ⟨(u.1 : R), u.2.isExceptionalUnit⟩
-  invFun u := ⟨u.2.1.unit, by simpa only [isExceptional_iff, IsUnit.unit_spec] using u.2.2⟩
-  left_inv u := Subtype.ext (Units.ext u.1.isUnit.unit_spec)
-  right_inv u := Subtype.ext u.2.1.unit_spec
+  toFun u := ⟨(u.val : R), u.property.isExceptionalUnit⟩
+  invFun u := ⟨u.property.1.unit, by simpa only [isExceptional_iff,
+    IsUnit.unit_spec] using u.property.2⟩
+  left_inv u := Subtype.ext (Units.ext u.val.isUnit.unit_spec)
+  right_inv u := Subtype.ext u.property.1.unit_spec
 
 /-- Forward evaluation of `Units.exceptionalEquivRing`. -/
 @[simp] theorem exceptionalEquivRing_apply {R : Type*} [Ring R] (u : {u : Rˣ // IsExceptional u}) :
-    (exceptionalEquivRing R u).1 = (u.1 : R) := rfl
+    (exceptionalEquivRing R u).val = (u.val : R) := rfl
 
 /-- Inverse evaluation of `Units.exceptionalEquivRing`. -/
 @[simp] theorem exceptionalEquivRing_symm_apply {R : Type*} [Ring R]
     (u : {u : R // Ring.IsExceptionalUnit u}) :
-    ((exceptionalEquivRing R).symm u).1 = u.2.1.unit := rfl
+    ((exceptionalEquivRing R).symm u).val = u.property.1.unit := rfl
 
 /-- Underlying ring value of `(Units.exceptionalEquivRing R).symm u`. -/
 theorem exceptionalEquivRing_symm_apply_val {R : Type*} [Ring R]
     (u : {u : R // Ring.IsExceptionalUnit u}) :
-    (((exceptionalEquivRing R).symm u).1 : R) = u.1 := u.2.1.unit_spec
+    (((exceptionalEquivRing R).symm u).val : R) = u.val := u.property.1.unit_spec
 
 end Units
 
@@ -297,9 +303,9 @@ end Functoriality
 def exceptionalUnitProdEquiv (R S : Type*) [Ring R] [Ring S] :
     {p : R × S // IsExceptionalUnit p} ≃
       {u : R // IsExceptionalUnit u} × {v : S // IsExceptionalUnit v} where
-  toFun p := (⟨p.1.1, (isExceptionalUnit_prod_iff.mp p.2).1⟩,
-    ⟨p.1.2, (isExceptionalUnit_prod_iff.mp p.2).2⟩)
-  invFun q := ⟨(q.1.1, q.2.1), isExceptionalUnit_prod_iff.mpr ⟨q.1.2, q.2.2⟩⟩
+  toFun p := (⟨p.val.1, (isExceptionalUnit_prod_iff.mp p.property).1⟩,
+    ⟨p.val.2, (isExceptionalUnit_prod_iff.mp p.property).2⟩)
+  invFun q := ⟨(q.1.val, q.2.val), isExceptionalUnit_prod_iff.mpr ⟨q.1.property, q.2.property⟩⟩
   left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl
 
@@ -307,13 +313,13 @@ def exceptionalUnitProdEquiv (R S : Type*) [Ring R] [Ring S] :
 @[simp] theorem exceptionalUnitProdEquiv_apply {R S : Type*} [Ring R] [Ring S]
     (p : {p : R × S // IsExceptionalUnit p}) :
     exceptionalUnitProdEquiv R S p =
-      (⟨p.1.1, (isExceptionalUnit_prod_iff.mp p.2).1⟩,
-        ⟨p.1.2, (isExceptionalUnit_prod_iff.mp p.2).2⟩) := rfl
+      (⟨p.val.1, (isExceptionalUnit_prod_iff.mp p.property).1⟩,
+        ⟨p.val.2, (isExceptionalUnit_prod_iff.mp p.property).2⟩) := rfl
 
 /-- Inverse evaluation of `Ring.exceptionalUnitProdEquiv`. -/
 @[simp] theorem exceptionalUnitProdEquiv_symm_apply {R S : Type*} [Ring R] [Ring S]
     (q : {u : R // IsExceptionalUnit u} × {v : S // IsExceptionalUnit v}) :
-    ((exceptionalUnitProdEquiv R S).symm q).1 = (q.1.1, q.2.1) := rfl
+    ((exceptionalUnitProdEquiv R S).symm q).val = (q.1.val, q.2.val) := rfl
 
 /-- Multiplicativity of `Nat.card` on exceptional units across direct products of rings. -/
 theorem natCard_exceptionalUnit_prod (R S : Type*) [Ring R] [Ring S] :
@@ -331,19 +337,19 @@ variable {R S : Type*} [Ring R] [Ring S]
 `{v : S // Ring.IsExceptionalUnit v}` induced by a ring isomorphism `e : R ≃+* S`. -/
 def exceptionalUnitEquiv (e : R ≃+* S) :
     {u : R // Ring.IsExceptionalUnit u} ≃ {v : S // Ring.IsExceptionalUnit v} where
-  toFun u := ⟨e u.1, u.2.map e.toRingHom⟩
-  invFun v := ⟨e.symm v.1, v.2.map e.symm.toRingHom⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  toFun u := ⟨e u.val, u.property.map e.toRingHom⟩
+  invFun v := ⟨e.symm v.val, v.property.map e.symm.toRingHom⟩
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
 
 /-- Forward evaluation of `RingEquiv.exceptionalUnitEquiv`. -/
 @[simp] theorem exceptionalUnitEquiv_apply (e : R ≃+* S) (u : {u : R // Ring.IsExceptionalUnit u}) :
-    (e.exceptionalUnitEquiv u).1 = e u.1 := rfl
+    (e.exceptionalUnitEquiv u).val = e u.val := rfl
 
 /-- Inverse evaluation of `RingEquiv.exceptionalUnitEquiv`. -/
 @[simp]
 theorem exceptionalUnitEquiv_symm_apply (e : R ≃+* S) (v : {v : S // Ring.IsExceptionalUnit v}) :
-    (e.exceptionalUnitEquiv.symm v).1 = e.symm v.1 := rfl
+    (e.exceptionalUnitEquiv.symm v).val = e.symm v.val := rfl
 
 /-- Ring isomorphisms preserve `Nat.card` of exceptional units. -/
 theorem natCard_exceptionalUnit_eq (e : R ≃+* S) :
@@ -385,7 +391,7 @@ end AnharmonicHelpers
 noncomputable def exceptionalComplementEquiv (R : Type*) [CommRing R] :
     {u : Rˣ // IsExceptional u} ≃ {u : Rˣ // IsExceptional u} :=
   let f : {u : Rˣ // IsExceptional u} → {u : Rˣ // IsExceptional u} :=
-    fun u ↦ ⟨((isExceptional_def u.1).mp u.2).unit, u.2.complement⟩
+    fun u ↦ ⟨((isExceptional_def u.val).mp u.property).unit, u.property.complement⟩
   have hf : Function.Involutive f := fun u ↦
     Subtype.ext (Units.ext (by simp only [f, IsUnit.unit_spec, sub_sub_cancel]))
   { toFun := f
@@ -396,8 +402,8 @@ noncomputable def exceptionalComplementEquiv (R : Type*) [CommRing R] :
 /-- Underlying ring value of `Units.exceptionalComplementEquiv R u` is `1 - u`. -/
 @[simp] theorem exceptionalComplementEquiv_val {R : Type*} [CommRing R]
     (u : {u : Rˣ // IsExceptional u}) :
-    (((exceptionalComplementEquiv R u).1 : Rˣ) : R) = 1 - (u.1 : R) :=
-  ((isExceptional_def u.1).mp u.2).unit_spec
+    (((exceptionalComplementEquiv R u).val : Rˣ) : R) = 1 - (u.val : R) :=
+  ((isExceptional_def u.val).mp u.property).unit_spec
 
 /-- `Units.exceptionalComplementEquiv R` is its own inverse equivalence. -/
 @[simp] theorem exceptionalComplementEquiv_symm (R : Type*) [CommRing R] :
@@ -416,20 +422,20 @@ theorem exceptionalComplementEquiv_involutive (R : Type*) [CommRing R] :
 /-- The *inversion involution* `ι(u) = u⁻¹` on `{u : Rˣ // Units.IsExceptional u}`. -/
 def exceptionalInvEquiv (R : Type*) [CommRing R] :
     {u : Rˣ // IsExceptional u} ≃ {u : Rˣ // IsExceptional u} where
-  toFun u := ⟨u.1⁻¹, u.2.inv⟩
-  invFun u := ⟨u.1⁻¹, u.2.inv⟩
-  left_inv u := Subtype.ext (inv_inv u.1)
-  right_inv u := Subtype.ext (inv_inv u.1)
+  toFun u := ⟨u.val⁻¹, u.property.inv⟩
+  invFun u := ⟨u.val⁻¹, u.property.inv⟩
+  left_inv u := Subtype.ext (inv_inv u.val)
+  right_inv u := Subtype.ext (inv_inv u.val)
 
 /-- Underlying unit of `Units.exceptionalInvEquiv R u` is `u.1⁻¹`. -/
 @[simp] theorem exceptionalInvEquiv_coe {R : Type*} [CommRing R]
     (u : {u : Rˣ // IsExceptional u}) :
-    (exceptionalInvEquiv R u).1 = u.1⁻¹ := rfl
+    (exceptionalInvEquiv R u).val = u.val⁻¹ := rfl
 
 /-- Underlying ring value of `Units.exceptionalInvEquiv R u` is `(↑u.1⁻¹ : R)`. -/
 theorem exceptionalInvEquiv_val {R : Type*} [CommRing R]
     (u : {u : Rˣ // IsExceptional u}) :
-    (((exceptionalInvEquiv R u).1 : Rˣ) : R) = (↑u.1⁻¹ : R) := rfl
+    (((exceptionalInvEquiv R u).val : Rˣ) : R) = (↑u.val⁻¹ : R) := rfl
 
 /-- `Units.exceptionalInvEquiv R` is its own inverse equivalence. -/
 @[simp] theorem exceptionalInvEquiv_symm (R : Type*) [CommRing R] :
@@ -438,7 +444,7 @@ theorem exceptionalInvEquiv_val {R : Type*} [CommRing R]
 /-- Applying `Units.exceptionalInvEquiv R` twice returns `u`. -/
 @[simp] theorem exceptionalInvEquiv_apply_apply {R : Type*} [CommRing R]
     (u : {u : Rˣ // IsExceptional u}) :
-    exceptionalInvEquiv R (exceptionalInvEquiv R u) = u := Subtype.ext (inv_inv u.1)
+    exceptionalInvEquiv R (exceptionalInvEquiv R u) = u := Subtype.ext (inv_inv u.val)
 
 /-- The inversion equivalence `ι(u) = u⁻¹` on exceptional units is an involution. -/
 theorem exceptionalInvEquiv_involutive (R : Type*) [CommRing R] :
@@ -463,7 +469,7 @@ theorem exceptionalCycleEquiv_def (R : Type*) [CommRing R] :
 /-- On underlying ring elements, `exceptionalCycleEquiv R u` equals `1 - u⁻¹`. -/
 theorem exceptionalCycleEquiv_val {R : Type*} [CommRing R]
     (u : {u : Rˣ // IsExceptional u}) :
-    (((exceptionalCycleEquiv R u).1 : Rˣ) : R) = 1 - (↑u.1⁻¹ : R) := by
+    (((exceptionalCycleEquiv R u).val : Rˣ) : R) = 1 - (↑u.val⁻¹ : R) := by
   simp
 
 /-- Applying `σ = τ ∘ ι` twice equals `ι ∘ τ`, sending `u` to `(1 - u)⁻¹`. -/
@@ -473,32 +479,32 @@ theorem exceptionalCycleEquiv_sq_eq {R : Type*} [CommRing R]
       exceptionalInvEquiv R (exceptionalComplementEquiv R u) := by
   apply Subtype.ext
   apply Units.ext
-  let v : Rˣ := (exceptionalComplementEquiv R u).1
-  have hv : (v : R) = 1 - (u.1 : R) := exceptionalComplementEquiv_val u
-  let w : Rˣ := (exceptionalCycleEquiv R u).1
-  have hw : (w : R) = 1 - (↑u.1⁻¹ : R) := exceptionalCycleEquiv_val u
-  have hwu : (w : R) * (u.1 : R) = -(v : R) := by
+  let v : Rˣ := (exceptionalComplementEquiv R u).val
+  have hv : (v : R) = 1 - (u.val : R) := exceptionalComplementEquiv_val u
+  let w : Rˣ := (exceptionalCycleEquiv R u).val
+  have hw : (w : R) = 1 - (↑u.val⁻¹ : R) := exceptionalCycleEquiv_val u
+  have hwu : (w : R) * (u.val : R) = -(v : R) := by
     rw [hw, hv, sub_mul, one_mul, Units.inv_mul]
     ring
-  have hw_inv : (↑w⁻¹ : R) = -(u.1 : R) * (↑v⁻¹ : R) := by
+  have hw_inv : (↑w⁻¹ : R) = -(u.val : R) * (↑v⁻¹ : R) := by
     calc (↑w⁻¹ : R) = (↑w⁻¹ : R) * ((v : R) * (↑v⁻¹ : R)) := by rw [v.mul_inv, mul_one]
-      _ = (↑w⁻¹ : R) * (-((w : R) * (u.1 : R)) * (↑v⁻¹ : R)) := by rw [hwu, neg_neg]
-      _ = ((↑w⁻¹ : R) * (w : R)) * (-(u.1 : R) * (↑v⁻¹ : R)) := by ring
-      _ = -(u.1 : R) * (↑v⁻¹ : R) := by rw [w.inv_mul, one_mul]
-  change (((exceptionalCycleEquiv R (exceptionalCycleEquiv R u)).1 : Rˣ) : R) =
-    (((exceptionalInvEquiv R (exceptionalComplementEquiv R u)).1 : Rˣ) : R)
+      _ = (↑w⁻¹ : R) * (-((w : R) * (u.val : R)) * (↑v⁻¹ : R)) := by rw [hwu, neg_neg]
+      _ = ((↑w⁻¹ : R) * (w : R)) * (-(u.val : R) * (↑v⁻¹ : R)) := by ring
+      _ = -(u.val : R) * (↑v⁻¹ : R) := by rw [w.inv_mul, one_mul]
+  change (((exceptionalCycleEquiv R (exceptionalCycleEquiv R u)).val : Rˣ) : R) =
+    (((exceptionalInvEquiv R (exceptionalComplementEquiv R u)).val : Rˣ) : R)
   rw [exceptionalCycleEquiv_val, exceptionalInvEquiv_val]
   change 1 - (↑w⁻¹ : R) = (↑v⁻¹ : R)
   rw [hw_inv]
-  calc 1 - -(u.1 : R) * (↑v⁻¹ : R)
-    _ = ((v : R) + (u.1 : R)) * (↑v⁻¹ : R) := by rw [← v.mul_inv]; ring
+  calc 1 - -(u.val : R) * (↑v⁻¹ : R)
+    _ = ((v : R) + (u.val : R)) * (↑v⁻¹ : R) := by rw [← v.mul_inv]; ring
     _ = (↑v⁻¹ : R) := by rw [hv, sub_add_cancel, one_mul]
 
 /-- On underlying ring elements, `(exceptionalCycleEquiv R)^[2] u` equals `(1 - u)⁻¹`. -/
 theorem exceptionalCycleEquiv_iterate_two_val {R : Type*} [CommRing R]
     (u : {u : Rˣ // IsExceptional u}) :
-    ((((exceptionalCycleEquiv R)^[2] u).1 : Rˣ) : R) =
-      (↑((exceptionalComplementEquiv R u).1)⁻¹ : R) := by
+    ((((exceptionalCycleEquiv R)^[2] u).val : Rˣ) : R) =
+      (↑((exceptionalComplementEquiv R u).val)⁻¹ : R) := by
   simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq]
   rw [exceptionalCycleEquiv_sq_eq, exceptionalInvEquiv_val]
 
@@ -757,7 +763,7 @@ theorem exceptionalUnitSet_eq_empty_of_card_quotient_eq_two {I : Ideal R} [Finty
   have hnt_quot : Nontrivial (R ⧸ I) := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   have hnt_R : Nontrivial R := RingHom.domain_nontrivial (Ideal.Quotient.mk I)
   by_contra hne
-  have hnonempty : (exceptionalUnitSet R).Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+  have hnonempty : (exceptionalUnitSet R).Nonempty := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨s, hs3, hC⟩ := exists_finset_card_ge_three_isExceptionalClique_iff.mpr hnonempty
   have hs2 : s.card ≤ 2 := hC.card_le_two_of_card_quotient_eq_two hcard
   omega
@@ -810,7 +816,7 @@ private def zmodPrimePowEquiv {p k : ℕ} (hp : Nat.Prime p) (hk : 1 ≤ k) :
       (π x, ⟨x.val / p, by
         rw [Nat.div_lt_iff_lt_mul hp.pos, mul_comm, hpow]
         exact ZMod.val_lt x⟩)
-    invFun := fun ⟨a, j⟩ ↦ ((a.val + p * j.1 : ℕ) : ZMod (p ^ k))
+    invFun := fun ⟨a, j⟩ ↦ ((a.val + p * j.val : ℕ) : ZMod (p ^ k))
     left_inv := fun x ↦ by
       have hπx : (π x).val = x.val % p := by
         have h1 : π x = (x.val : ZMod p) := by
@@ -821,10 +827,10 @@ private def zmodPrimePowEquiv {p k : ℕ} (hp : Nat.Prime p) (hk : 1 ≤ k) :
       rw [hπx, Nat.mod_add_div x.val p, ZMod.natCast_zmod_val]
     right_inv := fun ⟨a, j⟩ ↦ by
       have ha_lt : a.val < p := ZMod.val_lt a
-      have hlt_pk : a.val + p * j.1 < p ^ k := calc
-        a.val + p * j.1 < p + p * j.1 := Nat.add_lt_add_right ha_lt _
-        _ = p * (j.1 + 1) := by ring
-        _ ≤ p ^ k := hpow ▸ Nat.mul_le_mul_left p j.2
+      have hlt_pk : a.val + p * j.val < p ^ k := calc
+        a.val + p * j.val < p + p * j.val := Nat.add_lt_add_right ha_lt _
+        _ = p * (j.val + 1) := by ring
+        _ ≤ p ^ k := hpow ▸ Nat.mul_le_mul_left p j.isLt
       apply Prod.ext
       · dsimp only
         rw [map_natCast π, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, add_zero,

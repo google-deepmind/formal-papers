@@ -3,7 +3,22 @@ module
 public import PaperLib.Combinatorics.Enumerative.FelPolynomial.RamanujanSeries
 
 import Mathlib.RingTheory.MvPolynomial.Basic
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -72,6 +87,8 @@ classical identities for $U_2(q)$, $U_4(q)$, and $U_6(q)$.
   `doi:10.1017/cbo9780511608650`.
 * F. Hirzebruch, *Topological Methods in Algebraic Geometry*, Springer-Verlag, Berlin, 1966,
   `doi:10.1007/978-3-662-30697-0`.
+* Evan Chen, Chris Cummins, GSM, Dejan Grubisic, Leopold Haller, et al., *Fel's Conjecture on
+  Syzygies of Numerical Semigroups*, arXiv:2602.03716 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,7 +262,7 @@ private lemma mem_vars_coeff_pow_eisensteinAvatarLog :
   | d + 1, n, m, hm => by
       rw [pow_succ, _root_.PowerSeries.coeff_mul] at hm
       obtain ⟨p, hp, hm_p⟩ := Finset.mem_biUnion.mp (MvPolynomial.vars_sum_subset _ _ hm)
-      have hp_eq := Finset.mem_antidiagonal.mp hp
+      have hp_eq := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
       rcases Finset.mem_union.mp (MvPolynomial.vars_mul _ _ hm_p) with hm1 | hm2
       · obtain ⟨h1, h2⟩ := mem_vars_coeff_pow_eisensteinAvatarLog d p.1 m hm1
         exact ⟨h1, by omega⟩
@@ -498,7 +515,7 @@ theorem ramanujanAvatarY_eq_universal (n : ℕ) : ramanujanAvatarY n = universal
         mul_one, _root_.PowerSeries.coeff_map, PaperLib.PowerSeries.coeff_eisensteinAvatarLog,
         one_ne_zero, ↓reduceIte, Nat.not_even_one, map_zero, add_zero,
         PaperLib.PowerSeries.coeff_felLogSeries, bernoulli'_one, Nat.cast_one, Nat.factorial_one,
-        div_one, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+        div_one, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, one_div]
     · rw [show k + 1 + 1 = k + 2 by rfl]
       simp only [map_add, _root_.PowerSeries.coeff_C_mul, _root_.PowerSeries.coeff_X,
         show ¬ (k + 2 = 1) by omega, ↓reduceIte, mul_zero, zero_add, _root_.PowerSeries.coeff_map,
@@ -565,12 +582,6 @@ private theorem coeff_succ_eisensteinAvatarSeries (n : ℕ) :
   have hmul := congrArg ((1 / ((n + 1 : ℕ) : ℚ)) • ·) h
   rwa [smul_smul, one_div_mul_cancel (by positivity : ((n + 1 : ℕ) : ℚ) ≠ 0), one_smul] at hmul
 
-private lemma bernoulli_two_val : bernoulli 2 = 1 / 6 := by
-  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide)]; exact bernoulli'_two
-
-private lemma bernoulli_four_val : bernoulli 4 = -1 / 30 := by
-  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide)]; exact bernoulli'_four
-
 private lemma coeff_two_eisensteinAvatarSeries :
     _root_.PowerSeries.coeff 2 PaperLib.PowerSeries.eisensteinAvatarSeries =
       (1 / 24 : ℚ) • (MvPolynomial.X 1 : MvPolynomial ℕ ℚ) := by
@@ -580,7 +591,7 @@ private lemma coeff_two_eisensteinAvatarSeries :
     _root_.PowerSeries.coeff_zero_eq_constantCoeff,
     PaperLib.PowerSeries.constantCoeff_eisensteinAvatarSeries, hc1, zero_mul, add_zero, one_mul,
     PaperLib.PowerSeries.coeff_eisensteinAvatarLog]
-  norm_num [bernoulli_two_val]; rw [smul_smul, smul_smul]; norm_num
+  norm_num; rw [smul_smul, smul_smul]; norm_num
 
 private lemma coeff_four_eisensteinAvatarSeries :
     _root_.PowerSeries.coeff 4 PaperLib.PowerSeries.eisensteinAvatarSeries =
@@ -595,7 +606,7 @@ private lemma coeff_four_eisensteinAvatarSeries :
       coeff_two_eisensteinAvatarSeries,
     hc3, zero_mul, add_zero, one_mul, PaperLib.PowerSeries.coeff_eisensteinAvatarLog,
     show Even 4 by decide, show Even 2 by decide, ↓reduceIte]
-  norm_num [bernoulli_two_val, bernoulli_four_val]; simp only [smul_smul, ← sq]; norm_num; abel
+  norm_num; simp only [smul_smul, ← sq]; norm_num; abel
 
 /-- Explicit formula `U_0 = 1`. -/
 @[simp]
@@ -622,16 +633,6 @@ theorem eisensteinAvatar_three :
       (35 / 9 : ℚ) • (MvPolynomial.X 1 : MvPolynomial ℕ ℚ) ^ 3 -
         (42 / 9 : ℚ) • ((MvPolynomial.X 1 : MvPolynomial ℕ ℚ) * MvPolynomial.X 2) +
         (16 / 9 : ℚ) • (MvPolynomial.X 3 : MvPolynomial ℕ ℚ) := by
-  have hB3 : bernoulli 3 = 0 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide)]; exact bernoulli'_three
-  have hB5 : bernoulli 5 = 0 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide)]
-    exact bernoulli'_eq_zero_of_odd (by decide) (by decide)
-  have hB6 : bernoulli 6 = 1 / 42 := by
-    have hsum := sum_bernoulli 7
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, bernoulli_zero,
-      bernoulli_one, bernoulli_two_val, hB3, bernoulli_four_val, hB5] at hsum
-    norm_num [Nat.choose] at hsum; linarith
   have hc6 : _root_.PowerSeries.coeff 6 PaperLib.PowerSeries.eisensteinAvatarSeries =
       (1 / 82944 : ℚ) • (MvPolynomial.X 1 : MvPolynomial ℕ ℚ) ^ 3 -
         (1 / 69120 : ℚ) • ((MvPolynomial.X 1 : MvPolynomial ℕ ℚ) * MvPolynomial.X 2) +
@@ -647,7 +648,7 @@ theorem eisensteinAvatar_three :
       PaperLib.PowerSeries.coeff_eisensteinAvatarSeries_two_mul_add_one 2, zero_mul, add_zero,
       one_mul, PaperLib.PowerSeries.coeff_eisensteinAvatarLog, show Even 6 by decide,
       show Even 4 by decide, show Even 2 by decide, ↓reduceIte]
-    norm_num [bernoulli_two_val, bernoulli_four_val, hB6]
+    norm_num
     simp only [sub_mul, smul_sub, smul_mul_assoc, smul_smul,
       show (MvPolynomial.X 1 : MvPolynomial ℕ ℚ) ^ 2 * MvPolynomial.X 1 = MvPolynomial.X 1 ^ 3 by
         ring,

@@ -451,7 +451,7 @@ theorem connected_induce_of_isEdgeWellLinked [Fintype V] [DecidableEq V] {H : Si
     · exact hstep v u he.1.symm hvA huCA
   have hCA_empty : C \ A = ∅ := by
     by_contra hneCA
-    have hCApos : (C \ A).Nonempty := Finset.nonempty_iff_ne_empty.mpr hneCA
+    have hCApos : (C \ A).Nonempty := Finset.ne_empty_iff_nonempty.mp hneCA
     have hA_ne_univ : A ≠ Finset.univ := fun h ↦
       hproper (Finset.eq_univ_iff_forall.mpr fun x ↦ hAC (h ▸ Finset.mem_univ x))
     have hCA_ne_univ : C \ A ≠ Finset.univ := fun h ↦
@@ -821,7 +821,7 @@ theorem exists_cks_decomposition [Fintype V] [DecidableEq V] (H : SimpleGraph V)
 /-- The simple minor graph obtained by contracting each cluster in `S` to a single vertex. -/
 def clusterGraph [Fintype V] [DecidableEq V] (H : SimpleGraph V) [DecidableRel H.Adj]
     (S : Finset (Finset V)) : SimpleGraph S where
-  Adj A B := A ≠ B ∧ (edgeBetween H A.1 B.1).Nonempty
+  Adj A B := A ≠ B ∧ (edgeBetween H A.val B.val).Nonempty
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [edgeBetween_comm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -832,7 +832,7 @@ instance instDecidableRelClusterGraphAdj [Fintype V] [DecidableEq V] (H : Simple
 @[simp]
 theorem clusterGraph_adj [Fintype V] [DecidableEq V] {H : SimpleGraph V} [DecidableRel H.Adj]
     {S : Finset (Finset V)} {A B : S} :
-    (clusterGraph H S).Adj A B ↔ A ≠ B ∧ (edgeBetween H A.1 B.1).Nonempty :=
+    (clusterGraph H S).Adj A B ↔ A ≠ B ∧ (edgeBetween H A.val B.val).Nonempty :=
   Iff.rfl
 
 /-- Contracting pairwise disjoint connected vertex clusters produces a minor of `H`. -/
@@ -841,13 +841,14 @@ theorem isMinor_clusterGraph [Fintype V] [DecidableEq V] {H : SimpleGraph V} [De
     (hne : ∀ C ∈ S, C.Nonempty)
     (hconn : ∀ C ∈ S, (H.induce (C : Set V)).Connected) :
     IsMinor (clusterGraph H S) H := by
-  refine ⟨fun C ↦ (C.1 : Set V), ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro C; exact Finset.coe_nonempty.mpr (hne C.1 C.2)
-  · intro C; exact hconn C.1 C.2
+  refine ⟨fun C ↦ (C.val : Set V), ⟨?_, ?_, ?_, ?_⟩⟩
+  · intro C; exact Finset.coe_nonempty.mpr (hne C.val C.property)
+  · intro C; exact hconn C.val C.property
   · intro A B hneAB
     rw [Set.disjoint_iff]
     intro v ⟨hvA, hvB⟩
-    exact Finset.disjoint_left.mp (hdisj A.2 B.2 (fun h ↦ hneAB (Subtype.ext h))) hvA hvB
+    exact Finset.disjoint_left.mp (hdisj A.property B.property (fun h ↦ hneAB
+        (Subtype.ext h))) hvA hvB
   · intro A B hadj
     obtain ⟨e, he⟩ := hadj.2
     rcases e with ⟨u, v⟩
@@ -865,24 +866,24 @@ private lemma card_internalCutEdges_eq_sum_lt [Fintype V] [DecidableEq V] (H : S
     #(internalCutEdges H S) =
       ∑ A : S,
         ∑ B ∈ Finset.univ.filter (fun B : S ↦ (clusterGraph H S).Adj A B ∧ ord A < ord B),
-          #(edgeBetween H A.1 B.1) := by
+          #(edgeBetween H A.val B.val) := by
   let pairs : Finset (S × S) :=
     Finset.univ.filter fun p : S × S ↦ (clusterGraph H S).Adj p.1 p.2 ∧ ord p.1 < ord p.2
   have hsum_pairs :
       ∑ A : S,
           ∑ B ∈ Finset.univ.filter
               (fun B : S ↦ (clusterGraph H S).Adj A B ∧ ord A < ord B),
-            #(edgeBetween H A.1 B.1) =
-        ∑ p ∈ pairs, #(edgeBetween H p.1.1 p.2.1) := by
+            #(edgeBetween H A.val B.val) =
+        ∑ p ∈ pairs, #(edgeBetween H p.1.val p.2.val) := by
     have hsig :
         ∑ A : S,
             ∑ B ∈ Finset.univ.filter
                 (fun B : S ↦ (clusterGraph H S).Adj A B ∧ ord A < ord B),
-              #(edgeBetween H A.1 B.1) =
+              #(edgeBetween H A.val B.val) =
           ∑ x ∈ (Finset.univ : Finset S).sigma
               (fun A ↦ Finset.univ.filter (fun B : S ↦
                 (clusterGraph H S).Adj A B ∧ ord A < ord B)),
-            #(edgeBetween H x.1.1 x.2.1) :=
+            #(edgeBetween H x.1.val x.2.val) :=
       Finset.sum_sigma' _ _ _
     rw [hsig]
     refine Finset.sum_bij (fun x _ ↦ (x.1, x.2)) ?_ ?_ ?_ (fun _ _ ↦ rfl)
@@ -898,7 +899,7 @@ private lemma card_internalCutEdges_eq_sum_lt [Fintype V] [DecidableEq V] (H : S
       refine ⟨⟨p.1, p.2⟩, Finset.mem_sigma.mpr ?_, rfl⟩
       exact ⟨Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩⟩
   rw [hsum_pairs]
-  have hbi : internalCutEdges H S = pairs.biUnion (fun p ↦ edgeBetween H p.1.1 p.2.1) := by
+  have hbi : internalCutEdges H S = pairs.biUnion (fun p ↦ edgeBetween H p.1.val p.2.val) := by
     ext e
     rcases e with ⟨u, v⟩
     rw [mem_internalCutEdges_iff hdisj, Finset.mem_biUnion]
@@ -907,34 +908,34 @@ private lemma card_internalCutEdges_eq_sum_lt [Fintype V] [DecidableEq V] (H : S
       let A : S := ⟨C₁, hC₁S⟩
       let B : S := ⟨C₂, hC₂S⟩
       have hABne : A ≠ B := fun h ↦ hne (congrArg Subtype.val h)
-      have heAB : s(u, v) ∈ edgeBetween H A.1 B.1 :=
+      have heAB : s(u, v) ∈ edgeBetween H A.val B.val :=
         mem_edgeBetween.mpr ⟨hadj, Or.inl ⟨huC₁, hvC₂⟩⟩
       rcases lt_or_gt_of_ne (hinj.ne hABne) with hlt | hgt
       · refine ⟨(A, B), Finset.mem_filter.mpr ?_, heAB⟩
         exact ⟨Finset.mem_univ _, ⟨hABne, ⟨s(u, v), heAB⟩⟩, hlt⟩
-      · have heBA : s(u, v) ∈ edgeBetween H B.1 A.1 := by
+      · have heBA : s(u, v) ∈ edgeBetween H B.val A.val := by
           rw [edgeBetween_comm]; exact heAB
         refine ⟨(B, A), Finset.mem_filter.mpr ?_, heBA⟩
         exact ⟨Finset.mem_univ _, ⟨hABne.symm, ⟨s(u, v), heBA⟩⟩, hgt⟩
     · rintro ⟨⟨A, B⟩, hp, he⟩
       simp only [pairs, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       rw [mem_edgeBetween] at he
-      have hne : A.1 ≠ B.1 := fun h ↦ hp.1.1 (Subtype.ext h)
+      have hne : A.val ≠ B.val := fun h ↦ hp.1.1 (Subtype.ext h)
       rcases he.2 with ⟨huA, hvB⟩ | ⟨huB, hvA⟩
-      · exact ⟨he.1, A.1, A.2, B.1, B.2, hne, huA, hvB⟩
-      · exact ⟨he.1, B.1, B.2, A.1, A.2, hne.symm, huB, hvA⟩
-  have hpw : (pairs : Set (S × S)).PairwiseDisjoint (fun p ↦ edgeBetween H p.1.1 p.2.1) := by
+      · exact ⟨he.1, A.val, A.property, B.val, B.property, hne, huA, hvB⟩
+      · exact ⟨he.1, B.val, B.property, A.val, A.property, hne.symm, huB, hvA⟩
+  have hpw : (pairs : Set (S × S)).PairwiseDisjoint (fun p ↦ edgeBetween H p.1.val p.2.val) := by
     intro p₁ hp₁ p₂ hp₂ hne
     simp only [Finset.mem_coe, pairs, Finset.mem_filter, Finset.mem_univ, true_and] at hp₁ hp₂
     rw [Function.onFun, Finset.disjoint_left]
     intro e he₁ he₂
     rcases e with ⟨u, v⟩
     rw [mem_edgeBetween] at he₁ he₂
-    have huniq (x : V) (C₁ C₂ : S) (hx₁ : x ∈ C₁.1) (hx₂ : x ∈ C₂.1) :
+    have huniq (x : V) (C₁ C₂ : S) (hx₁ : x ∈ C₁.val) (hx₂ : x ∈ C₂.val) :
         C₁ = C₂ := by
       by_contra h
       exact Finset.disjoint_left.mp
-        (hdisj C₁.2 C₂.2 (fun heq ↦ h (Subtype.ext heq))) hx₁ hx₂
+        (hdisj C₁.property C₂.property (fun heq ↦ h (Subtype.ext heq))) hx₁ hx₂
     rcases he₁.2 with ⟨hu1, hv1⟩ | ⟨hu1, hv1⟩ <;>
       rcases he₂.2 with ⟨hu2, hv2⟩ | ⟨hu2, hv2⟩
     · exact hne (Prod.ext (huniq u p₁.1 p₂.1 hu1 hu2) (huniq v p₁.2 p₂.2 hv1 hv2))
@@ -969,7 +970,7 @@ private lemma connected_induce_biUnion_of_star [Fintype V] [DecidableEq V] {H : 
         ⟨b, Finset.mem_biUnion.mpr ⟨C, hCS, hb⟩⟩ := by
     obtain ⟨w⟩ := hconn C hCS ⟨a, ha⟩ ⟨b, hb⟩
     let f : H.induce (C : Set V) →g H.induce (U : Set V) :=
-      ⟨fun x ↦ ⟨x.1, Finset.mem_biUnion.mpr ⟨C, hCS, x.2⟩⟩, fun h ↦ h⟩
+      ⟨fun x ↦ ⟨x.val, Finset.mem_biUnion.mpr ⟨C, hCS, x.property⟩⟩, fun h ↦ h⟩
     exact ⟨w.map f⟩
   rw [connected_iff_exists_forall_reachable]
   refine ⟨⟨v₀, hv₀U⟩, fun ⟨v, hvU⟩ ↦ ?_⟩
@@ -1203,14 +1204,14 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
     have hdecomp := card_internalCutEdges_eq_sum_lt H hUdisj ord hinj
     let F_light (A : U) : Finset U := Finset.univ.filter fun B : U ↦
       (clusterGraph H U).Adj A B ∧ ord A < ord B ∧
-        800 * d * #(edgeBetween H A.1 B.1) ≤ #(edgeCut H A.1)
+        800 * d * #(edgeBetween H A.val B.val) ≤ #(edgeCut H A.val)
     let F_heavy (A : U) : Finset U := Finset.univ.filter fun B : U ↦
       (clusterGraph H U).Adj A B ∧ ord A < ord B ∧
-        #(edgeCut H A.1) < 800 * d * #(edgeBetween H A.1 B.1)
+        #(edgeCut H A.val) < 800 * d * #(edgeBetween H A.val B.val)
     have hsplit_sum :
         #(internalCutEdges H U) =
-          ∑ A : U, ∑ B ∈ F_light A, #(edgeBetween H A.1 B.1) +
-          ∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.1 B.1) := by
+          ∑ A : U, ∑ B ∈ F_light A, #(edgeBetween H A.val B.val) +
+          ∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.val B.val) := by
       rw [hdecomp, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun A _ ↦ ?_
       rw [← Finset.sum_union]
@@ -1218,7 +1219,7 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
         simp only [F_light, F_heavy, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
         constructor
         · rintro ⟨hadj, hlt⟩
-          by_cases hle : 800 * d * #(edgeBetween H A.1 B.1) ≤ #(edgeCut H A.1)
+          by_cases hle : 800 * d * #(edgeBetween H A.val B.val) ≤ #(edgeCut H A.val)
           · exact Or.inl ⟨hadj, hlt, hle⟩
           · exact Or.inr ⟨hadj, hlt, by omega⟩
         · rintro (⟨hadj, hlt, -⟩ | ⟨hadj, hlt, -⟩) <;> exact ⟨hadj, hlt⟩
@@ -1227,8 +1228,8 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
         simp only [F_light, F_heavy, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
         omega
     have hlight_bound :
-        400 * (∑ A : U, ∑ B ∈ F_light A, #(edgeBetween H A.1 B.1)) ≤
-          ∑ A : U, #(edgeCut H A.1) := by
+        400 * (∑ A : U, ∑ B ∈ F_light A, #(edgeBetween H A.val B.val)) ≤
+          ∑ A : U, #(edgeCut H A.val) := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun A _ ↦ ?_
       have hcard_lt : #(F_light A) ≤ 2 * d := by
@@ -1237,28 +1238,28 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
           simp only [F_light, Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
           exact ⟨hB.1, hB.2.1⟩
         exact ((Finset.card_le_card hsub).trans_lt (hout A)).le
-      have h1 : 800 * d * (∑ B ∈ F_light A, #(edgeBetween H A.1 B.1)) ≤
-          ∑ _B ∈ F_light A, #(edgeCut H A.1) := by
+      have h1 : 800 * d * (∑ B ∈ F_light A, #(edgeBetween H A.val B.val)) ≤
+          ∑ _B ∈ F_light A, #(edgeCut H A.val) := by
         rw [Finset.mul_sum]
         exact Finset.sum_le_sum fun B hB ↦ (Finset.mem_filter.mp hB).2.2.2
       rw [Finset.sum_const, smul_eq_mul] at h1
-      have h2 : #(F_light A) * #(edgeCut H A.1) ≤ 2 * d * #(edgeCut H A.1) :=
+      have h2 : #(F_light A) * #(edgeCut H A.val) ≤ 2 * d * #(edgeCut H A.val) :=
         Nat.mul_le_mul_right _ hcard_lt
-      have h3 : 800 * d * (∑ B ∈ F_light A, #(edgeBetween H A.1 B.1)) ≤
-          2 * d * #(edgeCut H A.1) := h1.trans h2
-      have h4 : (2 * d) * (400 * (∑ B ∈ F_light A, #(edgeBetween H A.1 B.1))) ≤
-          (2 * d) * #(edgeCut H A.1) := by
-        have : (2 * d) * (400 * (∑ B ∈ F_light A, #(edgeBetween H A.1 B.1))) =
-            800 * d * (∑ B ∈ F_light A, #(edgeBetween H A.1 B.1)) := by ring
+      have h3 : 800 * d * (∑ B ∈ F_light A, #(edgeBetween H A.val B.val)) ≤
+          2 * d * #(edgeCut H A.val) := h1.trans h2
+      have h4 : (2 * d) * (400 * (∑ B ∈ F_light A, #(edgeBetween H A.val B.val))) ≤
+          (2 * d) * #(edgeCut H A.val) := by
+        have : (2 * d) * (400 * (∑ B ∈ F_light A, #(edgeBetween H A.val B.val))) =
+            800 * d * (∑ B ∈ F_light A, #(edgeBetween H A.val B.val)) := by ring
         omega
       exact Nat.le_of_mul_le_mul_left h4 (by omega)
     have hheavy_swap :
-        ∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.1 B.1) =
+        ∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.val B.val) =
           ∑ B : U, ∑ A ∈ Finset.univ.filter (fun A : U ↦ B ∈ F_heavy A),
-            #(edgeBetween H A.1 B.1) := by
+            #(edgeBetween H A.val B.val) := by
       have hlhs :
-          ∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.1 B.1) =
-            ∑ A : U, ∑ B : U, if B ∈ F_heavy A then #(edgeBetween H A.1 B.1) else 0 := by
+          ∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.val B.val) =
+            ∑ A : U, ∑ B : U, if B ∈ F_heavy A then #(edgeBetween H A.val B.val) else 0 := by
         refine Finset.sum_congr rfl fun A _ ↦ ?_
         rw [← Finset.sum_filter]
         congr 1; ext B; simp
@@ -1266,19 +1267,19 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
       refine Finset.sum_congr rfl fun B _ ↦ ?_
       rw [Finset.sum_filter]
     have hheavy_bound :
-        400 * (∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.1 B.1)) ≤
-          ∑ B : U, #(edgeCut H B.1) := by
+        400 * (∑ A : U, ∑ B ∈ F_heavy A, #(edgeBetween H A.val B.val)) ≤
+          ∑ B : U, #(edgeCut H B.val) := by
       rw [hheavy_swap, Finset.mul_sum]
       refine Finset.sum_le_sum fun B _ ↦ ?_
       let NB : Finset U := Finset.univ.filter fun A : U ↦ B ∈ F_heavy A
       by_cases hNBne : NB.Nonempty
-      · let S : Finset (Finset V) := insert B.1 (NB.image Subtype.val)
+      · let S : Finset (Finset V) := insert B.val (NB.image Subtype.val)
         have hSU : S ⊆ U := by
           intro C hC
           rcases Finset.mem_insert.mp hC with rfl | hCimg
-          · exact B.2
-          · rcases Finset.mem_image.mp hCimg with ⟨A, -, rfl⟩; exact A.2
-        have hBnot_img : B.1 ∉ NB.image Subtype.val := by
+          · exact B.property
+          · rcases Finset.mem_image.mp hCimg with ⟨A, -, rfl⟩; exact A.property
+        have hBnot_img : B.val ∉ NB.image Subtype.val := by
           intro hmem
           rcases Finset.mem_image.mp hmem with ⟨A, hANB, hAB⟩
           have hAe : A = B := Subtype.ext hAB
@@ -1299,8 +1300,8 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
           · exact (hCne rfl).elim
           · rcases Finset.mem_image.mp hCimg with ⟨A, hANB, rfl⟩
             exact (Finset.mem_filter.mp (Finset.mem_filter.mp hANB).2).2.1.2
-        let EH : ℕ := ∑ A ∈ NB, #(edgeBetween H A.1 B.1)
-        have hdisj_eb : (NB : Set U).PairwiseDisjoint (fun A ↦ edgeBetween H A.1 B.1) := by
+        let EH : ℕ := ∑ A ∈ NB, #(edgeBetween H A.val B.val)
+        have hdisj_eb : (NB : Set U).PairwiseDisjoint (fun A ↦ edgeBetween H A.val B.val) := by
           intro A₁ hA₁ A₂ hA₂ hne
           have hA₁B : A₁ ≠ B := fun h ↦ by
             subst h
@@ -1313,11 +1314,11 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
             have := (Finset.mem_filter.mp h2).2.2.1
             omega
           exact disjoint_edgeBetween_of_disjoint_left
-            (hUdisj A₁.2 A₂.2 (fun h ↦ hne (Subtype.ext h)))
-            (hUdisj A₁.2 B.2 (fun h ↦ hA₁B (Subtype.ext h)))
-            (hUdisj A₂.2 B.2 (fun h ↦ hA₂B (Subtype.ext h)))
-        have hEH_le_cutB : EH ≤ #(edgeCut H B.1) := by
-          rw [show EH = #(NB.biUnion fun A ↦ edgeBetween H A.1 B.1) from
+            (hUdisj A₁.property A₂.property (fun h ↦ hne (Subtype.ext h)))
+            (hUdisj A₁.property B.property (fun h ↦ hA₁B (Subtype.ext h)))
+            (hUdisj A₂.property B.property (fun h ↦ hA₂B (Subtype.ext h)))
+        have hEH_le_cutB : EH ≤ #(edgeCut H B.val) := by
+          rw [show EH = #(NB.biUnion fun A ↦ edgeBetween H A.val B.val) from
             (Finset.card_biUnion hdisj_eb).symm]
           refine Finset.card_le_card fun e he ↦ ?_
           rcases Finset.mem_biUnion.mp he with ⟨A, hANB, heAB⟩
@@ -1328,18 +1329,18 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
           rcases e with ⟨u, v⟩
           rw [mem_edgeBetween] at heAB
           rw [mem_edgeCut]
-          have hdisjAB := hUdisj A.2 B.2 (fun h ↦ hABne (Subtype.ext h))
+          have hdisjAB := hUdisj A.property B.property (fun h ↦ hABne (Subtype.ext h))
           rcases heAB.2 with ⟨huA, hvB⟩ | ⟨huB, hvA⟩
           · exact ⟨heAB.1, Or.inr
               ⟨hvB, fun huB ↦ Finset.disjoint_left.mp hdisjAB huA huB⟩⟩
           · exact ⟨heAB.1, Or.inl
               ⟨huB, fun hvB ↦ Finset.disjoint_left.mp hdisjAB hvA hvB⟩⟩
         have hEH_le_int : EH ≤ #(internalCutEdges H S) := by
-          rw [show EH = #(NB.biUnion fun A ↦ edgeBetween H A.1 B.1) from
+          rw [show EH = #(NB.biUnion fun A ↦ edgeBetween H A.val B.val) from
             (Finset.card_biUnion hdisj_eb).symm]
           refine Finset.card_le_card fun e he ↦ ?_
           rcases Finset.mem_biUnion.mp he with ⟨A, hANB, heAB⟩
-          have hABne : A.1 ≠ B.1 := fun h ↦ by
+          have hABne : A.val ≠ B.val := fun h ↦ by
             have hAe : A = B := Subtype.ext h
             subst hAe
             have := (Finset.mem_filter.mp (Finset.mem_filter.mp hANB).2).2.2.1
@@ -1347,14 +1348,14 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
           rcases e with ⟨u, v⟩
           rw [mem_edgeBetween] at heAB
           rw [mem_internalCutEdges_iff (hUdisj.subset (by exact_mod_cast hSU))]
-          have hAS : A.1 ∈ S := Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨A, hANB, rfl⟩)
-          have hBS : B.1 ∈ S := Finset.mem_insert_self _ _
+          have hAS : A.val ∈ S := Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨A, hANB, rfl⟩)
+          have hBS : B.val ∈ S := Finset.mem_insert_self _ _
           rcases heAB.2 with ⟨huA, hvB⟩ | ⟨huB, hvA⟩
-          · exact ⟨heAB.1, A.1, hAS, B.1, hBS, hABne, huA, hvB⟩
-          · exact ⟨heAB.1, B.1, hBS, A.1, hAS, hABne.symm, huB, hvA⟩
-        have hsum_cutS : ∑ C ∈ S, #(edgeCut H C) ≤ #(edgeCut H B.1) + 800 * d * EH := by
+          · exact ⟨heAB.1, A.val, hAS, B.val, hBS, hABne, huA, hvB⟩
+          · exact ⟨heAB.1, B.val, hBS, A.val, hAS, hABne.symm, huB, hvA⟩
+        have hsum_cutS : ∑ C ∈ S, #(edgeCut H C) ≤ #(edgeCut H B.val) + 800 * d * EH := by
           rw [Finset.sum_insert hBnot_img, Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
-          have hNB_le : ∑ A ∈ NB, #(edgeCut H A.1) ≤ 800 * d * EH := by
+          have hNB_le : ∑ A ∈ NB, #(edgeCut H A.val) ≤ 800 * d * EH := by
             rw [Finset.mul_sum]
             exact Finset.sum_le_sum fun A hANB ↦
               ((Finset.mem_filter.mp (Finset.mem_filter.mp hANB).2).2.2.2).le
@@ -1362,13 +1363,13 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
         have hSdisj : (S : Set (Finset V)).PairwiseDisjoint id :=
           hUdisj.subset (by exact_mod_cast hSU)
         have hhandS := sum_card_edgeCut_eq H hSdisj
-        have hcutB_lt_w : #(edgeCut H B.1) < w := (Finset.mem_filter.mp (hU B.2)).2
+        have hcutB_lt_w : #(edgeCut H B.val) < w := (Finset.mem_filter.mp (hU B.property)).2
         have hSbd : #(edgeCut H (S.biUnion id)) ≤ C₀ * w := by
           have : #(edgeCut H (S.biUnion id)) ≤ ∑ C ∈ S, #(edgeCut H C) := by omega
-          have : #(edgeCut H B.1) + 800 * d * EH ≤ (800 * d + 1) * #(edgeCut H B.1) := by
+          have : #(edgeCut H B.val) + 800 * d * EH ≤ (800 * d + 1) * #(edgeCut H B.val) := by
             have := Nat.mul_le_mul_left (800 * d) hEH_le_cutB
             linarith
-          have : (800 * d + 1) * #(edgeCut H B.1) ≤ C₀ * w := by
+          have : (800 * d + 1) * #(edgeCut H B.val) ≤ C₀ * w := by
             have h1 : 800 * d + 1 ≤ C₀ := by dsimp only [C₀]; omega
             exact Nat.mul_le_mul h1 hcutB_lt_w.le
           omega
@@ -1393,10 +1394,10 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
             rw [hmin] at hcut
             exact hcut
           have hsum_le_Cw : ∑ C ∈ S, #(edgeCut H C) ≤ C₀ * w := by
-            have h1 : #(edgeCut H B.1) + 800 * d * EH ≤ (800 * d + 1) * #(edgeCut H B.1) := by
+            have h1 : #(edgeCut H B.val) + 800 * d * EH ≤ (800 * d + 1) * #(edgeCut H B.val) := by
               have := Nat.mul_le_mul_left (800 * d) hEH_le_cutB; linarith
             have h2 : 800 * d + 1 ≤ C₀ := by dsimp only [C₀]; omega
-            have h3 : (800 * d + 1) * #(edgeCut H B.1) ≤ C₀ * w :=
+            have h3 : (800 * d + 1) * #(edgeCut H B.val) ≤ C₀ * w :=
               Nat.mul_le_mul h2 hcutB_lt_w.le
             omega
           have h4 : Δ_cut * ∑ C ∈ S, #(edgeCut H C) ≤ Δ_cut * (C₀ * w) :=
@@ -1405,11 +1406,11 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
             simpa only [C₀, d, Nat.mul_assoc] using hk_large
           omega
         have hno1 := hnoR1 S (hSU.trans hU) hS2 hSconn hSbd hST
-        have h400d : 400 * d * EH ≤ #(edgeCut H B.1) := by
+        have h400d : 400 * d * EH ≤ #(edgeCut H B.val) := by
           have h1 : C₀ * EH ≤ C₀ * #(internalCutEdges H S) :=
             Nat.mul_le_mul_left C₀ hEH_le_int
           have h2 : #(edgeCut H (S.biUnion id)) ≤ ∑ C ∈ S, #(edgeCut H C) := by omega
-          have h3 : C₀ * EH ≤ #(edgeCut H B.1) + 800 * d * EH := by omega
+          have h3 : C₀ * EH ≤ #(edgeCut H B.val) + 800 * d * EH := by omega
           have h4 : C₀ * EH = 400 * d * EH + 800 * d * EH := by dsimp only [C₀]; ring
           omega
         have h400 : 400 * EH ≤ 400 * d * EH := by
@@ -1417,10 +1418,10 @@ theorem exists_goodClusterPartition [Fintype V] [DecidableEq V] {H : SimpleGraph
           linarith
         exact h400.trans h400d
       · rw [Finset.not_nonempty_iff_eq_empty] at hNBne
-        change 400 * ∑ A ∈ NB, #(edgeBetween H A.1 B.1) ≤ #(edgeCut H B.1)
+        change 400 * ∑ A ∈ NB, #(edgeBetween H A.val B.val) ≤ #(edgeCut H B.val)
         rw [hNBne]
         simp
-    have hsum_U : ∑ A : U, #(edgeCut H A.1) = ∑ C ∈ U, #(edgeCut H C) :=
+    have hsum_U : ∑ A : U, #(edgeCut H A.val) = ∑ C ∈ U, #(edgeCut H C) :=
       Finset.sum_attach U (fun C ↦ #(edgeCut H C))
     have hhandU := sum_card_edgeCut_eq H hUdisj
     omega

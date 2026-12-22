@@ -68,6 +68,11 @@ and minimum Hamming distance.
 * `TauCeti.CanCorrectErasures`, `TauCeti.canCorrectErasures_def`,
   `TauCeti.canCorrectErasures_iff`, `TauCeti.canCorrectErasures_iff_le_hammingDist`,
   `TauCeti.canCorrectErasures_iff_le_hammingMinDist`.
+
+## References
+
+* Shu Liu, Chaoping Xing, *Nonlinear Codes with Low Redundancy*, arXiv:2310.14219 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

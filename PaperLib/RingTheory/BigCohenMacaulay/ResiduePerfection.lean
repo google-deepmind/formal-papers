@@ -247,7 +247,7 @@ private lemma natDegree_minpoly_eq_p (K : Subfield k) (hK : frobSubfield (k := k
   -- Compare the `X^(r-1)` coefficient of `(X - C c)^r = (minpoly K c).map _`.
   have hcoeff_mem : ((Polynomial.X - Polynomial.C c : Polynomial k) ^ r).coeff (r - 1) ∈ K := by
     rw [← heq_poly, Polynomial.coeff_map]
-    exact ((minpoly K c).coeff (r - 1)).2
+    exact ((minpoly K c).coeff (r - 1)).property
   have hcoeff_eq :
       ((Polynomial.X - Polynomial.C c : Polynomial k) ^ r).coeff (r - 1) = -(r : k) * c := by
     rw [sub_eq_add_neg, add_pow]
@@ -311,12 +311,12 @@ private lemma isPIndep_insert [DecidableEq k] {B : Set k} (hB : IsPIndep p B) {c
       Subalgebra.algebraMap_mem (Algebra.adjoin (frobSubfield (k := k) p) (F : Set k)) ⟨x, hx⟩
     -- Reindex `e : G → Fin p` as `(j : Fin p, e' : F → Fin p)` via `Equiv`.
     let equiv : (G → Fin p) ≃ Fin p × (F → Fin p) :=
-      { toFun := fun e ↦ (e ⟨c, hcG⟩, fun b ↦ e ⟨b.1, Finset.mem_of_mem_erase b.2⟩)
+      { toFun := fun e ↦ (e ⟨c, hcG⟩, fun b ↦ e ⟨b.val, Finset.mem_of_mem_erase b.property⟩)
         invFun := fun ⟨j, e'⟩ x ↦
-          if hx : x.1 = c then j else e' ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩
+          if hx : x.val = c then j else e' ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩
         left_inv := fun e ↦ by
           funext x
-          by_cases hx : x.1 = c
+          by_cases hx : x.val = c
           · simp only [hx, ↓reduceDIte]
             congr 1; exact Subtype.ext hx.symm
           · simp [hx]
@@ -324,21 +324,21 @@ private lemma isPIndep_insert [DecidableEq k] {B : Set k} (hB : IsPIndep p B) {c
           ext
           · simp
           · rename_i b
-            have hne : b.1 ≠ c := Finset.ne_of_mem_erase b.2
+            have hne : b.val ≠ c := Finset.ne_of_mem_erase b.property
             simp [hne] }
     have hprod_split (e : G → Fin p) :
         ∏ x : G, (x : k) ^ (e x : ℕ) =
           (∏ b : F, (b : k) ^ ((equiv e).2 b : ℕ)) * c ^ ((equiv e).1 : ℕ) := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (⟨c, hcG⟩ : G)), mul_comm]
       congr 1
-      refine (Finset.prod_bij (fun (b : F) _ ↦ (⟨b.1, Finset.mem_of_mem_erase b.2⟩ : G))
+      refine (Finset.prod_bij (fun (b : F) _ ↦ (⟨b.val, Finset.mem_of_mem_erase b.property⟩ : G))
         (fun b _ ↦ Finset.mem_erase.mpr
-          ⟨fun h ↦ Finset.ne_of_mem_erase b.2 (congrArg (Subtype.val : G → k) h),
+          ⟨fun h ↦ Finset.ne_of_mem_erase b.property (congrArg (Subtype.val : G → k) h),
             Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : G → k) h))
         (fun x hx ↦
-          ⟨⟨x.1, Finset.mem_erase.mpr
-            ⟨fun h ↦ Finset.ne_of_mem_erase hx (Subtype.ext h), x.2⟩⟩,
+          ⟨⟨x.val, Finset.mem_erase.mpr
+            ⟨fun h ↦ Finset.ne_of_mem_erase hx (Subtype.ext h), x.property⟩⟩,
             Finset.mem_univ _, Subtype.ext rfl⟩)
         (fun _ _ ↦ rfl)).symm
     -- Define `d : Fin p → K` as the coefficient of `c^j`.
@@ -347,7 +347,7 @@ private lemma isPIndep_insert [DecidableEq k] {B : Set k} (hB : IsPIndep p B) {c
           (a (equiv.symm (j, e'))) ^ p * ∏ b : F, (b : k) ^ (e' b : ℕ)) ∈ K := by
       refine sum_mem fun e' _ ↦ mul_mem (hK_frob ⟨_, rfl⟩) ?_
       refine prod_mem fun b _ ↦ pow_mem ?_ _
-      exact Algebra.subset_adjoin b.2
+      exact Algebra.subset_adjoin b.property
     let d : Fin p → K := fun j ↦ ⟨_, hd_mem j⟩
     let P : Polynomial K := ∑ j : Fin p, Polynomial.C (d j) * Polynomial.X ^ (j : ℕ)
     have hP_eval : Polynomial.aeval c P = 0 := by
@@ -374,7 +374,7 @@ private lemma isPIndep_insert [DecidableEq k] {B : Set k} (hB : IsPIndep p B) {c
       have hP_le : P.natDegree ≤ p - 1 := by
         refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
         refine (Polynomial.natDegree_C_mul_X_pow_le (d j) (j : ℕ)).trans ?_
-        have := j.2
+        have := j.isLt
         omega
       rw [natDegree_minpoly_eq_p p K hK_frob hcK] at hdeg_le
       have := hp.out.pos
@@ -435,9 +435,9 @@ theorem exists_pBasis [DecidableEq k] :
       intro F hF a ha e
       have hFe : F = ∅ := Finset.coe_eq_empty.mp (Set.subset_empty_iff.mp hF)
       subst hFe
-      let e0 : (∅ : Finset k) → Fin p := fun x ↦ (Finset.notMem_empty x.1 x.2).elim
+      let e0 : (∅ : Finset k) → Fin p := fun x ↦ (Finset.notMem_empty x.val x.property).elim
       have heq : ∀ f : (∅ : Finset k) → Fin p, f = e0 := fun f ↦
-        funext fun x ↦ (Finset.notMem_empty x.1 x.2).elim
+        funext fun x ↦ (Finset.notMem_empty x.val x.property).elim
       rw [Finset.sum_eq_single e0 (fun f _ hf ↦ (hf (heq f)).elim)
         (fun h ↦ (h (Finset.mem_univ _)).elim)] at ha
       simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] at ha
@@ -463,7 +463,7 @@ theorem isPIndep_pow [DecidableEq k] {B : Set k} (hB : IsPIndep p B) (F : Finset
   | 0, c, hc, e => by
     let e0 : F → Fin (p ^ 0) := fun _ ↦ ⟨0, Nat.one_pos⟩
     have heq : ∀ f : F → Fin (p ^ 0), f = e0 := fun f ↦
-      funext fun x ↦ Fin.ext (Nat.lt_one_iff.mp (f x).2)
+      funext fun x ↦ Fin.ext (Nat.lt_one_iff.mp (f x).isLt)
     rw [Finset.sum_eq_single e0 (fun f _ hf ↦ (hf (heq f)).elim)
       (fun h ↦ (h (Finset.mem_univ _)).elim)] at hc
     have hprod : (∏ b : F, (b : k) ^ (e0 b : ℕ)) = 1 :=
@@ -476,12 +476,12 @@ theorem isPIndep_pow [DecidableEq k] {B : Set k} (hB : IsPIndep p B) (F : Finset
       { toFun := fun g ↦
           (fun b ↦ ⟨(g b : ℕ) % p, Nat.mod_lt _ hp.out.pos⟩,
            fun b ↦ ⟨(g b : ℕ) / p, Nat.div_lt_of_lt_mul
-             (calc (g b : ℕ) < p ^ (n + 1) := (g b).2
+             (calc (g b : ℕ) < p ^ (n + 1) := (g b).isLt
                 _ = p * p ^ n := pow_succ' p n)⟩)
         invFun := fun ⟨r, q⟩ b ↦
           ⟨(r b : ℕ) + p * (q b : ℕ), by
-            have hr := (r b).2
-            have hq := (q b).2
+            have hr := (r b).isLt
+            have hq := (q b).isLt
             have : (r b : ℕ) + p * (q b : ℕ) < p + p * (p ^ n - 1) := by
               have hq' : (q b : ℕ) ≤ p ^ n - 1 := Nat.le_sub_one_of_lt hq
               have := Nat.mul_le_mul_left p hq'
@@ -494,8 +494,8 @@ theorem isPIndep_pow [DecidableEq k] {B : Set k} (hB : IsPIndep p B) (F : Finset
         left_inv := fun g ↦ funext fun b ↦ Fin.ext (Nat.mod_add_div (g b : ℕ) p)
         right_inv := fun ⟨r, q⟩ ↦ by
           ext b
-          · simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (r b).2]
-          · simp [Nat.add_mul_div_left _ _ hp.out.pos, Nat.div_eq_of_lt (r b).2] }
+          · simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (r b).isLt]
+          · simp [Nat.add_mul_div_left _ _ hp.out.pos, Nat.div_eq_of_lt (r b).isLt] }
     let S_r (r : F → Fin p) : k :=
       ∑ q : F → Fin (p ^ n),
         (c (equiv.symm (r, q))) ^ (p ^ n) * ∏ b : F, (b : k) ^ (q b : ℕ)
@@ -543,7 +543,7 @@ variable (p : ℕ) [hp : Fact p.Prime] [CharP (ResidueField R) p]
 noncomputable def stageIdeal {B : Set (ResidueField R)} (a : B → R) (F : Finset B) (n : ℕ) :
     Ideal (MvPolynomial F R) :=
   Ideal.span (Set.range fun b : F ↦
-    MvPolynomial.X b ^ (p ^ n) - MvPolynomial.C (a b.1))
+    MvPolynomial.X b ^ (p ^ n) - MvPolynomial.C (a b.val))
 
 /-- The finite approximation algebra `R_{F, n} = MvPolynomial F R ⧸ stageIdeal`. -/
 abbrev StageRing {B : Set (ResidueField R)} (a : B → R) (F : Finset B) (n : ℕ) : Type u :=
@@ -560,7 +560,7 @@ private noncomputable def stageEvalLinear
     {B : Set (ResidueField R)} (a : B → R) (F : Finset B) (n : ℕ) :
     MvPolynomial F R →ₗ[R] ((F → Fin (p ^ n)) → R) :=
   (MvPolynomial.basisMonomials F R).constr R fun d : F →₀ ℕ ↦
-    (∏ b : F, a b.1 ^ (d b / p ^ n)) •
+    (∏ b : F, a b.val ^ (d b / p ^ n)) •
       Pi.single (fun b : F ↦
         (⟨d b % p ^ n, Nat.mod_lt _ (pow_pos hp.out.pos n)⟩ : Fin (p ^ n))) (1 : R)
 
@@ -569,7 +569,7 @@ private lemma stageEvalLinear_monomial
     {B : Set (ResidueField R)} (a : B → R)
     (F : Finset B) (n : ℕ) (d : F →₀ ℕ) (r : R) :
     stageEvalLinear (R := R) p a F n (MvPolynomial.monomial d r) =
-      (r * ∏ b : F, a b.1 ^ (d b / p ^ n)) •
+      (r * ∏ b : F, a b.val ^ (d b / p ^ n)) •
         Pi.single (fun b : F ↦
           (⟨d b % p ^ n, Nat.mod_lt _ (pow_pos hp.out.pos n)⟩ : Fin (p ^ n))) (1 : R) := by
   have hmon : MvPolynomial.monomial d r = r • MvPolynomial.basisMonomials F R d := by
@@ -597,8 +597,8 @@ private lemma stageEvalLinear_eq_zero_of_mem_stageIdeal
           MvPolynomial.monomial (Finsupp.single b₀ (p ^ n)) 1 := by
         rw [MvPolynomial.X, MvPolynomial.monomial_pow, one_pow, Finsupp.smul_single, smul_eq_mul,
           mul_one]
-      have hC : (MvPolynomial.C (a b₀.1) : MvPolynomial F R) =
-          MvPolynomial.monomial 0 (a b₀.1) := MvPolynomial.C_apply
+      have hC : (MvPolynomial.C (a b₀.val) : MvPolynomial F R) =
+          MvPolynomial.monomial 0 (a b₀.val) := MvPolynomial.C_apply
       rw [mul_sub, hX, hC, MvPolynomial.monomial_mul_monomial, MvPolynomial.monomial_mul_monomial,
         mul_one, add_zero, map_sub, stageEvalLinear_monomial, stageEvalLinear_monomial]
       have hmod : (fun b : F ↦
@@ -608,9 +608,9 @@ private lemma stageEvalLinear_eq_zero_of_mem_stageIdeal
         by_cases hb : b = b₀
         · subst hb
           exact Fin.ext (by simp [Nat.add_mod_right])
-        · exact Fin.ext (by simp [Finsupp.add_apply, Finsupp.single_eq_of_ne hb])
-      have hprod : (∏ b : F, a b.1 ^ ((d + Finsupp.single b₀ (p ^ n)) b / p ^ n)) =
-          a b₀.1 * ∏ b : F, a b.1 ^ (d b / p ^ n) := by
+        · exact Fin.ext (by simp [add_apply, Finsupp.single_eq_of_ne hb])
+      have hprod : (∏ b : F, a b.val ^ ((d + Finsupp.single b₀ (p ^ n)) b / p ^ n)) =
+          a b₀.val * ∏ b : F, a b.val ^ (d b / p ^ n) := by
         rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ b₀),
           ← Finset.mul_prod_erase _ _ (Finset.mem_univ b₀)]
         have hb₀ : (d + Finsupp.single b₀ (p ^ n)) b₀ / p ^ n = d b₀ / p ^ n + 1 := by
@@ -619,8 +619,8 @@ private lemma stageEvalLinear_eq_zero_of_mem_stageIdeal
         congr 2
         refine Finset.prod_congr rfl fun b hb ↦ ?_
         have hne : b ≠ b₀ := Finset.ne_of_mem_erase hb
-        simp [Finsupp.add_apply, Finsupp.single_eq_of_ne hne]
-      rw [hmod, hprod, ← mul_assoc, mul_comm r (a b₀.1), sub_self]
+        simp [add_apply, Finsupp.single_eq_of_ne hne]
+      rw [hmod, hprod, ← mul_assoc, mul_comm r (a b₀.val), sub_self]
     · rw [add_mul, map_add, h₁, h₂, add_zero]
   simpa using hsub hf 1
 
@@ -650,14 +650,14 @@ noncomputable def stageLinearEquiv
     rw [hmon_eq]
     change stageEvalLinear (R := R) p a F n (MvPolynomial.monomial d 1) = Pi.single e 1
     rw [stageEvalLinear_monomial, one_mul]
-    have hprod : (∏ b : F, a b.1 ^ (d b / p ^ n)) = 1 :=
+    have hprod : (∏ b : F, a b.val ^ (d b / p ^ n)) = 1 :=
       Finset.prod_eq_one fun b _ ↦ by
-        have hlt : d b < p ^ n := (e b).2
+        have hlt : d b < p ^ n := (e b).isLt
         rw [Nat.div_eq_of_lt hlt, pow_zero]
     have hmod : (fun b : F ↦
         (⟨d b % p ^ n, Nat.mod_lt _ (pow_pos hp.out.pos n)⟩ : Fin (p ^ n))) = e := by
       funext b
-      exact Fin.ext (Nat.mod_eq_of_lt (e b).2)
+      exact Fin.ext (Nat.mod_eq_of_lt (e b).isLt)
     rw [hprod, hmod, one_smul]
   have hright : ∀ c, toFun (invFun c) = c := fun c ↦ by
     simp only [invFun, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul, hto_mon]
@@ -698,13 +698,13 @@ noncomputable def stageLinearEquiv
           ext b
           by_cases hb : b = b₀
           · subst hb
-            simp only [d', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+            simp only [d', add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
             omega
-          · simp [d', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hb]
+          · simp [d', add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hb]
         have hlt_sum : ∑ b : F, d' b < N := by
           have hsum_eq : ∑ b : F, d b = (∑ b : F, d' b) + p ^ n := by
             conv_lhs => rw [hd_eq]
-            simp only [Finsupp.add_apply, Finset.sum_add_distrib]
+            simp only [add_apply, Finset.sum_add_distrib]
             congr 1
             rw [Finset.sum_eq_single b₀]
             · simp
@@ -713,11 +713,11 @@ noncomputable def stageLinearEquiv
           have hpos : 0 < p ^ n := pow_pos hp.out.pos n
           omega
         have hrel : Ideal.Quotient.mk I (MvPolynomial.X b₀ ^ (p ^ n)) =
-            Ideal.Quotient.mk I (MvPolynomial.C (a b₀.1)) := by
+            Ideal.Quotient.mk I (MvPolynomial.C (a b₀.val)) := by
           rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
           exact Ideal.subset_span ⟨b₀, rfl⟩
         have hstep : Ideal.Quotient.mk I (MvPolynomial.monomial d 1) =
-            a b₀.1 • Ideal.Quotient.mk I (MvPolynomial.monomial d' 1) := by
+            a b₀.val • Ideal.Quotient.mk I (MvPolynomial.monomial d' 1) := by
           have hX : (MvPolynomial.X b₀ : MvPolynomial F R) ^ (p ^ n) =
               MvPolynomial.monomial (Finsupp.single b₀ (p ^ n)) 1 := by
             rw [MvPolynomial.X, MvPolynomial.monomial_pow, one_pow, Finsupp.smul_single,
@@ -727,14 +727,14 @@ noncomputable def stageLinearEquiv
                   (MvPolynomial.monomial d' 1 * MvPolynomial.X b₀ ^ (p ^ n)) := by
                 rw [hX, MvPolynomial.monomial_mul_monomial, mul_one, ← hd_eq]
             _ = Ideal.Quotient.mk I (MvPolynomial.monomial d' 1) *
-                  Ideal.Quotient.mk I (MvPolynomial.C (a b₀.1)) := by
+                  Ideal.Quotient.mk I (MvPolynomial.C (a b₀.val)) := by
                 rw [map_mul, hrel]
-            _ = a b₀.1 • Ideal.Quotient.mk I (MvPolynomial.monomial d' 1) := by
+            _ = a b₀.val • Ideal.Quotient.mk I (MvPolynomial.monomial d' 1) := by
                 rw [mul_comm]
-                exact ((Algebra.smul_def (a b₀.1)
+                exact ((Algebra.smul_def (a b₀.val)
                   (Ideal.Quotient.mk I (MvPolynomial.monomial d' 1))).symm)
         rw [hstep]
-        exact Submodule.smul_mem _ (a b₀.1) (ih _ hlt_sum d' rfl)
+        exact Submodule.smul_mem _ (a b₀.val) (ih _ hlt_sum d' rfl)
     · rw [map_add]
       exact Submodule.add_mem _ h₁ h₂
   have hleft : ∀ x, invFun (toFun x) = x := fun x ↦ by
@@ -772,24 +772,24 @@ lemma stageRing_finite {B : Set (ResidueField R)} (a : B → R)
 maximal ideal is the extension of `maximalIdeal R`. -/
 theorem stageRing_isLocalRing_and_maximalIdeal [DecidableEq (ResidueField R)]
     {B : Set (ResidueField R)} (hB : IsPIndep (k := ResidueField R) p B)
-    (a : B → R) (ha : ∀ b : B, IsLocalRing.residue R (a b) = b.1) (F : Finset B) (n : ℕ) :
+    (a : B → R) (ha : ∀ b : B, IsLocalRing.residue R (a b) = b.val) (F : Finset B) (n : ℕ) :
     IsLocalRing (StageRing (R := R) p a F n) ∧
       ((maximalIdeal R).map (algebraMap R (StageRing (R := R) p a F n))).IsMaximal := by
   let I := stageIdeal (R := R) p a F n
   let A := StageRing (R := R) p a F n
   let k := ResidueField R
   let f : R →+* k := (iterateFrobenius k p n).comp (IsLocalRing.residue R)
-  let ψ : MvPolynomial F R →+* k := MvPolynomial.eval₂Hom f (fun b : F ↦ b.1.1)
+  let ψ : MvPolynomial F R →+* k := MvPolynomial.eval₂Hom f (fun b : F ↦ b.val.val)
   have hker_le : I ≤ RingHom.ker ψ := by
     dsimp only [I]
     rw [stageIdeal, Ideal.span_le]
     rintro _ ⟨b₀, rfl⟩
-    change MvPolynomial.X b₀ ^ p ^ n - MvPolynomial.C (a b₀.1) ∈ RingHom.ker ψ
+    change MvPolynomial.X b₀ ^ p ^ n - MvPolynomial.C (a b₀.val) ∈ RingHom.ker ψ
     rw [RingHom.mem_ker, map_sub, map_pow, MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_C]
-    simp only [f, RingHom.comp_apply, ha b₀.1, iterateFrobenius_def, sub_self]
+    simp only [f, RingHom.comp_apply, ha b₀.val, iterateFrobenius_def, sub_self]
   let φ : A →+* k := Ideal.Quotient.lift I ψ fun g hg ↦ RingHom.mem_ker.mp (hker_le hg)
   have hφ_mon (e : F → Fin (p ^ n)) :
-      φ (stageMonomial (R := R) p a F n e) = ∏ b : F, (b.1.1 : k) ^ (e b : ℕ) := by
+      φ (stageMonomial (R := R) p a F n e) = ∏ b : F, (b.val.val : k) ^ (e b : ℕ) := by
     simp only [stageMonomial, map_prod, map_pow]
     refine Finset.prod_congr rfl fun b _ ↦ ?_
     change (ψ (MvPolynomial.X b)) ^ (e b : ℕ) = _
@@ -808,7 +808,7 @@ theorem stageRing_isLocalRing_and_maximalIdeal [DecidableEq (ResidueField R)]
         rw [← stageLinearEquiv_symm_apply (R := R) p a F n c]
         exact (e_eq.symm_apply_apply x).symm
       have h0 : ∑ e : F → Fin (p ^ n),
-          (IsLocalRing.residue R (c e)) ^ (p ^ n) * ∏ b : F, (b.1.1 : k) ^ (e b : ℕ) = 0 := by
+          (IsLocalRing.residue R (c e)) ^ (p ^ n) * ∏ b : F, (b.val.val : k) ^ (e b : ℕ) = 0 := by
         have h1 : φ x = 0 := RingHom.mem_ker.mp hx
         rw [hx_eq, map_sum] at h1
         simpa only [hsmul, map_mul, hφ_alg, hφ_mon] using h1
@@ -818,13 +818,13 @@ theorem stageRing_isLocalRing_and_maximalIdeal [DecidableEq (ResidueField R)]
         simp only [F', Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image,
           Finset.mem_coe] at hy
         obtain ⟨b, _, rfl⟩ := hy
-        exact b.2
+        exact b.property
       let eqF : F ≃ F' :=
-        { toFun := fun b ↦ ⟨b.1.1, Finset.mem_map.mpr ⟨b.1, b.2, rfl⟩⟩
+        { toFun := fun b ↦ ⟨b.val.val, Finset.mem_map.mpr ⟨b.val, b.property, rfl⟩⟩
           invFun := fun y ↦
-            ⟨⟨y.1, hF'B y.2⟩, by
-              obtain ⟨b, hbF, hby⟩ := Finset.mem_map.mp y.2
-              have hbeq : b = ⟨y.1, hF'B y.2⟩ := Subtype.ext (by simpa using hby)
+            ⟨⟨y.val, hF'B y.property⟩, by
+              obtain ⟨b, hbF, hby⟩ := Finset.mem_map.mp y.property
+              have hbeq : b = ⟨y.val, hF'B y.property⟩ := Subtype.ext (by simpa using hby)
               exact hbeq ▸ hbF⟩
           left_inv := fun b ↦ by ext; rfl
           right_inv := fun y ↦ by ext; rfl }
@@ -899,20 +899,20 @@ noncomputable def stageTrans {B : Set (ResidueField R)} (a : B → R)
   let g : MvPolynomial i.1 R →ₐ[R] StageRing (R := R) p a j.1 j.2 :=
     MvPolynomial.aeval fun b : i.1 ↦
       (Ideal.Quotient.mk (stageIdeal (R := R) p a j.1 j.2)
-        (MvPolynomial.X ⟨b.1, h.1 b.2⟩)) ^ (p ^ (j.2 - i.2))
+        (MvPolynomial.X ⟨b.val, h.1 b.property⟩)) ^ (p ^ (j.2 - i.2))
   refine Ideal.Quotient.liftₐ (stageIdeal (R := R) p a i.1 i.2) g ?_
   intro f hf
   have hsub : stageIdeal (R := R) p a i.1 i.2 ≤ RingHom.ker g.toRingHom := by
     rw [stageIdeal, Ideal.span_le]
     rintro _ ⟨b₀, rfl⟩
-    change g (MvPolynomial.X b₀ ^ (p ^ i.2) - MvPolynomial.C (a b₀.1)) = 0
+    change g (MvPolynomial.X b₀ ^ (p ^ i.2) - MvPolynomial.C (a b₀.val)) = 0
     rw [map_sub, map_pow, MvPolynomial.aeval_X, MvPolynomial.aeval_C, ← pow_mul, ← pow_add,
       Nat.sub_add_cancel h.2]
     change Ideal.Quotient.mk (stageIdeal (R := R) p a j.1 j.2)
-        (MvPolynomial.X ⟨b₀.1, h.1 b₀.2⟩) ^ (p ^ j.2) -
-      Ideal.Quotient.mk (stageIdeal (R := R) p a j.1 j.2) (MvPolynomial.C (a b₀.1)) = 0
+        (MvPolynomial.X ⟨b₀.val, h.1 b₀.property⟩) ^ (p ^ j.2) -
+      Ideal.Quotient.mk (stageIdeal (R := R) p a j.1 j.2) (MvPolynomial.C (a b₀.val)) = 0
     rw [← map_pow, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span ⟨⟨b₀.1, h.1 b₀.2⟩, rfl⟩
+    exact Ideal.subset_span ⟨⟨b₀.val, h.1 b₀.property⟩, rfl⟩
   exact RingHom.mem_ker.mp (hsub hf)
 
 omit hp [CharP (ResidueField R) p] in
@@ -921,10 +921,10 @@ private lemma stageTrans_mk_X {B : Set (ResidueField R)} (a : B → R)
     stageTrans (R := R) p a h
         (Ideal.Quotient.mk (stageIdeal (R := R) p a i.1 i.2) (MvPolynomial.X b)) =
       (Ideal.Quotient.mk (stageIdeal (R := R) p a j.1 j.2)
-        (MvPolynomial.X ⟨b.1, h.1 b.2⟩)) ^ (p ^ (j.2 - i.2)) := by
+        (MvPolynomial.X ⟨b.val, h.1 b.property⟩)) ^ (p ^ (j.2 - i.2)) := by
   change (MvPolynomial.aeval fun b : i.1 ↦
       (Ideal.Quotient.mk (stageIdeal (R := R) p a j.1 j.2)
-        (MvPolynomial.X ⟨b.1, h.1 b.2⟩)) ^ (p ^ (j.2 - i.2))) (MvPolynomial.X b) = _
+        (MvPolynomial.X ⟨b.val, h.1 b.property⟩)) ^ (p ^ (j.2 - i.2))) (MvPolynomial.X b) = _
   rw [MvPolynomial.aeval_X]
 
 omit hp [CharP (ResidueField R) p] in
@@ -975,8 +975,8 @@ theorem exists_faithfullyFlat_perfectResidueField_of_local
   classical
   -- Step 1: Pick a `p`-basis `B` of `k = ResidueField R` and lift each `b ∈ B` to `a b ∈ R`.
   obtain ⟨B, hB_indep, hB_gen⟩ := exists_pBasis (k := ResidueField R) p
-  have hlift : ∀ b : B, ∃ r : R, IsLocalRing.residue R r = b.1 :=
-    fun b ↦ Ideal.Quotient.mk_surjective b.1
+  have hlift : ∀ b : B, ∃ r : R, IsLocalRing.residue R r = b.val :=
+    fun b ↦ Ideal.Quotient.mk_surjective b.val
   choose a ha using hlift
   -- Step 2: Form the directed colimit `S := colim_{F, n} R_{F, n}`.
   let G : PerfIdx (R := R) B → Type u := fun i ↦ StageRing (R := R) p a i.1 i.2
@@ -1003,7 +1003,7 @@ theorem exists_faithfullyFlat_perfectResidueField_of_local
     have h1' : (1 : S) ∈ Ideal.span ((algebraMap R S) '' (maximalIdeal R : Set R)) := h1
     rw [Submodule.mem_span_set'] at h1'
     obtain ⟨n, s, g, hg⟩ := h1'
-    choose r hr_mem hr_eq using fun t : Fin n ↦ (g t).2
+    choose r hr_mem hr_eq using fun t : Fin n ↦ (g t).property
     obtain ⟨i, y, hy⟩ := ringDirectLimit_exists_common_stage G f s
     have hof : Ring.DirectLimit.of G (fun i j h ↦ (f i j h).toRingHom) i
         (1 - ∑ t : Fin n, y t * algebraMap R (G i) (r t)) = 0 := by
@@ -1056,7 +1056,7 @@ theorem exists_faithfullyFlat_perfectResidueField_of_local
     hJ_ne_top (Ideal.eq_top_of_isUnit_mem J (h ▸ J.zero_mem) isUnit_one)⟩
   have hJ_max : J.IsMaximal :=
     ⟨hJ_ne_top, fun K hJK ↦ by
-      obtain ⟨x, hxK, hxJ⟩ := IsConcreteLE.exists_of_lt hJK
+      obtain ⟨x, hxK, hxJ⟩ := exists_mem_notMem_of_lt hJK
       exact Ideal.eq_top_of_isUnit_mem K hxK (hunit_of_notMem x hxJ)⟩
   have hS_local : IsLocalRing S :=
     IsLocalRing.of_unique_max_ideal ⟨J, hJ_max, fun Q hQ ↦ by
@@ -1123,7 +1123,7 @@ theorem exists_faithfullyFlat_perfectResidueField_of_local
         rw [hx1_pow, ringDirectLimit_of_algebraMap G f idx1 (a bB),
           ← IsLocalRing.ResidueField.map_residue, ha bB]
       · -- Element `c ∈ k^p`: `c = y^p`, so `resMap c = (resMap y)^p ∈ P`!
-        obtain ⟨y, hy⟩ := c.2
+        obtain ⟨y, hy⟩ := c.property
         refine ⟨resMap y, ?_⟩
         rw [frobenius_def, ← map_pow, ← frobenius_def, hy]
         rfl
@@ -1168,7 +1168,7 @@ theorem exists_faithfullyFlat_perfectResidueField_of_local
   have hFlat_R' : Module.Flat R R' := by
     refine Module.Flat.of_forall_flat_quotient_pow (S := R') (I := maximalIdeal R) ?_ fun m ↦ ?_
     · have := AdicCompletion.isAdicComplete_self (maximalIdeal S) hfg_S
-      rw [hmax_R_R', hmax_R', Ideal.jacobson_bot]
+      rw [hmax_R_R', hmax_R']
       exact IsAdicComplete.le_jacobson _
     · set P := maximalIdeal R ^ m
       have hP {T : Type u} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T] :

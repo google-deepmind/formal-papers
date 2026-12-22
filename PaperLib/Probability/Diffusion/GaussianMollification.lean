@@ -27,6 +27,11 @@ Lean axioms:
    (`ProbabilityTheory.gaussianMollifyGrad_second_directional_deriv_bound`): for $\varepsilon > 0$,
    $t \mapsto \langle (\nabla U)_\varepsilon(x + t\Delta), \Delta \rangle$ admits continuous second
    derivatives bounded uniformly by $M_3 \|\Delta\|^3$ on $[0, 1]$.
+
+## References
+
+* Austin Brown, Jeffrey S. Rosenthal, *Weak convergence of adaptive Markov chain Monte Carlo*,
+  arXiv:2406.00820 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ private lemma norm_pow_mul_exp_neg_le {r a : ℝ} (hr : 0 ≤ r) (ha : 0 < a) (p
   let u := (a / ((p + 1 : ℕ) : ℝ)) * r ^ 2
   have hu : u ^ (p + 1) ≤ Real.exp (a * r ^ 2) :=
     ((pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp u]) _).trans_eq
-      (Real.exp_nat_mul u _).symm).trans_eq
+      (exp_natCast_mul _ u).symm).trans_eq
       (by congr 1; dsimp [u]; field_simp [Nat.cast_add_one_ne_zero p])
   have hrp : r ^ p ≤ 1 + (r ^ 2) ^ (p + 1) := by
     rcases le_total r 1 with h1 | h1
@@ -473,9 +478,10 @@ private lemma mollify_param_deriv2 {d : ℕ} {ε : ℝ} (hε : 0 < ε) (x Δ : E
       (fun t ↦ ∫ u, mK1 ε x Δ t u * F u ∂volume) (∫ u, mK2 ε x Δ s₀ u * F u ∂volume) s₀ := by
     obtain ⟨b, hbi, hb⟩ := mollifyKernel_ball_bound hε x Δ A B hA hB hF_le s₀
     exact ⟨(continuousOn_iff_continuous_domRestrict.mpr (continuous_of_dominated (fun p :
-      Metric.ball s₀ 1 ↦ hm2 p.1) (fun p ↦ Eventually.of_forall fun u ↦ (hb u p.1 p.2).2.2) hbi
+      Metric.ball s₀ 1 ↦ hm2 p.val) (fun p ↦ Eventually.of_forall fun u ↦
+          (hb u p.val p.property).2.2) hbi
       (Eventually.of_forall fun u ↦ (show Continuous fun t : ℝ ↦ mK2 ε x Δ t u * F u by
-        simp_rw [mK2, mK0_eq]; fun_prop).comp continuous_subtype_val))).continuousAt
+        simp_rw [mK2, mK0_eq]; fun_prop).comp continuous_subtypeVal))).continuousAt
       (Metric.ball_mem_nhds s₀ zero_lt_one), hstep s₀ hm0 (hm1 s₀) (fun u t ↦ (hasDerivAt_mK
       hε x Δ u t).1) hbi fun u t ht ↦ ⟨(hb u t ht).1, (hb u t ht).2.1⟩, hstep s₀ hm1 (hm2 s₀)
       (fun u t ↦ (hasDerivAt_mK hε x Δ u t).2) hbi

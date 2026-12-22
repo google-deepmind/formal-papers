@@ -48,6 +48,11 @@ bounded uniqueness of linear differential equations governed by a bounded linear
   `ContinuousLinearMap.re_ne_zero_of_mem_spectrum_of_hasBoundedUniqueness`
 * Concrete witnesses on `ℂ` verifying both positive and negative cases for first-order,
   second-order, and inhomogeneous bounded uniqueness equations.
+
+## References
+
+* A. R. Mirotin, *On the spectra of multidimensional normal discrete Hausdorff operators*,
+  arXiv:2307.03271 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -64,6 +64,11 @@ centers `c₁, c₂` with radii `r₁, r₂` satisfy `max 0 (dist c₁ c₂ - r�
   `Metric.tubeDist_planar_closedBall_pos`:
   concrete separation, overlapping-ball counterexample, empty-set boundary sharpness, and planar
   Euclidean witnesses on `ℝ` and `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Aditya Deole, Mehran Mesbahi, *Estimation-Aware Trajectory Optimization with Set-Valued
+  Measurement Uncertainties*, arXiv:2501.09192 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

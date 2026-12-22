@@ -5,6 +5,8 @@ public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import TauCeti.LowDimTopology.Plumbing.Characteristic
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+
 /-!
 # Multivariable Graph Zeta Series, Plumbing Matrices, and Némethi's Tree Identity
 
@@ -217,7 +219,7 @@ theorem one_sub_X_mul_prodOneSubPowMvSeries [DecidableEq V] (d : V → ℤ) (v :
     refine Finset.sum_eq_zero fun p hp ↦ ?_
     rw [MvPowerSeries.coeff_X]; split_ifs with hp1
     · have hv := congrArg (fun f : V →₀ ℕ ↦ f v) (Finset.mem_antidiagonal.mp hp)
-      rw [Finsupp.add_apply, hp1, Finsupp.single_eq_same, hnv] at hv; omega
+      rw [add_apply, hp1, Finsupp.single_eq_same, hnv] at hv; omega
     · rw [zero_mul]
   · let p₀ : (V →₀ ℕ) × (V →₀ ℕ) := (Finsupp.single v 1, n - Finsupp.single v 1)
     rw [Finset.sum_eq_single p₀]
@@ -229,12 +231,12 @@ theorem one_sub_X_mul_prodOneSubPowMvSeries [DecidableEq V] (d : V → ℤ) (v :
     · intro p hpmem hpne; rw [MvPowerSeries.coeff_X]; split_ifs with hp1
       · exfalso; apply hpne; refine Prod.ext hp1 (Finsupp.ext fun u ↦ ?_)
         have hu := congrArg (fun f : V →₀ ℕ ↦ f u) (Finset.mem_antidiagonal.mp hpmem)
-        rw [Finsupp.add_apply, hp1] at hu
+        rw [add_apply, hp1] at hu
         simp only [p₀, Finsupp.tsub_apply, ← hu, Nat.add_sub_cancel_left]
       · rw [zero_mul]
     · intro hp₀; refine (hp₀ (Finset.mem_antidiagonal.mpr (Finsupp.ext fun u ↦ ?_))).elim
       rcases eq_or_ne u v with rfl | huv
-      · simp only [p₀, Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.tsub_apply]; omega
+      · simp only [p₀, add_apply, Finsupp.single_eq_same, Finsupp.tsub_apply]; omega
       · simp [p₀, huv]
 
 /-- Multiplying `TauCeti.prodOneSubPowMvSeries` by $(1 - X_v)^k$ shifts $d_v \mapsto d_v + k$. -/
@@ -335,10 +337,10 @@ theorem two_mul_inducedEdgeCount (G : SimpleGraph V) [DecidableRel G.Adj] (F : F
     2 * inducedEdgeCount G F = ∑ u ∈ F, (F.filter (G.Adj u)).card := by
   let H := G.induce (F : Set V)
   rw [inducedEdgeCount_def, ← H.sum_degrees_eq_twice_card_edges]
-  have hdeg : ∀ u : (F : Set V), H.degree u = (F.filter (G.Adj u.1)).card := fun u ↦ by
+  have hdeg : ∀ u : (F : Set V), H.degree u = (F.filter (G.Adj u.val)).card := fun u ↦ by
     rw [SimpleGraph.degree]
     have hmap : (H.neighborFinset u).map ⟨Subtype.val, Subtype.val_injective⟩ =
-        F.filter (G.Adj u.1) := by
+        F.filter (G.Adj u.val) := by
       ext w; simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, Function.Embedding.coeFn_mk,
         Finset.mem_filter, H, SimpleGraph.induce_adj]
       exact ⟨fun ⟨⟨w', hw'⟩, hadj, heq⟩ ↦ heq ▸ ⟨hw', hadj⟩,
@@ -490,28 +492,28 @@ private lemma treeZetaCoeff_compl_leaf [Fintype V] [DecidableEq V] {G : SimpleGr
     [DecidableRel G.Adj] {v₀ w₀ : V} (hdeg : G.degree v₀ = 1) (hadj : G.Adj v₀ w₀)
     (huniq : ∀ y, G.Adj v₀ y → y = w₀) {m : V → ℤ} (hm0 : 0 ≤ m v₀) :
     treeZetaCoeff G m =
-      treeZetaCoeff (G.comap (Subtype.val : {u : V // u ≠ v₀} → V)) (fun u ↦ m u.1) -
+      treeZetaCoeff (G.comap (Subtype.val : {u : V // u ≠ v₀} → V)) (fun u ↦ m u.val) -
         treeZetaCoeff (G.comap (Subtype.val : {u : V // u ≠ v₀} → V))
-          ((fun u ↦ m u.1) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : {u : V // u ≠ v₀} → ℤ)) := by
+          ((fun u ↦ m u.val) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : {u : V // u ≠ v₀} → ℤ)) := by
   let W := {u : V // u ≠ v₀}; set G' : SimpleGraph W := G.comap Subtype.val
   let emb : W ↪ V := ⟨Subtype.val, Subtype.val_injective⟩; set w₀' : W := ⟨w₀, hadj.ne.symm⟩
-  have hdeg_G' : ∀ u : W, (G.degree u.1 : ℤ) - 2 =
+  have hdeg_G' : ∀ u : W, (G.degree u.val : ℤ) - 2 =
       Function.update (fun x : W ↦ (G'.degree x : ℤ) - 2) w₀' (((G'.degree w₀' : ℤ) - 2) + 1) u :=
     fun u ↦ by
-      have hmap_sub : (G'.neighborFinset u).map emb = (G.neighborFinset u.1).erase v₀ := by
+      have hmap_sub : (G'.neighborFinset u).map emb = (G.neighborFinset u.val).erase v₀ := by
         ext x; simp only [Finset.mem_map, SimpleGraph.mem_neighborFinset, Finset.mem_erase,
           G', SimpleGraph.comap_adj, emb, Function.Embedding.coeFn_mk]
         exact ⟨fun ⟨⟨y, hy⟩, hadjy, heq⟩ ↦ heq ▸ ⟨hy, hadjy⟩,
           fun ⟨hxne, hadjx⟩ ↦ ⟨⟨x, hxne⟩, hadjx, rfl⟩⟩
-      have hcard_er : ((G.neighborFinset u.1).erase v₀).card = G'.degree u := by
+      have hcard_er : ((G.neighborFinset u.val).erase v₀).card = G'.degree u := by
         rw [← hmap_sub, Finset.card_map]; rfl
       by_cases huw : u = w₀'
       · subst huw
-        have hadd := Finset.card_erase_add_one ((G.mem_neighborFinset w₀'.1 v₀).mpr hadj.symm)
+        have hadd := Finset.card_erase_add_one ((G.mem_neighborFinset w₀'.val v₀).mpr hadj.symm)
         rw [hcard_er] at hadd
         rw [SimpleGraph.degree, ← hadd, Function.update_self]; push_cast; ring
-      · have hv₀_not : v₀ ∉ G.neighborFinset u.1 := fun hm ↦
-          huw (Subtype.ext (huniq u.1 ((G.mem_neighborFinset u.1 v₀).mp hm).symm))
+      · have hv₀_not : v₀ ∉ G.neighborFinset u.val := fun hm ↦
+          huw (Subtype.ext (huniq u.val ((G.mem_neighborFinset u.val v₀).mp hm).symm))
         rw [Finset.erase_eq_of_notMem hv₀_not] at hcard_er
         rw [SimpleGraph.degree, hcard_er, Function.update_of_ne huw]
   rw [treeZetaCoeff_def, prodOneSubPowCoeff_def,
@@ -521,11 +523,11 @@ private lemma treeZetaCoeff_compl_leaf [Fintype V] [DecidableEq V] {G : SimpleGr
     rw [hd1, oneSubPowCoeff_neg_one, ite_eq_left hm0]
   have huniv_er : Finset.univ.erase v₀ = (Finset.univ : Finset W).map emb := by
     rw [← map_preimage_subtype_of_notMem (Finset.notMem_erase v₀ Finset.univ)]
-    congr 1; ext u; simp [u.2]
+    congr 1; ext u; simp [u.property]
   rw [hv₀_coeff, one_mul, huniv_er, Finset.prod_map]
   have hprod_eq : (∏ x : W, oneSubPowCoeff ((G.degree (emb x) : ℤ) - 2) (m (emb x))) =
       prodOneSubPowCoeff (Function.update (fun x : W ↦ (G'.degree x : ℤ) - 2)
-        w₀' (((G'.degree w₀' : ℤ) - 2) + 1)) (fun u ↦ m u.1) := by
+        w₀' (((G'.degree w₀' : ℤ) - 2) + 1)) (fun u ↦ m u.val) := by
     rw [prodOneSubPowCoeff_def]
     exact Finset.prod_congr rfl fun u _ ↦ by simp only [emb, Function.Embedding.coeFn_mk, hdeg_G' u]
   rw [hprod_eq, prodOneSubPowCoeff_update_add_one, treeZetaCoeff_def, treeZetaCoeff_def]
@@ -533,7 +535,7 @@ private lemma treeZetaCoeff_compl_leaf [Fintype V] [DecidableEq V] {G : SimpleGr
 private lemma graphCubeIncrement_map_compl (G : SimpleGraph V) [DecidableRel G.Adj] (v₀ : V)
     (m : V → ℤ) (F' : Finset {u : V // u ≠ v₀}) :
     graphCubeIncrement G m (F'.map ⟨Subtype.val, Subtype.val_injective⟩) =
-      graphCubeIncrement (G.comap (Subtype.val : {u : V // u ≠ v₀} → V)) (fun u ↦ m u.1) F' := by
+      graphCubeIncrement (G.comap (Subtype.val : {u : V // u ≠ v₀} → V)) (fun u ↦ m u.val) F' := by
   let emb : {u : V // u ≠ v₀} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   set G' : SimpleGraph {u : V // u ≠ v₀} := G.comap Subtype.val
   have hedg : inducedEdgeCount G (F'.map emb) = inducedEdgeCount G' F' := by
@@ -550,10 +552,10 @@ private lemma graphCubeIncrement_insert_compl_leaf [DecidableEq V] {G : SimpleGr
     (huniq : ∀ y, G.Adj v₀ y → y = w₀) (m : V → ℤ) (F' : Finset {u : V // u ≠ v₀}) :
     graphCubeIncrement G m (insert v₀ (F'.map ⟨Subtype.val, Subtype.val_injective⟩)) =
       graphCubeIncrement (G.comap (Subtype.val : {u : V // u ≠ v₀} → V))
-        ((fun u ↦ m u.1) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : {u : V // u ≠ v₀} → ℤ)) F' +
+        ((fun u ↦ m u.val) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : {u : V // u ≠ v₀} → ℤ)) F' +
         (m v₀ + 1) := by
   let W := {u : V // u ≠ v₀}; let emb : W ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
-  set w₀' : W := ⟨w₀, hadj.ne.symm⟩; set m' : W → ℤ := fun u ↦ m u.1
+  set w₀' : W := ⟨w₀, hadj.ne.symm⟩; set m' : W → ℤ := fun u ↦ m u.val
   have hv₀_not : v₀ ∉ F'.map emb := by
     simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk]
     rintro ⟨⟨u, hu⟩, _, heq⟩; exact hu heq
@@ -576,7 +578,7 @@ private lemma graphCubeIncrement_insert_compl_leaf [DecidableEq V] {G : SimpleGr
       rw [Finset.eq_empty_iff_forall_notMem]; intro x hx
       rcases Finset.mem_filter.mp hx with ⟨hxmap, hadjx⟩
       rcases Finset.mem_map.mp hxmap with ⟨u, huF', rfl⟩
-      exact hw_mem ((Subtype.ext (huniq u.1 hadjx) : u = w₀') ▸ huF')
+      exact hw_mem ((Subtype.ext (huniq u.val hadjx) : u = w₀') ▸ huF')
     have hsum_sub : ∑ u ∈ F', ((m' - (Pi.single w₀' 1 : W → ℤ)) u + 1) = ∑ u ∈ F', (m' u + 1) :=
       Finset.sum_congr rfl fun u hu ↦ by
         rw [Pi.sub_apply, Pi.single_eq_of_ne (by rintro rfl; exact hw_mem hu), sub_zero]
@@ -586,7 +588,7 @@ private lemma graphCubeIncrement_insert_compl_leaf [DecidableEq V] {G : SimpleGr
 private lemma graphMaxCubeWeight_map_compl (G : SimpleGraph V) [DecidableRel G.Adj] (v₀ : V)
     (m : V → ℤ) (I' : Finset {u : V // u ≠ v₀}) :
     graphMaxCubeWeight G m (I'.map ⟨Subtype.val, Subtype.val_injective⟩) =
-      graphMaxCubeWeight (G.comap (Subtype.val : {u : V // u ≠ v₀} → V)) (fun u ↦ m u.1) I' := by
+      graphMaxCubeWeight (G.comap (Subtype.val : {u : V // u ≠ v₀} → V)) (fun u ↦ m u.val) I' := by
   let emb : {u : V // u ≠ v₀} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   apply le_antisymm
   · rw [graphMaxCubeWeight_le_iff]; intro F hsub
@@ -605,11 +607,11 @@ private lemma graphMaxCubeWeight_insert_compl_leaf [DecidableEq V] {G : SimpleGr
     (I' : Finset {u : V // u ≠ v₀}) :
     graphMaxCubeWeight G m (insert v₀ (I'.map ⟨Subtype.val, Subtype.val_injective⟩)) =
       graphMaxCubeWeight (G.comap (Subtype.val : {u : V // u ≠ v₀} → V))
-        ((fun u ↦ m u.1) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : {u : V // u ≠ v₀} → ℤ)) I' +
+        ((fun u ↦ m u.val) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : {u : V // u ≠ v₀} → ℤ)) I' +
         (m v₀ + 1) := by
   let W := {u : V // u ≠ v₀}
   set emb : W ↪ V := ⟨Subtype.val, Subtype.val_injective⟩ with hemb
-  set m'' : W → ℤ := (fun u ↦ m u.1) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : W → ℤ) with hm''_def
+  set m'' : W → ℤ := (fun u ↦ m u.val) - (Pi.single ⟨w₀, hadj.ne.symm⟩ 1 : W → ℤ) with hm''_def
   have hsub_pre : ∀ {E : Finset V}, E ⊆ I'.map emb →
       E.preimage Subtype.val Subtype.val_injective.injOn ⊆ I' := fun hE u hu ↦ by
     rcases Finset.mem_map.mp (hE (Finset.mem_preimage.mp hu)) with ⟨w, hw, hweq⟩
@@ -712,7 +714,7 @@ theorem treeZetaCoeff_eq_alternating_graphMaxCubeWeight [Fintype V]
         have hG' : G'.IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdeg,
           hG.isAcyclic.induce ({v₀}ᶜ : Set V)⟩
         let emb : W ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
-        let w₀' : W := ⟨w₀, hadj.ne.symm⟩; let m' : W → ℤ := fun u ↦ m u.1
+        let w₀' : W := ⟨w₀, hadj.ne.symm⟩; let m' : W → ℤ := fun u ↦ m u.val
         have hcard_lt : Fintype.card W < n := hn ▸ Fintype.card_subtype_lt (x := v₀) (by simp)
         have hv₀_not_univ : v₀ ∉ (Finset.univ : Finset W).map emb := by
           simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk]

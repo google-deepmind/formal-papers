@@ -42,6 +42,11 @@ $p = m^2 + n^2$ with $\gcd(m, n) = 1$.
   `LaurentSeries.quintupleSeries_eq_neg_mul_reflect`, `LaurentSeries.quintupleSeries_zero`,
   `LaurentSeries.quintupleSeries_mul_y`, `LaurentSeries.quintupleSeries_expand`,
   `LaurentSeries.coeff_quintupleSeries_eq_finsum`, `LaurentSeries.coeff_quintupleSeries_witness`.
+
+## References
+
+* Taylor Daniels, Timothy Huber, James McLaughlin, Dongxi Ye, *The $p$-Dissection of a Product
+  of Quintuple Products*, arXiv:2603.04666 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

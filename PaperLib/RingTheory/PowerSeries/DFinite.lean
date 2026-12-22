@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 public import TauCeti.RingTheory.PowerSeries.SqrtOneAddFour
 
 import Mathlib.Algebra.CharP.Lemmas
@@ -38,8 +40,9 @@ This module extends Layer 2 `TauCeti.RingTheory.PowerSeries.DFinite.Basic` with:
    `d⁄dX f * f⁻¹`, and `X * d⁄dX f * f⁻¹` are algebraic (hence D-finite) when `constantCoeff f ≠ 0`;
    when `[Algebra ℚ K]` and `constantCoeff f = 1`, `logDeriv f` and `X * logDeriv f` are algebraic
    and D-finite.
-4. **Rescaling permanence**: `d⁄dX (rescale c f) = c • rescale c (d⁄dX f)` and invariance of
-   `PowerSeries.IsDFinite` under `rescale (algebraMap k K c)` (`iff` when `c ≠ 0`).
+4. **Rescaling permanence**: `(f(c X))⁽ᵐ⁾ = cᵐ • f⁽ᵐ⁾(c X)` and `iff` invariance of
+   `PowerSeries.IsDFinite` under `rescale (algebraMap k K c)` when `c ≠ 0` (extending
+   `PowerSeries.IsDFinite.rescale`).
 5. **Subfield descent**: using a Hamel-basis coordinate projection `ψ : K →ₗ[E] E` nonvanishing on
    the top polynomial coefficient, `PowerSeries.IsDFinite K f` descends to an `E`-linear
    P-recurrence of the same order whenever `coeff n f = ι (c n)`, yielding
@@ -70,8 +73,7 @@ This module extends Layer 2 `TauCeti.RingTheory.PowerSeries.DFinite.Basic` with:
   `PowerSeries.isDFinite_logDeriv_of_isAlgebraic`,
   `PowerSeries.isAlgebraic_X_mul_logDeriv_of_isAlgebraic`,
   `PowerSeries.isDFinite_X_mul_logDeriv_of_isAlgebraic`.
-* `PowerSeries.derivative_rescale`, `PowerSeries.iterate_derivative_rescale`,
-  `PowerSeries.isDFinite_rescale`, `PowerSeries.isDFinite_rescale_iff`,
+* `PowerSeries.iterate_derivative_rescale`, `PowerSeries.isDFinite_rescale_iff`,
   `PowerSeries.IsDFinite.exists_pRecursive_of_ringHom`, `PowerSeries.isDFinite_map_iff`.
 * `PowerSeries.sqrtOneAddFourQ`, `PowerSeries.isAlgebraic_sqrtOneAddFourQ`,
   `PowerSeries.isDFinite_sqrtOneAddFourQ`, `PowerSeries.isDFinite_logDeriv_sqrtOneAddFourQ`,
@@ -416,7 +418,8 @@ protected theorem add (hf : IsDFinite k f) (hg : IsDFinite k g) : IsDFinite k (f
     fun _ hz ↦ ?_⟩
   · exact Module.Finite.of_surjective
       ((LinearMap.coprod M.subtype N.subtype).codRestrict (M ⊔ N) fun ⟨x, y⟩ ↦
-        Submodule.add_mem _ (Submodule.mem_sup_left x.2) (Submodule.mem_sup_right y.2))
+        Submodule.add_mem _ (Submodule.mem_sup_left x.property)
+          (Submodule.mem_sup_right y.property))
       fun ⟨_, hz⟩ ↦ by
         obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hz; exact ⟨(⟨x, hx⟩, ⟨y, hy⟩), rfl⟩
   · obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hz
@@ -747,36 +750,13 @@ theorem iterate_derivative_rescale {R : Type*} [CommSemiring R] (c : R) (f : R�
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
       Derivation.map_smul, derivative_rescale, ← smul_eq_C_mul, smul_smul, pow_succ]
 
-/-- Rescaling the variable by a scalar `c` from the base field `k` preserves D-finiteness
-(including the degenerate case `c = 0`). -/
-theorem isDFinite_rescale {k K : Type*} [Field k] [CommRing K] [Algebra k K]
-    (c : k) {f : K⟦X⟧} (hf : IsDFinite k f) :
-    IsDFinite k (rescale (algebraMap k K c) f) := by
-  obtain ⟨r, q, hqr, hrec⟩ := isDFinite_iff_pRecursive.mp hf
-  refine isDFinite_iff_pRecursive.mpr
-    ⟨r, fun i ↦ Polynomial.C (c ^ (r - (i : ℕ))) * q i, by simpa [Fin.val_last] using hqr,
-      fun n ↦ ?_⟩
-  have h := congrArg (fun x : K ↦ algebraMap k K c ^ (n + r) * x) (hrec n)
-  simp only [mul_zero, Finset.mul_sum] at h
-  rw [← h]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hi : (i : ℕ) ≤ r := Nat.lt_succ_iff.mp i.isLt
-  rw [Polynomial.eval_mul, Polynomial.eval_C, coeff_rescale, Algebra.smul_def, Algebra.smul_def,
-    map_mul, map_pow]
-  have hpow : algebraMap k K c ^ (r - (i : ℕ)) * algebraMap k K c ^ (n + (i : ℕ)) =
-      algebraMap k K c ^ (n + r) := by
-    rw [← pow_add, show r - (i : ℕ) + (n + (i : ℕ)) = n + r by omega]
-  calc _ = (algebraMap k K c ^ (r - (i : ℕ)) * algebraMap k K c ^ (n + (i : ℕ))) *
-            (algebraMap k K ((q i).eval (n : k)) * coeff (n + (i : ℕ)) f) := by ring
-    _ = _ := by rw [hpow]
-
 /-- For a nonzero scalar `c : k`, a power series is D-finite over `k` if and only if its
 rescaling `f(c X)` is D-finite over `k`. -/
 theorem isDFinite_rescale_iff {k K : Type*} [Field k] [CommRing K] [Algebra k K]
     {c : k} (hc : c ≠ 0) {f : K⟦X⟧} :
     IsDFinite k (rescale (algebraMap k K c) f) ↔ IsDFinite k f := by
-  refine ⟨fun h ↦ ?_, isDFinite_rescale c⟩
-  have h1 := isDFinite_rescale c⁻¹ h
+  refine ⟨fun h ↦ ?_, fun h ↦ h.rescale c⟩
+  have h1 := h.rescale c⁻¹
   rwa [rescale_rescale, ← map_mul, mul_inv_cancel₀ hc, map_one, rescale_one] at h1
 
 end Rescale
@@ -795,7 +775,7 @@ theorem IsDFinite.exists_pRecursive_of_ringHom {E K : Type*} [Field E] [Field K]
     ∃ (r : ℕ) (p : Fin (r + 1) → E[X]), p (Fin.last r) ≠ 0 ∧
       ∀ n : ℕ, ∑ i, (p i).eval (n : E) * c (n + i) = 0 := by
   classical
-  obtain ⟨r, q, hqr, hrec⟩ := isDFinite_iff_pRecursive.mp hf
+  obtain ⟨r, q, hqr, hrec⟩ := TauCeti.isPRecursive_iff.mp (isDFinite_iff_isPRecursive.mp hf)
   let _ : Algebra E K := ι.toAlgebra
   let d₀ := (q (Fin.last r)).natDegree
   have hv_ne : (q (Fin.last r)).coeff d₀ ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hqr
@@ -809,7 +789,7 @@ theorem IsDFinite.exists_pRecursive_of_ringHom {E K : Type*} [Field E] [Field K]
   have hp_coeff : ∀ (i : Fin (r + 1)) (d : ℕ), (p i).coeff d = ψ ((q i).coeff d) := fun i d ↦ by
     simp only [p, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
     by_cases hd : d ∈ (q i).support
-    · rw [Finset.sum_eq_single d (fun _ _ hkd ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hkd)
+    · rw [Finset.sum_eq_single d (fun _ _ hkd ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hkd)
         (fun h ↦ absurd hd h), ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
     · rw [Finset.sum_eq_zero, Polynomial.notMem_support_iff.mp hd, map_zero]
       intro k hk; split_ifs with h
@@ -846,16 +826,9 @@ theorem isDFinite_map_iff {E K : Type*} [Field E] [Field K] (ι : E →+* K) (f 
   constructor
   · intro hf
     obtain ⟨r, p, hpr, hrec⟩ := hf.exists_pRecursive_of_ringHom ι (fun n ↦ coeff_map ι n f)
-    exact isDFinite_iff_pRecursive.mpr ⟨r, p, hpr, fun n ↦ by
-      simpa only [smul_eq_mul] using hrec n⟩
-  · intro hf
-    obtain ⟨r, p, hpr, hrec⟩ := isDFinite_iff_pRecursive.mp hf
-    refine isDFinite_iff_pRecursive.mpr ⟨r, fun i ↦ (p i).map ι,
-      (Polynomial.map_ne_zero_iff ι.injective).mpr hpr, fun n ↦ ?_⟩
-    have h := congrArg ι (hrec n); rw [map_zero, map_sum] at h; rw [← h]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [smul_eq_mul, smul_eq_mul, coeff_map, map_mul, ← map_natCast ι n,
-        ← Polynomial.eval_map_apply]
+    exact isDFinite_iff_isPRecursive.mpr <| TauCeti.isPRecursive_iff.mpr
+      ⟨r, p, hpr, fun n ↦ by simpa only [smul_eq_mul] using hrec n⟩
+  · exact fun hf ↦ hf.map ι ι fun _ ↦ rfl
 
 end Descent
 
@@ -980,7 +953,7 @@ private theorem exists_pow_two_gt_linear (K : ℕ) :
 /-- Negative witness: `superExpSeries = ∑ 2^(n²) Xⁿ` is not D-finite over `ℚ`. -/
 theorem not_isDFinite_superExpSeries : ¬ IsDFinite ℚ superExpSeries := by
   intro hf
-  obtain ⟨r, q, hqr, hrec⟩ := isDFinite_iff_pRecursive.mp hf
+  obtain ⟨r, q, hqr, hrec⟩ := TauCeti.isPRecursive_iff.mp (isDFinite_iff_isPRecursive.mp hf)
   obtain ⟨c, N₀, hc_pos, hlow⟩ := exists_abs_eval_nat_ge hqr
   let D : ℕ := Finset.univ.sup fun i : Fin r ↦ (q i.castSucc).natDegree
   let M : ℚ := ∑ i : Fin r, ∑ j ∈ Finset.range ((q i.castSucc).natDegree + 1),

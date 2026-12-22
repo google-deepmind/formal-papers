@@ -31,6 +31,11 @@ alphabets, built on `WordMorphism` (`PaperLib.Combinatorics.Words.Morphic`).
 * `WordMorphism.expandRight`, `WordMorphism.IsRightFixed`,
   `WordMorphism.IsSubstitution.existsUnique_dumontThomas`:
   right-infinite substitution action and the Dumont–Thomas representation theorem for `n ≥ 1`.
+
+## References
+
+* Sébastien Labbé, Jana Lepšová, *Dumont-Thomas complement numeration systems for $\mathbb{Z}$*,
+  arXiv:2302.14481 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,20 +350,20 @@ variable {α : Type u}
 /-- A finite sequence `(m_i, a_i)_{i = 0, ..., k - 1}` in `List α × α` is admissible with respect
 to `η` if `m_{i-1} a_{i-1}` is a prefix of `η(a_i)` for all `1 ≤ i < k`. -/
 def IsAdmissibleSeq (η : WordMorphism α) {k : ℕ} (seq : Fin k → List α × α) : Prop :=
-  ∀ i : Fin k, ∀ h : i.1 + 1 < k,
-    (seq i).1 ++ [(seq i).2] <+: η.mapLetter (seq ⟨i.1 + 1, h⟩).2
+  ∀ i : Fin k, ∀ h : i.val + 1 < k,
+    (seq i).1 ++ [(seq i).2] <+: η.mapLetter (seq ⟨i.val + 1, h⟩).2
 
 theorem isAdmissibleSeq_def (η : WordMorphism α) {k : ℕ} (seq : Fin k → List α × α) :
     η.IsAdmissibleSeq seq =
-      ∀ i : Fin k, ∀ h : i.1 + 1 < k,
-        (seq i).1 ++ [(seq i).2] <+: η.mapLetter (seq ⟨i.1 + 1, h⟩).2 := by rw [IsAdmissibleSeq]
+      ∀ i : Fin k, ∀ h : i.val + 1 < k,
+        (seq i).1 ++ [(seq i).2] <+: η.mapLetter (seq ⟨i.val + 1, h⟩).2 := by rw [IsAdmissibleSeq]
 
 /-- Characterization of `WordMorphism.IsAdmissibleSeq`. -/
 @[simp, grind =]
 theorem isAdmissibleSeq_iff {η : WordMorphism α} {k : ℕ} {seq : Fin k → List α × α} :
     η.IsAdmissibleSeq seq ↔
-      ∀ i : Fin k, ∀ h : i.1 + 1 < k,
-        (seq i).1 ++ [(seq i).2] <+: η.mapLetter (seq ⟨i.1 + 1, h⟩).2 := Iff.rfl
+      ∀ i : Fin k, ∀ h : i.val + 1 < k,
+        (seq i).1 ++ [(seq i).2] <+: η.mapLetter (seq ⟨i.val + 1, h⟩).2 := Iff.rfl
 
 /-- A sequence `(m_i, a_i)_{i = 0, ..., k - 1}` is `a`-admissible if it is admissible and, when
 `k > 0`, `m_{k-1} a_{k-1}` is a prefix of `η(a)`. -/
@@ -412,15 +417,15 @@ theorem IsLetterAdmissibleSeq.init {η : WordMorphism α} {a : α} {k : ℕ}
 block and an `a_{k₁}`-admissible bottom block. -/
 theorem IsLetterAdmissibleSeq.top_shift {η : WordMorphism α} {a : α} {k₁ k₂ : ℕ}
     {seq : Fin (k₁ + k₂) → List α × α} (h : η.IsLetterAdmissibleSeq a seq) :
-    η.IsLetterAdmissibleSeq a (fun j : Fin k₂ ↦ seq ⟨k₁ + j.1, by omega⟩) := by
+    η.IsLetterAdmissibleSeq a (fun j : Fin k₂ ↦ seq ⟨k₁ + j.val, by omega⟩) := by
   refine ⟨fun j hj ↦ ?_, fun hk ↦ ?_⟩
-  · have hlt : k₁ + j.1 + 1 < k₁ + k₂ := by omega
-    have hstep := h.1 ⟨k₁ + j.1, by omega⟩ hlt
-    have hidx : (⟨k₁ + (j.1 + 1), by omega⟩ : Fin (k₁ + k₂)) =
-        ⟨(⟨k₁ + j.1, by omega⟩ : Fin (k₁ + k₂)).1 + 1, hlt⟩ := by
+  · have hlt : k₁ + j.val + 1 < k₁ + k₂ := by omega
+    have hstep := h.1 ⟨k₁ + j.val, by omega⟩ hlt
+    have hidx : (⟨k₁ + (j.val + 1), by omega⟩ : Fin (k₁ + k₂)) =
+        ⟨(⟨k₁ + j.val, by omega⟩ : Fin (k₁ + k₂)).val + 1, hlt⟩ := by
       ext; simp [Nat.add_assoc]
-    change (seq ⟨k₁ + j.1, by omega⟩).1 ++ [(seq ⟨k₁ + j.1, by omega⟩).2] <+:
-      η.mapLetter (seq ⟨k₁ + (j.1 + 1), by omega⟩).2
+    change (seq ⟨k₁ + j.val, by omega⟩).1 ++ [(seq ⟨k₁ + j.val, by omega⟩).2] <+:
+      η.mapLetter (seq ⟨k₁ + (j.val + 1), by omega⟩).2
     rwa [hidx]
   · have hpos : 0 < k₁ + k₂ := by omega
     have htop := h.2 hpos
@@ -435,9 +440,9 @@ theorem IsLetterAdmissibleSeq.top_shift {η : WordMorphism α} {a : α} {k₁ k�
 is `(seq ⟨k₁, _⟩).2`-admissible. -/
 theorem IsLetterAdmissibleSeq.bot_take {η : WordMorphism α} {a : α} {k₁ k₂ : ℕ}
     (hk₂ : 0 < k₂) {seq : Fin (k₁ + k₂) → List α × α} (h : η.IsLetterAdmissibleSeq a seq) :
-    η.IsLetterAdmissibleSeq (seq ⟨k₁, by omega⟩).2 (fun j : Fin k₁ ↦ seq ⟨j.1, by omega⟩) := by
+    η.IsLetterAdmissibleSeq (seq ⟨k₁, by omega⟩).2 (fun j : Fin k₁ ↦ seq ⟨j.val, by omega⟩) := by
   refine ⟨fun j hj ↦ ?_, fun hk₁ ↦ ?_⟩
-  · exact h.1 ⟨j.1, Nat.lt_of_lt_of_le j.isLt (Nat.le_add_right _ _)⟩
+  · exact h.1 ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.le_add_right _ _)⟩
       (Nat.lt_of_lt_of_le hj (Nat.le_add_right _ _))
   · have hlt : k₁ - 1 + 1 < k₁ + k₂ := by omega
     have hstep := h.1 ⟨k₁ - 1, by omega⟩ hlt
@@ -448,16 +453,16 @@ theorem IsLetterAdmissibleSeq.bot_take {η : WordMorphism α} {a : α} {k₁ k�
 /-- Restricting an admissible sequence to any lower prefix `Fin m` (`m ≤ k`) keeps admissibility. -/
 theorem IsAdmissibleSeq.take_le {η : WordMorphism α} {k m : ℕ} (hm : m ≤ k)
     {seq : Fin k → List α × α} (h : η.IsAdmissibleSeq seq) :
-    η.IsAdmissibleSeq (fun j : Fin m ↦ seq ⟨j.1, j.isLt.trans_le hm⟩) :=
-  fun j hj ↦ by simpa using h ⟨j.1, j.isLt.trans_le hm⟩ (hj.trans_le hm)
+    η.IsAdmissibleSeq (fun j : Fin m ↦ seq ⟨j.val, j.isLt.trans_le hm⟩) :=
+  fun j hj ↦ by simpa using h ⟨j.val, j.isLt.trans_le hm⟩ (hj.trans_le hm)
 
 /-- The concatenated expansion `η^{k-1}(m_{k-1}) ⋯ η^0(m_0)` of an admissible sequence. -/
 def admissibleWord (η : WordMorphism α) {k : ℕ} (seq : Fin k → List α × α) : List α :=
-  (List.finRange k).reverse.flatMap fun j ↦ (η.pow j.1).expand (seq j).1
+  (List.finRange k).reverse.flatMap fun j ↦ (η.pow j.val).expand (seq j).1
 
 theorem admissibleWord_def (η : WordMorphism α) {k : ℕ} (seq : Fin k → List α × α) :
     η.admissibleWord seq =
-      (List.finRange k).reverse.flatMap fun j ↦ (η.pow j.1).expand (seq j).1 := by
+      (List.finRange k).reverse.flatMap fun j ↦ (η.pow j.val).expand (seq j).1 := by
   rw [admissibleWord]
 
 @[simp]
@@ -480,31 +485,31 @@ theorem admissibleWord_one (η : WordMorphism α) (seq : Fin 1 → List α × α
 
 theorem admissibleWord_add (η : WordMorphism α) {k₁ k₂ : ℕ} (seq : Fin (k₁ + k₂) → List α × α) :
     η.admissibleWord seq =
-      (η.pow k₁).expand (η.admissibleWord (fun j : Fin k₂ ↦ seq ⟨k₁ + j.1, by omega⟩)) ++
-        η.admissibleWord (fun j : Fin k₁ ↦ seq ⟨j.1, by omega⟩) := by
+      (η.pow k₁).expand (η.admissibleWord (fun j : Fin k₂ ↦ seq ⟨k₁ + j.val, by omega⟩)) ++
+        η.admissibleWord (fun j : Fin k₁ ↦ seq ⟨j.val, by omega⟩) := by
   induction k₂ with
   | zero => simp
   | succ k₂ ih =>
-    have hsucc := admissibleWord_succ η (fun j : Fin (k₁ + k₂ + 1) ↦ seq ⟨j.1, by omega⟩)
-    have htop := admissibleWord_succ η (fun j : Fin (k₂ + 1) ↦ seq ⟨k₁ + j.1, by omega⟩)
-    have ih' := ih (fun j : Fin (k₁ + k₂) ↦ seq ⟨j.1, by omega⟩)
-    change η.admissibleWord (fun j : Fin (k₁ + k₂ + 1) ↦ seq ⟨j.1, by omega⟩) = _
-    have hidx : (⟨(⟨k₁ + k₂, Nat.lt_succ_self (k₁ + k₂)⟩ : Fin (k₁ + k₂ + 1)).1,
+    have hsucc := admissibleWord_succ η (fun j : Fin (k₁ + k₂ + 1) ↦ seq ⟨j.val, by omega⟩)
+    have htop := admissibleWord_succ η (fun j : Fin (k₂ + 1) ↦ seq ⟨k₁ + j.val, by omega⟩)
+    have ih' := ih (fun j : Fin (k₁ + k₂) ↦ seq ⟨j.val, by omega⟩)
+    change η.admissibleWord (fun j : Fin (k₁ + k₂ + 1) ↦ seq ⟨j.val, by omega⟩) = _
+    have hidx : (⟨(⟨k₁ + k₂, Nat.lt_succ_self (k₁ + k₂)⟩ : Fin (k₁ + k₂ + 1)).val,
         by omega⟩ : Fin (k₁ + (k₂ + 1))) =
-          ⟨k₁ + (⟨k₂, Nat.lt_succ_self k₂⟩ : Fin (k₂ + 1)).1, by omega⟩ := rfl
-    have hcast : (fun i : Fin (k₁ + k₂) ↦ seq ⟨i.castSucc.1, by omega⟩) =
-        fun j : Fin (k₁ + k₂) ↦ seq ⟨j.1, by omega⟩ := rfl
+          ⟨k₁ + (⟨k₂, Nat.lt_succ_self k₂⟩ : Fin (k₂ + 1)).val, by omega⟩ := rfl
+    have hcast : (fun i : Fin (k₁ + k₂) ↦ seq ⟨i.castSucc.val, by omega⟩) =
+        fun j : Fin (k₁ + k₂) ↦ seq ⟨j.val, by omega⟩ := rfl
     have hpow : η.pow (k₁ + k₂) = (η.pow k₁).comp (η.pow k₂) := pow_add η k₁ k₂
     rw [hsucc, htop, expand_append, List.append_assoc, hcast, ih', hidx, hpow, expand_comp]
     rfl
 
 /-- The sum `∑_{j=0}^{k-1} |η^j(m_j)|` of the expanded lengths in `seq`. -/
 def admissibleLengthSum (η : WordMorphism α) {k : ℕ} (seq : Fin k → List α × α) : ℕ :=
-  ∑ j : Fin k, ((η.pow j.1).expand (seq j).1).length
+  ∑ j : Fin k, ((η.pow j.val).expand (seq j).1).length
 
 theorem admissibleLengthSum_def (η : WordMorphism α) {k : ℕ} (seq : Fin k → List α × α) :
     η.admissibleLengthSum seq =
-      ∑ j : Fin k, ((η.pow j.1).expand (seq j).1).length := by
+      ∑ j : Fin k, ((η.pow j.val).expand (seq j).1).length := by
   rw [admissibleLengthSum]
 
 @[simp]
@@ -726,8 +731,8 @@ theorem exists_prefix_decomp_pow (η : WordMorphism α)
     rw [iterWord_eq_mapLetter_pow]
     conv_lhs => rw [show ℓ = (ℓ - 1) + 1 by omega, mapLetter_pow_succ_right]
   have hex : ∃ idx : Fin (η.mapLetter a).length,
-      ((η.pow (ℓ - 1)).expand ((η.mapLetter a).take idx.1)).length ≤ m.length ∧
-        m.length < ((η.pow (ℓ - 1)).expand ((η.mapLetter a).take (idx.1 + 1))).length := by
+      ((η.pow (ℓ - 1)).expand ((η.mapLetter a).take idx.val)).length ≤ m.length ∧
+        m.length < ((η.pow (ℓ - 1)).expand ((η.mapLetter a).take (idx.val + 1))).length := by
     let F : ℕ → ℕ := fun t ↦ ((η.pow (ℓ - 1)).expand ((η.mapLetter a).take t)).length
     have hF0 : F 0 ≤ m.length := by simp [F]
     have hFn : m.length < F (η.mapLetter a).length := by
@@ -1022,24 +1027,24 @@ theorem IsSubstitution.existsUnique_dumontThomas {η : WordMorphism α} (hη : �
           · cases i using Fin.lastCases with
             | last => simp at hi
             | cast j =>
-              by_cases hj : j.1 + 1 < ℓ + 1
+              by_cases hj : j.val + 1 < ℓ + 1
               · have h1 := htail_adm.1 j hj
                 have hcast1 : seq j.castSucc = tail j := by
                   dsimp only [seq]; exact Fin.snoc_castSucc _ _ j
-                have hcast2 : seq ⟨j.castSucc.1 + 1, hi⟩ = tail ⟨j.1 + 1, hj⟩ := by
+                have hcast2 : seq ⟨j.castSucc.val + 1, hi⟩ = tail ⟨j.val + 1, hj⟩ := by
                   dsimp only [seq]
-                  have hmk : (⟨j.castSucc.1 + 1, hi⟩ : Fin (ℓ + 2)) =
-                      (⟨j.1 + 1, hj⟩ : Fin (ℓ + 1)).castSucc := rfl
+                  have hmk : (⟨j.castSucc.val + 1, hi⟩ : Fin (ℓ + 2)) =
+                      (⟨j.val + 1, hj⟩ : Fin (ℓ + 1)).castSucc := rfl
                   rw [hmk, Fin.snoc_castSucc]
                 rwa [hcast1, hcast2]
-              · have hjlast : j.1 = ℓ := by omega
+              · have hjlast : j.val = ℓ := by omega
                 have htop := htail_adm.2 (Nat.succ_pos ℓ)
-                have hidx1 : (⟨j.castSucc.1 + 1, hi⟩ : Fin (ℓ + 2)) = Fin.last (ℓ + 1) := by
+                have hidx1 : (⟨j.castSucc.val + 1, hi⟩ : Fin (ℓ + 2)) = Fin.last (ℓ + 1) := by
                   ext; simp [hjlast]
                 have hidx0 : j = ⟨ℓ, Nat.lt_succ_self ℓ⟩ := by ext; exact hjlast
                 have hcast0 : seq j.castSucc = tail ⟨ℓ, Nat.lt_succ_self ℓ⟩ := by
                   dsimp only [seq]; rw [Fin.snoc_castSucc, hidx0]
-                have hlast' : seq ⟨j.castSucc.1 + 1, hi⟩ = (m', a') := by
+                have hlast' : seq ⟨j.castSucc.val + 1, hi⟩ = (m', a') := by
                   dsimp only [seq]; rw [hidx1, Fin.snoc_last]
                 rw [hcast0, hlast']
                 simpa using htop

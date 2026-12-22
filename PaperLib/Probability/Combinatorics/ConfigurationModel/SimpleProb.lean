@@ -501,7 +501,7 @@ private lemma sum_pairingClass_multi_ge (d : V → ℕ)
         hlR (Nat.cast_nonneg _) hqR
     have hexp2 : Real.exp 2 ≤ 8 := by
       have h1 : Real.exp 1 ≤ 2.8 := Real.exp_one_lt_d9.le.trans (by norm_num)
-      calc Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+      calc Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ (2.8 : ℝ) ^ 2 := pow_le_pow_left₀ (Real.exp_pos _).le h1 2
         _ ≤ 8 := by norm_num
     have hexp_le : Real.exp ((4 * (2 * (l : ℝ) + 10 * (Δ : ℝ) ^ 2) / (L : ℝ)) * (q : ℝ) +

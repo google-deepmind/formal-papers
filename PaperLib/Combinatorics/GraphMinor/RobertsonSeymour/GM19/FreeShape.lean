@@ -391,9 +391,9 @@ theorem exists_class_free (hS : IsSurface S) (hd : χ.IsDisjoint)
   have hQ : IsColouredImage α.symm D.P Q := ColouredPainting.isImage_image _ _ _
   have I : IsColouredImage α Q D.P := hQ.symm
   have hclΔ := closure_compl_eq_compl_discInt hT hK.disc
-  have hrange : range (fun x : connectedComponent y ↦ ψ x.1) = α ⁻¹' ⋂ p ∈ discPairs cap {Δ},
+  have hrange : range (fun x : connectedComponent y ↦ ψ x.val) = α ⁻¹' ⋂ p ∈ discPairs cap {Δ},
       Prod.snd p := by
-    have : range (fun x : connectedComponent y ↦ ψ x.1) = ψ '' connectedComponent y := by
+    have : range (fun x : connectedComponent y ↦ ψ x.val) = ψ '' connectedComponent y := by
       ext z
       simp
     rw [this, hy, iInter_discPairs]
@@ -422,7 +422,7 @@ theorem exists_class_free (hS : IsSurface S) (hd : χ.IsDisjoint)
     refine ⟨fun h ↦ ⟨h.1, _, h.2, α.symm_apply_apply v⟩, ?_⟩
     rintro ⟨h₁, u, hu, rfl⟩
     exact ⟨h₁, by simpa using hu⟩
-  have hr : ∀ v, v ∈ Kc.U → v ∈ range (fun x : connectedComponent y ↦ ψ x.1) := fun v hv ↦ by
+  have hr : ∀ v, v ∈ Kc.U → v ∈ range (fun x : connectedComponent y ↦ ψ x.val) := fun v hv ↦ by
     rw [hrange]
     have hvK : α v ∈ K.U := hαU ▸ mem_image_of_mem _ hv
     rw [mem_preimage, iInter_discPairs]

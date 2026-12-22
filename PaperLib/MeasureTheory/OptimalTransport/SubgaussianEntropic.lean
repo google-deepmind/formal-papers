@@ -24,6 +24,12 @@ uniqueness for subgaussian marginals, and compact-support definiteness of Sinkho
   `exists_isNormalizedSchroedingerPair_subgaussian`, `eq_of_isNormalizedSchroedingerPair`,
   `sinkhornDivergence_quadratic_nonneg_of_compact`,
   `sinkhornDivergence_quadratic_eq_zero_iff_of_compact`.
+
+## References
+
+* Eustasio del Barrio, Alberto Gonzalez-Sanz, Jean-Michel Loubes, Jonathan Niles-Weed, *An
+  improved central limit theorem and fast convergence rates for entropic transportation costs*,
+  arXiv:2204.09105 (2023) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -589,7 +595,7 @@ private lemma sinkhorn_smooth_step {d : ℕ} [NeZero d] {σ : ℝ}
         have hpow_e : (1 + ‖x - y‖) ^ i ≤ Real.exp (i * (1 + R) + i * ‖y‖) := by
           calc (1 + ‖x - y‖) ^ i
             _ ≤ (Real.exp (1 + R + ‖y‖)) ^ i := pow_le_pow_left₀ (by positivity) hexp_1 i
-            _ = Real.exp (i * (1 + R + ‖y‖)) := (Real.exp_nat_mul _ i).symm
+            _ = Real.exp (i * (1 + R + ‖y‖)) := (Real.exp_natCast_mul i _).symm
             _ = Real.exp (i * (1 + R) + i * ‖y‖) := by ring_nf
         have hfac1 : (1 : ℝ) ≤ i.factorial := by exact_mod_cast Nat.factorial_pos i
         exact hpow_e.trans (le_mul_of_one_le_left (Real.exp_nonneg _) hfac1)
@@ -1166,7 +1172,7 @@ private lemma exists_compact_sinkhorn_fourier_lower_bound {d : ℕ} {ε : ℝ≥
   let E := EuclideanSpace ℝ (Fin d)
   have hK_m : MeasurableSet K := hK.isClosed.measurableSet
   let ι : K → E := Subtype.val
-  have hι_emb : MeasurableEmbedding ι := MeasurableEmbedding.subtype_coe hK_m
+  have hι_emb : MeasurableEmbedding ι := MeasurableEmbedding.subtypeVal hK_m
   let P_K : Measure K := P.comap ι
   let Q_K : Measure K := Q.comap ι
   have hP_map : P_K.map ι = P := by
@@ -1184,21 +1190,21 @@ private lemma exists_compact_sinkhorn_fourier_lower_bound {d : ℕ} {ε : ℝ≥
     rwa [Measure.map_apply hι_emb.measurable MeasurableSet.univ, preimage_univ,
       measure_univ (μ := Q)] at hm⟩
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let c_K : K × K → ℝ≥0∞ := fun p ↦ quadraticTransportCost (p.1.1, p.2.1)
+  let c_K : K × K → ℝ≥0∞ := fun p ↦ quadraticTransportCost (p.1.val, p.2.val)
   have hc_K_m : Measurable c_K :=
     measurable_quadraticTransportCost.comp (hι_emb.measurable.prodMap hι_emb.measurable)
   have hc_K_symm : c_K ∘ Prod.swap = c_K := by
-    funext p; exact quadraticTransportCost_swap (p.1.1, p.2.1)
+    funext p; exact quadraticTransportCost_swap (p.1.val, p.2.val)
   obtain ⟨M_K, hM_K⟩ := hK.bddAbove_image continuous_norm.continuousOn
   let B : ℝ≥0 := ⟨2 * max 0 M_K ^ 2, by positivity⟩
   have hc_K_B : ∀ p : K × K, c_K p ≤ B := fun p ↦ by
     dsimp only [c_K, quadraticTransportCost]
     rw [← ENNReal.ofReal_coe_nnreal]
     refine ENNReal.ofReal_le_ofReal ?_
-    have h1 : ‖p.1.1‖ ≤ max 0 M_K := (hM_K ⟨p.1.1, p.1.2, rfl⟩).trans (le_max_right _ _)
-    have h2 : ‖p.2.1‖ ≤ max 0 M_K := (hM_K ⟨p.2.1, p.2.2, rfl⟩).trans (le_max_right _ _)
-    have htri : ‖p.1.1 - p.2.1‖ ≤ 2 * max 0 M_K := by linarith [norm_sub_le p.1.1 p.2.1]
-    have hsq : ‖p.1.1 - p.2.1‖ ^ 2 ≤ (2 * max 0 M_K) ^ 2 :=
+    have h1 : ‖p.1.val‖ ≤ max 0 M_K := (hM_K ⟨p.1.val, p.1.property, rfl⟩).trans (le_max_right _ _)
+    have h2 : ‖p.2.val‖ ≤ max 0 M_K := (hM_K ⟨p.2.val, p.2.property, rfl⟩).trans (le_max_right _ _)
+    have htri : ‖p.1.val - p.2.val‖ ≤ 2 * max 0 M_K := by linarith [norm_sub_le p.1.val p.2.val]
+    have hsq : ‖p.1.val - p.2.val‖ ^ 2 ≤ (2 * max 0 M_K) ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) htri 2
     have hB_eq : (B : ℝ) = (2 * max 0 M_K) ^ 2 / 2 := by change 2 * max 0 M_K ^ 2 = _; ring
     linarith
@@ -1259,7 +1265,7 @@ private lemma exists_compact_sinkhorn_fourier_lower_bound {d : ℕ} {ε : ℝ≥
       ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     dsimp only [smul_eq_mul]
-    have hcf_ne : c_K (x, y) ≠ ∞ := quadraticTransportCost_ne_top (x.1, y.1)
+    have hcf_ne : c_K (x, y) ≠ ∞ := quadraticTransportCost_ne_top (x.val, y.val)
     rw [ENNReal.toReal_ofReal (Real.exp_nonneg _), ENNReal.toReal_ofReal (Real.exp_nonneg _),
       TauCeti.entropicGibbsFactor_of_ne_top hcf_ne]
     dsimp only [c_K, ι]
@@ -1330,7 +1336,7 @@ private lemma exists_compact_sinkhorn_fourier_lower_bound {d : ℕ} {ε : ℝ≥
       ← lintegral_const_mul _ (((hu.div_const _).exp.ennreal_ofReal).mul (by fun_prop))]
     refine lintegral_congr fun y ↦ ?_
     dsimp only [Pi.mul_apply]
-    have hcf_ne : c_K (x, y) ≠ ∞ := quadraticTransportCost_ne_top (x.1, y.1)
+    have hcf_ne : c_K (x, y) ≠ ∞ := quadraticTransportCost_ne_top (x.val, y.val)
     rw [TauCeti.entropicGibbsFactor_of_ne_top hcf_ne]
     dsimp only [c_K, ι]
     rw [quadraticTransportCost_toReal, ← ENNReal.ofReal_mul (Real.exp_nonneg _),

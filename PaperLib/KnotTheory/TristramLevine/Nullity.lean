@@ -4,8 +4,9 @@ public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.KnotTheory.SeifertMatrix.SEquivalence
 public import TauCeti.KnotTheory.TristramLevine.Basic
 
-import PaperLib.KnotTheory.TristramLevine.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.KnotTheory.TristramLevine.Alexander
+import TauCeti.KnotTheory.TristramLevine.Enlargement
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -30,6 +31,11 @@ the Tristram--Levine nullity and reduced (Kauffman--Taylor) link nullity of Seif
   `TauCeti.KnotTheory.tristramLevineNullity_enlargeColumn_of_ne_one`,
   `TauCeti.KnotTheory.IntegralSquareMatrix.SEquivalent.tristramLevineNullity_eq`,
   `TauCeti.KnotTheory.IntegralSquareMatrix.SEquivalent.reducedTristramLevineNullity_eq`.
+
+## References
+
+* Stefano Cipolla, Oliver Stein, Alain Zemkoho, *A single loop method for quadratic minmax
+  optimization*, arXiv:2608.17830 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,7 +63,9 @@ theorem nullity_def (A : Matrix m n K) :
 /-- Rank--nullity for matrices over a field: rank plus nullity equals the number of columns. -/
 @[simp, grind =]
 theorem rank_add_nullity (A : Matrix m n K) : A.rank + A.nullity = Fintype.card n := by
-  simpa [Matrix.rank, nullity] using LinearMap.finrank_range_add_finrank_ker A.mulVecLin
+  have h := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
+  rw [Matrix.finrank_range_mulVecLin, ← nullity_def] at h
+  simpa using h
 
 /-- The nullity of a matrix equals the number of columns minus its rank. -/
 theorem nullity_eq_sub_rank (A : Matrix m n K) : A.nullity = Fintype.card n - A.rank := by
@@ -380,8 +388,12 @@ theorem negInertia_congr [DecidableEq ι] {P : Matrix ι ι 𝕜} (hP : IsUnit P
   refine negInertia_eq_of_rank_eq_of_signature_eq _ hA ?_ (hA.signature_congr hP)
   rw [Matrix.rank_mul_eq_left_of_isUnit_det _ _ hPH, Matrix.rank_mul_eq_right_of_isUnit_det _ _ hP]
 
-private lemma rank_fromBlocks_zero [Fintype κ] (A : Matrix ι ι 𝕜) (B : Matrix κ κ 𝕜) :
+omit [Fintype ι] in
+private lemma rank_fromBlocks_zero [Finite ι] [Finite κ]
+    (A : Matrix ι ι 𝕜) (B : Matrix κ κ 𝕜) :
     (Matrix.fromBlocks A 0 0 B).rank = A.rank + B.rank := by
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite κ
   have hsum := Matrix.rank_add_nullity (Matrix.fromBlocks A 0 0 B)
   have hsumA := A.rank_add_nullity; have hsumB := B.rank_add_nullity
   rw [Matrix.nullity_fromBlocks_zero, Fintype.card_sum] at hsum; omega
@@ -1061,7 +1073,7 @@ theorem tristramLevineNullity_eq {V W : IntegralSquareMatrix} (h : SEquivalent V
     {ω : ℂ} (hω : ω ≠ 1) :
     tristramLevineNullity (V.2.map ((↑) : ℤ → ℝ)) ω =
       tristramLevineNullity (W.2.map ((↑) : ℤ → ℝ)) ω := by
-  apply Relation.EqvGen.eqvGen_le (r' := Setoid.ker fun X : IntegralSquareMatrix ↦
+  apply Relation.eqvGen_le (r' := Setoid.ker fun X : IntegralSquareMatrix ↦
     tristramLevineNullity (X.2.map ((↑) : ℤ → ℝ)) ω) ?_ V W h
   intro X Y hmove; exact (hmove.tristramLevineNullity_eq hω).symm
 
@@ -1094,9 +1106,14 @@ theorem exists_circle_ne_one_tristramLevineNullity_trefoilSeifertMatrix_pos :
     ∃ ω : Circle, ω ≠ 1 ∧
       0 < tristramLevineNullity (trefoilSeifertMatrix.map ((↑) : ℤ → ℝ)) ω := by
   let ω₀ : Circle := Circle.exp (Real.pi / 3)
-  have hre : (ω₀ : ℂ).re = 1 / 2 := Circle.re_exp_pi_div_three
-  have hne : ω₀ ≠ 1 :=
-    Circle.exp_ne_one_of_pos_of_lt_two_pi (by positivity) (by linarith [Real.pi_pos])
+  have hre : (ω₀ : ℂ).re = 1 / 2 := by
+    dsimp only [ω₀]
+    rw [Circle.coe_exp, Complex.exp_ofReal_mul_I_re, Real.cos_pi_div_three]
+  have hne : ω₀ ≠ 1 := by
+    intro h
+    have := congrArg (fun z : Circle ↦ (z : ℂ).re) h
+    rw [hre] at this
+    norm_num at this
   refine ⟨ω₀, hne, ?_⟩
   have hcast : trefoilSeifertMatrix.map ((↑) : ℤ → ℝ) =
       trefoilSeifertMatrix.map (Int.castRingHom ℝ) := rfl

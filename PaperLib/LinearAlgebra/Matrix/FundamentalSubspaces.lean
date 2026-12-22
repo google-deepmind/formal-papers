@@ -76,8 +76,8 @@ private lemma image_lt_castSucc {V : Type*} {m : ℕ} (a : Fin (m + 1) → V) (j
   simp only [Set.mem_image, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨k, hk, rfl⟩
-    have hkm : k.1 < m := Nat.lt_trans hk j.2
-    refine ⟨⟨k.1, hkm⟩, hk, ?_⟩
+    have hkm : k.val < m := Nat.lt_trans hk j.isLt
+    refine ⟨⟨k.val, hkm⟩, hk, ?_⟩
     simp [Fin.init]
   · rintro ⟨k, hk, rfl⟩
     exact ⟨k.castSucc, hk, rfl⟩
@@ -88,9 +88,9 @@ private lemma image_lt_last {V : Type*} {m : ℕ} (a : Fin (m + 1) → V) :
   simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_range]
   constructor
   · rintro ⟨k, hk, rfl⟩
-    exact ⟨⟨k.1, hk⟩, rfl⟩
+    exact ⟨⟨k.val, hk⟩, rfl⟩
   · rintro ⟨k, rfl⟩
-    exact ⟨k.castSucc, k.2, rfl⟩
+    exact ⟨k.castSucc, k.isLt, rfl⟩
 
 /-- A finite family `a : Fin m → V` over a field `K` is linearly independent if and only if each
 `a i` lies outside the `K`-span of the preceding vectors `{a j | j < i}`. -/
@@ -136,10 +136,10 @@ theorem exists_orthonormalBasis_dotProduct
     exact (LinearEquiv.finrank_map_eq e W).symm
   let f : Fin (Module.finrank ℝ V) ≃ Fin (Module.finrank ℝ W) :=
     finCongr hrank.symm
-  let b : Fin (Module.finrank ℝ V) → (n → ℝ) := fun i ↦ e (bW (f i)).1
-  have hb_mem : ∀ i, b i ∈ V := fun i ↦ (bW (f i)).2
-  have hbW_span : Submodule.span ℝ (Set.range fun i ↦ (bW (f i)).1) = W := by
-    have hrange : (Set.range fun i ↦ (bW (f i)).1) =
+  let b : Fin (Module.finrank ℝ V) → (n → ℝ) := fun i ↦ e (bW (f i)).val
+  have hb_mem : ∀ i, b i ∈ V := fun i ↦ (bW (f i)).property
+  have hbW_span : Submodule.span ℝ (Set.range fun i ↦ (bW (f i)).val) = W := by
+    have hrange : (Set.range fun i ↦ (bW (f i)).val) =
         W.subtype '' Set.range fun i ↦ bW.toBasis i := by
       ext x
       simp only [Set.mem_range, Set.mem_image, Submodule.coe_subtype, OrthonormalBasis.coe_toBasis]
@@ -152,7 +152,7 @@ theorem exists_orthonormalBasis_dotProduct
       Submodule.range_subtype]
   have hb_span : Submodule.span ℝ (Set.range b) = V := by
     have hmap : W.map e.toLinearMap = V := Submodule.map_comap_eq_self (by simp [e.range])
-    have hrange : Set.range b = e.toLinearMap '' Set.range fun i ↦ (bW (f i)).1 := by
+    have hrange : Set.range b = e.toLinearMap '' Set.range fun i ↦ (bW (f i)).val := by
       ext x
       simp [b]
     rw [hrange, ← Submodule.map_span, hbW_span, hmap]
@@ -337,13 +337,13 @@ theorem rowSpace_eq_span_rows [Fintype m] (A : Matrix m n R) :
 
 /-- The matrix rank equals the finite dimension of `A.colSpace`. -/
 theorem rank_eq_finrank_colSpace [Fintype n] (A : Matrix m n R) :
-    A.rank = Module.finrank R A.colSpace := by
-  rfl
+    A.rank = Module.finrank R A.colSpace :=
+  (Matrix.finrank_range_mulVecLin A).symm
 
 /-- The finite dimension of `A.colSpace` equals `A.rank`. -/
 theorem finrank_colSpace [Fintype n] (A : Matrix m n R) :
-    Module.finrank R A.colSpace = A.rank := by
-  rfl
+    Module.finrank R A.colSpace = A.rank :=
+  Matrix.finrank_range_mulVecLin A
 
 end FundamentalSubspacesDefs
 
@@ -352,12 +352,12 @@ section FieldRank
 variable {m n K : Type*} [Field K]
 
 /-- Over a field `K`, the matrix rank equals the finite dimension of `A.rowSpace`. -/
-theorem rank_eq_finrank_rowSpace [Fintype m] [Fintype n] (A : Matrix m n K) :
+theorem rank_eq_finrank_rowSpace [Fintype m] [Finite n] (A : Matrix m n K) :
     A.rank = Module.finrank K A.rowSpace := by
   rw [← Matrix.rank_transpose, rank_eq_finrank_colSpace, colSpace_def, rowSpace_def]
 
 /-- Over a field `K`, the finite dimension of `A.rowSpace` equals `A.rank`. -/
-theorem finrank_rowSpace [Fintype m] [Fintype n] (A : Matrix m n K) :
+theorem finrank_rowSpace [Fintype m] [Finite n] (A : Matrix m n K) :
     Module.finrank K A.rowSpace = A.rank :=
   (rank_eq_finrank_rowSpace A).symm
 
@@ -367,10 +367,10 @@ theorem isFullRank_iff_linearIndependent_cols_or_rows
     [Fintype m] [Fintype n] (A : Matrix m n K) :
     A.IsFullRank ↔ LinearIndependent K A.col ∨ LinearIndependent K A.row := by
   have hcol : A.rank = Fintype.card n ↔ LinearIndependent K A.col := by
-    rw [rank_eq_finrank_span_cols, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+    rw [← finrank_span_range_col, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
       eq_comm]
   have hrow : A.rank = Fintype.card m ↔ LinearIndependent K A.row := by
-    rw [rank_eq_finrank_span_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+    rw [← finrank_span_range_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
       eq_comm]
   have hle_m : A.rank ≤ Fintype.card m := rank_le_card_height A
   have hle_n : A.rank ≤ Fintype.card n := rank_le_card_width A
@@ -389,10 +389,11 @@ theorem isFullRank_iff_linearIndependent_cols_or_rows
 
 /-- Over any field `K`, the outer product `Matrix.vecMulVec u v` of nonzero vectors `u : m → K`
 and `v : n → K` has rank `1`. -/
-theorem rank_vecMulVec_eq_one_of_ne_zero [Fintype n]
+theorem rank_vecMulVec_eq_one_of_ne_zero [Finite n]
     {u : m → K} {v : n → K} (hu : u ≠ 0) (hv : v ≠ 0) :
     (vecMulVec u v).rank = 1 := by
   classical
+  have : Fintype n := Fintype.ofFinite n
   obtain ⟨a, ha⟩ := Function.ne_iff.mp hu
   obtain ⟨b, hb⟩ := Function.ne_iff.mp hv
   change u a ≠ 0 at ha
@@ -403,7 +404,7 @@ theorem rank_vecMulVec_eq_one_of_ne_zero [Fintype n]
     simp [Matrix.mulVec, dotProduct, vecMulVec_apply, Pi.single_apply] at hab
     exact hab.elim ha hb
   have hpos : 0 < (vecMulVec u v).rank := by
-    rw [Matrix.rank, Module.finrank_pos_iff]
+    rw [← Matrix.finrank_range_mulVecLin, Module.finrank_pos_iff]
     exact ⟨⟨⟨(vecMulVec u v).mulVecLin (Pi.single b 1), Pi.single b 1, rfl⟩,
       0, fun h ↦ hne (congrArg Subtype.val h)⟩⟩
   have hle : (vecMulVec u v).rank ≤ 1 := Matrix.rank_vecMulVec_le u v
@@ -426,7 +427,7 @@ theorem finrank_nullSpace [Fintype n] (A : Matrix m n K) :
 
 /-- Rank–nullity identity for the left null space:
 `Module.finrank K A.leftNullSpace + A.rank = Fintype.card m`. -/
-theorem finrank_add_rank_leftNullSpace [Fintype m] [Fintype n] (A : Matrix m n K) :
+theorem finrank_add_rank_leftNullSpace [Fintype m] [Finite n] (A : Matrix m n K) :
     Module.finrank K A.leftNullSpace + A.rank = Fintype.card m := by
   have h := LinearMap.finrank_range_add_finrank_ker Aᵀ.mulVecLin
   rw [Module.finrank_fintype_fun_eq_card] at h
@@ -434,7 +435,7 @@ theorem finrank_add_rank_leftNullSpace [Fintype m] [Fintype n] (A : Matrix m n K
   omega
 
 /-- Over a field `K`, `Module.finrank K A.leftNullSpace = Fintype.card m - A.rank`. -/
-theorem finrank_leftNullSpace [Fintype m] [Fintype n] (A : Matrix m n K) :
+theorem finrank_leftNullSpace [Fintype m] [Finite n] (A : Matrix m n K) :
     Module.finrank K A.leftNullSpace = Fintype.card m - A.rank := by
   have h := finrank_add_rank_leftNullSpace A
   omega

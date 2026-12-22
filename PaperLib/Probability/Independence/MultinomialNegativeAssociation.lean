@@ -37,6 +37,11 @@ two-trial binary multinomial witness of strict exponential-moment sub-multiplica
   `ProbabilityTheory.IsNegAssociated.mgf_finsetSum_le_prod_mgf`,
   `ProbabilityTheory.mgf_sum_cast_multinomialMeasure_le_prod`.
 * `ProbabilityTheory.exists_multinomial_mgf_strict_submultiplicative`.
+
+## References
+
+* Maksym Petkus, *MultiTable: A Faster Hash Table at any Physical Load Factor up to and
+  Including One*, arXiv:2609.39233 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,22 +67,23 @@ theorem isNegAssociated_of_pairwise_eq_of_le {Ω ι : Type*} {α : ι → Type*}
     IsNegAssociated X P := by
   rw [isNegAssociated_iff]
   intro A B hAB f g hf hg _ _ hf2 hg2
-  let f₀ : ℝ := f (fun i : A ↦ z i.1)
-  let g₀ : ℝ := g (fun j : B ↦ z j.1)
-  let F : Ω → ℝ := fun ω ↦ f (fun i : A ↦ X i.1 ω) - f₀
-  let G : Ω → ℝ := fun ω ↦ g (fun j : B ↦ X j.1 ω) - g₀
+  let f₀ : ℝ := f (fun i : A ↦ z i.val)
+  let g₀ : ℝ := g (fun j : B ↦ z j.val)
+  let F : Ω → ℝ := fun ω ↦ f (fun i : A ↦ X i.val ω) - f₀
+  let G : Ω → ℝ := fun ω ↦ g (fun j : B ↦ X j.val ω) - g₀
   have hF2 : MemLp F 2 P := hf2.sub (memLp_const f₀)
   have hG2 : MemLp G 2 P := hg2.sub (memLp_const g₀)
-  have hF_nn : 0 ≤ᵐ[P] F := h_ge.mono fun ω hω ↦ sub_nonneg.mpr (hf fun i ↦ hω i.1)
-  have hG_nn : 0 ≤ᵐ[P] G := h_ge.mono fun ω hω ↦ sub_nonneg.mpr (hg fun j ↦ hω j.1)
+  have hF_nn : 0 ≤ᵐ[P] F := h_ge.mono fun ω hω ↦ sub_nonneg.mpr (hf fun i ↦ hω i.val)
+  have hG_nn : 0 ≤ᵐ[P] G := h_ge.mono fun ω hω ↦ sub_nonneg.mpr (hg fun j ↦ hω j.val)
   have hFG_zero : F * G =ᵐ[P] 0 := by
     refine h_disj.mono fun ω hω ↦ ?_
-    by_cases hA : ∀ i : A, X i.1 ω = z i.1
+    by_cases hA : ∀ i : A, X i.val ω = z i.val
     · exact mul_eq_zero_of_left (sub_eq_zero.mpr (congrArg f (funext hA))) (G ω)
     · push Not at hA
       rcases hA with ⟨i, hi⟩
-      have hB : ∀ j : B, X j.1 ω = z j.1 := fun j ↦
-        (hω i.1 j.1 (fun hij ↦ Finset.disjoint_left.mp hAB i.2 (hij ▸ j.2))).resolve_left hi
+      have hB : ∀ j : B, X j.val ω = z j.val := fun j ↦
+        (hω i.val j.val (fun hij ↦ Finset.disjoint_left.mp hAB i.property
+            (hij ▸ j.property))).resolve_left hi
       exact mul_eq_zero_of_right (F ω) (sub_eq_zero.mpr (congrArg g (funext hB)))
   rw [← covariance_sub_const_left (hf2.integrable one_le_two) f₀,
     ← covariance_sub_const_right (hg2.integrable one_le_two) g₀, covariance_eq_sub hF2 hG2]
@@ -142,25 +148,25 @@ private lemma isNegAssociated_piSingle_finset_of_iIndepFun {Ω J ι : Type*}
     [MeasurableSpace Ω] [DecidableEq ι] [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
     {P : Measure Ω} [IsProbabilityMeasure P] {Z : J → Ω → ι}
     (hind : iIndepFun Z P) (hZ_meas : ∀ j, AEMeasurable (Z j) P) (s : Finset J) :
-    IsNegAssociated (fun (q : ↥s × ι) ω ↦ (Pi.single (Z q.1.1 ω) 1 : ι → ℕ) q.2) P := by
+    IsNegAssociated (fun (q : ↥s × ι) ω ↦ (Pi.single (Z q.1.val ω) 1 : ι → ℕ) q.2) P := by
   classical
   induction s using Finset.induction_on with
   | empty =>
-    have : IsEmpty (↥(∅ : Finset J) × ι) := ⟨fun q ↦ Finset.notMem_empty q.1.1 q.1.2⟩
+    have : IsEmpty (↥(∅ : Finset J) × ι) := ⟨fun q ↦ Finset.notMem_empty q.1.val q.1.property⟩
     exact isNegAssociated_of_subsingleton _
   | @insert a t hat ih =>
     let Xa : ι → Ω → ℕ := fun i ω ↦ (Pi.single (Z a ω) 1 : ι → ℕ) i
-    let Yt : (↥t × ι) → Ω → ℕ := fun q ω ↦ (Pi.single (Z q.1.1 ω) 1 : ι → ℕ) q.2
+    let Yt : (↥t × ι) → Ω → ℕ := fun q ω ↦ (Pi.single (Z q.1.val ω) 1 : ι → ℕ) q.2
     have hXa_NA : IsNegAssociated Xa P := isNegAssociated_piSingle_nat (Z a)
     have hXa_meas : ∀ i, AEMeasurable (Xa i) P := fun i ↦
       (Measurable.of_discrete (f := fun z : ι ↦ (Pi.single z 1 : ι → ℕ) i)).comp_aemeasurable
         (hZ_meas a)
     have hYt_meas : ∀ q : ↥t × ι, AEMeasurable (Yt q) P := fun q ↦
       (Measurable.of_discrete (f := fun z : ι ↦ (Pi.single z 1 : ι → ℕ) q.2)).comp_aemeasurable
-        (hZ_meas q.1.1)
+        (hZ_meas q.1.val)
     let pta : ({a} : Finset J) := ⟨a, Finset.mem_singleton_self a⟩
-    have h_ind_raw : IndepFun (fun ω (u : ({a} : Finset J)) ↦ Z u.1 ω)
-        (fun ω (v : t) ↦ Z v.1 ω) P :=
+    have h_ind_raw : IndepFun (fun ω (u : ({a} : Finset J)) ↦ Z u.val ω)
+        (fun ω (v : t) ↦ Z v.val ω) P :=
       hind.indepFun_finset₀ {a} t (Finset.disjoint_singleton_left.mpr hat) hZ_meas
     have h_ind : IndepFun (fun ω i ↦ Xa i ω) (fun ω q ↦ Yt q ω) P :=
       h_ind_raw.comp
@@ -176,8 +182,8 @@ private lemma isNegAssociated_piSingle_finset_of_iIndepFun {Ω J ι : Type*}
     have h_sum := h_sum_raw.comp_monotone_coord (γ := fun _ ↦ ℕ) φ
       (by rintro (_ | _) _ _ h <;> exact h) (by rintro (_ | _) <;> exact measurable_id)
     let emb : (↥(insert a t) × ι) → ι ⊕ (↥t × ι) := fun q ↦
-      if hja : q.1.1 = a then Sum.inl q.2
-      else Sum.inr (⟨q.1.1, Finset.mem_of_mem_insert_of_ne q.1.2 hja⟩, q.2)
+      if hja : q.1.val = a then Sum.inl q.2
+      else Sum.inr (⟨q.1.val, Finset.mem_of_mem_insert_of_ne q.1.property hja⟩, q.2)
     have hemb : Injective emb := by
       rintro ⟨⟨j₁, hj₁⟩, i₁⟩ ⟨⟨j₂, hj₂⟩, i₂⟩ h; dsimp [emb] at h
       split_ifs at h with h₁ h₂
@@ -207,7 +213,7 @@ theorem isNegAssociated_multinomialMeasure {ι : Type*} [Fintype ι] (n : ℕ)
     fun j ↦ (measurable_pi_apply j).aemeasurable
   have h_ind_table : IsNegAssociated
       (fun (q : ↥(Finset.univ : Finset (Fin n)) × ι) (ω : Fin n → ι) ↦
-        (Pi.single (ω q.1.1) 1 : ι → ℕ) q.2) Pn :=
+        (Pi.single (ω q.1.val) 1 : ι → ℕ) q.2) Pn :=
     isNegAssociated_piSingle_finset_of_iIndepFun hind hmeas_eval Finset.univ
   let S : ι → Finset (↥(Finset.univ : Finset (Fin n)) × ι) := fun i ↦
     Finset.univ.map
@@ -224,7 +230,7 @@ theorem isNegAssociated_multinomialMeasure {ι : Type*} [Fintype ι] (n : ℕ)
       (fun _ ↦ Finset.measurable_sum Finset.univ fun q _ ↦ measurable_pi_apply q)).congr
       fun i ↦ Eventually.of_forall fun ω ↦ ?_
     dsimp only
-    rw [Finset.sum_coe_sort (S i) (fun q ↦ (Pi.single (ω q.1.1) 1 : ι → ℕ) q.2), Finset.sum_map]
+    rw [Finset.sum_coe_sort (S i) (fun q ↦ (Pi.single (ω q.1.val) 1 : ι → ℕ) q.2), Finset.sum_map]
     refine (Finset.sum_congr rfl fun _ _ ↦ rfl).trans <|
       (Finset.sum_apply i Finset.univ (fun j : Fin n ↦ (Pi.single (ω j) 1 : ι → ℕ))).symm.trans
         (congr_fun (Finset.univ.sum_pi_single_one_eq_card_filter (fun j : Fin n ↦ ω j)) i)
@@ -242,7 +248,7 @@ theorem isNegAssociated_multinomialMeasure {ι : Type*} [Fintype ι] (n : ℕ)
     simpa [Pn, Count] using map_card_filter_pi_categoricalMeasure (J := Fin n) p
   refine h_agg.of_map_eq (fun i ↦ (hCount_coord_meas i).aemeasurable)
     (fun i ↦ (measurable_pi_apply i).aemeasurable) fun T ↦ ?_
-  rw [← hlaw, Measure.map_map (measurable_pi_iff.mpr fun t : T ↦ measurable_pi_apply t.1)
+  rw [← hlaw, Measure.map_map (measurable_pi_iff.mpr fun t : T ↦ measurable_pi_apply t.val)
     (measurable_pi_iff.mpr hCount_coord_meas)]
   rfl
 
@@ -263,8 +269,8 @@ theorem HasLaw.isNegAssociated_multinomialMeasure {Ω ι : Type*} [MeasurableSpa
   refine (ProbabilityTheory.isNegAssociated_multinomialMeasure n p).of_map_eq
     (fun i ↦ (measurable_pi_apply i).aemeasurable)
     (fun i ↦ (measurable_pi_apply i).comp_aemeasurable hX.aemeasurable) fun S ↦ ?_
-  have hproj : Measurable (fun (k : ι → ℕ) (u : S) ↦ k u.1) :=
-    measurable_pi_iff.mpr fun u ↦ measurable_pi_apply u.1
+  have hproj : Measurable (fun (k : ι → ℕ) (u : S) ↦ k u.val) :=
+    measurable_pi_iff.mpr fun u ↦ measurable_pi_apply u.val
   rw [← hX.map_eq, hproj.aemeasurable.map_map_of_aemeasurable hX.aemeasurable]
   rfl
 
@@ -301,34 +307,34 @@ theorem IsNegAssociated.integral_prod_monotone_le_prod {Ω ι : Type*} {α : ι 
     have ha : a ∈ insert a t := Finset.mem_insert_self a t
     have ht : ∀ i ∈ t, i ∈ insert a t := fun _ hi ↦ Finset.mem_insert_of_mem hi
     let pt : ({a} : Finset ι) := ⟨a, Finset.mem_singleton_self a⟩
-    let fa : ((u : ({a} : Finset ι)) → α u.1) → ℝ := fun x ↦ f a (x pt)
-    let gt : ((v : t) → α v.1) → ℝ := fun y ↦ ∏ v : t, f v.1 (y v)
+    let fa : ((u : ({a} : Finset ι)) → α u.val) → ℝ := fun x ↦ f a (x pt)
+    let gt : ((v : t) → α v.val) → ℝ := fun y ↦ ∏ v : t, f v.val (y v)
     have hfa_meas : Measurable fa := (hf_meas a ha).comp (measurable_pi_apply pt)
     have hgt_meas : Measurable gt := Finset.measurable_prod Finset.univ fun v _ ↦
-      (hf_meas v.1 (ht v.1 v.2)).comp (measurable_pi_apply v)
-    have hfa2 : MemLp (fun ω ↦ fa (fun u ↦ X u.1 ω)) 2 P :=
+      (hf_meas v.val (ht v.val v.property)).comp (measurable_pi_apply v)
+    have hfa2 : MemLp (fun ω ↦ fa (fun u ↦ X u.val ω)) 2 P :=
       MemLp.of_bound ((hf_meas a ha).comp_aemeasurable (hX_meas a ha)).aestronglyMeasurable
         (M a) <| Eventually.of_forall fun ω ↦ by
           dsimp [fa, pt]
           rw [abs_of_nonneg (hf_nonneg a ha (X a ω))]
           exact hf_bdd a ha (X a ω)
-    have hgt2 : MemLp (fun ω ↦ gt (fun v ↦ X v.1 ω)) 2 P :=
+    have hgt2 : MemLp (fun ω ↦ gt (fun v ↦ X v.val ω)) 2 P :=
       MemLp.of_bound (hgt_meas.comp_aemeasurable
-        (aemeasurable_pi_iff.mpr fun v ↦ hX_meas v.1 (ht v.1 v.2))).aestronglyMeasurable
-        (∏ v : t, M v.1) <| Eventually.of_forall fun ω ↦ by
-          have hnn : 0 ≤ gt (fun v ↦ X v.1 ω) :=
-            Finset.prod_nonneg fun v _ ↦ hf_nonneg v.1 (ht v.1 v.2) (X v.1 ω)
+        (aemeasurable_pi_iff.mpr fun v ↦ hX_meas v.val (ht v.val v.property))).aestronglyMeasurable
+        (∏ v : t, M v.val) <| Eventually.of_forall fun ω ↦ by
+          have hnn : 0 ≤ gt (fun v ↦ X v.val ω) :=
+            Finset.prod_nonneg fun v _ ↦ hf_nonneg v.val (ht v.val v.property) (X v.val ω)
           rw [Real.norm_eq_abs, abs_of_nonneg hnn]
-          exact Finset.prod_le_prod₀ (fun v _ ↦ hf_nonneg v.1 (ht v.1 v.2) (X v.1 ω))
-            (fun v _ ↦ hf_bdd v.1 (ht v.1 v.2) (X v.1 ω))
+          exact Finset.prod_le_prod₀ (fun v _ ↦ hf_nonneg v.val (ht v.val v.property) (X v.val ω))
+            (fun v _ ↦ hf_bdd v.val (ht v.val v.property) (X v.val ω))
     have hcov := hX.covariance_comp_disjoint_nonpos (Finset.disjoint_singleton_left.mpr hat)
       (fun _ _ hxy ↦ hf_mono a ha (hxy pt))
       (fun x _ hxy ↦ Finset.prod_le_prod₀
-        (fun v _ ↦ hf_nonneg v.1 (ht v.1 v.2) (x v))
-        (fun v _ ↦ hf_mono v.1 (ht v.1 v.2) (hxy v)))
+        (fun v _ ↦ hf_nonneg v.val (ht v.val v.property) (x v))
+        (fun v _ ↦ hf_mono v.val (ht v.val v.property) (hxy v)))
       hfa_meas hgt_meas hfa2 hgt2
     rw [covariance_eq_sub hfa2 hgt2] at hcov
-    have hgt_eq (ω : Ω) : gt (fun v ↦ X v.1 ω) = ∏ i ∈ t, f i (X i ω) :=
+    have hgt_eq (ω : Ω) : gt (fun v ↦ X v.val ω) = ∏ i ∈ t, f i (X i ω) :=
       Finset.prod_attach t (fun i ↦ f i (X i ω))
     simp only [fa, pt, Pi.mul_apply, hgt_eq] at hcov
     simp_rw [Finset.prod_insert hat]

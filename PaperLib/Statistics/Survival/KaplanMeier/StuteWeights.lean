@@ -34,6 +34,11 @@ analysis of the Kaplan–Meier estimator.
   $\gamma_m(t; \mathbf{x})$ and $\gamma_m(a, t; \mathbf{x})$, together with nonnegativity,
   upper bound `m + 1`, measurability, `atBot` convergence, and the recursive jump decomposition
   (`kaplanMeierPrefixWeight_succ_eq`, `kaplanMeierJump_finCons_of_injective`).
+
+## References
+
+* Taiki Miyagawa, Akinori F. Ebihara, *Accurate Evaluation of Quickest Changepoint Detectors via
+  Non-parametric Survival Analysis*, arXiv:2605.18798 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ theorem prod_measure_diag_eq_zero {μX μY : Measure ℝ} [IsProbabilityMeasure 
   rw [← lintegral_add_compl _ hA_cnt.measurableSet]
   have h1 : ∫⁻ y in A, μX ((fun x : ℝ ↦ (x, y)) ⁻¹' {p : ℝ × ℝ | p.1 = p.2}) ∂μY = 0 := by
     rw [lintegral_countable _ hA_cnt, tsum_eq_zero_iff]
-    intro y; simp [(hdisj y.1).resolve_left y.2]
+    intro y; simp [(hdisj y.val).resolve_left y.property]
   have h2 : ∫⁻ y in Aᶜ, μX ((fun x : ℝ ↦ (x, y)) ⁻¹' {p : ℝ × ℝ | p.1 = p.2}) ∂μY = 0 := by
     rw [lintegral_eq_zero_iff (measurable_measure_prodMk_right hdiag)]
     refine (ae_restrict_mem hA_cnt.measurableSet.compl).mono fun y hy ↦ ?_
@@ -100,7 +105,7 @@ theorem ae_pi_pairwise_ne_map {α β : Type*} [MeasurableSpace α] (ν : Measure
     fun i j hij ↦ (TauCeti.measurePreserving_eval_pair (μ := fun _ : Fin n ↦ ν)
       hij).quasiMeasurePreserving.ae h1
   filter_upwards [ae_all_iff.mpr fun p : {p : Fin n × Fin n // p.1 ≠ p.2} ↦
-    hp p.1.1 p.1.2 p.2] with z hz i j hij
+    hp p.val.1 p.val.2 p.property] with z hz i j hij
   by_contra hne; exact hz ⟨(i, j), hne⟩ hij
 
 /-- Almost-sure distinctness of observed minimum times `min (z k).1 (z k).2` across `n` i.i.d.

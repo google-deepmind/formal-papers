@@ -178,14 +178,14 @@ private lemma bulkIntegrand_saddle_factor {N k : ℕ} (hk : k ≤ N) {θ s : ℝ
     simp only [z]; linear_combination (Complex.I * (s : ℂ)) * hmul
   have hpow_eq : (1 + z) ^ (N - k) = (1 + z)⁻¹ ^ k * Complex.exp (((N : ℝ) : ℂ) *
       Complex.log (1 + z)) := by
-    rw [Complex.ofReal_natCast, Complex.exp_nat_mul, Complex.exp_log h1z_ne]
+    rw [Complex.ofReal_natCast, Complex.exp_natCast_mul, Complex.exp_log h1z_ne]
     have hNsplit : (1 + z) ^ N = (1 + z) ^ k * (1 + z) ^ (N - k) := by
       rw [← pow_add, Nat.add_sub_of_le hk]
     rw [hNsplit, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ h1z_ne, one_pow, one_mul]
   have hphase : Complex.exp (-(Complex.I * (θ : ℂ))) ^ (N - k) *
       Complex.exp (((N : ℝ) : ℂ) *
         (Complex.I * ((Real.cos θ : ℝ) : ℂ) * ((Real.sin θ : ℝ) : ℂ))) = P := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     simp only [P]; congr 1
     push_cast; rw [Complex.sin_two_mul]; ring
   have hquad_id : -z ^ 2 / 2 - (s : ℂ) ^ 2 / 2 = -b * (s : ℂ) ^ 2 := by

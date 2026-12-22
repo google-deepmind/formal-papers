@@ -46,6 +46,11 @@ This module establishes the finite combinatorial core underlying edge bounds for
 - `Finset.card_le_of_setMatchingNum_le_heavy_light`, `Finset.choose_add_mul_choose_pred_le`,
   `Finset.card_le_saturatedClique_combinatorial_bound`.
 - `Finset.exists_nontrivial_cliqueSaturationDefect_witness`.
+
+## References
+
+* Mingyang Guo, Hongliang Lu, *A stability result for almost perfect matchings*,
+  arXiv:2404.09720 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -466,7 +471,7 @@ theorem exists_isSetVertexCover_cliqueLinkFamily {α : Type*} [Fintype α] [Deci
   obtain ⟨hM₁₀_match, hM₁₀_card⟩ :=
     isSetMatching_union_of_cross_disjoint hM₁_match hM₀_match hM₁_ne hcross10
   have hxnotA : x ∉ A := fun hxA ↦ hxK (hAK hxA)
-  have hxA_ne : insert x A ≠ ∅ := insert_ne_empty x A
+  have hxA_ne : insert x A ≠ ∅ := (insert_nonempty x A).ne_empty
   have hdisj_xA : ∀ G ∈ M₁ ∪ M₀, Disjoint (insert x A) G := by
     intro G hG
     rcases mem_union.mp hG with hG1 | hG0

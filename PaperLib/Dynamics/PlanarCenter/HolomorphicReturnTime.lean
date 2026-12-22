@@ -35,6 +35,11 @@ its starting point at minimal period.
   `Dynamics.rotPlanarVec_add`, `Dynamics.rotPlanarVec_sq_sum`, `Dynamics.rotPlanarVec_eq_smul_iff`,
   `Dynamics.polar_first_return_eq_one`: polar radius/angle trap forcing $T_{\min} = t_*$ and
   $\rho(t_*) = 1$ at the first return $\theta(t_*) = -2\pi$.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1039,45 +1044,48 @@ private lemma polar_first_return_self_intersection_imp_false {X : ℝ × ℝ →
     (hτ_uniq 0 _ 0 ⟨le_rfl, ht_star.1.le⟩ hθ0).symm
   have hτ2pi : τ (-2 * Real.pi) ⟨le_rfl, by linarith [Real.pi_pos]⟩ = t_star :=
     (hτ_uniq (-2 * Real.pi) _ t_star ⟨ht_star.1.le, le_rfl⟩ hθ_star).symm
-  have hτ_cont : Continuous (fun a : Icc (-2 * Real.pi) 0 ↦ τ a.1 a.2) := by
+  have hτ_cont : Continuous (fun a : Icc (-2 * Real.pi) 0 ↦ τ a.val a.property) := by
     let f_bij : Icc 0 t_star → Icc (-2 * Real.pi) 0 := fun s ↦
-      ⟨θ s.1, ⟨by
-          rcases eq_or_lt_of_le s.2.2 with heq | hlt
+      ⟨θ s.val, ⟨by
+          rcases eq_or_lt_of_le s.property.2 with heq | hlt
           · exact le_of_eq (hθ_star.symm.trans (congrArg θ heq.symm))
           · calc -2 * Real.pi = θ t_star := hθ_star.symm
-              _ ≤ θ s.1 := (hθ_anti ⟨s.2.1, s.2.2.trans ht_star.2.le⟩ ht_star_Icc hlt).le,
+              _ ≤ θ s.val :=
+                (hθ_anti ⟨s.property.1, s.property.2.trans ht_star.2.le⟩ ht_star_Icc hlt).le,
         by
-          rcases eq_or_lt_of_le s.2.1 with heq | hlt
+          rcases eq_or_lt_of_le s.property.1 with heq | hlt
           · exact le_of_eq ((congrArg θ heq.symm).trans hθ0)
-          · calc θ s.1 ≤ θ 0 := (hθ_anti ⟨le_rfl, (ht_star.1.trans ht_star.2).le⟩
-                ⟨s.2.1, s.2.2.trans ht_star.2.le⟩ hlt).le
+          · calc θ s.val ≤ θ 0 := (hθ_anti ⟨le_rfl, (ht_star.1.trans ht_star.2).le⟩
+                ⟨s.property.1, s.property.2.trans ht_star.2.le⟩ hlt).le
               _ = 0 := hθ0⟩⟩
     have hf_cont : Continuous f_bij :=
       continuous_induced_rng.mpr
-        (hθ_cont.comp_continuous continuous_subtype_val fun s ↦
-          ⟨s.2.1, s.2.2.trans ht_star.2.le⟩)
+        (hθ_cont.comp_continuous continuous_subtypeVal fun s ↦
+          ⟨s.property.1, s.property.2.trans ht_star.2.le⟩)
     have hf_inj : Function.Injective f_bij := fun s₁ s₂ h ↦ Subtype.ext <| by
-      have hval : θ s₁.1 = θ s₂.1 := congrArg Subtype.val h
-      rcases lt_trichotomy s₁.1 s₂.1 with h12 | h12 | h21
-      · exact False.elim ((hθ_anti ⟨s₁.2.1, s₁.2.2.trans ht_star.2.le⟩
-          ⟨s₂.2.1, s₂.2.2.trans ht_star.2.le⟩ h12).ne hval.symm)
+      have hval : θ s₁.val = θ s₂.val := congrArg Subtype.val h
+      rcases lt_trichotomy s₁.val s₂.val with h12 | h12 | h21
+      · exact False.elim ((hθ_anti ⟨s₁.property.1, s₁.property.2.trans ht_star.2.le⟩
+          ⟨s₂.property.1, s₂.property.2.trans ht_star.2.le⟩ h12).ne hval.symm)
       · exact h12
-      · exact False.elim ((hθ_anti ⟨s₂.2.1, s₂.2.2.trans ht_star.2.le⟩
-          ⟨s₁.2.1, s₁.2.2.trans ht_star.2.le⟩ h21).ne hval)
+      · exact False.elim ((hθ_anti ⟨s₂.property.1, s₂.property.2.trans ht_star.2.le⟩
+          ⟨s₁.property.1, s₁.property.2.trans ht_star.2.le⟩ h21).ne hval)
     have hf_surj : Function.Surjective f_bij := fun a ↦
-      ⟨⟨τ a.1 a.2, hτ_mem a.1 a.2⟩, Subtype.ext (hτ_eq a.1 a.2)⟩
+      ⟨⟨τ a.val a.property, hτ_mem a.val a.property⟩, Subtype.ext (hτ_eq a.val a.property)⟩
     let e_homeo : Icc 0 t_star ≃ₜ Icc (-2 * Real.pi) 0 :=
       hf_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f_bij ⟨hf_inj, hf_surj⟩)
-    have hsymm_eq : (fun a : Icc (-2 * Real.pi) 0 ↦ τ a.1 a.2) = fun a ↦ (e_homeo.symm a).1 := by
+    have hsymm_eq :
+        (fun a : Icc (-2 * Real.pi) 0 ↦ τ a.val a.property) = fun a ↦ (e_homeo.symm a).val := by
       ext a
-      have happ : θ (e_homeo.symm a).1 = a.1 := congrArg Subtype.val (e_homeo.apply_symm_apply a)
-      exact (hτ_uniq a.1 a.2 (e_homeo.symm a).1 (e_homeo.symm a).2 happ).symm
+      have happ : θ (e_homeo.symm a).val = a.val :=
+        congrArg Subtype.val (e_homeo.apply_symm_apply a)
+      exact (hτ_uniq a.val a.property (e_homeo.symm a).val (e_homeo.symm a).property happ).symm
     rw [hsymm_eq]
-    exact continuous_subtype_val.comp e_homeo.symm.continuous
-  let R : Icc (-2 * Real.pi) 0 → ℝ := fun a ↦ ρ (τ a.1 a.2)
+    exact continuous_subtypeVal.comp e_homeo.symm.continuous
+  let R : Icc (-2 * Real.pi) 0 → ℝ := fun a ↦ ρ (τ a.val a.property)
   have hR_cont : Continuous R :=
     (hρ_cont.comp_continuous hτ_cont fun a ↦
-      ⟨(hτ_mem a.1 a.2).1, (hτ_mem a.1 a.2).2.trans ht_star.2.le⟩)
+      ⟨(hτ_mem a.val a.property).1, (hτ_mem a.val a.property).2.trans ht_star.2.le⟩)
   have hR0 : R ⟨0, ⟨by linarith [Real.pi_pos], le_rfl⟩⟩ = 1 := by dsimp [R]; rw [hτ0, hρ0]
   have hR2pi : R ⟨-2 * Real.pi, ⟨le_rfl, by linarith [Real.pi_pos]⟩⟩ = ρ t_star := by
     dsimp [R]; rw [hτ2pi]

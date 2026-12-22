@@ -61,6 +61,12 @@ bounds for discrete-time nonlinear control systems:
 - `Dynamics.exists_fin2_ltvPerturbed_tracking_witness`,
   `Dynamics.exists_nonlinearTracking_ballInvariance_witness`,
   `Dynamics.exists_cubic_local_lipschitz_exit_counterexample`.
+
+## References
+
+* Jihoon Hong, Alice Chan, Qiyue Dai, Julian Skifstad, Glen Chou, *Activation Steering of Video
+  Generation Models via Reduced-Order Linear Optimal Control*, arXiv:2606.04775 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

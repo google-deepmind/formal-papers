@@ -102,7 +102,7 @@ private lemma pvcNonemptyFinGraph_def (Φ : ThreeSATInstance) :
 
 private lemma pvcTotalBudget_def (Φ : ThreeSATInstance) :
     pvcTotalBudget Φ =
-      ∑ r : Fin (pvcRows Φ), ∑ c : Fin (pvcCols Φ), pvcTileBudget (pvcTileKind Φ r.1 c.1) := rfl
+      ∑ r : Fin (pvcRows Φ), ∑ c : Fin (pvcCols Φ), pvcTileBudget (pvcTileKind Φ r.val c.val) := rfl
 
 private lemma pvcNonemptyTarget_def (Φ : ThreeSATInstance) :
     pvcNonemptyTarget Φ = pvcRows Φ * pvcCols Φ * 66 - pvcTotalBudget Φ := rfl
@@ -122,10 +122,10 @@ private lemma pvcTotalBudget_bounds (Φ : ThreeSATInstance) :
     25 * (pvcRows Φ * pvcCols Φ) ≤ pvcTotalBudget Φ ∧
       pvcTotalBudget Φ ≤ 26 * (pvcRows Φ * pvcCols Φ) := by
   have hlo : ∀ (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)),
-      25 ≤ pvcTileBudget (pvcTileKind Φ r.1 c.1) := fun r c ↦ by
+      25 ≤ pvcTileBudget (pvcTileKind Φ r.val c.val) := fun r c ↦ by
     rw [pvcTileBudget_def]; split_ifs <;> omega
   have hhi : ∀ (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)),
-      pvcTileBudget (pvcTileKind Φ r.1 c.1) ≤ 26 := fun r c ↦ by
+      pvcTileBudget (pvcTileKind Φ r.val c.val) ≤ 26 := fun r c ↦ by
     rw [pvcTileBudget_def]; split_ifs <;> omega
   constructor
   · calc 25 * (pvcRows Φ * pvcCols Φ)
@@ -142,12 +142,12 @@ private lemma pvcTotalBudget_bounds (Φ : ThreeSATInstance) :
 private def localIndepSet (Φ : ThreeSATInstance)
     (S : Finset (Fin (pvcRows Φ * pvcCols Φ * 66)))
     (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)) : Finset (Fin 66) :=
-  Finset.univ.filter fun s ↦ pvcVid Φ r.2 c.2 s ∈ S
+  Finset.univ.filter fun s ↦ pvcVid Φ r.isLt c.isLt s ∈ S
 
 private lemma mem_localIndepSet_iff {Φ : ThreeSATInstance}
     {S : Finset (Fin (pvcRows Φ * pvcCols Φ * 66))}
     {r : Fin (pvcRows Φ)} {c : Fin (pvcCols Φ)} {s : Fin 66} :
-    s ∈ localIndepSet Φ S r c ↔ pvcVid Φ r.2 c.2 s ∈ S := by
+    s ∈ localIndepSet Φ S r c ↔ pvcVid Φ r.isLt c.isLt s ∈ S := by
   simp [localIndepSet]
 
 private lemma card_eq_sum_localIndepSet (Φ : ThreeSATInstance)
@@ -159,7 +159,7 @@ private lemma card_eq_sum_localIndepSet (Φ : ThreeSATInstance)
       sig.card := by
     rw [Finset.card_sigma, ← Fintype.sum_prod_type']
   rw [hsum]; symm
-  refine Finset.card_bij (fun p _ ↦ pvcVid Φ p.1.1.2 p.1.2.2 p.2) ?_ ?_ ?_
+  refine Finset.card_bij (fun p _ ↦ pvcVid Φ p.1.1.isLt p.1.2.isLt p.2) ?_ ?_ ?_
   · intro p hp
     simp only [sig, Finset.mem_sigma, Finset.mem_univ, true_and, mem_localIndepSet_iff] at hp
     exact hp
@@ -176,21 +176,21 @@ private lemma isIndepSet_localIndepSet {Φ : ThreeSATInstance}
     {S : Finset (Fin (pvcRows Φ * pvcCols Φ * 66))}
     (hS : (pvcNonemptyGraph Φ).IsIndepSet (S : Set _))
     (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)) :
-    (pvcTileGraph (pvcTileKind Φ r.1 c.1)).IsIndepSet
+    (pvcTileGraph (pvcTileKind Φ r.val c.val)).IsIndepSet
       (localIndepSet Φ S r c : Set (Fin 66)) := by
   intro s₁ hs₁ s₂ hs₂ hne hadj
   simp only [Finset.mem_coe, mem_localIndepSet_iff] at hs₁ hs₂
-  have hne_v : pvcVid Φ r.2 c.2 s₁ ≠ pvcVid Φ r.2 c.2 s₂ :=
+  have hne_v : pvcVid Φ r.isLt c.isLt s₁ ≠ pvcVid Φ r.isLt c.isLt s₂ :=
     fun h ↦ hne (pvcVid_inj h).2.2
-  exact hS hs₁ hs₂ hne_v ((pvcAdj_same_cell_iff r.2 c.2 s₁ s₂).mpr (Or.inl hadj))
+  exact hS hs₁ hs₂ hne_v ((pvcAdj_same_cell_iff r.isLt c.isLt s₁ s₂).mpr (Or.inl hadj))
 
 private lemma tight_all_of_budget_le {Φ : ThreeSATInstance}
     {S : Finset (Fin (pvcRows Φ * pvcCols Φ * 66))}
     (hS : (pvcNonemptyGraph Φ).IsIndepSet (S : Set _)) (hbud : pvcTotalBudget Φ ≤ S.card)
     (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)) :
-    pvcTightPortSound (pvcTileKind Φ r.1 c.1) (localIndepSet Φ S r c) := by
+    pvcTightPortSound (pvcTileKind Φ r.val c.val) (localIndepSet Φ S r c) := by
   have hle : ∀ (r' : Fin (pvcRows Φ)) (c' : Fin (pvcCols Φ)),
-      (localIndepSet Φ S r' c').card ≤ pvcTileBudget (pvcTileKind Φ r'.1 c'.1) :=
+      (localIndepSet Φ S r' c').card ≤ pvcTileBudget (pvcTileKind Φ r'.val c'.val) :=
     fun r' c' ↦ pvcTileGraph_indep_card_le _ _ (isIndepSet_localIndepSet hS r' c')
   have hsum_le : S.card ≤ pvcTotalBudget Φ := by
     rw [card_eq_sum_localIndepSet Φ S]
@@ -257,16 +257,16 @@ private lemma soundness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.claus
   have hR5 := pvcRows_ge_five hM
   let V := Φ.numVars; let M := Φ.clauses.length
   have h0R : 0 < pvcRows Φ := by omega
-  have h2i_lt : ∀ i : Fin V, 2 * i.1 < pvcCols Φ := fun i ↦ by
-    have := i.2; dsimp only [pvcCols_def]; omega
-  have h2i1_lt : ∀ i : Fin V, 2 * i.1 + 1 < pvcCols Φ := fun i ↦ by
-    have := i.2; dsimp only [pvcCols_def]; omega
+  have h2i_lt : ∀ i : Fin V, 2 * i.val < pvcCols Φ := fun i ↦ by
+    have := i.isLt; dsimp only [pvcCols_def]; omega
+  have h2i1_lt : ∀ i : Fin V, 2 * i.val + 1 < pvcCols Φ := fun i ↦ by
+    have := i.isLt; dsimp only [pvcCols_def]; omega
   let τ : Fin V → Bool := fun i ↦
-    decide ((2 : Fin 66) ∈ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.1, h2i_lt i⟩)
+    decide ((2 : Fin 66) ∈ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.val, h2i_lt i⟩)
   -- Upward propagation along odd column 2*i + 1:
   have hodd_up : ∀ (i : Fin V) {r₁ r₂ : ℕ} (hr₁ : 1 ≤ r₁) (hle : r₁ ≤ r₂) (hr₂ : r₂ < pvcRows Φ),
-      (0 : Fin 66) ∉ localIndepSet Φ S ⟨r₁, by omega⟩ ⟨2 * i.1 + 1, h2i1_lt i⟩ →
-      (0 : Fin 66) ∉ localIndepSet Φ S ⟨r₂, hr₂⟩ ⟨2 * i.1 + 1, h2i1_lt i⟩ := by
+      (0 : Fin 66) ∉ localIndepSet Φ S ⟨r₁, by omega⟩ ⟨2 * i.val + 1, h2i1_lt i⟩ →
+      (0 : Fin 66) ∉ localIndepSet Φ S ⟨r₂, hr₂⟩ ⟨2 * i.val + 1, h2i1_lt i⟩ := by
     intro i r₁ r₂ hr₁ hle
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
     induction d with
@@ -277,14 +277,14 @@ private lemma soundness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.claus
       have ihk := ih (Nat.le_add_right r₁ k) hk_lt hnot0
       have hkM : r₁ + k ≤ 3 * M := by dsimp only [pvcRows_def] at hk1; omega
       have h2 := (tight_vert_interior hS hbud (by omega) hkM
-        (by have := i.2; omega : 2 * i.1 + 1 < 2 * V)).resolve_left ihk
+        (by have := i.isLt; omega : 2 * i.val + 1 < 2 * V)).resolve_left ihk
       exact not_vert_both hS hk_lt hk1 (h2i1_lt i) h2
   -- Downward propagation along even column 2*i:
   have heven_down : ∀ (i : Fin V) {r₁ r₂ : ℕ} (hle : r₁ ≤ r₂) (hr₂ : r₂ ≤ 3 * M),
       (2 : Fin 66) ∉ localIndepSet Φ S ⟨r₂, by dsimp only [pvcRows_def]; omega⟩
-        ⟨2 * i.1, h2i_lt i⟩ →
+        ⟨2 * i.val, h2i_lt i⟩ →
       (2 : Fin 66) ∉ localIndepSet Φ S ⟨r₁, by dsimp only [pvcRows_def]; omega⟩
-        ⟨2 * i.1, h2i_lt i⟩ := by
+        ⟨2 * i.val, h2i_lt i⟩ := by
     intro i r₁ r₂ hle
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
     induction d with
@@ -292,40 +292,40 @@ private lemma soundness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.claus
     | succ k ih =>
       intro hk1M hnot2
       have h0_in := (tight_vert_interior hS hbud (by omega : 1 ≤ r₁ + k + 1) hk1M
-        (by have := i.2; omega : 2 * i.1 < 2 * V)).resolve_right hnot2
+        (by have := i.isLt; omega : 2 * i.val < 2 * V)).resolve_right hnot2
       have hrk : r₁ + k < pvcRows Φ := by dsimp only [pvcRows_def]; omega
       have hrk1 : r₁ + k + 1 < pvcRows Φ := by dsimp only [pvcRows_def]; omega
       have hnot2_prev := fun h2 ↦ not_vert_both hS hrk hrk1 (h2i_lt i) h2 h0_in
       exact ih (Nat.le_add_right r₁ k) (by omega) hnot2_prev
   -- Top turn (R-1, 2i+1) -> (R-1, 2i) -> (3M, 2i) -> (0, 2i):
   have htop_to_bot : ∀ (i : Fin V),
-      (0 : Fin 66) ∉ localIndepSet Φ S ⟨pvcRows Φ - 1, by omega⟩ ⟨2 * i.1 + 1, h2i1_lt i⟩ →
-      (2 : Fin 66) ∉ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.1, h2i_lt i⟩ := by
+      (0 : Fin 66) ∉ localIndepSet Φ S ⟨pvcRows Φ - 1, by omega⟩ ⟨2 * i.val + 1, h2i1_lt i⟩ →
+      (2 : Fin 66) ∉ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.val, h2i_lt i⟩ := by
     intro i hnot0
-    have htk_tr : pvcTileKind Φ (pvcRows Φ - 1) (2 * i.1 + 1) = 4 := by
+    have htk_tr : pvcTileKind Φ (pvcRows Φ - 1) (2 * i.val + 1) = 4 := by
       apply Fin.ext
-      have hi : 2 * i.1 + 1 < 2 * Φ.numVars := by have := i.2; omega
+      have hi : 2 * i.val + 1 < 2 * Φ.numVars := by have := i.isLt; omega
       have hnz : pvcRows Φ - 1 ≠ 0 := by omega
-      simp [pvcTileKind_def, pvcTileKindNat_def, hnz, hi, show (2 * i.1 + 1) % 2 = 1 by omega]
+      simp [pvcTileKind_def, pvcTileKindNat_def, hnz, hi, show (2 * i.val + 1) % 2 = 1 by omega]
     have hts_tr := tight_all_of_budget_le hS hbud ⟨pvcRows Φ - 1, by omega⟩
-      ⟨2 * i.1 + 1, h2i1_lt i⟩
+      ⟨2 * i.val + 1, h2i1_lt i⟩
     rw [htk_tr] at hts_tr
     have h4_in : (4 : Fin 66) ∈ localIndepSet Φ S ⟨pvcRows Φ - 1, by omega⟩
-        ⟨2 * i.1 + 1, h2i1_lt i⟩ := hts_tr.resolve_left hnot0
+        ⟨2 * i.val + 1, h2i1_lt i⟩ := hts_tr.resolve_left hnot0
     have h6_out : (6 : Fin 66) ∉ localIndepSet Φ S ⟨pvcRows Φ - 1, by omega⟩
-        ⟨2 * i.1, h2i_lt i⟩ :=
+        ⟨2 * i.val, h2i_lt i⟩ :=
       fun h6 ↦ not_horiz_both hS (by omega) (h2i_lt i) (h2i1_lt i) h6 h4_in
-    have htk_tl : pvcTileKind Φ (pvcRows Φ - 1) (2 * i.1) = 3 := by
+    have htk_tl : pvcTileKind Φ (pvcRows Φ - 1) (2 * i.val) = 3 := by
       apply Fin.ext
-      have hi : i.1 < Φ.numVars := i.2
+      have hi : i.val < Φ.numVars := i.isLt
       have hnz : pvcRows Φ - 1 ≠ 0 := by omega
       simp [pvcTileKind_def, pvcTileKindNat_def, hnz, hi]
-    have hts_tl := tight_all_of_budget_le hS hbud ⟨pvcRows Φ - 1, by omega⟩ ⟨2 * i.1, h2i_lt i⟩
+    have hts_tl := tight_all_of_budget_le hS hbud ⟨pvcRows Φ - 1, by omega⟩ ⟨2 * i.val, h2i_lt i⟩
     rw [htk_tl] at hts_tl
     have h0_tl : (0 : Fin 66) ∈ localIndepSet Φ S ⟨pvcRows Φ - 1, by omega⟩
-        ⟨2 * i.1, h2i_lt i⟩ := hts_tl.resolve_left h6_out
+        ⟨2 * i.val, h2i_lt i⟩ := hts_tl.resolve_left h6_out
     have h2_3M : (2 : Fin 66) ∉ localIndepSet Φ S
-        ⟨3 * M, by dsimp only [pvcRows_def]; omega⟩ ⟨2 * i.1, h2i_lt i⟩ := by
+        ⟨3 * M, by dsimp only [pvcRows_def]; omega⟩ ⟨2 * i.val, h2i_lt i⟩ := by
       intro h2
       have h0_out := not_vert_both hS (by dsimp only [pvcRows_def]; omega : 3 * M < pvcRows Φ)
         (by dsimp only [pvcRows_def]; omega : 3 * M + 1 < pvcRows Φ) (h2i_lt i) h2
@@ -334,37 +334,37 @@ private lemma soundness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.claus
     exact heven_down i (Nat.zero_le _) (le_refl _) h2_3M
   -- Bottom turn (0, 2i) -> (0, 2i+1) -> (1, 2i+1):
   have hbot_to_1 : ∀ (i : Fin V),
-      (2 : Fin 66) ∉ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.1, h2i_lt i⟩ →
-      (0 : Fin 66) ∉ localIndepSet Φ S ⟨1, by omega⟩ ⟨2 * i.1 + 1, h2i1_lt i⟩ := by
+      (2 : Fin 66) ∉ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.val, h2i_lt i⟩ →
+      (0 : Fin 66) ∉ localIndepSet Φ S ⟨1, by omega⟩ ⟨2 * i.val + 1, h2i1_lt i⟩ := by
     intro i hnot2
-    have htk_bl : pvcTileKind Φ 0 (2 * i.1) = 2 := by
-      apply Fin.ext; have hi : i.1 < Φ.numVars := i.2
+    have htk_bl : pvcTileKind Φ 0 (2 * i.val) = 2 := by
+      apply Fin.ext; have hi : i.val < Φ.numVars := i.isLt
       simp [pvcTileKind_def, pvcTileKindNat_def, hi]
-    have hts_bl := tight_all_of_budget_le hS hbud ⟨0, h0R⟩ ⟨2 * i.1, h2i_lt i⟩
+    have hts_bl := tight_all_of_budget_le hS hbud ⟨0, h0R⟩ ⟨2 * i.val, h2i_lt i⟩
     rw [htk_bl] at hts_bl
     have h6_bl := hts_bl.resolve_left hnot2
     have h4_br := not_horiz_both hS h0R (h2i_lt i) (h2i1_lt i) h6_bl
-    have htk_br : pvcTileKind Φ 0 (2 * i.1 + 1) = 5 := by
-      apply Fin.ext; have hi : 2 * i.1 + 1 < 2 * Φ.numVars := by have := i.2; omega
-      simp [pvcTileKind_def, pvcTileKindNat_def, hi, show (2 * i.1 + 1) % 2 = 1 by omega]
-    have hts_br := tight_all_of_budget_le hS hbud ⟨0, h0R⟩ ⟨2 * i.1 + 1, h2i1_lt i⟩
+    have htk_br : pvcTileKind Φ 0 (2 * i.val + 1) = 5 := by
+      apply Fin.ext; have hi : 2 * i.val + 1 < 2 * Φ.numVars := by have := i.isLt; omega
+      simp [pvcTileKind_def, pvcTileKindNat_def, hi, show (2 * i.val + 1) % 2 = 1 by omega]
+    have hts_br := tight_all_of_budget_le hS hbud ⟨0, h0R⟩ ⟨2 * i.val + 1, h2i1_lt i⟩
     rw [htk_br] at hts_br
     exact not_vert_both hS h0R (by omega : 1 < pvcRows Φ) (h2i1_lt i) (hts_br.resolve_left h4_br)
   -- The two variable-signal invariants on (r, 2*i + 1) for 1 ≤ r ≤ 3*M:
   have hsig_false : ∀ (i : Fin V) {r : ℕ} (hr1 : 1 ≤ r) (hrM : r ≤ 3 * M),
       τ i = false →
       (0 : Fin 66) ∉ localIndepSet Φ S ⟨r, by dsimp only [pvcRows_def]; omega⟩
-        ⟨2 * i.1 + 1, h2i1_lt i⟩ := by
+        ⟨2 * i.val + 1, h2i1_lt i⟩ := by
     intro i r hr1 hrM hτf
-    have hnot2 : (2 : Fin 66) ∉ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.1, h2i_lt i⟩ := by
+    have hnot2 : (2 : Fin 66) ∉ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.val, h2i_lt i⟩ := by
       simpa [τ] using hτf
     exact hodd_up i (le_refl 1) hr1 _ (hbot_to_1 i hnot2)
   have hsig_true : ∀ (i : Fin V) {r : ℕ} (hr1 : 1 ≤ r) (hrM : r ≤ 3 * M),
       τ i = true →
       (2 : Fin 66) ∉ localIndepSet Φ S ⟨r, by dsimp only [pvcRows_def]; omega⟩
-        ⟨2 * i.1 + 1, h2i1_lt i⟩ := by
+        ⟨2 * i.val + 1, h2i1_lt i⟩ := by
     intro i r hr1 hrM hτt h2_in
-    have h2_0 : (2 : Fin 66) ∈ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.1, h2i_lt i⟩ := by
+    have h2_0 : (2 : Fin 66) ∈ localIndepSet Φ S ⟨0, h0R⟩ ⟨2 * i.val, h2i_lt i⟩ := by
       simpa [τ] using hτt
     have hr_lt : r < pvcRows Φ := by dsimp only [pvcRows_def]; omega
     have hr1_lt : r + 1 < pvcRows Φ := by dsimp only [pvcRows_def]; omega
@@ -388,27 +388,27 @@ private lemma soundness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.claus
     have hdiv : (r - 1) / 3 = j := by dsimp only [r]; omega
     have hmod : (r - 1) % 3 = t := by dsimp only [r]; omega
     let v : Fin V := ⟨pvcLitVar Φ j t, pvcLitVar_lt_numVars hj t⟩
-    have h6_tap : (6 : Fin 66) ∈ localIndepSet Φ S ⟨r, hr_lt⟩ ⟨2 * v.1 + 1, h2i1_lt v⟩ := by
-      have hts := tight_all_of_budget_le hS hbud ⟨r, hr_lt⟩ ⟨2 * v.1 + 1, h2i1_lt v⟩
+    have h6_tap : (6 : Fin 66) ∈ localIndepSet Φ S ⟨r, hr_lt⟩ ⟨2 * v.val + 1, h2i1_lt v⟩ := by
+      have hts := tight_all_of_budget_le hS hbud ⟨r, hr_lt⟩ ⟨2 * v.val + 1, h2i1_lt v⟩
       have hv_lt : 2 * pvcLitVar Φ j t + 1 < 2 * Φ.numVars := by
         have := pvcLitVar_lt_numVars hj t; omega
       cases hpol : pvcLitPol Φ j t
       · have hτt : τ v = true := by cases h : τ v <;> [exact (hneq (h.trans hpol.symm)).elim; rfl]
-        have htk7 : pvcTileKind Φ r (2 * v.1 + 1) = 7 := by
+        have htk7 : pvcTileKind Φ r (2 * v.val + 1) = 7 := by
           apply Fin.ext
           simp [pvcTileKind_def, pvcTileKindNat_def, hr0, hrR, hdiv, hmod, v, hv_lt, hpol]
         rw [htk7] at hts
         exact hts.2.resolve_left (hsig_true v hr1 hrM hτt)
       · have hτf : τ v = false := by
           cases h : τ v <;> [rfl; exact (hneq (h.trans hpol.symm)).elim]
-        have htk6 : pvcTileKind Φ r (2 * v.1 + 1) = 6 := by
+        have htk6 : pvcTileKind Φ r (2 * v.val + 1) = 6 := by
           apply Fin.ext
           simp [pvcTileKind_def, pvcTileKindNat_def, hr0, hrR, hdiv, hmod, v, hv_lt, hpol]
         rw [htk6] at hts
         exact hts.2.resolve_left (hsig_false v hr1 hrM hτf)
-    have h6_cross : ∀ (d : ℕ) (hd : 2 * v.1 + 1 + d < 2 * V),
+    have h6_cross : ∀ (d : ℕ) (hd : 2 * v.val + 1 + d < 2 * V),
         (6 : Fin 66) ∈ localIndepSet Φ S ⟨r, hr_lt⟩
-          ⟨2 * v.1 + 1 + d, by dsimp only [pvcCols_def]; omega⟩ := by
+          ⟨2 * v.val + 1 + d, by dsimp only [pvcCols_def]; omega⟩ := by
       intro d
       induction d with
       | zero => intro _; exact h6_tap
@@ -416,26 +416,26 @@ private lemma soundness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.claus
         intro hk1
         have h6_prev := ih (by omega)
         have h4_out := not_horiz_both hS hr_lt
-          (by dsimp only [pvcCols_def]; omega : 2 * v.1 + 1 + k < pvcCols Φ)
-          (by dsimp only [pvcCols_def]; omega : 2 * v.1 + 1 + k + 1 < pvcCols Φ) h6_prev
-        have htk8 : pvcTileKind Φ r (2 * v.1 + 1 + k + 1) = 8 := by
+          (by dsimp only [pvcCols_def]; omega : 2 * v.val + 1 + k < pvcCols Φ)
+          (by dsimp only [pvcCols_def]; omega : 2 * v.val + 1 + k + 1 < pvcCols Φ) h6_prev
+        have htk8 : pvcTileKind Φ r (2 * v.val + 1 + k + 1) = 8 := by
           apply Fin.ext
-          have hk1' : 2 * v.1 + 1 + k + 1 < 2 * Φ.numVars := by omega
-          have hle_no : ¬ 2 * v.1 + 1 + k + 1 ≤ 2 * pvcLitVar Φ j t := by dsimp only [v]; omega
-          have heq_no : 2 * v.1 + 1 + k + 1 ≠ 2 * pvcLitVar Φ j t + 1 := by dsimp only [v]; omega
+          have hk1' : 2 * v.val + 1 + k + 1 < 2 * Φ.numVars := by omega
+          have hle_no : ¬ 2 * v.val + 1 + k + 1 ≤ 2 * pvcLitVar Φ j t := by dsimp only [v]; omega
+          have heq_no : 2 * v.val + 1 + k + 1 ≠ 2 * pvcLitVar Φ j t + 1 := by dsimp only [v]; omega
           simp only [pvcTileKind_def, pvcTileKindNat_def, hr0, hrR, hdiv, hmod, hk1', hle_no,
             heq_no, ↓reduceIte]
           rfl
         have hts8 := tight_all_of_budget_le hS hbud ⟨r, hr_lt⟩
-          ⟨2 * v.1 + 1 + k + 1, by dsimp only [pvcCols_def]; omega⟩
+          ⟨2 * v.val + 1 + k + 1, by dsimp only [pvcCols_def]; omega⟩
         rw [htk8] at hts8
         exact hts8.2.resolve_left h4_out
-    have hlast_eq : 2 * v.1 + 1 + (2 * V - 1 - (2 * v.1 + 1)) = 2 * V - 1 := by
-      have := v.2; omega
+    have hlast_eq : 2 * v.val + 1 + (2 * V - 1 - (2 * v.val + 1)) = 2 * V - 1 := by
+      have := v.isLt; omega
     have h2Vm1_lt : 2 * V - 1 < 2 * V := by have := pvc_numVars_pos_of_clauses_pos hM; omega
     have h6_end : (6 : Fin 66) ∈ localIndepSet Φ S ⟨r, hr_lt⟩
         ⟨2 * V - 1, by dsimp only [pvcCols_def]; omega⟩ := by
-      have hc := h6_cross (2 * V - 1 - (2 * v.1 + 1)) (by omega)
+      have hc := h6_cross (2 * V - 1 - (2 * v.val + 1)) (by omega)
       convert hc using 2; exact Fin.ext hlast_eq.symm
     have h4_end := not_horiz_both hS hr_lt
       (by dsimp only [pvcCols_def]; omega : 2 * V - 1 < pvcCols Φ)
@@ -746,18 +746,19 @@ private lemma completeness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.cl
       (pvcNonemptyGraph Φ).IsIndepSet (S : Set _) ∧ pvcTotalBudget Φ ≤ S.card := by
   obtain ⟨τ, hτ⟩ := (mem_threeSATLanguage_iff.mp hsat)
   let pickTile : ∀ (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)), Finset (Fin 66) :=
-    fun r c ↦ (exists_tight_indepSet_pvcTileGraph (targetPorts_valid (τ := τ) r.2 c.2)).choose
+    fun r c ↦ (exists_tight_indepSet_pvcTileGraph (targetPorts_valid (τ := τ) r.isLt c.isLt)).choose
   have hpick_spec : ∀ (r : Fin (pvcRows Φ)) (c : Fin (pvcCols Φ)),
       let S_rc := pickTile r c
-      let p := targetPorts Φ τ r.1 c.1
-      (pvcTileGraph (pvcTileKind Φ r.1 c.1)).IsIndepSet (S_rc : Set (Fin 66)) ∧
-      S_rc.card = pvcTileBudget (pvcTileKind Φ r.1 c.1) ∧
+      let p := targetPorts Φ τ r.val c.val
+      (pvcTileGraph (pvcTileKind Φ r.val c.val)).IsIndepSet (S_rc : Set (Fin 66)) ∧
+      S_rc.card = pvcTileBudget (pvcTileKind Φ r.val c.val) ∧
       decide ((0 : Fin 66) ∈ S_rc) = p.1 ∧
       decide ((2 : Fin 66) ∈ S_rc) = p.2.1 ∧
       decide ((4 : Fin 66) ∈ S_rc) = p.2.2.1 ∧
       decide ((6 : Fin 66) ∈ S_rc) = p.2.2.2 ∧
       (1 : Fin 66) ∉ S_rc ∧ (3 : Fin 66) ∉ S_rc ∧ (5 : Fin 66) ∉ S_rc ∧ (7 : Fin 66) ∉ S_rc :=
-    fun r c ↦ (exists_tight_indepSet_pvcTileGraph (targetPorts_valid (τ := τ) r.2 c.2)).choose_spec
+    fun r c ↦ (exists_tight_indepSet_pvcTileGraph (targetPorts_valid (τ :=
+        τ) r.isLt c.isLt)).choose_spec
   let S : Finset (Fin (pvcRows Φ * pvcCols Φ * 66)) :=
     Finset.univ.filter fun u ↦
       pvcSlot Φ u ∈ pickTile ⟨pvcRow Φ u, pvcRow_lt Φ u⟩ ⟨pvcCol Φ u, pvcCol_lt Φ u⟩
@@ -765,10 +766,10 @@ private lemma completeness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.cl
       localIndepSet Φ S r c = pickTile r c := fun r c ↦ by
     ext s; simp only [mem_localIndepSet_iff, S, Finset.mem_filter, Finset.mem_univ, true_and,
       pvcSlot_pvcVid]
-    have hr_eq : (⟨pvcRow Φ (pvcVid Φ r.2 c.2 s), pvcRow_lt Φ _⟩ : Fin (pvcRows Φ)) = r :=
-      Fin.ext (pvcRow_pvcVid Φ r.2 c.2 s)
-    have hc_eq : (⟨pvcCol Φ (pvcVid Φ r.2 c.2 s), pvcCol_lt Φ _⟩ : Fin (pvcCols Φ)) = c :=
-      Fin.ext (pvcCol_pvcVid Φ r.2 c.2 s)
+    have hr_eq : (⟨pvcRow Φ (pvcVid Φ r.isLt c.isLt s), pvcRow_lt Φ _⟩ : Fin (pvcRows Φ)) = r :=
+      Fin.ext (pvcRow_pvcVid Φ r.isLt c.isLt s)
+    have hc_eq : (⟨pvcCol Φ (pvcVid Φ r.isLt c.isLt s), pvcCol_lt Φ _⟩ : Fin (pvcCols Φ)) = c :=
+      Fin.ext (pvcCol_pvcVid Φ r.isLt c.isLt s)
     rw [hr_eq, hc_eq]
   have hcard : S.card = pvcTotalBudget Φ := by
     rw [card_eq_sum_localIndepSet Φ S]
@@ -780,7 +781,7 @@ private lemma completeness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.cl
   have hdir_false : ∀ {a b : Fin (pvcRows Φ * pvcCols Φ * 66)},
       pvcSlot Φ a ∈ pickTile ⟨pvcRow Φ a, pvcRow_lt Φ a⟩ ⟨pvcCol Φ a, pvcCol_lt Φ a⟩ →
       pvcSlot Φ b ∈ pickTile ⟨pvcRow Φ b, pvcRow_lt Φ b⟩ ⟨pvcCol Φ b, pvcCol_lt Φ b⟩ →
-      pvcDirAdj Φ a.1 b.1 = true → False := by
+      pvcDirAdj Φ a.val b.val = true → False := by
     intro a b ha hb hdir
     let ra : Fin (pvcRows Φ) := ⟨pvcRow Φ a, pvcRow_lt Φ a⟩
     let ca : Fin (pvcCols Φ) := ⟨pvcCol Φ a, pvcCol_lt Φ a⟩
@@ -812,26 +813,26 @@ private lemma completeness_pvcNonempty {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.cl
         rw [← show pvcSlot Φ b = 7 from Fin.ext hb3.2.2, ← hrb, ← hcb]; exact hb
       exact hsa.2.2.2.2.2.2.2.2.2 hb'
     · rcases hv_lk with ⟨ha2, hb0⟩ | ⟨_, hb1⟩
-      · have hN0_t : (targetPorts Φ τ ra.1 ca.1).2.1 = true := by
+      · have hN0_t : (targetPorts Φ τ ra.val ca.val).2.1 = true := by
           rw [← hsa.2.2.2.1, decide_eq_true_eq, ← show pvcSlot Φ a = 2 from Fin.ext ha2]; exact ha
-        have hS0_t : (targetPorts Φ τ (ra.1 + 1) ca.1).1 = true := by
-          have hb_eq : (targetPorts Φ τ rb.1 cb.1).1 = true := by
+        have hS0_t : (targetPorts Φ τ (ra.val + 1) ca.val).1 = true := by
+          have hb_eq : (targetPorts Φ τ rb.val cb.val).1 = true := by
             rw [← hsb.2.2.1, decide_eq_true_eq, ← show pvcSlot Φ b = 0 from Fin.ext hb0]; exact hb
-          rwa [show rb.1 = ra.1 + 1 from hr_eq, show cb.1 = ca.1 from hc_eq] at hb_eq
-        exact targetPorts_vert_compat hM hτ (hr_eq ▸ rb.2) ca.2 ⟨hN0_t, hS0_t⟩
+          rwa [show rb.val = ra.val + 1 from hr_eq, show cb.val = ca.val from hc_eq] at hb_eq
+        exact targetPorts_vert_compat hM hτ (hr_eq ▸ rb.isLt) ca.isLt ⟨hN0_t, hS0_t⟩
       · exact hsb.2.2.2.2.2.2.1 (by rwa [← show pvcSlot Φ b = 1 from Fin.ext hb1])
     · rcases hh_lk with ⟨ha6, hb4⟩ | ⟨_, hb5⟩
-      · have hE0_t : (targetPorts Φ τ ra.1 ca.1).2.2.2 = true := by
+      · have hE0_t : (targetPorts Φ τ ra.val ca.val).2.2.2 = true := by
           rw [← hsa.2.2.2.2.2.1, decide_eq_true_eq, ← show pvcSlot Φ a = 6 from Fin.ext ha6]
           exact ha
-        have hW0_t : (targetPorts Φ τ ra.1 (ca.1 + 1)).2.2.1 = true := by
-          have hb_eq : (targetPorts Φ τ rb.1 cb.1).2.2.1 = true := by
+        have hW0_t : (targetPorts Φ τ ra.val (ca.val + 1)).2.2.1 = true := by
+          have hb_eq : (targetPorts Φ τ rb.val cb.val).2.2.1 = true := by
             rw [← hsb.2.2.2.2.1, decide_eq_true_eq, ← show pvcSlot Φ b = 4 from Fin.ext hb4]
             exact hb
-          rwa [show rb.1 = ra.1 from hr_eq, show cb.1 = ca.1 + 1 from hc_eq] at hb_eq
-        exact targetPorts_horiz_compat hM hτ ra.2 (hc_eq ▸ cb.2) ⟨hE0_t, hW0_t⟩
+          rwa [show rb.val = ra.val from hr_eq, show cb.val = ca.val + 1 from hc_eq] at hb_eq
+        exact targetPorts_horiz_compat hM hτ ra.isLt (hc_eq ▸ cb.isLt) ⟨hE0_t, hW0_t⟩
       · exact hsb.2.2.2.2.2.2.2.2.1 (by rwa [← show pvcSlot Φ b = 5 from Fin.ext hb5])
-  change pvcGridAdjBool Φ u.1 v.1 = true at hadj
+  change pvcGridAdjBool Φ u.val v.val = true at hadj
   simp only [pvcGridAdjBool_def, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
     Bool.or_eq_true] at hadj
   exact hadj.2.elim (hdir_false hu hv) (hdir_false hv hu)
@@ -1087,13 +1088,13 @@ private lemma computableInPolyTime_pvcNonemptyFinGraph :
   rw [SimpleGraph.length_encodeFinGraph] at hk1
   let u : Fin J.1 := ⟨k / J.1, Nat.div_lt_of_lt_mul hk1⟩
   let v : Fin J.1 := ⟨k % J.1, Nat.mod_lt k hpos⟩
-  have hmul : u.1 * J.1 + v.1 = k := by
+  have hmul : u.val * J.1 + v.val = k := by
     dsimp only [u, v]; rw [Nat.mul_comm]; exact Nat.div_add_mod k J.1
   have hget : (SimpleGraph.encodeFinGraph J)[k]? =
       some (let _ := Classical.decRel J.2.Adj; decide (J.2.Adj u v)) := by
     rw [SimpleGraph.encodeFinGraph_def, ← hmul,
-      getElem?_flatMap_const' (m := J.1) (fun _ ↦ by simp) _ u.1 v.1 v.2]
-    simp [u.2, v.2]
+      getElem?_flatMap_const' (m := J.1) (fun _ ↦ by simp) _ u.val v.val v.isLt]
+    simp [u.isLt, v.isLt]
   have hkJ : k < (SimpleGraph.encodeFinGraph J).length := by
     rw [SimpleGraph.length_encodeFinGraph]; exact hk1
   have hval : (SimpleGraph.encodeFinGraph J)[k]'hkJ =
@@ -1104,13 +1105,13 @@ private lemma computableInPolyTime_pvcNonemptyFinGraph :
   apply Bool.eq_iff_iff.mpr
   simp only [decide_eq_true_eq, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
     Bool.or_eq_true, Function.comp_apply]
-  change pvcGridAdjBool Φ u.1 v.1 = true ↔ _
+  change pvcGridAdjBool Φ u.val v.val = true ↔ _
   simp only [pvcGridAdjBool_def, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
     Bool.or_eq_true, u, v, J, pvcNonemptyFinGraph_def]
 
 private lemma length_filter_range_eq_sum_fin (n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
     ((List.range n).filter fun k ↦ decide (P k)).length =
-      ∑ i : Fin n, if P i.1 then 1 else 0 := by
+      ∑ i : Fin n, if P i.val then 1 else 0 := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -1126,11 +1127,11 @@ private lemma pvcTotalBudget_eq_count_crossovers (Φ : ThreeSATInstance) :
   have hCpos := pvcCols_pos Φ
   have hsplit : pvcTotalBudget Φ =
       25 * (R * C) + ∑ r : Fin R, ∑ c : Fin C,
-        if pvcTileKindNat Φ r.1 c.1 = 8 then 1 else 0 := by
+        if pvcTileKindNat Φ r.val c.val = 8 then 1 else 0 := by
     dsimp only [pvcTotalBudget_def]
     have hterm : ∀ (r : Fin R) (c : Fin C),
-        pvcTileBudget (pvcTileKind Φ r.1 c.1) =
-          25 + if pvcTileKindNat Φ r.1 c.1 = 8 then 1 else 0 := fun r c ↦ by
+        pvcTileBudget (pvcTileKind Φ r.val c.val) =
+          25 + if pvcTileKindNat Φ r.val c.val = 8 then 1 else 0 := fun r c ↦ by
       rw [pvcTileBudget_eq_twentyFive_add]
       congr 1; simp [Fin.ext_iff, pvcTileKind_def]
     simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
@@ -1140,20 +1141,21 @@ private lemma pvcTotalBudget_eq_count_crossovers (Φ : ThreeSATInstance) :
       (fun cell ↦ pvcTileKindNat Φ (cell / C) (cell % C) = 8),
     ← Fintype.sum_prod_type']
   let e : Fin R × Fin C ≃ Fin (R * C) :=
-    { toFun := fun ⟨r, c⟩ ↦ ⟨r.1 * C + c.1, by
-        have hr1 : r.1 + 1 ≤ R := r.2; have hc1 : c.1 < C := c.2; nlinarith⟩
-      invFun := fun i ↦ (⟨i.1 / C, Nat.div_lt_of_lt_mul (by linarith [i.2])⟩,
-        ⟨i.1 % C, Nat.mod_lt _ hCpos⟩)
+    { toFun := fun ⟨r, c⟩ ↦ ⟨r.val * C + c.val, by
+        have hr1 : r.val + 1 ≤ R := r.isLt; have hc1 : c.val < C := c.isLt; nlinarith⟩
+      invFun := fun i ↦ (⟨i.val / C, Nat.div_lt_of_lt_mul (by linarith [i.isLt])⟩,
+        ⟨i.val % C, Nat.mod_lt _ hCpos⟩)
       left_inv := fun ⟨r, c⟩ ↦ by
         ext <;> dsimp only
         · rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ hCpos,
-            Nat.div_eq_of_lt c.2, zero_add]
-        · rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt c.2]
-      right_inv := fun i ↦ Fin.ext (by dsimp only; rw [Nat.mul_comm]; exact Nat.div_add_mod i.1 C) }
+            Nat.div_eq_of_lt c.isLt, zero_add]
+        · rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt c.isLt]
+      right_inv := fun i ↦ Fin.ext
+          (by dsimp only; rw [Nat.mul_comm]; exact Nat.div_add_mod i.val C) }
   refine Fintype.sum_equiv e _ _ fun ⟨r, c⟩ ↦ ?_
   have hl := e.left_inv (r, c)
-  have hr_eq : (e (r, c)).1 / C = r.1 := congrArg (fun p : Fin R × Fin C ↦ p.1.1) hl
-  have hc_eq : (e (r, c)).1 % C = c.1 := congrArg (fun p : Fin R × Fin C ↦ p.2.1) hl
+  have hr_eq : (e (r, c)).val / C = r.val := congrArg (fun p : Fin R × Fin C ↦ p.1.val) hl
+  have hc_eq : (e (r, c)).val % C = c.val := congrArg (fun p : Fin R × Fin C ↦ p.2.val) hl
   rw [hr_eq, hc_eq]
 
 private lemma computableInPolyTime_pvcTotalBudget :

@@ -31,6 +31,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Surface
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
 # Geodesic Polar Coordinates, Cut Locus, and Radial Area Density
@@ -1084,9 +1085,9 @@ theorem riemannianVolume_cutLocus_eq_zero [MeasurableSpace M] [BorelSpace M] [Li
         hx.2 (by rw [mem_singleton_iff.mp h0, map_zero]; exact zero_mem_cutDomain p)
       let T := homeomorphUnitSphereProd F '' (Subtype.val ⁻¹' S)
       have hT_meas : MeasurableSet T := (Homeomorph.measurableEmbedding _).measurableSet_image.mpr
-        (hS_meas.preimage measurable_subtype_coe)
+        (hS_meas.preimage measurable_subtypeVal)
       rw [show (volume : Measure F) S = ((volume : Measure F).comap Subtype.val) (Subtype.val ⁻¹' S)
-          by rw [comap_subtype_coe_apply (measurableSet_singleton _).compl,
+          by rw [comap_subtypeVal_apply (measurableSet_singleton _).compl,
               Subtype.image_preimage_coe, inter_eq_right.mpr hsub0],
         show ((volume : Measure F).comap Subtype.val) (Subtype.val ⁻¹' S) =
             ((volume : Measure F).toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ F - 1))) T
@@ -1103,11 +1104,11 @@ theorem riemannianVolume_cutLocus_eq_zero [MeasurableSpace M] [BorelSpace M] [Li
       have hss : (Prod.mk v ⁻¹' T).Subsingleton := by
         rintro ⟨r₁, hr₁⟩ ⟨⟨x₁, _⟩, hx₁, h1⟩ ⟨r₂, hr₂⟩ ⟨⟨x₂, _⟩, hx₂, h2⟩
         have hc1 := hcut_eq x₁ hx₁; have hc2 := hcut_eq x₂ hx₂
-        rw [show ‖x₁‖⁻¹ • x₁ = v.1 by
+        rw [show ‖x₁‖⁻¹ • x₁ = v.val by
               simpa [homeomorphUnitSphereProd, Subtype.ext_iff] using congrArg Prod.fst h1,
             show ‖x₁‖ = r₁ by
               simpa [homeomorphUnitSphereProd, Subtype.ext_iff] using congrArg Prod.snd h1] at hc1
-        rw [show ‖x₂‖⁻¹ • x₂ = v.1 by
+        rw [show ‖x₂‖⁻¹ • x₂ = v.val by
               simpa [homeomorphUnitSphereProd, Subtype.ext_iff] using congrArg Prod.fst h2,
             show ‖x₂‖ = r₂ by
               simpa [homeomorphUnitSphereProd, Subtype.ext_iff] using congrArg Prod.snd h2] at hc2
@@ -1116,7 +1117,7 @@ theorem riemannianVolume_cutLocus_eq_zero [MeasurableSpace M] [BorelSpace M] [Li
       rcases hss.eq_empty_or_singleton with hemp | ⟨r₀, hr₀⟩
       · simp [hemp]
       · simp [hr₀, Measure.volumeIoiPow, withDensity_apply _ (measurableSet_singleton r₀),
-          comap_subtype_coe_apply measurableSet_Ioi]
+          comap_subtypeVal_apply measurableSet_Ioi]
   refine (IsNullSet.mono ?_ hcut_sub).riemannianVolume_eq_zero
   refine TauCeti.isNullSet_image_of_forall_addHaar_image_extChartAt
     (I := 𝓘(ℝ, F)) (J := I) (f := riemannianExp I M p ∘ e) (s := S) fun x₀ y₀ ν _ ↦ ?_
@@ -1197,10 +1198,10 @@ theorem lintegral_riemannianVolume_eq_polar
     ∫⁻ y, φ y ∂TauCeti.riemannianVolume I M =
       ∫⁻ v : sphere (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1,
         ∫⁻ r in Ioi (0 : ℝ),
-          (if ENNReal.ofReal r < cutTime I M p (tangentEquivEuclidean (I := I) p v.1)
+          (if ENNReal.ofReal r < cutTime I M p (tangentEquivEuclidean (I := I) p v.val)
            then ENNReal.ofReal
-               (radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.1) r) *
-             φ (riemannianExp I M p (r • tangentEquivEuclidean (I := I) p v.1))
+               (radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.val) r) *
+             φ (riemannianExp I M p (r • tangentEquivEuclidean (I := I) p v.val))
            else 0)
         ∂volume ∂(volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))).toSphere := by
   let e := tangentEquivEuclidean (I := I) p; let F := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
@@ -1241,13 +1242,13 @@ theorem lintegral_riemannianVolume_eq_polar
         have hsub : ∀ x ∈ D ∩ f ⁻¹' (V k), f x ∈ (extChartAt I α).source := fun x hx ↦ by
           rw [extChartAt_source]; exact disjointed_subset seq k hx.2
         rw [show f '' (D ∩ f ⁻¹' (V k)) = Subtype.val ''
-            ((fun y : (extChartAt I α).source ↦ extChartAt I α y.1) ⁻¹'
+            ((fun y : (extChartAt I α).source ↦ extChartAt I α y.val) ⁻¹'
               ((extChartAt I α ∘ f) '' (D ∩ f ⁻¹' (V k)))) by
           ext y
           simp only [mem_image, mem_preimage, Subtype.exists, exists_and_right, exists_eq_right]
           exact ⟨fun ⟨x, hx, hfx⟩ ↦ ⟨hfx ▸ hsub x hx, x, hx, hfx ▸ rfl⟩,
             fun ⟨hy, x, hx, hxy⟩ ↦ ⟨x, hx, (extChartAt I α).injOn (hsub x hx) hy hxy⟩⟩]
-        exact (MeasurableEmbedding.subtype_coe
+        exact (MeasurableEmbedding.subtypeVal
           (isOpen_extChartAt_source α).measurableSet).measurableSet_image.mpr
           ((continuousOn_extChartAt α).domRestrict.measurable
             ((hS_meas k).image_of_continuousOn_injOn
@@ -1278,35 +1279,36 @@ theorem lintegral_riemannianVolume_eq_polar
       (hφ.comp hf_smooth.continuous.measurable)).indicator hD_meas
   rw [show ∫⁻ x in D, ENNReal.ofReal (LinearMap.normDet (expDerivLin (I := I) p (e x))) *
         φ (f x) ∂volume =
-      ∫⁻ x : ({(0 : F)}ᶜ : Set F), g x.1 ∂((volume : Measure F).comap Subtype.val) by
-    rw [← lintegral_indicator hD_meas, ← (MeasurableEmbedding.subtype_coe
+      ∫⁻ x : ({(0 : F)}ᶜ : Set F), g x.val ∂((volume : Measure F).comap Subtype.val) by
+    rw [← lintegral_indicator hD_meas, ← (MeasurableEmbedding.subtypeVal
       (measurableSet_singleton _).compl).lintegral_map,
-      map_comap_subtype_coe (measurableSet_singleton _).compl,
+      map_comap_subtypeVal (measurableSet_singleton _).compl,
       ← lintegral_add_compl g (measurableSet_singleton (0 : F)),
       setLIntegral_measure_zero _ g (measure_singleton (0 : F)), zero_add],
     (lintegral_congr fun x ↦ by
-      simp [homeomorphUnitSphereProd, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr x.2)]).trans
+      simp [homeomorphUnitSphereProd, smul_smul, mul_inv_cancel₀
+          (norm_ne_zero_iff.mpr x.property)]).trans
       ((volume : Measure F).measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
         (Homeomorph.measurableEmbedding _)
-        (fun z : sphere (0 : F) 1 × Ioi (0 : ℝ) ↦ g (z.2.1 • z.1.1))),
+        (fun z : sphere (0 : F) 1 × Ioi (0 : ℝ) ↦ g (z.2.val • z.1.val))),
     lintegral_prod]
   · refine lintegral_congr fun v ↦ ?_; dsimp only
     rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul _
-      (show Measurable fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ (Module.finrank ℝ F - 1)) by
+      (show Measurable fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ (Module.finrank ℝ F - 1)) by
         fun_prop)
-      (g := fun r : Ioi (0 : ℝ) ↦ g (r.1 • v.1))
-      (hg_meas.comp (continuous_subtype_val.smul continuous_const).measurable)]
-    have hmap := (MeasurableEmbedding.subtype_coe (measurableSet_Ioi (a := (0 : ℝ)))).lintegral_map
+      (g := fun r : Ioi (0 : ℝ) ↦ g (r.val • v.val))
+      (hg_meas.comp (continuous_subtypeVal.smul continuous_const).measurable)]
+    have hmap := (MeasurableEmbedding.subtypeVal (measurableSet_Ioi (a := (0 : ℝ)))).lintegral_map
       (μ := (volume : Measure ℝ).comap Subtype.val)
-      (f := fun r : ℝ ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ F - 1)) * g (r • v.1))
-    rw [map_comap_subtype_coe measurableSet_Ioi] at hmap; dsimp only [Pi.mul_apply]
+      (f := fun r : ℝ ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ F - 1)) * g (r • v.val))
+    rw [map_comap_subtypeVal measurableSet_Ioi] at hmap; dsimp only [Pi.mul_apply]
     rw [← hmap]
     refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr0 : 0 < r) ↦ ?_
-    have hv1 : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
-    have hmemD : r • v.1 ∈ D ↔ ENNReal.ofReal r < cutTime I M p (e v.1) := by
+    have hv1 : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
+    have hmemD : r • v.val ∈ D ↔ ENNReal.ofReal r < cutTime I M p (e v.val) := by
       simp only [D, mem_preimage, cutDomain, mem_ofPred_eq, e.norm_map, norm_smul,
         Real.norm_of_nonneg hr0.le, hv1, mul_one, e.map_eq_zero_iff, smul_eq_zero, hr0.ne',
-        false_or, show v.1 ≠ 0 from fun h ↦ by rw [h, norm_zero] at hv1; norm_num at hv1]
+        false_or, show v.val ≠ 0 from fun h ↦ by rw [h, norm_zero] at hv1; norm_num at hv1]
       rw [map_smul, smul_smul, inv_mul_cancel₀ hr0.ne', one_smul]
     dsimp only [g]
     split_ifs with hcut
@@ -1315,8 +1317,8 @@ theorem lintegral_riemannianVolume_eq_polar
         show Module.finrank ℝ F = Module.finrank ℝ E by simp [F],
         ← mul_assoc, ← ENNReal.ofReal_mul (pow_nonneg hr0.le _)]; rfl
     · rw [indicator_of_notMem (mt hmemD.mp hcut), mul_zero]
-  · exact (hg_meas.comp ((continuous_subtype_val.comp continuous_snd).smul
-      (continuous_subtype_val.comp continuous_fst)).measurable).aemeasurable
+  · exact (hg_meas.comp ((continuous_subtypeVal.comp continuous_snd).smul
+      (continuous_subtypeVal.comp continuous_fst)).measurable).aemeasurable
 
 /-- **Geodesic polar volume formula for metric balls** (in dimension `n ≥ 1`). -/
 theorem riemannianVolume_ball_eq_lintegral_radialAreaDensity
@@ -1326,19 +1328,20 @@ theorem riemannianVolume_ball_eq_lintegral_radialAreaDensity
     TauCeti.riemannianVolume I M (Metric.ball p R) =
       ∫⁻ v : sphere (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1,
         ∫⁻ r in Ioo (0 : ℝ) R,
-          (if ENNReal.ofReal r < cutTime I M p (tangentEquivEuclidean (I := I) p v.1)
-           then ENNReal.ofReal (radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.1) r)
+          (if ENNReal.ofReal r < cutTime I M p (tangentEquivEuclidean (I := I) p v.val)
+           then ENNReal.ofReal (radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.val) r)
            else 0)
         ∂volume ∂(volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))).toSphere := by
   have h1 := lintegral_riemannianVolume_eq_polar (I := I) hdim p
     (φ := (Metric.ball p R).indicator 1)
     (measurable_const.indicator Metric.isOpen_ball.measurableSet)
   rw [lintegral_indicator_one Metric.isOpen_ball.measurableSet] at h1
-  rw [h1]; refine lintegral_congr fun v ↦ ?_; set u := tangentEquivEuclidean (I := I) p v.1
+  rw [h1]; refine lintegral_congr fun v ↦ ?_; set u := tangentEquivEuclidean (I := I) p v.val
   rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioo]
   refine lintegral_congr fun r ↦ ?_
   by_cases hr0 : 0 < r
-  · have hv1 : ‖u‖ = 1 := by rw [LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+  · have hv1 : ‖u‖ = 1 := by
+      rw [LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp v.property]
     have hmem : ∀ hcut : ENNReal.ofReal r < cutTime I M p u,
         riemannianExp I M p (r • u) ∈ Metric.ball p R ↔ r < R := fun hcut ↦ by
       rw [mem_ball, dist_comm, dist_riemannianExp_eq_of_le_cutTime hv1 hr0.le hcut.le]

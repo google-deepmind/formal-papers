@@ -47,6 +47,12 @@ mollifications with a finite smooth partition of unity whose gradient error vani
   `2 / (r₂ - r₁)`.
 * `exists_smooth_radial_bump_euclideanSpace_witness`: concrete non-vacuity witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Zhen Qiu, Youde Wang, Jun Yang, *Gradient estimates for $p$-Laplacian equation with cubic
+  polynomial nonlinearity on Riemannian manifolds*, arXiv:2603.00933 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +83,8 @@ theorem norm_mgradient_le_of_lipschitzWith [I.Boundaryless]
       inner ℝ (mgradient I f x) v ≤ (K : ℝ) * ‖v‖ := by
     intro v
     obtain ⟨γ, hγ0, hγ_at, hvel0⟩ :=
-      exists_contMDiffAt_curveVelocity_eq (I := I) (n := 1) le_rfl x v (0 : ℝ)
+      exists_contMDiffAt_curveVelocity_eq (I := I) (n := 1) x
+        BoundarylessManifold.isInteriorPoint v (0 : ℝ)
     obtain ⟨U, hU_open, h0U, hγ_on⟩ :=
       (contMDiffWithinAt_univ.mpr hγ_at).contMDiffOn' (m := 1) le_rfl (by simp)
     simp only [insert_eq_of_mem (mem_univ (0 : ℝ)), univ_inter] at hγ_on
@@ -793,12 +800,12 @@ theorem exists_smooth_radial_bump_ball_sharp (o : M) {r₁ r₂ ε : ℝ}
   obtain ⟨S, hS_cov⟩ := (isCompact_closedBall o (r₂ + 1)).elim_finite_subcover U hU_open
     fun x _ ↦ mem_iUnion.mpr ⟨x, hpU x⟩
   let ι := {p : M // p ∈ S}
-  have hS_cov' : K' ⊆ ⋃ i : ι, U i.1 := fun x hx ↦ by
+  have hS_cov' : K' ⊆ ⋃ i : ι, U i.val := fun x hx ↦ by
     obtain ⟨p, hpS, hxp⟩ := mem_iUnion₂.mp (hS_cov hx)
     exact mem_iUnion.mpr ⟨⟨p, hpS⟩, hxp⟩
   obtain ⟨ρ, hρ_sub⟩ := SmoothPartitionOfUnity.exists_isSubordinate I
-    (isClosed_closedBall (x := o) (ε := r₂ + 1)) (fun i : ι ↦ U i.1)
-    (fun i ↦ hU_open i.1) hS_cov'
+    (isClosed_closedBall (x := o) (ε := r₂ + 1)) (fun i : ι ↦ U i.val)
+    (fun i ↦ hU_open i.val) hS_cov'
   have hgradρ_cont : Continuous (fun x : M ↦ ∑ i : ι, ‖mgradient I (ρ i) x‖) := by
     have hcont : ∀ i : ι, Continuous (fun x : M ↦ ‖mgradient I (ρ i) x‖) := fun i ↦
       continuous_norm_mgradient ((ρ i).contMDiff.of_le (by simp))
@@ -816,7 +823,7 @@ theorem exists_smooth_radial_bump_ball_sharp (o : M) {r₁ r₂ ε : ℝ}
   let η₀ : ℝ := (α / 2) * Δ
   have hη₀ : 0 < η₀ := by positivity
   choose h hh_smooth hh01 hh_err hh_const hh_grad using
-    fun i : ι ↦ hmoll i.1 hL hg_lip hg01 hε₀ hη₀
+    fun i : ι ↦ hmoll i.val hL hg_lip hg01 hε₀ hη₀
   let η : M → ℝ := fun x ↦ ∑ i : ι, ρ i x * h i x
   have hη_smooth : ContMDiff I 𝓘(ℝ) ∞ η := ContMDiff.sum fun i _ ↦ by
     simpa [smul_eq_mul] using
@@ -826,7 +833,7 @@ theorem exists_smooth_radial_bump_ball_sharp (o : M) {r₁ r₂ ε : ℝ}
     Finset.sum_eq_zero fun i _ ↦ by
       by_cases hρ0 : ρ i x = 0
       · simp [hρ0]
-      · have hxU : x ∈ U i.1 := hρ_sub i (subset_closure (mem_support.mpr hρ0))
+      · have hxU : x ∈ U i.val := hρ_sub i (subset_closure (mem_support.mpr hρ0))
         have hx_g0 : g x = 0 := hg_zero x (by
           dsimp only [r₂', η₀] at hx ⊢; linarith [mul_pos hα_pos hΔ])
         have hconst_x : ∀ y, dist y x < η₀ → g y = g x := fun y hy ↦ by
@@ -864,7 +871,7 @@ theorem exists_smooth_radial_bump_ball_sharp (o : M) {r₁ r₂ ε : ℝ}
     calc η x = ∑ i : ι, ρ i x := Finset.sum_congr rfl fun i _ ↦ by
           by_cases hρ0 : ρ i x = 0
           · simp [hρ0]
-          · have hxU : x ∈ U i.1 := hρ_sub i (subset_closure (mem_support.mpr hρ0))
+          · have hxU : x ∈ U i.val := hρ_sub i (subset_closure (mem_support.mpr hρ0))
             have hconst_x : ∀ y, dist y x < η₀ → g y = g x := fun y hy ↦ by
               rw [hxg1]
               refine hg_one y ?_

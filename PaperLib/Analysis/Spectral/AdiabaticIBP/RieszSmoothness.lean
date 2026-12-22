@@ -35,6 +35,12 @@ endpoint flatness, and `Fin 2` witnesses.
   `iteratedDerivWithin_rieszProjection_eq_zero`, `iteratedDerivWithin_katoGenerator_eq_zero`,
   `iteratedDerivWithin_of_isLocallyContourIsolated_eq_zero`,
   `isLocallyContourIsolated_diagTwoOp_witness`, `not_isLocallyContourIsolated_crossing_witness`.
+
+## References
+
+* Arthur Braida, Elie Bermot, Simon Apers, *Log-concavity and tunneling: adiabatic quantum
+  optimization for convex functions (with a spike)*, arXiv:2606.23614 (2026) (source licensed
+  under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -43,11 +49,11 @@ open scoped ContDiff Interval Real
 
 namespace TauCeti.Contour.Cycle
 /-- Total arc length `∑ γ ∈ support C, |coeff γ C| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖` of `C`. -/
-def length (C : Cycle) : ℝ := ∑ γ ∈ FreeAbelianGroup.support C,
-  |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
+def length (C : Cycle) : ℝ := ∑ γ ∈ FreeAddCommGroup.support C,
+  |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
 
-theorem length_def (C : Cycle) : C.length = ∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ := by rfl
+theorem length_def (C : Cycle) : C.length = ∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ := by rfl
 
 @[simp, grind =] theorem length_zero : (0 : Cycle).length = 0 := by simp [length_def]
 
@@ -141,7 +147,7 @@ variable [CompleteSpace Z]
 private lemma continuousOn_resolvent_of_isIn {G : Z →L[ℂ] Z} {C : Cycle}
     (hC : C.IsIn (resolventSet ℂ G)) : ContinuousOn (resolvent G) (Cycle.trace C) :=
   ((G.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
-    fun z hz ↦ (mem_resolventSet_toPMap_top_iff G z).mpr (Cycle.isIn_iff.mp hC hz)).congr
+    fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff G z).mpr (Cycle.isIn_iff.mp hC hz)).congr
     fun _ hz ↦ (resolvent_toPMap_top G (Cycle.isIn_iff.mp hC hz)).symm
 
 /-- When `C` lies in `resolventSet ℂ G`, `rieszCommutatorInv G C B = rosenblumInv G G C B`. -/
@@ -307,12 +313,13 @@ theorem rieszCommutatorInv_eq_of_isSpectralCycle {G : Z →L[ℂ] Z} {W : Set �
   rw [rieszCommutatorInv_def, rieszCommutatorInv_def]; congr 1
   have hR : DifferentiableOn ℂ (resolvent G) (univ \ spectrum ℂ G) :=
     ((((G.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.differentiableOn).mono
-      fun z hz ↦ (mem_resolventSet_toPMap_top_iff G z).mpr hz).congr
+      fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff G z).mpr hz).congr
       fun _ hz ↦ (resolvent_toPMap_top G hz).symm).mono fun _ hz ↦ spectrum.notMem_iff.mp hz.2
   have hin : ∀ {C}, (G.toLinearMap.toPMap ⊤).IsSpectralCycle W C → C.IsIn (univ \ spectrum ℂ G) :=
     fun h ↦ Cycle.isIn_iff.mpr fun z hz ↦ ⟨mem_univ z, spectrum.notMem_iff.mpr
-      ((mem_resolventSet_toPMap_top_iff G z).mp (Cycle.isIn_iff.mp h.isIn_resolventSet hz))⟩
-  refine Cycle.integral_eq_of_windingNumber_eq isOpen_univ (spectrum.isClosed G)
+      ((mem_continuousResolventSet_toPMap_top_iff G z).mp
+        (Cycle.isIn_iff.mp h.isIn_resolventSet hz))⟩
+  refine Cycle.integral_eq_of_windingNumber_eq isOpen_univ (spectrum.isClosed ℂ G)
     ((hR.mul_const B).mul hR) (hin h₁) (hin h₂) (Cycle.isNullHomologous_univ C₁)
     (Cycle.isNullHomologous_univ C₂) fun s hs ↦ ?_
   by_cases hsW : s ∈ W
@@ -327,8 +334,9 @@ theorem rieszCommutatorInv_eq_of_isSpectralCycle {G : Z →L[ℂ] Z} {W : Set �
 theorem rieszProjection_comm {G : Z →L[ℂ] Z} {C : Cycle} (hC : C.IsIn (resolventSet ℂ G)) :
     G * (G.toLinearMap.toPMap ⊤).rieszProjection C =
       (G.toLinearMap.toPMap ⊤).rieszProjection C * G := by
-  have hC' : C.IsIn (G.toLinearMap.toPMap ⊤).resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff G z).mpr (Cycle.isIn_iff.mp hC hz)
+  have hC' : C.IsIn (G.toLinearMap.toPMap ⊤).continuousResolventSet :=
+    Cycle.isIn_iff.mpr fun z hz ↦
+      (mem_continuousResolventSet_toPMap_top_iff G z).mpr (Cycle.isIn_iff.mp hC hz)
   ext x; exact ((G.toLinearMap.toPMap ⊤).rieszProjection_apply_comm hC' ⟨x, Submodule.mem_top⟩).symm
 
 /-- **Pointwise gapped spectral-cycle partition** for `spectrum ℂ G = ⋃ j, σ j`. -/
@@ -356,9 +364,10 @@ theorem exists_isSpectralCycle_partition {ι : Type*} [Fintype ι] (G : Z →L[�
     obtain ⟨Cj, hin, hnull, hw1⟩ := (hcomp j).exists_cycle_windingNumber_eq_one
       hrc.isOpen_compl (fun z hz hzr ↦ (hsdiff.symm ▸ hzr).2 hz)
     exact ⟨Cj,
-      { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦ (mem_resolventSet_toPMap_top_iff G z).mpr
-          (spectrum.notMem_iff.mp fun hzs ↦ (Cycle.isIn_iff.mp hin hz).1
-            (hsdiff ▸ ⟨hzs, (Cycle.isIn_iff.mp hin hz).2⟩))
+      { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
+          (mem_continuousResolventSet_toPMap_top_iff G z).mpr
+            (spectrum.notMem_iff.mp fun hzs ↦ (Cycle.isIn_iff.mp hin hz).1
+              (hsdiff ▸ ⟨hzs, (Cycle.isIn_iff.mp hin hz).2⟩))
         subset_spectrum := by rw [spectrum_toPMap_top, hspec]; exact subset_iUnion σ j
         isCompact := hcomp j, isClosed_sdiff := by rw [spectrum_toPMap_top, hsdiff]; exact hrc
         windingNumber_eq_one := hw1
@@ -369,7 +378,8 @@ theorem exists_isSpectralCycle_partition {ι : Type*} [Fintype ι] (G : Z →L[�
   refine ⟨C, hC, fun j C' hC' ↦ ⟨LinearPMap.rieszProjection_eq_of_isSpectralCycle (hC j) hC',
       rieszCommutatorInv_eq_of_isSpectralCycle (hC j) hC'⟩,
     fun j ↦ rieszProjection_comm (Cycle.isIn_iff.mpr fun z hz ↦
-      (mem_resolventSet_toPMap_top_iff G z).mp (Cycle.isIn_iff.mp (hC j).isIn_resolventSet hz)),
+      (mem_continuousResolventSet_toPMap_top_iff G z).mp
+        (Cycle.isIn_iff.mp (hC j).isIn_resolventSet hz)),
     ⟨fun j ↦ LinearPMap.rieszProjection_mul_self (hC j),
       fun _ _ hjk ↦ LinearPMap.rieszProjection_mul_eq_zero (hC _) (hC _) (hdisj hjk), ?_⟩⟩
   have hsum_sc : ∀ T : Finset ι, A.IsSpectralCycle (⋃ j ∈ T, σ j) (∑ j ∈ T, C j) := fun T ↦ by
@@ -407,12 +417,12 @@ private lemma contDiffOn_cycleIntegral_of_contDiffOn {E F : Type*}
   let μK : Measure K := Measure.comap Subtype.val (volume.restrict (Ι γ.a γ.b))
   let ι : K → ℂ := K.domRestrict γ; have hι : Continuous ι := γ.continuousOn.domRestrict
   have hUW' : ∀ x ∈ U, ∀ y : K, (x, ι y) ∈ W := fun x hx y ↦
-    hUW x hx (γ y) (Cycle.mem_trace_iff.mpr ⟨γ, hγ, y.1, y.2, rfl⟩)
+    hUW x hx (γ y) (Cycle.mem_trace_iff.mpr ⟨γ, hγ, y.val, y.property, rfl⟩)
   have hmap : Integrable (fun t : ℝ ↦ deriv γ t) (Measure.map Subtype.val μK) := by
-    rw [map_comap_subtype_coe hKm, Measure.restrict_restrict hKm,
+    rw [map_comap_subtypeVal hKm, Measure.restrict_restrict hKm,
       inter_eq_right.mpr uIoc_subset_uIcc]; exact γ.intervalIntegrable_deriv.def'
   have hInt_γ : Integrable (fun y : K ↦ deriv γ (y : ℝ)) μK :=
-    (MeasurableEmbedding.subtype_coe hKm).integrable_map_iff.mp hmap
+    (MeasurableEmbedding.subtypeVal hKm).integrable_map_iff.mp hmap
   have hg_re : Integrable (fun y : K ↦ (deriv γ (y : ℝ)).re) μK := reCLM.integrable_comp hInt_γ
   have hg_im : Integrable (fun y : K ↦ (deriv γ (y : ℝ)).im) μK := imCLM.integrable_comp hInt_γ
   let mulI : F →L[ℝ] F := (ContinuousLinearMap.lsmul ℂ ℂ (E := F) Complex.I).restrictScalars ℝ
@@ -443,7 +453,7 @@ private lemma contDiffOn_cycleIntegral_of_contDiffOn {E F : Type*}
     · exact hI.congr fun _ _ ↦ by rw [intervalIntegral.integral_of_le hab, uIoc_of_le hab]
     · exact hI.neg.congr fun _ _ ↦ by
         rw [intervalIntegral.integral_of_ge hba, uIoc_comm, uIoc_of_le hba]
-  let zsmulMap : F →L[ℝ] F := (FreeAbelianGroup.coeff γ C : ℝ) • ContinuousLinearMap.id ℝ F
+  let zsmulMap : F →L[ℝ] F := (FreeAddCommGroup.coeff γ C : ℝ) • ContinuousLinearMap.id ℝ F
   exact (zsmulMap.contDiff.comp_contDiffOn hdiff).congr fun _ _ ↦ by
     simp [zsmulMap, Int.cast_smul_eq_zsmul]
 
@@ -547,7 +557,7 @@ theorem isLocallyContourIsolated_of_uniformGap {ι : Type*} [Finite ι] {G : ℝ
   let V : ι → Set ℂ := fun k ↦ Ω k ∩ Subtype.val ''
     {z : {z : ℂ // z ∉ Cycle.trace (C k)} | Cycle.windingNumber z (C k) = 1}
   have hV_open : ∀ k, IsOpen (V k) := fun k ↦ (hΩ_open k).inter <|
-    (Cycle.isCompact_trace (C k)).isClosed.isOpen_compl.isOpenMap_subtype_val _
+    (Cycle.isCompact_trace (C k)).isClosed.isOpen_compl.isOpenMap_subtypeVal _
       ((Cycle.isLocallyConstant_windingNumber (C k)).isOpen_fiber 1)
   have hV_mem : ∀ k z, z ∈ V k ↔ z ∈ Ω k ∧ z ∉ Cycle.trace (C k) ∧
       Cycle.windingNumber z (C k) = 1 := fun _ _ ↦ by simp [V, and_comm, and_left_comm]
@@ -577,7 +587,7 @@ theorem isLocallyContourIsolated_of_uniformGap {ι : Type*} [Finite ι] {G : ℝ
           ⟨⟨k, hk⟩, fun hzj ↦ disjoint_left.mp (hΩ_disj hkj) (hσ_Ω k hk) (hσ_Ω j hzj)⟩⟩
     refine ⟨hCj_res, hP t hts j (C j)
       { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-          (mem_resolventSet_toPMap_top_iff (G t) z).mpr (Cycle.isIn_iff.mp hCj_res hz)
+          (mem_continuousResolventSet_toPMap_top_iff (G t) z).mpr (Cycle.isIn_iff.mp hCj_res hz)
         subset_spectrum := by rw [spectrum_toPMap_top, hspec t hts]; exact subset_iUnion (σ · t) j
         isCompact := hcomp t hts j
         isClosed_sdiff := by
@@ -605,7 +615,7 @@ theorem norm_rieszProjection_sub_le {A B : Z →L[ℂ] Z} {C : Cycle}
       (continuousOn_resolvent_of_isIn hCB)]
   refine (norm_two_pi_I_inv_smul_cycleIntegral_le (B := M ^ 2 * ‖A - B‖) fun z hz ↦ ?_).trans_eq
     (by ring)
-  rw [resolvent_sub_resolvent_eq (Cycle.isIn_iff.mp hCA hz) (Cycle.isIn_iff.mp hCB hz)]
+  rw [spectrum.resolvent_sub_resolvent (Cycle.isIn_iff.mp hCA hz) (Cycle.isIn_iff.mp hCB hz)]
   exact (norm_mul_three_le hM (hMA z hz) (hMB z hz)).trans_eq (by ring)
 
 /-- **Second-resolvent perturbation bound for `rieszCommutatorInv`.** -/
@@ -622,7 +632,7 @@ theorem norm_rieszCommutatorInv_sub_le {A B : Z →L[ℂ] Z} {C : Cycle}
     neg_smul, norm_neg]
   refine norm_two_pi_I_inv_smul_cycleIntegral_le fun z hz ↦ ?_
   have hdR : ‖resolvent A z - resolvent B z‖ ≤ M ^ 2 * ‖A - B‖ := by
-    rw [resolvent_sub_resolvent_eq (Cycle.isIn_iff.mp hCA hz) (Cycle.isIn_iff.mp hCB hz)]
+    rw [spectrum.resolvent_sub_resolvent (Cycle.isIn_iff.mp hCA hz) (Cycle.isIn_iff.mp hCB hz)]
     exact (norm_mul_three_le hM (hMA z hz) (hMB z hz)).trans_eq (by ring)
   have h1 := (norm_mul_three_le (by positivity) hdR (hMA z hz) (B := V)).trans_eq
     (by ring : M ^ 2 * ‖A - B‖ * ‖V‖ * M = M ^ 3 * ‖V‖ * ‖A - B‖)
@@ -675,8 +685,8 @@ theorem hasFDerivAt_rieszProjection {T₀ : Z →L[ℂ] Z} {C : Cycle}
     have hzT := Cycle.isIn_iff.mp hCT hz; have hzT₀ := Cycle.isIn_iff.mp hC hz
     rw [show resolvent T z - resolvent T₀ z - resolvent T₀ z * (T - T₀) * resolvent T₀ z =
         (resolvent T z * (T - T₀) * resolvent T₀ z) * (T - T₀) * resolvent T₀ z by
-      rw [resolvent_sub_resolvent_eq hzT hzT₀, ← sub_mul, ← sub_mul,
-        resolvent_sub_resolvent_eq hzT hzT₀] ]
+      rw [spectrum.resolvent_sub_resolvent hzT hzT₀, ← sub_mul, ← sub_mul,
+        spectrum.resolvent_sub_resolvent hzT hzT₀] ]
     have h1 := norm_mul_three_le (by positivity) (hMT z hz) (hMT₀ z hz) (B := T - T₀)
     exact (norm_mul_three_le (by positivity) h1 (hMT₀ z hz) (B := T - T₀)).trans_eq (by ring)
   have hle2 : (K_bd - 1) * ‖T - T₀‖ * ‖T - T₀‖ ≤ K_bd * (c / K_bd) * ‖T - T₀‖ :=
@@ -814,7 +824,7 @@ theorem isSelfAdjoint_rieszProjection {H : Type*} [NormedAddCommGroup H] [InnerP
   let G_M : M →L[ℂ] M := LinearPMap.spectralPartOnRange hC
   have hinv := LinearPMap.isInvariant_ker_rieszProjection hC.isIn_resolventSet
   let G_N : N →L[ℂ] N := (G.comp N.subtypeL).codRestrict N fun y ↦
-    hinv.apply_mem ⟨(y : H), Submodule.mem_top⟩ y.2
+    hinv.apply_mem ⟨(y : H), Submodule.mem_top⟩ y.property
   have hGN_eq : G_N.toLinearMap.toPMap ⊤ = LinearPMap.spectralPartOnKer hC.isIn_resolventSet := by
     refine LinearPMap.ext (by
       ext u; change u ∈ (⊤ : Submodule ℂ N) ↔ _
@@ -942,7 +952,8 @@ theorem not_isLocallyContourIsolated_crossing_witness :
         Cycle.integral (fun z : ℂ ↦ z⁻¹) (C 0) • idOp := by
       rw [← Cycle.integral_smul_const]; refine Cycle.integral_congr fun z hz ↦ ?_
       have hz0 : z ≠ 0 := fun h ↦ by
-        subst h; have hm := (mem_resolventSet_toPMap_top_iff _ 0).mpr (Cycle.isIn_iff.mp hC0_in hz)
+        subst h
+        have hm := (mem_continuousResolventSet_toPMap_top_iff _ 0).mpr (Cycle.isIn_iff.mp hC0_in hz)
         exact (LinearPMap.mem_spectrum_iff _ 0).mp (by rw [LinearPMap.spectrum_diagTwoOp]; simp) hm
       rw [one_smul, LinearPMap.resolvent_diagTwoOp hz0 hz0]; ext v m; fin_cases m <;> simp [idOp]
     rw [LinearPMap.rieszProjection_def, LinearPMap.rieszIntegral_def, hcongr, smul_smul] at hP0_eq

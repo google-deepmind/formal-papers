@@ -44,6 +44,11 @@ the identity law share the same ground map while remaining distinct polynomial l
 * `PolynomialLaw.ground_power_card_eq_ground_id`, `PolynomialLaw.power_card_ne_id`,
   `PolynomialLaw.not_injective_lground_of_finiteField`: failure of ground-map injectivity over
   finite fields.
+
+## References
+
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,11 +364,11 @@ private theorem rid_toFun_sum_X_tmul_coeff (b : Module.Basis ι R M) (f : M →�
       MvPolynomial.lcoeff R k
         (Algebra.TensorProduct.rid R (MvPolynomial ι R) (MvPolynomial ι R)
           (MvPolynomial.monomial a 1 ⊗ₜ[R] r)) =
-        if a = k then r else 0 := by
+        if k = a then r else 0 := by
     rw [Algebra.TensorProduct.rid_tmul, ← map_smul, smul_eq_mul, mul_one,
       MvPolynomial.lcoeff_apply, MvPolynomial.coeff_monomial]
   simp_rw [hterm]
-  rw [Finsupp.sum, Finset.sum_ite_eq', Finsupp.if_mem_support]
+  rw [Finsupp.sum, Finset.sum_ite_eq, Finsupp.if_mem_support]
 
 /-- Roby's `R`-algebra isomorphism `(M →ₚₗ[R] R) ≃ₐ[R] MvPolynomial ι R` for an `R`-module `M`
 equipped with a finite `R`-basis `b`. -/
@@ -390,11 +395,9 @@ def mvPolynomialAlgEquiv (b : Module.Basis ι R M) : (M →ₚₗ[R] R) ≃ₐ[R
     rw [toFun_mul, Pi.mul_apply, map_mul]
   map_add' f g := by
     rw [toFun_add, Pi.add_apply, map_add]
-  commutes' r := by
-    change Algebra.TensorProduct.rid R (MvPolynomial ι R) (MvPolynomial ι R)
-      ((const R M r).toFun (MvPolynomial ι R)
-        (∑ i : ι, MvPolynomial.X i ⊗ₜ[R] b i)) = algebraMap R (MvPolynomial ι R) r
-    rw [const_toFun, Algebra.TensorProduct.rid_tmul, Algebra.algebraMap_eq_smul_one]
+  map_smul' r f := by
+    rw [toFun_smul, Pi.smul_apply, ← algebraMap_smul (MvPolynomial ι R), map_smul,
+      algebraMap_smul]
 
 theorem mvPolynomialAlgEquiv_def (b : Module.Basis ι R M) :
     ⇑(mvPolynomialAlgEquiv b) =
@@ -492,30 +495,31 @@ polynomial laws on `M` and degree-`d` homogeneous multivariate polynomials. -/
 def homogeneousMvPolynomialEquiv (b : Module.Basis ι R M) (d : ℕ) :
     homogeneousSubmodule R M R d ≃ₗ[R] MvPolynomial.homogeneousSubmodule ι R d where
   toFun f :=
-    ⟨mvPolynomialAlgEquiv b f.1,
+    ⟨mvPolynomialAlgEquiv b f.val,
       (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-        ((isHomogeneous_mvPolynomialAlgEquiv_iff b f.1 d).mpr (mem_homogeneousSubmodule.mp f.2))⟩
+        ((isHomogeneous_mvPolynomialAlgEquiv_iff b f.val d).mpr
+            (mem_homogeneousSubmodule.mp f.property))⟩
   invFun p :=
-    ⟨(mvPolynomialAlgEquiv b).symm p.1,
+    ⟨(mvPolynomialAlgEquiv b).symm p.val,
       mem_homogeneousSubmodule.mpr <| by
         rw [← isHomogeneous_mvPolynomialAlgEquiv_iff b, AlgEquiv.apply_symm_apply]
-        exact (MvPolynomial.mem_homogeneousSubmodule d _).mp p.2⟩
-  map_add' f g := Subtype.ext (map_add (mvPolynomialAlgEquiv b) f.1 g.1)
-  map_smul' r f := Subtype.ext ((mvPolynomialAlgEquiv b).toLinearEquiv.map_smul r f.1)
-  left_inv f := Subtype.ext ((mvPolynomialAlgEquiv b).symm_apply_apply f.1)
-  right_inv p := Subtype.ext ((mvPolynomialAlgEquiv b).apply_symm_apply p.1)
+        exact (MvPolynomial.mem_homogeneousSubmodule d _).mp p.property⟩
+  map_add' f g := Subtype.ext (map_add (mvPolynomialAlgEquiv b) f.val g.val)
+  map_smul' r f := Subtype.ext ((mvPolynomialAlgEquiv b).toLinearEquiv.map_smul r f.val)
+  left_inv f := Subtype.ext ((mvPolynomialAlgEquiv b).symm_apply_apply f.val)
+  right_inv p := Subtype.ext ((mvPolynomialAlgEquiv b).apply_symm_apply p.val)
 
 @[simp, grind =]
 theorem coe_homogeneousMvPolynomialEquiv_apply (b : Module.Basis ι R M) (d : ℕ)
     (f : homogeneousSubmodule R M R d) :
-    (homogeneousMvPolynomialEquiv b d f : MvPolynomial ι R) = mvPolynomialAlgEquiv b f.1 :=
+    (homogeneousMvPolynomialEquiv b d f : MvPolynomial ι R) = mvPolynomialAlgEquiv b f.val :=
   (rfl)
 
 @[simp, grind =]
 theorem coe_homogeneousMvPolynomialEquiv_symm_apply (b : Module.Basis ι R M) (d : ℕ)
     (p : MvPolynomial.homogeneousSubmodule ι R d) :
     ((homogeneousMvPolynomialEquiv b d).symm p : M →ₚₗ[R] R) =
-      (mvPolynomialAlgEquiv b).symm p.1 :=
+      (mvPolynomialAlgEquiv b).symm p.val :=
   (rfl)
 
 end RobyAlgEquiv

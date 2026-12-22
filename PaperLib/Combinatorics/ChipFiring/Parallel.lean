@@ -71,6 +71,12 @@ All results are proved under standard Lean axioms.
   `SimpleGraph.toDigraph_outDegree_eq_degree`, `SimpleGraph.coe_parallelPeriodicOrbit_eq_chipFire`,
   `SimpleGraph.Connected.parallelPeriodicOrbit_eq_iff_const_fireCountWindow`,
   `SimpleGraph.parallelOrbit_eq_iff_const_fireCount_of_zero`
+
+## References
+
+* David Ji, Michael Li, Daniel Wang, *Periods and atomic firing sequences of parallel
+  chip-firing games on directed graphs*, arXiv:2407.15889 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

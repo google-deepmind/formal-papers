@@ -32,6 +32,11 @@ congruence (`SkewPencilEquiv`) transport corollaries:
   versions for any pair `(A, B)` simultaneously equivalent to `blocks`.
 
 All declarations in this module are proved under standard Lean axioms.
+
+## References
+
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,25 +119,25 @@ private lemma finrank_ker_kronecker_eq_one (m : ℕ) {μ lam : K} (hne : (μ, la
     lam • (kronecker m : SkewPencilBlock K).matB
   by_cases hlam : lam ≠ 0
   · let vecOf (c : K) : Fin (kronecker m : SkewPencilBlock K).dim → K :=
-      fun j ↦ if j.1 ≤ m then c * (-μ / lam) ^ j.1 else 0
+      fun j ↦ if j.val ≤ m then c * (-μ / lam) ^ j.val else 0
     have hmem : ∀ c : K, vecOf c ∈ LinearMap.ker M.mulVecLin := fun c ↦ by
       rw [mem_ker_kronecker_iff hne]
       refine ⟨fun r hr ↦ by simp [vecOf, show ¬(m + 1 + r ≤ m) by omega], fun r hr ↦ ?_⟩
       simp only [vecOf, show r ≤ m by omega, show r + 1 ≤ m by omega, ↓reduceIte, pow_succ]
       field_simp [hlam]; ring
     let e : LinearMap.ker M.mulVecLin ≃ₗ[K] K :=
-      { toFun := fun x ↦ x.1 ⟨0, by simp⟩
+      { toFun := fun x ↦ x.val ⟨0, by simp⟩
         invFun := fun c ↦ ⟨vecOf c, hmem c⟩
         left_inv := fun x ↦ by
-          rcases (mem_ker_kronecker_iff hne x.1).mp x.2 with ⟨hy, hz⟩
+          rcases (mem_ker_kronecker_iff hne x.val).mp x.property with ⟨hy, hz⟩
           have hrec : ∀ j : ℕ, (hjm : j ≤ m) →
-              x.1 ⟨j, by simp; omega⟩ = x.1 ⟨0, by simp⟩ * (-μ / lam) ^ j := by
+              x.val ⟨j, by simp; omega⟩ = x.val ⟨0, by simp⟩ * (-μ / lam) ^ j := by
             intro j hjm; induction j with
             | zero => simp
             | succ j ih =>
               have hstep := hz j (by omega)
-              have hsolve : x.1 ⟨j + 1, by simp; omega⟩ =
-                  x.1 ⟨j, by simp; omega⟩ * (-μ / lam) := by
+              have hsolve : x.val ⟨j + 1, by simp; omega⟩ =
+                  x.val ⟨j, by simp; omega⟩ * (-μ / lam) := by
                 field_simp [hlam]; linear_combination hstep
               rw [hsolve, ih (by omega), mul_assoc, ← pow_succ]
           ext ⟨j, hj⟩
@@ -161,10 +166,10 @@ private lemma finrank_ker_kronecker_eq_one (m : ℕ) {μ lam : K} (hne : (μ, la
           have := congr_arg Fin.val h; dsimp [idxM] at this; omega
         simp [hlam, Pi.single_eq_of_ne hne']
     let e : LinearMap.ker M.mulVecLin ≃ₗ[K] K :=
-      { toFun := fun x ↦ x.1 idxM
+      { toFun := fun x ↦ x.val idxM
         invFun := fun c ↦ ⟨c • Pi.single idxM 1, hmem c⟩
         left_inv := fun x ↦ by
-          rcases (mem_ker_kronecker_iff hne x.1).mp x.2 with ⟨hy, hz⟩
+          rcases (mem_ker_kronecker_iff hne x.val).mp x.property with ⟨hy, hz⟩
           ext ⟨j, hj⟩
           have hj' : j < 2 * m + 1 := by simpa using hj
           by_cases hjm : j = m
@@ -235,7 +240,7 @@ private lemma ker_jordanPairMatrix_eq_bot (r : ℕ) {α : K} (β : K) (hα : α 
     rw [heq]; exact hupp (r - (j - (r + 1))) (by omega)
 
 private lemma mem_ker_jordanPairMatrix_zero_one (r : ℕ) {i : Fin (2 * (r + 1))}
-    (hi : i.1 = r ∨ i.1 = r + 1) :
+    (hi : i.val = r ∨ i.val = r + 1) :
     (Pi.single i (1 : K)) ∈ LinearMap.ker (jordanPairMatrix r (0 : K) (1 : K)).mulVecLin := by
   rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]; ext ⟨j, hj⟩; rw [Pi.zero_apply]
   by_cases hlt : j < r + 1

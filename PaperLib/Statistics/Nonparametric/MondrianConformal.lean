@@ -43,6 +43,12 @@ S. Bates, *Theoretical foundations of conformal prediction*, Sections 3.2 and 4.
 - Base-case and sharpness results: `Statistics.mondrian_conformal_coverage_empty_calib`,
   `Statistics.mondrian_conformal_punit_eq_split`,
   `Statistics.exists_mondrian_nonexchangeable_undercoverage`.
+
+## References
+
+* Daniel Ovalle, Lorenz T. Biegler, Ignacio E. Grossmann, Carl D. Laird, Mateo Dulce Rubio,
+  *Conformal Mixed-Integer Constraint Learning with Feasibility Guarantees*, arXiv:2506.03531
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,14 +69,14 @@ with weight `1 / (|I| + 1)` on each score in `I` and `1 / (|I| + 1)` at `+\infty
 @[expose] noncomputable def finsetConformalQuantile (I : Finset (Fin n)) (s : Fin n → ℝ)
     (level : ℝ) : EReal :=
   weightedConformalQuantile (conformalNormWeight fun _ : Fin I.card ↦ 1)
-    (conformalTestWeight fun _ : Fin I.card ↦ 1) (fun j ↦ s (I.orderIsoOfFin rfl j).1) level
+    (conformalTestWeight fun _ : Fin I.card ↦ 1) (fun j ↦ s (I.orderIsoOfFin rfl j).val) level
 
 /-- Definitional unfolding of `finsetConformalQuantile`. -/
 lemma finsetConformalQuantile_def (I : Finset (Fin n)) (s : Fin n → ℝ) (level : ℝ) :
     finsetConformalQuantile I s level =
       weightedConformalQuantile (conformalNormWeight fun _ : Fin I.card ↦ 1)
         (conformalTestWeight fun _ : Fin I.card ↦ 1)
-        (fun j ↦ s (I.orderIsoOfFin rfl j).1) level :=
+        (fun j ↦ s (I.orderIsoOfFin rfl j).val) level :=
   rfl
 
 private lemma weightedConformalCdf_uniform_equiv {m k : ℕ} (e : Fin m ≃ Fin k) (r : Fin k → ℝ)
@@ -115,14 +121,14 @@ theorem finsetConformalQuantile_eq_weightedConformalQuantile_of_equiv {m : ℕ}
     (I : Finset (Fin n)) (e : Fin m ≃ I) (s : Fin n → ℝ) (level : ℝ) :
     finsetConformalQuantile I s level =
       weightedConformalQuantile (conformalNormWeight fun _ : Fin m ↦ 1)
-        (conformalTestWeight fun _ : Fin m ↦ 1) (fun j ↦ s (e j).1) level := by
+        (conformalTestWeight fun _ : Fin m ↦ 1) (fun j ↦ s (e j).val) level := by
   let e₀ : Fin I.card ≃ I := (I.orderIsoOfFin rfl).toEquiv
   let f : Fin m ≃ Fin I.card := e.trans e₀.symm
-  have heq : (fun j ↦ s (e j).1) = (fun k ↦ s (e₀ k).1) ∘ f := by
+  have heq : (fun j ↦ s (e j).val) = (fun k ↦ s (e₀ k).val) ∘ f := by
     ext j
     simp [f]
   rw [finsetConformalQuantile_def, heq]
-  exact (weightedConformalQuantile_uniform_equiv f (fun k ↦ s (e₀ k).1) level).symm
+  exact (weightedConformalQuantile_uniform_equiv f (fun k ↦ s (e₀ k).val) level).symm
 
 /-- On the empty subset `I = ∅` at any positive level,
 `finsetConformalQuantile` equals `+\infty`. -/
@@ -149,17 +155,17 @@ theorem finsetConformalQuantile_univ (s : Fin n → ℝ) (level : ℝ) :
   exact finsetConformalQuantile_eq_weightedConformalQuantile_of_equiv Finset.univ e s level
 
 private lemma filter_orderIso_card_eq (I : Finset (Fin n)) (s : Fin n → ℝ) (x : ℝ) :
-    (Finset.univ.filter fun j : Fin I.card ↦ s (I.orderIsoOfFin rfl j).1 ≤ x).card =
+    (Finset.univ.filter fun j : Fin I.card ↦ s (I.orderIsoOfFin rfl j).val ≤ x).card =
       (I.filter fun i ↦ s i ≤ x).card := by
   let e₀ := (I.orderIsoOfFin rfl).toEquiv
-  refine Finset.card_bij (fun j _ ↦ (e₀ j).1)
-    (fun j hj ↦ Finset.mem_filter.mpr ⟨(e₀ j).2, (Finset.mem_filter.mp hj).2⟩)
+  refine Finset.card_bij (fun j _ ↦ (e₀ j).val)
+    (fun j hj ↦ Finset.mem_filter.mpr ⟨(e₀ j).property, (Finset.mem_filter.mp hj).2⟩)
     (fun j₁ _ j₂ _ h ↦ e₀.injective (Subtype.ext h))
     (fun i hi ↦ ?_)
   obtain ⟨hiI, his⟩ := Finset.mem_filter.mp hi
   refine ⟨e₀.symm ⟨i, hiI⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-  · have : (I.orderIsoOfFin rfl (e₀.symm ⟨i, hiI⟩)).1 = i := by
-      change (e₀ (e₀.symm ⟨i, hiI⟩)).1 = i
+  · have : (I.orderIsoOfFin rfl (e₀.symm ⟨i, hiI⟩)).val = i := by
+      change (e₀ (e₀.symm ⟨i, hiI⟩)).val = i
       rw [e₀.apply_symm_apply]
     rwa [this]
   · simp [e₀]
@@ -205,8 +211,8 @@ theorem coe_le_finsetConformalQuantile_iff (I : Finset (Fin n)) (s : Fin n → �
   have hpos : (0 : ℝ) < (I.card : ℝ) + 1 := by positivity
   constructor
   · intro h J hJI hcard
-    let K : Finset (Fin I.card) := Finset.univ.filter fun j ↦ (e₀ j).1 ∈ J
-    have hKcard : K.card = J.card := Finset.card_bij (fun j _ ↦ (e₀ j).1)
+    let K : Finset (Fin I.card) := Finset.univ.filter fun j ↦ (e₀ j).val ∈ J
+    have hKcard : K.card = J.card := Finset.card_bij (fun j _ ↦ (e₀ j).val)
       (fun j hj ↦ (Finset.mem_filter.mp hj).2)
       (fun j₁ _ j₂ _ heq ↦ e₀.injective (Subtype.ext heq))
       (fun i hi ↦ ⟨e₀.symm ⟨i, hJI hi⟩, Finset.mem_filter.mpr
@@ -216,13 +222,13 @@ theorem coe_le_finsetConformalQuantile_iff (I : Finset (Fin n)) (s : Fin n → �
         le_div_iff₀ hpos]
       linarith
     obtain ⟨j, hjK, hjy⟩ := h K hKsum
-    exact ⟨(e₀ j).1, (Finset.mem_filter.mp hjK).2, hjy⟩
+    exact ⟨(e₀ j).val, (Finset.mem_filter.mp hjK).2, hjy⟩
   · intro h K hK
-    let J : Finset (Fin n) := K.image fun j ↦ (e₀ j).1
+    let J : Finset (Fin n) := K.image fun j ↦ (e₀ j).val
     have hJI : J ⊆ I := by
       intro i hi
       rcases Finset.mem_image.mp hi with ⟨j, _, rfl⟩
-      exact (e₀ j).2
+      exact (e₀ j).property
     have hJcard : J.card = K.card := Finset.card_image_of_injective K
       (fun j₁ j₂ heq ↦ e₀.injective (Subtype.ext heq))
     have hJbound : ((I.card : ℝ) + 1) * level ≤ (J.card : ℝ) := by
@@ -242,7 +248,7 @@ theorem finsetConformalQuantile_toReal_nonneg (I : Finset (Fin n)) {s : Fin n �
   rw [finsetConformalQuantile_def]
   exact weightedConformalQuantileReal_nonneg (conformalNormWeight_nonneg hw0)
     (conformalTestWeight fun _ : Fin I.card ↦ 1)
-    (fun j ↦ hs _ (I.orderIsoOfFin rfl j).2) level
+    (fun j ↦ hs _ (I.orderIsoOfFin rfl j).property) level
 
 end FinsetQuantile
 
@@ -511,28 +517,28 @@ private lemma slice_cond_coverage_ge [MeasurableSpace Ω] [MeasurableSpace K]
   have hQ_prob : IsProbabilityMeasure Q := cond_isProbabilityMeasure hEI0
   let e₀ : Fin I.card ≃ I := (I.orderIsoOfFin rfl).toEquiv
   let S_I : Fin (I.card + 1) → Ω → ℝ := fun j ω ↦
-    Fin.lastCases (S (Fin.last n) ω) (fun m ↦ S (e₀ m).1.castSucc ω) j
+    Fin.lastCases (S (Fin.last n) ω) (fun m ↦ S (e₀ m).val.castSucc ω) j
   have hS_I_meas : ∀ j, Measurable (S_I j) := fun j ↦ by
     induction j using Fin.lastCases with
     | last => simpa [S_I] using hS (Fin.last n)
-    | cast m => simpa [S_I] using hS (e₀ m).1.castSucc
+    | cast m => simpa [S_I] using hS (e₀ m).val.castSucc
   have hexch_I : ∀ m : Fin I.card,
       swappedJointScoreLaw Q S_I m = jointScoreLaw Q S_I := fun m ↦ by
-    let i₀ : Fin n := (e₀ m).1
+    let i₀ : Fin n := (e₀ m).val
     let σ : Equiv.Perm (Fin (n + 1)) := Equiv.swap i₀.castSucc (Fin.last n)
     let τ : Equiv.Perm (Fin (I.card + 1)) := Equiv.swap m.castSucc (Fin.last I.card)
     let embed : Fin (I.card + 1) → Fin (n + 1) :=
-      Fin.lastCases (Fin.last n) (fun q ↦ (e₀ q).1.castSucc)
+      Fin.lastCases (Fin.last n) (fun q ↦ (e₀ q).val.castSucc)
     have h_embed_swap : ∀ j : Fin (I.card + 1), σ (embed j) = embed (τ j) := fun j ↦ by
       refine Fin.lastCases ?_ (fun q ↦ ?_) j
       · simp [embed, σ, τ, i₀]
       · by_cases hqm : q = m
         · subst hqm
           simp [embed, σ, τ, i₀]
-        · have hne_i : (e₀ q).1.castSucc ≠ i₀.castSucc := by
+        · have hne_i : (e₀ q).val.castSucc ≠ i₀.castSucc := by
             intro h
             exact hqm (e₀.injective (Subtype.ext (Fin.castSucc_inj.mp h)))
-          have hne_last : (e₀ q).1.castSucc ≠ Fin.last n := Fin.castSucc_ne_last _
+          have hne_last : (e₀ q).val.castSucc ≠ Fin.last n := Fin.castSucc_ne_last _
           have hqm_cs : q.castSucc ≠ m.castSucc := Fin.castSucc_inj.ne.mpr hqm
           have hq_last : q.castSucc ≠ Fin.last I.card := Fin.castSucc_ne_last _
           simp [embed, σ, τ, Equiv.swap_apply_of_ne_of_ne hne_i hne_last,
@@ -553,18 +559,18 @@ private lemma slice_cond_coverage_ge [MeasurableSpace Ω] [MeasurableSpace K]
           · have hne : i.castSucc ≠ i₀.castSucc := Fin.castSucc_inj.ne.mpr hi0
             simpa [σ, Equiv.swap_apply_of_ne_of_ne hne (Fin.castSucc_ne_last i)] using h.1 i hi
         · have hne : i.castSucc ≠ i₀.castSucc :=
-            Fin.castSucc_inj.ne.mpr (fun heq ↦ hi (heq ▸ (e₀ m).2))
+            Fin.castSucc_inj.ne.mpr (fun heq ↦ hi (heq ▸ (e₀ m).property))
           simpa [σ, Equiv.swap_apply_of_ne_of_ne hne (Fin.castSucc_ne_last i)] using h.2.1 i hi
-        · simpa [σ] using h.1 i₀ (e₀ m).2
+        · simpa [σ] using h.1 i₀ (e₀ m).property
       · refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_, ?_⟩
         · by_cases hi0 : i = i₀
           · subst hi0; simpa [σ] using h.2.2
           · have hne : i.castSucc ≠ i₀.castSucc := Fin.castSucc_inj.ne.mpr hi0
             simpa [σ, Equiv.swap_apply_of_ne_of_ne hne (Fin.castSucc_ne_last i)] using h.1 i hi
         · have hne : i.castSucc ≠ i₀.castSucc :=
-            Fin.castSucc_inj.ne.mpr (fun heq ↦ hi (heq ▸ (e₀ m).2))
+            Fin.castSucc_inj.ne.mpr (fun heq ↦ hi (heq ▸ (e₀ m).property))
           simpa [σ, Equiv.swap_apply_of_ne_of_ne hne (Fin.castSucc_ne_last i)] using h.2.1 i hi
-        · simpa [σ] using h.1 i₀ (e₀ m).2
+        · simpa [σ] using h.1 i₀ (e₀ m).property
     ext A hA
     rw [swappedJointScoreLaw_def, jointScoreLaw_def,
       Measure.map_apply (Measurable.of_eval fun j ↦ hS_I_meas (τ j)) hA,
@@ -706,7 +712,7 @@ theorem mondrian_conformal_score_coverage_ge (P : Measure Ω) [IsProbabilityMeas
     have hw0 : ∀ _ : Fin I.card, (0 : ℝ) ≤ 1 := fun _ ↦ zero_le_one
     simpa only [finsetConformalQuantile_def] using measurableSet_le_weightedConformalQuantile
       (conformalNormWeight_nonneg hw0) (sub_pos.mpr hα.2)
-      (fun j ↦ hS (I.orderIsoOfFin rfl j).1.castSucc) (hS (Fin.last n))
+      (fun j ↦ hS (I.orderIsoOfFin rfl j).val.castSucc) (hS (Fin.last n))
   have hP_BC : ENNReal.ofReal (1 - α) * P B ≤ P (B ∩ C) := by
     rw [hBC_eq, measure_biUnion_finset hDisjC fun I _ ↦ hMeasC I, hP_B, Finset.mul_sum]
     exact Finset.sum_le_sum fun I _ ↦ slice_cond_coverage_ge P hS hG hexch k I hα

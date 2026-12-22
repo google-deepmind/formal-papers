@@ -51,6 +51,9 @@ block decomposition in `PaperLib.Combinatorics.Additive.DirectSumBlock.Basic`:
   121 (2014), 5–17.
 
 All results are proved under standard Lean axioms.
+* Ryann Cartor, Rafael G. L. D'Oliveira, Salim El Rouayheb, Daniel Heinlein, David Karpuk, et
+  al., *Secure Distributed Matrix Multiplication with Precomputation*, arXiv:2405.06121 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -65,10 +68,10 @@ open _root_.Finset
 the prefix product `∏ j < i, f j`. -/
 @[expose]
 def mixedRadixWeights {t : ℕ} (f : Fin t → ℕ) (i : Fin t) : ℕ :=
-  ∏ j : Fin i.1, f ⟨j.1, lt_trans j.2 i.2⟩
+  ∏ j : Fin i.val, f ⟨j.val, lt_trans j.isLt i.isLt⟩
 
 lemma mixedRadixWeights_def {t : ℕ} (f : Fin t → ℕ) (i : Fin t) :
-    mixedRadixWeights f i = ∏ j : Fin i.1, f ⟨j.1, lt_trans j.2 i.2⟩ :=
+    mixedRadixWeights f i = ∏ j : Fin i.val, f ⟨j.val, lt_trans j.isLt i.isLt⟩ :=
   rfl
 
 /-- The initial mixed-radix weight at index `0` equals `1`. -/
@@ -103,8 +106,8 @@ lemma mixedRadixWeights_cons_succ {t : ℕ} (r : ℕ) (f : Fin t → ℕ) (i : F
 theorem mixedRadixWeights_pos {t : ℕ} {f : Fin t → ℕ} (hf : ∀ j, 0 < f j) (i : Fin t) :
     0 < mixedRadixWeights f i := by
   rw [mixedRadixWeights_def]
-  exact Nat.pos_of_ne_zero (prod_ne_zero_iff.mpr fun j _ ↦ Nat.ne_of_gt (hf ⟨j.1,
-    lt_trans j.2 i.2⟩))
+  exact Nat.pos_of_ne_zero (prod_ne_zero_iff.mpr fun j _ ↦ Nat.ne_of_gt (hf ⟨j.val,
+    lt_trans j.isLt i.isLt⟩))
 
 /-- Multiplying the last mixed-radix weight by the last radix recovers the full product of radices.
 -/

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import PaperLib.Topology.FixedPoint.Maia
@@ -20,6 +21,11 @@ auxiliary $(\delta', L')$-uniqueness condition, and multi-fixed-point separating
   uniqueness condition, global fixed-point uniqueness, and geometric convergence bounds.
 - `almostContractionTwoFixedMap`, `exists_nontrivial_isAlmostContraction_two_fixedPts`:
   two-fixed-point witness separating `IsAlmostContraction` from `IsUniqueAlmostContraction`.
+
+## References
+
+* Vasile Berinde, Mădălina Păcurar, *Recent developments in the fixed point theory of enriched
+  contractive mappings. A survey*, arXiv:2404.04928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

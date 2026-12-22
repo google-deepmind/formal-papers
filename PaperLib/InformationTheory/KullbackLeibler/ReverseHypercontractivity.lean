@@ -63,6 +63,8 @@ All results are proved unconditionally under standard Lean axioms.
 * D. Bakry, I. Gentil, and M. Ledoux, *Analysis and Geometry of Markov Diffusion Operators*,
   Grundlehren der mathematischen Wissenschaften 348, Springer, 2014,
   `doi:10.1007/978-3-319-00227-9`.
+* Shashank Vatedka, Venkat Chandar, Aslan Tchamkerten, *Local Decoding in Distributed
+  Compression*, arXiv:2204.07518 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

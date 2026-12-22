@@ -69,6 +69,12 @@ This module develops foundational continuum-theory predicates and structural lem
   `TopologicalSpace.not_isColocallyConnectedIn_midpoint_unitInterval`,
   `Metric.isArcLike_unitInterval`, `Metric.not_isArcLike_circle`,
   `Metric.not_isEpsilonMap_const_real`, `Metric.not_isEpsilonMap_clamp_real`.
+
+## References
+
+* Alejandro Illanes, Verónica Martínez-de-la-Vega, Jorge M. Martínez-Montejano, Daria Michalik,
+  *Diagonals separating the square of a continuum*, arXiv:2212.09893 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -638,8 +644,8 @@ theorem not_isArcLike_circle : ¬ IsArcLike Circle := by
   obtain ⟨f, _, hf_cont, _, hf_diam⟩ := h.2.2.2 1 zero_lt_one
   let g : Circle → ℝ := fun z ↦ (f z : ℝ) - (f (-z) : ℝ)
   have hg_cont : Continuous g :=
-    (continuous_subtype_val.comp hf_cont).sub
-      ((continuous_subtype_val.comp hf_cont).comp continuous_neg)
+    (continuous_subtypeVal.comp hf_cont).sub
+      ((continuous_subtypeVal.comp hf_cont).comp continuous_neg)
   have hrng_ord : OrdConnected (range g) := by
     have hord : OrdConnected (g '' univ) :=
       ((isPreconnected_univ (α := Circle)).image g hg_cont.continuousOn).ordConnected

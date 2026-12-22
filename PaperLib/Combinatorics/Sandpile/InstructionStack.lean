@@ -27,6 +27,11 @@ Fulton.
   `SimpleGraph.exists_reflTransGen_stoStackStep_iff_exists_stoGreedyStep`: stack local diamond
   property, odometer least-action bound, uniqueness of terminal stable state and odometer, and
   equivalence with finite-time greedy halting.
+
+## References
+
+* Thomas Selig, Haoyue Zhu, *Abelian and stochastic sandpile models on complete bipartite
+  graphs*, arXiv:2409.11811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ private theorem card_filter_sandpileInstruction_eq_sum (v : V) (b : G.SandpileIn
     (Finset.univ.filter fun x : S ↦ b x).card
       = ∑ x ∈ S.attach, (if b x then 1 else 0) := by
           rw [Finset.card_filter, ← Finset.univ_eq_attach]
-    _ = ∑ x ∈ S.attach, g x.1 := Finset.sum_congr rfl fun x _ ↦ by simp [g, x.2]
+    _ = ∑ x ∈ S.attach, g x.val := Finset.sum_congr rfl fun x _ ↦ by simp [g, x.property]
     _ = ∑ y ∈ S, g y := Finset.sum_attach S g
     _ = ∑ y : Option V, g y :=
           Finset.sum_subset (Finset.subset_univ S) fun y _ hy ↦ by simp [g, hy]
@@ -620,7 +625,7 @@ configuration `s₁ : G.StableSandpile`, then every augmented state `(c₂, τ�
 `(c₀, τ₀)` under `ξ` satisfies `τ₂ ≤ τ₁` pointwise. -/
 theorem odometer_le_of_reflTransGen_stable {ξ : G.InstructionStack}
     {c₀ c₂ τ₀ τ₁ τ₂ : V → ℕ} {s₁ : G.StableSandpile}
-    (h₁ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s₁.1, τ₁))
+    (h₁ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s₁.val, τ₁))
     (h₂ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (c₂, τ₂)) :
     τ₂ ≤ τ₁ := by
   have key : ∀ st : (V → ℕ) × (V → ℕ),
@@ -640,7 +645,7 @@ theorem odometer_le_of_reflTransGen_stable {ξ : G.InstructionStack}
         have hne : τ u ≠ τ₁ u := fun heq ↦
           Nat.not_lt_of_ge
             (hv_deg.trans (G.le_of_reflTransGen_stoStackStep_of_odometer_le hprev h₁ heq ih))
-            (s₁.2 u)
+            (s₁.property u)
         have hlt : τ u < τ₁ u := lt_of_le_of_ne (ih u) hne
         omega
       · simpa [huv] using ih u
@@ -651,8 +656,8 @@ stable configurations `(s₁.1, τ₁)` and `(s₂.1, τ₂)` under stack `ξ` y
 `τ₁ = τ₂`. -/
 theorem unique_stable_of_reflTransGen_stoStackStep {ξ : G.InstructionStack}
     {c₀ τ₀ τ₁ τ₂ : V → ℕ} {s₁ s₂ : G.StableSandpile}
-    (h₁ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s₁.1, τ₁))
-    (h₂ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s₂.1, τ₂)) :
+    (h₁ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s₁.val, τ₁))
+    (h₂ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s₂.val, τ₂)) :
     s₁ = s₂ ∧ τ₁ = τ₂ := by
   have hτ : τ₁ = τ₂ :=
     le_antisymm (G.odometer_le_of_reflTransGen_stable h₂ h₁)
@@ -777,8 +782,8 @@ private theorem sum_odometer_stoGreedyStep_iterate_of_not_stable (ξ : G.Instruc
 private theorem stoGreedyStep_iterate_sum_eq_of_reflTransGen_stable {ξ : G.InstructionStack}
     {c₀ τ₀ c₁ τ₁ τ : V → ℕ} {s : G.StableSandpile}
     (h₀₁ : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (c₁, τ₁))
-    (h₀s : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s.1, τ)) :
-    (G.stoGreedyStep ξ)^[∑ u : V, τ u] (c₁, τ₁) = (s.1, τ) := by
+    (h₀s : Relation.ReflTransGen (G.StoStackStep ξ) (c₀, τ₀) (s.val, τ)) :
+    (G.stoGreedyStep ξ)^[∑ u : V, τ u] (c₁, τ₁) = (s.val, τ) := by
   set T := ∑ u : V, τ u
   set stT := (G.stoGreedyStep ξ)^[T] (c₁, τ₁)
   have h₁T := G.reflTransGen_stoStackStep_stoGreedyStep_iterate ξ (c₁, τ₁) T
@@ -800,8 +805,8 @@ stable configuration `s : G.StableSandpile`, then `st₁` also reduces to `(s.1,
 theorem reflTransGen_stoStackStep_of_reflTransGen_stable {ξ : G.InstructionStack}
     {st₀ st₁ : (V → ℕ) × (V → ℕ)} {s : G.StableSandpile} {τ : V → ℕ}
     (h₀₁ : Relation.ReflTransGen (G.StoStackStep ξ) st₀ st₁)
-    (h₀s : Relation.ReflTransGen (G.StoStackStep ξ) st₀ (s.1, τ)) :
-    Relation.ReflTransGen (G.StoStackStep ξ) st₁ (s.1, τ) := by
+    (h₀s : Relation.ReflTransGen (G.StoStackStep ξ) st₀ (s.val, τ)) :
+    Relation.ReflTransGen (G.StoStackStep ξ) st₁ (s.val, τ) := by
   rcases st₀ with ⟨c₀, τ₀⟩
   rcases st₁ with ⟨c₁, τ₁⟩
   have heq := stoGreedyStep_iterate_sum_eq_of_reflTransGen_stable G h₀₁ h₀s
@@ -811,8 +816,8 @@ theorem reflTransGen_stoStackStep_of_reflTransGen_stable {ξ : G.InstructionStac
 finite iterate `(G.stoGreedyStep ξ)^[t] (c, 0)` equals `(s.1, τ)`. -/
 theorem reflTransGen_stoStackStep_iff_exists_stoGreedyStep_eq (ξ : G.InstructionStack)
     (c : V → ℕ) (s : G.StableSandpile) (τ : V → ℕ) :
-    Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ) ↔
-      ∃ t : ℕ, (G.stoGreedyStep ξ)^[t] (c, 0) = (s.1, τ) :=
+    Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ) ↔
+      ∃ t : ℕ, (G.stoGreedyStep ξ)^[t] (c, 0) = (s.val, τ) :=
   ⟨fun h ↦ ⟨∑ u : V, τ u, stoGreedyStep_iterate_sum_eq_of_reflTransGen_stable G .refl h⟩,
     fun ⟨t, ht⟩ ↦ ht ▸ G.reflTransGen_stoStackStep_stoGreedyStep_iterate ξ (c, 0) t⟩
 
@@ -822,12 +827,12 @@ stable configuration if and only if `(G.stoGreedyStep ξ)^[t] (c, 0)` is sandpil
 theorem exists_reflTransGen_stoStackStep_iff_exists_stoGreedyStep (ξ : G.InstructionStack)
     (c : V → ℕ) :
     (∃ (s : G.StableSandpile) (τ : V → ℕ),
-        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)) ↔
+        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)) ↔
       ∃ t : ℕ, G.IsSandpileStable ((G.stoGreedyStep ξ)^[t] (c, 0)).1 := by
   constructor
   · rintro ⟨s, τ, h⟩
     obtain ⟨t, ht⟩ := (G.reflTransGen_stoStackStep_iff_exists_stoGreedyStep_eq ξ c s τ).mp h
-    exact ⟨t, ht.symm ▸ s.2⟩
+    exact ⟨t, ht.symm ▸ s.property⟩
   · rintro ⟨t, ht⟩
     exact ⟨⟨((G.stoGreedyStep ξ)^[t] (c, 0)).1, ht⟩, ((G.stoGreedyStep ξ)^[t] (c, 0)).2,
       G.reflTransGen_stoStackStep_stoGreedyStep_iterate ξ (c, 0) t⟩
@@ -836,9 +841,9 @@ theorem exists_reflTransGen_stoStackStep_iff_exists_stoGreedyStep (ξ : G.Instru
 `(G.stoGreedyStep ξ)^[t] (c, 0)` that has halted (`IsSandpileStable`) equals `(s.1, τ)`. -/
 theorem stoGreedyStep_iterate_eq_of_reflTransGen_stable {ξ : G.InstructionStack}
     {c τ : V → ℕ} {s : G.StableSandpile} {t : ℕ}
-    (h : Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ))
+    (h : Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ))
     (ht : G.IsSandpileStable ((G.stoGreedyStep ξ)^[t] (c, 0)).1) :
-    (G.stoGreedyStep ξ)^[t] (c, 0) = (s.1, τ) := by
+    (G.stoGreedyStep ξ)^[t] (c, 0) = (s.val, τ) := by
   have huniq := G.unique_stable_of_reflTransGen_stoStackStep h
     (s₂ := ⟨((G.stoGreedyStep ξ)^[t] (c, 0)).1, ht⟩)
     (G.reflTransGen_stoStackStep_stoGreedyStep_iterate ξ (c, 0) t)

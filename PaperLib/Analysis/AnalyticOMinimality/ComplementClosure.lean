@@ -98,10 +98,10 @@ private lemma exists_strictMono_range_eq_of_finite {S : Set ℝ} (hfin : S.Finit
 
 
 private def leftEnd {k : ℕ} (t : Fin k → ℝ) (i : Fin (k + 1)) : ℝ :=
-  if h : i.1 = 0 then -1 else t ⟨i.1 - 1, by omega⟩
+  if h : i.val = 0 then -1 else t ⟨i.val - 1, by omega⟩
 
 private def rightEnd {k : ℕ} (t : Fin k → ℝ) (i : Fin (k + 1)) : ℝ :=
-  if h : i.1 = k then 1 else t ⟨i.1, by omega⟩
+  if h : i.val = k then 1 else t ⟨i.val, by omega⟩
 
 private lemma exists_interval_mem_of_not_mem_range {k : ℕ} {t : Fin k → ℝ}
     {y : ℝ} (hy : y ∈ Set.Ioo (-1 : ℝ) 1) (hy_not : y ∉ Set.range t) :
@@ -118,10 +118,10 @@ private lemma exists_interval_mem_of_not_mem_range {k : ℕ} {t : Fin k → ℝ}
     · simp only [rightEnd, Fin.val_succ]
       split_ifs with hk
       · exact hy.2
-      · let j₁ : Fin k := ⟨j₀.1 + 1, by omega⟩
+      · let j₁ : Fin k := ⟨j₀.val + 1, by omega⟩
         have hj₁_not : j₁ ∉ s := fun hm ↦ by
           have hle := Finset.le_max' s j₁ hm
-          change j₀.1 + 1 ≤ j₀.1 at hle
+          change j₀.val + 1 ≤ j₀.val at hle
           omega
         have hge : y ≤ t j₁ := by
           by_contra hlt; push Not at hlt
@@ -161,16 +161,16 @@ private lemma interval_subset_Ioo_diff_range {k : ℕ} {t : Fin k → ℝ}
     · exact (ht_cube _).2
   refine ⟨⟨h1.trans_lt hlo, hhi.trans_le h2⟩, ?_⟩
   rintro ⟨j, rfl⟩
-  by_cases hji : j.1 < i.1
-  · have hi0 : i.1 ≠ 0 := by omega
+  by_cases hji : j.val < i.val
+  · have hi0 : i.val ≠ 0 := by omega
     simp only [leftEnd, hi0, ↓reduceDIte] at hlo
-    have hle : j ≤ ⟨i.1 - 1, by omega⟩ := by
-      change j.1 ≤ i.1 - 1; omega
+    have hle : j ≤ ⟨i.val - 1, by omega⟩ := by
+      change j.val ≤ i.val - 1; omega
     linarith [ht.monotone hle]
-  · have hik : i.1 ≠ k := by omega
+  · have hik : i.val ≠ k := by omega
     simp only [rightEnd, hik, ↓reduceDIte] at hhi
-    have hle : ⟨i.1, by omega⟩ ≤ j := by
-      change i.1 ≤ j.1; omega
+    have hle : ⟨i.val, by omega⟩ ≤ j := by
+      change i.val ≤ j.val; omega
     linarith [ht.monotone hle]
 
 private lemma interval_dichotomy_of_frontier_disjoint {r : ℕ}
@@ -231,7 +231,7 @@ private theorem zero_volume_sdiff_aux {D : OMinimalStructure} {d : ℕ}
     intro b _ W X _ hWvol _
     have hW_empty : W = ∅ := by
       by_contra hne
-      obtain ⟨w₀, hw₀⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨w₀, hw₀⟩ := Set.ne_empty_iff_nonempty.mp hne
       have hWuniv : W = Set.univ := by
         ext w; simp only [Set.mem_univ, iff_true]
         have : w = w₀ := Subsingleton.elim w w₀
@@ -299,7 +299,7 @@ private theorem zero_volume_sdiff_aux {D : OMinimalStructure} {d : ℕ}
           exfalso; have hv := congrArg Fin.val h''; simp [fW] at hv; omega
         · refine Fin.lastCases (fun h'' ↦ ?_) (fun x₂ h'' ↦ ?_) a₂
           · exfalso; have hv := congrArg Fin.val h''; simp [fW] at hv; omega
-          · have hv : x₁.1 = x₂.1 := by simpa [fW] using congrArg Fin.val h''
+          · have hv : x₁.val = x₂.val := by simpa [fW] using congrArg Fin.val h''
             exact congrArg Fin.castSucc (Fin.ext hv)
       let fX : Fin ((d' + 1) + b) → Fin ((d' + b) + k) :=
         Fin.addCases
@@ -421,7 +421,7 @@ private theorem zero_volume_sdiff_aux {D : OMinimalStructure} {d : ℕ}
       have hfC : Function.Injective fC := fun a₁ a₂ ↦ by
         refine Fin.addCases (fun x₁ ↦ ?_) (fun y₁ ↦ ?_) a₁
         · refine Fin.addCases (fun x₂ h'' ↦ ?_) (fun y₂ h'' ↦ ?_) a₂
-          · have hv : x₁.1 = x₂.1 := by simpa [fC] using congrArg Fin.val h''
+          · have hv : x₁.val = x₂.val := by simpa [fC] using congrArg Fin.val h''
             exact congrArg (Fin.castAdd b) (Fin.ext hv)
           · exfalso; have hv := congrArg Fin.val h''; simp [fC] at hv; omega
         · refine Fin.addCases (fun x₂ h'' ↦ ?_) (fun y₂ h'' ↦ ?_) a₂
@@ -437,7 +437,7 @@ private theorem zero_volume_sdiff_aux {D : OMinimalStructure} {d : ℕ}
           exfalso; have hv := congrArg Fin.val h''; simp [fW] at hv; omega
         · refine Fin.lastCases (fun h'' ↦ ?_) (fun x₂ h'' ↦ ?_) a₂
           · exfalso; have hv := congrArg Fin.val h''; simp [fW] at hv; omega
-          · have hv : x₁.1 = x₂.1 := by simpa [fW] using congrArg Fin.val h''
+          · have hv : x₁.val = x₂.val := by simpa [fW] using congrArg Fin.val h''
             exact congrArg Fin.castSucc (Fin.ext hv)
       have hAllW : IsCompactLimit D (closedCube M ∩
           ⋂ i ∈ (Finset.univ : Finset (Fin k)),
@@ -529,11 +529,11 @@ private theorem zero_volume_sdiff_aux {D : OMinimalStructure} {d : ℕ}
           simpa [q, OMinimalStructure.splitRight_append] using htsm
       rwa [hEq] at hproj
     let P2 : Set (Fin ((d' + 1) + b) → ℝ) :=
-      ⋃ k ∈ (Finset.univ : Finset (Fin (N + 1))), ⋃ j ∈ (Finset.univ : Finset (Fin k.1)),
-        Piece k.1 j
+      ⋃ k ∈ (Finset.univ : Finset (Fin (N + 1))), ⋃ j ∈ (Finset.univ : Finset (Fin k.val)),
+        Piece k.val j
     have hP2 : IsProjOpenCompact D P2 :=
       IsProjOpenCompact.biUnion_finset Finset.univ fun k _ ↦
-        IsProjOpenCompact.biUnion_finset Finset.univ fun j _ ↦ hPiece k.1 j
+        IsProjOpenCompact.biUnion_finset Finset.univ fun j _ ↦ hPiece k.val j
     have hUnion : CylW \ X = P1 ∪ P2 := by
       ext z
       simp only [Set.mem_sdiff, Set.mem_union, P1, P1_raw, P2, CylW, X_re, Set.mem_inter_iff,
@@ -772,27 +772,27 @@ theorem IsProjOpenCompact.compl {D : OMinimalStructure} {n : ℕ}
             q yIdx < rightEnd (q ∘ tIdx) i} := fun M k i yIdx tIdx ↦ by
         have hlo : D.IsDefinable {q : Fin M → ℝ | leftEnd (q ∘ tIdx) i < q yIdx} ∧
             IsOpen {q : Fin M → ℝ | leftEnd (q ∘ tIdx) i < q yIdx} := by
-          by_cases h0 : i.1 = 0
+          by_cases h0 : i.val = 0
           · have hEq : {q : Fin M → ℝ | leftEnd (q ∘ tIdx) i < q yIdx} =
                 {q | (-1 : ℝ) < q yIdx} := by ext q; simp [leftEnd, h0]
             rw [hEq]
             exact ⟨OMinimalStructure.IsDefinable.const_lt_coord D (-1) yIdx,
               isOpen_Ioi.preimage (continuous_apply yIdx)⟩
           · have hEq : {q : Fin M → ℝ | leftEnd (q ∘ tIdx) i < q yIdx} =
-                {q | q (tIdx ⟨i.1 - 1, by omega⟩) < q yIdx} := by ext q; simp [leftEnd, h0]
+                {q | q (tIdx ⟨i.val - 1, by omega⟩) < q yIdx} := by ext q; simp [leftEnd, h0]
             rw [hEq]
             exact ⟨OMinimalStructure.IsDefinable.lt_coord D _ yIdx,
               isOpen_lt (continuous_apply _) (continuous_apply _)⟩
         have hhi : D.IsDefinable {q : Fin M → ℝ | q yIdx < rightEnd (q ∘ tIdx) i} ∧
             IsOpen {q : Fin M → ℝ | q yIdx < rightEnd (q ∘ tIdx) i} := by
-          by_cases hk : i.1 = k
+          by_cases hk : i.val = k
           · have hEq : {q : Fin M → ℝ | q yIdx < rightEnd (q ∘ tIdx) i} =
                 {q | q yIdx < (1 : ℝ)} := by ext q; simp [rightEnd, hk]
             rw [hEq]
             exact ⟨OMinimalStructure.IsDefinable.coord_lt_const D yIdx 1,
               isOpen_Iio.preimage (continuous_apply yIdx)⟩
           · have hEq : {q : Fin M → ℝ | q yIdx < rightEnd (q ∘ tIdx) i} =
-                {q | q yIdx < q (tIdx ⟨i.1, by omega⟩)} := by ext q; simp [rightEnd, hk]
+                {q | q yIdx < q (tIdx ⟨i.val, by omega⟩)} := by ext q; simp [rightEnd, hk]
             rw [hEq]
             exact ⟨OMinimalStructure.IsDefinable.lt_coord D yIdx _,
               isOpen_lt (continuous_apply _) (continuous_apply _)⟩
@@ -814,7 +814,7 @@ theorem IsProjOpenCompact.compl {D : OMinimalStructure} {n : ℕ}
             exfalso; have hv := congrArg Fin.val h''; simp [fX] at hv; omega
           · refine Fin.lastCases (fun h'' ↦ ?_) (fun x₂ h'' ↦ ?_) a₂
             · exfalso; have hv := congrArg Fin.val h''; simp [fX] at hv; omega
-            · have hv : x₁.1 = x₂.1 := by simpa [fX] using congrArg Fin.val h''
+            · have hv : x₁.val = x₂.val := by simpa [fX] using congrArg Fin.val h''
               exact congrArg Fin.castSucc (Fin.ext hv)
         let fZ : Fin k → Fin (r + 1) → Fin M := fun j ↦
           Fin.lastCases (Fin.natAdd r (Fin.natAdd 1 j)) (fun a ↦ Fin.castAdd (1 + k) a)
@@ -824,7 +824,7 @@ theorem IsProjOpenCompact.compl {D : OMinimalStructure} {n : ℕ}
             exfalso; have hv := congrArg Fin.val h''; simp [fZ] at hv; omega
           · refine Fin.lastCases (fun h'' ↦ ?_) (fun x₂ h'' ↦ ?_) a₂
             · exfalso; have hv := congrArg Fin.val h''; simp [fZ] at hv; omega
-            · have hv : x₁.1 = x₂.1 := by simpa [fZ] using congrArg Fin.val h''
+            · have hv : x₁.val = x₂.val := by simpa [fZ] using congrArg Fin.val h''
               exact congrArg Fin.castSucc (Fin.ext hv)
         have hAllZ : IsCompactLimit D (closedCube M ∩
             ⋂ j ∈ (Finset.univ : Finset (Fin k)),
@@ -931,7 +931,7 @@ theorem IsProjOpenCompact.compl {D : OMinimalStructure} {n : ℕ}
             exfalso; have hv := congrArg Fin.val h''; simp [fZ] at hv; omega
           · refine Fin.lastCases (fun h'' ↦ ?_) (fun x₂ h'' ↦ ?_) a₂
             · exfalso; have hv := congrArg Fin.val h''; simp [fZ] at hv; omega
-            · have hv : x₁.1 = x₂.1 := by simpa [fZ] using congrArg Fin.val h''
+            · have hv : x₁.val = x₂.val := by simpa [fZ] using congrArg Fin.val h''
               exact congrArg Fin.castSucc (Fin.ext hv)
         have hAllZ : IsCompactLimit D (closedCube M ∩
             ⋂ j ∈ (Finset.univ : Finset (Fin k)),
@@ -1005,11 +1005,11 @@ theorem IsProjOpenCompact.compl {D : OMinimalStructure} {n : ℕ}
               rw [hqt, hqy]; exact ⟨hlo, hhi⟩
         rwa [hEq] at hproj
       let P5 : Set (Fin (r + 1) → ℝ) :=
-        ⋃ k ∈ (Finset.univ : Finset (Fin (N + 1))), ⋃ i ∈ (Finset.univ : Finset (Fin (k.1 + 1))),
-          Qki k.1 i
+        ⋃ k ∈ (Finset.univ : Finset (Fin (N + 1))), ⋃ i ∈ (Finset.univ : Finset (Fin (k.val + 1))),
+          Qki k.val i
       have hP5 : IsProjOpenCompact D P5 :=
         IsProjOpenCompact.biUnion_finset Finset.univ fun k _ ↦
-          IsProjOpenCompact.biUnion_finset Finset.univ fun i _ ↦ hQki k.1 i
+          IsProjOpenCompact.biUnion_finset Finset.univ fun i _ ↦ hQki k.val i
       -- Combine all 5 pieces: `closedCube (r + 1) \ X = P1 ∪ P2 ∪ P3 ∪ P4 ∪ P5`!
       have hAll : closedCube (r + 1) \ X =
           (((Z \ X) ∪ P2) ∪

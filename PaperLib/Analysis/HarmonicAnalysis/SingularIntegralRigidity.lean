@@ -464,7 +464,7 @@ theorem singularIntegralPV_schwartz_eq_exponents [BorelSpace E]
     ext z
     rfl
   exact singularIntegralPV_eq_exponents_of_eLpNorm_le μ Ω S hS_dil hp hq
-    ⟨f, ⟨f, rfl⟩, (f.memLp p μ).eLpNorm_lt_top, hf_pos⟩
+    ⟨f, ⟨f, rfl⟩, f.eLpNorm_lt_top p μ, hf_pos⟩
     ⟨C, hC, by rintro _ ⟨h, rfl⟩; exact hT h⟩
 
 /-- **Grafakos's Singular Integral $L^p \to L^q$ Rigidity Theorem on $\mathbb{R}^n$**:

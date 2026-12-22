@@ -116,82 +116,82 @@ private lemma smooth_module_mul_bound {Ω : Opens (WithLp 2 (ℝ × E))} {L : �
         ContDiff ℝ (∞ : ℕ∞ω) f → ContDiff ℝ (∞ : ℕ∞ω) g →
         (Wkp.value m u : X → ℝ) =ᵐ[volume.restrict (Ω : Set X)] f →
         (Wkp.value k v : X → ℝ) =ᵐ[volume.restrict (Ω : Set X)] g →
-        eLpNorm (iteratedFDeriv ℝ i.1 (fun x ↦ f x * g x)) 2 (volume.restrict (Ω : Set X)) ≤
+        eLpNorm (iteratedFDeriv ℝ i.val (fun x ↦ f x * g x)) 2 (volume.restrict (Ω : Set X)) ≤
           C_i * ‖u‖ₑ * ‖v‖ₑ := by
     intro i
-    have hik : i.1 ≤ k := Nat.lt_succ_iff.mp i.2
-    have hj_C : ∀ j : Fin (i.1 + 1), ∃ C_j : ℝ≥0,
+    have hik : i.val ≤ k := Nat.lt_succ_iff.mp i.isLt
+    have hj_C : ∀ j : Fin (i.val + 1), ∃ C_j : ℝ≥0,
         ∀ (u : Wkp volume Ω 2 m) (v : Wkp volume Ω 2 k) (f g : X → ℝ),
           ContDiff ℝ (∞ : ℕ∞ω) f → ContDiff ℝ (∞ : ℕ∞ω) g →
           (Wkp.value m u : X → ℝ) =ᵐ[volume.restrict (Ω : Set X)] f →
           (Wkp.value k v : X → ℝ) =ᵐ[volume.restrict (Ω : Set X)] g →
-          eLpNorm (fun x ↦ (i.1.choose j.1 : ℝ) * ‖iteratedFDeriv ℝ j.1 f x‖ *
-              ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖) 2 (volume.restrict (Ω : Set X)) ≤
+          eLpNorm (fun x ↦ (i.val.choose j.val : ℝ) * ‖iteratedFDeriv ℝ j.val f x‖ *
+              ‖iteratedFDeriv ℝ (i.val - j.val) g x‖) 2 (volume.restrict (Ω : Set X)) ≤
             C_j * ‖u‖ₑ * ‖v‖ₑ := by
       intro j
-      have hji : j.1 ≤ i.1 := Nat.lt_succ_iff.mp j.2
+      have hji : j.val ≤ i.val := Nat.lt_succ_iff.mp j.isLt
       obtain ⟨q₁, q₂, hq₁, hq₂, htr, ha₁, ha₂⟩ :=
         exists_holder_exponents_two hn_pos hm hkm hik hji
       obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_iteratedFDeriv_le_of_admissible hΩ hb
-        (by omega : j.1 ≤ m) (one_le_two.trans hq₁) ha₁
+        (by omega : j.val ≤ m) (one_le_two.trans hq₁) ha₁
       obtain ⟨C₂, hC₂⟩ := exists_eLpNorm_iteratedFDeriv_le_of_admissible hΩ hb
-        (by omega : i.1 - j.1 ≤ k) (one_le_two.trans hq₂) ha₂
-      refine ⟨(i.1.choose j.1 : ℝ≥0) * C₁ * C₂, fun u v f g hf hg huf hvg ↦ ?_⟩
-      have hfm : AEStronglyMeasurable (iteratedFDeriv ℝ j.1 f) (volume.restrict (Ω : Set X)) :=
+        (by omega : i.val - j.val ≤ k) (one_le_two.trans hq₂) ha₂
+      refine ⟨(i.val.choose j.val : ℝ≥0) * C₁ * C₂, fun u v f g hf hg huf hvg ↦ ?_⟩
+      have hfm : AEStronglyMeasurable (iteratedFDeriv ℝ j.val f) (volume.restrict (Ω : Set X)) :=
         (hf.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-      have hgm : AEStronglyMeasurable (iteratedFDeriv ℝ (i.1 - j.1) g)
+      have hgm : AEStronglyMeasurable (iteratedFDeriv ℝ (i.val - j.val) g)
           (volume.restrict (Ω : Set X)) :=
         (hg.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
       let _ : ENNReal.HolderTriple q₁ q₂ 2 := htr
       have hhold := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := q₁) (q := q₂) (r := 2)
-        (fun a b : ℝ ↦ (i.1.choose j.1 : ℝ) * a * b) (i.1.choose j.1 : ℝ≥0)
+        (fun a b : ℝ ↦ (i.val.choose j.val : ℝ) * a * b) (i.val.choose j.val : ℝ≥0)
         ((continuous_const.mul continuous_fst).mul continuous_snd)
         hfm.norm hgm.norm (.of_forall fun x ↦ by
           simp only [Real.norm_eq_abs, abs_mul, abs_norm, Nat.abs_cast]
           rfl)
       have h1 := hC₁ u f (hf.of_le (by simp)) huf
       have h2 := hC₂ v g (hg.of_le (by simp)) hvg
-      calc eLpNorm (fun x ↦ (i.1.choose j.1 : ℝ) * ‖iteratedFDeriv ℝ j.1 f x‖ *
-              ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖) 2 (volume.restrict (Ω : Set X))
-          ≤ (i.1.choose j.1 : ℝ≥0) *
-              eLpNorm (fun x ↦ ‖iteratedFDeriv ℝ j.1 f x‖) q₁ (volume.restrict (Ω : Set X)) *
-              eLpNorm (fun x ↦ ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖) q₂
+      calc eLpNorm (fun x ↦ (i.val.choose j.val : ℝ) * ‖iteratedFDeriv ℝ j.val f x‖ *
+              ‖iteratedFDeriv ℝ (i.val - j.val) g x‖) 2 (volume.restrict (Ω : Set X))
+          ≤ (i.val.choose j.val : ℝ≥0) *
+              eLpNorm (fun x ↦ ‖iteratedFDeriv ℝ j.val f x‖) q₁ (volume.restrict (Ω : Set X)) *
+              eLpNorm (fun x ↦ ‖iteratedFDeriv ℝ (i.val - j.val) g x‖) q₂
                 (volume.restrict (Ω : Set X)) := hhold
-        _ = (i.1.choose j.1 : ℝ≥0) *
-              eLpNorm (iteratedFDeriv ℝ j.1 f) q₁ (volume.restrict (Ω : Set X)) *
-              eLpNorm (iteratedFDeriv ℝ (i.1 - j.1) g) q₂ (volume.restrict (Ω : Set X)) := by
+        _ = (i.val.choose j.val : ℝ≥0) *
+              eLpNorm (iteratedFDeriv ℝ j.val f) q₁ (volume.restrict (Ω : Set X)) *
+              eLpNorm (iteratedFDeriv ℝ (i.val - j.val) g) q₂ (volume.restrict (Ω : Set X)) := by
             rw [eLpNorm_norm _ hfm, eLpNorm_norm _ hgm]
-        _ ≤ (i.1.choose j.1 : ℝ≥0) * (C₁ * ‖u‖ₑ) * (C₂ * ‖v‖ₑ) := by gcongr
-        _ = (((i.1.choose j.1 : ℝ≥0) * C₁ * C₂ : ℝ≥0) : ℝ≥0∞) * ‖u‖ₑ * ‖v‖ₑ := by
+        _ ≤ (i.val.choose j.val : ℝ≥0) * (C₁ * ‖u‖ₑ) * (C₂ * ‖v‖ₑ) := by gcongr
+        _ = (((i.val.choose j.val : ℝ≥0) * C₁ * C₂ : ℝ≥0) : ℝ≥0∞) * ‖u‖ₑ * ‖v‖ₑ := by
             push_cast; ring
     choose Cj hCj using hj_C
-    refine ⟨∑ j : Fin (i.1 + 1), Cj j, fun u v f g hf hg huf hvg ↦ ?_⟩
+    refine ⟨∑ j : Fin (i.val + 1), Cj j, fun u v f g hf hg huf hvg ↦ ?_⟩
     have hfg_cd : ContDiff ℝ (∞ : ℕ∞ω) (fun x ↦ f x * g x) := hf.mul hg
-    calc eLpNorm (iteratedFDeriv ℝ i.1 (fun x ↦ f x * g x)) 2 (volume.restrict (Ω : Set X))
-        ≤ eLpNorm (fun x ↦ ∑ j ∈ Finset.range (i.1 + 1),
-            (i.1.choose j : ℝ) * ‖iteratedFDeriv ℝ j f x‖ *
-              ‖iteratedFDeriv ℝ (i.1 - j) g x‖) 2 (volume.restrict (Ω : Set X)) :=
+    calc eLpNorm (iteratedFDeriv ℝ i.val (fun x ↦ f x * g x)) 2 (volume.restrict (Ω : Set X))
+        ≤ eLpNorm (fun x ↦ ∑ j ∈ Finset.range (i.val + 1),
+            (i.val.choose j : ℝ) * ‖iteratedFDeriv ℝ j f x‖ *
+              ‖iteratedFDeriv ℝ (i.val - j) g x‖) 2 (volume.restrict (Ω : Set X)) :=
           eLpNorm_mono_real (hfg_cd.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
             fun x ↦ norm_iteratedFDeriv_mul_le hf hg x (by simp)
-      _ = eLpNorm (fun x ↦ ∑ j : Fin (i.1 + 1),
-            (i.1.choose j.1 : ℝ) * ‖iteratedFDeriv ℝ j.1 f x‖ *
-              ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖) 2 (volume.restrict (Ω : Set X)) := by
+      _ = eLpNorm (fun x ↦ ∑ j : Fin (i.val + 1),
+            (i.val.choose j.val : ℝ) * ‖iteratedFDeriv ℝ j.val f x‖ *
+              ‖iteratedFDeriv ℝ (i.val - j.val) g x‖) 2 (volume.restrict (Ω : Set X)) := by
           congr 1; funext x; exact (Fin.sum_univ_eq_sum_range _ _).symm
-      _ ≤ ∑ j : Fin (i.1 + 1),
-            eLpNorm (fun x ↦ (i.1.choose j.1 : ℝ) * ‖iteratedFDeriv ℝ j.1 f x‖ *
-              ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖) 2 (volume.restrict (Ω : Set X)) := by
-          have heq : (fun x ↦ ∑ j : Fin (i.1 + 1),
-              (i.1.choose j.1 : ℝ) * ‖iteratedFDeriv ℝ j.1 f x‖ *
-                ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖) =
-              ∑ j : Fin (i.1 + 1), fun x ↦
-                (i.1.choose j.1 : ℝ) * ‖iteratedFDeriv ℝ j.1 f x‖ *
-                  ‖iteratedFDeriv ℝ (i.1 - j.1) g x‖ := by
+      _ ≤ ∑ j : Fin (i.val + 1),
+            eLpNorm (fun x ↦ (i.val.choose j.val : ℝ) * ‖iteratedFDeriv ℝ j.val f x‖ *
+              ‖iteratedFDeriv ℝ (i.val - j.val) g x‖) 2 (volume.restrict (Ω : Set X)) := by
+          have heq : (fun x ↦ ∑ j : Fin (i.val + 1),
+              (i.val.choose j.val : ℝ) * ‖iteratedFDeriv ℝ j.val f x‖ *
+                ‖iteratedFDeriv ℝ (i.val - j.val) g x‖) =
+              ∑ j : Fin (i.val + 1), fun x ↦
+                (i.val.choose j.val : ℝ) * ‖iteratedFDeriv ℝ j.val f x‖ *
+                  ‖iteratedFDeriv ℝ (i.val - j.val) g x‖ := by
             funext x; simp
           rw [heq]
           exact eLpNorm_sum_le one_le_two
-      _ ≤ ∑ j : Fin (i.1 + 1), (Cj j : ℝ≥0∞) * ‖u‖ₑ * ‖v‖ₑ :=
+      _ ≤ ∑ j : Fin (i.val + 1), (Cj j : ℝ≥0∞) * ‖u‖ₑ * ‖v‖ₑ :=
           Finset.sum_le_sum fun j _ ↦ hCj j u v f g hf hg huf hvg
-      _ = ((∑ j : Fin (i.1 + 1), Cj j : ℝ≥0) : ℝ≥0∞) * ‖u‖ₑ * ‖v‖ₑ := by
+      _ = ((∑ j : Fin (i.val + 1), Cj j : ℝ≥0) : ℝ≥0∞) * ‖u‖ₑ * ‖v‖ₑ := by
           push_cast
           simp only [← Finset.sum_mul]
   choose Ci hCi using hterm_C
@@ -205,7 +205,7 @@ private lemma smooth_module_mul_bound {Ω : Opens (WithLp 2 (ℝ × E))} {L : �
   have hwnorm := Wkp.norm_le_sum_lpNorm_iteratedFDeriv_of_contDiffOn k w hfg_cd.contDiffOn hw
   rw [← Fin.sum_univ_eq_sum_range] at hwnorm
   calc ‖w‖ ≤ ∑ i : Fin (k + 1),
-          lpNorm (iteratedFDeriv ℝ i.1 (fun x ↦ f x * g x)) 2 (volume.restrict (Ω : Set X)) :=
+          lpNorm (iteratedFDeriv ℝ i.val (fun x ↦ f x * g x)) 2 (volume.restrict (Ω : Set X)) :=
         hwnorm
     _ ≤ ∑ i : Fin (k + 1), (Ci i : ℝ) * ‖u‖ * ‖v‖ := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
@@ -928,7 +928,7 @@ private lemma smooth_moser_lipschitz_bound {Ω : Opens (WithLp 2 (ℝ × E))} {L
   obtain ⟨M, hM, hM_le, hM_lip⟩ := exists_contDiff_bounds_on_closedBall hF (C₀ * (R + 1))
   choose Li hLi using fun i : Fin (m + 1) ↦
     smooth_moser_order_bound hΩ hb hm N F hF hR hM hC₀ hmorrey_pt hM_le hM_lip
-      (Nat.lt_succ_iff.mp i.2)
+      (Nat.lt_succ_iff.mp i.isLt)
   let L_R : ℝ := max 1 (∑ i : Fin (m + 1), (Li i : ℝ))
   refine ⟨L_R, by positivity, fun u v f g hu hv hf hg huf hvg wu wv hwu hwv ↦ ?_⟩
   have hcd : ContDiff ℝ (m : ℕ) (F ∘ f - F ∘ g) :=
@@ -944,7 +944,7 @@ private lemma smooth_moser_lipschitz_bound {Ω : Opens (WithLp 2 (ℝ × E))} {L
     hcd.contDiffOn hw_sub_ae
   rw [← Fin.sum_univ_eq_sum_range] at hnorm
   calc ‖wu - wv‖ ≤ ∑ i : Fin (m + 1),
-          lpNorm (iteratedFDeriv ℝ i.1 (F ∘ f - F ∘ g)) 2 (volume.restrict (Ω : Set X)) :=
+          lpNorm (iteratedFDeriv ℝ i.val (F ∘ f - F ∘ g)) 2 (volume.restrict (Ω : Set X)) :=
         hnorm
     _ ≤ ∑ i : Fin (m + 1), (Li i : ℝ) * ‖u - v‖ := by
         refine Finset.sum_le_sum fun i _ ↦ ?_

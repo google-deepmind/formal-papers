@@ -52,6 +52,8 @@ non-vacuity and non-lattice witnesses, proved under standard Lean axioms (`prope
 - R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge Studies in Advanced Mathematics
   **62**, Cambridge University Press, 1999, `doi:10.1017/cbo9780511609589`,
   `ISBN 978-0-521-56069-6`.
+* Alexander Alexandrov, *On W-operators and superintegrability for dessins d'enfant*,
+  arXiv:2212.10952 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +265,7 @@ theorem finrank_quotient_eq_natCard_mayaSet_Ico (W : SatoGrassmannian K) {a : �
           (W.toSubmodule ⊓ TauCeti.LaurentSeries.lattice K K a).subtype := by
       ext x; simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype]
       exact ⟨fun ⟨y, hy, hyx⟩ ↦ by rwa [← congrArg Subtype.val hyx],
-        fun hx ↦ ⟨⟨x.1, x.2.1⟩, hx, by ext; rfl⟩⟩
+        fun hx ↦ ⟨⟨x.val, x.property.1⟩, hx, by ext; rfl⟩⟩
     rw [(Submodule.Quotient.equiv _ _ e1 hmap).finrank_eq, h]
 
 /-- For every $W \in \mathrm{Gr}(K)$, the negative Maya set $\mathcal{M}(W) \cap \mathbb{Z}_{< 0}$

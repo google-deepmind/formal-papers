@@ -46,6 +46,11 @@ $(m + n) \times (m + n)$ complex block matrices of the form
   `Matrix.SingularBlockFamily.matrix_def`, `Matrix.SingularBlockFamily.IsAsymptoticCutCell`,
   `Matrix.SingularBlockFamily.IsAsymptoticCutCell.of_entrywise`: parameterized singular
   cut-cell block-matrix families and entrywise/norm asymptotic cut-cell assumptions.
+
+## References
+
+* Justo E. Karell, *Spectral Analysis and Redistribution Thresholds for Cut-Cell Finite-Volume
+  Methods*, arXiv:2607.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

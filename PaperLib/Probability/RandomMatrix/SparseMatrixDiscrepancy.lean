@@ -30,6 +30,12 @@ row-sum and bipartite edge-discrepancy conditions, under standard Lean axioms.
   `Matrix.abs_heavyPairsQuadForm_le`, `Matrix.abs_heavyPairsQuadForm_le_of_hasSparseDiscrepancy`:
   deterministic `O(√d)` heavy-pairs quadratic form bounds via dyadic bucketing and the
   five-case crossover argument.
+
+## References
+
+* Peng Wang, Huikang Liu, Zirui Zhou, Anthony Man-Cho So, *Optimal Non-Convex Exact Recovery in
+  Stochastic Block Model via Projected Power Method*, arXiv:2106.05644 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -982,7 +988,7 @@ private lemma case5_tail_term_le {n : ℕ} (_hn : 0 < n) (I : ℕ → Finset (Fi
     have hk2 : ((2 * k - 2 : ℕ) : ℝ) = 2 * ((bMax - b - 1 : ℕ) : ℝ) := by
       exact_mod_cast (by omega : 2 * k - 2 = 2 * (bMax - b - 1))
     rw [show -(c / 2) = -(((bMax - b - 1 : ℕ) : ℝ) * Real.log 2) by dsimp [c]; rw [hk2]; ring,
-      Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), ← inv_pow]
+      Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by norm_num), ← inv_pow]
   exact (add_one_mul_exp_neg_three_fourth_le_of_le
     (mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by norm_num))) hc_le).trans_eq
     (by rw [hexp_c])
@@ -1184,7 +1190,7 @@ private lemma case5_sum_le {n : ℕ} (hn : 0 < n) {A : Matrix (Fin n) (Fin n) �
   have hK_const : Real.sqrt (2 * Real.exp (5 / 4) * C₀) ≤ Real.exp 1 * (C₀ + 1) := by
     have h2 : Real.sqrt (2 * Real.exp 2 * C₀) = Real.exp 1 * Real.sqrt (2 * C₀) := by
       rw [show 2 * Real.exp 2 * C₀ = (Real.exp 1) ^ 2 * (2 * C₀) by
-        rw [← Real.exp_nat_mul]; norm_num; ring, Real.sqrt_mul (sq_nonneg _),
+        rw [← Real.exp_natCast_mul]; norm_num; ring, Real.sqrt_mul (sq_nonneg _),
         Real.sqrt_sq (Real.exp_pos 1).le]
     have h3 : Real.sqrt (2 * C₀) ≤ C₀ + 1 := by rw [Real.sqrt_le_left (by positivity)]; nlinarith
     exact (Real.sqrt_le_sqrt (by gcongr; norm_num)).trans <| h2.le.trans (by gcongr)

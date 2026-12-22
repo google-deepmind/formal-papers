@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Nevanlinna.PoissonJensen
 
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -41,6 +42,12 @@ consequences for shifted proximity, counting, and characteristic functions:
 * `ValueDistribution.proximity_shift_sub_isSmallError_complex`
 * `ValueDistribution.logCounting_top_shift_sub_isSmallError_complex`
 * `ValueDistribution.characteristic_shift_sub_isSmallError_complex`
+
+## References
+
+* Rui-Chun Chen, Zhi-Tao Wen, *Difference "abc" theorem for entire functions and Difference
+  analogue of truncated version of Nevanlinna second main theorem*, arXiv:2405.06317 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

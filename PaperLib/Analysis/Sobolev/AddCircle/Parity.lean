@@ -33,6 +33,11 @@ This module develops parity and zero-mean Hilbert subspaces (`evenSubmodule`, `o
   `AddCircle.Sobolev.derivOddEquiv`, `AddCircle.Sobolev.norm_le_norm_antiderivEvenZeroMeanCLM`,
   `AddCircle.Sobolev.norm_antiderivEvenZeroMeanCLM_le`,
   `AddCircle.Sobolev.norm_antiderivEvenZeroMeanCLM_le_coarse`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Lyapunov Unstable Motion Bifurcating from a Circular Vortex
+  Filament*, arXiv:2604.15655 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +113,7 @@ theorem mem_oddSubmodule_iff_toContinuousMap (hm : 1 ≤ m) {u : Sobolev T m} :
       ∀ x : AddCircle T, toContinuousMap T hm u (-x) = -toContinuousMap T hm u x := by
   rw [mem_oddSubmodule_iff, ← (toContinuousMap_injective T hm).eq_iff, ContinuousMap.ext_iff]
   exact forall_congr' fun x ↦ by
-    rw [toContinuousMap_reflect_apply, map_neg (toContinuousMap T hm), ContinuousMap.neg_apply]
+    rw [toContinuousMap_reflect_apply, map_neg (toContinuousMap T hm), neg_apply]
 
 @[simp, grind =] theorem mem_zeroMeanSubmodule_iff {u : Sobolev T m} :
     u ∈ zeroMeanSubmodule T m ↔ meanCLM T m u = 0 := by simp [zeroMeanSubmodule]
@@ -281,7 +286,7 @@ end SubmodulesProj
 private def restrictSubmoduleCLM {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [SeminormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F) (p : Submodule ℝ E)
     (q : Submodule ℝ F) (h : ∀ {x : E}, x ∈ p → L x ∈ q) : p →L[ℝ] q :=
-  (L.comp p.subtypeL).codRestrict q fun x ↦ h x.2
+  (L.comp p.subtypeL).codRestrict q fun x ↦ h x.property
 
 section OperatorPreservation
 variable {T : ℝ} [Fact (0 < T)]
@@ -380,14 +385,14 @@ def inclusionEven {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) : evenSubmodule T m₂ �
   restrictSubmoduleCLM (inclusion h) _ _ (inclusion_mem_evenSubmodule h)
 
 @[simp, grind =] theorem coe_inclusionEven {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) (u : evenSubmodule T m₂) :
-    (inclusionEven h u : Sobolev T m₁) = inclusion h u.1 := by rfl
+    (inclusionEven h u : Sobolev T m₁) = inclusion h u.val := by rfl
 
 /-- Scale inclusion `oddSubmodule T m₂ →L[ℝ] oddSubmodule T m₁` for `m₁ ≤ m₂`. -/
 def inclusionOdd {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) : oddSubmodule T m₂ →L[ℝ] oddSubmodule T m₁ :=
   restrictSubmoduleCLM (inclusion h) _ _ (inclusion_mem_oddSubmodule h)
 
 @[simp, grind =] theorem coe_inclusionOdd {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) (u : oddSubmodule T m₂) :
-    (inclusionOdd h u : Sobolev T m₁) = inclusion h u.1 := by rfl
+    (inclusionOdd h u : Sobolev T m₁) = inclusion h u.val := by rfl
 
 /-- Scale inclusion `zeroMeanSubmodule T m₂ →L[ℝ] zeroMeanSubmodule T m₁` for `m₁ ≤ m₂`. -/
 def inclusionZeroMean {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
@@ -396,7 +401,7 @@ def inclusionZeroMean {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
 
 @[simp, grind =] theorem coe_inclusionZeroMean {m₁ m₂ : ℕ} (h : m₁ ≤ m₂)
     (u : zeroMeanSubmodule T m₂) :
-    (inclusionZeroMean h u : Sobolev T m₁) = inclusion h u.1 := by rfl
+    (inclusionZeroMean h u : Sobolev T m₁) = inclusion h u.val := by rfl
 
 /-- Scale inclusion `evenZeroMeanSubmodule T m₂ →L[ℝ] evenZeroMeanSubmodule T m₁` for `m₁ ≤ m₂`. -/
 def inclusionEvenZeroMean {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
@@ -405,7 +410,7 @@ def inclusionEvenZeroMean {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
 
 @[simp, grind =] theorem coe_inclusionEvenZeroMean {m₁ m₂ : ℕ} (h : m₁ ≤ m₂)
     (u : evenZeroMeanSubmodule T m₂) :
-    (inclusionEvenZeroMean h u : Sobolev T m₁) = inclusion h u.1 := by rfl
+    (inclusionEvenZeroMean h u : Sobolev T m₁) = inclusion h u.val := by rfl
 end OperatorPreservation
 
 section BundledLinearOps
@@ -454,7 +459,7 @@ def derivEvenToOddCLM : evenSubmodule T (m + 1) →L[ℝ] oddSubmodule T m :=
   restrictSubmoduleCLM (derivCLM T (m := m)) _ _ derivCLM_mem_oddSubmodule
 
 @[simp, grind =] theorem coe_derivEvenToOddCLM (u : evenSubmodule T (m + 1)) :
-    (derivEvenToOddCLM T m u : Sobolev T m) = derivCLM T u.1 := by rfl
+    (derivEvenToOddCLM T m u : Sobolev T m) = derivCLM T u.val := by rfl
 
 /-- Periodic first derivative restricted to
 `oddSubmodule T (m + 1) →L[ℝ] evenZeroMeanSubmodule T m`. -/
@@ -462,14 +467,14 @@ def derivOddToEvenZeroMeanCLM : oddSubmodule T (m + 1) →L[ℝ] evenZeroMeanSub
   restrictSubmoduleCLM (derivCLM T (m := m)) _ _ derivCLM_mem_evenZeroMeanSubmodule
 
 @[simp, grind =] theorem coe_derivOddToEvenZeroMeanCLM (u : oddSubmodule T (m + 1)) :
-    (derivOddToEvenZeroMeanCLM T m u : Sobolev T m) = derivCLM T u.1 := by rfl
+    (derivOddToEvenZeroMeanCLM T m u : Sobolev T m) = derivCLM T u.val := by rfl
 
 /-- Second-order periodic derivative on `evenZeroMeanSubmodule T (m + 2)`. -/
 def deriv2EvenZeroMeanCLM : evenZeroMeanSubmodule T (m + 2) →L[ℝ] evenZeroMeanSubmodule T m :=
   restrictSubmoduleCLM (deriv2CLM T (m := m)) _ _ fun hu ↦ deriv2CLM_mem_evenZeroMeanSubmodule hu.1
 
 @[simp, grind =] theorem coe_deriv2EvenZeroMeanCLM (u : evenZeroMeanSubmodule T (m + 2)) :
-    (deriv2EvenZeroMeanCLM T m u : Sobolev T m) = deriv2CLM T u.1 := by rfl
+    (deriv2EvenZeroMeanCLM T m u : Sobolev T m) = deriv2CLM T u.val := by rfl
 
 /-- Second-order periodic derivative restricted to
 `oddSubmodule T (m + 2) →L[ℝ] oddSubmodule T m`. -/
@@ -477,19 +482,19 @@ def deriv2OddCLM : oddSubmodule T (m + 2) →L[ℝ] oddSubmodule T m :=
   restrictSubmoduleCLM (deriv2CLM T (m := m)) _ _ deriv2CLM_mem_oddSubmodule
 
 @[simp, grind =] theorem coe_deriv2OddCLM (u : oddSubmodule T (m + 2)) :
-    (deriv2OddCLM T m u : Sobolev T m) = deriv2CLM T u.1 := by rfl
+    (deriv2OddCLM T m u : Sobolev T m) = deriv2CLM T u.val := by rfl
 
 /-- Mean subtraction restricted to `evenSubmodule T m →L[ℝ] evenZeroMeanSubmodule T m`. -/
 def fluctEvenToEvenZeroMeanCLM : evenSubmodule T m →L[ℝ] evenZeroMeanSubmodule T m :=
   restrictSubmoduleCLM (fluctCLM T m) _ _ fluctCLM_mem_evenZeroMeanSubmodule
 
 @[simp, grind =] theorem coe_fluctEvenToEvenZeroMeanCLM (u : evenSubmodule T m) :
-    (fluctEvenToEvenZeroMeanCLM T m u : Sobolev T m) = fluctCLM T m u.1 := by rfl
+    (fluctEvenToEvenZeroMeanCLM T m u : Sobolev T m) = fluctCLM T m u.val := by rfl
 
 /-- `fluctEvenToEvenZeroMeanCLM T m` maps `evenSubmodule T m` onto `evenZeroMeanSubmodule T m`. -/
 theorem fluctEvenToEvenZeroMeanCLM_surjective :
     Function.Surjective (fluctEvenToEvenZeroMeanCLM T m) := fun f ↦
-  ⟨⟨f.1, f.2.1⟩, Subtype.ext (fluctCLM_eq_self_of_mem_zeroMean f.2.2)⟩
+  ⟨⟨f.val, f.property.1⟩, Subtype.ext (fluctCLM_eq_self_of_mem_zeroMean f.property.2)⟩
 end BundledLinearOps
 
 section BundledMulOps
@@ -497,31 +502,32 @@ variable (T : ℝ) [Fact (0 < T)] {m : ℕ} (hm : 1 ≤ m)
 private def restrictMulCLM (p₁ p₂ q : Submodule ℝ (Sobolev T m))
     (h : ∀ {u v : Sobolev T m}, u ∈ p₁ → v ∈ p₂ → mulCLM T hm u v ∈ q) :
     p₁ →L[ℝ] p₂ →L[ℝ] q :=
-  (LinearMap.mk₂ ℝ (fun (u : p₁) (v : p₂) ↦ (⟨mulCLM T hm u.1 v.1, h u.2 v.2⟩ : q))
+  (LinearMap.mk₂ ℝ (fun (u : p₁) (v : p₂) ↦
+      (⟨mulCLM T hm u.val v.val, h u.property v.property⟩ : q))
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))).mkContinuous₂
-    ‖mulCLM T hm‖ fun u v ↦ (mulCLM T hm).le_opNorm₂ u.1 v.1
+    ‖mulCLM T hm‖ fun u v ↦ (mulCLM T hm).le_opNorm₂ u.val v.val
 
 /-- Continuous bilinear multiplication on `evenSubmodule T m` for `1 ≤ m`. -/
 def mulEvenEvenCLM : evenSubmodule T m →L[ℝ] evenSubmodule T m →L[ℝ] evenSubmodule T m :=
   restrictMulCLM T hm _ _ _ (mulCLM_mem_evenSubmodule_of_even_of_even hm)
 
 @[simp, grind =] theorem coe_mulEvenEvenCLM (u v : evenSubmodule T m) :
-    (mulEvenEvenCLM T hm u v : Sobolev T m) = mulCLM T hm u.1 v.1 := by rfl
+    (mulEvenEvenCLM T hm u v : Sobolev T m) = mulCLM T hm u.val v.val := by rfl
 
 /-- Continuous bilinear multiplication sending two odd elements to an even element (`1 ≤ m`). -/
 def mulOddOddCLM : oddSubmodule T m →L[ℝ] oddSubmodule T m →L[ℝ] evenSubmodule T m :=
   restrictMulCLM T hm _ _ _ (mulCLM_mem_evenSubmodule_of_odd_of_odd hm)
 
 @[simp, grind =] theorem coe_mulOddOddCLM (u v : oddSubmodule T m) :
-    (mulOddOddCLM T hm u v : Sobolev T m) = mulCLM T hm u.1 v.1 := by rfl
+    (mulOddOddCLM T hm u v : Sobolev T m) = mulCLM T hm u.val v.val := by rfl
 
 /-- Continuous bilinear multiplication sending an even and an odd element to an odd element. -/
 def mulEvenOddCLM : evenSubmodule T m →L[ℝ] oddSubmodule T m →L[ℝ] oddSubmodule T m :=
   restrictMulCLM T hm _ _ _ (mulCLM_mem_oddSubmodule_of_even_of_odd hm)
 
 @[simp, grind =] theorem coe_mulEvenOddCLM (u : evenSubmodule T m) (v : oddSubmodule T m) :
-    (mulEvenOddCLM T hm u v : Sobolev T m) = mulCLM T hm u.1 v.1 := by rfl
+    (mulEvenOddCLM T hm u v : Sobolev T m) = mulCLM T hm u.val v.val := by rfl
 end BundledMulOps
 
 /-! ### Part (iii): Real Fourier Coefficients and Cosine/Sine Parseval Expansions -/
@@ -851,11 +857,12 @@ theorem hasSum_cosMode_of_mem_evenZeroMean {u : Sobolev T m} (hu : u ∈ evenZer
 
 /-- Cosine-only `HasSum` expansion inside the Hilbert subspace `evenZeroMeanSubmodule T m`. -/
 theorem hasSum_cosModeEvenZeroMean (f : evenZeroMeanSubmodule T m) :
-    HasSum (fun k : ℕ ↦ cosCoeff T m (k + 1) f.1 • cosModeEvenZeroMean T m (Nat.succ_pos k)) f := by
+    HasSum (fun k : ℕ ↦ cosCoeff T m (k +
+        1) f.val • cosModeEvenZeroMean T m (Nat.succ_pos k)) f := by
   rw [HasSum, tendsto_subtype_rng]
-  refine (hasSum_cosMode_of_mem_evenZeroMean f.2).congr' (Eventually.of_forall fun s ↦ ?_)
+  refine (hasSum_cosMode_of_mem_evenZeroMean f.property).congr' (Eventually.of_forall fun s ↦ ?_)
   have h := map_sum (evenZeroMeanSubmodule T m).subtypeL
-    (fun k ↦ cosCoeff T m (k + 1) f.1 • cosModeEvenZeroMean T m (Nat.succ_pos k)) s
+    (fun k ↦ cosCoeff T m (k + 1) f.val • cosModeEvenZeroMean T m (Nat.succ_pos k)) s
   simp at h ⊢
 
 /-- Sine-only `HasSum` expansion in `Sobolev T m` for `u ∈ oddSubmodule T m`. -/
@@ -868,11 +875,11 @@ theorem hasSum_sinMode_of_mem_odd {u : Sobolev T m} (hu : u ∈ oddSubmodule T m
 
 /-- Sine-only `HasSum` expansion inside the Hilbert subspace `oddSubmodule T m`. -/
 theorem hasSum_sinModeOdd (u : oddSubmodule T m) :
-    HasSum (fun k : ℕ ↦ sinCoeff T m (k + 1) u.1 • sinModeOdd T m (k + 1)) u := by
+    HasSum (fun k : ℕ ↦ sinCoeff T m (k + 1) u.val • sinModeOdd T m (k + 1)) u := by
   rw [HasSum, tendsto_subtype_rng]
-  refine (hasSum_sinMode_of_mem_odd u.2).congr' (Eventually.of_forall fun s ↦ ?_)
+  refine (hasSum_sinMode_of_mem_odd u.property).congr' (Eventually.of_forall fun s ↦ ?_)
   have h := map_sum (oddSubmodule T m).subtypeL
-    (fun k ↦ sinCoeff T m (k + 1) u.1 • sinModeOdd T m (k + 1)) s
+    (fun k ↦ sinCoeff T m (k + 1) u.val • sinModeOdd T m (k + 1)) s
   simp at h ⊢
 end ParsevalAndSeries
 
@@ -927,13 +934,14 @@ private def antiderivSobolevFun (u : Sobolev T m) : Sobolev T (m + 1) :=
   ⟨⟨antiderivCoeff T m u, memℓp_antiderivCoeff T m u⟩, antiderivCoeff_neg T m u⟩
 
 private theorem antiderivSobolevFun_mem_odd (f : evenZeroMeanSubmodule T m) :
-    antiderivSobolevFun T m f.1 ∈ oddSubmodule T (m + 1) := by
+    antiderivSobolevFun T m f.val ∈ oddSubmodule T (m + 1) := by
   rw [mem_oddSubmodule_iff_coeff_neg]; intro n
-  change antiderivCoeff T m f.1 (-n) = -antiderivCoeff T m f.1 n
+  change antiderivCoeff T m f.val (-n) = -antiderivCoeff T m f.val n
   by_cases hn : n = 0
   · subst hn; simp [antiderivCoeff]
   · have hneg : -n ≠ 0 := neg_ne_zero.2 hn
-    simp only [antiderivCoeff, hn, hneg, ↓reduceIte, mem_evenSubmodule_iff_coeff_neg.1 f.2.1 n,
+    simp only [antiderivCoeff, hn, hneg, ↓reduceIte, mem_evenSubmodule_iff_coeff_neg.1
+        f.property.1 n,
       Int.cast_neg, mul_neg, div_neg, neg_mul]
 
 private theorem derivWeightSq_one_le_of_ne_zero {n : ℤ} (hn : n ≠ 0) :
@@ -950,20 +958,20 @@ private theorem derivWeightSq_one_le_of_ne_zero {n : ℤ} (hn : n ≠ 0) :
     _ = (2 * Real.pi * (n : ℝ) / T) ^ (2 * j) := by rw [pow_mul, pow_mul, hsq]
 
 private theorem norm_sq_antiderivSobolevFun_le (f : evenZeroMeanSubmodule T m) :
-    ‖antiderivSobolevFun T m f.1‖ ^ 2 ≤
-      (1 + T ^ 3 / (4 * Real.pi ^ 2 * (T * derivWeightSq T m 1))) * ‖f.1‖ ^ 2 := by
+    ‖antiderivSobolevFun T m f.val‖ ^ 2 ≤
+      (1 + T ^ 3 / (4 * Real.pi ^ 2 * (T * derivWeightSq T m 1))) * ‖f.val‖ ^ 2 := by
   have hT0 : 0 < T := hT.out; have hpi : Real.pi ≠ 0 := Real.pi_pos.ne'
   have hw0 : 0 < derivWeightSq T m 0 := derivWeightSq_pos T m 0
   have hw1 : 0 < T * derivWeightSq T m 1 := mul_pos hT0 (derivWeightSq_pos T m 1)
-  refine hasSum_le (fun n ↦ ?_) (hasSum_norm_sq (antiderivSobolevFun T m f.1))
-    ((hasSum_norm_sq f.1).mul_left (1 + T ^ 3 / (4 * Real.pi ^ 2 * (T * derivWeightSq T m 1))))
-  change (T * derivWeightSq T (m + 1) n) * ‖antiderivCoeff T m f.1 n‖ ^ 2 ≤ _
+  refine hasSum_le (fun n ↦ ?_) (hasSum_norm_sq (antiderivSobolevFun T m f.val))
+    ((hasSum_norm_sq f.val).mul_left (1 + T ^ 3 / (4 * Real.pi ^ 2 * (T * derivWeightSq T m 1))))
+  change (T * derivWeightSq T (m + 1) n) * ‖antiderivCoeff T m f.val n‖ ^ 2 ≤ _
   by_cases hn : n = 0
   · subst hn; simp only [antiderivCoeff, ↓reduceIte, norm_zero, sq, mul_zero]; positivity
   · have hnR : (n : ℝ) ≠ 0 := Int.cast_ne_zero.2 hn
-    have hmode : (T * derivWeightSq T (m + 1) n) * ‖antiderivCoeff T m f.1 n‖ ^ 2 =
+    have hmode : (T * derivWeightSq T (m + 1) n) * ‖antiderivCoeff T m f.val n‖ ^ 2 =
         (T ^ 3 / (4 * Real.pi ^ 2 * (n : ℝ) ^ 2) + T * derivWeightSq T m n) *
-          ‖f.1.coeff n‖ ^ 2 := by
+          ‖f.val.coeff n‖ ^ 2 := by
       simp only [antiderivCoeff, hn, ↓reduceIte]
       rw [norm_mul, norm_antiderivFactor T n, derivWeightSq_succ, mul_pow]
       have hsq : (T / (2 * Real.pi * |(n : ℝ)|)) ^ 2 =
@@ -989,14 +997,14 @@ private theorem norm_sq_antiderivSobolevFun_le (f : evenZeroMeanSubmodule T m) :
 sending mode `n = 0` to `0` and mode `n ≠ 0` to `(T / (2π i n)) * f.1.coeff n`. -/
 def antiderivEvenZeroMeanCLM : evenZeroMeanSubmodule T m →L[ℝ] oddSubmodule T (m + 1) :=
   LinearMap.mkContinuous
-    { toFun f := ⟨antiderivSobolevFun T m f.1, antiderivSobolevFun_mem_odd T m f⟩
+    { toFun f := ⟨antiderivSobolevFun T m f.val, antiderivSobolevFun_mem_odd T m f⟩
       map_add' f g := Subtype.ext <| ext_coeff fun n ↦ by
-        change antiderivCoeff T m (f.1 + g.1) n =
-          antiderivCoeff T m f.1 n + antiderivCoeff T m g.1 n
+        change antiderivCoeff T m (f.val + g.val) n =
+          antiderivCoeff T m f.val n + antiderivCoeff T m g.val n
         by_cases hn : n = 0 <;> simp [antiderivCoeff, hn, mul_add]
       map_smul' r f := Subtype.ext <| ext_coeff fun n ↦ by
         rw [RingHom.id_apply]
-        change antiderivCoeff T m (r • f.1) n = r • antiderivCoeff T m f.1 n
+        change antiderivCoeff T m (r • f.val) n = r • antiderivCoeff T m f.val n
         by_cases hn : n = 0 <;> simp [antiderivCoeff, hn, Complex.real_smul, mul_left_comm] }
     √(1 + T ^ 3 / (4 * Real.pi ^ 2 * (T * derivWeightSq T m 1))) fun f ↦ by
       have hT0 : 0 < T := hT.out; have hw1 : 0 < derivWeightSq T m 1 := derivWeightSq_pos T m 1
@@ -1006,7 +1014,7 @@ def antiderivEvenZeroMeanCLM : evenZeroMeanSubmodule T m →L[ℝ] oddSubmodule 
 
 @[simp, grind =] theorem coeff_antiderivEvenZeroMeanCLM (f : evenZeroMeanSubmodule T m) (n : ℤ) :
     (antiderivEvenZeroMeanCLM T m f : Sobolev T (m + 1)).coeff n =
-      if n = 0 then 0 else (T / (2 * Real.pi * Complex.I * (n : ℤ)) : ℂ) * f.1.coeff n := by rfl
+      if n = 0 then 0 else (T / (2 * Real.pi * Complex.I * (n : ℤ)) : ℂ) * f.val.coeff n := by rfl
 
 omit T hT m in
 private theorem two_pi_I_intCast_ne_zero {n : ℤ} (hn : n ≠ 0) :
@@ -1020,7 +1028,7 @@ private theorem two_pi_I_intCast_ne_zero {n : ℤ} (hn : n ≠ 0) :
   apply Subtype.ext; apply ext_coeff; intro n
   rw [coe_derivOddToEvenZeroMeanCLM, coeff_derivCLM, coeff_antiderivEvenZeroMeanCLM]
   by_cases hn : n = 0
-  · subst hn; simp [mem_zeroMeanSubmodule_iff_coeff_zero.1 f.2.2]
+  · subst hn; simp [mem_zeroMeanSubmodule_iff_coeff_zero.1 f.property.2]
   · have hT0 : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT.out.ne'
     have hfac := two_pi_I_intCast_ne_zero hn; simp only [hn, ↓reduceIte]; field_simp
 
@@ -1030,7 +1038,8 @@ private theorem two_pi_I_intCast_ne_zero {n : ℤ} (hn : n ≠ 0) :
   rw [coeff_antiderivEvenZeroMeanCLM, coe_derivOddToEvenZeroMeanCLM, coeff_derivCLM]
   by_cases hn : n = 0
   · subst hn
-    exact (mem_zeroMeanSubmodule_iff_coeff_zero.1 (oddSubmodule_le_zeroMeanSubmodule u.2)).symm
+    exact (mem_zeroMeanSubmodule_iff_coeff_zero.1
+        (oddSubmodule_le_zeroMeanSubmodule u.property)).symm
   · have hT0 : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT.out.ne'
     have hfac := two_pi_I_intCast_ne_zero hn; simp only [hn, ↓reduceIte]; field_simp
 
@@ -1038,10 +1047,10 @@ private theorem two_pi_I_intCast_ne_zero {n : ℤ} (hn : n ≠ 0) :
 \xrightarrow{\sim} \dot{H}^m_{\mathrm{even}}(\mathrm{AddCircle}\,T)$ with inverse
 `antiderivEvenZeroMeanCLM T m`. -/
 def derivOddEquiv : oddSubmodule T (m + 1) ≃L[ℝ] evenZeroMeanSubmodule T m :=
-  ContinuousLinearEquiv.equivOfInverse (derivOddToEvenZeroMeanCLM T m)
+  ContinuousLinearEquiv.ofContinuousLinearMap (derivOddToEvenZeroMeanCLM T m)
     (antiderivEvenZeroMeanCLM T m)
-    (antiderivEvenZeroMeanCLM_derivOddToEvenZeroMeanCLM T m)
-    (derivOddToEvenZeroMeanCLM_antiderivEvenZeroMeanCLM T m)
+    (ContinuousLinearMap.ext (derivOddToEvenZeroMeanCLM_antiderivEvenZeroMeanCLM T m))
+    (ContinuousLinearMap.ext (antiderivEvenZeroMeanCLM_derivOddToEvenZeroMeanCLM T m))
 
 @[simp, grind =] theorem derivOddEquiv_apply (u : oddSubmodule T (m + 1)) :
     derivOddEquiv T m u = derivOddToEvenZeroMeanCLM T m u := by rfl
@@ -1064,26 +1073,26 @@ def derivOddEquiv : oddSubmodule T (m + 1) ≃L[ℝ] evenZeroMeanSubmodule T m :
 
 /-- Sine Fourier coefficient of `antiderivEvenZeroMeanCLM T m f` at frequency `1 ≤ l`. -/
 theorem sinCoeff_antiderivEvenZeroMeanCLM (f : evenZeroMeanSubmodule T m) {l : ℕ} (hl : 1 ≤ l) :
-    sinCoeff T (m + 1) l (antiderivEvenZeroMeanCLM T m f).1 =
-      (T / (2 * Real.pi * l)) * cosCoeff T m l f.1 := by
+    sinCoeff T (m + 1) l (antiderivEvenZeroMeanCLM T m f).val =
+      (T / (2 * Real.pi * l)) * cosCoeff T m l f.val := by
   have hlR : (l : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hT0 : T ≠ 0 := hT.out.ne'; have hpi : Real.pi ≠ 0 := Real.pi_pos.ne'
   have hc := congrArg (cosCoeff T m l ∘ Subtype.val)
     (derivOddToEvenZeroMeanCLM_antiderivEvenZeroMeanCLM T m f)
   simp only [Function.comp_apply, coe_derivOddToEvenZeroMeanCLM, cosCoeff_derivCLM] at hc
-  calc sinCoeff T (m + 1) l (antiderivEvenZeroMeanCLM T m f).1
+  calc sinCoeff T (m + 1) l (antiderivEvenZeroMeanCLM T m f).val
       = (T / (2 * Real.pi * l)) *
-          ((2 * Real.pi * l / T) * sinCoeff T (m + 1) l (antiderivEvenZeroMeanCLM T m f).1) := by
+          ((2 * Real.pi * l / T) * sinCoeff T (m + 1) l (antiderivEvenZeroMeanCLM T m f).val) := by
         field_simp
-    _ = (T / (2 * Real.pi * l)) * cosCoeff T m l f.1 := by rw [hc]
+    _ = (T / (2 * Real.pi * l)) * cosCoeff T m l f.val := by rw [hc]
 
 /-- Lower norm bound `‖f‖ ≤ ‖antiderivEvenZeroMeanCLM T m f‖` (`derivCLM` is contractive). -/
 theorem norm_le_norm_antiderivEvenZeroMeanCLM (f : evenZeroMeanSubmodule T m) :
     ‖f‖ ≤ ‖antiderivEvenZeroMeanCLM T m f‖ := by
   calc ‖f‖ = ‖derivOddToEvenZeroMeanCLM T m (antiderivEvenZeroMeanCLM T m f)‖ := by
         rw [derivOddToEvenZeroMeanCLM_antiderivEvenZeroMeanCLM]
-    _ = ‖derivCLM T (antiderivEvenZeroMeanCLM T m f).1‖ := rfl
-    _ ≤ ‖(antiderivEvenZeroMeanCLM T m f).1‖ := norm_derivCLM_le T _
+    _ = ‖derivCLM T (antiderivEvenZeroMeanCLM T m f).val‖ := rfl
+    _ ≤ ‖(antiderivEvenZeroMeanCLM T m f).val‖ := norm_derivCLM_le T _
     _ = ‖antiderivEvenZeroMeanCLM T m f‖ := rfl
 
 /-- Sharp upper norm bound on `antiderivEvenZeroMeanCLM T m f` attained at mode `l = 1`. -/
@@ -1113,7 +1122,7 @@ end Antiderivative
 `oddSubmodule T (m + 1)`. -/
 theorem hasSum_antiderivEvenZeroMeanCLM {T : ℝ} [Fact (0 < T)] {m : ℕ}
     (f : evenZeroMeanSubmodule T m) :
-    HasSum (fun k : ℕ ↦ ((T / (2 * Real.pi * (k + 1 : ℕ))) * cosCoeff T m (k + 1) f.1) •
+    HasSum (fun k : ℕ ↦ ((T / (2 * Real.pi * (k + 1 : ℕ))) * cosCoeff T m (k + 1) f.val) •
       sinModeOdd T (m + 1) (k + 1)) (antiderivEvenZeroMeanCLM T m f) := by
   refine (hasSum_sinModeOdd (antiderivEvenZeroMeanCLM T m f)).congr_fun fun k ↦ ?_
   rw [sinCoeff_antiderivEvenZeroMeanCLM T m f (Nat.succ_pos k)]

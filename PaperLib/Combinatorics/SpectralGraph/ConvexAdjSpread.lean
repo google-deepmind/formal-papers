@@ -69,6 +69,11 @@ standard Lean axioms:
   `SimpleGraph.convexAdjSpread_completeGraphMinusEdge_four_half`,
   `SimpleGraph.convexAdjSpread_kiteGraph_four_half_lt_completeGraphMinusEdge_four_half`,
   `SimpleGraph.not_linMiaoGuoSpreadAt_completeGraphMinusEdge_four_half`.
+
+## References
+
+* Lele Liu, Yi-Zheng Fan, Yi Wang, Wenyan Wang, *On the Spread of Graph-Related Matrices*,
+  arXiv:2412.14789 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -351,13 +356,13 @@ theorem card_edgeFinset_kiteGraph {n : ℕ} (hn : 2 ≤ n) :
 `{u : Fin n | u.val < n - 1}` and the complete graph `⊤ : SimpleGraph (Fin (n - 1))`. -/
 def kiteGraphCliqueIso {n : ℕ} (hn : 2 ≤ n) :
     (kiteGraph n).induce {u : Fin n | u.val < n - 1} ≃g (⊤ : SimpleGraph (Fin (n - 1))) where
-  toFun u := ⟨u.1.val, u.2⟩
+  toFun u := ⟨u.val.val, u.property⟩
   invFun i := ⟨⟨i.val, by omega⟩, i.isLt⟩
   left_inv _ := Subtype.ext (Fin.ext rfl)
   right_inv _ := Fin.ext rfl
   map_rel_iff' {u v} := by
     simp only [Equiv.coe_fn_mk, top_adj, induce_adj, kiteGraph_adj, ne_eq, Fin.ext_iff]
-    exact ⟨fun h ↦ ⟨h, Or.inl ⟨u.2, v.2⟩⟩, fun h ↦ h.1⟩
+    exact ⟨fun h ↦ ⟨h, Or.inl ⟨u.property, v.property⟩⟩, fun h ↦ h.1⟩
 
 /-- For every `2 ≤ n` and `0 ≤ α < 1`, the largest eigenvalue of `(kiteGraph n).convexAdjMatrix α`
 is strictly greater than `n - 2`. -/
@@ -498,19 +503,19 @@ theorem nonempty_iso_kiteGraph_iff {V : Type*} [Fintype V] {G : SimpleGraph V}
     let toKite : V → Fin n := fun x ↦
       if hx0 : x = u₀ then ⟨0, by omega⟩
       else if hxw : x = w then ⟨n - 1, by omega⟩
-      else (φ ⟨x, ⟨hx0, hxw⟩⟩).1
+      else (φ ⟨x, ⟨hx0, hxw⟩⟩).val
     let fromKite : Fin n → V := fun i ↦
       if hi0 : i.val = 0 then u₀
       else if _ : i.val = n - 1 then w
-      else (φ.symm ⟨i, ⟨Nat.pos_of_ne_zero hi0, by have := i.isLt; omega⟩⟩).1
+      else (φ.symm ⟨i, ⟨Nat.pos_of_ne_zero hi0, by have := i.isLt; omega⟩⟩).val
     have hleft : Function.LeftInverse fromKite toKite := fun x ↦ by
       by_cases hx0 : x = u₀
       · subst hx0; simp [toKite, fromKite]
       · by_cases hxw : x = w
         · subst hxw; simp [toKite, hx0, fromKite, show n - 1 ≠ 0 by omega]
-        · have hφ := (φ ⟨x, ⟨hx0, hxw⟩⟩).2
-          have h1 : (φ ⟨x, ⟨hx0, hxw⟩⟩).1.val ≠ 0 := by omega
-          have h2 : (φ ⟨x, ⟨hx0, hxw⟩⟩).1.val ≠ n - 1 := by omega
+        · have hφ := (φ ⟨x, ⟨hx0, hxw⟩⟩).property
+          have h1 : (φ ⟨x, ⟨hx0, hxw⟩⟩).val.val ≠ 0 := by omega
+          have h2 : (φ ⟨x, ⟨hx0, hxw⟩⟩).val.val ≠ n - 1 := by omega
           dsimp only [toKite, fromKite]; split_ifs
           exact congrArg Subtype.val (φ.symm_apply_apply ⟨x, ⟨hx0, hxw⟩⟩)
     have hright : Function.RightInverse fromKite toKite := fun i ↦ by
@@ -521,9 +526,9 @@ theorem nonempty_iso_kiteGraph_iff {V : Type*} [Fintype V] {G : SimpleGraph V}
           simp [fromKite, show n - 1 ≠ 0 by omega, toKite, hu₀_ne_w.symm]
         · have hi_mem : 0 < i.val ∧ i.val < n - 1 :=
             ⟨Nat.pos_of_ne_zero hi0, by have := i.isLt; omega⟩
-          have hψ := (φ.symm ⟨i, hi_mem⟩).2
-          have h1 : (φ.symm ⟨i, hi_mem⟩).1 ≠ u₀ := hψ.1
-          have h2 : (φ.symm ⟨i, hi_mem⟩).1 ≠ w := hψ.2
+          have hψ := (φ.symm ⟨i, hi_mem⟩).property
+          have h1 : (φ.symm ⟨i, hi_mem⟩).val ≠ u₀ := hψ.1
+          have h2 : (φ.symm ⟨i, hi_mem⟩).val ≠ w := hψ.2
           dsimp only [fromKite, toKite]; split_ifs
           exact congrArg Subtype.val (φ.apply_symm_apply ⟨i, hi_mem⟩)
     let eEquiv : V ≃ Fin n := ⟨toKite, fromKite, hleft, hright⟩
@@ -531,7 +536,7 @@ theorem nonempty_iso_kiteGraph_iff {V : Type*} [Fintype V] {G : SimpleGraph V}
       dsimp only [toKite]; split_ifs with hx0 hxw
       · exact ⟨fun _ ↦ hx0 ▸ hu₀_ne_w, fun _ ↦ by change 0 < n - 1; omega⟩
       · exact ⟨fun hlt ↦ absurd hlt (Nat.lt_irrefl _), fun h ↦ absurd hxw h⟩
-      · exact ⟨fun _ ↦ hxw, fun _ ↦ (φ ⟨x, ⟨hx0, hxw⟩⟩).2.2⟩
+      · exact ⟨fun _ ↦ hxw, fun _ ↦ (φ ⟨x, ⟨hx0, hxw⟩⟩).property.2⟩
     have hval_zero_iff : ∀ x : V, (eEquiv x).val = 0 ↔ x = u₀ := fun x ↦
       ⟨fun h0 ↦ eEquiv.injective (Fin.ext (by rw [h0]; simp [eEquiv, toKite])),
         fun hx ↦ by subst hx; simp [eEquiv, toKite]⟩
@@ -710,7 +715,7 @@ private lemma quad_signlessLapMatrix_kiteGraph_four (x : Fin 4 → ℝ) :
   have hM : (kiteGraph 4).signlessLapMatrix ℝ =
       !![3, 1, 1, 1; 1, 2, 1, 0; 1, 1, 2, 0; 1, 0, 0, 1] := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [hd0, hd1, hd2, hd3, signlessLapMatrix_apply_ne]
+      simp [hd0, hd1, hd2, hd3]
   rw [hM]; simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_four, Matrix.of_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   ring
@@ -748,8 +753,7 @@ theorem convexAdjSpread_kiteGraph_four_half :
       rcases hr with rfl | rfl <;> [dsimp [rPlus] at h3; dsimp [rMinus] at h3] <;> linarith
     have hQu : (kiteGraph 4).signlessLapMatrix ℝ *ᵥ u = r • u := by
       ext i; fin_cases i <;>
-        simp [u, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd0, hd1, hd2, hd3,
-          signlessLapMatrix_apply_ne] <;>
+        simp [u, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd0, hd1, hd2, hd3] <;>
         linear_combination -hr_poly
     exact hS.eigenvalue_mem_Icc_of_mulVec_eq_smul hu_ne hQu
   have hmax : hS.maxEigenvalue = rPlus := by
@@ -835,7 +839,7 @@ private lemma quad_signlessLapMatrix_completeGraphMinusEdge_four (x : Fin 4 → 
   have hM : (completeGraphMinusEdge 4).signlessLapMatrix ℝ =
       !![2, 0, 1, 1; 0, 2, 1, 1; 1, 1, 3, 1; 1, 1, 1, 3] := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [hd0, hd1, hd2, hd3, signlessLapMatrix_apply_ne]
+      simp [hd0, hd1, hd2, hd3]
   rw [hM]; simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_four, Matrix.of_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   ring
@@ -880,13 +884,13 @@ theorem convexAdjSpread_completeGraphMinusEdge_four_half :
       have hw_ne : w ≠ 0 := fun h0 ↦ by have h := congrFun h0 0; norm_num [w] at h
       have hQw : (completeGraphMinusEdge 4).signlessLapMatrix ℝ *ᵥ w = (3 + s) • w := by
         ext i; fin_cases i
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd0, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd0]
           ring
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd1, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd1]
           ring
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd2, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd2]
           linear_combination -hs_sq
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd3, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd3]
           linear_combination -hs_sq
       exact (hS.eigenvalue_mem_Icc_of_mulVec_eq_smul hw_ne hQw).2
   have hmin : hS.minEigenvalue = 3 - s := by
@@ -895,13 +899,13 @@ theorem convexAdjSpread_completeGraphMinusEdge_four_half :
       have hw_ne : w ≠ 0 := fun h0 ↦ by have h := congrFun h0 0; norm_num [w] at h
       have hQw : (completeGraphMinusEdge 4).signlessLapMatrix ℝ *ᵥ w = (3 - s) • w := by
         ext i; fin_cases i
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd0, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd0]
           ring
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd1, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd1]
           ring
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd2, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd2]
           linear_combination -hs_sq
-        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd3, signlessLapMatrix_apply_ne]
+        · simp [w, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hd3]
           linear_combination -hs_sq
       exact (hS.eigenvalue_mem_Icc_of_mulVec_eq_smul hw_ne hQw).1
     · refine hS.le_minEigenvalue_of_forall_dotProduct_le fun x ↦ ?_

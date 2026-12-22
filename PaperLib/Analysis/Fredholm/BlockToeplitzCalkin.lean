@@ -50,6 +50,11 @@ continuous matrix-valued block Toeplitz operators on
   `PaperLib.BlockToeplitz.blockToeplitzCalkinStarAlgHom`,
   `PaperLib.BlockToeplitz.blockToeplitzCalkinStarAlgHom_injective`.
 * `PaperLib.BlockToeplitz.isFredholm_continuousBlockToeplitz_iff`.
+
+## References
+
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,8 +361,7 @@ private lemma continuousBlockToeplitz_conj_entry {n : ℕ}
           (lp.evalCLM ℂ (fun _ : Fin n ↦ HardySpace) 2 j) := by
   ext g : 1; apply lp.ext; funext i
   rw [sum_apply, lp_finsetSum_apply]
-  simp only [sum_apply, lp_finsetSum_apply,
-    ContinuousLinearMap.comp_apply, lp.evalCLM_apply]
+  simp only [sum_apply, ContinuousLinearMap.comp_apply, lp.evalCLM_apply]
   rw [Finset.sum_eq_single i]
   · change (LinearIsometryEquiv.unitaryConj (vecHardyFinEquiv n) T g) i =
       ∑ j : Fin n, (lp.single 2 i ((LinearIsometryEquiv.unitaryConj (vecHardyFinEquiv n) T
@@ -674,7 +678,7 @@ private def invertibleSymbolInverse {n : ℕ}
 private lemma mul_invertibleSymbolInverse {n : ℕ}
     (A : C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ)) (hA : ∀ t : UnitAddCircle, (A t).det ≠ 0) :
     A * invertibleSymbolInverse A hA = 1 ∧ invertibleSymbolInverse A hA * A = 1 := by
-  constructor <;> ext t i j <;> simp only [ContinuousMap.mul_apply, ContinuousMap.one_apply,
+  constructor <;> ext t i j <;> simp only [mul_apply, one_apply,
     invertibleSymbolInverse, ContinuousMap.coe_mk]
   · rw [Matrix.mul_smul, Matrix.mul_adjugate, smul_smul, inv_mul_cancel₀ (hA t), one_smul]
   · rw [Matrix.smul_mul, Matrix.adjugate_mul, smul_smul, inv_mul_cancel₀ (hA t), one_smul]
@@ -717,10 +721,11 @@ private lemma norm_toLp_two_pos_of_ne_zero {φ : C(UnitAddCircle, ℂ)} (hφ : �
 
 private lemma exists_trigPoly_close (φ : C(UnitAddCircle, ℂ)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (c : ℤ →₀ ℂ),
-      ‖(∑ k ∈ c.support, c k • fourier (T := 1) k) - φ‖ < δ := by
-  have hd : Dense (Submodule.span ℂ (Set.range (@fourier 1)) : Set C(UnitAddCircle, ℂ)) := by
+      ‖(∑ k ∈ c.support, c k • AddCircle.fourier (T := 1) k) - φ‖ < δ := by
+  have hd : Dense (Submodule.span ℂ (Set.range
+      (@AddCircle.fourier 1)) : Set C(UnitAddCircle, ℂ)) := by
     simpa [Submodule.dense_iff_topologicalClosure_eq_top] using
-      (span_fourier_closure_eq_top (T := 1))
+      (AddCircle.span_fourier_closure_eq_top (T := 1))
   obtain ⟨p, hp_mem, hp_dist⟩ := Metric.mem_closure_iff.mp (hd.closure_eq ▸ Set.mem_univ φ) δ hδ
   rw [SetLike.mem_coe, Finsupp.mem_span_range_iff_exists_finsupp] at hp_mem
   obtain ⟨c, rfl⟩ := hp_mem
@@ -760,23 +765,23 @@ private lemma norm_continuousBlockToeplitz_wavepacket_le {n : ℕ}
   let μ := AddCircle.haarAddCircle (T := 1)
   have hproj : ‖continuousBlockToeplitz A g‖ ≤
       ‖ContinuousLinearMap.strongDecomposableOp μ (matrixOpField (continuousMatrixLpSymbol A))
-        (isStronglyMeasurableOpField_matrixOpField _) g.1‖ := by
+        (isStronglyMeasurableOpField_matrixOpField _) g.val‖ := by
     rw [continuousBlockToeplitz_def, blockToeplitz_apply]
     exact ((vecHardySubmodule (EuclideanSpace ℂ (Fin n))).orthogonalProjectionOnto.le_opNorm
       (ContinuousLinearMap.strongDecomposableOp μ (matrixOpField (continuousMatrixLpSymbol A))
-        (isStronglyMeasurableOpField_matrixOpField _) g.1)).trans
+        (isStronglyMeasurableOpField_matrixOpField _) g.val)).trans
       (mul_le_of_le_one_left (norm_nonneg _)
         (vecHardySubmodule (EuclideanSpace ℂ (Fin n))).orthogonalProjectionOnto_norm_le)
   refine hproj.trans ?_
   set M_A := ContinuousLinearMap.strongDecomposableOp μ (matrixOpField (continuousMatrixLpSymbol A))
-    (isStronglyMeasurableOpField_matrixOpField _) g.1
+    (isStronglyMeasurableOpField_matrixOpField _) g.val
   have hae (i j : Fin n) : ⇑(continuousMatrixLpSymbol A i j) =ᵐ[μ] fun t ↦ A t i j :=
     ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (continuousMatrixEntry A i j)
   have hM : ⇑M_A =ᵐ[μ] fun t ↦ Matrix.toEuclideanCLM (𝕜 := ℂ) (A t)
       ((q : Lp ℂ 2 μ) t • v) := by
     filter_upwards [ContinuousLinearMap.strongDecomposableOp_apply_ae
         (matrixOpField (continuousMatrixLpSymbol A))
-        (isStronglyMeasurableOpField_matrixOpField _) g.1,
+        (isStronglyMeasurableOpField_matrixOpField _) g.val,
       hg, ae_all_iff.mpr fun k : Fin n × Fin n ↦ hae k.1 k.2] with t h1 h2 hmat
     rw [h1, h2, matrixOpField_apply]
     have hmeq : (Matrix.of fun i j ↦ continuousMatrixLpSymbol A i j t) = A t :=
@@ -898,7 +903,7 @@ private lemma tendsto_compact_wavepacket_zero {m : ℕ}
               (hardyBasis (r + (k + (M : ℤ)).toNat)) := by
       apply lp.ext; funext i
       rw [lp_finsetSum_apply]
-      simp only [lp_finsetSum_apply, lp.coeFn_smul, lp.singleContinuousLinearMap_apply]
+      simp only [lp_finsetSum_apply, FunLike.coe_smul, lp.singleContinuousLinearMap_apply]
       rw [Finset.sum_eq_single i]
       · change v i • ∑ k ∈ c.support, c k • hardyBasis (r + (k + (M : ℤ)).toNat) =
             ∑ k ∈ c.support, (v i * c k) •
@@ -994,7 +999,7 @@ theorem isFredholm_continuousBlockToeplitz_iff {n : ℕ}
       let δ : ℝ := min (c₂ / 2) (c₂ / (8 * Snorm * C_A))
       have hδ : 0 < δ := lt_min (by positivity) (by positivity)
       obtain ⟨c, hc⟩ := exists_trigPoly_close φC hδ
-      let p : C(UnitAddCircle, ℂ) := ∑ k ∈ c.support, c k • fourier (T := 1) k
+      let p : C(UnitAddCircle, ℂ) := ∑ k ∈ c.support, c k • AddCircle.fourier (T := 1) k
       have hp_diff (t : UnitAddCircle) : ‖p t - (φ t : ℂ)‖ ≤ δ :=
         ((p - φC).norm_coe_le_norm t).trans hc.le
       have hp_l2_diff : ‖ContinuousMap.toLp (E := ℂ) 2 μ ℂ p -
@@ -1025,21 +1030,23 @@ theorem isFredholm_continuousBlockToeplitz_iff {n : ℕ}
       let q : ℕ → HardySpace := fun r ↦
         ∑ k ∈ c.support, c k • hardyBasis (r + (k + (M : ℤ)).toNat)
       have hq_ae (r : ℕ) : ((q r : HardySpace) : Lp ℂ 2 μ) =ᵐ[μ]
-          fun t ↦ fourier (T := 1) ((r : ℤ) + (M : ℤ)) t * p t := by
+          fun t ↦ AddCircle.fourier (T := 1) ((r : ℤ) + (M : ℤ)) t * p t := by
         have hterm (k : ℤ) (hk : k ∈ c.support) :
             (c k • (hardyBasis (r + (k + (M : ℤ)).toNat) : Lp ℂ 2 μ) : Lp ℂ 2 μ) =ᵐ[μ]
-              fun t ↦ c k * (fourier (T := 1) ((r : ℤ) + (M : ℤ)) t * fourier (T := 1) k t) := by
+              fun t ↦ c k * (AddCircle.fourier (T :=
+                  1) ((r : ℤ) + (M : ℤ)) t * AddCircle.fourier (T := 1) k t) := by
           filter_upwards [Lp.coeFn_smul (c k) (hardyBasis (r + (k + (M : ℤ)).toNat) : Lp ℂ 2 μ),
-            coeFn_fourierLp (T := 1) 2 ((r + (k + (M : ℤ)).toNat : ℕ) : ℤ)] with t hs hf
-          rw [hs, Pi.smul_apply, smul_eq_mul, coe_hardyBasis, coe_fourierBasis, hf]
+            AddCircle.coeFn_fourierLp (T := 1) 2 ((r + (k + (M : ℤ)).toNat : ℕ) : ℤ)] with t hs hf
+          rw [hs, Pi.smul_apply, smul_eq_mul, coe_hardyBasis, AddCircle.coe_fourierBasis, hf]
           have heq : (((r + (k + (M : ℤ)).toNat : ℕ) : ℤ)) = (r : ℤ) + (M : ℤ) + k := by
             push_cast; rw [hM k hk]; ring
-          rw [heq, fourier_add]
+          rw [heq, AddCircle.fourier_add]
         have hsum := Lp.coeFn_fun_finsetSum c.support (fun k ↦
           c k • (hardyBasis (r + (k + (M : ℤ)).toNat) : Lp ℂ 2 μ))
         have hall : ∀ᵐ t ∂μ, ∀ k ∈ c.support,
             (c k • (hardyBasis (r + (k + (M : ℤ)).toNat) : Lp ℂ 2 μ)) t =
-              c k * (fourier (T := 1) ((r : ℤ) + (M : ℤ)) t * fourier (T := 1) k t) :=
+              c k * (AddCircle.fourier (T := 1) ((r : ℤ) + (M : ℤ)) t * AddCircle.fourier (T :=
+                  1) k t) :=
           (ae_ball_iff c.support.countable_toSet).mpr hterm
         filter_upwards [hsum, hall] with t hst hkt
         have hco : ((q r : HardySpace) : Lp ℂ 2 μ) =
@@ -1047,19 +1054,19 @@ theorem isFredholm_continuousBlockToeplitz_iff {n : ℕ}
           simp only [q, Submodule.coe_sum, Submodule.coe_smul]
         rw [hco, hst]
         dsimp only [p]
-        rw [ContinuousMap.coe_sum, Finset.sum_apply, Finset.mul_sum]
+        rw [FunLike.coe_sum, Finset.sum_apply, Finset.mul_sum]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
-        rw [hkt k hk, ContinuousMap.smul_apply, smul_eq_mul]; ring
+        rw [hkt k hk, smul_apply, smul_eq_mul]; ring
       have hq_norm (r : ℕ) : ‖q r‖ = ‖ContinuousMap.toLp (E := ℂ) 2 μ ℂ p‖ := by
         change ‖((q r : HardySpace) : Lp ℂ 2 μ)‖ = ‖ContinuousMap.toLp (E := ℂ) 2 μ ℂ p‖
         rw [Lp.norm_def, Lp.norm_def]
         congr 1
         refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) ?_
         filter_upwards [hq_ae r, ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μ p] with t h1 h2
-        rw [h1, h2, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+        rw [h1, h2, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
       have hq_norm_ae (r : ℕ) : ∀ᵐ t ∂μ, ‖((q r : HardySpace) : Lp ℂ 2 μ) t‖ = ‖p t‖ := by
         filter_upwards [hq_ae r] with t ht
-        rw [ht, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+        rw [ht, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
       let g : ℕ → VecHardySpace (EuclideanSpace ℂ (Fin (m + 1))) := fun r ↦
         (vecHardyFinEquiv (m + 1)).symm ⟨fun i ↦ v i • q r, Memℓp.all _⟩
       have hg_norm (r : ℕ) : ‖g r‖ = ‖q r‖ * ‖v‖ := by

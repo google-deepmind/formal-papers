@@ -78,6 +78,8 @@ bounded above by `X.topEntropy`.
   `doi:10.1112/jlms/s2-16.3.568`.
 * Peter Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics **79**,
   Springer, New York, 1982, `doi:10.1007/978-1-4612-5775-2`.
+* Jacob Raymond, *Shifts of Finite Type on Locally Finite Groups*, arXiv:2304.07582 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -99,11 +101,11 @@ namespace SymbolicDynamics.FullShift
 section MeasureHelpers
 
 private lemma card_filter_inv_mul_mem {G : Type*} [Group G] [DecidableEq G] (E F : Finset G)
-    (x : F) : ((F * E⁻¹).filter fun g : G ↦ g⁻¹ * x.1 ∈ E).card = E.card := by
-  have heq : (F * E⁻¹).filter (fun g : G ↦ g⁻¹ * x.1 ∈ E) = E.image (fun e ↦ x.1 * e⁻¹) := by
+    (x : F) : ((F * E⁻¹).filter fun g : G ↦ g⁻¹ * x.val ∈ E).card = E.card := by
+  have heq : (F * E⁻¹).filter (fun g : G ↦ g⁻¹ * x.val ∈ E) = E.image (fun e ↦ x.val * e⁻¹) := by
     ext g; simp only [Finset.mem_filter, Finset.mem_image]
-    exact ⟨fun ⟨_, hgx⟩ ↦ ⟨g⁻¹ * x.1, hgx, by simp⟩, fun ⟨e, he, hge⟩ ↦
-      ⟨hge ▸ Finset.mul_mem_mul x.2 (Finset.mem_inv.mpr ⟨e, he, rfl⟩), by simp [← hge, he]⟩⟩
+    exact ⟨fun ⟨_, hgx⟩ ↦ ⟨g⁻¹ * x.val, hgx, by simp⟩, fun ⟨e, he, hge⟩ ↦
+      ⟨hge ▸ Finset.mul_mem_mul x.property (Finset.mem_inv.mpr ⟨e, he, rfl⟩), by simp [← hge, he]⟩⟩
   rw [heq, Finset.card_image_of_injective E fun _ _ h ↦ inv_injective (mul_left_cancel h)]
 
 private lemma tendsto_div_card_sInf_of_isRightFoelnerSeq {G : Type*} [Group G] {φ : Finset G → ℝ}
@@ -142,13 +144,13 @@ private lemma univ_mul_inv_eq_univ {G : Type*} [Group G] [Fintype G] [DecidableE
 private lemma measurable_restrictShift {A G : Type*} [TopologicalSpace A] [MeasurableSpace A]
     [Monoid G] (X : MulSubshift A G) (g : G) : Measurable (X.restrictShift g) :=
   (measurable_pi_iff.mpr fun h ↦
-    (measurable_pi_apply (g * h)).comp measurable_subtype_coe :
-      Measurable fun (x : X) (h : G) ↦ x.1 (g * h)).subtype_mk
+    (measurable_pi_apply (g * h)).comp measurable_subtypeVal :
+      Measurable fun (x : X) (h : G) ↦ x.val (g * h)).subtype_mk
 
 private lemma measurable_blockProj {A G : Type*} [TopologicalSpace A] [MeasurableSpace A]
     [Monoid G] (X : MulSubshift A G) (F : Finset G) :
-    Measurable (fun (x : X) (g : F) ↦ x.1 g.1) :=
-  measurable_pi_iff.mpr fun g ↦ (measurable_pi_apply g.1).comp measurable_subtype_coe
+    Measurable (fun (x : X) (g : F) ↦ x.val g.val) :=
+  measurable_pi_iff.mpr fun g ↦ (measurable_pi_apply g.val).comp measurable_subtypeVal
 
 private lemma shannonEntropyReal_fintype_eq {Y : Type*} (inst₁ inst₂ : Fintype Y)
     [MeasurableSpace Y] (ν : Measure Y) :
@@ -192,13 +194,13 @@ over `F : Finset G`, defined via the coordinate projection `X → (F → A)`. -/
 @[expose] def MulSubshift.finsetEntropy (X : MulSubshift A G) (μ : Measure X)
     (F : Finset G) : ℝ :=
   @InformationTheory.shannonEntropyReal (F → A) (Fintype.ofFinite (F → A)) _
-    (μ.map fun (x : X) (g : F) ↦ x.1 g.1)
+    (μ.map fun (x : X) (g : F) ↦ x.val g.val)
 
 /-- Definitional unfolding of `MulSubshift.finsetEntropy`. -/
 theorem MulSubshift.finsetEntropy_def (X : MulSubshift A G) (μ : Measure X) (F : Finset G) :
     X.finsetEntropy μ F =
       @InformationTheory.shannonEntropyReal (F → A) (Fintype.ofFinite (F → A)) _
-        (μ.map fun (x : X) (g : F) ↦ x.1 g.1) := rfl
+        (μ.map fun (x : X) (g : F) ↦ x.val g.val) := rfl
 
 end FinsetEntropyMonoid
 
@@ -210,7 +212,7 @@ theorem MulSubshift.finsetEntropy_eq_shannonEntropyReal {A G : Type*} [Topologic
     [MeasurableSpace A] [Fintype A] [Monoid G] [DecidableEq G] (X : MulSubshift A G)
     (μ : Measure X) (F : Finset G) :
     X.finsetEntropy μ F =
-      InformationTheory.shannonEntropyReal (μ.map fun (x : X) (g : F) ↦ x.1 g.1) := by
+      InformationTheory.shannonEntropyReal (μ.map fun (x : X) (g : F) ↦ x.val g.val) := by
   rw [MulSubshift.finsetEntropy_def]; exact shannonEntropyReal_fintype_eq _ _ _
 
 end FinsetEntropyFintype
@@ -243,9 +245,10 @@ theorem MulSubshift.finsetEntropy_mono [MeasurableSingletonClass A] (X : MulSubs
   let _ : Fintype A := Fintype.ofFinite A
   rw [MulSubshift.finsetEntropy_eq_shannonEntropyReal,
     MulSubshift.finsetEntropy_eq_shannonEntropyReal]
-  let r : (F → A) → (E → A) := fun w e ↦ w ⟨e.1, hEF e.2⟩
-  have hr : Measurable r := measurable_pi_iff.mpr fun e ↦ measurable_pi_apply (⟨e.1, hEF e.2⟩ : ↥F)
-  rw [show (fun (x : X) (e : E) ↦ x.1 e.1) = r ∘ fun (x : X) (f : F) ↦ x.1 f.1 from rfl,
+  let r : (F → A) → (E → A) := fun w e ↦ w ⟨e.val, hEF e.property⟩
+  have hr : Measurable r :=
+      measurable_pi_iff.mpr fun e ↦ measurable_pi_apply (⟨e.val, hEF e.property⟩ : ↥F)
+  rw [show (fun (x : X) (e : E) ↦ x.val e.val) = r ∘ fun (x : X) (f : F) ↦ x.val f.val from rfl,
     ← Measure.map_map hr (measurable_blockProj X F)]
   exact InformationTheory.shannonEntropyReal_map_le _ hr
 
@@ -254,24 +257,24 @@ private lemma finsetEntropy_eq_admissible_shannon [MeasurableSingletonClass A] (
     [Fintype (admissibleBlocks (X : Set (G → A)) F)] :
     X.finsetEntropy μ F =
       InformationTheory.shannonEntropyReal
-        (μ.map fun x : X ↦ (⟨fun g : F ↦ x.1 g.1,
-          mem_admissibleBlocks_iff.mpr ⟨x.1, x.2, rfl⟩⟩ :
+        (μ.map fun x : X ↦ (⟨fun g : F ↦ x.val g.val,
+          mem_admissibleBlocks_iff.mpr ⟨x.val, x.property, rfl⟩⟩ :
           admissibleBlocks (X : Set (G → A)) F)) := by
   classical
   let _ : Fintype A := Fintype.ofFinite A
   rw [MulSubshift.finsetEntropy_eq_shannonEntropyReal]
   let πB : X → admissibleBlocks (X : Set (G → A)) F :=
-    fun x ↦ ⟨fun g : F ↦ x.1 g.1, mem_admissibleBlocks_iff.mpr ⟨x.1, x.2, rfl⟩⟩
+    fun x ↦ ⟨fun g : F ↦ x.val g.val, mem_admissibleBlocks_iff.mpr ⟨x.val, x.property, rfl⟩⟩
   let νB : Measure (admissibleBlocks (X : Set (G → A)) F) := μ.map πB
-  have hmap : μ.map (fun (x : X) (g : F) ↦ x.1 g.1) = νB.map Subtype.val :=
-    (Measure.map_map measurable_subtype_coe ((measurable_blockProj X F).subtype_mk)).symm
+  have hmap : μ.map (fun (x : X) (g : F) ↦ x.val g.val) = νB.map Subtype.val :=
+    (Measure.map_map measurable_subtypeVal ((measurable_blockProj X F).subtype_mk)).symm
   rw [hmap]
   calc
     InformationTheory.shannonEntropyReal (νB.map Subtype.val)
       = InformationTheory.shannonEntropyReal ((νB.toPMF.map Subtype.val).toMeasure) :=
           congrArg InformationTheory.shannonEntropyReal <|
             (congrArg (Measure.map Subtype.val) νB.toPMF_toMeasure.symm).trans
-              (PMF.toMeasure_map Subtype.val νB.toPMF measurable_subtype_coe)
+              (PMF.toMeasure_map Subtype.val νB.toPMF measurable_subtypeVal)
     _ = InformationTheory.pmfShannonEntropyReal (νB.toPMF.map Subtype.val) :=
           InformationTheory.shannonEntropyReal_toMeasure _
     _ = InformationTheory.pmfShannonEntropyReal νB.toPMF :=
@@ -296,16 +299,16 @@ theorem MulSubshift.finsetEntropy_eq_log_card_iff [MeasurableSingletonClass A] (
     (μ : Measure X) [IsProbabilityMeasure μ] (F : Finset G) :
     X.finsetEntropy μ F = Real.log (Nat.card (admissibleBlocks (X : Set (G → A)) F)) ↔
       ∀ w ∈ admissibleBlocks (X : Set (G → A)) F,
-        μ {x : X | (fun g : F ↦ x.1 g.1) = w} =
+        μ {x : X | (fun g : F ↦ x.val g.val) = w} =
           (Nat.card (admissibleBlocks (X : Set (G → A)) F) : ℝ≥0∞)⁻¹ := by
   let _ : Fintype (admissibleBlocks (X : Set (G → A)) F) := Fintype.ofFinite _
   let πB : X → admissibleBlocks (X : Set (G → A)) F :=
-    fun x ↦ ⟨fun g : F ↦ x.1 g.1, ⟨x.1, x.2, rfl⟩⟩
+    fun x ↦ ⟨fun g : F ↦ x.val g.val, ⟨x.val, x.property, rfl⟩⟩
   have hπB : Measurable πB := (measurable_blockProj X F).subtype_mk
   rw [finsetEntropy_eq_admissible_shannon X μ F, Nat.card_eq_fintype_card,
     InformationTheory.shannonEntropyReal_eq_log_card_iff (μ.map πB)]
   have hpre : ∀ (w : F → A) (hw : w ∈ admissibleBlocks (X : Set (G → A)) F),
-      πB ⁻¹' ({⟨w, hw⟩} : Set _) = {x : X | (fun g : F ↦ x.1 g.1) = w} := fun w hw ↦ by
+      πB ⁻¹' ({⟨w, hw⟩} : Set _) = {x : X | (fun g : F ↦ x.val g.val) = w} := fun w hw ↦ by
     ext x; simp [πB, Subtype.ext_iff]
   exact ⟨fun h w hw ↦ by
       have h1 := h ⟨w, hw⟩
@@ -327,17 +330,17 @@ theorem MulSubshift.finsetEntropy_smul [DecidableEq G] (X : MulSubshift A G) {μ
   rw [MulSubshift.finsetEntropy_eq_shannonEntropyReal,
     MulSubshift.finsetEntropy_eq_shannonEntropyReal]
   let e : (↥(g • F) → A) ≃ᵐ (F → A) :=
-    { toFun := fun w u ↦ w ⟨g * u.1, Finset.smul_mem_smul_finset u.2⟩
-      invFun := fun v y ↦ v ⟨g⁻¹ * y.1, by
-        rcases Finset.mem_smul_finset.mp y.2 with ⟨u, hu, hgu⟩; simpa [← hgu] using hu⟩
+    { toFun := fun w u ↦ w ⟨g * u.val, Finset.smul_mem_smul_finset u.property⟩
+      invFun := fun v y ↦ v ⟨g⁻¹ * y.val, by
+        rcases Finset.mem_smul_finset.mp y.property with ⟨u, hu, hgu⟩; simpa [← hgu] using hu⟩
       left_inv := fun _ ↦ funext fun _ ↦ by simp
       right_inv := fun _ ↦ funext fun _ ↦ by simp
       measurable_toFun := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
       measurable_invFun := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _ }
   rw [← InformationTheory.shannonEntropyReal_map_equiv e,
     Measure.map_map e.measurable (measurable_blockProj X (g • F))]
-  have hcomp : (⇑e ∘ fun (x : X) (y : ↥(g • F)) ↦ x.1 y.1) =
-      (fun (x : X) (u : F) ↦ x.1 u.1) ∘ X.restrictShift g := funext fun _ ↦ funext fun _ ↦ rfl
+  have hcomp : (⇑e ∘ fun (x : X) (y : ↥(g • F)) ↦ x.val y.val) =
+      (fun (x : X) (u : F) ↦ x.val u.val) ∘ X.restrictShift g := funext fun _ ↦ funext fun _ ↦ rfl
   rw [hcomp, ← Measure.map_map (measurable_blockProj X F) (measurable_restrictShift X g),
     (hμ g).map_eq]
 
@@ -351,11 +354,11 @@ theorem MulSubshift.finsetEntropy_div_le [DecidableEq G] (X : MulSubshift A G) {
       ((F * E⁻¹).card : ℝ) / (F.card : ℝ) * (X.finsetEntropy μ E / (E.card : ℝ)) := by
   -- Step 1: Set up the covering family `T g = {x ∈ F | g⁻¹ x ∈ E}` indexed by `S = F * E⁻¹`.
   let _ : Fintype A := Fintype.ofFinite A
-  let ν : Measure (F → A) := μ.map fun (x : X) (u : F) ↦ x.1 u.1
+  let ν : Measure (F → A) := μ.map fun (x : X) (u : F) ↦ x.val u.val
   let S : Finset G := F * E⁻¹
-  let T : G → Finset F := fun g ↦ Finset.univ.filter fun x : F ↦ g⁻¹ * x.1 ∈ E
+  let T : G → Finset F := fun g ↦ Finset.univ.filter fun x : F ↦ g⁻¹ * x.val ∈ E
   have hcov : ∀ x : F, E.card ≤ (S.filter fun g ↦ x ∈ T g).card := fun x ↦ by
-    have hfilt : S.filter (fun g ↦ x ∈ T g) = S.filter (fun g ↦ g⁻¹ * x.1 ∈ E) := by
+    have hfilt : S.filter (fun g ↦ x ∈ T g) = S.filter (fun g ↦ g⁻¹ * x.val ∈ E) := by
       ext g; simp [T]
     rw [hfilt, card_filter_inv_mul_mem E F x]
   have hsh := InformationTheory.natCast_mul_shannonEntropyReal_le_sum_subsetEntropyReal ν S T hcov
@@ -366,13 +369,14 @@ theorem MulSubshift.finsetEntropy_div_le [DecidableEq G] (X : MulSubshift A G) {
       rw [InformationTheory.subsetEntropyReal_eq_shannonEntropyReal,
         MulSubshift.finsetEntropy_eq_shannonEntropyReal]
       have hres : Measurable ((T g).restrict : (F → A) → (T g → A)) :=
-        measurable_pi_iff.mpr fun y ↦ measurable_pi_apply y.1
-      let ρ : (E → A) → (T g → A) := fun w y ↦ w ⟨g⁻¹ * y.1.1, (Finset.mem_filter.mp y.2).2⟩
+        measurable_pi_iff.mpr fun y ↦ measurable_pi_apply y.val
+      let ρ : (E → A) → (T g → A) :=
+          fun w y ↦ w ⟨g⁻¹ * y.val.val, (Finset.mem_filter.mp y.property).2⟩
       have hρ : Measurable ρ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-      have hmap : ν.map (T g).restrict = (μ.map fun (x : X) (e : E) ↦ x.1 e.1).map ρ := by
+      have hmap : ν.map (T g).restrict = (μ.map fun (x : X) (e : E) ↦ x.val e.val).map ρ := by
         rw [Measure.map_map hres (measurable_blockProj X F)]
-        have hcomp : ((T g).restrict ∘ fun (x : X) (u : F) ↦ x.1 u.1) =
-            ρ ∘ (fun (x : X) (e : E) ↦ x.1 e.1) ∘ X.restrictShift g := by
+        have hcomp : ((T g).restrict ∘ fun (x : X) (u : F) ↦ x.val u.val) =
+            ρ ∘ (fun (x : X) (e : E) ↦ x.val e.val) ∘ X.restrictShift g := by
           funext x y; simp [ρ, Finset.restrict]
         have hmE := (measurable_blockProj X E).comp (measurable_restrictShift X g)
         rw [hcomp, ← Measure.map_map hρ hmE,
@@ -555,7 +559,7 @@ theorem exists_isMeasureOfMaximalEntropy_pos_bool_zmod_two :
     rw [hcoe, PMF.toMeasure_map e (PMF.uniformFintype X) (measurable_restrictShift X g), hpmf]
   -- Step 2: Identify `X` with `Finset.univ → Bool` and compute `X.finsetEntropy μ Finset.univ`.
   let eU : X ≃ᵐ (↥(Finset.univ : Finset (Multiplicative (ZMod 2))) → Bool) :=
-    { toFun := fun x u ↦ x.1 u.1, invFun := fun w ↦ ⟨fun g ↦ w ⟨g, Finset.mem_univ g⟩, trivial⟩
+    { toFun := fun x u ↦ x.val u.val, invFun := fun w ↦ ⟨fun g ↦ w ⟨g, Finset.mem_univ g⟩, trivial⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       measurable_toFun := measurable_blockProj X Finset.univ
       measurable_invFun := (measurable_pi_iff.mpr fun g ↦

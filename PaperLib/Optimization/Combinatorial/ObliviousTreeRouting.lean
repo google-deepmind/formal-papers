@@ -208,66 +208,73 @@ theorem exists_short_orientedPath {V E H : Type*} [Fintype E] (N : Network V E H
       · have hlt : Fintype.card E < Fintype.card (Fin P.length) := by
           rw [Fintype.card_fin]; omega
         obtain ⟨i, j, hij, heq⟩ :=
-          Fintype.exists_ne_map_eq_of_card_lt (fun idx : Fin P.length => P[idx.1].1) hlt
-        wlog hlt_ij : i.1 < j.1 generalizing i j
+          Fintype.exists_ne_map_eq_of_card_lt (fun idx : Fin P.length => P[idx.val].1) hlt
+        wlog hlt_ij : i.val < j.val generalizing i j
         · exact this j i hij.symm heq.symm (by omega)
-        obtain ⟨vi, htake_i, hdrop_i⟩ := orientedPathConnects_take_drop N hP i.1 i.2.le
-        obtain ⟨vj, htake_j, hdrop_j⟩ := orientedPathConnects_take_drop N hP j.1 j.2.le
-        have hdrop_i_cons : P.drop i.1 = P[i.1] :: P.drop (i.1 + 1) := List.drop_eq_getElem_cons i.2
-        have hdrop_j_cons : P.drop j.1 = P[j.1] :: P.drop (j.1 + 1) := List.drop_eq_getElem_cons j.2
+        obtain ⟨vi, htake_i, hdrop_i⟩ := orientedPathConnects_take_drop N hP i.val i.isLt.le
+        obtain ⟨vj, htake_j, hdrop_j⟩ := orientedPathConnects_take_drop N hP j.val j.isLt.le
+        have hdrop_i_cons : P.drop i.val = P[i.val] :: P.drop (i.val + 1) :=
+            List.drop_eq_getElem_cons i.isLt
+        have hdrop_j_cons : P.drop j.val = P[j.val] :: P.drop (j.val + 1) :=
+            List.drop_eq_getElem_cons j.isLt
         rw [hdrop_i_cons, orientedPathConnects_cons] at hdrop_i
         rw [hdrop_j_cons, orientedPathConnects_cons] at hdrop_j
-        by_cases hdir : P[i.1].2 = P[j.1].2
+        by_cases hdir : P[i.val].2 = P[j.val].2
         · have hveq : vi = vj := by rw [← hdrop_i.1, ← hdrop_j.1, heq, hdir]
           subst hveq
-          let P' := P.take i.1 ++ P.drop j.1
+          let P' := P.take i.val ++ P.drop j.val
           have hP'_conn : OrientedPathConnects N a b P' :=
             orientedPathConnects_append N htake_i
               (hdrop_j_cons ▸ (orientedPathConnects_cons _ _ _ _ _ _).mpr hdrop_j)
           have hP'_len : P'.length < L := by
             simp only [P', List.length_append, List.length_take, List.length_drop]; omega
           have hP'_cost : pathCost lam P' ≤ pathCost lam P := by
-            have hdecomp : P = P.take i.1 ++ (P.drop i.1).take (j.1 - i.1) ++ P.drop j.1 := by
-              have h1 : P.take i.1 ++ P.drop i.1 = P := List.take_append_drop i.1 P
-              have h2 : (P.drop i.1).take (j.1 - i.1) ++ (P.drop i.1).drop (j.1 - i.1) =
-                  P.drop i.1 := List.take_append_drop (j.1 - i.1) (P.drop i.1)
-              rw [List.drop_drop, show i.1 + (j.1 - i.1) = j.1 by omega] at h2
+            have hdecomp : P =
+                P.take i.val ++ (P.drop i.val).take (j.val - i.val) ++ P.drop j.val := by
+              have h1 : P.take i.val ++ P.drop i.val = P := List.take_append_drop i.val P
+              have h2 : (P.drop i.val).take (j.val - i.val) ++ (P.drop i.val).drop (j.val - i.val) =
+                  P.drop i.val := List.take_append_drop (j.val - i.val) (P.drop i.val)
+              rw [List.drop_drop, show i.val + (j.val - i.val) = j.val by omega] at h2
               rw [List.append_assoc, h2, h1]
-            have hmid : 0 ≤ pathCost lam ((P.drop i.1).take (j.1 - i.1)) := pathCost_nonneg hlam _
-            have hsum : pathCost lam P = pathCost lam (P.take i.1) +
-                pathCost lam ((P.drop i.1).take (j.1 - i.1)) + pathCost lam (P.drop j.1) := by
+            have hmid : 0 ≤ pathCost lam ((P.drop i.val).take (j.val - i.val)) :=
+                pathCost_nonneg hlam _
+            have hsum : pathCost lam P = pathCost lam (P.take i.val) +
+                pathCost lam ((P.drop i.val).take (j.val - i.val)) +
+                    pathCost lam (P.drop j.val) := by
               conv_lhs => rw [hdecomp]
               simp only [pathCost_append]
-            rw [show pathCost lam P' = pathCost lam (P.take i.1) + pathCost lam (P.drop j.1) from
+            rw [show pathCost lam P' =
+                pathCost lam (P.take i.val) + pathCost lam (P.drop j.val) from
               pathCost_append lam _ _]
             linarith
           obtain ⟨Q, hQlen, hQconn, hQcost⟩ := ih P'.length hP'_len P' rfl hP'_conn
           exact ⟨Q, hQlen, hQconn, hQcost.trans hP'_cost⟩
-        · have hveq : (if P[j.1].2 then N.edgeSrc P[j.1].1 else N.edgeDst P[j.1].1) = vi := by
+        · have hveq : (if P[j.val].2 then N.edgeSrc P[j.val].1 else N.edgeDst P[j.val].1) = vi := by
             rw [← hdrop_i.1, heq]
-            cases hi_d : P[i.1].2 <;> cases hj_d : P[j.1].2 <;> simp_all
-          let P' := P.take i.1 ++ P.drop (j.1 + 1)
+            cases hi_d : P[i.val].2 <;> cases hj_d : P[j.val].2 <;> simp_all
+          let P' := P.take i.val ++ P.drop (j.val + 1)
           have hP'_conn : OrientedPathConnects N a b P' :=
             orientedPathConnects_append N htake_i (hveq ▸ hdrop_j.2)
           have hP'_len : P'.length < L := by
             simp only [P', List.length_append, List.length_take, List.length_drop]; omega
           have hP'_cost : pathCost lam P' ≤ pathCost lam P := by
             have hdecomp : P =
-                P.take i.1 ++ (P.drop i.1).take (j.1 + 1 - i.1) ++ P.drop (j.1 + 1) := by
-              have h1 : P.take i.1 ++ P.drop i.1 = P := List.take_append_drop i.1 P
-              have h2 : (P.drop i.1).take (j.1 + 1 - i.1) ++ (P.drop i.1).drop (j.1 + 1 - i.1) =
-                  P.drop i.1 := List.take_append_drop (j.1 + 1 - i.1) (P.drop i.1)
-              rw [List.drop_drop, show i.1 + (j.1 + 1 - i.1) = j.1 + 1 by omega] at h2
+                P.take i.val ++ (P.drop i.val).take (j.val + 1 - i.val) ++ P.drop (j.val + 1) := by
+              have h1 : P.take i.val ++ P.drop i.val = P := List.take_append_drop i.val P
+              have h2 : (P.drop i.val).take (j.val + 1 - i.val) ++ (P.drop i.val).drop (j.val +
+                  1 - i.val) =
+                  P.drop i.val := List.take_append_drop (j.val + 1 - i.val) (P.drop i.val)
+              rw [List.drop_drop, show i.val + (j.val + 1 - i.val) = j.val + 1 by omega] at h2
               rw [List.append_assoc, h2, h1]
-            have hmid : 0 ≤ pathCost lam ((P.drop i.1).take (j.1 + 1 - i.1)) :=
+            have hmid : 0 ≤ pathCost lam ((P.drop i.val).take (j.val + 1 - i.val)) :=
               pathCost_nonneg hlam _
-            have hsum : pathCost lam P = pathCost lam (P.take i.1) +
-                pathCost lam ((P.drop i.1).take (j.1 + 1 - i.1)) +
-                pathCost lam (P.drop (j.1 + 1)) := by
+            have hsum : pathCost lam P = pathCost lam (P.take i.val) +
+                pathCost lam ((P.drop i.val).take (j.val + 1 - i.val)) +
+                pathCost lam (P.drop (j.val + 1)) := by
               conv_lhs => rw [hdecomp]
               simp only [pathCost_append]
             rw [show pathCost lam P' =
-                pathCost lam (P.take i.1) + pathCost lam (P.drop (j.1 + 1)) from
+                pathCost lam (P.take i.val) + pathCost lam (P.drop (j.val + 1)) from
               pathCost_append lam _ _]
             linarith
           obtain ⟨Q, hQlen, hQconn, hQcost⟩ := ih P'.length hP'_len P' rfl hP'_conn
@@ -398,7 +405,7 @@ private theorem treeRouteUp_connects {V E H X C : Type*} [DecidableEq X] (N : Ne
     (toV : C → V) (T : HierarchicalTree X) (rep : X → C) (seg : C → C → List (E × Bool))
     (hseg : ∀ a b : C, OrientedPathConnects N (toV a) (toV b) (seg a b))
     (x y : X) (r : ℕ) (hr : r ≤ T.numLevels)
-    (hdiff : ∀ j : Fin T.numLevels, j.1 < r → T.label j.castSucc x ≠ T.label j.castSucc y) :
+    (hdiff : ∀ j : Fin T.numLevels, j.val < r → T.label j.castSucc x ≠ T.label j.castSucc y) :
     OrientedPathConnects N (toV (rep (T.center ⟨0, Nat.succ_pos _⟩ x)))
       (toV (rep (T.center ⟨r, Nat.lt_succ_of_le hr⟩ x))) (treeRouteUp T rep seg x y r) := by
   induction r with
@@ -416,7 +423,7 @@ private theorem treeRouteUp_connects {V E H X C : Type*} [DecidableEq X] (N : Ne
 
 private theorem treeRouteUp_const_of_eq {X C E : Type*} [DecidableEq X] (T : HierarchicalTree X)
     (rep : X → C) (seg : C → C → List (E × Bool)) (x y : X) {L r : ℕ} (hLr : L ≤ r)
-    (heq : ∀ j : Fin T.numLevels, L ≤ j.1 → T.label j.castSucc x = T.label j.castSucc y) :
+    (heq : ∀ j : Fin T.numLevels, L ≤ j.val → T.label j.castSucc x = T.label j.castSucc y) :
     treeRouteUp T rep seg x y r = treeRouteUp T rep seg x y L := by
   induction hLr with
   | refl => rfl
@@ -438,7 +445,7 @@ private theorem pathEdgeCount_treeRouteUp {X C E : Type*} [DecidableEq X] [Decid
         else pathEdgeCount (seg (rep (T.center i.castSucc x)) (rep (T.center i.succ x))) e := by
   have haux : ∀ r : ℕ, r ≤ T.numLevels →
       pathEdgeCount (treeRouteUp T rep seg x y r) e =
-        ∑ i : Fin T.numLevels with i.1 < r,
+        ∑ i : Fin T.numLevels with i.val < r,
           if T.label i.castSucc x = T.label i.castSucc y then 0
           else pathEdgeCount (seg (rep (T.center i.castSucc x)) (rep (T.center i.succ x))) e := by
     intro r
@@ -448,13 +455,13 @@ private theorem pathEdgeCount_treeRouteUp {X C E : Type*} [DecidableEq X] [Decid
         intro hr
         have hrlt : r < T.numLevels := hr
         set idx : Fin T.numLevels := ⟨r, hrlt⟩
-        have hsplit : (Finset.univ.filter fun i : Fin T.numLevels => i.1 < r + 1) =
-            insert idx (Finset.univ.filter fun i : Fin T.numLevels => i.1 < r) := by
+        have hsplit : (Finset.univ.filter fun i : Fin T.numLevels => i.val < r + 1) =
+            insert idx (Finset.univ.filter fun i : Fin T.numLevels => i.val < r) := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff, idx]
           omega
-        have hnotmem : idx ∉ Finset.univ.filter fun i : Fin T.numLevels => i.1 < r := by
+        have hnotmem : idx ∉ Finset.univ.filter fun i : Fin T.numLevels => i.val < r := by
           simp [idx]
         rw [hsplit, Finset.sum_insert hnotmem, ← ih (Nat.le_of_succ_le hr)]
         simp only [treeRouteUp, hrlt, ↓reduceDIte]
@@ -466,7 +473,7 @@ private theorem pathEdgeCount_treeRouteUp {X C E : Type*} [DecidableEq X] [Decid
   rw [haux T.numLevels le_rfl]
   refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-  exact (hi i.2).elim
+  exact (hi i.isLt).elim
 
 private def treePathOf {X C E : Type*} [DecidableEq X] (T : HierarchicalTree X)
     (qMk : C → X) (rep : X → C) (seg : C → C → List (E × Bool)) (a b : C) : List (E × Bool) :=
@@ -489,7 +496,7 @@ private theorem treePathOf_connects {V E H X C : Type*} [DecidableEq X] (N : Net
     exact T.label_top x y⟩
   let L := diffEq.min' hne_eq
   have hL_eq : T.label L x = T.label L y := (Finset.mem_filter.mp (Finset.min'_mem _ hne_eq)).2
-  have hL_mono : ∀ (i : Fin (T.numLevels + 1)), L.1 ≤ i.1 → T.label i x = T.label i y := by
+  have hL_mono : ∀ (i : Fin (T.numLevels + 1)), L.val ≤ i.val → T.label i x = T.label i y := by
     intro i hi
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hi
     induction d generalizing i with
@@ -497,26 +504,27 @@ private theorem treePathOf_connects {V E H X C : Type*} [DecidableEq X] (N : Net
         have hEq : i = L := Fin.ext (by omega)
         exact hEq ▸ hL_eq
     | succ d ih =>
-        have hlt : L.1 + d < T.numLevels := by have := i.2; omega
-        let prev : Fin T.numLevels := ⟨L.1 + d, hlt⟩
+        have hlt : L.val + d < T.numLevels := by have := i.isLt; omega
+        let prev : Fin T.numLevels := ⟨L.val + d, hlt⟩
         have hprev := ih prev.castSucc (by dsimp [prev]; omega) (by dsimp [prev])
         have hsucc := HierarchicalTree.label_succ_eq_of_label_eq hprev
         have hi_eq : prev.succ = i := Fin.ext (by dsimp [prev]; omega)
         exact hi_eq ▸ hsucc
-  have hL_ge : ∀ j : Fin T.numLevels, L.1 ≤ j.1 →
+  have hL_ge : ∀ j : Fin T.numLevels, L.val ≤ j.val →
       T.label j.castSucc x = T.label j.castSucc y := fun j hj => hL_mono j.castSucc hj
-  have hL_lt : ∀ j : Fin T.numLevels, j.1 < L.1 →
+  have hL_lt : ∀ j : Fin T.numLevels, j.val < L.val →
       T.label j.castSucc x ≠ T.label j.castSucc y := fun j hj heq => by
     have hmem : j.castSucc ∈ diffEq := Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩
     exact not_lt.mpr (Finset.min'_le diffEq j.castSucc hmem) hj
-  have hupX : treeRouteUp T rep seg x y T.numLevels = treeRouteUp T rep seg x y L.1 :=
-    treeRouteUp_const_of_eq T rep seg x y (Nat.le_of_lt_succ L.2) hL_ge
-  have hupY : treeRouteUp T rep seg y x T.numLevels = treeRouteUp T rep seg y x L.1 :=
-    treeRouteUp_const_of_eq T rep seg y x (Nat.le_of_lt_succ L.2) fun j hj => (hL_ge j hj).symm
-  have hconnX := treeRouteUp_connects N toV T rep seg hseg x y L.1 (Nat.le_of_lt_succ L.2) hL_lt
-  have hconnY := treeRouteUp_connects N toV T rep seg hseg y x L.1 (Nat.le_of_lt_succ L.2)
+  have hupX : treeRouteUp T rep seg x y T.numLevels = treeRouteUp T rep seg x y L.val :=
+    treeRouteUp_const_of_eq T rep seg x y (Nat.le_of_lt_succ L.isLt) hL_ge
+  have hupY : treeRouteUp T rep seg y x T.numLevels = treeRouteUp T rep seg y x L.val :=
+    treeRouteUp_const_of_eq T rep seg y x (Nat.le_of_lt_succ L.isLt) fun j hj => (hL_ge j hj).symm
+  have hconnX :=
+      treeRouteUp_connects N toV T rep seg hseg x y L.val (Nat.le_of_lt_succ L.isLt) hL_lt
+  have hconnY := treeRouteUp_connects N toV T rep seg hseg y x L.val (Nat.le_of_lt_succ L.isLt)
     fun j hj h => hL_lt j hj h.symm
-  have hcenter_L : T.center ⟨L.1, L.2⟩ x = T.center ⟨L.1, L.2⟩ y :=
+  have hcenter_L : T.center ⟨L.val, L.isLt⟩ x = T.center ⟨L.val, L.isLt⟩ y :=
     HierarchicalTree.center_eq_of_label_eq hL_eq
   have h0 : (⟨0, Nat.zero_lt_succ T.numLevels⟩ : Fin (T.numLevels + 1)) = 0 := rfl
   rw [h0, T.center_zero x] at hconnX
@@ -569,11 +577,11 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
     (hwf : inst.WellFormed) {uStar : Fin inst.network.edges.length → ℝ}
     (huStar : uStar ∈ inst.capSet) {inC : ℕ → Prop} [DecidablePred inC]
     {X : Type} [Fintype X] [DecidableEq X] [MetricSpace X]
-    (qMk : {v : Fin inst.network.numVertices // inC v.1} → X)
-    (rep : X → {v : Fin inst.network.numVertices // inC v.1})
+    (qMk : {v : Fin inst.network.numVertices // inC v.val} → X)
+    (rep : X → {v : Fin inst.network.numVertices // inC v.val})
     (hrep_eq : ∀ x : X, qMk (rep x) = x)
-    (minPath : {v : Fin inst.network.numVertices // inC v.1} →
-      {v : Fin inst.network.numVertices // inC v.1} → List (Fin inst.network.edges.length × Bool))
+    (minPath : {v : Fin inst.network.numVertices // inC v.val} →
+      {v : Fin inst.network.numVertices // inC v.val} → List (Fin inst.network.edges.length × Bool))
     (hdist : ∀ a b, dist (qMk a) (qMk b) = pathCost inst.costVec (minPath a b))
     {B_D : ℝ} (hBD : ∀ d ∈ inst.demandSet, (∑ h : Fin inst.network.commodities.length, d h) ≤ B_D)
     (T : HierarchicalTree X)
@@ -584,8 +592,8 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
         (inst.network.toNatNetwork.edgeSrc e ∈ cutS i ℓ ↔
           inst.network.toNatNetwork.edgeDst e ∉ cutS i ℓ), uStar e)
     (hmem_cutS_C : ∀ (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X)
-      (a : {v : Fin inst.network.numVertices // inC v.1}),
-      a.1.1 ∈ cutS i ℓ ↔ T.label i.castSucc (qMk a) = ℓ)
+      (a : {v : Fin inst.network.numVertices // inC v.val}),
+      a.val.val ∈ cutS i ℓ ↔ T.label i.castSucc (qMk a) = ℓ)
     (clusterPath : Fin T.numLevels → (Fin (T.numLevels + 1) → X) →
       List (Fin inst.network.edges.length × Bool))
     (hclusterPath_eq : ∀ (i : Fin T.numLevels) (x : X),
@@ -593,8 +601,9 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
         minPath (rep (T.center i.castSucc x)) (rep (T.center i.succ x)))
     (paths : Fin inst.network.commodities.length → List (Fin inst.network.edges.length × Bool))
     (hpaths : ∀ (h : Fin inst.network.commodities.length)
-      (a b : {v : Fin inst.network.numVertices // inC v.1}),
-      a.1.1 = inst.network.commodities[h.1].1 → b.1.1 = inst.network.commodities[h.1].2 →
+      (a b : {v : Fin inst.network.numVertices // inC v.val}),
+      a.val.val = inst.network.commodities[h.val].1 →
+          b.val.val = inst.network.commodities[h.val].2 →
       paths h = treePathOf T qMk rep minPath a b)
     (uC : Fin inst.network.edges.length → ℝ)
     (huC : ∀ e, uC e =
@@ -603,10 +612,10 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
       else 0) +
       ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
         cutCap i ℓ * (pathEdgeCount (clusterPath i ℓ) e : ℝ)) :
-    ∀ e : Fin inst.network.edges.length, inC inst.network.edges[e.1].1 →
+    ∀ e : Fin inst.network.edges.length, inC inst.network.edges[e.val].1 →
       ∀ d ∈ inst.demandSet,
         (∑ h : Fin inst.network.commodities.length with
-          inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+          inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
           d h * (pathEdgeCount (paths h) e : ℝ)) ≤ uC e := by
   classical
   obtain ⟨hv, huStar_dyn, huStar_nn, hlam⟩ := wellFormed_cap_facts hwf huStar
@@ -630,13 +639,13 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
   by_cases hlam0 : inst.costVec e = 0
   · simp only [hlam0, ↓reduceIte]
     have h1 : (∑ h : Fin inst.network.commodities.length with
-          inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+          inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
           d h * (pathEdgeCount (paths h) e : ℝ)) ≤
         B_D * ∑ h : Fin inst.network.commodities.length, (pathEdgeCount (paths h) e : ℝ) := by
       have hdh_le : ∀ h : Fin inst.network.commodities.length, d h ≤ B_D := fun h =>
         (Finset.single_le_sum (fun h' _ => hd0 h') (Finset.mem_univ h)).trans (hBD d hd)
       calc ∑ h : Fin inst.network.commodities.length with
-              inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+              inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
               d h * (pathEdgeCount (paths h) e : ℝ)
           ≤ ∑ h : Fin inst.network.commodities.length,
               d h * (pathEdgeCount (paths h) e : ℝ) :=
@@ -654,17 +663,17 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
   · simp only [hlam0, ↓reduceIte, zero_add]
     have hlam_pos : 0 < inst.costVec e := lt_of_le_of_ne (hlam e) (Ne.symm hlam0)
     have hcount_h : ∀ (h : Fin inst.network.commodities.length)
-        (hs : inC inst.network.commodities[h.1].1) (ht : inC inst.network.commodities[h.1].2),
+        (hs : inC inst.network.commodities[h.val].1) (ht : inC inst.network.commodities[h.val].2),
         (pathEdgeCount (paths h) e : ℝ) =
           ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
             if (inst.network.toNatNetwork.commSrc h ∈ cutS i ℓ ↔
               inst.network.toNatNetwork.commDst h ∉ cutS i ℓ)
             then (pathEdgeCount (clusterPath i ℓ) e : ℝ) else 0 := by
       intro h hs ht
-      let a : {v : Fin inst.network.numVertices // inC v.1} :=
-        ⟨⟨inst.network.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩, hs⟩
-      let b : {v : Fin inst.network.numVertices // inC v.1} :=
-        ⟨⟨inst.network.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩, ht⟩
+      let a : {v : Fin inst.network.numVertices // inC v.val} :=
+        ⟨⟨inst.network.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩, hs⟩
+      let b : {v : Fin inst.network.numVertices // inC v.val} :=
+        ⟨⟨inst.network.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩, ht⟩
       have h0a : pathEdgeCount (minPath a (rep (qMk a))) e = 0 :=
         hzero_edge (by rw [← hdist, hrep_eq, dist_self]) hlam_pos
       have h0b : pathEdgeCount (minPath (rep (qMk b)) b) e = 0 :=
@@ -683,9 +692,9 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
             then (pathEdgeCount (clusterPath i ℓ) e : ℝ) else 0 :=
         Finset.sum_congr rfl fun ℓ _ => by
           rw [EncodedNetwork.toNatNetwork_commSrc, EncodedNetwork.toNatNetwork_commDst]
-          have hA : inst.network.commodities[h.1].1 ∈ cutS i ℓ ↔
+          have hA : inst.network.commodities[h.val].1 ∈ cutS i ℓ ↔
               T.label i.castSucc (qMk a) = ℓ := hmem_cutS_C i ℓ a
-          have hB : inst.network.commodities[h.1].2 ∈ cutS i ℓ ↔
+          have hB : inst.network.commodities[h.val].2 ∈ cutS i ℓ ↔
               T.label i.castSucc (qMk b) = ℓ := hmem_cutS_C i ℓ b
           simp only [hA, hB, ne_eq]
       rw [hrhs, cut_indicator_sum_pair]
@@ -695,10 +704,10 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
         simp only [hlab, hlab', ↓reduceIte, hclusterPath_eq]
     have hrout := (mem_dynCapSet_iff.mp huStar_dyn).2 d hd
     calc ∑ h : Fin inst.network.commodities.length with
-            inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+            inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
             d h * (pathEdgeCount (paths h) e : ℝ)
         = ∑ h : Fin inst.network.commodities.length with
-            inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+            inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
             ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
               (if (inst.network.toNatNetwork.commSrc h ∈ cutS i ℓ ↔
                 inst.network.toNatNetwork.commDst h ∉ cutS i ℓ)
@@ -711,7 +720,7 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
             exact Finset.sum_congr rfl fun ℓ _ => by split_ifs <;> ring
       _ = ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
             (∑ h : Fin inst.network.commodities.length with
-              inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+              inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
               if (inst.network.toNatNetwork.commSrc h ∈ cutS i ℓ ↔
                 inst.network.toNatNetwork.commDst h ∉ cutS i ℓ)
               then d h else 0) * (pathEdgeCount (clusterPath i ℓ) e : ℝ) := by
@@ -726,7 +735,7 @@ private theorem gupta_demand_bound {inst : EncodedLinearCostInstance}
             have hcut := hrout.cut_lower_bound (cutS i ℓ)
             rw [hcutCap i ℓ]
             calc ∑ h : Fin inst.network.commodities.length with
-                  inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+                  inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
                   (if (inst.network.toNatNetwork.commSrc h ∈ cutS i ℓ ↔
                     inst.network.toNatNetwork.commDst h ∉ cutS i ℓ)
                     then d h else 0)
@@ -748,31 +757,31 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
     (hwf : inst.WellFormed) {uStar : Fin inst.network.edges.length → ℝ}
     (huStar : uStar ∈ inst.capSet) {inC : ℕ → Prop} [DecidablePred inC]
     {X : Type} [Fintype X] [MetricSpace X]
-    (qMk : {v : Fin inst.network.numVertices // inC v.1} → X)
-    (minPath : {v : Fin inst.network.numVertices // inC v.1} →
-      {v : Fin inst.network.numVertices // inC v.1} → List (Fin inst.network.edges.length × Bool))
-    (hminPath_min : ∀ a b P, OrientedPathConnects inst.network.toNatNetwork a.1.1 b.1.1 P →
+    (qMk : {v : Fin inst.network.numVertices // inC v.val} → X)
+    (minPath : {v : Fin inst.network.numVertices // inC v.val} →
+      {v : Fin inst.network.numVertices // inC v.val} → List (Fin inst.network.edges.length × Bool))
+    (hminPath_min : ∀ a b P, OrientedPathConnects inst.network.toNatNetwork a.val.val b.val.val P →
       pathCost inst.costVec (minPath a b) ≤ pathCost inst.costVec P)
     (hdist : ∀ a b, dist (qMk a) (qMk b) = pathCost inst.costVec (minPath a b))
     (hcard_ge : 2 ≤ Fintype.card X) (hcard_le : Fintype.card X ≤ inst.network.numVertices)
     (hedge_dst : ∀ e : Fin inst.network.edges.length,
-      inC inst.network.edges[e.1].1 → inC inst.network.edges[e.1].2)
+      inC inst.network.edges[e.val].1 → inC inst.network.edges[e.val].2)
     (hedge_src : ∀ e : Fin inst.network.edges.length,
-      inC inst.network.edges[e.1].2 → inC inst.network.edges[e.1].1)
+      inC inst.network.edges[e.val].2 → inC inst.network.edges[e.val].1)
     {B_D : ℝ} (T : HierarchicalTree X)
     (w : X → X → ℝ)
     (hw_sum : ∀ F : X → X → ℝ, (∑ p : X, ∑ q : X, w p q * F p q) =
       ∑ e : Fin inst.network.edges.length,
-        if he : inC inst.network.edges[e.1].1 then
+        if he : inC inst.network.edges[e.val].1 then
           uStar e * F
-            (qMk ⟨⟨inst.network.edges[e.1].1,
+            (qMk ⟨⟨inst.network.edges[e.val].1,
               (((EncodedNetwork.validEndpoints_iff inst.network).mp
                 ((EncodedLinearCostInstance.wellFormed_iff inst).mp hwf).1).1 _
-                  (List.getElem_mem e.2)).1⟩, he⟩)
-            (qMk ⟨⟨inst.network.edges[e.1].2,
+                  (List.getElem_mem e.isLt)).1⟩, he⟩)
+            (qMk ⟨⟨inst.network.edges[e.val].2,
               (((EncodedNetwork.validEndpoints_iff inst.network).mp
                 ((EncodedLinearCostInstance.wellFormed_iff inst).mp hwf).1).1 _
-                  (List.getElem_mem e.2)).2⟩, hedge_dst e he⟩)
+                  (List.getElem_mem e.isLt)).2⟩, hedge_dst e he⟩)
         else 0)
     (hTbound : (∑ p : X, ∑ q : X, w p q * T.treeDist p q) ≤
       144 * Real.log (Fintype.card X : ℝ) * ∑ p : X, ∑ q : X, w p q * dist p q)
@@ -783,11 +792,11 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
         (inst.network.toNatNetwork.edgeSrc e ∈ cutS i ℓ ↔
           inst.network.toNatNetwork.edgeDst e ∉ cutS i ℓ), uStar e)
     (hmem_cutS : ∀ (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X) (v : ℕ),
-      v ∈ cutS i ℓ ↔ ∃ c : {v : Fin inst.network.numVertices // inC v.1},
-        c.1.1 = v ∧ T.label i.castSucc (qMk c) = ℓ)
+      v ∈ cutS i ℓ ↔ ∃ c : {v : Fin inst.network.numVertices // inC v.val},
+        c.val.val = v ∧ T.label i.castSucc (qMk c) = ℓ)
     (hmem_cutS_C : ∀ (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X)
-      (a : {v : Fin inst.network.numVertices // inC v.1}),
-      a.1.1 ∈ cutS i ℓ ↔ T.label i.castSucc (qMk a) = ℓ)
+      (a : {v : Fin inst.network.numVertices // inC v.val}),
+      a.val.val ∈ cutS i ℓ ↔ T.label i.castSucc (qMk a) = ℓ)
     (clusterPath : Fin T.numLevels → (Fin (T.numLevels + 1) → X) →
       List (Fin inst.network.edges.length × Bool))
     (hclusterPath_cost : ∀ (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X),
@@ -800,25 +809,25 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
       else 0) +
       ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
         cutCap i ℓ * (pathEdgeCount (clusterPath i ℓ) e : ℝ)) :
-    (∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+    (∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
       inst.costVec e * uC e) ≤
       144 * Real.log (max 2 inst.network.numVertices) *
-        ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+        ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
           inst.costVec e * uStar e := by
   classical
   obtain ⟨hv, huStar_dyn, huStar_nn, hlam⟩ := wellFormed_cap_facts hwf huStar
-  let srcC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.1].1) :
-      {v : Fin inst.network.numVertices // inC v.1} :=
-    ⟨⟨inst.network.edges[e.1].1, (hv.1 _ (List.getElem_mem e.2)).1⟩, he⟩
-  let dstC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.1].1) :
-      {v : Fin inst.network.numVertices // inC v.1} :=
-    ⟨⟨inst.network.edges[e.1].2, (hv.1 _ (List.getElem_mem e.2)).2⟩, hedge_dst e he⟩
+  let srcC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.val].1) :
+      {v : Fin inst.network.numVertices // inC v.val} :=
+    ⟨⟨inst.network.edges[e.val].1, (hv.1 _ (List.getElem_mem e.isLt)).1⟩, he⟩
+  let dstC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.val].1) :
+      {v : Fin inst.network.numVertices // inC v.val} :=
+    ⟨⟨inst.network.edges[e.val].2, (hv.1 _ (List.getElem_mem e.isLt)).2⟩, hedge_dst e he⟩
   have hzero_drop : ∀ e : Fin inst.network.edges.length,
       inst.costVec e * (if inst.costVec e = 0 then
         B_D * ∑ h : Fin inst.network.commodities.length, (pathEdgeCount (paths h) e : ℝ)
       else 0) = 0 := fun e => by split_ifs with h <;> simp [h]
   have hcut_edge : ∀ (i : Fin T.numLevels) (e : Fin inst.network.edges.length)
-      (he : inC inst.network.edges[e.1].1),
+      (he : inC inst.network.edges[e.val].1),
       (∑ ℓ : Fin (T.numLevels + 1) → X,
         if (inst.network.toNatNetwork.edgeSrc e ∈ cutS i ℓ ↔
           inst.network.toNatNetwork.edgeDst e ∉ cutS i ℓ)
@@ -836,9 +845,9 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
           then T.edgeWeight i else 0 :=
       Finset.sum_congr rfl fun ℓ _ => by
         rw [EncodedNetwork.toNatNetwork_edgeSrc, EncodedNetwork.toNatNetwork_edgeDst]
-        have hS : inst.network.edges[e.1].1 ∈ cutS i ℓ ↔
+        have hS : inst.network.edges[e.val].1 ∈ cutS i ℓ ↔
             T.label i.castSucc (qMk (srcC e he)) = ℓ := hmem_cutS_C i ℓ (srcC e he)
-        have hD : inst.network.edges[e.1].2 ∈ cutS i ℓ ↔
+        have hD : inst.network.edges[e.val].2 ∈ cutS i ℓ ↔
             T.label i.castSucc (qMk (dstC e he)) = ℓ := hmem_cutS_C i ℓ (dstC e he)
         simp only [hS, hD, ne_eq]
     rw [hrhs, cut_indicator_sum_pair]
@@ -847,28 +856,28 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
       (e : Fin inst.network.edges.length),
       (inst.network.toNatNetwork.edgeSrc e ∈ cutS i ℓ ↔
         inst.network.toNatNetwork.edgeDst e ∉ cutS i ℓ) →
-      inC inst.network.edges[e.1].1 := by
+      inC inst.network.edges[e.val].1 := by
     intro i ℓ e hsep
     by_cases hs : inst.network.toNatNetwork.edgeSrc e ∈ cutS i ℓ
     · rw [EncodedNetwork.toNatNetwork_edgeSrc] at hs
       obtain ⟨c, hc, _⟩ := (hmem_cutS i ℓ _).mp hs
-      exact hc ▸ c.2
+      exact hc ▸ c.property
     · have ht : inst.network.toNatNetwork.edgeDst e ∈ cutS i ℓ :=
         by_contra fun hnt => hs (hsep.mpr hnt)
       rw [EncodedNetwork.toNatNetwork_edgeDst] at ht
       obtain ⟨c, hc, _⟩ := (hmem_cutS i ℓ _).mp ht
-      exact hedge_src e (hc ▸ c.2)
+      exact hedge_src e (hc ▸ c.property)
   have hsum_w_dist : (∑ p : X, ∑ q : X, w p q * dist p q) ≤
-      ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+      ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
         inst.costVec e * uStar e := by
     rw [hw_sum dist, Finset.sum_filter]
     refine Finset.sum_le_sum fun e _ => ?_
-    by_cases he : inC inst.network.edges[e.1].1
+    by_cases he : inC inst.network.edges[e.val].1
     · simp only [he, ↓reduceDIte, ↓reduceIte]
       rw [hdist, mul_comm (inst.costVec e)]
       refine mul_le_mul_of_nonneg_left ?_ (huStar_nn e)
       have h1edge : OrientedPathConnects inst.network.toNatNetwork
-          (srcC e he).1.1 (dstC e he).1.1 [(e, false)] := by
+          (srcC e he).val.val (dstC e he).val.val [(e, false)] := by
         simp [orientedPathConnects_cons, srcC, dstC]
       exact (hminPath_min (srcC e he) (dstC e he) [(e, false)] h1edge).trans_eq
         (by simp [pathCost])
@@ -877,14 +886,14 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
     Real.log_le_log (by exact_mod_cast (show 0 < Fintype.card X by omega))
       ((by exact_mod_cast hcard_le :
         (Fintype.card X : ℝ) ≤ (inst.network.numVertices : ℝ)).trans (le_max_right _ _))
-  have hsum_nn : 0 ≤ ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+  have hsum_nn : 0 ≤ ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
       inst.costVec e * uStar e :=
     Finset.sum_nonneg fun e _ => mul_nonneg (hlam e) (huStar_nn e)
   have hlog_nn : 0 ≤ Real.log (Fintype.card X : ℝ) :=
     Real.log_nonneg (by exact_mod_cast (show 1 ≤ Fintype.card X by omega))
-  calc ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+  calc ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
         inst.costVec e * uC e
-      = ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+      = ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
           ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
             cutCap i ℓ * (inst.costVec e * (pathEdgeCount (clusterPath i ℓ) e : ℝ)) := by
           refine Finset.sum_congr rfl fun e _ => ?_
@@ -893,7 +902,7 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
           rw [Finset.mul_sum]
           exact Finset.sum_congr rfl fun ℓ _ => by ring
     _ = ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
-          cutCap i ℓ * ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+          cutCap i ℓ * ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
             inst.costVec e * (pathEdgeCount (clusterPath i ℓ) e : ℝ) := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ => ?_
@@ -904,7 +913,7 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
           refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun ℓ _ => ?_
           refine mul_le_mul_of_nonneg_left ?_
             (hcutCap i ℓ ▸ Finset.sum_nonneg fun e' _ => huStar_nn e')
-          calc ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+          calc ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
                 inst.costVec e * (pathEdgeCount (clusterPath i ℓ) e : ℝ)
               ≤ ∑ e : Fin inst.network.edges.length,
                   inst.costVec e * (pathEdgeCount (clusterPath i ℓ) e : ℝ) :=
@@ -913,7 +922,7 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
                 (pathCost_eq_sum_pathEdgeCount inst.costVec _).symm
             _ ≤ T.edgeWeight i := hclusterPath_cost i ℓ
     _ = ∑ e : Fin inst.network.edges.length,
-          if he : inC inst.network.edges[e.1].1 then
+          if he : inC inst.network.edges[e.val].1 then
             uStar e * T.treeDist (qMk (srcC e he)) (qMk (dstC e he))
           else 0 := by
           have hstep :
@@ -945,7 +954,7 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
             exact Finset.sum_congr rfl fun e _ => (Finset.mul_sum _ _ _).symm
           rw [hstep]
           refine Finset.sum_congr rfl fun e _ => ?_
-          by_cases he : inC inst.network.edges[e.1].1
+          by_cases he : inC inst.network.edges[e.val].1
           · simp only [he, ↓reduceDIte]
             congr 1
             rw [HierarchicalTree.treeDist_eq_sum]
@@ -964,7 +973,7 @@ private theorem gupta_cost_bound {inst : EncodedLinearCostInstance}
     _ = ∑ p : X, ∑ q : X, w p q * T.treeDist p q := (hw_sum T.treeDist).symm
     _ ≤ 144 * Real.log (Fintype.card X : ℝ) * (∑ p : X, ∑ q : X, w p q * dist p q) := hTbound
     _ ≤ 144 * Real.log (max 2 inst.network.numVertices) *
-          ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.1].1,
+          ∑ e : Fin inst.network.edges.length with inC inst.network.edges[e.val].1,
             inst.costVec e * uStar e :=
         (mul_le_mul_of_nonneg_left hsum_w_dist (mul_nonneg (by norm_num) hlog_nn)).trans
           (mul_le_mul_of_nonneg_right
@@ -974,47 +983,47 @@ private theorem gupta_nontrivial_component {inst : EncodedLinearCostInstance}
     (hwf : inst.WellFormed) {uStar : Fin inst.network.edges.length → ℝ}
     (huStar : uStar ∈ inst.capSet)
     {inC : ℕ → Prop} [DecidablePred inC] {X : Type} [Fintype X] [MetricSpace X]
-    (qMk : {v : Fin inst.network.numVertices // inC v.1} → X)
-    (rep : X → {v : Fin inst.network.numVertices // inC v.1})
+    (qMk : {v : Fin inst.network.numVertices // inC v.val} → X)
+    (rep : X → {v : Fin inst.network.numVertices // inC v.val})
     (hrep_eq : ∀ x : X, qMk (rep x) = x)
-    (minPath : {v : Fin inst.network.numVertices // inC v.1} →
-      {v : Fin inst.network.numVertices // inC v.1} → List (Fin inst.network.edges.length × Bool))
+    (minPath : {v : Fin inst.network.numVertices // inC v.val} →
+      {v : Fin inst.network.numVertices // inC v.val} → List (Fin inst.network.edges.length × Bool))
     (hminPath_conn : ∀ a b,
-      OrientedPathConnects inst.network.toNatNetwork a.1.1 b.1.1 (minPath a b))
-    (hminPath_min : ∀ a b P, OrientedPathConnects inst.network.toNatNetwork a.1.1 b.1.1 P →
+      OrientedPathConnects inst.network.toNatNetwork a.val.val b.val.val (minPath a b))
+    (hminPath_min : ∀ a b P, OrientedPathConnects inst.network.toNatNetwork a.val.val b.val.val P →
       pathCost inst.costVec (minPath a b) ≤ pathCost inst.costVec P)
     (hdist : ∀ a b, dist (qMk a) (qMk b) = pathCost inst.costVec (minPath a b))
     (hcard_ge : 2 ≤ Fintype.card X) (hcard_le : Fintype.card X ≤ inst.network.numVertices)
     (hedge_dst : ∀ e : Fin inst.network.edges.length,
-      inC inst.network.edges[e.1].1 → inC inst.network.edges[e.1].2)
+      inC inst.network.edges[e.val].1 → inC inst.network.edges[e.val].2)
     (hedge_src : ∀ e : Fin inst.network.edges.length,
-      inC inst.network.edges[e.1].2 → inC inst.network.edges[e.1].1)
+      inC inst.network.edges[e.val].2 → inC inst.network.edges[e.val].1)
     {B_D : ℝ} (hBD_nn : 0 ≤ B_D)
     (hBD : ∀ d ∈ inst.demandSet, (∑ h : Fin inst.network.commodities.length, d h) ≤ B_D) :
     let m := inst.network.edges.length
     let k := inst.network.commodities.length
     ∃ (paths : Fin k → List (Fin m × Bool)) (uC : Fin m → ℝ),
       (∀ e : Fin m, 0 ≤ uC e) ∧
-      (∀ h : Fin k, inC inst.network.commodities[h.1].1 → inC inst.network.commodities[h.1].2 →
+      (∀ h : Fin k, inC inst.network.commodities[h.val].1 → inC inst.network.commodities[h.val].2 →
         OrientedPathConnects inst.network.toNatNetwork
-          inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 (paths h)) ∧
-      (∀ e : Fin m, inC inst.network.edges[e.1].1 → ∀ d ∈ inst.demandSet,
+          inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 (paths h)) ∧
+      (∀ e : Fin m, inC inst.network.edges[e.val].1 → ∀ d ∈ inst.demandSet,
         (∑ h : Fin k with
-          inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+          inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
           d h * (pathEdgeCount (paths h) e : ℝ)) ≤ uC e) ∧
-      (∑ e : Fin m with inC inst.network.edges[e.1].1, inst.costVec e * uC e) ≤
+      (∑ e : Fin m with inC inst.network.edges[e.val].1, inst.costVec e * uC e) ≤
         144 * Real.log (max 2 inst.network.numVertices) *
-          ∑ e : Fin m with inC inst.network.edges[e.1].1, inst.costVec e * uStar e := by
+          ∑ e : Fin m with inC inst.network.edges[e.val].1, inst.costVec e * uStar e := by
   classical
   obtain ⟨hv, _, huStar_nn, _⟩ := wellFormed_cap_facts hwf huStar
-  let C := {v : Fin inst.network.numVertices // inC v.1}
-  let srcC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.1].1) : C :=
-    ⟨⟨inst.network.edges[e.1].1, (hv.1 _ (List.getElem_mem e.2)).1⟩, he⟩
-  let dstC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.1].1) : C :=
-    ⟨⟨inst.network.edges[e.1].2, (hv.1 _ (List.getElem_mem e.2)).2⟩, hedge_dst e he⟩
+  let C := {v : Fin inst.network.numVertices // inC v.val}
+  let srcC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.val].1) : C :=
+    ⟨⟨inst.network.edges[e.val].1, (hv.1 _ (List.getElem_mem e.isLt)).1⟩, he⟩
+  let dstC (e : Fin inst.network.edges.length) (he : inC inst.network.edges[e.val].1) : C :=
+    ⟨⟨inst.network.edges[e.val].2, (hv.1 _ (List.getElem_mem e.isLt)).2⟩, hedge_dst e he⟩
   let w : X → X → ℝ := fun p q =>
     ∑ e : Fin inst.network.edges.length,
-      if he : inC inst.network.edges[e.1].1 then
+      if he : inC inst.network.edges[e.val].1 then
         if qMk (srcC e he) = p ∧ qMk (dstC e he) = q then uStar e else 0
       else 0
   have hw_nn : ∀ p q : X, 0 ≤ w p q := fun p q => Finset.sum_nonneg fun e _ => by
@@ -1024,18 +1033,18 @@ private theorem gupta_nontrivial_component {inst : EncodedLinearCostInstance}
     · exact le_rfl
   obtain ⟨T, hTstep, hTbound⟩ := exists_hierarchicalTree_weighted_bound (w := w) hcard_ge hw_nn
   let cutS (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X) : Finset ℕ :=
-    (Finset.univ.filter fun c : C => T.label i.castSucc (qMk c) = ℓ).image fun c => c.1.1
+    (Finset.univ.filter fun c : C => T.label i.castSucc (qMk c) = ℓ).image fun c => c.val.val
   let cutCap (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X) : ℝ :=
     ∑ e : Fin inst.network.edges.length with
       (inst.network.toNatNetwork.edgeSrc e ∈ cutS i ℓ ↔
         inst.network.toNatNetwork.edgeDst e ∉ cutS i ℓ), uStar e
   have hmem_cutS : ∀ (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X) (v : ℕ),
-      v ∈ cutS i ℓ ↔ ∃ c : C, c.1.1 = v ∧ T.label i.castSucc (qMk c) = ℓ := by
+      v ∈ cutS i ℓ ↔ ∃ c : C, c.val.val = v ∧ T.label i.castSucc (qMk c) = ℓ := by
     intro i ℓ v
     simp only [cutS, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun ⟨c, hc, hv'⟩ => ⟨c, hv', hc⟩, fun ⟨c, hv', hc⟩ => ⟨c, hc, hv'⟩⟩
   have hmem_cutS_C : ∀ (i : Fin T.numLevels) (ℓ : Fin (T.numLevels + 1) → X) (a : C),
-      a.1.1 ∈ cutS i ℓ ↔ T.label i.castSucc (qMk a) = ℓ := fun i ℓ a => by
+      a.val.val ∈ cutS i ℓ ↔ T.label i.castSucc (qMk a) = ℓ := fun i ℓ a => by
     rw [hmem_cutS]
     exact ⟨fun ⟨c, hc, hl⟩ => (show c = a from Subtype.ext (Fin.ext hc)) ▸ hl,
       fun hl => ⟨a, rfl, hl⟩⟩
@@ -1068,11 +1077,11 @@ private theorem gupta_nontrivial_component {inst : EncodedLinearCostInstance}
     · rw [pathCost_nil]; exact T.edgeWeight_nonneg i
   let paths : Fin inst.network.commodities.length → List (Fin inst.network.edges.length × Bool) :=
     fun h =>
-      if hs : inC inst.network.commodities[h.1].1 then
-        if ht : inC inst.network.commodities[h.1].2 then
+      if hs : inC inst.network.commodities[h.val].1 then
+        if ht : inC inst.network.commodities[h.val].2 then
           treePathOf T qMk rep minPath
-            ⟨⟨inst.network.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩, hs⟩
-            ⟨⟨inst.network.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩, ht⟩
+            ⟨⟨inst.network.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩, hs⟩
+            ⟨⟨inst.network.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩, ht⟩
         else []
       else []
   let uC : Fin inst.network.edges.length → ℝ := fun e =>
@@ -1082,39 +1091,42 @@ private theorem gupta_nontrivial_component {inst : EncodedLinearCostInstance}
     ∑ i : Fin T.numLevels, ∑ ℓ : Fin (T.numLevels + 1) → X,
       cutCap i ℓ * (pathEdgeCount (clusterPath i ℓ) e : ℝ)
   have hpaths_eq : ∀ (h : Fin inst.network.commodities.length) (a b : C),
-      a.1.1 = inst.network.commodities[h.1].1 → b.1.1 = inst.network.commodities[h.1].2 →
+      a.val.val = inst.network.commodities[h.val].1 →
+          b.val.val = inst.network.commodities[h.val].2 →
       paths h = treePathOf T qMk rep minPath a b := by
     intro h a b ha hb
-    have hs : inC inst.network.commodities[h.1].1 := ha ▸ a.2
-    have ht : inC inst.network.commodities[h.1].2 := hb ▸ b.2
+    have hs : inC inst.network.commodities[h.val].1 := ha ▸ a.property
+    have ht : inC inst.network.commodities[h.val].2 := hb ▸ b.property
     dsimp only [paths]
     simp only [hs, ht, ↓reduceDIte]
-    have ha' : (⟨⟨inst.network.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩, hs⟩ : C) =
+    have ha' : (⟨⟨inst.network.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩,
+        hs⟩ : C) =
         a := Subtype.ext (Fin.ext ha.symm)
-    have hb' : (⟨⟨inst.network.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩, ht⟩ : C) =
+    have hb' : (⟨⟨inst.network.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩,
+        ht⟩ : C) =
         b := Subtype.ext (Fin.ext hb.symm)
     rw [ha', hb']
   have hsum_w : ∀ F : X → X → ℝ, (∑ p : X, ∑ q : X, w p q * F p q) =
       ∑ e : Fin inst.network.edges.length,
-        if he : inC inst.network.edges[e.1].1 then
+        if he : inC inst.network.edges[e.val].1 then
           uStar e * F (qMk (srcC e he)) (qMk (dstC e he))
         else 0 := fun F => by
     simp_rw [w, Finset.sum_mul]
     trans ∑ e : Fin inst.network.edges.length, ∑ p : X, ∑ q : X,
-      (if he : inC inst.network.edges[e.1].1 then
+      (if he : inC inst.network.edges[e.val].1 then
         if qMk (srcC e he) = p ∧ qMk (dstC e he) = q then uStar e else 0
       else 0) * F p q
     · rw [show (∑ p : X, ∑ q : X, ∑ e : Fin inst.network.edges.length,
-          (if he : inC inst.network.edges[e.1].1 then
+          (if he : inC inst.network.edges[e.val].1 then
             if qMk (srcC e he) = p ∧ qMk (dstC e he) = q then uStar e else 0
           else 0) * F p q) =
           ∑ p : X, ∑ e : Fin inst.network.edges.length, ∑ q : X,
-            (if he : inC inst.network.edges[e.1].1 then
+            (if he : inC inst.network.edges[e.val].1 then
               if qMk (srcC e he) = p ∧ qMk (dstC e he) = q then uStar e else 0
             else 0) * F p q from Finset.sum_congr rfl fun _ _ => Finset.sum_comm,
         Finset.sum_comm]
     · refine Finset.sum_congr rfl fun e _ => ?_
-      by_cases he : inC inst.network.edges[e.1].1
+      by_cases he : inC inst.network.edges[e.val].1
       · simp only [he, ↓reduceDIte]
         rw [Finset.sum_eq_single (qMk (srcC e he))]
         · rw [Finset.sum_eq_single (qMk (dstC e he))]
@@ -1133,10 +1145,10 @@ private theorem gupta_nontrivial_component {inst : EncodedLinearCostInstance}
   · intro h hs ht
     dsimp only [paths]
     simp only [hs, ht, ↓reduceDIte]
-    exact treePathOf_connects inst.network.toNatNetwork (fun c : C => c.1.1) T qMk rep minPath
+    exact treePathOf_connects inst.network.toNatNetwork (fun c : C => c.val.val) T qMk rep minPath
       hminPath_conn
-      ⟨⟨inst.network.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩, hs⟩
-      ⟨⟨inst.network.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩, ht⟩
+      ⟨⟨inst.network.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩, hs⟩
+      ⟨⟨inst.network.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩, ht⟩
   · exact gupta_demand_bound hwf huStar qMk rep hrep_eq minPath hdist hBD T cutS cutCap
       (fun _ _ => rfl) hmem_cutS_C clusterPath hclusterPath_eq paths hpaths_eq uC (fun _ => rfl)
   · exact gupta_cost_bound hwf huStar qMk minPath hminPath_min hdist hcard_ge hcard_le
@@ -1153,27 +1165,27 @@ theorem component_gupta_routing {inst : EncodedLinearCostInstance} (hwf : inst.W
     {uStar : Fin inst.network.edges.length → ℝ} (huStar : uStar ∈ inst.capSet)
     (root : Fin inst.network.numVertices)
     [DecidablePred fun v : ℕ => ∃ P : List (Fin inst.network.edges.length × Bool),
-      OrientedPathConnects inst.network.toNatNetwork root.1 v P] :
+      OrientedPathConnects inst.network.toNatNetwork root.val v P] :
     let m := inst.network.edges.length
     let k := inst.network.commodities.length
     let inC : ℕ → Prop := fun v =>
-      ∃ P : List (Fin m × Bool), OrientedPathConnects inst.network.toNatNetwork root.1 v P
+      ∃ P : List (Fin m × Bool), OrientedPathConnects inst.network.toNatNetwork root.val v P
     ∃ (paths : Fin k → List (Fin m × Bool)) (uC : Fin m → ℝ),
       (∀ e : Fin m, 0 ≤ uC e) ∧
       (∀ h : Fin k,
-        inC inst.network.commodities[h.1].1 →
-        inC inst.network.commodities[h.1].2 →
+        inC inst.network.commodities[h.val].1 →
+        inC inst.network.commodities[h.val].2 →
         OrientedPathConnects inst.network.toNatNetwork
-          inst.network.commodities[h.1].1 inst.network.commodities[h.1].2 (paths h)) ∧
+          inst.network.commodities[h.val].1 inst.network.commodities[h.val].2 (paths h)) ∧
       (∀ e : Fin m,
-        inC inst.network.edges[e.1].1 →
+        inC inst.network.edges[e.val].1 →
         ∀ d ∈ inst.demandSet,
           (∑ h : Fin k with
-            inC inst.network.commodities[h.1].1 ∧ inC inst.network.commodities[h.1].2,
+            inC inst.network.commodities[h.val].1 ∧ inC inst.network.commodities[h.val].2,
             d h * (pathEdgeCount (paths h) e : ℝ)) ≤ uC e) ∧
-      (∑ e : Fin m with inC inst.network.edges[e.1].1, inst.costVec e * uC e) ≤
+      (∑ e : Fin m with inC inst.network.edges[e.val].1, inst.costVec e * uC e) ≤
         144 * Real.log (max 2 inst.network.numVertices) *
-          ∑ e : Fin m with inC inst.network.edges[e.1].1, inst.costVec e * uStar e := by
+          ∑ e : Fin m with inC inst.network.edges[e.val].1, inst.costVec e * uStar e := by
   classical
   obtain ⟨hv, huStar_dyn, huStar_nn, hlam⟩ := wellFormed_cap_facts hwf huStar
   let m := inst.network.edges.length
@@ -1181,29 +1193,29 @@ theorem component_gupta_routing {inst : EncodedLinearCostInstance} (hwf : inst.W
   let N := inst.network
   let lam := inst.costVec
   let inC : ℕ → Prop := fun v =>
-    ∃ P : List (Fin m × Bool), OrientedPathConnects N.toNatNetwork root.1 v P
-  let C := {v : Fin N.numVertices // inC v.1}
+    ∃ P : List (Fin m × Bool), OrientedPathConnects N.toNatNetwork root.val v P
+  let C := {v : Fin N.numVertices // inC v.val}
   have hC_conn : ∀ a b : C, ∃ P : List (Fin m × Bool),
-      P.length ≤ m ∧ OrientedPathConnects N.toNatNetwork a.1.1 b.1.1 P := fun a b => by
-    obtain ⟨Pa, hPa⟩ := a.2
-    obtain ⟨Pb, hPb⟩ := b.2
+      P.length ≤ m ∧ OrientedPathConnects N.toNatNetwork a.val.val b.val.val P := fun a b => by
+    obtain ⟨Pa, hPa⟩ := a.property
+    obtain ⟨Pb, hPb⟩ := b.property
     have hab := orientedPathConnects_append N.toNatNetwork
       (orientedPathConnects_reverse N.toNatNetwork hPa) hPb
     obtain ⟨Q, hQlen, hQconn, _⟩ := exists_short_orientedPath N.toNatNetwork hlam hab
     exact ⟨Q, by simpa [Fintype.card_fin] using hQlen, hQconn⟩
   let pathsBetween (a b : C) : Finset (List (Fin m × Bool)) :=
-    (finPathsAux m m).filter fun P => OrientedPathConnects N.toNatNetwork a.1.1 b.1.1 P
+    (finPathsAux m m).filter fun P => OrientedPathConnects N.toNatNetwork a.val.val b.val.val P
   have hpaths_ne : ∀ a b : C, (pathsBetween a b).Nonempty := fun a b => by
     obtain ⟨P, hPlen, hPconn⟩ := hC_conn a b
     exact ⟨P, Finset.mem_filter.mpr ⟨(mem_finPathsAux_iff m m P).mpr hPlen, hPconn⟩⟩
   let minPath (a b : C) : List (Fin m × Bool) :=
     (Finset.exists_min_image (pathsBetween a b) (pathCost lam) (hpaths_ne a b)).choose
   have hminPath_conn : ∀ a b : C,
-      OrientedPathConnects N.toNatNetwork a.1.1 b.1.1 (minPath a b) := fun a b =>
+      OrientedPathConnects N.toNatNetwork a.val.val b.val.val (minPath a b) := fun a b =>
     (Finset.mem_filter.mp
       (Finset.exists_min_image (pathsBetween a b) (pathCost lam) (hpaths_ne a b)).choose_spec.1).2
   have hminPath_min : ∀ (a b : C) (P : List (Fin m × Bool)),
-      OrientedPathConnects N.toNatNetwork a.1.1 b.1.1 P →
+      OrientedPathConnects N.toNatNetwork a.val.val b.val.val P →
       pathCost lam (minPath a b) ≤ pathCost lam P := by
     intro a b P hP
     obtain ⟨Q, hQlen, hQconn, hQcost⟩ := exists_short_orientedPath N.toNatNetwork hlam hP
@@ -1271,17 +1283,17 @@ theorem component_gupta_routing {inst : EncodedLinearCostInstance} (hwf : inst.W
             (le_abs_self (d h)).trans ((norm_le_pi_norm d h).trans hnorm)
       _ = (k : ℝ) * max 0 Rbd := by simp
   obtain ⟨B_D, hBD_nn, hBD⟩ := hB_ex
-  have hedge_dst : ∀ e : Fin m, inC N.edges[e.1].1 → inC N.edges[e.1].2 := fun e he => by
+  have hedge_dst : ∀ e : Fin m, inC N.edges[e.val].1 → inC N.edges[e.val].2 := fun e he => by
     obtain ⟨P, hP⟩ := he
     refine ⟨P ++ [(e, false)], orientedPathConnects_append N.toNatNetwork hP ?_⟩
     simp [orientedPathConnects_cons]
-  have hedge_src : ∀ e : Fin m, inC N.edges[e.1].2 → inC N.edges[e.1].1 := fun e he => by
+  have hedge_src : ∀ e : Fin m, inC N.edges[e.val].2 → inC N.edges[e.val].1 := fun e he => by
     obtain ⟨P, hP⟩ := he
     refine ⟨P ++ [(e, true)], orientedPathConnects_append N.toNatNetwork hP ?_⟩
     simp [orientedPathConnects_cons]
   have hcard_le : Fintype.card X ≤ N.numVertices :=
     (Fintype.card_le_of_surjective qMk hqMk_surj).trans
-      (by simpa using Fintype.card_subtype_le (fun v : Fin N.numVertices => inC v.1))
+      (by simpa using Fintype.card_subtype_le (fun v : Fin N.numVertices => inC v.val))
   by_cases hcard : 2 ≤ Fintype.card X
   · exact gupta_nontrivial_component hwf huStar qMk rep hrep_eq minPath hminPath_conn hminPath_min
       (fun _ _ => rfl) hcard hcard_le hedge_dst hedge_src hBD_nn hBD
@@ -1301,23 +1313,23 @@ theorem component_gupta_routing {inst : EncodedLinearCostInstance} (hwf : inst.W
           (Finset.mem_univ e)
       nlinarith
     let paths : Fin k → List (Fin m × Bool) := fun h =>
-      if hs : inC N.commodities[h.1].1 then
-        if ht : inC N.commodities[h.1].2 then
-          minPath ⟨⟨N.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩, hs⟩
-            ⟨⟨N.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩, ht⟩
+      if hs : inC N.commodities[h.val].1 then
+        if ht : inC N.commodities[h.val].2 then
+          minPath ⟨⟨N.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩, hs⟩
+            ⟨⟨N.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩, ht⟩
         else []
       else []
     let uC : Fin m → ℝ := fun e =>
       if lam e = 0 then B_D * ∑ h : Fin k, (pathEdgeCount (paths h) e : ℝ) else 0
     refine ⟨paths, uC, fun e => by dsimp only [uC]; split_ifs <;> positivity, ?_, ?_, ?_⟩
     · intro h hs ht
-      have hs' : inC N.commodities[h.1].1 := hs
-      have ht' : inC N.commodities[h.1].2 := ht
+      have hs' : inC N.commodities[h.val].1 := hs
+      have ht' : inC N.commodities[h.val].2 := ht
       dsimp only [paths]
       simp only [hs', ht', ↓reduceDIte]
       exact hminPath_conn
-        ⟨⟨N.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩, hs'⟩
-        ⟨⟨N.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩, ht'⟩
+        ⟨⟨N.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩, hs'⟩
+        ⟨⟨N.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩, ht'⟩
     · intro e _ d hd
       have hd0 : ∀ h, 0 ≤ d h :=
         ((EncodedPolytope.mem_demandSetAt_iff inst.polytope _ d).mp
@@ -1326,7 +1338,7 @@ theorem component_gupta_routing {inst : EncodedLinearCostInstance} (hwf : inst.W
       · dsimp only [uC]; simp only [hlam0, ↓reduceIte]
         have hdh_le : ∀ h : Fin k, d h ≤ B_D := fun h =>
           (Finset.single_le_sum (fun h' _ => hd0 h') (Finset.mem_univ h)).trans (hBD d hd)
-        calc ∑ h : Fin k with inC N.commodities[h.1].1 ∧ inC N.commodities[h.1].2,
+        calc ∑ h : Fin k with inC N.commodities[h.val].1 ∧ inC N.commodities[h.val].2,
               d h * (pathEdgeCount (paths h) e : ℝ)
             ≤ ∑ h : Fin k, d h * (pathEdgeCount (paths h) e : ℝ) :=
               Finset.sum_le_univ_sum_of_nonneg fun h => mul_nonneg (hd0 h) (Nat.cast_nonneg _)
@@ -1335,19 +1347,19 @@ theorem component_gupta_routing {inst : EncodedLinearCostInstance} (hwf : inst.W
           _ = B_D * ∑ h : Fin k, (pathEdgeCount (paths h) e : ℝ) := (Finset.mul_sum _ _ _).symm
       · have hlam_pos : 0 < lam e := lt_of_le_of_ne (hlam e) (Ne.symm hlam0)
         dsimp only [uC]; simp only [hlam0, ↓reduceIte]
-        have hzero : (∑ h : Fin k with inC N.commodities[h.1].1 ∧ inC N.commodities[h.1].2,
+        have hzero : (∑ h : Fin k with inC N.commodities[h.val].1 ∧ inC N.commodities[h.val].2,
             d h * (pathEdgeCount (paths h) e : ℝ)) = 0 := by
           refine Finset.sum_eq_zero fun h hh => ?_
           obtain ⟨hs, ht⟩ := (Finset.mem_filter.mp hh).2
           have h0 : pathEdgeCount (paths h) e = 0 := by
-            have hs' : inC N.commodities[h.1].1 := hs
-            have ht' : inC N.commodities[h.1].2 := ht
+            have hs' : inC N.commodities[h.val].1 := hs
+            have ht' : inC N.commodities[h.val].2 := ht
             dsimp only [paths]
             simp only [hs', ht', ↓reduceDIte]
             exact hzero_edge (hcd_zero _ _) hlam_pos
           simp [h0]
         rw [hzero]
-    · have hlhs : (∑ e : Fin m with inC N.edges[e.1].1, lam e * uC e) = 0 :=
+    · have hlhs : (∑ e : Fin m with inC N.edges[e.val].1, lam e * uC e) = 0 :=
         Finset.sum_eq_zero fun e _ => by dsimp only [uC]; split_ifs with h <;> simp [h]
       rw [hlhs]
       have hlog_nn : 0 ≤ Real.log (max 2 N.numVertices) :=

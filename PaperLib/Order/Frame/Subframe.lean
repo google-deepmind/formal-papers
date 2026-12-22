@@ -33,6 +33,11 @@ covariant and contravariant functoriality (`Subframe.map`, `Subframe.comap`, `Fr
 - `Order.isSubframe_pair_zero_two_fin_three`, `Order.not_isSubframe_pair_zero_one_fin_three`,
   `Order.not_isSubframe_pair_one_two_fin_three`, `Subframe.opensRat`,
   `Subframe.not_mem_opensRat_compl_Ioi_zero`: `[Nontrivial]` witnesses on `Fin 3` and `Set ℚ`.
+
+## References
+
+* Nick Bezhanishvili, Jim de Groot, Yde Venema, *Coalgebraic Geometric Logic: Basic Theory*,
+  arXiv:1903.08837 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,11 +112,11 @@ variable {L M N : Type*} [CompleteLattice L] [CompleteLattice M] [CompleteLattic
 /-- The `sInf`-preserving right adjoint `f_* : sInfHom M L` of a frame homomorphism
 `f : FrameHom L M` between complete lattices, sending `y : M` to `sSup {x : L | f x ≤ y}`. -/
 def rightAdjoint (f : FrameHom L M) : sInfHom M L :=
-  (f : sSupHom L M).rightAdjoint
+  f.tosSupHom.rightAdjoint
 
 /-- Unfolding equation for `FrameHom.rightAdjoint`. -/
 theorem rightAdjoint_def (f : FrameHom L M) :
-    f.rightAdjoint = (f : sSupHom L M).rightAdjoint := rfl
+    f.rightAdjoint = f.tosSupHom.rightAdjoint := rfl
 
 /-- Pointwise evaluation formula `f.rightAdjoint y = sSup {x : L | f x ≤ y}` for
 `FrameHom.rightAdjoint`. -/
@@ -121,7 +126,7 @@ theorem rightAdjoint_def (f : FrameHom L M) :
 /-- Every `f : FrameHom L M` between complete lattices forms a monotone Galois connection with its
 right adjoint `f.rightAdjoint`. -/
 theorem gc (f : FrameHom L M) : GaloisConnection f f.rightAdjoint :=
-  (f : sSupHom L M).gc
+  f.tosSupHom.gc
 
 /-- Fundamental adjunction equivalence `x ≤ f.rightAdjoint y ↔ f x ≤ y` for `f : FrameHom L M`. -/
 theorem le_rightAdjoint_iff (f : FrameHom L M) {x : L} {y : M} :
@@ -143,7 +148,7 @@ theorem apply_rightAdjoint_le (f : FrameHom L M) (y : M) : f (f.rightAdjoint y) 
 frame homomorphisms between complete lattices. -/
 @[simp] theorem rightAdjoint_comp (g : FrameHom M N) (f : FrameHom L M) :
     (g.comp f).rightAdjoint = f.rightAdjoint.comp g.rightAdjoint :=
-  sSupHom.rightAdjoint_comp (g : sSupHom M N) (f : sSupHom L M)
+  sSupHom.rightAdjoint_comp g.tosSupHom f.tosSupHom
 
 /-- A frame homomorphism `f : FrameHom L M` is surjective if and only if the counit satisfies
 `f (f.rightAdjoint y) = y` for every `y : M`. -/
@@ -340,7 +345,7 @@ theorem ofSet_def (s : Set L) (hs : Order.IsSubframe s) : ofSet s hs = ⟨⟨s, 
 
 /-- `SetLike` instance on `Subframe L`. -/
 instance instSetLike : SetLike (Subframe L) L where
-  coe S := S.toSubtype.1
+  coe S := S.toSubtype.val
   coe_injective S T h := by cases S; cases T; congr; exact Subtype.ext h
 
 /-- Partial order on `Subframe L` by set inclusion. -/
@@ -358,7 +363,7 @@ lemma coe_inj {S T : Subframe L} : (S : Set L) = T ↔ S = T := SetLike.coe_set_
     a ∈ ofSet s hs ↔ a ∈ s := Iff.rfl
 
 /-- Every bundled `Subframe L` satisfies `Order.IsSubframe`. -/
-lemma isSubframe (S : Subframe L) : Order.IsSubframe (S : Set L) := S.toSubtype.2
+lemma isSubframe (S : Subframe L) : Order.IsSubframe (S : Set L) := S.toSubtype.property
 
 @[simp] lemma top_mem (S : Subframe L) : (⊤ : L) ∈ S := S.isSubframe.top_mem
 
@@ -401,10 +406,12 @@ instance instTopCoe (S : Subframe L) : Top S where top := ⟨⊤, S.top_mem⟩
 instance instBotCoe (S : Subframe L) : Bot S where bot := ⟨⊥, S.bot_mem⟩
 
 /-- Binary join on a subframe. -/
-instance instSupCoe (S : Subframe L) : Max S where max a b := ⟨a ⊔ b, S.sup_mem a.2 b.2⟩
+instance instSupCoe (S : Subframe L) : Max S where max a b :=
+    ⟨a ⊔ b, S.sup_mem a.property b.property⟩
 
 /-- Binary meet on a subframe. -/
-instance instInfCoe (S : Subframe L) : Min S where min a b := ⟨a ⊓ b, S.inf_mem a.2 b.2⟩
+instance instInfCoe (S : Subframe L) : Min S where min a b :=
+    ⟨a ⊓ b, S.inf_mem a.property b.property⟩
 
 /-- Arbitrary join on a subframe. -/
 instance instSupSetCoe (S : Subframe L) : SupSet S where

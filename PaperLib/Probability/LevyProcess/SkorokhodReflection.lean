@@ -56,7 +56,8 @@ private lemma isBounded_image_Icc_of_isCadlag {y : ℝ → ℝ}
     (hy : IsCadlag (fun t : ℝ≥0 ↦ y t)) (t : ℝ) : Bornology.IsBounded (y '' Icc 0 t) := by
   by_cases ht : 0 ≤ t
   · rw [show y '' Icc 0 t = (fun s : ℝ≥0 ↦ y s) '' Icc 0 ⟨t, ht⟩ from ext fun _ ↦
-      ⟨fun ⟨s, hs, h⟩ ↦ ⟨⟨s, hs.1⟩, ⟨hs.1, hs.2⟩, h⟩, fun ⟨s, hs, h⟩ ↦ ⟨s, ⟨s.2, hs.2⟩, h⟩⟩]
+      ⟨fun ⟨s, hs, h⟩ ↦ ⟨⟨s, hs.1⟩, ⟨hs.1, hs.2⟩, h⟩,
+        fun ⟨s, hs, h⟩ ↦ ⟨s, ⟨s.val_nonneg, hs.2⟩, h⟩⟩]
     exact isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc
   · rw [Icc_eq_empty ht, image_empty]; exact Bornology.isBounded_empty
 
@@ -69,14 +70,15 @@ private lemma isCadlag_of_monotoneOn_rightContinuous {f : ℝ → ℝ}
       right_continuous' := fun t ↦ ContinuousWithinAt.comp (g := f) (f := fun s : ℝ ↦ max s 0)
         (hrc (max t 0) (le_max_right _ _)) (continuous_id.max continuous_const).continuousWithinAt
         fun _ hs ↦ max_le_max_right 0 hs }
-  refine ⟨fun a ↦ (hrc a a.2).comp NNReal.continuous_coe.continuousWithinAt fun _ h ↦ h.le,
+  refine ⟨fun a ↦ (hrc a a.val_nonneg).comp NNReal.continuous_coe.continuousWithinAt
+      fun _ h ↦ h.le,
     fun a ↦ ⟨Function.leftLim F a, ?_⟩⟩
-  rcases eq_or_lt_of_le a.2 with ha0 | _
-  · have ha : a = 0 := Subtype.ext ha0.symm; subst ha; simp [nhdsWithin]
+  rcases eq_or_lt_of_le a.val_nonneg with ha0 | _
+  · have ha : a = 0 := Nonneg.val_inj.mp ha0.symm; subst ha; simp [nhdsWithin]
   · exact ((F.mono.tendsto_leftLim (a : ℝ)).comp (tendsto_nhdsWithin_iff.mpr
       ⟨NNReal.continuous_coe.continuousAt.tendsto.mono_left nhdsWithin_le_nhds,
        eventually_nhdsWithin_of_forall fun _ h ↦ h⟩)).congr'
-      (Eventually.of_forall fun _ ↦ by simp [F])
+      (Eventually.of_forall fun x ↦ show f (max (x : ℝ) 0) = f (x : ℝ) by simp)
 
 /-- Left limit $y^-(\tau)$: $y(0)$ for $\tau \le 0$ and $\lim_{s \uparrow \tau} y(s)$ otherwise. -/
 noncomputable def leftLim0 (y : ℝ → ℝ) (τ : ℝ) : ℝ := if τ ≤ 0 then y 0 else limUnder (𝓝[<] τ) y
@@ -518,13 +520,13 @@ theorem firstUpCrossing_mono_level (z : ℝ → ℝ) : Monotone (firstUpCrossing
 /-- `firstUpCrossing` is antitone in the path on $[0, \infty)$. -/
 theorem firstUpCrossing_anti_path {z₁ z₂ : ℝ → ℝ} (h : ∀ t ≥ 0, z₁ t ≤ z₂ t) (u : ℝ) :
     firstUpCrossing z₂ u ≤ firstUpCrossing z₁ u :=
-  sInf_le_sInf (image_mono fun t ht ↦ ht.trans_le (h t t.2))
+  sInf_le_sInf (image_mono fun t ht ↦ ht.trans_le (h t t.val_nonneg))
 
 /-- For $t \ge 0$, $\tau(u) < t$ iff $z$ strictly exceeds $u$ at some $s \in [0, t)$. -/
 theorem firstUpCrossing_lt_ofReal_iff (z : ℝ → ℝ) (u : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     firstUpCrossing z u < ENNReal.ofReal t ↔ ∃ s ∈ Ico 0 t, u < z s := by
   rw [firstUpCrossing_apply, sInf_lt_iff, ENNReal.ofReal_eq_coe_nnreal ht]
-  refine ⟨fun ⟨_, ⟨r, hr, rfl⟩, hlt⟩ ↦ ⟨r, ⟨r.2, ENNReal.coe_lt_coe.mp hlt⟩, hr⟩,
+  refine ⟨fun ⟨_, ⟨r, hr, rfl⟩, hlt⟩ ↦ ⟨r, ⟨r.val_nonneg, ENNReal.coe_lt_coe.mp hlt⟩, hr⟩,
     fun ⟨s, hs, hzs⟩ ↦ ?_⟩
   let r : ℝ≥0 := ⟨s, hs.1⟩
   exact ⟨(r : ℝ≥0∞), ⟨r, hzs, rfl⟩, ENNReal.coe_lt_coe.mpr (show r < ⟨t, ht⟩ from hs.2)⟩
@@ -848,8 +850,8 @@ theorem inventoryRegulator_eq_tsum_overshoot_of_pureJump {z₀ : ℝ} (hz₀ : 0
     (hpure : F.measure (Ioc 0 t \ {s ∈ Ioc 0 t | F s ≠ leftLim0 F s}) = 0) :
     skorokhodRegulator z₀ (fun s ↦ s - (F s - F 0)) t =
       ∑' s : {s ∈ Ioc 0 t | F s ≠ leftLim0 F s},
-        max ((F s.1 - leftLim0 F s.1) -
-          leftLim0 (skorokhodReflect z₀ (fun r ↦ r - (F r - F 0))) s.1) 0 := by
+        max ((F s.val - leftLim0 F s.val) -
+          leftLim0 (skorokhodReflect z₀ (fun r ↦ r - (F r - F 0))) s.val) 0 := by
   let x : ℝ → ℝ := fun s ↦ F s - F 0; let y : ℝ → ℝ := fun s ↦ s - x s
   let I := skorokhodRegulator z₀ y
   have hFc : IsCadlag (fun s : ℝ≥0 ↦ F s) :=
@@ -877,29 +879,33 @@ theorem inventoryRegulator_eq_tsum_overshoot_of_pureJump {z₀ : ℝ} (hz₀ : 0
           · rw [max_eq_right (le_of_not_ge hb), max_eq_right (hab.trans (le_of_not_ge hb))]
             linarith [F.mono hab]
         right_continuous' := fun r ↦ (F.right_continuous r).sub (FI.right_continuous r) }
-    rw [← show FI + g = F from StieltjesFunction.ext fun r ↦ by simp [g],
+    rw [← show FI + g = F from StieltjesFunction.ext fun r ↦ show FI r + (F r - FI r) = F r by ring,
       StieltjesFunction.measure_add]
     exact Measure.le_add_right le_rfl
   let J : Set ℝ := {s ∈ Ioc 0 t | F s ≠ leftLim0 F s}
   have hJ_cnt : J.Countable := F.countable_leftLim_ne.mono fun s (hs : s ∈ J) ↦
     (leftLim0_eq_leftLim_of_isCadlag hFc hs.1.1 ▸ hs.2).symm
   have : Countable J := hJ_cnt.to_subtype
-  have hIoc_eq : FI.measure (Ioc 0 t) = ∑' s : J, FI.measure {s.1} := by
+  have hIoc_eq : FI.measure (Ioc 0 t) = ∑' s : J, FI.measure {s.val} := by
     rw [← inter_union_sdiff (Ioc 0 t) J, inter_eq_self_of_subset_right (fun _ (hs : _ ∈ J) ↦ hs.1),
       measure_union disjoint_sdiff_self_right (measurableSet_Ioc.diff hJ_cnt.measurableSet),
       nonpos_iff_eq_zero.mp ((hdom (Ioc 0 t \ J)).trans_eq hpure), add_zero]
-    conv_lhs => rw [show J = ⋃ s : J, ({s.1} : Set ℝ) by ext u; simp]
+    conv_lhs => rw [show J = ⋃ s : J, ({s.val} : Set ℝ) by ext u; simp]
     exact measure_iUnion (fun _ _ hij ↦ disjoint_singleton.mpr fun h ↦ hij (Subtype.ext h))
-      fun s ↦ measurableSet_singleton s.1
-  have hsing : ∀ s : J, FI.measure {s.1} =
-      ENNReal.ofReal (max ((F s.1 - leftLim0 F s.1) - leftLim0 (skorokhodReflect z₀ y) s.1) 0) :=
+      fun s ↦ measurableSet_singleton s.val
+  have hsing : ∀ s : J, FI.measure {s.val} =
+      ENNReal.ofReal (max ((F s.val - leftLim0 F s.val) -
+        leftLim0 (skorokhodReflect z₀ y) s.val) 0) :=
     fun s ↦ by
-      have hx_lim : leftLim0 x s.1 = leftLim0 F s.1 - F 0 := leftLim0_eq_of_tendsto s.2.1.1
-        ((tendsto_leftLim0_of_isCadlag hFc s.2.1.1).sub tendsto_const_nhds)
-      rw [StieltjesFunction.measure_singleton, stieltjesOfNonnegMono_of_nonneg _ _ _ _ s.2.1.1.le,
-        leftLim_stieltjesOfNonnegMono hI0 hIm hIc s.2.1.1,
-        inventoryRegulator_jump_eq z₀ hxc s.2.1.1, hx_lim]; congr 2; dsimp only [x]; ring
-  change I t = ∑' s : J, max ((F s.1 - leftLim0 F s.1) - leftLim0 (skorokhodReflect z₀ y) s.1) 0
+      have hx_lim : leftLim0 x s.val = leftLim0 F s.val - F 0 :=
+        leftLim0_eq_of_tendsto s.property.1.1
+        ((tendsto_leftLim0_of_isCadlag hFc s.property.1.1).sub tendsto_const_nhds)
+      rw [StieltjesFunction.measure_singleton,
+        stieltjesOfNonnegMono_of_nonneg _ _ _ _ s.property.1.1.le,
+        leftLim_stieltjesOfNonnegMono hI0 hIm hIc s.property.1.1,
+        inventoryRegulator_jump_eq z₀ hxc s.property.1.1, hx_lim]; congr 2; dsimp only [x]; ring
+  change I t = ∑' s : J, max ((F s.val - leftLim0 F s.val) -
+    leftLim0 (skorokhodReflect z₀ y) s.val) 0
   rw [show I t = (FI.measure (Ioc 0 t)).toReal by
       rw [StieltjesFunction.measure_Ioc, stieltjesOfNonnegMono_of_nonneg _ _ _ _ ht,
         stieltjesOfNonnegMono_of_nonneg _ _ _ _ le_rfl, hI0, sub_zero,

@@ -10,7 +10,10 @@ public import PaperLib.Geometry.Riemannian.WeightedStiefel
 public import PaperLib.KnotTheory.TristramLevine.Nullity
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
-public import TauCeti.Geometry.Manifold.RegularValue.Level
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+public import TauCeti.Geometry.Manifold.RegularValue.Level.CylindricalGraph
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Graph
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -59,6 +62,12 @@ $\langle Z_1, Z_2 \rangle_{A, J} = \mathrm{tr}(Z_1^\top A Z_2 J)$.
 * Group actions: `IndefiniteStiefel.IsIndefiniteOrthogonal`,
   `IndefiniteStiefel.indefiniteOrthogonalGroup`, left $O(A)$ and right $O(J)$ invariance
   and projection equivariance.
+
+## References
+
+* Dinh Van Tiep, Duong Thi Viet An, Nguyen Thi Ngoc Oanh, Nguyen Thanh Son, *A generalized
+  canonical metric for optimization on the indefinite Stiefel manifold*, arXiv:2509.16113 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -278,34 +287,34 @@ theorem nonempty_indefiniteStiefelSet_iff {n k : Type*} [Fintype n] [DecidableEq
       simpa [hJh.negInertia_def, hAh.negInertia_def, Fintype.card_subtype] using hneg
     obtain ⟨φ₁⟩ := Function.Embedding.nonempty_of_card_le hpos_card
     obtain ⟨φ₂⟩ := Function.Embedding.nonempty_of_card_le hneg_card
-    let φFun : k → n := fun j ↦ if hj : 0 < lamJ j then (φ₁ ⟨j, hj⟩).1
-      else (φ₂ ⟨j, lt_of_le_of_ne (not_lt.mp hj) (hJ_ne j)⟩).1
+    let φFun : k → n := fun j ↦ if hj : 0 < lamJ j then (φ₁ ⟨j, hj⟩).val
+      else (φ₂ ⟨j, lt_of_le_of_ne (not_lt.mp hj) (hJ_ne j)⟩).val
     have hφ_inj : Function.Injective φFun := fun j₁ j₂ h12 ↦ by
       by_cases h1 : 0 < lamJ j₁ <;> by_cases h2 : 0 < lamJ j₂
       · simp only [φFun, h1, ↓reduceDIte, h2] at h12
         exact congrArg Subtype.val (φ₁.injective (Subtype.ext h12))
       · simp only [φFun, h1, ↓reduceDIte, h2] at h12
-        have hp := (φ₁ ⟨j₁, h1⟩).2
-        have hn := (φ₂ ⟨j₂, lt_of_le_of_ne (not_lt.mp h2) (hJ_ne j₂)⟩).2
+        have hp := (φ₁ ⟨j₁, h1⟩).property
+        have hn := (φ₂ ⟨j₂, lt_of_le_of_ne (not_lt.mp h2) (hJ_ne j₂)⟩).property
         rw [h12] at hp; exact False.elim (lt_asymm hp hn)
       · simp only [φFun, h1, ↓reduceDIte, h2] at h12
-        have hn := (φ₂ ⟨j₁, lt_of_le_of_ne (not_lt.mp h1) (hJ_ne j₁)⟩).2
-        have hp := (φ₁ ⟨j₂, h2⟩).2
+        have hn := (φ₂ ⟨j₁, lt_of_le_of_ne (not_lt.mp h1) (hJ_ne j₁)⟩).property
+        have hp := (φ₁ ⟨j₂, h2⟩).property
         rw [h12] at hn; exact False.elim (lt_asymm hp hn)
       · simp only [φFun, h1, ↓reduceDIte, h2] at h12
         exact congrArg Subtype.val (φ₂.injective (Subtype.ext h12))
     let φ : k ↪ n := ⟨φFun, hφ_inj⟩
     have hφ : ∀ j : k, ε_A (φ j) = lamJ j := fun j ↦ by
       by_cases hj : 0 < lamJ j
-      · have hφ_pos : φ j = (φ₁ ⟨j, hj⟩).1 := by dsimp [φ, φFun]; split_ifs; rfl
-        have hp : 0 < lamA (φ j) := hφ_pos ▸ (φ₁ ⟨j, hj⟩).2
+      · have hφ_pos : φ j = (φ₁ ⟨j, hj⟩).val := by dsimp [φ, φFun]; split_ifs; rfl
+        have hp : 0 < lamA (φ j) := hφ_pos ▸ (φ₁ ⟨j, hj⟩).property
         rw [← hJ_sign j]
         dsimp [ε_A]
         rw [ite_eq_left_iff.mpr (fun h ↦ False.elim (h hp)),
           ite_eq_left_iff.mpr (fun h ↦ False.elim (h hj))]
-      · have hφ_neg : φ j = (φ₂ ⟨j, lt_of_le_of_ne (not_lt.mp hj) (hJ_ne j)⟩).1 := by
+      · have hφ_neg : φ j = (φ₂ ⟨j, lt_of_le_of_ne (not_lt.mp hj) (hJ_ne j)⟩).val := by
           dsimp [φ, φFun]; split_ifs; rfl
-        have hn : lamA (φ j) < 0 := hφ_neg ▸ (φ₂ ⟨j, _⟩).2
+        have hn : lamA (φ j) < 0 := hφ_neg ▸ (φ₂ ⟨j, _⟩).property
         rw [← hJ_sign j]
         dsimp [ε_A]
         rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (lt_asymm hn h)),
@@ -402,7 +411,8 @@ theorem mem_symMatrixSubmodule_iff {k : ℕ} {S : Matrix (Fin k) (Fin k) ℝ} :
 pairs `Sym2 (Fin k)`. -/
 def symMatrixSubmoduleEquiv (k : ℕ) :
     symMatrixSubmodule k ≃ₗ[ℝ] (Sym2 (Fin k) → ℝ) where
-  toFun S := Sym2.lift ⟨fun i j ↦ S.1 i j, fun i j ↦ (mem_symMatrixSubmodule_iff.mp S.2).apply j i⟩
+  toFun S := Sym2.lift ⟨fun i j ↦ S.val i j, fun i j ↦
+      (mem_symMatrixSubmodule_iff.mp S.property).apply j i⟩
   map_add' S T := by
     ext z
     induction z using Sym2.ind
@@ -511,7 +521,7 @@ private theorem gramMap_eq_symGramBilin {n k : ℕ} (A : Matrix (Fin n) (Fin n) 
     (X : Matrix (Fin n) (Fin k) ℝ) :
     gramMap k A hA X = symGramBilin A X X := by
   ext i j
-  have hsym : (Xᵀ * A * X).IsSymm := (gramMap k A hA X).2
+  have hsym : (Xᵀ * A * X).IsSymm := (gramMap k A hA X).property
   change (Xᵀ * A * X) i j = Matrix.symPart (Xᵀ * A * X) i j
   rw [(Matrix.symPart_eq_self_iff _).mpr hsym]
 
@@ -562,17 +572,17 @@ theorem isRegularValue_gramMap {n k : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
   have hXeq : Xᵀ * A * X = J :=
     (isIndefiniteStiefel_iff A J X).mp ((gramMap_eq_iff A hA J hJ X).1 hX)
   intro S
-  refine ⟨(2 : ℝ)⁻¹ • (X * J * S.1), Subtype.ext ?_⟩
+  refine ⟨(2 : ℝ)⁻¹ • (X * J * S.val), Subtype.ext ?_⟩
   rw [fderiv_gramMap_apply]
-  have hS : S.1ᵀ = S.1 := (mem_symMatrixSubmodule_iff.mp S.2).eq
-  calc ((2 : ℝ)⁻¹ • (X * J * S.1))ᵀ * A * X + Xᵀ * A * ((2 : ℝ)⁻¹ • (X * J * S.1))
-      = (2 : ℝ)⁻¹ • (S.1 * J * (Xᵀ * A * X) + (Xᵀ * A * X) * J * S.1) := by
+  have hS : S.valᵀ = S.val := (mem_symMatrixSubmodule_iff.mp S.property).eq
+  calc ((2 : ℝ)⁻¹ • (X * J * S.val))ᵀ * A * X + Xᵀ * A * ((2 : ℝ)⁻¹ • (X * J * S.val))
+      = (2 : ℝ)⁻¹ • (S.val * J * (Xᵀ * A * X) + (Xᵀ * A * X) * J * S.val) := by
           simp only [Matrix.transpose_smul, Matrix.transpose_mul, hS, hJ.eq,
             Matrix.smul_mul, Matrix.mul_smul, ← smul_add, Matrix.mul_assoc]
-    _ = (2 : ℝ)⁻¹ • (S.1 * (J * J) + (J * J) * S.1) := by
+    _ = (2 : ℝ)⁻¹ • (S.val * (J * J) + (J * J) * S.val) := by
           rw [hXeq]; simp only [Matrix.mul_assoc]
-    _ = (2 : ℝ)⁻¹ • (S.1 + S.1) := by rw [hJ2, Matrix.mul_one, Matrix.one_mul]
-    _ = S.1 := by ext i j; simp; ring
+    _ = (2 : ℝ)⁻¹ • (S.val + S.val) := by rw [hJ2, Matrix.mul_one, Matrix.one_mul]
+    _ = S.val := by ext i j; simp; ring
 
 end Calculus
 
@@ -601,14 +611,14 @@ theorem coe_indefiniteStiefelHomeomorph_apply {n k : ℕ} {A : Matrix (Fin n) (F
     (X : IndefiniteStiefelManifold A J) :
     ((indefiniteStiefelHomeomorph hA hJ X :
       {X : Matrix (Fin n) (Fin k) ℝ // gramMap k A hA X = ⟨J, hJ⟩}) :
-        Matrix (Fin n) (Fin k) ℝ) = X.1 :=
+        Matrix (Fin n) (Fin k) ℝ) = X.val :=
   rfl
 
 @[simp]
 theorem coe_indefiniteStiefelHomeomorph_symm_apply {n k : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     {J : Matrix (Fin k) (Fin k) ℝ} (hA : A.IsSymm) (hJ : J.IsSymm)
     (X : {X : Matrix (Fin n) (Fin k) ℝ // gramMap k A hA X = ⟨J, hJ⟩}) :
-    ((indefiniteStiefelHomeomorph hA hJ).symm X : Matrix (Fin n) (Fin k) ℝ) = X.1 :=
+    ((indefiniteStiefelHomeomorph hA hJ).symm X : Matrix (Fin n) (Fin k) ℝ) = X.val :=
   rfl
 
 private noncomputable abbrev gramLevelChartedSpace {n k : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
@@ -747,7 +757,7 @@ theorem range_mvfderiv_coe_indefiniteStiefelManifold {n k : ℕ}
     let _ := indefiniteStiefelChartedSpace hA hJ hJ2
     (mvfderiv 𝓘(ℝ, Fin (n * k - k * (k + 1) / 2) → ℝ)
         (Subtype.val : IndefiniteStiefelManifold A J → Matrix (Fin n) (Fin k) ℝ) X).range =
-      LinearMap.ker (fderiv ℝ (gramMap k A hA) X.1).toLinearMap := by
+      LinearMap.ker (fderiv ℝ (gramMap k A hA) X.val).toLinearMap := by
   let K := 𝓘(ℝ, Fin (n * k - k * (k + 1) / 2) → ℝ)
   let cL := gramLevelChartedSpace hA hJ hJ2
   have hML := isManifold_gramLevel hA hJ hJ2
@@ -760,7 +770,7 @@ theorem range_mvfderiv_coe_indefiniteStiefelManifold {n k : ℕ}
     funext Y
     rw [Function.comp_apply, Homeomorph.coe_pullbackDiffeomorph]
     rfl
-  have hex : ((e X : {Y // gramMap k A hA Y = ⟨J, hJ⟩}) : Matrix (Fin n) (Fin k) ℝ) = X.1 := by
+  have hex : ((e X : {Y // gramMap k A hA Y = ⟨J, hJ⟩}) : Matrix (Fin n) (Fin k) ℝ) = X.val := by
     rw [Homeomorph.coe_pullbackDiffeomorph]
     rfl
   have he_diff : MDifferentiableAt K K e X := e.mdifferentiable (by simp) X
@@ -809,7 +819,7 @@ theorem range_mvfderiv_coe_indefiniteStiefelManifold {n k : ℕ}
     exact hW
   · intro hZ
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hZ
-    refine ⟨(NormedSpace.fromTangentSpace (e X).1).symm Z, ?_, by simp⟩
+    refine ⟨(NormedSpace.fromTangentSpace (e X).val).symm Z, ?_, by simp⟩
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
       map_eq_zero_iff _ (NormedSpace.fromTangentSpace _).symm.injective,
@@ -827,8 +837,8 @@ theorem range_mfderiv_coe_indefiniteStiefelManifold {n k : ℕ}
     ((mfderiv 𝓘(ℝ, Fin (n * k - k * (k + 1) / 2) → ℝ)
         𝓘(ℝ, Matrix (Fin n) (Fin k) ℝ)
         (Subtype.val : IndefiniteStiefelManifold A J → Matrix (Fin n) (Fin k) ℝ) X).range :
-      Set (TangentSpace 𝓘(ℝ, Matrix (Fin n) (Fin k) ℝ) X.1)) =
-        {Z : Matrix (Fin n) (Fin k) ℝ | Zᵀ * A * X.1 + X.1ᵀ * A * Z = 0} := by
+      Set (TangentSpace 𝓘(ℝ, Matrix (Fin n) (Fin k) ℝ) X.val)) =
+        {Z : Matrix (Fin n) (Fin k) ℝ | Zᵀ * A * X.val + X.valᵀ * A * Z = 0} := by
   let _ := indefiniteStiefelChartedSpace hA hJ hJ2
   have hmv := range_mvfderiv_coe_indefiniteStiefelManifold hA hJ hJ2 X
   dsimp only at hmv ⊢
@@ -837,11 +847,11 @@ theorem range_mfderiv_coe_indefiniteStiefelManifold {n k : ℕ}
   have hmem : Z ∈ (mfderiv 𝓘(ℝ, Fin (n * k - k * (k + 1) / 2) → ℝ)
       𝓘(ℝ, Matrix (Fin n) (Fin k) ℝ)
       (Subtype.val : IndefiniteStiefelManifold A J → Matrix (Fin n) (Fin k) ℝ) X).range ↔
-      (NormedSpace.fromTangentSpace X.1 Z) ∈
+      (NormedSpace.fromTangentSpace X.val Z) ∈
         (mfderiv 𝓘(ℝ, Fin (n * k - k * (k + 1) / 2) → ℝ)
           𝓘(ℝ, Matrix (Fin n) (Fin k) ℝ)
           (Subtype.val : IndefiniteStiefelManifold A J → Matrix (Fin n) (Fin k) ℝ) X).range.map
-          (NormedSpace.fromTangentSpace X.1).toLinearMap := by
+          (NormedSpace.fromTangentSpace X.val).toLinearMap := by
     simp
   rw [SetLike.mem_coe, hmem, hmv, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     Subtype.ext_iff, fderiv_gramMap_apply]

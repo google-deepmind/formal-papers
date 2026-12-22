@@ -7,16 +7,20 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import PaperLib.Analysis.Convex.DirectionalDerivative
 import PaperLib.Analysis.Convex.SmoothGauge
-import PaperLib.Analysis.Convex.Straszewicz
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Function.Topology
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.GradientCluster
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.InnerProductSpace.NormPow
 
 /-!
@@ -626,10 +630,10 @@ theorem extremalBoundarySlope_eq_iSup {Ω : Set E} (hΩ_ne : Ω.Nonempty) {u : E
     {ν gτ : E → E} {x : E} (hu : ContinuousOn u (closure Ω)) (hxf : x ∈ frontier Ω)
     (hstrict : ∀ z ∈ Ω, ⟪ν x, z - x⟫_ℝ < 0) :
     extremalBoundarySlope Ω u ν gτ x =
-      ⨆ z : Ω, (((u x + ⟪gτ x, z.1 - x⟫_ℝ - u z.1) / (-⟪ν x, z.1 - x⟫_ℝ) : ℝ) : EReal) := by
+      ⨆ z : Ω, (((u x + ⟪gτ x, z.val - x⟫_ℝ - u z.val) / (-⟪ν x, z.val - x⟫_ℝ) : ℝ) : EReal) := by
   have hxc : x ∈ closure Ω := frontier_subset_closure hxf
   set S : EReal :=
-    ⨆ z : Ω, (((u x + ⟪gτ x, z.1 - x⟫_ℝ - u z.1) / (-⟪ν x, z.1 - x⟫_ℝ) : ℝ) : EReal)
+    ⨆ z : Ω, (((u x + ⟪gτ x, z.val - x⟫_ℝ - u z.val) / (-⟪ν x, z.val - x⟫_ℝ) : ℝ) : EReal)
   have hmem_iff (r : ℝ) : gτ x + r • ν x ∈ relSubdiff Ω u x ↔ S ≤ (r : EReal) := by
     rw [mem_relSubdiff_iff_forall_mem_of_continuousOn hu hxc]; dsimp only [S]; rw [iSup_le_iff]
     refine ⟨fun h ⟨z, hzΩ⟩ ↦ ?_, fun h z hzΩ ↦ ?_⟩
@@ -640,7 +644,7 @@ theorem extremalBoundarySlope_eq_iSup {Ω : Set E} (hΩ_ne : Ω.Nonempty) {u : E
       rw [inner_add_left, real_inner_smul_left]; linarith
   obtain ⟨z₀, hz₀⟩ := hΩ_ne
   have hS_ne_bot : S ≠ ⊥ := ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (le_iSup
-    (fun z : Ω ↦ (((u x + ⟪gτ x, z.1 - x⟫_ℝ - u z.1) / (-⟪ν x, z.1 - x⟫_ℝ) : ℝ) : EReal))
+    (fun z : Ω ↦ (((u x + ⟪gτ x, z.val - x⟫_ℝ - u z.val) / (-⟪ν x, z.val - x⟫_ℝ) : ℝ) : EReal))
     ⟨z₀, hz₀⟩)
   refine le_antisymm ?_ ?_
   · rcases eq_or_ne S ⊤ with hS_top | hS_ne_top
@@ -666,36 +670,38 @@ theorem measurable_extremalBoundarySlope {Ω : Set E} (hΩ_ne : Ω.Nonempty)
     {u : E → ℝ} (hu : ContinuousOn u (closure Ω))
     {ν gτ : E → E} (hν : ContinuousOn ν (frontier Ω)) (hgτ : ContinuousOn gτ (frontier Ω))
     (hstrict : ∀ x ∈ frontier Ω, ∀ z ∈ Ω, ⟪ν x, z - x⟫_ℝ < 0) :
-    Measurable (fun x : frontier Ω ↦ extremalBoundarySlope Ω u ν gτ x.1) := by
+    Measurable (fun x : frontier Ω ↦ extremalBoundarySlope Ω u ν gτ x.val) := by
   have : Nonempty Ω := hΩ_ne.to_subtype
   obtain ⟨d, hd_dense⟩ := TopologicalSpace.exists_dense_seq Ω
-  have heq : (fun x : frontier Ω ↦ extremalBoundarySlope Ω u ν gτ x.1) =
-      fun x : frontier Ω ↦ ⨆ n : ℕ, (((u x.1 + ⟪gτ x.1, (d n).1 - x.1⟫_ℝ - u (d n).1) /
-        (-⟪ν x.1, (d n).1 - x.1⟫_ℝ) : ℝ) : EReal) := by
+  have heq : (fun x : frontier Ω ↦ extremalBoundarySlope Ω u ν gτ x.val) =
+      fun x : frontier Ω ↦ ⨆ n : ℕ, (((u x.val + ⟪gτ x.val, (d n).val - x.val⟫_ℝ - u (d n).val) /
+        (-⟪ν x.val, (d n).val - x.val⟫_ℝ) : ℝ) : EReal) := by
     funext ⟨x, hxf⟩
     rw [extremalBoundarySlope_eq_iSup hΩ_ne hu hxf (hstrict x hxf)]
     refine le_antisymm (iSup_le fun z ↦ ?_) (iSup_le fun n ↦ le_iSup
-      (fun z : Ω ↦ (((u x + ⟪gτ x, z.1 - x⟫_ℝ - u z.1) / (-⟪ν x, z.1 - x⟫_ℝ) : ℝ) : EReal)) (d n))
+      (fun z : Ω ↦ (((u x +
+          ⟪gτ x, z.val - x⟫_ℝ - u z.val) / (-⟪ν x, z.val - x⟫_ℝ) : ℝ) : EReal)) (d n))
     set φ : Ω → EReal := fun w ↦
-      (((u x + ⟪gτ x, w.1 - x⟫_ℝ - u w.1) / (-⟪ν x, w.1 - x⟫_ℝ) : ℝ) : EReal)
+      (((u x + ⟪gτ x, w.val - x⟫_ℝ - u w.val) / (-⟪ν x, w.val - x⟫_ℝ) : ℝ) : EReal)
     have hφ_cont : Continuous φ := continuous_coe_real_ereal.comp <| Continuous.div
       ((continuous_const.add (continuous_const.inner
-        (continuous_subtype_val.sub continuous_const))).sub
-          ((hu.mono subset_closure).comp_continuous continuous_subtype_val fun w ↦ w.2))
-      ((continuous_const.inner (continuous_subtype_val.sub continuous_const)).neg)
-      fun w ↦ (neg_pos.2 (hstrict x hxf w.1 w.2)).ne'
+        (continuous_subtypeVal.sub continuous_const))).sub
+          ((hu.mono subset_closure).comp_continuous continuous_subtypeVal fun w ↦ w.property))
+      ((continuous_const.inner (continuous_subtypeVal.sub continuous_const)).neg)
+      fun w ↦ (neg_pos.2 (hstrict x hxf w.val w.property)).ne'
     exact closure_minimal (by rintro _ ⟨n, rfl⟩; exact le_iSup (fun n ↦ φ (d n)) n)
       (isClosed_le hφ_cont continuous_const) (hd_dense z)
   rw [heq]
   refine Measurable.iSup fun n ↦
     continuous_coe_real_ereal.measurable.comp (Continuous.measurable ?_)
   exact Continuous.div
-    ((((hu.mono frontier_subset_closure).comp_continuous continuous_subtype_val fun x ↦ x.2).add
-      ((hgτ.comp_continuous continuous_subtype_val fun x ↦ x.2).inner
-        (continuous_const.sub continuous_subtype_val))).sub continuous_const)
-    (((hν.comp_continuous continuous_subtype_val fun x ↦ x.2).inner
-      (continuous_const.sub continuous_subtype_val)).neg)
-    fun x ↦ (neg_pos.2 (hstrict x.1 x.2 (d n).1 (d n).2)).ne'
+    ((((hu.mono frontier_subset_closure).comp_continuous continuous_subtypeVal fun x ↦
+        x.property).add
+      ((hgτ.comp_continuous continuous_subtypeVal fun x ↦ x.property).inner
+        (continuous_const.sub continuous_subtypeVal))).sub continuous_const)
+    (((hν.comp_continuous continuous_subtypeVal fun x ↦ x.property).inner
+      (continuous_const.sub continuous_subtypeVal)).neg)
+    fun x ↦ (neg_pos.2 (hstrict x.val x.property (d n).val (d n).property)).ne'
 
 end Measurable
 
@@ -904,111 +910,17 @@ theorem subgradientImage_ite_subset_closure_convexHull_gradient
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   set f : E → EReal := fun z ↦ if z ∈ Ω then (u z : EReal) else ⊤
-  have hf_conv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2} := convexOn_iff_convex_epigraph_ite.1 hu
-  have hf_bot : ∀ z, f z ≠ ⊥ := ite_ne_bot
-  have hf_dom : interior {z | f z ≠ ⊤} = Ω := by rw [setOf_ite_ne_top, hΩ.interior_eq]
-  set K_grad : Set E := closure (convexHull ℝ ((∇ u) '' {z ∈ Ω | DifferentiableAt ℝ u z}))
-  intro p hp_img
-  obtain ⟨x, hxΩ, hp⟩ := (mem_subgradientImage_iff (innerₗ E)).1 hp_img
-  set C : Set E := subdifferential (innerₗ E) f x
-  have hC_conv : Convex ℝ C := convex_subdifferential (innerₗ E) f x
-  have hC_comp : IsCompact C :=
-    (show subgradientImage (innerₗ E) f {x} = C by ext w; simp [C]) ▸
-      isCompact_subgradientImage hf_conv hf_bot isCompact_singleton
-        (singleton_subset_iff.2 (hf_dom.symm ▸ hxΩ))
-  suffices hexp_sub : C.exposedPoints ℝ ⊆ closure ((∇ u) '' {z ∈ Ω | DifferentiableAt ℝ u z}) by
-    have hext_K : C.extremePoints ℝ ⊆ K_grad :=
-      (hC_conv.extremePoints_subset_closure_exposedPoints hC_comp).trans
-        (closure_minimal (hexp_sub.trans (closure_mono (subset_convexHull ℝ _))) isClosed_closure)
-    exact (closure_convexHull_extremePoints hC_comp hC_conv ▸
-      closure_minimal (convexHull_min hext_K (convex_convexHull ℝ _).closure) isClosed_closure) hp
-  intro q hq_exp
-  obtain ⟨hqC, ℓ, hℓ⟩ := exposed_point_def.1 hq_exp
-  set v : E := (InnerProductSpace.toDual ℝ E).symm ℓ
-  obtain ⟨r, hr_pos, hr_ball⟩ : ∃ r > 0, closedBall x r ⊆ Ω :=
-    nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hxΩ)
-  by_contra hnot_cl
-  rw [Metric.mem_closure_iff] at hnot_cl; push Not at hnot_cl
-  obtain ⟨ε, hε, hfar⟩ := hnot_cl
-  let δn : ℕ → ℝ := fun n ↦ (r / (‖v‖ + 1)) / ((n : ℝ) + 2)
-  have hδn_pos : ∀ n : ℕ, 0 < δn n := fun n ↦ by positivity
-  have hδn_tend : Tendsto δn atTop (𝓝 0) :=
-    ((tendsto_const_div_atTop_nhds_zero_nat (r / (‖v‖ + 1))).comp
-      (tendsto_add_atTop_nat 2)).congr fun n ↦ by simp [δn]
-  have hzn_ex : ∀ n : ℕ, ∃ z : E, z ∈ closedBall x r ∧ DifferentiableAt ℝ u z ∧
-      dist z (x + δn n • v) < min (δn n ^ 2) (r / 2) := fun n ↦ by
-    have hρ : 0 < min (δn n ^ 2) (r / 2) := lt_min (sq_pos_of_pos (hδn_pos n)) (half_pos hr_pos)
-    obtain ⟨z, hz_ball, hdz⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
-      (measure_ball_pos (Measure.addHaar : Measure E) (x + δn n • v) hρ).ne'
-      (ae_restrict_of_ae hu.ae_differentiableAt_of_mem)
-    have hz_cb : z ∈ closedBall x r := by
-      rw [mem_closedBall, dist_eq_norm]
-      have h1 : ‖z - (x + δn n • v)‖ < r / 2 :=
-        dist_eq_norm z (x + δn n • v) ▸ (mem_ball.1 hz_ball).trans_le (min_le_right _ _)
-      have h2 : ‖δn n • v‖ ≤ r / 2 := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (hδn_pos n)]; dsimp only [δn]
-        have hle1 : (r / (‖v‖ + 1)) / ((n : ℝ) + 2) ≤ (r / (‖v‖ + 1)) / 2 :=
-          div_le_div_of_nonneg_left (by positivity) zero_lt_two
-            (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
-        have hpos_v : 0 < ‖v‖ + 1 := by positivity
-        exact (mul_le_mul_of_nonneg_right hle1 (norm_nonneg v)).trans
-          ((mul_le_mul_of_nonneg_left (by linarith : ‖v‖ ≤ ‖v‖ + 1) (by positivity)).trans_eq
-            (by field_simp [hpos_v.ne']))
-      calc ‖z - x‖ = ‖(z - (x + δn n • v)) + δn n • v‖ := by congr 1; abel
-        _ ≤ ‖z - (x + δn n • v)‖ + ‖δn n • v‖ := norm_add_le _ _
-        _ ≤ r := by linarith
-    exact ⟨z, hz_cb, hdz (hr_ball hz_cb), mem_ball.1 hz_ball⟩
-  choose zn hzn_cb hzn_diff hzn_dist using hzn_ex
-  have hgn_mem : ∀ n : ℕ, ∇ u (zn n) ∈ subdifferential (innerₗ E) f (zn n) := fun n ↦
-    (mem_subdifferential_innerₗ_ite_iff_eq_gradient hu hΩ (hr_ball (hzn_cb n)) (hzn_diff n)).2 rfl
-  obtain ⟨⟨x_lim, p_star⟩, hp_star_G, ψ, hψ_mono, hψ_tend⟩ :=
-    (isCompact_setOf_mem_subdifferential hf_conv hf_bot (isCompact_closedBall x r)
-      (hf_dom.symm ▸ hr_ball)).tendsto_subseq
-        (x := fun n ↦ (zn n, ∇ u (zn n))) fun n ↦ ⟨hzn_cb n, hgn_mem n⟩
-  have hzn_tend : Tendsto zn atTop (𝓝 x) := by
-    rw [tendsto_iff_dist_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_)
-      (by simpa using (hδn_tend.pow 2).add (hδn_tend.mul_const ‖v‖))
-    have h1 : dist (zn n) (x + δn n • v) ≤ δn n ^ 2 := (hzn_dist n).le.trans (min_le_left _ _)
-    have h2 : dist (x + δn n • v) x = δn n * ‖v‖ := by
-      rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos (hδn_pos n)]
-    linarith [dist_triangle (zn n) (x + δn n • v) x]
-  have hxlim : x_lim = x := tendsto_nhds_unique ((continuous_fst.tendsto _).comp hψ_tend)
-    (hzn_tend.comp hψ_mono.tendsto_atTop)
-  have hp_star_C : p_star ∈ C := by
-    have h2 : p_star ∈ subdifferential (innerₗ E) f x_lim := hp_star_G.2; rwa [hxlim] at h2
-  have hp_ψ_tend : Tendsto (fun k ↦ ∇ u (zn (ψ k))) atTop (𝓝 p_star) :=
-    (continuous_snd.tendsto _).comp hψ_tend
-  have hdir_tend : Tendsto (fun n ↦ (δn n)⁻¹ • (zn n - x)) atTop (𝓝 v) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hδn_tend
-    rw [show (δn n)⁻¹ • (zn n - x) - v = (δn n)⁻¹ • (zn n - (x + δn n • v)) by
-      rw [show zn n - (x + δn n • v) = (zn n - x) - δn n • v by abel,
-        smul_sub (δn n)⁻¹ (zn n - x) (δn n • v), inv_smul_smul₀ (hδn_pos n).ne'],
-      norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hδn_pos n))]
-    have hd : ‖zn n - (x + δn n • v)‖ ≤ δn n ^ 2 :=
-      dist_eq_norm (zn n) (x + δn n • v) ▸ (hzn_dist n).le.trans (min_le_left _ _)
-    exact (mul_le_mul_of_nonneg_left hd (inv_nonneg.2 (hδn_pos n).le)).trans_eq
-      (by field_simp [(hδn_pos n).ne'])
-  have hmono_ineq : ∀ k : ℕ, ⟪(δn (ψ k))⁻¹ • (zn (ψ k) - x), q⟫_ℝ ≤
-      ⟪(δn (ψ k))⁻¹ • (zn (ψ k) - x), ∇ u (zn (ψ k))⟫_ℝ := fun k ↦ by
-    set n := ψ k
-    have hq_sub := (mem_subdifferential_ite_iff (innerₗ E) hxΩ).1 hqC (zn n) (hr_ball (hzn_cb n))
-    have hg_sub := (mem_subdifferential_ite_iff (innerₗ E) (hr_ball (hzn_cb n))).1 (hgn_mem n) x hxΩ
-    simp only [innerₗ_apply_apply] at hq_sub hg_sub
-    have hneg : ⟪x - zn n, ∇ u (zn n)⟫_ℝ = -⟪zn n - x, ∇ u (zn n)⟫_ℝ := by
-      rw [← inner_neg_left, neg_sub]
-    rw [real_inner_smul_left, real_inner_smul_left]
-    exact mul_le_mul_of_nonneg_left (by linarith) (inv_nonneg.2 (hδn_pos n).le)
-  have hlim_ineq : ⟪v, q⟫_ℝ ≤ ⟪v, p_star⟫_ℝ := le_of_tendsto_of_tendsto
-    ((hdir_tend.comp hψ_mono.tendsto_atTop).inner tendsto_const_nhds)
-    ((hdir_tend.comp hψ_mono.tendsto_atTop).inner hp_ψ_tend) (Eventually.of_forall hmono_ineq)
-  have hp_eq_q : p_star = q := (hℓ p_star hp_star_C).2 (by simpa [v] using hlim_ineq)
-  have hdist_tend : Tendsto (fun k ↦ dist (∇ u (zn (ψ k))) q) atTop (𝓝 0) :=
-    hp_eq_q ▸ tendsto_iff_dist_tendsto_zero.1 hp_ψ_tend
-  have hge_ε : ∀ k : ℕ, ε ≤ dist (∇ u (zn (ψ k))) q := fun k ↦ dist_comm q _ ▸
-    hfar (∇ u (zn (ψ k))) ⟨zn (ψ k), ⟨hr_ball (hzn_cb (ψ k)), hzn_diff (ψ k)⟩, rfl⟩
-  linarith [ge_of_tendsto hdist_tend (Eventually.of_forall hge_ε)]
+  have hsub := (subgradientImage_subset_closedConvexHull_of_ae_mem (ρ := Measure.addHaar)
+    (f := f) (U := Ω) (Y := (∇ u) '' {x ∈ Ω | DifferentiableAt ℝ u x})
+    (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hΩ
+    (Eventually.of_forall fun z hz ↦ by simp [f, hz]) ?_).2
+  · rwa [closedConvexHull_eq_closure_convexHull] at hsub
+  · filter_upwards [hu.ae_differentiableAt_of_mem] with z hz hzΩ
+    have hEq : (fun x' ↦ (f x').toReal) =ᶠ[𝓝 z] u :=
+      Filter.eventually_of_mem (hΩ.mem_nhds hzΩ) fun x' hx' ↦ by simp [f, hx']
+    have hgrad : ∇ (fun x' ↦ (f x').toReal) z = ∇ u z := by
+      simp only [gradient, hEq.fderiv_eq]
+    exact ⟨z, ⟨hzΩ, hz hzΩ⟩, hgrad.symm⟩
 
 end GradientHull
 

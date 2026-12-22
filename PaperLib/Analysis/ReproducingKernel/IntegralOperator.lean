@@ -58,6 +58,11 @@ and concrete examples on `TaylorSobolevSpace 1 0 1` and the constant-function RK
   `RKHS.ContinuousKernel.ker_integralOpUnitIcc_taylorSobolev1_eq_bot`,
   `RKHS.ContinuousKernel.l2UnitIccEquivTaylorSobolev1`,
   `RKHS.ContinuousKernel.operatorTrace_integralOpUnitIcc_taylorSobolev1`.
+
+## References
+
+* Ling Peng, Xiaohui Liu, Heng Lian, *Functional Adaptive Huber Linear Regression*,
+  arXiv:2409.11053 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -420,7 +425,7 @@ theorem hilbertSchmidtEnergy_toL2CLM {ι : Type*} (b : HilbertBasis ι ℝ H) :
     have hpt (i : ι) : (b i : T → ℝ) x = ⟪b i, RKHS.kerFun H x 1⟫_ℝ := by
       rw [real_inner_comm, RKHS.kerFun_inner, RCLike.inner_apply, conj_trivial, mul_one]
     simp_rw [hpt]
-    rw [b.tsum_enorm_sq_inner (RKHS.kerFun H x 1), ← ofReal_norm, ← ENNReal.ofReal_pow
+    rw [b.tsum_eNorm_inner_sq (RKHS.kerFun H x 1), ← ofReal_norm, ← ENNReal.ofReal_pow
       (norm_nonneg _), norm_sq_kerFun_one]
   simp_rw [hparseval]
   exact (ofReal_integral_eq_lintegral_ofReal (integrable_scalarKernel_diag H μ hcont)
@@ -672,7 +677,7 @@ theorem unitIccMeasure_def : unitIccMeasure = Measure.comap Subtype.val volume :
 /-- `unitIccMeasure` gives total mass `1` to `Set.Icc (0 : ℝ) 1`. -/
 theorem unitIccMeasure_univ : unitIccMeasure Set.univ = 1 := by
   have hemb : MeasurableEmbedding (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   rw [unitIccMeasure_def, hemb.comap_apply, Set.image_univ, Subtype.range_coe_subtype]
   change volume (Set.Icc (0 : ℝ) 1) = 1
   rw [Real.volume_Icc]
@@ -705,7 +710,7 @@ instance instIsOpenPosMeasureUnitIccMeasure : unitIccMeasure.IsOpenPosMeasure wh
           by linarith [min_le_right 1 (x + ε), ht.2]⟩
       exact ⟨⟨t, ht_icc⟩, hball ht_ball, rfl⟩
     have hemb : MeasurableEmbedding (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Icc
+      MeasurableEmbedding.subtypeVal measurableSet_Icc
     have hpos : 0 < unitIccMeasure (Subtype.val ⁻¹' V) := by
       rw [unitIccMeasure_def, hemb.comap_apply]
       refine lt_of_lt_of_le ?_ (measure_mono hsub)
@@ -1215,7 +1220,7 @@ theorem exists_injective_toL2UnitIccCLM_ker_integralOpUnitIcc_ne_bot :
             ae_restrict_mem measurableSet_Icc] with t ht hticc
           rw [ht]
           change Function.extend Subtype.val (⇑(RKHS.kerFun H y 1)) 0
-            (⟨t, hticc⟩ : Set.Icc (0 : ℝ) 1).1 = 1
+            (⟨t, hticc⟩ : Set.Icc (0 : ℝ) 1).val = 1
           rw [Subtype.val_injective.extend_apply, RKHS.kerFun_apply,
             hker_eq (⟨t, hticc⟩, y)]
           simp

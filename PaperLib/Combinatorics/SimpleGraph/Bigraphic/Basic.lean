@@ -67,6 +67,8 @@ Gale--Ryser characterization under standard Lean axioms (`propext`, `Classical.c
   ISBN:9780444874894, doi:10.1016/s0924-6509(08)x7007-2.
 * B. Bollobás, *Combinatorics: Set Systems, Hypergraphs, Families of Vectors, and Combinatorial
   Probability*, Cambridge University Press, 1986, ISBN:0521330599.
+* Jiyun Guo, Yuqin Zhang, *Optimal conditions for $(L_1;L_2)$ to be forcibly bigraphic*,
+  arXiv:2104.13068 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -492,7 +494,7 @@ example :
     simp [p, q] at h0
   · rw [isBigraphic_iff_exists_isZeroOneValued]
     let A : Matrix (Fin 2) (Fin 2) ℕ :=
-      Matrix.of fun i j ↦ if i.1 = 0 ∨ j.1 = 1 then 1 else 0
+      Matrix.of fun i j ↦ if i.val = 0 ∨ j.val = 1 then 1 else 0
     refine ⟨A, fun i j ↦ ?_, ?_, ?_⟩
     · simp only [A, Matrix.of_apply]
       split_ifs <;> simp

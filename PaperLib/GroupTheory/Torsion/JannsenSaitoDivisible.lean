@@ -35,6 +35,11 @@ projection-formula transfer of finite perfect pairings, and four-lemma cokernel 
   `AddMonoidHom.existsUnique_cokerLift_and_injective`: `AddCircle` divisibility, character-module
   contravariant exactness, prime-to-$p$ torsion exactness and primary splitting, finite pigeonhole
   bijectivity, projection-formula pairing perfection, and four-lemma cokernel injectivity.
+
+## References
+
+* Rahul Gupta, Jitendra Rathore, *Torsion in abelian fundamental group and its application*,
+  arXiv:2501.03431 (2025) (source licensed under CC BY 4.0).
 -/
 open scoped DirectSum
 
@@ -113,9 +118,9 @@ theorem IsSetDivisible.prod {S : Set ℕ} {A B : Type*} [AddCommGroup A] [AddCom
 theorem IsSetDivisible.map {S : Set ℕ} {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     {H : AddSubgroup A} (hH : IsSetDivisible S H) (f : A →+ B) : IsSetDivisible S (H.map f) := by
   let g : H →+ H.map f :=
-    { toFun := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
       map_zero' := Subtype.ext (map_zero f)
-      map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1) }
+      map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val) }
   exact hH.of_surjective g fun ⟨_, x, hx, hfx⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hfx⟩
 
 /-- Supremum `⨆ i, (D i).map (φ i)` of images of `S`-divisible subgroups is `S`-divisible. -/
@@ -130,7 +135,7 @@ theorem IsSetDivisible.iSup_map {S : Set ℕ} {ι : Type*} {V : ι → Type*} {W
     (C := fun x ↦ ∃ z ∈ Dsup, n • z = x) hw ?_ ⟨0, Dsup.zero_mem, nsmul_zero n⟩ ?_
   · rintro i _ ⟨x, hx, rfl⟩; obtain ⟨⟨y, hy⟩, hyx⟩ := isSetDivisible_iff.mp (hD i) n hn hp ⟨x, hx⟩
     exact ⟨φ i y, AddSubgroup.mem_iSup_of_mem i ⟨y, hy, rfl⟩,
-      (map_nsmul (φ i) n y).symm.trans (congrArg (fun t : D i ↦ φ i t.1) hyx)⟩
+      (map_nsmul (φ i) n y).symm.trans (congrArg (fun t : D i ↦ φ i t.val) hyx)⟩
   · rintro _ _ ⟨z₁, hz₁, rfl⟩ ⟨z₂, hz₂, rfl⟩
     exact ⟨z₁ + z₂, Dsup.add_mem hz₁ hz₂, nsmul_add z₁ z₂ n⟩
 
@@ -433,7 +438,7 @@ def toModNsmulInvLimit (A : Type*) [AddCommGroup A] (S : Submonoid ℕ) :
 
 /-- Coordinate evaluation of `AddCommGroup.toModNsmulInvLimit`. -/
 @[simp] theorem toModNsmulInvLimit_apply_coe (A : Type*) [AddCommGroup A] (S : Submonoid ℕ) (a : A)
-    (s : S) : (toModNsmulInvLimit A S a).1 s = QuotientAddGroup.mk a := rfl
+    (s : S) : (toModNsmulInvLimit A S a).val s = QuotientAddGroup.mk a := rfl
 
 /-- The kernel of `toModNsmulInvLimit A S` is `⨅ s : S, nsmulRange A s`. -/
 @[simp, grind =] theorem ker_toModNsmulInvLimit (A : Type*) [AddCommGroup A] (S : Submonoid ℕ) :
@@ -461,11 +466,12 @@ theorem exists_mem_ker_toModNsmulInvLimit_nsmul_eq {A : Type*} [AddCommGroup A] 
   by_cases hzero : ∃ n : S, z n = 0
   · obtain ⟨n, hn⟩ := hzero; exact ⟨v n, AddMonoidHom.mem_ker.mpr hn, hmv n⟩
   · have hnz : ∀ n : S, z n ≠ 0 := fun n hn ↦ hzero ⟨n, hn⟩
-    let Tnz := {t : {w : ModNsmulInvLimit A S // (m : ℕ) • w = 0} // t.1 ≠ 0}
+    let Tnz := {t : {w : ModNsmulInvLimit A S // (m : ℕ) • w = 0} // t.val ≠ 0}
     let _ : Fintype {w : ModNsmulInvLimit A S // (m : ℕ) • w = 0} := Fintype.ofFinite _
     let _ : Fintype Tnz := Subtype.fintype _
-    have hwnz : ∀ w : Tnz, ∃ s : S, w.1.1.1 s ≠ 0 := fun w ↦ by
-      by_contra hall; exact w.2 (Subtype.ext (funext fun s ↦ not_ne_iff.mp fun hs ↦ hall ⟨s, hs⟩))
+    have hwnz : ∀ w : Tnz, ∃ s : S, w.val.val.val s ≠ 0 := fun w ↦ by
+      by_contra hall; exact w.property (Subtype.ext
+          (funext fun s ↦ not_ne_iff.mp fun hs ↦ hall ⟨s, hs⟩))
     choose sOf hsOf using hwnz
     let N : S := ∏ w : Tnz, sOf w; let wN : Tnz := ⟨⟨z N, hmz N⟩, hnz N⟩
     obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem sOf (Finset.mem_univ wN)
@@ -497,11 +503,12 @@ theorem isSetDivisible_ker_of_injective_invSystem {A : Type*} [AddCommGroup A] {
     IsSetDivisible (S : Set ℕ) (toModNsmulInvLimit A S).ker := by
   refine isSetDivisible_ker_toModNsmulInvLimit fun m ↦ ?_; let _ := hfin m
   refine Finite.of_injective (fun z : {z : ModNsmulInvLimit A S // (m : ℕ) • z = 0} ↦
-    (⟨fun s ↦ ι s (z.1.1 s), fun s t h ↦ by
-        simpa only [AddMonoidHom.comp_apply, z.1.2 h] using DFunLike.congr_fun (hcomm h) (z.1.1 t),
+    (⟨fun s ↦ ι s (z.val.val s), fun s t h ↦ by
+        simpa only [AddMonoidHom.comp_apply, z.val.property h] using DFunLike.congr_fun (hcomm h)
+            (z.val.val t),
       funext fun s ↦ by
-        have hz : (m : ℕ) • z.1.1 s = 0 := congrFun (congrArg Subtype.val z.2) s
-        change (m : ℕ) • ι s (z.1.1 s) = 0; rw [← map_nsmul, hz, map_zero]⟩ :
+        have hz : (m : ℕ) • z.val.val s = 0 := congrFun (congrArg Subtype.val z.property) s
+        change (m : ℕ) • ι s (z.val.val s) = 0; rw [← map_nsmul, hz, map_zero]⟩ :
       {y : ∀ s : S, B s //
         (∀ ⦃s t : S⦄ (h : (s : ℕ) ∣ (t : ℕ)), π h (y t) = y s) ∧ (m : ℕ) • y = 0}))
     fun z₁ z₂ h ↦ Subtype.ext (Subtype.ext (funext fun s ↦
@@ -625,15 +632,15 @@ theorem finite_torsion_of_leftExact {X Y Z : Type*} [AddCommGroup X] [AddCommGro
           isOfFinAddOrder_iff_nsmul_eq_zero.mp ((AddCommGroup.mem_torsion y).mp hy)
         isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n, hn, by rw [← map_nsmul, hy₀, map_zero]⟩⟩
       map_zero' := Subtype.ext (map_zero g)
-      map_add' := fun a b ↦ Subtype.ext (map_add g a.1 b.1) }
+      map_add' := fun a b ↦ Subtype.ext (map_add g a.val b.val) }
   rw [gTor.finite_iff_finite_ker_range]; refine ⟨?_, Subtype.finite⟩
-  have hker_le : ∀ z : gTor.ker, ∃ x : AddCommGroup.torsion X, f x.1 = z.1.1 := by
+  have hker_le : ∀ z : gTor.ker, ∃ x : AddCommGroup.torsion X, f x.val = z.val.val := by
     rintro ⟨⟨y, hy⟩, hgy⟩; obtain ⟨x, rfl⟩ := (hex y).mp (congrArg Subtype.val hgy)
     obtain ⟨n, hn, hny⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp ((AddCommGroup.mem_torsion _).mp hy)
     exact ⟨⟨x, (AddCommGroup.mem_torsion x).mpr (isOfFinAddOrder_iff_nsmul_eq_zero.mpr
       ⟨n, hn, hf (by rw [map_nsmul, map_zero, hny])⟩)⟩, rfl⟩
   choose φ hφ using hker_le; exact Finite.of_injective φ fun z₁ z₂ hz ↦
-    Subtype.ext (Subtype.ext ((hφ z₁).symm.trans ((congrArg (fun t ↦ f t.1) hz).trans (hφ z₂))))
+    Subtype.ext (Subtype.ext ((hφ z₁).symm.trans ((congrArg (fun t ↦ f t.val) hz).trans (hφ z₂))))
 
 /-- If `f : V →+ P` has finite range and `torsion P` is finite, then `torsion (P ⧸ f.range)` is
 finite. -/
@@ -641,9 +648,9 @@ theorem finite_torsion_quotient_of_finite_range {V P : Type*} [AddCommGroup V] [
     (f : V →+ P) [Finite f.range] (hP : Finite (AddCommGroup.torsion P)) :
     Finite (AddCommGroup.torsion (P ⧸ f.range)) := by
   let qMap : AddCommGroup.torsion P →+ AddCommGroup.torsion (P ⧸ f.range) :=
-    { toFun := fun x ↦ ⟨QuotientAddGroup.mk x.1, (AddCommGroup.mem_torsion _).mpr <|
+    { toFun := fun x ↦ ⟨QuotientAddGroup.mk x.val, (AddCommGroup.mem_torsion _).mpr <|
         let ⟨n, hn, hp₀⟩ :=
-          isOfFinAddOrder_iff_nsmul_eq_zero.mp ((AddCommGroup.mem_torsion x.1).mp x.2)
+          isOfFinAddOrder_iff_nsmul_eq_zero.mp ((AddCommGroup.mem_torsion x.val).mp x.property)
         isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n, hn,
           by rw [← QuotientAddGroup.mk_nsmul, hp₀, QuotientAddGroup.mk_zero]⟩⟩
       map_zero' := Subtype.ext (QuotientAddGroup.mk_zero _)
@@ -793,10 +800,10 @@ theorem MonoidHom.exact_torsion_of_shortExact {F U X : Type*} [CommGroup F] [Com
         map_one' := Subtype.ext (map_one f)
         map_mul' := fun a b ↦ Subtype.ext (map_mul f a b) }
     let gT : CommGroup.torsion U →* CommGroup.torsion X :=
-      { toFun := fun u ↦ ⟨g u.1, (CommGroup.mem_torsion _).mpr
-          (g.isOfFinOrder ((CommGroup.mem_torsion u.1).mp u.2))⟩
+      { toFun := fun u ↦ ⟨g u.val, (CommGroup.mem_torsion _).mpr
+          (g.isOfFinOrder ((CommGroup.mem_torsion u.val).mp u.property))⟩
         map_one' := Subtype.ext (map_one g)
-        map_mul' := fun a b ↦ Subtype.ext (map_mul g a.1 b.1) }
+        map_mul' := fun a b ↦ Subtype.ext (map_mul g a.val b.val) }
     Function.Injective fT ∧ Function.Surjective gT ∧ Function.MulExact fT gT := by
   intro fT gT; refine ⟨fun a b h ↦ hf (congrArg Subtype.val h), ?_, fun ⟨u, _⟩ ↦ ?_⟩
   · rintro ⟨x, hx⟩; obtain ⟨u, rfl⟩ := hg x
@@ -823,10 +830,10 @@ theorem MonoidHom.finite_torsion_iff_of_shortExact {F U X : Type*} [CommGroup F]
       map_one' := Subtype.ext (map_one f)
       map_mul' := fun a b ↦ Subtype.ext (map_mul f a b) }
   set gT : CommGroup.torsion U →* CommGroup.torsion X :=
-    { toFun := fun u ↦ ⟨g u.1, (CommGroup.mem_torsion _).mpr
-        (g.isOfFinOrder ((CommGroup.mem_torsion u.1).mp u.2))⟩
+    { toFun := fun u ↦ ⟨g u.val, (CommGroup.mem_torsion _).mpr
+        (g.isOfFinOrder ((CommGroup.mem_torsion u.val).mp u.property))⟩
       map_one' := Subtype.ext (map_one g)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul g a.1 b.1) }
+      map_mul' := fun a b ↦ Subtype.ext (map_mul g a.val b.val) }
   have hker : gT.ker = fT.range := Subgroup.ext fun u ↦ hexT u
   have hrng : gT.range = ⊤ := eq_top_iff.mpr fun x _ ↦ hgT x
   have hfT : Finite fT.range := Finite.of_surjective fT.rangeRestrict fT.rangeRestrict_surjective
@@ -848,12 +855,12 @@ theorem MonoidHom.exact_primeToPTorsion_of_shortExact {F U X : Type*} [CommGroup
         map_one' := Subtype.ext (map_one f)
         map_mul' := fun a b ↦ Subtype.ext (map_mul f a b) }
     let gP : CommGroup.primeToPTorsion U p →* CommGroup.primeToPTorsion X p :=
-      { toFun := fun u ↦ ⟨g u.1,
-          let ⟨n, hn, hc, hun⟩ := CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mp u.2
+      { toFun := fun u ↦ ⟨g u.val,
+          let ⟨n, hn, hc, hun⟩ := CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mp u.property
           CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mpr
             ⟨n, hn, hc, by rw [← map_pow, hun, map_one]⟩⟩
         map_one' := Subtype.ext (map_one g)
-        map_mul' := fun a b ↦ Subtype.ext (map_mul g a.1 b.1) }
+        map_mul' := fun a b ↦ Subtype.ext (map_mul g a.val b.val) }
     Function.Injective fP ∧ Function.Surjective gP ∧ Function.MulExact fP gP := by
   intro fP gP; refine ⟨fun a b h ↦ hf (congrArg Subtype.val h), ?_, fun ⟨u, _⟩ ↦ ?_⟩
   · rintro ⟨x, hx⟩; obtain ⟨u, rfl⟩ := hg x
@@ -884,12 +891,12 @@ theorem MonoidHom.finite_primeToPTorsion_iff_of_shortExact {F U X : Type*} [Comm
       map_one' := Subtype.ext (map_one f)
       map_mul' := fun a b ↦ Subtype.ext (map_mul f a b) }
   set gP : CommGroup.primeToPTorsion U p →* CommGroup.primeToPTorsion X p :=
-    { toFun := fun u ↦ ⟨g u.1,
-        let ⟨n, hn, hc, hun⟩ := CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mp u.2
+    { toFun := fun u ↦ ⟨g u.val,
+        let ⟨n, hn, hc, hun⟩ := CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mp u.property
         CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mpr
           ⟨n, hn, hc, by rw [← map_pow, hun, map_one]⟩⟩
       map_one' := Subtype.ext (map_one g)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul g a.1 b.1) }
+      map_mul' := fun a b ↦ Subtype.ext (map_mul g a.val b.val) }
   have hker : gP.ker = fP.range := Subgroup.ext fun u ↦ hexP u
   have hrng : gP.range = ⊤ := eq_top_iff.mpr fun x _ ↦ hgP x
   have hfP : Finite fP.range := Finite.of_surjective fP.rangeRestrict fP.rangeRestrict_surjective
@@ -904,12 +911,12 @@ noncomputable def AddCommGroup.torsionEquivPrimaryProdPrimeToP (A : Type*) [AddC
   have hp_pos : 0 < p := by rcases hp with rfl | hp'; exacts [Nat.one_pos, hp'.pos]
   let sumHom : AddCommGroup.primaryComponent A p × AddCommGroup.primeToPTorsion A p →+
       AddCommGroup.torsion A :=
-    { toFun := fun q ↦ ⟨q.1.1 + q.2.1, (AddCommGroup.torsion A).add_mem
-        (let ⟨k, hk⟩ := q.1.2; (AddCommGroup.mem_torsion _).mpr
+    { toFun := fun q ↦ ⟨q.1.val + q.2.val, (AddCommGroup.torsion A).add_mem
+        (let ⟨k, hk⟩ := q.1.property; (AddCommGroup.mem_torsion _).mpr
           (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p ^ k, pow_pos hp_pos k, hk⟩))
-        ((AddCommGroup.mem_torsion _).mpr q.2.2.1)⟩
+        ((AddCommGroup.mem_torsion _).mpr q.2.property.1)⟩
       map_zero' := Subtype.ext (add_zero 0)
-      map_add' := fun x y ↦ Subtype.ext (add_add_add_comm x.1.1 x.2.1 y.1.1 y.2.1).symm }
+      map_add' := fun x y ↦ Subtype.ext (add_add_add_comm x.1.val x.2.val y.1.val y.2.val).symm }
   refine (AddEquiv.ofBijective sumHom ⟨?_, ?_⟩).symm
   · rintro ⟨⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩⟩ ⟨⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩⟩ heq
     have hsub : (a₁ - a₂) + (b₁ - b₂) = 0 :=
@@ -955,13 +962,13 @@ noncomputable def CommGroup.torsionEquivPrimaryProdPrimeToP (G : Type*) [CommGro
   have hp_pos : 0 < p := by rcases hp with rfl | hp'; exacts [Nat.one_pos, hp'.pos]
   let mulHom : (AddCommGroup.primaryComponent (Additive G) p).toSubgroup' ×
       CommGroup.primeToPTorsion G p →* CommGroup.torsion G :=
-    { toFun := fun q ↦ ⟨q.1.1 * q.2.1, (CommGroup.torsion G).mul_mem
-        (let ⟨k, hk⟩ := q.1.2; (CommGroup.mem_torsion _).mpr
+    { toFun := fun q ↦ ⟨q.1.val * q.2.val, (CommGroup.torsion G).mul_mem
+        (let ⟨k, hk⟩ := q.1.property; (CommGroup.mem_torsion _).mpr
           (isOfFinOrder_iff_pow_eq_one.mpr ⟨p ^ k, pow_pos hp_pos k,
             Additive.ofMul.injective (by rw [ofMul_pow, ofMul_one]; exact hk)⟩))
-        ((CommGroup.mem_torsion _).mpr q.2.2.1)⟩
+        ((CommGroup.mem_torsion _).mpr q.2.property.1)⟩
       map_one' := Subtype.ext (mul_one 1)
-      map_mul' := fun x y ↦ Subtype.ext (mul_mul_mul_comm x.1.1 x.2.1 y.1.1 y.2.1).symm }
+      map_mul' := fun x y ↦ Subtype.ext (mul_mul_mul_comm x.1.val x.2.val y.1.val y.2.val).symm }
   refine (MulEquiv.ofBijective mulHom ⟨?_, ?_⟩).symm
   · rintro ⟨⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩⟩ ⟨⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩⟩ heq
     have hm1 : ∀ {g : G}, g ∈ CommGroup.primeToPTorsion G p →
@@ -982,10 +989,11 @@ noncomputable def CommGroup.torsionEquivPrimaryProdPrimeToP (G : Type*) [CommGro
     let y := (AddCommGroup.torsionEquivPrimaryProdPrimeToP (Additive G) hp)
       ⟨Additive.ofMul x, (AddCommGroup.mem_torsion _).mpr
         (isOfFinAddOrder_ofMul_iff.mpr ((CommGroup.mem_torsion x).mp hx))⟩
-    have hy : y.1.1 + y.2.1 = Additive.ofMul x := congrArg Subtype.val
+    have hy : y.1.val + y.2.val = Additive.ofMul x := congrArg Subtype.val
       ((AddCommGroup.torsionEquivPrimaryProdPrimeToP (Additive G) hp).symm_apply_apply _)
-    obtain ⟨n, hn, hc, hny⟩ := AddCommGroup.mem_primeToPTorsion_iff_exists_nsmul_eq_zero.mp y.2.2
-    exact ⟨(⟨Additive.toMul y.1.1, y.1.2⟩, ⟨Additive.toMul y.2.1,
+    obtain ⟨n, hn, hc, hny⟩ :=
+        AddCommGroup.mem_primeToPTorsion_iff_exists_nsmul_eq_zero.mp y.2.property
+    exact ⟨(⟨Additive.toMul y.1.val, y.1.property⟩, ⟨Additive.toMul y.2.val,
       CommGroup.mem_primeToPTorsion_iff_exists_pow_eq_one.mpr
         ⟨n, hn, hc, by rw [← toMul_nsmul, hny, toMul_zero]⟩⟩),
       Subtype.ext (congrArg Additive.toMul hy)⟩

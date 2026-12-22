@@ -43,6 +43,11 @@ $\mathbb{H}$ underlying quaternionic slice analysis and the theory of the $S$-sp
 - `Quaternion.mem_sAxialSphere_iff_exists_norm_one_conj`: Ostrowski's theorem characterizing $[p]$
   as the conjugacy orbit of $p$ under unit-norm quaternions.
 - `Quaternion.IsAxiallySymmetric`: axial symmetry predicate for subsets of $\mathbb{H}$.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

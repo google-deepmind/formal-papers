@@ -2,7 +2,6 @@ module
 
 public import PaperLib.CategoryTheory.MorphismProperty.OrthogonalFactorization
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
-public import TauCeti.CategoryTheory.LiftingProperties.Under
 
 import Mathlib.CategoryTheory.LiftingProperties.Over
 import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
@@ -42,11 +41,9 @@ equivalent categories, slice categories (`Over S`), and coslice categories (`Und
   transfer of orthogonal factorization systems along equivalences of categories via inverse image
   and essential arrow image, and equivalence between preserving/reflecting left classes and
   preserving/reflecting right classes.
-- `CategoryTheory.CommSq.HasLift.under`, `CategoryTheory.HasLiftingProperty.under`,
-  `CategoryTheory.HasUniqueLiftingProperty.over`, `CategoryTheory.HasUniqueLiftingProperty.under`,
+- `CategoryTheory.HasUniqueLiftingProperty.over`, `CategoryTheory.HasUniqueLiftingProperty.under`,
   `CategoryTheory.MorphismProperty.IsStableUnderRetracts.over`,
   `CategoryTheory.MorphismProperty.IsStableUnderRetracts.under`,
-  `CategoryTheory.MorphismProperty.HasFactorization.under`,
   `CategoryTheory.MorphismProperty.IsOrthogonalFactorization.over`,
   `CategoryTheory.MorphismProperty.IsOrthogonalFactorization.under`:
   lifting properties and induced orthogonal factorization systems on slice categories `Over S` and
@@ -566,25 +563,6 @@ instance under (W : MorphismProperty C) [W.IsStableUnderRetracts] (S : C) :
   infer_instance
 
 end IsStableUnderRetracts
-
-namespace HasFactorization
-
-/-- If `(W₁, W₂)` admits factorizations in `C`, then `(W₁.under, W₂.under)` admits factorizations
-in the coslice category `Under S` for every object `S : C`. -/
-instance under (W₁ W₂ : MorphismProperty C) [W₁.HasFactorization W₂] (S : C) :
-    (W₁.under (X := S)).HasFactorization W₂.under where
-  nonempty_mapFactorizationData {X Y} f := by
-    let hf := W₁.factorizationData W₂ f.right
-    exact ⟨{
-      Z := CategoryTheory.Under.mk (X.hom ≫ hf.i)
-      i := CategoryTheory.Under.homMk hf.i rfl
-      p := CategoryTheory.Under.homMk hf.p
-        (by change (X.hom ≫ hf.i) ≫ hf.p = Y.hom; rw [assoc, hf.fac, CategoryTheory.Under.w f])
-      hi := hf.hi
-      hp := hf.hp
-    }⟩
-
-end HasFactorization
 
 namespace IsOrthogonalFactorization
 

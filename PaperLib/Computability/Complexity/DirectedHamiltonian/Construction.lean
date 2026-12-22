@@ -33,6 +33,12 @@ Given `Φ : ThreeSATInstance` with `n = Φ.numVars` variables and `m = Φ.clause
   `Computability.threeSATToDirectedHamiltonian_numVerts`,
   `Computability.threeSATToDirectedHamiltonian_numVerts_of_pos`
 - `Computability.threeSATToDirectedHamiltonian_mem_minThree_of_mem`
+
+## References
+
+* Mohammed Ghannam, Ambros Gleixner, Gioni Mexi, Edward Lam, *A Numerically-safe
+  Branch-Price-and-Cut Algorithm for the Length-Constrained Cycle Partition Problem*,
+  arXiv:2607.15837 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +86,7 @@ private lemma dhcN_def (Φ : ThreeSATInstance) :
     dhcN Φ = (Φ.numVars + 1) + Φ.numVars * (3 * Φ.clauses.length + 3) + Φ.clauses.length := rfl
 
 private def dhcDigraph (Φ : ThreeSATInstance) : Digraph (Fin (dhcN Φ)) :=
-  ⟨fun x y ↦ dhcEdge Φ x.1 y.1 = true⟩
+  ⟨fun x y ↦ dhcEdge Φ x.val y.val = true⟩
 
 private def threeSATToDirectedHamiltonianCore (Φ : ThreeSATInstance) : Digraph.FinDigraph :=
   ⟨dhcN Φ, dhcDigraph Φ⟩
@@ -120,7 +126,7 @@ def threeSATToDirectedHamiltonian (Φ : ThreeSATInstance) : Digraph.FinDigraph :
         decide (rowBase ≤ y) && decide (y < clBase) &&
         ((decide (offY % W = 3 * jX + 3) && hasLit jX (offY / W) true) ||
           (decide (offY % W = 3 * jX + 2) && hasLit jX (offY / W) false)))
-    ⟨clBase + m, ⟨fun x y ↦ edge x.1 y.1 = true⟩⟩
+    ⟨clBase + m, ⟨fun x y ↦ edge x.val y.val = true⟩⟩
 
 /-- Definitional unfolding of `Computability.threeSATToDirectedHamiltonian`. -/
 lemma threeSATToDirectedHamiltonian_def (Φ : ThreeSATInstance) :
@@ -155,7 +161,7 @@ lemma threeSATToDirectedHamiltonian_def (Φ : ThreeSATInstance) :
             decide (rowBase ≤ y) && decide (y < clBase) &&
             ((decide (offY % W = 3 * jX + 3) && hasLit jX (offY / W) true) ||
               (decide (offY % W = 3 * jX + 2) && hasLit jX (offY / W) false)))
-        ⟨clBase + m, ⟨fun x y ↦ edge x.1 y.1 = true⟩⟩) := by rfl
+        ⟨clBase + m, ⟨fun x y ↦ edge x.val y.val = true⟩⟩) := by rfl
 
 /-- Vertex-count formula for `threeSATToDirectedHamiltonian Φ`. -/
 lemma threeSATToDirectedHamiltonian_numVerts (Φ : ThreeSATInstance) :
@@ -209,9 +215,9 @@ private def clV (Φ : ThreeSATInstance) (j : ℕ) (hj : j < Φ.clauses.length) :
 private lemma rowV_off_div_mod (Φ : ThreeSATInstance) {i k : ℕ} (hi : i < Φ.numVars)
     (hk : k < 3 * Φ.clauses.length + 3) :
     let W := 3 * Φ.clauses.length + 3
-    let off := (rowV Φ i k hi hk).1 - (Φ.numVars + 1)
-    off / W = i ∧ off % W = k ∧ Φ.numVars + 1 ≤ (rowV Φ i k hi hk).1 ∧
-      (rowV Φ i k hi hk).1 < (Φ.numVars + 1) + Φ.numVars * W := by
+    let off := (rowV Φ i k hi hk).val - (Φ.numVars + 1)
+    off / W = i ∧ off % W = k ∧ Φ.numVars + 1 ≤ (rowV Φ i k hi hk).val ∧
+      (rowV Φ i k hi hk).val < (Φ.numVars + 1) + Φ.numVars * W := by
   intro W off
   have hW : 0 < W := by omega
   have hoff : off = i * W + k := by dsimp [off, rowV, W]; omega
@@ -230,11 +236,11 @@ private lemma dhc_cases (Φ : ThreeSATInstance) (x : Fin (dhcN Φ)) :
     (∃ (j : ℕ) (hj : j < Φ.clauses.length), x = clV Φ j hj) := by
   let W := 3 * Φ.clauses.length + 3
   let rowBase := Φ.numVars + 1; let clBase := rowBase + Φ.numVars * W
-  by_cases hx1 : x.1 ≤ Φ.numVars
-  · exact Or.inl ⟨x.1, hx1, Fin.ext rfl⟩
-  · by_cases hx2 : x.1 < clBase
+  by_cases hx1 : x.val ≤ Φ.numVars
+  · exact Or.inl ⟨x.val, hx1, Fin.ext rfl⟩
+  · by_cases hx2 : x.val < clBase
     · right; left
-      let off := x.1 - rowBase
+      let off := x.val - rowBase
       have hi : off / W < Φ.numVars :=
         Nat.div_lt_of_lt_mul (by rw [mul_comm]; dsimp [off, clBase, rowBase] at *; omega)
       have hk : off % W < W := Nat.mod_lt _ (by omega)
@@ -243,14 +249,14 @@ private lemma dhc_cases (Φ : ThreeSATInstance) (x : Fin (dhcN Φ)) :
       rw [Nat.mul_comm] at hdm
       dsimp only [rowV, W, off, rowBase] at *; omega
     · right; right
-      have hxlt : x.1 < (Φ.numVars + 1) + Φ.numVars * W + Φ.clauses.length := by
-        dsimp only [W]; rw [← dhcN_def]; exact x.2
-      exact ⟨x.1 - clBase, by dsimp [clBase, rowBase] at hxlt hx2 ⊢; omega,
+      have hxlt : x.val < (Φ.numVars + 1) + Φ.numVars * W + Φ.clauses.length := by
+        dsimp only [W]; rw [← dhcN_def]; exact x.isLt
+      exact ⟨x.val - clBase, by dsimp [clBase, rowBase] at hxlt hx2 ⊢; omega,
         Fin.ext (by dsimp [clV, clBase, rowBase, W] at hx2 ⊢; omega)⟩
 
 private lemma clauseHasLit_iff_of_lt (Φ : ThreeSATInstance) {j : ℕ}
     (hj : j < Φ.clauses.length) (i : Fin Φ.numVars) (pol : Bool) :
-    clauseHasLit Φ j i.1 pol = true ↔
+    clauseHasLit Φ j i.val pol = true ↔
       ((Φ.clauses[j]'hj).1.1 = i ∧ (Φ.clauses[j]'hj).1.2 = pol) ∨
       ((Φ.clauses[j]'hj).2.1.1 = i ∧ (Φ.clauses[j]'hj).2.1.2 = pol) ∨
       ((Φ.clauses[j]'hj).2.2.1 = i ∧ (Φ.clauses[j]'hj).2.2.2 = pol) := by
@@ -261,8 +267,8 @@ private lemma clauseHasLit_iff_of_lt (Φ : ThreeSATInstance) {j : ℕ}
 private def chosenVar (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool) (j : ℕ) : ℕ :=
   if hj : j < Φ.clauses.length then
     let c := Φ.clauses[j]'hj
-    if τ c.1.1 == c.1.2 then c.1.1.1
-    else if τ c.2.1.1 == c.2.1.2 then c.2.1.1.1 else c.2.2.1.1
+    if τ c.1.1 == c.1.2 then c.1.1.val
+    else if τ c.2.1.1 == c.2.1.2 then c.2.1.1.val else c.2.2.1.val
   else 0
 
 private lemma chosenVar_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
@@ -272,23 +278,23 @@ private lemma chosenVar_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bo
   have hsat := ThreeSATClause.satisfies_iff.mp (hτ (Φ.clauses[j]'hj) (List.getElem_mem hj))
   let c := Φ.clauses[j]'hj
   by_cases h1 : τ c.1.1 = c.1.2
-  · have hc : chosenVar Φ τ j = c.1.1.1 := by simp [chosenVar, hj, c, h1]
-    have hi : chosenVar Φ τ j < Φ.numVars := hc ▸ c.1.1.2
+  · have hc : chosenVar Φ τ j = c.1.1.val := by simp [chosenVar, hj, c, h1]
+    have hi : chosenVar Φ τ j < Φ.numVars := hc ▸ c.1.1.isLt
     refine ⟨hi, ?_⟩
     have hfin : (⟨chosenVar Φ τ j, hi⟩ : Fin Φ.numVars) = c.1.1 := Fin.ext hc
     rw [hfin, hc]
     exact (clauseHasLit_iff_of_lt Φ hj c.1.1 (τ c.1.1)).mpr (Or.inl ⟨rfl, h1.symm⟩)
   · by_cases h2 : τ c.2.1.1 = c.2.1.2
-    · have hc : chosenVar Φ τ j = c.2.1.1.1 := by simp [chosenVar, hj, c, h1, h2]
-      have hi : chosenVar Φ τ j < Φ.numVars := hc ▸ c.2.1.1.2
+    · have hc : chosenVar Φ τ j = c.2.1.1.val := by simp [chosenVar, hj, c, h1, h2]
+      have hi : chosenVar Φ τ j < Φ.numVars := hc ▸ c.2.1.1.isLt
       refine ⟨hi, ?_⟩
       have hfin : (⟨chosenVar Φ τ j, hi⟩ : Fin Φ.numVars) = c.2.1.1 := Fin.ext hc
       rw [hfin, hc]
       exact (clauseHasLit_iff_of_lt Φ hj c.2.1.1 (τ c.2.1.1)).mpr (Or.inr (Or.inl ⟨rfl, h2.symm⟩))
     · have h3 : τ c.2.2.1 = c.2.2.2 := hsat.elim (fun h ↦ (h1 h).elim)
         fun h ↦ h.elim (fun h ↦ (h2 h).elim) id
-      have hc : chosenVar Φ τ j = c.2.2.1.1 := by simp [chosenVar, hj, c, h1, h2]
-      have hi : chosenVar Φ τ j < Φ.numVars := hc ▸ c.2.2.1.2
+      have hc : chosenVar Φ τ j = c.2.2.1.val := by simp [chosenVar, hj, c, h1, h2]
+      have hi : chosenVar Φ τ j < Φ.numVars := hc ▸ c.2.2.1.isLt
       refine ⟨hi, ?_⟩
       have hfin : (⟨chosenVar Φ τ j, hi⟩ : Fin Φ.numVars) = c.2.2.1 := Fin.ext hc
       rw [hfin, hc]
@@ -297,7 +303,7 @@ private lemma chosenVar_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bo
 /-! ### Section 3: Positive Adjacency Helpers and Completeness -/
 
 private lemma core_adj_iff (Φ : ThreeSATInstance) (x y : Fin (dhcN Φ)) :
-    (dhcDigraph Φ).Adj x y ↔ dhcEdge Φ x.1 y.1 = true := Iff.rfl
+    (dhcDigraph Φ).Adj x y ↔ dhcEdge Φ x.val y.val = true := Iff.rfl
 
 private lemma dhcEdge_true_iff (Φ : ThreeSATInstance) (x y : ℕ) :
     dhcEdge Φ x y = true ↔
@@ -370,7 +376,7 @@ private lemma adj_row_cl {Φ : ThreeSATInstance} {i j : ℕ} (hi : i < Φ.numVar
   rcases rowV_off_div_mod Φ hi hk with ⟨hdiv, hmod, hlo, hhi⟩
   rw [core_adj_iff, dhcEdge_true_iff]; right; right; right; right; left
   have hjy :
-      (clV Φ j hj).1 - ((Φ.numVars + 1) + Φ.numVars * (3 * Φ.clauses.length + 3)) = j := by
+      (clV Φ j hj).val - ((Φ.numVars + 1) + Φ.numVars * (3 * Φ.clauses.length + 3)) = j := by
     dsimp [clV]; omega
   refine ⟨by dsimp [clV]; omega, by dsimp [clV]; omega, hlo, hhi, ?_⟩
   cases pol <;> simp only [Bool.cond_false, Bool.cond_true] at hmod hdiv ⊢
@@ -385,7 +391,7 @@ private lemma adj_cl_row {Φ : ThreeSATInstance} {i j : ℕ} (hi : i < Φ.numVar
   rcases rowV_off_div_mod Φ hi hk with ⟨hdiv, hmod, hlo, hhi⟩
   rw [core_adj_iff, dhcEdge_true_iff]; right; right; right; right; right
   have hjx :
-      (clV Φ j hj).1 - ((Φ.numVars + 1) + Φ.numVars * (3 * Φ.clauses.length + 3)) = j := by
+      (clV Φ j hj).val - ((Φ.numVars + 1) + Φ.numVars * (3 * Φ.clauses.length + 3)) = j := by
     dsimp [clV]; omega
   refine ⟨by dsimp [clV]; omega, by dsimp [clV]; omega, hlo, hhi, ?_⟩
   cases pol <;> simp only [Bool.cond_false, Bool.cond_true] at hmod hdiv ⊢
@@ -404,34 +410,35 @@ private lemma isChain_append_of_adj {α : Type*} {r : α → α → Prop} {L₁ 
 
 private def fwdSlot (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (i : Fin Φ.numVars) (j : ℕ) (hj : j < Φ.clauses.length) : List (Fin (dhcN Φ)) :=
-  let s := rowV Φ i.1 (3 * j + 1) i.2; let u := rowV Φ i.1 (3 * j + 2) i.2
-  let v := rowV Φ i.1 (3 * j + 3) i.2
-  if chosenVar Φ τ j = i.1 then [s, u, clV Φ j hj, v] else [s, u, v]
+  let s := rowV Φ i.val (3 * j + 1) i.isLt; let u := rowV Φ i.val (3 * j + 2) i.isLt
+  let v := rowV Φ i.val (3 * j + 3) i.isLt
+  if chosenVar Φ τ j = i.val then [s, u, clV Φ j hj, v] else [s, u, v]
 
 private def fwdRowSeg (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (i : Fin Φ.numVars) : (k : ℕ) → k ≤ Φ.clauses.length → List (Fin (dhcN Φ))
-  | 0, _ => [rowV Φ i.1 0 i.2]
+  | 0, _ => [rowV Φ i.val 0 i.isLt]
   | k + 1, hk => fwdRowSeg Φ τ i k (by omega) ++ fwdSlot Φ τ i k (by omega)
 
 private def fwdRowPath (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (i : Fin Φ.numVars) : List (Fin (dhcN Φ)) :=
   fwdRowSeg Φ τ i Φ.clauses.length le_rfl ++
-    [rowV Φ i.1 (3 * Φ.clauses.length + 1) i.2, rowV Φ i.1 (3 * Φ.clauses.length + 2) i.2]
+    [rowV Φ i.val (3 * Φ.clauses.length + 1) i.isLt, rowV Φ i.val (3 * Φ.clauses.length + 2) i.isLt]
 
 private def revSlot (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (i : Fin Φ.numVars) (j : ℕ) (hj : j < Φ.clauses.length) : List (Fin (dhcN Φ)) :=
-  let s := rowV Φ i.1 (3 * j + 1) i.2; let u := rowV Φ i.1 (3 * j + 2) i.2
-  let v := rowV Φ i.1 (3 * j + 3) i.2
-  if chosenVar Φ τ j = i.1 then [v, clV Φ j hj, u, s] else [v, u, s]
+  let s := rowV Φ i.val (3 * j + 1) i.isLt; let u := rowV Φ i.val (3 * j + 2) i.isLt
+  let v := rowV Φ i.val (3 * j + 3) i.isLt
+  if chosenVar Φ τ j = i.val then [v, clV Φ j hj, u, s] else [v, u, s]
 
 private def revRowSeg (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (i : Fin Φ.numVars) : (k : ℕ) → k ≤ Φ.clauses.length → List (Fin (dhcN Φ))
-  | 0, _ => [rowV Φ i.1 0 i.2]
+  | 0, _ => [rowV Φ i.val 0 i.isLt]
   | k + 1, hk => revSlot Φ τ i k (by omega) ++ revRowSeg Φ τ i k (by omega)
 
 private def revRowPath (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (i : Fin Φ.numVars) : List (Fin (dhcN Φ)) :=
-  [rowV Φ i.1 (3 * Φ.clauses.length + 2) i.2, rowV Φ i.1 (3 * Φ.clauses.length + 1) i.2] ++
+  [rowV Φ i.val (3 * Φ.clauses.length + 2) i.isLt, rowV Φ i.val (3 * Φ.clauses.length +
+      1) i.isLt] ++
     revRowSeg Φ τ i Φ.clauses.length le_rfl
 
 private def rowPath (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
@@ -448,13 +455,13 @@ private lemma fwdRowSeg_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bo
     (hτ : ∀ c ∈ Φ.clauses, c.Satisfies τ) (i : Fin Φ.numVars) (ht : τ i = true) :
     ∀ (k : ℕ) (hk : k ≤ Φ.clauses.length),
       let P := fwdRowSeg Φ τ i k hk
-      P ≠ [] ∧ P.head? = some (rowV Φ i.1 0 i.2) ∧
-      P.getLast? = some (rowV Φ i.1 (3 * k) i.2 (by omega)) ∧
+      P ≠ [] ∧ P.head? = some (rowV Φ i.val 0 i.isLt) ∧
+      P.getLast? = some (rowV Φ i.val (3 * k) i.isLt (by omega)) ∧
       P.IsChain (dhcDigraph Φ).Adj ∧
       P.length = 1 + 3 * k +
-        ((List.range k).filter (fun j ↦ decide (chosenVar Φ τ j = i.1))).length ∧
-      (∀ t (ht' : t ≤ 3 * k), rowV Φ i.1 t i.2 (by omega) ∈ P) ∧
-      (∀ j (hj : j < k), chosenVar Φ τ j = i.1 → clV Φ j (by omega) ∈ P) := by
+        ((List.range k).filter (fun j ↦ decide (chosenVar Φ τ j = i.val))).length ∧
+      (∀ t (ht' : t ≤ 3 * k), rowV Φ i.val t i.isLt (by omega) ∈ P) ∧
+      (∀ j (hj : j < k), chosenVar Φ τ j = i.val → clV Φ j (by omega) ∈ P) := by
   intro k; induction k with
   | zero =>
     intro hk
@@ -466,31 +473,31 @@ private lemma fwdRowSeg_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bo
     intro hk; rcases ih (by omega) with ⟨hne, hhd, hlast, hch, hlen, hmemV, hmemC⟩
     have hjk : k < Φ.clauses.length := by omega
     have hsl_ne : fwdSlot Φ τ i k hjk ≠ [] := by dsimp [fwdSlot]; split_ifs <;> simp
-    have hsl_hd : (fwdSlot Φ τ i k hjk).head? = some (rowV Φ i.1 (3 * k + 1) i.2) := by
+    have hsl_hd : (fwdSlot Φ τ i k hjk).head? = some (rowV Φ i.val (3 * k + 1) i.isLt) := by
       dsimp [fwdSlot]; split_ifs <;> rfl
-    have hsl_last : (fwdSlot Φ τ i k hjk).getLast? = some (rowV Φ i.1 (3 * k + 3) i.2) := by
+    have hsl_last : (fwdSlot Φ τ i k hjk).getLast? = some (rowV Φ i.val (3 * k + 3) i.isLt) := by
       dsimp [fwdSlot]; split_ifs <;> rfl
     have hsl_ch : (fwdSlot Φ τ i k hjk).IsChain (dhcDigraph Φ).Adj := by
       dsimp [fwdSlot]; split_ifs with hc
       · obtain ⟨hi', hlit⟩ := chosenVar_spec Φ τ hτ hjk
         have hfin : (⟨chosenVar Φ τ k, hi'⟩ : Fin Φ.numVars) = i := Fin.ext hc
         rw [hfin, hc, ht] at hlit
-        exact List.isChain_cons_cons.mpr ⟨adj_row_succ i.2 (by omega),
-          List.isChain_cons_cons.mpr ⟨adj_row_cl i.2 hjk true hlit,
-            List.isChain_cons_cons.mpr ⟨adj_cl_row i.2 hjk true hlit,
+        exact List.isChain_cons_cons.mpr ⟨adj_row_succ i.isLt (by omega),
+          List.isChain_cons_cons.mpr ⟨adj_row_cl i.isLt hjk true hlit,
+            List.isChain_cons_cons.mpr ⟨adj_cl_row i.isLt hjk true hlit,
               List.isChain_singleton _⟩⟩⟩
-      · exact List.isChain_cons_cons.mpr ⟨adj_row_succ i.2 (by omega),
-          List.isChain_cons_cons.mpr ⟨adj_row_succ i.2 (by omega), List.isChain_singleton _⟩⟩
-    have hsl_len : (fwdSlot Φ τ i k hjk).length = 3 + if chosenVar Φ τ k = i.1 then 1 else 0 := by
+      · exact List.isChain_cons_cons.mpr ⟨adj_row_succ i.isLt (by omega),
+          List.isChain_cons_cons.mpr ⟨adj_row_succ i.isLt (by omega), List.isChain_singleton _⟩⟩
+    have hsl_len : (fwdSlot Φ τ i k hjk).length = 3 + if chosenVar Φ τ k = i.val then 1 else 0 := by
       dsimp [fwdSlot]; split_ifs <;> simp
     refine ⟨by simp [fwdRowSeg, hne], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [fwdRowSeg, List.head?_append_of_ne_nil _ hne, hhd]
     · rw [fwdRowSeg, List.getLast?_append_of_ne_nil _ hsl_ne, hsl_last]
       exact congrArg some (Fin.ext (by dsimp [rowV]; omega))
-    · exact isChain_append_of_adj hch hsl_ch hlast hsl_hd (adj_row_succ i.2 (by omega))
+    · exact isChain_append_of_adj hch hsl_ch hlast hsl_hd (adj_row_succ i.isLt (by omega))
     · rw [fwdRowSeg, List.length_append, hlen, hsl_len, List.range_succ, List.filter_append,
         List.length_append, List.filter_cons, List.filter_nil]
-      by_cases hc : chosenVar Φ τ k = i.1 <;> simp [hc] <;> omega
+      by_cases hc : chosenVar Φ τ k = i.val <;> simp [hc] <;> omega
     · intro t ht; rw [fwdRowSeg, List.mem_append]
       by_cases ht1 : t ≤ 3 * k
       · exact Or.inl (hmemV t ht1)
@@ -506,13 +513,13 @@ private lemma revRowSeg_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bo
     (hτ : ∀ c ∈ Φ.clauses, c.Satisfies τ) (i : Fin Φ.numVars) (hf : τ i = false) :
     ∀ (k : ℕ) (hk : k ≤ Φ.clauses.length),
       let P := revRowSeg Φ τ i k hk
-      P ≠ [] ∧ P.head? = some (rowV Φ i.1 (3 * k) i.2 (by omega)) ∧
-      P.getLast? = some (rowV Φ i.1 0 i.2) ∧
+      P ≠ [] ∧ P.head? = some (rowV Φ i.val (3 * k) i.isLt (by omega)) ∧
+      P.getLast? = some (rowV Φ i.val 0 i.isLt) ∧
       P.IsChain (dhcDigraph Φ).Adj ∧
       P.length = 1 + 3 * k +
-        ((List.range k).filter (fun j ↦ decide (chosenVar Φ τ j = i.1))).length ∧
-      (∀ t (ht' : t ≤ 3 * k), rowV Φ i.1 t i.2 (by omega) ∈ P) ∧
-      (∀ j (hj : j < k), chosenVar Φ τ j = i.1 → clV Φ j (by omega) ∈ P) := by
+        ((List.range k).filter (fun j ↦ decide (chosenVar Φ τ j = i.val))).length ∧
+      (∀ t (ht' : t ≤ 3 * k), rowV Φ i.val t i.isLt (by omega) ∈ P) ∧
+      (∀ j (hj : j < k), chosenVar Φ τ j = i.val → clV Φ j (by omega) ∈ P) := by
   intro k; induction k with
   | zero =>
     intro hk
@@ -524,32 +531,33 @@ private lemma revRowSeg_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bo
     intro hk; rcases ih (by omega) with ⟨hne, hhd, hlast, hch, hlen, hmemV, hmemC⟩
     have hjk : k < Φ.clauses.length := by omega
     have hsl_ne : revSlot Φ τ i k hjk ≠ [] := by dsimp [revSlot]; split_ifs <;> simp
-    have hsl_hd : (revSlot Φ τ i k hjk).head? = some (rowV Φ i.1 (3 * k + 3) i.2) := by
+    have hsl_hd : (revSlot Φ τ i k hjk).head? = some (rowV Φ i.val (3 * k + 3) i.isLt) := by
       dsimp [revSlot]; split_ifs <;> rfl
-    have hsl_last : (revSlot Φ τ i k hjk).getLast? = some (rowV Φ i.1 (3 * k + 1) i.2) := by
+    have hsl_last : (revSlot Φ τ i k hjk).getLast? = some (rowV Φ i.val (3 * k + 1) i.isLt) := by
       dsimp [revSlot]; split_ifs <;> rfl
     have hsl_ch : (revSlot Φ τ i k hjk).IsChain (dhcDigraph Φ).Adj := by
       dsimp [revSlot]; split_ifs with hc
       · obtain ⟨hi', hlit⟩ := chosenVar_spec Φ τ hτ hjk
         have hfin : (⟨chosenVar Φ τ k, hi'⟩ : Fin Φ.numVars) = i := Fin.ext hc
         rw [hfin, hc, hf] at hlit
-        exact List.isChain_cons_cons.mpr ⟨adj_row_cl i.2 hjk false hlit,
-          List.isChain_cons_cons.mpr ⟨adj_cl_row i.2 hjk false hlit,
-            List.isChain_cons_cons.mpr ⟨adj_row_pred i.2 (by omega) (by omega),
+        exact List.isChain_cons_cons.mpr ⟨adj_row_cl i.isLt hjk false hlit,
+          List.isChain_cons_cons.mpr ⟨adj_cl_row i.isLt hjk false hlit,
+            List.isChain_cons_cons.mpr ⟨adj_row_pred i.isLt (by omega) (by omega),
               List.isChain_singleton _⟩⟩⟩
-      · exact List.isChain_cons_cons.mpr ⟨adj_row_pred i.2 (by omega) (by omega),
-          List.isChain_cons_cons.mpr ⟨adj_row_pred i.2 (by omega) (by omega),
+      · exact List.isChain_cons_cons.mpr ⟨adj_row_pred i.isLt (by omega) (by omega),
+          List.isChain_cons_cons.mpr ⟨adj_row_pred i.isLt (by omega) (by omega),
             List.isChain_singleton _⟩⟩
-    have hsl_len : (revSlot Φ τ i k hjk).length = 3 + if chosenVar Φ τ k = i.1 then 1 else 0 := by
+    have hsl_len : (revSlot Φ τ i k hjk).length = 3 + if chosenVar Φ τ k = i.val then 1 else 0 := by
       dsimp [revSlot]; split_ifs <;> simp
     refine ⟨by simp [revRowSeg, hsl_ne], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [revRowSeg, List.head?_append_of_ne_nil _ hsl_ne, hsl_hd]
       exact congrArg some (Fin.ext (by dsimp [rowV]; omega))
     · simp [revRowSeg, List.getLast?_append_of_ne_nil _ hne, hlast]
-    · exact isChain_append_of_adj hsl_ch hch hsl_last hhd (adj_row_pred i.2 (by omega) (by omega))
+    · exact isChain_append_of_adj hsl_ch hch hsl_last hhd (adj_row_pred i.isLt (by omega)
+        (by omega))
     · rw [revRowSeg, List.length_append, hsl_len, hlen, List.range_succ, List.filter_append,
         List.length_append, List.filter_cons, List.filter_nil]
-      by_cases hc : chosenVar Φ τ k = i.1 <;> simp [hc] <;> omega
+      by_cases hc : chosenVar Φ τ k = i.val <;> simp [hc] <;> omega
     · intro t ht; rw [revRowSeg, List.mem_append]
       by_cases ht1 : t ≤ 3 * k
       · exact Or.inr (hmemV t ht1)
@@ -565,27 +573,27 @@ private lemma rowPath_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool
     (hτ : ∀ c ∈ Φ.clauses, c.Satisfies τ) (i : Fin Φ.numVars) :
     let P := rowPath Φ τ i
     P ≠ [] ∧
-    (∃ u, P.head? = some u ∧ (dhcDigraph Φ).Adj (hubV Φ i.1) u) ∧
-    (∃ v, P.getLast? = some v ∧ (dhcDigraph Φ).Adj v (hubV Φ (i.1 + 1))) ∧
+    (∃ u, P.head? = some u ∧ (dhcDigraph Φ).Adj (hubV Φ i.val) u) ∧
+    (∃ v, P.getLast? = some v ∧ (dhcDigraph Φ).Adj v (hubV Φ (i.val + 1))) ∧
     P.IsChain (dhcDigraph Φ).Adj ∧
     P.length = (3 * Φ.clauses.length + 3) +
-      ((List.range Φ.clauses.length).filter (fun j ↦ decide (chosenVar Φ τ j = i.1))).length ∧
-    (∀ k (hk : k < 3 * Φ.clauses.length + 3), rowV Φ i.1 k i.2 hk ∈ P) ∧
-    (∀ j (hj : j < Φ.clauses.length), chosenVar Φ τ j = i.1 → clV Φ j hj ∈ P) := by
+      ((List.range Φ.clauses.length).filter (fun j ↦ decide (chosenVar Φ τ j = i.val))).length ∧
+    (∀ k (hk : k < 3 * Φ.clauses.length + 3), rowV Φ i.val k i.isLt hk ∈ P) ∧
+    (∀ j (hj : j < Φ.clauses.length), chosenVar Φ τ j = i.val → clV Φ j hj ∈ P) := by
   cases ht : τ i
   · rcases revRowSeg_spec Φ τ hτ i ht Φ.clauses.length le_rfl with
       ⟨hne, hhd, hlast, hch, hlen, hmemV, hmemC⟩
-    let pref := [rowV Φ i.1 (3 * Φ.clauses.length + 2) i.2,
-      rowV Φ i.1 (3 * Φ.clauses.length + 1) i.2]
+    let pref := [rowV Φ i.val (3 * Φ.clauses.length + 2) i.isLt,
+      rowV Φ i.val (3 * Φ.clauses.length + 1) i.isLt]
     have hpch : pref.IsChain (dhcDigraph Φ).Adj :=
       List.isChain_cons_cons.mpr
-        ⟨adj_row_pred i.2 (by omega) (by omega), List.isChain_singleton _⟩
+        ⟨adj_row_pred i.isLt (by omega) (by omega), List.isChain_singleton _⟩
     have hP : rowPath Φ τ i = pref ++ revRowSeg Φ τ i Φ.clauses.length le_rfl := by
       simp [rowPath, ht, revRowPath, pref]
     rw [hP]
-    refine ⟨by simp [pref], ⟨_, rfl, adj_hub_rowR i.2⟩,
-      ⟨_, by simp [List.getLast?_append_of_ne_nil _ hne, hlast], adj_rowL_hub i.2⟩,
-      isChain_append_of_adj hpch hch rfl hhd (adj_row_pred i.2 (by omega) (by omega)),
+    refine ⟨by simp [pref], ⟨_, rfl, adj_hub_rowR i.isLt⟩,
+      ⟨_, by simp [List.getLast?_append_of_ne_nil _ hne, hlast], adj_rowL_hub i.isLt⟩,
+      isChain_append_of_adj hpch hch rfl hhd (adj_row_pred i.isLt (by omega) (by omega)),
       by simp [pref, hlen]; omega, fun k hk ↦ ?_, fun j hj hc ↦ ?_⟩
     · rw [List.mem_append]
       by_cases hk1 : k ≤ 3 * Φ.clauses.length
@@ -595,17 +603,17 @@ private lemma rowPath_spec (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool
     · exact List.mem_append_right _ (hmemC j hj hc)
   · rcases fwdRowSeg_spec Φ τ hτ i ht Φ.clauses.length le_rfl with
       ⟨hne, hhd, hlast, hch, hlen, hmemV, hmemC⟩
-    let tail := [rowV Φ i.1 (3 * Φ.clauses.length + 1) i.2,
-      rowV Φ i.1 (3 * Φ.clauses.length + 2) i.2]
+    let tail := [rowV Φ i.val (3 * Φ.clauses.length + 1) i.isLt,
+      rowV Φ i.val (3 * Φ.clauses.length + 2) i.isLt]
     have htch : tail.IsChain (dhcDigraph Φ).Adj :=
-      List.isChain_cons_cons.mpr ⟨adj_row_succ i.2 (by omega), List.isChain_singleton _⟩
+      List.isChain_cons_cons.mpr ⟨adj_row_succ i.isLt (by omega), List.isChain_singleton _⟩
     have hP : rowPath Φ τ i = fwdRowSeg Φ τ i Φ.clauses.length le_rfl ++ tail := by
       simp [rowPath, ht, fwdRowPath, tail]
     rw [hP]
     refine ⟨by simp [tail],
-      ⟨_, by simp [List.head?_append_of_ne_nil _ hne, hhd], adj_hub_rowL i.2⟩,
-      ⟨_, by simp [tail], adj_rowR_hub i.2⟩,
-      isChain_append_of_adj hch htch hlast rfl (adj_row_succ i.2 (by omega)),
+      ⟨_, by simp [List.head?_append_of_ne_nil _ hne, hhd], adj_hub_rowL i.isLt⟩,
+      ⟨_, by simp [tail], adj_rowR_hub i.isLt⟩,
+      isChain_append_of_adj hch htch hlast rfl (adj_row_succ i.isLt (by omega)),
       by simp [tail, hlen]; omega, fun k hk ↦ ?_, fun j hj hc ↦ ?_⟩
     · rw [List.mem_append]
       by_cases hk1 : k ≤ 3 * Φ.clauses.length
@@ -698,7 +706,7 @@ theorem threeSATToDirectedHamiltonian_mem_minThree_of_mem (Φ : ThreeSATInstance
   by_cases h0 : Φ.numVars = 0
   · have hnil : Φ.clauses = [] := by
       by_contra hne
-      exact absurd (Φ.clauses.head hne).1.1.2 (by omega)
+      exact absurd (Φ.clauses.head hne).1.1.isLt (by omega)
     simpa [threeSATToDirectedHamiltonian, h0, hnil] using directedTriangleFinDigraph_mem_minThree
   · have hn : 1 ≤ Φ.numVars := Nat.pos_of_ne_zero h0
     rw [threeSATToDirectedHamiltonian_eq_core hn, mem_directedHamiltonianMinThreeLanguage_iff]
@@ -727,7 +735,7 @@ theorem threeSATToDirectedHamiltonian_mem_minThree_of_mem (Φ : ThreeSATInstance
       · exact List.mem_append_left _ (hrow i k hi hk)
       · exact List.mem_append_left _ (hcl j hj (chosenVar_spec Φ τ hτ hj).1)
     have hC_nd : C.Nodup := by
-      let f : Fin (dhcN Φ) → Fin (dhcN Φ) := fun idx ↦ C[idx.1]'(by rw [hC_len]; exact idx.2)
+      let f : Fin (dhcN Φ) → Fin (dhcN Φ) := fun idx ↦ C[idx.val]'(by rw [hC_len]; exact idx.isLt)
       have hsurj : Function.Surjective f := fun x ↦ by
         obtain ⟨idx, hidx, rfl⟩ := List.getElem_of_mem (hC_mem x)
         exact ⟨⟨idx, by rwa [← hC_len]⟩, rfl⟩

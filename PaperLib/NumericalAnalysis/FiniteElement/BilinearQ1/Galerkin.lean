@@ -41,6 +41,12 @@ skew-symmetric divergence-free advection (`q1Advection2D`), SUPG streamline diff
   `Matrix.entryZeroNorm_q1SUPG2D_le`.
 * `Matrix.q1SUPG2D_twoByTwo_const_witness`, `Matrix.q1SUPG2D_twoByTwo_straining_witness`,
   `Matrix.q1VarStiffness2D_zero_not_posDef_two`, `Matrix.q1VarStiffness2D_h_zero_not_posDef_two`.
+
+## References
+
+* Sethupathy Subramanian, Udaya Kumar, *Stable Galerkin Finite Element Scheme for the Simulation
+  of Problems Involving Conductors Moving Rectilinearly in Magnetic Fields*, arXiv:1608.01185
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,20 +228,20 @@ private lemma node_ge {x₀ h : ℝ} (hh : 0 ≤ h) (n : ℕ) : x₀ ≤ gridNod
   simpa using gridNode1D_mono x₀ hh (Nat.zero_le n)
 
 private lemma box_mapsTo_closed {m : ℕ} {x₀ h : ℝ} (hh : 0 ≤ h) (k l : Fin (m + 1)) :
-    MapsTo (fun p : ℝ × ℝ ↦ pt2 p.1 p.2) (box x₀ h k.1 l.1) (q1ClosedSquare m x₀ h) :=
-  fun _ ⟨hp1, hp2⟩ ↦ ⟨⟨(node_ge hh k.1).trans hp1.1,
+    MapsTo (fun p : ℝ × ℝ ↦ pt2 p.1 p.2) (box x₀ h k.val l.val) (q1ClosedSquare m x₀ h) :=
+  fun _ ⟨hp1, hp2⟩ ↦ ⟨⟨(node_ge hh k.val).trans hp1.1,
     hp1.2.trans (gridNode1D_mono x₀ hh (Nat.succ_le_of_lt k.isLt))⟩,
-   ⟨(node_ge hh l.1).trans hp2.1,
+   ⟨(node_ge hh l.val).trans hp2.1,
     hp2.2.trans (gridNode1D_mono x₀ hh (Nat.succ_le_of_lt l.isLt))⟩⟩
 
 private lemma interior_mem_open {m : ℕ} {x₀ h : ℝ} (hh : 0 < h)
     (k l : Fin (m + 1)) {x y : ℝ}
-    (hx : x ∈ Ioo (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1)))
-    (hy : y ∈ Ioo (gridNode1D x₀ h l.1) (gridNode1D x₀ h (l.1 + 1))) :
+    (hx : x ∈ Ioo (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1)))
+    (hy : y ∈ Ioo (gridNode1D x₀ h l.val) (gridNode1D x₀ h (l.val + 1))) :
     pt2 x y ∈ q1OpenSquare m x₀ h :=
-  ⟨⟨(node_ge hh.le k.1).trans_lt hx.1,
+  ⟨⟨(node_ge hh.le k.val).trans_lt hx.1,
     hx.2.trans_le (gridNode1D_mono x₀ hh.le (Nat.succ_le_of_lt k.isLt))⟩,
-   ⟨(node_ge hh.le l.1).trans_lt hy.1,
+   ⟨(node_ge hh.le l.val).trans_lt hy.1,
     hy.2.trans_le (gridNode1D_mono x₀ hh.le (Nat.succ_le_of_lt l.isLt))⟩⟩
 
 private lemma closed_nonneg_of_open_pos {m : ℕ} {x₀ h : ℝ} (hh : 0 < h) {a : E2 → ℝ}
@@ -260,61 +266,61 @@ variable {m : ℕ}
 
 /-- Global piecewise-linear 1D nodal hat function `φ_i(x) = max(0, 1 - |x - x_{i+1}| / h)`. -/
 noncomputable def hatFun1D (x₀ h : ℝ) (i : Fin m) (x : ℝ) : ℝ :=
-  max 0 (1 - |x - gridNode1D x₀ h (i.1 + 1)| / h)
+  max 0 (1 - |x - gridNode1D x₀ h (i.val + 1)| / h)
 theorem hatFun1D_def (x₀ h : ℝ) (i : Fin m) (x : ℝ) :
-    hatFun1D x₀ h i x = max 0 (1 - |x - gridNode1D x₀ h (i.1 + 1)| / h) := by rfl
+    hatFun1D x₀ h i x = max 0 (1 - |x - gridNode1D x₀ h (i.val + 1)| / h) := by rfl
 theorem continuous_hatFun1D (x₀ h : ℝ) (i : Fin m) : Continuous (hatFun1D x₀ h i) := by
   unfold hatFun1D; fun_prop
 
 /-- Kronecker-delta nodal property of `Matrix.hatFun1D` at interior grid nodes when `0 < h`. -/
 theorem hatFun1D_gridNode {x₀ h : ℝ} (hh : 0 < h) (i j : Fin m) :
-    hatFun1D x₀ h i (gridNode1D x₀ h (j.1 + 1)) = if i = j then 1 else 0 := by
+    hatFun1D x₀ h i (gridNode1D x₀ h (j.val + 1)) = if i = j then 1 else 0 := by
   rw [hatFun1D_def]; by_cases hij : i = j
   · subst hij; simp
   · simp only [hij, ite_false, max_eq_left_iff, sub_nonpos, le_div_iff₀ hh, one_mul]
-    rw [show gridNode1D x₀ h (j.1 + 1) - gridNode1D x₀ h (i.1 + 1) =
-          ((j.1 : ℝ) - (i.1 : ℝ)) * h by
+    rw [show gridNode1D x₀ h (j.val + 1) - gridNode1D x₀ h (i.val + 1) =
+          ((j.val : ℝ) - (i.val : ℝ)) * h by
         simp only [gridNode1D_def, Nat.cast_add, Nat.cast_one]; ring,
       abs_mul, abs_of_pos hh]
-    have h1 : (1 : ℝ) ≤ |(j.1 : ℝ) - (i.1 : ℝ)| := by
+    have h1 : (1 : ℝ) ≤ |(j.val : ℝ) - (i.val : ℝ)| := by
       rcases lt_or_gt_of_ne (fun e ↦ hij (Fin.ext e)) with hlt | hlt
-      · have : (i.1 : ℝ) + 1 ≤ j.1 := by exact_mod_cast hlt
+      · have : (i.val : ℝ) + 1 ≤ j.val := by exact_mod_cast hlt
         rw [abs_of_pos (by linarith)]; linarith
-      · have : (j.1 : ℝ) + 1 ≤ i.1 := by exact_mod_cast hlt
+      · have : (j.val : ℝ) + 1 ≤ i.val := by exact_mod_cast hlt
         rw [abs_of_neg (by linarith)]; linarith
     nlinarith
 
 /-- Smooth affine cell-local hat function on cell `k` (`[x_k, x_{k+1}]`). -/
 noncomputable def cellHat1D (k : Fin (m + 1)) (i : Fin m) (x₀ h x : ℝ) : ℝ :=
-  if i.1 = k.1 then (x - gridNode1D x₀ h k.1) / h
-  else if i.1 + 1 = k.1 then (gridNode1D x₀ h (k.1 + 1) - x) / h else 0
+  if i.val = k.val then (x - gridNode1D x₀ h k.val) / h
+  else if i.val + 1 = k.val then (gridNode1D x₀ h (k.val + 1) - x) / h else 0
 theorem cellHat1D_def (k : Fin (m + 1)) (i : Fin m) (x₀ h x : ℝ) :
-    cellHat1D k i x₀ h x = if i.1 = k.1 then (x - gridNode1D x₀ h k.1) / h
-      else if i.1 + 1 = k.1 then (gridNode1D x₀ h (k.1 + 1) - x) / h else 0 := by rfl
+    cellHat1D k i x₀ h x = if i.val = k.val then (x - gridNode1D x₀ h k.val) / h
+      else if i.val + 1 = k.val then (gridNode1D x₀ h (k.val + 1) - x) / h else 0 := by rfl
 
 /-- Constant cell-local derivative of `Matrix.cellHat1D k i x₀ h`. -/
 noncomputable def cellHatDeriv1D (k : Fin (m + 1)) (i : Fin m) (h : ℝ) : ℝ :=
-  if i.1 = k.1 then h⁻¹ else if i.1 + 1 = k.1 then -h⁻¹ else 0
+  if i.val = k.val then h⁻¹ else if i.val + 1 = k.val then -h⁻¹ else 0
 theorem cellHatDeriv1D_def (k : Fin (m + 1)) (i : Fin m) (h : ℝ) :
     cellHatDeriv1D k i h =
-      if i.1 = k.1 then h⁻¹ else if i.1 + 1 = k.1 then -h⁻¹ else 0 := by rfl
+      if i.val = k.val then h⁻¹ else if i.val + 1 = k.val then -h⁻¹ else 0 := by rfl
 theorem cellHat1D_support {k : Fin (m + 1)} {i : Fin m} {x₀ h x : ℝ}
-    (hne : cellHat1D k i x₀ h x ≠ 0) : i.1 = k.1 ∨ i.1 + 1 = k.1 := by
+    (hne : cellHat1D k i x₀ h x ≠ 0) : i.val = k.val ∨ i.val + 1 = k.val := by
   by_contra hc; push Not at hc; exact hne (by simp [cellHat1D_def, hc.1, hc.2])
 theorem cellHatDeriv1D_support {k : Fin (m + 1)} {i : Fin m} {h : ℝ}
-    (hne : cellHatDeriv1D k i h ≠ 0) : i.1 = k.1 ∨ i.1 + 1 = k.1 := by
+    (hne : cellHatDeriv1D k i h ≠ 0) : i.val = k.val ∨ i.val + 1 = k.val := by
   by_contra hc; push Not at hc; exact hne (by simp [cellHatDeriv1D_def, hc.1, hc.2])
 
 /-- Exact global derivative of `Matrix.cellHat1D` at every `x : ℝ` (including `h = 0`). -/
 theorem hasDerivAt_cellHat1D (k : Fin (m + 1)) (i : Fin m) (x₀ h x : ℝ) :
     HasDerivAt (cellHat1D k i x₀ h) (cellHatDeriv1D k i h) x := by
   have heq : cellHat1D k i x₀ h =
-      if i.1 = k.1 then fun t ↦ (t - gridNode1D x₀ h k.1) * h⁻¹
-      else if i.1 + 1 = k.1 then fun t ↦ (gridNode1D x₀ h (k.1 + 1) - t) * h⁻¹
+      if i.val = k.val then fun t ↦ (t - gridNode1D x₀ h k.val) * h⁻¹
+      else if i.val + 1 = k.val then fun t ↦ (gridNode1D x₀ h (k.val + 1) - t) * h⁻¹
       else fun _ ↦ 0 := by ext t; simp only [cellHat1D_def, div_eq_mul_inv]; split_ifs <;> rfl
   rw [heq, cellHatDeriv1D_def]; split_ifs
-  · simpa using ((hasDerivAt_id x).sub_const (gridNode1D x₀ h k.1)).mul_const h⁻¹
-  · simpa using ((hasDerivAt_id x).const_sub (gridNode1D x₀ h (k.1 + 1))).mul_const h⁻¹
+  · simpa using ((hasDerivAt_id x).sub_const (gridNode1D x₀ h k.val)).mul_const h⁻¹
+  · simpa using ((hasDerivAt_id x).const_sub (gridNode1D x₀ h (k.val + 1))).mul_const h⁻¹
   · exact hasDerivAt_const x 0
 theorem continuous_cellHat1D (k : Fin (m + 1)) (i : Fin m) (x₀ h : ℝ) :
     Continuous (cellHat1D k i x₀ h) :=
@@ -322,45 +328,45 @@ theorem continuous_cellHat1D (k : Fin (m + 1)) (i : Fin m) (x₀ h : ℝ) :
 
 /-- On every closed cell `[x_k, x_{k+1}]` with `0 < h`, `hatFun1D` coincides with `cellHat1D`. -/
 theorem hatFun1D_eq_cellHat1D {x₀ h : ℝ} (hh : 0 < h) (k : Fin (m + 1)) (i : Fin m)
-    {x : ℝ} (hx : x ∈ Icc (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1))) :
+    {x : ℝ} (hx : x ∈ Icc (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1))) :
     hatFun1D x₀ h i x = cellHat1D k i x₀ h x := by
-  rw [hatFun1D_def, cellHat1D_def]; by_cases h1 : i.1 = k.1
+  rw [hatFun1D_def, cellHat1D_def]; by_cases h1 : i.val = k.val
   · simp only [h1, ite_true]; rw [abs_of_nonpos (sub_nonpos.mpr hx.2), neg_sub]
-    rw [show 1 - (gridNode1D x₀ h (k.1 + 1) - x) / h = (x - gridNode1D x₀ h k.1) / h by
+    rw [show 1 - (gridNode1D x₀ h (k.val + 1) - x) / h = (x - gridNode1D x₀ h k.val) / h by
       rw [gridNode1D_succ]; field_simp [hh.ne']; ring]
     exact max_eq_right (div_nonneg (sub_nonneg.mpr hx.1) hh.le)
-  · by_cases h2 : i.1 + 1 = k.1
+  · by_cases h2 : i.val + 1 = k.val
     · simp only [h1, h2, ite_false, ite_true]; rw [abs_of_nonneg (sub_nonneg.mpr hx.1)]
-      rw [show 1 - (x - gridNode1D x₀ h k.1) / h = (gridNode1D x₀ h (k.1 + 1) - x) / h by
+      rw [show 1 - (x - gridNode1D x₀ h k.val) / h = (gridNode1D x₀ h (k.val + 1) - x) / h by
         rw [gridNode1D_succ]; field_simp [hh.ne']; ring]
       exact max_eq_right (div_nonneg (sub_nonneg.mpr hx.2) hh.le)
     · simp only [h1, h2, ite_false, max_eq_left_iff, sub_nonpos, le_div_iff₀ hh, one_mul]
       rcases lt_or_gt_of_ne h1 with hlt | hgt
-      · have : gridNode1D x₀ h (i.1 + 1) + h ≤ x := by
+      · have : gridNode1D x₀ h (i.val + 1) + h ≤ x := by
           rw [← gridNode1D_succ]
-          exact (gridNode1D_mono x₀ hh.le (by omega : i.1 + 2 ≤ k.1)).trans hx.1
+          exact (gridNode1D_mono x₀ hh.le (by omega : i.val + 2 ≤ k.val)).trans hx.1
         rw [abs_of_nonneg (by linarith)]; linarith
-      · have hle := gridNode1D_mono x₀ hh.le (by omega : k.1 + 1 ≤ i.1)
-        have := gridNode1D_succ x₀ h i.1; rw [abs_of_nonpos (by linarith [hx.2])]; linarith [hx.2]
+      · have hle := gridNode1D_mono x₀ hh.le (by omega : k.val + 1 ≤ i.val)
+        have := gridNode1D_succ x₀ h i.val; rw [abs_of_nonpos (by linarith [hx.2])]; linarith [hx.2]
 
-private def nodeInd (n : ℕ) (i : Fin m) : ℝ := if i.1 + 1 = n then 1 else 0
+private def nodeInd (n : ℕ) (i : Fin m) : ℝ := if i.val + 1 = n then 1 else 0
 
 /-- Nodal value of `cellHat1D` at the left endpoint `x_k` when `h ≠ 0`. -/
 theorem cellHat1D_left (k : Fin (m + 1)) (i : Fin m) {x₀ h : ℝ} (hh : h ≠ 0) :
-    cellHat1D k i x₀ h (gridNode1D x₀ h k.1) = if i.1 + 1 = k.1 then 1 else 0 := by
-  rw [cellHat1D_def]; by_cases h1 : i.1 = k.1
+    cellHat1D k i x₀ h (gridNode1D x₀ h k.val) = if i.val + 1 = k.val then 1 else 0 := by
+  rw [cellHat1D_def]; by_cases h1 : i.val = k.val
   · simp [h1]
-  · by_cases h2 : i.1 + 1 = k.1 <;> simp [h1, h2, div_self hh]
+  · by_cases h2 : i.val + 1 = k.val <;> simp [h1, h2, div_self hh]
 
 /-- Nodal value of `cellHat1D` at the right endpoint `x_{k+1}` when `h ≠ 0`. -/
 theorem cellHat1D_right (k : Fin (m + 1)) (i : Fin m) {x₀ h : ℝ} (hh : h ≠ 0) :
-    cellHat1D k i x₀ h (gridNode1D x₀ h (k.1 + 1)) = if i.1 = k.1 then 1 else 0 := by
-  rw [cellHat1D_def]; by_cases h1 : i.1 = k.1
+    cellHat1D k i x₀ h (gridNode1D x₀ h (k.val + 1)) = if i.val = k.val then 1 else 0 := by
+  rw [cellHat1D_def]; by_cases h1 : i.val = k.val
   · simp [h1, div_self hh]
-  · by_cases h2 : i.1 + 1 = k.1 <;> simp [h1, h2]
+  · by_cases h2 : i.val + 1 = k.val <;> simp [h1, h2]
 
 private lemma cellHat1D_right_nodeInd (k : Fin (m + 1)) (i : Fin m) {x₀ h : ℝ} (hh : h ≠ 0) :
-    cellHat1D k i x₀ h (gridNode1D x₀ h (k.1 + 1)) = nodeInd (k.1 + 1) i := by
+    cellHat1D k i x₀ h (gridNode1D x₀ h (k.val + 1)) = nodeInd (k.val + 1) i := by
   rw [cellHat1D_right k i hh, nodeInd]; congr 1
   exact propext ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩
 
@@ -372,23 +378,23 @@ private lemma cellHat1D_right_nodeInd (k : Fin (m + 1)) (i : Fin m) {x₀ h : �
 
 /-- Continuity matching of `cellHat1D` across every interior node `x_{k+1}` when `h ≠ 0`. -/
 theorem cellHat1D_match_edge (k : Fin m) (i : Fin m) {x₀ h : ℝ} (hh : h ≠ 0) :
-    cellHat1D k.castSucc i x₀ h (gridNode1D x₀ h (k.1 + 1)) =
-      cellHat1D k.succ i x₀ h (gridNode1D x₀ h (k.1 + 1)) := by
+    cellHat1D k.castSucc i x₀ h (gridNode1D x₀ h (k.val + 1)) =
+      cellHat1D k.succ i x₀ h (gridNode1D x₀ h (k.val + 1)) := by
   have hL := cellHat1D_right_nodeInd k.castSucc i (x₀ := x₀) hh
-  have hR : cellHat1D k.succ i x₀ h (gridNode1D x₀ h k.succ.1) = nodeInd k.succ.1 i :=
+  have hR : cellHat1D k.succ i x₀ h (gridNode1D x₀ h k.succ.val) = nodeInd k.succ.val i :=
     cellHat1D_left k.succ i hh
   simpa only [Fin.val_castSucc, Fin.val_succ] using hL.trans hR.symm
 
 private lemma sum_cell_pair (i j : Fin m) {c d : ℝ} (f : Fin (m + 1) → ℝ)
-    (heq : ∀ k : Fin (m + 1), i.1 = k.1 → j.1 = k.1 → f k = c)
-    (heq' : ∀ k : Fin (m + 1), i.1 + 1 = k.1 → j.1 + 1 = k.1 → f k = c)
-    (hlr : ∀ k : Fin (m + 1), i.1 = k.1 → j.1 + 1 = k.1 → f k = d)
-    (hrl : ∀ k : Fin (m + 1), i.1 + 1 = k.1 → j.1 = k.1 → f k = d)
+    (heq : ∀ k : Fin (m + 1), i.val = k.val → j.val = k.val → f k = c)
+    (heq' : ∀ k : Fin (m + 1), i.val + 1 = k.val → j.val + 1 = k.val → f k = c)
+    (hlr : ∀ k : Fin (m + 1), i.val = k.val → j.val + 1 = k.val → f k = d)
+    (hrl : ∀ k : Fin (m + 1), i.val + 1 = k.val → j.val = k.val → f k = d)
     (hz : ∀ k : Fin (m + 1),
-      ¬ ((i.1 = k.1 ∨ i.1 + 1 = k.1) ∧ (j.1 = k.1 ∨ j.1 + 1 = k.1)) → f k = 0) :
+      ¬ ((i.val = k.val ∨ i.val + 1 = k.val) ∧ (j.val = k.val ∨ j.val + 1 = k.val)) → f k = 0) :
     ∑ k : Fin (m + 1), f k =
-      if i.1 = j.1 then 2 * c else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then d else 0 := by
-  by_cases hij : i.1 = j.1
+      if i.val = j.val then 2 * c else if i.val + 1 = j.val ∨ j.val + 1 = i.val then d else 0 := by
+  by_cases hij : i.val = j.val
   · have hi : i.castSucc ≠ i.succ := fun e ↦ by have := congrArg Fin.val e; simp at this
     simp only [hij, ite_true]
     rw [← Finset.sum_subset (Finset.subset_univ ({i.castSucc, i.succ} : Finset _))]
@@ -396,12 +402,12 @@ private lemma sum_cell_pair (i j : Fin m) {c d : ℝ} (f : Fin (m + 1) → ℝ)
     · intro k _ hk; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
       exact hz k fun hc ↦ hc.1.elim (fun h1 ↦ hk.1 (Fin.ext (by simpa using h1.symm)))
         (fun h1 ↦ hk.2 (Fin.ext (by simpa using h1.symm)))
-  · simp only [hij, ite_false]; by_cases h1 : i.1 + 1 = j.1
+  · simp only [hij, ite_false]; by_cases h1 : i.val + 1 = j.val
     · simp only [Or.inl h1, ite_true]
       exact (Finset.sum_eq_single_of_mem j.castSucc (Finset.mem_univ _) fun k _ hk ↦
         hz k fun _ ↦ hk (Fin.ext (by simp only [Fin.val_castSucc]; omega))).trans
         (hrl j.castSucc h1 rfl)
-    · by_cases h2 : j.1 + 1 = i.1
+    · by_cases h2 : j.val + 1 = i.val
       · simp only [Or.inr h2, ite_true]
         exact (Finset.sum_eq_single_of_mem i.castSucc (Finset.mem_univ _) fun k _ hk ↦
           hz k fun _ ↦ hk (Fin.ext (by simp only [Fin.val_castSucc]; omega))).trans
@@ -411,7 +417,7 @@ private lemma sum_cell_pair (i j : Fin m) {c d : ℝ} (f : Fin (m + 1) → ℝ)
 
 /-- Exact 1D `P_1` mass assembly: summing cell-local hat integrals equals `p1Mass1D m h i j`. -/
 theorem sum_integral_cellHat1D_mul (m : ℕ) (x₀ h : ℝ) (i j : Fin m) :
-    ∑ k : Fin (m + 1), ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
+    ∑ k : Fin (m + 1), ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
       cellHat1D k i x₀ h x * cellHat1D k j x₀ h x = p1Mass1D m h i j := by
   by_cases hh : h = 0
   · subst hh; simp [gridNode1D_succ, p1Mass1D_apply]
@@ -443,16 +449,16 @@ theorem sum_integral_cellHat1D_mul (m : ℕ) (x₀ h : ℝ) (i j : Fin m) :
     (fun k hi hj ↦ by
       simp only [cellHat1D_def, hi, hj, ite_true, gridNode1D_succ]; exact i_asc _)
     (fun k hi hj ↦ by
-      have h1 : i.1 ≠ k.1 := by omega
-      have h2 : j.1 ≠ k.1 := by omega
+      have h1 : i.val ≠ k.val := by omega
+      have h2 : j.val ≠ k.val := by omega
       simp only [cellHat1D_def, h1, h2, hi, hj, ite_false, ite_true, gridNode1D_succ]
       exact i_desc _)
     (fun k hi hj ↦ by
-      have h2 : j.1 ≠ k.1 := by omega
+      have h2 : j.val ≠ k.val := by omega
       simp only [cellHat1D_def, hi, h2, hj, ite_false, ite_true, gridNode1D_succ]
       exact i_cross _)
     (fun k hi hj ↦ by
-      have h1 : i.1 ≠ k.1 := by omega
+      have h1 : i.val ≠ k.val := by omega
       simp only [cellHat1D_def, h1, hi, hj, ite_false, ite_true, gridNode1D_succ]
       simpa only [mul_comm] using i_cross _)
     (fun k hc ↦ by
@@ -466,7 +472,7 @@ theorem sum_integral_cellHat1D_mul (m : ℕ) (x₀ h : ℝ) (i j : Fin m) :
 /-- Exact 1D `P_1` stiffness assembly: summing cell-local derivative integrals equals
 `p1Stiffness1D m h i j`. -/
 theorem sum_integral_cellHatDeriv1D_mul (m : ℕ) (x₀ h : ℝ) (i j : Fin m) :
-    ∑ k : Fin (m + 1), ∫ _x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
+    ∑ k : Fin (m + 1), ∫ _x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
       cellHatDeriv1D k i h * cellHatDeriv1D k j h = p1Stiffness1D m h i j := by
   by_cases hh : h = 0
   · subst hh; simp [gridNode1D_succ, p1Stiffness1D_apply]
@@ -474,14 +480,14 @@ theorem sum_integral_cellHatDeriv1D_mul (m : ℕ) (x₀ h : ℝ) (i j : Fin m) :
   rw [sum_cell_pair i j (c := h⁻¹) (d := -h⁻¹) _
     (fun k hi hj ↦ by simp only [cellHatDeriv1D_def, hi, hj, ite_true]; field_simp [hh])
     (fun k hi hj ↦ by
-      have h1 : i.1 ≠ k.1 := by omega
-      have h2 : j.1 ≠ k.1 := by omega
+      have h1 : i.val ≠ k.val := by omega
+      have h2 : j.val ≠ k.val := by omega
       simp only [cellHatDeriv1D_def, h1, h2, hi, hj, ite_false, ite_true]; field_simp [hh])
     (fun k hi hj ↦ by
-      have h2 : j.1 ≠ k.1 := by omega
+      have h2 : j.val ≠ k.val := by omega
       simp only [cellHatDeriv1D_def, hi, h2, hj, ite_false, ite_true]; field_simp [hh])
     (fun k hi hj ↦ by
-      have h1 : i.1 ≠ k.1 := by omega
+      have h1 : i.val ≠ k.val := by omega
       simp only [cellHatDeriv1D_def, h1, hi, hj, ite_false, ite_true]; field_simp [hh])
     (fun k hc ↦ by
       by_contra hnz; have h' := right_ne_zero_of_mul hnz
@@ -551,22 +557,22 @@ theorem continuous_q1CellDy (k l : Fin (m + 1)) (p : Fin m × Fin m) (x₀ h : �
 /-- Continuity matching of `Matrix.q1CellVal` across every interior vertical cell edge. -/
 theorem q1CellVal_match_vertical_edge (k : Fin m) (l : Fin (m + 1)) (p : Fin m × Fin m)
     {x₀ h : ℝ} (hh : h ≠ 0) (y : ℝ) :
-    q1CellVal k.castSucc l p x₀ h (gridNode1D x₀ h (k.1 + 1)) y =
-      q1CellVal k.succ l p x₀ h (gridNode1D x₀ h (k.1 + 1)) y := by
+    q1CellVal k.castSucc l p x₀ h (gridNode1D x₀ h (k.val + 1)) y =
+      q1CellVal k.succ l p x₀ h (gridNode1D x₀ h (k.val + 1)) y := by
   simp only [q1CellVal_def, cellHat1D_match_edge k p.1 hh]
 
 /-- Continuity matching of `Matrix.q1CellVal` across every interior horizontal cell edge. -/
 theorem q1CellVal_match_horizontal_edge (k : Fin (m + 1)) (l : Fin m) (p : Fin m × Fin m)
     {x₀ h : ℝ} (hh : h ≠ 0) (x : ℝ) :
-    q1CellVal k l.castSucc p x₀ h x (gridNode1D x₀ h (l.1 + 1)) =
-      q1CellVal k l.succ p x₀ h x (gridNode1D x₀ h (l.1 + 1)) := by
+    q1CellVal k l.castSucc p x₀ h x (gridNode1D x₀ h (l.val + 1)) =
+      q1CellVal k l.succ p x₀ h x (gridNode1D x₀ h (l.val + 1)) := by
   simp only [q1CellVal_def, cellHat1D_match_edge l p.2 hh]
 
 private abbrev ninePointAdj (p q : Fin m × Fin m) : Prop :=
-  (p.1.1 = q.1.1 ∨ p.1.1 + 1 = q.1.1 ∨ q.1.1 + 1 = p.1.1) ∧
-  (p.2.1 = q.2.1 ∨ p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1)
+  (p.1.val = q.1.val ∨ p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val) ∧
+  (p.2.val = q.2.val ∨ p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)
 private abbrev cellSupp (k l : Fin (m + 1)) (p : Fin m × Fin m) : Prop :=
-  (p.1.1 = k.1 ∨ p.1.1 + 1 = k.1) ∧ (p.2.1 = l.1 ∨ p.2.1 + 1 = l.1)
+  (p.1.val = k.val ∨ p.1.val + 1 = k.val) ∧ (p.2.val = l.val ∨ p.2.val + 1 = l.val)
 private lemma q1CellVal_supp {k l : Fin (m + 1)} {p : Fin m × Fin m} {x₀ h x y : ℝ}
     (hne : q1CellVal k l p x₀ h x y ≠ 0) : cellSupp k l p :=
   ⟨cellHat1D_support (left_ne_zero_of_mul hne), cellHat1D_support (right_ne_zero_of_mul hne)⟩
@@ -588,7 +594,7 @@ private lemma linGrad_supp {k l : Fin (m + 1)} {p : Fin m × Fin m}
 
 private lemma ninePoint_of_cellSum {x₀ h : ℝ}
     {K : Fin (m + 1) → Fin (m + 1) → ℝ → ℝ → ℝ}
-    {p q : Fin m × Fin m} (hS : ∑ k, ∑ l, cInt x₀ h k.1 l.1 (K k l) ≠ 0)
+    {p q : Fin m × Fin m} (hS : ∑ k, ∑ l, cInt x₀ h k.val l.val (K k l) ≠ 0)
     (hK : ∀ k l x y, K k l x y ≠ 0 → cellSupp k l p ∧ cellSupp k l q) :
     ninePointAdj p q := by
   obtain ⟨k, _, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero hS
@@ -619,28 +625,28 @@ private lemma entryZeroNorm_le_ninePoint {A : Matrix (Fin m × Fin m) (Fin m × 
 private lemma dotProduct_mulVec_cellSum {x₀ h : ℝ} (hh : 0 ≤ h)
     (K : Fin (m + 1) → Fin (m + 1) →
       (Fin m × Fin m) → (Fin m × Fin m) → ℝ → ℝ → ℝ)
-    (hK : ∀ k l p q, ContinuousOn (fun z : ℝ × ℝ ↦ K k l p q z.1 z.2) (box x₀ h k.1 l.1))
+    (hK : ∀ k l p q, ContinuousOn (fun z : ℝ × ℝ ↦ K k l p q z.1 z.2) (box x₀ h k.val l.val))
     (v : Fin m × Fin m → ℝ) :
-    v ⬝ᵥ (Matrix.of (fun p q ↦ ∑ k, ∑ l, cInt x₀ h k.1 l.1 (K k l p q)) *ᵥ v) =
-      ∑ k : Fin (m + 1), ∑ l : Fin (m + 1), cInt x₀ h k.1 l.1 fun x y ↦
+    v ⬝ᵥ (Matrix.of (fun p q ↦ ∑ k, ∑ l, cInt x₀ h k.val l.val (K k l p q)) *ᵥ v) =
+      ∑ k : Fin (m + 1), ∑ l : Fin (m + 1), cInt x₀ h k.val l.val fun x y ↦
         ∑ p, ∑ q, v p * (v q * K k l p q x y) := by
   simp only [dotProduct, mulVec, of_apply, Finset.sum_mul, Finset.mul_sum]
   have hcell : ∀ k l : Fin (m + 1),
-      (∑ p, ∑ q, v p * (v q * cInt x₀ h k.1 l.1 (K k l p q))) =
-        cInt x₀ h k.1 l.1 fun x y ↦ ∑ p, ∑ q, v p * (v q * K k l p q x y) := fun k l ↦ by
-    have hk : gridNode1D x₀ h k.1 ≤ gridNode1D x₀ h (k.1 + 1) :=
-      gridNode1D_mono x₀ hh (Nat.le_succ k.1)
-    have hl : gridNode1D x₀ h l.1 ≤ gridNode1D x₀ h (l.1 + 1) :=
-      gridNode1D_mono x₀ hh (Nat.le_succ l.1)
+      (∑ p, ∑ q, v p * (v q * cInt x₀ h k.val l.val (K k l p q))) =
+        cInt x₀ h k.val l.val fun x y ↦ ∑ p, ∑ q, v p * (v q * K k l p q x y) := fun k l ↦ by
+    have hk : gridNode1D x₀ h k.val ≤ gridNode1D x₀ h (k.val + 1) :=
+      gridNode1D_mono x₀ hh (Nat.le_succ k.val)
+    have hl : gridNode1D x₀ h l.val ≤ gridNode1D x₀ h (l.val + 1) :=
+      gridNode1D_mono x₀ hh (Nat.le_succ l.val)
     have hc : ∀ p q, ContinuousOn (fun z : ℝ × ℝ ↦ v p * (v q * K k l p q z.1 z.2))
-        (box x₀ h k.1 l.1) := fun p q ↦
+        (box x₀ h k.val l.val) := fun p q ↦
       continuousOn_const.mul (continuousOn_const.mul (hK k l p q))
     symm; dsimp only [cInt]
     rw [int_int_sum Finset.univ hk hl fun p _ ↦ contOn_sum Finset.univ fun q _ ↦ hc p q]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [int_int_sum Finset.univ hk hl fun q _ ↦ hc p q]
     exact Finset.sum_congr rfl fun q _ ↦ by simp_rw [intervalIntegral.integral_const_mul]
-  calc _ = ∑ p, ∑ q, ∑ k, ∑ l, v p * (v q * cInt x₀ h k.1 l.1 (K k l p q)) :=
+  calc _ = ∑ p, ∑ q, ∑ k, ∑ l, v p * (v q * cInt x₀ h k.val l.val (K k l p q)) :=
       Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
         Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
     _ = ∑ k, ∑ p, ∑ q, ∑ l, _ :=
@@ -651,34 +657,34 @@ private lemma dotProduct_mulVec_cellSum {x₀ h : ℝ} (hh : 0 ≤ h)
 
 private lemma sum_deriv_telescope {x₀ h a b : ℝ} (hh : 0 < h) (hab : a ≤ b)
     (G dG : Fin (m + 1) → ℝ → ℝ → ℝ) (F : ℕ → ℝ → ℝ)
-    (hG : ∀ k, ContinuousOn (fun z : ℝ × ℝ ↦ G k z.1 z.2) (seg x₀ h k.1 ×ˢ Icc a b))
-    (hdG : ∀ k, ContinuousOn (fun z : ℝ × ℝ ↦ dG k z.1 z.2) (seg x₀ h k.1 ×ˢ Icc a b))
+    (hG : ∀ k, ContinuousOn (fun z : ℝ × ℝ ↦ G k z.1 z.2) (seg x₀ h k.val ×ˢ Icc a b))
+    (hdG : ∀ k, ContinuousOn (fun z : ℝ × ℝ ↦ dG k z.1 z.2) (seg x₀ h k.val ×ˢ Icc a b))
     (hder : ∀ k,
-      ∀ s ∈ Ioo (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1)), ∀ t ∈ Ioo a b,
+      ∀ s ∈ Ioo (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1)), ∀ t ∈ Ioo a b,
       HasDerivAt (fun u ↦ G k u t) (dG k s t) s)
-    (hL : ∀ k, ∀ t ∈ Ioo a b, G k (gridNode1D x₀ h k.1) t = F k.1 t)
-    (hR : ∀ k, ∀ t ∈ Ioo a b, G k (gridNode1D x₀ h (k.1 + 1)) t = F (k.1 + 1) t)
+    (hL : ∀ k, ∀ t ∈ Ioo a b, G k (gridNode1D x₀ h k.val) t = F k.val t)
+    (hR : ∀ k, ∀ t ∈ Ioo a b, G k (gridNode1D x₀ h (k.val + 1)) t = F (k.val + 1) t)
     (hF : ∀ n ≤ m + 1, ContinuousOn (F n) (Icc a b))
     (h0 : ∀ t, F 0 t = 0) (hm : ∀ t, F (m + 1) t = 0) :
     ∑ k : Fin (m + 1), ∫ t in a..b,
-      ∫ s in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1), dG k s t = 0 := by
+      ∫ s in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1), dG k s t = 0 := by
   have hterm : ∀ k : Fin (m + 1), (∫ t in a..b,
-      ∫ s in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1), dG k s t) =
-      (∫ t in a..b, F (k.1 + 1) t) - ∫ t in a..b, F k.1 t := fun k ↦ by
-    have hk : gridNode1D x₀ h k.1 ≤ gridNode1D x₀ h (k.1 + 1) :=
-      gridNode1D_mono x₀ hh.le (Nat.le_succ k.1)
+      ∫ s in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1), dG k s t) =
+      (∫ t in a..b, F (k.val + 1) t) - ∫ t in a..b, F k.val t := fun k ↦ by
+    have hk : gridNode1D x₀ h k.val ≤ gridNode1D x₀ h (k.val + 1) :=
+      gridNode1D_mono x₀ hh.le (Nat.le_succ k.val)
     rw [int_congr_Ioo hab fun t ht ↦ by
-      have hGc : ContinuousOn (fun s ↦ G k s t) (seg x₀ h k.1) :=
+      have hGc : ContinuousOn (fun s ↦ G k s t) (seg x₀ h k.val) :=
         (hG k).comp (continuous_id.prodMk continuous_const).continuousOn
           fun s hs ↦ ⟨hs, Ioo_subset_Icc_self ht⟩
       have hdGi : IntervalIntegrable (fun s ↦ dG k s t) volume
-          (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1)) :=
+          (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1)) :=
         ((hdG k).comp (continuous_id.prodMk continuous_const).continuousOn
           fun s hs ↦ ⟨hs, Ioo_subset_Icc_self ht⟩).intervalIntegrable_of_Icc hk
       rw [integral_eq_sub_of_hasDerivAt_of_le hk hGc (fun s hs ↦ hder k s hs t ht) hdGi,
         hR k t ht, hL k t ht]]
-    exact integral_sub ((hF (k.1 + 1) (Nat.succ_le_of_lt k.isLt)).intervalIntegrable_of_Icc hab)
-      ((hF k.1 k.isLt.le).intervalIntegrable_of_Icc hab)
+    exact integral_sub ((hF (k.val + 1) (Nat.succ_le_of_lt k.isLt)).intervalIntegrable_of_Icc hab)
+      ((hF k.val k.isLt.le).intervalIntegrable_of_Icc hab)
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k,
     Fin.sum_univ_eq_sum_range (fun n ↦ (∫ t in a..b, F (n + 1) t) - ∫ t in a..b, F n t),
     Finset.sum_range_sub (fun n ↦ ∫ t in a..b, F n t)]; simp [h0, hm]
@@ -696,24 +702,24 @@ variable (m : ℕ) (x₀ h : ℝ) (a : EuclideanSpace ℝ (Fin 2) → ℝ)
 `[x₀, x₀ + (m + 1) h]²`. -/
 noncomputable def q1VarStiffness2D : Matrix (Fin m × Fin m) (Fin m × Fin m) ℝ :=
   Matrix.of fun p q ↦ ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-    ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-      ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+    ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+      ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
         a (WithLp.toLp 2 ![x, y]) *
           (q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
            q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x)
 
 theorem q1VarStiffness2D_def : q1VarStiffness2D m x₀ h a =
     Matrix.of fun p q ↦ ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-      ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-        ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+        ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           a (WithLp.toLp 2 ![x, y]) *
             (q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
              q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x) := by rfl
 
 @[simp, grind =] theorem q1VarStiffness2D_apply (p q : Fin m × Fin m) :
     q1VarStiffness2D m x₀ h a p q = ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-      ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-        ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+        ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           a (WithLp.toLp 2 ![x, y]) *
             (q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
              q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x) := by rfl
@@ -743,34 +749,34 @@ theorem q1VarStiffness2D_const (c : ℝ) :
     q1VarStiffness2D m x₀ h (fun _ ↦ c) = c • q1Stiffness2D m h := by
   have h1 : q1VarStiffness2D m x₀ h (fun _ ↦ (1 : ℝ)) = q1Stiffness2D m h := by
     ext p q; simp only [q1VarStiffness2D_apply, q1Stiffness2D_apply, one_mul]
-    have hcell : ∀ k l : Fin (m + 1), cInt x₀ h k.1 l.1 (fun x y ↦
+    have hcell : ∀ k l : Fin (m + 1), cInt x₀ h k.val l.val (fun x y ↦
         q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
         q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x) =
-        (∫ _x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
+        (∫ _x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
           cellHatDeriv1D k p.1 h * cellHatDeriv1D k q.1 h) *
-        (∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+        (∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           cellHat1D l p.2 x₀ h y * cellHat1D l q.2 x₀ h y) +
-        (∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
+        (∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
           cellHat1D k p.1 x₀ h x * cellHat1D k q.1 x₀ h x) *
-        (∫ _y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+        (∫ _y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           cellHatDeriv1D l p.2 h * cellHatDeriv1D l q.2 h) := fun k l ↦ by
-      have hi : ∀ x : ℝ, (∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      have hi : ∀ x : ℝ, (∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           (q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
            q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x)) =
           (cellHatDeriv1D k p.1 h * cellHatDeriv1D k q.1 h) *
-          (∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+          (∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
             cellHat1D l p.2 x₀ h y * cellHat1D l q.2 x₀ h y) +
           (cellHat1D k p.1 x₀ h x * cellHat1D k q.1 x₀ h x) *
-          (∫ _y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+          (∫ _y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
             cellHatDeriv1D l p.2 h * cellHatDeriv1D l q.2 h) := fun x ↦ by
         have hfx : IntervalIntegrable
             (fun y ↦ q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y) volume
-            (gridNode1D x₀ h l.1) (gridNode1D x₀ h (l.1 + 1)) :=
+            (gridNode1D x₀ h l.val) (gridNode1D x₀ h (l.val + 1)) :=
           ((continuous_q1CellDx k l p x₀ h).mul
             (continuous_q1CellDx k l q x₀ h)).intervalIntegrable _ _
         have hfy : IntervalIntegrable
             (fun _y : ℝ ↦ q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x) volume
-            (gridNode1D x₀ h l.1) (gridNode1D x₀ h (l.1 + 1)) :=
+            (gridNode1D x₀ h l.val) (gridNode1D x₀ h (l.val + 1)) :=
           continuous_const.intervalIntegrable _ _
         rw [intervalIntegral.integral_add hfx hfy]
         congr 1
@@ -783,22 +789,22 @@ theorem q1VarStiffness2D_const (c : ℝ) :
               (cellHatDeriv1D l p.2 h * cellHatDeriv1D l q.2 h) from funext fun _ ↦ by
               simp only [q1CellDy_def]; ring, intervalIntegral.integral_const_mul]
       dsimp only [cInt]; simp_rw [hi]
-      let cy := ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      let cy := ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
         cellHat1D l p.2 x₀ h y * cellHat1D l q.2 x₀ h y
-      let cdy := ∫ _y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      let cdy := ∫ _y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
         cellHatDeriv1D l p.2 h * cellHatDeriv1D l q.2 h
       have hc1 : IntervalIntegrable
           (fun _x : ℝ ↦ (cellHatDeriv1D k p.1 h * cellHatDeriv1D k q.1 h) * cy) volume
-          (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1)) :=
+          (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1)) :=
         continuous_const.intervalIntegrable _ _
       have hc2 : IntervalIntegrable
           (fun x : ℝ ↦ (cellHat1D k p.1 x₀ h x * cellHat1D k q.1 x₀ h x) * cdy) volume
-          (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1)) :=
+          (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1)) :=
         (((continuous_cellHat1D k p.1 x₀ h).mul
           (continuous_cellHat1D k q.1 x₀ h)).mul continuous_const).intervalIntegrable _ _
       rw [intervalIntegral.integral_add hc1 hc2]
       congr 1 <;> exact intervalIntegral.integral_mul_const _ _
-    simp_rw [show ∀ k l : Fin (m + 1), cInt x₀ h k.1 l.1 (fun x y ↦
+    simp_rw [show ∀ k l : Fin (m + 1), cInt x₀ h k.val l.val (fun x y ↦
         q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
         q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x) = _ from hcell,
       Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
@@ -830,15 +836,15 @@ theorem dotProduct_mulVec_q1VarStiffness2D (hh : 0 ≤ h)
     (ha : ContinuousOn a (q1ClosedSquare m x₀ h)) (v : Fin m × Fin m → ℝ) :
     v ⬝ᵥ (q1VarStiffness2D m x₀ h a *ᵥ v) =
       ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-        ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-          ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+        ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+          ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
             a (WithLp.toLp 2 ![x, y]) *
               ((∑ p : Fin m × Fin m, v p * q1CellDx k l p x₀ h y) ^ 2 +
                (∑ p : Fin m × Fin m, v p * q1CellDy k l p x₀ h x) ^ 2) := by
   let K : Fin (m + 1) → Fin (m + 1) → (Fin m × Fin m) → (Fin m × Fin m) → ℝ → ℝ → ℝ :=
     fun k l p q x y ↦ a (pt2 x y) * (q1CellDx k l p x₀ h y * q1CellDx k l q x₀ h y +
       q1CellDy k l p x₀ h x * q1CellDy k l q x₀ h x)
-  have hK : ∀ k l p q, ContinuousOn (fun z : ℝ × ℝ ↦ K k l p q z.1 z.2) (box x₀ h k.1 l.1) :=
+  have hK : ∀ k l p q, ContinuousOn (fun z : ℝ × ℝ ↦ K k l p q z.1 z.2) (box x₀ h k.val l.val) :=
     fun k l p q ↦ (ha.comp cont_toLp2.continuousOn (box_mapsTo_closed hh k l)).mul
       ((((continuous_q1CellDx k l p x₀ h).comp continuous_snd).mul
         ((continuous_q1CellDx k l q x₀ h).comp continuous_snd)).add
@@ -866,19 +872,19 @@ private lemma eq_zero_of_sum_cellHatDeriv1D_eq_zero (hh : h ≠ 0) (w : Fin m �
       rw [Finset.sum_eq_single_of_mem ⟨0, hn⟩ (Finset.mem_univ _)] at hz
       · simp only [cellHatDeriv1D_def, Fin.val_zero, ite_true] at hz
         exact (mul_eq_zero.mp hz).resolve_right (inv_ne_zero hh)
-      · intro j _ hj; have : j.1 ≠ 0 := fun e ↦ hj (Fin.ext e); simp [cellHatDeriv1D_def, this]
+      · intro j _ hj; have : j.val ≠ 0 := fun e ↦ hj (Fin.ext e); simp [cellHatDeriv1D_def, this]
     | succ n ih =>
       intro hn; have hz := h0 ⟨n + 1, Nat.lt_succ_of_lt hn⟩
       rw [Finset.sum_eq_single_of_mem ⟨n + 1, hn⟩ (Finset.mem_univ _)] at hz
       · simp only [cellHatDeriv1D_def, ite_true] at hz
         exact (mul_eq_zero.mp hz).resolve_right (inv_ne_zero hh)
-      · intro j _ hj; by_cases h1 : j.1 = n
+      · intro j _ hj; by_cases h1 : j.val = n
         · rw [show j = ⟨n, Nat.lt_of_succ_lt hn⟩ from Fin.ext h1, ih (Nat.lt_of_succ_lt hn),
             zero_mul]
-        · have hne1 : j.1 ≠ n + 1 := fun e ↦ hj (Fin.ext e)
-          have hne2 : j.1 + 1 ≠ n + 1 := by omega
+        · have hne1 : j.val ≠ n + 1 := fun e ↦ hj (Fin.ext e)
+          have hne2 : j.val + 1 ≠ n + 1 := by omega
           simp only [cellHatDeriv1D_def, hne1, hne2, ite_false, mul_zero]
-  exact hind i.1 i.isLt
+  exact hind i.val i.isLt
 
 /-- **Positive definiteness of `Matrix.q1VarStiffness2D`**: if `0 < h`, `a` is continuous on
 `q1ClosedSquare m x₀ h`, and `0 < a z` on `q1OpenSquare m x₀ h`, then
@@ -892,10 +898,10 @@ theorem posDef_q1VarStiffness2D (hh : 0 < h) (ha_cont : ContinuousOn a (q1Closed
   let E : Fin (m + 1) → Fin (m + 1) → ℝ → ℝ → ℝ := fun k l x y ↦ a (pt2 x y) *
     ((∑ p : Fin m × Fin m, v p * q1CellDx k l p x₀ h y) ^ 2 +
      (∑ p : Fin m × Fin m, v p * q1CellDy k l p x₀ h x) ^ 2)
-  have hEnn : ∀ k l x y, x ∈ seg x₀ h k.1 → y ∈ seg x₀ h l.1 → 0 ≤ E k l x y :=
+  have hEnn : ∀ k l x y, x ∈ seg x₀ h k.val → y ∈ seg x₀ h l.val → 0 ≤ E k l x y :=
     fun k l x y hx hy ↦ mul_nonneg (ha_nn _ <| box_mapsTo_closed hh.le k l (mk_mem_prod hx hy))
       (add_nonneg (sq_nonneg _) (sq_nonneg _))
-  have hcell_nn : ∀ k l : Fin (m + 1), 0 ≤ cInt x₀ h k.1 l.1 (E k l) := fun k l ↦
+  have hcell_nn : ∀ k l : Fin (m + 1), 0 ≤ cInt x₀ h k.val l.val (E k l) := fun k l ↦
     int_int_nn (gridNode1D_mono x₀ hh.le (Nat.le_succ _))
       (gridNode1D_mono x₀ hh.le (Nat.le_succ _)) fun x hx y hy ↦ hEnn k l x y hx hy
   refine lt_of_le_of_ne (Finset.sum_nonneg fun k _ ↦ Finset.sum_nonneg fun l _ ↦ hcell_nn k l)
@@ -903,16 +909,16 @@ theorem posDef_q1VarStiffness2D (hh : 0 < h) (ha_cont : ContinuousOn a (q1Closed
   have hdx0 : ∀ (k : Fin (m + 1)) (j : Fin m), ∑ i : Fin m, v (i, j) * cellHatDeriv1D k i h = 0 :=
     fun k j ↦ by
       set l : Fin (m + 1) := j.castSucc
-      have hcz : cInt x₀ h k.1 l.1 (E k l) = 0 :=
+      have hcz : cInt x₀ h k.val l.val (E k l) = 0 :=
         (Finset.sum_eq_zero_iff_of_nonneg fun l' _ ↦ hcell_nn k l').mp
           ((Finset.sum_eq_zero_iff_of_nonneg fun k' _ ↦
             Finset.sum_nonneg fun l' _ ↦ hcell_nn k' l').mp hzero.symm k (Finset.mem_univ _))
           l (Finset.mem_univ _)
-      have hklt : gridNode1D x₀ h k.1 < gridNode1D x₀ h (k.1 + 1) :=
-        gridNode1D_strictMono x₀ hh (lt_add_one k.1)
-      have hllt : gridNode1D x₀ h l.1 < gridNode1D x₀ h (l.1 + 1) :=
-        gridNode1D_strictMono x₀ hh (lt_add_one l.1)
-      have hcontE : ContinuousOn (fun z : ℝ × ℝ ↦ E k l z.1 z.2) (box x₀ h k.1 l.1) :=
+      have hklt : gridNode1D x₀ h k.val < gridNode1D x₀ h (k.val + 1) :=
+        gridNode1D_strictMono x₀ hh (lt_add_one k.val)
+      have hllt : gridNode1D x₀ h l.val < gridNode1D x₀ h (l.val + 1) :=
+        gridNode1D_strictMono x₀ hh (lt_add_one l.val)
+      have hcontE : ContinuousOn (fun z : ℝ × ℝ ↦ E k l z.1 z.2) (box x₀ h k.val l.val) :=
         (ha_cont.comp cont_toLp2.continuousOn (box_mapsTo_closed hh.le k l)).mul <|
           ((contOn_sum Finset.univ fun p _ ↦ continuousOn_const.mul
             ((continuous_q1CellDx k l p x₀ h).comp continuous_snd).continuousOn).pow 2).add
@@ -920,11 +926,11 @@ theorem posDef_q1VarStiffness2D (hh : 0 < h) (ha_cont : ContinuousOn a (q1Closed
             ((continuous_q1CellDy k l p x₀ h).comp continuous_fst).continuousOn).pow 2)
       have hpt :=
         eq_zero_of_int_int_eq_zero hklt hllt hcontE (fun x hx y hy ↦ hEnn k l x y hx hy) hcz
-      let xm := (gridNode1D x₀ h k.1 + gridNode1D x₀ h (k.1 + 1)) / 2
-      have hxm : xm ∈ Ioo (gridNode1D x₀ h k.1) (gridNode1D x₀ h (k.1 + 1)) := by
+      let xm := (gridNode1D x₀ h k.val + gridNode1D x₀ h (k.val + 1)) / 2
+      have hxm : xm ∈ Ioo (gridNode1D x₀ h k.val) (gridNode1D x₀ h (k.val + 1)) := by
         dsimp only [xm]; constructor <;> linarith [hklt]
       let g : ℝ → ℝ := fun y ↦ ∑ p : Fin m × Fin m, v p * q1CellDx k l p x₀ h y
-      have hg0 : ∀ y ∈ Ioo (gridNode1D x₀ h l.1) (gridNode1D x₀ h (l.1 + 1)), g y = 0 :=
+      have hg0 : ∀ y ∈ Ioo (gridNode1D x₀ h l.val) (gridNode1D x₀ h (l.val + 1)), g y = 0 :=
         fun y hy ↦ by
           have hs0 := (mul_eq_zero.mp (hpt xm hxm y hy)).resolve_left
             (ha_pos _ (interior_mem_open hh k l hxm hy)).ne'
@@ -935,17 +941,17 @@ theorem posDef_q1VarStiffness2D (hh : 0 < h) (ha_cont : ContinuousOn a (q1Closed
         fun p _ ↦ continuousOn_const.mul (continuous_q1CellDx k l p x₀ h).continuousOn
       obtain ⟨u, hum, hut⟩ := mem_closure_iff_seq_limit.mp <| by
         rw [closure_Ioo hllt.ne]; exact right_mem_Icc.mpr hllt.le
-      have hgend : g (gridNode1D x₀ h (l.1 + 1)) = 0 := tendsto_nhds_unique
+      have hgend : g (gridNode1D x₀ h (l.val + 1)) = 0 := tendsto_nhds_unique
         (hgc.continuousAt.tendsto.comp hut)
         (tendsto_const_nhds.congr fun n ↦ (hg0 (u n) (hum n)).symm)
-      have heval : g (gridNode1D x₀ h (l.1 + 1)) =
+      have heval : g (gridNode1D x₀ h (l.val + 1)) =
           ∑ i : Fin m, v (i, j) * cellHatDeriv1D k i h := by
         simp only [g, Fintype.sum_prod_type, q1CellDx_def]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.sum_eq_single_of_mem j (Finset.mem_univ _)]
         · rw [cellHat1D_right l j hh.ne']; simp [l]
         · intro j' _ hj'; rw [cellHat1D_right l j' hh.ne']
-          have : j'.1 ≠ l.1 := fun e ↦ hj' (Fin.ext (by simpa [l] using e)); simp [this]
+          have : j'.val ≠ l.val := fun e ↦ hj' (Fin.ext (by simpa [l] using e)); simp [this]
       rwa [heval] at hgend
   ext ⟨i, j⟩
   exact eq_zero_of_sum_cellHatDeriv1D_eq_zero hh.ne' (fun i' ↦ v (i', j)) (fun k ↦ hdx0 k j) i
@@ -963,24 +969,24 @@ variable (m : ℕ) (x₀ h : ℝ) (w : EuclideanSpace ℝ (Fin 2) → EuclideanS
 `(A_w)_{p, q} = ∑_{k, l} ∫∫ (w · ∇ φ_q) φ_p dy dx`. -/
 noncomputable def q1Advection2D : Matrix (Fin m × Fin m) (Fin m × Fin m) ℝ :=
   Matrix.of fun p q ↦ ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-    ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-      ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+    ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+      ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
         (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l q x₀ h y +
          w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l q x₀ h x) *
           q1CellVal k l p x₀ h x y
 
 theorem q1Advection2D_def : q1Advection2D m x₀ h w =
     Matrix.of fun p q ↦ ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-      ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-        ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+        ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l q x₀ h y +
            w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l q x₀ h x) *
             q1CellVal k l p x₀ h x y := by rfl
 
 @[simp, grind =] theorem q1Advection2D_apply (p q : Fin m × Fin m) :
     q1Advection2D m x₀ h w p q = ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-      ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-        ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+        ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l q x₀ h y +
            w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l q x₀ h x) *
             q1CellVal k l p x₀ h x y := by rfl
@@ -1048,7 +1054,7 @@ theorem IsDivFreeVelocity2D.continuousOn (hw : IsDivFreeVelocity2D m x₀ h w) :
 
 private lemma cont_w_coord (hh : 0 ≤ h) (hw : ContinuousOn w (q1ClosedSquare m x₀ h))
     (k l : Fin (m + 1)) (idx : Fin 2) :
-    ContinuousOn (fun z : ℝ × ℝ ↦ w (pt2 z.1 z.2) idx) (box x₀ h k.1 l.1) :=
+    ContinuousOn (fun z : ℝ × ℝ ↦ w (pt2 z.1 z.2) idx) (box x₀ h k.val l.val) :=
   ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) idx).continuousOn.comp hw (mapsTo_univ _ _)).comp
     cont_toLp2.continuousOn (box_mapsTo_closed hh k l)
 
@@ -1074,7 +1080,7 @@ theorem transpose_q1Advection2D_of_divFree (hh : 0 ≤ h) (hw : IsDivFreeVelocit
     dw₁ (pt2 x y) * q1CellVal k l p x₀ h x y * q1CellVal k l q x₀ h x y +
       w (pt2 x y) 1 * (q1CellDy k l p x₀ h x * q1CellVal k l q x₀ h x y +
         q1CellVal k l p x₀ h x y * q1CellDy k l q x₀ h x)
-  have hcX : ∀ k l, ContinuousOn (fun z : ℝ × ℝ ↦ X k l z.1 z.2) (box x₀ h k.1 l.1) := fun k l ↦
+  have hcX : ∀ k l, ContinuousOn (fun z : ℝ × ℝ ↦ X k l z.1 z.2) (box x₀ h k.val l.val) := fun k l ↦
     (((hdw₀.comp cont_toLp2.continuousOn (box_mapsTo_closed hh_pos.le k l)).mul
       (continuous_q1CellVal k l p x₀ h).continuousOn).mul
       (continuous_q1CellVal k l q x₀ h).continuousOn).add
@@ -1083,7 +1089,7 @@ theorem transpose_q1Advection2D_of_divFree (hh : 0 ≤ h) (hw : IsDivFreeVelocit
           (continuous_q1CellVal k l q x₀ h).continuousOn).add
          ((continuous_q1CellVal k l p x₀ h).continuousOn.mul
           ((continuous_q1CellDx k l q x₀ h).comp continuous_snd).continuousOn)))
-  have hcY : ∀ k l, ContinuousOn (fun z : ℝ × ℝ ↦ Y k l z.1 z.2) (box x₀ h k.1 l.1) := fun k l ↦
+  have hcY : ∀ k l, ContinuousOn (fun z : ℝ × ℝ ↦ Y k l z.1 z.2) (box x₀ h k.val l.val) := fun k l ↦
     (((hdw₁.comp cont_toLp2.continuousOn (box_mapsTo_closed hh_pos.le k l)).mul
       (continuous_q1CellVal k l p x₀ h).continuousOn).mul
       (continuous_q1CellVal k l q x₀ h).continuousOn).add
@@ -1093,17 +1099,17 @@ theorem transpose_q1Advection2D_of_divFree (hh : 0 ≤ h) (hw : IsDivFreeVelocit
          ((continuous_q1CellVal k l p x₀ h).continuousOn.mul
           ((continuous_q1CellDy k l q x₀ h).comp continuous_fst).continuousOn)))
   have hsplit : ∀ k l : Fin (m + 1),
-      cInt x₀ h k.1 l.1 (fun x y ↦ (w (pt2 x y) 0 * q1CellDx k l p x₀ h y +
+      cInt x₀ h k.val l.val (fun x y ↦ (w (pt2 x y) 0 * q1CellDx k l p x₀ h y +
         w (pt2 x y) 1 * q1CellDy k l p x₀ h x) * q1CellVal k l q x₀ h x y) +
-      cInt x₀ h k.1 l.1 (fun x y ↦ (w (pt2 x y) 0 * q1CellDx k l q x₀ h y +
+      cInt x₀ h k.val l.val (fun x y ↦ (w (pt2 x y) 0 * q1CellDx k l q x₀ h y +
         w (pt2 x y) 1 * q1CellDy k l q x₀ h x) * q1CellVal k l p x₀ h x y) =
-      cInt x₀ h k.1 l.1 (X k l) + cInt x₀ h k.1 l.1 (Y k l) := fun k l ↦ by
-    have hk := gridNode1D_mono x₀ hh_pos.le (Nat.le_succ k.1)
-    have hl := gridNode1D_mono x₀ hh_pos.le (Nat.le_succ l.1)
+      cInt x₀ h k.val l.val (X k l) + cInt x₀ h k.val l.val (Y k l) := fun k l ↦ by
+    have hk := gridNode1D_mono x₀ hh_pos.le (Nat.le_succ k.val)
+    have hl := gridNode1D_mono x₀ hh_pos.le (Nat.le_succ l.val)
     have hcA : ∀ a b : Fin m × Fin m, ContinuousOn (fun z : ℝ × ℝ ↦
         (w (pt2 z.1 z.2) 0 * q1CellDx k l a x₀ h z.2 +
          w (pt2 z.1 z.2) 1 * q1CellDy k l a x₀ h z.1) *
-         q1CellVal k l b x₀ h z.1 z.2) (box x₀ h k.1 l.1) := fun a b ↦
+         q1CellVal k l b x₀ h z.1 z.2) (box x₀ h k.val l.val) := fun a b ↦
       (((cont_w_coord hh_pos.le hwc k l 0).mul
         ((continuous_q1CellDx k l a x₀ h).comp continuous_snd).continuousOn).add
        ((cont_w_coord hh_pos.le hwc k l 1).mul
@@ -1113,10 +1119,10 @@ theorem transpose_q1Advection2D_of_divFree (hh : 0 ≤ h) (hw : IsDivFreeVelocit
     refine int_congr_Ioo hk fun x hx ↦ int_congr_Ioo hl fun y hy ↦ ?_
     dsimp [X, Y]; linear_combination -q1CellVal k l p x₀ h x y * q1CellVal k l q x₀ h x y *
       hdiv _ (interior_mem_open hh_pos k l hx hy)
-  have hsumX : ∀ l : Fin (m + 1), ∑ k : Fin (m + 1), cInt x₀ h k.1 l.1 (X k l) = 0 := fun l ↦ by
-    have hl := gridNode1D_mono x₀ hh_pos.le (Nat.le_succ l.1)
+  have hsumX : ∀ l : Fin (m + 1), ∑ k : Fin (m + 1), cInt x₀ h k.val l.val (X k l) = 0 := fun l ↦ by
+    have hl := gridNode1D_mono x₀ hh_pos.le (Nat.le_succ l.val)
     rw [Finset.sum_congr rfl fun k _ ↦
-      int_int_swap (gridNode1D_mono x₀ hh_pos.le (Nat.le_succ k.1)) hl (hcX k l)]
+      int_int_swap (gridNode1D_mono x₀ hh_pos.le (Nat.le_succ k.val)) hl (hcX k l)]
     exact sum_deriv_telescope hh_pos hl
       (fun k x y ↦ w (pt2 x y) 0 * q1CellVal k l p x₀ h x y * q1CellVal k l q x₀ h x y)
       (fun k ↦ X k l)
@@ -1132,19 +1138,19 @@ theorem transpose_q1Advection2D_of_divFree (hh : 0 ≤ h) (hw : IsDivFreeVelocit
       (fun k _ _ ↦ by simp only [q1CellVal_def, cellHat1D_right_nodeInd k _ hh_pos.ne'])
       (fun n hn ↦ by
         have hseg : ContinuousOn (fun y : ℝ ↦ w (pt2 (gridNode1D x₀ h n) y) 0)
-            (seg x₀ h l.1) :=
+            (seg x₀ h l.val) :=
           ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 0).continuousOn.comp hwc
             (mapsTo_univ _ _)).comp
             (cont_toLp2.comp (continuous_const.prodMk continuous_id)).continuousOn
-            (fun y (hy : y ∈ seg x₀ h l.1) ↦
+            (fun y (hy : y ∈ seg x₀ h l.val) ↦
               ⟨⟨node_ge hh_pos.le n, gridNode1D_mono x₀ hh_pos.le hn⟩,
-               ⟨(node_ge hh_pos.le l.1).trans hy.1,
+               ⟨(node_ge hh_pos.le l.val).trans hy.1,
                 hy.2.trans (gridNode1D_mono x₀ hh_pos.le (Nat.succ_le_of_lt l.isLt))⟩⟩)
         exact (hseg.mul (continuousOn_const.mul (continuous_cellHat1D l p.2 x₀ h).continuousOn)).mul
           (continuousOn_const.mul (continuous_cellHat1D l q.2 x₀ h).continuousOn))
       (fun _ ↦ by simp [nodeInd]) (fun _ ↦ by simp [nodeInd, p.1.isLt.ne])
-  have hsumY : ∀ k : Fin (m + 1), ∑ l : Fin (m + 1), cInt x₀ h k.1 l.1 (Y k l) = 0 := fun k ↦
-    sum_deriv_telescope hh_pos (gridNode1D_mono x₀ hh_pos.le (Nat.le_succ k.1))
+  have hsumY : ∀ k : Fin (m + 1), ∑ l : Fin (m + 1), cInt x₀ h k.val l.val (Y k l) = 0 := fun k ↦
+    sum_deriv_telescope hh_pos (gridNode1D_mono x₀ hh_pos.le (Nat.le_succ k.val))
       (fun l y x ↦ w (pt2 x y) 1 * q1CellVal k l p x₀ h x y * q1CellVal k l q x₀ h x y)
       (fun l y x ↦ Y k l x y)
       (fun n x ↦ w (pt2 x (gridNode1D x₀ h n)) 1 * (cellHat1D k p.1 x₀ h x * nodeInd n p.2) *
@@ -1161,11 +1167,11 @@ theorem transpose_q1Advection2D_of_divFree (hh : 0 ≤ h) (hw : IsDivFreeVelocit
       (fun l _ _ ↦ by simp only [q1CellVal_def, cellHat1D_right_nodeInd l _ hh_pos.ne'])
       (fun n hn ↦ by
         have hseg : ContinuousOn (fun x : ℝ ↦ w (pt2 x (gridNode1D x₀ h n)) 1)
-            (seg x₀ h k.1) :=
+            (seg x₀ h k.val) :=
           ((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 1).continuousOn.comp hwc
             (mapsTo_univ _ _)).comp
             (cont_toLp2.comp (continuous_id.prodMk continuous_const)).continuousOn
-            (fun x (hx : x ∈ seg x₀ h k.1) ↦ ⟨⟨(node_ge hh_pos.le k.1).trans hx.1,
+            (fun x (hx : x ∈ seg x₀ h k.val) ↦ ⟨⟨(node_ge hh_pos.le k.val).trans hx.1,
               hx.2.trans (gridNode1D_mono x₀ hh_pos.le (Nat.succ_le_of_lt k.isLt))⟩,
               ⟨node_ge hh_pos.le n, gridNode1D_mono x₀ hh_pos.le hn⟩⟩)
         exact (hseg.mul ((continuous_cellHat1D k p.1 x₀ h).continuousOn.mul continuousOn_const)).mul
@@ -1198,8 +1204,8 @@ variable (w : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
 `(S_{τ, w})_{p, q} = ∑_{k, l} ∫∫ τ(x, y) (w · ∇ φ_p)(w · ∇ φ_q) dy dx`. -/
 noncomputable def q1StreamlineDiff2D : Matrix (Fin m × Fin m) (Fin m × Fin m) ℝ :=
   Matrix.of fun p q ↦ ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-    ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-      ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+    ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+      ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
         τSupg (WithLp.toLp 2 ![x, y]) *
           (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l p x₀ h y +
            w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l p x₀ h x) *
@@ -1208,8 +1214,8 @@ noncomputable def q1StreamlineDiff2D : Matrix (Fin m × Fin m) (Fin m × Fin m) 
 
 theorem q1StreamlineDiff2D_def : q1StreamlineDiff2D m x₀ h τSupg w =
     Matrix.of fun p q ↦ ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-      ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-        ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+        ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           τSupg (WithLp.toLp 2 ![x, y]) *
             (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l p x₀ h y +
              w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l p x₀ h x) *
@@ -1218,8 +1224,8 @@ theorem q1StreamlineDiff2D_def : q1StreamlineDiff2D m x₀ h τSupg w =
 
 @[simp, grind =] theorem q1StreamlineDiff2D_apply (p q : Fin m × Fin m) :
     q1StreamlineDiff2D m x₀ h τSupg w p q = ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-      ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-        ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+      ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+        ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
           τSupg (WithLp.toLp 2 ![x, y]) *
             (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l p x₀ h y +
              w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l p x₀ h x) *
@@ -1285,8 +1291,8 @@ theorem dotProduct_mulVec_q1StreamlineDiff2D (hh : 0 ≤ h)
     (hτ : ContinuousOn τSupg (q1ClosedSquare m x₀ h)) (hw : ContinuousOn w (q1ClosedSquare m x₀ h))
     (v : Fin m × Fin m → ℝ) : v ⬝ᵥ (q1StreamlineDiff2D m x₀ h τSupg w *ᵥ v) =
       ∑ k : Fin (m + 1), ∑ l : Fin (m + 1),
-        ∫ x in gridNode1D x₀ h k.1..gridNode1D x₀ h (k.1 + 1),
-          ∫ y in gridNode1D x₀ h l.1..gridNode1D x₀ h (l.1 + 1),
+        ∫ x in gridNode1D x₀ h k.val..gridNode1D x₀ h (k.val + 1),
+          ∫ y in gridNode1D x₀ h l.val..gridNode1D x₀ h (l.val + 1),
             τSupg (WithLp.toLp 2 ![x, y]) *
               (∑ p : Fin m × Fin m, v p * (w (WithLp.toLp 2 ![x, y]) 0 * q1CellDx k l p x₀ h y +
                 w (WithLp.toLp 2 ![x, y]) 1 * q1CellDy k l p x₀ h x)) ^ 2 := by
@@ -1294,11 +1300,11 @@ theorem dotProduct_mulVec_q1StreamlineDiff2D (hh : 0 ≤ h)
     fun k l p q x y ↦ τSupg (pt2 x y) *
       (w (pt2 x y) 0 * q1CellDx k l p x₀ h y + w (pt2 x y) 1 * q1CellDy k l p x₀ h x) *
       (w (pt2 x y) 0 * q1CellDx k l q x₀ h y + w (pt2 x y) 1 * q1CellDy k l q x₀ h x)
-  have hK : ∀ k l p q, ContinuousOn (fun z : ℝ × ℝ ↦ K k l p q z.1 z.2) (box x₀ h k.1 l.1) :=
+  have hK : ∀ k l p q, ContinuousOn (fun z : ℝ × ℝ ↦ K k l p q z.1 z.2) (box x₀ h k.val l.val) :=
     fun k l p q ↦ by
       have hg : ∀ r, ContinuousOn (fun z : ℝ × ℝ ↦
           w (pt2 z.1 z.2) 0 * q1CellDx k l r x₀ h z.2 +
-          w (pt2 z.1 z.2) 1 * q1CellDy k l r x₀ h z.1) (box x₀ h k.1 l.1) := fun r ↦
+          w (pt2 z.1 z.2) 1 * q1CellDy k l r x₀ h z.1) (box x₀ h k.val l.val) := fun r ↦
         ((cont_w_coord hh hw k l 0).mul
           ((continuous_q1CellDx k l r x₀ h).comp continuous_snd).continuousOn).add
           ((cont_w_coord hh hw k l 1).mul

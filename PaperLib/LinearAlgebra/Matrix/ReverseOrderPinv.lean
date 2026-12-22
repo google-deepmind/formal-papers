@@ -36,6 +36,8 @@ trivial-star (real/rational) transpose forms, and concrete separation witnesses.
 
 - T. N. E. Greville (1966), *Note on the generalized inverse of a matrix product*,
   SIAM Review 8(4), 518–521, Theorem 2.
+* Angelo Garate, Felipe Osorio, Federico Crudu, *An invariant modification of the bilinear form
+  test*, arXiv:2602.05592 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

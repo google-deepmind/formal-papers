@@ -49,6 +49,11 @@ specializes the Lipschitz-weight formula to open Euclidean balls `ball c R`.
   non-$C^1$ Lipschitz weight $x \mapsto \|x\|$ on $B(0, 1) \subset \mathbb{R}^2$ and negative
   inward-normal witness satisfying all structural bundle conditions yet failing the divergence
   identity.
+
+## References
+
+* Michel Rouleux, *Tunneling for a semi-classical magnetic Schrödinger operator with
+  symmetries*, arXiv:2310.08190 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +214,7 @@ private lemma integrableOn_fderiv_single_mul {n : ℕ}
       simpa [hWtilde_eq x (subset_closure hxΩ)] using hCW x (subset_closure hxΩ)
     exact (PiLp.norm_apply_le (W x) j).trans (hWx.trans (le_max_left CW 0))
   rw [norm_mul]
-  exact mul_le_mul hfd_le hWj_le (norm_nonneg _) K.2
+  exact mul_le_mul hfd_le hWj_le (norm_nonneg _) K.val_nonneg
 
 private lemma integrableOn_fderiv_apply_of_lipschitzOn {n : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ_open : IsOpen Ω)
@@ -460,21 +465,8 @@ private lemma mollify_mul_fderivDivergence_tendsto {n : ℕ}
         (fun x hx ↦ fderivDivergence_eq_of_eventuallyEq (hWtilde_ev x (subset_closure hx)))
         hΩ_open.measurableSet
     exact (integrable_indicator_iff hΩ_open.measurableSet).mpr h_om
-  have hψw_int : Integrable (fun x ↦ ψtilde x • w x) volume := by
-    have hc : Continuous (fun x ↦ ψtilde x * fderivDivergence Wtilde x) :=
-      hψtilde_lip.continuous.mul (continuous_fderivDivergence_of_contDiff hWtilde_cd)
-    have h_cl := hc.continuousOn.integrableOn_compact (μ := volume) hΩ_bdd.isCompact_closure
-    have h_om : IntegrableOn (fun x ↦ ψtilde x * fderivDivergence W x) Ω volume :=
-      (h_cl.mono_set subset_closure).congr_fun
-        (fun x hx ↦ by
-          dsimp only
-          rw [fderivDivergence_eq_of_eventuallyEq (hWtilde_ev x (subset_closure hx))])
-        hΩ_open.measurableSet
-    refine ((integrable_indicator_iff hΩ_open.measurableSet).mpr h_om).congr ?_
-    refine Eventually.of_forall fun x ↦ ?_
-    by_cases hx : x ∈ Ω <;> simp [w, hx, smul_eq_mul]
   have h_conv := ContDiffBump.tendsto_integral_normed_convolution_smul
-    hψtilde_lip.uniformContinuous hφ_rOut hw_int hψw_int
+    hψtilde_lip.uniformContinuous hφ_rOut hw_int
   have hlhs_eq : ∀ m : ℕ,
       (∫ x, ((φ m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψtilde) x • w x) =
         ∫ x in Ω, ψm m x * fderivDivergence W x := by

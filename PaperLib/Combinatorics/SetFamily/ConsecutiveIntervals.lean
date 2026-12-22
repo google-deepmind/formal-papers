@@ -73,6 +73,11 @@ and the exact consecutive-intersection union identity for indexed families of fi
   `Finset.not_isMaximalConsecutiveInterval_witness`,
   `Finset.consecutiveIntervalCount_witness_two`,
   `Finset.exists_strict_card_biUnion_add_sum_inter_lt_sum_card_fin`.
+
+## References
+
+* Shi Chen, Xuanlong Ma, Tingzeng Wu, *On two problems concerning the geodesic transversal
+  number of graphs*, arXiv:2610.39298 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

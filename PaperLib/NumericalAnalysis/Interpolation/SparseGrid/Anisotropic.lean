@@ -59,6 +59,9 @@ sums, and nested univariate site family membership and disjoint hierarchical dec
 * F. Nobile, R. F. Tempone, and C. Webster, *An Anisotropic Sparse Grid Stochastic Collocation
   Method for Partial Differential Equations with Random Input Data*, SIAM Journal on Numerical
   Analysis 46 (2008), 2411–2442. DOI: `10.1137/070680540`.
+* Markus Büttner, Rüdiger Kempf, Holger Wendland, *Numerical Aspects of the Tensor Product
+  Multilevel Method for High-dimensional, Kernel-based Reconstruction on Sparse Grids*,
+  arXiv:2502.03881 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,16 +357,17 @@ $\lambda \mapsto (j \mapsto \lambda_j - 1)$. -/
 @[expose]
 noncomputable def anisotropicIdxSetEquivOneIdxSet {d : ℕ} [NeZero d] (ω : Fin d → ℝ) (ℓ : ℝ) :
     anisotropicIdxSet ω ℓ ≃ anisotropicOneIdxSet ω ℓ where
-  toFun ν := ⟨fun j ↦ ν.1 j + 1, (add_one_mem_anisotropicOneIdxSet_iff ω ℓ ν.1).mpr ν.2⟩
-  invFun lam := ⟨fun j ↦ lam.1 j - 1, by
+  toFun ν :=
+    ⟨fun j ↦ ν.val j + 1, (add_one_mem_anisotropicOneIdxSet_iff ω ℓ ν.val).mpr ν.property⟩
+  invFun lam := ⟨fun j ↦ lam.val j - 1, by
     rw [← add_one_mem_anisotropicOneIdxSet_iff]
-    have heq : (fun j ↦ (lam.1 j - 1) + 1) = lam.1 :=
-      funext fun j ↦ Nat.sub_add_cancel (one_le_of_mem_anisotropicOneIdxSet lam.2 j)
+    have heq : (fun j ↦ (lam.val j - 1) + 1) = lam.val :=
+      funext fun j ↦ Nat.sub_add_cancel (one_le_of_mem_anisotropicOneIdxSet lam.property j)
     rw [heq]
-    exact lam.2⟩
+    exact lam.property⟩
   left_inv _ := Subtype.ext <| funext fun _ ↦ Nat.add_sub_cancel _ 1
   right_inv lam := Subtype.ext <| funext fun j ↦
-    Nat.sub_add_cancel (one_le_of_mem_anisotropicOneIdxSet lam.2 j)
+    Nat.sub_add_cancel (one_le_of_mem_anisotropicOneIdxSet lam.property j)
 
 @[simp, grind =]
 theorem anisotropicIdxSetEquivOneIdxSet_apply {d : ℕ} [NeZero d] (ω : Fin d → ℝ) (ℓ : ℝ)
@@ -563,11 +567,11 @@ theorem sum_anisotropicOneIdxSet_comb_eq_combTechniqueSum {d : ℕ} [NeZero d]
   refine (Fintype.sum_equiv (anisotropicIdxSetEquivOneIdxSet ω ℓ) _ _ fun ν ↦ ?_).symm
   rw [LowerGrid.combCoeff_def, Finset.sum_smul]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
-  have hmem_iff : (fun j ↦ ν.1 j + (β j : ℕ)) ∈ anisotropicIdxSet ω ℓ ↔
+  have hmem_iff : (fun j ↦ ν.val j + (β j : ℕ)) ∈ anisotropicIdxSet ω ℓ ↔
       (fun j ↦ (anisotropicIdxSetEquivOneIdxSet ω ℓ ν : Fin d → ℕ) j + (β j : ℕ)) ∈
         anisotropicOneIdxSet ω ℓ := by
     rw [← add_one_mem_anisotropicOneIdxSet_iff]
-    have hfun : (fun j ↦ (ν.1 j + (β j : ℕ)) + 1) =
+    have hfun : (fun j ↦ (ν.val j + (β j : ℕ)) + 1) =
         fun j ↦ (anisotropicIdxSetEquivOneIdxSet ω ℓ ν : Fin d → ℕ) j + (β j : ℕ) :=
       funext fun j ↦ by simp [Nat.add_right_comm]
     rw [hfun]

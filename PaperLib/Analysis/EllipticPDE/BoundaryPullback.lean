@@ -16,7 +16,13 @@ public import TauCeti.Analysis.Sobolev.Leibniz
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.W1p.Localization
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
-public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.Analysis.Sobolev.W1p.Multiplication

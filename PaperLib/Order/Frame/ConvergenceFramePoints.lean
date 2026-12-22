@@ -63,6 +63,8 @@ This module develops the points functor `pt` on convergence frames (`Order.Conve
 - Jean Goubault-Larrecq and Frédéric Mynard, *Convergence without points*, arXiv:1807.03226 (2018).
 - D. C. Kent, *Convergence functions and their related topologies*, Fundamenta Mathematicae
   **54** (1964), 125–133, `doi:10.4064/fm-54-2-125-133`.
+* Frédéric Mynard, *On (pre)-approach spaces within convergence approach spaces*,
+  arXiv:2506.10951 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +84,7 @@ centeredness condition `φ (C.lim (Order.ProperPFilter.ofFrameHom φ))`. -/
 
 /-- Two points of `C` coincide iff their underlying frame homomorphisms agree on all `l : L`. -/
 @[ext] lemma Point.ext {C : ConvergenceFrame L} {φ₁ φ₂ : Point C}
-    (h : ∀ l : L, φ₁.1 l ↔ φ₂.1 l) : φ₁ = φ₂ :=
+    (h : ∀ l : L, φ₁.val l ↔ φ₂.val l) : φ₁ = φ₂ :=
   Subtype.ext (FrameHom.ext fun l ↦ propext (h l))
 
 /-- Dual filter `F^∘ = {l : L | {φ : Point C | φ.1 l} ∈ F}` on `L` associated to a proper filter
@@ -91,66 +93,66 @@ centeredness condition `φ (C.lim (Order.ProperPFilter.ofFrameHom φ))`. -/
     Order.ProperPFilter L where
   toPFilter :=
     { dual :=
-        { carrier := {l : Lᵒᵈ | {φ : Point C | φ.1 (OrderDual.ofDual l)} ∈ F}
+        { carrier := {l : Lᵒᵈ | {φ : Point C | φ.val (OrderDual.ofDual l)} ∈ F}
           lower' := fun _ _ h hx ↦ Filter.mem_of_superset hx fun φ hφ ↦
-            (OrderHomClass.mono φ.1 h : _ → _) hφ
+            (OrderHomClass.mono φ.val h : _ → _) hφ
           nonempty' := ⟨OrderDual.toDual ⊤, by
-            have huniv : {φ : Point C | φ.1 ⊤} = Set.univ := by
+            have huniv : {φ : Point C | φ.val ⊤} = Set.univ := by
               ext φ
               simp [TopHomClass.map_top]
-            change {φ : Point C | φ.1 ⊤} ∈ F
+            change {φ : Point C | φ.val ⊤} ∈ F
             rw [huniv]
             exact Filter.univ_mem⟩
           directed' := fun a ha b hb ↦
             ⟨OrderDual.toDual (OrderDual.ofDual a ⊓ OrderDual.ofDual b), by
-              have hinter : {φ : Point C | φ.1 (OrderDual.ofDual a ⊓ OrderDual.ofDual b)} =
-                  {φ : Point C | φ.1 (OrderDual.ofDual a)} ∩
-                    {φ : Point C | φ.1 (OrderDual.ofDual b)} := by
+              have hinter : {φ : Point C | φ.val (OrderDual.ofDual a ⊓ OrderDual.ofDual b)} =
+                  {φ : Point C | φ.val (OrderDual.ofDual a)} ∩
+                    {φ : Point C | φ.val (OrderDual.ofDual b)} := by
                 ext φ
-                change φ.1 (OrderDual.ofDual a ⊓ OrderDual.ofDual b) ↔
-                  φ.1 (OrderDual.ofDual a) ∧ φ.1 (OrderDual.ofDual b)
+                change φ.val (OrderDual.ofDual a ⊓ OrderDual.ofDual b) ↔
+                  φ.val (OrderDual.ofDual a) ∧ φ.val (OrderDual.ofDual b)
                 rw [InfHomClass.map_inf]
                 rfl
-              change {φ : Point C | φ.1 (OrderDual.ofDual a ⊓ OrderDual.ofDual b)} ∈ F
+              change {φ : Point C | φ.val (OrderDual.ofDual a ⊓ OrderDual.ofDual b)} ∈ F
               rw [hinter]
               exact Filter.inter_mem ha hb, le_sup_left, le_sup_right⟩ } }
   bot_notMem' h := by
-    have hempty : {φ : Point C | φ.1 ⊥} = ∅ := by
+    have hempty : {φ : Point C | φ.val ⊥} = ∅ := by
       ext φ
-      change φ.1 ⊥ ↔ False
+      change φ.val ⊥ ↔ False
       rw [BotHomClass.map_bot]
       rfl
-    change {φ : Point C | φ.1 ⊥} ∈ F at h
+    change {φ : Point C | φ.val ⊥} ∈ F at h
     rw [hempty] at h
     exact hF.ne (Filter.empty_mem_iff_bot.mp h)
 
 /-- Membership characterization for `ConvergenceFrame.circFilter`. -/
 @[simp, grind =] lemma mem_circFilter_iff (C : ConvergenceFrame L) (F : Filter (Point C))
-    (hF : F.NeBot) (l : L) : l ∈ C.circFilter F hF ↔ {φ : Point C | φ.1 l} ∈ F := Iff.rfl
+    (hF : F.NeBot) (l : L) : l ∈ C.circFilter F hF ↔ {φ : Point C | φ.val l} ∈ F := Iff.rfl
 
 /-- `circFilter` of a principal ultrafilter `pure φ` equals `Order.ProperPFilter.ofFrameHom φ.1`. -/
 lemma circFilter_pure (C : ConvergenceFrame L) (φ : Point C) :
-    C.circFilter (pure φ) Filter.pure_neBot = Order.ProperPFilter.ofFrameHom φ.1 := by
+    C.circFilter (pure φ) Filter.pure_neBot = Order.ProperPFilter.ofFrameHom φ.val := by
   ext l
   simp [mem_circFilter_iff, Order.ProperPFilter.mem_ofFrameHom_iff]
 
 /-- Filter limit operator on `Point C`: `φ ∈ C.ptLimit F` iff `φ.1 (C.lim (C.circFilter F hF))`
 for every properness proof `hF : F.NeBot`. -/
 @[expose] def ptLimit (C : ConvergenceFrame L) (F : Filter (Point C)) : Set (Point C) :=
-  {φ : Point C | ∀ hF : F.NeBot, φ.1 (C.lim (C.circFilter F hF))}
+  {φ : Point C | ∀ hF : F.NeBot, φ.val (C.lim (C.circFilter F hF))}
 
 /-- Definitional unfolding of `ConvergenceFrame.ptLimit`. -/
 lemma ptLimit_def (C : ConvergenceFrame L) (F : Filter (Point C)) :
-    C.ptLimit F = {φ : Point C | ∀ hF : F.NeBot, φ.1 (C.lim (C.circFilter F hF))} := rfl
+    C.ptLimit F = {φ : Point C | ∀ hF : F.NeBot, φ.val (C.lim (C.circFilter F hF))} := rfl
 
 /-- Membership characterization for `ConvergenceFrame.ptLimit`. -/
 lemma mem_ptLimit_iff (C : ConvergenceFrame L) (F : Filter (Point C)) (φ : Point C) :
-    φ ∈ C.ptLimit F ↔ ∀ hF : F.NeBot, φ.1 (C.lim (C.circFilter F hF)) := Iff.rfl
+    φ ∈ C.ptLimit F ↔ ∀ hF : F.NeBot, φ.val (C.lim (C.circFilter F hF)) := Iff.rfl
 
 /-- Membership characterization for `ConvergenceFrame.ptLimit` when `F.NeBot` is known. -/
 lemma mem_ptLimit_iff_of_neBot (C : ConvergenceFrame L) {F : Filter (Point C)}
     (hF : F.NeBot) {φ : Point C} :
-    φ ∈ C.ptLimit F ↔ φ.1 (C.lim (C.circFilter F hF)) := ⟨fun h ↦ h hF, fun h _ ↦ h⟩
+    φ ∈ C.ptLimit F ↔ φ.val (C.lim (C.circFilter F hF)) := ⟨fun h ↦ h hF, fun h _ ↦ h⟩
 
 /-- The points convergence operator `C.ptLimit` is always a Kent convergence space. -/
 theorem isKentSpace_ptLimit (C : ConvergenceFrame L) :
@@ -160,9 +162,9 @@ theorem isKentSpace_ptLimit (C : ConvergenceFrame L) :
   refine ⟨fun F G hFG φ hφ hF ↦ ?_, fun φ _ ↦ ?_⟩
   · have hG : G.NeBot := hF.mono hFG
     have hcirc : C.circFilter G hG ≤ C.circFilter F hF := fun _ hl ↦ hFG hl
-    exact OrderHomClass.mono φ.1 (C.lim_mono hcirc) (hφ hG)
+    exact OrderHomClass.mono φ.val (C.lim_mono hcirc) (hφ hG)
   · rw [circFilter_pure]
-    exact φ.2
+    exact φ.property
 
 end Points
 
@@ -175,14 +177,14 @@ variable [Order.Frame L₁] [Order.Frame L₂] [Order.Frame L₃]
 `φ : ContinuousHom C₁ C₂`. -/
 @[expose] def ptMap {C₁ : ConvergenceFrame L₁} {C₂ : ConvergenceFrame L₂}
     (φ : ContinuousHom C₁ C₂) (ψ : Point C₂) : Point C₁ :=
-  ⟨ψ.1.comp φ.toFrameHom, by
-    have hcont := φ.continuous (Order.ProperPFilter.ofFrameHom ψ.1)
-    rw [Order.ProperPFilter.ofFrameHom_comp ψ.1 φ.toFrameHom, FrameHom.comp_apply]
-    exact OrderHomClass.mono ψ.1 hcont ψ.2⟩
+  ⟨ψ.val.comp φ.toFrameHom, by
+    have hcont := φ.continuous (Order.ProperPFilter.ofFrameHom ψ.val)
+    rw [Order.ProperPFilter.ofFrameHom_comp ψ.val φ.toFrameHom, FrameHom.comp_apply]
+    exact OrderHomClass.mono ψ.val hcont ψ.property⟩
 
 /-- Evaluation formula for `ptMap`. -/
 @[simp] lemma ptMap_apply_coe {C₁ : ConvergenceFrame L₁} {C₂ : ConvergenceFrame L₂}
-    (φ : ContinuousHom C₁ C₂) (ψ : Point C₂) (l : L₁) : (ptMap φ ψ).1 l = ψ.1 (φ l) := rfl
+    (φ : ContinuousHom C₁ C₂) (ψ : Point C₂) (l : L₁) : (ptMap φ ψ).val l = ψ.val (φ l) := rfl
 
 /-- `ptMap φ` is convergence-continuous from `C₂.ptLimit` to `C₁.ptLimit`. -/
 theorem isContinuous_ptMap {C₁ : ConvergenceFrame L₁} {C₂ : ConvergenceFrame L₂}
@@ -198,7 +200,7 @@ theorem isContinuous_ptMap {C₁ : ConvergenceFrame L₁} {C₂ : ConvergenceFra
     rfl
   have hcont := φ.continuous (C₂.circFilter F hF)
   rw [hcirc] at hcont
-  exact OrderHomClass.mono ψ.1 hcont (hψ hF)
+  exact OrderHomClass.mono ψ.val hcont (hψ hF)
 
 /-- `ptMap` sends `ContinuousHom.id` to `id`. -/
 lemma ptMap_id (C : ConvergenceFrame L₁) : ptMap (ContinuousHom.id C) = id := by
@@ -258,12 +260,12 @@ lemma isCentered_powersetFrame_iff {X : Type u} {L_X : Filter X → Set X}
   rw [isCentered_iff, FilterConvergence.isCentered_iff]
   refine ⟨fun h x ↦ ?_, fun h A x hxA ↦ ?_⟩
   · have hx : x ∈ (powersetFrame hL).adhElem ({x} : Set X) := h {x} (Set.mem_singleton x)
-    rw [adhElem_eq_adhFilter _ (Set.singleton_ne_empty x), adhFilter_eq_iSup_le] at hx
+    rw [adhElem_eq_adhFilter _ (Set.singleton_nonempty x).ne_empty, adhFilter_eq_iSup_le] at hx
     simp only [Set.iSup_eq_iUnion, Set.mem_iUnion, exists_prop] at hx
     rcases hx with ⟨G, hpri, hxG⟩
     have hsing : ({x} : Set X) ∈ G := Order.ProperPFilter.principal_le_iff.mp hpri
     have hle : pure x ≤ G.toFilter := fun s hs ↦ by
-      obtain ⟨y, hyx, hys⟩ := Set.nonempty_iff_ne_empty.mpr (G.ne_bot_of_mem (G.inf_mem hsing hs))
+      obtain ⟨y, hyx, hys⟩ := Set.ne_empty_iff_nonempty.mp (G.ne_bot_of_mem (G.inf_mem hsing hs))
       rw [Filter.mem_pure]
       exact (Set.mem_singleton_iff.mp hyx) ▸ hys
     exact hL hle hxG
@@ -271,7 +273,7 @@ lemma isCentered_powersetFrame_iff {X : Type u} {L_X : Filter X → Set X}
     let P := Order.ProperPFilter.ofFilter (pure x)
     have hmesh : P.MeshSet {B : Set X | A ⊆ B} := fun s hs B hAB ↦ by
       rw [Order.ProperPFilter.mem_ofFilter_iff, Filter.mem_pure] at hs
-      exact Set.nonempty_iff_ne_empty.mp ⟨x, hs, hAB hxA⟩
+      exact Set.ne_empty_iff_nonempty.mpr ⟨x, hs, hAB hxA⟩
     have hlim : x ∈ (powersetFrame hL).lim P := by
       rw [powersetFrame_lim, Order.ProperPFilter.toFilter_ofFilter]
       exact h x
@@ -347,7 +349,7 @@ correspond bijectively to continuous maps `X → pt(C)`. -/
       exact hcont hx⟩
   invFun f :=
     let ψ : FrameHom L (Set X) :=
-      { toFun l := {x : X | (f.1 x).1 l}
+      { toFun l := {x : X | (f.val x).val l}
         map_inf' a b := by ext x; simp [InfHomClass.map_inf]
         map_top' := by ext x; simp [TopHomClass.map_top]
         map_sSup' S := by
@@ -355,9 +357,9 @@ correspond bijectively to continuous maps `X → pt(C)`. -/
           simp only [sSupHomClass.map_sSup, set_mem_sSup_iff, Set.mem_image,
             exists_exists_and_eq_and, Set.mem_ofPred_eq, prop_sSup_image_iff] }
     ⟨ψ, fun G x hx ↦ by
-      have hmap : (Filter.map f.1 G.toFilter).NeBot := G.toFilter_neBot.map f.1
-      have hcirc : G.comap ψ = C.circFilter (Filter.map f.1 G.toFilter) hmap := by ext l; rfl
-      have hcont := f.2 hx hmap
+      have hmap : (Filter.map f.val G.toFilter).NeBot := G.toFilter_neBot.map f.val
+      have hcirc : G.comap ψ = C.circFilter (Filter.map f.val G.toFilter) hmap := by ext l; rfl
+      have hcont := f.property hx hmap
       rw [← hcirc] at hcont
       exact hcont⟩
   left_inv φ := by ext l x; rfl
@@ -367,14 +369,14 @@ correspond bijectively to continuous maps `X → pt(C)`. -/
 @[simp] lemma powersetHomEquivContinuous_apply {X : Type v} {L_X : Filter X → Set X}
     (hX : FilterConvergence.IsKentSpace L_X) {L : Type u} [Order.Frame L]
     (C : ConvergenceFrame L) (φ : ContinuousHom C (powersetFrame hX.1)) (x : X) (l : L) :
-    ((powersetHomEquivContinuous hX C φ).1 x).1 l ↔ x ∈ φ l := Iff.rfl
+    ((powersetHomEquivContinuous hX C φ).val x).val l ↔ x ∈ φ l := Iff.rfl
 
 /-- Inverse evaluation of `powersetHomEquivContinuous`. -/
 @[simp] lemma powersetHomEquivContinuous_symm_apply {X : Type v} {L_X : Filter X → Set X}
     (hX : FilterConvergence.IsKentSpace L_X) {L : Type u} [Order.Frame L]
     (C : ConvergenceFrame L)
     (f : {f : X → Point C // FilterConvergence.IsContinuous L_X C.ptLimit f}) (l : L) :
-    ((powersetHomEquivContinuous hX C).symm f) l = {x : X | (f.1 x).1 l} := rfl
+    ((powersetHomEquivContinuous hX C).symm f) l = {x : X | (f.val x).val l} := rfl
 
 /-- Every locale point of `Set X` holds at some singleton `{x}`. -/
 lemma exists_singleton_of_frameHom {X : Type u} (φ : Locale.PT (Set X)) : ∃ x : X, φ {x} := by
@@ -404,7 +406,7 @@ lemma singleton_unique_of_frameHom {X : Type u} (φ : Locale.PT (Set X))
 /-- Canonical bijection `pt (P X) ≃ X` for any Kent convergence space `(X, L_X)`. -/
 @[expose] noncomputable def ptPowersetEquiv {X : Type u} {L_X : Filter X → Set X}
     (hX : FilterConvergence.IsKentSpace L_X) : Point (powersetFrame hX.1) ≃ X where
-  toFun φ := Classical.choose (exists_singleton_of_frameHom φ.1)
+  toFun φ := Classical.choose (exists_singleton_of_frameHom φ.val)
   invFun x :=
     let ψ : Locale.PT (Set X) :=
       { toFun A := x ∈ A
@@ -418,17 +420,17 @@ lemma singleton_unique_of_frameHom {X : Type u} (φ : Locale.PT (Set X))
       exact hX.isCentered x⟩
   left_inv φ := by
     refine Point.ext fun A ↦ ?_
-    have hex := exists_singleton_of_frameHom φ.1
+    have hex := exists_singleton_of_frameHom φ.val
     let x₀ := Classical.choose hex
-    have hx₀ : φ.1 {x₀} := Classical.choose_spec hex
+    have hx₀ : φ.val {x₀} := Classical.choose_spec hex
     refine ⟨fun hx₀A ↦ ?_, fun hφA ↦ ?_⟩
-    · exact OrderHomClass.mono φ.1 (Set.singleton_subset_iff.mpr hx₀A) hx₀
+    · exact OrderHomClass.mono φ.val (Set.singleton_subset_iff.mpr hx₀A) hx₀
     · have hA : A = ⨆ a ∈ A, ({a} : Set X) := by ext y; simp
       rw [hA, map_iSup, iSup_Prop_eq] at hφA
       rcases hφA with ⟨a, ha⟩
       rw [map_iSup, iSup_Prop_eq] at ha
       change x₀ ∈ A
-      exact singleton_unique_of_frameHom φ.1 ha.2 hx₀ ▸ ha.1
+      exact singleton_unique_of_frameHom φ.val ha.2 hx₀ ▸ ha.1
   right_inv x :=
     singleton_unique_of_frameHom _
       (Classical.choose_spec (exists_singleton_of_frameHom _)) (Set.mem_singleton x)
@@ -437,7 +439,7 @@ lemma singleton_unique_of_frameHom {X : Type u} (φ : Locale.PT (Set X))
 `ptPowersetEquiv hX φ`. -/
 lemma mem_iff_ptPowersetEquiv {X : Type u} {L_X : Filter X → Set X}
     (hX : FilterConvergence.IsKentSpace L_X) (φ : Point (powersetFrame hX.1)) (A : Set X) :
-    φ.1 A ↔ ptPowersetEquiv hX φ ∈ A := by
+    φ.val A ↔ ptPowersetEquiv hX φ ∈ A := by
   have hsymm : (ptPowersetEquiv hX).symm (ptPowersetEquiv hX φ) = φ :=
     (ptPowersetEquiv hX).left_inv φ
   conv_lhs => rw [← hsymm]
@@ -446,7 +448,7 @@ lemma mem_iff_ptPowersetEquiv {X : Type u} {L_X : Filter X → Set X}
 /-- Evaluation of `(ptPowersetEquiv hX).symm`. -/
 @[simp] lemma ptPowersetEquiv_symm_apply_coe {X : Type u} {L_X : Filter X → Set X}
     (hX : FilterConvergence.IsKentSpace L_X) (x : X) (A : Set X) :
-    ((ptPowersetEquiv hX).symm x).1 A ↔ x ∈ A := Iff.rfl
+    ((ptPowersetEquiv hX).symm x).val A ↔ x ∈ A := Iff.rfl
 
 /-- `ptPowersetEquiv hX` is initial (hence a convergence isomorphism `pt (P X) ≅ X` in `Kent`). -/
 theorem isInitial_ptPowersetEquiv {X : Type u} {L_X : Filter X → Set X}
@@ -459,7 +461,7 @@ theorem isInitial_ptPowersetEquiv {X : Type u} {L_X : Filter X → Set X}
         Filter.map (ptPowersetEquiv hX) F := by
       ext A
       simp only [Order.ProperPFilter.mem_toFilter_iff, mem_circFilter_iff, Filter.mem_map]
-      have hset : {ψ : Point (powersetFrame hX.1) | ψ.1 A} = ptPowersetEquiv hX ⁻¹' A := by
+      have hset : {ψ : Point (powersetFrame hX.1) | ψ.val A} = ptPowersetEquiv hX ⁻¹' A := by
         ext ψ; exact mem_iff_ptPowersetEquiv hX ψ A
       rw [hset]
     rw [mem_ptLimit_iff_of_neBot (powersetFrame hX.1) hF, mem_iff_ptPowersetEquiv hX,
@@ -489,12 +491,12 @@ section SeparationWitness
 yet the locale point `Locale.localePointOfSpacePoint ℝ 0` does not lie in `Point`. -/
 theorem exists_localePoint_notMem_point_opens_real :
     ∃ C : ConvergenceFrame (TopologicalSpace.Opens ℝ),
-      C.IsCentered ∧ ¬ ∃ p : C.Point, p.1 = Locale.localePointOfSpacePoint ℝ (0 : ℝ) := by
+      C.IsCentered ∧ ¬ ∃ p : C.Point, p.val = Locale.localePointOfSpacePoint ℝ (0 : ℝ) := by
   let C := maximalTopFrame (TopologicalSpace.Opens ℝ)
   refine ⟨C, isCentered_maximalTopFrame (TopologicalSpace.Opens ℝ), fun ⟨p, hp⟩ ↦ ?_⟩
   let φ₀ := Locale.localePointOfSpacePoint ℝ (0 : ℝ)
   have hφ₀ : φ₀ (C.lim (Order.ProperPFilter.ofFrameHom φ₀)) := by
-    have h := p.2
+    have h := p.property
     rwa [hp] at h
   -- Step 1: Construct an open ray `(0, ∞)` meshing with the neighborhood filter of `0`.
   let U₀ : TopologicalSpace.Opens ℝ := ⟨Set.Ioi (0 : ℝ), isOpen_Ioi⟩

@@ -66,40 +66,29 @@ private lemma smul_mem_psdCone {l d : ℕ} {X : Fin l → Fin l → ℝ} (hX : X
 
 private lemma ker_transpose_mul_self {s l : ℕ} (C : Matrix (Fin s) (Fin l) ℝ) :
     LinearMap.ker (Cᵀ * C).mulVecLin = LinearMap.ker C.mulVecLin := by
-  ext v
-  simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply]
+  ext v; simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [← Matrix.mulVec_mulVec, h, Matrix.mulVec_zero]⟩
   have hdot : (C *ᵥ v) ⬝ᵥ (C *ᵥ v) = 0 := by
-    calc (C *ᵥ v) ⬝ᵥ (C *ᵥ v) = (v ᵥ* Cᵀ) ⬝ᵥ (C *ᵥ v) := by
-            rw [Matrix.vecMul_transpose]
-      _ = v ⬝ᵥ (Cᵀ *ᵥ (C *ᵥ v)) := (Matrix.dotProduct_mulVec v Cᵀ (C *ᵥ v)).symm
-      _ = v ⬝ᵥ ((Cᵀ * C) *ᵥ v) := by rw [Matrix.mulVec_mulVec]
+    calc (C *ᵥ v) ⬝ᵥ (C *ᵥ v) = (v ᵥ* Cᵀ) ⬝ᵥ (C *ᵥ v) := by rw [Matrix.vecMul_transpose]
+      _ = v ⬝ᵥ ((Cᵀ * C) *ᵥ v) := by rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
       _ = 0 := by rw [h, dotProduct_zero]
   ext i
-  have hsum : ∑ k : Fin s, (C *ᵥ v) k ^ 2 = 0 := by
-    simpa [dotProduct, sq] using hdot
-  have hsq := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg ((C *ᵥ v) k)).mp hsum i
-    (Finset.mem_univ i)
-  exact sq_eq_zero_iff.mp hsq
+  have hsum : ∑ k : Fin s, (C *ᵥ v) k ^ 2 = 0 := by simpa [dotProduct, sq] using hdot
+  exact sq_eq_zero_iff.mp <| (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg _).mp
+    hsum i (Finset.mem_univ i)
 
 private lemma rank_transpose_mul_self {s l : ℕ} (C : Matrix (Fin s) (Fin l) ℝ) :
     (Cᵀ * C).rank = C.rank := by
   have h1 := LinearMap.finrank_range_add_finrank_ker (Cᵀ * C).mulVecLin
   have h2 := LinearMap.finrank_range_add_finrank_ker C.mulVecLin
-  rw [ker_transpose_mul_self C] at h1
-  change (Cᵀ * C).rank + _ = _ at h1
-  change C.rank + _ = _ at h2
-  omega
+  rw [ker_transpose_mul_self C] at h1; rw [Matrix.finrank_range_mulVecLin] at h1 h2; omega
 
 private lemma sum_sq_eq_sum_diag_gramFun {d l : ℕ} (C : Matrix (Fin d) (Fin l) ℝ) :
     ∑ i : Fin d, ∑ j : Fin l, C i j ^ 2 = ∑ j : Fin l, gramFun C j j := by
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [gramFun, Matrix.mul_apply, sq]
+  rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun j _ ↦ by simp [gramFun, Matrix.mul_apply, sq]
 
 private lemma norm_le_sqrt_card_mul_norm_gramFun {d l : ℕ} (C : Matrix (Fin d) (Fin l) ℝ)
-    (i : Fin d) (j : Fin l) :
-    |C i j| ≤ Real.sqrt ((l : ℝ) * ‖gramFun C‖) := by
+    (i : Fin d) (j : Fin l) : |C i j| ≤ Real.sqrt ((l : ℝ) * ‖gramFun C‖) := by
   have hsq : C i j ^ 2 ≤ (l : ℝ) * ‖gramFun C‖ := by
     calc C i j ^ 2 ≤ ∑ b : Fin l, C i b ^ 2 :=
             Finset.single_le_sum (fun b _ ↦ sq_nonneg _) (Finset.mem_univ j)
@@ -107,19 +96,15 @@ private lemma norm_le_sqrt_card_mul_norm_gramFun {d l : ℕ} (C : Matrix (Fin d)
             Finset.single_le_sum (fun a _ ↦ Finset.sum_nonneg fun b _ ↦ sq_nonneg _)
               (Finset.mem_univ i)
       _ = ∑ b : Fin l, gramFun C b b := sum_sq_eq_sum_diag_gramFun C
-      _ ≤ ∑ _b : Fin l, ‖gramFun C‖ := by
-            refine Finset.sum_le_sum fun b _ ↦ ?_
-            exact (le_abs_self _).trans ((norm_le_pi_norm (gramFun C b) b).trans
-              (norm_le_pi_norm (gramFun C) b))
+      _ ≤ ∑ _b : Fin l, ‖gramFun C‖ := Finset.sum_le_sum fun b _ ↦
+            (le_abs_self _).trans ((norm_le_pi_norm (gramFun C b) b).trans (norm_le_pi_norm _ b))
       _ = (l : ℝ) * ‖gramFun C‖ := by simp
-  have h1 := Real.sqrt_le_sqrt hsq
-  rwa [Real.sqrt_sq_eq_abs] at h1
+  simpa [Real.sqrt_sq_eq_abs] using Real.sqrt_le_sqrt hsq
 
 private lemma continuous_gramFun {d l : ℕ} :
     Continuous (fun C : Fin d → Fin l → ℝ ↦ gramFun (Matrix.of C)) := by
   refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-  simp only [gramFun, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
-  fun_prop
+  simp only [gramFun, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]; fun_prop
 
 private lemma isClosed_psdCone (l d : ℕ) : IsClosed (psdCone l d) := by
   rw [← isSeqClosed_iff_isClosed]
@@ -201,7 +186,7 @@ private lemma exists_fullRank_factor {d l : ℕ} (C : Matrix (Fin d) (Fin l) ℝ
           change WithLp.toLp 2 (C.col j) = v ↔ col j = v
           rfl
       have hfin := LinearEquiv.finrank_map_eq e (LinearMap.range C.mulVecLin)
-      rw [← LinearMap.range_comp, hrange] at hfin
+      rw [← LinearMap.range_comp, hrange, Matrix.finrank_range_mulVecLin] at hfin
       exact hfin.symm
     have hrank_eq : D.rank = C.rank := by
       rw [← rank_transpose_mul_self D, ← rank_transpose_mul_self C, ← matrix_of_gramFun D,
@@ -245,19 +230,17 @@ private lemma choose_two_add_succ (n : ℕ) : n.choose 2 + (n + 1).choose 2 = n 
   induction n with
   | zero => simp
   | succ n ih =>
-    calc (n + 1).choose 2 + (n + 2).choose 2
+    calc (n + 1).choose 2 + (n + 1 + 1).choose 2
         = (n.choose 2 + (n + 1).choose 2) + (2 * n + 1) := by
           rw [choose_two_succ (n + 1), choose_two_succ n]; ring
-      _ = n * n + (2 * n + 1) := by rw [ih]
-      _ = (n + 1) * (n + 1) := by ring
+      _ = (n + 1) * (n + 1) := by rw [ih]; ring
 
 private lemma gramDim_step {l s : ℕ} (hsl : s ≤ l) :
     s * l - s.choose 2 + (l - s) = (s + 1) * l - (s + 1).choose 2 := by
   have h1 : s.choose 2 ≤ s * s := by have := choose_two_add_succ s; omega
   have h2 : s * s ≤ s * l := Nat.mul_le_mul_left s hsl
   have h3 : (s + 1) * l = s * l + l := by ring
-  rw [choose_two_succ, h3]
-  omega
+  rw [choose_two_succ, h3]; omega
 
 private lemma gramDim_mono {l a b : ℕ} (hab : a ≤ b) (hbl : b ≤ l) :
     a * l - a.choose 2 ≤ b * l - b.choose 2 := by
@@ -265,8 +248,7 @@ private lemma gramDim_mono {l a b : ℕ} (hab : a ≤ b) (hbl : b ≤ l) :
   | refl => exact le_rfl
   | @step m hm ih =>
     have hstep := gramDim_step (l := l) (by omega : m ≤ l)
-    change a * l - a.choose 2 ≤ (m + 1) * l - (m + 1).choose 2
-    omega
+    change a * l - a.choose 2 ≤ (m + 1) * l - (m + 1).choose 2; omega
 
 private lemma card_upperTri (s : ℕ) :
     Fintype.card {p : Fin s × Fin s // p.1 ≤ p.2} = (s + 1).choose 2 := by
@@ -276,10 +258,8 @@ private lemma card_upperTri (s : ℕ) :
     let e : {p : Fin (s + 1) × Fin (s + 1) // p.1 ≤ p.2} ≃
         {p : Fin s × Fin s // p.1 ≤ p.2} ⊕ Fin (s + 1) :=
       { toFun := fun ⟨⟨i, j⟩, hij⟩ ↦
-          if h : j.val < s then
-            Sum.inl ⟨⟨⟨i.val, lt_of_le_of_lt hij h⟩, ⟨j.val, h⟩⟩, hij⟩
-          else
-            Sum.inr i
+          if h : j.val < s then Sum.inl ⟨⟨⟨i.val, lt_of_le_of_lt hij h⟩, ⟨j.val, h⟩⟩, hij⟩
+          else Sum.inr i
         invFun := fun
           | Sum.inl ⟨⟨i, j⟩, hij⟩ => ⟨⟨i.castSucc, j.castSucc⟩, hij⟩
           | Sum.inr i => ⟨⟨i, Fin.last s⟩, Fin.le_last i⟩
@@ -287,15 +267,10 @@ private lemma card_upperTri (s : ℕ) :
           by_cases h : j.val < s
           · simp [h, Fin.castSucc]
           · have hj : j = Fin.last s := Fin.ext (by have := j.isLt; simp only [Fin.val_last]; omega)
-            subst hj
-            simp
-        right_inv := fun x ↦ by
-          cases x with
-          | inl p =>
-            rcases p with ⟨⟨i, j⟩, hij⟩
-            simp [Fin.castSucc, j.isLt]
-          | inr i =>
-            simp }
+            subst hj; simp
+        right_inv := fun
+          | Sum.inl ⟨⟨i, j⟩, hij⟩ => by simp [Fin.castSucc, j.isLt]
+          | Sum.inr i => by simp }
     rw [Fintype.card_congr e, Fintype.card_sum, ih, Fintype.card_fin, choose_two_succ (s + 1)]
 
 private lemma finrank_schurParam {l s : ℕ} (hsl : s ≤ l) :
@@ -312,24 +287,21 @@ private def symOfCoords {s : ℕ} (a : SymCoords s) : Matrix (Fin s) (Fin s) ℝ
   Matrix.of fun i j ↦ if h : i ≤ j then a ⟨(i, j), h⟩ else a ⟨(j, i), le_of_not_ge h⟩
 
 private lemma symOfCoords_isSymm {s : ℕ} (a : SymCoords s) : (symOfCoords a).IsSymm := by
-  ext i j
-  simp only [Matrix.transpose_apply, symOfCoords, Matrix.of_apply]
-  by_cases hji : j ≤ i
-  · by_cases hij : i ≤ j
-    · have heq : i = j := le_antisymm hij hji
-      subst heq; simp
-    · simp [hji, hij]
-  · have hij : i ≤ j := le_of_not_ge hji
-    simp [hji, hij]
+  ext i j; simp only [Matrix.transpose_apply, symOfCoords, Matrix.of_apply]
+  split_ifs with h1 h2 h2
+  · have : i = j := le_antisymm h2 h1; subst this; rfl
+  · rfl
+  · rfl
+  · exact absurd (le_of_not_ge h1) h2
 
 private lemma contDiff_symOfCoords_apply {s : ℕ} (i j : Fin s) :
     ContDiff ℝ (⊤ : ℕ∞ω) (fun a : SymCoords s ↦ symOfCoords a i j) := by
   simp only [symOfCoords, Matrix.of_apply]
   split_ifs with h
-  · exact (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : {p : Fin s × Fin s // p.1 ≤ p.2} ↦ ℝ) ⟨(i, j), h⟩).contDiff
-  · exact (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : {p : Fin s × Fin s // p.1 ≤ p.2} ↦ ℝ) ⟨(j, i), le_of_not_ge h⟩).contDiff
+  · exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : {p : Fin s × Fin s // p.1 ≤ p.2} ↦ ℝ)
+      ⟨(i, j), h⟩).contDiff
+  · exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : {p : Fin s × Fin s // p.1 ≤ p.2} ↦ ℝ)
+      ⟨(j, i), le_of_not_ge h⟩).contDiff
 
 private def schurOpen (l s : ℕ) : Set (SchurParam l s) :=
   {z | (symOfCoords z.1).PosDef}
@@ -407,50 +379,32 @@ private lemma isOpen_schurOpen (l s : ℕ) : IsOpen (schurOpen l s) :=
 
 private noncomputable def schurPerm {l s : ℕ} (I : Finset (Fin l)) (hI : I.card = s) :
     Fin l ≃ Fin s ⊕ Fin (l - s) := by
-  let e1 : {x : Fin l // x ∈ I} ≃ Fin s :=
-    Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hI])
-  let e2 : {x : Fin l // x ∉ I} ≃ Fin (l - s) :=
-    Fintype.equivFinOfCardEq (by
-      have hcompl : (Iᶜ : Finset (Fin l)).card = l - s := by
-        rw [Finset.card_compl, Fintype.card_fin, hI]
-      have hcard : Fintype.card {x : Fin l // x ∉ I} = (Iᶜ : Finset (Fin l)).card := by
-        rw [← Fintype.card_coe]
-        exact Fintype.card_congr
-          { toFun := fun ⟨x, hx⟩ ↦ ⟨x, Finset.mem_compl.mpr hx⟩
-            invFun := fun ⟨x, hx⟩ ↦ ⟨x, Finset.mem_compl.mp hx⟩
-            left_inv := fun _ ↦ rfl
-            right_inv := fun _ ↦ rfl }
-      rw [hcard, hcompl])
+  let e1 : {x : Fin l // x ∈ I} ≃ Fin s := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hI])
+  let e2 : {x : Fin l // x ∉ I} ≃ Fin (l - s) := Fintype.equivFinOfCardEq (by
+    rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hI])
   exact (Equiv.sumCompl (fun x : Fin l ↦ x ∈ I)).symm.trans (Equiv.sumCongr e1 e2)
 
 private noncomputable def schurChart {l s : ℕ} (I : Finset (Fin l)) (hI : I.card = s)
     (z : SchurParam l s) : Fin l → Fin l → ℝ :=
   let σ := schurPerm I hI
-  let A := symOfCoords z.1
-  let B := Matrix.of z.2
-  let E := Bᵀ * A⁻¹ * B
-  fun r c ↦
-    match σ r, σ c with
-    | Sum.inl i, Sum.inl j => A i j
-    | Sum.inl i, Sum.inr j => B i j
-    | Sum.inr i, Sum.inl j => B j i
-    | Sum.inr i, Sum.inr j => E i j
+  let A := symOfCoords z.1; let B := Matrix.of z.2; let E := Bᵀ * A⁻¹ * B
+  fun r c ↦ match σ r, σ c with
+    | Sum.inl i, Sum.inl j => A i j | Sum.inl i, Sum.inr j => B i j
+    | Sum.inr i, Sum.inl j => B j i | Sum.inr i, Sum.inr j => E i j
 
 private noncomputable def schurProj {l s : ℕ} (I : Finset (Fin l)) (hI : I.card = s) :
     (Fin l → Fin l → ℝ) →L[ℝ] SchurParam l s :=
   let σ := schurPerm I hI
   LinearMap.toContinuousLinearMap
     { toFun := fun X ↦
-        (fun p ↦ X (σ.symm (Sum.inl p.1.1)) (σ.symm (Sum.inl p.1.2)),
+        (fun p ↦ X (σ.symm (Sum.inl p.val.1)) (σ.symm (Sum.inl p.val.2)),
          fun i j ↦ X (σ.symm (Sum.inl i)) (σ.symm (Sum.inr j)))
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 private lemma schurProj_schurChart {l s : ℕ} (I : Finset (Fin l)) (hI : I.card = s)
     (z : SchurParam l s) : schurProj I hI (schurChart I hI z) = z := by
-  rcases z with ⟨a, B⟩
-  ext p
-  · simp [schurProj, schurChart, symOfCoords, p.2]
+  rcases z with ⟨a, B⟩; ext p
+  · simp [schurProj, schurChart, symOfCoords, p.property]
   · simp [schurProj, schurChart]
 
 private lemma contDiff_det_of_contDiff {s : ℕ} {E : Type*} [NormedAddCommGroup E]
@@ -459,19 +413,15 @@ private lemma contDiff_det_of_contDiff {s : ℕ} {E : Type*} [NormedAddCommGroup
     ContDiff ℝ (⊤ : ℕ∞ω) (fun x ↦ (M x).det) := by
   have hdet : (fun x ↦ (M x).det) =
       fun x ↦ ∑ σ : Equiv.Perm (Fin s), (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin s, M x (σ i) i := by
-    ext x
-    rw [Matrix.det_apply]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    simp [Units.smul_def, zsmul_eq_mul]
+    ext x; rw [Matrix.det_apply]
+    exact Finset.sum_congr rfl fun σ _ ↦ by simp [Units.smul_def, zsmul_eq_mul]
   rw [hdet]
   refine ContDiff.sum fun σ _ ↦ ContDiff.mul contDiff_const ?_
-  have hprod : ∀ t : Finset (Fin s), ContDiff ℝ (⊤ : ℕ∞ω) (fun x ↦ ∏ i ∈ t, M x (σ i) i) := by
-    intro t
+  have hprod : ∀ t : Finset (Fin s),
+      ContDiff ℝ (⊤ : ℕ∞ω) (fun x ↦ ∏ i ∈ t, M x (σ i) i) := fun t ↦ by
     induction t using Finset.cons_induction with
     | empty => simpa using contDiff_const
-    | cons a t ha ih =>
-      simp only [Finset.prod_cons]
-      exact (hM (σ a) a).mul ih
+    | cons a t ha ih => simp only [Finset.prod_cons]; exact (hM (σ a) a).mul ih
   exact hprod Finset.univ
 
 private lemma contDiffOn_symOfCoords_inv_apply {s : ℕ} (i j : Fin s) :
@@ -592,7 +542,8 @@ private lemma schurChart_mem_psdRankEq {l s : ℕ} (I : Finset (Fin l)) (hI : I.
   have hCrank : C.rank = s := by
     have hle : C.rank ≤ s := by
       have h := Submodule.finrank_le (LinearMap.range C.mulVecLin)
-      simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using h
+      rw [← Matrix.finrank_range_mulVecLin]
+      simpa [Module.finrank_fintype_fun_eq_card] using h
     have hge : s ≤ C.rank := by
       rw [Matrix.le_rank_iff_exists_det_submatrix_ne_zero]
       refine ⟨(Equiv.refl (Fin s)).toEmbedding,
@@ -635,29 +586,13 @@ private lemma schurChart_schurProj_eq_of_gramFun {l s : ℕ} (I : Finset (Fin l)
       Matrix.mul_assoc C2ᵀ, Matrix.mul_assoc C2ᵀ, ← Matrix.mul_assoc C1 C1⁻¹,
       Matrix.mul_nonsing_inv C1 hC1_unit, Matrix.one_mul, ← Matrix.mul_assoc (C1ᵀ)⁻¹ C1ᵀ,
       Matrix.nonsing_inv_mul C1ᵀ hC1T_unit, Matrix.one_mul]
-  ext r c
-  dsimp only [schurChart]
-  rw [hA, hB, hE]
+  ext r c; dsimp only [schurChart]; rw [hA, hB, hE]
   have hr : σ.symm (σ r) = r := σ.symm_apply_apply r
   have hc : σ.symm (σ c) = c := σ.symm_apply_apply c
-  cases hσr : σ r with
-  | inl i =>
-    cases hσc : σ c with
-    | inl j =>
-      simp only [C1, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, gramFun]
-      rw [← hσr, hr, ← hσc, hc]
-    | inr j =>
-      simp only [C1, C2, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, gramFun]
-      rw [← hσr, hr, ← hσc, hc]
-  | inr i =>
-    cases hσc : σ c with
-    | inl j =>
-      simp only [C1, C2, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, gramFun]
-      rw [← hσr, hr, ← hσc, hc]
-      exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-    | inr j =>
-      simp only [C2, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, gramFun]
-      rw [← hσr, hr, ← hσc, hc]
+  cases hσr : σ r <;> cases hσc : σ c <;>
+    simp only [C1, C2, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, gramFun] <;>
+    rw [← hσr, hr, ← hσc, hc]
+  exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
 
 private lemma exists_schurChart_of_rank_eq {l s : ℕ} {C : Matrix (Fin s) (Fin l) ℝ}
     (hC : C.rank = s) :
@@ -781,11 +716,11 @@ private lemma fderiv_schurChart_eq_gramDeriv {l d : ℕ} (I : Finset (Fin l)) (h
     rcases v with ⟨va, vB⟩
     apply Prod.ext
     · ext p
-      change (Uᵀ * C₀ + C₀ᵀ * U) (σ.symm (Sum.inl p.1.1)) (σ.symm (Sum.inl p.1.2)) = va p
-      have hterm : (Uᵀ * C₀ + C₀ᵀ * U) (σ.symm (Sum.inl p.1.1)) (σ.symm (Sum.inl p.1.2)) =
-          (U1ᵀ * C1 + C1ᵀ * U1) p.1.1 p.1.2 := by
+      change (Uᵀ * C₀ + C₀ᵀ * U) (σ.symm (Sum.inl p.val.1)) (σ.symm (Sum.inl p.val.2)) = va p
+      have hterm : (Uᵀ * C₀ + C₀ᵀ * U) (σ.symm (Sum.inl p.val.1)) (σ.symm (Sum.inl p.val.2)) =
+          (U1ᵀ * C1 + C1ᵀ * U1) p.val.1 p.val.2 := by
         simp [U, C1, Matrix.mul_apply, Function.swap, σ.apply_symm_apply]
-      rw [hterm, hU1_eq]; simp [ΔA, symOfCoords, p.2]
+      rw [hterm, hU1_eq]; simp [ΔA, symOfCoords, p.property]
     · ext i j
       change (Uᵀ * C₀ + C₀ᵀ * U) (σ.symm (Sum.inl i)) (σ.symm (Sum.inr j)) = vB i j
       have hterm : (Uᵀ * C₀ + C₀ᵀ * U) (σ.symm (Sum.inl i)) (σ.symm (Sum.inr j)) =
@@ -1105,7 +1040,7 @@ theorem not_unique_preimage_psdGram_linearMap {d l : ℕ} {H : Type*}
   have ht_P : ∀ u : P, tCoord (u : H) = 0 := fun u ↦ by
     simp only [tCoord, FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, smul_eq_mul]
     have h0 : ⟪v₀, (u : H)⟫_ℝ = 0 :=
-      (Submodule.mem_orthogonal _ _).mp u.2 v₀ (Submodule.subset_span (Set.mem_singleton v₀))
+      (Submodule.mem_orthogonal _ _).mp u.property v₀ (Submodule.subset_span (Set.mem_singleton v₀))
     rw [h0, mul_zero]
   have hdecomp : ∀ y : H, y = (π y : H) + tCoord y • v₀ := fun y ↦ by
     have hsub : y - (π y : H) ∈ Pᗮ := Submodule.sub_starProjection_mem_orthogonal y
@@ -1132,17 +1067,18 @@ theorem not_unique_preimage_psdGram_linearMap {d l : ℕ} {H : Type*}
   have hε_pos : 0 < ε := lt_min hε₀ hε₁
   let BadLow : Set P :=
     ⋃ (s : Fin d) (I : {I : Finset (Fin l) // I.card = s.val}),
-      (fun z ↦ π (L (schurChart I.1 I.2 z))) '' schurOpen l s.val
+      (fun z ↦ π (L (schurChart I.val I.property z))) '' schurOpen l s.val
   let BadCrit : Set P :=
     ⋃ (I : {I : Finset (Fin l) // I.card = d}),
-      (fun z ↦ π (L (schurChart I.1 I.2 z))) ''
+      (fun z ↦ π (L (schurChart I.val I.property z))) ''
         (schurOpen l d ∩ {z | ¬ Function.Surjective
-          (fderiv ℝ (fun z' ↦ π (L (schurChart I.1 I.2 z'))) z)})
+          (fderiv ℝ (fun z' ↦ π (L (schurChart I.val I.property z'))) z)})
   have hBadLow_null : ν BadLow = 0 := by
     refine MeasureTheory.measure_iUnion_null fun s ↦ MeasureTheory.measure_iUnion_null fun I ↦ ?_
-    have hdiff : DifferentiableOn ℝ (fun z ↦ π (L (schurChart I.1 I.2 z))) (schurOpen l s.val) :=
+    have hdiff : DifferentiableOn ℝ (fun z ↦ π (L (schurChart I.val I.property z)))
+      (schurOpen l s.val) :=
       ((π.comp L.toContinuousLinearMap).contDiff.comp_contDiffOn
-        (contDiffOn_schurChart I.1 I.2)).differentiableOn (by simp)
+        (contDiffOn_schurChart I.val I.property)).differentiableOn (by simp)
     have hdim : Module.finrank ℝ (SchurParam l s.val) < Module.finrank ℝ P := by
       rw [finrank_schurParam (s.isLt.trans hl).le, hfinP]
       have hstep := gramDim_step (l := l) (s.isLt.trans hl).le
@@ -1153,9 +1089,9 @@ theorem not_unique_preimage_psdGram_linearMap {d l : ℕ} {H : Type*}
   have hBadCrit_null : ν BadCrit = 0 := by
     refine MeasureTheory.measure_iUnion_null fun I ↦ ?_
     have hsm : ∀ z ∈ schurOpen l d,
-        ContDiffAt ℝ (⊤ : ℕ∞ω) (fun z' ↦ π (L (schurChart I.1 I.2 z'))) z := fun z hz ↦
+        ContDiffAt ℝ (⊤ : ℕ∞ω) (fun z' ↦ π (L (schurChart I.val I.property z'))) z := fun z hz ↦
       ((π.comp L.toContinuousLinearMap).contDiff.comp_contDiffOn
-        (contDiffOn_schurChart I.1 I.2)).contDiffAt ((isOpen_schurOpen l d).mem_nhds hz)
+        (contDiffOn_schurChart I.val I.property)).contDiffAt ((isOpen_schurOpen l d).mem_nhds hz)
     exact TauCeti.addHaar_image_criticalPoints_eq_zero ν hsm (by simp)
   have hBad_null : ν (BadLow ∪ BadCrit) = 0 :=
     MeasureTheory.measure_union_null hBadLow_null hBadCrit_null
@@ -1168,215 +1104,192 @@ theorem not_unique_preimage_psdGram_linearMap {d l : ℕ} {H : Type*}
     exact hballP_pos.ne' h0
   -- Step 5: Define the shifted line segment [y₀', y₁'] over w and its preimage C.
   let shift : H := ((w - π y₀ : P) : H)
-  let y₀' : H := y₀ + shift
-  let y₁' : H := y₀' + v₀
-  have hshift_norm : ‖shift‖ < ε := by
-    simpa [shift, Metric.mem_ball, dist_eq_norm] using hw_ball
+  let y₀' : H := y₀ + shift; let y₁' : H := y₀' + v₀
+  have hshift_norm : ‖shift‖ < ε := by simpa [shift, Metric.mem_ball, dist_eq_norm] using hw_ball
   have hy₀'_ball : y₀' ∈ Metric.ball y₀ ε₀ := by
     rw [Metric.mem_ball, dist_eq_norm]
     simpa [y₀', add_sub_cancel_left] using hshift_norm.trans_le (min_le_left ε₀ ε₁)
   have hy₁'_ball : y₁' ∈ Metric.ball y₁ ε₁ := by
-    rw [Metric.mem_ball, dist_eq_norm]
-    have hsub : y₁' - y₁ = shift := by dsimp only [y₁', y₀', v₀]; abel
-    rw [hsub]
+    rw [Metric.mem_ball, dist_eq_norm, show y₁' - y₁ = shift by dsimp only [y₁', y₀', v₀]; abel]
     exact hshift_norm.trans_le (min_le_right ε₀ ε₁)
   have hπ_y₀' : π y₀' = w := by
-    have hπ_shift : π shift = w - π y₀ :=
-      Submodule.orthogonalProjectionOnto_mem_subspace_eq_self _
+    have hπ_shift : π shift = w - π y₀ := Submodule.orthogonalProjectionOnto_mem_subspace_eq_self _
     simp [y₀', map_add, hπ_shift]
-  have hy_line_iff : ∀ y : H,
-      (∃ t ∈ Set.Icc (0 : ℝ) 1, y = y₀' + t • v₀) ↔
-        π y = w ∧ tCoord (y - y₀') ∈ Set.Icc (0 : ℝ) 1 := by
-    intro y
-    refine ⟨fun ⟨t, ht, hy⟩ ↦ ?_, fun ⟨hπy, hty⟩ ↦ ?_⟩
+  have hy_line_iff : ∀ y : H, (∃ t ∈ Set.Icc (0 : ℝ) 1, y = y₀' + t • v₀) ↔
+      π y = w ∧ tCoord (y - y₀') ∈ Set.Icc (0 : ℝ) 1 := fun y ↦ by
+    refine ⟨fun ⟨t, ht, hy⟩ ↦ ?_, fun ⟨hπy, hty⟩ ↦ ⟨tCoord (y - y₀'), hty, ?_⟩⟩
     · refine ⟨by rw [hy, map_add, hπ_y₀', map_smul, hπ_v₀, smul_zero, add_zero], ?_⟩
       simpa [hy, add_sub_cancel_left, map_smul, ht_v₀] using ht
-    · refine ⟨tCoord (y - y₀'), hty, ?_⟩
-      have hd := hdecomp (y - y₀')
+    · have hd := hdecomp (y - y₀')
       have hπ0 : π (y - y₀') = 0 := by rw [map_sub, hπy, hπ_y₀', sub_self]
-      rw [hπ0, Submodule.coe_zero, zero_add] at hd
-      exact eq_add_of_sub_eq' hd
+      rw [hπ0, Submodule.coe_zero, zero_add] at hd; exact eq_add_of_sub_eq' hd
   let Kseg : Set H := (fun t : ℝ ↦ y₀' + t • v₀) '' Set.Icc (0 : ℝ) 1
   have hKseg_comp : IsCompact Kseg :=
     isCompact_Icc.image (continuous_const.add (continuous_id.smul continuous_const))
   let Cset : Set (Fin l → Fin l → ℝ) := psdCone l d ∩ L ⁻¹' Kseg
   have hCset_comp : IsCompact Cset := isCompact_psdCone_inter_preimage L hc_pos hbound hKseg_comp
   let _ : CompactSpace Cset := isCompact_iff_compactSpace.mp hCset_comp
-  -- Every X ∈ Cset has exact rank d and tCoord (L X - y₀') < 1.
-  have hCset_rank : ∀ X : Cset, X.1 ∈ psdRankEq l d := by
-    intro ⟨X, hXcone, hXL⟩
-    rcases hXcone with ⟨C, rfl⟩
+  have hCset_rank : ∀ X : Cset, X.val ∈ psdRankEq l d := by
+    intro ⟨X, hXcone, hXL⟩; rcases hXcone with ⟨C, rfl⟩
     obtain ⟨s, hs_le, D, hDrank, hgram⟩ := exists_fullRank_factor C
     by_cases hsd : s = d
     · subst hsd; exact ⟨D, hDrank, hgram⟩
     · exfalso
-      have hs_lt : s < d := lt_of_le_of_ne hs_le hsd
       obtain ⟨I, hI, hopen⟩ := exists_schurChart_of_rank_eq hDrank
-      have hπLX : π (L (gramFun C)) = w := ((hy_line_iff (L (gramFun C))).mp (by
-        rcases hXL with ⟨t, ht, hEq⟩; exact ⟨t, ht, hEq.symm⟩)).1
-      have hw_bad : w ∈ BadLow := by
-        refine Set.mem_iUnion.mpr ⟨⟨s, hs_lt⟩, Set.mem_iUnion.mpr ⟨⟨I, hI⟩,
-          ⟨schurProj I hI (gramFun D), hopen, ?_⟩⟩⟩
-        dsimp only
-        rw [schurChart_schurProj_eq_of_gramFun I hI hopen, ← hgram, hπLX]
-      exact hw_notBad (Or.inl hw_bad)
-  have hCset_t_mem : ∀ X : Cset, tCoord (L X.1 - y₀') ∈ Set.Icc (0 : ℝ) 1 := fun X ↦
-    ((hy_line_iff (L X.1)).mp (by rcases X.2.2 with ⟨t, ht, hEq⟩; exact ⟨t, ht, hEq.symm⟩)).2
-  have hCset_π : ∀ X : Cset, π (L X.1) = w := fun X ↦
-    ((hy_line_iff (L X.1)).mp (by rcases X.2.2 with ⟨t, ht, hEq⟩; exact ⟨t, ht, hEq.symm⟩)).1
-  have hCset_t_lt_one : ∀ X : Cset, tCoord (L X.1 - y₀') < 1 := fun X ↦ by
-    have hle := (hCset_t_mem X).2
-    refine lt_of_le_of_ne hle fun h1 ↦ ?_
-    have hLX : L X.1 = y₁' := by
-      have hline := (hy_line_iff (L X.1)).mpr ⟨hCset_π X, hCset_t_mem X⟩
-      rcases hline with ⟨t, _, hEq⟩
+      have hπLX : π (L (gramFun C)) = w :=
+        ((hy_line_iff _).mp (by rcases hXL with ⟨t, ht, hEq⟩; exact ⟨t, ht, hEq.symm⟩)).1
+      refine hw_notBad (Or.inl (Set.mem_iUnion.mpr ⟨⟨s, lt_of_le_of_ne hs_le hsd⟩,
+        Set.mem_iUnion.mpr ⟨⟨I, hI⟩, ⟨schurProj I hI (gramFun D), hopen, ?_⟩⟩⟩))
+      dsimp only; rw [schurChart_schurProj_eq_of_gramFun I hI hopen, ← hgram, hπLX]
+  have hCset_t_mem : ∀ X : Cset, tCoord (L X.val - y₀') ∈ Set.Icc (0 : ℝ) 1 := fun X ↦
+    ((hy_line_iff _).mp (by rcases X.property.2 with ⟨t, ht, hEq⟩; exact ⟨t, ht, hEq.symm⟩)).2
+  have hCset_π : ∀ X : Cset, π (L X.val) = w := fun X ↦
+    ((hy_line_iff _).mp (by rcases X.property.2 with ⟨t, ht, hEq⟩; exact ⟨t, ht, hEq.symm⟩)).1
+  have hCset_t_lt_one : ∀ X : Cset, tCoord (L X.val - y₀') < 1 := fun X ↦ by
+    refine lt_of_le_of_ne (hCset_t_mem X).2 fun h1 ↦ ?_
+    have hLX : L X.val = y₁' := by
+      rcases (hy_line_iff (L X.val)).mpr ⟨hCset_π X, hCset_t_mem X⟩ with ⟨t, _, hEq⟩
       have ht : t = 1 := by
-        have := congrArg (fun y ↦ tCoord (y - y₀')) hEq
-        simpa [h1, add_sub_cancel_left, map_smul, ht_v₀] using this.symm
+        simpa [h1, add_sub_cancel_left, map_smul, ht_v₀] using
+          (congrArg (fun y ↦ tCoord (y - y₀')) hEq).symm
       rw [hEq, ht, one_smul]
-    exact hball1_disj hy₁'_ball ⟨X.1, X.2.1, hLX⟩
-  -- Step 6: The unique boundary point X₀' ∈ Cset at t = 0.
+    exact hball1_disj hy₁'_ball ⟨X.val, X.property.1, hLX⟩
   let X₀'val : Fin l → Fin l → ℝ := schurChart I₀ hI₀ (e₀.symm y₀')
   have hX₀'_mem_cone : X₀'val ∈ psdCone l d := by
-    have hsrc : e₀.symm y₀' ∈ e₀.source := e₀.map_target (hball0_sub hy₀'_ball)
+    have hsrc := e₀.map_target (hball0_sub hy₀'_ball)
     obtain ⟨C, _, hC⟩ := schurChart_mem_psdRankEq I₀ hI₀ (he₀_sub hsrc)
     exact ⟨C, hC⟩
   have hLX₀' : L X₀'val = y₀' := by
-    have h := e₀.right_inv (hball0_sub hy₀'_ball)
-    rw [he₀_eq] at h
-    exact h
+    have h := e₀.right_inv (hball0_sub hy₀'_ball); rwa [he₀_eq] at h
   let X₀' : Cset := ⟨X₀'val, hX₀'_mem_cone, ⟨0, ⟨le_rfl, zero_le_one⟩, by simp [hLX₀']⟩⟩
-  have ht_eq_zero_iff : ∀ X : Cset, tCoord (L X.1 - y₀') = 0 ↔ X = X₀' := fun X ↦ by
+  have ht_eq_zero_iff : ∀ X : Cset, tCoord (L X.val - y₀') = 0 ↔ X = X₀' := fun X ↦ by
     refine ⟨fun ht0 ↦ ?_, fun hEq ↦ by rw [hEq]; simp [X₀', hLX₀']⟩
-    have hLX : L X.1 = y₀' := by
-      have hd := hdecomp (L X.1 - y₀')
-      have hπ0 : π (L X.1 - y₀') = 0 := by rw [map_sub, hCset_π X, hπ_y₀', sub_self]
-      rw [hπ0, ht0, Submodule.coe_zero, zero_smul, add_zero] at hd
-      exact sub_eq_zero.mp hd
+    have hLX : L X.val = y₀' := by
+      have hd := hdecomp (L X.val - y₀')
+      have hπ0 : π (L X.val - y₀') = 0 := by rw [map_sub, hCset_π X, hπ_y₀', sub_self]
+      rw [hπ0, ht0, Submodule.coe_zero, zero_smul, add_zero] at hd; exact sub_eq_zero.mp hd
     exact Subtype.ext (by
-      have huniq' := hball0_uniq X.1 X.2.1 (hLX ▸ hy₀'_ball)
-      rwa [hLX] at huniq')
-  -- Step 7: Boundary local homeomorphism [0, δ) ≃ₜ N₀ around X₀'.
-  have hbdry : ∀ x ∈ ({X₀'} : Set Cset), ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ)
-      (e : Set.Ico (0 : ℝ) δ ≃ₜ N), (e ⟨0, Set.left_mem_Ico.2 hδ⟩ : Cset) = x := by
-    intro x hx
-    rw [Set.mem_singleton_iff] at hx
-    subst hx
+      have h := hball0_uniq X.val X.property.1 (hLX ▸ hy₀'_ball); rwa [hLX] at h)
+  -- Step 7: Boundary chart Cset → EuclideanHalfSpace 1 around X₀'.
+  have hcont0 : Continuous (fun y : EuclideanHalfSpace 1 ↦ y.val 0) :=
+    (PiLp.continuous_apply 2 (fun _ : Fin 1 ↦ ℝ) 0).comp continuous_subtypeVal
+  have hc_bdry : ∃ c : OpenPartialHomeomorph Cset (EuclideanHalfSpace 1),
+      X₀' ∈ c.source ∧ (c X₀').val 0 = 0 := by
     have hcont_seg : Continuous (fun t : ℝ ↦ y₀' + t • v₀) :=
       continuous_const.add (continuous_id.smul continuous_const)
     obtain ⟨δ₀, hδ₀, hδ₀_ball⟩ := Metric.isOpen_iff.mp
       (Metric.isOpen_ball.preimage hcont_seg) (0 : ℝ) (by simpa using hy₀'_ball)
     let δ : ℝ := min δ₀ 1
     have hδ : 0 < δ := lt_min hδ₀ zero_lt_one
-    have hseg_ball : ∀ t ∈ Set.Ico (0 : ℝ) δ, y₀' + t • v₀ ∈ Metric.ball y₀ ε₀ := fun t ht ↦ by
-      refine hδ₀_ball ?_
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg ht.1]
-      exact lt_of_lt_of_le ht.2 (min_le_left _ _)
-    let N₀ : Set Cset := {X : Cset | tCoord (L X.1 - y₀') < δ}
-    have hN₀_open : IsOpen N₀ :=
-      isOpen_Iio.preimage ((tCoord.continuous.comp
-        ((L.continuous_of_finiteDimensional.comp continuous_subtype_val).sub continuous_const)))
+    have hseg_ball : ∀ t : ℝ, 0 ≤ t → t < δ → y₀' + t • v₀ ∈ Metric.ball y₀ ε₀ := fun t ht0 htδ ↦
+      hδ₀_ball (by
+        rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg ht0]
+        exact lt_of_lt_of_le htδ (min_le_left _ _))
+    let N₀ : Set Cset := {X : Cset | tCoord (L X.val - y₀') < δ}
+    have hN₀_open : IsOpen N₀ := isOpen_Iio.preimage (tCoord.continuous.comp
+      ((L.continuous_of_finiteDimensional.comp continuous_subtypeVal).sub continuous_const))
     have hX₀'_N₀ : X₀' ∈ N₀ := by
-      change tCoord (L X₀'.1 - y₀') < δ
-      rw [hLX₀', sub_self, map_zero]
-      exact hδ
-    let toF : Set.Ico (0 : ℝ) δ → N₀ := fun t ↦
-      ⟨⟨schurChart I₀ hI₀ (e₀.symm (y₀' + t.1 • v₀)),
-        by
-          have hsrc := e₀.map_target (hball0_sub (hseg_ball t.1 t.2))
-          obtain ⟨C, _, hC⟩ := schurChart_mem_psdRankEq I₀ hI₀ (he₀_sub hsrc)
-          exact ⟨C, hC⟩,
-        ⟨t.1, ⟨t.2.1, t.2.2.le.trans (min_le_right _ _)⟩, by
-          have h := e₀.right_inv (hball0_sub (hseg_ball t.1 t.2))
-          rw [he₀_eq] at h
-          exact h.symm⟩⟩,
-        by
-          have h := e₀.right_inv (hball0_sub (hseg_ball t.1 t.2))
-          rw [he₀_eq] at h
-          change tCoord (L (schurChart I₀ hI₀ (e₀.symm (y₀' + t.1 • v₀))) - y₀') < δ
-          have hL : L (schurChart I₀ hI₀ (e₀.symm (y₀' + t.1 • v₀))) = y₀' + t.1 • v₀ := h
-          rw [hL, add_sub_cancel_left, map_smul, ht_v₀, smul_eq_mul, mul_one]
-          exact t.2.2⟩
-    let invF : N₀ → Set.Ico (0 : ℝ) δ := fun X ↦
-      ⟨tCoord (L X.1.1 - y₀'), (hCset_t_mem X.1).1, X.2⟩
-    have htoF_cont : Continuous toF := by
-      refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-      have h1 : Continuous (fun t : Set.Ico (0 : ℝ) δ ↦ e₀.symm (y₀' + t.1 • v₀)) :=
-        e₀.continuousOn_symm.comp_continuous (hcont_seg.comp continuous_subtype_val)
-          fun t ↦ hball0_sub (hseg_ball t.1 t.2)
-      exact (contDiffOn_schurChart I₀ hI₀).continuousOn.comp_continuous h1
-        fun t ↦ he₀_sub (e₀.map_target (hball0_sub (hseg_ball t.1 t.2)))
-    have hinvF_cont : Continuous invF :=
-      Continuous.subtype_mk (tCoord.continuous.comp
-        ((L.continuous_of_finiteDimensional.comp
-          (continuous_subtype_val.comp continuous_subtype_val)).sub continuous_const)) _
-    let e : Set.Ico (0 : ℝ) δ ≃ₜ N₀ :=
-      { toFun := toF
-        invFun := invF
-        left_inv := fun t ↦ Subtype.ext <| by
-          have h := e₀.right_inv (hball0_sub (hseg_ball t.1 t.2))
-          rw [he₀_eq] at h
-          change tCoord (L (schurChart I₀ hI₀ (e₀.symm (y₀' + t.1 • v₀))) - y₀') = t.1
-          have hL : L (schurChart I₀ hI₀ (e₀.symm (y₀' + t.1 • v₀))) = y₀' + t.1 • v₀ := h
-          rw [hL, add_sub_cancel_left, map_smul, ht_v₀, smul_eq_mul, mul_one]
-        right_inv := fun X ↦ Subtype.ext <| Subtype.ext <| by
-          have hLX : L X.1.1 = y₀' + tCoord (L X.1.1 - y₀') • v₀ := by
-            have hd := hdecomp (L X.1.1 - y₀')
-            have hπ0 : π (L X.1.1 - y₀') = 0 := by rw [map_sub, hCset_π X.1, hπ_y₀', sub_self]
+      change tCoord (L X₀'.val - y₀') < δ; rw [hLX₀', sub_self, map_zero]; exact hδ
+    let V₀ : Set (EuclideanHalfSpace 1) := {w | w.val 0 < δ}
+    have hV₀_open : IsOpen V₀ := isOpen_Iio.preimage hcont0
+    let invH : EuclideanHalfSpace 1 → Cset := fun w ↦
+      if hw : w ∈ V₀ then
+        ⟨schurChart I₀ hI₀ (e₀.symm (y₀' + w.val 0 • v₀)),
+          by
+            have hsrc := e₀.map_target (hball0_sub (hseg_ball (w.val 0) w.property hw))
+            obtain ⟨C, _, hC⟩ := schurChart_mem_psdRankEq I₀ hI₀ (he₀_sub hsrc)
+            exact ⟨C, hC⟩,
+          ⟨w.val 0, ⟨w.property, hw.le.trans (min_le_right _ _)⟩, by
+            have h := e₀.right_inv (hball0_sub (hseg_ball (w.val 0) w.property hw))
+            rw [he₀_eq] at h; exact h.symm⟩⟩
+      else X₀'
+    have hinvH_eq : ∀ w : EuclideanHalfSpace 1, w ∈ V₀ →
+        (invH w).val = schurChart I₀ hI₀ (e₀.symm (y₀' + w.val 0 • v₀)) := fun w hw ↦ by
+      simp [invH, hw]
+    have hL_invH : ∀ w : EuclideanHalfSpace 1, w ∈ V₀ →
+        L (invH w).val = y₀' + w.val 0 • v₀ := fun w hw ↦ by
+      rw [hinvH_eq w hw]
+      have h := e₀.right_inv (hball0_sub (hseg_ball (w.val 0) w.property hw))
+      rwa [he₀_eq] at h
+    let c : OpenPartialHomeomorph Cset (EuclideanHalfSpace 1) :=
+      { toFun := fun X ↦ ⟨WithLp.toLp 2 (fun _ ↦ tCoord (L X.val - y₀')), (hCset_t_mem X).1⟩
+        invFun := invH
+        source := N₀
+        target := V₀
+        map_source' := fun _ hX ↦ hX
+        map_target' := fun w hw ↦ by
+          change tCoord (L (invH w).val - y₀') < δ
+          rw [hL_invH w hw, add_sub_cancel_left, map_smul, ht_v₀, smul_eq_mul, mul_one]; exact hw
+        left_inv' := fun X hX ↦ Subtype.ext <| by
+          have hmem : L X.val ∈ Metric.ball y₀ ε₀ := by
+            have hd := hdecomp (L X.val - y₀')
+            have hπ0 : π (L X.val - y₀') = 0 := by rw [map_sub, hCset_π X, hπ_y₀', sub_self]
             rw [hπ0, Submodule.coe_zero, zero_add] at hd
-            exact eq_add_of_sub_eq' hd
-          have hmem_ball : L X.1.1 ∈ Metric.ball y₀ ε₀ := by
-            rw [hLX]
-            exact hseg_ball _ ⟨(hCset_t_mem X.1).1, X.2⟩
-          change schurChart I₀ hI₀ (e₀.symm (y₀' + tCoord (L X.1.1 - y₀') • v₀)) = X.1.1
-          rw [← hLX]
-          exact (hball0_uniq X.1.1 X.1.2.1 hmem_ball).symm
-        continuous_toFun := htoF_cont
-        continuous_invFun := hinvF_cont }
-    refine ⟨N₀, hN₀_open.mem_nhds hX₀'_N₀, δ, hδ, e, ?_⟩
-    exact Subtype.ext (by simp [e, toF, X₀', X₀'val])
+            rw [eq_add_of_sub_eq' hd]
+            exact hseg_ball _ (hCset_t_mem X).1 hX
+          rw [hinvH_eq _ hX]
+          have hLX : y₀' + tCoord (L X.val - y₀') • v₀ = L X.val := by
+            have hd := hdecomp (L X.val - y₀')
+            have hπ0 : π (L X.val - y₀') = 0 := by rw [map_sub, hCset_π X, hπ_y₀', sub_self]
+            rw [hπ0, Submodule.coe_zero, zero_add] at hd; exact (eq_add_of_sub_eq' hd).symm
+          change schurChart I₀ hI₀ (e₀.symm (y₀' + tCoord (L X.val - y₀') • v₀)) = X.val
+          rw [hLX]; exact (hball0_uniq X.val X.property.1 hmem).symm
+        right_inv' := fun w hw ↦ Subtype.ext <| PiLp.ext fun i ↦ by
+          fin_cases i; dsimp only
+          rw [hL_invH w hw, add_sub_cancel_left, map_smul, ht_v₀, smul_eq_mul, mul_one]; rfl
+        open_source := hN₀_open
+        open_target := hV₀_open
+        continuousOn_toFun := Continuous.continuousOn <| Continuous.subtype_mk
+          ((PiLp.continuous_toLp 2 (fun _ : Fin 1 ↦ ℝ)).comp (continuous_pi fun _ ↦
+            tCoord.continuous.comp ((L.continuous_of_finiteDimensional.comp
+              continuous_subtypeVal).sub continuous_const))) _
+        continuousOn_invFun := by
+          refine continuousOn_iff_continuous_domRestrict.mpr (Continuous.subtype_mk ?_ _)
+          have hEq : (fun w : V₀ ↦ (invH w.val).val) =
+              fun w : V₀ ↦ schurChart I₀ hI₀ (e₀.symm (y₀' + w.val.val 0 • v₀)) :=
+            funext fun w ↦ hinvH_eq w.val w.property
+          change Continuous (fun w : V₀ ↦ (invH w.val).val); rw [hEq]
+          have h1 : Continuous (fun w : V₀ ↦ e₀.symm (y₀' + w.val.val 0 • v₀)) :=
+            e₀.continuousOn_symm.comp_continuous
+              (continuous_const.add ((hcont0.comp continuous_subtypeVal).smul continuous_const))
+              fun w ↦ hball0_sub (hseg_ball (w.val.val 0) w.val.property w.property)
+          exact (contDiffOn_schurChart I₀ hI₀).continuousOn.comp_continuous h1
+            fun w ↦ he₀_sub (e₀.map_target (hball0_sub (hseg_ball (w.val.val 0)
+              w.val.property w.property))) }
+    refine ⟨c, hX₀'_N₀, ?_⟩
+    change tCoord (L X₀'.val - y₀') = 0; rw [hLX₀', sub_self, map_zero]
   -- Step 8: Interior local homeomorphism V ≃ₜ N (V ⊆ ℝ open) around every X ≠ X₀'.
   have hint : ∀ x ∉ ({X₀'} : Set Cset),
-      ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+      ∃ N : Set Cset, IsOpen N ∧ x ∈ N ∧ ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
     intro X hX_ne
-    have ht_pos : 0 < tCoord (L X.1 - y₀') :=
+    have ht_pos : 0 < tCoord (L X.val - y₀') :=
       lt_of_le_of_ne (hCset_t_mem X).1 fun h0 ↦ hX_ne ((ht_eq_zero_iff X).mp h0.symm)
-    have ht_lt1 : tCoord (L X.1 - y₀') < 1 := hCset_t_lt_one X
+    have ht_lt1 : tCoord (L X.val - y₀') < 1 := hCset_t_lt_one X
     obtain ⟨Cx, hCx_rank, hCx_gram⟩ := hCset_rank X
     obtain ⟨I, hI, hz_open⟩ := exists_schurChart_of_rank_eq hCx_rank
-    let z : SchurParam l d := schurProj I hI X.1
+    let z : SchurParam l d := schurProj I hI X.val
     have hz_open' : z ∈ schurOpen l d := by rwa [← hCx_gram] at hz_open
-    have hchart_z : schurChart I hI z = X.1 := by
-      dsimp only [z]
-      rw [hCx_gram]
-      exact schurChart_schurProj_eq_of_gramFun I hI hz_open
+    have hchart_z : schurChart I hI z = X.val := by
+      dsimp only [z]; rw [hCx_gram]; exact schurChart_schurProj_eq_of_gramFun I hI hz_open
     let g : SchurParam l d → P := fun z' ↦ π (L (schurChart I hI z'))
     have hg_smooth : ContDiffOn ℝ (⊤ : ℕ∞ω) g (schurOpen l d) :=
       (π.comp L.toContinuousLinearMap).contDiff.comp_contDiffOn (contDiffOn_schurChart I hI)
     have hgz : g z = w := by simp only [g, hchart_z, hCset_π X]
     have hg_surj : Function.Surjective (fderiv ℝ g z) := by
       by_contra hnot
-      have hw_bad : w ∈ BadCrit :=
-        Set.mem_iUnion.mpr ⟨⟨I, hI⟩, ⟨z, ⟨hz_open', hnot⟩, hgz⟩⟩
-      exact hw_notBad (Or.inr hw_bad)
+      exact hw_notBad (Or.inr (Set.mem_iUnion.mpr ⟨⟨I, hI⟩, ⟨z, ⟨hz_open', hnot⟩, hgz⟩⟩))
     have hrank_max : ∀ z' ∈ schurOpen l d,
         Module.finrank ℝ (LinearMap.range (fderiv ℝ g z').toLinearMap) ≤
           Module.finrank ℝ (LinearMap.range (fderiv ℝ g z).toLinearMap) := fun z' _ ↦ by
-      have htop : LinearMap.range (fderiv ℝ g z).toLinearMap = ⊤ :=
-        LinearMap.range_eq_top.mpr hg_surj
-      rw [htop, finrank_top]
-      exact Submodule.finrank_le _
+      rw [LinearMap.range_eq_top.mpr hg_surj, finrank_top]; exact Submodule.finrank_le _
     obtain ⟨φ, hz_φsrc, hφ_sub, _, _, _, _, hφ_level⟩ :=
       hg_smooth.exists_openPartialHomeomorph_apply_eq_iff_mem_ker (isOpen_schurOpen l d)
         hz_open' (by simp) hrank_max
     let Kz : Submodule ℝ (SchurParam l d) := LinearMap.ker (fderiv ℝ g z).toLinearMap
     have hfinKz : Module.finrank ℝ Kz = 1 := by
       have hrn := LinearMap.finrank_range_add_finrank_ker (fderiv ℝ g z).toLinearMap
-      have htop : LinearMap.range (fderiv ℝ g z).toLinearMap = ⊤ :=
-        LinearMap.range_eq_top.mpr hg_surj
-      rw [htop, finrank_top, finrank_schurParam hl.le, hfinP] at hrn
-      change _ + Module.finrank ℝ Kz = _ at hrn
-      omega
+      rw [LinearMap.range_eq_top.mpr hg_surj, finrank_top, finrank_schurParam hl.le, hfinP] at hrn
+      change _ + Module.finrank ℝ Kz = _ at hrn; omega
     let tMap : SchurParam l d → ℝ := fun z' ↦ tCoord (L (schurChart I hI z') - y₀')
     have htMap_cont : ContinuousOn tMap φ.source :=
       tCoord.continuous.comp_continuousOn ((L.continuous_of_finiteDimensional.comp_continuousOn
@@ -1385,100 +1298,187 @@ theorem not_unique_preimage_psdGram_linearMap {d l : ℕ} {H : Type*}
     have hW_open : IsOpen W := htMap_cont.isOpen_inter_preimage φ.open_source isOpen_Ioo
     have hzW : z ∈ W := ⟨hz_φsrc, by
       change tCoord (L (schurChart I hI z) - y₀') ∈ Set.Ioo (0 : ℝ) 1
-      rw [hchart_z]
-      exact ⟨ht_pos, ht_lt1⟩⟩
-    let N : Set Cset := {Y : Cset | schurProj I hI Y.1 ∈ W}
+      rw [hchart_z]; exact ⟨ht_pos, ht_lt1⟩⟩
+    let N : Set Cset := {Y : Cset | schurProj I hI Y.val ∈ W}
     have hN_open : IsOpen N :=
-      hW_open.preimage ((schurProj I hI).continuous.comp continuous_subtype_val)
+      hW_open.preimage ((schurProj I hI).continuous.comp continuous_subtypeVal)
     have hXN : X ∈ N := hzW
     let eR : Kz ≃L[ℝ] ℝ :=
       (LinearEquiv.ofFinrankEq Kz ℝ (by rw [hfinKz, Module.finrank_self])).toContinuousLinearEquiv
     let V : Set ℝ := {r : ℝ | (eR.symm r : SchurParam l d) ∈ φ '' W}
-    have hφW_open : IsOpen (φ '' W) :=
-      φ.isOpen_image_of_subset_source hW_open Set.inter_subset_left
-    have hV_open : IsOpen V :=
-      hφW_open.preimage (continuous_subtype_val.comp eR.symm.continuous)
-    have hY_chart : ∀ Y : Cset, Y ∈ N → schurChart I hI (schurProj I hI Y.1) = Y.1 := by
-      intro Y hYN
-      rcases Y.2.1 with ⟨Cy, hCy⟩
-      have hopenY : schurProj I hI (gramFun Cy) ∈ schurOpen l d := by
-        rw [← hCy]; exact hφ_sub hYN.1
-      rw [hCy]
-      exact schurChart_schurProj_eq_of_gramFun I hI hopenY
+    have hV_open : IsOpen V := (φ.isOpen_image_of_subset_source hW_open
+      Set.inter_subset_left).preimage (continuous_subtypeVal.comp eR.symm.continuous)
+    have hY_chart : ∀ Y : Cset, Y ∈ N → schurChart I hI (schurProj I hI Y.val) = Y.val := by
+      intro Y hYN; rcases Y.property.1 with ⟨Cy, hCy⟩
+      have hopenY : schurProj I hI (gramFun Cy) ∈ schurOpen l d := by rw [← hCy]; exact hφ_sub hYN.1
+      rw [hCy]; exact schurChart_schurProj_eq_of_gramFun I hI hopenY
     let toN : V → N := fun r ↦
-      let u : SchurParam l d := (eR.symm r.1 : SchurParam l d)
+      let u : SchurParam l d := (eR.symm r.val : SchurParam l d)
       have hu_tgt : u ∈ φ.target := by
-        rcases r.2 with ⟨z', hz'W, hz'eq⟩
+        rcases r.property with ⟨z', hz'W, hz'eq⟩
         dsimp only [u]; rw [← hz'eq]; exact φ.map_source hz'W.1
       have hsymm_W : φ.symm u ∈ W := by
-        rcases r.2 with ⟨z', hz'W, hz'eq⟩
-        dsimp only [u]; rw [← hz'eq, φ.left_inv hz'W.1]
-        exact hz'W
+        rcases r.property with ⟨z', hz'W, hz'eq⟩
+        dsimp only [u]; rw [← hz'eq, φ.left_inv hz'W.1]; exact hz'W
       have hg_eq : g (φ.symm u) = w := by
         rw [← hgz, hφ_level (φ.symm u) hsymm_W.1, φ.right_inv hu_tgt]
-        exact (eR.symm r.1).2
+        exact (eR.symm r.val).property
       ⟨⟨schurChart I hI (φ.symm u),
+        by obtain ⟨C, _, hC⟩ := schurChart_mem_psdRankEq I hI (hφ_sub hsymm_W.1); exact ⟨C, hC⟩,
         by
-          obtain ⟨C, _, hC⟩ := schurChart_mem_psdRankEq I hI (hφ_sub hsymm_W.1)
-          exact ⟨C, hC⟩,
-        by
-          have hmem_Icc : tCoord (L (schurChart I hI (φ.symm u)) - y₀') ∈ Set.Icc (0 : ℝ) 1 :=
-            ⟨hsymm_W.2.1.le, hsymm_W.2.2.le⟩
-          obtain ⟨t, ht, hEq⟩ := (hy_line_iff _).mpr ⟨hg_eq, hmem_Icc⟩
+          obtain ⟨t, ht, hEq⟩ := (hy_line_iff _).mpr ⟨hg_eq, hsymm_W.2.1.le, hsymm_W.2.2.le⟩
           exact ⟨t, ht, hEq.symm⟩⟩,
-        by
-          change schurProj I hI (schurChart I hI (φ.symm u)) ∈ W
-          rwa [schurProj_schurChart]⟩
+        by change schurProj I hI (schurChart I hI (φ.symm u)) ∈ W; rwa [schurProj_schurChart]⟩
     let invN : N → V := fun Y ↦
-      have hker_mem : φ (schurProj I hI Y.1.1) ∈ Kz := by
-        rw [← hφ_level (schurProj I hI Y.1.1) Y.2.1, hgz]
-        change π (L (schurChart I hI (schurProj I hI Y.1.1))) = w
-        rw [hY_chart Y.1 Y.2, hCset_π Y.1]
-      ⟨eR ⟨φ (schurProj I hI Y.1.1), hker_mem⟩, by
-        change (eR.symm (eR ⟨φ (schurProj I hI Y.1.1), hker_mem⟩) : SchurParam l d) ∈ φ '' W
-        rw [eR.symm_apply_apply]
-        exact ⟨schurProj I hI Y.1.1, Y.2, rfl⟩⟩
+      have hker_mem : φ (schurProj I hI Y.val.val) ∈ Kz := by
+        rw [← hφ_level (schurProj I hI Y.val.val) Y.property.1, hgz]
+        change π (L (schurChart I hI (schurProj I hI Y.val.val))) = w
+        rw [hY_chart Y.val Y.property, hCset_π Y.val]
+      ⟨eR ⟨φ (schurProj I hI Y.val.val), hker_mem⟩, by
+        change (eR.symm (eR ⟨φ (schurProj I hI Y.val.val), hker_mem⟩) : SchurParam l d) ∈ φ '' W
+        rw [eR.symm_apply_apply]; exact ⟨schurProj I hI Y.val.val, Y.property, rfl⟩⟩
     have htoN_cont : Continuous toN := by
       refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-      have h1 : Continuous (fun r : V ↦ φ.symm (eR.symm r.1 : SchurParam l d)) :=
+      have h1 : Continuous (fun r : V ↦ φ.symm (eR.symm r.val : SchurParam l d)) :=
         φ.continuousOn_symm.comp_continuous
-          (continuous_subtype_val.comp (eR.symm.continuous.comp continuous_subtype_val))
-          fun r ↦ by
-            rcases r.2 with ⟨z', hz'W, hz'eq⟩
-            rw [← hz'eq]; exact φ.map_source hz'W.1
+          (continuous_subtypeVal.comp (eR.symm.continuous.comp continuous_subtypeVal)) fun r ↦ by
+            rcases r.property with ⟨z', hz'W, hz'eq⟩; rw [← hz'eq]; exact φ.map_source hz'W.1
       exact (contDiffOn_schurChart I hI).continuousOn.comp_continuous h1 fun r ↦ by
-        rcases r.2 with ⟨z', hz'W, hz'eq⟩
-        rw [← hz'eq, φ.left_inv hz'W.1]
-        exact hφ_sub hz'W.1
-    have hinvN_cont : Continuous invN := by
-      refine Continuous.subtype_mk ?_ _
-      refine eR.continuous.comp (Continuous.subtype_mk ?_ _)
-      exact φ.continuousOn.comp_continuous
-        ((schurProj I hI).continuous.comp
-          (continuous_subtype_val.comp continuous_subtype_val))
-        fun Y ↦ Y.2.1
+        rcases r.property with ⟨z', hz'W, hz'eq⟩
+        rw [← hz'eq, φ.left_inv hz'W.1]; exact hφ_sub hz'W.1
+    have hinvN_cont : Continuous invN := Continuous.subtype_mk
+      (eR.continuous.comp (Continuous.subtype_mk (φ.continuousOn.comp_continuous
+        ((schurProj I hI).continuous.comp (continuous_subtypeVal.comp continuous_subtypeVal))
+        fun Y ↦ Y.property.1) _)) _
     let e : V ≃ₜ N :=
-      { toFun := toN
-        invFun := invN
+      { toFun := toN, invFun := invN
         left_inv := fun r ↦ Subtype.ext <| by
-          rcases r.2 with ⟨z', hz'W, hz'eq⟩
-          change eR ⟨φ (schurProj I hI (schurChart I hI (φ.symm (eR.symm r.1 : SchurParam l d)))),
-            _⟩ = r.1
+          rcases r.property with ⟨z', hz'W, hz'eq⟩
+          change eR ⟨φ (schurProj I hI (schurChart I hI (φ.symm (eR.symm r.val : SchurParam l d)))),
+            _⟩ = r.val
           have hval : φ (schurProj I hI (schurChart I hI
-              (φ.symm (eR.symm r.1 : SchurParam l d)))) = (eR.symm r.1 : SchurParam l d) := by
+              (φ.symm (eR.symm r.val : SchurParam l d)))) = (eR.symm r.val : SchurParam l d) := by
             rw [schurProj_schurChart, φ.right_inv (by rw [← hz'eq]; exact φ.map_source hz'W.1)]
-          exact (congrArg eR (Subtype.ext hval)).trans (eR.apply_symm_apply r.1)
+          exact (congrArg eR (Subtype.ext hval)).trans (eR.apply_symm_apply r.val)
         right_inv := fun Y ↦ Subtype.ext <| Subtype.ext <| by
-          change schurChart I hI (φ.symm (eR.symm (eR ⟨φ (schurProj I hI Y.1.1), _⟩) :
-            SchurParam l d)) = Y.1.1
+          change schurChart I hI (φ.symm (eR.symm (eR ⟨φ (schurProj I hI Y.val.val), _⟩) :
+            SchurParam l d)) = Y.val.val
           rw [eR.symm_apply_apply]
-          change schurChart I hI (φ.symm (φ (schurProj I hI Y.1.1))) = Y.1.1
-          rw [φ.left_inv Y.2.1, hY_chart Y.1 Y.2]
-        continuous_toFun := htoN_cont
-        continuous_invFun := hinvN_cont }
-    exact ⟨N, hN_open.mem_nhds hXN, V, hV_open, ⟨e⟩⟩
-  have heven := TauCeti.even_ncard_of_forall_exists_homeomorph_Ico
-    (X := Cset) (F := ℝ) (B := {X₀'}) (Module.finrank_self ℝ) hbdry hint
+          change schurChart I hI (φ.symm (φ (schurProj I hI Y.val.val))) = Y.val.val
+          rw [φ.left_inv Y.property.1, hY_chart Y.val Y.property]
+        continuous_toFun := htoN_cont, continuous_invFun := hinvN_cont }
+    exact ⟨N, hN_open, hXN, V, hV_open, ⟨e⟩⟩
+  have heven : Even ({X₀'} : Set Cset).ncard := by
+    have hc : ∀ x : Cset, ∃ c : OpenPartialHomeomorph Cset (EuclideanHalfSpace 1),
+        x ∈ c.source ∧ ((c x).val 0 = 0 ↔ x ∈ ({X₀'} : Set Cset)) := by
+      intro x
+      by_cases hxB : x ∈ ({X₀'} : Set Cset)
+      · rw [Set.mem_singleton_iff] at hxB; subst hxB
+        obtain ⟨c, hxc, hc0⟩ := hc_bdry
+        exact ⟨c, hxc, iff_of_true hc0 rfl⟩
+      · obtain ⟨N, hN_open, hxN, V₀, hV₀_open, ⟨e⟩⟩ := hint x hxB
+        let r₀ : ℝ := (e.symm ⟨x, hxN⟩).val
+        obtain ⟨δ, hδ_pos, hδ_ball⟩ := Metric.isOpen_iff.mp hV₀_open r₀ (e.symm ⟨x, hxN⟩).property
+        have hIoo_sub : Set.Ioo (r₀ - δ) (r₀ + δ) ⊆ V₀ := fun t ht ↦ hδ_ball
+          (by rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith [ht.1, ht.2])
+        let U : Set Cset :=
+          {z : Cset | ∃ h : z ∈ N, (e.symm ⟨z, h⟩).val ∈ Set.Ioo (r₀ - δ) (r₀ + δ)}
+        have hU_open : IsOpen U := by
+          have hEq : U = Subtype.val '' {y : N | (e.symm y).val ∈ Set.Ioo (r₀ - δ) (r₀ + δ)} := by
+            ext z
+            exact ⟨fun ⟨h, hh⟩ ↦ ⟨⟨z, h⟩, hh, rfl⟩, fun ⟨y, hy, hyz⟩ ↦ hyz ▸ ⟨y.property, hy⟩⟩
+          rw [hEq]
+          exact hN_open.isOpenMap_subtypeVal _
+            (isOpen_Ioo.preimage (continuous_subtypeVal.comp e.symm.continuous))
+        have hxU : x ∈ U :=
+          ⟨hxN, by change r₀ ∈ Set.Ioo (r₀ - δ) (r₀ + δ); exact ⟨by linarith, by linarith⟩⟩
+        let V : Set (EuclideanHalfSpace 1) := {w | 0 < w.val 0 ∧ w.val 0 < 2 * δ}
+        have hV_open : IsOpen V := (isOpen_Ioi.preimage hcont0).inter (isOpen_Iio.preimage hcont0)
+        let toH : Cset → EuclideanHalfSpace 1 := fun z ↦
+          if hz : z ∈ U then
+            ⟨WithLp.toLp 2 (fun _ ↦ (e.symm ⟨z, hz.choose⟩).val - (r₀ - δ)),
+              by linarith [hz.choose_spec.1]⟩
+          else ⟨WithLp.toLp 2 0, le_rfl⟩
+        let invH : EuclideanHalfSpace 1 → Cset := fun w ↦
+          if hw : w ∈ V then
+            (e ⟨w.val 0 + (r₀ - δ), hIoo_sub ⟨by linarith [hw.1], by linarith [hw.2]⟩⟩).val
+          else x
+        have htoH_eq : ∀ z (hz : z ∈ U), (toH z).val 0 = (e.symm ⟨z, hz.choose⟩).val - (r₀ - δ) :=
+          fun z hz ↦ by simp only [toH, hz, ↓reduceDIte]
+        have hinvH_eq : ∀ w (hw : w ∈ V), invH w =
+            (e ⟨w.val 0 + (r₀ - δ), hIoo_sub ⟨by linarith [hw.1], by linarith [hw.2]⟩⟩).val :=
+          fun w hw ↦ by simp [invH, hw]
+        let c : OpenPartialHomeomorph Cset (EuclideanHalfSpace 1) :=
+          { toFun := toH, invFun := invH, source := U, target := V
+            map_source' := fun z hz ↦ by
+              change 0 < (toH z).val 0 ∧ (toH z).val 0 < 2 * δ
+              rw [htoH_eq z hz]
+              exact ⟨by linarith [hz.choose_spec.1], by linarith [hz.choose_spec.2]⟩
+            map_target' := fun w hw ↦ by
+              have hw' : w.val 0 + (r₀ - δ) ∈ V₀ :=
+                hIoo_sub ⟨by linarith [hw.1], by linarith [hw.2]⟩
+              rw [hinvH_eq w hw]
+              refine ⟨(e ⟨_, hw'⟩).property, ?_⟩
+              have h1 : (⟨(e ⟨w.val 0 + (r₀ - δ), hw'⟩).val,
+                  (e ⟨w.val 0 + (r₀ - δ), hw'⟩).property⟩ : N) = e ⟨w.val 0 + (r₀ - δ), hw'⟩ :=
+                Subtype.ext rfl
+              rw [h1, e.symm_apply_apply]; exact ⟨by linarith [hw.1], by linarith [hw.2]⟩
+            left_inv' := fun z hz ↦ by
+              have hmem : toH z ∈ V := by
+                change 0 < (toH z).val 0 ∧ (toH z).val 0 < 2 * δ
+                rw [htoH_eq z hz]
+                exact ⟨by linarith [hz.choose_spec.1], by linarith [hz.choose_spec.2]⟩
+              have hmem' : (toH z).val 0 + (r₀ - δ) ∈ V₀ :=
+                hIoo_sub ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
+              rw [hinvH_eq (toH z) hmem]
+              have h1 : (⟨(toH z).val 0 + (r₀ - δ), hmem'⟩ : V₀) =
+                  e.symm ⟨z, hz.choose⟩ := Subtype.ext (by dsimp only; rw [htoH_eq z hz]; ring)
+              rw [h1, e.apply_symm_apply]
+            right_inv' := fun w hw ↦ Subtype.ext <| PiLp.ext fun i ↦ by
+              fin_cases i; change (toH (invH w)).val 0 = w.val 0
+              have hw' : w.val 0 + (r₀ - δ) ∈ V₀ :=
+                hIoo_sub ⟨by linarith [hw.1], by linarith [hw.2]⟩
+              have hw_mem : invH w ∈ U := by
+                rw [hinvH_eq w hw]
+                refine ⟨(e ⟨_, hw'⟩).property, ?_⟩
+                have h1 : (⟨(e ⟨w.val 0 + (r₀ - δ), hw'⟩).val,
+                    (e ⟨w.val 0 + (r₀ - δ), hw'⟩).property⟩ : N) = e ⟨w.val 0 + (r₀ - δ), hw'⟩ :=
+                  Subtype.ext rfl
+                rw [h1, e.symm_apply_apply]; exact ⟨by linarith [hw.1], by linarith [hw.2]⟩
+              rw [htoH_eq (invH w) hw_mem]
+              have h1 : (⟨invH w, hw_mem.choose⟩ : N) = e ⟨w.val 0 + (r₀ - δ), hw'⟩ :=
+                Subtype.ext (hinvH_eq w hw)
+              rw [h1, e.symm_apply_apply]; dsimp only; ring
+            open_source := hU_open, open_target := hV_open
+            continuousOn_toFun := by
+              refine continuousOn_iff_continuous_domRestrict.mpr (Continuous.subtype_mk ?_ _)
+              have hEq : (fun z : U ↦ (toH z.val).val) = fun z : U ↦ WithLp.toLp 2
+                  (fun _ : Fin 1 ↦ (e.symm ⟨z.val, z.property.choose⟩).val - (r₀ - δ)) :=
+                funext fun z ↦ PiLp.ext fun i ↦ by fin_cases i; exact htoH_eq z.val z.property
+              change Continuous (fun z : U ↦ (toH z.val).val); rw [hEq]
+              exact (PiLp.continuous_toLp 2 (fun _ : Fin 1 ↦ ℝ)).comp (continuous_pi fun _ ↦
+                (continuous_subtypeVal.comp (e.symm.continuous.comp
+                  (Continuous.subtype_mk continuous_subtypeVal _))).sub continuous_const)
+            continuousOn_invFun := by
+              refine continuousOn_iff_continuous_domRestrict.mpr ?_
+              have hEq : (fun w : V ↦ invH w.val) = fun w : V ↦ (e ⟨w.val.val 0 + (r₀ - δ),
+                  hIoo_sub ⟨by linarith [w.property.1], by linarith [w.property.2]⟩⟩).val :=
+                funext fun w ↦ hinvH_eq w.val w.property
+              change Continuous (fun w : V ↦ invH w.val); rw [hEq]
+              exact continuous_subtypeVal.comp (e.continuous.comp (Continuous.subtype_mk
+                ((hcont0.comp continuous_subtypeVal).add continuous_const) _)) }
+        refine ⟨c, hxU, iff_of_false ?_ hxB⟩
+        change (toH x).val 0 ≠ 0; rw [htoH_eq x hxU]
+        exact ne_of_gt (by linarith [hxU.choose_spec.1])
+    choose c hxc hcB using hc
+    let _ : ChartedSpace (EuclideanHalfSpace 1) Cset :=
+      { atlas := Set.range c, chartAt := c, mem_chart_source := hxc,
+        chart_mem_atlas := Set.mem_range_self }
+    have hbdry_eq : (modelWithCornersEuclideanHalfSpace 1).boundary Cset = ({X₀'} : Set Cset) := by
+      ext x; rw [TauCeti.ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff (hxc x)]
+      exact hcB x
+    rw [← hbdry_eq]
+    exact TauCeti.ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
   rw [Set.ncard_singleton] at heven
   exact Nat.not_even_one heven
 

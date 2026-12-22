@@ -39,6 +39,11 @@ $q \in L^1([0, 1])$:
   `ODE.hasDerivAt_hillDiscriminant`, `ODE.neg_hillPhi_mul_hillDiscriminantDeriv_pos`,
   `ODE.hillDiscriminant_strictLocalExtremum_of_eq_smul`,
   `ODE.tendsto_hillDiscriminant_atBot`.
+
+## References
+
+* Alp Arslan Kıraç, *Some inverse problems associated with Hill operator*, arXiv:1504.06547
+  (2015) (source licensed under CC-PDDC).
 -/
 
 public section

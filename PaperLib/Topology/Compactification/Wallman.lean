@@ -41,6 +41,11 @@ nontrivial positive and negative separation witnesses on $\mathbb{N}$ and
 - `TopologicalSpace.WallmanSpace.instNontrivialNat`,
   `TopologicalSpace.not_normalSpace_cofiniteTopology_nat`,
   `TopologicalSpace.not_t2Space_wallmanSpace_cofiniteTopology_nat`: nontrivial witnesses.
+
+## References
+
+* Mai Gehrke, Elena Pozzan, Matteo Viale, *Reflecting compact $T_1$-spaces into bounded
+  distributive lattices*, arXiv:2411.13482 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +71,7 @@ variable {X : Type u} [TopologicalSpace X]
 
 /-- Membership of closed subsets `F : Closeds X` in a Wallman point `U : WallmanSpace X`. -/
 instance instSetLike : SetLike (WallmanSpace X) (Closeds X) where
-  coe U := (U.1 : Set (Closeds X))
+  coe U := (U.val : Set (Closeds X))
   coe_injective _ _ h := Subtype.ext (SetLike.coe_injective h)
 
 /-- Two Wallman points are equal if and only if they contain the same closed subsets of $X$. -/
@@ -79,19 +84,19 @@ def mk (F : Order.PFilter (Closeds X)) (h : F.dual.IsMaximal) : WallmanSpace X :
 theorem mk_def (F : Order.PFilter (Closeds X)) (h : F.dual.IsMaximal) : mk F h = ⟨F, h⟩ := rfl
 
 @[simp] theorem val_mk (F : Order.PFilter (Closeds X)) (h : F.dual.IsMaximal) :
-    (mk F h).1 = F := rfl
+    (mk F h).val = F := rfl
 
 @[simp, grind =] theorem mem_mk {F : Order.PFilter (Closeds X)} {h : F.dual.IsMaximal}
     {A : Closeds X} : A ∈ mk F h ↔ A ∈ F := Iff.rfl
 
 @[simp, grind =] theorem mem_val {U : WallmanSpace X} {A : Closeds X} :
-    A ∈ U.1 ↔ A ∈ U := Iff.rfl
+    A ∈ U.val ↔ A ∈ U := Iff.rfl
 
 /-- The dual ideal of a Wallman point `U : WallmanSpace X` is maximal. -/
-theorem isMaximal_dual (U : WallmanSpace X) : U.1.dual.IsMaximal := U.2
+theorem isMaximal_dual (U : WallmanSpace X) : U.val.dual.IsMaximal := U.property
 
 /-- The dual ideal of a Wallman point `U : WallmanSpace X` is proper. -/
-theorem isProper_dual (U : WallmanSpace X) : U.1.dual.IsProper := U.2.toIsProper
+theorem isProper_dual (U : WallmanSpace X) : U.val.dual.IsProper := U.property.toIsProper
 
 /-- Every Wallman point contains the top closed set `⊤` ($X$ itself). -/
 @[simp] theorem top_mem (U : WallmanSpace X) : (⊤ : Closeds X) ∈ U := Order.PFilter.top_mem
@@ -140,14 +145,14 @@ theorem inter_nonempty_of_mem {U : WallmanSpace X} {A B : Closeds X} (hA : A ∈
   nonempty_coe_of_mem (inf_mem hA hB)
 
 /-- Maximality rigidity: if one Wallman point is contained in another, they are equal. -/
-theorem eq_of_le {U V : WallmanSpace X} (hle : U.1 ≤ V.1) : U = V := by
-  have hdual : U.1.dual ≤ V.1.dual := hle
+theorem eq_of_le {U V : WallmanSpace X} (hle : U.val ≤ V.val) : U = V := by
+  have hdual : U.val.dual ≤ V.val.dual := hle
   rcases lt_or_eq_of_le hdual with hlt | heq
   · exfalso
     exact V.isProper_dual.ne_univ (U.isMaximal_dual.maximal_proper hlt)
   · apply Subtype.ext
-    cases hU : U.1 with | mk IU =>
-    cases hV : V.1 with | mk IV =>
+    cases hU : U.val with | mk IU =>
+    cases hV : V.val with | mk IV =>
     rw [hU, hV] at heq
     exact congrArg Order.PFilter.mk heq
 
@@ -159,7 +164,7 @@ theorem exists_mem_notMem_of_ne {U V : WallmanSpace X} (hne : U ≠ V) :
 /-- Zorn extension for closed filters: every proper closed filter on $X$ (`⊥ ∉ F`) is contained in
 at least one Wallman point `U : WallmanSpace X`. -/
 theorem exists_le (F : Order.PFilter (Closeds X)) (hF : (⊥ : Closeds X) ∉ F) :
-    ∃ U : WallmanSpace X, F ≤ U.1 := by
+    ∃ U : WallmanSpace X, F ≤ U.val := by
   have hprop : F.dual.IsProper := Order.Ideal.isProper_iff_top_notMem.mpr hF
   obtain ⟨J, hFJ, hJmax⟩ := hprop.exists_le_maximal
   exact ⟨⟨⟨J⟩, hJmax⟩, hFJ⟩
@@ -226,8 +231,8 @@ theorem mem_iff_forall_inf_ne_bot {U : WallmanSpace X} {A : Closeds X} :
 /-- Primality of closed ultrafilters: `A ⊔ B ∈ U` if and only if `A ∈ U` or `B ∈ U`. -/
 @[simp, grind =] theorem sup_mem_iff {U : WallmanSpace X} {A B : Closeds X} :
     A ⊔ B ∈ U ↔ A ∈ U ∨ B ∈ U := by
-  have hmax : U.1.dual.IsMaximal := U.isMaximal_dual
-  have hprime : U.1.dual.IsPrime := inferInstance
+  have hmax : U.val.dual.IsMaximal := U.isMaximal_dual
+  have hprime : U.val.dual.IsPrime := inferInstance
   exact ⟨fun h ↦ hprime.mem_or_mem h,
     fun h ↦ h.elim (mem_of_le le_sup_left) (mem_of_le le_sup_right)⟩
 
@@ -402,16 +407,16 @@ instance instCompactSpace : CompactSpace (WallmanSpace X) where
     intro ι t ht hdisj
     by_contra! hne
     have hfin_t : ∀ u : Finset ι, (⋂ i ∈ u, t i).Nonempty := fun u ↦ by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       exact hne u (by simp [hemp])
     let P := {p : ι × Closeds X // t p.1 ⊆ basicClosed p.2}
-    have hfin_P : ∀ v : Finset P, (⋂ p ∈ v, basicClosed p.1.2).Nonempty := fun v ↦ by
+    have hfin_P : ∀ v : Finset P, (⋂ p ∈ v, basicClosed p.val.2).Nonempty := fun v ↦ by
       classical
-      obtain ⟨W, hW⟩ := hfin_t (v.image fun p ↦ p.1.1)
-      refine ⟨W, mem_iInter₂.mpr fun p hp ↦ p.2 ?_⟩
-      exact mem_iInter₂.mp hW p.1.1 (Finset.mem_image_of_mem _ hp)
-    obtain ⟨U, hU⟩ := nonempty_iInter_basicClosed_of_finite_nonempty (fun p : P ↦ p.1.2) hfin_P
+      obtain ⟨W, hW⟩ := hfin_t (v.image fun p ↦ p.val.1)
+      refine ⟨W, mem_iInter₂.mpr fun p hp ↦ p.property ?_⟩
+      exact mem_iInter₂.mp hW p.val.1 (Finset.mem_image_of_mem _ hp)
+    obtain ⟨U, hU⟩ := nonempty_iInter_basicClosed_of_finite_nonempty (fun p : P ↦ p.val.2) hfin_P
     have hUt : U ∈ ⋂ i, t i := by
       rw [mem_iInter]
       intro i
@@ -683,23 +688,23 @@ $\bigcap_{F \in \mathcal{U}} \overline{f(F)}$ consists of a unique point $k \in 
 theorem existsUnique_mem_closure_image_of_wallmanSpace {f : X → K} (hf : Continuous f)
     (U : WallmanSpace X) :
     ∃! k : K, ∀ F : Closeds X, F ∈ U → k ∈ closure (f '' (F : Set X)) := by
-  have hne : (⋂ F : {F : Closeds X // F ∈ U}, closure (f '' (F.1 : Set X))).Nonempty := by
+  have hne : (⋂ F : {F : Closeds X // F ∈ U}, closure (f '' (F.val : Set X))).Nonempty := by
     by_contra hemp
     rw [not_nonempty_iff_eq_empty] at hemp
     have hdisj : Disjoint (univ : Set K)
-        (⋂ F : {F : Closeds X // F ∈ U}, closure (f '' (F.1 : Set X))) := by
+        (⋂ F : {F : Closeds X // F ∈ U}, closure (f '' (F.val : Set X))) := by
       simp [hemp]
     obtain ⟨u, hu⟩ := isCompact_univ.elim_finite_subfamily_closed
-      (fun F : {F : Closeds X // F ∈ U} ↦ closure (f '' (F.1 : Set X)))
+      (fun F : {F : Closeds X // F ∈ U} ↦ closure (f '' (F.val : Set X)))
       (fun _ ↦ isClosed_closure) hdisj
-    have hmem : (u.inf fun F ↦ F.1) ∈ U :=
-      WallmanSpace.finset_inf_mem fun F _ ↦ F.2
+    have hmem : (u.inf fun F ↦ F.val) ∈ U :=
+      WallmanSpace.finset_inf_mem fun F _ ↦ F.property
     obtain ⟨x, hx⟩ := WallmanSpace.nonempty_coe_of_mem hmem
-    have hfx : f x ∈ ⋂ F ∈ u, closure (f '' (F.1 : Set X)) := by
+    have hfx : f x ∈ ⋂ F ∈ u, closure (f '' (F.val : Set X)) := by
       rw [mem_iInter₂]
       intro F hFu
       refine subset_closure ⟨x, ?_, rfl⟩
-      have hle : (u.inf fun G ↦ G.1) ≤ F.1 := Finset.inf_le hFu
+      have hle : (u.inf fun G ↦ G.val) ≤ F.val := Finset.inf_le hFu
       exact hle hx
     exact disjoint_left.mp hu (mem_univ (f x)) hfx
   obtain ⟨k, hk⟩ := hne

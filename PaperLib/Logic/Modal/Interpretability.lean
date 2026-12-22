@@ -46,6 +46,15 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `derivesILM_bot_rhd`, `derivesILM_rhd_and_box_neg`, `derivesILM_box_imp_rhd_any`,
   `derivesILM_rhd_disjList`, `derivesILM_box_conjList`, `derivesILM_rhd_congr`,
   `sound_ILM_veltman`, `ModalLogic.exists_nontrivial_valuedVeltmanFrame`, `not_derivesILM_bot`.
+
+## References
+
+* Dick de Jongh & Frank Veltman (1990), Provability logics for relative interpretability,
+  Mathematical Logic (PP '88), pp. 31–42 — classical source for ILM and Veltman completeness.
+* Alessandro Berarducci (1990), The interpretability logic of Peano arithmetic, J. Symbolic
+  Logic 55(3):1059–1089 — classical source for ILM / Berarducci completeness.
+* Mojtaba Mojtahedi, Borja Sierra Miranda, *Provability Models*, arXiv:2510.06696 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

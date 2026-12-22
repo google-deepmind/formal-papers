@@ -50,6 +50,8 @@ This module extends `PaperLib.SetTheory.Ramsey.TopologicalRamseySpace` with:
   Princeton University Press, 2010 (`doi:10.1515/9781400835409`).
 - Alexander S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156,
   Springer, 1995 (`doi:10.1007/978-1-4612-4190-4`, ISBN `0-387-94374-9`).
+* Julián C. Cano, Carlos A. Di Prisco, *Topological games in Ramsey spaces*, arXiv:2305.09611
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

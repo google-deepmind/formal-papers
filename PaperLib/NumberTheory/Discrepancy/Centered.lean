@@ -40,6 +40,12 @@ $\mathcal{P} : \mathrm{Fin}\,N \to \mathbb{R}^d$.
 * `NumberTheory.Discrepancy.integral_l2CenteredDiscrepancySq_uniformCube`,
   `NumberTheory.Discrepancy.integral_l2StarDiscrepancySq_uniformCube`: exact mean-square
   expectations under the i.i.d. uniform measure on $([0, 1]^d)^N$.
+
+## References
+
+* Julian G. Soltes, *Hyperellipsoid Density Sampling: Exploitative Sequences to Accelerate
+  High-Dimensional Numerical Optimization*, arXiv:2511.07836 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ showing that nonnegativity cannot be omitted.
 - `ProbabilityTheory.exists_ne_laplace_natCast_eq_of_not_nonneg`,
   `ProbabilityTheory.exists_ne_integral_exp_neg_mul_eq_of_not_nonneg`: counterexamples showing
   that nonnegativity cannot be omitted in the Laplace-transform continuity theorem.
+
+## References
+
+* Sichen Wang, Zhipeng Lu, *On Completion Times under Memoryless Catastrophe*, arXiv:2609.16566
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ private lemma expNegMax_mem_Icc (x : ℝ) : expNegMax x ∈ Icc (0 : ℝ) 1 := b
 
 private lemma expNegMax_pow_eq_of_nonneg {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     expNegMax x ^ n = Real.exp (-(n : ℝ) * x) := by
-  simp only [expNegMax, max_eq_left hx, ← Real.exp_nat_mul]
+  simp only [expNegMax, max_eq_left hx, ← Real.exp_natCast_mul]
   congr 1
   ring
 
@@ -123,7 +128,7 @@ private lemma tendsto_map_expNegMax {ι : Type*} {l : Filter ι}
       eq_empty_of_forall_notMem fun x hx ↦ hx (expNegMax_mem_Icc x)
     rw [hpre, measure_empty]
   refine ProbabilityMeasure.tendsto_of_tendsto_integral_pow isCompact_Icc hcomp
-    (fun n ↦ Eventually.of_forall fun i ↦ integrable_pow_map_expNegMax (μs i) n) fun n ↦ ?_
+    (fun n ↦ Eventually.of_forall fun i ↦ integrable_pow_map_expNegMax (μs i) (2 * n)) fun n ↦ ?_
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp only [pow_zero, integral_const, probReal_univ, smul_eq_mul, mul_one,
       tendsto_const_nhds]
@@ -268,7 +273,7 @@ theorem tendstoInDistribution_of_tendsto_laplace_natCast {ι Ω' : Type*} {Ω : 
           ∫ x, Real.exp (-(n : ℝ) * x) ∂(P'.map Z) =
             ∫ ω', Real.exp (-(n : ℝ) * Z ω') ∂P' :=
         integral_map hZ (by fun_prop)
-      simpa only [ProbabilityMeasure.coe_mk, hmap, hmap'] using h n hn
+      simpa only [Measure.coe_toProbabilityMeasure, hmap, hmap'] using h n hn
 
 /-- **Laplace-transform convergence in distribution** for nonnegative real random variables: if
 `X i` is a.e. measurable and eventually a.e. nonnegative along the countably generated filter `l`,
@@ -359,21 +364,21 @@ theorem tendsto_expMeasure {ι : Type*} {l : Filter ι} {r : ι → ℝ} {r₀ :
       (𝓝 ⟨expMeasure r₀, isProbabilityMeasure_expMeasure hr₀⟩) := by
   have hcont :
       Tendsto (β := ProbabilityMeasure ℝ)
-        (fun s : Ioi (0 : ℝ) ↦ ⟨expMeasure s.1, isProbabilityMeasure_expMeasure s.2⟩)
+        (fun s : Ioi (0 : ℝ) ↦ ⟨expMeasure s.val, isProbabilityMeasure_expMeasure s.property⟩)
         (𝓝 ⟨r₀, hr₀⟩)
         (𝓝 ⟨expMeasure r₀, isProbabilityMeasure_expMeasure hr₀⟩) := by
     refine ProbabilityMeasure.tendsto_of_tendsto_laplace
-      (Eventually.of_forall fun s ↦ expMeasure_Iio_zero s.1) (expMeasure_Iio_zero r₀)
+      (Eventually.of_forall fun s ↦ expMeasure_Iio_zero s.val) (expMeasure_Iio_zero r₀)
       fun θ hθ ↦ ?_
-    have hval : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1) (𝓝 ⟨r₀, hr₀⟩) (𝓝 r₀) :=
-      continuous_subtype_val.continuousAt
-    have hdiv : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1 / (s.1 + θ)) (𝓝 ⟨r₀, hr₀⟩)
+    have hval : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.val) (𝓝 ⟨r₀, hr₀⟩) (𝓝 r₀) :=
+      continuous_subtypeVal.continuousAt
+    have hdiv : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.val / (s.val + θ)) (𝓝 ⟨r₀, hr₀⟩)
         (𝓝 (r₀ / (r₀ + θ))) :=
       hval.div (hval.add tendsto_const_nhds) (by linarith)
     simp only [ProbabilityMeasure.coe_mk]
     rw [integral_exp_neg_mul_expMeasure hr₀ (by linarith)]
     refine hdiv.congr' (Eventually.of_forall fun s ↦ ?_)
-    exact (integral_exp_neg_mul_expMeasure s.2 ((neg_lt_zero.mpr s.2).trans hθ)).symm
+    exact (integral_exp_neg_mul_expMeasure s.property ((neg_lt_zero.mpr s.property).trans hθ)).symm
   have hsub : Tendsto (fun i ↦ (⟨r i, hr_pos i⟩ : Ioi (0 : ℝ))) l (𝓝 ⟨r₀, hr₀⟩) :=
     tendsto_subtype_rng.mpr hr
   have hcomp := hcont.comp hsub
@@ -392,29 +397,29 @@ theorem tendsto_expMeasure_dirac_zero {ι : Type*} {l : Filter ι} {r : ι → �
     simp [Measure.dirac_apply' _ measurableSet_Iio]
   have htop :
       Tendsto (β := ProbabilityMeasure ℝ)
-        (fun s : Ioi (0 : ℝ) ↦ ⟨expMeasure s.1, isProbabilityMeasure_expMeasure s.2⟩)
+        (fun s : Ioi (0 : ℝ) ↦ ⟨expMeasure s.val, isProbabilityMeasure_expMeasure s.property⟩)
         (comap Subtype.val atTop)
         (𝓝 ⟨Measure.dirac (0 : ℝ), Measure.dirac.isProbabilityMeasure⟩) := by
     refine ProbabilityMeasure.tendsto_of_tendsto_laplace
-      (Eventually.of_forall fun s ↦ expMeasure_Iio_zero s.1) hdirac_nonneg fun θ hθ ↦ ?_
-    have hval : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1) (comap Subtype.val atTop) atTop :=
+      (Eventually.of_forall fun s ↦ expMeasure_Iio_zero s.val) hdirac_nonneg fun θ hθ ↦ ?_
+    have hval : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.val) (comap Subtype.val atTop) atTop :=
       tendsto_comap
-    have hinv : Tendsto (fun s : Ioi (0 : ℝ) ↦ θ / (s.1 + θ)) (comap Subtype.val atTop) (𝓝 0) :=
+    have hinv : Tendsto (fun s : Ioi (0 : ℝ) ↦ θ / (s.val + θ)) (comap Subtype.val atTop) (𝓝 0) :=
       tendsto_const_nhds.div_atTop (hval.atTop_add tendsto_const_nhds)
-    have hsub : Tendsto (fun s : Ioi (0 : ℝ) ↦ 1 - θ / (s.1 + θ))
+    have hsub : Tendsto (fun s : Ioi (0 : ℝ) ↦ 1 - θ / (s.val + θ))
         (comap Subtype.val atTop) (𝓝 1) := by
       simpa using tendsto_const_nhds.sub hinv
-    have hdiv : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.1 / (s.1 + θ))
+    have hdiv : Tendsto (fun s : Ioi (0 : ℝ) ↦ s.val / (s.val + θ))
         (comap Subtype.val atTop) (𝓝 1) := by
       refine hsub.congr fun s ↦ ?_
-      have hpos : (0 : ℝ) < s.1 + θ := add_pos s.2 hθ
+      have hpos : (0 : ℝ) < s.val + θ := add_pos s.property hθ
       field_simp [hpos.ne']
       ring
     simp only [ProbabilityMeasure.coe_mk]
     have hdirac_int : ∫ x, Real.exp (-θ * x) ∂(Measure.dirac (0 : ℝ)) = 1 := by simp
     rw [hdirac_int]
     refine hdiv.congr' (Eventually.of_forall fun s ↦ ?_)
-    exact (integral_exp_neg_mul_expMeasure s.2 ((neg_lt_zero.mpr s.2).trans hθ)).symm
+    exact (integral_exp_neg_mul_expMeasure s.property ((neg_lt_zero.mpr s.property).trans hθ)).symm
   have hsub : Tendsto (fun i ↦ (⟨r i, hr_pos i⟩ : Ioi (0 : ℝ))) l (comap Subtype.val atTop) :=
     tendsto_comap_iff.mpr hr
   have hcomp := htop.comp hsub
@@ -546,7 +551,7 @@ theorem exists_ne_laplace_natCast_eq_of_not_nonneg :
           TauCeti.Probability.logNormalMomentPerturbation ε] fun x : ℝ ↦ x ^ n := by
         filter_upwards [ae_pos_logNormalMomentPerturbation ε] with x hx
         dsimp only [g]
-        rw [neg_mul_neg, Real.exp_nat_mul, Real.exp_log hx]
+        rw [neg_mul_neg, Real.exp_natCast_mul, Real.exp_log hx]
       have hint_g : Integrable (fun x ↦ Real.exp (-(n : ℝ) * g x))
           (TauCeti.Probability.logNormalMomentPerturbation ε) :=
         (TauCeti.Probability.integrable_pow_logNormalMomentPerturbation hε n).congr hae.symm

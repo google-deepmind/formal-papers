@@ -4,7 +4,8 @@ public import Mathlib.Geometry.Manifold.Sheaf.LocallyRingedSpace
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 
-import TauCeti.Topology.Sheaves.Cohomology.Pullback
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
+import TauCeti.Topology.Sheaves.Functors
 
 /-!
 # Complex Manifolds as Locally Ringed Spaces and Sheaf Cohomology Comparison
@@ -40,6 +41,11 @@ homomorphism along any morphism from a locally ringed space to a scheme.
   `AlgebraicGeometry.holomorphicLocallyRingedSpaceHomEquiv_nontrivial_witness`,
   `AlgebraicGeometry.cohomologyComparison_nontrivial_witness`: non-vacuity and non-tautology
   witnesses for analytic zero loci, full faithfulness, and cohomology comparison.
+
+## References
+
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +131,7 @@ instance instIsManifoldHolomorphicCarrier {n : ℕ∞ω} [IsManifold 𝓘(ℂ, E
 functions. -/
 instance instCoeFunHolomorphicSection (U : (Opens M)ᵒᵖ) :
     CoeFun ((holomorphicLocallyRingedSpace E M).presheaf.obj U) (fun _ ↦ ↑(unop U) → ℂ) where
-  coe s := s.1
+  coe s := s.val
 
 /-- Coercion of pushed-forward sections of `holomorphicLocallyRingedSpace E M` to `ℂ`-valued
 functions on the preimage open set. -/
@@ -134,7 +140,7 @@ instance instCoeFunPushforwardHolomorphicSection {Z : TopCat.{0}}
     CoeFun (((TopCat.Presheaf.pushforward CommRingCat g).obj
       (holomorphicLocallyRingedSpace E M).presheaf).obj V)
       (fun _ ↦ ↑((Opens.map g).obj (unop V)) → ℂ) where
-  coe s := s.1
+  coe s := s.val
 
 /-- At every point `x : M`, the maximal ideal of the stalk of `holomorphicLocallyRingedSpace E M`
 is the kernel of the point-evaluation ring homomorphism to `ℂ`. -/
@@ -152,7 +158,7 @@ theorem mdifferentiable_section_holomorphicLocallyRingedSpace
     [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 1 M] (U : Opens M)
     (s : (holomorphicLocallyRingedSpace E M).presheaf.obj (op U)) :
     MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) s :=
-  (TauCeti.contMDiff_iff_mdifferentiable (by simp)).mp s.2
+  (TauCeti.contMDiff_iff_mdifferentiable (by simp)).mp s.property
 
 /-- On an open set `U` of a boundaryless complex manifold `M`, a function `f : U → ℂ` arises as a
 section of `holomorphicLocallyRingedSpace E M` if and only if `f` is holomorphic. -/
@@ -171,7 +177,7 @@ noncomputable def holomorphicSectionEquiv [FiniteDimensional ℂ E] [IsManifold 
     (holomorphicLocallyRingedSpace E M).presheaf.obj (op U) ≃
       { f : U → ℂ // MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) f } where
   toFun s := ⟨s, mdifferentiable_section_holomorphicLocallyRingedSpace U s⟩
-  invFun f := ⟨f.1, f.2.contMDiff⟩
+  invFun f := ⟨f.val, f.property.contMDiff⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
 
@@ -179,13 +185,13 @@ noncomputable def holomorphicSectionEquiv [FiniteDimensional ℂ E] [IsManifold 
 @[simp]
 theorem holomorphicSectionEquiv_apply_coe [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 1 M]
     (U : Opens M) (s : (holomorphicLocallyRingedSpace E M).presheaf.obj (op U)) :
-    (holomorphicSectionEquiv U s).1 = ⇑s := (rfl)
+    (holomorphicSectionEquiv U s).val = ⇑s := (rfl)
 
 /-- Evaluating the section `(holomorphicSectionEquiv U).symm f` at `x : U` recovers `f.1 x`. -/
 @[simp]
 theorem holomorphicSectionEquiv_symm_apply_coe [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 1 M]
     (U : Opens M) (f : { f : U → ℂ // MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) f }) (x : U) :
-    ((holomorphicSectionEquiv U).symm f) x = f.1 x := (rfl)
+    ((holomorphicSectionEquiv U).symm f) x = f.val x := (rfl)
 
 variable (E M) in
 /-- The constant-section morphism of commutative rings `ℂ ⟶ Γ(holomorphicLocallyRingedSpace E M, ⊤)`
@@ -238,24 +244,24 @@ section AffineSpaceComparison
 
 private lemma contMDiff_mvPolynomial_eval (n : ℕ) (P : MvPolynomial (Fin n) ℂ) :
     ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) ∞
-      (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ MvPolynomial.eval z.1 P) := by
+      (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ MvPolynomial.eval z.val P) := by
   induction P using MvPolynomial.induction_on with
   | C a =>
-    have heq : (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ MvPolynomial.eval z.1 (MvPolynomial.C a)) =
+    have heq : (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ MvPolynomial.eval z.val (MvPolynomial.C a)) =
         fun _ ↦ a := funext fun _ ↦ MvPolynomial.eval_C a
     exact heq ▸ contMDiff_const
   | add p q hp hq =>
-    have heq : (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ MvPolynomial.eval z.1 (p + q)) =
-        (fun z ↦ MvPolynomial.eval z.1 p) + (fun z ↦ MvPolynomial.eval z.1 q) :=
+    have heq : (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ MvPolynomial.eval z.val (p + q)) =
+        (fun z ↦ MvPolynomial.eval z.val p) + (fun z ↦ MvPolynomial.eval z.val q) :=
       funext fun _ ↦ map_add _ _ _
     exact heq ▸ hp.add hq
   | mul_X p i hp =>
-    have hproj : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) ∞ (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ z.1 i) :=
+    have hproj : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) ∞ (fun z : (⊤ : Opens (Fin n → ℂ)) ↦ z.val i) :=
       ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) i).contDiff.contMDiff).comp
-        contMDiff_subtype_val
+        contMDiff_subtypeVal
     have heq : (fun z : (⊤ : Opens (Fin n → ℂ)) ↦
-          MvPolynomial.eval z.1 (p * MvPolynomial.X i)) =
-        (fun z ↦ MvPolynomial.eval z.1 p) * (fun z ↦ z.1 i) :=
+          MvPolynomial.eval z.val (p * MvPolynomial.X i)) =
+        (fun z ↦ MvPolynomial.eval z.val p) * (fun z ↦ z.val i) :=
       funext fun _ ↦ MvPolynomial.eval_mul.trans (by rw [MvPolynomial.eval_X]; rfl)
     exact heq ▸ hp.mul hproj
 
@@ -265,7 +271,7 @@ noncomputable def mvPolynomialEvalSectionHom (n : ℕ) :
     CommRingCat.of (MvPolynomial (Fin n) ℂ) ⟶
       (holomorphicLocallyRingedSpace (Fin n → ℂ) (Fin n → ℂ)).presheaf.obj (op ⊤) :=
   CommRingCat.ofHom
-    { toFun := fun P ↦ ⟨fun z ↦ MvPolynomial.eval z.1 P, contMDiff_mvPolynomial_eval n P⟩
+    { toFun := fun P ↦ ⟨fun z ↦ MvPolynomial.eval z.val P, contMDiff_mvPolynomial_eval n P⟩
       map_one' := Subtype.ext (funext fun _ ↦ map_one _)
       map_mul' := fun _ _ ↦ Subtype.ext (funext fun _ ↦ map_mul _ _ _)
       map_zero' := Subtype.ext (funext fun _ ↦ map_zero _)
@@ -276,7 +282,7 @@ noncomputable def mvPolynomialEvalSectionHom (n : ℕ) :
 @[simp]
 theorem mvPolynomialEvalSectionHom_apply (n : ℕ) (P : MvPolynomial (Fin n) ℂ)
     (z : (⊤ : Opens (Fin n → ℂ))) :
-    (mvPolynomialEvalSectionHom n P) z = MvPolynomial.eval z.1 P := (rfl)
+    (mvPolynomialEvalSectionHom n P) z = MvPolynomial.eval z.val P := (rfl)
 
 /-- Precomposing `mvPolynomialEvalSectionHom n` with the constant-polynomial inclusion
 `MvPolynomial.C` recovers `holomorphicConstSectionHom (Fin n → ℂ) (Fin n → ℂ)`. -/
@@ -383,8 +389,8 @@ theorem holomorphicLocallyRingedSpace_c_app_apply
     (hα : α ≫ holomorphicToSpecComplex F N = holomorphicToSpecComplex E M)
     (V : Opens N) (f : (holomorphicLocallyRingedSpace F N).presheaf.obj (op V))
     (p : (Opens.map α.base).obj V) :
-    (α.c.app (op V) f) p = f ⟨α.base p.1, p.2⟩ := by
-  let c₀ : ℂ := f ⟨α.base p.1, p.2⟩
+    (α.c.app (op V) f) p = f ⟨α.base p.val, p.property⟩ := by
+  let c₀ : ℂ := f ⟨α.base p.val, p.property⟩
   let constV : (holomorphicLocallyRingedSpace F N).presheaf.obj (op V) :=
     (holomorphicLocallyRingedSpace F N).presheaf.map (homOfLE le_top).op
       (holomorphicConstSectionHom F N c₀)
@@ -400,20 +406,20 @@ theorem holomorphicLocallyRingedSpace_c_app_apply
         (α.c.naturality (homOfLE (le_top : V ≤ ⊤)).op)).trans
       (congrArg
         (fun φ : CommRingCat.of ℂ ⟶ (holomorphicLocallyRingedSpace E M).presheaf.obj (op ⊤) ↦
-          (φ c₀) ⟨p.1, trivial⟩) htop)
+          (φ c₀) ⟨p.val, trivial⟩) htop)
   let g : (holomorphicLocallyRingedSpace F N).presheaf.obj (op V) := f - constV
-  have hpV : α.base p.1 ∈ V := p.2
+  have hpV : α.base p.val ∈ V := p.property
   have hg_nonunit : ¬ IsUnit ((holomorphicLocallyRingedSpace F N).presheaf.germ V
-      (α.base p.1) hpV g) := by
+      (α.base p.val) hpV g) := by
     rw [smoothSheafCommRing.isUnit_stalk_iff, RingHom.mem_ker, not_not]
-    exact (smoothSheafCommRing.eval_germ V (α.base p.1) hpV g).trans (sub_eq_zero.mpr rfl)
+    exact (smoothSheafCommRing.eval_germ V (α.base p.val) hpV g).trans (sub_eq_zero.mpr rfl)
   have hαg_nonunit : ¬ IsUnit ((holomorphicLocallyRingedSpace E M).presheaf.germ
-      ((Opens.map α.base).obj V) p.1 p.2 (α.c.app (op V) g)) := by
-    rw [← LocallyRingedSpace.stalkMap_germ_apply α V p.1 hpV g]
-    exact fun hu ↦ hg_nonunit ((isUnit_map_iff (α.stalkMap p.1).hom _).mp hu)
+      ((Opens.map α.base).obj V) p.val p.property (α.c.app (op V) g)) := by
+    rw [← LocallyRingedSpace.stalkMap_germ_apply α V p.val hpV g]
+    exact fun hu ↦ hg_nonunit ((isUnit_map_iff (α.stalkMap p.val).hom _).mp hu)
   rw [smoothSheafCommRing.isUnit_stalk_iff, RingHom.mem_ker, not_not] at hαg_nonunit
   have hαg_zero : (α.c.app (op V) g) p = 0 :=
-    (smoothSheafCommRing.eval_germ ((Opens.map α.base).obj V) p.1 p.2
+    (smoothSheafCommRing.eval_germ ((Opens.map α.base).obj V) p.val p.property
       (α.c.app (op V) g)).symm.trans hαg_nonunit
   rw [map_sub] at hαg_zero
   change (α.c.app (op V) f) p - (α.c.app (op V) constV) p = 0 at hαg_zero
@@ -433,20 +439,21 @@ theorem contMDiff_base_of_over_spec_complex [FiniteDimensional ℂ F] [IsManifol
   let V : Opens N := ⟨(chartAt F y).source, (chartAt F y).open_source⟩
   let U : Opens M := (Opens.map α.base).obj V
   have hxU : x ∈ U := mem_chart_source F y
-  have hchart : ContMDiff 𝓘(ℂ, F) 𝓘(ℂ, F) ∞ (fun q : V ↦ chartAt F y q.1) := fun q ↦
+  have hchart : ContMDiff 𝓘(ℂ, F) 𝓘(ℂ, F) ∞ (fun q : V ↦ chartAt F y q.val) := fun q ↦
     ((contMDiffOn_chart (I := 𝓘(ℂ, F)) (x := y)).contMDiffAt
-      ((chartAt F y).open_source.mem_nhds q.2)).comp q contMDiff_subtype_val.contMDiffAt
+      ((chartAt F y).open_source.mem_nhds q.property)).comp q contMDiff_subtypeVal.contMDiffAt
   let b := Module.finBasis ℂ F
   have hlin (ℓ : F →L[ℂ] ℂ) :
-      ContMDiff 𝓘(ℂ, E) 𝓘(ℂ) ∞ (fun p : U ↦ ℓ (chartAt F y (α.base p.1))) := by
+      ContMDiff 𝓘(ℂ, E) 𝓘(ℂ) ∞ (fun p : U ↦ ℓ (chartAt F y (α.base p.val))) := by
     let s : (holomorphicLocallyRingedSpace F N).presheaf.obj (op V) :=
-      ⟨fun q ↦ ℓ (chartAt F y q.1), ℓ.contDiff.contMDiff.comp hchart⟩
-    have hs : (fun p : U ↦ ℓ (chartAt F y (α.base p.1))) = ⇑(α.c.app (op V) s) :=
+      ⟨fun q ↦ ℓ (chartAt F y q.val), ℓ.contDiff.contMDiff.comp hchart⟩
+    have hs : (fun p : U ↦ ℓ (chartAt F y (α.base p.val))) = ⇑(α.c.app (op V) s) :=
       funext fun p ↦ (holomorphicLocallyRingedSpace_c_app_apply α hα V s p).symm
-    exact hs ▸ (α.c.app (op V) s).2
-  have hg : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, F) ∞ (fun p : U ↦ chartAt F y (α.base p.1)) := by
-    have hsum : (fun p : U ↦ chartAt F y (α.base p.1)) =
-        fun p : U ↦ ∑ i, ((b.coord i).toContinuousLinearMap (chartAt F y (α.base p.1))) • b i := by
+    exact hs ▸ (α.c.app (op V) s).property
+  have hg : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, F) ∞ (fun p : U ↦ chartAt F y (α.base p.val)) := by
+    have hsum : (fun p : U ↦ chartAt F y (α.base p.val)) =
+        fun p : U ↦ ∑ i, ((b.coord i).toContinuousLinearMap (chartAt F y
+            (α.base p.val))) • b i := by
       ext p; simp [b]
     rw [hsum]
     exact ContMDiff.sum fun i _ ↦
@@ -459,7 +466,7 @@ theorem contMDiff_base_of_over_spec_complex [FiniteDimensional ℂ F] [IsManifol
     (contMDiffOn_chart_symm (I := 𝓘(ℂ, F)) (x := y)).contMDiffAt
       ((chartAt F y).open_target.mem_nhds (mem_chart_target F y))
   refine (hsymm.comp x hg_at).congr_of_eventuallyEq ?_
-  filter_upwards [U.2.mem_nhds hxU] with z hz
+  filter_upwards [U.is_open'.mem_nhds hxU] with z hz
   exact ((chartAt F y).left_inv hz).symm
 
 /-- If `N` is a boundaryless complex manifold and
@@ -478,7 +485,8 @@ theorem eq_locallyRingedSpaceMap_of_over_spec_complex
     (hα : α ≫ holomorphicToSpecComplex F N = holomorphicToSpecComplex E M)
     (hdiff : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, F) ∞ α.base) :
     α = ChartedSpace.locallyRingedSpaceMap α.base hdiff := by
-  ext : 1; refine PresheafedSpace.ext _ _ rfl ?_; ext V : 2; ext f : 1
+  ext : 1; refine PresheafedSpace.ext _ _ rfl ?_
+  refine NatTrans.ext (funext fun ⟨V⟩ ↦ CommRingCat.hom_ext (RingHom.ext fun f ↦ ?_))
   exact Subtype.ext (funext fun p ↦ holomorphicLocallyRingedSpace_c_app_apply α hα V f p)
 
 /-- Full faithfulness of boundaryless complex manifolds into `ℂ`-locally ringed spaces: morphisms
@@ -491,12 +499,12 @@ noncomputable def holomorphicLocallyRingedSpaceHomEquiv
         α ≫ holomorphicToSpecComplex F N = holomorphicToSpecComplex E M } ≃
       { h : M → N // MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) h } :=
   let _ : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  { toFun := fun α ↦ ⟨α.1.base, mdifferentiable_base_of_over_spec_complex α.1 α.2⟩
-    invFun := fun h ↦ ⟨ChartedSpace.locallyRingedSpaceMap h.1 h.2.contMDiff,
-      locallyRingedSpaceMap_comp_holomorphicToSpecComplex h.1 h.2.contMDiff⟩
+  { toFun := fun α ↦ ⟨α.val.base, mdifferentiable_base_of_over_spec_complex α.val α.property⟩
+    invFun := fun h ↦ ⟨ChartedSpace.locallyRingedSpaceMap h.val h.property.contMDiff,
+      locallyRingedSpaceMap_comp_holomorphicToSpecComplex h.val h.property.contMDiff⟩
     left_inv := fun α ↦ Subtype.ext
-      (eq_locallyRingedSpaceMap_of_over_spec_complex α.1 α.2
-        (mdifferentiable_base_of_over_spec_complex α.1 α.2).contMDiff).symm
+      (eq_locallyRingedSpaceMap_of_over_spec_complex α.val α.property
+        (mdifferentiable_base_of_over_spec_complex α.val α.property).contMDiff).symm
     right_inv := fun _ ↦ Subtype.ext rfl }
 
 /-- Applying `holomorphicLocallyRingedSpaceHomEquiv` to a `Spec ℂ`-morphism `α` extracts its
@@ -507,7 +515,7 @@ theorem holomorphicLocallyRingedSpaceHomEquiv_apply_coe
     [FiniteDimensional ℂ F] [IsManifold 𝓘(ℂ, F) 1 N]
     (α : { α : holomorphicLocallyRingedSpace E M ⟶ holomorphicLocallyRingedSpace F N //
         α ≫ holomorphicToSpecComplex F N = holomorphicToSpecComplex E M }) :
-    (holomorphicLocallyRingedSpaceHomEquiv α).1 = α.1.base := (rfl)
+    (holomorphicLocallyRingedSpaceHomEquiv α).val = α.val.base := (rfl)
 
 /-- The underlying map of `(holomorphicLocallyRingedSpaceHomEquiv.symm h).1.base` is `h.1`. -/
 @[simp]
@@ -515,7 +523,7 @@ theorem holomorphicLocallyRingedSpaceHomEquiv_symm_apply_base
     [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 1 M]
     [FiniteDimensional ℂ F] [IsManifold 𝓘(ℂ, F) 1 N]
     (h : { h : M → N // MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) h }) :
-    ⇑(holomorphicLocallyRingedSpaceHomEquiv.symm h).1.base = h.1 := (rfl)
+    ⇑(holomorphicLocallyRingedSpaceHomEquiv.symm h).val.base = h.val := (rfl)
 
 /-- The underlying locally ringed space morphism of
 `holomorphicLocallyRingedSpaceHomEquiv.symm h` is
@@ -525,8 +533,8 @@ theorem holomorphicLocallyRingedSpaceHomEquiv_symm_apply_coe
     [FiniteDimensional ℂ F] [IsManifold 𝓘(ℂ, F) 1 N]
     (h : { h : M → N // MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) h }) :
     let _ : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-    (holomorphicLocallyRingedSpaceHomEquiv.symm h).1 =
-      ChartedSpace.locallyRingedSpaceMap h.1 h.2.contMDiff := (rfl)
+    (holomorphicLocallyRingedSpaceHomEquiv.symm h).val =
+      ChartedSpace.locallyRingedSpaceMap h.val h.property.contMDiff := (rfl)
 
 end FullyFaithful
 
@@ -568,7 +576,7 @@ private lemma contMDiff_affineLiftCoordMap {n : ℕ}
   let ψSharp := (specLRSHomEquiv (holomorphicLocallyRingedSpace E M)
     (.of (MvPolynomial (Fin n) ℂ))).symm ψ
   have hsec : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ) ∞ (ψSharp (MvPolynomial.X i)) :=
-    (ψSharp (MvPolynomial.X i)).2
+    (ψSharp (MvPolynomial.X i)).property
   exact (contMDiffAt_subtype_iff (I := 𝓘(ℂ, E)) (I' := 𝓘(ℂ)) (n := ∞) (U := (⊤ : Opens M))
     (f := fun z : M ↦ affineLiftCoordMap ψ z i) (x := ⟨x, trivial⟩)).mp (hsec ⟨x, trivial⟩)
 
@@ -598,7 +606,7 @@ private lemma locallyRingedSpaceMap_affineLiftCoordMap_comp {n : ℕ}
     exact (MvPolynomial.eval_C c).trans
       (congrArg (fun f : CommRingCat.of ℂ ⟶ X_M.presheaf.obj (op ⊤) ↦ (f c) p) hC).symm
   · intro i; refine Subtype.ext (funext fun p ↦ ?_)
-    change MvPolynomial.eval (affineLiftCoordMap ψ p.1) (MvPolynomial.X i) =
+    change MvPolynomial.eval (affineLiftCoordMap ψ p.val) (MvPolynomial.X i) =
       (ψSharp (MvPolynomial.X i)) p
     rw [MvPolynomial.eval_X]
     exact congrArg (ψSharp (MvPolynomial.X i)) (Subtype.ext rfl)
@@ -661,19 +669,19 @@ noncomputable def complexAffineSpaceUniversalEquiv (n : ℕ) :
           (Spec (.of (MvPolynomial (Fin n) ℂ))).toLocallyRingedSpace //
         ψ ≫ (Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := ℂ) (σ := Fin n)))).toLRSHom =
           holomorphicToSpecComplex E M } where
-  toFun φ := ⟨φ.1 ≫ complexAffineSpaceComparison n, by
-    rw [Category.assoc, complexAffineSpaceComparison_comp_spec_C, φ.2]⟩
-  invFun ψ := ⟨ChartedSpace.locallyRingedSpaceMap (affineLiftCoordMap ψ.1)
-    (contMDiff_affineLiftCoordMap ψ.1),
+  toFun φ := ⟨φ.val ≫ complexAffineSpaceComparison n, by
+    rw [Category.assoc, complexAffineSpaceComparison_comp_spec_C, φ.property]⟩
+  invFun ψ := ⟨ChartedSpace.locallyRingedSpaceMap (affineLiftCoordMap ψ.val)
+    (contMDiff_affineLiftCoordMap ψ.val),
     locallyRingedSpaceMap_comp_holomorphicToSpecComplex _ _⟩
   left_inv φ := Subtype.ext <| by
-    have hψ : (φ.1 ≫ complexAffineSpaceComparison n) ≫
+    have hψ : (φ.val ≫ complexAffineSpaceComparison n) ≫
         (Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := ℂ) (σ := Fin n)))).toLRSHom =
         holomorphicToSpecComplex E M := by
-      rw [Category.assoc, complexAffineSpaceComparison_comp_spec_C, φ.2]
+      rw [Category.assoc, complexAffineSpaceComparison_comp_spec_C, φ.property]
     exact (existsUnique_comp_complexAffineSpaceComparison hψ).unique
       (locallyRingedSpaceMap_affineLiftCoordMap_comp hψ) rfl
-  right_inv ψ := Subtype.ext (locallyRingedSpaceMap_affineLiftCoordMap_comp ψ.2)
+  right_inv ψ := Subtype.ext (locallyRingedSpaceMap_affineLiftCoordMap_comp ψ.property)
 
 /-- Applying `complexAffineSpaceUniversalEquiv n` postcomposes with
 `complexAffineSpaceComparison n`. -/
@@ -682,7 +690,7 @@ theorem complexAffineSpaceUniversalEquiv_apply_coe (n : ℕ)
     (φ : { φ : holomorphicLocallyRingedSpace E M ⟶
           holomorphicLocallyRingedSpace (Fin n → ℂ) (Fin n → ℂ) //
         φ ≫ holomorphicToSpecComplex (Fin n → ℂ) (Fin n → ℂ) = holomorphicToSpecComplex E M }) :
-    (complexAffineSpaceUniversalEquiv n φ).1 = φ.1 ≫ complexAffineSpaceComparison n := (rfl)
+    (complexAffineSpaceUniversalEquiv n φ).val = φ.val ≫ complexAffineSpaceComparison n := (rfl)
 
 /-- Postcomposing the inverse lift `(complexAffineSpaceUniversalEquiv n).symm ψ` with
 `complexAffineSpaceComparison n` recovers `ψ.1`. -/
@@ -692,8 +700,8 @@ theorem complexAffineSpaceUniversalEquiv_symm_comp (n : ℕ)
           (Spec (.of (MvPolynomial (Fin n) ℂ))).toLocallyRingedSpace //
         ψ ≫ (Spec.map (CommRingCat.ofHom (MvPolynomial.C (R := ℂ) (σ := Fin n)))).toLRSHom =
           holomorphicToSpecComplex E M }) :
-    ((complexAffineSpaceUniversalEquiv n).symm ψ).1 ≫ complexAffineSpaceComparison n = ψ.1 :=
-  locallyRingedSpaceMap_affineLiftCoordMap_comp ψ.2
+    ((complexAffineSpaceUniversalEquiv n).symm ψ).val ≫ complexAffineSpaceComparison n = ψ.val :=
+  locallyRingedSpaceMap_affineLiftCoordMap_comp ψ.property
 
 /-- The analytic zero locus in `ℂⁿ` of an ideal `I` of `MvPolynomial (Fin n) ℂ`, consisting of all
 points where every polynomial in `I` vanishes. -/
@@ -898,12 +906,20 @@ noncomputable def LocallyRingedSpace.Hom.cohomologyComparison (M : X.Modules) (q
       CategoryTheory.Sheaf.H.{u}
         ((SheafOfModules.toSheaf Z.toSheafedSpace.ringCatSheaf).obj ((modulePullback ι).obj M)) q :=
   (CategoryTheory.Sheaf.H.map ((toSheafModulePullbackComparison ι).app M) q).comp
-    (ι.base.cohomologyPullback ((toSheaf X).obj M) q)
+    (CategoryTheory.Sheaf.H.pullback
+      ((Opens.map ι.base).sheafPullback AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace))
+      ((Opens.map ι.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+      ((toSheaf X).obj M) q)
 
 private lemma cohomologyComparison_apply (M : X.Modules) (q : ℕ) (x : Cohomology M q) :
     ι.cohomologyComparison M q x =
       CategoryTheory.Sheaf.H.map ((toSheafModulePullbackComparison ι).app M) q
-        (ι.base.cohomologyPullback ((toSheaf X).obj M) q x) := rfl
+        (CategoryTheory.Sheaf.H.pullback
+          ((Opens.map ι.base).sheafPullback AddCommGrpCat.{u}
+            (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace))
+          ((Opens.map ι.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+          ((toSheaf X).obj M) q x) := rfl
 
 /-- Naturality of `LocallyRingedSpace.Hom.cohomologyComparison` with respect to morphisms of
 `𝒪_X`-modules. -/
@@ -913,16 +929,19 @@ theorem LocallyRingedSpace.Hom.cohomologyComparison_naturality {M N : X.Modules}
       CategoryTheory.Sheaf.H.map
         ((SheafOfModules.toSheaf Z.toSheafedSpace.ringCatSheaf).map ((modulePullback ι).map α)) q
         (ι.cohomologyComparison M q x) := by
+  let pb := (Opens.map ι.base).sheafPullback AddCommGrpCat.{u}
+    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace)
+  let c := ((Opens.map ι.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace)
+    (AddCommGrpCat.of (ULift ℤ))).inv
   rw [cohomologyComparison_apply, cohomologyComparison_apply, cohomologyMap_eq]
   calc _ = CategoryTheory.Sheaf.H.map ((toSheafModulePullbackComparison ι).app N) q
-        (CategoryTheory.Sheaf.H.map (((Opens.map ι.base).sheafPullback AddCommGrpCat.{u}
-          (Opens.grothendieckTopology X)
-          (Opens.grothendieckTopology Z.toSheafedSpace)).map ((toSheaf X).map α)) q
-          (ι.base.cohomologyPullback ((toSheaf X).obj M) q x)) :=
-        congrArg _ (ι.base.cohomologyPullback_map ((toSheaf X).map α) x)
+        (CategoryTheory.Sheaf.H.map (pb.map ((toSheaf X).map α)) q
+          (CategoryTheory.Sheaf.H.pullback pb c ((toSheaf X).obj M) q x)) :=
+        congrArg _ (CategoryTheory.Sheaf.H.pullback_naturality pb c ((toSheaf X).map α) x)
     _ = _ := (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).symm.trans
       ((congrArg (fun φ ↦ CategoryTheory.Sheaf.H.map φ q
-        (ι.base.cohomologyPullback ((toSheaf X).obj M) q x))
+        (CategoryTheory.Sheaf.H.pullback pb c ((toSheaf X).obj M) q x))
           ((toSheafModulePullbackComparison ι).naturality α)).trans
         (CategoryTheory.Sheaf.H.map_comp_apply _ _ _))
 
@@ -941,7 +960,10 @@ theorem LocallyRingedSpace.Hom.cohomologyZeroEquiv_cohomologyComparison (M : X.M
     (isTerminalTop : IsTerminal (⊤ : Opens Z.toSheafedSpace))
     ((toSheafModulePullbackComparison ι).app M) _).symm.trans ?_
   refine (congrArg (((toSheafModulePullbackComparison ι).app M).hom.app (op ⊤))
-    (ι.base.cohomologyPullback_zero ((toSheaf X).obj M) x)).trans ?_
+    (CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback (Opens.map ι.base)
+      (isTerminalTop : IsTerminal (⊤ : Opens X))
+      (isTerminalTop : IsTerminal (⊤ : Opens Z.toSheafedSpace))
+      ((toSheaf X).obj M) x)).trans ?_
   refine Eq.trans ?_ (ι.pullbackSections_apply M ⊤ _).symm
   exact (congrArg (fun φ ↦ φ.hom.app (op ⊤)
     (CategoryTheory.Sheaf.H.equiv₀ _ (isTerminalTop : IsTerminal (⊤ : Opens X)) x))
@@ -955,13 +977,17 @@ theorem LocallyRingedSpace.Hom.cohomologyComparison_δ {S : ShortComplex X.Modul
     ι.cohomologyComparison S.X₁ q₁ (cohomologyδ hS q₀ q₁ hq x) =
       CategoryTheory.Sheaf.H.δ (TauCeti.SheafOfModules.shortExact_map_toSheaf hS') q₀ q₁ hq
         (ι.cohomologyComparison S.X₃ q₀ x) := by
-  let ψ : ((S.map (toSheaf X)).map ((Opens.map ι.base).sheafPullback AddCommGrpCat.{u}
-      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace))) ⟶
+  let pb := (Opens.map ι.base).sheafPullback AddCommGrpCat.{u}
+    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace)
+  let c := ((Opens.map ι.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Z.toSheafedSpace)
+    (AddCommGrpCat.of (ULift ℤ))).inv
+  let ψ : (S.map (toSheaf X)).map pb ⟶
       (S.map (modulePullback ι)).map (SheafOfModules.toSheaf Z.toSheafedSpace.ringCatSheaf) :=
     S.mapNatTrans (toSheafModulePullbackComparison ι)
   rw [cohomologyComparison_apply, cohomologyComparison_apply, cohomologyδ_eq]
   exact (congrArg (CategoryTheory.Sheaf.H.map ((toSheafModulePullbackComparison ι).app S.X₁) q₁)
-    (ι.base.cohomologyPullback_δ (shortExact_map_toSheaf hS) hq x)).trans
+    (CategoryTheory.Sheaf.H.pullback_δ pb c (shortExact_map_toSheaf hS) q₀ q₁ hq x)).trans
     (CategoryTheory.Sheaf.H.δ_naturality q₀ q₁ hq ((shortExact_map_toSheaf hS).map_of_exact _)
       (TauCeti.SheafOfModules.shortExact_map_toSheaf hS') ψ _).symm
 
@@ -991,7 +1017,7 @@ theorem holomorphicLocallyRingedSpaceHomEquiv_nontrivial_witness :
   refine ⟨holomorphicLocallyRingedSpaceHomEquiv.symm ⟨id, mdifferentiable_id⟩,
     holomorphicLocallyRingedSpaceHomEquiv.symm ⟨fun _ ↦ 0, mdifferentiable_const⟩, ?_⟩
   intro heq
-  have hfun := congrArg (fun x ↦ (holomorphicLocallyRingedSpaceHomEquiv x).1) heq
+  have hfun := congrArg (fun x ↦ (holomorphicLocallyRingedSpaceHomEquiv x).val) heq
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at hfun
   exact one_ne_zero (congrFun hfun 1)
 

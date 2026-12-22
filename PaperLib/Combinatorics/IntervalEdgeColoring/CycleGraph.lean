@@ -30,6 +30,11 @@ graphs `SimpleGraph.cycleGraph n`, together with concrete benchmarks on `K₂`, 
 - `SimpleGraph.isIntervalColorable_cycleGraph_four`,
   `SimpleGraph.minIntervalColors_cycleGraph_four`,
   `SimpleGraph.not_isIntervalColorable_completeGraph_fin_three`.
+
+## References
+
+* Petros A. Petrosyan, *On interval edge-colorings of outerplanar graphs*, arXiv:1303.1039
+  (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

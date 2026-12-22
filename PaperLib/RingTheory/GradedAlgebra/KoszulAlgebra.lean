@@ -35,6 +35,11 @@ establishes coordinate-relabeling invariance, and records negative benchmarks:
 * `MvPolynomial.IsKoszulQuotient.renameEquiv`.
 * `MvPolynomial.not_isKoszulQuotient_top`,
   `MvPolynomial.not_isKoszulQuotient_span_X_pow_three`.
+
+## References
+
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,13 +172,12 @@ private theorem finsupp_finset_sum_apply {ι α M : Type*} [AddCommMonoid M]
 omit [Finite σ] [Finite σ'] in
 private theorem isHomogeneous_map_rename (e : σ ≃ σ') {I : Ideal (MvPolynomial σ k)}
     (hhom : I.IsHomogeneous (weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)))) :
-    (I.map (rename (R := k) e)).IsHomogeneous
+    (I.map (rename (R := k) e).toRingHom).IsHomogeneous
       (weightedHomogeneousSubmodule k (fun _ : σ' ↦ (1 : ℕ))) := by
   classical
   intro d q hq
-  have hq' : q ∈ I.map (MvPolynomial.renameEquiv k e) := hq
   obtain ⟨p, hpI, rfl⟩ :=
-    (Ideal.mem_map_iff_of_surjective _ (MvPolynomial.renameEquiv k e).surjective).mp hq'
+    (Ideal.mem_map_iff_of_surjective _ (MvPolynomial.rename_surjective e e.surjective)).mp hq
   let 𝒜 := weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ))
   let 𝒜' := weightedHomogeneousSubmodule k (fun _ : σ' ↦ (1 : ℕ))
   have hmap_mem : ∀ j : ℕ,
@@ -188,16 +192,16 @@ private theorem isHomogeneous_map_rename (e : σ ≃ σ') {I : Ideal (MvPolynomi
         Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) u := by
       simp [Finsupp.weight_apply, Finsupp.sum_mapDomain_index]
     exact hwt.trans ((mem_weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)) j _).1
-      (DirectSum.decompose 𝒜 p j).2 (MvPolynomial.mem_support_iff.1 hu))
-  have hp_sum : (MvPolynomial.renameEquiv k e) p =
+      (DirectSum.decompose 𝒜 p j).property (MvPolynomial.mem_support_iff.1 hu))
+  have hp_sum : (MvPolynomial.rename (R := k) e) p =
       ∑ j ∈ (DirectSum.decompose 𝒜 p).support,
         rename (R := k) e (DirectSum.decompose 𝒜 p j : MvPolynomial σ k) := by
-    change rename (R := k) e p = _
     rw [← map_sum, DirectSum.sum_support_decompose]
-  have hd_eq : ((DirectSum.decompose 𝒜' ((MvPolynomial.renameEquiv k e) p) d : MvPolynomial σ' k)) =
+  have hd_eq : ((DirectSum.decompose 𝒜' ((MvPolynomial.rename (R := k) e) p) d :
+      MvPolynomial σ' k)) =
       rename (R := k) e (DirectSum.decompose 𝒜 p d : MvPolynomial σ k) := by
     change ((DirectSum.decomposeAddEquiv 𝒜'
-      ((MvPolynomial.renameEquiv k e) p) d : MvPolynomial σ' k)) = _
+      ((MvPolynomial.rename (R := k) e) p) d : MvPolynomial σ' k)) = _
     rw [hp_sum, map_sum, DirectSum.sum_apply, Submodule.coe_sum]
     simp only [DirectSum.decomposeAddEquiv_apply]
     by_cases hd : d ∈ (DirectSum.decompose 𝒜 p).support
@@ -210,8 +214,8 @@ private theorem isHomogeneous_map_rename (e : σ ≃ σ') {I : Ideal (MvPolynomi
         exact DirectSum.decompose_of_mem_ne 𝒜' (hmap_mem j) hjd),
         DFinsupp.notMem_support_iff.mp hd]
       simp
-  change (DirectSum.decompose 𝒜' ((MvPolynomial.renameEquiv k e) p) d : MvPolynomial σ' k) ∈
-    I.map (rename (R := k) e)
+  change (DirectSum.decompose 𝒜' ((MvPolynomial.rename (R := k) e) p) d :
+    MvPolynomial σ' k) ∈ I.map (rename (R := k) e).toRingHom
   rw [hd_eq]
   exact Ideal.mem_map_of_mem _ (hhom d hpI)
 
@@ -219,23 +223,23 @@ private theorem isHomogeneous_map_rename (e : σ ≃ σ') {I : Ideal (MvPolynomi
 polynomial variables. -/
 theorem IsKoszulQuotient.renameEquiv (e : σ ≃ σ') {I : Ideal (MvPolynomial σ k)}
     (hI : IsKoszulQuotient k I) :
-    IsKoszulQuotient k (I.map (rename (R := k) e)) := by
+    IsKoszulQuotient k (I.map (rename (R := k) e).toRingHom) := by
   classical
   have := Fintype.ofFinite σ; have := Fintype.ofFinite σ'
   obtain ⟨hne_top, hhom, B, hfin, e₀, M, hrange0, hexact⟩ := hI
   let φ : MvPolynomial σ k ≃ₐ[k] MvPolynomial σ' k := MvPolynomial.renameEquiv k e
-  let I' : Ideal (MvPolynomial σ' k) := I.map (rename (R := k) e)
+  let I' : Ideal (MvPolynomial σ' k) := I.map (rename (R := k) e).toRingHom
   have hne_top' : I' ≠ ⊤ := by
     rw [ne_eq, Ideal.eq_top_iff_one]
     intro h1
-    have h1' : (1 : MvPolynomial σ' k) ∈ I.map φ := h1
+    have h1' : (1 : MvPolynomial σ' k) ∈ I.map φ.toRingEquiv.toRingHom := h1
     obtain ⟨p, hpI, hp1⟩ := (Ideal.mem_map_iff_of_surjective _ φ.surjective).mp h1'
     have hp_eq : p = 1 := φ.injective (hp1.trans (map_one φ).symm)
     exact hne_top ((Ideal.eq_top_iff_one I).mpr (hp_eq ▸ hpI))
   let fQuot : (MvPolynomial σ k ⧸ I) ≃+* (MvPolynomial σ' k ⧸ I') :=
     Ideal.quotientEquiv I I' φ.toRingEquiv (by ext x; rfl)
   let eQuot : (MvPolynomial σ k ⧸ I) ≃ₐ[k] (MvPolynomial σ' k ⧸ I') :=
-    AlgEquiv.ofRingEquiv (f := fQuot) (fun r ↦ by
+    AlgEquiv.ofCommutes fQuot (fun r ↦ by
       change fQuot (Ideal.Quotient.mk I (C r)) = Ideal.Quotient.mk I' (C r)
       dsimp only [fQuot]
       rw [Ideal.quotientEquiv_mk]
@@ -267,12 +271,12 @@ theorem IsKoszulQuotient.renameEquiv (e : σ ≃ σ') {I : Ideal (MvPolynomial �
       rw [hmap_single, hs1, hs2, map_smul, map_smul, koszulDiff_single, koszulDiff_single]
       ext b
       simp only [mapF, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
-        Finsupp.smul_apply, finsupp_finset_sum_apply, Finsupp.single_apply, smul_eq_mul,
+        smul_apply, finsupp_finset_sum_apply, Finsupp.single_apply, smul_eq_mul,
         AlgEquiv.toLinearEquiv_apply, map_mul, mul_ite, mul_one, mul_zero,
         map_sum, Algebra.smul_def]
-      rw [Finset.sum_eq_single b (fun x _ hxb ↦ by simp [hxb])
+      rw [Finset.sum_eq_single b (fun x _ hxb ↦ by simp [hxb.symm])
           (fun hb ↦ absurd (Finset.mem_univ _) hb),
-        Finset.sum_eq_single b (fun x _ hxb ↦ by simp [hxb])
+        Finset.sum_eq_single b (fun x _ hxb ↦ by simp [hxb.symm])
           (fun hb ↦ absurd (Finset.mem_univ _) hb)]
       simp only [↓reduceIte]
       congr 1
@@ -364,7 +368,7 @@ private theorem coeff_zero_of_mem_span_X_pow_three {p : MvPolynomial Unit ℚ}
   rw [monomial_mul_monomial, one_mul, coeff_monomial]
   refine ite_eq_right_iff.mpr fun hv ↦ ?_
   have hv_app := congrArg (fun f : Unit →₀ ℕ ↦ f ()) hv
-  simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hv_app
+  simp only [add_apply, Finsupp.single_eq_same] at hv_app
   omega
 
 /-- The proper homogeneous ideal `(X^3) ⊆ ℚ[X]` does not define a Koszul quotient algebra. -/
@@ -431,7 +435,7 @@ theorem not_isKoszulQuotient_span_X_pow_three :
       rw [hexact 0]; exact ⟨Finsupp.single b'' 1, rfl⟩
     rw [LinearMap.mem_ker, koszulDiff_single, map_sum] at hmem_ker
     have heval := congrArg (fun f : B 0 →₀ (MvPolynomial Unit ℚ ⧸ I) ↦ f b₀) hmem_ker
-    rw [Finsupp.zero_apply] at heval
+    rw [zero_apply] at heval
     have hsum_app : (∑ b' : B 1, koszulDiff I B M 0
         ((∑ x : Unit, M 1 b'' b' x • Ideal.Quotient.mk I (X x)) • Finsupp.single b' 1)) b₀ =
         (∑ b' : B 1, M 1 b'' b' () * c b') • (xbar ^ 2) := by
@@ -444,7 +448,7 @@ theorem not_isKoszulQuotient_span_X_pow_three :
       rw [hlin, Finset.sum_smul]
       refine Finset.sum_congr rfl fun b' _ ↦ ?_
       rw [Fintype.sum_unique, LinearMap.map_smul, hd0_single]
-      simp only [Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
+      simp only [smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
         Algebra.smul_def, map_mul, xbar, sq]
       ring
     rw [hsum_app] at heval
@@ -455,7 +459,7 @@ theorem not_isKoszulQuotient_span_X_pow_three :
     dsimp only [z]
     rw [LinearMap.map_smul, hd0_single]
     ext b
-    simp only [Finsupp.smul_apply, Finsupp.zero_apply, smul_eq_mul, Algebra.smul_def]
+    simp only [smul_apply, zero_apply, smul_eq_mul, Algebra.smul_def]
     have hx3 : xbar ^ 2 * xbar = xbar ^ 3 := (pow_succ xbar 2).symm
     have hmul : xbar ^ 2 *
         (algebraMap ℚ (MvPolynomial Unit ℚ ⧸ I) (c b'₀) * xbar *

@@ -555,7 +555,6 @@ theorem pullback_leviCivitaConnection_mfderiv_eq_add_manifoldSecondFundamentalFo
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] in
 private lemma contMDiffOn_mk_pullback_tangentMap (φ : C^∞⟮I, M; J, N⟯)
     {U : Set M} (hU : IsOpen U) {W : Π y : M, TangentSpace I y} (hW : CMDiff[U] ∞ (T% W)) :
@@ -1365,9 +1364,9 @@ private lemma laplaceBeltrami_real_eq_deriv_deriv {g : ℝ → ℝ} (hg : ContDi
   have hf1 : fderiv ℝ g = fun y ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (deriv g y) :=
     funext fun y ↦ (hg.differentiable (by norm_num) y).hasDerivAt.hasFDerivAt.fderiv
   have hf2 : HasFDerivAt (fun y ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (deriv g y))
-      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).comp
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).comp
         (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (deriv (deriv g) x))) x :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).hasFDerivAt.comp x
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).hasFDerivAt.comp x
       ((hg1.differentiable (by norm_num) x).hasDerivAt).hasFDerivAt
   have hterm (i) : hessian 𝓘(ℝ, ℝ) g x (b i) (b i) = deriv (deriv g) x := by
     rw [hessian_eq_iteratedFDeriv_model_space hgrad, iteratedFDeriv_two_apply]

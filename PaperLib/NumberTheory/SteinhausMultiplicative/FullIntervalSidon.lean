@@ -30,6 +30,12 @@ optimization over homogeneous degrees $k$.
 - `SteinhausMultiplicative.dirichlet_sidon_asymptotic`: full-interval limit
   $\log(\sqrt{x} / \mathrm{Sid}_{\mathrm{Dir}}(\{1, \dots, \lfloor x \rfloor\})) /
   \sqrt{\log x \log\log x} \to 1 / \sqrt{2}$ as $x \to \infty$.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -594,7 +600,7 @@ private lemma dirichlet_sidon_upper_eventually {ε : ℝ} (hε : 0 < ε) :
   set J_vec : Finset (Fin R → ℤ) := J.image (truncExpVec R)
   have hJ_nn : ∀ α ∈ J_vec, ∀ j : Fin R, 0 ≤ α j := fun α hα j ↦ by
     obtain ⟨n, _, rfl⟩ := Finset.mem_image.mp hα
-    rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.1
+    rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.val
   have hJ_card_x : (J_vec.card : ℝ) ≤ x :=
     (by exact_mod_cast Finset.card_image_le : (J_vec.card : ℝ) ≤ J.card).trans
       ((by rw [Nat.card_Icc, Nat.add_sub_cancel] : (J.card : ℝ) = N).trans_le
@@ -609,7 +615,7 @@ private lemma dirichlet_sidon_upper_eventually {ε : ℝ} (hε : 0 < ε) :
     have hle_R : (∑ k : Fin (R - r₀), (highExpProj hr (truncExpVec R n) k).natAbs) ≤
         ∑ j : Fin R, (truncExpVec R n j).natAbs := by
       let emb : Fin (R - r₀) ↪ Fin R :=
-        ⟨fun k ↦ ⟨r₀ + k.1, by omega⟩, fun k₁ k₂ h ↦ Fin.ext (by have := Fin.mk.inj h; omega)⟩
+        ⟨fun k ↦ ⟨r₀ + k.val, by omega⟩, fun k₁ k₂ h ↦ Fin.ext (by have := Fin.mk.inj h; omega)⟩
       calc ∑ k : Fin (R - r₀), (highExpProj hr (truncExpVec R n) k).natAbs
           = ∑ j ∈ Finset.univ.map emb, (truncExpVec R n j).natAbs := by
             rw [Finset.sum_map]
@@ -628,12 +634,12 @@ private lemma dirichlet_sidon_upper_eventually {ε : ℝ} (hε : 0 < ε) :
     intro i
     rw [Finset.mem_Icc]
     have hnn : 0 ≤ lowExpProj hr (truncExpVec R n) i := by
-      rw [lowExpProj_apply, truncExpVec_apply]; exact primeExpFinsupp_nonneg n i.1
+      rw [lowExpProj_apply, truncExpVec_apply]; exact primeExpFinsupp_nonneg n i.val
     have hle_sum : (lowExpProj hr (truncExpVec R n) i).natAbs ≤
         ∑ j : Fin R, (truncExpVec R n j).natAbs := by
       rw [lowExpProj_apply]
       exact Finset.single_le_sum (f := fun j : Fin R ↦ (truncExpVec R n j).natAbs)
-        (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (⟨i.1, lt_of_lt_of_le i.2 hr⟩ : Fin R))
+        (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (⟨i.val, lt_of_lt_of_le i.isLt hr⟩ : Fin R))
     have hnx : (n : ℝ) ≤ x := (Nat.cast_le.mpr hnN).trans (Nat.floor_le hx_pos.le)
     have hle_M : (lowExpProj hr (truncExpVec R n) i).natAbs ≤ M_max :=
       hle_sum.trans ((hR_cf_of_mem n hn).symm ▸ cardFactors_le_two_mul_log hn1 hnx)
@@ -686,7 +692,7 @@ private lemma dirichlet_sidon_upper_eventually {ε : ℝ} (hε : 0 < ε) :
     rw [dirichletSidonConstant_eq_torus_sidonConstant hR_supp,
       sidonConstant_le_iff (by positivity)]
     intro p
-    set q : C(Fin R → Circle, ℂ) := p.1
+    set q : C(Fin R → Circle, ℂ) := p.val
     set M : ℝ := ‖p‖
     have hM : 0 ≤ M := norm_nonneg p
     let χOf : (Fin R → ℤ) → PontryaginDual (Fin R → Circle) :=
@@ -700,11 +706,11 @@ private lemma dirichlet_sidon_upper_eventually {ε : ℝ} (hε : 0 < ε) :
       fun z ↦ by
         have hp_eq : q = ∑ γ ∈ torusSpectrum J_vec,
             fourierCoeff q γ • PontryaginDual.toContinuousMap γ :=
-          PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+          PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
         have hqz : evalTorusPoly J_vec c (fun j ↦ (z j : ℂ)) = q z := by
           rw [evalTorusPoly_circle J_vec hJ_nn]
           conv_rhs => rw [hp_eq, torusSpectrum_def]
-          simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+          simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
             PontryaginDual.toContinuousMap_apply, smul_eq_mul, Finset.sum_map,
             Function.Embedding.coeFn_mk]
           refine Finset.sum_congr rfl fun α _ ↦ congrArg (c α * ·) ?_

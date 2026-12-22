@@ -80,6 +80,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   `ISBN 978-1-4419-1805-5`, `doi:10.1007/978-0-387-21593-8`.
 - E. Zeidler, *Nonlinear Functional Analysis and its Applications*, Springer, New York, 1986,
   `ISBN 978-1-4612-9323-1`, `doi:10.1007/978-1-4612-4838-5`.
+* Liang Feng, Xiao Tang, *Higher regularity of solutions of an iterative functional equation*,
+  arXiv:2604.14244 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -356,23 +358,23 @@ theorem isFiberContinuousAt_iff {n : ℕ} {Y : Fin (n + 1) → Type u}
 
 private noncomputable def fiberSliceExtend {n : ℕ} {Y : Fin (n + 1) → Type u}
     [∀ i, Nonempty (Y i)]
-    (k : Fin (n + 1)) (prefixVals : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩)
+    (k : Fin (n + 1)) (prefixVals : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩)
     (z : Y k) (j : Fin (n + 1)) : Y j :=
-  if h : j.1 < k.1 then
-    prefixVals ⟨j.1, h⟩
+  if h : j.val < k.val then
+    prefixVals ⟨j.val, h⟩
   else if hEq : j = k then
     hEq ▸ z
   else
     Classical.arbitrary (Y j)
 
 private theorem fiberSliceExtend_lt {n : ℕ} {Y : Fin (n + 1) → Type u} [∀ i, Nonempty (Y i)]
-    (k : Fin (n + 1)) (prefixVals : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩)
+    (k : Fin (n + 1)) (prefixVals : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩)
     (z : Y k) {j : Fin (n + 1)} (hj : j < k) :
-    fiberSliceExtend k prefixVals z j = prefixVals ⟨j.1, hj⟩ := by
+    fiberSliceExtend k prefixVals z j = prefixVals ⟨j.val, hj⟩ := by
   simp [fiberSliceExtend, hj]
 
 private theorem fiberSliceExtend_self {n : ℕ} {Y : Fin (n + 1) → Type u} [∀ i, Nonempty (Y i)]
-    (k : Fin (n + 1)) (prefixVals : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩)
+    (k : Fin (n + 1)) (prefixVals : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩)
     (z : Y k) :
     fiberSliceExtend k prefixVals z k = z := by
   simp [fiberSliceExtend]
@@ -380,7 +382,7 @@ private theorem fiberSliceExtend_self {n : ℕ} {Y : Fin (n + 1) → Type u} [�
 private noncomputable def fiberSliceMap {n : ℕ} {Y : Fin (n + 1) → Type u}
     [∀ i, Nonempty (Y i)]
     (Γ : (∀ i, Y i) → (∀ i, Y i)) (k : Fin (n + 1))
-    (prefixVals : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩) (z : Y k) : Y k :=
+    (prefixVals : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩) (z : Y k) : Y k :=
   Γ (fiberSliceExtend k prefixVals z) k
 
 private theorem contractingWith_fiberSliceMap
@@ -388,7 +390,7 @@ private theorem contractingWith_fiberSliceMap
     [∀ i, MetricSpace (Y i)] [∀ i, Nonempty (Y i)]
     {γ : ℝ≥0} (hγ : γ < 1) {Γ : (∀ i, Y i) → (∀ i, Y i)}
     (hufc : IsUniformFiberContraction γ Γ) (k : Fin (n + 1))
-    (prefixVals : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩) :
+    (prefixVals : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩) :
     ContractingWith γ (fiberSliceMap Γ k prefixVals) := by
   refine ⟨hγ, LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ ?_⟩
   have hagree :
@@ -403,19 +405,19 @@ private noncomputable def fiberContractionPrefix
     [∀ i, MetricSpace (Y i)] [∀ i, CompleteSpace (Y i)] [∀ i, Nonempty (Y i)]
     {γ : ℝ≥0} (hγ : γ < 1) {Γ : (∀ i, Y i) → (∀ i, Y i)}
     (hufc : IsUniformFiberContraction γ Γ) :
-    (m : ℕ) → (hm : m ≤ n + 1) → ∀ j : Fin m, Y ⟨j.1, Nat.lt_of_lt_of_le j.2 hm⟩
+    (m : ℕ) → (hm : m ≤ n + 1) → ∀ j : Fin m, Y ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩
   | 0, _, j => Fin.elim0 j
   | m + 1, hm, j =>
     let prev := fiberContractionPrefix hγ hufc m (Nat.le_of_succ_le hm)
     let k : Fin (n + 1) := ⟨m, hm⟩
     let zk : Y k :=
       (contractingWith_fiberSliceMap hγ hufc k prev).fixedPoint (fiberSliceMap Γ k prev)
-    if h : j.1 < m then
-      prev ⟨j.1, h⟩
+    if h : j.val < m then
+      prev ⟨j.val, h⟩
     else
       (by
-        have hEq : (⟨j.1, Nat.lt_of_lt_of_le j.2 hm⟩ : Fin (n + 1)) = k :=
-          Fin.ext (Nat.eq_of_lt_succ_of_not_lt j.2 h)
+        have hEq : (⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ : Fin (n + 1)) = k :=
+          Fin.ext (Nat.eq_of_lt_succ_of_not_lt j.isLt h)
         exact hEq ▸ zk)
 
 private theorem fiberContractionPrefix_lt
@@ -423,9 +425,9 @@ private theorem fiberContractionPrefix_lt
     [∀ i, MetricSpace (Y i)] [∀ i, CompleteSpace (Y i)] [∀ i, Nonempty (Y i)]
     {γ : ℝ≥0} (hγ : γ < 1) {Γ : (∀ i, Y i) → (∀ i, Y i)}
     (hufc : IsUniformFiberContraction γ Γ)
-    {m : ℕ} (hm : m + 1 ≤ n + 1) {j : Fin (m + 1)} (hj : j.1 < m) :
+    {m : ℕ} (hm : m + 1 ≤ n + 1) {j : Fin (m + 1)} (hj : j.val < m) :
     fiberContractionPrefix hγ hufc (m + 1) hm j =
-      fiberContractionPrefix hγ hufc m (Nat.le_of_succ_le hm) ⟨j.1, hj⟩ := by
+      fiberContractionPrefix hγ hufc m (Nat.le_of_succ_le hm) ⟨j.val, hj⟩ := by
   simp [fiberContractionPrefix, hj]
 
 private theorem fiberContractionPrefix_self
@@ -446,12 +448,12 @@ private theorem fiberContractionPrefix_ext
     {γ : ℝ≥0} (hγ : γ < 1) {Γ : (∀ i, Y i) → (∀ i, Y i)}
     (hufc : IsUniformFiberContraction γ Γ)
     {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂) (hm₂ : m₂ ≤ n + 1) (j : Fin m₁) :
-    fiberContractionPrefix hγ hufc m₂ hm₂ ⟨j.1, Nat.lt_of_lt_of_le j.2 hle⟩ =
+    fiberContractionPrefix hγ hufc m₂ hm₂ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩ =
       fiberContractionPrefix hγ hufc m₁ (Nat.le_trans hle hm₂) j := by
   induction hle with
   | refl => rfl
   | @step m₂ hle ih =>
-    rw [fiberContractionPrefix_lt hγ hufc hm₂ (Nat.lt_of_lt_of_le j.2 hle), ih]
+    rw [fiberContractionPrefix_lt hγ hufc hm₂ (Nat.lt_of_lt_of_le j.isLt hle), ih]
 
 /-- The canonical fixed point $y_* \in \prod_{i=0}^n Y_i$ of a uniform fiber contraction $\Gamma$,
 constructed recursively on $k = 0, 1, \dots, n$ as the unique fixed point of the $k$-th fiber
@@ -470,13 +472,14 @@ private theorem fiberContractionFixedPoint_eq_fixedPoint_slice
     (hufc : IsUniformFiberContraction γ Γ) (k : Fin (n + 1)) :
     fiberContractionFixedPoint hγ hufc k =
       (contractingWith_fiberSliceMap hγ hufc k
-        (fun j : Fin k.1 ↦
-          fiberContractionFixedPoint hγ hufc ⟨j.1, Nat.lt_trans j.2 k.2⟩)).fixedPoint
+        (fun j : Fin k.val ↦
+          fiberContractionFixedPoint hγ hufc ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩)).fixedPoint
         (fiberSliceMap Γ k
-          (fun j : Fin k.1 ↦ fiberContractionFixedPoint hγ hufc ⟨j.1, Nat.lt_trans j.2 k.2⟩)) := by
+          (fun j : Fin k.val ↦ fiberContractionFixedPoint hγ hufc ⟨j.val,
+            Nat.lt_trans j.isLt k.isLt⟩)) := by
   rcases k with ⟨m, hm⟩
   have hprefix :
-      (fun j : Fin m ↦ fiberContractionFixedPoint hγ hufc ⟨j.1, Nat.lt_trans j.2 hm⟩) =
+      (fun j : Fin m ↦ fiberContractionFixedPoint hγ hufc ⟨j.val, Nat.lt_trans j.isLt hm⟩) =
         fiberContractionPrefix hγ hufc m (Nat.le_of_lt hm) := by
     funext j
     dsimp only [fiberContractionFixedPoint]
@@ -498,8 +501,8 @@ theorem isFixedPt_fiberContractionFixedPoint
     IsFixedPt Γ (fiberContractionFixedPoint hγ hufc) := by
   funext k
   set yStar := fiberContractionFixedPoint hγ hufc
-  set pref : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩ :=
-    fun j ↦ yStar ⟨j.1, Nat.lt_trans j.2 k.2⟩
+  set pref : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩ :=
+    fun j ↦ yStar ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩
   have hk_fixed : IsFixedPt (fiberSliceMap Γ k pref) (yStar k) := by
     rw [show yStar k = (contractingWith_fiberSliceMap hγ hufc k pref).fixedPoint
       (fiberSliceMap Γ k pref) from fiberContractionFixedPoint_eq_fixedPoint_slice hγ hufc k]
@@ -530,13 +533,13 @@ theorem eq_fiberContractionFixedPoint_of_isFixedPt
     | ind m ih =>
       intro hm
       let k : Fin (n + 1) := ⟨m, hm⟩
-      let pref : ∀ j : Fin k.1, Y ⟨j.1, Nat.lt_trans j.2 k.2⟩ :=
-        fun j ↦ yStar ⟨j.1, Nat.lt_trans j.2 k.2⟩
+      let pref : ∀ j : Fin k.val, Y ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩ :=
+        fun j ↦ yStar ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩
       have hagree : ∀ j ≤ k, y j = fiberSliceExtend k pref (y k) j := by
         intro j hj
         rcases lt_or_eq_of_le hj with hlt | rfl
         · rw [fiberSliceExtend_lt k pref (y k) hlt]
-          exact ih j.1 hlt (Nat.lt_trans hlt k.2)
+          exact ih j.val hlt (Nat.lt_trans hlt k.isLt)
         · rw [fiberSliceExtend_self]
       have hslice_fixed : IsFixedPt (fiberSliceMap Γ k pref) (y k) := by
         calc
@@ -549,7 +552,7 @@ theorem eq_fiberContractionFixedPoint_of_isFixedPt
           (contractingWith_fiberSliceMap hγ hufc k pref).fixedPoint_unique hslice_fixed
         _ = yStar k := (fiberContractionFixedPoint_eq_fixedPoint_slice hγ hufc k).symm
   funext k
-  exact hcoord k.1 k.2
+  exact hcoord k.val k.isLt
 
 /-- **Finite-Product Fiber Contraction Theorem (Existence and Uniqueness)**: every triangular
 uniform fiber contraction $\Gamma : (\prod_{i=0}^n Y_i) \to (\prod_{i=0}^n Y_i)$ with factor
@@ -602,7 +605,7 @@ theorem tendsto_iterate_of_fiberContraction
         rw [tendsto_pi_nhds]
         intro j
         by_cases hj : j < k
-        · simpa only [trunc, hj, ↓reduceIte] using ih j.1 hj (Nat.lt_trans hj k.2)
+        · simpa only [trunc, hj, ↓reduceIte] using ih j.val hj (Nat.lt_trans hj k.isLt)
         · simpa only [trunc, hj, ↓reduceIte] using tendsto_const_nhds
       -- Step 3: combine fiber continuity at `yStar` with `tendsto_zero_of_le_mul_add`
       have hcont_k : Continuous (fun w : ∀ i, Y i ↦ Γ (trunc w) k) := hcont k
@@ -631,7 +634,7 @@ theorem tendsto_iterate_of_fiberContraction
         _ ≤ (γ : ℝ) * dist ((Γ^[m] y) k) (yStar k) +
               dist (Γ (trunc (Γ^[m] y)) k) (yStar k) := by gcongr
   intro k
-  exact hcoord k.1 k.2
+  exact hcoord k.val k.isLt
 
 /-! ### Base Case ($n = 0$) and Discontinuous-Fiber Sharpness Counterexample -/
 

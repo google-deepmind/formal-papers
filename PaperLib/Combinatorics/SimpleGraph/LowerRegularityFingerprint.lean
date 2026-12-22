@@ -619,8 +619,8 @@ theorem exists_lowDegree_fingerprint {V : Type*}
             have := (mem_sdiff.mp hy).2
             simp only [Y'_low, mem_filter, not_and, not_le] at this
             exact (this (mem_sdiff.mp hy).1).le
-        _ ≤ ∑ y ∈ Y', d y := sum_le_sum_of_subset_of_nonneg sdiff_subset fun y _ _ ↦ by
-            dsimp only [d]; positivity
+        _ ≤ ∑ y ∈ Y', d y := sum_le_sum_of_subset_of_nonneg sdiff_subset fun y _ _ ↦
+            div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
     have h1 : (ε' / 4) * (#Y' : ℝ) < (α - 3 * ε' / 4) * (#Y'_low : ℝ) := by
       refine lt_of_mul_lt_mul_right ?_ hp0.le
       have hdiff : ((#Y' : ℝ) - (#Y'_low : ℝ)) * ((α - 3 * ε' / 4) * p) <

@@ -65,35 +65,35 @@ section TopRealizationDefs
 variable {V : Type u} (Γ : SimpleGraph V)
 
 /-- Canonical ordered pair of distinct endpoints for an edge `e ∈ Γ.edgeSet`. -/
-noncomputable def edgeEndpoints (e : Γ.edgeSet) : { p : V × V // s(p.1, p.2) = e.1 } :=
-  ⟨(e.1.out : V × V), e.1.out_eq⟩
+noncomputable def edgeEndpoints (e : Γ.edgeSet) : { p : V × V // s(p.1, p.2) = e.val } :=
+  ⟨(e.val.out : V × V), e.val.out_eq⟩
 
 /-- Canonical first endpoint of an edge `e ∈ Γ.edgeSet`. -/
 noncomputable def edgeFst (e : Γ.edgeSet) : V :=
-  (edgeEndpoints Γ e).1.1
+  (edgeEndpoints Γ e).val.1
 
 /-- Canonical second endpoint of an edge `e ∈ Γ.edgeSet`. -/
 noncomputable def edgeSnd (e : Γ.edgeSet) : V :=
-  (edgeEndpoints Γ e).1.2
+  (edgeEndpoints Γ e).val.2
 
 @[simp]
-lemma mk_edgeFst_edgeSnd (e : Γ.edgeSet) : s(edgeFst Γ e, edgeSnd Γ e) = e.1 :=
-  (edgeEndpoints Γ e).2
+lemma mk_edgeFst_edgeSnd (e : Γ.edgeSet) : s(edgeFst Γ e, edgeSnd Γ e) = e.val :=
+  (edgeEndpoints Γ e).property
 
 lemma edgeFst_adj_edgeSnd (e : Γ.edgeSet) : Γ.Adj (edgeFst Γ e) (edgeSnd Γ e) := by
   have h : s(edgeFst Γ e, edgeSnd Γ e) ∈ Γ.edgeSet := by
     rw [mk_edgeFst_edgeSnd]
-    exact e.2
+    exact e.property
   exact h
 
 lemma edgeFst_ne_edgeSnd (e : Γ.edgeSet) : edgeFst Γ e ≠ edgeSnd Γ e :=
   (edgeFst_adj_edgeSnd Γ e).ne
 
-lemma edgeFst_mem (e : Γ.edgeSet) : edgeFst Γ e ∈ e.1 := by
+lemma edgeFst_mem (e : Γ.edgeSet) : edgeFst Γ e ∈ e.val := by
   rw [← mk_edgeFst_edgeSnd]
   exact Sym2.mem_mk_left _ _
 
-lemma edgeSnd_mem (e : Γ.edgeSet) : edgeSnd Γ e ∈ e.1 := by
+lemma edgeSnd_mem (e : Γ.edgeSet) : edgeSnd Γ e ∈ e.val := by
   rw [← mk_edgeFst_edgeSnd]
   exact Sym2.mem_mk_right _ _
 
@@ -105,8 +105,8 @@ abbrev TopRealizationPre : Type u :=
 noncomputable def topRealizationVertex? : TopRealizationPre Γ → Option V
   | .inl v => some v
   | .inr (e, t) =>
-      if t.1 = 0 then some (edgeFst Γ e)
-      else if t.1 = 1 then some (edgeSnd Γ e)
+      if t.val = 0 then some (edgeFst Γ e)
+      else if t.val = 1 then some (edgeSnd Γ e)
       else none
 
 /-- Equivalence relation on `V ⊕ (Γ.edgeSet × [0, 1])` gluing `(e, 0)` to `edgeFst Γ e` and
@@ -197,10 +197,10 @@ lemma vertex_inj {u v : V} : (vertex u : TopRealization Γ) = vertex v ↔ u = v
   vertex_injective.eq_iff
 
 private lemma topRealizationVertex?_inr_eq_none {e : Γ.edgeSet} {t : Set.Icc (0 : ℝ) 1}
-    (ht : t.1 ∈ Set.Ioo (0 : ℝ) 1) :
+    (ht : t.val ∈ Set.Ioo (0 : ℝ) 1) :
     topRealizationVertex? Γ (.inr (e, t)) = none := by
-  have h0 : t.1 ≠ 0 := ne_of_gt ht.1
-  have h1 : t.1 ≠ 1 := ne_of_lt ht.2
+  have h0 : t.val ≠ 0 := ne_of_gt ht.1
+  have h1 : t.val ≠ 1 := ne_of_lt ht.2
   simp [topRealizationVertex?, h0, h1]
 
 /-- Each edge characteristic map `edgeMap e : [0, 1] → TopRealization Γ` is injective. -/
@@ -209,32 +209,32 @@ lemma edgeMap_injective (e : Γ.edgeSet) : Function.Injective (edgeMap e) := by
   rcases mk_eq_iff.mp h with h | ⟨v, h1, h2⟩
   · exact congrArg Prod.snd (Sum.inr.inj h)
   · simp only [topRealizationVertex?] at h1 h2
-    by_cases ht10 : t₁.1 = 0
-    · by_cases ht20 : t₂.1 = 0
+    by_cases ht10 : t₁.val = 0
+    · by_cases ht20 : t₂.val = 0
       · exact Subtype.ext (ht10.trans ht20.symm)
-      · by_cases ht21 : t₂.1 = 1
+      · by_cases ht21 : t₂.val = 1
         · simp only [ht10, ↓reduceIte, Option.some.injEq] at h1
           simp only [ht21, ↓reduceIte, one_ne_zero, Option.some.injEq] at h2
           exact absurd (h1.trans h2.symm) (edgeFst_ne_edgeSnd Γ e)
         · simp [ht20, ht21] at h2
-    · by_cases ht11 : t₁.1 = 1
-      · by_cases ht20 : t₂.1 = 0
+    · by_cases ht11 : t₁.val = 1
+      · by_cases ht20 : t₂.val = 0
         · simp only [ht11, ↓reduceIte, one_ne_zero, Option.some.injEq] at h1
           simp only [ht20, ↓reduceIte, Option.some.injEq] at h2
           exact absurd (h2.trans h1.symm) (edgeFst_ne_edgeSnd Γ e)
-        · by_cases ht21 : t₂.1 = 1
+        · by_cases ht21 : t₂.val = 1
           · exact Subtype.ext (ht11.trans ht21.symm)
           · simp [ht20, ht21] at h2
       · simp [ht10, ht11] at h1
 
 /-- Restriction of `edgeMap e` to the open unit interval `(0, 1)` is injective. -/
 lemma edgeMap_injective_on_Ioo (e : Γ.edgeSet) :
-    Set.InjOn (edgeMap e) { t : Set.Icc (0 : ℝ) 1 | t.1 ∈ Set.Ioo (0 : ℝ) 1 } :=
+    Set.InjOn (edgeMap e) { t : Set.Icc (0 : ℝ) 1 | t.val ∈ Set.Ioo (0 : ℝ) 1 } :=
   (edgeMap_injective e).injOn
 
 /-- Vertices are disjoint from open edges. -/
 lemma vertex_ne_edgeMap_of_mem_Ioo (v : V) (e : Γ.edgeSet) {t : Set.Icc (0 : ℝ) 1}
-    (ht : t.1 ∈ Set.Ioo (0 : ℝ) 1) :
+    (ht : t.val ∈ Set.Ioo (0 : ℝ) 1) :
     vertex v ≠ edgeMap e t := by
   intro h
   rcases mk_eq_iff.mp h with h | ⟨w, _, he⟩
@@ -244,7 +244,7 @@ lemma vertex_ne_edgeMap_of_mem_Ioo (v : V) (e : Γ.edgeSet) {t : Set.Icc (0 : �
 
 /-- Open edges of distinct graph edges are pairwise disjoint. -/
 lemma edgeMap_ne_edgeMap_of_ne_of_mem_Ioo {e₁ e₂ : Γ.edgeSet} (hne : e₁ ≠ e₂)
-    {t₁ t₂ : Set.Icc (0 : ℝ) 1} (ht₁ : t₁.1 ∈ Set.Ioo (0 : ℝ) 1) :
+    {t₁ t₂ : Set.Icc (0 : ℝ) 1} (ht₁ : t₁.val ∈ Set.Ioo (0 : ℝ) 1) :
     edgeMap e₁ t₁ ≠ edgeMap e₂ t₂ := by
   intro h
   rcases mk_eq_iff.mp h with h | ⟨w, h1, _⟩
@@ -255,27 +255,28 @@ lemma edgeMap_ne_edgeMap_of_ne_of_mem_Ioo {e₁ e₂ : Γ.edgeSet} (hne : e₁ �
 /-- Every point of `TopRealization Γ` is either a vertex or lies in a unique open edge. -/
 lemma eq_vertex_or_edgeMap_Ioo (x : TopRealization Γ) :
     (∃ v : V, x = vertex v) ∨
-      ∃ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1), t.1 ∈ Set.Ioo (0 : ℝ) 1 ∧ x = edgeMap e t := by
+      ∃ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1), t.val ∈ Set.Ioo (0 : ℝ) 1 ∧ x = edgeMap e t := by
   induction x using Quotient.ind with
   | _ p =>
     cases p with
     | inl v => exact Or.inl ⟨v, rfl⟩
     | inr et =>
       rcases et with ⟨e, t⟩
-      by_cases h0 : t.1 = 0
+      by_cases h0 : t.val = 0
       · left
         refine ⟨edgeFst Γ e, ?_⟩
         have ht : t = ⟨0, by norm_num⟩ := Subtype.ext h0
         rw [ht]
         exact edgeMap_zero e
-      · by_cases h1 : t.1 = 1
+      · by_cases h1 : t.val = 1
         · left
           refine ⟨edgeSnd Γ e, ?_⟩
           have ht : t = ⟨1, by norm_num⟩ := Subtype.ext h1
           rw [ht]
           exact edgeMap_one e
         · right
-          refine ⟨e, t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩, rfl⟩
+          refine ⟨e, t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩,
+            rfl⟩
 
 lemma continuous_mk :
     @Continuous (TopRealizationPre Γ) (TopRealization Γ) (preTopology Γ) _ mk :=
@@ -333,12 +334,12 @@ def lift {Z : Type*} (fV : V → Z) (fE : Γ.edgeSet → Set.Icc (0 : ℝ) 1 →
           | inr et =>
             rcases et with ⟨e, t⟩
             simp only [topRealizationVertex?] at hp
-            by_cases ht0 : t.1 = 0
+            by_cases ht0 : t.val = 0
             · simp only [ht0, ↓reduceIte, Option.some.injEq] at hp
               have ht : t = ⟨0, by norm_num⟩ := Subtype.ext ht0
               rw [ht]
               exact (h0 e).trans (congrArg fV hp)
-            · by_cases ht1 : t.1 = 1
+            · by_cases ht1 : t.val = 1
               · simp only [ht1, ↓reduceIte, one_ne_zero, Option.some.injEq] at hp
                 have ht : t = ⟨1, by norm_num⟩ := Subtype.ext ht1
                 rw [ht]
@@ -391,9 +392,9 @@ lemma lift_injective {Z : Type*}
     (h1 : ∀ e, fE e ⟨1, by norm_num⟩ = fV (edgeSnd Γ e))
     (hV : Function.Injective fV)
     (hE : ∀ e, Function.Injective (fE e))
-    (hVE : ∀ v e (t : Set.Icc (0 : ℝ) 1), t.1 ∈ Set.Ioo (0 : ℝ) 1 → fV v ≠ fE e t)
+    (hVE : ∀ v e (t : Set.Icc (0 : ℝ) 1), t.val ∈ Set.Ioo (0 : ℝ) 1 → fV v ≠ fE e t)
     (hEE : ∀ e₁ e₂, e₁ ≠ e₂ → ∀ (t₁ t₂ : Set.Icc (0 : ℝ) 1),
-      t₁.1 ∈ Set.Ioo (0 : ℝ) 1 → t₂.1 ∈ Set.Ioo (0 : ℝ) 1 → fE e₁ t₁ ≠ fE e₂ t₂) :
+      t₁.val ∈ Set.Ioo (0 : ℝ) 1 → t₂.val ∈ Set.Ioo (0 : ℝ) 1 → fE e₁ t₁ ≠ fE e₂ t₂) :
     Function.Injective (lift fV fE h0 h1) := by
   intro x y hxy
   rcases eq_vertex_or_edgeMap_Ioo x with ⟨u, rfl⟩ | ⟨e₁, t₁, ht₁, rfl⟩ <;>
@@ -430,7 +431,7 @@ private noncomputable def vertexSepFun (v : V) : TopRealization Γ → ℝ := by
   classical
   let fV : V → ℝ := fun w ↦ if w = v then 1 else 0
   let fE : Γ.edgeSet → Set.Icc (0 : ℝ) 1 → ℝ :=
-    fun e t ↦ (1 - t.1) * fV (edgeFst Γ e) + t.1 * fV (edgeSnd Γ e)
+    fun e t ↦ (1 - t.val) * fV (edgeFst Γ e) + t.val * fV (edgeSnd Γ e)
   refine lift fV fE ?_ ?_
   · intro e; simp [fE]
   · intro e; simp [fE]
@@ -440,17 +441,17 @@ private lemma continuous_vertexSepFun (v : V) : Continuous (vertexSepFun (Γ := 
   rw [continuous_iff]
   intro e
   change Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦
-    (1 - t.1) * (if edgeFst Γ e = v then (1 : ℝ) else 0) +
-      t.1 * (if edgeSnd Γ e = v then (1 : ℝ) else 0))
+    (1 - t.val) * (if edgeFst Γ e = v then (1 : ℝ) else 0) +
+      t.val * (if edgeSnd Γ e = v then (1 : ℝ) else 0))
   fun_prop
 
 /-- Helper continuous tent function on a single open edge `e₁` peaking at `t₁ ∈ (0, 1)`. -/
 private noncomputable def edgeSepFun (e₁ : Γ.edgeSet) (t₁ : Set.Icc (0 : ℝ) 1)
-    (ht₁ : t₁.1 ∈ Set.Ioo (0 : ℝ) 1) : TopRealization Γ → ℝ := by
+    (ht₁ : t₁.val ∈ Set.Ioo (0 : ℝ) 1) : TopRealization Γ → ℝ := by
   classical
   let fV : V → ℝ := fun _ ↦ 0
   let fE : Γ.edgeSet → Set.Icc (0 : ℝ) 1 → ℝ := fun e t ↦
-    if e = e₁ then min (t.1 / t₁.1) ((1 - t.1) / (1 - t₁.1)) else 0
+    if e = e₁ then min (t.val / t₁.val) ((1 - t.val) / (1 - t₁.val)) else 0
   refine lift fV fE ?_ ?_
   · intro e
     by_cases he : e = e₁
@@ -466,13 +467,13 @@ private noncomputable def edgeSepFun (e₁ : Γ.edgeSet) (t₁ : Set.Icc (0 : �
     · simp [fE, fV, he]
 
 private lemma continuous_edgeSepFun (e₁ : Γ.edgeSet) (t₁ : Set.Icc (0 : ℝ) 1)
-    (ht₁ : t₁.1 ∈ Set.Ioo (0 : ℝ) 1) :
+    (ht₁ : t₁.val ∈ Set.Ioo (0 : ℝ) 1) :
     Continuous (edgeSepFun (Γ := Γ) e₁ t₁ ht₁) := by
   classical
   rw [continuous_iff]
   intro e
   change Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦
-    if e = e₁ then min (t.1 / t₁.1) ((1 - t.1) / (1 - t₁.1)) else 0)
+    if e = e₁ then min (t.val / t₁.val) ((1 - t.val) / (1 - t₁.val)) else 0)
   by_cases he : e = e₁
   · simp only [he, ↓reduceIte]
     fun_prop
@@ -508,15 +509,15 @@ instance instT2Space : T2Space (TopRealization Γ) := by
       exact ne_of_gt hlt
   · refine ⟨edgeSepFun e₁ t₁ ht₁, continuous_edgeSepFun e₁ t₁ ht₁, ?_⟩
     have hx : edgeSepFun (Γ := Γ) e₁ t₁ ht₁ (edgeMap e₁ t₁) = 1 := by
-      have h1 : t₁.1 ≠ 0 := ne_of_gt ht₁.1
-      have h2 : 1 - t₁.1 ≠ 0 := ne_of_gt (sub_pos.mpr ht₁.2)
+      have h1 : t₁.val ≠ 0 := ne_of_gt ht₁.1
+      have h2 : 1 - t₁.val ≠ 0 := ne_of_gt (sub_pos.mpr ht₁.2)
       simp [edgeSepFun, div_self h1, div_self h2]
     rw [hx]
     rcases eq_vertex_or_edgeMap_Ioo y with ⟨v, rfl⟩ | ⟨e₂, t₂, ht₂, rfl⟩
     · simp [edgeSepFun]
     · by_cases he : e₂ = e₁
       · subst he
-        have htne : t₂.1 ≠ t₁.1 := fun h ↦ hxy (congrArg (edgeMap e₂) (Subtype.ext h.symm))
+        have htne : t₂.val ≠ t₁.val := fun h ↦ hxy (congrArg (edgeMap e₂) (Subtype.ext h.symm))
         have hlt : edgeSepFun (Γ := Γ) e₂ t₁ ht₁ (edgeMap e₂ t₂) < 1 := by
           simp only [edgeSepFun, lift_edgeMap, ↓reduceIte, min_lt_iff]
           rcases lt_or_gt_of_ne htne with hlt | hgt
@@ -545,7 +546,7 @@ noncomputable def mapEdge (φ : Γ.Hom Γ') (e : Γ.edgeSet) : Γ'.edgeSet :=
   ⟨s(φ (edgeFst Γ e), φ (edgeSnd Γ e)), φ.map_rel (edgeFst_adj_edgeSnd Γ e)⟩
 
 lemma mapEdge_val (φ : Γ.Hom Γ') (e : Γ.edgeSet) :
-    (mapEdge φ e).1 = e.1.map φ := by
+    (mapEdge φ e).val = e.val.map φ := by
   simp only [mapEdge, ← mk_edgeFst_edgeSnd Γ e]
   rfl
 
@@ -553,7 +554,7 @@ lemma mapEdge_injective {φ : Γ.Hom Γ'} (hφ : Function.Injective φ) :
     Function.Injective (mapEdge φ) := by
   intro e₁ e₂ h
   apply Subtype.ext
-  have h1 : e₁.1.map φ = e₂.1.map φ := by
+  have h1 : e₁.val.map φ = e₂.val.map φ := by
     rw [← mapEdge_val, ← mapEdge_val, h]
   exact Sym2.map.injective hφ h1
 
@@ -610,9 +611,9 @@ lemma mapHom_edgeMap_eq (φ : Γ.Hom Γ') (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ
   · exact ⟨unitInterval.symm t, by simp [mapHom, h]⟩
 
 private lemma mapHom_edgeMap_Ioo_mem (φ : Γ.Hom Γ') (e : Γ.edgeSet) {t : Set.Icc (0 : ℝ) 1}
-    (ht : t.1 ∈ Set.Ioo (0 : ℝ) 1) :
+    (ht : t.val ∈ Set.Ioo (0 : ℝ) 1) :
     ∃ t' : Set.Icc (0 : ℝ) 1,
-      t'.1 ∈ Set.Ioo (0 : ℝ) 1 ∧ mapHom φ (edgeMap e t) = edgeMap (mapEdge φ e) t' := by
+      t'.val ∈ Set.Ioo (0 : ℝ) 1 ∧ mapHom φ (edgeMap e t) = edgeMap (mapEdge φ e) t' := by
   classical
   by_cases h : edgeFst Γ' (mapEdge φ e) = φ (edgeFst Γ e)
   · exact ⟨t, ht, by simp [mapHom, h]⟩
@@ -675,12 +676,12 @@ lemma isEmbedding_mapHom {φ : Γ.Hom Γ'} (hφ : Function.Injective φ) :
     let Wset : Set (TopRealization Γ') := { y |
       (∃ v : V, y = vertex (φ v) ∧ vertex v ∈ U) ∨
       (∃ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1),
-        t.1 ∈ Set.Ioo (0 : ℝ) 1 ∧ y = mapHom φ (edgeMap e t) ∧ edgeMap e t ∈ U) ∨
+        t.val ∈ Set.Ioo (0 : ℝ) 1 ∧ y = mapHom φ (edgeMap e t) ∧ edgeMap e t ∈ U) ∨
       (∃ (e' : Γ'.edgeSet) (t : Set.Icc (0 : ℝ) 1),
-        (∀ e : Γ.edgeSet, mapEdge φ e ≠ e') ∧ t.1 ∈ Set.Ioo (0 : ℝ) 1 ∧ y = edgeMap e' t ∧
+        (∀ e : Γ.edgeSet, mapEdge φ e ≠ e') ∧ t.val ∈ Set.Ioo (0 : ℝ) 1 ∧ y = edgeMap e' t ∧
         ((inV (edgeFst Γ' e') ∧ inV (edgeSnd Γ' e')) ∨
-          (inV (edgeFst Γ' e') ∧ t.1 < 1 / 2) ∨
-          (inV (edgeSnd Γ' e') ∧ 1 / 2 < t.1))) }
+          (inV (edgeFst Γ' e') ∧ t.val < 1 / 2) ∨
+          (inV (edgeSnd Γ' e') ∧ 1 / 2 < t.val))) }
     have hpre : mapHom φ ⁻¹' Wset = U := by
       ext x
       simp only [Set.mem_preimage, Wset, Set.mem_ofPred_eq]
@@ -726,12 +727,12 @@ lemma isEmbedding_mapHom {φ : Γ.Hom Γ'} (hφ : Function.Injective φ) :
       have hEq : edgeMap e' ⁻¹' Wset =
           { _t : Set.Icc (0 : ℝ) 1 | inV (edgeFst Γ' e') ∧ inV (edgeSnd Γ' e') } ∪
           (({ _t : Set.Icc (0 : ℝ) 1 | inV (edgeFst Γ' e') } ∩
-              { t : Set.Icc (0 : ℝ) 1 | t.1 < 1 / 2 }) ∪
+              { t : Set.Icc (0 : ℝ) 1 | t.val < 1 / 2 }) ∪
             ({ _t : Set.Icc (0 : ℝ) 1 | inV (edgeSnd Γ' e') } ∩
-              { t : Set.Icc (0 : ℝ) 1 | 1 / 2 < t.1 })) := by
+              { t : Set.Icc (0 : ℝ) 1 | 1 / 2 < t.val })) := by
         ext t
         simp only [Set.mem_preimage, Set.mem_union, Set.mem_inter_iff, Wset, Set.mem_ofPred_eq]
-        by_cases ht0 : t.1 = 0
+        by_cases ht0 : t.val = 0
         · have ht : t = 0 := Subtype.ext ht0
           subst ht
           rw [edgeMap_zero]
@@ -747,7 +748,7 @@ lemma isEmbedding_mapHom {φ : Γ.Hom Γ'} (hφ : Function.Injective φ) :
             · exact Or.inl ⟨v, by rw [hfv], hvU⟩
             · exact Or.inl ⟨v, by rw [hfv], hvU⟩
             · norm_num at hgt
-        · by_cases ht1 : t.1 = 1
+        · by_cases ht1 : t.val = 1
           · have ht : t = 1 := Subtype.ext ht1
             subst ht
             rw [edgeMap_one]
@@ -763,8 +764,8 @@ lemma isEmbedding_mapHom {φ : Γ.Hom Γ'} (hφ : Function.Injective φ) :
               · exact Or.inl ⟨v, by rw [hfv], hvU⟩
               · norm_num at hlt
               · exact Or.inl ⟨v, by rw [hfv], hvU⟩
-          · have htIoo : t.1 ∈ Set.Ioo (0 : ℝ) 1 :=
-              ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+          · have htIoo : t.val ∈ Set.Ioo (0 : ℝ) 1 :=
+              ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
             constructor
             · rintro (⟨v, hv, _⟩ | ⟨e, s, _, he, _⟩ | ⟨e'', s, _, hs, he'', hcond⟩)
               · exact absurd hv.symm (vertex_ne_edgeMap_of_mem_Ioo (φ v) e' htIoo)
@@ -781,8 +782,8 @@ lemma isEmbedding_mapHom {φ : Γ.Hom Γ'} (hφ : Function.Injective φ) :
               exact Or.inr (Or.inr ⟨e', t, hmem, htIoo, rfl, hcond⟩)
       rw [hEq]
       refine IsOpen.union isOpen_const (IsOpen.union ?_ ?_)
-      · exact isOpen_const.inter (isOpen_lt continuous_subtype_val continuous_const)
-      · exact isOpen_const.inter (isOpen_lt continuous_const continuous_subtype_val)
+      · exact isOpen_const.inter (isOpen_lt continuous_subtypeVal continuous_const)
+      · exact isOpen_const.inter (isOpen_lt continuous_const continuous_subtypeVal)
   · rintro ⟨Wset, hW, rfl⟩
     exact hW.preimage hcont
 
@@ -803,10 +804,10 @@ def IsThickEmbedding {Z : Type*} [PseudoMetricSpace Z] (Γ : SimpleGraph V) (ε 
     (g : TopRealization Γ → Z) : Prop :=
   Topology.IsEmbedding g ∧
   (∀ u v : V, u ≠ v → ε ≤ dist (g (TopRealization.vertex u)) (g (TopRealization.vertex v))) ∧
-  (∀ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1) (v : V), v ∉ e.1 →
+  (∀ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1) (v : V), v ∉ e.val →
     ε ≤ dist (g (TopRealization.edgeMap e t)) (g (TopRealization.vertex v))) ∧
   (∀ (e₁ e₂ : Γ.edgeSet) (t₁ t₂ : Set.Icc (0 : ℝ) 1),
-    (∀ v : V, ¬(v ∈ e₁.1 ∧ v ∈ e₂.1)) →
+    (∀ v : V, ¬(v ∈ e₁.val ∧ v ∈ e₂.val)) →
     ε ≤ dist (g (TopRealization.edgeMap e₁ t₁)) (g (TopRealization.edgeMap e₂ t₂)))
 
 lemma isThickEmbedding_def {Z : Type*} [PseudoMetricSpace Z] (Γ : SimpleGraph V) (ε : ℝ)
@@ -815,10 +816,10 @@ lemma isThickEmbedding_def {Z : Type*} [PseudoMetricSpace Z] (Γ : SimpleGraph V
       (Topology.IsEmbedding g ∧
       (∀ u v : V, u ≠ v →
         ε ≤ dist (g (TopRealization.vertex u)) (g (TopRealization.vertex v))) ∧
-      (∀ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1) (v : V), v ∉ e.1 →
+      (∀ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1) (v : V), v ∉ e.val →
         ε ≤ dist (g (TopRealization.edgeMap e t)) (g (TopRealization.vertex v))) ∧
       (∀ (e₁ e₂ : Γ.edgeSet) (t₁ t₂ : Set.Icc (0 : ℝ) 1),
-        (∀ v : V, ¬(v ∈ e₁.1 ∧ v ∈ e₂.1)) →
+        (∀ v : V, ¬(v ∈ e₁.val ∧ v ∈ e₂.val)) →
         ε ≤ dist (g (TopRealization.edgeMap e₁ t₁)) (g (TopRealization.edgeMap e₂ t₂)))) :=
   rfl
 
@@ -828,10 +829,10 @@ lemma isThickEmbedding_iff {Z : Type*} [PseudoMetricSpace Z] {ε : ℝ}
       Topology.IsEmbedding g ∧
       (∀ u v : V, u ≠ v →
         ε ≤ dist (g (TopRealization.vertex u)) (g (TopRealization.vertex v))) ∧
-      (∀ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1) (v : V), v ∉ e.1 →
+      (∀ (e : Γ.edgeSet) (t : Set.Icc (0 : ℝ) 1) (v : V), v ∉ e.val →
         ε ≤ dist (g (TopRealization.edgeMap e t)) (g (TopRealization.vertex v))) ∧
       (∀ (e₁ e₂ : Γ.edgeSet) (t₁ t₂ : Set.Icc (0 : ℝ) 1),
-        (∀ v : V, ¬(v ∈ e₁.1 ∧ v ∈ e₂.1)) →
+        (∀ v : V, ¬(v ∈ e₁.val ∧ v ∈ e₂.val)) →
         ε ≤ dist (g (TopRealization.edgeMap e₁ t₁)) (g (TopRealization.edgeMap e₂ t₂))) :=
   Iff.rfl
 
@@ -888,7 +889,7 @@ lemma IsThickEmbedding.comp_mapHom {W : Type v} {Γ' : SimpleGraph W} {Z : Type*
   · intro e t v hv
     rcases TopRealization.mapHom_edgeMap_eq φ e t with ⟨t', ht'⟩
     simp only [Function.comp_apply, TopRealization.mapHom_vertex, ht']
-    have hv' : φ v ∉ (TopRealization.mapEdge φ e).1 := by
+    have hv' : φ v ∉ (TopRealization.mapEdge φ e).val := by
       rw [TopRealization.mapEdge_val, Sym2.mem_map]
       rintro ⟨u, hu, huv⟩
       exact hv (hφ huv ▸ hu)
@@ -1197,32 +1198,32 @@ theorem hasControlledGrowth_Icc_zero_one :
       have hle : (volume : Measure (Set.Icc (0 : ℝ) 1)) (Metric.ball x r) ≤ volume Set.univ :=
         measure_mono (Set.subset_univ _)
       simpa using hle⟩⟩
-  by_cases hx : x.1 ≤ 1 / 2
-  · have hsub : Set.Icc x.1 (x.1 + δ) ⊆ Subtype.val '' Metric.ball x r := by
+  by_cases hx : x.val ≤ 1 / 2
+  · have hsub : Set.Icc x.val (x.val + δ) ⊆ Subtype.val '' Metric.ball x r := by
       intro t ht
       have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨x.2.1.trans ht.1, ht.2.trans (by linarith [min_le_right (r / 2) (1 / 2)])⟩
+        ⟨x.property.1.trans ht.1, ht.2.trans (by linarith [min_le_right (r / 2) (1 / 2)])⟩
       refine ⟨⟨t, ht_mem⟩, ?_, rfl⟩
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
       have hδr : δ ≤ r / 2 := min_le_left _ _
       constructor <;> linarith [ht.1, ht.2]
     rw [unitInterval.volume_apply]
     calc
-      ENNReal.ofReal δ = volume (Set.Icc x.1 (x.1 + δ)) := by
+      ENNReal.ofReal δ = volume (Set.Icc x.val (x.val + δ)) := by
         rw [Real.volume_Icc, add_sub_cancel_left]
       _ ≤ volume (Subtype.val '' Metric.ball x r) := measure_mono hsub
-  · have hsub : Set.Icc (x.1 - δ) x.1 ⊆ Subtype.val '' Metric.ball x r := by
+  · have hsub : Set.Icc (x.val - δ) x.val ⊆ Subtype.val '' Metric.ball x r := by
       intro t ht
       have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨(by linarith [min_le_right (r / 2) (1 / 2)] : (0 : ℝ) ≤ x.1 - δ).trans ht.1,
-          ht.2.trans x.2.2⟩
+        ⟨(by linarith [min_le_right (r / 2) (1 / 2)] : (0 : ℝ) ≤ x.val - δ).trans ht.1,
+          ht.2.trans x.property.2⟩
       refine ⟨⟨t, ht_mem⟩, ?_, rfl⟩
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
       have hδr : δ ≤ r / 2 := min_le_left _ _
       constructor <;> linarith [ht.1, ht.2]
     rw [unitInterval.volume_apply]
     calc
-      ENNReal.ofReal δ = volume (Set.Icc (x.1 - δ) x.1) := by
+      ENNReal.ofReal δ = volume (Set.Icc (x.val - δ) x.val) := by
         rw [Real.volume_Icc, sub_sub_cancel]
       _ ≤ volume (Subtype.val '' Metric.ball x r) := measure_mono hsub
 
@@ -1261,9 +1262,9 @@ theorem exists_one_thick_embedding_K2 :
     ∃ g : TopRealization (⊤ : SimpleGraph (Fin 2)) → ℝ,
       IsThickEmbedding (⊤ : SimpleGraph (Fin 2)) 1 g ∧ embeddingDiam g = 1 := by
   let Γ : SimpleGraph (Fin 2) := ⊤
-  let fV : Fin 2 → ℝ := fun i ↦ (i.1 : ℝ)
+  let fV : Fin 2 → ℝ := fun i ↦ (i.val : ℝ)
   let fE : Γ.edgeSet → Set.Icc (0 : ℝ) 1 → ℝ := fun e t ↦
-    (1 - t.1) * fV (edgeFst Γ e) + t.1 * fV (edgeSnd Γ e)
+    (1 - t.val) * fV (edgeFst Γ e) + t.val * fV (edgeSnd Γ e)
   let g : TopRealization Γ → ℝ := TopRealization.lift fV fE
     (fun e ↦ by simp [fE]) (fun e ↦ by simp [fE])
   have hc : Continuous g := TopRealization.continuous_lift _ _ _ _ fun e ↦ by fun_prop
@@ -1281,7 +1282,7 @@ theorem exists_one_thick_embedding_K2 :
           rcases hfin2 _ _ this with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [fV, h1, h2] at h
         exact edgeFst_ne_edgeSnd Γ e hv
       apply Subtype.ext
-      have hlin : (t₁.1 - t₂.1) * (fV (edgeSnd Γ e) - fV (edgeFst Γ e)) = 0 := by
+      have hlin : (t₁.val - t₂.val) * (fV (edgeSnd Γ e) - fV (edgeFst Γ e)) = 0 := by
         simp only [fE] at ht; linarith
       rcases mul_eq_zero.mp hlin with h0 | h0
       · linarith
@@ -1314,12 +1315,12 @@ theorem exists_one_thick_embedding_K2 :
       exfalso
       have h1 := hfin2 _ _ (edgeFst_ne_edgeSnd Γ e₁)
       have h2 := hfin2 _ _ (edgeFst_ne_edgeSnd Γ e₂)
-      have hm1 : (0 : Fin 2) ∈ e₁.1 := by
+      have hm1 : (0 : Fin 2) ∈ e₁.val := by
         rw [← mk_edgeFst_edgeSnd Γ e₁]
         rcases h1 with ⟨a, _⟩ | ⟨_, b⟩
         · rw [← a]; exact Sym2.mem_mk_left _ _
         · rw [← b]; exact Sym2.mem_mk_right _ _
-      have hm2 : (0 : Fin 2) ∈ e₂.1 := by
+      have hm2 : (0 : Fin 2) ∈ e₂.val := by
         rw [← mk_edgeFst_edgeSnd Γ e₂]
         rcases h2 with ⟨a, _⟩ | ⟨_, b⟩
         · rw [← a]; exact Sym2.mem_mk_left _ _
@@ -1333,7 +1334,7 @@ theorem exists_one_thick_embedding_K2 :
     · fin_cases v <;> simp [g, fV]
     · simp only [g, TopRealization.lift_edgeMap, fE, Set.mem_Icc]
       rcases hfin2 _ _ (edgeFst_ne_edgeSnd Γ e) with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
-        simp [fV, h1, h2] <;> constructor <;> linarith [t.2.1, t.2.2]
+        simp [fV, h1, h2] <;> constructor <;> linarith [t.property.1, t.property.2]
   have hx := hrange x
   have hy := hrange y
   rw [Real.dist_eq, abs_le]

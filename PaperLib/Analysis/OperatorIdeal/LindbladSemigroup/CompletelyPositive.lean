@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.OperatorIdeal.LindbladSemigroup.Bimodule
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
 
@@ -50,6 +51,8 @@ projective pinchings, closure under composition, conic/convex combinations, Boch
   Phys. **11** (1977), 169–188, doi:10.1016/0034-4877(77)90059-3.
 - V. Gorini, A. Kossakowski, and E. C. G. Sudarshan, *Completely positive dynamical semigroups
   of N-level systems*, J. Math. Phys. **17** (1976), 821–825, doi:10.1063/1.522979.
+* Bogdan Mielnik, Jesús Fuentes, *Conceptual Problems in Quantum Squeezing*, arXiv:2406.06529
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -774,13 +777,13 @@ private theorem sum_re_inner_le_norm_of_isTraceClassCPTP
   have hΦD_norm : ‖Φ D‖ = ‖ρ‖ := by
     rw [(hΦ.1.map_isTraceClassPositive hD_pos).norm_eq_re_traceClassTraceCLM,
       hΦ.2 D, htr, Complex.ofReal_re]
-  have huF : Orthonormal ℂ (fun l : F ↦ u l.1) := hu.comp _ Subtype.val_injective
+  have huF : Orthonormal ℂ (fun l : F ↦ u l.val) := hu.comp _ Subtype.val_injective
   rw [← Finset.sum_coe_sort F]
-  calc (∑ l : F, RCLike.re ⟪u l.1, (Φ D).toContinuousLinearMap (u l.1)⟫_ℂ)
-      = RCLike.re (∑ l : F, ⟪u l.1, (Φ D).toContinuousLinearMap (u l.1)⟫_ℂ) := by
+  calc (∑ l : F, RCLike.re ⟪u l.val, (Φ D).toContinuousLinearMap (u l.val)⟫_ℂ)
+      = RCLike.re (∑ l : F, ⟪u l.val, (Φ D).toContinuousLinearMap (u l.val)⟫_ℂ) := by
         simpa only [RCLike.reCLM_apply] using (map_sum (RCLike.reCLM (K := ℂ))
-          (fun l : F ↦ ⟪u l.1, (Φ D).toContinuousLinearMap (u l.1)⟫_ℂ) Finset.univ).symm
-    _ ≤ ‖∑ l : F, ⟪u l.1, (Φ D).toContinuousLinearMap (u l.1)⟫_ℂ‖ := RCLike.re_le_norm _
+          (fun l : F ↦ ⟪u l.val, (Φ D).toContinuousLinearMap (u l.val)⟫_ℂ) Finset.univ).symm
+    _ ≤ ‖∑ l : F, ⟪u l.val, (Φ D).toContinuousLinearMap (u l.val)⟫_ℂ‖ := RCLike.re_le_norm _
     _ ≤ ((Φ D).toContinuousLinearMap.kyFanGauge (Fintype.card F) : ℝ) :=
         (Φ D).toContinuousLinearMap.norm_sum_inner_le_kyFanGauge huF huF
     _ ≤ ‖Φ D‖ := (ENNReal.toReal_mono (nuclearENorm_toContinuousLinearMap_ne_top (Φ D))

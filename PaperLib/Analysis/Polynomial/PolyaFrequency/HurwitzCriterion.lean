@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.Complex.FrankRouthHurwitz.HurwitzDeterminant
 public import PaperLib.Analysis.Interlacing.Basic
 public import PaperLib.Analysis.ODE.HyperbolicLinear
 public import PaperLib.Analysis.ODE.Observability
@@ -30,7 +31,8 @@ Routh reduction and minor recurrences, and the resulting linear ODE asymptotic-s
 ## Main definitions
 
 * `PaperLib.Polynomial.hurwitzMatrix`, `PaperLib.Polynomial.hurwitzMinor`: the `k × k` Hurwitz
-  matrix of a polynomial and its leading principal minors.
+  matrix of a polynomial and its leading principal minors (specializing
+  `Polynomial.hurwitzMatrixOfDeg` and `Polynomial.hurwitzDet`).
 * `PaperLib.Polynomial.hurwitzEvenPart`, `PaperLib.Polynomial.hurwitzOddPart`: Hermite–Biehler
   even- and odd-offset parts.
 * `PaperLib.Polynomial.routhStep`: one Routh reduction step.
@@ -69,6 +71,8 @@ Routh reduction and minor recurrences, and the resulting linear ODE asymptotic-s
 - P. C. Parks, *A new proof of the Routh–Hurwitz stability criterion using the second method of
   Liapunov*, Math. Proc. Cambridge Philos. Soc. **58** (1962), 694–702.
 - Q. I. Rahman and G. Schmeisser, *Analytic Theory of Polynomials*, Oxford University Press, 2002.
+* Jordy Lopez Garcia, Kelly Maluccio, Frank Sottile, Thomas Yahl, *Real solutions to systems of
+  polynomial equations in Macaulay2*, arXiv:2208.05576 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -89,18 +93,23 @@ variable {R : Type*}
 /-- The `k × k` **Hurwitz matrix** of a polynomial `p : R[X]` with `k = p.natDegree`, whose
 `(i, j)`-entry is `p.coeff (k - 1 + i - 2 * j)` when `k - 1 + i ≥ 2 * j` and `0` otherwise.
 For `p = c_k X^k + ⋯ + c_0`, row `0` begins `[c_{k-1}, c_{k-3}, …]` and row `1` begins
-`[c_k, c_{k-2}, …]`. -/
+`[c_k, c_{k-2}, …]`. Defined as `_root_.Polynomial.hurwitzMatrixOfDeg p p.natDegree p.natDegree`.
+-/
 @[expose] def hurwitzMatrix [Semiring R] (p : R[X]) :
     Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
-  _root_.Matrix.of fun (i j : Fin p.natDegree) ↦
-    let idx : ℤ := (p.natDegree : ℤ) - 1 + (i : ℤ) - 2 * (j : ℤ)
-    if 0 ≤ idx then p.coeff idx.toNat else 0
+  _root_.Polynomial.hurwitzMatrixOfDeg p p.natDegree p.natDegree
 
 /-- Definitional unfolding of `PaperLib.Polynomial.hurwitzMatrix`. -/
 theorem hurwitzMatrix_def [Semiring R] (p : R[X]) :
     hurwitzMatrix p = _root_.Matrix.of fun (i j : Fin p.natDegree) ↦
       let idx : ℤ := (p.natDegree : ℤ) - 1 + (i : ℤ) - 2 * (j : ℤ)
-      if 0 ≤ idx then p.coeff idx.toNat else 0 := rfl
+      if 0 ≤ idx then p.coeff idx.toNat else 0 := by
+  ext i j
+  have hidx : (p.natDegree : ℤ) - 1 + (i : ℤ) - 2 * (j : ℤ) =
+      (p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1 := by ring
+  dsimp only [hurwitzMatrix]
+  rw [_root_.Matrix.of_apply, hidx]
+  exact _root_.Polynomial.hurwitzMatrixOfDeg_apply_int p p.natDegree i j
 
 /-- Entrywise evaluation of `PaperLib.Polynomial.hurwitzMatrix`. -/
 @[simp, grind =]
@@ -108,7 +117,8 @@ theorem hurwitzMatrix_apply [Semiring R] (p : R[X]) (i j : Fin p.natDegree) :
     hurwitzMatrix p i j =
       if 0 ≤ (p.natDegree : ℤ) - 1 + (i : ℤ) - 2 * (j : ℤ) then
         p.coeff ((p.natDegree : ℤ) - 1 + (i : ℤ) - 2 * (j : ℤ)).toNat
-      else 0 := rfl
+      else 0 := by
+  rw [hurwitzMatrix_def, _root_.Matrix.of_apply]
 
 /-- Scaling a polynomial over a semiring without zero divisors by a nonzero constant scales its
 Hurwitz matrix (up to the canonical degree reindexing). -/
@@ -118,68 +128,54 @@ theorem hurwitzMatrix_C_mul [Semiring R] [NoZeroDivisors R] {c : R} (hc : c ≠ 
       (hurwitzMatrix (C c * p)) = c • hurwitzMatrix p := by
   ext i j
   simp only [_root_.Matrix.reindex_apply, _root_.Matrix.submatrix_apply, finCongr_symm,
-    finCongr_apply, Fin.val_cast, hurwitzMatrix_apply, _root_.Polynomial.natDegree_C_mul hc,
-    _root_.Matrix.smul_apply, smul_eq_mul, _root_.Polynomial.coeff_C_mul]
+    finCongr_apply, Fin.val_cast, hurwitzMatrix, _root_.Polynomial.natDegree_C_mul hc,
+    _root_.Polynomial.hurwitzMatrixOfDeg_apply, _root_.Matrix.smul_apply, smul_eq_mul,
+    _root_.Polynomial.coeff_C_mul]
   split_ifs <;> simp
 
-/-- The `m`-th leading principal minor `Δ_m(p)` of the Hurwitz matrix `hurwitzMatrix p`, equal to
-the determinant of its top-left `m × m` submatrix for `m ≤ p.natDegree` and `0` for
-`m > p.natDegree`. -/
+/-- The `m`-th leading principal minor `Δ_m(p)` of the Hurwitz matrix `hurwitzMatrix p`, defined
+as `_root_.Polynomial.hurwitzDet p p.natDegree m` (the determinant of the top-left `m × m`
+submatrix for `m ≤ p.natDegree` and `0` for `m > p.natDegree`). -/
 @[expose] def hurwitzMinor [CommRing R] (p : R[X]) (m : ℕ) : R :=
-  if hm : m ≤ p.natDegree then
-    ((hurwitzMatrix p).submatrix (Fin.castLE hm) (Fin.castLE hm)).det
-  else 0
+  _root_.Polynomial.hurwitzDet p p.natDegree m
 
 /-- Definitional unfolding of `PaperLib.Polynomial.hurwitzMinor`. -/
 theorem hurwitzMinor_def [CommRing R] (p : R[X]) (m : ℕ) :
     hurwitzMinor p m =
       if hm : m ≤ p.natDegree then
         ((hurwitzMatrix p).submatrix (Fin.castLE hm) (Fin.castLE hm)).det
-      else 0 := rfl
+      else 0 := by
+  by_cases hm : m ≤ p.natDegree
+  · rw [dite_eq_left hm, hurwitzMinor, hurwitzMatrix,
+      _root_.Polynomial.hurwitzMatrixOfDeg_submatrix_castLE p p.natDegree hm,
+      _root_.Polynomial.hurwitzDet_def]
+  · rw [dite_eq_right hm, hurwitzMinor, _root_.Polynomial.hurwitzDet_of_lt p (not_le.mp hm)]
 
 /-- The `0`-th Hurwitz minor is always `1`. -/
 @[simp]
-theorem hurwitzMinor_zero [CommRing R] (p : R[X]) : hurwitzMinor p 0 = 1 := by
-  simp [hurwitzMinor_def, _root_.Matrix.det_fin_zero]
+theorem hurwitzMinor_zero [CommRing R] (p : R[X]) : hurwitzMinor p 0 = 1 :=
+  _root_.Polynomial.hurwitzDet_zero p p.natDegree
 
 /-- Any Hurwitz minor of order exceeding `p.natDegree` vanishes. -/
 theorem hurwitzMinor_of_gt [CommRing R] {p : R[X]} {m : ℕ} (hm : p.natDegree < m) :
     hurwitzMinor p m = 0 :=
-  dite_eq_right (not_le.mpr hm)
+  _root_.Polynomial.hurwitzDet_of_lt p hm
 
 /-- For a polynomial of degree at least `1`, the first Hurwitz minor equals `p.coeff (k - 1)`. -/
 theorem hurwitzMinor_one [CommRing R] {p : R[X]} (hdeg : 1 ≤ p.natDegree) :
-    hurwitzMinor p 1 = p.coeff (p.natDegree - 1) := by
-  rw [hurwitzMinor_def, dite_eq_left hdeg, _root_.Matrix.det_fin_one]
-  simp only [_root_.Matrix.submatrix_apply, Fin.val_castLE, Fin.val_zero, hurwitzMatrix_apply,
-    Nat.cast_zero, add_zero, mul_zero, sub_zero]
-  rw [ite_eq_left (by omega : (0 : ℤ) ≤ (p.natDegree : ℤ) - 1)]
-  congr 1; omega
+    hurwitzMinor p 1 = p.coeff (p.natDegree - 1) :=
+  _root_.Polynomial.hurwitzDet_one p hdeg
 
 /-- The top Hurwitz minor of order `p.natDegree` equals the full Hurwitz determinant. -/
 theorem hurwitzMinor_natDegree [CommRing R] (p : R[X]) :
-    hurwitzMinor p p.natDegree = (hurwitzMatrix p).det := by
-  rw [hurwitzMinor_def, dite_eq_left le_rfl]
-  have hsub : (hurwitzMatrix p).submatrix (Fin.castLE le_rfl) (Fin.castLE le_rfl) =
-      hurwitzMatrix p := by ext i j; rfl
-  rw [hsub]
+    hurwitzMinor p p.natDegree = (hurwitzMatrix p).det := rfl
 
 /-- Scaling a polynomial over a commutative ring without zero divisors by a nonzero constant `c`
 scales its `m`-th Hurwitz minor by `c ^ m`. -/
 theorem hurwitzMinor_C_mul [CommRing R] [NoZeroDivisors R] {c : R} (hc : c ≠ 0) (p : R[X])
     (m : ℕ) : hurwitzMinor (C c * p) m = c ^ m * hurwitzMinor p m := by
-  have hd : (C c * p).natDegree = p.natDegree := _root_.Polynomial.natDegree_C_mul hc
-  by_cases hm : m ≤ p.natDegree
-  · have hm' : m ≤ (C c * p).natDegree := hd ▸ hm
-    rw [hurwitzMinor_def, dite_eq_left hm', hurwitzMinor_def, dite_eq_left hm]
-    have hsub : (hurwitzMatrix (C c * p)).submatrix (Fin.castLE hm') (Fin.castLE hm') =
-        c • ((hurwitzMatrix p).submatrix (Fin.castLE hm) (Fin.castLE hm)) := by
-      ext i j
-      simp only [_root_.Matrix.submatrix_apply, _root_.Matrix.smul_apply, smul_eq_mul,
-        hurwitzMatrix_apply, hd, Fin.val_castLE, _root_.Polynomial.coeff_C_mul]
-      split_ifs <;> simp
-    rw [hsub, _root_.Matrix.det_smul, Fintype.card_fin]
-  · rw [hurwitzMinor_def, dite_eq_right (hd ▸ hm), hurwitzMinor_def, dite_eq_right hm, mul_zero]
+  rw [hurwitzMinor, hurwitzMinor, _root_.Polynomial.natDegree_C_mul hc,
+    _root_.Polynomial.hurwitzDet_C_mul]
 
 end HurwitzMatrix
 
@@ -884,9 +880,9 @@ private lemma cauchyJump_eq_one_of_simple_root {F G : ℝ[X]} {r : ℝ} (hF : F.
     have h3 := derivative_rootMultiplicity_of_root hF
     omega
   rw [cauchyJump_def, hmultF, rootMultiplicity_eq_zero hG]
-  simp only [Nat.zero_lt_one, Nat.sub_zero, odd_one, and_self, ↓reduceIte]
-  rw [derivSignRight_mul, ← derivSignRight_derivative_of_isRoot hF,
-    derivSignRight_eq_sign_eval _ hFd, derivSignRight_eq_sign_eval _ hG,
+  simp only [Nat.sub_zero, odd_one, ↓reduceIte]
+  rw [derivSignRight_eq_signRight, signRight_mul, signRight_of_eval_eq_zero hF,
+    signRight_of_eval_ne_zero hFd, signRight_of_eval_ne_zero hG,
     ← sign_mul, sign_pos hpos, SignType.coe_one]
 
 /-- **Hermite–Biehler Theorem (forward direction)**: if `p : ℝ[X]` is Hurwitz stable with
@@ -1100,8 +1096,8 @@ theorem hermiteBiehler_of_cauchyIndex_eq_natDegree {p : ℝ[X]} (hlc : 0 < p.lea
     have hFd_ne : F.derivative.eval r ≠ 0 := right_ne_zero_of_mul hds.ne'
     have hright : (F * G).derivSignRight r = 1 :=
       (cauchyJump_eq_one_iff.mp (hjump_one r (Multiset.mem_toFinset.mpr hrmem))).2.2
-    rw [derivSignRight_mul, ← derivSignRight_derivative_of_isRoot hFr,
-      derivSignRight_eq_sign_eval _ hFd_ne, derivSignRight_eq_sign_eval _ hGr,
+    rw [derivSignRight_eq_signRight, signRight_mul, signRight_of_eval_eq_zero hFr,
+      signRight_of_eval_ne_zero hFd_ne, signRight_of_eval_ne_zero hGr,
       ← sign_mul] at hright
     have hprod_pos : 0 < F.derivative.eval r * G.eval r := sign_eq_one_iff.mp hright
     have hsq : (-1 : ℝ) ^ j * (-1 : ℝ) ^ j = 1 := by

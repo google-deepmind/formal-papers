@@ -86,6 +86,8 @@ unity, all proved unconditionally under standard Lean axioms:
   Verlag, Berlin, 1989, Chapters 1, 6, 7, ISBN 3-88538-006-4.
 * P. Walters, *An Introduction to Ergodic Theory*, Springer-Verlag, New York, 1982,
   `doi:10.1007/978-1-4612-5775-2`.
+* Yunping Wang, *Weighted Mean Topological Dimension*, arXiv:2109.11786 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -671,12 +673,12 @@ theorem exists_isOpen_orbitCap_lt_of_isClosed {X : Type*} [TopologicalSpace X]
     -- Step 2: For each `(M + 1)`-subset `J ⊆ Finset.range N`, build an avoiding open `O_J ⊇ F`.
     let P : Finset (Finset ℕ) := (Finset.range N).powersetCard (M + 1)
     have hJ (J : P) :
-        ∃ O_J : Set X, IsOpen O_J ∧ F ⊆ O_J ∧ ∀ y : X, ∃ i ∈ J.1, T^[i] y ∉ O_J := by
-      obtain ⟨hJ_sub, hJ_card⟩ := Finset.mem_powersetCard.mp J.2
+        ∃ O_J : Set X, IsOpen O_J ∧ F ⊆ O_J ∧ ∀ y : X, ∃ i ∈ J.val, T^[i] y ∉ O_J := by
+      obtain ⟨hJ_sub, hJ_card⟩ := Finset.mem_powersetCard.mp J.property
       refine exists_isOpen_avoiding_finset_of_isClosed hT hF fun x ↦ ?_
       by_contra hnot
       push Not at hnot
-      have hJ_filt : J.1 ⊆ (Finset.range N).filter fun i ↦ T^[i] x ∈ F :=
+      have hJ_filt : J.val ⊆ (Finset.range N).filter fun i ↦ T^[i] x ∈ F :=
         fun i hi ↦ Finset.mem_filter.mpr ⟨hJ_sub hi, hnot i hi⟩
       have hcard := (Finset.card_le_card hJ_filt).trans (hM_bound x)
       omega

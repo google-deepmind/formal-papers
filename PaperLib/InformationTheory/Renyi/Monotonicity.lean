@@ -23,6 +23,11 @@ $1$, and $\infty$, and sharpness of local supercritical finiteness at order $1$.
   `tendsto_renyiDiv_ofReal_atTop`, `tendsto_renyiDiv_nhdsLT_top`.
 * `exists_nat_klDiv_lt_top_forall_one_lt_renyiDiv_eq_top`,
   `exists_bool_renyiDiv_half_lt_renyiDiv_two`.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -476,7 +481,7 @@ theorem etvDist_div_two_sq_add_exp_neg_renyiDiv_le_one {α : ℝ≥0∞} (hα : 
           ENNReal.mul_inv_cancel (by norm_num) ENNReal.ofNat_ne_top, mul_one]
   have hexp_le : EReal.exp (-(renyiDiv α μ ν : EReal)) ≤ a ^ 2 := hexp_half ▸ EReal.exp_monotone
     (EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 (renyiDiv_mono hα)))
-  exact (add_le_add htv_le hexp_le).trans_eq (tsub_add_cancel_of_le ((pow_le_pow_left' ha_le
+  exact (add_le_add htv_le hexp_le).trans_eq (tsub_add_cancel_of_le ((pow_le_pow_left ha_le
     2).trans_eq (one_pow 2)))
 
 /-- Subcritical bound ($0 < \alpha \le \frac{1}{2}$):
@@ -930,7 +935,7 @@ theorem exists_nat_klDiv_lt_top_forall_one_lt_renyiDiv_eq_top : ∃ μ ν : Meas
   let u : ℝ := (α - 1) * (3 / 2 : ℝ) ^ n; have hexp_sq : (u / 2) ^ 2 ≤ Real.exp u := by
     have hu_nn : 0 ≤ u / 2 := div_nonneg (mul_nonneg (sub_pos.2 hα).le (by positivity)) zero_le_two
     have h1 : u / 2 ≤ Real.exp (u / 2) := by linarith [Real.add_one_le_exp (u / 2)]
-    exact (pow_le_pow_left₀ hu_nn h1 2).trans_eq (by rw [← Real.exp_nat_mul]; congr 1; ring)
+    exact (pow_le_pow_left₀ hu_nn h1 2).trans_eq (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   have hrw : (S.toReal⁻¹ * w n) * (S.toReal ^ α * Real.exp ((3 / 2 : ℝ) ^ n * α)) =
       S.toReal ^ (α - 1) * (p n * Real.exp u) := by
     have hSp : S.toReal⁻¹ * S.toReal ^ α = S.toReal ^ (α - 1) := by

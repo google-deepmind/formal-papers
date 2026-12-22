@@ -44,6 +44,11 @@ strictly under standard Lean axioms.
   `Computability.inP_independentSetLanguage_iff_eq`,
   `Computability.threeSATToIndependentSet_satWitness_mem`,
   `Computability.threeSATToIndependentSet_unsatWitness_not_mem`.
+
+## References
+
+* Zahed Shahmoradi, Taewoo Lee, *Quantile Inverse Optimization: Improving Stability in Inverse
+  Linear Programming*, arXiv:1908.02376 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem zero_mem_independentSetLanguage (G : SimpleGraph.FinGraph) :
 target `k = 2` (witnessed by `{0, 2}`). -/
 def yesWitnessIndependentSet : IndependentSetInstance :=
   (⟨3,
-    { Adj := fun u v ↦ (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0)
+    { Adj := fun u v ↦ (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 0)
       symm := ⟨fun _ _ h ↦ h.elim (fun ⟨h0, h1⟩ ↦ Or.inr ⟨h1, h0⟩)
         (fun ⟨h1, h0⟩ ↦ Or.inl ⟨h0, h1⟩)⟩
       loopless := ⟨fun u h ↦ by rcases h with ⟨h0, h1⟩ | ⟨h1, h0⟩ <;> omega⟩ }⟩, 2)
@@ -260,11 +265,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     ((List.range n).filter (fun u ↦ if h : u < n then p ⟨u, h⟩ else false)).length =
@@ -279,7 +284,7 @@ private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [hmap, List.filter_map, List.length_map]
   congr 1
-  exact List.filter_congr fun u _ ↦ by simp [u.2]
+  exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 /-- `independentSetLanguage` belongs to `InNP encodeIndependentSet`. -/
 theorem independentSetLanguage_inNP : InNP encodeIndependentSet independentSetLanguage := by
@@ -368,28 +373,28 @@ theorem independentSetLanguage_inNP : InNP encodeIndependentSet independentSetLa
       · left; left; exact Bool.eq_false_iff.mpr hadj
   · rintro ⟨w, _, ⟨_, hcard⟩, hindep⟩
     let s : Finset (Fin I.1.1) :=
-      (Finset.univ : Finset (Fin I.1.1)).filter fun u ↦ w.getD u.1 false = true
+      (Finset.univ : Finset (Fin I.1.1)).filter fun u ↦ w.getD u.val false = true
     have hs_card : I.2 ≤ s.card := by
       have hcnt_eq :
           ((List.range I.1.1).filter (fun idx ↦ w.getD idx false)).length = s.card := by
         have hflt : (List.range I.1.1).filter (fun idx ↦ w.getD idx false) =
             (List.range I.1.1).filter
-              (fun idx ↦ if h : idx < I.1.1 then w.getD (⟨idx, h⟩ : Fin I.1.1).1 false
+              (fun idx ↦ if h : idx < I.1.1 then w.getD (⟨idx, h⟩ : Fin I.1.1).val false
                 else false) := by
           refine List.filter_congr fun idx hidx ↦ ?_
           simp [List.mem_range.mp hidx]
-        rw [hflt, count_range_finset_filter I.1.1 (fun x ↦ w.getD x.1 false)]
+        rw [hflt, count_range_finset_filter I.1.1 (fun x ↦ w.getD x.val false)]
       exact hcard.trans_eq hcnt_eq
     have hs_indep : I.1.2.IsIndepSet (s : Set (Fin I.1.1)) := by
       intro u hu v hv _ hadjG
       simp only [Finset.mem_coe, s, Finset.mem_filter, Finset.mem_univ, true_and] at hu hv
       have hbit := encodeFinGraph_getD_entry I.1 u v
-      change (SimpleGraph.encodeFinGraph I.1).getD (u.1 * I.1.1 + v.1) false = _ at hbit
+      change (SimpleGraph.encodeFinGraph I.1).getD (u.val * I.1.1 + v.val) false = _ at hbit
       let _ := Classical.decRel I.1.2.Adj
       have hadj_bit :
-          (SimpleGraph.encodeFinGraph I.1).getD (u.1 * I.1.1 + v.1) false = true := by
+          (SimpleGraph.encodeFinGraph I.1).getD (u.val * I.1.1 + v.val) false = true := by
         rw [hbit]; exact decide_eq_true hadjG
-      rcases hindep u.1 u.2 v.1 v.2 with (h | h) | h
+      rcases hindep u.val u.isLt v.val v.isLt with (h | h) | h
       · exact Bool.noConfusion (h.symm.trans hadj_bit)
       · exact Bool.noConfusion (h.symm.trans hu)
       · exact Bool.noConfusion (h.symm.trans hv)
@@ -428,7 +433,8 @@ private lemma clause_satisfies_of_slot {Φ : ThreeSATInstance} {j : ℕ} (hj : j
 private lemma exists_slot_of_clause_satisfies {Φ : ThreeSATInstance} {j : ℕ}
     (hj : j < Φ.clauses.length) {τ : Fin Φ.numVars → Bool}
     (hsat : (Φ.clauses[j]'hj).Satisfies τ) :
-    ∃ r : Fin 3, τ ⟨clauseSlotVar Φ j r.1, clauseSlotVar_lt hj r.1⟩ = clauseSlotPol Φ j r.1 := by
+    ∃ r : Fin 3, τ ⟨clauseSlotVar Φ j r.val, clauseSlotVar_lt hj r.val⟩ =
+        clauseSlotPol Φ j r.val := by
   rw [ThreeSATClause.satisfies_iff] at hsat
   rcases hsat with h | h | h
   · exact ⟨0, by simpa [clauseSlotVar, clauseSlotPol, hj] using h⟩
@@ -447,9 +453,9 @@ def threeSATToIndependentSet (Φ : ThreeSATInstance) : IndependentSetInstance :=
   (⟨3 * Φ.clauses.length,
     { Adj := fun u v ↦
         u ≠ v ∧
-        (u.1 / 3 = v.1 / 3 ∨
-          (varOf (u.1 / 3) (u.1 % 3) = varOf (v.1 / 3) (v.1 % 3) ∧
-           polOf (u.1 / 3) (u.1 % 3) ≠ polOf (v.1 / 3) (v.1 % 3)))
+        (u.val / 3 = v.val / 3 ∨
+          (varOf (u.val / 3) (u.val % 3) = varOf (v.val / 3) (v.val % 3) ∧
+           polOf (u.val / 3) (u.val % 3) ≠ polOf (v.val / 3) (v.val % 3)))
       symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.elim (fun heq ↦ Or.inl heq.symm)
         fun ⟨hv, hp⟩ ↦ Or.inr ⟨hv.symm, hp.symm⟩⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩, Φ.clauses.length)
@@ -463,9 +469,9 @@ lemma threeSATToIndependentSet_def (Φ : ThreeSATInstance) :
       (⟨3 * Φ.clauses.length,
         { Adj := fun u v ↦
             u ≠ v ∧
-            (u.1 / 3 = v.1 / 3 ∨
-              (varOf (u.1 / 3) (u.1 % 3) = varOf (v.1 / 3) (v.1 % 3) ∧
-               polOf (u.1 / 3) (u.1 % 3) ≠ polOf (v.1 / 3) (v.1 % 3)))
+            (u.val / 3 = v.val / 3 ∨
+              (varOf (u.val / 3) (u.val % 3) = varOf (v.val / 3) (v.val % 3) ∧
+               polOf (u.val / 3) (u.val % 3) ≠ polOf (v.val / 3) (v.val % 3)))
           symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.elim (fun heq ↦ Or.inl heq.symm)
             fun ⟨hv, hp⟩ ↦ Or.inr ⟨hv.symm, hp.symm⟩⟩⟩
           loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩, Φ.clauses.length)) := rfl
@@ -482,9 +488,10 @@ private lemma threeSATToIndependentSet_adj_iff (Φ : ThreeSATInstance)
     (u v : Fin (3 * Φ.clauses.length)) :
     (threeSATToIndependentSet Φ).1.2.Adj u v ↔
       u ≠ v ∧
-      (u.1 / 3 = v.1 / 3 ∨
-        (clauseSlotVar Φ (u.1 / 3) (u.1 % 3) = clauseSlotVar Φ (v.1 / 3) (v.1 % 3) ∧
-         clauseSlotPol Φ (u.1 / 3) (u.1 % 3) ≠ clauseSlotPol Φ (v.1 / 3) (v.1 % 3))) := Iff.rfl
+      (u.val / 3 = v.val / 3 ∨
+        (clauseSlotVar Φ (u.val / 3) (u.val % 3) = clauseSlotVar Φ (v.val / 3) (v.val % 3) ∧
+         clauseSlotPol Φ (u.val / 3) (u.val % 3) ≠ clauseSlotPol Φ (v.val / 3) (v.val % 3))) :=
+             Iff.rfl
 
 /-- Exact soundness and completeness of Karp's 3-SAT-to-Independent-Set reduction:
 `threeSATToIndependentSet Φ ∈ independentSetLanguage` if and only if `Φ ∈ threeSATLanguage`. -/
@@ -495,7 +502,7 @@ theorem threeSATToIndependentSet_mem_iff (Φ : ThreeSATInstance) :
   constructor
   · rintro ⟨s, hs⟩
     let clauseOf : Fin (3 * Φ.clauses.length) → Fin Φ.clauses.length :=
-      fun u ↦ ⟨u.1 / 3, by omega⟩
+      fun u ↦ ⟨u.val / 3, by omega⟩
     have hinj : Set.InjOn clauseOf s := by
       intro u hu v hv heq
       by_contra hne
@@ -510,18 +517,18 @@ theorem threeSATToIndependentSet_mem_iff (Φ : ThreeSATInstance) :
       Finset.eq_univ_of_card (s.image clauseOf) (by simpa using hcard_img)
     classical
     let τ : Fin Φ.numVars → Bool := fun v ↦
-      decide (∃ u ∈ s, clauseSlotVar Φ (u.1 / 3) (u.1 % 3) = v.1 ∧
-        clauseSlotPol Φ (u.1 / 3) (u.1 % 3) = true)
+      decide (∃ u ∈ s, clauseSlotVar Φ (u.val / 3) (u.val % 3) = v.val ∧
+        clauseSlotPol Φ (u.val / 3) (u.val % 3) = true)
     refine ⟨τ, fun c hc ↦ ?_⟩
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
     have hj_mem : (⟨j, hj⟩ : Fin Φ.clauses.length) ∈ s.image clauseOf := by
       simp [himg_univ]
     obtain ⟨u, hus, hu_eq⟩ := Finset.mem_image.mp hj_mem
-    have hu_div : u.1 / 3 = j := congrArg Fin.val hu_eq
+    have hu_div : u.val / 3 = j := congrArg Fin.val hu_eq
     let v_u : Fin Φ.numVars :=
-      ⟨clauseSlotVar Φ j (u.1 % 3), clauseSlotVar_lt hj (u.1 % 3)⟩
-    have htau_eq : τ v_u = clauseSlotPol Φ j (u.1 % 3) := by
-      cases hp : clauseSlotPol Φ j (u.1 % 3)
+      ⟨clauseSlotVar Φ j (u.val % 3), clauseSlotVar_lt hj (u.val % 3)⟩
+    have htau_eq : τ v_u = clauseSlotPol Φ j (u.val % 3) := by
+      cases hp : clauseSlotPol Φ j (u.val % 3)
       · rw [decide_eq_false_iff_not]
         rintro ⟨u', hu's, hv', hp'⟩
         have hne : u' ≠ u := by
@@ -535,25 +542,25 @@ theorem threeSATToIndependentSet_mem_iff (Φ : ThreeSATInstance) :
         exact hs.isIndepSet hu's hus hne hadj
       · rw [decide_eq_true_iff]
         exact ⟨u, hus, by rw [hu_div], by rw [hu_div, hp]⟩
-    exact clause_satisfies_of_slot hj (u.1 % 3) τ htau_eq
+    exact clause_satisfies_of_slot hj (u.val % 3) τ htau_eq
   · rintro ⟨τ, hτ⟩
     classical
     let pickSlot : Fin Φ.clauses.length → Fin 3 := fun j ↦
-      Classical.choose (exists_slot_of_clause_satisfies j.2
-        (hτ (Φ.clauses[j.1]'j.2) (List.getElem_mem j.2)))
+      Classical.choose (exists_slot_of_clause_satisfies j.isLt
+        (hτ (Φ.clauses[j.val]'j.isLt) (List.getElem_mem j.isLt)))
     have hpickSlot : ∀ j : Fin Φ.clauses.length,
-        τ ⟨clauseSlotVar Φ j.1 (pickSlot j).1, clauseSlotVar_lt j.2 (pickSlot j).1⟩ =
-          clauseSlotPol Φ j.1 (pickSlot j).1 := fun j ↦
-      Classical.choose_spec (exists_slot_of_clause_satisfies j.2
-        (hτ (Φ.clauses[j.1]'j.2) (List.getElem_mem j.2)))
+        τ ⟨clauseSlotVar Φ j.val (pickSlot j).val, clauseSlotVar_lt j.isLt (pickSlot j).val⟩ =
+          clauseSlotPol Φ j.val (pickSlot j).val := fun j ↦
+      Classical.choose_spec (exists_slot_of_clause_satisfies j.isLt
+        (hτ (Φ.clauses[j.val]'j.isLt) (List.getElem_mem j.isLt)))
     let pickVertex : Fin Φ.clauses.length → Fin (3 * Φ.clauses.length) :=
-      fun j ↦ ⟨3 * j.1 + (pickSlot j).1, by omega⟩
+      fun j ↦ ⟨3 * j.val + (pickSlot j).val, by omega⟩
     have hinj : Function.Injective pickVertex := by
       intro j₁ j₂ h
       have hv := congrArg Fin.val h
       dsimp only [pickVertex] at hv
-      have hj1 := (pickSlot j₁).2
-      have hj2 := (pickSlot j₂).2
+      have hj1 := (pickSlot j₁).isLt
+      have hj2 := (pickSlot j₂).isLt
       exact Fin.ext (by omega)
     let s : Finset (Fin (3 * Φ.clauses.length)) := Finset.univ.image pickVertex
     refine ⟨s, ⟨?_, ?_⟩⟩
@@ -561,22 +568,23 @@ theorem threeSATToIndependentSet_mem_iff (Φ : ThreeSATInstance) :
       obtain ⟨j₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu₁)
       obtain ⟨j₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu₂)
       have hjne : j₁ ≠ j₂ := fun h ↦ hne (congrArg pickVertex h)
-      have hdiv1 : (pickVertex j₁).1 / 3 = j₁.1 := by
-        dsimp only [pickVertex]; have := (pickSlot j₁).2; omega
-      have hdiv2 : (pickVertex j₂).1 / 3 = j₂.1 := by
-        dsimp only [pickVertex]; have := (pickSlot j₂).2; omega
-      have hmod1 : (pickVertex j₁).1 % 3 = (pickSlot j₁).1 := by
-        dsimp only [pickVertex]; have := (pickSlot j₁).2; omega
-      have hmod2 : (pickVertex j₂).1 % 3 = (pickSlot j₂).1 := by
-        dsimp only [pickVertex]; have := (pickSlot j₂).2; omega
+      have hdiv1 : (pickVertex j₁).val / 3 = j₁.val := by
+        dsimp only [pickVertex]; have := (pickSlot j₁).isLt; omega
+      have hdiv2 : (pickVertex j₂).val / 3 = j₂.val := by
+        dsimp only [pickVertex]; have := (pickSlot j₂).isLt; omega
+      have hmod1 : (pickVertex j₁).val % 3 = (pickSlot j₁).val := by
+        dsimp only [pickVertex]; have := (pickSlot j₁).isLt; omega
+      have hmod2 : (pickVertex j₂).val % 3 = (pickSlot j₂).val := by
+        dsimp only [pickVertex]; have := (pickSlot j₂).isLt; omega
       dsimp only
       rintro ⟨_, hdiv | ⟨hvar, hpol⟩⟩
       · rw [hdiv1, hdiv2] at hdiv
         exact hjne (Fin.ext hdiv)
       · rw [hdiv1, hdiv2, hmod1, hmod2] at hvar hpol
-        have hfin : (⟨clauseSlotVar Φ j₁.1 (pickSlot j₁).1,
-            clauseSlotVar_lt j₁.2 (pickSlot j₁).1⟩ : Fin Φ.numVars) =
-            ⟨clauseSlotVar Φ j₂.1 (pickSlot j₂).1, clauseSlotVar_lt j₂.2 (pickSlot j₂).1⟩ :=
+        have hfin : (⟨clauseSlotVar Φ j₁.val (pickSlot j₁).val,
+            clauseSlotVar_lt j₁.isLt (pickSlot j₁).val⟩ : Fin Φ.numVars) =
+            ⟨clauseSlotVar Φ j₂.val (pickSlot j₂).val, clauseSlotVar_lt j₂.isLt
+                (pickSlot j₂).val⟩ :=
           Fin.ext hvar
         have h1 := hpickSlot j₁
         have h2 := hpickSlot j₂
@@ -586,14 +594,14 @@ theorem threeSATToIndependentSet_mem_iff (Φ : ThreeSATInstance) :
       rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp

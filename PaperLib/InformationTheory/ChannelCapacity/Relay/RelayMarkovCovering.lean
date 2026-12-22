@@ -28,6 +28,11 @@ relay networks ($3 \le d$), proved under standard Lean axioms.
   `PaperLib.InformationTheory.cfSingleBlockNotTypicalProb_def`,
   `PaperLib.InformationTheory.cfSingleBlockNotTypicalProb_nonneg`.
 - `PaperLib.InformationTheory.cf_singleBlock_not_strongTypical_tendsto_zero`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,62 +54,64 @@ variable {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
   [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
   [Unique (X (destNode d hd))]
   (pX1 : PMF (X (sourceNode d hd)))
-  (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 
 /-- First compression codebook index `k : Fin L` at relay `i` whose codeword `c k` is jointly
 `δcov`-strongly typical with `(x, y)` under the relay triple marginal of `cfJointPMF`. -/
 def cfRelayCompressIdx (i : relayNodes d) {n L : ℕ} (hL : 0 < L) (δcov : ℝ)
-    (x : Fin n → X i.1) (y : Fin n → Y i.1) (c : Fin L → Fin n → Yhat i.1) : Fin L := by
+    (x : Fin n → X i.val) (y : Fin n → Y i.val) (c : Fin L → Fin n → Yhat i.val) : Fin L := by
   classical
   exact firstMatchIdx hL (fun k : Fin L ↦
     (fun t : Fin n ↦ (x t, y t, c k t)) ∈
       strongTypicalSet
-        ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov)
+        ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov)
 
 /-- Definitional unfolding of `cfRelayCompressIdx`. -/
 lemma cfRelayCompressIdx_def (i : relayNodes d) {n L : ℕ} (hL : 0 < L) (δcov : ℝ)
-    (x : Fin n → X i.1) (y : Fin n → Y i.1) (c : Fin L → Fin n → Yhat i.1)
+    (x : Fin n → X i.val) (y : Fin n → Y i.val) (c : Fin L → Fin n → Yhat i.val)
     [DecidablePred fun k : Fin L ↦
       (fun t : Fin n ↦ (x t, y t, c k t)) ∈
         strongTypicalSet
-          ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov] :
+          ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov] :
     cfRelayCompressIdx hd pX1 pX pYhat W i hL δcov x y c =
       firstMatchIdx hL (fun k : Fin L ↦
         (fun t : Fin n ↦ (x t, y t, c k t)) ∈
           strongTypicalSet
-            ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov) := by
+            ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦
+                (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov) := by
   unfold cfRelayCompressIdx
   congr!
 
 /-- Leave-one-out variant of `cfRelayCompressIdx` skipping codebook index `k'`. -/
 def cfRelayCompressIdxSkip (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ L) (k' : Fin L) (δcov : ℝ)
-    (x : Fin n → X i.1) (y : Fin n → Y i.1) (c : Fin L → Fin n → Yhat i.1) : Fin L := by
+    (x : Fin n → X i.val) (y : Fin n → Y i.val) (c : Fin L → Fin n → Yhat i.val) : Fin L := by
   classical
   exact firstMatchIdxSkip hL k' (fun k : Fin L ↦
     (fun t : Fin n ↦ (x t, y t, c k t)) ∈
       strongTypicalSet
-        ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov)
+        ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov)
 
 /-- Definitional unfolding of `cfRelayCompressIdxSkip`. -/
 lemma cfRelayCompressIdxSkip_def (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ L) (k' : Fin L)
-    (δcov : ℝ) (x : Fin n → X i.1) (y : Fin n → Y i.1) (c : Fin L → Fin n → Yhat i.1)
+    (δcov : ℝ) (x : Fin n → X i.val) (y : Fin n → Y i.val) (c : Fin L → Fin n → Yhat i.val)
     [DecidablePred fun k : Fin L ↦
       (fun t : Fin n ↦ (x t, y t, c k t)) ∈
         strongTypicalSet
-          ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov] :
+          ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov] :
     cfRelayCompressIdxSkip hd pX1 pX pYhat W i hL k' δcov x y c =
       firstMatchIdxSkip hL k' (fun k : Fin L ↦
         (fun t : Fin n ↦ (x t, y t, c k t)) ∈
           strongTypicalSet
-            ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov) := by
+            ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦
+                (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov) := by
   unfold cfRelayCompressIdxSkip
   congr!
 
 /-- `cfRelayCompressIdxSkip` never selects the skipped index `k'`. -/
 @[simp] theorem cfRelayCompressIdxSkip_ne (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ L) (k' : Fin L)
-    (δcov : ℝ) (x : Fin n → X i.1) (y : Fin n → Y i.1) (c : Fin L → Fin n → Yhat i.1) :
+    (δcov : ℝ) (x : Fin n → X i.val) (y : Fin n → Y i.val) (c : Fin L → Fin n → Yhat i.val) :
     cfRelayCompressIdxSkip hd pX1 pX pYhat W i hL k' δcov x y c ≠ k' := by
   classical
   rw [cfRelayCompressIdxSkip_def]
@@ -113,8 +120,8 @@ lemma cfRelayCompressIdxSkip_def (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ L) (
 /-- `cfRelayCompressIdxSkip` agrees on any two codebooks `c` and `c'` that coincide away from
 `k'`. -/
 theorem cfRelayCompressIdxSkip_congr (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ L) (k' : Fin L)
-    (δcov : ℝ) (x : Fin n → X i.1) (y : Fin n → Y i.1)
-    {c c' : Fin L → Fin n → Yhat i.1} (h : ∀ j : Fin L, j ≠ k' → c j = c' j) :
+    (δcov : ℝ) (x : Fin n → X i.val) (y : Fin n → Y i.val)
+    {c c' : Fin L → Fin n → Yhat i.val} (h : ∀ j : Fin L, j ≠ k' → c j = c' j) :
     cfRelayCompressIdxSkip hd pX1 pX pYhat W i hL k' δcov x y c =
       cfRelayCompressIdxSkip hd pX1 pX pYhat W i hL k' δcov x y c' := by
   classical
@@ -124,8 +131,8 @@ theorem cfRelayCompressIdxSkip_congr (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ 
 /-- Leave-one-out coupling: whenever `cfRelayCompressIdx` avoids `k'`, it coincides with
 `cfRelayCompressIdxSkip`. -/
 theorem cfRelayCompressIdx_eq_cfRelayCompressIdxSkip (i : relayNodes d) {n L : ℕ} (hL : 2 ≤ L)
-    (k' : Fin L) (δcov : ℝ) (x : Fin n → X i.1) (y : Fin n → Y i.1)
-    (c : Fin L → Fin n → Yhat i.1)
+    (k' : Fin L) (δcov : ℝ) (x : Fin n → X i.val) (y : Fin n → Y i.val)
+    (c : Fin L → Fin n → Yhat i.val)
     (hne : cfRelayCompressIdx hd pX1 pX pYhat W i (by omega) δcov x y c ≠ k') :
     cfRelayCompressIdx hd pX1 pX pYhat W i (by omega) δcov x y c =
       cfRelayCompressIdxSkip hd pX1 pX pYhat W i hL k' δcov x y c := by
@@ -144,22 +151,22 @@ variable {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
   [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
   [Unique (X (destNode d hd))]
   (pX1 : PMF (X (sourceNode d hd)))
-  (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 
 /-- Single-block compress-forward joint outcome distribution generated by independent length-`n`
 draws of `(X, Y)` followed by independent per-relay compression codebooks drawn from
 `cfYhatGivenX` and selected via `cfRelayCompressIdx`. -/
 def cfSingleBlockOutcomePMF {n : ℕ} {L : relayNodes d → ℕ} (hL : ∀ i, 0 < L i) (δcov : ℝ) :
-    PMF (Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)) :=
+    PMF (Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)) :=
   (PMF.pi fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W).bind fun xy ↦
     (PMF.pi fun i : relayNodes d ↦
       PMF.pi fun _ : Fin (L i) ↦
-        dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)).map fun c t ↦
+        dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)).map fun c t ↦
       ((xy t).1, (xy t).2, fun i ↦
         c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-          (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)
+          (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)
 
 /-- Definitional unfolding of `cfSingleBlockOutcomePMF`. -/
 lemma cfSingleBlockOutcomePMF_def {n : ℕ} {L : relayNodes d → ℕ} (hL : ∀ i, 0 < L i) (δcov : ℝ) :
@@ -167,10 +174,10 @@ lemma cfSingleBlockOutcomePMF_def {n : ℕ} {L : relayNodes d → ℕ} (hL : ∀
       (PMF.pi fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W).bind fun xy ↦
         (PMF.pi fun i : relayNodes d ↦
           PMF.pi fun _ : Fin (L i) ↦
-            dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)).map fun c t ↦
+            dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)).map fun c t ↦
           ((xy t).1, (xy t).2, fun i ↦
             c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-              (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t) := by rfl
+              (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t) := by rfl
 
 /-- Projecting `cfSingleBlockOutcomePMF` onto `(X, Y)` recovers the length-`n` i.i.d. distribution
 `PMF.pi (fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W)`. -/
@@ -183,10 +190,10 @@ lemma cfSingleBlockOutcomePMF_def {n : ℕ} {L : relayNodes d → ℕ} (hL : ∀
   have h1 : (fun xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ↦
       ((PMF.pi fun i : relayNodes d ↦
         PMF.pi fun _ : Fin (L i) ↦
-          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)).map
+          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)).map
         fun c t ↦ ((xy t).1, (xy t).2, fun i ↦
           c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-            (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)).map
+            (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)).map
         (fun ω t ↦ ((ω t).1, (ω t).2.1))) = PMF.pure := by
     funext xy; rw [PMF.map_comp]; exact PMF.map_const _ xy
   rw [h1, PMF.bind_pure]
@@ -198,7 +205,7 @@ variable [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
 def cfSingleBlockNotTypicalProb {n : ℕ} {L : relayNodes d → ℕ} (hL : ∀ i, 0 < L i)
     (δcov δout : ℝ) : ℝ := by
   classical
-  exact ∑ ω : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1),
+  exact ∑ ω : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val),
     if ω ∉ strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout then
       (cfSingleBlockOutcomePMF hd pX1 pX pYhat W hL δcov ω).toReal
     else 0
@@ -208,7 +215,7 @@ lemma cfSingleBlockNotTypicalProb_def {n : ℕ} {L : relayNodes d → ℕ} (hL :
     (δcov δout : ℝ)
     [DecidablePred (· ∈ strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout)] :
     cfSingleBlockNotTypicalProb hd pX1 pX pYhat W (n := n) hL δcov δout =
-      ∑ ω : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1),
+      ∑ ω : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val),
         if ω ∉ strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout then
           (cfSingleBlockOutcomePMF hd pX1 pX pYhat W hL δcov ω).toReal
         else 0 := by
@@ -317,57 +324,60 @@ private lemma sum_toReal_pi_reindex {ι₁ ι₂ : Type*} [Fintype ι₁] [Finty
 
 private lemma pmf_pi_map_prefix {ι : Type*} [Fintype ι] {m k : ℕ}
     (e : Fin m ≃ ι) (hk : k ≤ m) {α : ι → Type*} (μ : ∀ i : ι, PMF (α i))
-    (z : ∀ j : Fin k, α (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) :
-    ((PMF.pi μ).map fun f (j : Fin k) ↦ f (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) z =
-      ∏ j : Fin k, μ (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩) (z j) := by
+    (z : ∀ j : Fin k, α (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) :
+    ((PMF.pi μ).map fun f (j : Fin k) ↦ f (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) z =
+      ∏ j : Fin k, μ (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) (z j) := by
   classical
-  let P : ι → Prop := fun i ↦ (e.symm i).1 < k
+  let P : ι → Prop := fun i ↦ (e.symm i).val < k
   rw [PMF.map_apply]
-  trans ∑' p : (∀ i : {i // P i}, α i.1) × (∀ i : {i // ¬P i}, α i.1),
-      if z = (fun j : Fin k ↦ p.1 ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp [P]⟩) then
-        PMF.pi (fun i : {i // P i} ↦ μ i.1) p.1 * PMF.pi (fun i : {i // ¬P i} ↦ μ i.1) p.2
+  trans ∑' p : (∀ i : {i // P i}, α i.val) × (∀ i : {i // ¬P i}, α i.val),
+      if z = (fun j : Fin k ↦ p.1 ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp [P]⟩) then
+        PMF.pi (fun i : {i // P i} ↦ μ i.val) p.1 * PMF.pi (fun i : {i // ¬P i} ↦ μ i.val) p.2
       else 0
   · refine (Equiv.tsum_eq (piSubtypeSplitEquiv P).symm _).symm.trans (tsum_congr fun p ↦ ?_)
-    have hfun : (fun j : Fin k ↦ (piSubtypeSplitEquiv P).symm p (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) =
-        (fun j : Fin k ↦ p.1 ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp [P]⟩) :=
+    have hfun : (fun j : Fin k ↦ (piSubtypeSplitEquiv P).symm p
+        (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) =
+        (fun j : Fin k ↦ p.1 ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp [P]⟩) :=
       funext fun j ↦ piSubtypeSplitEquiv_symm_apply_pos P p (by simp [P])
     rw [hfun]
     split_ifs with hz
     · rw [PMF.pi_apply, PMF.pi_apply, PMF.pi_apply,
         ← Fintype.prod_subtype_mul_prod_subtype (p := P)]
       refine congrArg₂ (· * ·)
-        (Finset.prod_congr (by ext x; simp) fun i _ ↦ piSubtypeSplitEquiv_symm_apply_pos P p i.2 ▸
+        (Finset.prod_congr (by ext x; simp) fun i _ ↦ piSubtypeSplitEquiv_symm_apply_pos P p
+            i.property ▸
           rfl)
-        (Finset.prod_congr (by ext x; simp) fun i _ ↦ piSubtypeSplitEquiv_symm_apply_neg P p i.2 ▸
+        (Finset.prod_congr (by ext x; simp) fun i _ ↦ piSubtypeSplitEquiv_symm_apply_neg P p
+            i.property ▸
           rfl)
     · rfl
   · refine (tsum_prod (f := fun u v ↦
-      if z = (fun j : Fin k ↦ u ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp [P]⟩) then
-        PMF.pi (fun i : {i // P i} ↦ μ i.1) u * PMF.pi (fun i : {i // ¬P i} ↦ μ i.1) v
+      if z = (fun j : Fin k ↦ u ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp [P]⟩) then
+        PMF.pi (fun i : {i // P i} ↦ μ i.val) u * PMF.pi (fun i : {i // ¬P i} ↦ μ i.val) v
       else 0)).trans ?_
-    trans ∑' u : ∀ i : {i // P i}, α i.1,
-        if z = (fun j : Fin k ↦ u ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp [P]⟩) then
-          PMF.pi (fun i : {i // P i} ↦ μ i.1) u
+    trans ∑' u : ∀ i : {i // P i}, α i.val,
+        if z = (fun j : Fin k ↦ u ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp [P]⟩) then
+          PMF.pi (fun i : {i // P i} ↦ μ i.val) u
         else 0
     · refine tsum_congr fun u ↦ ?_
       split_ifs with hz
       · rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
       · simp
     · let eqv : Fin k ≃ {i : ι // P i} :=
-        { toFun := fun j ↦ ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp [P]⟩
-          invFun := fun i ↦ ⟨(e.symm i.1).1, i.2⟩
+        { toFun := fun j ↦ ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp [P]⟩
+          invFun := fun i ↦ ⟨(e.symm i.val).val, i.property⟩
           left_inv := fun j ↦ Fin.ext (by simp)
           right_inv := fun i ↦ Subtype.ext (by simp) }
-      let eqvPi : (∀ j : Fin k, α (eqv j).1) ≃ (∀ i : {i // P i}, α i.1) :=
-        (Equiv.piCongrLeft' (fun i : {i // P i} ↦ α i.1) eqv.symm).symm
-      let u₀ : ∀ i : {i // P i}, α i.1 := eqvPi z
+      let eqvPi : (∀ j : Fin k, α (eqv j).val) ≃ (∀ i : {i // P i}, α i.val) :=
+        (Equiv.piCongrLeft' (fun i : {i // P i} ↦ α i.val) eqv.symm).symm
+      let u₀ : ∀ i : {i // P i}, α i.val := eqvPi z
       have hu₀ : ∀ j : Fin k, u₀ (eqv j) = z j := fun j ↦ by
-        have h1 := Equiv.piCongrLeft'_apply (fun i : {i // P i} ↦ α i.1) eqv.symm u₀ j
-        have h2 : Equiv.piCongrLeft' (fun i : {i // P i} ↦ α i.1) eqv.symm u₀ = z :=
-          (Equiv.piCongrLeft' (fun i : {i // P i} ↦ α i.1) eqv.symm).apply_symm_apply z
+        have h1 := Equiv.piCongrLeft'_apply (fun i : {i // P i} ↦ α i.val) eqv.symm u₀ j
+        have h2 : Equiv.piCongrLeft' (fun i : {i // P i} ↦ α i.val) eqv.symm u₀ = z :=
+          (Equiv.piCongrLeft' (fun i : {i // P i} ↦ α i.val) eqv.symm).apply_symm_apply z
         rw [h2] at h1; simpa using h1.symm
       rw [tsum_eq_single u₀]
-      · have hz : z = (fun j : Fin k ↦ u₀ ⟨e ⟨j.1, lt_of_lt_of_le j.2 hk⟩, by simp [P]⟩) :=
+      · have hz : z = (fun j : Fin k ↦ u₀ ⟨e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, by simp [P]⟩) :=
           funext fun j ↦ (hu₀ j).symm
         rw [ite_eq_left_iff.mpr (fun h ↦ (h hz).elim), PMF.pi_apply]
         refine (Equiv.prod_comp eqv _).symm.trans (Finset.prod_congr rfl fun j _ ↦ ?_)
@@ -421,63 +431,64 @@ section MarkovCoveringCore
 variable {d m : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
   [Unique (X (destNode d hd))]
   (pX1 : PMF (X (sourceNode d hd)))
-  (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 
 private abbrev PrefixState (e : Fin m ≃ relayNodes d) (k : ℕ) (hk : k ≤ m) :=
   (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-    (∀ j : Fin k, Yhat (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
+    (∀ j : Fin k, Yhat (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
 
 private def prefixProj (e : Fin m ≃ relayNodes d) (k : ℕ) (hk : k ≤ m)
-    (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)) :
+    (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)) :
     PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k hk :=
-  (ω.1, ω.2.1, fun j : Fin k ↦ ω.2.2 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩))
+  (ω.1, ω.2.1, fun j : Fin k ↦ ω.2.2 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩))
 
 private def prefixStepEquiv (e : Fin m ≃ relayNodes d) {k : ℕ} (hk : k < m) :
-    Yhat (e ⟨k, hk⟩).1 × PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk) ≃
+    Yhat (e ⟨k, hk⟩).val × PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk) ≃
       PrefixState (X := X) (Y := Y) (Yhat := Yhat) e (k + 1) hk where
   toFun p :=
     (p.2.1, p.2.2.1, fun j : Fin (k + 1) ↦
-      if h : j.1 < k then p.2.2.2 ⟨j.1, h⟩
+      if h : j.val < k then p.2.2.2 ⟨j.val, h⟩
       else
-        (show (⟨k, hk⟩ : Fin m) = ⟨j.1, lt_of_lt_of_le j.2 hk⟩ from
-          Fin.ext (by dsimp only; have := j.2; omega)) ▸ p.1)
+        (show (⟨k, hk⟩ : Fin m) = ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ from
+          Fin.ext (by dsimp only; have := j.isLt; omega)) ▸ p.1)
   invFun s :=
     (s.2.2 ⟨k, Nat.lt_succ_self k⟩, (s.1, s.2.1, fun j : Fin k ↦ s.2.2 j.castSucc))
   left_inv p := by
     rcases p with ⟨u, x, y, z⟩
     refine Prod.ext ?_ (Prod.ext rfl (Prod.ext rfl (funext fun j ↦ ?_)))
     · simp only [lt_irrefl, ↓reduceDIte]
-    · simp only [Fin.val_castSucc, j.2, ↓reduceDIte]
+    · simp only [Fin.val_castSucc, j.isLt, ↓reduceDIte]
   right_inv s := by
     rcases s with ⟨x, y, w⟩
     refine Prod.ext rfl (Prod.ext rfl (funext fun j ↦ ?_))
     dsimp only
     split_ifs with h
     · rfl
-    · have hj : j = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (by dsimp only; have := j.2; omega)
+    · have hj : j = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (by dsimp only; have := j.isLt; omega)
       subst hj; rfl
 
 private lemma prefixMarginal_apply (e : Fin m ≃ relayNodes d) (k : ℕ) (hk : k ≤ m)
     (s : PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k hk) :
     ((cfJointPMF hd pX1 pX pYhat W).map (prefixProj e k hk)) s =
       ((cfJointPMF hd pX1 pX pYhat W).map (fun ω ↦ (ω.1, ω.2.1))) (s.1, s.2.1) *
-        ∏ j : Fin k, pYhat (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-          (s.1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1, s.2.1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
+        ∏ j : Fin k, pYhat (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+          (s.1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val, s.2.1
+              (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
           (s.2.2 j) := by
   classical
   rcases s with ⟨x, y, z⟩
   rw [cfJointPMF_map_xy, cfJointPMF_def, PMF.map_bind, PMF.bind_apply, tsum_eq_single (x, y)]
   · congr 1
     rw [PMF.map_comp]
-    have hmap : ((PMF.pi fun i : relayNodes d ↦ pYhat i (x i.1, y i.1)).map
+    have hmap : ((PMF.pi fun i : relayNodes d ↦ pYhat i (x i.val, y i.val)).map
         (prefixProj e k hk ∘ fun yhat ↦ (x, y, yhat))) (x, y, z) =
-        ((PMF.pi fun i : relayNodes d ↦ pYhat i (x i.1, y i.1)).map
-          (fun yhat (j : Fin k) ↦ yhat (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩))) z := by
+        ((PMF.pi fun i : relayNodes d ↦ pYhat i (x i.val, y i.val)).map
+          (fun yhat (j : Fin k) ↦ yhat (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩))) z := by
       rw [PMF.map_apply, PMF.map_apply]
       refine tsum_congr fun yhat ↦ ?_
-      by_cases hz : z = fun j : Fin k ↦ yhat (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
+      by_cases hz : z = fun j : Fin k ↦ yhat (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
       · simp [prefixProj, hz]
       · simp [prefixProj, hz]
     rw [hmap, pmf_pi_map_prefix e hk]
@@ -494,10 +505,10 @@ private lemma prefixStep_cond_factor (e : Fin m ≃ relayNodes d) {k : ℕ} (hk 
     let Qstep := (Q.map (prefixProj e (k + 1) hk)).map (prefixStepEquiv e hk).symm
     let Kstep : DiscreteChannel
         (PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk))
-        (Yhat (e ⟨k, hk⟩).1) :=
-      fun s ↦ pYhat (e ⟨k, hk⟩) (s.1 (e ⟨k, hk⟩).1, s.2.1 (e ⟨k, hk⟩).1)
+        (Yhat (e ⟨k, hk⟩).val) :=
+      fun s ↦ pYhat (e ⟨k, hk⟩) (s.1 (e ⟨k, hk⟩).val, s.2.1 (e ⟨k, hk⟩).val)
     Qstep.map Prod.snd = Q.map (prefixProj e k (le_of_lt hk)) ∧
-      ∀ (u : Yhat (e ⟨k, hk⟩).1)
+      ∀ (u : Yhat (e ⟨k, hk⟩).val)
         (s : PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)),
         Qstep.map Prod.snd s * Kstep s u = Qstep (u, s) := by
   intro Q Qstep Kstep
@@ -516,7 +527,7 @@ private lemma prefixStep_cond_factor (e : Fin m ≃ relayNodes d) {k : ℕ} (hk 
   dsimp only [prefixStepEquiv, Equiv.coe_fn_mk, Kstep]
   rw [Fin.prod_univ_castSucc, mul_assoc]
   congr 1; congr 1
-  · exact Finset.prod_congr rfl fun j _ ↦ by simp only [Fin.val_castSucc, j.2, ↓reduceDIte]
+  · exact Finset.prod_congr rfl fun j _ ↦ by simp only [Fin.val_castSucc, j.isLt, ↓reduceDIte]
   · simp only [Fin.val_last, lt_irrefl, ↓reduceDIte]
 
 private def relayTripleEquiv {α β γ : Type*} : (α × β × γ) ≃ (γ × (α × β)) where
@@ -527,14 +538,14 @@ private def relayTripleEquiv {α β γ : Type*} : (α × β × γ) ≃ (γ × (�
 
 private lemma relay_q2_cond_factor (i : relayNodes d) :
     let Q := cfJointPMF hd pX1 pX pYhat W
-    let Q₂ := Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.1, ω.2.1 i.1))
-    ∀ (a : Yhat i.1) (b : X i.1 × Y i.1), Q₂.map Prod.snd b * pYhat i b a = Q₂ (a, b) := by
+    let Q₂ := Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.val, ω.2.1 i.val))
+    ∀ (a : Yhat i.val) (b : X i.val × Y i.val), Q₂.map Prod.snd b * pYhat i b a = Q₂ (a, b) := by
   intro Q Q₂ a ⟨x₀, y₀⟩
-  have hsnd : Q₂.map Prod.snd = Q.map fun ω ↦ (ω.1 i.1, ω.2.1 i.1) := by
+  have hsnd : Q₂.map Prod.snd = Q.map fun ω ↦ (ω.1 i.val, ω.2.1 i.val) := by
     dsimp only [Q₂]; rw [PMF.map_comp]; rfl
   have hQ₂ : Q₂ (a, (x₀, y₀)) =
-      (Q.map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) (x₀, y₀, a) := by
-    have hcomp : Q₂ = (Q.map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)).map relayTripleEquiv := by
+      (Q.map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) (x₀, y₀, a) := by
+    have hcomp : Q₂ = (Q.map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)).map relayTripleEquiv := by
       dsimp only [Q₂]; rw [PMF.map_comp]; rfl
     rw [hcomp]
     exact pmf_map_apply_equiv _ relayTripleEquiv (x₀, y₀, a)
@@ -543,14 +554,14 @@ private lemma relay_q2_cond_factor (i : relayNodes d) :
 
 private lemma relay_q1_cond_factor (i : relayNodes d) :
     let Q := cfJointPMF hd pX1 pX pYhat W
-    let Q₁ := Q.map fun ω ↦ (ω.2.2 i, ω.1 i.1)
-    ∀ (a : Yhat i.1) (b : X i.1),
+    let Q₁ := Q.map fun ω ↦ (ω.2.2 i, ω.1 i.val)
+    ∀ (a : Yhat i.val) (b : X i.val),
       Q₁.map Prod.snd b * cfYhatGivenX hd pX1 pX pYhat W i b a = Q₁ (a, b) := by
   intro Q Q₁ a b
   have hsnd : Q₁.map Prod.snd = pX i := by
     dsimp only [Q₁]; rw [PMF.map_comp]; exact cfJointPMF_map_x_relay hd pX1 pX pYhat W i
-  have hQ₁ : Q₁ (a, b) = (Q.map fun ω ↦ (ω.1 i.1, ω.2.2 i)) (b, a) := by
-    have hcomp : Q₁ = (Q.map fun ω ↦ (ω.1 i.1, ω.2.2 i)).map (Equiv.prodComm _ _) := by
+  have hQ₁ : Q₁ (a, b) = (Q.map fun ω ↦ (ω.1 i.val, ω.2.2 i)) (b, a) := by
+    have hcomp : Q₁ = (Q.map fun ω ↦ (ω.1 i.val, ω.2.2 i)).map (Equiv.prodComm _ _) := by
       dsimp only [Q₁]; rw [PMF.map_comp]; rfl
     rw [hcomp]
     exact pmf_map_apply_equiv _ (Equiv.prodComm _ _) (b, a)
@@ -563,9 +574,9 @@ variable [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
 
 private def relaySensitivityConst (i : relayNodes d) : ℝ :=
   let Q := cfJointPMF hd pX1 pX pYhat W
-  (Fintype.card (X i.1 × Y i.1 × Yhat i.1) : ℝ) *
-      condLogConst (Q.map fun ω ↦ (ω.2.2 i, ω.1 i.1)) (cfYhatGivenX hd pX1 pX pYhat W i) +
-    condLogConst (Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.1, ω.2.1 i.1))) (pYhat i)
+  (Fintype.card (X i.val × Y i.val × Yhat i.val) : ℝ) *
+      condLogConst (Q.map fun ω ↦ (ω.2.2 i, ω.1 i.val)) (cfYhatGivenX hd pX1 pX pYhat W i) +
+    condLogConst (Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.val, ω.2.1 i.val))) (pYhat i)
 
 private lemma relaySensitivityConst_nonneg (i : relayNodes d) :
     0 ≤ relaySensitivityConst hd pX1 pX pYhat W i :=
@@ -575,10 +586,10 @@ private lemma relaySensitivityConst_nonneg (i : relayNodes d) :
 variable [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
 
 private lemma relay_likelihood_ratio_bounds (i : relayNodes d) {n : ℕ} (hn : 1 ≤ n)
-    {δcov : ℝ} {x : Fin n → X i.1} {y : Fin n → Y i.1} {u : Fin n → Yhat i.1}
+    {δcov : ℝ} {x : Fin n → X i.val} {y : Fin n → Y i.val} {u : Fin n → Yhat i.val}
     (hu : (fun t ↦ (x t, y t, u t)) ∈
       strongTypicalSet
-        ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)) n δcov) :
+        ((cfJointPMF hd pX1 pX pYhat W).map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)) n δcov) :
     let Q := cfJointPMF hd pX1 pX pYhat W
     let Ii := relayCondMI Q i
     let Ci := relaySensitivityConst hd pX1 pX pYhat W i
@@ -589,11 +600,11 @@ private lemma relay_likelihood_ratio_bounds (i : relayNodes d) {n : ℕ} (hn : 1
       (2 : ℝ) ^ (-(n : ℝ) * (Ii - Ci * δcov)) *
         (dmcExtend n (pYhat i) (fun t ↦ (x t, y t)) u).toReal := by
   intro Q Ii Ci
-  let Qtr := Q.map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)
-  let Q₁ := Q.map fun ω ↦ (ω.2.2 i, ω.1 i.1)
-  let Q₂ := Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.1, ω.2.1 i.1))
-  let ci : ℝ := (Fintype.card (X i.1 × Y i.1 × Yhat i.1) : ℝ)
-  have hQ₁_map : Qtr.map (fun t : X i.1 × Y i.1 × Yhat i.1 ↦ (t.2.2, t.1)) = Q₁ := by
+  let Qtr := Q.map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)
+  let Q₁ := Q.map fun ω ↦ (ω.2.2 i, ω.1 i.val)
+  let Q₂ := Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.val, ω.2.1 i.val))
+  let ci : ℝ := (Fintype.card (X i.val × Y i.val × Yhat i.val) : ℝ)
+  have hQ₁_map : Qtr.map (fun t : X i.val × Y i.val × Yhat i.val ↦ (t.2.2, t.1)) = Q₁ := by
     dsimp only [Qtr, Q₁]; rw [PMF.map_comp]; rfl
   have hQ₂_map : Qtr.map relayTripleEquiv = Q₂ := by
     dsimp only [Qtr, Q₂]; rw [PMF.map_comp]; rfl
@@ -608,14 +619,14 @@ private lemma relay_likelihood_ratio_bounds (i : relayNodes d) {n : ℕ} (hn : 1
   have hb₂ := dmcExtend_toReal_bounds_of_mem_strongTypicalSet Q₂ (pYhat i)
     (fun a b _ ↦ relay_q2_cond_factor hd pX1 pX pYhat W i a b) hn hu₂
   have hH₁ : condEntropyRVBits Q₁ Prod.fst Prod.snd =
-      condEntropyRVBits Q (fun ω ↦ ω.2.2 i) (fun ω ↦ ω.1 i.1) := by
+      condEntropyRVBits Q (fun ω ↦ ω.2.2 i) (fun ω ↦ ω.1 i.val) := by
     rw [condEntropyRVBits_def, condEntropyRVBits_def]
-    have hmap : Q₁.map (fun p : Yhat i.1 × X i.1 ↦ (p.1, p.2)) = Q₁ := PMF.map_id Q₁
+    have hmap : Q₁.map (fun p : Yhat i.val × X i.val ↦ (p.1, p.2)) = Q₁ := PMF.map_id Q₁
     rw [hmap]
   have hH₂ : condEntropyRVBits Q₂ Prod.fst Prod.snd =
-      condEntropyRVBits Q (fun ω ↦ ω.2.2 i) (fun ω ↦ (ω.1 i.1, ω.2.1 i.1)) := by
+      condEntropyRVBits Q (fun ω ↦ ω.2.2 i) (fun ω ↦ (ω.1 i.val, ω.2.1 i.val)) := by
     rw [condEntropyRVBits_def, condEntropyRVBits_def]
-    have hmap : Q₂.map (fun p : Yhat i.1 × (X i.1 × Y i.1) ↦ (p.1, p.2)) = Q₂ := PMF.map_id Q₂
+    have hmap : Q₂.map (fun p : Yhat i.val × (X i.val × Y i.val) ↦ (p.1, p.2)) = Q₂ := PMF.map_id Q₂
     rw [hmap]
   have hIi : Ii = condEntropyRVBits Q₁ Prod.fst Prod.snd - condEntropyRVBits Q₂ Prod.fst Prod.snd :=
     by rw [hH₁, hH₂]; exact relayCondMI_eq_condEntropy_sub Q i
@@ -647,8 +658,8 @@ private lemma relay_likelihood_ratio_bounds (i : relayNodes d) {n : ℕ} (hn : 1
 
 private def prefixStepBound (e : Fin m ≃ relayNodes d) (n : ℕ) (gap Δ : ℝ) (j : Fin m) : ℝ :=
   Real.exp (-(1 / 2 : ℝ) * (2 : ℝ) ^ ((n : ℝ) * gap)) +
-    4 * (Fintype.card (Yhat (e j).1 ×
-      PrefixState (X := X) (Y := Y) (Yhat := Yhat) e j.1 (le_of_lt j.2)) : ℝ) *
+    4 * (Fintype.card (Yhat (e j).val ×
+      PrefixState (X := X) (Y := Y) (Yhat := Yhat) e j.val (le_of_lt j.isLt)) : ℝ) *
       Real.exp (-(n : ℝ) * (hoeffdingRate Δ / 2))
 
 private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk : k < m)
@@ -662,7 +673,8 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
       relaySensitivityConst hd pX1 pX pYhat W (e ⟨k, hk⟩) * δcov)
     (hmarkov_gap : 2 * Real.log 2 * relaySensitivityConst hd pX1 pX pYhat W (e ⟨k, hk⟩) * δcov ≤
       hoeffdingRate (ηk1 - ηk) / 2)
-    (htail : 2 * (Fintype.card (Yhat (e ⟨k, hk⟩).1 × (X (e ⟨k, hk⟩).1 × Y (e ⟨k, hk⟩).1)) : ℝ) *
+    (htail : 2 * (Fintype.card (Yhat (e ⟨k, hk⟩).val × (X (e ⟨k, hk⟩).val × Y
+        (e ⟨k, hk⟩).val)) : ℝ) *
         Real.exp (-(n : ℝ) * hoeffdingRate (δcov / 2)) ≤ 1 / 2)
     (xy : Fin n → (∀ j : Fin d, X j) × (∀ j : Fin d, Y j))
     (hxy : xy ∈ strongTypicalSet
@@ -675,51 +687,52 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
       ((cfJointPMF hd pX1 pX pYhat W).map (prefixProj e (k + 1) hk)) n ηk1)] :
     let i := e ⟨k, hk⟩
     let Q := cfJointPMF hd pX1 pX pYhat W
-    (∑ c : Fin L → Fin n → Yhat i.1,
+    (∑ c : Fin L → Fin n → Yhat i.val,
       (PMF.pi (fun _ : Fin L ↦ dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i)
-          (fun t ↦ (xy t).1 i.1)) c).toReal *
+          (fun t ↦ (xy t).1 i.val)) c).toReal *
         (if (fun t ↦ prefixStepEquiv e hk
               (c (cfRelayCompressIdx hd pX1 pX pYhat W i hL δcov
-                (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) c) t, v t)) ∉
+                (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) c) t, v t)) ∉
             strongTypicalSet (Q.map (prefixProj e (k + 1) hk)) n ηk1 then (1 : ℝ) else 0)) ≤
       prefixStepBound (X := X) (Y := Y) (Yhat := Yhat) e n gap (ηk1 - ηk) ⟨k, hk⟩ := by
   classical
   intro i Q
-  let xi : Fin n → X i.1 := fun t ↦ (xy t).1 i.1
-  let yi : Fin n → Y i.1 := fun t ↦ (xy t).2 i.1
-  let Qtr := Q.map fun ω ↦ (ω.1 i.1, ω.2.1 i.1, ω.2.2 i)
-  let Q₂ := Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.1, ω.2.1 i.1))
-  let A : Set (Fin n → Yhat i.1) := {u | (fun t ↦ (xi t, yi t, u t)) ∈ strongTypicalSet Qtr n δcov}
-  let μ : PMF (Fin n → Yhat i.1) := dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) xi
-  let ν : PMF (Fin n → Yhat i.1) := dmcExtend n (pYhat i) (fun t ↦ (xi t, yi t))
+  let xi : Fin n → X i.val := fun t ↦ (xy t).1 i.val
+  let yi : Fin n → Y i.val := fun t ↦ (xy t).2 i.val
+  let Qtr := Q.map fun ω ↦ (ω.1 i.val, ω.2.1 i.val, ω.2.2 i)
+  let Q₂ := Q.map fun ω ↦ (ω.2.2 i, (ω.1 i.val, ω.2.1 i.val))
+  let A : Set (Fin n → Yhat i.val) :=
+      {u | (fun t ↦ (xi t, yi t, u t)) ∈ strongTypicalSet Qtr n δcov}
+  let μ : PMF (Fin n → Yhat i.val) := dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) xi
+  let ν : PMF (Fin n → Yhat i.val) := dmcExtend n (pYhat i) (fun t ↦ (xi t, yi t))
   let Ii : ℝ := relayCondMI Q i
   let Ci : ℝ := relaySensitivityConst hd pX1 pX pYhat W i
-  let qA : ℝ := ∑ u : Fin n → Yhat i.1, if u ∈ A then (μ u).toReal else 0
-  let pA : ℝ := ∑ u : Fin n → Yhat i.1, if u ∈ A then (ν u).toReal else 0
+  let qA : ℝ := ∑ u : Fin n → Yhat i.val, if u ∈ A then (μ u).toReal else 0
+  let pA : ℝ := ∑ u : Fin n → Yhat i.val, if u ∈ A then (ν u).toReal else 0
   have hxy_i : (fun t ↦ (xi t, yi t)) ∈ strongTypicalSet (Q₂.map Prod.snd) n (δcov / 2) := by
-    have hmap_snd : (Q.map (fun ω ↦ (ω.1, ω.2.1))).map (fun p ↦ (p.1 i.1, p.2 i.1)) =
+    have hmap_snd : (Q.map (fun ω ↦ (ω.1, ω.2.1))).map (fun p ↦ (p.1 i.val, p.2 i.val)) =
         Q₂.map Prod.snd := by dsimp only [Q₂]; rw [PMF.map_comp, PMF.map_comp]; rfl
-    have h1 := strongTypicalSet_map hxy (fun p ↦ (p.1 i.1, p.2 i.1))
+    have h1 := strongTypicalSet_map hxy (fun p ↦ (p.1 i.val, p.2 i.val))
     rw [hmap_snd] at h1
     exact strongTypicalSet_mono _ n hcard_δ₀ h1
-  have hA_iff : ∀ u : Fin n → Yhat i.1,
+  have hA_iff : ∀ u : Fin n → Yhat i.val,
       u ∈ A ↔ (fun t ↦ (u t, (xi t, yi t))) ∈ strongTypicalSet Q₂ n δcov := fun u ↦ by
     have hQ₂_map : Qtr.map relayTripleEquiv = Q₂ := by dsimp only [Qtr, Q₂]; rw [PMF.map_comp]; rfl
     change (fun t ↦ (xi t, yi t, u t)) ∈ strongTypicalSet Qtr n δcov ↔ _
     rw [← hQ₂_map]; exact (strongTypicalSet_comp_equiv Qtr n δcov relayTripleEquiv _).symm
-  have hpA_compl : (∑ u : Fin n → Yhat i.1, if u ∉ A then (ν u).toReal else 0) ≤ 1 / 2 := by
+  have hpA_compl : (∑ u : Fin n → Yhat i.val, if u ∉ A then (ν u).toReal else 0) ≤ 1 / 2 := by
     have hbd := dmcExtend_not_mem_strongTypicalSet_le_exp Q₂ (pYhat i)
       (relay_q2_cond_factor hd pX1 pX pYhat W i) hn (by positivity : (0 : ℝ) ≤ δcov / 2)
       (by linarith : δcov / 2 < δcov) hxy_i
     rw [show δcov - δcov / 2 = δcov / 2 by ring] at hbd
-    calc (∑ u : Fin n → Yhat i.1, if u ∉ A then (ν u).toReal else 0)
-        = ∑ u : Fin n → Yhat i.1, if (fun t ↦ (u t, (xi t, yi t))) ∉ strongTypicalSet Q₂ n δcov
+    calc (∑ u : Fin n → Yhat i.val, if u ∉ A then (ν u).toReal else 0)
+        = ∑ u : Fin n → Yhat i.val, if (fun t ↦ (u t, (xi t, yi t))) ∉ strongTypicalSet Q₂ n δcov
             then (ν u).toReal else 0 := Finset.sum_congr rfl fun u _ ↦ by simp only [hA_iff u]
-      _ ≤ 2 * (Fintype.card (Yhat i.1 × (X i.1 × Y i.1)) : ℝ) *
+      _ ≤ 2 * (Fintype.card (Yhat i.val × (X i.val × Y i.val)) : ℝ) *
             Real.exp (-(n : ℝ) * hoeffdingRate (δcov / 2)) := hbd
       _ ≤ 1 / 2 := htail
   have hpA_ge : (1 / 2 : ℝ) ≤ pA := by
-    have hsum1 : pA + (∑ u : Fin n → Yhat i.1, if u ∉ A then (ν u).toReal else 0) = 1 := by
+    have hsum1 : pA + (∑ u : Fin n → Yhat i.val, if u ∉ A then (ν u).toReal else 0) = 1 := by
       dsimp only [pA]; rw [← Finset.sum_add_distrib]
       exact (Finset.sum_congr rfl fun u _ ↦ by by_cases hu : u ∈ A <;> simp [hu]).trans
         ν.sum_toReal_eq_one
@@ -739,14 +752,14 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
   have hqA_pos : 0 < qA :=
     lt_of_lt_of_le (mul_pos (by norm_num) (Real.rpow_pos_of_pos (by norm_num) _)) hqA_ge
   have hqA_le1 : qA ≤ 1 := by
-    calc qA ≤ ∑ u : Fin n → Yhat i.1, (μ u).toReal :=
+    calc qA ≤ ∑ u : Fin n → Yhat i.val, (μ u).toReal :=
           Finset.sum_le_sum fun _ _ ↦ by split_ifs <;> [exact le_rfl; exact ENNReal.toReal_nonneg]
       _ = 1 := μ.sum_toReal_eq_one
-  let badSet : Set (Fin n → Yhat i.1) :=
+  let badSet : Set (Fin n → Yhat i.val) :=
     {u | (fun t ↦ prefixStepEquiv e hk (u t, v t)) ∉
       strongTypicalSet (Q.map (prefixProj e (k + 1) hk)) n ηk1}
-  let g : (Fin n → Yhat i.1) → ℝ := fun u ↦ if u ∈ A ∧ u ∈ badSet then 1 else 0
-  have hsplit : ∀ c : Fin L → Fin n → Yhat i.1,
+  let g : (Fin n → Yhat i.val) → ℝ := fun u ↦ if u ∈ A ∧ u ∈ badSet then 1 else 0
+  have hsplit : ∀ c : Fin L → Fin n → Yhat i.val,
       (PMF.pi (fun _ : Fin L ↦ μ) c).toReal *
         (if (fun t ↦ prefixStepEquiv e hk
               (c (cfRelayCompressIdx hd pX1 pX pYhat W i hL δcov xi yi c) t, v t)) ∉
@@ -771,14 +784,14 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
       rw [ite_eq_left_iff.mpr (fun h ↦ (h hall).elim),
         ite_eq_right_iff.mpr (fun h ↦ (hex h).elim), add_zero]
       split_ifs <;> linarith [ENNReal.toReal_nonneg (a := PMF.pi (fun _ : Fin L ↦ μ) c)]
-  have hcov_bd : (∑ c : Fin L → Fin n → Yhat i.1,
+  have hcov_bd : (∑ c : Fin L → Fin n → Yhat i.val,
       if ∀ r : Fin L, c r ∉ A then (PMF.pi (fun _ : Fin L ↦ μ) c).toReal else 0) ≤
       Real.exp (-(1 / 2 : ℝ) * (2 : ℝ) ^ ((n : ℝ) * gap)) := by
     rw [sum_pi_forall_notMem_eq μ A L]
     have hpow : (1 - qA) ^ L ≤ Real.exp (-(L : ℝ) * qA) := by
       calc (1 - qA) ^ L ≤ (Real.exp (-qA)) ^ L :=
             pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-qA)]) L
-        _ = Real.exp ((L : ℝ) * (-qA)) := (Real.exp_nat_mul (-qA) L).symm
+        _ = Real.exp ((L : ℝ) * (-qA)) := (Real.exp_natCast_mul L (-qA)).symm
         _ = Real.exp (-(L : ℝ) * qA) := by congr 1; ring
     have hexp_ge : (1 / 2 : ℝ) * (2 : ℝ) ^ ((n : ℝ) * gap) ≤ (L : ℝ) * qA := by
       calc (1 / 2 : ℝ) * (2 : ℝ) ^ ((n : ℝ) * gap)
@@ -793,19 +806,19 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
               (mul_nonneg (by norm_num) (Real.rpow_pos_of_pos (by norm_num) _).le)
               (Nat.cast_nonneg L)
     exact hpow.trans (Real.exp_le_exp.mpr (by linarith))
-  have hmarkov_bd : (∑ c : Fin L → Fin n → Yhat i.1,
+  have hmarkov_bd : (∑ c : Fin L → Fin n → Yhat i.val,
       if ∃ r : Fin L, c r ∈ A then
         (PMF.pi (fun _ : Fin L ↦ μ) c).toReal *
           g (c (firstMatchIdx hL (fun r ↦ c r ∈ A))) else 0) ≤
-      4 * (Fintype.card (Yhat i.1 ×
+      4 * (Fintype.card (Yhat i.val ×
           PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) : ℝ) *
         Real.exp (-(n : ℝ) * (hoeffdingRate (ηk1 - ηk) / 2)) := by
     have hgeom := sum_pi_firstMatchIdx_mul_le μ A hL g
       (fun _ ↦ by dsimp only [g]; split_ifs <;> norm_num)
       (fun _ hu ↦ by dsimp only [g]; simp [hu]) hqA_pos
-    have hnum : (∑ u : Fin n → Yhat i.1, if u ∈ A then (μ u).toReal * g u else 0) ≤
+    have hnum : (∑ u : Fin n → Yhat i.val, if u ∈ A then (μ u).toReal * g u else 0) ≤
         (2 : ℝ) ^ (-(n : ℝ) * (Ii - Ci * δcov)) *
-          (∑ u : Fin n → Yhat i.1, if u ∈ badSet then (ν u).toReal else 0) := by
+          (∑ u : Fin n → Yhat i.val, if u ∈ badSet then (ν u).toReal else 0) := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun u _ ↦ ?_
       by_cases huA : u ∈ A
@@ -819,14 +832,14 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
         · rw [mul_zero]
     let Qstep := (Q.map (prefixProj e (k + 1) hk)).map (prefixStepEquiv e hk).symm
     let Kstep : DiscreteChannel
-        (PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) (Yhat i.1) :=
-      fun s ↦ pYhat i (s.1 i.1, s.2.1 i.1)
+        (PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) (Yhat i.val) :=
+      fun s ↦ pYhat i (s.1 i.val, s.2.1 i.val)
     have hstep_fac := prefixStep_cond_factor hd pX1 pX pYhat W e hk
     have hKstep_eq : dmcExtend n Kstep v = ν := by
       ext u; dsimp only [ν]
       rw [dmcExtend_apply, dmcExtend_apply, PMF.pi_apply, PMF.pi_apply]
       exact Finset.prod_congr rfl fun t _ ↦ by dsimp only [Kstep, xi, yi]; rw [hv_x t, hv_y t]
-    have hbad_iff : ∀ u : Fin n → Yhat i.1,
+    have hbad_iff : ∀ u : Fin n → Yhat i.val,
         u ∈ badSet ↔ (fun t ↦ (u t, v t)) ∉ strongTypicalSet Qstep n ηk1 := fun u ↦ by
       have hmap_back : Qstep.map (prefixStepEquiv e hk) = Q.map (prefixProj e (k + 1) hk) := by
         dsimp only [Qstep]; rw [PMF.map_comp]
@@ -838,15 +851,15 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
           strongTypicalSet (Q.map (prefixProj e (k + 1) hk)) n ηk1 ↔ _
       rw [← hmap_back, strongTypicalSet_comp_equiv Qstep n ηk1 (prefixStepEquiv e hk)
         (fun t ↦ (u t, v t))]
-    have hnu_bad : (∑ u : Fin n → Yhat i.1, if u ∈ badSet then (ν u).toReal else 0) ≤
-        2 * (Fintype.card (Yhat i.1 ×
+    have hnu_bad : (∑ u : Fin n → Yhat i.val, if u ∈ badSet then (ν u).toReal else 0) ≤
+        2 * (Fintype.card (Yhat i.val ×
           PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) : ℝ) *
           Real.exp (-(n : ℝ) * hoeffdingRate (ηk1 - ηk)) := by
       have hbd := dmcExtend_not_mem_strongTypicalSet_le_exp Qstep Kstep hstep_fac.2 hn hηk
         hη_lt (by rw [hstep_fac.1]; exact hv)
       rw [hKstep_eq] at hbd
-      calc (∑ u : Fin n → Yhat i.1, if u ∈ badSet then (ν u).toReal else 0)
-          = ∑ u : Fin n → Yhat i.1, if (fun t ↦ (u t, v t)) ∉ strongTypicalSet Qstep n ηk1
+      calc (∑ u : Fin n → Yhat i.val, if u ∈ badSet then (ν u).toReal else 0)
+          = ∑ u : Fin n → Yhat i.val, if (fun t ↦ (u t, v t)) ∉ strongTypicalSet Qstep n ηk1
               then (ν u).toReal else 0 := Finset.sum_congr rfl fun u _ ↦ by simp only [hbad_iff u]
         _ ≤ _ := hbd
     have hratio : (2 : ℝ) ^ (-(n : ℝ) * (Ii - Ci * δcov)) /
@@ -857,43 +870,43 @@ private lemma single_relay_step_bound (e : Fin m ≃ relayNodes d) {k : ℕ} (hk
       congr 1; rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]; congr 1; ring
     have hdenom_pos : 0 < (1 / 2 : ℝ) * (2 : ℝ) ^ (-(n : ℝ) * (Ii + Ci * δcov)) :=
       mul_pos (by norm_num) (Real.rpow_pos_of_pos (by norm_num) _)
-    calc (∑ c : Fin L → Fin n → Yhat i.1,
+    calc (∑ c : Fin L → Fin n → Yhat i.val,
             if ∃ r : Fin L, c r ∈ A then
               (PMF.pi (fun _ : Fin L ↦ μ) c).toReal *
                 g (c (firstMatchIdx hL (fun r ↦ c r ∈ A))) else 0)
-        ≤ (∑ u : Fin n → Yhat i.1, if u ∈ A then (μ u).toReal * g u else 0) / qA := hgeom
+        ≤ (∑ u : Fin n → Yhat i.val, if u ∈ A then (μ u).toReal * g u else 0) / qA := hgeom
       _ ≤ ((2 : ℝ) ^ (-(n : ℝ) * (Ii - Ci * δcov)) *
-            (∑ u : Fin n → Yhat i.1, if u ∈ badSet then (ν u).toReal else 0)) /
+            (∑ u : Fin n → Yhat i.val, if u ∈ badSet then (ν u).toReal else 0)) /
             ((1 / 2 : ℝ) * (2 : ℝ) ^ (-(n : ℝ) * (Ii + Ci * δcov))) :=
           div_le_div₀ (mul_nonneg (Real.rpow_pos_of_pos (by norm_num) _).le
               (Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> positivity))
             hnum hdenom_pos hqA_ge
       _ = 2 * Real.exp ((n : ℝ) * (2 * Real.log 2 * Ci * δcov)) *
-            (∑ u : Fin n → Yhat i.1, if u ∈ badSet then (ν u).toReal else 0) := by
+            (∑ u : Fin n → Yhat i.val, if u ∈ badSet then (ν u).toReal else 0) := by
           rw [mul_div_right_comm, hratio]
       _ ≤ 2 * Real.exp ((n : ℝ) * (2 * Real.log 2 * Ci * δcov)) *
-            (2 * (Fintype.card (Yhat i.1 ×
+            (2 * (Fintype.card (Yhat i.val ×
               PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) : ℝ) *
               Real.exp (-(n : ℝ) * hoeffdingRate (ηk1 - ηk))) :=
           mul_le_mul_of_nonneg_left hnu_bad (by positivity)
-      _ = 4 * (Fintype.card (Yhat i.1 ×
+      _ = 4 * (Fintype.card (Yhat i.val ×
             PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) : ℝ) *
             Real.exp ((n : ℝ) * (2 * Real.log 2 * Ci * δcov) +
               -(n : ℝ) * hoeffdingRate (ηk1 - ηk)) := by rw [Real.exp_add]; ring
-      _ ≤ 4 * (Fintype.card (Yhat i.1 ×
+      _ ≤ 4 * (Fintype.card (Yhat i.val ×
             PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk)) : ℝ) *
             Real.exp (-(n : ℝ) * (hoeffdingRate (ηk1 - ηk) / 2)) := by
           refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
           linarith [mul_le_mul_of_nonneg_left hmarkov_gap (Nat.cast_nonneg n)]
   dsimp only [prefixStepBound]
-  calc (∑ c : Fin L → Fin n → Yhat i.1,
+  calc (∑ c : Fin L → Fin n → Yhat i.val,
           (PMF.pi (fun _ : Fin L ↦ μ) c).toReal *
             (if (fun t ↦ prefixStepEquiv e hk
                   (c (cfRelayCompressIdx hd pX1 pX pYhat W i hL δcov xi yi c) t, v t)) ∉
                 strongTypicalSet (Q.map (prefixProj e (k + 1) hk)) n ηk1 then (1 : ℝ) else 0))
-      ≤ (∑ c : Fin L → Fin n → Yhat i.1,
+      ≤ (∑ c : Fin L → Fin n → Yhat i.val,
             if ∀ r : Fin L, c r ∉ A then (PMF.pi (fun _ : Fin L ↦ μ) c).toReal else 0) +
-        (∑ c : Fin L → Fin n → Yhat i.1,
+        (∑ c : Fin L → Fin n → Yhat i.val,
             if ∃ r : Fin L, c r ∈ A then
               (PMF.pi (fun _ : Fin L ↦ μ) c).toReal *
                 g (c (firstMatchIdx hL (fun r ↦ c r ∈ A))) else 0) := by
@@ -905,16 +918,16 @@ private def prefixNotTypProb (e : Fin m ≃ relayNodes d) {n : ℕ}
     (xy : Fin n → (∀ j : Fin d, X j) × (∀ j : Fin d, Y j))
     (k : ℕ) (hk : k ≤ m) (ηk : ℝ) : ℝ := by
   classical
-  exact ∑ c : ∀ j : Fin k, Fin (L (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) → Fin n →
-        Yhat (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1,
+  exact ∑ c : ∀ j : Fin k, Fin (L (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) → Fin n →
+        Yhat (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val,
     (PMF.pi (fun j : Fin k ↦
-      PMF.pi fun _ : Fin (L (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) ↦
-        dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩))
-          (fun t ↦ (xy t).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)) c).toReal *
+      PMF.pi fun _ : Fin (L (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) ↦
+        dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩))
+          (fun t ↦ (xy t).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)) c).toReal *
     (if (fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin k ↦
-          c j (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-            (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
-            (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1) (c j)) t)) ∉
+          c j (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+            (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
+            (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val) (c j)) t)) ∉
         strongTypicalSet ((cfJointPMF hd pX1 pX pYhat W).map (prefixProj e k hk)) n ηk
       then (1 : ℝ) else 0)
 
@@ -932,7 +945,7 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
       2 * Real.log 2 * relaySensitivityConst hd pX1 pX pYhat W i * δcov ≤
         hoeffdingRate (δout / ((m : ℝ) + 1)) / 2)
     (htail : ∀ i : relayNodes d,
-      2 * (Fintype.card (Yhat i.1 × (X i.1 × Y i.1)) : ℝ) *
+      2 * (Fintype.card (Yhat i.val × (X i.val × Y i.val)) : ℝ) *
         Real.exp (-(n : ℝ) * hoeffdingRate (δcov / 2)) ≤ 1 / 2)
     (xy : Fin n → (∀ j : Fin d, X j) × (∀ j : Fin d, Y j))
     (hxy : xy ∈ strongTypicalSet
@@ -942,7 +955,7 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
         (((k : ℝ) + 1) / ((m : ℝ) + 1) * δout) ≤
       ∑ j : Fin k,
         prefixStepBound (X := X) (Y := Y) (Yhat := Yhat) e n gap (δout / ((m : ℝ) + 1))
-          ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
+          ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
   classical
   let Q := cfJointPMF hd pX1 pX pYhat W
   let η : ℕ → ℝ := fun k ↦ ((k : ℝ) + 1) / ((m : ℝ) + 1) * δout
@@ -968,9 +981,9 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
         (strongTypicalSet_mono _ n hη0 hxy)
     refine le_of_eq (Finset.sum_eq_zero fun c _ ↦ ?_)
     have hfun : (fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin 0 ↦
-          c j (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-            (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
-            (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1) (c j)) t)) =
+          c j (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+            (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
+            (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val) (c j)) t)) =
         (fun t ↦ eqv0 (xy t)) :=
       funext fun _ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ Fin.elim0 j))
     rw [hfun, ite_eq_right_iff.mpr (fun h ↦ (h hxy0).elim), mul_zero]
@@ -978,12 +991,12 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
     intro hk
     unfold prefixNotTypProb
     let αk : Fin (k + 1) → Type _ := fun j ↦
-      Fin (L (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) → Fin n →
-        Yhat (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1
+      Fin (L (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) → Fin n →
+        Yhat (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val
     let μk : ∀ j : Fin (k + 1), PMF (αk j) := fun j ↦
-      PMF.pi fun _ : Fin (L (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)) ↦
-        dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩))
-          (fun t ↦ (xy t).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
+      PMF.pi fun _ : Fin (L (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)) ↦
+        dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩))
+          (fun t ↦ (xy t).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
     rw [sum_toReal_pi_fin_snoc (α := αk) μk]
     have hη_diff : η (k + 1) - η k = δout / ((m : ℝ) + 1) := by dsimp only [η]; push_cast; ring
     have hη_pos : 0 ≤ η k := by dsimp only [η]; positivity
@@ -997,25 +1010,26 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
           (μk (Fin.last k) c1).toReal *
             (if (fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin (k + 1) ↦
                   (piFinSnocEquiv (α := αk).symm (c0, c1) j)
-                    (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-                      (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
-                      (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
+                    (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+                      (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
+                      (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
                       (piFinSnocEquiv (α := αk).symm (c0, c1) j)) t)) ∉
                 strongTypicalSet (Q.map (prefixProj e (k + 1) hk)) n (η (k + 1))
               then (1 : ℝ) else 0)) ≤
         (if (fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin k ↦
               c0 j (cfRelayCompressIdx hd pX1 pX pYhat W
-                (e ⟨j.1, lt_of_lt_of_le j.2 (le_of_lt hk)⟩) (hL _) δcov
-                (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 (le_of_lt hk)⟩).1)
-                (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 (le_of_lt hk)⟩).1) (c0 j)) t)) ∉
+                (e ⟨j.val, lt_of_lt_of_le j.isLt (le_of_lt hk)⟩) (hL _) δcov
+                (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt (le_of_lt hk)⟩).val)
+                (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt (le_of_lt hk)⟩).val)
+                    (c0 j)) t)) ∉
             strongTypicalSet (Q.map (prefixProj e k (le_of_lt hk))) n (η k)
           then (1 : ℝ) else 0) + st := fun c0 ↦ by
       let v : Fin n → PrefixState (X := X) (Y := Y) (Yhat := Yhat) e k (le_of_lt hk) :=
         fun t ↦ ((xy t).1, (xy t).2, fun j : Fin k ↦
           c0 j (cfRelayCompressIdx hd pX1 pX pYhat W
-            (e ⟨j.1, lt_of_lt_of_le j.2 (le_of_lt hk)⟩) (hL _) δcov
-            (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 (le_of_lt hk)⟩).1)
-            (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 (le_of_lt hk)⟩).1) (c0 j)) t)
+            (e ⟨j.val, lt_of_lt_of_le j.isLt (le_of_lt hk)⟩) (hL _) δcov
+            (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt (le_of_lt hk)⟩).val)
+            (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt (le_of_lt hk)⟩).val) (c0 j)) t)
       by_cases hv : v ∈ strongTypicalSet (Q.map (prefixProj e k (le_of_lt hk))) n (η k)
       · change _ ≤ (if v ∉ strongTypicalSet (Q.map (prefixProj e k (le_of_lt hk))) n (η k)
           then (1 : ℝ) else 0) + st
@@ -1023,13 +1037,13 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
         have hstep_eq : ∀ c1 : αk (Fin.last k),
             (fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin (k + 1) ↦
                 (piFinSnocEquiv (α := αk).symm (c0, c1) j)
-                  (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-                    (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
-                    (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
+                  (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+                    (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
+                    (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
                     (piFinSnocEquiv (α := αk).symm (c0, c1) j)) t)) =
             (fun t : Fin n ↦ prefixStepEquiv e hk
               (c1 (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨k, hk⟩) (hL _) δcov
-                (fun s ↦ (xy s).1 (e ⟨k, hk⟩).1) (fun s ↦ (xy s).2 (e ⟨k, hk⟩).1) c1) t,
+                (fun s ↦ (xy s).1 (e ⟨k, hk⟩).val) (fun s ↦ (xy s).2 (e ⟨k, hk⟩).val) c1) t,
                 v t)) := fun c1 ↦ funext fun t ↦ by
           refine Prod.ext rfl (Prod.ext rfl (funext fun j ↦ ?_))
           refine Fin.lastCases ?_ ?_ j
@@ -1037,7 +1051,7 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
               Equiv.coe_fn_mk, Fin.val_last, lt_irrefl, ↓reduceDIte]
           · intro j'
             simp only [piFinSnocEquiv, Equiv.coe_fn_symm_mk, Fin.lastCases_castSucc,
-              prefixStepEquiv, Equiv.coe_fn_mk, Fin.val_castSucc, j'.2, ↓reduceDIte]
+              prefixStepEquiv, Equiv.coe_fn_mk, Fin.val_castSucc, j'.isLt, ↓reduceDIte]
             rfl
         simp_rw [hstep_eq]
         have hbd := single_relay_step_bound hd pX1 pX pYhat W e hk hn (hL (e ⟨k, hk⟩))
@@ -1051,9 +1065,9 @@ private lemma prefix_atypical_prob_induction (e : Fin m ≃ relayNodes d)
         have hle1 : (∑ c1 : αk (Fin.last k), (μk (Fin.last k) c1).toReal *
             (if (fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin (k + 1) ↦
                   (piFinSnocEquiv (α := αk).symm (c0, c1) j)
-                    (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩)
-                      (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
-                      (fun s ↦ (xy s).2 (e ⟨j.1, lt_of_lt_of_le j.2 hk⟩).1)
+                    (cfRelayCompressIdx hd pX1 pX pYhat W (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩)
+                      (hL _) δcov (fun s ↦ (xy s).1 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
+                      (fun s ↦ (xy s).2 (e ⟨j.val, lt_of_lt_of_le j.isLt hk⟩).val)
                       (piFinSnocEquiv (α := αk).symm (c0, c1) j)) t)) ∉
                 strongTypicalSet (Q.map (prefixProj e (k + 1) hk)) n (η (k + 1))
               then (1 : ℝ) else 0)) ≤ 1 := by
@@ -1077,16 +1091,16 @@ private lemma singleBlockNotTypicalProb_eq_sum_xy {n : ℕ} {L : relayNodes d �
     cfSingleBlockNotTypicalProb hd pX1 pX pYhat W (n := n) hL δcov δout =
       ∑ xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i),
         (PMF.pi (fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W) xy).toReal *
-        ∑ c : ∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1,
+        ∑ c : ∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val,
           (PMF.pi (fun i : relayNodes d ↦
             PMF.pi fun _ : Fin (L i) ↦
-              dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)) c).toReal *
+              dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)) c).toReal *
           (if (fun t ↦ ((xy t).1, (xy t).2, fun i ↦
               c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-                (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)) ∉
+                (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)) ∉
               strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout then (1 : ℝ) else 0) := by
   rw [cfSingleBlockNotTypicalProb_def, cfSingleBlockOutcomePMF_def]
-  trans ∑ ω : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1),
+  trans ∑ ω : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val),
       (cfSingleBlockOutcomePMF hd pX1 pX pYhat W hL δcov ω).toReal *
       (if ω ∉ strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout then (1 : ℝ) else 0)
   · exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -1099,39 +1113,39 @@ private lemma inner_sum_eq_prefixNotTypProb_top (e : Fin m ≃ relayNodes d) {n 
     {L : relayNodes d → ℕ} (hL : ∀ i, 0 < L i) (δcov δout : ℝ)
     (xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i))
     [DecidablePred (· ∈ strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout)] :
-    (∑ c : ∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1,
+    (∑ c : ∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val,
       (PMF.pi (fun i : relayNodes d ↦
         PMF.pi fun _ : Fin (L i) ↦
-          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)) c).toReal *
+          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)) c).toReal *
       (if (fun t ↦ ((xy t).1, (xy t).2, fun i ↦
           c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-            (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)) ∉
+            (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)) ∉
           strongTypicalSet (cfJointPMF hd pX1 pX pYhat W) n δout then (1 : ℝ) else 0)) =
       prefixNotTypProb hd pX1 pX pYhat W e hL δcov xy m le_rfl δout := by
   classical
   let Q := cfJointPMF hd pX1 pX pYhat W
   rw [sum_toReal_pi_reindex e]
   unfold prefixNotTypProb
-  let eqvY : (∀ j : Fin m, Yhat (e j).1) ≃ (∀ i : relayNodes d, Yhat i.1) :=
-    (Equiv.piCongrLeft' (fun i : relayNodes d ↦ Yhat i.1) e.symm).symm
-  let eqvC : (∀ j : Fin m, Fin (L (e j)) → Fin n → Yhat (e j).1) ≃
-      (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1) :=
-    (Equiv.piCongrLeft' (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.1) e.symm).symm
+  let eqvY : (∀ j : Fin m, Yhat (e j).val) ≃ (∀ i : relayNodes d, Yhat i.val) :=
+    (Equiv.piCongrLeft' (fun i : relayNodes d ↦ Yhat i.val) e.symm).symm
+  let eqvC : (∀ j : Fin m, Fin (L (e j)) → Fin n → Yhat (e j).val) ≃
+      (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val) :=
+    (Equiv.piCongrLeft' (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.val) e.symm).symm
   have heqvY_e : ∀ z j, eqvY z (e j) = z j := fun z j ↦ by
-    have h1 := Equiv.piCongrLeft'_apply (fun i : relayNodes d ↦ Yhat i.1) e.symm (eqvY z) j
-    have h2 : Equiv.piCongrLeft' (fun i : relayNodes d ↦ Yhat i.1) e.symm (eqvY z) = z :=
-      (Equiv.piCongrLeft' (fun i : relayNodes d ↦ Yhat i.1) e.symm).apply_symm_apply z
+    have h1 := Equiv.piCongrLeft'_apply (fun i : relayNodes d ↦ Yhat i.val) e.symm (eqvY z) j
+    have h2 : Equiv.piCongrLeft' (fun i : relayNodes d ↦ Yhat i.val) e.symm (eqvY z) = z :=
+      (Equiv.piCongrLeft' (fun i : relayNodes d ↦ Yhat i.val) e.symm).apply_symm_apply z
     rw [h2] at h1; simpa using h1.symm
   have heqvC_e : ∀ c' j, eqvC c' (e j) = c' j := fun c' j ↦ by
     have h1 := Equiv.piCongrLeft'_apply
-      (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.1) e.symm (eqvC c') j
+      (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.val) e.symm (eqvC c') j
     have h2 : Equiv.piCongrLeft'
-        (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.1) e.symm (eqvC c') = c' :=
+        (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.val) e.symm (eqvC c') = c' :=
       (Equiv.piCongrLeft'
-        (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.1) e.symm).apply_symm_apply c'
+        (fun i : relayNodes d ↦ Fin (L i) → Fin n → Yhat i.val) e.symm).apply_symm_apply c'
     rw [h2] at h1; simpa using h1.symm
   let eqvFull : PrefixState (X := X) (Y := Y) (Yhat := Yhat) e m le_rfl ≃
-      (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1) :=
+      (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val) :=
     { toFun := fun s ↦ (s.1, s.2.1, eqvY s.2.2)
       invFun := prefixProj e m le_rfl
       left_inv := fun ⟨_, _, z⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ heqvY_e z j))
@@ -1149,10 +1163,10 @@ private lemma inner_sum_eq_prefixNotTypProb_top (e : Fin m ≃ relayNodes d) {n 
   congr 1
   have hfun : (fun t ↦ ((xy t).1, (xy t).2, fun i : relayNodes d ↦
       (eqvC c' i) (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-        (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (eqvC c' i)) t)) =
+        (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (eqvC c' i)) t)) =
       (fun t ↦ eqvFull ((xy t).1, (xy t).2, fun j : Fin m ↦
         c' j (cfRelayCompressIdx hd pX1 pX pYhat W (e j) (hL (e j)) δcov
-          (fun s ↦ (xy s).1 (e j).1) (fun s ↦ (xy s).2 (e j).1) (c' j)) t)) := by
+          (fun s ↦ (xy s).1 (e j).val) (fun s ↦ (xy s).2 (e j).val) (c' j)) t)) := by
     funext t
     refine Prod.ext rfl (Prod.ext rfl (funext fun i ↦ ?_))
     have hi : e (e.symm i) = i := e.apply_symm_apply i
@@ -1163,17 +1177,17 @@ private lemma inner_sum_eq_prefixNotTypProb_top (e : Fin m ≃ relayNodes d) {n 
     rw [heqvC_e c' j, heqvY_e _ j]
   have hiff : ((fun t ↦ ((xy t).1, (xy t).2, fun i : relayNodes d ↦
       (eqvC c' i) (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-        (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (eqvC c' i)) t)) ∈
+        (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (eqvC c' i)) t)) ∈
         strongTypicalSet Q n δout) ↔
       ((fun t : Fin n ↦ ((xy t).1, (xy t).2, fun j : Fin m ↦
         c' j (cfRelayCompressIdx hd pX1 pX pYhat W (e j) (hL (e j)) δcov
-          (fun s ↦ (xy s).1 (e j).1) (fun s ↦ (xy s).2 (e j).1) (c' j)) t)) ∈
+          (fun s ↦ (xy s).1 (e j).val) (fun s ↦ (xy s).2 (e j).val) (c' j)) t)) ∈
         strongTypicalSet (Q.map (prefixProj e m le_rfl)) n δout) := by
     conv_lhs =>
       rw [hfun, ← hQm, strongTypicalSet_comp_equiv (Q.map (prefixProj e m le_rfl)) n δout eqvFull]
   change (if (fun t ↦ ((xy t).1, (xy t).2, fun i : relayNodes d ↦
       (eqvC c' i) (cfRelayCompressIdx hd pX1 pX pYhat W i (hL i) δcov
-        (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (eqvC c' i)) t)) ∉
+        (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (eqvC c' i)) t)) ∉
         strongTypicalSet Q n δout then (1 : ℝ) else 0) = _
   simp only [hiff, Fin.eta]
   dsimp only [Q]
@@ -1198,8 +1212,8 @@ theorem cf_singleBlock_not_strongTypical_tendsto_zero {d : ℕ} (hd : 3 ≤ d)
     [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
     [Unique (X (destNode d hd))]
     (pX1 : PMF (X (sourceNode d hd)))
-    (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (Rhat : relayNodes d → ℝ)
     (hcov : ∀ i : relayNodes d, relayCondMI (cfJointPMF hd pX1 pX pYhat W) i < Rhat i)
@@ -1284,14 +1298,14 @@ theorem cf_singleBlock_not_strongTypical_tendsto_zero {d : ℕ} (hd : 3 ≤ d)
       tendsto_sum_finset_zero Finset.univ _ fun j _ ↦ by
         dsimp only [prefixStepBound]
         have ha := tendsto_exp_neg_half_two_rpow_zero hgap_pos
-        have hb : Tendsto (fun n : ℕ ↦ 4 * (Fintype.card (Yhat (e j).1 ×
-            PrefixState (X := X) (Y := Y) (Yhat := Yhat) e j.1 (le_of_lt j.2)) : ℝ) *
+        have hb : Tendsto (fun n : ℕ ↦ 4 * (Fintype.card (Yhat (e j).val ×
+            PrefixState (X := X) (Y := Y) (Yhat := Yhat) e j.val (le_of_lt j.isLt)) : ℝ) *
             Real.exp (-(n : ℝ) * (hoeffdingRate Δ / 2))) atTop (nhds 0) := by
           simpa only [mul_zero] using
             (tendsto_exp_neg_mul_zero (by positivity : 0 < hoeffdingRate Δ / 2)).const_mul _
         simpa only [add_zero] using ha.add hb
     simpa only [add_zero] using h1.add h2
-  let maxCard : ℝ := ∑ i : relayNodes d, (Fintype.card (Yhat i.1 × (X i.1 × Y i.1)) : ℝ)
+  let maxCard : ℝ := ∑ i : relayNodes d, (Fintype.card (Yhat i.val × (X i.val × Y i.val)) : ℝ)
   have htail_ev : ∀ᶠ n : ℕ in atTop,
       2 * maxCard * Real.exp (-(n : ℝ) * hoeffdingRate (δcov / 2)) ≤ 1 / 2 := by
     have ht : Tendsto (fun n : ℕ ↦ 2 * maxCard * Real.exp (-(n : ℝ) * hoeffdingRate (δcov / 2)))
@@ -1303,24 +1317,24 @@ theorem cf_singleBlock_not_strongTypical_tendsto_zero {d : ℕ} (hd : 3 ≤ d)
       cfSingleBlockNotTypicalProb hd pX1 pX pYhat W (n := n) (hL_pos n) δcov δout ≤ B n := by
     filter_upwards [Filter.eventually_ge_atTop 1, htail_ev] with n hn htail_all
     have htail_i : ∀ i : relayNodes d,
-        2 * (Fintype.card (Yhat i.1 × (X i.1 × Y i.1)) : ℝ) *
+        2 * (Fintype.card (Yhat i.val × (X i.val × Y i.val)) : ℝ) *
           Real.exp (-(n : ℝ) * hoeffdingRate (δcov / 2)) ≤ 1 / 2 := fun i ↦ by
-      have hcard_le : (Fintype.card (Yhat i.1 × (X i.1 × Y i.1)) : ℝ) ≤ maxCard :=
+      have hcard_le : (Fintype.card (Yhat i.val × (X i.val × Y i.val)) : ℝ) ≤ maxCard :=
         Finset.single_le_sum
-          (f := fun j : relayNodes d ↦ (Fintype.card (Yhat j.1 × (X j.1 × Y j.1)) : ℝ))
+          (f := fun j : relayNodes d ↦ (Fintype.card (Yhat j.val × (X j.val × Y j.val)) : ℝ))
           (fun _ _ ↦ Nat.cast_nonneg _) (Finset.mem_univ i)
       exact (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hcard_le (by norm_num)) (Real.exp_pos _).le).trans htail_all
     rw [singleBlockNotTypicalProb_eq_sum_xy]
     let stepSum : ℝ := ∑ j : Fin m, prefixStepBound (X := X) (Y := Y) (Yhat := Yhat) e n gap Δ j
     have hxy_inner : ∀ xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i),
-        (∑ c : ∀ i : relayNodes d, Fin (L n i) → Fin n → Yhat i.1,
+        (∑ c : ∀ i : relayNodes d, Fin (L n i) → Fin n → Yhat i.val,
           (PMF.pi (fun i : relayNodes d ↦
             PMF.pi fun _ : Fin (L n i) ↦
-              dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)) c).toReal *
+              dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)) c).toReal *
           (if (fun t ↦ ((xy t).1, (xy t).2, fun i ↦
               c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL_pos n i) δcov
-                (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)) ∉
+                (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)) ∉
               strongTypicalSet Q n δout then (1 : ℝ) else 0)) ≤
         (if xy ∉ strongTypicalSet (Q.map (fun ω ↦ (ω.1, ω.2.1))) n δ₀ then (1 : ℝ) else 0) +
           stepSum := fun xy ↦ by
@@ -1335,17 +1349,17 @@ theorem cf_singleBlock_not_strongTypical_tendsto_zero {d : ℕ} (hd : 3 ≤ d)
           htail_i xy hxy m le_rfl
         rwa [hηm] at hind
       · rw [ite_eq_left_iff.mpr (fun h ↦ (h hxy).elim)]
-        have hle1 : (∑ c : ∀ i : relayNodes d, Fin (L n i) → Fin n → Yhat i.1,
+        have hle1 : (∑ c : ∀ i : relayNodes d, Fin (L n i) → Fin n → Yhat i.val,
             (PMF.pi (fun i : relayNodes d ↦
               PMF.pi fun _ : Fin (L n i) ↦
-                dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)) c).toReal *
+                dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)) c).toReal *
             (if (fun t ↦ ((xy t).1, (xy t).2, fun i ↦
                 c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL_pos n i) δcov
-                  (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)) ∉
+                  (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)) ∉
                 strongTypicalSet Q n δout then (1 : ℝ) else 0)) ≤ 1 := by
           calc _ ≤ ∑ c, (PMF.pi (fun i : relayNodes d ↦
                 PMF.pi fun _ : Fin (L n i) ↦
-                  dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)) c).toReal
+                  dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)) c).toReal
                   * 1 := Finset.sum_le_sum fun _ _ ↦ mul_le_mul_of_nonneg_left
                     (by split_ifs <;> norm_num) ENNReal.toReal_nonneg
             _ = 1 := by simp only [mul_one]; exact PMF.sum_toReal_eq_one _
@@ -1355,13 +1369,13 @@ theorem cf_singleBlock_not_strongTypical_tendsto_zero {d : ℕ} (hd : 3 ≤ d)
     have houter :
         (∑ xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i),
           (PMF.pi (fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W) xy).toReal *
-          ∑ c : ∀ i : relayNodes d, Fin (L n i) → Fin n → Yhat i.1,
+          ∑ c : ∀ i : relayNodes d, Fin (L n i) → Fin n → Yhat i.val,
             (PMF.pi (fun i : relayNodes d ↦
               PMF.pi fun _ : Fin (L n i) ↦
-                dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.1)) c).toReal *
+                dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun t ↦ (xy t).1 i.val)) c).toReal *
             (if (fun t ↦ ((xy t).1, (xy t).2, fun i ↦
                 c i (cfRelayCompressIdx hd pX1 pX pYhat W i (hL_pos n i) δcov
-                  (fun s ↦ (xy s).1 i.1) (fun s ↦ (xy s).2 i.1) (c i)) t)) ∉
+                  (fun s ↦ (xy s).1 i.val) (fun s ↦ (xy s).2 i.val) (c i)) t)) ∉
                 strongTypicalSet Q n δout then (1 : ℝ) else 0)) ≤
         (∑ xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i),
           if xy ∉ strongTypicalSet (Q.map (fun ω ↦ (ω.1, ω.2.1))) n δ₀ then

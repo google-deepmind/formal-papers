@@ -56,6 +56,12 @@ a real normed (or Banach) space `E`:
 * `ContDiff.hasVanishingOrderAt_pow_zero`, `ContDiff.not_isFlatDerivAt_pow_zero`,
   `ContDiff.isFlatDerivAt_zero`, `ContDiff.isFlatDerivAt_expNegInvGlue`,
   `ContDiff.exists_contDiff_isFlatDerivAt_and_ne_zero`.
+
+## References
+
+* Michał Zwierzyński, *Singularities of the Wigner Caustic and the Centre Symmetry Set of
+  Frontal Curves in the Euclidean Plane*, arXiv:2609.14653 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -277,41 +283,41 @@ private lemma orderedFinpartition_eq_atomic_of_length_eq {m : ℕ} (c : OrderedF
     simp [hlen] at hlt
     omega
   have hmax : ∀ i : Fin c.length,
-      c.emb i ⟨c.partSize i - 1, Nat.sub_one_lt_of_lt (c.partSize_pos i)⟩ = ⟨i.1, by omega⟩ := by
+      c.emb i ⟨c.partSize i - 1, Nat.sub_one_lt_of_lt (c.partSize_pos i)⟩ = ⟨i.val, by omega⟩ := by
     let g : Fin c.length → Fin m :=
       fun i ↦ c.emb i ⟨c.partSize i - 1, Nat.sub_one_lt_of_lt (c.partSize_pos i)⟩
     let g' : Fin m → Fin m := fun k ↦ g (k.cast hlen.symm)
     have hstrict : StrictMono g' := fun a b hab ↦ c.parts_strictMono hab
-    have hge : ∀ (n : ℕ) (hn : n < m), n ≤ (g' ⟨n, hn⟩).1 := by
+    have hge : ∀ (n : ℕ) (hn : n < m), n ≤ (g' ⟨n, hn⟩).val := by
       intro n
       induction n with
       | zero => intro _; exact Nat.zero_le _
       | succ n ih =>
         intro hn
         have hn' : n < m := Nat.lt_of_succ_lt hn
-        have hlt : (g' ⟨n, hn'⟩).1 < (g' ⟨n + 1, hn⟩).1 :=
+        have hlt : (g' ⟨n, hn'⟩).val < (g' ⟨n + 1, hn⟩).val :=
           hstrict (Nat.lt_succ_self n)
         exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih hn') hlt)
-    have hle : ∀ (d : ℕ) (j : Fin m), m - 1 - j.1 = d → (g' j).1 ≤ j.1 := by
+    have hle : ∀ (d : ℕ) (j : Fin m), m - 1 - j.val = d → (g' j).val ≤ j.val := by
       intro d
       induction d with
       | zero =>
         intro j hd
-        have hjlt := j.2
-        have hgjlt := (g' j).2
+        have hjlt := j.isLt
+        have hgjlt := (g' j).isLt
         omega
       | succ d ih =>
         intro j hd
-        have hjlt := j.2
-        have hj1 : j.1 + 1 < m := by omega
-        let j' : Fin m := ⟨j.1 + 1, hj1⟩
-        have hstep : (g' j).1 < (g' j').1 := hstrict (Nat.lt_succ_self j.1)
-        have hih : (g' j').1 ≤ j.1 + 1 := ih j' (by dsimp [j']; omega)
+        have hjlt := j.isLt
+        have hj1 : j.val + 1 < m := by omega
+        let j' : Fin m := ⟨j.val + 1, hj1⟩
+        have hstep : (g' j).val < (g' j').val := hstrict (Nat.lt_succ_self j.val)
+        have hih : (g' j').val ≤ j.val + 1 := ih j' (by dsimp [j']; omega)
         omega
     intro i
-    have hi_lt : i.1 < m := by omega
-    let k : Fin m := ⟨i.1, hi_lt⟩
-    have hk_eq : g' k = k := Fin.ext (le_antisymm (hle (m - 1 - k.1) k rfl) (hge k.1 hi_lt))
+    have hi_lt : i.val < m := by omega
+    let k : Fin m := ⟨i.val, hi_lt⟩
+    have hk_eq : g' k = k := Fin.ext (le_antisymm (hle (m - 1 - k.val) k rfl) (hge k.val hi_lt))
     have hcast_k : k.cast hlen.symm = i := rfl
     simpa only [g', hcast_k] using hk_eq
   cases c with
@@ -464,7 +470,7 @@ private lemma hadamardQuotient_contDiffOn {f : ℝ → E} {U : Set ℝ} {x₀ : 
   have hint : ContDiffOn ℝ n
       (fun x ↦ ∫ t : I, ((1 - (t : ℝ)) ^ (m - 1)) • iteratedDeriv m f (Φ (x, t))) U :=
     TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure I)) hweight
-      continuous_subtype_val hW_open hF (fun x hx t ↦ hstar x hx t.1 t.2)
+      continuous_subtypeVal hW_open hF (fun x hx t ↦ hstar x hx t.val t.property)
   refine (hint.const_smul ((m - 1)! : ℝ)⁻¹).congr fun x _ ↦ ?_
   congr 1
   rw [TauCeti.intervalIntegral_eq_integral_unitInterval]
@@ -877,43 +883,44 @@ private lemma exists_contDiff_iteratedDeriv_eq_zero (a : ℕ → E) :
     filter_upwards [hbound 0] with n hn
     simpa [norm_iteratedFDeriv_zero] using hn x
   have hsplit : f = (fun x ↦ ∑ n ∈ T, borelTerm a n x) +
-      (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.1 x) := by
+      (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.val x) := by
     ext x
     exact ((hsumm x).sum_add_tsum_subtype_compl T).symm
   have htail_cd : ∀ (j : ℕ) (i : {n : ℕ // n ∉ T}) (x : ℝ), (j : ℕ∞) ≤ (k : ℕ∞) →
-      ‖iteratedFDeriv ℝ j (borelTerm a i.1) x‖ ≤ ((2 : ℝ)⁻¹) ^ i.1 := by
+      ‖iteratedFDeriv ℝ j (borelTerm a i.val) x‖ ≤ ((2 : ℝ)⁻¹) ^ i.val := by
     intro j i x hj
     rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]
     have hjk : j ≤ k := by exact_mod_cast hj
-    have hni : k + 1 ≤ i.1 := by
-      have hi := i.2
+    have hni : k + 1 ≤ i.val := by
+      have hi := i.property
       simp only [T, Finset.mem_range, not_lt] at hi
       exact hi
     exact norm_iteratedDeriv_borelTerm_le a (by omega) x
-  have htail_deriv : iteratedDeriv k (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.1 x) 0 =
-      ∑' n : {n : ℕ // n ∉ T}, iteratedDeriv k (borelTerm a n.1) 0 := by
+  have htail_deriv : iteratedDeriv k (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.val x) 0 =
+      ∑' n : {n : ℕ // n ∉ T}, iteratedDeriv k (borelTerm a n.val) 0 := by
     rw [iteratedDeriv_eq_equiv_comp, Function.comp_apply,
       iteratedFDeriv_tsum_apply (N := (k : ℕ∞))
-        (v := fun _ (i : {n : ℕ // n ∉ T}) ↦ ((2 : ℝ)⁻¹) ^ i.1)
-        (fun i ↦ (contDiff_borelTerm a i.1).of_le (by simp))
+        (v := fun _ (i : {n : ℕ // n ∉ T}) ↦ ((2 : ℝ)⁻¹) ^ i.val)
+        (fun i ↦ (contDiff_borelTerm a i.val).of_le (by simp))
         (fun _ _ ↦ hsum_geom.subtype _) htail_cd le_rfl 0]
     let e := (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin k) E).symm.toContinuousLinearEquiv
-    change e (∑' n : {n : ℕ // n ∉ T}, iteratedFDeriv ℝ k (borelTerm a n.1) 0) = _
+    change e (∑' n : {n : ℕ // n ∉ T}, iteratedFDeriv ℝ k (borelTerm a n.val) 0) = _
     rw [e.map_tsum]
     simp only [e, iteratedDeriv_eq_equiv_comp, Function.comp_apply]
     rfl
-  have htail_zero : iteratedDeriv k (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.1 x) 0 = 0 := by
-    have hterm0 : ∀ i : {n : ℕ // n ∉ T}, iteratedDeriv k (borelTerm a i.1) 0 = 0 := fun i ↦ by
+  have htail_zero : iteratedDeriv k (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.val x) 0 =
+    0 := by
+    have hterm0 : ∀ i : {n : ℕ // n ∉ T}, iteratedDeriv k (borelTerm a i.val) 0 = 0 := fun i ↦ by
       rw [iteratedDeriv_borelTerm_zero]
-      have hi := i.2
+      have hi := i.property
       simp only [T, Finset.mem_range, not_lt] at hi
       exact ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
     simp [htail_deriv, hterm0]
   have hfin_cd : ContDiffAt ℝ k (fun x ↦ ∑ n ∈ T, borelTerm a n x) 0 :=
     (ContDiff.sum fun n _ ↦ (contDiff_borelTerm a n).of_le (by simp)).contDiffAt
-  have htail_cont : ContDiffAt ℝ k (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.1 x) 0 :=
-    (contDiff_tsum (N := (k : ℕ∞)) (v := fun _ (i : {n : ℕ // n ∉ T}) ↦ ((2 : ℝ)⁻¹) ^ i.1)
-      (fun i ↦ (contDiff_borelTerm a i.1).of_le (by simp))
+  have htail_cont : ContDiffAt ℝ k (fun x ↦ ∑' n : {n : ℕ // n ∉ T}, borelTerm a n.val x) 0 :=
+    (contDiff_tsum (N := (k : ℕ∞)) (v := fun _ (i : {n : ℕ // n ∉ T}) ↦ ((2 : ℝ)⁻¹) ^ i.val)
+      (fun i ↦ (contDiff_borelTerm a i.val).of_le (by simp))
       (fun _ _ ↦ hsum_geom.subtype _) htail_cd).contDiffAt
   rw [hsplit, iteratedDeriv_add hfin_cd htail_cont, htail_zero, add_zero,
     iteratedDeriv_fun_sum (fun n _ ↦ (contDiff_borelTerm a n).contDiffAt.of_le (by simp)),

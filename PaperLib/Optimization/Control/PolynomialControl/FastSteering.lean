@@ -65,6 +65,9 @@ on $\mathbb{R}^n$, proved under standard Lean axioms:
   `doi:10.1007/978-3-319-02132-4`.
 - G. Conte, C. H. Moog, and A. M. Perdon, *Nonlinear Control Systems*, Springer, 1999,
   `doi:10.1007/bfb0109765`.
+* Xin Mao, Anqi Dong, Ziqin He, Yidan Mei, Shenghan Mei, et al., *Tensor-based homogeneous
+  polynomial dynamical system analysis from data*, arXiv:2503.17774 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -291,15 +294,15 @@ private noncomputable def wOp {n : ℕ} {T : ℝ} (hT : 0 ≤ T) {V : (Fin n →
     (hVc : Continuous V) {h : ℝ → Fin n → ℝ} (hh : Continuous h) (k : ℝ)
     (x : Fin n → ℝ) (s : ℝ) (w : C(Set.Icc 0 T, Fin n → ℝ)) :
     C(Set.Icc 0 T, Fin n → ℝ) where
-  toFun t := Real.exp (-2 * k * t.1) •
-    ∫ τ in (0 : ℝ)..t.1, (V (wCurve hT k x w τ) + s • h τ)
+  toFun t := Real.exp (-2 * k * t.val) •
+    ∫ τ in (0 : ℝ)..t.val, (V (wCurve hT k x w τ) + s • h τ)
   continuous_toFun := by
     have hint_cont : Continuous fun τ : ℝ ↦ V (wCurve hT k x w τ) + s • h τ :=
       (hVc.comp (continuous_wCurve hT k x w)).add (hh.const_smul s)
     have hprim : Continuous fun r : ℝ ↦
         ∫ τ in (0 : ℝ)..r, (V (wCurve hT k x w τ) + s • h τ) :=
       intervalIntegral.continuous_primitive (fun a b ↦ hint_cont.intervalIntegrable a b) 0
-    exact (Real.continuous_exp.comp (by fun_prop)).smul (hprim.comp continuous_subtype_val)
+    exact (Real.continuous_exp.comp (by fun_prop)).smul (hprim.comp continuous_subtypeVal)
 
 private lemma integral_exp_bound {k t : ℝ} (hk : 0 < k) (ht : 0 ≤ t) :
     ∫ τ in (0 : ℝ)..t, k * Real.exp (2 * k * τ) = (Real.exp (2 * k * t) - 1) / 2 := by
@@ -330,22 +333,22 @@ private lemma contractingWith_wOp {n : ℕ} {T : ℝ} (hT : 0 ≤ T)
   have hc2 : Continuous fun τ : ℝ ↦ V (wCurve hT k x w₂ τ) + s • h τ :=
     (hV.continuous.comp (continuous_wCurve hT k x w₂)).add (hh.const_smul s)
   have hsub :
-      (∫ τ in (0 : ℝ)..t.1, (V (wCurve hT k x w₁ τ) + s • h τ)) -
-        (∫ τ in (0 : ℝ)..t.1, (V (wCurve hT k x w₂ τ) + s • h τ)) =
-      ∫ τ in (0 : ℝ)..t.1, (V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ)) := by
-    rw [← intervalIntegral.integral_sub (hc1.intervalIntegrable 0 t.1)
-      (hc2.intervalIntegrable 0 t.1)]
+      (∫ τ in (0 : ℝ)..t.val, (V (wCurve hT k x w₁ τ) + s • h τ)) -
+        (∫ τ in (0 : ℝ)..t.val, (V (wCurve hT k x w₂ τ) + s • h τ)) =
+      ∫ τ in (0 : ℝ)..t.val, (V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ)) := by
+    rw [← intervalIntegral.integral_sub (hc1.intervalIntegrable 0 t.val)
+      (hc2.intervalIntegrable 0 t.val)]
     exact intervalIntegral.integral_congr fun τ _ ↦ by abel
   change dist (wOp hT hV.continuous hh k x s w₁ t)
     (wOp hT hV.continuous hh k x s w₂ t) ≤ 1 / 2 * dist w₁ w₂
   rw [dist_eq_norm]
   dsimp [wOp]
   rw [← smul_sub, hsub, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  have hpt : ∀ τ ∈ Set.Icc 0 t.1,
+  have hpt : ∀ τ ∈ Set.Icc 0 t.val,
       ‖V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ)‖ ≤
         (k * Real.exp (2 * k * τ)) * dist w₁ w₂ := by
     intro τ hτ
-    have hτT : τ ∈ Set.Icc 0 T := ⟨hτ.1, hτ.2.trans t.2.2⟩
+    have hτT : τ ∈ Set.Icc 0 T := ⟨hτ.1, hτ.2.trans t.property.2⟩
     calc
       ‖V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ)‖
         = dist (V (wCurve hT k x w₁ τ)) (V (wCurve hT k x w₂ τ)) := (dist_eq_norm _ _).symm
@@ -359,28 +362,29 @@ private lemma contractingWith_wOp {n : ℕ} {T : ℝ} (hT : 0 ≤ T)
           gcongr
           exact ContinuousMap.dist_apply_le_dist (f := w₁) (g := w₂) ⟨τ, hτT⟩
   have hint_bound :
-      ‖∫ τ in (0 : ℝ)..t.1, (V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ))‖ ≤
-        ∫ τ in (0 : ℝ)..t.1, (k * Real.exp (2 * k * τ)) * dist w₁ w₂ :=
-    intervalIntegral.norm_integral_le_of_norm_le t.2.1
+      ‖∫ τ in (0 : ℝ)..t.val, (V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ))‖ ≤
+        ∫ τ in (0 : ℝ)..t.val, (k * Real.exp (2 * k * τ)) * dist w₁ w₂ :=
+    intervalIntegral.norm_integral_le_of_norm_le t.property.1
       (Filter.Eventually.of_forall fun τ hτ ↦ hpt τ ⟨hτ.1.le, hτ.2⟩)
       ((by fun_prop : Continuous fun τ : ℝ ↦
-        (k * Real.exp (2 * k * τ)) * dist w₁ w₂).intervalIntegrable 0 t.1)
+        (k * Real.exp (2 * k * τ)) * dist w₁ w₂).intervalIntegrable 0 t.val)
   calc
-    Real.exp (-2 * k * t.1) *
-        ‖∫ τ in (0 : ℝ)..t.1, (V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ))‖
-      ≤ Real.exp (-2 * k * t.1) *
-          ∫ τ in (0 : ℝ)..t.1, (k * Real.exp (2 * k * τ)) * dist w₁ w₂ := by gcongr
-    _ = Real.exp (-2 * k * t.1) * (((Real.exp (2 * k * t.1) - 1) / 2) * dist w₁ w₂) := by
-        rw [intervalIntegral.integral_mul_const, integral_exp_bound hk t.2.1]
-    _ ≤ Real.exp (-2 * k * t.1) * ((Real.exp (2 * k * t.1) / 2) * dist w₁ w₂) := by
+    Real.exp (-2 * k * t.val) *
+        ‖∫ τ in (0 : ℝ)..t.val, (V (wCurve hT k x w₁ τ) - V (wCurve hT k x w₂ τ))‖
+      ≤ Real.exp (-2 * k * t.val) *
+          ∫ τ in (0 : ℝ)..t.val, (k * Real.exp (2 * k * τ)) * dist w₁ w₂ := by gcongr
+    _ = Real.exp (-2 * k * t.val) * (((Real.exp (2 * k * t.val) - 1) / 2) * dist w₁ w₂) := by
+        rw [intervalIntegral.integral_mul_const, integral_exp_bound hk t.property.1]
+    _ ≤ Real.exp (-2 * k * t.val) * ((Real.exp (2 * k * t.val) / 2) * dist w₁ w₂) := by
         have := dist_nonneg (x := w₁) (y := w₂)
         gcongr; linarith
     _ = 1 / 2 * dist w₁ w₂ := by
-        have hexp : Real.exp (-2 * k * t.1) * Real.exp (2 * k * t.1) = 1 := by
+        have hexp : Real.exp (-2 * k * t.val) * Real.exp (2 * k * t.val) = 1 := by
           rw [← Real.exp_add]; ring_nf; exact Real.exp_zero
         calc
-          Real.exp (-2 * k * t.1) * (Real.exp (2 * k * t.1) / 2 * dist w₁ w₂)
-            = (Real.exp (-2 * k * t.1) * Real.exp (2 * k * t.1)) * (1 / 2 * dist w₁ w₂) := by ring
+          Real.exp (-2 * k * t.val) * (Real.exp (2 * k * t.val) / 2 * dist w₁ w₂)
+            = (Real.exp (-2 * k * t.val) * Real.exp (2 * k * t.val)) * (1 / 2 * dist w₁ w₂) := by
+                ring
           _ = 1 / 2 * dist w₁ w₂ := by rw [hexp, one_mul]
 
 /-- Global primitive solution of $\dot{z}(t) = V(z(t)) + s \cdot h(t)$ with $z(0) = x$ on $[0, T]$
@@ -483,20 +487,20 @@ private lemma continuous_forcedGlobalSol_end {n : ℕ} {T : ℝ} (hT : 0 ≤ T)
       rw [dist_eq_norm]
       dsimp [wOp]
       rw [← smul_sub,
-        ← intervalIntegral.integral_sub (hc1.intervalIntegrable 0 t.1)
-          (hc2.intervalIntegrable 0 t.1),
+        ← intervalIntegral.integral_sub (hc1.intervalIntegrable 0 t.val)
+          (hc2.intervalIntegrable 0 t.val),
         norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-      have hexp_le : Real.exp (-2 * k * t.1) ≤ 1 := by
+      have hexp_le : Real.exp (-2 * k * t.val) ≤ 1 := by
         apply Real.exp_le_one_iff.mpr
         have hk0 : 0 ≤ k := by dsimp [k]; positivity
-        nlinarith [t.2.1]
+        nlinarith [t.property.1]
       have hint_le :
-          ‖∫ τ in (0 : ℝ)..t.1, ((V (wCurve hT k p.1 w τ) + p.2 • h τ) -
+          ‖∫ τ in (0 : ℝ)..t.val, ((V (wCurve hT k p.1 w τ) + p.2 • h τ) -
               (V (wCurve hT k p₀.1 w τ) + p₀.2 • h τ))‖ ≤
-            ((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) * |t.1 - 0| := by
+            ((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) * |t.val - 0| := by
         refine intervalIntegral.norm_integral_le_of_norm_le_const fun τ hτ ↦ ?_
         have hτT : τ ∈ Set.Icc 0 T :=
-          Set.uIoc_subset_uIcc hτ |> Set.uIcc_subset_Icc ⟨le_rfl, hT⟩ t.2
+          Set.uIoc_subset_uIcc hτ |> Set.uIcc_subset_Icc ⟨le_rfl, hT⟩ t.property
         have hsplit : (V (wCurve hT k p.1 w τ) + p.2 • h τ) -
             (V (wCurve hT k p₀.1 w τ) + p₀.2 • h τ) =
             (V (wCurve hT k p.1 w τ) - V (wCurve hT k p₀.1 w τ)) +
@@ -513,15 +517,15 @@ private lemma continuous_forcedGlobalSol_end {n : ℕ} {T : ℝ} (hT : 0 ≤ T)
         · rw [norm_smul, Real.norm_eq_abs, ← Real.dist_eq, mul_comm]
           exact mul_le_mul_of_nonneg_right (hMh τ hτT) dist_nonneg
       calc
-        Real.exp (-2 * k * t.1) *
-            ‖∫ τ in (0 : ℝ)..t.1, ((V (wCurve hT k p.1 w τ) + p.2 • h τ) -
+        Real.exp (-2 * k * t.val) *
+            ‖∫ τ in (0 : ℝ)..t.val, ((V (wCurve hT k p.1 w τ) + p.2 • h τ) -
               (V (wCurve hT k p₀.1 w τ) + p₀.2 • h τ))‖
-          ≤ 1 * (((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) * |t.1 - 0|) :=
+          ≤ 1 * (((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) * |t.val - 0|) :=
             mul_le_mul hexp_le hint_le (norm_nonneg _) zero_le_one
-        _ = ((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) * t.1 := by
-            rw [one_mul, sub_zero, abs_of_nonneg t.2.1]
+        _ = ((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) * t.val := by
+            rw [one_mul, sub_zero, abs_of_nonneg t.property.1]
         _ ≤ T * ((K : ℝ) * dist p.1 p₀.1 + Mh * dist p.2 p₀.2) := by
-            rw [mul_comm T]; gcongr; exact t.2.2
+            rw [mul_comm T]; gcongr; exact t.property.2
     have hfp_lip := (contractingWith_wOp hT hV hh p.1 p.2).fixedPoint_lipschitz_in_map
       (contractingWith_wOp hT hV hh p₀.1 p₀.2) hdist_op
     have hd1 : dist p.1 p₀.1 ≤ dist p p₀ := by rw [Prod.dist_eq]; exact le_max_left _ _

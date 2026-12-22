@@ -43,6 +43,11 @@ specializations and sharpness witnesses.
   `NumericalAnalysis.richardsonTableau_romberg_elim`,
   `NumericalAnalysis.romberg_quartic_trapezoidal_witness`,
   `NumericalAnalysis.romberg_prod_remainder_witness`, `NumericalAnalysis.romberg_rk4_mismatch_ne`.
+
+## References
+
+* Riccardo Fazio, *A Non-Iterative Transformation Method for an Extended Blasius Problem*,
+  arXiv:2003.06264 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

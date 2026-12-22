@@ -71,6 +71,11 @@ and universal and pointwise Hasse–Schmidt jet homomorphisms valued in `MvPower
   `MvPolynomial.hasseJetAtHom_zero_X_sq_zmod_two_ne_zero`,
   `MvPolynomial.orderAt_zero_X_sq_zmod_two`: characteristic-`2` witnesses separating Hasse–Taylor
   jets from ordinary iterated partial derivatives.
+
+## References
+
+* Manik Dhar, Zeev Dvir, *Proof of the Kakeya set conjecture over rings of integers modulo
+  square-free $N$*, arXiv:2011.11225 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,7 +147,7 @@ theorem vars_hasseDeriv_subset (d : σ →₀ ℕ) (P : MvPolynomial σ R) :
   obtain ⟨m, hm, hmi⟩ := hi
   rw [mem_support_iff, hasseDeriv_coeff] at hm
   refine ⟨m + d, mem_support_iff.mpr (right_ne_zero_of_mul hm), ?_⟩
-  rw [Finsupp.mem_support_iff, Finsupp.add_apply]
+  rw [Finsupp.mem_support_iff, add_apply]
   have := Finsupp.mem_support_iff.mp hmi
   omega
 

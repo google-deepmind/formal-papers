@@ -67,6 +67,11 @@ characters induced from a normal subgroup `N ⊴ G`.
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, AMS Chelsea (1976), Theorems 6.2 & 6.11 and
   Problem 5.3.
+
+## References
+
+* Namrata Arvind, Saikat Panja, *Character covering number of $\mathrm{PSL}_2 (q)$*,
+  arXiv:2402.10467 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +500,7 @@ theorem character_indFDRep_ofLinearCharacter_apply_mem {k : Type u} {G : Type v}
   rw [character_indFDRep_sum_quotient]
   rw [Subsingleton.elim (Fintype.ofFinite (G ⧸ N)) ‹Fintype (G ⧸ N)›]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
-  have hmem : t.out⁻¹ * (n : G) * t.out ∈ N := ‹N.Normal›.conj_mem' (n : G) n.2 t.out
+  have hmem : t.out⁻¹ * (n : G) * t.out ∈ N := ‹N.Normal›.conj_mem' (n : G) n.property t.out
   split_ifs
   rw [FDRep.char_ofLinearCharacter]
   exact congrArg (fun x : N ↦ (lam x : k)) (Subtype.ext (by simp [mul_assoc]))

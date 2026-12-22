@@ -55,6 +55,12 @@ induced time-dependent vector fields with uniform Lipschitz and closed-ball boun
   `Optimization.piecewiseConstantControls_witness_fin_two`: piecewise-constant neural ODE control
   schedules, uniform spatial Lipschitz and closed-ball growth bounds on $[0, T]$, and a concrete
   $\mathbb{R}^2$ witness.
+
+## References
+
+* Karthik Elamvazhuthi, Bahman Gharesifard, Andrea Bertozzi, Stanley Osher, *Neural ODE Control
+  for Trajectory Approximation of Continuity Equation*, arXiv:2205.09241 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -298,8 +304,8 @@ increasing partition `0 = t 0 < t 1 < ⋯ < t M = T`, and values `c : Fin M → 
   ∃ (M : ℕ) (t : Fin (M + 1) → ℝ) (c : Fin M → α),
     0 < M ∧ t 0 = 0 ∧ t (Fin.last M) = T ∧ StrictMono t ∧
       ∀ (k : Fin M) (s : ℝ),
-        (k.1 + 1 < M → s ∈ Ico (t k.castSucc) (t k.succ) → u s = c k) ∧
-        (k.1 + 1 = M → s ∈ Icc (t k.castSucc) (t k.succ) → u s = c k)
+        (k.val + 1 < M → s ∈ Ico (t k.castSucc) (t k.succ) → u s = c k) ∧
+        (k.val + 1 = M → s ∈ Icc (t k.castSucc) (t k.succ) → u s = c k)
 
 /-- Definitional characterization of `IsPiecewiseConstantOn`. -/
 theorem isPiecewiseConstantOn_def {α : Type*} (u : ℝ → α) (T : ℝ) :
@@ -307,8 +313,8 @@ theorem isPiecewiseConstantOn_def {α : Type*} (u : ℝ → α) (T : ℝ) :
       ∃ (M : ℕ) (t : Fin (M + 1) → ℝ) (c : Fin M → α),
         0 < M ∧ t 0 = 0 ∧ t (Fin.last M) = T ∧ StrictMono t ∧
           ∀ (k : Fin M) (s : ℝ),
-            (k.1 + 1 < M → s ∈ Ico (t k.castSucc) (t k.succ) → u s = c k) ∧
-            (k.1 + 1 = M → s ∈ Icc (t k.castSucc) (t k.succ) → u s = c k) :=
+            (k.val + 1 < M → s ∈ Ico (t k.castSucc) (t k.succ) → u s = c k) ∧
+            (k.val + 1 = M → s ∈ Icc (t k.castSucc) (t k.succ) → u s = c k) :=
   Iff.rfl
 
 /-- Unfolding equivalence for `IsPiecewiseConstantOn`. -/
@@ -317,8 +323,8 @@ theorem isPiecewiseConstantOn_def {α : Type*} (u : ℝ → α) (T : ℝ) :
       ∃ (M : ℕ) (t : Fin (M + 1) → ℝ) (c : Fin M → α),
         0 < M ∧ t 0 = 0 ∧ t (Fin.last M) = T ∧ StrictMono t ∧
           ∀ (k : Fin M) (s : ℝ),
-            (k.1 + 1 < M → s ∈ Ico (t k.castSucc) (t k.succ) → u s = c k) ∧
-            (k.1 + 1 = M → s ∈ Icc (t k.castSucc) (t k.succ) → u s = c k) :=
+            (k.val + 1 < M → s ∈ Ico (t k.castSucc) (t k.succ) → u s = c k) ∧
+            (k.val + 1 = M → s ∈ Icc (t k.castSucc) (t k.succ) → u s = c k) :=
   Iff.rfl
 
 /-- Any function satisfying `IsPiecewiseConstantOn u T` has strictly positive horizon `0 < T`. -/
@@ -364,15 +370,15 @@ theorem IsPiecewiseConstantOn.exists_norm_le {α : Type*} [NormedAddCommGroup α
   let k := S.max' ⟨⟨0, hM⟩, h0_mem⟩
   have hk_le : t k.castSucc ≤ s := (Finset.mem_filter.1 (Finset.max'_mem S _)).2
   have huk : u s = c k := by
-    by_cases hk1 : k.1 + 1 < M
+    by_cases hk1 : k.val + 1 < M
     · refine (hp k s).1 hk1 ⟨hk_le, ?_⟩
       by_contra hnot
       push Not at hnot
-      have hk1_mem : (⟨k.1 + 1, hk1⟩ : Fin M) ∈ S := by
+      have hk1_mem : (⟨k.val + 1, hk1⟩ : Fin M) ∈ S := by
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
         exact hnot
-      exact Nat.not_succ_le_self k.1 (Fin.le_iff_val_le_val.1 (Finset.le_max' S _ hk1_mem))
-    · have hk_eq : k.1 + 1 = M := by omega
+      exact Nat.not_succ_le_self k.val (Fin.le_iff_val_le_val.1 (Finset.le_max' S _ hk1_mem))
+    · have hk_eq : k.val + 1 = M := by omega
       have hlast : k.succ = Fin.last M := by ext; simp; omega
       exact (hp k s).2 hk_eq ⟨hk_le, hlast ▸ htT ▸ hs.2⟩
   rw [huk]
@@ -385,11 +391,11 @@ theorem not_isPiecewiseConstantOn_id (T : ℝ) : ¬ IsPiecewiseConstantOn (fun t
   let k₀ : Fin M := ⟨0, hM⟩
   have hlt : t k₀.castSucc < t k₀.succ := hmono (Fin.mk_lt_mk.2 (Nat.lt_succ_self 0))
   let s₂ : ℝ := (t k₀.castSucc + t k₀.succ) / 2
-  by_cases hk1 : k₀.1 + 1 < M
+  by_cases hk1 : k₀.val + 1 < M
   · have h1 := (hp k₀ (t k₀.castSucc)).1 hk1 ⟨le_rfl, hlt⟩
     have h2 := (hp k₀ s₂).1 hk1 ⟨by dsimp [s₂]; linarith, by dsimp [s₂]; linarith⟩
     dsimp [s₂] at h1 h2; linarith
-  · have hk_eq : k₀.1 + 1 = M := by omega
+  · have hk_eq : k₀.val + 1 = M := by omega
     have h1 := (hp k₀ (t k₀.castSucc)).2 hk_eq ⟨le_rfl, hlt.le⟩
     have h2 := (hp k₀ s₂).2 hk_eq ⟨by dsimp [s₂]; linarith, by dsimp [s₂]; linarith⟩
     dsimp [s₂] at h1 h2; linarith

@@ -28,6 +28,11 @@ agreement with `translateSentence` (`translateSentenceCode_toInterp`,
   of `translateSentenceCode` with respect to `PiecewiseInterpretation.translateSentence`.
 - `FirstOrder.Language.computable_encodeSentence_translateSentence`: computability of sentence
   translation on Gödel codes for any fixed `PiecewiseInterpretation` over finite signatures.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -430,8 +435,9 @@ private lemma tupleFormulaExCode_encode {L L' : Language.{0, 0}} [ComputableLang
         θc =
       encodeBoundedFormula ((r.toInterp hr).tupleFormulaEx (Sum.elim Empty.elim pk) ts θ) := by
   rw [tupleFormulaExCode, List.length_ofFn, PiecewiseInterpretation.tupleFormulaEx_def,
-    ← listSupCode_encode, ← RawPiecewiseInterp.toInterp_numPieces r hr, allTupleLists_eq,
-    List.map_map, List.map_map]
+    ← listSupCode_encode, ← RawPiecewiseInterp.toInterp_numPieces r hr]
+  dsimp only
+  rw [allTupleLists_eq, List.map_map, List.map_map]
   refine congrArg listSupCode ?_
   refine List.map_congr_left fun ps _ ↦ ?_
   simp only [Function.comp_apply]

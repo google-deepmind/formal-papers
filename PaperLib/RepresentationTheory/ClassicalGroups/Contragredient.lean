@@ -7,7 +7,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rational
 
 import TauCeti.RepresentationTheory.ClassicalGroups.ExtremeShape
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.CentralCharacter
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Classification
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Dimension
@@ -36,8 +36,7 @@ decomposition $\mathbb{C}^n \otimes_{\mathbb{C}} (\mathbb{C}^n)^* \cong \mathbb{
   Weyl numerator and Weyl dimension under contragredient duality.
 * `TauCeti.exists_dominantWeight_dual_eq_self` and `TauCeti.exists_dominantWeight_dual_ne_self`:
   rank-`2` self-contragredient and non-self-contragredient witnesses.
-* `TauCeti.IsRationalRep.dual` and `TauCeti.IsRationalRep.prod`: closure of `TauCeti.IsRationalRep`
-  under `Representation.dual` and `Representation.prod`.
+* `TauCeti.IsRationalRep.prod`: closure of `TauCeti.IsRationalRep` under `Representation.prod`.
 * `TauCeti.char_dual_diagGL`, `TauCeti.weightSpaceDualEquiv`, `TauCeti.finrank_weightSpace_dual`,
   and `TauCeti.isInternal_weightSpace_dual`: torus character inversion and weight-space duality.
 * `TauCeti.nonempty_equiv_dual_rationalWeylRep`: `(rationalWeylRep ℂ n l).dual` is equivalent to
@@ -68,7 +67,7 @@ variable {n : ℕ}
 /-- Explicit coordinate formula for `TauCeti.DominantWeight.dual`. -/
 theorem dual_def (l : DominantWeight n) :
     l.dual =
-      ⟨fun i ↦ -l.1 i.rev, fun _ _ hij ↦ Int.neg_le_neg (l.antitone (Fin.rev_anti hij))⟩ := by
+      ⟨fun i ↦ -l.val i.rev, fun _ _ hij ↦ Int.neg_le_neg (l.antitone (Fin.rev_anti hij))⟩ := by
   ext i; exact dual_apply l i
 
 /-- Contragredient duality as an explicit self-equivalence on `TauCeti.DominantWeight n`. -/
@@ -144,7 +143,7 @@ theorem dual_involutive : Function.Involutive (dual (n := n)) := dual_dual
 /-- The $i$-th entry of the top row of $P^\vee$ equals $-\mathrm{top}(P)_{n - 1 - i}$. -/
 theorem topRow_dual (P : GTPattern n) (i : Fin n) :
     P.dual.topRow i = -P.topRow i.rev := by
-  rw [topRow_apply, topRow_apply, dual_apply_of_lt_of_le P i.2 le_rfl, Fin.val_rev,
+  rw [topRow_apply, topRow_apply, dual_apply_of_lt_of_le P i.isLt le_rfl, Fin.val_rev,
     show n - 1 - (i : ℕ) = n - ((i : ℕ) + 1) by omega]
 
 /-- The top dominant weight of $P^\vee$ is the contragredient of the top dominant weight of $P$. -/
@@ -157,21 +156,21 @@ $n$ with top weight $\lambda$ and those with top weight $\lambda^\vee$. -/
 @[expose]
 def dualTopWeightEquiv (l : DominantWeight n) :
     {P : GTPattern n // P.topWeight = l} ≃ {P : GTPattern n // P.topWeight = l.dual} where
-  toFun P := ⟨P.1.dual, by rw [topWeight_dual, P.2]⟩
-  invFun P := ⟨P.1.dual, by rw [topWeight_dual, P.2, DominantWeight.dual_dual]⟩
-  left_inv P := Subtype.ext (dual_dual P.1)
-  right_inv P := Subtype.ext (dual_dual P.1)
+  toFun P := ⟨P.val.dual, by rw [topWeight_dual, P.property]⟩
+  invFun P := ⟨P.val.dual, by rw [topWeight_dual, P.property, DominantWeight.dual_dual]⟩
+  left_inv P := Subtype.ext (dual_dual P.val)
+  right_inv P := Subtype.ext (dual_dual P.val)
 
 /-- The underlying pattern of `dualTopWeightEquiv l P` is `P.1.dual`. -/
 @[simp]
 theorem dualTopWeightEquiv_apply_coe (l : DominantWeight n)
-    (P : {P : GTPattern n // P.topWeight = l}) : (dualTopWeightEquiv l P).1 = P.1.dual := rfl
+    (P : {P : GTPattern n // P.topWeight = l}) : (dualTopWeightEquiv l P).val = P.val.dual := rfl
 
 /-- The underlying pattern of `(dualTopWeightEquiv l).symm P` is `P.1.dual`. -/
 @[simp]
 theorem dualTopWeightEquiv_symm_apply_coe (l : DominantWeight n)
     (P : {P : GTPattern n // P.topWeight = l.dual}) :
-    ((dualTopWeightEquiv l).symm P).1 = P.1.dual := rfl
+    ((dualTopWeightEquiv l).symm P).val = P.val.dual := rfl
 
 end GTPattern
 
@@ -198,8 +197,8 @@ theorem weylDimensionNumerator_dual (l : DominantWeight n) :
   · intro x _; ext <;> simp
   · intro x _; ext <;> simp
   · intro ⟨i, j⟩ hx
-    have : (i : ℕ) < n := i.2
-    have : (j : ℕ) < n := j.2
+    have : (i : ℕ) < n := i.isLt
+    have : (j : ℕ) < n := j.isLt
     simp only [DominantWeight.dual_apply, Fin.val_rev]
     omega
 
@@ -224,7 +223,7 @@ theorem exists_dominantWeight_dual_eq_self : ∃ l : DominantWeight 2, l.dual = 
 ($\lambda^\vee = (0, -2) \ne \lambda$). -/
 theorem exists_dominantWeight_dual_ne_self : ∃ l : DominantWeight 2, l.dual ≠ l := by
   refine ⟨⟨![2, 0], Fin.antitone_iff_succ_le.mpr (by decide)⟩, fun h ↦ ?_⟩
-  have h0 := congrArg (fun x : DominantWeight 2 ↦ x.1 0) h
+  have h0 := congrArg (fun x : DominantWeight 2 ↦ x.val 0) h
   simp at h0
 
 end WeylDimension
@@ -234,50 +233,6 @@ end WeylDimension
 section RationalDual
 
 open MvPolynomial _root_.TauCeti.Matrix.GeneralLinearGroup
-
-private theorem comp_inv_mem_rationalFunctions {n : ℕ} {f : GL (Fin n) ℂ → ℂ}
-    (hf : f ∈ rationalFunctions ℂ n) :
-    (fun g : GL (Fin n) ℂ ↦ f g⁻¹) ∈ rationalFunctions ℂ n := by
-  obtain ⟨P, m, hP⟩ := mem_rationalFunctions_iff_inv.mp hf
-  have hdet : (fun g : GL (Fin n) ℂ ↦
-      (((g⁻¹ : GL (Fin n) ℂ) : _root_.Matrix (Fin n) (Fin n) ℂ).det ^ m)⁻¹) ∈
-      rationalFunctions ℂ n := by
-    convert det_zpow_mem_rationalFunctions (k := ℂ) (n := n) (m : ℤ) using 1; funext g
-    rw [← _root_.Matrix.GeneralLinearGroup.val_det_apply, map_inv, Units.val_inv_eq_inv_val,
-      inv_pow, inv_inv, zpow_natCast, Units.val_pow_eq_pow_val,
-      _root_.Matrix.GeneralLinearGroup.val_det_apply]
-  let φ : MvPolynomial (Fin n × Fin n) ℂ →ₐ[ℂ] rationalFunctions ℂ n :=
-    MvPolynomial.aeval fun p : Fin n × Fin n ↦
-      ⟨fun g : GL (Fin n) ℂ ↦ ((g⁻¹ : GL (Fin n) ℂ) : _root_.Matrix (Fin n) (Fin n) ℂ) p.1 p.2,
-        entry_inv_mem_rationalFunctions p.1 p.2⟩
-  have hpoly : (fun g : GL (Fin n) ℂ ↦ MvPolynomial.eval
-      (fun p ↦ ((g⁻¹ : GL (Fin n) ℂ) : _root_.Matrix (Fin n) (Fin n) ℂ) p.1 p.2) P) = (φ P).1 := by
-    funext g
-    have hcomp := MvPolynomial.comp_aeval_apply
-      (fun p : Fin n × Fin n ↦
-        (⟨fun h : GL (Fin n) ℂ ↦ ((h⁻¹ : GL (Fin n) ℂ) : _root_.Matrix (Fin n) (Fin n) ℂ) p.1 p.2,
-          entry_inv_mem_rationalFunctions p.1 p.2⟩ : rationalFunctions ℂ n))
-      ((Pi.evalAlgHom ℂ (fun _ : GL (Fin n) ℂ ↦ ℂ) g).comp (Subalgebra.val _)) P
-    simpa [φ, MvPolynomial.aeval_eq_eval] using hcomp.symm
-  have hfull : (fun g : GL (Fin n) ℂ ↦ f g⁻¹) =
-      (fun g : GL (Fin n) ℂ ↦
-        (((g⁻¹ : GL (Fin n) ℂ) : _root_.Matrix (Fin n) (Fin n) ℂ).det ^ m)⁻¹) * (φ P).1 := by
-    funext g; rw [Pi.mul_apply, ← hpoly, ← hP g⁻¹]
-  rw [hfull]; exact mul_mem hdet (φ P).2
-
-/-- If $\rho : \mathrm{GL}_n(\mathbb{C}) \to \mathrm{Aut}_{\mathbb{C}}(W)$ is a rational
-representation, then its contragredient representation $\rho^*$ on $W^*$ is also rational. -/
-theorem IsRationalRep.dual {n : ℕ} {W : Type*} [AddCommGroup W] [Module ℂ W]
-    {ρ : Representation ℂ (GL (Fin n) ℂ) W} (hρ : IsRationalRep ρ) :
-    IsRationalRep ρ.dual := by
-  have := hρ.finite
-  refine isRationalRep_iff_forall_dual_apply_mem_rationalFunctions.mpr fun F φ ↦ ?_
-  let w : W := (Module.evalEquiv ℂ W).symm F
-  have hw : ∀ ψ : Module.Dual ℂ W, F ψ = ψ w := fun ψ ↦
-    (LinearMap.congr_fun (LinearEquiv.apply_symm_apply (Module.evalEquiv ℂ W) F) ψ).symm
-  have heq : (fun g : GL (Fin n) ℂ ↦ F (ρ.dual g φ)) = fun g : GL (Fin n) ℂ ↦ φ (ρ g⁻¹ w) :=
-    funext fun g ↦ hw (ρ.dual g φ)
-  rw [heq]; exact comp_inv_mem_rationalFunctions (hρ.dual_apply_mem_rationalFunctions φ w)
 
 /-- The direct product of rational representations of $\mathrm{GL}_n(\mathbb{C})$ is rational. -/
 theorem IsRationalRep.prod {n : ℕ} {V W : Type*} [AddCommGroup V] [Module ℂ V]
@@ -310,7 +265,8 @@ variable {ρ : Representation K (GL (Fin n) K) W}
 /-- On the diagonal torus, the character of the contragredient representation $\rho^*$ inverts
 torus coordinates: $\chi_{\rho^*}(\mathrm{diag}(t)) = \chi_\rho(\mathrm{diag}(t^{-1}))$. -/
 theorem char_dual_diagGL [FiniteDimensional K W] (t : Fin n → Kˣ) :
-    ρ.dual.character (diagGL t) = ρ.character (diagGL t⁻¹) := by
+    ρ.dual.character (GeneralLinearGroup.diagonal t) =
+      ρ.character (GeneralLinearGroup.diagonal t⁻¹) := by
   rw [Representation.char_dual, map_inv]
 
 private theorem weightChar_inv {R : Type*} [CommRing R] (μ : Fin n → ℤ) (t : Fin n → Rˣ) :
@@ -348,14 +304,14 @@ noncomputable def weightSpaceDualEquiv
   have hproj_ne : ∀ {μ : Fin n → ℤ}, μ ≠ -ν → ∀ w ∈ weightSpace ρ μ, proj w = 0 := fun hμ _ hw ↦
     hint.ofBijective_coeLinearMap_of_mem_ne hμ hw
   refine LinearEquiv.ofLinearMap
-    { toFun := fun φ ↦ φ.1.comp (weightSpace ρ (-ν)).subtype
+    { toFun := fun φ ↦ φ.val.comp (weightSpace ρ (-ν)).subtype
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     { toFun := fun ψ ↦ ⟨ψ.comp proj, (mem_weightSpace_iff ρ.dual ν _).mpr fun t ↦ ?_⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl } ?_ ?_
   · have hker : ⨆ μ : Fin n → ℤ, weightSpace ρ μ ≤
-        LinearMap.ker (ρ.dual (diagGL t) (ψ.comp proj) -
+        LinearMap.ker (ρ.dual (GeneralLinearGroup.diagonal t) (ψ.comp proj) -
           ((weightChar K ν t : Kˣ) : K) • (ψ.comp proj)) :=
       iSup_le fun μ w hw ↦ LinearMap.mem_ker.mpr <| by
         simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
@@ -365,16 +321,16 @@ noncomputable def weightSpaceDualEquiv
         · subst hμ; rw [hproj_same w hw, neg_neg, sub_self]
         · rw [hproj_ne hμ w hw, map_zero, mul_zero, mul_zero, sub_zero]
     rwa [hint.submodule_iSup_eq_top, top_le_iff, LinearMap.ker_eq_top, sub_eq_zero] at hker
-  · ext ψ w; exact congrArg ψ (hproj_same w.1 w.2)
+  · ext ψ w; exact congrArg ψ (hproj_same w.val w.property)
   · apply LinearMap.ext; intro φ; apply Subtype.ext
     have hker : ⨆ μ : Fin n → ℤ, weightSpace ρ μ ≤
-        LinearMap.ker ((φ.1.comp (weightSpace ρ (-ν)).subtype).comp proj - φ.1) :=
+        LinearMap.ker ((φ.val.comp (weightSpace ρ (-ν)).subtype).comp proj - φ.val) :=
       iSup_le fun μ w hw ↦ LinearMap.mem_ker.mpr <| by
         simp only [LinearMap.sub_apply, LinearMap.comp_apply]
         by_cases hμ : μ = -ν
         · subst hμ; rw [hproj_same w hw, Submodule.coe_subtype, sub_self]
         · rw [hproj_ne hμ w hw, map_zero, map_zero,
-            apply_eq_zero_of_mem_weightSpace_dual_of_ne hchar hμ φ.2 hw, sub_zero]
+            apply_eq_zero_of_mem_weightSpace_dual_of_ne hchar hμ φ.property hw, sub_zero]
     rwa [hint.submodule_iSup_eq_top, top_le_iff, LinearMap.ker_eq_top, sub_eq_zero] at hker
 
 /-- Evaluation of `TauCeti.weightSpaceDualEquiv` restricts a functional $\varphi \in W_\nu(\rho^*)$
@@ -383,7 +339,7 @@ to vectors $w \in W_{-\nu}(\rho)$. -/
 theorem weightSpaceDualEquiv_apply (hchar : Function.Injective (weightChar K (κ := Fin n)))
     (hint : DirectSum.IsInternal (weightSpace ρ)) (ν : Fin n → ℤ)
     (φ : weightSpace ρ.dual ν) (w : weightSpace ρ (-ν)) :
-    (weightSpaceDualEquiv hchar hint ν φ) w = φ.1 w.1 := by simp [weightSpaceDualEquiv]
+    (weightSpaceDualEquiv hchar hint ν φ) w = φ.val w.val := by simp [weightSpaceDualEquiv]
 
 /-- Weight multiplicities of $\rho^*$ negate weights:
 $\dim_K W_\nu(\rho^*) = \dim_K W_{-\nu}(\rho)$. -/
@@ -485,7 +441,7 @@ private theorem sum_filter_lt_neg_le {n : ℕ} {ν lam : Fin n → ℤ} (m : ℕ
           (fun j _ ↦ Fin.rev_rev j) (fun i _ ↦ Fin.rev_rev i) (fun _ _ ↦ rfl) <;>
         · intro x hx
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_rev] at hx ⊢
-          have : (x : ℕ) < n := x.2; omega
+          have : (x : ℕ) < n := x.isLt; omega
       rw [hbij, Finset.sum_filter_add_sum_filter_not]
     have h1 := hsplit ν
     have h2 := hsplit (fun i ↦ lam i.rev)
@@ -494,7 +450,7 @@ private theorem sum_filter_lt_neg_le {n : ℕ} {ν lam : Fin n → ℤ} (m : ℕ
     rw [Finset.sum_neg_distrib, Finset.sum_neg_distrib]; linarith
   · have hall : (Finset.univ.filter fun i : Fin n ↦ (i : ℕ) < m) = Finset.univ := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      have : (i : ℕ) < n := i.2; omega
+      have : (i : ℕ) < n := i.isLt; omega
     rw [hall, Finset.sum_neg_distrib, Finset.sum_neg_distrib, hrev_sum, hsum]
 
 /-- **Contragredient identification of rational Weyl modules**: for every dominant weight
@@ -510,14 +466,15 @@ theorem nonempty_equiv_dual_rationalWeylRep {n : ℕ} (l : DominantWeight n) :
   obtain ⟨κ, ⟨e⟩⟩ := hrat.dual.exists_nonempty_equiv_rationalWeylRep
   have hws_iff : ∀ ν : Fin n → ℤ, weightSpace ρ.dual ν = ⊥ ↔ weightSpace ρ (-ν) = ⊥ :=
     weightSpace_dual_eq_bot_iff weightChar_injective hrat.isInternal_weightSpace
-  have hself_ne : weightSpace ρ l.1 ≠ ⊥ := weightSpace_rationalWeylRep_self_ne_bot ℂ l
-  have hldual_ne : weightSpace ρ.dual l.dual.1 ≠ ⊥ := by
-    refine (not_iff_not.mpr (hws_iff l.dual.1)).mpr ?_
-    rw [show -l.dual.1 = l.1 ∘ ⇑Fin.revPerm from funext fun i ↦ by simp [DominantWeight.dual_apply]]
-    exact (weightSpace_eq_bot_comp_perm_iff ρ Fin.revPerm l.1).not.mpr hself_ne
+  have hself_ne : weightSpace ρ l.val ≠ ⊥ := weightSpace_rationalWeylRep_self_ne_bot ℂ l
+  have hldual_ne : weightSpace ρ.dual l.dual.val ≠ ⊥ := by
+    refine (not_iff_not.mpr (hws_iff l.dual.val)).mpr ?_
+    rw [show -l.dual.val =
+        l.val ∘ ⇑Fin.revPerm from funext fun i ↦ by simp [DominantWeight.dual_apply]]
+    exact (weightSpace_eq_bot_comp_perm_iff ρ Fin.revPerm l.val).not.mpr hself_ne
   have hdom_dual : ∀ α : Fin n → ℤ, weightSpace ρ.dual α ≠ ⊥ → ∀ m : ℕ,
       ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ (i : ℕ) < m), α i ≤
-        ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ (i : ℕ) < m), l.dual.1 i := fun α hα m ↦ by
+        ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ (i : ℕ) < m), l.dual.val i := fun α hα m ↦ by
     have hnegα : weightSpace ρ (-α) ≠ ⊥ := (not_iff_not.mpr (hws_iff α)).mp hα
     have hrev_ne : weightSpace ρ ((-α) ∘ ⇑Fin.revPerm) ≠ ⊥ :=
       (weightSpace_eq_bot_comp_perm_iff ρ Fin.revPerm (-α)).not.mpr hnegα
@@ -543,29 +500,30 @@ def stdDominantWeight (n : ℕ) : DominantWeight (n + 1) :=
 /-- Definitional unfolding of `TauCeti.stdDominantWeight`. -/
 theorem stdDominantWeight_def (n : ℕ) :
     stdDominantWeight n =
-      ⟨fun i : Fin (n + 1) ↦ if (i : ℕ) = 0 then 1 else 0, (stdDominantWeight n).2⟩ := rfl
+      ⟨fun i : Fin (n + 1) ↦ if (i : ℕ) = 0 then 1 else 0, (stdDominantWeight n).property⟩ := rfl
 
 /-- Entrywise formula for `TauCeti.stdDominantWeight n`: $1$ at index $0$ and $0$ elsewhere. -/
 @[simp, grind =]
 theorem stdDominantWeight_apply (n : ℕ) (i : Fin (n + 1)) :
-    (stdDominantWeight n).1 i = if (i : ℕ) = 0 then 1 else 0 := rfl
+    (stdDominantWeight n).val i = if (i : ℕ) = 0 then 1 else 0 := rfl
 
 /-- The contragredient highest weight $(0, \dots, 0, -1) \in X^+(T_{n+1})$ of the dual standard
 representation of $\mathrm{GL}_{n+1}$. -/
 @[expose]
 def stdDualDominantWeight (n : ℕ) : DominantWeight (n + 1) :=
   ⟨fun i : Fin (n + 1) ↦ if (i : ℕ) = n then -1 else 0, fun i j hij ↦ by
-    have : (i : ℕ) ≤ j := hij; have : (j : ℕ) < n + 1 := j.2; dsimp only; split_ifs <;> omega⟩
+    have : (i : ℕ) ≤ j := hij; have : (j : ℕ) < n + 1 := j.isLt; dsimp only; split_ifs <;> omega⟩
 
 /-- Definitional unfolding of `TauCeti.stdDualDominantWeight`. -/
 theorem stdDualDominantWeight_def (n : ℕ) :
     stdDualDominantWeight n =
-      ⟨fun i : Fin (n + 1) ↦ if (i : ℕ) = n then -1 else 0, (stdDualDominantWeight n).2⟩ := rfl
+      ⟨fun i : Fin (n + 1) ↦ if (i : ℕ) =
+          n then -1 else 0, (stdDualDominantWeight n).property⟩ := rfl
 
 /-- Entrywise formula for `TauCeti.stdDualDominantWeight n`: $-1$ at index $n$ and $0$ elsewhere. -/
 @[simp, grind =]
 theorem stdDualDominantWeight_apply (n : ℕ) (i : Fin (n + 1)) :
-    (stdDualDominantWeight n).1 i = if (i : ℕ) = n then -1 else 0 := rfl
+    (stdDualDominantWeight n).val i = if (i : ℕ) = n then -1 else 0 := rfl
 
 /-- The contragredient of the standard dominant weight $(1, 0, \dots, 0)$ is
 $(0, \dots, 0, -1)$. -/
@@ -574,7 +532,7 @@ theorem dual_stdDominantWeight (n : ℕ) :
     (stdDominantWeight n).dual = stdDualDominantWeight n := by
   ext i
   rw [DominantWeight.dual_apply, stdDominantWeight_apply, stdDualDominantWeight_apply, Fin.val_rev]
-  have : (i : ℕ) < n + 1 := i.2; split_ifs <;> omega
+  have : (i : ℕ) < n + 1 := i.isLt; split_ifs <;> omega
 
 private theorem rowLen_ofPartition_ones_eq (k i : ℕ) :
     (ofPartition (Nat.Partition.ones k)).rowLen i = if i < k then 1 else 0 := by
@@ -586,7 +544,7 @@ private theorem rowLen_ofPartition_ones_eq (k i : ℕ) :
     have hpos : 0 < (ofPartition (Nat.Partition.ones k)).rowLen i :=
       YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr (by omega))
     rw [ite_eq_left hik]; omega
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega), ite_eq_right hik]
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega), ite_eq_right hik]
 
 private theorem stdDominantWeight_eq_weightOfShape (n : ℕ) :
     stdDominantWeight n = weightOfShape (n + 1) (ofPartition (Nat.Partition.ones 1)) := by
@@ -685,20 +643,20 @@ $\mathrm{GL}_n$. -/
 @[expose]
 def adjointDominantWeight (n : ℕ) (hn : 2 ≤ n) : DominantWeight n :=
   ⟨fun i : Fin n ↦ if (i : ℕ) = 0 then 1 else if (i : ℕ) = n - 1 then -1 else 0, fun i j hij ↦ by
-    have : (i : ℕ) < n := i.2; have : (j : ℕ) < n := j.2; have : (i : ℕ) ≤ j := hij
+    have : (i : ℕ) < n := i.isLt; have : (j : ℕ) < n := j.isLt; have : (i : ℕ) ≤ j := hij
     dsimp only; split_ifs <;> omega⟩
 
 /-- Definitional unfolding of `TauCeti.adjointDominantWeight`. -/
 theorem adjointDominantWeight_def (n : ℕ) (hn : 2 ≤ n) :
     adjointDominantWeight n hn =
       ⟨fun i : Fin n ↦ if (i : ℕ) = 0 then 1 else if (i : ℕ) = n - 1 then -1 else 0,
-        (adjointDominantWeight n hn).2⟩ := rfl
+        (adjointDominantWeight n hn).property⟩ := rfl
 
 /-- Entrywise formula for `TauCeti.adjointDominantWeight n hn`: $1$ at index $0$, $-1$ at index
 $n - 1$, and $0$ elsewhere. -/
 @[simp, grind =]
 theorem adjointDominantWeight_apply (n : ℕ) (hn : 2 ≤ n) (i : Fin n) :
-    (adjointDominantWeight n hn).1 i =
+    (adjointDominantWeight n hn).val i =
       if (i : ℕ) = 0 then 1 else if (i : ℕ) = n - 1 then -1 else 0 := rfl
 
 /-- Proof-free specialization of `TauCeti.adjointDominantWeight` at rank $m + 2$. -/
@@ -712,7 +670,7 @@ theorem dual_adjointDominantWeight (n : ℕ) (hn : 2 ≤ n) :
   ext i
   rw [DominantWeight.dual_apply, adjointDominantWeight_apply, adjointDominantWeight_apply,
     Fin.val_rev]
-  have : (i : ℕ) < n := i.2; split_ifs <;> omega
+  have : (i : ℕ) < n := i.isLt; split_ifs <;> omega
 
 /-- The determinant shift of the adjoint dominant weight $\theta_n$ ($n \ge 2$) is $-1$. -/
 @[simp]
@@ -792,7 +750,7 @@ private theorem esymm_one_mul_schur_ones_pred (n : ℕ) (hn : 2 ≤ n) :
         YoungDiagram.mem_lengthenedRows.mp (by simp [hj])
       have hj_cases : (j : ℕ) = 0 ∨ (j : ℕ) = n - 1 := by
         by_contra hne; push Not at hne
-        have hjlt : (j : ℕ) < n := j.2
+        have hjlt : (j : ℕ) < n := j.isLt
         let j_prev : Fin n := ⟨(j : ℕ) - 1, by omega⟩
         have hj_prev_val : (j_prev : ℕ) = (j : ℕ) - 1 := rfl
         have hprev_not : ¬ (ofPartition (Nat.Partition.ones (n - 1))).rowLen ((j : ℕ) - 1) <
@@ -814,9 +772,9 @@ private theorem esymm_one_mul_schur_ones_pred (n : ℕ) (hn : 2 ≤ n) :
               (ofPartition μ).rowLen i ↔ i = (j : ℕ) := by
             simpa [YoungDiagram.mem_lengthenedRows, Fin.ext_iff] using Finset.ext_iff.mp hj ⟨i, hi⟩
           simpa only [hmem_iff] using h1
-        · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hμcol.trans (by omega)),
+        · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hμcol.trans (by omega)),
             rowLen_ofPartition_ones_eq]
-          have : (j : ℕ) < n := j.2; split_ifs <;> omega
+          have : (j : ℕ) < n := j.isLt; split_ifs <;> omega
       rcases hj_cases with hj0 | hjn
       · right; apply YoungDiagram.ofPartition_injective; rw [ofPartition_toPartition]
         apply YoungDiagram.rowLen_injective; funext i
@@ -862,11 +820,6 @@ private theorem inv_det_mul_eval_esymm_pred {n : ℕ} (hn : 1 ≤ n) (t : Fin n 
       Finset.prod_ne_zero_iff.mpr fun x _ ↦ Units.ne_zero (t x)
     rw [hinv, hprod, mul_inv, mul_assoc, inv_mul_cancel₀ hne, mul_one]
 
-private theorem isPolynomialRep_trivial (n : ℕ) :
-    IsPolynomialRep (Representation.trivial ℂ (GL (Fin n) ℂ) ℂ) := by
-  have heq : Representation.trivial ℂ (GL (Fin n) ℂ) ℂ = detPowerRep ℂ n 0 := by ext g; simp
-  rw [heq]; exact isPolynomialRep_detPowerRep_of_nonneg le_rfl
-
 /-- **Adjoint tensor-product decomposition**: for every integer $n \ge 2$, the tensor product
 $\mathbb{C}^n \otimes_{\mathbb{C}} (\mathbb{C}^n)^*$ of the standard representation of
 $\mathrm{GL}_n(\mathbb{C})$ with its contragredient splits as the direct sum of the trivial
@@ -883,23 +836,25 @@ theorem nonempty_equiv_stdRep_tprod_stdDualRep (n : ℕ) (hn : 2 ≤ n) :
   have hstd : IsRationalRep (stdRep ℂ n) := (isPolynomialRep_stdRep n).isRationalRep
   have hdual : IsRationalRep (stdDualRep ℂ n) := by rw [stdDualRep_eq_dual]; exact hstd.dual
   have htriv : IsRationalRep (Representation.trivial ℂ (GL (Fin n) ℂ) ℂ) :=
-    (isPolynomialRep_trivial n).isRationalRep
+    (isPolynomialRep_trivial n ℂ).isRationalRep
   have hadj : IsRationalRep (rationalWeylRep ℂ n (adjointDominantWeight n hn)) :=
     isRationalRep_rationalWeylRep n _
   refine IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq
     (hstd.tprod hdual) (htriv.prod hadj) fun t ↦ ?_
-  have hlhs : ((stdRep ℂ n).tprod (stdDualRep ℂ n)).character (diagGL t) =
+  have hlhs : ((stdRep ℂ n).tprod (stdDualRep ℂ n)).character (GeneralLinearGroup.diagonal t) =
       (∑ i : Fin n, (t i : ℂ)) * ∑ j : Fin n, (t j : ℂ)⁻¹ := by
     refine (congrFun (Representation.char_tensor (V := Fin n → ℂ) (W := Module.Dual ℂ (Fin n → ℂ))
-      (stdRep ℂ n) (stdDualRep ℂ n)) (diagGL t)).trans ?_
+      (stdRep ℂ n) (stdDualRep ℂ n)) (GeneralLinearGroup.diagonal t)).trans ?_
     simp [char_stdRep, char_stdDualRep, ← map_inv]
   have hrhs : ((Representation.trivial ℂ (GL (Fin n) ℂ) ℂ).prod
-        (rationalWeylRep ℂ n (adjointDominantWeight n hn))).character (diagGL t) =
+        (rationalWeylRep ℂ n (adjointDominantWeight n hn))).character
+          (GeneralLinearGroup.diagonal t) =
       1 + (((∏ i, t i) ^ (-1 : ℤ) : ℂˣ) : ℂ) * eval (fun i : Fin n ↦ (t i : ℂ))
         (diagramSchurPoly n ℂ (adjointDominantWeight n hn).detShiftShape) := by
     refine (Representation.char_prod (V := ℂ) (W := W)
       (Representation.trivial ℂ (GL (Fin n) ℂ) ℂ)
-      (rationalWeylRep ℂ n (adjointDominantWeight n hn)) (diagGL t)).trans ?_
+      (rationalWeylRep ℂ n (adjointDominantWeight n hn))
+        (GeneralLinearGroup.diagonal t)).trans ?_
     rw [Representation.char_trivial, Module.finrank_self, Nat.cast_one,
       char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly, detShift_adjointDominantWeight]
   rw [hlhs, hrhs]

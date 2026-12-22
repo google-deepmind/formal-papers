@@ -48,6 +48,12 @@ Section 6.3, strictly under standard Lean axioms:
 - `Complex.hasSum_circleIntegral_geometric_diagonal`,
   `Complex.circleIntegral_geometric_diagonal`: complex-analytic Hautus–Klarner contour integral
   diagonal formula.
+
+## References
+
+* Helmut Prodinger, *The generating function of A348410 in OEIS using the diagonal method and
+  another sequence (A001008) from OEIS*, arXiv:2605.21255 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

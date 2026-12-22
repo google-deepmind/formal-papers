@@ -41,6 +41,11 @@ culminating in Sato's logarithmic-moment characterization:
 * `ProbabilityTheory.logParetoJumpMeasure`,
   `ProbabilityTheory.not_exists_invariant_levyOUTransitionKernel_logPareto`: finite Lévy measure
   witness failing the logarithmic moment condition.
+
+## References
+
+* Michael Grabchak, Piergiacomo Sabino, *Efficient Simulation of $p$-Tempered $\alpha$-Stable OU
+  Processes*, arXiv:2203.00635 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,7 +219,8 @@ private lemma lintegral_min_exp_sq_one_Ioi_le {lam : ℝ} (hlam : 0 < lam) (y : 
       (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), integral_exp_mul_Ioi (by linarith) a]
     congr 1; field_simp
   have hnorm_eq : ∀ s : ℝ, ‖Real.exp (-lam * s) • y‖ ^ 2 = Real.exp (-2 * lam * s) * ‖y‖ ^ 2 := by
-    intro s; rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul]
+    intro s; rw [norm_smul, Real.norm_of_nonneg
+        (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul]
     congr 2; ring
   by_cases hy : ‖y‖ ≤ 1
   · have hnot : y ∉ {y : Euc d | 1 < ‖y‖} := not_lt.mpr hy

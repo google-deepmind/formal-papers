@@ -32,6 +32,11 @@ Hausdorff measure `μHE[n]` and Lebesgue volume, and bi-Lipschitz preimage measu
   bi-Lipschitz preimage Hausdorff measure sandwich against Euclidean volume on open sets.
 - `GromovHausdorff.inducedLengthDist_Icc_eq_dist`,
   `GromovHausdorff.inducedLengthEDist_compl_zero_eq_top`: positive and negative witnesses.
+
+## References
+
+* Conghan Dong, Antoine Song, *Stability of Euclidean 3-space for the positive mass theorem*,
+  arXiv:2302.07414 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,12 +51,12 @@ section InducedLength
 /-- Extended length distance on $U \subseteq X$ via curves staying inside $U$. -/
 noncomputable def inducedLengthEDist {X : Type*} [PseudoMetricSpace X] (U : Set X) (x y : U) :
     ℝ≥0∞ :=
-  ⨅ (γ : ℝ → X) (_ : TauCeti.IsCurveJoining γ x.1 y.1) (_ : MapsTo γ (Icc 0 1) U),
+  ⨅ (γ : ℝ → X) (_ : TauCeti.IsCurveJoining γ x.val y.val) (_ : MapsTo γ (Icc 0 1) U),
     eVariationOn γ (Icc 0 1)
 
 lemma inducedLengthEDist_def {X : Type*} [PseudoMetricSpace X] (U : Set X) (x y : U) :
     inducedLengthEDist U x y =
-      ⨅ (γ : ℝ → X) (_ : TauCeti.IsCurveJoining γ x.1 y.1) (_ : MapsTo γ (Icc 0 1) U),
+      ⨅ (γ : ℝ → X) (_ : TauCeti.IsCurveJoining γ x.val y.val) (_ : MapsTo γ (Icc 0 1) U),
         eVariationOn γ (Icc 0 1) := rfl
 
 /-- Real-valued induced length distance on $U \subseteq X$. -/
@@ -75,8 +80,8 @@ lemma dist_le_inducedLengthDist {X : Type*} [PseudoMetricSpace X] {U : Set X} {x
 @[simp, grind =]
 lemma inducedLengthEDist_self {X : Type*} [PseudoMetricSpace X] (U : Set X) (x : U) :
     inducedLengthEDist U x x = 0 := by
-  refine le_antisymm (iInf₂_le_of_le (fun _ : ℝ ↦ x.1) ⟨continuousOn_const, rfl, rfl⟩
-    (iInf_le_of_le (fun _ _ ↦ x.2) ?_)) bot_le
+  refine le_antisymm (iInf₂_le_of_le (fun _ : ℝ ↦ x.val) ⟨continuousOn_const, rfl, rfl⟩
+    (iInf_le_of_le (fun _ _ ↦ x.property) ?_)) bot_le
   rw [eVariationOn.constant_on]; rintro _ ⟨_, _, rfl⟩ _ ⟨_, _, rfl⟩; rfl
 
 @[simp, grind =]
@@ -90,7 +95,7 @@ private lemma inducedLengthEDist_symm_le {X : Type*} [PseudoMetricSpace X] (U : 
   have hφ_maps : MapsTo φ (Icc 0 1) (Icc 0 1) := fun t ht ↦ ⟨by linarith [ht.2], by linarith [ht.1]⟩
   have hφ_img : φ '' Icc 0 1 = Icc 0 1 := hφ_maps.image_subset.antisymm fun t ht ↦
     ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, by dsimp only [φ]; ring⟩
-  have hjoin : TauCeti.IsCurveJoining (γ ∘ φ) x.1 y.1 :=
+  have hjoin : TauCeti.IsCurveJoining (γ ∘ φ) x.val y.val :=
     ⟨hγ.continuousOn.comp (by fun_prop : Continuous φ).continuousOn hφ_maps,
       by simpa [φ] using hγ.target, by simpa [φ] using hγ.source⟩
   refine iInf₂_le_of_le (γ ∘ φ) hjoin (iInf_le_of_le (hm.comp hφ_maps) ?_)
@@ -140,7 +145,7 @@ theorem inducedLengthEDist_triangle {X : Type*} [PseudoMetricSpace X] (U : Set X
     rw [hunion, continuousOn_union_iff_of_isClosed isClosed_Icc isClosed_Icc]
     exact ⟨(hγ₁.continuousOn.comp (by fun_prop : Continuous φ₁).continuousOn hm₁').congr heq₁,
       (hγ₂.continuousOn.comp (by fun_prop : Continuous φ₂).continuousOn hm₂').congr heq₂⟩
-  have hjoin : TauCeti.IsCurveJoining γ x.1 z.1 :=
+  have hjoin : TauCeti.IsCurveJoining γ x.val z.val :=
     ⟨hcont, (heq₁ ⟨le_rfl, by norm_num⟩).trans (by simp [φ₁, hγ₁.source]),
       (heq₂ ⟨by norm_num, le_rfl⟩).trans
         (by dsimp only [Function.comp_apply, φ₂]; norm_num; exact hγ₂.target)⟩
@@ -178,23 +183,24 @@ lemma inducedLengthDist_triangle {X : Type*} [PseudoMetricSpace X] {U : Set X} {
 
 /-- Enlarging $U \subseteq V$ decreases (or preserves) `inducedLengthEDist`. -/
 lemma inducedLengthEDist_mono {X : Type*} [PseudoMetricSpace X] {U V : Set X} (hUV : U ⊆ V)
-    (x y : U) : inducedLengthEDist V ⟨x.1, hUV x.2⟩ ⟨y.1, hUV y.2⟩ ≤ inducedLengthEDist U x y :=
+    (x y : U) : inducedLengthEDist V ⟨x.val, hUV x.property⟩ ⟨y.val, hUV y.property⟩ ≤
+      inducedLengthEDist U x y :=
   le_iInf fun γ ↦ le_iInf fun hγ ↦ le_iInf fun hm ↦
     iInf₂_le_of_le γ hγ (iInf_le _ (hm.mono_right hUV))
 
 /-- In a real seminormed space, if $[x, y] \subseteq U$, `inducedLengthEDist` equals `edist`. -/
 theorem inducedLengthEDist_eq_edist_of_segment_subset {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {U : Set E} {x y : U} (hseg : segment ℝ x.1 y.1 ⊆ U) :
+    [NormedSpace ℝ E] {U : Set E} {x y : U} (hseg : segment ℝ x.val y.val ⊆ U) :
     inducedLengthEDist U x y = edist x y := by
-  have hgeo := TauCeti.isGeodesicSegment_lineMap x.1 y.1
-  have hm : MapsTo (AffineMap.lineMap x.1 y.1) (Icc (0 : ℝ) 1) U := by
+  have hgeo := TauCeti.isGeodesicSegment_lineMap x.val y.val
+  have hm : MapsTo (AffineMap.lineMap x.val y.val) (Icc (0 : ℝ) 1) U := by
     rwa [mapsTo_iff_image_subset, ← segment_eq_image_lineMap]
   exact le_antisymm (hgeo.eVariationOn_eq ▸ iInf₂_le_of_le _ hgeo.isCurveJoining (iInf_le _ hm))
     (edist_le_inducedLengthEDist U x y)
 
 /-- Real-valued form of `inducedLengthEDist_eq_edist_of_segment_subset`. -/
 theorem inducedLengthDist_eq_dist_of_segment_subset {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {U : Set E} {x y : U} (hseg : segment ℝ x.1 y.1 ⊆ U) :
+    [NormedSpace ℝ E] {U : Set E} {x y : U} (hseg : segment ℝ x.val y.val ⊆ U) :
     inducedLengthDist U x y = dist x y := by
   rw [inducedLengthDist_def, inducedLengthEDist_eq_edist_of_segment_subset hseg, edist_dist,
     ENNReal.toReal_ofReal dist_nonneg]
@@ -203,7 +209,7 @@ theorem inducedLengthDist_eq_dist_of_segment_subset {E : Type*} [SeminormedAddCo
 the ambient distance. -/
 theorem inducedLengthDist_eq_dist_of_ball_subset {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {U : Set E} {y : E} {r : ℝ} (hball : ball y r ⊆ U)
-    {x₁ x₂ : U} (hx₁ : x₁.1 ∈ ball y r) (hx₂ : x₂.1 ∈ ball y r) :
+    {x₁ x₂ : U} (hx₁ : x₁.val ∈ ball y r) (hx₂ : x₂.val ∈ ball y r) :
     inducedLengthDist U x₁ x₂ = dist x₁ x₂ :=
   inducedLengthDist_eq_dist_of_segment_subset
     (((convex_ball y r).segment_subset hx₁ hx₂).trans hball)
@@ -212,20 +218,21 @@ theorem inducedLengthDist_eq_dist_of_ball_subset {E : Type*} [SeminormedAddCommG
 theorem inducedLengthEDist_le_mul_of_lipschitzOn {X Y : Type*} [PseudoMetricSpace X]
     [PseudoMetricSpace Y] {U : Set X} {V : Set Y} {f : X → Y} {K : ℝ≥0}
     (hmaps : MapsTo f U V) (hf : LipschitzOnWith K f U) (x y : U) :
-    inducedLengthEDist V ⟨f x.1, hmaps x.2⟩ ⟨f y.1, hmaps y.2⟩ ≤
+    inducedLengthEDist V ⟨f x.val, hmaps x.property⟩ ⟨f y.val, hmaps y.property⟩ ≤
       (K : ℝ≥0∞) * inducedLengthEDist U x y := by
   by_cases hK : K = 0
   · subst hK
-    have hed : edist (f x.1) (f y.1) = 0 := le_antisymm (by simpa using hf x.2 y.2) bot_le
-    let σ : ℝ → Y := fun t ↦ if t ≤ 0 then f x.1 else f y.1
+    have hed : edist (f x.val) (f y.val) = 0 :=
+      le_antisymm (by simpa using hf x.property y.property) bot_le
+    let σ : ℝ → Y := fun t ↦ if t ≤ 0 then f x.val else f y.val
     have hlip0 : LipschitzWith 0 σ := fun s t ↦ by
       simp only [ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero, σ]
       split_ifs <;> simp [hed, edist_comm]
-    have hjoin : TauCeti.IsCurveJoining σ (f x.1) (f y.1) :=
+    have hjoin : TauCeti.IsCurveJoining σ (f x.val) (f y.val) :=
       ⟨hlip0.continuous.continuousOn, by simp [σ],
         by dsimp only [σ]; split_ifs with h; exacts [False.elim (by linarith), rfl]⟩
     have hmσ : MapsTo σ (Icc 0 1) V := fun t _ ↦ by
-      dsimp only [σ]; split_ifs; exacts [hmaps x.2, hmaps y.2]
+      dsimp only [σ]; split_ifs; exacts [hmaps x.property, hmaps y.property]
     have hvar0 : eVariationOn σ (Icc 0 1) = 0 :=
       (eVariationOn.eq_zero_iff σ).2 fun s _ t _ ↦ by simpa using hlip0 s t
     exact (iInf₂_le_of_le σ hjoin (iInf_le _ hmσ)).trans (by simp [hvar0])
@@ -237,10 +244,10 @@ theorem inducedLengthEDist_le_mul_of_lipschitzOn {X Y : Type*} [PseudoMetricSpac
         (ENNReal.div_pos (ENNReal.coe_pos.2 hε).ne' (ENNReal.coe_ne_top (r := K))).ne'
       simp only [inducedLengthEDist_def, iInf_lt_iff] at hlt
       obtain ⟨γ, hγ, hm, hv⟩ := hlt
-      have hjoin : TauCeti.IsCurveJoining (f ∘ γ) (f x.1) (f y.1) :=
+      have hjoin : TauCeti.IsCurveJoining (f ∘ γ) (f x.val) (f y.val) :=
         ⟨hf.continuousOn.comp hγ.continuousOn hm, congrArg f hγ.source, congrArg f hγ.target⟩
       calc
-        inducedLengthEDist V ⟨f x.1, hmaps x.2⟩ ⟨f y.1, hmaps y.2⟩
+        inducedLengthEDist V ⟨f x.val, hmaps x.property⟩ ⟨f y.val, hmaps y.property⟩
           ≤ eVariationOn (f ∘ γ) (Icc 0 1) :=
             iInf₂_le_of_le (f ∘ γ) hjoin (iInf_le _ (hmaps.comp hm))
         _ ≤ (K : ℝ≥0∞) * (inducedLengthEDist U x y + δ) :=
@@ -368,10 +375,10 @@ instance instIsLengthSpaceWithInducedLength {X : Type*} [PseudoMetricSpace X] (U
 theorem WithInducedLength.dist_eq_of_ball_subset {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {U : Set E} [Fact (∀ x y : U, inducedLengthEDist U x y ≠ ⊤)]
     {y : E} {r : ℝ} (hball : ball y r ⊆ U) {x₁ x₂ : WithInducedLength U}
-    (hx₁ : (WithInducedLength.toSubtype U x₁).1 ∈ ball y r)
-    (hx₂ : (WithInducedLength.toSubtype U x₂).1 ∈ ball y r) :
+    (hx₁ : (WithInducedLength.toSubtype U x₁).val ∈ ball y r)
+    (hx₂ : (WithInducedLength.toSubtype U x₂).val ∈ ball y r) :
     dist x₁ x₂ =
-      dist (WithInducedLength.toSubtype U x₁).1 (WithInducedLength.toSubtype U x₂).1 :=
+      dist (WithInducedLength.toSubtype U x₁).val (WithInducedLength.toSubtype U x₂).val :=
   inducedLengthDist_eq_dist_of_ball_subset hball hx₁ hx₂
 
 /-- `WithInducedLength.toSubtype U` is $1$-Lipschitz. -/
@@ -394,7 +401,7 @@ theorem WithInducedLength.measurable_val {X : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [BorelSpace X] (U : Set X)
     [Fact (∀ x y : U, inducedLengthEDist U x y ≠ ⊤)] :
     Measurable (Subtype.val ∘ WithInducedLength.toSubtype U) :=
-  (continuous_subtype_val.comp (WithInducedLength.toSubtype_continuous U)).measurable
+  (continuous_subtypeVal.comp (WithInducedLength.toSubtype_continuous U)).measurable
 
 /-- When $U$ is open in a real seminormed space, `WithInducedLength.ofSubtype U` is continuous. -/
 lemma WithInducedLength.ofSubtype_continuous_of_isOpen {E : Type*}
@@ -402,9 +409,9 @@ lemma WithInducedLength.ofSubtype_continuous_of_isOpen {E : Type*}
     [Fact (∀ x y : U, inducedLengthEDist U x y ≠ ⊤)] :
     Continuous (WithInducedLength.ofSubtype U) :=
   Metric.continuous_iff.2 fun x₀ ε hε ↦ by
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU x₀.1 x₀.2
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU x₀.val x₀.property
     refine ⟨min ε r, lt_min hε hr, fun x hx ↦ ?_⟩
-    have hx_ball : x.1 ∈ ball x₀.1 r := mem_ball.2 (hx.trans_le (min_le_right _ _))
+    have hx_ball : x.val ∈ ball x₀.val r := mem_ball.2 (hx.trans_le (min_le_right _ _))
     rw [WithInducedLength.dist_eq, WithInducedLength.toSubtype_ofSubtype,
       WithInducedLength.toSubtype_ofSubtype,
       inducedLengthDist_eq_dist_of_ball_subset hball hx_ball (mem_ball_self hr)]
@@ -461,8 +468,8 @@ private lemma euclideanHausdorffMeasure_preimage_val_of_subset_ball {E : Type*}
     · change z ∈ T; exact hz
   have hg_iso : Isometry (ι ∘ (Subtype.val : ↥S → WithInducedLength U)) :=
     Isometry.of_dist_eq fun a b ↦
-      (WithInducedLength.dist_eq_of_ball_subset hball a.2 b.2).symm
-  rw [← hj_img, isometry_subtype_coe.euclideanHausdorffMeasure_image T',
+      (WithInducedLength.dist_eq_of_ball_subset hball a.property b.property).symm
+  rw [← hj_img, isometry_subtypeVal.euclideanHausdorffMeasure_image T',
     ← hg_img, hg_iso.euclideanHausdorffMeasure_image T']
 
 /-- Pushforward of `μHE[d]` along `Subtype.val ∘ WithInducedLength.toSubtype U` for an open subset
@@ -480,7 +487,7 @@ theorem WithInducedLength.map_euclideanHausdorffMeasure_val {E : Type*}
   rcases U.eq_empty_or_nonempty with rfl | hUne
   · ext A hA
     rw [Measure.map_apply hι_meas hA, Measure.restrict_empty, FunLike.coe_zero, Pi.zero_apply]
-    simp [eq_empty_of_forall_notMem fun x _ ↦ (WithInducedLength.toSubtype ∅ x).2]
+    simp [eq_empty_of_forall_notMem fun x _ ↦ (WithInducedLength.toSubtype ∅ x).property]
   · have hrad : ∀ x : E, ∃ r > 0, x ∈ U → ball x r ⊆ U := fun x ↦ by
       by_cases hx : x ∈ U
       · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU x hx; exact ⟨r, hr, fun _ ↦ hball⟩
@@ -492,8 +499,8 @@ theorem WithInducedLength.map_euclideanHausdorffMeasure_val {E : Type*}
     have hSne : S.Nonempty := by
       obtain ⟨x₀, hx₀⟩ := hUne; obtain ⟨y, hyS, _⟩ := mem_iUnion₂.1 (hUcov hx₀); exact ⟨y, hyS⟩
     obtain ⟨s, hs_surj⟩ := hSc.exists_surjective hSne
-    let B : ℕ → Set E := fun k ↦ ball (s k).1 (r (s k).1)
-    have hB_sub : ∀ k, B k ⊆ U := fun k ↦ (hrad (s k).1).choose_spec.2 (hSU (s k).2)
+    let B : ℕ → Set E := fun k ↦ ball (s k).val (r (s k).val)
+    have hB_sub : ∀ k, B k ⊆ U := fun k ↦ (hrad (s k).val).choose_spec.2 (hSU (s k).property)
     have hU_eq : U = ⋃ k : ℕ, B k := by
       refine Subset.antisymm (fun x hx ↦ ?_) (iUnion_subset hB_sub)
       obtain ⟨y, hyS, hxy⟩ := mem_iUnion₂.1 (hUcov hx)
@@ -508,7 +515,7 @@ theorem WithInducedLength.map_euclideanHausdorffMeasure_val {E : Type*}
     have hA_U : A ∩ U = ⋃ k : ℕ, A ∩ D k := by rw [hU_eq_D, inter_iUnion]
     have hpre_eq : ι ⁻¹' A = ⋃ k : ℕ, ι ⁻¹' (A ∩ D k) := by
       rw [← preimage_iUnion, ← hA_U]; ext x
-      exact ⟨fun hx ↦ ⟨hx, (WithInducedLength.toSubtype U x).2⟩, fun hx ↦ hx.1⟩
+      exact ⟨fun hx ↦ ⟨hx, (WithInducedLength.toSubtype U x).property⟩, fun hx ↦ hx.1⟩
     rw [hpre_eq, hA_U,
       measure_iUnion (fun _ _ hij ↦ ((hD_disj hij).mono inter_subset_right
         inter_subset_right).preimage ι) (fun k ↦ (hA.inter (hD_meas k)).preimage hι_meas),
@@ -625,7 +632,8 @@ section Witnesses
 distance on $[0, 1]$. -/
 theorem inducedLengthDist_Icc_eq_dist (x y : Icc (0 : ℝ) 1) :
     inducedLengthDist (Icc (0 : ℝ) 1) x y = dist x y :=
-  inducedLengthDist_eq_dist_of_segment_subset ((convex_Icc (0 : ℝ) 1).segment_subset x.2 y.2)
+  inducedLengthDist_eq_dist_of_segment_subset ((convex_Icc
+    (0 : ℝ) 1).segment_subset x.property y.property)
 
 /-- Negative sharpness witness on $\mathbb{R} \setminus \{0\}$: induced length extended distance
 between $-1$ and $1$ is $\infty$. -/

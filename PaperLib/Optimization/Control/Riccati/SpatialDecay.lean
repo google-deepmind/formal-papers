@@ -46,6 +46,12 @@ Karush–Kuhn–Tucker (KKT) saddle-point operator:
   `Matrix.hasSpatialExpDecay_isStabilizingDARE`,
   `Matrix.exists_hasSpatialExpDecay_dare_constants`
 - `Matrix.exists_coupled_dare_spatial_decay_fin_three`
+
+## References
+
+* Mario Sperl, Luca Saluzzi, Dante Kalise, Lars Grüne, *Separable Approximations of Optimal
+  Value Functions and Their Representation by Neural Networks*, arXiv:2502.08559 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,14 +76,14 @@ def lqrKKTMatrix {V : Type*} [DecidableEq V] {ι κ : V → Type*} [∀ i, Decid
   | ⟨i, Sum.inl (k, a)⟩, ⟨j, Sum.inr (Sum.inr (k', c))⟩ => if k = k' then Bᵀ ⟨i, a⟩ ⟨j, c⟩ else 0
   | ⟨_, Sum.inr (Sum.inl _)⟩, ⟨_, Sum.inl _⟩ => 0
   | ⟨i, Sum.inr (Sum.inl (k, a))⟩, ⟨j, Sum.inr (Sum.inl (k', c))⟩ =>
-      if k = k' ∧ k.1 + 1 < N then Q ⟨i, a⟩ ⟨j, c⟩ else 0
+      if k = k' ∧ k.val + 1 < N then Q ⟨i, a⟩ ⟨j, c⟩ else 0
   | ⟨i, Sum.inr (Sum.inl (k, a))⟩, ⟨j, Sum.inr (Sum.inr (k', c))⟩ =>
       (if k = k' then -(1 : Matrix (Σ i : V, ι i) (Σ j : V, ι j) ℝ) ⟨i, a⟩ ⟨j, c⟩ else 0) +
-        if k.1 + 1 = k'.1 then Aᵀ ⟨i, a⟩ ⟨j, c⟩ else 0
+        if k.val + 1 = k'.val then Aᵀ ⟨i, a⟩ ⟨j, c⟩ else 0
   | ⟨i, Sum.inr (Sum.inr (k, a))⟩, ⟨j, Sum.inl (k', c)⟩ => if k = k' then B ⟨i, a⟩ ⟨j, c⟩ else 0
   | ⟨i, Sum.inr (Sum.inr (k, a))⟩, ⟨j, Sum.inr (Sum.inl (k', c))⟩ =>
       (if k = k' then -(1 : Matrix (Σ i : V, ι i) (Σ j : V, ι j) ℝ) ⟨i, a⟩ ⟨j, c⟩ else 0) +
-        if k'.1 + 1 = k.1 then A ⟨i, a⟩ ⟨j, c⟩ else 0
+        if k'.val + 1 = k.val then A ⟨i, a⟩ ⟨j, c⟩ else 0
   | ⟨_, Sum.inr (Sum.inr _)⟩, ⟨_, Sum.inr (Sum.inr _)⟩ => 0
 
 /-- Symmetry of `lqrKKTMatrix A B Q R N` whenever `Q` and `R` are symmetric. -/
@@ -98,7 +104,7 @@ theorem isSymm_lqrKKTMatrix {V : Type*} [DecidableEq V] {ι κ : V → Type*} [�
   · rfl
   · dsimp [Matrix.transpose_apply, lqrKKTMatrix]
     by_cases hkk : k = k'
-    · subst hkk; by_cases hlt : k.1 + 1 < N
+    · subst hkk; by_cases hlt : k.val + 1 < N
       · simp only [true_and, hlt, ↓reduceIte]; exact congrFun (congrFun hQ ⟨i, a⟩) ⟨j, c'⟩
       · simp [hlt]
     · have hkk' : k' ≠ k := Ne.symm hkk; simp [hkk, hkk']
@@ -140,14 +146,14 @@ theorem isGraphBlockBanded_lqrKKTMatrix {V : Type*} [DecidableEq V] {ι κ : V �
   · dsimp [sigmaBlock_apply, lqrKKTMatrix]; split_ifs; · exact congrFun (congrFun hQi a) c'
     · rfl
   · change (if k = k' then -((1 : Matrix (Σ v, ι v) (Σ v, ι v) ℝ) ⟨i, a⟩ ⟨j, c'⟩) else 0) +
-        (if k.1 + 1 = k'.1 then Aᵀ ⟨i, a⟩ ⟨j, c'⟩ else 0) = 0
+        (if k.val + 1 = k'.val then Aᵀ ⟨i, a⟩ ⟨j, c'⟩ else 0) = 0
     rw [Matrix.one_apply_ne (hne a c'), neg_zero, ite_self, zero_add]
     split_ifs; · exact congrFun (congrFun hAt a) c'
     · rfl
   · dsimp [sigmaBlock_apply, lqrKKTMatrix]; split_ifs; · exact congrFun (congrFun hBi a) c'
     · rfl
   · change (if k = k' then -((1 : Matrix (Σ v, ι v) (Σ v, ι v) ℝ) ⟨i, a⟩ ⟨j, c'⟩) else 0) +
-        (if k'.1 + 1 = k.1 then A ⟨i, a⟩ ⟨j, c'⟩ else 0) = 0
+        (if k'.val + 1 = k.val then A ⟨i, a⟩ ⟨j, c'⟩ else 0) = 0
     rw [Matrix.one_apply_ne (hne a c'), neg_zero, ite_self, zero_add]
     split_ifs; · exact congrFun (congrFun hAi a) c'
     · rfl
@@ -202,11 +208,11 @@ private lemma kkt_mulVec_slices [DecidableEq V] [∀ i, DecidableEq (ι i)]
     let r := lqrKKTMatrix A B Q R N *ᵥ z
     kktU r k = R *ᵥ kktU z k + Bᵀ *ᵥ kktL z k ∧
       kktX r k =
-        (if k.1 + 1 < N then Q *ᵥ kktX z k else 0) - kktL z k +
-          (if hk : k.1 + 1 < N then Aᵀ *ᵥ kktL z ⟨k.1 + 1, hk⟩ else 0) ∧
+        (if k.val + 1 < N then Q *ᵥ kktX z k else 0) - kktL z k +
+          (if hk : k.val + 1 < N then Aᵀ *ᵥ kktL z ⟨k.val + 1, hk⟩ else 0) ∧
       kktL r k =
         B *ᵥ kktU z k - kktX z k +
-          (if hk0 : 0 < k.1 then A *ᵥ kktX z ⟨k.1 - 1, by omega⟩ else 0) := by
+          (if hk0 : 0 < k.val then A *ᵥ kktX z ⟨k.val - 1, by omega⟩ else 0) := by
   intro r
   let OneS : Matrix (Σ v, ι v) (Σ v, ι v) ℝ := 1
   refine ⟨?_, ?_, ?_⟩
@@ -224,11 +230,11 @@ private lemma kkt_mulVec_slices [DecidableEq V] [∀ i, DecidableEq (ι i)]
         (∑ c : lqrKKTFiber ι κ N j,
             lqrKKTMatrix A B Q R N ⟨i, Sum.inr (Sum.inl (k, a))⟩ ⟨j, c⟩ * z ⟨j, c⟩) =
           (∑ k' : Fin N, ∑ c : ι j,
-              (if k = k' ∧ k.1 + 1 < N then Q ⟨i, a⟩ ⟨j, c⟩ else 0) *
+              (if k = k' ∧ k.val + 1 < N then Q ⟨i, a⟩ ⟨j, c⟩ else 0) *
                 z ⟨j, Sum.inr (Sum.inl (k', c))⟩) +
             (∑ c : ι j, (-OneS ⟨i, a⟩ ⟨j, c⟩) * z ⟨j, Sum.inr (Sum.inr (k, c))⟩) +
             ∑ k' : Fin N, ∑ c : ι j,
-              (if k.1 + 1 = k'.1 then Aᵀ ⟨i, a⟩ ⟨j, c⟩ else 0) *
+              (if k.val + 1 = k'.val then Aᵀ ⟨i, a⟩ ⟨j, c⟩ else 0) *
                 z ⟨j, Sum.inr (Sum.inr (k', c))⟩ := fun j ↦ by
       rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_prod_type,
         Fintype.sum_prod_type, Fintype.sum_prod_type]
@@ -239,26 +245,26 @@ private lemma kkt_mulVec_slices [DecidableEq V] [∀ i, DecidableEq (ι i)]
           (if k = x then -OneS ⟨i, a⟩ ⟨j, y⟩ else 0) * z ⟨j, Sum.inr (Sum.inr (x, y))⟩ = _
       simp
     simp only [kktX, r, mulVec, dotProduct, Fintype.sum_sigma, Pi.add_apply, Pi.sub_apply]
-    have hrhs1 : (if k.1 + 1 < N then Q *ᵥ kktX z k else 0) ⟨i, a⟩ =
-        if k.1 + 1 < N then (Q *ᵥ kktX z k) ⟨i, a⟩ else 0 := by split_ifs <;> rfl
-    have hrhs2 : (if hk : k.1 + 1 < N then Aᵀ *ᵥ kktL z ⟨k.1 + 1, hk⟩ else 0) ⟨i, a⟩ =
-        if hk : k.1 + 1 < N then (Aᵀ *ᵥ kktL z ⟨k.1 + 1, hk⟩) ⟨i, a⟩ else 0 := by
+    have hrhs1 : (if k.val + 1 < N then Q *ᵥ kktX z k else 0) ⟨i, a⟩ =
+        if k.val + 1 < N then (Q *ᵥ kktX z k) ⟨i, a⟩ else 0 := by split_ifs <;> rfl
+    have hrhs2 : (if hk : k.val + 1 < N then Aᵀ *ᵥ kktL z ⟨k.val + 1, hk⟩ else 0) ⟨i, a⟩ =
+        if hk : k.val + 1 < N then (Aᵀ *ᵥ kktL z ⟨k.val + 1, hk⟩) ⟨i, a⟩ else 0 := by
       split_ifs <;> rfl
     rw [hrhs1, hrhs2]
     simp_rw [hrow, Finset.sum_add_distrib, sub_eq_add_neg]
     congr 1
     · congr 1
-      · by_cases hlt : k.1 + 1 < N <;> simp [hlt, mulVec, dotProduct, Fintype.sum_sigma, kktX]
+      · by_cases hlt : k.val + 1 < N <;> simp [hlt, mulVec, dotProduct, Fintype.sum_sigma, kktX]
       · have hneg1 : (∑ p : Σ x : V, ι x, (-OneS ⟨i, a⟩ p) * z ⟨p.1, Sum.inr (Sum.inr (k, p.2))⟩) =
             -kktL z k ⟨i, a⟩ := by simp [OneS, Matrix.one_apply, kktL]
         simpa only [Fintype.sum_sigma] using hneg1
-    · by_cases hlt : k.1 + 1 < N
-      · have hfin : ∀ k' : Fin N, (k.1 + 1 = k'.1) ↔ k' = ⟨k.1 + 1, hlt⟩ :=
+    · by_cases hlt : k.val + 1 < N
+      · have hfin : ∀ k' : Fin N, (k.val + 1 = k'.val) ↔ k' = ⟨k.val + 1, hlt⟩ :=
           fun k' ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩
         simp [hlt, hfin, mulVec, dotProduct, Fintype.sum_sigma, kktL]
       · simp only [hlt, ↓reduceDIte]
         exact Finset.sum_eq_zero fun j _ ↦ Finset.sum_eq_zero fun k' _ ↦ by
-          have hne : k.1 + 1 ≠ k'.1 := by have := k'.2; omega
+          have hne : k.val + 1 ≠ k'.val := by have := k'.isLt; omega
           simp [hne]
   · ext ⟨i, a⟩
     have hrow : ∀ j : V,
@@ -267,7 +273,7 @@ private lemma kkt_mulVec_slices [DecidableEq V] [∀ i, DecidableEq (ι i)]
           (∑ c : κ j, B ⟨i, a⟩ ⟨j, c⟩ * z ⟨j, Sum.inl (k, c)⟩) +
             (∑ c : ι j, (-OneS ⟨i, a⟩ ⟨j, c⟩) * z ⟨j, Sum.inr (Sum.inl (k, c))⟩) +
             ∑ k' : Fin N, ∑ c : ι j,
-              (if k'.1 + 1 = k.1 then A ⟨i, a⟩ ⟨j, c⟩ else 0) *
+              (if k'.val + 1 = k.val then A ⟨i, a⟩ ⟨j, c⟩ else 0) *
                 z ⟨j, Sum.inr (Sum.inl (k', c))⟩ := fun j ↦ by
       rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_prod_type,
         Fintype.sum_prod_type, Fintype.sum_prod_type]
@@ -279,8 +285,8 @@ private lemma kkt_mulVec_slices [DecidableEq V] [∀ i, DecidableEq (ι i)]
             (if k = x then -OneS ⟨i, a⟩ ⟨j, y⟩ else 0) * z ⟨j, Sum.inr (Sum.inl (x, y))⟩ = _
         simp
     simp only [kktL, r, mulVec, dotProduct, Fintype.sum_sigma, Pi.add_apply, Pi.sub_apply]
-    have hrhs : (if hk0 : 0 < k.1 then A *ᵥ kktX z ⟨k.1 - 1, by omega⟩ else 0) ⟨i, a⟩ =
-        if hk0 : 0 < k.1 then (A *ᵥ kktX z ⟨k.1 - 1, by omega⟩) ⟨i, a⟩ else 0 := by
+    have hrhs : (if hk0 : 0 < k.val then A *ᵥ kktX z ⟨k.val - 1, by omega⟩ else 0) ⟨i, a⟩ =
+        if hk0 : 0 < k.val then (A *ᵥ kktX z ⟨k.val - 1, by omega⟩) ⟨i, a⟩ else 0 := by
       split_ifs <;> rfl
     rw [hrhs]
     simp_rw [hrow, Finset.sum_add_distrib, sub_eq_add_neg]
@@ -289,15 +295,15 @@ private lemma kkt_mulVec_slices [DecidableEq V] [∀ i, DecidableEq (ι i)]
       have hneg1 : (∑ p : Σ x : V, ι x, (-OneS ⟨i, a⟩ p) * z ⟨p.1, Sum.inr (Sum.inl (k, p.2))⟩) =
           -kktX z k ⟨i, a⟩ := by simp [OneS, Matrix.one_apply, kktX]
       simpa only [Fintype.sum_sigma] using hneg1
-    · by_cases hk0 : 0 < k.1
-      · have hlt_pred : k.1 - 1 < N := by have := k.2; omega
-        have hfin : ∀ k' : Fin N, (k'.1 + 1 = k.1) ↔ k' = ⟨k.1 - 1, hlt_pred⟩ :=
+    · by_cases hk0 : 0 < k.val
+      · have hlt_pred : k.val - 1 < N := by have := k.isLt; omega
+        have hfin : ∀ k' : Fin N, (k'.val + 1 = k.val) ↔ k' = ⟨k.val - 1, hlt_pred⟩ :=
           fun k' ↦ ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega⟩
         simp [hk0, hfin, mulVec, dotProduct, Fintype.sum_sigma, kktX]
       · simp only [hk0, ↓reduceDIte]
         exact Finset.sum_eq_zero fun j _ ↦ Finset.sum_eq_zero fun k' _ ↦ by
-          have hne : k'.1 + 1 ≠ k.1 := by omega
+          have hne : k'.val + 1 ≠ k.val := by omega
           simp [hne]
 
 /-- **Horizon- and dimension-independent upper spectral norm bound on `lqrKKTMatrix`**:
@@ -335,10 +341,10 @@ theorem lqrKKTMatrix_opNorm_le [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ 
     nlinarith [sq_nonneg (nu k - nl k)]
   have hrx : ∀ k : Fin N, ‖WithLp.toLp 2 (kktX r.ofLp k)‖ ^ 2 ≤
       3 * L ^ 2 * (nx k) ^ 2 + 3 * (nl k) ^ 2 +
-        3 * L ^ 2 * (if hk : k.1 + 1 < N then (nl ⟨k.1 + 1, hk⟩) ^ 2 else 0) := fun k ↦ by
+        3 * L ^ 2 * (if hk : k.val + 1 < N then (nl ⟨k.val + 1, hk⟩) ^ 2 else 0) := fun k ↦ by
     obtain ⟨-, hx, -⟩ := kkt_mulVec_slices A B Q R z.ofLp k
-    let c : ℝ := if hk : k.1 + 1 < N then nl ⟨k.1 + 1, hk⟩ else 0
-    have hc_sq : c ^ 2 = if hk : k.1 + 1 < N then (nl ⟨k.1 + 1, hk⟩) ^ 2 else 0 := by
+    let c : ℝ := if hk : k.val + 1 < N then nl ⟨k.val + 1, hk⟩ else 0
+    have hc_sq : c ^ 2 = if hk : k.val + 1 < N then (nl ⟨k.val + 1, hk⟩) ^ 2 else 0 := by
       dsimp [c]; split_ifs <;> simp
     have h1 : ‖WithLp.toLp 2 (kktX r.ofLp k)‖ ≤ L * nx k + nl k + L * c := by
       change ‖WithLp.toLp 2 (kktX (lqrKKTMatrix A B Q R N *ᵥ z.ofLp) k)‖ ≤ _
@@ -349,7 +355,7 @@ theorem lqrKKTMatrix_opNorm_le [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ 
         · exact (Q.l2_opNorm_mulVec (xE k)).trans (mul_le_mul_of_nonneg_right hQ (norm_nonneg _))
         · rw [WithLp.toLp_zero, norm_zero]; exact mul_nonneg hL (norm_nonneg _)
       · dsimp [c]; split_ifs with hk
-        · exact (Aᵀ.l2_opNorm_mulVec (lE ⟨k.1 + 1, hk⟩)).trans
+        · exact (Aᵀ.l2_opNorm_mulVec (lE ⟨k.val + 1, hk⟩)).trans
             (mul_le_mul_of_nonneg_right hAt (norm_nonneg _))
         · rw [WithLp.toLp_zero, norm_zero, mul_zero]
     have hsq := pow_le_pow_left₀ (norm_nonneg _) h1 2
@@ -357,10 +363,10 @@ theorem lqrKKTMatrix_opNorm_le [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ 
     nlinarith [sq_nonneg (L * nx k - nl k), sq_nonneg (L * nx k - L * c), sq_nonneg (nl k - L * c)]
   have hrl : ∀ k : Fin N, ‖WithLp.toLp 2 (kktL r.ofLp k)‖ ^ 2 ≤
       3 * L ^ 2 * (nu k) ^ 2 + 3 * (nx k) ^ 2 +
-        3 * L ^ 2 * (if hk0 : 0 < k.1 then (nx ⟨k.1 - 1, by omega⟩) ^ 2 else 0) := fun k ↦ by
+        3 * L ^ 2 * (if hk0 : 0 < k.val then (nx ⟨k.val - 1, by omega⟩) ^ 2 else 0) := fun k ↦ by
     obtain ⟨-, -, hl⟩ := kkt_mulVec_slices A B Q R z.ofLp k
-    let c : ℝ := if hk0 : 0 < k.1 then nx ⟨k.1 - 1, by omega⟩ else 0
-    have hc_sq : c ^ 2 = if hk0 : 0 < k.1 then (nx ⟨k.1 - 1, by omega⟩) ^ 2 else 0 := by
+    let c : ℝ := if hk0 : 0 < k.val then nx ⟨k.val - 1, by omega⟩ else 0
+    have hc_sq : c ^ 2 = if hk0 : 0 < k.val then (nx ⟨k.val - 1, by omega⟩) ^ 2 else 0 := by
       dsimp [c]; split_ifs <;> simp
     have h1 : ‖WithLp.toLp 2 (kktL r.ofLp k)‖ ≤ L * nu k + nx k + L * c := by
       change ‖WithLp.toLp 2 (kktL (lqrKKTMatrix A B Q R N *ᵥ z.ofLp) k)‖ ≤ _
@@ -369,58 +375,58 @@ theorem lqrKKTMatrix_opNorm_le [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ 
         (add_le_add ((norm_sub_le _ _).trans (add_le_add ?_ le_rfl)) ?_)
       · exact (B.l2_opNorm_mulVec (uE k)).trans (mul_le_mul_of_nonneg_right hB (norm_nonneg _))
       · dsimp [c]; split_ifs with hk0
-        · exact (A.l2_opNorm_mulVec (xE ⟨k.1 - 1, by omega⟩)).trans
+        · exact (A.l2_opNorm_mulVec (xE ⟨k.val - 1, by omega⟩)).trans
             (mul_le_mul_of_nonneg_right hA (norm_nonneg _))
         · rw [WithLp.toLp_zero, norm_zero, mul_zero]
     have hsq := pow_le_pow_left₀ (norm_nonneg _) h1 2
     rw [← hc_sq]
     nlinarith [sq_nonneg (L * nu k - nx k), sq_nonneg (L * nu k - L * c), sq_nonneg (nx k - L * c)]
-  have hshift_l : (∑ k : Fin N, if hk : k.1 + 1 < N then (nl ⟨k.1 + 1, hk⟩) ^ 2 else 0) ≤
+  have hshift_l : (∑ k : Fin N, if hk : k.val + 1 < N then (nl ⟨k.val + 1, hk⟩) ^ 2 else 0) ≤
       ∑ k : Fin N, (nl k) ^ 2 := by
-    have heq : (∑ k : Fin N, if hk : k.1 + 1 < N then (nl ⟨k.1 + 1, hk⟩) ^ 2 else 0) =
-        ∑ k : Fin N, ∑ j : Fin N, if k.1 + 1 = j.1 then (nl j) ^ 2 else 0 :=
+    have heq : (∑ k : Fin N, if hk : k.val + 1 < N then (nl ⟨k.val + 1, hk⟩) ^ 2 else 0) =
+        ∑ k : Fin N, ∑ j : Fin N, if k.val + 1 = j.val then (nl j) ^ 2 else 0 :=
       Finset.sum_congr rfl fun k _ ↦ by
-        by_cases hk : k.1 + 1 < N
-        · have hfin : ∀ j : Fin N, (k.1 + 1 = j.1) ↔ j = ⟨k.1 + 1, hk⟩ :=
+        by_cases hk : k.val + 1 < N
+        · have hfin : ∀ j : Fin N, (k.val + 1 = j.val) ↔ j = ⟨k.val + 1, hk⟩ :=
             fun j ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩
           simp [hk, hfin]
         · simp only [hk, ↓reduceDIte]
           exact (Finset.sum_eq_zero fun j _ ↦ by
-            have hne : k.1 + 1 ≠ j.1 := by have := j.2; omega
+            have hne : k.val + 1 ≠ j.val := by have := j.isLt; omega
             simp [hne]).symm
     rw [heq, Finset.sum_comm]; refine Finset.sum_le_sum fun j _ ↦ ?_
-    by_cases hj0 : 0 < j.1
-    · have hlt : j.1 - 1 < N := by have := j.2; omega
-      have hfin : ∀ k : Fin N, (k.1 + 1 = j.1) ↔ k = ⟨j.1 - 1, hlt⟩ := fun k ↦
+    by_cases hj0 : 0 < j.val
+    · have hlt : j.val - 1 < N := by have := j.isLt; omega
+      have hfin : ∀ k : Fin N, (k.val + 1 = j.val) ↔ k = ⟨j.val - 1, hlt⟩ := fun k ↦
         ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by
           have := congrArg Fin.val h; dsimp at this; omega⟩
       simp [hfin]
     · rw [Finset.sum_eq_zero fun k _ ↦ by
-        have hne : k.1 + 1 ≠ j.1 := by omega
+        have hne : k.val + 1 ≠ j.val := by omega
         simp [hne]]
       exact sq_nonneg _
-  have hshift_x : (∑ k : Fin N, if hk0 : 0 < k.1 then (nx ⟨k.1 - 1, by omega⟩) ^ 2 else 0) ≤
+  have hshift_x : (∑ k : Fin N, if hk0 : 0 < k.val then (nx ⟨k.val - 1, by omega⟩) ^ 2 else 0) ≤
       ∑ k : Fin N, (nx k) ^ 2 := by
-    have heq : (∑ k : Fin N, if hk0 : 0 < k.1 then (nx ⟨k.1 - 1, by omega⟩) ^ 2 else 0) =
-        ∑ k : Fin N, ∑ j : Fin N, if j.1 + 1 = k.1 then (nx j) ^ 2 else 0 :=
+    have heq : (∑ k : Fin N, if hk0 : 0 < k.val then (nx ⟨k.val - 1, by omega⟩) ^ 2 else 0) =
+        ∑ k : Fin N, ∑ j : Fin N, if j.val + 1 = k.val then (nx j) ^ 2 else 0 :=
       Finset.sum_congr rfl fun k _ ↦ by
-        by_cases hk0 : 0 < k.1
-        · have hlt : k.1 - 1 < N := by have := k.2; omega
-          have hfin : ∀ j : Fin N, (j.1 + 1 = k.1) ↔ j = ⟨k.1 - 1, hlt⟩ := fun j ↦
+        by_cases hk0 : 0 < k.val
+        · have hlt : k.val - 1 < N := by have := k.isLt; omega
+          have hfin : ∀ j : Fin N, (j.val + 1 = k.val) ↔ j = ⟨k.val - 1, hlt⟩ := fun j ↦
             ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by
               have := congrArg Fin.val h; dsimp at this; omega⟩
           simp [hk0, hfin]
         · simp only [hk0, ↓reduceDIte]
           exact (Finset.sum_eq_zero fun j _ ↦ by
-            have hne : j.1 + 1 ≠ k.1 := by omega
+            have hne : j.val + 1 ≠ k.val := by omega
             simp [hne]).symm
     rw [heq, Finset.sum_comm]; refine Finset.sum_le_sum fun j _ ↦ ?_
-    by_cases hj : j.1 + 1 < N
-    · have hfin : ∀ k : Fin N, (j.1 + 1 = k.1) ↔ k = ⟨j.1 + 1, hj⟩ :=
+    by_cases hj : j.val + 1 < N
+    · have hfin : ∀ k : Fin N, (j.val + 1 = k.val) ↔ k = ⟨j.val + 1, hj⟩ :=
         fun k ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩
       simp [hfin]
     · rw [Finset.sum_eq_zero fun k _ ↦ by
-        have hne : j.1 + 1 ≠ k.1 := by have := k.2; omega
+        have hne : j.val + 1 ≠ k.val := by have := k.isLt; omega
         simp [hne]]
       exact sq_nonneg _
   have hr_sq : ‖r‖ ^ 2 ≤ (3 * L + 2) ^ 2 * ‖z‖ ^ 2 := by
@@ -517,7 +523,7 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
   let nru : Fin N → ℝ := fun k ↦ ‖WithLp.toLp 2 (ru k)‖
   let nrx : Fin N → ℝ := fun k ↦ ‖WithLp.toLp 2 (rx k)‖
   let nrl : Fin N → ℝ := fun k ↦ ‖WithLp.toLp 2 (rl k)‖
-  let nc : Fin N → ℝ := fun k ↦ if k.1 + 1 < N then ‖WithLp.toLp 2 (C *ᵥ x k)‖ else 0
+  let nc : Fin N → ℝ := fun k ↦ if k.val + 1 < N then ‖WithLp.toLp 2 (C *ᵥ x k)‖ else 0
   have hCt : ‖Cᵀ‖ ≤ L := (l2_opNorm_tr_real C).trans_le hC
   have hKt : ‖K_stabᵀ‖ ≤ L := (l2_opNorm_tr_real K_stab).trans_le hK
   -- Step 1: KKT saddle-point energy identity!
@@ -525,7 +531,7 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
       η * (∑ k : Fin N, (nu k) ^ 2) + (∑ k : Fin N, (nc k) ^ 2) ≤ ‖z‖ * ‖r‖ := by
     have hcancel :
         (∑ k : Fin N, u k ⬝ᵥ (R *ᵥ u k)) +
-            (∑ k : Fin N, if k.1 + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) =
+            (∑ k : Fin N, if k.val + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) =
           (∑ k : Fin N, u k ⬝ᵥ ru k) + (∑ k : Fin N, x k ⬝ᵥ rx k) -
             ∑ k : Fin N, lam k ⬝ᵥ rl k := by
       have hu_eq : ∀ k : Fin N, u k ⬝ᵥ ru k = u k ⬝ᵥ (R *ᵥ u k) + lam k ⬝ᵥ (B *ᵥ u k) := fun k ↦ by
@@ -534,49 +540,51 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
         rw [hu, dotProduct_add, dotProduct_mulVec (u k) Bᵀ (lam k), vecMul_transpose,
           dotProduct_comm (B *ᵥ u k) (lam k)]
       have hx_eq : ∀ k : Fin N, x k ⬝ᵥ rx k =
-          (if k.1 + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) - lam k ⬝ᵥ x k +
-            if hk : k.1 + 1 < N then lam ⟨k.1 + 1, hk⟩ ⬝ᵥ (A *ᵥ x k) else 0 := fun k ↦ by
+          (if k.val + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) - lam k ⬝ᵥ x k +
+            if hk : k.val + 1 < N then lam ⟨k.val + 1, hk⟩ ⬝ᵥ (A *ᵥ x k) else 0 := fun k ↦ by
         obtain ⟨-, hx, -⟩ := kkt_mulVec_slices A B Q R z.ofLp k
         change x k ⬝ᵥ kktX (H *ᵥ z.ofLp) k = _
         rw [hx, dotProduct_add, dotProduct_sub, dotProduct_comm (x k) (lam k)]
         congr 1
         · congr 1; split_ifs <;> [rfl; simp]
         · split_ifs with hk
-          · rw [dotProduct_mulVec (x k) Aᵀ (lam ⟨k.1 + 1, hk⟩), vecMul_transpose,
+          · rw [dotProduct_mulVec (x k) Aᵀ (lam ⟨k.val + 1, hk⟩), vecMul_transpose,
               dotProduct_comm (A *ᵥ x k)]
           · simp
       have hl_eq : ∀ k : Fin N, lam k ⬝ᵥ rl k =
           lam k ⬝ᵥ (B *ᵥ u k) - lam k ⬝ᵥ x k +
-            if hk0 : 0 < k.1 then lam k ⬝ᵥ (A *ᵥ x ⟨k.1 - 1, by omega⟩) else 0 := fun k ↦ by
+            if hk0 : 0 < k.val then lam k ⬝ᵥ (A *ᵥ x ⟨k.val - 1, by omega⟩) else 0 := fun k ↦ by
         obtain ⟨-, -, hl⟩ := kkt_mulVec_slices A B Q R z.ofLp k
         change lam k ⬝ᵥ kktL (H *ᵥ z.ofLp) k = _
         rw [hl, dotProduct_add, dotProduct_sub]
         congr 1; split_ifs <;> [rfl; simp]
       have hshift_A :
-          (∑ k : Fin N, if hk : k.1 + 1 < N then lam ⟨k.1 + 1, hk⟩ ⬝ᵥ (A *ᵥ x k) else 0) =
-            ∑ j : Fin N, if hj0 : 0 < j.1 then lam j ⬝ᵥ (A *ᵥ x ⟨j.1 - 1, by omega⟩) else 0 := by
-        have h1 : (∑ k : Fin N, if hk : k.1 + 1 < N then lam ⟨k.1 + 1, hk⟩ ⬝ᵥ (A *ᵥ x k) else 0) =
-            ∑ k : Fin N, ∑ j : Fin N, if k.1 + 1 = j.1 then lam j ⬝ᵥ (A *ᵥ x k) else 0 :=
+          (∑ k : Fin N, if hk : k.val + 1 < N then lam ⟨k.val + 1, hk⟩ ⬝ᵥ (A *ᵥ x k) else 0) =
+            ∑ j : Fin N, if hj0 : 0 < j.val then lam j ⬝ᵥ (A *ᵥ x ⟨j.val -
+                1, by omega⟩) else 0 := by
+        have h1 : (∑ k : Fin N, if hk : k.val + 1 < N then lam ⟨k.val +
+            1, hk⟩ ⬝ᵥ (A *ᵥ x k) else 0) =
+            ∑ k : Fin N, ∑ j : Fin N, if k.val + 1 = j.val then lam j ⬝ᵥ (A *ᵥ x k) else 0 :=
           Finset.sum_congr rfl fun k _ ↦ by
-            by_cases hk : k.1 + 1 < N
-            · have hfin : ∀ j : Fin N, (k.1 + 1 = j.1) ↔ j = ⟨k.1 + 1, hk⟩ :=
+            by_cases hk : k.val + 1 < N
+            · have hfin : ∀ j : Fin N, (k.val + 1 = j.val) ↔ j = ⟨k.val + 1, hk⟩ :=
                 fun j ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩
               simp [hk, hfin]
             · simp only [hk, ↓reduceDIte]
               exact (Finset.sum_eq_zero fun j _ ↦ by
-                have hne : k.1 + 1 ≠ j.1 := by have := j.2; omega
+                have hne : k.val + 1 ≠ j.val := by have := j.isLt; omega
                 simp [hne]).symm
         rw [h1, Finset.sum_comm]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj0 : 0 < j.1
-        · have hlt : j.1 - 1 < N := by have := j.2; omega
-          have hfin : ∀ k : Fin N, (k.1 + 1 = j.1) ↔ k = ⟨j.1 - 1, hlt⟩ := fun k ↦
+        by_cases hj0 : 0 < j.val
+        · have hlt : j.val - 1 < N := by have := j.isLt; omega
+          have hfin : ∀ k : Fin N, (k.val + 1 = j.val) ↔ k = ⟨j.val - 1, hlt⟩ := fun k ↦
             ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by
               have := congrArg Fin.val h; dsimp at this; omega⟩
           simp [hj0, hfin]
         · simp only [hj0, ↓reduceDIte]
           exact Finset.sum_eq_zero fun k _ ↦ by
-            have hne : k.1 + 1 ≠ j.1 := by omega
+            have hne : k.val + 1 ≠ j.val := by omega
             simp [hne]
       simp_rw [hu_eq, hx_eq, hl_eq, Finset.sum_add_distrib, Finset.sum_sub_distrib, hshift_A]
       ring
@@ -638,9 +646,9 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
         dotProduct_smul, smul_eq_mul, sub_nonneg, ← hsq] at hdot
       exact hdot
     have hx_eq_nc : ∀ k : Fin N,
-        (if k.1 + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) = (nc k) ^ 2 := fun k ↦ by
+        (if k.val + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) = (nc k) ^ 2 := fun k ↦ by
       dsimp only [nc, Q]
-      by_cases hlt : k.1 + 1 < N
+      by_cases hlt : k.val + 1 < N
       · simp only [hlt, ↓reduceIte]
         rw [← mulVec_mulVec, dotProduct_mulVec (x k) Cᵀ (C *ᵥ x k), vecMul_transpose]
         simpa [dotProduct, Real.norm_eq_abs, sq] using
@@ -648,30 +656,30 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
       · simp [hlt]
     calc η * (∑ k : Fin N, (nu k) ^ 2) + (∑ k : Fin N, (nc k) ^ 2)
         = (∑ k : Fin N, η * (nu k) ^ 2) +
-            ∑ k : Fin N, (if k.1 + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) := by
+            ∑ k : Fin N, (if k.val + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) := by
           rw [Finset.mul_sum]; congr 1; exact Finset.sum_congr rfl fun k _ ↦ (hx_eq_nc k).symm
       _ ≤ (∑ k : Fin N, u k ⬝ᵥ (R *ᵥ u k)) +
-            ∑ k : Fin N, (if k.1 + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) :=
+            ∑ k : Fin N, (if k.val + 1 < N then x k ⬝ᵥ (Q *ᵥ x k) else 0) :=
           add_le_add (Finset.sum_le_sum fun k _ ↦ hu_lo k) le_rfl
       _ ≤ ‖z‖ * ‖r‖ := hcancel ▸ hrhs_le
   -- Step 2: Forward recurrence for `x` along `A_det := A - L_det * C`!
   set A_det := A - L_det * C
   let wx : Fin N → (Σ i : V, ι i) → ℝ := fun k ↦
     B *ᵥ u k - rl k +
-      if hk0 : 0 < k.1 then L_det *ᵥ (C *ᵥ x ⟨k.1 - 1, by omega⟩) else 0
+      if hk0 : 0 < k.val then L_det *ᵥ (C *ᵥ x ⟨k.val - 1, by omega⟩) else 0
   have hx_rec : ∀ k : Fin N,
-      x k = wx k + if hk0 : 0 < k.1 then A_det *ᵥ x ⟨k.1 - 1, by omega⟩ else 0 := fun k ↦ by
+      x k = wx k + if hk0 : 0 < k.val then A_det *ᵥ x ⟨k.val - 1, by omega⟩ else 0 := fun k ↦ by
     obtain ⟨-, -, hl⟩ := kkt_mulVec_slices A B Q R z.ofLp k
     have hrl_eq : rl k = B *ᵥ u k - x k +
-        if hk0 : 0 < k.1 then A *ᵥ x ⟨k.1 - 1, by omega⟩ else 0 := hl
+        if hk0 : 0 < k.val then A *ᵥ x ⟨k.val - 1, by omega⟩ else 0 := hl
     ext p
     have hp := congrFun hrl_eq p
     simp only [wx, A_det, Pi.add_apply, Pi.sub_apply] at hp ⊢
-    by_cases hk0 : 0 < k.1
+    by_cases hk0 : 0 < k.val
     · simp only [hk0, ↓reduceDIte] at hp ⊢
-      have hdecomp : (A *ᵥ x ⟨k.1 - 1, by omega⟩) p =
-          (L_det *ᵥ (C *ᵥ x ⟨k.1 - 1, by omega⟩)) p +
-            ((A - L_det * C) *ᵥ x ⟨k.1 - 1, by omega⟩) p := by
+      have hdecomp : (A *ᵥ x ⟨k.val - 1, by omega⟩) p =
+          (L_det *ᵥ (C *ᵥ x ⟨k.val - 1, by omega⟩)) p +
+            ((A - L_det * C) *ᵥ x ⟨k.val - 1, by omega⟩) p := by
         rw [sub_mulVec, mulVec_mulVec, Pi.sub_apply]; ring
       linarith
     · simp only [hk0, ↓reduceDIte, Pi.zero_apply] at hp ⊢
@@ -681,9 +689,9 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
         3 * L ^ 2 * ∑ k : Fin N, (nc k) ^ 2 := by
     have hpt : ∀ k : Fin N, ‖WithLp.toLp 2 (wx k)‖ ^ 2 ≤
         3 * L ^ 2 * (nu k) ^ 2 + 3 * (nrl k) ^ 2 +
-          3 * L ^ 2 * (if hk0 : 0 < k.1 then (nc ⟨k.1 - 1, by omega⟩) ^ 2 else 0) := fun k ↦ by
-      let d : ℝ := if hk0 : 0 < k.1 then nc ⟨k.1 - 1, by omega⟩ else 0
-      have hd_sq : d ^ 2 = if hk0 : 0 < k.1 then (nc ⟨k.1 - 1, by omega⟩) ^ 2 else 0 := by
+          3 * L ^ 2 * (if hk0 : 0 < k.val then (nc ⟨k.val - 1, by omega⟩) ^ 2 else 0) := fun k ↦ by
+      let d : ℝ := if hk0 : 0 < k.val then nc ⟨k.val - 1, by omega⟩ else 0
+      have hd_sq : d ^ 2 = if hk0 : 0 < k.val then (nc ⟨k.val - 1, by omega⟩) ^ 2 else 0 := by
         dsimp [d]; split_ifs <;> simp
       have h1 : ‖WithLp.toLp 2 (wx k)‖ ≤ L * nu k + nrl k + L * d := by
         dsimp only [wx]
@@ -693,36 +701,36 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
         · exact (B.l2_opNorm_mulVec (WithLp.toLp 2 (u k))).trans
             (mul_le_mul_of_nonneg_right hB (norm_nonneg _))
         · dsimp [d, nc]; split_ifs with hk0 hlt
-          · exact (L_det.l2_opNorm_mulVec (WithLp.toLp 2 (C *ᵥ x ⟨k.1 - 1, by omega⟩))).trans
+          · exact (L_det.l2_opNorm_mulVec (WithLp.toLp 2 (C *ᵥ x ⟨k.val - 1, by omega⟩))).trans
               (mul_le_mul_of_nonneg_right hLd (norm_nonneg _))
-          · exfalso; have := k.2; omega
+          · exfalso; have := k.isLt; omega
           · rw [WithLp.toLp_zero, norm_zero, mul_zero]
       have hsq := pow_le_pow_left₀ (norm_nonneg _) h1 2
       rw [← hd_sq]
       nlinarith [sq_nonneg (L * nu k - nrl k), sq_nonneg (L * nu k - L * d),
         sq_nonneg (nrl k - L * d)]
-    have hshift_c : (∑ k : Fin N, if hk0 : 0 < k.1 then (nc ⟨k.1 - 1, by omega⟩) ^ 2 else 0) ≤
+    have hshift_c : (∑ k : Fin N, if hk0 : 0 < k.val then (nc ⟨k.val - 1, by omega⟩) ^ 2 else 0) ≤
         ∑ j : Fin N, (nc j) ^ 2 := by
-      have heq : (∑ k : Fin N, if hk0 : 0 < k.1 then (nc ⟨k.1 - 1, by omega⟩) ^ 2 else 0) =
-          ∑ k : Fin N, ∑ j : Fin N, if j.1 + 1 = k.1 then (nc j) ^ 2 else 0 :=
+      have heq : (∑ k : Fin N, if hk0 : 0 < k.val then (nc ⟨k.val - 1, by omega⟩) ^ 2 else 0) =
+          ∑ k : Fin N, ∑ j : Fin N, if j.val + 1 = k.val then (nc j) ^ 2 else 0 :=
         Finset.sum_congr rfl fun k _ ↦ by
-          by_cases hk0 : 0 < k.1
-          · have hlt : k.1 - 1 < N := by have := k.2; omega
-            have hfin : ∀ j : Fin N, (j.1 + 1 = k.1) ↔ j = ⟨k.1 - 1, hlt⟩ := fun j ↦
+          by_cases hk0 : 0 < k.val
+          · have hlt : k.val - 1 < N := by have := k.isLt; omega
+            have hfin : ∀ j : Fin N, (j.val + 1 = k.val) ↔ j = ⟨k.val - 1, hlt⟩ := fun j ↦
               ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by
                 have := congrArg Fin.val h; dsimp at this; omega⟩
             simp [hk0, hfin]
           · simp only [hk0, ↓reduceDIte]
             exact (Finset.sum_eq_zero fun j _ ↦ by
-              have hne : j.1 + 1 ≠ k.1 := by omega
+              have hne : j.val + 1 ≠ k.val := by omega
               simp [hne]).symm
       rw [heq, Finset.sum_comm]; refine Finset.sum_le_sum fun j _ ↦ ?_
-      by_cases hj : j.1 + 1 < N
-      · have hfin : ∀ k : Fin N, (j.1 + 1 = k.1) ↔ k = ⟨j.1 + 1, hj⟩ :=
+      by_cases hj : j.val + 1 < N
+      · have hfin : ∀ k : Fin N, (j.val + 1 = k.val) ↔ k = ⟨j.val + 1, hj⟩ :=
           fun k ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩
         simp [hfin]
       · rw [Finset.sum_eq_zero fun k _ ↦ by
-          have hne : j.1 + 1 ≠ k.1 := by have := k.2; omega
+          have hne : j.val + 1 ≠ k.val := by have := k.isLt; omega
           simp [hne]]
         exact sq_nonneg _
     have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) ↦ hpt k
@@ -740,27 +748,27 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
   have hAstab_pow : ∀ m : ℕ, ‖(A_stabᵀ) ^ m‖ ≤ κ₀ * μ ^ m := fun m ↦ by
     rw [← transpose_pow, l2_opNorm_tr_real]; exact hstab m
   let vl : Fin N → (Σ i : V, ι i) → ℝ := fun k ↦
-    (if k.1 + 1 < N then Cᵀ *ᵥ (C *ᵥ x k) else 0) - rx k +
-      if hk : k.1 + 1 < N then K_stabᵀ *ᵥ (ru ⟨k.1 + 1, hk⟩ - R *ᵥ u ⟨k.1 + 1, hk⟩) else 0
+    (if k.val + 1 < N then Cᵀ *ᵥ (C *ᵥ x k) else 0) - rx k +
+      if hk : k.val + 1 < N then K_stabᵀ *ᵥ (ru ⟨k.val + 1, hk⟩ - R *ᵥ u ⟨k.val + 1, hk⟩) else 0
   have hlam_rec : ∀ k : Fin N,
-      lam k = vl k + if hk : k.1 + 1 < N then A_stabᵀ *ᵥ lam ⟨k.1 + 1, hk⟩ else 0 := fun k ↦ by
+      lam k = vl k + if hk : k.val + 1 < N then A_stabᵀ *ᵥ lam ⟨k.val + 1, hk⟩ else 0 := fun k ↦ by
     obtain ⟨-, hx, -⟩ := kkt_mulVec_slices A B Q R z.ofLp k
-    have hrx_eq : rx k = (if k.1 + 1 < N then Q *ᵥ x k else 0) - lam k +
-        if hk : k.1 + 1 < N then Aᵀ *ᵥ lam ⟨k.1 + 1, hk⟩ else 0 := hx
+    have hrx_eq : rx k = (if k.val + 1 < N then Q *ᵥ x k else 0) - lam k +
+        if hk : k.val + 1 < N then Aᵀ *ᵥ lam ⟨k.val + 1, hk⟩ else 0 := hx
     ext p
     have hp := congrFun hrx_eq p
     simp only [vl, A_stab, Q, Pi.add_apply, Pi.sub_apply] at hp ⊢
-    by_cases hk : k.1 + 1 < N
-    · obtain ⟨hu_next, -, -⟩ := kkt_mulVec_slices A B Q R z.ofLp ⟨k.1 + 1, hk⟩
-      have hbt : Bᵀ *ᵥ lam ⟨k.1 + 1, hk⟩ = ru ⟨k.1 + 1, hk⟩ - R *ᵥ u ⟨k.1 + 1, hk⟩ := by
+    by_cases hk : k.val + 1 < N
+    · obtain ⟨hu_next, -, -⟩ := kkt_mulVec_slices A B Q R z.ofLp ⟨k.val + 1, hk⟩
+      have hbt : Bᵀ *ᵥ lam ⟨k.val + 1, hk⟩ = ru ⟨k.val + 1, hk⟩ - R *ᵥ u ⟨k.val + 1, hk⟩ := by
         ext q; have hq := congrFun hu_next q
-        change ru ⟨k.1 + 1, hk⟩ q = (R *ᵥ u ⟨k.1 + 1, hk⟩ + Bᵀ *ᵥ lam ⟨k.1 + 1, hk⟩) q at hq
+        change ru ⟨k.val + 1, hk⟩ q = (R *ᵥ u ⟨k.val + 1, hk⟩ + Bᵀ *ᵥ lam ⟨k.val + 1, hk⟩) q at hq
         rw [Pi.add_apply] at hq; rw [Pi.sub_apply]; linarith
       simp only [hk, ↓reduceIte, ↓reduceDIte] at hp ⊢
       have hC_eq : ((Cᵀ * C) *ᵥ x k) p = (Cᵀ *ᵥ (C *ᵥ x k)) p := by rw [mulVec_mulVec]
-      have hdecomp : (Aᵀ *ᵥ lam ⟨k.1 + 1, hk⟩) p =
-          (K_stabᵀ *ᵥ (ru ⟨k.1 + 1, hk⟩ - R *ᵥ u ⟨k.1 + 1, hk⟩)) p +
-            ((A - B * K_stab)ᵀ *ᵥ lam ⟨k.1 + 1, hk⟩) p := by
+      have hdecomp : (Aᵀ *ᵥ lam ⟨k.val + 1, hk⟩) p =
+          (K_stabᵀ *ᵥ (ru ⟨k.val + 1, hk⟩ - R *ᵥ u ⟨k.val + 1, hk⟩)) p +
+            ((A - B * K_stab)ᵀ *ᵥ lam ⟨k.val + 1, hk⟩) p := by
         rw [← hbt, transpose_sub, transpose_mul, sub_mulVec, mulVec_mulVec, Pi.sub_apply]; ring
       linarith
     · simp only [hk, ↓reduceIte, ↓reduceDIte, Pi.zero_apply] at hp ⊢
@@ -770,13 +778,13 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
         4 * L ^ 2 * (∑ k : Fin N, (nru k) ^ 2) + 4 * L ^ 4 * ∑ k : Fin N, (nu k) ^ 2 := by
     have hpt : ∀ k : Fin N, ‖WithLp.toLp 2 (vl k)‖ ^ 2 ≤
         4 * L ^ 2 * (nc k) ^ 2 + 4 * (nrx k) ^ 2 +
-          4 * L ^ 2 * (if hk : k.1 + 1 < N then (nru ⟨k.1 + 1, hk⟩) ^ 2 else 0) +
-          4 * L ^ 4 * (if hk : k.1 + 1 < N then (nu ⟨k.1 + 1, hk⟩) ^ 2 else 0) := fun k ↦ by
-      let d₁ : ℝ := if hk : k.1 + 1 < N then nru ⟨k.1 + 1, hk⟩ else 0
-      let d₂ : ℝ := if hk : k.1 + 1 < N then nu ⟨k.1 + 1, hk⟩ else 0
-      have hd₁_sq : d₁ ^ 2 = if hk : k.1 + 1 < N then (nru ⟨k.1 + 1, hk⟩) ^ 2 else 0 := by
+          4 * L ^ 2 * (if hk : k.val + 1 < N then (nru ⟨k.val + 1, hk⟩) ^ 2 else 0) +
+          4 * L ^ 4 * (if hk : k.val + 1 < N then (nu ⟨k.val + 1, hk⟩) ^ 2 else 0) := fun k ↦ by
+      let d₁ : ℝ := if hk : k.val + 1 < N then nru ⟨k.val + 1, hk⟩ else 0
+      let d₂ : ℝ := if hk : k.val + 1 < N then nu ⟨k.val + 1, hk⟩ else 0
+      have hd₁_sq : d₁ ^ 2 = if hk : k.val + 1 < N then (nru ⟨k.val + 1, hk⟩) ^ 2 else 0 := by
         dsimp [d₁]; split_ifs <;> simp
-      have hd₂_sq : d₂ ^ 2 = if hk : k.1 + 1 < N then (nu ⟨k.1 + 1, hk⟩) ^ 2 else 0 := by
+      have hd₂_sq : d₂ ^ 2 = if hk : k.val + 1 < N then (nu ⟨k.val + 1, hk⟩) ^ 2 else 0 := by
         dsimp [d₂]; split_ifs <;> simp
       have h1 : ‖WithLp.toLp 2 (vl k)‖ ≤ L * nc k + nrx k + L * d₁ + L ^ 2 * d₂ := by
         dsimp only [vl]
@@ -788,12 +796,12 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
               (mul_le_mul_of_nonneg_right hCt (norm_nonneg _))
           · rw [WithLp.toLp_zero, norm_zero, mul_zero]
         · dsimp [d₁, d₂]; split_ifs with hk
-          · have hsub : ‖WithLp.toLp 2 (K_stabᵀ *ᵥ (ru ⟨k.1 + 1, hk⟩ - R *ᵥ u ⟨k.1 + 1, hk⟩))‖ ≤
-                L * (nru ⟨k.1 + 1, hk⟩ + L * nu ⟨k.1 + 1, hk⟩) := by
+          · have hsub : ‖WithLp.toLp 2 (K_stabᵀ *ᵥ (ru ⟨k.val + 1, hk⟩ - R *ᵥ u ⟨k.val + 1, hk⟩))‖ ≤
+                L * (nru ⟨k.val + 1, hk⟩ + L * nu ⟨k.val + 1, hk⟩) := by
               let diffE : EuclideanSpace ℝ (Σ i : V, κ i) :=
-                WithLp.toLp 2 (ru ⟨k.1 + 1, hk⟩ - R *ᵥ u ⟨k.1 + 1, hk⟩)
+                WithLp.toLp 2 (ru ⟨k.val + 1, hk⟩ - R *ᵥ u ⟨k.val + 1, hk⟩)
               let uNextE : EuclideanSpace ℝ (Σ i : V, κ i) :=
-                WithLp.toLp 2 (u ⟨k.1 + 1, hk⟩)
+                WithLp.toLp 2 (u ⟨k.val + 1, hk⟩)
               refine (K_stabᵀ.l2_opNorm_mulVec diffE).trans
                 ((mul_le_mul_of_nonneg_right hKt (norm_nonneg diffE)).trans
                   (mul_le_mul_of_nonneg_left ?_ hL))
@@ -816,28 +824,28 @@ theorem lqrKKTMatrix_coercive [DecidableEq V] [∀ i, DecidableEq (ι i)] [∀ i
       have ha4 : a₄ ^ 2 = L ^ 4 * d₂ ^ 2 := by dsimp [a₄]; ring
       linarith
     have hshift_next : ∀ f : Fin N → ℝ,
-        (∑ k : Fin N, if hk : k.1 + 1 < N then (f ⟨k.1 + 1, hk⟩) ^ 2 else 0) ≤
+        (∑ k : Fin N, if hk : k.val + 1 < N then (f ⟨k.val + 1, hk⟩) ^ 2 else 0) ≤
           ∑ j : Fin N, (f j) ^ 2 := fun f ↦ by
-      have heq : (∑ k : Fin N, if hk : k.1 + 1 < N then (f ⟨k.1 + 1, hk⟩) ^ 2 else 0) =
-          ∑ k : Fin N, ∑ j : Fin N, if k.1 + 1 = j.1 then (f j) ^ 2 else 0 :=
+      have heq : (∑ k : Fin N, if hk : k.val + 1 < N then (f ⟨k.val + 1, hk⟩) ^ 2 else 0) =
+          ∑ k : Fin N, ∑ j : Fin N, if k.val + 1 = j.val then (f j) ^ 2 else 0 :=
         Finset.sum_congr rfl fun k _ ↦ by
-          by_cases hk : k.1 + 1 < N
-          · have hfin : ∀ j : Fin N, (k.1 + 1 = j.1) ↔ j = ⟨k.1 + 1, hk⟩ :=
+          by_cases hk : k.val + 1 < N
+          · have hfin : ∀ j : Fin N, (k.val + 1 = j.val) ↔ j = ⟨k.val + 1, hk⟩ :=
               fun j ↦ ⟨fun h ↦ Fin.ext h.symm, fun h ↦ (congrArg Fin.val h).symm⟩
             simp [hk, hfin]
           · simp only [hk, ↓reduceDIte]
             exact (Finset.sum_eq_zero fun j _ ↦ by
-              have hne : k.1 + 1 ≠ j.1 := by have := j.2; omega
+              have hne : k.val + 1 ≠ j.val := by have := j.isLt; omega
               simp [hne]).symm
       rw [heq, Finset.sum_comm]; refine Finset.sum_le_sum fun j _ ↦ ?_
-      by_cases hj0 : 0 < j.1
-      · have hlt : j.1 - 1 < N := by have := j.2; omega
-        have hfin : ∀ k : Fin N, (k.1 + 1 = j.1) ↔ k = ⟨j.1 - 1, hlt⟩ := fun k ↦
+      by_cases hj0 : 0 < j.val
+      · have hlt : j.val - 1 < N := by have := j.isLt; omega
+        have hfin : ∀ k : Fin N, (k.val + 1 = j.val) ↔ k = ⟨j.val - 1, hlt⟩ := fun k ↦
           ⟨fun h ↦ Fin.ext (by dsimp; omega), fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega⟩
         simp [hfin]
       · rw [Finset.sum_eq_zero fun k _ ↦ by
-          have hne : k.1 + 1 ≠ j.1 := by omega
+          have hne : k.val + 1 ≠ j.val := by omega
           simp [hne]]
         exact sq_nonneg _
     have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) ↦ hpt k
@@ -969,11 +977,11 @@ theorem riccatiIter_and_lqrGain_eq_of_lqrKKTMatrix_inv
   let uOpt (x₀ : (Σ i : V, ι i) → ℝ) : ℕ → (Σ i : V, κ i) → ℝ :=
     lqrOptimalControl A B Q R 0 (N + 1) x₀
   let lamOpt (x₀ : (Σ i : V, ι i) → ℝ) (k : Fin (N + 1)) : (Σ i : V, ι i) → ℝ :=
-    P (N - k.1) *ᵥ xOpt x₀ (k.1 + 1)
+    P (N - k.val) *ᵥ xOpt x₀ (k.val + 1)
   let zStar (x₀ : (Σ i : V, ι i) → ℝ) : (Σ i : V, lqrKKTFiber ι κ (N + 1) i) → ℝ := fun p ↦
     match p.2 with
-    | Sum.inl (k, a) => uOpt x₀ k.1 ⟨p.1, a⟩
-    | Sum.inr (Sum.inl (k, a)) => xOpt x₀ (k.1 + 1) ⟨p.1, a⟩
+    | Sum.inl (k, a) => uOpt x₀ k.val ⟨p.1, a⟩
+    | Sum.inr (Sum.inl (k, a)) => xOpt x₀ (k.val + 1) ⟨p.1, a⟩
     | Sum.inr (Sum.inr (k, a)) => lamOpt x₀ k ⟨p.1, a⟩
   have hxOpt_step : ∀ (x₀ : (Σ i : V, ι i) → ℝ) (k : ℕ), k < N + 1 →
       xOpt x₀ (k + 1) = A *ᵥ xOpt x₀ k + B *ᵥ uOpt x₀ k := fun x₀ k hk ↦ by
@@ -992,59 +1000,59 @@ theorem riccatiIter_and_lqrGain_eq_of_lqrKKTMatrix_inv
           kktX (H *ᵥ zStar x₀) k = 0 ∧
           kktL (H *ᵥ zStar x₀) k = if k = 0 then -(A *ᵥ x₀) else 0 := fun k ↦ by
       obtain ⟨hu, hx, hl⟩ := kkt_mulVec_slices A B Q R (zStar x₀) k
-      have hkU : kktU (zStar x₀) k = uOpt x₀ k.1 := rfl
-      have hkX : kktX (zStar x₀) k = xOpt x₀ (k.1 + 1) := rfl
+      have hkU : kktU (zStar x₀) k = uOpt x₀ k.val := rfl
+      have hkX : kktX (zStar x₀) k = xOpt x₀ (k.val + 1) := rfl
       have hkL : kktL (zStar x₀) k = lamOpt x₀ k := rfl
       refine ⟨?_, ?_, ?_⟩
       · change kktU (lqrKKTMatrix A B Q R (N + 1) *ᵥ zStar x₀) k = 0
         rw [hu, hkU, hkL]; dsimp only [lamOpt]
-        rw [hxOpt_step x₀ k.1 k.2, huOpt_step x₀ k.1 k.2]
-        have hS_unit := isUnit_lqrControlHessian B hR (hP_psd (N - k.1))
+        rw [hxOpt_step x₀ k.val k.isLt, huOpt_step x₀ k.val k.isLt]
+        have hS_unit := isUnit_lqrControlHessian B hR (hP_psd (N - k.val))
         have hSK := lqrControlHessian_mul_lqrGain A B hS_unit
-        set Kk := lqrGain A B R (P (N - k.1))
-        set xk := xOpt x₀ k.1
-        calc R *ᵥ (-(Kk *ᵥ xk)) + Bᵀ *ᵥ (P (N - k.1) *ᵥ (A *ᵥ xk + B *ᵥ (-(Kk *ᵥ xk))))
-            = -((lqrControlHessian B R (P (N - k.1)) * Kk) *ᵥ xk) +
-                (Bᵀ * P (N - k.1) * A) *ᵥ xk := by
+        set Kk := lqrGain A B R (P (N - k.val))
+        set xk := xOpt x₀ k.val
+        calc R *ᵥ (-(Kk *ᵥ xk)) + Bᵀ *ᵥ (P (N - k.val) *ᵥ (A *ᵥ xk + B *ᵥ (-(Kk *ᵥ xk))))
+            = -((lqrControlHessian B R (P (N - k.val)) * Kk) *ᵥ xk) +
+                (Bᵀ * P (N - k.val) * A) *ᵥ xk := by
               rw [lqrControlHessian_def, Matrix.add_mul, add_mulVec]
               simp only [mulVec_neg, mulVec_add, mulVec_mulVec, Matrix.mul_assoc]
               abel
           _ = 0 := by rw [hSK, neg_add_cancel]
       · change kktX (lqrKKTMatrix A B Q R (N + 1) *ᵥ zStar x₀) k = 0
         rw [hx, hkX, hkL]
-        by_cases hlt : k.1 + 1 < N + 1
+        by_cases hlt : k.val + 1 < N + 1
         · simp only [hlt, ↓reduceIte, ↓reduceDIte]
-          change Q *ᵥ xOpt x₀ (k.1 + 1) - P (N - k.1) *ᵥ xOpt x₀ (k.1 + 1) +
-              Aᵀ *ᵥ (P (N - (k.1 + 1)) *ᵥ xOpt x₀ (k.1 + 1 + 1)) = 0
-          have hm : N - k.1 = (N - (k.1 + 1)) + 1 := by omega
-          set m := N - (k.1 + 1)
-          have hstep2 : xOpt x₀ (k.1 + 1 + 1) =
-              (A - B * lqrGain A B R (P m)) *ᵥ xOpt x₀ (k.1 + 1) := by
-            rw [hxOpt_step x₀ (k.1 + 1) hlt, huOpt_step x₀ (k.1 + 1) hlt, mulVec_neg,
+          change Q *ᵥ xOpt x₀ (k.val + 1) - P (N - k.val) *ᵥ xOpt x₀ (k.val + 1) +
+              Aᵀ *ᵥ (P (N - (k.val + 1)) *ᵥ xOpt x₀ (k.val + 1 + 1)) = 0
+          have hm : N - k.val = (N - (k.val + 1)) + 1 := by omega
+          set m := N - (k.val + 1)
+          have hstep2 : xOpt x₀ (k.val + 1 + 1) =
+              (A - B * lqrGain A B R (P m)) *ᵥ xOpt x₀ (k.val + 1) := by
+            rw [hxOpt_step x₀ (k.val + 1) hlt, huOpt_step x₀ (k.val + 1) hlt, mulVec_neg,
               sub_mulVec, mulVec_mulVec, sub_eq_add_neg]
-          have hPm : P (N - k.1) = Q + Aᵀ * P m * (A - B * lqrGain A B R (P m)) := by
+          have hPm : P (N - k.val) = Q + Aᵀ * P m * (A - B * lqrGain A B R (P m)) := by
             rw [hm]; exact (riccatiIter_succ A B Q R 0 m).trans (hricc_step_acl m)
           rw [hstep2, hPm, add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
           abel
         · simp only [hlt, ↓reduceIte, ↓reduceDIte, zero_sub, add_zero]
-          have hkN : k.1 = N := by have := k.2; omega
+          have hkN : k.val = N := by have := k.isLt; omega
           dsimp only [lamOpt]
           rw [hkN, Nat.sub_self]
           change -(riccatiIter A B Q R 0 0 *ᵥ xOpt x₀ (N + 1)) = 0
           simp
       · change kktL (lqrKKTMatrix A B Q R (N + 1) *ᵥ zStar x₀) k = _
         rw [hl, hkU, hkX]
-        by_cases hk0 : 0 < k.1
+        by_cases hk0 : 0 < k.val
         · have hk_ne : k ≠ 0 := fun h ↦ by simp [h] at hk0
           simp only [hk0, hk_ne, ↓reduceDIte, ↓reduceIte]
-          change B *ᵥ uOpt x₀ k.1 - xOpt x₀ (k.1 + 1) + A *ᵥ xOpt x₀ (k.1 - 1 + 1) = 0
-          have hpred : k.1 - 1 + 1 = k.1 := by omega
-          rw [hpred, hxOpt_step x₀ k.1 k.2]
+          change B *ᵥ uOpt x₀ k.val - xOpt x₀ (k.val + 1) + A *ᵥ xOpt x₀ (k.val - 1 + 1) = 0
+          have hpred : k.val - 1 + 1 = k.val := by omega
+          rw [hpred, hxOpt_step x₀ k.val k.isLt]
           abel
         · have hk_eq0 : k = 0 := Fin.ext (by dsimp; omega)
           subst hk_eq0
           simp only [↓reduceIte]
-          have hval0 : (0 : Fin (N + 1)).1 = 0 := rfl
+          have hval0 : (0 : Fin (N + 1)).val = 0 := rfl
           simp only [hval0, lt_self_iff_false, ↓reduceDIte, add_zero, zero_add]
           rw [hxOpt_step x₀ 0 (Nat.succ_pos N)]
           change B *ᵥ uOpt x₀ 0 - (A *ᵥ lqrOptimalTrajectory A B Q R 0 (N + 1) x₀ 0 +
@@ -1129,8 +1137,8 @@ theorem riccatiIter_and_lqrGain_eq_of_lqrKKTMatrix_inv
       dsimp only [lamOpt]
       have h0 : (lqrOptimalTrajectory A B Q R 0 (N + 1) e_q 0) = e_q :=
         lqrOptimalTrajectory_zero A B Q R 0 (N + 1) e_q
-      have hsub0 : N - (0 : Fin (N + 1)).1 = N := Nat.sub_zero N
-      have hadd0 : (0 : Fin (N + 1)).1 + 1 = 1 := rfl
+      have hsub0 : N - (0 : Fin (N + 1)).val = N := Nat.sub_zero N
+      have hadd0 : (0 : Fin (N + 1)).val + 1 = 1 := rfl
       rw [hadd0, hsub0, hxOpt_step e_q 0 (Nat.succ_pos N),
         huOpt_step e_q 0 (Nat.succ_pos N), Nat.sub_zero]
       change P N *ᵥ (A *ᵥ lqrOptimalTrajectory A B Q R 0 (N + 1) e_q 0 +

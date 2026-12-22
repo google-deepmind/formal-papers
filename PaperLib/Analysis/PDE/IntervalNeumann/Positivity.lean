@@ -43,6 +43,12 @@ witnesses for both the elliptic and parabolic 1D Neumann maximum principles:
 * `PDE.interval_parabolic_neumann_positivity_witness`
 * `PDE.interval_parabolic_neumann_without_bc_counterexample`
 * `PDE.interval_elliptic_neumann_zero_coeff_counterexample`
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

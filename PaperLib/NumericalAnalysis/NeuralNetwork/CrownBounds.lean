@@ -38,6 +38,12 @@ networks (`ANNChain` and `ANN`):
   `NumericalAnalysis.crownTanhRelaxation`, `NumericalAnalysis.crownPreActTanh`,
   `NumericalAnalysis.crownTanhANN`, `NumericalAnalysis.crownTanhANN_sound`,
   `NumericalAnalysis.crownTanhANN_box_sound`, `NumericalAnalysis.exists_crown_tanh_ann_witness`.
+
+## References
+
+* Francisco Eiras, Adel Bibi, Rudy Bunel, Krishnamurthy Dj Dvijotham, Philip H.S. Torr, et al.,
+  *Efficient Error Certification for Physics-Informed Neural Networks*, arXiv:2305.10157 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,8 +301,9 @@ theorem crownBackpropFin_eq_crownBackprop {m n dOut : ℕ} (c : ANNChain m n) (�
       crownBackpropFin c σ rel k boxesFin Ab = crownBackprop c σ boxes rel k Ab
   | 0, _, _, _, Ab => rfl
   | k + 1, boxesFin, boxes, heq, Ab => by
-    rw [crownBackpropFin, crownBackprop,
-      actStep_rel_congr (Ab.affineStep (c.layerAt (k + 1))) rel (heq k (Nat.lt_succ_self k))]
+    rw [crownBackpropFin_succ, crownBackprop_succ]
+    dsimp only
+    rw [actStep_rel_congr (Ab.affineStep (c.layerAt (k + 1))) rel (heq k (Nat.lt_succ_self k))]
     exact crownBackpropFin_eq_crownBackprop c σ rel k
       (fun j hj ↦ boxesFin j (Nat.lt_succ_of_lt hj)) boxes
       (fun j hj ↦ heq j (Nat.lt_succ_of_lt hj)) _
@@ -514,8 +521,8 @@ theorem concaveOn_tanh_Ici : ConcaveOn ℝ (Set.Ici 0) Real.tanh := by
   intro x hx y hy hxy
   rw [deriv_tanh_eq_one_sub_sq, deriv_tanh_eq_one_sub_sq]
   have hmono := StrictMono.monotone Real.tanh_strictMono
-  have hx0 : 0 ≤ Real.tanh x := Real.tanh_nonneg (interior_subset hx)
-  have hy0 : 0 ≤ Real.tanh y := Real.tanh_nonneg (interior_subset hy)
+  have hx0 : 0 ≤ Real.tanh x := Real.tanh_nonneg_iff.mpr (interior_subset hx)
+  have hy0 : 0 ≤ Real.tanh y := Real.tanh_nonneg_iff.mpr (interior_subset hy)
   have htxy : Real.tanh x ≤ Real.tanh y := hmono hxy
   nlinarith
 

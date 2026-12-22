@@ -165,7 +165,7 @@ theorem exists_uniform_bound_of_parWeight_le {P : List (ParDir n) → ℝ → Pr
     ∃ C ≥ 0, ∀ l : List (ParDir n), parWeight l ≤ k → P l C := by
   classical
   have hfin : {l : List (ParDir n) | parWeight l ≤ k}.Finite :=
-    (Set.finite_range fun p : (m : Fin (k + 1)) × (Fin m.1 → ParDir n) ↦
+    (Set.finite_range fun p : (m : Fin (k + 1)) × (Fin m.val → ParDir n) ↦
       List.ofFn p.2).subset fun l hl ↦
         ⟨⟨⟨l.length, Nat.lt_succ_of_le ((length_le_parWeight l).trans hl)⟩, l.get⟩, by simp⟩
   let s := hfin.toFinset
@@ -339,10 +339,10 @@ private lemma slabSpace_slabMk {a b : ℝ} (x : Rn n) (t : Icc a b) :
     slabSpace (ParabolicSpaceTime.slabMk x t) = x := ParabolicSpaceTime.space_slabMk x t
 
 private lemma slabTimeVal_slabMk {a b : ℝ} (x : Rn n) (t : Icc a b) :
-    slabTimeVal (ParabolicSpaceTime.slabMk x t) = t.1 := ParabolicSpaceTime.time_slabMk x t
+    slabTimeVal (ParabolicSpaceTime.slabMk x t) = t.val := ParabolicSpaceTime.time_slabMk x t
 
 private lemma slabTimeVal_mem {a b : ℝ} (p : SlabE n a b) : slabTimeVal p ∈ Icc a b :=
-  ParabolicSpaceTime.mem_slab.mp p.2
+  ParabolicSpaceTime.mem_slab.mp p.property
 
 /-- Boundedness and parabolic `β`-Hölder bound on a space-time set `S`. -/
 def HasParHolder (β C : ℝ) (S : Set (EuclideanSpace ℝ (Fin n) × ℝ))
@@ -508,7 +508,7 @@ private lemma exists_cutoff_mul_holderSpace {W : Set (Rn n)} {φ : Rn n → ℝ}
         (Kφ : ℝ) * ‖slabSpace p - slabSpace q‖ ^ (α : ℝ) := by
       simpa [Real.dist_eq, dist_eq_norm] using holderWith_iff_dist_le.mp hKφ_hold _ _
     have h2 : ‖slabSpace p - slabSpace q‖ ≤ dist p q := by
-      rw [Subtype.dist_eq, ← dist_eq_norm]; exact ParabolicSpaceTime.dist_space_le p.1 q.1
+      rw [Subtype.dist_eq, ← dist_eq_norm]; exact ParabolicSpaceTime.dist_space_le p.val q.val
     exact h1.trans (by gcongr)
   let H : ℝ≥0 := ⟨2 * (Kφ : ℝ) * C_g, by positivity⟩
   have hcross : ∀ p q : SlabE n a b, slabSpace p ∈ W → slabSpace q ∉ W →
@@ -1098,16 +1098,17 @@ private lemma liftCutoffToParabolicC2 {α : ℝ≥0} {U W : Set (Rn n)} {χ : Rn
       HasFDerivAt (fun y ↦ u_h.toBoundedContinuousFunction (ParabolicSpaceTime.slabMk y t))
         (ux_H.toBoundedContinuousFunction (ParabolicSpaceTime.slabMk x t)) x := fun t x ↦ by
     rw [show (fun y ↦ u_h.toBoundedContinuousFunction (ParabolicSpaceTime.slabMk y t)) =
-      fun y ↦ χ y * w (y, t.1) from funext fun y ↦ by
+      fun y ↦ χ y * w (y, t.val) from funext fun y ↦ by
         rw [HolderSpace.coe_toBoundedContinuousFunction, hu_h, slabSpace_slabMk,
           slabTimeVal_slabMk]; rfl,
       HolderSpace.coe_toBoundedContinuousFunction, hux_ev, slabSpace_slabMk, slabTimeVal_slabMk]
     by_cases hxW : x ∈ W
     · have hw_x := hasFDerivAt_slice_fst
-        ((hw_sm (x, t.1) ⟨hW_sub (subset_closure hxW), hIcc t.2⟩).differentiableAt (by simp))
-      have hfd_w : fderiv ℝ (fun y ↦ w (y, t.1)) x =
-          ∑ i : Fin n, parDeriv [Sum.inl i] w (x, t.1) • coordProj i := by
-        conv_lhs => rw [clm_eq_sum_coordProj (fderiv ℝ (fun y ↦ w (y, t.1)) x)]
+        ((hw_sm (x, t.val) ⟨hW_sub (subset_closure hxW), hIcc t.property⟩).differentiableAt
+            (by simp))
+      have hfd_w : fderiv ℝ (fun y ↦ w (y, t.val)) x =
+          ∑ i : Fin n, parDeriv [Sum.inl i] w (x, t.val) • coordProj i := by
+        conv_lhs => rw [clm_eq_sum_coordProj (fderiv ℝ (fun y ↦ w (y, t.val)) x)]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [hw_x.fderiv]; rfl
       convert (hχ.differentiable (by simp) x).hasFDerivAt.fun_mul
         hw_x.differentiableAt.hasFDerivAt using 1
@@ -1123,12 +1124,12 @@ private lemma liftCutoffToParabolicC2 {α : ℝ≥0} {U W : Set (Rn n)} {χ : Rn
       HasFDerivAt (fun y ↦ ux_H.toBoundedContinuousFunction (ParabolicSpaceTime.slabMk y t))
         (uxx_H (ParabolicSpaceTime.slabMk x t)) x := fun t x ↦ by
     rw [show (fun y ↦ ux_H.toBoundedContinuousFunction (ParabolicSpaceTime.slabMk y t)) =
-      fun y ↦ ∑ j : Fin n, (spDeriv1 χ j y * w (y, t.1) +
-        χ y * parDeriv [Sum.inl j] w (y, t.1)) • coordProj j from funext fun y ↦ by
+      fun y ↦ ∑ j : Fin n, (spDeriv1 χ j y * w (y, t.val) +
+        χ y * parDeriv [Sum.inl j] w (y, t.val)) • coordProj j from funext fun y ↦ by
           rw [HolderSpace.coe_toBoundedContinuousFunction, hux_ev, slabSpace_slabMk,
             slabTimeVal_slabMk], huxx_ev, slabSpace_slabMk, slabTimeVal_slabMk]
     by_cases hxW : x ∈ W
-    · have hw0 := hw_sm (x, t.1) ⟨hW_sub (subset_closure hxW), hIcc t.2⟩
+    · have hw0 := hw_sm (x, t.val) ⟨hW_sub (subset_closure hxW), hIcc t.property⟩
       have hsum := HasFDerivAt.fun_sum fun j (_ : j ∈ Finset.univ) ↦
         ((((spDeriv1_contDiff hχ j).differentiable (by simp) x).hasFDerivAt.fun_mul
           (hasFDerivAt_slice_fst (hw0.differentiableAt (by simp)))).fun_add
@@ -1160,17 +1161,18 @@ private lemma liftCutoffToParabolicC2 {α : ℝ≥0} {U W : Set (Rn n)} {χ : Rn
         (fun s ↦ χ x * w (x, s)) (Icc a b) := fun s hs ↦ by
       rw [timeExtension_of_mem hab.le _ x ⟨s, hs⟩, HolderSpace.coe_toBoundedContinuousFunction,
         hu_h, slabSpace_slabMk, slabTimeVal_slabMk]; rfl
-    refine HasDerivWithinAt.congr ?_ hcongr (hcongr t.2)
+    refine HasDerivWithinAt.congr ?_ hcongr (hcongr t.property)
     rw [hut_h, slabSpace_slabMk, slabTimeVal_slabMk]
     by_cases hxW : x ∈ W
-    · have hdiff := (hw_sm (x, t.1) ⟨hW_sub (subset_closure hxW), hIcc t.2⟩).differentiableAt
+    · have hdiff :=
+        (hw_sm (x, t.val) ⟨hW_sub (subset_closure hxW), hIcc t.property⟩).differentiableAt
         (by simp)
-      exact ((show HasDerivAt (fun s ↦ w (x, s)) (parDeriv [Sum.inr ()] w (x, t.1)) t.1 by
-        simpa [Function.comp_def, parDeriv, dirVec] using (hdiff.hasFDerivAt.comp t.1
-          ((hasFDerivAt_const x t.1).prodMk (hasFDerivAt_id t.1))).hasDerivAt).const_mul
+      exact ((show HasDerivAt (fun s ↦ w (x, s)) (parDeriv [Sum.inr ()] w (x, t.val)) t.val by
+        simpa [Function.comp_def, parDeriv, dirVec] using (hdiff.hasFDerivAt.comp t.val
+          ((hasFDerivAt_const x t.val).prodMk (hasFDerivAt_id t.val))).hasDerivAt).const_mul
         (χ x)).hasDerivWithinAt
     · simpa [(spDeriv_eq_zero_of_notMem fun h ↦ hxW (hχ_tsupp h)).1] using
-        hasDerivWithinAt_const t.1 (Icc a b) (0 : ℝ)
+        hasDerivWithinAt_const t.val (Icc a b) (0 : ℝ)
   refine ⟨mk u_h.toBoundedContinuousFunction ux_H.toBoundedContinuousFunction uxx_H ut_h hx hxx ht,
     fun p ↦ by rw [valueL_mk]; simpa [parDeriv] using hu_h p,
     fun p i j ↦ by
@@ -1181,7 +1183,8 @@ private lemma hasParHolder_of_holderSpace_post {α : ℝ≥0} {Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {a b B : ℝ} {S : Set (Rn n)}
     {h : HolderSpace α (SlabE n a b) Y} {L : Y →L[ℝ] ℝ} {g : Rn n × ℝ → ℝ}
     (hL : ‖L‖ ≤ 1) (hB : ‖h‖ ≤ B)
-    (heq : ∀ (x : Rn n) (t : Icc a b), x ∈ S → L (h (ParabolicSpaceTime.slabMk x t)) = g (x, t.1)) :
+    (heq : ∀ (x : Rn n) (t : Icc a b), x ∈ S →
+        L (h (ParabolicSpaceTime.slabMk x t)) = g (x, t.val)) :
     HasParHolder (α : ℝ) B (S ×ˢ Icc a b) g := by
   refine ⟨fun z hz ↦ ?_, fun z₁ hz₁ z₂ hz₂ ↦ ?_⟩
   · rw [← heq z.1 ⟨z.2, hz.2⟩ hz.1, ← Real.norm_eq_abs]

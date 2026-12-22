@@ -54,6 +54,11 @@ in a finite-dimensional real normed space, built on
   `Convex.incident_edges_unitTriangle_not_subset_hyperplane_fin_two`,
   `Convex.incident_edges_unitSegment_subset_hyperplane_fin_two`,
   `Convex.exists_hyperplane_containing_all_neighbors_unitTriangle_fin_two`.
+
+## References
+
+* Brett Leroux, Luis Rademacher, *Expansion of random $0/1$ polytopes*, arXiv:2207.03627 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,25 +256,25 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 `P.extremePoints ℝ`, and two vertices `u, v` are adjacent if `u ≠ v` and the closed segment
 `segment ℝ u v` is a face of `P`. -/
 def polytopeGraph (P : Set E) : SimpleGraph (P.extremePoints ℝ) where
-  Adj u v := u.1 ≠ v.1 ∧ IsFace P (segment ℝ u.1 v.1)
+  Adj u v := u.val ≠ v.val ∧ IsFace P (segment ℝ u.val v.val)
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [segment_symm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `Convex.polytopeGraph`. -/
 theorem polytopeGraph_def (P : Set E) :
     polytopeGraph P =
-      { Adj := fun u v ↦ u.1 ≠ v.1 ∧ IsFace P (segment ℝ u.1 v.1)
+      { Adj := fun u v ↦ u.val ≠ v.val ∧ IsFace P (segment ℝ u.val v.val)
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [segment_symm]; exact h.2⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
 /-- Adjacency characterization for `Convex.polytopeGraph`. -/
 @[simp, grind =]
 theorem polytopeGraph_adj {P : Set E} {u v : P.extremePoints ℝ} :
-    (polytopeGraph P).Adj u v ↔ u.1 ≠ v.1 ∧ IsFace P (segment ℝ u.1 v.1) := Iff.rfl
+    (polytopeGraph P).Adj u v ↔ u.val ≠ v.val ∧ IsFace P (segment ℝ u.val v.val) := Iff.rfl
 
 /-- Adjacency in `polytopeGraph P` is equivalent to the connecting segment being an edge of `P`. -/
 theorem polytopeGraph_adj_iff_isEdge {P : Set E} {u v : P.extremePoints ℝ} :
-    (polytopeGraph P).Adj u v ↔ IsEdge P (segment ℝ u.1 v.1) :=
+    (polytopeGraph P).Adj u v ↔ IsEdge P (segment ℝ u.val v.val) :=
   isEdge_segment_iff.symm
 
 end GraphDef
@@ -283,32 +288,33 @@ variable {E E' : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 /-- Continuous linear equivalences induce graph isomorphisms between polytope 1-skeletons. -/
 def polytopeGraphCongrEquiv (P : Set E) (e : E ≃L[ℝ] E') :
     polytopeGraph P ≃g polytopeGraph (e '' P) where
-  toFun u := ⟨e u.1, by
-    refine mem_extremePoints_iff_left.mpr ⟨⟨u.1, u.2.1, rfl⟩, ?_⟩
+  toFun u := ⟨e u.val, by
+    refine mem_extremePoints_iff_left.mpr ⟨⟨u.val, u.property.1, rfl⟩, ?_⟩
     rintro _ ⟨a, haP, rfl⟩ _ ⟨b, hbP, rfl⟩ ⟨α, β, hα, hβ, hαβ, hmix⟩
-    have hseg : u.1 ∈ openSegment ℝ a b :=
+    have hseg : u.val ∈ openSegment ℝ a b :=
       ⟨α, β, hα, hβ, hαβ, e.injective (by simpa [map_add, map_smul] using hmix)⟩
-    exact congrArg e ((mem_extremePoints_iff_left.mp u.2).2 a haP b hbP hseg)⟩
-  invFun v := ⟨e.symm v.1, by
-    obtain ⟨x, hxP, hxv⟩ := extremePoints_subset v.2
-    have hsym : e.symm v.1 = x := by rw [← hxv]; exact e.symm_apply_apply x
+    exact congrArg e ((mem_extremePoints_iff_left.mp u.property).2 a haP b hbP hseg)⟩
+  invFun v := ⟨e.symm v.val, by
+    obtain ⟨x, hxP, hxv⟩ := extremePoints_subset v.property
+    have hsym : e.symm v.val = x := by rw [← hxv]; exact e.symm_apply_apply x
     rw [hsym]
     refine mem_extremePoints_iff_left.mpr ⟨hxP, fun a haP b hbP ⟨α, β, hα, hβ, hαβ, hmix⟩ ↦ ?_⟩
-    have hseg : v.1 ∈ openSegment ℝ (e a) (e b) :=
+    have hseg : v.val ∈ openSegment ℝ (e a) (e b) :=
       ⟨α, β, hα, hβ, hαβ, by rw [← hxv]; simpa [map_add, map_smul] using congrArg e hmix⟩
-    have hmem := (mem_extremePoints_iff_left.mp v.2).2 (e a) ⟨a, haP, rfl⟩ (e b) ⟨b, hbP, rfl⟩ hseg
+    have hmem := (mem_extremePoints_iff_left.mp v.property).2 (e a) ⟨a, haP, rfl⟩
+        (e b) ⟨b, hbP, rfl⟩ hseg
     exact e.injective (hmem.trans hxv.symm)⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
   map_rel_iff' {u v} := by
     simp only [polytopeGraph_adj, Equiv.coe_fn_mk]
-    have hne : e u.1 ≠ e v.1 ↔ u.1 ≠ v.1 := e.injective.ne_iff
-    have himg : e '' segment ℝ u.1 v.1 = segment ℝ (e u.1) (e v.1) :=
-      image_segment ℝ e.toLinearMap.toAffineMap u.1 v.1
+    have hne : e u.val ≠ e v.val ↔ u.val ≠ v.val := e.injective.ne_iff
+    have himg : e '' segment ℝ u.val v.val = segment ℝ (e u.val) (e v.val) :=
+      image_segment ℝ e.toLinearMap.toAffineMap u.val v.val
     refine and_congr hne ⟨fun hF ↦ ?_, fun hF ↦ ?_⟩
     · have hb := (isFace_iff.mp hF).image_continuousAffineEquiv e.symm.toContinuousAffineEquiv
-      have hseg_back : e.symm.toContinuousAffineEquiv '' segment ℝ (e u.1) (e v.1) =
-          segment ℝ u.1 v.1 := by
+      have hseg_back : e.symm.toContinuousAffineEquiv '' segment ℝ (e u.val) (e v.val) =
+          segment ℝ u.val v.val := by
         rw [← himg, ContinuousLinearEquiv.coe_toContinuousAffineEquiv, ← Set.image_comp]
         simp
       have hP_back : e.symm.toContinuousAffineEquiv '' (e '' P) = P := by
@@ -322,13 +328,13 @@ def polytopeGraphCongrEquiv (P : Set E) (e : E ≃L[ℝ] E') :
 /-- Forward application of `polytopeGraphCongrEquiv`. -/
 @[simp]
 theorem polytopeGraphCongrEquiv_apply (P : Set E) (e : E ≃L[ℝ] E') (u : P.extremePoints ℝ) :
-    (polytopeGraphCongrEquiv P e u).1 = e u.1 := rfl
+    (polytopeGraphCongrEquiv P e u).val = e u.val := rfl
 
 /-- Inverse application of `polytopeGraphCongrEquiv`. -/
 @[simp]
 theorem polytopeGraphCongrEquiv_symm_apply (P : Set E) (e : E ≃L[ℝ] E')
     (v : (e '' P).extremePoints ℝ) :
-    ((polytopeGraphCongrEquiv P e).symm v).1 = e.symm v.1 := rfl
+    ((polytopeGraphCongrEquiv P e).symm v).val = e.symm v.val := rfl
 
 end GraphEquiv
 
@@ -341,11 +347,11 @@ subgraph of `polytopeGraph P`. -/
 theorem IsFace.polytopeGraph_adj_iff {P F : Set E} (hP : IsPolytope P) (hF : IsFace P F)
     (u v : F.extremePoints ℝ) :
     (polytopeGraph F).Adj u v ↔
-      (polytopeGraph P).Adj ⟨u.1, (hF.extremePoints_eq.subset u.2).1⟩
-        ⟨v.1, (hF.extremePoints_eq.subset v.2).1⟩ := by
+      (polytopeGraph P).Adj ⟨u.val, (hF.extremePoints_eq.subset u.property).1⟩
+        ⟨v.val, (hF.extremePoints_eq.subset v.property).1⟩ := by
   rw [polytopeGraph_adj_iff_isEdge, polytopeGraph_adj_iff_isEdge]
   exact hF.isEdge_iff hP ((hF.convex hP.convex).segment_subset
-    (extremePoints_subset u.2) (extremePoints_subset v.2))
+    (extremePoints_subset u.property) (extremePoints_subset v.property))
 
 end GraphFace
 
@@ -443,16 +449,16 @@ theorem IsPolytope.connected_polytopeGraph {P : Set E} (hP : IsPolytope P) (hPne
     have hPe : P = ∅ := by rw [hP.convexHull_extremePoints, h, convexHull_empty]
     exact hPne.ne_empty hPe
   refine SimpleGraph.Connected.mk (nonempty := hExt_ne.to_subtype) fun u w ↦ ?_
-  have hw_face : IsFace P {w.1} :=
-    (hP.isFace_iff_isExtreme (convex_singleton w.1)).mpr (isExtreme_singleton.mpr w.2)
-  obtain ⟨g, hgw_eq⟩ := hw_face (singleton_nonempty w.1)
-  have hgw_max : ∀ y ∈ P, g y ≤ g w.1 := (hgw_eq ▸ mem_singleton w.1).2
-  have hgw_strict : ∀ y ∈ P, y ≠ w.1 → g y < g w.1 := fun y hy hne ↦
+  have hw_face : IsFace P {w.val} :=
+    (hP.isFace_iff_isExtreme (convex_singleton w.val)).mpr (isExtreme_singleton.mpr w.property)
+  obtain ⟨g, hgw_eq⟩ := hw_face (singleton_nonempty w.val)
+  have hgw_max : ∀ y ∈ P, g y ≤ g w.val := (hgw_eq ▸ mem_singleton w.val).2
+  have hgw_strict : ∀ y ∈ P, y ≠ w.val → g y < g w.val := fun y hy hne ↦
     lt_of_le_of_ne (hgw_max y hy) fun heq ↦ hne <|
       mem_singleton_iff.mp (hgw_eq.symm ▸ ⟨hy, fun z hz ↦ heq ▸ hgw_max z hz⟩)
   let V : Finset E := hP.extremePoints_finite.toFinset
   suffices hreach : ∀ n : ℕ, ∀ x : P.extremePoints ℝ,
-      (V.filter fun z ↦ g x.1 < g z).card = n → (polytopeGraph P).Reachable x w from
+      (V.filter fun z ↦ g x.val < g z).card = n → (polytopeGraph P).Reachable x w from
     hreach _ u rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -460,16 +466,16 @@ theorem IsPolytope.connected_polytopeGraph {P : Set E} (hP : IsPolytope P) (hPne
     intro x hcard
     by_cases hxw : x = w
     · subst hxw; exact SimpleGraph.Reachable.refl _
-    · have hx_lt : g x.1 < g w.1 :=
-        hgw_strict x.1 (extremePoints_subset x.2) (fun h ↦ hxw (Subtype.ext h))
-      obtain ⟨y, hy_ext, hadj, hgy⟩ := hP.exists_adj_lt_dual x.2 g
-        ⟨w.1, extremePoints_subset w.2, hx_lt⟩
-      have hss : (V.filter fun z ↦ g y < g z) ⊂ (V.filter fun z ↦ g x.1 < g z) := by
+    · have hx_lt : g x.val < g w.val :=
+        hgw_strict x.val (extremePoints_subset x.property) (fun h ↦ hxw (Subtype.ext h))
+      obtain ⟨y, hy_ext, hadj, hgy⟩ := hP.exists_adj_lt_dual x.property g
+        ⟨w.val, extremePoints_subset w.property, hx_lt⟩
+      have hss : (V.filter fun z ↦ g y < g z) ⊂ (V.filter fun z ↦ g x.val < g z) := by
         rw [Finset.ssubset_iff_subset_ne]
         refine ⟨fun z hz ↦ ?_, fun heq ↦ ?_⟩
         · obtain ⟨hzV, hgz⟩ := Finset.mem_filter.mp hz
           exact Finset.mem_filter.mpr ⟨hzV, hgy.trans hgz⟩
-        · have hy_in : y ∈ V.filter fun z ↦ g x.1 < g z :=
+        · have hy_in : y ∈ V.filter fun z ↦ g x.val < g z :=
             Finset.mem_filter.mpr ⟨hP.extremePoints_finite.mem_toFinset.mpr hy_ext, hgy⟩
           rw [← heq] at hy_in
           exact (lt_irrefl (g y)) (Finset.mem_filter.mp hy_in).2

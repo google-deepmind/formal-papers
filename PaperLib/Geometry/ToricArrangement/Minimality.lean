@@ -1,15 +1,16 @@
 module
 
 public import PaperLib.AlgebraicTopology.Cellular.MinimalSpace
-public import PaperLib.Geometry.ToricArrangement.Transformations
+public import PaperLib.Geometry.ToricArrangement.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Topology.CWComplex.Classical.WedgeCircles
+public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+public import TauCeti.Topology.CWComplex.Classical.WedgeSum.Circles
 
 import Mathlib.Topology.Compactness.Compact
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Singular
 import TauCeti.AlgebraicTopology.Singular.Torus.Basic
 import TauCeti.Topology.CWComplex.Classical.Product
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import PaperLib.Meta.Megatheorem
 
 /-!
@@ -69,6 +70,11 @@ witnesses under standard Lean axioms.
     `ToricArrangement.not_exists_isCentered_subtorus_equiv_parallelOneTorusArrangement`: non-maximal
     rank (`1 < 2`) arrangement of two parallel subtori `{1}` and `{2}` in `ℂˣ` that cannot be mapped
     subtorus-by-subtorus to any centered arrangement by any bijection of `ℂˣ`.
+
+## References
+
+* Elia Saini, *Centering toric arrangements of maximal rank*, arXiv:2209.03044 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,12 +216,12 @@ private def piUnitsHomeomorph (n : ℕ) : (Fin n → ℂ)ˣ ≃ₜ (Fin n → �
 
 private def complexUnitsHomeomorphComplZero : ℂˣ ≃ₜ ({(0 : ℂ)}ᶜ : Set ℂ) where
   toFun u := ⟨(u : ℂ), u.ne_zero⟩
-  invFun z := Units.mk0 z.1 z.2
+  invFun z := Units.mk0 z.val z.property
   left_inv _ := Units.ext rfl
   right_inv _ := Subtype.ext rfl
   continuous_toFun := Units.continuous_val.subtype_mk _
   continuous_invFun :=
-    Units.isOpenEmbedding_val.isEmbedding.continuous_iff.mpr continuous_subtype_val
+    Units.isOpenEmbedding_val.isEmbedding.continuous_iff.mpr continuous_subtypeVal
 
 private def complexUnitsHomotopyEquivTopCatSphere :
     ContinuousMap.HomotopyEquiv ℂˣ (TopCat.sphere.{0} 1) :=
@@ -427,7 +433,7 @@ private def figureEightLeftLoop : C(Circle, figureEightSet) where
     rw [mem_sphere_iff_norm, add_sub_cancel_left]
     exact Circle.norm_coe u)⟩
   continuous_toFun :=
-    ((continuous_const (y := (-1 : ℂ))).add continuous_subtype_val).subtype_mk _
+    ((continuous_const (y := (-1 : ℂ))).add continuous_subtypeVal).subtype_mk _
 
 @[simp]
 private theorem coe_figureEightLeftLoop (u : Circle) :
@@ -438,7 +444,7 @@ private def figureEightRightLoop : C(Circle, figureEightSet) where
     rw [mem_sphere_iff_norm, sub_right_comm, sub_self, zero_sub, norm_neg]
     exact Circle.norm_coe u)⟩
   continuous_toFun :=
-    ((continuous_const (y := (1 : ℂ))).sub continuous_subtype_val).subtype_mk _
+    ((continuous_const (y := (1 : ℂ))).sub continuous_subtypeVal).subtype_mk _
 
 @[simp]
 private theorem coe_figureEightRightLoop (u : Circle) :
@@ -610,12 +616,12 @@ private theorem figureEight_subset_symPuncturedPlane {z : ℂ} (hz : z ∈ figur
     refine ⟨fun h ↦ by subst h; norm_num at hz, fun h ↦ by subst h; norm_num at hz⟩
 
 private def figureEightIncl : C(figureEightSet, SymPuncturedPlane) where
-  toFun x := ⟨x.1, figureEight_subset_symPuncturedPlane x.2⟩
-  continuous_toFun := continuous_subtype_val.subtype_mk _
+  toFun x := ⟨x.val, figureEight_subset_symPuncturedPlane x.property⟩
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
 
 @[simp]
 private theorem coe_figureEightIncl (x : figureEightSet) :
-    (figureEightIncl x : ℂ) = x.1 := rfl
+    (figureEightIncl x : ℂ) = x.val := rfl
 
 private def pinchIm (t : ℝ) (z : ℂ) : ℂ :=
   ⟨z.re, (1 - t * max 0 (1 - 2 * |z.re|)) * z.im⟩
@@ -715,32 +721,32 @@ private theorem rightCircleProj_zero : rightCircleProj 0 = 0 := by
   simp [rightCircleProj]
 
 private def symPuncturedRetractVal (t : ℝ) (z : SymPuncturedPlane) : ℂ :=
-  if (z : ℂ).re ≤ 0 then leftCircleProj (pinchIm t z.1) else rightCircleProj (pinchIm t z.1)
+  if (z : ℂ).re ≤ 0 then leftCircleProj (pinchIm t z.val) else rightCircleProj (pinchIm t z.val)
 
 private theorem continuous_symPuncturedRetractVal_one :
     Continuous (fun z : SymPuncturedPlane ↦ symPuncturedRetractVal 1 z) := by
-  have hp : Continuous (fun z : SymPuncturedPlane ↦ pinchIm 1 z.1) :=
-    continuous_pinchIm.comp (continuous_const.prodMk continuous_subtype_val)
+  have hp : Continuous (fun z : SymPuncturedPlane ↦ pinchIm 1 z.val) :=
+    continuous_pinchIm.comp (continuous_const.prodMk continuous_subtypeVal)
   refine Continuous.if_le
-    (continuous_leftCircleProj_comp hp fun z ↦ pinchIm_ne_neg_one z.2.1)
-    (continuous_rightCircleProj_comp hp fun z ↦ pinchIm_ne_one z.2.2)
-    (Complex.continuous_re.comp continuous_subtype_val)
+    (continuous_leftCircleProj_comp hp fun z ↦ pinchIm_ne_neg_one z.property.1)
+    (continuous_rightCircleProj_comp hp fun z ↦ pinchIm_ne_one z.property.2)
+    (Complex.continuous_re.comp continuous_subtypeVal)
     (continuous_const (y := (0 : ℝ)))
     (fun z hz ↦ ?_)
-  rw [pinchIm_of_re_zero 1 z.1 hz (Or.inl rfl), leftCircleProj_zero, rightCircleProj_zero]
+  rw [pinchIm_of_re_zero 1 z.val hz (Or.inl rfl), leftCircleProj_zero, rightCircleProj_zero]
 
 private def symPuncturedToFigureEight : C(SymPuncturedPlane, figureEightSet) where
   toFun z := ⟨symPuncturedRetractVal 1 z, by
     dsimp only [symPuncturedRetractVal]
     split_ifs
-    · exact leftCircleProj_mem_figureEight (pinchIm_ne_neg_one z.2.1)
-    · exact rightCircleProj_mem_figureEight (pinchIm_ne_one z.2.2)⟩
+    · exact leftCircleProj_mem_figureEight (pinchIm_ne_neg_one z.property.1)
+    · exact rightCircleProj_mem_figureEight (pinchIm_ne_one z.property.2)⟩
   continuous_toFun :=
     Continuous.subtype_mk continuous_symPuncturedRetractVal_one fun z ↦ by
       dsimp only [symPuncturedRetractVal]
       split_ifs
-      · exact leftCircleProj_mem_figureEight (pinchIm_ne_neg_one z.2.1)
-      · exact rightCircleProj_mem_figureEight (pinchIm_ne_one z.2.2)
+      · exact leftCircleProj_mem_figureEight (pinchIm_ne_neg_one z.property.1)
+      · exact rightCircleProj_mem_figureEight (pinchIm_ne_one z.property.2)
 
 private theorem figureEight_re_le_zero_of_mem_left {z : ℂ} (hz : z ∈ sphere (-1 : ℂ) 1) :
     z.re ≤ 0 := by
@@ -776,32 +782,32 @@ private theorem homotopic_figureEight_left_inv :
     (symPuncturedToFigureEight.comp figureEightIncl).Homotopic
       (ContinuousMap.id figureEightSet) := by
   let Hval : I × figureEightSet → ℂ := fun p ↦
-    if (p.2.1 : ℂ).re ≤ 0 then
-      leftCircleProj (pinchIm (1 - (p.1 : ℝ)) p.2.1)
+    if (p.2.val : ℂ).re ≤ 0 then
+      leftCircleProj (pinchIm (1 - (p.1 : ℝ)) p.2.val)
     else
-      rightCircleProj (pinchIm (1 - (p.1 : ℝ)) p.2.1)
+      rightCircleProj (pinchIm (1 - (p.1 : ℝ)) p.2.val)
   have hHmem (p : I × figureEightSet) : Hval p ∈ figureEightSet := by
     dsimp only [Hval]
     split_ifs
     · exact leftCircleProj_mem_figureEight
-        (pinchIm_ne_neg_one (figureEight_subset_symPuncturedPlane p.2.2).1)
+        (pinchIm_ne_neg_one (figureEight_subset_symPuncturedPlane p.2.property).1)
     · exact rightCircleProj_mem_figureEight
-        (pinchIm_ne_one (figureEight_subset_symPuncturedPlane p.2.2).2)
+        (pinchIm_ne_one (figureEight_subset_symPuncturedPlane p.2.property).2)
   have hcont : Continuous Hval := by
-    have hp : Continuous (fun p : I × figureEightSet ↦ pinchIm (1 - (p.1 : ℝ)) p.2.1) :=
+    have hp : Continuous (fun p : I × figureEightSet ↦ pinchIm (1 - (p.1 : ℝ)) p.2.val) :=
       continuous_pinchIm.comp
         (((continuous_const (y := (1 : ℝ))).sub
-          (continuous_subtype_val.comp continuous_fst)).prodMk
-          (continuous_subtype_val.comp continuous_snd))
+          (continuous_subtypeVal.comp continuous_fst)).prodMk
+          (continuous_subtypeVal.comp continuous_snd))
     refine Continuous.if_le
       (continuous_leftCircleProj_comp hp fun p ↦
-        pinchIm_ne_neg_one (figureEight_subset_symPuncturedPlane p.2.2).1)
+        pinchIm_ne_neg_one (figureEight_subset_symPuncturedPlane p.2.property).1)
       (continuous_rightCircleProj_comp hp fun p ↦
-        pinchIm_ne_one (figureEight_subset_symPuncturedPlane p.2.2).2)
-      (Complex.continuous_re.comp (continuous_subtype_val.comp continuous_snd))
+        pinchIm_ne_one (figureEight_subset_symPuncturedPlane p.2.property).2)
+      (Complex.continuous_re.comp (continuous_subtypeVal.comp continuous_snd))
       (continuous_const (y := (0 : ℝ)))
       (fun p hp0 ↦ ?_)
-    have hz0 : p.2.1 = 0 := figureEight_eq_zero_of_re_eq_zero p.2.2 hp0
+    have hz0 : p.2.val = 0 := figureEight_eq_zero_of_re_eq_zero p.2.property hp0
     rw [hz0, pinchIm_of_re_zero _ 0 Complex.zero_re (Or.inr Complex.zero_im),
       leftCircleProj_zero, rightCircleProj_zero]
   refine ⟨{
@@ -814,17 +820,17 @@ private theorem homotopic_figureEight_left_inv :
       rw [sub_zero, coe_figureEightIncl]
     map_one_left := fun x ↦ by
       apply Subtype.ext
-      change Hval (1, x) = x.1
+      change Hval (1, x) = x.val
       dsimp only [Hval, Set.Icc.coe_one]
       rw [sub_self, pinchIm_zero]
       split_ifs with hre
-      · rcases x.2 with hx | hx
+      · rcases x.property with hx | hx
         · rw [mem_sphere_iff_norm, sub_neg_eq_add] at hx
           simp [leftCircleProj, hx]
-        · have hre0 : x.1.re = 0 := le_antisymm hre (figureEight_re_nonneg_of_mem_right hx)
-          have hx0 : x.1 = 0 := figureEight_eq_zero_of_re_eq_zero x.2 hre0
+        · have hre0 : x.val.re = 0 := le_antisymm hre (figureEight_re_nonneg_of_mem_right hx)
+          have hx0 : x.val = 0 := figureEight_eq_zero_of_re_eq_zero x.property hre0
           rw [hx0, leftCircleProj_zero]
-      · rcases x.2 with hx | hx
+      · rcases x.property with hx | hx
         · exact False.elim (hre (figureEight_re_le_zero_of_mem_left hx))
         · rw [mem_sphere_iff_norm] at hx
           simp [rightCircleProj, hx] }⟩
@@ -901,63 +907,63 @@ private theorem homotopic_figureEight_right_inv :
     (figureEightIncl.comp symPuncturedToFigureEight).Homotopic
       (ContinuousMap.id SymPuncturedPlane) := by
   let pinMap : C(SymPuncturedPlane, SymPuncturedPlane) :=
-    ⟨fun z ↦ ⟨pinchIm 1 z.1, pinchIm_ne_neg_one z.2.1, pinchIm_ne_one z.2.2⟩,
+    ⟨fun z ↦ ⟨pinchIm 1 z.val, pinchIm_ne_neg_one z.property.1, pinchIm_ne_one z.property.2⟩,
       Continuous.subtype_mk
         (continuous_pinchIm.comp
-          ((continuous_const (y := (1 : ℝ))).prodMk continuous_subtype_val))
-        fun z ↦ ⟨pinchIm_ne_neg_one z.2.1, pinchIm_ne_one z.2.2⟩⟩
+          ((continuous_const (y := (1 : ℝ))).prodMk continuous_subtypeVal))
+        fun z ↦ ⟨pinchIm_ne_neg_one z.property.1, pinchIm_ne_one z.property.2⟩⟩
   have hpin : pinMap.Homotopic (ContinuousMap.id SymPuncturedPlane) :=
     ⟨{ toFun := fun p ↦
-        ⟨pinchIm (1 - (p.1 : ℝ)) p.2.1,
-          pinchIm_ne_neg_one p.2.2.1, pinchIm_ne_one p.2.2.2⟩
+        ⟨pinchIm (1 - (p.1 : ℝ)) p.2.val,
+          pinchIm_ne_neg_one p.2.property.1, pinchIm_ne_one p.2.property.2⟩
        continuous_toFun :=
         Continuous.subtype_mk
           (continuous_pinchIm.comp
             (((continuous_const (y := (1 : ℝ))).sub
-              (continuous_subtype_val.comp continuous_fst)).prodMk
-              (continuous_subtype_val.comp continuous_snd)))
-          fun p ↦ ⟨pinchIm_ne_neg_one p.2.2.1, pinchIm_ne_one p.2.2.2⟩
+              (continuous_subtypeVal.comp continuous_fst)).prodMk
+              (continuous_subtypeVal.comp continuous_snd)))
+          fun p ↦ ⟨pinchIm_ne_neg_one p.2.property.1, pinchIm_ne_one p.2.property.2⟩
        map_zero_left := fun z ↦ Subtype.ext (by simp [pinMap])
        map_one_left := fun z ↦ Subtype.ext (by simp [pinchIm_zero]) }⟩
   have hrad : (figureEightIncl.comp symPuncturedToFigureEight).Homotopic pinMap := by
     let Gval : I × SymPuncturedPlane → ℂ := fun p ↦
-      if (p.2.1 : ℂ).re ≤ 0 then
-        radialLeftStep (p.1 : ℝ) (pinchIm 1 p.2.1)
+      if (p.2.val : ℂ).re ≤ 0 then
+        radialLeftStep (p.1 : ℝ) (pinchIm 1 p.2.val)
       else
-        radialRightStep (p.1 : ℝ) (pinchIm 1 p.2.1)
+        radialRightStep (p.1 : ℝ) (pinchIm 1 p.2.val)
     have hGmem (p : I × SymPuncturedPlane) : Gval p ≠ -1 ∧ Gval p ≠ 1 := by
       dsimp only [Gval]
       split_ifs with hre
-      · exact radialLeftStep_mem_symPunctured p.1.2.1 p.1.2.2
-          (pinchIm_ne_neg_one p.2.2.1) (by simpa [pinchIm_re] using hre)
-      · exact radialRightStep_mem_symPunctured p.1.2.1 p.1.2.2
-          (pinchIm_ne_one p.2.2.2) (by rw [pinchIm_re]; linarith)
+      · exact radialLeftStep_mem_symPunctured p.1.property.1 p.1.property.2
+          (pinchIm_ne_neg_one p.2.property.1) (by simpa [pinchIm_re] using hre)
+      · exact radialRightStep_mem_symPunctured p.1.property.1 p.1.property.2
+          (pinchIm_ne_one p.2.property.2) (by rw [pinchIm_re]; linarith)
     have hcont : Continuous Gval := by
-      have hp : Continuous (fun p : I × SymPuncturedPlane ↦ pinchIm 1 p.2.1) :=
+      have hp : Continuous (fun p : I × SymPuncturedPlane ↦ pinchIm 1 p.2.val) :=
         continuous_pinchIm.comp
-          ((continuous_const (y := (1 : ℝ))).prodMk (continuous_subtype_val.comp continuous_snd))
+          ((continuous_const (y := (1 : ℝ))).prodMk (continuous_subtypeVal.comp continuous_snd))
       have hs : Continuous (fun p : I × SymPuncturedPlane ↦ (p.1 : ℝ)) :=
-        continuous_subtype_val.comp continuous_fst
+        continuous_subtypeVal.comp continuous_fst
       have hleft : Continuous (fun p : I × SymPuncturedPlane ↦
-          radialLeftStep (p.1 : ℝ) (pinchIm 1 p.2.1)) := by
-        have hadd : Continuous (fun p : I × SymPuncturedPlane ↦ pinchIm 1 p.2.1 + (1 : ℂ)) :=
+          radialLeftStep (p.1 : ℝ) (pinchIm 1 p.2.val)) := by
+        have hadd : Continuous (fun p : I × SymPuncturedPlane ↦ pinchIm 1 p.2.val + (1 : ℂ)) :=
           hp.add (continuous_const (y := (1 : ℂ)))
         have hinv := hadd.norm.inv₀ fun p ↦
-          norm_ne_zero_iff.mpr fun h ↦ pinchIm_ne_neg_one p.2.2.1 (by linear_combination h)
+          norm_ne_zero_iff.mpr fun h ↦ pinchIm_ne_neg_one p.2.property.1 (by linear_combination h)
         exact (continuous_const (y := (-1 : ℂ))).add
           (((((continuous_const (y := (1 : ℝ))).sub hs).mul hinv).add hs).smul hadd)
       have hright : Continuous (fun p : I × SymPuncturedPlane ↦
-          radialRightStep (p.1 : ℝ) (pinchIm 1 p.2.1)) := by
-        have hsub : Continuous (fun p : I × SymPuncturedPlane ↦ pinchIm 1 p.2.1 - (1 : ℂ)) :=
+          radialRightStep (p.1 : ℝ) (pinchIm 1 p.2.val)) := by
+        have hsub : Continuous (fun p : I × SymPuncturedPlane ↦ pinchIm 1 p.2.val - (1 : ℂ)) :=
           hp.sub (continuous_const (y := (1 : ℂ)))
         have hinv := hsub.norm.inv₀ fun p ↦
-          norm_ne_zero_iff.mpr (sub_ne_zero.mpr (pinchIm_ne_one p.2.2.2))
+          norm_ne_zero_iff.mpr (sub_ne_zero.mpr (pinchIm_ne_one p.2.property.2))
         exact (continuous_const (y := (1 : ℂ))).add
           (((((continuous_const (y := (1 : ℝ))).sub hs).mul hinv).add hs).smul hsub)
       refine Continuous.if_le hleft hright
-        (Complex.continuous_re.comp (continuous_subtype_val.comp continuous_snd))
+        (Complex.continuous_re.comp (continuous_subtypeVal.comp continuous_snd))
         (continuous_const (y := (0 : ℝ))) (fun p hp0 ↦ ?_)
-      rw [pinchIm_of_re_zero 1 p.2.1 hp0 (Or.inl rfl)]
+      rw [pinchIm_of_re_zero 1 p.2.val hp0 (Or.inl rfl)]
       simp [radialLeftStep, radialRightStep]
     refine ⟨{
       toFun := fun p ↦ ⟨Gval p, hGmem p⟩
@@ -971,7 +977,7 @@ private theorem homotopic_figureEight_right_inv :
         · simp [radialRightStep, rightCircleProj]
       map_one_left := fun z ↦ by
         apply Subtype.ext
-        change Gval (1, z) = pinchIm 1 z.1
+        change Gval (1, z) = pinchIm 1 z.val
         dsimp only [Gval, Set.Icc.coe_one]
         split_ifs
         · simp [radialLeftStep]
@@ -1004,10 +1010,10 @@ theorem puncturedOneTorusArrangement_param :
 
 private def puncturedOneTorusHomeomorphSymPunctured :
     puncturedOneTorusArrangement.complement ≃ₜ SymPuncturedPlane where
-  toFun z := ⟨2 * (z.1 : Fin 1 → ℂ) 0 - 1, by
-    have hz0 : (z.1 : Fin 1 → ℂ) 0 ≠ 0 := (MulEquiv.piUnits z.1 0).ne_zero
-    have hz1 : (z.1 : Fin 1 → ℂ) 0 ≠ 1 := by
-      have hm := (mem_complement_iff.mp z.2) 0
+  toFun z := ⟨2 * (z.val : Fin 1 → ℂ) 0 - 1, by
+    have hz0 : (z.val : Fin 1 → ℂ) 0 ≠ 0 := (MulEquiv.piUnits z.val 0).ne_zero
+    have hz1 : (z.val : Fin 1 → ℂ) 0 ≠ 1 := by
+      have hm := (mem_complement_iff.mp z.property) 0
       intro h1
       apply hm
       apply Units.ext
@@ -1016,8 +1022,8 @@ private def puncturedOneTorusHomeomorphSymPunctured :
     exact ⟨fun h ↦ hz0 (by linear_combination h / 2),
       fun h ↦ hz1 (by linear_combination h / 2)⟩⟩
   invFun w :=
-    let c : ℂ := (w.1 + 1) / 2
-    have hc0 : c ≠ 0 := fun h ↦ w.2.1 (by dsimp [c] at h; linear_combination 2 * h)
+    let c : ℂ := (w.val + 1) / 2
+    have hc0 : c ≠ 0 := fun h ↦ w.property.1 (by dsimp [c] at h; linear_combination 2 * h)
     let u : (Fin 1 → ℂ)ˣ := MulEquiv.piUnits.symm fun _ ↦ Units.mk0 c hc0
     ⟨u, by
       rw [mem_complement_iff]
@@ -1028,27 +1034,27 @@ private def puncturedOneTorusHomeomorphSymPunctured :
         have hval := congrArg Units.val heval
         rw [coe_evalCharacter, Fin.prod_univ_one] at hval
         simpa [u] using hval
-      exact w.2.2 (by dsimp [c] at hc1; linear_combination 2 * hc1)⟩
+      exact w.property.2 (by dsimp [c] at hc1; linear_combination 2 * hc1)⟩
   left_inv z := by
     apply Subtype.ext
     apply Units.ext
     ext j
     fin_cases j
-    change ((2 * (z.1 : Fin 1 → ℂ) 0 - 1) + 1) / 2 = (z.1 : Fin 1 → ℂ) 0
+    change ((2 * (z.val : Fin 1 → ℂ) 0 - 1) + 1) / 2 = (z.val : Fin 1 → ℂ) 0
     ring
   right_inv w := by
     apply Subtype.ext
-    change 2 * ((w.1 + 1) / 2) - 1 = w.1
+    change 2 * ((w.val + 1) / 2) - 1 = w.val
     ring
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     exact ((continuous_const (y := (2 : ℂ))).mul ((continuous_apply 0).comp
-      (Units.continuous_val.comp continuous_subtype_val))).sub (continuous_const (y := (1 : ℂ)))
+      (Units.continuous_val.comp continuous_subtypeVal))).sub (continuous_const (y := (1 : ℂ)))
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     refine Units.isOpenEmbedding_val.isEmbedding.continuous_iff.mpr ?_
     exact continuous_pi fun _ ↦
-      (continuous_subtype_val.add (continuous_const (y := (1 : ℂ)))).div_const 2
+      (continuous_subtypeVal.add (continuous_const (y := (1 : ℂ)))).div_const 2
 
 /-- The complement of the centered punctured one-torus `puncturedOneTorusArrangement` (`ℂˣ \ {1}`)
 is homotopy equivalent to `S¹ ∨ S¹` and is a minimal topological space (proved unconditionally in
@@ -1108,16 +1114,12 @@ theorem disjoint_subtorus_scaledOneTorusArrangement_unitTorus :
   rw [hz] at hnorm
   norm_num at hnorm
 
-/-- Translating `scaledOneTorusArrangement` by `coordScale 0 2` yields
-`puncturedOneTorusArrangement`. -/
-theorem scaledOneTorusArrangement_translate_eq :
-    scaledOneTorusArrangement.translate (coordScale 0 (Units.mk0 2 two_ne_zero)) =
-      puncturedOneTorusArrangement := by
-  ext i j
-  · rfl
-  · fin_cases i
-    rw [translate_coordScale_param]
-    simp
+private theorem coe_twoScaleUnit_apply (j : Fin 1) :
+    ((MulEquiv.piUnits.symm fun _ : Fin 1 ↦ Units.mk0 (2 : ℂ) two_ne_zero : (Fin 1 → ℂ)ˣ) :
+      Fin 1 → ℂ) j = 2 := by
+  change ((MulEquiv.piUnits
+    (MulEquiv.piUnits.symm fun _ : Fin 1 ↦ Units.mk0 (2 : ℂ) two_ne_zero) j : ℂˣ) : ℂ) = 2
+  simp
 
 /-- Global `C^r` diffeomorphism over `𝕜` (including both smooth `𝕜 = ℝ, r = ∞` and biholomorphic
 `𝕜 = ℂ, r = ω` specializations) from `scaledOneTorusArrangement.complement` onto the centered
@@ -1125,10 +1127,46 @@ complement `puncturedOneTorusArrangement.complement`. -/
 def scaledOneTorusComplementDiffeomorph (𝕜 : Type*) [NontriviallyNormedField 𝕜]
     [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) :
     scaledOneTorusArrangement.complement ≃ₘ^r⟮𝓘(𝕜, Fin 1 → ℂ), 𝓘(𝕜, Fin 1 → ℂ)⟯
-      puncturedOneTorusArrangement.complement :=
-  scaledOneTorusArrangement_translate_eq ▸
-    complementTranslateDiffeomorph 𝕜 r scaledOneTorusArrangement
-      (coordScale 0 (Units.mk0 2 two_ne_zero))
+      puncturedOneTorusArrangement.complement where
+  toFun z := ⟨z.val * (MulEquiv.piUnits.symm fun _ ↦ Units.mk0 (2 : ℂ) two_ne_zero)⁻¹, by
+    rw [mem_complement_iff]
+    intro i
+    obtain rfl : i = 0 := Fin.eq_zero i
+    intro h
+    apply (mem_complement_iff.mp z.property) 0
+    apply Units.ext
+    have hv := congrArg Units.val h
+    rw [evalCharacter_mul, Units.val_mul, coe_evalCharacter, coe_evalCharacter, Fin.prod_univ_one,
+      Fin.prod_univ_one] at hv
+    rw [coe_evalCharacter, Fin.prod_univ_one]
+    simp only [scaledOneTorusArrangement_matrix, puncturedOneTorusArrangement_matrix,
+      Matrix.of_apply, zpow_one, Units.val_inv_eq_inv_val, Pi.inv_apply, coe_twoScaleUnit_apply,
+      scaledOneTorusArrangement_param, puncturedOneTorusArrangement_param, Pi.one_apply,
+      Units.val_one, Units.val_mk0] at hv ⊢
+    linear_combination 2 * hv⟩
+  invFun w := ⟨w.val * MulEquiv.piUnits.symm fun _ ↦ Units.mk0 (2 : ℂ) two_ne_zero, by
+    rw [mem_complement_iff]
+    intro i
+    obtain rfl : i = 0 := Fin.eq_zero i
+    intro h
+    apply (mem_complement_iff.mp w.property) 0
+    apply Units.ext
+    have hv := congrArg Units.val h
+    rw [evalCharacter_mul, Units.val_mul, coe_evalCharacter, coe_evalCharacter, Fin.prod_univ_one,
+      Fin.prod_univ_one] at hv
+    rw [coe_evalCharacter, Fin.prod_univ_one]
+    simp only [scaledOneTorusArrangement_matrix, puncturedOneTorusArrangement_matrix,
+      Matrix.of_apply, zpow_one, coe_twoScaleUnit_apply, scaledOneTorusArrangement_param,
+      puncturedOneTorusArrangement_param, Pi.one_apply, Units.val_one, Units.val_mk0] at hv ⊢
+    linear_combination hv / 2⟩
+  left_inv z := Subtype.ext (inv_mul_cancel_right z.val _)
+  right_inv w := Subtype.ext (mul_inv_cancel_right w.val _)
+  contMDiff_toFun :=
+    (TauCeti.ContMDiff.subtypeVal_comp_iff puncturedOneTorusArrangement.complement _).mp
+      ((contMDiff_subtypeVal (U := scaledOneTorusArrangement.complement)).mul contMDiff_const)
+  contMDiff_invFun :=
+    (TauCeti.ContMDiff.subtypeVal_comp_iff scaledOneTorusArrangement.complement _).mp
+      ((contMDiff_subtypeVal (U := puncturedOneTorusArrangement.complement)).mul contMDiff_const)
 
 /-- Despite failing `IsComplexified`, `scaledOneTorusArrangement.complement` is a minimal
 topological space (proved unconditionally under standard Lean axioms). -/
@@ -1173,7 +1211,7 @@ theorem rank_matrix_parallelOneTorusArrangement :
       intro g hg j
       fin_cases j
       simpa using congrFun hg 0
-    rw [Matrix.rank_eq_finrank_span_cols, finrank_span_eq_card hli, Fintype.card_fin]
+    rw [← Matrix.finrank_span_range_col, finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- `parallelOneTorusArrangement` is not complexified (`‖(2 : ℂ)‖ = 2 ≠ 1`). -/
 theorem not_isComplexified_parallelOneTorusArrangement :

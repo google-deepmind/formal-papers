@@ -25,6 +25,11 @@ $\|S(a, b; p)\| \le 2\sqrt{\gcd(\gcd(a, b), p)}\,\sqrt{p}$.
   $\|K(\psi; a, b)\| \le 2\sqrt{|F|}$ over finite fields.
 - `Int.norm_kloostermanSum_prime_le_two_mul_sqrt_gcd`,
   `Int.norm_kloostermanSum_prime_le_of_not_dvd`: Weil's prime-modulus Kloosterman bounds.
+
+## References
+
+* Alex Iosevich, Gail Jardine, Brian McDonald, *Cycles of arbitrary length in distance graphs on
+  $\mathbb{F}_q^d$*, arXiv:2101.00748 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

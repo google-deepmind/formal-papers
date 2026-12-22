@@ -66,6 +66,11 @@ argument:
   `Finset.exists_card_lt_two_pow_sub_of_isPosetPatternFree_finset`,
   `Finset.exists_card_lt_two_pow_sub_of_isPosetPatternFree`.
 - `Order.exists_isXGoodEmbedding_and_not`, `Order.exists_isXGoodCopy_and_not`.
+
+## References
+
+* Maria Axenovich, Christian Winter, *Poset Ramsey number $R(P,Q_n)$. II. N-shaped poset*,
+  arXiv:2211.02440 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,30 +88,30 @@ variable {ι : Type*} [DecidableEq ι]
 /-- An order embedding `ψ : ↥X.powerset ↪o Finset ι` is `X`-good if every `S : ↥X.powerset`
 satisfies `ψ S ∩ X = S.1`. -/
 def IsXGoodEmbedding (X : Finset ι) (ψ : ↥X.powerset ↪o Finset ι) : Prop :=
-  ∀ S : ↥X.powerset, ψ S ∩ X = S.1
+  ∀ S : ↥X.powerset, ψ S ∩ X = S.val
 
 /-- Definitional unfolding of `Order.IsXGoodEmbedding`. -/
 theorem isXGoodEmbedding_def (X : Finset ι) (ψ : ↥X.powerset ↪o Finset ι) :
-    IsXGoodEmbedding X ψ = (∀ S : ↥X.powerset, ψ S ∩ X = S.1) := rfl
+    IsXGoodEmbedding X ψ = (∀ S : ↥X.powerset, ψ S ∩ X = S.val) := rfl
 
 /-- Characterization of `Order.IsXGoodEmbedding`. -/
 @[simp, grind =]
 theorem isXGoodEmbedding_iff {X : Finset ι} {ψ : ↥X.powerset ↪o Finset ι} :
-    IsXGoodEmbedding X ψ ↔ ∀ S : ↥X.powerset, ψ S ∩ X = S.1 := Iff.rfl
+    IsXGoodEmbedding X ψ ↔ ∀ S : ↥X.powerset, ψ S ∩ X = S.val := Iff.rfl
 
 /-- Evaluation of an `X`-good embedding intersected with `X` recovers `S.1`. -/
 theorem IsXGoodEmbedding.inter_eq {X : Finset ι} {ψ : ↥X.powerset ↪o Finset ι}
-    (hψ : IsXGoodEmbedding X ψ) (S : ↥X.powerset) : ψ S ∩ X = S.1 := hψ S
+    (hψ : IsXGoodEmbedding X ψ) (S : ↥X.powerset) : ψ S ∩ X = S.val := hψ S
 
 /-- Every value `ψ S` of an `X`-good embedding contains `S.1`. -/
 theorem IsXGoodEmbedding.subset_apply {X : Finset ι} {ψ : ↥X.powerset ↪o Finset ι}
-    (hψ : IsXGoodEmbedding X ψ) (S : ↥X.powerset) : S.1 ⊆ ψ S := by
+    (hψ : IsXGoodEmbedding X ψ) (S : ↥X.powerset) : S.val ⊆ ψ S := by
   rw [← hψ S]; exact Finset.inter_subset_left
 
 /-- Inside `X`, membership in `ψ S` coincides with membership in `S.1`. -/
 theorem IsXGoodEmbedding.mem_apply_iff_of_mem {X : Finset ι} {ψ : ↥X.powerset ↪o Finset ι}
     (hψ : IsXGoodEmbedding X ψ) (S : ↥X.powerset) {x : ι} (hx : x ∈ X) :
-    x ∈ ψ S ↔ x ∈ S.1 := by
+    x ∈ ψ S ↔ x ∈ S.val := by
   have h := congrArg (x ∈ ·) (hψ S)
   simpa [Finset.mem_inter, hx] using h
 
@@ -129,37 +134,37 @@ theorem IsXGoodEmbedding.eq_of_range_eq {X : Finset ι} {ψ₁ ψ₂ : ↥X.powe
 /-- Any monotone map `f : ↥X.powerset → Finset ι` satisfying `∀ S, f S ∩ X = S.1` is
 automatically an `X`-good order embedding. -/
 def orderEmbeddingOfXGood (X : Finset ι) (f : ↥X.powerset → Finset ι) (hmono : Monotone f)
-    (hgood : ∀ S : ↥X.powerset, f S ∩ X = S.1) : ↥X.powerset ↪o Finset ι :=
+    (hgood : ∀ S : ↥X.powerset, f S ∩ X = S.val) : ↥X.powerset ↪o Finset ι :=
   OrderEmbedding.ofMapLEIff f fun S T ↦
     ⟨fun h ↦ by
-      change S.1 ⊆ T.1
+      change S.val ⊆ T.val
       rw [← hgood S, ← hgood T]
       exact Finset.inter_subset_inter h Finset.Subset.rfl,
      fun h ↦ hmono h⟩
 
 @[simp, grind =]
 theorem orderEmbeddingOfXGood_apply (X : Finset ι) (f : ↥X.powerset → Finset ι)
-    (hmono : Monotone f) (hgood : ∀ S : ↥X.powerset, f S ∩ X = S.1) (S : ↥X.powerset) :
+    (hmono : Monotone f) (hgood : ∀ S : ↥X.powerset, f S ∩ X = S.val) (S : ↥X.powerset) :
     orderEmbeddingOfXGood X f hmono hgood S = f S := rfl
 
 /-- The embedding constructed by `Order.orderEmbeddingOfXGood` is `X`-good. -/
 theorem isXGoodEmbedding_orderEmbeddingOfXGood (X : Finset ι) (f : ↥X.powerset → Finset ι)
-    (hmono : Monotone f) (hgood : ∀ S : ↥X.powerset, f S ∩ X = S.1) :
+    (hmono : Monotone f) (hgood : ∀ S : ↥X.powerset, f S ∩ X = S.val) :
     IsXGoodEmbedding X (orderEmbeddingOfXGood X f hmono hgood) := hgood
 
 /-- The `Y`-shift embedding `S ↦ S.1 ∪ Y` for `Disjoint X Y`. -/
 def xGoodShiftEmbedding (X Y : Finset ι) (hXY : Disjoint X Y) :
     ↥X.powerset ↪o Finset ι :=
-  orderEmbeddingOfXGood X (fun S ↦ S.1 ∪ Y)
+  orderEmbeddingOfXGood X (fun S ↦ S.val ∪ Y)
     (fun _ _ h ↦ Finset.union_subset_union_left h)
     fun S ↦ by
       rw [Finset.union_inter_distrib_right, Finset.disjoint_iff_inter_eq_empty.mp hXY.symm,
         Finset.union_empty]
-      exact Finset.inter_eq_left.mpr (Finset.mem_powerset.mp S.2)
+      exact Finset.inter_eq_left.mpr (Finset.mem_powerset.mp S.property)
 
 @[simp, grind =]
 theorem xGoodShiftEmbedding_apply (X Y : Finset ι) (hXY : Disjoint X Y) (S : ↥X.powerset) :
-    xGoodShiftEmbedding X Y hXY S = S.1 ∪ Y := rfl
+    xGoodShiftEmbedding X Y hXY S = S.val ∪ Y := rfl
 
 /-- Every disjoint shift embedding `xGoodShiftEmbedding` is `X`-good. -/
 theorem isXGoodEmbedding_xGoodShiftEmbedding (X Y : Finset ι) (hXY : Disjoint X Y) :
@@ -195,27 +200,27 @@ theorem IsXGoodCopy.isPosetPatternSubposet {X : Finset ι} {Q : Set (Finset ι)}
 
 private def powersetOrderIsoFinsetSubtype (X : Finset ι) :
     ↥X.powerset ≃o Finset ↥X where
-  toFun S := X.attach.filter fun x ↦ x.1 ∈ S.1
+  toFun S := X.attach.filter fun x ↦ x.val ∈ S.val
   invFun T := ⟨T.image Subtype.val, Finset.mem_powerset.mpr fun y hy ↦ by
     obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
-    exact x.2⟩
+    exact x.property⟩
   left_inv S := Subtype.ext <| by
     ext y
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and]
     exact ⟨fun ⟨x, hxS, hxy⟩ ↦ hxy ▸ hxS,
-      fun hyS ↦ ⟨⟨y, Finset.mem_powerset.mp S.2 hyS⟩, hyS, rfl⟩⟩
+      fun hyS ↦ ⟨⟨y, Finset.mem_powerset.mp S.property hyS⟩, hyS, rfl⟩⟩
   right_inv T := by
     ext x
     simp only [Finset.mem_filter, Finset.mem_attach, true_and, Finset.mem_image]
     exact ⟨fun ⟨y, hyT, hyx⟩ ↦ Subtype.ext hyx ▸ hyT, fun hxT ↦ ⟨x, hxT, rfl⟩⟩
   map_rel_iff' := by
     intro S₁ S₂
-    change (X.attach.filter fun x ↦ x.1 ∈ S₁.1) ⊆ (X.attach.filter fun x ↦ x.1 ∈ S₂.1) ↔
-      S₁.1 ⊆ S₂.1
+    change (X.attach.filter fun x ↦ x.val ∈ S₁.val) ⊆ (X.attach.filter fun x ↦ x.val ∈ S₂.val) ↔
+      S₁.val ⊆ S₂.val
     refine ⟨fun h y hy₁ ↦ ?_, fun h x hx ↦
       Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).1, h (Finset.mem_filter.mp hx).2⟩⟩
     exact (Finset.mem_filter.mp (h (Finset.mem_filter.mpr
-      ⟨Finset.mem_attach X ⟨y, Finset.mem_powerset.mp S₁.2 hy₁⟩, hy₁⟩))).2
+      ⟨Finset.mem_attach X ⟨y, Finset.mem_powerset.mp S₁.property hy₁⟩, hy₁⟩))).2
 
 /-- An `X`-good copy is an induced copy of `Finset (Fin X.card)`. -/
 theorem IsXGoodCopy.isPosetPatternSubposet_finset {X : Finset ι} {Q : Set (Finset ι)}
@@ -256,12 +261,12 @@ section XGoodMap
 equivalence `e : ι ≃ ι'`. -/
 def powersetMapOrderIso {ι ι' : Type*} (e : ι ≃ ι') (X : Finset ι) :
     ↥X.powerset ≃o ↥(X.map e.toEmbedding).powerset where
-  toFun S := ⟨S.1.map e.toEmbedding,
-    Finset.mem_powerset.mpr (Finset.map_subset_map.mpr (Finset.mem_powerset.mp S.2))⟩
-  invFun T := ⟨T.1.map e.symm.toEmbedding, Finset.mem_powerset.mpr fun x hx ↦ by
+  toFun S := ⟨S.val.map e.toEmbedding,
+    Finset.mem_powerset.mpr (Finset.map_subset_map.mpr (Finset.mem_powerset.mp S.property))⟩
+  invFun T := ⟨T.val.map e.symm.toEmbedding, Finset.mem_powerset.mpr fun x hx ↦ by
     rw [Finset.mem_map] at hx
     rcases hx with ⟨y, hyT, rfl⟩
-    have hyX := Finset.mem_powerset.mp T.2 hyT
+    have hyX := Finset.mem_powerset.mp T.property hyT
     rw [Finset.mem_map] at hyX
     rcases hyX with ⟨x', hx'X, hx'y⟩
     simpa [← hx'y] using hx'X⟩
@@ -272,12 +277,12 @@ def powersetMapOrderIso {ι ι' : Type*} (e : ι ≃ ι') (X : Finset ι) :
 @[simp, grind =]
 theorem powersetMapOrderIso_apply {ι ι' : Type*} (e : ι ≃ ι')
     (X : Finset ι) (S : ↥X.powerset) :
-    (powersetMapOrderIso e X S).1 = S.1.map e.toEmbedding := rfl
+    (powersetMapOrderIso e X S).val = S.val.map e.toEmbedding := rfl
 
 @[simp, grind =]
 theorem powersetMapOrderIso_symm_apply {ι ι' : Type*} (e : ι ≃ ι')
     (X : Finset ι) (T : ↥(X.map e.toEmbedding).powerset) :
-    ((powersetMapOrderIso e X).symm T).1 = T.1.map e.symm.toEmbedding := rfl
+    ((powersetMapOrderIso e X).symm T).val = T.val.map e.symm.toEmbedding := rfl
 
 private lemma map_inter_map {ι ι' : Type*} [DecidableEq ι] [DecidableEq ι']
     (e : ι ≃ ι') (A B : Finset ι) :
@@ -295,7 +300,7 @@ private lemma isXGoodCopy_map_equiv {ι ι' : Type*} [DecidableEq ι] [Decidable
   · have hinter := hψ ((powersetMapOrderIso e X).symm T)
     have hcongr := congrArg (fun s ↦ s.map e.toEmbedding) hinter
     rw [← map_inter_map, powersetMapOrderIso_symm_apply] at hcongr
-    have hT : (T.1.map e.symm.toEmbedding).map e.toEmbedding = T.1 := by ext y; simp
+    have hT : (T.val.map e.symm.toEmbedding).map e.toEmbedding = T.val := by ext y; simp
     rw [hT] at hcongr
     simpa [ψ', finsetOrderIsoOfEquiv_apply] using hcongr
   · ext B
@@ -357,14 +362,14 @@ private theorem exists_isXGoodEmbedding_aux {α ι : Type*} [Fintype α] [Decida
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy
     exact ψ.monotone (Finset.subset_univ {i}) (hx_mem i)
   let φ : ↥X.powerset ≃o Finset α :=
-    { toFun := fun S ↦ Finset.univ.filter fun i : α ↦ x i ∈ S.1
+    { toFun := fun S ↦ Finset.univ.filter fun i : α ↦ x i ∈ S.val
       invFun := fun A ↦ ⟨A.image x, Finset.mem_powerset.mpr
         (Finset.image_subset_image (Finset.subset_univ A))⟩
       left_inv := fun S ↦ Subtype.ext <| by
         ext y
         simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨fun ⟨i, hiS, hiy⟩ ↦ hiy ▸ hiS, fun hyS ↦ ?_⟩
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_powerset.mp S.2 hyS)
+        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_powerset.mp S.property hyS)
         exact ⟨i, hyS, rfl⟩
       right_inv := fun A ↦ by
         ext i
@@ -372,10 +377,10 @@ private theorem exists_isXGoodEmbedding_aux {α ι : Type*} [Fintype α] [Decida
         exact ⟨fun ⟨j, hjA, hji⟩ ↦ hx_inj hji ▸ hjA, fun hiA ↦ ⟨i, hiA, rfl⟩⟩
       map_rel_iff' := by
         intro S₁ S₂
-        change (Finset.univ.filter fun i : α ↦ x i ∈ S₁.1) ⊆
-            (Finset.univ.filter fun i : α ↦ x i ∈ S₂.1) ↔ S₁.1 ⊆ S₂.1
+        change (Finset.univ.filter fun i : α ↦ x i ∈ S₁.val) ⊆
+            (Finset.univ.filter fun i : α ↦ x i ∈ S₂.val) ↔ S₁.val ⊆ S₂.val
         refine ⟨fun h y hy₁ ↦ ?_, fun h i hi ↦ ?_⟩
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_powerset.mp S₁.2 hy₁)
+        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_powerset.mp S₁.property hy₁)
           exact (Finset.mem_filter.mp (h (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hy₁⟩))).2
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
           exact h hi }
@@ -383,7 +388,7 @@ private theorem exists_isXGoodEmbedding_aux {α ι : Type*} [Fintype α] [Decida
   have hgood : IsXGoodEmbedding X ψ' := fun S ↦ by
     ext y
     simp only [Finset.mem_inter]
-    change (y ∈ ψ (φ S) ∧ y ∈ X) ↔ y ∈ S.1
+    change (y ∈ ψ (φ S) ∧ y ∈ X) ↔ y ∈ S.val
     refine ⟨fun ⟨hyψ, hyX⟩ ↦ ?_, fun hyS ↦ ?_⟩
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hyX
       by_contra hnotS
@@ -391,7 +396,7 @@ private theorem exists_isXGoodEmbedding_aux {α ι : Type*} [Fintype α] [Decida
         Finset.mem_erase.mpr
           ⟨fun hij ↦ hnotS (hij ▸ (Finset.mem_filter.mp hj).2), Finset.mem_univ j⟩
       exact hx_not i (ψ.monotone hsub hyψ)
-    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_powerset.mp S.2 hyS)
+    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_powerset.mp S.property hyS)
       have hiφ : i ∈ φ S := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hyS⟩
       have hsub : ({i} : Finset α) ⊆ φ S := Finset.singleton_subset_iff.mpr hiφ
       exact ⟨ψ.monotone hsub (hx_mem i), Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩⟩
@@ -441,7 +446,7 @@ theorem exists_isXGoodCopy_of_isPosetPatternSubposet {ι : Type*} [DecidableEq �
       fun {_ _} ↦ e.symm.map_rel_iff⟩
   have hrange : Set.range ψ = Q := by
     ext A
-    exact ⟨fun ⟨S, hS⟩ ↦ hS ▸ (e.symm S).2,
+    exact ⟨fun ⟨S, hS⟩ ↦ hS ▸ (e.symm S).property,
       fun hAQ ↦ ⟨e ⟨A, hAQ⟩, congrArg Subtype.val (e.symm_apply_apply ⟨A, hAQ⟩)⟩⟩
   obtain ⟨X, ψ', hcard, hgood, hrange'⟩ := exists_isXGoodEmbedding_of_orderEmbedding ψ
   exact ⟨X, hcard, ψ', hgood, hrange'.trans hrange⟩
@@ -460,10 +465,10 @@ theorem exists_isXGoodCopy_subset_of_isPosetPatternSubposet {ι : Type*} [Decida
       fun {_ _} ↦ e.symm.map_rel_iff⟩
   have hrange : Set.range ψ = Q := by
     ext A
-    exact ⟨fun ⟨S, hS⟩ ↦ hS ▸ (e.symm S).2,
+    exact ⟨fun ⟨S, hS⟩ ↦ hS ▸ (e.symm S).property,
       fun hAQ ↦ ⟨e ⟨A, hAQ⟩, congrArg Subtype.val (e.symm_apply_apply ⟨A, hAQ⟩)⟩⟩
   obtain ⟨X, ψ', hXZ, hcard, hgood, hrange'⟩ :=
-    exists_isXGoodEmbedding_subset_of_orderEmbedding ψ fun S ↦ hQZ _ (e.symm S).2
+    exists_isXGoodEmbedding_subset_of_orderEmbedding ψ fun S ↦ hQZ _ (e.symm S).property
   exact ⟨X, hXZ, hcard, ψ', hgood, hrange'.trans hrange⟩
 
 end AxenovichWalzer
@@ -959,39 +964,40 @@ private lemma exists_disjoint_chain_chunks (L t : ℕ) (ht : 1 ≤ t) :
   rw [hsumL] at h𝒞
   have hcard𝒞 : #𝒞 = L.choose (L / 2) := by
     rw [h𝒞.card_eq_card_rankLayer_half, card_rankLayer_chainProd_const_one]
-  let Chunks := Σ C : ↥𝒞, Fin (#C.1 / t)
-  let embChainSub : ∀ C : ↥𝒞, Fin #C.1 ↪o ↥C.1 := fun C ↦
-    let hchain : IsChain (· ≤ ·) (C.1 : Set (Fin L → Fin 2)) :=
-      (h𝒞.isSymmetricChain C.2).isChain
-    let instLin : LinearOrder ↥C.1 :=
-      { le := fun x y ↦ x.1 ≤ y.1
-        lt := fun x y ↦ x.1 < y.1
+  let Chunks := Σ C : ↥𝒞, Fin (#C.val / t)
+  let embChainSub : ∀ C : ↥𝒞, Fin #C.val ↪o ↥C.val := fun C ↦
+    let hchain : IsChain (· ≤ ·) (C.val : Set (Fin L → Fin 2)) :=
+      (h𝒞.isSymmetricChain C.property).isChain
+    let instLin : LinearOrder ↥C.val :=
+      { le := fun x y ↦ x.val ≤ y.val
+        lt := fun x y ↦ x.val < y.val
         le_refl := fun _ ↦ le_rfl
         le_trans := fun _ _ _ ↦ le_trans
         le_antisymm := fun _ _ h₁ h₂ ↦ Subtype.ext (le_antisymm h₁ h₂)
-        le_total := fun x y ↦ (eq_or_ne x.1 y.1).elim (fun h ↦ Or.inl h.le) (hchain x.2 y.2)
+        le_total := fun x y ↦ (eq_or_ne x.val y.val).elim (fun h ↦ Or.inl h.le)
+            (hchain x.property y.property)
         lt_iff_le_not_ge := fun _ _ ↦ lt_iff_le_not_ge
         toDecidableLE := fun _ _ ↦ Classical.propDecidable _
         toDecidableEq := fun _ _ ↦ Classical.propDecidable _
         toDecidableLT := fun _ _ ↦ Classical.propDecidable _ }
-    let iso : Fin #C.1 ≃o ↥(Finset.univ : Finset ↥C.1) :=
-      @Finset.orderIsoOfFin ↥C.1 instLin (Finset.univ : Finset ↥C.1) #C.1 (by simp)
-    OrderEmbedding.ofMapLEIff (fun k ↦ (iso k).1) fun k₁ k₂ ↦
+    let iso : Fin #C.val ≃o ↥(Finset.univ : Finset ↥C.val) :=
+      @Finset.orderIsoOfFin ↥C.val instLin (Finset.univ : Finset ↥C.val) #C.val (by simp)
+    OrderEmbedding.ofMapLEIff (fun k ↦ (iso k).val) fun k₁ k₂ ↦
       ⟨fun h ↦ iso.le_iff_le.mp h, fun h ↦ iso.monotone h⟩
-  let embChain : ∀ C : ↥𝒞, Fin #C.1 ↪o (Fin L → Fin 2) :=
+  let embChain : ∀ C : ↥𝒞, Fin #C.val ↪o (Fin L → Fin 2) :=
     fun C ↦ (embChainSub C).trans (OrderEmbedding.subtype _)
   let embChunk : Chunks → Fin t ↪o (Fin L → Fin 2) := fun ⟨C, j⟩ ↦
-    let subEmb : Fin t ↪o Fin #C.1 :=
+    let subEmb : Fin t ↪o Fin #C.val :=
       OrderEmbedding.ofMapLEIff (fun k ↦ ⟨j.val * t + k.val, by
-        have hj : j.val + 1 ≤ #C.1 / t := j.isLt
+        have hj : j.val + 1 ≤ #C.val / t := j.isLt
         have hk : k.val < t := k.isLt
-        have hmul : (#C.1 / t) * t ≤ #C.1 := Nat.div_mul_le_self #C.1 t
+        have hmul : (#C.val / t) * t ≤ #C.val := Nat.div_mul_le_self #C.val t
         nlinarith⟩) fun k₁ k₂ ↦ by
         simp only [Fin.le_def, Nat.add_le_add_iff_left]
     subEmb.trans (embChain C)
-  have hemb_mem : ∀ (γ : Chunks) (k : Fin t), embChunk γ k ∈ γ.1.1 := by
+  have hemb_mem : ∀ (γ : Chunks) (k : Fin t), embChunk γ k ∈ γ.1.val := by
     rintro ⟨C, j⟩ k
-    exact (embChainSub C ⟨j.val * t + k.val, _⟩).2
+    exact (embChainSub C ⟨j.val * t + k.val, _⟩).property
   have hemb_inj : Function.Injective (fun p : Chunks × Fin t ↦ embChunk p.1 p.2) := by
     rintro ⟨⟨⟨C₁, hC₁⟩, j₁⟩, k₁⟩ ⟨⟨⟨C₂, hC₂⟩, j₂⟩, k₂⟩ heq
     have hmem₁ : embChunk ⟨⟨C₁, hC₁⟩, j₁⟩ k₁ ∈ C₁ := hemb_mem ⟨⟨C₁, hC₁⟩, j₁⟩ k₁
@@ -1133,7 +1139,7 @@ private lemma card_le_of_isPosetPatternFree_grid_slice {m L d t : ℕ}
           #((Finset.univ \ good₁) ×ˢ
             (Finset.univ : Finset ({j : Fin m // j ≠ i} → (Fin L → Fin 2)))) := by
       refine Finset.card_bij
-        (fun z _ ↦ (z i, fun j ↦ z j.1)) ?_ ?_ ?_
+        (fun z _ ↦ (z i, fun j ↦ z j.val)) ?_ ?_ ?_
       · intro z hz
         rw [Finset.mem_product]
         exact ⟨(Finset.mem_filter.mp hz).2, Finset.mem_univ _⟩
@@ -1245,12 +1251,12 @@ theorem exists_card_lt_two_pow_sub_of_isPosetPatternFree_finset (m n : ℕ) :
         rw [hasPosetPattern_iff_nonempty_orderEmbedding] at hpat
         obtain ⟨f⟩ := hpat
         let emb : Finset (Fin m) ↪o ↥ℱ :=
-          ⟨⟨fun S ↦ ⟨iso ((f S).1, R₀), (Finset.mem_filter.mp (f S).2).2⟩,
+          ⟨⟨fun S ↦ ⟨iso ((f S).val, R₀), (Finset.mem_filter.mp (f S).property).2⟩,
             fun S₁ S₂ heq ↦ by
               have h1 := iso.injective (congrArg Subtype.val heq)
               exact f.injective (Subtype.ext (congrArg Prod.fst h1))⟩,
             fun {S₁ S₂} ↦ by
-              change iso ((f S₁).1, R₀) ≤ iso ((f S₂).1, R₀) ↔ S₁ ≤ S₂
+              change iso ((f S₁).val, R₀) ≤ iso ((f S₂).val, R₀) ↔ S₁ ≤ S₂
               rw [iso.le_iff_le]
               exact ⟨fun h ↦ f.le_iff_le.mp h.1, fun h ↦ ⟨f.monotone h, le_rfl⟩⟩⟩
         exact hfree (hasPosetPattern_iff_nonempty_orderEmbedding.mpr ⟨emb⟩)
@@ -1264,7 +1270,7 @@ theorem exists_card_lt_two_pow_sub_of_isPosetPatternFree_finset (m n : ℕ) :
               Nat.mul_lt_mul_of_pos_right (by omega : (d * m * t) ^ 2 < L) (pow_pos hc_pos 2)
           _ = (L.choose (L / 2)) ^ 2 * L := by ring
           _ ≤ (2 ^ L) ^ 2 := Nat.choose_half_sq_mul_le L
-      exact lt_of_pow_lt_pow_left' 2 hsq_lt
+      exact lt_of_pow_lt_pow_left 2 hsq_lt
     have hpow_r_mL : 2 ^ r * 2 ^ (m * L) = 2 ^ N := by
       rw [← pow_add, add_comm, hN_eq]
     have hpow_r_m1L : 2 ^ r * 2 ^ ((m - 1) * L) = 2 ^ (N - L) := by
@@ -1332,10 +1338,10 @@ section Witnesses
 
 private def witnessSwap01 : ↥(({0, 1} : Finset (Fin 4)).powerset) ↪o Finset (Fin 4) :=
   OrderEmbedding.ofMapLEIff
-    (fun S ↦ S.1.map (Equiv.swap (0 : Fin 4) 1).toEmbedding)
+    (fun S ↦ S.val.map (Equiv.swap (0 : Fin 4) 1).toEmbedding)
     fun S₁ S₂ ↦ by
-      change S₁.1.map (Equiv.swap (0 : Fin 4) 1).toEmbedding ⊆
-          S₂.1.map (Equiv.swap (0 : Fin 4) 1).toEmbedding ↔ S₁.1 ⊆ S₂.1
+      change S₁.val.map (Equiv.swap (0 : Fin 4) 1).toEmbedding ⊆
+          S₂.val.map (Equiv.swap (0 : Fin 4) 1).toEmbedding ↔ S₁.val ⊆ S₂.val
       exact Finset.map_subset_map
 
 /-- Nontrivial positive and negative witnesses for `Order.IsXGoodEmbedding` on `{0, 1} : Finset
@@ -1354,10 +1360,10 @@ theorem exists_isXGoodEmbedding_and_not :
     simp only [Set.mem_range, Finset.mem_coe, Finset.mem_powerset]
     constructor
     · rintro ⟨S, rfl⟩ x hx
-      change x ∈ S.1.map (Equiv.swap (0 : Fin 4) 1).toEmbedding at hx
+      change x ∈ S.val.map (Equiv.swap (0 : Fin 4) 1).toEmbedding at hx
       rw [Finset.mem_map] at hx
       rcases hx with ⟨y, hy, rfl⟩
-      have hy01 : y ∈ ({0, 1} : Finset (Fin 4)) := Finset.mem_powerset.mp S.2 hy
+      have hy01 : y ∈ ({0, 1} : Finset (Fin 4)) := Finset.mem_powerset.mp S.property hy
       fin_cases y <;> simp_all
     · intro hA
       refine ⟨⟨A.map (Equiv.swap (0 : Fin 4) 1).toEmbedding,
@@ -1391,7 +1397,7 @@ theorem exists_isXGoodCopy_and_not :
     simp only [Set.mem_range, Finset.mem_coe, Finset.mem_powerset]
     constructor
     · rintro ⟨S, rfl⟩
-      simp [Finset.mem_powerset.mp S.2]
+      simp [Finset.mem_powerset.mp S.property]
     · intro hA
       exact ⟨⟨A, Finset.mem_powerset.mpr hA⟩, by simp⟩
   have hgood12 : IsXGoodCopy ({1, 2} : Finset (Fin 4))

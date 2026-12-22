@@ -44,6 +44,11 @@ Abel summation and residue-remainder splitting, and proves the classical Weyl-sq
   `GaussSum.norm_quadWeylSum_nine_zero_one_third`,
   `GaussSum.norm_quadWeylSum_two_half_half_le`: concrete sharpness and non-vacuity witnesses at
   moduli $q = 2$ and $q = 3$.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

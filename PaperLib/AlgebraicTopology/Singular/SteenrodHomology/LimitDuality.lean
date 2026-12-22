@@ -104,13 +104,13 @@ lemma inverseLimitMk_def (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i)
 @[simp, grind =]
 lemma inverseLimitMk_val (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i) (x : ∀ i, M i)
     (hx : ∀ ⦃i j : I⦄ (h : i ≤ j), π h (x j) = x i) (i : I) :
-    (inverseLimitMk π x hx).1 i = x i := by
+    (inverseLimitMk π x hx).val i = x i := by
   rfl
 
 /-- The canonical $i$-th projection $\varprojlim_k M_k \to_R M_i$. -/
 @[expose] def inverseLimitProj (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i) (i : I) :
     InverseLimit π →ₗ[R] M i where
-  toFun x := x.1 i
+  toFun x := x.val i
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -121,14 +121,14 @@ lemma inverseLimitProj_def (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M 
 @[simp, grind =]
 lemma inverseLimitProj_apply (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i) (i : I)
     (x : InverseLimit π) :
-    inverseLimitProj π i x = x.1 i := by
+    inverseLimitProj π i x = x.val i := by
   rfl
 
 /-- Compatibility of coordinate projections with the inverse-system transition maps. -/
 lemma transition_inverseLimitProj (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i)
     {i j : I} (h : i ≤ j) (x : InverseLimit π) :
     π h (inverseLimitProj π j x) = inverseLimitProj π i x :=
-  x.2 h
+  x.property h
 
 /-- Composition form of transition compatibility for
 `PaperLib.AlgebraicTopology.inverseLimitProj`. -/
@@ -168,7 +168,7 @@ lemma lift_def {X : Type*} [AddCommMonoid X] [Module R X]
 lemma lift_val {X : Type*} [AddCommMonoid X] [Module R X]
     (π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i) (p : ∀ i, X →ₗ[R] M i)
     (hp : ∀ ⦃i j : I⦄ (h : i ≤ j), (π h).comp (p j) = p i) (x : X) (i : I) :
-    (lift π p hp x).1 i = p i x := by
+    (lift π p hp x).val i = p i x := by
   rfl
 
 /-- Composition identity $p_i^{\lim} \circ \mathrm{lift}(p) = p_i$. -/
@@ -197,12 +197,12 @@ def map {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
     (f : ∀ i, M i →ₗ[R] N i)
     (hf : ∀ ⦃i j : I⦄ (h : i ≤ j), (f i).comp (π h) = (σ h).comp (f j)) :
     InverseLimit π →ₗ[R] InverseLimit σ where
-  toFun x := ⟨fun i ↦ f i (x.1 i), fun _ _ h ↦ by
-    have hcomm := DFunLike.congr_fun (hf h) (x.1 _)
+  toFun x := ⟨fun i ↦ f i (x.val i), fun _ _ h ↦ by
+    have hcomm := DFunLike.congr_fun (hf h) (x.val _)
     simp only [LinearMap.comp_apply] at hcomm
-    rw [← hcomm, x.2 h]⟩
-  map_add' x y := by ext i; exact map_add (f i) (x.1 i) (y.1 i)
-  map_smul' r x := by ext i; exact map_smul (f i) r (x.1 i)
+    rw [← hcomm, x.property h]⟩
+  map_add' x y := by ext i; exact map_add (f i) (x.val i) (y.val i)
+  map_smul' r x := by ext i; exact map_smul (f i) r (x.val i)
 
 @[simp, grind =]
 lemma map_val {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
@@ -210,7 +210,7 @@ lemma map_val {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
     (f : ∀ i, M i →ₗ[R] N i)
     (hf : ∀ ⦃i j : I⦄ (h : i ≤ j), (f i).comp (π h) = (σ h).comp (f j))
     (x : InverseLimit π) (i : I) :
-    (map f hf x).1 i = f i (x.1 i) := by
+    (map f hf x).val i = f i (x.val i) := by
   rfl
 
 @[simp]
@@ -247,11 +247,11 @@ def equivOfEquiv {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
     (map (fun i ↦ ((e i).symm : N i →ₗ[R] M i)) fun i j h ↦ by
       ext y
       have hcomm := DFunLike.congr_fun (he h) ((e j).symm y)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
         at hcomm ⊢
       exact (e i).injective (by simp only [LinearEquiv.apply_symm_apply, hcomm]))
-    (by ext y i; exact (e i).apply_symm_apply (y.1 i))
-    (by ext x i; exact (e i).symm_apply_apply (x.1 i))
+    (by ext y i; exact (e i).apply_symm_apply (y.val i))
+    (by ext x i; exact (e i).symm_apply_apply (x.val i))
 
 lemma equivOfEquiv_def {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
     {σ : ∀ ⦃i j : I⦄, i ≤ j → N j →ₗ[R] N i}
@@ -259,7 +259,7 @@ lemma equivOfEquiv_def {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
     (he : ∀ ⦃i j : I⦄ (h : i ≤ j), (e i : M i →ₗ[R] N i).comp (π h) =
       (σ h).comp (e j : M j →ₗ[R] N j))
     (x : InverseLimit π) (i : I) :
-    (equivOfEquiv e he x).1 i = e i (x.1 i) := by
+    (equivOfEquiv e he x).val i = e i (x.val i) := by
   rfl
 
 @[simp, grind =]
@@ -269,7 +269,7 @@ lemma equivOfEquiv_apply {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R] M i}
     (he : ∀ ⦃i j : I⦄ (h : i ≤ j), (e i : M i →ₗ[R] N i).comp (π h) =
       (σ h).comp (e j : M j →ₗ[R] N j))
     (x : InverseLimit π) (i : I) :
-    (equivOfEquiv e he x).1 i = e i (x.1 i) := by
+    (equivOfEquiv e he x).val i = e i (x.val i) := by
   rfl
 
 @[simp, grind =]
@@ -279,7 +279,7 @@ lemma equivOfEquiv_symm_apply {π : ∀ ⦃i j : I⦄, i ≤ j → M j →ₗ[R]
     (he : ∀ ⦃i j : I⦄ (h : i ≤ j), (e i : M i →ₗ[R] N i).comp (π h) =
       (σ h).comp (e j : M j →ₗ[R] N j))
     (y : InverseLimit σ) (i : I) :
-    ((equivOfEquiv e he).symm y).1 i = (e i).symm (y.1 i) := by
+    ((equivOfEquiv e he).symm y).val i = (e i).symm (y.val i) := by
   rfl
 
 end InverseLimit
@@ -347,8 +347,8 @@ lemma mem_directCocone_iff (ι : ∀ ⦃i j : I⦄, i ≤ j → A i →ₗ[R] A 
 def directCoconeLinearEquivInverseLimit (ι : ∀ ⦃i j : I⦄, i ≤ j → A i →ₗ[R] A j)
     (G : Type*) [AddCommMonoid G] [Module R G] [SMulCommClass R R G] :
     DirectCocone ι G ≃ₗ[R] InverseLimit (dualTransition ι G) where
-  toFun f := ⟨f.1, f.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun f := ⟨f.val, f.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -357,21 +357,21 @@ def directCoconeLinearEquivInverseLimit (ι : ∀ ⦃i j : I⦄, i ≤ j → A i
 lemma directCoconeLinearEquivInverseLimit_def (ι : ∀ ⦃i j : I⦄, i ≤ j → A i →ₗ[R] A j)
     (G : Type*) [AddCommMonoid G] [Module R G] [SMulCommClass R R G]
     (f : DirectCocone ι G) (i : I) :
-    (directCoconeLinearEquivInverseLimit ι G f).1 i = f.1 i := by
+    (directCoconeLinearEquivInverseLimit ι G f).val i = f.val i := by
   rfl
 
 @[simp, grind =]
 lemma directCoconeLinearEquivInverseLimit_apply (ι : ∀ ⦃i j : I⦄, i ≤ j → A i →ₗ[R] A j)
     (G : Type*) [AddCommMonoid G] [Module R G] [SMulCommClass R R G]
     (f : DirectCocone ι G) (i : I) :
-    (directCoconeLinearEquivInverseLimit ι G f).1 i = f.1 i := by
+    (directCoconeLinearEquivInverseLimit ι G f).val i = f.val i := by
   rfl
 
 @[simp, grind =]
 lemma directCoconeLinearEquivInverseLimit_symm_apply (ι : ∀ ⦃i j : I⦄, i ≤ j → A i →ₗ[R] A j)
     (G : Type*) [AddCommMonoid G] [Module R G] [SMulCommClass R R G]
     (x : InverseLimit (dualTransition ι G)) (i : I) :
-    ((directCoconeLinearEquivInverseLimit ι G).symm x).1 i = x.1 i := by
+    ((directCoconeLinearEquivInverseLimit ι G).symm x).val i = x.val i := by
   rfl
 
 /-- Universal direct-colimit predicate for a cocone `colimMap : ∀ i, A i →ₗ[R] C` over a direct
@@ -417,13 +417,13 @@ theorem of_linearEquiv_colim {C' : Type*} [AddCommMonoid C'] [Module R C']
   obtain ⟨φ, hφ, huniq⟩ := hC.2 f hf
   refine ⟨φ.comp (e.symm : C' →ₗ[R] C), fun i ↦ ?_, fun ψ hψ ↦ ?_⟩
   · ext a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     exact DFunLike.congr_fun (hφ i) a
   · have hψe : ψ.comp (e : C →ₗ[R] C') = φ :=
       huniq (ψ.comp (e : C →ₗ[R] C')) fun i ↦ by rw [LinearMap.comp_assoc]; exact hψ i
     ext c'
     have hval := DFunLike.congr_fun hψe (e.symm c')
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] using hval
 
 /-- Preservation of `PaperLib.AlgebraicTopology.IsDirectColimitOn` along an $R$-linear equivalence
@@ -439,13 +439,13 @@ theorem of_linearEquiv_target {G' : Type*} [AddCommMonoid G'] [Module R G']
   refine ⟨(e : G →ₗ[R] G').comp φ, fun i ↦ ?_, fun ψ hψ ↦ ?_⟩
   · ext a
     have hval := DFunLike.congr_fun (hφ i) a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hval ⊢
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hval ⊢
     rw [hval, LinearEquiv.apply_symm_apply]
   · have hψe : (e.symm : G' →ₗ[R] G).comp ψ = φ :=
       huniq ((e.symm : G' →ₗ[R] G).comp ψ) fun i ↦ by rw [LinearMap.comp_assoc, hψ i]
     ext c
     have hval := DFunLike.congr_fun hψe c
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hval ⊢
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hval ⊢
     exact e.symm.injective (by simp only [LinearEquiv.symm_apply_apply, hval])
 
 end General
@@ -459,19 +459,19 @@ variable {ι : ∀ ⦃i j : I⦄, i ≤ j → A i →ₗ[R] A j} {colimMap : ∀
 /-- Unique descent morphism $C \to_R G$ induced by a compatible family in the dual inverse limit. -/
 noncomputable def desc (hC : IsDirectColimitOn ι colimMap G)
     (x : InverseLimit (dualTransition ι G)) : C →ₗ[R] G :=
-  Classical.choose (hC.2 x.1 x.2)
+  Classical.choose (hC.2 x.val x.property)
 
 /-- Characterization of `PaperLib.AlgebraicTopology.IsDirectColimitOn.desc` on each stage
 $A_i$. -/
 lemma desc_comp_colimMap (hC : IsDirectColimitOn ι colimMap G)
     (x : InverseLimit (dualTransition ι G)) (i : I) :
     (hC.desc x).comp (colimMap i) = inverseLimitProj (dualTransition ι G) i x :=
-  (Classical.choose_spec (hC.2 x.1 x.2)).1 i
+  (Classical.choose_spec (hC.2 x.val x.property)).1 i
 
 @[simp, grind =]
 lemma desc_apply_colimMap (hC : IsDirectColimitOn ι colimMap G)
     (x : InverseLimit (dualTransition ι G)) (i : I) (a : A i) :
-    hC.desc x (colimMap i a) = x.1 i a :=
+    hC.desc x (colimMap i a) = x.val i a :=
   DFunLike.congr_fun (hC.desc_comp_colimMap x i) a
 
 /-- Uniqueness of the descent morphism for a compatible family in the dual inverse limit. -/
@@ -479,7 +479,7 @@ theorem eq_desc_of_comp_colimMap (hC : IsDirectColimitOn ι colimMap G)
     (x : InverseLimit (dualTransition ι G)) (φ : C →ₗ[R] G)
     (hφ : ∀ i, φ.comp (colimMap i) = inverseLimitProj (dualTransition ι G) i x) :
     φ = hC.desc x :=
-  (Classical.choose_spec (hC.2 x.1 x.2)).2 φ hφ
+  (Classical.choose_spec (hC.2 x.val x.property)).2 φ hφ
 
 /-- Uniqueness of morphisms out of a universal direct colimit from their restrictions to each
 stage $A_i$. -/
@@ -505,13 +505,13 @@ noncomputable def homLinearEquivInverseLimit (hC : IsDirectColimitOn ι colimMap
 
 lemma homLinearEquivInverseLimit_def (hC : IsDirectColimitOn ι colimMap G)
     (φ : C →ₗ[R] G) (i : I) :
-    (hC.homLinearEquivInverseLimit φ).1 i = φ.comp (colimMap i) := by
+    (hC.homLinearEquivInverseLimit φ).val i = φ.comp (colimMap i) := by
   rfl
 
 @[simp, grind =]
 lemma homLinearEquivInverseLimit_apply (hC : IsDirectColimitOn ι colimMap G)
     (φ : C →ₗ[R] G) (i : I) :
-    (hC.homLinearEquivInverseLimit φ).1 i = φ.comp (colimMap i) := by
+    (hC.homLinearEquivInverseLimit φ).val i = φ.comp (colimMap i) := by
   rfl
 
 @[simp, grind =]

@@ -45,6 +45,11 @@ source rate-distortion benchmark on `Bool`.
   `InformationTheory.erateDistortion_uniformBool_hammingDistortion_half`,
   `InformationTheory.exists_bool_erateDistortion_strict_separation`,
   `InformationTheory.tendsto_rdLagrangian_blahutArimotoIter_uniformBool_hammingDistortion`.
+
+## References
+
+* Jianfeng Xu, *Closure-Preserving Rate-Distortion for Reversible Logging*, arXiv:2606.16592
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,7 +276,7 @@ theorem erateDistortion_convex {p : PMF X} {d : X → Y → ℝ} {D₁ D₂ a b 
     by_contra fun hemp ↦ h ((erateDistortion_eq_top_iff p d D).mpr fun W ↦
       not_le.mp fun hle ↦ hemp ⟨W, hle⟩)
   let a' : ℝ≥0 := ⟨a, ha⟩; let b' : ℝ≥0 := ⟨b, hb⟩
-  have hab' : a' + b' = 1 := Subtype.ext hab
+  have hab' : a' + b' = 1 := Nonneg.ext hab
   obtain ⟨W₁, hW₁⟩ := feas_of D₁ h₁; obtain ⟨W₂, hW₂⟩ := feas_of D₂ h₂
   have hfeas₁₂ : (rdFeasibleChannels p d (a * D₁ + b * D₂)).Nonempty :=
     ⟨channelMix hab' W₁ W₂, channelMix_mem_rdFeasibleChannels hab' hW₁ hW₂⟩
@@ -386,7 +391,7 @@ theorem rateDistortion_eq_iSup_dual {p : PMF X} {d : X → Y → ℝ} {D : ℝ}
   have hepi_convex : Convex ℝ epi := by
     rintro ⟨δ₁, r₁⟩ ⟨W₁, hW₁d, hW₁r⟩ ⟨δ₂, r₂⟩ ⟨W₂, hW₂d, hW₂r⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩; let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := Nonneg.ext hab
     refine ⟨channelMix hab' W₁ W₂, ?_, (channelMutualInfoNat_channelMix_le hab' p W₁ W₂).trans
       (add_le_add (mul_le_mul_of_nonneg_left hW₁r ha) (mul_le_mul_of_nonneg_left hW₂r hb))⟩
     rw [expectedDistortion_channelMix hab' p W₁ W₂ d]

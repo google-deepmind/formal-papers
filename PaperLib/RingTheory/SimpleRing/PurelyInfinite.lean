@@ -36,6 +36,11 @@ nontrivial, is not a division ring (`∃ x ≠ 0, ¬ IsUnit x`), and every nonze
 * `Ring.isPurelyInfiniteSimple_leavittAlgebra`,
   `Ring.isPurelyInfiniteSimple_leavittAlgebra_rat`: for every field `K` and `2 ≤ d`, Leavitt's
   algebra `TauCeti.leavittAlgebra K d` ($L_K(1, d)$) is purely infinite simple.
+
+## References
+
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,8 +98,7 @@ private theorem map_diagonalTorus_ringEquiv {R : Type u} {S : Type v} [Ring R] [
   refine TauCeti.mem_diagonalTorus_iff_exists_diagGL.mpr
     ⟨fun i ↦ Units.map e.toRingHom.toMonoidHom (t i), ?_⟩
   ext p q
-  simp [Units.coe_map, RingHom.mapMatrix_apply, TauCeti.diagGL_coe, Matrix.diagonal_apply,
-    apply_ite e]
+  simp [Units.coe_map, GeneralLinearGroup.coe_diagonal_apply_apply]
 
 /-- Transport of `Ring.IsGERing` along a ring isomorphism. -/
 theorem IsGERing.of_ringEquiv {R : Type u} {S : Type v} [Ring R] [Ring S]
@@ -131,13 +135,13 @@ theorem IsGERing.of_isLocalRing (R : Type u) [CommRing R] [IsLocalRing R] : IsGE
   intro U _
   let u : Rˣ := Matrix.GeneralLinearGroup.det U
   let i₀ : Fin n := ⟨0, by omega⟩
-  let D : GL (Fin n) R := TauCeti.diagGL (Pi.mulSingle i₀ u)
+  let D : GL (Fin n) R := GeneralLinearGroup.diagonal (Pi.mulSingle i₀ u)
   have hD_mem : D ∈ TauCeti.diagonalTorus R n :=
     TauCeti.mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩
   have hdetD : Matrix.GeneralLinearGroup.det D = u := by
     ext
     change Matrix.det (D : Matrix (Fin n) (Fin n) R) = (u : R)
-    rw [TauCeti.diagGL_coe, Matrix.det_diagonal]
+    rw [GeneralLinearGroup.coe_diagonal_apply, Matrix.det_diagonal]
     rw [Finset.prod_eq_single i₀]
     · simp
     · intro j _ hji
@@ -179,7 +183,8 @@ theorem isPurelyInfiniteSimple_iff {R : Type u} [Ring R] :
     IsPurelyInfiniteSimple R ↔
       Nontrivial R ∧ (∃ x : R, x ≠ 0 ∧ ¬ IsUnit x) ∧
         ∀ x : R, x ≠ 0 → ∃ y z : R, y * x * z = 1 :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.nontrivial, h.exists_ne_zero_not_isUnit, h.exists_mul_mul_eq_one⟩, fun ⟨h1, h2, h3⟩
+      ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Transport of `Ring.IsPurelyInfiniteSimple` along a ring isomorphism. -/
 theorem IsPurelyInfiniteSimple.of_ringEquiv {R : Type u} {S : Type v} [Ring R] [Ring S]
@@ -557,7 +562,7 @@ theorem isPurelyInfiniteSimple_leavittAlgebra (K : Type u) [Field K] {d : ℕ} (
         exact Submodule.zero_mem _
     obtain ⟨g, hg⟩ := (Finsupp.mem_span_range_iff_exists_finsupp (R := K)).mp hrspan
     have hg_ne : g.support.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty, ne_eq, Finsupp.support_eq_empty]
+      rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finsupp.support_eq_empty]
       rintro rfl
       simp at hg
       exact hw₀ hg.symm

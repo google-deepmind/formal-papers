@@ -61,6 +61,11 @@ with concrete rational realizations on `Fin 3 → ℚ` and `Fin 2 → ℚ`.
   `Convex.zero_mem_extremePoints_unitSquareHalfspacesFinTwo`,
   `Convex.half_notMem_extremePoints_unitSquareHalfspacesFinTwo`,
   `Convex.two_polytope_survival_witness_finTwo`.
+
+## References
+
+* Selman Ipek, Cihan Okay, *The degenerate vertices of the $2$-qubit $\Lambda$-polytope and
+  their update rules*, arXiv:2312.10734 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -806,7 +811,7 @@ theorem mem_extremePoints_polyhedron_iff_iInf_ker_eq_bot (H : Finset (AffineHalf
       u ∈ polyhedron H ∧
         (⨅ h ∈ activeHalfspaces H u, LinearMap.ker h.lin : Submodule K V) = ⊥ := by
   have heq : polyhedron H =
-      TauCeti.polyhedron (fun h : H => h.1.lin) (fun h : H => h.1.rhs) := by
+      TauCeti.polyhedron (fun h : H => h.val.lin) (fun h : H => h.val.rhs) := by
     ext x
     simp only [mem_polyhedron_iff, TauCeti.mem_polyhedron, Subtype.forall]
   rw [heq, TauCeti.mem_extremePoints_polyhedron_iff]

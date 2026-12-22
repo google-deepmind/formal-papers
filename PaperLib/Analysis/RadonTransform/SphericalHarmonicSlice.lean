@@ -27,6 +27,11 @@ spherical harmonic completeness vanishing criterion on $\mathbb{R}^n$ ($n \ge 2$
 * `MeasureTheory.sphericalRadialCoeff` (`_def`, `_apply`),
   `MeasureTheory.integral_radonTransform_mul_sphericalHarmonic`,
   `MeasureTheory.eq_zero_of_forall_sphericalRadialCoeff_eq_zero`.
+
+## References
+
+* Divyansh Agrawal, Nisha Singhal, *d-plane transform: unique and non-unique continuation*,
+  arXiv:2502.07249 (2025) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -191,20 +196,20 @@ $f_{l, Y}(r) = \int_{\mathbb{S}^{n-1}} f(r \theta)\,Y(\theta)\,d\sigma(\theta)$.
 @[expose]
 def sphericalRadialCoeff {n : ℕ} (f : EuclideanSpace ℝ (Fin n) → ℝ)
     (Y : C(sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ)) (r : ℝ) : ℝ :=
-  ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f (r • θ.1) * Y θ ∂Measure.toSphere volume
+  ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f (r • θ.val) * Y θ ∂Measure.toSphere volume
 
 /-- Definitional unfolding of `MeasureTheory.sphericalRadialCoeff`. -/
 theorem sphericalRadialCoeff_def {n : ℕ} (f : EuclideanSpace ℝ (Fin n) → ℝ)
     (Y : C(sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ)) (r : ℝ) :
     sphericalRadialCoeff f Y r =
-      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f (r • θ.1) * Y θ ∂Measure.toSphere volume :=
+      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f (r • θ.val) * Y θ ∂Measure.toSphere volume :=
   rfl
 
 /-- Pointwise evaluation of `MeasureTheory.sphericalRadialCoeff`. -/
 theorem sphericalRadialCoeff_apply {n : ℕ} (f : EuclideanSpace ℝ (Fin n) → ℝ)
     (Y : C(sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ)) (r : ℝ) :
     sphericalRadialCoeff f Y r =
-      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f (r • θ.1) * Y θ ∂Measure.toSphere volume :=
+      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f (r • θ.val) * Y θ ∂Measure.toSphere volume :=
   rfl
 
 private lemma exists_norm_le_of_continuous_hasCompactSupport {α : Type*} [TopologicalSpace α]
@@ -218,15 +223,16 @@ private lemma exists_norm_le_of_continuous_hasCompactSupport {α : Type*} [Topol
 
 private lemma finrank_orthogonalHyperplane_of_mem_sphere {n : ℕ}
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    Module.finrank ℝ ↥(orthogonalHyperplane ω.1) = n - 1 := by
-  have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ ω.1)
+    Module.finrank ℝ ↥(orthogonalHyperplane ω.val) = n - 1 := by
+  have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ ω.val)
   rw [finrank_euclideanSpace_fin] at h1
-  have h2 : Module.finrank ℝ (ℝ ∙ ω.1) = 1 := finrank_span_singleton fun h0 ↦ by
+  have h2 : Module.finrank ℝ (ℝ ∙ ω.val) = 1 := finrank_span_singleton fun h0 ↦ by
     have hn := norm_eq_of_mem_sphere ω; simp [h0] at hn
-  change Module.finrank ℝ (ℝ ∙ ω.1) + Module.finrank ℝ ↥(orthogonalHyperplane ω.1) = n at h1; omega
+  change Module.finrank ℝ (ℝ ∙ ω.val) + Module.finrank ℝ ↥(orthogonalHyperplane ω.val) =
+      n at h1; omega
 
 private lemma isometry_add_orthogonalHyperplane {n : ℕ} (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
-    Isometry (fun y : ↥(orthogonalHyperplane ω) ↦ s • ω + y.1) :=
+    Isometry (fun y : ↥(orthogonalHyperplane ω) ↦ s • ω + y.val) :=
   Isometry.of_dist_eq fun _ _ ↦ by
     rw [dist_eq_norm, add_sub_add_left_eq_sub, ← Submodule.coe_sub, Submodule.norm_coe,
       dist_eq_norm]
@@ -234,14 +240,14 @@ private lemma isometry_add_orthogonalHyperplane {n : ℕ} (ω : EuclideanSpace �
 private lemma integrable_slice_of_continuous_hasCompactSupport {n : ℕ}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf_cont : Continuous f) (hf_supp : HasCompactSupport f)
     (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
-    Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.1)) volume :=
+    Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.val)) volume :=
   (hf_cont.comp (by fun_prop)).integrable_of_hasCompactSupport
     (hf_supp.comp_isClosedEmbedding (isometry_add_orthogonalHyperplane ω s).isClosedEmbedding)
 
 private lemma re_radonTransform_ofReal_eq {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
     (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
     (radonTransform (fun x ↦ (f x : ℂ)) ω s).re =
-      ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.1) := by
+      ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.val) := by
   rw [radonTransform_apply, ← RCLike.ofReal_eq_complex_ofReal, integral_ofReal]; rfl
 
 private lemma sq_lt_sq_of_abs_lt {a b : ℝ} (h : |a| < b) : a ^ 2 < b ^ 2 := by
@@ -282,11 +288,11 @@ private lemma one_sub_sq_rpow_mul_eq_pow {n : ℕ} (hn : 2 ≤ n) {c s : ℝ}
 
 private lemma norm_sq_smul_add_sqrt_orth {n : ℕ}
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1) (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    ‖s • ω.1 + Real.sqrt t • η.1‖ ^ 2 = s ^ 2 + t := by
-  have horth : ⟪s • ω.1, Real.sqrt t • η.1⟫ = 0 := by
+    (η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1) (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    ‖s • ω.val + Real.sqrt t • η.val‖ ^ 2 = s ^ 2 + t := by
+  have horth : ⟪s • ω.val, Real.sqrt t • η.val⟫ = 0 := by
     rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, real_inner_comm,
-      (mem_orthogonalHyperplane_iff ω.1 η.1.1).mp η.1.2, mul_zero, mul_zero]
+      (mem_orthogonalHyperplane_iff ω.val η.val.val).mp η.val.property, mul_zero, mul_zero]
   rw [norm_add_sq_real, horth, mul_zero, add_zero, norm_smul, norm_smul,
     norm_eq_of_mem_sphere ω, Submodule.norm_coe, norm_eq_of_mem_sphere η, mul_one, mul_one,
     Real.norm_eq_abs, sq_abs, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt ht]
@@ -359,8 +365,8 @@ private lemma integral_Ioi_rpow_mul_sqrt_sq_add_sq_eq {n : ℕ} (hn : 2 ≤ n) (
 
 private def orthoSphereMean {n : ℕ} (f : EuclideanSpace ℝ (Fin n) → ℝ)
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) (s r : ℝ) : ℝ :=
-  ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
-    f (s • ω.1 + Real.sqrt (r ^ 2 - s ^ 2) • η.1) ∂Measure.toSphere volume
+  ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
+    f (s • ω.val + Real.sqrt (r ^ 2 - s ^ 2) • η.val) ∂Measure.toSphere volume
 
 private lemma orthoSphereMean_eq_zero_of_gt {n : ℕ}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf_supp : HasCompactSupport f)
@@ -372,10 +378,10 @@ private lemma orthoSphereMean_eq_zero_of_gt {n : ℕ}
   have hsub_pos : 0 ≤ r ^ 2 - s ^ 2 := by
     have hsr : |s| < |r| := lt_of_lt_of_le (lt_add_one |s|) ((le_max_left _ _).trans hr.le)
     have := sq_lt_sq_of_abs_lt hsr; rw [sq_abs] at this; linarith
-  have hzero : ∀ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
-      f (s • ω.1 + Real.sqrt (r ^ 2 - s ^ 2) • η.1) = 0 := fun η ↦ by
+  have hzero : ∀ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
+      f (s • ω.val + Real.sqrt (r ^ 2 - s ^ 2) • η.val) = 0 := fun η ↦ by
     have hnsq := norm_sq_smul_add_sqrt_orth ω η s hsub_pos; rw [add_sub_cancel] at hnsq
-    have hnorm_eq : ‖s • ω.1 + Real.sqrt (r ^ 2 - s ^ 2) • η.1‖ = |r| := by
+    have hnorm_eq : ‖s • ω.val + Real.sqrt (r ^ 2 - s ^ 2) • η.val‖ = |r| := by
       rw [← Real.sqrt_sq (norm_nonneg _), hnsq, Real.sqrt_sq_eq_abs]
     by_contra hne
     have hmem := hR (subset_tsupport f (Function.mem_support.mpr hne))
@@ -388,21 +394,21 @@ private lemma orthoSphereMean_eq_zero_of_gt {n : ℕ}
 private lemma integral_orthogonalHyperplane_eq_Ioi {n : ℕ} (hn : 2 ≤ n)
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf_cont : Continuous f) (hf_supp : HasCompactSupport f)
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) (s : ℝ) :
-    ∫ y : ↥(orthogonalHyperplane ω.1), f (s • ω.1 + y.1) =
+    ∫ y : ↥(orthogonalHyperplane ω.val), f (s • ω.val + y.val) =
       ∫ r in Set.Ioi |s|, r ^ (n - 2) * orthoSphereMean f ω s r *
         (1 - s ^ 2 / r ^ 2) ^ (((n : ℝ) - 3) / 2) := by
-  have hfin : Module.finrank ℝ ↥(orthogonalHyperplane ω.1) = n - 1 :=
+  have hfin : Module.finrank ℝ ↥(orthogonalHyperplane ω.val) = n - 1 :=
     finrank_orthogonalHyperplane_of_mem_sphere ω
-  have : Nontrivial ↥(orthogonalHyperplane ω.1) :=
+  have : Nontrivial ↥(orthogonalHyperplane ω.val) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   rw [TauCeti.integral_eq_integral_Ioi_integral_toSphere _
-      (integrable_slice_of_continuous_hasCompactSupport hf_cont hf_supp ω.1 s),
+      (integrable_slice_of_continuous_hasCompactSupport hf_cont hf_supp ω.val s),
     hfin, show n - 1 - 1 = n - 2 by omega]
   simp_rw [smul_eq_mul, Submodule.coe_smul_of_tower]
   obtain ⟨M, -, hM⟩ := exists_norm_le_of_continuous_hasCompactSupport hf_cont hf_supp
   let F : ℝ → ℝ := fun r ↦
-    ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
-      f (s • ω.1 + Real.sqrt (max 0 (r ^ 2 - s ^ 2)) • η.1) ∂Measure.toSphere volume
+    ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
+      f (s • ω.val + Real.sqrt (max 0 (r ^ 2 - s ^ 2)) • η.val) ∂Measure.toSphere volume
   have hF_cont : Continuous F :=
     continuous_of_dominated (bound := fun _ ↦ M)
       (fun _ ↦ (hf_cont.comp (by fun_prop)).aestronglyMeasurable)
@@ -416,8 +422,8 @@ private lemma integral_orthogonalHyperplane_eq_Ioi {n : ℕ} (hn : 2 ≤ n)
     simpa only [F, orthoSphereMean, max_eq_right hsub] using
       orthoSphereMean_eq_zero_of_gt hf_supp hR habs ω
   have h_eq1 : (∫ ρ in Set.Ioi (0 : ℝ), ρ ^ (n - 2) *
-        ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
-          f (s • ω.1 + ρ • η.1) ∂Measure.toSphere volume) =
+        ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
+          f (s • ω.val + ρ • η.val) ∂Measure.toSphere volume) =
       ∫ ρ in Set.Ioi (0 : ℝ), ρ ^ (n - 2) * F (Real.sqrt (s ^ 2 + ρ ^ 2)) :=
     setIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ by
       dsimp only [F]; rw [Real.sq_sqrt (by positivity), add_sub_cancel_left,
@@ -451,14 +457,14 @@ private lemma unitCirclePt_add_two_pi (θ : ℝ) :
     simp [unitCirclePt, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
 private lemma linComb_unitCirclePt (θ α : ℝ) :
-    Real.cos α • (unitCirclePt θ).1 + Real.sin α • perpUnit2 (unitCirclePt θ).1 =
-      (unitCirclePt (θ + α)).1 := by
+    Real.cos α • (unitCirclePt θ).val + Real.sin α • perpUnit2 (unitCirclePt θ).val =
+      (unitCirclePt (θ + α)).val := by
   apply (WithLp.ofLp_injective 2); ext i; fin_cases i <;>
     simp [unitCirclePt, Real.cos_add, Real.sin_add] <;> ring
 
 private lemma sub_linComb_unitCirclePt (θ α : ℝ) :
-    Real.cos α • (unitCirclePt θ).1 - Real.sin α • perpUnit2 (unitCirclePt θ).1 =
-      (unitCirclePt (θ - α)).1 := by
+    Real.cos α • (unitCirclePt θ).val - Real.sin α • perpUnit2 (unitCirclePt θ).val =
+      (unitCirclePt (θ - α)).val := by
   apply (WithLp.ofLp_injective 2); ext i; fin_cases i <;>
     simp [unitCirclePt, Real.cos_sub, Real.sin_sub] <;> ring
 
@@ -468,7 +474,7 @@ private lemma integral_toSphere_fin_one (h : sphere (0 : EuclideanSpace ℝ (Fin
   let pPos : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
   let pNeg : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨EuclideanSpace.single 0 (-1), by simp⟩
   have hne : pPos ≠ pNeg := fun heq ↦ by
-    have hv := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ x.1 0) heq
+    have hv := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ x.val 0) heq
     simp [pPos, pNeg] at hv; linarith
   have huniv : (Set.univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1)) = {pPos, pNeg} := by
     ext η; simp only [Set.mem_univ, Set.mem_insert_iff, Set.mem_singleton_iff, true_iff]
@@ -527,14 +533,15 @@ private lemma integral_toSphere_fin_two {g : sphere (0 : EuclideanSpace ℝ (Fin
   simp_rw [pow_zero, one_smul, integral_toSphere_fin_one]
   have hpos (s : ℝ) : sphereSlice ⟨EuclideanSpace.single 0 1, by simp⟩ s = unitCirclePt s := by
     apply Subtype.ext; ext i; fin_cases i
-    · change (sphereSlice _ s).1 (0 : Fin 1).castSucc = Real.cos s; rw [sphereSlice_castSucc]; simp
-    · change (sphereSlice _ s).1 (Fin.last 1) = Real.sin s; rw [sphereSlice_last]
+    · change (sphereSlice _ s).val (0 : Fin 1).castSucc =
+        Real.cos s; rw [sphereSlice_castSucc]; simp
+    · change (sphereSlice _ s).val (Fin.last 1) = Real.sin s; rw [sphereSlice_last]
   have hneg (s : ℝ) : sphereSlice ⟨EuclideanSpace.single 0 (-1), by simp⟩ s =
       unitCirclePt (Real.pi - s) := by
     apply Subtype.ext; ext i; fin_cases i
-    · change (sphereSlice _ s).1 (0 : Fin 1).castSucc = Real.cos (Real.pi - s)
+    · change (sphereSlice _ s).val (0 : Fin 1).castSucc = Real.cos (Real.pi - s)
       rw [sphereSlice_castSucc, Real.cos_pi_sub]; simp
-    · change (sphereSlice _ s).1 (Fin.last 1) = Real.sin (Real.pi - s)
+    · change (sphereSlice _ s).val (Fin.last 1) = Real.sin (Real.pi - s)
       rw [sphereSlice_last, Real.sin_pi_sub]
   simp_rw [hpos, hneg]
   have hc : Continuous (fun θ : ℝ ↦ g (unitCirclePt θ)) := hg.comp continuous_unitCirclePt
@@ -572,24 +579,24 @@ private def euclFinOneEquivReal : EuclideanSpace ℝ (Fin 1) ≃ₗᵢ[ℝ] ℝ 
 private lemma orthoSphereMean_fin_two {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf_cont : Continuous f)
     (ω : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s r : ℝ) :
     orthoSphereMean f ω s r =
-      f (s • ω.1 + Real.sqrt (r ^ 2 - s ^ 2) • perpUnit2 ω.1) +
-        f (s • ω.1 - Real.sqrt (r ^ 2 - s ^ 2) • perpUnit2 ω.1) := by
-  let e0 := orthogonalHyperplaneEquivReal ω.1 (norm_eq_of_mem_sphere ω)
+      f (s • ω.val + Real.sqrt (r ^ 2 - s ^ 2) • perpUnit2 ω.val) +
+        f (s • ω.val - Real.sqrt (r ^ 2 - s ^ 2) • perpUnit2 ω.val) := by
+  let e0 := orthogonalHyperplaneEquivReal ω.val (norm_eq_of_mem_sphere ω)
   let e := euclFinOneEquivReal.trans e0
   have hmp := e.map_toSphere (volume : Measure (EuclideanSpace ℝ (Fin 1)))
   rw [e.measurePreserving.map_eq] at hmp; dsimp only [orthoSphereMean]
-  let g : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1 → ℝ :=
-    fun η ↦ f (s • ω.1 + Real.sqrt (r ^ 2 - s ^ 2) • η.1)
+  let g : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1 → ℝ :=
+    fun η ↦ f (s • ω.val + Real.sqrt (r ^ 2 - s ^ 2) • η.val)
   have hg_cont : Continuous g := hf_cont.comp (by fun_prop)
   change ∫ η, g η ∂Measure.toSphere volume = _
   rw [← hmp, integral_map (e.continuous.measurable.subtype_map _).aemeasurable
     hg_cont.aestronglyMeasurable]
   have h1 := integral_toSphere_fin_one
     (fun x ↦ g (Subtype.map e (fun _ hx ↦ by simpa [e] using hx) x))
-  have he1 : (e (EuclideanSpace.single 0 1)).1 = perpUnit2 ω.1 := by
-    change ((EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 1)) 0) • perpUnit2 ω.1 = _; simp
-  have hem1 : (e (EuclideanSpace.single 0 (-1))).1 = -perpUnit2 ω.1 := by
-    change ((EuclideanSpace.single 0 (-1) : EuclideanSpace ℝ (Fin 1)) 0) • perpUnit2 ω.1 = _; simp
+  have he1 : (e (EuclideanSpace.single 0 1)).val = perpUnit2 ω.val := by
+    change ((EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 1)) 0) • perpUnit2 ω.val = _; simp
+  have hem1 : (e (EuclideanSpace.single 0 (-1))).val = -perpUnit2 ω.val := by
+    change ((EuclideanSpace.single 0 (-1) : EuclideanSpace ℝ (Fin 1)) 0) • perpUnit2 ω.val = _; simp
   dsimp only [g] at h1 ⊢; rw [h1]; congr 1
   · congr 1; simp [he1]
   · congr 1; simp [hem1, sub_eq_add_neg]
@@ -651,13 +658,14 @@ private lemma harmonic_fin_two_trig_identity {l : ℕ}
   obtain ⟨hPhom, hPlap⟩ := MvPolynomial.mem_harmonicSubmodule_iff.mp hP
   let h : ℝ → ℝ := fun t ↦ MvPolynomial.eval ![Real.cos t, Real.sin t] P
   have heval (t : ℝ) : MvPolynomial.sphereEval P (unitCirclePt t) = h t := by
-    rw [MvPolynomial.sphereEval_apply]; dsimp only [h, unitCirclePt]
+    rw [MvPolynomial.sphereEval_apply]; simp only [h, unitCirclePt, Algebra.algebraMap_self,
+      RingHom.id_apply]
   rw [heval, heval, heval]
   rcases eq_or_ne l 0 with rfl | hl0
   · have hP0 : P = MvPolynomial.C (P.coeff 0) := by
       ext d; rcases eq_or_ne d 0 with rfl | hd
       · simp
-      · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm hd)]
+      · rw [MvPolynomial.coeff_C, ite_eq_right hd]
         refine hPhom.coeff_eq_zero fun hdeg ↦ hd (Finsupp.ext fun i ↦ ?_)
         by_cases hi : i ∈ d.support
         · have hle : d i ≤ ∑ j ∈ d.support, d j :=
@@ -754,62 +762,62 @@ private lemma integral_orthoSphereMean_mul_sphericalHarmonic_fin_two (l : ℕ)
   have hmean_cont : Continuous (fun ω : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
       orthoSphereMean f ω s r) := by
     simp_rw [orthoSphereMean_fin_two hf_cont]
-    have hp : Continuous (fun ω : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ perpUnit2 ω.1) := by
+    have hp : Continuous (fun ω : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ perpUnit2 ω.val) := by
       refine (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp (continuous_pi fun i ↦ ?_)
       fin_cases i
-      · exact ((EuclideanSpace.proj 1).continuous.comp continuous_subtype_val).neg
-      · exact (EuclideanSpace.proj 0).continuous.comp continuous_subtype_val
-    exact (hf_cont.comp (((continuous_const (y := s)).smul continuous_subtype_val).add
+      · exact ((EuclideanSpace.proj 1).continuous.comp continuous_subtypeVal).neg
+      · exact (EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal
+    exact (hf_cont.comp (((continuous_const (y := s)).smul continuous_subtypeVal).add
       ((continuous_const (y := Real.sqrt (r ^ 2 - s ^ 2))).smul hp))).add
-      (hf_cont.comp (((continuous_const (y := s)).smul continuous_subtype_val).sub
+      (hf_cont.comp (((continuous_const (y := s)).smul continuous_subtypeVal).sub
         ((continuous_const (y := Real.sqrt (r ^ 2 - s ^ 2))).smul hp)))
-  let fr : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ := fun ω ↦ f (r • ω.1)
-  have hfr : Continuous fr := hf_cont.comp ((continuous_const (y := r)).smul continuous_subtype_val)
+  let fr : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ := fun ω ↦ f (r • ω.val)
+  have hfr : Continuous fr := hf_cont.comp ((continuous_const (y := r)).smul continuous_subtypeVal)
   have h_lhs := integral_toSphere_fin_two (hmean_cont.mul Y.continuous)
   have h_rhs := integral_toSphere_fin_two (hfr.mul Y.continuous)
   dsimp only [Pi.mul_apply, fr] at h_lhs h_rhs
   rw [h_lhs, sphericalRadialCoeff_apply, h_rhs]
   have hpt (φ : ℝ) : orthoSphereMean f (unitCirclePt φ) s r * Y (unitCirclePt φ) =
-      f (r • (unitCirclePt (φ + α)).1) * Y (unitCirclePt φ) +
-        f (r • (unitCirclePt (φ - α)).1) * Y (unitCirclePt φ) := by
+      f (r • (unitCirclePt (φ + α)).val) * Y (unitCirclePt φ) +
+        f (r • (unitCirclePt (φ - α)).val) * Y (unitCirclePt φ) := by
     rw [orthoSphereMean_fin_two hf_cont, hsq_eq, hs_eq, mul_smul, mul_smul, ← smul_add,
       ← smul_sub, linComb_unitCirclePt, sub_linComb_unitCirclePt]; ring
   simp_rw [hpt]
   have hF_per (δ φ : ℝ) :
-      f (r • (unitCirclePt (φ + 2 * Real.pi + δ)).1) * Y (unitCirclePt (φ + 2 * Real.pi)) =
-        f (r • (unitCirclePt (φ + δ)).1) * Y (unitCirclePt φ) := by
+      f (r • (unitCirclePt (φ + 2 * Real.pi + δ)).val) * Y (unitCirclePt (φ + 2 * Real.pi)) =
+        f (r • (unitCirclePt (φ + δ)).val) * Y (unitCirclePt φ) := by
     rw [show φ + 2 * Real.pi + δ = (φ + δ) + 2 * Real.pi by ring,
       unitCirclePt_add_two_pi, unitCirclePt_add_two_pi]
   have hcont_shift (δ : ℝ) :
-      Continuous (fun φ : ℝ ↦ f (r • (unitCirclePt (φ + δ)).1) * Y (unitCirclePt φ)) :=
+      Continuous (fun φ : ℝ ↦ f (r • (unitCirclePt (φ + δ)).val) * Y (unitCirclePt φ)) :=
     (hfr.comp (continuous_unitCirclePt.comp (continuous_id.add (continuous_const (y := δ))))).mul
       (Y.continuous.comp continuous_unitCirclePt)
   have hshift1 : ∫ φ in (0 : ℝ)..(2 * Real.pi),
-      f (r • (unitCirclePt (φ + α)).1) * Y (unitCirclePt φ) =
-      ∫ θ in (0 : ℝ)..(2 * Real.pi), f (r • (unitCirclePt θ).1) * Y (unitCirclePt (θ - α)) := by
+      f (r • (unitCirclePt (φ + α)).val) * Y (unitCirclePt φ) =
+      ∫ θ in (0 : ℝ)..(2 * Real.pi), f (r • (unitCirclePt θ).val) * Y (unitCirclePt (θ - α)) := by
     rw [integral_two_pi_shift (hcont_shift α) (hF_per α) α]; simp_rw [sub_add_cancel]
   have hshift2 : ∫ φ in (0 : ℝ)..(2 * Real.pi),
-      f (r • (unitCirclePt (φ - α)).1) * Y (unitCirclePt φ) =
-      ∫ θ in (0 : ℝ)..(2 * Real.pi), f (r • (unitCirclePt θ).1) * Y (unitCirclePt (θ + α)) := by
+      f (r • (unitCirclePt (φ - α)).val) * Y (unitCirclePt φ) =
+      ∫ θ in (0 : ℝ)..(2 * Real.pi), f (r • (unitCirclePt θ).val) * Y (unitCirclePt (θ + α)) := by
     have hs := integral_two_pi_shift (hcont_shift (-α))
       (fun φ ↦ by simpa [← sub_eq_add_neg] using hF_per (-α) φ) (-α)
     simp_rw [← sub_eq_add_neg, sub_neg_eq_add, add_sub_cancel_right] at hs; exact hs
-  have hc_sub : Continuous (fun θ : ℝ ↦ f (r • (unitCirclePt θ).1) * Y (unitCirclePt (θ - α))) :=
+  have hc_sub : Continuous (fun θ : ℝ ↦ f (r • (unitCirclePt θ).val) * Y (unitCirclePt (θ - α))) :=
     (hfr.comp continuous_unitCirclePt).mul (Y.continuous.comp
       (continuous_unitCirclePt.comp (continuous_id.sub (continuous_const (y := α)))))
-  have hc_add : Continuous (fun θ : ℝ ↦ f (r • (unitCirclePt θ).1) * Y (unitCirclePt (θ + α))) :=
+  have hc_add : Continuous (fun θ : ℝ ↦ f (r • (unitCirclePt θ).val) * Y (unitCirclePt (θ + α))) :=
     (hfr.comp continuous_unitCirclePt).mul (Y.continuous.comp
       (continuous_unitCirclePt.comp (continuous_id.add (continuous_const (y := α)))))
   have hint2 : IntervalIntegrable (fun φ : ℝ ↦
-      f (r • (unitCirclePt (φ - α)).1) * Y (unitCirclePt φ)) volume 0 (2 * Real.pi) := by
+      f (r • (unitCirclePt (φ - α)).val) * Y (unitCirclePt φ)) volume 0 (2 * Real.pi) := by
     simpa only [← sub_eq_add_neg] using (hcont_shift (-α)).intervalIntegrable 0 (2 * Real.pi)
   rw [intervalIntegral.integral_add ((hcont_shift α).intervalIntegrable _ _) hint2,
     hshift1, hshift2,
     ← intervalIntegral.integral_add (hc_sub.intervalIntegrable _ _) (hc_add.intervalIntegrable _ _)]
-  have hcomb : (fun θ : ℝ ↦ f (r • (unitCirclePt θ).1) * Y (unitCirclePt (θ - α)) +
-        f (r • (unitCirclePt θ).1) * Y (unitCirclePt (θ + α))) =
+  have hcomb : (fun θ : ℝ ↦ f (r • (unitCirclePt θ).val) * Y (unitCirclePt (θ - α)) +
+        f (r • (unitCirclePt θ).val) * Y (unitCirclePt (θ + α))) =
       fun θ : ℝ ↦ (2 * Real.cos ((l : ℝ) * α)) *
-        (f (r • (unitCirclePt θ).1) * Y (unitCirclePt θ)) := by
+        (f (r • (unitCirclePt θ).val) * Y (unitCirclePt θ)) := by
     ext θ; rw [← mul_add, harmonic_fin_two_trig_identity hY θ α]; ring
   rw [hcomb, intervalIntegral.integral_const_mul, MvPolynomial.sphereSurfaceArea_one,
     ← hcosα, Polynomial.eval_normalizedGegenbauerPoly_two_cos]; ring
@@ -818,11 +826,11 @@ private lemma integral_orthoSphereMean_mul_sphericalHarmonic_fin_two (l : ℕ)
 
 private def hyperplaneSwapLinearIsometryEquiv {n : ℕ}
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    WithLp 2 (↥(orthogonalHyperplane ω.1) × ℝ) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun p := (WithLp.ofLp p).2 • ω.1 + (WithLp.ofLp p).1.1
+    WithLp 2 (↥(orthogonalHyperplane ω.val) × ℝ) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
+  toFun p := (WithLp.ofLp p).2 • ω.val + (WithLp.ofLp p).1.val
   invFun x := WithLp.toLp 2
-    (⟨x - ⟪x, ω.1⟫ • ω.1, sub_inner_smul_mem_orthogonalHyperplane ω.1
-      (norm_eq_of_mem_sphere ω) x⟩, ⟪x, ω.1⟫)
+    (⟨x - ⟪x, ω.val⟫ • ω.val, sub_inner_smul_mem_orthogonalHyperplane ω.val
+      (norm_eq_of_mem_sphere ω) x⟩, ⟪x, ω.val⟫)
   map_add' _ _ := by
     simp only [WithLp.ofLp_add, Prod.fst_add, Prod.snd_add, Submodule.coe_add, add_smul]; abel
   map_smul' _ _ := by
@@ -830,16 +838,16 @@ private def hyperplaneSwapLinearIsometryEquiv {n : ℕ}
       Submodule.coe_smul_of_tower, mul_smul, RingHom.id_apply, smul_add]
   left_inv p := by
     apply WithLp.ofLp_injective 2
-    refine Prod.ext (Subtype.ext ?_) (inner_smul_add_orthogonalHyperplane ω.1
+    refine Prod.ext (Subtype.ext ?_) (inner_smul_add_orthogonalHyperplane ω.val
       (norm_eq_of_mem_sphere ω) _ _)
-    dsimp only; rw [inner_smul_add_orthogonalHyperplane ω.1 (norm_eq_of_mem_sphere ω),
+    dsimp only; rw [inner_smul_add_orthogonalHyperplane ω.val (norm_eq_of_mem_sphere ω),
       add_sub_cancel_left]
   right_inv _ := by simp
   norm_map' p := by
-    have h_orth : ⟪(WithLp.ofLp p).2 • ω.1, (WithLp.ofLp p).1.1⟫ = 0 := by
+    have h_orth : ⟪(WithLp.ofLp p).2 • ω.val, (WithLp.ofLp p).1.val⟫ = 0 := by
       rw [inner_smul_left, RCLike.conj_to_real, real_inner_comm,
-        (mem_orthogonalHyperplane_iff ω.1 _).mp (WithLp.ofLp p).1.2, mul_zero]
-    have h1 : ‖(WithLp.ofLp p).2 • ω.1 + (WithLp.ofLp p).1.1‖ ^ 2 =
+        (mem_orthogonalHyperplane_iff ω.val _).mp (WithLp.ofLp p).1.property, mul_zero]
+    have h1 : ‖(WithLp.ofLp p).2 • ω.val + (WithLp.ofLp p).1.val‖ ^ 2 =
         ‖(WithLp.ofLp p).1‖ ^ 2 + ‖(WithLp.ofLp p).2‖ ^ 2 := by
       rw [norm_add_sq_real, h_orth, mul_zero, add_zero, norm_smul,
         norm_eq_of_mem_sphere ω, mul_one, Submodule.norm_coe]; ring
@@ -847,9 +855,9 @@ private def hyperplaneSwapLinearIsometryEquiv {n : ℕ}
       (h1.trans (by simpa using (WithLp.prod_norm_sq_eq_of_L2 (x := p)).symm))
 
 private def orthoLatSpherePt {n : ℕ} (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1) (u : ℝ) :
+    (η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1) (u : ℝ) :
     sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨(max (-1) (min 1 u)) • ω.1 + Real.sqrt (max 0 (1 - (max (-1) (min 1 u)) ^ 2)) • η.1, by
+  ⟨(max (-1) (min 1 u)) • ω.val + Real.sqrt (max 0 (1 - (max (-1) (min 1 u)) ^ 2)) • η.val, by
     set v : ℝ := max (-1) (min 1 u)
     have hv : v ∈ Set.Icc (-1 : ℝ) 1 := ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
     have hv2 : 0 ≤ 1 - v ^ 2 := by nlinarith [hv.1, hv.2]
@@ -857,33 +865,33 @@ private def orthoLatSpherePt {n : ℕ} (ω : sphere (0 : EuclideanSpace ℝ (Fin
       norm_sq_smul_add_sqrt_orth ω η v (le_max_of_le_right hv2), max_eq_right hv2]; ring⟩
 
 private lemma orthoLatSpherePt_of_mem_Icc {n : ℕ} (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
-    (orthoLatSpherePt ω η u).1 = u • ω.1 + Real.sqrt (1 - u ^ 2) • η.1 := by
+    (η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
+    (orthoLatSpherePt ω η u).val = u • ω.val + Real.sqrt (1 - u ^ 2) • η.val := by
   have hmax : max (-1) (min 1 u) = u := by rw [min_eq_right hu.2, max_eq_right hu.1]
   have hu2 : 0 ≤ 1 - u ^ 2 := by nlinarith [hu.1, hu.2]
   dsimp only [orthoLatSpherePt]; rw [hmax, max_eq_right hu2]
 
 private lemma inner_orthoLatSpherePt_of_mem_Icc {n : ℕ}
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
-    ⟪ω.1, (orthoLatSpherePt ω η u).1⟫ = u := by
+    (η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1) {u : ℝ} (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
+    ⟪ω.val, (orthoLatSpherePt ω η u).val⟫ = u := by
   rw [orthoLatSpherePt_of_mem_Icc ω η hu, inner_add_right, inner_smul_right, inner_smul_right,
     real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere ω, one_pow, mul_one, real_inner_comm,
-    (mem_orthogonalHyperplane_iff ω.1 η.1.1).mp η.1.2, mul_zero, add_zero]
+    (mem_orthogonalHyperplane_iff ω.val η.val.val).mp η.val.property, mul_zero, add_zero]
 
 private lemma integral_toSphere_hyperplane_slice {n : ℕ} (hn : 3 ≤ n)
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     {F : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hF : Continuous F) :
     ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, F θ ∂Measure.toSphere volume =
       ∫ u in (-1 : ℝ)..1, (1 - u ^ 2) ^ (((n : ℝ) - 3) / 2) *
-        ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
+        ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
           F (orthoLatSpherePt ω η u) ∂Measure.toSphere volume := by
-  have hfin : Module.finrank ℝ ↥(orthogonalHyperplane ω.1) = n - 1 :=
+  have hfin : Module.finrank ℝ ↥(orthogonalHyperplane ω.val) = n - 1 :=
     finrank_orthogonalHyperplane_of_mem_sphere ω
-  have : Nontrivial ↥(orthogonalHyperplane ω.1) :=
+  have : Nontrivial ↥(orthogonalHyperplane ω.val) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   let e := hyperplaneSwapLinearIsometryEquiv ω
-  have hmp := e.map_toSphere (volume : Measure (WithLp 2 (↥(orthogonalHyperplane ω.1) × ℝ)))
+  have hmp := e.map_toSphere (volume : Measure (WithLp 2 (↥(orthogonalHyperplane ω.val) × ℝ)))
   rw [e.measurePreserving.map_eq] at hmp
   rw [← hmp, integral_map (e.continuous.measurable.subtype_map _).aemeasurable
     hF.aestronglyMeasurable]
@@ -892,7 +900,7 @@ private lemma integral_toSphere_hyperplane_slice {n : ℕ} (hn : 3 ≤ n)
     show n - 1 - 1 = n - 2 by omega]
   simp_rw [smul_eq_mul]
   let Φ : ℝ → ℝ := fun u ↦
-    ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
+    ∫ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
       F (orthoLatSpherePt ω η u) ∂Measure.toSphere volume
   have hΦ_cont : Continuous Φ := by
     obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hF.continuousOn
@@ -916,7 +924,7 @@ private lemma integral_toSphere_hyperplane_slice {n : ℕ} (hn : 3 ≤ n)
   have hcos_pos : 0 < Real.cos φ := Real.cos_pos_of_mem_Ioo
     ⟨lt_of_le_of_ne (by linarith [hφ.1]) (by intro h; exact hφ1 (by linarith)),
      lt_of_le_of_ne hφ.2 hφ2⟩
-  have hpt_eq (η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1) :
+  have hpt_eq (η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1) :
       (F ∘ Subtype.map e (fun _ hx ↦ by simpa [e] using hx)) (sphereSliceProd η φ) =
         F (orthoLatSpherePt ω η (Real.sin φ)) := by
     dsimp only [Function.comp_apply]; congr 1; apply Subtype.ext
@@ -931,54 +939,55 @@ private lemma integral_toSphere_hyperplane_slice {n : ℕ} (hn : 3 ≤ n)
 
 private def orthoReflection {n : ℕ} (ω₀ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) :=
-  ((ℝ ∙ (ω.1 + ω₀.1))ᗮ.reflection).trans (LinearIsometryEquiv.neg ℝ)
+  ((ℝ ∙ (ω.val + ω₀.val))ᗮ.reflection).trans (LinearIsometryEquiv.neg ℝ)
 
 private lemma orthoReflection_self {n : ℕ} (ω₀ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    orthoReflection ω₀ ω ω₀.1 = ω.1 := by
-  have h1 : ω₀.1 - (-ω.1) = ω.1 + ω₀.1 := by abel
-  have h2 : ‖ω₀.1‖ = ‖-ω.1‖ := by
+    orthoReflection ω₀ ω ω₀.val = ω.val := by
+  have h1 : ω₀.val - (-ω.val) = ω.val + ω₀.val := by abel
+  have h2 : ‖ω₀.val‖ = ‖-ω.val‖ := by
     rw [norm_neg, norm_eq_of_mem_sphere ω₀, norm_eq_of_mem_sphere ω]
-  change -(((ℝ ∙ (ω.1 + ω₀.1))ᗮ.reflection) ω₀.1) = ω.1
+  change -(((ℝ ∙ (ω.val + ω₀.val))ᗮ.reflection) ω₀.val) = ω.val
   rw [← h1, Submodule.reflection_sub h2, neg_neg]
 
 private def orthoHyperplaneIso {n : ℕ} (ω₀ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    ↥(orthogonalHyperplane ω₀.1) ≃ₗᵢ[ℝ] ↥(orthogonalHyperplane ω.1) where
-  toFun y := ⟨orthoReflection ω₀ ω y.1, by
+    ↥(orthogonalHyperplane ω₀.val) ≃ₗᵢ[ℝ] ↥(orthogonalHyperplane ω.val) where
+  toFun y := ⟨orthoReflection ω₀ ω y.val, by
     rw [mem_orthogonalHyperplane_iff, ← orthoReflection_self ω₀ ω,
       (orthoReflection ω₀ ω).inner_map_map]
-    exact (mem_orthogonalHyperplane_iff ω₀.1 y.1).mp y.2⟩
-  invFun y := ⟨(orthoReflection ω₀ ω).symm y.1, by
-    rw [mem_orthogonalHyperplane_iff, ← (orthoReflection ω₀ ω).symm_apply_apply ω₀.1,
+    exact (mem_orthogonalHyperplane_iff ω₀.val y.val).mp y.property⟩
+  invFun y := ⟨(orthoReflection ω₀ ω).symm y.val, by
+    rw [mem_orthogonalHyperplane_iff, ← (orthoReflection ω₀ ω).symm_apply_apply ω₀.val,
       orthoReflection_self ω₀ ω, (orthoReflection ω₀ ω).symm.inner_map_map]
-    exact (mem_orthogonalHyperplane_iff ω.1 y.1).mp y.2⟩
+    exact (mem_orthogonalHyperplane_iff ω.val y.val).mp y.property⟩
   map_add' _ _ := Subtype.ext ((orthoReflection ω₀ ω).map_add _ _)
   map_smul' _ _ := Subtype.ext ((orthoReflection ω₀ ω).map_smul _ _)
-  left_inv y := Subtype.ext ((orthoReflection ω₀ ω).symm_apply_apply y.1)
-  right_inv y := Subtype.ext ((orthoReflection ω₀ ω).apply_symm_apply y.1)
-  norm_map' y := (orthoReflection ω₀ ω).norm_map y.1
+  left_inv y := Subtype.ext ((orthoReflection ω₀ ω).symm_apply_apply y.val)
+  right_inv y := Subtype.ext ((orthoReflection ω₀ ω).apply_symm_apply y.val)
+  norm_map' y := (orthoReflection ω₀ ω).norm_map y.val
 
 private lemma orthoReflection_eq_sub {n : ℕ} (ω₀ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     (v : EuclideanSpace ℝ (Fin n)) :
-    orthoReflection ω₀ ω v = (2 * ⟪v, ω.1 + ω₀.1⟫ / ‖ω.1 + ω₀.1‖ ^ 2) • (ω.1 + ω₀.1) - v := by
-  change -(((ℝ ∙ (ω.1 + ω₀.1))ᗮ.reflection) v) = _
+    orthoReflection ω₀ ω v =
+        (2 * ⟪v, ω.val + ω₀.val⟫ / ‖ω.val + ω₀.val‖ ^ 2) • (ω.val + ω₀.val) - v := by
+  change -(((ℝ ∙ (ω.val + ω₀.val))ᗮ.reflection) v) = _
   rw [Submodule.reflection_orthogonal_apply, Submodule.reflection_apply,
     Submodule.starProjection_singleton, RCLike.ofReal_real_eq_id, id_eq, neg_neg,
-    two_nsmul, ← add_smul, ← two_mul, real_inner_comm (ω.1 + ω₀.1) v]
+    two_nsmul, ← add_smul, ← two_mul, real_inner_comm (ω.val + ω₀.val) v]
   module
 
 private lemma continuousOn_orthoReflection_apply {n : ℕ}
     (ω₀ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) (v : EuclideanSpace ℝ (Fin n)) :
     ContinuousOn (fun ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ orthoReflection ω₀ ω v)
-      {ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 | -1 < ⟪ω.1, ω₀.1⟫} := by
+      {ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 | -1 < ⟪ω.val, ω₀.val⟫} := by
   simp_rw [orthoReflection_eq_sub]
-  intro ω (hω : -1 < ⟪ω.1, ω₀.1⟫)
-  have hsum_ne : ω.1 + ω₀.1 ≠ 0 := fun h0 ↦ by
-    have hin : ⟪ω.1 + ω₀.1, ω₀.1⟫ = 0 := by simp [h0]
+  intro ω (hω : -1 < ⟪ω.val, ω₀.val⟫)
+  have hsum_ne : ω.val + ω₀.val ≠ 0 := fun h0 ↦ by
+    have hin : ⟪ω.val + ω₀.val, ω₀.val⟫ = 0 := by simp [h0]
     rw [inner_add_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere ω₀, one_pow] at hin
     linarith
-  have hnsq_ne : ‖ω.1 + ω₀.1‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hsum_ne)
-  let hc1 : Continuous (fun ω' : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ ω'.1 + ω₀.1) :=
-    continuous_subtype_val.add continuous_const
+  have hnsq_ne : ‖ω.val + ω₀.val‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hsum_ne)
+  let hc1 : Continuous (fun ω' : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ ω'.val + ω₀.val) :=
+    continuous_subtypeVal.add continuous_const
   exact ContinuousAt.continuousWithinAt <| (((continuous_const (y := (2 : ℝ))).mul
     ((continuous_const (y := v)).inner hc1)).continuousAt.div
     (hc1.norm.pow 2).continuousAt hnsq_ne).smul hc1.continuousAt |>.sub
@@ -989,24 +998,24 @@ private lemma continuousOn_orthoLatIntegral {n : ℕ}
     {F : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ → ℝ} (hF_cont : Continuous F)
     {S : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ)} (hS_open : IsOpen S)
     (hu_cont : ContinuousOn u S)
-    {C : ℝ} (hC : ∀ p ∈ S, ∀ η : sphere (0 : ↥(orthogonalHyperplane p.1.1)) 1,
+    {C : ℝ} (hC : ∀ p ∈ S, ∀ η : sphere (0 : ↥(orthogonalHyperplane p.1.val)) 1,
       ‖F (orthoLatSpherePt p.1 η (u p), p.2)‖ ≤ C) :
     ContinuousOn (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦
-      ∫ η : sphere (0 : ↥(orthogonalHyperplane p.1.1)) 1,
+      ∫ η : sphere (0 : ↥(orthogonalHyperplane p.1.val)) 1,
         F (orthoLatSpherePt p.1 η (u p), p.2) ∂Measure.toSphere volume) S := by
   rintro ⟨ω₀, r₀⟩ hmem
-  let U : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1) := {ω | -1 < ⟪ω.1, ω₀.1⟫}
+  let U : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1) := {ω | -1 < ⟪ω.val, ω₀.val⟫}
   have hU_open : IsOpen U := isOpen_lt continuous_const (by fun_prop)
   have hω₀_mem : ω₀ ∈ U := by simp [U, norm_eq_of_mem_sphere ω₀]
   let V : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ) := (U ×ˢ Set.univ) ∩ S
   have hV_open : IsOpen V := (hU_open.prod isOpen_univ).inter hS_open
   have hV_mem : (ω₀, r₀) ∈ V := ⟨⟨hω₀_mem, mem_univ _⟩, hmem⟩
   let ptVec (q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ)
-      (η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.1)) 1) : EuclideanSpace ℝ (Fin n) :=
-    (max (-1) (min 1 (u q))) • q.1.1 +
-      Real.sqrt (max 0 (1 - (max (-1) (min 1 (u q))) ^ 2)) • orthoReflection ω₀ q.1 η₀.1
+      (η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.val)) 1) : EuclideanSpace ℝ (Fin n) :=
+    (max (-1) (min 1 (u q))) • q.1.val +
+      Real.sqrt (max 0 (1 - (max (-1) (min 1 (u q))) ^ 2)) • orthoReflection ω₀ q.1 η₀.val
   let pt (q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ)
-      (η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.1)) 1) :
+      (η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.val)) 1) :
       sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
     ⟨ptVec q η₀, by
       dsimp only [ptVec]; set v : ℝ := max (-1) (min 1 (u q))
@@ -1014,26 +1023,26 @@ private lemma continuousOn_orthoLatIntegral {n : ℕ}
       have hv2 : 0 ≤ 1 - v ^ 2 := by nlinarith [hv.1, hv.2]
       rw [mem_sphere_zero_iff_norm, ← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
       have horth :
-          ⟪v • q.1.1, Real.sqrt (max 0 (1 - v ^ 2)) • orthoReflection ω₀ q.1 η₀.1⟫ = 0 := by
+          ⟪v • q.1.val, Real.sqrt (max 0 (1 - v ^ 2)) • orthoReflection ω₀ q.1 η₀.val⟫ = 0 := by
         rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, ← orthoReflection_self ω₀ q.1,
           (orthoReflection ω₀ q.1).inner_map_map, real_inner_comm,
-          (mem_orthogonalHyperplane_iff ω₀.1 η₀.1.1).mp η₀.1.2]; ring
-      have hnR : ‖orthoReflection ω₀ q.1 η₀.1‖ = 1 := by
+          (mem_orthogonalHyperplane_iff ω₀.val η₀.val.val).mp η₀.val.property]; ring
+      have hnR : ‖orthoReflection ω₀ q.1 η₀.val‖ = 1 := by
         rw [(orthoReflection ω₀ q.1).norm_map, Submodule.norm_coe, norm_eq_of_mem_sphere η₀]
       rw [norm_add_sq_real, horth, mul_zero, add_zero, norm_smul, norm_smul,
         norm_eq_of_mem_sphere q.1, hnR, mul_one, mul_one, Real.norm_eq_abs, sq_abs,
         Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (le_max_of_le_right hv2),
         max_eq_right hv2]; ring⟩
   let G : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ → ℝ := fun q ↦
-    ∫ η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.1)) 1, F (pt q η₀, q.2) ∂Measure.toSphere volume
+    ∫ η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.val)) 1, F (pt q η₀, q.2) ∂Measure.toSphere volume
   have hcongr : ∀ q ∈ V, G q =
-      ∫ η : sphere (0 : ↥(orthogonalHyperplane q.1.1)) 1,
+      ∫ η : sphere (0 : ↥(orthogonalHyperplane q.1.val)) 1,
         F (orthoLatSpherePt q.1 η (u q), q.2) ∂Measure.toSphere volume := by
     rintro ⟨ω, r⟩ ⟨⟨hω, _⟩, _⟩
     let e := orthoHyperplaneIso ω₀ ω
-    have hmp := e.map_toSphere (volume : Measure ↥(orthogonalHyperplane ω₀.1))
+    have hmp := e.map_toSphere (volume : Measure ↥(orthogonalHyperplane ω₀.val))
     rw [e.measurePreserving.map_eq] at hmp
-    have hcont_η : Continuous (fun η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1 ↦
+    have hcont_η : Continuous (fun η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1 ↦
         F (orthoLatSpherePt ω η (u (ω, r)), r)) :=
       hF_cont.comp ((Continuous.subtype_mk (by fun_prop) _).prodMk continuous_const)
     rw [← hmp, integral_map (e.continuous.measurable.subtype_map _).aemeasurable
@@ -1042,7 +1051,7 @@ private lemma continuousOn_orthoLatIntegral {n : ℕ}
   have hG_cont : ContinuousOn G V := by
     refine continuousOn_of_dominated (bound := fun _ ↦ max C 0) ?_ ?_ (integrable_const _) ?_
     · intro q _
-      have hpt_η : Continuous (fun η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.1)) 1 ↦ pt q η₀) :=
+      have hpt_η : Continuous (fun η₀ : sphere (0 : ↥(orthogonalHyperplane ω₀.val)) 1 ↦ pt q η₀) :=
         continuous_induced_rng.mpr (by fun_prop)
       exact (hF_cont.comp (hpt_η.prodMk continuous_const)).aestronglyMeasurable
     · intro q hq; refine ae_of_all _ fun η₀ ↦ ?_
@@ -1052,8 +1061,8 @@ private lemma continuousOn_orthoLatIntegral {n : ℕ}
       rw [hpt_eq]; exact (hC q hq.2 _).trans (le_max_left _ _)
     · refine ae_of_all _ fun η₀ ↦ ?_
       have hR_η : ContinuousOn (fun q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦
-          orthoReflection ω₀ q.1 η₀.1) V :=
-        (continuousOn_orthoReflection_apply ω₀ η₀.1).comp continuousOn_fst fun q hq ↦ hq.1.1
+          orthoReflection ω₀ q.1 η₀.val) V :=
+        (continuousOn_orthoReflection_apply ω₀ η₀.val).comp continuousOn_fst fun q hq ↦ hq.1.1
       have hu_V : ContinuousOn u V := hu_cont.mono fun _ hq ↦ hq.2
       have hcl : ContinuousOn (fun q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦
           max (-1) (min 1 (u q))) V :=
@@ -1063,7 +1072,7 @@ private lemma continuousOn_orthoLatIntegral {n : ℕ}
         ((continuous_const.max (continuous_const.sub (continuous_pow 2))).sqrt).comp_continuousOn
           hcl
       have hvec : ContinuousOn (fun q ↦ ptVec q η₀) V :=
-        (hcl.smul (continuous_subtype_val.comp continuous_fst).continuousOn).add (hsq.smul hR_η)
+        (hcl.smul (continuous_subtypeVal.comp continuous_fst).continuousOn).add (hsq.smul hR_η)
       have hpt_on : ContinuousOn (fun q ↦ pt q η₀) V :=
         continuousOn_iff_continuous_domRestrict.mpr
           ((continuousOn_iff_continuous_domRestrict.mp hvec).subtype_mk _)
@@ -1074,20 +1083,20 @@ private lemma continuousOn_orthoLatIntegral {n : ℕ}
 private lemma continuous_orthoLatMean {n : ℕ}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf_cont : Continuous f) (r : ℝ) :
     Continuous (fun q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦
-      ∫ η : sphere (0 : ↥(orthogonalHyperplane q.1.1)) 1,
-        f (r • (orthoLatSpherePt q.1 η q.2).1) ∂Measure.toSphere volume) := by
+      ∫ η : sphere (0 : ↥(orthogonalHyperplane q.1.val)) 1,
+        f (r • (orthoLatSpherePt q.1 η q.2).val) ∂Measure.toSphere volume) := by
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n))
     |r|).exists_bound_of_continuousOn hf_cont.continuousOn
   rw [← continuousOn_univ]
-  refine continuousOn_orthoLatIntegral (u := Prod.snd) (F := fun p ↦ f (r • p.1.1))
+  refine continuousOn_orthoLatIntegral (u := Prod.snd) (F := fun p ↦ f (r • p.1.val))
     (hf_cont.comp (by fun_prop)) isOpen_univ continuousOn_snd (C := max M 0) fun p _ η ↦ ?_
   refine (hM _ ?_).trans (le_max_left _ _)
   rw [mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs, norm_eq_of_mem_sphere, mul_one]
 
 private lemma orthoLatMean_div_eq_orthoSphereMean {n : ℕ} (f : EuclideanSpace ℝ (Fin n) → ℝ)
     (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) {s r : ℝ} (hr : |s| < r) :
-    (∫ η : sphere (0 : ↥(orthogonalHyperplane ω.1)) 1,
-      f (r • (orthoLatSpherePt ω η (s / r)).1) ∂Measure.toSphere volume) =
+    (∫ η : sphere (0 : ↥(orthogonalHyperplane ω.val)) 1,
+      f (r • (orthoLatSpherePt ω η (s / r)).val) ∂Measure.toSphere volume) =
       orthoSphereMean f ω s r := by
   have hrpos : 0 < r := lt_of_le_of_lt (abs_nonneg s) hr
   dsimp only [orthoSphereMean]; refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
@@ -1109,7 +1118,7 @@ private lemma integral_sphericalHarmonic_inner_mul_eq {n : ℕ} (hn : 3 ≤ n) (
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf_cont : Continuous f) (r : ℝ) (g : C(ℝ, ℝ)) :
     ∫ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
       (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        g ⟪ω.1, θ.1⟫ * f (r • θ.1) ∂Measure.toSphere volume) * Y ω
+        g ⟪ω.val, θ.val⟫ * f (r • θ.val) ∂Measure.toSphere volume) * Y ω
       ∂Measure.toSphere volume =
     ∫ u in (-1 : ℝ)..1, (1 - u ^ 2) ^ (((n : ℝ) - 3) / 2) * g u *
       (MvPolynomial.sphereSurfaceArea (n - 1) * sphericalRadialCoeff f Y r *
@@ -1117,19 +1126,20 @@ private lemma integral_sphericalHarmonic_inner_mul_eq {n : ℕ} (hn : 3 ≤ n) (
   simp_rw [← integral_mul_const]
   have hint_prod : Integrable (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-        g ⟪p.1.1, p.2.1⟫ * f (r • p.2.1) * Y p.1)
+        g ⟪p.1.val, p.2.val⟫ * f (r • p.2.val) * Y p.1)
       ((Measure.toSphere volume).prod (Measure.toSphere volume)) :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
   rw [MeasureTheory.integral_integral_swap hint_prod]
   have h_inner (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
       (∫ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        g ⟪ω.1, θ.1⟫ * f (r • θ.1) * Y ω ∂Measure.toSphere volume) =
-      f (r • θ.1) * (MvPolynomial.sphereSurfaceArea (n - 1) *
+        g ⟪ω.val, θ.val⟫ * f (r • θ.val) * Y ω ∂Measure.toSphere volume) =
+      f (r • θ.val) * (MvPolynomial.sphereSurfaceArea (n - 1) *
         ∫ u in (-1 : ℝ)..1, (1 - u ^ 2) ^ (((n : ℝ) - 3) / 2) * g u *
           (Polynomial.normalizedGegenbauerPoly n l).eval u) * Y θ := by
     have h_rearr : (fun ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-        g ⟪ω.1, θ.1⟫ * f (r • θ.1) * Y ω) = fun ω ↦ f (r • θ.1) * (g ⟪θ.1, ω.1⟫ * Y ω) :=
-      funext fun ω ↦ by rw [real_inner_comm ω.1 θ.1]; ring
+        g ⟪ω.val, θ.val⟫ * f (r • θ.val) * Y ω) =
+            fun ω ↦ f (r • θ.val) * (g ⟪θ.val, ω.val⟫ * Y ω) :=
+      funext fun ω ↦ by rw [real_inner_comm ω.val θ.val]; ring
     rw [h_rearr, integral_const_mul,
       MvPolynomial.integral_toSphere_funkHecke hn θ g.continuous.continuousOn ⟨Y, hY⟩]
     have h_cos : ∫ φ in (0 : ℝ)..Real.pi,
@@ -1172,9 +1182,9 @@ private lemma integral_sphericalHarmonic_inner_mul_eq {n : ℕ} (hn : 3 ≤ n) (
   let I_u : ℝ := MvPolynomial.sphereSurfaceArea (n - 1) * ∫ u in (-1 : ℝ)..1,
     (1 - u ^ 2) ^ (((n : ℝ) - 3) / 2) * g u * (Polynomial.normalizedGegenbauerPoly n l).eval u
   have h_lhs_pull : (∫ a : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        f (r • a.1) * I_u * Y a ∂Measure.toSphere volume) =
+        f (r • a.val) * I_u * Y a ∂Measure.toSphere volume) =
       I_u * ∫ a : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        f (r • a.1) * Y a ∂Measure.toSphere volume := by
+        f (r • a.val) * Y a ∂Measure.toSphere volume := by
     rw [← integral_const_mul]; exact integral_congr_ae (ae_of_all _ fun a ↦ by ring)
   rw [h_lhs_pull]; dsimp only [I_u]
   rw [mul_comm (MvPolynomial.sphereSurfaceArea (n - 1)), mul_assoc,
@@ -1221,8 +1231,8 @@ private lemma integral_orthoSphereMean_mul_sphericalHarmonic_of_three_le {n : �
       MvPolynomial.sphereSurfaceArea (n - 1) * sphericalRadialCoeff f Y r *
         (Polynomial.normalizedGegenbauerPoly n l).eval (s / r) := by
   let M : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ → ℝ := fun q ↦
-    ∫ η : sphere (0 : ↥(orthogonalHyperplane q.1.1)) 1,
-      f (r • (orthoLatSpherePt q.1 η q.2).1) ∂Measure.toSphere volume
+    ∫ η : sphere (0 : ↥(orthogonalHyperplane q.1.val)) 1,
+      f (r • (orthoLatSpherePt q.1 η q.2).val) ∂Measure.toSphere volume
   have hM_cont : Continuous M := continuous_orthoLatMean hf_cont r
   have hMY : Continuous (fun u : ℝ ↦ ∫ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
       M (ω, u) * Y ω ∂Measure.toSphere volume) := by
@@ -1249,7 +1259,7 @@ private lemma integral_orthoSphereMean_mul_sphericalHarmonic_of_three_le {n : �
     let g : C(ℝ, ℝ) := ⟨D, hD_cont⟩
     have h_slice (ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
         ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          g ⟪ω.1, θ.1⟫ * f (r • θ.1) ∂Measure.toSphere volume =
+          g ⟪ω.val, θ.val⟫ * f (r • θ.val) ∂Measure.toSphere volume =
         ∫ u in (-1 : ℝ)..1, (1 - u ^ 2) ^ (((n : ℝ) - 3) / 2) * g u * M (ω, u) := by
       rw [integral_toSphere_hyperplane_slice hn ω (by fun_prop)]
       refine intervalIntegral.integral_congr fun u hu ↦ ?_
@@ -1309,7 +1319,7 @@ theorem integral_radonTransform_mul_sphericalHarmonic {n : ℕ} (hn : 2 ≤ n) (
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf_cont : Continuous f) (hf_supp : HasCompactSupport f)
     (s : ℝ) :
     ∫ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      (radonTransform (fun x ↦ (f x : ℂ)) ω.1 s).re * Y ω ∂Measure.toSphere volume =
+      (radonTransform (fun x ↦ (f x : ℂ)) ω.val s).re * Y ω ∂Measure.toSphere volume =
       MvPolynomial.sphereSurfaceArea (n - 1) *
         ∫ r in Set.Ioi |s|, r ^ (n - 2) * sphericalRadialCoeff f Y r *
           (Polynomial.normalizedGegenbauerPoly n l).eval (s / r) *
@@ -1338,8 +1348,8 @@ theorem integral_radonTransform_mul_sphericalHarmonic {n : ℕ} (hn : 2 ≤ n) (
         orthoSphereMean f p.1 s p.2) (Set.univ ×ˢ Set.Ioi |s|) := by
       have hlat := continuousOn_orthoLatIntegral
         (u := fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦ s / p.2)
-        (F := fun q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦ f (q.2 • q.1.1))
-        (hf_cont.comp (continuous_snd.smul (continuous_subtype_val.comp continuous_fst)))
+        (F := fun q : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × ℝ ↦ f (q.2 • q.1.val))
+        (hf_cont.comp (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)))
         (isOpen_univ.prod isOpen_Ioi)
         (continuousOn_const.div continuousOn_snd
           fun p (hp : p ∈ Set.univ ×ˢ Set.Ioi |s|) ↦ (lt_of_le_of_lt (abs_nonneg s) hp.2).ne')
@@ -1380,7 +1390,7 @@ theorem integral_radonTransform_mul_sphericalHarmonic {n : ℕ} (hn : 2 ≤ n) (
           fun η ↦ by
             dsimp only [Function.comp_apply]; simpa [Real.norm_eq_abs] using hM_f _).trans ?_)
         rw [integral_const, smul_eq_mul, mul_comm]
-        have hvol : (Measure.toSphere (volume : Measure ↥(orthogonalHyperplane p.1.1))
+        have hvol : (Measure.toSphere (volume : Measure ↥(orthogonalHyperplane p.1.val))
             Set.univ).toReal ≤ max C_vol 0 := by
           have hv := hC_vol p.1 (mem_univ _)
           simp only [Function.comp_apply, integral_const, smul_eq_mul, mul_one,
@@ -1428,17 +1438,17 @@ theorem eq_zero_of_forall_sphericalRadialCoeff_eq_zero {n : ℕ} (hn : 2 ≤ n)
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   have := MvPolynomial.instIsOpenPosMeasureToSphereVolume (σ := Fin n)
   have h_sphere (r : ℝ) (hr : 0 < r) (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      f (r • θ.1) = 0 := by
-    let fr : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ := fun θ' ↦ f (r • θ'.1)
+      f (r • θ.val) = 0 := by
+    let fr : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ := fun θ' ↦ f (r • θ'.val)
     have hfr_cont : Continuous fr := hf_cont.comp (by fun_prop)
     let Φ : C(sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ) →L[ℝ] ℝ := LinearMap.mkContinuous
       { toFun := fun h ↦ ∫ θ', fr θ' * h θ' ∂Measure.toSphere volume
         map_add' := fun h₁ h₂ ↦ by
-          simp only [ContinuousMap.add_apply, mul_add]
+          simp only [add_apply, mul_add]
           exact integral_add (hfr_cont.mul h₁.continuous).integrable_toSphere
             (hfr_cont.mul h₂.continuous).integrable_toSphere
         map_smul' := fun c h ↦ by
-          simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+          simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
           rw [show (fun θ' ↦ fr θ' * (c * h θ')) = fun θ' ↦ c * (fr θ' * h θ') by
             funext _; ring, integral_const_mul] }
       (∫ θ', |fr θ'| ∂Measure.toSphere volume) fun h ↦ by

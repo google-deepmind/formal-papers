@@ -40,6 +40,11 @@ on `TauCeti.BraidGroup`, it establishes:
   `TauCeti.BraidGroup.exists_conj_artinRep_of`,
   `TauCeti.BraidGroup.mem_pureSubgroup_of_artinRep_eq_conj`: strand-inclusion equivariance,
   basis-permutation conjugacy, and purity of inner-automorphism braids.
+
+## References
+
+* Haru Negami, *Hecke algebra representations from the Katz-Long-Moody construction*,
+  arXiv:2608.01727 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,21 +59,21 @@ section CastSuccHom
 top strand for every `n : ℕ`. For `n = m + 1` this coincides with `TauCeti.BraidGroup.strandIncl`
 (`castSuccHom_succ`), while at `n = 0` both `BraidGroup 0` and `BraidGroup 1` are trivial. -/
 def castSuccHom (n : ℕ) : BraidGroup n →* BraidGroup (n + 1) :=
-  lift (fun i : Fin (n - 1) ↦ sigma ⟨i.1, by omega⟩)
+  lift (fun i : Fin (n - 1) ↦ sigma ⟨i.val, by omega⟩)
     (fun h ↦ sigma_mul_sigma_comm (by simpa using h))
     (fun h ↦ sigma_braid (by simpa using h))
 
 /-- Definitional formula for `castSuccHom n` via `BraidGroup.lift`. -/
 lemma castSuccHom_def (n : ℕ) :
     castSuccHom n =
-      lift (fun i : Fin (n - 1) ↦ sigma ⟨i.1, by omega⟩)
+      lift (fun i : Fin (n - 1) ↦ sigma ⟨i.val, by omega⟩)
         (fun h ↦ sigma_mul_sigma_comm (by simpa using h))
         (fun h ↦ sigma_braid (by simpa using h)) :=
   (rfl)
 
 /-- Evaluating `castSuccHom n` on an elementary braid `sigma i` preserves the crossing index. -/
 lemma castSuccHom_sigma {n : ℕ} (i : Fin (n - 1)) :
-    castSuccHom n (sigma i) = sigma ⟨i.1, by omega⟩ := by
+    castSuccHom n (sigma i) = sigma ⟨i.val, by omega⟩ := by
   rw [castSuccHom_def, lift_sigma]
 
 /-- On `m + 1` strands, `castSuccHom (m + 1)` coincides with `TauCeti.BraidGroup.strandIncl`. -/
@@ -428,7 +433,7 @@ private lemma artinRep_castSuccHom_sigma_map_castSucc {n : ℕ} (i : Fin (n - 1)
     DFunLike.congr_fun this w
   ext k
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, FreeGroup.map.of, castSuccHom_sigma]
-  set j : Fin ((n + 1) - 1) := ⟨i.1, by omega⟩
+  set j : Fin ((n + 1) - 1) := ⟨i.val, by omega⟩
   have hL : (strand i).castSucc = strand j := Fin.ext (by simp [j])
   have hR : (strandSucc i).castSucc = strandSucc j := Fin.ext (by simp [j])
   by_cases hk₁ : k = strand i
@@ -474,7 +479,7 @@ theorem artinRep_castSuccHom_of_last (n : ℕ) (b : BraidGroup n) :
   induction b using sigma_induction_on with
   | sigma i =>
     rw [castSuccHom_sigma]
-    refine artinRep_sigma_of_ne ⟨i.1, by omega⟩ ?_ ?_
+    refine artinRep_sigma_of_ne ⟨i.val, by omega⟩ ?_ ?_
     · exact Fin.ne_of_val_ne (by simp; omega)
     · exact Fin.ne_of_val_ne (by simp; omega)
   | one => simp
@@ -559,15 +564,15 @@ private lemma artinAut_orderedGenProd : ∀ (n : ℕ) (i : Fin (n - 1)),
   | 0, i => i.elim0
   | 1, i => i.elim0
   | m + 2, i => by
-    by_cases hi : i.1 < m
-    · set j : Fin ((m + 1) - 1) := ⟨i.1, hi⟩
+    by_cases hi : i.val < m
+    · set j : Fin ((m + 1) - 1) := ⟨i.val, hi⟩
       have hcast : sigma i = strandIncl (sigma j) := by
         rw [strandIncl_sigma]
         exact congrArg sigma (Fin.ext rfl)
       rw [← artinRep_sigma, hcast, orderedGenProd_succ_castSucc, map_mul,
         artinRep_strandIncl_map_castSucc, artinRep_strandIncl_of_last, artinRep_sigma,
         artinAut_orderedGenProd (m + 1) j]
-    · have him : i.1 = m := by have := i.2; omega
+    · have him : i.val = m := by have := i.isLt; omega
       have hlast : i = Fin.last m := Fin.ext him
       subst hlast
       rw [orderedGenProd_succ_castSucc (m + 1), orderedGenProd_succ_castSucc m,
@@ -581,8 +586,8 @@ private lemma artinAut_orderedGenProd : ∀ (n : ℕ) (i : Fin (n - 1)),
           simp only [FreeGroup.map.of]
           rw [artinAut_of]
           exact artinGen_of_ne (n := m + 2) (Fin.last m)
-            (Fin.ne_of_val_ne (by simp; have := k.2; omega))
-            (Fin.ne_of_val_ne (by simp; have := k.2; omega))
+            (Fin.ne_of_val_ne (by simp; have := k.isLt; omega))
+            (Fin.ne_of_val_ne (by simp; have := k.isLt; omega))
         | inv_of k hk => simp only [map_inv, hk]
         | mul u v hu hv => simp only [map_mul, hu, hv]
       have hL : (Fin.last m).castSucc = strand (n := m + 2) (Fin.last m) := Fin.ext (by simp)

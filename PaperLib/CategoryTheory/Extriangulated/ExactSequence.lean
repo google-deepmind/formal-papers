@@ -55,6 +55,11 @@ triangulation axioms `(ET1)`–`(ET4)^op` on an additive category `C` equipped w
   `CategoryTheory.ExtriangulatedStructure.isDeflation_biprod_desc`,
   `CategoryTheory.ExtriangulatedStructure.exists_factor_et4_pushout`,
   `CategoryTheory.ExtriangulatedStructure.exists_noether_comp`.
+
+## References
+
+* Panyue Zhou, Bin Zhu, *Triangulated quotient categories revisited*, arXiv:1608.00297 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

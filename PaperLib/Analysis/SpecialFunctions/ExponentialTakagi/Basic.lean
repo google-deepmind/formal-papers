@@ -44,6 +44,11 @@ and its unit-interval graph `Real.expTakagiGraph`.
 - `Real.expTakagiGraph`, `Real.expTakagiGraph_def`, `Real.mem_expTakagiGraph`,
   `Real.isCompact_expTakagiGraph`, `Real.isBounded_expTakagiGraph`: graph over $[0, 1]$ and
   compactness/boundedness for $|r| < 1$.
+
+## References
+
+* Javier Rodríguez-Cuadrado, Jesús San Martín, *The Takagi Curve and the $\beta$-Cantor Function
+  from Mechanical Laws*, arXiv:2012.01005 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -709,14 +714,14 @@ theorem expTakagiPartial_affine_on_dyadic (r : ℝ) (N : ℕ) (k : ℤ) :
             ε * (2 : ℝ) ^ n * (x - (k : ℝ) / (2 : ℝ) ^ N) :=
     fun n hn ↦ distToInt_dyadic_affine (Finset.mem_range.mp hn) k
   choose ε hε_sign hε_eq using hterm
-  let s : ℝ := ∑ n : Finset.range N, r ^ (n : ℕ) * ε n n.2 * (2 : ℝ) ^ (n : ℕ)
+  let s : ℝ := ∑ n : Finset.range N, r ^ (n : ℕ) * ε n n.property * (2 : ℝ) ^ (n : ℕ)
   refine ⟨s, ?_, fun x hx ↦ ?_⟩
   · have hs_eq : s = ∑ n ∈ Finset.range N,
         if hn : n ∈ Finset.range N then r ^ n * ε n hn * (2 : ℝ) ^ n else 0 := by
       dsimp [s]
       rw [← Finset.sum_attach (Finset.range N)]
       refine Finset.sum_congr rfl fun n _ ↦ ?_
-      rw [dite_eq_left n.2]
+      rw [dite_eq_left n.property]
     rw [hs_eq]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n hn ↦ ?_)
     rw [dite_eq_left hn, abs_mul, abs_mul, abs_pow,
@@ -741,9 +746,10 @@ theorem expTakagiPartial_affine_on_dyadic (r : ℝ) (N : ℕ) (k : ℤ) :
         (∑ n : Finset.range N, r ^ (n : ℕ) * distToInt ((2 : ℝ) ^ (n : ℕ) * x)) =
           ∑ n : Finset.range N,
             (r ^ (n : ℕ) * distToInt ((2 : ℝ) ^ (n : ℕ) * ((k : ℝ) / (2 : ℝ) ^ N)) +
-              (r ^ (n : ℕ) * ε n n.2 * (2 : ℝ) ^ (n : ℕ)) * (x - (k : ℝ) / (2 : ℝ) ^ N)) := by
+              (r ^ (n : ℕ) * ε n n.property * (2 : ℝ) ^ (n : ℕ)) * (x -
+                (k : ℝ) / (2 : ℝ) ^ N)) := by
       refine Finset.sum_congr rfl fun n _ ↦ ?_
-      rw [hε_eq n n.2 x hx]
+      rw [hε_eq n n.property x hx]
       ring
     rw [hsum_eq, Finset.sum_add_distrib, ← Finset.sum_mul]
 

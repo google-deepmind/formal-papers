@@ -83,6 +83,8 @@ and structural recognition criteria on finite trees `hT : T.IsTree`:
   doi:10.1007/978-1-84628-970-5.
 * G. Chartrand, L. Lesniak, and P. Zhang, *Graphs & Digraphs*, Chapman and Hall/CRC (2015),
   doi:10.1201/b19731.
+* Devsi Bantva, Samir Vaidya, *Hamiltonian chromatic number of trees*, arXiv:2012.07375 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 open SimpleGraph

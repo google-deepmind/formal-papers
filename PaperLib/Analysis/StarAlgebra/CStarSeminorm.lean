@@ -1066,7 +1066,7 @@ theorem sq_le_norm_star_mul_self (p : CStarSeminorm A) (a : A) :
   have h : ENNReal.ofReal (p a ^ 2) ≤ ENNReal.ofReal ‖star a * a‖ :=
     (p.ofReal_sq_le_spectralRadius_star_mul_self a).trans <| by
       rw [← coe_nnNorm, ENNReal.ofReal_coe_nnreal]
-      exact spectralRadius_le_nnNorm (𝕜 := ℂ) (star a * a)
+      exact spectralRadius_le_eNorm (𝕜 := ℂ) (star a * a)
   exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg (star a * a))).mp h
 
 /-- On any complete normed complex ⋆-algebra `A`, `p a ^ 2 ≤ ‖star a‖ * ‖a‖`. -/

@@ -52,6 +52,12 @@ homeostasis in single-input single-output (SISO) coupled ODE networks on finite 
   `Dynamics.cramer_updateCol_eq_sign_mul_sisoHomeostasisMatrix`,
   `Dynamics.exists_implicitEq_and_cramer_siso`,
   `Dynamics.deriv_output_eq_zero_iff_det_sisoHomeostasisMatrix`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -161,7 +167,7 @@ lemma coreSubnetworkSISO_def (G : Digraph V) (ι o : V) :
 /-- Adjacency characterization for `Dynamics.coreSubnetworkSISO`. -/
 @[simp, grind =] theorem coreSubnetworkSISO_adj {G : Digraph V} {ι o : V}
     {u v : coreVertexSet G ι o} :
-    (coreSubnetworkSISO G ι o).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (coreSubnetworkSISO G ι o).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 /-- The regulatory subnetwork of `(G, ι)`, induced on all vertices other than the input `ι`. -/
 @[expose]
@@ -175,7 +181,7 @@ lemma regulatorySubnetwork_def (G : Digraph V) (ι : V) :
 /-- Adjacency characterization for `Dynamics.regulatorySubnetwork`. -/
 @[simp, grind =] theorem regulatorySubnetwork_adj {G : Digraph V} {ι : V}
     {u v : {v : V // v ≠ ι}} :
-    (regulatorySubnetwork G ι).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (regulatorySubnetwork G ι).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 /-- A simple directed path in `G` is a nonempty duplicate-free vertex list chained by `G.Adj`. -/
 @[expose]
@@ -285,8 +291,8 @@ theorem isCoreSISO_coreSubnetworkSISO {G : Digraph V} {ι o : V} (h : IsDownstre
     IsCoreSISO (coreSubnetworkSISO G ι o)
       ⟨ι, ReflTransGen.refl, h⟩ ⟨o, h, ReflTransGen.refl⟩ := by
   intro v
-  exact ⟨reflTransGen_induce_core ⟨ReflTransGen.refl, h⟩ v.2 v.2.1,
-    reflTransGen_induce_core v.2 ⟨h, ReflTransGen.refl⟩ v.2.2⟩
+  exact ⟨reflTransGen_induce_core ⟨ReflTransGen.refl, h⟩ v.property v.property.1,
+    reflTransGen_induce_core v.property ⟨h, ReflTransGen.refl⟩ v.property.2⟩
 
 /-- When `ι ≠ o` and `o` is downstream from `ι`, the input node `ι` is super-simple. -/
 theorem isSuperSimpleNode_input {G : Digraph V} {ι o : V}
@@ -563,7 +569,7 @@ theorem det_ne_zero_of_isLinearlyStableMatrix [Fintype V] [DecidableEq V]
     rw [Module.End.hasEigenvalue_iff]
     intro hbot
     have hmem : v ∈ Module.End.eigenspace Jc.toLin' 0 :=
-      (Module.End.mem_eigenspace_iff).mpr (by simpa [Matrix.toLin'_apply] using hv)
+      (Module.End.mem_eigenspace_iff).mpr (by simpa [Matrix.mulVecLin_apply] using hv)
     rw [hbot] at hmem
     exact hv0 hmem
   have hlt := h 0 heig
@@ -573,9 +579,9 @@ theorem det_ne_zero_of_isLinearlyStableMatrix [Fintype V] [DecidableEq V]
 @[expose]
 def sisoColEquiv [DecidableEq V] (ι o : V) : {v : V // v ≠ o} ≃ {v : V // v ≠ ι} where
   toFun v :=
-    ⟨Equiv.swap ι o v.1, fun h ↦ v.2 (by simpa using congrArg (Equiv.swap ι o) h)⟩
+    ⟨Equiv.swap ι o v.val, fun h ↦ v.property (by simpa using congrArg (Equiv.swap ι o) h)⟩
   invFun v :=
-    ⟨Equiv.swap ι o v.1, fun h ↦ v.2 (by simpa using congrArg (Equiv.swap ι o) h)⟩
+    ⟨Equiv.swap ι o v.val, fun h ↦ v.property (by simpa using congrArg (Equiv.swap ι o) h)⟩
   left_inv v := Subtype.ext (by simp)
   right_inv v := Subtype.ext (by simp)
 
@@ -583,21 +589,21 @@ def sisoColEquiv [DecidableEq V] (ι o : V) : {v : V // v ≠ o} ≃ {v : V // v
 lemma sisoColEquiv_def [DecidableEq V] (ι o : V) :
     sisoColEquiv ι o =
       { toFun := fun v ↦
-          ⟨Equiv.swap ι o v.1, fun h ↦ v.2 (by simpa using congrArg (Equiv.swap ι o) h)⟩
+          ⟨Equiv.swap ι o v.val, fun h ↦ v.property (by simpa using congrArg (Equiv.swap ι o) h)⟩
         invFun := fun v ↦
-          ⟨Equiv.swap ι o v.1, fun h ↦ v.2 (by simpa using congrArg (Equiv.swap ι o) h)⟩
+          ⟨Equiv.swap ι o v.val, fun h ↦ v.property (by simpa using congrArg (Equiv.swap ι o) h)⟩
         left_inv := fun v ↦ Subtype.ext (by simp)
         right_inv := fun v ↦ Subtype.ext (by simp) } := rfl
 
 /-- Evaluation of `Dynamics.sisoColEquiv`. -/
 @[simp, grind =] theorem sisoColEquiv_apply [DecidableEq V] (ι o : V)
     (v : {v : V // v ≠ o}) :
-    (sisoColEquiv ι o v : V) = Equiv.swap ι o v.1 := rfl
+    (sisoColEquiv ι o v : V) = Equiv.swap ι o v.val := rfl
 
 /-- Evaluation of `(Dynamics.sisoColEquiv ι o).symm`. -/
 @[simp, grind =] theorem sisoColEquiv_symm_apply [DecidableEq V] (ι o : V)
     (v : {v : V // v ≠ ι}) :
-    ((sisoColEquiv ι o).symm v : V) = Equiv.swap ι o v.1 := rfl
+    ((sisoColEquiv ι o).symm v : V) = Equiv.swap ι o v.val := rfl
 
 /-- The rectangular SISO homeostasis submatrix obtained by deleting row `ι` and column `o` from
 `J`. -/
@@ -613,7 +619,7 @@ lemma sisoHomeostasisRect_def {R : Type*} (J : Matrix V V R) (ι o : V) :
 /-- Entry formula for `Dynamics.sisoHomeostasisRect`. -/
 @[simp, grind =] theorem sisoHomeostasisRect_apply {R : Type*} (J : Matrix V V R) (ι o : V)
     (r : {v : V // v ≠ ι}) (c : {v : V // v ≠ o}) :
-    sisoHomeostasisRect J ι o r c = J r.1 c.1 := rfl
+    sisoHomeostasisRect J ι o r c = J r.val c.val := rfl
 
 /-- The square SISO homeostasis matrix `H` obtained by deleting row `ι` and column `o` from `J`
 and reindexing columns via `(sisoColEquiv ι o).symm`. -/
@@ -630,7 +636,7 @@ lemma sisoHomeostasisMatrix_def {R : Type*} [DecidableEq V] (J : Matrix V V R) (
 /-- Entry formula for `Dynamics.sisoHomeostasisMatrix`. -/
 @[simp, grind =] theorem sisoHomeostasisMatrix_apply {R : Type*} [DecidableEq V]
     (J : Matrix V V R) (ι o : V) (r c : {v : V // v ≠ ι}) :
-    sisoHomeostasisMatrix J ι o r c = J r.1 (Equiv.swap ι o c.1) := rfl
+    sisoHomeostasisMatrix J ι o r c = J r.val (Equiv.swap ι o c.val) := rfl
 
 /-- Reindexing the columns of `sisoHomeostasisRect J ι o` by any bijection
 `e : {v : V // v ≠ ι} ≃ {v : V // v ≠ o}` yields the determinant of `sisoHomeostasisMatrix J ι o`
@@ -687,14 +693,14 @@ theorem cramer_updateCol_eq_sign_mul_sisoHomeostasisMatrix {R : Type*} [CommRing
     simp [toPerm, Equiv.Perm.ofSubtype_apply_of_not_mem]
   have htoPerm_inj : Function.Injective toPerm := fun τ₁ τ₂ h ↦ by
     ext v
-    have hv := congrArg (fun π : Equiv.Perm V ↦ π (Equiv.swap ι o v.1)) h
+    have hv := congrArg (fun π : Equiv.Perm V ↦ π (Equiv.swap ι o v.val)) h
     dsimp [toPerm] at hv
-    have hsw : Equiv.swap ι o (Equiv.swap ι o v.1) = v.1 := by simp
+    have hsw : Equiv.swap ι o (Equiv.swap ι o v.val) = v.val := by simp
     rw [hsw] at hv
-    have h1 : (Equiv.Perm.ofSubtype τ₁ v.1 : V) = τ₁ v :=
-      Equiv.Perm.ofSubtype_apply_of_mem (p := (· ≠ ι)) τ₁ v.2
-    have h2 : (Equiv.Perm.ofSubtype τ₂ v.1 : V) = τ₂ v :=
-      Equiv.Perm.ofSubtype_apply_of_mem (p := (· ≠ ι)) τ₂ v.2
+    have h1 : (Equiv.Perm.ofSubtype τ₁ v.val : V) = τ₁ v :=
+      Equiv.Perm.ofSubtype_apply_of_mem (p := (· ≠ ι)) τ₁ v.property
+    have h2 : (Equiv.Perm.ofSubtype τ₂ v.val : V) = τ₂ v :=
+      Equiv.Perm.ofSubtype_apply_of_mem (p := (· ≠ ι)) τ₂ v.property
     exact h1.symm.trans (hv.trans h2)
   have himg : Finset.univ.image toPerm =
       Finset.univ.filter (fun σ : Equiv.Perm V ↦ σ o = ι) := by
@@ -737,15 +743,15 @@ theorem cramer_updateCol_eq_sign_mul_sisoHomeostasisMatrix {R : Type*} [CommRing
     let e : {v : V // v ≠ ι} ≃ {j : V // j ≠ o} := (sisoColEquiv ι o).symm
     have hmem : ∀ j : V, j ∈ Finset.univ.erase o ↔ j ≠ o := fun j ↦ by simp
     have herase : (∏ j ∈ Finset.univ.erase o, M (toPerm τ j) j) =
-        ∏ j : {j : V // j ≠ o}, M (toPerm τ j.1) j.1 :=
+        ∏ j : {j : V // j ≠ o}, M (toPerm τ j.val) j.val :=
       Finset.prod_subtype (Finset.univ.erase o) hmem (fun j ↦ M (toPerm τ j) j)
     rw [herase, ← Fintype.prod_equiv e _ _ fun k ↦ ?_]
-    have hk_ne : (e k : V) ≠ o := (e k).2
-    have hsw : Equiv.swap ι o (e k : V) = k.1 := by
+    have hk_ne : (e k : V) ≠ o := (e k).property
+    have hsw : Equiv.swap ι o (e k : V) = k.val := by
       simp [e]
     dsimp [M, toPerm]
     simp only [Matrix.updateCol_ne hk_ne, hsw]
-    rw [Equiv.Perm.ofSubtype_apply_of_mem (p := (· ≠ ι)) τ k.2]
+    rw [Equiv.Perm.ofSubtype_apply_of_mem (p := (· ≠ ι)) τ k.property]
     rfl
   rw [hsign, hprod]
   ring

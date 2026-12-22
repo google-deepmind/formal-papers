@@ -53,8 +53,14 @@ the induced three-way KKT input-symbol partition (`channelTypeISet`, `channelTyp
   `InformationTheory.arimotoBlahutGap_antitone`,
   `InformationTheory.channelMutualInfo_arimotoBlahutSeq_monotone`,
   `InformationTheory.arimotoBlahutAuxCap_arimotoBlahutSeq_monotone`,
-  `InformationTheory.binarySymmetricChannel_arimotoBlahut_witness`,
-  `InformationTheory.exists_channelTypeII_and_typeIII_witness`.
+  `InformationTheory.mul_infoCapacity_le_ciSup_discreteKLDiv`,
+  `InformationTheory.mul_infoCapacity_sub_mul_channelMutualInfo_step_le_of_ciSup_sub_le`.
+
+## References
+
+* Michail Fasoulakis, Konstantinos Varsos, Apostolos Traganitis, *Revisit the Arimoto-Blahut
+  algorithm: New Analysis with Approximation*, arXiv:2407.06013 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -1179,6 +1185,119 @@ theorem arimotoBlahutAuxCap_arimotoBlahutSeq_monotone (W : DiscreteChannel X Y) 
     exact (arimotoBlahutAuxCap_le_mul_channelMutualInfo_step W _).trans
       (mul_channelMutualInfo_le_arimotoBlahutAuxCap W _)
 
+omit [Fintype X] [Fintype Y] in
+private lemma channelOutputPMF_ne_zero_of_support_eq_univ (W : DiscreteChannel X Y)
+    {p : PMF X} (hp : p.support = Set.univ) (q : PMF X) {y : Y}
+    (hy : channelOutputPMF q W y ≠ 0) : channelOutputPMF p W y ≠ 0 := by
+  simp only [channelOutputPMF_def, PMF.bind_apply, ne_eq, tsum_eq_zero_iff, not_forall] at hy ⊢
+  obtain ⟨x, hx⟩ := hy
+  have hpx : p x ≠ 0 := (p.mem_support_iff x).1 (hp ▸ Set.mem_univ x)
+  exact ⟨x, mul_ne_zero hpx (right_ne_zero_of_mul hx)⟩
+
+private lemma sum_mul_discreteKLDiv_eq_channelMutualInfoNat_add (W : DiscreteChannel X Y)
+    {p : PMF X} (hp : p.support = Set.univ) (q : PMF X) :
+    (∑ x : X, (q x).toReal *
+        discreteKLDiv (fun y ↦ (W x y).toReal)
+          (fun y ↦ (channelOutputPMF p W y).toReal)) =
+      channelMutualInfoNat q W +
+        discreteKLDiv (fun y ↦ (channelOutputPMF q W y).toReal)
+          (fun y ↦ (channelOutputPMF p W y).toReal) := by
+  simp_rw [discreteKLDiv_eq_sum, Finset.mul_sum]
+  rw [channelMutualInfoNat_def, channelMutualInfo_eq_sum, Finset.mul_sum]
+  have hterm2 : (∑ y : Y, (channelOutputPMF q W y).toReal *
+      Real.log ((channelOutputPMF q W y).toReal / (channelOutputPMF p W y).toReal)) =
+      ∑ x : X, ∑ y : Y, (q x).toReal * (W x y).toReal *
+        Real.log ((channelOutputPMF q W y).toReal / (channelOutputPMF p W y).toReal) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [← Finset.sum_mul, toReal_channelOutputPMF_apply]
+  rw [hterm2, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  by_cases hqx : q x = 0
+  · simp [hqx]
+  by_cases hxy : W x y = 0
+  · simp [hxy]
+  have hqxy : channelOutputPMF q W y ≠ 0 := by
+    rw [channelOutputPMF_apply_fintype]
+    intro h0
+    have hle : q x * W x y ≤ ∑ x' : X, q x' * W x' y :=
+      Finset.single_le_sum (f := fun x' : X ↦ q x' * W x' y) (fun _ _ ↦ zero_le)
+        (Finset.mem_univ x)
+    have hmul : q x * W x y = 0 := le_antisymm (hle.trans_eq h0) zero_le
+    rcases mul_eq_zero.mp hmul with h1 | h2 <;> [exact hqx h1; exact hxy h2]
+  have hpxy : channelOutputPMF p W y ≠ 0 :=
+    channelOutputPMF_ne_zero_of_support_eq_univ W hp q hqxy
+  have hxy_pos : 0 < (W x y).toReal := ENNReal.toReal_pos hxy ((W x).apply_ne_top y)
+  have hqy_pos : 0 < (channelOutputPMF q W y).toReal :=
+    ENNReal.toReal_pos hqxy ((channelOutputPMF q W).apply_ne_top y)
+  have hpy_pos : 0 < (channelOutputPMF p W y).toReal :=
+    ENNReal.toReal_pos hpxy ((channelOutputPMF p W).apply_ne_top y)
+  have hlog : Real.log ((W x y).toReal / (channelOutputPMF p W y).toReal) =
+      Real.log ((W x y).toReal / (channelOutputPMF q W y).toReal) +
+        Real.log ((channelOutputPMF q W y).toReal / (channelOutputPMF p W y).toReal) := by
+    rw [← Real.log_mul (div_pos hxy_pos hqy_pos).ne' (div_pos hqy_pos hpy_pos).ne',
+      div_mul_div_cancel₀ hqy_pos.ne']
+  rw [Real.logb, hlog]
+  field_simp [log_two_pos.ne']
+
+/-- **Dual capacity upper bound**: on a nonempty finite input alphabet `X`, for any full-support
+input distribution `p` (`p.support = Set.univ`),
+`Real.log 2 * infoCapacity W ≤ ⨆ x : X, D_KL(W(· | x) ‖ p W)`. -/
+theorem mul_infoCapacity_le_ciSup_discreteKLDiv [Nonempty X] (W : DiscreteChannel X Y)
+    {p : PMF X} (hp : p.support = Set.univ) :
+    Real.log 2 * infoCapacity W ≤
+      ⨆ x : X, discreteKLDiv (fun y ↦ (W x y).toReal)
+        (fun y ↦ (channelOutputPMF p W y).toReal) := by
+  rw [infoCapacity_def, ← le_div_iff₀' log_two_pos]
+  refine csSup_le (Set.range_nonempty _) ?_
+  rintro _ ⟨q, rfl⟩
+  rw [le_div_iff₀' log_two_pos]
+  have heq := sum_mul_discreteKLDiv_eq_channelMutualInfoNat_add W hp q
+  have hnn : 0 ≤ discreteKLDiv (fun y ↦ (channelOutputPMF q W y).toReal)
+      (fun y ↦ (channelOutputPMF p W y).toReal) := by
+    refine discreteKLDiv_nonneg (fun _ ↦ ENNReal.toReal_nonneg) (fun _ ↦ ENNReal.toReal_nonneg)
+      (channelOutputPMF q W).sum_toReal_eq_one (channelOutputPMF p W).sum_toReal_eq_one
+      fun y hpy ↦ ?_
+    have hpy0 : channelOutputPMF p W y = 0 :=
+      ((ENNReal.toReal_eq_zero_iff _).mp hpy).resolve_right ((channelOutputPMF p W).apply_ne_top y)
+    have hqy0 : channelOutputPMF q W y = 0 := by
+      by_contra hne
+      exact (channelOutputPMF_ne_zero_of_support_eq_univ W hp q hne) hpy0
+    simp [hqy0]
+  have hmi_le : channelMutualInfoNat q W ≤
+      ∑ x : X, (q x).toReal *
+        discreteKLDiv (fun y ↦ (W x y).toReal) (fun y ↦ (channelOutputPMF p W y).toReal) := by
+    linarith
+  change channelMutualInfoNat q W ≤ _
+  refine hmi_le.trans ?_
+  calc ∑ x : X, (q x).toReal *
+        discreteKLDiv (fun y ↦ (W x y).toReal) (fun y ↦ (channelOutputPMF p W y).toReal)
+      ≤ ∑ x : X, (q x).toReal *
+          ⨆ x' : X, discreteKLDiv (fun y ↦ (W x' y).toReal)
+            (fun y ↦ (channelOutputPMF p W y).toReal) := by
+        refine Finset.sum_le_sum fun x _ ↦ mul_le_mul_of_nonneg_left ?_ ENNReal.toReal_nonneg
+        exact le_ciSup (Finite.bddAbove_range fun x' : X ↦
+          discreteKLDiv (fun y ↦ (W x' y).toReal) (fun y ↦ (channelOutputPMF p W y).toReal)) x
+    _ = ⨆ x' : X, discreteKLDiv (fun y ↦ (W x' y).toReal)
+          (fun y ↦ (channelOutputPMF p W y).toReal) := by
+        rw [← Finset.sum_mul, q.sum_toReal_eq_one, one_mul]
+
+/-- **Dual stopping-criterion error bound**: if `p` has full support (`p.support = Set.univ`) and
+`(⨆ x : X, D_KL(W(· | x) ‖ p W)) - arimotoBlahutAuxCap W p ≤ ε`, then the updated distribution
+`arimotoBlahutStep W p` satisfies
+`Real.log 2 * infoCapacity W - Real.log 2 * channelMutualInfo (arimotoBlahutStep W p) W ≤ ε`. -/
+theorem mul_infoCapacity_sub_mul_channelMutualInfo_step_le_of_ciSup_sub_le [Nonempty X]
+    (W : DiscreteChannel X Y) {p : PMF X} (hp : p.support = Set.univ) {ε : ℝ}
+    (hgap : (⨆ x : X, discreteKLDiv (fun y ↦ (W x y).toReal)
+      (fun y ↦ (channelOutputPMF p W y).toReal)) - arimotoBlahutAuxCap W p ≤ ε) :
+    Real.log 2 * infoCapacity W -
+      Real.log 2 * channelMutualInfo (arimotoBlahutStep W p) W ≤ ε := by
+  have hup := mul_infoCapacity_le_ciSup_discreteKLDiv W hp
+  have hlo := arimotoBlahutAuxCap_le_mul_channelMutualInfo_step W p
+  linarith
+
 end ArimotoBlahutOperator
 
 /-! ### Benchmark witnesses -/
@@ -1188,7 +1307,7 @@ section Witnesses
 /-- On the binary symmetric channel `binarySymmetricChannel ε hε0 hε1`, `PMF.uniformFintype Bool`
 is a fixed point of `arimotoBlahutStep`, satisfies `arimotoBlahutGap = 0`, and places every input
 symbol in `channelTypeISet`. -/
-theorem binarySymmetricChannel_arimotoBlahut_witness (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+example (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
     let W := binarySymmetricChannel ε hε0 hε1
     let u := PMF.uniformFintype Bool
     arimotoBlahutStep W u = u ∧
@@ -1211,7 +1330,7 @@ with a noiseless copy on `some b` (`b : Bool`) and a completely noisy uniform ro
 balanced input supported on `some` achieves capacity `Real.log 2` with `some b ∈ channelTypeISet`
 and `none ∈ channelTypeIIISet`; replacing the `none` row with a duplicate of `PMF.pure false` puts
 `none ∈ channelTypeIISet`. -/
-theorem exists_channelTypeII_and_typeIII_witness :
+example :
     ∃ (W₂ W₃ : DiscreteChannel (Option Bool) Bool) (p_star : PMF (Option Bool)),
       p_star ∈ optimalInputSet W₂ ∧
       p_star ∈ optimalInputSet W₃ ∧

@@ -41,6 +41,11 @@ complex Hilbert space `X`, with observation operator `C : A.graph →L[ℂ] Y`:
   `SemigroupObservability.witness_diag_not_isHautusObservable`,
   `SemigroupObservability.witness_diag_not_isExactObservableAt`: non-degenerate positive and
   negative witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Zhiqiang Wan, Heng Zhang, *Observable sets for Schrödinger equations on combinatorial graphs*,
+  arXiv:2511.10358 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +70,7 @@ def graphFstCLM (A : X →ₗ.[ℂ] X) : A.graph →L[ℂ] X :=
 
 @[simp, grind =]
 theorem graphFstCLM_apply (A : X →ₗ.[ℂ] X) (p : A.graph) :
-    graphFstCLM A p = p.1.1 := rfl
+    graphFstCLM A p = p.val.1 := rfl
 
 /-- Embed a domain vector `x : A.domain` into `A.graph` as `(x, A x)`. -/
 @[expose]
@@ -141,9 +146,9 @@ private lemma complexGenerator_apply_of_eq {A : X →ₗ.[ℂ] X}
     U.complexGenerator hU ⟨(x : X), by
       rw [U.complexGenerator_domain hU, U.mem_complexDomain_iff hU,
         mem_domain_of_complexGenerator_eq hgen]
-      exact x.2⟩ = Complex.I • A x := by
+      exact x.property⟩ = Complex.I • A x := by
   have hx' : (x : X) ∈ (Complex.I • A).domain := by
-    rw [LinearPMap.smul_domain]; exact x.2
+    rw [LinearPMap.smul_domain]; exact x.property
   rw [LinearPMap.congr_fun hgen _ hx']
   exact LinearPMap.smul_apply Complex.I A ⟨(x : X), hx'⟩
 
@@ -152,7 +157,7 @@ theorem map_mem_domain_of_complexGenerator_eq {A : X →ₗ.[ℂ] X}
     (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
     (hgen : U.complexGenerator hU = Complex.I • A) (x : A.domain) (t : ℝ) :
     U t (x : X) ∈ A.domain := by
-  have hxU : (x : X) ∈ U.domain := (mem_domain_of_complexGenerator_eq hgen).mpr x.2
+  have hxU : (x : X) ∈ U.domain := (mem_domain_of_complexGenerator_eq hgen).mpr x.property
   exact (mem_domain_of_complexGenerator_eq hgen).mp (U.map_mem_domain ⟨(x : X), hxU⟩ t)
 
 /-- Commutation `A (U t x) = U t (A x)` for `x ∈ A.domain`. -/
@@ -160,7 +165,7 @@ theorem apply_map_of_complexGenerator_eq {A : X →ₗ.[ℂ] X}
     (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
     (hgen : U.complexGenerator hU = Complex.I • A) (x : A.domain) (t : ℝ) :
     A ⟨U t (x : X), map_mem_domain_of_complexGenerator_eq U hgen x t⟩ = U t (A x) := by
-  have hxU : (x : X) ∈ U.domain := (mem_domain_of_complexGenerator_eq hgen).mpr x.2
+  have hxU : (x : X) ∈ U.domain := (mem_domain_of_complexGenerator_eq hgen).mpr x.property
   have hmap := U.generator_map ⟨(x : X), hxU⟩ t
   have hx_map : U t (x : X) ∈ (U.complexGenerator hU).domain := by
     rw [U.complexGenerator_domain hU, U.mem_complexDomain_iff hU]
@@ -194,6 +199,11 @@ def graphOrbit {A : X →ₗ.[ℂ] X} (U : StronglyContinuousGroup X) {hU : U.Is
     (hgen : U.complexGenerator hU = Complex.I • A) (x : A.domain) (t : ℝ) : A.graph :=
   graphOfDomain A ⟨U t (x : X), map_mem_domain_of_complexGenerator_eq U hgen x t⟩
 
+theorem graphOrbit_eq_graphOfDomain {A : X →ₗ.[ℂ] X} (U : StronglyContinuousGroup X)
+    {hU : U.IsUnitary} (hgen : U.complexGenerator hU = Complex.I • A) (x : A.domain) (t : ℝ) :
+    graphOrbit U hgen x t =
+      graphOfDomain A ⟨U t (x : X), map_mem_domain_of_complexGenerator_eq U hgen x t⟩ := rfl
+
 @[simp]
 theorem graphOrbit_coe {A : X →ₗ.[ℂ] X}
     (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
@@ -221,7 +231,7 @@ theorem hasDerivAt_of_complexGenerator_eq [CompleteSpace X] {A : X →ₗ.[ℂ] 
     (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
     (hgen : U.complexGenerator hU = Complex.I • A) (x : A.domain) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ U s (x : X)) (Complex.I • U t (A x)) t := by
-  have hxU : (x : X) ∈ U.domain := (mem_domain_of_complexGenerator_eq hgen).mpr x.2
+  have hxU : (x : X) ∈ U.domain := (mem_domain_of_complexGenerator_eq hgen).mpr x.property
   have hd := U.hasDerivAt ⟨(x : X), hxU⟩ t
   have hx_dom : (x : X) ∈ (U.complexGenerator hU).domain := by
     rw [U.complexGenerator_domain hU, U.mem_complexDomain_iff hU]; exact hxU
@@ -352,7 +362,7 @@ theorem IsAdmissibleObs.of_bounded {A : X →ₗ.[ℂ] X}
       ∫ _ in (0 : ℝ)..1, (‖C₀‖ ^ 2 * ‖(x : X)‖ ^ 2) := by
     refine intervalIntegral.integral_mono_on zero_le_one
       ((C₀.continuous.comp (Continuous.comp continuous_fst
-        (continuous_subtype_val.comp (continuous_graphOrbit U hgen x)))).norm.pow 2
+        (continuous_subtypeVal.comp (continuous_graphOrbit U hgen x)))).norm.pow 2
         |>.intervalIntegrable 0 1)
       intervalIntegrable_const fun t _ ↦ ?_
     change ‖C₀ (U t (x : X))‖ ^ 2 ≤ ‖C₀‖ ^ 2 * ‖(x : X)‖ ^ 2
@@ -469,6 +479,32 @@ def obsMap {A : X →ₗ.[ℂ] X} (U : StronglyContinuousGroup X) {hU : U.IsUnit
       exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq2
   φCLM.extend A.domain.subtypeL
 
+/-- On `A.domain`, `obsMap ... x` agrees a.e. on `(0, T]` with `t ↦ C (graphOrbit U hgen x t)`. -/
+theorem obsMap_apply_domain_ae [CompleteSpace X] {A : X →ₗ.[ℂ] X}
+    (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
+    (hgen : U.complexGenerator hU = Complex.I • A) (C : A.graph →L[ℂ] Y)
+    (hadm : IsAdmissibleObs U hgen C) {T : ℝ} (hT : 0 < T) (x : A.domain) :
+    (obsMap U hgen C hadm hT (x : X) : ℝ → Y) =ᵐ[(volume : Measure ℝ).restrict (Set.Ioc 0 T)]
+      fun t ↦ C (graphOrbit U hgen x t) := by
+  have hA_sa : IsSelfAdjoint A :=
+    (LinearPMap.isSelfAdjoint_iff_exists_isUnitary_complexGenerator_eq_I_smul A).mpr
+      ⟨U, hU, hgen⟩
+  let μ := (volume : Measure ℝ).restrict (Set.Ioc 0 T)
+  have : IsFiniteMeasure μ := ⟨by simp⟩
+  let f : ℝ → Y := fun t ↦ C (graphOrbit U hgen x t)
+  have hf_cont : Continuous f := C.continuous.comp (continuous_graphOrbit U hgen x)
+  have hf_mem : MemLp f 2 μ := by
+    refine MemLp.of_bound hf_cont.aestronglyMeasurable
+      (sSup ((fun t ↦ ‖f t‖) '' Set.Icc 0 T)) ?_
+    exact ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦
+      le_csSup (isCompact_Icc.image hf_cont.norm).bddAbove ⟨t, ⟨ht.1.le, ht.2⟩, rfl⟩
+  have hext : obsMap U hgen C hadm hT (x : X) = hf_mem.toLp f := by
+    dsimp only [obsMap]
+    exact ContinuousLinearMap.extend_eq _ hA_sa.dense_domain.denseRange_subtypeVal
+      isUniformEmbedding_subtypeVal.isUniformInducing x
+  rw [hext]
+  exact hf_mem.coeFn_toLp
+
 /-- On `A.domain`, `‖obsMap ... x‖^2` equals `∫ t in 0..T, ‖C (graphOrbit U hgen x t)‖^2`. -/
 theorem obsMap_norm_sq_eq_integral [CompleteSpace X] {A : X →ₗ.[ℂ] X}
     (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
@@ -490,20 +526,21 @@ theorem obsMap_norm_sq_eq_integral [CompleteSpace X] {A : X →ₗ.[ℂ] X}
       le_csSup (isCompact_Icc.image hf_cont.norm).bddAbove ⟨t, ⟨ht.1.le, ht.2⟩, rfl⟩
   have hext : obsMap U hgen C hadm hT (x : X) = hf_mem.toLp f := by
     dsimp only [obsMap]
-    exact ContinuousLinearMap.extend_eq _ hA_sa.dense_domain.denseRange_val
-      isUniformEmbedding_subtype_val.isUniformInducing x
+    exact ContinuousLinearMap.extend_eq _ hA_sa.dense_domain.denseRange_subtypeVal
+      isUniformEmbedding_subtypeVal.isUniformInducing x
   rw [hext]
   have heq := lp_norm_sq_eq_integral_Ioc T f hf_cont
   rw [intervalIntegral.integral_of_le hT.le]
   convert heq using 2
 
-/-- For bounded `C₀ : X →L[ℂ] Y`, `‖obsMap ... x‖^2 = ∫ t in 0..T, ‖C₀ (U t x)‖^2` on all `X`. -/
-theorem obsMap_bounded_norm_sq_eq_integral [CompleteSpace X] {A : X →ₗ.[ℂ] X}
+/-- For bounded `C₀ : X →L[ℂ] Y`, `obsMap ... x` agrees a.e. on `(0, T]` with `t ↦ C₀ (U t x)`. -/
+theorem obsMap_bounded_apply_ae [CompleteSpace X] {A : X →ₗ.[ℂ] X}
     (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
     (hgen : U.complexGenerator hU = Complex.I • A) (C₀ : X →L[ℂ] Y) {T : ℝ} (hT : 0 < T)
     (x : X) :
-    ‖obsMap U hgen (C₀.comp (graphFstCLM A)) (IsAdmissibleObs.of_bounded U hgen C₀) hT x‖ ^ 2 =
-      ∫ t in (0 : ℝ)..T, ‖C₀ (U t x)‖ ^ 2 := by
+    (obsMap U hgen (C₀.comp (graphFstCLM A)) (IsAdmissibleObs.of_bounded U hgen C₀) hT x :
+        ℝ → Y) =ᵐ[(volume : Measure ℝ).restrict (Set.Ioc 0 T)]
+      fun t ↦ C₀ (U t x) := by
   let μ := (volume : Measure ℝ).restrict (Set.Ioc 0 T)
   have : IsFiniteMeasure μ := ⟨by simp⟩
   have hcont : ∀ z : X, Continuous (fun t : ℝ ↦ C₀ (U t z)) :=
@@ -553,24 +590,11 @@ theorem obsMap_bounded_norm_sq_eq_integral [CompleteSpace X] {A : X →ₗ.[ℂ]
   have heqOn : ∀ z : A.domain,
       obsMap U hgen (C₀.comp (graphFstCLM A))
           (IsAdmissibleObs.of_bounded U hgen C₀) hT (z : X) = Ψ (z : X) := fun z ↦ by
-    let fb : ℝ → Y := fun t ↦ (C₀.comp (graphFstCLM A)) (graphOrbit U hgen z t)
-    have hfb_cont : Continuous fb :=
-      (C₀.comp (graphFstCLM A)).continuous.comp (continuous_graphOrbit U hgen z)
-    have hfb_mem : MemLp fb 2 μ := by
-      refine MemLp.of_bound hfb_cont.aestronglyMeasurable
-        (sSup ((fun t ↦ ‖fb t‖) '' Set.Icc 0 T)) ?_
-      exact ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦
-        le_csSup (isCompact_Icc.image hfb_cont.norm).bddAbove ⟨t, ⟨ht.1.le, ht.2⟩, rfl⟩
-    have h1 : obsMap U hgen (C₀.comp (graphFstCLM A))
-        (IsAdmissibleObs.of_bounded U hgen C₀) hT (z : X) = hfb_mem.toLp fb := by
-      dsimp only [obsMap]
-      exact ContinuousLinearMap.extend_eq _ hA_sa.dense_domain.denseRange_val
-        isUniformEmbedding_subtype_val.isUniformInducing z
-    have h2 : Ψ (z : X) = (hmem (z : X)).toLp (fun t : ℝ ↦ C₀ (U t (z : X))) := rfl
     apply Lp.ext
-    rw [h1, h2]
-    change _ =ᵐ[μ] _
-    filter_upwards [hfb_mem.coeFn_toLp, (hmem (z : X)).coeFn_toLp] with t htl htr
+    rw [show Ψ (z : X) = (hmem (z : X)).toLp (fun t : ℝ ↦ C₀ (U t (z : X))) from rfl]
+    filter_upwards [obsMap_apply_domain_ae U hgen (C₀.comp (graphFstCLM A))
+        (IsAdmissibleObs.of_bounded U hgen C₀) hT z,
+      (hmem (z : X)).coeFn_toLp] with t htl htr
     rw [htl, htr]
     rfl
   have hcl : IsClosed {w : X | obsMap U hgen (C₀.comp (graphFstCLM A))
@@ -581,9 +605,32 @@ theorem obsMap_bounded_norm_sq_eq_integral [CompleteSpace X] {A : X →ₗ.[ℂ]
   have hEqx : obsMap U hgen (C₀.comp (graphFstCLM A))
       (IsAdmissibleObs.of_bounded U hgen C₀) hT x = Ψ x := hsub (Set.mem_univ x)
   rw [hEqx]
-  have heq := lp_norm_sq_eq_integral_Ioc T (fun t : ℝ ↦ C₀ (U t x)) (hcont x)
+  exact (hmem x).coeFn_toLp
+
+/-- For bounded `C₀ : X →L[ℂ] Y`, `‖obsMap ... x‖^2 = ∫ t in 0..T, ‖C₀ (U t x)‖^2` on all `X`. -/
+theorem obsMap_bounded_norm_sq_eq_integral [CompleteSpace X] {A : X →ₗ.[ℂ] X}
+    (U : StronglyContinuousGroup X) {hU : U.IsUnitary}
+    (hgen : U.complexGenerator hU = Complex.I • A) (C₀ : X →L[ℂ] Y) {T : ℝ} (hT : 0 < T)
+    (x : X) :
+    ‖obsMap U hgen (C₀.comp (graphFstCLM A)) (IsAdmissibleObs.of_bounded U hgen C₀) hT x‖ ^ 2 =
+      ∫ t in (0 : ℝ)..T, ‖C₀ (U t x)‖ ^ 2 := by
+  let μ := (volume : Measure ℝ).restrict (Set.Ioc 0 T)
+  have : IsFiniteMeasure μ := ⟨by simp⟩
+  have hcont : Continuous (fun t : ℝ ↦ C₀ (U t x)) :=
+    C₀.continuous.comp (U.continuous_orbit x)
+  have hmem : MemLp (fun t : ℝ ↦ C₀ (U t x)) 2 μ :=
+    MemLp.of_bound hcont.aestronglyMeasurable (‖C₀‖ * ‖x‖)
+      (ae_of_all _ fun t ↦ by
+        have h1 := C₀.le_opNorm (U t x)
+        rwa [hU.norm_map] at h1)
+  have hEq : obsMap U hgen (C₀.comp (graphFstCLM A))
+      (IsAdmissibleObs.of_bounded U hgen C₀) hT x = hmem.toLp (fun t : ℝ ↦ C₀ (U t x)) := by
+    apply Lp.ext
+    filter_upwards [obsMap_bounded_apply_ae U hgen C₀ hT x, hmem.coeFn_toLp] with t htl htr
+    rw [htl, htr]
+  rw [hEq]
+  have heq := lp_norm_sq_eq_integral_Ioc T (fun t : ℝ ↦ C₀ (U t x)) hcont
   rw [intervalIntegral.integral_of_le hT.le]
-  change ‖(hmem x).toLp (fun t : ℝ ↦ C₀ (U t x))‖ ^ 2 = _
   convert heq using 2
 
 /-- Exact observability at time `T > 0` for the conservative system `ẋ = i A x`, `y = C x` with
@@ -724,48 +771,48 @@ theorem witness_diag_isHautusObservable :
     IsHautusObservable A (sumTwoObsCLM.comp (graphFstCLM A)) := by
   intro A
   refine ⟨12, 2, by norm_num, by norm_num, fun x lam ↦ ?_⟩
-  have hx_norm : ‖(x : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = ‖x.1 0‖ ^ 2 + ‖x.1 1‖ ^ 2 := by
+  have hx_norm : ‖(x : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = ‖x.val 0‖ ^ 2 + ‖x.val 1‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     simp [Fin.sum_univ_two]
   have hres_norm :
       ‖A x - (lam : ℂ) • (x : EuclideanSpace ℂ (Fin 2))‖ ^ 2 =
-        ‖-(lam : ℂ) * x.1 0‖ ^ 2 + ‖(1 - (lam : ℂ)) * x.1 1‖ ^ 2 := by
+        ‖-(lam : ℂ) * x.val 0‖ ^ 2 + ‖(1 - (lam : ℂ)) * x.val 1‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    have hc0 : (A x - (lam : ℂ) • (x : EuclideanSpace ℂ (Fin 2))) 0 = -(lam : ℂ) * x.1 0 := by
-      change diagTwoCLM (x : EuclideanSpace ℂ (Fin 2)) 0 - (lam : ℂ) * x.1 0 = _
+    have hc0 : (A x - (lam : ℂ) • (x : EuclideanSpace ℂ (Fin 2))) 0 = -(lam : ℂ) * x.val 0 := by
+      change diagTwoCLM (x : EuclideanSpace ℂ (Fin 2)) 0 - (lam : ℂ) * x.val 0 = _
       simp
     have hc1 : (A x - (lam : ℂ) • (x : EuclideanSpace ℂ (Fin 2))) 1 =
-        (1 - (lam : ℂ)) * x.1 1 := by
-      change diagTwoCLM (x : EuclideanSpace ℂ (Fin 2)) 1 - (lam : ℂ) * x.1 1 = _
+        (1 - (lam : ℂ)) * x.val 1 := by
+      change diagTwoCLM (x : EuclideanSpace ℂ (Fin 2)) 1 - (lam : ℂ) * x.val 1 = _
       simp; ring
     rw [hc0, hc1]
-  have hobs_val : ‖obsApply (sumTwoObsCLM.comp (graphFstCLM A)) x‖ = ‖x.1 0 + x.1 1‖ := rfl
+  have hobs_val : ‖obsApply (sumTwoObsCLM.comp (graphFstCLM A)) x‖ = ‖x.val 0 + x.val 1‖ := rfl
   rw [hx_norm, hres_norm, hobs_val]
   by_cases hlam : |lam| ≥ 1 / 2
   · have hsq_lam : (1 / 4 : ℝ) ≤ |lam| ^ 2 := by nlinarith
-    have h0 : ‖x.1 0‖ ^ 2 ≤ 4 * ‖-(lam : ℂ) * x.1 0‖ ^ 2 := by
+    have h0 : ‖x.val 0‖ ^ 2 ≤ 4 * ‖-(lam : ℂ) * x.val 0‖ ^ 2 := by
       rw [norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs, mul_pow]
-      nlinarith [sq_nonneg ‖x.1 0‖]
-    have h1_tri : ‖x.1 1‖ ≤ ‖x.1 0 + x.1 1‖ + ‖x.1 0‖ := by
-      simpa using norm_sub_le (x.1 0 + x.1 1) (x.1 0)
-    have h1_sq : ‖x.1 1‖ ^ 2 ≤ 2 * ‖x.1 0 + x.1 1‖ ^ 2 + 2 * ‖x.1 0‖ ^ 2 := by
-      nlinarith [norm_nonneg (x.1 1), norm_nonneg (x.1 0 + x.1 1), norm_nonneg (x.1 0),
-        sq_nonneg (‖x.1 0 + x.1 1‖ - ‖x.1 0‖)]
-    nlinarith [sq_nonneg ‖(1 - (lam : ℂ)) * x.1 1‖]
+      nlinarith [sq_nonneg ‖x.val 0‖]
+    have h1_tri : ‖x.val 1‖ ≤ ‖x.val 0 + x.val 1‖ + ‖x.val 0‖ := by
+      simpa using norm_sub_le (x.val 0 + x.val 1) (x.val 0)
+    have h1_sq : ‖x.val 1‖ ^ 2 ≤ 2 * ‖x.val 0 + x.val 1‖ ^ 2 + 2 * ‖x.val 0‖ ^ 2 := by
+      nlinarith [norm_nonneg (x.val 1), norm_nonneg (x.val 0 + x.val 1), norm_nonneg (x.val 0),
+        sq_nonneg (‖x.val 0 + x.val 1‖ - ‖x.val 0‖)]
+    nlinarith [sq_nonneg ‖(1 - (lam : ℂ)) * x.val 1‖]
   · have h1m : |1 - lam| ≥ 1 / 2 := by
       rcases abs_cases lam with ⟨_, _⟩ | ⟨_, _⟩ <;>
         rcases abs_cases (1 - lam) with ⟨_, _⟩ | ⟨_, _⟩ <;> linarith [not_le.mp hlam]
     have hsq_1m : (1 / 4 : ℝ) ≤ |1 - lam| ^ 2 := by nlinarith
-    have h1 : ‖x.1 1‖ ^ 2 ≤ 4 * ‖(1 - (lam : ℂ)) * x.1 1‖ ^ 2 := by
+    have h1 : ‖x.val 1‖ ^ 2 ≤ 4 * ‖(1 - (lam : ℂ)) * x.val 1‖ ^ 2 := by
       rw [norm_mul, show (1 : ℂ) - (lam : ℂ) = ((1 - lam : ℝ) : ℂ) by push_cast; ring,
         Complex.norm_real, Real.norm_eq_abs, mul_pow]
-      nlinarith [sq_nonneg ‖x.1 1‖]
-    have h0_tri : ‖x.1 0‖ ≤ ‖x.1 0 + x.1 1‖ + ‖x.1 1‖ := by
-      simpa [add_sub_cancel_right] using norm_sub_le (x.1 0 + x.1 1) (x.1 1)
-    have h0_sq : ‖x.1 0‖ ^ 2 ≤ 2 * ‖x.1 0 + x.1 1‖ ^ 2 + 2 * ‖x.1 1‖ ^ 2 := by
-      nlinarith [norm_nonneg (x.1 0), norm_nonneg (x.1 0 + x.1 1), norm_nonneg (x.1 1),
-        sq_nonneg (‖x.1 0 + x.1 1‖ - ‖x.1 1‖)]
-    nlinarith [sq_nonneg ‖-(lam : ℂ) * x.1 0‖]
+      nlinarith [sq_nonneg ‖x.val 1‖]
+    have h0_tri : ‖x.val 0‖ ≤ ‖x.val 0 + x.val 1‖ + ‖x.val 1‖ := by
+      simpa [add_sub_cancel_right] using norm_sub_le (x.val 0 + x.val 1) (x.val 1)
+    have h0_sq : ‖x.val 0‖ ^ 2 ≤ 2 * ‖x.val 0 + x.val 1‖ ^ 2 + 2 * ‖x.val 1‖ ^ 2 := by
+      nlinarith [norm_nonneg (x.val 0), norm_nonneg (x.val 0 + x.val 1), norm_nonneg (x.val 1),
+        sq_nonneg (‖x.val 0 + x.val 1‖ - ‖x.val 1‖)]
+    nlinarith [sq_nonneg ‖-(lam : ℂ) * x.val 0‖]
 
 /-- Negative Hautus witness: `A = diag(0, 1)` on `EuclideanSpace ℂ (Fin 2)` with first-coordinate
 observation `C₁ x = x 0` fails `IsHautusObservable` due to the invisible eigenvector `(0, 1)`. -/
@@ -805,7 +852,7 @@ theorem witness_diag_not_isExactObservableAt :
   obtain ⟨κ, hκ, hbd⟩ := hex
   let e1 : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![0, 1]
   have hx := hbd ⟨e1, trivial⟩
-  have hnorm : ‖(⟨e1, trivial⟩ : A.domain).1‖ ^ 2 = 1 := by
+  have hnorm : ‖(⟨e1, trivial⟩ : A.domain).val‖ ^ 2 = 1 := by
     rw [EuclideanSpace.norm_sq_eq]
     simp [e1, Fin.sum_univ_two]
   have hker : ∀ t : ℝ, (fstTwoObsCLM.comp (graphFstCLM A))

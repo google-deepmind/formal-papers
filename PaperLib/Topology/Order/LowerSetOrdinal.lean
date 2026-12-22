@@ -112,6 +112,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   (1996), 31–62.
 - T. Jech, *Set Theory* (2003), 3rd Millennium ed., Springer Monographs in Mathematics,
   Springer-Verlag, Berlin, Ch. 3 & Ch. 5, ISBN 978-3-540-44085-7.
+* Dominic van der Zypen, *${Ω\choose T}\neq {Ω\choose Γ}$*, arXiv:2509.00032 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -280,7 +282,7 @@ theorem type_le_omega0_of_wellFoundedLT_finite_Iio (hfin : ∀ x : α, (Iio x).F
   refine le_of_forall_lt fun o ho ↦ ?_
   rw [← Ordinal.typein_enum (r := (· < ·)) ho, ← Cardinal.ord_aleph0, Cardinal.lt_ord,
     Ordinal.card_typein]
-  exact Cardinal.lt_aleph0_iff_subtype_finite.mpr (hfin _)
+  exact Cardinal.mk_subtype_lt_aleph0_iff.mpr (hfin _)
 
 /-- A well-ordered set in which every initial segment `Set.Iio x` is finite is countable. -/
 theorem countable_of_wellFoundedLT_finite_Iio (hfin : ∀ x : α, (Iio x).Finite) : Countable α := by
@@ -412,9 +414,10 @@ variable {α : Type*} [LinearOrder α] [WellFoundedLT α] [TopologicalSpace α] 
 
 private lemma exists_upperBound_of_isOpen_notMem_univ {𝒰 : Set (Set α)}
     (hopen : ∀ U ∈ 𝒰, IsOpen U) (huniv : univ ∉ 𝒰) :
-    ∃ b : 𝒰 → α, ∀ U : 𝒰, U.1 = Iio (b U) :=
+    ∃ b : 𝒰 → α, ∀ U : 𝒰, U.val = Iio (b U) :=
   Classical.axiomOfChoice fun U : 𝒰 ↦
-    (existsUnique_eq_Iio_of_isOpen_ne_univ (hopen U.1 U.2) fun h ↦ huniv (h ▸ U.2)).exists
+    (existsUnique_eq_Iio_of_isOpen_ne_univ (hopen U.val U.property) fun h ↦ huniv
+        (h ▸ U.property)).exists
 
 /-- On a well-ordered space equipped with the lower-set topology, every open $\gamma$-cover is
 countable. -/
@@ -425,17 +428,17 @@ theorem countable_of_mem_gammaOpenCovers {𝒰 : Set (Set α)} (h𝒰 : 𝒰 ∈
   obtain ⟨b, hb⟩ := exists_upperBound_of_isOpen_notMem_univ hopen (isProperCover_iff.mp hprop).2
   have hb_inj : Function.Injective b := fun U₁ U₂ hEq ↦ Subtype.ext (by rw [hb U₁, hb U₂, hEq])
   let S : Set α := range b
-  let φ : S → Set α := fun y ↦ Iio y.1
+  let φ : S → Set α := fun y ↦ Iio y.val
   have hφ_inj : Function.Injective φ := fun _ _ hEq ↦ Subtype.ext (Iio_injective hEq)
   have hfin_Iio : ∀ x : S, (Iio x).Finite := fun x ↦ by
-    have hφ_sub : φ '' Iio x ⊆ {V ∈ 𝒰 | x.1 ∉ V} := by
+    have hφ_sub : φ '' Iio x ⊆ {V ∈ 𝒰 | x.val ∉ V} := by
       rintro _ ⟨y, hyx, rfl⟩
-      obtain ⟨W, hW⟩ := y.2
-      refine ⟨?_, fun hxmem ↦ lt_asymm (show x.1 < y.1 from hxmem) hyx⟩
-      change Iio y.1 ∈ 𝒰
+      obtain ⟨W, hW⟩ := y.property
+      refine ⟨?_, fun hxmem ↦ lt_asymm (show x.val < y.val from hxmem) hyx⟩
+      change Iio y.val ∈ 𝒰
       rw [← hW, ← hb W]
-      exact W.2
-    exact ((hmiss x.1).subset hφ_sub).of_finite_image hφ_inj.injOn
+      exact W.property
+    exact ((hmiss x.val).subset hφ_sub).of_finite_image hφ_inj.injOn
   have : Countable S := Order.countable_of_wellFoundedLT_finite_Iio hfin_Iio
   have hfac_inj : Function.Injective (rangeFactorization b) := fun U₁ U₂ hEq ↦
     hb_inj (congrArg Subtype.val hEq)
@@ -458,7 +461,7 @@ theorem not_mem_properOpenCovers_of_countable_of_aleph0_lt_cof
   let x : α := Ordinal.enum (α := α) (· < ·) ⟨⨆ U : 𝒰, Ordinal.typein (α := α) (· < ·) (b U), hsup⟩
   obtain ⟨U, hU𝒰, hxU⟩ := hprop.exists_mem x
   have hxlt : x < b ⟨U, hU𝒰⟩ := by
-    change x ∈ (⟨U, hU𝒰⟩ : 𝒰).1 at hxU
+    change x ∈ (⟨U, hU𝒰⟩ : 𝒰).val at hxU
     rwa [hb ⟨U, hU𝒰⟩] at hxU
   have hordlt : Ordinal.typein (α := α) (· < ·) x <
       Ordinal.typein (α := α) (· < ·) (b ⟨U, hU𝒰⟩) :=
@@ -654,7 +657,7 @@ theorem nontrivial_withLowerSet_Iio_omega_one :
   have h1lt : (1 : Ordinal.{u}) < Ordinal.omega.{u} 1 :=
     Ordinal.one_lt_omega0.trans Ordinal.omega0_lt_omega_one
   exact ⟨⟨toLowerSet ⟨0, Ordinal.omega_pos 1⟩, toLowerSet ⟨1, h1lt⟩,
-    fun h ↦ zero_ne_one (congrArg (fun x ↦ (ofLowerSet x).1) h)⟩⟩
+    fun h ↦ zero_ne_one (congrArg (fun x ↦ (ofLowerSet x).val) h)⟩⟩
 
 /-- `Topology.WithLowerSet (Set.Iio (Ordinal.omega 1))` has no maximum element. -/
 theorem noMaxOrder_withLowerSet_Iio_omega_one :

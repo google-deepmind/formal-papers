@@ -50,6 +50,11 @@ order on `ι` or unneeded decidable equality on `ι`.
   `AbstractSimplicialComplex.not_isCarriedBy_bot_elementaryChain_top_fin_three_edge`,
   `AbstractSimplicialComplex.isCarriedBy_bot_zero_top_fin_three`: concrete sanity checks on
   `⊤ : AbstractSimplicialComplex (Fin 3)`.
+
+## References
+
+* Sanjay Mishra, *Simplicial Homology Groups*, arXiv:2511.03326 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -421,7 +426,7 @@ variable {ι : Type u}
 
 /-- A choice of orientation for every `p`-dimensional cell of `K`. -/
 abbrev OrientationChoice (K : AbstractSimplicialComplex ι) (p : ℕ) : Type u :=
-  ∀ c : K.RealizationCell p, SimplexOrientation c.1.1 p
+  ∀ c : K.RealizationCell p, SimplexOrientation c.val.val p
 
 namespace OrientationChoice
 
@@ -455,8 +460,8 @@ end OrientationChoice
 theorem nonempty_orientationChoice (K : AbstractSimplicialComplex ι) (p : ℕ) :
     Nonempty (K.OrientationChoice p) := by
   classical
-  have hex : ∀ c : K.RealizationCell p, Nonempty (SimplexOrientation c.1.1 p) := fun c ↦
-    ⟨SimplexOrientation.mk (Fintype.equivFinOfCardEq (by simp [c.2])).symm⟩
+  have hex : ∀ c : K.RealizationCell p, Nonempty (SimplexOrientation c.val.val p) := fun c ↦
+    ⟨SimplexOrientation.mk (Fintype.equivFinOfCardEq (by simp [c.property])).symm⟩
   exact ⟨fun c ↦ Classical.choice (hex c)⟩
 
 /-- Relative to an orientation choice `ω`, every oriented `p`-simplex either equals `ω.simplex`
@@ -755,15 +760,15 @@ variable {K : AbstractSimplicialComplex ι} {p : ℕ}
 /-- An oriented `p`-chain `c` of `K` is carried by `L` if `c` vanishes on every oriented
 `p`-simplex whose underlying face does not belong to `L`. -/
 def IsCarriedBy (L : AbstractSimplicialComplex ι) (c : K.OrientedChain p) : Prop :=
-  ∀ σ : K.OrientedSimplex p, σ.face.1.1 ∉ L → c σ = 0
+  ∀ σ : K.OrientedSimplex p, σ.face.val.val ∉ L → c σ = 0
 
 /-- Definitional equation for `OrientedChain.IsCarriedBy`. -/
 theorem isCarriedBy_def (L : AbstractSimplicialComplex ι) (c : K.OrientedChain p) :
-    IsCarriedBy L c = (∀ σ : K.OrientedSimplex p, σ.face.1.1 ∉ L → c σ = 0) := rfl
+    IsCarriedBy L c = (∀ σ : K.OrientedSimplex p, σ.face.val.val ∉ L → c σ = 0) := rfl
 
 /-- Characterization of `OrientedChain.IsCarriedBy`. -/
 theorem isCarriedBy_iff {L : AbstractSimplicialComplex ι} {c : K.OrientedChain p} :
-    IsCarriedBy L c ↔ ∀ σ : K.OrientedSimplex p, σ.face.1.1 ∉ L → c σ = 0 := Iff.rfl
+    IsCarriedBy L c ↔ ∀ σ : K.OrientedSimplex p, σ.face.val.val ∉ L → c σ = 0 := Iff.rfl
 
 /-- The zero chain is carried by every subcomplex `L`. -/
 @[simp]
@@ -796,7 +801,7 @@ of `σ` belongs to `L`. -/
 @[simp]
 theorem isCarriedBy_elementaryChain_iff (L : AbstractSimplicialComplex ι)
     (σ : K.OrientedSimplex p) :
-    IsCarriedBy L (elementaryChain σ) ↔ σ.face.1.1 ∈ L := by
+    IsCarriedBy L (elementaryChain σ) ↔ σ.face.val.val ∈ L := by
   constructor
   · intro h
     by_contra hmem
@@ -825,12 +830,12 @@ theorem mem_carriedSubgroup_iff (K L : AbstractSimplicialComplex ι) (p : ℕ)
 
 private def subcomplexSimplex {L K : AbstractSimplicialComplex ι} (hLK : L ≤ K) {p : ℕ}
     (σ : L.OrientedSimplex p) : K.OrientedSimplex p :=
-  ⟨⟨⟨σ.face.1.1, hLK σ.face.1.2⟩, σ.face.2⟩, σ.orient⟩
+  ⟨⟨⟨σ.face.val.val, hLK σ.face.val.property⟩, σ.face.property⟩, σ.orient⟩
 
 private lemma subcomplexSimplex_injective {L K : AbstractSimplicialComplex ι} (hLK : L ≤ K)
     {p : ℕ} : Function.Injective (subcomplexSimplex hLK (p := p)) := by
   intro ⟨⟨⟨s₁, hs₁⟩, hc₁⟩, ω₁⟩ ⟨⟨⟨s₂, hs₂⟩, hc₂⟩, ω₂⟩ h
-  have hs : s₁ = s₂ := congrArg (fun σ ↦ σ.face.1.1) h
+  have hs : s₁ = s₂ := congrArg (fun σ ↦ σ.face.val.val) h
   subst hs
   have horient : ω₁ = ω₂ := by
     have heq : (⟨⟨⟨s₁, hLK hs₁⟩, hc₁⟩, ω₁⟩ : K.OrientedSimplex p) =
@@ -845,11 +850,11 @@ private lemma isOpposite_subcomplexSimplex_iff {L K : AbstractSimplicialComplex 
   rw [OrientedSimplex.isOpposite_iff, OrientedSimplex.isOpposite_iff]
   constructor
   · rintro ⟨hface, hne⟩
-    refine ⟨RealizationCell.ext (congrArg (fun c ↦ c.1.1) hface), fun h ↦ hne ?_⟩
+    refine ⟨RealizationCell.ext (congrArg (fun c ↦ c.val.val) hface), fun h ↦ hne ?_⟩
     subst h
     rfl
   · rintro ⟨hface, hne⟩
-    refine ⟨RealizationCell.ext (congrArg (fun c ↦ c.1.1) hface), fun h ↦ hne ?_⟩
+    refine ⟨RealizationCell.ext (congrArg (fun c ↦ c.val.val) hface), fun h ↦ hne ?_⟩
     exact subcomplexSimplex_injective hLK h
 
 /-- Inclusion of oriented `p`-chains from a subcomplex `L ≤ K` into `K`. -/
@@ -857,61 +862,61 @@ noncomputable def includeSubcomplex {L K : AbstractSimplicialComplex ι} (hLK : 
     L.OrientedChain p →+ K.OrientedChain p where
   toFun c :=
     { toFun := fun τ ↦
-        @dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _)
-          (fun h ↦ c ⟨⟨⟨τ.face.1.1, h⟩, τ.face.2⟩, τ.orient⟩) (fun _ ↦ 0)
+        @dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _)
+          (fun h ↦ c ⟨⟨⟨τ.face.val.val, h⟩, τ.face.property⟩, τ.orient⟩) (fun _ ↦ 0)
       map_opposite' := fun {τ₁ τ₂} h ↦ by
         classical
-        have hface : τ₁.face.1.1 = τ₂.face.1.1 := congrArg (fun d ↦ d.1.1) h.1
-        by_cases h₁ : τ₁.face.1.1 ∈ L
-        · have h₂ : τ₂.face.1.1 ∈ L := hface ▸ h₁
-          let σ₁ : L.OrientedSimplex p := ⟨⟨⟨τ₁.face.1.1, h₁⟩, τ₁.face.2⟩, τ₁.orient⟩
-          let σ₂ : L.OrientedSimplex p := ⟨⟨⟨τ₂.face.1.1, h₂⟩, τ₂.face.2⟩, τ₂.orient⟩
+        have hface : τ₁.face.val.val = τ₂.face.val.val := congrArg (fun d ↦ d.val.val) h.1
+        by_cases h₁ : τ₁.face.val.val ∈ L
+        · have h₂ : τ₂.face.val.val ∈ L := hface ▸ h₁
+          let σ₁ : L.OrientedSimplex p := ⟨⟨⟨τ₁.face.val.val, h₁⟩, τ₁.face.property⟩, τ₁.orient⟩
+          let σ₂ : L.OrientedSimplex p := ⟨⟨⟨τ₂.face.val.val, h₂⟩, τ₂.face.property⟩, τ₂.orient⟩
           have hopp : σ₁.IsOpposite σ₂ := by
             rw [← isOpposite_subcomplexSimplex_iff hLK]
             exact h
           rw [dite_eq_left h₂, dite_eq_left h₁]
           exact c.map_opposite hopp
-        · have h₂ : τ₂.face.1.1 ∉ L := fun hm ↦ h₁ (hface ▸ hm)
+        · have h₂ : τ₂.face.val.val ∉ L := fun hm ↦ h₁ (hface ▸ hm)
           rw [dite_eq_right h₂, dite_eq_right h₁, neg_zero]
       finite_support' := by
         classical
         refine (c.finite_support.image
           (fun σ : L.OrientedSimplex p ↦
-            (⟨⟨⟨σ.face.1.1, hLK σ.face.1.2⟩, σ.face.2⟩, σ.orient⟩ :
+            (⟨⟨⟨σ.face.val.val, hLK σ.face.val.property⟩, σ.face.property⟩, σ.orient⟩ :
               K.OrientedSimplex p))).subset fun τ hτ ↦ ?_
         simp only [Function.mem_support, ne_eq] at hτ
-        by_cases hmem : τ.face.1.1 ∈ L
+        by_cases hmem : τ.face.val.val ∈ L
         · rw [dite_eq_left hmem] at hτ
-          exact ⟨⟨⟨⟨τ.face.1.1, hmem⟩, τ.face.2⟩, τ.orient⟩, hτ, rfl⟩
+          exact ⟨⟨⟨⟨τ.face.val.val, hmem⟩, τ.face.property⟩, τ.orient⟩, hτ, rfl⟩
         · rw [dite_eq_right hmem] at hτ
           exact (hτ rfl).elim }
   map_zero' := by
     ext τ
-    change (@dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) = 0
-    by_cases h : τ.face.1.1 ∈ L
+    change (@dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) = 0
+    by_cases h : τ.face.val.val ∈ L
     · rw [dite_eq_left h]; rfl
     · rw [dite_eq_right h]
   map_add' c₁ c₂ := by
     ext τ
-    change (@dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) =
-      (@dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) +
-        (@dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0))
-    by_cases h : τ.face.1.1 ∈ L
+    change (@dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) =
+      (@dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) +
+        (@dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0))
+    by_cases h : τ.face.val.val ∈ L
     · rw [dite_eq_left h, dite_eq_left h, dite_eq_left h]; rfl
     · rw [dite_eq_right h, dite_eq_right h, dite_eq_right h, add_zero]
 
 /-- Evaluating `includeSubcomplex hLK p c` on a simplex `τ` belonging to `L`. -/
 theorem includeSubcomplex_apply_of_mem {L K : AbstractSimplicialComplex ι} (hLK : L ≤ K)
-    {p : ℕ} (c : L.OrientedChain p) {τ : K.OrientedSimplex p} (h : τ.face.1.1 ∈ L) :
-    includeSubcomplex hLK p c τ = c ⟨⟨⟨τ.face.1.1, h⟩, τ.face.2⟩, τ.orient⟩ := by
-  change (@dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) = _
+    {p : ℕ} (c : L.OrientedChain p) {τ : K.OrientedSimplex p} (h : τ.face.val.val ∈ L) :
+    includeSubcomplex hLK p c τ = c ⟨⟨⟨τ.face.val.val, h⟩, τ.face.property⟩, τ.orient⟩ := by
+  change (@dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) = _
   rw [dite_eq_left h]
 
 /-- Evaluating `includeSubcomplex hLK p c` on a simplex `τ` not belonging to `L` gives `0`. -/
 theorem includeSubcomplex_apply_of_notMem {L K : AbstractSimplicialComplex ι} (hLK : L ≤ K)
-    {p : ℕ} (c : L.OrientedChain p) {τ : K.OrientedSimplex p} (h : τ.face.1.1 ∉ L) :
+    {p : ℕ} (c : L.OrientedChain p) {τ : K.OrientedSimplex p} (h : τ.face.val.val ∉ L) :
     includeSubcomplex hLK p c τ = 0 := by
-  change (@dite ℤ (τ.face.1.1 ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) = 0
+  change (@dite ℤ (τ.face.val.val ∈ L) (Classical.propDecidable _) _ (fun _ ↦ 0)) = 0
   rw [dite_eq_right h]
 
 /-- Inclusion from a subcomplex sends elementary chains to elementary chains. -/
@@ -919,13 +924,13 @@ theorem includeSubcomplex_apply_of_notMem {L K : AbstractSimplicialComplex ι} (
 theorem includeSubcomplex_elementaryChain {L K : AbstractSimplicialComplex ι} (hLK : L ≤ K)
     {p : ℕ} (σ : L.OrientedSimplex p) :
     includeSubcomplex hLK p (elementaryChain σ) =
-      elementaryChain ⟨⟨⟨σ.face.1.1, hLK σ.face.1.2⟩, σ.face.2⟩, σ.orient⟩ := by
+      elementaryChain ⟨⟨⟨σ.face.val.val, hLK σ.face.val.property⟩, σ.face.property⟩, σ.orient⟩ := by
   classical
   ext τ
   simp only [OrientedChain.toFun_apply]
-  by_cases hτ : τ.face.1.1 ∈ L
+  by_cases hτ : τ.face.val.val ∈ L
   · rw [includeSubcomplex_apply_of_mem hLK _ hτ]
-    let τ' : L.OrientedSimplex p := ⟨⟨⟨τ.face.1.1, hτ⟩, τ.face.2⟩, τ.orient⟩
+    let τ' : L.OrientedSimplex p := ⟨⟨⟨τ.face.val.val, hτ⟩, τ.face.property⟩, τ.orient⟩
     have hτeq : τ = subcomplexSimplex hLK τ' := by cases τ; rfl
     rw [elementaryChain_apply, elementaryChain_apply]
     have heq : τ' = σ ↔ τ = subcomplexSimplex hLK σ := by
@@ -945,7 +950,9 @@ theorem includeSubcomplex_elementaryChain {L K : AbstractSimplicialComplex ι} (
       · rw [ite_eq_right h₂, ite_eq_right (mt hopp.mpr h₂)]
   · rw [includeSubcomplex_apply_of_notMem hLK _ hτ]
     have hne : τ.face ≠ (subcomplexSimplex hLK σ).face := fun heq ↦
-      hτ (by simpa [subcomplexSimplex] using congrArg (fun d ↦ d.1.1) heq |>.symm ▸ σ.face.1.2)
+      hτ (by
+        simpa [subcomplexSimplex] using
+          congrArg (fun d ↦ d.val.val) heq |>.symm ▸ σ.face.val.property)
     exact (elementaryChain_apply_of_ne_face hne).symm
 
 /-- Inclusion of oriented chains from a subcomplex `L ≤ K` is injective. -/
@@ -954,7 +961,7 @@ theorem includeSubcomplex_injective {L K : AbstractSimplicialComplex ι} (hLK : 
   intro c₁ c₂ h
   ext σ
   have hval := congrArg (fun c : K.OrientedChain p ↦ c (subcomplexSimplex hLK σ)) h
-  have hmem : (subcomplexSimplex hLK σ).face.1.1 ∈ L := σ.face.1.2
+  have hmem : (subcomplexSimplex hLK σ).face.val.val ∈ L := σ.face.val.property
   rw [includeSubcomplex_apply_of_mem hLK c₁ hmem,
     includeSubcomplex_apply_of_mem hLK c₂ hmem] at hval
   exact hval
@@ -974,7 +981,7 @@ theorem includeSubcomplex_range {L K : AbstractSimplicialComplex ι} (hLK : L �
     · exact d.finite_support.preimage (subcomplexSimplex_injective hLK).injOn
     · ext τ
       simp only [OrientedChain.toFun_apply]
-      by_cases hτ : τ.face.1.1 ∈ L
+      by_cases hτ : τ.face.val.val ∈ L
       · rw [includeSubcomplex_apply_of_mem hLK _ hτ]
         rfl
       · rw [includeSubcomplex_apply_of_notMem hLK _ hτ]

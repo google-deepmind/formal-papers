@@ -39,6 +39,11 @@ BiCG/BiCGSTAB Petrov–Galerkin orthogonality; and exact 1D steepest-descent sta
   `Matrix.IsBiLanczosDecomp.forall_qmrPseudoNorm_linearResidual_le_iff_isLeastSquaresSol`,
   `Matrix.IsBiLanczosDecomp.conjTranspose_firstCols_toEuclideanLin_linearResidual_eq_zero_iff`,
   `Matrix.isLeast_norm_sub_smul_bicgstab`, `Matrix.norm_sub_smul_eq_bicgstab_iff`.
+
+## References
+
+* Gang Wu, Hong-kui Pang, *On the correction equation of the Jacobi-Davidson method*,
+  arXiv:1510.01073 (2015) (source licensed under CC0 1.0).
 -/
 
 public section

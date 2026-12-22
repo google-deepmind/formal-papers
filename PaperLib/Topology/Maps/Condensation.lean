@@ -91,6 +91,11 @@ and an explicit figure-eight condensation witness on $\mathbb{R}$:
   `TopologicalSpace.not_nonempty_homeomorph_real_figureEight`,
   `TopologicalSpace.not_isNowhereSeparable_real`: explicit figure-eight condensation of
   $\mathbb{R}$ and separation witnesses.
+
+## References
+
+* István Juhász, Jan van Mill, Lajos Soukup, *Condensations with extra properties*,
+  arXiv:2511.13850 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -385,14 +390,14 @@ theorem AreSomewhereHomeomorphic.of_homeomorph [Nonempty X] (e : X ≃ₜ Y) :
 
 private def homeomorphImageSet {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
     (e : A ≃ₜ B) (S : Set A) : S ≃ₜ ↥(e '' S) where
-  toFun x := ⟨e x.1, Set.mem_image_of_mem e x.2⟩
-  invFun y := ⟨e.symm y.1, by
-    obtain ⟨x, hxS, hxy⟩ := y.2
+  toFun x := ⟨e x.val, Set.mem_image_of_mem e x.property⟩
+  invFun y := ⟨e.symm y.val, by
+    obtain ⟨x, hxS, hxy⟩ := y.property
     simpa only [← hxy, Homeomorph.symm_apply_apply] using hxS⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private lemma areSomewhereHomeomorphic_of_homeomorphs
     {A A' B B' : Type*} [TopologicalSpace A] [TopologicalSpace A']
@@ -456,13 +461,14 @@ private lemma areSomewhereHomeomorphic_of_isCompact_interior_nonempty
     AreSomewhereHomeomorphic (X i) Y := by
   let S : Set Y := f '' (Sigma.mk i '' K)
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc
-  let φ : K → S := fun x ↦ ⟨f ⟨i, x.1⟩, Set.mem_image_of_mem f (Set.mem_image_of_mem _ x.2)⟩
+  let φ : K → S :=
+      fun x ↦ ⟨f ⟨i, x.val⟩, Set.mem_image_of_mem f (Set.mem_image_of_mem _ x.property)⟩
   have hφ_cont : Continuous φ :=
-    ((hf.continuous.comp continuous_sigmaMk).comp continuous_subtype_val).subtype_mk _
+    ((hf.continuous.comp continuous_sigmaMk).comp continuous_subtypeVal).subtype_mk _
   have hφ_bij : Function.Bijective φ := by
     constructor
     · intro x₁ x₂ hx
-      have hSigma : (⟨i, x₁.1⟩ : Σ m, X m) = ⟨i, x₂.1⟩ :=
+      have hSigma : (⟨i, x₁.val⟩ : Σ m, X m) = ⟨i, x₂.val⟩ :=
         hf.injective (congrArg Subtype.val hx)
       exact Subtype.ext (eq_of_heq (Sigma.ext_iff.mp hSigma).2)
     · rintro ⟨_, _, ⟨x, hxK, rfl⟩, rfl⟩
@@ -481,34 +487,34 @@ private lemma areSomewhereHomeomorphic_of_isCompact_interior_nonempty
     have hSigma : (⟨i, x'⟩ : Σ m, X m) = ⟨i, x⟩ := hf.injective hfx
     have hxx' : x' = x := eq_of_heq (Sigma.ext_iff.mp hSigma).2
     rwa [← hxx']
-  have hinv_mem : ∀ y : V, (eK.symm ⟨y.1, hVsub y.2⟩).1 ∈ U := fun y ↦ by
-    have heq : eK (eK.symm ⟨y.1, hVsub y.2⟩) = ⟨y.1, hVsub y.2⟩ :=
+  have hinv_mem : ∀ y : V, (eK.symm ⟨y.val, hVsub y.property⟩).val ∈ U := fun y ↦ by
+    have heq : eK (eK.symm ⟨y.val, hVsub y.property⟩) = ⟨y.val, hVsub y.property⟩ :=
       eK.apply_symm_apply _
     rw [IsCondensation.toHomeomorphOfCompactT2_apply] at heq
-    have hval : f ⟨i, (eK.symm ⟨y.1, hVsub y.2⟩).1⟩ = y.1 := congrArg Subtype.val heq
-    change f ⟨i, (eK.symm ⟨y.1, hVsub y.2⟩).1⟩ ∈ V
+    have hval : f ⟨i, (eK.symm ⟨y.val, hVsub y.property⟩).val⟩ = y.val := congrArg Subtype.val heq
+    change f ⟨i, (eK.symm ⟨y.val, hVsub y.property⟩).val⟩ ∈ V
     rw [hval]
-    exact y.2
+    exact y.property
   let eUV : U ≃ₜ V :=
-    { toFun := fun x ↦ ⟨f ⟨i, x.1⟩, x.2⟩
-      invFun := fun y ↦ ⟨(eK.symm ⟨y.1, hVsub y.2⟩).1, hinv_mem y⟩
+    { toFun := fun x ↦ ⟨f ⟨i, x.val⟩, x.property⟩
+      invFun := fun y ↦ ⟨(eK.symm ⟨y.val, hVsub y.property⟩).val, hinv_mem y⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        have hfx : eK ⟨x.1, hUsub x.2⟩ = ⟨f ⟨i, x.1⟩, hVsub x.2⟩ := rfl
-        have hsymm : eK.symm ⟨f ⟨i, x.1⟩, hVsub x.2⟩ = ⟨x.1, hUsub x.2⟩ := by
+        have hfx : eK ⟨x.val, hUsub x.property⟩ = ⟨f ⟨i, x.val⟩, hVsub x.property⟩ := rfl
+        have hsymm : eK.symm ⟨f ⟨i, x.val⟩, hVsub x.property⟩ = ⟨x.val, hUsub x.property⟩ := by
           rw [← hfx]
-          exact eK.symm_apply_apply ⟨x.1, hUsub x.2⟩
+          exact eK.symm_apply_apply ⟨x.val, hUsub x.property⟩
         exact congrArg (fun z : K ↦ (z : X i)) hsymm
       right_inv := fun y ↦ by
         apply Subtype.ext
-        have heq : eK (eK.symm ⟨y.1, hVsub y.2⟩) = ⟨y.1, hVsub y.2⟩ :=
+        have heq : eK (eK.symm ⟨y.val, hVsub y.property⟩) = ⟨y.val, hVsub y.property⟩ :=
           eK.apply_symm_apply _
         rw [IsCondensation.toHomeomorphOfCompactT2_apply] at heq
         exact congrArg (fun z : S ↦ (z : Y)) heq
       continuous_toFun :=
-        ((hf.continuous.comp continuous_sigmaMk).comp continuous_subtype_val).subtype_mk _
+        ((hf.continuous.comp continuous_sigmaMk).comp continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.comp
+        (continuous_subtypeVal.comp
           (eK.symm.continuous.comp (continuous_inclusion hVsub))).subtype_mk hinv_mem }
   exact ⟨U, V, hUo, hVo, hUne, hVne, ⟨eUV⟩⟩
 
@@ -571,9 +577,9 @@ theorem infinite_areSomewhereHomeomorphic_of_compact_condensesOnto_baire
     exact hm₀ (hnm ▸ hnS)
   let _ : Nonempty W := ⟨⟨f ⟨m₀, x₀⟩, hm₀_mem⟩⟩
   let _ : BaireSpace W := hW_open.baireSpace
-  let A : ↥(Sᶜ) → Set W := fun n ↦ Subtype.val ⁻¹' C n.1
+  let A : ↥(Sᶜ) → Set W := fun n ↦ Subtype.val ⁻¹' C n.val
   have hA_closed : ∀ n : ↥(Sᶜ), IsClosed (A n) := fun n ↦
-    (hC_closed n.1).preimage continuous_subtype_val
+    (hC_closed n.val).preimage continuous_subtypeVal
   have hA_univ : ⋃ n : ↥(Sᶜ), A n = Set.univ := by
     refine Set.eq_univ_of_forall fun ⟨y, hyW⟩ ↦ ?_
     obtain ⟨⟨n, x⟩, rfl⟩ := hf.surjective y
@@ -582,7 +588,7 @@ theorem infinite_areSomewhereHomeomorphic_of_compact_condensesOnto_baire
     exact Set.mem_iUnion.mpr ⟨⟨n, hn⟩, x, Set.mem_univ x, rfl⟩
   obtain ⟨⟨n, hn⟩, hVW_ne⟩ := nonempty_interior_of_iUnion_of_closed hA_closed hA_univ
   let V : Set Y := Subtype.val '' interior (A ⟨n, hn⟩)
-  have hVo : IsOpen V := hW_open.isOpenMap_subtype_val _ isOpen_interior
+  have hVo : IsOpen V := hW_open.isOpenMap_subtypeVal _ isOpen_interior
   have hVne : V.Nonempty := hVW_ne.image Subtype.val
   have hVsub : V ⊆ f '' (Sigma.mk n '' Set.univ) := by
     rintro y ⟨w, hw, rfl⟩

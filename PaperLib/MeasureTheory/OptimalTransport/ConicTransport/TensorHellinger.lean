@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.MeasureTheory.OptimalTransport.ConicTransport.HeterogeneousSemiCoupling
+public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.UniformSpace.HeineCantor
@@ -38,9 +40,15 @@ Co-Optimal Transport):
   `MeasureTheory.prodHellingerPairing_finset_sum`.
 - `MeasureTheory.FiniteMeasure.continuous_prod`,
   `MeasureTheory.upperSemicontinuous_prodHellingerPairing`.
+
+## References
+
+* Mary Chriselda Antony Oliver, Emmanuel Hartman, Tom Needham, *Conic Formulations of Transport
+  Metrics for Unbalanced Measure Networks and Hypernetworks*, arXiv:2508.10888 (2026) (source
+  licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -56,6 +64,7 @@ section ProductHellinger
 /-- Weighted tensor-product Hellinger affinity on `A × B`:
 `∫ p, Φ p * √(dμ₀/d(μ₀+μ₁) p.1 * dν₀/d(ν₀+ν₁) p.2) * √(dμ₁/d(μ₀+μ₁) p.1 * dν₁/d(ν₀+ν₁) p.2)`
 integrated against `(μ₀ + μ₁).prod (ν₀ + ν₁)`. -/
+@[expose]
 def prodHellingerPairing {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
     (Φ : A × B → ℝ) (μ₀ μ₁ : Measure A) (ν₀ ν₁ : Measure B) : ℝ :=
   ∫ p : A × B,

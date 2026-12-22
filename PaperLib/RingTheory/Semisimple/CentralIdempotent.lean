@@ -6,7 +6,10 @@ public import PaperLib.RingTheory.SimpleModule.ExactAlgebra
 public import PaperLib.RingTheory.TwoSidedIdeal.PrimeSpectrum
 public import PaperLib.Topology.Separation.PSpace
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import TauCeti.RingTheory.Morita.Corner
+public import TauCeti.RingTheory.Morita.Corner.Basic
+public import TauCeti.RingTheory.Morita.Corner.Exact
+public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RingTheory.Morita.Corner.Simple
 
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Morita.Matrix
@@ -67,7 +70,7 @@ theorem asIdeal_twoSidedIdeal_span (e : centralIdempotents R) :
     refine (TauCeti.TwoSidedIdeal.coe_span_subset_addSubgroup_iff
       (H := (Ideal.span {(e : R)}).toAddSubgroup)).mpr (fun a y hy b ↦ ?_) hx
     rw [Set.mem_singleton_iff.mp hy, mul_assoc,
-      mul_comm_of_mem_centralIdempotents e.2 b, ← mul_assoc]
+      mul_comm_of_mem_centralIdempotents e.property b, ← mul_assoc]
     exact Ideal.mul_mem_left _ (a * b) (Ideal.subset_span rfl)
   · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, TwoSidedIdeal.mem_asIdeal]
     exact TwoSidedIdeal.subset_span rfl
@@ -82,7 +85,7 @@ theorem le_iff_ideal_span_le {e f : centralIdempotents R} :
   · obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (hle (Ideal.subset_span rfl))
     calc (e : R) * (f : R) = (r * (f : R)) * (f : R) := by rw [hr]
       _ = r * ((f : R) * (f : R)) := mul_assoc _ _ _
-      _ = (e : R) := by rw [(isIdempotentElem_of_mem_centralIdempotents f.2).eq, hr]
+      _ = (e : R) := by rw [(isIdempotentElem_of_mem_centralIdempotents f.property).eq, hr]
 
 /-- For central idempotents $e, f \in B(R)$, $e \le f$ holds if and only if
 $R e R \subseteq R f R$. -/
@@ -142,7 +145,7 @@ end Pi
 /-- Non-vacuity witness on $\mathbb{Q}$: the Boolean algebra `centralIdempotents ℚ` is nontrivial
 and consists solely of $\bot$ and $\top$. -/
 theorem centralIdempotents_rat_eq_bot_or_top (e : centralIdempotents ℚ) : e = ⊥ ∨ e = ⊤ := by
-  have hmem : (e : ℚ) ∈ ({0, 1} : Set ℚ) := centralIdempotents_eq_pair ℚ ▸ e.2
+  have hmem : (e : ℚ) ∈ ({0, 1} : Set ℚ) := centralIdempotents_eq_pair ℚ ▸ e.property
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
   exact hmem.imp Subtype.ext Subtype.ext
 
@@ -251,14 +254,14 @@ theorem mem_iff_centralIdempotent_mul {I : TwoSidedIdeal R} {x : R} :
   have hx' : x ∈ Ideal.span {(I.centralIdempotent : R)} := by
     rwa [← asIdeal_eq_span_centralIdempotent, mem_asIdeal]
   obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hx'
-  rw [← _root_.mul_assoc, mul_comm_of_mem_centralIdempotents I.centralIdempotent.2 r,
-    _root_.mul_assoc, (isIdempotentElem_of_mem_centralIdempotents I.centralIdempotent.2).eq]
+  rw [← _root_.mul_assoc, mul_comm_of_mem_centralIdempotents I.centralIdempotent.property r,
+    _root_.mul_assoc, (isIdempotentElem_of_mem_centralIdempotents I.centralIdempotent.property).eq]
 
 /-- Membership in a two-sided ideal $I$ of a semisimple ring is equivalent to right absorption by
 its central idempotent generator: $x \in I \iff x e_I = x$. -/
 theorem mem_iff_mul_centralIdempotent {I : TwoSidedIdeal R} {x : R} :
     x ∈ I ↔ x * (I.centralIdempotent : R) = x := by
-  rw [← mul_comm_of_mem_centralIdempotents I.centralIdempotent.2 x]
+  rw [← mul_comm_of_mem_centralIdempotents I.centralIdempotent.property x]
   exact mem_iff_centralIdempotent_mul
 
 /-- The central idempotent generator of the zero two-sided ideal `⊥` is `⊥`. -/
@@ -418,7 +421,7 @@ theorem isSimpleRing_iff_isIndecomposableRing : IsSimpleRing R ↔ IsIndecomposa
   obtain ⟨hnt, hpair⟩ := (isIndecomposableRing_iff_centralIdempotents R).mp hind
   have : Nontrivial R := hnt
   refine { simple := { exists_pair_ne := ⟨⊥, ⊤, bot_ne_top⟩, eq_bot_or_eq_top := fun I ↦ ?_ } }
-  have hmem : (I.centralIdempotent : R) ∈ ({0, 1} : Set R) := hpair ▸ I.centralIdempotent.2
+  have hmem : (I.centralIdempotent : R) ∈ ({0, 1} : Set R) := hpair ▸ I.centralIdempotent.property
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
   rcases hmem with h0 | h1
   · exact Or.inl <| by
@@ -507,7 +510,7 @@ private noncomputable def simpleCentralIdempotentsOrderIsoBool (A : Type*) [Ring
   toFun e := by classical exact decide ((e : A) = 1)
   invFun b := if b then ⊤ else ⊥
   left_inv e := by
-    have hmem : (e : A) ∈ ({0, 1} : Set A) := centralIdempotents_eq_pair A ▸ e.2
+    have hmem : (e : A) ∈ ({0, 1} : Set A) := centralIdempotents_eq_pair A ▸ e.property
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
     rcases hmem with h0 | h1
     · exact Subtype.ext (by simp [h0])
@@ -515,8 +518,8 @@ private noncomputable def simpleCentralIdempotentsOrderIsoBool (A : Type*) [Ring
   right_inv b := by cases b <;> simp
   map_rel_iff' {e f} := by
     rw [centralIdempotents_le_iff]
-    have he : (e : A) ∈ ({0, 1} : Set A) := centralIdempotents_eq_pair A ▸ e.2
-    have hf : (f : A) ∈ ({0, 1} : Set A) := centralIdempotents_eq_pair A ▸ f.2
+    have he : (e : A) ∈ ({0, 1} : Set A) := centralIdempotents_eq_pair A ▸ e.property
+    have hf : (f : A) ∈ ({0, 1} : Set A) := centralIdempotents_eq_pair A ▸ f.property
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he hf
     rcases he with h0 | h1 <;> rcases hf with g0 | g1
     all_goals first | simp [h0, g0] | simp [h0, g1] | simp [h1, g0] | simp [h1, g1]
@@ -564,8 +567,8 @@ theorem card_primeSpectrum_eq_card_isotypicComponents :
   let eqvSpecCoatom : TwoSidedIdeal.PrimeSpectrum R ≃ {I : TwoSidedIdeal R // IsCoatom I} :=
     { toFun := fun P ↦ ⟨P.asTwoSidedIdeal,
         (TwoSidedIdeal.isPrime_iff_isMaximal_of_isSemisimpleRing.mp P.isPrime).isCoatom⟩
-      invFun := fun I ↦ ⟨I.1, TwoSidedIdeal.isPrime_iff_isMaximal_of_isSemisimpleRing.mpr
-        (TwoSidedIdeal.isMaximal_iff.mpr I.2)⟩
+      invFun := fun I ↦ ⟨I.val, TwoSidedIdeal.isPrime_iff_isMaximal_of_isSemisimpleRing.mpr
+        (TwoSidedIdeal.isMaximal_iff.mpr I.property)⟩
       left_inv := fun P ↦ by cases P; rfl
       right_inv := fun I ↦ by cases I; rfl }
   let eqvCoatomBool : {I : TwoSidedIdeal R // IsCoatom I} ≃ {f : Fin n → Bool // IsCoatom f} :=
@@ -627,8 +630,8 @@ theorem IsSemisimpleModule.isSemisimpleRing_moduleEnd_iff_finite
   refine ⟨fun _ ↦ ?_, fun _ ↦ IsSemisimpleRing.moduleEnd R M⟩
   obtain ⟨s, e, _, hsimple⟩ := IsSemisimpleModule.exists_linearEquiv_dfinsupp R M
   suffices Finite s by
-    have : ∀ m : s, Module.Finite R m.1 := fun m ↦ by
-      have : IsSimpleModule R m.1 := hsimple m; infer_instance
+    have : ∀ m : s, Module.Finite R m.val := fun m ↦ by
+      have : IsSimpleModule R m.val := hsimple m; infer_instance
     classical
     have : Fintype s := Fintype.ofFinite s
     exact Module.Finite.equiv (e.trans DFinsupp.linearEquivFunOnFintype).symm
@@ -636,18 +639,18 @@ theorem IsSemisimpleModule.isSemisimpleRing_moduleEnd_iff_finite
   have : Infinite s := not_finite_iff_infinite.mp hinf
   let ι : ℕ ↪ s := Infinite.natEmbedding s
   classical
-  let proj (k : ℕ) : Module.End R (Π₀ m : s, m.1) :=
+  let proj (k : ℕ) : Module.End R (Π₀ m : s, m.val) :=
     (DFinsupp.lsingle (ι k)).comp (DFinsupp.lapply (ι k))
   let p (k : ℕ) : Module.End R M := e.symm.toLinearMap.comp ((proj k).comp e.toLinearMap)
   have hp_idem : ∀ k, IsIdempotentElem (p k) := fun k ↦ by ext x; simp [p, proj]
   have hp_ortho : Pairwise fun i j ↦ p i * p j = 0 := fun i j hij ↦ by
     ext x; simp [p, proj, hij.symm]
   have hp_ne : ∀ k, p k ≠ 0 := fun k hk ↦ by
-    have : IsSimpleModule R (ι k).1 := hsimple (ι k)
-    have : Nontrivial (ι k).1 := IsSimpleModule.nontrivial R (ι k).1
-    obtain ⟨v, hv⟩ := exists_ne (0 : (ι k).1)
+    have : IsSimpleModule R (ι k).val := hsimple (ι k)
+    have : Nontrivial (ι k).val := IsSimpleModule.nontrivial R (ι k).val
+    obtain ⟨v, hv⟩ := exists_ne (0 : (ι k).val)
     have h0 := LinearMap.congr_fun hk (e.symm (DFinsupp.single (ι k) v))
-    simp only [p, proj, LinearMap.comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply,
+    simp only [p, proj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply,
       DFinsupp.lapply_apply, DFinsupp.single_eq_same, DFinsupp.lsingle_apply,
       LinearMap.zero_apply, EmbeddingLike.map_eq_zero_iff, DFinsupp.single_eq_zero] at h0
     exact hv h0
@@ -663,44 +666,45 @@ universe u
 
 private def subringCenterPiEquiv {ι : Type*} (A : ι → Type*) [∀ i, Ring (A i)] :
     Subring.center (∀ i, A i) ≃+* ∀ i, Subring.center (A i) where
-  toFun x i := ⟨x.1 i, Subring.mem_center_iff.mpr fun a ↦ by
+  toFun x i := ⟨x.val i, Subring.mem_center_iff.mpr fun a ↦ by
     classical simpa [Pi.single_eq_same] using
-      congrFun (Subring.mem_center_iff.mp x.2 (Pi.single i a)) i⟩
-  invFun f := ⟨fun i ↦ (f i).1, Subring.mem_center_iff.mpr fun g ↦
-    funext fun i ↦ Subring.mem_center_iff.mp (f i).2 (g i)⟩
+      congrFun (Subring.mem_center_iff.mp x.property (Pi.single i a)) i⟩
+  invFun f := ⟨fun i ↦ (f i).val, Subring.mem_center_iff.mpr fun g ↦
+    funext fun i ↦ Subring.mem_center_iff.mp (f i).property (g i)⟩
   left_inv _ := rfl; right_inv _ := rfl; map_mul' _ _ := rfl; map_add' _ _ := rfl
 
 private noncomputable def subringCenterMatrixEquiv (n A : Type*) [Fintype n] [DecidableEq n]
     [Nonempty n] [Ring A] : Subring.center (Matrix n n A) ≃+* Subring.center A := by
   let i₀ : n := Classical.arbitrary n
-  have hsc (M : Subring.center (Matrix n n A)) : M.1 = Matrix.scalar n (M.1 i₀ i₀) := by
-    have hmem : M.1 ∈ Matrix.scalar n '' Set.center A :=
-      (Matrix.center_eq_scalar_image (α := A) (n := n)) ▸ (Subring.coe_center (Matrix n n A) ▸ M.2)
+  have hsc (M : Subring.center (Matrix n n A)) : M.val = Matrix.scalar n (M.val i₀ i₀) := by
+    have hmem : M.val ∈ Matrix.scalar n '' Set.center A :=
+      (Matrix.center_eq_scalar_image (α := A) (n :=
+          n)) ▸ (Subring.coe_center (Matrix n n A) ▸ M.property)
     obtain ⟨c, _, hc⟩ := hmem; rw [← hc]; simp [Matrix.scalar_apply]
   refine
-    { toFun := fun M ↦ ⟨M.1 i₀ i₀, Subring.mem_center_iff.mpr fun a ↦ by
+    { toFun := fun M ↦ ⟨M.val i₀ i₀, Subring.mem_center_iff.mpr fun a ↦ by
         simpa [Matrix.scalar_apply] using
-          congrFun (congrFun (Subring.mem_center_iff.mp M.2 (Matrix.scalar n a)) i₀) i₀⟩
-      invFun := fun z ↦ ⟨Matrix.scalar n z.1, Subring.mem_center_iff.mpr fun N ↦ by
+          congrFun (congrFun (Subring.mem_center_iff.mp M.property (Matrix.scalar n a)) i₀) i₀⟩
+      invFun := fun z ↦ ⟨Matrix.scalar n z.val, Subring.mem_center_iff.mpr fun N ↦ by
         ext i j; simp only [Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.diagonal_mul]
-        exact Subring.mem_center_iff.mp z.2 (N i j)⟩
+        exact Subring.mem_center_iff.mp z.property (N i j)⟩
       left_inv := fun M ↦ Subtype.ext (hsc M).symm
       right_inv := fun z ↦ Subtype.ext (by simp [Matrix.scalar_apply])
       map_mul' := fun M N ↦ Subtype.ext (by
-        change (M.1 * N.1) i₀ i₀ = M.1 i₀ i₀ * N.1 i₀ i₀
+        change (M.val * N.val) i₀ i₀ = M.val i₀ i₀ * N.val i₀ i₀
         conv_lhs => rw [hsc M]
         simp [Matrix.scalar_apply])
       map_add' := fun _ _ ↦ rfl }
 
 private def commRingEquivCenter (C : Type*) [CommRing C] : C ≃+* Subring.center C where
   toFun c := ⟨c, Subring.mem_center_iff.mpr fun r ↦ mul_comm r c⟩
-  invFun x := x.1
+  invFun x := x.val
   left_inv _ := rfl; right_inv _ := rfl; map_mul' _ _ := rfl; map_add' _ _ := rfl
 
 private def subalgebraCenterEquivSubringCenter (k R : Type*) [CommSemiring k] [Ring R]
     [Algebra k R] : Subalgebra.center k R ≃+* Subring.center R where
-  toFun x := ⟨x.1, Subring.mem_center_iff.mpr fun r ↦ Subalgebra.mem_center_iff.mp x.2 r⟩
-  invFun x := ⟨x.1, Subalgebra.mem_center_iff.mpr fun r ↦ Subring.mem_center_iff.mp x.2 r⟩
+  toFun x := ⟨x.val, Subring.mem_center_iff.mpr fun r ↦ Subalgebra.mem_center_iff.mp x.property r⟩
+  invFun x := ⟨x.val, Subalgebra.mem_center_iff.mpr fun r ↦ Subring.mem_center_iff.mp x.property r⟩
   left_inv _ := rfl; right_inv _ := rfl; map_mul' _ _ := rfl; map_add' _ _ := rfl
 
 /-- The center `Subring.center R` of any semisimple ring $R$ is isomorphic to a finite direct

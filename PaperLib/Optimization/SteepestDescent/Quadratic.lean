@@ -121,6 +121,11 @@ spaces `EuclideanSpace ℝ ι`:
   `Optimization.euclideanLin_apply_of_unique`, `Optimization.csdGrad_eq_zero_of_unique`,
   `Optimization.cyclicSteepestDescent_eq_quadMinimizer_of_unique`,
   `Optimization.csdError_eq_zero_of_unique`, `Optimization.csdGrad_eq_zero_of_subsingleton`.
+
+## References
+
+* Yu Li, Qihang Wang, *Counterexamples to $R$-superlinear convergence of cyclic steepest
+  descent*, arXiv:2610.00939 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

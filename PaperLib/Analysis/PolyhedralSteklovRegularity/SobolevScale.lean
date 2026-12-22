@@ -32,9 +32,9 @@ on `TauCeti.IsConvexPolyhedron`, `Set.IsLipschitzDomain`, `TauCeti.W1p`, `TauCet
   `PaperLib.not_isBoundedLipschitzPolyhedron_univ`.
 * `PaperLib.frontierSurfaceMeasure`, `PaperLib.boundarySlobodeckijEnergy`,
   `PaperLib.MemBoundaryHsScale`, `PaperLib.boundaryHsScaleSeminorm`, `PaperLib.boundaryHsScaleNorm`,
-  `PaperLib.Wkp.firstOrder_one_injective`, `PaperLib.domainH1PlusSEnergy`,
-  `PaperLib.MemDomainHsScale`, `PaperLib.domainHsScaleNorm`, `PaperLib.norm_le_domainHsScaleNorm`,
-  `PaperLib.memDomainHsScale_const`, `PaperLib.domainHsScaleNorm_const`.
+  `PaperLib.domainH1PlusSEnergy`, `PaperLib.MemDomainHsScale`, `PaperLib.domainHsScaleNorm`,
+  `PaperLib.norm_le_domainHsScaleNorm`, `PaperLib.memDomainHsScale_const`,
+  `PaperLib.domainHsScaleNorm_const`.
 * `PaperLib.exists_nonzero_const_memDomainHsScale_unitSquareOpens`, `PaperLib.halfSpace2D`,
   `PaperLib.exists_not_memBoundaryHsScale_half_halfSpace2D`, `PaperLib.unitIntervalOpens`,
   `PaperLib.slobodeckijIntegral_fst_unitSquareOpens_eq_top`,
@@ -504,12 +504,6 @@ section DomainSobolevScale
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
   [MeasurableSpace X] [BorelSpace X]
 
-/-- The forgetful map `Wkp.firstOrder 1 : W^{2,p}(\Omega) \to W^{1,p}(\Omega)` is injective. -/
-public theorem Wkp.firstOrder_one_injective {mu : Measure X} [mu.IsAddHaarMeasure] {Ω : Opens X}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    Function.Injective (Wkp.firstOrder (mu := mu) (Omega := Ω) (p := p) 1) :=
-  fun _ _ h ↦ Wkp.ext_lowerOrder 1 (by rw [← Wkp.firstOrder_one, ← Wkp.firstOrder_one]; exact h)
-
 section ExplicitDomain
 variable (Ω : Opens X) (s : ℝ)
 /-- Extended Hilbertian fractional Sobolev energy `\|u\|_{H^1}^2 + [\nabla u]_{H^s}^2`
@@ -565,8 +559,7 @@ private lemma domainH1PlusSEnergy_smul (Ω : Opens X) {s : ℝ} (hs0 : 0 < s) (h
   congr 1; rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   have hgrad : W1p.gradient (c • u) =ᵐ[volume.restrict (Ω : Set X)]
       fun x ↦ c • W1p.gradient u x := by
-    rw [show W1p.gradient (c • u) = c • W1p.gradient u by
-      rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]]; exact Lp.coeFn_smul c _
+    rw [map_smul]; exact Lp.coeFn_smul c _
   refine lintegral_congr_ae ?_; filter_upwards [hgrad] with x hx
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_congr_ae ?_; filter_upwards [hgrad] with y hy
@@ -593,7 +586,9 @@ public theorem domainHsScaleNorm_one_eq_w22_norm {u : W1p volume Ω 2} {w : Wkp 
     (hw : Wkp.firstOrder 1 w = u) : domainHsScaleNorm Ω 1 zero_le_one le_rfl u = ‖w‖ := by
   have hex : ∃ w' : Wkp volume Ω 2 2, Wkp.firstOrder 1 w' = u := ⟨w, hw⟩
   simp only [domainHsScaleNorm, zero_lt_one, lt_irrefl, ↓reduceDIte, hex]
-  exact congrArg norm (Wkp.firstOrder_one_injective ((Classical.choose_spec hex).trans hw.symm))
+  exact congrArg norm <| Wkp.toOrderL_injective (by norm_num : 1 ≤ 2) <| by
+    rw [Wkp.toOrderL_one_left_apply 1, Wkp.toOrderL_one_left_apply 1]
+    exact (Classical.choose_spec hex).trans hw.symm
 
 /-- Lower bound `\|u\|_{H^1(\Omega)} \le \|u\|_{H^{1+s}(\Omega)}` whenever `u \in H^{1+s}`
 (`0 \le s \le 1`). -/
@@ -680,16 +675,14 @@ private lemma domainHsScaleNorm_of_gradient_ae_const_w22 {Ω : Opens X} {u : W1p
     (hs1 : s ≤ 1) : MemDomainHsScale Ω s hs0 hs1 0 :=
   memDomainHsScale_of_gradient_ae_const_w22 (w := 0) (v := 0)
     (by rw [← Wkp.firstOrderL_apply, map_zero])
-    (by rw [show W1p.gradient (0 : W1p volume Ω 2) = 0 by rw [← W1p.gradientL_apply, map_zero]]
-        exact Lp.coeFn_zero X 2 _) hs0 hs1
+    (by rw [map_zero]; exact Lp.coeFn_zero X 2 _) hs0 hs1
 
 /-- The `H^{1+s}(\Omega)` norm of `0` is `0` (`0 \le s \le 1`). -/
 @[simp] public theorem domainHsScaleNorm_zero_fun (Ω : Opens X) {s : ℝ} (hs0 : 0 ≤ s)
     (hs1 : s ≤ 1) : domainHsScaleNorm Ω s hs0 hs1 0 = 0 :=
   (domainHsScaleNorm_of_gradient_ae_const_w22 (w := 0) (v := 0)
     (by rw [← Wkp.firstOrderL_apply, map_zero]) (by simp)
-    (by rw [show W1p.gradient (0 : W1p volume Ω 2) = 0 by rw [← W1p.gradientL_apply, map_zero]]
-        exact Lp.coeFn_zero X 2 _) hs0 hs1).trans norm_zero
+    (by rw [map_zero]; exact Lp.coeFn_zero X 2 _) hs0 hs1).trans norm_zero
 
 /-- Absolute homogeneity of `PaperLib.domainHsScaleNorm` for every `0 \le s \le 1`. -/
 public theorem domainHsScaleNorm_smul (Ω : Opens X) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
@@ -792,7 +785,7 @@ public theorem exists_nonzero_const_memDomainHsScale_unitSquareOpens :
     isFiniteMeasure_restrict.2 ((measure_mono subset_closure).trans_lt hK.measure_lt_top).ne
   let u : W1p volume unitSquareOpens 2 := W1p.const 1
   have hu_ne : u ≠ 0 := fun h0 ↦ by
-    have hv0 : W1p.value u = 0 := by rw [h0, ← W1p.valueL_apply, map_zero]
+    have hv0 : W1p.value u = 0 := by rw [h0, map_zero]
     rw [show W1p.value u = Lp.const 2 μ 1 from W1p.value_const 1] at hv0
     have hval : (fun _ : WithLp 2 (ℝ × ℝ) ↦ (1 : ℝ)) =ᵐ[μ] (0 : WithLp 2 (ℝ × ℝ) → ℝ) :=
       (Lp.coeFn_const 2 μ (1 : ℝ)).symm.trans (by rw [hv0]; exact Lp.coeFn_zero ℝ 2 _)

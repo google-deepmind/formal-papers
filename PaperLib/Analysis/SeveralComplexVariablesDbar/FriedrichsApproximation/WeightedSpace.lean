@@ -153,12 +153,13 @@ private abbrev SmoothCompactTest := {η : (ι → ℂ) → ℂ // ContDiff ℝ �
 
 private lemma memLp_testDualFun (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
     {φ : (ι → ℂ) → ℝ} (hφ : Continuous φ) (η : SmoothCompactTest (ι := ι)) (j : ι) :
-    MemLp (fun z ↦ (Real.exp (φ z) : ℂ) * conj (conjWirtingerDeriv η.1 z (Pi.single j 1))) 2
+    MemLp (fun z ↦ (Real.exp (φ z) : ℂ) * conj (conjWirtingerDeriv η.val z (Pi.single j 1))) 2
       (expWeightMeasure μ φ) :=
   memLp_two_expWeightMeasure_of_continuous_hasCompactSupport hφ
     ((continuous_ofReal.comp (Real.continuous_exp.comp hφ)).mul (continuous_conj.comp
-      (continuous_conjWirtingerDeriv_of_contDiff (η.2.1.of_le (by simp)) _)))
-    (((hasCompactSupport_conjWirtingerDeriv η.2.2 (Pi.single j 1)).comp_left (map_zero _)).mul_left)
+      (continuous_conjWirtingerDeriv_of_contDiff (η.property.1.of_le (by simp)) _)))
+    (((hasCompactSupport_conjWirtingerDeriv η.property.2 (Pi.single j 1)).comp_left
+        (map_zero _)).mul_left)
 
 private noncomputable def curlPairCLM (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
     {φ : (ι → ℂ) → ℝ} (hφ : Continuous φ) (η : SmoothCompactTest (ι := ι)) (j k : ι) :
@@ -193,7 +194,7 @@ private lemma inner_testDualFun_eq_integral {μ : Measure (ι → ℂ)} [IsFinit
     {φ : (ι → ℂ) → ℝ} (hφ : Continuous φ) (η : SmoothCompactTest (ι := ι)) (j : ι)
     (v : Lp ℂ 2 (expWeightMeasure μ φ)) :
     ⟪(memLp_testDualFun μ hφ η j).toLp _, v⟫_ℂ =
-      ∫ z, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) ∂μ := by
+      ∫ z, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.val z (Pi.single j 1) ∂μ := by
   have hv : MemLp (v : (ι → ℂ) → ℂ) 2 (expWeightMeasure μ φ) := Lp.memLp v
   conv_lhs => rw [show v = hv.toLp (v : (ι → ℂ) → ℂ) from Lp.ext hv.coeFn_toLp.symm]
   rw [inner_toLp_expWeightMeasure hφ.measurable]
@@ -201,7 +202,7 @@ private lemma inner_testDualFun_eq_integral {μ : Measure (ι → ℂ)} [IsFinit
   simp only [map_mul, conj_ofReal, conj_conj]
   have hexp : (Real.exp (φ z) : ℂ) * (Real.exp (-φ z) : ℂ) = 1 := by
     rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
-  linear_combination (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) * hexp
+  linear_combination (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.val z (Pi.single j 1) * hexp
 
 /-- `Complex.weakDelBarClosedSubspace μ hφ` is closed in weighted `L²`. -/
 theorem isClosed_weakDelBarClosedSubspace (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]

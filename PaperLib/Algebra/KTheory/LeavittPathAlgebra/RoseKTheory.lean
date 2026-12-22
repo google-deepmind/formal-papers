@@ -75,6 +75,8 @@ a field `K` (`TauCeti.leavittAlgebra K d = L_K(1, d)`), where the transpose inci
   J. Pure Appl. Algebra **214** (2010), 1131–1151, doi:10.1016/j.jpaa.2009.10.001.
 * G. Abrams, P. Ara, and M. Siles Molina, *Leavitt Path Algebras*,
   Lecture Notes in Mathematics **2191**, Springer, 2017, doi:10.1007/978-1-4471-7344-1.
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -308,17 +310,17 @@ theorem nonempty_roseAlgebraicK2QuotientEquiv (K : Type u) [Field K] {d : ℕ} (
   let e3 : (leavittIncidenceHom (TauCeti.RoseQuiver d) Kˣ).ker ≃*
       ↥(powMonoidHom (α := Kˣ) (d - 1)).ker :=
     { toFun := fun f ↦
-        ⟨f.1 ⟨TauCeti.RoseQuiver.vertex, roseQuiver_vertex_isRegular hd⟩, by
-          have hval := congrFun (MonoidHom.mem_ker.mp f.2) TauCeti.RoseQuiver.vertex
+        ⟨f.val ⟨TauCeti.RoseQuiver.vertex, roseQuiver_vertex_isRegular hd⟩, by
+          have hval := congrFun (MonoidHom.mem_ker.mp f.property) TauCeti.RoseQuiver.vertex
           rw [leavittIncidenceHom_roseQuiver_apply hd, inv_pow, Pi.one_apply, inv_eq_one] at hval
           exact MonoidHom.mem_ker.mpr hval⟩
       invFun := fun u ↦
-        ⟨fun _ ↦ u.1, by
+        ⟨fun _ ↦ u.val, by
           rw [MonoidHom.mem_ker]
           funext a
           cases a
           rw [leavittIncidenceHom_roseQuiver_apply hd, inv_pow, Pi.one_apply, inv_eq_one]
-          exact MonoidHom.mem_ker.mp u.2⟩
+          exact MonoidHom.mem_ker.mp u.property⟩
       left_inv := fun f ↦ by
         ext ⟨a, ha⟩
         cases a
@@ -399,7 +401,7 @@ theorem pow_sub_one_val_roseAlgebraicK2QuotientEquiv (K : Type u) [Field K] {d :
     (hd : 2 ≤ d)
     (q : AlgebraicK2 (TauCeti.leavittAlgebra K d) ⧸ roseScalarK2Range K d) :
     ((roseAlgebraicK2QuotientEquiv K hd q : Kˣ) ^ (d - 1)) = 1 :=
-  (roseAlgebraicK2QuotientEquiv K hd q).2
+  (roseAlgebraicK2QuotientEquiv K hd q).property
 
 /-- Whenever `K₂(K)` is trivial (`[Subsingleton (PaperLib.Algebra.KTheory.AlgebraicK2 K)]`),
 `K₂(L_K(1, d))`
@@ -438,7 +440,7 @@ theorem pow_sub_one_val_roseAlgebraicK2EquivRootsOfUnityOfSubsingleton (K : Type
     [Subsingleton (PaperLib.Algebra.KTheory.AlgebraicK2 K)] {d : ℕ} (hd : 2 ≤ d)
     (x : PaperLib.Algebra.KTheory.AlgebraicK2 (TauCeti.leavittAlgebra K d)) :
     ((roseAlgebraicK2EquivRootsOfUnityOfSubsingleton K hd x : Kˣ) ^ (d - 1)) = 1 :=
-  (roseAlgebraicK2EquivRootsOfUnityOfSubsingleton K hd x).2
+  (roseAlgebraicK2EquivRootsOfUnityOfSubsingleton K hd x).property
 
 /-! ### Base-case and hypothesis-sharpness witnesses under standard Lean axioms -/
 

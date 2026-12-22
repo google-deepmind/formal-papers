@@ -33,6 +33,9 @@ Weisz's atomic boundedness criterion for sublinear operators from `H_p(G)` into 
   Budapest. Eötvös Sect. Math. 43 (2000), 1–16.
 * L.-E. Persson, G. Tephnadze, and F. Weisz, *Martingale Hardy Spaces and Summability of
   One-Dimensional Vilenkin–Fourier Series*, Birkhäuser, 2022.
+* Davit Baramidze, Lars-Erik Persson, George Tephnadze, *Some new restricted maximal operators
+  of Fejér means of Walsh-Fourier series in the space $H_{1/2}$*, arXiv:2302.12997 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

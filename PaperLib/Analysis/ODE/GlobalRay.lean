@@ -69,6 +69,12 @@ equation theory on real Banach and inner product spaces:
 - `ODE.isGlobalODESolutionIci_exp_neg`, `ODE.not_isGlobalODESolutionIci_const_one_neg`,
   `ODE.operatorEnergy_id_real`, `ODE.exists_pos_operatorEnergy_id_real`,
   `ODE.exists_neg_operatorEnergy_neg_id_real`: nontrivial positive and negative witnesses.
+
+## References
+
+* Álvaro Castañeda, Ignacio Huerta, Gonzalo Robledo, *An application of a nonuniform global
+  stability problem to the study of parametrized polynomial automorphisms*, arXiv:2108.06416
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,7 +243,7 @@ private noncomputable def picardRayOp {f : ℝ → E → E} {T K : ℝ} (hT : 0 
     (hf_cont : ∀ u : E, ContinuousOn (fun t ↦ f t u) (Icc 0 T))
     (hf_lip : ∀ t ∈ Icc 0 T, ∀ u v : E, ‖f t u - f t v‖ ≤ K * ‖u - v‖)
     (x₀ : E) (y : C(Icc 0 T, E)) : C(Icc 0 T, E) where
-  toFun t := x₀ + ∫ s in (0 : ℝ)..t.1, f s (IccExtend hT y s)
+  toFun t := x₀ + ∫ s in (0 : ℝ)..t.val, f s (IccExtend hT y s)
   continuous_toFun := by
     have hcomp : ContinuousOn (fun s ↦ f s (IccExtend hT y s)) (Icc 0 T) :=
       continuousOn_comp (continuousOn_uncurry_Icc_of_lip hK hf_cont hf_lip)
@@ -246,7 +252,7 @@ private noncomputable def picardRayOp {f : ℝ → E → E} {T K : ℝ} (hT : 0 
       rw [uIcc_of_le hT]; exact hcomp.integrableOn_Icc
     have hprim := continuousOn_primitive_interval hI
     rw [uIcc_of_le hT] at hprim
-    exact (continuousOn_const.add hprim).comp_continuous continuous_subtype_val Subtype.prop
+    exact (continuousOn_const.add hprim).comp_continuous continuous_subtypeVal Subtype.prop
 
 private theorem dist_iterate_picardRayOp_le {f : ℝ → E → E} {T K : ℝ} (hT : 0 ≤ T) (hK : 0 ≤ K)
     (hf_cont : ∀ u : E, ContinuousOn (fun t ↦ f t u) (Icc 0 T))
@@ -254,7 +260,7 @@ private theorem dist_iterate_picardRayOp_le {f : ℝ → E → E} {T K : ℝ} (h
     (x₀ : E) (n : ℕ) (y z : C(Icc 0 T, E)) (t : Icc 0 T) :
     dist ((picardRayOp hT hK hf_cont hf_lip x₀)^[n] y t)
         ((picardRayOp hT hK hf_cont hf_lip x₀)^[n] z t) ≤
-      (K * t.1) ^ n / Nat.factorial n * dist y z := by
+      (K * t.val) ^ n / Nat.factorial n * dist y z := by
   induction n generalizing t with
   | zero => simpa using ContinuousMap.dist_apply_le_dist (f := y) (g := z) t
   | succ n ih =>
@@ -265,24 +271,25 @@ private theorem dist_iterate_picardRayOp_le {f : ℝ → E → E} {T K : ℝ} (h
       fun W ↦ continuousOn_comp (continuousOn_uncurry_Icc_of_lip hK hf_cont hf_lip)
         W.continuous.Icc_extend'.continuousOn (fun _ _ ↦ trivial)
     have hint : ∀ W : C(Icc 0 T, E),
-        IntervalIntegrable (fun s ↦ f s (IccExtend hT W s)) volume 0 t.1 := fun W ↦
-      ((hcomp W).mono
-        (by rw [uIcc_of_le t.2.1]; exact Icc_subset_Icc_right t.2.2)).intervalIntegrable
+        IntervalIntegrable (fun s ↦ f s (IccExtend hT W s)) volume 0 t.val := fun W ↦
+      ((hcomp W).mono <| by
+        rw [uIcc_of_le t.property.1]
+        exact Icc_subset_Icc_right t.property.2).intervalIntegrable
     rw [iterate_succ_apply', iterate_succ_apply', dist_eq_norm]
-    change ‖(x₀ + ∫ s in (0 : ℝ)..t.1, f s (IccExtend hT Y s)) -
-        (x₀ + ∫ s in (0 : ℝ)..t.1, f s (IccExtend hT Z s))‖ ≤ _
+    change ‖(x₀ + ∫ s in (0 : ℝ)..t.val, f s (IccExtend hT Y s)) -
+        (x₀ + ∫ s in (0 : ℝ)..t.val, f s (IccExtend hT Z s))‖ ≤ _
     rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hint Y) (hint Z)]
-    calc ‖∫ s in (0 : ℝ)..t.1, (f s (IccExtend hT Y s) - f s (IccExtend hT Z s))‖
-      _ ≤ ∫ s in (0 : ℝ)..t.1, K * ((K * s) ^ n / Nat.factorial n * dist y z) := by
-          refine norm_integral_le_of_norm_le t.2.1 (Eventually.of_forall fun s hs ↦ ?_)
+    calc ‖∫ s in (0 : ℝ)..t.val, (f s (IccExtend hT Y s) - f s (IccExtend hT Z s))‖
+      _ ≤ ∫ s in (0 : ℝ)..t.val, K * ((K * s) ^ n / Nat.factorial n * dist y z) := by
+          refine norm_integral_le_of_norm_le t.property.1 (Eventually.of_forall fun s hs ↦ ?_)
             (Continuous.intervalIntegrable (by fun_prop) _ _)
-          have hs' : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans t.2.2⟩
+          have hs' : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans t.property.2⟩
           rw [IccExtend_of_mem hT _ hs', IccExtend_of_mem hT _ hs']
           refine (hf_lip s hs' _ _).trans (mul_le_mul_of_nonneg_left ?_ hK)
           simpa [dist_eq_norm] using ih ⟨s, hs'⟩
-      _ = (K * t.1) ^ (n + 1) / Nat.factorial (n + 1) * dist y z := by
-          have hrew : ∫ s in (0 : ℝ)..t.1, K * ((K * s) ^ n / Nat.factorial n * dist y z) =
-              K ^ (n + 1) * dist y z / Nat.factorial n * ∫ s in (0 : ℝ)..t.1, s ^ n := by
+      _ = (K * t.val) ^ (n + 1) / Nat.factorial (n + 1) * dist y z := by
+          have hrew : ∫ s in (0 : ℝ)..t.val, K * ((K * s) ^ n / Nat.factorial n * dist y z) =
+              K ^ (n + 1) * dist y z / Nat.factorial n * ∫ s in (0 : ℝ)..t.val, s ^ n := by
             rw [← intervalIntegral.integral_const_mul]
             congr 1; ext s; rw [mul_pow, pow_succ]; ring
           rw [hrew, integral_pow, zero_pow n.succ_ne_zero, sub_zero, Nat.factorial_succ, mul_pow]
@@ -301,8 +308,8 @@ private theorem exists_sol_on_Icc [CompleteSpace E] {f : ℝ → E → E} {T K :
     rw [Real.coe_toNNReal _ (by positivity), ContinuousMap.dist_le (by positivity)]
     intro t
     refine (dist_iterate_picardRayOp_le hT hK hf_cont hf_lip x₀ n y z t).trans ?_
-    have h1 : 0 ≤ K * t.1 := mul_nonneg hK t.2.1
-    have h2 : K * t.1 ≤ K * T := mul_le_mul_of_nonneg_left t.2.2 hK
+    have h1 : 0 ≤ K * t.val := mul_nonneg hK t.property.1
+    have h2 : K * t.val ≤ K * T := mul_le_mul_of_nonneg_left t.property.2 hK
     gcongr
   let y : C(Icc 0 T, E) := hC.fixedPoint P^[n]
   have hy : IsFixedPt P y := hC.isFixedPt_fixedPoint_iterate

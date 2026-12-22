@@ -304,7 +304,7 @@ public theorem one_le_excedanceCount_of_mem_derangements {n : ℕ} (hn : 1 ≤ n
 /-- For $2 \le n$, the cyclic shift `finRotate n` is a derangement of $\mathrm{Fin}\ n$. -/
 public theorem finRotate_mem_derangements {n : ℕ} (hn : 2 ≤ n) :
     finRotate n ∈ derangements (Fin n) :=
-  mem_derangements_iff_support_eq_univ.mpr (support_finRotate_of_le hn)
+  mem_derangements_iff_support_eq_univ.mpr (supportFinset_finRotate_of_le hn)
 
 /-- On $\mathrm{Fin}(n + 1)$, the strict excedance finset of `finRotate (n + 1)` consists of all
 indices except `Fin.last n`. -/
@@ -350,8 +350,8 @@ order. -/
 @[expose] public def complOrderIsoFin (s : Finset (Fin n)) :
     Fin (n - s.card) ≃o {x : Fin n // x ∉ s} :=
   (sᶜ.orderIsoOfFin (by rw [Finset.card_compl, Fintype.card_fin])).trans
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩
-      invFun := fun x ↦ ⟨x.1, Finset.mem_compl.mpr x.2⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩
+      invFun := fun x ↦ ⟨x.val, Finset.mem_compl.mpr x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -360,8 +360,8 @@ order. -/
 public theorem complOrderIsoFin_def (s : Finset (Fin n)) :
     complOrderIsoFin s =
       (sᶜ.orderIsoOfFin (by rw [Finset.card_compl, Fintype.card_fin])).trans
-        { toFun := fun x ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩
-          invFun := fun x ↦ ⟨x.1, Finset.mem_compl.mpr x.2⟩
+        { toFun := fun x ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩
+          invFun := fun x ↦ ⟨x.val, Finset.mem_compl.mpr x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl } :=
@@ -376,7 +376,7 @@ public theorem coe_complOrderIsoFin_apply (s : Finset (Fin n)) (j : Fin (n - s.c
 /-- Every image `complOrderIsoFin s j` lies outside $s$. -/
 public theorem complOrderIsoFin_notMem (s : Finset (Fin n)) (j : Fin (n - s.card)) :
     ((complOrderIsoFin s j : {x : Fin n // x ∉ s}) : Fin n) ∉ s :=
-  (complOrderIsoFin s j).2
+  (complOrderIsoFin s j).property
 
 /-- The underlying map `Fin (n - s.card) → Fin n` of `complOrderIsoFin s` is strictly monotone. -/
 public theorem strictMono_coe_complOrderIsoFin (s : Finset (Fin n)) :
@@ -438,7 +438,7 @@ public theorem fixedPointOrderEquivDerangements_symm_apply_of_mem (s : Finset (F
     (τ : derangements (Fin (n - s.card))) {x : Fin n} (hx : x ∈ s) :
     (((fixedPointOrderEquivDerangements s).symm τ : Perm (Fin n)) x) = x := by
   have hfix : ((fixedPointOrderEquivDerangements s).symm τ : Perm (Fin n)).fixedPointFinset = s :=
-    ((fixedPointOrderEquivDerangements s).symm τ).2
+    ((fixedPointOrderEquivDerangements s).symm τ).property
   exact mem_fixedPointFinset_iff.mp (hfix.symm ▸ hx)
 
 /-- Under `fixedPointOrderEquivDerangements s`, an index $j \in \mathrm{Fin}(n - |s|)$ is an
@@ -467,7 +467,7 @@ public theorem excedanceCount_fixedPointOrderEquivDerangements (s : Finset (Fin 
     rw [Finset.mem_map]
     refine ⟨fun hx ↦ ?_, ?_⟩
     · have hx_notMem : x ∉ s := by
-        rw [← σ.2]
+        rw [← σ.property]
         exact Finset.disjoint_left.mp (disjoint_excedanceSet_fixedPointFinset (σ : Perm (Fin n))) hx
       refine ⟨(complOrderIsoFin s).symm ⟨x, hx_notMem⟩, ?_, ?_⟩
       · rw [mem_excedanceSet_fixedPointOrderEquivDerangements_iff, OrderIso.apply_symm_apply]
@@ -493,7 +493,7 @@ public theorem card_filter_fixedPointFinset_eq_and_excedanceCount (s : Finset (F
   · intro σ hσ
     obtain ⟨hfix, hexc⟩ := (Finset.mem_filter.mp hσ).2
     refine Finset.mem_filter.mpr ⟨Set.mem_toFinset.mpr
-      (fixedPointOrderEquivDerangements s ⟨σ, hfix⟩).2, ?_⟩
+      (fixedPointOrderEquivDerangements s ⟨σ, hfix⟩).property, ?_⟩
     rw [excedanceCount_fixedPointOrderEquivDerangements, hexc]
   · intro σ₁ hσ₁ σ₂ hσ₂ h
     have hsub :
@@ -504,7 +504,7 @@ public theorem card_filter_fixedPointFinset_eq_and_excedanceCount (s : Finset (F
   · intro τ hτ
     obtain ⟨hτ_der, hτ_exc⟩ := Finset.mem_filter.mp hτ
     let σ' := (fixedPointOrderEquivDerangements s).symm ⟨τ, Set.mem_toFinset.mp hτ_der⟩
-    refine ⟨σ'.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ'.2, ?_⟩, ?_⟩
+    refine ⟨σ'.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ'.property, ?_⟩, ?_⟩
     · have hexc := excedanceCount_fixedPointOrderEquivDerangements s σ'
       rw [Equiv.apply_symm_apply] at hexc
       exact hexc.symm.trans hτ_exc
@@ -570,7 +570,7 @@ private lemma sum_filter_fixedPointFinset_eq_derangementPoly (q t : R) {n : ℕ}
     ?_ ?_ ?_ ?_
   · intro σ hσ
     exact Set.mem_toFinset.mpr
-      (fixedPointOrderEquivDerangements s ⟨σ, (Finset.mem_filter.mp hσ).2⟩).2
+      (fixedPointOrderEquivDerangements s ⟨σ, (Finset.mem_filter.mp hσ).2⟩).property
   · intro σ₁ hσ₁ σ₂ hσ₂ h
     have hsub :
         fixedPointOrderEquivDerangements s ⟨σ₁, (Finset.mem_filter.mp hσ₁).2⟩ =
@@ -579,7 +579,7 @@ private lemma sum_filter_fixedPointFinset_eq_derangementPoly (q t : R) {n : ℕ}
     exact congrArg Subtype.val ((fixedPointOrderEquivDerangements s).injective hsub)
   · intro τ hτ
     let σ' := (fixedPointOrderEquivDerangements s).symm ⟨τ, Set.mem_toFinset.mp hτ⟩
-    refine ⟨σ'.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ'.2⟩, ?_⟩
+    refine ⟨σ'.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ'.property⟩, ?_⟩
     change ((fixedPointOrderEquivDerangements s σ' : derangements _) : Perm _) = τ
     rw [Equiv.apply_symm_apply]
   · intro σ hσ

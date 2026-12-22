@@ -52,6 +52,11 @@ representation of second-order stationary processes in `L²(Ω, P; ℂ)`:
   polarized complex vector measures, finite total variation, and vector-measure integration.
 * `OrthogonallyScatteredMeasure.integral_mul_conj_toVectorMeasure_eq_polarized`:
   cross-spectral expectation identity from agreement on a dense-span family.
+
+## References
+
+* N . Modarresi, S . Rezakhah, *A new structure for analyzing discrete scale invariant
+  processes: Covariance and Spectra*, arXiv:1003.1187 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

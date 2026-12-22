@@ -78,6 +78,8 @@ Jack–Plancherel weight on `YoungDiagram`:
   DOI: `10.1017/cbo9780511609589`.
 - S. V. Kerov, *Anisotropic Young diagrams and Jack symmetric functions*, Funct. Anal. Appl.
   **34** (2000), 41–51. DOI: `10.1007/bf02467066`.
+* Kyla Pohl, Ben Young, *Jack combinatorics of the equivariant edge measure*, arXiv:2410.03912
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,12 +96,12 @@ variable {R S : Type*} [Semiring R] [Semiring S]
 
 /-- The **homogenized upper Jack hook length** $h^*_\mu(c) = u \cdot \ell_\mu(c) + v (a_\mu(c) + 1)$
 of a cell `c` in a Young diagram `μ` with parameters `u v : R`. -/
-def upperHookLength (u v : R) (μ : YoungDiagram) (c : ℕ × ℕ) : R :=
+@[expose] def upperHookLength (u v : R) (μ : YoungDiagram) (c : ℕ × ℕ) : R :=
   u * (μ.legLength c : R) + v * ((μ.armLength c + 1 : ℕ) : R)
 
 /-- The **homogenized lower Jack hook length** $h_*^\mu(c) = u (\ell_\mu(c) + 1) + v \cdot a_\mu(c)$
 of a cell `c` in a Young diagram `μ` with parameters `u v : R`. -/
-def lowerHookLength (u v : R) (μ : YoungDiagram) (c : ℕ × ℕ) : R :=
+@[expose] def lowerHookLength (u v : R) (μ : YoungDiagram) (c : ℕ × ℕ) : R :=
   u * ((μ.legLength c + 1 : ℕ) : R) + v * (μ.armLength c : R)
 
 /-- Defining formula for `PaperLib.YoungDiagram.upperHookLength`. -/
@@ -198,6 +200,28 @@ theorem lowerHookLength_eq {u v : R} {μ : YoungDiagram} {c : ℕ × ℕ} (h : �
 end IsCorner
 
 end Semiring
+
+section OrderedSemiringPos
+
+variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R]
+
+/-- Over a strict ordered semiring `R`, `0 ≤ u` and `0 < v` yield `0 < upperHookLength u v μ c`.
+-/
+theorem upperHookLength_pos {u v : R} (hu : 0 ≤ u) (hv : 0 < v)
+    (μ : YoungDiagram) (c : ℕ × ℕ) : 0 < upperHookLength u v μ c := by
+  rw [upperHookLength_def]
+  exact add_pos_of_nonneg_of_pos (mul_nonneg hu (Nat.cast_nonneg _))
+    (mul_pos hv (Nat.cast_pos.mpr (Nat.succ_pos _)))
+
+/-- Over a strict ordered semiring `R`, `0 < u` and `0 ≤ v` yield `0 < lowerHookLength u v μ c`.
+-/
+theorem lowerHookLength_pos {u v : R} (hu : 0 < u) (hv : 0 ≤ v)
+    (μ : YoungDiagram) (c : ℕ × ℕ) : 0 < lowerHookLength u v μ c := by
+  rw [lowerHookLength_def]
+  exact add_pos_of_pos_of_nonneg (mul_pos hu (Nat.cast_pos.mpr (Nat.succ_pos _)))
+    (mul_nonneg hv (Nat.cast_nonneg _))
+
+end OrderedSemiringPos
 
 /-! ### Pointwise corner-erasure formulas -/
 

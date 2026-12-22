@@ -56,6 +56,11 @@ and sharpness witnesses:
 * `AddCommGroup.addMonoidHom_int_eq_zero_of_torsion`,
   `AddCommGroup.not_exists_addMonoidHom_zmod_int_injOn`,
   `Finset.not_exists_isAddFreimanIso_zmod_fin_zmod_two`: torsion obstruction witnesses.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,12 +149,12 @@ theorem exists_addEquiv_fin_int_closure {G : Type*} [AddCommGroup G] [IsAddTorsi
     Function.Injective.moduleIsTorsionFree S.subtype Subtype.val_injective fun _ _ ↦ rfl
   obtain ⟨r, b⟩ := Module.basisOfFiniteTypeTorsionFree' (R := ℤ) (M := S)
   let e₀ : AddSubgroup.closure (A : Set G) ≃+ S :=
-    { toFun := fun x ↦ ⟨x.1, by
+    { toFun := fun x ↦ ⟨x.val, by
         rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure]
-        exact x.2⟩
-      invFun := fun x ↦ ⟨x.1, by
+        exact x.property⟩
+      invFun := fun x ↦ ⟨x.val, by
         rw [← Submodule.span_int_eq_addSubgroupClosure]
-        exact x.2⟩
+        exact x.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
@@ -181,7 +186,7 @@ theorem exists_addMonoidHom_int_injOn_of_subset_closure {G : Type*} [AddCommGrou
         φ ⟨x, hSA hx⟩ = φ ⟨y, hSA hy⟩ → x = y := by
   classical
   let T : Finset (AddSubgroup.closure (A : Set G)) :=
-    S.attach.image fun x ↦ ⟨x.1, hSA x.2⟩
+    S.attach.image fun x ↦ ⟨x.val, hSA x.property⟩
   obtain ⟨φ, hφ⟩ := exists_addMonoidHom_int_injOn_closure A T
   refine ⟨φ, fun x hx y hy hxy ↦ ?_⟩
   have hxT : (⟨x, hSA hx⟩ : AddSubgroup.closure (A : Set G)) ∈ T :=
@@ -310,7 +315,7 @@ theorem exists_isAddFreimanIso_zmod {G : Type*} [AddCommGroup G] [IsAddTorsionFr
   have hSH : ∀ {x : G}, x ∈ S → x ∈ H := fun hx ↦ by
     obtain ⟨u, hu, v, hv, rfl⟩ := Finset.mem_sub.mp hx
     exact H.sub_mem (mem_closure_of_mem_nsmul hu) (mem_closure_of_mem_nsmul hv)
-  let T_S : Finset H := S.attach.image fun x ↦ ⟨x.1, hSH x.2⟩
+  let T_S : Finset H := S.attach.image fun x ↦ ⟨x.val, hSH x.property⟩
   have h0T : (0 : H) ∈ T_S :=
     Finset.mem_image.mpr ⟨⟨0, h0S⟩, Finset.mem_attach S _, Subtype.ext rfl⟩
   obtain ⟨f, hf_inj⟩ := AddCommGroup.exists_addMonoidHom_int_injOn_closure A T_S

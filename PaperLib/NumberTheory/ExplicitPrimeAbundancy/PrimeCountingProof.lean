@@ -151,8 +151,8 @@ private theorem expUbNat_sound {a : ℕ} (ha : a ≤ 160000) :
   have hexp :
       Real.exp ((a : ℝ) / 10000) =
         ((((((Real.exp ((a : ℝ) / 640000)) ^ 2) ^ 2) ^ 2) ^ 2) ^ 2) ^ 2 := by
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
-        ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+    rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_natCast_mul,
+        ← exp_natCast_mul, ← exp_natCast_mul, ← exp_natCast_mul]
     congr 1; ring
   rw [hexp]
   exact h6
@@ -510,7 +510,7 @@ private theorem rosserSchoenfeld_ge_750000 {x : ℝ} (hx : 750000 ≤ x) :
 private theorem log_59_ge_four : (4 : ℝ) ≤ Real.log 59 := by
   have he4 : Real.exp 4 ≤ 59 := by
     have he1 : Real.exp 1 ≤ 272 / 100 := by linarith [Real.exp_one_lt_d9]
-    calc Real.exp 4 = (Real.exp 1) ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
+    calc Real.exp 4 = (Real.exp 1) ^ 4 := by rw [← exp_natCast_mul]; norm_num
       _ ≤ (272 / 100 : ℝ) ^ 4 := pow_le_pow_left₀ (Real.exp_pos 1).le he1 4
       _ ≤ 59 := by norm_num
   have hlog := Real.log_le_log (Real.exp_pos 4) he4

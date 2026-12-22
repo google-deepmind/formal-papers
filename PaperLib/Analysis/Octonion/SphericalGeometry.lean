@@ -51,6 +51,11 @@ This module develops the spherical geometry of triples of imaginary real octonio
   `Octonion.SphericalGeometry.gramDet₃_eq_of_unit`,
   `Octonion.SphericalGeometry.octPythagorean_unit`,
   `Octonion.SphericalGeometry.gramDet₃_nonneg`
+
+## References
+
+* Michael Bickford, *$\varrho$: The Self-Referential Fixed Point of the Complex Exponential*,
+  arXiv:2606.01668 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,13 +74,13 @@ section Ring
 variable {R : Type*} [CommRing R]
 
 @[simp] theorem associatorImag_zero_left (b c : imaginary R) : associatorImag 0 b c = 0 :=
-  Subtype.ext (associator_zero_left b.1 c.1)
+  Subtype.ext (associator_zero_left b.val c.val)
 
 @[simp] theorem associatorImag_zero_middle (a c : imaginary R) : associatorImag a 0 c = 0 :=
-  Subtype.ext (associator_zero_middle a.1 c.1)
+  Subtype.ext (associator_zero_middle a.val c.val)
 
 @[simp] theorem associatorImag_zero_right (a b : imaginary R) : associatorImag a b 0 = 0 :=
-  Subtype.ext (associator_zero_right a.1 b.1)
+  Subtype.ext (associator_zero_right a.val b.val)
 
 @[simp] theorem associatorImag_neg_left (a b c : imaginary R) :
     associatorImag (-a) b c = -associatorImag a b c :=
@@ -92,32 +97,32 @@ variable {R : Type*} [CommRing R]
 /-- Left additivity of `associatorImag`. -/
 theorem associatorImag_add_left (a₁ a₂ b c : imaginary R) :
     associatorImag (a₁ + a₂) b c = associatorImag a₁ b c + associatorImag a₂ b c :=
-  Subtype.ext (associator_add_left a₁.1 a₂.1 b.1 c.1)
+  Subtype.ext (associator_add_left a₁.val a₂.val b.val c.val)
 
 /-- Middle additivity of `associatorImag`. -/
 theorem associatorImag_add_middle (a b₁ b₂ c : imaginary R) :
     associatorImag a (b₁ + b₂) c = associatorImag a b₁ c + associatorImag a b₂ c :=
-  Subtype.ext (associator_add_middle a.1 b₁.1 b₂.1 c.1)
+  Subtype.ext (associator_add_middle a.val b₁.val b₂.val c.val)
 
 /-- Right additivity of `associatorImag`. -/
 theorem associatorImag_add_right (a b c₁ c₂ : imaginary R) :
     associatorImag a b (c₁ + c₂) = associatorImag a b c₁ + associatorImag a b c₂ :=
-  Subtype.ext (associator_add_right a.1 b.1 c₁.1 c₂.1)
+  Subtype.ext (associator_add_right a.val b.val c₁.val c₂.val)
 
 /-- Left scalar compatibility of `associatorImag`. -/
 theorem associatorImag_smul_left (r : R) (a b c : imaginary R) :
     associatorImag (r • a) b c = r • associatorImag a b c :=
-  Subtype.ext (associator_smul_left r a.1 b.1 c.1)
+  Subtype.ext (associator_smul_left r a.val b.val c.val)
 
 /-- Middle scalar compatibility of `associatorImag`. -/
 theorem associatorImag_smul_middle (r : R) (a b c : imaginary R) :
     associatorImag a (r • b) c = r • associatorImag a b c :=
-  Subtype.ext (associator_smul_middle r a.1 b.1 c.1)
+  Subtype.ext (associator_smul_middle r a.val b.val c.val)
 
 /-- Right scalar compatibility of `associatorImag`. -/
 theorem associatorImag_smul_right (r : R) (a b c : imaginary R) :
     associatorImag a b (r • c) = r • associatorImag a b c :=
-  Subtype.ext (associator_smul_right r a.1 b.1 c.1)
+  Subtype.ext (associator_smul_right r a.val b.val c.val)
 
 /-- Cyclic symmetry of `associatorImag`: $[b, c, a] = [a, b, c]$. -/
 theorem associatorImag_rotate (a b c : imaginary R) :
@@ -131,8 +136,8 @@ section QuatVanishing
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 private lemma span_quat_eq_adjoin (a b : imaginary R) :
-    Submodule.span R ({1, a.1, b.1, cross a.1 b.1} : Set (CayleyDickson ℍ[R])) =
-      (NonUnitalAlgebra.adjoin R ({1, a.1, b.1} : Set (CayleyDickson ℍ[R]))).toSubmodule := by
+    Submodule.span R ({1, a.val, b.val, cross a.val b.val} : Set (CayleyDickson ℍ[R])) =
+      (NonUnitalAlgebra.adjoin R ({1, a.val, b.val} : Set (CayleyDickson ℍ[R]))).toSubmodule := by
   rw [adjoin_toSubmodule_eq_span]
   refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
   · intro z hz
@@ -141,7 +146,7 @@ private lemma span_quat_eq_adjoin (a b : imaginary R) :
     · exact Submodule.subset_span (by simp)
     · exact Submodule.subset_span (by simp)
     · exact Submodule.subset_span (by simp)
-    · rw [cross_eq_mul_add_smul_one a.2 b.2]
+    · rw [cross_eq_mul_add_smul_one a.property b.property]
       exact add_mem (Submodule.subset_span (by simp))
         (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
   · intro z hz
@@ -150,8 +155,9 @@ private lemma span_quat_eq_adjoin (a b : imaginary R) :
     · exact Submodule.subset_span (by simp)
     · exact Submodule.subset_span (by simp)
     · exact Submodule.subset_span (by simp)
-    · have hmul : a.1 * b.1 = cross a.1 b.1 - imaginaryForm a.1 b.1 • (1 : CayleyDickson ℍ[R]) :=
-        eq_sub_of_add_eq (cross_eq_mul_add_smul_one a.2 b.2).symm
+    · have hmul : a.val * b.val =
+        cross a.val b.val - imaginaryForm a.val b.val • (1 : CayleyDickson ℍ[R]) :=
+        eq_sub_of_add_eq (cross_eq_mul_add_smul_one a.property b.property).symm
       rw [hmul]
       exact sub_mem (Submodule.subset_span (by simp))
         (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
@@ -159,9 +165,9 @@ private lemma span_quat_eq_adjoin (a b : imaginary R) :
 /-- **Quaternion-subalgebra associator vanishing**: any three elements of the quaternionic
 subalgebra $\mathrm{span}_R\{1, a, b, a \times b\}$ associate trivially: $[x, y, z] = 0$. -/
 theorem associator_eq_zero_of_mem_span_quat {a b : imaginary R} {x y z : CayleyDickson ℍ[R]}
-    (hx : x ∈ Submodule.span R ({1, a.1, b.1, cross a.1 b.1} : Set (CayleyDickson ℍ[R])))
-    (hy : y ∈ Submodule.span R ({1, a.1, b.1, cross a.1 b.1} : Set (CayleyDickson ℍ[R])))
-    (hz : z ∈ Submodule.span R ({1, a.1, b.1, cross a.1 b.1} : Set (CayleyDickson ℍ[R]))) :
+    (hx : x ∈ Submodule.span R ({1, a.val, b.val, cross a.val b.val} : Set (CayleyDickson ℍ[R])))
+    (hy : y ∈ Submodule.span R ({1, a.val, b.val, cross a.val b.val} : Set (CayleyDickson ℍ[R])))
+    (hz : z ∈ Submodule.span R ({1, a.val, b.val, cross a.val b.val} : Set (CayleyDickson ℍ[R]))) :
     associator x y z = 0 := by
   rw [span_quat_eq_adjoin, NonUnitalSubalgebra.mem_toSubmodule] at hx hy hz
   exact sub_eq_zero.mpr (mul_assoc_of_mem_adjoin hx hy hz)
@@ -170,7 +176,7 @@ end QuatVanishing
 
 private lemma mem_span_quat_of_mem_quatSubalgebraImag {a b z : imaginary ℝ}
     (hz : z ∈ quatSubalgebraImag a b) :
-    z.1 ∈ Submodule.span ℝ ({1, a.1, b.1, cross a.1 b.1} : Set DivisionOctonionReal) := by
+    z.val ∈ Submodule.span ℝ ({1, a.val, b.val, cross a.val b.val} : Set DivisionOctonionReal) := by
   rw [quatSubalgebraImag_def] at hz
   induction hz using Submodule.span_induction with
   | mem w hw =>
@@ -324,8 +330,9 @@ section OrderGate
 theorem inner_associatorImag_self_right (a b c : imaginary ℝ) :
     ⟪associatorImag a b c, c⟫_ℝ = 0 := by
   rw [inner_eq_imaginaryForm, coe_associatorImag, imaginaryForm_apply, associator_apply, sub_mul,
-    sub_fst, Quaternion.re_sub, re_mul_mul (a.1 * b.1) c.1 c.1, re_mul_mul a.1 b.1 (c.1 * c.1),
-    ← right_alternative b.1 c.1, ← re_mul_mul a.1 (b.1 * c.1) c.1, sub_self, neg_zero]
+    sub_fst, Quaternion.re_sub, re_mul_mul (a.val * b.val) c.val c.val, re_mul_mul a.val b.val
+        (c.val * c.val),
+    ← right_alternative b.val c.val, ← re_mul_mul a.val (b.val * c.val) c.val, sub_self, neg_zero]
 
 /-- Skew-adjointness of `associatorImag a b` with respect to the inner product on `imaginary ℝ`. -/
 theorem inner_associatorImag_skew (a b x y : imaginary ℝ) :
@@ -460,9 +467,9 @@ private lemma orderGateOp_comp_orderGateOp_std :
     refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩ <;>
       norm_num [stdE₁, stdE₂, stdE₃, stdE₄, stdE₅, stdE₆, stdE₇]
   ext1 x
-  let xq : imaginary ℝ := x.1.fst.imI • stdE₁ + x.1.fst.imJ • stdE₂ + x.1.fst.imK • stdE₄
+  let xq : imaginary ℝ := x.val.fst.imI • stdE₁ + x.val.fst.imJ • stdE₂ + x.val.fst.imK • stdE₄
   let xo : imaginary ℝ :=
-    x.1.snd.re • stdE₃ + x.1.snd.imI • stdE₅ + x.1.snd.imJ • stdE₆ + x.1.snd.imK • stdE₇
+    x.val.snd.re • stdE₃ + x.val.snd.imI • stdE₅ + x.val.snd.imJ • stdE₆ + x.val.snd.imK • stdE₇
   have hxq : xq ∈ quatSubalgebraImag stdE₁ stdE₂ :=
     add_mem (add_mem (Submodule.smul_mem _ _ (left_mem_quatSubalgebraImag _ _))
       (Submodule.smul_mem _ _ (right_mem_quatSubalgebraImag _ _)))
@@ -474,7 +481,7 @@ private lemma orderGateOp_comp_orderGateOp_std :
       (Submodule.smul_mem _ _ horth_basis.2.2.2)
   have hx_split : x = xq + xo := by
     ext1
-    have hre : x.1.fst.re = 0 := mem_imaginary_iff_re.mp x.2
+    have hre : x.val.fst.re = 0 := mem_imaginary_iff_re.mp x.property
     ext <;> simp [xq, xo, stdE₁, stdE₂, stdE₃, stdE₄, stdE₅, stdE₆, stdE₇, hre]
   have hproj : (quatSubalgebraImag stdE₁ stdE₂)ᗮ.starProjection x = xo :=
     Submodule.eq_starProjection_of_mem_orthogonal' hxo
@@ -498,7 +505,7 @@ theorem map_associatorImag (f : AlgAut) (a b c : imaginary ℝ) :
     f.restrictImag (associatorImag a b c) =
       associatorImag (f.restrictImag a) (f.restrictImag b) (f.restrictImag c) := by
   ext1
-  exact f.map_associator a.1 b.1 c.1
+  exact f.map_associator a.val b.val c.val
 
 /-- Every automorphism intertwines `orderGateOp`. -/
 theorem restrictImag_orderGateOp (f : AlgAut) (a b x : imaginary ℝ) :
@@ -676,7 +683,7 @@ theorem scalarThreeForm_def (a b c : imaginary ℝ) :
 
 /-- Identification of `scalarThreeForm` with `associativeForm` on `DivisionOctonionReal`. -/
 theorem scalarThreeForm_eq_associativeForm (a b c : imaginary ℝ) :
-    scalarThreeForm a b c = associativeForm a.1 b.1 c.1 := by
+    scalarThreeForm a b c = associativeForm a.val b.val c.val := by
   rw [scalarThreeForm_def, inner_eq_imaginaryForm, coe_imaginaryCross, associativeForm_apply]
 
 /-- Swapping the first two arguments negates `scalarThreeForm`. -/

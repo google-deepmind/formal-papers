@@ -28,6 +28,11 @@ witness `H(0|1)`.
   freeness over `U(N)` and properness of character-induced left ideals.
 - `LieSuperalgebra.oddHeisenberg`, `LieSuperalgebra.oddHeisenberg_theta_sq`:
   nontrivial `H(0|1)` witness with `ι(θ) ≠ 0` and `ι(θ)^2 = (1/2) • ι(c)`.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -92,11 +97,11 @@ private lemma subSplitBasis_mem {N : Submodule K L} (hN : IsGradedSubmodule ℒ 
   · simp only [subSplitBasis, Module.Basis.coe_reindex, toLex_symm_eq, Function.comp_apply,
       ofLex_toLex, Module.Basis.map_apply, Module.Basis.prod_apply, LinearMap.coe_inl, Sum.elim_inl]
     rw [mem_subGrading_iff, Submodule.coe_prodEquivOfIsCompl', ZeroMemClass.coe_zero, add_zero]
-    exact (b₀ i).2
+    exact (b₀ i).property
   · simp only [subSplitBasis, Module.Basis.coe_reindex, toLex_symm_eq, Function.comp_apply,
       ofLex_toLex, Module.Basis.map_apply, Module.Basis.prod_apply, LinearMap.coe_inr, Sum.elim_inr]
     rw [mem_subGrading_iff, Submodule.coe_prodEquivOfIsCompl', ZeroMemClass.coe_zero, zero_add]
-    exact (b₁ j).2
+    exact (b₁ j).property
 
 private noncomputable def envelopingSubMap {N : Submodule K L} (hN : IsGradedSubmodule ℒ N)
     (hbr : ∀ x ∈ N, ∀ y ∈ N, bracket ℒ x y ∈ N) :
@@ -136,7 +141,7 @@ private lemma envelopingSubalgebra_eq_range_map {N : Submodule K L} (hN : IsGrad
       rw [AlgHom.commutes]; exact Subalgebra.algebraMap_mem _ r
     | ι y =>
       change (envelopingSubMap ℒ hN hbr) (envelopingι K (subGrading ℒ N) y) ∈ _
-      rw [envelopingSubMap_ι ℒ hN hbr y]; exact envelopingι_mem_envelopingSubalgebra K ℒ y.2
+      rw [envelopingSubMap_ι ℒ hN hbr y]; exact envelopingι_mem_envelopingSubalgebra K ℒ y.property
     | add _ _ ha hb => rw [map_add]; exact add_mem ha hb
     | mul _ _ ha hb => rw [map_mul]; exact mul_mem ha hb
 
@@ -210,11 +215,11 @@ private lemma envelopingSubMap_injective {N B : Submodule K L}
   let pbwL := pbwUnifiedBasis ℒ pL bL hbL_mem
   let pbwN := pbwUnifiedBasis (subGrading ℒ N) splitParity bN (subSplitBasis_mem ℒ hN _ _)
   let emb : SuperExp (splitParity (ι₀ := ιN₀) (ι₁ := ιN₁)) → SuperExp pL := fun α ↦
-    ⟨α.1.mapDomain Sum.inlₗ, isSuperExponent_iff.mpr fun x hx ↦ by
+    ⟨α.val.mapDomain Sum.inlₗ, isSuperExponent_iff.mpr fun x hx ↦ by
       obtain ⟨i | j, rfl⟩ := toLex.surjective x
       · rw [Finsupp.mapDomain_apply_of_injective (f := Sum.inlₗ)
           (toLex.injective.comp Sum.inl_injective)]
-        exact isSuperExponent_iff.mp α.2 i hx
+        exact isSuperExponent_iff.mp α.property i hx
       · rw [Finsupp.mapDomain_of_notMem_range]; · exact Nat.zero_le 1
         · rintro ⟨a, ha⟩; exact Sum.inl_ne_inr (toLex.injective ha)⟩
   have hemb_inj : Function.Injective emb := fun α₁ α₂ h ↦ Subtype.ext <| Finsupp.ext fun i ↦ by
@@ -222,11 +227,11 @@ private lemma envelopingSubMap_injective {N B : Submodule K L}
       (toLex.injective.comp Sum.inl_injective)] using
       DFunLike.congr_fun (congrArg Subtype.val h) (Sum.inlₗ i)
   have hmon : ∀ α, envelopingSubMap ℒ hN hN_br (pbwN α) = pbwL (emb α) := fun α ↦ by
-    rw [show pbwN α = pbwMonomial K (subGrading ℒ N) bN α.1 from pbwUnifiedBasis_apply _ _ _ _ α,
-      show pbwL (emb α) = pbwMonomial K ℒ bL (emb α).1 from pbwUnifiedBasis_apply _ _ _ _ _,
+    rw [show pbwN α = pbwMonomial K (subGrading ℒ N) bN α.val from pbwUnifiedBasis_apply _ _ _ _ α,
+      show pbwL (emb α) = pbwMonomial K ℒ bL (emb α).val from pbwUnifiedBasis_apply _ _ _ _ _,
       map_pbwMonomial_sub ℒ hN hN_br, pbwMonomial_def, pbwMonomial_def]
     dsimp only [emb]
-    rw [← Finsupp.toMultiset_map, ← Multiset.map_sort Sum.inlₗ α.1.toMultiset
+    rw [← Finsupp.toMultiset_map, ← Multiset.map_sort Sum.inlₗ α.val.toMultiset
       (fun a c : ιN₀ ⊕ₗ ιN₁ ↦ a ≤ c) (fun a c : (ιN₀ ⊕ₗ ιN₁) ⊕ₗ (ιB₀ ⊕ₗ ιB₁) ↦ a ≤ c)
       (fun _ _ _ _ ↦ Sum.Lex.inl_le_inl_iff.symm)]
     simp only [wordProd_def, List.map_map, Function.comp_def, hbL_inl]
@@ -312,24 +317,24 @@ private lemma envelopingSubalgebraMulMap_bijective {N B : Submodule K L}
   let pbwN := pbwN₀.map eN; let pbwB := pbwB₀.map eB
   let expProdEquiv : (SuperExp (splitParity (ι₀ := ιN₀) (ι₁ := ιN₁)) ×
       SuperExp (splitParity (ι₀ := ιB₀) (ι₁ := ιB₁))) ≃ SuperExp pL :=
-    { toFun := fun ⟨α, β⟩ ↦ ⟨sumLexFinsuppEquiv _ _ (α.1, β.1),
+    { toFun := fun ⟨α, β⟩ ↦ ⟨sumLexFinsuppEquiv _ _ (α.val, β.val),
         isSuperExponent_iff.mpr fun x hx ↦ by
           obtain ⟨i | j, rfl⟩ := toLex.surjective x
           · rw [show toLex (Sum.inl i) = Sum.inlₗ i from rfl, sumLexFinsuppEquiv_inl]
-            exact isSuperExponent_iff.mp α.2 i hx
+            exact isSuperExponent_iff.mp α.property i hx
           · rw [show toLex (Sum.inr j) = Sum.inrₗ j from rfl, sumLexFinsuppEquiv_inr]
-            exact isSuperExponent_iff.mp β.2 j hx⟩
+            exact isSuperExponent_iff.mp β.property j hx⟩
       invFun := fun γ ↦
-        (⟨((sumLexFinsuppEquiv _ _).symm γ.1).1, isSuperExponent_iff.mpr fun i hi ↦ by
-            have heq := DFunLike.congr_fun ((sumLexFinsuppEquiv _ _).apply_symm_apply γ.1)
+        (⟨((sumLexFinsuppEquiv _ _).symm γ.val).1, isSuperExponent_iff.mpr fun i hi ↦ by
+            have heq := DFunLike.congr_fun ((sumLexFinsuppEquiv _ _).apply_symm_apply γ.val)
               (Sum.inlₗ i)
             rw [sumLexFinsuppEquiv_inl] at heq
-            exact heq.symm ▸ isSuperExponent_iff.mp γ.2 (Sum.inlₗ i) hi⟩,
-          ⟨((sumLexFinsuppEquiv _ _).symm γ.1).2, isSuperExponent_iff.mpr fun j hj ↦ by
-            have heq := DFunLike.congr_fun ((sumLexFinsuppEquiv _ _).apply_symm_apply γ.1)
+            exact heq.symm ▸ isSuperExponent_iff.mp γ.property (Sum.inlₗ i) hi⟩,
+          ⟨((sumLexFinsuppEquiv _ _).symm γ.val).2, isSuperExponent_iff.mpr fun j hj ↦ by
+            have heq := DFunLike.congr_fun ((sumLexFinsuppEquiv _ _).apply_symm_apply γ.val)
               (Sum.inrₗ j)
             rw [sumLexFinsuppEquiv_inr] at heq
-            exact heq.symm ▸ isSuperExponent_iff.mp γ.2 (Sum.inrₗ j) hj⟩)
+            exact heq.symm ▸ isSuperExponent_iff.mp γ.property (Sum.inrₗ j) hj⟩)
       left_inv := fun ⟨_, _⟩ ↦ by ext <;> simp
       right_inv := fun _ ↦ Subtype.ext (by dsimp only; rw [Prod.mk.eta, Equiv.apply_symm_apply]) }
   let eTensor := (pbwN.tensorProduct pbwB).equiv pbwL expProdEquiv
@@ -340,10 +345,10 @@ private lemma envelopingSubalgebraMulMap_bijective {N B : Submodule K L}
       rw [hl, Module.Basis.tensorProduct_apply, envelopingSubalgebraMulMap_tmul,
         show (pbwN α : EnvelopingSuperalgebra K ℒ) = envelopingSubMap ℒ hN hN_br (pbwN₀ α) from rfl,
         show (pbwB β : EnvelopingSuperalgebra K ℒ) = envelopingSubMap ℒ hB hB_br (pbwB₀ β) from rfl,
-        show pbwL (expProdEquiv (α, β)) = pbwMonomial K ℒ bL (sumLexFinsuppEquiv _ _ (α.1, β.1))
+        show pbwL (expProdEquiv (α, β)) = pbwMonomial K ℒ bL (sumLexFinsuppEquiv _ _ (α.val, β.val))
           from pbwUnifiedBasis_apply _ _ _ _ _,
-        show pbwN₀ α = pbwMonomial K (subGrading ℒ N) bN α.1 from pbwUnifiedBasis_apply _ _ _ _ _,
-        show pbwB₀ β = pbwMonomial K (subGrading ℒ B) bB β.1 from pbwUnifiedBasis_apply _ _ _ _ _,
+        show pbwN₀ α = pbwMonomial K (subGrading ℒ N) bN α.val from pbwUnifiedBasis_apply _ _ _ _ _,
+        show pbwB₀ β = pbwMonomial K (subGrading ℒ B) bB β.val from pbwUnifiedBasis_apply _ _ _ _ _,
         map_pbwMonomial_sub ℒ hN hN_br, map_pbwMonomial_sub ℒ hB hB_br, pbwMonomial_sumLex ℒ bL]
       simp only [hbL_inl, hbL_inr]; rfl
   exact heq ▸ eTensor.bijective
@@ -378,14 +383,14 @@ theorem envelopingSubalgebra_mul_eq_top {N B : Submodule K L}
   let e := relativePBWMulEquiv ℒ hN hN_br hB hB_br hNB
   rw [← e.apply_symm_apply u]
   induction e.symm u using TensorProduct.inductionOn with
-  | tmul a b => exact Submodule.mul_mem_mul a.2 b.2
+  | tmul a b => exact Submodule.mul_mem_mul a.property b.property
   | add _ _ ha hb => rw [map_add]; exact add_mem ha hb
 
 private noncomputable def characterAlgHom {N B : Submodule K L}
     (hN : IsGradedSubmodule ℒ N) (hB : IsGradedSubmodule ℒ B)
     (hB_br : ∀ x ∈ B, ∀ y ∈ B, bracket ℒ x y ∈ B) (hNB : IsCompl N B) (χ : ↥B →ₗ[K] K)
     (hχ1 : ∀ x : ↥B, (x : L) ∈ ℒ 1 → χ x = 0)
-    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.2 y y.2⟩ = 0) :
+    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.property y y.property⟩ = 0) :
     ↥(envelopingSubalgebra K ℒ B) →ₐ[K] K :=
   let _ := decompositionSubGrading ℒ hB; let _ := LieSuperalgebra.subalgebra ℒ hB hB_br
   let χAlg : EnvelopingSuperalgebra K (subGrading ℒ B) →ₐ[K] K :=
@@ -395,7 +400,7 @@ private noncomputable def characterAlgHom {N B : Submodule K L}
         · exact mem_purelyEvenGrading_zero K K _
         · exact (mem_purelyEvenGrading_one_iff K K).mpr (hχ1 x hx))
       fun {i j x y} hx _ ↦ by
-        change supercommutator i j (χ x) (χ y) = χ ⟨bracket ℒ x y, hB_br _ x.2 _ y.2⟩
+        change supercommutator i j (χ x) (χ y) = χ ⟨bracket ℒ x y, hB_br _ x.property _ y.property⟩
         rw [hχ_br]
         rcases eq_zero_or_eq_one i with rfl | rfl
         · rw [supercommutator_def, koszulSign_zero_left, one_smul, mul_comm, sub_self]
@@ -410,16 +415,17 @@ private lemma characterAlgHom_ι {N B : Submodule K L}
     (hN : IsGradedSubmodule ℒ N) (hB : IsGradedSubmodule ℒ B)
     (hB_br : ∀ x ∈ B, ∀ y ∈ B, bracket ℒ x y ∈ B) (hNB : IsCompl N B) (χ : ↥B →ₗ[K] K)
     (hχ1 : ∀ x : ↥B, (x : L) ∈ ℒ 1 → χ x = 0)
-    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.2 y y.2⟩ = 0) (x : ↥B) :
+    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.property y y.property⟩ =
+        0) (x : ↥B) :
     characterAlgHom ℒ hN hB hB_br hNB χ hχ1 hχ_br
-      ⟨envelopingι K ℒ (x : L), envelopingι_mem_envelopingSubalgebra K ℒ x.2⟩ = χ x := by
+      ⟨envelopingι K ℒ (x : L), envelopingι_mem_envelopingSubalgebra K ℒ x.property⟩ = χ x := by
   let _ := decompositionSubGrading ℒ hB; let _ := LieSuperalgebra.subalgebra ℒ hB hB_br
   set eB : EnvelopingSuperalgebra K (subGrading ℒ B) ≃ₐ[K] ↥(envelopingSubalgebra K ℒ B) :=
     (AlgEquiv.ofInjective (envelopingSubMap ℒ hB hB_br)
       (envelopingSubMap_injective ℒ hB hB_br hN hNB.symm)).trans
       (Subalgebra.equivOfEq _ _ (envelopingSubalgebra_eq_range_map ℒ hB hB_br).symm)
   have heB : eB (envelopingι K (subGrading ℒ B) x) =
-      ⟨envelopingι K ℒ (x : L), envelopingι_mem_envelopingSubalgebra K ℒ x.2⟩ :=
+      ⟨envelopingι K ℒ (x : L), envelopingι_mem_envelopingSubalgebra K ℒ x.property⟩ :=
     Subtype.ext (envelopingSubMap_ι ℒ hB hB_br x)
   rw [← heB]
   change (envelopingLift K (subGrading ℒ B) (purelyEvenGrading K K) χ _ _).toAlgHom
@@ -435,7 +441,7 @@ noncomputable def inducedCharacterLinearEquiv {N B : Submodule K L}
     (hN : IsGradedSubmodule ℒ N) (hN_br : ∀ x ∈ N, ∀ y ∈ N, bracket ℒ x y ∈ N)
     (hB : IsGradedSubmodule ℒ B) (hB_br : ∀ x ∈ B, ∀ y ∈ B, bracket ℒ x y ∈ B)
     (hNB : IsCompl N B) (χ : ↥B →ₗ[K] K) (hχ1 : ∀ x : ↥B, (x : L) ∈ ℒ 1 → χ x = 0)
-    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.2 y y.2⟩ = 0) :
+    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.property y y.property⟩ = 0) :
     ↥(envelopingSubalgebra K ℒ N) ≃ₗ[K]
       (EnvelopingSuperalgebra K ℒ ⧸ (inducedCharacterLeftIdeal K ℒ B χ).restrictScalars K) := by
   let χSub := characterAlgHom ℒ hN hB hB_br hNB χ hχ1 hχ_br
@@ -469,12 +475,13 @@ noncomputable def inducedCharacterLinearEquiv {N B : Submodule K L}
       obtain ⟨x, rfl⟩ := hy; intro v
       let bx : ↥(envelopingSubalgebra K ℒ B) :=
         ⟨envelopingι K ℒ (x : L) - Algebra.algebraMap K _ (χ x),
-          sub_mem (envelopingι_mem_envelopingSubalgebra K ℒ x.2)
+          sub_mem (envelopingι_mem_envelopingSubalgebra K ℒ x.property)
             (Subalgebra.algebraMap_mem _ (χ x))⟩
       change ret (v * (bx : EnvelopingSuperalgebra K ℒ)) = 0
       rw [hret_right]
       have hbx0 : χSub bx = 0 := by
-        rw [show bx = ⟨envelopingι K ℒ (x : L), envelopingι_mem_envelopingSubalgebra K ℒ x.2⟩ -
+        rw [show bx = ⟨envelopingι K ℒ
+            (x : L), envelopingι_mem_envelopingSubalgebra K ℒ x.property⟩ -
             algebraMap K _ (χ x) from rfl, map_sub, characterAlgHom_ι, AlgHom.commutes]; simp
       rw [hbx0, zero_smul]
     | zero => intro _; simp
@@ -558,7 +565,7 @@ noncomputable def inducedCharacterLinearEquiv {N B : Submodule K L}
     (hN : IsGradedSubmodule ℒ N) (hN_br : ∀ x ∈ N, ∀ y ∈ N, bracket ℒ x y ∈ N)
     (hB : IsGradedSubmodule ℒ B) (hB_br : ∀ x ∈ B, ∀ y ∈ B, bracket ℒ x y ∈ B)
     (hNB : IsCompl N B) (χ : ↥B →ₗ[K] K) (hχ1 : ∀ x : ↥B, (x : L) ∈ ℒ 1 → χ x = 0)
-    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.2 y y.2⟩ = 0)
+    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.property y y.property⟩ = 0)
     (a : ↥(envelopingSubalgebra K ℒ N)) :
     inducedCharacterLinearEquiv ℒ hN hN_br hB hB_br hNB χ hχ1 hχ_br a =
       ((inducedCharacterLeftIdeal K ℒ B χ).restrictScalars K).mkQ
@@ -571,7 +578,7 @@ theorem inducedCharacterLeftIdeal_ne_top {N B : Submodule K L}
     (hN : IsGradedSubmodule ℒ N) (hN_br : ∀ x ∈ N, ∀ y ∈ N, bracket ℒ x y ∈ N)
     (hB : IsGradedSubmodule ℒ B) (hB_br : ∀ x ∈ B, ∀ y ∈ B, bracket ℒ x y ∈ B)
     (hNB : IsCompl N B) (χ : ↥B →ₗ[K] K) (hχ1 : ∀ x : ↥B, (x : L) ∈ ℒ 1 → χ x = 0)
-    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.2 y y.2⟩ = 0) :
+    (hχ_br : ∀ x y : ↥B, χ ⟨bracket ℒ (x : L) (y : L), hB_br x x.property y y.property⟩ = 0) :
     inducedCharacterLeftIdeal K ℒ B χ ≠ ⊤ := fun htop ↦ by
   let e := inducedCharacterLinearEquiv ℒ hN hN_br hB hB_br hNB χ hχ1 hχ_br
   have h1 : e 1 = 0 := by

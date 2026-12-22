@@ -3,7 +3,8 @@ module
 public import TauCeti.NumberTheory.Padics.Division
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Canonical Base-$p$ Digit Periodicity, Rationality Criteria, and $p$-adic Fermat Quotients
@@ -38,6 +39,11 @@ quotients on $\mathbb{Z}_p^\times$.
   `PadicInt.isOpen_wieferichSubgroup`, `PadicInt.one_add_p_notMem_wieferichSubgroup`: $p$-adic
   Fermat quotients, $1$-cocycle law, Eisenstein reduction modulo $p$, Teichm\"uller kernel, and
   open Wieferich subgroup $W_p \le \mathbb{Z}_p^\times$.
+
+## References
+
+* U. A. Rozikov, I. A. Sattarov, A. M. Tukhtabaev, *Periodic points of a $p$-adic operator and
+  their $p$-adic Gibbs measures*, arXiv:2207.04379 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -538,20 +544,20 @@ theorem coe_mem_range_ratCast_iff_hasEventuallyPeriodicDigits (x : ℤ_[p]) :
       rw [show N₁ + (N - N₁ + d) = N + d by omega] at this
       omega
     let f : Fin (r.den + 2) → Fin (r.den + 1) := fun i ↦
-      ⟨(-cSeq (N + i.1)).toNat, by have := hN_in (N + i.1) (Nat.le_add_right N i.1); omega⟩
+      ⟨(-cSeq (N + i.val)).toNat, by have := hN_in (N + i.val) (Nat.le_add_right N i.val); omega⟩
     obtain ⟨i, j, hij_ne, hfij⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simp)
     wlog hij : i < j generalizing i j
     · exact this j i hij_ne.symm hfij.symm (lt_of_le_of_ne (le_of_not_gt hij) hij_ne.symm)
-    have hci := hN_in (N + i.1) (Nat.le_add_right N i.1)
-    have hcj := hN_in (N + j.1) (Nat.le_add_right N j.1)
-    have hceq : cSeq (N + i.1) = cSeq (N + j.1) := by
+    have hci := hN_in (N + i.val) (Nat.le_add_right N i.val)
+    have hcj := hN_in (N + j.val) (Nat.le_add_right N j.val)
+    have hceq : cSeq (N + i.val) = cSeq (N + j.val) := by
       have hval := congrArg Fin.val hfij; dsimp [f] at hval; omega
-    have hshift_eq : (digitShift (p := p))^[N + j.1] x = (digitShift (p := p))^[N + i.1] x :=
+    have hshift_eq : (digitShift (p := p))^[N + j.val] x = (digitShift (p := p))^[N + i.val] x :=
       mul_left_cancel₀ (Nat.cast_ne_zero.mpr hb_pos.ne' : (r.den : ℤ_[p]) ≠ 0)
-        (by rw [(hcSeq (N + j.1)).1, (hcSeq (N + i.1)).1, hceq])
+        (by rw [(hcSeq (N + j.val)).1, (hcSeq (N + i.val)).1, hceq])
     rw [hasEventuallyPeriodicDigits_iff_iterate_digitShift]
-    refine ⟨N + i.1, j.1 - i.1, by omega, ?_⟩
-    rwa [show N + i.1 + (j.1 - i.1) = N + j.1 by omega]
+    refine ⟨N + i.val, j.val - i.val, by omega, ?_⟩
+    rwa [show N + i.val + (j.val - i.val) = N + j.val by omega]
   · have hy_per : ((digitShift (p := p))^[N] x).HasPurelyPeriodicDigits := by
       rw [hasPurelyPeriodicDigits_iff_iterate_digitShift]
       exact ⟨T, hT, by

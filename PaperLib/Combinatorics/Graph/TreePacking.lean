@@ -52,6 +52,12 @@ This module establishes two foundational theorems for multigraphs `G : Graph α 
   `Graph.Orientation.exists_abs_det_reducedIncidenceMatrix_eq_one`,
   `Graph.Orientation.exists_det_reducedIncidenceMatrix_eq_zero_of_not_isTree`: non-vacuity and
   hypothesis-sharpness witnesses.
+
+## References
+
+* Morteza Hasanvand, *The existence of $m$-tree-connected $(g,f+f'-m)$-factors using
+  $(g,f)$-factors and $m$-tree-connected $(m,f')$-factors*, arXiv:2205.06717 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,12 +128,12 @@ theorem IsVertexPartition.nonempty_iff (hP : G.IsVertexPartition P) :
 
 private theorem IsVertexPartition.exists_injective_to_vertexSet (hP : G.IsVertexPartition P) :
     ∃ f : P → V(G), Injective f := by
-  refine ⟨fun S ↦ ⟨(hP.nonempty_of_mem S.2).some,
-    hP.subset_vertexSet S.2 (hP.nonempty_of_mem S.2).some_mem⟩, fun S T hST ↦ ?_⟩
-  have hval : (hP.nonempty_of_mem S.2).some = (hP.nonempty_of_mem T.2).some :=
+  refine ⟨fun S ↦ ⟨(hP.nonempty_of_mem S.property).some,
+    hP.subset_vertexSet S.property (hP.nonempty_of_mem S.property).some_mem⟩, fun S T hST ↦ ?_⟩
+  have hval : (hP.nonempty_of_mem S.property).some = (hP.nonempty_of_mem T.property).some :=
     congrArg Subtype.val hST
-  exact Subtype.ext (hP.eq_of_mem S.2 T.2 (hP.nonempty_of_mem S.2).some_mem
-    (hval ▸ (hP.nonempty_of_mem T.2).some_mem))
+  exact Subtype.ext (hP.eq_of_mem S.property T.property (hP.nonempty_of_mem S.property).some_mem
+    (hval ▸ (hP.nonempty_of_mem T.property).some_mem))
 
 /-- Every vertex partition of a multigraph with finitely many vertices is finite. -/
 theorem IsVertexPartition.finite [Finite V(G)] (hP : G.IsVertexPartition P) : P.Finite := by
@@ -192,22 +198,22 @@ theorem isVertexPartition_coe_finset {P : Finset (Finset α)}
 
 /-- The vertex partition of `G` into the vertex sets of its connected components. -/
 def componentPartition (G : Graph α β) : Set (Set α) :=
-  range fun C : G.ConnectedComponent ↦ V(C.1)
+  range fun C : G.ConnectedComponent ↦ V(C.val)
 
 /-- Unfolding characterization of `Graph.componentPartition`. -/
 theorem componentPartition_def (G : Graph α β) :
-    G.componentPartition = range fun C : G.ConnectedComponent ↦ V(C.1) := by
+    G.componentPartition = range fun C : G.ConnectedComponent ↦ V(C.val) := by
   rw [componentPartition]
 
 /-- Membership in `G.componentPartition`. -/
 @[simp, grind =]
 theorem mem_componentPartition_iff {S : Set α} :
-    S ∈ G.componentPartition ↔ ∃ C : G.ConnectedComponent, V(C.1) = S := Iff.rfl
+    S ∈ G.componentPartition ↔ ∃ C : G.ConnectedComponent, V(C.val) = S := Iff.rfl
 
 private theorem vertexSet_connectedComponent_injective (G : Graph α β) :
-    Injective fun C : G.ConnectedComponent ↦ V(C.1) := fun C D hCD ↦ by
+    Injective fun C : G.ConnectedComponent ↦ V(C.val) := fun C D hCD ↦ by
   obtain ⟨x, hx⟩ := C.property.nonempty
-  have hEq : V(C.1) = V(D.1) := hCD
+  have hEq : V(C.val) = V(D.val) := hCD
   exact ConnectedComponent.eq_of_mem_of_mem hx (hEq ▸ hx)
 
 /-- The connected components of any multigraph `G` form a vertex partition of `G`. -/
@@ -216,7 +222,7 @@ theorem isVertexPartition_componentPartition (G : Graph α β) :
   refine ⟨?_, ?_, ?_⟩
   · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ hCD
     exact disjoint_left.mpr fun x hxC hxD ↦
-      hCD (congrArg (fun K : G.ConnectedComponent ↦ V(K.1))
+      hCD (congrArg (fun K : G.ConnectedComponent ↦ V(K.val))
         (ConnectedComponent.eq_of_mem_of_mem hxC hxD))
   · rintro _ ⟨C, rfl⟩; exact C.property.nonempty
   · ext x
@@ -230,7 +236,7 @@ theorem ncard_componentPartition (G : Graph α β) :
     G.componentPartition.ncard = G.componentCount := by
   rw [componentPartition_def, ncard_def, componentCount_def]
   exact Nat.card_congr
-    (Equiv.ofInjective (fun C : G.ConnectedComponent ↦ V(C.1))
+    (Equiv.ofInjective (fun C : G.ConnectedComponent ↦ V(C.val))
       (vertexSet_connectedComponent_injective G)).symm
 
 /-- The set of actual edges of `G` whose endpoints do not lie in any common part of `P`. -/
@@ -281,7 +287,7 @@ theorem crossPartitionEdgeSet_componentPartition_eq_empty (G : Graph α β) :
     G.crossPartitionEdgeSet G.componentPartition = ∅ := by
   refine eq_empty_iff_forall_notMem.mpr fun e he ↦ ?_
   obtain ⟨_, x, y, hxy, hcross⟩ := mem_crossPartitionEdgeSet_iff.mp he
-  refine hcross V((G.connectedComponentOf x hxy.left_mem).1)
+  refine hcross V((G.connectedComponentOf x hxy.left_mem).val)
     ⟨G.connectedComponentOf x hxy.left_mem, rfl⟩
     ⟨mem_vertexSet_connectedComponentOf_self hxy.left_mem, ?_⟩
   exact (mem_vertexSet_connectedComponentOf_iff hxy.left_mem).mpr hxy.reachable
@@ -294,7 +300,7 @@ theorem crossPartitionEdgeSet_restrict_componentPartition_subset (G : Graph α �
   obtain ⟨heE, x, y, hxy, hcross⟩ := mem_crossPartitionEdgeSet_iff.mp he
   refine ⟨heE, fun heX ↦ ?_⟩
   have hxyX : (G.restrict X).IsLink e x y := ⟨heX, hxy⟩
-  refine hcross V(((G.restrict X).connectedComponentOf x hxyX.left_mem).1)
+  refine hcross V(((G.restrict X).connectedComponentOf x hxyX.left_mem).val)
     ⟨(G.restrict X).connectedComponentOf x hxyX.left_mem, rfl⟩
     ⟨mem_vertexSet_connectedComponentOf_self hxyX.left_mem, ?_⟩
   exact (mem_vertexSet_connectedComponentOf_iff hxyX.left_mem).mpr hxyX.reachable
@@ -319,7 +325,7 @@ theorem IsVertexPartition.ncard_le_componentCount_restrict_sdiff_crossPartitionE
       obtain ⟨T, hTP, haT, hbT⟩ := hnot_cross
       have hTS : T = S := hP.eq_of_mem hTP hSP haT hxS
       exact ih (hTS ▸ hbT)
-  have hC_sub : ∀ C : (G.restrict X).ConnectedComponent, ∃ S ∈ P, V(C.1) ⊆ S := fun C ↦ by
+  have hC_sub : ∀ C : (G.restrict X).ConnectedComponent, ∃ S ∈ P, V(C.val) ⊆ S := fun C ↦ by
     obtain ⟨x, hxC⟩ := C.property.nonempty
     have hxV : x ∈ V(G) := by
       simpa [vertexSet_restrict] using C.property.le.vertexSet_mono hxC
@@ -441,13 +447,13 @@ theorem exists_pairwiseDisjoint_isSpanningTree_iff_fin [Finite V(G)] [Finite E(G
   · have _ : Finite P := hP.finite.to_subtype
     let e : Fin P.ncard ≃ P :=
       (Finite.equivFinOfCardEq (Nat.card_coe_set_eq P)).symm
-    let Q : Fin P.ncard → Set α := fun i ↦ (e i).1
+    let Q : Fin P.ncard → Set α := fun i ↦ (e i).val
     have hQrange : range Q = P := by
       ext S
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hS ↦ ⟨e.symm ⟨S, hS⟩, by simp [Q]⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hS ↦ ⟨e.symm ⟨S, hS⟩, by simp [Q]⟩⟩
     have hQdisj : Pairwise (Disjoint on Q) := fun i j hij ↦
-      hP.pairwiseDisjoint (e i).2 (e j).2 fun h ↦ hij (e.injective (Subtype.ext h))
-    have hQne : ∀ i, (Q i).Nonempty := fun i ↦ hP.nonempty_of_mem (e i).2
+      hP.pairwiseDisjoint (e i).property (e j).property fun h ↦ hij (e.injective (Subtype.ext h))
+    have hQne : ∀ i, (Q i).Nonempty := fun i ↦ hP.nonempty_of_mem (e i).property
     have hQcov : (⋃ i, Q i) = V(G) := by rw [← sUnion_range, hQrange, hP.sUnion_eq]
     simpa [hQrange] using h P.ncard Q hQdisj hQne hQcov
 
@@ -570,9 +576,9 @@ theorem incidenceMatrix_apply_of_tail_eq_head [Ring R] (o : G.Orientation) {e : 
 
 /-- Every loop column of `o.incidenceMatrix R` vanishes identically. -/
 theorem incidenceMatrix_apply_of_isLoopAt [Ring R] (o : G.Orientation) {e : E(G)} {x : α}
-    (hl : G.IsLoopAt e.1 x) (w : V(G)) : o.incidenceMatrix R w e = 0 := by
-  have hl' : G.IsLink e.1 x x := isLink_self_iff.mpr hl
-  have hx : x = (o.tail e).1 := by
+    (hl : G.IsLoopAt e.val x) (w : V(G)) : o.incidenceMatrix R w e = 0 := by
+  have hl' : G.IsLink e.val x x := isLink_self_iff.mpr hl
+  have hx : x = (o.tail e).val := by
     rcases hl'.eq_and_eq_or_eq_and_eq (o.isLink e) with ⟨h, _⟩ | ⟨_, h⟩ <;> exact h
   exact o.incidenceMatrix_apply_of_tail_eq_head
     ((o.tail_eq_head_iff_isLoopAt e).mpr (hx ▸ hl)) w
@@ -596,14 +602,14 @@ theorem incidenceMatrix_apply_head_of_ne [Ring R] (o : G.Orientation) {e : E(G)}
 theorem incidenceMatrix_apply_tail [Ring R] [G.Loopless] (o : G.Orientation) (e : E(G)) :
     o.incidenceMatrix R (o.tail e) e = 1 :=
   o.incidenceMatrix_apply_tail_of_ne fun h ↦
-    G.not_isLoopAt e.1 (o.tail e).1 ((o.tail_eq_head_iff_isLoopAt e).mp h)
+    G.not_isLoopAt e.val (o.tail e).val ((o.tail_eq_head_iff_isLoopAt e).mp h)
 
 /-- On a loopless multigraph, entry `(o.head e, e)` of `o.incidenceMatrix R` equals `-1`. -/
 @[simp, grind =]
 theorem incidenceMatrix_apply_head [Ring R] [G.Loopless] (o : G.Orientation) (e : E(G)) :
     o.incidenceMatrix R (o.head e) e = -1 :=
   o.incidenceMatrix_apply_head_of_ne fun h ↦
-    G.not_isLoopAt e.1 (o.tail e).1 ((o.tail_eq_head_iff_isLoopAt e).mp h)
+    G.not_isLoopAt e.val (o.tail e).val ((o.tail_eq_head_iff_isLoopAt e).mp h)
 
 /-- If `w` is neither the tail nor the head of `e`, entry `(w, e)` of `o.incidenceMatrix R`
 is `0`. -/
@@ -615,7 +621,7 @@ theorem incidenceMatrix_apply_of_ne [Ring R] (o : G.Orientation) {w : V(G)} {e :
 /-- If `e` is not incident with `w`, entry `(w, e)` of `o.incidenceMatrix R` is `0`. -/
 @[simp, grind =]
 theorem incidenceMatrix_apply_of_not_inc [Ring R] (o : G.Orientation) {w : V(G)} {e : E(G)}
-    (h : ¬ G.Inc e.1 w.1) : o.incidenceMatrix R w e = 0 :=
+    (h : ¬ G.Inc e.val w.val) : o.incidenceMatrix R w e = 0 :=
   o.incidenceMatrix_apply_of_ne (fun ht ↦ h (ht ▸ o.tail_inc e)) (fun hh ↦ h (hh ▸ o.head_inc e))
 
 /-- Reversing an orientation negates its incidence matrix. -/
@@ -686,7 +692,7 @@ theorem reducedIncidenceMatrix_def (o : G.Orientation) (root : V(G)) (R : Type*)
 @[simp, grind =]
 theorem reducedIncidenceMatrix_apply [Ring R] (o : G.Orientation) (root : V(G))
     (v : {v : V(G) // v ≠ root}) (e : E(G)) :
-    o.reducedIncidenceMatrix root R v e = o.incidenceMatrix R v.1 e := by
+    o.reducedIncidenceMatrix root R v e = o.incidenceMatrix R v.val e := by
   rw [reducedIncidenceMatrix_def]; rfl
 
 /-- Reversing an orientation negates its reduced incidence matrix. -/
@@ -708,7 +714,8 @@ theorem reducedIncidenceMatrix_restrict_apply [Ring R] (o : G.Orientation) (h : 
     (root : V(H)) (v : {v : V(H) // v ≠ root}) (e : E(H)) :
     (o.restrict h).reducedIncidenceMatrix root R v e =
       o.reducedIncidenceMatrix (inclusion h.vertexSet_mono root) R
-        ⟨inclusion h.vertexSet_mono v.1, fun hv ↦ v.2 (inclusion_injective h.vertexSet_mono hv)⟩
+        ⟨inclusion h.vertexSet_mono v.val, fun hv ↦ v.property
+            (inclusion_injective h.vertexSet_mono hv)⟩
         (inclusion h.edgeSet_mono e) := by
   simp [reducedIncidenceMatrix_apply]
 
@@ -742,7 +749,7 @@ private theorem det_eq_mul_det_submatrix_ne {ι : Type*} [Fintype ι] [Decidable
   let φ : Fin (k + 1) ≃ ι :=
     (finSuccEquiv' (0 : Fin (k + 1))).trans ((Equiv.optionCongr ψ).trans (Equiv.optionSubtypeNe u))
   have hφ0 : φ 0 = u := by simp [φ]
-  have hφsucc : ∀ i : Fin k, φ i.succ = (ψ i).1 := fun i ↦ by
+  have hφsucc : ∀ i : Fin k, φ i.succ = (ψ i).val := fun i ↦ by
     dsimp [φ]
     rw [← Fin.succAbove_zero, finSuccEquiv'_succAbove]
     rfl
@@ -799,8 +806,8 @@ private theorem det_reducedIncidenceMatrix_int_aux :
     have hVncard : 2 ≤ V(T).ncard := by
       rw [ncard_eq_toFinset_card', Set.toFinset_card]; omega
     obtain ⟨u₁, u₂, hu₁₂, hleaf₁, hleaf₂⟩ := hT.exists_ne_isLeaf hVncard
-    have hex_leaf : ∃ u, T.IsLeaf u ∧ u ≠ root.1 := by
-      by_cases h1 : u₁ = root.1
+    have hex_leaf : ∃ u, T.IsLeaf u ∧ u ≠ root.val := by
+      by_cases h1 : u₁ = root.val
       · exact ⟨u₂, hleaf₂, fun h2 ↦ hu₁₂ (h1.trans h2.symm)⟩
       · exact ⟨u₁, hleaf₁, h1⟩
     obtain ⟨u, hu_leaf, hu_ne⟩ := hex_leaf
@@ -822,22 +829,22 @@ private theorem det_reducedIncidenceMatrix_int_aux :
       simpa [hM_perm] using Matrix.det_permute' σ ((o.reducedIncidenceMatrix root ℤ).submatrix id e)
     have hrow_zero : ∀ j : {v : V(T) // v ≠ root}, j ≠ u' → M u' j = 0 := fun j hj ↦ by
       have hne_e : e₁ j ≠ e₀' := he₁_u' ▸ e₁.injective.ne hj
-      have hnot_inc : ¬ T.Inc (e₁ j).1 u := fun h ↦ hne_e (Subtype.ext (he₀_uniq _ h))
+      have hnot_inc : ¬ T.Inc (e₁ j).val u := fun h ↦ hne_e (Subtype.ext (he₀_uniq _ h))
       exact o.incidenceMatrix_apply_of_not_inc hnot_inc
     have hdiag : M u' u' = 1 ∨ M u' u' = -1 := by
-      change o.incidenceMatrix ℤ u'.1 (e₁ u') = 1 ∨ o.incidenceMatrix ℤ u'.1 (e₁ u') = -1
+      change o.incidenceMatrix ℤ u'.val (e₁ u') = 1 ∨ o.incidenceMatrix ℤ u'.val (e₁ u') = -1
       rw [he₁_u']
       rcases he₀_inc.eq_or_eq_of_isLink (o.isLink e₀') with ht | hh
       · left
-        have hEq : u'.1 = o.tail e₀' := Subtype.ext ht
+        have hEq : u'.val = o.tail e₀' := Subtype.ext ht
         rw [hEq, o.incidenceMatrix_apply_tail]
       · right
-        have hEq : u'.1 = o.head e₀' := Subtype.ext hh
+        have hEq : u'.val = o.head e₀' := Subtype.ext hh
         rw [hEq, o.incidenceMatrix_apply_head]
     have hdet_exp := det_eq_mul_det_submatrix_ne M u' hrow_zero
     let T' : Graph α β := T.deleteVerts {u}
     have hT' : T'.IsTree :=
-      hT.isTree_deleteVerts_singleton_of_isLeaf hu_leaf ⟨root.1, root.2, hu_ne.symm⟩
+      hT.isTree_deleteVerts_singleton_of_isLeaf hu_leaf ⟨root.val, root.property, hu_ne.symm⟩
     have hT'V : V(T') = V(T) \ {u} := vertexSet_deleteVerts T {u}
     have hT'E : E(T') = E(T) \ {e₀} := edgeSet_deleteVerts_singleton_of_isLeaf huniq_iff
     have _ : Fintype V(T') :=
@@ -847,27 +854,30 @@ private theorem det_reducedIncidenceMatrix_int_aux :
       rw [← hT'V, ncard_eq_toFinset_card', Set.toFinset_card,
         ncard_eq_toFinset_card', Set.toFinset_card] at hnc
       omega
-    let root' : V(T') := ⟨root.1, hT'V.symm ▸ ⟨root.2, hu_ne.symm⟩⟩
+    let root' : V(T') := ⟨root.val, hT'V.symm ▸ ⟨root.property, hu_ne.symm⟩⟩
     let o' : T'.Orientation := o.restrict deleteVerts_le
     let α_v : {x : {v : V(T) // v ≠ root} // x ≠ u'} ≃ {v : V(T') // v ≠ root'} :=
       { toFun := fun x ↦
-          ⟨⟨x.1.1.1, (Set.ext_iff.mp hT'V x.1.1.1).mpr ⟨x.1.1.2, fun hxu ↦
-              x.2 (Subtype.ext (Subtype.ext (mem_singleton_iff.mp hxu)))⟩⟩,
-           fun h ↦ x.1.2 (Subtype.ext (congrArg (Subtype.val : V(T') → α) h))⟩
+          ⟨⟨x.val.val.val, (Set.ext_iff.mp hT'V x.val.val.val).mpr ⟨x.val.val.property, fun hxu ↦
+              x.property (Subtype.ext (Subtype.ext (mem_singleton_iff.mp hxu)))⟩⟩,
+           fun h ↦ x.val.property (Subtype.ext (congrArg (Subtype.val : V(T') → α) h))⟩
         invFun := fun y ↦
-          ⟨⟨⟨y.1.1, ((Set.ext_iff.mp hT'V y.1.1).mp y.1.2).1⟩,
-            fun h ↦ y.2 (Subtype.ext (congrArg (Subtype.val : V(T) → α) h))⟩,
-           fun h ↦ ((Set.ext_iff.mp hT'V y.1.1).mp y.1.2).2
-              (mem_singleton_iff.mpr (congrArg (fun z : {v : V(T) // v ≠ root} ↦ z.1.1) h))⟩
+          ⟨⟨⟨y.val.val, ((Set.ext_iff.mp hT'V y.val.val).mp y.val.property).1⟩,
+            fun h ↦ y.property (Subtype.ext (congrArg (Subtype.val : V(T) → α) h))⟩,
+           fun h ↦ ((Set.ext_iff.mp hT'V y.val.val).mp y.val.property).2
+              (mem_singleton_iff.mpr (congrArg (fun z : {v : V(T) // v ≠ root} ↦ z.val.val) h))⟩
         left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
     let e' : {v : V(T') // v ≠ root'} ≃ E(T') :=
       { toFun := fun y ↦
-          ⟨(e₁ (α_v.symm y).1).1, (Set.ext_iff.mp hT'E _).mpr ⟨(e₁ (α_v.symm y).1).2, fun hfe ↦
-            (α_v.symm y).2 (e₁.injective (he₁_u'.symm ▸ Subtype.ext (mem_singleton_iff.mp hfe)))⟩⟩
+          ⟨(e₁ (α_v.symm y).val).val, (Set.ext_iff.mp hT'E _).mpr ⟨(e₁
+              (α_v.symm y).val).property, fun hfe ↦
+            (α_v.symm y).property (e₁.injective (he₁_u'.symm ▸ Subtype.ext
+                (mem_singleton_iff.mp hfe)))⟩⟩
         invFun := fun f ↦
-          α_v ⟨e₁.symm ⟨f.1, ((Set.ext_iff.mp hT'E f.1).mp f.2).1⟩, fun h ↦
-            ((Set.ext_iff.mp hT'E f.1).mp f.2).2 (mem_singleton_iff.mpr (congrArg Subtype.val
+          α_v ⟨e₁.symm ⟨f.val, ((Set.ext_iff.mp hT'E f.val).mp f.property).1⟩, fun h ↦
+            ((Set.ext_iff.mp hT'E f.val).mp f.property).2 (mem_singleton_iff.mpr
+                (congrArg Subtype.val
               (by simpa [he₁_u'] using e₁.symm_apply_eq.mp h)))⟩
         left_inv := fun y ↦ by
           apply α_v.symm.injective
@@ -880,11 +890,12 @@ private theorem det_reducedIncidenceMatrix_int_aux :
         M.submatrix (Subtype.val : {x : {v : V(T) // v ≠ root} // x ≠ u'} → _) Subtype.val =
           ((o'.reducedIncidenceMatrix root' ℤ).submatrix id e').submatrix α_v α_v := by
       ext x y
-      change o.incidenceMatrix ℤ x.1.1 (e₁ y.1) =
-        (o.restrict deleteVerts_le).incidenceMatrix ℤ (α_v x).1 (e' (α_v y))
+      change o.incidenceMatrix ℤ x.val.val (e₁ y.val) =
+        (o.restrict deleteVerts_le).incidenceMatrix ℤ (α_v x).val (e' (α_v y))
       rw [o.incidenceMatrix_restrict_apply deleteVerts_le]
-      have hv_eq : inclusion deleteVerts_le.vertexSet_mono (α_v x).1 = x.1.1 := Subtype.ext rfl
-      have he_eq : inclusion deleteVerts_le.edgeSet_mono (e' (α_v y)) = e₁ y.1 :=
+      have hv_eq : inclusion deleteVerts_le.vertexSet_mono (α_v x).val = x.val.val :=
+          Subtype.ext rfl
+      have he_eq : inclusion deleteVerts_le.edgeSet_mono (e' (α_v y)) = e₁ y.val :=
         Subtype.ext (by simp [e'])
       rw [hv_eq, he_eq]
     have hih := det_reducedIncidenceMatrix_int_aux (m + 1) hT'card hT' o' root' e'
@@ -1007,8 +1018,8 @@ theorem exists_det_reducedIncidenceMatrix_eq_zero_of_not_isTree :
       isLink := fun _ ↦ Or.inl ⟨rfl, rfl⟩ }
   let root : V(G) := ⟨2, trivial⟩
   let e : {v : V(G) // v ≠ root} ≃ E(G) :=
-    { toFun := fun v ↦ if v.1.1 = 0 then ⟨0, trivial⟩ else ⟨1, trivial⟩
-      invFun := fun f ↦ if f.1 = 0 then ⟨⟨0, trivial⟩, by decide⟩ else ⟨⟨1, trivial⟩, by decide⟩
+    { toFun := fun v ↦ if v.val.val = 0 then ⟨0, trivial⟩ else ⟨1, trivial⟩
+      invFun := fun f ↦ if f.val = 0 then ⟨⟨0, trivial⟩, by decide⟩ else ⟨⟨1, trivial⟩, by decide⟩
       left_inv := fun ⟨⟨x, _⟩, hx⟩ ↦ by
         fin_cases x
         · rfl

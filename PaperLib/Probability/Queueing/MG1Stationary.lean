@@ -39,6 +39,12 @@ $M_n/G/1/S$ queue, under standard Lean axioms:
 * `ProbabilityTheory.mnG1ResidualMeasure_expMeasure`,
   `ProbabilityTheory.mnG1StationaryProb_expMeasure`,
   `ProbabilityTheory.mnG1_expMeasure_stationary_witness`.
+
+## References
+
+* Chaaben Kouki, Melvin Drent, Collin Drent, Mohamed Zied Babai, *Dedicated maintenance and
+  repair shop control for spare parts networks*, arXiv:2308.12640 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

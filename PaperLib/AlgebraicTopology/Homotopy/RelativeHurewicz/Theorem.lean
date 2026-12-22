@@ -126,7 +126,7 @@ theorem surjective_hurewiczULiftIntHom {Y : TopCat.{u}} {B : Set Y}
     exact hex_apply c hc _
   obtain ⟨D⟩ := nonempty_subspaceCubeDeformation_of_relHomotopyGroup (n := (n + 2 : ℕ)) h₀
     fun k hk a ↦ (subsingleton_iff_of_joined (N := Fin k)
-      (X := ⟨TopPair.ofSubset B, b⟩) (hB.joinedIn _ b.2 _ a.2).joined_subtype).1
+      (X := ⟨TopPair.ofSubset B, b⟩) (hB.joinedIn _ b.property _ a.property).joined_subtype).1
         (h k (by
           have hk' : k + 1 < n + 2 := by exact_mod_cast hk
           omega))
@@ -329,14 +329,14 @@ theorem exists_nontrivial_sphere_hurewiczAddEquiv (n : ℕ) :
   obtain ⟨hNY, hNRel, _⟩ := exists_nontrivial_sphere_pairClass_cubeVertTrans n
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 3))) = n + 3 :=
     finrank_euclideanSpace_fin
-  have hsub0 : Subsingleton (HomotopyGroup (Fin 0) Y b.1) :=
-    subsingleton_homotopyGroup_sphere_of_lt (n := n + 2) hfin (by simp) b.1
-  have : Nonempty Y := ⟨b.1⟩
+  have hsub0 : Subsingleton (HomotopyGroup (Fin 0) Y b.val) :=
+    subsingleton_homotopyGroup_sphere_of_lt (n := n + 2) hfin (by simp) b.val
+  have : Nonempty Y := ⟨b.val⟩
   have hpc : PathConnectedSpace Y :=
     pathConnectedSpace_iff_zerothHomotopy.2
-      ⟨inferInstance, (HomotopyGroup.pi0EquivZerothHomotopy (x := b.1)).symm.subsingleton⟩
+      ⟨inferInstance, (HomotopyGroup.pi0EquivZerothHomotopy (x := b.val)).symm.subsingleton⟩
   have hjoined : ∀ y : Y, ∃ a ∈ B, Joined y a :=
-    fun y ↦ ⟨b.1, b.2, PathConnectedSpace.joined y b.1⟩
+    fun y ↦ ⟨b.val, b.property, PathConnectedSpace.joined y b.val⟩
   have hsub : ∀ k : ℕ, k < n + 1 →
       Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset B, b⟩) := by
     intro k hk
@@ -344,12 +344,12 @@ theorem exists_nontrivial_sphere_hurewiczAddEquiv (n : ℕ) :
       have hBs : Subsingleton (TopPair.ofSubset B).snd := inferInstanceAs (Subsingleton B)
       refine ⟨fun p q ↦ Quotient.inductionOn₂ p q fun f g ↦ ?_⟩
       have hfg : f = g :=
-        Subtype.ext (ContinuousMap.ext fun t ↦ @Subsingleton.elim _ hBs (f.1 t) (g.1 t))
+        Subtype.ext (ContinuousMap.ext fun t ↦ @Subsingleton.elim _ hBs (f.val t) (g.val t))
       exact congrArg Quotient.mk'' hfg
-    have hY_sub : Subsingleton (HomotopyGroup (Option (Fin k)) Y b.1) := by
-      have hsub_fin : Subsingleton (HomotopyGroup (Fin (k + 1)) Y b.1) :=
+    have hY_sub : Subsingleton (HomotopyGroup (Option (Fin k)) Y b.val) := by
+      have hsub_fin : Subsingleton (HomotopyGroup (Fin (k + 1)) Y b.val) :=
         subsingleton_homotopyGroup_sphere_of_lt (n := n + 2) hfin
-          (by simpa using Nat.succ_lt_succ hk) b.1
+          (by simpa using Nat.succ_lt_succ hk) b.val
       exact (HomotopyGroup.congrEquiv (finSuccEquiv k)).subsingleton_congr.1 hsub_fin
     exact subsingleton_of_subsingleton_homotopyGroup hB_sub hY_sub
   have hbij := bijective_hurewiczIntHom_of_simplyConnected b hjoined hsub

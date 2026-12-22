@@ -74,7 +74,7 @@ together with the absolute Galois structure of real closed fields:
   `IsRealClosed.isCyclic_algEquiv_of_isAlgClosed`:
   degree and Galois structure of any algebraically closed algebraic extension of a real closed
   field.
-- `QuadraticAlgebra.star_omega`, `QuadraticAlgebra.starAlgEquiv_mul_self`,
+- `QuadraticAlgebra.starAlgEquiv_mul_self`,
   `QuadraticAlgebra.algEquiv_eq_one_or_eq_starAlgEquiv`, `QuadraticAlgebra.starAlgEquiv_ne_one`,
   `IsRealClosed.quadraticAlgebraAutMulEquiv`,
   `IsRealClosed.quadraticAlgebraAutMulEquiv_def`,
@@ -178,7 +178,7 @@ theorem isSeparable_of_finiteDimensional : Algebra.IsSeparable R C := by
   have hsurj := surjective_algebraMap_of_isPurelyInseparable (E := E) (C := C)
   have htop : E = ⊤ := top_unique fun x _ ↦ by
     obtain ⟨y, rfl⟩ := hsurj x
-    exact y.2
+    exact y.property
   exact (separableClosure.eq_top_iff R C).mp htop
 
 /-- Every finite-dimensional algebraically closed extension `C / R` is a Galois extension, with no
@@ -637,7 +637,7 @@ theorem eq_top_of_finiteDimensional_of_charP {C : Type*} [Field C] [IsAlgClosed 
   have hsurj := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h1).2
   exact top_unique fun x _ ↦ by
     obtain ⟨y, rfl⟩ := hsurj x
-    exact y.2
+    exact y.property
 
 end IsAlgClosed
 
@@ -673,7 +673,7 @@ theorem eq_top_of_finiteDimensional {F : Type*} [Field F] [IsRealClosed F] (K : 
     [FiniteDimensional K F] : K = ⊤ :=
   top_unique fun x _ ↦ by
     obtain ⟨y, rfl⟩ := surjective_algebraMap_of_finiteDimensional (E := K) (F := F) x
-    exact y.2
+    exact y.property
 
 end IsRealClosed
 
@@ -684,11 +684,6 @@ namespace QuadraticAlgebra
 section CommRing
 
 variable {R : Type*} [CommRing R] {a b : R}
-
-/-- The quadratic involution sends the canonical generator `ω = ⟨0, 1⟩` to `⟨b, -1⟩`. -/
-@[simp, grind =]
-theorem star_omega : star (omega : QuadraticAlgebra R a b) = ⟨b, -1⟩ := by
-  ext <;> simp
 
 /-- The bundled quadratic conjugation `starAlgEquiv` has order dividing `2` in the automorphism
 group of `QuadraticAlgebra R a b`. -/
@@ -724,7 +719,7 @@ square in `K`) is either the identity or `starAlgEquiv`. -/
 theorem algEquiv_eq_one_or_eq_starAlgEquiv
     (σ : QuadraticAlgebra K r 0 ≃ₐ[K] QuadraticAlgebra K r 0) :
     σ = 1 ∨ σ = starAlgEquiv := by
-  rcases algHom_eq_id_or_eq_starAlgEquiv σ.toAlgHom with h | h
+  rcases AlgHom.eq_id_or_eq_starAlgEquiv σ.toAlgHom with h | h
   · exact Or.inl (AlgEquiv.coe_toAlgHom_injective h)
   · exact Or.inr (AlgEquiv.coe_toAlgHom_injective h)
 

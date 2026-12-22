@@ -53,6 +53,12 @@ vector- and scalar-valued Laplace-type integrals:
   `Asymptotics.isEquivalent_laplace_interior_min_of_contDiffAt`,
   `Asymptotics.isEquivalent_intervalIntegral_exp_neg_mul_sub_one_sq`: Laplace's method at a
   nondegenerate interior minimum and concrete Gaussian interval check.
+
+## References
+
+* Luis A. Cedeño-Pérez, Alexis E. López-Velázquez, *Invariant Measures in Hamiltonian Systems:
+  The Analytical Foundations of Statistical Physics*, arXiv:2604.25066 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

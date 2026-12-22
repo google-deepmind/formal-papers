@@ -1098,22 +1098,23 @@ theorem exists_finite_boundary_cover_schauder
   have hfr_comp : IsCompact (frontier Ω) :=
     hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   choose W C hW_open hW_mem hC_pos hW_est using fun p : frontier Ω =>
-    exists_chart_boundary_schauder hα hα1 hΩ hlam hlamLam hM p.2
+    exists_chart_boundary_schauder hα hα1 hΩ hlam hlamLam hM p.property
   obtain ⟨s, hs⟩ := hfr_comp.elim_finite_subcover W hW_open
     (fun x hx => mem_iUnion.2 ⟨⟨x, hx⟩, hW_mem ⟨x, hx⟩⟩)
   let C_tot : ℝ := 1 + ∑ i ∈ s, C i
   have hCtot_pos : 0 < C_tot := by
     have : 0 ≤ ∑ i ∈ s, C i := Finset.sum_nonneg fun i _ => (hC_pos i).le
     linarith
-  refine ⟨s, inferInstance, fun i => W i.1, C_tot, hCtot_pos, fun i => hW_open i.1, ?_,
+  refine ⟨s, inferInstance, fun i => W i.val, C_tot, hCtot_pos, fun i => hW_open i.val, ?_,
     fun hEll ha hb hc hMf hN hw_cont hw_cd hw_hol hw_b hw_bdry hLw_b hLw_hol i => ?_⟩
   · intro x hx
     obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hs hx)
     exact mem_iUnion.2 ⟨⟨j, hj⟩, hxj⟩
-  · have hCi_le : C i.1 ≤ C_tot := by
-      have h1 : C i.1 ≤ ∑ j ∈ s, C j := Finset.single_le_sum (fun j _ => (hC_pos j).le) i.2
+  · have hCi_le : C i.val ≤ C_tot := by
+      have h1 : C i.val ≤ ∑ j ∈ s, C j :=
+        Finset.single_le_sum (fun j _ => (hC_pos j).le) i.property
       linarith
-    exact (hW_est i.1 hEll ha hb hc hMf hN hw_cont hw_cd hw_hol hw_b hw_bdry hLw_b hLw_hol
+    exact (hW_est i.val hEll ha hb hc hMf hN hw_cont hw_cd hw_hol hw_b hw_bdry hLw_b hLw_hol
       ).mono_const (Real.toNNReal_mono (mul_le_mul_of_nonneg_right hCi_le (add_nonneg hMf hN)))
 
 end TauCeti.PDE

@@ -114,10 +114,42 @@ theorem one_sub_mul_invQPoch_succ {q : K} (hq : ∀ k : ℕ, 1 - q ^ (k + 1) ≠
   rw [add_sub_cancel_right] at h
   exact h.symm
 
-/-- Bridge between `TauCeti.qPochhammer` and `QAnalogue.qPochhammer` on any commutative ring. -/
-private theorem tauCeti_qPochhammer_eq_qAnalogue {R : Type*} [CommRing R] (a q : R) (n : ℕ) :
-    TauCeti.qPochhammer a q n = QAnalogue.qPochhammer a q n :=
-  rfl
+/-- Denominator-cleared $q$-Pochhammer identity for `QAnalogue.qBinom` over any commutative ring. -/
+private theorem qBinom_mul_qPochhammer_mul_qPochhammer {R : Type*} [CommRing R] (q : R)
+    {n k : ℕ} (hkn : k ≤ n) :
+    QAnalogue.qBinom q n k * (TauCeti.qPochhammer q q k * TauCeti.qPochhammer q q (n - k)) =
+      TauCeti.qPochhammer q q n := by
+  induction n generalizing k with
+  | zero =>
+    obtain rfl : k = 0 := Nat.eq_zero_of_le_zero hkn
+    simp
+  | succ n ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rcases eq_or_lt_of_le (Nat.le_of_succ_le_succ hkn) with rfl | hlt
+      · simp
+      · have hk1 : k + 1 ≤ n := by omega
+        have hk0 : k ≤ n := by omega
+        have hsub : n + 1 - (k + 1) = (n - (k + 1)) + 1 := by omega
+        have hpow : q ^ (k + 1) * (q * q ^ (n - (k + 1))) = q * q ^ n := by
+          rw [← pow_succ', ← pow_succ', ← pow_add,
+            show k + 1 + (n - (k + 1) + 1) = n + 1 by omega]
+        have hpow' : q * q ^ k = q ^ (k + 1) := by rw [pow_succ']
+        rw [QAnalogue.qBinom_succ_succ, add_mul, TauCeti.qPochhammer_succ q q n]
+        have h1 : q ^ (k + 1) * QAnalogue.qBinom q n (k + 1) *
+            (TauCeti.qPochhammer q q (k + 1) * TauCeti.qPochhammer q q (n + 1 - (k + 1))) =
+            q ^ (k + 1) * (1 - q * q ^ (n - (k + 1))) * TauCeti.qPochhammer q q n := by
+          rw [hsub, TauCeti.qPochhammer_succ q q (n - (k + 1)), ← ih hk1]
+          ring
+        have h2 : QAnalogue.qBinom q n k *
+            (TauCeti.qPochhammer q q (k + 1) * TauCeti.qPochhammer q q (n + 1 - (k + 1))) =
+            (1 - q * q ^ k) * TauCeti.qPochhammer q q n := by
+          rw [show n + 1 - (k + 1) = n - k by omega, TauCeti.qPochhammer_succ q q k, ← ih hk0]
+          ring
+        rw [h1, h2]
+        linear_combination -TauCeti.qPochhammer q q n * hpow -
+          TauCeti.qPochhammer q q n * hpow'
 
 /-- Expressing the Gaussian $q$-binomial coefficient `QAnalogue.qBinom q n k` in terms of
 `TauCeti.qPochhammer` and `invQPoch` for all `n k : ℕ` (including `n < k`, where both sides are
@@ -130,22 +162,7 @@ theorem qBinom_eq_qPochhammer_mul_invQPoch {q : K} (hq : ∀ m : ℕ, 1 - q ^ (m
   · rw [show (n : ℤ) - (k : ℤ) = ((n - k : ℕ) : ℤ) by omega, invQPoch_natCast, invQPoch_natCast]
     have hden : TauCeti.qPochhammer q q k * TauCeti.qPochhammer q q (n - k) ≠ 0 :=
       mul_ne_zero (qPochhammer_self_ne_zero hq k) (qPochhammer_self_ne_zero hq (n - k))
-    have hmul : QAnalogue.qBinom q n k *
-        (TauCeti.qPochhammer q q k * TauCeti.qPochhammer q q (n - k)) =
-        TauCeti.qPochhammer q q n := by
-      simp only [tauCeti_qPochhammer_eq_qAnalogue,
-        QAnalogue.qPochhammer_self_eq_one_sub_pow_mul_qFactorial]
-      have hpow : (1 - q) ^ k * (1 - q) ^ (n - k) = (1 - q) ^ n := by
-        rw [← pow_add, Nat.add_sub_of_le hkn]
-      calc
-        QAnalogue.qBinom q n k *
-            ((1 - q) ^ k * QAnalogue.qFactorial q k *
-              ((1 - q) ^ (n - k) * QAnalogue.qFactorial q (n - k)))
-          = ((1 - q) ^ k * (1 - q) ^ (n - k)) *
-              (QAnalogue.qBinom q n k *
-                (QAnalogue.qFactorial q k * QAnalogue.qFactorial q (n - k))) := by ring
-        _ = (1 - q) ^ n * QAnalogue.qFactorial q n := by
-              rw [hpow, QAnalogue.qBinom_mul_qFactorial q hkn]
+    have hmul := qBinom_mul_qPochhammer_mul_qPochhammer q hkn
     calc
       QAnalogue.qBinom q n k
         = QAnalogue.qBinom q n k *

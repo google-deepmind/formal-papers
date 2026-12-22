@@ -4,6 +4,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.Complex.Convex
@@ -24,8 +25,6 @@ explicit vertical-line bounds, and elementary complex logarithm shift identities
 * `Complex.stirlingRemainder₂`: the second-order Stirling–Binet remainder
   `TauCeti.logGamma s - ((s - 1/2) * log s - s + log (2π) / 2 + (12 * s)⁻¹)`.
 * `Complex.stirlingRemainder₂_def`: definitional unfolding of `Complex.stirlingRemainder₂`.
-* `Complex.logGamma_add_one`: functional equation `logGamma (s + 1) = logGamma s + log s` for
-  `0 < s.re`.
 * `Complex.stirlingRemainder₂_eq_integral`: exact fourth-order periodic Bernoulli integral
   representation on `0 < s.re`.
 * `Complex.norm_stirlingRemainder₂_le`: uniform norm bound
@@ -89,76 +88,6 @@ private theorem fract_mul_one_sub_fract_sq_bounds (t : ℝ) :
   have hprod1 : Int.fract t * (1 - Int.fract t) ≤ 1 / 4 := by
     nlinarith [sq_nonneg (Int.fract t - 1 / 2)]
   exact ⟨sq_nonneg _, by nlinarith⟩
-
-/-- Functional equation `logGamma (s + 1) = logGamma s + log s` on the open right half-plane
-`0 < s.re`. -/
-theorem logGamma_add_one {s : ℂ} (hs : 0 < s.re) :
-    TauCeti.logGamma (s + 1) = TauCeti.logGamma s + Complex.log s := by
-  let U : Set ℂ := {z : ℂ | 0 < z.re}
-  let d : ℂ → ℂ := fun z ↦ TauCeti.logGamma (z + 1) - TauCeti.logGamma z - Complex.log z
-  have hU_open : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have hU_conv : Convex ℝ U := convex_halfSpace_re_gt 0
-  have hd_diff : DifferentiableOn ℂ d U := by
-    intro z hz
-    have hz' : 0 < z.re := hz
-    have hz1 : z + 1 ∈ slitPlane := mem_slitPlane_of_re_pos (by simp; linarith)
-    have hz0 : z ∈ slitPlane := mem_slitPlane_of_re_pos hz'
-    have h1 : DifferentiableAt ℂ (fun w ↦ TauCeti.logGamma (w + 1)) z :=
-      (TauCeti.differentiableOn_logGamma.differentiableAt (isOpen_slitPlane.mem_nhds hz1)).comp z
-        ((differentiableAt_id).add_const 1)
-    have h2 : DifferentiableAt ℂ TauCeti.logGamma z :=
-      TauCeti.differentiableOn_logGamma.differentiableAt (isOpen_slitPlane.mem_nhds hz0)
-    have h3 : DifferentiableAt ℂ Complex.log z := Complex.differentiableAt_log hz0
-    exact ((h1.sub h2).sub h3).differentiableWithinAt
-  have hexp : ∀ z ∈ U, Complex.exp (d z) = 1 := by
-    intro z hz
-    have hz' : 0 < z.re := hz
-    have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz'
-    have hz1 : z + 1 ∈ slitPlane := mem_slitPlane_of_re_pos (by simp; linarith)
-    have hzS : z ∈ slitPlane := mem_slitPlane_of_re_pos hz'
-    simp only [d, Complex.exp_sub, TauCeti.exp_logGamma hz1, TauCeti.exp_logGamma hzS,
-      Complex.exp_log hz0, Complex.Gamma_add_one z hz0]
-    have hGz : Complex.Gamma z ≠ 0 := by
-      refine Complex.Gamma_ne_zero fun m ↦ ?_
-      intro hm
-      have hre := congrArg Complex.re hm
-      simp only [neg_re, natCast_re] at hre
-      linarith [Nat.cast_nonneg (α := ℝ) m]
-    field_simp [hz0, hGz]
-  have hd_zero : ∀ z ∈ U, deriv d z = 0 := by
-    intro z hz
-    have hdz : DifferentiableAt ℂ d z := hd_diff.differentiableAt (hU_open.mem_nhds hz)
-    have hconst : (fun w ↦ Complex.exp (d w)) =ᶠ[𝓝 z] fun _ ↦ (1 : ℂ) := by
-      filter_upwards [hU_open.mem_nhds hz] with w hw using hexp w hw
-    have hderiv0 : HasDerivAt (fun w ↦ Complex.exp (d w)) 0 z :=
-      (hasDerivAt_const z (1 : ℂ)).congr_of_eventuallyEq hconst
-    have hderiv1 : HasDerivAt (fun w ↦ Complex.exp (d w)) (Complex.exp (d z) * deriv d z) z := by
-      simpa [mul_comm] using (hdz.hasDerivAt).cexp
-    have heq := hderiv1.unique hderiv0
-    exact (mul_eq_zero.mp heq).resolve_left (Complex.exp_ne_zero _)
-  have h2U : (2 : ℂ) ∈ U := by simp [U]
-  have hconst : d s = d 2 := by
-    refine hU_conv.is_const_of_fderivWithin_eq_zero (𝕜 := ℝ)
-      (fun z hz ↦ ?_) (fun z hz ↦ ?_) hs h2U
-    · exact ((hd_diff.differentiableAt (hU_open.mem_nhds hz)).restrictScalars
-        ℝ).differentiableWithinAt
-    · have hdz : DifferentiableAt ℂ d z := hd_diff.differentiableAt (hU_open.mem_nhds hz)
-      have hderiv0 : HasDerivAt d 0 z := by
-        simpa [hd_zero z hz] using hdz.hasDerivAt
-      have hfderivC : fderiv ℂ d z = 0 := by
-        rw [hderiv0.hasFDerivAt.fderiv]
-        ext
-        simp
-      have hfderivR : fderiv ℝ d z = 0 := by
-        rw [hdz.fderiv_restrictScalars (𝕜 := ℝ), hfderivC]
-        rfl
-      rw [fderivWithin_of_isOpen hU_open hz, hfderivR]
-  have hd2 : d 2 = 0 := by
-    dsimp only [d]
-    rw [show (2 : ℂ) + 1 = 3 by norm_num, TauCeti.logGamma_three, TauCeti.logGamma_two,
-      show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, ← Complex.ofReal_log (by norm_num : (0 : ℝ) ≤ 2)]
-    ring
-  linear_combination hconst.trans hd2
 
 /-- The elementary step difference of `stirlingRemainder₂` over a unit shift `s ↦ s + 1`. -/
 private theorem stirlingRemainder₂_sub_add_one {s : ℂ} (hs : 0 < s.re) :
@@ -225,7 +154,8 @@ private theorem stirlingRemainder₂_sub_add_one {s : ℂ} (hs : 0 < s.re) :
     intro t ht
     exact pow_ne_zero 4 (add_ofReal_ne_zero_of_re_pos hs ht.1)
   have hint := integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable_of_Icc zero_le_one)
-  rw [hint, stirlingRemainder₂_def, stirlingRemainder₂_def, logGamma_add_one hs]
+  rw [hint, stirlingRemainder₂_def, stirlingRemainder₂_def,
+    TauCeti.logGamma_add_one (mem_slitPlane_of_re_pos hs)]
   simp only [G, ofReal_one, ofReal_zero, add_zero]
   field_simp [hs0, hs1]
   ring
@@ -319,12 +249,31 @@ private theorem tendsto_stirlingRemainder₂_add_natCast {s : ℂ} (hs : 0 < s.r
     simpa only [ofReal_natCast] using add_ofReal_re_pos hs (Nat.cast_nonneg N)
   have hneN : s + (N : ℂ) ≠ 0 := by
     simpa only [ofReal_natCast] using add_ofReal_ne_zero_of_re_pos hs (Nat.cast_nonneg N)
-  have harg : |(s + (N : ℂ)).arg| ≤ Real.pi - Real.pi / 2 := by
-    have h := Complex.abs_arg_le_pi_div_two_iff.mpr hreN.le
+  have harg : |(s + (N : ℂ)).arg / 2| ≤ Real.pi / 4 := by
+    rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    linarith [Complex.abs_arg_le_pi_div_two_iff.mpr hreN.le]
+  have hcos : Real.sqrt 2 / 2 ≤ Real.cos ((s + (N : ℂ)).arg / 2) := by
+    rw [← Real.cos_abs, ← Real.cos_pi_div_four]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos]) harg
+  have hcos_sq : (1 / 2 : ℝ) ≤ Real.cos ((s + (N : ℂ)).arg / 2) ^ 2 := by
+    have hsq : (Real.sqrt 2 / 2) ^ 2 ≤ Real.cos ((s + (N : ℂ)).arg / 2) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hcos 2
+    rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at hsq
     linarith
-  have hst := TauCeti.norm_logGamma_sub_stirling_le (s := s + (N : ℂ)) (δ := Real.pi / 2)
-    Real.pi_div_two_pos (by linarith [Real.pi_pos]) harg hneN
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hnorm_pos : 0 < ‖s + (N : ℂ)‖ := norm_pos_iff.mpr hneN
+  have hst : ‖TauCeti.logGamma (s + (N : ℂ)) -
+      ((s + (N : ℂ) - 1 / 2) * Complex.log (s + (N : ℂ)) - (s + (N : ℂ)) +
+        (Real.log (2 * Real.pi) / 2 : ℝ))‖ ≤ 2 / ‖s + (N : ℂ)‖ := by
+    rw [← TauCeti.stirlingRemainder_def]
+    have hlt := TauCeti.norm_stirlingRemainder_lt (mem_slitPlane_of_re_pos hreN)
+    have hden : 6 * ‖s + (N : ℂ)‖ ≤
+        12 * Real.cos ((s + (N : ℂ)).arg / 2) ^ 2 * ‖s + (N : ℂ)‖ := by nlinarith
+    have hle1 : 1 / (12 * Real.cos ((s + (N : ℂ)).arg / 2) ^ 2 * ‖s + (N : ℂ)‖) ≤
+        1 / (6 * ‖s + (N : ℂ)‖) := one_div_le_one_div_of_le (by positivity) hden
+    have hle2 : 1 / (6 * ‖s + (N : ℂ)‖) ≤ 2 / ‖s + (N : ℂ)‖ := by
+      rw [div_le_div_iff₀ (by positivity) hnorm_pos]
+      nlinarith
+    exact hlt.le.trans (hle1.trans hle2)
   have hsplit : stirlingRemainder₂ (s + (N : ℂ)) =
       (TauCeti.logGamma (s + (N : ℂ)) -
         ((s + (N : ℂ) - 1 / 2) * Complex.log (s + (N : ℂ)) - (s + (N : ℂ)) +
@@ -529,10 +478,10 @@ private theorem arg_eq_arctan_div {z : ℂ} (hz : 0 < z.re) :
 /-- Real part of `log (1 + a / (T * I))` for real `a` and positive `T`. -/
 theorem re_log_one_add_div_mul_I (a : ℝ) {T : ℝ} (hT : 0 < T) :
     (Complex.log (1 + (a : ℂ) / ((T : ℂ) * I))).re = Real.log (1 + (a / T) ^ 2) / 2 := by
-  have hTne : (T : ℂ) * I ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr hT.ne') I_ne_zero
+  have hT0 : (T : ℂ) ≠ 0 := ofReal_ne_zero.mpr hT.ne'
   have hz : (1 : ℂ) + (a : ℂ) / ((T : ℂ) * I) = (1 : ℂ) + ((-(a / T) : ℝ) : ℂ) * I := by
-    field_simp [hTne]
     push_cast
+    field_simp [hT0, I_ne_zero]
     ring_nf
     simp [I_sq]
   rw [hz, Complex.log_re]
@@ -546,10 +495,10 @@ theorem re_log_one_add_div_mul_I (a : ℝ) {T : ℝ} (hT : 0 < T) :
 /-- Imaginary part of `log (1 + a / (T * I))` for real `a` and positive `T`. -/
 theorem im_log_one_add_div_mul_I (a : ℝ) {T : ℝ} (hT : 0 < T) :
     (Complex.log (1 + (a : ℂ) / ((T : ℂ) * I))).im = -Real.arctan (a / T) := by
-  have hTne : (T : ℂ) * I ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr hT.ne') I_ne_zero
+  have hT0 : (T : ℂ) ≠ 0 := ofReal_ne_zero.mpr hT.ne'
   have hz : (1 : ℂ) + (a : ℂ) / ((T : ℂ) * I) = (1 : ℂ) + ((-(a / T) : ℝ) : ℂ) * I := by
-    field_simp [hTne]
     push_cast
+    field_simp [hT0, I_ne_zero]
     ring_nf
     simp [I_sq]
   rw [hz, Complex.log_im]
@@ -577,7 +526,7 @@ theorem log_add_mul_I_eq {a T : ℝ} (ha : 0 < a) (hT : 0 < T) :
     Complex.log ((a : ℂ) + (T : ℂ) * I) =
       Complex.log ((T : ℂ) * I) + Complex.log (1 + (a : ℂ) / ((T : ℂ) * I)) := by
   have hTI_arg : ((T : ℂ) * I).arg = Real.pi / 2 := by
-    rw [Complex.arg_real_mul I hT, Complex.arg_I]
+    rw [Complex.arg_ofReal_mul hT I, Complex.arg_I]
   have hTI_norm : ‖(T : ℂ) * I‖ = T := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hT.le, norm_I, mul_one]
   apply Complex.ext

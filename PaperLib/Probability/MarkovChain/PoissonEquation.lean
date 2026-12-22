@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.MarkovChain.FosterDrift
 public import PaperLib.Probability.MarkovChain.PositiveRecurrence
+public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.MarkovChain.MarkovProperty
@@ -24,16 +25,22 @@ discrete-time Markov kernels on `(S, 𝒮)` with values in a Banach space `E` (M
   `integrable_meanSetReturnTime_singleton_toReal`, `meanSetReturnTime_singleton_toReal_eq`,
   `integral_excursionSetMeasure_singleton_eq`,
   `integrable_integral_excursionSetMeasure_singleton`.
-* `ProbabilityTheory.Kernel.integrable_excursionProbMeasure_iff`,
-  `integral_excursionProbMeasure_eq`, `integrable_of_integrable_excursionSetMeasure`.
+* `ProbabilityTheory.Kernel.integrable_inv_meanReturnTime_smul_cycleOccupation_iff`,
+  `integral_inv_meanReturnTime_smul_cycleOccupation_eq`,
+  `integrable_of_integrable_excursionSetMeasure`.
 * `ProbabilityTheory.Kernel.hittingPoissonSolution`, `hittingPoissonSolution_def`,
   `hittingPoissonSolution_apply`, `hittingPoissonSolution_self`,
   `integrable_hittingPoissonSolution`,
-  `hittingPoissonSolution_sub_integral_eq_excursionProbMeasure`,
+  `hittingPoissonSolution_sub_integral_eq_inv_meanReturnTime_smul_cycleOccupation`,
   `hittingPoissonSolution_sub_integral_eq`, `hittingPoissonSolution_sub_integral_eq_of_bdd`.
 * `ProbabilityTheory.Kernel.hittingPoissonSolution_const`, `hittingPoissonSolution_sub_const_eq`,
   `cycleKernel_two_hittingPoissonSolution_witness`,
   `exists_bool_meanSetReturnTime_eq_top_poisson_obstruction`.
+
+## References
+
+* Yunus Alp Biyikoglu, R. Srikant, *Non-Ergodic Markovian Mirror Descent with Unbounded Noise*,
+  arXiv:2610.34433 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,15 +57,15 @@ section FirstStepDecomposition
 variable {S : Type*} [MeasurableSpace S]
 
 private lemma measurableSet_lt_return_set {A : Set S} (hA : MeasurableSet A) (n : ℕ) :
-    MeasurableSet {ω : ℕ → S | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω} :=
-  (measurableSet_Ioi : MeasurableSet (Set.Ioi (n : WithTop ℕ))).preimage
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) hA).measurable'
+    MeasurableSet {ω : ℕ → S | (n : WithTop ℕ) < Function.hittingAfter ω A 1} :=
+  Filtration.le _ n _
+    ((Filtration.adapted_piLE.isStoppingTime_hittingAfter hA).measurableSet_gt n)
 
 omit [MeasurableSpace S] in
 private lemma hittingAfter_zero_eq_one_of_notMem {A : Set S} {ω : ℕ → S} (hω : ω 0 ∉ A) :
-    hittingAfter (fun k ω ↦ ω k) A 0 ω = hittingAfter (fun k ω ↦ ω k) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff; intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff, Function.hittingAfter_le_iff]
   refine ⟨?_, fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ⟨j, ⟨Nat.zero_le j, hjm⟩, hjA⟩⟩
   rintro ⟨j, ⟨_, hjm⟩, hjA⟩; rcases eq_or_ne j 0 with rfl | hj0
   · exact absurd hjA hω
@@ -118,37 +125,39 @@ theorem excursionSetMeasure_eq_dirac_add_bind (κ : Kernel S S) [IsMarkovKernel 
   rw [add_apply, Measure.bind_apply hC (κ.measurable_excursionSetMeasure hA).aemeasurable,
     excursionSetMeasure_apply κ A x hC, tsum_eq_zero_add' CompleteLattice.summable]
   have hzero : markovChainLaw (Measure.dirac x) κ
-      {ω | ((0 : ℕ) : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧ ω 0 ∈ C} =
+      {ω | ((0 : ℕ) : WithTop ℕ) < Function.hittingAfter ω A 1 ∧ ω 0 ∈ C} =
       Measure.dirac x C := by
-    have hset : {ω : ℕ → S | ((0 : ℕ) : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧
+    have hset : {ω : ℕ → S | ((0 : ℕ) : WithTop ℕ) < Function.hittingAfter ω A 1 ∧
         ω 0 ∈ C} = (fun ω : ℕ → S ↦ ω 0) ⁻¹' C := Set.ext fun ω ↦ by
       simpa using fun _ ↦
-        lt_of_lt_of_le (WithTop.coe_lt_coe.mpr Nat.zero_lt_one) (le_hittingAfter ω)
+        lt_of_lt_of_le (WithTop.coe_lt_coe.mpr Nat.zero_lt_one)
+          (Function.start_le_hittingAfter ω A 1)
     rw [hset, ← Measure.map_apply (measurable_pi_apply 0) hC, markovChainLaw_map_eval_zero]
   let B (m : ℕ) : Set (ℕ → S) :=
-    {w | (m : WithTop ℕ) < hittingAfter (fun k w ↦ w k) A 1 w ∧ w m ∈ C}
+    {w | (m : WithTop ℕ) < Function.hittingAfter w A 1 ∧ w m ∈ C}
   let E (m : ℕ) : Set (ℕ → S) := {w | w 0 ∈ Aᶜ} ∩ B m
   have hBm (m : ℕ) : MeasurableSet (B m) :=
     (measurableSet_lt_return_set hA m).inter (hC.preimage (measurable_pi_apply m))
   have hEm (m : ℕ) : MeasurableSet (E m) :=
     (hA.compl.preimage (measurable_pi_apply 0)).inter (hBm m)
   have hpre (m : ℕ) : {ω : ℕ → S |
-      ((m + 1 : ℕ) : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧ ω (m + 1) ∈ C} =
+      ((m + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter ω A 1 ∧ ω (m + 1) ∈ C} =
       (shift S)^[1] ⁻¹' (E m) := by
     ext ω
     simp only [E, B, Set.mem_preimage, Set.mem_inter_iff, Set.mem_ofPred_eq, Function.iterate_one]
     rw [hittingAfter_one_eq_one_add_shift A ω, one_add_lt_iff_lt, shift_apply]
     refine ⟨fun ⟨hlt, hCω⟩ ↦ ?_, fun ⟨h0, hlt, hCω⟩ ↦ ?_⟩
-    · have h0_lt : (0 : WithTop ℕ) < hittingAfter (fun k w ↦ w k) A 0 (shift S ω) :=
+    · have h0_lt : (0 : WithTop ℕ) < Function.hittingAfter (shift S ω) A 0 :=
         lt_of_le_of_lt (WithTop.coe_le_coe.mpr (Nat.zero_le m)) hlt
       have h0_notMem : shift S ω 0 ∉ A := fun hmem ↦
-        lt_irrefl (0 : WithTop ℕ) (lt_of_lt_of_le h0_lt (hittingAfter_le_of_mem le_rfl hmem))
+        lt_irrefl (0 : WithTop ℕ)
+          (lt_of_lt_of_le h0_lt (Function.hittingAfter_le_of_mem le_rfl hmem))
       rw [hittingAfter_zero_eq_one_of_notMem h0_notMem] at hlt
       exact ⟨h0_notMem, hlt, by simpa [shift_apply, Nat.add_comm] using hCω⟩
     · rw [← hittingAfter_zero_eq_one_of_notMem h0] at hlt
       exact ⟨hlt, by simpa [shift_apply, Nat.add_comm] using hCω⟩
   have hterm (m : ℕ) : markovChainLaw (Measure.dirac x) κ
-      {ω | ((m + 1 : ℕ) : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) A 1 ω ∧ ω (m + 1) ∈ C} =
+      {ω | ((m + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter ω A 1 ∧ ω (m + 1) ∈ C} =
       ∫⁻ y in Aᶜ, κ.markovChainKernel y (B m) ∂(κ x) := by
     rw [hpre m, ← Measure.map_apply (measurable_shift_iterate 1) (hEm m),
       Measure.markovChainLaw_map_shift_iterate (Measure.dirac x) κ 1, pow_one,
@@ -262,7 +271,8 @@ theorem integrable_integral_excursionSetMeasure_singleton [MeasurableSingletonCl
   have hdecomp := excursionSetMeasure_singleton_eq_dirac_add_bind κ z x
   rw [hdecomp] at hc
   exact integrable_of_integrableOn_compl_singleton z <| Measure.integrable_integral_bind
-    (κ.measurable_excursionSetMeasure (measurableSet_singleton z)) (integrable_add_measure.mp hc).2
+    (κ.measurable_excursionSetMeasure (measurableSet_singleton z)).aemeasurable
+    (integrable_add_measure.mp hc).2
 
 end BochnerFirstStep
 
@@ -274,21 +284,28 @@ section ExcursionStationaryIntegration
 
 variable {S E : Type*} [MeasurableSpace S] [NormedAddCommGroup E]
 
-/-- At a positive-recurrent state `z`, `c` is integrable against `κ.excursionProbMeasure z` iff
-`c` is integrable against `κ.excursionSetMeasure {z} z`. -/
-theorem integrable_excursionProbMeasure_iff (κ : Kernel S S) [IsMarkovKernel κ] {z : S}
-    (hz : κ.IsPositiveRecurrent z) {c : S → E} :
-    Integrable c (κ.excursionProbMeasure z) ↔ Integrable c (κ.excursionSetMeasure {z} z) := by
-  rw [excursionProbMeasure_def]
+private lemma excursionSetMeasure_singleton_self (κ : Kernel S S) [IsMarkovKernel κ] (z : S) :
+    κ.excursionSetMeasure {z} z = κ.cycleOccupation z := by
+  rw [excursionSetMeasure_def, cycleOccupation_def]
+
+/-- At a positive-recurrent state `z`, `c` is integrable against
+`(κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z` iff `c` is integrable against
+`κ.excursionSetMeasure {z} z`. -/
+theorem integrable_inv_meanReturnTime_smul_cycleOccupation_iff (κ : Kernel S S) [IsMarkovKernel κ]
+    {z : S} (hz : κ.IsPositiveRecurrent z) {c : S → E} :
+    Integrable c ((κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z) ↔
+      Integrable c (κ.excursionSetMeasure {z} z) := by
+  rw [excursionSetMeasure_singleton_self]
   exact integrable_smul_measure (ENNReal.inv_ne_zero.mpr hz.meanReturnTime_ne_top)
     (ENNReal.inv_ne_top.mpr (ne_of_gt (lt_of_lt_of_le zero_lt_one one_le_meanReturnTime)))
 
-/-- **Kac stationary expectation formula** for `κ.excursionProbMeasure z`. -/
-theorem integral_excursionProbMeasure_eq [NormedSpace ℝ E] (κ : Kernel S S) [IsMarkovKernel κ]
-    (z : S) (c : S → E) :
-    ∫ y, c y ∂(κ.excursionProbMeasure z) =
+/-- **Kac stationary expectation formula** for
+`(κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z`. -/
+theorem integral_inv_meanReturnTime_smul_cycleOccupation_eq [NormedSpace ℝ E] (κ : Kernel S S)
+    [IsMarkovKernel κ] (z : S) (c : S → E) :
+    ∫ y, c y ∂((κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z) =
       (κ.meanReturnTime z).toReal⁻¹ • ∫ y, c y ∂(κ.excursionSetMeasure {z} z) := by
-  rw [excursionProbMeasure_def, integral_smul_measure, ENNReal.toReal_inv]; rfl
+  rw [excursionSetMeasure_singleton_self, integral_smul_measure, ENNReal.toReal_inv]
 
 /-- On an irreducible chain with invariant probability measure `π`, integrability of `c` under
 `κ.excursionSetMeasure {z} z` yields `Integrable c π` and
@@ -300,9 +317,10 @@ theorem integrable_of_integrable_excursionSetMeasure [MeasurableSingletonClass S
     Integrable c π ∧
       ∫ y, c y ∂π =
         (κ.meanReturnTime z).toReal⁻¹ • ∫ y, c y ∂(κ.excursionSetMeasure {z} z) := by
-  have hz := hπ.isPositiveRecurrent_of_isIrreducible z
-  rw [hπ.eq_excursionProbMeasure z]
-  exact ⟨(integrable_excursionProbMeasure_iff κ hz).mpr hc, integral_excursionProbMeasure_eq κ z c⟩
+  have hz := hπ.isPositiveRecurrent z
+  rw [hπ.eq_inv_meanReturnTime_smul_cycleOccupation z]
+  exact ⟨(integrable_inv_meanReturnTime_smul_cycleOccupation_iff κ hz).mpr hc,
+    integral_inv_meanReturnTime_smul_cycleOccupation_eq κ z c⟩
 
 end ExcursionStationaryIntegration
 
@@ -370,18 +388,18 @@ variable [CompleteSpace E]
 for `z` positive recurrent, `κ.meanSetReturnTime {z} x ≠ ∞`, and `c` integrable under both
 `κ.excursionSetMeasure {z} x` and `κ.excursionSetMeasure {z} z`,
 `κ.hittingPoissonSolution z c x - ∫ y, κ.hittingPoissonSolution z c y ∂(κ x) =`
-`c x - ∫ y, c y ∂(κ.excursionProbMeasure z)`. -/
-theorem hittingPoissonSolution_sub_integral_eq_excursionProbMeasure
+`c x - ∫ y, c y ∂((κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z)`. -/
+theorem hittingPoissonSolution_sub_integral_eq_inv_meanReturnTime_smul_cycleOccupation
     [MeasurableSingletonClass S] (κ : Kernel S S) [IsMarkovKernel κ]
     {z x : S} (hz : κ.IsPositiveRecurrent z) (hfin : κ.meanSetReturnTime {z} x ≠ ∞)
     {c : S → E} (hcx : Integrable c (κ.excursionSetMeasure {z} x))
     (hcz : Integrable c (κ.excursionSetMeasure {z} z)) :
     Integrable (κ.hittingPoissonSolution z c) (κ x) ∧
-      Integrable c (κ.excursionProbMeasure z) ∧
+      Integrable c ((κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z) ∧
       κ.hittingPoissonSolution z c x - ∫ y, κ.hittingPoissonSolution z c y ∂(κ x) =
-        c x - ∫ y, c y ∂(κ.excursionProbMeasure z) := by
+        c x - ∫ y, c y ∂((κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z) := by
   refine ⟨integrable_hittingPoissonSolution κ hfin hcx,
-    (integrable_excursionProbMeasure_iff κ hz).mpr hcz, ?_⟩
+    (integrable_inv_meanReturnTime_smul_cycleOccupation_iff κ hz).mpr hcz, ?_⟩
   let u : S → E := fun y ↦ ∫ w, c w ∂(κ.excursionSetMeasure {z} y)
   let m : S → ℝ := fun y ↦ (κ.meanSetReturnTime {z} y).toReal
   let K : E := ∫ w, c w ∂(κ.excursionSetMeasure {z} z)
@@ -409,9 +427,9 @@ theorem hittingPoissonSolution_sub_integral_eq_excursionProbMeasure
     rw [integral_smul, integral_smul_const, smul_smul, mul_comm ((m z)⁻¹)]
   rw [hittingPoissonSolution_apply, hint_g, ← hm_z_eq]
   change (u x - (m x / m z) • K) - (∫ y, u y ∂(κ x) - ((∫ y, m y ∂(κ x)) / m z) • K) =
-    c x - ∫ y, c y ∂(κ.excursionProbMeasure z)
+    c x - ∫ y, c y ∂((κ.meanReturnTime z)⁻¹ • κ.cycleOccupation z)
   rw [sub_sub_sub_comm, hu_diff, ← sub_smul, ← sub_div, hm_diff,
-    integral_excursionProbMeasure_eq κ z c, ← hm_z_eq,
+    integral_inv_meanReturnTime_smul_cycleOccupation_eq κ z c, ← hm_z_eq,
     show (1 - (κ x).real {z} * m z) / m z = (m z)⁻¹ - (κ x).real {z} by field_simp [hm_pos.ne'],
     sub_smul, sub_sub_sub_cancel_right]
 
@@ -432,9 +450,10 @@ theorem hittingPoissonSolution_sub_integral_eq [MeasurableSingletonClass S]
       Integrable c π ∧
       κ.hittingPoissonSolution z c x - ∫ y, κ.hittingPoissonSolution z c y ∂(κ x) =
         c x - ∫ y, c y ∂π := by
-  have hz := hπ.isPositiveRecurrent_of_isIrreducible z
-  rw [hπ.eq_excursionProbMeasure z]
-  exact hittingPoissonSolution_sub_integral_eq_excursionProbMeasure κ hz hfin hcx hcz
+  have hz := hπ.isPositiveRecurrent z
+  rw [hπ.eq_inv_meanReturnTime_smul_cycleOccupation z]
+  exact hittingPoissonSolution_sub_integral_eq_inv_meanReturnTime_smul_cycleOccupation
+    κ hz hfin hcx hcz
 
 /-- **Bounded-payoff Makowski–Shwartz Poisson equation:** for strongly measurable bounded `c`,
 integrability under `κ.excursionSetMeasure {z} x` and `κ.excursionSetMeasure {z} z` is
@@ -448,10 +467,11 @@ theorem hittingPoissonSolution_sub_integral_eq_of_bdd [MeasurableSingletonClass 
       Integrable c π ∧
       κ.hittingPoissonSolution z c x - ∫ y, κ.hittingPoissonSolution z c y ∂(κ x) =
         c x - ∫ y, c y ∂π := by
-  have hz := hπ.isPositiveRecurrent_of_isIrreducible z
+  have hz := hπ.isPositiveRecurrent z
   have : IsFiniteMeasure (κ.excursionSetMeasure {z} x) :=
     isFiniteMeasure_excursionSetMeasure_of_meanSetReturnTime_ne_top κ hfin
-  have : IsFiniteMeasure (κ.excursionSetMeasure {z} z) := hz.isFiniteMeasure_excursionMeasure
+  have : IsFiniteMeasure (κ.excursionSetMeasure {z} z) :=
+    excursionSetMeasure_singleton_self κ z ▸ hz.isFiniteMeasure_cycleOccupation
   exact hittingPoissonSolution_sub_integral_eq κ hπ z x hfin
     (Integrable.of_bound hc_meas.aestronglyMeasurable M (Filter.Eventually.of_forall hbdd))
     (Integrable.of_bound hc_meas.aestronglyMeasurable M (Filter.Eventually.of_forall hbdd))
@@ -473,7 +493,8 @@ theorem hittingPoissonSolution_const [MeasurableSingletonClass S] (κ : Kernel S
     κ.hittingPoissonSolution z (fun _ ↦ v) x = 0 := by
   have : IsFiniteMeasure (κ.excursionSetMeasure {z} x) :=
     isFiniteMeasure_excursionSetMeasure_of_meanSetReturnTime_ne_top κ hfin
-  have : IsFiniteMeasure (κ.excursionSetMeasure {z} z) := hz.isFiniteMeasure_excursionMeasure
+  have : IsFiniteMeasure (κ.excursionSetMeasure {z} z) :=
+    excursionSetMeasure_singleton_self κ z ▸ hz.isFiniteMeasure_cycleOccupation
   have hm_pos : 0 < (κ.meanReturnTime z).toReal := by linarith [one_le_toReal_meanReturnTime hz]
   rw [hittingPoissonSolution_apply, integral_const, integral_const, measureReal_def,
     measureReal_def, excursionSetMeasure_univ κ (measurableSet_singleton z) x,
@@ -490,7 +511,8 @@ theorem hittingPoissonSolution_sub_const_eq [MeasurableSingletonClass S] (κ : K
     κ.hittingPoissonSolution z (fun y ↦ c y - v) x = κ.hittingPoissonSolution z c x := by
   have : IsFiniteMeasure (κ.excursionSetMeasure {z} x) :=
     isFiniteMeasure_excursionSetMeasure_of_meanSetReturnTime_ne_top κ hfin
-  have : IsFiniteMeasure (κ.excursionSetMeasure {z} z) := hz.isFiniteMeasure_excursionMeasure
+  have : IsFiniteMeasure (κ.excursionSetMeasure {z} z) :=
+    excursionSetMeasure_singleton_self κ z ▸ hz.isFiniteMeasure_cycleOccupation
   have hlin : κ.hittingPoissonSolution z (fun y ↦ c y - v) x =
       κ.hittingPoissonSolution z c x - κ.hittingPoissonSolution z (fun _ ↦ v) x := by
     simp only [hittingPoissonSolution_apply, integral_sub hcx (integrable_const v),
@@ -576,7 +598,7 @@ theorem exists_bool_meanSetReturnTime_eq_top_poisson_obstruction :
     rw [ENNReal.toReal_add ENNReal.one_ne_top hne, ENNReal.toReal_one] at h1r; linarith
   have hpos := absorbingChain_isPositiveRecurrent_true 1
   have : IsFiniteMeasure (κ.excursionSetMeasure {true} true) :=
-    hpos.isFiniteMeasure_excursionMeasure
+    excursionSetMeasure_singleton_self κ true ▸ hpos.isFiniteMeasure_cycleOccupation
   refine ⟨inferInstance, hpos, absorbingChain_invariant_dirac 1, Integrable.of_finite,
     hret_false, ?_⟩
   rintro ⟨g, hg⟩

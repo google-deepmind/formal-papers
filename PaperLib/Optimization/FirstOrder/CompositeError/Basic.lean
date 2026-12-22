@@ -74,6 +74,8 @@ errors:
   DOI: `10.1007/s10107-013-0677-5`
 - Mark Schmidt, Nicolas Le Roux, and Francis Bach, *Convergence Rates of Inexact Proximal-Gradient
   Methods for Convex Optimization*, Advances in Neural Information Processing Systems 24 (2011).
+* Artem Vasin, Alexander Tyurin, Alexander Gasnikov, *Adaptive First-Order Methods with
+  Composite Gradient Error*, arXiv:2610.24863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

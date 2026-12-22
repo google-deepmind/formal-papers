@@ -2,30 +2,30 @@ module
 
 public import PaperLib.Analysis.OperatorAlgebras.QuantumMetric.CompactQuantumMetric
 public import PaperLib.Analysis.OperatorAlgebras.QuantumMetric.Trace
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
 
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Connected
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Continuity
 
 /-!
 # The Bures Metric and Quantum Density Metrics on $C^*$-Algebra Density Spaces
 
-This module formalizes the $C^*$-algebraic modulus $|a| = \sqrt{a^* a}$
-(`PaperLib.CStarAlgebra.cstarAbs`), continuity of `CFC.sqrt` on nonnegative elements
-(`PaperLib.CStarAlgebra.continuousOn_cfc_sqrt_nonneg`) and global continuity of `cstarAbs`
-(`PaperLib.CStarAlgebra.continuous_cstarAbs`), tracial invariance $\tau(|a^*|) = \tau(|a|)$
-(`PaperLib.PositiveLinearMap.IsTracial.map_cstarAbs_star`), the Bures fidelity
-$\tau(|\sqrt{x}\sqrt{y}|)$ (`PaperLib.CStarAlgebra.buresFidelity`) and Bures distance
-$d_B^\tau(x, y) = \sqrt{1 - \tau(|\sqrt{x}\sqrt{y}|)}$ (`PaperLib.CStarAlgebra.buresDist`),
-Farenick and Rahaman's theorem that $(D_\tau(A), d_B^\tau)$ is a metric space for any unital
-$C^*$-algebra $A$ and faithful trace $\tau$ (`PaperLib.CStarAlgebra.buresMetricSpace`), the
-density-induced quantum metric $d_L^\tau(x, y) = \mathrm{mk}_L(\Phi_\tau(x), \Phi_\tau(y))$
+This module formalizes tracial invariance $\tau(|a^*|) = \tau(|a|)$
+(`PaperLib.PositiveLinearMap.IsTracial.map_cfcAbs_star`) for Mathlib's $C^*$-algebraic modulus
+`CFC.abs`, the Bures fidelity $\tau(|\sqrt{x}\sqrt{y}|)$ (`PaperLib.CStarAlgebra.buresFidelity`)
+and Bures distance $d_B^\tau(x, y) = \sqrt{1 - \tau(|\sqrt{x}\sqrt{y}|)}$
+(`PaperLib.CStarAlgebra.buresDist`), Farenick and Rahaman's theorem that $(D_\tau(A), d_B^\tau)$
+is a metric space for any unital $C^*$-algebra $A$ and faithful trace $\tau$
+(`PaperLib.CStarAlgebra.buresMetricSpace`), and the density-induced quantum metric
+$d_L^\tau(x, y) = \mathrm{mk}_L(\Phi_\tau(x), \Phi_\tau(y))$
 (`PaperLib.CStarAlgebra.ExtendedLipSeminorm.quantumDensityDist`,
 `PaperLib.CStarAlgebra.ExtendedLipSeminorm.quantumDensityMetricSpace`). All results are proved
 under standard Lean axioms.
 
 ## Main definitions
 
-* `PaperLib.CStarAlgebra.cstarAbs`: the $C^*$-algebraic modulus $|a| = \sqrt{a^* a}$.
 * `PaperLib.CStarAlgebra.buresFidelity`, `PaperLib.CStarAlgebra.buresDist`,
   `PaperLib.CStarAlgebra.buresMetricSpace`: the Bures fidelity, Bures distance, and
   Farenick--Rahaman `MetricSpace` structure on $D_\tau(A)$.
@@ -35,11 +35,7 @@ under standard Lean axioms.
 
 ## Main results
 
-* `PaperLib.CStarAlgebra.cstarAbs_nonneg`, `PaperLib.CStarAlgebra.cstarAbs_sq`,
-  `PaperLib.CStarAlgebra.cstarAbs_of_nonneg`, `PaperLib.CStarAlgebra.continuousOn_cfc_sqrt_nonneg`,
-  `PaperLib.CStarAlgebra.continuous_cstarAbs`, `PaperLib.CStarAlgebra.tendsto_cstarAbs`: algebraic
-  and norm-continuity properties of the $C^*$-algebraic modulus.
-* `PaperLib.PositiveLinearMap.IsTracial.map_cstarAbs_star`: tracial invariance
+* `PaperLib.PositiveLinearMap.IsTracial.map_cfcAbs_star`: tracial invariance
   $\tau(|a^*|) = \tau(|a|)$.
 * `PaperLib.CStarAlgebra.buresFidelity_nonneg`, `PaperLib.CStarAlgebra.buresFidelity_comm`,
   `PaperLib.CStarAlgebra.buresFidelity_le_one`, `PaperLib.CStarAlgebra.continuousOn_buresFidelity`,
@@ -62,6 +58,8 @@ under standard Lean axioms.
   Birkhäuser Boston, 1992, `doi:10.1007/978-1-4612-2968-1`.
 * D. Farenick, M. Rahaman, *Bures contractive channels on operator algebras*,
   New York J. Math. **23** (2017), 1369–1393.
+* Konrad Aguilar, Karina Behera, Tron Omland, Nicole Wu, *On the Bures metric, C*-norm, and the
+  quantum metric*, arXiv:2406.07219 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,112 +68,6 @@ open scoped ComplexOrder InnerProductSpace NNReal Topology Polynomial
 open CStarAlgebra Filter
 
 namespace PaperLib
-
-namespace CStarAlgebra
-
-section CStarAbs
-
-variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- The $C^*$-algebraic modulus $|a| = \sqrt{a^* a}$ of an element `a : A`. -/
-noncomputable def cstarAbs (a : A) : A :=
-  CFC.sqrt (star a * a)
-
-/-- Definitional unfolding of `PaperLib.CStarAlgebra.cstarAbs`. -/
-lemma cstarAbs_def (a : A) : cstarAbs a = CFC.sqrt (star a * a) := by
-  rfl
-
-/-- `cstarAbs a` is always nonnegative. -/
-@[simp]
-lemma cstarAbs_nonneg (a : A) : 0 ≤ cstarAbs a :=
-  CFC.sqrt_nonneg (star a * a)
-
-/-- `cstarAbs a` is self-adjoint. -/
-lemma isSelfAdjoint_cstarAbs (a : A) : IsSelfAdjoint (cstarAbs a) :=
-  (cstarAbs_nonneg a).isSelfAdjoint
-
-/-- `cstarAbs 0 = 0`. -/
-@[simp]
-lemma cstarAbs_zero : cstarAbs (0 : A) = 0 := by
-  rw [cstarAbs_def, star_zero, zero_mul, CFC.sqrt_zero]
-
-/-- The square of `cstarAbs a` equals `star a * a`. -/
-lemma cstarAbs_sq (a : A) : cstarAbs a * cstarAbs a = star a * a :=
-  CFC.sqrt_mul_sqrt_self (star a * a) (star_mul_self_nonneg a)
-
-/-- For a nonnegative element `a ≥ 0`, `cstarAbs a = a`. -/
-lemma cstarAbs_of_nonneg {a : A} (ha : 0 ≤ a) : cstarAbs a = a := by
-  rw [cstarAbs_def, ha.isSelfAdjoint.star_eq, CFC.sqrt_mul_self a ha]
-
-end CStarAbs
-
-section CStarAbsUnital
-
-variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- `cstarAbs 1 = 1`. -/
-@[simp]
-lemma cstarAbs_one : cstarAbs (1 : A) = 1 :=
-  cstarAbs_of_nonneg zero_le_one
-
-/-- `CFC.sqrt` is continuous on the positive cone `{a : A | 0 ≤ a}` in the $C^*$-norm topology. -/
-theorem continuousOn_cfc_sqrt_nonneg :
-    ContinuousOn (CFC.sqrt : A → A) {a : A | 0 ≤ a} := by
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · exact continuous_of_discreteTopology.continuousOn
-  let g : ℝ → ℝ := fun t ↦ Real.sqrt (max 0 t)
-  have hg : Continuous g := Real.continuous_sqrt.comp (continuous_const.max continuous_id)
-  have hcfc : ContinuousOn (fun a : A ↦ cfc g a) {a : A | 0 ≤ a} := by
-    refine ContinuousOn.cfc (s := fun a : A ↦ Set.Icc (-(‖a‖ + 1)) (‖a‖ + 1)) g
-      (fun _ _ ↦ isCompact_Icc) continuousOn_id (fun a₀ _ ↦ ?_)
-      (fun _ ha ↦ ha.isSelfAdjoint) (fun _ _ ↦ hg.continuousOn)
-    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds a₀ zero_lt_one)] with a ha r hr
-    have hdist : ‖a‖ ≤ ‖a₀‖ + 1 := by
-      have h1 : ‖a‖ - ‖a₀‖ ≤ ‖a - a₀‖ := norm_sub_norm_le a a₀
-      rw [Metric.mem_ball, dist_eq_norm] at ha
-      linarith
-    have hr_norm : |r| ≤ ‖a₀‖ + 1 := by
-      rw [← Real.norm_eq_abs]
-      exact (spectrum.norm_le_norm_of_mem hr).trans hdist
-    exact ⟨by linarith [neg_abs_le r], by linarith [le_abs_self r]⟩
-  refine hcfc.congr fun a ha ↦ ?_
-  rw [CFC.sqrt_eq_real_sqrt a ha, cfcₙ_eq_cfc]
-  refine cfc_congr fun r hr ↦ ?_
-  have hr0 : 0 ≤ r := spectrum_nonneg_of_nonneg ha hr
-  simp [g, max_eq_right hr0]
-
-/-- The map `a ↦ cstarAbs a` is continuous in the $C^*$-norm topology. -/
-theorem continuous_cstarAbs : Continuous (cstarAbs : A → A) := by
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · exact continuous_of_discreteTopology
-  have hmul_cont : Continuous (fun a : A ↦ star a * a) := continuous_star.mul continuous_id
-  have hcont : Continuous (fun a : A ↦ cfc Real.sqrt (star a * a)) := by
-    refine Continuous.cfc (s := fun a : A ↦ Set.Icc 0 (‖star a * a‖ + 1)) Real.sqrt
-      hmul_cont (fun _ ↦ isCompact_Icc) (fun a₀ ↦ ?_)
-      (fun _ ↦ Real.continuous_sqrt.continuousOn)
-      (fun a ↦ (star_mul_self_nonneg a).isSelfAdjoint)
-    filter_upwards [hmul_cont.continuousAt.preimage_mem_nhds
-      (Metric.ball_mem_nhds (star a₀ * a₀) zero_lt_one)] with a ha r hr
-    refine ⟨spectrum_nonneg_of_nonneg (star_mul_self_nonneg a) hr, ?_⟩
-    have hdist : ‖star a * a‖ ≤ ‖star a₀ * a₀‖ + 1 := by
-      have h1 : ‖star a * a‖ - ‖star a₀ * a₀‖ ≤ ‖star a * a - star a₀ * a₀‖ :=
-        norm_sub_norm_le _ _
-      rw [Set.mem_preimage, Metric.mem_ball, dist_eq_norm] at ha
-      linarith
-    exact (Real.le_norm_self r).trans ((spectrum.norm_le_norm_of_mem hr).trans hdist)
-  have heq : (cstarAbs : A → A) = fun a : A ↦ cfc Real.sqrt (star a * a) := by
-    ext a
-    rw [cstarAbs_def, CFC.sqrt_eq_real_sqrt _ (star_mul_self_nonneg a), cfcₙ_eq_cfc]
-  rwa [heq]
-
-/-- If `x_n → x` in $C^*$-norm, then `cstarAbs (x_n) → cstarAbs x`. -/
-theorem tendsto_cstarAbs {α : Type*} {l : Filter α} {f : α → A} {a : A}
-    (hf : Tendsto f l (𝓝 a)) : Tendsto (fun i ↦ cstarAbs (f i)) l (𝓝 (cstarAbs a)) :=
-  continuous_cstarAbs.continuousAt.tendsto.comp hf
-
-end CStarAbsUnital
-
-end CStarAlgebra
 
 namespace PositiveLinearMap
 
@@ -216,18 +108,18 @@ private lemma map_aeval_star_mul_eq {τ : A →ₚ[ℂ] ℂ} (hτ : IsTracial τ
     exact congrArg (fun z : ℂ ↦ (r : ℂ) • z) (map_star_mul_pow_eq hτ a n)
 
 /-- For a tracial positive linear functional `τ` on a unital $C^*$-algebra `A`,
-`τ (cstarAbs (star a)) = τ (cstarAbs a)` for every `a : A`. -/
-theorem IsTracial.map_cstarAbs_star {τ : A →ₚ[ℂ] ℂ} (hτ : IsTracial τ) (a : A) :
-    τ (CStarAlgebra.cstarAbs (star a)) = τ (CStarAlgebra.cstarAbs a) := by
+`τ (CFC.abs (star a)) = τ (CFC.abs a)` for every `a : A`. -/
+theorem IsTracial.map_cfcAbs_star {τ : A →ₚ[ℂ] ℂ} (hτ : IsTracial τ) (a : A) :
+    τ (CFC.abs (star a)) = τ (CFC.abs a) := by
   rcases subsingleton_or_nontrivial A with hA | hA
   · exact congrArg τ (Subsingleton.elim _ _)
   let x : A := star a * a
   let y : A := a * star a
   have hx : 0 ≤ x := star_mul_self_nonneg a
   have hy : 0 ≤ y := mul_star_self_nonneg a
-  have habs_star : CStarAlgebra.cstarAbs (star a) = CFC.sqrt y := by
-    rw [CStarAlgebra.cstarAbs_def, star_star]
-  have habs_self : CStarAlgebra.cstarAbs a = CFC.sqrt x := rfl
+  have habs_star : CFC.abs (star a) = CFC.sqrt y := by
+    rw [CFC.abs, star_star]
+  have habs_self : CFC.abs a = CFC.sqrt x := rfl
   rw [habs_star, habs_self]
   refine eq_of_forall_dist_le fun ε hε ↦ ?_
   let τL : A →L[ℂ] ℂ := (PositiveContinuousLinearMap.ofClass τ).toContinuousLinearMap
@@ -288,26 +180,26 @@ section BuresMetric
 
 variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-/-- The **Bures fidelity** `(τ (cstarAbs (CFC.sqrt x * CFC.sqrt y))).re` of two elements `x, y : A`
+/-- The **Bures fidelity** `(τ (CFC.abs (CFC.sqrt x * CFC.sqrt y))).re` of two elements `x, y : A`
 with respect to a positive linear functional `τ : A →ₚ[ℂ] ℂ`. -/
 noncomputable def buresFidelity (τ : A →ₚ[ℂ] ℂ) (x y : A) : ℝ :=
-  (τ (cstarAbs (CFC.sqrt x * CFC.sqrt y))).re
+  (τ (CFC.abs (CFC.sqrt x * CFC.sqrt y))).re
 
 /-- Definitional unfolding of `PaperLib.CStarAlgebra.buresFidelity`. -/
 lemma buresFidelity_def (τ : A →ₚ[ℂ] ℂ) (x y : A) :
-    buresFidelity τ x y = (τ (cstarAbs (CFC.sqrt x * CFC.sqrt y))).re := by
+    buresFidelity τ x y = (τ (CFC.abs (CFC.sqrt x * CFC.sqrt y))).re := by
   rfl
 
 /-- `buresFidelity τ x y` is always nonnegative. -/
 theorem buresFidelity_nonneg (τ : A →ₚ[ℂ] ℂ) (x y : A) : 0 ≤ buresFidelity τ x y :=
-  (Complex.le_def.mp (τ.map_nonneg (cstarAbs_nonneg _))).1
+  (Complex.le_def.mp (τ.map_nonneg (CFC.abs_nonneg _))).1
 
-/-- Imaginary part of `τ (cstarAbs (CFC.sqrt x * CFC.sqrt y))` vanishes, so its value equals
+/-- Imaginary part of `τ (CFC.abs (CFC.sqrt x * CFC.sqrt y))` vanishes, so its value equals
 `(buresFidelity τ x y : ℂ)`. -/
 lemma ofReal_buresFidelity (τ : A →ₚ[ℂ] ℂ) (x y : A) :
-    (buresFidelity τ x y : ℂ) = τ (cstarAbs (CFC.sqrt x * CFC.sqrt y)) := by
-  have him : (τ (cstarAbs (CFC.sqrt x * CFC.sqrt y))).im = 0 :=
-    (Complex.le_def.mp (τ.map_nonneg (cstarAbs_nonneg _))).2.symm
+    (buresFidelity τ x y : ℂ) = τ (CFC.abs (CFC.sqrt x * CFC.sqrt y)) := by
+  have him : (τ (CFC.abs (CFC.sqrt x * CFC.sqrt y))).im = 0 :=
+    (Complex.le_def.mp (τ.map_nonneg (CFC.abs_nonneg _))).2.symm
   exact Complex.ext rfl him.symm
 
 /-- For a tracial functional `τ`, `buresFidelity τ x y` is symmetric in `x` and `y`. -/
@@ -316,12 +208,12 @@ theorem buresFidelity_comm {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsT
   have hstar : star (CFC.sqrt x * CFC.sqrt y) = CFC.sqrt y * CFC.sqrt x := by
     rw [star_mul, (CFC.sqrt_nonneg x).isSelfAdjoint.star_eq,
       (CFC.sqrt_nonneg y).isSelfAdjoint.star_eq]
-  rw [buresFidelity_def, buresFidelity_def, ← hstar, hτ.map_cstarAbs_star]
+  rw [buresFidelity_def, buresFidelity_def, ← hstar, hτ.map_cfcAbs_star]
 
 /-- For `x ≥ 0` with `τ x = 1`, `buresFidelity τ x x = 1`. -/
 theorem buresFidelity_self {τ : A →ₚ[ℂ] ℂ} {x : A} (hx : 0 ≤ x) (htr : τ x = 1) :
     buresFidelity τ x x = 1 := by
-  rw [buresFidelity_def, CFC.sqrt_mul_sqrt_self x hx, cstarAbs_of_nonneg hx, htr, Complex.one_re]
+  rw [buresFidelity_def, CFC.sqrt_mul_sqrt_self x hx, CFC.abs_of_nonneg x hx, htr, Complex.one_re]
 
 /-- `buresFidelity τ` is jointly continuous on `{x : A | 0 ≤ x} ×ˢ {y : A | 0 ≤ y}` in the
 $C^*$-norm topology. -/
@@ -332,20 +224,20 @@ theorem continuousOn_buresFidelity (τ : A →ₚ[ℂ] ℂ) :
     (PositiveContinuousLinearMap.ofClass τ).toContinuousLinearMap.continuous
   have h1 : ContinuousOn (fun p : A × A ↦ CFC.sqrt p.1 * CFC.sqrt p.2)
       ({x : A | 0 ≤ x} ×ˢ {y : A | 0 ≤ y}) :=
-    (continuousOn_cfc_sqrt_nonneg.comp continuous_fst.continuousOn
+    (CFC.continuousOn_sqrt.comp continuous_fst.continuousOn
         (fun _ hp ↦ (Set.mem_prod.mp hp).1)).mul
-      (continuousOn_cfc_sqrt_nonneg.comp continuous_snd.continuousOn
+      (CFC.continuousOn_sqrt.comp continuous_snd.continuousOn
         (fun _ hp ↦ (Set.mem_prod.mp hp).2))
   exact Complex.continuous_re.comp_continuousOn
-    (hτ.comp_continuousOn (continuous_cstarAbs.comp_continuousOn h1))
+    (hτ.comp_continuousOn (CFC.continuous_abs.comp_continuousOn h1))
 
 /-- The **Bures distance** `d_B^τ(x, y) = √(1 - τ(|√x √y|))` on `densitySpace A τ`. -/
 noncomputable def buresDist (τ : A →ₚ[ℂ] ℂ) (x y : densitySpace A τ) : ℝ :=
-  Real.sqrt (1 - buresFidelity τ x.1 y.1)
+  Real.sqrt (1 - buresFidelity τ x.val y.val)
 
 /-- Definitional unfolding of `PaperLib.CStarAlgebra.buresDist`. -/
 lemma buresDist_def (τ : A →ₚ[ℂ] ℂ) (x y : densitySpace A τ) :
-    buresDist τ x y = Real.sqrt (1 - buresFidelity τ x.1 y.1) := by
+    buresDist τ x y = Real.sqrt (1 - buresFidelity τ x.val y.val) := by
   rfl
 
 /-- `buresDist τ x y` is always nonnegative. -/
@@ -357,7 +249,7 @@ theorem buresDist_nonneg (τ : A →ₚ[ℂ] ℂ) (x y : densitySpace A τ) :
 @[simp]
 theorem buresDist_self (τ : A →ₚ[ℂ] ℂ) (x : densitySpace A τ) :
     buresDist τ x x = 0 := by
-  rw [buresDist_def, buresFidelity_self x.2.1 x.2.2, sub_self, Real.sqrt_zero]
+  rw [buresDist_def, buresFidelity_self x.property.1 x.property.2, sub_self, Real.sqrt_zero]
 
 /-- For a tracial functional `τ`, `buresDist τ x y = buresDist τ y x`. -/
 theorem buresDist_comm {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ)
@@ -402,12 +294,12 @@ private lemma isUnit_cfc_sqrt_of_isUnit {x : A} (hx_nonneg : 0 ≤ x) (hx_unit :
 
 private lemma re_map_mul_unitary_le_buresFidelity {τ : A →ₚ[ℂ] ℂ}
     (hτ : PositiveLinearMap.IsTracial τ) {c : A} (hc : IsUnit c) (w : unitary A) :
-    (τ (c * (w : A))).re ≤ (τ (cstarAbs c)).re := by
+    (τ (c * (w : A))).re ≤ (τ (CFC.abs c)).re := by
   obtain ⟨u, rfl⟩ := hc
-  let p : A := cstarAbs (u : A)
-  have hp : 0 ≤ p := cstarAbs_nonneg _
+  let p : A := CFC.abs (u : A)
+  have hp : 0 ≤ p := CFC.abs_nonneg _
   have hpol : (u.polarUnitary : A) * p = u := by
-    simp [p, cstarAbs_def]
+    simp [p, CFC.abs]
   let q : A := CFC.sqrt p
   have hq_sq : q * q = p := CFC.sqrt_mul_sqrt_self p hp
   have hq_sa : IsSelfAdjoint q := (CFC.sqrt_nonneg p).isSelfAdjoint
@@ -423,7 +315,7 @@ private lemma re_map_mul_unitary_le_buresFidelity {τ : A →ₚ[ℂ] ℂ}
       τ.preGNS_inner_def, τ.ofPreGNS_toPreGNS, hq_sa.star_eq, hq_sq]
     simp
   have hiso : ‖hτ.gnsRightMul (v : A) (τ.toGNS q)‖ = ‖τ.toGNS q‖ := by
-    simpa using (hτ.isometry_gnsRightMul_of_mem_unitary v.2).dist_eq (τ.toGNS q) 0
+    simpa using (hτ.isometry_gnsRightMul_of_mem_unitary v.property).dist_eq (τ.toGNS q) 0
   rw [← hinner]
   calc (⟪τ.toGNS q, hτ.gnsRightMul (v : A) (τ.toGNS q)⟫_ℂ).re
     _ ≤ ‖τ.toGNS q‖ * ‖hτ.gnsRightMul (v : A) (τ.toGNS q)‖ := gns_re_inner_le _ _
@@ -453,26 +345,26 @@ private lemma gns_dist_sq_polar {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMa
   obtain ⟨u, hu⟩ := ha_u
   let w : unitary A := star u.polarUnitary
   refine ⟨w, ?_⟩
-  have hpol : (w : A) * (sx * sy) = cstarAbs (sx * sy) := by
+  have hpol : (w : A) * (sx * sy) = CFC.abs (sx * sy) := by
     have h1 := u.polarUnitary_mul_sqrt_star_mul
     rw [hu] at h1
     have h2 : (w : A) * ((u.polarUnitary : A) * CFC.sqrt (star (sx * sy) * (sx * sy))) =
         (w : A) * (sx * sy) := congrArg (fun z ↦ (w : A) * z) h1
     rw [← mul_assoc] at h2
     have hw : (w : A) * (u.polarUnitary : A) = 1 :=
-      Unitary.star_mul_self_of_mem u.polarUnitary.2
+      Unitary.star_mul_self_of_mem u.polarUnitary.property
     rw [hw, one_mul] at h2
-    simpa [cstarAbs_def] using h2.symm
+    simpa [CFC.abs] using h2.symm
   have hnorm_x : ‖τ.toGNS sx‖ = 1 := gns_norm_toGNS_sqrt_eq_one hx htrx
   have hnorm_y : ‖τ.toGNS sy‖ = 1 := gns_norm_toGNS_sqrt_eq_one hy htry
   have hnorm_wy : ‖hτ.gnsRightMul (w : A) (τ.toGNS sy)‖ = 1 := by
     have hiso : ‖hτ.gnsRightMul (w : A) (τ.toGNS sy)‖ = ‖τ.toGNS sy‖ := by
-      simpa using (hτ.isometry_gnsRightMul_of_mem_unitary w.2).dist_eq (τ.toGNS sy) 0
+      simpa using (hτ.isometry_gnsRightMul_of_mem_unitary w.property).dist_eq (τ.toGNS sy) 0
     rw [hiso, hnorm_y]
   have hinner :
       (⟪τ.toGNS sx, hτ.gnsRightMul (w : A) (τ.toGNS sy)⟫_ℂ).re = buresFidelity τ x y := by
     have hc : ⟪τ.toGNS sx, hτ.gnsRightMul (w : A) (τ.toGNS sy)⟫_ℂ =
-        τ (cstarAbs (sx * sy)) := by
+        τ (CFC.abs (sx * sy)) := by
       rw [hτ.inner_toGNS_gnsRightMul, (CFC.sqrt_nonneg x).isSelfAdjoint.star_eq,
         hτ.map_mul_comm (sx * sy) (w : A), hpol]
     rw [hc]
@@ -504,14 +396,14 @@ private lemma buresFidelity_le_one_and_triangle_of_isUnit {τ : A →ₚ[ℂ] �
     have hiso : ‖hτ.gnsRightMul (w₁ : A)
         (τ.toGNS (CFC.sqrt y) - hτ.gnsRightMul (w₂ : A) (τ.toGNS (CFC.sqrt z)))‖ =
         ‖τ.toGNS (CFC.sqrt y) - hτ.gnsRightMul (w₂ : A) (τ.toGNS (CFC.sqrt z))‖ := by
-      simpa using (hτ.isometry_gnsRightMul_of_mem_unitary w₁.2).dist_eq
+      simpa using (hτ.isometry_gnsRightMul_of_mem_unitary w₁.property).dist_eq
         (τ.toGNS (CFC.sqrt y) - hτ.gnsRightMul (w₂ : A) (τ.toGNS (CFC.sqrt z))) 0
     rw [hrew, ← map_sub, hiso, hw₂]
   have hnorm_x : ‖ξ‖ = 1 := gns_norm_toGNS_sqrt_eq_one hx htrx
   have hnorm_z : ‖ζ‖ = 1 := by
     have hiso : ‖ζ‖ = ‖τ.toGNS (CFC.sqrt z)‖ := by
       change ‖(hτ.gnsRightMul ((w₂ * w₁ : unitary A) : A)) (τ.toGNS (CFC.sqrt z))‖ = _
-      simpa using (hτ.isometry_gnsRightMul_of_mem_unitary (w₂ * w₁).2).dist_eq
+      simpa using (hτ.isometry_gnsRightMul_of_mem_unitary (w₂ * w₁).property).dist_eq
         (τ.toGNS (CFC.sqrt z)) 0
     rw [hiso, gns_norm_toGNS_sqrt_eq_one hz htrz]
   have hxz_u : IsUnit (CFC.sqrt x * CFC.sqrt z) :=
@@ -611,7 +503,7 @@ private lemma tendsto_cfc_sqrt_densityReg [Nontrivial A] {τ : A →ₚ[ℂ] ℂ
   have hwithin : Tendsto (densityReg τ x) atTop (nhdsWithin x {a : A | 0 ≤ a}) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (tendsto_densityReg τ x)
       (Eventually.of_forall (densityReg_nonneg hfaith hx))
-  exact (continuousOn_cfc_sqrt_nonneg x hx).tendsto.comp hwithin
+  exact (CFC.continuousOn_sqrt x hx).tendsto.comp hwithin
 
 private lemma tendsto_buresFidelity_densityReg [Nontrivial A] {τ : A →ₚ[ℂ] ℂ}
     (hfaith : τ.IsFaithful) {x y : A} (hx : 0 ≤ x) (hy : 0 ≤ y) :
@@ -622,33 +514,33 @@ private lemma tendsto_buresFidelity_densityReg [Nontrivial A] {τ : A →ₚ[ℂ
   have hprod : Tendsto (fun n : ℕ ↦ CFC.sqrt (densityReg τ x n) * CFC.sqrt (densityReg τ y n))
       atTop (𝓝 (CFC.sqrt x * CFC.sqrt y)) :=
     (tendsto_cfc_sqrt_densityReg hfaith hx).mul (tendsto_cfc_sqrt_densityReg hfaith hy)
-  have habs := continuous_cstarAbs.continuousAt.tendsto.comp hprod
+  have habs := CFC.continuous_abs.continuousAt.tendsto.comp hprod
   have hmap := hτ.continuousAt.tendsto.comp habs
   exact Complex.continuous_re.continuousAt.tendsto.comp hmap
 
 /-- For a faithful tracial functional `τ` and any `x, y ∈ densitySpace A τ`, the Bures fidelity
-satisfies `buresFidelity τ x.1 y.1 ≤ 1`. -/
+satisfies `buresFidelity τ x.val y.val ≤ 1`. -/
 theorem buresFidelity_le_one {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ)
-    (hfaith : τ.IsFaithful) (x y : densitySpace A τ) : buresFidelity τ x.1 y.1 ≤ 1 := by
+    (hfaith : τ.IsFaithful) (x y : densitySpace A τ) : buresFidelity τ x.val y.val ≤ 1 := by
   rcases subsingleton_or_nontrivial A with hA | hA
   · exfalso
-    have h0 : x.1 = 0 := Subsingleton.elim _ _
-    have h1 := x.2.2
+    have h0 : x.val = 0 := Subsingleton.elim _ _
+    have h1 := x.property.2
     rw [h0, map_zero] at h1
     exact zero_ne_one h1
-  · refine le_of_tendsto (tendsto_buresFidelity_densityReg hfaith x.2.1 y.2.1)
+  · refine le_of_tendsto (tendsto_buresFidelity_densityReg hfaith x.property.1 y.property.1)
       (Eventually.of_forall fun n ↦ ?_)
     exact (buresFidelity_le_one_and_triangle_of_isUnit hτ
-      (densityReg_nonneg hfaith x.2.1 n) (map_densityReg hfaith x.2.2 n)
-      (densityReg_nonneg hfaith y.2.1 n) (map_densityReg hfaith y.2.2 n)
-      (densityReg_nonneg hfaith y.2.1 n) (map_densityReg hfaith y.2.2 n)
-      (isUnit_densityReg hfaith x.2.1 n) (isUnit_densityReg hfaith y.2.1 n)
-      (isUnit_densityReg hfaith y.2.1 n)).1
+      (densityReg_nonneg hfaith x.property.1 n) (map_densityReg hfaith x.property.2 n)
+      (densityReg_nonneg hfaith y.property.1 n) (map_densityReg hfaith y.property.2 n)
+      (densityReg_nonneg hfaith y.property.1 n) (map_densityReg hfaith y.property.2 n)
+      (isUnit_densityReg hfaith x.property.1 n) (isUnit_densityReg hfaith y.property.1 n)
+      (isUnit_densityReg hfaith y.property.1 n)).1
 
-/-- Square of the Bures distance: `buresDist τ x y ^ 2 = 1 - buresFidelity τ x.1 y.1`. -/
+/-- Square of the Bures distance: `buresDist τ x y ^ 2 = 1 - buresFidelity τ x.val y.val`. -/
 theorem buresDist_sq {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ) (hfaith : τ.IsFaithful)
     (x y : densitySpace A τ) :
-    buresDist τ x y ^ 2 = 1 - buresFidelity τ x.1 y.1 :=
+    buresDist τ x y ^ 2 = 1 - buresFidelity τ x.val y.val :=
   Real.sq_sqrt (sub_nonneg.mpr (buresFidelity_le_one hτ hfaith x y))
 
 /-- Triangle inequality for the Bures distance on `densitySpace A τ`. -/
@@ -657,40 +549,43 @@ theorem buresDist_triangle {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsT
     buresDist τ x z ≤ buresDist τ x y + buresDist τ y z := by
   rcases subsingleton_or_nontrivial A with hA | hA
   · exfalso
-    have h0 : x.1 = 0 := Subsingleton.elim _ _
-    have h1 := x.2.2
+    have h0 : x.val = 0 := Subsingleton.elim _ _
+    have h1 := x.property.2
     rw [h0, map_zero] at h1
     exact zero_ne_one h1
   · have hxz : Tendsto (fun n : ℕ ↦
-        Real.sqrt (1 - buresFidelity τ (densityReg τ x.1 n) (densityReg τ z.1 n)))
+        Real.sqrt (1 - buresFidelity τ (densityReg τ x.val n) (densityReg τ z.val n)))
         atTop (𝓝 (buresDist τ x z)) :=
       Real.continuous_sqrt.continuousAt.tendsto.comp
-        (tendsto_const_nhds.sub (tendsto_buresFidelity_densityReg hfaith x.2.1 z.2.1))
+        (tendsto_const_nhds.sub
+          (tendsto_buresFidelity_densityReg hfaith x.property.1 z.property.1))
     have hxy : Tendsto (fun n : ℕ ↦
-        Real.sqrt (1 - buresFidelity τ (densityReg τ x.1 n) (densityReg τ y.1 n)))
+        Real.sqrt (1 - buresFidelity τ (densityReg τ x.val n) (densityReg τ y.val n)))
         atTop (𝓝 (buresDist τ x y)) :=
       Real.continuous_sqrt.continuousAt.tendsto.comp
-        (tendsto_const_nhds.sub (tendsto_buresFidelity_densityReg hfaith x.2.1 y.2.1))
+        (tendsto_const_nhds.sub
+          (tendsto_buresFidelity_densityReg hfaith x.property.1 y.property.1))
     have hyz : Tendsto (fun n : ℕ ↦
-        Real.sqrt (1 - buresFidelity τ (densityReg τ y.1 n) (densityReg τ z.1 n)))
+        Real.sqrt (1 - buresFidelity τ (densityReg τ y.val n) (densityReg τ z.val n)))
         atTop (𝓝 (buresDist τ y z)) :=
       Real.continuous_sqrt.continuousAt.tendsto.comp
-        (tendsto_const_nhds.sub (tendsto_buresFidelity_densityReg hfaith y.2.1 z.2.1))
+        (tendsto_const_nhds.sub
+          (tendsto_buresFidelity_densityReg hfaith y.property.1 z.property.1))
     refine le_of_tendsto_of_tendsto' hxz (hxy.add hyz) fun n ↦ ?_
     exact (buresFidelity_le_one_and_triangle_of_isUnit hτ
-      (densityReg_nonneg hfaith x.2.1 n) (map_densityReg hfaith x.2.2 n)
-      (densityReg_nonneg hfaith y.2.1 n) (map_densityReg hfaith y.2.2 n)
-      (densityReg_nonneg hfaith z.2.1 n) (map_densityReg hfaith z.2.2 n)
-      (isUnit_densityReg hfaith x.2.1 n) (isUnit_densityReg hfaith y.2.1 n)
-      (isUnit_densityReg hfaith z.2.1 n)).2
+      (densityReg_nonneg hfaith x.property.1 n) (map_densityReg hfaith x.property.2 n)
+      (densityReg_nonneg hfaith y.property.1 n) (map_densityReg hfaith y.property.2 n)
+      (densityReg_nonneg hfaith z.property.1 n) (map_densityReg hfaith z.property.2 n)
+      (isUnit_densityReg hfaith x.property.1 n) (isUnit_densityReg hfaith y.property.1 n)
+      (isUnit_densityReg hfaith z.property.1 n)).2
 
 private noncomputable def resolventPolarApprox (a : A) (n : ℕ) : A :=
-  a * cfc (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) (cstarAbs a)
+  a * cfc (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) (CFC.abs a)
 
 private lemma resolventPolarApprox_star_mul_le_one (a : A) (n : ℕ) :
     star (resolventPolarApprox a n) * resolventPolarApprox a n ≤ 1 := by
-  let p : A := cstarAbs a
-  have hp : 0 ≤ p := cstarAbs_nonneg a
+  let p : A := CFC.abs a
+  have hp : 0 ≤ p := CFC.abs_nonneg a
   let invP : A := cfc (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p
   have hinvP_sa : IsSelfAdjoint invP := IsSelfAdjoint.cfc
   have hcont_inv : ContinuousOn (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) (spectrum ℝ p) := by
@@ -698,20 +593,26 @@ private lemma resolventPolarApprox_star_mul_le_one (a : A) (n : ℕ) :
     have hr0 : 0 ≤ r := spectrum_nonneg_of_nonneg hp hr
     have hε : 0 < ((n : ℝ) + 1)⁻¹ := inv_pos.mpr (by positivity)
     linarith
+  have hcont_sq : ContinuousOn (fun r : ℝ ↦ r ^ 2) (spectrum ℝ p) := continuousOn_id.pow 2
+  have hcont_12 : ContinuousOn (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹ * r ^ 2) (spectrum ℝ p) :=
+    hcont_inv.mul hcont_sq
   have h1 : star (resolventPolarApprox a n) * resolventPolarApprox a n =
       invP * (p * p) * invP := by
     change star (a * invP) * (a * invP) = invP * (p * p) * invP
-    rw [star_mul, hinvP_sa.star_eq, mul_assoc, ← mul_assoc (star a) a, ← cstarAbs_sq a, ← mul_assoc]
+    rw [star_mul, hinvP_sa.star_eq, mul_assoc, ← mul_assoc (star a) a, ← CFC.abs_mul_abs a,
+      ← mul_assoc]
   have hpp : p * p = cfc (fun r : ℝ ↦ r ^ 2) p := by
     calc p * p = cfc id p * cfc id p := by rw [cfc_id ℝ p]
-      _ = cfc (fun r : ℝ ↦ id r * id r) p := (cfc_mul id id p).symm
+      _ = cfc (fun r : ℝ ↦ id r * id r) p :=
+          (cfc_mul id id p continuousOn_id continuousOn_id).symm
       _ = cfc (fun r : ℝ ↦ r ^ 2) p := cfc_congr fun r _ ↦ (sq r).symm
   have h12 : invP * (p * p) = cfc (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹ * r ^ 2) p := by
-    rw [hpp, ← cfc_mul (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) (fun r : ℝ ↦ r ^ 2) p]
+    rw [hpp, ← cfc_mul (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) (fun r : ℝ ↦ r ^ 2) p
+      hcont_inv hcont_sq]
   have h2 : invP * (p * p) * invP =
       cfc (fun r : ℝ ↦ r ^ 2 * (r + ((n : ℝ) + 1)⁻¹)⁻¹ ^ 2) p := by
     rw [h12, ← cfc_mul (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹ * r ^ 2)
-      (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p]
+      (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p hcont_12 hcont_inv]
     exact cfc_congr fun r _ ↦ by ring
   rw [h1, h2]
   refine cfc_le_one (fun r : ℝ ↦ r ^ 2 * (r + ((n : ℝ) + 1)⁻¹)⁻¹ ^ 2) p fun r hr ↦ ?_
@@ -734,9 +635,9 @@ private lemma resolventPolarApprox_mul_star_le_one (a : A) (n : ℕ) :
     (mul_star_self_nonneg _)).mp (hnorm_eq.le.trans hle)
 
 private lemma tendsto_star_mul_resolventPolarApprox (a : A) :
-    Tendsto (fun n : ℕ ↦ star a * resolventPolarApprox a n) atTop (𝓝 (cstarAbs a)) := by
-  let p : A := cstarAbs a
-  have hp : 0 ≤ p := cstarAbs_nonneg a
+    Tendsto (fun n : ℕ ↦ star a * resolventPolarApprox a n) atTop (𝓝 (CFC.abs a)) := by
+  let p : A := CFC.abs a
+  have hp : 0 ≤ p := CFC.abs_nonneg a
   have hrew : (fun n : ℕ ↦ star a * resolventPolarApprox a n) =
       fun n : ℕ ↦ cfc (fun r : ℝ ↦ r ^ 2 * (r + ((n : ℝ) + 1)⁻¹)⁻¹) p := by
     ext n
@@ -747,12 +648,14 @@ private lemma tendsto_star_mul_resolventPolarApprox (a : A) :
       linarith
     have hpp : p * p = cfc (fun r : ℝ ↦ r ^ 2) p := by
       calc p * p = cfc id p * cfc id p := by rw [cfc_id ℝ p]
-        _ = cfc (fun r : ℝ ↦ id r * id r) p := (cfc_mul id id p).symm
+        _ = cfc (fun r : ℝ ↦ id r * id r) p :=
+            (cfc_mul id id p continuousOn_id continuousOn_id).symm
         _ = cfc (fun r : ℝ ↦ r ^ 2) p := cfc_congr fun r _ ↦ (sq r).symm
     change star a * (a * cfc (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p) = _
-    rw [← mul_assoc, ← cstarAbs_sq a]
+    rw [← mul_assoc, ← CFC.abs_mul_abs a]
     change (p * p) * cfc (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p = _
-    rw [hpp, ← cfc_mul (fun r : ℝ ↦ r ^ 2) (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p]
+    rw [hpp, ← cfc_mul (fun r : ℝ ↦ r ^ 2) (fun r : ℝ ↦ (r + ((n : ℝ) + 1)⁻¹)⁻¹) p
+      (continuousOn_id.pow 2) hcont_inv]
   rw [hrew, Metric.tendsto_atTop]
   intro δ hδ
   obtain ⟨N, hN⟩ := exists_nat_gt (δ⁻¹)
@@ -794,7 +697,7 @@ private lemma tendsto_star_mul_resolventPolarApprox (a : A) :
 private lemma tendsto_gns_sqrt_left_of_fid_one {τ : A →ₚ[ℂ] ℂ}
     (hτ : PositiveLinearMap.IsTracial τ)
     {x y : A} (hx : 0 ≤ x) (htrx : τ x = 1) (hy : 0 ≤ y) (htry : τ y = 1)
-    (hfid : τ (cstarAbs (CFC.sqrt x * CFC.sqrt y)) = 1) :
+    (hfid : τ (CFC.abs (CFC.sqrt x * CFC.sqrt y)) = 1) :
     Tendsto (fun n : ℕ ↦ τ.toGNS (resolventPolarApprox (CFC.sqrt x * CFC.sqrt y) n * CFC.sqrt y))
       atTop (𝓝 (τ.toGNS (CFC.sqrt x))) := by
   let s := CFC.sqrt x
@@ -866,7 +769,7 @@ private lemma tendsto_gns_sqrt_left_of_fid_one {τ : A →ₚ[ℂ] ℂ}
 private lemma tendsto_gns_sqrt_right_of_fid_one {τ : A →ₚ[ℂ] ℂ}
     (hτ : PositiveLinearMap.IsTracial τ)
     {x y : A} (hx : 0 ≤ x) (htrx : τ x = 1) (hy : 0 ≤ y) (htry : τ y = 1)
-    (hfid : τ (cstarAbs (CFC.sqrt x * CFC.sqrt y)) = 1) :
+    (hfid : τ (CFC.abs (CFC.sqrt x * CFC.sqrt y)) = 1) :
     Tendsto (fun n : ℕ ↦
         τ.toGNS (star (resolventPolarApprox (CFC.sqrt x * CFC.sqrt y) n) * CFC.sqrt x))
       atTop (𝓝 (τ.toGNS (CFC.sqrt y))) := by
@@ -944,18 +847,20 @@ private lemma toGNS_injective_of_isFaithful {τ : A →ₚ[ℂ] ℂ} (hfaith : �
 `buresDist τ x y = 0` for a faithful tracial functional `τ`, then `x = y`. -/
 theorem eq_of_buresDist_eq_zero {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ)
     (hfaith : τ.IsFaithful) {x y : densitySpace A τ} (h0 : buresDist τ x y = 0) : x = y := by
-  have hfid_re : buresFidelity τ x.1 y.1 = 1 := by
+  have hfid_re : buresFidelity τ x.val y.val = 1 := by
     have hsq := buresDist_sq hτ hfaith x y
     rw [h0, zero_pow two_ne_zero] at hsq
     linarith
-  have hfid : τ (cstarAbs (CFC.sqrt x.1 * CFC.sqrt y.1)) = 1 := by
-    rw [← ofReal_buresFidelity τ x.1 y.1, hfid_re, Complex.ofReal_one]
-  let s : A := CFC.sqrt x.1
-  let t : A := CFC.sqrt y.1
+  have hfid : τ (CFC.abs (CFC.sqrt x.val * CFC.sqrt y.val)) = 1 := by
+    rw [← ofReal_buresFidelity τ x.val y.val, hfid_re, Complex.ofReal_one]
+  let s : A := CFC.sqrt x.val
+  let t : A := CFC.sqrt y.val
   let c := resolventPolarApprox (s * t)
-  have hlim1 := tendsto_gns_sqrt_left_of_fid_one hτ x.2.1 x.2.2 y.2.1 y.2.2 hfid
-  have hlim2 := tendsto_gns_sqrt_right_of_fid_one hτ x.2.1 x.2.2 y.2.1 y.2.2 hfid
-  have hleft_x : Tendsto (fun n : ℕ ↦ τ.toGNS (s * (c n * t))) atTop (𝓝 (τ.toGNS x.1)) := by
+  have hlim1 := tendsto_gns_sqrt_left_of_fid_one hτ
+    x.property.1 x.property.2 y.property.1 y.property.2 hfid
+  have hlim2 := tendsto_gns_sqrt_right_of_fid_one hτ
+    x.property.1 x.property.2 y.property.1 y.property.2 hfid
+  have hleft_x : Tendsto (fun n : ℕ ↦ τ.toGNS (s * (c n * t))) atTop (𝓝 (τ.toGNS x.val)) := by
     have h1 := (τ.gnsNonUnitalStarAlgHom s).continuous.continuousAt.tendsto.comp hlim1
     have hrew1 : ((τ.gnsNonUnitalStarAlgHom s) ∘ fun n : ℕ ↦ τ.toGNS (c n * t)) =
         fun n : ℕ ↦ τ.toGNS (s * (c n * t)) := by
@@ -963,13 +868,14 @@ theorem eq_of_buresDist_eq_zero {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMa
       dsimp only [Function.comp_apply]
       rw [τ.toGNS_apply, τ.toGNS_apply, τ.gnsNonUnitalStarAlgHom_apply_coe,
         τ.leftMulMapPreGNS_apply, τ.ofPreGNS_toPreGNS]
-    have hrew2 : (τ.gnsNonUnitalStarAlgHom s) (τ.toGNS s) = τ.toGNS x.1 := by
+    have hrew2 : (τ.gnsNonUnitalStarAlgHom s) (τ.toGNS s) = τ.toGNS x.val := by
       rw [τ.toGNS_apply, τ.toGNS_apply, τ.gnsNonUnitalStarAlgHom_apply_coe,
-        τ.leftMulMapPreGNS_apply, τ.ofPreGNS_toPreGNS, CFC.sqrt_mul_sqrt_self x.1 x.2.1]
+        τ.leftMulMapPreGNS_apply, τ.ofPreGNS_toPreGNS, CFC.sqrt_mul_sqrt_self x.val x.property.1]
     change Tendsto ((τ.gnsNonUnitalStarAlgHom s) ∘ fun n : ℕ ↦ τ.toGNS (c n * t)) atTop
       (𝓝 ((τ.gnsNonUnitalStarAlgHom s) (τ.toGNS s))) at h1
     rwa [hrew1, hrew2] at h1
-  have hleft_y : Tendsto (fun n : ℕ ↦ τ.toGNS (t * (star (c n) * s))) atTop (𝓝 (τ.toGNS y.1)) := by
+  have hleft_y : Tendsto (fun n : ℕ ↦ τ.toGNS (t * (star (c n) * s))) atTop
+      (𝓝 (τ.toGNS y.val)) := by
     have h2 := (τ.gnsNonUnitalStarAlgHom t).continuous.continuousAt.tendsto.comp hlim2
     have hrew1 : ((τ.gnsNonUnitalStarAlgHom t) ∘ fun n : ℕ ↦ τ.toGNS (star (c n) * s)) =
         fun n : ℕ ↦ τ.toGNS (t * (star (c n) * s)) := by
@@ -977,26 +883,26 @@ theorem eq_of_buresDist_eq_zero {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMa
       dsimp only [Function.comp_apply]
       rw [τ.toGNS_apply, τ.toGNS_apply, τ.gnsNonUnitalStarAlgHom_apply_coe,
         τ.leftMulMapPreGNS_apply, τ.ofPreGNS_toPreGNS]
-    have hrew2 : (τ.gnsNonUnitalStarAlgHom t) (τ.toGNS t) = τ.toGNS y.1 := by
+    have hrew2 : (τ.gnsNonUnitalStarAlgHom t) (τ.toGNS t) = τ.toGNS y.val := by
       rw [τ.toGNS_apply, τ.toGNS_apply, τ.gnsNonUnitalStarAlgHom_apply_coe,
-        τ.leftMulMapPreGNS_apply, τ.ofPreGNS_toPreGNS, CFC.sqrt_mul_sqrt_self y.1 y.2.1]
+        τ.leftMulMapPreGNS_apply, τ.ofPreGNS_toPreGNS, CFC.sqrt_mul_sqrt_self y.val y.property.1]
     change Tendsto ((τ.gnsNonUnitalStarAlgHom t) ∘ fun n : ℕ ↦ τ.toGNS (star (c n) * s)) atTop
       (𝓝 ((τ.gnsNonUnitalStarAlgHom t) (τ.toGNS t))) at h2
     rwa [hrew1, hrew2] at h2
-  have hconj_y : Tendsto (fun n : ℕ ↦ τ.toGNS (s * (c n * t))) atTop (𝓝 (τ.toGNS y.1)) := by
+  have hconj_y : Tendsto (fun n : ℕ ↦ τ.toGNS (s * (c n * t))) atTop (𝓝 (τ.toGNS y.val)) := by
     have h3 := hτ.gnsConj.continuous.continuousAt.tendsto.comp hleft_y
     have hrew : (hτ.gnsConj ∘ fun n : ℕ ↦ τ.toGNS (t * (star (c n) * s))) =
         fun n : ℕ ↦ τ.toGNS (s * (c n * t)) := by
       ext n
       dsimp only [Function.comp_apply]
       rw [hτ.gnsConj_apply_toGNS, star_mul, star_mul, star_star,
-        (CFC.sqrt_nonneg x.1).isSelfAdjoint.star_eq,
-        (CFC.sqrt_nonneg y.1).isSelfAdjoint.star_eq, mul_assoc]
+        (CFC.sqrt_nonneg x.val).isSelfAdjoint.star_eq,
+        (CFC.sqrt_nonneg y.val).isSelfAdjoint.star_eq, mul_assoc]
     change Tendsto (hτ.gnsConj ∘ fun n : ℕ ↦ τ.toGNS (t * (star (c n) * s))) atTop
-      (𝓝 (hτ.gnsConj (τ.toGNS y.1))) at h3
-    rw [hrew, hτ.gnsConj_apply_toGNS, y.2.1.isSelfAdjoint.star_eq] at h3
+      (𝓝 (hτ.gnsConj (τ.toGNS y.val))) at h3
+    rw [hrew, hτ.gnsConj_apply_toGNS, y.property.1.isSelfAdjoint.star_eq] at h3
     exact h3
-  have hgns_eq : τ.toGNS x.1 = τ.toGNS y.1 := tendsto_nhds_unique hleft_x hconj_y
+  have hgns_eq : τ.toGNS x.val = τ.toGNS y.val := tendsto_nhds_unique hleft_x hconj_y
   exact Subtype.ext (toGNS_injective_of_isFaithful hfaith hgns_eq)
 
 /-- **Farenick--Rahaman Bures metric** (Farenick--Rahaman 2017, Theorem 2.6): for any unital
@@ -1081,27 +987,27 @@ private lemma mem_densitySpace_prodSumTrace :
 `densitySpace (ℂ × ℂ) prodSumTrace`. -/
 private theorem buresDist_prodSumTrace_eq (y : densitySpace (ℂ × ℂ) prodSumTrace) :
     buresDist prodSumTrace ⟨((1 : ℂ), (0 : ℂ)), mem_densitySpace_prodSumTrace⟩ y =
-      Real.sqrt (1 - Real.sqrt y.1.1.re) := by
-  have hy_nonneg : (0 : ℂ) ≤ y.1.1 ∧ (0 : ℂ) ≤ y.1.2 := Prod.le_def.mp y.2.1
-  have hy1_re : 0 ≤ y.1.1.re := (Complex.le_def.mp hy_nonneg.1).1
+      Real.sqrt (1 - Real.sqrt y.val.1.re) := by
+  have hy_nonneg : (0 : ℂ) ≤ y.val.1 ∧ (0 : ℂ) ≤ y.val.2 := Prod.le_def.mp y.property.1
+  have hy1_re : 0 ≤ y.val.1.re := (Complex.le_def.mp hy_nonneg.1).1
   have hsqrt1 : CFC.sqrt ((1 : ℂ), (0 : ℂ)) = ((1 : ℂ), (0 : ℂ)) := by
     rw [CFC.sqrt_map_prod zero_le_one le_rfl, CFC.sqrt_one, CFC.sqrt_zero]
-  have hsqrty : CFC.sqrt y.1 = (CFC.sqrt y.1.1, CFC.sqrt y.1.2) :=
+  have hsqrty : CFC.sqrt y.val = (CFC.sqrt y.val.1, CFC.sqrt y.val.2) :=
     CFC.sqrt_map_prod hy_nonneg.1 hy_nonneg.2
-  have hprod : CFC.sqrt ((1 : ℂ), (0 : ℂ)) * CFC.sqrt y.1 = (CFC.sqrt y.1.1, (0 : ℂ)) := by
+  have hprod : CFC.sqrt ((1 : ℂ), (0 : ℂ)) * CFC.sqrt y.val = (CFC.sqrt y.val.1, (0 : ℂ)) := by
     rw [hsqrt1, hsqrty]
     ext <;> simp
-  have habs : cstarAbs (CFC.sqrt ((1 : ℂ), (0 : ℂ)) * CFC.sqrt y.1) =
-      (CFC.sqrt y.1.1, (0 : ℂ)) := by
+  have habs : CFC.abs (CFC.sqrt ((1 : ℂ), (0 : ℂ)) * CFC.sqrt y.val) =
+      (CFC.sqrt y.val.1, (0 : ℂ)) := by
     rw [hprod]
-    exact cstarAbs_of_nonneg (Prod.le_def.mpr ⟨CFC.sqrt_nonneg _, le_rfl⟩)
-  have hsqrt_re : (CFC.sqrt y.1.1).re = Real.sqrt y.1.1.re := by
-    have hsq : CFC.sqrt y.1.1 * CFC.sqrt y.1.1 = y.1.1 :=
-      CFC.sqrt_mul_sqrt_self y.1.1 hy_nonneg.1
-    have hnonneg_s : 0 ≤ CFC.sqrt y.1.1 := CFC.sqrt_nonneg _
-    have hs_re : 0 ≤ (CFC.sqrt y.1.1).re := (Complex.le_def.mp hnonneg_s).1
-    have hs_im : (CFC.sqrt y.1.1).im = 0 := (Complex.le_def.mp hnonneg_s).2.symm
-    have hre_sq : y.1.1.re = (CFC.sqrt y.1.1).re * (CFC.sqrt y.1.1).re := by
+    exact CFC.abs_of_nonneg _ (Prod.le_def.mpr ⟨CFC.sqrt_nonneg _, le_rfl⟩)
+  have hsqrt_re : (CFC.sqrt y.val.1).re = Real.sqrt y.val.1.re := by
+    have hsq : CFC.sqrt y.val.1 * CFC.sqrt y.val.1 = y.val.1 :=
+      CFC.sqrt_mul_sqrt_self y.val.1 hy_nonneg.1
+    have hnonneg_s : 0 ≤ CFC.sqrt y.val.1 := CFC.sqrt_nonneg _
+    have hs_re : 0 ≤ (CFC.sqrt y.val.1).re := (Complex.le_def.mp hnonneg_s).1
+    have hs_im : (CFC.sqrt y.val.1).im = 0 := (Complex.le_def.mp hnonneg_s).2.symm
+    have hre_sq : y.val.1.re = (CFC.sqrt y.val.1).re * (CFC.sqrt y.val.1).re := by
       have := congrArg Complex.re hsq
       simpa [Complex.mul_re, hs_im] using this.symm
     exact ((Real.sqrt_eq_iff_mul_self_eq hy1_re hs_re).mpr hre_sq).symm

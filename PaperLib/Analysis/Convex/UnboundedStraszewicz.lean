@@ -46,6 +46,11 @@ sets (not necessarily bounded) in finite-dimensional real normed spaces:
   `Convex.extremePoints_parabolaEpigraph_subset_closure_exposedPoints`,
   `Convex.not_exposedPoints_closure_convexHull_Ioo_subset`,
   `Convex.not_exists_cap_subset_ball_Ici_zero`: examples and sharpness results.
+
+## References
+
+* Imre Bárány, Jeck Lim, *Balancing games on unbounded sets*, arXiv:2512.03273 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

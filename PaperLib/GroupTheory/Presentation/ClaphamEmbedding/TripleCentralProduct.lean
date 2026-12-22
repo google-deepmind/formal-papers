@@ -10,7 +10,13 @@ import PaperLib.Computability.EffectiveAlgebra.Basic
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Partrec.List
 import TauCeti.Computability.RE
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Triple Central Products, Reflexive HNN Double Copies, and Free-Product Centers
@@ -881,7 +887,7 @@ private lemma not_center_amalgPUnit_of_head_inl {A : Type u} {B : Type v} [Group
       by_cases h1 : b₂ * b = 1
       · refine ⟨l.dropLast, hmid_red, by simp, ?_⟩
         conv_lhs => rw [hl_eq, hlast, AmalgProd.eval_append]
-        simp [AmalgProd.eval_cons, AmalgProd.eval_nil, mul_assoc, ← map_mul, h1]
+        simp [mul_assoc, ← map_mul, h1]
       · refine ⟨l.dropLast ++ [Sum.inr (b₂ * b)], ⟨?_, ?_⟩, by rw [hl_eq]; simp, ?_⟩
         · rw [hl_eq, hlast] at hred
           refine List.isChain_append.mpr ⟨hmid_red.1, List.isChain_singleton _,
@@ -892,7 +898,7 @@ private lemma not_center_amalgPUnit_of_head_inl {A : Type u} {B : Type v} [Group
             (fun h ↦ by simp only [List.mem_singleton] at h; subst h; simp [f₂, h1])
         · conv_lhs => rw [hl_eq, hlast, AmalgProd.eval_append]
           rw [AmalgProd.eval_append]
-          simp [AmalgProd.eval_cons, AmalgProd.eval_nil, mul_assoc, ← map_mul]
+          simp [mul_assoc, ← map_mul]
     obtain ⟨l', hl'_red, hl'_len, hl'_eq⟩ := hRHS; rw [hl'_eq] at hcomm_b
     obtain ⟨hlen, _, _⟩ := AmalgProd.alternatingReduced_unique hf₁ hf₂ (h₁ := ()) (h₂ := ())
       hLHS_red hl'_red (by simpa [f₁] using hcomm_b)

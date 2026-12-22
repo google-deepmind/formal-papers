@@ -156,7 +156,7 @@ def IsPolyLorentzHom {N : ℕ} (G : Subgroup (Matrix.GeneralLinearGroup (Fin N) 
     (π : G →* OrthochronousLorentz V) : Prop :=
   ∀ φ : ((ℝ × V) →L[ℝ] (ℝ × V)) →L[ℝ] ℝ,
     ∃ p : MvPolynomial (Fin N × Fin N) ℝ, ∀ g : G,
-      φ (π g).toCLM = MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p
+      φ (π g).toCLM = MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p
 
 theorem isPolyLorentzHom_def {N : ℕ} (G : Subgroup (Matrix.GeneralLinearGroup (Fin N) ℝ))
     (π : G →* OrthochronousLorentz V) :
@@ -164,7 +164,7 @@ theorem isPolyLorentzHom_def {N : ℕ} (G : Subgroup (Matrix.GeneralLinearGroup 
       (∀ φ : ((ℝ × V) →L[ℝ] (ℝ × V)) →L[ℝ] ℝ,
         ∃ p : MvPolynomial (Fin N × Fin N) ℝ, ∀ g : G,
           φ (π g).toCLM =
-            MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p) := rfl
+            MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p) := rfl
 
 @[simp, grind =]
 theorem isPolyLorentzHom_iff {N : ℕ} {G : Subgroup (Matrix.GeneralLinearGroup (Fin N) ℝ)}
@@ -173,7 +173,7 @@ theorem isPolyLorentzHom_iff {N : ℕ} {G : Subgroup (Matrix.GeneralLinearGroup 
       ∀ φ : ((ℝ × V) →L[ℝ] (ℝ × V)) →L[ℝ] ℝ,
         ∃ p : MvPolynomial (Fin N × Fin N) ℝ, ∀ g : G,
           φ (π g).toCLM =
-            MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p := Iff.rfl
+            MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p := Iff.rfl
 
 /-! ### 2. Concrete Borel--Margulis Arithmetic Subgroups of `O⁺(V)` -/
 
@@ -249,32 +249,32 @@ private theorem continuous_aeval_matrix {N : ℕ}
     {G : Subgroup (Matrix.GeneralLinearGroup (Fin N) ℝ)}
     (q : MvPolynomial (Fin N × Fin N) ℝ) :
     Continuous (fun g : G ↦
-      MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) q) := by
+      MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) q) := by
   have hmat : Continuous (fun g : Matrix.GeneralLinearGroup (Fin N) ℝ ↦
       (g : Matrix (Fin N) (Fin N) ℝ)) := Units.continuous_val
-  have hval : Continuous (fun g : G ↦ Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) := by
+  have hval : Continuous (fun g : G ↦ Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) := by
     refine continuous_pi fun ij ↦ ?_
-    change Continuous (fun g : G ↦ (g.1 : Matrix (Fin N) (Fin N) ℝ) ij.1 ij.2)
+    change Continuous (fun g : G ↦ (g.val : Matrix (Fin N) (Fin N) ℝ) ij.1 ij.2)
     exact (continuous_apply ij.2).comp ((continuous_apply ij.1).comp
-      (hmat.comp continuous_subtype_val))
+      (hmat.comp continuous_subtypeVal))
   induction q using MvPolynomial.induction_on with
   | C c =>
     have hc : (fun g : G ↦ MvPolynomial.aeval
-        (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) (MvPolynomial.C c)) = fun _ ↦ c :=
+        (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) (MvPolynomial.C c)) = fun _ ↦ c :=
       funext fun _ ↦ MvPolynomial.aeval_C _ c
     rw [hc]; exact continuous_const
   | add p₁ p₂ ih₁ ih₂ =>
     have ha : (fun g : G ↦ MvPolynomial.aeval
-        (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) (p₁ + p₂)) =
-        fun g ↦ MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p₁ +
-          MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p₂ :=
+        (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) (p₁ + p₂)) =
+        fun g ↦ MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p₁ +
+          MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p₂ :=
       funext fun _ ↦ map_add _ p₁ p₂
     rw [ha]; exact ih₁.add ih₂
   | mul_X p₁ ij ih₁ =>
     have hm : (fun g : G ↦ MvPolynomial.aeval
-        (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) (p₁ * MvPolynomial.X ij)) =
-        fun g ↦ MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p₁ *
-          Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ) ij :=
+        (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) (p₁ * MvPolynomial.X ij)) =
+        fun g ↦ MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p₁ *
+          Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ) ij :=
       funext fun _ ↦ by rw [map_mul, MvPolynomial.aeval_X]
     rw [hm]; exact ih₁.mul ((continuous_apply ij).comp hval)
 
@@ -290,7 +290,7 @@ theorem IsPolyLorentzHom.continuous {N : ℕ} {G : Subgroup (Matrix.GeneralLinea
     (ContinuousLinearMap.proj k).comp hcle.toContinuousLinearMap
   obtain ⟨p, hp⟩ := hπ φk
   have heq : (fun a : G ↦ (hcle.toHomeomorph ∘ OrthochronousLorentz.toCLM ∘ π) a k) =
-      fun g : G ↦ MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin N) (Fin N) ℝ)) p :=
+      fun g : G ↦ MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin N) (Fin N) ℝ)) p :=
     funext fun g ↦ hp g
   rw [heq]
   exact continuous_aeval_matrix p
@@ -350,12 +350,12 @@ $\mathbb{R} \times V$ is an algebraic integer (`IsIntegral ℤ`). -/
 theorem IsPolyLorentzHom.isIntegral_trace_of_mem_integralGLSubgroup {N : ℕ}
     {G : Subgroup (Matrix.GeneralLinearGroup (Fin N) ℝ)}
     {π : G →* OrthochronousLorentz V} (hπ : IsPolyLorentzHom G π)
-    (g : G) (hg : g.1 ∈ integralGLSubgroup N) :
+    (g : G) (hg : g.val ∈ integralGLSubgroup N) :
     IsIntegral ℤ (LinearMap.trace ℝ (ℝ × V) (π g).toCLM.toLinearMap) := by
   choose zMat hzMat using hg.1
   let A : Matrix (Fin N) (Fin N) ℤ := Matrix.of zMat
   have hA_pow : ∀ n : ℕ, (A ^ n).map (Int.castRingHom ℝ) =
-      (((g ^ n).1 : Matrix.GeneralLinearGroup (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) := fun n ↦ by
+      (((g ^ n).val : Matrix.GeneralLinearGroup (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) := fun n ↦ by
     induction n with
     | zero => ext i j; by_cases h : i = j <;> simp [h]
     | succ m ih =>
@@ -664,18 +664,18 @@ private theorem pell_cosh_arsinh {a b : ℝ} (hn : a ^ 2 - 2 * b ^ 2 = 1) :
 
 private def pellTorusHom : pellTorusGL →* OrthochronousLorentz DimOneV where
   toFun g := lorentzBoost (Real.arsinh
-    (2 * Real.sqrt 2 * (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 *
-      (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0))
+    (2 * Real.sqrt 2 * (g.val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 *
+      (g.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0))
   map_one' := by simp
   map_mul' g₁ g₂ := by
-    obtain ⟨h11, h12, h1n⟩ := g₁.2
-    obtain ⟨_, _, h2n⟩ := g₂.2
-    have hmul00 : ((g₁ * g₂).1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 =
-        g₁.1 0 0 * g₂.1 0 0 + 2 * g₁.1 1 0 * g₂.1 1 0 := by
+    obtain ⟨h11, h12, h1n⟩ := g₁.property
+    obtain ⟨_, _, h2n⟩ := g₂.property
+    have hmul00 : ((g₁ * g₂).val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 =
+        g₁.val 0 0 * g₂.val 0 0 + 2 * g₁.val 1 0 * g₂.val 1 0 := by
       simp only [Subgroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul, Matrix.mul_apply,
         Fin.sum_univ_two, h12]
-    have hmul10 : ((g₁ * g₂).1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 =
-        g₁.1 1 0 * g₂.1 0 0 + g₁.1 0 0 * g₂.1 1 0 := by
+    have hmul10 : ((g₁ * g₂).val : Matrix (Fin 2) (Fin 2) ℝ) 1 0 =
+        g₁.val 1 0 * g₂.val 0 0 + g₁.val 0 0 * g₂.val 1 0 := by
       simp only [Subgroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul, Matrix.mul_apply,
         Fin.sum_univ_two, ← h11]
     rw [hmul00, hmul10, ← lorentzBoost_add]
@@ -698,15 +698,15 @@ private theorem isPolyLorentzHom_pellTorusHom :
         map_add' := fun _ _ ↦ dimOneV_ext rfl rfl
         map_smul' := fun _ _ ↦ dimOneV_ext rfl rfl }
   have hclm : ∀ g : pellTorusGL, (pellTorusHom g).toCLM =
-      ((g.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 ^ 2 +
-        2 * (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 ^ 2) • E00 +
-      (2 * Real.sqrt 2 * (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 *
-        (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0) • E01 := by
+      ((g.val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 ^ 2 +
+        2 * (g.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0 ^ 2) • E00 +
+      (2 * Real.sqrt 2 * (g.val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 *
+        (g.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0) • E01 := by
     intro g
     refine ContinuousLinearMap.ext fun v ↦ ?_
     change pellTorusHom g v = _
     rw [pellTorusHom, MonoidHom.coe_mk, OneHom.coe_mk, lorentzBoost_dimOne_apply,
-      pell_cosh_arsinh g.2.2.2, Real.sinh_arsinh]
+      pell_cosh_arsinh g.property.2.2, Real.sinh_arsinh]
     apply dimOneV_ext
     · simp only [add_apply, smul_apply,
         LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk, E00, E01,
@@ -723,8 +723,8 @@ private theorem isPolyLorentzHom_pellTorusHom :
   rw [hclm g, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   simp only [map_add, map_mul, map_pow, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
     Algebra.algebraMap_self, RingHom.id_apply]
-  change _ = φ E00 * (g.1 0 0 ^ 2 + 2 * g.1 1 0 ^ 2) +
-    φ E01 * (2 * Real.sqrt 2) * (g.1 0 0 * g.1 1 0)
+  change _ = φ E00 * (g.val 0 0 ^ 2 + 2 * g.val 1 0 ^ 2) +
+    φ E01 * (2 * Real.sqrt 2) * (g.val 0 0 * g.val 1 0)
   ring
 
 private theorem isCompact_ker_pellTorusHom :
@@ -738,14 +738,14 @@ private theorem isCompact_ker_pellTorusHom :
   rw [SetLike.mem_coe, MonoidHom.mem_ker, pellTorusHom, MonoidHom.coe_mk, OneHom.coe_mk,
     ← lorentzBoost_zero] at hg
   have h0 := Real.arsinh_eq_zero_iff.mp (lorentzBoost_injective_dimOne hg)
-  obtain ⟨h11, h12, hn⟩ := g.2
-  have ha_ne : (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 ≠ 0 := fun ha0 ↦ by
-    rw [ha0] at hn; nlinarith [sq_nonneg ((g.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0)]
-  have hb0 : (g.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = 0 :=
+  obtain ⟨h11, h12, hn⟩ := g.property
+  have ha_ne : (g.val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 ≠ 0 := fun ha0 ↦ by
+    rw [ha0] at hn; nlinarith [sq_nonneg ((g.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0)]
+  have hb0 : (g.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = 0 :=
     (mul_eq_zero.mp h0).resolve_left
       (mul_ne_zero (mul_ne_zero two_ne_zero (Real.sqrt_ne_zero'.mpr two_pos)) ha_ne)
   rw [hb0] at hn h12
-  rcases sq_eq_one_iff.mp (show g.1 0 0 ^ 2 = 1 by linarith) with ha1 | ha_neg1
+  rcases sq_eq_one_iff.mp (show g.val 0 0 ^ 2 = 1 by linarith) with ha1 | ha_neg1
   · left; ext i j; fin_cases i <;> fin_cases j <;> simp [g_pos, ha1, hb0, ← h11, h12]
   · right; ext i j; fin_cases i <;> fin_cases j <;>
       simp [g_neg, pellGLUnit, pellMat, ha_neg1, hb0, ← h11, h12]
@@ -870,7 +870,7 @@ theorem isArithmeticLorentzSubgroup_pellDoubleSubgroup :
     simp only [pellSolHom, MonoidHom.coe_mk, OneHom.coe_mk, pellGLUnit, pellMat, Matrix.of_apply,
       ↓reduceIte, Fin.one_eq_zero_iff, s₁, Pell.Solution₁.x_mk, Pell.Solution₁.y_mk]
     norm_num; ring
-  have hs₁_int : (pellSolHom s₁).1 ∈ integralGLSubgroup 2 := by
+  have hs₁_int : (pellSolHom s₁).val ∈ integralGLSubgroup 2 := by
     rw [mem_integralGLSubgroup]
     refine ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩ <;> fin_cases i <;> fin_cases j
     exacts [⟨3, by simp [pellSolHom, pellGLUnit, pellMat, s₁]⟩,
@@ -884,7 +884,7 @@ theorem isArithmeticLorentzSubgroup_pellDoubleSubgroup :
   apply le_antisymm
   · rintro _ ⟨g, hg_int, rfl⟩
     choose zMat hzMat using (mem_integralGLSubgroup.mp hg_int).1
-    obtain ⟨h11, h12, hn⟩ := g.2
+    obtain ⟨h11, h12, hn⟩ := g.property
     have hxy : zMat 0 0 ^ 2 - 2 * zMat 1 0 ^ 2 = 1 :=
       by exact_mod_cast (show (zMat 0 0 : ℝ) ^ 2 - 2 * (zMat 1 0 : ℝ) ^ 2 = 1 by
         rw [← hzMat 0 0, ← hzMat 1 0]; exact hn)
@@ -898,11 +898,11 @@ theorem isArithmeticLorentzSubgroup_pellDoubleSubgroup :
       exact Subgroup.zpow_mem_zpowers (pellBoost ^ 2) k
     · have hg_neg : pellTorusHom g = pellTorusHom (pellSolHom (-s)) := by
         rw [pellTorusHom, MonoidHom.coe_mk, OneHom.coe_mk]; congr 2
-        have h00 : ((pellSolHom (-s)).1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 =
-            -(g.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 := by
+        have h00 : ((pellSolHom (-s)).val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 =
+            -(g.val : Matrix (Fin 2) (Fin 2) ℝ) 0 0 := by
           simp [pellSolHom, pellGLUnit, pellMat, s, ← hzMat 0 0]
-        have h10 : ((pellSolHom (-s)).1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 =
-            -(g.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 := by
+        have h10 : ((pellSolHom (-s)).val : Matrix (Fin 2) (Fin 2) ℝ) 1 0 =
+            -(g.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0 := by
           simp [pellSolHom, pellGLUnit, pellMat, s, ← hzMat 1 0]
         rw [h00, h10]; ring
       rw [hg_neg, show -s = s₁ ^ k by rw [hk, neg_neg], map_zpow, map_zpow, hs₁_img,

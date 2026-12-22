@@ -460,7 +460,7 @@ private lemma lpNorm_two_triangle (a b : ℕ →₀ ℝ) :
     calc ∑ k ∈ S, (a + b) k ^ 2
         = ∑ k ∈ S, (a k ^ 2 + 2 * (a k * b k) + b k ^ 2) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            simp only [Finsupp.add_apply]; ring
+            simp only [add_apply]; ring
       _ = ∑ k ∈ S, a k ^ 2 + 2 * ∑ k ∈ S, a k * b k + ∑ k ∈ S, b k ^ 2 := by
             simp only [Finset.sum_add_distrib, Finset.mul_sum]
       _ ≤ ∑ k ∈ S, a k ^ 2 +
@@ -482,7 +482,7 @@ private def l2SpreadingWitness : LpSpreadingNorm 2 1 := by
           |c| ^ (2 : ℝ) * ∑ k ∈ a.support, |a k| ^ (2 : ℝ) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        simp only [Finsupp.smul_apply, smul_eq_mul, abs_mul]
+        simp only [smul_apply, smul_eq_mul, abs_mul]
         exact Real.mul_rpow (abs_nonneg c) (abs_nonneg (a k))
       rw [hsum, Real.mul_rpow (Real.rpow_nonneg (abs_nonneg c) 2)
         (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) 2),

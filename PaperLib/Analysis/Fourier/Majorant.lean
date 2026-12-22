@@ -5,6 +5,7 @@ public import PaperLib.Analysis.HarmonicIdempotentConcentration.TaylorIdempotent
 import PaperLib.Analysis.Fourier.Modulus
 import Mathlib.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Hardy–Littlewood Upper Majorant Theory on the Additive Circle
@@ -23,7 +24,7 @@ normalized Haar probability measure `haarAddCircle`, building on `AddCircle.IsFo
   `AddCircle.eLpNorm_lt_iff_intervalIntegral_norm_rpow_lt`.
 - `AddCircle.trigExpSum`, `AddCircle.fourierCoeff_trigExpSum`,
   `AddCircle.trigExpSum_one_eq_trigIdempotent`, `AddCircle.isFourierMajorant_trigExpSum_iff`,
-  `AddCircle.eLpNorm_comp_add_right`, `AddCircle.eLpNorm_fourier_mul`,
+  `AddCircle.eLpNorm_fourier_mul`,
   `AddCircle.eLpNorm_comp_neg`, `AddCircle.integral_comp_zsmul`, `AddCircle.eLpNorm_comp_zsmul`.
 - `AddCircle.IsFourierMajorant.integral_norm_pow_two_mul_le`,
   `AddCircle.hasUpperMajorantProperty_two_mul`.
@@ -219,9 +220,9 @@ theorem memLp_trigExpSum (S : Finset ℤ) (c : ℤ → ℂ) (q : ℝ≥0∞) :
     fun m _ ↦ int_c (continuous_const.mul (fourier m).continuous)
   rw [show trigExpSum (T := T) S c = ∑ m ∈ S, fun x : AddCircle T ↦ c m * fourier m x by
       ext x; simp [trigExpSum_apply],
-    fourierCoeff.sum S (fun m x ↦ c m * fourier m x) hf, Finset.sum_apply,
+    fourierCoeff_sum S (fun m x ↦ c m * fourier m x) hf, Finset.sum_apply,
     Finset.sum_congr (g := fun m ↦ if n = m then c m else 0) rfl fun m _ ↦ by
-      rw [fourierCoeff.const_mul (fun x : AddCircle T ↦ fourier m x) (c m) n,
+      rw [fourierCoeff_const_mul (fun x : AddCircle T ↦ fourier m x) (c m) n,
         fourierCoeff_fourier, Pi.single_apply]; split_ifs <;> simp]
   simp
 
@@ -235,12 +236,6 @@ theorem isFourierMajorant_trigExpSum_iff (S : Finset ℤ) (c d : ℤ → ℂ) :
       rw [fourierCoeff_trigExpSum, fourierCoeff_trigExpSum]; split_ifs with hn
       · exact h n hn
       · simp⟩⟩
-
-/-- Right translation $x \mapsto x + a$ preserves `eLpNorm` on `AddCircle T`. -/
-theorem eLpNorm_comp_add_right {f : AddCircle T → ℂ} (hf : AEStronglyMeasurable f haarAddCircle)
-    (a : AddCircle T) (q : ℝ≥0∞) :
-    eLpNorm (fun x ↦ f (x + a)) q haarAddCircle = eLpNorm f q haarAddCircle :=
-  eLpNorm_comp_measurePreserving hf (measurePreserving_add_right haarAddCircle a)
 
 /-- Frequency modulation $x \mapsto e_m(x)\,f(x)$ preserves `eLpNorm` on `AddCircle T`. -/
 theorem eLpNorm_fourier_mul {f : AddCircle T → ℂ} (hf : AEStronglyMeasurable f haarAddCircle)
@@ -673,7 +668,7 @@ private lemma fourier_half_period (m : ℕ) (x : AddCircle T) :
   have hT : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Fact.out : 0 < T).ne'
   rw [show 2 * (Real.pi : ℂ) * Complex.I * ((m : ℤ) : ℂ) * ((T / 2 : ℝ) : ℂ) / (T : ℂ) =
       (m : ℂ) * ((Real.pi : ℂ) * Complex.I) by push_cast; field_simp [hT],
-    Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+    Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
 
 /-- Half-period translation $x \mapsto x + T/2$ sends `hlCubicSignedMid` to `hlCubicSignedTop`. -/
 theorem hlCubicSignedMid_add_half_period (x : AddCircle T) :
@@ -688,8 +683,7 @@ theorem hlCubicSignedMid_add_half_period (x : AddCircle T) :
 theorem eLpNorm_hlCubicSignedMid_eq_hlCubicSignedTop (q : ℝ≥0∞) :
     eLpNorm (hlCubicSignedMid (T := T)) q haarAddCircle =
       eLpNorm (hlCubicSignedTop (T := T)) q haarAddCircle := by
-  rw [← eLpNorm_comp_add_right continuous_hlCubicSignedMid.aestronglyMeasurable
-    ((T / 2 : ℝ) : AddCircle T) q]
+  rw [← eLpNorm_comp_add_right (hlCubicSignedMid (T := T)) ((T / 2 : ℝ) : AddCircle T)]
   congr 1; ext x; exact hlCubicSignedMid_add_half_period x
 
 private lemma int_norm_sq_fin {N : ℕ} (c : Fin N → ℂ) :
@@ -947,7 +941,9 @@ private lemma eLpNorm_ms_shift_half {k : ℕ} (s₁ s₂ : ℂ) (q : ℝ≥0∞)
       eLpNorm (fun x : AddCircle T ↦
         (1 + (-1 : ℂ) ^ k * s₁ * fourier (k : ℤ) x) *
           (1 + (-1 : ℂ) ^ (k + 1) * s₂ * fourier ((k + 1 : ℕ) : ℤ) x)) q haarAddCircle := by
-  rw [← eLpNorm_comp_add_right (by fun_prop) ((T / 2 : ℝ) : AddCircle T) q]
+  rw [← eLpNorm_comp_add_right (fun x : AddCircle T ↦
+      (1 + s₁ * fourier (k : ℤ) x) * (1 + s₂ * fourier ((k + 1 : ℕ) : ℤ) x))
+    ((T / 2 : ℝ) : AddCircle T)]
   congr 1; ext x; rw [fourier_half_period k x, fourier_half_period (k + 1) x]; ring
 
 /-- For even $k$, half-period translation gives $\|M_k\|_{L^q} = \|S^{+,-}_k\|_{L^q}$. -/
@@ -985,7 +981,8 @@ private lemma twoCosCoeff_neg (p : ℝ) (m : ℤ) : twoCosCoeff p (-m) = twoCosC
 
 private lemma norm_one_add_e1 (t : ℝ) :
     ‖(1 : ℂ) + fourier (T := (1 : ℝ)) 1 (t : UnitAddCircle)‖ = 2 * |Real.cos (Real.pi * t)| := by
-  rw [TauCeti.fourier_one_coe_apply, div_one, ← sq_eq_sq₀ (norm_nonneg _) (by positivity),
+  rw [TauCeti.fourier_coe_apply_eq_cos_add_sin, Int.cast_one, mul_one, div_one,
+    ← sq_eq_sq₀ (norm_nonneg _) (by positivity),
     ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
   simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im, Complex.ofReal_re,
     Complex.ofReal_im, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero,

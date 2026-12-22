@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Polynomial.Moments.Basic
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Topology.Homotopy.Lifting
@@ -60,6 +61,8 @@ complex polynomials:
   DOI: 10.1137/1.9780898719260.
 - K. Schmüdgen, *The Moment Problem*, Grad. Texts in Math. 277, Springer, 2017,
   DOI: 10.1007/978-3-319-64546-9.
+* Greg Markowsky, Dylan Phung, *Remarks on results by Müger and Tuset on the moments of
+  polynomials*, arXiv:2011.06344 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -613,7 +616,7 @@ private lemma exists_distinct_roots_eval_eq {P : ℂ[X]} (hdeg : 1 ≤ P.natDegr
   let e := Q.roots.toFinset.equivFinOfCardEq hcard
   refine ⟨fun j ↦ (e.symm j : ℂ), Subtype.val_injective.comp e.symm.injective, fun j ↦ ?_⟩
   have hroot : Q.IsRoot (e.symm j : ℂ) :=
-    (mem_roots hQ_ne).mp (Multiset.mem_toFinset.mp (e.symm j).2)
+    (mem_roots hQ_ne).mp (Multiset.mem_toFinset.mp (e.symm j).property)
   simpa [Q, sub_eq_zero] using hroot.eq_zero
 
 private lemma sub_C_eq_leadingCoeff_mul_prod_of_injective_eval {P : ℂ[X]} (hdeg : 1 ≤ P.natDegree)
@@ -681,7 +684,7 @@ private lemma exists_holomorphic_root_branches_on_logCorridor {P : ℂ[X]} (hdeg
   let u₀ : ℂ := ((Real.log (r₀ / 2) : ℝ) : ℂ)
   have hu₀ : u₀ ∈ T := PaperLib.Complex.ofReal_log_half_mem_logCorridor hr₀ ε₀
   obtain ⟨α, hα_inj, hα_eval⟩ := exists_distinct_roots_eval_eq hdeg (hω u₀ hu₀)
-  let f : C(T, ℂ) := ⟨fun u : T ↦ ω u.1, by dsimp [ω]; fun_prop⟩
+  let f : C(T, ℂ) := ⟨fun u : T ↦ ω u.val, by dsimp [ω]; fun_prop⟩
   have hf_reg : ∀ u : T, f u ∈ (P.eval '' {k : ℂ | P.derivative.eval k = 0})ᶜ := by
     rintro ⟨u, hu⟩ ⟨k, hk, hku⟩
     exact hω u hu (mem_criticalEndpointValues.mpr (Or.inl ⟨k, hk, hku⟩))

@@ -65,6 +65,9 @@ axioms:
   Lemma 2.7.
 * J. Hoydis, S. ten Brink, and M. Debbah, *Massive MIMO in the UL/DL of cellular networks: how
   many antennas do we need?*, IEEE J. Sel. Areas Commun. 31 (2013), 160--171, Lemma 4.
+* Anastasios Papazafeiropoulos, Cunhua Pan, Ahmet Elbir, Van Nguyen, Pandelis Kourtessis, et
+  al., *Asymptotic Analysis of Max-Min Weighted SINR for IRS-Assisted MISO Systems with Hardware
+  Impairments*, arXiv:2107.02626 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,8 +294,8 @@ theorem indepFun_eval_leaveOneOutCovResolvent_pi {M K : ℕ} (S : Matrix (Fin M)
       (Measure.pi ν) := by
   have hpi : iIndepFun (fun (j : Fin K) (v : Fin K → Fin M → ℂ) ↦ v j) (Measure.pi ν) :=
     iIndepFun_pi (fun _ ↦ aemeasurable_id)
-  have hfin : IndepFun (fun v (j : ({i} : Finset (Fin K))) ↦ v j.1)
-      (fun v (j : Finset.univ.erase i) ↦ v j.1) (Measure.pi ν) :=
+  have hfin : IndepFun (fun v (j : ({i} : Finset (Fin K))) ↦ v j.val)
+      (fun v (j : Finset.univ.erase i) ↦ v j.val) (Measure.pi ν) :=
     hpi.indepFun_finset {i} (Finset.univ.erase i)
       (Finset.disjoint_singleton_left.mpr (Finset.notMem_erase i Finset.univ))
       (fun j ↦ measurable_pi_apply j)
@@ -312,9 +315,9 @@ theorem indepFun_eval_leaveOneOutCovResolvent_pi {M K : ℕ} (S : Matrix (Fin M)
     exact measurable_matrix_inv.comp
       (measurable_matrix_smul_add_add hsum (((1 / (M : ℝ) : ℝ) : ℂ)) S ((σSq : ℂ) • 1))
   have hcomp := hfin.comp hφ hψ
-  have hL : (φ ∘ fun (v : Fin K → Fin M → ℂ) (j : ({i} : Finset (Fin K))) ↦ v j.1) =
+  have hL : (φ ∘ fun (v : Fin K → Fin M → ℂ) (j : ({i} : Finset (Fin K))) ↦ v j.val) =
       fun v ↦ v i := rfl
-  have hR : (ψ ∘ fun (v : Fin K → Fin M → ℂ) (j : Finset.univ.erase i) ↦ v j.1) =
+  have hR : (ψ ∘ fun (v : Fin K → Fin M → ℂ) (j : Finset.univ.erase i) ↦ v j.val) =
       fun v ↦ leaveOneOutCovResolvent S σSq i v := by
     funext v
     simp only [Function.comp_apply, ψ, leaveOneOutCovResolvent]
@@ -556,7 +559,7 @@ theorem ae_tendsto_complex_sub_mean_of_bounded_differences
           have hy_exp : y ≤ Real.exp y := (lt_of_lt_of_le (lt_add_one y) (Real.add_one_le_exp y)).le
           have hy_sq : y ^ 2 ≤ Real.exp (a * (M n : ℝ)) := by
             calc y ^ 2 ≤ (Real.exp y) ^ 2 := pow_le_pow_left₀ hy_pos.le hy_exp 2
-              _ = Real.exp (2 * y) := by rw [← Real.exp_nat_mul]; simp
+              _ = Real.exp (2 * y) := by rw [← Real.exp_natCast_mul]; simp
               _ = Real.exp (a * (M n : ℝ)) := by congr 1; simp only [y]; ring
           have hexp_inv : Real.exp (-(a * (M n : ℝ))) ≤ (y ^ 2)⁻¹ := by
             rw [Real.exp_neg]
@@ -635,7 +638,7 @@ private lemma norm_quadForm_le_opNorm {M : ℕ} (B : Matrix (Fin M) (Fin M) ℂ)
     ‖star z ⬝ᵥ (B *ᵥ z)‖ ≤ ‖Matrix.toEuclideanCLM (𝕜 := ℂ) B‖ * ∑ i : Fin M, ‖z i‖ ^ 2 := by
   let u : EuclideanSpace ℂ (Fin M) := WithLp.toLp 2 z
   have hinner : star z ⬝ᵥ (B *ᵥ z) = ⟪u, Matrix.toEuclideanCLM (𝕜 := ℂ) B u⟫_ℂ := by
-    simp [u, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, Matrix.toEuclideanCLM_toLp]
+    simp [u, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
   have hu_sq : ‖u‖ ^ 2 = ∑ i : Fin M, ‖z i‖ ^ 2 := by
     simp [u, EuclideanSpace.norm_sq_eq]
   calc ‖star z ⬝ᵥ (B *ᵥ z)‖

@@ -5,6 +5,8 @@ public import PaperLib.Statistics.Sequential.EProcess
 public import Mathlib.Data.Fin.Tuple.Sort
 
 import PaperLib.Statistics.MultipleTesting.BenjaminiHochberg
+import PaperLib.Data.Fintype.OrderStatistic
+import PaperLib.Data.Fin.DescendingSort
 
 /-!
 # E-Value Multiple Testing: Familywise Error Rate, e-BH, and Closed e-BH
@@ -57,9 +59,14 @@ the reciprocal calibration bridge to classical Benjamini--Hochberg, arbitrary-de
   `Statistics.closedMeanFwerSet`, `Statistics.fwer_closedMeanFwerSet_le`,
   `Statistics.closedMeanFwerSet_fin_two_nonempty_of_ebhRejectionSet_nonempty`,
   `Statistics.one_div_le_avg_fin_two_of_ebhRejectionSet_nonempty`.
+
+## References
+
+* Yury Tavyrikov, Jelle J. Goeman, Rianne de Heide, *Carefree multiple testing with
+  e-processes*, arXiv:2501.19360 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Set PaperLib.Statistics
 open scoped ENNReal Finset
@@ -174,13 +181,24 @@ variable {ι L : Type*} [Fintype ι] [LinearOrder L] [Inhabited L]
 returning `default` outside `1 ≤ k ≤ Fintype.card ι`. -/
 noncomputable def descOrderStat (v : ι → L) (k : ℕ) : L :=
   if hk : 1 ≤ k ∧ k ≤ Fintype.card ι then
-    let e := (Fintype.equivFin ι).symm; (v ∘ e ∘ Tuple.sortDesc (v ∘ e)) ⟨k - 1, by omega⟩
+    PaperLib.Fintype.orderStatistic ⟨Fintype.card ι - k, by omega⟩ v
   else default
 
 lemma descOrderStat_def (v : ι → L) (k : ℕ) :
     descOrderStat v k = if hk : 1 ≤ k ∧ k ≤ Fintype.card ι then
       let e := (Fintype.equivFin ι).symm; (v ∘ e ∘ Tuple.sortDesc (v ∘ e)) ⟨k - 1, by omega⟩
-    else default := rfl
+    else default := by
+  unfold descOrderStat
+  split_ifs with hk
+  · let e := (Fintype.equivFin ι).symm
+    change PaperLib.Fintype.orderStatistic ⟨Fintype.card ι - k, by omega⟩ v =
+      Tuple.descendingSort (v ∘ e) ⟨k - 1, by omega⟩
+    rw [PaperLib.Fintype.orderStatistic_def, Tuple.descendingSort_apply_eq_orderStatistic_rev]
+    congr 1
+    ext
+    simp only [Fin.val_rev]
+    omega
+  · rfl
 @[simp] lemma descOrderStat_zero (v : ι → L) : descOrderStat v 0 = default := by
   simp [descOrderStat_def]
 lemma descOrderStat_of_gt_card (v : ι → L) {k : ℕ} (hk : Fintype.card ι < k) :
@@ -190,28 +208,27 @@ lemma descOrderStat_of_gt_card (v : ι → L) {k : ℕ} (hk : Fintype.card ι < 
 theorem descOrderStat_antitone_on (v : ι → L) {k₁ k₂ : ℕ}
     (hk₁ : 1 ≤ k₁) (hk₁₂ : k₁ ≤ k₂) (hk₂ : k₂ ≤ Fintype.card ι) :
     descOrderStat v k₂ ≤ descOrderStat v k₁ := by
-  have h1 : 1 ≤ k₁ ∧ k₁ ≤ Fintype.card ι := ⟨hk₁, hk₁₂.trans hk₂⟩
-  have h2 : 1 ≤ k₂ ∧ k₂ ≤ Fintype.card ι := ⟨hk₁.trans hk₁₂, hk₂⟩
-  simp only [descOrderStat_def, h1, h2]
-  exact Tuple.antitone_sortDesc (v ∘ (Fintype.equivFin ι).symm) (Fin.mk_le_mk.mpr (by omega))
+  unfold descOrderStat
+  split_ifs with h2 h1
+  · exact PaperLib.Fintype.orderStatistic_mono v (Fin.mk_le_mk.mpr (by omega))
+  · exact absurd ⟨hk₁, hk₁₂.trans hk₂⟩ h1
+  · exact absurd ⟨hk₁.trans hk₁₂, hk₂⟩ h2
+  · exact absurd ⟨hk₁.trans hk₁₂, hk₂⟩ h2
 
 /-- Superlevel cardinality characterization: for `1 ≤ k ≤ Fintype.card ι`,
 `c ≤ descOrderStat v k` iff at least `k` indices satisfy `c ≤ v i`. -/
 theorem le_descOrderStat_iff_card_ge (v : ι → L) {k : ℕ}
     (hk₁ : 1 ≤ k) (hk₂ : k ≤ Fintype.card ι) (c : L) :
     c ≤ descOrderStat v k ↔ k ≤ #(Finset.univ.filter fun i ↦ c ≤ v i) := by
-  have hk : 1 ≤ k ∧ k ≤ Fintype.card ι := ⟨hk₁, hk₂⟩; simp only [descOrderStat_def, hk]
-  let e := (Fintype.equivFin ι).symm; let σ := Tuple.sortDesc (v ∘ e)
-  have hanti : Antitone ((v ∘ e) ∘ σ) := Tuple.antitone_sortDesc (v ∘ e)
-  have hlt := Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨k - 1, by omega⟩) (a := c) hanti
-  have hcard : #(Finset.univ.filter fun j : Fin (Fintype.card ι) ↦ c ≤ ((v ∘ e) ∘ σ) j) =
-      #(Finset.univ.filter fun i : ι ↦ c ≤ v i) := by
-    refine Finset.card_bij (fun j _ ↦ e (σ j))
-      (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)
-      (fun _ _ _ _ h ↦ σ.injective (e.injective h))
-      (fun i hi ↦ ⟨σ.symm (e.symm i), Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        simpa [Function.comp] using (Finset.mem_filter.mp hi).2⟩, by simp⟩)
-  change (c ≤ ((v ∘ e) ∘ σ) ⟨k - 1, _⟩) ↔ _; rw [← hlt, hcard]; dsimp only; omega
+  unfold descOrderStat
+  split_ifs with hk
+  · rw [← not_lt, PaperLib.Fintype.orderStatistic_lt_iff]
+    have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset ι))
+      (p := fun i ↦ c ≤ v i)
+    simp only [Finset.card_univ, not_le] at hsum
+    dsimp only
+    omega
+  · exact absurd ⟨hk₁, hk₂⟩ hk
 
 /-- Coordinatewise monotonicity of decreasing order statistics on `{1, …, Fintype.card ι}`. -/
 theorem descOrderStat_mono {v₁ v₂ : ι → L} (hv : ∀ i, v₁ i ≤ v₂ i) {k : ℕ}
@@ -475,7 +492,7 @@ noncomputable def ebhThreshold (ι : Type*) [Fintype ι] (α : ℝ) (k : ℕ) : 
   (Fintype.card ι : ℝ) / (α * (k : ℝ))
 
 lemma ebhThreshold_def (ι : Type*) [Fintype ι] (α : ℝ) (k : ℕ) :
-    ebhThreshold ι α k = (Fintype.card ι : ℝ) / (α * (k : ℝ)) := rfl
+    ebhThreshold ι α k = (Fintype.card ι : ℝ) / (α * (k : ℝ)) := by unfold ebhThreshold; rfl
 lemma ebhThreshold_nonneg (ι : Type*) [Fintype ι] {α : ℝ} (hα : 0 ≤ α) (k : ℕ) :
     0 ≤ ebhThreshold ι α k := by rw [ebhThreshold_def]; positivity
 lemma ebhThreshold_pos (ι : Type*) [Fintype ι] [Nonempty ι] {α : ℝ} (hα : 0 < α)
@@ -501,7 +518,8 @@ noncomputable def ebhThresholdENNReal (ι : Type*) [Fintype ι] (α : ℝ) (k : 
   ENNReal.ofReal (ebhThreshold ι α k)
 
 lemma ebhThresholdENNReal_def (ι : Type*) [Fintype ι] (α : ℝ) (k : ℕ) :
-    ebhThresholdENNReal ι α k = ENNReal.ofReal (ebhThreshold ι α k) := rfl
+    ebhThresholdENNReal ι α k = ENNReal.ofReal (ebhThreshold ι α k) := by
+  unfold ebhThresholdENNReal; rfl
 lemma ebhThresholdENNReal_anti_rank (ι : Type*) [Fintype ι] {α : ℝ} (hα : 0 < α)
     {k₁ k₂ : ℕ} (hk₁ : 1 ≤ k₁) (hk : k₁ ≤ k₂) :
     ebhThresholdENNReal ι α k₂ ≤ ebhThresholdENNReal ι α k₁ :=
@@ -522,7 +540,8 @@ noncomputable def ebhCount (α : ℝ) (e : ι → ℝ) : ℕ :=
 
 lemma ebhCount_def (α : ℝ) (e : ι → ℝ) :
     ebhCount α e = if α ≤ 0 then 0 else (Finset.Icc 1 (Fintype.card ι)).sup fun k ↦
-      if k ≤ #(Finset.univ.filter fun i ↦ ebhThreshold ι α k ≤ e i) then k else 0 := rfl
+      if k ≤ #(Finset.univ.filter fun i ↦ ebhThreshold ι α k ≤ e i) then k else 0 := by
+  unfold ebhCount; rfl
 lemma ebhCount_eq_zero_of_nonpos {α : ℝ} (hα : α ≤ 0) (e : ι → ℝ) :
     ebhCount α e = 0 := by simp [ebhCount_def, hα]
 @[simp] lemma ebhCount_zero_level (e : ι → ℝ) : ebhCount 0 e = 0 :=
@@ -539,7 +558,8 @@ noncomputable def ebhRejectionSet (α : ℝ) (e : ι → ℝ) : Finset ι :=
 
 lemma ebhRejectionSet_def (α : ℝ) (e : ι → ℝ) :
     ebhRejectionSet α e = if α ≤ 0 ∨ ebhCount α e = 0 then ∅
-      else Finset.univ.filter fun i ↦ ebhThreshold ι α (ebhCount α e) ≤ e i := rfl
+      else Finset.univ.filter fun i ↦ ebhThreshold ι α (ebhCount α e) ≤ e i := by
+  unfold ebhRejectionSet; rfl
 @[simp, grind =] lemma mem_ebhRejectionSet_iff (α : ℝ) (e : ι → ℝ) (i : ι) :
     i ∈ ebhRejectionSet α e ↔ 0 < ebhCount α e ∧ ebhThreshold ι α (ebhCount α e) ≤ e i :=
   mem_descStepUpSet_iff α (ebhThreshold ι α) e i
@@ -590,7 +610,8 @@ noncomputable def ebhCountENNReal (α : ℝ) (e : ι → ℝ≥0∞) : ℕ :=
 
 lemma ebhCountENNReal_def (α : ℝ) (e : ι → ℝ≥0∞) :
     ebhCountENNReal α e = if α ≤ 0 then 0 else (Finset.Icc 1 (Fintype.card ι)).sup fun k ↦
-      if k ≤ #(Finset.univ.filter fun i ↦ ebhThresholdENNReal ι α k ≤ e i) then k else 0 := rfl
+      if k ≤ #(Finset.univ.filter fun i ↦ ebhThresholdENNReal ι α k ≤ e i) then k else 0 := by
+  unfold ebhCountENNReal; rfl
 lemma ebhCountENNReal_eq_zero_of_nonpos {α : ℝ} (hα : α ≤ 0) (e : ι → ℝ≥0∞) :
     ebhCountENNReal α e = 0 := by simp [ebhCountENNReal_def, hα]
 @[simp] lemma ebhCountENNReal_zero_level (e : ι → ℝ≥0∞) : ebhCountENNReal 0 e = 0 :=
@@ -607,7 +628,8 @@ noncomputable def ebhRejectionSetENNReal (α : ℝ) (e : ι → ℝ≥0∞) : Fi
 
 lemma ebhRejectionSetENNReal_def (α : ℝ) (e : ι → ℝ≥0∞) :
     ebhRejectionSetENNReal α e = if α ≤ 0 ∨ ebhCountENNReal α e = 0 then ∅
-      else Finset.univ.filter fun i ↦ ebhThresholdENNReal ι α (ebhCountENNReal α e) ≤ e i := rfl
+      else Finset.univ.filter fun i ↦ ebhThresholdENNReal ι α (ebhCountENNReal α e) ≤ e i := by
+  unfold ebhRejectionSetENNReal; rfl
 @[simp, grind =] lemma mem_ebhRejectionSetENNReal_iff (α : ℝ) (e : ι → ℝ≥0∞) (i : ι) :
     i ∈ ebhRejectionSetENNReal α e ↔
       0 < ebhCountENNReal α e ∧ ebhThresholdENNReal ι α (ebhCountENNReal α e) ≤ e i :=
@@ -767,7 +789,8 @@ noncomputable def ennrealToPValue (u : ℝ≥0∞) : ℝ :=
   if u = 0 then 2 else if u = ⊤ then 0 else u⁻¹.toReal
 
 lemma ennrealToPValue_def (u : ℝ≥0∞) :
-    ennrealToPValue u = if u = 0 then 2 else if u = ⊤ then 0 else u⁻¹.toReal := rfl
+    ennrealToPValue u = if u = 0 then 2 else if u = ⊤ then 0 else u⁻¹.toReal := by
+  unfold ennrealToPValue; rfl
 @[simp] lemma ennrealToPValue_zero : ennrealToPValue 0 = 2 := by simp [ennrealToPValue_def]
 @[simp] lemma ennrealToPValue_top : ennrealToPValue ⊤ = 0 := by simp [ennrealToPValue_def]
 lemma ennrealToPValue_of_ne_zero_ne_top {u : ℝ≥0∞} (hu₀ : u ≠ 0) (hu_top : u ≠ ⊤) :

@@ -22,6 +22,11 @@ upper-tail measure bounds on `RiemannZeta.zetaLargeValueSet T V`.
   upper-tail measure theorem across all three regimes assuming `RiemannHypothesis`.
 - `RiemannZeta.exists_soundararajan_tail_measure_bound_of_rh_nonvacuous`: intended-domain
   non-vacuity witness on `zetaLargeValueSet`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -35,13 +40,13 @@ private lemma twentySeven_tenths_pow_le_exp' (n : ℕ) :
     (27 / 10 : ℝ) ^ n ≤ Real.exp (n : ℝ) := by
   have h1 : (27 / 10 : ℝ) ^ n ≤ (Real.exp 1) ^ n :=
     pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) n
-  have h2 : (Real.exp 1) ^ n = Real.exp (n : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+  have h2 : (Real.exp 1) ^ n = Real.exp (n : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
   linarith
 
 private lemma exp_nat_le_three_pow' (n : ℕ) : Real.exp (n : ℝ) ≤ (3 : ℝ) ^ n := by
   have h1 : (Real.exp 1) ^ n ≤ (3 : ℝ) ^ n :=
     pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) n
-  have h2 : (Real.exp 1) ^ n = Real.exp (n : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+  have h2 : (Real.exp 1) ^ n = Real.exp (n : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
   linarith
 
 private lemma log_div_le_log_div' {W V : ℝ} (hW : Real.exp 1 ≤ W) (hWV : W ≤ V) :
@@ -84,7 +89,7 @@ private lemma large_scale_facts' {T : ℝ} (hT : Real.exp (Real.exp (Real.exp 10
       rwa [← pow_mul, ← pow_mul] at hb
     have h2 : (2 : ℝ) ^ 340 ≤ (Real.exp 1) ^ 340 :=
       pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_two.le 340
-    have h3 : (Real.exp 1) ^ 340 = Real.exp 340 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : (Real.exp 1) ^ 340 = Real.exp 340 := by rw [← Real.exp_natCast_mul]; norm_num
     have h4 : Real.exp 340 ≤ Real.exp 1000 := Real.exp_le_exp.mpr (by norm_num)
     exact (h1.trans h2).trans ((h3 ▸ h4).trans hL₂_ge)
   have hpow8 : L₃ ^ 8 ≤ 40320 * L₂ := by
@@ -218,7 +223,7 @@ private lemma markov_S1_bound_regime3 {T V x z_exp z L₂ L₃ V₁ : ℝ}
             (by simpa using twentySeven_tenths_pow_le_exp' 3))).trans_eq (Real.log_exp 3)
         have hlog2_ge : 3 / 5 ≤ Real.log 2 := by
           have h5 : (Real.exp (3 / 5 : ℝ)) ^ 5 ≤ (2 : ℝ) ^ 5 := by
-            rw [← Real.exp_nat_mul, show (5 : ℕ) * (3 / 5 : ℝ) = ((3 : ℕ) : ℝ) by norm_num]
+            rw [← Real.exp_natCast_mul, show (5 : ℕ) * (3 / 5 : ℝ) = ((3 : ℕ) : ℝ) by norm_num]
             exact (exp_nat_le_three_pow' 3).trans (by norm_num)
           exact (Real.log_exp (3 / 5)).symm.trans_le (Real.log_le_log (Real.exp_pos _)
             ((pow_le_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num : 5 ≠ 0)).mp h5))
@@ -287,7 +292,7 @@ private lemma markov_S1_bound_regime3 {T V x z_exp z L₂ L₃ V₁ : ℝ}
     have hpow_r₁ : ((k₁ : ℝ) * L₂ / (Real.exp 1 * V₁ ^ 2)) ^ k₁ ≤
         Real.exp 2 * Real.exp (-(2 / 15 : ℝ) * V * Real.log V) := by
       have h1 := pow_le_pow_left₀ (by positivity) hr₁_le k₁
-      rw [← Real.exp_nat_mul] at h1
+      rw [← Real.exp_natCast_mul] at h1
       have hk₁_gt := Nat.lt_floor_add_one (V * Real.log V / 15)
       refine h1.trans ?_; rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by linarith)
     have hsqrt_k₁ : Real.sqrt (k₁ : ℝ) ≤ Real.exp ((1 / 10 : ℝ) * V * Real.log V) := by
@@ -349,7 +354,7 @@ private lemma markov_S2_bound_regime3 {T V x z_exp z V₂ : ℝ}
     refine (sum_if_gt_soundPrimeCoeff_norm_sq_div_le hx_ge2).trans ?_
     have hlog2_ge : 1 / 2 < Real.log 2 := by
       have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < 2 ^ 2 := by
-        rw [← Real.exp_nat_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
+        rw [← Real.exp_natCast_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
       exact (Real.lt_log_iff_exp_lt (by norm_num)).mpr
         (lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq)
     by_cases hz_case : z_exp ≤ 2

@@ -29,6 +29,11 @@ curvature-dimension Property $P(\delta, \iota, R_0)$ on locally summable weighte
   `WeightedGraph.abs_dist_sub_dist_le_one_of_adj`, `WeightedGraph.HasPropertyP.mk_of_connected`,
   `WeightedGraph.HasPropertyP.smul_weight`, `WeightedGraph.hasPropertyP_completeGraph_fin3`,
   `WeightedGraph.not_hasPropertyP_completeGraph_fin3_two`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

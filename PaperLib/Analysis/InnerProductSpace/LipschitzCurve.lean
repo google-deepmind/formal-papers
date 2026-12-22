@@ -16,7 +16,10 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Kōmura Differentiability, Bochner Calculus, and Continuous-Time Opial Theory on Hilbert Spaces
@@ -99,6 +102,12 @@ arbitrary (not necessarily finite-dimensional or separable) real Hilbert spaces 
   `InnerProductSpace.exists_continuous_opial_weak_not_norm_lp_two_witness`,
   `InnerProductSpace.not_hasDerivAt_abs_smul_zero`,
   `InnerProductSpace.exists_bounded_unit_sphere_not_opial_cluster_mem`.
+
+## References
+
+* Mikhail Karapetyants, *A fast continuous time approach for non-smooth convex optimization
+  using Tikhonov regularization technique*, arXiv:2303.09980 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -217,11 +226,11 @@ private lemma exists_intervalIntegrable_velocity_of_lipschitzOnWith {H : Type*}
       simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hsum_c
       rw [← hsum_c.tsum_eq]
       exact Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) fun F ↦ by
-        simpa [Real.rpow_two] using hbessel t ht hd F
+        simpa [c, Real.rpow_two] using hbessel t ht hd F
     have hc_norm : ‖c‖ ≤ K := by nlinarith [norm_nonneg c, K.coe_nonneg]
     refine ⟨?_, fun i ↦ ?_, ?_⟩
     · rw [hvS_eq, LinearIsometryEquiv.norm_map]; exact hc_norm
-    · rw [hvS_eq, ← e.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+    · rw [hvS_eq, ← e.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]; rfl
     · rw [hvS_eq]; exact hc_hasSum
   have hvS_meas : AEStronglyMeasurable vS (volume.restrict (Ioc a b)) := by
     refine aestronglyMeasurable_of_tendsto_ae (u := (atTop : Filter (Finset w)))
@@ -783,7 +792,7 @@ theorem exists_lipschitz_curve_lp_two_integral_deriv_witness :
     rw [hcomp.hasDerivAt.hasDerivWithinAt.derivWithin hu_l] at hl
     rw [hcomp.hasDerivAt.hasDerivWithinAt.derivWithin hu_r] at hr
     linarith
-  exact ⟨w₀, γ, ‖w₀‖₊, fun n ↦ by positivity, hγ_lip, hnot_diff,
+  exact ⟨w₀, γ, ‖w₀‖₊, fun n ↦ by simp only [w₀, lp.coe_mk]; positivity, hγ_lip, hnot_diff,
     integral_deriv_eq_sub_of_lipschitzOnWith (by norm_num) hγ_lip⟩
 
 /-- **Positive infinite-dimensional witness in `ℓ²(ℕ; ℝ)` (continuous unit-sphere Opial weak

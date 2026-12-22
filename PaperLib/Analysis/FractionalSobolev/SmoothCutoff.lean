@@ -103,31 +103,7 @@ private theorem integral_norm_rpow_compl_ball [Nontrivial E] {α R : ℝ}
     hint_cb.congr_set_ae hae.symm
   refine ⟨hint, ?_⟩
   rw [← setIntegral_congr_set hae]
-  let d := Module.finrank ℝ E
-  have hd : 1 ≤ d := Module.finrank_pos
-  let f : ℝ → ℝ := (Ioi R).indicator fun r ↦ r ^ α
-  have hconv : ∫ x in (closedBall (0 : E) R)ᶜ, ‖x‖ ^ α = ∫ x : E, f ‖x‖ := by
-    rw [← integral_indicator isClosed_closedBall.measurableSet.compl]
-    congr 1; funext x
-    simp [f, Set.indicator, mem_closedBall, dist_zero_right]
-  have heq : EqOn (fun r : ℝ ↦ r ^ (d - 1) • f r)
-      ((Ioi R).indicator fun r ↦ r ^ ((d : ℝ) - 1 + α)) (Ioi 0) := by
-    intro r hr
-    by_cases h : R < r
-    · simp only [f, indicator_of_mem (show r ∈ Ioi R from h), smul_eq_mul]
-      rw [← Real.rpow_natCast r (d - 1), Nat.cast_sub hd, Nat.cast_one, ← Real.rpow_add hr]
-    · simp [f, h]
-  have hrad : ∫ r in Ioi (0 : ℝ), r ^ (d - 1) • f r =
-      R ^ ((d : ℝ) + α) / -((d : ℝ) + α) := by
-    rw [setIntegral_congr_fun measurableSet_Ioi heq,
-      setIntegral_indicator measurableSet_Ioi,
-      inter_eq_right.mpr (Ioi_subset_Ioi hR.le),
-      integral_Ioi_rpow_of_lt (by linarith) hR]
-    have hexp : (d : ℝ) - 1 + α + 1 = (d : ℝ) + α := by ring
-    rw [hexp, neg_div, ← div_neg]
-  rw [hconv, integral_fun_norm_addHaar (volume : Measure E) f, hrad]
-  simp only [nsmul_eq_mul, smul_eq_mul]
-  simp [d, mul_assoc]
+  exact TauCeti.integral_norm_rpow_compl_closedBall (mu := (volume : Measure E)) hα hR
 
 /-- Translated exterior radial integral of `x ↦ ‖x - y‖ ^ α` over `(ball y R)ᶜ`. -/
 theorem integral_norm_sub_rpow_compl_ball [Nontrivial E] {α R : ℝ}
@@ -546,7 +522,8 @@ def mulBoundedLipschitz {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {η : E → �
         rw [not_lt_top_iff] at htop
         rw [htop, ENNReal.mul_top (gagliardoConst_pos (E := E) s).ne'] at hfin
         exact lt_irrefl ⊤ hfin
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
+      rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
       simp only [ENNReal.toReal_ofNat, one_div, ENNReal.rpow_two]
       have hpt : ∀ ξ : E, ‖((2 * π * ‖ξ‖) ^ s : ℝ) • F ξ‖ₑ ^ 2 =
           ENNReal.ofReal ((2 * π * ‖ξ‖) ^ (2 * s)) * ‖F ξ‖ₑ ^ 2 := fun ξ ↦ by

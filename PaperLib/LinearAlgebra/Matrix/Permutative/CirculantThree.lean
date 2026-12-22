@@ -78,6 +78,11 @@ ring, proved under standard Lean axioms.
   `Matrix.transpose_eq_self_of_mem_opmThreeFamilyZ₁`, `Matrix.isSymm_of_mem_opmThreeFamilyZ₁`,
   `Matrix.transpose_eq_self_of_mem_opmThreeFamilyWNeg₁`,
   `Matrix.isSymm_of_mem_opmThreeFamilyWNeg₁`.
+
+## References
+
+* Amrita Mandal, Bibhas Adhikari, *A characterization of orthogonal permutative matrices of
+  order 4*, arXiv:2303.06467 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

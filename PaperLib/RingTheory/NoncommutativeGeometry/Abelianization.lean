@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.Data.Matrix.Basis
 public import TauCeti.Algebra.Algebra.CyclicQuotient
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 

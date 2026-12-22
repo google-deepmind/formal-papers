@@ -51,6 +51,11 @@ iterated Volterra bounds.
   continuity.
 * `LinearPMap.arakiExpansional_eq_add_intervalIntegral`, `LinearPMap.arakiExpansional_add`: Duhamel
   Volterra integral equation and cocycle semigroup law.
+
+## References
+
+* Alain Connes, Walter D. van Suijlekom, *Quadratic Forms, Real Zeros and Echoes of the Spectral
+  Action*, arXiv:2511.23257 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,7 @@ theorem expUnitarySymbol_zero : expUnitarySymbol 0 = 1 := by
 theorem expUnitarySymbol_add (t₁ t₂ : ℝ) :
     expUnitarySymbol (t₁ + t₂) = expUnitarySymbol t₁ * expUnitarySymbol t₂ := by
   ext r
-  simp only [expUnitarySymbol_apply, BoundedBorelFunction.mul_apply, ← Complex.exp_add]
+  simp only [_root_.mul_apply, expUnitarySymbol_apply, ← Complex.exp_add]
   congr 1; push_cast; ring
 
 /-- Involution law `star (expUnitarySymbol t) = expUnitarySymbol (-t)`. -/
@@ -167,12 +172,12 @@ theorem continuous_expUnitary_apply (D : H →ₗ.[ℂ] H) (hD : IsSelfAdjoint D
     Continuous (fun t : ℝ ↦ D.expUnitary hD t x) := by
   rw [continuous_iff_continuousAt]
   intro t₀
-  refine (D.spectralPVM hD).tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+  refine (D.spectralPVM hD).tendsto_integral_apply_filter_of_dominated_convergence (M := 1) x
     (Eventually.of_forall fun t ↦ Eventually.of_forall fun r ↦ by
       rw [expUnitarySymbol_apply,
         show I * (t : ℂ) * (r : ℂ) = ((t * r : ℝ) : ℂ) * I by push_cast; ring,
         Complex.norm_exp_ofReal_mul_I])
-    (Eventually.of_forall fun r ↦ ?_) x
+    (Eventually.of_forall fun r ↦ ?_)
   simp_rw [expUnitarySymbol_apply]
   exact (Complex.continuous_exp.comp
     ((continuous_const.mul Complex.continuous_ofReal).mul continuous_const)).tendsto t₀
@@ -211,23 +216,24 @@ theorem expUnitary_apply_of_apply_eq_smul {D : H →ₗ.[ℂ] H} (hD : IsSelfAdj
   have hIl : I - (lam : ℂ) ≠ 0 := by
     intro h0; have := congrArg Complex.im h0; simp at this
   have hres : D.resolvent I e = (I - (lam : ℂ))⁻¹ • e := by
-    have h1 := D.resolvent_smul_sub_apply hD.I_mem_resolventSet ⟨e, he⟩
+    have h1 := D.resolvent_smul_sub_apply hD.I_mem_continuousResolventSet ⟨e, he⟩
     change D.resolvent I (I • e - D ⟨e, he⟩) = e at h1
     rw [hDe, ← sub_smul, ContinuousLinearMap.map_smul] at h1
     simpa [inv_smul_smul₀ hIl] using congrArg ((I - (lam : ℂ))⁻¹ • ·) h1
   set P := D.spectralPVM hD
-  have hdiag_zero : ∫ r : ℝ, ‖(resolventSymbol I hIm -
+  have hdiag_zero : ∫ r : ℝ, ‖(BoundedBorelFunction.resolventSymbol I hIm -
       (I - (lam : ℂ))⁻¹ • (1 : BoundedBorelFunction ℝ)) r‖ ^ 2 ∂(P.diag e) = 0 := by
     rw [← P.norm_sq_integral_apply]
-    have hsub : P.integral (resolventSymbol I hIm -
+    have hsub : P.integral (BoundedBorelFunction.resolventSymbol I hIm -
         (I - (lam : ℂ))⁻¹ • (1 : BoundedBorelFunction ℝ)) e = 0 := by
       rw [_root_.map_sub P.integral, _root_.map_smul P.integral, _root_.map_one P.integral,
         _root_.sub_apply, _root_.smul_apply, one_apply_eq_self, spectralPVM_resolvent hD hIm,
         hres, sub_self]
     rw [hsub, norm_zero]; norm_num
-  have hint : Integrable (fun r : ℝ ↦ ‖(resolventSymbol I hIm -
+  have hint : Integrable (fun r : ℝ ↦ ‖(BoundedBorelFunction.resolventSymbol I hIm -
       (I - (lam : ℂ))⁻¹ • (1 : BoundedBorelFunction ℝ)) r‖ ^ 2) (P.diag e) := by
-    set g := resolventSymbol I hIm - (I - (lam : ℂ))⁻¹ • (1 : BoundedBorelFunction ℝ)
+    set g := BoundedBorelFunction.resolventSymbol I hIm -
+      (I - (lam : ℂ))⁻¹ • (1 : BoundedBorelFunction ℝ)
     exact Integrable.of_bound (g.measurable.norm.pow_const 2).aestronglyMeasurable (‖g‖ ^ 2)
       (Eventually.of_forall fun r ↦ by
         rw [Real.norm_of_nonneg (sq_nonneg _)]
@@ -237,7 +243,7 @@ theorem expUnitary_apply_of_apply_eq_smul {D : H →ₗ.[ℂ] H} (hD : IsSelfAdj
   have hae_eq : ∀ᵐ r ∂(P.diag e), r = lam := by
     filter_upwards [hae0] with r hr
     have hsub0 : (I - (r : ℂ))⁻¹ - (I - (lam : ℂ))⁻¹ = 0 := by
-      have hn0 : ‖(resolventSymbol I hIm -
+      have hn0 : ‖(BoundedBorelFunction.resolventSymbol I hIm -
           (I - (lam : ℂ))⁻¹ • (1 : BoundedBorelFunction ℝ)) r‖ = 0 :=
         sq_eq_zero_iff.mp hr
       simpa using norm_eq_zero.mp hn0

@@ -532,7 +532,7 @@ private lemma contDiffOn_homogeneousMollify {h : E3 → ℝ} (hcont : Continuous
   let α := Metric.closedBall (0 : E3) R₀
   have : CompactSpace α := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 R₀)
   let μ : Measure α := volume.comap Subtype.val
-  have hg_int : Integrable (fun z : α ↦ h z.1) μ := by
+  have hg_int : Integrable (fun z : α ↦ h z.val) μ := by
     have h1 : IntegrableOn h (Metric.closedBall (0 : E3) R₀) volume :=
       hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 R₀)
     exact (integrableOn_iff_comap_subtypeVal measurableSet_closedBall).mp h1
@@ -548,10 +548,10 @@ private lemma contDiffOn_homogeneousMollify {h : E3 → ℝ} (hcont : Continuous
     have harg : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : E3 × E3 ↦ ‖p.1‖⁻¹ • (p.2 - p.1)) W :=
       hinv.smul (contDiffOn_snd.sub contDiffOn_fst)
     exact contDiff_radialBump.comp_contDiffOn harg
-  have hUW : ∀ x ∈ U, ∀ z : α, (x, z.1) ∈ W := fun x hx _ ↦ ⟨hU_sub hx, mem_univ _⟩
+  have hUW : ∀ x ∈ U, ∀ z : α, (x, z.val) ∈ W := fun x hx _ ↦ ⟨hU_sub hx, mem_univ _⟩
   have hint_smooth : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun x ↦ ∫ z : α, (h z.1) • F (x, z.1) ∂μ) U :=
-    TauCeti.contDiffOn_integral_smul_of_contDiffOn hg_int continuous_subtype_val hW_open
+      (fun x ↦ ∫ z : α, (h z.val) • F (x, z.val) ∂μ) U :=
+    TauCeti.contDiffOn_integral_smul_of_contDiffOn hg_int continuous_subtypeVal hW_open
       hF_smooth hUW
   have hpref : ContDiffOn ℝ (⊤ : ℕ∞) (fun x : E3 ↦ (mollifyNormConst ε)⁻¹ * ‖x‖⁻¹ ^ 3) U := by
     refine contDiffOn_const.mul ((ContDiffOn.inv (fun x hx ↦ ?_) fun x hx ↦
@@ -559,7 +559,7 @@ private lemma contDiffOn_homogeneousMollify {h : E3 → ℝ} (hcont : Continuous
     exact (contDiffAt_norm ℝ (hU_sub hx)).contDiffWithinAt
   have hprod := hpref.mul hint_smooth
   have heq : ∀ x ∈ U, homogeneousMollify h ε x =
-      ((mollifyNormConst ε)⁻¹ * ‖x‖⁻¹ ^ 3) * ∫ z : α, (h z.1) • F (x, z.1) ∂μ := by
+      ((mollifyNormConst ε)⁻¹ * ‖x‖⁻¹ ^ 3) * ∫ z : α, (h z.val) • F (x, z.val) ∂μ := by
     intro x hx
     rw [homogeneousMollify_eq_change_var (hU_sub hx)]
     congr 1

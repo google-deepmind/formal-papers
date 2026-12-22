@@ -7,9 +7,24 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.KrullDimension
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Spreading
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.CohenMacaulay
@@ -55,7 +70,7 @@ variable (k : Type u) [Field k]
 
 /-- Equivalence relation on nonzero vectors in `k^{M + 1}` by scaling by units `kˣ`. -/
 def projPtSetoid (M : ℕ) : Setoid {v : Fin (M + 1) → k // v ≠ 0} where
-  r u v := ∃ c : kˣ, ∀ i, u.1 i = (c : k) * v.1 i
+  r u v := ∃ c : kˣ, ∀ i, u.val i = (c : k) * v.val i
   iseqv :=
     { refl := fun _ => ⟨1, fun _ => by simp⟩
       symm := fun ⟨c, hc⟩ => ⟨c⁻¹, fun i => by rw [hc i, ← mul_assoc, Units.inv_mul, one_mul]⟩
@@ -87,21 +102,21 @@ theorem ProjPt.mk_smul {M : ℕ} (c : kˣ) (v : Fin (M + 1) → k) (hv : v ≠ 0
 theorem ProjPt.exists_rep {M : ℕ} (P : ProjPt k M) :
     ∃ (v : Fin (M + 1) → k) (hv : v ≠ 0), P = ProjPt.mk v hv := by
   induction P using Quotient.inductionOn with
-  | _ x => exact ⟨x.1, x.2, rfl⟩
+  | _ x => exact ⟨x.val, x.property, rfl⟩
 
 /-- Coordinate padding `k^{M₁ + 1} → k^{M₂ + 1}` for `M₁ ≤ M₂`. -/
 def padVec {M₁ M₂ : ℕ} (_h : M₁ ≤ M₂) (v : Fin (M₁ + 1) → k) : Fin (M₂ + 1) → k :=
-  fun i => if hi : i.1 < M₁ + 1 then v ⟨i.1, hi⟩ else 0
+  fun i => if hi : i.val < M₁ + 1 then v ⟨i.val, hi⟩ else 0
 
 @[simp]
 theorem padVec_of_lt {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (v : Fin (M₁ + 1) → k)
-    (i : Fin (M₂ + 1)) (hi : i.1 < M₁ + 1) :
-    padVec h v i = v ⟨i.1, hi⟩ := by
+    (i : Fin (M₂ + 1)) (hi : i.val < M₁ + 1) :
+    padVec h v i = v ⟨i.val, hi⟩ := by
   simp only [padVec, hi, ↓reduceDIte]
 
 @[simp]
 theorem padVec_of_ge {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (v : Fin (M₁ + 1) → k)
-    (i : Fin (M₂ + 1)) (hi : ¬ i.1 < M₁ + 1) :
+    (i : Fin (M₂ + 1)) (hi : ¬ i.val < M₁ + 1) :
     padVec h v i = 0 := by
   simp only [padVec, hi, ↓reduceDIte]
 
@@ -110,16 +125,16 @@ theorem padVec_ne_zero {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) {v : Fin (M₁ + 1)
   intro h0
   apply hv
   ext j
-  have := congrFun h0 ⟨j.1, by omega⟩
-  simpa [padVec, j.2] using this
+  have := congrFun h0 ⟨j.val, by omega⟩
+  simpa [padVec, j.isLt] using this
 
 /-- Coordinate embedding `ℙ^{M₁}(k) ↪ ℙ^{M₂}(k)` for `M₁ ≤ M₂`, padding trailing zeros. -/
 def ProjPt.embed {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) : ProjPt k M₁ ↪ ProjPt k M₂ where
-  toFun := Quotient.lift (fun v => ProjPt.mk (padVec h v.1) (padVec_ne_zero h v.2))
+  toFun := Quotient.lift (fun v => ProjPt.mk (padVec h v.val) (padVec_ne_zero h v.property))
     fun u v ⟨c, hc⟩ => by
       rw [ProjPt.mk_eq_mk_iff]
       refine ⟨c, fun i => ?_⟩
-      by_cases hi : i.1 < M₁ + 1
+      by_cases hi : i.val < M₁ + 1
       · simp [padVec, hi, hc]
       · simp [padVec, hi]
   inj' := by
@@ -130,8 +145,8 @@ def ProjPt.embed {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) : ProjPt k M₁ ↪ ProjP
     rw [ProjPt.mk_eq_mk_iff] at hPQ ⊢
     obtain ⟨c, hc⟩ := hPQ
     refine ⟨c, fun j => ?_⟩
-    have := hc ⟨j.1, by omega⟩
-    simpa [padVec, j.2] using this
+    have := hc ⟨j.val, by omega⟩
+    simpa [padVec, j.isLt] using this
 
 @[simp]
 theorem ProjPt.embed_mk {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (v : Fin (M₁ + 1) → k) (hv : v ≠ 0) :
@@ -141,11 +156,11 @@ theorem ProjPt.embed_mk {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (v : Fin (M₁ + 1
 /-- Evaluation of a homogeneous polynomial vanishes at a projective point. -/
 def ProjPt.Vanishes {M : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k)) (P : ProjPt k M) : Prop :=
-  Quotient.liftOn P (fun v => ∀ F ∈ I.toIdeal, eval v.1 F = 0) fun u v ⟨c, hc⟩ => by
+  Quotient.liftOn P (fun v => ∀ F ∈ I.toIdeal, eval v.val F = 0) fun u v ⟨c, hc⟩ => by
     have hsmul : ∀ (n : ℕ) (G : MvPolynomial (Fin (M + 1)) k), G.IsHomogeneous n →
-        eval u.1 G = (c : k) ^ n * eval v.1 G := fun n G hG => by
-      have hu : u.1 = (c : k) • v.1 := funext hc
-      rw [hu, hG.eval_smul (c : k) v.1]
+        eval u.val G = (c : k) ^ n * eval v.val G := fun n G hG => by
+      have hu : u.val = (c : k) • v.val := funext hc
+      rw [hu, hG.eval_smul (c : k) v.val]
     apply propext
     constructor
     · intro h F hF
@@ -195,12 +210,12 @@ noncomputable def projPtOneEquivOption : ProjPt k 1 ≃ Option k := by
   let _ : DecidableEq k := Classical.decEq k
   let toOpt : ProjPt k 1 → Option k :=
     Quotient.lift
-      (fun v => if v.1 0 = 0 then none else some (v.1 1 * (v.1 0)⁻¹))
+      (fun v => if v.val 0 = 0 then none else some (v.val 1 * (v.val 0)⁻¹))
       fun u v ⟨c, hc⟩ => by
-        by_cases h0 : v.1 0 = 0
-        · have hu0 : u.1 0 = 0 := by rw [hc 0, h0, mul_zero]
+        by_cases h0 : v.val 0 = 0
+        · have hu0 : u.val 0 = 0 := by rw [hc 0, h0, mul_zero]
           simp [h0, hu0]
-        · have hu0 : u.1 0 ≠ 0 := by rw [hc 0]; exact mul_ne_zero c.ne_zero h0
+        · have hu0 : u.val 0 ≠ 0 := by rw [hc 0]; exact mul_ne_zero c.ne_zero h0
           simp only [h0, hu0, ↓reduceIte, Option.some.injEq]
           rw [hc 0, hc 1, mul_inv_rev]
           field_simp [c.ne_zero, h0]
@@ -243,7 +258,7 @@ theorem nonempty_projPt_equiv_self_of_infinite {M : ℕ} (hM : 1 ≤ M) [Infinit
   apply Cardinal.eq.mp
   apply le_antisymm
   · have hsurj : Function.Surjective (fun v : {v : Fin (M + 1) → k // v ≠ 0} =>
-        ProjPt.mk v.1 v.2) := fun P => by
+        ProjPt.mk v.val v.property) := fun P => by
       obtain ⟨v, hv, rfl⟩ := P.exists_rep
       exact ⟨⟨v, hv⟩, rfl⟩
     calc Cardinal.mk (ProjPt k M)
@@ -540,17 +555,17 @@ theorem projBotZeroIsoSpec_isOver :
 `i > M₁`. -/
 noncomputable def projCoordProjHom {M₁ M₂ : ℕ} (_h : M₁ ≤ M₂) :
     MvPolynomial (Fin (M₂ + 1)) k →ₐ[k] MvPolynomial (Fin (M₁ + 1)) k :=
-  aeval fun i => if hi : i.1 < M₁ + 1 then X ⟨i.1, hi⟩ else 0
+  aeval fun i => if hi : i.val < M₁ + 1 then X ⟨i.val, hi⟩ else 0
 
 @[simp]
 theorem projCoordProjHom_X_of_lt {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (i : Fin (M₂ + 1))
-    (hi : i.1 < M₁ + 1) :
-    projCoordProjHom (k := k) h (X i) = X ⟨i.1, hi⟩ := by
+    (hi : i.val < M₁ + 1) :
+    projCoordProjHom (k := k) h (X i) = X ⟨i.val, hi⟩ := by
   simp only [projCoordProjHom, aeval_X, hi, ↓reduceDIte]
 
 @[simp]
 theorem projCoordProjHom_X_of_ge {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (i : Fin (M₂ + 1))
-    (hi : ¬ i.1 < M₁ + 1) :
+    (hi : ¬ i.val < M₁ + 1) :
     projCoordProjHom (k := k) h (X i) = 0 := by
   simp only [projCoordProjHom, aeval_X, hi, ↓reduceDIte]
 
@@ -559,7 +574,7 @@ theorem eval_projCoordProjHom {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (v : Fin (M�
     eval v (projCoordProjHom (k := k) h F) = eval (padVec h v) F := by
   have hcomp : (aeval v).comp (projCoordProjHom (k := k) h) = aeval (padVec h v) := by
     ext i
-    by_cases hi : i.1 < M₁ + 1
+    by_cases hi : i.val < M₁ + 1
     · simp only [AlgHom.comp_apply, projCoordProjHom_X_of_lt h i hi, aeval_X, padVec_of_lt h v i hi]
     · simp only [AlgHom.comp_apply, projCoordProjHom_X_of_ge h i hi, map_zero, aeval_X,
         padVec_of_ge h v i hi]
@@ -567,12 +582,12 @@ theorem eval_projCoordProjHom {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) (v : Fin (M�
 
 theorem projCoordProjHom_surjective {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) :
     Function.Surjective (projCoordProjHom (k := k) h) := fun p => by
-  refine ⟨rename (fun j : Fin (M₁ + 1) => (⟨j.1, by omega⟩ : Fin (M₂ + 1))) p, ?_⟩
+  refine ⟨rename (fun j : Fin (M₁ + 1) => (⟨j.val, by omega⟩ : Fin (M₂ + 1))) p, ?_⟩
   have hcomp : (projCoordProjHom (k := k) h).comp
-      (rename (fun j : Fin (M₁ + 1) => (⟨j.1, by omega⟩ : Fin (M₂ + 1)))) = AlgHom.id k _ := by
+      (rename (fun j : Fin (M₁ + 1) => (⟨j.val, by omega⟩ : Fin (M₂ + 1)))) = AlgHom.id k _ := by
     ext j
     simp only [AlgHom.comp_apply, rename_X, AlgHom.id_apply,
-      projCoordProjHom_X_of_lt h ⟨j.1, by omega⟩ j.2]
+      projCoordProjHom_X_of_lt h ⟨j.val, by omega⟩ j.isLt]
   exact AlgHom.congr_fun hcomp p
 
 theorem projCoordProjHom_isHomogeneous {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) {n : ℕ}
@@ -588,9 +603,9 @@ theorem projCoordProjHom_isHomogeneous {M₁ M₂ : ℕ} (h : M₁ ≤ M₂) {n 
   have hprod : (∏ i ∈ s.support, projCoordProjHom (k := k) h (X i) ^ s i).IsHomogeneous
       (∑ i ∈ s.support, s i) := by
     refine IsHomogeneous.prod s.support _ (fun i => s i) fun i _ => ?_
-    by_cases hi : i.1 < M₁ + 1
+    by_cases hi : i.val < M₁ + 1
     · rw [projCoordProjHom_X_of_lt h i hi]
-      have hx := (isHomogeneous_X k (⟨i.1, hi⟩ : Fin (M₁ + 1))).pow (s i)
+      have hx := (isHomogeneous_X k (⟨i.val, hi⟩ : Fin (M₁ + 1))).pow (s i)
       rwa [one_mul] at hx
     · rw [projCoordProjHom_X_of_ge h i hi]
       rcases eq_or_ne (s i) 0 with h0 | hne
@@ -712,14 +727,14 @@ private noncomputable def projPtToSection {M : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k))
     (P : {P : ProjPt k M // P.Vanishes I}) :
     {f : Spec (.of k) ⟶ Proj I.quotientGrading // f.IsOver (Spec (.of k))} := by
-  let hrep := projPt_exists_rep_ne_zero P.1
+  let hrep := projPt_exists_rep_ne_zero P.val
   let v := hrep.choose
   let hv := hrep.choose_spec.choose
   let i := hrep.choose_spec.choose_spec.choose
-  have hP : P.1 = ProjPt.mk v hv := hrep.choose_spec.choose_spec.choose_spec.1
+  have hP : P.val = ProjPt.mk v hv := hrep.choose_spec.choose_spec.choose_spec.1
   have hvi : v i ≠ 0 := hrep.choose_spec.choose_spec.choose_spec.2
   have hvI : ∀ F ∈ I.toIdeal, eval v F = 0 := by
-    have := P.2
+    have := P.property
     rw [hP, ProjPt.vanishes_mk] at this
     exact this
   let φ := evalQuotient I v hvI
@@ -746,7 +761,7 @@ private theorem projPtToSection_eq_chart {M : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k))
     (v : Fin (M + 1) → k) (hv : v ≠ 0) (hvI : ∀ F ∈ I.toIdeal, eval v F = 0)
     (i : Fin (M + 1)) (hvi : v i ≠ 0) :
-    (projPtToSection I ⟨ProjPt.mk v hv, (ProjPt.vanishes_mk I v hv).mpr hvI⟩).1 =
+    (projPtToSection I ⟨ProjPt.mk v hv, (ProjPt.vanishes_mk I v hv).mpr hvI⟩).val =
       Spec.map (CommRingCat.ofHom
         (Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom
           (evalQuotient_isUnit_mk_X I v hvI i hvi))) ≫
@@ -780,181 +795,192 @@ private theorem projPtToSection_eq_chart {M : ℕ}
     simp [ht]
   rw [hw_eq, hp.eval_smul _ v]
 
+private theorem projPtToSection_injective {M : ℕ}
+    (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k)) :
+    Function.Injective (projPtToSection I) := by
+  rintro ⟨P₁, hP₁⟩ ⟨P₂, hP₂⟩ hEq
+  obtain ⟨v₁, hv₁, rfl⟩ := P₁.exists_rep
+  obtain ⟨v₂, hv₂, rfl⟩ := P₂.exists_rep
+  have hv₁I : ∀ F ∈ I.toIdeal, eval v₁ F = 0 := (ProjPt.vanishes_mk I v₁ hv₁).mp hP₁
+  have hv₂I : ∀ F ∈ I.toIdeal, eval v₂ F = 0 := (ProjPt.vanishes_mk I v₂ hv₂).mp hP₂
+  have hi : ∃ i, v₁ i ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hv₁ (funext h)
+  obtain ⟨i, hvi⟩ := hi
+  have hf1 := projPtToSection_eq_chart I v₁ hv₁ hv₁I i hvi
+  have hfEq : (projPtToSection I ⟨ProjPt.mk v₁ hv₁, hP₁⟩).val =
+      (projPtToSection I ⟨ProjPt.mk v₂ hv₂, hP₂⟩).val := congrArg Subtype.val hEq
+  let pt : Spec (.of k) := (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum k)
+  have hpt : (projPtToSection I ⟨ProjPt.mk v₁ hv₁, hP₁⟩).val pt ∈
+      Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) := by
+    rw [hf1,
+      ← Proj.opensRange_awayι I.quotientGrading _ (I.mk_X_mem_quotientGrading i) one_pos]
+    exact ⟨_, (Scheme.Hom.comp_apply _ _ pt).symm⟩
+  have hv₂i : v₂ i ≠ 0 := by
+    have hj : ∃ j, v₂ j ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hv₂ (funext h)
+    obtain ⟨j, hv₂j⟩ := hj
+    rw [hfEq, projPtToSection_eq_chart I v₂ hv₂ hv₂I j hv₂j] at hpt
+    have hpre : pt ∈
+        (Spec.map (CommRingCat.ofHom (Away.lift I.quotientGrading
+          (evalQuotient I v₂ hv₂I).toRingHom
+          (evalQuotient_isUnit_mk_X I v₂ hv₂I j hv₂j))) ≫
+          Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X j))
+            (I.mk_X_mem_quotientGrading j) one_pos) ⁻¹ᵁ
+          Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) := hpt
+    rw [Scheme.Hom.comp_preimage,
+      Proj.awayι_preimage_basicOpen I.quotientGrading (I.mk_X_mem_quotientGrading j) one_pos
+        (I.mk_X_mem_quotientGrading i) one_pos,
+      SpecMap_preimage_basicOpen] at hpre
+    have hne : Away.lift I.quotientGrading (evalQuotient I v₂ hv₂I).toRingHom
+        (evalQuotient_isUnit_mk_X I v₂ hv₂I j hv₂j)
+        (Away.isLocalizationElem (I.mk_X_mem_quotientGrading j)
+          (I.mk_X_mem_quotientGrading i)) ≠ 0 := by
+      have hm := (PrimeSpectrum.mem_basicOpen _ pt).mp hpre
+      simpa [pt, Ideal.mem_bot] using hm
+    intro h0
+    apply hne
+    change Away.lift I.quotientGrading (evalQuotient I v₂ hv₂I).toRingHom
+      (evalQuotient_isUnit_mk_X I v₂ hv₂I j hv₂j)
+      (Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading j) 1
+        (Ideal.Quotient.mk I.toIdeal (X i) ^ 1) _) = 0
+    rw [Away.lift_mk, pow_one]
+    have hX : (evalQuotient I v₂ hv₂I).toRingHom (Ideal.Quotient.mk I.toIdeal (X i)) = 0 := by
+      simpa [evalQuotient_mk_X] using h0
+    rw [hX, zero_mul]
+  rw [hf1, projPtToSection_eq_chart I v₂ hv₂ hv₂I i hv₂i] at hfEq
+  have hSpec : Spec.map (CommRingCat.ofHom (Away.lift I.quotientGrading
+        (evalQuotient I v₁ hv₁I).toRingHom (evalQuotient_isUnit_mk_X I v₁ hv₁I i hvi))) =
+      Spec.map (CommRingCat.ofHom (Away.lift I.quotientGrading
+        (evalQuotient I v₂ hv₂I).toRingHom (evalQuotient_isUnit_mk_X I v₂ hv₂I i hv₂i))) :=
+    (cancel_mono (Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
+      (I.mk_X_mem_quotientGrading i) one_pos)).mp hfEq
+  have hRing : Away.lift I.quotientGrading (evalQuotient I v₁ hv₁I).toRingHom
+        (evalQuotient_isUnit_mk_X I v₁ hv₁I i hvi) =
+      Away.lift I.quotientGrading (evalQuotient I v₂ hv₂I).toRingHom
+        (evalQuotient_isUnit_mk_X I v₂ hv₂I i hv₂i) := by
+    have h := Spec.map_injective hSpec
+    exact congrArg CommRingCat.Hom.hom h
+  apply Subtype.ext
+  rw [ProjPt.mk_eq_mk_iff]
+  refine ⟨Units.mk0 (v₁ i) hvi * (Units.mk0 (v₂ i) hv₂i)⁻¹, fun j => ?_⟩
+  have hj := RingHom.congr_fun hRing
+    (Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading i) 1
+      (Ideal.Quotient.mk I.toIdeal (X j)) (by simpa using I.mk_X_mem_quotientGrading j))
+  rw [Away.lift_mk, Away.lift_mk] at hj
+  simp only [pow_one, Units.val_inv_eq_inv_val] at hj
+  have hX1 : (evalQuotient I v₁ hv₁I).toRingHom (Ideal.Quotient.mk I.toIdeal (X j)) = v₁ j :=
+    evalQuotient_mk_X I v₁ hv₁I j
+  have hX2 : (evalQuotient I v₂ hv₂I).toRingHom (Ideal.Quotient.mk I.toIdeal (X j)) = v₂ j :=
+    evalQuotient_mk_X I v₂ hv₂I j
+  rw [evalQuotient_isUnit_mk_X_unit I v₁ hv₁I i hvi,
+    evalQuotient_isUnit_mk_X_unit I v₂ hv₂I i hv₂i, hX1, hX2] at hj
+  simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0]
+  field_simp [hvi, hv₂i] at hj ⊢
+  linear_combination hj
+
+private theorem projPtToSection_surjective {M : ℕ}
+    (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k)) :
+    Function.Surjective (projPtToSection I) := by
+  rintro ⟨f, hf⟩
+  let pt : Spec (.of k) := (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum k)
+  have hcov : f pt ∈ ⨆ i, Proj.basicOpen I.quotientGrading
+      (Ideal.Quotient.mk I.toIdeal (X i)) := by
+    rw [I.iSup_basicOpen_eq_top]
+    trivial
+  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hcov
+  have hrange : Set.range f ⊆ Set.range (Proj.awayι I.quotientGrading
+      (Ideal.Quotient.mk I.toIdeal (X i)) (I.mk_X_mem_quotientGrading i) one_pos) := by
+    rintro _ ⟨x, rfl⟩
+    have hx : x = pt := Subsingleton.elim x pt
+    rw [hx]
+    have hmem : f pt ∈ (Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
+        (I.mk_X_mem_quotientGrading i) one_pos).opensRange := by
+      rw [Proj.opensRange_awayι]
+      exact hi
+    exact hmem
+  let g : Spec (.of k) ⟶
+      Spec (.of (Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)))) :=
+    IsOpenImmersion.lift (Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
+      (I.mk_X_mem_quotientGrading i) one_pos) f hrange
+  have hg : g ≫ Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
+      (I.mk_X_mem_quotientGrading i) one_pos = f :=
+    IsOpenImmersion.lift_fac _ _ _
+  obtain ⟨ψCat, hψCat⟩ := Spec.map_surjective g
+  let ψ : Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) →+* k := ψCat.hom
+  have hψ_alg : ∀ r : k, ψ (algebraMap k _ r) = r := fun r => by
+    have hspec : Spec.map (CommRingCat.ofHom (ψ.comp (algebraMap k _))) = 𝟙 (Spec (.of k)) := by
+      rw [CommRingCat.ofHom_comp, Spec.map_comp,
+        show CommRingCat.ofHom ψ = ψCat from rfl, hψCat,
+        ← Proj.awayι_toSpecCoeff I.quotientGrading (I.mk_X_mem_quotientGrading i) one_pos,
+        ← Category.assoc, hg, ← HomogeneousIdeal.over_proj_quotientGrading, hf.comp_over]
+      rfl
+    have hhom : CommRingCat.ofHom (ψ.comp (algebraMap k _)) = 𝟙 (CommRingCat.of k) :=
+      Spec.map_injective (hspec.trans (Spec.map_id _).symm)
+    exact RingHom.congr_fun (congrArg CommRingCat.Hom.hom hhom) r
+  let ψₐ : Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) →ₐ[k] k :=
+    { ψ with commutes' := hψ_alg }
+  let ψ' := ψₐ.comp (I.awayEquivDehomogenize i).symm.toAlgHom
+  let v : Fin (M + 1) → k := i.insertNth 1 fun j => ψ' (Ideal.Quotient.mk _ (X j))
+  have hvi : v i ≠ 0 := by simp [v]
+  have hv : v ≠ 0 := fun h => hvi (congrFun h i)
+  have hvI : ∀ F ∈ I.toIdeal, eval v F = 0 := fun F hF => by
+    have h1 : eval v F = eval (fun j => ψ' (Ideal.Quotient.mk _ (X j)))
+        (TauCeti.dehomogenize i F) := (TauCeti.eval_dehomogenize i F _).symm
+    rw [h1]
+    have h2 : aeval (fun j => ψ' (Ideal.Quotient.mk _ (X j))) =
+        ψ'.comp (Ideal.Quotient.mkₐ k _) := by
+      ext j; simp
+    change aeval (fun j => ψ' (Ideal.Quotient.mk _ (X j))) (TauCeti.dehomogenize i F) = 0
+    have hmem : TauCeti.dehomogenize i F ∈
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)) :=
+      Ideal.mem_map_of_mem (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)) hF
+    rw [h2, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero]
+  refine ⟨⟨ProjPt.mk v hv, (ProjPt.vanishes_mk I v hv).mpr hvI⟩, Subtype.ext ?_⟩
+  change (projPtToSection I ⟨ProjPt.mk v hv, (ProjPt.vanishes_mk I v hv).mpr hvI⟩).val = f
+  rw [projPtToSection_eq_chart I v hv hvI i hvi, ← hg, ← hψCat]
+  congr 2
+  ext z
+  obtain ⟨w, rfl⟩ := (I.awayEquivDehomogenize i).symm.surjective z
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective w
+  have hL : (Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom
+      (evalQuotient_isUnit_mk_X I v hvI i hvi)).comp
+      ((I.awayEquivDehomogenize i).symm.toRingHom.comp (Ideal.Quotient.mk _)) =
+      ψ.comp ((I.awayEquivDehomogenize i).symm.toRingHom.comp (Ideal.Quotient.mk _)) := by
+    refine MvPolynomial.ringHom_ext (fun r => ?_) fun j => ?_
+    · change Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom _
+          ((I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (C r))) =
+        ψ ((I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (C r)))
+      have hC : (I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (C r)) =
+          algebraMap k _ r := by
+        change (I.awayEquivDehomogenize i).symm (algebraMap k _ r) = _
+        exact (I.awayEquivDehomogenize i).symm.commutes r
+      rw [hC, hψ_alg]
+      refine (Away.lift_algebraMap _ _ (algebraMap k (I.quotientGrading 0) r)).trans ?_
+      exact (evalQuotient I v hvI).commutes r
+    · change Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom _
+          ((I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (X j))) =
+        ψ' (Ideal.Quotient.mk _ (X j))
+      rw [I.awayEquivDehomogenize_symm_mk_X, Away.lift_mk, pow_one, Units.val_inv_eq_inv_val]
+      have hX : (evalQuotient I v hvI).toRingHom
+          (Ideal.Quotient.mk I.toIdeal (X (i.succAbove j))) = v (i.succAbove j) :=
+        evalQuotient_mk_X I v hvI (i.succAbove j)
+      rw [evalQuotient_isUnit_mk_X_unit I v hvI i hvi, hX]
+      simp [v]
+  exact RingHom.congr_fun hL p
+
 /-- Explicit bijection between `Spec k`-sections of `Proj (k[X₀, …, X_M] ⧸ I)` and projective
 `k`-points in `ℙ^M(k)` where `I` vanishes. -/
 noncomputable def projKPointsEquiv {M : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k)) :
     {f : Spec (.of k) ⟶ Proj I.quotientGrading // f.IsOver (Spec (.of k))} ≃
-      {P : ProjPt k M // P.Vanishes I} := by
-  refine (Equiv.ofBijective (projPtToSection I) ⟨?_, ?_⟩).symm
-  · rintro ⟨P₁, hP₁⟩ ⟨P₂, hP₂⟩ hEq
-    obtain ⟨v₁, hv₁, rfl⟩ := P₁.exists_rep
-    obtain ⟨v₂, hv₂, rfl⟩ := P₂.exists_rep
-    have hv₁I : ∀ F ∈ I.toIdeal, eval v₁ F = 0 := (ProjPt.vanishes_mk I v₁ hv₁).mp hP₁
-    have hv₂I : ∀ F ∈ I.toIdeal, eval v₂ F = 0 := (ProjPt.vanishes_mk I v₂ hv₂).mp hP₂
-    have hi : ∃ i, v₁ i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hv₁ (funext h)
-    obtain ⟨i, hvi⟩ := hi
-    have hf1 := projPtToSection_eq_chart I v₁ hv₁ hv₁I i hvi
-    have hfEq : (projPtToSection I ⟨ProjPt.mk v₁ hv₁, hP₁⟩).1 =
-        (projPtToSection I ⟨ProjPt.mk v₂ hv₂, hP₂⟩).1 := congrArg Subtype.val hEq
-    let pt : Spec (.of k) := (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum k)
-    have hpt : (projPtToSection I ⟨ProjPt.mk v₁ hv₁, hP₁⟩).1 pt ∈
-        Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) := by
-      rw [hf1,
-        ← Proj.opensRange_awayι I.quotientGrading _ (I.mk_X_mem_quotientGrading i) one_pos]
-      exact ⟨_, (Scheme.Hom.comp_apply _ _ pt).symm⟩
-    have hv₂i : v₂ i ≠ 0 := by
-      have hj : ∃ j, v₂ j ≠ 0 := by
-        by_contra h
-        push Not at h
-        exact hv₂ (funext h)
-      obtain ⟨j, hv₂j⟩ := hj
-      rw [hfEq, projPtToSection_eq_chart I v₂ hv₂ hv₂I j hv₂j] at hpt
-      have hpre : pt ∈
-          (Spec.map (CommRingCat.ofHom (Away.lift I.quotientGrading
-            (evalQuotient I v₂ hv₂I).toRingHom
-            (evalQuotient_isUnit_mk_X I v₂ hv₂I j hv₂j))) ≫
-            Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X j))
-              (I.mk_X_mem_quotientGrading j) one_pos) ⁻¹ᵁ
-            Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) := hpt
-      rw [Scheme.Hom.comp_preimage,
-        Proj.awayι_preimage_basicOpen I.quotientGrading (I.mk_X_mem_quotientGrading j) one_pos
-          (I.mk_X_mem_quotientGrading i) one_pos,
-        SpecMap_preimage_basicOpen] at hpre
-      have hne : Away.lift I.quotientGrading (evalQuotient I v₂ hv₂I).toRingHom
-          (evalQuotient_isUnit_mk_X I v₂ hv₂I j hv₂j)
-          (Away.isLocalizationElem (I.mk_X_mem_quotientGrading j)
-            (I.mk_X_mem_quotientGrading i)) ≠ 0 := by
-        have hm := (PrimeSpectrum.mem_basicOpen _ pt).mp hpre
-        simpa [pt, Ideal.mem_bot] using hm
-      intro h0
-      apply hne
-      change Away.lift I.quotientGrading (evalQuotient I v₂ hv₂I).toRingHom
-        (evalQuotient_isUnit_mk_X I v₂ hv₂I j hv₂j)
-        (Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading j) 1
-          (Ideal.Quotient.mk I.toIdeal (X i) ^ 1) _) = 0
-      rw [Away.lift_mk, pow_one]
-      have hX : (evalQuotient I v₂ hv₂I).toRingHom (Ideal.Quotient.mk I.toIdeal (X i)) = 0 := by
-        simpa [evalQuotient_mk_X] using h0
-      rw [hX, zero_mul]
-    rw [hf1, projPtToSection_eq_chart I v₂ hv₂ hv₂I i hv₂i] at hfEq
-    have hSpec : Spec.map (CommRingCat.ofHom (Away.lift I.quotientGrading
-          (evalQuotient I v₁ hv₁I).toRingHom (evalQuotient_isUnit_mk_X I v₁ hv₁I i hvi))) =
-        Spec.map (CommRingCat.ofHom (Away.lift I.quotientGrading
-          (evalQuotient I v₂ hv₂I).toRingHom (evalQuotient_isUnit_mk_X I v₂ hv₂I i hv₂i))) :=
-      (cancel_mono (Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
-        (I.mk_X_mem_quotientGrading i) one_pos)).mp hfEq
-    have hRing : Away.lift I.quotientGrading (evalQuotient I v₁ hv₁I).toRingHom
-          (evalQuotient_isUnit_mk_X I v₁ hv₁I i hvi) =
-        Away.lift I.quotientGrading (evalQuotient I v₂ hv₂I).toRingHom
-          (evalQuotient_isUnit_mk_X I v₂ hv₂I i hv₂i) := by
-      have h := Spec.map_injective hSpec
-      exact congrArg CommRingCat.Hom.hom h
-    apply Subtype.ext
-    rw [ProjPt.mk_eq_mk_iff]
-    refine ⟨Units.mk0 (v₁ i) hvi * (Units.mk0 (v₂ i) hv₂i)⁻¹, fun j => ?_⟩
-    have hj := RingHom.congr_fun hRing
-      (Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading i) 1
-        (Ideal.Quotient.mk I.toIdeal (X j)) (by simpa using I.mk_X_mem_quotientGrading j))
-    rw [Away.lift_mk, Away.lift_mk] at hj
-    simp only [pow_one, Units.val_inv_eq_inv_val] at hj
-    have hX1 : (evalQuotient I v₁ hv₁I).toRingHom (Ideal.Quotient.mk I.toIdeal (X j)) = v₁ j :=
-      evalQuotient_mk_X I v₁ hv₁I j
-    have hX2 : (evalQuotient I v₂ hv₂I).toRingHom (Ideal.Quotient.mk I.toIdeal (X j)) = v₂ j :=
-      evalQuotient_mk_X I v₂ hv₂I j
-    rw [evalQuotient_isUnit_mk_X_unit I v₁ hv₁I i hvi,
-      evalQuotient_isUnit_mk_X_unit I v₂ hv₂I i hv₂i, hX1, hX2] at hj
-    simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0]
-    field_simp [hvi, hv₂i] at hj ⊢
-    linear_combination hj
-  · rintro ⟨f, hf⟩
-    let pt : Spec (.of k) := (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum k)
-    have hcov : f pt ∈ ⨆ i, Proj.basicOpen I.quotientGrading
-        (Ideal.Quotient.mk I.toIdeal (X i)) := by
-      rw [I.iSup_basicOpen_eq_top]
-      trivial
-    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hcov
-    have hrange : Set.range f ⊆ Set.range (Proj.awayι I.quotientGrading
-        (Ideal.Quotient.mk I.toIdeal (X i)) (I.mk_X_mem_quotientGrading i) one_pos) := by
-      rintro _ ⟨x, rfl⟩
-      have hx : x = pt := Subsingleton.elim x pt
-      rw [hx]
-      have hmem : f pt ∈ (Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
-          (I.mk_X_mem_quotientGrading i) one_pos).opensRange := by
-        rw [Proj.opensRange_awayι]
-        exact hi
-      exact hmem
-    let g : Spec (.of k) ⟶
-        Spec (.of (Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)))) :=
-      IsOpenImmersion.lift (Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
-        (I.mk_X_mem_quotientGrading i) one_pos) f hrange
-    have hg : g ≫ Proj.awayι I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))
-        (I.mk_X_mem_quotientGrading i) one_pos = f :=
-      IsOpenImmersion.lift_fac _ _ _
-    obtain ⟨ψCat, hψCat⟩ := Spec.map_surjective g
-    let ψ : Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) →+* k := ψCat.hom
-    have hψ_alg : ∀ r : k, ψ (algebraMap k _ r) = r := fun r => by
-      have hspec : Spec.map (CommRingCat.ofHom (ψ.comp (algebraMap k _))) = 𝟙 (Spec (.of k)) := by
-        rw [CommRingCat.ofHom_comp, Spec.map_comp,
-          show CommRingCat.ofHom ψ = ψCat from rfl, hψCat,
-          ← Proj.awayι_toSpecCoeff I.quotientGrading (I.mk_X_mem_quotientGrading i) one_pos,
-          ← Category.assoc, hg, ← HomogeneousIdeal.over_proj_quotientGrading, hf.comp_over]
-        rfl
-      have hhom : CommRingCat.ofHom (ψ.comp (algebraMap k _)) = 𝟙 (CommRingCat.of k) :=
-        Spec.map_injective (hspec.trans (Spec.map_id _).symm)
-      exact RingHom.congr_fun (congrArg CommRingCat.Hom.hom hhom) r
-    let ψₐ : Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) →ₐ[k] k :=
-      { ψ with commutes' := hψ_alg }
-    let ψ' : (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) →ₐ[k] k :=
-      ψₐ.comp (I.awayEquivDehomogenize i).symm.toAlgHom
-    let v : Fin (M + 1) → k := i.insertNth 1 fun j => ψ' (Ideal.Quotient.mk _ (X j))
-    have hvi : v i ≠ 0 := by simp [v]
-    have hv : v ≠ 0 := fun h => hvi (congrFun h i)
-    have hvI : ∀ F ∈ I.toIdeal, eval v F = 0 := fun F hF => by
-      have h1 : eval v F = eval (fun j => ψ' (Ideal.Quotient.mk _ (X j)))
-          (TauCeti.dehomogenize i F) := (TauCeti.eval_dehomogenize i F _).symm
-      rw [h1]
-      have h2 : aeval (fun j => ψ' (Ideal.Quotient.mk _ (X j))) =
-          ψ'.comp (Ideal.Quotient.mkₐ k _) := by
-        ext j; simp
-      change aeval (fun j => ψ' (Ideal.Quotient.mk _ (X j))) (TauCeti.dehomogenize i F) = 0
-      rw [h2, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ hF), map_zero]
-    refine ⟨⟨ProjPt.mk v hv, (ProjPt.vanishes_mk I v hv).mpr hvI⟩, Subtype.ext ?_⟩
-    change (projPtToSection I ⟨ProjPt.mk v hv, (ProjPt.vanishes_mk I v hv).mpr hvI⟩).1 = f
-    rw [projPtToSection_eq_chart I v hv hvI i hvi, ← hg, ← hψCat]
-    congr 2
-    ext z
-    obtain ⟨w, rfl⟩ := (I.awayEquivDehomogenize i).symm.surjective z
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective w
-    have hL : (Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom
-        (evalQuotient_isUnit_mk_X I v hvI i hvi)).comp
-        ((I.awayEquivDehomogenize i).symm.toRingHom.comp (Ideal.Quotient.mk _)) =
-        ψ.comp ((I.awayEquivDehomogenize i).symm.toRingHom.comp (Ideal.Quotient.mk _)) := by
-      refine MvPolynomial.ringHom_ext (fun r => ?_) fun j => ?_
-      · change Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom _
-            ((I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (C r))) =
-          ψ ((I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (C r)))
-        have hC : (I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (C r)) =
-            algebraMap k _ r := by
-          change (I.awayEquivDehomogenize i).symm (algebraMap k _ r) = _
-          exact (I.awayEquivDehomogenize i).symm.commutes r
-        rw [hC, hψ_alg]
-        refine (Away.lift_algebraMap _ _ (algebraMap k (I.quotientGrading 0) r)).trans ?_
-        exact (evalQuotient I v hvI).commutes r
-      · change Away.lift I.quotientGrading (evalQuotient I v hvI).toRingHom _
-            ((I.awayEquivDehomogenize i).symm (Ideal.Quotient.mk _ (X j))) =
-          ψ' (Ideal.Quotient.mk _ (X j))
-        rw [I.awayEquivDehomogenize_symm_mk_X, Away.lift_mk, pow_one, Units.val_inv_eq_inv_val]
-        have hX : (evalQuotient I v hvI).toRingHom
-            (Ideal.Quotient.mk I.toIdeal (X (i.succAbove j))) = v (i.succAbove j) :=
-          evalQuotient_mk_X I v hvI (i.succAbove j)
-        rw [evalQuotient_isUnit_mk_X_unit I v hvI i hvi, hX]
-        simp [v]
-    exact RingHom.congr_fun hL p
+      {P : ProjPt k M // P.Vanishes I} :=
+  (Equiv.ofBijective (projPtToSection I)
+    ⟨projPtToSection_injective I, projPtToSection_surjective I⟩).symm
 
 private theorem specMap_awayLift_comp_projMap {M₁ M₂ : ℕ}
     {I₁ : HomogeneousIdeal (homogeneousSubmodule (Fin (M₁ + 1)) k)}
@@ -988,9 +1014,9 @@ theorem projKPointsEquiv_comp_projCoordMap {M₁ M₂ : ℕ} (h : M₁ ≤ M₂)
     {I₂ : HomogeneousIdeal (homogeneousSubmodule (Fin (M₂ + 1)) k)}
     (hle : I₂.toIdeal.map (projCoordProjHom (k := k) h) ≤ I₁.toIdeal)
     (f : {f : Spec (.of k) ⟶ Proj I₁.quotientGrading // f.IsOver (Spec (.of k))}) :
-    (projKPointsEquiv I₂ ⟨f.1 ≫ projCoordMap h hle,
-      ⟨by rw [Category.assoc, (isOver_projCoordMap h hle).comp_over, f.2.comp_over]⟩⟩).1 =
-      ProjPt.embed h (projKPointsEquiv I₁ f).1 := by
+    (projKPointsEquiv I₂ ⟨f.val ≫ projCoordMap h hle,
+      ⟨by rw [Category.assoc, (isOver_projCoordMap h hle).comp_over, f.property.comp_over]⟩⟩).val =
+      ProjPt.embed h (projKPointsEquiv I₁ f).val := by
   obtain ⟨⟨P, hP⟩, rfl⟩ := (projKPointsEquiv I₁).symm.surjective f
   rw [Equiv.apply_symm_apply]
   obtain ⟨v, hv, rfl⟩ := P.exists_rep
@@ -1004,23 +1030,23 @@ theorem projKPointsEquiv_comp_projCoordMap {M₁ M₂ : ℕ} (h : M₁ ≤ M₂)
   have hP2 : (ProjPt.embed h (ProjPt.mk v hv)).Vanishes I₂ := by
     rw [ProjPt.embed_mk, ProjPt.vanishes_mk]
     exact hv₂I
-  suffices hEq : (⟨((projKPointsEquiv I₁).symm ⟨ProjPt.mk v hv, hP⟩).1 ≫ projCoordMap h hle,
+  suffices hEq : (⟨((projKPointsEquiv I₁).symm ⟨ProjPt.mk v hv, hP⟩).val ≫ projCoordMap h hle,
       ⟨by rw [Category.assoc, (isOver_projCoordMap h hle).comp_over,
-        ((projKPointsEquiv I₁).symm ⟨ProjPt.mk v hv, hP⟩).2.comp_over]⟩⟩ :
+        ((projKPointsEquiv I₁).symm ⟨ProjPt.mk v hv, hP⟩).property.comp_over]⟩⟩ :
       {g : Spec (.of k) ⟶ Proj I₂.quotientGrading // g.IsOver (Spec (.of k))}) =
       (projKPointsEquiv I₂).symm ⟨ProjPt.embed h (ProjPt.mk v hv), hP2⟩ by
     rw [hEq, Equiv.apply_symm_apply]
   apply Subtype.ext
-  change (projPtToSection I₁ ⟨ProjPt.mk v hv, hP⟩).1 ≫ projCoordMap h hle =
-    (projPtToSection I₂ ⟨ProjPt.mk (padVec h v) (padVec_ne_zero h hv), hP2⟩).1
-  let i₂ : Fin (M₂ + 1) := ⟨i.1, by omega⟩
-  have hvi₂ : padVec h v i₂ ≠ 0 := by simpa [i₂, padVec, i.2] using hvi
+  change (projPtToSection I₁ ⟨ProjPt.mk v hv, hP⟩).val ≫ projCoordMap h hle =
+    (projPtToSection I₂ ⟨ProjPt.mk (padVec h v) (padVec_ne_zero h hv), hP2⟩).val
+  let i₂ : Fin (M₂ + 1) := ⟨i.val, by omega⟩
+  have hvi₂ : padVec h v i₂ ≠ 0 := by simpa [i₂, padVec, i.isLt] using hvi
   rw [projPtToSection_eq_chart I₁ v hv hvI i hvi,
     projPtToSection_eq_chart I₂ (padVec h v) (padVec_ne_zero h hv) hv₂I i₂ hvi₂]
   have hmap_X : projCoordGradedHom h hle (Ideal.Quotient.mk I₂.toIdeal (X i₂)) =
       Ideal.Quotient.mk I₁.toIdeal (X i) := by
     change Ideal.Quotient.mk I₁.toIdeal (projCoordProjHom (k := k) h (X i₂)) = _
-    simp [i₂, i.2]
+    simp [i₂, i.isLt]
   have hφ : ∀ a : MvPolynomial (Fin (M₂ + 1)) k ⧸ I₂.toIdeal,
       (evalQuotient I₁ v hvI).toRingHom (projCoordGradedHom h hle a) =
         (evalQuotient I₂ (padVec h v) hv₂I).toRingHom a := fun a => by

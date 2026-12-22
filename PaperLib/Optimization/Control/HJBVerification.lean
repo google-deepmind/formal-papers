@@ -43,6 +43,12 @@ initial-state optimal control over a real Hilbert space `H` and control type `U`
   `quadHJB_hamiltonian_and_lagrangian_witness`, `isClassicalHJBSolution_quadHJBValue`,
   `quadHJB_optimal_and_strict_witness`, `quadHJB_zero_penalties_witness`,
   `quadHJB_zero_value_penalty_sharpness_witness`.
+
+## References
+
+* Derek Onken, Levon Nurbekyan, Xingjian Li, Samy Wu Fung, Stanley Osher, et al., *A Neural
+  Network Approach Applied to Multi-Agent Optimal Control*, arXiv:2011.04757 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

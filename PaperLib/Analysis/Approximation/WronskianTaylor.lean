@@ -468,7 +468,7 @@ theorem monomialBasis_def (d : ℕ) :
 
 /-- The smooth Wronskian of the monomial basis `{1, x, ..., x^d}` is constantly `∏ i, i!`. -/
 theorem smoothWronskian_monomialBasis (d : ℕ) (xBar : ℝ) :
-    smoothWronskian (monomialBasis d) xBar = ∏ i : Fin (d + 1), (i.1 ! : ℝ) := by
+    smoothWronskian (monomialBasis d) xBar = ∏ i : Fin (d + 1), (i.val ! : ℝ) := by
   have htri : (smoothWronskianMatrix (monomialBasis d) xBar).IsUpperTriangular := fun i j hij ↦ by
     have hij' : (j : ℕ) < (i : ℕ) := hij
     rw [smoothWronskianMatrix_apply]
@@ -477,7 +477,7 @@ theorem smoothWronskian_monomialBasis (d : ℕ) (xBar : ℝ) :
   rw [smoothWronskian_def, Matrix.det_of_isUpperTriangular htri]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [smoothWronskianMatrix_apply]
-  change iteratedDeriv (i : ℕ) (· ^ (i : ℕ)) xBar = (i.1 ! : ℝ)
+  change iteratedDeriv (i : ℕ) (· ^ (i : ℕ)) xBar = (i.val ! : ℝ)
   rw [iteratedDeriv_pow, Nat.descFactorial_self, Nat.sub_self, pow_zero, mul_one]
 
 /-- The smooth Wronskian of `monomialBasis d` is strictly positive everywhere. -/
@@ -488,27 +488,27 @@ theorem smoothWronskian_monomialBasis_pos (d : ℕ) (xBar : ℝ) :
 
 /-- The exponential-polynomial basis `{1, x, ..., x^(d-1), exp (α * x)}` of dimension `d + 1`. -/
 noncomputable def expPolyBasis (d : ℕ) (α : ℝ) : Fin (d + 1) → ℝ → ℝ :=
-  fun j x ↦ if j.1 < d then x ^ (j : ℕ) else Real.exp (α * x)
+  fun j x ↦ if j.val < d then x ^ (j : ℕ) else Real.exp (α * x)
 
 theorem expPolyBasis_def (d : ℕ) (α : ℝ) :
     expPolyBasis d α = fun (j : Fin (d + 1)) (x : ℝ) ↦
-      if j.1 < d then x ^ (j : ℕ) else Real.exp (α * x) := rfl
+      if j.val < d then x ^ (j : ℕ) else Real.exp (α * x) := rfl
 
 @[simp, grind =] theorem expPolyBasis_apply (d : ℕ) (α : ℝ) (j : Fin (d + 1)) (x : ℝ) :
-    expPolyBasis d α j x = if j.1 < d then x ^ (j : ℕ) else Real.exp (α * x) := rfl
+    expPolyBasis d α j x = if j.val < d then x ^ (j : ℕ) else Real.exp (α * x) := rfl
 
 /-- The smooth Wronskian of the exponential-polynomial basis `{1, x, ..., x^(d-1), exp (α * x)}`
 at `xBar` equals `(∏ i : Fin d, i!) * α ^ d * exp (α * xBar)`. -/
 theorem smoothWronskian_expPolyBasis (d : ℕ) (α xBar : ℝ) :
     smoothWronskian (expPolyBasis d α) xBar =
-      (∏ i : Fin d, (i.1 ! : ℝ)) * α ^ d * Real.exp (α * xBar) := by
-  have hcol_lt : ∀ j : Fin (d + 1), j.1 < d → expPolyBasis d α j = fun x ↦ x ^ (j : ℕ) :=
+      (∏ i : Fin d, (i.val ! : ℝ)) * α ^ d * Real.exp (α * xBar) := by
+  have hcol_lt : ∀ j : Fin (d + 1), j.val < d → expPolyBasis d α j = fun x ↦ x ^ (j : ℕ) :=
     fun j hj ↦ funext fun x ↦ by simp [hj]
   have hcol_last : expPolyBasis d α (Fin.last d) = fun x ↦ Real.exp (α * x) :=
     funext fun x ↦ by simp
   have htri : (smoothWronskianMatrix (expPolyBasis d α) xBar).IsUpperTriangular := fun i j hij ↦ by
     have hij' : (j : ℕ) < (i : ℕ) := hij
-    have hjd : j.1 < d := lt_of_lt_of_le hij' (Nat.le_of_lt_succ i.isLt)
+    have hjd : j.val < d := lt_of_lt_of_le hij' (Nat.le_of_lt_succ i.isLt)
     rw [smoothWronskianMatrix_apply, hcol_lt j hjd, iteratedDeriv_pow,
       Nat.descFactorial_eq_zero_iff_lt.mpr hij', Nat.cast_zero, zero_mul]
   rw [smoothWronskian_def, Matrix.det_of_isUpperTriangular htri, Fin.prod_univ_castSucc, mul_assoc]

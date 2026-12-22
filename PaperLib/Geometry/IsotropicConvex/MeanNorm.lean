@@ -51,6 +51,11 @@ origin-symmetric convex bodies on finite-dimensional real inner product spaces.
   `ConvexBody.inv_volumeRadius_le_meanNorm`, `ConvexBody.one_le_mmStarProduct`.
 - **Translation monotonicity for origin-symmetric bodies**:
   `ConvexBody.meanNorm_le_meanNorm_vadd`, `ConvexBody.mmStarProduct_le_mmStarProduct_vadd`.
+
+## References
+
+* Pierre Bizeul, *Optimal MM* bounds for convex bodies*, arXiv:2607.29458 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,12 +179,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 defined via the Minkowski gauge `gauge (K : Set E)` integrated against
 `TauCeti.Probability.uniformSphereMeasure E`. -/
 def meanNorm (K : ConvexBody E) : ℝ :=
-  ∫ θ : sphere (0 : E) 1, gauge (K : Set E) θ.1 ∂TauCeti.Probability.uniformSphereMeasure E
+  ∫ θ : sphere (0 : E) 1, gauge (K : Set E) θ.val ∂TauCeti.Probability.uniformSphereMeasure E
 
 /-- Definitional unfolding of `ConvexBody.meanNorm`. -/
 theorem meanNorm_def (K : ConvexBody E) :
     K.meanNorm =
-      ∫ θ : sphere (0 : E) 1, gauge (K : Set E) θ.1
+      ∫ θ : sphere (0 : E) 1, gauge (K : Set E) θ.val
         ∂TauCeti.Probability.uniformSphereMeasure E := rfl
 
 /-- The mean norm of every convex body is nonnegative. -/
@@ -193,7 +198,7 @@ theorem meanNorm_polarBody_eq_meanRadius (K : ConvexBody E)
     (hK : (0 : E) ∈ interior (K : Set E)) :
     (K.polarBody hK).meanNorm = K.meanRadius := by
   rw [meanNorm_def, meanRadius_def]
-  exact integral_congr_ae (ae_of_all _ fun θ ↦ K.gauge_polarBody_eq_innerSupportFun hK θ.1)
+  exact integral_congr_ae (ae_of_all _ fun θ ↦ K.gauge_polarBody_eq_innerSupportFun hK θ.val)
 
 /-- Dual gauge–support polarity identity: $(K^\circ).\mathrm{meanRadius} = K.\mathrm{meanNorm}$ for
 any convex body $K$ containing $0$ in its interior. -/
@@ -202,7 +207,7 @@ theorem meanRadius_polarBody_eq_meanNorm (K : ConvexBody E)
     (hK : (0 : E) ∈ interior (K : Set E)) :
     (K.polarBody hK).meanRadius = K.meanNorm := by
   rw [meanRadius_def, meanNorm_def]
-  exact integral_congr_ae (ae_of_all _ fun θ ↦ (K.gauge_eq_innerSupportFun_polarBody hK θ.1).symm)
+  exact integral_congr_ae (ae_of_all _ fun θ ↦ (K.gauge_eq_innerSupportFun_polarBody hK θ.val).symm)
 
 @[simp, grind =]
 theorem meanNorm_closedBall [Nontrivial E] {r : ℝ} (hr : 0 < r) :
@@ -237,13 +242,13 @@ theorem meanNorm_map_linearIsometryEquiv (f : E ≃ₗᵢ[ℝ] E) (K : ConvexBod
   let e : sphere (0 : E) 1 ≃ᵐ sphere (0 : E) 1 :=
     { toFun := Subtype.map f.symm hfs_sph
       invFun := Subtype.map f hf_sph
-      left_inv := fun x ↦ Subtype.ext (f.apply_symm_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.1)
+      left_inv := fun x ↦ Subtype.ext (f.apply_symm_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.val)
       measurable_toFun := f.symm.continuous.measurable.subtype_map hfs_sph
       measurable_invFun := f.continuous.measurable.subtype_map hf_sph }
   have hmap := e.measurableEmbedding.integral_map
     (μ := TauCeti.Probability.uniformSphereMeasure E)
-    (g := fun θ : sphere (0 : E) 1 ↦ gauge (K : Set E) θ.1)
+    (g := fun θ : sphere (0 : E) 1 ↦ gauge (K : Set E) θ.val)
   have hpres : (TauCeti.Probability.uniformSphereMeasure E).map e =
       TauCeti.Probability.uniformSphereMeasure E := f.symm.map_uniformSphereMeasure
   rw [hpres] at hmap
@@ -260,7 +265,7 @@ theorem meanNorm_map_linearIsometryEquiv (f : E ≃ₗᵢ[ℝ] E) (K : ConvexBod
     exact ⟨fun ⟨x, hx, hxy⟩ ↦ by simpa [← hxy] using hx,
       fun hy ↦ ⟨f.symm y, hy, f.apply_symm_apply y⟩⟩
   rw [himg]
-  exact LinearMap.gauge_preimage f.symm.toLinearEquiv.toLinearMap (K : Set E) θ.1
+  exact LinearMap.gauge_preimage f.symm.toLinearEquiv.toLinearMap (K : Set E) θ.val
 
 /-- Mean norm of a linear image $T(K)$ in terms of the mean radius of $(T^{-1})^*(K^\circ)$:
 $M(T K) = M^*((T^{-1})^* K^\circ)$. -/
@@ -325,12 +330,12 @@ function $f \colon E \to \mathbb{R}$ whose restriction to the unit sphere is a.e
 measurable under `uniformSphereMeasure E`, the standard Gaussian integral of $f$ equals
 $(\int_E \|x\|\,d\gamma_n) \cdot \int_{\mathbb{S}^{n-1}} f(\theta)\,d\sigma(\theta)$. -/
 theorem integral_stdGaussian_eq_integral_norm_mul_uniformSphere {f : E → ℝ}
-    (hf_meas : AEStronglyMeasurable (fun θ : sphere (0 : E) 1 ↦ f θ.1)
+    (hf_meas : AEStronglyMeasurable (fun θ : sphere (0 : E) 1 ↦ f θ.val)
       (TauCeti.Probability.uniformSphereMeasure E))
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r * f x) :
     ∫ x, f x ∂stdGaussian E =
       (∫ x : E, ‖x‖ ∂stdGaussian E) *
-        ∫ θ : sphere (0 : E) 1, f θ.1 ∂TauCeti.Probability.uniformSphereMeasure E := by
+        ∫ θ : sphere (0 : E) 1, f θ.val ∂TauCeti.Probability.uniformSphereMeasure E := by
   rw [integral_norm_stdGaussian_eq_chiMeasure]
   simpa only [smul_eq_mul] using
     TauCeti.Probability.integral_stdGaussian_of_posHomog hf_meas
@@ -505,19 +510,19 @@ theorem inv_volumeRadius_le_meanNorm [Nontrivial E] (K : ConvexBody E)
   have hd_pos : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.mpr hd
   have hd_sub : Module.finrank ℝ E - 1 + 1 = Module.finrank ℝ E := Nat.sub_add_cancel hd
   set σ := TauCeti.Probability.uniformSphereMeasure E
-  have hg_cont : Continuous (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.1) := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.1) =
-        fun u ↦ (K.polarBody hK).innerSupportFun u.1 :=
-      funext fun u ↦ K.gauge_eq_innerSupportFun_polarBody hK u.1
+  have hg_cont : Continuous (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.val) := by
+    have heq : (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.val) =
+        fun u ↦ (K.polarBody hK).innerSupportFun u.val :=
+      funext fun u ↦ K.gauge_eq_innerSupportFun_polarBody hK u.val
     rw [heq]
     exact (K.polarBody hK).continuous_innerSupportFun_on_sphere
-  have hg_pos (u : sphere (0 : E) 1) : 0 < gauge (K : Set E) u.1 := by
+  have hg_pos (u : sphere (0 : E) 1) : 0 < gauge (K : Set E) u.val := by
     refine (ConvexBody.gauge_pos_iff hK).mpr fun h0 ↦ ?_
     have h1 := norm_eq_of_mem_sphere u
     simp [h0] at h1
   have hvol_K : volume.real (K : Set E) =
       (Module.finrank ℝ E : ℝ)⁻¹ *
-        ∫ u : sphere (0 : E) 1, (gauge (K : Set E) u.1) ^ (-(Module.finrank ℝ E : ℤ))
+        ∫ u : sphere (0 : E) 1, (gauge (K : Set E) u.val) ^ (-(Module.finrank ℝ E : ℤ))
           ∂(volume : Measure E).toSphere := by
     have hint : Integrable ((K : Set E).indicator (fun _ ↦ (1 : ℝ))) (volume : Measure E) :=
       (integrableOn_const K.isCompact.measure_lt_top.ne).integrable_indicator
@@ -527,13 +532,13 @@ theorem inv_volumeRadius_le_meanNorm [Nontrivial E] (K : ConvexBody E)
     rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hint, ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
     dsimp only
-    set g := gauge (K : Set E) u.1
+    set g := gauge (K : Set E) u.val
     have hg : 0 < g := hg_pos u
     have hfun (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
-        t ^ (Module.finrank ℝ E - 1) • (K : Set E).indicator (fun _ ↦ (1 : ℝ)) (t • u.1) =
+        t ^ (Module.finrank ℝ E - 1) • (K : Set E).indicator (fun _ ↦ (1 : ℝ)) (t • u.val) =
           (Iic g⁻¹).indicator (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) t := by
-      have hm : t • u.1 ∈ (K : Set E) ↔ t ≤ g⁻¹ := by
-        have h1 := ConvexBody.gauge_le_iff_mem_smul hK one_pos (x := t • u.1)
+      have hm : t • u.val ∈ (K : Set E) ↔ t ≤ g⁻¹ := by
+        have h1 := ConvexBody.gauge_le_iff_mem_smul hK one_pos (x := t • u.val)
         rw [one_smul, gauge_smul_of_nonneg ht.out.le, smul_eq_mul] at h1
         rw [← h1]
         exact ⟨fun h ↦ by
@@ -562,13 +567,13 @@ theorem inv_volumeRadius_le_meanNorm [Nontrivial E] (K : ConvexBody E)
     rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hint]
     have hray (u : sphere (0 : E) 1) :
         ∫ t in Ioi (0 : ℝ), t ^ (Module.finrank ℝ E - 1) •
-            (Metric.closedBall (0 : E) 1).indicator (fun _ ↦ (1 : ℝ)) (t • u.1) =
+            (Metric.closedBall (0 : E) 1).indicator (fun _ ↦ (1 : ℝ)) (t • u.val) =
           (Module.finrank ℝ E : ℝ)⁻¹ := by
       have hfun (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
           t ^ (Module.finrank ℝ E - 1) •
-              (Metric.closedBall (0 : E) 1).indicator (fun _ ↦ (1 : ℝ)) (t • u.1) =
+              (Metric.closedBall (0 : E) 1).indicator (fun _ ↦ (1 : ℝ)) (t • u.val) =
             (Iic (1 : ℝ)).indicator (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) t := by
-        have hm : t • u.1 ∈ Metric.closedBall (0 : E) 1 ↔ t ≤ 1 := by
+        have hm : t • u.val ∈ Metric.closedBall (0 : E) 1 ↔ t ≤ 1 := by
           rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg ht.out.le,
             norm_eq_of_mem_sphere u, mul_one]
         by_cases ht1 : t ≤ 1
@@ -582,7 +587,7 @@ theorem inv_volumeRadius_le_meanNorm [Nontrivial E] (K : ConvexBody E)
     simp_rw [hray]
     rw [integral_const, Measure.real, smul_eq_mul, mul_comm]
   have hratio : volume.real (K : Set E) / volume.real (Metric.closedBall (0 : E) 1) =
-      ∫ u : sphere (0 : E) 1, (gauge (K : Set E) u.1) ^ (-(Module.finrank ℝ E : ℤ)) ∂σ := by
+      ∫ u : sphere (0 : E) 1, (gauge (K : Set E) u.val) ^ (-(Module.finrank ℝ E : ℤ)) ∂σ := by
     rw [hvol_K, hvol_B, mul_div_mul_left _ _ (inv_ne_zero hd_pos.ne'),
       show σ = ((volume : Measure E).toSphere Set.univ)⁻¹ • (volume : Measure E).toSphere from
         TauCeti.Probability.uniformSphereMeasure_def E,
@@ -590,16 +595,16 @@ theorem inv_volumeRadius_le_meanNorm [Nontrivial E] (K : ConvexBody E)
   obtain ⟨e₀, he₀⟩ := exists_norm_eq E zero_le_one
   have : Nonempty (sphere (0 : E) 1) := ⟨⟨e₀, mem_sphere_zero_iff_norm.mpr he₀⟩⟩
   obtain ⟨u₀, _, hu₀_min⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hg_cont.continuousOn
-  set c : ℝ := gauge (K : Set E) u₀.1
+  set c : ℝ := gauge (K : Set E) u₀.val
   have hc_pos : 0 < c := hg_pos u₀
   have hconv : ConvexOn ℝ (Ici c) (fun t : ℝ ↦ t ^ (-(Module.finrank ℝ E : ℤ))) :=
     (convexOn_zpow (-(Module.finrank ℝ E : ℤ))).subset (Ici_subset_Ioi.mpr hc_pos) (convex_Ici c)
   have hcont_pow : ContinuousOn (fun t : ℝ ↦ t ^ (-(Module.finrank ℝ E : ℤ))) (Ici c) :=
     (continuousOn_zpow₀ _).mono fun t ht ↦ (lt_of_lt_of_le hc_pos ht).ne'
-  have hint_g : Integrable (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.1) σ :=
+  have hint_g : Integrable (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.val) σ :=
     hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hint_pow : Integrable
-      (fun u : sphere (0 : E) 1 ↦ (gauge (K : Set E) u.1) ^ (-(Module.finrank ℝ E : ℤ))) σ :=
+      (fun u : sphere (0 : E) 1 ↦ (gauge (K : Set E) u.val) ^ (-(Module.finrank ℝ E : ℤ))) σ :=
     (hcont_pow.comp_continuous hg_cont fun u ↦ hu₀_min (mem_univ u)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hjensen := hconv.map_integral_le hcont_pow isClosed_Ici
@@ -680,46 +685,46 @@ theorem meanNorm_le_meanNorm_vadd {K : ConvexBody E} (hK_sym : K.IsOriginSymmetr
     exact K.convex.interior hpos_b hneg_b (by norm_num) (by norm_num) (by norm_num)
   set σ := TauCeti.Probability.uniformSphereMeasure E
   have hpt (u : sphere (0 : E) 1) :
-      gauge (K : Set E) u.1 ≤
-        (gauge ((b +ᵥ K : ConvexBody E) : Set E) u.1 +
-          gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.1)) / 2 := by
-    have hu : u.1 ≠ 0 := fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1
-    set g₁ := gauge ((b +ᵥ K : ConvexBody E) : Set E) u.1
-    set g₂ := gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.1)
+      gauge (K : Set E) u.val ≤
+        (gauge ((b +ᵥ K : ConvexBody E) : Set E) u.val +
+          gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.val)) / 2 := by
+    have hu : u.val ≠ 0 := fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1
+    set g₁ := gauge ((b +ᵥ K : ConvexBody E) : Set E) u.val
+    set g₂ := gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.val)
     have hg₁ : 0 < g₁ := (ConvexBody.gauge_pos_iff hb).mpr hu
     have hg₂ : 0 < g₂ := (ConvexBody.gauge_pos_iff hb).mpr (neg_ne_zero.mpr hu)
     set r₁ := g₁⁻¹
     set r₂ := g₂⁻¹
     have hr₁ : 0 < r₁ := inv_pos.mpr hg₁
     have hr₂ : 0 < r₂ := inv_pos.mpr hg₂
-    have hmem₁ : r₁ • u.1 ∈ (b +ᵥ K : ConvexBody E) := by
-      have h1 := (ConvexBody.gauge_le_iff_mem_smul hb one_pos (x := r₁ • u.1)).mp
+    have hmem₁ : r₁ • u.val ∈ (b +ᵥ K : ConvexBody E) := by
+      have h1 := (ConvexBody.gauge_le_iff_mem_smul hb one_pos (x := r₁ • u.val)).mp
       rw [one_smul] at h1
       exact h1 (by rw [gauge_smul_of_nonneg hr₁.le, smul_eq_mul, inv_mul_cancel₀ hg₁.ne'])
-    have hmem₂ : r₂ • (-u.1) ∈ (b +ᵥ K : ConvexBody E) := by
-      have h2 := (ConvexBody.gauge_le_iff_mem_smul hb one_pos (x := r₂ • (-u.1))).mp
+    have hmem₂ : r₂ • (-u.val) ∈ (b +ᵥ K : ConvexBody E) := by
+      have h2 := (ConvexBody.gauge_le_iff_mem_smul hb one_pos (x := r₂ • (-u.val))).mp
       rw [one_smul] at h2
       exact h2 (by rw [gauge_smul_of_nonneg hr₂.le, smul_eq_mul, inv_mul_cancel₀ hg₂.ne'])
-    have hx₁ : r₁ • u.1 - b ∈ K := by
+    have hx₁ : r₁ • u.val - b ∈ K := by
       have h := mem_vadd.mp hmem₁
       simpa [sub_eq_add_neg, add_comm] using h
-    have hx₂ : r₂ • u.1 + b ∈ K := by
+    have hx₂ : r₂ • u.val + b ∈ K := by
       have h := mem_vadd.mp hmem₂
       have hneg := hK_sym.neg_mem h
       convert hneg using 1
       module
-    have hmid : ((r₁ + r₂) / 2) • u.1 ∈ K := by
-      have heq : ((r₁ + r₂) / 2) • u.1 =
-          (1 / 2 : ℝ) • (r₁ • u.1 - b) + (1 / 2 : ℝ) • (r₂ • u.1 + b) := by module
+    have hmid : ((r₁ + r₂) / 2) • u.val ∈ K := by
+      have heq : ((r₁ + r₂) / 2) • u.val =
+          (1 / 2 : ℝ) • (r₁ • u.val - b) + (1 / 2 : ℝ) • (r₂ • u.val + b) := by module
       rw [heq]
       exact K.convex hx₁ hx₂ (by norm_num) (by norm_num) (by norm_num)
-    have hgauge_mid : gauge (K : Set E) (((r₁ + r₂) / 2) • u.1) ≤ 1 := by
+    have hgauge_mid : gauge (K : Set E) (((r₁ + r₂) / 2) • u.val) ≤ 1 := by
       have h1 := (ConvexBody.gauge_le_iff_mem_smul hK_int one_pos
-        (x := ((r₁ + r₂) / 2) • u.1)).mpr
+        (x := ((r₁ + r₂) / 2) • u.val)).mpr
       rw [one_smul] at h1
       exact h1 hmid
     rw [gauge_smul_of_nonneg (by positivity), smul_eq_mul] at hgauge_mid
-    have hgK_le : gauge (K : Set E) u.1 ≤ 2 / (r₁ + r₂) :=
+    have hgK_le : gauge (K : Set E) u.val ≤ 2 / (r₁ + r₂) :=
       (le_div_iff₀ (by positivity)).mpr (by linarith)
     have hhm : 2 / (r₁ + r₂) ≤ (g₁ + g₂) / 2 := by
       rw [div_le_div_iff₀ (by positivity) two_pos]
@@ -736,43 +741,43 @@ theorem meanNorm_le_meanNorm_vadd {K : ConvexBody E} (hK_sym : K.IsOriginSymmetr
           mul_nonneg (sq_nonneg (r₁ * g₂ - 1)) (mul_pos hr₂ hg₁).le]
       linarith
     exact hgK_le.trans hhm
-  have hint_K : Integrable (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.1) σ := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.1) =
-        fun u ↦ (K.polarBody hK_int).innerSupportFun u.1 :=
-      funext fun u ↦ K.gauge_eq_innerSupportFun_polarBody hK_int u.1
+  have hint_K : Integrable (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.val) σ := by
+    have heq : (fun u : sphere (0 : E) 1 ↦ gauge (K : Set E) u.val) =
+        fun u ↦ (K.polarBody hK_int).innerSupportFun u.val :=
+      funext fun u ↦ K.gauge_eq_innerSupportFun_polarBody hK_int u.val
     rw [heq]
     exact (K.polarBody hK_int).integrable_innerSupportFun_uniformSphereMeasure
   have hint_b : Integrable
-      (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) u.1) σ := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) u.1) =
-        fun u ↦ ((b +ᵥ K).polarBody hb).innerSupportFun u.1 :=
-      funext fun u ↦ (b +ᵥ K).gauge_eq_innerSupportFun_polarBody hb u.1
+      (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) u.val) σ := by
+    have heq : (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) u.val) =
+        fun u ↦ ((b +ᵥ K).polarBody hb).innerSupportFun u.val :=
+      funext fun u ↦ (b +ᵥ K).gauge_eq_innerSupportFun_polarBody hb u.val
     rw [heq]
     exact ((b +ᵥ K).polarBody hb).integrable_innerSupportFun_uniformSphereMeasure
   have hint_b_neg : Integrable
-      (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.1)) σ := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.1)) =
-        fun u ↦ ((b +ᵥ K).polarBody hb).innerSupportFun (-u.1) :=
-      funext fun u ↦ (b +ᵥ K).gauge_eq_innerSupportFun_polarBody hb (-u.1)
+      (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.val)) σ := by
+    have heq : (fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.val)) =
+        fun u ↦ ((b +ᵥ K).polarBody hb).innerSupportFun (-u.val) :=
+      funext fun u ↦ (b +ᵥ K).gauge_eq_innerSupportFun_polarBody hb (-u.val)
     rw [heq]
     exact (((b +ᵥ K).polarBody hb).continuous_innerSupportFun.comp
-      continuous_subtype_val.neg).integrable_of_hasCompactSupport
+      continuous_subtypeVal.neg).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
   have hneg_eq : ∫ u : sphere (0 : E) 1,
-      gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.1) ∂σ = (b +ᵥ K).meanNorm := by
+      gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.val) ∂σ = (b +ᵥ K).meanNorm := by
     let f : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
     set g : sphere (0 : E) 1 → sphere (0 : E) 1 := Subtype.map f fun x hx ↦ by simpa using hx
     have hg : Measurable g := f.continuous.measurable.subtype_map _
     have hpres : σ.map g = σ := f.map_uniformSphereMeasure
     have hmap := integral_map (μ := σ) hg.aemeasurable
-      (f := fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) u.1)
+      (f := fun u : sphere (0 : E) 1 ↦ gauge ((b +ᵥ K : ConvexBody E) : Set E) u.val)
       (by rw [hpres]; exact hint_b.aestronglyMeasurable)
     rw [hpres] at hmap
     exact hmap.symm
-  have hint_le : ∫ u : sphere (0 : E) 1, gauge (K : Set E) u.1 ∂σ ≤
+  have hint_le : ∫ u : sphere (0 : E) 1, gauge (K : Set E) u.val ∂σ ≤
       ∫ u : sphere (0 : E) 1,
-        (gauge ((b +ᵥ K : ConvexBody E) : Set E) u.1 +
-          gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.1)) / 2 ∂σ :=
+        (gauge ((b +ᵥ K : ConvexBody E) : Set E) u.val +
+          gauge ((b +ᵥ K : ConvexBody E) : Set E) (-u.val)) / 2 ∂σ :=
     integral_mono hint_K ((hint_b.add hint_b_neg).div_const 2) hpt
   rw [integral_div, integral_add hint_b hint_b_neg, ← meanNorm_def, ← meanNorm_def,
     hneg_eq] at hint_le

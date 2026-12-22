@@ -852,7 +852,7 @@ theorem upperDiscMap_exp_upperSplitAngle_of_not_mem_P {G P : Graph α β} {s t :
     rw [hexp_eq]
     simp only [Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
     exact (Real.sin_pos_of_pos_of_lt_pi hu0 hu_pi).le
-  exact upperDiscMap_eq_self_of_mem_sphere (Circle.exp _).2 him
+  exact upperDiscMap_eq_self_of_mem_sphere (Circle.exp _).property him
 
 theorem lowerDiscMap_exp_lowerSplitAngle_of_not_mem_P {G P : Graph α β} {s t : α}
     (hP : IsGraphPathWithEnds G P s t) {θ' : α → ℝ} {v : α}
@@ -873,7 +873,7 @@ theorem lowerDiscMap_exp_lowerSplitAngle_of_not_mem_P {G P : Graph α β} {s t :
     simp only [Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
     rw [add_comm Real.pi u, Real.sin_add_pi]
     linarith [Real.sin_pos_of_pos_of_lt_pi hu0 hu_pi]
-  exact lowerDiscMap_eq_self_of_mem_sphere (Circle.exp _).2 him
+  exact lowerDiscMap_eq_self_of_mem_sphere (Circle.exp _).property him
 
 open Classical in
 theorem exists_disc_drawing_of_isSimpleReduction :
@@ -887,7 +887,7 @@ theorem exists_disc_drawing_of_isSimpleReduction :
         (∀ v ∈ S.Ω.bar, ν v = (Circle.exp (θ v) : ℂ)) ∧
         Γ.drawing.U ⊆ Metric.closedBall (0 : ℂ) 1 ∧
         Γ.drawing.U ∩ Metric.sphere (0 : ℂ) 1 = ν '' S.Ω.bar ∧
-        ∀ v : V(S.G), (Γ.iso.vertexEquiv v).1 = ν v.1 := by
+        ∀ v : V(S.G), (Γ.iso.vertexEquiv v).val = ν v.val := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -980,12 +980,12 @@ theorem exists_disc_drawing_of_isSimpleReduction :
       have hν₁_in_ball : ∀ v ∈ V(S₁.G), ν₁ v ∈ Metric.closedBall (0 : ℂ) 1 := by
         intro v hv
         have : ν₁ v ∈ Γ₁.drawing.V := by
-          rw [← hν₁_eq ⟨v, hv⟩]; exact (Γ₁.iso.vertexEquiv ⟨v, hv⟩).2
+          rw [← hν₁_eq ⟨v, hv⟩]; exact (Γ₁.iso.vertexEquiv ⟨v, hv⟩).property
         exact hU₁_ball (Γ₁.drawing.V_subset_U this)
       have hν₂_in_ball : ∀ v ∈ V(S₂.G), ν₂ v ∈ Metric.closedBall (0 : ℂ) 1 := by
         intro v hv
         have : ν₂ v ∈ Γ₂.drawing.V := by
-          rw [← hν₂_eq ⟨v, hv⟩]; exact (Γ₂.iso.vertexEquiv ⟨v, hv⟩).2
+          rw [← hν₂_eq ⟨v, hv⟩]; exact (Γ₂.iso.vertexEquiv ⟨v, hv⟩).property
         exact hU₂_ball (Γ₂.drawing.V_subset_U this)
       have hU_inter_P :
           (upperDiscMap m '' Metric.closedBall (0 : ℂ) 1) ∩
@@ -1057,8 +1057,8 @@ theorem exists_disc_drawing_of_isSimpleReduction :
       obtain ⟨Γ_base, hU_base, hν_base⟩ :=
         GraphDrawing.glue hS₁_le_base hS₂_le_base hV_union_base hE_union_base hE_disj_base
           (by rw [vertexSet_restrict]; exact hν_mid_inj) Γ₁' Γ₂'
-          (fun v => (hν₁'_eq v).trans (hν_mid_1 v.1 v.2).symm)
-          (fun v => (hν₂'_eq v).trans (hν_mid_2 v.1 v.2).symm)
+          (fun v => (hν₁'_eq v).trans (hν_mid_1 v.val v.property).symm)
+          (fun v => (hν₂'_eq v).trans (hν_mid_2 v.val v.property).symm)
           hmeet_base
       have hU_base_sub : Γ_base.drawing.U ⊆
           (upperDiscMap m '' Metric.closedBall (0 : ℂ) 1) ∪
@@ -1246,7 +1246,7 @@ theorem exists_disc_drawing_of_isSimpleReduction :
           have hvG : v ∈ V(S.G) := S.bar_subset hv_bar
           have hvU : ν_mid v ∈ Γ_mid.drawing.U := by
             rw [← hν_mid_eq ⟨v, hvG⟩]
-            exact Γ_mid.drawing.V_subset_U (Γ_mid.iso.vertexEquiv ⟨v, hvG⟩).2
+            exact Γ_mid.drawing.V_subset_U (Γ_mid.iso.vertexEquiv ⟨v, hvG⟩).property
           refine ⟨hvU, ?_⟩
           have hv_bar₀ : v ∈ S₀.Ω.bar := hred.2.2.1.symm ▸ hv_bar
           by_cases hvs : v = s
@@ -1254,8 +1254,8 @@ theorem exists_disc_drawing_of_isSimpleReduction :
           · by_cases hvt : v = t
             · subst hvt; rw [hν_mid_t]; simp
             · rcases S₀.Ω.mem_interval_or_interval_swap hs₀ ht₀ hv_bar₀ hst hvs hvt with hv1 | hv2
-              · rw [hν_mid_W1 v hv1]; exact (Circle.exp _).2
-              · rw [hν_mid_W2 v hv2]; exact (Circle.exp _).2
+              · rw [hν_mid_W1 v hv1]; exact (Circle.exp _).property
+              · rw [hν_mid_W2 v hv2]; exact (Circle.exp _).property
       let Φ := discAngleMap (θ' s) (θ' t)
       have hΦ_inj : Function.Injective Φ := injective_discAngleMap h_st h_span
       obtain ⟨Γ, hU_Γ, _, hν_Γ⟩ :=
@@ -1324,7 +1324,8 @@ theorem exists_disc_drawing_of_isSimpleReduction :
           exact hfE.elim
       let ν (v : α) : ℂ := (Circle.exp (θ v) : ℂ)
       have hν_inj : InjOn ν V(S.G) := hV_eq ▸ injOn_circle_exp_of_isValidAngle hL hθ
-      have hν_sph : ∀ v ∈ V(S.G), ν v ∈ Metric.sphere (0 : ℂ) 1 := fun v _ => (Circle.exp _).2
+      have hν_sph : ∀ v ∈ V(S.G), ν v ∈ Metric.sphere (0 : ℂ) 1 :=
+          fun v _ => (Circle.exp _).property
       obtain ⟨Γ, hU_ball, hU_sph, hν_eq⟩ :=
         exists_drawing_of_loops_only S.finite_V S.finite_E hloops hν_inj hν_sph
       exact ⟨ν, Γ, hν_inj, fun _ _ => rfl, hU_ball, hV_eq ▸ hU_sph, hν_eq⟩

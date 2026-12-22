@@ -1,16 +1,14 @@
 module
-
 public import PaperLib.RepresentationTheory.GrothendieckGroup.ModularDecomposition.Map
 public import PaperLib.RepresentationTheory.Modular.BrauerSimpleCount
 public import PaperLib.RepresentationTheory.SymmetricGroup.IntegralSpecht
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 public import TauCeti.RingTheory.CompositionSeries.Multiplicity
 
-import all PaperLib.RepresentationTheory.SymmetricGroup.IntegralSpecht
+import PaperLib.RepresentationTheory.SymmetricGroup.IntegralSpecht
 import PaperLib.RepresentationTheory.SymmetricGroup.CoreSpecht
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Data.Nat.Digits.Defs
-import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Combinatorics.Enumerative.Partition.Glaisher
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.SetTheory.Cardinal.Finite
@@ -23,13 +21,12 @@ import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
 # Classification of Simple Modular Symmetric-Group Modules and Multiplicity One
-
 For any prime $p$, $n \in \mathbb{N}$, and field $k$ of characteristic $p$, this module proves
 James's modular classification theorem (Chapters 6 and 11) under standard Lean axioms:
 
-1. **$p$-regular partitions & Glaisher's bijection**
-   (`IsPRegular`, `pRegularPartitionEquivNoModP`, `pRegularPartitionEquivPRegularConjClasses`):
-   base-$p$ splitting/merging bijection with $p$-regular conjugacy classes.
+1. **$p$-regular partitions & Glaisher's identity**
+   (`IsPRegular`, `card_pRegularPartition_eq_card_pRegularConjClasses`):
+   cardinality identity with $p$-regular conjugacy classes via Mathlib's Glaisher theorem.
 2. **Horizontal-mirror pairing (all primes including $p = 2$)** (`horizontalMirror`,
    `tabloidForm_polytabloid_horizontalMirror`, `isSimpleModule_spechtHead_of_isPRegular`):
    $\langle e_t, e_{\bar{t}} \rangle = \prod_m (a_m!)^m$ over $R$, so $D_k^\mu$ is simple.
@@ -41,7 +38,9 @@ James's modular classification theorem (Chapters 6 and 11) under standard Lean a
 4. **Exhaustion over algebraically closed fields** (`simpleSpechtEquivSimpleClasses`,
    `isExhaustiveSimpleFamily_spechtHead`, `existsUnique_isPRegular_linearEquiv_spechtHead`):
    classification of simple $k[\mathfrak{S}_n]$-modules by $p$-regular partitions.
--/
+## References
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (CC BY 4.0). -/
 
 public section
 
@@ -79,302 +78,6 @@ theorem isPRegular_iff_forall_mem {p n : ℕ} (hp : 0 < p) (μ : n.Partition) :
 theorem isPRegular_two_iff_nodup {n : ℕ} (μ : n.Partition) : IsPRegular 2 μ ↔ μ.parts.Nodup := by
   rw [isPRegular_def, Multiset.nodup_iff_count_le_one]; exact forall_congr' fun _ ↦ Nat.lt_succ_iff
 
-private theorem sum_sum_map_multiset {ι : Type*} (m : Multiset ι) (f : ι → Multiset ℕ) :
-    (m.map f).sum.sum = (m.map fun i ↦ (f i).sum).sum := by
-  induction m using Multiset.induction_on <;> simp [Multiset.sum_add, *]
-
-private theorem count_sum_finset_multiset {ι α : Type*} [DecidableEq α] (s : Finset ι)
-    (f : ι → Multiset α) (x : α) : (∑ i ∈ s, f i).count x = ∑ i ∈ s, (f i).count x := by
-  classical
-  induction s using Finset.induction_on with | empty => simp | insert _ _ h ih =>
-    simp [h, ih, Multiset.count_add]
-
-private theorem sum_sum_finset_multiset {ι : Type*} (s : Finset ι) (f : ι → Multiset ℕ) :
-    (∑ i ∈ s, f i).sum = ∑ i ∈ s, (f i).sum := by
-  classical
-  induction s using Finset.induction_on <;> simp [Finset.sum_insert, Multiset.sum_add, *]
-
-private theorem count_sum_map_multiset {ι α : Type*} [DecidableEq α] (m : Multiset ι)
-    (f : ι → Multiset α) (x : α) :
-    (m.map f).sum.count x = (m.map fun i ↦ (f i).count x).sum := by
-  induction m using Multiset.induction_on <;> simp [Multiset.count_add, *]
-
-private theorem multiset_sum_map_eq_sum_count {T : Finset ℕ} (s : Multiset ℕ)
-    (hs : s.toFinset ⊆ T) (g : ℕ → ℕ) : (s.map g).sum = ∑ m ∈ T, s.count m * g m := by
-  classical
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | @cons a s ih =>
-    have ha := hs (Multiset.mem_toFinset.mpr (Multiset.mem_cons_self a s))
-    rw [Multiset.map_cons, Multiset.sum_cons, ih fun x hx ↦ hs (Multiset.mem_toFinset.mpr
-      (Multiset.mem_cons_of_mem (Multiset.mem_toFinset.mp hx)))]
-    simp_rw [Multiset.count_cons, add_mul, Finset.sum_add_distrib]
-    rw [show ∑ m ∈ T, (if m = a then 1 else 0) * g m = g a by simp [ite_mul, ha], add_comm]
-
-private theorem count_mul_le_partition_sum {n : ℕ} (ν : n.Partition) (k : ℕ) :
-    ν.parts.count k * k ≤ n := by
-  have hle : Multiset.replicate (ν.parts.count k) k ≤ ν.parts :=
-    Multiset.le_iff_count.mpr fun x ↦ by
-      rw [Multiset.count_replicate]; split_ifs with h <;> simp [h]
-  obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.mp hle
-  have hsum := congrArg Multiset.sum ht
-  rw [ν.parts_sum, Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul] at hsum; omega
-
-private theorem sum_range_getD_mul_pow (b : ℕ) (L : List ℕ) :
-    ∑ a ∈ Finset.range L.length, L.getD a 0 * b ^ a = Nat.ofDigits b L := by
-  induction L with
-  | nil => simp
-  | cons d L ih =>
-    have htail : ∑ x ∈ Finset.range L.length, (d :: L).getD (x + 1) 0 * b ^ (x + 1) =
-        (∑ x ∈ Finset.range L.length, L.getD x 0 * b ^ x) * b :=
-      (Finset.sum_congr rfl fun x _ ↦ by rw [List.getD_cons_succ, pow_succ]; ring).trans
-        (Finset.sum_mul _ _ _).symm
-    rw [List.length_cons, Finset.sum_range_succ', pow_zero, mul_one, List.getD_cons_zero,
-      Nat.ofDigits_cons, htail, ih]; ring
-
-private theorem p_pow_le_of_digits_getD_ne_zero {p c a : ℕ} (ha : a < (Nat.digits p c).length)
-    (hd : (Nat.digits p c).getD a 0 ≠ 0) : p ^ a ≤ c := by
-  rw [← Nat.ofDigits_digits p c, ← sum_range_getD_mul_pow]
-  exact (Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hd)).trans (Finset.single_le_sum
-    (f := fun j ↦ (Nat.digits p c).getD j 0 * p ^ j) (fun _ _ ↦ Nat.zero_le _)
-    (Finset.mem_range.mpr ha))
-
-private theorem getD_digits_ofDigits {b : ℕ} (hb : 1 < b) (L : List ℕ)
-    (hL : ∀ d ∈ L, d < b) (a : ℕ) : (Nat.digits b (Nat.ofDigits b L)).getD a 0 = L.getD a 0 := by
-  induction L generalizing a with
-  | nil => simp
-  | cons d L ih =>
-    have hd := hL d List.mem_cons_self
-    have hL' : ∀ x ∈ L, x < b := fun x hx ↦ hL x (List.mem_cons_of_mem d hx)
-    by_cases h0 : d = 0 ∧ Nat.ofDigits b L = 0
-    · rw [Nat.ofDigits_cons, h0.1, h0.2, mul_zero, zero_add, Nat.digits_zero]
-      rcases a with _ | a
-      · simp
-      · simp only [List.getD_nil, List.getD_cons_succ]
-        by_cases ha : a < L.length <;>
-          [rw [List.getD_eq_getElem _ _ ha,
-            Nat.digits_zero_of_eq_zero hb.ne_bot h0.2 _ (List.getElem_mem ha)];
-           rw [List.getD_eq_default _ _ (Nat.le_of_not_lt ha)]]
-    · rw [Nat.ofDigits_cons, Nat.digits_add b hb d (Nat.ofDigits b L) hd (by tauto)]
-      rcases a with _ | a <;> [simp; simpa only [List.getD_cons_succ] using ih hL' a]
-
-private theorem factorization_pow_mul_of_not_dvd {p a k : ℕ} (hp : p.Prime) (hk0 : 0 < k)
-    (hk : ¬ p ∣ k) : (p ^ a * k).factorization p = a := by
-  rw [Nat.factorization_mul (pow_ne_zero a hp.ne_zero) hk0.ne', hp.factorization_pow]
-  simp [Nat.factorization_eq_zero_of_not_dvd hk]
-
-private def glaisherSplitParts (p : ℕ) {n : ℕ} (μ : n.Partition) : Multiset ℕ :=
-  (μ.parts.map fun m ↦ Multiset.replicate (ordProj[p] m) (ordCompl[p] m)).sum
-
-private theorem mem_glaisherSplitParts {p n : ℕ} (hp : p.Prime) (μ : n.Partition) {k : ℕ}
-    (hk : k ∈ glaisherSplitParts p μ) : 0 < k ∧ ¬ p ∣ k := by
-  have hmem : ∀ L : Multiset (Multiset ℕ), k ∈ L.sum → ∃ s ∈ L, k ∈ s := fun L ↦ by
-    induction L using Multiset.induction_on with | empty => simp | cons _ _ ih =>
-      simp only [Multiset.sum_cons, Multiset.mem_add, Multiset.mem_cons, exists_eq_or_imp]
-      exact Or.imp_right ih
-  obtain ⟨s, hs, hks⟩ := hmem _ hk; obtain ⟨m, hm, rfl⟩ := Multiset.mem_map.mp hs
-  rw [Multiset.eq_of_mem_replicate hks]
-  exact ⟨Nat.ordCompl_pos p (μ.parts_pos hm).ne', Nat.not_dvd_ordCompl hp (μ.parts_pos hm).ne'⟩
-
-private def glaisherSplit (p : ℕ) {n : ℕ} (hp : p.Prime) (μ : n.Partition) :
-    {ν : n.Partition // ∀ k ∈ ν.parts, ¬ p ∣ k} :=
-  ⟨Nat.Partition.ofSums n (glaisherSplitParts p μ) (by
-    rw [glaisherSplitParts, sum_sum_map_multiset, Multiset.map_congr rfl (fun m _ ↦ by
-      rw [Multiset.sum_replicate, smul_eq_mul, Nat.ordProj_mul_ordCompl_eq_self]),
-      Multiset.map_id', μ.parts_sum]), fun k hk ↦ by
-    rw [Nat.Partition.ofSums_parts] at hk
-    exact (mem_glaisherSplitParts hp μ (Multiset.mem_filter.mp hk).1).2⟩
-
-private theorem count_glaisherSplit {p n : ℕ} (hp : p.Prime) (μ : n.Partition)
-    {k : ℕ} (hk0 : 0 < k) (hk : ¬ p ∣ k) :
-    (glaisherSplit p hp μ).1.parts.count k =
-      ∑ a ∈ Finset.range (n + 1), μ.parts.count (p ^ a * k) * p ^ a := by
-  classical
-  rw [glaisherSplit, Nat.Partition.ofSums_parts, Multiset.filter_eq_self.mpr fun _ h ↦
-      (mem_glaisherSplitParts hp μ h).1.ne', glaisherSplitParts, count_sum_map_multiset]
-  let g : ℕ → ℕ := fun m ↦ if ordCompl[p] m = k then ordProj[p] m else 0
-  simp_rw [show ∀ m, (Multiset.replicate (ordProj[p] m) (ordCompl[p] m)).count k = g m from
-    fun m ↦ Multiset.count_replicate _ _ _]
-  let img : Finset ℕ := (Finset.range (n + 1)).image fun a ↦ p ^ a * k
-  have hsum2 : ∑ m ∈ img, μ.parts.count m * g m =
-      ∑ m ∈ μ.parts.toFinset ∪ img, μ.parts.count m * g m :=
-    Finset.sum_subset Finset.subset_union_right fun m hmT hmimg ↦ by
-      have hm := Multiset.mem_toFinset.mp ((Finset.mem_union.mp hmT).resolve_right hmimg)
-      by_cases hmk : ordCompl[p] m = k
-      · have hmn : m ≤ n := by
-          simpa only [μ.parts_sum] using Multiset.single_le_sum (fun _ _ ↦ Nat.zero_le _) m hm
-        exact absurd (Finset.mem_image.mpr ⟨m.factorization p, Finset.mem_range.mpr
-          ((Nat.factorization_lt p (μ.parts_pos hm).ne').trans_le (hmn.trans (Nat.le_succ n))),
-          by simpa only [← hmk] using Nat.ordProj_mul_ordCompl_eq_self m p⟩) hmimg
-      · simp [g, hmk]
-  rw [multiset_sum_map_eq_sum_count μ.parts Finset.subset_union_left g, ← hsum2, Finset.sum_image
-    (fun _ _ _ _ ha ↦ Nat.pow_right_injective hp.two_le (Nat.mul_right_cancel hk0 ha))]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_; dsimp only [g]
-  rw [Nat.ordCompl_pow_mul_of_not_dvd a hp hk,
-    Nat.ordProj_mul p (pow_ne_zero a hp.ne_zero) hk0.ne', Nat.ordProj_self_pow hp]
-  simp [Nat.factorization_eq_zero_of_not_dvd hk]
-
-private noncomputable def glaisherMergeParts (p n : ℕ) (ν : n.Partition) : Multiset ℕ := by
-  classical
-  exact ∑ k ∈ (Finset.Icc 1 n).filter (fun k ↦ ¬ p ∣ k),
-    ∑ a ∈ Finset.range (Nat.digits p (ν.parts.count k)).length,
-      Multiset.replicate ((Nat.digits p (ν.parts.count k)).getD a 0) (p ^ a * k)
-
-private theorem mem_glaisherMergeParts_pos {p n : ℕ} (hp : p.Prime) (ν : n.Partition) {m : ℕ}
-    (hm : m ∈ glaisherMergeParts p n ν) : 0 < m := by
-  classical
-  rw [glaisherMergeParts, Multiset.mem_sum] at hm; obtain ⟨k, hk, hmk⟩ := hm
-  rw [Multiset.mem_sum] at hmk; obtain ⟨a, _, hma⟩ := hmk; rw [Multiset.eq_of_mem_replicate hma]
-  exact Nat.mul_pos (pow_pos hp.pos a) (Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1).1
-
-private theorem count_glaisherMergeParts {p n : ℕ} (hp : p.Prime)
-    (ν : {ν : n.Partition // ∀ k ∈ ν.parts, ¬ p ∣ k}) {m : ℕ} (hm0 : 0 < m) :
-    (glaisherMergeParts p n ν.1).count m = if m ≤ n then
-      (Nat.digits p (ν.1.parts.count (ordCompl[p] m))).getD (m.factorization p) 0 else 0 := by
-  classical
-  rw [glaisherMergeParts, count_sum_finset_multiset]; simp_rw [count_sum_finset_multiset]
-  set k := ordCompl[p] m; set a := m.factorization p
-  have hk_pos : 0 < k := Nat.ordCompl_pos p hm0.ne'
-  have hm_eq : p ^ a * k = m := Nat.ordProj_mul_ordCompl_eq_self m p
-  have hiff (a' : ℕ) {k' : ℕ} (hk' : ¬ p ∣ k') : p ^ a' * k' = m ↔ k' = k ∧ a' = a := by
-    refine ⟨fun hpow ↦ ?_, fun ⟨h1, h2⟩ ↦ by rw [h1, h2, hm_eq]⟩
-    have hk_eq : k' = k := by
-      simpa only [k, Nat.ordCompl_pow_mul_of_not_dvd a' hp hk'] using
-        congrArg (ordCompl[p] ·) hpow
-    exact ⟨hk_eq, Nat.pow_right_injective hp.two_le
-      (Nat.mul_right_cancel hk_pos (by rwa [hk_eq, ← hm_eq] at hpow))⟩
-  have hsum_k : ∀ k' ∈ (Finset.Icc 1 n).filter (fun k ↦ ¬ p ∣ k),
-      (∑ a' ∈ Finset.range (Nat.digits p (ν.1.parts.count k')).length,
-        (Multiset.replicate ((Nat.digits p (ν.1.parts.count k')).getD a' 0)
-          (p ^ a' * k')).count m) =
-        if k' = k then (Nat.digits p (ν.1.parts.count k)).getD a 0 else 0 := fun k' hk' ↦ by
-    simp_rw [Multiset.count_replicate, hiff _ (Finset.mem_filter.mp hk').2]
-    by_cases hkk : k' = k
-    · subst hkk; simp only [true_and, ↓reduceIte]; rw [Finset.sum_ite_eq']
-      by_cases ha : a < (Nat.digits p (ν.1.parts.count k)).length <;> simp [ha]
-    · simp [hkk]
-  rw [Finset.sum_congr rfl hsum_k, Finset.sum_ite_eq']
-  by_cases hmn : m ≤ n
-  · have hkmem : k ∈ (Finset.Icc 1 n).filter (fun k ↦ ¬ p ∣ k) := Finset.mem_filter.mpr
-      ⟨Finset.mem_Icc.mpr ⟨hk_pos, (Nat.ordCompl_le m p).trans hmn⟩,
-        Nat.not_dvd_ordCompl hp hm0.ne'⟩
-    simp only [hmn, ↓reduceIte, hkmem]
-  · simp only [hmn, ↓reduceIte]; split_ifs with hmem
-    · by_cases ha : a < (Nat.digits p (ν.1.parts.count k)).length
-      · exact by_contra fun hds0 ↦ hmn <| hm_eq ▸ (Nat.mul_le_mul_right k
-          (p_pow_le_of_digits_getD_ne_zero ha hds0)).trans (count_mul_le_partition_sum ν.1 k)
-      · exact List.getD_eq_default _ _ (Nat.le_of_not_lt ha)
-    · rfl
-
-private noncomputable def glaisherMerge (p : ℕ) {n : ℕ} (hp : p.Prime)
-    (ν : {ν : n.Partition // ∀ k ∈ ν.parts, ¬ p ∣ k}) :
-    {μ : n.Partition // IsPRegular p μ} := by
-  classical
-  refine ⟨Nat.Partition.ofSums n (glaisherMergeParts p n ν.1) ?_, ?_⟩
-  · rw [glaisherMergeParts, sum_sum_finset_multiset]
-    simp_rw [sum_sum_finset_multiset, Multiset.sum_replicate, smul_eq_mul, ← mul_assoc,
-      ← Finset.sum_mul, sum_range_getD_mul_pow, Nat.ofDigits_digits]
-    have hsub : ν.1.parts.toFinset ⊆ (Finset.Icc 1 n).filter (fun k ↦ ¬ p ∣ k) := fun k hk ↦ by
-      have hm := Multiset.mem_toFinset.mp hk
-      have hle : k ≤ n := by
-        simpa only [ν.1.parts_sum] using Multiset.single_le_sum (fun _ _ ↦ Nat.zero_le _) k hm
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨ν.1.parts_pos hm, hle⟩, ν.2 k hm⟩
-    simpa only [Multiset.map_id', ν.1.parts_sum, id_eq] using
-      (multiset_sum_map_eq_sum_count ν.1.parts hsub id).symm
-  · rw [isPRegular_def]; intro m
-    rw [Nat.Partition.ofSums_parts, Multiset.filter_eq_self.mpr fun _ hm ↦
-      (mem_glaisherMergeParts_pos hp ν.1 hm).ne']
-    rcases Nat.eq_zero_or_pos m with rfl | hm0
-    · rw [Multiset.count_eq_zero.mpr fun hm ↦ (mem_glaisherMergeParts_pos hp ν.1 hm).ne rfl]
-      exact hp.pos
-    · rw [count_glaisherMergeParts hp ν hm0]; split_ifs
-      · by_cases ha : m.factorization p < (Nat.digits p (ν.1.parts.count (ordCompl[p] m))).length
-        · rw [List.getD_eq_getElem _ _ ha]; exact Nat.digits_lt_base hp.one_lt (List.getElem_mem ha)
-        · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt ha)]; exact hp.pos
-      · exact hp.pos
-
-private theorem count_glaisherMerge {p n : ℕ} (hp : p.Prime)
-    (ν : {ν : n.Partition // ∀ k ∈ ν.parts, ¬ p ∣ k}) {m : ℕ} (hm0 : 0 < m) :
-    (glaisherMerge p hp ν).1.parts.count m = if m ≤ n then
-      (Nat.digits p (ν.1.parts.count (ordCompl[p] m))).getD (m.factorization p) 0 else 0 := by
-  rw [glaisherMerge, Nat.Partition.ofSums_parts, Multiset.filter_eq_self.mpr fun _ hm ↦
-    (mem_glaisherMergeParts_pos hp ν.1 hm).ne']
-  exact count_glaisherMergeParts hp ν hm0
-
-/-- **Glaisher's bijection** between `p`-regular partitions of `n` and partitions of `n` having no
-part divisible by `p`. -/
-noncomputable def pRegularPartitionEquivNoModP (p n : ℕ) [Fact p.Prime] :
-    {μ : n.Partition // IsPRegular p μ} ≃ {ν : n.Partition // ∀ k ∈ ν.parts, ¬ p ∣ k} where
-  toFun μ := glaisherSplit p Fact.out μ.1
-  invFun ν := glaisherMerge p Fact.out ν
-  left_inv μ := by
-    have hp : p.Prime := Fact.out
-    refine Subtype.ext (Nat.Partition.ext (Nat.Partition.parts_eq_of_count_succ fun m₀ ↦ ?_))
-    set m := m₀ + 1; dsimp only; rw [count_glaisherMerge hp _ (Nat.succ_pos m₀)]
-    by_cases hmn : m ≤ n
-    · simp only [show m₀.succ ≤ n from hmn, ↓reduceIte]; set k := ordCompl[p] m
-      rw [count_glaisherSplit hp μ.1 (Nat.ordCompl_pos p (Nat.succ_ne_zero m₀))
-        (Nat.not_dvd_ordCompl hp (Nat.succ_ne_zero m₀))]
-      let L : List ℕ := (List.range (n + 1)).map fun j ↦ μ.1.parts.count (p ^ j * k)
-      have hof : ∑ j ∈ Finset.range (n + 1), μ.1.parts.count (p ^ j * k) * p ^ j =
-          Nat.ofDigits p L := by
-        rw [← sum_range_getD_mul_pow p L, show L.length = n + 1 by simp [L]]
-        refine Finset.sum_congr rfl fun j hj ↦ ?_
-        rw [List.getD_eq_getElem _ _ (by simp [L, Finset.mem_range.mp hj])]; simp [L]
-      rw [hof, getD_digits_ofDigits hp.one_lt L (fun d hd ↦ by
-          obtain ⟨j, _, rfl⟩ := List.mem_map.mp hd; exact μ.2 (p ^ j * k)) _,
-        List.getD_eq_getElem _ _ (by
-          rw [List.length_map, List.length_range]
-          exact (Nat.factorization_lt p (Nat.succ_ne_zero m₀)).trans_le
-            (hmn.trans (Nat.le_succ n)))]
-      simp only [L, List.getElem_map, List.getElem_range]
-      exact congrArg (fun x ↦ μ.1.parts.count x) (Nat.ordProj_mul_ordCompl_eq_self m p)
-    · simp only [show ¬ m₀.succ ≤ n from hmn, ↓reduceIte]; symm
-      exact Multiset.count_eq_zero.mpr fun hm ↦ hmn (by
-        simpa only [μ.1.parts_sum] using Multiset.single_le_sum (fun _ _ ↦ Nat.zero_le _) m hm)
-  right_inv ν := by
-    have hp : p.Prime := Fact.out
-    refine Subtype.ext (Nat.Partition.ext (Nat.Partition.parts_eq_of_count_succ fun k₀ ↦ ?_))
-    set k := k₀ + 1; have hk_pos : 0 < k := Nat.succ_pos k₀; dsimp only
-    by_cases hkp : p ∣ k
-    · rw [Multiset.count_eq_zero.mpr fun h ↦ (glaisherSplit p hp _).2 k h hkp,
-        Multiset.count_eq_zero.mpr fun h ↦ ν.2 k h hkp]
-    · rw [count_glaisherSplit hp (glaisherMerge p hp ν).1 hk_pos hkp]
-      set ds := Nat.digits p (ν.1.parts.count k)
-      have hterm (a : ℕ) : (glaisherMerge p hp ν).1.parts.count (p ^ a * k) =
-          if a < ds.length ∧ p ^ a * k ≤ n then ds.getD a 0 else 0 := by
-        rw [count_glaisherMerge hp ν (Nat.mul_pos (pow_pos hp.pos a) hk_pos),
-          Nat.ordCompl_pow_mul_of_not_dvd a hp hkp, factorization_pow_mul_of_not_dvd hp hk_pos hkp]
-        by_cases hkn : p ^ a * k ≤ n
-        · simp only [hkn, and_true, ↓reduceIte]
-          by_cases ha : a < ds.length
-          · simp only [ha, ↓reduceIte]; rfl
-          · simp only [ha, ↓reduceIte]; exact List.getD_eq_default _ _ (Nat.le_of_not_lt ha)
-        · simp only [hkn, and_false, ↓reduceIte]
-      have hlen : ds.length ≤ n + 1 := by
-        rcases Nat.eq_zero_or_pos (ν.1.parts.count k) with hc0 | hcpos
-        · simp [ds, hc0]
-        · have hds : 0 < ds.length := List.length_pos_iff_ne_nil.mpr fun h ↦ by
-            have h0 : Nat.ofDigits p ds = ν.1.parts.count k := Nat.ofDigits_digits p _
-            rw [h] at h0; simp at h0; omega
-          have hlast : ds.getD (ds.length - 1) 0 ≠ 0 := by
-            rw [List.getD_eq_getElem _ _ (Nat.sub_lt hds Nat.one_pos), ← List.getLast_eq_getElem]
-            exact Nat.getLast_digit_ne_zero p hcpos.ne'
-          exact ((Nat.sub_add_cancel hds).symm.trans_le (Nat.lt_pow_self hp.one_lt)).trans <|
-            ((p_pow_le_of_digits_getD_ne_zero (Nat.sub_lt hds Nat.one_pos) hlast).trans
-              ((Nat.le_mul_of_pos_right _ hk_pos).trans (count_mul_le_partition_sum ν.1 k))).trans
-              (Nat.le_succ n)
-      rw [← Nat.ofDigits_digits p (ν.1.parts.count k), ← sum_range_getD_mul_pow p ds,
-        ← Finset.sum_subset (Finset.range_mono hlen) fun a _ ha ↦ by
-          simp only [hterm, show ¬ (a < ds.length ∧ p ^ a * k ≤ n) from fun h ↦
-            ha (Finset.mem_range.mpr h.1), ↓reduceIte, zero_mul]]
-      refine Finset.sum_congr rfl fun a ha ↦ ?_
-      have ha' := Finset.mem_range.mp ha; rw [hterm]; split_ifs with hcond
-      · rfl
-      · rw [show ds.getD a 0 = 0 from by_contra fun hd0 ↦ hcond ⟨ha',
-          (Nat.mul_le_mul_right k (p_pow_le_of_digits_getD_ne_zero ha' hd0)).trans
-            (count_mul_le_partition_sum ν.1 k)⟩, zero_mul]
-
 private theorem prime_dvd_multiset_lcm_iff {p : ℕ} (hp : p.Prime) (m : Multiset ℕ) :
     p ∣ m.lcm ↔ ∃ k ∈ m, p ∣ k := by
   refine ⟨fun h ↦ ?_, fun ⟨k, hk, hpk⟩ ↦ hpk.trans (Multiset.dvd_lcm hk)⟩
@@ -388,7 +91,7 @@ private theorem prime_dvd_multiset_lcm_iff {p : ℕ} (hp : p.Prime) (m : Multise
 
 /-- Explicit bijection between partitions of `n` with no part divisible by `p` and `p`-regular
 conjugacy classes of `Equiv.Perm (Fin n)`. -/
-noncomputable def noModPPartitionEquivPRegularConjClasses (p n : ℕ) [Fact p.Prime] :
+private noncomputable def noModPPartitionEquivPRegularConjClasses (p n : ℕ) [Fact p.Prime] :
     {ν : n.Partition // ∀ m ∈ ν.parts, ¬ p ∣ m} ≃
       RepresentationTheory.Modular.PRegularConjClasses p (Equiv.Perm (Fin n)) :=
   Equiv.subtypeEquiv (TauCeti.partitionEquivConjClasses n) fun ν ↦ by
@@ -402,19 +105,24 @@ noncomputable def noModPPartitionEquivPRegularConjClasses (p n : ℕ) [Fact p.Pr
     simp only [isOfFinOrder_of_finite, true_and, ← Equiv.Perm.lcm_parts_partition,
       prime_dvd_multiset_lcm_iff hp, hparts, not_exists, not_and]
 
-/-- **Glaisher–Brauer bijection**: `p`-regular partitions of `n` are in explicit bijection with
-`p`-regular conjugacy classes of `Equiv.Perm (Fin n)`. -/
-noncomputable def pRegularPartitionEquivPRegularConjClasses (p n : ℕ) [Fact p.Prime] :
-    {μ : n.Partition // IsPRegular p μ} ≃
-      RepresentationTheory.Modular.PRegularConjClasses p (Equiv.Perm (Fin n)) :=
-  (pRegularPartitionEquivNoModP p n).trans (noModPPartitionEquivPRegularConjClasses p n)
-
 /-- For any prime `p` and `n : ℕ`, the number of `p`-regular partitions of `n` equals the number
 of `p`-regular conjugacy classes of `Equiv.Perm (Fin n)`. -/
 theorem card_pRegularPartition_eq_card_pRegularConjClasses (p n : ℕ) [Fact p.Prime] :
     Nat.card {μ : n.Partition // IsPRegular p μ} =
-      Nat.card (RepresentationTheory.Modular.PRegularConjClasses p (Equiv.Perm (Fin n))) :=
-  Nat.card_congr (pRegularPartitionEquivPRegularConjClasses p n)
+      Nat.card (RepresentationTheory.Modular.PRegularConjClasses p (Equiv.Perm (Fin n))) := by
+  classical
+  have hp : p.Prime := Fact.out
+  calc
+    Nat.card {μ : n.Partition // IsPRegular p μ} = (Nat.Partition.countRestricted n p).card := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.Partition.countRestricted]
+      congr 1; ext μ; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact isPRegular_iff_forall_mem hp.pos μ
+    _ = (Nat.Partition.restricted n (fun m ↦ ¬ p ∣ m)).card :=
+      (Nat.Partition.card_restricted_eq_card_countRestricted n hp.pos).symm
+    _ = Nat.card {ν : n.Partition // ∀ m ∈ ν.parts, ¬ p ∣ m} := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.Partition.restricted]
+    _ = Nat.card (RepresentationTheory.Modular.PRegularConjClasses p (Equiv.Perm (Fin n))) :=
+      Nat.card_congr (noModPPartitionEquivPRegularConjClasses p n)
 
 end PRegularGlaisher
 
@@ -428,8 +136,8 @@ private lemma mem_cells_mirror {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ �
     have := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp h); by omega
 
 private lemma mirror_cell_involutive (μ : YoungDiagram) (c : ↥μ.cells) :
-    (⟨(c.1.1, μ.rowLen c.1.1 - 1 - (μ.rowLen c.1.1 - 1 - c.1.2)),
-      mem_cells_mirror (mem_cells_mirror c.2)⟩ : ↥μ.cells) = c := by
+    (⟨(c.val.1, μ.rowLen c.val.1 - 1 - (μ.rowLen c.val.1 - 1 - c.val.2)),
+      mem_cells_mirror (mem_cells_mirror c.property)⟩ : ↥μ.cells) = c := by
   rcases c with ⟨⟨i, j⟩, hc⟩
   have := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp hc)
   exact Subtype.ext <| Prod.ext rfl (by dsimp; omega)
@@ -437,13 +145,13 @@ private lemma mirror_cell_involutive (μ : YoungDiagram) (c : ↥μ.cells) :
 /-- Reflection of the cells of a Young diagram `μ` across each row:
 `(i, j) ↦ (i, μ.rowLen i - 1 - j)`. -/
 def horizontalMirrorCell (μ : YoungDiagram) : ↥μ.cells ≃ ↥μ.cells where
-  toFun c := ⟨(c.1.1, μ.rowLen c.1.1 - 1 - c.1.2), mem_cells_mirror c.2⟩
-  invFun c := ⟨(c.1.1, μ.rowLen c.1.1 - 1 - c.1.2), mem_cells_mirror c.2⟩
+  toFun c := ⟨(c.val.1, μ.rowLen c.val.1 - 1 - c.val.2), mem_cells_mirror c.property⟩
+  invFun c := ⟨(c.val.1, μ.rowLen c.val.1 - 1 - c.val.2), mem_cells_mirror c.property⟩
   left_inv := mirror_cell_involutive μ
   right_inv := mirror_cell_involutive μ
 
 private lemma horizontalMirrorCell_symm_coe (μ : YoungDiagram) (c : ↥μ.cells) :
-    ((horizontalMirrorCell μ).symm c).1 = (c.1.1, μ.rowLen c.1.1 - 1 - c.1.2) := rfl
+    ((horizontalMirrorCell μ).symm c).val = (c.val.1, μ.rowLen c.val.1 - 1 - c.val.2) := rfl
 
 /-- The **horizontal-mirror tableau** `horizontalMirror t` reverses the order of entries in each
 row of `t`: `horizontalMirror t (i, j) = t (i, μ.rowLen i - 1 - j)`. -/
@@ -573,57 +281,61 @@ private lemma rowLen_rowIndex_relabel_eq_of_tabloid_eq {μ : YoungDiagram} (t : 
 
 private lemma card_colFiber_rowLen_eq {μ : YoungDiagram} (j : Fin (μ.rowLen 0))
     (m : Fin (μ.rowLen 0 + 1)) :
-    (Finset.univ.filter fun c : ↥(μ.col j.1) ↦ μ.rowLen c.1.1 = m.1).card =
-      if j.1 < m.1 then (shapePartition μ).parts.count m.1 else 0 := by
+    (Finset.univ.filter fun c : ↥(μ.col j.val) ↦ μ.rowLen c.val.1 = m.val).card =
+      if j.val < m.val then (shapePartition μ).parts.count m.val else 0 := by
   classical
-  have hcount : (shapePartition μ).parts.count m.1 =
-      ((Finset.range (μ.colLen 0)).filter fun i ↦ μ.rowLen i = m.1).card := by
+  have hcount : (shapePartition μ).parts.count m.val =
+      ((Finset.range (μ.colLen 0)).filter fun i ↦ μ.rowLen i = m.val).card := by
     rw [shapePartition_parts, YoungDiagram.coe_rowLens, Multiset.count_map]
-    simp only [eq_comm (a := m.1)]; rw [← Finset.filter_val, Finset.card_val]
-  by_cases hjm : j.1 < m.1
+    simp only [eq_comm (a := m.val)]; rw [← Finset.filter_val, Finset.card_val]
+  by_cases hjm : j.val < m.val
   · simp only [hjm, ↓reduceIte, hcount]
-    exact Finset.card_bij (fun c _ ↦ c.1.1)
+    exact Finset.card_bij (fun c _ ↦ c.val.1)
       (fun c hc ↦ Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
-        (YoungDiagram.lt_colLen_zero_of_mem (YoungDiagram.mem_col_iff.mp c.2).1),
+        (YoungDiagram.lt_colLen_zero_of_mem (YoungDiagram.mem_col_iff.mp c.property).1),
         (Finset.mem_filter.mp hc).2⟩)
       (fun c₁ _ c₂ _ hfst ↦ Subtype.ext (Prod.ext hfst
-        ((YoungDiagram.mem_col_iff.mp c₁.2).2.trans (YoungDiagram.mem_col_iff.mp c₂.2).2.symm)))
+        ((YoungDiagram.mem_col_iff.mp c₁.property).2.trans
+          (YoungDiagram.mem_col_iff.mp c₂.property).2.symm)))
       (fun i hi ↦ let him := (Finset.mem_filter.mp hi).2
-        ⟨⟨(i, j.1), YoungDiagram.mem_col_iff.mpr ⟨YoungDiagram.mem_iff_lt_rowLen.mpr (him ▸ hjm),
-          rfl⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, him⟩, rfl⟩)
+        ⟨⟨(i, j.val), YoungDiagram.mem_col_iff.mpr
+          ⟨YoungDiagram.mem_iff_lt_rowLen.mpr (him ▸ hjm), rfl⟩⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, him⟩, rfl⟩)
   · simp only [hjm, ↓reduceIte, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     rintro ⟨⟨i, j'⟩, hc⟩ _ hcm; obtain ⟨hlt, heq⟩ := YoungDiagram.mem_col_iff.mp hc
     have := YoungDiagram.mem_iff_lt_rowLen.mp hlt; dsimp only at hcm heq; omega
 
 private def colRowMap (μ : YoungDiagram) (j : ℕ) (c : ↥(μ.col j)) : Fin (μ.rowLen 0 + 1) :=
-  ⟨μ.rowLen c.1.1, Nat.lt_succ_of_le (μ.rowLen_anti 0 c.1.1 (Nat.zero_le _))⟩
+  ⟨μ.rowLen c.val.1, Nat.lt_succ_of_le (μ.rowLen_anti 0 c.val.1 (Nat.zero_le _))⟩
 
 private lemma card_colSubgroup_preserve_rowLen {μ : YoungDiagram} (t : YoungTableau μ) :
-    Nat.card {q : colSubgroup t // ∀ x, μ.rowLen (rowIndex t (q.1 x)) = μ.rowLen (rowIndex t x)} =
+    Nat.card {q : colSubgroup t //
+        ∀ x, μ.rowLen (rowIndex t (q.val x)) = μ.rowLen (rowIndex t x)} =
       ∏ m ∈ (shapePartition μ).parts.toFinset,
         ((shapePartition μ).parts.count m).factorial ^ m := by
   classical
-  let e1 : {q : colSubgroup t // ∀ x, μ.rowLen (rowIndex t (q.1 x)) = μ.rowLen (rowIndex t x)} ≃
+  let e1 : {q : colSubgroup t //
+        ∀ x, μ.rowLen (rowIndex t (q.val x)) = μ.rowLen (rowIndex t x)} ≃
       (∀ j : ℕ, fiberSubgroup (colRowMap μ j)) :=
     (Equiv.subtypeEquiv (q := fun f ↦ ∀ j, f j ∈ fiberSubgroup (colRowMap μ j))
       (colSubgroupMulEquiv t).toEquiv fun q ↦
         ⟨fun hq j ↦ mem_fiberSubgroup.mpr fun c ↦ Fin.ext <| by
           obtain ⟨k, rfl⟩ := (colFiberEquiv t j).surjective c
-          change (colRowMap μ j ((colSubgroupMulEquiv t q j) _)).1 = (colRowMap μ j _).1
+          change (colRowMap μ j ((colSubgroupMulEquiv t q j) _)).val = (colRowMap μ j _).val
           dsimp [colRowMap]
           rw [colSubgroupMulEquiv_apply_coe, colFiberEquiv_apply_coe, ← rowIndex_def,
-            ← rowIndex_def, hq k.1],
+            ← rowIndex_def, hq k.val],
         fun hq x ↦ by
           let j := colIndex t x
           have hj := congrArg Fin.val (mem_fiberSubgroup.mp (hq j) (colFiberEquiv t j ⟨x, rfl⟩))
           dsimp [colRowMap] at hj
           rwa [colSubgroupMulEquiv_apply_coe, colFiberEquiv_apply_coe, ← rowIndex_def,
             ← rowIndex_def] at hj⟩).trans
-      ⟨fun f j ↦ ⟨f.1 j, f.2 j⟩, fun g ↦ ⟨fun j ↦ (g j).1, fun j ↦ (g j).2⟩, fun _ ↦ rfl,
-        fun _ ↦ rfl⟩
+      ⟨fun f j ↦ ⟨f.val j, f.property j⟩, fun g ↦ ⟨fun j ↦ (g j).val, fun j ↦ (g j).property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩
   let e2 : (∀ j : ℕ, fiberSubgroup (colRowMap μ j)) ≃
-      (∀ j : Fin (μ.rowLen 0), fiberSubgroup (colRowMap μ j.1)) :=
-    ⟨fun f j ↦ f j.1, fun g j ↦ if hj : j < μ.rowLen 0 then g ⟨j, hj⟩ else 1,
+      (∀ j : Fin (μ.rowLen 0), fiberSubgroup (colRowMap μ j.val)) :=
+    ⟨fun f j ↦ f j.val, fun g j ↦ if hj : j < μ.rowLen 0 then g ⟨j, hj⟩ else 1,
       fun f ↦ funext fun j ↦ by
         by_cases hj : j < μ.rowLen 0
         · simp [hj]
@@ -632,26 +344,26 @@ private lemma card_colSubgroup_preserve_rowLen {μ : YoungDiagram} (t : YoungTab
             have := YoungDiagram.mem_iff_lt_rowLen.mp hlt
             have := μ.rowLen_anti 0 i (Nat.zero_le _); omega⟩
           simp only [hj, ↓reduceDIte]; exact Subsingleton.elim _ _,
-      fun g ↦ funext fun j ↦ by simp [j.2]⟩
+      fun g ↦ funext fun j ↦ by simp [j.isLt]⟩
   rw [Nat.card_congr (e1.trans e2), Nat.card_pi]
   have hfactor (j : Fin (μ.rowLen 0)) :
-      Nat.card (fiberSubgroup (colRowMap μ j.1)) = ∏ m : Fin (μ.rowLen 0 + 1),
-        (if j.1 < m.1 then ((shapePartition μ).parts.count m.1).factorial else 1) := by
+      Nat.card (fiberSubgroup (colRowMap μ j.val)) = ∏ m : Fin (μ.rowLen 0 + 1),
+        (if j.val < m.val then ((shapePartition μ).parts.count m.val).factorial else 1) := by
     rw [TauCeti.natCard_fiberSubgroup]; refine Finset.prod_congr rfl fun m _ ↦ ?_
-    rw [show (Finset.univ.filter fun c : ↥(μ.col j.1) ↦ colRowMap μ j.1 c = m) =
-        Finset.univ.filter fun c : ↥(μ.col j.1) ↦ μ.rowLen c.1.1 = m.1 from
+    rw [show (Finset.univ.filter fun c : ↥(μ.col j.val) ↦ colRowMap μ j.val c = m) =
+        Finset.univ.filter fun c : ↥(μ.col j.val) ↦ μ.rowLen c.val.1 = m.val from
       Finset.ext fun _ ↦ by simp [colRowMap, Fin.ext_iff], card_colFiber_rowLen_eq j m]
     split_ifs <;> simp
   simp_rw [hfactor]; rw [Finset.prod_comm]
   have hswap (m : Fin (μ.rowLen 0 + 1)) :
       (∏ j : Fin (μ.rowLen 0),
-        if j.1 < m.1 then ((shapePartition μ).parts.count m.1).factorial else 1) =
-        ((shapePartition μ).parts.count m.1).factorial ^ m.1 := by
+        if j.val < m.val then ((shapePartition μ).parts.count m.val).factorial else 1) =
+        ((shapePartition μ).parts.count m.val).factorial ^ m.val := by
     rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
-    congr 1; exact (Finset.card_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+    congr 1; exact (Finset.card_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-      (fun i _ ↦ ⟨⟨i.1, i.2.trans_le (Nat.lt_succ_iff.mp m.2)⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)).trans (Fintype.card_fin m.1)
+      (fun i _ ↦ ⟨⟨i.val, i.isLt.trans_le (Nat.lt_succ_iff.mp m.isLt)⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)).trans (Fintype.card_fin m.val)
   simp_rw [hswap]
   rw [← Finset.prod_image (f := fun m ↦ ((shapePartition μ).parts.count m).factorial ^ m)
     (fun _ _ _ _ h ↦ Fin.ext h)]
@@ -678,22 +390,23 @@ theorem tabloidForm_polytabloid_horizontalMirror (R : Type u) [CommRing R] {μ :
   have hterm (q₁ : colSubgroup t) :
       tabloidForm (R := R) (shapePartition μ)
           (((Equiv.Perm.sign (q₁ : Equiv.Perm (Fin μ.card)) : ℤ) : R) •
-            MonoidAlgebra.single (q₁.1 • tabloid t) (1 : R)) (polytabloid (R := R) s₂) =
-        if ∀ x, μ.rowLen (rowIndex t (q₁.1 x)) = μ.rowLen (rowIndex t x) then 1 else 0 := by
+            MonoidAlgebra.single (q₁.val • tabloid t) (1 : R)) (polytabloid (R := R) s₂) =
+        if ∀ x, μ.rowLen (rowIndex t (q₁.val x)) = μ.rowLen (rowIndex t x) then 1 else 0 := by
     rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left, smul_eq_mul,
       one_mul]
-    by_cases hpres : ∀ x, μ.rowLen (rowIndex t (q₁.1 x)) = μ.rowLen (rowIndex t x)
-    · have hq₁_s₂ : q₁.1 ∈ colSubgroup s₂ := mem_colSubgroup.mpr fun x ↦ by
-        simp only [s₂, colIndex_horizontalMirror, hpres x, mem_colSubgroup.mp q₁.2 x]
+    by_cases hpres : ∀ x, μ.rowLen (rowIndex t (q₁.val x)) = μ.rowLen (rowIndex t x)
+    · have hq₁_s₂ : q₁.val ∈ colSubgroup s₂ := mem_colSubgroup.mpr fun x ↦ by
+        simp only [s₂, colIndex_horizontalMirror, hpres x, mem_colSubgroup.mp q₁.property x]
       simp only [hpres]
-      rw [show q₁.1 • tabloid t = q₁.1 • tabloid s₂ by simp only [s₂, tabloid_horizontalMirror],
-        polytabloid_coeff_smul_tabloid (R := R) s₂ ⟨q₁.1, hq₁_s₂⟩, ← Int.cast_mul, ← Units.val_mul,
-        Int.units_mul_self]; simp
+      rw [show q₁.val • tabloid t = q₁.val • tabloid s₂ by
+            simp only [s₂, tabloid_horizontalMirror],
+        polytabloid_coeff_smul_tabloid (R := R) s₂ ⟨q₁.val, hq₁_s₂⟩, ← Int.cast_mul,
+        ← Units.val_mul, Int.units_mul_self]; simp
     · simp only [hpres, ↓reduceIte]
       rw [polytabloid_coeff_eq_zero_of_forall_ne (R := R) s₂ fun q₂ hq₂ htab ↦ by
         rw [← tabloid_relabel, ← tabloid_relabel] at htab
-        have hlen := rowLen_rowIndex_relabel_eq_of_tabloid_eq t q₁.2 hq₂ htab.symm
-        exact hpres fun x ↦ by simpa [rowIndex_relabel] using (hlen (q₁.1 x)).symm, mul_zero]
+        have hlen := rowLen_rowIndex_relabel_eq_of_tabloid_eq t q₁.property hq₂ htab.symm
+        exact hpres fun x ↦ by simpa [rowIndex_relabel] using (hlen (q₁.val x)).symm, mul_zero]
   rw [Finset.sum_congr rfl fun q₁ _ ↦ hterm q₁, Finset.sum_boole, ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card, card_colSubgroup_preserve_rowLen]
 
@@ -809,7 +522,7 @@ private theorem transportedColAntisym_smul_spechtModule (R : Type u) [CommRing R
         (permutationModule (R := R) (shapePartition (YoungDiagram.ofPartition lam))).V) =
       tabloidForm (R := R) (shapePartition (YoungDiagram.ofPartition lam))
           (polytabloid (R := R) t)
-          (_root_.Representation.asModuleEquiv (spechtModule (R := R) lam).ρ v).1 •
+          (_root_.Representation.asModuleEquiv (spechtModule (R := R) lam).ρ v).val •
         polytabloid (R := R) t := by
   rw [_root_.Representation.asModuleEquiv_map_smul, show (spechtModule (R := R) lam).ρ =
       (spechtSubrepresentation (R := R) (YoungDiagram.ofPartition lam)).toRepresentation.comp
@@ -885,16 +598,16 @@ private theorem exists_transportedColAntisym_smul_ne_zero_spechtHead (k : Type u
       (transportedColAntisym k lam t • w))).mp hact v₂
   rw [spechtModuleForm_apply, transportedColAntisym_smul_spechtModule k lam t w,
     LinearEquiv.apply_symm_apply, map_smul, smul_eq_mul,
-    TauCeti.permutationForm_comm v₂.1 (polytabloid (R := k) t)] at hrad
+    TauCeti.permutationForm_comm v₂.val (polytabloid (R := k) t)] at hrad
   exact tabloidForm_polytabloid_horizontalMirror_ne_zero k hlam t (mul_self_eq_zero.mp hrad)
 
 private theorem transportedColAntisym_smul_spechtModuleRadical_eq_zero (k : Type u) [Field k]
     {n : ℕ} (lam : n.Partition) (t : YoungTableau (YoungDiagram.ofPartition lam))
     (v : (spechtModuleRadical k lam).asSubmodule) : transportedColAntisym k lam t • v = 0 := by
   have h0 := (mem_spechtModuleRadical_iff k lam
-    (_root_.Representation.asModuleEquiv (spechtModule (R := k) lam).ρ v.1)).mp v.2
+    (_root_.Representation.asModuleEquiv (spechtModule (R := k) lam).ρ v.val)).mp v.property
     ⟨polytabloid (R := k) t, polytabloid_mem_spechtSubrepresentation t⟩
-  have hcoe := transportedColAntisym_smul_spechtModule k lam t v.1
+  have hcoe := transportedColAntisym_smul_spechtModule k lam t v.val
   rw [spechtModuleForm_apply] at h0; rw [h0, zero_smul] at hcoe
   exact Subtype.ext <| (_root_.Representation.asModuleEquiv
     (spechtModule (R := k) lam).ρ).injective <| Subtype.ext <| by
@@ -904,7 +617,7 @@ private theorem smul_subquotient_eq_zero_of_forall_smul_eq_zero {R M : Type*} [R
     [AddCommGroup M] [Module R M] {b : R} (hb : ∀ x : M, b • x = 0)
     (W₁ W₂ : Submodule R M) (q : ↥W₂ ⧸ W₁.submoduleOf W₂) : b • q = 0 := by
   induction q using Submodule.Quotient.induction_on with | H x =>
-  rw [← Submodule.Quotient.mk_smul, show b • x = 0 from Subtype.ext (hb x.1),
+  rw [← Submodule.Quotient.mk_smul, show b • x = 0 from Subtype.ext (hb x.val),
     Submodule.Quotient.mk_zero]
 
 private theorem smul_eq_zero_of_isCompositionFactorAt {R M : Type*} [Ring R]
@@ -915,7 +628,7 @@ private theorem smul_eq_zero_of_isCompositionFactorAt {R M : Type*} [Ring R]
   obtain ⟨e⟩ := TauCeti.isCompositionFactorAt_iff.mp hi
   apply e.symm.injective; rw [e.symm.map_smul, map_zero]
   rcases Submodule.Quotient.mk_surjective _ (e.symm u) with ⟨x, hx⟩
-  rw [← hx, ← Submodule.Quotient.mk_smul, show b • x = 0 from Subtype.ext (hb x.1),
+  rw [← hx, ← Submodule.Quotient.mk_smul, show b • x = 0 from Subtype.ext (hb x.val),
     Submodule.Quotient.mk_zero]
 
 private lemma rep_na {k : Type u} [Field k] {n : ℕ} {V : Type*} [AddCommGroup V] [Module k V]
@@ -1299,11 +1012,11 @@ noncomputable def simpleSpechtEquivSimpleClasses (k : Type u) (p n : ℕ) [Field
   let f : {μ : n.Partition // IsPRegular p μ} →
       TauCeti.SimpleClasses (FDRep k (Equiv.Perm (Fin n))) := fun μ ↦
     @TauCeti.SimpleClasses.classOf (FDRep k (Equiv.Perm (Fin n))) _ _
-      (spechtHeadFDRep k μ.1) (simple_spechtHeadFDRep_of_isPRegular k μ.2)
+      (spechtHeadFDRep k μ.val) (simple_spechtHeadFDRep_of_isPRegular k μ.property)
   have hinj : Function.Injective f := fun μ ν h ↦
-    have := simple_spechtHeadFDRep_of_isPRegular k μ.2
-    have := simple_spechtHeadFDRep_of_isPRegular k ν.2
-    Subtype.ext <| (spechtHeadFDRep_iso_iff_of_isPRegular μ.2 ν.2).mp <|
+    have := simple_spechtHeadFDRep_of_isPRegular k μ.property
+    have := simple_spechtHeadFDRep_of_isPRegular k ν.property
+    Subtype.ext <| (spechtHeadFDRep_iso_iff_of_isPRegular μ.property ν.property).mp <|
       (TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso _ _).mp h
   have := RepresentationTheory.Modular.finite_simpleClasses (k := k) (G := Equiv.Perm (Fin n))
   Equiv.ofBijective f ((Nat.bijective_iff_injective_and_card f).mpr ⟨hinj,
@@ -1316,7 +1029,7 @@ theorem simpleSpechtEquivSimpleClasses_apply {k : Type u} {p n : ℕ} [Field k] 
     [CharP k p] [Fact p.Prime] (μ : {μ : n.Partition // IsPRegular p μ}) :
     simpleSpechtEquivSimpleClasses k p n μ =
       @TauCeti.SimpleClasses.classOf (FDRep k (Equiv.Perm (Fin n))) _ _
-        (spechtHeadFDRep k μ.1) (simple_spechtHeadFDRep_of_isPRegular k μ.2) :=
+        (spechtHeadFDRep k μ.val) (simple_spechtHeadFDRep_of_isPRegular k μ.property) :=
   by rw [simpleSpechtEquivSimpleClasses]; rfl
 
 /-- Explicit bijection between `p`-regular partitions of `n` and
@@ -1333,8 +1046,8 @@ theorem simpleSpechtEquivSimpleFDRepClasses_apply {k : Type u} {p n : ℕ} [Fiel
     [CharP k p] [Fact p.Prime] (μ : {μ : n.Partition // IsPRegular p μ}) :
     simpleSpechtEquivSimpleFDRepClasses k p n μ =
       @TauCeti.SimpleFDRepClasses.mk k (Equiv.Perm (Fin n)) _ _
-        (spechtHeadFDRep k μ.1) (simple_spechtHeadFDRep_of_isPRegular k μ.2) := by
-  have := simple_spechtHeadFDRep_of_isPRegular k μ.2
+        (spechtHeadFDRep k μ.val) (simple_spechtHeadFDRep_of_isPRegular k μ.property) := by
+  have := simple_spechtHeadFDRep_of_isPRegular k μ.property
   rw [simpleSpechtEquivSimpleFDRepClasses, Equiv.trans_apply,
     simpleSpechtEquivSimpleClasses_apply, TauCeti.simpleFDRepClassesEquivSimpleClasses_symm_classOf]
 
@@ -1376,12 +1089,13 @@ private theorem existsUnique_isPRegular_linearEquiv_of_moduleFinite {k : Type u}
 theorem isExhaustiveSimpleFamily_spechtHead (k : Type u) (p n : ℕ) [Field k] [IsAlgClosed k]
     [CharP k p] [Fact p.Prime] :
     have : ∀ μ : {μ : n.Partition // IsPRegular p μ},
-        Module.Finite k[Equiv.Perm (Fin n)] (_root_.Representation.asModule (spechtHead k μ.1)) :=
+        Module.Finite k[Equiv.Perm (Fin n)]
+          (_root_.Representation.asModule (spechtHead k μ.val)) :=
       fun _ ↦ Module.Finite.of_restrictScalars_finite k k[Equiv.Perm (Fin n)] _
     TauCeti.IsExhaustiveSimpleFamily
       (fun μ : {μ : n.Partition // IsPRegular p μ} ↦
         FGModuleCat.of k[Equiv.Perm (Fin n)]
-          (_root_.Representation.asModule (spechtHead k μ.1))) := by
+          (_root_.Representation.asModule (spechtHead k μ.val))) := by
   rw [TauCeti.isExhaustiveSimpleFamily_iff]; intro M hM
   let : Module k M := Module.restrictScalars k k[Equiv.Perm (Fin n)] M
   have := IsScalarTower.restrictScalars k k[Equiv.Perm (Fin n)] M

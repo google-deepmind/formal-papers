@@ -39,6 +39,12 @@ degenerately curved subspaces, positive-eigenvalue extraction, and tightness wit
   `Optimization.posSemidef_steepestDescent_kantorovich_le`.
 - **Tightness witnesses**: `Optimization.exists_finTwo_kantorovich_equality`,
   `Optimization.exists_finThree_degenerate_kantorovich_equality`.
+
+## References
+
+* Gabriel P. Langlois, Akwum Onwunta, Jérôme Darbon, *Continuous-time analysis and algorithms
+  for linear and convex quadratic programs via exactly solvable differential inclusions*,
+  arXiv:2610.30300 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +242,7 @@ theorem operator_schweitzer_le {A : H →ₗ[ℝ] H} (hA : A.IsSymmetric) {m M :
     have hsub : y - W.starProjection y ∈ Wᗮ := Submodule.sub_starProjection_mem_orthogonal y
     rw [Submodule.starProjection_apply] at hsub
     have horth : ⟪y - (P y : H), (v : H)⟫_ℝ = 0 :=
-      (Submodule.mem_orthogonal' W _).1 hsub v v.2
+      (Submodule.mem_orthogonal' W _).1 hsub v v.property
     rw [inner_sub_left] at horth
     change ⟪(P y : H), (v : H)⟫_ℝ = ⟪y, (v : H)⟫_ℝ; linarith
   have hB_symm : B.IsSymmetric := fun u v ↦ by
@@ -482,7 +488,7 @@ theorem range_quadratic_steepestDescent_kantorovich_le {S : H →ₗ[ℝ] H} (hS
           rw [hproj]; rfl
       _ = ⟪e - α • S e, S (e - α • S e)⟫_ℝ := inner_starProjection_range hS (e - α • S e)
   have hrate := quadratic_steepestDescent_kantorovich_le hSR_symm hmin hminmax
-    (fun u ↦ hlo u u.2) (fun u ↦ hhi u u.2) e_R
+    (fun u ↦ hlo u u.property) (fun u ↦ hhi u u.property) e_R
   dsimp only at hrate
   have he_inner : ⟪e_R, S_R e_R⟫_ℝ = ⟪e, S e⟫_ℝ := inner_starProjection_range hS e
   rwa [hα, he'_inner, he_inner] at hrate

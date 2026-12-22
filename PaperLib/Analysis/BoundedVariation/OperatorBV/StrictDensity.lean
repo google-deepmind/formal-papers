@@ -15,7 +15,8 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -44,6 +45,8 @@ $\Omega$ with a function continuous on $\overline{\Omega}$.
 
 * D. Breit, L. Diening, and F. Gmeineder, *On the trace operator for functions of bounded
   $\mathbb{A}$-variation*, *Analysis & PDE* **13** (2020), no. 2, 559–594, Theorem 2.8.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -442,7 +445,7 @@ private theorem exists_boundary_partition_and_shifts {d : ℕ}
       C.center = ((e j : frontier (Ω : Set E)) : E) ∧ C.profile 0 = 0 ∧
       (∀ a b, |C.profile a - C.profile b| ≤ M * ‖a - b‖) ∧
       C.MatchesCylinder r₀ M (Ω : Set E) :=
-    fun j ↦ hcharts ((e j : frontier (Ω : Set E)) : E) (e j : frontier (Ω : Set E)).2
+    fun j ↦ hcharts ((e j : frontier (Ω : Set E)) : E) (e j : frontier (Ω : Set E)).property
   choose C hC_center _ hC_lip hC_match using hC_ex
   let U : Option (Fin m) → Set E := fun i ↦
     match i with
@@ -465,8 +468,8 @@ private theorem exists_boundary_partition_and_shifts {d : ℕ}
       rw [hC_center, e.apply_symm_apply]
       exact hxz
   obtain ⟨χ, hχ01, hχ1, hχ_supp⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (n := (⊤ : ℕ∞)) (Ω := (⊤ : Opens E)) hcl_compact (isOpen_iUnion hU_open) hcl_cover
-    (subset_univ _)
+    (n := (⊤ : ℕ∞)) (Ω := (⊤ : Opens E)) hcl_compact
+    ((isOpen_iUnion hU_open).mem_nhdsSet.mpr hcl_cover) (subset_univ _)
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E)
     (isClosed_tsupport (χ : E → ℝ)) U hU_open hχ_supp
   let η : Option (Fin m) → 𝓓((⊤ : Opens E), ℝ) := fun i ↦

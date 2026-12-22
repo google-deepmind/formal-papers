@@ -39,6 +39,12 @@ for planar ($\dim_{\mathbb{R}} E = 2$) convolutions against `TauCeti.heatKernel`
 * `MeasureTheory.le_heatKernel_convolution_one_indicator_unit_ball_two`,
   `MeasureTheory.norm_heatKernel_convolution_one_indicator_unit_ball_two_le`:
   concrete lower and upper convolution bounds on the unit open disk in `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Patrick Maheux, *Upper bounds for the blow-up time of the 2-D parabolic-elliptic
+  Patlak-Keller-Segel model of chemotaxis*, arXiv:2306.07076 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

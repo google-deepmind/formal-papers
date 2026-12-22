@@ -478,15 +478,15 @@ theorem complexGenerator_ofIsSectorialOfAngle (A : X →ₗ.[ℂ] X) {ω : ℝ}
           ⟨(x : X), by rw [S.generator_domain]; exact hmem⟩ := Subtype.ext hxy.symm
       rw [hsub, hgen]
       rfl
-  have h1_negA : (1 : ℂ) ∈ (-A).resolventSet := by
-    have hneg1 : -(1 : ℂ) ∈ A.resolventSet := by
+  have h1_negA : (1 : ℂ) ∈ (-A).continuousResolventSet := by
+    have hneg1 : -(1 : ℂ) ∈ A.continuousResolventSet := by
       simpa using hA.neg_ofReal_mem_resolventSet zero_lt_one
-    simpa only [neg_neg] using LinearPMap.mem_resolventSet_neg_iff.mpr hneg1
+    simpa only [neg_neg] using LinearPMap.mem_continuousResolventSet_neg_iff.mpr hneg1
   obtain ⟨M, _, hb⟩ :=
     (isBoundedAnalyticSemigroup_ofIsSectorialOfAngle A hA hω).exists_hasGrowthBound_zero
-  have h1_S : (1 : ℂ) ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp)
-  exact (LinearPMap.eq_of_le_of_mem_resolventSet hle h1_negA h1_S).symm
+  have h1_S : (1 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
+  exact (LinearPMap.eq_of_le_of_mem_continuousResolventSet hle h1_negA h1_S).symm
 
 end OfIsSectorialOfAngle
 
@@ -591,9 +591,9 @@ resolvent point $z_0 \in \rho(G)$, and $\|R(z, G)\| \le C$ holds at every $z \in
 then $U \subseteq \rho(G)$. -/
 theorem subset_resolventSet_of_convex_of_norm_resolvent_le
     {G : X →ₗ.[ℂ] X} {U : Set ℂ} {z₀ : ℂ} {C : ℝ}
-    (hU : Convex ℝ U) (hz₀U : z₀ ∈ U) (hz₀ : z₀ ∈ G.resolventSet)
-    (hbound : ∀ z ∈ U, z ∈ G.resolventSet → ‖G.resolvent z‖ ≤ C) :
-    U ⊆ G.resolventSet := by
+    (hU : Convex ℝ U) (hz₀U : z₀ ∈ U) (hz₀ : z₀ ∈ G.continuousResolventSet)
+    (hbound : ∀ z ∈ U, z ∈ G.continuousResolventSet → ‖G.resolvent z‖ ≤ C) :
+    U ⊆ G.continuousResolventSet := by
   intro z hz
   let K : ℝ := max C 1
   have hK : 0 < K := lt_of_lt_of_le zero_lt_one (le_max_right C 1)
@@ -612,7 +612,7 @@ theorem subset_resolventSet_of_convex_of_norm_resolvent_le
       ring
     rw [hcomb]
     exact hU hz₀U hz (sub_nonneg.mpr ht1) ht0 (sub_add_cancel 1 t)
-  have hp_res : ∀ k : ℕ, k ≤ N → p k ∈ G.resolventSet := by
+  have hp_res : ∀ k : ℕ, k ≤ N → p k ∈ G.continuousResolventSet := by
     intro k
     induction k with
     | zero =>
@@ -621,7 +621,7 @@ theorem subset_resolventSet_of_convex_of_norm_resolvent_le
     | succ k ih =>
       intro hk
       have hk_le : k ≤ N := Nat.le_of_succ_le hk
-      have hres_k : p k ∈ G.resolventSet := ih hk_le
+      have hres_k : p k ∈ G.continuousResolventSet := ih hk_le
       have hnorm_k : ‖G.resolvent (p k)‖ ≤ K :=
         (hbound (p k) (hp_mem k hk_le) hres_k).trans (le_max_left C 1)
       have hdiff : p (k + 1) - p k = ((1 / (N : ℝ) : ℝ) : ℂ) * (z - z₀) := by
@@ -635,7 +635,7 @@ theorem subset_resolventSet_of_convex_of_norm_resolvent_le
               mul_le_mul_of_nonneg_left hnorm_k (by positivity)
           _ = (‖z - z₀‖ * K) / (N : ℝ) := by ring
           _ < 1 := (div_lt_one hN_pos).mpr (by dsimp only [N]; push_cast; linarith)
-      exact TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hres_k hstep
+      exact TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hres_k hstep
   have hpend : p N = z := by
     dsimp only [p]
     rw [← Complex.ofReal_div, div_self hN_pos.ne', Complex.ofReal_one, one_mul, add_sub_cancel]
@@ -646,9 +646,9 @@ $\mathrm{Re}\, z_0 > r_0$ and $\|R(z, G)\| \le C$ on $\{z \in \rho(G) : \mathrm{
 then the right half-plane $\{z \in \mathbb{C} : \mathrm{Re}\, z > r_0\}$ lies in $\rho(G)$. -/
 theorem setOf_lt_re_subset_resolventSet_of_norm_resolvent_le
     {G : X →ₗ.[ℂ] X} {r₀ C : ℝ} {z₀ : ℂ}
-    (hz₀ : z₀ ∈ G.resolventSet) (hz₀_re : r₀ < z₀.re)
-    (hbound : ∀ z : ℂ, z ∈ G.resolventSet → r₀ < z.re → ‖G.resolvent z‖ ≤ C) :
-    {z : ℂ | r₀ < z.re} ⊆ G.resolventSet := by
+    (hz₀ : z₀ ∈ G.continuousResolventSet) (hz₀_re : r₀ < z₀.re)
+    (hbound : ∀ z : ℂ, z ∈ G.continuousResolventSet → r₀ < z.re → ‖G.resolvent z‖ ≤ C) :
+    {z : ℂ | r₀ < z.re} ⊆ G.continuousResolventSet := by
   refine subset_resolventSet_of_convex_of_norm_resolvent_le (U := {z : ℂ | r₀ < z.re})
     ?_ hz₀_re hz₀ (fun z hz hres ↦ hbound z hres hz)
   intro u hu v hv a b ha hb hab
@@ -670,9 +670,9 @@ $\{z \in \rho(G) : \mathrm{Re}\, z > r_0\}$, then
 $\{z \in \mathbb{C} : \mathrm{Re}\, z > r_0\} \subseteq \rho(G)$. -/
 theorem setOf_lt_re_subset_resolventSet_of_norm_smul_resolvent_le
     {G : X →ₗ.[ℂ] X} {r₀ M : ℝ} {z₀ : ℂ}
-    (hr₀ : 0 ≤ r₀) (hz₀ : z₀ ∈ G.resolventSet) (hz₀_re : r₀ < z₀.re)
-    (hbound : ∀ z : ℂ, z ∈ G.resolventSet → r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
-    {z : ℂ | r₀ < z.re} ⊆ G.resolventSet := by
+    (hr₀ : 0 ≤ r₀) (hz₀ : z₀ ∈ G.continuousResolventSet) (hz₀_re : r₀ < z₀.re)
+    (hbound : ∀ z : ℂ, z ∈ G.continuousResolventSet → r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
+    {z : ℂ | r₀ < z.re} ⊆ G.continuousResolventSet := by
   intro z hz
   let r₁ : ℝ := (r₀ + min z₀.re z.re) / 2
   have hr₀_lt_r₁ : r₀ < r₁ := by
@@ -702,7 +702,7 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
     {G : X →ₗ.[ℂ] X} {r₀ r' M : ℝ}
     (hdense : Dense (G.domain : Set X))
     (hr₀ : r₀ < r') (hr' : 0 ≤ r') (hM : 0 < M)
-    (hres : {z : ℂ | r₀ < z.re} ⊆ G.resolventSet)
+    (hres : {z : ℂ | r₀ < z.re} ⊆ G.continuousResolventSet)
     (hbound : ∀ z : ℂ, r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
     (-LinearPMap.subScalar G (r' : ℂ)).IsSectorialOfAngle
       (Real.pi / 2 - Real.arctan (1 / (2 * M))) := by
@@ -716,18 +716,20 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
   have htan_ω : Real.tan ω = 2 * M := by
     dsimp only [ω]
     rw [Real.tan_pi_div_two_sub, Real.tan_arctan, one_div, inv_inv]
-  have hA₀_res_iff : ∀ μ : ℂ, μ ∈ A₀.resolventSet ↔ -μ + (r' : ℂ) ∈ G.resolventSet := fun μ ↦ by
-    dsimp only [A₀]
-    rw [show μ = -(-μ) from (neg_neg μ).symm, LinearPMap.mem_resolventSet_neg_iff,
-      TauCeti.LinearPMap.mem_resolventSet_subScalar_iff, neg_neg]
-  have hA₀_res_eq : ∀ {μ : ℂ}, -μ + (r' : ℂ) ∈ G.resolventSet →
+  have hA₀_res_iff :
+      ∀ μ : ℂ, μ ∈ A₀.continuousResolventSet ↔ -μ + (r' : ℂ) ∈ G.continuousResolventSet :=
+    fun μ ↦ by
+      dsimp only [A₀]
+      rw [show μ = -(-μ) from (neg_neg μ).symm, LinearPMap.mem_continuousResolventSet_neg_iff,
+        TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, neg_neg]
+  have hA₀_res_eq : ∀ {μ : ℂ}, -μ + (r' : ℂ) ∈ G.continuousResolventSet →
       A₀.resolvent μ = -G.resolvent (-μ + (r' : ℂ)) := fun {μ} hμ ↦ by
     dsimp only [A₀]
-    have hsub : -μ ∈ (LinearPMap.subScalar G (r' : ℂ)).resolventSet :=
-      TauCeti.LinearPMap.mem_resolventSet_subScalar_iff.mpr hμ
+    have hsub : -μ ∈ (LinearPMap.subScalar G (r' : ℂ)).continuousResolventSet :=
+      TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff.mpr hμ
     rw [show μ = -(-μ) from (neg_neg μ).symm, LinearPMap.resolvent_neg hsub,
       TauCeti.LinearPMap.resolvent_subScalar hμ, neg_neg]
-  have hleft_res : ∀ {μ : ℂ}, μ.re ≤ 0 → μ ∈ A₀.resolventSet := fun {μ} hre ↦
+  have hleft_res : ∀ {μ : ℂ}, μ.re ≤ 0 → μ ∈ A₀.continuousResolventSet := fun {μ} hre ↦
     (hA₀_res_iff μ).mpr <| hres <| by
       change r₀ < (-μ + (r' : ℂ)).re
       simp only [Complex.add_re, Complex.neg_re, Complex.ofReal_re]
@@ -737,7 +739,7 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
     · subst hμ0; simp [hM.le]
     · have hshift_re : r₀ < (-μ + (r' : ℂ)).re := by
         simp only [Complex.add_re, Complex.neg_re, Complex.ofReal_re]; linarith
-      have hshift_res : -μ + (r' : ℂ) ∈ G.resolventSet := hres hshift_re
+      have hshift_res : -μ + (r' : ℂ) ∈ G.continuousResolventSet := hres hshift_re
       have hnorm_le : ‖μ‖ ≤ ‖-μ + (r' : ℂ)‖ := by
         have hsq : ‖μ‖ ^ 2 ≤ ‖-μ + (r' : ℂ)‖ ^ 2 := by
           rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
@@ -745,14 +747,14 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
             Complex.add_im, Complex.neg_im, Complex.ofReal_im, add_zero]
           nlinarith
         nlinarith [norm_nonneg μ, norm_nonneg (-μ + (r' : ℂ))]
-      rw [hA₀_res_eq hshift_res, smul_neg, norm_neg, norm_smul]
+      rw [hA₀_res_eq hshift_res, _root_.smul_neg, norm_neg, norm_smul]
       calc ‖μ‖ * ‖G.resolvent (-μ + (r' : ℂ))‖
           ≤ ‖-μ + (r' : ℂ)‖ * ‖G.resolvent (-μ + (r' : ℂ))‖ :=
             mul_le_mul_of_nonneg_right hnorm_le (norm_nonneg _)
         _ = ‖(-μ + (r' : ℂ)) • G.resolvent (-μ + (r' : ℂ))‖ := (norm_smul _ _).symm
         _ ≤ M := hbound (-μ + (r' : ℂ)) hshift_re
   have hsector : ∀ {μ : ℂ}, μ ∉ Complex.closedSector ω →
-      μ ∈ A₀.resolventSet ∧ ‖μ • A₀.resolvent μ‖ ≤ 1 + 2 * M := by
+      μ ∈ A₀.continuousResolventSet ∧ ‖μ • A₀.resolvent μ‖ ≤ 1 + 2 * M := by
     intro μ hμ
     rcases le_or_gt μ.re 0 with hre | hre
     · exact ⟨hleft_res hre, (hleft_norm hre).trans (by linarith)⟩
@@ -769,10 +771,10 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
       have him_pos : 0 < |μ.im| := lt_trans (by positivity) h2M_lt
       let lam : ℂ := ⟨0, μ.im⟩
       have hlam_re : lam.re ≤ 0 := by simp [lam]
-      have hlam_res : lam ∈ A₀.resolventSet := hleft_res hlam_re
+      have hlam_res : lam ∈ A₀.continuousResolventSet := hleft_res hlam_re
       have hlam_shift_re : r₀ < (-lam + (r' : ℂ)).re := by
         simp [lam, hr₀]
-      have hlam_shift_res : -lam + (r' : ℂ) ∈ G.resolventSet := hres hlam_shift_re
+      have hlam_shift_res : -lam + (r' : ℂ) ∈ G.continuousResolventSet := hres hlam_shift_re
       have hlam_norm_ge : |μ.im| ≤ ‖-lam + (r' : ℂ)‖ := by
         have him_eq : |(-lam + (r' : ℂ)).im| = |μ.im| := by simp [lam]
         rw [← him_eq]
@@ -797,8 +799,8 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
               rw [mul_div_assoc', div_lt_div_iff₀ him_pos (by norm_num : (0 : ℝ) < 2)]
               linarith
       have hq_lt1 : ‖μ - lam‖ * ‖A₀.resolvent lam‖ < 1 := hq_lt.trans (by norm_num)
-      have hμ_res : μ ∈ A₀.resolventSet :=
-        TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hlam_res hq_lt1
+      have hμ_res : μ ∈ A₀.continuousResolventSet :=
+        TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hlam_res hq_lt1
       refine ⟨hμ_res, ?_⟩
       have hneum := LinearPMap.norm_resolvent_sub_sum_le hlam_res hq_lt1 0
       simp only [Finset.range_zero, Finset.sum_empty, sub_zero] at hneum
@@ -822,7 +824,8 @@ theorem isSectorialOfAngle_neg_subScalar_of_re_gt
           ≤ ((1 / (2 * M) + 1) * |μ.im|) * (2 * M / |μ.im|) :=
             mul_le_mul hnorm_μ hres_μ (norm_nonneg _) (by positivity)
         _ = 1 + 2 * M := by field_simp [hM.ne', him_pos.ne']
-  have hcl : A₀.IsClosed := isClosed_of_mem_resolventSet (hleft_res (by simp : (0 : ℂ).re ≤ 0))
+  have hcl : A₀.IsClosed :=
+    isClosed_of_mem_continuousResolventSet (hleft_res (by simp : (0 : ℂ).re ≤ 0))
   have hA₀_dense : Dense (A₀.domain : Set X) := by
     simpa only [A₀, LinearPMap.neg_domain, LinearPMap.subScalar_domain] using hdense
   rw [LinearPMap.isSectorialOfAngle_iff]
@@ -852,7 +855,7 @@ analytic $C_0$-semigroup on `X`. -/
 theorem exists_stronglyContinuousSemigroup_isAnalyticSemigroup_of_re_gt
     {G : X →ₗ.[ℂ] X} {r₀ : ℝ}
     (hdense : Dense (G.domain : Set X))
-    (hres : {z : ℂ | r₀ < z.re} ⊆ G.resolventSet)
+    (hres : {z : ℂ | r₀ < z.re} ⊆ G.continuousResolventSet)
     (hbound : ∃ M : ℝ, ∀ z : ℂ, r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
     ∃ (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear),
       S.IsAnalyticSemigroup hS ∧ S.complexGenerator hS = G := by
@@ -880,12 +883,13 @@ combines Neumann-series half-plane covering with half-plane-to-sector widening. 
 theorem exists_stronglyContinuousSemigroup_isAnalyticSemigroup_of_mem_resolventSet_re_gt
     {G : X →ₗ.[ℂ] X} {r₀ : ℝ} {z₀ : ℂ}
     (hdense : Dense (G.domain : Set X))
-    (hr₀ : 0 ≤ r₀) (hz₀ : z₀ ∈ G.resolventSet) (hz₀_re : r₀ < z₀.re)
-    (hbound : ∃ M : ℝ, ∀ z : ℂ, z ∈ G.resolventSet → r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
+    (hr₀ : 0 ≤ r₀) (hz₀ : z₀ ∈ G.continuousResolventSet) (hz₀_re : r₀ < z₀.re)
+    (hbound : ∃ M : ℝ,
+      ∀ z : ℂ, z ∈ G.continuousResolventSet → r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
     ∃ (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear),
       S.IsAnalyticSemigroup hS ∧ S.complexGenerator hS = G := by
   obtain ⟨M, hM⟩ := hbound
-  have hres : {z : ℂ | r₀ < z.re} ⊆ G.resolventSet :=
+  have hres : {z : ℂ | r₀ < z.re} ⊆ G.continuousResolventSet :=
     LinearPMap.setOf_lt_re_subset_resolventSet_of_norm_smul_resolvent_le hr₀ hz₀ hz₀_re hM
   exact exists_stronglyContinuousSemigroup_isAnalyticSemigroup_of_re_gt hdense hres
     ⟨M, fun z hz ↦ hM z (hres hz) hz⟩
@@ -897,7 +901,7 @@ $C_0$-semigroup. -/
 theorem exists_stronglyContinuousSemigroup_isBoundedAnalyticSemigroup_of_re_gt
     {G : X →ₗ.[ℂ] X} {r₀ : ℝ}
     (hdense : Dense (G.domain : Set X)) (hr₀ : r₀ < 0)
-    (hres : {z : ℂ | r₀ < z.re} ⊆ G.resolventSet)
+    (hres : {z : ℂ | r₀ < z.re} ⊆ G.continuousResolventSet)
     (hbound : ∃ M : ℝ, ∀ z : ℂ, r₀ < z.re → ‖z • G.resolvent z‖ ≤ M) :
     ∃ (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear),
       S.IsBoundedAnalyticSemigroup hS ∧ S.complexGenerator hS = G := by
@@ -1022,8 +1026,8 @@ theorem isSectorialOfAngle_neg_subScalar_idPMap (X : Type*) [NormedAddCommGroup 
       rw [smul_sub, smul_smul, ← sub_smul,
         show (z - 1)⁻¹ * z - (z - 1)⁻¹ = (z - 1)⁻¹ * (z - 1) by ring,
         inv_mul_cancel₀ hne, one_smul]
-  have hres : {z : ℂ | (2 : ℝ) < z.re} ⊆ (idPMap X).resolventSet := fun z hz ↦
-    (hres_at z hz).mem_resolventSet
+  have hres : {z : ℂ | (2 : ℝ) < z.re} ⊆ (idPMap X).continuousResolventSet := fun z hz ↦
+    (hres_at z hz).mem_continuousResolventSet
   have hbound : ∀ z : ℂ, (2 : ℝ) < z.re → ‖z • (idPMap X).resolvent z‖ ≤ 2 := by
     intro z hz
     rw [LinearPMap.resolvent_eq_of_isResolventAt (hres_at z hz), smul_smul, norm_smul]
@@ -1164,33 +1168,33 @@ def phaseLadderSemigroup :
   map_zero' := by
     ext z n
     · rw [ContinuousLinearMap.coe_restrictScalars', NNReal.coe_zero, phaseLadderOp_apply_re,
-        ContinuousLinearMap.id_apply, lp.coeFn_sub, Pi.sub_apply, cosDiagOp, sinDiagOp,
+        ContinuousLinearMap.id_apply, FunLike.coe_sub, Pi.sub_apply, cosDiagOp, sinDiagOp,
         lpDiagOp_apply, lpDiagOp_apply]
       simp
     · rw [ContinuousLinearMap.coe_restrictScalars', NNReal.coe_zero, phaseLadderOp_apply_im,
-        ContinuousLinearMap.id_apply, lp.coeFn_add, Pi.add_apply, cosDiagOp, sinDiagOp,
+        ContinuousLinearMap.id_apply, FunLike.coe_add, Pi.add_apply, cosDiagOp, sinDiagOp,
         lpDiagOp_apply, lpDiagOp_apply]
       simp
   map_add' s t := by
     ext z n
     · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
         NNReal.coe_add, phaseLadderOp_apply_re, phaseLadderOp_apply_im,
-        lp.coeFn_sub, lp.coeFn_add, Pi.sub_apply, Pi.add_apply, cosDiagOp, sinDiagOp,
+        FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply, cosDiagOp, sinDiagOp,
         lpDiagOp_apply]
       rw [mul_add, Real.cos_add, Real.sin_add]; ring
     · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
         NNReal.coe_add, phaseLadderOp_apply_re, phaseLadderOp_apply_im,
-        lp.coeFn_sub, lp.coeFn_add, Pi.sub_apply, Pi.add_apply, cosDiagOp, sinDiagOp,
+        FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply, cosDiagOp, sinDiagOp,
         lpDiagOp_apply]
       rw [mul_add, Real.cos_add, Real.sin_add]; ring
   continuousAt_zero' z := by
     have h0 : (phaseLadderOp ((0 : ℝ≥0) : ℝ)).restrictScalars ℝ z = z := by
       ext n
       · rw [ContinuousLinearMap.coe_restrictScalars', NNReal.coe_zero, phaseLadderOp_apply_re,
-          lp.coeFn_sub, Pi.sub_apply, cosDiagOp, sinDiagOp, lpDiagOp_apply, lpDiagOp_apply]
+          FunLike.coe_sub, Pi.sub_apply, cosDiagOp, sinDiagOp, lpDiagOp_apply, lpDiagOp_apply]
         simp
       · rw [ContinuousLinearMap.coe_restrictScalars', NNReal.coe_zero, phaseLadderOp_apply_im,
-          lp.coeFn_add, Pi.add_apply, cosDiagOp, sinDiagOp, lpDiagOp_apply, lpDiagOp_apply]
+          FunLike.coe_add, Pi.add_apply, cosDiagOp, sinDiagOp, lpDiagOp_apply, lpDiagOp_apply]
         simp
     rw [ContinuousAt, h0, tendsto_iff_norm_sub_tendsto_zero]
     have hre_c := (tendsto_cosDiagOp_sub_self z.re).norm
@@ -1257,7 +1261,7 @@ theorem not_isAnalyticSemigroup_phaseLadderSemigroup :
         TauCeti.Complexification.ofReal_re, TauCeti.Complexification.ofReal_im,
         _root_.map_zero, sub_zero, smul_zero, sub_zero, Real.coe_toNNReal t ht, hexp_re]
       ext k
-      rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, cosDiagOp, lpDiagOp_apply]
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, cosDiagOp, lpDiagOp_apply]
       by_cases hkn : k = n
       · subst hkn; rfl
       · simp [e₀, lp.single_apply, hkn]
@@ -1267,7 +1271,7 @@ theorem not_isAnalyticSemigroup_phaseLadderSemigroup :
         TauCeti.Complexification.ofReal_re, TauCeti.Complexification.ofReal_im,
         _root_.map_zero, zero_add, smul_zero, add_zero, Real.coe_toNNReal t ht, hexp_im]
       ext k
-      rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, sinDiagOp, lpDiagOp_apply]
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, sinDiagOp, lpDiagOp_apply]
       by_cases hkn : k = n
       · subst hkn; rfl
       · simp [e₀, lp.single_apply, hkn]

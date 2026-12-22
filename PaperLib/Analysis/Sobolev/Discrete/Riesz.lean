@@ -31,6 +31,11 @@ Thm. 5.7'):
   `DiscreteSobolev.riesz_rearrangement_oneD`
 - `DiscreteSobolev.riesz_rearrangement_lattice`, `DiscreteSobolev.polya_szego_lattice_convex`
 - `DiscreteSobolev.polya_szego_lattice_convex_witness`
+
+## References
+
+* Chao Ji, Kai Sheng, *Sharp Born--Infeld Sobolev inequality and extremal functions on the
+  lattice graph $\mathbb Z^N$*, arXiv:2609.18142 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -640,7 +645,7 @@ section LatticeRiesz
 private def rieszFiberEquiv {N : ℕ} (i : Fin N) :
     (Fin N → ℤ) ≃ ({z : Fin N → ℤ // z i = 0} × ℤ) where
   toFun x := (⟨Function.update x i 0, Function.update_self i 0 x⟩, x i)
-  invFun p := Function.update p.1.1 i p.2
+  invFun p := Function.update p.1.val i p.2
   left_inv x := by ext j; by_cases hj : j = i <;> simp [hj]
   right_inv p := by
     rcases p with ⟨⟨y, hy⟩, k⟩; ext j
@@ -675,9 +680,9 @@ theorem riesz_rearrangement_lattice {N : ℕ} {G : ℝ → ℝ → ℝ} (hG_zero
   refine ⟨fun _ ↦ fiberRearr_nonneg _ _ _, fun _ ↦ fiberRearr_nonneg _ _ _,
     finite_support_fiberRearr i hus, finite_support_fiberRearr i hvs, hle.trans ?_⟩
   let dperp (x' y' : {z : Fin N → ℤ // z i = 0}) : ℕ :=
-    ∑ j ∈ Finset.univ.erase i, (x'.1 j - y'.1 j).natAbs
+    ∑ j ∈ Finset.univ.erase i, (x'.val j - y'.val j).natAbs
   have hdist_split (x' y' : {z : Fin N → ℤ // z i = 0}) (a b : ℤ) :
-      Combinatorics.Grid.intL1Dist (Function.update x'.1 i a) (Function.update y'.1 i b) =
+      Combinatorics.Grid.intL1Dist (Function.update x'.val i a) (Function.update y'.val i b) =
         dperp x' y' + (a - b).natAbs := by
     rw [Combinatorics.Grid.intL1Dist_def, Combinatorics.Grid.intL1Norm_def,
       ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
@@ -718,7 +723,7 @@ theorem riesz_rearrangement_lattice {N : ℕ} {G : ℝ → ℝ → ℝ} (hG_zero
       (∑' x : Fin N → ℤ, ∑' y : Fin N → ℤ, F_pair h k (x, y)) =
         ∑' p : {z : Fin N → ℤ // z i = 0} × {z : Fin N → ℤ // z i = 0}, ∑' a : ℤ, ∑' b : ℤ,
           if dperp p.1 p.2 + (a - b).natAbs ≤ 1 then
-            G (h (Function.update p.1.1 i a)) (k (Function.update p.2.1 i b)) else 0 := by
+            G (h (Function.update p.1.val i a)) (k (Function.update p.2.val i b)) else 0 := by
     have hsumm_E : Summable (fun q ↦ F_pair h k (E.symm q)) := E.symm.summable_iff.2 hs
     have hfib (p) : Summable (fun ab : ℤ × ℤ ↦ F_pair h k (E.symm (p, ab))) :=
       hsumm_E.comp_injective (Prod.mk_right_injective p)
@@ -730,7 +735,7 @@ theorem riesz_rearrangement_lattice {N : ℕ} {G : ℝ → ℝ → ℝ} (hG_zero
   have houter (h k : (Fin N → ℤ) → ℝ) (hs : Summable (F_pair h k)) :
       Summable (fun p : {z : Fin N → ℤ // z i = 0} × {z : Fin N → ℤ // z i = 0} ↦
         ∑' a : ℤ, ∑' b : ℤ, if dperp p.1 p.2 + (a - b).natAbs ≤ 1 then
-          G (h (Function.update p.1.1 i a)) (k (Function.update p.2.1 i b)) else 0) := by
+          G (h (Function.update p.1.val i a)) (k (Function.update p.2.val i b)) else 0) := by
     have hsumm_E : Summable (fun q ↦ F_pair h k (E.symm q)) := E.symm.summable_iff.2 hs
     have hfib (p) : Summable (fun ab : ℤ × ℤ ↦ F_pair h k (E.symm (p, ab))) :=
       hsumm_E.comp_injective (Prod.mk_right_injective p)
@@ -752,16 +757,17 @@ theorem riesz_rearrangement_lattice {N : ℕ} {G : ℝ → ℝ → ℝ} (hG_zero
     have hinj (x : Fin N → ℤ) : Set.InjOn (Function.update x i) (Set.univ : Set ℤ) :=
       fun _ _ _ _ hab ↦ by simpa using congr_fun hab i
     have h1d := riesz_rearrangement_oneD hG_zero hG_super
-      (f := fun a ↦ u₀ (Function.update p.1.1 i a)) (g := fun b ↦ v₀ (Function.update p.2.1 i b))
+      (f := fun a ↦ u₀ (Function.update p.1.val i a)) (g :=
+          fun b ↦ v₀ (Function.update p.2.val i b))
       (fun a ↦ hu0 _) (fun b ↦ hv0 _)
-      (hus.preimage ((hinj p.1.1).mono (Set.subset_univ _)))
-      (hvs.preimage ((hinj p.2.1).mono (Set.subset_univ _)))
+      (hus.preimage ((hinj p.1.val).mono (Set.subset_univ _)))
+      (hvs.preimage ((hinj p.2.val).mono (Set.subset_univ _)))
       (c := 1 - dperp p.1 p.2) (Nat.sub_le 1 (dperp p.1 p.2))
-    have hfib_u (a : ℤ) : fiberRearr i u₀ (Function.update p.1.1 i a) =
-        intSchwarzRearr (fun k ↦ u₀ (Function.update p.1.1 i k)) a := by
+    have hfib_u (a : ℤ) : fiberRearr i u₀ (Function.update p.1.val i a) =
+        intSchwarzRearr (fun k ↦ u₀ (Function.update p.1.val i k)) a := by
       rw [fiberRearr_def, Function.update_self]; congr 1; ext m; rw [Function.update_idem]
-    have hfib_v (b : ℤ) : fiberRearr i v₀ (Function.update p.2.1 i b) =
-        intSchwarzRearr (fun k ↦ v₀ (Function.update p.2.1 i k)) b := by
+    have hfib_v (b : ℤ) : fiberRearr i v₀ (Function.update p.2.val i b) =
+        intSchwarzRearr (fun k ↦ v₀ (Function.update p.2.val i k)) b := by
       rw [fiberRearr_def, Function.update_self]; congr 1; ext m; rw [Function.update_idem]
     simpa only [hfib_u, hfib_v] using h1d
   · have hfalse (a b : ℤ) : ¬ dperp p.1 p.2 + (a - b).natAbs ≤ 1 := by omega

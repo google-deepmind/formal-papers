@@ -15,9 +15,9 @@ the canonical isometric embedding of any real seminormed space into an `ℓ^∞`
 unit ball (`PaperLib.Analysis.Normed.L1Predual.evalLpInftyLi`).
 
 Using the coordinate supremum-of-left-endpoints formula `i ↦ sup_k (x_k i - r_k)`, we prove under
-standard Lean axioms that `ℝ`, finite supremum spaces `PiLp ∞ (fun _ : α ↦ ℝ)`, and arbitrary real
-sequence spaces `lp (fun _ : α ↦ ℝ) ⊤` satisfy the $n$-ball intersection property for every
-`n : ℕ` (and in particular `HasFourBallIntersectionProperty`). We also exhibit two `[Nontrivial]`
+standard Lean axioms that `ℝ`, finite supremum spaces `PiLp ∞ (fun _: α ↦ ℝ)`, and arbitrary real
+sequence spaces `lp (fun _: α ↦ ℝ) ⊤` satisfy the $n$-ball intersection property for every
+`n: ℕ` (and in particular `HasFourBallIntersectionProperty`). We also exhibit two `[Nontrivial]`
 counterexamples: the Euclidean plane `EuclideanSpace ℝ (Fin 2)` and the zero-sum hyperplane inside
 `PiLp ∞ (Fin 3)` (showing that closed subspaces of an $L_1$-predual need not inherit the 4-ball
 intersection property).
@@ -29,7 +29,7 @@ intersection property).
 * `PaperLib.Analysis.Normed.L1Predual.HasFourBallIntersectionProperty`: Lindenstrauss's 4-ball
   intersection property on pseudometric spaces.
 * `PaperLib.Analysis.Normed.L1Predual.evalLpInftyLi`: canonical linear isometry from any real
-  seminormed space `X` into `lp (fun _ : Metric.closedBall (0 : StrongDual ℝ X) 1 ↦ ℝ) ⊤`.
+  seminormed space `X` into `lp (fun _: Metric.closedBall (0: StrongDual ℝ X) 1 ↦ ℝ) ⊤`.
 
 ## Main results
 
@@ -58,20 +58,20 @@ intersection property).
 
 ## Source correspondence
 
-* `\label{sec:l1predual_four_ball}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.HasFourBallIntersectionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.lp_hasFourBallIntersectionProperty_top`,
   `PaperLib.Analysis.Normed.L1Predual.evalLpInftyLi`.
-* `\label{def:four_ball_ip}` — `PaperLib.Analysis.Normed.L1Predual.HasBallIntersectionProperty`,
+* — `PaperLib.Analysis.Normed.L1Predual.HasBallIntersectionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.HasFourBallIntersectionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.hasBallIntersectionProperty_four_iff`,
   `PaperLib.Analysis.Normed.L1Predual.hasFourBallIntersectionProperty_iff_forall_pos`.
-* `\label{prop:lp_infty_four_ball}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.real_hasFourBallIntersectionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.lp_hasFourBallIntersectionProperty_top`,
   `PaperLib.Analysis.Normed.L1Predual.piLp_hasFourBallIntersectionProperty_top`,
   `PaperLib.Analysis.Normed.L1Predual.evalLpInftyLi`.
-* `\label{prop:four_ball_witnesses}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.not_hasFourBallIntersectionProperty_euclidean_two`,
   `PaperLib.Analysis.Normed.L1Predual.not_hasFourBallIntersectionProperty_ker_sum_piLp_top`.
 
@@ -89,6 +89,8 @@ intersection property).
   Springer (1977), DOI: `10.1007/978-3-642-66557-8`.
 * P. Harmand, D. Werner, and W. Werner, *M-Ideals in Banach Spaces and Banach Algebras*,
   Lecture Notes in Math. **1547**, Springer (1993), DOI: `10.1007/bfb0084355`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,11 +297,11 @@ theorem lp_hasBallIntersectionProperty_top (α : Type*) (n : ℕ) :
       · obtain ⟨w, hwi, hwj⟩ := hpair i j hij
         have hwiγ : |w γ - x i γ| ≤ r i := by
           have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (w - x i) γ
-          rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at h
+          rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at h
           exact h.trans (mem_closedBall.mp hwi)
         have hwjγ : |w γ - x j γ| ≤ r j := by
           have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (w - x j) γ
-          rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at h
+          rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at h
           exact h.trans (mem_closedBall.mp hwj)
         rw [abs_sub_le_iff] at hwiγ hwjγ
         linarith
@@ -329,7 +331,8 @@ theorem lp_hasBallIntersectionProperty_top (α : Type*) (n : ℕ) :
     refine ⟨z, mem_iInter.mpr fun j ↦ ?_⟩
     rw [mem_closedBall, dist_eq_norm]
     refine lp.norm_le_of_forall_le (hr j) fun γ ↦ ?_
-    simpa only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, z] using hcoord_le j γ
+    simpa only [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, z, lp.coe_mk] using
+      hcoord_le j γ
 
 /-- Every real supremum sequence space `lp (fun _ : α ↦ ℝ) ⊤` satisfies the 4-ball intersection
 property. -/
@@ -365,35 +368,37 @@ section CanonicalEmbedding
 `ℓ^∞(B_{X*})`, sending `x : X` to evaluation `(f ↦ f x)` on the closed dual unit ball. -/
 noncomputable def evalLpInftyLi (X : Type*) [SeminormedAddCommGroup X] [NormedSpace ℝ X] :
     X →ₗᵢ[ℝ] lp (fun _ : closedBall (0 : StrongDual ℝ X) 1 ↦ ℝ) ⊤ where
-  toFun x := ⟨fun f ↦ f.1 x, memℓp_infty ⟨‖x‖, by
+  toFun x := ⟨fun f ↦ f.val x, memℓp_infty ⟨‖x‖, by
     rintro _ ⟨f, rfl⟩
-    calc ‖f.1 x‖
-      _ ≤ ‖f.1‖ * ‖x‖ := f.1.le_opNorm x
-      _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.2) (norm_nonneg x)
+    calc ‖f.val x‖
+      _ ≤ ‖f.val‖ * ‖x‖ := f.val.le_opNorm x
+      _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.property)
+        (norm_nonneg x)
       _ = ‖x‖ := one_mul _⟩⟩
   map_add' x y := by
     ext f
-    exact map_add f.1 x y
+    exact map_add f.val x y
   map_smul' c x := by
     ext f
-    exact map_smul f.1 c x
+    exact map_smul f.val c x
   norm_map' x := by
     refine le_antisymm ?_ ?_
     · refine lp.norm_le_of_forall_le (norm_nonneg x) fun f ↦ ?_
-      calc ‖f.1 x‖
-        _ ≤ ‖f.1‖ * ‖x‖ := f.1.le_opNorm x
-        _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.2) (norm_nonneg x)
+      calc ‖f.val x‖
+        _ ≤ ‖f.val‖ * ‖x‖ := f.val.le_opNorm x
+        _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.property)
+          (norm_nonneg x)
         _ = ‖x‖ := one_mul _
     · obtain ⟨g, hg_norm, hg_val⟩ := exists_dual_vector'' ℝ x
       have hg_mem : g ∈ closedBall (0 : StrongDual ℝ X) 1 := mem_closedBall_zero_iff.mpr hg_norm
       have hgx : g x = ‖x‖ := hg_val
       let F : lp (fun _ : closedBall (0 : StrongDual ℝ X) 1 ↦ ℝ) ⊤ :=
-        ⟨fun f ↦ f.1 x, memℓp_infty ⟨‖x‖, by
+        ⟨fun f ↦ f.val x, memℓp_infty ⟨‖x‖, by
           rintro _ ⟨f, rfl⟩
-          calc ‖f.1 x‖
-            _ ≤ ‖f.1‖ * ‖x‖ := f.1.le_opNorm x
+          calc ‖f.val x‖
+            _ ≤ ‖f.val‖ * ‖x‖ := f.val.le_opNorm x
             _ ≤ 1 * ‖x‖ :=
-              mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.2) (norm_nonneg x)
+              mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.property) (norm_nonneg x)
             _ = ‖x‖ := one_mul _⟩⟩
       calc ‖x‖
         _ = |‖x‖| := (abs_of_nonneg (norm_nonneg x)).symm
@@ -405,7 +410,7 @@ noncomputable def evalLpInftyLi (X : Type*) [SeminormedAddCommGroup X] [NormedSp
 @[simp]
 lemma evalLpInftyLi_apply {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X] (x : X)
     (f : closedBall (0 : StrongDual ℝ X) 1) :
-    evalLpInftyLi X x f = f.1 x := by
+    evalLpInftyLi X x f = f.val x := by
   unfold evalLpInftyLi
   rfl
 
@@ -519,7 +524,7 @@ theorem not_hasFourBallIntersectionProperty_ker_sum_piLp_top :
   let v₀ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := WithLp.toLp ∞ ![1, -1, 0]
   have hv₀ : v₀ ∈ H := by rw [hmem]; norm_num [v₀]
   have hnt : Nontrivial H := ⟨⟨0, ⟨v₀, hv₀⟩, fun h ↦ by
-    have := congrArg (fun z : H ↦ z.1.ofLp 0) h
+    have := congrArg (fun z : H ↦ z.val.ofLp 0) h
     norm_num [v₀] at this⟩⟩
   refine ⟨hnt, fun h4 ↦ ?_⟩
   let p₀ : H := ⟨WithLp.toLp ∞ ![2, -1, -1], by rw [hmem]; norm_num⟩
@@ -527,33 +532,33 @@ theorem not_hasFourBallIntersectionProperty_ker_sum_piLp_top :
   let p₂ : H := ⟨WithLp.toLp ∞ ![-1, -1, 2], by rw [hmem]; norm_num⟩
   let x : Fin 4 → H := ![p₀, p₁, p₂, p₀]
   let r : Fin 4 → ℝ := fun _ ↦ 3 / 2
-  have hdist_le : ∀ a b : H, ‖a.1 - b.1‖ ≤ 3 →
+  have hdist_le : ∀ a b : H, ‖a.val - b.val‖ ≤ 3 →
       (closedBall a (3 / 2) ∩ closedBall b (3 / 2)).Nonempty := by
     intro a b hab
     refine ⟨((1 / 2 : ℝ) • (a + b)), ?_, ?_⟩
     · rw [mem_closedBall, dist_eq_norm]
-      change ‖((1 / 2 : ℝ) • (a + b) : H).1 - a.1‖ ≤ 3 / 2
-      have heq : ((1 / 2 : ℝ) • (a + b) : H).1 - a.1 = (1 / 2 : ℝ) • (b.1 - a.1) := by
+      change ‖((1 / 2 : ℝ) • (a + b) : H).val - a.val‖ ≤ 3 / 2
+      have heq : ((1 / 2 : ℝ) • (a + b) : H).val - a.val = (1 / 2 : ℝ) • (b.val - a.val) := by
         simp only [Submodule.coe_smul, Submodule.coe_add]
         module
       rw [heq, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by norm_num), norm_sub_rev]
       linarith
     · rw [mem_closedBall, dist_eq_norm]
-      change ‖((1 / 2 : ℝ) • (a + b) : H).1 - b.1‖ ≤ 3 / 2
-      have heq : ((1 / 2 : ℝ) • (a + b) : H).1 - b.1 = (1 / 2 : ℝ) • (a.1 - b.1) := by
+      change ‖((1 / 2 : ℝ) • (a + b) : H).val - b.val‖ ≤ 3 / 2
+      have heq : ((1 / 2 : ℝ) • (a + b) : H).val - b.val = (1 / 2 : ℝ) • (a.val - b.val) := by
         simp only [Submodule.coe_smul, Submodule.coe_add]
         module
       rw [heq, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by norm_num)]
       linarith
-  have h01 : ‖p₀.1 - p₁.1‖ ≤ 3 := by
+  have h01 : ‖p₀.val - p₁.val‖ ≤ 3 := by
     rw [PiLp.norm_eq_ciSup]
     refine ciSup_le fun i ↦ ?_
     fin_cases i <;> norm_num [p₀, p₁]
-  have h02 : ‖p₀.1 - p₂.1‖ ≤ 3 := by
+  have h02 : ‖p₀.val - p₂.val‖ ≤ 3 := by
     rw [PiLp.norm_eq_ciSup]
     refine ciSup_le fun i ↦ ?_
     fin_cases i <;> norm_num [p₀, p₂]
-  have h12 : ‖p₁.1 - p₂.1‖ ≤ 3 := by
+  have h12 : ‖p₁.val - p₂.val‖ ≤ 3 := by
     rw [PiLp.norm_eq_ciSup]
     refine ciSup_le fun i ↦ ?_
     fin_cases i <;> norm_num [p₁, p₂]
@@ -575,20 +580,20 @@ theorem not_hasFourBallIntersectionProperty_ker_sum_piLp_top :
     · exact hdist_le p₂ p₁ (by rw [norm_sub_rev]; exact h12)
     · exact ⟨p₂, mem_closedBall_self (by norm_num), mem_closedBall_self (by norm_num)⟩
   obtain ⟨z, hz⟩ := h4 x r hpair
-  have hz0 : ‖z.1 - p₀.1‖ ≤ 3 / 2 := by
+  have hz0 : ‖z.val - p₀.val‖ ≤ 3 / 2 := by
     simpa [x, r, dist_eq_norm] using mem_closedBall.mp (mem_iInter.mp hz 0)
-  have hz1 : ‖z.1 - p₁.1‖ ≤ 3 / 2 := by
+  have hz1 : ‖z.val - p₁.val‖ ≤ 3 / 2 := by
     simpa [x, r, dist_eq_norm] using mem_closedBall.mp (mem_iInter.mp hz 1)
-  have hz2 : ‖z.1 - p₂.1‖ ≤ 3 / 2 := by
+  have hz2 : ‖z.val - p₂.val‖ ≤ 3 / 2 := by
     simpa [x, r, dist_eq_norm] using mem_closedBall.mp (mem_iInter.mp hz 2)
-  have hc0 : |z.1.ofLp 0 - 2| ≤ 3 / 2 := by
-    simpa [p₀, Real.norm_eq_abs] using (PiLp.norm_apply_le (z.1 - p₀.1) 0).trans hz0
-  have hc1 : |z.1.ofLp 1 - 2| ≤ 3 / 2 := by
-    simpa [p₁, Real.norm_eq_abs] using (PiLp.norm_apply_le (z.1 - p₁.1) 1).trans hz1
-  have hc2 : |z.1.ofLp 2 - 2| ≤ 3 / 2 := by
-    simpa [p₂, Real.norm_eq_abs] using (PiLp.norm_apply_le (z.1 - p₂.1) 2).trans hz2
+  have hc0 : |z.val.ofLp 0 - 2| ≤ 3 / 2 := by
+    simpa [p₀, Real.norm_eq_abs] using (PiLp.norm_apply_le (z.val - p₀.val) 0).trans hz0
+  have hc1 : |z.val.ofLp 1 - 2| ≤ 3 / 2 := by
+    simpa [p₁, Real.norm_eq_abs] using (PiLp.norm_apply_le (z.val - p₁.val) 1).trans hz1
+  have hc2 : |z.val.ofLp 2 - 2| ≤ 3 / 2 := by
+    simpa [p₂, Real.norm_eq_abs] using (PiLp.norm_apply_le (z.val - p₂.val) 2).trans hz2
   rw [abs_sub_le_iff] at hc0 hc1 hc2
-  have hsum := (hmem z.1).1 z.2
+  have hsum := (hmem z.val).1 z.property
   linarith
 
 end NegativeWitnesses

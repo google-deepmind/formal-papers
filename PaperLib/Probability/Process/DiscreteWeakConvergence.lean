@@ -39,6 +39,11 @@ Arbitrary-filter weak convergence (`MeasureTheory.ProbabilityMeasure` and
   `prod_pi_nat_pnat` weak-convergence and `TendstoInDistribution` equivalences
 - `MeasureTheory.tendsto_probabilityMeasure_dirac_truncZero`,
   `MeasureTheory.exists_forall_tendsto_eval_not_tendsto_probabilityMeasure_pi_nat`
+
+## References
+
+* Wlodzimierz Bryc, Yizao Wang, *Limit theorems for random Motzkin paths near boundary*,
+  arXiv:2304.00924 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,16 +264,16 @@ private lemma tendsto_pi_nat_of_prefix {ι α : Type*}
   let F : ℕ → Finset α := fun j ↦ (hF_ex j).choose
   let K : Set (ℕ → α) := Set.univ.pi fun j ↦ (F j : Set α)
   have hN_ex (x : K) : ∃ n : ℕ,
-      {y : ℕ → α | ∀ j < n, y j = x.1 j} ⊆ f ⁻¹' Metric.ball (f x.1) (ε / 8) := by
+      {y : ℕ → α | ∀ j < n, y j = x.val j} ⊆ f ⁻¹' Metric.ball (f x.val) (ε / 8) := by
     obtain ⟨I, u, hu, hIu⟩ := isOpen_pi_iff.mp
-      ((Metric.isOpen_ball (x := f x.1) (ε := ε / 8)).preimage f.continuous) x.1
+      ((Metric.isOpen_ball (x := f x.val) (ε := ε / 8)).preimage f.continuous) x.val
       (Metric.mem_ball_self (by positivity))
     refine ⟨I.sup Nat.succ, fun y hy ↦ hIu fun j hj ↦ ?_⟩
     rw [hy j (Nat.lt_of_lt_of_le (Nat.lt_succ_self j) (Finset.le_sup hj))]; exact (hu j hj).2
   let N_fn : K → ℕ := fun x ↦ (hN_ex x).choose
-  let U : K → Set (ℕ → α) := fun x ↦ {y : ℕ → α | ∀ j < N_fn x, y j = x.1 j}
+  let U : K → Set (ℕ → α) := fun x ↦ {y : ℕ → α | ∀ j < N_fn x, y j = x.val j}
   have hU_open (x : K) : IsOpen (U x) := by
-    have hset : U x = ⋂ j : Fin (N_fn x), (fun y : ℕ → α ↦ y j.val) ⁻¹' {x.1 j.val} := by
+    have hset : U x = ⋂ j : Fin (N_fn x), (fun y : ℕ → α ↦ y j.val) ⁻¹' {x.val j.val} := by
       ext y; simp only [U, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage,
         Set.mem_singleton_iff]
       exact ⟨fun h j ↦ h j.val j.isLt, fun h j hj ↦ h ⟨j, hj⟩⟩
@@ -303,10 +308,10 @@ private lemma tendsto_pi_nat_of_prefix {ι α : Type*}
         rw [dite_eq_left (lt_of_lt_of_le hj (Finset.le_sup hxr_mem)),
           TauCeti.Probability.prefixProj_apply]
       rw [← hxy_j]; exact hy_xr j hj
-    have hd1 : dist (f y) (f xr.1) < ε / 8 := (hN_ex xr).choose_spec hy_in_U
-    have hd2 : dist (f x_y) (f xr.1) < ε / 8 := (hN_ex xr).choose_spec hy_xr
+    have hd1 : dist (f y) (f xr.val) < ε / 8 := (hN_ex xr).choose_spec hy_in_U
+    have hd2 : dist (f x_y) (f xr.val) < ε / 8 := (hN_ex xr).choose_spec hy_xr
     change |f y - f x_y| ≤ ε / 4; rw [← Real.dist_eq]
-    linarith [dist_triangle_right (f y) (f x_y) (f xr.1)]
+    linarith [dist_triangle_right (f y) (f x_y) (f xr.val)]
   have hν_tail : (ν : Measure (ℕ → α)).real (TauCeti.Probability.prefixProj α N ⁻¹' S)ᶜ < η := by
     have hcompl : (TauCeti.Probability.prefixProj α N ⁻¹' S)ᶜ =
         ⋃ j ∈ (Finset.univ : Finset (Fin N)), {y : ℕ → α | y j.val ∉ F j.val} := by
@@ -618,12 +623,12 @@ private lemma tendsto_prodPrefix_forall_singleton_iff {ι X A B : Type*}
     fun h ⟨u, v⟩ ↦ by simpa only [hmap] using h u v⟩
 
 private lemma measurable_pnatPrefixProj {β : Type*} [MeasurableSpace β] (N : ℕ) :
-    Measurable (fun (y : ℕ+ → β) (j : Fin N) ↦ y (⟨j.1 + 1, Nat.succ_pos _⟩ : ℕ+)) :=
-  Measurable.of_eval fun j : Fin N ↦ measurable_pi_apply (⟨j.1 + 1, Nat.succ_pos _⟩ : ℕ+)
+    Measurable (fun (y : ℕ+ → β) (j : Fin N) ↦ y (⟨j.val + 1, Nat.succ_pos _⟩ : ℕ+)) :=
+  Measurable.of_eval fun j : Fin N ↦ measurable_pi_apply (⟨j.val + 1, Nat.succ_pos _⟩ : ℕ+)
 
 private lemma continuous_pnatPrefixProj {β : Type*} [TopologicalSpace β] (N : ℕ) :
-    Continuous (fun (y : ℕ+ → β) (j : Fin N) ↦ y (⟨j.1 + 1, Nat.succ_pos _⟩ : ℕ+)) :=
-  continuous_pi fun j : Fin N ↦ continuous_apply (⟨j.1 + 1, Nat.succ_pos _⟩ : ℕ+)
+    Continuous (fun (y : ℕ+ → β) (j : Fin N) ↦ y (⟨j.val + 1, Nat.succ_pos _⟩ : ℕ+)) :=
+  continuous_pi fun j : Fin N ↦ continuous_apply (⟨j.val + 1, Nat.succ_pos _⟩ : ℕ+)
 
 private lemma preimage_prodPrefixProj_singleton {α β : Type*} (N : ℕ)
     (u : Fin N → α) (v : Fin N → β) :
@@ -634,16 +639,16 @@ private lemma preimage_prodPrefixProj_singleton {α β : Type*} (N : ℕ)
     funext_iff, TauCeti.Probability.prefixProj_apply, Set.mem_ofPred_eq]
 
 private lemma preimage_pnatPrefixProj_singleton {β : Type*} (N : ℕ) (v : Fin N → β) :
-    (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩) ⁻¹' {v} =
-      {y : ℕ+ → β | ∀ j : Fin N, y ⟨j.1 + 1, Nat.succ_pos _⟩ = v j} := by
+    (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩) ⁻¹' {v} =
+      {y : ℕ+ → β | ∀ j : Fin N, y ⟨j.val + 1, Nat.succ_pos _⟩ = v j} := by
   ext y; simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Set.mem_ofPred_eq]
 
 private lemma preimage_prodNatPNatPrefixProj_singleton {α β : Type*} (N : ℕ)
     (u : Fin N → α) (v : Fin N → β) :
     Prod.map (TauCeti.Probability.prefixProj α N)
-        (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩) ⁻¹' {(u, v)} =
+        (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩) ⁻¹' {(u, v)} =
       {p : (ℕ → α) × (ℕ+ → β) | (∀ j : Fin N, p.1 j = u j) ∧
-        (∀ j : Fin N, p.2 ⟨j.1 + 1, Nat.succ_pos _⟩ = v j)} := by
+        (∀ j : Fin N, p.2 ⟨j.val + 1, Nat.succ_pos _⟩ = v j)} := by
   ext ⟨x, y⟩; simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.map_apply, Prod.mk.injEq,
     funext_iff, TauCeti.Probability.prefixProj_apply, Set.mem_ofPred_eq]
 
@@ -658,13 +663,13 @@ theorem tendsto_probabilityMeasure_pi_pnat_iff_prefix
     {μ : ι → ProbabilityMeasure (ℕ+ → β)} {ν : ProbabilityMeasure (ℕ+ → β)} {l : Filter ι} :
     Tendsto μ l (𝓝 ν) ↔
       ∀ N : ℕ,
-        Tendsto (fun i ↦ (μ i).map (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩))
-          l (𝓝 (ν.map (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩))) := by
+        Tendsto (fun i ↦ (μ i).map (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩))
+          l (𝓝 (ν.map (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩))) := by
   rw [tendsto_probabilityMeasure_map_homeomorph_iff (piPNatHomeomorph β),
     tendsto_probabilityMeasure_pi_nat_iff_prefix]
   refine forall_congr' fun N ↦ ?_
   have hcomp : TauCeti.Probability.prefixProj β N ∘ piPNatHomeomorph β =
-      fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩ := by
+      fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩ := by
     funext y j; simp only [Function.comp_apply, TauCeti.Probability.prefixProj_apply,
       piPNatHomeomorph_apply]
   simp only [probabilityMeasure_map_map _ (piPNatHomeomorph β).continuous.measurable
@@ -677,9 +682,9 @@ theorem tendsto_probabilityMeasure_pi_pnat_iff_forall_prefix_singleton
     Tendsto μ l (𝓝 ν) ↔
       ∀ (N : ℕ) (v : Fin N → β),
         Tendsto (fun i ↦ (μ i : Measure (ℕ+ → β)).real
-            {y | ∀ j : Fin N, y ⟨j.1 + 1, Nat.succ_pos _⟩ = v j}) l
+            {y | ∀ j : Fin N, y ⟨j.val + 1, Nat.succ_pos _⟩ = v j}) l
           (𝓝 ((ν : Measure (ℕ+ → β)).real
-            {y | ∀ j : Fin N, y ⟨j.1 + 1, Nat.succ_pos _⟩ = v j})) := by
+            {y | ∀ j : Fin N, y ⟨j.val + 1, Nat.succ_pos _⟩ = v j})) := by
   rw [tendsto_probabilityMeasure_pi_pnat_iff_prefix]
   refine forall_congr' fun N ↦ ?_
   rw [tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_countable]
@@ -698,8 +703,8 @@ theorem tendstoInDistribution_pi_pnat_iff_prefix
     (hX : ∀ i, AEMeasurable (X i) (μ i)) (hZ : AEMeasurable Z μ') :
     TendstoInDistribution X l Z μ μ' ↔
       ∀ N : ℕ, TendstoInDistribution
-        (fun i ω (j : Fin N) ↦ X i ω ⟨j.1 + 1, Nat.succ_pos _⟩) l
-        (fun ω (j : Fin N) ↦ Z ω ⟨j.1 + 1, Nat.succ_pos _⟩) μ μ' := by
+        (fun i ω (j : Fin N) ↦ X i ω ⟨j.val + 1, Nat.succ_pos _⟩) l
+        (fun ω (j : Fin N) ↦ Z ω ⟨j.val + 1, Nat.succ_pos _⟩) μ μ' := by
   rw [tendstoInDistribution_iff_toProbabilityMeasure hX hZ,
     tendsto_probabilityMeasure_pi_pnat_iff_prefix]
   exact forall_congr' fun N ↦ tendstoInDistribution_map_prefix hX hZ _ (measurable_pnatPrefixProj N)
@@ -710,8 +715,8 @@ theorem tendstoInDistribution_pi_pnat_iff_forall_prefix_singleton
     (hX : ∀ i, AEMeasurable (X i) (μ i)) (hZ : AEMeasurable Z μ') :
     TendstoInDistribution X l Z μ μ' ↔
       ∀ (N : ℕ) (v : Fin N → β),
-        Tendsto (fun i ↦ (μ i).real {ω | ∀ j : Fin N, X i ω ⟨j.1 + 1, Nat.succ_pos _⟩ = v j}) l
-          (𝓝 (μ'.real {ω | ∀ j : Fin N, Z ω ⟨j.1 + 1, Nat.succ_pos _⟩ = v j})) := by
+        Tendsto (fun i ↦ (μ i).real {ω | ∀ j : Fin N, X i ω ⟨j.val + 1, Nat.succ_pos _⟩ = v j}) l
+          (𝓝 (μ'.real {ω | ∀ j : Fin N, Z ω ⟨j.val + 1, Nat.succ_pos _⟩ = v j})) := by
   rw [tendstoInDistribution_iff_toProbabilityMeasure hX hZ,
     tendsto_probabilityMeasure_pi_pnat_iff_forall_prefix_singleton]
   refine forall₂_congr fun N v ↦ tendsto_map_cyl_congr hX hZ ?_
@@ -768,14 +773,14 @@ theorem tendsto_probabilityMeasure_prod_pi_nat_pnat_iff_prefix
     {ν : ProbabilityMeasure ((ℕ → α) × (ℕ+ → β))} {l : Filter ι} :
     Tendsto μ l (𝓝 ν) ↔
       ∀ N : ℕ, Tendsto (fun i ↦ (μ i).map (Prod.map (TauCeti.Probability.prefixProj α N)
-            (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩))) l
+            (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩))) l
           (𝓝 (ν.map (Prod.map (TauCeti.Probability.prefixProj α N)
-            (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩)))) :=
+            (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩)))) :=
   ⟨fun h N ↦ ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ h
       ((continuous_prefixProj α N).prodMap (continuous_pnatPrefixProj N)),
     tendsto_prod_pi_nat_of_prefix (piNatProdPiPNatHomeomorph α β)
       (fun N ↦ Prod.map (TauCeti.Probability.prefixProj α N)
-        (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩))
+        (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩))
       (fun N ↦ (TauCeti.Probability.measurable_prefixProj N).prodMap (measurable_pnatPrefixProj N))
       (fun _ ⟨_, _⟩ _ ↦ by simp only [TauCeti.Probability.prefixProj_apply,
         piNatProdPiPNatHomeomorph_apply, Prod.map_apply])⟩
@@ -789,10 +794,10 @@ theorem tendsto_probabilityMeasure_prod_pi_nat_pnat_iff_forall_prefix_singleton
       ∀ (N : ℕ) (u : Fin N → α) (v : Fin N → β),
         Tendsto (fun i ↦ (μ i : Measure ((ℕ → α) × (ℕ+ → β))).real
             {p | (∀ j : Fin N, p.1 j = u j) ∧
-              (∀ j : Fin N, p.2 ⟨j.1 + 1, Nat.succ_pos _⟩ = v j)}) l
+              (∀ j : Fin N, p.2 ⟨j.val + 1, Nat.succ_pos _⟩ = v j)}) l
           (𝓝 ((ν : Measure ((ℕ → α) × (ℕ+ → β))).real
             {p | (∀ j : Fin N, p.1 j = u j) ∧
-              (∀ j : Fin N, p.2 ⟨j.1 + 1, Nat.succ_pos _⟩ = v j)})) := by
+              (∀ j : Fin N, p.2 ⟨j.val + 1, Nat.succ_pos _⟩ = v j)})) := by
   rw [tendsto_probabilityMeasure_prod_pi_nat_pnat_iff_prefix]
   refine forall_congr' fun N ↦ ?_
   rw [tendsto_prodPrefix_forall_singleton_iff _
@@ -844,9 +849,9 @@ theorem tendstoInDistribution_prod_pi_nat_pnat_iff_prefix
     TendstoInDistribution X l Z μ μ' ↔
       ∀ N : ℕ, TendstoInDistribution
         (fun i ↦ Prod.map (TauCeti.Probability.prefixProj α N)
-          (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩) ∘ X i) l
+          (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩) ∘ X i) l
         (Prod.map (TauCeti.Probability.prefixProj α N)
-          (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.1 + 1, Nat.succ_pos _⟩) ∘ Z) μ μ' := by
+          (fun (y : ℕ+ → β) (j : Fin N) ↦ y ⟨j.val + 1, Nat.succ_pos _⟩) ∘ Z) μ μ' := by
   rw [tendstoInDistribution_iff_toProbabilityMeasure hX hZ,
     tendsto_probabilityMeasure_prod_pi_nat_pnat_iff_prefix]
   exact forall_congr' fun N ↦ tendstoInDistribution_map_prefix hX hZ _
@@ -860,9 +865,9 @@ theorem tendstoInDistribution_prod_pi_nat_pnat_iff_forall_prefix_singleton
     TendstoInDistribution X l Z μ μ' ↔
       ∀ (N : ℕ) (u : Fin N → α) (v : Fin N → β),
         Tendsto (fun i ↦ (μ i).real {ω | (∀ j : Fin N, (X i ω).1 j = u j) ∧
-            (∀ j : Fin N, (X i ω).2 ⟨j.1 + 1, Nat.succ_pos _⟩ = v j)}) l
+            (∀ j : Fin N, (X i ω).2 ⟨j.val + 1, Nat.succ_pos _⟩ = v j)}) l
           (𝓝 (μ'.real {ω | (∀ j : Fin N, (Z ω).1 j = u j) ∧
-            (∀ j : Fin N, (Z ω).2 ⟨j.1 + 1, Nat.succ_pos _⟩ = v j)})) := by
+            (∀ j : Fin N, (Z ω).2 ⟨j.val + 1, Nat.succ_pos _⟩ = v j)})) := by
   rw [tendstoInDistribution_iff_toProbabilityMeasure hX hZ,
     tendsto_probabilityMeasure_prod_pi_nat_pnat_iff_forall_prefix_singleton]
   refine forall₃_congr fun N u v ↦ tendsto_map_cyl_congr hX hZ ?_

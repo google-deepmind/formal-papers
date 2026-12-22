@@ -47,6 +47,8 @@ every pair admits a greatest lower bound `a ⊓ b` and a least upper bound `a �
   (1972), `doi:10.1090/memo/0121`.
 - E. Fried and G. Grätzer, "Some examples of weakly associative lattices",
   *Colloquium Mathematicum* **27** (1973), 215–221, `doi:10.4064/cm-27-2-215-221`.
+* Lemnaouar Zedam, Bernard De Baets, *Triangular norms on bounded trellises*, arXiv:2212.02655
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -691,39 +693,39 @@ theorem isSubLattice_iff {α : Type*} [LE α] [Min α] [Max α] (s : Set α) :
 /-- Induced `Psoset` structure on a subtype `Subtype p`. -/
 instance instPsosetSubtype {α : Type*} [LE α] [LT α] [Psoset α] (p : α → Prop) :
     Psoset (Subtype p) where
-  le_refl a := Psoset.le_refl a.1
+  le_refl a := Psoset.le_refl a.val
   le_antisymm _ _ hab hba := Subtype.ext (Psoset.le_antisymm _ _ hab hba)
   lt_iff_le_ne a b := by
-    change a.1 < b.1 ↔ a.1 ≤ b.1 ∧ a ≠ b
+    change a.val < b.val ↔ a.val ≤ b.val ∧ a ≠ b
     rw [Psoset.lt_iff_le_ne, Subtype.coe_ne_coe]
 
 /-- Induced `Min` operation on a meet-subtrellis `s`. -/
 @[expose, instance_reducible]
 def MeetSemiTrellis.subtypeMin {α : Type*} [Min α] {s : Set α} (hs : IsMeetSubTrellis s) :
     Min s :=
-  ⟨fun a b ↦ ⟨a.1 ⊓ b.1, hs a.2 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val ⊓ b.val, hs a.property b.property⟩⟩
 
 /-- Induced `MeetSemiTrellis` structure on a meet-subtrellis `s`. -/
 theorem MeetSemiTrellis.subtype {α : Type*} [LE α] [LT α] [Min α] [MeetSemiTrellis α] {s : Set α}
     (hs : IsMeetSubTrellis s) : @MeetSemiTrellis s _ _ (MeetSemiTrellis.subtypeMin hs) :=
   let _ : Min s := MeetSemiTrellis.subtypeMin hs
-  { inf_le_left := fun a b ↦ MeetSemiTrellis.inf_le_left a.1 b.1
-    inf_le_right := fun a b ↦ MeetSemiTrellis.inf_le_right a.1 b.1
-    le_inf := fun a b c hab hac ↦ MeetSemiTrellis.le_inf a.1 b.1 c.1 hab hac }
+  { inf_le_left := fun a b ↦ MeetSemiTrellis.inf_le_left a.val b.val
+    inf_le_right := fun a b ↦ MeetSemiTrellis.inf_le_right a.val b.val
+    le_inf := fun a b c hab hac ↦ MeetSemiTrellis.le_inf a.val b.val c.val hab hac }
 
 /-- Induced `Max` operation on a join-subtrellis `s`. -/
 @[expose, instance_reducible]
 def JoinSemiTrellis.subtypeMax {α : Type*} [Max α] {s : Set α} (hs : IsJoinSubTrellis s) :
     Max s :=
-  ⟨fun a b ↦ ⟨a.1 ⊔ b.1, hs a.2 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val ⊔ b.val, hs a.property b.property⟩⟩
 
 /-- Induced `JoinSemiTrellis` structure on a join-subtrellis `s`. -/
 theorem JoinSemiTrellis.subtype {α : Type*} [LE α] [LT α] [Max α] [JoinSemiTrellis α] {s : Set α}
     (hs : IsJoinSubTrellis s) : @JoinSemiTrellis s _ _ (JoinSemiTrellis.subtypeMax hs) :=
   let _ : Max s := JoinSemiTrellis.subtypeMax hs
-  { le_sup_left := fun a b ↦ JoinSemiTrellis.le_sup_left a.1 b.1
-    le_sup_right := fun a b ↦ JoinSemiTrellis.le_sup_right a.1 b.1
-    sup_le := fun a b c hac hbc ↦ JoinSemiTrellis.sup_le a.1 b.1 c.1 hac hbc }
+  { le_sup_left := fun a b ↦ JoinSemiTrellis.le_sup_left a.val b.val
+    le_sup_right := fun a b ↦ JoinSemiTrellis.le_sup_right a.val b.val
+    sup_le := fun a b c hac hbc ↦ JoinSemiTrellis.sup_le a.val b.val c.val hac hbc }
 
 /-- Induced `Trellis` structure on a subtrellis `s`. -/
 theorem Trellis.subtype {α : Type*} [LE α] [LT α] [Min α] [Max α] [Trellis α] {s : Set α}

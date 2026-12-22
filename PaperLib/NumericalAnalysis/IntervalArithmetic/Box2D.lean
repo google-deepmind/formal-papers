@@ -27,6 +27,11 @@ norm `NumericalAnalysis.supNormOn2D`, formalized under standard Lean axioms.
 - `NumericalAnalysis.exactRange1D_sq_unitInterval`,
   `NumericalAnalysis.exactRange2D_add_sq_unitBox`,
   `NumericalAnalysis.supNormOn2D_add_sq_unitBox`.
+
+## References
+
+* Bingwei Zhang, Thomas Chen, Kai Hormann, Chee Yap, *Bivariate range functions with superior
+  convergence order*, arXiv:2604.14400 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -24,6 +24,12 @@ all-pairs simple directed path routings with edge-congestion utilities on `A.sup
 * `Matrix.walkEdgePairs`, `Matrix.DirectedRouting`, `Matrix.edgeUtility`, `Matrix.maxEdgeUtility`,
   `Matrix.shortestRouting`:
   all-pairs simple directed path routing on `A.supportDigraph` and its edge-congestion load.
+
+## References
+
+* Shahryar Zehtabi, Dong-Jun Han, Seyyedali Hosseinalipour, Christopher Brinton, *Sporadic
+  Gradient Tracking over Directed Graphs: A Theoretical Perspective on Decentralized Federated
+  Learning*, arXiv:2602.00791 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

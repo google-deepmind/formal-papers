@@ -28,6 +28,12 @@ together with an explicit non-affine three-knot spline benchmark on $[0, 2]$.
   `DirichletCurvature.threeKnotSineInterp`,
   `DirichletCurvature.integral_deriv2_sq_threeKnotSineInterp`,
   `DirichletCurvature.integral_deriv2_sq_threeKnotSpline_lt_sineInterp`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

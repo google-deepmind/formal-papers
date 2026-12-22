@@ -81,6 +81,12 @@ built on `Optimization.IsBinary`, `Optimization.IsBinaryVec`, `Optimization.IsUn
   `Optimization.exists_rlt_strict_lp_gap_witness`,
   `Optimization.not_isRLTCoupled_ineq_choice_fin_one`,
   `Optimization.exists_binary_rlt_unique_fin_two`.
+
+## References
+
+* Laureano F. Escudero, M. Araceli Garín, Aitziber Unzueta, *A methodology for the cross-dock
+  door platforms design under uncertainty*, arXiv:2403.03686 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -279,18 +285,18 @@ noncomputable def equivIsBinaryMultipleChoiceVec :
     A ≃ {x : A → ℝ // IsBinaryMultipleChoiceVec x} where
   toFun a := ⟨fun a' ↦ @ite _ (a' = a) (Classical.propDecidable _) 1 0, by
     classical exact isBinaryMultipleChoiceVec_ite a⟩
-  invFun x := activeCoord x.2
+  invFun x := activeCoord x.property
   left_inv a := by
     classical
     exact (eq_activeCoord_of_eq_one (isBinaryMultipleChoiceVec_ite a) (by simp)).symm
   right_inv x := by
     classical
-    exact Subtype.ext (funext fun a ↦ (apply_eq_ite_activeCoord x.2 a).symm)
+    exact Subtype.ext (funext fun a ↦ (apply_eq_ite_activeCoord x.property a).symm)
 
 @[simp]
 lemma equivIsBinaryMultipleChoiceVec_symm_apply
     (x : {x : A → ℝ // IsBinaryMultipleChoiceVec x}) :
-    equivIsBinaryMultipleChoiceVec.symm x = activeCoord x.2 := rfl
+    equivIsBinaryMultipleChoiceVec.symm x = activeCoord x.property := rfl
 
 /-- The finite set of binary multiple-choice vectors over `A` has cardinality `Fintype.card A`. -/
 theorem card_isBinaryMultipleChoiceVec :
@@ -301,8 +307,8 @@ theorem card_isBinaryMultipleChoiceVec :
     ext a'
     rw [apply_eq_ite_activeCoord ((Set.Finite.mem_toFinset _).mp hx₁) a',
       apply_eq_ite_activeCoord ((Set.Finite.mem_toFinset _).mp hx₂) a', hEq]
-  · refine ⟨(equivIsBinaryMultipleChoiceVec a).1,
-      (Set.Finite.mem_toFinset _).mpr (equivIsBinaryMultipleChoiceVec a).2, ?_⟩
+  · refine ⟨(equivIsBinaryMultipleChoiceVec a).val,
+      (Set.Finite.mem_toFinset _).mpr (equivIsBinaryMultipleChoiceVec a).property, ?_⟩
     exact equivIsBinaryMultipleChoiceVec.left_inv a
 
 end MultipleChoiceVec
@@ -799,37 +805,39 @@ def rltMultipleChoiceEquiv (P : (A → ℝ) → (B → ℝ) → Prop) :
       IsBinaryMultipleChoiceVec q.1 ∧ IsBinaryMultipleChoiceVec q.2.1 ∧
         P q.1 q.2.1 ∧ IsRLTCoupled q.1 q.2.1 q.2.2} where
   toFun p :=
-    ⟨(p.1.1, p.1.2, outerProdMatrix p.1.1 p.1.2), p.2.1, p.2.2.1, p.2.2.2,
-      isRLTCoupled_outerProdMatrix p.2.1.isMultipleChoiceVec p.2.2.1.isMultipleChoiceVec⟩
-  invFun q := ⟨(q.1.1, q.1.2.1), q.2.1, q.2.2.1, q.2.2.2.1⟩
+    ⟨(p.val.1, p.val.2, outerProdMatrix p.val.1 p.val.2), p.property.1, p.property.2.1,
+      p.property.2.2,
+      isRLTCoupled_outerProdMatrix p.property.1.isMultipleChoiceVec
+        p.property.2.1.isMultipleChoiceVec⟩
+  invFun q := ⟨(q.val.1, q.val.2.1), q.property.1, q.property.2.1, q.property.2.2.1⟩
   left_inv p := Subtype.ext rfl
   right_inv q := by
     apply Subtype.ext
-    have hV : q.1.2.2 = outerProdMatrix q.1.1 q.1.2.1 :=
-      q.2.2.2.2.eq_outerProdMatrix_of_left q.2.1
+    have hV : q.val.2.2 = outerProdMatrix q.val.1 q.val.2.1 :=
+      q.property.2.2.2.eq_outerProdMatrix_of_left q.property.1
     exact Prod.ext rfl (Prod.ext rfl hV.symm)
 
 @[simp]
 lemma rltMultipleChoiceEquiv_apply (P : (A → ℝ) → (B → ℝ) → Prop)
     (p : {p : (A → ℝ) × (B → ℝ) //
       IsBinaryMultipleChoiceVec p.1 ∧ IsBinaryMultipleChoiceVec p.2 ∧ P p.1 p.2}) :
-    (rltMultipleChoiceEquiv P p).1 = (p.1.1, p.1.2, outerProdMatrix p.1.1 p.1.2) := rfl
+    (rltMultipleChoiceEquiv P p).val = (p.val.1, p.val.2, outerProdMatrix p.val.1 p.val.2) := rfl
 
 @[simp]
 lemma rltMultipleChoiceEquiv_symm_apply (P : (A → ℝ) → (B → ℝ) → Prop)
     (q : {q : (A → ℝ) × (B → ℝ) × Matrix A B ℝ //
       IsBinaryMultipleChoiceVec q.1 ∧ IsBinaryMultipleChoiceVec q.2.1 ∧
         P q.1 q.2.1 ∧ IsRLTCoupled q.1 q.2.1 q.2.2}) :
-    ((rltMultipleChoiceEquiv P).symm q).1 = (q.1.1, q.1.2.1) := rfl
+    ((rltMultipleChoiceEquiv P).symm q).val = (q.val.1, q.val.2.1) := rfl
 
 /-- The RLT1 linearization equivalence `rltMultipleChoiceEquiv` preserves objective values. -/
 theorem rltMultipleChoiceEquiv_obj (P : (A → ℝ) → (B → ℝ) → Prop)
     (c₀ : (A → ℝ) → (B → ℝ) → ℝ) (G : Matrix A B ℝ)
     (p : {p : (A → ℝ) × (B → ℝ) //
       IsBinaryMultipleChoiceVec p.1 ∧ IsBinaryMultipleChoiceVec p.2 ∧ P p.1 p.2}) :
-    c₀ (rltMultipleChoiceEquiv P p).1.1 (rltMultipleChoiceEquiv P p).1.2.1 +
-        bilinearSum G (rltMultipleChoiceEquiv P p).1.2.2 =
-      c₀ p.1.1 p.1.2 + ∑ a : A, ∑ b : B, G a b * p.1.1 a * p.1.2 b := by
+    c₀ (rltMultipleChoiceEquiv P p).val.1 (rltMultipleChoiceEquiv P p).val.2.1 +
+        bilinearSum G (rltMultipleChoiceEquiv P p).val.2.2 =
+      c₀ p.val.1 p.val.2 + ∑ a : A, ∑ b : B, G a b * p.val.1 a * p.val.2 b := by
   simp only [rltMultipleChoiceEquiv_apply, bilinearSum_outerProdMatrix]
 
 /-- Exact equality of objective value images between the binary bilinear multiple-choice program
@@ -845,7 +853,7 @@ theorem rltMultipleChoice_image_eq (P : (A → ℝ) → (B → ℝ) → Prop)
   ext z
   constructor
   · rintro ⟨p, hp, rfl⟩
-    refine ⟨(rltMultipleChoiceEquiv P ⟨p, hp⟩).1, (rltMultipleChoiceEquiv P ⟨p, hp⟩).2, ?_⟩
+    refine ⟨(rltMultipleChoiceEquiv P ⟨p, hp⟩).val, (rltMultipleChoiceEquiv P ⟨p, hp⟩).property, ?_⟩
     exact rltMultipleChoiceEquiv_obj P c₀ G ⟨p, hp⟩
   · rintro ⟨q, hq, rfl⟩
     refine ⟨(q.1, q.2.1), ⟨hq.1, hq.2.1, hq.2.2.1⟩, ?_⟩

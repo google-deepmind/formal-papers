@@ -66,6 +66,12 @@ via strict alternating-sign positivity `0 < (-1)^k * Δ_{2k}` (`1 ≤ k ≤ n`):
 * Witnesses: `Polynomial.exists_complexRouthHurwitz_deg_one_witnesses`,
   `Polynomial.exists_complexRouthHurwitz_deg_two_witnesses`,
   `Polynomial.exists_complexRouthHurwitz_deg_three_witnesses`.
+
+## References
+
+* A. Chertock, P. Degond, G. Dimarco, M. Lukáčová-Medviďová, A. Ruhi, *On a hybrid
+  continuum-kinetic model for complex fluids*, arXiv:2202.00327 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -755,7 +761,8 @@ private lemma complexPolyRealPart_frank_eq (n : ℕ) {a b : ℕ → ℝ}
     | succ k =>
       rw [coeff_X_mul, coeff_complexPolyImagPart, ite_eq_left (by omega : k ≤ n + 1),
         ite_eq_left (by omega : n - (k + 1) + 2 ≤ n + 1)]
-      congr 1 <;> congr 1 <;> [congr 1; congr 2] <;> omega
+      rw [show n - (k + 1) + 1 = n + 1 - (k + 1) by omega,
+        show n - (k + 1) + 2 = n + 1 - k by omega]
   · by_cases hkn1 : k = n + 1
     · subst hkn1; rw [ite_eq_right hkn, ite_eq_left le_rfl, Nat.sub_self, ha0, coeff_X_mul,
         coeff_complexPolyImagPart, ite_eq_left (by omega : n ≤ n + 1),
@@ -839,7 +846,7 @@ private lemma rootMultiplicity_eq_one_and_residue_pos {A R₀ : Polynomial ℝ}
       (by rw [div_lt_iff₀ (by positivity)]; nlinarith [Real.pi_pos, hp1])
     have hpow1 : (Complex.exp (((Real.pi / (2 * (p : ℝ)) : ℝ) : ℂ) * Complex.I)) ^ p =
         Complex.I := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (p : ℂ) * (((Real.pi / (2 * (p : ℝ)) : ℝ) : ℂ) * Complex.I) =
           (Real.pi : ℂ) / 2 * Complex.I := by push_cast; field_simp [hpC]
       rw [harg, Complex.exp_pi_div_two_mul_I]
@@ -853,7 +860,7 @@ private lemma rootMultiplicity_eq_one_and_residue_pos {A R₀ : Polynomial ℝ}
       (by rw [div_lt_iff₀ (by positivity)]; nlinarith [Real.pi_pos, hp2])
     have hpow2 : (Complex.exp (((3 * Real.pi / (2 * (p : ℝ)) : ℝ) : ℂ) * Complex.I)) ^ p =
         -Complex.I := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (p : ℂ) * (((3 * Real.pi / (2 * (p : ℝ)) : ℝ) : ℂ) * Complex.I) =
           (Real.pi : ℂ) / 2 * Complex.I + (Real.pi : ℂ) * Complex.I := by
         push_cast; field_simp [hpC]; ring
@@ -1338,7 +1345,7 @@ theorem isBilharzStable_iff_comp_neg_isHalfPlaneStable_and_real_ne_zero {n : ℕ
 
 end SpecializationsAndBridges
 
-/-! ### 5. Non-Vacuity and Sharpness Witnesses (under standard Lean axioms)-/
+/-! ### 5. Non-Vacuity and Sharpness Witnesses (under standard Lean axioms) -/
 
 section Witnesses
 

@@ -5,9 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.MeasureTheory.Function.GrandLebesgueSpace
+public import PaperLib.MeasureTheory.Function.Equimeasurable
 public import PaperLib.MeasureTheory.Function.OrliczSpace
 
+import Mathlib.MeasureTheory.Integral.Layercake
+import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.MeasureTheory.Measure.Stieltjes
 
 /-!
@@ -49,6 +51,9 @@ and the bridge to canonical Orlicz space membership `MemOrlicz`.
 * O. Kallenberg, *Foundations of Modern Probability* (2021), 3rd edition, Springer Nature
   Switzerland, DOI: `10.1007/978-3-030-61871-1`, ISBN: `978-3-030-61871-1`.
 * M. M. Rao and Z. D. Ren, *Theory of Orlicz Spaces* (1991), Marcel Dekker, New York.
+* M. R. Formica, E. Ostrovsky, L. Sirota, *Tail estimations for functions belonging to Grand
+  Lebesgue Spaces builded on the set with infinite measure*, arXiv:2110.02761 (2021) (source
+  licensed under CC0 1.0).
 
 ## Tags
 

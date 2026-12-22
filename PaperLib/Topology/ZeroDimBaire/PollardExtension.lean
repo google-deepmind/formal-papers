@@ -52,6 +52,11 @@ extension theorem (1970) under standard Lean axioms:
   `PiNat.exists_homeomorph_extending_isCompact`,
   `TopologicalSpace.not_exists_homeomorph_extension_empty_baire`,
   `TopologicalSpace.not_exists_homeomorph_extension_univ_baire`.
+
+## References
+
+* A. Karassev, E. Shchepin, V. Valov, *On homogeneity of $\mathbb N^\tau$*, arXiv:2205.07105
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,9 +138,9 @@ theorem IsOpen.nowhereLocallyCompactSpace {X : Type*} [TopologicalSpace X]
     [NowhereLocallyCompactSpace X] {U : Set X} (hU : IsOpen U) :
     NowhereLocallyCompactSpace U where
   not_isCompact_mem_nhds x {K} hK hxK := by
-    have hK' : IsCompact ((Subtype.val : U → X) '' K) := hK.image continuous_subtype_val
+    have hK' : IsCompact ((Subtype.val : U → X) '' K) := hK.image continuous_subtypeVal
     obtain ⟨W, hWK, hWo, hxW⟩ := mem_nhds_iff.mp hxK
-    have hWo' : IsOpen ((Subtype.val : U → X) '' W) := hU.isOpenMap_subtype_val W hWo
+    have hWo' : IsOpen ((Subtype.val : U → X) '' W) := hU.isOpenMap_subtypeVal W hWo
     have hnhds : (Subtype.val : U → X) '' K ∈ 𝓝 (x : X) :=
       Filter.mem_of_superset (hWo'.mem_nhds ⟨x, hxW, rfl⟩) (image_mono hWK)
     exact NowhereLocallyCompactSpace.not_isCompact_mem_nhds (x : X) hK' hnhds
@@ -253,8 +258,8 @@ theorem exists_nat_isClopen_partition_dist_lt {X : Type u} [MetricSpace X] [Comp
   obtain ⟨e⟩ : Nonempty (ℕ ≃ J) := @nonempty_equiv_of_countable ℕ J _ _ hJ_cnt hJ_inf
   let V : ℕ → Set X := fun n ↦ (Subtype.val : U → X) '' O (e n)
   have hVc : ∀ n, IsClopen (V n) := fun n ↦
-    ⟨hU.isClosed.isClosedMap_subtype_val _ (hOc (e n)).isClosed,
-      hU.isOpen.isOpenMap_subtype_val _ (hOc (e n)).isOpen⟩
+    ⟨hU.isClosed.isClosedMap_subtypeVal _ (hOc (e n)).isClosed,
+      hU.isOpen.isOpenMap_subtypeVal _ (hOc (e n)).isOpen⟩
   refine ⟨V, hVc, fun n ↦ (hOne (e n)).image _, ?_, ?_, ?_⟩
   · intro m n hmn
     refine Set.disjoint_left.mpr ?_
@@ -263,7 +268,7 @@ theorem exists_nat_isClopen_partition_dist_lt {X : Type u} [MetricSpace X] [Comp
     exact Set.disjoint_left.mp (hOdisj (e.injective.ne hmn)) ha hb
   · refine Subset.antisymm (iUnion_subset fun n ↦ ?_) fun x hxU ↦ ?_
     · rintro _ ⟨a, _, rfl⟩
-      exact a.2
+      exact a.property
     · obtain ⟨j, hxj⟩ := mem_iUnion.mp (hOcov ▸ mem_univ (⟨x, hxU⟩ : U))
       refine mem_iUnion.mpr ⟨e.symm j, ⟨x, hxU⟩, ?_, rfl⟩
       simpa using hxj
@@ -334,22 +339,23 @@ private noncomputable def homeomorphOfClopenLusinScheme {X : Type u} [MetricSpac
     intro l x hx
     rw [← hpart l] at hx
     exact mem_iUnion.mp hx
-  let nextIdx (l : List ℕ) (x : A l) : ℕ := (hstep_ex l x.1 x.2).choose
-  have hnextIdx_mem (l : List ℕ) (x : A l) : x.1 ∈ A (nextIdx l x :: l) :=
-    (hstep_ex l x.1 x.2).choose_spec
+  let nextIdx (l : List ℕ) (x : A l) : ℕ := (hstep_ex l x.val x.property).choose
+  have hnextIdx_mem (l : List ℕ) (x : A l) : x.val ∈ A (nextIdx l x :: l) :=
+    (hstep_ex l x.val x.property).choose_spec
   let stepWord (x : X) : ∀ k : ℕ, { l : List ℕ // l.length = k ∧ x ∈ A l } := fun k ↦
     Nat.rec ⟨[], rfl, hroot ▸ mem_univ x⟩
       (fun _ prev ↦
-        ⟨nextIdx prev.1 ⟨x, prev.2.2⟩ :: prev.1,
-          by simp [prev.2.1], hnextIdx_mem prev.1 ⟨x, prev.2.2⟩⟩) k
-  let ψ : X → (ℕ → ℕ) := fun x k ↦ nextIdx (stepWord x k).1 ⟨x, (stepWord x k).2.2⟩
-  have hres_ψ (x : X) (k : ℕ) : PiNat.res (ψ x) k = (stepWord x k).1 := by
+        ⟨nextIdx prev.val ⟨x, prev.property.2⟩ :: prev.val,
+          by simp [prev.property.1], hnextIdx_mem prev.val ⟨x, prev.property.2⟩⟩) k
+  let ψ : X → (ℕ → ℕ) :=
+    fun x k ↦ nextIdx (stepWord x k).val ⟨x, (stepWord x k).property.2⟩
+  have hres_ψ (x : X) (k : ℕ) : PiNat.res (ψ x) k = (stepWord x k).val := by
     induction k with
     | zero => rfl
     | succ k ih => rw [PiNat.res_succ, ih]
   have hx_mem_ψ (x : X) (k : ℕ) : x ∈ A (PiNat.res (ψ x) k) := by
     rw [hres_ψ]
-    exact (stepWord x k).2.2
+    exact (stepWord x k).property.2
   have hφψ (x : X) : φ (ψ x) = x := by
     refine eq_of_dist_eq_zero (le_antisymm ?_ dist_nonneg)
     by_contra hpos
@@ -429,17 +435,21 @@ theorem nonempty_homeomorph_baire_of_nowhereLocallyCompactSpace
   let schemeAux : List ℕ → { U : Set X // IsClopen U ∧ U.Nonempty } := fun l ↦
     List.rec ⟨Set.univ, isClopen_univ, Set.univ_nonempty⟩
       (fun n tail prev ↦
-        ⟨split prev.1 prev.2.1 prev.2.2 tail.length n,
-          hsplit_clopen prev.1 prev.2.1 prev.2.2 tail.length n,
-          hsplit_ne prev.1 prev.2.1 prev.2.2 tail.length n⟩) l
-  let A : List ℕ → Set X := fun l ↦ (schemeAux l).1
+        ⟨split prev.val prev.property.1 prev.property.2 tail.length n,
+          hsplit_clopen prev.val prev.property.1 prev.property.2 tail.length n,
+          hsplit_ne prev.val prev.property.1 prev.property.2 tail.length n⟩) l
+  let A : List ℕ → Set X := fun l ↦ (schemeAux l).val
   obtain ⟨e, _⟩ := homeomorphOfClopenLusinScheme A
     rfl
-    (fun l ↦ (schemeAux l).2.1)
-    (fun l ↦ (schemeAux l).2.2)
-    (fun l ↦ hsplit_cov (schemeAux l).1 (schemeAux l).2.1 (schemeAux l).2.2 l.length)
-    (fun l m n hmn ↦ hsplit_disj (schemeAux l).1 (schemeAux l).2.1 (schemeAux l).2.2 l.length hmn)
-    (fun l n ↦ hsplit_diam (schemeAux l).1 (schemeAux l).2.1 (schemeAux l).2.2 l.length n)
+    (fun l ↦ (schemeAux l).property.1)
+    (fun l ↦ (schemeAux l).property.2)
+    (fun l ↦
+      hsplit_cov (schemeAux l).val (schemeAux l).property.1 (schemeAux l).property.2 l.length)
+    (fun l m n hmn ↦
+      hsplit_disj (schemeAux l).val (schemeAux l).property.1 (schemeAux l).property.2
+        l.length hmn)
+    (fun l n ↦
+      hsplit_diam (schemeAux l).val (schemeAux l).property.1 (schemeAux l).property.2 l.length n)
   exact ⟨e.symm⟩
 
 /-- **Alexandrov--Urysohn characterization of Baire space**: a topological space `X` is
@@ -674,7 +684,7 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
     refine ⟨U_seq, V_seq, hUc, hUne', hUdisj, hUcov, hUdiam, hVc, hVne', hVdisj, hVcov, hVdiam,
       fun n p ↦ ?_⟩
     have hpU : (p : X) ∉ U := fun hpU ↦ by
-      have : (p : X) ∈ U ∩ P := ⟨hpU, p.2⟩
+      have : (p : X) ∈ U ∩ P := ⟨hpU, p.property⟩
       rw [hUP_em] at this
       exact this
     have hfpV : (f p : Y) ∉ V := fun hfpV ↦ hpU ((hsync p).mpr hfpV)
@@ -685,7 +695,7 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
     let _ : SecondCountableTopology Y := UniformSpace.secondCountable_of_separable Y
     let UP_sub : Set P := (Subtype.val : P → X) ⁻¹' U
     let VK_sub : Set K := (Subtype.val : K → Y) ⁻¹' V
-    have hUP_sub_c : IsClopen UP_sub := hU.preimage continuous_subtype_val
+    have hUP_sub_c : IsClopen UP_sub := hU.preimage continuous_subtypeVal
     let _ : UltranormalSpace UP_sub := ultranormalSpace_of_lindelofSpace_zeroDimensionalSpace
     let _ : UltranormalSpace VK_sub := ultranormalSpace_of_lindelofSpace_zeroDimensionalSpace
     obtain ⟨J₁, O₁, _, hO₁c, _, hO₁disj, hO₁cov, hO₁bdd⟩ :=
@@ -694,9 +704,9 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
     obtain ⟨J₂, O₂, _, hO₂c, _, hO₂disj, hO₂cov, hO₂bdd⟩ :=
       UltranormalSpace.exists_pairwiseDisjoint_isClopen_cover_of_metricSpace (X := VK_sub)
         (by positivity : (0 : ℝ) < ε / 4)
-    let f_UP_VK : UP_sub → VK_sub := fun q ↦ ⟨f q.1, (hsync q.1).mp q.2⟩
+    let f_UP_VK : UP_sub → VK_sub := fun q ↦ ⟨f q.val, (hsync q.val).mp q.property⟩
     have hf_UP_VK_cont : Continuous f_UP_VK :=
-      (f.continuous.comp continuous_subtype_val).subtype_mk _
+      (f.continuous.comp continuous_subtypeVal).subtype_mk _
     let B : J₁ × J₂ → Set UP_sub := fun p ↦ O₁ p.1 ∩ f_UP_VK ⁻¹' O₂ p.2
     have hB_c (p : J₁ × J₂) : IsClopen (B p) :=
       (hO₁c p.1).inter ((hO₂c p.2).preimage hf_UP_VK_cont)
@@ -710,11 +720,11 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
       obtain ⟨j₂, hj₂⟩ := mem_iUnion.mp (hO₂cov ▸ mem_univ (f_UP_VK q))
       exact mem_iUnion.mpr ⟨(j₁, j₂), hj₁, hj₂⟩
     let I := { p : J₁ × J₂ // (B p).Nonempty }
-    let B' : I → Set UP_sub := fun i ↦ B i.1
+    let B' : I → Set UP_sub := fun i ↦ B i.val
     have hB'_disj : Pairwise (Disjoint on B') := fun i j hij ↦
       hB_disj (Subtype.coe_ne_coe.mpr hij)
     have hI_cnt : Countable I :=
-      hB'_disj.countable_of_isOpen_disjoint (fun i ↦ (hB_c i.1).isOpen) (fun i ↦ i.2)
+      hB'_disj.countable_of_isOpen_disjoint (fun i ↦ (hB_c i.val).isOpen) (fun i ↦ i.property)
     obtain ⟨ν, hν⟩ := exists_injective_nat I
     let P_part : I → Set X := fun i ↦ (Subtype.val : P → X) '' ((Subtype.val : UP_sub → P) '' B' i)
     let K_part : I → Set Y :=
@@ -722,11 +732,11 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
     have hUP_closed_in_P : IsClosed UP_sub := hUP_sub_c.isClosed
     have hP_sub (i : I) : P_part i ⊆ U ∩ P := by
       rintro _ ⟨_, ⟨q, _, rfl⟩, rfl⟩
-      exact ⟨q.2, q.1.2⟩
-    have hP_ne (i : I) : (P_part i).Nonempty := (i.2.image _).image _
+      exact ⟨q.property, q.val.property⟩
+    have hP_ne (i : I) : (P_part i).Nonempty := (i.property.image _).image _
     have hP_closed (i : I) : IsClosed (P_part i) :=
-      hPc.isClosedMap_subtype_val _
-        (hUP_closed_in_P.isClosedMap_subtype_val _ (hB_c i.1).isClosed)
+      hPc.isClosedMap_subtypeVal _
+        (hUP_closed_in_P.isClosedMap_subtypeVal _ (hB_c i.val).isClosed)
     have hP_compl_eq (i : I) : (U ∩ P) \ P_part i =
         (Subtype.val : P → X) '' ((Subtype.val : UP_sub → P) '' (B' i)ᶜ) := by
       ext x
@@ -736,21 +746,21 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
         let q : UP_sub := ⟨p, hxU⟩
         refine ⟨p, ⟨q, fun hqB ↦ hnot ⟨p, ⟨q, hqB, rfl⟩, rfl⟩, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨q, hnotB, rfl⟩, rfl⟩
-        refine ⟨⟨q.2, q.1.2⟩, ?_⟩
+        refine ⟨⟨q.property, q.val.property⟩, ?_⟩
         rintro ⟨p', ⟨q', hq'B, hq'p'⟩, hp'x⟩
-        have hpeq : q'.1 = q.1 := by
+        have hpeq : q'.val = q.val := by
           rw [hq'p']
           exact Subtype.ext hp'x
         have hqeq : q' = q := Subtype.ext hpeq
         exact hnotB (hqeq ▸ hq'B)
     have hP_compl_closed (i : I) : IsClosed ((U ∩ P) \ P_part i) := by
       rw [hP_compl_eq i]
-      exact hPc.isClosedMap_subtype_val _
-        (hUP_closed_in_P.isClosedMap_subtype_val _ (hB_c i.1).compl.isClosed)
+      exact hPc.isClosedMap_subtypeVal _
+        (hUP_closed_in_P.isClosedMap_subtypeVal _ (hB_c i.val).compl.isClosed)
     have hP_disj : Pairwise (Disjoint on P_part) := fun i j hij ↦ by
       refine Set.disjoint_left.mpr ?_
       rintro _ ⟨_, ⟨q₁, hq₁, rfl⟩, rfl⟩ ⟨p₂, ⟨q₂, hq₂, hq₂p₂⟩, hp₂x⟩
-      have hpeq : q₁.1 = q₂.1 := by
+      have hpeq : q₁.val = q₂.val := by
         rw [hq₂p₂]
         exact Subtype.ext hp₂x.symm
       have hq : q₁ = q₂ := Subtype.ext hpeq
@@ -763,14 +773,14 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
       exact mem_iUnion.mpr ⟨⟨p, ⟨q, hqp⟩⟩, ⟨x, hxP⟩, ⟨q, hqp, rfl⟩, rfl⟩
     have hP_diam (i : I) : ∀ x ∈ P_part i, ∀ x' ∈ P_part i, dist x x' ≤ ε / 4 := by
       rintro _ ⟨_, ⟨q₁, hq₁, rfl⟩, rfl⟩ _ ⟨_, ⟨q₂, hq₂, rfl⟩, rfl⟩
-      exact (Metric.dist_le_diam_of_mem (hO₁bdd i.1.1).1 hq₁.1 hq₂.1).trans (hO₁bdd i.1.1).2
+      exact (Metric.dist_le_diam_of_mem (hO₁bdd i.val.1).1 hq₁.1 hq₂.1).trans (hO₁bdd i.val.1).2
     have hK_sub (i : I) : K_part i ⊆ V ∩ K := by
       rintro _ ⟨_, ⟨_, ⟨q, _, rfl⟩, rfl⟩, rfl⟩
-      exact ⟨(hsync q.1).mp q.2, (f q.1).2⟩
-    have hK_ne (i : I) : (K_part i).Nonempty := ((i.2.image _).image _).image _
+      exact ⟨(hsync q.val).mp q.property, (f q.val).property⟩
+    have hK_ne (i : I) : (K_part i).Nonempty := ((i.property.image _).image _).image _
     have hK_closed (i : I) : IsClosed (K_part i) :=
-      hKc.isClosedMap_subtype_val _ (f.isClosedMap _
-        (hUP_closed_in_P.isClosedMap_subtype_val _ (hB_c i.1).isClosed))
+      hKc.isClosedMap_subtypeVal _ (f.isClosedMap _
+        (hUP_closed_in_P.isClosedMap_subtypeVal _ (hB_c i.val).isClosed))
     have hK_compl_eq (i : I) : (V ∩ K) \ K_part i =
         (Subtype.val : K → Y) '' (f '' ((Subtype.val : UP_sub → P) '' (B' i)ᶜ)) := by
       ext y
@@ -783,21 +793,21 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
         refine ⟨k, ⟨p, ⟨q, fun hqB ↦ hnot ?_, rfl⟩, f.apply_symm_apply k⟩, rfl⟩
         exact ⟨k, ⟨p, ⟨q, hqB, rfl⟩, f.apply_symm_apply k⟩, rfl⟩
       · rintro ⟨_, ⟨p, ⟨q, hnotB, rfl⟩, rfl⟩, rfl⟩
-        refine ⟨⟨(hsync q.1).mp q.2, (f q.1).2⟩, ?_⟩
+        refine ⟨⟨(hsync q.val).mp q.property, (f q.val).property⟩, ?_⟩
         rintro ⟨k', ⟨p', ⟨q', hq'B, hq'p'⟩, hp'k'⟩, hk'y⟩
-        have hfk : f q'.1 = f q.1 := by
+        have hfk : f q'.val = f q.val := by
           rw [hq'p', hp'k']
           exact Subtype.ext hk'y
         have hqeq : q' = q := Subtype.ext (f.injective hfk)
         exact hnotB (hqeq ▸ hq'B)
     have hK_compl_closed (i : I) : IsClosed ((V ∩ K) \ K_part i) := by
       rw [hK_compl_eq i]
-      exact hKc.isClosedMap_subtype_val _ (f.isClosedMap _
-        (hUP_closed_in_P.isClosedMap_subtype_val _ (hB_c i.1).compl.isClosed))
+      exact hKc.isClosedMap_subtypeVal _ (f.isClosedMap _
+        (hUP_closed_in_P.isClosedMap_subtypeVal _ (hB_c i.val).compl.isClosed))
     have hK_disj : Pairwise (Disjoint on K_part) := fun i j hij ↦ by
       refine Set.disjoint_left.mpr ?_
       rintro _ ⟨_, ⟨_, ⟨q₁, hq₁, rfl⟩, rfl⟩, rfl⟩ ⟨k₂, ⟨p₂, ⟨q₂, hq₂, hq₂p₂⟩, hp₂k₂⟩, hk₂y⟩
-      have hfk : f q₁.1 = f q₂.1 := by
+      have hfk : f q₁.val = f q₂.val := by
         rw [hq₂p₂, hp₂k₂]
         exact Subtype.ext hk₂y.symm
       have hq : q₁ = q₂ := Subtype.ext (f.injective hfk)
@@ -813,20 +823,20 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
       exact mem_iUnion.mpr ⟨⟨idx, ⟨q, hqidx⟩⟩, k, ⟨p, ⟨q, hqidx, rfl⟩, f.apply_symm_apply k⟩, rfl⟩
     have hK_diam (i : I) : ∀ y ∈ K_part i, ∀ y' ∈ K_part i, dist y y' ≤ ε / 4 := by
       rintro _ ⟨_, ⟨_, ⟨q₁, hq₁, rfl⟩, rfl⟩, rfl⟩ _ ⟨_, ⟨_, ⟨q₂, hq₂, rfl⟩, rfl⟩, rfl⟩
-      have h₁ : f_UP_VK q₁ ∈ O₂ i.1.2 := hq₁.2
-      have h₂ : f_UP_VK q₂ ∈ O₂ i.1.2 := hq₂.2
-      exact (Metric.dist_le_diam_of_mem (hO₂bdd i.1.2).1 h₁ h₂).trans (hO₂bdd i.1.2).2
+      have h₁ : f_UP_VK q₁ ∈ O₂ i.val.2 := hq₁.2
+      have h₂ : f_UP_VK q₂ ∈ O₂ i.val.2 := hq₂.2
+      exact (Metric.dist_le_diam_of_mem (hO₂bdd i.val.2).1 h₁ h₂).trans (hO₂bdd i.val.2).2
     have hPK_sync (i : I) (p : P) : (p : X) ∈ P_part i ↔ (f p : Y) ∈ K_part i := by
       constructor
       · rintro ⟨p', ⟨q, hq, hqp'⟩, hp'p⟩
-        have hpq : q.1 = p := by rw [hqp']; exact Subtype.ext hp'p
+        have hpq : q.val = p := by rw [hqp']; exact Subtype.ext hp'p
         subst hpq
-        exact ⟨f q.1, ⟨q.1, ⟨q, hq, rfl⟩, rfl⟩, rfl⟩
+        exact ⟨f q.val, ⟨q.val, ⟨q, hq, rfl⟩, rfl⟩, rfl⟩
       · rintro ⟨k', ⟨p', ⟨q, hq, hqp'⟩, hp'k'⟩, hk'fp⟩
-        have hfk : f q.1 = f p := by rw [hqp', hp'k']; exact Subtype.ext hk'fp
-        have hpq : q.1 = p := f.injective hfk
+        have hfk : f q.val = f p := by rw [hqp', hp'k']; exact Subtype.ext hk'fp
+        have hpq : q.val = p := f.injective hfk
         subst hpq
-        exact ⟨q.1, ⟨q, hq, rfl⟩, rfl⟩
+        exact ⟨q.val, ⟨q, hq, rfl⟩, rfl⟩
     obtain ⟨U_hat, R_U, hUh_c, hUh_ne, _, hUh_inter, hUh_disj, hUh_diam,
       hRU_c, hRU_ne, hRU_sub, hU_sum_disj, hU_sum_cov⟩ :=
       exists_clopen_swelling_with_remainder hPc hPn hU hUne hν hε P_part hP_sub hP_ne hP_closed
@@ -902,19 +912,19 @@ private theorem exists_synchronous_nat_isClopen_partition_dist_lt
         dsimp [U_comb, V_comb]
         have hp₁ : (p : X) ∈ U_hat i ↔ (p : X) ∈ P_part i := by
           rw [← hUh_inter i]
-          exact ⟨fun h ↦ ⟨h, p.2⟩, fun h ↦ h.1⟩
+          exact ⟨fun h ↦ ⟨h, p.property⟩, fun h ↦ h.1⟩
         have hp₂ : (f p : Y) ∈ V_hat i ↔ (f p : Y) ∈ K_part i := by
           rw [← hVh_inter i]
-          exact ⟨fun h ↦ ⟨h, (f p).2⟩, fun h ↦ h.1⟩
+          exact ⟨fun h ↦ ⟨h, (f p).property⟩, fun h ↦ h.1⟩
         exact hp₁.trans ((hPK_sync i p).trans hp₂.symm)
       | inr m =>
         dsimp [U_comb, V_comb]
         have hpnot : (p : X) ∉ RU_seq m := fun h ↦ by
           have hR : (p : X) ∈ R_U := hRU_scov ▸ mem_iUnion.mpr ⟨m, h⟩
-          exact (hRU_sub hR).2 p.2
+          exact (hRU_sub hR).2 p.property
         have hfpnot : (f p : Y) ∉ RV_seq m := fun h ↦ by
           have hR : (f p : Y) ∈ R_V := hRV_scov ▸ mem_iUnion.mpr ⟨m, h⟩
-          exact (hRV_sub hR).2 (f p).2
+          exact (hRV_sub hR).2 (f p).property
         exact iff_of_false hpnot hfpnot
 
 /-- **Pollard's homeomorphism extension theorem** (1970): let `X` and `Y` be nonempty, Polish,
@@ -939,8 +949,8 @@ theorem pollard_homeomorph_extension
       hVc_sp hVne_sp hVdisj_sp hVcov_sp hVdiam_sp hsync_sp using
     fun (q : PairState) (k : ℕ) ↦
       exists_synchronous_nat_isClopen_partition_dist_lt hPc hPn hKc hKn f
-        q.2.1 q.2.2.1 q.2.2.2.1 q.2.2.2.2.1 q.2.2.2.2.2
-        (by positivity : (0 : ℝ) < 1 / (k + 1 : ℝ))
+        q.property.1 q.property.2.1 q.property.2.2.1 q.property.2.2.2.1
+        q.property.2.2.2.2 (by positivity : (0 : ℝ) < 1 / (k + 1 : ℝ))
   let rootState : PairState :=
     ⟨(Set.univ, Set.univ), isClopen_univ, Set.univ_nonempty, isClopen_univ, Set.univ_nonempty,
       fun _ ↦ by simp⟩
@@ -953,19 +963,19 @@ theorem pollard_homeomorph_extension
           hVc_sp prev tail.length n,
           hVne_sp prev tail.length n,
           hsync_sp prev tail.length n⟩) l
-  let A_X : List ℕ → Set X := fun l ↦ (schemePair l).1.1
-  let A_Y : List ℕ → Set Y := fun l ↦ (schemePair l).1.2
+  let A_X : List ℕ → Set X := fun l ↦ (schemePair l).val.1
+  let A_Y : List ℕ → Set Y := fun l ↦ (schemePair l).val.2
   obtain ⟨φ_X, hφX_mem⟩ := homeomorphOfClopenLusinScheme A_X
     rfl
-    (fun l ↦ (schemePair l).2.1)
-    (fun l ↦ (schemePair l).2.2.1)
+    (fun l ↦ (schemePair l).property.1)
+    (fun l ↦ (schemePair l).property.2.1)
     (fun l ↦ hUcov_sp (schemePair l) l.length)
     (fun l m n hmn ↦ hUdisj_sp (schemePair l) l.length hmn)
     (fun l n ↦ hUdiam_sp (schemePair l) l.length n)
   obtain ⟨φ_Y, hφY_mem⟩ := homeomorphOfClopenLusinScheme A_Y
     rfl
-    (fun l ↦ (schemePair l).2.2.2.1)
-    (fun l ↦ (schemePair l).2.2.2.2.1)
+    (fun l ↦ (schemePair l).property.2.2.1)
+    (fun l ↦ (schemePair l).property.2.2.2.1)
     (fun l ↦ hVcov_sp (schemePair l) l.length)
     (fun l m n hmn ↦ hVdisj_sp (schemePair l) l.length hmn)
     (fun l n ↦ hVdiam_sp (schemePair l) l.length n)
@@ -981,7 +991,7 @@ theorem pollard_homeomorph_extension
     rw [← hp_eq]
     exact hφX_mem α (k + 1)
   have hfp_mem : (f p : Y) ∈ A_Y (PiNat.res α (k + 1)) :=
-    ((schemePair (PiNat.res α (k + 1))).2.2.2.2.2 p).mp hp_mem
+    ((schemePair (PiNat.res α (k + 1))).property.2.2.2.2 p).mp hp_mem
   have hφY_mem' : φ_Y α ∈ A_Y (PiNat.res α (k + 1)) := hφY_mem α (k + 1)
   rw [PiNat.res_succ] at hfp_mem hφY_mem'
   have hd := hVdiam_sp (schemePair (PiNat.res α k)) (PiNat.res α k).length (α k)
@@ -1016,7 +1026,7 @@ theorem exists_homeomorph_clopen_extending_isCompact
     {U V : Set (ℕ → ℕ)} (hU : IsClopen U) (hUne : U.Nonempty) (hV : IsClopen V)
     (hVne : V.Nonempty) {P K : Set (ℕ → ℕ)} (hPU : P ⊆ U) (hKV : K ⊆ V)
     (hP : IsCompact P) (hK : IsCompact K) (f : P ≃ₜ K) :
-    ∃ F : U ≃ₜ V, ∀ p : P, (F ⟨p.1, hPU p.2⟩ : ℕ → ℕ) = f p := by
+    ∃ F : U ≃ₜ V, ∀ p : P, (F ⟨p.val, hPU p.property⟩ : ℕ → ℕ) = f p := by
   let _ : PolishSpace U := hU.isClosed.polishSpace
   let _ : PolishSpace V := hV.isClosed.polishSpace
   let _ : NowhereLocallyCompactSpace U := hU.nowhereLocallyCompactSpace
@@ -1036,7 +1046,7 @@ theorem exists_homeomorph_clopen_extending_isCompact
   let f' : P_U ≃ₜ K_V := (eP.trans f).trans eK.symm
   obtain ⟨F, hF⟩ := TopologicalSpace.pollard_homeomorph_extension_isCompact hPU_comp hKV_comp f'
   refine ⟨F, fun p ↦ ?_⟩
-  let p_U : P_U := ⟨⟨p.1, hPU p.2⟩, p.2⟩
+  let p_U : P_U := ⟨⟨p.val, hPU p.property⟩, p.property⟩
   exact congrArg (Subtype.val : V → (ℕ → ℕ)) (hF p_U)
 
 /-- Global compact-subset homeomorphism extension on Baire space `ℕ → ℕ`: for any compact subsets
@@ -1062,10 +1072,10 @@ theorem not_exists_homeomorph_extension_empty_baire :
     ¬ Nonempty (Empty ≃ₜ (ℕ → ℕ)) := by
   refine ⟨isClosed_empty, isNowhereDense_empty, isClosed_empty, isNowhereDense_empty, ?_, ?_⟩
   · exact ⟨{
-      toFun := fun x ↦ x.2.elim
-      invFun := fun y ↦ y.2.elim
-      left_inv := fun x ↦ x.2.elim
-      right_inv := fun y ↦ y.2.elim
+      toFun := fun x ↦ x.property.elim
+      invFun := fun y ↦ y.property.elim
+      left_inv := fun x ↦ x.property.elim
+      right_inv := fun y ↦ y.property.elim
       continuous_toFun := continuous_of_discreteTopology
       continuous_invFun := continuous_of_discreteTopology }⟩
   · rintro ⟨e⟩
@@ -1152,7 +1162,7 @@ theorem not_exists_homeomorph_extension_univ_baire :
     have heq := hF ⟨F.symm y₀, mem_univ _⟩
     rw [F.apply_symm_apply] at heq
     rw [heq]
-    exact (f ⟨F.symm y₀, mem_univ _⟩).2
+    exact (f ⟨F.symm y₀, mem_univ _⟩).property
   exact hy₀_notK hmem
 
 end SharpnessWitnesses

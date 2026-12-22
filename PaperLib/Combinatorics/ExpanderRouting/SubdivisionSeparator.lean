@@ -61,6 +61,11 @@ edge-expanders under standard Lean axioms:
   `SimpleGraph.IsEdgeExpander.balancedSeparation_uniformSubdivision_le`,
   `SimpleGraph.uniformSubdivision_top_fin_four_witness`,
   `SimpleGraph.not_isBalancedSeparation_uniformSubdivision_top_fin_two_empty`.
+
+## References
+
+* Andrea Munaro, *Subdivided expanders and counterexamples to the Tree Product Conjecture*,
+  arXiv:2608.04659 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,22 +83,22 @@ variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- Canonical chosen source endpoint of an edge `e : G.edgeFinset`. -/
 @[expose] noncomputable def subdivideSrc (e : G.edgeFinset) : V :=
-  (Quot.out e.1).1
+  (Quot.out e.val).1
 
 /-- Canonical chosen target endpoint of an edge `e : G.edgeFinset`. -/
 @[expose] noncomputable def subdivideDst (e : G.edgeFinset) : V :=
-  (Quot.out e.1).2
+  (Quot.out e.val).2
 
 /-- The unordered pair of `subdivideSrc G e` and `subdivideDst G e` recovers `e.1`. -/
 @[simp]
 theorem s_subdivideSrc_subdivideDst (e : G.edgeFinset) :
-    s(subdivideSrc G e, subdivideDst G e) = e.1 :=
-  Quot.out_eq e.1
+    s(subdivideSrc G e, subdivideDst G e) = e.val :=
+  Quot.out_eq e.val
 
 /-- The endpoints `subdivideSrc G e` and `subdivideDst G e` are adjacent in `G`. -/
 theorem subdivideSrc_adj_subdivideDst (e : G.edgeFinset) :
     G.Adj (subdivideSrc G e) (subdivideDst G e) := by
-  have he : e.1 ∈ G.edgeSet := (G.mem_edgeFinset).mp e.2
+  have he : e.val ∈ G.edgeSet := (G.mem_edgeFinset).mp e.property
   rw [← s_subdivideSrc_subdivideDst G e, mem_edgeSet] at he
   exact he
 
@@ -227,7 +232,7 @@ theorem degree_subdivideEdgeFinsetGraph_inl [DecidableEq V] {len : G.edgeFinset 
       exact (subdivideSrc_adj_subdivideDst G e).symm
   · intro e₁ he₁ e₂ he₂ heq
     have hmk : ∀ e ∈ fs ∪ fd, s(v, if subdivideSrc G e = v then subdivideDst G e else
-        subdivideSrc G e) = e.1 := fun e he ↦ by
+        subdivideSrc G e) = e.val := fun e he ↦ by
       rcases Finset.mem_union.mp he with hs | hd
       · have hsv : subdivideSrc G e = v := (Finset.mem_filter.mp hs).2
         rw [ite_eq_left_iff.mpr fun h ↦ absurd hsv h, ← hsv, s_subdivideSrc_subdivideDst]
@@ -253,7 +258,7 @@ theorem degree_subdivideEdgeFinsetGraph_inl [DecidableEq V] {len : G.edgeFinset 
         · rw [ite_eq_left_iff.mpr fun h ↦ absurd hsv.symm h]
           calc
             s(v, subdivideDst G e) = s(subdivideSrc G e, subdivideDst G e) := by rw [hsv]
-            _ = e.1 := s_subdivideSrc_subdivideDst G e
+            _ = e.val := s_subdivideSrc_subdivideDst G e
             _ = s(v, w) := rfl
         · have hne : subdivideSrc G e ≠ v := fun h ↦
             subdivideSrc_ne_subdivideDst G e (h.trans hdv)
@@ -261,7 +266,7 @@ theorem degree_subdivideEdgeFinsetGraph_inl [DecidableEq V] {len : G.edgeFinset 
           calc
             s(v, subdivideSrc G e) = s(subdivideSrc G e, v) := Sym2.eq_swap
             _ = s(subdivideSrc G e, subdivideDst G e) := by rw [hdv]
-            _ = e.1 := s_subdivideSrc_subdivideDst G e
+            _ = e.val := s_subdivideSrc_subdivideDst G e
             _ = s(v, w) := rfl
       rcases Sym2.eq_iff.mp hmk with ⟨_, hright⟩ | ⟨hleft, _⟩
       · exact hright
@@ -301,7 +306,7 @@ private lemma walk_inr_eq_of_mem_support_aux {len : G.edgeFinset → ℕ}
     (hno : ∀ v : V, Sum.inl v ∉ p.support) :
     ∀ {e₁ e₂ : G.edgeFinset} {i₁ : Fin (len e₁ - 1)} {i₂ : Fin (len e₂ - 1)},
       x₁ = Sum.inr ⟨e₁, i₁⟩ → x₂ = Sum.inr ⟨e₂, i₂⟩ →
-      e₁ = e₂ ∧ Int.natAbs ((i₁.1 : ℤ) - (i₂.1 : ℤ)) ≤ p.length := by
+      e₁ = e₂ ∧ Int.natAbs ((i₁.val : ℤ) - (i₂.val : ℤ)) ≤ p.length := by
   induction p with
   | nil =>
     rintro e₁ e₂ i₁ i₂ h1 h2
@@ -330,7 +335,7 @@ theorem walk_inr_eq_of_mem_support {len : G.edgeFinset → ℕ}
     {e₁ e₂ : G.edgeFinset} {i₁ : Fin (len e₁ - 1)} {i₂ : Fin (len e₂ - 1)}
     (p : (G.subdivideEdgeFinsetGraph len).Walk (Sum.inr ⟨e₁, i₁⟩) (Sum.inr ⟨e₂, i₂⟩))
     (hno : ∀ v : V, Sum.inl v ∉ p.support) :
-    e₁ = e₂ ∧ Int.natAbs ((i₁.1 : ℤ) - (i₂.1 : ℤ)) ≤ p.length :=
+    e₁ = e₂ ∧ Int.natAbs ((i₁.val : ℤ) - (i₂.val : ℤ)) ≤ p.length :=
   walk_inr_eq_of_mem_support_aux G p hno rfl rfl
 
 private lemma walk_eq_cons_of_pos {α : Type*} {K : SimpleGraph α} {a b : α} (p : K.Walk a b)
@@ -393,7 +398,7 @@ private lemma edist_uniformSubdivision_inl_inl_le {k : ℕ} (hk : 1 ≤ k) {u v 
       · have hsb : subdivideDst G e = b := by
           have hmk : s(a, subdivideDst G e) = s(a, b) := calc
             s(a, subdivideDst G e) = s(subdivideSrc G e, subdivideDst G e) := by rw [hsa]
-            _ = e.1 := s_subdivideSrc_subdivideDst G e
+            _ = e.val := s_subdivideSrc_subdivideDst G e
             _ = s(a, b) := rfl
           rcases Sym2.eq_iff.mp hmk with ⟨_, hright⟩ | ⟨hab', _⟩
           · exact hright
@@ -406,7 +411,7 @@ private lemma edist_uniformSubdivision_inl_inl_le {k : ℕ} (hk : 1 ≤ k) {u v 
       · have hsb : subdivideSrc G e = b := by
           have hmk : s(subdivideSrc G e, a) = s(a, b) := calc
             s(subdivideSrc G e, a) = s(subdivideSrc G e, subdivideDst G e) := by rw [hda]
-            _ = e.1 := s_subdivideSrc_subdivideDst G e
+            _ = e.val := s_subdivideSrc_subdivideDst G e
             _ = s(a, b) := rfl
           rcases Sym2.eq_iff.mp hmk with ⟨_, hab'⟩ | ⟨hleft, _⟩
           · exact absurd hab' hab.ne
@@ -471,7 +476,7 @@ private lemma k_mul_edist_le_walk_length_uniformSubdivision {k : ℕ} (hk : 1 �
             chainGraph_adj_inl_inl] at hadj1
           obtain ⟨_, e, hk1, hsym⟩ := hadj1
           have hadjG : G.Adj u w := by
-            have he := G.mem_edgeFinset.mp e.2
+            have he := G.mem_edgeFinset.mp e.property
             rw [← s_subdivideSrc_subdivideDst G e, hsym, mem_edgeSet] at he
             exact he
           have hed : G.edist u w ≤ 1 := (edist_eq_one_iff_adj.mpr hadjG).le
@@ -542,10 +547,10 @@ private lemma k_mul_edist_le_walk_length_uniformSubdivision {k : ℕ} (hk : 1 �
                   chainGraph_adj_inl_inr] at hFirst'
                 rw [uniformSubdivision_def, subdivideEdgeFinsetGraph_def,
                   chainGraph_adj_inr_inl] at hLast'
-                have hk2 : 2 ≤ k := by have := j₁.2; omega
+                have hk2 : 2 ≤ k := by have := j₁.isLt; omega
                 have hqMid_len' : (qMid.copy hz₁_cases hz₂_cases).length = i₀ - 2 := by
                   simpa using hqMid_len
-                have hdist_j' : Int.natAbs ((j₁.1 : ℤ) - (j₂.1 : ℤ)) ≤ i₀ - 2 :=
+                have hdist_j' : Int.natAbs ((j₁.val : ℤ) - (j₂.val : ℤ)) ≤ i₀ - 2 :=
                   hdist_j.trans_eq hqMid_len'
                 have hadjG_and_ki : G.Adj u w ∧ k ≤ i₀ := by
                   rcases hFirst' with ⟨rfl, hj1⟩ | ⟨rfl, hj1⟩ <;>
@@ -610,19 +615,19 @@ theorem exists_endpoint_edist_le_half_inr {k : ℕ} (hk : 1 ≤ k) (e : G.edgeFi
     (i : Fin (k - 1)) :
     ∃ z : V, (z = subdivideSrc G e ∨ z = subdivideDst G e) ∧
       ∃ w : (G.uniformSubdivision k).Walk (Sum.inr ⟨e, i⟩) (Sum.inl z), 2 * w.length ≤ k := by
-  have hk2 : 2 ≤ k := by have := i.2; omega
+  have hk2 : 2 ≤ k := by have := i.isLt; omega
   have hValid := isSimpleSubdivision_subdivideEdgeFinset G (fun _ ↦ hk)
   let cw := chainWalkUniform G hValid e
   have hcw_len : cw.length = k := chainWalkUniform_length G hValid e
-  have hcw_vert : cw.getVert (i.1 + 1) = Sum.inr ⟨e, i⟩ :=
-    chainWalkUniform_getVert G hValid e (by omega : 0 < i.1 + 1)
-      (by have := i.2; omega : i.1 + 1 < k)
-  let sw := splitWalkAt cw (i.1 + 1) (by rw [hcw_len]; omega)
+  have hcw_vert : cw.getVert (i.val + 1) = Sum.inr ⟨e, i⟩ :=
+    chainWalkUniform_getVert G hValid e (by omega : 0 < i.val + 1)
+      (by have := i.isLt; omega : i.val + 1 < k)
+  let sw := splitWalkAt cw (i.val + 1) (by rw [hcw_len]; omega)
   let w₁ := sw.1
   let w₂ := sw.2.1
-  have hw₁_len : w₁.length = i.1 + 1 := sw.2.2.1
-  have hw₂_len : w₂.length + (i.1 + 1) = cw.length := sw.2.2.2
-  by_cases hhalf : 2 * (i.1 + 1) ≤ k
+  have hw₁_len : w₁.length = i.val + 1 := sw.2.2.1
+  have hw₂_len : w₂.length + (i.val + 1) = cw.length := sw.2.2.2
+  by_cases hhalf : 2 * (i.val + 1) ≤ k
   · exact ⟨subdivideSrc G e, Or.inl rfl, w₁.reverse.copy hcw_vert rfl, by simpa [hw₁_len]⟩
   · refine ⟨subdivideDst G e, Or.inr rfl, w₂.copy hcw_vert rfl, ?_⟩
     simp only [Walk.length_copy]
@@ -653,7 +658,7 @@ private lemma card_incidentEdges_le_three_mul {G : SimpleGraph V} [DecidableRel 
   let EU := Finset.univ.filter fun e : G.edgeFinset ↦
     subdivideSrc G e ∈ U ∨ subdivideDst G e ∈ U
   let pick : {e : G.edgeFinset // e ∈ EU} →
-      Σ u : {v : V // v ∈ U}, {w : V // G.Adj u.1 w} := fun ⟨e, he⟩ ↦
+      Σ u : {v : V // v ∈ U}, {w : V // G.Adj u.val w} := fun ⟨e, he⟩ ↦
     if hs : subdivideSrc G e ∈ U then
       ⟨⟨subdivideSrc G e, hs⟩, ⟨subdivideDst G e, subdivideSrc_adj_subdivideDst G e⟩⟩
     else
@@ -661,9 +666,9 @@ private lemma card_incidentEdges_le_three_mul {G : SimpleGraph V} [DecidableRel 
       ⟨⟨subdivideDst G e, hd⟩, ⟨subdivideSrc G e, (subdivideSrc_adj_subdivideDst G e).symm⟩⟩
   have hinj : Function.Injective pick := by
     rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hpeq
-    let pairSym : (Σ u : {v : V // v ∈ U}, {w : V // G.Adj u.1 w}) → Sym2 V :=
-      fun p ↦ s(p.1.1, p.2.1)
-    have hmk : ∀ e (he : e ∈ EU), pairSym (pick ⟨e, he⟩) = e.1 := fun e he ↦ by
+    let pairSym : (Σ u : {v : V // v ∈ U}, {w : V // G.Adj u.val w}) → Sym2 V :=
+      fun p ↦ s(p.1.val, p.2.val)
+    have hmk : ∀ e (he : e ∈ EU), pairSym (pick ⟨e, he⟩) = e.val := fun e he ↦ by
       dsimp only [pick]
       by_cases hs : subdivideSrc G e ∈ U
       · rw [dite_eq_left hs]
@@ -675,14 +680,14 @@ private lemma card_incidentEdges_le_three_mul {G : SimpleGraph V} [DecidableRel 
     have hs_eq : pairSym (pick ⟨e₁, he₁⟩) = pairSym (pick ⟨e₂, he₂⟩) := congrArg pairSym hpeq
     exact Subtype.ext (Subtype.ext ((hmk e₁ he₁).symm.trans (hs_eq.trans (hmk e₂ he₂))))
   have hcard : Fintype.card {e : G.edgeFinset // e ∈ EU} ≤
-      Fintype.card (Σ u : {v : V // v ∈ U}, {w : V // G.Adj u.1 w}) :=
+      Fintype.card (Σ u : {v : V // v ∈ U}, {w : V // G.Adj u.val w}) :=
     Fintype.card_le_of_injective pick hinj
   rw [Fintype.card_coe, Fintype.card_sigma] at hcard
-  have hdeg : (∑ u : {v : V // v ∈ U}, Fintype.card {w : V // G.Adj u.1 w}) = 3 * #U := by
-    have hterm : ∀ u : {v : V // v ∈ U}, Fintype.card {w : V // G.Adj u.1 w} = 3 := fun u ↦ by
-      have h1 := (G.card_neighborSet_eq_degree (v := u.1)).trans (hreg u.1)
-      have heqv : {w : V // G.Adj u.1 w} ≃ G.neighborSet u.1 :=
-        Equiv.subtypeEquivRight fun w ↦ (G.mem_neighborSet (v := u.1) (w := w)).symm
+  have hdeg : (∑ u : {v : V // v ∈ U}, Fintype.card {w : V // G.Adj u.val w}) = 3 * #U := by
+    have hterm : ∀ u : {v : V // v ∈ U}, Fintype.card {w : V // G.Adj u.val w} = 3 := fun u ↦ by
+      have h1 := (G.card_neighborSet_eq_degree (v := u.val)).trans (hreg u.val)
+      have heqv : {w : V // G.Adj u.val w} ≃ G.neighborSet u.val :=
+        Equiv.subtypeEquivRight fun w ↦ (G.mem_neighborSet (v := u.val) (w := w)).symm
       exact (Fintype.card_congr heqv).trans h1
     simp [hterm, mul_comm]
   rw [hdeg] at hcard
@@ -699,7 +704,7 @@ private lemma card_hitEdges_le {G : SimpleGraph V} [DecidableRel G.Adj]
     fun ⟨e, he⟩ ↦ ⟨⟨e, Classical.choose (hsub e he)⟩, Classical.choose_spec (hsub e he)⟩
   have hinj : Function.Injective f := by
     rintro ⟨e₁, _⟩ ⟨e₂, _⟩ hfeq
-    exact Subtype.ext (congrArg (fun x ↦ x.1.1) hfeq)
+    exact Subtype.ext (congrArg (fun x ↦ x.val.1) hfeq)
   simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hinj
 
 omit [DecidableEq V] in
@@ -869,21 +874,21 @@ private lemma balancedSeparation_subdivision_large_side {G : SimpleGraph V} [Dec
           heU (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl hsU⟩)
         have hsrc_AG : subdivideSrc G e ∈ AG := by simpa [U] using hsrc_notU
         have hsrcAB : Sum.inl (subdivideSrc G e) ∈ A \ B := (hAG _).mp hsrc_AG
-        have hi_lt : i.1 + 1 < len e := by have := i.2; omega
+        have hi_lt : i.val + 1 < len e := by have := i.isLt; omega
         let cw := chainWalkSubdiv G hValid e
         have hcw_len : cw.length = len e := chainWalkSubdiv_length G hValid e
-        have hcw_vert : cw.getVert (i.1 + 1) = Sum.inr ⟨e, i⟩ :=
+        have hcw_vert : cw.getVert (i.val + 1) = Sum.inr ⟨e, i⟩ :=
           chainWalkSubdiv_getVert G hValid e (Nat.succ_pos _) hi_lt
-        let sw := splitWalkAt cw (i.1 + 1) (by rw [hcw_len]; omega)
+        let sw := splitWalkAt cw (i.val + 1) (by rw [hcw_len]; omega)
         let q₁ := sw.1
-        have hq₁_len : q₁.length = i.1 + 1 := sw.2.2.1
+        have hq₁_len : q₁.length = i.val + 1 := sw.2.2.1
         obtain ⟨z, hzSup, hzS⟩ :=
           hsep.2.1.exists_mem_inter_of_walk hsrcAB.1 (hcw_vert.symm ▸ hxB) q₁
         obtain ⟨t, ht_get, ht_le⟩ := Walk.mem_support_iff_exists_getVert.mp hzSup
         rw [hq₁_len] at ht_le
         have hget_cw : cw.getVert t = z := by
           rw [← ht_get]
-          exact (splitWalkAt_getVert cw (i.1 + 1) (by rw [hcw_len]; omega) t ht_le).symm
+          exact (splitWalkAt_getVert cw (i.val + 1) (by rw [hcw_len]; omega) t ht_le).symm
         by_cases ht0 : t = 0
         · subst ht0; rw [Walk.getVert_zero] at hget_cw
           exact absurd (hget_cw ▸ hzS.2) hsrcAB.2

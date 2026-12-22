@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.VariationalAnalysis.AsplundRenorming
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.RCLike.Basic
@@ -66,6 +67,11 @@ infinite-dimensional variational analysis:
   `VariationalAnalysis.exists_nontrivial_isFrechetSmoothSpace`,
   `VariationalAnalysis.not_isFrechetSmoothSpace_l1`,
   `VariationalAnalysis.exists_nontrivial_not_isFrechetSmoothSpace`.
+
+## References
+
+* Patrick Mehlitz, Gerd Wachsmuth, *Subdifferentiation of nonconvex sparsity-promoting
+  functionals on Lebesgue spaces*, arXiv:2107.09340 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,10 +118,10 @@ theorem isFrechetSmoothSpace_def (X : Type*) [NormedAddCommGroup X] [NormedSpace
 theorem IsFrechetSmoothSpace.submodule {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     (hX : IsFrechetSmoothSpace X) (Y : Submodule ℝ X) : IsFrechetSmoothSpace Y := by
   obtain ⟨N, c₁, c₂, hc₁, hc₂, hEq, h0, hSmul, hAdd, hDiff, hDiffSq⟩ := hX
-  exact ⟨fun y ↦ N y.1, c₁, c₂, hc₁, hc₂, fun y ↦ hEq y.1, h0, fun c y ↦ hSmul c y.1,
-    fun y₁ y₂ ↦ hAdd y₁.1 y₂.1,
-    fun y hy ↦ (hDiff y.1 (Submodule.coe_eq_zero.not.mpr hy)).comp y Y.subtypeL.differentiableAt,
-    fun y ↦ (hDiffSq y.1).comp y Y.subtypeL.differentiableAt⟩
+  exact ⟨fun y ↦ N y.val, c₁, c₂, hc₁, hc₂, fun y ↦ hEq y.val, h0, fun c y ↦ hSmul c y.val,
+    fun y₁ y₂ ↦ hAdd y₁.val y₂.val,
+    fun y hy ↦ (hDiff y.val (Submodule.coe_eq_zero.not.mpr hy)).comp y Y.subtypeL.differentiableAt,
+    fun y ↦ (hDiffSq y.val).comp y Y.subtypeL.differentiableAt⟩
 
 /-- Fréchet-smooth renormability transfers backwards along any continuous linear equivalence
 (across arbitrary universes). -/
@@ -369,7 +375,7 @@ theorem separableSpace_strongDual_of_isFrechetSmoothSpace {X : Type*}
   have hCont := continuous_of_gauge_equiv hc₂ (fun x ↦ (hEq x).2) hSmul hAdd
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense X
   have : Countable D := hD_cnt.to_subtype
-  let F : ℚ × D → StrongDual ℝ X := fun p ↦ (p.1 : ℝ) • fderiv ℝ N p.2.1
+  let F : ℚ × D → StrongDual ℝ X := fun p ↦ (p.1 : ℝ) • fderiv ℝ N p.2.val
   refine TopologicalSpace.SeparableSpace.of_denseRange F (Metric.denseRange_iff.2 fun ξ τ hτ ↦ ?_)
   have : Nontrivial X := not_subsingleton_iff_nontrivial.mp hsub
   by_cases hξ0 : ξ = 0
@@ -516,7 +522,8 @@ theorem isAsplundSpace_of_isFrechetSmoothSpace {X : Type*}
   let Ybar : Submodule ℝ X := Y.topologicalClosure
   have : CompleteSpace Ybar := (Submodule.isClosed_topologicalClosure Y).completeSpace_coe
   let emb : Y →ₗᵢ[ℝ] Ybar :=
-    { toLinearMap := ⟨⟨fun y ↦ ⟨y.1, Y.le_topologicalClosure y.2⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+    { toLinearMap :=
+        ⟨⟨fun y ↦ ⟨y.val, Y.le_topologicalClosure y.property⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
       norm_map' := fun _ ↦ rfl }
   have : TopologicalSpace.SeparableSpace Ybar :=
     (Metric.denseRange_iff.2 fun ⟨z, hz⟩ ε hε ↦ by
@@ -544,7 +551,8 @@ theorem isAsplundSpace_of_surjective_inclusionInDoubleDual
   intro Y hY
   let Ybar : Submodule ℝ X := Y.topologicalClosure
   let emb : Y →ₗᵢ[ℝ] Ybar :=
-    { toLinearMap := ⟨⟨fun y ↦ ⟨y.1, Y.le_topologicalClosure y.2⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+    { toLinearMap :=
+        ⟨⟨fun y ↦ ⟨y.val, Y.le_topologicalClosure y.property⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
       norm_map' := fun _ ↦ rfl }
   have : TopologicalSpace.SeparableSpace Ybar :=
     (Metric.denseRange_iff.2 fun ⟨z, hz⟩ ε hε ↦ by
@@ -1111,7 +1119,8 @@ theorem exists_nontrivial_not_isFrechetSmoothSpace.{u} :
       (_ : Nontrivial X), ¬ IsFrechetSmoothSpace X := by
   let X0 := lp (fun _ : ℕ ↦ ℝ) 1
   have hnt0 : Nontrivial X0 := ⟨⟨lp.single 1 0 (1 : ℝ), 0, fun h ↦ by
-    have h0 := congrArg (fun f : X0 ↦ f 0) h; simp [lp.single_apply] at h0⟩⟩
+    have h0 := congrArg (fun f : X0 ↦ f 0) h
+    rw [lp.single_apply_self] at h0; norm_num at h0⟩⟩
   have hnt : Nontrivial (ULift.{u} X0) := Equiv.ulift.symm.injective.nontrivial
   exact ⟨ULift.{u} X0, inferInstance, inferInstance, inferInstance, hnt,
     fun h ↦ not_isFrechetSmoothSpace_l1 (isFrechetSmoothSpace_ulift_iff.1 h)⟩

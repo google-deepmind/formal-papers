@@ -63,6 +63,11 @@ complete real inner product spaces:
 - `Performative.isPerformativeStable_quadratic_dirac`,
   `Performative.not_exists_isPerformativeStable_critical`: positive closed-form witness and
   critical-threshold non-existence sharpness witness.
+
+## References
+
+* Qiang Li, Hoi-To Wai, *State Dependent Performative Prediction with Stochastic Approximation*,
+  arXiv:2110.00800 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

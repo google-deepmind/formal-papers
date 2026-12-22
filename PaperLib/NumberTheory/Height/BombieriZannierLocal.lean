@@ -63,6 +63,11 @@ and in particular $L$ has the Northcott property whenever the series diverges.
   `Field.not_summable_bzLocalTerm_rat`, `Field.finite_setOfPred_absMulHeight₁_le_rat`,
   `Field.tendsto_absMulHeight₁_rat_cofinite_atTop`,
   `Field.liminf_absMulHeight₁_rat_eq_top`: concrete witness over `ℚ`.
+
+## References
+
+* Martin Widmer, *On the Northcott property for infinite extensions*, arXiv:2310.11337 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +209,7 @@ instance finite_bzLocalClosure {L : Type*} [Field L]
     {p : ℕ} [Fact p.Prime] {E : IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p])}
     [Module.Finite ℚ_[p] E] (ι : L →+* E) : Module.Finite ℚ_[p] (bzLocalClosure ι) := by
   have hle : bzLocalClosure ι ≤ E :=
-    IntermediateField.adjoin_le_iff.mpr fun _ ⟨x, hx⟩ ↦ hx ▸ (ι x).2
+    IntermediateField.adjoin_le_iff.mpr fun _ ⟨x, hx⟩ ↦ hx ▸ (ι x).property
   exact Module.Finite.of_injective (IntermediateField.inclusion hle).toLinearMap
     (IntermediateField.inclusion_injective hle)
 
@@ -426,29 +431,31 @@ theorem bzLocalTerm_pos {L : Type*} [Field L] [Algebra ℚ L] {p : ℕ}
   exact div_pos (Real.log_pos (by exact_mod_cast hp.1.one_lt)) (mul_pos he (by positivity))
 
 theorem summable_bzLocalTerm_subtype_iff (L : Type*) [Field L] [Algebra ℚ L] :
-    Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1) ↔
+    Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val) ↔
       Summable (bzLocalTerm L) := by
-  rw [show (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1) = bzLocalTerm L ∘ Subtype.val
+  rw [show (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val) =
+      bzLocalTerm L ∘ Subtype.val
     from rfl, summable_subtype_iff_indicator]
   exact summable_congr fun p ↦ by by_cases hp : p ∈ bombieriZannierLocalPrimes L <;> simp [hp]
 
 theorem tsum_ennreal_bzLocalTerm_eq_top_iff (L : Type*) [Field L] [Algebra ℚ L] :
-    (∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1)) = ⊤ ↔
-      ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1) := by
-  let g : bombieriZannierLocalPrimes L → NNReal := fun p ↦ Real.toNNReal (bzLocalTerm L p.1)
-  have hsum : Summable g ↔ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1) := by
+    (∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val)) = ⊤ ↔
+      ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val) := by
+  let g : bombieriZannierLocalPrimes L → NNReal := fun p ↦ Real.toNNReal (bzLocalTerm L p.val)
+  have hsum : Summable g ↔
+      Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val) := by
     rw [← NNReal.summable_coe]
-    exact summable_congr fun p ↦ Real.coe_toNNReal _ (bzLocalTerm_nonneg L p.1)
-  rw [show (∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1)) =
+    exact summable_congr fun p ↦ Real.coe_toNNReal _ (bzLocalTerm_nonneg L p.val)
+  rw [show (∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val)) =
       ∑' p : bombieriZannierLocalPrimes L, (g p : ℝ≥0∞) from rfl,
     ← not_iff_not, not_not, ← Ne, ENNReal.tsum_coe_ne_top_iff_summable, hsum]
 
 theorem tsum_ennreal_bzLocalTerm_eq_ofReal {L : Type*} [Field L] [Algebra ℚ L]
-    (hsum : Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1)) :
-    (∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1)) =
-      ENNReal.ofReal (∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1) :=
-  (ENNReal.ofReal_tsum_of_nonneg (f := fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1)
-    (fun p ↦ bzLocalTerm_nonneg L p.1) hsum).symm
+    (hsum : Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val)) :
+    (∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val)) =
+      ENNReal.ofReal (∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val) :=
+  (ENNReal.ofReal_tsum_of_nonneg (f := fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val)
+    (fun p ↦ bzLocalTerm_nonneg L p.val) hsum).symm
 
 end LocalInvariants
 
@@ -524,7 +531,7 @@ private lemma mem_maximalIdeal_iff_norm_lt_one {p : ℕ} [Fact p.Prime]
     [IsNonarchimedeanLocalField F] [ValuativeExtension ℚ_[p] F] (y : 𝒪[F]) :
     y ∈ IsLocalRing.maximalIdeal 𝒪[F] ↔ ‖((y : F) : AlgebraicClosure ℚ_[p])‖ < 1 := by
   let _ := TauCeti.algebraicExtensionNormedField ℚ_[p] F
-  have hle : ValuativeRel.valuation F (y : F) ≤ 1 := (Valuation.mem_integer_iff _ _).mp y.2
+  have hle : ValuativeRel.valuation F (y : F) ≤ 1 := (Valuation.mem_integer_iff _ _).mp y.property
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
     (Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.integer.integers _)).not]
   change ¬ ValuativeRel.valuation F (y : F) = 1 ↔ _
@@ -553,7 +560,7 @@ private lemma padicAlgCl_norm_le_of_mem_maximalIdeal {p : ℕ} [Fact p.Prime]
       ((IsLocalRing.mem_maximalIdeal _).mp hy)
         ((Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.integer.integers _)).mpr h)
     have hnval_pos : 1 ≤ (TauCeti.normalizedValuation F yu).toAdd := by
-      have hn := (TauCeti.mem_integer_iff_toAdd_normalizedValuation_nonneg yu).mp y.2
+      have hn := (TauCeti.mem_integer_iff_toAdd_normalizedValuation_nonneg yu).mp y.property
       have hne0 : (TauCeti.normalizedValuation F yu).toAdd ≠ 0 :=
         fun h0 ↦ (TauCeti.normalizedValuation_eq_one_iff yu).not.mpr hval_ne (toAdd_eq_zero.mp h0)
       omega
@@ -717,22 +724,22 @@ private lemma exists_hom_adicAbv_eq {M : Type*} [Field M] [NumberField M]
       nonneg' := fun _ ↦ norm_nonneg _, eq_zero' := fun _ ↦ by simp,
       add_le' := fun _ _ ↦ by
         simpa only [map_add, IntermediateField.coe_add] using norm_add_le _ _ }
-  have hv₁_nontriv : (FinitePlace.mk w).1.IsNontrivial := by
+  have hv₁_nontriv : (FinitePlace.mk w).val.IsNontrivial := by
     obtain ⟨z, hz_mem, hz_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot w.ne_bot
     exact ⟨z, RingOfIntegers.coe_ne_zero_iff.mpr hz_ne,
       ((FinitePlace.norm_lt_one_iff_mem M w z).mpr hz_mem).ne⟩
-  have hequiv : (FinitePlace.mk w).1.IsEquiv v₂ := by
+  have hequiv : (FinitePlace.mk w).val.IsEquiv v₂ := by
     refine AbsoluteValue.isEquiv_of_lt_one_imp hv₁_nontriv fun z hz ↦ ?_
     obtain ⟨n, d, hnd⟩ := w.exists_primeCompl_mul_eq_of_integer z
       ((FinitePlace.mk_apply_le_one_iff w z).mp hz.le)
     have hd_one : (FinitePlace.mk w) ((d : 𝓞 M) : M) = 1 :=
-      (FinitePlace.norm_eq_one_iff_notMem M w (d : 𝓞 M)).mpr d.2
+      (FinitePlace.norm_eq_one_iff_notMem M w (d : 𝓞 M)).mpr d.property
     have hn_mem : n ∈ w.asIdeal := by
       rw [← FinitePlace.norm_lt_one_iff_mem M w n, ← hnd, map_mul, norm_mul,
         ← RingOfIntegers.coe_eq_algebraMap, ← FinitePlace.mk_apply, ← FinitePlace.mk_apply,
         hd_one, mul_one]; exact hz
     have hvd_eq : v₂ ((d : 𝓞 M) : M) = 1 := le_antisymm (padicAlgCl_norm_integer_le_one F ι' d)
-      (not_lt.mp fun hlt ↦ d.2 ((hmem_iff d).mpr hlt))
+      (not_lt.mp fun hlt ↦ d.property ((hmem_iff d).mpr hlt))
     have hmul_eq : v₂ z * v₂ ((d : 𝓞 M) : M) = v₂ (n : M) := by
       rw [← map_mul, RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_algebraMap, hnd]
     rw [hvd_eq, mul_one] at hmul_eq; exact hmul_eq.symm ▸ (hmem_iff n).mp hn_mem
@@ -941,22 +948,23 @@ private lemma finitePlace_prod_sub_le_at_prime {L : Type*} [Field L] [Algebra �
     push_cast at hdiv ⊢; ring_nf at hdiv ⊢; exact hdiv
   have h1 : ∏ w ∈ primesOverNat M p, g (FinitePlace.mk w) ≤ ∏ w ∈ (primesOverNat M p).attach,
       (((p : ℝ) ^ (-(1 / (bzLocalRamificationIdx L p : ℝ)))) ^
-          (ramificationIdxNat M p w.1 * inertiaDegNat M p w.1 * m w.1 w.2) *
-        h (FinitePlace.mk w.1)) := by
+          (ramificationIdxNat M p w.val * inertiaDegNat M p w.val * m w.val w.property) *
+        h (FinitePlace.mk w.val)) := by
     rw [← Finset.prod_attach (primesOverNat M p) (fun w ↦ g (FinitePlace.mk w))]
-    refine Finset.prod_le_prod₀ (fun w _ ↦ ?_) (fun w _ ↦ hm_le w.1 w.2)
+    refine Finset.prod_le_prod₀ (fun w _ ↦ ?_) (fun w _ ↦ hm_le w.val w.property)
     rw [hg_def]; exact Finset.prod_nonneg fun _ _ ↦ Finset.prod_nonneg fun _ _ ↦ apply_nonneg _ _
   rw [Finset.prod_mul_distrib,
     Finset.prod_attach (primesOverNat M p) (fun w ↦ h (FinitePlace.mk w))] at h1
   have h2 : ∏ w ∈ (primesOverNat M p).attach,
       ((p : ℝ) ^ (-(1 / (bzLocalRamificationIdx L p : ℝ)))) ^
-          (ramificationIdxNat M p w.1 * inertiaDegNat M p w.1 * m w.1 w.2) ≤
+          (ramificationIdxNat M p w.val * inertiaDegNat M p w.val * m w.val w.property) ≤
       ∏ w ∈ primesOverNat M p,
         (p : ℝ) ^ (-((ramificationIdxNat M p w * inertiaDegNat M p w : ℕ) : ℝ) * (1 / 2 : ℝ) *
           ((N : ℝ) ^ 2 / ((p : ℝ) ^ bzLocalInertiaDeg L p + 1) - (N : ℝ)) /
             (bzLocalRamificationIdx L p : ℝ)) := by
     rw [← Finset.prod_attach (primesOverNat M p)]
-    exact Finset.prod_le_prod₀ (fun _ _ ↦ pow_nonneg hc_p_pos.le _) fun w _ ↦ hw_term_le w.1 w.2
+    exact Finset.prod_le_prod₀
+        (fun _ _ ↦ pow_nonneg hc_p_pos.le _) fun w _ ↦ hw_term_le w.val w.property
   refine (h1.trans (mul_le_mul_of_nonneg_right h2 (Finset.prod_nonneg fun _ _ ↦ by
     rw [hh_def]; exact Finset.prod_nonneg fun _ _ ↦
       pow_nonneg (le_trans zero_le_one (le_max_right _ _)) _))).trans_eq ?_
@@ -1145,7 +1153,7 @@ theorem half_sum_bzLocalTerm_le_log_of_infinite {L : Type*} [Field L] [CharZero 
         Real.log X + Real.log N / (2 * (N : ℝ)) + C_T / (2 * (N : ℝ)) := by
     intro N hN
     obtain ⟨S, hS_sub, hS_card⟩ := hinf.exists_subset_card_eq N
-    let α : Fin N → L := fun i ↦ (S.equivFin.symm (Fin.cast hS_card.symm i)).1
+    let α : Fin N → L := fun i ↦ (S.equivFin.symm (Fin.cast hS_card.symm i)).val
     have hα_inj : Function.Injective α := fun i j hij ↦
       Fin.cast_injective hS_card.symm ((S.equivFin.symm).injective (Subtype.ext hij))
     let M : FiniteGaloisIntermediateField ℚ L :=
@@ -1189,7 +1197,7 @@ theorem half_sum_bzLocalTerm_le_log_of_infinite {L : Type*} [Field L] [CharZero 
       have h_each : ∀ i : Fin N, Height.mulHeight₁ (a i) ^ (N - 1) ≤ X ^ (D * (N - 1)) := fun i ↦ by
         have h_abs : NumberField.absMulHeight₁ (a i) ≤ X := by
           simpa [a] using (NumberField.absMulHeight₁_map K.toSubfield.subtype (a i)).symm.trans_le
-            (hS_sub (S.equivFin.symm (Fin.cast hS_card.symm i)).2)
+            (hS_sub (S.equivFin.symm (Fin.cast hS_card.symm i)).property)
         rw [show Height.mulHeight₁ (a i) = NumberField.absMulHeight₁ (a i) ^ D by
           rw [NumberField.absMulHeight₁_eq_rpow,
             Real.rpow_inv_natCast_pow (Height.mulHeight₁_nonneg _) hD_pos.ne'], ← pow_mul]
@@ -1271,10 +1279,10 @@ in `EReal`, valid whether the series converges or diverges. -/
 theorem erealExp_half_tsum_bzLocalTerm_le_liminf {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L] :
     erealExp (((2⁻¹ : ℝ≥0∞) *
-        ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1) : ℝ≥0∞) : EReal) ≤
+        ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val) : ℝ≥0∞) : EReal) ≤
       Filter.liminf (fun α : L ↦ (NumberField.absMulHeight₁ α : EReal)) Filter.cofinite := by
   let S_enn : ℝ≥0∞ :=
-    (2⁻¹ : ℝ≥0∞) * ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1)
+    (2⁻¹ : ℝ≥0∞) * ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val)
   have hfin_lt : ∀ X : ℝ, (X : EReal) < erealExp (S_enn : EReal) →
       {α : L | NumberField.absMulHeight₁ α ≤ X}.Finite := by
     intro X hX
@@ -1289,21 +1297,21 @@ theorem erealExp_half_tsum_bzLocalTerm_le_liminf {L : Type*} [Field L] [CharZero
           rw [ENNReal.ofReal_lt_coe_iff (Real.log_nonneg hX1)]
           exact (Real.log_lt_iff_lt_exp hXpos).mpr hX
       rw [show S_enn = ⨆ T : Finset (bombieriZannierLocalPrimes L),
-          (2⁻¹ : ℝ≥0∞) * ∑ p ∈ T, ENNReal.ofReal (bzLocalTerm L p.1) from by
+          (2⁻¹ : ℝ≥0∞) * ∑ p ∈ T, ENNReal.ofReal (bzLocalTerm L p.val) from by
         simp only [S_enn, tsum_eq_iSup_sum, ENNReal.mul_iSup], lt_iSup_iff] at hlog_lt_sup
       obtain ⟨T₀, hT₀⟩ := hlog_lt_sup
       refine finite_setOfPred_absMulHeight₁_le_of_lt_exp_half_sum
         (T := T₀.image Subtype.val) (fun p hp ↦ (Finset.mem_image.mp hp).elim
-          fun q hq ↦ hq.2 ▸ q.2) ?_
+          fun q hq ↦ hq.2 ▸ q.property) ?_
       rw [show (2⁻¹ : ℝ≥0∞) = ENNReal.ofReal (1 / 2 : ℝ) from by
           rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat],
-        (ENNReal.ofReal_sum_of_nonneg fun p _ ↦ bzLocalTerm_nonneg L p.1).symm,
+        (ENNReal.ofReal_sum_of_nonneg fun p _ ↦ bzLocalTerm_nonneg L p.val).symm,
         ← ENNReal.ofReal_mul (by positivity)] at hT₀
       have hlt_real := (ENNReal.ofReal_lt_ofReal_iff (by
-        by_cases h0 : (1 / 2 : ℝ) * ∑ p ∈ T₀, bzLocalTerm L p.1 = 0
+        by_cases h0 : (1 / 2 : ℝ) * ∑ p ∈ T₀, bzLocalTerm L p.val = 0
         · rw [h0, ENNReal.ofReal_zero] at hT₀; exact absurd hT₀ (not_lt_of_ge zero_le)
         · exact lt_of_le_of_ne (mul_nonneg (by positivity)
-            (Finset.sum_nonneg fun p _ ↦ bzLocalTerm_nonneg L p.1)) (Ne.symm h0))).mp hT₀
+            (Finset.sum_nonneg fun p _ ↦ bzLocalTerm_nonneg L p.val)) (Ne.symm h0))).mp hT₀
       rw [Finset.sum_image fun _ _ _ _ hab ↦ Subtype.ext hab]
       exact (Real.log_lt_iff_lt_exp hXpos).mp hlt_real
     · exact finite_setOfPred_absMulHeight₁_le_of_lt_exp_half_sum (T := ∅) (by simp)
@@ -1320,21 +1328,21 @@ theorem erealExp_half_tsum_bzLocalTerm_le_liminf {L : Type*} [Field L] [CharZero
 series is summable, its exponential bounds the cofinite `liminf` of `absMulHeight₁` in `EReal`. -/
 theorem exp_half_tsum_bzLocalTerm_le_liminf_ereal {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L]
-    (hsum : Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1)) :
-    (Real.exp ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1) : EReal) ≤
+    (hsum : Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val)) :
+    (Real.exp ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val) : EReal) ≤
       Filter.liminf (fun α : L ↦ (NumberField.absMulHeight₁ α : EReal)) Filter.cofinite := by
   have h := erealExp_half_tsum_bzLocalTerm_le_liminf (L := L)
   have heq : (2⁻¹ : ℝ≥0∞) *
-      ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1) =
-      ENNReal.ofReal ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1) := by
+      ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val) =
+      ENNReal.ofReal ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val) := by
     rw [tsum_ennreal_bzLocalTerm_eq_ofReal hsum, show (2⁻¹ : ℝ≥0∞) = ENNReal.ofReal (1 / 2 : ℝ) by
       rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat],
       ← ENNReal.ofReal_mul (by positivity)]
-  have hnn : 0 ≤ (1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1 :=
-    mul_nonneg (by positivity) (tsum_nonneg fun p ↦ bzLocalTerm_nonneg L p.1)
+  have hnn : 0 ≤ (1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val :=
+    mul_nonneg (by positivity) (tsum_nonneg fun p ↦ bzLocalTerm_nonneg L p.val)
   rwa [heq, show ((ENNReal.ofReal ((1 / 2 : ℝ) *
-      ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1) : ℝ≥0∞) : EReal) =
-      ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1 : ℝ) by
+      ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val) : ℝ≥0∞) : EReal) =
+      ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val : ℝ) by
     rw [EReal.coe_ennreal_ofReal, max_eq_left hnn], erealExp_coe] at h
 
 /-- **Bombieri–Zannier local criterion (`ℝ` convergent form, guarded)**: when the local series is
@@ -1343,9 +1351,9 @@ summable and `absMulHeight₁` is cobounded from below along `Filter.cofinite` (
 by `Real.exp ((1 / 2) * ∑' ..., bzLocalTerm L p)`. -/
 theorem exp_half_tsum_bzLocalTerm_le_liminf {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L]
-    (hsum : Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1))
+    (hsum : Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val))
     (hcob : Filter.cofinite.IsCoboundedUnder (· ≥ ·) (NumberField.absMulHeight₁ : L → ℝ)) :
-    Real.exp ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.1) ≤
+    Real.exp ((1 / 2 : ℝ) * ∑' p : bombieriZannierLocalPrimes L, bzLocalTerm L p.val) ≤
       Filter.liminf (fun α : L ↦ NumberField.absMulHeight₁ α) Filter.cofinite := by
   rw [Filter.le_liminf_iff hcob (Filter.isBoundedUnder_of ⟨1, NumberField.one_le_absMulHeight₁⟩)]
   exact fun y hy ↦ (Filter.eventually_lt_of_lt_liminf ((EReal.coe_lt_coe_iff.mpr hy).trans_le
@@ -1357,19 +1365,19 @@ theorem exp_half_tsum_bzLocalTerm_le_liminf {L : Type*} [Field L] [CharZero L]
 finite. -/
 theorem finite_setOfPred_absMulHeight₁_le_of_not_summable {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L]
-    (hdiv : ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1)) (X : ℝ) :
+    (hdiv : ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val)) (X : ℝ) :
     {α : L | NumberField.absMulHeight₁ α ≤ X}.Finite := by
   by_contra hinf
   refine hdiv (summable_of_sum_le (c := 2 * Real.log X)
-    (fun p ↦ bzLocalTerm_nonneg L p.1) fun T ↦ ?_)
+    (fun p ↦ bzLocalTerm_nonneg L p.val) fun T ↦ ?_)
   have hlog := half_sum_bzLocalTerm_le_log_of_infinite (T := T.image Subtype.val)
-    (fun p hp ↦ by obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp; exact q.2) hinf
+    (fun p hp ↦ by obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp; exact q.property) hinf
   rw [Finset.sum_image fun _ _ _ _ hab ↦ Subtype.ext hab] at hlog; linarith
 
 /-- Divergent Bombieri–Zannier criterion (`Filter.Tendsto` form). -/
 theorem tendsto_absMulHeight₁_cofinite_atTop_of_not_summable {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L]
-    (hdiv : ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1)) :
+    (hdiv : ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val)) :
     Filter.Tendsto (fun α : L ↦ NumberField.absMulHeight₁ α) Filter.cofinite Filter.atTop :=
   Filter.tendsto_atTop.mpr fun X ↦ Filter.mem_cofinite.mpr
     ((finite_setOfPred_absMulHeight₁_le_of_not_summable hdiv X).subset fun (α : L) hα ↦ by
@@ -1378,7 +1386,7 @@ theorem tendsto_absMulHeight₁_cofinite_atTop_of_not_summable {L : Type*} [Fiel
 /-- Divergent Bombieri–Zannier criterion (`Filter.liminf = ⊤` form). -/
 theorem liminf_absMulHeight₁_eq_top_of_not_summable {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L]
-    (hdiv : ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.1)) :
+    (hdiv : ¬ Summable (fun p : bombieriZannierLocalPrimes L ↦ bzLocalTerm L p.val)) :
     Filter.liminf (fun α : L ↦ (NumberField.absMulHeight₁ α : EReal)) Filter.cofinite = ⊤ := by
   have h := erealExp_half_tsum_bzLocalTerm_le_liminf (L := L)
   rw [(tsum_ennreal_bzLocalTerm_eq_top_iff L).mpr hdiv,
@@ -1388,7 +1396,7 @@ theorem liminf_absMulHeight₁_eq_top_of_not_summable {L : Type*} [Field L] [Cha
 /-- Divergent Bombieri–Zannier criterion stated via `ENNReal` `tsum = ⊤`. -/
 theorem liminf_absMulHeight₁_eq_top_of_tsum_ennreal_eq_top {L : Type*} [Field L] [CharZero L]
     [IsGalois ℚ L]
-    (hdiv : ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.1) = ⊤) :
+    (hdiv : ∑' p : bombieriZannierLocalPrimes L, ENNReal.ofReal (bzLocalTerm L p.val) = ⊤) :
     Filter.liminf (fun α : L ↦ (NumberField.absMulHeight₁ α : EReal)) Filter.cofinite = ⊤ :=
   liminf_absMulHeight₁_eq_top_of_not_summable ((tsum_ennreal_bzLocalTerm_eq_top_iff L).mp hdiv)
 
@@ -1442,16 +1450,16 @@ private lemma bzLocal_rat_ram_inertia_eq_one {p : ℕ} (hp : p.Prime) :
 
 /-- Divergence witness over `ℚ`: the Bombieri–Zannier local series over `S(ℚ)` diverges. -/
 theorem not_summable_bzLocalTerm_rat :
-    ¬ Summable (fun p : bombieriZannierLocalPrimes ℚ ↦ bzLocalTerm ℚ p.1) := by
+    ¬ Summable (fun p : bombieriZannierLocalPrimes ℚ ↦ bzLocalTerm ℚ p.val) := by
   intro hsum
-  have hsumP : Summable (fun p : Nat.Primes ↦ bzLocalTerm ℚ p.1) :=
+  have hsumP : Summable (fun p : Nat.Primes ↦ bzLocalTerm ℚ p.val) :=
     ((Set.equivOfEq bombieriZannierLocalPrimes_rat.symm).summable_iff).mpr hsum
-  have hle : ∀ p : Nat.Primes, (Real.log 2 / 2) * ((1 : ℝ) / p.1) ≤ bzLocalTerm ℚ p.1 := by
-    intro p; rw [bzLocalTerm_rat p.2]
-    have hp2 : (2 : ℝ) ≤ (p.1 : ℝ) := by exact_mod_cast p.2.two_le
-    calc (Real.log 2 / 2) * ((1 : ℝ) / p.1) = Real.log 2 / (2 * (p.1 : ℝ)) := by ring
-      _ ≤ Real.log p.1 / (2 * (p.1 : ℝ)) := by gcongr
-      _ ≤ Real.log p.1 / ((p.1 : ℝ) + 1) :=
+  have hle : ∀ p : Nat.Primes, (Real.log 2 / 2) * ((1 : ℝ) / p.val) ≤ bzLocalTerm ℚ p.val := by
+    intro p; rw [bzLocalTerm_rat p.property]
+    have hp2 : (2 : ℝ) ≤ (p.val : ℝ) := by exact_mod_cast p.property.two_le
+    calc (Real.log 2 / 2) * ((1 : ℝ) / p.val) = Real.log 2 / (2 * (p.val : ℝ)) := by ring
+      _ ≤ Real.log p.val / (2 * (p.val : ℝ)) := by gcongr
+      _ ≤ Real.log p.val / ((p.val : ℝ) + 1) :=
           div_le_div_of_nonneg_left (Real.log_nonneg (by linarith)) (by positivity) (by linarith)
   exact Nat.Primes.not_summable_one_div (by
     simpa only [← mul_assoc, inv_mul_cancel₀ (by positivity : Real.log 2 / 2 ≠ 0), one_mul] using

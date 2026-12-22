@@ -64,6 +64,12 @@ sliding mode control:
 - `SlidingMode.ntsm_reduced_ae_deriv_eq`, `SlidingMode.ntsm_reduced_eq_zero_of_ge`.
 - `SlidingMode.exists_bernoulli_finiteTime_witness`,
   `SlidingMode.exists_linear_decay_pos_for_all_time`.
+
+## References
+
+* Shyam Kamal, Baby Diana, Sunidhi Pandey, Sandip Ghosh, Thach Ngoc Dinh, *Robust Constrained
+  Optimization via Sliding Mode Control*, arXiv:2604.27587 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

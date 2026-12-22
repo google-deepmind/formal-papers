@@ -57,6 +57,12 @@ $z \mapsto H_{p,q}^{m,0}[c z^{-\alpha_p}]$ ($l = 0$) on the positive half-line:
 * `Complex.contDiffOn_foxH_rpow_neg_of_one_le`, `Complex.eulerShift_foxH_rpow_neg_of_one_le`,
   `Complex.riemannLiouvilleDerivOrder_foxH_rpow_neg_of_one_le`,
   `Complex.foxH_operators_benchmark`
+
+## References
+
+* Ganbileg Bat-Ochir, Khongorzul Dorjgotov, Uuganbayar Zunderiya, *Solutions of time fractional
+  anomalous diffusion equations with coefficients depending on both time and space variables*,
+  arXiv:2405.07285 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +76,7 @@ namespace Real
 imposes no lower-pole constraints on $(a, \alpha)$. -/
 theorem foxHStrip_zero_left (m p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) :
-    foxHStrip m 0 p q a α b β = {γ : ℝ | ∀ j : Fin q, j.1 < m → β j * γ < (b j).re} := by
+    foxHStrip m 0 p q a α b β = {γ : ℝ | ∀ j : Fin q, j.val < m → β j * γ < (b j).re} := by
   ext γ; simp [mem_foxHStrip_iff]
 
 end Real
@@ -87,7 +93,7 @@ private lemma mul_ofReal_rpow_ne_zero {c : ℂ} (hc0 : c ≠ 0) {z : ℝ} (hz : 
 
 private lemma arg_mul_ofReal_rpow (c : ℂ) {z : ℝ} (hz : 0 < z) (r : ℝ) :
     (c * ((z ^ r : ℝ) : ℂ)).arg = c.arg :=
-  arg_mul_real (Real.rpow_pos_of_pos hz r) c
+  arg_mul_ofReal c (Real.rpow_pos_of_pos hz r)
 
 private lemma ofReal_rpow_cpow {z : ℝ} (hz : 0 < z) (r : ℝ) (s : ℂ) :
     ((z ^ r : ℝ) : ℂ) ^ s = (z : ℂ) ^ ((r : ℂ) * s) := by
@@ -110,7 +116,7 @@ theorem mul_ofReal_rpow_cpow (c : ℂ) {z : ℝ} (hz : 0 < z) (r : ℝ) (s : ℂ
         Complex.log c + Complex.log ((z ^ r : ℝ) : ℂ) := by
       rw [Complex.log, Complex.log, ← ofReal_log hu.le, norm_mul, norm_real,
         Real.norm_of_nonneg hu.le, Real.log_mul (norm_ne_zero_iff.mpr hc0) hu.ne', ofReal_add,
-        arg_mul_real hu c]
+        arg_mul_ofReal c hu]
       ring
     rw [cpow_def_of_ne_zero (mul_ne_zero hc0 hu0), hlog, add_mul, Complex.exp_add,
       ← cpow_def_of_ne_zero hc0, ← cpow_def_of_ne_zero hu0, ofReal_rpow_cpow hz r s]
@@ -420,12 +426,12 @@ end Smoothness
 section EulerShift
 
 private lemma foxHTheta_update_b_eq_mul {m p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
-    (b : Fin q → ℂ) (β : Fin q → ℝ) {idx : Fin q} (hidx : idx.1 < m) {s : ℂ}
+    (b : Fin q → ℂ) (β : Fin q → ℝ) {idx : Fin q} (hidx : idx.val < m) {s : ℂ}
     (hs : b idx - (β idx : ℂ) * s ≠ 0) :
     foxHTheta m 0 p q a α (Function.update b idx (b idx + 1)) β s =
       (b idx - (β idx : ℂ) * s) * foxHTheta m 0 p q a α b β s := by
-  let S : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.1 < m)
-  let T : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1)
+  let S : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.val < m)
+  let T : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val)
   have hmem : idx ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ idx, hidx⟩
   have hS : (∏ j ∈ S, Complex.Gamma (Function.update b idx (b idx + 1) j - (β j : ℂ) * s)) =
       (b idx - (β idx : ℂ) * s) * ∏ j ∈ S, Complex.Gamma (b j - (β j : ℂ) * s) := by
@@ -440,7 +446,7 @@ private lemma foxHTheta_update_b_eq_mul {m p q : ℕ} (a : Fin p → ℂ) (α : 
   have hT : (∏ j ∈ T, Complex.Gamma (1 - Function.update b idx (b idx + 1) j + (β j : ℂ) * s)) =
       ∏ j ∈ T, Complex.Gamma (1 - b j + (β j : ℂ) * s) := by
     refine Finset.prod_congr rfl fun j hj ↦ ?_
-    have hj_ge : m ≤ j.1 := (Finset.mem_filter.mp hj).2
+    have hj_ge : m ≤ j.val := (Finset.mem_filter.mp hj).2
     have hne : j ≠ idx := fun h ↦ by subst h; omega
     rw [Function.update_of_ne hne]
   rw [foxHTheta_def, foxHTheta_def]
@@ -453,7 +459,7 @@ $z > 0$, applying $\bigl((\beta_{\mathrm{idx}} / \alpha_p) z \frac{\mathrm{d}}{\
 b_{\mathrm{idx}}\bigr)$ increments $b_{\mathrm{idx}}$ to $b_{\mathrm{idx}} + 1$. -/
 theorem eulerShift_foxH_rpow_neg {m p q : ℕ} (a : Fin (p + 1) → ℂ) {α : Fin (p + 1) → ℝ}
     (b : Fin q → ℂ) {β : Fin q → ℝ} (hα : ∀ i, 0 < α i) (hβ : ∀ j, 0 < β j)
-    {idx : Fin q} (hidx : idx.1 < m) {c : ℂ} (hc0 : c ≠ 0)
+    {idx : Fin q} (hidx : idx.val < m) {c : ℂ} (hc0 : c ≠ 0)
     (hc_arg : |c.arg| < Real.pi * Real.foxHOmega m 0 (p + 1) q α β / 2)
     {z : ℝ} (hz : 0 < z) :
     ((β idx / α (Fin.last p) : ℝ) : ℂ) * (z : ℂ) *
@@ -551,7 +557,7 @@ $(\alpha_p^{-1} \theta + b_{\mathrm{idx}}) H_{p+1, q}^{m, 0}[c z^{-\alpha_p}] =
 H_{p+1, q}^{m, 0}[c z^{-\alpha_p} \mid b_{\mathrm{idx}} \mapsto b_{\mathrm{idx}} + 1]$. -/
 theorem realEulerDeriv_foxH_rpow_neg {m p q : ℕ} (a : Fin (p + 1) → ℂ) {α : Fin (p + 1) → ℝ}
     (b : Fin q → ℂ) {β : Fin q → ℝ} (hα : ∀ i, 0 < α i) (hβ : ∀ j, 0 < β j)
-    {idx : Fin q} (hidx : idx.1 < m) (hβ_idx : β idx = 1) {c : ℂ} (hc0 : c ≠ 0)
+    {idx : Fin q} (hidx : idx.val < m) (hβ_idx : β idx = 1) {c : ℂ} (hc0 : c ≠ 0)
     (hc_arg : |c.arg| < Real.pi * Real.foxHOmega m 0 (p + 1) q α β / 2)
     {z : ℝ} (hz : 0 < z) :
     (α (Fin.last p) : ℂ)⁻¹ *
@@ -571,7 +577,7 @@ $(\theta - s_{\mathrm{val}})(t \mapsto H_{p+1, q}^{m, 0}[c t^{-\alpha_p}])(z) =
 b_{\mathrm{idx}} + 1]$. -/
 theorem realEulerDeriv_sub_foxH_rpow_neg {m p q : ℕ} (a : Fin (p + 1) → ℂ) {α : Fin (p + 1) → ℝ}
     (b : Fin q → ℂ) {β : Fin q → ℝ} (hα : ∀ i, 0 < α i) (hβ : ∀ j, 0 < β j)
-    {idx : Fin q} (hidx : idx.1 < m) (hβ_idx : β idx = 1) {s_val : ℂ}
+    {idx : Fin q} (hidx : idx.val < m) (hβ_idx : β idx = 1) {s_val : ℂ}
     (hb_idx : b idx = -s_val / (α (Fin.last p) : ℂ)) {c : ℂ} (hc0 : c ≠ 0)
     (hc_arg : |c.arg| < Real.pi * Real.foxHOmega m 0 (p + 1) q α β / 2)
     {z : ℝ} (hz : 0 < z) :
@@ -612,9 +618,10 @@ private lemma foxHTheta_update_last_mul_div (m : ℕ) {p q : ℕ} (a : Fin (p + 
   rw [foxHTheta_eq_prod_mul_inv, foxHTheta_eq_prod_mul_inv]
   simp only [Nat.not_lt_zero, Finset.filter_false, Finset.prod_empty, mul_one,
     Nat.zero_le, Finset.filter_true, hprod, div_eq_mul_inv]
-  set P1 := ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), Complex.Gamma (b j - (β j : ℂ) * s)
+  set P1 := ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m), Complex.Gamma (b j -
+      (β j : ℂ) * s)
   set P3 := ∏ i : Fin p, (Complex.Gamma (a i.castSucc - (α i.castSucc : ℂ) * s))⁻¹
-  set P4 := ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+  set P4 := ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
     (Complex.Gamma (1 - b j + (β j : ℂ) * s))⁻¹
   calc P1 * (P3 * (Complex.Gamma (v₁ - (α (Fin.last p) : ℂ) * s))⁻¹) * P4 *
         (Complex.Gamma (v₁ - (α (Fin.last p) : ℂ) * s) *
@@ -1066,7 +1073,7 @@ theorem contDiffOn_foxH_rpow_neg_of_one_le {m p q : ℕ} (hp : 1 ≤ p) (a : Fin
 /-- `1 ≤ p` wrapper for `Complex.eulerShift_foxH_rpow_neg` indexed at `⟨p - 1, _⟩ : Fin p`. -/
 theorem eulerShift_foxH_rpow_neg_of_one_le {m p q : ℕ} (hp : 1 ≤ p) (a : Fin p → ℂ)
     {α : Fin p → ℝ} (b : Fin q → ℂ) {β : Fin q → ℝ}
-    (hα : ∀ i, 0 < α i) (hβ : ∀ j, 0 < β j) {idx : Fin q} (hidx : idx.1 < m)
+    (hα : ∀ i, 0 < α i) (hβ : ∀ j, 0 < β j) {idx : Fin q} (hidx : idx.val < m)
     {c : ℂ} (hc0 : c ≠ 0) (hc_arg : |c.arg| < Real.pi * Real.foxHOmega m 0 p q α β / 2)
     {z : ℝ} (hz : 0 < z) :
     ((β idx / α (⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩ : Fin p) : ℝ) : ℂ) * (z : ℂ) *
@@ -1121,9 +1128,9 @@ theorem foxH_operators_benchmark {z : ℝ} (hz : 0 < z) :
         ((z ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
           foxHAuto 2 0 1 2 (fun _ ↦ (1 / 2 : ℂ)) (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1)
             (((1 * z ^ (-(1 : ℝ)) : ℝ) : ℂ)) := by
-  have hlt2 : Finset.univ.filter (fun j : Fin 2 ↦ j.1 < 2) = Finset.univ := by
+  have hlt2 : Finset.univ.filter (fun j : Fin 2 ↦ j.val < 2) = Finset.univ := by
     ext j; fin_cases j <;> simp
-  have hge2 : Finset.univ.filter (fun j : Fin 2 ↦ 2 ≤ j.1) = ∅ := by
+  have hge2 : Finset.univ.filter (fun j : Fin 2 ↦ 2 ≤ j.val) = ∅ := by
     ext j; fin_cases j <;> simp
   have homega : Real.foxHOmega 2 0 1 2 (fun _ ↦ 1) (fun _ ↦ 1) = 1 := by
     rw [Real.foxHOmega_zero_left, hlt2, hge2]; norm_num

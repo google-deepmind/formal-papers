@@ -76,21 +76,21 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 private lemma posRoot_mem_span_pair_of_mem_closure {a b t : W} (ha : cs.IsReflection a)
     (hb : cs.IsReflection b) (ht : cs.IsReflection t)
     (htH : t ∈ Subgroup.closure ({a, b} : Set W)) :
-    (cs.reflectionOfPosRoot.symm ⟨t, ht⟩).1 ∈
-      Submodule.span ℝ ({(cs.reflectionOfPosRoot.symm ⟨a, ha⟩).1,
-        (cs.reflectionOfPosRoot.symm ⟨b, hb⟩).1} : Set (B →₀ ℝ)) := by
+    (cs.reflectionOfPosRoot.symm ⟨t, ht⟩).val ∈
+      Submodule.span ℝ ({(cs.reflectionOfPosRoot.symm ⟨a, ha⟩).val,
+        (cs.reflectionOfPosRoot.symm ⟨b, hb⟩).val} : Set (B →₀ ℝ)) := by
   set αa := cs.reflectionOfPosRoot.symm ⟨a, ha⟩
   set αb := cs.reflectionOfPosRoot.symm ⟨b, hb⟩
-  set U : Submodule ℝ (B →₀ ℝ) := Submodule.span ℝ ({αa.1, αb.1} : Set (B →₀ ℝ))
+  set U : Submodule ℝ (B →₀ ℝ) := Submodule.span ℝ ({αa.val, αb.val} : Set (B →₀ ℝ))
   have hrefl_act {r : W} (hr : cs.IsReflection r) (x : B →₀ ℝ) :
       cs.geometricRepresentation r x =
-        x - (2 * M.geometricForm (cs.reflectionOfPosRoot.symm ⟨r, hr⟩).1 x) •
-          (cs.reflectionOfPosRoot.symm ⟨r, hr⟩).1 := by
+        x - (2 * M.geometricForm (cs.reflectionOfPosRoot.symm ⟨r, hr⟩).val x) •
+          (cs.reflectionOfPosRoot.symm ⟨r, hr⟩).val := by
     have hcoe : (cs.reflectionOfPosRoot (cs.reflectionOfPosRoot.symm ⟨r, hr⟩) : W) = r :=
       congrArg Subtype.val (cs.reflectionOfPosRoot.apply_symm_apply ⟨r, hr⟩)
     simpa only [hcoe] using cs.geometricRepresentation_reflectionOfPosRoot_apply
       (cs.reflectionOfPosRoot.symm ⟨r, hr⟩) x
-  have hgen {r : W} (hr : cs.IsReflection r) (hrU : (cs.reflectionOfPosRoot.symm ⟨r, hr⟩).1 ∈ U) :
+  have hgen {r : W} (hr : cs.IsReflection r) (hrU : (cs.reflectionOfPosRoot.symm ⟨r, hr⟩).val ∈ U) :
       (∀ v ∈ U, cs.geometricRepresentation r v ∈ U) ∧
         (∀ x : B →₀ ℝ, cs.geometricRepresentation r x - x ∈ U) :=
     ⟨fun v hv ↦ by rw [hrefl_act hr]; exact U.sub_mem hv (U.smul_mem _ hrU),
@@ -123,14 +123,14 @@ private lemma posRoot_mem_span_pair_of_mem_closure {a b t : W} (ha : cs.IsReflec
             -(x - cs.geometricRepresentation g⁻¹ x) by abel]
           exact U.neg_mem (hsub x)⟩
   set β := cs.reflectionOfPosRoot.symm ⟨t, ht⟩
-  have hdiff := hmemU.2 β.1
-  have hneg : cs.geometricRepresentation t β.1 = -β.1 := by
+  have hdiff := hmemU.2 β.val
+  have hneg : cs.geometricRepresentation t β.val = -β.val := by
     rw [hrefl_act ht,
-      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp β.2).1]
+      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp β.property).1]
     module
   rw [hneg] at hdiff
-  have hsmul : (-2 : ℝ)⁻¹ • (-β.1 - β.1) ∈ U := U.smul_mem _ hdiff
-  rwa [show (-2 : ℝ)⁻¹ • (-β.1 - β.1) = β.1 by module] at hsmul
+  have hsmul : (-2 : ℝ)⁻¹ • (-β.val - β.val) ∈ U := U.smul_mem _ hdiff
+  rwa [show (-2 : ℝ)⁻¹ • (-β.val - β.val) = β.val by module] at hsmul
 
 private lemma exists_nontrivial_linear_comb_three_in_span_pair {u v β₁ β₂ β₃ : B →₀ ℝ}
     (h1 : β₁ ∈ Submodule.span ℝ ({u, v} : Set (B →₀ ℝ)))
@@ -166,20 +166,20 @@ private lemma not_canonical_triple_one_neg {H : Subgroup W} {s₁ s₂ s₃ : W}
     (hs₁ : s₁ ∈ cs.canonicalGenerators H) (hs₂ : s₂ ∈ cs.canonicalGenerators H)
     (hs₃ : s₃ ∈ cs.canonicalGenerators H) (h13 : s₁ ≠ s₃) (h23 : s₂ ≠ s₃)
     (p q r : ℝ) (hp : 0 ≤ p) (hq : 0 ≤ q) (hr : r < 0)
-    (hcomb : p • (cs.reflectionOfPosRoot.symm ⟨s₁, (cs.mem_canonicalGenerators.mp hs₁).1⟩).1 +
-      q • (cs.reflectionOfPosRoot.symm ⟨s₂, (cs.mem_canonicalGenerators.mp hs₂).1⟩).1 +
-      r • (cs.reflectionOfPosRoot.symm ⟨s₃, (cs.mem_canonicalGenerators.mp hs₃).1⟩).1 = 0) :
+    (hcomb : p • (cs.reflectionOfPosRoot.symm ⟨s₁, (cs.mem_canonicalGenerators.mp hs₁).1⟩).val +
+      q • (cs.reflectionOfPosRoot.symm ⟨s₂, (cs.mem_canonicalGenerators.mp hs₂).1⟩).val +
+      r • (cs.reflectionOfPosRoot.symm ⟨s₃, (cs.mem_canonicalGenerators.mp hs₃).1⟩).val = 0) :
     False := by
   have h3c := cs.mem_canonicalGenerators.mp hs₃
   set β₁ := cs.reflectionOfPosRoot.symm ⟨s₁, (cs.mem_canonicalGenerators.mp hs₁).1⟩
   set β₂ := cs.reflectionOfPosRoot.symm ⟨s₂, (cs.mem_canonicalGenerators.mp hs₂).1⟩
   set β₃ := cs.reflectionOfPosRoot.symm ⟨s₃, h3c.1⟩
-  have hβ₃ := cs.mem_posGeometricRoots.mp β₃.2
+  have hβ₃ := cs.mem_posGeometricRoots.mp β₃.property
   have hcoe₃ : (cs.reflectionOfPosRoot β₃ : W) = s₃ :=
     congrArg Subtype.val (cs.reflectionOfPosRoot.apply_symm_apply ⟨s₃, h3c.1⟩)
   have hpos_of_ne {s : W} (hs : s ∈ cs.canonicalGenerators H) (hne : s ≠ s₃) :
       0 < cs.geometricRepresentation s₃
-        (cs.reflectionOfPosRoot.symm ⟨s, (cs.mem_canonicalGenerators.mp hs).1⟩).1 := by
+        (cs.reflectionOfPosRoot.symm ⟨s, (cs.mem_canonicalGenerators.mp hs).1⟩).val := by
     have hsc := cs.mem_canonicalGenerators.mp hs
     set β := cs.reflectionOfPosRoot.symm ⟨s, hsc.1⟩
     have hcoe : (cs.reflectionOfPosRoot β : W) = s :=
@@ -187,27 +187,27 @@ private lemma not_canonical_triple_one_neg {H : Subgroup W} {s₁ s₂ s₃ : W}
     have hnotL : s ∉ cs.leftInversions s₃ := fun hL ↦
       hne (Set.mem_singleton_iff.mp (h3c.2.2 ▸ cs.mem_subLeftInversions.mpr ⟨hL, hsc.2.1⟩))
     have hroot := (cs.geometricRepresentation_apply_mem_geometricRoots_iff s₃).mpr
-      (cs.mem_posGeometricRoots.mp β.2).1
+      (cs.mem_posGeometricRoots.mp β.property).1
     exact (cs.mem_posGeometricRoots.mp <|
       (cs.mem_posGeometricRoots_iff_not_mem_negGeometricRoots hroot).mpr fun hn ↦
         hnotL (hcoe ▸ (cs.mem_leftInversions_reflectionOfPosRoot_iff s₃ β).mpr
-          (cs.mem_rootInversions.mpr ⟨β.2, by rwa [h3c.1.inv]⟩))).2
-  have heq : (-r) • β₃.1 = p • β₁.1 + q • β₂.1 := by
+          (cs.mem_rootInversions.mpr ⟨β.property, by rwa [h3c.1.inv]⟩))).2
+  have heq : (-r) • β₃.val = p • β₁.val + q • β₂.val := by
     linear_combination (norm := module) -hcomb
   have hpq : p ≠ 0 ∨ q ≠ 0 := by
     by_contra h0; push Not at h0
     rw [h0.1, h0.2, zero_smul, zero_smul, add_zero] at heq
     exact (smul_pos (neg_pos.mpr hr) hβ₃.2).ne' heq
-  have hneg₃ : cs.geometricRepresentation s₃ β₃.1 = -β₃.1 := by
-    have h := cs.geometricRepresentation_reflectionOfPosRoot_apply β₃ β₃.1
+  have hneg₃ : cs.geometricRepresentation s₃ β₃.val = -β₃.val := by
+    have h := cs.geometricRepresentation_reflectionOfPosRoot_apply β₃ β₃.val
     rw [hcoe₃, cs.geometricForm_self_of_mem_geometricRoots hβ₃.1] at h; rw [h]; module
   have hact := congrArg (cs.geometricRepresentation s₃) heq
   rw [map_smul, map_add, map_smul, map_smul, hneg₃] at hact
-  have hlhs : (-r) • (-β₃.1) < 0 := by
+  have hlhs : (-r) • (-β₃.val) < 0 := by
     rw [smul_neg, neg_lt_zero]; exact smul_pos (neg_pos.mpr hr) hβ₃.2
   have hpos₁ := hpos_of_ne hs₁ h13; have hpos₂ := hpos_of_ne hs₂ h23
-  have hrhs : 0 < p • cs.geometricRepresentation s₃ β₁.1 +
-      q • cs.geometricRepresentation s₃ β₂.1 := by
+  have hrhs : 0 < p • cs.geometricRepresentation s₃ β₁.val +
+      q • cs.geometricRepresentation s₃ β₂.val := by
     rcases hpq with hpne | hqne
     · exact add_pos_of_pos_of_nonneg (smul_pos (lt_of_le_of_ne hp hpne.symm) hpos₁)
         (smul_nonneg hq hpos₂.le)
@@ -236,15 +236,15 @@ private lemma canonicalGenerators_pair_le_two {a b : W} (ha : cs.IsReflection a)
   · push Not at hall; obtain ⟨s₂, hs₂_ne⟩ := hall
     refine ⟨⟨s₁, hs₁⟩, s₂, fun s₃ ↦ by_contra fun hnot ↦ ?_⟩
     push Not at hnot; rcases hnot with ⟨h31, h32⟩
-    have h12 : s₁ ≠ s₂.1 := fun h ↦ hs₂_ne (Subtype.ext h.symm)
-    have h13 : s₁ ≠ s₃.1 := fun h ↦ h31 (Subtype.ext h.symm)
-    have h23 : s₂.1 ≠ s₃.1 := fun h ↦ h32 (Subtype.ext h.symm)
+    have h12 : s₁ ≠ s₂.val := fun h ↦ hs₂_ne (Subtype.ext h.symm)
+    have h13 : s₁ ≠ s₃.val := fun h ↦ h31 (Subtype.ext h.symm)
+    have h23 : s₂.val ≠ s₃.val := fun h ↦ h32 (Subtype.ext h.symm)
     have h1c := cs.mem_canonicalGenerators.mp hs₁
-    have h2c := cs.mem_canonicalGenerators.mp s₂.2
-    have h3c := cs.mem_canonicalGenerators.mp s₃.2
-    set β₁ := (cs.reflectionOfPosRoot.symm ⟨s₁, h1c.1⟩).1
-    set β₂ := (cs.reflectionOfPosRoot.symm ⟨s₂.1, h2c.1⟩).1
-    set β₃ := (cs.reflectionOfPosRoot.symm ⟨s₃.1, h3c.1⟩).1
+    have h2c := cs.mem_canonicalGenerators.mp s₂.property
+    have h3c := cs.mem_canonicalGenerators.mp s₃.property
+    set β₁ := (cs.reflectionOfPosRoot.symm ⟨s₁, h1c.1⟩).val
+    set β₂ := (cs.reflectionOfPosRoot.symm ⟨s₂.val, h2c.1⟩).val
+    set β₃ := (cs.reflectionOfPosRoot.symm ⟨s₃.val, h3c.1⟩).val
     obtain ⟨c₁', c₂', c₃', hcne', hcomb'⟩ := exists_nontrivial_linear_comb_three_in_span_pair
       (posRoot_mem_span_pair_of_mem_closure cs ha hb h1c.1 h1c.2.1)
       (posRoot_mem_span_pair_of_mem_closure cs ha hb h2c.1 h2c.2.1)
@@ -258,11 +258,11 @@ private lemma canonicalGenerators_pair_le_two {a b : W} (ha : cs.IsReflection a)
     have hno_nonneg {d₁ d₂ d₃ : ℝ} (hd₁ : 0 ≤ d₁) (hd₂ : 0 ≤ d₂) (hd₃ : 0 ≤ d₃)
         (hdne : d₁ ≠ 0 ∨ d₂ ≠ 0 ∨ d₃ ≠ 0) (hsum : d₁ • β₁ + d₂ • β₂ + d₃ • β₃ = 0) : False := by
       have hp1 : 0 < β₁ :=
-        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨s₁, h1c.1⟩).2).2
+        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨s₁, h1c.1⟩).property).2
       have hp2 : 0 < β₂ :=
-        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨s₂.1, h2c.1⟩).2).2
+        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨s₂.val, h2c.1⟩).property).2
       have hp3 : 0 < β₃ :=
-        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨s₃.1, h3c.1⟩).2).2
+        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨s₃.val, h3c.1⟩).property).2
       have hpos : 0 < d₁ • β₁ + d₂ • β₂ + d₃ • β₃ := by
         rcases hdne with h | h | h
         · exact add_pos_of_pos_of_nonneg (add_pos_of_pos_of_nonneg
@@ -276,20 +276,22 @@ private lemma canonicalGenerators_pair_le_two {a b : W} (ha : cs.IsReflection a)
       exact hpos.ne' hsum
     by_cases h2 : 0 ≤ c₂ <;> by_cases h3 : 0 ≤ c₃
     · exact hno_nonneg hc1 h2 h3 hcne hcomb
-    · exact not_canonical_triple_one_neg cs hs₁ s₂.2 s₃.2 h13 h23 c₁ c₂ c₃ hc1 h2
+    · exact not_canonical_triple_one_neg cs hs₁ s₂.property s₃.property h13 h23 c₁ c₂ c₃ hc1 h2
         (by linarith) hcomb
-    · exact not_canonical_triple_one_neg cs hs₁ s₃.2 s₂.2 h12 h23.symm c₁ c₃ c₂ hc1 h3
+    · exact not_canonical_triple_one_neg cs hs₁ s₃.property s₂.property h12 h23.symm c₁ c₃ c₂ hc1 h3
         (by linarith) (by linear_combination (norm := module) hcomb)
     · have hneg : (-c₁) • β₁ + (-c₂) • β₂ + (-c₃) • β₃ = 0 := by
         linear_combination (norm := module) -hcomb
       have h1p : 0 < c₁ := lt_of_le_of_ne hc1 fun h0 ↦
         hno_nonneg (by linarith) (by linarith) (by linarith) (Or.inr (Or.inl (by linarith))) hneg
-      exact not_canonical_triple_one_neg cs s₂.2 s₃.2 hs₁ h12.symm h13.symm (-c₂) (-c₃) (-c₁)
+      exact not_canonical_triple_one_neg cs s₂.property s₃.property hs₁ h12.symm h13.symm (-c₂)
+          (-c₃) (-c₁)
         (by linarith) (by linarith) (by linarith) (by linear_combination (norm := module) hneg)
 
 private lemma mem_leftInversions_reflectionSubgroupSystem_iff {H : Subgroup W}
     (hH : cs.IsReflectionSubgroup H) (u r : H) :
-    r ∈ (cs.reflectionSubgroupSystem hH).leftInversions u ↔ r.1 ∈ cs.subLeftInversions H u.1 := by
+    r ∈ (cs.reflectionSubgroupSystem hH).leftInversions u ↔
+        r.val ∈ cs.subLeftInversions H u.val := by
   set csH := cs.reflectionSubgroupSystem hH
   induction hn : csH.length u generalizing u with
   | zero => rw [csH.length_eq_zero_iff.mp hn]; simp [csH]
@@ -307,23 +309,23 @@ private lemma mem_leftInversions_reflectionSubgroupSystem_iff {H : Subgroup W}
     have hL : csH.leftInversions u = insert (u' * csH.simple s * u'⁻¹) (csH.leftInversions u') := by
       rw [csH.leftInversions_eq_union_of_rightWeakLE hle, hu_eq, inv_mul_cancel_left,
         csH.leftInversions_simple, Set.image_singleton, Set.union_comm, Set.singleton_union]
-    have hR_step : cs.subLeftInversions H u.1 =
-        symmDiff (cs.subLeftInversions H u'.1) {u'.1 * s.1 * u'.1⁻¹} := by
-      have hu1_eq : u.1 = u'.1 * s.1 := by
+    have hR_step : cs.subLeftInversions H u.val =
+        symmDiff (cs.subLeftInversions H u'.val) {u'.val * s.val * u'.val⁻¹} := by
+      have hu1_eq : u.val = u'.val * s.val := by
         have h := congrArg Subtype.val hu_eq
         rwa [Subgroup.coe_mul, cs.reflectionSubgroupSystem_simple] at h
-      rw [hu1_eq]; exact cs.subLeftInversions_mul_mem_canonicalGenerators u'.2 s.2
-    have hnotMem : u'.1 * s.1 * u'.1⁻¹ ∉ cs.subLeftInversions H u'.1 := fun hmem ↦ by
-      have hdiff : symmDiff (cs.subLeftInversions H u'.1) {u'.1 * s.1 * u'.1⁻¹} =
-          cs.subLeftInversions H u'.1 \ {u'.1 * s.1 * u'.1⁻¹} := by
+      rw [hu1_eq]; exact cs.subLeftInversions_mul_mem_canonicalGenerators u'.property s.property
+    have hnotMem : u'.val * s.val * u'.val⁻¹ ∉ cs.subLeftInversions H u'.val := fun hmem ↦ by
+      have hdiff : symmDiff (cs.subLeftInversions H u'.val) {u'.val * s.val * u'.val⁻¹} =
+          cs.subLeftInversions H u'.val \ {u'.val * s.val * u'.val⁻¹} := by
         ext x; simp only [Set.mem_symmDiff, Set.mem_singleton_iff, Set.mem_sdiff]
         exact ⟨fun h ↦ h.elim id fun ⟨heq, hn'⟩ ↦ absurd (heq ▸ hmem) hn', Or.inl⟩
-      have hcard := Set.ncard_sdiff_singleton_add_one hmem (cs.finite_subLeftInversions H u'.1)
+      have hcard := Set.ncard_sdiff_singleton_add_one hmem (cs.finite_subLeftInversions H u'.val)
       rw [← hdiff, ← hR_step, ← cs.reflectionSubgroupSystem_length hH u,
         ← cs.reflectionSubgroupSystem_length hH u'] at hcard
       change csH.length u + 1 = csH.length u' at hcard; omega
-    have hR : cs.subLeftInversions H u.1 =
-        insert (u'.1 * s.1 * u'.1⁻¹) (cs.subLeftInversions H u'.1) := by
+    have hR : cs.subLeftInversions H u.val =
+        insert (u'.val * s.val * u'.val⁻¹) (cs.subLeftInversions H u'.val) := by
       rw [hR_step, (Set.disjoint_singleton_right.mpr hnotMem).symmDiff_eq_sup,
         Set.union_comm, Set.singleton_union]
     rw [hL, hR, Set.mem_insert_iff, Set.mem_insert_iff, ih u' hu'_len]
@@ -502,7 +504,7 @@ theorem exists_mul_mul_length_lt_of_isReflection_ne {x a b : W}
     cs.isReflectionSubgroup_iff_exists_subset.mpr
       ⟨{a, b}, by rintro r (rfl | rfl) <;> assumption, rfl⟩
   set csH := cs.reflectionSubgroupSystem hH
-  have hcoset : ∃ n : ℕ, ∃ y : W, (∃ g : H, x = y * g.1) ∧ cs.length y = n :=
+  have hcoset : ∃ n : ℕ, ∃ y : W, (∃ g : H, x = y * g.val) ∧ cs.length y = n :=
     ⟨cs.length x, x, ⟨1, by simp⟩, rfl⟩
   obtain ⟨y, ⟨h, hxh⟩, hylen⟩ := Nat.find_spec hcoset
   have hy_sub_empty : cs.subLeftInversions H y⁻¹ = ∅ := by
@@ -515,38 +517,40 @@ theorem exists_mul_mul_length_lt_of_isReflection_ne {x a b : W}
     exact hmin.not_gt ((cs.isLeftInversion_inv_iff (w := y)).mp
       (cs.mem_leftInversions.mp hrm.1)).2
   have hstep_iff (g r : H) (hr : csH.IsReflection r) :
-      csH.length (g * r) < csH.length g ↔ cs.length (y * g.1 * r.1) < cs.length (y * g.1) := by
-    have hsub : cs.subLeftInversions H (y * g.1)⁻¹ = cs.subLeftInversions H g.1⁻¹ := by
-      rw [mul_inv_rev, cs.subLeftInversions_mul (inv_mem g.2) y⁻¹, hy_sub_empty, Set.image_empty]
+      csH.length (g * r) < csH.length g ↔
+          cs.length (y * g.val * r.val) < cs.length (y * g.val) := by
+    have hsub : cs.subLeftInversions H (y * g.val)⁻¹ = cs.subLeftInversions H g.val⁻¹ := by
+      rw [mul_inv_rev, cs.subLeftInversions_mul
+          (inv_mem g.property) y⁻¹, hy_sub_empty, Set.image_empty]
       simp [symmDiff]
-    have hr1 : cs.IsReflection r.1 := (cs.reflectionSubgroupSystem_isReflection_iff hH r).mp hr
+    have hr1 : cs.IsReflection r.val := (cs.reflectionSubgroupSystem_isReflection_iff hH r).mp hr
     calc csH.length (g * r) < csH.length g
         ↔ csH.IsRightInversion g r := ⟨fun hlt ↦ ⟨hr, hlt⟩, fun hR ↦ hR.2⟩
-      _ ↔ r.1 ∈ cs.subLeftInversions H g.1⁻¹ := by
+      _ ↔ r.val ∈ cs.subLeftInversions H g.val⁻¹ := by
             rw [← csH.isLeftInversion_inv_iff, ← csH.mem_leftInversions,
               mem_leftInversions_reflectionSubgroupSystem_iff cs hH g⁻¹ r, Subgroup.coe_inv]
-      _ ↔ r.1 ∈ cs.leftInversions (y * g.1)⁻¹ := by
+      _ ↔ r.val ∈ cs.leftInversions (y * g.val)⁻¹ := by
             rw [← hsub]; exact ⟨fun hm ↦ (cs.mem_subLeftInversions.mp hm).1,
-              fun hL ↦ cs.mem_subLeftInversions.mpr ⟨hL, r.2⟩⟩
-      _ ↔ cs.length (y * g.1 * r.1) < cs.length (y * g.1) := by
+              fun hL ↦ cs.mem_subLeftInversions.mpr ⟨hL, r.property⟩⟩
+      _ ↔ cs.length (y * g.val * r.val) < cs.length (y * g.val) := by
             rw [cs.mem_leftInversions, cs.isLeftInversion_inv_iff]
             exact ⟨fun hR ↦ hR.2, fun hlt ↦ ⟨hr1, hlt⟩⟩
   have hbruhat_lt {g₁ g₂ : H} (hle : csH.BruhatLE g₁ g₂) (hne : g₁ ≠ g₂) :
-      cs.length (y * g₁.1) < cs.length (y * g₂.1) := by
+      cs.length (y * g₁.val) < cs.length (y * g₂.val) := by
     have hstep_inv {v₁ v₂ : H} (hs : csH.BruhatStep v₁ v₂) :
-        cs.length (y * (v₁⁻¹).1) < cs.length (y * (v₂⁻¹).1) := by
+        cs.length (y * (v₁⁻¹).val) < cs.length (y * (v₂⁻¹).val) := by
       rcases csH.bruhatStep_iff.mp hs with ⟨r, hr, rfl, hlt⟩
       have hdrop : csH.length ((r * v₁)⁻¹ * r) < csH.length (r * v₁)⁻¹ := by
         rw [csH.length_inv (r * v₁), mul_inv_rev, hr.inv, mul_assoc, hr.mul_self, mul_one,
           csH.length_inv]
         exact hlt
       have h1 := (hstep_iff (r * v₁)⁻¹ r hr).mp hdrop
-      have hcancel : y * ((r * v₁)⁻¹ : H).1 * r.1 = y * (v₁⁻¹ : H).1 := by
+      have hcancel : y * ((r * v₁)⁻¹ : H).val * r.val = y * (v₁⁻¹ : H).val := by
         rw [mul_inv_rev, Subgroup.coe_mul, Subgroup.coe_inv, hr.inv, mul_assoc, mul_assoc,
           ((cs.reflectionSubgroupSystem_isReflection_iff hH r).mp hr).mul_self, mul_one]
       rwa [hcancel] at h1
     have hchain {v₁ v₂ : H} (hle' : Relation.ReflTransGen csH.BruhatStep v₁ v₂) :
-        cs.length (y * (v₁⁻¹).1) ≤ cs.length (y * (v₂⁻¹).1) := by
+        cs.length (y * (v₁⁻¹).val) ≤ cs.length (y * (v₂⁻¹).val) := by
       induction hle' with
       | refl => exact le_rfl
       | tail _ hs ih => exact ih.trans (hstep_inv hs).le
@@ -653,11 +657,11 @@ private lemma sum_pow_geometricReflection_eq_zero (M : CoxeterMatrix B) {i j : B
     exact sub_right_inj.mp h
   have hfi : M.geometricForm (Finsupp.single i 1) S = 0 := by
     have := congrArg (fun v : B →₀ ℝ ↦ v i) hsmul_eq
-    simp only [Finsupp.smul_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij,
+    simp only [smul_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij,
       smul_eq_mul, mul_zero, mul_one] at this; linarith
   have hfj : M.geometricForm (Finsupp.single j 1) S = 0 := by
     have := congrArg (fun v : B →₀ ℝ ↦ v j) hsmul_eq
-    simp only [Finsupp.smul_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij.symm,
+    simp only [smul_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij.symm,
       smul_eq_mul, mul_zero, mul_one] at this; linarith
   set c := Real.cos (Real.pi / m)
   have heq1 : a - b * c = 0 := by
@@ -754,8 +758,8 @@ private lemma range_extRep_monodromyProd_sub_one_le (cs : CoxeterSystem M W) :
             (Finsupp.single i (1 : ℝ), (0 : B → ℝ)) := by
         ext x
         · simp only [LinearMap.sub_apply, one_apply_eq_self, extRep_simple, extReflection_apply,
-            M.geometricReflection_apply, Prod.fst_sub, Prod.smul_fst, Finsupp.coe_sub,
-            Finsupp.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring
+            M.geometricReflection_apply, Prod.fst_sub, Prod.smul_fst, FunLike.coe_sub,
+            FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring
         · simp [extRep_simple, extReflection_apply]
       rw [hdiff, map_smul]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
@@ -793,70 +797,72 @@ theorem length_le_of_monodromyProd_eq_wordProd (cs : CoxeterSystem M W)
   rw [hprod] at hu
   have hinj := List.nodup_iff_injective_getElem.mp hl
   let v : Fin l.length → (B →₀ ℝ) × (B → ℝ) := fun r ↦
-    (extRep cs (cs.wordProd l) - 1) (0, Pi.single (l[r.1]'r.2) (1 : ℝ))
+    (extRep cs (cs.wordProd l) - 1) (0, Pi.single (l[r.val]'r.isLt) (1 : ℝ))
   have hv_eval (r : Fin l.length) :
-      v r = (-cs.geometricRepresentation (cs.wordProd (l.take r.1))
-        (Finsupp.single (l[r.1]'r.2) 1), 0) := by
-    let f : B → ℝ := Pi.single (l[r.1]'r.2) (1 : ℝ)
-    have hf_ne {j : ℕ} (hj : j < l.length) (hne : j ≠ r.1) : f (l[j]'hj) = 0 :=
+      v r = (-cs.geometricRepresentation (cs.wordProd (l.take r.val))
+        (Finsupp.single (l[r.val]'r.isLt) 1), 0) := by
+    let f : B → ℝ := Pi.single (l[r.val]'r.isLt) (1 : ℝ)
+    have hf_ne {j : ℕ} (hj : j < l.length) (hne : j ≠ r.val) : f (l[j]'hj) = 0 :=
       Pi.single_eq_of_ne (fun heq ↦ hne (congrArg Fin.val (hinj (a₁ := ⟨j, hj⟩) (a₂ := r) heq))) _
-    have hf_drop : ∀ b ∈ l.drop (r.1 + 1), f b = 0 := fun b hb ↦ by
+    have hf_drop : ∀ b ∈ l.drop (r.val + 1), f b = 0 := fun b hb ↦ by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hb
       rw [List.getElem_drop]; exact hf_ne (by rw [List.length_drop] at hj; omega) (by omega)
-    have hf_take : ∀ b ∈ l.take r.1, f b = 0 := fun b hb ↦ by
+    have hf_take : ∀ b ∈ l.take r.val, f b = 0 := fun b hb ↦ by
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hb
       rw [List.getElem_take]; rw [List.length_take] at hj; exact hf_ne (by omega) (by omega)
-    have hsplit : cs.wordProd l = cs.wordProd (l.take r.1) * cs.simple (l[r.1]'r.2) *
-        cs.wordProd (l.drop (r.1 + 1)) := by
-      conv_lhs => rw [← List.take_append_drop r.1 l, List.drop_eq_getElem_cons r.2]
+    have hsplit : cs.wordProd l = cs.wordProd (l.take r.val) * cs.simple (l[r.val]'r.isLt) *
+        cs.wordProd (l.drop (r.val + 1)) := by
+      conv_lhs => rw [← List.take_append_drop r.val l, List.drop_eq_getElem_cons r.isLt]
       rw [cs.wordProd_append, cs.wordProd_cons, mul_assoc]
     have hact : extRep cs (cs.wordProd l) (0, f) =
-        (-cs.geometricRepresentation (cs.wordProd (l.take r.1))
-          (Finsupp.single (l[r.1]'r.2) 1), f) := by
+        (-cs.geometricRepresentation (cs.wordProd (l.take r.val))
+          (Finsupp.single (l[r.val]'r.isLt) 1), f) := by
       rw [hsplit, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
         extRep_wordProd_apply_of_notMem cs hf_drop, map_zero, extRep_simple, extReflection_apply,
-        map_zero, zero_sub, show f (l[r.1]'r.2) = 1 from Pi.single_eq_same _ _, one_smul,
+        map_zero, zero_sub, show f (l[r.val]'r.isLt) = 1 from Pi.single_eq_same _ _, one_smul,
         extRep_wordProd_apply_of_notMem cs hf_take, map_neg]
     change (extRep cs (cs.wordProd l) - 1) (0, f) = _
     rw [LinearMap.sub_apply, one_apply_eq_self, hact]; ext x <;> simp
   have hv_coord (r s : Fin l.length) :
-      (r.1 < s.1 → (v r).1 (l[s.1]'s.2) = 0) ∧ (r = s → (v r).1 (l[s.1]'s.2) = -1) := by
-    have hnot (hrs : r.1 ≤ s.1) : l[s.1]'s.2 ∉ l.take r.1 := fun hmem ↦ by
+      (r.val < s.val → (v r).1 (l[s.val]'s.isLt) = 0) ∧ (r = s →
+          (v r).1 (l[s.val]'s.isLt) = -1) := by
+    have hnot (hrs : r.val ≤ s.val) : l[s.val]'s.isLt ∉ l.take r.val := fun hmem ↦ by
       obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.mp hmem
       rw [List.getElem_take] at hjeq; rw [List.length_take] at hj
-      have hjl : j < l.length := by have := List.length_take_le' r.1 l; omega
+      have hjl : j < l.length := by have := List.length_take_le' r.val l; omega
       have hval := congrArg Fin.val (hinj (a₁ := ⟨j, hjl⟩) (a₂ := s) hjeq)
       simp only at hval; omega
     refine ⟨fun hlt ↦ ?_, fun heq ↦ ?_⟩
-    · rw [hv_eval r, Finsupp.neg_apply,
+    · rw [hv_eval r, neg_apply,
         geometricRepresentation_wordProd_apply_of_notMem cs (hnot hlt.le)]
-      have hne : l[s.1]'s.2 ≠ l[r.1]'r.2 := fun h ↦ by
+      have hne : l[s.val]'s.isLt ≠ l[r.val]'r.isLt := fun h ↦ by
         have := congrArg Fin.val (hinj (a₁ := s) (a₂ := r) h); omega
       simp [hne]
     · subst heq
-      rw [hv_eval r, Finsupp.neg_apply,
+      rw [hv_eval r, neg_apply,
         geometricRepresentation_wordProd_apply_of_notMem cs (hnot le_rfl)]; simp
   have hli : LinearIndependent ℝ v := by
     rw [Fintype.linearIndependent_iff]; intro g hg
-    suffices ∀ (d : ℕ) (r : Fin l.length), l.length - 1 - r.1 = d → g r = 0 from
+    suffices ∀ (d : ℕ) (r : Fin l.length), l.length - 1 - r.val = d → g r = 0 from
       fun r ↦ this _ r rfl
     intro d
     induction d using Nat.strong_induction_on with
     | _ d ih =>
       intro r hr
       let ev : ((B →₀ ℝ) × (B → ℝ)) →ₗ[ℝ] ℝ :=
-        (Finsupp.lapply (R := ℝ) (l[r.1]'r.2)).comp (LinearMap.fst ℝ (B →₀ ℝ) (B → ℝ))
+        (FunLike.evalLinearMap ℝ (B →₀ ℝ) (l[r.val]'r.isLt)).comp
+          (LinearMap.fst ℝ (B →₀ ℝ) (B → ℝ))
       have heval := congrArg ev hg
       rw [map_sum, map_zero] at heval
       have hterm : ∀ s ∈ Finset.univ, s ≠ r → ev (g s • v s) = 0 := fun s _ hsr ↦ by
-        simp only [ev, LinearMap.comp_apply, LinearMap.fst_apply, Finsupp.lapply_apply,
-          Prod.smul_fst, Finsupp.smul_apply, smul_eq_mul]
+        simp only [ev, LinearMap.comp_apply, LinearMap.fst_apply, FunLike.evalLinearMap_apply,
+          Prod.smul_fst, smul_apply, smul_eq_mul]
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hsr) with hlt | hgt
         · rw [(hv_coord s r).1 hlt, mul_zero]
-        · rw [ih (l.length - 1 - s.1) (by omega) s rfl, zero_mul]
+        · rw [ih (l.length - 1 - s.val) (by omega) s rfl, zero_mul]
       rw [Finset.sum_eq_single r hterm (by simp)] at heval
-      simp only [ev, LinearMap.comp_apply, LinearMap.fst_apply, Finsupp.lapply_apply,
-        Prod.smul_fst, Finsupp.smul_apply, smul_eq_mul, (hv_coord r r).2 rfl] at heval
+      simp only [ev, LinearMap.comp_apply, LinearMap.fst_apply, FunLike.evalLinearMap_apply,
+        Prod.smul_fst, smul_apply, smul_eq_mul, (hv_coord r r).2 rfl] at heval
       linarith
   have hli' : LinearIndependent ℝ (fun r : Fin l.length ↦
       (⟨v r, hu (LinearMap.mem_range_self _ _)⟩ : Submodule.span ℝ (Set.range u))) :=
@@ -891,10 +897,10 @@ private lemma partialProd_mul_drop {m : ℕ} (t : Fin m → W) (j : ℕ) :
   rw [partialProd, ← List.prod_append, List.take_append_drop, HurwitzAction.monodromyProd_def]
 
 private lemma partialProd_hurwitzGenFun_of_ne {m : ℕ} (i : Fin (m - 1)) (t : Fin m → W)
-    {k : ℕ} (hk : k ≠ i.1 + 1) :
+    {k : ℕ} (hk : k ≠ i.val + 1) :
     partialProd (HurwitzAction.hurwitzGenFun i t) k = partialProd t k := by
-  have hi1 : i.1 + 1 < m := by omega
-  have htake_le (r : ℕ) (hr : r ≤ i.1) :
+  have hi1 : i.val + 1 < m := by omega
+  have htake_le (r : ℕ) (hr : r ≤ i.val) :
       partialProd (HurwitzAction.hurwitzGenFun i t) r = partialProd t r := by
     rw [partialProd, partialProd]; congr 1
     refine List.ext_getElem (by simp) fun j hj₁ _ ↦ ?_
@@ -904,21 +910,21 @@ private lemma partialProd_hurwitzGenFun_of_ne {m : ℕ} (i : Fin (m - 1)) (t : F
       (by simp [Fin.ext_iff]; omega)
   rcases lt_or_gt_of_ne hk with hlt | hgt
   · exact htake_le k (by omega)
-  · suffices ∀ d : ℕ, partialProd (HurwitzAction.hurwitzGenFun i t) (i.1 + 2 + d) =
-        partialProd t (i.1 + 2 + d) by
-      simpa only [show i.1 + 2 + (k - (i.1 + 2)) = k by omega] using this (k - (i.1 + 2))
+  · suffices ∀ d : ℕ, partialProd (HurwitzAction.hurwitzGenFun i t) (i.val + 2 + d) =
+        partialProd t (i.val + 2 + d) by
+      simpa only [show i.val + 2 + (k - (i.val + 2)) = k by omega] using this (k - (i.val + 2))
     intro d
     induction d with
     | zero =>
-      rw [add_zero, show i.1 + 2 = (i.1 + 1) + 1 by omega, partialProd_succ _ hi1,
+      rw [add_zero, show i.val + 2 = (i.val + 1) + 1 by omega, partialProd_succ _ hi1,
         partialProd_succ _ (by omega), partialProd_succ t hi1, partialProd_succ t (by omega),
-        htake_le i.1 le_rfl]
-      have hs : (⟨i.1, by omega⟩ : Fin m) = TauCeti.BraidGroup.strand i := Fin.ext (by simp)
-      have hss : (⟨i.1 + 1, hi1⟩ : Fin m) = TauCeti.BraidGroup.strandSucc i := Fin.ext (by simp)
+        htake_le i.val le_rfl]
+      have hs : (⟨i.val, by omega⟩ : Fin m) = TauCeti.BraidGroup.strand i := Fin.ext (by simp)
+      have hss : (⟨i.val + 1, hi1⟩ : Fin m) = TauCeti.BraidGroup.strandSucc i := Fin.ext (by simp)
       rw [hs, hss, HurwitzAction.hurwitzGenFun_strand,
         HurwitzAction.hurwitzGenFun_strandSucc]; group
     | succ d ih =>
-      by_cases hlt' : i.1 + 2 + d < m
+      by_cases hlt' : i.val + 2 + d < m
       · rw [← add_assoc, partialProd_succ _ hlt', partialProd_succ t hlt', ih]
         congr 1; exact HurwitzAction.hurwitzGenFun_of_ne i t (by simp [Fin.ext_iff]; omega)
           (by simp [Fin.ext_iff]; omega)
@@ -927,7 +933,7 @@ private lemma partialProd_hurwitzGenFun_of_ne {m : ℕ} (i : Fin (m - 1)) (t : F
           ← HurwitzAction.monodromyProd_def, HurwitzAction.monodromyProd_hurwitzGenFun]
 
 private lemma partialProd_hurwitzGenInvFun_of_ne {m : ℕ} (i : Fin (m - 1)) (t : Fin m → W)
-    {k : ℕ} (hk : k ≠ i.1 + 1) :
+    {k : ℕ} (hk : k ≠ i.val + 1) :
     partialProd (HurwitzAction.hurwitzGenInvFun i t) k = partialProd t k := by
   simpa only [HurwitzAction.hurwitzGenFun_hurwitzGenInvFun] using
     (partialProd_hurwitzGenFun_of_ne i (HurwitzAction.hurwitzGenInvFun i t) hk).symm
@@ -972,7 +978,7 @@ private lemma le_length_partialProd {l : List B} (hl : l.Nodup) {m : ℕ} (hlen 
   intro j hj
   obtain ⟨ω, hω, hω_prod⟩ := cs.exists_isReduced (partialProd t j)
   let u : Fin (ω.length + (m - j)) → W := fun a ↦
-    if h : a.1 < ω.length then cs.simple (ω[a.1]'h) else t ⟨j + (a.1 - ω.length), by omega⟩
+    if h : a.val < ω.length then cs.simple (ω[a.val]'h) else t ⟨j + (a.val - ω.length), by omega⟩
   have hu_list : List.ofFn u = ω.map cs.simple ++ (List.ofFn t).drop j := by
     refine List.ext_getElem (by simp) fun idx h₁ _ ↦ ?_
     rw [List.getElem_ofFn]; dsimp only [u]; split_ifs with hlt
@@ -992,9 +998,9 @@ private lemma partialProd_ne_adjacent {l : List B} (hl : l.Nodup) {m : ℕ} (hle
     (hprod : HurwitzAction.monodromyProd t = cs.wordProd l) (i : Fin (m - 1)) :
     t (TauCeti.BraidGroup.strand i) ≠ t (TauCeti.BraidGroup.strandSucc i) := by
   intro heq
-  have hi2 := i.2; set j := i.1
+  have hi2 := i.isLt; set j := i.val
   let u : Fin (m - 2) → W := fun a ↦
-    if h : a.1 < j then t ⟨a.1, by omega⟩ else t ⟨a.1 + 2, by omega⟩
+    if h : a.val < j then t ⟨a.val, by omega⟩ else t ⟨a.val + 2, by omega⟩
   have hu_list : List.ofFn u = (List.ofFn t).take j ++ (List.ofFn t).drop (j + 2) := by
     refine List.ext_getElem (by simp; omega) fun idx h₁ _ ↦ ?_
     rw [List.getElem_ofFn]; dsimp only [u]; split_ifs with hlt
@@ -1063,7 +1069,7 @@ private lemma length_partialProd_eq_of_min {l : List B} (hl : l.Nodup) {m : ℕ}
     have := hge (j + 1) (by omega); have := hge j hj_le
     have := hmod (j + 1) (by omega); have := hmod j hj_le; dsimp only [Δ] at hΔ_next_lt; omega
   let i : Fin (m - 1) := ⟨j - 1, by omega⟩
-  have hi_eq : i.1 + 1 = j := by dsimp [i]; omega
+  have hi_eq : i.val + 1 = j := by dsimp [i]; omega
   set a := t (TauCeti.BraidGroup.strand i); set b := t (TauCeti.BraidGroup.strandSucc i)
   have hxa_eq : partialProd t j * a = partialProd t (j - 1) := by
     have h1 : partialProd t j = partialProd t (j - 1) * a := by
@@ -1073,7 +1079,7 @@ private lemma length_partialProd_eq_of_min {l : List B} (hl : l.Nodup) {m : ℕ}
   have hxb_eq : partialProd t j * b = partialProd t (j + 1) := by
     rw [partialProd_succ t hj_lt]
     exact congrArg (partialProd t j * ·) (congrArg t (Fin.ext (by simp [i]; omega)))
-  have hs : (⟨i.1, by omega⟩ : Fin m) = TauCeti.BraidGroup.strand i := Fin.ext (by simp)
+  have hs : (⟨i.val, by omega⟩ : Fin m) = TauCeti.BraidGroup.strand i := Fin.ext (by simp)
   rcases cs.exists_mul_mul_length_lt_of_isReflection_ne (ht _) (ht _)
       (partialProd_ne_adjacent cs hl hlen ht hprod i) (hxa_eq.symm ▸ hprev_lt)
       (hxb_eq.symm ▸ hnext_lt) with h1 | h2
@@ -1082,18 +1088,18 @@ private lemma length_partialProd_eq_of_min {l : List B} (hl : l.Nodup) {m : ℕ}
           HurwitzAction.hurwitzHom_inv_sigma_apply i t⟩)).not_gt
       (partialLengthSum_lt_of_eq_of_ne cs (by omega)
         (fun k hk ↦ partialProd_hurwitzGenInvFun_of_ne i t hk) ?_)
-    have hat : partialProd (HurwitzAction.hurwitzGenInvFun i t) (i.1 + 1) =
-        partialProd t (i.1 + 1) * a * b := by
+    have hat : partialProd (HurwitzAction.hurwitzGenInvFun i t) (i.val + 1) =
+        partialProd t (i.val + 1) * a * b := by
       rw [partialProd_succ _ (by omega), partialProd_hurwitzGenInvFun_of_ne i t (by omega), hs,
         HurwitzAction.hurwitzGenInvFun_strand, partialProd_succ t (by omega), hs,
-        mul_assoc (partialProd t i.1), (ht _).mul_self, mul_one]
+        mul_assoc (partialProd t i.val), (ht _).mul_self, mul_one]
     rwa [hat, hi_eq]
   · refine (hmin _ (HurwitzAction.hurwitzEquiv_iff.mpr
         ⟨TauCeti.BraidGroup.sigma i, HurwitzAction.hurwitzHom_sigma_apply i t⟩)).not_gt
       (partialLengthSum_lt_of_eq_of_ne cs (by omega)
         (fun k hk ↦ partialProd_hurwitzGenFun_of_ne i t hk) ?_)
-    have hat : partialProd (HurwitzAction.hurwitzGenFun i t) (i.1 + 1) =
-        partialProd t (i.1 + 1) * b * a := by
+    have hat : partialProd (HurwitzAction.hurwitzGenFun i t) (i.val + 1) =
+        partialProd t (i.val + 1) * b * a := by
       rw [partialProd_succ _ (by omega), partialProd_hurwitzGenFun_of_ne i t (by omega), hs,
         HurwitzAction.hurwitzGenFun_strand, partialProd_succ t (by omega), hs, (ht _).inv]
       dsimp only [a, b]; group
@@ -1101,12 +1107,12 @@ private lemma length_partialProd_eq_of_min {l : List B} (hl : l.Nodup) {m : ℕ}
 
 private def slideTuple {n : ℕ} (l : List B) (hlen : l.length = n + 1)
     (k : ℕ) (hk : k < n + 1) (p : ℕ) (hp : p ≤ n) : Fin (n + 1) → W := fun j ↦
-  if h1 : j.1 < k then cs.simple (l[j.1]'(by omega))
-  else if h2 : j.1 < p then cs.simple (l[j.1 + 1]'(by omega))
-  else if j.1 = p then
+  if h1 : j.val < k then cs.simple (l[j.val]'(by omega))
+  else if h2 : j.val < p then cs.simple (l[j.val + 1]'(by omega))
+  else if j.val = p then
     (cs.wordProd ((l.drop (k + 1)).take (p - k)))⁻¹ * cs.simple (l[k]'(by omega)) *
       cs.wordProd ((l.drop (k + 1)).take (p - k))
-  else cs.simple (l[j.1]'(by omega))
+  else cs.simple (l[j.val]'(by omega))
 
 private lemma slideTuple_step {n : ℕ} (l : List B) (hlen : l.length = n + 1)
     (k : ℕ) (hk : k < n + 1) {p : ℕ} (hkp : k ≤ p) (hpn : p < n) :
@@ -1116,8 +1122,8 @@ private lemma slideTuple_step {n : ℕ} (l : List B) (hlen : l.length = n + 1)
   let i : Fin ((n + 1) - 1) := ⟨p, by omega⟩
   change HurwitzAction.hurwitzGenFun i (slideTuple cs l hlen k hk (p + 1) (by omega)) =
     slideTuple cs l hlen k hk p (by omega)
-  have hst : (TauCeti.BraidGroup.strand i).1 = p := by simp [i]
-  have hsst : (TauCeti.BraidGroup.strandSucc i).1 = p + 1 := by simp [i]
+  have hst : (TauCeti.BraidGroup.strand i).val = p := by simp [i]
+  have hsst : (TauCeti.BraidGroup.strandSucc i).val = p + 1 := by simp [i]
   have htake : (l.drop (k + 1)).take (p + 1 - k) =
       (l.drop (k + 1)).take (p - k) ++ [l[p + 1]'(by omega)] := by
     rw [show p + 1 - k = (p - k) + 1 by omega, List.take_add_one,
@@ -1137,14 +1143,14 @@ private lemma slideTuple_step {n : ℕ} (l : List B) (hlen : l.length = n + 1)
         show p < p + 1 by omega, show ¬ p + 1 < p by omega, show p + 1 ≠ p by omega,
         ↓reduceDIte, ↓reduceIte]
     · rw [HurwitzAction.hurwitzGenFun_of_ne i _ hj1 hj2]
-      have hjp : j.1 ≠ p := fun h ↦ hj1 (Fin.ext (by rw [hst, h]))
-      have hjp1 : j.1 ≠ p + 1 := fun h ↦ hj2 (Fin.ext (by rw [hsst, h]))
+      have hjp : j.val ≠ p := fun h ↦ hj1 (Fin.ext (by rw [hst, h]))
+      have hjp1 : j.val ≠ p + 1 := fun h ↦ hj2 (Fin.ext (by rw [hsst, h]))
       unfold slideTuple
-      by_cases hjk : j.1 < k
+      by_cases hjk : j.val < k
       · simp [hjk]
-      · by_cases hjlt : j.1 < p
-        · simp [hjk, hjlt, show j.1 < p + 1 by omega]
-        · simp [hjk, hjlt, show ¬ j.1 < p + 1 by omega, hjp, hjp1]
+      · by_cases hjlt : j.val < p
+        · simp [hjk, hjlt, show j.val < p + 1 by omega]
+        · simp [hjk, hjlt, show ¬ j.val < p + 1 by omega, hjp, hjp1]
 
 private lemma hurwitzEquiv_slideTuple {n : ℕ} (l : List B) (hlen : l.length = n + 1)
     (k : ℕ) (hk : k < n + 1) :
@@ -1163,7 +1169,7 @@ private lemma hurwitzEquiv_slideTuple {n : ℕ} (l : List B) (hlen : l.length = 
 private lemma hurwitzEquiv_simple_aux : ∀ (m : ℕ) {l : List B}, l.Nodup → (hlen : l.length = m) →
     ∀ {t : Fin m → W}, (∀ i, cs.IsReflection (t i)) →
     HurwitzAction.monodromyProd t = cs.wordProd l →
-    HurwitzAction.HurwitzEquiv t (fun i : Fin m ↦ cs.simple (l[i.1]'(by omega)))
+    HurwitzAction.HurwitzEquiv t (fun i : Fin m ↦ cs.simple (l[i.val]'(by omega)))
   | 0, _, _, _, _, _, _ => by
     convert HurwitzAction.HurwitzEquiv.refl _
   | n + 1, l, hl, hlen, t, ht, hprod => by
@@ -1214,7 +1220,7 @@ private lemma hurwitzEquiv_simple_aux : ∀ (m : ℕ) {l : List B}, l.Nodup → 
       rw [List.length_eraseIdx_of_lt (by omega), hlen]; omega
     have hIH := hurwitzEquiv_simple_aux n (hl.eraseIdx k) herase_len
       (fun j ↦ ht'_refl j.castSucc) htInit_prod
-    let targetInit : Fin n → W := fun j ↦ cs.simple ((l.eraseIdx k)[j.1]'(by omega))
+    let targetInit : Fin n → W := fun j ↦ cs.simple ((l.eraseIdx k)[j.val]'(by omega))
     have hstep1 : HurwitzAction.HurwitzEquiv t' (Fin.snoc targetInit g) := by
       have hsnoc_eq : Fin.snoc tInit g = t' := by
         ext j; refine Fin.lastCases (by rw [Fin.snoc_last]) (fun i ↦ by rw [Fin.snoc_castSucc]) j
@@ -1232,17 +1238,17 @@ private lemma hurwitzEquiv_simple_aux : ∀ (m : ℕ) {l : List B}, l.Nodup → 
           htake_full, htk]
       · rw [Fin.snoc_castSucc]; unfold slideTuple; dsimp only [targetInit]
         simp only [Fin.val_castSucc]
-        by_cases hik : i.1 < k
+        by_cases hik : i.val < k
         · simp only [hik, ↓reduceDIte]; congr 1
           exact List.getElem_eraseIdx_of_lt (by omega) hik
-        · simp only [hik, i.2, ↓reduceDIte]; congr 1
+        · simp only [hik, i.isLt, ↓reduceDIte]; congr 1
           exact List.getElem_eraseIdx_of_ge (by omega) (by omega)
     have hslide_k : slideTuple cs l hlen k hk k (by omega) =
-        fun j : Fin (n + 1) ↦ cs.simple (l[j.1]'(by omega)) := by
+        fun j : Fin (n + 1) ↦ cs.simple (l[j.val]'(by omega)) := by
       ext j; unfold slideTuple
-      by_cases hjk : j.1 < k
+      by_cases hjk : j.val < k
       · simp [hjk]
-      · by_cases hjeq : j.1 = k <;> simp [hjk, hjeq]
+      · by_cases hjeq : j.val = k <;> simp [hjk, hjeq]
     have hstep2 : HurwitzAction.HurwitzEquiv
         (slideTuple cs l hlen k hk n le_rfl) (slideTuple cs l hlen k hk k (by omega)) := by
       have hkn : k + (n - k) = n := by omega

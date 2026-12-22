@@ -30,6 +30,12 @@ a characteristic-root criterion for discrete-time local asymptotic stability of 
 - `Dynamics.delayStepLinear`, `HasFDerivAt.delayStep`, `Dynamics.toMatrix'_delayStepLinear`,
   `Dynamics.charpoly_toMatrix'_delayStepLinear`.
 - `Dynamics.isDiscreteLocallyAsymptoticallyStable_delayStep_of_charpoly_roots_lt_one`.
+
+## References
+
+* Mensah Folly-Gbetoula, Kwassi Anani, *Method of Lie Symmetry for analytical solutions,
+  periodicity and attractivity of a family of tenth-order difference equations*,
+  arXiv:2409.19244 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -283,7 +289,7 @@ theorem isFixedPt_delayStep_iff {F : (Fin (m + 1) → α) → α} {u : Fin (m + 
           simpa only [delayStep_castSucc] using congr_fun hfix j.castSucc
         have hsucc : u ⟨k + 1, hk⟩ = u j.succ := rfl
         rw [hsucc, hstep]; exact ih (by omega)
-    have hu : u = fun _ ↦ u 0 := funext fun i ↦ hconst i.1 i.2
+    have hu : u = fun _ ↦ u 0 := funext fun i ↦ hconst i.val i.isLt
     have hlast : F u = u (Fin.last m) := by
       simpa only [delayStep_last] using congr_fun hfix (Fin.last m)
     refine ⟨u 0, hu, ?_⟩

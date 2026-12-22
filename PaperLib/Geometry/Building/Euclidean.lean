@@ -1271,14 +1271,14 @@ private lemma eq_one_or_neg_fin1
 private lemma neg_mem_unitReflectionGroupOne :
     LinearIsometryEquiv.neg ℝ ∈ unitReflectionGroupOne := by
   obtain ⟨g₁, g₂, hne⟩ := exists_pair_ne unitReflectionGroupOne
-  have hex : ∃ g : unitReflectionGroupOne, g.1 ≠ 1 := by
-    by_cases h1 : g₁.1 = 1
+  have hex : ∃ g : unitReflectionGroupOne, g.val ≠ 1 := by
+    by_cases h1 : g₁.val = 1
     · exact ⟨g₂, fun h2 ↦ hne (Subtype.ext (h1.trans h2.symm))⟩
     · exact ⟨g₁, h1⟩
   obtain ⟨g, hg⟩ := hex
-  rcases eq_one_or_neg_fin1 g.1 with h1 | hneg
+  rcases eq_one_or_neg_fin1 g.val with h1 | hneg
   · exact absurd h1 hg
-  · exact hneg ▸ g.2
+  · exact hneg ▸ g.property
 
 private lemma tripodChart_comp_neg (a b : TripodLink) (z : EuclideanSpace ℝ (Fin 1)) :
     tripodChart a b (-z) = tripodChart b a z := by

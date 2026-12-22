@@ -44,6 +44,8 @@ the $k$-th row ratio sum of the Calkin–Wilf tree.
 * S. Han, A. M. Masuda, S. Singh, and J. Thiel, *Mean row values in $(u, v)$-Calkin–Wilf trees*,
   in *Combinatorial and Additive Number Theory III*, Springer Proc. Math. Stat. 297 (2020),
   133--146.
+* Anton Shakov, *Polynomials whose divisors are enumerated by $SL_2(N_0)$*, arXiv:2405.03552
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +122,7 @@ def calkinWilfPair : {k : ℕ // 1 ≤ k} → ℕ × ℕ
     if hk1 : k = 1 then (1, 1)
     else if k % 2 = 0 then cwLeft (calkinWilfPair ⟨k / 2, by omega⟩)
     else cwRight (calkinWilfPair ⟨k / 2, by omega⟩)
-termination_by k => k.1
+termination_by k => k.val
 decreasing_by all_goals omega
 
 /-- Value of `calkinWilfPair` at `(1 : ℕ+)`. -/
@@ -158,8 +160,8 @@ theorem calkinWilfPair_two_mul_add_one {k : ℕ} (hk : 1 ≤ k) (h : 1 ≤ 2 * k
   rw [hsub]
 
 private lemma calkinWilfPair_eq_fusc_aux (n : ℕ) :
-    ∀ k : {k : ℕ // 1 ≤ k}, k.1 = n →
-      calkinWilfPair k = (PaperLib.Nat.fusc k.1, PaperLib.Nat.fusc (k.1 + 1)) := by
+    ∀ k : {k : ℕ // 1 ≤ k}, k.val = n →
+      calkinWilfPair k = (PaperLib.Nat.fusc k.val, PaperLib.Nat.fusc (k.val + 1)) := by
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     rintro ⟨k, hk⟩ hk_eq
@@ -181,25 +183,25 @@ private lemma calkinWilfPair_eq_fusc_aux (n : ℕ) :
 /-- Calkin–Wilf–Stern bridge: the $k$-th breadth-first node of the Calkin–Wilf tree equals the
 consecutive Stern diatomic pair `(PaperLib.Nat.fusc k, PaperLib.Nat.fusc (k + 1))`. -/
 theorem calkinWilfPair_eq_fusc (k : {k : ℕ // 1 ≤ k}) :
-    calkinWilfPair k = (PaperLib.Nat.fusc k.1, PaperLib.Nat.fusc (k.1 + 1)) :=
-  calkinWilfPair_eq_fusc_aux k.1 k rfl
+    calkinWilfPair k = (PaperLib.Nat.fusc k.val, PaperLib.Nat.fusc (k.val + 1)) :=
+  calkinWilfPair_eq_fusc_aux k.val k rfl
 
 /-- First coordinate of `calkinWilfPair k` is `PaperLib.Nat.fusc k.1`. -/
 @[simp, grind =]
 theorem calkinWilfPair_fst (k : {k : ℕ // 1 ≤ k}) :
-    (calkinWilfPair k).1 = PaperLib.Nat.fusc k.1 := by
+    (calkinWilfPair k).1 = PaperLib.Nat.fusc k.val := by
   rw [calkinWilfPair_eq_fusc]
 
 /-- Second coordinate of `calkinWilfPair k` is `PaperLib.Nat.fusc (k.1 + 1)`. -/
 @[simp, grind =]
 theorem calkinWilfPair_snd (k : {k : ℕ // 1 ≤ k}) :
-    (calkinWilfPair k).2 = PaperLib.Nat.fusc (k.1 + 1) := by
+    (calkinWilfPair k).2 = PaperLib.Nat.fusc (k.val + 1) := by
   rw [calkinWilfPair_eq_fusc]
 
 /-- First coordinate of `calkinWilfPair k` is strictly positive. -/
 theorem calkinWilfPair_fst_pos (k : {k : ℕ // 1 ≤ k}) : 0 < (calkinWilfPair k).1 := by
   rw [calkinWilfPair_fst]
-  exact PaperLib.Nat.fusc_pos (by have hk := k.2; omega)
+  exact PaperLib.Nat.fusc_pos (by have hk := k.property; omega)
 
 /-- Second coordinate of `calkinWilfPair k` is strictly positive. -/
 theorem calkinWilfPair_snd_pos (k : {k : ℕ // 1 ≤ k}) : 0 < (calkinWilfPair k).2 := by
@@ -210,7 +212,7 @@ theorem calkinWilfPair_snd_pos (k : {k : ℕ // 1 ≤ k}) : 0 < (calkinWilfPair 
 theorem calkinWilfPair_coprime (k : {k : ℕ // 1 ≤ k}) :
     Nat.Coprime (calkinWilfPair k).1 (calkinWilfPair k).2 := by
   rw [calkinWilfPair_fst, calkinWilfPair_snd]
-  exact PaperLib.Nat.fusc_coprime_succ k.1
+  exact PaperLib.Nat.fusc_coprime_succ k.val
 
 end ChildMapsAndPairs
 
@@ -239,7 +241,7 @@ theorem mulVec_toNatMatrix_genT (a b : ℕ) :
   fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 private lemma mulVec_toNatMatrix_treeEnum_aux (n : ℕ) :
-    ∀ k : {k : ℕ // 1 ≤ k}, k.1 = n →
+    ∀ k : {k : ℕ // 1 ≤ k}, k.val = n →
       Matrix.mulVec (toNatMatrix (treeEnum k)) ![(1 : ℕ), 1] =
         ![(PaperLib.Nat.calkinWilfPair k).1, (PaperLib.Nat.calkinWilfPair k).2] := by
   induction n using Nat.strong_induction_on with
@@ -266,13 +268,13 @@ private lemma mulVec_toNatMatrix_treeEnum_aux (n : ℕ) :
 theorem mulVec_toNatMatrix_treeEnum_one_one (k : {k : ℕ // 1 ≤ k}) :
     Matrix.mulVec (toNatMatrix (treeEnum k)) ![(1 : ℕ), 1] =
       ![(PaperLib.Nat.calkinWilfPair k).1, (PaperLib.Nat.calkinWilfPair k).2] :=
-  mulVec_toNatMatrix_treeEnum_aux k.1 k rfl
+  mulVec_toNatMatrix_treeEnum_aux k.val k rfl
 
 /-- Acting on the column vector `![1, 1]` by `toNatMatrix (treeEnum k)` yields the consecutive
 Stern diatomic pair `![PaperLib.Nat.fusc k, PaperLib.Nat.fusc (k + 1)]`. -/
 theorem mulVec_toNatMatrix_treeEnum_one_one_eq_fusc (k : {k : ℕ // 1 ≤ k}) :
     Matrix.mulVec (toNatMatrix (treeEnum k)) ![(1 : ℕ), 1] =
-      ![PaperLib.Nat.fusc k.1, PaperLib.Nat.fusc (k.1 + 1)] := by
+      ![PaperLib.Nat.fusc k.val, PaperLib.Nat.fusc (k.val + 1)] := by
   rw [mulVec_toNatMatrix_treeEnum_one_one, PaperLib.Nat.calkinWilfPair_fst,
     PaperLib.Nat.calkinWilfPair_snd]
 
@@ -280,7 +282,7 @@ theorem mulVec_toNatMatrix_treeEnum_one_one_eq_fusc (k : {k : ℕ // 1 ≤ k}) :
 `![1, 1] ᵥ* (toNatMatrix (treeEnum k))ᵀ = ![PaperLib.Nat.fusc k, PaperLib.Nat.fusc (k + 1)]`. -/
 theorem vecMul_one_one_transpose_toNatMatrix_treeEnum (k : {k : ℕ // 1 ≤ k}) :
     Matrix.vecMul ![(1 : ℕ), 1] (toNatMatrix (treeEnum k))ᵀ =
-      ![PaperLib.Nat.fusc k.1, PaperLib.Nat.fusc (k.1 + 1)] := by
+      ![PaperLib.Nat.fusc k.val, PaperLib.Nat.fusc (k.val + 1)] := by
   rw [Matrix.vecMul_transpose, mulVec_toNatMatrix_treeEnum_one_one_eq_fusc]
 
 /-- Exact transpose identification between the breadth-first $SL_2(\mathbb{N}_0)$ tree matrix
@@ -438,10 +440,10 @@ def cwPairDecode (a b : ℕ) : {k : ℕ // 1 ≤ k} :=
   else if hab : a = b then ⟨1, le_rfl⟩
   else if hlt : a < b then
     let m := cwPairDecode a (b - a)
-    ⟨2 * m.1, by have hm := m.2; omega⟩
+    ⟨2 * m.val, by have hm := m.property; omega⟩
   else
     let m := cwPairDecode (a - b) b
-    ⟨2 * m.1 + 1, by have hm := m.2; omega⟩
+    ⟨2 * m.val + 1, by have hm := m.property; omega⟩
 termination_by a + b
 decreasing_by all_goals omega
 
@@ -455,8 +457,8 @@ theorem cwPairDecode_self (a : ℕ) : cwPairDecode a a = ⟨1, le_rfl⟩ := by
 /-- Left-branch reduction of `cwPairDecode`: for `0 < a` and `a < b`,
 `cwPairDecode a b = 2 * cwPairDecode a (b - a)`. -/
 theorem cwPairDecode_of_lt {a b : ℕ} (ha : 0 < a) (hlt : a < b) :
-    cwPairDecode a b = ⟨2 * (cwPairDecode a (b - a)).1,
-      by have hm := (cwPairDecode a (b - a)).2; omega⟩ := by
+    cwPairDecode a b = ⟨2 * (cwPairDecode a (b - a)).val,
+      by have hm := (cwPairDecode a (b - a)).property; omega⟩ := by
   have ha0 : a ≠ 0 := by omega
   have hb0 : b ≠ 0 := by omega
   have hab : a ≠ b := by omega
@@ -466,8 +468,8 @@ theorem cwPairDecode_of_lt {a b : ℕ} (ha : 0 < a) (hlt : a < b) :
 /-- Right-branch reduction of `cwPairDecode`: for `0 < b` and `b < a`,
 `cwPairDecode a b = 2 * cwPairDecode (a - b) b + 1`. -/
 theorem cwPairDecode_of_gt {a b : ℕ} (hb : 0 < b) (hgt : b < a) :
-    cwPairDecode a b = ⟨2 * (cwPairDecode (a - b) b).1 + 1,
-      by have hm := (cwPairDecode (a - b) b).2; omega⟩ := by
+    cwPairDecode a b = ⟨2 * (cwPairDecode (a - b) b).val + 1,
+      by have hm := (cwPairDecode (a - b) b).property; omega⟩ := by
   have ha0 : a ≠ 0 := by omega
   have hb0 : b ≠ 0 := by omega
   have hab : a ≠ b := by omega
@@ -477,21 +479,21 @@ theorem cwPairDecode_of_gt {a b : ℕ} (hb : 0 < b) (hgt : b < a) :
 
 @[simp, grind =]
 theorem cwPairDecode_add_right {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    cwPairDecode a (a + b) = ⟨2 * (cwPairDecode a b).1,
-      by have hm := (cwPairDecode a b).2; omega⟩ := by
+    cwPairDecode a (a + b) = ⟨2 * (cwPairDecode a b).val,
+      by have hm := (cwPairDecode a b).property; omega⟩ := by
   rw [cwPairDecode_of_lt ha (by omega)]
   simp
 
 @[simp, grind =]
 theorem cwPairDecode_add_left {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    cwPairDecode (a + b) b = ⟨2 * (cwPairDecode a b).1 + 1,
-      by have hm := (cwPairDecode a b).2; omega⟩ := by
+    cwPairDecode (a + b) b = ⟨2 * (cwPairDecode a b).val + 1,
+      by have hm := (cwPairDecode a b).property; omega⟩ := by
   rw [cwPairDecode_of_gt hb (by omega)]
   simp
 
 private lemma cwPairDecode_fusc_aux (n : ℕ) :
-    ∀ k : {k : ℕ // 1 ≤ k}, k.1 = n →
-      cwPairDecode (PaperLib.Nat.fusc k.1) (PaperLib.Nat.fusc (k.1 + 1)) = k := by
+    ∀ k : {k : ℕ // 1 ≤ k}, k.val = n →
+      cwPairDecode (PaperLib.Nat.fusc k.val) (PaperLib.Nat.fusc (k.val + 1)) = k := by
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     rintro ⟨k, hk⟩ hk_eq
@@ -520,8 +522,8 @@ private lemma cwPairDecode_fusc_aux (n : ℕ) :
 /-- Left inverse property: `cwPairDecode` recovers `k` from
 `(PaperLib.Nat.fusc k, PaperLib.Nat.fusc (k + 1))`. -/
 theorem cwPairDecode_fusc (k : {k : ℕ // 1 ≤ k}) :
-    cwPairDecode (PaperLib.Nat.fusc k.1) (PaperLib.Nat.fusc (k.1 + 1)) = k :=
-  cwPairDecode_fusc_aux k.1 k rfl
+    cwPairDecode (PaperLib.Nat.fusc k.val) (PaperLib.Nat.fusc (k.val + 1)) = k :=
+  cwPairDecode_fusc_aux k.val k rfl
 
 private lemma calkinWilfPair_cwPairDecode_aux (s : ℕ) :
     ∀ a b : ℕ, a + b = s → 0 < a → 0 < b → Nat.Coprime a b →
@@ -546,7 +548,7 @@ private lemma calkinWilfPair_cwPairDecode_aux (s : ℕ) :
         have hsum : (a - b) + b = a := by omega
         rwa [← hsum, Nat.coprime_add_self_left] at hcop
       rw [cwPairDecode_of_gt hb hgt,
-        calkinWilfPair_two_mul_add_one (cwPairDecode (a - b) b).2]
+        calkinWilfPair_two_mul_add_one (cwPairDecode (a - b) b).property]
       have hrec := ih ((a - b) + b) (by omega) (a - b) b rfl ha' hb hcop'
       rw [hrec, cwRight_mk]
       exact Prod.ext (by omega) rfl
@@ -564,12 +566,13 @@ def calkinWilfPairEquiv :
     {k : ℕ // 1 ≤ k} ≃ {p : ℕ × ℕ // 0 < p.1 ∧ 0 < p.2 ∧ Nat.Coprime p.1 p.2} where
   toFun k := ⟨calkinWilfPair k, calkinWilfPair_fst_pos k, calkinWilfPair_snd_pos k,
     calkinWilfPair_coprime k⟩
-  invFun p := cwPairDecode p.1.1 p.1.2
+  invFun p := cwPairDecode p.val.1 p.val.2
   left_inv k := by
     dsimp only
     rw [calkinWilfPair_fst, calkinWilfPair_snd]
     exact cwPairDecode_fusc k
-  right_inv p := Subtype.ext (calkinWilfPair_cwPairDecode p.2.1 p.2.2.1 p.2.2.2)
+  right_inv p := Subtype.ext
+      (calkinWilfPair_cwPairDecode p.property.1 p.property.2.1 p.property.2.2)
 
 @[simp]
 theorem coe_calkinWilfPairEquiv (k : {k : ℕ // 1 ≤ k}) :
@@ -578,20 +581,21 @@ theorem coe_calkinWilfPairEquiv (k : {k : ℕ // 1 ≤ k}) :
 @[simp]
 theorem calkinWilfPairEquiv_symm_apply
     (p : {p : ℕ × ℕ // 0 < p.1 ∧ 0 < p.2 ∧ Nat.Coprime p.1 p.2}) :
-    calkinWilfPairEquiv.symm p = cwPairDecode p.1.1 p.1.2 := by rfl
+    calkinWilfPairEquiv.symm p = cwPairDecode p.val.1 p.val.2 := by rfl
 
 /-- The Calkin–Wilf enumeration of positive rational numbers:
 `calkinWilfRat k = PaperLib.Nat.fusc k / PaperLib.Nat.fusc (k + 1) ∈ {q : ℚ // 0 < q}`. -/
 @[expose]
 def calkinWilfRat (k : {k : ℕ // 1 ≤ k}) : {q : ℚ // 0 < q} :=
-  ⟨(PaperLib.Nat.fusc k.1 : ℚ) / (PaperLib.Nat.fusc (k.1 + 1) : ℚ),
-    _root_.div_pos (Nat.cast_pos.mpr (PaperLib.Nat.fusc_pos (by have hk := k.2; omega)))
+  ⟨(PaperLib.Nat.fusc k.val : ℚ) / (PaperLib.Nat.fusc (k.val + 1) : ℚ),
+    _root_.div_pos (Nat.cast_pos.mpr (PaperLib.Nat.fusc_pos (by have hk := k.property; omega)))
       (Nat.cast_pos.mpr (PaperLib.Nat.fusc_pos (by omega)))⟩
 
 /-- Underlying rational value of `calkinWilfRat k`. -/
 @[simp, grind =]
 theorem coe_calkinWilfRat (k : {k : ℕ // 1 ≤ k}) :
-    (calkinWilfRat k : ℚ) = (PaperLib.Nat.fusc k.1 : ℚ) / (PaperLib.Nat.fusc (k.1 + 1) : ℚ) := rfl
+    (calkinWilfRat k : ℚ) =
+        (PaperLib.Nat.fusc k.val : ℚ) / (PaperLib.Nat.fusc (k.val + 1) : ℚ) := rfl
 
 /-- Value of `calkinWilfRat` at `(1 : ℕ+)`. -/
 @[simp, grind =]
@@ -652,36 +656,37 @@ private lemma eq_of_coprime_rat_div_eq {a b c d : ℕ} (hb : 0 < b) (hd : 0 < d)
 `k` to `PaperLib.Nat.fusc k / PaperLib.Nat.fusc (k + 1)`. -/
 def calkinWilfRatEquiv : {k : ℕ // 1 ≤ k} ≃ {q : ℚ // 0 < q} where
   toFun := calkinWilfRat
-  invFun q := cwPairDecode q.1.num.natAbs q.1.den
+  invFun q := cwPairDecode q.val.num.natAbs q.val.den
   left_inv k := by
     dsimp only
-    set q := (calkinWilfRat k).1
-    have hqpos : 0 < q := (calkinWilfRat k).2
+    set q := (calkinWilfRat k).val
+    have hqpos : 0 < q := (calkinWilfRat k).property
     have hnum_pos : 0 < q.num := Rat.num_pos.mpr hqpos
     have hnatAbs : (q.num.natAbs : ℤ) = q.num := Int.natAbs_of_nonneg hnum_pos.le
     have hcast_num : (q.num.natAbs : ℚ) = (q.num : ℚ) := by
       rw [← Int.cast_natCast, hnatAbs]
     have hdiv : (q.num.natAbs : ℚ) / (q.den : ℚ) =
-        (PaperLib.Nat.fusc k.1 : ℚ) / (PaperLib.Nat.fusc (k.1 + 1) : ℚ) := by
+        (PaperLib.Nat.fusc k.val : ℚ) / (PaperLib.Nat.fusc (k.val + 1) : ℚ) := by
       rw [hcast_num, Rat.num_div_den]
       exact coe_calkinWilfRat k
     obtain ⟨h1, h2⟩ := eq_of_coprime_rat_div_eq q.den_pos (PaperLib.Nat.fusc_pos (by omega))
-      q.reduced (PaperLib.Nat.fusc_coprime_succ k.1) hdiv
+      q.reduced (PaperLib.Nat.fusc_coprime_succ k.val) hdiv
     rw [h1, h2]
     exact cwPairDecode_fusc k
   right_inv q := by
     ext
     rw [coe_calkinWilfRat]
-    have hnum_pos : 0 < q.1.num := Rat.num_pos.mpr q.2
-    have ha : 0 < q.1.num.natAbs := Int.natAbs_pos.mpr (ne_of_gt hnum_pos)
-    have hpair := calkinWilfPair_cwPairDecode ha q.1.den_pos q.1.reduced
+    have hnum_pos : 0 < q.val.num := Rat.num_pos.mpr q.property
+    have ha : 0 < q.val.num.natAbs := Int.natAbs_pos.mpr (ne_of_gt hnum_pos)
+    have hpair := calkinWilfPair_cwPairDecode ha q.val.den_pos q.val.reduced
     rw [calkinWilfPair_eq_fusc] at hpair
-    have hfst : PaperLib.Nat.fusc (cwPairDecode q.1.num.natAbs q.1.den).1 = q.1.num.natAbs :=
+    have hfst : PaperLib.Nat.fusc (cwPairDecode q.val.num.natAbs q.val.den).val =
+        q.val.num.natAbs :=
       congrArg Prod.fst hpair
-    have hsnd : PaperLib.Nat.fusc ((cwPairDecode q.1.num.natAbs q.1.den).1 + 1) = q.1.den :=
+    have hsnd : PaperLib.Nat.fusc ((cwPairDecode q.val.num.natAbs q.val.den).val + 1) = q.val.den :=
       congrArg Prod.snd hpair
-    have hnatAbs : (q.1.num.natAbs : ℤ) = q.1.num := Int.natAbs_of_nonneg hnum_pos.le
-    have hcast_num : (q.1.num.natAbs : ℚ) = (q.1.num : ℚ) := by
+    have hnatAbs : (q.val.num.natAbs : ℤ) = q.val.num := Int.natAbs_of_nonneg hnum_pos.le
+    have hcast_num : (q.val.num.natAbs : ℚ) = (q.val.num : ℚ) := by
       rw [← Int.cast_natCast, hnatAbs]
     rw [hfst, hsnd, hcast_num, Rat.num_div_den]
 
@@ -691,7 +696,7 @@ theorem calkinWilfRatEquiv_apply (k : {k : ℕ // 1 ≤ k}) :
 
 @[simp]
 theorem calkinWilfRatEquiv_symm_apply (q : {q : ℚ // 0 < q}) :
-    calkinWilfRatEquiv.symm q = cwPairDecode q.1.num.natAbs q.1.den := by rfl
+    calkinWilfRatEquiv.symm q = cwPairDecode q.val.num.natAbs q.val.den := by rfl
 
 theorem calkinWilfRatEquiv_symm_one :
     calkinWilfRatEquiv.symm ⟨1, one_pos⟩ = ⟨1, le_rfl⟩ := by

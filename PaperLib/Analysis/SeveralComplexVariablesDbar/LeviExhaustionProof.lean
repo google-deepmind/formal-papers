@@ -6,11 +6,16 @@ import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
 import PaperLib.Analysis.SeveralComplexVariablesDbar.BargmannExtension
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 /-!
 # Smooth Strictly Plurisubharmonic Exhaustions from Plurisubharmonic Convexity
@@ -787,8 +792,7 @@ theorem hasSmoothStrictlyPshExhaustion_of_isPshConvex {Ω : Set (ι → ℂ)}
       (contDiff_bargmannFockWeight (δ m)).contDiffAt
     have hsum_c2 : ContDiffAt ℝ 2 (u m + bargmannFockWeight (δ m)) z := hu_c2.add hbf_c2
     have hconst : TauCeti.leviForm (fun _ : ι → ℂ ↦ -((m : ℝ) + 1 / 2)) z = 0 := by
-      simpa using TauCeti.leviForm_re_eq_zero
-        (g := fun _ : ι → ℂ ↦ ((-((m : ℝ) + 1 / 2) : ℝ) : ℂ)) (x := z) contDiffAt_const
+      simp
     rw [heq, TauCeti.leviForm_add hsum_c2 contDiffAt_const, TauCeti.leviForm_add hu_c2 hbf_c2,
       hconst]
     simp only [LinearMap.add_apply, add_zero, add_re, re_leviForm_bargmannFockWeight_self]

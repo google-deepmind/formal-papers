@@ -3,7 +3,10 @@ module
 public import PaperLib.RingTheory.ReesAlgebra.Deformation
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-public import TauCeti.RingTheory.Ideal.Order
+public import TauCeti.RingTheory.Ideal.Order.Basic
+public import TauCeti.RingTheory.Ideal.Order.RegularCentre
+public import TauCeti.RingTheory.Ideal.Order.Topology
+public import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 
 import TauCeti.Algebra.Module.SpanRank
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
@@ -17,7 +20,8 @@ import TauCeti.RingTheory.RegularLocalRing.Quotient
 
 Affine normal cones (`Ideal.affineNormalCone`), Zariski tangent cones (`IsLocalRing.tangentCone`),
 Rees and extended-Rees special-fiber scheme isomorphisms, polynomial normal and tangent cones over
-regular local rings, and multiplicativity of adic orders (`IsRegularLocalRing.localOrder_mul`).
+regular local rings, and multiplicativity of principal ideal adic orders
+(`IsRegularLocalRing.localOrder_span_singleton_mul`).
 
 ## Main declarations
 
@@ -27,11 +31,8 @@ regular local rings, and multiplicativity of adic orders (`IsRegularLocalRing.lo
   `IsRegularLocalRing.isRegularLocalRing_quotient_iff_exists_regularSystem`,
   `IsRegularLocalRing.ringKrullDim_quotient_of_regularSystem`.
 * `IsRegularLocalRing.mvPolynomialAlgEquivAssociatedGraded`,
-  `IsRegularLocalRing.tangentConeAlgEquivMvPolynomial`,
-  `IsRegularLocalRing.isDomain_associatedGraded_maximalIdeal`.
-* `IsRegularLocalRing.localOrder_span_singleton_mul`, `IsRegularLocalRing.localOrder_mul`,
-  `IsRegularLocalRing.localOrder_pow_zero`, `IsRegularLocalRing.localOrder_pow`,
-  `IsRegularLocalRing.localOrder_pow_all`.
+  `IsRegularLocalRing.tangentConeAlgEquivMvPolynomial`.
+* `IsRegularLocalRing.localOrder_span_singleton_mul`.
 -/
 
 public section
@@ -52,24 +53,24 @@ theorem affineNormalCone_def : I.affineNormalCone = Spec (.of I.AssociatedGraded
 @[expose] noncomputable def reesQuotientIsoAffineNormalCone :
     Spec (.of (reesAlgebra I ⧸ I.map (algebraMap R (reesAlgebra I)))) ≅ I.affineNormalCone :=
   (Scheme.Spec.mapIso (RingEquiv.toCommRingCatIso
-    (reesAlgebra.quotientMapIdealEquivAssociatedGraded I).toRingEquiv).op).symm
+    (Ideal.ReesQuotient.equivAssociatedGraded I).toRingEquiv).op).symm
 
 /-- Definitional unfolding of `I.reesQuotientIsoAffineNormalCone`. -/
 theorem reesQuotientIsoAffineNormalCone_def : I.reesQuotientIsoAffineNormalCone =
     (Scheme.Spec.mapIso (RingEquiv.toCommRingCatIso
-      (reesAlgebra.quotientMapIdealEquivAssociatedGraded I).toRingEquiv).op).symm := rfl
+      (Ideal.ReesQuotient.equivAssociatedGraded I).toRingEquiv).op).symm := rfl
 
 /-- The forward morphism of `I.reesQuotientIsoAffineNormalCone` is `Spec.map` of the inverse
 Rees quotient algebra equivalence. -/
 @[simp, grind =] theorem reesQuotientIsoAffineNormalCone_hom :
     I.reesQuotientIsoAffineNormalCone.hom = Spec.map (CommRingCat.ofHom
-      (reesAlgebra.quotientMapIdealEquivAssociatedGraded I).symm.toRingEquiv.toRingHom) := rfl
+      (Ideal.ReesQuotient.equivAssociatedGraded I).symm.toRingEquiv.toRingHom) := rfl
 
 /-- The inverse morphism of `I.reesQuotientIsoAffineNormalCone` is `Spec.map` of the forward
 Rees quotient algebra equivalence. -/
 @[simp, grind =] theorem reesQuotientIsoAffineNormalCone_inv :
     I.reesQuotientIsoAffineNormalCone.inv = Spec.map (CommRingCat.ofHom
-      (reesAlgebra.quotientMapIdealEquivAssociatedGraded I).toRingEquiv.toRingHom) := rfl
+      (Ideal.ReesQuotient.equivAssociatedGraded I).toRingEquiv.toRingHom) := rfl
 
 /-- Scheme isomorphism $\mathrm{Spec}(R[I t, t^{-1}] / (t^{-1})) \xrightarrow{\sim} C_I(R)$. -/
 @[expose] noncomputable def extendedReesQuotientIsoAffineNormalCone :
@@ -113,12 +114,14 @@ namespace IsRegularLocalRing
 section PolynomialNormalCone
 variable {R : Type u} [CommRing R]
 private lemma coeff_ne_zero_term_mem {I : Ideal R} {f g : extendedReesAlgebra I} {i : ℤ}
-    (hi0 : i ≠ 0) : f.1.coeff i * g.1.coeff (-i) ∈ I := by
+    (hi0 : i ≠ 0) : f.val.coeff i * g.val.coeff (-i) ∈ I := by
   by_cases hipos : 0 ≤ i
   · lift i to ℕ using hipos; have h := Ideal.pow_le_pow_right (by omega : 1 ≤ i)
-      (mem_extendedReesAlgebra_iff_nat.mp f.2 i); rw [pow_one] at h; exact Ideal.mul_mem_right _ _ h
+      (mem_extendedReesAlgebra_iff_nat.mp f.property i); rw [pow_one] at h; exact
+          Ideal.mul_mem_right _ _ h
   · obtain ⟨j, rfl⟩ := Int.exists_eq_neg_ofNat (le_of_not_ge hipos); rw [neg_neg]
-    have h := Ideal.pow_le_pow_right (by omega : 1 ≤ j) (mem_extendedReesAlgebra_iff_nat.mp g.2 j)
+    have h := Ideal.pow_le_pow_right (by omega : 1 ≤
+        j) (mem_extendedReesAlgebra_iff_nat.mp g.property j)
     rw [pow_one] at h; exact Ideal.mul_mem_left _ _ h
 
 private noncomputable def extendedReesEvalZero (I : Ideal R) : extendedReesAlgebra I →+* R ⧸ I where
@@ -126,11 +129,11 @@ private noncomputable def extendedReesEvalZero (I : Ideal R) : extendedReesAlgeb
   map_one' := by change Ideal.Quotient.mk I ((1 : R[T;T⁻¹]).coeff 0) = 1; simp
   map_mul' f g := by
     classical
-    change Ideal.Quotient.mk I ((f.1 * g.1).coeff 0) =
-      Ideal.Quotient.mk I (f.1.coeff 0) * Ideal.Quotient.mk I (g.1.coeff 0)
+    change Ideal.Quotient.mk I ((f.val * g.val).coeff 0) =
+      Ideal.Quotient.mk I (f.val.coeff 0) * Ideal.Quotient.mk I (g.val.coeff 0)
     rw [← map_mul, Ideal.Quotient.eq, AddMonoidAlgebra.coeff_mul_apply_left]
     simp only [Finsupp.sum, add_zero]
-    by_cases h0 : (0 : ℤ) ∈ f.1.coeff.support
+    by_cases h0 : (0 : ℤ) ∈ f.val.coeff.support
     · rw [← Finset.add_sum_erase _ _ h0, neg_zero, add_sub_cancel_left]
       exact Ideal.sum_mem _ fun i hi ↦ coeff_ne_zero_term_mem (Finset.ne_of_mem_erase hi)
     · rw [Finsupp.notMem_support_iff.mp h0, zero_mul, sub_zero]
@@ -147,7 +150,7 @@ private lemma mem_liftedPrime_iff {I p : Ideal R} {f : extendedReesAlgebra I} :
   simp only [liftedPrime, RingHom.mem_ker, RingHom.comp_apply, LaurentPolynomial.ext_iff,
     AddMonoidAlgebra.coeff_zero]
   exact forall_congr' fun k ↦ by
-    change (AddMonoidAlgebra.mapRingHom ℤ (Ideal.Quotient.mk p) f.1).coeff k = 0 ↔ _
+    change (AddMonoidAlgebra.mapRingHom ℤ (Ideal.Quotient.mk p) f.val).coeff k = 0 ↔ _
     rw [AddMonoidAlgebra.coeff_mapRingHom, Ideal.Quotient.eq_zero_iff_mem]
 
 private lemma isPrime_liftedPrime (I p : Ideal R) [p.IsPrime] : (liftedPrime I p).IsPrime := by
@@ -158,7 +161,7 @@ private lemma liftedPrime_strictMono (I : Ideal R) {p q : Ideal R} (hpq : p < q)
     liftedPrime I p < liftedPrime I q := by
   refine lt_of_le_of_ne (fun f hf ↦ ?_) ?_
   · rw [mem_liftedPrime_iff] at hf ⊢; exact fun k ↦ hpq.le (hf k)
-  · obtain ⟨a, haq, hap⟩ := IsConcreteLE.exists_of_lt hpq; intro heq
+  · obtain ⟨a, haq, hap⟩ := exists_mem_notMem_of_lt hpq; intro heq
     have ha_q : algebraMap R (extendedReesAlgebra I) a ∈ liftedPrime I q := by
       rw [mem_liftedPrime_iff]; intro k
       rw [Subalgebra.coe_algebraMap, ← LaurentPolynomial.C_eq_algebraMap, LaurentPolynomial.C_apply]
@@ -186,14 +189,14 @@ private lemma surjective_aeval_subalgebra_quot {σ D E : Type*} [CommRing D] [Co
     | mul _ _ h₁ h₂ ih₁ ih₂ =>
       intro _; obtain ⟨p₁, hp₁⟩ := ih₁ (hS.symm ▸ h₁); obtain ⟨p₂, hp₂⟩ := ih₂ (hS.symm ▸ h₂)
       exact ⟨p₁ * p₂, by rw [map_mul, hp₁, hp₂, ← map_mul]; rfl⟩
-  exact hsub s.1 (hS ▸ s.2) s.2
+  exact hsub s.val (hS ▸ s.property) s.property
 
 private lemma surjective_aeval_associatedGraded {d r : ℕ} (hr : r ≤ d) (x : Fin d → R)
     (I : Ideal R) (hI : I = Ideal.span (x '' {j : Fin d | (j : ℕ) < r})) :
     Function.Surjective (aeval (R := R ⧸ I) (fun j : Fin r ↦ Ideal.AssociatedGraded.mk I 1
-      ⟨x (Fin.castLE hr j), by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.2, rfl⟩⟩)) := by
+      ⟨x (Fin.castLE hr j), by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩⟩)) := by
   have hv (j : Fin r) : Polynomial.monomial 1 (x (Fin.castLE hr j)) ∈ reesAlgebra I :=
-    reesAlgebra.monomial_mem.mpr (by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.2, rfl⟩)
+    reesAlgebra.monomial_mem.mpr (by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩)
   have hrees : reesAlgebra I = Algebra.adjoin R
       (Set.range fun j : Fin r ↦ Polynomial.monomial 1 (x (Fin.castLE hr j))) := by
     have hset : (Submodule.map (Polynomial.monomial 1 : R →ₗ[R] R[X]) I : Set R[X]) =
@@ -201,17 +204,18 @@ private lemma surjective_aeval_associatedGraded {d r : ℕ} (hr : r ≤ d) (x : 
           Polynomial.monomial 1 (x (Fin.castLE hr j)))) := by
       rw [hI, Submodule.map_span]; congr 2; ext p
       simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_range]
-      exact ⟨fun ⟨_, ⟨k, hk, rfl⟩, hp⟩ ↦ ⟨⟨k.1, hk⟩, hp⟩,
-        fun ⟨j, hp⟩ ↦ ⟨_, ⟨Fin.castLE hr j, j.2, rfl⟩, hp⟩⟩
+      exact ⟨fun ⟨_, ⟨k, hk, rfl⟩, hp⟩ ↦ ⟨⟨k.val, hk⟩, hp⟩,
+        fun ⟨j, hp⟩ ↦ ⟨_, ⟨Fin.castLE hr j, j.isLt, rfl⟩, hp⟩⟩
     rw [← adjoin_monomial_eq_reesAlgebra, hset, Algebra.adjoin_span]
   have hsurj := surjective_aeval_subalgebra_quot (I := I) (E := I.AssociatedGraded) hv hrees
     (reesAlgebra.toAssociatedGraded I).toRingHom (reesAlgebra.toAssociatedGraded_surjective I)
     fun r₀ ↦ ((reesAlgebra.toAssociatedGraded I).commutes r₀).trans
       (Ideal.AssociatedGraded.algebraMap_quotient_mk (I := I) r₀).symm
   have hfun : (fun j : Fin r ↦ Ideal.AssociatedGraded.mk I 1
-        ⟨x (Fin.castLE hr j), by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.2, rfl⟩⟩) =
+        ⟨x (Fin.castLE hr j), by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩⟩) =
       fun j : Fin r ↦ (reesAlgebra.toAssociatedGraded I).toRingHom ⟨_, hv j⟩ :=
-    funext fun j ↦ (reesAlgebra.toAssociatedGraded_monomial 1 (hv j)).symm
+    funext fun j ↦ (reesAlgebra.toAssociatedGraded_monomial
+      (by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩)).symm
   rwa [hfun]
 
 variable [IsRegularLocalRing R]
@@ -374,7 +378,7 @@ noncomputable def mvPolynomialAlgEquivAssociatedGraded {d r : ℕ} (hr : r ≤ d
       (by rw [hI, ← hx_span]; exact Ideal.span_mono (Set.image_subset_range x _))
   have hsurj := surjective_aeval_associatedGraded hr x I hI
   let φ := aeval (R := R ⧸ I) (fun j : Fin r ↦ Ideal.AssociatedGraded.mk I 1
-    ⟨x (Fin.castLE hr j), by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.2, rfl⟩⟩)
+    ⟨x (Fin.castLE hr j), by rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩⟩)
   exact AlgEquiv.ofBijective φ
     ⟨(RingHom.injective_iff_ringKrullDim_le_of_surjective φ.toRingHom hsurj).mpr hdim_le, hsurj⟩
 
@@ -386,7 +390,7 @@ noncomputable def mvPolynomialAlgEquivAssociatedGraded {d r : ℕ} (hr : r ≤ d
     (hI : I = Ideal.span (x '' {j : Fin d | (j : ℕ) < r})) (j : Fin r) :
     mvPolynomialAlgEquivAssociatedGraded hr hx_span hx_rank hI (X j) =
       Ideal.AssociatedGraded.mk I 1 ⟨x (Fin.castLE hr j), by
-        rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.2, rfl⟩⟩ := by
+        rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩⟩ := by
   change (aeval (R := R ⧸ I) _) (X j) = _; rw [aeval_X]
 
 /-- The inverse of `mvPolynomialAlgEquivAssociatedGraded` sends the degree-`1` class of
@@ -397,7 +401,7 @@ theorem mvPolynomialAlgEquivAssociatedGraded_symm_mk_one {d r : ℕ} (hr : r ≤
     (hI : I = Ideal.span (x '' {j : Fin d | (j : ℕ) < r})) (j : Fin r) :
     (mvPolynomialAlgEquivAssociatedGraded hr hx_span hx_rank hI).symm
       (Ideal.AssociatedGraded.mk I 1 ⟨x (Fin.castLE hr j), by
-        rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.2, rfl⟩⟩) = X j :=
+        rw [pow_one, hI]; exact Ideal.subset_span ⟨_, j.isLt, rfl⟩⟩) = X j :=
   (mvPolynomialAlgEquivAssociatedGraded hr hx_span hx_rank hI).injective <| by
     rw [AlgEquiv.apply_symm_apply, mvPolynomialAlgEquivAssociatedGraded_X]
 
@@ -470,12 +474,6 @@ theorem tangentConeIsoAffineSpace_def {d : ℕ} {x : Fin d → R}
     (tangentConeIsoAffineSpace hx_span hx_rank).inv = Spec.map (CommRingCat.ofHom
       (tangentConeAlgEquivMvPolynomial hx_span hx_rank).symm.toRingEquiv.toRingHom) := rfl
 
-/-- For any regular local ring $(R, \mathfrak{m})$, $\mathrm{gr}_{\mathfrak{m}}(R)$ is a domain. -/
-instance isDomain_associatedGraded_maximalIdeal : IsDomain (maximalIdeal R).AssociatedGraded := by
-  have : Field (R ⧸ maximalIdeal R) := Ideal.Quotient.field (maximalIdeal R)
-  obtain ⟨x, hx_span⟩ := (Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family
-    (maximalIdeal R).fg_of_isNoetherianRing _).mp le_rfl
-  exact (tangentConeAlgEquivMvPolynomial hx_span rfl).symm.toMulEquiv.isDomain _
 end PolynomialNormalCone
 
 section AdicOrderMultiplicativity
@@ -485,77 +483,6 @@ variable {R : Type u} [CommRing R] [IsRegularLocalRing R]
 @[simp, grind =] theorem localOrder_span_singleton_mul (a b : R) :
     (Ideal.span {a * b}).localOrder =
       (Ideal.span {a}).localOrder + (Ideal.span {b}).localOrder := by
-  by_cases ha : a = 0
-  · subst ha; rw [zero_mul, Ideal.span_singleton_zero, Ideal.localOrder_bot, top_add]
-  by_cases hb : b = 0
-  · subst hb; rw [mul_zero, Ideal.span_singleton_zero, Ideal.localOrder_bot, add_top]
-  have hfin {c : R} (hc : c ≠ 0) : (Ideal.span {c}).localOrder ≠ ⊤ := by
-    rwa [Ne, Ideal.localOrder_eq_top_iff_eq_bot, Ideal.span_singleton_eq_bot]
-  lift (Ideal.span {a}).localOrder to ℕ using hfin ha with m hm
-  lift (Ideal.span {b}).localOrder to ℕ using hfin hb with n hn
-  have hmem {c : R} {k : ℕ} (hk : (k : ℕ∞) = (Ideal.span {c}).localOrder) :
-      c ∈ maximalIdeal R ^ k ∧ c ∉ maximalIdeal R ^ (k + 1) :=
-    ⟨(Ideal.span_singleton_le_iff_mem _).mp ((Ideal.natCast_le_localOrder_iff _ _).mp hk.le),
-      fun h ↦ absurd (Nat.cast_le.mp (hk ▸ (Ideal.natCast_le_localOrder_iff _ _).mpr
-        ((Ideal.span_singleton_le_iff_mem _).mpr h))) (by omega)⟩
-  obtain ⟨ha_mem, ha_not⟩ := hmem hm; obtain ⟨hb_mem, hb_not⟩ := hmem hn
-  have hab_mem : a * b ∈ maximalIdeal R ^ (m + n) :=
-    pow_add (maximalIdeal R) m n ▸ Ideal.mul_mem_mul ha_mem hb_mem
-  have hab_not : a * b ∉ maximalIdeal R ^ (m + n + 1) := by
-    rw [← Ideal.AssociatedGraded.mk_eq_zero_iff (I := maximalIdeal R) ⟨a * b, hab_mem⟩,
-      ← Ideal.AssociatedGraded.mk_mul_mk ⟨a, ha_mem⟩ ⟨b, hb_mem⟩]
-    exact mul_ne_zero ((Ideal.AssociatedGraded.mk_eq_zero_iff ⟨a, ha_mem⟩).not.mpr ha_not)
-      ((Ideal.AssociatedGraded.mk_eq_zero_iff ⟨b, hb_mem⟩).not.mpr hb_not)
-  refine le_antisymm ?_ (by
-    rw [← Nat.cast_add, Ideal.natCast_le_localOrder_iff, Ideal.span_singleton_le_iff_mem]
-    exact hab_mem)
-  by_contra! hlt
-  exact hab_not ((Ideal.span_singleton_le_iff_mem _).mp ((Ideal.natCast_le_localOrder_iff _ _).mp
-    (Order.add_one_le_of_lt (by simpa only [Nat.cast_add] using hlt))))
-
-/-- $\mathrm{ord}_{\mathfrak{m}}(J_1 \cdot J_2) = \mathrm{ord}_{\mathfrak{m}}(J_1) +
-\mathrm{ord}_{\mathfrak{m}}(J_2)$ on a regular local ring. -/
-@[simp, grind =] theorem localOrder_mul (J₁ J₂ : Ideal R) :
-    (J₁ * J₂).localOrder = J₁.localOrder + J₂.localOrder := by
-  by_cases h₁ : J₁ = ⊥
-  · subst h₁; rw [Submodule.bot_mul, Ideal.localOrder_bot, top_add]
-  by_cases h₂ : J₂ = ⊥
-  · subst h₂; rw [Submodule.mul_bot, Ideal.localOrder_bot, add_top]
-  lift J₁.localOrder to ℕ using (by rwa [Ne, Ideal.localOrder_eq_top_iff_eq_bot]) with m hm
-  lift J₂.localOrder to ℕ using (by rwa [Ne, Ideal.localOrder_eq_top_iff_eq_bot]) with n hn
-  have hex (J : Ideal R) (k : ℕ) (hk : J.localOrder = k) :
-      ∃ a ∈ J, (Ideal.span {a}).localOrder = k := by
-    by_contra! hall
-    have hle : J ≤ maximalIdeal R ^ (k + 1) := fun a ha ↦
-      (Ideal.span_singleton_le_iff_mem _).mp ((Ideal.natCast_le_localOrder_iff _ _).mp
-        (Order.add_one_le_of_lt (lt_of_le_of_ne
-          (hk ▸ Ideal.localOrder_anti ((Ideal.span_singleton_le_iff_mem _).mpr ha))
-          (hall a ha).symm)))
-    exact absurd (Nat.cast_le.mp (hk ▸ (Ideal.natCast_le_localOrder_iff J (k + 1)).mpr hle))
-      (by omega)
-  obtain ⟨a, ha, ha_ord⟩ := hex J₁ m hm.symm; obtain ⟨b, hb, hb_ord⟩ := hex J₂ n hn.symm
-  refine le_antisymm ((Ideal.localOrder_anti ((Ideal.span_singleton_le_iff_mem _).mpr
-      (Ideal.mul_mem_mul ha hb))).trans_eq (by rw [localOrder_span_singleton_mul, ha_ord, hb_ord]))
-    ?_
-  rw [← Nat.cast_add, Ideal.natCast_le_localOrder_iff, pow_add]
-  exact Ideal.mul_mono ((Ideal.natCast_le_localOrder_iff J₁ m).mp hm.le)
-    ((Ideal.natCast_le_localOrder_iff J₂ n).mp hn.le)
-
-/-- For $k = 0$, $J^0 = (1)$ has local order $0$. -/
-theorem localOrder_pow_zero (J : Ideal R) : (J ^ 0).localOrder = 0 := by
-  rw [pow_zero, Ideal.one_eq_top, Ideal.localOrder_top]
-
-/-- $\mathrm{ord}_{\mathfrak{m}}(J^k) = k \, \mathrm{ord}_{\mathfrak{m}}(J)$ for $k \ne 0$. -/
-@[simp, grind =] theorem localOrder_pow (J : Ideal R) {k : ℕ} (hk : k ≠ 0) :
-    (J ^ k).localOrder = k • J.localOrder := by
-  induction k with
-  | zero => exact absurd rfl hk
-  | succ k ih => cases k with
-    | zero => simp
-    | succ k => rw [pow_succ, localOrder_mul, ih (Nat.succ_ne_zero k), ← succ_nsmul]
-
-/-- $\mathrm{ord}_{\mathfrak{m}}(J^k) = k \cdot \mathrm{ord}_{\mathfrak{m}}(J)$ in `ℕ∞`. -/
-theorem localOrder_pow_all (J : Ideal R) (k : ℕ) : (J ^ k).localOrder = k • J.localOrder := by
-  rcases eq_or_ne k 0 with rfl | hk <;> [simp; exact localOrder_pow J hk]
+  rw [← Ideal.span_singleton_mul_span_singleton, Ideal.localOrder_mul]
 end AdicOrderMultiplicativity
 end IsRegularLocalRing

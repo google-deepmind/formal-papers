@@ -35,6 +35,11 @@ a verified modulus-$11$ witness across all coprime residue classes.
   to the existential-exponent conjecture.
 - `Nat.exists_prime_modEq_lt_mul_log_sq_eleven`: concrete witness at $l = 11$ verifying that
   every coprime residue class modulo $11$ contains a prime $p \le 43 < 11 (\log 11)^2$.
+
+## References
+
+* Thomas Wright, *Carmichael numbers and least common multiples of $p-1$*, arXiv:2409.16397
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ theorem HeathBrownLeastPrimeAPConjectureStrong.to_weak
 private lemma two_lt_log_eleven : (2 : ℝ) < Real.log 11 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num)]
   have hexp : Real.exp 2 ≤ (68 / 25 : ℝ) ^ 2 := by
-    rw [show (2 : ℝ) = (2 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (2 : ℝ) = (2 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) 2
   linarith [show (68 / 25 : ℝ) ^ 2 < 11 by norm_num]
 

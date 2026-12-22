@@ -47,6 +47,12 @@ quotient $M / {\sim_g}$.
   `instConnectedSpaceMetricQuotient`, `instPathConnectedSpaceMetricQuotient`,
   `instSecondCountableTopologyMetricQuotient`, `isOpenMap_metricQuotientMk_pseudoMetric`:
   topological properties of the Kolmogorov metric quotient.
+
+## References
+
+* Alessandro Benfenati, Alessio Marta, *A singular Riemannian geometry approach to Deep Neural
+  Networks I. Theoretical foundations*, arXiv:2201.09656 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -639,9 +645,9 @@ instance instPathConnectedSpaceMetricQuotient [ConnectedSpace M]
     { nonempty := inferInstance
       joined x y := by
         obtain ⟨γ, hγ, h0, h1⟩ := exists_isPiecewiseContMDiffOn_of_connectedSpace I x y
-        exact ⟨{ toFun := fun t ↦ γ t.1
-                 continuous_toFun := hγ.continuousOn.comp_continuous continuous_subtype_val
-                   fun t ↦ t.2
+        exact ⟨{ toFun := fun t ↦ γ t.val
+                 continuous_toFun := hγ.continuousOn.comp_continuous continuous_subtypeVal
+                   fun t ↦ t.property
                  source' := h0
                  target' := h1 }⟩ }
   exact g.surjective_metricQuotientMk.pathConnectedSpace g.continuous_metricQuotientMk

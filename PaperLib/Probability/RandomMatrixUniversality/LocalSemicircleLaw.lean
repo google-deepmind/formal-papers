@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Probability.RandomMatrixUniversality.WignerEnsemble
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
@@ -849,8 +848,8 @@ private lemma im_resolventTransform_correlatedRankOneMatrix_I {N : ℕ} [NeZero 
     rw [hdiag]; linear_combination hα_eq
   have hspec : Complex.I ∉ spectrum ℂ (correlatedRankOneMatrix N s) :=
     (isHermitian_correlatedRankOneMatrix N s).notMem_spectrum_of_im_ne_zero (by simp)
-  rw [Matrix.resolventTransform_spectralMeasure _ _ hspec, Fintype.card_fin,
-    Matrix.inv_eq_right_inv hmul]
+  rw [Matrix.resolventTransform_spectralMeasure _ _ hspec, Matrix.normalizedResolventTrace_def,
+    Fintype.card_fin, Matrix.inv_eq_right_inv hmul]
   have htr : B.trace = (N : ℂ) * (Complex.I + α) := by
     simp only [Matrix.trace, Matrix.diag_apply, B, Matrix.of_apply, ↓reduceIte, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -882,7 +881,7 @@ theorem correlated_rank_one_local_law_failure (N : ℕ) [NeZero N] :
       rademacherMeasure 1 (Real.exp 1)) ∧
     (2 ≤ N → ¬ iIndepFun
       (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-        fun s ↦ correlatedRankOneMatrix N s p.1.1 p.1.2) rademacherMeasure) ∧
+        fun s ↦ correlatedRankOneMatrix N s p.val.1 p.val.2) rademacherMeasure) ∧
     (4 ≤ N → rademacherMeasure.real {s | (9 : ℝ) / 50 ≤
       ‖resolventTransform ((correlatedRankOneMatrix N s).spectralMeasure
           (isHermitian_correlatedRankOneMatrix N s) : Measure ℝ) Complex.I -
@@ -919,7 +918,7 @@ theorem correlated_rank_one_local_law_failure (N : ℕ) [NeZero N] :
   · let p₀ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} := ⟨(⟨0, by omega⟩, ⟨0, by omega⟩), le_rfl⟩
     let p₁ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} := ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp⟩
     have hne : p₀ ≠ p₁ := fun h ↦ by
-      have := congr_arg (fun p ↦ p.1.2.val) h; simp [p₀, p₁] at this
+      have := congr_arg (fun p ↦ p.val.2.val) h; simp [p₀, p₁] at this
     set c₀ : ℂ := ((1 / Real.sqrt N : ℝ) : ℂ)
     have hpre : (fun s : ℝ ↦ ((s / Real.sqrt N : ℝ) : ℂ)) ⁻¹' {c₀} = {(1 : ℝ)} := by
       ext s; simp only [mem_preimage, mem_singleton_iff, c₀]
@@ -976,8 +975,8 @@ private lemma im_resolventTransform_rademacherDiagMatrix_I {N : ℕ} [NeZero N]
     ext i j; by_cases hij : i = j <;> simp [hij, Matrix.one_apply, mul_inv_cancel₀ (hne _)]
   have hspec : Complex.I ∉ spectrum ℂ (rademacherDiagMatrix N x) :=
     (isHermitian_rademacherDiagMatrix N x).notMem_spectrum_of_im_ne_zero (by simp)
-  rw [Matrix.resolventTransform_spectralMeasure _ _ hspec, Fintype.card_fin,
-    Matrix.inv_eq_right_inv hmul, Matrix.trace_diagonal,
+  rw [Matrix.resolventTransform_spectralMeasure _ _ hspec, Matrix.normalizedResolventTrace_def,
+    Fintype.card_fin, Matrix.inv_eq_right_inv hmul, Matrix.trace_diagonal,
     show ((N : ℂ)⁻¹) = (((N : ℝ)⁻¹ : ℝ) : ℂ) by push_cast; rfl, Complex.im_ofReal_mul,
     Complex.im_sum]
   have hterm (i : Fin N) : (((x i : ℂ) - Complex.I)⁻¹).im = 1 / 2 := by
@@ -1003,7 +1002,7 @@ theorem rademacher_diagonal_local_law_failure (N : ℕ) [NeZero N] :
     (∀ x, (rademacherDiagMatrix N x).IsHermitian) ∧
     (∀ i j : Fin N, Measurable fun x ↦ rademacherDiagMatrix N x i j) ∧
     iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-      fun x ↦ rademacherDiagMatrix N x p.1.1 p.1.2) P ∧
+      fun x ↦ rademacherDiagMatrix N x p.val.1 p.val.2) P ∧
     (∀ i j : Fin N, MemLp (fun x ↦ rademacherDiagMatrix N x i j) 2 P) ∧
     (∀ i j : Fin N, ∫ x, rademacherDiagMatrix N x i j ∂P = 0) ∧
     (∀ i : Fin N, ∑ j : Fin N, ∫ x, ‖rademacherDiagMatrix N x i j‖ ^ 2 ∂P = 1) ∧
@@ -1055,7 +1054,7 @@ theorem rademacher_diagonal_local_law_failure (N : ℕ) [NeZero N] :
     fun i ↦ ?_, fun i j ↦ ?_, fun hN2 c₁ c₂ c₃ hW ↦ ?_, hdet_lb, ?_, fun x j ↦ ?_⟩
   · simp_rw [rademacherDiagMatrix_apply]; split_ifs <;> fun_prop
   · let S : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Finset (Fin N) :=
-      fun p ↦ if p.1.1 = p.1.2 then {p.1.1} else ∅
+      fun p ↦ if p.val.1 = p.val.2 then {p.val.1} else ∅
     have hdisj : Pairwise (Disjoint on S) := by
       rintro ⟨⟨i, j⟩, hij⟩ ⟨⟨a, b⟩, hab⟩ hpq
       change Disjoint (S ⟨(i, j), hij⟩) (S ⟨(a, b), hab⟩); simp only [S]
@@ -1065,7 +1064,7 @@ theorem rademacher_diagonal_local_law_failure (N : ℕ) [NeZero N] :
       · exact Finset.disjoint_empty_left _
       · exact Finset.disjoint_empty_left _
     let φ : (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) → (S p → ℝ) → ℂ := fun p u ↦
-      if h : p.1.1 = p.1.2 then (u ⟨p.1.1, by simp [S, h]⟩ : ℂ) else 0
+      if h : p.val.1 = p.val.2 then (u ⟨p.val.1, by simp [S, h]⟩ : ℂ) else 0
     refine ((hpi_indep.finsets_comp (fun i ↦ (measurable_pi_apply i).aemeasurable) S hdisj).comp
       φ (fun p ↦ by dsimp only [φ]; split_ifs <;> fun_prop)).congr fun p ↦ .of_forall fun x ↦ ?_
     rcases p with ⟨⟨i, j⟩, hij⟩; dsimp only [Function.comp_def, φ]

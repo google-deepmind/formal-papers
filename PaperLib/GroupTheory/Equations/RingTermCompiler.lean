@@ -18,6 +18,11 @@ variable-bound, soundness, and completeness invariants, and establishes primitiv
 - `compileNatConst`, `compileIntConst`, `compileRingTerm`.
 - `compileRingTerm_bound`, `compileRingTerm_forward`, `compileRingTerm_backward`.
 - `primrec_compileRingTerm`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,7 +162,7 @@ private lemma compileNatConst_forward {R_ring G ι_G : Type*} [Ring R_ring] [Gro
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} {Φ_add : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     {z o nv : ℕ} {σ_G : ℕ → G}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -184,7 +189,7 @@ private lemma compileIntConst_forward {R_ring G ι_G : Type*} [Ring R_ring] [Gro
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} {Φ_add : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     {z o nv : ℕ} {σ_G : ℕ → G}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -222,9 +227,9 @@ lemma compileRingTerm_forward {R_ring G ι_G : Type*} [Ring R_ring] [Group G]
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} {Φ_add Φ_mul : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     {z o nv B : ℕ} {σ_G : ℕ → G} {σ_R : ℕ → R_ring}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -298,7 +303,7 @@ private lemma compileNatConst_backward {R_ring G ι_G : Type*} [Ring R_ring] [Gr
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} (hsurj : Function.Surjective φ) {Φ_add : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     {z o nv B : ℕ} (hzB : z < B) (hoB : o < B) (hBnv : B ≤ nv) (σ_G : ℕ → G)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1) (k : ℕ) :
@@ -345,7 +350,7 @@ private lemma compileIntConst_backward {R_ring G ι_G : Type*} [Ring R_ring] [Gr
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} (hsurj : Function.Surjective φ) {Φ_add : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     {z o nv B : ℕ} (hzB : z < B) (hoB : o < B) (hBnv : B ≤ nv) (σ_G : ℕ → G)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1) (c : ℤ) :
@@ -401,9 +406,9 @@ lemma compileRingTerm_backward {R_ring G ι_G : Type*} [Ring R_ring] [Group G]
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} (hsurj : Function.Surjective φ) {Φ_add Φ_mul : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     {z o nv B : ℕ} (hzB : z < B) (hoB : o < B) (hBnv : B ≤ nv) (σ_G : ℕ → G) (σ_R : ℕ → R_ring)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1)

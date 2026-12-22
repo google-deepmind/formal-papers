@@ -754,7 +754,7 @@ private theorem isIsometricEmbedding_sphere_of_linearIsometry {n : ℕ}
     let f : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
         Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 :=
       fun p ↦ ⟨L (p : EuclideanSpace ℝ (Fin (n + 1))), by
-        rw [mem_sphere_zero_iff_norm, L.norm_map, mem_sphere_zero_iff_norm.mp p.2]⟩
+        rw [mem_sphere_zero_iff_norm, L.norm_map, mem_sphere_zero_iff_norm.mp p.property]⟩
     IsIsometricEmbedding (𝓡 n) (𝓡 (n + 1)) ∞ f ∧
       ∀ (p : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (w : TangentSpace (𝓡 n) p),
         mvfderiv (𝓡 (n + 1)) Subtype.val (f p) (mfderiv (𝓡 n) (𝓡 (n + 1)) f p w) =
@@ -766,7 +766,7 @@ private theorem isIsometricEmbedding_sphere_of_linearIsometry {n : ℕ}
   intro f
   have hf_cmd : ContMDiff (𝓡 n) (𝓡 (n + 1)) ∞ f :=
     ((L.toContinuousLinearMap.contDiff.comp_contMDiff contMDiff_coe_sphere).codRestrict_sphere
-      (n := n + 1) fun p ↦ (f p).2).of_le le_top
+      (n := n + 1) fun p ↦ (f p).property).of_le le_top
   have hf_mvf (p : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
       (w : TangentSpace (𝓡 n) p) :
       mvfderiv (𝓡 (n + 1)) Subtype.val (f p) (mfderiv (𝓡 n) (𝓡 (n + 1)) f p w) =
@@ -813,14 +813,14 @@ theorem isClosedConnectedMinimalSubmanifold_equatorSet {n : ℕ} (hn : 1 ≤ n)
   let f : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
       Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 :=
     fun p ↦ ⟨L (p : EuclideanSpace ℝ (Fin (n + 1))), by
-      rw [mem_sphere_zero_iff_norm, L.norm_map, mem_sphere_zero_iff_norm.mp p.2]⟩
+      rw [mem_sphere_zero_iff_norm, L.norm_map, mem_sphere_zero_iff_norm.mp p.property]⟩
   obtain ⟨hf_emb, hf_mvf⟩ := isIsometricEmbedding_sphere_of_linearIsometry L
   have hf_range : Set.range f = equatorSet v := by
     ext q
     simp only [Set.mem_range]
     constructor
     · rintro ⟨p, rfl⟩
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (eK (p : _)).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (eK (p : _)).property
     · intro hq
       have hqK : (q : EuclideanSpace ℝ (Fin (n + 2))) ∈ K :=
         Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hq
@@ -839,19 +839,20 @@ theorem isClosedConnectedMinimalSubmanifold_equatorSet {n : ℕ} (hn : 1 ≤ n)
   have hΦ_fix (p : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) : Φ (f p) = f p :=
     Subtype.ext <| by
       rw [LinearIsometryEquiv.coe_unitSphereRiemannianIsometry_apply]
-      exact Submodule.reflection_mem_subspace_eq_self (eK (p : _)).2
+      exact Submodule.reflection_mem_subspace_eq_self (eK (p : _)).property
   have hH (p : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
       immersionMeanCurvature (𝓡 n) (𝓡 (n + 1)) f p = 0 := by
     have hv_orth_fp : v ∈ (ℝ ∙ (f p : EuclideanSpace ℝ (Fin (n + 2))))ᗮ :=
       Submodule.mem_orthogonal_singleton_iff_inner_right.mpr
-        (Submodule.mem_orthogonal_singleton_iff_inner_left.mp (eK (p : _)).2)
+        (Submodule.mem_orthogonal_singleton_iff_inner_left.mp (eK (p : _)).property)
     let ν₀ : TangentSpace (𝓡 (n + 1)) (f p) :=
       (TauCeti.sphereTangentEquiv (f p)).symm ⟨v, hv_orth_fp⟩
     have hν₀_mvf : mvfderiv (𝓡 (n + 1)) Subtype.val (f p) ν₀ = v := by
       have h1 := TauCeti.coe_sphereTangentEquiv_apply (f p) ν₀
       rw [show (TauCeti.sphereTangentEquiv (f p)) ν₀ = ⟨v, hv_orth_fp⟩ from
         LinearIsometryEquiv.apply_symm_apply _ _] at h1
-      rw [mvfderiv_apply_eq_mfderiv_apply, ← h1]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+        ← h1]
     have hν₀_ne : ν₀ ≠ 0 := fun h0 ↦ hv_ne (by rw [← hν₀_mvf, h0, map_zero])
     have hν₀_mem : ν₀ ∈ (LinearMap.range (mfderiv (𝓡 n) (𝓡 (n + 1)) f p).toLinearMap)ᗮ := by
       rw [Submodule.mem_orthogonal]
@@ -859,7 +860,7 @@ theorem isClosedConnectedMinimalSubmanifold_equatorSet {n : ℕ} (hn : 1 ≤ n)
       change inner ℝ (mfderiv (𝓡 n) (𝓡 (n + 1)) f p w) ν₀ = 0
       rw [TauCeti.inner_tangentSpace_sphere, hf_mvf p w, hν₀_mvf]
       exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp
-        (eK (mvfderiv (𝓡 n) Subtype.val p w)).2
+        (eK (mvfderiv (𝓡 n) Subtype.val p w)).property
     have hν₀_neg : mfderiv (𝓡 (n + 1)) (𝓡 (n + 1)) Φ (f p) ν₀ = -ν₀ := by
       apply injective_mvfderiv_subtypeVal_sphere (f p)
       have hstep := LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv

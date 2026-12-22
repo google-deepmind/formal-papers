@@ -4,39 +4,45 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
-public import PaperLib.Combinatorics.SpectralGraph.SignlessLaplacian
+public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Sum
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 
+import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
 
 /-!
 # Signless Laplacian Kernel, Minimum Eigenvalue, and Bipartite Characterization
 
 This module develops the kernel and minimum-eigenvalue theory of the signless Laplacian matrix
-`SimpleGraph.signlessLapMatrix` (`Q(G) = D(G) + A(G)`) of a finite simple graph, proving the
-Cvetković–Rowlinson–Simić (2007) bipartite simplicity criterion and the general bipartite-component
-nullity formula:
+`SimpleGraph.signlessLapMatrix` (`Q(G) = D(G) + A(G)`, from
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic`) of a finite simple graph, proving
+the Cvetković–Rowlinson–Simić (2007) bipartite simplicity criterion and zero-root multiplicity
+formulas on top of `TauCeti`'s `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff` and
+`TauCeti.Combinatorics.SimpleGraph.Bipartite.Components`:
 
-1. **Quadratic-form vanishing and kernel characterization**: over any strictly ordered field `R`,
+1. **Quadratic-form vanishing and kernel characterization**: over any strictly ordered ring `R`,
    `x ⬝ᵥ (G.signlessLapMatrix R *ᵥ x) = 0` holds if and only if `x i + x j = 0` for every
-   adjacent pair `G.Adj i j`, and over `ℝ` this characterizes both `G.signlessLapMatrix ℝ *ᵥ x = 0`
-   and `x ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin'`, as well as alternating propagation along
+   adjacent pair `G.Adj i j`, and over `ℝ` this characterizes
+   `x ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin'` as well as alternating propagation along
    walks `x v = (-1) ^ p.length * x u`.
 2. **Minimum signless Laplacian eigenvalue API**: defines `SimpleGraph.minSignlessLapEigenvalue`
    (guarded to `0` on empty vertex types), establishes nonnegativity, comparison with
-   `SimpleGraph.signlessLapSpectralRadius`, Rayleigh lower bounds, eigenvector attainment, the
+   `SimpleGraph.signlessLapEigenvalues`, Rayleigh lower bounds, eigenvector attainment, the
    zero-eigenvalue characterization, isomorphism invariance, and the spectral-multiplicity identity
    `((G.signlessLapMatrix ℝ).charpoly.roots.count 0) = Module.finrank ℝ (ker toLin')`.
 3. **Cvetković–Rowlinson–Simić (2007) bipartite characterization**: for any `c : G.Coloring Bool`,
-   `c.bipartiteSign` lies in `ker Q(G)`. When `G` is connected, `ker Q(G) = span {c.bipartiteSign}`
-   if `G` is bipartite and `ker Q(G) = ⊥` otherwise; equivalently, `G` is bipartite if and only
-   if `G.minSignlessLapEigenvalue = 0` (or `0 ∈ spectrum ℝ (G.signlessLapMatrix ℝ)`), in which
-   case `0` is a simple eigenvalue (`charpoly.roots.count 0 = 1`).
-4. **General bipartite-component nullity formula**: for every finite simple graph `G`,
-   `Module.finrank ℝ (LinearMap.ker (G.signlessLapMatrix ℝ).toLin')` (and the multiplicity of
-   `0` as a root of `(G.signlessLapMatrix ℝ).charpoly`) equals the number of bipartite connected
-   components `Fintype.card { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite }`.
+   the alternating `±1` vector `fun v ↦ if c v then 1 else -1` lies in `ker Q(G)`. When `G` is
+   connected, `ker Q(G)` is the `1`-dimensional span of this vector if `G` is bipartite and `⊥`
+   otherwise; equivalently, `G` is bipartite if and only if `G.minSignlessLapEigenvalue = 0` (or
+   `0 ∈ spectrum ℝ (G.signlessLapMatrix ℝ)`), in which case `0` is a simple eigenvalue
+   (`charpoly.roots.count 0 = 1`).
+4. **General bipartite-component multiplicity formulas**: derives the algebraic zero-root
+   multiplicity formula and the bipartite nullity specialization from `TauCeti`'s
+   `SimpleGraph.finrank_ker_signlessLapMatrix`.
 5. **Concrete `[Nontrivial]` and sharpness witnesses**: verifies `pathGraph 2`, `cycleGraph 4`
    (connected bipartite: `minSignlessLapEigenvalue = 0`, `finrank ker = 1`, `roots.count 0 = 1`),
    `completeGraph (Fin 3)` (connected non-bipartite: `0 < minSignlessLapEigenvalue`,
@@ -47,7 +53,6 @@ nullity formula:
 
 - **Kernel & quadratic-form characterizations (`SimpleGraph`)**:
   `SimpleGraph.dotProduct_signlessLapMatrix_mulVec_eq_zero_iff_forall_adj`,
-  `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff_forall_adj`,
   `SimpleGraph.mem_ker_toLin'_signlessLapMatrix_iff_forall_adj`,
   `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff_forall_walk`.
 - **Minimum signless Laplacian eigenvalue & zero-root multiplicity (`SimpleGraph`)**:
@@ -55,7 +60,7 @@ nullity formula:
   `SimpleGraph.minSignlessLapEigenvalue_isEmpty`, `SimpleGraph.minSignlessLapEigenvalue_bot`,
   `SimpleGraph.minSignlessLapEigenvalue_eq_minEigenvalue`,
   `SimpleGraph.minSignlessLapEigenvalue_nonneg`,
-  `SimpleGraph.minSignlessLapEigenvalue_le_signlessLapSpectralRadius`,
+  `SimpleGraph.minSignlessLapEigenvalue_le_signlessLapEigenvalues`,
   `SimpleGraph.minSignlessLapEigenvalue_le_eigenvalues`,
   `SimpleGraph.minSignlessLapEigenvalue_mul_dotProduct_le`,
   `SimpleGraph.le_minSignlessLapEigenvalue_of_dotProduct_mulVec`,
@@ -68,9 +73,8 @@ nullity formula:
   `SimpleGraph.Iso.minSignlessLapEigenvalue_eq`,
   `SimpleGraph.signlessLapCharpoly_root_zero_count_eq_finrank_ker`.
 - **Cvetković–Rowlinson–Simić bipartite characterization (`SimpleGraph`)**:
-  `SimpleGraph.Coloring.signlessLapMatrix_mulVec_bipartiteSign`,
-  `SimpleGraph.Coloring.bipartiteSign_mem_ker_toLin'_signlessLapMatrix`,
-  `SimpleGraph.Preconnected.bipartiteSign_eq_or_eq_neg`,
+  `SimpleGraph.Coloring.signlessLapMatrix_mulVec_sign`,
+  `SimpleGraph.Coloring.sign_mem_ker_toLin'_signlessLapMatrix`,
   `SimpleGraph.IsBipartite.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero`,
   `SimpleGraph.IsBipartite.minSignlessLapEigenvalue_eq_zero`,
   `SimpleGraph.Connected.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff_isBipartite`,
@@ -79,13 +83,13 @@ nullity formula:
   `SimpleGraph.Connected.ker_toLin'_signlessLapMatrix_eq_bot_of_not_isBipartite`,
   `SimpleGraph.Connected.finrank_ker_toLin'_signlessLapMatrix_of_not_isBipartite`,
   `SimpleGraph.Connected.finrank_ker_toLin'_signlessLapMatrix_eq_ite`,
-  `SimpleGraph.Connected.minSignlessLapEigenvalue_eq_zero_iff_isBipartite`,
-  `SimpleGraph.Connected.minSignlessLapEigenvalue_pos_iff_not_isBipartite`,
   `SimpleGraph.Connected.zero_mem_spectrum_signlessLapMatrix_iff_isBipartite`,
   `SimpleGraph.Connected.IsBipartite.signlessLapCharpoly_root_zero_count_eq_one`,
   `SimpleGraph.Connected.signlessLapCharpoly_root_zero_count_eq_zero_of_not_isBipartite`,
-  `SimpleGraph.Connected.signlessLapCharpoly_root_zero_count_eq_ite`.
-- **Bipartite-component nullity formula (`SimpleGraph`)**:
+  `SimpleGraph.Connected.signlessLapCharpoly_root_zero_count_eq_ite`,
+  `SimpleGraph.Connected.minSignlessLapEigenvalue_eq_zero_iff_isBipartite`,
+  `SimpleGraph.Connected.minSignlessLapEigenvalue_pos_iff_not_isBipartite`.
+- **Bipartite-component multiplicity corollaries (`SimpleGraph`)**:
   `SimpleGraph.card_bipartite_connectedComponent_eq_finrank_ker_toLin'_signlessLapMatrix`,
   `SimpleGraph.signlessLapCharpoly_root_zero_count_eq_card_bipartite_connectedComponent`,
   `SimpleGraph.IsBipartite.finrank_ker_toLin'_signlessLapMatrix_eq_card_connectedComponent`.
@@ -94,6 +98,12 @@ nullity formula:
   `SimpleGraph.signlessLapKernel_cycleGraph_four_witness`,
   `SimpleGraph.signlessLapKernel_completeGraph_fin_three_witness`,
   `SimpleGraph.signlessLapKernel_sum_pathGraph_two_witness`.
+
+## References
+
+* Jean-Guy Caputo, Leonardo de Lima, Arnaud Knippel, *Graph transformations and eigenvectors of
+  the Laplacian, signless Laplacian and Adjacency matrices*, arXiv:2610.09599 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,41 +118,22 @@ section KernelCharacterizations
 
 variable {V : Type*}
 
-/-- Over any strictly ordered field `R`, the signless Laplacian quadratic form
+/-- Over any strictly ordered ring `R`, the signless Laplacian quadratic form
 `x ⬝ᵥ (G.signlessLapMatrix R *ᵥ x)` vanishes if and only if `x i + x j = 0` for every adjacent
 pair `G.Adj i j`. -/
-theorem dotProduct_signlessLapMatrix_mulVec_eq_zero_iff_forall_adj {R : Type*} [Field R]
+theorem dotProduct_signlessLapMatrix_mulVec_eq_zero_iff_forall_adj {R : Type*} [Ring R]
     [LinearOrder R] [IsStrictOrderedRing R] [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (x : V → R) :
     x ⬝ᵥ (G.signlessLapMatrix R *ᵥ x) = 0 ↔ ∀ i j : V, G.Adj i j → x i + x j = 0 := by
-  rw [dotProduct_signlessLapMatrix_mulVec, div_eq_zero_iff,
-    or_iff_left (OfNat.ofNat_ne_zero 2)]
-  have hnn_inner : ∀ i : V, ∀ j ∈ (Finset.univ : Finset V),
-      0 ≤ (if G.Adj i j then (x i + x j) ^ 2 else (0 : R)) := fun i j _ ↦ by
-    split_ifs <;> positivity
-  have hnn_outer : ∀ i ∈ (Finset.univ : Finset V),
-      0 ≤ ∑ j : V, (if G.Adj i j then (x i + x j) ^ 2 else (0 : R)) := fun i _ ↦
-    Finset.sum_nonneg (hnn_inner i)
-  rw [Finset.sum_eq_zero_iff_of_nonneg hnn_outer]
-  constructor
-  · intro h i j hij
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg (hnn_inner i)).mp
-      (h i (Finset.mem_univ i)) j (Finset.mem_univ j)
-    rw [ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hij)] at hi
-    exact sq_eq_zero_iff.mp hi
-  · intro h i _
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    split_ifs with hij
-    · rw [h i j hij, sq, mul_zero]
-    · rfl
-
-/-- Kernel equation for the real signless Laplacian matrix: `G.signlessLapMatrix ℝ *ᵥ x = 0` if
-and only if `x i + x j = 0` for every adjacent pair `G.Adj i j`. -/
-theorem signlessLapMatrix_mulVec_eq_zero_iff_forall_adj [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {x : V → ℝ} :
-    G.signlessLapMatrix ℝ *ᵥ x = 0 ↔ ∀ i j : V, G.Adj i j → x i + x j = 0 := by
-  rw [← G.posSemidef_signlessLapMatrix.dotProduct_mulVec_zero_iff, star_trivial,
-    G.dotProduct_signlessLapMatrix_mulVec_eq_zero_iff_forall_adj]
+  rw [G.dotProduct_mulVec_signlessLapMatrix_self,
+    Finset.sum_eq_zero_iff_of_nonneg fun e _ ↦ by
+      induction e using Sym2.ind with | _ u v => rw [Sym2.lift_mk]; exact sq_nonneg _]
+  refine ⟨fun h i j hij ↦ ?_, fun h e he ↦ ?_⟩
+  · simpa using h s(i, j) (mem_edgeFinset.mpr hij)
+  · induction e using Sym2.ind with
+    | _ u v =>
+      rw [mem_edgeFinset] at he
+      simpa using h u v he
 
 /-- Linear-map kernel membership for the real signless Laplacian:
 `x ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin'` if and only if `x i + x j = 0` for every
@@ -151,7 +142,8 @@ theorem mem_ker_toLin'_signlessLapMatrix_iff_forall_adj [Fintype V] [DecidableEq
     (G : SimpleGraph V) [DecidableRel G.Adj] {x : V → ℝ} :
     x ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin' ↔
       ∀ i j : V, G.Adj i j → x i + x j = 0 := by
-  rw [LinearMap.mem_ker, Matrix.toLin'_apply, G.signlessLapMatrix_mulVec_eq_zero_iff_forall_adj]
+  rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+    G.signlessLapMatrix_mulVec_eq_zero_iff]
 
 /-- Walk-propagation characterization of the signless Laplacian kernel:
 `G.signlessLapMatrix ℝ *ᵥ x = 0` iff `x` alternates sign along every walk `p : G.Walk u v`,
@@ -160,12 +152,12 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff_forall_walk [Fintype V] [DecidableE
     (G : SimpleGraph V) [DecidableRel G.Adj] {x : V → ℝ} :
     G.signlessLapMatrix ℝ *ᵥ x = 0 ↔
       ∀ ⦃u v : V⦄ (p : G.Walk u v), x v = (-1 : ℝ) ^ p.length * x u := by
-  rw [G.signlessLapMatrix_mulVec_eq_zero_iff_forall_adj]
+  rw [G.signlessLapMatrix_mulVec_eq_zero_iff]
   refine ⟨fun h u v p ↦ ?_, fun h i j hij ↦ ?_⟩
   · induction p with
     | nil => simp
     | @cons u w v hadj q ih =>
-      have hxw : x w = -x u := eq_neg_of_add_eq_zero_right (h u w hadj)
+      have hxw : x w = -x u := eq_neg_of_add_eq_zero_right (h hadj)
       rw [ih, hxw, Walk.length_cons, pow_succ]
       ring
   · have hwalk := h (Walk.cons hij Walk.nil)
@@ -216,12 +208,12 @@ theorem minSignlessLapEigenvalue_eq_minEigenvalue [Nonempty V] [DecidableEq V]
   rw [minSignlessLapEigenvalue_def]
   simp only [Fintype.card_pos, ↓reduceDIte]
   rw [(G.isSymm_signlessLapMatrix ℝ).minEigenvalue_def]
-  let hH := G.isHermitian_signlessLapMatrix ℝ
+  have hH : (G.signlessLapMatrix ℝ).IsHermitian := G.isHermitian_signlessLapMatrix ℝ
   let e : Fin (Fintype.card V) ≃ V := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
   let k : Fin (Fintype.card V) := ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
   have hleast : IsLeast (Set.range hH.eigenvalues) (hH.eigenvalues₀ k) := by
     refine ⟨⟨e k, ?_⟩, ?_⟩
-    · exact hH.eigenvalues_apply_equivOfCardEq k
+    · simp only [Matrix.IsHermitian.eigenvalues, Equiv.symm_apply_apply, e]
     · rintro _ ⟨i, rfl⟩
       exact hH.eigenvalues₀_antitone (Nat.le_sub_one_of_lt (e.symm i).isLt)
   rw [← hleast.csInf_eq]
@@ -234,29 +226,17 @@ theorem minSignlessLapEigenvalue_nonneg (G : SimpleGraph V) : 0 ≤ G.minSignles
   · simp
   · rw [minSignlessLapEigenvalue_def]
     simp only [Fintype.card_pos, ↓reduceDIte]
-    exact G.posSemidef_signlessLapMatrix.eigenvalues₀_nonneg _
+    exact (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg _
 
-/-- The minimum signless Laplacian eigenvalue is bounded above by the signless Laplacian spectral
-radius `G.signlessLapSpectralRadius`. -/
-theorem minSignlessLapEigenvalue_le_signlessLapSpectralRadius (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    G.minSignlessLapEigenvalue ≤ G.signlessLapSpectralRadius := by
-  classical
-  rcases isEmpty_or_nonempty V with hV | hV
-  · simp
-  · rw [minSignlessLapEigenvalue_def, G.signlessLapSpectralRadius_eq_eigenvalues₀_zero]
-    simp only [Fintype.card_pos, ↓reduceDIte]
-    exact (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_antitone (Fin.zero_le _)
-
-/-- The edgeless graph `⊥` on any finite vertex type has minimum signless Laplacian eigenvalue `0`.
--/
-@[simp]
-theorem minSignlessLapEigenvalue_bot : (⊥ : SimpleGraph V).minSignlessLapEigenvalue = 0 := by
-  classical
-  exact le_antisymm
-    ((⊥ : SimpleGraph V).minSignlessLapEigenvalue_le_signlessLapSpectralRadius.trans_eq
-      signlessLapSpectralRadius_bot)
-    (⊥ : SimpleGraph V).minSignlessLapEigenvalue_nonneg
+/-- Every sorted signless Laplacian eigenvalue `G.signlessLapEigenvalues i` is at least
+`G.minSignlessLapEigenvalue`. -/
+theorem minSignlessLapEigenvalue_le_signlessLapEigenvalues [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (i : Fin (Fintype.card V)) :
+    G.minSignlessLapEigenvalue ≤ G.signlessLapEigenvalues i := by
+  have hpos : 0 < Fintype.card V := i.pos
+  rw [minSignlessLapEigenvalue_def, G.signlessLapEigenvalues_def]
+  simp only [hpos, ↓reduceDIte]
+  exact (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_antitone (Nat.le_sub_one_of_lt i.isLt)
 
 /-- Every eigenvalue of `G.signlessLapMatrix ℝ` is at least `G.minSignlessLapEigenvalue`. -/
 theorem minSignlessLapEigenvalue_le_eigenvalues [DecidableEq V] (G : SimpleGraph V)
@@ -301,6 +281,19 @@ theorem minSignlessLapEigenvalue_le_of_eigenvector [DecidableEq V] {G : SimpleGr
   rw [heig, dotProduct_smul, smul_eq_mul] at hle
   exact le_of_mul_le_mul_right hle hx_pos
 
+/-- The edgeless graph `⊥` on any finite vertex type has minimum signless Laplacian eigenvalue `0`.
+-/
+@[simp]
+theorem minSignlessLapEigenvalue_bot : (⊥ : SimpleGraph V).minSignlessLapEigenvalue = 0 := by
+  classical
+  rcases isEmpty_or_nonempty V with hV | ⟨⟨v₀⟩⟩
+  · simp
+  · exact le_antisymm
+      ((⊥ : SimpleGraph V).minSignlessLapEigenvalue_le_of_eigenvector (x := 1)
+        (fun h ↦ one_ne_zero (congrFun h v₀))
+        (by simp [signlessLapMatrix_bot]))
+      (⊥ : SimpleGraph V).minSignlessLapEigenvalue_nonneg
+
 /-- Attainment of `G.minSignlessLapEigenvalue` by a Euclidean unit eigenvector on any nonempty
 finite vertex type. -/
 theorem exists_unit_eigenvector_minSignlessLapEigenvalue [Nonempty V] [DecidableEq V]
@@ -340,9 +333,9 @@ theorem zero_mem_spectrum_signlessLapMatrix_iff_exists_ne_zero [DecidableEq V]
     refine ⟨x, hx_ne, ?_⟩
     simpa [x, hi] using hH.mulVec_eigenvectorBasis i
   · rintro ⟨x, hx_ne, hQx⟩
-    rw [← Matrix.spectrum_toLin']
+    rw [← Matrix.spectrum_mulVecLin]
     exact (Module.End.hasEigenvalue_of_hasEigenvector (x := x)
-      ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.toLin'_apply] using hQx),
+      ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.mulVecLin_apply] using hQx),
         hx_ne⟩).mem_spectrum
 
 /-- On a nonempty finite vertex type, `G.minSignlessLapEigenvalue = 0` if and only if
@@ -359,7 +352,7 @@ theorem Iso.charpoly_signlessLapMatrix_eq {W : Type*} [Fintype W] [DecidableEq V
     {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
     (e : G ≃g H) (R : Type*) [CommRing R] :
     (G.signlessLapMatrix R).charpoly = (H.signlessLapMatrix R).charpoly := by
-  rw [← e.reindex_signlessLapMatrix R, Matrix.charpoly_reindex]
+  rw [← e.reindex_signlessLapMatrix, Matrix.charpoly_reindex]
 
 /-- Isomorphic finite simple graphs have equal minimum signless Laplacian eigenvalues. -/
 theorem Iso.minSignlessLapEigenvalue_eq {W : Type*} [Fintype W] {G : SimpleGraph V}
@@ -399,8 +392,8 @@ theorem signlessLapCharpoly_root_zero_count_eq_finrank_ker [DecidableEq V] (G : 
   have hrank :
       Module.finrank ℝ (LinearMap.range (G.signlessLapMatrix ℝ).toLin') =
         (Finset.univ.filter fun i : Fin (Fintype.card V) ↦ hH.eigenvalues₀ i ≠ 0).card := by
-    change (G.signlessLapMatrix ℝ).rank = _
-    rw [hH.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype]
+    rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin,
+      hH.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype]
   rw [hrank, Module.finrank_pi] at hrn
   have hsum := Finset.card_filter_add_card_filter_not
     (s := (Finset.univ : Finset (Fin (Fintype.card V))))
@@ -429,27 +422,36 @@ namespace Coloring
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- For any `Bool`-coloring `c : G.Coloring Bool` of a finite simple graph `G`, the alternating
-`±1` vector `c.bipartiteSign` lies in the kernel of `G.signlessLapMatrix ℝ`. -/
-theorem signlessLapMatrix_mulVec_bipartiteSign [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-    (c : G.Coloring Bool) :
-    G.signlessLapMatrix ℝ *ᵥ c.bipartiteSign = 0 := by
-  rw [G.signlessLapMatrix_mulVec_eq_zero_iff_forall_adj]
-  intro i j hij
-  rw [c.bipartiteSign_of_adj hij, add_neg_cancel]
+private lemma bool_sign_of_adj {R : Type*} [NonAssocRing R] (c : G.Coloring Bool) {u v : V}
+    (h : G.Adj u v) :
+    (if c v then (1 : R) else -1) = -(if c u then (1 : R) else -1) := by
+  have hne := c.valid h
+  cases hu : c u <;> cases hv : c v <;> simp_all
 
-/-- Membership form of `Coloring.signlessLapMatrix_mulVec_bipartiteSign`. -/
-theorem bipartiteSign_mem_ker_toLin'_signlessLapMatrix [Fintype V] [DecidableEq V]
+/-- For any `Bool`-coloring `c : G.Coloring Bool` of a finite simple graph `G` and any
+non-associative ring `R`, the alternating `±1` vector `fun v ↦ if c v then (1 : R) else -1` lies
+in the kernel of `G.signlessLapMatrix R`. -/
+theorem signlessLapMatrix_mulVec_sign {R : Type*} [NonAssocRing R] [Fintype V] [DecidableEq V]
     [DecidableRel G.Adj] (c : G.Coloring Bool) :
-    c.bipartiteSign ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin' := by
-  rw [LinearMap.mem_ker, Matrix.toLin'_apply]
-  exact c.signlessLapMatrix_mulVec_bipartiteSign
+    G.signlessLapMatrix R *ᵥ (fun v : V ↦ if c v then (1 : R) else -1) = 0 := by
+  ext i
+  rw [G.signlessLapMatrix_mulVec_apply, Pi.zero_apply]
+  refine Finset.sum_eq_zero fun j hj ↦ ?_
+  rw [bool_sign_of_adj c ((mem_neighborFinset G i j).mp hj), add_neg_cancel]
 
-private lemma walk_length_bipartiteSign (c : G.Coloring Bool) :
-    ∀ ⦃u v : V⦄ (p : G.Walk u v), (-1 : ℝ) ^ p.length = c.bipartiteSign u * c.bipartiteSign v
-  | u, _, .nil => by simp
+/-- Membership form of `Coloring.signlessLapMatrix_mulVec_sign` over `ℝ`. -/
+theorem sign_mem_ker_toLin'_signlessLapMatrix [Fintype V] [DecidableEq V]
+    [DecidableRel G.Adj] (c : G.Coloring Bool) :
+    (fun v : V ↦ if c v then (1 : ℝ) else -1) ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin' := by
+  rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+  exact c.signlessLapMatrix_mulVec_sign
+
+private lemma walk_length_bool_sign (c : G.Coloring Bool) :
+    ∀ ⦃u v : V⦄ (p : G.Walk u v),
+      (-1 : ℝ) ^ p.length = (if c u then (1 : ℝ) else -1) * (if c v then (1 : ℝ) else -1)
+  | u, _, .nil => by cases c u <;> norm_num
   | u, v, .cons hadj q => by
-    rw [Walk.length_cons, pow_succ, walk_length_bipartiteSign c q, c.bipartiteSign_of_adj hadj]
+    rw [Walk.length_cons, pow_succ, walk_length_bool_sign c q, bool_sign_of_adj c hadj]
     ring
 
 end Coloring
@@ -457,21 +459,6 @@ end Coloring
 section PreconnectedAndBipartite
 
 variable {V : Type*}
-
-/-- On any preconnected graph, two `Bool`-colorings induce equal or negated `bipartiteSign`
-vectors. -/
-theorem Preconnected.bipartiteSign_eq_or_eq_neg {G : SimpleGraph V} (hG : G.Preconnected)
-    (c c' : G.Coloring Bool) :
-    c'.bipartiteSign = c.bipartiteSign ∨ c'.bipartiteSign = -c.bipartiteSign := by
-  rcases Coloring.eq_or_eq_recolorOfEquiv_boolNot hG c c' with h | h
-  · left
-    rw [h]
-  · right
-    ext v
-    rw [h, Pi.neg_apply, Coloring.bipartiteSign_def, Coloring.bipartiteSign_def]
-    simp only [coe_recolorOfEquiv]
-    change (if !(c v) then (1 : ℝ) else -1) = -(if c v then 1 else -1)
-    cases c v <;> norm_num
 
 /-- Every bipartite finite simple graph on a nonempty vertex type has a nonzero vector in the
 kernel of `G.signlessLapMatrix ℝ`. -/
@@ -481,9 +468,9 @@ theorem IsBipartite.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero [Fintype V] 
   obtain ⟨c₀⟩ := hG
   let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c₀
   obtain ⟨v₀⟩ := ‹Nonempty V›
-  have hc_ne : (c.bipartiteSign : V → ℝ) ≠ 0 :=
-    Function.ne_iff.mpr ⟨v₀, c.bipartiteSign_ne_zero v₀⟩
-  exact ⟨c.bipartiteSign, hc_ne, c.signlessLapMatrix_mulVec_bipartiteSign⟩
+  have hc_ne : (fun v : V ↦ if c v then (1 : ℝ) else -1) ≠ 0 :=
+    Function.ne_iff.mpr ⟨v₀, by cases c v₀ <;> norm_num⟩
+  exact ⟨fun v ↦ if c v then 1 else -1, hc_ne, c.signlessLapMatrix_mulVec_sign⟩
 
 /-- Every bipartite finite simple graph on a nonempty vertex type satisfies
 `G.minSignlessLapEigenvalue = 0`. -/
@@ -506,42 +493,40 @@ admits a nonzero vector in the kernel of `G.signlessLapMatrix ℝ` if and only i
 theorem Connected.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff_isBipartite
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) :
     (∃ x : V → ℝ, x ≠ 0 ∧ G.signlessLapMatrix ℝ *ᵥ x = 0) ↔ G.IsBipartite := by
+  rw [G.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff]
   have : Nonempty V := hG.nonempty
-  refine ⟨fun ⟨x, hx_ne, hQx⟩ ↦ ?_, fun hbip ↦
-    hbip.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero⟩
-  obtain ⟨u, hu⟩ := Function.ne_iff.mp hx_ne
-  have hwalk := G.signlessLapMatrix_mulVec_eq_zero_iff_forall_walk.mp hQx
-  have hall_ne : ∀ v : V, x v ≠ 0 := fun v ↦ by
-    obtain ⟨p⟩ := hG.preconnected u v
-    rw [hwalk p]
-    exact mul_ne_zero (pow_ne_zero _ (by norm_num)) hu
-  have hadj := G.signlessLapMatrix_mulVec_eq_zero_iff_forall_adj.mp hQx
-  refine ⟨Coloring.mk (fun v ↦ if 0 < x v then (0 : Fin 2) else 1) ?_⟩
-  intro a b hab
-  have ha0 : x a ≠ 0 := hall_ne a
-  have hba : x b = -x a := eq_neg_of_add_eq_zero_right (hadj a b hab)
-  rcases lt_or_gt_of_ne ha0 with ha_neg | ha_pos
-  · have hb_pos : 0 < x b := by linarith
-    simp [not_lt.mpr ha_neg.le, hb_pos]
-  · have hb_neg : x b < 0 := by linarith
-    simp [ha_pos, not_lt.mpr hb_neg.le]
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun hbip ↦ ?_⟩
+  · have hsupp : c.supp = Set.univ := by
+      ext v
+      simp only [Set.mem_univ, iff_true]
+      obtain ⟨w, hw⟩ := c.nonempty_supp
+      rw [← hw]
+      exact ConnectedComponent.sound (hG.preconnected v w)
+    obtain ⟨col⟩ := hc
+    exact ⟨Coloring.mk (fun v ↦ col ⟨v, hsupp.symm ▸ Set.mem_univ v⟩)
+      fun {u v} huv ↦ col.valid huv⟩
+  · obtain ⟨v₀⟩ := hG.nonempty
+    exact ⟨G.connectedComponentMk v₀,
+      (colorable_iff_forall_connectedComponent.mp hbip) (G.connectedComponentMk v₀)⟩
 
 /-- For a connected finite simple graph `G` equipped with a `Bool`-coloring `c : G.Coloring Bool`,
-the kernel of `(G.signlessLapMatrix ℝ).toLin'` is the `1`-dimensional subspace spanned by
-`c.bipartiteSign`. -/
+the kernel of `(G.signlessLapMatrix ℝ).toLin'` is the `1`-dimensional subspace spanned by the
+alternating sign vector `fun v ↦ if c v then (1 : ℝ) else -1`. -/
 theorem Connected.ker_toLin'_signlessLapMatrix_eq_span {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) (c : G.Coloring Bool) :
-    LinearMap.ker (G.signlessLapMatrix ℝ).toLin' = Submodule.span ℝ {c.bipartiteSign} := by
+    LinearMap.ker (G.signlessLapMatrix ℝ).toLin' =
+      Submodule.span ℝ {fun v : V ↦ if c v then (1 : ℝ) else -1} := by
   refine le_antisymm ?_
-    ((Submodule.span_singleton_le_iff_mem _ _).mpr c.bipartiteSign_mem_ker_toLin'_signlessLapMatrix)
+    ((Submodule.span_singleton_le_iff_mem _ _).mpr c.sign_mem_ker_toLin'_signlessLapMatrix)
   intro x hx
   have hwalk := G.signlessLapMatrix_mulVec_eq_zero_iff_forall_walk.mp
     (by simpa [LinearMap.mem_ker] using hx)
   obtain ⟨u⟩ := hG.nonempty
-  have hvec : x = (c.bipartiteSign u * x u) • c.bipartiteSign := by
+  have hvec :
+      x = ((if c u then (1 : ℝ) else -1) * x u) • (fun v : V ↦ if c v then (1 : ℝ) else -1) := by
     ext v
     obtain ⟨p⟩ := hG.preconnected u v
-    rw [Pi.smul_apply, smul_eq_mul, hwalk p, c.walk_length_bipartiteSign p]
+    rw [Pi.smul_apply, smul_eq_mul, hwalk p, c.walk_length_bool_sign p]
     ring
   rw [hvec]
   exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
@@ -554,8 +539,8 @@ theorem Connected.finrank_ker_toLin'_signlessLapMatrix_of_isBipartite {G : Simpl
   obtain ⟨c₀⟩ := hbip
   let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c₀
   obtain ⟨v₀⟩ := hG.nonempty
-  have hc_ne : (c.bipartiteSign : V → ℝ) ≠ 0 :=
-    Function.ne_iff.mpr ⟨v₀, c.bipartiteSign_ne_zero v₀⟩
+  have hc_ne : (fun v : V ↦ if c v then (1 : ℝ) else -1) ≠ 0 :=
+    Function.ne_iff.mpr ⟨v₀, by cases c v₀ <;> norm_num⟩
   rw [hG.ker_toLin'_signlessLapMatrix_eq_span c, finrank_span_singleton hc_ne]
 
 /-- For a connected non-bipartite finite simple graph `G`, the kernel of
@@ -583,8 +568,10 @@ theorem Connected.finrank_ker_toLin'_signlessLapMatrix_eq_ite {G : SimpleGraph V
     Module.finrank ℝ (LinearMap.ker (G.signlessLapMatrix ℝ).toLin') =
       if G.IsBipartite then 1 else 0 := by
   by_cases hbip : G.IsBipartite
-  · simp [hbip, hG.finrank_ker_toLin'_signlessLapMatrix_of_isBipartite hbip]
-  · simp [hbip, hG.finrank_ker_toLin'_signlessLapMatrix_of_not_isBipartite hbip]
+  · simp only [hbip, ↓reduceIte]
+    exact hG.finrank_ker_toLin'_signlessLapMatrix_of_isBipartite hbip
+  · simp only [hbip, ↓reduceIte]
+    exact hG.finrank_ker_toLin'_signlessLapMatrix_of_not_isBipartite hbip
 
 /-- For a connected finite simple graph `G`, `0 ∈ spectrum ℝ (G.signlessLapMatrix ℝ)` if and only
 if `G` is bipartite. -/
@@ -653,125 +640,6 @@ section BipartiteComponentFormula
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-private noncomputable def compBipartiteColoring (G : SimpleGraph V)
-    (c : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite }) :
-    c.1.toSimpleGraph.Coloring Bool :=
-  c.1.toSimpleGraph.recolorOfEquiv finTwoEquiv c.2.some
-
-private noncomputable def signlessLapKerBasisVec (G : SimpleGraph V) [DecidableRel G.Adj]
-    (c : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite }) :
-    LinearMap.ker (G.signlessLapMatrix ℝ).toLin' :=
-  ⟨fun v ↦ by
-      classical exact if hv : v ∈ c.1 then (compBipartiteColoring G c).bipartiteSign ⟨v, hv⟩
-        else 0,
-    by
-      classical
-      rw [G.mem_ker_toLin'_signlessLapMatrix_iff_forall_adj]
-      intro i j hij
-      by_cases hi : i ∈ c.1
-      · have hj : j ∈ c.1 := c.1.mem_supp_of_adj_mem_supp hi hij
-        have hadj : c.1.toSimpleGraph.Adj ⟨i, hi⟩ ⟨j, hj⟩ := hij
-        simp only [hi, hj, ↓reduceDIte]
-        rw [(compBipartiteColoring G c).bipartiteSign_of_adj hadj, add_neg_cancel]
-      · have hj : j ∉ c.1 := fun hj_mem ↦ hi (c.1.mem_supp_of_adj_mem_supp hj_mem hij.symm)
-        simp [hi, hj]⟩
-
-private lemma linearIndependent_signlessLapKerBasisVec (G : SimpleGraph V) [DecidableRel G.Adj] :
-    LinearIndependent ℝ (signlessLapKerBasisVec G) := by
-  classical
-  rw [Fintype.linearIndependent_iff]
-  intro g h0 c
-  rw [Subtype.ext_iff] at h0
-  obtain ⟨v₀, hv₀⟩ := c.1.nonempty_supp
-  have hval := congrFun h0 v₀
-  rw [AddSubmonoid.coe_finsetSum, Finset.sum_apply] at hval
-  have hsingle :
-      ∑ c' : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite },
-          (g c' • signlessLapKerBasisVec G c').1 v₀ =
-        g c * (compBipartiteColoring G c).bipartiteSign ⟨v₀, hv₀⟩ := by
-    rw [Finset.sum_eq_single c]
-    · simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, signlessLapKerBasisVec]
-      split_ifs with hv
-      · rfl
-      · exact False.elim (hv hv₀)
-    · intro c' _ hne
-      have hne_c : c'.1 ≠ c.1 := fun heq ↦ hne (Subtype.ext heq)
-      have hv₀_not : v₀ ∉ c'.1 := fun hv' ↦
-        hne_c (ConnectedComponent.eq_of_common_vertex hv' hv₀)
-      simp [signlessLapKerBasisVec, hv₀_not]
-    · intro hc_mem
-      exact False.elim (hc_mem (Finset.mem_univ c))
-  rw [hsingle] at hval
-  change g c * (compBipartiteColoring G c).bipartiteSign ⟨v₀, hv₀⟩ = 0 at hval
-  exact (mul_eq_zero.mp hval).resolve_right
-    ((compBipartiteColoring G c).bipartiteSign_ne_zero ⟨v₀, hv₀⟩)
-
-private lemma top_le_span_range_signlessLapKerBasisVec (G : SimpleGraph V) [DecidableRel G.Adj] :
-    ⊤ ≤ Submodule.span ℝ (Set.range (signlessLapKerBasisVec G)) := by
-  classical
-  intro x _
-  rw [Submodule.mem_span_range_iff_exists_fun]
-  have hx_adj := (G.mem_ker_toLin'_signlessLapMatrix_iff_forall_adj).mp x.2
-  have hcomp_coeff :
-      ∀ c : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite },
-        ∃ α : ℝ, ∀ (v : V) (hv : v ∈ c.1),
-          x.1 v = α * (compBipartiteColoring G c).bipartiteSign ⟨v, hv⟩ := by
-    intro c
-    let _ : Fintype c.1 := Fintype.ofFinite c.1
-    let xc : c.1 → ℝ := fun u ↦ x.1 u.1
-    have hxc_mem : xc ∈ LinearMap.ker (c.1.toSimpleGraph.signlessLapMatrix ℝ).toLin' := by
-      rw [c.1.toSimpleGraph.mem_ker_toLin'_signlessLapMatrix_iff_forall_adj]
-      intro u w huw
-      exact hx_adj u.1 w.1 huw
-    rw [c.1.connected_toSimpleGraph.ker_toLin'_signlessLapMatrix_eq_span
-      (compBipartiteColoring G c), Submodule.mem_span_singleton] at hxc_mem
-    obtain ⟨α, hα⟩ := hxc_mem
-    exact ⟨α, fun v hv ↦ (congrFun hα ⟨v, hv⟩).symm⟩
-  let α : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite } → ℝ :=
-    fun c ↦ (hcomp_coeff c).choose
-  refine ⟨α, Subtype.ext (funext fun v ↦ ?_)⟩
-  rw [AddSubmonoid.coe_finsetSum, Finset.sum_apply]
-  let cv : G.ConnectedComponent := G.connectedComponentMk v
-  have hv_mem : v ∈ cv := rfl
-  by_cases hbip : cv.toSimpleGraph.IsBipartite
-  · let c₀ : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite } := ⟨cv, hbip⟩
-    rw [Finset.sum_eq_single c₀]
-    · simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, signlessLapKerBasisVec]
-      split_ifs with hv
-      · exact ((hcomp_coeff c₀).choose_spec v hv_mem).symm
-      · exact False.elim (hv hv_mem)
-    · intro c' _ hne
-      have hne_c : c'.1 ≠ cv := fun heq ↦ hne (Subtype.ext heq)
-      have hv_not : v ∉ c'.1 := fun hv' ↦
-        hne_c (ConnectedComponent.eq_of_common_vertex hv' hv_mem)
-      simp [signlessLapKerBasisVec, hv_not]
-    · intro hc₀
-      exact False.elim (hc₀ (Finset.mem_univ c₀))
-  · have hsum0 :
-        ∑ c : { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite },
-            (α c • signlessLapKerBasisVec G c).1 v = 0 := by
-      refine Finset.sum_eq_zero fun c _ ↦ ?_
-      have hne_c : c.1 ≠ cv := fun heq ↦ hbip (heq ▸ c.2)
-      have hv_not : v ∉ c.1 := fun hv' ↦
-        hne_c (ConnectedComponent.eq_of_common_vertex hv' hv_mem)
-      simp [signlessLapKerBasisVec, hv_not]
-    rw [hsum0]
-    let _ : Fintype cv := Fintype.ofFinite cv
-    let xcv : cv → ℝ := fun u ↦ x.1 u.1
-    have hxcv_mem : xcv ∈ LinearMap.ker (cv.toSimpleGraph.signlessLapMatrix ℝ).toLin' := by
-      rw [cv.toSimpleGraph.mem_ker_toLin'_signlessLapMatrix_iff_forall_adj]
-      intro u w huw
-      exact hx_adj u.1 w.1 huw
-    rw [cv.connected_toSimpleGraph.ker_toLin'_signlessLapMatrix_eq_bot_of_not_isBipartite hbip,
-      Submodule.mem_bot] at hxcv_mem
-    exact (congrFun hxcv_mem ⟨v, hv_mem⟩).symm
-
-private noncomputable def signlessLapKerBasis (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Module.Basis { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite } ℝ
-      (LinearMap.ker (G.signlessLapMatrix ℝ).toLin') :=
-  Module.Basis.mk (linearIndependent_signlessLapKerBasisVec G)
-    (top_le_span_range_signlessLapKerBasisVec G)
-
 /-- **General bipartite-component kernel dimension formula**: for every finite simple graph `G`,
 the number of bipartite connected components equals
 `Module.finrank ℝ (LinearMap.ker (G.signlessLapMatrix ℝ).toLin')`. -/
@@ -780,8 +648,29 @@ theorem card_bipartite_connectedComponent_eq_finrank_ker_toLin'_signlessLapMatri
     [Fintype { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite }] :
     Fintype.card { c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite } =
       Module.finrank ℝ (LinearMap.ker (G.signlessLapMatrix ℝ).toLin') := by
-  classical
-  rw [← Module.finrank_eq_card_basis (signlessLapKerBasis G)]
+  have hr (c : G.ConnectedComponent) : c.nonempty_supp.some ∈ c.supp := c.nonempty_supp.some_mem
+  have hker (u : V → ℝ) : u ∈ LinearMap.ker (G.signlessLapMatrix ℝ).toLin' ↔
+      ∀ ⦃x y⦄, G.Adj x y → u x + u y = 0 := by
+    rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      G.signlessLapMatrix_mulVec_eq_zero_iff]
+  let F : LinearMap.ker (G.signlessLapMatrix ℝ).toLin' →ₗ[ℝ]
+      ({ c : G.ConnectedComponent // c.toSimpleGraph.IsBipartite } → ℝ) :=
+    LinearMap.funLeft ℝ ℝ (fun c ↦ c.val.nonempty_supp.some) ∘ₗ Submodule.subtype _
+  have hFapply (u) (c) : F u c = u.val c.val.nonempty_supp.some := rfl
+  have hF_inj : Function.Injective F := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro u hu0
+    exact Subtype.ext (eq_zero_of_forall_adj_add_eq_zero_of_forall_isBipartite
+      ((hker u).1 u.property) (fun c _ ↦ hr c) fun c hc ↦ by
+        simpa only [hFapply, Pi.zero_apply] using congrFun hu0 ⟨c, hc⟩)
+  have hF_surj : Function.Surjective F := by
+    classical
+    intro a
+    obtain ⟨u, hu, hua⟩ := G.exists_forall_adj_add_eq_zero_and_forall_apply_eq
+      (fun c _ ↦ hr c) fun c ↦ if h : c.toSimpleGraph.IsBipartite then a ⟨c, h⟩ else 0
+    exact ⟨⟨u, (hker u).2 hu⟩,
+      funext fun c ↦ (hua c.val c.property).trans (dite_eq_left c.property)⟩
+  rw [(LinearEquiv.ofBijective F ⟨hF_inj, hF_surj⟩).finrank_eq, Module.finrank_pi]
 
 /-- For every finite simple graph `G`, the algebraic multiplicity of `0` as a root of
 `(G.signlessLapMatrix ℝ).charpoly` equals the number of bipartite connected components of `G`. -/
@@ -846,7 +735,12 @@ theorem signlessLapKernel_completeGraph_fin_three_witness :
       Module.finrank ℝ (LinearMap.ker ((completeGraph (Fin 3)).signlessLapMatrix ℝ).toLin') = 0 ∧
       ((completeGraph (Fin 3)).signlessLapMatrix ℝ).charpoly.roots.count 0 = 0 := by
   have hconn : (completeGraph (Fin 3)).Connected := connected_top
-  have hnb : ¬ (completeGraph (Fin 3)).IsBipartite := not_colorable_two_top_fin_three
+  have hnb : ¬ (completeGraph (Fin 3)).IsBipartite := by
+    rintro ⟨c⟩
+    have h01 := c.valid (by decide : (completeGraph (Fin 3)).Adj 0 1)
+    have h12 := c.valid (by decide : (completeGraph (Fin 3)).Adj 1 2)
+    have h02 := c.valid (by decide : (completeGraph (Fin 3)).Adj 0 2)
+    omega
   exact ⟨hconn.minSignlessLapEigenvalue_pos_iff_not_isBipartite.mpr hnb,
     hconn.finrank_ker_toLin'_signlessLapMatrix_of_not_isBipartite hnb,
     hconn.signlessLapCharpoly_root_zero_count_eq_zero_of_not_isBipartite hnb⟩
@@ -855,7 +749,8 @@ theorem signlessLapKernel_completeGraph_fin_three_witness :
 disconnected and bipartite with `2` connected components, giving `minSignlessLapEigenvalue = 0`,
 `finrank ker = 2`, and `charpoly.roots.count 0 = 2`, showing that connectedness is required for
 simplicity (`= 1`). -/
-theorem signlessLapKernel_sum_pathGraph_two_witness :
+theorem signlessLapKernel_sum_pathGraph_two_witness
+    [DecidableRel (pathGraph 2 ⊕g pathGraph 2).Adj] :
     ¬ (pathGraph 2 ⊕g pathGraph 2).Connected ∧
       (pathGraph 2 ⊕g pathGraph 2).IsBipartite ∧
       (pathGraph 2 ⊕g pathGraph 2).minSignlessLapEigenvalue = 0 ∧

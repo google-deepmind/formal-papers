@@ -39,6 +39,11 @@ symbols, the Kronecker-sum factorization of the 2D discrete Laplacian, and concr
   `Matrix.realBTTBSymbol_two_two_posDef_witness`,
   `Matrix.realBTTBSymbol_two_two_indefinite_witness`,
   `Matrix.realBTTBSymbol_two_two_const_witness`, `Matrix.realBTTBSymbol_two_two_laplacian_witness`.
+
+## References
+
+* Yang Hu, Juan Zhang, *Data-driven accelerated multigrid method for Riesz space fractional
+  diffusion equations*, arXiv:2610.27017 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -681,7 +686,7 @@ private lemma exists_mem_Ioo_trigPoly_ne_zero_complex {N : ℕ} {w : Fin N → �
       Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X,
       RingHom.id_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Complex.exp_nat_mul]; congr 2; ring
+    rw [← exp_natCast_mul]; congr 2; ring
   rwa [← heval]
 
 private lemma exists_mem_Ioo_trigPoly2D_ne_zero {N₁ N₂ : ℕ} {w : Fin N₁ × Fin N₂ → ℂ}

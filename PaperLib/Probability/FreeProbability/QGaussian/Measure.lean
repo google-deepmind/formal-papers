@@ -82,6 +82,7 @@ bilinear expansion and full-box topological support:
   integral*, European J. Combin. 8, 379–392.
 * Bryc (2001), *Stationary random fields with linear regressions*, Ann. Probab. 29, 504–519
   (Lemma 8.1, Poisson kernel density).
+* arXiv:math_0009023 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,9 +291,9 @@ private lemma two_pi_mul_qGaussianThetaDensity_eq_fourier {q : ℝ} (hq : |q| < 
   let z : ℂ := Complex.exp (Complex.I * θ)
   have hJTP := qPochhammerInf_theta_fourier hq_norm (Complex.exp_ne_zero (Complex.I * θ))
   have hz2 : z ^ 2 = Complex.exp (2 * Complex.I * θ) := by
-    dsimp only [z]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    dsimp only [z]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hz_neg2 : z ^ (-2 : ℤ) = star (Complex.exp (2 * Complex.I * θ)) := by
-    dsimp only [z]; rw [star_exp_two_I_mul, ← Complex.exp_int_mul]; congr 1; push_cast; ring
+    dsimp only [z]; rw [star_exp_two_I_mul, ← Complex.exp_intCast_mul]; congr 1; push_cast; ring
   have hnorm_sq : TauCeti.qPochhammerInf (z ^ 2) (q : ℂ) *
         TauCeti.qPochhammerInf (z ^ (-2 : ℤ)) (q : ℂ) =
       ((‖TauCeti.qPochhammerInf (Complex.exp (2 * Complex.I * θ)) (q : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
@@ -312,7 +313,7 @@ private lemma two_pi_mul_qGaussianThetaDensity_eq_fourier {q : ℝ} (hq : |q| < 
     field_simp [hpi]
   rw [hdens] at hJTP
   refine hJTP.congr_fun fun k ↦ ?_
-  rw [← Complex.exp_int_mul]
+  rw [← Complex.exp_intCast_mul]
   congr 2; push_cast; ring
 
 end ThetaDensity

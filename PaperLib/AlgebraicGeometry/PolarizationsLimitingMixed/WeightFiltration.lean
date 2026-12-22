@@ -45,6 +45,11 @@ extension `S ⊗_R M_k(N, w) = M_k(1 ⊗ N, w)`, and orthogonal self-duality
 * `Module.End.baseChange_monodromyWeightFiltration`,
   `Module.End.bilinForm_eq_zero_of_mem_monodromyWeightFiltration`,
   `Module.End.orthogonal_monodromyWeightFiltration_eq`: flat base change and self-duality.
+
+## References
+
+* Mohammad Reza Rahmati, *On the mixed Hodge structure associated to hypersurface
+  singularities*, arXiv:1403.1553 (2014) (source licensed under CC BY 4.0).
 -/
 public section
 open scoped TensorProduct
@@ -202,7 +207,7 @@ theorem map_monodromyWeightFiltration_equiv {N : End R V} {N' : End R V'} (e : V
   refine le_antisymm (map_monodromyWeightFiltration_le_of_comm e.toLinearMap hcomm w k) ?_
   have hsymm : e.symm.toLinearMap ∘ₗ N' = N ∘ₗ e.symm.toLinearMap := by
     ext x; apply e.injective
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply] using
       (LinearMap.congr_fun hcomm (e.symm x)).symm
   exact fun y hy ↦ ⟨e.symm y,
     map_monodromyWeightFiltration_le_of_comm e.symm.toLinearMap hsymm w k ⟨y, hy, rfl⟩, by simp⟩
@@ -291,7 +296,7 @@ theorem weightFiltrationGradedMap_def (N : End R V) (W : ℤ → Submodule R V) 
 @[simp] theorem weightFiltrationGradedMap_mk (N : End R V) (W : ℤ → Submodule R V) (r : ℕ) (k l : ℤ)
     (hkl : (W k).map (N ^ r) ≤ W l) (hkl' : (W (k - 1)).map (N ^ r) ≤ W (l - 1)) (x : W k) :
     weightFiltrationGradedMap N W r k l hkl hkl' (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨(N ^ r) x, Submodule.map_le_iff_le_comap.1 hkl x.2⟩ := by
+      Submodule.Quotient.mk ⟨(N ^ r) x, Submodule.map_le_iff_le_comap.1 hkl x.property⟩ := by
   rw [weightFiltrationGradedMap_def]; rfl
 
 /-- At exponent `0`, `weightFiltrationGradedMap` on `Gr^W_k V` is the identity map. -/
@@ -344,7 +349,7 @@ theorem weightFiltrationGradedPow_def (N : End R V) (W : ℤ → Submodule R V)
     (hN : ∀ k, (W k).map N ≤ W (k - 2)) (r : ℕ) (k : ℤ) (x : W k) :
     weightFiltrationGradedPow N W hN r k (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨(N ^ r) x,
-        Submodule.map_le_iff_le_comap.1 (map_pow_le_of_map_sub_two_le hN r rfl) x.2⟩ := by
+        Submodule.map_le_iff_le_comap.1 (map_pow_le_of_map_sub_two_le hN r rfl) x.property⟩ := by
   rw [weightFiltrationGradedPow_def, weightFiltrationGradedMap_mk]
 
 /-- The Hard Lefschetz graded map `Gr^W_{w + r} V →ₗ[R] Gr^W_{w - r} V` induced by `N ^ r`. -/
@@ -368,7 +373,7 @@ theorem lefschetzGradedMap_def (N : End R V) (W : ℤ → Submodule R V)
     lefschetzGradedMap N W hN w r (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨(N ^ r) x,
         Submodule.map_le_iff_le_comap.1
-          (map_pow_le_of_map_sub_two_le hN r (by omega)) x.2⟩ := by
+          (map_pow_le_of_map_sub_two_le hN r (by omega)) x.property⟩ := by
   rw [lefschetzGradedMap_def, weightFiltrationGradedMap_mk]
 
 /-- `lefschetzGradedMap` coincides with `LinearMap.monodromyGradedMap`. -/
@@ -475,14 +480,14 @@ theorem _root_.LinearMap.IsMonodromyWeightFiltration.le_monodromyWeightFiltratio
                 rw [LinearMap.monodromyGradedMap_mk, Submodule.Quotient.eq] at hq
                 simp only [Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_sub,
                   Submodule.subtype_apply] at hq
-                have hzM := ih_r (r + 2 + s) (by omega) z.2
+                have hzM := ih_r (r + 2 + s) (by omega) z.property
                 have hNzM : (N ^ (s + 1)) (z : V) ∈ N.monodromyWeightFiltration w (w + r) :=
                   N.monodromyWeightFiltration_mono w (by push_cast; omega)
                     (N.map_pow_monodromyWeightFiltration_le w (w + ↑(r + 2 + s)) (s + 1)
                       ⟨z, hzM, rfl⟩)
                 have hNzW : (N ^ (s + 1)) (z : V) ∈ W (w + r) :=
                   hW.monotone (by push_cast; omega)
-                    (map_pow_le_of_map_sub_two_le hW.map_le (s + 1) rfl ⟨z, z.2, rfl⟩)
+                    (map_pow_le_of_map_sub_two_le hW.map_le (s + 1) rfl ⟨z, z.property, rfl⟩)
                 have hdiff_pow : (N ^ (r + 1)) (y - (N ^ (s + 1)) z) ∈
                     W (w - r - 2 - ↑(s + 1)) := by
                   have hpow_eq : (N ^ (r + 1)) ((N ^ (s + 1)) (z : V)) =
@@ -509,7 +514,7 @@ theorem _root_.LinearMap.IsMonodromyWeightFiltration.le_monodromyWeightFiltratio
         Submodule.subtype_apply] at hq
       have hNzM : (N ^ r) (z : V) ∈ N.monodromyWeightFiltration w l :=
         N.monodromyWeightFiltration_mono w (by omega)
-          (N.map_pow_monodromyWeightFiltration_le w (w + r) r ⟨z, hge r z.2, rfl⟩)
+          (N.map_pow_monodromyWeightFiltration_le w (w + r) r ⟨z, hge r z.property, rfl⟩)
       have hneg : x - (N ^ r) (z : V) ∈ W (w - r - 1) := by simpa only [neg_sub] using neg_mem hq
       have hdiff : x - (N ^ r) (z : V) ∈ W (l - 1) := (show w - (r : ℤ) - 1 = l - 1 by omega) ▸ hneg
       simpa only [add_sub_cancel] using
@@ -656,28 +661,28 @@ noncomputable def monodromyWeightFiltrationBasis (c : N.JordanChainBasis ι) (w 
       R (N.monodromyWeightFiltration w k) :=
   let v : {p : Σ α : ι, Fin (c.len α) // w + (c.len p.1 : ℤ) - 1 - 2 * ((p.2 : ℕ) : ℤ) ≤ k} →
       N.monodromyWeightFiltration w k := fun q ↦
-    ⟨c.basis q.1, (c.monodromyWeightFiltration_eq_span w k).symm ▸
-      Submodule.subset_span ⟨q.1, q.2, rfl⟩⟩
+    ⟨c.basis q.val, (c.monodromyWeightFiltration_eq_span w k).symm ▸
+      Submodule.subset_span ⟨q.val, q.property, rfl⟩⟩
   Module.Basis.mk (v := v)
     (LinearIndependent.of_comp (N.monodromyWeightFiltration w k).subtype
       (c.basis.linearIndependent.comp Subtype.val Subtype.val_injective))
     (fun x _ ↦ by
-      have hx : x.1 ∈ Submodule.span R {y | ∃ p : Σ α, Fin (c.len α),
+      have hx : x.val ∈ Submodule.span R {y | ∃ p : Σ α, Fin (c.len α),
           w + (c.len p.1 : ℤ) - 1 - 2 * ((p.2 : ℕ) : ℤ) ≤ k ∧ c.basis p = y} := by
-        rw [← c.monodromyWeightFiltration_eq_span w k]; exact x.2
+        rw [← c.monodromyWeightFiltration_eq_span w k]; exact x.property
       have hmap : Submodule.map (N.monodromyWeightFiltration w k).subtype
           (Submodule.span R (Set.range v)) =
           Submodule.span R {y | ∃ p : Σ α, Fin (c.len α),
             w + (c.len p.1 : ℤ) - 1 - 2 * ((p.2 : ℕ) : ℤ) ≤ k ∧ c.basis p = y} := by
         rw [Submodule.map_span]; congr 1; ext y; constructor
-        · rintro ⟨_, ⟨q, rfl⟩, rfl⟩; exact ⟨q.1, q.2, rfl⟩
+        · rintro ⟨_, ⟨q, rfl⟩, rfl⟩; exact ⟨q.val, q.property, rfl⟩
         · rintro ⟨p, hp, rfl⟩; exact ⟨v ⟨p, hp⟩, ⟨⟨p, hp⟩, rfl⟩, rfl⟩
       rw [← hmap] at hx; obtain ⟨z, hz, hzx⟩ := hx; exact Subtype.ext hzx ▸ hz)
 
 /-- Coercing a basis vector of `monodromyWeightFiltrationBasis` to `V` recovers `c.basis q.1`. -/
 @[simp] theorem coe_monodromyWeightFiltrationBasis_apply (c : N.JordanChainBasis ι) (w k : ℤ)
     (q : {p : Σ α : ι, Fin (c.len α) // w + (c.len p.1 : ℤ) - 1 - 2 * ((p.2 : ℕ) : ℤ) ≤ k}) :
-    ((c.monodromyWeightFiltrationBasis w k q : V)) = c.basis q.1 := by
+    ((c.monodromyWeightFiltrationBasis w k q : V)) = c.basis q.val := by
   rw [monodromyWeightFiltrationBasis, Module.Basis.mk_apply]
 
 /-- Unconditional Hard Lefschetz bijectivity of `Gr^{M(N, w)}_{w + r}(N ^ r)` for any `c`. -/
@@ -694,24 +699,26 @@ theorem bijective_lefschetzGradedMap (c : N.JordanChainBasis ι) (w : ℤ) (r : 
       rw [c.mem_monodromyWeightFiltration_iff]
       rintro ⟨α, ⟨b, hb⟩⟩ hlt; dsimp only at hlt
       by_cases hgt : w + (r : ℤ) < w + (c.len α : ℤ) - 1 - 2 * (b : ℤ)
-      · exact (c.mem_monodromyWeightFiltration_iff.1 x.2) ⟨α, ⟨b, hb⟩⟩ (by dsimp only; exact hgt)
+      · exact (c.mem_monodromyWeightFiltration_iff.1 x.property) ⟨α, ⟨b, hb⟩⟩
+          (by dsimp only; exact hgt)
       · have hbr : b + r < c.len α := by omega
         have hq_zero := (c.mem_monodromyWeightFiltration_iff.1 hq) ⟨α, ⟨b + r, hbr⟩⟩
           (by dsimp only; push_cast; omega)
-        have hcoord := LinearMap.congr_fun (c.basis_coord_comp_pow_add hb hbr) x.1
+        have hcoord := LinearMap.congr_fun (c.basis_coord_comp_pow_add hb hbr) x.val
         rw [LinearMap.comp_apply, Basis.coord_apply, Basis.coord_apply] at hcoord
         exact hcoord.symm.trans hq_zero
     · intro q; obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      have hy_mem : y.1 ∈ (N.monodromyWeightFiltration w (w + r)).map (N ^ r) ⊔
+      have hy_mem : y.val ∈ (N.monodromyWeightFiltration w (w + r)).map (N ^ r) ⊔
           N.monodromyWeightFiltration w (w - r - 1) := by
-        have hlin := c.basis.linearCombination_repr y.1
+        have hlin := c.basis.linearCombination_repr y.val
         rw [Finsupp.linearCombination_apply, Finsupp.sum] at hlin; rw [← hlin]
         refine Submodule.sum_mem _ fun p hp ↦ Submodule.smul_mem _ _ ?_
         rcases p with ⟨α, ⟨b', hb'⟩⟩
         have hwt_le : w + (c.len α : ℤ) - 1 - 2 * (b' : ℤ) ≤ w - (r : ℤ) := by
           by_contra! hgt
           exact (Finsupp.mem_support_iff.1 hp)
-            ((c.mem_monodromyWeightFiltration_iff.1 y.2) ⟨α, ⟨b', hb'⟩⟩ (by dsimp only; exact hgt))
+            ((c.mem_monodromyWeightFiltration_iff.1 y.property) ⟨α, ⟨b', hb'⟩⟩
+                (by dsimp only; exact hgt))
         by_cases hstrict : w + (c.len α : ℤ) - 1 - 2 * (b' : ℤ) ≤ w - (r : ℤ) - 1
         · refine Submodule.mem_sup_right ?_
           rw [c.monodromyWeightFiltration_eq_span]
@@ -728,7 +735,7 @@ theorem bijective_lefschetzGradedMap (c : N.JordanChainBasis ι) (w : ℤ) (r : 
       rw [lefschetzGradedMap_mk, Submodule.Quotient.eq]
       simp only [Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_sub,
         Submodule.subtype_apply]
-      have hsub : (N ^ r) x - y.1 = -v := by rw [← huv]; abel
+      have hsub : (N ^ r) x - y.val = -v := by rw [← huv]; abel
       rw [hsub]; exact neg_mem hv
 
 /-- Unconditional Hard Lefschetz `R`-linear equivalence between `Gr^{M(N, w)}_{w + r} V` and
@@ -778,16 +785,16 @@ theorem finrank_monodromyWeightFiltration_add_dual [Finite ι] (c : N.JordanChai
     Module.finrank_eq_card_basis (c.monodromyWeightFiltrationBasis w (2 * w - 1 - k)),
     Module.finrank_eq_card_basis c.basis]
   let τ : (Σ α, Fin (c.len α)) → (Σ α, Fin (c.len α)) :=
-    fun p ↦ ⟨p.1, ⟨c.len p.1 - 1 - p.2.1, by omega⟩⟩
+    fun p ↦ ⟨p.1, ⟨c.len p.1 - 1 - p.2.val, by omega⟩⟩
   have hτ (p : Σ α, Fin (c.len α)) : τ (τ p) = p := by
     rcases p with ⟨α, ⟨b, hb⟩⟩; exact Sigma.ext rfl (heq_of_eq (Fin.ext (by dsimp only [τ]; omega)))
   have hQP (p : Σ α, Fin (c.len α)) : Q p ↔ ¬ P (τ p) := by
     rcases p with ⟨α, ⟨b, hb⟩⟩; dsimp only [P, Q, τ]; omega
   let e : {p // Q p} ≃ {p // ¬ P p} :=
-    { toFun := fun q ↦ ⟨τ q.1, (hQP q.1).1 q.2⟩
-      invFun := fun q ↦ ⟨τ q.1, (hQP (τ q.1)).2 (by rw [hτ]; exact q.2)⟩
-      left_inv := fun q ↦ Subtype.ext (hτ q.1)
-      right_inv := fun q ↦ Subtype.ext (hτ q.1) }
+    { toFun := fun q ↦ ⟨τ q.val, (hQP q.val).1 q.property⟩
+      invFun := fun q ↦ ⟨τ q.val, (hQP (τ q.val)).2 (by rw [hτ]; exact q.property)⟩
+      left_inv := fun q ↦ Subtype.ext (hτ q.val)
+      right_inv := fun q ↦ Subtype.ext (hτ q.val) }
   change Fintype.card {p // P p} + Fintype.card {p // Q p} = _
   rw [Fintype.card_congr e, Fintype.card_subtype_compl]
   have hle := Fintype.card_subtype_le P; omega

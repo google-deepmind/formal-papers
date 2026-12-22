@@ -9,7 +9,8 @@ public import PaperLib.NumberTheory.RiemannHypothesis.Quasi
 
 import PaperLib.Meta.Megatheorem
 import Mathlib.NumberTheory.LSeries.Nonvanishing
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # The Riemann Hypothesis for the Classical Riemann Zeta Function

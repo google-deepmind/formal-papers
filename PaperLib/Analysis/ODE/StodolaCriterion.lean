@@ -8,6 +8,7 @@ public import PaperLib.Analysis.Complex.FrankRouthHurwitz.Matrix
 public import PaperLib.Analysis.Matrix.TransientGrowth.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
+import Mathlib.Topology.Algebra.Order.Polynomial
 
 /-!
 # Stodola's Criterion, Root-Sign Positivity, and Gershgorin Hurwitz Stability
@@ -58,6 +59,11 @@ concrete positive and sharpness witnesses:
   `Matrix.isHurwitzStable_of_diag_add_offDiagColSum_neg`.
 * `Matrix.stodola_gershgorin_fin_three_witness`,
   `Polynomial.stodola_not_sufficient_witness`.
+
+## References
+
+* Michael Thorne, *$\sigma$-Stable Matrices*, arXiv:2012.04601 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -478,9 +484,9 @@ theorem isComplexHurwitzStable_of_re_diag_add_offDiagRowSum_neg {M : Matrix ι �
     (hdom : ∀ i : ι, (M i i).re + M.offDiagRowSum i < 0) : M.IsComplexHurwitzStable := by
   rw [isComplexHurwitzStable_iff_forall_eigenvector]
   intro z v hv hmv
-  have heig : Module.End.HasEigenvalue (Matrix.toLin' M) z :=
+  have heig : Module.End.HasEigenvalue (Matrix.mulVecLin M) z :=
     Module.End.hasEigenvalue_of_hasEigenvector
-      (Module.End.hasEigenvector_iff.mpr ⟨by simpa [Matrix.toLin'_apply] using hmv, hv⟩)
+      (Module.End.hasEigenvector_iff.mpr ⟨by simpa [Matrix.mulVecLin_apply] using hmv, hv⟩)
   obtain ⟨i, hi⟩ := eigenvalue_mem_ball heig
   rw [Metric.mem_closedBall, Complex.dist_eq, ← M.offDiagRowSum_def i] at hi
   have hre : z.re - (M i i).re ≤ M.offDiagRowSum i := by

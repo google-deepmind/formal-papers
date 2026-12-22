@@ -52,6 +52,11 @@ through isoperimetry*, Ann. Inst. Henri Poincaré Probab. Stat. 62 (2026), no. 2
   `SimpleGraph.bondMeasure_zero_real_hasCycleOfLengthGe_eq_zero`,
   `SimpleGraph.exists_nontrivial_longCycle_witness_fin_three`: unconditional base, sharpness, and
   concrete witness theorems proved under standard Lean axioms.
+
+## References
+
+* Micha Christoph, Patryk Morawski, Yuval Wigderson, *The critical probability for percolation
+  on finite graphs*, arXiv:2608.19145 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

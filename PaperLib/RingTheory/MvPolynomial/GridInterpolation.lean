@@ -61,6 +61,8 @@ axioms:
   doi:10.1017/S0963548398003411.
 * S. Jukna, *Extremal Combinatorics: With Applications in Computer Science*, 2nd ed., Springer,
   Heidelberg, 2011, ISBN 978-3-642-17363-9.
+* Sara Asensio, Yuval Filmus, Ignacio García-Marco, Kolja Knauer, *Sensitivity and Hamming
+  graphs*, arXiv:2505.08951 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,18 +197,18 @@ theorem eq_zero_of_degreeOf_lt_card_of_eval_eq_zero {S : σ → Finset R} {p : M
   have hmap_mem : t.mapDomain (Subtype.val : s → σ) ∈ (rename Subtype.val q).support := by
     rw [mem_support_iff, coeff_rename_mapDomain _ Subtype.val_injective]
     exact mem_support_iff.mp ht_mem
-  have ht_lt : ∀ j : s, t j < (S j.1).card := fun j ↦ by
-    have hle : t j ≤ (rename Subtype.val q).degreeOf j.1 := by
-      have happ : (t.mapDomain (Subtype.val : s → σ)) j.1 = t j := by
+  have ht_lt : ∀ j : s, t j < (S j.val).card := fun j ↦ by
+    have hle : t j ≤ (rename Subtype.val q).degreeOf j.val := by
+      have happ : (t.mapDomain (Subtype.val : s → σ)) j.val = t j := by
         rw [Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum]
-        simp only [Finsupp.single_apply, Subtype.val_injective.eq_iff, Finset.sum_ite_eq']
+        simp only [Finsupp.single_apply, Subtype.val_injective.eq_iff, Finset.sum_ite_eq]
         split_ifs with h
         · rfl
         · exact (Finsupp.notMem_support_iff.mp h).symm
-      exact happ ▸ le_degreeOf_of_mem_support j.1 hmap_mem
-    exact hle.trans_lt (hdeg j.1)
+      exact happ ▸ le_degreeOf_of_mem_support j.val hmap_mem
+    exact hle.trans_lt (hdeg j.val)
   obtain ⟨y, hy, hne⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero q t
-    (mem_support_iff.mp ht_mem) ht_deg (fun j : s ↦ S j.1) ht_lt
+    (mem_support_iff.mp ht_mem) ht_deg (fun j : s ↦ S j.val) ht_lt
   let x : σ → R := fun i ↦ if hi : i ∈ s then y ⟨i, hi⟩ else x₀ i
   have hx : ∀ i, x i ∈ S i := fun i ↦ by
     by_cases hi : i ∈ s
@@ -240,7 +242,7 @@ private lemma degreeOf_monomial_le {R σ : Type*} [CommSemiring R] (m : σ →�
     (monomial m c).degreeOf i ≤ m i := by
   classical
   refine degreeOf_le_iff.mpr fun s hs ↦ ?_
-  rcases eq_or_ne m s with rfl | hne
+  rcases eq_or_ne s m with rfl | hne
   · exact le_rfl
   · exact absurd hs (notMem_support_iff.mpr (by simp [coeff_monomial, hne]))
 
@@ -352,7 +354,7 @@ theorem eval_gridBasisPoly_self (S : σ → Finset K) (u : ∀ i, S i) :
   rw [gridBasisPoly, map_prod]
   refine Finset.prod_eq_one fun i _hi ↦ ?_
   rw [eval_aeval_X_eq]
-  exact eval_gridNodalPoly_self (u i).2
+  exact eval_gridNodalPoly_self (u i).property
 
 /-- Evaluation of `gridBasisPoly S u` vanishes at any distinct grid point `x ≠ u`. -/
 theorem eval_gridBasisPoly_of_ne {S : σ → Finset K} {u x : ∀ i, S i} (hx : x ≠ u) :
@@ -364,7 +366,7 @@ theorem eval_gridBasisPoly_of_ne {S : σ → Finset K} {u x : ∀ i, S i} (hx : 
   rw [gridBasisPoly, map_prod]
   refine Finset.prod_eq_zero (Finset.mem_univ i₀) ?_
   rw [eval_aeval_X_eq]
-  exact eval_gridNodalPoly_of_ne (fun h ↦ hi₀ (Subtype.ext h.symm)) (x i₀).2
+  exact eval_gridNodalPoly_of_ne (fun h ↦ hi₀ (Subtype.ext h.symm)) (x i₀).property
 
 /-- Kronecker-delta evaluation of `gridBasisPoly` on `∀ i, S i`. -/
 theorem eval_gridBasisPoly (S : σ → Finset K) (u x : ∀ i, S i) [Decidable (x = u)] :
@@ -395,7 +397,7 @@ theorem degreeOf_gridBasisPoly_le (S : σ → Finset K) (u : ∀ i, S i) (i : σ
 theorem degreeOf_gridBasisPoly_lt (S : σ → Finset K) (u : ∀ i, S i) (i : σ) :
     (gridBasisPoly S u).degreeOf i < (S i).card :=
   (degreeOf_gridBasisPoly_le S u i).trans_lt
-    (Nat.sub_lt (Finset.card_pos.mpr ⟨u i, (u i).2⟩) Nat.zero_lt_one)
+    (Nat.sub_lt (Finset.card_pos.mpr ⟨u i, (u i).property⟩) Nat.zero_lt_one)
 
 /-- Partial degree bound `(gridInterpPoly S f).degreeOf i ≤ (S i).card - 1`. -/
 theorem degreeOf_gridInterpPoly_le (S : σ → Finset K) (f : (∀ i, S i) → K) (i : σ) :
@@ -585,7 +587,7 @@ theorem totalDegree_gridInterpPoly_le {S : σ → Finset K} (hS : ∀ i, (S i).N
   have hq_eq : q = gridInterpPoly S f :=
     eq_gridInterpPoly_of_degreeOf_lt_of_eval_eq
       (fun j ↦ hq_deg j (Finset.mem_toList.mpr (Finset.mem_univ j)))
-      fun x ↦ (hq_eval (fun i ↦ (x i : K)) fun i ↦ (x i).2).trans (heval x)
+      fun x ↦ (hq_eval (fun i ↦ (x i : K)) fun i ↦ (x i).property).trans (heval x)
   exact hq_eq ▸ hq_tot
 
 /-- Every exponent `μ` in the support of `gridInterpPoly (fun _ ↦ A) f` satisfies
@@ -681,11 +683,11 @@ theorem boolSubcubeEmb_of_notMem {σ : Type*} {β : σ → Type*} (I : Finset σ
 theorem boolSubcubeEmb_update {σ : Type*} [DecidableEq σ] {β : σ → Type*}
     (I : Finset σ) (x₀ x₁ : ∀ i, β i) (z : I → Bool) (j : I) (b : Bool) :
     boolSubcubeEmb I x₀ x₁ (Function.update z j b) =
-      Function.update (boolSubcubeEmb I x₀ x₁ z) j.1 (if b then x₁ j.1 else x₀ j.1) := by
+      Function.update (boolSubcubeEmb I x₀ x₁ z) j.val (if b then x₁ j.val else x₀ j.val) := by
   ext i
-  by_cases hij : i = j.1
+  by_cases hij : i = j.val
   · subst hij
-    rw [boolSubcubeEmb_of_mem I x₀ x₁ _ j.2, Function.update_self, Function.update_self]
+    rw [boolSubcubeEmb_of_mem I x₀ x₁ _ j.property, Function.update_self, Function.update_self]
   · rw [Function.update_of_ne hij]
     by_cases hi : i ∈ I
     · have hne : (⟨i, hi⟩ : I) ≠ j := fun h ↦ hij (congrArg Subtype.val h)
@@ -773,12 +775,12 @@ private lemma coeff_erase_aeval_update_X_C [DecidableEq σ] {p : MvPolynomial σ
   · rcases Finset.mem_filter.mp hm with ⟨hms, hmeq⟩
     exact Finset.mem_filter.mpr
       ⟨Finset.mem_range.mpr ((le_degreeOf_of_mem_support i hms).trans_lt hdeg),
-        by rwa [← hmeq, erase_add_single_self]⟩
+        by rwa [hmeq, erase_add_single_self]⟩
   · rcases Finset.mem_filter.mp hd with ⟨_, hms⟩
     refine Finset.mem_filter.mpr ⟨hms, ?_⟩
     ext k; by_cases hki : k = i <;> [subst hki; skip] <;> simp [*]
-  · rw [← (Finset.mem_filter.mp hm).2, erase_add_single_self]
-  · rw [← (Finset.mem_filter.mp hm).2, erase_add_single_self]
+  · rw [(Finset.mem_filter.mp hm).2, erase_add_single_self]
+  · rw [(Finset.mem_filter.mp hm).2, erase_add_single_self]
 
 private lemma coeff_mul_basisDivisor_aeval {r : MvPolynomial σ K} {i : σ}
     (hr : r.degreeOf i = 0) {m₀ : σ →₀ ℕ} (hm₀ : m₀ i = 0) (a b : K) :
@@ -789,7 +791,7 @@ private lemma coeff_mul_basisDivisor_aeval {r : MvPolynomial σ K} {i : σ}
   have hexp : _root_.Polynomial.aeval (X i : MvPolynomial σ K) (Lagrange.basisDivisor a b) =
       C (a - b)⁻¹ * X i - C ((a - b)⁻¹ * b) := by
     simp [Lagrange.basisDivisor, mul_sub]
-  rw [hexp, mul_sub, coeff_sub]
+  rw [hexp, mul_sub, AddMonoidAlgebra.coeff_sub_apply]
   have hconst_zero : (r * C ((a - b)⁻¹ * b)).coeff (m₀ + Finsupp.single i 1) = 0 := by
     refine coeff_eq_zero_of_degreeOf_lt i ?_
     rw [Nat.eq_zero_of_le_zero ((degreeOf_mul_C_le r i _).trans hr.le)]
@@ -835,7 +837,7 @@ private lemma degreeOf_and_coeff_prod_affine_X {τ : Type*} (s : Finset τ) (α 
           Nat.eq_zero_of_le_zero ((degreeOf_C_mul_le P_s a _).trans (hdeg_s a ha).le)
         have hsum_a : (∑ j ∈ s, Finsupp.single j (1 : ℕ)) a = 0 := by
           simp [Finsupp.single_apply, ha]
-        rw [hP_a, Finsupp.add_apply, hsum_a]; simp
+        rw [hP_a, add_apply, hsum_a]; simp
       rw [hsplit, add_comm (Finsupp.single a 1), coeff_add_apply, hzero_a, zero_add, coeff_C_mul,
         coeff_mul_X, hcoeff_s]
 
@@ -852,27 +854,27 @@ private lemma aeval_boolSubcube_affine_props [DecidableEq σ] (I : Finset σ) (x
       q.coeff (∑ j : I, Finsupp.single j 1) ≠ 0 ∧
       q.totalDegree = I.card := by
   intro ψ q
-  have hψ_deg_other {k : σ} (j : I) (hkj : k ≠ j.1) : (ψ k).degreeOf j = 0 := by
+  have hψ_deg_other {k : σ} (j : I) (hkj : k ≠ j.val) : (ψ k).degreeOf j = 0 := by
     by_cases hk : k ∈ I
     · have hne : (⟨k, hk⟩ : I) ≠ j := fun h ↦ hkj (congrArg Subtype.val h)
       simp only [ψ, hk, ↓reduceDIte]
       exact Nat.eq_zero_of_le_zero ((degreeOf_add_le j _ _).trans
         (max_le (by simp) ((degreeOf_C_mul_le _ j _).trans (by rw [degreeOf_X_of_ne hne.symm]))))
     · simp [ψ, hk]
-  have hψ_deg_self (j : I) : (ψ j.1).degreeOf j ≤ 1 := by
-    simp only [ψ, j.2, ↓reduceDIte]
+  have hψ_deg_self (j : I) : (ψ j.val).degreeOf j ≤ 1 := by
+    simp only [ψ, j.property, ↓reduceDIte]
     exact (degreeOf_add_le j _ _).trans
       (max_le (by simp) ((degreeOf_C_mul_le _ j _).trans (by simp)))
   have hdeg_mon (m : σ →₀ ℕ) (c : K) (j : I) :
-      (aeval (R := K) ψ (monomial m c)).degreeOf j ≤ m j.1 := by
+      (aeval (R := K) ψ (monomial m c)).degreeOf j ≤ m j.val := by
     rw [monomial_eq, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_eq_C_mul, mul_one,
       Finsupp.prod, map_prod]
     refine (degreeOf_C_mul_le _ j _).trans ((degreeOf_prod_le j _ _).trans ?_)
-    by_cases hjm : j.1 ∈ m.support
-    · rw [Finset.sum_eq_single j.1]
+    by_cases hjm : j.val ∈ m.support
+    · rw [Finset.sum_eq_single j.val]
       · rw [map_pow, aeval_X]
-        exact (degreeOf_pow_le j (ψ j.1) (m j.1)).trans
-          ((Nat.mul_le_mul_left (m j.1) (hψ_deg_self j)).trans (by simp))
+        exact (degreeOf_pow_le j (ψ j.val) (m j.val)).trans
+          ((Nat.mul_le_mul_left (m j.val) (hψ_deg_self j)).trans (by simp))
       · intro k _hk hkj; rw [map_pow, aeval_X]
         exact Nat.eq_zero_of_le_zero
           ((degreeOf_pow_le j (ψ k) (m k)).trans (by rw [hψ_deg_other j hkj, mul_zero]))
@@ -887,18 +889,19 @@ private lemma aeval_boolSubcube_affine_props [DecidableEq σ] (I : Finset σ) (x
     conv_lhs => rw [p'.as_sum]
     rw [map_sum]
     exact (degreeOf_sum_le j _ _).trans (Finset.sup_le fun m hm ↦ (hdeg_mon m _ j).trans
-      (Nat.lt_succ_iff.mp ((le_degreeOf_of_mem_support j.1 hm).trans_lt (hp'_deg j.1 j.2))))
+      (Nat.lt_succ_iff.mp ((le_degreeOf_of_mem_support j.val hm).trans_lt
+        (hp'_deg j.val j.property))))
   let topMon : I →₀ ℕ := ∑ j : I, Finsupp.single j 1
   have htopMon_apply (j : I) : topMon j = 1 := by classical simp [topMon, Finsupp.single_apply]
   have hq_top : q.coeff topMon ≠ 0 := by
     let R_I : MvPolynomial I K :=
-      ∏ j : I, (C (x₀ j.1) + C (x₁ j.1 - x₀ j.1) * X j)
+      ∏ j : I, (C (x₀ j.val) + C (x₁ j.val - x₀ j.val) * X j)
     have hν_mon : aeval (R := K) ψ (monomial ν (1 : K)) = R_I := by
       have hν_prod : (monomial ν (1 : K) : MvPolynomial σ K) = ∏ i ∈ I, X i := by
         rw [monomial_eq, C_1, one_mul, Finsupp.prod, hν_supp]
         exact Finset.prod_congr rfl fun i hi ↦ by simp [hν_val i, hi]
       rw [hν_prod, map_prod, ← Finset.prod_coe_sort I]
-      exact Finset.prod_congr rfl fun j _hj ↦ by simp [ψ, j.2]
+      exact Finset.prod_congr rfl fun j _hj ↦ by simp [ψ, j.property]
     have hsplit_p' :
         p' = (∑ m ∈ p'.support with ν ≤ m, monomial m (p'.coeff m)) +
           (∑ m ∈ p'.support with ¬ ν ≤ m, monomial m (p'.coeff m)) := by
@@ -943,9 +946,9 @@ private lemma aeval_boolSubcube_affine_props [DecidableEq σ] (I : Finset σ) (x
         rw [hm_fac, map_mul, hrem_C, hν_mon]
       rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, ← map_sum, ← map_sum]
     have hRI_ne : R_I.coeff topMon ≠ 0 := by
-      rw [(degreeOf_and_coeff_prod_affine_X Finset.univ (fun j : I ↦ x₀ j.1)
-        (fun j : I ↦ x₁ j.1 - x₀ j.1)).2]
-      exact Finset.prod_ne_zero_iff.mpr fun j _hj ↦ sub_ne_zero.mpr (hx_ne j.1 j.2)
+      rw [(degreeOf_and_coeff_prod_affine_X Finset.univ (fun j : I ↦ x₀ j.val)
+        (fun j : I ↦ x₁ j.val - x₀ j.val)).2]
+      exact Finset.prod_ne_zero_iff.mpr fun j _hj ↦ sub_ne_zero.mpr (hx_ne j.val j.property)
     change (aeval (R := K) ψ p').coeff topMon ≠ 0
     rw [hsplit_p', map_add, coeff_add_apply, hsecond_zero, add_zero, hfirst_eq, coeff_C_mul]
     exact mul_ne_zero hQx₀ hRI_ne
@@ -973,7 +976,7 @@ private lemma exists_pair_subgrid_step [DecidableEq σ] [DecidableEq K]
       have hsub : ∀ k, S' k ⊆ S k := fun k ↦ by
         by_cases hk : k = i <;> [subst k; skip] <;> simp [S', Finset.insert_subset_iff, *]
       ν.erase i + Finsupp.single i 1 ∈
-        (gridInterpPoly S' (fun x ↦ g fun k ↦ ⟨(x k : K), hsub k (x k).2⟩)).support := by
+        (gridInterpPoly S' (fun x ↦ g fun k ↦ ⟨(x k : K), hsub k (x k).property⟩)).support := by
   let p := gridInterpPoly S g
   have hdeg_i : p.degreeOf i < (S i).card := degreeOf_gridInterpPoly_lt g (hS i)
   have hν_lt : ν i < (S i).card := (le_degreeOf_of_mem_support i hν).trans_lt hdeg_i
@@ -1029,8 +1032,8 @@ private lemma exists_pair_subgrid_step [DecidableEq σ] [DecidableEq K]
   have hq_deg : ∀ k, q_step.degreeOf k < (S' k).card := fun k ↦
     (degreeOf_add_le k _ _).trans_lt (max_lt (hq_term_deg hab k) (hq_term_deg hab.symm k))
   have hq_eval : ∀ x : ∀ k, S' k,
-      q_step.eval (fun k ↦ (x k : K)) = g (fun k ↦ ⟨(x k : K), hsub k (x k).2⟩) := fun x ↦ by
-    have hxi : (x i : K) ∈ ({a, b} : Finset K) := by simpa [S'] using (x i).2
+      q_step.eval (fun k ↦ (x k : K)) = g (fun k ↦ ⟨(x k : K), hsub k (x k).property⟩) := fun x ↦ by
+    have hxi : (x i : K) ∈ ({a, b} : Finset K) := by simpa [S'] using (x i).property
     have hupd {c : K} (hc : (x i : K) = c) :
         Function.update (fun k ↦ (x k : K)) i c = fun k ↦ (x k : K) := by
       ext k; by_cases hk : k = i
@@ -1041,11 +1044,11 @@ private lemma exists_pair_subgrid_step [DecidableEq σ] [DecidableEq K]
     rcases Finset.mem_insert.mp hxi with hva | hvb
     · rw [hva, Lagrange.eval_basisDivisor_left_of_ne hab, Lagrange.eval_basisDivisor_right,
         mul_one, mul_zero, add_zero, hupd hva]
-      exact eval_gridInterpPoly S g fun k ↦ ⟨(x k : K), hsub k (x k).2⟩
+      exact eval_gridInterpPoly S g fun k ↦ ⟨(x k : K), hsub k (x k).property⟩
     · have hvbeq : (x i : K) = b := Finset.mem_singleton.mp hvb
       rw [hvbeq, Lagrange.eval_basisDivisor_right, Lagrange.eval_basisDivisor_left_of_ne hab.symm,
         mul_zero, mul_one, zero_add, hupd hvbeq]
-      exact eval_gridInterpPoly S g fun k ↦ ⟨(x k : K), hsub k (x k).2⟩
+      exact eval_gridInterpPoly S g fun k ↦ ⟨(x k : K), hsub k (x k).property⟩
   rw [← eq_gridInterpPoly_of_degreeOf_lt_of_eval_eq hq_deg hq_eval, mem_support_iff]
   change (p_a * _root_.Polynomial.aeval (X i) (Lagrange.basisDivisor a b) +
     p_b * _root_.Polynomial.aeval (X i) (Lagrange.basisDivisor b a)).coeff
@@ -1067,14 +1070,15 @@ private lemma exists_twoPoint_subgrid_aux [DecidableEq σ]
       ∀ (S' : σ → Finset K) (hsub : ∀ k, S' k ⊆ S k) (_hS' : ∀ k, (S' k).Nonempty)
         (_hOut : ∀ k ∉ I, S' k = S k) (_hCard : ∀ k ∈ I \ J, (S' k).card = 2)
         (ν : σ →₀ ℕ) (_hsupp : ν.support = I)
-        (_hmem : ν ∈ (gridInterpPoly S' (fun x ↦ f fun k ↦ ⟨(x k : K), hsub k (x k).2⟩)).support),
+        (_hmem : ν ∈ (gridInterpPoly S' (fun x ↦ f fun k ↦ ⟨(x k : K),
+          hsub k (x k).property⟩)).support),
         ∃ (S'' : σ → Finset K) (hsub'' : ∀ k, S'' k ⊆ S k),
           (∀ k, (S'' k).Nonempty) ∧
           (∀ k ∉ I, S'' k = S k) ∧
           (∀ k ∈ I, (S'' k).card = 2) ∧
           ∃ ν'' : σ →₀ ℕ, ν''.support = I ∧
             ν'' ∈ (gridInterpPoly S''
-              (fun x ↦ f fun k ↦ ⟨(x k : K), hsub'' k (x k).2⟩)).support := by
+              (fun x ↦ f fun k ↦ ⟨(x k : K), hsub'' k (x k).property⟩)).support := by
   classical
   intro J
   induction J using Finset.induction_on with
@@ -1130,7 +1134,7 @@ theorem exists_boolSubcube_multilinear_top_coeff_ne_zero
   obtain ⟨S', hsub, hS', hOut, hCard, ν, hν_supp, hν_mem⟩ :=
     exists_twoPoint_subgrid_aux f I I Finset.Subset.rfl S (fun _ ↦ Finset.Subset.rfl) hS
       (fun _ _ ↦ rfl) (fun k hk ↦ by simp at hk) μ rfl hμ
-  let g' : (∀ k, S' k) → K := fun x ↦ f fun k ↦ ⟨(x k : K), hsub k (x k).2⟩
+  let g' : (∀ k, S' k) → K := fun x ↦ f fun k ↦ ⟨(x k : K), hsub k (x k).property⟩
   let p' : MvPolynomial σ K := gridInterpPoly S' g'
   have hp'_deg_I : ∀ i ∈ I, p'.degreeOf i < 2 := fun i hi ↦
     hCard i hi ▸ degreeOf_gridInterpPoly_lt g' (hS' i)
@@ -1149,14 +1153,15 @@ theorem exists_boolSubcube_multilinear_top_coeff_ne_zero
     · intro m hm hm_ne
       have hne0 : m - ν ≠ 0 := fun h0 ↦
         hm_ne (by rw [← tsub_add_cancel_of_le (Finset.mem_filter.mp hm).2, h0, zero_add])
-      simp [hne0]
+      simp [hne0.symm]
     · exact fun hnot ↦ absurd (Finset.mem_filter.mpr ⟨hν_mem, le_rfl⟩) hnot
   have hQ_ne : Q ≠ 0 := fun h0 ↦ (mem_support_iff.mp hν_mem) (by rw [← hQ_coeff0, h0]; simp)
   have hsub_zero_on_I {m : σ →₀ ℕ} (hm : m ∈ p'.support) (hνm : ν ≤ m) (i : I) :
-      (m - ν) i.1 = 0 := by
-    have hmi_lt : m i.1 < 2 := (le_degreeOf_of_mem_support i.1 hm).trans_lt (hp'_deg_I i.1 i.2)
-    have hνi : ν i.1 = 1 := by simp [hν_val i.1, i.2]
-    have hmi_ge : 1 ≤ m i.1 := hνi ▸ hνm i.1
+      (m - ν) i.val = 0 := by
+    have hmi_lt : m i.val < 2 :=
+      (le_degreeOf_of_mem_support i.val hm).trans_lt (hp'_deg_I i.val i.property)
+    have hνi : ν i.val = 1 := by simp [hν_val i.val, i.property]
+    have hmi_ge : 1 ≤ m i.val := hνi ▸ hνm i.val
     simp only [Finsupp.tsub_apply, hνi]; omega
   have hQ_deg : ∀ k, Q.degreeOf k < (S k).card := fun k ↦ by
     have hSk_pos : 0 < (S k).card := Finset.card_pos.mpr (hS k)
@@ -1173,7 +1178,8 @@ theorem exists_boolSubcube_multilinear_top_coeff_ne_zero
     by_contra! hall
     exact hQ_ne (eq_zero_of_degreeOf_lt_card_of_eval_eq_zero hQ_deg hall)
   obtain ⟨y, hy, hQy⟩ := hex_y
-  choose a_fun b_fun hab_fun hS'_pair using fun i : I ↦ Finset.card_eq_two.mp (hCard i.1 i.2)
+  choose a_fun b_fun hab_fun hS'_pair using fun i : I ↦
+    Finset.card_eq_two.mp (hCard i.val i.property)
   let x₀ : ∀ k, S k := fun k ↦
     if hk : k ∈ I then ⟨a_fun ⟨k, hk⟩, hsub k (by rw [hS'_pair ⟨k, hk⟩]; simp)⟩ else ⟨y k, hy k⟩
   let x₁ : ∀ k, S k := fun k ↦
@@ -1210,7 +1216,7 @@ theorem exists_boolSubcube_multilinear_top_coeff_ne_zero
       by_cases hk : k ∈ I
       · rw [boolSubcubeEmb_of_mem I x₀ x₁ z hk, hS'_pair ⟨k, hk⟩]
         cases z ⟨k, hk⟩ <;> simp [x₀, x₁, hk]
-      · rw [boolSubcubeEmb_of_notMem I x₀ x₁ z hk, hOut k hk]; exact (x₀ k).2
+      · rw [boolSubcubeEmb_of_notMem I x₀ x₁ z hk, hOut k hk]; exact (x₀ k).property
     let u_z : ∀ k, S' k := fun k ↦ ⟨(boolSubcubeEmb I x₀ x₁ z k : K), hmem_S' k⟩
     change eval w (aeval (R := K) ψ p') = f (boolSubcubeEmb I x₀ x₁ z)
     rw [eval_aeval_eq, show (fun k ↦ eval w (ψ k)) = fun k ↦ (u_z k : K) from funext hw_ψ]
@@ -1257,7 +1263,7 @@ private theorem totalDegree_strict_gt_gridInterpPoly_witness :
       P.totalDegree = 3 := by
   intro S P
   have heval : ∀ x : ∀ i, S i, P.eval (fun i ↦ (x i : ℚ)) = 0 := fun x ↦ by
-    have hx0 : (x 0 : ℚ) ∈ ({0, 1, 2} : Finset ℚ) := (x 0).2
+    have hx0 : (x 0 : ℚ) ∈ ({0, 1, 2} : Finset ℚ) := (x 0).property
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx0
     rcases hx0 with h | h | h <;> simp [P, h]
   have hP_exp : P = X 0 ^ 3 + (C (-3) * X 0 ^ 2 + C 2 * X 0) := by

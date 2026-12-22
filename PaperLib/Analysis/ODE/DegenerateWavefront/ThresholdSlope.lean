@@ -42,6 +42,12 @@ reaction `0 < g p` and `D > 0, g > 0` on `(p, q)` across all wave speeds `c`:
 * `ODE.tendsto_flux_div_diffusivity_left_pos_reaction_of_gt_threshold`
 * `ODE.tendsto_flux_div_diffusivity_left_pos_reaction_of_eq_threshold_pos`
 * `ODE.tendsto_flux_div_diffusivity_left_pos_reaction_of_eq_threshold_zero`
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

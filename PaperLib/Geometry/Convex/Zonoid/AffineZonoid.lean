@@ -40,8 +40,9 @@ bridging to the origin-symmetric zonoid theory in `PaperLib.Geometry.Convex.Zono
   `EuclideanSpace ℝ (Fin 1)` is a segment and hence a zonotope (`ConvexBody.isZonotope_of_fin_one`);
   in `EuclideanSpace ℝ (Fin 2)`, the standard right triangle `ConvexBody.stdTriangleFinTwo` is a
   convex polytope that is neither an affine zonoid nor a zonotope, whereas the closed Euclidean
-  unit disk `ConvexBody.unitBall 2` is an affine zonoid (`ConvexBody.isAffineZonoid_unitBall_two`)
-  that is neither a convex polytope nor a zonotope (`ConvexBody.not_isZonotope_unitBall_two`).
+  unit disk `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))` is an affine zonoid
+  (`ConvexBody.isAffineZonoid_unitBall_two`) that is neither a convex polytope nor a zonotope
+  (`ConvexBody.not_isZonotope_unitBall_two`).
 
 ## Main declarations
 
@@ -66,6 +67,12 @@ bridging to the origin-symmetric zonoid theory in `PaperLib.Geometry.Convex.Zono
   `ConvexBody.not_isAffineZonoid_stdTriangleFinTwo`, `ConvexBody.isAffineZonoid_unitBall_two`,
   `ConvexBody.not_isZonotope_unitBall_two`: one-dimensional characterization and planar separation
   witnesses.
+
+## References
+
+* Gennadiy Averkov, Ivan Soprunov, *An Algebraic-Combinatorial Proof of a Bézout-Type Inequality
+  for Mixed Volumes of Three-Dimensional Zonoids*, arXiv:2409.18928 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -378,7 +385,7 @@ theorem isZonotope_zonotope {ι : Type*} (s : Finset ι) (v : ι → E) :
   let e : Fin s.card ≃ s := s.equivFin.symm
   refine ⟨s.card, 0, fun i ↦ v (e i), ?_⟩
   rw [zonotope_eq_sum_segment, ← Finset.sum_coe_sort s (fun x ↦ segment 0 (v x))]
-  exact (Equiv.sum_comp e fun x : s ↦ segment 0 (v x.1)).symm
+  exact (Equiv.sum_comp e fun x : s ↦ segment 0 (v x.val)).symm
 
 /-- Every zonotope convex body is a convex polytope (`Convex.IsPolytope`). -/
 theorem IsZonotope.isPolytope {K : ConvexBody E} (hK : K.IsZonotope) :
@@ -771,7 +778,8 @@ section PlanarUnitDiskWitness
 private noncomputable def diskAngle (N k : ℕ) : ℝ := (k : ℝ) * Real.pi / (N : ℝ)
 
 private noncomputable def diskUnitDir (N : ℕ) (k : Fin N) : EuclideanSpace ℝ (Fin 2) :=
-  (EuclideanSpace.equiv (Fin 2) ℝ).symm ![Real.cos (diskAngle N k.1), Real.sin (diskAngle N k.1)]
+  (EuclideanSpace.equiv (Fin 2) ℝ).symm ![Real.cos (diskAngle N k.val), Real.sin
+      (diskAngle N k.val)]
 
 private noncomputable def diskGen (N : ℕ) (k : Fin N) : EuclideanSpace ℝ (Fin 2) :=
   (Real.pi / (2 * (N : ℝ))) • diskUnitDir N k
@@ -829,7 +837,7 @@ private lemma integral_abs_cos_sub_eq_two (α : ℝ) :
   linarith
 
 private lemma riemann_sum_abs_cos_bound {N : ℕ} (hN : 0 < N) (α : ℝ) :
-    |(Real.pi / (2 * (N : ℝ))) * (∑ k : Fin N, |Real.cos (diskAngle N k.1 - α)|) - 1| ≤
+    |(Real.pi / (2 * (N : ℝ))) * (∑ k : Fin N, |Real.cos (diskAngle N k.val - α)|) - 1| ≤
       Real.pi ^ 2 / (2 * (N : ℝ)) := by
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   let h : ℝ := Real.pi / (N : ℝ)
@@ -860,21 +868,22 @@ private lemma riemann_sum_abs_cos_bound {N : ℕ} (hN : 0 < N) (α : ℝ) :
       show diskAngle N 0 = 0 by simp [diskAngle],
       show diskAngle N N = Real.pi by simp [diskAngle, hN_pos.ne']]
     exact integral_abs_cos_sub_eq_two α
-  have hsum_err : |h * (∑ k : Fin N, g (diskAngle N k.1)) - 2| ≤ (N : ℝ) * h ^ 2 := by
+  have hsum_err : |h * (∑ k : Fin N, g (diskAngle N k.val)) - 2| ≤ (N : ℝ) * h ^ 2 := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ g (diskAngle N k)), Finset.mul_sum, ← hsum_int,
       ← Finset.sum_sub_distrib]
     exact (Finset.abs_sum_le_sum_abs _ _).trans
       ((Finset.sum_le_sum fun k _ ↦ hstep k).trans_eq (by simp))
-  have hident1 : (Real.pi / (2 * (N : ℝ))) * (∑ k : Fin N, g (diskAngle N k.1)) - 1 =
-      (h * (∑ k : Fin N, g (diskAngle N k.1)) - 2) / 2 := by simp only [h]; ring
+  have hident1 : (Real.pi / (2 * (N : ℝ))) * (∑ k : Fin N, g (diskAngle N k.val)) - 1 =
+      (h * (∑ k : Fin N, g (diskAngle N k.val)) - 2) / 2 := by simp only [h]; ring
   have hident2 : ((N : ℝ) * h ^ 2) / 2 = Real.pi ^ 2 / (2 * (N : ℝ)) := by
     simp only [h]; field_simp [hN_pos.ne']
   rw [hident1, abs_div, show |(2 : ℝ)| = 2 from abs_of_pos zero_lt_two, ← hident2]
   exact div_le_div_of_nonneg_right hsum_err zero_le_two
 
-/-- The closed Euclidean unit disk `ConvexBody.unitBall 2` in `EuclideanSpace ℝ (Fin 2)` is an
+/-- The closed Euclidean unit disk `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))` is an
 affine zonoid. -/
-theorem isAffineZonoid_unitBall_two : (unitBall 2).IsAffineZonoid := by
+theorem isAffineZonoid_unitBall_two :
+    (closedUnitBall (EuclideanSpace ℝ (Fin 2))).IsAffineZonoid := by
   refine ⟨diskApproxZonotope, fun n ↦ ⟨n + 1, fun k ↦ -diskGen (n + 1) k,
     fun k ↦ diskGen (n + 1) k, rfl⟩, Metric.tendsto_nhds.mpr fun ε hε ↦ ?_⟩
   have hlim0 : Tendsto (fun n : ℕ ↦ Real.pi ^ 2 / (2 * ((n : ℝ) + 1))) atTop (𝓝 0) :=
@@ -892,20 +901,20 @@ theorem isAffineZonoid_unitBall_two : (unitBall 2).IsAffineZonoid := by
     ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 2))).apply_symm_apply φ).symm
   have hv_norm : ‖v‖ ≤ 1 := by
     rw [LinearIsometryEquiv.norm_map]; exact mem_closedBall_zero_iff.mp hφ_mem
-  have hball_sup : (unitBall 2).supportFun φ = ‖v‖ := by
-    rw [hφ_eq, ← innerSupportFun_eq_supportFun_toDual, innerSupportFun_unitBall]
+  have hball_sup : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).supportFun φ = ‖v‖ := by
+    rw [hφ_eq, ← innerSupportFun_eq_supportFun_toDual, innerSupportFun_closedUnitBall]
   obtain ⟨α, hv0, hv1⟩ := exists_polar_fin_two v
   have hZ_sup : (diskApproxZonotope n).supportFun φ =
       ‖v‖ * ((Real.pi / (2 * ((n + 1 : ℕ) : ℝ))) *
-        ∑ k : Fin (n + 1), |Real.cos (diskAngle (n + 1) k.1 - α)|) := by
+        ∑ k : Fin (n + 1), |Real.cos (diskAngle (n + 1) k.val - α)|) := by
     change (∑ k : Fin (n + 1), segment (-diskGen (n + 1) k) (diskGen (n + 1) k)).supportFun φ = _
     rw [supportFun_finset_sum]
     have hterm : ∀ k : Fin (n + 1),
         (segment (-diskGen (n + 1) k) (diskGen (n + 1) k)).supportFun φ =
           ‖v‖ * ((Real.pi / (2 * ((n + 1 : ℕ) : ℝ))) *
-            |Real.cos (diskAngle (n + 1) k.1 - α)|) := fun k ↦ by
+            |Real.cos (diskAngle (n + 1) k.val - α)|) := fun k ↦ by
       rw [supportFun_segment, map_neg, max_comm, ← abs_eq_max_neg]
-      have hinner : φ (diskUnitDir (n + 1) k) = ‖v‖ * Real.cos (diskAngle (n + 1) k.1 - α) := by
+      have hinner : φ (diskUnitDir (n + 1) k) = ‖v‖ * Real.cos (diskAngle (n + 1) k.val - α) := by
         rw [hφ_eq, InnerProductSpace.toDual_apply_apply, PiLp.inner_apply, Fin.sum_univ_two]
         simp only [diskUnitDir, EuclideanSpace.equiv, PiLp.continuousLinearEquiv_symm_apply,
           Matrix.cons_val_zero, Matrix.cons_val_one, RCLike.inner_apply, conj_trivial]
@@ -917,20 +926,23 @@ theorem isAffineZonoid_unitBall_two : (unitBall 2).IsAffineZonoid := by
       ring
     simp_rw [hterm, ← Finset.mul_sum]
   rw [hZ_sup, hball_sup, show ‖v‖ * ((Real.pi / (2 * ((n + 1 : ℕ) : ℝ))) *
-      ∑ k : Fin (n + 1), |Real.cos (diskAngle (n + 1) k.1 - α)|) - ‖v‖ =
+      ∑ k : Fin (n + 1), |Real.cos (diskAngle (n + 1) k.val - α)|) - ‖v‖ =
     ‖v‖ * ((Real.pi / (2 * ((n + 1 : ℕ) : ℝ))) *
-      (∑ k : Fin (n + 1), |Real.cos (diskAngle (n + 1) k.1 - α)|) - 1) by ring,
+      (∑ k : Fin (n + 1), |Real.cos (diskAngle (n + 1) k.val - α)|) - 1) by ring,
     abs_mul, abs_of_nonneg (norm_nonneg v), Nat.cast_add, Nat.cast_one]
   simpa only [one_mul] using mul_le_mul hv_norm
     (by simpa [Nat.cast_add, Nat.cast_one] using riemann_sum_abs_cos_bound (Nat.succ_pos n) α)
     (abs_nonneg _) zero_le_one
 
-/-- The closed Euclidean unit disk `ConvexBody.unitBall 2` in `EuclideanSpace ℝ (Fin 2)` is not a
+/-- The closed Euclidean unit disk `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))` is not a
 convex polytope (`Convex.IsPolytope`). -/
 theorem not_isPolytope_unitBall_two :
-    ¬ Convex.IsPolytope (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) := by
+    ¬ Convex.IsPolytope
+      (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2))) := by
   rintro ⟨S, hS⟩
-  have hext_fin : (Set.extremePoints ℝ (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2)))).Finite :=
+  have hext_fin :
+      (Set.extremePoints ℝ
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2)))).Finite :=
     hS ▸ S.finite_toSet.subset extremePoints_convexHull_subset
   let γ : ℝ → EuclideanSpace ℝ (Fin 2) := fun t ↦
     (EuclideanSpace.equiv (Fin 2) ℝ).symm ![Real.cos t, Real.sin t]
@@ -942,13 +954,14 @@ theorem not_isPolytope_unitBall_two :
       linarith [Real.cos_sq_add_sin_sq t]
     nlinarith [norm_nonneg (γ t)]
   have hγ_ext : ∀ t : ℝ,
-      γ t ∈ Set.extremePoints ℝ (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) := fun t ↦ by
+      γ t ∈ Set.extremePoints ℝ
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2))) := fun t ↦ by
     rw [mem_extremePoints_iff_left]
     refine ⟨by simp [hγ_norm t], fun x₁ hx₁ x₂ hx₂ ⟨a, b, ha, hb, hab, hcomb⟩ ↦ ?_⟩
     have hin1 : ⟪x₁, γ t⟫ ≤ 1 := (real_inner_le_norm x₁ (γ t)).trans
-      (by rw [hγ_norm t, mul_one]; exact mem_unitBall.mp hx₁)
+      (by rw [hγ_norm t, mul_one]; exact mem_closedUnitBall.mp hx₁)
     have hin2 : ⟪x₂, γ t⟫ ≤ 1 := (real_inner_le_norm x₂ (γ t)).trans
-      (by rw [hγ_norm t, mul_one]; exact mem_unitBall.mp hx₂)
+      (by rw [hγ_norm t, mul_one]; exact mem_closedUnitBall.mp hx₂)
     have hcomb_in : a * ⟪x₁, γ t⟫ + b * ⟪x₂, γ t⟫ = 1 := by
       calc a * ⟪x₁, γ t⟫ + b * ⟪x₂, γ t⟫ = ⟪a • x₁ + b • x₂, γ t⟫ := by
             rw [inner_add_left, inner_smul_left, inner_smul_left]; simp
@@ -961,7 +974,7 @@ theorem not_isPolytope_unitBall_two :
     have hdiff : ‖x₁ - γ t‖ ^ 2 ≤ 0 := by
       rw [← real_inner_self_eq_norm_sq, inner_sub_left, inner_sub_right, inner_sub_right,
         real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hγ_norm t, hx₁_in_eq, hsym_in]
-      nlinarith [mem_unitBall.mp hx₁, norm_nonneg x₁]
+      nlinarith [mem_closedUnitBall.mp hx₁, norm_nonneg x₁]
     exact sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [norm_nonneg (x₁ - γ t)]))
   have hγ_inj : Set.InjOn γ (Icc 0 Real.pi) := fun s hs t ht hst ↦ by
     have h0 : (γ s) 0 = (γ t) 0 := congrArg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) hst
@@ -971,9 +984,10 @@ theorem not_isPolytope_unitBall_two :
   exact ((Icc_infinite Real.pi_pos).image hγ_inj)
     (hext_fin.subset (image_subset_iff.mpr fun t _ ↦ hγ_ext t))
 
-/-- The closed Euclidean unit disk `ConvexBody.unitBall 2` in `EuclideanSpace ℝ (Fin 2)` is not a
+/-- The closed Euclidean unit disk `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))` is not a
 zonotope. -/
-theorem not_isZonotope_unitBall_two : ¬ (unitBall 2).IsZonotope :=
+theorem not_isZonotope_unitBall_two :
+    ¬ (closedUnitBall (EuclideanSpace ℝ (Fin 2))).IsZonotope :=
   fun h ↦ not_isPolytope_unitBall_two h.isPolytope
 
 end PlanarUnitDiskWitness

@@ -94,6 +94,8 @@ Lions–Stampacchia theory from `PaperLib.Analysis.Variational.BilinearVariation
   Math. Comp. **72** (2003), no. 243, 1117–1145, DOI `10.1090/s0025-5718-03-01490-x`.
 * F. Facchinei and J.-S. Pang, *Finite-Dimensional Variational Inequalities and Complementarity
   Problems*, Springer, 2004, DOI `10.1007/b97544`.
+* Tameem Almani, Kundan Kumar, *Fixed stress splitting approach for contact problems in a porous
+  medium*, arXiv:2407.13459 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -466,7 +468,7 @@ theorem isClosed_signoriniAdmissibleSet :
 theorem isClosed_signoriniCone :
     IsClosed (signoriniCone hd hΩ Γ₁ Γ₃ ν hν_meas hν_bdd g_a) :=
   (isClosed_signoriniAdmissibleSet hd hΩ Γ₁ Γ₃ ν hν_meas hν_bdd g_a).preimage
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- **Convexity of `signoriniAdmissibleSet`** in `SobolevH1Vec Ω`. -/
 theorem convex_signoriniAdmissibleSet :
@@ -520,7 +522,7 @@ theorem smul_mem_signoriniCone_zero_of_nonneg {c : ℝ} (hc : 0 ≤ c)
     (hu : u ∈ signoriniCone hd hΩ Γ₁ Γ₃ ν hν_meas hν_bdd (fun _ ↦ 0)) :
     c • u ∈ signoriniCone hd hΩ Γ₁ Γ₃ ν hν_meas hν_bdd (fun _ ↦ 0) := by
   rw [mem_signoriniCone_iff, mem_signoriniAdmissibleSet_iff]
-  refine ⟨(c • u).2, ?_⟩
+  refine ⟨(c • u).property, ?_⟩
   let T := normalBoundaryTraceL hd hΩ Γ₃ ν hν_meas hν_bdd
   have hsm : T (c • (u : SobolevH1Vec Ω)) = c • T (u : SobolevH1Vec Ω) := map_smul T c _
   change ∀ᵐ x ∂((euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))).restrict Γ₃),
@@ -823,7 +825,7 @@ private lemma unitBallSignoriniWitnessVec_ne_zero : unitBallSignoriniWitnessVec 
   have hae0 : (fun x : EuclideanSpace ℝ (Fin 2) ↦ max (x 0) 0) =ᵐ[
       volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)] 0 := by
     have hv0 : W1p.value unitBallPosX0W1p = 0 := by
-      rw [hcomp, ← W1p.valueL_apply, map_zero]
+      rw [hcomp, map_zero]
     have hval := value_unitBallPosX0W1p_ae
     rw [hv0] at hval
     exact hval.symm.trans (Lp.coeFn_zero ℝ 2 _)
@@ -901,8 +903,7 @@ private lemma unitBallSignoriniWitnessVec_normalTrace_ae
       simp [f]
     · have h1 : unitBallSignoriniWitnessVec 1 = 0 := rfl
       dsimp only [Fin.isValue]
-      rw [show unitBallSignoriniWitnessVec ⟨1, by norm_num⟩ = 0 from h1, ← W1p.valueL_apply,
-        map_zero]
+      rw [show unitBallSignoriniWitnessVec ⟨1, by norm_num⟩ = 0 from h1, map_zero]
       filter_upwards [Lp.coeFn_zero ℝ 2
         (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))] with x hx
       rw [hx]

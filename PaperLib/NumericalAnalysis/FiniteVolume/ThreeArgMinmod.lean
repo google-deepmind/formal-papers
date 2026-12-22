@@ -1,42 +1,42 @@
 module
 
 public import PaperLib.NumericalAnalysis.FiniteVolume.CentralUpwind
+import PaperLib.NumericalAnalysis.FiniteVolume.GeneralizedMinmod
 
 /-!
 # Three-Argument Minmod Extensions, Generalized MUSCL Bounds, and Finite-Cell Conservation
 
 Reusable one-dimensional finite-volume extensions built directly on the canonical carriers
 `minmod3`, `genMinmodSlope`, `genMusclLeftPlus`, and `genMusclRightMinus` from
-`PaperLib.NumericalAnalysis.FiniteVolume.CentralUpwind`, together with finite-cell discrete
-conservation on `Fin M` (`finCellFluxDiff`):
+`PaperLib.NumericalAnalysis.FiniteVolume.CentralUpwind` (and the shared `minmod3` algebraic lemmas
+from `PaperLib.NumericalAnalysis.FiniteVolume.GeneralizedMinmod`), together with finite-cell
+discrete conservation on `Fin M` (`finCellFluxDiff`):
 
-1. **Additional `minmod3` algebraic and ordering lemmas** (`\label{prop:tam-minmod3-ext}`):
-   right-associated composition `minmod3_eq_minmod_minmod`, outer transposition
-   `minmod3_comm_outer`, pairwise opposite-sign vanishing (`minmod3_eq_zero_of_mul_nonpos_left`,
-   `minmod3_eq_zero_of_mul_nonpos_right`, `minmod3_eq_zero_of_mul_nonpos_outer`), middle-argument
-   one-sided bounds (`minmod3_le_mid_of_nonneg`, `mid_le_minmod3_of_nonpos`), and collinear
-   amplification (`minmod3_mul_self_of_one_le`).
-2. **Additional generalized $\theta$-MUSCL properties** (`\label{thm:tam-theta-muscl-ext}`):
-   mesh-width slope equivalences (`genMusclRightMinus_eq_of_genMinmodSlope`,
-   `genMusclLeftPlus_eq_of_genMinmodSlope`), stencil-swap reflection duality
-   (`genMusclLeftPlus_eq_genMusclRightMinus_swap`, `genMusclRightMinus_eq_genMusclLeftPlus_swap`),
-   positive-scaling and translation equivariance (`genMusclRightMinus_const_mul`,
-   `genMusclLeftPlus_const_mul`, `genMusclRightMinus_add_const`, `genMusclLeftPlus_add_const`),
-   unrestricted-$\theta$ extremum clipping, `[lo, hi]` box invariance
-   (`genMusclRightMinus_mem_Icc_box`, `genMusclLeftPlus_mem_Icc_box`), and componentwise
-   vector-sum bounds on `ι → ℝ` (`sum_genMusclRightMinus_nonneg`, `sum_genMusclLeftPlus_nonneg`,
-   `sum_genMusclRightMinus_le_add`, `sum_genMusclLeftPlus_le_add`).
-3. **Finite-cell conservative flux differences and summation by parts on `Fin M`**
-   (`\label{thm:tam-fin-noflux-conservation}`): `finCellFluxDiff`, full grid telescoping
-   (`sum_finCellFluxDiff`), zero-boundary conservation (`sum_finCellFluxDiff_eq_zero`), contiguous
-   cluster telescoping (`sum_Icc_finCellFluxDiff`), and scalar and `dotProduct` discrete summation
-   by parts with boundary terms and under no-flux boundary conditions
-   (`sum_mul_finCellFluxDiff_eq_neg_sum`, `sum_dotProduct_finCellFluxDiff_eq_neg_sum`).
-4. **Sharpness counterexamples and multicomponent overshoot witnesses**
-   (`\label{prop:tam-theta-muscl-witnesses}`): loss of second-order affine exactness when
-   $\theta < 1$ (`genMusclRightMinus_affine_lt_of_lt_one`), universal unit-interval overshoot when
-   $\theta > 2$ (`exists_genMusclRightMinus_gt_one_mem_Icc_of_two_lt`), and two-species unit-simplex
-   sum overshoot under independent componentwise reconstruction
+1. **Additional `minmod3` algebraic and ordering lemmas**: middle-argument one-sided bounds
+   (`minmod3_le_mid_of_nonneg`, `mid_le_minmod3_of_nonpos`), collinear amplification
+   (`minmod3_mul_self_of_one_le`), and compatibility aliases for right-associated composition,
+   outer transposition, and pairwise opposite-sign vanishing.
+2. **Additional generalized $\theta$-MUSCL properties**: mesh-width slope equivalences
+   (`genMusclRightMinus_eq_of_genMinmodSlope`, `genMusclLeftPlus_eq_of_genMinmodSlope`),
+   stencil-swap reflection duality (`genMusclLeftPlus_eq_genMusclRightMinus_swap`,
+   `genMusclRightMinus_eq_genMusclLeftPlus_swap`), positive-scaling and translation equivariance
+   (`genMusclRightMinus_const_mul`, `genMusclLeftPlus_const_mul`, `genMusclRightMinus_add_const`,
+   `genMusclLeftPlus_add_const`), unrestricted-$\theta$ extremum clipping, `[lo, hi]` box
+   invariance (`genMusclRightMinus_mem_Icc_box`, `genMusclLeftPlus_mem_Icc_box`), and
+   componentwise vector-sum bounds on `ι → ℝ` (`sum_genMusclRightMinus_nonneg`,
+   `sum_genMusclLeftPlus_nonneg`, `sum_genMusclRightMinus_le_add`,
+   `sum_genMusclLeftPlus_le_add`).
+3. **Finite-cell conservative flux differences and summation by parts on `Fin M`**:
+   `finCellFluxDiff`, full grid telescoping (`sum_finCellFluxDiff`), zero-boundary conservation
+   (`sum_finCellFluxDiff_eq_zero`), contiguous cluster telescoping (`sum_Icc_finCellFluxDiff`),
+   and scalar and `dotProduct` discrete summation by parts with boundary terms and under no-flux
+   boundary conditions (`sum_mul_finCellFluxDiff_eq_neg_sum`,
+   `sum_dotProduct_finCellFluxDiff_eq_neg_sum`).
+4. **Sharpness counterexamples and multicomponent overshoot witnesses**: loss of second-order
+   affine exactness when $\theta < 1$ (`genMusclRightMinus_affine_lt_of_lt_one`), universal
+   unit-interval overshoot when $\theta > 2$
+   (`exists_genMusclRightMinus_gt_one_mem_Icc_of_two_lt`), and two-species unit-simplex sum
+   overshoot under independent componentwise reconstruction
    (`exists_sum_genMusclRightMinus_gt_one_fin_two`).
 
 ## Main declarations
@@ -59,24 +59,14 @@ conservation on `Fin M` (`finCellFluxDiff`):
   `one_lt_genMusclRightMinus_of_two_lt`, `exists_genMusclRightMinus_gt_one_mem_Icc_of_two_lt`,
   `exists_sum_genMusclRightMinus_gt_one_fin_two`.
 
-## Source correspondence
+## References
 
-- `\label{sec:tam-three-arg-minmod}`:
-  - `\label{prop:tam-minmod3-ext}`: right-associated composition, outer symmetry, pairwise
-    opposite-sign vanishing, middle-argument one-sided bounds, and collinear amplification of
-    `minmod3`.
-  - `\label{thm:tam-theta-muscl-ext}`: slope equivalence, East--West reflection duality, positive
-    scaling and translation equivariance, unrestricted extremum clipping, `[lo, hi]` box invariance,
-    and componentwise vector-sum bounds for `genMinmodSlope`, `genMusclLeftPlus`, and
-    `genMusclRightMinus`.
-  - `\label{thm:tam-fin-noflux-conservation}`: `finCellFluxDiff`, full and cluster telescoping,
-    zero boundary conservation, and scalar/vector discrete summation by parts.
-  - `\label{prop:tam-theta-muscl-witnesses}`: `genMusclRightMinus_affine_lt_of_lt_one`,
-    `one_lt_genMusclRightMinus_of_two_lt`, `exists_genMusclRightMinus_gt_one_mem_Icc_of_two_lt`,
-    `exists_sum_genMusclRightMinus_gt_one_fin_two`.
+* Rafael Bailo, José A. Carrillo, Jingwei Hu, *Bound-Preserving Finite-Volume Schemes for
+  Systems of Continuity Equations with Saturation*, arXiv:2110.08186 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis.FiniteVolume
 
@@ -87,54 +77,27 @@ section Minmod3Extensions
 /-- Right-associated composition identity: $\mathrm{minmod}_3(a, b, c) =
 \mathrm{minmod}(a, \mathrm{minmod}(b, c))$. -/
 theorem minmod3_eq_minmod_minmod (a b c : ℝ) :
-    minmod3 a b c = minmod a (minmod b c) := by
-  by_cases hbc_pos : 0 < b ∧ 0 < c
-  · have hm : 0 < min b c := lt_min hbc_pos.1 hbc_pos.2
-    have hbc_not_neg : ¬ (b < 0 ∧ c < 0) := fun h ↦ not_lt_of_gt hbc_pos.1 h.1
-    have hminmod_bc : minmod b c = min b c := by
-      rw [minmod_def]; simp only [hbc_pos, and_self, ↓reduceIte]
-    rw [hminmod_bc, minmod3_eq_ite, minmod_def]
-    by_cases ha : 0 < a
-    · simp only [ha, hbc_pos.1, hbc_pos.2, hm, and_self, ↓reduceIte]
-    · have hn3 : ¬ (a < 0 ∧ b < 0 ∧ c < 0) := fun h ↦ hbc_not_neg h.2
-      have hn2 : ¬ (a < 0 ∧ min b c < 0) := fun h ↦ not_lt_of_gt hm h.2
-      simp only [ha, false_and, ↓reduceIte, hn3, hn2]
-  · by_cases hbc_neg : b < 0 ∧ c < 0
-    · have hm : max b c < 0 := max_lt hbc_neg.1 hbc_neg.2
-      have hminmod_bc : minmod b c = max b c := by
-        rw [minmod_def]; simp only [hbc_pos, ↓reduceIte, hbc_neg, and_self]
-      rw [hminmod_bc, minmod3_eq_ite, minmod_def]
-      have hp3 : ¬ (0 < a ∧ 0 < b ∧ 0 < c) := fun h ↦ hbc_pos h.2
-      have hp2 : ¬ (0 < a ∧ 0 < max b c) := fun h ↦ not_lt_of_gt h.2 hm
-      by_cases ha : a < 0
-      · simp only [hp3, ↓reduceIte, ha, hbc_neg.1, hbc_neg.2, hm, and_self, hp2]
-      · simp only [hp3, ↓reduceIte, ha, false_and, hp2]
-    · have hminmod_bc : minmod b c = 0 := by
-        rw [minmod_def]; simp only [hbc_pos, ↓reduceIte, hbc_neg]
-      have hp3 : ¬ (0 < a ∧ 0 < b ∧ 0 < c) := fun h ↦ hbc_pos h.2
-      have hn3 : ¬ (a < 0 ∧ b < 0 ∧ c < 0) := fun h ↦ hbc_neg h.2
-      rw [hminmod_bc, minmod_zero_right, minmod3_eq_ite]
-      simp only [hp3, ↓reduceIte, hn3]
+    minmod3 a b c = minmod a (minmod b c) :=
+  minmod3_eq_minmod_right a b c
 
 /-- Transposition symmetry in the outer arguments of `minmod3`. -/
-theorem minmod3_comm_outer (a b c : ℝ) : minmod3 a b c = minmod3 c b a := by
-  rw [minmod3_comm_left, minmod3_comm_right, minmod3_comm_left]
+theorem minmod3_comm_outer (a b c : ℝ) : minmod3 a b c = minmod3 c b a :=
+  minmod3_comm_13 a b c
 
 /-- Vanishing of `minmod3` when the first two arguments have nonpositive product ($a b \le 0$). -/
 theorem minmod3_eq_zero_of_mul_nonpos_left {a b c : ℝ} (h : a * b ≤ 0) :
-    minmod3 a b c = 0 := by
-  rw [minmod3_def, minmod_eq_zero_of_mul_nonpos h, minmod_zero_left]
+    minmod3 a b c = 0 :=
+  minmod3_eq_zero_of_mul_nonpos_12 h
 
 /-- Vanishing of `minmod3` when the last two arguments have nonpositive product ($b c \le 0$). -/
 theorem minmod3_eq_zero_of_mul_nonpos_right {a b c : ℝ} (h : b * c ≤ 0) :
-    minmod3 a b c = 0 := by
-  rw [minmod3_eq_minmod_minmod, minmod_eq_zero_of_mul_nonpos h, minmod_zero_right]
+    minmod3 a b c = 0 :=
+  minmod3_eq_zero_of_mul_nonpos_23 h
 
 /-- Vanishing of `minmod3` when the outer two arguments have nonpositive product ($a c \le 0$). -/
 theorem minmod3_eq_zero_of_mul_nonpos_outer {a b c : ℝ} (h : a * c ≤ 0) :
-    minmod3 a b c = 0 := by
-  rw [minmod3_comm_left]
-  exact minmod3_eq_zero_of_mul_nonpos_right h
+    minmod3 a b c = 0 :=
+  minmod3_eq_zero_of_mul_nonpos_13 h
 
 /-- Upper bound by a nonnegative middle argument:
 $0 \le b \implies \mathrm{minmod}_3(a, b, c) \le b$. -/
@@ -194,7 +157,7 @@ theorem genMusclLeftPlus_eq_genMusclRightMinus_swap (θ uL uC uR : ℝ) :
     show θ * (uC - uL) = -(θ * (uL - uC)) by ring,
     show (uR - uL) / 2 = -((uL - uR) / 2) by ring,
     show θ * (uR - uC) = -(θ * (uC - uR)) by ring,
-    minmod3_neg, minmod3_comm_outer]
+    minmod3_neg, minmod3_comm_13]
   ring
 
 /-- Stencil reflection duality: swapping $u_L$ and $u_R$ maps `genMusclRightMinus` to
@@ -238,7 +201,7 @@ theorem genMinmodSlope_eq_zero_of_extremum_unrestricted (θ dx : ℝ) {uL uC uR 
     (hext : (uC - uL) * (uR - uC) ≤ 0) :
     genMinmodSlope θ dx uL uC uR = 0 := by
   rw [genMinmodSlope_def]
-  apply minmod3_eq_zero_of_mul_nonpos_outer
+  apply minmod3_eq_zero_of_mul_nonpos_13
   have hprod :
       (θ * ((uC - uL) / dx)) * (θ * ((uR - uC) / dx)) =
         ((uC - uL) * (uR - uC)) * (θ / dx) ^ 2 := by ring
@@ -252,7 +215,7 @@ theorem genMusclLeftPlus_eq_of_extremum_unrestricted (θ : ℝ) {uL uC uR : ℝ}
   have hprod : (θ * (uC - uL)) * (θ * (uR - uC)) ≤ 0 := by
     rw [show (θ * (uC - uL)) * (θ * (uR - uC)) = ((uC - uL) * (uR - uC)) * θ ^ 2 by ring]
     exact mul_nonpos_of_nonpos_of_nonneg hext (sq_nonneg θ)
-  rw [genMusclLeftPlus_def, minmod3_eq_zero_of_mul_nonpos_outer hprod, mul_zero, sub_zero]
+  rw [genMusclLeftPlus_def, minmod3_eq_zero_of_mul_nonpos_13 hprod, mul_zero, sub_zero]
 
 /-- Extremum clipping for `genMusclRightMinus` without assuming $\theta \ge 0$. -/
 theorem genMusclRightMinus_eq_of_extremum_unrestricted (θ : ℝ) {uL uC uR : ℝ}
@@ -322,7 +285,7 @@ section FinConservation
 
 /-- Discrete cell flux difference $F_{i+1} - F_i$ across cell $i \in \mathrm{Fin}\,M$ for an
 interface flux array $F : \mathrm{Fin}\,(M + 1) \to E$. -/
-def finCellFluxDiff {M : ℕ} {E : Type*} [Sub E] (F : Fin (M + 1) → E) (i : Fin M) : E :=
+@[expose] def finCellFluxDiff {M : ℕ} {E : Type*} [Sub E] (F : Fin (M + 1) → E) (i : Fin M) : E :=
   F i.succ - F i.castSucc
 
 theorem finCellFluxDiff_def {M : ℕ} {E : Type*} [Sub E] (F : Fin (M + 1) → E) :
@@ -331,6 +294,29 @@ theorem finCellFluxDiff_def {M : ℕ} {E : Type*} [Sub E] (F : Fin (M + 1) → E
 @[simp, grind =]
 theorem finCellFluxDiff_apply {M : ℕ} {E : Type*} [Sub E] (F : Fin (M + 1) → E) (i : Fin M) :
     finCellFluxDiff F i = F i.succ - F i.castSucc := rfl
+
+private lemma sum_Iio_fin_succ_sub_castSucc {M : ℕ} {E : Type*} [AddCommGroup E]
+    (f : Fin (M + 1) → E) (k : Fin (M + 1)) :
+    (∑ i : Fin M with i.val < k.val, (f i.succ - f i.castSucc)) = f k - f 0 := by
+  induction k using Fin.induction with
+  | zero => simp
+  | succ j ih =>
+    have hfilt : Finset.univ.filter (fun i : Fin M ↦ i.val < j.succ.val) =
+        insert j (Finset.univ.filter (fun i : Fin M ↦ i.val < j.castSucc.val)) := by
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Fin.val_succ, Fin.val_castSucc, Fin.ext_iff]
+      omega
+    have hnot : j ∉ Finset.univ.filter (fun i : Fin M ↦ i.val < j.castSucc.val) := by simp
+    rw [hfilt, Finset.sum_insert hnot, ih]
+    abel
+
+private lemma sum_fin_succ_sub_castSucc {M : ℕ} {E : Type*} [AddCommGroup E]
+    (f : Fin (M + 1) → E) :
+    (∑ i : Fin M, (f i.succ - f i.castSucc)) = f (Fin.last M) - f 0 := by
+  have h := sum_Iio_fin_succ_sub_castSucc f (Fin.last M)
+  rwa [show Finset.univ.filter (fun i : Fin M ↦ i.val < (Fin.last M).val) = Finset.univ by
+    ext i; simp] at h
 
 /-- Full discrete telescoping of `finCellFluxDiff` across all $M$ cells:
 $\sum_{i=0}^{M-1} (F_{i+1} - F_i) = F_M - F_0$. -/

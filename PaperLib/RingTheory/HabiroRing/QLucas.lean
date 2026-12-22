@@ -49,6 +49,11 @@ $q$-ballot divisibility $[k]_X \mid [d]_X \binom{2 k}{k + d}_X$ in $R[X]$.
   `QAnalogue.cyclotomic_toLaurent_dvd_laurentQBinom_mul_add_sub`.
 - `QAnalogue.polyQInt_dvd_polyQInt_mul_polyQBinom_two_mul`: $q$-ballot divisibility
   $[k]_X \mid [d]_X \binom{2 k}{k + d}_X$ in $R[X]$ for $1 \le d \le k$.
+
+## References
+
+* He-Xia Ni, *Some $q$-congruences involving central $q$-binomial coefficients*,
+  arXiv:2110.10361 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

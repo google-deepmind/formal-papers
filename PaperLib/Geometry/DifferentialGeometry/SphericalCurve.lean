@@ -65,6 +65,11 @@ differential geometry of spherical curves in Euclidean $3$-space `EuclideanSpace
   `InnerProductGeometry.frenetTorsion_sabbanBinormal`: Frenet invariants of the Sabban indicatrix.
 - `InnerProductGeometry.smallCircleOnSphere`, `InnerProductGeometry.wong_sq_unitSpeedHelix`,
   `InnerProductGeometry.not_isSphericalCurveOn_unitSpeedHelix`: witnesses and counterexample.
+
+## References
+
+* Cetin Camci, Levent Kula, Mesut Altinok, *On Spherical Slant Helices in Euclidean 3-Space*,
+  arXiv:1308.5532 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

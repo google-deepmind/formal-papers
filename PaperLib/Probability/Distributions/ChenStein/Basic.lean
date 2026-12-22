@@ -195,7 +195,7 @@ theorem chenStein_poissonMeasure_tfae (μ : Measure ℕ) [IsProbabilityMeasure �
     rintro rfl
     have h1 : Integrable (fun k : ℕ ↦ (k : ℝ)) (poissonMeasure r) := by
       simpa only [Real.rpow_one] using
-        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r zero_le_one
+        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r 1
     refine ⟨h1, fun f ⟨C, hfC⟩ ↦ ?_⟩
     have hint_succ : Integrable (fun k : ℕ ↦ (r : ℝ) * f (k + 1)) (poissonMeasure r) :=
       (integrable_const ((r : ℝ) * |C|)).mono' Measurable.of_discrete.aestronglyMeasurable

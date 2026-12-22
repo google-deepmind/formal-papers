@@ -65,6 +65,11 @@ Regularity theory for set-valued mappings and hybrid inclusions:
 - `Dynamics.HybridInclusion.SatisfiesBasicConditions`, `Dynamics.HybridInclusion.prod`,
   `Dynamics.HybridInclusion.mapEquiv`, `Dynamics.HybridInclusion.enlarge`,
   `Dynamics.HybridInclusion.IsSolution.enlarge`: hybrid basic conditions and $\rho$-enlargement.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

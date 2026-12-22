@@ -39,6 +39,11 @@ and positive/negative non-vacuity witnesses under standard Lean axioms.
   `Real.OMinimalStructure.not_isDefinableEuclidean_intCast`,
   `Real.OMinimalStructure.not_isDefinableEuclideanFun_sin`: concrete positive and negative
   Euclidean definability witnesses.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

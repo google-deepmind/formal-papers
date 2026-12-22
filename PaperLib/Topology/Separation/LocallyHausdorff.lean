@@ -94,9 +94,9 @@ theorem IsLocallyHausdorff.of_isEmbedding {X Y : Type*} [TopologicalSpace X] [To
   exists_isOpen_t2Space x := by
     rcases hY.exists_isOpen_t2Space (f x) with ⟨U, hUo, hfxU, _⟩
     refine ⟨f ⁻¹' U, hUo.preimage hf.continuous, hfxU, ?_⟩
-    let g : (f ⁻¹' U : Set X) → U := fun y ↦ ⟨f y.1, y.2⟩
+    let g : (f ⁻¹' U : Set X) → U := fun y ↦ ⟨f y.val, y.property⟩
     have hg_cont : Continuous g :=
-      (hf.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ y.2
+      (hf.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ y.property
     have hg_inj : Function.Injective g := fun a b hab ↦
       Subtype.ext (hf.injective (congrArg Subtype.val hab))
     exact T2Space.of_injective_continuous hg_inj hg_cont

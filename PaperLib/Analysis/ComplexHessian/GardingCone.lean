@@ -234,7 +234,7 @@ theorem hermitianElemSymm_eq_sum_eigenvalues {A : Matrix (Fin n) (Fin n) ℂ}
       star (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℂ) := by
     simpa [Unitary.conjStarAlgAut_apply, Function.comp_def] using hA.spectral_theorem
   conv_lhs => rw [hspec]
-  rw [hermitianElemSymm_conj_unitary k hA.eigenvectorUnitary.2, hermitianElemSymm_diagonal]
+  rw [hermitianElemSymm_conj_unitary k hA.eigenvectorUnitary.property, hermitianElemSymm_diagonal]
 
 /-- The `k`-th Hermitian elementary symmetric invariant of the identity matrix is `n.choose k`. -/
 @[simp]
@@ -334,7 +334,7 @@ theorem isStrictHermitianGarding_of_posDef {m : ℕ} (hm : m ≤ n) {A : Matrix 
   refine ⟨hA.isHermitian, fun j _ hjm ↦ ?_⟩
   rw [hermitianElemSymm_eq_sum_eigenvalues hA.isHermitian]
   have hne : (Finset.powersetCard j (Finset.univ : Finset (Fin n))).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.powersetCard_eq_empty]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.powersetCard_eq_empty]
     simpa using Nat.not_lt_of_ge (hjm.trans hm)
   exact Finset.sum_pos (fun s _ ↦ Finset.prod_pos fun i _ ↦ hA.eigenvalues_pos i) hne
 
@@ -396,7 +396,7 @@ private lemma blockLift_star (k : Fin n)
   by_cases hi : i = k <;> by_cases hj : j = k <;> simp [hi, hj]
 
 private lemma sum_fin_eq_sum_subtype_ne (k : Fin n) (f : Fin n → ℂ) (hf : f k = 0) :
-    (∑ l : Fin n, f l) = ∑ x : {l : Fin n // l ≠ k}, f x.1 := by
+    (∑ l : Fin n, f l) = ∑ x : {l : Fin n // l ≠ k}, f x.val := by
   rw [Fintype.sum_eq_add_sum_subtype_ne f k, hf, zero_add]
 
 private lemma blockLift_mul (k : Fin n)
@@ -415,7 +415,7 @@ private lemma blockLift_mul (k : Fin n)
   · simp only [hi, hj, ↓reduceDIte]
     rw [sum_fin_eq_sum_subtype_ne k _ (by simp)]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    simp [x.2]
+    simp [x.property]
 
 private lemma blockLift_one (k : Fin n) :
     blockLift k (1 : Matrix {i : Fin n // i ≠ k} {i : Fin n // i ≠ k} ℂ) = 1 := by
@@ -475,7 +475,7 @@ private lemma exists_unitary_conj_ofReal_fixing_single {H : Matrix (Fin n) (Fin 
   let S : Matrix {i : Fin n // i ≠ k} {i : Fin n // i ≠ k} ℂ := H.submatrix Subtype.val Subtype.val
   have hS : S.IsHermitian := hH.submatrix Subtype.val
   let V : Matrix {i : Fin n // i ≠ k} {i : Fin n // i ≠ k} ℂ := hS.eigenvectorUnitary
-  have hV_mem : V ∈ Matrix.unitaryGroup {i : Fin n // i ≠ k} ℂ := hS.eigenvectorUnitary.2
+  have hV_mem : V ∈ Matrix.unitaryGroup {i : Fin n // i ≠ k} ℂ := hS.eigenvectorUnitary.property
   let W : Matrix (Fin n) (Fin n) ℂ := blockLift k V
   have hW_mem : W ∈ Matrix.unitaryGroup (Fin n) ℂ := blockLift_mem_unitaryGroup k hV_mem
   let H₁ : Matrix (Fin n) (Fin n) ℂ := star W * H * W
@@ -484,15 +484,15 @@ private lemma exists_unitary_conj_ofReal_fixing_single {H : Matrix (Fin n) (Fin 
     rw [← hS.conjStarAlgAut_star_eigenvectorUnitary, Unitary.conjStarAlgAut_star_apply]
     ext a b
     simp only [Matrix.submatrix_apply, H₁, W, Matrix.mul_apply, S]
-    rw [sum_fin_eq_sum_subtype_ne k _ (by simp [blockLift, b.2])]
+    rw [sum_fin_eq_sum_subtype_ne k _ (by simp [blockLift, b.property])]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    have hbx : blockLift k V x.1 b.1 = V x b := by simp [blockLift, x.2, b.2]
+    have hbx : blockLift k V x.val b.val = V x b := by simp [blockLift, x.property, b.property]
     rw [hbx]
     congr 1
-    rw [sum_fin_eq_sum_subtype_ne k _ (by rw [blockLift_star]; simp [blockLift, a.2])]
+    rw [sum_fin_eq_sum_subtype_ne k _ (by rw [blockLift_star]; simp [blockLift, a.property])]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    have hay : (star (blockLift k V)) a.1 y.1 = (star V) a y := by
-      rw [blockLift_star]; simp [blockLift, a.2, y.2]
+    have hay : (star (blockLift k V)) a.val y.val = (star V) a y := by
+      rw [blockLift_star]; simp [blockLift, a.property, y.property]
     rw [hay]
   let d : Fin n → ℂ := fun i ↦
     if i = k then 1 else if H₁ k i = 0 then 1 else H₁ k i / (‖H₁ k i‖ : ℂ)
@@ -682,7 +682,7 @@ theorem IsHermitianGarding.add_posSemidef {m : ℕ} (hm : m ≤ n)
   rcases Nat.eq_zero_or_pos m with rfl | hm1
   · exact ⟨hA.1.add hB.isHermitian, fun _ hj1 hj0 ↦ by omega⟩
   · let U : Matrix (Fin n) (Fin n) ℂ := hB.isHermitian.eigenvectorUnitary
-    have hU : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hB.isHermitian.eigenvectorUnitary.2
+    have hU : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hB.isHermitian.eigenvectorUnitary.property
     have hB_diag : star U * B * U = Matrix.diagonal fun i ↦ (hB.isHermitian.eigenvalues i : ℂ) := by
       simpa [U, Unitary.conjStarAlgAut_star_apply, Function.comp_def] using
         hB.isHermitian.conjStarAlgAut_star_eigenvectorUnitary
@@ -704,7 +704,7 @@ theorem hermitianElemSymm_le_add_posSemidef {m j : ℕ} (hj1 : 1 ≤ j) (hjm : j
     hermitianElemSymm j A ≤ hermitianElemSymm j (A + B) := by
   have hm1 : 1 ≤ m := hj1.trans hjm
   let U : Matrix (Fin n) (Fin n) ℂ := hB.isHermitian.eigenvectorUnitary
-  have hU : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hB.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hB.isHermitian.eigenvectorUnitary.property
   have hB_diag : star U * B * U = Matrix.diagonal fun i ↦ (hB.isHermitian.eigenvalues i : ℂ) := by
     simpa [U, Unitary.conjStarAlgAut_star_apply, Function.comp_def] using
       hB.isHermitian.conjStarAlgAut_star_eigenvectorUnitary
@@ -867,7 +867,7 @@ theorem complexHessianOp_one_eq_quarter_laplacian (u : EuclideanSpace ℂ (Fin n
   · rw [complexHessianOp_def, hermitianElemSymm_of_gt (by omega)]
     have hfin : Module.finrank ℝ (EuclideanSpace ℂ (Fin 0)) = 0 := by
       rw [TauCeti.finrank_real_eq_two_mul_finrank_complex, finrank_euclideanSpace_fin]
-    rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply]
+    rw [TauCeti.laplacian_eq_traceL, ContinuousLinearMap.traceL_apply]
     have hemp : IsEmpty (Fin (Module.finrank ℝ (EuclideanSpace ℂ (Fin 0)))) := by
       rw [hfin]; exact Fin.isEmpty
     simp

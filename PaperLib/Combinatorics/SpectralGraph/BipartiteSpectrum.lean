@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Weyl Loewner Trace Bounds, Bipartite Spectral Symmetry, and Connected Subgraph Rigidity
@@ -80,6 +81,11 @@ This module develops three reusable spectral tools in matrix analysis and spectr
   `SimpleGraph.adjEigenvalues_last_completeGraph_fin_two`,
   `SimpleGraph.exists_empty_hom_injective_adjSpectralRadius_eq`,
   `SimpleGraph.exists_not_connected_hom_injective_not_iso_adjSpectralRadius_eq`.
+
+## References
+
+* Mingqing Zhai, Huiqiu Lin, Shicai Gong, *Spectral conditions for the existence of specified
+  paths and cycles in graphs*, arXiv:1309.6700 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

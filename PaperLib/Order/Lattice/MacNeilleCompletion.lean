@@ -27,6 +27,11 @@ all existing suprema, infima, binary meets/joins, and top/bottom bounds.
   `DedekindCut.principal_inf`, `DedekindCut.principal_sup`, `DedekindCut.principal_bot`,
   `DedekindCut.principal_top`: preservation of all existing suprema, infima, and lattice bounds by
   `DedekindCut.principal`.
+
+## References
+
+* Sándor Jenei, *Densification in classes of involutive commutative residuated lattices*,
+  arXiv:2312.05845 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -125,7 +130,7 @@ lemma isNormalCut_iff_isClosed {S : Set P} : IsNormalCut S ↔ (dmClosure P).IsC
 theorem isNormalCut_iff_mem_closeds {S : Set P} :
     IsNormalCut S ↔ S ∈ Set.range ((↑) : (dmClosure P).Closeds → Set P) :=
   ⟨fun h ↦ ⟨⟨S, isNormalCut_iff_isClosed.mp h⟩, rfl⟩,
-   by rintro ⟨C, rfl⟩; exact isNormalCut_iff_isClosed.mpr C.2⟩
+   by rintro ⟨C, rfl⟩; exact isNormalCut_iff_isClosed.mpr C.property⟩
 
 /-- A subset `S : Set P` is a normal cut if and only if `S = lowerBounds T` for some `T : Set P`. -/
 theorem isNormalCut_iff_exists_lowerBounds {S : Set P} :
@@ -175,10 +180,10 @@ ordered by set inclusion, sending `A` to `⟨A.left, A.isNormalCut_left⟩`. -/
 def normalCutOrderIso : DedekindCut P ≃o {S : Set P // Order.IsNormalCut S} where
   toFun A := ⟨A.left, A.isNormalCut_left⟩
   invFun S :=
-    { extent := S.1
-      intent := upperBounds S.1
+    { extent := S.val
+      intent := upperBounds S.val
       upperPolar_extent := rfl
-      lowerPolar_intent := S.2 }
+      lowerPolar_intent := S.property }
   left_inv _ := ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := left_subset_left_iff

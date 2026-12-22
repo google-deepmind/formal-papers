@@ -531,23 +531,23 @@ theorem ProgressiveStage.step_pos {F : FiniteGleasonFrame S} {ρ : ℝ} {s : ℕ
       Finset.exists_min_image hSfin.toFinset (quotGleasonNorm (S.B n) hBinv ρ) ⟨qv, hqv_mem⟩
     have hqmin_spec := hSfin.mem_toFinset.mp hqmin_mem
     obtain ⟨g_sub, hg_eq⟩ := QuotientGroup.mk_surjective qmin
-    have hnorm_eq : gleasonNorm (S.B n) g_sub.1 = quotGleasonNorm (S.B n) hBinv ρ qmin := by
+    have hnorm_eq : gleasonNorm (S.B n) g_sub.val = quotGleasonNorm (S.B n) hBinv ρ qmin := by
       rw [← hg_eq, quotGleasonNorm_mk]
     have hqmin_ne1 : qmin ≠ 1 := by
       intro h1
       apply hqmin_spec.2
       rw [h1]
       exact isStepGood_one hBinv ρ _ hu_mem0 hRthr_pos E_y C_y C_h
-    have hg_pos : 0 < gleasonNorm (S.B n) g_sub.1 := by
+    have hg_pos : 0 < gleasonNorm (S.B n) g_sub.val := by
       rw [hnorm_eq]
       exact lt_of_le_of_ne (quotGleasonNorm_nonneg _)
         (Ne.symm (mt (quotGleasonNorm_eq_zero_iff qmin).mp hqmin_ne1))
-    have hg_le_v : gleasonNorm (S.B n) g_sub.1 ≤ gleasonNorm (S.B n) (v n) := by
+    have hg_le_v : gleasonNorm (S.B n) g_sub.val ≤ gleasonNorm (S.B n) (v n) := by
       rw [hnorm_eq]
       exact (hqmin_le qv hqv_mem).trans_eq (quotGleasonNorm_mk ⟨v n, hv_mem0⟩)
-    refine ⟨g_sub.1, hg_pos, hg_le_v, hnorm_eq.symm ▸ hqmin_spec.1, ?_, ?_⟩
+    refine ⟨g_sub.val, hg_pos, hg_le_v, hnorm_eq.symm ▸ hqmin_spec.1, ?_, ?_⟩
     · intro hBinv' _ hu_mem' hg_mem'
-      have hq_same : (QuotientGroup.mk ⟨g_sub.1, hg_mem'⟩ : Q) = qmin := by rw [← hg_eq]
+      have hq_same : (QuotientGroup.mk ⟨g_sub.val, hg_mem'⟩ : Q) = qmin := by rw [← hg_eq]
       simpa only [hq_same] using hqmin_spec.2
     · intro hBinv' _ hu_mem' q hqlt
       by_contra hbad_q
@@ -1022,7 +1022,7 @@ theorem ProgressiveStage.step_pos {F : FiniteGleasonFrame S} {ρ : ℝ} {s : ℕ
           by_cases h0 : j' = ⟨0, hk⟩
           · subst h0; exact Filter.Eventually.of_forall fun _ ↦ le_rfl
           · exact st.hmono_w ⟨0, hk⟩ j'
-              (show (0 : ℕ) < j'.1 from Nat.pos_of_ne_zero fun hz ↦ h0 (Fin.ext hz))
+              (show (0 : ℕ) < j'.val from Nat.pos_of_ne_zero fun hz ↦ h0 (Fin.ext hz))
         exact (hj'_le_0.and hw0_le_wnew).mono fun _ ⟨h1, h2⟩ ↦ h1.trans h2
       · intro hij'
         exact st.hmono_w i' j' (Fin.succ_lt_succ_iff.mp hij')
@@ -1042,7 +1042,7 @@ theorem ProgressiveStage.step_pos {F : FiniteGleasonFrame S} {ρ : ℝ} {s : ℕ
       have hsg := hwminn hBinv hu_st q hqlt'
       have hgood := hliftn hBinv hu_st q (lt_trans hqlt' hwρ) hsg
       rw [isGoodElt_iff] at hgood
-      have hrank : (k + 1) - ((0 : Fin (k + 1)).1 + 1) = k := by simp
+      have hrank : (k + 1) - ((0 : Fin (k + 1)).val + 1) = k := by simp
       have hprog : noncommProgression
           (tailGen (fun l : Fin (k + 1) ↦ (QuotientGroup.mk
             ⟨consSeq (fun m ↦ w_new m ^ M_new) st.u l n, hu_mem l⟩ :
@@ -1063,7 +1063,7 @@ theorem ProgressiveStage.step_pos {F : FiniteGleasonFrame S} {ρ : ℝ} {s : ℕ
       let hu_st : ∀ l : Fin k, st.u l n ∈ gleasonBallSubgroup (S.B n) ρ :=
         fun l ↦ hu_mem l.succ
       have hprev := hminn hBinv hu_st q hqlt
-      have hrank : (k + 1) - (j'.succ.1 + 1) = k - (j'.1 + 1) := by
+      have hrank : (k + 1) - (j'.succ.val + 1) = k - (j'.val + 1) := by
         simp only [Fin.val_succ]; omega
       have hprog : noncommProgression
           (tailGen (fun l : Fin (k + 1) ↦ (QuotientGroup.mk

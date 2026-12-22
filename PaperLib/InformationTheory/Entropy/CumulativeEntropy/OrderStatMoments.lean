@@ -61,6 +61,12 @@ moment inequalities for extreme order statistics of i.i.d. real random variables
   `PaperLib.InformationTheory.integral_maxOrderStatMeasure_le_davidNagaraja_symm`
 - `PaperLib.InformationTheory.integral_minOrderStatMeasure_le_rychlik_of_isNWU`,
   `PaperLib.InformationTheory.integral_minOrderStatMeasure_le_rychlik_of_isDFR`
+
+## References
+
+* Narayanaswamy Balakrishnan, Francesco Buono, Maria Longobardi, *On cumulative entropies in
+  terms of moments of order statistics*, arXiv:2009.02029 (2020) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -358,7 +364,7 @@ theorem integral_maxOrderStatMeasure_sub_const_eq {n : ℕ} (hn : 1 ≤ n) (μ :
     integral_map (f := fun x : ℝ ↦ x - c) μ.measurable_quantile.aemeasurable
       (by fun_prop),
     TauCeti.Probability.integral_betaMeasure_eq_one_div_beta_smul hn_pos one_pos,
-    ProbabilityTheory.beta_one_right hn_pos, one_div_one_div, smul_eq_mul]
+    ProbabilityTheory.beta_one_right hn_pos.le, one_div_one_div, smul_eq_mul]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioo fun u _ ↦ ?_
   rw [smul_eq_mul, rpow_nat_sub_one_mul_one_sub_rpow_zero hn u]
@@ -381,7 +387,7 @@ theorem integral_minOrderStatMeasure_sub_const_eq {n : ℕ} (hn : 1 ≤ n) (μ :
     integral_map (f := fun x : ℝ ↦ x - c) μ.measurable_quantile.aemeasurable
       (by fun_prop),
     TauCeti.Probability.integral_betaMeasure_eq_one_div_beta_smul one_pos hn_pos,
-    ProbabilityTheory.beta_one_left hn_pos, one_div_one_div, smul_eq_mul]
+    ProbabilityTheory.beta_one_left hn_pos.le, one_div_one_div, smul_eq_mul]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioo fun u _ ↦ ?_
   rw [smul_eq_mul, rpow_zero_mul_one_sub_rpow_nat_sub_one hn u]
@@ -903,7 +909,7 @@ theorem integral_id_eq_of_isNegInvariant_map_sub {μ : Measure ℝ} [IsProbabili
   have h_meas : Measurable (fun x : ℝ ↦ x - m) := measurable_id.sub_const m
   have h_odd : @MeasureTheory.Measure.IsNegInvariant ℝ _ _ (μ.map (fun x ↦ x - m)) := hsym
   have h_zero : ∫ y : ℝ, y ∂(μ.map (fun x ↦ x - m)) = 0 :=
-    @MeasureTheory.integral_eq_zero_of_odd ℝ ℝ _ _ _ _ _ _ h_odd id (fun _ ↦ rfl)
+    @MeasureTheory.integral_eq_zero_of_odd ℝ ℝ _ _ _ _ _ _ h_odd id (ae_of_all _ fun _ ↦ rfl)
   rw [integral_map (f := fun y : ℝ ↦ y) h_meas.aemeasurable aestronglyMeasurable_id,
     integral_sub (f := fun x : ℝ ↦ x) hint (integrable_const m), integral_const,
     probReal_univ, one_smul] at h_zero

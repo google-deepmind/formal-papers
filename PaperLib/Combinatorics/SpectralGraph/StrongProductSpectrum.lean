@@ -51,6 +51,11 @@ matrices:
   `SimpleGraph.neg_one_mem_spectrumMultiset_pathGraph_two_strongProd`,
   `SimpleGraph.zero_notMem_spectrumMultiset_pathGraph_two_strongProd`,
   `SimpleGraph.areCospectral_completeBipartiteGraph_one_four_strongProd_pathGraph_two`.
+
+## References
+
+* Aida Abiad, Pax Mallee, *Propagation processes on (hyper)graphs: where zero forcing and
+  burning meet*, arXiv:2602.13149 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

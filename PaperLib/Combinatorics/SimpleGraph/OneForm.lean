@@ -42,6 +42,11 @@ with vertex type `V : Type u`, proved under standard Lean axioms:
   `SimpleGraph.oneFormLpNorm_nonneg`,
   `SimpleGraph.oneFormLpNorm_eq_sum_rpow_of_support_subset`,
   `SimpleGraph.oneFormLpNorm_one_graphDiff_indicator_eq_ncard_edgeBoundarySet`.
+
+## References
+
+* Yongjie Shi, Chengjie Yu, *Sharp Gagliardo-Nirenberg inequality and logarithmic Sobolev
+  inequality on integer lattices*, arXiv:2511.00393 (2025) (source licensed under CC BY 4.0).
 -/
 
 universe u
@@ -243,12 +248,12 @@ theorem graphDiff_mem_finSuppOneFormSubmodule [G.LocallyFinite] {f : V → ℝ}
 defined symmetrically by $(|\alpha(x, y)| + |\alpha(y, x)|) / 2$. -/
 @[expose]
 noncomputable def oneFormEdgeAbs (α : V → V → ℝ) (e : G.edgeSet) : ℝ :=
-  Sym2.lift ⟨fun x y ↦ (|α x y| + |α y x|) / 2, fun x y ↦ by ring⟩ e.1
+  Sym2.lift ⟨fun x y ↦ (|α x y| + |α y x|) / 2, fun x y ↦ by ring⟩ e.val
 
 /-- Definitional expansion of `SimpleGraph.oneFormEdgeAbs`. -/
 theorem oneFormEdgeAbs_def (α : V → V → ℝ) (e : G.edgeSet) :
     G.oneFormEdgeAbs α e =
-      Sym2.lift ⟨fun x y ↦ (|α x y| + |α y x|) / 2, fun x y ↦ by ring⟩ e.1 := rfl
+      Sym2.lift ⟨fun x y ↦ (|α x y| + |α y x|) / 2, fun x y ↦ by ring⟩ e.val := rfl
 
 /-- Nonnegativity of `SimpleGraph.oneFormEdgeAbs`. -/
 theorem oneFormEdgeAbs_nonneg (α : V → V → ℝ) (e : G.edgeSet) :

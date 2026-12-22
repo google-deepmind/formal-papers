@@ -10,7 +10,7 @@ Windermere's fan, specialized to autonomous Banach-space differential equations 
 globally Lipschitz vector fields (`TauCeti.flowOfLipschitz`). Whereas numerical-flow stability
 estimates require the discrete step map itself to have a Lipschitz increment, the exact-flow
 telescoping decomposition transports local consistency defects evaluated along an arbitrary
-discrete trajectory `y : ℕ → E` through the Lipschitz constant of the exact flow. This applies
+discrete trajectory `y: ℕ → E` through the Lipschitz constant of the exact flow. This applies
 directly to splitting, projection, and multistage schemes whose numerical step maps need not be
 globally Lipschitz.
 
@@ -26,7 +26,7 @@ globally Lipschitz.
   `NumericalAnalysis.norm_sub_semigroup_le_horizon`,
   `NumericalAnalysis.norm_sub_semigroup_pow_le_gronwallEnvelope`: one-step error transport, exact
   Lady Windermere exponential telescoping sum, uniform and horizon-uniform local defect bounds,
-  and order-`p` global convergence bound for an abstract exact flow `φ : ℝ → E → E`.
+  and order-`p` global convergence bound for an abstract exact flow `φ: ℝ → E → E`.
 * `NumericalAnalysis.norm_flowOfLipschitz_sub_le`,
   `NumericalAnalysis.norm_sub_flowOfLipschitz_le_exp_sum`,
   `NumericalAnalysis.norm_sub_flowOfLipschitz_le_gronwallEnvelope`,
@@ -44,19 +44,25 @@ globally Lipschitz.
 
 Following Hairer, Nørsett & Wanner, *Solving Ordinary
 Differential Equations I: Nonstiff Problems*, 2nd ed., Springer, 1993, Section II.3:
-* `\label{lem:na-lady-windermere-gronwall}`: `monotone_gronwallEnvelope`,
+* `monotone_gronwallEnvelope`,
   `gronwallEnvelope_mono_left`, `mul_sum_exp_zero_eq_gronwallEnvelope`,
   `mul_sum_exp_le_gronwallEnvelope`.
-* `\label{thm:na-lady-windermere-semigroup}`: `norm_succ_sub_semigroup_le`,
+* `norm_succ_sub_semigroup_le`,
   `norm_sub_semigroup_le_exp_sum`, `norm_sub_semigroup_le_gronwallEnvelope`,
   `norm_sub_semigroup_le_horizon`, `norm_sub_semigroup_pow_le_gronwallEnvelope`.
-* `\label{thm:na-lady-windermere-flow}`: `norm_flowOfLipschitz_sub_le`,
+* `norm_flowOfLipschitz_sub_le`,
   `norm_sub_flowOfLipschitz_le_exp_sum`, `norm_sub_flowOfLipschitz_le_gronwallEnvelope`,
   `norm_sub_flowOfLipschitz_pow_le_gronwallEnvelope`, `norm_sub_flowOfLipschitz_le_horizon`.
-* `\label{prop:na-lady-windermere-sharpness}`: `norm_drift_succ_sub_flowOfLipschitz_zero`,
+* `norm_drift_succ_sub_flowOfLipschitz_zero`,
   `norm_drift_sub_flowOfLipschitz_zero`, `lt_norm_drift_sub_flowOfLipschitz_zero`,
   `exists_lt_norm_sub_flowOfLipschitz_zero`,
   `exists_unit_step_lt_norm_sub_flowOfLipschitz_zero`.
+
+## References
+
+* Jonas Kusch, Steffen Schotthöfer, Alexandra Walter, *An Augmented Backward-Corrected Projector
+  Splitting Integrator for Dynamical Low-Rank Training*, arXiv:2502.03006 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +140,7 @@ theorem mul_sum_exp_le_gronwallEnvelope {L h : ℝ} (hL : 0 ≤ L) (hh : 0 ≤ h
           (∑ j ∈ Finset.range n, Real.exp (L * ((j : ℝ) * h))) =
             (Real.exp (L * ((n : ℝ) * h)) - 1) / (Real.exp (L * h) - 1) := by
         have hterm : ∀ j : ℕ, Real.exp (L * ((j : ℝ) * h)) = (Real.exp (L * h)) ^ j := fun j ↦ by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
         simp_rw [hterm]
         exact geom_sum_eq hexp_gt.ne' n
       rw [hpow_sum, gronwallEnvelope_of_ne_zero hL_pos.ne']

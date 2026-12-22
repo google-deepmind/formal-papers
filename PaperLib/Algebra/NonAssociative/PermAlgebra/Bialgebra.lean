@@ -26,6 +26,11 @@ and their equivalence with matched pairs over an arbitrary commutative ring `R`.
   `PermAlgebra.isBialgebra_dualComulOn_iff_isMatchedPair`.
 - `PermAlgebra.rightProjComul`, `PermAlgebra.rightProj_bialgebra_witness`,
   `PermAlgebra.not_isCoalgebra_flip_witness`.
+
+## References
+
+* Tianshui Ma, Feiyan Song, *Admissible Yang-Baxter equation for Nijenhuis perm algebras*,
+  arXiv:2410.07496 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +158,7 @@ private lemma basis_tensorProduct_repr_eq_dualDistrib {ι κ : Type*}
   induction z using TensorProduct.inductionOn with
   | tmul _ _ => simp only [Module.Basis.tensorProduct_repr_tmul_apply, smul_eq_mul,
     TensorProduct.dualDistrib_apply, Module.Basis.coord_apply, mul_comm]
-  | add _ _ hu hv => simp only [map_add, Finsupp.add_apply, hu, hv]
+  | add _ _ hu hv => simp only [map_add, add_apply, hu, hv]
 
 /-- Coordinate functionals separate tensors in `A ⊗[R] B` when `A` and `B` are free. -/
 theorem tensor_eq_of_dualDistrib_eq [Module.Free R A] [Module.Free R B] {u v : A ⊗[R] B}
@@ -216,7 +221,7 @@ theorem dualComul_def (mul : A →ₗ[R] A →ₗ[R] A) : dualComul mul =
 @[simp, grind =]
 theorem dualDistrib_dualComul (mul : A →ₗ[R] A →ₗ[R] A) (ξ : Module.Dual R A) (x y : A) :
     TensorProduct.dualDistrib R A A (dualComul mul ξ) (x ⊗ₜ[R] y) = ξ (mul x y) := by
-  rw [dualComul_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [dualComul_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← TensorProduct.toLinearMap_dualDistribEquiv, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]; rfl
 
@@ -294,7 +299,8 @@ theorem dualMulOn_def (Δ : A →ₗ[R] A ⊗[R] A) :
 @[simp, grind =]
 theorem apply_dualMulOn (Δ : A →ₗ[R] A ⊗[R] A) (b₁ b₂ : B) (x : A) :
     e (dualMulOn e Δ b₁ b₂) x = TensorProduct.dualDistrib R A A (e b₁ ⊗ₜ[R] e b₂) (Δ x) := by
-  simp only [dualMulOn_def, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.conj_apply,
+  simp only [dualMulOn_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.conj_apply,
     LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, dualMul_apply]
 
 /-- Transferred multiplication `dualMulOn e Δ` is perm iff `dualMul Δ` is perm. -/

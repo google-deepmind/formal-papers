@@ -1,6 +1,10 @@
 module
 
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import PaperLib.Analysis.Fredholm.EssentialSpectrum
+
+import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Essential Spectral Radius, Quasi-Compactness, and Peripheral Spectral Gap
@@ -22,9 +26,9 @@ operators on a complex Hilbert space `H`:
 * the dyadic-power spectral bound `IsSelfAdjoint.norm_apply_le_of_pow_bound`,
 * finiteness of multiplicity and isolation of spectral points with modulus strictly above
   `T.essentialSpectralRadiusReal`,
-* rank-one orthogonal deflation `T - rankOneProj u` at a simple unit eigenvalue `1`, including the
-  spectral-gap characterization `norm_sub_rankOneProj_lt_one_iff` and the punctured
-  peripheral-spectrum dichotomy (`exists_mem_peripheralSpectrum_norm_eq_sub_rankOneProj`,
+* rank-one orthogonal deflation `T - InnerProductSpace.rankOne ℂ u u` at a simple unit eigenvalue
+  `1`, including the spectral-gap characterization `norm_sub_rankOneProj_lt_one_iff` and the
+  punctured peripheral-spectrum dichotomy (`exists_mem_peripheralSpectrum_norm_eq_sub_rankOneProj`,
   `norm_sub_rankOneProj_le_of_peripheralSpectrum_diff_eq_empty`, and
   `norm_sub_rankOneProj_le_of_forall_peripheralSpectrum_diff_eq_empty`).
 
@@ -46,7 +50,7 @@ operators on a complex Hilbert space `H`:
   `ContinuousLinearMap.hasEigenvalue_of_mem_spectrum_of_essentialSpectralRadiusReal_lt`,
   `ContinuousLinearMap.finite_spectrum_ge_of_isSelfAdjoint`,
   `ContinuousLinearMap.finite_peripheralSpectrum_of_isSelfAdjoint`
-* `ContinuousLinearMap.rankOneProj`, `ContinuousLinearMap.pow_sub_rankOneProj`,
+* `ContinuousLinearMap.pow_sub_rankOneProj`,
   `ContinuousLinearMap.norm_sub_rankOneProj_eq_toReal_spectralRadius`,
   `ContinuousLinearMap.spectrum_sub_rankOneProj_diff_zero_one`,
   `ContinuousLinearMap.one_notMem_spectrum_sub_rankOneProj_iff`,
@@ -452,58 +456,15 @@ end QuasiCompactWitnesses
 
 /-! ### Self-adjoint discrete peripheral spectrum and rank-one orthogonal deflation -/
 
-section RankOneProjDefs
+section HilbertSelfAdjoint
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+omit [CompleteSpace H] in
 private lemma eigenspace_eq_ker_sub_smul (T : H →L[ℂ] H) (μ : ℂ) :
     Module.End.eigenspace (T : Module.End ℂ H) μ = (T - μ • (1 : H →L[ℂ] H)).ker := by
   ext x
   simp [sub_eq_zero]
-
-/-- The **rank-one projection operator** `x ↦ ⟪u, x⟫ • u` associated to a vector `u : H` in a
-complex inner product space `H` (an orthogonal projection onto `ℂ • u` whenever `‖u‖ = 1`). -/
-noncomputable def rankOneProj (u : H) : H →L[ℂ] H :=
-  ContinuousLinearMap.smulRight (innerSL ℂ u) u
-
-/-- Definitional unfolding of `ContinuousLinearMap.rankOneProj`. -/
-theorem rankOneProj_def (u : H) :
-    rankOneProj u = ContinuousLinearMap.smulRight (innerSL ℂ u) u :=
-  (rfl)
-
-/-- Pointwise evaluation of `ContinuousLinearMap.rankOneProj`. -/
-@[simp, grind =]
-theorem rankOneProj_apply (u x : H) : rankOneProj u x = ⟪u, x⟫_ℂ • u := by
-  rw [rankOneProj_def, smulRight_apply, innerSL_apply_apply]
-
-/-- Every rank-one operator `rankOneProj u` is compact. -/
-theorem isCompactOperator_rankOneProj (u : H) : IsCompactOperator (rankOneProj u) := by
-  have hle : LinearMap.range (rankOneProj u).toLinearMap ≤ Submodule.span ℂ ({u} : Set H) := by
-    rintro _ ⟨x, rfl⟩
-    change rankOneProj u x ∈ Submodule.span ℂ ({u} : Set H)
-    rw [rankOneProj_apply]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
-  have : FiniteDimensional ℂ (LinearMap.range (rankOneProj u).toLinearMap) :=
-    Submodule.finiteDimensional_of_le hle
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp inferInstance)
-
-/-- For a unit vector `u : H` (`‖u‖ = 1`), `rankOneProj u` is idempotent under composition. -/
-theorem rankOneProj_comp_self {u : H} (hu : ‖u‖ = 1) :
-    (rankOneProj u).comp (rankOneProj u) = rankOneProj u := by
-  ext x
-  simp [rankOneProj_apply, inner_self_eq_norm_sq_to_K, hu]
-
-/-- If `T u = u`, then `T ∘L rankOneProj u = rankOneProj u`. -/
-theorem comp_rankOneProj_of_apply_eq {T : H →L[ℂ] H} {u : H} (hTu : T u = u) :
-    T.comp (rankOneProj u) = rankOneProj u := by
-  ext x
-  simp [rankOneProj_apply, map_smul, hTu]
-
-end RankOneProjDefs
-
-section HilbertSelfAdjoint
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- For a self-adjoint operator `T` on a complex Hilbert space `H`, every spectral value `μ` with
 `T.essentialSpectralRadiusReal < ‖μ‖` is an eigenvalue of finite multiplicity. -/
@@ -529,9 +490,9 @@ theorem finite_spectrum_ge_of_isSelfAdjoint {T : H →L[ℂ] H} (hT : IsSelfAdjo
   set S : Set ℂ := {μ ∈ spectrum ℂ T | κ ≤ ‖μ‖}
   have hS_closed : IsClosed S :=
     show IsClosed (spectrum ℂ T ∩ {μ : ℂ | κ ≤ ‖μ‖}) from
-      (spectrum.isClosed T).inter (isClosed_le continuous_const continuous_norm)
+      (spectrum.isClosed ℂ T).inter (isClosed_le continuous_const continuous_norm)
   have hS_compact : IsCompact S :=
-    (spectrum.isCompact T).of_isClosed_subset hS_closed (fun _ h ↦ h.1)
+    (spectrum.isCompact ℂ T).of_isClosed_subset hS_closed (fun _ h ↦ h.1)
   by_contra hinf
   obtain ⟨μ, hμS, hacc⟩ := (Set.not_finite.mp hinf).exists_accPt_of_subset_isCompact
     hS_compact Subset.rfl
@@ -548,48 +509,47 @@ theorem finite_peripheralSpectrum_of_isSelfAdjoint {T : H →L[ℂ] H} (hT : IsS
     (T.peripheralSpectrum κ).Finite :=
   (finite_spectrum_ge_of_isSelfAdjoint hT hκ).subset fun _ hμ ↦ ⟨hμ.1, hμ.2.1⟩
 
-/-- For every `u : H`, `rankOneProj u` is self-adjoint. -/
-theorem isSelfAdjoint_rankOneProj (u : H) : IsSelfAdjoint (rankOneProj u) := by
-  rw [isSelfAdjoint_iff_isSymmetric]
-  intro x y
-  simp [rankOneProj_apply, inner_smul_left, inner_smul_right, mul_comm, inner_conj_symm]
-
-/-- If `T` is self-adjoint and `T u = u`, then `rankOneProj u ∘L T = rankOneProj u`. -/
-theorem rankOneProj_comp_of_isSelfAdjoint {T : H →L[ℂ] H} {u : H} (hT : IsSelfAdjoint T)
-    (hTu : T u = u) : (rankOneProj u).comp T = rankOneProj u := by
-  ext x
-  simp only [comp_apply, rankOneProj_apply]
-  have hsymm : ⟪T u, x⟫_ℂ = ⟪u, T x⟫_ℂ := (isSelfAdjoint_iff_isSymmetric.mp hT) u x
-  rw [← hsymm, hTu]
+private lemma rankOne_comp_of_isSelfAdjoint {T : H →L[ℂ] H} {u : H} (hT : IsSelfAdjoint T)
+    (hTu : T u = u) :
+    (InnerProductSpace.rankOne ℂ u u).comp T = InnerProductSpace.rankOne ℂ u u := by
+  rw [InnerProductSpace.rankOne_comp, hT.adjoint_eq, hTu]
 
 /-- For a self-adjoint operator `T` with unit eigenvector `u` (`T u = u`, `‖u‖ = 1`), every positive
-power of the deflated operator satisfies `(T - rankOneProj u) ^ n = T ^ n - rankOneProj u`. -/
+power of the deflated operator satisfies
+`(T - InnerProductSpace.rankOne ℂ u u) ^ n = T ^ n - InnerProductSpace.rankOne ℂ u u`. -/
 theorem pow_sub_rankOneProj {T : H →L[ℂ] H} {u : H} (hT : IsSelfAdjoint T) (hTu : T u = u)
     (hu : ‖u‖ = 1) {n : ℕ} (hn : 1 ≤ n) :
-    (T - rankOneProj u) ^ n = T ^ n - rankOneProj u := by
+    (T - InnerProductSpace.rankOne ℂ u u) ^ n = T ^ n - InnerProductSpace.rankOne ℂ u u := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   clear hn
   induction k with
   | zero => simp
   | succ k ih =>
-    have hP2 : rankOneProj u * rankOneProj u = rankOneProj u := rankOneProj_comp_self hu
-    have hPT : rankOneProj u * T = rankOneProj u := rankOneProj_comp_of_isSelfAdjoint hT hTu
-    have hTkP : T ^ (k + 1) * rankOneProj u = rankOneProj u := by
+    have hP2 : InnerProductSpace.rankOne ℂ u u * InnerProductSpace.rankOne ℂ u u =
+        InnerProductSpace.rankOne ℂ u u :=
+      (InnerProductSpace.isIdempotentElem_rankOne_self hu).eq
+    have hPT : InnerProductSpace.rankOne ℂ u u * T = InnerProductSpace.rankOne ℂ u u :=
+      rankOne_comp_of_isSelfAdjoint hT hTu
+    have hTkP :
+        T ^ (k + 1) * InnerProductSpace.rankOne ℂ u u = InnerProductSpace.rankOne ℂ u u := by
       have hTku : (T ^ (k + 1)) u = u := by
         clear ih
         induction k with
         | zero => simpa using hTu
         | succ m ihm =>
           rw [pow_succ', _root_.mul_apply_eq_comp, ihm, hTu]
-      exact comp_rankOneProj_of_apply_eq hTku
+      change (T ^ (k + 1)).comp (InnerProductSpace.rankOne ℂ u u) = InnerProductSpace.rankOne ℂ u u
+      rw [InnerProductSpace.comp_rankOne, hTku]
     rw [pow_succ, ih, sub_mul, mul_sub, mul_sub, ← pow_succ, hTkP, hPT, hP2]
     abel
 
-/-- For self-adjoint `T`, the operator norm of `T - rankOneProj u` equals the real spectral radius
-`(spectralRadius ℂ (T - rankOneProj u)).toReal`. -/
+/-- For self-adjoint `T`, the operator norm of `T - InnerProductSpace.rankOne ℂ u u` equals the
+real spectral radius `(spectralRadius ℂ (T - InnerProductSpace.rankOne ℂ u u)).toReal`. -/
 theorem norm_sub_rankOneProj_eq_toReal_spectralRadius {T : H →L[ℂ] H} (hT : IsSelfAdjoint T)
-    (u : H) : ‖T - rankOneProj u‖ = (spectralRadius ℂ (T - rankOneProj u)).toReal :=
-  (hT.sub (isSelfAdjoint_rankOneProj u)).toReal_spectralRadius_complex_eq_norm.symm
+    (u : H) :
+    ‖T - InnerProductSpace.rankOne ℂ u u‖ =
+      (spectralRadius ℂ (T - InnerProductSpace.rankOne ℂ u u)).toReal :=
+  (hT.sub (InnerProductSpace.adjoint_rankOne u u)).toReal_spectralRadius_complex_eq_norm.symm
 
 private lemma isUnit_of_idempotent_block {A : Type*} [Ring A] [Algebra ℂ A]
     {X Y P : A} {c : ℂ} (hc : c ≠ 0)
@@ -629,14 +589,16 @@ private lemma isUnit_of_idempotent_block {A : Type*} [Ring A] [Algebra ℂ A]
 
 /-- Away from `{0, 1}`, rank-one orthogonal deflation at a unit eigenvector `u` (`T u = u`,
 `‖u‖ = 1`) preserves the spectrum:
-`spectrum ℂ (T - rankOneProj u) \ {0, 1} = spectrum ℂ T \ {0, 1}`. -/
+`spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) \ {0, 1} = spectrum ℂ T \ {0, 1}`. -/
 theorem spectrum_sub_rankOneProj_diff_zero_one {T : H →L[ℂ] H} {u : H} (hT : IsSelfAdjoint T)
     (hTu : T u = u) (hu : ‖u‖ = 1) :
-    spectrum ℂ (T - rankOneProj u) \ {0, 1} = spectrum ℂ T \ {0, 1} := by
-  set P : H →L[ℂ] H := rankOneProj u
-  have hP2 : P * P = P := rankOneProj_comp_self hu
-  have hTP : T * P = P := comp_rankOneProj_of_apply_eq hTu
-  have hPT : P * T = P := rankOneProj_comp_of_isSelfAdjoint hT hTu
+    spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) \ {0, 1} = spectrum ℂ T \ {0, 1} := by
+  set P : H →L[ℂ] H := InnerProductSpace.rankOne ℂ u u
+  have hP2 : P * P = P := (InnerProductSpace.isIdempotentElem_rankOne_self hu).eq
+  have hTP : T * P = P := by
+    change T.comp (InnerProductSpace.rankOne ℂ u u) = InnerProductSpace.rankOne ℂ u u
+    rw [InnerProductSpace.comp_rankOne, hTu]
+  have hPT : P * T = P := rankOne_comp_of_isSelfAdjoint hT hTu
   have hP1P : P * (1 - P) = 0 := by rw [mul_sub, mul_one, hP2, sub_self]
   have h1PP : (1 - P) * P = 0 := by rw [sub_mul, one_mul, hP2, sub_self]
   ext μ
@@ -663,54 +625,66 @@ theorem spectrum_sub_rankOneProj_diff_zero_one {T : H →L[ℂ] H} {u : H} (hT :
   · rw [mul_sub, mul_sub, mul_smul_comm, mul_one, hPT, hP2, sub_self, sub_zero]
 
 /-- When `1` is a simple eigenvalue of a self-adjoint operator `T` with unit eigenvector `u`,
-`1` is removed from the spectrum of `T - rankOneProj u` if and only if
+`1` is removed from the spectrum of `T - InnerProductSpace.rankOne ℂ u u` if and only if
 `1 ∉ essentialSpectrum ℂ T`. -/
 theorem one_notMem_spectrum_sub_rankOneProj_iff {T : H →L[ℂ] H} {u : H} (hT : IsSelfAdjoint T)
     (hTu : T u = u) (hu : ‖u‖ = 1)
     (heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u}) :
-    (1 : ℂ) ∉ spectrum ℂ (T - rankOneProj u) ↔ (1 : ℂ) ∉ essentialSpectrum ℂ T := by
-  have hP_cpt : IsCompactOperator (rankOneProj u) := isCompactOperator_rankOneProj u
-  have hnegP_cpt : IsCompactOperator (-rankOneProj u : H →L[ℂ] H) := by
+    (1 : ℂ) ∉ spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) ↔
+      (1 : ℂ) ∉ essentialSpectrum ℂ T := by
+  have hP_cpt : IsCompactOperator (InnerProductSpace.rankOne ℂ u u) :=
+    InnerProductSpace.isCompactOperator_rankOne u u
+  have hnegP_cpt : IsCompactOperator (-InnerProductSpace.rankOne ℂ u u : H →L[ℂ] H) := by
     simpa only [FunLike.coe_neg] using hP_cpt.neg
-  have hess_eq : essentialSpectrum ℂ (T - rankOneProj u) = essentialSpectrum ℂ T := by
+  have hess_eq : essentialSpectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) =
+      essentialSpectrum ℂ T := by
     simpa only [sub_eq_add_neg] using essentialSpectrum_add_of_isCompactOperator T hnegP_cpt
   constructor
   · intro hnot hmem
-    exact hnot (essentialSpectrum_subset_spectrum (T - rankOneProj u) (hess_eq.symm ▸ hmem))
+    exact hnot (essentialSpectrum_subset_spectrum (T - InnerProductSpace.rankOne ℂ u u)
+      (hess_eq.symm ▸ hmem))
   · intro hnot hmem
     have hdiff :
-        (1 : ℂ) ∈ spectrum ℂ (T - rankOneProj u) \ essentialSpectrum ℂ (T - rankOneProj u) :=
+        (1 : ℂ) ∈ spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) \
+          essentialSpectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) :=
       ⟨hmem, hess_eq.symm ▸ hnot⟩
     have hnt := nontrivial_ker_of_mem_spectrum_diff_essentialSpectrum
-      (hT.sub (isSelfAdjoint_rankOneProj u)) hdiff
-    obtain ⟨⟨v, hv_ker⟩, hv_ne⟩ := exists_ne (0 : ((T - rankOneProj u) - (1 : ℂ) • 1).ker)
+      (hT.sub (InnerProductSpace.adjoint_rankOne u u)) hdiff
+    obtain ⟨⟨v, hv_ker⟩, hv_ne⟩ :=
+      exists_ne (0 : ((T - InnerProductSpace.rankOne ℂ u u) - (1 : ℂ) • 1).ker)
     have hv0 : v ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
-    have hSv : (T - rankOneProj u) v = v := by
+    have hSv : (T - InnerProductSpace.rankOne ℂ u u) v = v := by
       simpa [LinearMap.mem_ker, sub_eq_zero] using hv_ker
-    have hPv : rankOneProj u v = 0 := by
-      have hPS : (rankOneProj u).comp (T - rankOneProj u) = 0 := by
-        rw [comp_sub, rankOneProj_comp_of_isSelfAdjoint hT hTu, rankOneProj_comp_self hu, sub_self]
+    have hPv : InnerProductSpace.rankOne ℂ u u v = 0 := by
+      have hPS :
+          (InnerProductSpace.rankOne ℂ u u).comp (T - InnerProductSpace.rankOne ℂ u u) = 0 := by
+        rw [comp_sub, rankOne_comp_of_isSelfAdjoint hT hTu,
+          show (InnerProductSpace.rankOne ℂ u u).comp (InnerProductSpace.rankOne ℂ u u) =
+              InnerProductSpace.rankOne ℂ u u from
+            (InnerProductSpace.isIdempotentElem_rankOne_self hu).eq,
+          sub_self]
       calc
-        rankOneProj u v = ((rankOneProj u).comp (T - rankOneProj u)) v := by
+        InnerProductSpace.rankOne ℂ u u v =
+            ((InnerProductSpace.rankOne ℂ u u).comp (T - InnerProductSpace.rankOne ℂ u u)) v := by
           rw [comp_apply, hSv]
         _ = 0 := by rw [hPS, zero_apply]
     have hTv : T v = v := by simpa [sub_apply, hPv] using hSv
     have hv_span : v ∈ Submodule.span ℂ ({u} : Set H) := by
       rw [← heig, Module.End.mem_eigenspace_iff, one_smul]; exact hTv
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv_span
-    have hPu : rankOneProj u u = u := by
-      simp [rankOneProj_apply, inner_self_eq_norm_sq_to_K, hu]
+    have hPu : InnerProductSpace.rankOne ℂ u u u = u := by
+      simp [InnerProductSpace.rankOne_apply, inner_self_eq_norm_sq_to_K, hu]
     exact hv0 (by simpa [map_smul, hPu] using hPv)
 
 /-- **Spectral deflation at a simple isolated unit eigenvalue**: if `T` is self-adjoint, `T u = u`,
 `‖u‖ = 1`, `1 ∉ essentialSpectrum ℂ T`, and `eigenspace T 1 = span {u}`, then
-`spectrum ℂ (T - rankOneProj u) \ {0} = spectrum ℂ T \ {0, 1}`. -/
+`spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) \ {0} = spectrum ℂ T \ {0, 1}`. -/
 theorem spectrum_sub_rankOneProj_eq_of_eigenspace_eq {T : H →L[ℂ] H} {u : H}
     (hT : IsSelfAdjoint T) (hTu : T u = u) (hu : ‖u‖ = 1)
     (h1 : (1 : ℂ) ∉ essentialSpectrum ℂ T)
     (heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u}) :
-    spectrum ℂ (T - rankOneProj u) \ {0} = spectrum ℂ T \ {0, 1} := by
-  have h1_not : (1 : ℂ) ∉ spectrum ℂ (T - rankOneProj u) :=
+    spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) \ {0} = spectrum ℂ T \ {0, 1} := by
+  have h1_not : (1 : ℂ) ∉ spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) :=
     (one_notMem_spectrum_sub_rankOneProj_iff hT hTu hu heig).mpr h1
   have hdiff := spectrum_sub_rankOneProj_diff_zero_one hT hTu hu
   ext μ
@@ -720,63 +694,66 @@ theorem spectrum_sub_rankOneProj_eq_of_eigenspace_eq {T : H →L[ℂ] H} {u : H}
 
 private lemma exists_mem_spectrum_norm_eq_sub_rankOneProj {T : H →L[ℂ] H} {u : H}
     (hT : IsSelfAdjoint T) (hu : ‖u‖ = 1) :
-    ∃ μ ∈ spectrum ℂ (T - rankOneProj u), ‖μ‖ = ‖T - rankOneProj u‖ := by
+    ∃ μ ∈ spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u),
+      ‖μ‖ = ‖T - InnerProductSpace.rankOne ℂ u u‖ := by
   have hu0 : u ≠ 0 := fun h0 ↦ by simp [h0] at hu
   have hnt : Nontrivial (H →L[ℂ] H) := ⟨⟨1, 0, fun h10 ↦ by
     have := DFunLike.congr_fun h10 u; simp [hu0] at this⟩⟩
-  obtain ⟨μ, hμ_spec, hμ_rad⟩ := spectrum.exists_nnNorm_eq_spectralRadius (T - rankOneProj u)
+  obtain ⟨μ, hμ_spec, hμ_rad⟩ :=
+    spectrum.exists_eNorm_eq_spectralRadius (T - InnerProductSpace.rankOne ℂ u u)
   exact ⟨μ, hμ_spec, by rw [norm_sub_rankOneProj_eq_toReal_spectralRadius hT u, ← hμ_rad]; simp⟩
-
-private lemma norm_le_opNorm_of_mem_spectrum {A : H →L[ℂ] H} {μ : ℂ} (hμ : μ ∈ spectrum ℂ A) :
-    ‖μ‖ ≤ ‖A‖ := by
-  have h1 : ‖(1 : H →L[ℂ] H)‖ ≤ 1 := norm_id_le
-  have hle : ‖μ‖ ≤ ‖A‖ * ‖(1 : H →L[ℂ] H)‖ := spectrum.norm_le_norm_mul_of_mem hμ
-  nlinarith [norm_nonneg A]
 
 /-- **Spectral-gap characterization via rank-one deflation**: for a self-adjoint contraction
 `T : H →L[ℂ] H` (`‖T‖ ≤ 1`) with unit eigenvector `u` (`T u = u`, `‖u‖ = 1`), the deflated operator
-is a strict contraction (`‖T - rankOneProj u‖ < 1`) if and only if `T` is quasi-compact, `1` is the
-only unimodular point in `spectrum ℂ T`, and the `1`-eigenspace is spanned by `u`. -/
+is a strict contraction (`‖T - InnerProductSpace.rankOne ℂ u u‖ < 1`) if and only if `T` is
+quasi-compact, `1` is the only unimodular point in `spectrum ℂ T`, and the `1`-eigenspace is
+spanned by `u`. -/
 theorem norm_sub_rankOneProj_lt_one_iff {T : H →L[ℂ] H} {u : H} (hT : IsSelfAdjoint T)
     (hnorm : ‖T‖ ≤ 1) (hTu : T u = u) (hu : ‖u‖ = 1) :
-    ‖T - rankOneProj u‖ < 1 ↔
+    ‖T - InnerProductSpace.rankOne ℂ u u‖ < 1 ↔
       T.IsQuasiCompactOperator ∧
         (∀ μ ∈ spectrum ℂ T, ‖μ‖ = 1 → μ = 1) ∧
         Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u} := by
   constructor
   · intro hlt
     have hqc : T.IsQuasiCompactOperator := by
-      rw [isQuasiCompactOperator_iff,
-        ← essentialSpectralRadiusReal_sub_of_isCompactOperator T (isCompactOperator_rankOneProj u)]
-      exact (essentialSpectralRadiusReal_le_opNorm (T - rankOneProj u)).trans_lt hlt
+      rw [isQuasiCompactOperator_iff, ← essentialSpectralRadiusReal_sub_of_isCompactOperator T
+        (InnerProductSpace.isCompactOperator_rankOne u u)]
+      exact (essentialSpectralRadiusReal_le_opNorm
+        (T - InnerProductSpace.rankOne ℂ u u)).trans_lt hlt
     have hper : ∀ μ ∈ spectrum ℂ T, ‖μ‖ = 1 → μ = 1 := by
       intro μ hμ hμ1
       by_contra hne1
       have hne0 : μ ≠ 0 := fun h0 ↦ by simp [h0] at hμ1
-      have hmemS : μ ∈ spectrum ℂ (T - rankOneProj u) := by
+      have hmemS : μ ∈ spectrum ℂ (T - InnerProductSpace.rankOne ℂ u u) := by
         have hmem : μ ∈ spectrum ℂ T \ {0, 1} := by simp [hμ, hne0, hne1]
         exact (spectrum_sub_rankOneProj_diff_zero_one hT hTu hu ▸ hmem).1
-      linarith [norm_le_opNorm_of_mem_spectrum hmemS]
+      linarith [spectrum.norm_le_norm_of_mem hmemS]
     have heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u} := by
       refine le_antisymm ?_ ?_
       · intro v hv
         rw [Module.End.mem_eigenspace_iff, one_smul] at hv
         change T v = v at hv
-        set w : H := v - rankOneProj u v
-        have hPw : rankOneProj u w = 0 := by
-          have hpp : rankOneProj u (rankOneProj u v) = rankOneProj u v :=
-            DFunLike.congr_fun (rankOneProj_comp_self hu) v
+        set w : H := v - InnerProductSpace.rankOne ℂ u u v
+        have hPw : InnerProductSpace.rankOne ℂ u u w = 0 := by
+          have hpp : InnerProductSpace.rankOne ℂ u u (InnerProductSpace.rankOne ℂ u u v) =
+              InnerProductSpace.rankOne ℂ u u v :=
+            DFunLike.congr_fun (InnerProductSpace.isIdempotentElem_rankOne_self hu).eq v
           simp only [w, map_sub, hpp, sub_self]
-        have hSw : (T - rankOneProj u) w = w := by
-          have htp : T (rankOneProj u v) = rankOneProj u v :=
-            DFunLike.congr_fun (comp_rankOneProj_of_apply_eq hTu) v
+        have hSw : (T - InnerProductSpace.rankOne ℂ u u) w = w := by
+          have htp :
+              T (InnerProductSpace.rankOne ℂ u u v) = InnerProductSpace.rankOne ℂ u u v := by
+            have hc : T.comp (InnerProductSpace.rankOne ℂ u u) =
+                InnerProductSpace.rankOne ℂ u u := by
+              rw [InnerProductSpace.comp_rankOne, hTu]
+            exact DFunLike.congr_fun hc v
           rw [sub_apply, hPw, sub_zero, map_sub, hv, htp]
         have hw0 : w = 0 := by
           by_contra hwne
-          have hle := (T - rankOneProj u).le_opNorm w
+          have hle := (T - InnerProductSpace.rankOne ℂ u u).le_opNorm w
           rw [hSw] at hle
           nlinarith [norm_pos_iff.mpr hwne]
-        rw [sub_eq_zero.mp hw0, rankOneProj_apply]
+        rw [sub_eq_zero.mp hw0, InnerProductSpace.rankOne_apply]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
       · rw [Submodule.span_singleton_le_iff_mem, Module.End.mem_eigenspace_iff, one_smul]
         exact hTu
@@ -789,15 +766,15 @@ theorem norm_sub_rankOneProj_lt_one_iff {T : H →L[ℂ] H} {u : H} (hT : IsSelf
     · have hspec := spectrum_sub_rankOneProj_eq_of_eigenspace_eq hT hTu hu
         hqc.one_notMem_essentialSpectrum heig
       have hmem : μ ∈ spectrum ℂ T \ {0, 1} := hspec ▸ ⟨hμ_spec, hμ0⟩
-      have hle1 : ‖μ‖ ≤ 1 := (norm_le_opNorm_of_mem_spectrum hmem.1).trans hnorm
+      have hle1 : ‖μ‖ ≤ 1 := (spectrum.norm_le_norm_of_mem hmem.1).trans hnorm
       exact lt_of_le_of_ne hle1 fun h1 ↦ hmem.2 (Or.inr (hper μ hmem.1 h1))
 
 private lemma exists_mem_peripheralSpectrum_diff_one_of_le_norm {T : H →L[ℂ] H} {u : H} {κ : ℝ}
     (hT : IsSelfAdjoint T) (hnorm : ‖T‖ ≤ 1) (hTu : T u = u) (hu : ‖u‖ = 1)
     (hκ : T.essentialSpectralRadiusReal < κ) (hκ1 : κ < 1)
     (heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u})
-    (hκle : κ ≤ ‖T - rankOneProj u‖) :
-    ∃ μ ∈ T.peripheralSpectrum κ \ {1}, ‖μ‖ = ‖T - rankOneProj u‖ := by
+    (hκle : κ ≤ ‖T - InnerProductSpace.rankOne ℂ u u‖) :
+    ∃ μ ∈ T.peripheralSpectrum κ \ {1}, ‖μ‖ = ‖T - InnerProductSpace.rankOne ℂ u u‖ := by
   have hqc : T.IsQuasiCompactOperator := hκ.trans hκ1
   have hspec := spectrum_sub_rankOneProj_eq_of_eigenspace_eq hT hTu hu
     hqc.one_notMem_essentialSpectrum heig
@@ -806,49 +783,52 @@ private lemma exists_mem_peripheralSpectrum_diff_one_of_le_norm {T : H →L[ℂ]
   have hμ₀_ne0 : μ₀ ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hμ₀_norm; linarith
   have hμ₀_diff : μ₀ ∈ spectrum ℂ T \ {0, 1} := hspec ▸ ⟨hμ₀_spec, hμ₀_ne0⟩
   exact ⟨μ₀,
-    ⟨⟨hμ₀_diff.1, hμ₀_norm ▸ hκle, (norm_le_opNorm_of_mem_spectrum hμ₀_diff.1).trans hnorm⟩,
+    ⟨⟨hμ₀_diff.1, hμ₀_norm ▸ hκle, (spectrum.norm_le_norm_of_mem hμ₀_diff.1).trans hnorm⟩,
       fun h1 ↦ hμ₀_diff.2 (Or.inr h1)⟩,
     hμ₀_norm⟩
 
 /-- **Punctured peripheral-spectrum dichotomy (nonempty case)**: for a self-adjoint contraction
 `T : H →L[ℂ] H` (`‖T‖ ≤ 1`) with simple unit eigenvector `u` (`T u = u`, `‖u‖ = 1`,
 `eigenspace T 1 = span {u}`) and threshold `κ ∈ (r_ess(T), 1)`, if `T.peripheralSpectrum κ \ {1}`
-is nonempty, then `‖T - rankOneProj u‖` is attained by some `μ ∈ T.peripheralSpectrum κ \ {1}` and
-equals `sSup ((fun μ ↦ ‖μ‖) '' (T.peripheralSpectrum κ \ {1}))`. -/
+is nonempty, then `‖T - InnerProductSpace.rankOne ℂ u u‖` is attained by some
+`μ ∈ T.peripheralSpectrum κ \ {1}` and equals
+`sSup ((fun μ ↦ ‖μ‖) '' (T.peripheralSpectrum κ \ {1}))`. -/
 theorem exists_mem_peripheralSpectrum_norm_eq_sub_rankOneProj {T : H →L[ℂ] H} {u : H} {κ : ℝ}
     (hT : IsSelfAdjoint T) (hnorm : ‖T‖ ≤ 1) (hTu : T u = u) (hu : ‖u‖ = 1)
     (hκ : T.essentialSpectralRadiusReal < κ) (hκ1 : κ < 1)
     (heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u})
     (hne : (T.peripheralSpectrum κ \ {1}).Nonempty) :
-    (∃ μ ∈ T.peripheralSpectrum κ \ {1}, ‖μ‖ = ‖T - rankOneProj u‖) ∧
-      ‖T - rankOneProj u‖ = sSup ((fun μ ↦ ‖μ‖) '' (T.peripheralSpectrum κ \ {1})) := by
+    (∃ μ ∈ T.peripheralSpectrum κ \ {1}, ‖μ‖ = ‖T - InnerProductSpace.rankOne ℂ u u‖) ∧
+      ‖T - InnerProductSpace.rankOne ℂ u u‖ =
+        sSup ((fun μ ↦ ‖μ‖) '' (T.peripheralSpectrum κ \ {1})) := by
   have hqc : T.IsQuasiCompactOperator := hκ.trans hκ1
   have hspec := spectrum_sub_rankOneProj_eq_of_eigenspace_eq hT hTu hu
     hqc.one_notMem_essentialSpectrum heig
   have hκpos : 0 < κ := (essentialSpectralRadiusReal_nonneg T).trans_lt hκ
-  have hupper : ∀ μ ∈ T.peripheralSpectrum κ \ {1}, ‖μ‖ ≤ ‖T - rankOneProj u‖ := by
+  have hupper : ∀ μ ∈ T.peripheralSpectrum κ \ {1},
+      ‖μ‖ ≤ ‖T - InnerProductSpace.rankOne ℂ u u‖ := by
     intro μ hμ
     have hμ0 : μ ≠ 0 := fun h0 ↦ by have hge := hμ.1.2.1; rw [h0, norm_zero] at hge; linarith
     have hmem : μ ∈ spectrum ℂ T \ {0, 1} := ⟨hμ.1.1, by simp [hμ0, hμ.2]⟩
-    exact norm_le_opNorm_of_mem_spectrum (hspec ▸ hmem).1
+    exact spectrum.norm_le_norm_of_mem (hspec ▸ hmem).1
   obtain ⟨μ₁, hμ₁⟩ := hne
   obtain ⟨μ₀, hμ₀_mem, hμ₀_norm⟩ :=
     exists_mem_peripheralSpectrum_diff_one_of_le_norm hT hnorm hTu hu hκ hκ1 heig
       (hμ₁.1.2.1.trans (hupper μ₁ hμ₁))
   refine ⟨⟨μ₀, hμ₀_mem, hμ₀_norm⟩, le_antisymm ?_ ?_⟩
   · have hbdd : BddAbove ((fun μ : ℂ ↦ ‖μ‖) '' (T.peripheralSpectrum κ \ {1})) :=
-      ⟨‖T - rankOneProj u‖, by rintro _ ⟨μ, hμ, rfl⟩; exact hupper μ hμ⟩
+      ⟨‖T - InnerProductSpace.rankOne ℂ u u‖, by rintro _ ⟨μ, hμ, rfl⟩; exact hupper μ hμ⟩
     exact le_csSup hbdd ⟨μ₀, hμ₀_mem, hμ₀_norm⟩
   · exact csSup_le ⟨‖μ₁‖, μ₁, hμ₁, rfl⟩ (by rintro _ ⟨μ, hμ, rfl⟩; exact hupper μ hμ)
 
 /-- **Punctured peripheral-spectrum dichotomy (empty case)**: under the same hypotheses, if
-`T.peripheralSpectrum κ \ {1} = ∅`, then `‖T - rankOneProj u‖ ≤ κ`. -/
+`T.peripheralSpectrum κ \ {1} = ∅`, then `‖T - InnerProductSpace.rankOne ℂ u u‖ ≤ κ`. -/
 theorem norm_sub_rankOneProj_le_of_peripheralSpectrum_diff_eq_empty {T : H →L[ℂ] H} {u : H} {κ : ℝ}
     (hT : IsSelfAdjoint T) (hnorm : ‖T‖ ≤ 1) (hTu : T u = u) (hu : ‖u‖ = 1)
     (hκ : T.essentialSpectralRadiusReal < κ) (hκ1 : κ < 1)
     (heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u})
     (hempty : T.peripheralSpectrum κ \ {1} = ∅) :
-    ‖T - rankOneProj u‖ ≤ κ := by
+    ‖T - InnerProductSpace.rankOne ℂ u u‖ ≤ κ := by
   by_contra! hgt
   obtain ⟨μ₀, hμ₀_mem, _⟩ :=
     exists_mem_peripheralSpectrum_diff_one_of_le_norm hT hnorm hTu hu hκ hκ1 heig hgt.le
@@ -857,20 +837,21 @@ theorem norm_sub_rankOneProj_le_of_peripheralSpectrum_diff_eq_empty {T : H →L[
 
 /-- **Universal-threshold spectral gap corollary**: if `T.essentialSpectralRadiusReal ≤ α < 1` and
 `T.peripheralSpectrum κ \ {1} = ∅` for every `κ ∈ Set.Ioo α 1`, then
-`‖T - rankOneProj u‖ ≤ α`. -/
+`‖T - InnerProductSpace.rankOne ℂ u u‖ ≤ α`. -/
 theorem norm_sub_rankOneProj_le_of_forall_peripheralSpectrum_diff_eq_empty {T : H →L[ℂ] H} {u : H}
     {α : ℝ} (hT : IsSelfAdjoint T) (hnorm : ‖T‖ ≤ 1) (hTu : T u = u) (hu : ‖u‖ = 1)
     (hα : T.essentialSpectralRadiusReal ≤ α) (hα1 : α < 1)
     (heig : Module.End.eigenspace (T : Module.End ℂ H) 1 = Submodule.span ℂ {u})
     (hall : ∀ κ ∈ Set.Ioo α 1, T.peripheralSpectrum κ \ {1} = ∅) :
-    ‖T - rankOneProj u‖ ≤ α := by
+    ‖T - InnerProductSpace.rankOne ℂ u u‖ ≤ α := by
   by_contra! hgt
-  set κ : ℝ := (α + min ‖T - rankOneProj u‖ 1) / 2
-  have hmin : α < min ‖T - rankOneProj u‖ 1 := lt_min hgt hα1
+  set κ : ℝ := (α + min ‖T - InnerProductSpace.rankOne ℂ u u‖ 1) / 2
+  have hmin : α < min ‖T - InnerProductSpace.rankOne ℂ u u‖ 1 := lt_min hgt hα1
   have hα_lt_κ : α < κ := by dsimp [κ]; linarith
-  have hκ_lt_min : κ < min ‖T - rankOneProj u‖ 1 := by dsimp [κ]; linarith
+  have hκ_lt_min : κ < min ‖T - InnerProductSpace.rankOne ℂ u u‖ 1 := by dsimp [κ]; linarith
   have hκ1 : κ < 1 := hκ_lt_min.trans_le (min_le_right _ _)
-  have hκ_lt_norm : κ < ‖T - rankOneProj u‖ := hκ_lt_min.trans_le (min_le_left _ _)
+  have hκ_lt_norm : κ < ‖T - InnerProductSpace.rankOne ℂ u u‖ :=
+    hκ_lt_min.trans_le (min_le_left _ _)
   have hle := norm_sub_rankOneProj_le_of_peripheralSpectrum_diff_eq_empty hT hnorm hTu hu
     (hα.trans_lt hα_lt_κ) hκ1 heig (hall κ ⟨hα_lt_κ, hκ1⟩)
   linarith

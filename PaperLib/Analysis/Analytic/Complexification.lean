@@ -10,12 +10,12 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.Analysis.Analytic.Complexification.Germ
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 
-import PaperLib.RingTheory.RegularLocalRing.UniqueFactorization
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Dimension
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Noetherian
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.RegularLocalRing.Flat
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Universal Complexification, Faithful Flatness, and Regularity and Factoriality of Analytic Germs
@@ -90,28 +90,28 @@ private noncomputable def ringEquivOfSemilinearIsometry {𝕜₁ 𝕜₂ E₁ E�
     e.injective (by rw [e.apply_symm_apply, he_smul, σ.apply_symm_apply, e.apply_symm_apply])
   have hba : e.symm b = a := e.injective (by rw [e.apply_symm_apply, hab])
   refine
-    { toFun φ := ⟨Germ.map σ.symm (φ.1.compTendsto e (hab ▸ hei.continuous.tendsto a)), ?_⟩
-      invFun ψ := ⟨Germ.map σ (ψ.1.compTendsto e.symm (hba ▸ he_si.continuous.tendsto b)), ?_⟩
+    { toFun φ := ⟨Germ.map σ.symm (φ.val.compTendsto e (hab ▸ hei.continuous.tendsto a)), ?_⟩
+      invFun ψ := ⟨Germ.map σ (ψ.val.compTendsto e.symm (hba ▸ he_si.continuous.tendsto b)), ?_⟩
       left_inv φ := Subtype.ext ?_, right_inv ψ := Subtype.ext ?_
       map_mul' φ₁ φ₂ := Subtype.ext ?_, map_add' φ₁ φ₂ := Subtype.ext ?_ }
-  · obtain ⟨_, hf, hφ⟩ := mem_analyticGerms_iff.1 φ.2
+  · obtain ⟨_, hf, hφ⟩ := mem_analyticGerms_iff.1 φ.property
     rw [← hφ, Germ.coe_compTendsto, Germ.map_coe, coe_mem_analyticGerms]
     exact analyticAt_of_semilinearIsometry σ hσ e he_smul he_norm hab hf
-  · obtain ⟨_, hg, hψ⟩ := mem_analyticGerms_iff.1 ψ.2
+  · obtain ⟨_, hg, hψ⟩ := mem_analyticGerms_iff.1 ψ.property
     rw [← hψ, Germ.coe_compTendsto, Germ.map_coe, coe_mem_analyticGerms]
     exact analyticAt_of_semilinearIsometry σ.symm hσ_sn e.symm he_ss he_sn hba hg
-  · obtain ⟨_, _, hφ⟩ := mem_analyticGerms_iff.1 φ.2; dsimp
+  · obtain ⟨_, _, hφ⟩ := mem_analyticGerms_iff.1 φ.property; dsimp
     rw [← hφ, Germ.coe_compTendsto, Germ.map_coe, Germ.coe_compTendsto, Germ.map_coe]
     exact Germ.coe_eq.2 (.of_forall fun _ ↦ by simp)
-  · obtain ⟨_, _, hψ⟩ := mem_analyticGerms_iff.1 ψ.2; dsimp
+  · obtain ⟨_, _, hψ⟩ := mem_analyticGerms_iff.1 ψ.property; dsimp
     rw [← hψ, Germ.coe_compTendsto, Germ.map_coe, Germ.coe_compTendsto, Germ.map_coe]
     exact Germ.coe_eq.2 (.of_forall fun _ ↦ by simp)
-  · obtain ⟨_, _, h₁⟩ := mem_analyticGerms_iff.1 φ₁.2
-    obtain ⟨_, _, h₂⟩ := mem_analyticGerms_iff.1 φ₂.2
+  · obtain ⟨_, _, h₁⟩ := mem_analyticGerms_iff.1 φ₁.property
+    obtain ⟨_, _, h₂⟩ := mem_analyticGerms_iff.1 φ₂.property
     simp only [Subring.coe_mul, ← h₁, ← h₂, ← Germ.coe_mul, Germ.coe_compTendsto, Germ.map_coe]
     exact Germ.coe_eq.2 (.of_forall fun _ ↦ map_mul σ.symm _ _)
-  · obtain ⟨_, _, h₁⟩ := mem_analyticGerms_iff.1 φ₁.2
-    obtain ⟨_, _, h₂⟩ := mem_analyticGerms_iff.1 φ₂.2
+  · obtain ⟨_, _, h₁⟩ := mem_analyticGerms_iff.1 φ₁.property
+    obtain ⟨_, _, h₂⟩ := mem_analyticGerms_iff.1 φ₂.property
     simp only [Subring.coe_add, ← h₁, ← h₂, ← Germ.coe_add, Germ.coe_compTendsto, Germ.map_coe]
     exact Germ.coe_eq.2 (.of_forall fun _ ↦ map_add σ.symm _ _)
 end SemilinearTransport
@@ -148,14 +148,15 @@ theorem analyticAt_im_comp {a : ι → ℝ} {F : (ι → ℂ) → ℂ} (hF : Ana
 /-- **Schwarz conjugation involution** `σ_a` sending `[F]` to `[z ↦ star (F (star z))]`. -/
 noncomputable def conjAut (a : ι → ℝ) :
     analyticGerms ℂ (fun i ↦ (a i : ℂ)) ≃ₐ[ℝ] analyticGerms ℂ (fun i ↦ (a i : ℂ)) :=
-  { ringEquivOfSemilinearIsometry Complex.conjAe.toRingEquiv Complex.norm_conj starAddEquiv
-      (fun c z ↦ star_smul c z) norm_star (star_ofReal_pi a) with
-    commutes' c := Subtype.ext <| by
+  AlgEquiv.ofCommutes
+    (ringEquivOfSemilinearIsometry Complex.conjAe.toRingEquiv Complex.norm_conj starAddEquiv
+      (fun c z ↦ star_smul c z) norm_star (star_ofReal_pi a))
+    fun c ↦ Subtype.ext <| by
       dsimp [ringEquivOfSemilinearIsometry]
       change Germ.map _ ((Germ.const (l := 𝓝 (fun i ↦ (a i : ℂ))) (c : ℂ)).compTendsto _
         (tendsto_star_ofReal_pi a)) = Germ.const (c : ℂ)
       rw [Germ.const_compTendsto, Germ.map_const]
-      exact congrArg Germ.const (Complex.conj_ofReal c) }
+      exact congrArg Germ.const (Complex.conj_ofReal c)
 
 /-- Unfolding lemma for Schwarz conjugation `conjAut a` on underlying filter germs. -/
 theorem conjAut_def (a : ι → ℝ) (ψ : analyticGerms ℂ (fun i ↦ (a i : ℂ))) :
@@ -698,18 +699,6 @@ theorem radius_complexifyPi_le : p.complexifyPi.radius ≤ p.radius :=
     rw [complexifyPi_apply]
     exact PaperLib.ContinuousMultilinearMap.norm_le_norm_complexifyPi (p n)
 
-/-- Termwise complexification shrinks the radius of convergence by at most a factor of `2`:
-`(2 : ℝ≥0∞)⁻¹ * p.radius ≤ p.complexifyPi.radius`. -/
-theorem half_mul_radius_le_radius_complexifyPi :
-    (2 : ℝ≥0∞)⁻¹ * p.radius ≤ p.complexifyPi.radius := by
-  rw [← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff' two_ne_zero ENNReal.ofNat_ne_top]
-  refine ENNReal.le_of_forall_pos_nnreal_lt fun r _ hr ↦ ?_
-  have hlt : (((2 : ℝ≥0) * (r / 2) : ℝ≥0) : ℝ≥0∞) < p.radius := by
-    rwa [mul_div_cancel₀ r two_ne_zero]
-  rw [show (r : ℝ≥0∞) = (2 : ℝ≥0∞) * ((r / 2 : ℝ≥0) : ℝ≥0∞) by
-    rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, mul_div_cancel₀ r two_ne_zero]]
-  exact mul_le_mul_of_nonneg_left (p.le_radius_complexifyPi_two_mul hlt) zero_le_two
-
 /-- For `[Subsingleton ι]`, termwise complexification preserves exact convergence radius. -/
 @[simp] theorem radius_complexifyPi_of_subsingleton [Subsingleton ι] :
     p.complexifyPi.radius = p.radius :=
@@ -849,24 +838,13 @@ namespace PaperLib
 open TauCeti
 section HolomorphicStalkComparison
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
-/-- Canonical `ℂ`-algebra structure on the stalk of `holomorphicStructureSheaf 𝓘(ℂ, V) V` at `z`. -/
-noncomputable instance holomorphicStructureSheaf.instAlgebraStalk (z : V) :
-    Algebra ℂ ((holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk z) :=
-  RingHom.toAlgebra
-    { toFun c := TauCeti.holomorphicStructureSheaf.germOfContMDiff (fun _ : V ↦ c) contMDiff_const z
-      map_zero' := TauCeti.holomorphicStructureSheaf.toFilterGerm_nhds_injective z <| by
-        rw [TauCeti.holomorphicStructureSheaf.toFilterGerm_germOfContMDiff, map_zero]; rfl
-      map_one' := TauCeti.holomorphicStructureSheaf.toFilterGerm_nhds_injective z <| by
-        rw [TauCeti.holomorphicStructureSheaf.toFilterGerm_germOfContMDiff, map_one]; rfl
-      map_add' _ _ := TauCeti.holomorphicStructureSheaf.toFilterGerm_nhds_injective z <| by
-        simp only [TauCeti.holomorphicStructureSheaf.toFilterGerm_germOfContMDiff, map_add]; rfl
-      map_mul' _ _ := TauCeti.holomorphicStructureSheaf.toFilterGerm_nhds_injective z <| by
-        simp only [TauCeti.holomorphicStructureSheaf.toFilterGerm_germOfContMDiff, map_mul]; rfl }
-
 /-- The `ℂ`-algebra structure map on the holomorphic stalk sends `c` to the germ of `fun _ ↦ c`. -/
 theorem holomorphicStructureSheaf.algebraMap_stalk_apply (z : V) (c : ℂ) :
     algebraMap ℂ ((holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk z) c =
-      TauCeti.holomorphicStructureSheaf.germOfContMDiff (fun _ : V ↦ c) contMDiff_const z := by rfl
+      TauCeti.holomorphicStructureSheaf.germOfContMDiff (fun _ : V ↦ c) contMDiff_const z :=
+  TauCeti.holomorphicStructureSheaf.toFilterGerm_nhds_injective z <| by
+    rw [TauCeti.holomorphicStructureSheaf.toFilterGerm_algebraMap_stalk,
+      TauCeti.holomorphicStructureSheaf.toFilterGerm_germOfContMDiff]; rfl
 
 /-- **Holomorphic stalk comparison.** On any complex normed space `V` and `z ∈ V`, passing to
 neighborhood function germs identifies the holomorphic structure-sheaf stalk at `z` with
@@ -880,11 +858,8 @@ noncomputable def holomorphicStalkAlgEquiv (z : V) :
         rw [hfs (𝓝 z) le_rfl, coe_mem_analyticGerms]; exact hf⟩
       map_zero' := Subtype.ext (map_zero _), map_one' := Subtype.ext (map_one _)
       map_add' s t := Subtype.ext (map_add _ s t), map_mul' s t := Subtype.ext (map_mul _ s t)
-      commutes' c := Subtype.ext <| by
-        change TauCeti.holomorphicStructureSheaf.toFilterGerm 𝓘(ℂ, V) V z (𝓝 z) le_rfl
-          (algebraMap ℂ _ c) = Germ.const c
-        rw [holomorphicStructureSheaf.algebraMap_stalk_apply,
-          TauCeti.holomorphicStructureSheaf.toFilterGerm_germOfContMDiff]; rfl }
+      commutes' c := Subtype.ext <|
+        TauCeti.holomorphicStructureSheaf.toFilterGerm_algebraMap_stalk le_rfl c }
     ⟨fun _ _ hst ↦
       TauCeti.holomorphicStructureSheaf.toFilterGerm_nhds_injective z (congrArg Subtype.val hst),
       fun φ ↦ by
@@ -1007,7 +982,7 @@ instance instIsRegularLocalRing (a : E) : IsRegularLocalRing (analyticGerms 𝕜
 field (`ℝ` or `ℂ`) and finite-dimensional normed vector space `E`, `analyticGerms 𝕜 a` is a unique
 factorization domain (`UniqueFactorizationMonoid`). -/
 instance instUniqueFactorizationMonoid (a : E) : UniqueFactorizationMonoid (analyticGerms 𝕜 a) :=
-  IsRegularLocalRing.uniqueFactorizationMonoid (analyticGerms 𝕜 a)
+  TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
 end
 end RegularAndFactorial
 section Witnesses

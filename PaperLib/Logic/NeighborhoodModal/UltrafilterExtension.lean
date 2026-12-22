@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.Logic.NeighborhoodModal.Semantics
-public import Mathlib.Order.Filter.Ultrafilter.Basic
+public import Mathlib.Order.Filter.Ultrafilter.Defs
+
+import PaperLib.Logic.Modal.UltrafilterExtension
+import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
 # Multimodal Kripke Ultrafilter Extensions, Saturation, and Subframes/Disjoint Unions
@@ -38,6 +41,16 @@ $P$, working with standard Lean axioms.
   `MultiModal.not_logic_natGtKripkeFrame_subset_ultrafilterExtension`,
   `MultiModal.exists_nontrivial_isKripkeModallySaturated_ultrafilterRel`,
   `MultiModal.exists_nontrivial_validOnFrame_sigma_iff`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Blackburn, de Rijke, and Venema (2001), Modal Logic, Cambridge University Press,
+  doi:10.1017/cbo9781107050884.
+* Chagrov and Zakharyaschev (1997), Modal Logic, Oxford University Press,
+  doi:10.1093/oso/9780198537793.001.0001.
+* Fèlix Frigola González, Joost J. Joosten, Vicent Navarro Arroyo, Cosimo Perini Brogi,
+  *Ultrafilter Extensions for Veltman Semantics*, arXiv:2603.16754 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -53,7 +66,7 @@ variable {I : Type u} {P : Type v} {W : Type w}
 /-- The ultrafilter extension accessibility relation family `(ultrafilterRel R)_i` on
 `Ultrafilter W`: $(f, g) \in R_i^{\mathrm{ue}}$ iff $\forall X \in g,\, R_i^{-1}[X] \in f$. -/
 def ultrafilterRel (R : I → SetRel W W) : I → SetRel (Ultrafilter W) (Ultrafilter W) :=
-  fun i ↦ {(f, g) : Ultrafilter W × Ultrafilter W | ∀ X : Set W, X ∈ g → (R i).preimage X ∈ f}
+  fun i ↦ (R i).ultrafilterExtension
 
 /-- Definitional expansion of `MultiModal.ultrafilterRel`. -/
 lemma ultrafilterRel_def (R : I → SetRel W W) :
@@ -72,58 +85,32 @@ lemma ultrafilterRel_apply (R : I → SetRel W W) (i : I) :
     {f g : Ultrafilter W} :
     (f, g) ∈ ultrafilterRel R i ↔ ∀ X : Set W, X ∈ g → (R i).preimage X ∈ f := by rfl
 
-private lemma preimage_compl_eq_compl_core (R : SetRel W W) (X : Set W) :
-    R.preimage Xᶜ = (R.core X)ᶜ := by
-  ext w
-  simp only [SetRel.mem_preimage, Set.mem_compl_iff, SetRel.mem_core]
-  refine ⟨fun ⟨b, hb, hwb⟩ h ↦ hb (h hwb), fun h ↦ ?_⟩
-  by_contra hno
-  exact h fun b hwb ↦ by
-    by_contra hb
-    exact hno ⟨b, hb, hwb⟩
-
-private lemma compl_preimage_eq_core_compl (R : SetRel W W) (X : Set W) :
-    (R.preimage X)ᶜ = R.core Xᶜ := by
-  ext w
-  simp only [Set.mem_compl_iff, SetRel.mem_preimage, SetRel.mem_core]
-  exact ⟨fun h b hwb hb ↦ h ⟨b, hb, hwb⟩, fun h ⟨b, hb, hwb⟩ ↦ h hwb hb⟩
-
 /-- Dual box-core characterization of `MultiModal.ultrafilterRel`: $(f, g) \in R_i^{\mathrm{ue}}$
 iff for every $X \subseteq W$, $(R_i).\mathrm{core}(X) \in f \implies X \in g$. -/
 theorem mem_ultrafilterRel_iff_core {R : I → SetRel W W} {i : I} {f g : Ultrafilter W} :
     (f, g) ∈ ultrafilterRel R i ↔ ∀ X : Set W, (R i).core X ∈ f → X ∈ g := by
-  refine ⟨fun h X hcore ↦ ?_, fun h X hX ↦ ?_⟩
-  · by_contra hnot
-    have hpre : (R i).preimage Xᶜ ∈ f := h Xᶜ (Ultrafilter.compl_mem_iff_notMem.mpr hnot)
-    rw [preimage_compl_eq_compl_core] at hpre
-    exact (Ultrafilter.compl_mem_iff_notMem.mp hpre) hcore
-  · by_contra hnot
-    have hcomp : ((R i).preimage X)ᶜ ∈ f := Ultrafilter.compl_mem_iff_notMem.mpr hnot
-    rw [compl_preimage_eq_core_compl] at hcomp
-    exact (Ultrafilter.compl_mem_iff_notMem.mp (h Xᶜ hcomp)) hX
+  refine ⟨fun h X hcore ↦ SetRel.forall_ultrafilterExtension_mem_iff.mpr hcore g h, fun h X hX ↦ ?_⟩
+  by_contra hnot
+  have hcore : (R i).core Xᶜ ∈ f := by
+    rw [SetRel.core_eq_compl_pred_compl, compl_compl]
+    exact Ultrafilter.compl_mem_iff_notMem.mpr hnot
+  exact Ultrafilter.compl_mem_iff_notMem.mp (h Xᶜ hcore) hX
 
 /-- Characterization of edges out of a principal ultrafilter `pure w` in `ultrafilterRel R i`. -/
 theorem pure_mem_ultrafilterRel_iff {R : I → SetRel W W} {i : I} {w : W} {g : Ultrafilter W} :
-    (pure w, g) ∈ ultrafilterRel R i ↔ {v : W | (w, v) ∈ R i} ∈ g := by
-  refine ⟨fun h ↦ ?_, fun h X hX ↦ ?_⟩
-  · refine (mem_ultrafilterRel_iff_core.mp h) {v : W | (w, v) ∈ R i} ?_
-    rw [Ultrafilter.mem_pure, SetRel.mem_core]
-    exact fun _ hv ↦ hv
-  · rw [Ultrafilter.mem_pure, SetRel.mem_preimage]
-    obtain ⟨v, hvX, hwv⟩ := Ultrafilter.nonempty_of_mem (Filter.inter_mem hX h)
-    exact ⟨v, hvX, hwv⟩
+    (pure w, g) ∈ ultrafilterRel R i ↔ {v : W | (w, v) ∈ R i} ∈ g :=
+  SetRel.mem_ultrafilterExtension_pure_left
 
 /-- The canonical embedding `w ↦ pure w` preserves and reflects accessibility into
 `ultrafilterRel R`. -/
 theorem pure_mem_ultrafilterRel_pure_iff {R : I → SetRel W W} {i : I} {w v : W} :
-    ((pure w : Ultrafilter W), (pure v : Ultrafilter W)) ∈ ultrafilterRel R i ↔ (w, v) ∈ R i := by
-  rw [pure_mem_ultrafilterRel_iff, Ultrafilter.mem_pure]
-  rfl
+    ((pure w : Ultrafilter W), (pure v : Ultrafilter W)) ∈ ultrafilterRel R i ↔ (w, v) ∈ R i :=
+  SetRel.pure_mem_ultrafilterExtension_iff
 
 /-- The lifted valuation `ultrafilterVal V p := {f : Ultrafilter W | V p ∈ f}` on `Ultrafilter W`.
 -/
 def ultrafilterVal (V : P → Set W) : P → Set (Ultrafilter W) :=
-  fun p ↦ {f : Ultrafilter W | V p ∈ f}
+  Ultrafilter.modalVal V
 
 /-- Definitional expansion of `MultiModal.ultrafilterVal`. -/
 lemma ultrafilterVal_def (V : P → Set W) :
@@ -159,33 +146,6 @@ end KripkeFrame
 
 namespace Formula
 
-private lemma exists_ultrafilter_rel_not_mem {R : SetRel W W} {f : Ultrafilter W} {S : Set W}
-    (hnot : R.core S ∉ f) :
-    ∃ g : Ultrafilter W, (∀ X : Set W, R.core X ∈ f → X ∈ g) ∧ S ∉ g := by
-  let G : Filter W :=
-    { sets := {X : Set W | R.core X ∈ f}
-      univ_sets := Ultrafilter.mem_coe.mp (by rw [SetRel.core_univ]; exact Filter.univ_mem)
-      sets_of_superset := fun hX hsub ↦ Filter.mem_of_superset hX (SetRel.core_subset_core hsub)
-      inter_sets := fun hX hY ↦
-        Ultrafilter.mem_coe.mp (by rw [SetRel.core_inter]; exact Filter.inter_mem hX hY) }
-  have hne : Filter.NeBot (G ⊓ Filter.principal Sᶜ) := by
-    refine Filter.neBot_iff.mpr fun hbot ↦ ?_
-    have hempty : (∅ : Set W) ∈ G ⊓ Filter.principal Sᶜ := hbot ▸ Filter.mem_bot
-    rw [Filter.mem_inf_iff] at hempty
-    rcases hempty with ⟨U, hU, V, hV, hUV⟩
-    have hsub : U ⊆ S := fun x hx ↦ by
-      by_contra hxS
-      have hxV : x ∈ V := (Filter.mem_principal.mp hV) hxS
-      have hmem : x ∈ U ∩ V := ⟨hx, hxV⟩
-      rw [← hUV] at hmem
-      exact hmem
-    exact hnot (G.sets_of_superset hU hsub)
-  let g : Ultrafilter W := Ultrafilter.of (G ⊓ Filter.principal Sᶜ)
-  have hg_le : (g : Filter W) ≤ G ⊓ Filter.principal Sᶜ := Ultrafilter.of_le _
-  refine ⟨g, fun X hX ↦ hg_le (Filter.mem_inf_of_left hX), fun hSg ↦ ?_⟩
-  have hScg : Sᶜ ∈ g := hg_le (Filter.mem_inf_of_right (Filter.mem_principal_self Sᶜ))
-  exact (Ultrafilter.compl_mem_iff_notMem.mp hScg) hSg
-
 /-- **Ultrafilter Truth Lemma** (truth-set form): for every formula `φ`, its truth set in the
 ultrafilter extension model `(ultrafilterRel R, ultrafilterVal V)` consists precisely of those
 ultrafilters containing `φ.kripkeTruthSet R V`. -/
@@ -209,10 +169,7 @@ theorem kripkeTruthSet_ultrafilterRel (R : I → SetRel W W) (V : P → Set W) (
     have hcore : {w : W | ∀ v : W, (w, v) ∈ R i → v ∈ ψ.kripkeTruthSet R V} =
         (R i).core (ψ.kripkeTruthSet R V) := rfl
     rw [hcore]
-    refine ⟨fun h ↦ ?_, fun hcore_mem g hfg ↦ mem_ultrafilterRel_iff_core.mp hfg _ hcore_mem⟩
-    by_contra hnot
-    obtain ⟨g, hg_core, hg_not⟩ := exists_ultrafilter_rel_not_mem hnot
-    exact hg_not (h g (mem_ultrafilterRel_iff_core.mpr hg_core))
+    exact SetRel.forall_ultrafilterExtension_mem_iff
 
 /-- **Ultrafilter Truth Lemma** (satisfaction form): `φ` holds at `f : Ultrafilter W` under
 `(ultrafilterRel R, ultrafilterVal V)` iff `φ.kripkeTruthSet R V ∈ f`. -/
@@ -407,7 +364,7 @@ theorem isKripkeModallySaturated_ultrafilterRel (R : I → SetRel W W) (V : P �
     intro T hTS
     let T₂ := (T.filter (fun X ↦ (R i).core X ∉ f)).attach
     have hex : ∀ X : {X : Set W // X ∈ T.filter (fun X ↦ (R i).core X ∉ f)},
-        ∃ φ ∈ Δ, φ.kripkeTruthSet R V = X.1 := by
+        ∃ φ ∈ Δ, φ.kripkeTruthSet R V = X.val := by
       rintro ⟨X, hX⟩
       have hXT : X ∈ T := (Finset.mem_filter.mp hX).1
       have hnot : (R i).core X ∉ f := (Finset.mem_filter.mp hX).2
@@ -467,19 +424,19 @@ lemma isKripkeUpwardClosed_def (R : I → SetRel W W) (U : Set W) :
 
 /-- Restriction of a multimodal Kripke accessibility family `R` to a subset `U ⊆ W`. -/
 def induceRel (R : I → SetRel W W) (U : Set W) : I → SetRel U U :=
-  fun i ↦ {(u, v) : U × U | (u.1, v.1) ∈ R i}
+  fun i ↦ {(u, v) : U × U | (u.val, v.val) ∈ R i}
 
 /-- Definitional expansion of `MultiModal.induceRel`. -/
 lemma induceRel_def (R : I → SetRel W W) (U : Set W) :
-    induceRel R U = fun i ↦ {(u, v) : U × U | (u.1, v.1) ∈ R i} := by rfl
+    induceRel R U = fun i ↦ {(u, v) : U × U | (u.val, v.val) ∈ R i} := by rfl
 
 /-- Application of `MultiModal.induceRel` at a modality index `i`. -/
 lemma induceRel_apply (R : I → SetRel W W) (U : Set W) (i : I) :
-    induceRel R U i = {(u, v) : U × U | (u.1, v.1) ∈ R i} := by rfl
+    induceRel R U i = {(u, v) : U × U | (u.val, v.val) ∈ R i} := by rfl
 
 /-- Membership characterization for `MultiModal.induceRel`. -/
 @[simp, grind =] theorem mem_induceRel_iff {R : I → SetRel W W} {U : Set W} {i : I} {u v : U} :
-    (u, v) ∈ induceRel R U i ↔ (u.1, v.1) ∈ R i := by rfl
+    (u, v) ∈ induceRel R U i ↔ (u.val, v.val) ∈ R i := by rfl
 
 /-- Restriction of a valuation `V : P → Set W` to a subset `U ⊆ W`. -/
 def restrictVal (U : Set W) (V : P → Set W) : P → Set U :=
@@ -495,7 +452,7 @@ lemma restrictVal_apply (U : Set W) (V : P → Set W) (p : P) :
 
 /-- Membership characterization for `MultiModal.restrictVal`. -/
 @[simp, grind =] theorem mem_restrictVal_iff {U : Set W} {V : P → Set W} {p : P} {u : U} :
-    u ∈ restrictVal U V p ↔ u.1 ∈ V p := by rfl
+    u ∈ restrictVal U V p ↔ u.val ∈ V p := by rfl
 
 namespace KripkeFrame
 
@@ -519,13 +476,13 @@ end KripkeFrame
 from `induceRel R U` to `R`. -/
 theorem IsKripkeUpwardClosed.isKripkeBoundedMorphism_subtypeVal {R : I → SetRel W W} {U : Set W}
     (hU : IsKripkeUpwardClosed R U) : IsKripkeBoundedMorphism (induceRel R U) R Subtype.val :=
-  ⟨fun _ _ _ h ↦ h, fun i w v hwv ↦ ⟨⟨v, hU i w.2 hwv⟩, hwv, rfl⟩⟩
+  ⟨fun _ _ _ h ↦ h, fun i w v hwv ↦ ⟨⟨v, hU i w.property hwv⟩, hwv, rfl⟩⟩
 
 /-- Satisfaction in an upward-closed induced submodel agrees with satisfaction in the ambient
 model. -/
 theorem IsKripkeUpwardClosed.satisfies_induceRel_iff {R : I → SetRel W W} {U : Set W}
     (hU : IsKripkeUpwardClosed R U) (V : P → Set W) (u : U) (φ : Formula I P) :
-    φ.KripkeSatisfies (induceRel R U) (restrictVal U V) u ↔ φ.KripkeSatisfies R V u.1 :=
+    φ.KripkeSatisfies (induceRel R U) (restrictVal U V) u ↔ φ.KripkeSatisfies R V u.val :=
   (hU.isKripkeBoundedMorphism_subtypeVal).satisfies_iff V u φ
 
 /-- Frame validity is preserved under passing to any `R`-upward closed induced subframe. -/
@@ -535,7 +492,7 @@ theorem IsKripkeUpwardClosed.validOnFrame_induceRel {R : I → SetRel W W} {U : 
   intro V_U u
   let V : P → Set W := fun p ↦ Subtype.val '' V_U p
   have hres : restrictVal U V = V_U := by funext p; ext x; simp [V, mem_restrictVal_iff]
-  exact hres ▸ (hU.satisfies_induceRel_iff V u φ).mpr (hφ V u.1)
+  exact hres ▸ (hU.satisfies_induceRel_iff V u φ).mpr (hφ V u.val)
 
 /-- Frame validity on a bundled Kripke frame `F` passes to `F.induce U` when `U` is upward
 closed. -/
@@ -738,22 +695,8 @@ theorem natGtKripkeFrame_validOnFrame_axiomLob {P : Type v} (φ : Formula Unit P
 with a reflexive self-loop `(u, u) ∈ natGtKripkeFrame.ultrafilterExtension.rel ()`. -/
 theorem exists_nonprincipal_selfLoop_natGtKripkeFrame_ultrafilterExtension :
     ∃ u : Ultrafilter ℕ, (∀ n : ℕ, u ≠ pure n) ∧
-      (u, u) ∈ natGtKripkeFrame.ultrafilterExtension.rel () := by
-  have hnonprinc : ∀ n : ℕ, (Filter.hyperfilter ℕ : Ultrafilter ℕ) ≠ pure n := fun n h ↦ by
-    have hmem : ({n} : Set ℕ) ∈ (pure n : Ultrafilter ℕ) := by simp
-    rw [← h] at hmem
-    exact Filter.notMem_hyperfilter_of_finite (Set.finite_singleton n) hmem
-  let R : Unit → SetRel ℕ ℕ := fun _ ↦ {p : ℕ × ℕ | p.2 < p.1}
-  have hloop : ((Filter.hyperfilter ℕ, Filter.hyperfilter ℕ) : Ultrafilter ℕ × Ultrafilter ℕ) ∈
-      ultrafilterRel R () := by
-    rw [mem_ultrafilterRel_iff]
-    intro X hX
-    obtain ⟨m₀, hm₀⟩ := Ultrafilter.nonempty_of_mem hX
-    have hfin : ((Finset.range (m₀ + 1) : Finset ℕ) : Set ℕ).Finite := Finset.finite_toSet _
-    refine Filter.mem_of_superset (Filter.compl_mem_hyperfilter_of_finite hfin) fun n hn ↦ ?_
-    simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt] at hn
-    exact ⟨m₀, hm₀, by simp only [R, Set.mem_ofPred_eq]; omega⟩
-  exact ⟨Filter.hyperfilter ℕ, hnonprinc, hloop⟩
+      (u, u) ∈ natGtKripkeFrame.ultrafilterExtension.rel () :=
+  SetRel.exists_nonprincipal_self_mem_ultrafilterExtension_gt
 
 /-- The ultrafilter extension of `natGtKripkeFrame` refutes the Löb axiom
 $\Box_0(\Box_0 p_0 \to p_0) \to \Box_0 p_0$. -/

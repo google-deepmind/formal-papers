@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Analysis.UnboundedOperator.RealMultiplication
 public import Mathlib.Analysis.Distribution.Sobolev
-public import TauCeti.Analysis.Fourier.LaplacianSymbol
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 
 import PaperLib.Analysis.Spectral.LebesgueDecomposition.Decomposition
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 
 /-!
 # Self-Adjoint Euclidean Laplacian, Pure Absolute Continuity, and High-Dimensional Schwartz Range
@@ -75,6 +76,12 @@ bounded-set spectral truncations `LinearPMap.spectralTruncate` (`A P^A(s)`) and 
   `MeasureTheory.exists_ne_zero_truncatedFreeHamiltonian1D_eq_zero`,
   `MeasureTheory.not_finiteDimensional_freeHamiltonian1DIccSubspace`,
   `MeasureTheory.absolutelyContinuousSubspace_compressedFreeHamiltonian1D_eq_top`.
+
+## References
+
+* Moacir Aloisio, Silas L. Carvalho, César R. de Oliveira, Genilson Santana, *Slow dynamics for
+  self-adjoint semigroups and unitary evolution groups*, arXiv:2105.07534 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +245,7 @@ theorem isSelfAdjoint_spectralTruncate {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
 theorem proj_mem_domain_of_isBounded {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {s : Set ℝ}
     (hs : MeasurableSet s) (hbdd : Bornology.IsBounded s) (ψ : H) :
     (A.realSpectralPVM hA).proj s hs ψ ∈ A.domain := by
-  rw [mem_domain_iff_integrable_sq_realSpectralPVM hA, (A.realSpectralPVM hA).diag_proj hs ψ]
+  rw [mem_domain_iff_integrable_sq_realSpectralPVM hA, (A.realSpectralPVM hA).diag_proj s hs ψ]
   obtain ⟨C, _, hC⟩ := hbdd.exists_pos_norm_lt
   refine Integrable.mono' (g := fun _ : ℝ ↦ C ^ 2) (integrable_const (C ^ 2))
     (continuous_pow 2).aestronglyMeasurable ?_
@@ -333,16 +340,15 @@ theorem realSpectralPVM_spectralTruncateRestrict {A : H →ₗ.[ℂ] H} (hA : Is
     ext r
     have hne : -Complex.I - (r : ℂ) ≠ 0 := fun h0 ↦ hz (by simpa using congrArg Complex.im h0)
     by_cases hr : r ∈ s
-    · simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.sub_apply,
-        BoundedBorelFunction.smul_apply, BoundedBorelFunction.one_apply, mul_one,
-        spectralTruncateSymbol_apply, indicator_of_mem hr, rSym,
+    · simp only [_root_.mul_apply, _root_.sub_apply, _root_.smul_apply, _root_.one_apply,
+        smul_eq_mul, mul_one, spectralTruncateSymbol_apply, indicator_of_mem hr, rSym,
         ProjValMeasure.resolventSymbol_apply, BoundedBorelFunction.indicator_apply]
       exact mul_inv_cancel₀ hne
     · simp [hr]
   symm; refine resolvent_eq_of_isResolventAt ⟨fun _ ↦ trivial, fun ψ ↦ ?_, fun ψ ↦ ?_⟩
   · apply Subtype.ext
     have hψs : P.integral (BoundedBorelFunction.indicator s hs 1) (ψ : H) = (ψ : H) := by
-      rw [P.integral_indicator hs]; exact (P.mem_range_proj_iff hs (ψ : H)).mp ψ.2
+      rw [P.integral_indicator hs]; exact (P.mem_range_proj_iff hs (ψ : H)).mp ψ.property
     change (-Complex.I) • (((P.restrictRange s hs).integral rSym ψ : H)) -
       A.spectralTruncate hA s hs hbdd (((P.restrictRange s hs).integral rSym ψ : H)) = (ψ : H)
     rw [P.coe_integral_restrictRange_apply s hs rSym ψ, spectralTruncate_def]
@@ -357,25 +363,25 @@ theorem realSpectralPVM_spectralTruncateRestrict {A : H →ₗ.[ℂ] H} (hA : Is
             conv_rhs => rw [map_mul, mul_apply_eq_comp, hψs, map_mul]
       _ = (ψ : H) := by rw [hprod, hψs]
   · apply Subtype.ext
-    have hψs : P.integral (BoundedBorelFunction.indicator s hs 1) (ψ.1 : H) = (ψ.1 : H) := by
-      rw [P.integral_indicator hs]; exact (P.mem_range_proj_iff hs (ψ.1 : H)).mp ψ.1.2
+    have hψs : P.integral (BoundedBorelFunction.indicator s hs 1) (ψ.val : H) = (ψ.val : H) := by
+      rw [P.integral_indicator hs]; exact (P.mem_range_proj_iff hs (ψ.val : H)).mp ψ.val.property
     change ((P.restrictRange s hs).integral rSym
-        ((-Complex.I) • ψ.1 - ⟨A.spectralTruncate hA s hs hbdd (ψ.1 : H), _⟩) : H) = (ψ.1 : H)
+        ((-Complex.I) • ψ.val - ⟨A.spectralTruncate hA s hs hbdd (ψ.val : H), _⟩) : H) = (ψ.val : H)
     rw [P.coe_integral_restrictRange_apply s hs rSym]
-    change P.integral rSym ((-Complex.I) • (ψ.1 : H) -
-      A.spectralTruncate hA s hs hbdd (ψ.1 : H)) = (ψ.1 : H)
+    change P.integral rSym ((-Complex.I) • (ψ.val : H) -
+      A.spectralTruncate hA s hs hbdd (ψ.val : H)) = (ψ.val : H)
     rw [spectralTruncate_def]
-    calc P.integral rSym ((-Complex.I) • (ψ.1 : H) -
-            P.integral (spectralTruncateSymbol s hs hbdd) (ψ.1 : H))
+    calc P.integral rSym ((-Complex.I) • (ψ.val : H) -
+            P.integral (spectralTruncateSymbol s hs hbdd) (ψ.val : H))
         = (P.integral rSym *
-            P.integral ((-Complex.I) • 1 - spectralTruncateSymbol s hs hbdd)) (ψ.1 : H) := by
+            P.integral ((-Complex.I) • 1 - spectralTruncateSymbol s hs hbdd)) (ψ.val : H) := by
             rw [_root_.map_sub P.integral, _root_.map_smul P.integral, map_one P.integral]
             simp [mul_apply_eq_comp]
       _ = P.integral (((-Complex.I) • 1 - spectralTruncateSymbol s hs hbdd) * rSym *
-            BoundedBorelFunction.indicator s hs 1) (ψ.1 : H) := by
+            BoundedBorelFunction.indicator s hs 1) (ψ.val : H) := by
             conv_rhs =>
               rw [mul_comm (_ - _) rSym, map_mul, mul_apply_eq_comp, hψs, map_mul]
-      _ = (ψ.1 : H) := by rw [hprod, hψs]
+      _ = (ψ.val : H) := by rw [hprod, hψs]
 
 /-- If `A` has purely absolutely continuous spectrum on `s`, then the compressed operator
 `A.spectralTruncateRestrict hA s hs hbdd` has purely absolutely continuous spectrum. -/
@@ -388,11 +394,11 @@ theorem absolutelyContinuousSubspace_spectralTruncateRestrict_eq_top {A : H →�
   intro ψ
   rw [ProjValMeasure.mem_absolutelyContinuousSubspace_iff, ProjValMeasure.restrictRange_diag]
   have hproj : (A.realSpectralPVM hA).proj s hs (ψ : H) = (ψ : H) :=
-    ((A.realSpectralPVM hA).mem_range_proj_iff hs (ψ : H)).mp ψ.2
+    ((A.realSpectralPVM hA).mem_range_proj_iff hs (ψ : H)).mp ψ.property
   have hdiag : (A.realSpectralPVM hA).diag (ψ : H) =
       ((A.realSpectralPVM hA).diag (ψ : H)).restrict s := by
     conv_lhs => rw [← hproj]
-    exact (A.realSpectralPVM hA).diag_proj hs (ψ : H)
+    exact (A.realSpectralPVM hA).diag_proj s hs (ψ : H)
   rw [hdiag]; exact (ProjValMeasure.isPurelyAbsolutelyContinuousOn_iff _ _).mp hac (ψ : H)
 
 /-- If `s ⊆ ℝ` contains `(a, b)` (`a < b`) lying in the real spectrum of self-adjoint `A`, then
@@ -467,38 +473,6 @@ section MulRealBridge
 
 variable {X : Type*} [MeasurableSpace X]
 
-private lemma isResolventAt_unitaryConj_aux {H H' : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
-    (U : H ≃ₗᵢ[ℂ] H') {A : H →ₗ.[ℂ] H} {z : ℂ} {R : H →L[ℂ] H}
-    (hR : LinearPMap.IsResolventAt A z R) :
-    LinearPMap.IsResolventAt (LinearPMap.unitaryConj U A) z
-      (U.toLinearIsometry.toContinuousLinearMap ∘L R ∘L
-        U.symm.toLinearIsometry.toContinuousLinearMap) := by
-  have hmem (y : H') : U.symm (U (R (U.symm y))) ∈ A.domain := by
-    rw [U.symm_apply_apply]; exact hR.mem_domain (U.symm y)
-  refine ⟨fun y ↦ LinearPMap.mem_unitaryConj_domain_iff.mpr (hmem y), fun y ↦ ?_, fun x ↦ ?_⟩
-  · simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-      LinearIsometryEquiv.coe_toLinearIsometry, LinearPMap.unitaryConj_apply]
-    have hsub : (⟨U.symm (U (R (U.symm y))), hmem y⟩ : A.domain) =
-        ⟨R (U.symm y), hR.mem_domain (U.symm y)⟩ := Subtype.ext (U.symm_apply_apply _)
-    rw [hsub, ← U.map_smul, ← U.map_sub, hR.smul_sub_apply, U.apply_symm_apply]
-  · simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-      LinearIsometryEquiv.coe_toLinearIsometry, LinearPMap.unitaryConj_apply]
-    rw [U.symm.map_sub, U.symm.map_smul, U.symm_apply_apply]
-    set y : A.domain := ⟨U.symm (x : H'), LinearPMap.mem_unitaryConj_domain_iff.mp x.2⟩
-    change U (R (z • (y : H) - A y)) = (x : H')
-    rw [hR.apply_smul_sub y, U.apply_symm_apply]
-
-private lemma spectrum_unitaryConj_eq {H H' : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
-    (U : H ≃ₗᵢ[ℂ] H') (A : H →ₗ.[ℂ] H) :
-    (LinearPMap.unitaryConj U A).spectrum = A.spectrum := by
-  ext z; simp only [LinearPMap.mem_spectrum_iff, not_iff_not, LinearPMap.mem_resolventSet_iff]
-  refine ⟨fun ⟨_, hR⟩ ↦ ?_, fun ⟨_, hR⟩ ↦ ⟨_, isResolventAt_unitaryConj_aux U hR⟩⟩
-  have hid : LinearPMap.unitaryConj U.symm (LinearPMap.unitaryConj U A) = A :=
-    LinearPMap.ext (by ext x; simp) fun x _ _ ↦ by simp
-  exact ⟨_, hid ▸ isResolventAt_unitaryConj_aux U.symm hR⟩
-
 private lemma realSpectralPVM_congr {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] {A B : H →ₗ.[ℂ] H} (hAB : A = B) (hA : IsSelfAdjoint A)
     (hB : IsSelfAdjoint B) : A.realSpectralPVM hA = B.realSpectralPVM hB := by
@@ -559,14 +533,14 @@ variable (E) in
 `Lp ℂ 2 (volume : Measure E)`, obtained by conjugating `mulRealLp volume TauCeti.laplacianSymbol`
 (`ξ ↦ -4π²‖ξ‖²`) by `(Lp.fourierTransformₗᵢ E ℂ).symm`. -/
 def euclideanLaplacian : Lp ℂ 2 (volume : Measure E) →ₗ.[ℂ] Lp ℂ 2 (volume : Measure E) :=
-  LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-    (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol)
+  (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol).conj
+    (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv
 
 variable (E) in
 theorem euclideanLaplacian_def :
     euclideanLaplacian E =
-      LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-        (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol) := (rfl)
+      (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol).conj
+        (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv := (rfl)
 
 /-- `u` lies in `(euclideanLaplacian E).domain` iff `𝓕 u` lies in the domain of
 `mulRealLp volume TauCeti.laplacianSymbol`. -/
@@ -574,8 +548,8 @@ theorem mem_euclideanLaplacian_domain_iff_mulRealLp_domain (u : Lp ℂ 2 (volume
     u ∈ (euclideanLaplacian E).domain ↔
       Lp.fourierTransformₗᵢ E ℂ u ∈
         (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol).domain := by
-  rw [euclideanLaplacian_def, LinearPMap.mem_unitaryConj_domain_iff,
-    LinearIsometryEquiv.symm_symm]
+  rw [euclideanLaplacian_def, LinearPMap.mem_conj_domain_iff]
+  rfl
 
 @[simp, grind =]
 theorem mem_euclideanLaplacian_domain_iff_fourier (u : Lp ℂ 2 (volume : Measure E)) :
@@ -589,12 +563,14 @@ theorem fourierTransform_euclideanLaplacian_apply (u : (euclideanLaplacian E).do
     Lp.fourierTransformₗᵢ E ℂ (euclideanLaplacian E u) =
       mulRealLp (volume : Measure E) TauCeti.laplacianSymbol
         ⟨Lp.fourierTransformₗᵢ E ℂ (u : Lp ℂ 2 (volume : Measure E)),
-          (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.2⟩ := by
+          (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.property⟩ := by
   change Lp.fourierTransformₗᵢ E ℂ
-      (LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-        (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol)
-        ⟨(u : Lp ℂ 2 (volume : Measure E)), u.2⟩) = _
-  rw [LinearPMap.unitaryConj_apply, LinearIsometryEquiv.apply_symm_apply]
+      ((mulRealLp (volume : Measure E) TauCeti.laplacianSymbol).conj
+        (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv
+        ⟨(u : Lp ℂ 2 (volume : Measure E)), u.property⟩) = _
+  rw [LinearPMap.conj_apply]
+  change Lp.fourierTransformₗᵢ E ℂ ((Lp.fourierTransformₗᵢ E ℂ).symm _) = _
+  rw [LinearIsometryEquiv.apply_symm_apply]
   rfl
 
 variable (E) in
@@ -613,31 +589,31 @@ theorem freeHamiltonian_domain_eq : (freeHamiltonian E).domain = (euclideanLapla
 theorem freeHamiltonian_apply (u : (freeHamiltonian E).domain) :
     freeHamiltonian E u =
       - euclideanLaplacian E ⟨(u : Lp ℂ 2 (volume : Measure E)),
-        (SetLike.ext_iff.mp (freeHamiltonian_domain_eq (E := E)) _).mp u.2⟩ := (rfl)
+        (SetLike.ext_iff.mp (freeHamiltonian_domain_eq (E := E)) _).mp u.property⟩ := (rfl)
 
 /-- `freeHamiltonian E` equals the inverse-Fourier unitary conjugate of multiplication by
 `-⇑TauCeti.laplacianSymbol` (`ξ ↦ 4π²‖ξ‖²`). -/
 theorem freeHamiltonian_eq_unitaryConj_mulRealLp :
     freeHamiltonian E =
-      LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-        (mulRealLp (volume : Measure E) (-⇑TauCeti.laplacianSymbol)) := by
+      (mulRealLp (volume : Measure E) (-⇑TauCeti.laplacianSymbol)).conj
+        (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv := by
   rw [mulRealLp_neg, freeHamiltonian_def, euclideanLaplacian_def]
-  refine LinearPMap.ext (by ext u; simp) fun u _ _ ↦ ?_
-  rw [LinearPMap.neg_apply, LinearPMap.unitaryConj_apply, LinearPMap.unitaryConj_apply,
+  refine LinearPMap.ext (by ext u; simp [LinearPMap.mem_conj_domain_iff]) fun u _ _ ↦ ?_
+  rw [LinearPMap.neg_apply, LinearPMap.conj_apply, LinearPMap.conj_apply,
     LinearPMap.neg_apply, map_neg]
 
 /-- **Self-adjointness of the Euclidean Laplacian** on `Lp ℂ 2 (volume : Measure E)`. -/
 theorem isSelfAdjoint_euclideanLaplacian : IsSelfAdjoint (euclideanLaplacian E) :=
-  LinearPMap.isSelfAdjoint_unitaryConj
-    (isSelfAdjoint_mulRealLp (volume : Measure E) TauCeti.laplacianSymbol
-      TauCeti.laplacianSymbol.continuous.measurable.aemeasurable)
+  (isSelfAdjoint_mulRealLp (volume : Measure E) TauCeti.laplacianSymbol
+    TauCeti.laplacianSymbol.continuous.measurable.aemeasurable).conj
+      (Lp.fourierTransformₗᵢ E ℂ).symm
 
 /-- **Self-adjointness of the free Schrödinger Hamiltonian** on `Lp ℂ 2 (volume : Measure E)`. -/
 theorem isSelfAdjoint_freeHamiltonian : IsSelfAdjoint (freeHamiltonian E) := by
   rw [freeHamiltonian_eq_unitaryConj_mulRealLp]
-  exact LinearPMap.isSelfAdjoint_unitaryConj
-    (isSelfAdjoint_mulRealLp (volume : Measure E) (-⇑TauCeti.laplacianSymbol)
-      TauCeti.laplacianSymbol.continuous.neg.measurable.aemeasurable)
+  exact (isSelfAdjoint_mulRealLp (volume : Measure E) (-⇑TauCeti.laplacianSymbol)
+    TauCeti.laplacianSymbol.continuous.neg.measurable.aemeasurable).conj
+      (Lp.fourierTransformₗᵢ E ℂ).symm
 
 /-- **Sobolev `H²(E)` domain identity**: `u ∈ (euclideanLaplacian E).domain` iff the tempered
 distribution of `u` belongs to `TemperedDistribution.MemSobolev 2 2`. -/
@@ -718,7 +694,7 @@ theorem toTemperedDistribution_euclideanLaplacian_apply (u : (euclideanLaplacian
   refine integral_congr_ae ?_
   filter_upwards [coeFn_mulRealLp_apply (volume : Measure E) TauCeti.laplacianSymbol
     ⟨Lp.fourierTransformₗᵢ E ℂ (u : Lp ℂ 2 (volume : Measure E)),
-      (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.2⟩] with ξ hξ
+      (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.property⟩] with ξ hξ
   rw [hξ]
   change φ ξ • ((TauCeti.laplacianSymbol ξ : ℂ) *
       (Lp.fourierTransformₗᵢ E ℂ (u : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ) =
@@ -767,8 +743,8 @@ theorem euclideanLaplacian_schwartz_toLp (f : 𝓢(E, ℂ)) :
   filter_upwards [coeFn_mulRealLp_apply (volume : Measure E) TauCeti.laplacianSymbol
       ⟨Lp.fourierTransformₗᵢ E ℂ (f.toLp 2 volume), _⟩,
     (show ⇑(Lp.fourierTransformₗᵢ E ℂ (f.toLp 2 volume)) =ᵐ[volume] ⇑gf from
-      h1 ▸ gf.coeFn_toLp 2 volume),
-    (𝓕 (Δ f) : 𝓢(E, ℂ)).coeFn_toLp 2 volume] with ξ hm h2 h3
+      h1 ▸ gf.coeFn_toLp (p := 2) (by norm_num) volume),
+    (𝓕 (Δ f) : 𝓢(E, ℂ)).coeFn_toLp (p := 2) (by norm_num) volume] with ξ hm h2 h3
   rw [hm, h2, h3, hfourier, SchwartzMap.smulLeftCLM_apply_apply htemp, smul_eq_mul]
 
 /-- **Action of `freeHamiltonian E` on Schwartz space**: `(-Δ) (f.toLp) = (- Δ f).toLp`. -/
@@ -811,7 +787,8 @@ theorem coeFn_freeHamiltonian_real_schwartz_toLp (f : 𝓢(ℝ, ℂ)) :
     ⇑(freeHamiltonian ℝ ⟨f.toLp 2 volume, schwartz_toLp_mem_freeHamiltonian_domain f⟩) =ᵐ[volume]
       - deriv (deriv (f : ℝ → ℂ)) := by
   rw [freeHamiltonian_real_schwartz_toLp]
-  filter_upwards [(- SchwartzMap.derivCLM ℂ ℂ (SchwartzMap.derivCLM ℂ ℂ f)).coeFn_toLp 2 volume]
+  filter_upwards [(- SchwartzMap.derivCLM ℂ ℂ (SchwartzMap.derivCLM ℂ ℂ f)).coeFn_toLp
+      (p := 2) (by norm_num) volume]
     with x hx
   rw [hx, neg_apply, SchwartzMap.derivCLM_apply, Pi.neg_apply]; rfl
 
@@ -823,7 +800,7 @@ theorem re_inner_euclideanLaplacian_nonpos (u : (euclideanLaplacian E).domain) :
     fourierTransform_euclideanLaplacian_apply u]
   set g : (mulRealLp (volume : Measure E) TauCeti.laplacianSymbol).domain :=
     ⟨Lp.fourierTransformₗᵢ E ℂ (u : Lp ℂ 2 (volume : Measure E)),
-      (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.2⟩
+      (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.property⟩
   change (⟪(g : Lp ℂ 2 (volume : Measure E)),
     mulRealLp (volume : Measure E) TauCeti.laplacianSymbol g⟫_ℂ).re ≤ 0
   rw [inner_mulRealLp_eq_integral_diag (volume : Measure E) TauCeti.laplacianSymbol
@@ -839,7 +816,7 @@ theorem re_inner_freeHamiltonian_nonneg (u : (freeHamiltonian E).domain) :
     0 ≤ (⟪(u : Lp ℂ 2 (volume : Measure E)), freeHamiltonian E u⟫_ℂ).re := by
   rw [freeHamiltonian_apply, inner_neg_right, Complex.neg_re, Left.nonneg_neg_iff]
   exact re_inner_euclideanLaplacian_nonpos ⟨(u : Lp ℂ 2 (volume : Measure E)),
-    (SetLike.ext_iff.mp (freeHamiltonian_domain_eq (E := E)) _).mp u.2⟩
+    (SetLike.ext_iff.mp (freeHamiltonian_domain_eq (E := E)) _).mp u.property⟩
 
 /-! ### 5. Spectrum and pure absolute continuity for `[Nontrivial E]` -/
 
@@ -865,7 +842,8 @@ private lemma image_laplacianSymbol_univ [Nontrivial E] :
 `(euclideanLaplacian E).spectrum = Complex.ofReal '' (-∞, 0]`. -/
 theorem spectrum_euclideanLaplacian [Nontrivial E] :
     (euclideanLaplacian E).spectrum = Complex.ofReal '' Set.Iic (0 : ℝ) := by
-  rw [euclideanLaplacian_def, spectrum_unitaryConj_eq,
+  rw [euclideanLaplacian_def,
+    LinearPMap.spectrum_conj (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv,
     spectrum_mulRealLp_eq_ofReal_essentialRange (volume : Measure E) TauCeti.laplacianSymbol
       TauCeti.laplacianSymbol.continuous.measurable.aemeasurable,
     essentialRange_eq_closure_image_of_continuousOn (volume : Measure E) isOpen_univ (by simp)
@@ -877,7 +855,8 @@ theorem spectrum_euclideanLaplacian [Nontrivial E] :
 `(freeHamiltonian E).spectrum = Complex.ofReal '' [0, ∞)`. -/
 theorem spectrum_freeHamiltonian [Nontrivial E] :
     (freeHamiltonian E).spectrum = Complex.ofReal '' Set.Ici (0 : ℝ) := by
-  rw [freeHamiltonian_eq_unitaryConj_mulRealLp, spectrum_unitaryConj_eq,
+  rw [freeHamiltonian_eq_unitaryConj_mulRealLp,
+    LinearPMap.spectrum_conj (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv,
     spectrum_mulRealLp_eq_ofReal_essentialRange (volume : Measure E) (-⇑TauCeti.laplacianSymbol)
       TauCeti.laplacianSymbol.continuous.neg.measurable.aemeasurable,
     essentialRange_eq_closure_image_of_continuousOn (volume : Measure E) isOpen_univ (by simp)
@@ -910,7 +889,7 @@ theorem realSpectralPVM_euclideanLaplacian :
   have hsa := isSelfAdjoint_mulRealLp (volume : Measure E) TauCeti.laplacianSymbol
     TauCeti.laplacianSymbol.continuous.measurable.aemeasurable
   have h1 := realSpectralPVM_congr (euclideanLaplacian_def E) isSelfAdjoint_euclideanLaplacian
-    (LinearPMap.isSelfAdjoint_unitaryConj hsa)
+    (hsa.conj (Lp.fourierTransformₗᵢ E ℂ).symm)
   rw [h1, LinearPMap.realSpectralPVM_unitaryConj _ hsa, realSpectralPVM_mulRealLp]
 
 /-- Real spectral PVM of `freeHamiltonian E` as the inverse-Fourier unitary conjugate of
@@ -923,7 +902,7 @@ theorem realSpectralPVM_freeHamiltonian :
   have hsa := isSelfAdjoint_mulRealLp (volume : Measure E) (-⇑TauCeti.laplacianSymbol)
     TauCeti.laplacianSymbol.continuous.neg.measurable.aemeasurable
   have h1 := realSpectralPVM_congr (freeHamiltonian_eq_unitaryConj_mulRealLp (E := E))
-    isSelfAdjoint_freeHamiltonian (LinearPMap.isSelfAdjoint_unitaryConj hsa)
+    isSelfAdjoint_freeHamiltonian (hsa.conj (Lp.fourierTransformₗᵢ E ℂ).symm)
   rw [h1, LinearPMap.realSpectralPVM_unitaryConj _ hsa, realSpectralPVM_mulRealLp]
 
 private lemma volume_preimage_quad_slice_eq_zero (c : ℝ) {B : Set ℝ} (hB : MeasurableSet B)
@@ -1103,7 +1082,7 @@ theorem schwartz_toLp_mem_range_euclideanLaplacian (hd : 5 ≤ Module.finrank �
       gcongr
       exact hM ξ
   have hint_compl : IntegrableOn (fun ξ : E ↦ ‖w_fn ξ‖ ^ 2) (Metric.ball 0 1)ᶜ volume := by
-    refine ((g.memLp 2 volume).norm.integrable_sq.integrableOn.const_mul
+    refine ((g.memLp 2 (by norm_num) volume).norm.integrable_sq.integrableOn.const_mul
       ((4 * Real.pi ^ 2)⁻¹ ^ 2)).mono' (hw_meas.norm.pow 2).restrict ?_
     filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet.compl] with ξ hξ
     rw [Set.mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] at hξ
@@ -1132,7 +1111,7 @@ theorem schwartz_toLp_mem_range_euclideanLaplacian (hd : 5 ≤ Module.finrank �
   have hu_dom : u₀ ∈ (euclideanLaplacian E).domain := by
     rw [mem_euclideanLaplacian_domain_iff_fourier, LinearIsometryEquiv.apply_symm_apply,
       mem_mulRealLpDomain_iff]
-    exact (g.memLp 2 volume).ae_eq hprod_ae.symm
+    exact (g.memLp 2 (by norm_num) volume).ae_eq hprod_ae.symm
   refine ⟨⟨u₀, hu_dom⟩, (Lp.fourierTransformₗᵢ E ℂ).injective ?_⟩
   rw [fourierTransform_euclideanLaplacian_apply]
   change _ = 𝓕 (f.toLp 2 volume); rw [SchwartzMap.toLp_fourier_eq]
@@ -1142,7 +1121,7 @@ theorem schwartz_toLp_mem_range_euclideanLaplacian (hd : 5 ≤ Module.finrank �
         (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp hu_dom⟩,
     (show ⇑(Lp.fourierTransformₗᵢ E ℂ u₀) =ᵐ[volume] ⇑w from
       (LinearIsometryEquiv.apply_symm_apply (Lp.fourierTransformₗᵢ E ℂ) w) ▸ EventuallyEq.rfl),
-    hprod_ae, g.coeFn_toLp 2 volume] with ξ hm hu hp hg
+    hprod_ae, g.coeFn_toLp (p := 2) (by norm_num) volume] with ξ hm hu hp hg
   rw [hm, hu, hp, hg]
 
 /-- **High-dimensional Schwartz range for `freeHamiltonian E`** (`5 ≤ Module.finrank ℝ E`). -/
@@ -1150,7 +1129,7 @@ theorem schwartz_toLp_mem_range_freeHamiltonian (hd : 5 ≤ Module.finrank ℝ E
     ∃ u : (freeHamiltonian E).domain, freeHamiltonian E u = f.toLp 2 volume := by
   obtain ⟨u, hu⟩ := schwartz_toLp_mem_range_euclideanLaplacian hd (-f)
   refine ⟨⟨(u : Lp ℂ 2 (volume : Measure E)),
-    (SetLike.ext_iff.mp (freeHamiltonian_domain_eq (E := E)) _).mpr u.2⟩, ?_⟩
+    (SetLike.ext_iff.mp (freeHamiltonian_domain_eq (E := E)) _).mpr u.property⟩, ?_⟩
   rw [freeHamiltonian_apply, hu]
   have hneg := (SchwartzMap.toLpCLM ℂ ℂ 2 (volume : Measure E)).map_neg f
   exact (congrArg Neg.neg hneg).trans (neg_neg _)
@@ -1169,8 +1148,8 @@ theorem not_mem_range_euclideanLaplacian_real_of_fourier_zero_ne_zero {f : 𝓢(
   have hae : (fun ξ : ℝ ↦ (TauCeti.laplacianSymbol ξ : ℂ) * v ξ) =ᵐ[volume] g := by
     filter_upwards [Lp.ext_iff.mp hF, coeFn_mulRealLp_apply (volume : Measure ℝ)
       TauCeti.laplacianSymbol
-      ⟨v, (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.2⟩,
-      g.coeFn_toLp 2 volume] with ξ h1 h2 h3; rw [← h2, h1, h3]
+      ⟨v, (mem_euclideanLaplacian_domain_iff_mulRealLp_domain _).mp u.property⟩,
+      g.coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2 h3; rw [← h2, h1, h3]
   let c : ℝ := ‖g 0‖ / 2
   have hc : 0 < c := half_pos (norm_pos_iff.mpr hf0)
   obtain ⟨δ, hδ, hnear⟩ := Metric.continuousAt_iff.mp (g.continuous.continuousAt (x := 0)) c hc

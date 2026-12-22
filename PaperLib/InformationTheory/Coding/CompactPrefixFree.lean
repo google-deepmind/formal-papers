@@ -72,6 +72,8 @@ nonempty alphabet of cardinality `D = Fintype.card α`:
 * C. Elsholtz, C. Heuberger, and H. Prodinger, *The number of Huffman codes, compact trees, and sums
   of unit fractions*, IEEE Transactions on Information Theory **59** (2013), no. 2, 1065–1075,
   `doi:10.1109/TIT.2012.2226560`.
+* Christian Elsholtz, Clemens Heuberger, Daniel Krenn, *Algorithmic counting of nonequivalent
+  compact Huffman codes*, arXiv:1901.11343 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

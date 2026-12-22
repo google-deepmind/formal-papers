@@ -254,11 +254,11 @@ def fundamentalPosEigenspaceBlockEquiv (E₁ E₂ : Type*)
     E₁ ≃ₗᵢ[𝕜] (blockOp (1 : E₁ →L[𝕜] E₁) 0 0 (-1 : E₂ →L[𝕜] E₂)).fundamentalPosEigenspace where
   toLinearEquiv :=
     { toFun := fun x₁ ↦ ⟨WithLp.toLp 2 (x₁, 0), by simp⟩
-      invFun := fun y ↦ y.1.fst
+      invFun := fun y ↦ y.val.fst
       left_inv := fun _ ↦ rfl
       right_inv := fun y ↦ by
-        have hsnd : -y.1.snd = y.1.snd := by
-          simpa using congrArg WithLp.snd (mem_fundamentalPosEigenspace.mp y.2)
+        have hsnd : -y.val.snd = y.val.snd := by
+          simpa using congrArg WithLp.snd (mem_fundamentalPosEigenspace.mp y.property)
         exact Subtype.ext (WithLp.ofLp_injective 2
           (Prod.ext rfl (eq_zero_of_neg_eq_self (𝕜 := 𝕜) hsnd).symm))
       map_add' := fun _ _ ↦ Subtype.ext (WithLp.ofLp_injective 2 (Prod.ext rfl (add_zero 0).symm))
@@ -275,11 +275,11 @@ def fundamentalNegEigenspaceBlockEquiv (E₁ E₂ : Type*)
   toLinearEquiv :=
     { toFun := fun x₂ ↦ ⟨WithLp.toLp 2 (0, x₂),
         mem_fundamentalNegEigenspace.mpr (WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp)))⟩
-      invFun := fun y ↦ y.1.snd
+      invFun := fun y ↦ y.val.snd
       left_inv := fun _ ↦ rfl
       right_inv := fun y ↦ by
-        have hfst : -y.1.fst = y.1.fst := by
-          simpa using congrArg WithLp.fst (mem_fundamentalNegEigenspace.mp y.2).symm
+        have hfst : -y.val.fst = y.val.fst := by
+          simpa using congrArg WithLp.fst (mem_fundamentalNegEigenspace.mp y.property).symm
         exact Subtype.ext (WithLp.ofLp_injective 2
           (Prod.ext (eq_zero_of_neg_eq_self (𝕜 := 𝕜) hfst).symm rfl))
       map_add' := fun _ _ ↦ Subtype.ext (WithLp.ofLp_injective 2 (Prod.ext (add_zero 0).symm rfl))
@@ -541,19 +541,19 @@ private def submoduleMapEquiv {E₁ E₂ : Type*}
     [NormedAddCommGroup E₂] [InnerProductSpace ℂ E₂]
     (e : E₁ ≃L[ℂ] E₂) (M : Submodule ℂ E₁) : M ≃L[ℂ] M.map e.toLinearMap where
   toLinearEquiv := e.toLinearEquiv.submoduleMap M
-  continuous_toFun := Continuous.subtype_mk (e.continuous.comp continuous_subtype_val) _
-  continuous_invFun := Continuous.subtype_mk (e.symm.continuous.comp continuous_subtype_val) _
+  continuous_toFun := Continuous.subtype_mk (e.continuous.comp continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk (e.symm.continuous.comp continuous_subtypeVal) _
 
 private def submoduleOfEq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (M N : Submodule ℂ E) (h : M = N) : M ≃L[ℂ] N where
   toLinearEquiv := LinearEquiv.ofEq M N h
-  continuous_toFun := Continuous.subtype_mk continuous_subtype_val _
-  continuous_invFun := Continuous.subtype_mk continuous_subtype_val _
+  continuous_toFun := Continuous.subtype_mk continuous_subtypeVal _
+  continuous_invFun := Continuous.subtype_mk continuous_subtypeVal _
 
 private def topEquivL (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E] :
     (⊤ : Submodule ℂ E) ≃L[ℂ] E where
   toLinearEquiv := Submodule.topEquiv
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := Continuous.subtype_mk continuous_id _
 
 /-- The Hilbert dimension of a closed subspace `M` of a Kreĭn space `H`, measured in an
@@ -583,7 +583,7 @@ theorem subspaceDim_eq_hilbertDim_map (K : KreinSpace H) (A : AssociatedHilbertS
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩; exact ⟨a, ha, by simp [e]⟩
     · rintro ⟨a, ha, rfl⟩
       exact ⟨K.associatedHilbertSpace.toCarrier a, ⟨a, ha, rfl⟩, by simp [e]⟩
-  exact ((submoduleMapEquiv e _).trans (submoduleOfEq _ _ hmap)).hilbertDim_eq'
+  exact ((submoduleMapEquiv e _).trans (submoduleOfEq _ _ hmap)).hilbertDim_eq
 
 /-- Topological linear equivalences preserve `KreinSpace.subspaceDim` across universes. -/
 theorem subspaceDim_map_equiv {K' : Type v} [AddCommGroup K'] [Module ℂ K'] [TopologicalSpace K']
@@ -607,7 +607,7 @@ theorem subspaceDim_map_equiv {K' : Type v} [AddCommGroup K'] [Module ℂ K'] [T
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩; exact ⟨X a, ⟨a, ha, rfl⟩, by simp [e]⟩
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
       exact ⟨K₁.associatedHilbertSpace.toCarrier a, ⟨a, ha, rfl⟩, by simp [e]⟩
-  exact ((submoduleMapEquiv e _).trans (submoduleOfEq _ _ hmap)).hilbertDim_eq
+  exact ((submoduleMapEquiv e _).trans (submoduleOfEq _ _ hmap)).lift_hilbertDim_eq
 
 /-- Same-universe specialization of `KreinSpace.subspaceDim_map_equiv`. -/
 theorem subspaceDim_map_equiv' {K' : Type u} [AddCommGroup K'] [Module ℂ K'] [TopologicalSpace K']
@@ -669,30 +669,30 @@ private lemma hilbertDim_fundamentalPosEigenspace_le_of_eq_inner (A₁ A₂ : As
     rw [hsub]; simp [A₂.isSignature.apply_apply, sub_eq_add_neg, add_comm]
   let Φ : A₁.symmetry.fundamentalPosEigenspace →L[ℂ] A₂.symmetry.fundamentalPosEigenspace :=
     { toLinearMap :=
-        { toFun := fun u ↦ ⟨P₂ (T u.1), hP₂_mem (T u.1)⟩
+        { toFun := fun u ↦ ⟨P₂ (T u.val), hP₂_mem (T u.val)⟩
           map_add' := fun _ _ ↦ by ext; simp
           map_smul' := fun _ _ ↦ by ext; simp }
       cont := Continuous.subtype_mk
-        (P₂.continuous.comp (T.continuous.comp continuous_subtype_val)) _ }
+        (P₂.continuous.comp (T.continuous.comp continuous_subtypeVal)) _ }
   refine Φ.hilbertDim_le_of_injective' fun u₁ u₂ hu ↦ ?_
   suffices hzero : u₁ - u₂ = 0 from sub_eq_zero.mp hzero
   set u := u₁ - u₂
-  have hΦu : P₂ (T u.1) = 0 := congrArg Subtype.val (by rw [map_sub, hu, sub_self] : Φ u = 0)
-  have hTu_symm : A₂.symmetry (T u.1) = -T u.1 :=
-    ContinuousLinearMap.mem_fundamentalNegEigenspace.mp (by simpa [hΦu] using hQ₂_mem (T u.1))
-  have hinner_eq : ⟪u.1, u.1⟫_ℂ = ⟪A₂.symmetry (T u.1), T u.1⟫_ℂ := by
-    have h0 := h (A₁.toCarrier.symm u.1) (A₁.toCarrier.symm u.1)
+  have hΦu : P₂ (T u.val) = 0 := congrArg Subtype.val (by rw [map_sub, hu, sub_self] : Φ u = 0)
+  have hTu_symm : A₂.symmetry (T u.val) = -T u.val :=
+    ContinuousLinearMap.mem_fundamentalNegEigenspace.mp (by simpa [hΦu] using hQ₂_mem (T u.val))
+  have hinner_eq : ⟪u.val, u.val⟫_ℂ = ⟪A₂.symmetry (T u.val), T u.val⟫_ℂ := by
+    have h0 := h (A₁.toCarrier.symm u.val) (A₁.toCarrier.symm u.val)
     rw [A₁.toCarrier.apply_symm_apply, ContinuousLinearMap.mem_fundamentalPosEigenspace.mp
-        u.2] at h0
+        u.property] at h0
     exact h0
   rw [hTu_symm, inner_neg_left] at hinner_eq
-  have hsq : RCLike.ofReal (‖u.1‖ ^ 2 + ‖T u.1‖ ^ 2) = (0 : ℂ) := by
+  have hsq : RCLike.ofReal (‖u.val‖ ^ 2 + ‖T u.val‖ ^ 2) = (0 : ℂ) := by
     rw [RCLike.ofReal_add, RCLike.ofReal_pow, RCLike.ofReal_pow,
       ← inner_self_eq_norm_sq_to_K (𝕜 := ℂ), ← inner_self_eq_norm_sq_to_K (𝕜 := ℂ)]
     exact eq_neg_iff_add_eq_zero.mp hinner_eq
-  have hsum : ‖u.1‖ ^ 2 + ‖T u.1‖ ^ 2 = 0 := RCLike.ofReal_eq_zero.mp hsq
+  have hsum : ‖u.val‖ ^ 2 + ‖T u.val‖ ^ 2 = 0 := RCLike.ofReal_eq_zero.mp hsq
   exact Subtype.ext (norm_eq_zero.mp
-    (sq_eq_zero_iff.mp (by nlinarith [sq_nonneg ‖u.1‖, sq_nonneg ‖T u.1‖])))
+    (sq_eq_zero_iff.mp (by nlinarith [sq_nonneg ‖u.val‖, sq_nonneg ‖T u.val‖])))
 
 /-- Invariance of `KreinSpace.posIndex` across all associated Hilbert spaces of `K`. -/
 theorem posIndex_eq_hilbertDim_fundamentalPosEigenspace (K :
@@ -743,7 +743,7 @@ theorem negIndex_eq_hilbertDim_fundamentalNegEigenspace (K :
       ContinuousLinearMap.fundamentalPosEigenspace_neg.symm
   let e₂ := submoduleOfEq (-A.symmetry).fundamentalPosEigenspace A.symmetry.fundamentalNegEigenspace
     ContinuousLinearMap.fundamentalPosEigenspace_neg
-  exact e₁.hilbertDim_eq'.trans (hpos.trans e₂.hilbertDim_eq')
+  exact e₁.hilbertDim_eq.trans (hpos.trans e₂.hilbertDim_eq)
 
 /-- Positive index of `KreinSpace.ofFundamentalSymmetry J hJ`. -/
 theorem posIndex_ofFundamentalSymmetry {E : Type u} [NormedAddCommGroup E]
@@ -773,7 +773,7 @@ theorem posIndex_ofHilbertSpace (E : Type u) [NormedAddCommGroup E]
   let _inst : CompleteSpace (1 : E →L[ℂ] E).fundamentalPosEigenspace :=
     (1 : E →L[ℂ] E).isClosed_fundamentalPosEigenspace.completeSpace_coe
   have htop : (1 : E →L[ℂ] E).fundamentalPosEigenspace = ⊤ := by ext x; simp
-  exact ((submoduleOfEq _ _ htop).trans (topEquivL E)).hilbertDim_eq'
+  exact ((submoduleOfEq _ _ htop).trans (topEquivL E)).hilbertDim_eq
 
 /-- Negative index of a Hilbert space viewed as a Kreĭn space is `0`. -/
 theorem negIndex_ofHilbertSpace (E : Type u) [NormedAddCommGroup E]
@@ -789,7 +789,7 @@ theorem negIndex_ofHilbertSpace (E : Type u) [NormedAddCommGroup E]
   let b := (exists_hilbertBasis ℂ (1 : E →L[ℂ] E).fundamentalNegEigenspace).choose_spec.choose
   have hemp : IsEmpty (exists_hilbertBasis ℂ (1 : E →L[ℂ] E).fundamentalNegEigenspace).choose :=
       ⟨fun i ↦ by
-    have hmem : (b i).1 ∈ (⊥ : Submodule ℂ E) := hbot ▸ (b i).2
+    have hmem : (b i).val ∈ (⊥ : Submodule ℂ E) := hbot ▸ (b i).property
     rw [Submodule.mem_bot] at hmem
     have hnorm : ‖b i‖ = 1 := b.orthonormal.1 i
     simp [hmem] at hnorm⟩
@@ -835,11 +835,12 @@ theorem posIndex_add_negIndex (K : KreinSpace H) :
     A.isSignature.orthogonal_fundamentalPosEigenspace_eq
   have hsum : InnerProductSpace.hilbertDim ℂ A.symmetry.fundamentalPosEigenspace +
       InnerProductSpace.hilbertDim ℂ A.symmetry.fundamentalNegEigenspace =
-        InnerProductSpace.hilbertDim ℂ A.Carrier := by
-    rw [← eOrth.hilbertDim_eq']; exact A.symmetry.fundamentalPosEigenspace.hilbertDim_add_orthogonal
+        InnerProductSpace.hilbertDim ℂ A.Carrier :=
+    (congrArg (InnerProductSpace.hilbertDim ℂ A.symmetry.fundamentalPosEigenspace + ·)
+      eOrth.hilbertDim_eq.symm).trans A.symmetry.fundamentalPosEigenspace.hilbertDim_add_orthogonal
   have htop : (⊤ : Submodule ℂ H).map A.toCarrier.toLinearMap = ⊤ :=
     Submodule.map_top _ |>.trans (LinearEquiv.range A.toCarrier.toLinearEquiv)
-  exact hsum.trans ((submoduleOfEq _ _ htop).trans (topEquivL A.Carrier)).hilbertDim_eq'.symm
+  exact hsum.trans ((submoduleOfEq _ _ htop).trans (topEquivL A.Carrier)).hilbertDim_eq.symm
 
 end Indices
 
@@ -971,10 +972,10 @@ theorem adjoint_symm_comp_adjoint (K₁ : KreinSpace H) (K₂ : KreinSpace K) (X
 /-- The Kreĭn adjoint of a topological linear equivalence `X : H ≃L[ℂ] K` bundled as a
 topological linear equivalence `K ≃L[ℂ] H`. -/
 def adjointEquiv (K₁ : KreinSpace H) (K₂ : KreinSpace K) (X : H ≃L[ℂ] K) : K ≃L[ℂ] H :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (K₁.adjoint K₂ (X : H →L[ℂ] K)) (K₂.adjoint K₁ (X.symm : K →L[ℂ] H))
-    (DFunLike.congr_fun (K₁.adjoint_symm_comp_adjoint K₂ X))
-    (DFunLike.congr_fun (K₁.adjoint_comp_adjoint_symm K₂ X))
+    (K₁.adjoint_comp_adjoint_symm K₂ X)
+    (K₁.adjoint_symm_comp_adjoint K₂ X)
 
 @[simp, grind =]
 theorem coe_adjointEquiv (K₁ : KreinSpace H) (K₂ : KreinSpace K) (X : H ≃L[ℂ] K) :

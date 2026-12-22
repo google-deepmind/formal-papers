@@ -57,6 +57,12 @@ Hartley bases.
   `Matrix.circulant_eq_cellHartleyMatrix_mul_diagonal_mul_transpose`.
 - **Witnesses**: `Matrix.hartley_fin_four_symm_circulant_witness` and
   `Matrix.hartley_fin_three_nonSymm_circulant_witness`.
+
+## References
+
+* Jérémy Briant, Paul Mycek, Mayeul Destouches, Olivier Goux, Serge Gratton, et al., *A filtered
+  multilevel Monte Carlo method for estimating the expectation of cell-centered discretized
+  random fields*, arXiv:2311.06069 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,7 +308,7 @@ private lemma sum_exp_fin_eq_ite {n : ℕ} [NeZero n] (m : ℤ) :
   · set z : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ))
     have hz_pow (k : ℕ) :
         Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (k : ℂ) / (n : ℂ)) = z ^ k := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       ring
     have hz_ne_one : z ≠ 1 := fun hz1 ↦ by
@@ -320,7 +326,7 @@ private lemma sum_exp_fin_eq_ite {n : ℕ} [NeZero n] (m : ℤ) :
     rw [show ∑ k : Fin n, Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (k : ℂ) / (n : ℂ)) =
         ∑ k ∈ Finset.range n, z ^ k by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun k _ ↦ hz_pow k.1,
+      exact Finset.sum_congr rfl fun k _ ↦ hz_pow k.val,
       geom_sum_eq hz_ne_one, hzn, sub_self, zero_div]
 
 /-- Exact cosine root-of-unity sum over `Fin n` for `n ≠ 0`. -/
@@ -990,7 +996,7 @@ private lemma two_mul_fin_sub_angle {n : ℕ} [NeZero n] (j m k : Fin n) :
       rw [Fin.val_sub, show n - m.val + j.val = (j.val - m.val) + n by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt (by omega), Nat.cast_sub hm]
     rw [hsub]; simp; ring
-  · refine ⟨k.1, ?_⟩
+  · refine ⟨k.val, ?_⟩
     have hlt : (j : ℕ) < m := Nat.lt_of_not_le hm
     have hm_lt := m.isLt
     have hsub : (((j - m : Fin n) : ℕ) : ℝ) = (n : ℝ) + (j : ℝ) - (m : ℝ) := by

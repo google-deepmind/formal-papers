@@ -1000,14 +1000,14 @@ theorem isVertexConnected_two_erase_of_isClique_neighborFinset
     let sV : Set V := Subtype.val '' s
     have hsV_lt : sV.encard < 2 := lt_of_le_of_lt (Set.encard_image_le _ _) hs
     obtain ⟨p⟩ := (isVertexConnected_iff.mp h2).2 hsV_lt
-      ⟨a.1.1, fun ⟨x, hx, hEq⟩ ↦ a.2 (Subtype.ext hEq ▸ hx)⟩
-      ⟨b.1.1, fun ⟨x, hx, hEq⟩ ↦ b.2 (Subtype.ext hEq ▸ hx)⟩
-    let pG : G.Walk a.1.1 b.1.1 := p.toPath.1.map (Embedding.induce (G := G) sVᶜ).toHom
-    have hpG_p : pG.IsPath := p.toPath.2.map Subtype.val_injective
+      ⟨a.val.val, fun ⟨x, hx, hEq⟩ ↦ a.property (Subtype.ext hEq ▸ hx)⟩
+      ⟨b.val.val, fun ⟨x, hx, hEq⟩ ↦ b.property (Subtype.ext hEq ▸ hx)⟩
+    let pG : G.Walk a.val.val b.val.val := p.toPath.val.map (Embedding.induce (G := G) sVᶜ).toHom
+    have hpG_p : pG.IsPath := p.toPath.property.map Subtype.val_injective
     have hpG_sV : ∀ z ∈ pG.support, z ∉ sV := fun z hz ↦ by
-      obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.2
+      obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.property
     -- Lift a walk in `G` avoiding `v` and `sV` to `(G.induce {v}ᶜ).induce sᶜ`.
-    have hlift : ∀ (w : G.Walk a.1.1 b.1.1),
+    have hlift : ∀ (w : G.Walk a.val.val b.val.val),
         v ∉ w.support → (∀ z ∈ w.support, z ∉ sV) →
         ((G.induce ({v}ᶜ : Set V)).induce sᶜ).Reachable a b := fun w hwv hwsV ↦ by
       suffices ∀ {c d : V} (wc : G.Walk c d) (hc : c ≠ v) (hd : d ≠ v)
@@ -1015,7 +1015,7 @@ theorem isVertexConnected_two_erase_of_isClique_neighborFinset
           v ∉ wc.support → (∀ z ∈ wc.support, z ∉ sV) →
           ((G.induce ({v}ᶜ : Set V)).induce sᶜ).Reachable
             ⟨⟨c, hc⟩, hcs⟩ ⟨⟨d, hd⟩, hds⟩ from
-        this w a.1.2 b.1.2 a.2 b.2 hwv hwsV
+        this w a.val.property b.val.property a.property b.property hwv hwsV
       intro c d wc
       induction wc with
       | nil => intro _ _ _ _ _ _; exact Reachable.refl _
@@ -1035,9 +1035,9 @@ theorem isVertexConnected_two_erase_of_isClique_neighborFinset
       let p1 := pG.takeUntil v hv_in
       let p2 := pG.dropUntil v hv_in
       have hp1_pos : 1 ≤ p1.length := by
-        by_contra h0; exact a.1.2 (Walk.eq_of_length_eq_zero (p := p1) (by omega))
+        by_contra h0; exact a.val.property (Walk.eq_of_length_eq_zero (p := p1) (by omega))
       have hp2_pos : 1 ≤ p2.length := by
-        by_contra h0; exact b.1.2 (Walk.eq_of_length_eq_zero (p := p2) (by omega)).symm
+        by_contra h0; exact b.val.property (Walk.eq_of_length_eq_zero (p := p2) (by omega)).symm
       obtain ⟨c1, hvc1, p1t, hdef1⟩ :=
         walk_cons_of_pos p1.reverse (by rw [Walk.length_reverse]; exact hp1_pos)
       obtain ⟨c2, hvc2, p2t, hdef2⟩ := walk_cons_of_pos p2 hp2_pos
@@ -1054,7 +1054,7 @@ theorem isVertexConnected_two_erase_of_isClique_neighborFinset
       have hc1c2 : G.Adj c1 c2 :=
         hclique c1 ((G.mem_neighborFinset v c1).mpr hvc1)
           c2 ((G.mem_neighborFinset v c2).mpr hvc2) hc1_ne_c2
-      let w : G.Walk a.1.1 b.1.1 := p1t.reverse.append (Walk.cons hc1c2 p2t)
+      let w : G.Walk a.val.val b.val.val := p1t.reverse.append (Walk.cons hc1c2 p2t)
       have hv_not_p1t : v ∉ p1t.reverse.support := by
         rw [Walk.support_reverse, List.mem_reverse]
         have hp1r : p1.reverse.IsPath := (hpG_p.takeUntil hv_in).reverse
@@ -1118,27 +1118,27 @@ theorem isVertexConnected_two_of_two_cut_add_edge
     let sV : Set V := Subtype.val '' s
     have hsV_lt : sV.encard < 2 := lt_of_le_of_lt (Set.encard_image_le _ _) hs
     obtain ⟨p⟩ := (isVertexConnected_iff.mp h2).2 hsV_lt
-      ⟨a.1.1, fun ⟨w, hw, hEq⟩ ↦ a.2 (Subtype.ext hEq ▸ hw)⟩
-      ⟨b.1.1, fun ⟨w, hw, hEq⟩ ↦ b.2 (Subtype.ext hEq ▸ hw)⟩
-    let pG : G.Walk a.1.1 b.1.1 := p.toPath.1.map (Embedding.induce (G := G) sVᶜ).toHom
+      ⟨a.val.val, fun ⟨w, hw, hEq⟩ ↦ a.property (Subtype.ext hEq ▸ hw)⟩
+      ⟨b.val.val, fun ⟨w, hw, hEq⟩ ↦ b.property (Subtype.ext hEq ▸ hw)⟩
+    let pG : G.Walk a.val.val b.val.val := p.toPath.val.map (Embedding.induce (G := G) sVᶜ).toHom
     have hpG_sV : ∀ z ∈ pG.support, z ∉ sV := fun z hz ↦ by
-      obtain ⟨w, _, rfl⟩ := mem_support_map_induce_menger hz; exact w.2
+      obtain ⟨w, _, rfl⟩ := mem_support_map_induce_menger hz; exact w.property
     -- Induction on `pG.length`: whenever `pG` leaves `U`, it exits via `x` or `y` and re-enters
     -- via the other of `{x, y}`, which we shortcut using the added edge `xy`!
-    suffices ∀ (n : ℕ) {c d : (sᶜ : Set (U : Set V))} (w : G.Walk c.1.1 d.1.1),
+    suffices ∀ (n : ℕ) {c d : (sᶜ : Set (U : Set V))} (w : G.Walk c.val.val d.val.val),
         w.length ≤ n → (∀ z ∈ w.support, z ∉ sV) → (G'.induce sᶜ).Reachable c d from
       this pG.length pG le_rfl hpG_sV
     intro n
     induction n with
     | zero =>
       intro c d w hw _
-      have hEq : c.1.1 = d.1.1 := Walk.eq_of_length_eq_zero (Nat.eq_zero_of_le_zero hw)
+      have hEq : c.val.val = d.val.val := Walk.eq_of_length_eq_zero (Nat.eq_zero_of_le_zero hw)
       have hcd : c = d := Subtype.ext (Subtype.ext hEq)
       rw [hcd]
     | succ n ih =>
       intro c d w hw hwsV
       by_cases hw0 : w.length = 0
-      · have hEq : c.1.1 = d.1.1 := Walk.eq_of_length_eq_zero hw0
+      · have hEq : c.val.val = d.val.val := Walk.eq_of_length_eq_zero hw0
         have hcd : c = d := Subtype.ext (Subtype.ext hEq)
         rw [hcd]
       · obtain ⟨e, hce, rest, hdef⟩ := walk_cons_of_pos w (by omega)
@@ -1152,8 +1152,8 @@ theorem isVertexConnected_two_of_two_cut_add_edge
           have hadj : (G'.induce sᶜ).Adj c ⟨⟨e, heU⟩, hes⟩ := Or.inl hce
           exact hadj.reachable.trans (ih rest hrest_le hrest_sV)
         · -- `e ∉ U`, so `c.1.1 ∈ {x, y}` (by `hS_closed`!). Find first return of `rest` to `U`.
-          have hc_xy : c.1.1 = x ∨ c.1.1 = y := by
-            have hcU := c.1.2
+          have hc_xy : c.val.val = x ∨ c.val.val = y := by
+            have hcU := c.val.property
             rw [Finset.mem_coe, Finset.mem_insert, Finset.mem_insert] at hcU
             rcases hcU with h | h | hS
             · exact Or.inl h
@@ -1162,8 +1162,8 @@ theorem isVertexConnected_two_of_two_cut_add_edge
               have hex : e ≠ x := fun h ↦ heU (h ▸ hxU)
               have hey : e ≠ y := fun h ↦ heU (h ▸ hyU)
               exact heU (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-                (hS_closed c.1.1 hS e hce hex hey)))
-          have hexU : ∃ z ∈ rest.support, z ∈ U := ⟨d.1.1, rest.end_mem_support, d.1.2⟩
+                (hS_closed c.val.val hS e hce hex hey)))
+          have hexU : ∃ z ∈ rest.support, z ∈ U := ⟨d.val.val, rest.end_mem_support, d.val.property⟩
           obtain ⟨z, hz_supp, hzU, hz_first⟩ := exists_first_mem_walk rest (fun z ↦ z ∈ U) hexU
           let rest2 := rest.dropUntil z hz_supp
           have hrest2_le : rest2.length ≤ n :=
@@ -1196,12 +1196,12 @@ theorem isVertexConnected_two_of_two_cut_add_edge
                 (hS_closed z hS z_pre hzzpre (fun h ↦ hzpre_notU (h ▸ hxU))
                   (fun h ↦ hzpre_notU (h ▸ hyU)))))
           have hcz : (G'.induce sᶜ).Reachable c ⟨⟨z, hzU⟩, hzs⟩ := by
-            by_cases hEq : c.1.1 = z
+            by_cases hEq : c.val.val = z
             · have : c = ⟨⟨z, hzU⟩, hzs⟩ := Subtype.ext (Subtype.ext hEq)
               rw [this]
             · have hadj : (G'.induce sᶜ).Adj c ⟨⟨z, hzU⟩, hzs⟩ := by
                 refine Or.inr ⟨?_, fun h ↦ hEq (congrArg Subtype.val h)⟩
-                change s(c.1, (⟨z, hzU⟩ : (U : Set V))) ∈
+                change s(c.val, (⟨z, hzU⟩ : (U : Set V))) ∈
                   ({s(⟨x, hxU⟩, ⟨y, hyU⟩)} : Set (Sym2 (U : Set V)))
                 rw [Set.mem_singleton_iff]
                 rcases hc_xy with hcx | hcy <;> rcases hz_xy with hzx | hzy
@@ -1229,7 +1229,7 @@ theorem exists_adj_inner_of_end_block_erase
   obtain ⟨p⟩ := hpre ⟨w₀, hw₀c⟩ ⟨u, huc⟩
   let pG : G.Walk w₀ u := p.map (Embedding.induce (G := G) ({c}ᶜ : Set V)).toHom
   have hc_not : c ∉ pG.support := fun h ↦ by
-    obtain ⟨z, _, hzc⟩ := mem_support_map_induce_menger h; exact z.2 hzc
+    obtain ⟨z, _, hzc⟩ := mem_support_map_induce_menger h; exact z.property hzc
   -- Induction along `pG`: every vertex of `pG` lies in `B \ {c}`, contradicting `u ∉ B`!
   have hstay : ∀ {a b : V} (q : G.Walk a b), a ∈ B → c ∉ q.support → b ∈ B := by
     intro a b q
@@ -1265,17 +1265,19 @@ theorem isVertexConnected_two_kelmansGraph {G : SimpleGraph V}
         ⟨b, fun h ↦ (hs h).elim (fun e ↦ hb.1 e) (fun e ↦ hb.2 e)⟩ := by
     intro s hs a b ha hb ⟨w⟩
     suffices ∀ {x y : ({u, v}ᶜ : Set V)} (p : (G.induce ({u, v}ᶜ : Set V)).Walk x y),
-        (G'.induce sᶜ).Reachable ⟨x.1, fun h ↦ x.2 (hs h)⟩ ⟨y.1, fun h ↦ y.2 (hs h)⟩ from
+        (G'.induce sᶜ).Reachable ⟨x.val, fun h ↦ x.property (hs h)⟩ ⟨y.val, fun h ↦ y.property
+            (hs h)⟩ from
       this w
     intro x y p
     induction p with
     | nil => exact Reachable.refl _
     | @cons x z y hxz rest ih =>
-      have hxu : x.1 ≠ u := fun h ↦ x.2 (Or.inl h)
-      have hxv : x.1 ≠ v := fun h ↦ x.2 (Or.inr h)
-      have hzu : z.1 ≠ u := fun h ↦ z.2 (Or.inl h)
-      have hzv : z.1 ≠ v := fun h ↦ z.2 (Or.inr h)
-      have hadj : (G'.induce sᶜ).Adj ⟨x.1, fun h ↦ x.2 (hs h)⟩ ⟨z.1, fun h ↦ z.2 (hs h)⟩ :=
+      have hxu : x.val ≠ u := fun h ↦ x.property (Or.inl h)
+      have hxv : x.val ≠ v := fun h ↦ x.property (Or.inr h)
+      have hzu : z.val ≠ u := fun h ↦ z.property (Or.inl h)
+      have hzv : z.val ≠ v := fun h ↦ z.property (Or.inr h)
+      have hadj : (G'.induce sᶜ).Adj ⟨x.val, fun h ↦ x.property
+          (hs h)⟩ ⟨z.val, fun h ↦ z.property (hs h)⟩ :=
         (kelmansGraph_adj_other_iff hxu hxv hzu hzv).mpr hxz
       exact hadj.reachable.trans ih
   rw [isVertexConnected_iff]
@@ -1285,18 +1287,18 @@ theorem isVertexConnected_two_kelmansGraph {G : SimpleGraph V}
     -- Connectedness: every vertex reaches `v` (via `u — v` or via a common neighbor `a`!).
     have hto_v : ∀ x : (∅ᶜ : Set V), (G'.induce (∅ : Set V)ᶜ).Reachable x ⟨v, by simp⟩ := by
       intro x
-      by_cases hxv : x.1 = v
+      by_cases hxv : x.val = v
       · have : x = ⟨v, by simp⟩ := Subtype.ext hxv; rw [this]
-      · by_cases hxu : x.1 = u
+      · by_cases hxu : x.val = u
         · have : x = ⟨u, by simp⟩ := Subtype.ext hxu
           rw [this]; exact Adj.reachable (kelmansGraph_adj_uv huv)
-        · obtain ⟨c, huc, hvc, hrc⟩ := hreach_common x.1 hxu hxv
+        · obtain ⟨c, huc, hvc, hrc⟩ := hreach_common x.val hxu hxv
           have h1 := hlift_uv (Set.empty_subset _) ⟨hxu, hxv⟩ ⟨huc.ne', hvc.ne'⟩ hrc
           have h2 : (G'.induce (∅ : Set V)ᶜ).Adj ⟨c, by simp⟩ ⟨v, by simp⟩ :=
             ((kelmansGraph_adj_v_iff huv.ne huc.ne' hvc.ne').mpr (Or.inl hvc)).symm
           exact h1.trans h2.reachable
     exact (hto_v a).trans (hto_v b).symm
-  · obtain ⟨z, hz⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨z, hz⟩ := Set.ne_empty_iff_nonempty.mp hemp
     have hs_eq : s = {z} := by
       ext w; simp only [Set.mem_singleton_iff]
       constructor
@@ -1311,11 +1313,11 @@ theorem isVertexConnected_two_kelmansGraph {G : SimpleGraph V}
       have hto_v : ∀ x : ({z}ᶜ : Set V),
           (G'.induce ({z}ᶜ : Set V)).Reachable x ⟨v, huv.ne'⟩ := by
         intro x
-        by_cases hxv : x.1 = v
+        by_cases hxv : x.val = v
         · have : x = ⟨v, huv.ne'⟩ := Subtype.ext hxv; rw [this]
-        · obtain ⟨c, huc, hvc, hrc⟩ := hreach_common x.1 x.2 hxv
+        · obtain ⟨c, huc, hvc, hrc⟩ := hreach_common x.val x.property hxv
           have h1 := hlift_uv (Set.singleton_subset_iff.mpr (Or.inl rfl))
-            ⟨x.2, hxv⟩ ⟨huc.ne', hvc.ne'⟩ hrc
+            ⟨x.property, hxv⟩ ⟨huc.ne', hvc.ne'⟩ hrc
           have h2 : (G'.induce ({z}ᶜ : Set V)).Adj ⟨c, huc.ne'⟩ ⟨v, huv.ne'⟩ :=
             ((kelmansGraph_adj_v_iff huv.ne huc.ne' hvc.ne').mpr (Or.inl hvc)).symm
           exact h1.trans h2.reachable
@@ -1325,11 +1327,11 @@ theorem isVertexConnected_two_kelmansGraph {G : SimpleGraph V}
         have hto_u : ∀ x : ({z}ᶜ : Set V),
             (G'.induce ({z}ᶜ : Set V)).Reachable x ⟨u, huv.ne⟩ := by
           intro x
-          by_cases hxu : x.1 = u
+          by_cases hxu : x.val = u
           · have : x = ⟨u, huv.ne⟩ := Subtype.ext hxu; rw [this]
-          · obtain ⟨c, huc, hvc, hrc⟩ := hreach_common x.1 hxu x.2
+          · obtain ⟨c, huc, hvc, hrc⟩ := hreach_common x.val hxu x.property
             have h1 := hlift_uv (Set.singleton_subset_iff.mpr (Or.inr rfl))
-              ⟨hxu, x.2⟩ ⟨huc.ne', hvc.ne'⟩ hrc
+              ⟨hxu, x.property⟩ ⟨huc.ne', hvc.ne'⟩ hrc
             have h2 : (G'.induce ({z}ᶜ : Set V)).Adj ⟨c, hvc.ne'⟩ ⟨u, huv.ne⟩ :=
               ((kelmansGraph_adj_u_iff huv.ne huc.ne' hvc.ne').mpr ⟨huc, hvc⟩).symm
             exact h1.trans h2.reachable
@@ -1342,33 +1344,33 @@ theorem isVertexConnected_two_kelmansGraph {G : SimpleGraph V}
         | nil => exact Reachable.refl _
         | @cons x y w hxy rest ih =>
           have hstep : (G'.induce ({z}ᶜ : Set V)).Reachable x y := by
-            by_cases hxu : x.1 = u
+            by_cases hxu : x.val = u
             · have hx_eq : x = ⟨u, Ne.symm hzu⟩ := Subtype.ext hxu
               rw [hx_eq]
-              by_cases hyv : y.1 = v
+              by_cases hyv : y.val = v
               · have hy_eq : y = ⟨v, Ne.symm hzv⟩ := Subtype.ext hyv
                 rw [hy_eq]; exact huv'.reachable
-              · have hyu : y.1 ≠ u := fun h ↦ hxy.ne (Subtype.ext (hxu.trans h.symm))
+              · have hyu : y.val ≠ u := fun h ↦ hxy.ne (Subtype.ext (hxu.trans h.symm))
                 have hvy : (G'.induce ({z}ᶜ : Set V)).Adj ⟨v, Ne.symm hzv⟩ y :=
                   (kelmansGraph_adj_v_iff huv.ne hyu hyv).mpr (Or.inr (hxu ▸ hxy))
                 exact huv'.reachable.trans hvy.reachable
-            · by_cases hxv : x.1 = v
+            · by_cases hxv : x.val = v
               · have hx_eq : x = ⟨v, Ne.symm hzv⟩ := Subtype.ext hxv
                 rw [hx_eq]
-                by_cases hyu : y.1 = u
+                by_cases hyu : y.val = u
                 · have hy_eq : y = ⟨u, Ne.symm hzu⟩ := Subtype.ext hyu
                   rw [hy_eq]; exact huv'.symm.reachable
-                · have hyv : y.1 ≠ v := fun h ↦ hxy.ne (Subtype.ext (hxv.trans h.symm))
+                · have hyv : y.val ≠ v := fun h ↦ hxy.ne (Subtype.ext (hxv.trans h.symm))
                   have hvy : (G'.induce ({z}ᶜ : Set V)).Adj ⟨v, Ne.symm hzv⟩ y :=
                     (kelmansGraph_adj_v_iff huv.ne hyu hyv).mpr (Or.inl (hxv ▸ hxy))
                   exact hvy.reachable
-              · by_cases hyu : y.1 = u
+              · by_cases hyu : y.val = u
                 · have hy_eq : y = ⟨u, Ne.symm hzu⟩ := Subtype.ext hyu
                   rw [hy_eq]
                   have hxv' : (G'.induce ({z}ᶜ : Set V)).Adj x ⟨v, Ne.symm hzv⟩ :=
                     ((kelmansGraph_adj_v_iff huv.ne hxu hxv).mpr (Or.inr (hyu ▸ hxy.symm))).symm
                   exact hxv'.reachable.trans huv'.symm.reachable
-                · by_cases hyv : y.1 = v
+                · by_cases hyv : y.val = v
                   · have hy_eq : y = ⟨v, Ne.symm hzv⟩ := Subtype.ext hyv
                     rw [hy_eq]
                     have hxv' : (G'.induce ({z}ᶜ : Set V)).Adj x ⟨v, Ne.symm hzv⟩ :=

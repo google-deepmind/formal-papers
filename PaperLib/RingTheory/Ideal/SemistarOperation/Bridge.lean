@@ -48,6 +48,8 @@ counterparts.
   **17** (1994), 1–21.
 - J. A. Huckaba, *Commutative Rings with Zero Divisors*, Marcel Dekker, 1988.
 - R. Gilmer, *Multiplicative Ideal Theory*, Marcel Dekker, 1972.
+* Parviz Sahandi, *Minimal Prime Ideals and Semistar Operations*, arXiv:0809.1307 (2008) (source
+  licensed under CC-PDDC).
 -/
 
 public section

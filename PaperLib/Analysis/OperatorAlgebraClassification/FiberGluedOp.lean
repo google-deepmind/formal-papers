@@ -40,24 +40,24 @@ private def cylSet : Set (Set CantorSpace) :=
 
 private lemma cantorCyl_inter_of_le' {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂)
     (b₁ : Fin m₁ → Bool) (b₂ : Fin m₂ → Bool)
-    (hagree : ∀ i : Fin m₁, b₁ i = b₂ ⟨i.1, lt_of_lt_of_le i.2 hle⟩) :
+    (hagree : ∀ i : Fin m₁, b₁ i = b₂ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩) :
     cantorCyl m₁ b₁ ∩ cantorCyl m₂ b₂ = cantorCyl m₂ b₂ := by
   ext x
   simp only [Set.mem_inter_iff, mem_cantorCyl, and_iff_right_iff_imp]
   intro hx i
   rw [hagree i]
-  exact hx ⟨i.1, lt_of_lt_of_le i.2 hle⟩
+  exact hx ⟨i.val, lt_of_lt_of_le i.isLt hle⟩
 
 private lemma isPiSystem_cylSet : IsPiSystem cylSet := by
   rintro _ ⟨⟨m₁, b₁⟩, rfl⟩ _ ⟨⟨m₂, b₂⟩, rfl⟩ ⟨x, hx₁, hx₂⟩
   rcases le_total m₁ m₂ with hle | hle
   · refine ⟨⟨m₂, b₂⟩, ?_⟩
     exact (cantorCyl_inter_of_le' hle b₁ b₂ fun i ↦ (hx₁ i).symm.trans
-      (hx₂ ⟨i.1, lt_of_lt_of_le i.2 hle⟩)).symm
+      (hx₂ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩)).symm
   · refine ⟨⟨m₁, b₁⟩, ?_⟩
     rw [Set.inter_comm]
     exact (cantorCyl_inter_of_le' hle b₂ b₁ fun i ↦ (hx₂ i).symm.trans
-      (hx₁ ⟨i.1, lt_of_lt_of_le i.2 hle⟩)).symm
+      (hx₁ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩)).symm
 
 private lemma cantor_measurableSpace_eq_cyl :
     (inferInstance : MeasurableSpace CantorSpace) = MeasurableSpace.generateFrom cylSet := by
@@ -75,7 +75,7 @@ private lemma cantor_measurableSpace_eq_cyl :
         rw [isOpen_pi_iff] at hU
         obtain ⟨I, t, ht, hI_sub⟩ := hU x hxU
         let m : ℕ := I.sup (· + 1)
-        refine ⟨⟨m, fun i ↦ x i.1⟩, ?_, fun i ↦ rfl⟩
+        refine ⟨⟨m, fun i ↦ x i.val⟩, ?_, fun i ↦ rfl⟩
         intro y hy
         refine hI_sub fun i hi ↦ ?_
         have him : i < m :=
@@ -105,22 +105,22 @@ lemma cantorCyl_iUnion_univ (m : ℕ) :
     (⋃ b : Fin m → Bool, cantorCyl m b) = Set.univ := by
   ext x
   simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-  exact ⟨fun i ↦ x i.1, fun _ ↦ rfl⟩
+  exact ⟨fun i ↦ x i.val, fun _ ↦ rfl⟩
 
 lemma cantorCyl_eq_biUnion_ge {m M : ℕ} (hm : m ≤ M) (b : Fin m → Bool) :
     cantorCyl m b =
       ⋃ b' ∈ Finset.univ.filter (fun c : Fin M → Bool ↦
-          (fun j : Fin m ↦ c ⟨j.1, lt_of_lt_of_le j.2 hm⟩) = b),
+          (fun j : Fin m ↦ c ⟨j.val, lt_of_lt_of_le j.isLt hm⟩) = b),
         cantorCyl M b' := by
   ext x
   simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop]
   constructor
   · intro hx
-    refine ⟨fun j ↦ x j.1, ?_, fun _ ↦ rfl⟩
+    refine ⟨fun j ↦ x j.val, ?_, fun _ ↦ rfl⟩
     ext j
     exact hx j
   · rintro ⟨b', rfl, hx⟩ j
-    exact hx ⟨j.1, lt_of_lt_of_le j.2 hm⟩
+    exact hx ⟨j.val, lt_of_lt_of_le j.isLt hm⟩
 
 private lemma symmDiff_biUnion_finset_subset {α ι : Type*} (s : Finset ι)
     (A B : ι → Set α) :
@@ -221,7 +221,7 @@ lemma exists_cantorCyl_finset_symmDiff_lt (μ : Measure CantorSpace) [IsFiniteMe
       if hk : k < K then
         Finset.univ.filter fun c : Fin M → Bool ↦
           (fun j : Fin (m_k k) ↦
-            c ⟨j.1, lt_of_lt_of_le j.2
+            c ⟨j.val, lt_of_lt_of_le j.isLt
               (Finset.le_sup (f := m_k) (Finset.mem_range.mpr hk))⟩) ∈ I_k k
       else ∅
     let J : Finset (Fin M → Bool) := (Finset.range K).biUnion J_k
@@ -238,11 +238,11 @@ lemma exists_cantorCyl_finset_symmDiff_lt (μ : Measure CantorSpace) [IsFiniteMe
           Finset.mem_univ, true_and, exists_prop]
         constructor
         · rintro ⟨c, hcI, hxc⟩
-          refine ⟨fun j ↦ c ⟨j.1, lt_of_lt_of_le j.2 hmle⟩, hcI, fun j ↦ ?_⟩
-          exact hxc ⟨j.1, lt_of_lt_of_le j.2 hmle⟩
+          refine ⟨fun j ↦ c ⟨j.val, lt_of_lt_of_le j.isLt hmle⟩, hcI, fun j ↦ ?_⟩
+          exact hxc ⟨j.val, lt_of_lt_of_le j.isLt hmle⟩
         · rintro ⟨b, hbI, hxb⟩
-          refine ⟨fun j ↦ x j.1, ?_, fun _ ↦ rfl⟩
-          have hb_eq : (fun j : Fin (m_k k) ↦ x j.1) = b := funext fun j ↦ hxb j
+          refine ⟨fun j ↦ x j.val, ?_, fun _ ↦ rfl⟩
+          have hb_eq : (fun j : Fin (m_k k) ↦ x j.val) = b := funext fun j ↦ hxb j
           simpa only [hb_eq] using hbI
       calc (⋃ c ∈ J, cantorCyl M c)
           = ⋃ k ∈ Finset.range K, (⋃ c ∈ J_k k, cantorCyl M c) := by
@@ -551,7 +551,7 @@ lemma exists_cantorCyl_finset_cantorProj_approx (sk : CountableSkeleton H N)
     rw [norm_sq_cantorProj_diff sk hS hU_meas (u i)]
     refine hδ_bd i _ (hS.symmDiff hU_meas) (hmI.trans_le (ENNReal.ofReal_le_ofReal ?_))
     dsimp only [δ]
-    have hk0 : k ≠ 0 := Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)
+    have hk0 : k ≠ 0 := Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)
     simp only [hk0, ↓reduceDIte]
     exact Finset.inf'_le _ (Finset.mem_univ i)
   exact lt_of_pow_lt_pow_left₀ 2 hε.le hsq
@@ -586,7 +586,7 @@ lemma gramForm_sub_left'' (G : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ →₀ �
       (∑ j ∈ g.support, star (h i) * g j * G i j) =
         star (h i) * ∑ j ∈ g.support, g j * G i j := fun h ↦ by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hs (f₁ - f₂), hs f₁, hs f₂, Finsupp.sub_apply, star_sub, sub_mul]
+  rw [hs (f₁ - f₂), hs f₁, hs f₂, sub_apply, star_sub, sub_mul]
 
 lemma gramForm_add_left'' (G : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ →₀ ℂ) :
     gramForm G (f₁ + f₂) g = gramForm G f₁ g + gramForm G f₂ g := by
@@ -611,7 +611,7 @@ lemma gramForm_add_left'' (G : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ →₀ �
       (∑ j ∈ g.support, star (h i) * g j * G i j) =
         star (h i) * ∑ j ∈ g.support, g j * G i j := fun h ↦ by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hs (f₁ + f₂), hs f₁, hs f₂, Finsupp.add_apply, star_add, add_mul]
+  rw [hs (f₁ + f₂), hs f₁, hs f₂, add_apply, star_add, add_mul]
 
 lemma gramForm_smul_left'' (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →₀ ℂ) :
     gramForm G (c • f) g = star c * gramForm G f g := by
@@ -622,7 +622,7 @@ lemma gramForm_smul_left'' (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →₀
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul']
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul']
   ring
 
 lemma gramForm_sub_right'' (G : ℕ → ℕ → ℂ) (f g₁ g₂ : ℕ →₀ ℂ) :
@@ -652,7 +652,7 @@ lemma gramForm_sub_right'' (G : ℕ → ℕ → ℂ) (f g₁ g₂ : ℕ →₀ �
       simp [Finsupp.notMem_support_iff.mp hj]
   rw [e0, e1, e2, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finsupp.sub_apply, sub_mul]
+  rw [sub_apply, sub_mul]
 
 lemma gramForm_add_right'' (G : ℕ → ℕ → ℂ) (f g₁ g₂ : ℕ →₀ ℂ) :
     gramForm G f (g₁ + g₂) = gramForm G f g₁ + gramForm G f g₂ := by
@@ -681,7 +681,7 @@ lemma gramForm_add_right'' (G : ℕ → ℕ → ℂ) (f g₁ g₂ : ℕ →₀ �
       simp [Finsupp.notMem_support_iff.mp hj]
   rw [e0, e1, e2, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finsupp.add_apply, add_mul]
+  rw [add_apply, add_mul]
 
 lemma gramForm_smul_right'' (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →₀ ℂ) :
     gramForm G f (c • g) = c * gramForm G f g := by
@@ -692,7 +692,7 @@ lemma gramForm_smul_right'' (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →�
   rw [Finset.sum_subset hsm (fun j _ hj ↦ by
     simp [Finsupp.notMem_support_iff.mp hj]), Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   ring
 
 lemma integrableOn_gramForm_mat (sk : CountableSkeleton H N)

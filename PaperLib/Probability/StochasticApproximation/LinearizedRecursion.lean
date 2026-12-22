@@ -23,6 +23,11 @@ noise-loading, and drift perturbations (`0 < α ≤ 1`, `μ i > 0`).
   perturbed diagonal stochastic approximation recursions converging in distribution to
   `multivariateGaussian (WithLp.toLp 2 fun i ↦ (μ i)⁻¹ * T₀ i)`
   `(cauchyWeightedMatrix (Φ₀ * SigmaV * Φ₀ᵀ) μ)`.
+
+## References
+
+* Shiru Li, Yong Xia, Zi Xu, *Simultaneous perturbation stochastic approximation: towards
+  one-measurement per iteration*, arXiv:2203.03075 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

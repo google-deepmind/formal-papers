@@ -2,10 +2,10 @@ module
 
 public import PaperLib.NumberTheory.QuadraticForm.BinaryRepresentation.Defs
 public import PaperLib.NumberTheory.QuadraticOrder.ConductorLattice.Discriminant
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.Class
 public import TauCeti.NumberTheory.NumberField.Global.Orders.RayClass
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
+public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 import PaperLib.NumberTheory.QuadraticForm.MeanSquare.ConductorDescent
 import Mathlib.NumberTheory.NumberField.Norm
@@ -16,7 +16,6 @@ import Mathlib.Tactic.Ring
 import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.Norm
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.RingTheory.Ideal.Conductor
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -46,6 +45,11 @@ in quadratic number fields, under standard Lean axioms.
 * `ModularForm.quadratic_prime_splitting_cases`: for a quadratic number field
   `K = QuadraticAlgebra ℚ (D : ℚ) 0` and a rational prime `p`, the ideal `p 𝓞 K` is split, inert,
   or ramified, with ramification occurring if and only if `p ∣ D.fundamentalDiscrPart`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -70,7 +74,7 @@ theorem mem_integralIdealsPrimeTo_conductorModulus_iff_coprime
       (Ideal.absNorm (J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)))).Coprime D.conductorPart := by
   set K := QuadraticAlgebra ℚ (D : ℚ) 0
   set O := numberFieldOrder D hD
-  have hJ0 : (J : Ideal (𝓞 K)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp J.2
+  have hJ0 : (J : Ideal (𝓞 K)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp J.property
   rw [O.mem_integralIdealsPrimeTo_conductorModulus_iff, conductor_numberFieldOrder D hD]
   constructor
   · rintro ⟨-, hsup⟩
@@ -100,7 +104,7 @@ theorem absNorm_integralIdealsAwayConductorEquiv
     Ideal.absNorm (O.integralIdealsAwayConductorEquiv I : Ideal (𝓞 K)) =
       Nat.card (O.toRingOfIntegers ⧸ (I : Ideal O.toRingOfIntegers)) := by
   set J := O.integralIdealsAwayConductorEquiv I
-  have hJ := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.2
+  have hJ := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.property
   have hcomap : (J : Ideal (𝓞 K)).comap O.toRingOfIntegers.toSubring.subtype =
       (I : Ideal O.toRingOfIntegers) := by
     have h := congrArg Subtype.val (O.integralIdealsAwayConductorEquiv.symm_apply_apply I)
@@ -435,6 +439,11 @@ private theorem relIndex_eq_card_quotient_ideal
   rw [hsub, AddSubgroup.index_eq_card]
   rfl
 
+private theorem natCard_quotient_map {R S : Type*} [CommRing R] [CommRing S]
+    (e : R ≃+* S) (I : Ideal R) :
+    Nat.card (R ⧸ I) = Nat.card (S ⧸ I.map (e : R →+* S)) :=
+  Nat.card_congr (Ideal.quotientEquiv I (I.map (e : R →+* S)) e rfl).toEquiv
+
 private theorem assoc_of_span_eq_away_conductor
     {K : Type*} [Field K] [NumberField K] (O : NumberFieldOrder K)
     {J : integralIdealsPrimeTo O.conductorModulus}
@@ -442,16 +451,16 @@ private theorem assoc_of_span_eq_away_conductor
     (hα : (J : Ideal (𝓞 K)) = Ideal.span {(α : 𝓞 K)})
     (hβ : (J : Ideal (𝓞 K)) = Ideal.span {(β : 𝓞 K)}) :
     ∃ u : O.toRingOfIntegersˣ, α * (u : O.toRingOfIntegers) = β := by
-  have hJ := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.2
+  have hJ := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.property
   have : Finite (𝓞 K ⧸ O.conductor) :=
     Ideal.finiteQuotientOfFreeOfNeBot _ O.conductor_ne_bot
   have hα_cop : Ideal.span {α} ⊔
       O.conductor.comap (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) = ⊤ :=
-    Ideal.span_singleton_sup_comap_eq_top
+    Ideal.span_singleton_sup_comap_eq_top isMulTorsion_of_finite
       (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) (hα ▸ hJ.2)
   have hβ_cop : Ideal.span {β} ⊔
       O.conductor.comap (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) = ⊤ :=
-    Ideal.span_singleton_sup_comap_eq_top
+    Ideal.span_singleton_sup_comap_eq_top isMulTorsion_of_finite
       (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) (hβ ▸ hJ.2)
   have hmapα : (Ideal.span {α}).map O.toRingOfIntegers.toSubring.subtype = (J : Ideal (𝓞 K)) := by
     rw [Ideal.map_span, Set.image_singleton, hα]; rfl
@@ -481,7 +490,7 @@ private theorem reprCount_eq_orderUnitCount_mul_card_ideals_of_coprime_a
           ∃ hJ : (J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus,
             O.picClass ⟨(J : Ideal (𝓞 K)), hJ⟩ =
               (picClass D hq4 ⟨f, (mem_primitiveForms D f).mpr ⟨hfD, hprim⟩⟩)⁻¹)
-          (Classical.decPred _) (normFiber K n)) := by
+          (Classical.decPred _) (Ideal.absNormFiber (𝓞 K) n)) := by
   intro D K O
   classical
   have hDneg : D < 0 := by have := NeZero.pos q; omega
@@ -544,7 +553,7 @@ private theorem reprCount_eq_orderUnitCount_mul_card_ideals_of_coprime_a
   set If' : O.integralIdealsAwayConductor := ⟨If, hIf_away⟩
   set Jf : integralIdealsPrimeTo O.conductorModulus := O.integralIdealsAwayConductorEquiv If'
   have hJf_ne : (Jf : Ideal (𝓞 K)) ≠ ⊥ :=
-    ((O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp Jf.2).1
+    ((O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp Jf.property).1
   have hJf_pic : O.picClass Jf =
       picClass D hq4 ⟨f, (mem_primitiveForms D f).mpr ⟨hfD, hprim⟩⟩ := by
     rw [O.picClass_integralIdealsAwayConductorEquiv, picClass_def]
@@ -556,20 +565,19 @@ private theorem reprCount_eq_orderUnitCount_mul_card_ideals_of_coprime_a
     rw [ModularForm.absNorm_integralIdealsAwayConductorEquiv O If']
     have hcard : Nat.card (O.toRingOfIntegers ⧸ If) = Nat.card (O.toSubalgebra ⧸ If_sub) := by
       rw [← hIf_map]
-      exact Nat.card_congr
-        (Ideal.quotientEquiv If (If.map O.toRingOfIntegersEquiv)
-          O.toRingOfIntegersEquiv rfl).toEquiv
+      exact natCard_quotient_map O.toRingOfIntegersEquiv If
     rw [hcard, relIndex_eq_card_quotient_ideal O If_sub]
     have heq_frac : (If_sub : FractionalIdeal O.toSubalgebra⁰ K) = If_frac := by
       rw [← hIf_map]; exact hIf_coe
     rw [heq_frac]
     exact f.relIndex_fractionalIdeal D hfD
-  -- Set up the target finset `S` of ideals in `normFiber K n` with the inverse Picard class.
+  -- Set up the target finset `S` of ideals in `Ideal.absNormFiber (𝓞 K) n` with the inverse Picard
+  -- class.
   set S : Finset (Ideal (𝓞 K))⁰ := @Finset.filter _ (fun J : (Ideal (𝓞 K))⁰ ↦
     ∃ hJ : (J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus,
       O.picClass ⟨(J : Ideal (𝓞 K)), hJ⟩ =
         (picClass D hq4 ⟨f, (mem_primitiveForms D f).mpr ⟨hfD, hprim⟩⟩)⁻¹)
-    (Classical.decPred _) (normFiber K n)
+    (Classical.decPred _) (Ideal.absNormFiber (𝓞 K) n)
   -- Associate to each `(m, k) ∈ ℤ × ℤ` the element `α(m, k) ∈ If ⊆ O.toRingOfIntegers`.
   have hmem_If : ∀ v : ℤ × ℤ,
       v.1 • (f.a : K) + (-v.2) • f.idealGenerator D ∈ If_frac :=
@@ -580,7 +588,7 @@ private theorem reprCount_eq_orderUnitCount_mul_card_ideals_of_coprime_a
         (FractionalIdeal.mem_one_iff O.toSubalgebra⁰).mp
           (f.fractionalIdeal_le_one D hfD (hmem_If v)) |>.choose_spec ▸
           ((FractionalIdeal.mem_one_iff O.toSubalgebra⁰).mp
-            (f.fractionalIdeal_le_one D hfD (hmem_If v))).choose.2⟩
+            (f.fractionalIdeal_le_one D hfD (hmem_If v))).choose.property⟩
   have htoO_coe : ∀ v : ℤ × ℤ, ((toO v : 𝓞 K) : K) =
       v.1 • (f.a : K) + (-v.2) • f.idealGenerator D := by
     intro v
@@ -674,16 +682,16 @@ private theorem reprCount_eq_orderUnitCount_mul_card_ideals_of_coprime_a
     have hpic_mul := congrArg O.picClass hprod_eq
     rw [map_mul, hJf_pic] at hpic_mul
     have hpic_one : O.picClass ⟨Ideal.span {(toO v : 𝓞 K)}, hα_prime⟩ = 1 :=
-      (O.picClass_eq_one_iff _).mpr ⟨(toO v : 𝓞 K), (toO v).2, rfl⟩
+      (O.picClass_eq_one_iff _).mpr ⟨(toO v : 𝓞 K), (toO v).property, rfl⟩
     rw [hpic_one] at hpic_mul
     refine (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mpr
-      ⟨(TauCeti.mem_normFiber (K := K)).mpr hN, hJprime, ?_⟩
+      ⟨Ideal.mem_absNormFiber.mpr hN, hJprime, ?_⟩
     exact eq_inv_of_mul_eq_one_right hpic_mul
   -- Count each fiber `{v ∈ f.reprShell n | Φ v = J}` for `J ∈ S` via a bijection with `Oˣ`.
   have hfiber_card : ∀ J ∈ S, #{v ∈ f.reprShell n | Φ v = J} = orderUnitCount D := by
     intro J hJS
     obtain ⟨hJfib, hJprime, hJpic⟩ := (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp hJS
-    have hJN : Ideal.absNorm (J : Ideal (𝓞 K)) = n := (TauCeti.mem_normFiber (K := K)).mp hJfib
+    have hJN : Ideal.absNorm (J : Ideal (𝓞 K)) = n := Ideal.mem_absNormFiber.mp hJfib
     set J' : integralIdealsPrimeTo O.conductorModulus := ⟨(J : Ideal (𝓞 K)), hJprime⟩
     have hprod_pic : O.picClass (Jf * J') = 1 := by
       rw [map_mul, hJf_pic, hJpic, mul_inv_cancel]
@@ -818,7 +826,7 @@ theorem reprCount_eq_orderUnitCount_mul_card_ideals
           ∃ hJ : (J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus,
             O.picClass ⟨(J : Ideal (𝓞 K)), hJ⟩ =
               (picClass D hq4 ⟨f, (mem_primitiveForms D f).mpr ⟨hfD, hprim⟩⟩)⁻¹)
-          (Classical.decPred _) (normFiber K n)) := by
+          (Classical.decPred _) (Ideal.absNormFiber (𝓞 K) n)) := by
   classical
   have hD0 : (-(q : ℤ)) ≠ 0 := by have := NeZero.pos q; omega
   have hDneg : f.discrim < 0 := by have := NeZero.pos q; omega

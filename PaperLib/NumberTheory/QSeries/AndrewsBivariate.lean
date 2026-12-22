@@ -28,6 +28,11 @@ Andrews's coupled $q$-difference recurrences.
 * `PowerSeries.map_eval_one_andrewsH`, `PowerSeries.map_eval_one_andrewsJ`,
   `PowerSeries.andrewsH_sub_pred`, `PowerSeries.andrewsJ_sub_pred`,
   `PowerSeries.andrewsJ_two_two_witness`.
+
+## References
+
+* Pooneh Afsharijoo, Hussein Mourtada, *Neighborly partitions, hypergraphs and Gordon's
+  identities*, arXiv:2309.13334 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ private lemma coeff_shiftXQFun_aux (f : (Polynomial R)⟦X⟧) (n k : ℕ) :
   simp_rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply]
   by_cases hkn : k ≤ n
   · rw [ite_eq_left_iff.mpr fun h ↦ (h hkn).elim, Finset.sum_eq_single k
-      (fun j _ hjk ↦ ite_eq_right_iff.mpr fun h ↦ (hjk h).elim)
+      (fun j _ hjk ↦ ite_eq_right_iff.mpr fun h ↦ (hjk h.symm).elim)
       (fun hnot ↦ absurd (Finset.mem_range.mpr (by omega)) hnot)]; simp
   · rw [ite_eq_right_iff.mpr fun h ↦ (hkn h).elim]
     exact Finset.sum_eq_zero fun j hj ↦ ite_eq_right_iff.mpr fun h ↦ by
@@ -193,10 +198,10 @@ theorem shiftXQ_def (f : (Polynomial R)⟦X⟧) : shiftXQ R f = mk fun n ↦
     · simp only [hkn, ↓reduceIte, coeff_C]; by_cases hn1 : n = 1
       · subst hn1; rcases k with _ | _ | _ <;> simp
       · simp only [hn1, ↓reduceIte, mul_zero, Polynomial.coeff_zero]; split_ifs
-        · rw [Polynomial.coeff_X]; simp [show 1 ≠ k by omega]
+        · rw [Polynomial.coeff_X]; simp [show k ≠ 1 by omega]
         · simp
     · simp only [hkn, ↓reduceIte]; by_cases hn1 : n = 1
-      · subst hn1; simp [Polynomial.coeff_X, show 1 ≠ k by omega]
+      · subst hn1; simp [Polynomial.coeff_X, show k ≠ 1 by omega]
       · simp [hn1]
 
 /-- `PowerSeries.shiftXQ` fixes scalar constants `C (Polynomial.C c)`. -/

@@ -39,6 +39,11 @@ Henstock–Kurzweil-integrable primitives.
 * `BoxIntegral.eBoxVariation_deriv_oscillatoryPrimitive_eq_top`,
   `BoxIntegral.not_hasBoundedBoxVariation_deriv_oscillatoryPrimitive`: infinite box variation of
   the conditional Henstock–Kurzweil primitive `t ↦ t² sin(t⁻²)` on `(0, 1]`.
+
+## References
+
+* Wei Liu, Muhammad Aamir Ali, Yanrong An, *New Interval Calculus with Application to Interval
+  Differential Equations*, arXiv:2511.21696 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,16 +252,16 @@ theorem sum_eBoxVariation_boxes (Φ : ι →ᵇᵃ[I₀] E) {J : Box ι} (hJ : �
   refine le_antisymm ?_ ?_
   · have hsup : ∀ K : Box ι,
         Φ.eBoxVariation K =
-          ⨆ σ : {σ : Prepartition K // σ.IsPartition}, ↑(Φ.partitionVariation σ.1) :=
+          ⨆ σ : {σ : Prepartition K // σ.IsPartition}, ↑(Φ.partitionVariation σ.val) :=
       fun K ↦ by simp [eBoxVariation, iSup_subtype]
     rw [Finset.sum_congr rfl fun K _ ↦ hsup K, sum_iSup_partition]
     refine iSup_le fun choice ↦ ?_
-    have hpart : (π₀.biUnion fun K ↦ (choice K).1).IsPartition :=
-      hπ₀.biUnion fun K _ ↦ (choice K).2
+    have hpart : (π₀.biUnion fun K ↦ (choice K).val).IsPartition :=
+      hπ₀.biUnion fun K _ ↦ (choice K).property
     calc
-      ∑ K ∈ π₀.boxes, (Φ.partitionVariation (choice K).1 : ℝ≥0∞)
-        = ↑(∑ K ∈ π₀.boxes, Φ.partitionVariation (choice K).1) := by push_cast; rfl
-      _ = ↑(Φ.partitionVariation (π₀.biUnion fun K ↦ (choice K).1)) := by
+      ∑ K ∈ π₀.boxes, (Φ.partitionVariation (choice K).val : ℝ≥0∞)
+        = ↑(∑ K ∈ π₀.boxes, Φ.partitionVariation (choice K).val) := by push_cast; rfl
+      _ = ↑(Φ.partitionVariation (π₀.biUnion fun K ↦ (choice K).val)) := by
           rw [Φ.partitionVariation_biUnion]
       _ ≤ Φ.eBoxVariation J := Φ.coe_partitionVariation_le_eBoxVariation hpart
   · refine iSup₂_le fun π hπ ↦ ?_

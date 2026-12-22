@@ -455,7 +455,7 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
   have hseg_i_sub_V : ∀ i : Fin k, segregationVertices (S_seg i) ⊆ V((D i).soc_star.G) := by
     intro i v hv
     rcases mem_iUnion₂.mp hv with ⟨B, hB, hvB⟩
-    exact ((hType_i i).1.le B hB).vertexSet_mono (B.bar_subset hvB)
+    exact ((hType_i i).isSegregation.le B hB).vertexSet_mono (B.bar_subset hvB)
   -- Define `S'`, `S_seg' i`, and `S_final`.
   let S' : Set (Society α β) := {A ∈ S₀ | ∀ i : Fin k, ¬ α₀_disc A ⊆ (D i).Δ}
   let S_seg' : Fin k → Set (Society α β) := fun i =>
@@ -468,23 +468,24 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
     refine Set.disjoint_left.mpr fun B hBi hBj => ?_
     obtain ⟨v, hv⟩ := hBi.2.1
     exact Set.disjoint_left.mp (hDisj_star hij)
-      (((hType_i i).1.le B hBi.1).vertexSet_mono hv)
-      (((hType_i j).1.le B hBj.1).vertexSet_mono hv)
+      (((hType_i i).isSegregation.le B hBi.1).vertexSet_mono hv)
+      (((hType_i j).isSegregation.le B hBj.1).vertexSet_mono hv)
   -- Claim (2): `S_final` is a graph segregation of `G`.
   have hFin_final : S_final.Finite :=
     (hThree.1.finite.subset fun _ (h : _ ∈ S') => h.1).union
-      (finite_iUnion fun i => (hType_i i).1.finite.subset fun _ (h : _ ∈ S_seg' i) => h.1)
+      (finite_iUnion fun i => (hType_i i).isSegregation.finite.subset fun _
+          (h : _ ∈ S_seg' i) => h.1)
   have hLe_final : ∀ B ∈ S_final, B.G ≤ G := by
     rintro B (hB_S' | hB_i)
     · exact (hThree.1.le B hB_S'.1).trans hG₀_le
     · obtain ⟨i, hBi⟩ := mem_iUnion.mp hB_i
-      exact ((hType_i i).1.le B hBi.1).trans (hstar_le i)
+      exact ((hType_i i).isSegregation.le B hBi.1).trans (hstar_le i)
   have hCover_star_V : ∀ (i : Fin k) {v : α}, v ∈ V((D i).soc_star.G) →
       ∃ B ∈ S_final, v ∈ V(B.G) := by
     intro i v hv
     have hv_u : v ∈ V(subgraphSUnion (D i).soc_star.G ((fun B : Society α β => B.G) '' S_seg i)) :=
         by
-      rw [(hType_i i).1.union_eq]; exact hv
+      rw [(hType_i i).isSegregation.union_eq]; exact hv
     rw [vertexSet_subgraphSUnion] at hv_u
     obtain ⟨_, ⟨B, hB, rfl⟩, hvB⟩ := mem_iUnion₂.mp hv_u
     by_cases hB_S' : B ∈ S'
@@ -495,8 +496,9 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
     intro i e he
     have he_u : e ∈ E(subgraphSUnion (D i).soc_star.G ((fun B : Society α β => B.G) '' S_seg i)) :=
         by
-      rw [(hType_i i).1.union_eq]; exact he
-    rw [edgeSet_subgraphSUnion (by rintro _ ⟨B, hB, rfl⟩; exact (hType_i i).1.le B hB)] at he_u
+      rw [(hType_i i).isSegregation.union_eq]; exact he
+    rw [edgeSet_subgraphSUnion (by rintro _ ⟨B, hB, rfl⟩; exact
+        (hType_i i).isSegregation.le B hB)] at he_u
     obtain ⟨_, ⟨B, hB, rfl⟩, heB⟩ := mem_iUnion₂.mp he_u
     obtain ⟨x, _, hxy⟩ := B.G.exists_isLink_of_mem_edgeSet heB
     by_cases hB_S' : B ∈ S'
@@ -599,7 +601,8 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
     · have hV_inter_S'_seg : ∀ (i : Fin k) {A B : Society α β},
           A ∈ S' → B ∈ S_seg i → V(A.G) ∩ V(B.G) ⊆ A.Ω.bar ∩ B.Ω.bar := by
         intro i A B hA_S' hB_i v ⟨hvA, hvB⟩
-        have hv_star : v ∈ V((D i).soc_star.G) := ((hType_i i).1.le B hB_i).vertexSet_mono hvB
+        have hv_star : v ∈ V((D i).soc_star.G) :=
+            ((hType_i i).isSegregation.le B hB_i).vertexSet_mono hvB
         have hv_bar_star : v ∈ (D i).soc_star.Ω.bar :=
           (theorem_7_7_claim_1 hS (D i) hη₀_v hThree hArr₀ hCompat₀ hA_S'.1 (hA_S'.2 i)).2
             ⟨hv_star, hvA⟩
@@ -614,7 +617,8 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
           obtain ⟨B', hB', hvB'⟩ := mem_iUnion₂.mp hv_seg_i
           by_cases hBB' : B = B'
           · subst hBB'; exact hvB'
-          · exact ((hType_i i).1.vertex_inter_subset B hB_i B' hB' hBB' ⟨hvB, B'.bar_subset hvB'⟩).1
+          · exact ((hType_i i).isSegregation.vertex_inter_subset B hB_i B' hB' hBB' ⟨hvB,
+              B'.bar_subset hvB'⟩).1
         exact ⟨hv_barA, hv_barB⟩
       rintro B₁ (hB₁_S' | hB₁_i) B₂ (hB₂_S' | hB₂_j) hne
       · exact hThree.1.vertex_inter_subset B₁ hB₁_S'.1 B₂ hB₂_S'.1 hne
@@ -628,34 +632,34 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
         obtain ⟨j, hB₂_j⟩ := mem_iUnion.mp hB₂_j
         by_cases hij : i = j
         · subst hij
-          exact (hType_i i).1.vertex_inter_subset B₁ hB₁_i.1 B₂ hB₂_j.1 hne
+          exact (hType_i i).isSegregation.vertex_inter_subset B₁ hB₁_i.1 B₂ hB₂_j.1 hne
         · intro v ⟨hv1, hv2⟩
           exact False.elim (Set.disjoint_left.mp (hDisj_star hij)
-            (((hType_i i).1.le B₁ hB₁_i.1).vertexSet_mono hv1)
-            (((hType_i j).1.le B₂ hB₂_j.1).vertexSet_mono hv2))
+            (((hType_i i).isSegregation.le B₁ hB₁_i.1).vertexSet_mono hv1)
+            (((hType_i j).isSegregation.le B₂ hB₂_j.1).vertexSet_mono hv2))
     · rintro B₁ (hB₁_S' | hB₁_i) B₂ (hB₂_S' | hB₂_j) hne
       · exact hThree.1.edge_disjoint B₁ hB₁_S'.1 B₂ hB₂_S'.1 hne
       · obtain ⟨j, hB₂_j⟩ := mem_iUnion.mp hB₂_j
         have hdisj :=
           (theorem_7_7_claim_1 hS (D j) hη₀_v hThree hArr₀ hCompat₀ hB₁_S'.1 (hB₁_S'.2 j)).1
-        exact hdisj.symm.mono_right ((hType_i j).1.le B₂ hB₂_j.1).edgeSet_mono
+        exact hdisj.symm.mono_right ((hType_i j).isSegregation.le B₂ hB₂_j.1).edgeSet_mono
       · obtain ⟨i, hB₁_i⟩ := mem_iUnion.mp hB₁_i
         have hdisj :=
           (theorem_7_7_claim_1 hS (D i) hη₀_v hThree hArr₀ hCompat₀ hB₂_S'.1 (hB₂_S'.2 i)).1
-        exact hdisj.mono_left ((hType_i i).1.le B₁ hB₁_i.1).edgeSet_mono
+        exact hdisj.mono_left ((hType_i i).isSegregation.le B₁ hB₁_i.1).edgeSet_mono
       · obtain ⟨i, hB₁_i⟩ := mem_iUnion.mp hB₁_i
         obtain ⟨j, hB₂_j⟩ := mem_iUnion.mp hB₂_j
         by_cases hij : i = j
         · subst hij
-          exact (hType_i i).1.edge_disjoint B₁ hB₁_i.1 B₂ hB₂_j.1 hne
+          exact (hType_i i).isSegregation.edge_disjoint B₁ hB₁_i.1 B₂ hB₂_j.1 hne
         · refine Set.disjoint_left.mpr fun e he1 he2 => ?_
           obtain ⟨x, _, hxy₁⟩ := B₁.G.exists_isLink_of_mem_edgeSet he1
           have hxy₂ : B₂.G.IsLink e x _ :=
-            (((hType_i j).1.le B₂ hB₂_j.1).trans (hstar_le j)).isLink_iff he2 |>.mpr
-              (hxy₁.mono (((hType_i i).1.le B₁ hB₁_i.1).trans (hstar_le i)))
+            (((hType_i j).isSegregation.le B₂ hB₂_j.1).trans (hstar_le j)).isLink_iff he2 |>.mpr
+              (hxy₁.mono (((hType_i i).isSegregation.le B₁ hB₁_i.1).trans (hstar_le i)))
           exact Set.disjoint_left.mp (hDisj_star hij)
-            (((hType_i i).1.le B₁ hB₁_i.1).vertexSet_mono hxy₁.left_mem)
-            (((hType_i j).1.le B₂ hB₂_j.1).vertexSet_mono hxy₂.left_mem)
+            (((hType_i i).isSegregation.le B₁ hB₁_i.1).vertexSet_mono hxy₁.left_mem)
+            (((hType_i j).isSegregation.le B₂ hB₂_j.1).vertexSet_mono hxy₂.left_mem)
   -- Claim (3): `S_final` is of type `(3 * π + 9, k)`.
   have hClaim3 : GM15.IsSegregationOfType G (3 * π + 9) k S_final := by
     refine ⟨hClaim2, ?_, ?_⟩
@@ -666,7 +670,7 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
         · obtain ⟨i, hBi⟩ := mem_iUnion.mp hB_i
           exact mem_iUnion.mpr ⟨i, hBi.1, hgt⟩
       have hfin_u : (⋃ i : Fin k, F i).Finite :=
-        finite_iUnion fun i => (hType_i i).1.finite.subset fun _ h => h.1
+        finite_iUnion fun i => (hType_i i).isSegregation.finite.subset fun _ h => h.1
       exact (ncard_le_ncard hsub hfin_u).trans
         (ncard_iUnion_le_of_ncard_le_one k F (fun i => (hType_i i).vortex_count_le))
     · rintro B (hB_S' | hB_i) hgt
@@ -716,7 +720,7 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
           exact he.imp_right fun h => hB_sub_AH_E h
       exact hFlat.isSpan.isControlling.isTangle_H.axiom2 hAB_star_T hAH_T hAH_T hcov
     · obtain ⟨i, hAi⟩ := mem_iUnion.mp hA_i
-      have hAi_le_star : A_soc.G ≤ (D i).soc_star.G := (hType_i i).1.le A_soc hAi.1
+      have hAi_le_star : A_soc.G ≤ (D i).soc_star.G := (hType_i i).isSegregation.le A_soc hAi.1
       have hB_sub_star_E : B_star.edgeSet ⊆ E((D i).soc_star.G) :=
         hB_sub_E.trans hAi_le_star.edgeSet_mono
       have hE_ne : H.E.Nonempty :=
@@ -942,10 +946,11 @@ theorem exists_proper_arrangement_of_no_crooked_transactions
   have hij : i ≠ j := by
     intro hij
     subst j
-    exact hne ((Set.ncard_le_one ((hType_i i).1.finite.sep _)).mp (hType_i i).vortex_count_le A
+    exact hne ((Set.ncard_le_one ((hType_i i).isSegregation.finite.sep _)).mp
+        (hType_i i).vortex_count_le A
         ⟨hAi.1, hlargeA⟩ B ⟨hBj.1, hlargeB⟩)
   exact (hDisj_star hij).mono
-    (fun _ hv => ((hType_i i).1.le A hAi.1).vertexSet_mono (A.bar_subset hv))
-    (fun _ hv => ((hType_i j).1.le B hBj.1).vertexSet_mono (B.bar_subset hv))
+    (fun _ hv => ((hType_i i).isSegregation.le A hAi.1).vertexSet_mono (A.bar_subset hv))
+    (fun _ hv => ((hType_i j).isSegregation.le B hBj.1).vertexSet_mono (B.bar_subset hv))
 
 end PaperLib.GraphMinor.GM16

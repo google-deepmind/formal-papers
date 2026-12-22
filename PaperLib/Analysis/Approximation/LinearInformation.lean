@@ -70,6 +70,12 @@ continuous linear functional `E →L[𝕜] 𝕜` and branches adaptively on its 
   `Function.summable_comp_decreasingRearrangement_iff`,
   `Function.tsum_comp_decreasingRearrangement_eq`: decreasing-rearrangement bijections and
   infinite sum invariance.
+
+## References
+
+* Onyekachi Emenike, Fred J. Hickernell, Peter Kritzer, *A unified treatment of tractability for
+  approximation problems defined on Hilbert spaces*, arXiv:2310.17777 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +292,7 @@ theorem singularValue_le_of_adaptiveLinearAlgorithm (T : E →L[𝕜] F) {n : �
       rw [← Module.finrank_eq_rank, Module.finrank_pi, Fintype.card_fin]
     have hle := (Submodule.lift_rank_le_of_disjoint_ker hdisj).trans
       (Cardinal.lift_le.mpr hrankL)
-    rwa [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+    rwa [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
   have hKclosed : IsClosed (K : Set E) := isClosed_singleton.preimage L.continuous
   have hUorth : Uᗮ = K := by
     dsimp [U]
@@ -294,7 +300,7 @@ theorem singularValue_le_of_adaptiveLinearAlgorithm (T : E →L[𝕜] F) {n : �
     exact hKclosed.submodule_topologicalClosure_eq
   refine (NNReal.coe_le_coe.mpr (T.singularValue_le_nnnorm_comp_orthogonal hU)).trans ?_
   refine ContinuousLinearMap.opNorm_le_bound _ hr0 fun x ↦ ?_
-  have hxK : (x : E) ∈ K := hUorth ▸ x.2
+  have hxK : (x : E) ∈ K := hUorth ▸ x.property
   rcases eq_or_ne (x : E) 0 with hx0 | hx0
   · simp [hx0]
   have hxpos : 0 < ‖(x : E)‖ := norm_pos_iff.mpr hx0
@@ -358,13 +364,13 @@ private lemma exists_adaptiveLinearAlgorithm_sum_finset {ι : Type*}
   rw [AdaptiveLinearAlgorithm.eval_ofFinLE]
   have hterm (k : Fin t.card) :
       (φ k x * (σ (v k) : 𝕜)) • f (v k) =
-        ((σ (v k).1 : 𝕜) • rankOne 𝕜 (f (v k).1) (e (v k).1)) x := by
+        ((σ (v k).val : 𝕜) • rankOne 𝕜 (f (v k).val) (e (v k).val)) x := by
     simp only [φ, innerSL_apply_apply, smul_apply, rankOne_apply, smul_smul, mul_comm]
   calc
     ∑ k : Fin t.card, (φ k x * (σ (v k) : 𝕜)) • f (v k)
-        = ∑ k : Fin t.card, ((σ (v k).1 : 𝕜) • rankOne 𝕜 (f (v k).1) (e (v k).1)) x := by
+        = ∑ k : Fin t.card, ((σ (v k).val : 𝕜) • rankOne 𝕜 (f (v k).val) (e (v k).val)) x := by
           refine Finset.sum_congr rfl fun k _ ↦ hterm k
-    _ = ∑ i : t, ((σ i.1 : 𝕜) • rankOne 𝕜 (f i.1) (e i.1)) x :=
+    _ = ∑ i : t, ((σ i.val : 𝕜) • rankOne 𝕜 (f i.val) (e i.val)) x :=
           Fintype.sum_equiv v _ _ fun _ ↦ rfl
     _ = ∑ i ∈ t, ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x :=
           Finset.sum_coe_sort t fun i ↦ ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x
@@ -396,39 +402,39 @@ private lemma norm_sub_sum_rankOne_le_tail {ι : Type*} {T : E →L[𝕜] F}
           rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
           nlinarith [hε, norm_nonneg x]
   have hsub :
-      HasSum (fun i : {i : ι // i ∉ t} ↦ ((σ i.1 : 𝕜) • rankOne 𝕜 (f i.1) (e i.1)) x)
+      HasSum (fun i : {i : ι // i ∉ t} ↦ ((σ i.val : 𝕜) • rankOne 𝕜 (f i.val) (e i.val)) x)
         (T x - ∑ i ∈ t, ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x) :=
     (t.hasSum_iff_compl (f := fun i ↦ ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x)).mp hsum_x
   have htail_sum :
-      HasSum (fun i : {i : ι // i ∉ t} ↦ ((σ i.1 : 𝕜) * ⟪e i.1, x⟫_𝕜) • f i.1)
+      HasSum (fun i : {i : ι // i ∉ t} ↦ ((σ i.val : 𝕜) * ⟪e i.val, x⟫_𝕜) • f i.val)
         (T x - ∑ i ∈ t, ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x) :=
     hsub.congr_fun fun i ↦ by simp [smul_apply, rankOne_apply, smul_smul]
   have horth : Pairwise fun i j : {i : ι // i ∉ t} ↦
-      ⟪((σ i.1 : 𝕜) * ⟪e i.1, x⟫_𝕜) • f i.1,
-        ((σ j.1 : 𝕜) * ⟪e j.1, x⟫_𝕜) • f j.1⟫_𝕜 = 0 := by
+      ⟪((σ i.val : 𝕜) * ⟪e i.val, x⟫_𝕜) • f i.val,
+        ((σ j.val : 𝕜) * ⟪e j.val, x⟫_𝕜) • f j.val⟫_𝕜 = 0 := by
     intro i j hij
     rw [inner_smul_left, inner_smul_right, hf.inner_eq_zero (Subtype.coe_ne_coe.mpr hij),
       mul_zero, mul_zero]
   have hpyth := TauCeti.hasSum_norm_sq_of_pairwise_inner_eq_zero horth htail_sum
-  have hbessel_sub : Summable (fun i : {i : ι // i ∉ t} ↦ ‖⟪e i.1, x⟫_𝕜‖ ^ 2) :=
+  have hbessel_sub : Summable (fun i : {i : ι // i ∉ t} ↦ ‖⟪e i.val, x⟫_𝕜‖ ^ 2) :=
     (he.inner_products_summable x).subtype _
   have hle_tail :
       ‖T x - ∑ i ∈ t, ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x‖ ^ 2 ≤
-        c ^ 2 * ∑' i : {i : ι // i ∉ t}, ‖⟪e i.1, x⟫_𝕜‖ ^ 2 := by
+        c ^ 2 * ∑' i : {i : ι // i ∉ t}, ‖⟪e i.val, x⟫_𝕜‖ ^ 2 := by
     refine hasSum_le (fun i ↦ ?_) hpyth (hbessel_sub.hasSum.mul_left (c ^ 2))
-    have hi_le : σ i.1 ≤ c := hc i.1 i.2
-    have hfnorm : ‖f i.1‖ = 1 := hf.1 i.1
+    have hi_le : σ i.val ≤ c := hc i.val i.property
+    have hfnorm : ‖f i.val‖ = 1 := hf.1 i.val
     rw [norm_smul, hfnorm, mul_one, norm_mul, RCLike.norm_ofReal,
-      abs_of_pos (hσpos i.1), mul_pow]
+      abs_of_pos (hσpos i.val), mul_pow]
     exact mul_le_mul_of_nonneg_right
-      (pow_le_pow_left₀ (hσpos i.1).le hi_le 2) (sq_nonneg _)
+      (pow_le_pow_left₀ (hσpos i.val).le hi_le 2) (sq_nonneg _)
   have hsub_le_total :
-      ∑' i : {i : ι // i ∉ t}, ‖⟪e i.1, x⟫_𝕜‖ ^ 2 ≤ ∑' i, ‖⟪e i, x⟫_𝕜‖ ^ 2 :=
+      ∑' i : {i : ι // i ∉ t}, ‖⟪e i.val, x⟫_𝕜‖ ^ 2 ≤ ∑' i, ‖⟪e i, x⟫_𝕜‖ ^ 2 :=
     hbessel_sub.tsum_le_tsum_of_inj Subtype.val Subtype.val_injective
       (fun _ _ ↦ sq_nonneg _) (fun _ ↦ le_rfl) (he.inner_products_summable x)
   have hsq : ‖T x - ∑ i ∈ t, ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x‖ ^ 2 ≤ c ^ 2 := calc
     ‖T x - ∑ i ∈ t, ((σ i : 𝕜) • rankOne 𝕜 (f i) (e i)) x‖ ^ 2
-        ≤ c ^ 2 * ∑' i : {i : ι // i ∉ t}, ‖⟪e i.1, x⟫_𝕜‖ ^ 2 := hle_tail
+        ≤ c ^ 2 * ∑' i : {i : ι // i ∉ t}, ‖⟪e i.val, x⟫_𝕜‖ ^ 2 := hle_tail
     _ ≤ c ^ 2 * ∑' i, ‖⟪e i, x⟫_𝕜‖ ^ 2 :=
           mul_le_mul_of_nonneg_left hsub_le_total (sq_nonneg _)
     _ ≤ c ^ 2 * ‖x‖ ^ 2 :=
@@ -631,8 +637,8 @@ private lemma nonempty_fiber_equiv {ι : Type*} {r : ι → ℝ}
       fun h ↦ ⟨h.symm.le, not_lt.mpr h.le⟩⟩
   have hcard_i : Nat.card {i : ι // r i = v} = hle.toFinset.card - hlt.toFinset.card := by
     let heq_sub : {i : ι // r i = v} ≃ {i : ι // i ∈ heq.toFinset} :=
-      { toFun := fun i ↦ ⟨i.1, heq.mem_toFinset.mpr i.2⟩
-        invFun := fun i ↦ ⟨i.1, heq.mem_toFinset.mp i.2⟩
+      { toFun := fun i ↦ ⟨i.val, heq.mem_toFinset.mpr i.property⟩
+        invFun := fun i ↦ ⟨i.val, heq.mem_toFinset.mp i.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr heq_sub, Nat.card_eq_fintype_card, Fintype.card_coe heq.toFinset,
@@ -657,10 +663,10 @@ private lemma nonempty_fiber_equiv {ι : Type*} {r : ι → ℝ}
       hle.toFinset.card - hlt.toFinset.card := by
     let hN_sub : {n : ℕ // decreasingRearrangement r n = v} ≃
         {n : ℕ // n ∈ Finset.Ico hlt.toFinset.card hle.toFinset.card} :=
-      { toFun := fun n ↦ ⟨n.1, Finset.mem_Ico.mpr
-          (Set.mem_Ico.mp ((Set.ext_iff.mp hN_set n.1).mp (Set.mem_ofPred_eq.mpr n.2)))⟩
-        invFun := fun n ↦ ⟨n.1, Set.mem_ofPred_eq.mp ((Set.ext_iff.mp hN_set n.1).mpr
-          (Set.mem_Ico.mpr (Finset.mem_Ico.mp n.2)))⟩
+      { toFun := fun n ↦ ⟨n.val, Finset.mem_Ico.mpr
+          (Set.mem_Ico.mp ((Set.ext_iff.mp hN_set n.val).mp (Set.mem_ofPred_eq.mpr n.property)))⟩
+        invFun := fun n ↦ ⟨n.val, Set.mem_ofPred_eq.mp ((Set.ext_iff.mp hN_set n.val).mpr
+          (Set.mem_Ico.mpr (Finset.mem_Ico.mp n.property)))⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr hN_sub, Nat.card_eq_fintype_card,
@@ -682,19 +688,19 @@ theorem exists_equiv_decreasingRearrangement_pos {ι : Type*} {r : ι → ℝ}
   classical
   let Npos := {n : ℕ // 0 < decreasingRearrangement r n}
   let Ipos := {i : ι // 0 < r i}
-  let fN : Npos → Set.Ioi (0 : ℝ) := fun n ↦ ⟨decreasingRearrangement r n.1, n.2⟩
-  let fI : Ipos → Set.Ioi (0 : ℝ) := fun i ↦ ⟨r i.1, i.2⟩
+  let fN : Npos → Set.Ioi (0 : ℝ) := fun n ↦ ⟨decreasingRearrangement r n.val, n.property⟩
+  let fI : Ipos → Set.Ioi (0 : ℝ) := fun i ↦ ⟨r i.val, i.property⟩
   have hfib : ∀ v : Set.Ioi (0 : ℝ),
       Nonempty ({n : Npos // fN n = v} ≃ {i : Ipos // fI i = v}) := fun v ↦ by
-    obtain ⟨e_v⟩ := nonempty_fiber_equiv hr v.2
-    let eN : {n : Npos // fN n = v} ≃ {n : ℕ // decreasingRearrangement r n = v.1} :=
-      { toFun := fun n ↦ ⟨n.1.1, congrArg Subtype.val n.2⟩
-        invFun := fun n ↦ ⟨⟨n.1, by rw [n.2]; exact v.2⟩, Subtype.ext n.2⟩
+    obtain ⟨e_v⟩ := nonempty_fiber_equiv hr v.property
+    let eN : {n : Npos // fN n = v} ≃ {n : ℕ // decreasingRearrangement r n = v.val} :=
+      { toFun := fun n ↦ ⟨n.val.val, congrArg Subtype.val n.property⟩
+        invFun := fun n ↦ ⟨⟨n.val, by rw [n.property]; exact v.property⟩, Subtype.ext n.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    let eI : {i : Ipos // fI i = v} ≃ {i : ι // r i = v.1} :=
-      { toFun := fun i ↦ ⟨i.1.1, congrArg Subtype.val i.2⟩
-        invFun := fun i ↦ ⟨⟨i.1, by rw [i.2]; exact v.2⟩, Subtype.ext i.2⟩
+    let eI : {i : Ipos // fI i = v} ≃ {i : ι // r i = v.val} :=
+      { toFun := fun i ↦ ⟨i.val.val, congrArg Subtype.val i.property⟩
+        invFun := fun i ↦ ⟨⟨i.val, by rw [i.property]; exact v.property⟩, Subtype.ext i.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact ⟨eN.trans (e_v.trans eI.symm)⟩
@@ -707,7 +713,7 @@ theorem exists_equiv_decreasingRearrangement_pos {ι : Type*} {r : ι → ℝ}
   have hval : fI (e n) = fN n := by
     dsimp [e]
     simp only [Equiv.sigmaCongrRight_apply]
-    exact ((ev (fN n)) ⟨n, rfl⟩).2
+    exact ((ev (fN n)) ⟨n, rfl⟩).property
   exact congrArg Subtype.val hval
 
 /-- **Full bijection for strictly positive decreasing rearrangements.** If `ι` is infinite and
@@ -754,14 +760,14 @@ variable [TopologicalSpace F]
 
 private lemma summable_subtype_iff_of_support_subset {α : Type*} {g : α → F} {P : α → Prop}
     (hs : Function.support g ⊆ {x | P x}) :
-    Summable (fun x : {x : α // P x} ↦ g x.1) ↔ Summable g :=
+    Summable (fun x : {x : α // P x} ↦ g x.val) ↔ Summable g :=
   Function.Injective.summable_iff (f := g) Subtype.val_injective fun x hx ↦ by
     by_contra hne
     exact False.elim (hx ⟨⟨x, hs hne⟩, rfl⟩)
 
 private lemma tsum_subtype_eq_of_support_subset' {α : Type*} {g : α → F} {P : α → Prop}
     (hs : Function.support g ⊆ {x | P x}) :
-    ∑' x : {x : α // P x}, g x.1 = ∑' x, g x :=
+    ∑' x : {x : α // P x}, g x.val = ∑' x, g x :=
   Subtype.val_injective.tsum_eq (f := g) fun x hx ↦ ⟨⟨x, hs hx⟩, rfl⟩
 
 /-- For a nonnegative cofinally null family `r : ι → ℝ` and `f : ℝ → F` with `f 0 = 0`,
@@ -773,7 +779,7 @@ theorem summable_comp_decreasingRearrangement_iff {r : ι → ℝ} (hr0 : ∀ i,
   rw [← summable_subtype_iff_of_support_subset (support_comp_decreasingRearrangement_subset hf0),
       ← summable_subtype_iff_of_support_subset (support_comp_subset_pos hr0 hf0)]
   have hfun : (fun n : {n : ℕ // 0 < decreasingRearrangement r n} ↦
-      f (decreasingRearrangement r n.1)) = (fun i : {i : ι // 0 < r i} ↦ f (r i.1)) ∘ e :=
+      f (decreasingRearrangement r n.val)) = (fun i : {i : ι // 0 < r i} ↦ f (r i.val)) ∘ e :=
     funext fun n ↦ congrArg f (he n).symm
   rw [hfun]
   exact e.summable_iff
@@ -787,10 +793,10 @@ theorem tsum_comp_decreasingRearrangement_eq {r : ι → ℝ} (hr0 : ∀ i, 0 �
   rw [← tsum_subtype_eq_of_support_subset' (support_comp_decreasingRearrangement_subset hf0),
       ← tsum_subtype_eq_of_support_subset' (support_comp_subset_pos hr0 hf0)]
   have hfun : (fun n : {n : ℕ // 0 < decreasingRearrangement r n} ↦
-      f (decreasingRearrangement r n.1)) = (fun i : {i : ι // 0 < r i} ↦ f (r i.1)) ∘ e :=
+      f (decreasingRearrangement r n.val)) = (fun i : {i : ι // 0 < r i} ↦ f (r i.val)) ∘ e :=
     funext fun n ↦ congrArg f (he n).symm
   rw [hfun]
-  exact e.tsum_eq fun i ↦ f (r i.1)
+  exact e.tsum_eq fun i ↦ f (r i.val)
 
 end SummableTsum
 

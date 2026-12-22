@@ -855,9 +855,9 @@ theorem exists_bvSet_eq_iSup {B : Type u} [CompleteBooleanAlgebra B]
       ⟨insert_subset ⟨hc₀_ne, x_d, inf_le_right⟩ hAM,
         hAdisj.insert fun a ha _ ↦ ⟨hc₀_disj a ha, (hc₀_disj a ha).symm⟩⟩
     exact hc₀_notMem ((hA.eq_of_subset hins (subset_insert c₀ A)).symm ▸ mem_insert c₀ A)
-  choose f hf using fun p : A ↦ (hAM p.2).2
+  choose f hf using fun p : A ↦ (hAM p.property).2
   have hdisj_val : Pairwise (Disjoint on (Subtype.val : A → B)) :=
-    fun p q hpq ↦ hAdisj p.2 q.2 (Subtype.coe_ne_coe.2 hpq)
+    fun p q hpq ↦ hAdisj p.property q.property (Subtype.coe_ne_coe.2 hpq)
   let x₀ : BVSet.{u, u} B := mix (Subtype.val : A → B) f
   refine ⟨x₀, le_antisymm (le_iSup Φ x₀) (hbs.trans (iSup_le fun p ↦ ?_))⟩
   refine (le_inf ?_ (hf p)).trans (hΦ (f p) x₀)

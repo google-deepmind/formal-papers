@@ -45,6 +45,11 @@ witnesses.
 - `ProbabilityTheory.boolHammingTwo`, `ProbabilityTheory.boolHammingTwo_apply`,
   `ProbabilityTheory.boolHammingTwo_raginskySason_witness_quarter`,
   `ProbabilityTheory.prodTwo_not_hasBoundedDifferences`.
+
+## References
+
+* V. Arvind Rameshwar, V. Lalitha, *An Analysis of RPA Decoding of Reed-Muller Codes Over the
+  BSC*, arXiv:2412.08129 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,8 +212,9 @@ private lemma integral_exp_mul_centered_le_bernoulliPi_fin_succ {n : ℕ} {β : 
       rw [hg_def]; dsimp [μ]; rw [integral_bernoulliMeasure, integral_bernoulliMeasure]
       simp only [smul_eq_mul]; ring
     rw [hge]; refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg (p 0).2.1, abs_of_nonneg (sub_nonneg.mpr (p 0).2.2)]
-    nlinarith [hpt a, hpt b, (p 0).2.1, sub_nonneg.mpr (p 0).2.2]
+    rw [abs_mul, abs_mul, abs_of_nonneg (p 0).property.1, abs_of_nonneg (sub_nonneg.mpr
+        (p 0).property.2)]
+    nlinarith [hpt a, hpt b, (p 0).property.1, sub_nonneg.mpr (p 0).property.2]
   have hpoint (w : Fin n → β) : ∫ z, Real.exp (t * (f (e.symm (z, w)) - m)) ∂μ 0 ≤
       Real.exp (kearnsSaulConst (p 0) * c 0 ^ 2 * t ^ 2) * Real.exp (t * (g w - m)) := by
     have hosc0 : |f (e.symm (a, w)) - f (e.symm (b, w))| ≤ c 0 :=

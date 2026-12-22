@@ -54,6 +54,12 @@ projections as projections onto nonempty affine subspaces.
   witnesses.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Emanuele Zangrando, Sara Venturini, Francesco Rinaldi, Francesco Tudisco, *Constrained
+  Variable Projection for Structured Problems*, arXiv:2606.23939 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 open Filter Metric Set Topology
@@ -128,12 +134,12 @@ private theorem exists_expanding_fixedPt {E : Type*} [NormedAddCommGroup E]
         (lt_of_lt_of_le hρ (hlower z hz)).ne'
     exact continuousOn_const.add (hsc.smul hsub.continuousOn)
   let g : C(Metric.closedBall y ρ, Metric.closedBall y ρ) :=
-    ⟨fun z ↦ ⟨F z, hF_mem z z.2⟩,
-      Continuous.subtype_mk (hF_cont.comp_continuous continuous_subtype_val fun z ↦ z.2) _⟩
+    ⟨fun z ↦ ⟨F z, hF_mem z z.property⟩,
+      Continuous.subtype_mk (hF_cont.comp_continuous continuous_subtypeVal fun z ↦ z.property) _⟩
   obtain ⟨z, hz⟩ := TauCeti.brouwerFixedPoint_closedBall y hρ.le g
   have hFz : F z = (z : E) := congrArg Subtype.val hz
   set d : ℝ := ‖(z : E) - chebyshevProj hs z‖
-  have hd_ge : ρ ≤ d := hlower z z.2
+  have hd_ge : ρ ≤ d := hlower z z.property
   have hd_pos : 0 < d := lt_of_lt_of_le hρ hd_ge
   have hzy_eq : (z : E) - y = (ρ / d) • ((z : E) - chebyshevProj hs z) := by
     have : y + (ρ / d) • ((z : E) - chebyshevProj hs z) = (z : E) := hFz
@@ -474,19 +480,19 @@ private theorem mem_intrinsicInterior_of_tangentCone_eq_direction {E : Type*}
   set V : Submodule ℝ E := A.direction
   have hcA : c ∈ A := subset_affineSpan ℝ s hc
   have hto_mem : ∀ v : V, c + (v : E) ∈ A := fun v ↦ by
-    have : (v : E) +ᵥ c ∈ A := AffineSubspace.vadd_mem_of_mem_direction v.2 hcA
+    have : (v : E) +ᵥ c ∈ A := AffineSubspace.vadd_mem_of_mem_direction v.property hcA
     simpa [vadd_eq_add, add_comm] using this
   have hinv_mem : ∀ a : A, (a : E) - c ∈ V := fun a ↦ by
-    simpa [vsub_eq_sub] using AffineSubspace.vsub_mem_direction a.2 hcA
+    simpa [vsub_eq_sub] using AffineSubspace.vsub_mem_direction a.property hcA
   let e : V ≃ₜ A :=
     { toFun := fun v ↦ ⟨c + (v : E), hto_mem v⟩
       invFun := fun a ↦ ⟨(a : E) - c, hinv_mem a⟩
       left_inv := fun v ↦ Subtype.ext (add_sub_cancel_left c (v : E))
       right_inv := fun a ↦ Subtype.ext (add_sub_cancel c (a : E))
       continuous_toFun :=
-        Continuous.subtype_mk (continuous_const.add continuous_subtype_val) hto_mem
+        Continuous.subtype_mk (continuous_const.add continuous_subtypeVal) hto_mem
       continuous_invFun :=
-        Continuous.subtype_mk (continuous_subtype_val.sub continuous_const) hinv_mem }
+        Continuous.subtype_mk (continuous_subtypeVal.sub continuous_const) hinv_mem }
   let U : Set V := {v : V | c + (v : E) ∈ s}
   have hU_eq : U = e ⁻¹' ((↑) ⁻¹' s : Set A) := by
     ext v; rfl
@@ -558,7 +564,7 @@ private theorem mem_intrinsicInterior_of_tangentCone_eq_direction {E : Type*}
       intro v
       have hv_cl : (v : E) ∈ closure (Optimization.radialCone s c) := by
         rw [← Optimization.bouligandTangentCone_eq_closure_radialCone hconv hc, hT]
-        exact v.2
+        exact v.property
       rw [Metric.mem_closure_iff] at hv_cl
       have hseq : ∀ n : ℕ, ∃ w : V, (w : E) ∈ Optimization.radialCone s c ∧
           dist w v < (1 : ℝ) / (n + 1) := by
@@ -641,7 +647,7 @@ theorem differentiable_chebyshevProj_iff_isAffine {E : Type*} [NormedAddCommGrou
             rw [Optimization.mem_radialCone_iff] at hv
             rcases hv with ⟨_, t, _, y, hy, rfl⟩
             have hy_sub : y - (a : E) ∈ A.direction := by
-              simpa [vsub_eq_sub] using AffineSubspace.vsub_mem_direction (hsub hy) a.2
+              simpa [vsub_eq_sub] using AffineSubspace.vsub_mem_direction (hsub hy) a.property
             exact A.direction.smul_mem t hy_sub
           exact closure_minimal hrad_sub (Submodule.isClosed_of_finiteDimensional A.direction)
         · have hspan_eq : A.direction = Submodule.span ℝ (s -ᵥ s) := by
@@ -670,7 +676,7 @@ theorem differentiable_chebyshevProj_iff_isAffine {E : Type*} [NormedAddCommGrou
       rcases ha_int with ⟨b, hb, hba⟩
       have hba_eq : b = a := Subtype.ext hba
       rwa [← hba_eq]
-    have hclosed : IsClosed ((↑) ⁻¹' s : Set A) := hcl.preimage continuous_subtype_val
+    have hclosed : IsClosed ((↑) ⁻¹' s : Set A) := hcl.preimage continuous_subtypeVal
     have hnonempty : ((↑) ⁻¹' s : Set A).Nonempty := by
       obtain ⟨c, hc⟩ := hne
       exact ⟨⟨c, hsub hc⟩, hc⟩

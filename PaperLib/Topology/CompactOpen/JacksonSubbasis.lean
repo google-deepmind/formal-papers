@@ -243,20 +243,21 @@ theorem compactOpen_eq_generateFrom_of_subbasis_of_compact_family {𝓚 : Set (S
     have hsub_nhds : ∀ x : K, ((↑) : K → X) ⁻¹' L x ∈ 𝓝 x := by
       intro x
       rw [nhds_subtype_eq_comap_nhdsWithin]
-      exact mem_comap.mpr ⟨K ∩ L x, hLnhds x x.2, fun _ hy ↦ hy.2⟩
+      exact mem_comap.mpr ⟨K ∩ L x, hLnhds x x.property, fun _ hy ↦ hy.2⟩
     obtain ⟨A, _, hAK⟩ :=
       hK'.elim_nhds_subcover (fun x : K ↦ ((↑) : K → X) ⁻¹' L x) (fun x _ ↦ hsub_nhds x)
-    refine ⟨⋂ x ∈ (A : Set K), ⋂ S ∈ F x.1, {g : C(X, Y) | MapsTo g (L x.1) S}, ?_, ?_, ?_⟩
+    refine ⟨⋂ x ∈ (A : Set K), ⋂ S ∈ F x.val, {g : C(X, Y) | MapsTo g (L x.val) S}, ?_, ?_, ?_⟩
     · intro g hg y hyK
       obtain ⟨x, hxA, hyL⟩ := mem_iUnion₂.mp (hAK (mem_univ (⟨y, hyK⟩ : K)))
-      apply hFU x.1 x.2
+      apply hFU x.val x.property
       intro S hS
       exact mem_iInter₂.mp (mem_iInter₂.mp hg x hxA) S hS hyL
     · exact A.finite_toSet.isOpen_biInter fun x _ ↦
-        (hFf x.1 x.2).isOpen_biInter fun S hS ↦
-          isOpen_generateFrom_of_mem (mem_image2_of_mem (hL𝓚 x.1 x.2) (hF𝒮 x.1 x.2 hS))
+        (hFf x.val x.property).isOpen_biInter fun S hS ↦
+          isOpen_generateFrom_of_mem (mem_image2_of_mem (hL𝓚 x.val x.property)
+            (hF𝒮 x.val x.property hS))
     · refine mem_iInter₂.mpr fun x _ ↦ mem_iInter₂.mpr fun S hS y hyL ↦ ?_
-      exact hLf x.1 x.2 hyL S hS
+      exact hLf x.val x.property hyL S hS
 
 /-- **Jackson's subbasis theorem**: when `X` is either locally compact or regular and `𝒮`
 generates the topology of `Y`, the sets `{f : C(X, Y) | MapsTo f K S}` for `K` compact in `X` and
@@ -642,7 +643,7 @@ theorem isCompactCoveringMap_of_isInducing_compRight_real {X : Type u} {Y : Type
     have hclosed : IsClosed (φ '' L₀) := (hL₀c.image φ.continuous).isClosed
     obtain ⟨ψ, hψ_cont, hψ_y₀, hψ_L₀⟩ :=
       CompletelyRegularSpace.completely_regular y₀ (φ '' L₀) hclosed hy₀_not
-    let g : C(Y, ℝ) := ⟨fun y ↦ 1 - (ψ y : ℝ), continuous_const.sub hψ_cont.subtype_val⟩
+    let g : C(Y, ℝ) := ⟨fun y ↦ 1 - (ψ y : ℝ), continuous_const.sub hψ_cont.subtypeVal⟩
     have hg_V : compRightContinuousMap ℝ φ g ∈ V := by
       apply hsub
       intro x hx

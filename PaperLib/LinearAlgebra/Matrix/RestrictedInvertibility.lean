@@ -39,6 +39,12 @@ corollaries, and sharpness and non-orthonormal witnesses.
   `EuclideanSpace.exists_repeatedColumnOp_sharpness_witness`,
   `EuclideanSpace.exists_nonorthonormal_fin_two_real_witness`,
   `EuclideanSpace.exists_nonorthonormal_fin_two_complex_witness`.
+
+## References
+
+* K. Mahesh Krishna, *Modular Bourgain-Tzafriri Restricted Invertibility Conjectures and
+  Johnson-Lindenstrauss Flattening Conjecture*, arXiv:2208.05223 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -47,6 +47,12 @@ standard axioms
 - **Non-vacuity and sharpness witnesses**:
   `AffineSubspace.exists_planar_pointLineIncidences_witness` and
   `AffineSubspace.exists_planar_counterexample_without_finrank_one`.
+
+## References
+
+* Ciprian Demeter, *Sharp $L^6$ Fourier moments and (3,$δ$)-energy estimates for fractal
+  measures on the truncated cone in $\R^3$*, arXiv:2610.23679 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -302,7 +308,7 @@ private lemma exists_unit_dir_of_finrank_eq_one {ℓ : AffineSubspace ℝ E2}
       ∀ w ∈ ℓ.direction, ∃ t : ℝ, t • u = w := by
   obtain ⟨v, hv0, hspan⟩ := (finrank_eq_one_iff' (K := ℝ) (V := ℓ.direction)).mp hℓ
   have hnorm_pos : 0 < ‖(v : E2)‖ := norm_pos_iff.mpr fun h ↦ hv0 (Subtype.ext h)
-  refine ⟨‖(v : E2)‖⁻¹ • (v : E2), ℓ.direction.smul_mem _ v.2, ?_, fun w hw ↦ ?_⟩
+  refine ⟨‖(v : E2)‖⁻¹ • (v : E2), ℓ.direction.smul_mem _ v.property, ?_, fun w hw ↦ ?_⟩
   · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hnorm_pos),
       inv_mul_cancel₀ hnorm_pos.ne']
   · obtain ⟨c, hc⟩ := hspan ⟨w, hw⟩
@@ -395,10 +401,10 @@ private noncomputable def consecEdgeSet (P : Finset E2) (ℓ : AffineSubspace �
 private lemma consecEdgeSet_endpoints_mem {P : Finset E2} {ℓ : AffineSubspace ℝ E2}
     (hℓ : Module.finrank ℝ ℓ.direction = 1) {u v : {p : E2 // p ∈ P}}
     (he : s(u, v) ∈ consecEdgeSet P ℓ) :
-    u.1 ∈ ℓ ∧ v.1 ∈ ℓ ∧ u ≠ v ∧
-      ∀ w : {p : E2 // p ∈ P}, w.1 ∈ ℓ →
-        ¬ (min (lineCoord ℓ u.1) (lineCoord ℓ v.1) < lineCoord ℓ w.1 ∧
-            lineCoord ℓ w.1 < max (lineCoord ℓ u.1) (lineCoord ℓ v.1)) := by
+    u.val ∈ ℓ ∧ v.val ∈ ℓ ∧ u ≠ v ∧
+      ∀ w : {p : E2 // p ∈ P}, w.val ∈ ℓ →
+        ¬ (min (lineCoord ℓ u.val) (lineCoord ℓ v.val) < lineCoord ℓ w.val ∧
+            lineCoord ℓ w.val < max (lineCoord ℓ u.val) (lineCoord ℓ v.val)) := by
   obtain ⟨hmem, -, hpw_list⟩ := sortedOnLine_spec P hℓ
   rcases he with ⟨i, hi, _, _, heq⟩
   set L := sortedOnLine P ℓ
@@ -408,10 +414,10 @@ private lemma consecEdgeSet_endpoints_mem {P : Finset E2} {ℓ : AffineSubspace 
   have hpw := List.pairwise_iff_getElem.mp hpw_list
   have hab_lt : lineCoord ℓ a < lineCoord ℓ b := hpw i (i + 1) _ hi (Nat.lt_succ_self i)
   have hab_ne : a ≠ b := fun h ↦ ne_of_lt hab_lt (congrArg (lineCoord ℓ) h)
-  have hno : ∀ w : {p : E2 // p ∈ P}, w.1 ∈ ℓ →
-      ¬ (lineCoord ℓ a < lineCoord ℓ w.1 ∧ lineCoord ℓ w.1 < lineCoord ℓ b) := by
+  have hno : ∀ w : {p : E2 // p ∈ P}, w.val ∈ ℓ →
+      ¬ (lineCoord ℓ a < lineCoord ℓ w.val ∧ lineCoord ℓ w.val < lineCoord ℓ b) := by
     intro w hw ⟨h1, h2⟩
-    obtain ⟨k, hk, hwk⟩ := List.mem_iff_getElem.mp ((hmem w.1).mpr ⟨w.2, hw⟩)
+    obtain ⟨k, hk, hwk⟩ := List.mem_iff_getElem.mp ((hmem w.val).mpr ⟨w.property, hw⟩)
     have hki : i < k := by
       by_contra hle
       rcases eq_or_lt_of_le (Nat.le_of_not_lt hle) with rfl | hlt
@@ -424,11 +430,11 @@ private lemma consecEdgeSet_endpoints_mem {P : Finset E2} {ℓ : AffineSubspace 
       · exact lt_asymm h2 (hwk ▸ hpw (i + 1) k hi hk hlt)
     omega
   rcases Sym2.eq_iff.mp heq with ⟨hu, hv⟩ | ⟨hu, hv⟩
-  · have hu1 : u.1 = a := congrArg Subtype.val hu; have hv1 : v.1 = b := congrArg Subtype.val hv
+  · have hu1 : u.val = a := congrArg Subtype.val hu; have hv1 : v.val = b := congrArg Subtype.val hv
     refine ⟨hu1 ▸ haL, hv1 ▸ hbL,
       fun h ↦ hab_ne (hu1.symm.trans ((congrArg Subtype.val h).trans hv1)), fun w hw ↦ ?_⟩
     rw [hu1, hv1, min_eq_left hab_lt.le, max_eq_right hab_lt.le]; exact hno w hw
-  · have hu1 : u.1 = b := congrArg Subtype.val hu; have hv1 : v.1 = a := congrArg Subtype.val hv
+  · have hu1 : u.val = b := congrArg Subtype.val hu; have hv1 : v.val = a := congrArg Subtype.val hv
     refine ⟨hu1 ▸ hbL, hv1 ▸ haL,
       fun h ↦ hab_ne (hv1.symm.trans ((congrArg Subtype.val h.symm).trans hu1)), fun w hw ↦ ?_⟩
     rw [hu1, hv1, min_eq_right hab_lt.le, max_eq_left hab_lt.le]; exact hno w hw
@@ -441,9 +447,9 @@ private lemma ncard_consecEdgeSet (P : Finset E2) {ℓ : AffineSubspace ℝ E2}
     rw [hlen]; congr 1; ext p; simp
   rw [← hlen']
   let f : Fin ((sortedOnLine P ℓ).length - 1) → Sym2 {p : E2 // p ∈ P} := fun i ↦
-    let hi : i.1 + 1 < (sortedOnLine P ℓ).length := by omega
-    let a := (sortedOnLine P ℓ)[i.1]'(Nat.lt_of_succ_lt hi)
-    let b := (sortedOnLine P ℓ)[i.1 + 1]'hi
+    let hi : i.val + 1 < (sortedOnLine P ℓ).length := by omega
+    let a := (sortedOnLine P ℓ)[i.val]'(Nat.lt_of_succ_lt hi)
+    let b := (sortedOnLine P ℓ)[i.val + 1]'hi
     s(⟨a, ((hmem a).mp (List.getElem_mem _)).1⟩, ⟨b, ((hmem b).mp (List.getElem_mem _)).1⟩)
   have hrange : consecEdgeSet P ℓ = Set.range f := by
     ext e; constructor
@@ -452,22 +458,22 @@ private lemma ncard_consecEdgeSet (P : Finset E2) {ℓ : AffineSubspace ℝ E2}
   have hpw := List.pairwise_iff_getElem.mp hpw_list
   have hfinj : Function.Injective f := by
     intro i j hij
-    have hi : i.1 + 1 < (sortedOnLine P ℓ).length := by omega
-    have hj : j.1 + 1 < (sortedOnLine P ℓ).length := by omega
-    have h1 := hpw i.1 (i.1 + 1) (Nat.lt_of_succ_lt hi) hi (Nat.lt_succ_self _)
-    have h2 := hpw j.1 (j.1 + 1) (Nat.lt_of_succ_lt hj) hj (Nat.lt_succ_self _)
+    have hi : i.val + 1 < (sortedOnLine P ℓ).length := by omega
+    have hj : j.val + 1 < (sortedOnLine P ℓ).length := by omega
+    have h1 := hpw i.val (i.val + 1) (Nat.lt_of_succ_lt hi) hi (Nat.lt_succ_self _)
+    have h2 := hpw j.val (j.val + 1) (Nat.lt_of_succ_lt hj) hj (Nat.lt_succ_self _)
     rcases Sym2.eq_iff.mp hij with ⟨ha, _⟩ | ⟨ha, hb⟩
-    · have ha' : (sortedOnLine P ℓ)[i.1]'(Nat.lt_of_succ_lt hi) =
-          (sortedOnLine P ℓ)[j.1]'(Nat.lt_of_succ_lt hj) := congrArg Subtype.val ha
+    · have ha' : (sortedOnLine P ℓ)[i.val]'(Nat.lt_of_succ_lt hi) =
+          (sortedOnLine P ℓ)[j.val]'(Nat.lt_of_succ_lt hj) := congrArg Subtype.val ha
       apply Fin.ext
-      rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-      · exact (ne_of_lt (hpw i.1 j.1 _ _ hlt) (congrArg (lineCoord ℓ) ha')).elim
+      rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+      · exact (ne_of_lt (hpw i.val j.val _ _ hlt) (congrArg (lineCoord ℓ) ha')).elim
       · exact heq
-      · exact (ne_of_lt (hpw j.1 i.1 _ _ hgt) (congrArg (lineCoord ℓ) ha'.symm)).elim
-    · have ha' : (sortedOnLine P ℓ)[i.1]'(Nat.lt_of_succ_lt hi) =
-          (sortedOnLine P ℓ)[j.1 + 1]'hj := congrArg Subtype.val ha
-      have hb' : (sortedOnLine P ℓ)[i.1 + 1]'hi =
-          (sortedOnLine P ℓ)[j.1]'(Nat.lt_of_succ_lt hj) := congrArg Subtype.val hb
+      · exact (ne_of_lt (hpw j.val i.val _ _ hgt) (congrArg (lineCoord ℓ) ha'.symm)).elim
+    · have ha' : (sortedOnLine P ℓ)[i.val]'(Nat.lt_of_succ_lt hi) =
+          (sortedOnLine P ℓ)[j.val + 1]'hj := congrArg Subtype.val ha
+      have hb' : (sortedOnLine P ℓ)[i.val + 1]'hi =
+          (sortedOnLine P ℓ)[j.val]'(Nat.lt_of_succ_lt hj) := congrArg Subtype.val hb
       rw [ha', hb'] at h1; exact (lt_asymm h1 h2).elim
   rw [hrange, Set.ncard_range_of_injective hfinj, Nat.card_eq_fintype_card, Fintype.card_fin]
 
@@ -556,13 +562,13 @@ private lemma disjoint_open_segment_same_line {P : Finset E2} {ℓ : AffineSubsp
     (he₁ : s(u₁, v₁) ∈ consecEdgeSet P ℓ) (he₂ : s(u₂, v₂) ∈ consecEdgeSet P ℓ)
     (hne : s(u₁, v₁) ≠ s(u₂, v₂)) :
     Disjoint
-      (_root_.Path.segment (toComplex u₁.1) (toComplex v₁.1) '' Set.Ioo (0 : unitInterval) 1)
-      (_root_.Path.segment (toComplex u₂.1) (toComplex v₂.1) ''
+      (_root_.Path.segment (toComplex u₁.val) (toComplex v₁.val) '' Set.Ioo (0 : unitInterval) 1)
+      (_root_.Path.segment (toComplex u₂.val) (toComplex v₂.val) ''
         Set.Ioo (0 : unitInterval) 1) := by
   rw [Set.disjoint_left]; intro z hz₁ hz₂
-  rcases (mem_segment_toComplex_image_Ioo_iff u₁.1 v₁.1 z).mp hz₁ with ⟨s, hs, hzs⟩
-  rcases (mem_segment_toComplex_image_Ioo_iff u₂.1 v₂.1 z).mp hz₂ with ⟨t, ht, hzt⟩
-  have hpt : (1 - s) • u₁.1 + s • v₁.1 = (1 - t) • u₂.1 + t • v₂.1 :=
+  rcases (mem_segment_toComplex_image_Ioo_iff u₁.val v₁.val z).mp hz₁ with ⟨s, hs, hzs⟩
+  rcases (mem_segment_toComplex_image_Ioo_iff u₂.val v₂.val z).mp hz₂ with ⟨t, ht, hzt⟩
+  have hpt : (1 - s) • u₁.val + s • v₁.val = (1 - t) • u₂.val + t • v₂.val :=
     toComplex_injective (hzs.trans hzt.symm)
   obtain ⟨hu₁, hv₁, huv₁, hno₁⟩ := consecEdgeSet_endpoints_mem hℓ he₁
   obtain ⟨hu₂, hv₂, huv₂, hno₂⟩ := consecEdgeSet_endpoints_mem hℓ he₂
@@ -570,17 +576,17 @@ private lemma disjoint_open_segment_same_line {P : Finset E2} {ℓ : AffineSubsp
   have hm₂ := open_segment_coord_between hℓ hu₂ hv₂ (fun h ↦ huv₂ (Subtype.ext h)) ht
   rw [hpt] at hm₁
   set c := lineCoord ℓ
-  set a₁ := min (c u₁.1) (c v₁.1); set b₁ := max (c u₁.1) (c v₁.1)
-  set a₂ := min (c u₂.1) (c v₂.1); set b₂ := max (c u₂.1) (c v₂.1)
+  set a₁ := min (c u₁.val) (c v₁.val); set b₁ := max (c u₁.val) (c v₁.val)
+  set a₂ := min (c u₂.val) (c v₂.val); set b₂ := max (c u₂.val) (c v₂.val)
   have ha_eq : a₁ = a₂ := by
-    have hnot : ∀ {x y : {p : E2 // p ∈ P}}, x.1 ∈ ℓ → y.1 ∈ ℓ →
-        (∀ w : {p : E2 // p ∈ P}, w.1 ∈ ℓ → ¬ (min (c x.1) (c y.1) < c w.1 ∧
-          c w.1 < max (c x.1) (c y.1))) →
-        ∀ {p q : {p : E2 // p ∈ P}}, p.1 ∈ ℓ → q.1 ∈ ℓ →
-          min (c x.1) (c y.1) < min (c p.1) (c q.1) →
-          min (c p.1) (c q.1) < max (c x.1) (c y.1) → False :=
+    have hnot : ∀ {x y : {p : E2 // p ∈ P}}, x.val ∈ ℓ → y.val ∈ ℓ →
+        (∀ w : {p : E2 // p ∈ P}, w.val ∈ ℓ → ¬ (min (c x.val) (c y.val) < c w.val ∧
+          c w.val < max (c x.val) (c y.val))) →
+        ∀ {p q : {p : E2 // p ∈ P}}, p.val ∈ ℓ → q.val ∈ ℓ →
+          min (c x.val) (c y.val) < min (c p.val) (c q.val) →
+          min (c p.val) (c q.val) < max (c x.val) (c y.val) → False :=
       fun _ _ hno p q hp hq h1 h2 ↦ by
-        rcases le_total (c p.1) (c q.1) with h | h
+        rcases le_total (c p.val) (c q.val) with h | h
         · rw [min_eq_left h] at h1 h2; exact hno p hp ⟨h1, h2⟩
         · rw [min_eq_right h] at h1 h2; exact hno q hq ⟨h1, h2⟩
     rcases lt_trichotomy a₁ a₂ with hlt | heq | hgt
@@ -588,24 +594,24 @@ private lemma disjoint_open_segment_same_line {P : Finset E2} {ℓ : AffineSubsp
     · exact heq
     · exact (hnot hu₂ hv₂ hno₂ hu₁ hv₁ hgt (lt_trans hm₁.1 hm₂.2)).elim
   have hb_eq : b₁ = b₂ := by
-    have hnot : ∀ {x y : {p : E2 // p ∈ P}}, x.1 ∈ ℓ → y.1 ∈ ℓ →
-        (∀ w : {p : E2 // p ∈ P}, w.1 ∈ ℓ → ¬ (min (c x.1) (c y.1) < c w.1 ∧
-          c w.1 < max (c x.1) (c y.1))) →
-        ∀ {p q : {p : E2 // p ∈ P}}, p.1 ∈ ℓ → q.1 ∈ ℓ →
-          min (c x.1) (c y.1) < max (c p.1) (c q.1) →
-          max (c p.1) (c q.1) < max (c x.1) (c y.1) → False :=
+    have hnot : ∀ {x y : {p : E2 // p ∈ P}}, x.val ∈ ℓ → y.val ∈ ℓ →
+        (∀ w : {p : E2 // p ∈ P}, w.val ∈ ℓ → ¬ (min (c x.val) (c y.val) < c w.val ∧
+          c w.val < max (c x.val) (c y.val))) →
+        ∀ {p q : {p : E2 // p ∈ P}}, p.val ∈ ℓ → q.val ∈ ℓ →
+          min (c x.val) (c y.val) < max (c p.val) (c q.val) →
+          max (c p.val) (c q.val) < max (c x.val) (c y.val) → False :=
       fun _ _ hno p q hp hq h1 h2 ↦ by
-        rcases le_total (c p.1) (c q.1) with h | h
+        rcases le_total (c p.val) (c q.val) with h | h
         · rw [max_eq_right h] at h1 h2; exact hno q hq ⟨h1, h2⟩
         · rw [max_eq_left h] at h1 h2; exact hno p hp ⟨h1, h2⟩
     rcases lt_trichotomy b₁ b₂ with hlt | heq | hgt
     · exact (hnot hu₂ hv₂ hno₂ hu₁ hv₁ (lt_trans hm₂.1 hm₁.2) hlt).elim
     · exact heq
     · exact (hnot hu₁ hv₁ hno₁ hu₂ hv₂ (lt_trans hm₁.1 hm₂.2) hgt).elim
-  have hmk : ∀ {x y : {p : E2 // p ∈ P}}, x.1 ∈ ℓ → y.1 ∈ ℓ → c x.1 = c y.1 → x = y :=
+  have hmk : ∀ {x y : {p : E2 // p ∈ P}}, x.val ∈ ℓ → y.val ∈ ℓ → c x.val = c y.val → x = y :=
     fun hx hy h ↦ Subtype.ext (lineCoord_injective_on hℓ hx hy h)
-  rcases le_total (c u₁.1) (c v₁.1) with h1 | h1 <;>
-    rcases le_total (c u₂.1) (c v₂.1) with h2 | h2
+  rcases le_total (c u₁.val) (c v₁.val) with h1 | h1 <;>
+    rcases le_total (c u₂.val) (c v₂.val) with h2 | h2
   · exact hne (Sym2.eq_iff.mpr (Or.inl
       ⟨hmk hu₁ hu₂ (by simpa [a₁, a₂, min_eq_left h1, min_eq_left h2] using ha_eq),
        hmk hv₁ hv₂ (by simpa [b₁, b₂, max_eq_right h1, max_eq_right h2] using hb_eq)⟩))
@@ -621,18 +627,18 @@ private lemma disjoint_open_segment_same_line {P : Finset E2} {ℓ : AffineSubsp
 
 private lemma isGoodDrawing_incidenceGraph {P : Finset E2} {L : Finset (AffineSubspace ℝ E2)}
     (hL : ∀ ℓ ∈ L, Module.finrank ℝ ℓ.direction = 1) :
-    (incidenceGraph P L hL).IsGoodDrawing (fun p ↦ toComplex p.1)
-      (fun u v _ ↦ _root_.Path.segment (toComplex u.1) (toComplex v.1)) := by
-  have hν : Function.Injective (fun p : {p : E2 // p ∈ P} ↦ toComplex p.1) :=
+    (incidenceGraph P L hL).IsGoodDrawing (fun p ↦ toComplex p.val)
+      (fun u v _ ↦ _root_.Path.segment (toComplex u.val) (toComplex v.val)) := by
+  have hν : Function.Injective (fun p : {p : E2 // p ∈ P} ↦ toComplex p.val) :=
     toComplex_injective.comp Subtype.val_injective
   refine ⟨hν, fun _ _ h ↦ _root_.Path.segment_injective_of_ne (hν.ne h.ne), ?_, ?_, ?_⟩
   · intro _ _ _; dsimp only; rw [← _root_.Path.segment_symm, _root_.Path.symm_range]
   · intro u v ⟨ℓ, hℓ, he⟩ w hmem
-    rcases (mem_segment_toComplex_image_Ioo_iff u.1 v.1 (toComplex w.1)).mp hmem with
+    rcases (mem_segment_toComplex_image_Ioo_iff u.val v.val (toComplex w.val)).mp hmem with
       ⟨t, ht, htw⟩
-    have hw_eq : (1 - t) • u.1 + t • v.1 = w.1 := toComplex_injective htw
+    have hw_eq : (1 - t) • u.val + t • v.val = w.val := toComplex_injective htw
     obtain ⟨hu, hv, huv, hno⟩ := consecEdgeSet_endpoints_mem (hL ℓ hℓ) he
-    have hw_mem : w.1 ∈ ℓ := hw_eq ▸ (mem_line_and_coord_of_open_segment hu hv t).1
+    have hw_mem : w.val ∈ ℓ := hw_eq ▸ (mem_line_and_coord_of_open_segment hu hv t).1
     exact hno w hw_mem (hw_eq ▸ open_segment_coord_between (hL ℓ hℓ) hu hv
       (fun h ↦ huv (Subtype.ext h)) ht)
   · intro u₁ v₁ u₂ v₂ h₁ h₂ hne ⟨w, hw₁, hw₂⟩
@@ -640,33 +646,33 @@ private lemma isGoodDrawing_incidenceGraph {P : Finset E2} {L : Finset (AffineSu
     by_cases heq_ℓ : ℓ₁ = ℓ₂
     · subst heq_ℓ; exact disjoint_open_segment_same_line (hL ℓ₁ hℓ₁) he₁ he₂ hne
     · rw [Set.disjoint_left]; intro z hz₁ hz₂
-      rcases (mem_segment_toComplex_image_Ioo_iff u₁.1 v₁.1 z).mp hz₁ with ⟨s, hs, hzs⟩
-      rcases (mem_segment_toComplex_image_Ioo_iff u₂.1 v₂.1 z).mp hz₂ with ⟨t, ht, hzt⟩
-      have hpt : (1 - s) • u₁.1 + s • v₁.1 = (1 - t) • u₂.1 + t • v₂.1 :=
+      rcases (mem_segment_toComplex_image_Ioo_iff u₁.val v₁.val z).mp hz₁ with ⟨s, hs, hzs⟩
+      rcases (mem_segment_toComplex_image_Ioo_iff u₂.val v₂.val z).mp hz₂ with ⟨t, ht, hzt⟩
+      have hpt : (1 - s) • u₁.val + s • v₁.val = (1 - t) • u₂.val + t • v₂.val :=
         toComplex_injective (hzs.trans hzt.symm)
       obtain ⟨hu₁, hv₁, huv₁, -⟩ := consecEdgeSet_endpoints_mem (hL ℓ₁ hℓ₁) he₁
       obtain ⟨hu₂, hv₂, -, -⟩ := consecEdgeSet_endpoints_mem (hL ℓ₂ hℓ₂) he₂
-      have hwℓ₁ : w.1 ∈ ℓ₁ := by
+      have hwℓ₁ : w.val ∈ ℓ₁ := by
         rcases Sym2.mem_iff.mp hw₁ with rfl | rfl <;> assumption
-      have hwℓ₂ : w.1 ∈ ℓ₂ := by
+      have hwℓ₂ : w.val ∈ ℓ₂ := by
         rcases Sym2.mem_iff.mp hw₂ with rfl | rfl <;> assumption
-      set x := (1 - s) • u₁.1 + s • v₁.1
+      set x := (1 - s) • u₁.val + s • v₁.val
       have hx₁ : x ∈ ℓ₁ := (mem_line_and_coord_of_open_segment hu₁ hv₁ s).1
       have hx₂ : x ∈ ℓ₂ := hpt ▸ (mem_line_and_coord_of_open_segment hu₂ hv₂ t).1
-      have hxw : x ≠ w.1 := by
+      have hxw : x ≠ w.val := by
         intro heq
         rcases Sym2.mem_iff.mp hw₁ with hwu | hwv
-        · have hsub : s • (v₁.1 - u₁.1) = 0 := by
-            calc s • (v₁.1 - u₁.1) = ((1 - s) • u₁.1 + s • v₁.1) - u₁.1 := by module
-              _ = w.1 - u₁.1 := by rw [← heq]
+        · have hsub : s • (v₁.val - u₁.val) = 0 := by
+            calc s • (v₁.val - u₁.val) = ((1 - s) • u₁.val + s • v₁.val) - u₁.val := by module
+              _ = w.val - u₁.val := by rw [← heq]
               _ = 0 := by rw [hwu, sub_self]
           rcases smul_eq_zero.mp hsub with hs0 | hvu
           · exact ne_of_gt hs.1 hs0
           · exact huv₁ (Subtype.ext (sub_eq_zero.mp hvu).symm)
-        · have hsub : (1 - s) • (u₁.1 - v₁.1) = 0 := by
-            calc (1 - s) • (u₁.1 - v₁.1)
-                = ((1 - s) • u₁.1 + s • v₁.1) - v₁.1 := by module
-              _ = w.1 - v₁.1 := by rw [← heq]
+        · have hsub : (1 - s) • (u₁.val - v₁.val) = 0 := by
+            calc (1 - s) • (u₁.val - v₁.val)
+                = ((1 - s) • u₁.val + s • v₁.val) - v₁.val := by module
+              _ = w.val - v₁.val := by rw [← heq]
               _ = 0 := by rw [hwv, sub_self]
           rcases smul_eq_zero.mp hsub with hs1 | huv
           · linarith [hs.2]
@@ -679,22 +685,22 @@ private lemma eq_edges_of_same_crossing_lines {P : Finset E2}
     (hf₂ : Module.finrank ℝ ℓ₂.direction = 1) (hneℓ : ℓ₁ ≠ ℓ₂)
     {p₁ q₁ r₁ s₁ p₂ q₂ r₂ s₂ : {p : E2 // p ∈ P}} {w₁ w₂ : ℂ}
     (hpq₁ : s(p₁, q₁) ∈ consecEdgeSet P ℓ₁) (hrs₁ : s(r₁, s₁) ∈ consecEdgeSet P ℓ₂)
-    (hw₁p : w₁ ∈ _root_.Path.segment (toComplex p₁.1) (toComplex q₁.1) ''
+    (hw₁p : w₁ ∈ _root_.Path.segment (toComplex p₁.val) (toComplex q₁.val) ''
       Set.Ioo (0 : unitInterval) 1)
-    (hw₁r : w₁ ∈ _root_.Path.segment (toComplex r₁.1) (toComplex s₁.1) ''
+    (hw₁r : w₁ ∈ _root_.Path.segment (toComplex r₁.val) (toComplex s₁.val) ''
       Set.Ioo (0 : unitInterval) 1)
     (hpq₂ : s(p₂, q₂) ∈ consecEdgeSet P ℓ₁) (hrs₂ : s(r₂, s₂) ∈ consecEdgeSet P ℓ₂)
-    (hw₂p : w₂ ∈ _root_.Path.segment (toComplex p₂.1) (toComplex q₂.1) ''
+    (hw₂p : w₂ ∈ _root_.Path.segment (toComplex p₂.val) (toComplex q₂.val) ''
       Set.Ioo (0 : unitInterval) 1)
-    (hw₂r : w₂ ∈ _root_.Path.segment (toComplex r₂.1) (toComplex s₂.1) ''
+    (hw₂r : w₂ ∈ _root_.Path.segment (toComplex r₂.val) (toComplex s₂.val) ''
       Set.Ioo (0 : unitInterval) 1) :
     s(p₁, q₁) = s(p₂, q₂) ∧ s(r₁, s₁) = s(r₂, s₂) := by
-  rcases (mem_segment_toComplex_image_Ioo_iff p₁.1 q₁.1 w₁).mp hw₁p with ⟨t₁, _, hw₁_eq⟩
-  rcases (mem_segment_toComplex_image_Ioo_iff r₁.1 s₁.1 w₁).mp hw₁r with ⟨u₁, _, hw₁_eq'⟩
-  rcases (mem_segment_toComplex_image_Ioo_iff p₂.1 q₂.1 w₂).mp hw₂p with ⟨t₂, _, hw₂_eq⟩
-  rcases (mem_segment_toComplex_image_Ioo_iff r₂.1 s₂.1 w₂).mp hw₂r with ⟨u₂, _, hw₂_eq'⟩
-  set x₁ := (1 - t₁) • p₁.1 + t₁ • q₁.1
-  set x₂ := (1 - t₂) • p₂.1 + t₂ • q₂.1
+  rcases (mem_segment_toComplex_image_Ioo_iff p₁.val q₁.val w₁).mp hw₁p with ⟨t₁, _, hw₁_eq⟩
+  rcases (mem_segment_toComplex_image_Ioo_iff r₁.val s₁.val w₁).mp hw₁r with ⟨u₁, _, hw₁_eq'⟩
+  rcases (mem_segment_toComplex_image_Ioo_iff p₂.val q₂.val w₂).mp hw₂p with ⟨t₂, _, hw₂_eq⟩
+  rcases (mem_segment_toComplex_image_Ioo_iff r₂.val s₂.val w₂).mp hw₂r with ⟨u₂, _, hw₂_eq'⟩
+  set x₁ := (1 - t₁) • p₁.val + t₁ • q₁.val
+  set x₂ := (1 - t₂) • p₂.val + t₂ • q₂.val
   have hx₁_1 : x₁ ∈ ℓ₁ := (mem_line_and_coord_of_open_segment
     (consecEdgeSet_endpoints_mem hf₁ hpq₁).1 (consecEdgeSet_endpoints_mem hf₁ hpq₁).2.1 t₁).1
   have hx₁_2 : x₁ ∈ ℓ₂ := (toComplex_injective (hw₁_eq.trans hw₁_eq'.symm)) ▸
@@ -720,11 +726,11 @@ private lemma eq_edges_of_same_crossing_lines {P : Finset E2}
 private lemma pairCrossingCount_incidenceGraph_le {P : Finset E2}
     {L : Finset (AffineSubspace ℝ E2)}
     (hL : ∀ ℓ ∈ L, Module.finrank ℝ ℓ.direction = 1) :
-    2 * (incidenceGraph P L hL).pairCrossingCount (fun p ↦ toComplex p.1)
-      (fun u v _ ↦ _root_.Path.segment (toComplex u.1) (toComplex v.1)) ≤ L.card ^ 2 := by
+    2 * (incidenceGraph P L hL).pairCrossingCount (fun p ↦ toComplex p.val)
+      (fun u v _ ↦ _root_.Path.segment (toComplex u.val) (toComplex v.val)) ≤ L.card ^ 2 := by
   classical
   set G := incidenceGraph P L hL
-  set ν : {p : E2 // p ∈ P} → ℂ := fun p ↦ toComplex p.1
+  set ν : {p : E2 // p ∈ P} → ℂ := fun p ↦ toComplex p.val
   set γ : ∀ ⦃u v : {p : E2 // p ∈ P}⦄, G.Adj u v → _root_.Path (ν u) (ν v) :=
     fun u v _ ↦ _root_.Path.segment (ν u) (ν v)
   have hedge_line : ∀ e : Sym2 {p : E2 // p ∈ P}, e ∈ G.edgeSet →

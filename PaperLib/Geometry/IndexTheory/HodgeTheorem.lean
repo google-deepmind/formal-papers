@@ -70,20 +70,20 @@ theorem finiteDimensional_harmonicForms (o : Manifold.Orientation (𝓡 m) M (Fi
   have hker_fin : FiniteDimensional ℝ (dirichletForm o hkl).ker :=
     (isCompactOperator_toL2 o hkl).finiteDimensional_ker_of_garding zero_lt_one hG
   let ι : harmonicForms o hkl →ₗ[ℝ] (dirichletForm o hkl).ker :=
-    { toFun := fun α ↦ ⟨ofSmoothH1 o hkl α.1, by
+    { toFun := fun α ↦ ⟨ofSmoothH1 o hkl α.val, by
         rw [LinearMap.mem_ker]
         ext v
         rw [zero_apply]
-        change dirichletForm o hkl (ofSmoothH1 o hkl α.1) v = 0
+        change dirichletForm o hkl (ofSmoothH1 o hkl α.val) v = 0
         rw [dirichletForm_comm, dirichletForm_ofSmoothH1_right,
-          (mem_harmonicForms o hkl α.1).mp α.2, map_zero, inner_zero_right]⟩
-      map_add' := fun α β ↦ Subtype.ext (map_add (ofSmoothH1 o hkl) α.1 β.1)
-      map_smul' := fun r α ↦ Subtype.ext (map_smul (ofSmoothH1 o hkl) r α.1) }
+          (mem_harmonicForms o hkl α.val).mp α.property, map_zero, inner_zero_right]⟩
+      map_add' := fun α β ↦ Subtype.ext (map_add (ofSmoothH1 o hkl) α.val β.val)
+      map_smul' := fun r α ↦ Subtype.ext (map_smul (ofSmoothH1 o hkl) r α.val) }
   have hι_inj : Function.Injective ι := by
     intro α β h
-    have hH1 : ofSmoothH1 o hkl α.1 = ofSmoothH1 o hkl β.1 := congrArg Subtype.val h
-    have hL2 : ofSmoothL2 o hkl α.1 = ofSmoothL2 o hkl β.1 := by
-      rw [← toL2_ofSmoothH1 o hkl α.1, ← toL2_ofSmoothH1 o hkl β.1, hH1]
+    have hH1 : ofSmoothH1 o hkl α.val = ofSmoothH1 o hkl β.val := congrArg Subtype.val h
+    have hL2 : ofSmoothL2 o hkl α.val = ofSmoothL2 o hkl β.val := by
+      rw [← toL2_ofSmoothH1 o hkl α.val, ← toL2_ofSmoothH1 o hkl β.val, hH1]
     exact Subtype.ext (ofSmoothL2_injective o hkl hL2)
   let _ := hker_fin
   exact FiniteDimensional.of_injective ι hι_inj
@@ -97,9 +97,9 @@ theorem hodge_decomposition (o : Manifold.Orientation (𝓡 m) M (Fin m))
   let _ : FiniteDimensional ℝ (harmonicForms o hkl) := finiteDimensional_harmonicForms o hkl
   let H_L2 : Submodule ℝ (FormL2 o hkl) := (harmonicForms o hkl).map (ofSmoothL2 o hkl)
   let ιH : harmonicForms o hkl →ₗ[ℝ] H_L2 :=
-    { toFun := fun γ ↦ ⟨ofSmoothL2 o hkl γ.1, Submodule.mem_map_of_mem γ.2⟩
-      map_add' := fun a b ↦ Subtype.ext (map_add (ofSmoothL2 o hkl) a.1 b.1)
-      map_smul' := fun r a ↦ Subtype.ext (map_smul (ofSmoothL2 o hkl) r a.1) }
+    { toFun := fun γ ↦ ⟨ofSmoothL2 o hkl γ.val, Submodule.mem_map_of_mem γ.property⟩
+      map_add' := fun a b ↦ Subtype.ext (map_add (ofSmoothL2 o hkl) a.val b.val)
+      map_smul' := fun r a ↦ Subtype.ext (map_smul (ofSmoothL2 o hkl) r a.val) }
   have hιH_surj : Function.Surjective ιH := by
     rintro ⟨y, hy⟩
     obtain ⟨γ, hγ, rfl⟩ := Submodule.mem_map.mp hy

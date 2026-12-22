@@ -61,6 +61,11 @@ uniformization gluing:
   `Descriptive.exists_borel_uniformization_iUnion`
 - `Descriptive.isRectClosedInter_unitSquare_real`,
   `Descriptive.not_isRectClosedInter_singleton_prod_Ioo_real`
+
+## References
+
+* Julius Lohmann, Bernhard Schmitzer, Benedikt Wirth, *Formulation of branched transport as
+  geometry optimization*, arXiv:2109.07820 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,11 +327,11 @@ theorem IsRectClosedInter.exists_borel_uniformization {X Y : Type*} [MeasurableS
       ∃ S : Set (X × Y), MeasurableSet S ∧ IsUniformization S C := by
   let Dom : Set X := Prod.fst '' C
   have hDom : MeasurableSet Dom := hC.measurableSet_fst_image
-  let Φ : ↥Dom → Set Y := fun u ↦ {y : Y | (u.1, y) ∈ C}
+  let Φ : ↥Dom → Set Y := fun u ↦ {y : Y | (u.val, y) ∈ C}
   have hΦ_ne : ∀ u : ↥Dom, (Φ u).Nonempty := by
     rintro ⟨x, ⟨⟨_, y⟩, hpC, rfl⟩⟩
     exact ⟨y, hpC⟩
-  have hΦ_closed : ∀ u : ↥Dom, IsClosed (Φ u) := fun u ↦ hC.isClosed_verticalSection u.1
+  have hΦ_closed : ∀ u : ↥Dom, IsClosed (Φ u) := fun u ↦ hC.isClosed_verticalSection u.val
   have hΦ_effros : MeasureTheory.IsEffrosMeasurable Φ := by
     rw [MeasureTheory.isEffrosMeasurable_iff]
     intro O hO
@@ -345,7 +350,7 @@ theorem IsRectClosedInter.exists_borel_uniformization {X Y : Type*} [MeasurableS
     rw [hpre]
     have hCk : IsRectClosedInter (C ∩ (Set.univ ×ˢ (W k)ᶜ)) :=
       hC.inter (isRectClosedInter_univ_prod (hW_open k).isClosed_compl)
-    exact measurable_subtype_coe hCk.measurableSet_fst_image
+    exact measurable_subtypeVal hCk.measurableSet_fst_image
   obtain ⟨ρ, hρ_sel⟩ :=
     MeasureTheory.exists_everywhereMeasurableSelection_of_isEffrosMeasurable
       hΦ_ne hΦ_closed hΦ_effros
@@ -363,7 +368,7 @@ theorem IsRectClosedInter.exists_borel_uniformization {X Y : Type*} [MeasurableS
         exact ⟨(⟨x, hx⟩, y), hy, rfl⟩
     rw [← himg]
     have hemb : MeasurableEmbedding (Prod.map (Subtype.val : ↥Dom → X) (id : Y → Y)) :=
-      (MeasurableEmbedding.subtype_coe hDom).prodMap MeasurableEmbedding.id
+      (MeasurableEmbedding.subtypeVal hDom).prodMap MeasurableEmbedding.id
     exact hemb.measurableSet_image.mpr hG_meas
   have hS_unif : IsUniformization S C := by
     rw [isUniformization_iff]

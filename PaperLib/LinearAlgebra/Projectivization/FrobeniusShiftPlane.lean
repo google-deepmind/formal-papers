@@ -48,6 +48,8 @@ All results are proved under standard Lean axioms.
   Geom. Dedicata **81** (2000), 15–31, doi:10.1023/A:1005283806897.
 * S. Lia, G. Longobardi, G. Marino, R. Trombetti, *Short rank-metric codes and scattered
   subspaces*, SIAM J. Discrete Math. **38** (2024), no. 4, 2578–2598, doi:10.1137/23M1574749.
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,13 +379,13 @@ private lemma exists_frobCollision_of_not_isScatteredLinearSet {F E : Type*} [Fi
     intro z _
     exact hno z
   obtain ⟨u'K, hu'K⟩ := hdiff
-  let u : Fin 3 → E := uK.1
-  let u' : Fin 3 → E := u'K.1
+  let u : Fin 3 → E := uK.val
+  let u' : Fin 3 → E := u'K.val
   have hu0 : u ≠ 0 := fun h0 ↦ huK0 (Subtype.ext h0)
-  have huP : u ∈ P.submodule := uK.2.1
-  have huU : u ∈ frobShiftSubmodule F E := uK.2.2
-  have hu'P : u' ∈ P.submodule := u'K.2.1
-  have hu'U : u' ∈ frobShiftSubmodule F E := u'K.2.2
+  have huP : u ∈ P.submodule := uK.property.1
+  have huU : u ∈ frobShiftSubmodule F E := uK.property.2
+  have hu'P : u' ∈ P.submodule := u'K.property.1
+  have hu'U : u' ∈ frobShiftSubmodule F E := u'K.property.2
   rw [← Projectivization.mk_rep P, Projectivization.submodule_mk] at huP hu'P
   obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp huP
   obtain ⟨β, hβ⟩ := Submodule.mem_span_singleton.mp hu'P

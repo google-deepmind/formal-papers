@@ -5,9 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.FirstOrder.Smoothness
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Dual
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import PaperLib.Analysis.FormalizedPaper.BregmanDivergence
 import PaperLib.Optimization.FirstOrder.StrongSmooth
@@ -48,6 +49,12 @@ lemma of Abbaszadehpeivasti, de Klerk, and Zamani on arbitrary real inner produc
   characterization.
 * `Optimization.sub_div_two_mul_norm_sub_sq_le_of_hasBoundedCurvature`: difference-of-convex
   descent lemma.
+
+## References
+
+* Hadi Abbaszadehpeivasti, Etienne de Klerk, Adrien Taylor, *On the convergence rate of the
+  boosted Difference-of-Convex Algorithm (DCA)*, arXiv:2510.16569 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

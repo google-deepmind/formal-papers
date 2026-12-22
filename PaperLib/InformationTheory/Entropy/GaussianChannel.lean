@@ -21,6 +21,11 @@ Non-Gaussianness KL divergence `gaussianKLDiv`, standardized Fisher information
 - `InformationTheory.toReal_gaussianKLDiv_eq_add_setIntegral_standardizedFisherInfo`,
   `InformationTheory.tendsto_locationFisherInfo_iid_sum_conv_gaussianReal`,
   `InformationTheory.tendsto_gaussianKLDiv_iid_sum_conv_gaussianReal`.
+
+## References
+
+* Lampros Gavalakis, Ioannis Kontoyiannis, *Entropy and the Discrete Central Limit Theorem*,
+  arXiv:2106.00514 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

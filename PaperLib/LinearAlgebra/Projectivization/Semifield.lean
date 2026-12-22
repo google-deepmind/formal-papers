@@ -7,6 +7,7 @@ public import PaperLib.LinearAlgebra.Projectivization.Subspace
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 
@@ -48,6 +49,11 @@ canonical equivalence bridging `Projectivization.SemifieldProjectivization K V` 
 * `Projectivization.SemifieldProjectivization.equivProjectivization`,
   `equivProjectivization_collinear_iff`, `equivProjectivization_semilinearMapEquiv`: canonical
   bridge to Mathlib's `ℙ K V` over a field.
+
+## References
+
+* Ayush Kumar Tewari, *Fundamental Theorem of Projective Geometry over Semirings*,
+  arXiv:2108.01918 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,15 +188,15 @@ section Basic
 variable {R : Type u} {M : Type v} [Semifield R] [AddCommMonoid M] [Module R M]
 
 /-- Definitional relation `mk' R v = mk R v.1 v.2`. -/
-theorem mk'_eq_mk (v : { v : M // v ≠ 0 }) : mk' R v = mk R v.1 v.2 := by rfl
+theorem mk'_eq_mk (v : { v : M // v ≠ 0 }) : mk' R v = mk R v.val v.property := by rfl
 
 /-- Choose a nonzero representative vector of a projective point `p`. -/
 noncomputable def rep (p : SemifieldProjectivization R M) : M :=
-  Quotient.out p |>.1
+  Quotient.out p |>.val
 
 /-- The chosen representative `p.rep` of any projective point `p` is nonzero. -/
 theorem rep_ne_zero (p : SemifieldProjectivization R M) : p.rep ≠ 0 :=
-  (Quotient.out p).2
+  (Quotient.out p).property
 
 /-- Forming the projective point of `p.rep` recovers `p`. -/
 @[simp]
@@ -237,7 +243,7 @@ theorem exists_smul_eq_mk_rep (v : M) (hv : v ≠ 0) :
 theorem ind {P : SemifieldProjectivization R M → Prop}
     (h : ∀ (v : M) (hv : v ≠ 0), P (mk R v hv)) : ∀ p, P p := by
   intro p
-  exact Quotient.inductionOn' p fun ⟨v, hv⟩ ↦ h v hv
+  exact Quotient.inductionOn p fun ⟨v, hv⟩ ↦ h v hv
 
 /-- Lift a scalar-invariant function on `{v : M // v ≠ 0}` to `SemifieldProjectivization R M`. -/
 def lift {α : Type*} (f : { v : M // v ≠ 0 } → α)
@@ -405,7 +411,7 @@ variable {R : Type u} {S : Type*} {T : Type*} {M : Type v} {N : Type w} {P : Typ
 def map {σ : R →+* S} (f : M →ₛₗ[σ] N) (hf : Function.Injective f) :
     SemifieldProjectivization R M → SemifieldProjectivization S N :=
   lift
-    (fun v ↦ mk S (f v.1) (by simpa only [map_zero] using hf.ne v.2))
+    (fun v ↦ mk S (f v.val) (by simpa only [map_zero] using hf.ne v.property))
     (fun a b t ht ↦ by
       refine (mk_eq_mk_iff' _ _ _ _).2 ⟨σ (t : R), ?_⟩
       rw [Units.smul_def] at ht
@@ -524,10 +530,10 @@ variable {K : Type u} {L : Type*} {V : Type v} {W : Type w}
 /-- Canonical equivalence between `SemifieldProjectivization K V` and Mathlib's
 `Projectivization K V` (`ℙ K V`) when `K` is a field and `V` is a `K`-vector space. -/
 def equivProjectivization : SemifieldProjectivization K V ≃ ℙ K V where
-  toFun := lift (fun v ↦ Projectivization.mk K v.1 v.2)
-    (fun a b t ht ↦ (Projectivization.mk_eq_mk_iff K a.1 b.1 a.2 b.2).2 ⟨t, ht⟩)
-  invFun := Projectivization.lift (fun v ↦ mk K v.1 v.2)
-    (fun a b t ht ↦ (mk_eq_mk_iff' a.1 b.1 a.2 b.2).2 ⟨t, ht.symm⟩)
+  toFun := lift (fun v ↦ Projectivization.mk K v.val v.property)
+    (fun a b t ht ↦ (Projectivization.mk_eq_mk_iff K a.val b.val a.property b.property).2 ⟨t, ht⟩)
+  invFun := Projectivization.lift (fun v ↦ mk K v.val v.property)
+    (fun a b t ht ↦ (mk_eq_mk_iff' a.val b.val a.property b.property).2 ⟨t, ht.symm⟩)
   left_inv p := by
     induction p using ind with | h v hv =>
     simp only [lift_mk, Projectivization.lift_mk]

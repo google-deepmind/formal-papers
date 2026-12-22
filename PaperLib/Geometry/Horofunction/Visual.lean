@@ -29,6 +29,11 @@ basepoint, and the visual compactification of proper straight metric spaces.
   `Metric.visualBoundaryHomeomorph`, `Metric.tendsto_visualEmb_boundary_iff`,
   `Metric.tendsto_visualEmb_line`, `Metric.openConeSetoid`, `Metric.closedConeSetoid`,
   `Metric.visualOpenConeHomeomorph`, `Metric.visualClosedConeHomeomorph`.
+
+## References
+
+* Aitor Azemar, *A qualitative description of the horoboundary of the Teichm\"uller metric*,
+  arXiv:2108.11698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -183,16 +188,16 @@ theorem not_isUniquelyGeodesicSpace_l1Prod : ¬ IsUniquelyGeodesicSpace (WithLp 
 /-- Every closed interval `Set.Icc a b` in `ℝ` is a uniquely geodesic metric space. -/
 theorem isUniquelyGeodesicSpace_Icc {a b : ℝ} : IsUniquelyGeodesicSpace (Icc a b) where
   exists_isGeodesicSegment x y := by
-    have hab : a ≤ b := x.2.1.trans x.2.2
+    have hab : a ≤ b := x.property.1.trans x.property.2
     refine ⟨fun t ↦ projIcc a b hab (AffineMap.lineMap (x : ℝ) (y : ℝ) t),
-      by simp [AffineMap.lineMap_apply_zero, projIcc_of_mem hab x.2],
-      by simp [AffineMap.lineMap_apply_one, projIcc_of_mem hab y.2], fun s hs t ht ↦ ?_⟩
-    rw [projIcc_of_mem hab ((convex_Icc a b).lineMap_mem x.2 y.2 hs),
-      projIcc_of_mem hab ((convex_Icc a b).lineMap_mem x.2 y.2 ht),
+      by simp [AffineMap.lineMap_apply_zero, projIcc_of_mem hab x.property],
+      by simp [AffineMap.lineMap_apply_one, projIcc_of_mem hab y.property], fun s hs t ht ↦ ?_⟩
+    rw [projIcc_of_mem hab ((convex_Icc a b).lineMap_mem x.property y.property hs),
+      projIcc_of_mem hab ((convex_Icc a b).lineMap_mem x.property y.property ht),
       Subtype.dist_eq, Subtype.dist_eq, dist_lineMap_lineMap, Real.dist_eq]
   unique_geodesic h₁ h₂ t ht :=
     TauCeti.IsGeodesicSegment.eqOn_of_isometry
-      (isometry_subtype_coe : Isometry (Subtype.val : Icc a b → ℝ)) h₁ h₂ ht
+      (isometry_subtypeVal : Isometry (Subtype.val : Icc a b → ℝ)) h₁ h₂ ht
 
 /-- The unit interval `Set.Icc (0 : ℝ) 1` is uniquely geodesic. -/
 theorem isUniquelyGeodesicSpace_Icc_zero_one : IsUniquelyGeodesicSpace (Icc (0 : ℝ) 1) :=
@@ -205,7 +210,8 @@ theorem not_isStraightSpace_Icc_zero_one : ¬ IsStraightSpace (Icc (0 : ℝ) 1) 
   have h2 : dist (γ 0) (γ 2) = 2 := by simpa using isIsometricLine_iff.mp hγ 0 2
   have hle : dist (γ 0) (γ 2) ≤ 1 := by
     rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-    exact ⟨by linarith [(γ 0).2.1, (γ 2).2.2], by linarith [(γ 0).2.2, (γ 2).2.1]⟩
+    exact ⟨by linarith [(γ 0).property.1, (γ 2).property.2], by linarith [(γ 0).property.2,
+        (γ 2).property.1]⟩
   linarith
 
 /-! ### Space of geodesic rays from a basepoint -/
@@ -229,15 +235,15 @@ instance instT2SpaceGeodesicRay (b : X) : T2Space (GeodesicRay b) :=
 
 /-- `FunLike` instance applying `γ : GeodesicRay b` to nonnegative times `t : Set.Ici (0 : ℝ)`. -/
 instance instFunLikeGeodesicRay (b : X) : FunLike (GeodesicRay b) (Ici (0 : ℝ)) X where
-  coe γ := γ.1
+  coe γ := γ.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 namespace GeodesicRay
 variable {b : X}
 /-- The underlying continuous map `C(Set.Ici (0 : ℝ), X)` of a geodesic ray. -/
-def toContinuousMap (γ : GeodesicRay b) : C(Ici (0 : ℝ), X) := γ.1
+def toContinuousMap (γ : GeodesicRay b) : C(Ici (0 : ℝ), X) := γ.val
 
-theorem toContinuousMap_def (γ : GeodesicRay b) : γ.toContinuousMap = γ.1 := rfl
+theorem toContinuousMap_def (γ : GeodesicRay b) : γ.toContinuousMap = γ.val := rfl
 
 @[simp] theorem coe_toContinuousMap (γ : GeodesicRay b) (t : Ici (0 : ℝ)) :
     γ.toContinuousMap t = γ t := rfl
@@ -245,13 +251,13 @@ theorem toContinuousMap_def (γ : GeodesicRay b) : γ.toContinuousMap = γ.1 := 
 @[ext] theorem ext {γ₁ γ₂ : GeodesicRay b} (h : ∀ t : Ici (0 : ℝ), γ₁ t = γ₂ t) : γ₁ = γ₂ :=
   DFunLike.ext γ₁ γ₂ h
 
-@[simp] theorem apply_zero (γ : GeodesicRay b) : γ ⟨0, le_rfl⟩ = b := γ.2.1
+@[simp] theorem apply_zero (γ : GeodesicRay b) : γ ⟨0, le_rfl⟩ = b := γ.property.1
 
 @[simp] theorem dist_apply (γ : GeodesicRay b) (s t : Ici (0 : ℝ)) :
-    dist (γ s) (γ t) = |(s : ℝ) - (t : ℝ)| := γ.2.2 s t
+    dist (γ s) (γ t) = |(s : ℝ) - (t : ℝ)| := γ.property.2 s t
 
 @[simp] theorem dist_base_apply (γ : GeodesicRay b) (t : Ici (0 : ℝ)) : dist b (γ t) = (t : ℝ) := by
-  simpa [abs_of_nonneg t.2] using γ.dist_apply ⟨0, le_rfl⟩ t
+  simpa [abs_of_nonneg t.property] using γ.dist_apply ⟨0, le_rfl⟩ t
 
 @[simp] theorem dist_apply_base (γ : GeodesicRay b) (t : Ici (0 : ℝ)) : dist (γ t) b = (t : ℝ) := by
   rw [dist_comm, γ.dist_base_apply]
@@ -269,7 +275,7 @@ theorem isEmbedding_toContinuousMap (b : X) :
     IsEmbedding (toContinuousMap : GeodesicRay b → C(Ici (0 : ℝ), X)) := IsEmbedding.subtypeVal
 
 @[continuity, fun_prop] theorem continuous_toContinuousMap (b : X) :
-    Continuous (toContinuousMap : GeodesicRay b → C(Ici (0 : ℝ), X)) := continuous_subtype_val
+    Continuous (toContinuousMap : GeodesicRay b → C(Ici (0 : ℝ), X)) := continuous_subtypeVal
 
 @[continuity, fun_prop] theorem continuous_eval_const (b : X) (t : Ici (0 : ℝ)) :
     Continuous (fun γ : GeodesicRay b ↦ γ t) := (continuous_toContinuousMap b).eval_const t
@@ -283,7 +289,7 @@ theorem isEmbedding_toContinuousMap (b : X) :
 /-- Restrict an isometric line passing through `b` at `0` to a `GeodesicRay b`. -/
 def ofLine {ℓ : ℝ → X} (hℓ : IsIsometricLine ℓ) (h0 : ℓ 0 = b) : GeodesicRay b :=
   ⟨⟨fun t : Ici (0 : ℝ) ↦ ℓ t,
-      (isIsometricLine_iff_isometry.mp hℓ).continuous.comp continuous_subtype_val⟩,
+      (isIsometricLine_iff_isometry.mp hℓ).continuous.comp continuous_subtypeVal⟩,
     h0, fun s t ↦ isIsometricLine_iff.mp hℓ s t⟩
 
 @[simp] theorem ofLine_apply {ℓ : ℝ → X} (hℓ : IsIsometricLine ℓ) (h0 : ℓ 0 = b)
@@ -318,7 +324,7 @@ theorem isIsometricRay_line (γ : GeodesicRay b) : IsIsometricRay γ.line :=
   rwa [γ.dist_base_apply ⟨1, zero_le_one⟩] at hd
 
 theorem line_of_nonneg (γ : GeodesicRay b) {t : ℝ} (ht : 0 ≤ t) :
-    γ.line t = γ.1 ⟨t, ht⟩ := by
+    γ.line t = γ.val ⟨t, ht⟩ := by
   set M : ℝ := max 1 t; have hM : 0 < M := lt_of_lt_of_le one_pos (le_max_left 1 t)
   have hne : b ≠ γ ⟨M, hM.le⟩ := fun h ↦ by
     have hd := γ.dist_base_apply ⟨M, hM.le⟩; rw [← h, dist_self] at hd; linarith
@@ -347,8 +353,8 @@ theorem line_of_nonneg (γ : GeodesicRay b) {t : ℝ} (ht : 0 ≤ t) :
 
 /-- Two geodesic rays from `b` with the same bi-infinite line extension are equal. -/
 theorem ext_line {γ₁ γ₂ : GeodesicRay b} (h : γ₁.line = γ₂.line) : γ₁ = γ₂ := by
-  ext t; change γ₁.1 ⟨t.1, t.2⟩ = γ₂.1 ⟨t.1, t.2⟩
-  rw [← γ₁.line_of_nonneg t.2, ← γ₂.line_of_nonneg t.2, h]
+  ext t; change γ₁.val ⟨t.val, t.property⟩ = γ₂.val ⟨t.val, t.property⟩
+  rw [← γ₁.line_of_nonneg t.property, ← γ₂.line_of_nonneg t.property, h]
 
 /-- In a straight space, two geodesic rays from `b` agreeing at time `1` are equal. -/
 theorem ext_one {γ₁ γ₂ : GeodesicRay b} (h : γ₁ ⟨1, zero_le_one⟩ = γ₂ ⟨1, zero_le_one⟩) :
@@ -388,15 +394,15 @@ theorem ofPoint_apply_ray (γ : GeodesicRay b) {t : ℝ} (ht : 0 < t)
 
 /-- The unique geodesic ray from `b` passing through a point of `Metric.sphere b 1`. -/
 noncomputable def ofSphere (b : X) (s : sphere b 1) : GeodesicRay b :=
-  ofPoint b s.1 fun h ↦ by
-    have hs := mem_sphere.mp s.2; rw [h, dist_self] at hs; exact zero_ne_one hs
+  ofPoint b s.val fun h ↦ by
+    have hs := mem_sphere.mp s.property; rw [h, dist_self] at hs; exact zero_ne_one hs
 
 @[simp] theorem ofSphere_apply_one (b : X) (s : sphere b 1) :
-    ofSphere b s ⟨1, zero_le_one⟩ = s.1 := by
-  have hd : dist b s.1 = 1 := by rw [dist_comm]; exact mem_sphere.mp s.2
-  change ofPoint b s.1 _ ⟨1, zero_le_one⟩ = s.1
-  rw [show (⟨1, zero_le_one⟩ : Ici (0 : ℝ)) = ⟨dist b s.1, dist_nonneg⟩ from Subtype.ext hd.symm]
-  exact ofPoint_apply_dist b s.1 _
+    ofSphere b s ⟨1, zero_le_one⟩ = s.val := by
+  have hd : dist b s.val = 1 := by rw [dist_comm]; exact mem_sphere.mp s.property
+  change ofPoint b s.val _ ⟨1, zero_le_one⟩ = s.val
+  rw [show (⟨1, zero_le_one⟩ : Ici (0 : ℝ)) = ⟨dist b s.val, dist_nonneg⟩ from Subtype.ext hd.symm]
+  exact ofPoint_apply_dist b s.val _
 
 @[simp] theorem ofSphere_evalOne (γ : GeodesicRay b) :
     ofSphere b ⟨γ ⟨1, zero_le_one⟩, γ.apply_one_mem_sphere⟩ = γ :=
@@ -422,18 +428,18 @@ private lemma isCompact_isometricMaps {D : Type*} [MetricSpace D] [ProperSpace X
     rw [show range (Subtype.val : S → C(D, X)) = {f : C(D, X) | f d₀ = b} ∩
         ⋂ s : D, ⋂ t : D, {f : C(D, X) | dist (f s) (f t) = dist s t} from by
       ext f; simp only [mem_range, mem_inter_iff, mem_ofPred_eq, mem_iInter]
-      exact ⟨fun ⟨g, hg⟩ ↦ hg ▸ g.2, fun ⟨h0, hd⟩ ↦ ⟨⟨f, h0, hd⟩, rfl⟩⟩]
+      exact ⟨fun ⟨g, hg⟩ ↦ hg ▸ g.property, fun ⟨h0, hd⟩ ↦ ⟨⟨f, h0, hd⟩, rfl⟩⟩]
     exact (isClosed_eq (continuous_id.eval_const d₀) continuous_const).inter <|
       isClosed_iInter fun s ↦ isClosed_iInter fun t ↦
         isClosed_eq ((continuous_id.eval_const s).dist (continuous_id.eval_const t))
           continuous_const
-  have hequi : Equicontinuous (fun f : S ↦ (f.1 : D → X)) := fun x₀ ↦
+  have hequi : Equicontinuous (fun f : S ↦ (f.val : D → X)) := fun x₀ ↦
     Metric.equicontinuousAt_iff.mpr fun ε hε ↦ ⟨ε, hε, fun x hx f ↦ by
-      rw [f.2.2 x₀ x, dist_comm]; exact hx⟩
+      rw [f.property.2 x₀ x, dist_comm]; exact hx⟩
   rw [IsEmbedding.subtypeVal.isInducing.isCompact_iff, image_univ, ← hcl.closure_eq]
   refine ArzelaAscoli.isCompact_closure_range_of_equicontinuous hequi fun t ↦
     ⟨closedBall b (dist t d₀), isCompact_closedBall b (dist t d₀), fun f ↦ ?_⟩
-  have hd := f.2.2 t d₀; rw [f.2.1] at hd; exact mem_closedBall.mpr hd.le
+  have hd := f.property.2 t d₀; rw [f.property.1] at hd; exact mem_closedBall.mpr hd.le
 
 /-- In a proper metric space, `Metric.GeodesicRay b` is compact in the compact-open topology. -/
 instance instCompactSpaceGeodesicRay [ProperSpace X] (b : X) : CompactSpace (GeodesicRay b) := by
@@ -472,10 +478,10 @@ theorem continuous_line_eval [ProperSpace X] [IsStraightSpace X] (b : X) :
     Continuous (fun p : GeodesicRay b × ℝ ↦ p.1.line p.2) := by
   let L := { ℓ : C(ℝ, X) // ℓ 0 = b ∧ ∀ s t : ℝ, dist (ℓ s) (ℓ t) = dist s t }
   have : CompactSpace L := isCompact_isometricMaps (0 : ℝ) b
-  have hL : ∀ ℓ : L, IsIsometricLine ℓ.1 := fun ℓ ↦
-    isIsometricLine_iff.mpr fun s t ↦ by simpa [Real.dist_eq] using ℓ.2.2 s t
+  have hL : ∀ ℓ : L, IsIsometricLine ℓ.val := fun ℓ ↦
+    isIsometricLine_iff.mpr fun s t ↦ by simpa [Real.dist_eq] using ℓ.property.2 s t
   let he : L ≃ₜ GeodesicRay b := Continuous.homeoOfEquivCompactToT2
-    (f := { toFun := fun ℓ ↦ GeodesicRay.ofLine (hL ℓ) ℓ.2.1
+    (f := { toFun := fun ℓ ↦ GeodesicRay.ofLine (hL ℓ) ℓ.property.1
             invFun := fun γ ↦
               ⟨⟨γ.line, (isIsometricLine_iff_isometry.mp γ.isIsometricLine_line).continuous⟩,
                 γ.line_zero, fun s t ↦ by
@@ -483,14 +489,14 @@ theorem continuous_line_eval [ProperSpace X] [IsStraightSpace X] (b : X) :
             left_inv := fun ℓ ↦ by
               ext t
               exact congrFun (IsStraightSpace.isIsometricLine_unique_of_eq_of_eq zero_ne_one
-                (GeodesicRay.ofLine (hL ℓ) ℓ.2.1).isIsometricLine_line (hL ℓ)
-                (by rw [GeodesicRay.line_zero, ℓ.2.1])
+                (GeodesicRay.ofLine (hL ℓ) ℓ.property.1).isIsometricLine_line (hL ℓ)
+                (by rw [GeodesicRay.line_zero, ℓ.property.1])
                 (by rw [GeodesicRay.line_one, GeodesicRay.ofLine_apply])) t
-            right_inv := fun γ ↦ by ext t; exact γ.line_of_nonneg t.2 }) <| by
+            right_inv := fun γ ↦ by ext t; exact γ.line_of_nonneg t.property }) <| by
       rw [(GeodesicRay.isEmbedding_toContinuousMap b).continuous_iff]
-      exact (ContinuousMap.continuous_precomp ⟨Subtype.val, continuous_subtype_val⟩).comp
-        continuous_subtype_val
-  exact ((continuous_subtype_val.comp he.symm.continuous).comp continuous_fst).eval continuous_snd
+      exact (ContinuousMap.continuous_precomp ⟨Subtype.val, continuous_subtypeVal⟩).comp
+        continuous_subtypeVal
+  exact ((continuous_subtypeVal.comp he.symm.continuous).comp continuous_fst).eval continuous_snd
 end GeodesicRayTopology
 
 /-! ### Visual compactification definitions and separation -/
@@ -576,7 +582,7 @@ private lemma exists_visualMk_pos_of_ne_base {b : X} {z : VisualCompactification
   induction z using Quotient.ind with
   | _ p => cases p with
     | inl u => cases u; exact absurd rfl hz
-    | inr w => exact ⟨w.1, w.2, lt_of_le_of_ne w.2.2.1 fun h0 ↦
+    | inr w => exact ⟨w.1, w.2, lt_of_le_of_ne w.2.property.1 fun h0 ↦
         hz (visualMk_eq_visualBase_iff.mpr h0.symm), rfl⟩
 
 private lemma isOpen_visualMk_image {b : X} {U : Set (GeodesicRay b)} {c : ℝ}
@@ -595,7 +601,7 @@ private lemma isOpen_visualMk_image {b : X} {U : Set (GeodesicRay b)} {c : ℝ}
     isOpen_sum_iff]
   refine ⟨by simp, ?_⟩
   simpa [preimage_image_eq _ Sum.inr_injective] using
-    hU.prod (isOpen_lt continuous_const continuous_subtype_val)
+    hU.prod (isOpen_lt continuous_const continuous_subtypeVal)
 
 /-- For any metric space `X`, `Metric.VisualCompactification b` is Hausdorff (`T2Space`). -/
 instance instT2SpaceVisualCompactification (b : X) : T2Space (VisualCompactification b) := by
@@ -673,11 +679,11 @@ theorem visualEmb_of_ne (b : X) [IsStraightSpace X] {x : X} (hxb : x ≠ b) :
 
 /-- Evaluation of `Metric.visualEmb b` along any geodesic ray starting at `b`. -/
 theorem visualEmb_apply_ray (b : X) [IsStraightSpace X] (γ : GeodesicRay b) (t : Ici (0 : ℝ)) :
-    visualEmb b (γ t) = visualMk b γ (visualRadialParam (t : ℝ) t.2) := by
+    visualEmb b (γ t) = visualMk b γ (visualRadialParam (t : ℝ) t.property) := by
   by_cases ht : (t : ℝ) = 0
   · obtain rfl : t = ⟨0, le_rfl⟩ := Subtype.ext ht; rw [γ.apply_zero, visualEmb_base]
     exact (visualMk_eq_visualBase_iff.mpr (by change (0 : ℝ) / (1 + 0) = 0; norm_num)).symm
-  · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.2 (Ne.symm ht)
+  · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.property (Ne.symm ht)
     have hne : γ t ≠ b := fun h ↦ htpos.ne (by simpa [h] using γ.dist_apply_base t)
     rw [visualEmb_of_ne b hne, GeodesicRay.ofPoint_apply_ray γ htpos hne]
     congr 1; exact Subtype.ext (by simp [visualRadialParam, γ.dist_base_apply t])
@@ -716,10 +722,10 @@ theorem range_visualBoundaryEmb_eq_compl_range_visualEmb (b : X) [IsStraightSpac
   · by_cases hzb : z = visualBase b
     · exact absurd (hzb ▸ visualEmb_base b) (hz b)
     · obtain ⟨γ, r, _, rfl⟩ := exists_visualMk_pos_of_ne_base hzb
-      rcases eq_or_lt_of_le r.2.2 with h1 | hlt
+      rcases eq_or_lt_of_le r.property.2 with h1 | hlt
       · exact ⟨γ, by rw [visualBoundaryEmb_def]; congr 1; exact Subtype.ext h1.symm⟩
       · have h1mr : 0 < 1 - (r : ℝ) := sub_pos.mpr hlt
-        set t : ℝ := (r : ℝ) / (1 - (r : ℝ)); have ht0 : 0 ≤ t := div_nonneg r.2.1 h1mr.le
+        set t : ℝ := (r : ℝ) / (1 - (r : ℝ)); have ht0 : 0 ≤ t := div_nonneg r.property.1 h1mr.le
         have htr : t / (1 + t) = (r : ℝ) := by dsimp [t]; field_simp [h1mr.ne']; ring
         exact absurd (by rw [visualEmb_apply_ray b γ ⟨t, ht0⟩]; congr 1; exact Subtype.ext htr)
           (hz (γ ⟨t, ht0⟩))
@@ -798,7 +804,7 @@ noncomputable def visualOpenConeHomeomorph [Nontrivial X] [ProperSpace X] [IsStr
       · rw [show z.2 = ⟨0, le_rfl⟩ from Subtype.ext ht, z.1.apply_zero,
           show toFun b = Quotient.mk sO (γ₀, ⟨0, le_rfl⟩) by simp [toFun]]
         exact Quotient.sound (s := sO) (Or.inr ⟨rfl, ht⟩)
-      · have htpos : 0 < (z.2 : ℝ) := lt_of_le_of_ne z.2.2 (Ne.symm ht)
+      · have htpos : 0 < (z.2 : ℝ) := lt_of_le_of_ne z.2.property (Ne.symm ht)
         have hne : z.1 z.2 ≠ b := fun h ↦ by
           have hd := z.1.dist_apply_base z.2; rw [h, dist_self] at hd; exact htpos.ne hd
         rw [show toFun (z.1 z.2) = Quotient.mk sO
@@ -812,27 +818,27 @@ noncomputable def visualOpenConeHomeomorph [Nontrivial X] [ProperSpace X] [IsStr
     let K : Set (GeodesicRay b × Ici (0 : ℝ)) := univ ×ˢ {t : Ici (0 : ℝ) | (t : ℝ) ≤ R}
     have hK : IsCompact K := isCompact_univ.prod <| by
       rw [show {t : Ici (0 : ℝ) | (t : ℝ) ≤ R} = Subtype.val ⁻¹' Icc 0 R from
-          Set.ext fun t ↦ ⟨fun h ↦ ⟨t.2, h⟩, fun h ↦ h.2⟩,
+          Set.ext fun t ↦ ⟨fun h ↦ ⟨t.property, h⟩, fun h ↦ h.2⟩,
         IsEmbedding.subtypeVal.isInducing.isCompact_iff, Subtype.image_preimage_coe,
         inter_eq_right.mpr Icc_subset_Ici_self]; exact isCompact_Icc
     let D : Set (Quotient sO) := Quotient.mk sO '' K
     have : CompactSpace D :=
       isCompact_iff_compactSpace.mp (hK.image (@continuous_quotient_mk' _ _ sO))
-    have hD_maps : ∀ y : D, invFun y.1 ∈ closedBall b R := by
+    have hD_maps : ∀ y : D, invFun y.val ∈ closedBall b R := by
       rintro ⟨_, ⟨z, ⟨_, hzR⟩, rfl⟩⟩; simpa [invFun, mem_closedBall] using hzR
     let eR : D ≃ₜ closedBall b R := Continuous.homeoOfEquivCompactToT2
-      (f := { toFun := fun y ↦ ⟨invFun y.1, hD_maps y⟩
-              invFun := fun x ↦ ⟨toFun x.1, by
-                have hdx : dist b x.1 ≤ R := by rw [dist_comm]; exact mem_closedBall.mp x.2
-                by_cases h : x.1 = b
+      (f := { toFun := fun y ↦ ⟨invFun y.val, hD_maps y⟩
+              invFun := fun x ↦ ⟨toFun x.val, by
+                have hdx : dist b x.val ≤ R := by rw [dist_comm]; exact mem_closedBall.mp x.property
+                by_cases h : x.val = b
                 · exact ⟨(γ₀, ⟨0, le_rfl⟩), ⟨trivial, hR.le⟩, by simp [toFun, h]⟩
-                · exact ⟨(GeodesicRay.ofPoint b x.1 h, ⟨dist b x.1, dist_nonneg⟩),
+                · exact ⟨(GeodesicRay.ofPoint b x.val h, ⟨dist b x.val, dist_nonneg⟩),
                     ⟨trivial, hdx⟩, by simp [toFun, h]⟩⟩
-              left_inv := fun y ↦ Subtype.ext (hright y.1)
-              right_inv := fun x ↦ Subtype.ext (hleft x.1) })
+              left_inv := fun y ↦ Subtype.ext (hright y.val)
+              right_inv := fun x ↦ Subtype.ext (hleft x.val) })
       (((Continuous.quotient_lift (GeodesicRay.continuous_eval b) _).comp
-        continuous_subtype_val).subtype_mk hD_maps)
-    refine (continuousOn_iff_continuous_domRestrict.mpr (continuous_subtype_val.comp
+        continuous_subtypeVal).subtype_mk hD_maps)
+    refine (continuousOn_iff_continuous_domRestrict.mpr (continuous_subtypeVal.comp
       eR.symm.continuous) : ContinuousOn toFun (closedBall b R)).continuousAt <|
       mem_of_superset (ball_mem_nhds x₀ one_pos) fun x hx ↦ by
         rw [mem_closedBall]; linarith [mem_ball.mp hx, dist_triangle x x₀ b, dist_comm x₀ b]
@@ -860,7 +866,7 @@ theorem tendsto_visualEmb_boundary_iff [IsStraightSpace X] {b : X}
   refine ⟨fun hlim ↦ ⟨Filter.tendsto_atTop.mpr fun M ↦ ?_, fun U hU ↦ ?_⟩, fun ⟨hdist, hdir⟩ ↦ ?_⟩
   · have hrad : Tendsto (fun i ↦ dist b (f i) / (1 + dist b (f i))) l (𝓝 (1 : ℝ)) := by
       simpa [Function.comp_def, visualBoundaryEmb_def] using
-        (continuous_subtype_val.comp (continuous_visualRadius b)).continuousAt.tendsto.comp hlim
+        (continuous_subtypeVal.comp (continuous_visualRadius b)).continuousAt.tendsto.comp hlim
     set M' : ℝ := max 1 M; have hM' : 0 < M' := lt_of_lt_of_le one_pos (le_max_left 1 M)
     filter_upwards [hrad (Ioi_mem_nhds (visualRadialParam_lt_one M' hM'.le))] with i hi
     linarith [(div_lt_div_iff₀ (by linarith)
@@ -923,10 +929,10 @@ theorem isHausdorffCompactification_visualEmb [ProperSpace X] [IsStraightSpace X
     TopologicalSpace.IsHausdorffCompactification (visualEmb b) := by
   have hcont : Continuous (visualEmb b) := by
     by_cases hnt : Nontrivial X
-    · let φ : Ici (0 : ℝ) → Icc (0 : ℝ) 1 := fun t ↦ visualRadialParam t.1 t.2
-      have hφ : Continuous φ := (Continuous.div continuous_subtype_val
-        (continuous_const.add continuous_subtype_val) fun t ↦ by
-          have ht : 0 ≤ (t : ℝ) := t.2; change (1 : ℝ) + t.1 ≠ 0; linarith).subtype_mk _
+    · let φ : Ici (0 : ℝ) → Icc (0 : ℝ) 1 := fun t ↦ visualRadialParam t.val t.property
+      have hφ : Continuous φ := (Continuous.div continuous_subtypeVal
+        (continuous_const.add continuous_subtypeVal) fun t ↦ by
+          have ht : 0 ≤ (t : ℝ) := t.property; change (1 : ℝ) + t.val ≠ 0; linarith).subtype_mk _
       let j : Quotient (openConeSetoid (GeodesicRay b)) → VisualCompactification b :=
         Quotient.lift (fun z ↦ visualMk b z.1 (φ z.2)) fun _ _ h ↦ h.elim (fun h ↦ h ▸ rfl)
           fun ⟨h1, h2⟩ ↦ visualMk_eq_visualMk_iff.mpr (Or.inr ⟨by simp [φ, h1], by simp [φ, h2]⟩)
@@ -947,7 +953,7 @@ theorem isHausdorffCompactification_visualEmb [ProperSpace X] [IsStraightSpace X
       have hC : IsClosed C :=
         (((isCompact_closedBall b R).diff (hU.inter isOpen_ball)).image hcont).isClosed
       refine ⟨(visualRadius b ⁻¹' {r : Icc (0 : ℝ) 1 | (r : ℝ) < R / (1 + R)}) \ C, ?_,
-        ((isOpen_lt continuous_subtype_val continuous_const).preimage
+        ((isOpen_lt continuous_subtypeVal continuous_const).preimage
           (continuous_visualRadius b)).sdiff hC, ?_, ?_⟩
       · rintro z ⟨hzr, hzC⟩
         have hzr1 : (visualRadius b z : ℝ) < 1 :=
@@ -1002,6 +1008,6 @@ noncomputable def visualBoundaryHomeomorph [ProperSpace X] [IsStraightSpace X] (
 
 @[simp] theorem visualBoundaryHomeomorph_apply [ProperSpace X] [IsStraightSpace X] (b : X)
     (γ : GeodesicRay b) :
-    ((visualBoundaryHomeomorph b γ).1 : VisualCompactification b) = visualBoundaryEmb b γ := rfl
+    ((visualBoundaryHomeomorph b γ).val : VisualCompactification b) = visualBoundaryEmb b γ := rfl
 end VisualCompactificationMain
 end Metric

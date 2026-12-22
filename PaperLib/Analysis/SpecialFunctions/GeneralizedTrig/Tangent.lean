@@ -20,6 +20,11 @@ monotonicity on the open half-period $\{x \in \mathbb{R} : |x| < \pi_{p,q} / 2\}
   `GeneralizedTrig.hasDerivAt_tanPQ`, `GeneralizedTrig.strictMonoOn_tanPQ_halfPeriod`,
   `GeneralizedTrig.strictMonoOn_tanPQ_abs_lt`: positivity, continuity, differentiability, and
   strict monotonicity on the open half-period.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

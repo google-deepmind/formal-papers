@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Probability.Distributions.Gaussian.Real
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Brézin–Hikami Biorthogonal System and Determinantal Eigenvalue Correlations
@@ -279,18 +281,19 @@ private lemma iMoment_eq {N : ℕ} (hN : 0 < N) {t : ℝ} (ht : 0 < t) (m : ℕ)
 private lemma bhPsi_eq_sum_monomial {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
     {t : ℝ} (ht : 0 < t) (j : Fin N) (v : ℝ) :
     bhPsi a t j v = ∑ d : Fin N, (bhLagrangePoly a j).coeff d *
-      ∑ r ∈ Finset.range (d.1 + 1), (d.1.choose r : ℝ) * v ^ r *
-        (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ (d.1 - r) ∂gaussianReal 0 (bhVar N ht)).re := by
+      ∑ r ∈ Finset.range (d.val + 1), (d.val.choose r : ℝ) * v ^ r *
+        (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ (d.val - r) ∂gaussianReal 0 (bhVar N ht)).re := by
   suffices hC : (bhPsi a t j v : ℂ) =
       ((∑ d : Fin N, (bhLagrangePoly a j).coeff d *
-        ∑ r ∈ Finset.range (d.1 + 1), (d.1.choose r : ℝ) * v ^ r *
-          (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ (d.1 - r) ∂gaussianReal 0 (bhVar N ht)).re : ℝ) : ℂ) by
+        ∑ r ∈ Finset.range (d.val + 1), (d.val.choose r : ℝ) * v ^ r *
+          (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ (d.val -
+              r) ∂gaussianReal 0 (bhVar N ht)).re : ℝ) : ℂ) by
     exact Complex.ofReal_injective hC
   rw [bhPsi_eq_integral_gaussianReal hN a ht j v]
   have hP (y : ℝ) : bhLagrange a j ((v : ℂ) + (y : ℂ) * Complex.I) =
       ∑ d : Fin N, ((bhLagrangePoly a j).coeff d : ℂ) *
-        ∑ r ∈ Finset.range (d.1 + 1), ((d.1.choose r : ℕ) : ℂ) * (v : ℂ) ^ r *
-          ((y : ℂ) * Complex.I) ^ (d.1 - r) := by
+        ∑ r ∈ Finset.range (d.val + 1), ((d.val.choose r : ℕ) : ℂ) * (v : ℂ) ^ r *
+          ((y : ℂ) * Complex.I) ^ (d.val - r) := by
     rw [← aeval_bhLagrangePoly, Polynomial.aeval_eq_sum_range'
       (natDegree_bhLagrangePoly_lt hN a j), ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
@@ -306,13 +309,13 @@ private lemma bhPsi_eq_sum_monomial {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
       ext y; rw [mul_pow]; ring
     rw [this]; exact (integrable_complex_gaussian_pow (d - r)).const_mul _
   rw [integral_finsetSum _ fun d _ ↦
-    (integrable_finsetSum _ fun r _ ↦ hint_term d.1 r).const_mul _]
+    (integrable_finsetSum _ fun r _ ↦ hint_term d.val r).const_mul _]
   push_cast
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [integral_const_mul, integral_finsetSum _ fun r _ ↦ hint_term d.1 r]
+  rw [integral_const_mul, integral_finsetSum _ fun r _ ↦ hint_term d.val r]
   congr 1; refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [integral_const_mul]
-  exact congrArg _ (iMoment_eq hN ht (d.1 - r))
+  exact congrArg _ (iMoment_eq hN ht (d.val - r))
 
 /-- Continuity of `bhPhi a t j`. -/
 theorem continuous_bhPhi {N : ℕ} (a : Fin N → ℝ) (t : ℝ) (j : Fin N) :
@@ -325,8 +328,8 @@ theorem continuous_bhPhi {N : ℕ} (a : Fin N → ℝ) (t : ℝ) (j : Fin N) :
 theorem continuous_bhPsi {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ) {t : ℝ} (ht : 0 < t) (j : Fin N) :
     Continuous (bhPsi a t j) := by
   have heq : bhPsi a t j = fun v ↦ ∑ d : Fin N, (bhLagrangePoly a j).coeff d *
-      ∑ r ∈ Finset.range (d.1 + 1), (d.1.choose r : ℝ) * v ^ r *
-        (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ (d.1 - r) ∂gaussianReal 0 (bhVar N ht)).re :=
+      ∑ r ∈ Finset.range (d.val + 1), (d.val.choose r : ℝ) * v ^ r *
+        (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ (d.val - r) ∂gaussianReal 0 (bhVar N ht)).re :=
     funext (bhPsi_eq_sum_monomial hN a ht j)
   rw [heq]; fun_prop
 
@@ -349,7 +352,7 @@ private lemma integral_complex_gaussian_pow {v : ℝ≥0} (hv : v ≠ 0) (n : �
   rcases n with _ | m
   · simp
   · simp only [Nat.succ_ne_zero, ↓reduceIte]
-    have hv_pos : (0 : ℝ) < v := lt_of_le_of_ne v.2 (Ne.symm (NNReal.coe_ne_zero.mpr hv))
+    have hv_pos : (0 : ℝ) < v := lt_of_le_of_ne v.val_nonneg (Ne.symm (NNReal.coe_ne_zero.mpr hv))
     let c : ℝ := (2 * (v : ℝ))⁻¹
     have hc : 0 < c := by positivity
     let f2 : (Fin 2 → ℝ) → ℂ := fun p ↦
@@ -447,7 +450,7 @@ private lemma integral_complex_gaussian_pow {v : ℝ≥0} (hv : v ≠ 0) (n : �
         rw [hp0, hp1, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
         push_cast; ring_nf; rw [Complex.I_sq]; ring
       have hexp_pow : (Complex.exp ((θ : ℂ) * Complex.I)) ^ (m + 1) = -1 := by
-        rw [← Complex.exp_nat_mul]
+        rw [← exp_natCast_mul]
         have harg : ((m + 1 : ℕ) : ℂ) * ((θ : ℂ) * Complex.I) = (Real.pi : ℂ) * Complex.I := by
           simp only [θ]; push_cast
           have hne : ((m : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
@@ -469,7 +472,7 @@ private lemma exists_bound_bhPsi {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ) {t :
   let mCoeff : ℕ → ℝ := fun m ↦ (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ m
     ∂gaussianReal 0 (bhVar N ht)).re
   let C : ℝ := ∑ d : Fin N, |(bhLagrangePoly a j).coeff d| *
-    ∑ r ∈ Finset.range (d.1 + 1), (d.1.choose r : ℝ) * |mCoeff (d.1 - r)|
+    ∑ r ∈ Finset.range (d.val + 1), (d.val.choose r : ℝ) * |mCoeff (d.val - r)|
   refine ⟨C, Finset.sum_nonneg fun d _ ↦ mul_nonneg (abs_nonneg _)
     (Finset.sum_nonneg fun r _ ↦ by positivity), fun v ↦ ?_⟩
   rw [bhPsi_eq_sum_monomial hN a ht j v]
@@ -480,14 +483,14 @@ private lemma exists_bound_bhPsi {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ) {t :
   refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun r hr ↦ ?_
-  have hrN : r ≤ N := le_trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)) d.2.le
+  have hrN : r ≤ N := le_trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)) d.isLt.le
   rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _), abs_pow]
   have hpow : |v| ^ r ≤ (1 + |v|) ^ N :=
     (pow_le_pow_left₀ (abs_nonneg v) (by linarith) r).trans
       (pow_le_pow_right₀ (by linarith [abs_nonneg v]) hrN)
-  calc (d.1.choose r : ℝ) * |v| ^ r * |mCoeff (d.1 - r)|
-      = (d.1.choose r : ℝ) * |mCoeff (d.1 - r)| * |v| ^ r := by ring
-    _ ≤ (d.1.choose r : ℝ) * |mCoeff (d.1 - r)| * (1 + |v|) ^ N := by gcongr
+  calc (d.val.choose r : ℝ) * |v| ^ r * |mCoeff (d.val - r)|
+      = (d.val.choose r : ℝ) * |mCoeff (d.val - r)| * |v| ^ r := by ring
+    _ ≤ (d.val.choose r : ℝ) * |mCoeff (d.val - r)| * (1 + |v|) ^ N := by gcongr
 
 private lemma exists_bound_brezinHikamiKernel {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
     {t : ℝ} (ht : 0 < t) :
@@ -640,7 +643,7 @@ theorem det_bhPsi_eq_vandermonde_div {N : ℕ} (hN : 0 < N) {a : Fin N → ℝ}
   let mCoeff : ℕ → ℝ := fun m ↦ (∫ y : ℝ, ((y : ℂ) * Complex.I) ^ m
     ∂gaussianReal 0 (bhVar N ht)).re
   let U : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun r d ↦
-    if r ≤ d then (d.1.choose r.1 : ℝ) * mCoeff (d.1 - r.1) else 0
+    if r ≤ d then (d.val.choose r.val : ℝ) * mCoeff (d.val - r.val) else 0
   let C : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun d j ↦ (bhLagrangePoly a j).coeff d
   have hfac : (Matrix.of fun i j : Fin N ↦ bhPsi a t j (x i)) =
       Matrix.vandermonde x * U * C := by
@@ -649,17 +652,17 @@ theorem det_bhPsi_eq_vandermonde_div {N : ℕ} (hN : 0 < N) {a : Fin N → ℝ}
     rw [bhPsi_eq_sum_monomial hN a ht j (x i)]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     rw [mul_comm]; congr 1
-    have hfin : (∑ r : Fin N, x i ^ r.1 *
-        (if r ≤ d then (d.1.choose r.1 : ℝ) * mCoeff (d.1 - r.1) else 0)) =
+    have hfin : (∑ r : Fin N, x i ^ r.val *
+        (if r ≤ d then (d.val.choose r.val : ℝ) * mCoeff (d.val - r.val) else 0)) =
         ∑ r ∈ Finset.univ.filter (· ≤ d),
-          x i ^ r.1 * ((d.1.choose r.1 : ℝ) * mCoeff (d.1 - r.1)) := by
+          x i ^ r.val * ((d.val.choose r.val : ℝ) * mCoeff (d.val - r.val)) := by
       rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
     rw [hfin]
     symm
     refine Finset.sum_bij (fun (r : Fin N) _ ↦ (r : ℕ))
       (fun r hr ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hr).2))
       (fun r₁ _ r₂ _ h ↦ Fin.ext h)
-      (fun r hr ↦ ⟨⟨r, lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)) d.2⟩,
+      (fun r hr ↦ ⟨⟨r, lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)) d.isLt⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)⟩,
         rfl⟩)
       (fun r _ ↦ by ring)
@@ -673,7 +676,7 @@ theorem det_bhPsi_eq_vandermonde_div {N : ℕ} (hN : 0 < N) {a : Fin N → ℝ}
     ext i j
     simp only [Matrix.mul_apply, Matrix.vandermonde_apply, C, Matrix.of_apply, Matrix.one_apply]
     have hev : (bhLagrangePoly a j).eval (a i) =
-        ∑ d : Fin N, a i ^ d.1 * (bhLagrangePoly a j).coeff d := by
+        ∑ d : Fin N, a i ^ d.val * (bhLagrangePoly a j).coeff d := by
       rw [Polynomial.eval_eq_sum_range' (natDegree_bhLagrangePoly_lt hN a j),
         ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun d _ ↦ mul_comm _ _
@@ -759,17 +762,19 @@ private lemma sign_extendPermLast {m : ℕ} (τ : Equiv.Perm (Fin m)) :
 
 private def restrictPermLast {m : ℕ} (σ' : Equiv.Perm (Fin (m + 1)))
     (hfix : σ' (Fin.last m) = Fin.last m) : Equiv.Perm (Fin m) where
-  toFun r := ⟨(σ' r.castSucc).1, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (σ' r.castSucc).2) fun h ↦
+  toFun r := ⟨(σ' r.castSucc).val, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp
+      (σ' r.castSucc).isLt) fun h ↦
     (Fin.castSucc_ne_last r) (σ'.injective ((Fin.ext h).trans hfix.symm))⟩
-  invFun r := ⟨(σ'⁻¹ r.castSucc).1, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (σ'⁻¹ r.castSucc).2)
+  invFun r := ⟨(σ'⁻¹ r.castSucc).val, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (σ'⁻¹ r.castSucc).isLt)
     fun h ↦ (Fin.castSucc_ne_last r) (σ'⁻¹.injective ((Fin.ext h).trans
       ((Equiv.Perm.inv_eq_iff_eq.mpr hfix.symm).symm)))⟩
   left_inv r := Fin.ext (by
-    change (σ'⁻¹ (⟨(σ' r.castSucc).1, _⟩ : Fin m).castSucc).1 = r.1
-    rw [show (⟨(σ' r.castSucc).1, _⟩ : Fin m).castSucc = σ' r.castSucc from Fin.ext rfl]; simp)
+    change (σ'⁻¹ (⟨(σ' r.castSucc).val, _⟩ : Fin m).castSucc).val = r.val
+    rw [show (⟨(σ' r.castSucc).val, _⟩ : Fin m).castSucc = σ' r.castSucc from Fin.ext rfl]; simp)
   right_inv r := Fin.ext (by
-    change (σ' (⟨(σ'⁻¹ r.castSucc).1, _⟩ : Fin m).castSucc).1 = r.1
-    rw [show (⟨(σ'⁻¹ r.castSucc).1, _⟩ : Fin m).castSucc = σ'⁻¹ r.castSucc from Fin.ext rfl]; simp)
+    change (σ' (⟨(σ'⁻¹ r.castSucc).val, _⟩ : Fin m).castSucc).val = r.val
+    rw [show (⟨(σ'⁻¹ r.castSucc).val, _⟩ : Fin m).castSucc =
+        σ'⁻¹ r.castSucc from Fin.ext rfl]; simp)
 
 private def permFinSuccEquiv (m : ℕ) :
     Fin (m + 1) × Equiv.Perm (Fin m) ≃ Equiv.Perm (Fin (m + 1)) where
@@ -782,7 +787,7 @@ private def permFinSuccEquiv (m : ℕ) :
     refine Prod.ext hi (Equiv.ext fun r ↦ Fin.ext ?_)
     change (((extendPermLast τ * Equiv.swap i (Fin.last m)) *
       Equiv.swap ((extendPermLast τ * Equiv.swap i (Fin.last m))⁻¹ (Fin.last m)) (Fin.last m))
-        r.castSucc).1 = (τ r).1
+        r.castSucc).val = (τ r).val
     rw [hi, mul_assoc, Equiv.swap_mul_self, mul_one, extendPermLast_castSucc]; rfl
   right_inv σ := by
     ext x
@@ -1222,7 +1227,7 @@ private lemma exists_perm_extending_embedding {k N : ℕ} (hk : k ≤ N) (f : Fi
   refine ⟨σ, fun r ↦ ?_⟩
   have hrS : Fin.castLE hk r ∈ S := Finset.mem_image.mpr ⟨r, Finset.mem_univ r, rfl⟩
   have heS : eS.symm ⟨Fin.castLE hk r, hrS⟩ = r := eS.symm_apply_apply r
-  have heT : (eT r).1 = f r := rfl
+  have heT : (eT r).val = f r := rfl
   simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hrS, Equiv.sumCongr_apply,
     Sum.map_inl, Equiv.sumCompl_apply_inl, eST, heS, heT]
 

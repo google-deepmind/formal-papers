@@ -40,6 +40,11 @@ concrete non-vacuity and sharpness witnesses.
 - Non-vacuity and sharpness witnesses: `Matroid.exists_proper_nontrivial_assigningPoly_witness`,
   `Matroid.exists_improper_loop_vanishing_witness`,
   `Matroid.exists_nonHomogeneous_deletionContraction_failure_witness`.
+
+## References
+
+* Houshan Fu, *Polynomials counting group colorings in graphs*, arXiv:2409.12404 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ theorem IsOrderCompatible.subset_ground {M : Matroid α} [LinearOrder α] {X : S
 /-- The empty set is `(M, ≺)`-compatible in every matroid `M`. -/
 @[simp]
 theorem isOrderCompatible_empty (M : Matroid α) [LinearOrder α] : M.IsOrderCompatible ∅ :=
-  ⟨empty_subset M.E, fun _ m _ _ h ↦ singleton_ne_empty m (h.symm.trans (empty_inter _))⟩
+  ⟨empty_subset M.E, fun _ m _ _ h ↦ (singleton_nonempty m).ne_empty (h.symm.trans (empty_inter _))⟩
 
 /-- On the empty matroid `emptyOn α`, only `∅` is order-compatible. -/
 @[simp]
@@ -164,9 +169,9 @@ private lemma finsum_subtype_split_elem {M : Matroid α} [M.Finite] {e : α}
     (hiff₀ : ∀ S, S ⊆ M.E \ {e} → (P S ↔ Q₀ S))
     (hiff₁ : ∀ S, S ⊆ M.E \ {e} → (P (insert e S) ↔ Q₁ S))
     {R : Type*} [AddCommMonoid R] (f : Set α → R) :
-    (∑ᶠ X : {X : Set α // P X}, f X.1) =
-      (∑ᶠ S : {S : Set α // Q₀ S}, f S.1) +
-        (∑ᶠ S : {S : Set α // Q₁ S}, f (insert e S.1)) := by
+    (∑ᶠ X : {X : Set α // P X}, f X.val) =
+      (∑ᶠ S : {S : Set α // Q₀ S}, f S.val) +
+        (∑ᶠ S : {S : Set α // Q₁ S}, f (insert e S.val)) := by
   rw [finsum_subtype_eq_finsum_cond (f := f) P, finsum_subtype_eq_finsum_cond (f := f) Q₀,
     finsum_subtype_eq_finsum_cond (f := fun S ↦ f (insert e S)) Q₁]
   have hpart : {X : Set α | P X} = {S : Set α | Q₀ S} ∪ (insert e '' {S : Set α | Q₁ S}) := by
@@ -391,9 +396,9 @@ private lemma compatIndicator_insert_eq_of_loop_zero {M : Matroid α} {α₀ : C
     rw [hs0, (compatIndicator_eq_zero_iff M α₀ (insert e S)).mpr
       ⟨C, hCS.trans (subset_insert e S), hne⟩]
   · rw [hs1, (compatIndicator_eq_one_iff M α₀ (insert e S)).mpr fun C hCS ↦ ?_]
-    by_cases heC : e ∈ C.1
+    by_cases heC : e ∈ C.val
     · rw [show C = ⟨{e}, singleton_isCircuit.mpr he⟩ from Subtype.ext
-        ((singleton_isCircuit.mpr he).eq_of_subset_isCircuit C.2
+        ((singleton_isCircuit.mpr he).eq_of_subset_isCircuit C.property
           (singleton_subset_iff.mpr heC)).symm, h0]
     · exact (compatIndicator_eq_one_iff M α₀ S).mp hs1 C fun x hx ↦
         (hCS hx).resolve_left fun hxe ↦ heC (hxe ▸ hx)
@@ -402,7 +407,7 @@ private lemma finite_isDualOrderCompatible (M : Matroid α) [M.Finite] [LinearOr
     Finite {X : Set α // M.IsDualOrderCompatible X} := by
   let _ : Finite ↥(𝒫 M.E) := M.ground_finite.powerset.to_subtype
   let f : {X : Set α // M.IsDualOrderCompatible X} → ↥(𝒫 M.E) :=
-    fun X ↦ ⟨X.1, X.2.subset_ground⟩
+    fun X ↦ ⟨X.val, X.property.subset_ground⟩
   exact Finite.of_injective f fun ⟨x₁, _⟩ ⟨x₂, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h)
 
 /-- **Kochol's Dual-Order-Compatible Expansion**: for any homogeneous circuit assigning `α₀` on a
@@ -414,21 +419,21 @@ theorem IsHomogeneousAssigning.assigningPoly_eq_sum_isDualOrderCompatible
     (hα : IsHomogeneousAssigning M α₀) :
     assigningPoly M α₀ =
       ∑ᶠ X : {X : Set α // M.IsDualOrderCompatible X},
-        compatIndicator M α₀ X.1 • (-1 : Polynomial ℤ) ^ X.1.ncard *
-          (Polynomial.X - 1) ^ (M ／ X.1).rank := by
+        compatIndicator M α₀ X.val • (-1 : Polynomial ℤ) ^ X.val.ncard *
+          (Polynomial.X - 1) ^ (M ／ X.val).rank := by
   classical
   revert α₀
   refine induction_ncard_ground
     (fun M _ ↦ ∀ {α₀ : CircuitAssigning M}, IsHomogeneousAssigning M α₀ →
       assigningPoly M α₀ =
         ∑ᶠ X : {X : Set α // M.IsDualOrderCompatible X},
-          compatIndicator M α₀ X.1 • (-1 : Polynomial ℤ) ^ X.1.ncard *
-            (Polynomial.X - 1) ^ (M ／ X.1).rank)
+          compatIndicator M α₀ X.val • (-1 : Polynomial ℤ) ^ X.val.ncard *
+            (Polynomial.X - 1) ^ (M ／ X.val).rank)
     (fun M _ hE α₀ _ ↦ ?_) (fun M _ hne ih α₀ hα ↦ ?_) M
   · rw [assigningPoly_eq_one_of_ground_empty hE α₀]
     have hrk : M.rank = 0 := by rw [← rk_ground, hE, rk_empty]
     rw [finsum_eq_single _ ⟨∅, isDualOrderCompatible_empty M⟩
-      (fun X hne ↦ (hne (Subtype.ext (subset_empty_iff.mp (hE ▸ X.2.subset_ground)))).elim)]
+      (fun X hne ↦ (hne (Subtype.ext (subset_empty_iff.mp (hE ▸ X.property.subset_ground)))).elim)]
     simp [hrk]
   · obtain ⟨e, he⟩ := exists_isGreatest_of_finite M.ground_finite hne
     let term : Set α → Polynomial ℤ := fun X ↦
@@ -442,13 +447,13 @@ theorem IsHomogeneousAssigning.assigningPoly_eq_sum_isDualOrderCompatible
           (fun S hS ↦ isDualOrderCompatible_iff_deleteElem_of_isColoop hc hS)
           (fun S _ ↦ ⟨fun h ↦ notMem_of_isColoop_of_isDualOrderCompatible hc h (mem_insert e S),
             False.elim⟩) term]
-      rw [@finsum_of_isEmpty _ _ _ ⟨fun x : {S : Set α // False} ↦ x.2⟩, add_zero]
+      rw [@finsum_of_isEmpty _ _ _ ⟨fun x : {S : Set α // False} ↦ x.property⟩, add_zero]
       have hfin := finite_isDualOrderCompatible (M ＼ {e})
       let _ := Fintype.ofFinite {S : Set α // (M ＼ {e}).IsDualOrderCompatible S}
       rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Finset.mul_sum]
       refine Finset.sum_congr rfl fun S _ ↦ ?_
-      have hSsub : S.1 ⊆ M.E \ {e} := by simpa [delete_ground] using S.2.subset_ground
-      have heS : e ∉ S.1 := fun h ↦ (hSsub h).2 rfl
+      have hSsub : S.val ⊆ M.E \ {e} := by simpa [delete_ground] using S.property.subset_ground
+      have heS : e ∉ S.val := fun h ↦ (hSsub h).2 rfl
       dsimp only [term]
       rw [compatIndicator_deleteElem_eq M e α₀ heS,
         rank_contract_eq_deleteElem_add_one_of_isColoop hc heS, pow_succ]
@@ -467,12 +472,12 @@ theorem IsHomogeneousAssigning.assigningPoly_eq_sum_isDualOrderCompatible
         · rw [hl.assigningPoly_eq_zero h0]
           symm
           refine Finset.sum_eq_zero fun S _ ↦ ?_
-          have hSsub : S.1 ⊆ M.E \ {e} := by simpa [delete_ground] using S.2.subset_ground
-          have heS : e ∉ S.1 := fun h ↦ (hSsub h).2 rfl
+          have hSsub : S.val ⊆ M.E \ {e} := by simpa [delete_ground] using S.property.subset_ground
+          have heS : e ∉ S.val := fun h ↦ (hSsub h).2 rfl
           dsimp only [term]
-          rw [compatIndicator_insert_eq_of_loop_zero hl h0 S.1,
+          rw [compatIndicator_insert_eq_of_loop_zero hl h0 S.val,
             ncard_insert_of_notMem heS (M.ground_finite.subset (hSsub.trans sdiff_subset)),
-            pow_succ', rank_contract_insert_eq_deleteElem_of_isLoop hl S.1,
+            pow_succ', rank_contract_insert_eq_deleteElem_of_isLoop hl S.val,
             rank_contract_eq_deleteElem_of_not_isColoop hc heS]
           simp only [zsmul_eq_mul]; ring
         · have ih_del := ih (M ＼ {e}) (deleteElem_ncard_lt he.1) (hα.deleteElem e)
@@ -480,11 +485,11 @@ theorem IsHomogeneousAssigning.assigningPoly_eq_sum_isDualOrderCompatible
           simp only [Fin.val_one, Nat.cast_one, one_zsmul]
           rw [ih_del, finsum_eq_sum_of_fintype]
           refine Finset.sum_congr rfl fun S _ ↦ ?_
-          have hSsub : S.1 ⊆ M.E \ {e} := by simpa [delete_ground] using S.2.subset_ground
-          have heS : e ∉ S.1 := fun h ↦ (hSsub h).2 rfl
-          have hci0 : compatIndicator M α₀ (insert e S.1) = 0 :=
-            (compatIndicator_eq_zero_iff M α₀ (insert e S.1)).mpr
-              ⟨⟨{e}, singleton_isCircuit.mpr hl⟩, singleton_subset_iff.mpr (mem_insert e S.1),
+          have hSsub : S.val ⊆ M.E \ {e} := by simpa [delete_ground] using S.property.subset_ground
+          have heS : e ∉ S.val := fun h ↦ (hSsub h).2 rfl
+          have hci0 : compatIndicator M α₀ (insert e S.val) = 0 :=
+            (compatIndicator_eq_zero_iff M α₀ (insert e S.val)).mpr
+              ⟨⟨{e}, singleton_isCircuit.mpr hl⟩, singleton_subset_iff.mpr (mem_insert e S.val),
                 by simp [h1]⟩
           dsimp only [term]
           rw [hci0, zero_zsmul, zero_mul, add_zero, compatIndicator_deleteElem_eq M e α₀ heS,
@@ -503,8 +508,8 @@ theorem IsHomogeneousAssigning.assigningPoly_eq_sum_isDualOrderCompatible
           let _ := Fintype.ofFinite {S : Set α // (M ＼ {e}).IsDualOrderCompatible S}
           rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
           refine Finset.sum_congr rfl fun S _ ↦ ?_
-          have hSsub : S.1 ⊆ M.E \ {e} := by simpa [delete_ground] using S.2.subset_ground
-          have heS : e ∉ S.1 := fun h ↦ (hSsub h).2 rfl
+          have hSsub : S.val ⊆ M.E \ {e} := by simpa [delete_ground] using S.property.subset_ground
+          have heS : e ∉ S.val := fun h ↦ (hSsub h).2 rfl
           dsimp only [term]
           rw [compatIndicator_deleteElem_eq M e α₀ heS,
             rank_contract_eq_deleteElem_of_not_isColoop hc heS]
@@ -512,8 +517,9 @@ theorem IsHomogeneousAssigning.assigningPoly_eq_sum_isDualOrderCompatible
           let _ := Fintype.ofFinite {S : Set α // (M ／ {e}).IsDualOrderCompatible S}
           rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, ← neg_one_mul, Finset.mul_sum]
           refine Finset.sum_congr rfl fun S _ ↦ ?_
-          have hSsub : S.1 ⊆ M.E \ {e} := by simpa [contract_ground] using S.2.subset_ground
-          have heS : e ∉ S.1 := fun h ↦ (hSsub h).2 rfl
+          have hSsub : S.val ⊆ M.E \ {e} := by
+            simpa [contract_ground] using S.property.subset_ground
+          have heS : e ∉ S.val := fun h ↦ (hSsub h).2 rfl
           dsimp only [term]
           rw [compatIndicator_insert_eq_contractElem hl hα hSsub,
             ncard_insert_of_notMem heS (M.ground_finite.subset (hSsub.trans sdiff_subset)),
@@ -526,8 +532,8 @@ theorem IsHomogeneousAssigning.assigningPoly_eval_eq_sum_isDualOrderCompatible
     (hα : IsHomogeneousAssigning M α₀) (k : ℤ) :
     (assigningPoly M α₀).eval k =
       ∑ᶠ X : {X : Set α // M.IsDualOrderCompatible X},
-        compatIndicator M α₀ X.1 * (-1 : ℤ) ^ X.1.ncard *
-          (k - 1) ^ (M ／ X.1).rank := by
+        compatIndicator M α₀ X.val * (-1 : ℤ) ^ X.val.ncard *
+          (k - 1) ^ (M ／ X.val).rank := by
   have hfin := finite_isDualOrderCompatible M
   let _ := Fintype.ofFinite {X : Set α // M.IsDualOrderCompatible X}
   rw [hα.assigningPoly_eq_sum_isDualOrderCompatible,
@@ -544,57 +550,57 @@ end DualOrderExpansion
 section Witnesses
 
 private lemma finsum_powerset_fin3 {R : Type*} [AddCommMonoid R] (f : Set (Fin 3) → R) :
-    (∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ}, f S.1) =
+    (∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ}, f S.val) =
       f ∅ + f {0} + f {1} + f {2} + f {0, 1} + f {0, 2} + f {1, 2} + f Set.univ := by
   classical
   let φ : (Bool × Bool × Bool) ≃ {S : Set (Fin 3) // S ⊆ Set.univ} :=
     { toFun := fun b ↦
         ⟨{x : Fin 3 | (x = 0 ∧ b.1 = true) ∨ (x = 1 ∧ b.2.1 = true) ∨ (x = 2 ∧ b.2.2 = true)},
           subset_univ _⟩
-      invFun := fun S ↦ (decide ((0 : Fin 3) ∈ S.1), decide ((1 : Fin 3) ∈ S.1),
-        decide ((2 : Fin 3) ∈ S.1))
+      invFun := fun S ↦ (decide ((0 : Fin 3) ∈ S.val), decide ((1 : Fin 3) ∈ S.val),
+        decide ((2 : Fin 3) ∈ S.val))
       left_inv := fun ⟨b₀, b₁, b₂⟩ ↦ by ext <;> simp
       right_inv := fun S ↦ Subtype.ext <| Set.ext fun x ↦ by
         fin_cases x <;> simp }
   rw [finsum_eq_sum_of_fintype,
-    ← Fintype.sum_equiv φ (fun b ↦ f (φ b).1) (fun S ↦ f S.1) (fun _ ↦ rfl)]
+    ← Fintype.sum_equiv φ (fun b ↦ f (φ b).val) (fun S ↦ f S.val) (fun _ ↦ rfl)]
   simp only [Fintype.sum_prod_type, Fintype.sum_bool]
-  have httt : (φ (true, true, true)).1 = Set.univ := by ext x; fin_cases x <;> simp [φ]
-  have httf : (φ (true, true, false)).1 = {0, 1} := by ext x; fin_cases x <;> simp [φ]
-  have htft : (φ (true, false, true)).1 = {0, 2} := by ext x; fin_cases x <;> simp [φ]
-  have htff : (φ (true, false, false)).1 = {0} := by ext x; fin_cases x <;> simp [φ]
-  have hftt : (φ (false, true, true)).1 = {1, 2} := by ext x; fin_cases x <;> simp [φ]
-  have hftf : (φ (false, true, false)).1 = {1} := by ext x; fin_cases x <;> simp [φ]
-  have hfft : (φ (false, false, true)).1 = {2} := by ext x; fin_cases x <;> simp [φ]
-  have hfff : (φ (false, false, false)).1 = ∅ := by ext x; fin_cases x <;> simp [φ]
+  have httt : (φ (true, true, true)).val = Set.univ := by ext x; fin_cases x <;> simp [φ]
+  have httf : (φ (true, true, false)).val = {0, 1} := by ext x; fin_cases x <;> simp [φ]
+  have htft : (φ (true, false, true)).val = {0, 2} := by ext x; fin_cases x <;> simp [φ]
+  have htff : (φ (true, false, false)).val = {0} := by ext x; fin_cases x <;> simp [φ]
+  have hftt : (φ (false, true, true)).val = {1, 2} := by ext x; fin_cases x <;> simp [φ]
+  have hftf : (φ (false, true, false)).val = {1} := by ext x; fin_cases x <;> simp [φ]
+  have hfft : (φ (false, false, true)).val = {2} := by ext x; fin_cases x <;> simp [φ]
+  have hfff : (φ (false, false, false)).val = ∅ := by ext x; fin_cases x <;> simp [φ]
   rw [httt, httf, htft, htff, hftt, hftf, hfft, hfff]
   ac_rfl
 
 private lemma finsum_powerset_fin3_sdiff_zero {R : Type*} [AddCommMonoid R]
     (f : Set (Fin 3) → R) :
-    (∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ \ {0}}, f S.1) =
+    (∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ \ {0}}, f S.val) =
       f ∅ + f {1} + f {2} + f {1, 2} := by
   classical
   let φ : (Bool × Bool) ≃ {S : Set (Fin 3) // S ⊆ Set.univ \ {0}} :=
     { toFun := fun b ↦
         ⟨{x : Fin 3 | (x = 1 ∧ b.1 = true) ∨ (x = 2 ∧ b.2 = true)}, fun x hx ↦ by
           fin_cases x <;> simp_all⟩
-      invFun := fun S ↦ (decide ((1 : Fin 3) ∈ S.1), decide ((2 : Fin 3) ∈ S.1))
+      invFun := fun S ↦ (decide ((1 : Fin 3) ∈ S.val), decide ((2 : Fin 3) ∈ S.val))
       left_inv := fun ⟨b₁, b₂⟩ ↦ by ext <;> simp
       right_inv := fun S ↦ Subtype.ext <| Set.ext fun x ↦ by
         fin_cases x
         · simp only [Set.mem_ofPred_eq, Fin.zero_eta, zero_ne_one, false_and,
             Fin.reduceEq, or_self, false_iff]
-          exact fun h ↦ (S.2 h).2 rfl
+          exact fun h ↦ (S.property h).2 rfl
         · simp
         · simp }
   rw [finsum_eq_sum_of_fintype,
-    ← Fintype.sum_equiv φ (fun b ↦ f (φ b).1) (fun S ↦ f S.1) (fun _ ↦ rfl)]
+    ← Fintype.sum_equiv φ (fun b ↦ f (φ b).val) (fun S ↦ f S.val) (fun _ ↦ rfl)]
   simp only [Fintype.sum_prod_type, Fintype.sum_bool]
-  have htt : (φ (true, true)).1 = {1, 2} := by ext x; fin_cases x <;> simp [φ]
-  have htf : (φ (true, false)).1 = {1} := by ext x; fin_cases x <;> simp [φ]
-  have hft : (φ (false, true)).1 = {2} := by ext x; fin_cases x <;> simp [φ]
-  have hff : (φ (false, false)).1 = ∅ := by ext x; fin_cases x <;> simp [φ]
+  have htt : (φ (true, true)).val = {1, 2} := by ext x; fin_cases x <;> simp [φ]
+  have htf : (φ (true, false)).val = {1} := by ext x; fin_cases x <;> simp [φ]
+  have hft : (φ (false, true)).val = {2} := by ext x; fin_cases x <;> simp [φ]
+  have hff : (φ (false, false)).val = ∅ := by ext x; fin_cases x <;> simp [φ]
   rw [htt, htf, hft, hff]
   ac_rfl
 
@@ -615,7 +621,7 @@ theorem exists_proper_nontrivial_assigningPoly_witness :
     exists_nontrivial_regularChainGroup_witness
   let M := chainGroupMatroid Set.univ N
   let ψ : N →+ ZMod 2 :=
-    { toFun := fun f ↦ (f.1 0 : ZMod 2)
+    { toFun := fun f ↦ (f.val 0 : ZMod 2)
       map_zero' := by simp
       map_add' := fun f g ↦ by simp }
   let α₀ := homCircuitAssigning hN Set.finite_univ ψ
@@ -669,8 +675,8 @@ theorem exists_proper_nontrivial_assigningPoly_witness :
     have hg_mem : (fun _ : Fin 3 ↦ (1 : ZMod 2)) ∈ properHomChainSet Set.univ N ψ := by
       rw [mem_properHomChainSet_iff]
       refine ⟨Set.ext fun x ↦ by simp, fun f ↦ ?_⟩
-      obtain ⟨k, hk⟩ := hN.eq_smul_of_isCircuit_of_support_subset hcirc hc hsupp f.2
-        (hN.support_subset f.2)
+      obtain ⟨k, hk⟩ := hN.eq_smul_of_isCircuit_of_support_subset hcirc hc hsupp f.property
+        (hN.support_subset f.property)
       have hfk : f = k • ⟨c, hc_mem⟩ := Subtype.ext hk
       rw [hfk, map_zsmul, hψc, finsum_eq_sum_of_fintype]
       simp_rw [AddSubgroup.coe_zsmul, Pi.smul_apply, smul_eq_mul, mul_smul]
@@ -759,7 +765,7 @@ theorem exists_nonHomogeneous_deletionContraction_failure_witness :
           assigningPoly (M ／ {e}) (contractElemAssigning M e α₀) := by
   classical
   let M : Matroid (Fin 3) := unif 1 3
-  let α₀ : CircuitAssigning M := fun C ↦ if (0 : Fin 3) ∉ C.1 then 1 else 0
+  let α₀ : CircuitAssigning M := fun C ↦ if (0 : Fin 3) ∉ C.val then 1 else 0
   have hE : M.E = Set.univ := unif_ground 1 3
   have hrank : M.rank = 1 := by simp [M, unif_rank_eq]
   have hnl : ¬ M.IsLoop (0 : Fin 3) := by
@@ -775,8 +781,8 @@ theorem exists_nonHomogeneous_deletionContraction_failure_witness :
   have hci_empty : compatIndicator M α₀ ∅ = 1 := compatIndicator_empty M α₀
   have hci_sing : ∀ x : Fin 3, compatIndicator M α₀ {x} = 1 := fun x ↦
     (compatIndicator_eq_one_iff M α₀ {x}).mpr fun C hCx ↦ by
-      have hCcirc : (unif 1 3).IsCircuit C.1 := C.2
-      have hCenc : C.1.encard = 2 := (unif_isCircuit_iff.mp hCcirc).trans (by norm_num)
+      have hCcirc : (unif 1 3).IsCircuit C.val := C.property
+      have hCenc : C.val.encard = 2 := (unif_isCircuit_iff.mp hCcirc).trans (by norm_num)
       have hle := encard_le_encard hCx
       rw [hCenc, encard_singleton] at hle
       exact absurd hle (by decide)
@@ -784,13 +790,13 @@ theorem exists_nonHomogeneous_deletionContraction_failure_witness :
     (compatIndicator_eq_one_iff M α₀ {0, 1}).mpr fun C hC ↦ by
       have hcard : ({0, 1} : Set (Fin 3)).ncard = 2 := by
         rw [ncard_pair (by decide)]
-      have hCeq : C.1 = {0, 1} := unif13_circuit_of_subset_pair hcard C.2 hC
+      have hCeq : C.val = {0, 1} := unif13_circuit_of_subset_pair hcard C.property hC
       simp [α₀, hCeq]
   have hci_02 : compatIndicator M α₀ {0, 2} = 1 :=
     (compatIndicator_eq_one_iff M α₀ {0, 2}).mpr fun C hC ↦ by
       have hcard : ({0, 2} : Set (Fin 3)).ncard = 2 := by
         rw [ncard_pair (by decide)]
-      have hCeq : C.1 = {0, 2} := unif13_circuit_of_subset_pair hcard C.2 hC
+      have hCeq : C.val = {0, 2} := unif13_circuit_of_subset_pair hcard C.property hC
       simp [α₀, hCeq]
   have hci_12 : compatIndicator M α₀ {1, 2} = 0 :=
     (compatIndicator_eq_zero_iff M α₀ {1, 2}).mpr
@@ -808,8 +814,8 @@ theorem exists_nonHomogeneous_deletionContraction_failure_witness :
   have hpM : assigningPoly M α₀ = Polynomial.X - 1 := by
     rw [assigningPoly_def]
     have hE' : ∀ (g : Set (Fin 3) → Polynomial ℤ),
-        (∑ᶠ S : {S : Set (Fin 3) // S ⊆ M.E}, g S.1) =
-          ∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ}, g S.1 := fun g ↦ by
+        (∑ᶠ S : {S : Set (Fin 3) // S ⊆ M.E}, g S.val) =
+          ∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ}, g S.val := fun g ↦ by
       rw [finsum_subtype_eq_finsum_cond (f := g) (· ⊆ M.E),
         finsum_subtype_eq_finsum_cond (f := g) (· ⊆ Set.univ), hE]
     let g : Set (Fin 3) → Polynomial ℤ := fun S ↦
@@ -836,8 +842,8 @@ theorem exists_nonHomogeneous_deletionContraction_failure_witness :
     rw [assigningPoly_def]
     have hEdel : (M ＼ {(0 : Fin 3)}).E = Set.univ \ {0} := by rw [delete_ground, hE]
     have hE' : ∀ (g : Set (Fin 3) → Polynomial ℤ),
-        (∑ᶠ S : {S : Set (Fin 3) // S ⊆ (M ＼ {(0 : Fin 3)}).E}, g S.1) =
-          ∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ \ {0}}, g S.1 := fun g ↦ by
+        (∑ᶠ S : {S : Set (Fin 3) // S ⊆ (M ＼ {(0 : Fin 3)}).E}, g S.val) =
+          ∑ᶠ S : {S : Set (Fin 3) // S ⊆ Set.univ \ {0}}, g S.val := fun g ↦ by
       rw [finsum_subtype_eq_finsum_cond (f := g) (· ⊆ (M ＼ {(0 : Fin 3)}).E),
         finsum_subtype_eq_finsum_cond (f := g) (· ⊆ Set.univ \ {0}), hEdel]
     let g : Set (Fin 3) → Polynomial ℤ := fun S ↦

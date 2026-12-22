@@ -48,6 +48,12 @@ commutative) multiplicative monoids `M`:
 - `Monoid.isUnit_submonoidClosure_union_iff`, `Monoid.not_isUnit_submonoidClosure_union_iff`,
   `Monoid.irreducible_submonoidClosure_union_iff`,
   `Monoid.isAtomicMulMonoid_submonoidClosure_union`: unified submonoid closure characterization.
+
+## References
+
+* Federico Campanini, Laura Cossu, Salvatore Tringali, *The Category of Atomic Monoids:
+  Universal Constructions and Arithmetic Properties*, arXiv:2502.06610 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,7 +150,7 @@ variable {M} in
 @[simp, grind =]
 lemma mem_lengthSetSystem_iff {L : Set ℕ} :
     L ∈ lengthSetSystem M ↔ (∃ x : M, L = lengthSet x) ∧ L.Nonempty := by
-  simp [lengthSetSystem, Set.nonempty_iff_ne_empty]
+  simp [lengthSetSystem]
 
 /-- The system of nonempty length sets of `M` distinct from `{0}`. -/
 def posLengthSetSystem : Set (Set ℕ) :=
@@ -246,7 +252,7 @@ private lemma eq_one_of_isUnit_atomicFactorizationMap {z : AtomicFactorization M
     obtain ⟨v, hv⟩ := hz.exists_right_inv
     have hmul : (a : M) * (atomicFactorizationMap M w * v) = 1 := by
       rw [← mul_assoc, ← atomicFactorizationMap_of a, ← map_mul, hv]
-    exact absurd hmul a.2.mul_ne_one
+    exact absurd hmul a.property.mul_ne_one
 
 /-- An ordered atomic factorization evaluates to `1` if and only if it is the empty word `1`. -/
 @[simp, grind =]
@@ -297,7 +303,7 @@ theorem Irreducible.atomicFactorizationsOf_eq {a : M} (ha : Irreducible a) :
     | of_mul b w =>
       rw [map_mul, Monoid.atomicFactorizationMap_of] at hz
       rcases ha.isUnit_or_isUnit hz.symm with hb | hw
-      · exact absurd hb b.2.not_isUnit
+      · exact absurd hb b.property.not_isUnit
       · have hw1 : w = 1 := Monoid.eq_one_of_isUnit_atomicFactorizationMap hw
         rw [hw1, map_one, mul_one] at hz
         have hba : b = ⟨a, ha⟩ := Subtype.ext hz
@@ -322,7 +328,7 @@ theorem lengthSet_eq_singleton_one_iff {x : M} : lengthSet x = {1} ↔ Irreducib
   obtain ⟨a, ha⟩ := List.length_eq_one_iff.mp hlen
   have hz_eq : z = FreeMonoid.of a := FreeMonoid.ext ha
   rw [mem_atomicFactorizationsOf_iff, hz_eq, atomicFactorizationMap_of] at hz
-  exact hz ▸ a.2
+  exact hz ▸ a.property
 
 /-- Every factorization length of a non-unit `x : M` is strictly positive. -/
 theorem pos_of_mem_lengthSet {x : M} (hx : ¬IsUnit x) {k : ℕ} (hk : k ∈ lengthSet x) :
@@ -351,7 +357,7 @@ private lemma lengthSet_subset_units_mul {u : Mˣ} {x : M} (hx : ¬IsUnit x) :
     rw [mem_atomicFactorizationsOf_iff, map_one] at hz
     exact absurd (hz ▸ isUnit_one) hx
   | of_mul a w =>
-    let a' : {b : M // Irreducible b} := ⟨(u : M) * a, (irreducible_units_mul u).mpr a.2⟩
+    let a' : {b : M // Irreducible b} := ⟨(u : M) * a, (irreducible_units_mul u).mpr a.property⟩
     refine ⟨FreeMonoid.of a' * w, ?_, by simp⟩
     rw [mem_atomicFactorizationsOf_iff, map_mul, atomicFactorizationMap_of]
     rw [mem_atomicFactorizationsOf_iff, map_mul, atomicFactorizationMap_of] at hz
@@ -365,7 +371,7 @@ private lemma lengthSet_subset_mul_units {x : M} {v : Mˣ} (hx : ¬IsUnit x) :
   · have hz1 : z = 1 := FreeMonoid.ext hnil
     rw [mem_atomicFactorizationsOf_iff, hz1, map_one] at hz
     exact absurd (hz ▸ isUnit_one) hx
-  · let a' : {b : M // Irreducible b} := ⟨(a : M) * v, (irreducible_mul_units v).mpr a.2⟩
+  · let a' : {b : M // Irreducible b} := ⟨(a : M) * v, (irreducible_mul_units v).mpr a.property⟩
     refine ⟨FreeMonoid.ofList t * FreeMonoid.of a', ?_, by simp [ht]⟩
     rw [mem_atomicFactorizationsOf_iff, map_mul, atomicFactorizationMap_of]
     have hz_eq : z = FreeMonoid.ofList t * FreeMonoid.of a := by ext1; simpa using ht
@@ -433,7 +439,7 @@ theorem isAtomicMulMonoid_iff_exists_list (M : Type*) [Monoid M] :
       exact hx (hz ▸ isUnit_one)
     · intro a ha
       obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
-      exact b.2
+      exact b.property
     · rw [← atomicFactorizationMap_apply, mem_atomicFactorizationsOf_iff.mp hz]
   · intro h x hx
     obtain ⟨l, _, hl_irr, hl_prod⟩ := h x hx
@@ -457,7 +463,7 @@ instance (priority := 100) IsAtomicMulMonoid.toIsDedekindFiniteMonoid
         rw [mem_atomicFactorizationsOf_iff, map_mul, atomicFactorizationMap_of] at hz
         have h1 : (a : M) * (atomicFactorizationMap M w * y) = 1 := by
           rw [← mul_assoc, hz, hxy]
-        exact a.2.mul_ne_one h1
+        exact a.property.mul_ne_one h1
     obtain ⟨u, rfl⟩ := hx
     have hy : y = (u⁻¹ : Mˣ) := by
       calc
@@ -505,7 +511,7 @@ theorem IsAtomicMulMonoid.submonoidClosure_atomSet_union_units
     | one => exact Submonoid.one_mem _
     | of_mul a w ih =>
       rw [map_mul, atomicFactorizationMap_of]
-      exact Submonoid.mul_mem _ (Submonoid.subset_closure (Or.inl a.2)) ih
+      exact Submonoid.mul_mem _ (Submonoid.subset_closure (Or.inl a.property)) ih
   rw [eq_top_iff]
   intro x _
   by_cases hx : IsUnit x
@@ -608,15 +614,15 @@ variable {M N : Type*} [Monoid M] [Monoid N]
 def atomicFactorizationEquiv (e : M ≃* N) :
     AtomicFactorization M ≃* AtomicFactorization N :=
   FreeMonoid.freeMonoidCongr
-    { toFun := fun a ↦ ⟨e a.1, a.2.map e⟩
-      invFun := fun b ↦ ⟨e.symm b.1, b.2.map e.symm⟩
-      left_inv := fun a ↦ Subtype.ext (e.symm_apply_apply a.1)
-      right_inv := fun b ↦ Subtype.ext (e.apply_symm_apply b.1) }
+    { toFun := fun a ↦ ⟨e a.val, a.property.map e⟩
+      invFun := fun b ↦ ⟨e.symm b.val, b.property.map e.symm⟩
+      left_inv := fun a ↦ Subtype.ext (e.symm_apply_apply a.val)
+      right_inv := fun b ↦ Subtype.ext (e.apply_symm_apply b.val) }
 
 /-- Evaluation of `MulEquiv.atomicFactorizationEquiv e` on a singleton word `FreeMonoid.of a`. -/
 @[simp, grind =]
 lemma atomicFactorizationEquiv_of (e : M ≃* N) (a : {a : M // Irreducible a}) :
-    e.atomicFactorizationEquiv (FreeMonoid.of a) = FreeMonoid.of ⟨e a.1, a.2.map e⟩ := rfl
+    e.atomicFactorizationEquiv (FreeMonoid.of a) = FreeMonoid.of ⟨e a.val, a.property.map e⟩ := rfl
 
 /-- `MulEquiv.atomicFactorizationEquiv` preserves word length. -/
 @[simp, grind =]
@@ -860,7 +866,8 @@ theorem isUnit_submonoidClosure_union_iff {M M₀ : Type*} [Monoid M] [Monoid M�
     IsUnit s ↔ (s : M) ∈ U := by
   constructor
   · intro hs
-    rcases (mem_submonoidClosure_union_iff h1 hmul hl hr).mp s.2 with hsU | ⟨l, hl_ne, hlA, hprod⟩
+    rcases (mem_submonoidClosure_union_iff h1 hmul hl hr).mp s.property with hsU | ⟨l, hl_ne, hlA,
+      hprod⟩
     · exact hsU
     · have hφs : IsUnit (φ (s : M)) := (hs.map (Submonoid.closure (A ∪ U)).subtype).map φ
       exact absurd (hprod ▸ hφs) (not_isUnit_map_list_prod_of_irreducible φ hφA hl_ne hlA)
@@ -883,7 +890,7 @@ theorem not_isUnit_submonoidClosure_union_iff {M M₀ : Type*} [Monoid M] [Monoi
   · intro hs
     have hsU : (s : M) ∉ U :=
       mt (isUnit_submonoidClosure_union_iff φ h1 hmul hinv hl hr hφA).mpr hs
-    exact ((mem_submonoidClosure_union_iff h1 hmul hl hr).mp s.2).resolve_left hsU
+    exact ((mem_submonoidClosure_union_iff h1 hmul hl hr).mp s.property).resolve_left hsU
   · rintro ⟨l, hl_ne, hlA, hprod⟩ hs
     have hφs : IsUnit (φ (s : M)) := (hs.map (Submonoid.closure (A ∪ U)).subtype).map φ
     exact not_isUnit_map_list_prod_of_irreducible φ hφA hl_ne hlA (hprod ▸ hφs)

@@ -49,6 +49,11 @@ All proofs rely solely on standard Lean axioms (`propext`, `Classical.choice`, `
   `Matrix.coe_eq_neg_sign_smul_resolventUnitVec_of_add_single_mulVec_eq_smul`,
   `Matrix.add_single_secularCoupling_mulVec_resolventUnitVec`.
 - `Matrix.singularResolventWitness`, `Matrix.signAmbiguityWitness`.
+
+## References
+
+* Raphael Ducatez, *Random centers of localization for random operators*, arXiv:2406.07035
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ theorem resolventUnitVec_of_ne_zero {B : Matrix n n ℝ} {x : n} {z : ℝ}
 theorem sum_sq_resolventUnitVec (B : Matrix n n ℝ) (x : n) (z : ℝ) :
     ∑ y : n, ((resolventUnitVec B x z : EuclideanSpace ℝ n) y) ^ 2 = 1 := by
   have hsq : ‖(resolventUnitVec B x z : EuclideanSpace ℝ n)‖ ^ 2 = 1 := by
-    rw [mem_sphere_zero_iff_norm.mp (resolventUnitVec B x z).2, one_pow]
+    rw [mem_sphere_zero_iff_norm.mp (resolventUnitVec B x z).property, one_pow]
   rw [EuclideanSpace.norm_sq_eq] at hsq
   simpa only [Real.norm_eq_abs, sq_abs] using hsq
 
@@ -452,7 +457,7 @@ theorem ne_zero_of_add_single_mulVec_eq_smul {B : Matrix n n ℝ} {x : n} {t z :
     (hφ : (B + single x x t) *ᵥ (φ : EuclideanSpace ℝ n).ofLp =
       z • (φ : EuclideanSpace ℝ n).ofLp) : t ≠ 0 ∧ (φ : EuclideanSpace ℝ n) x ≠ 0 := by
   have hcol := coe_eq_neg_mul_smul_resolventColVec_of_add_single_mulVec_eq_smul hu hφ
-  have hnorm : ‖(φ : EuclideanSpace ℝ n)‖ = 1 := mem_sphere_zero_iff_norm.mp φ.2
+  have hnorm : ‖(φ : EuclideanSpace ℝ n)‖ = 1 := mem_sphere_zero_iff_norm.mp φ.property
   have hprod : t * (φ : EuclideanSpace ℝ n) x ≠ 0 := fun h0 ↦ by
     rw [h0, neg_zero, zero_smul] at hcol; rw [hcol, norm_zero] at hnorm; norm_num at hnorm
   exact ⟨left_ne_zero_of_mul hprod, right_ne_zero_of_mul hprod⟩
@@ -492,7 +497,7 @@ theorem norm_resolventColVec_eq_of_add_single_mulVec_eq_smul {B : Matrix n n ℝ
       z • (φ : EuclideanSpace ℝ n).ofLp) :
     ‖resolventColVec B x z‖ = |t * (φ : EuclideanSpace ℝ n) x|⁻¹ := by
   have hn := congrArg norm (coe_eq_neg_mul_smul_resolventColVec_of_add_single_mulVec_eq_smul hu hφ)
-  rw [mem_sphere_zero_iff_norm.mp φ.2, norm_smul, Real.norm_eq_abs, abs_neg] at hn
+  rw [mem_sphere_zero_iff_norm.mp φ.property, norm_smul, Real.norm_eq_abs, abs_neg] at hn
   exact eq_inv_of_mul_eq_one_right hn.symm
 
 /-- **Resolvent inversion (c), explicit sign**: under `IsUnit (B - z • 1)`, any unit eigenvector

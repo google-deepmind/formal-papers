@@ -55,6 +55,11 @@ In `Complex` and `Complex.DiskHardyFSpaceBelow`:
   `radDil`, `tendsto_radDil`, `tendsto_sum_taylorCoeffCLM_radDil`,
   `radDil_mem_closure_span_monomial`, `dense_span_monomial`,
   `denseRange_polynomialToDiskHardyBelow`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -490,13 +495,13 @@ theorem uniformSpace_eq_of_strictMono {q : ℕ → ℝ} (hq_mono : StrictMono q)
       (fun _ _ h ↦ (levelDist_eq_zero_iff hq0 (hq_lt 0)).mp (h 0))).toUniformSpace =
     instMetricSpace.toUniformSpace :=
   Metric.countableSumMetricSpace_uniformSpace_eq_of_cofinal
-    (fun (r : {p : ℝ // 0 < p ∧ ENNReal.ofReal p < a}) ↦ levelDist a r.1)
-    (fun r ↦ levelDist_nonneg r.1) (fun r ↦ levelDist_self r.1)
-    (fun r ↦ levelDist_comm r.1) (fun r ↦ levelDist_triangle r.1)
-    (fun {r s} hrs _ hε ↦ levelDist_mono r.2.1 hrs s.2.2 hε)
+    (fun (r : {p : ℝ // 0 < p ∧ ENNReal.ofReal p < a}) ↦ levelDist a r.val)
+    (fun r ↦ levelDist_nonneg r.val) (fun r ↦ levelDist_self r.val)
+    (fun r ↦ levelDist_comm r.val) (fun r ↦ levelDist_triangle r.val)
+    (fun {r s} hrs _ hε ↦ levelDist_mono r.property.1 hrs s.property.2 hε)
     (p := fun n ↦ ⟨q n, hq0.trans_le (hq_mono.monotone (Nat.zero_le n)), hq_lt n⟩)
     (q := fun n ↦ ⟨cofinalHardyExp a n, cofinalHardyExp_pos n, ofReal_cofinalHardyExp_lt n⟩)
-    (fun r ↦ hq_cof r.1 r.2.2) (fun r ↦ exists_le_cofinalHardyExp r.2.2)
+    (fun r ↦ hq_cof r.val r.property.2) (fun r ↦ exists_le_cofinalHardyExp r.property.2)
     (fun _ _ h ↦ (levelDist_eq_zero_iff hq0 (hq_lt 0)).mp (h 0))
     (fun _ _ h ↦ (levelDist_eq_zero_iff (cofinalHardyExp_pos 0)
       (ofReal_cofinalHardyExp_lt 0)).mp (h 0))
@@ -677,11 +682,11 @@ private lemma of_le_ofReal_lt {a : ℝ≥0∞} {p q : ℝ} (hp : 0 < p) (hap : a
   ((ENNReal.ofReal_lt_ofReal_iff hp).mp (lt_of_lt_of_le hqa hap)).le
 
 private lemma coe_hInftyCoord_pow_apply (n : ℕ) (z : Metric.ball (0 : ℂ) 1) :
-    (hInftyCoord ^ n).1 z = z.1 ^ n := by
+    (hInftyCoord ^ n).val z = z.val ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    change ((hInftyCoord ^ n).1 z) * (hInftyCoord.1 z) = z.1 ^ (n + 1)
+    change ((hInftyCoord ^ n).val z) * (hInftyCoord.val z) = z.val ^ (n + 1)
     rw [ih, coe_hInftyCoord_apply, pow_succ]
 
 private lemma mul_mem_ball {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) {z : ℂ}
@@ -772,43 +777,43 @@ noncomputable def ofHInfty (a : ℝ≥0∞) [Fact (0 < a)] :
     HInftyBanachAlg (Metric.ball (0 : ℂ) 1) →L[ℂ] DiskHardyFSpaceBelow a :=
   ContinuousLinearMap.mk
     { toFun := fun F ↦ {
-        toFun := bcfZeroExtend F.1
-        eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.1 hz
+        toFun := bcfZeroExtend F.val
+        eq_zero_of_notMem' := fun _ hz ↦ bcfZeroExtend_of_notMem F.val hz
         differentiableOn' := (isBoundedHolomorphicOn_bcfZeroExtend F).1
         hardyBound' := fun p hp _ ↦ by
           let _ : Fact (0 < p) := ⟨hp⟩
           exact DiskHardyFSpace.satisfiesHardyBound_bcfZeroExtend p F }
       map_add' := fun F G ↦ ext fun z hz ↦ by
         simp only [add_apply]
-        change bcfZeroExtend (F + G).1 z = bcfZeroExtend F.1 z + bcfZeroExtend G.1 z
+        change bcfZeroExtend (F + G).val z = bcfZeroExtend F.val z + bcfZeroExtend G.val z
         rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]; rfl
       map_smul' := fun c F ↦ ext fun z hz ↦ by
         simp only [RingHom.id_apply, smul_apply]
-        change bcfZeroExtend (c • F).1 z = c * bcfZeroExtend F.1 z
+        change bcfZeroExtend (c • F).val z = c * bcfZeroExtend F.val z
         rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]; rfl }
     (by
       refine continuous_iff_continuousAt.mpr fun F₀ ↦
         tendsto_iff_forall_tendsto_toDiskHardy.mpr fun p _ hpa ↦ ?_
       have hsub : ∀ (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (h1) (h2) (h3),
-          (DiskHardyFSpaceBelow.mk (a := a) (bcfZeroExtend F.1) h1 h2 h3).toDiskHardy p hpa =
+          (DiskHardyFSpaceBelow.mk (a := a) (bcfZeroExtend F.val) h1 h2 h3).toDiskHardy p hpa =
             DiskHardyFSpace.ofHInfty p F := fun F _ _ _ ↦ DiskHardyFSpace.ext fun z hz ↦ by
         rw [toDiskHardy_apply, DiskHardyFSpace.ofHInfty_apply_of_mem p F hz]
-        exact bcfZeroExtend_of_mem F.1 hz
+        exact bcfZeroExtend_of_mem F.val hz
       simpa only [LinearMap.coe_mk, AddHom.coe_mk, hsub] using
         (DiskHardyFSpace.ofHInfty p).continuous.tendsto F₀)
 
 /-- Unconditional evaluation of `ofHInfty a F` on `ℂ` as `bcfZeroExtend F.1`. -/
 theorem ofHInfty_apply (a : ℝ≥0∞) [Fact (0 < a)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (z : ℂ) :
-    ofHInfty a F z = bcfZeroExtend F.1 z := rfl
+    ofHInfty a F z = bcfZeroExtend F.val z := rfl
 
 @[simp] theorem ofHInfty_apply_of_mem (a : ℝ≥0∞) [Fact (0 < a)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    ofHInfty a F z = F.1 ⟨z, hz⟩ := bcfZeroExtend_of_mem F.1 hz
+    ofHInfty a F z = F.val ⟨z, hz⟩ := bcfZeroExtend_of_mem F.val hz
 
 @[simp] theorem ofHInfty_apply_of_notMem (a : ℝ≥0∞) [Fact (0 < a)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) {z : ℂ} (hz : z ∉ Metric.ball (0 : ℂ) 1) :
-    ofHInfty a F z = 0 := bcfZeroExtend_of_notMem F.1 hz
+    ofHInfty a F z = 0 := bcfZeroExtend_of_notMem F.val hz
 
 @[simp] theorem toDiskHardy_ofHInfty (a : ℝ≥0∞) [Fact (0 < a)]
     (F : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (p : ℝ) [Fact (0 < p)]

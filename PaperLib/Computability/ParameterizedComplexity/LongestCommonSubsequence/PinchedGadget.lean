@@ -2,17 +2,16 @@ module
 
 public import PaperLib.Computability.ParameterizedComplexity.LongestCommonSubsequence.Basic
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Lists
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.EqualityPrimitives
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops
-import CslibFrontier.Tactic.PolyTime
+import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.List.Sublists
 import Mathlib.Data.Nat.Pairing
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
+import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
 
 /-!
 # Row-Template and Slot-Pinching Gadget for Longest Common Subsequence
@@ -62,7 +61,7 @@ namespace PaperLib
 
 namespace Complexity
 
-open Cslib Cslib.Complexity Turing.MultiTapeTM
+open _root_.Computability PaperLib.Computability PaperLib.Computability.PolyCombinators
 open scoped List
 
 private theorem nat_pair_strictMono_right (r : ℕ) {v₁ v₂ : ℕ} (h : v₁ < v₂) :
@@ -569,151 +568,306 @@ theorem pinchedLCS_mem_iff (M R : ℕ) (slotCount bodyCount : ℕ → ℕ)
       · exact hs_blk.trans (hblk_sub_flat _ hu_mem)
       · exact hs_blk.trans (hblk_sub_flat _ (List.mem_reverse.2 hu_mem))
 
-private theorem computableInPolyTime_natPair {γ : Type} {encIn : γ ↪ List Bool}
-    {r v : γ → ℕ} (hr : ComputableInPolyTime r encIn encUnary)
-    (hv : ComputableInPolyTime v encIn encUnary) :
-    ComputableInPolyTime (fun a ↦ Nat.pair (r a) (v a)) encIn encNat := by
-  have hu : ComputableInPolyTime
-      (fun a ↦ if decide (r a < v a) then v a * v a + r a else r a * r a + r a + v a)
-      encIn encUnary := by
-    polytime
-  have heq : (fun a ↦ Nat.pair (r a) (v a)) =
-      fun a ↦ if decide (r a < v a) then v a * v a + r a else r a * r a + r a + v a := by
-    funext a
-    simp [Nat.pair]
-  rw [heq]
-  exact ComputableInPolyTime.unary_to_binary.comp hu
+private theorem computableInPolyTime_unary_to_binNat :
+    ComputableInPolyTime unaryUnit encodeBinaryNat id := by
+  have heval : ComputableInPolyTime (id : List Bool → List Bool) encodeBinaryNat evalBits :=
+    computableInPolyTime_of_raw computableInPolyTime_normBits normBits_eq_encodeBinaryNat
+  let step : (ℕ × ℕ) × List Bool → List Bool := fun p ↦ encodeBinaryNat (evalBits p.snd + 1)
+  have hinv : ∀ n k, iterUnary step (fun _ ↦ encodeBinaryNat 0) n k = encodeBinaryNat k := by
+    intro n k
+    induction k with
+    | zero => rw [iterUnary_def]
+    | succ k ih => rw [iterUnary_succ, ih]; simp [step, evalBits_encodeBinaryNat]
+  have hstep : ComputableInPolyTime
+      (encodeProdList (encodeProdList unaryUnit unaryUnit) (id : List Bool → List Bool))
+      (id : List Bool → List Bool) step :=
+    ((((computableInPolyTime_snd _ _).comp heval).prodMk
+      (computableInPolyTime_const _ encodeBinaryNat 1)).comp
+      computableInPolyTime_add_binNat).comp computableInPolyTime_encodeBinaryNat_raw
+  have hiter := (computableInPolyTime_id unaryUnit).iterate_unary
+    (computableInPolyTime_const unaryUnit (id : List Bool → List Bool) (encodeBinaryNat 0))
+    hstep (Polynomial.X + Polynomial.C 1) fun x j hj ↦ by
+      rw [hinv x j, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C,
+        unaryUnit_def, List.length_replicate]
+      exact (length_encodeBinaryNat_le_of_lt_two_pow j (j + 1)
+        (Nat.lt_two_pow_self.trans (Nat.pow_lt_pow_right (by omega) (Nat.lt_succ_self j)))).trans
+        (Nat.add_le_add_right hj 1)
+  exact computableInPolyTime_of_raw hiter fun n ↦ hinv n n
+
+private theorem flatMap_range_getD_loc (w : List Bool) (f : Bool → List Bool) :
+    (List.range w.length).flatMap (fun i ↦ f (w.getD i false)) = w.flatMap f := by
+  induction w with
+  | nil => simp
+  | cons a as ih =>
+    rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map,
+      List.flatMap_cons]
+    simpa using congrArg (f a ++ ·) ih
+
+private theorem computableInPolyTime_frameBits_loc :
+    ComputableInPolyTime (id : List Bool → List Bool) id frameBits := by
+  let hf : ComputableInPolyTime
+      (encodeProdList (id : List Bool → List Bool) unaryUnit) (id : List Bool → List Bool)
+      (fun p : List Bool × ℕ ↦ [true, p.fst.getD p.snd false]) :=
+    polyTime_list_cons (pconst true)
+      (polyTime_list_cons (polyTime_list_getD pfst psnd) (pconst []))
+  have hbody := (computableInPolyTime_length (id : List Bool → List Bool)).build_flatMap_bool hf
+  exact (polyTime_list_append hbody (pconst [false])).of_eq fun w ↦ by
+    simp only [frameBits, id_eq]
+    rw [flatMap_range_getD_loc w (fun b ↦ [true, b])]
+
+private theorem range_reverse_eq_map (n : ℕ) :
+    (List.range n).reverse = (List.range n).map fun i ↦ n - 1 - i := by
+  refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
+  simp only [List.length_reverse, List.length_range] at hi₁
+  rw [List.getElem_reverse, List.getElem_range, List.getElem_map, List.getElem_range]
+  simp only [List.length_range]
+
+private theorem encList_append_loc {α : Type} (enc : α ↪ List Bool) (l₁ l₂ : List α) :
+    encList enc (l₁ ++ l₂) = encList enc l₁ ++ encList enc l₂ := by
+  induction l₁ with
+  | nil => simp
+  | cons a l₁ ih => rw [List.cons_append, encList_cons, encList_cons, ih, List.append_assoc]
+
+private theorem encList_flatMap_loc {α β : Type} (enc : β ↪ List Bool) (l : List α)
+    (f : α → List β) :
+    encList enc (l.flatMap f) = l.flatMap fun x ↦ encList enc (f x) := by
+  induction l with
+  | nil => simp
+  | cons a l ih => rw [List.flatMap_cons, encList_append_loc, ih, List.flatMap_cons]
+
+private theorem encodeBinaryNatList_append_loc (l₁ l₂ : List ℕ) :
+    encodeBinaryNatList (l₁ ++ l₂) = encodeBinaryNatList l₁ ++ encodeBinaryNatList l₂ := by
+  induction l₁ with
+  | nil => simp [encodeBinaryNatList_def]
+  | cons a l₁ ih =>
+    rw [List.cons_append, encodeBinaryNatList_cons, encodeBinaryNatList_cons, ih]
+    simp [List.append_assoc]
+
+private theorem encodeBinaryNatList_flatMap_loc {α : Type*} (l : List α) (f : α → List ℕ) :
+    encodeBinaryNatList (l.flatMap f) = l.flatMap fun x ↦ encodeBinaryNatList (f x) := by
+  induction l with
+  | nil => simp [encodeBinaryNatList_def]
+  | cons a l ih =>
+    rw [List.flatMap_cons, encodeBinaryNatList_append_loc, ih, List.flatMap_cons]
+
+private theorem encodeBinaryNatList_filter_map_loc (l : List ℕ) (p : ℕ → Bool) (f : ℕ → ℕ) :
+    encodeBinaryNatList ((l.filter p).map f) =
+      l.flatMap fun v ↦ if p v then encodeBinaryNatList [f v] else [] := by
+  induction l with
+  | nil => simp [encodeBinaryNatList_def]
+  | cons a l ih =>
+    rw [List.filter_cons, List.flatMap_cons]
+    cases hp : p a
+    · simp [ih]
+    · simp only [↓reduceIte, List.map_cons]
+      rw [show f a :: (l.filter p).map f = [f a] ++ (l.filter p).map f from rfl,
+        encodeBinaryNatList_append_loc, ih]
+
+private theorem computableInPolyTime_natPair_pt {γ αΓ : Type} [Finite αΓ] {ea : γ → List αΓ}
+    {r v : γ → ℕ} (hr : ComputableInPolyTime ea unaryUnit r)
+    (hv : ComputableInPolyTime ea unaryUnit v) :
+    ComputableInPolyTime ea encodeBinaryNat (fun a ↦ Nat.pair (r a) (v a)) := by
+  have hu : ComputableInPolyTime ea unaryUnit
+      (fun a ↦ if decide (r a < v a) then v a * v a + r a else r a * r a + r a + v a) :=
+    ComputableInPolyTime.ite (plt hr hv) (padd (pmul hv hv) hr)
+      (padd (padd (pmul hr hr) hr) hv)
+  exact (hu.comp computableInPolyTime_unary_to_binNat).of_eq fun a ↦ by
+    simp [Function.comp_apply, Nat.pair]
 
 /-- **`pinchedLCS` is computable in polynomial time** when `M`, `R`, `slotCount`, and `bodyCount`
 are polynomial-time computable in unary and `compat` is polynomial-time computable. -/
 theorem computableInPolyTime_pinchedLCS {γ : Type} {encIn : γ ↪ List Bool}
     {M R : γ → ℕ} {slotCount bodyCount : γ → ℕ → ℕ}
     {compat : γ → ℕ → ℕ → ℕ → ℕ → Bool}
-    (hM : ComputableInPolyTime M encIn encUnary)
-    (hR : ComputableInPolyTime R encIn encUnary)
-    (hslot : ComputableInPolyTime (fun p : γ × ℕ ↦ slotCount p.1 p.2)
-      (encPair encIn encUnary) encUnary)
-    (hbody : ComputableInPolyTime (fun p : γ × ℕ ↦ bodyCount p.1 p.2)
-      (encPair encIn encUnary) encUnary)
+    (hM : ComputableInPolyTime encIn encUnary M)
+    (hR : ComputableInPolyTime encIn encUnary R)
+    (hslot : ComputableInPolyTime (encPair encIn encUnary) encUnary
+      (fun p : γ × ℕ ↦ slotCount p.fst p.snd))
+    (hbody : ComputableInPolyTime (encPair encIn encUnary) encUnary
+      (fun p : γ × ℕ ↦ bodyCount p.fst p.snd))
     (hcompat : ComputableInPolyTime
-      (fun p : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ compat p.1.1.1.1 p.1.1.1.2 p.1.1.2 p.1.2 p.2)
-      (encPair (encPair (encPair (encPair encIn encUnary) encUnary) encUnary) encUnary) encBool) :
-    ComputableInPolyTime
-      (fun a ↦ pinchedLCS (M a) (R a) (slotCount a) (bodyCount a) (compat a))
-      encIn encLCSInstance := by
-  have hL : ComputableInPolyTime (fun a ↦ M a + R a + M a) encIn encUnary := by polytime
-  have hrc : ComputableInPolyTime
-      (fun p : γ × ℕ ↦ pinchedRowCount (M p.1) (R p.1) (slotCount p.1) (bodyCount p.1) p.2)
-      (encPair encIn encUnary) encUnary := by
-    have heq : (fun p : γ × ℕ ↦
-        pinchedRowCount (M p.1) (R p.1) (slotCount p.1) (bodyCount p.1) p.2) =
-      fun p ↦
-        if decide (p.2 < M p.1) then slotCount p.1 p.2
-        else if decide (p.2 < M p.1 + R p.1) then bodyCount p.1 (p.2 - M p.1)
-        else slotCount p.1 (p.2 - (M p.1 + R p.1)) := by
-      funext p; simp [pinchedRowCount]
-    rw [heq]
-    let encP := encPair encIn encUnary
-    have hp1 := ComputableInPolyTime.fst encIn encUnary
-    have hp2 := ComputableInPolyTime.snd encIn encUnary
-    have hM1 := hM.comp hp1
-    have hR1 := hR.comp hp1
-    have hs_dir := hslot
-    have hb_sub := hbody.comp (hp1.prod (ComputableInPolyTime.unary_sub' hp2 hM1))
-    have hs_sub := hslot.comp (hp1.prod
-      (ComputableInPolyTime.unary_sub' hp2 (ComputableInPolyTime.unary_add' hM1 hR1)))
-    dsimp only [Function.comp_def] at hM1 hR1 hb_sub hs_sub
-    polytime
-  have haFwd : ComputableInPolyTime
+      (encPair (encPair (encPair (encPair encIn encUnary) encUnary) encUnary) encUnary) encBool
+      (fun p : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦
+        compat p.fst.fst.fst.fst p.fst.fst.fst.snd p.fst.fst.snd p.fst.snd p.snd)) :
+    ComputableInPolyTime encIn encLCSInstance
+      (fun a ↦ pinchedLCS (M a) (R a) (slotCount a) (bodyCount a) (compat a)) := by
+  let eIn : γ → List Bool := encIn
+  have hM' : ComputableInPolyTime eIn unaryUnit M :=
+    hM.comp instHasCslibEncodingUnary.of_cslib
+  have hR' : ComputableInPolyTime eIn unaryUnit R :=
+    hR.comp instHasCslibEncodingUnary.of_cslib
+  have hslot' : ComputableInPolyTime (encodeProdList eIn unaryUnit) unaryUnit
+      (fun p : γ × ℕ ↦ slotCount p.fst p.snd) :=
+    ((inferInstance : HasCslibEncoding (encodeProdList eIn unaryUnit)
+      (encPair encIn encUnary)).to_cslib.comp hslot).comp instHasCslibEncodingUnary.of_cslib
+  have hbody' : ComputableInPolyTime (encodeProdList eIn unaryUnit) unaryUnit
+      (fun p : γ × ℕ ↦ bodyCount p.fst p.snd) :=
+    ((inferInstance : HasCslibEncoding (encodeProdList eIn unaryUnit)
+      (encPair encIn encUnary)).to_cslib.comp hbody).comp instHasCslibEncodingUnary.of_cslib
+  let eP1 := encodeProdList eIn unaryUnit
+  let eP2 := encodeProdList eP1 unaryUnit
+  let eP3 := encodeProdList eP2 unaryUnit
+  let eP4 := encodeProdList eP3 unaryUnit
+  have hcompat' : ComputableInPolyTime eP4 encodeBool
+      (fun p : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦
+        compat p.fst.fst.fst.fst p.fst.fst.fst.snd p.fst.fst.snd p.fst.snd p.snd) :=
+    ((inferInstance : HasCslibEncoding eP4
+      (encPair (encPair (encPair (encPair encIn encUnary) encUnary) encUnary)
+        encUnary)).to_cslib.comp hcompat).comp instHasCslibEncodingBool.of_cslib
+  have hL : ComputableInPolyTime eIn unaryUnit (fun a ↦ M a + R a + M a) :=
+    padd (padd hM' hR') hM'
+  have hrc : ComputableInPolyTime eP1 unaryUnit
+      (fun p : γ × ℕ ↦ pinchedRowCount (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+        p.snd) := by
+    let hp1 := computableInPolyTime_fst eIn unaryUnit
+    let hp2 := computableInPolyTime_snd eIn unaryUnit
+    have hM1 := hp1.comp hM'
+    have hR1 := hp1.comp hR'
+    have hb_sub := (hp1.prodMk (psub hp2 hM1)).comp hbody'
+    have hs_sub := (hp1.prodMk (psub hp2 (padd hM1 hR1))).comp hslot'
+    exact (ComputableInPolyTime.ite (plt hp2 hM1) hslot'
+      (ComputableInPolyTime.ite (plt hp2 (padd hM1 hR1)) hb_sub hs_sub)).of_eq fun p ↦ by
+        simp [pinchedRowCount]
+  have haFwd : ComputableInPolyTime eIn encodeBinaryNatList
       (fun a ↦ (List.range (M a + R a + M a)).flatMap fun row ↦
         (List.range (pinchedRowCount (M a) (R a) (slotCount a) (bodyCount a) row)).map
-          (Nat.pair row))
-      encIn (encList encNat) := by
-    refine ComputableInPolyTime.flatMapWithInput (ComputableInPolyTime.range.comp hL) ?_
-    let encP1 := encPair encIn encUnary
-    refine ComputableInPolyTime.mapWithInput (ComputableInPolyTime.range.comp hrc) ?_
-    exact computableInPolyTime_natPair
-      ((ComputableInPolyTime.snd encIn encUnary).comp (ComputableInPolyTime.fst encP1 encUnary))
-      (ComputableInPolyTime.snd encP1 encUnary)
-  have haRev : ComputableInPolyTime
+          (Nat.pair row)) := by
+    let hrow_map : ComputableInPolyTime eP1 encodeBinaryNatList
+        (fun p : γ × ℕ ↦
+          (List.range (pinchedRowCount (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+            p.snd)).map (Nat.pair p.snd)) :=
+      computableInPolyTime_build_binNatList hrc
+        (computableInPolyTime_natPair_pt
+          ((computableInPolyTime_fst eP1 unaryUnit).comp (computableInPolyTime_snd eIn unaryUnit))
+          (computableInPolyTime_snd eP1 unaryUnit))
+    exact computableInPolyTime_build_flatMap_binNatList hL hrow_map
+  have haRev : ComputableInPolyTime eIn encodeBinaryNatList
       (fun a ↦ (List.range (M a + R a + M a)).flatMap fun row ↦
         (List.range (pinchedRowCount (M a) (R a) (slotCount a) (bodyCount a) row)).reverse.map
-          (Nat.pair row))
-      encIn (encList encNat) := by
-    refine ComputableInPolyTime.flatMapWithInput (ComputableInPolyTime.range.comp hL) ?_
-    let encP1 := encPair encIn encUnary
-    have hrr := (ComputableInPolyTime.listReverse encUnary).comp
-      (ComputableInPolyTime.range.comp hrc)
-    refine ComputableInPolyTime.mapWithInput hrr ?_
-    exact computableInPolyTime_natPair
-      ((ComputableInPolyTime.snd encIn encUnary).comp (ComputableInPolyTime.fst encP1 encUnary))
-      (ComputableInPolyTime.snd encP1 encUnary)
-  have hblk : ComputableInPolyTime
+          (Nat.pair row)) := by
+    let h1 := computableInPolyTime_fst eP1 unaryUnit
+    let hi := computableInPolyTime_snd eP1 unaryUnit
+    let hrow_rev : ComputableInPolyTime eP1 encodeBinaryNatList
+        (fun p : γ × ℕ ↦
+          (List.range (pinchedRowCount (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+            p.snd)).reverse.map (Nat.pair p.snd)) :=
+      (computableInPolyTime_build_binNatList hrc
+        (computableInPolyTime_natPair_pt
+          (h1.comp (computableInPolyTime_snd eIn unaryUnit))
+          (psub (psub (h1.comp hrc) (pconst 1)) hi))).of_eq fun p ↦ by
+        rw [range_reverse_eq_map, List.map_map]; rfl
+    exact computableInPolyTime_build_flatMap_binNatList hL hrow_rev
+  have hblk : ComputableInPolyTime eP2 encodeBinaryNatList
       (fun q : (γ × ℕ) × ℕ ↦
-        pinchedBlock (M q.1.1) (R q.1.1) (slotCount q.1.1) (bodyCount q.1.1)
-          (compat q.1.1) q.1.2 q.2)
-      (encPair (encPair encIn encUnary) encUnary) (encList encNat) := by
-    let encQ := encPair (encPair encIn encUnary) encUnary
-    have hqa : ComputableInPolyTime (fun q : (γ × ℕ) × ℕ ↦ q.1.1) encQ encIn := by fun_prop
-    refine ComputableInPolyTime.flatMapWithInput
-      (ComputableInPolyTime.range.comp (hL.comp hqa)) ?_
-    let encQ1 := encPair encQ encUnary
-    have hq1_a : ComputableInPolyTime (fun z : ((γ × ℕ) × ℕ) × ℕ ↦ z.1.1.1) encQ1 encIn := by
-      fun_prop
-    have hq1_row : ComputableInPolyTime (fun z : ((γ × ℕ) × ℕ) × ℕ ↦ z.2) encQ1 encUnary := by
-      fun_prop
-    have hrc_q1 := hrc.comp (hq1_a.prod hq1_row)
-    have hfilt : ComputableInPolyTime
+        pinchedBlock (M q.fst.fst) (R q.fst.fst) (slotCount q.fst.fst) (bodyCount q.fst.fst)
+          (compat q.fst.fst) q.fst.snd q.snd) := by
+    let hq1 := computableInPolyTime_fst eP1 unaryUnit
+    let hqa := hq1.comp (computableInPolyTime_fst eIn unaryUnit)
+    let hq3_q := computableInPolyTime_fst eP2 unaryUnit
+    let hq3_a := hq3_q.comp hqa
+    let hq3_row := computableInPolyTime_snd eP2 unaryUnit
+    have hrc3 := (hq3_a.prodMk hq3_row).comp hrc
+    have hrow_blk : ComputableInPolyTime eP3 encodeBinaryNatList
         (fun z : ((γ × ℕ) × ℕ) × ℕ ↦
-          (List.range (pinchedRowCount (M z.1.1.1) (R z.1.1.1) (slotCount z.1.1.1)
-            (bodyCount z.1.1.1) z.2)).filter
-            (pinchedAllowed (M z.1.1.1) (R z.1.1.1) (compat z.1.1.1) z.1.1.2 z.1.2 z.2))
-        encQ1 (encList encUnary) := by
-      refine ComputableInPolyTime.filterWithInput (ComputableInPolyTime.range.comp hrc_q1) ?_
-      let encQ2 := encPair encQ1 encUnary
-      have ha2 : ComputableInPolyTime (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ w.1.1.1.1)
-          encQ2 encIn := by fun_prop
-      have hm2 : ComputableInPolyTime (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ w.1.1.1.2)
-          encQ2 encUnary := by fun_prop
-      have hu2 : ComputableInPolyTime (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ w.1.1.2)
-          encQ2 encUnary := by fun_prop
-      have hrow2 : ComputableInPolyTime (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ w.1.2)
-          encQ2 encUnary := by fun_prop
-      have hval2 : ComputableInPolyTime (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ w.2)
-          encQ2 encUnary := by fun_prop
-      have hM2 := hM.comp ha2
-      have hR2 := hR.comp ha2
-      dsimp only [Function.comp_def] at hM2 hR2
-      unfold pinchedAllowed
-      polytime
-    refine ComputableInPolyTime.mapWithInput hfilt ?_
-    exact computableInPolyTime_natPair
-      (hq1_row.comp (ComputableInPolyTime.fst encQ1 encUnary))
-      (ComputableInPolyTime.snd encQ1 encUnary)
-  have hslotPairs : ComputableInPolyTime
+          ((List.range (pinchedRowCount (M z.fst.fst.fst) (R z.fst.fst.fst)
+            (slotCount z.fst.fst.fst) (bodyCount z.fst.fst.fst) z.snd)).filter
+            (pinchedAllowed (M z.fst.fst.fst) (R z.fst.fst.fst) (compat z.fst.fst.fst)
+              z.fst.fst.snd z.fst.snd z.snd)).map (Nat.pair z.snd)) := by
+      let hw_z := computableInPolyTime_fst eP3 unaryUnit
+      let hw_val := computableInPolyTime_snd eP3 unaryUnit
+      let hw_a := hw_z.comp hq3_a
+      let hw_m := (hw_z.comp hq3_q).comp (hq1.comp (computableInPolyTime_snd eIn unaryUnit))
+      let hw_u := (hw_z.comp hq3_q).comp (computableInPolyTime_snd eP1 unaryUnit)
+      let hw_row := hw_z.comp hq3_row
+      let hw_M := hw_a.comp hM'
+      let hw_R := hw_a.comp hR'
+      have hallow : ComputableInPolyTime eP4 encodeBool
+          (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦
+            pinchedAllowed (M w.fst.fst.fst.fst) (R w.fst.fst.fst.fst)
+              (compat w.fst.fst.fst.fst) w.fst.fst.fst.snd w.fst.fst.snd w.fst.snd w.snd) :=
+        (ComputableInPolyTime.ite ((peq hw_row hw_m).or (peq hw_row (padd (padd hw_M hw_R) hw_m)))
+          (peq hw_val hw_u)
+          (ComputableInPolyTime.ite ((plt hw_row hw_m).or (ple (padd hw_M hw_R) hw_row))
+            (pconst true) hcompat')).of_eq fun w ↦ by
+          have hbeq : ∀ a b : ℕ, decide (a = b) = (a == b) := fun a b ↦ by
+            cases h : (a == b) <;> simp_all
+          simp only [Function.comp_apply, pinchedAllowed, hbeq]
+      have hsingle : ComputableInPolyTime eP4 (id : List Bool → List Bool)
+          (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦ encodeBinaryNatList [Nat.pair w.fst.snd w.snd]) :=
+        ((computableInPolyTime_natPair_pt hw_row hw_val).comp
+          computableInPolyTime_singleton_binNatList).comp
+          computableInPolyTime_encodeBinaryNatList_raw
+      have hchunk : ComputableInPolyTime eP4 (id : List Bool → List Bool)
+          (fun w : (((γ × ℕ) × ℕ) × ℕ) × ℕ ↦
+            if pinchedAllowed (M w.fst.fst.fst.fst) (R w.fst.fst.fst.fst)
+                (compat w.fst.fst.fst.fst) w.fst.fst.fst.snd w.fst.fst.snd w.fst.snd w.snd then
+              encodeBinaryNatList [Nat.pair w.fst.snd w.snd]
+            else []) :=
+        ComputableInPolyTime.ite hallow hsingle (pconst [])
+      exact computableInPolyTime_of_raw (hrc3.build_flatMap_bool hchunk) fun z ↦
+        (encodeBinaryNatList_filter_map_loc _ _ _).symm
+    exact computableInPolyTime_build_flatMap_binNatList (hqa.comp hL) hrow_blk
+  have hslotPairs : ComputableInPolyTime eIn encStringList
       (fun a ↦ (List.range (M a)).flatMap fun m ↦
         [(List.range (slotCount a m)).flatMap
             (pinchedBlock (M a) (R a) (slotCount a) (bodyCount a) (compat a) m),
          (List.range (slotCount a m)).reverse.flatMap
-            (pinchedBlock (M a) (R a) (slotCount a) (bodyCount a) (compat a) m)])
-      encIn (encList (encList encNat)) := by
-    refine ComputableInPolyTime.flatMapWithInput (ComputableInPolyTime.range.comp hM) ?_
-    have hCf := ComputableInPolyTime.flatMapWithInput
-      (f := fun (p : γ × ℕ) u ↦
-        pinchedBlock (M p.1) (R p.1) (slotCount p.1) (bodyCount p.1) (compat p.1) p.2 u)
-      (ComputableInPolyTime.range.comp hslot) hblk
-    have hCr := ComputableInPolyTime.flatMapWithInput
-      (f := fun (p : γ × ℕ) u ↦
-        pinchedBlock (M p.1) (R p.1) (slotCount p.1) (bodyCount p.1) (compat p.1) p.2 u)
-      ((ComputableInPolyTime.listReverse encUnary).comp (ComputableInPolyTime.range.comp hslot))
-      hblk
-    exact ComputableInPolyTime.cons' hCf
-      (ComputableInPolyTime.cons' hCr (ComputableInPolyTime.const []))
-  have hstrs : ComputableInPolyTime
-      (fun a ↦ (pinchedLCS (M a) (R a) (slotCount a) (bodyCount a) (compat a)).strings)
-      encIn (encList (encList encNat)) :=
-    ComputableInPolyTime.cons' haFwd (ComputableInPolyTime.cons' haRev hslotPairs)
-  exact computableInPolyTime_lcs_mk hstrs (ComputableInPolyTime.unary_to_binary.comp hL)
+            (pinchedBlock (M a) (R a) (slotCount a) (bodyCount a) (compat a) m)]) := by
+    have hCf : ComputableInPolyTime eP1 encodeBinaryNatList
+        (fun p : γ × ℕ ↦ (List.range (slotCount p.fst p.snd)).flatMap
+          (pinchedBlock (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+            (compat p.fst) p.snd)) :=
+      computableInPolyTime_build_flatMap_binNatList hslot' hblk
+    have hCr : ComputableInPolyTime eP1 encodeBinaryNatList
+        (fun p : γ × ℕ ↦ (List.range (slotCount p.fst p.snd)).reverse.flatMap
+          (pinchedBlock (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+            (compat p.fst) p.snd)) := by
+      let hp := computableInPolyTime_fst eP1 unaryUnit
+      let hi := computableInPolyTime_snd eP1 unaryUnit
+      have hblkRev := (hp.prodMk (psub (psub (hp.comp hslot') (pconst 1)) hi)).comp hblk
+      exact (computableInPolyTime_build_flatMap_binNatList hslot' hblkRev).of_eq fun p ↦ by
+        rw [range_reverse_eq_map, List.flatMap_map]; rfl
+    have hpairRaw : ComputableInPolyTime eP1 (id : List Bool → List Bool)
+        (fun p : γ × ℕ ↦
+          frameBits (encodeBinaryNatList ((List.range (slotCount p.fst p.snd)).flatMap
+            (pinchedBlock (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+              (compat p.fst) p.snd))) ++
+          frameBits (encodeBinaryNatList ((List.range (slotCount p.fst p.snd)).reverse.flatMap
+            (pinchedBlock (M p.fst) (R p.fst) (slotCount p.fst) (bodyCount p.fst)
+              (compat p.fst) p.snd)))) :=
+      papp
+        ((hCf.comp computableInPolyTime_encodeBinaryNatList_raw).comp
+          computableInPolyTime_frameBits_loc)
+        ((hCr.comp computableInPolyTime_encodeBinaryNatList_raw).comp
+          computableInPolyTime_frameBits_loc)
+    exact computableInPolyTime_of_raw (hM'.build_flatMap_bool hpairRaw) fun a ↦ by
+      simp only [encStringList, encList_flatMap_loc, encList_cons, encList_nil, List.append_nil,
+        encNatList, Function.Embedding.coeFn_mk]
+  have hstrs : ComputableInPolyTime eIn encStringList
+      (fun a ↦ (pinchedLCS (M a) (R a) (slotCount a) (bodyCount a) (compat a)).strings) := by
+    have hraw : ComputableInPolyTime eIn (id : List Bool → List Bool)
+        (fun a ↦
+          frameBits (encodeBinaryNatList ((List.range (M a + R a + M a)).flatMap fun row ↦
+            (List.range (pinchedRowCount (M a) (R a) (slotCount a) (bodyCount a) row)).map
+              (Nat.pair row))) ++
+          (frameBits (encodeBinaryNatList ((List.range (M a + R a + M a)).flatMap fun row ↦
+            (List.range (pinchedRowCount (M a) (R a) (slotCount a) (bodyCount a) row)).reverse.map
+              (Nat.pair row))) ++
+          encStringList ((List.range (M a)).flatMap fun m ↦
+            [(List.range (slotCount a m)).flatMap
+                (pinchedBlock (M a) (R a) (slotCount a) (bodyCount a) (compat a) m),
+             (List.range (slotCount a m)).reverse.flatMap
+                (pinchedBlock (M a) (R a) (slotCount a) (bodyCount a) (compat a) m)]))) :=
+      papp
+        ((haFwd.comp computableInPolyTime_encodeBinaryNatList_raw).comp
+          computableInPolyTime_frameBits_loc)
+        (papp
+          ((haRev.comp computableInPolyTime_encodeBinaryNatList_raw).comp
+            computableInPolyTime_frameBits_loc)
+          (hslotPairs.comp (computableInPolyTime_encode_raw encStringList)))
+    exact computableInPolyTime_of_raw hraw fun a ↦ by
+      simp only [pinchedLCS, encStringList, encList_cons, encNatList, Function.Embedding.coeFn_mk]
+  exact computableInPolyTime_lcs_mk hstrs (hL.comp computableInPolyTime_unary_to_binNat)
 
 -- Non-vacuity benchmark: `pinchedLCS` with 1 slot (`M = 1`) and 1 body row (`R = 1`).
 example : pinchedLCS 1 1 (fun _ ↦ 2) (fun _ ↦ 2) (fun _ u _ v ↦ u == v) ∈

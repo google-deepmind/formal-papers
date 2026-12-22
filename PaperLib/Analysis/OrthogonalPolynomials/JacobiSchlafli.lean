@@ -1,12 +1,15 @@
 module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.Jacobi
+public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 public import TauCeti.Analysis.Contour.Cycle.Basic
 
 import PaperLib.Analysis.OrthogonalPolynomials.JacobiRecurrence
 import PaperLib.Analysis.OrthogonalPolynomials.JacobiShift
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Cycle.Circle
+import TauCeti.Analysis.Contour.Cycle.Residue
 import TauCeti.Analysis.Contour.StarConvex
 
 /-!
@@ -54,6 +57,11 @@ circle witnesses.
   `Polynomial.jacobiPoly_one_schlafli_circle_of_mem_Ioo`,
   `Polynomial.jacobiPoly_zero_schlafli_circle_of_one_lt`,
   `Polynomial.jacobiPoly_one_schlafli_circle_of_one_lt`.
+
+## References
+
+* Xiao-Min Huang, Yu Lin, Xiang-Sheng Wang, R. Wong, *Error bounds for the asymptotic expansions
+  of the Jacobi polynomials*, arXiv:2508.04520 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -630,7 +638,7 @@ theorem jacobiPoly_eval_eq_schlafli_curve_of_mem_Ioo (α β : ℝ) (n : ℕ) {x 
             (γ t - (x : ℂ)) ^ (n + 1)) := by
   have hcif := TauCeti.Contour.cauchyIntegralFormula_iteratedDeriv_starConvex
     (starConvex_jacobiMidSlitDomain hx) isOpen_jacobiMidSlitDomain
-    (differentiableOn_jacobiMidKernel α β n) hγ hγΩ hclosed hoff n
+    (differentiableOn_jacobiMidKernel α β n) hγ.absolutelyContinuousOnInterval hγΩ hclosed hoff n
   rw [hwind, mul_one] at hcif
   exact schlafli_mid_algebra α β n hx hcif
 
@@ -699,7 +707,7 @@ theorem jacobiPoly_eval_eq_schlafli_curve_of_one_lt (α β : ℝ) (n : ℕ) {x :
             (γ t - (x : ℂ)) ^ (n + 1)) := by
   have hcif := TauCeti.Contour.cauchyIntegralFormula_iteratedDeriv_starConvex
     (starConvex_jacobiRightSlitDomain hx) isOpen_jacobiRightSlitDomain
-    (differentiableOn_jacobiRightKernel α β n) hγ hγΩ hclosed hoff n
+    (differentiableOn_jacobiRightKernel α β n) hγ.absolutelyContinuousOnInterval hγΩ hclosed hoff n
   rw [hwind, mul_one] at hcif
   exact schlafli_right_algebra α β n hx hcif
 

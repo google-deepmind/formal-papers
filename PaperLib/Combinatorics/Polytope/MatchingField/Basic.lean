@@ -490,30 +490,31 @@ namespace MatchingField
 
 /-- The `r` bipartite edges of the matching `Λ I` between `I ⊆ Fin n` and `Fin r`. -/
 def edges {n r : ℕ} (Λ : MatchingField n r) (I : RowSubset n r) : Finset (Fin n × Fin r) :=
-  Finset.univ.image fun a : Fin r ↦ (I.1.orderEmbOfFin I.2 a, Λ I a)
+  Finset.univ.image fun a : Fin r ↦ (I.val.orderEmbOfFin I.property a, Λ I a)
 
 theorem edges_def {n r : ℕ} (Λ : MatchingField n r) (I : RowSubset n r) :
-    Λ.edges I = Finset.univ.image fun a : Fin r ↦ (I.1.orderEmbOfFin I.2 a, Λ I a) := by rfl
+    Λ.edges I = Finset.univ.image fun a : Fin r ↦ (I.val.orderEmbOfFin I.property a, Λ I a) := by
+      rfl
 
 theorem mem_edges_iff {n r : ℕ} (Λ : MatchingField n r) (I : RowSubset n r)
     (j : Fin n) (k : Fin r) :
-    (j, k) ∈ Λ.edges I ↔ ∃ a : Fin r, I.1.orderEmbOfFin I.2 a = j ∧ Λ I a = k := by
+    (j, k) ∈ Λ.edges I ↔ ∃ a : Fin r, I.val.orderEmbOfFin I.property a = j ∧ Λ I a = k := by
   simp [edges]
 
 /-- The tropical weight of a permutation `σ` on the `r × r` submatrix indexed by `I`. -/
 def matchingWeight {n r : ℕ} (W : Matrix (Fin n) (Fin r) (WithBot ℝ)) (I : RowSubset n r)
     (σ : Equiv.Perm (Fin r)) : WithBot ℝ :=
-  ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (σ a)
+  ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (σ a)
 
 theorem matchingWeight_def {n r : ℕ} (W : Matrix (Fin n) (Fin r) (WithBot ℝ)) (I : RowSubset n r)
     (σ : Equiv.Perm (Fin r)) :
-    matchingWeight W I σ = ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (σ a) := by rfl
+    matchingWeight W I σ = ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (σ a) := by rfl
 
 @[simp]
 theorem matchingWeight_map_some {n r : ℕ} (W : Matrix (Fin n) (Fin r) ℝ) (I : RowSubset n r)
     (σ : Equiv.Perm (Fin r)) :
     matchingWeight (W.map WithBot.some) I σ =
-      ((∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (σ a) : ℝ) : WithBot ℝ) := by
+      ((∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (σ a) : ℝ) : WithBot ℝ) := by
   simp [matchingWeight, WithBot.coe_sum]
 
 /-- A matching field `Λ` is realized by `W` if `Λ I` is the unique finite maximizer of
@@ -562,11 +563,11 @@ theorem mem_coherentMatchingFields {n r : ℕ} {Λ : MatchingField n r} :
 whenever `j` belongs to the row subset `I`. -/
 @[expose] def IsPointed {n r : ℕ} (Λ : MatchingField n r) : Prop :=
   Λ.IsCoherent ∧ ∀ (j : Fin r) (I : RowSubset n r) (a : Fin r),
-    (I.1.orderEmbOfFin I.2 a).1 = j.1 → Λ I a = j
+    (I.val.orderEmbOfFin I.property a).val = j.val → Λ I a = j
 
 theorem isPointed_def {n r : ℕ} (Λ : MatchingField n r) :
     Λ.IsPointed ↔ Λ.IsCoherent ∧ ∀ (j : Fin r) (I : RowSubset n r) (a : Fin r),
-      (I.1.orderEmbOfFin I.2 a).1 = j.1 → Λ I a = j := Iff.rfl
+      (I.val.orderEmbOfFin I.property a).val = j.val → Λ I a = j := Iff.rfl
 
 /-- The finite set of all pointed coherent matching fields of type `(n, r)`. -/
 noncomputable def pointedCoherentMatchingFields (n r : ℕ) : Finset (MatchingField n r) := by
@@ -584,7 +585,7 @@ theorem isTropGeneric_iff_exists_isRealizedBy {n r : ℕ}
   ⟨fun hgen ↦
     let hex : ∀ I : RowSubset n r, ∃ σ : Equiv.Perm (Fin r), matchingWeight W I σ ≠ ⊥ ∧
         ∀ τ : Equiv.Perm (Fin r), τ ≠ σ → matchingWeight W I τ < matchingWeight W I σ :=
-      fun I ↦ (Matrix.isTropNonsingular_iff _).mp (hgen I.1 I.2)
+      fun I ↦ (Matrix.isTropNonsingular_iff _).mp (hgen I.val I.property)
     ⟨fun I ↦ Classical.choose (hex I), fun I ↦ Classical.choose_spec (hex I)⟩,
    fun ⟨_, hΛ⟩ ↦ hΛ.isTropGeneric⟩
 
@@ -650,26 +651,28 @@ theorem exists_real_realizing_of_isCoherent {n r : ℕ} {Λ : MatchingField n r}
     obtain ⟨a₀, _, ha₀⟩ := WithBot.sum_eq_bot_iff.mp hσfin
     rw [matchingWeight_map_some, matchingWeight_map_some, WithBot.coe_lt_coe]
     have hsplit := Finset.add_sum_erase Finset.univ
-      (fun a : Fin r ↦ W' (I.1.orderEmbOfFin I.2 a) (σ a)) (Finset.mem_univ a₀)
-    have ha₀_val : W' (I.1.orderEmbOfFin I.2 a₀) (σ a₀) = -M := by simp [W', ha₀]
+      (fun a : Fin r ↦ W' (I.val.orderEmbOfFin I.property a) (σ a)) (Finset.mem_univ a₀)
+    have ha₀_val : W' (I.val.orderEmbOfFin I.property a₀) (σ a₀) = -M := by simp [W', ha₀]
     have hcard : (Finset.univ.erase a₀).card ≤ r :=
       (Finset.card_erase_le).trans (by simp)
-    have hrest : ∑ a ∈ Finset.univ.erase a₀, W' (I.1.orderEmbOfFin I.2 a) (σ a) ≤ (r : ℝ) * B :=
-      calc ∑ a ∈ Finset.univ.erase a₀, W' (I.1.orderEmbOfFin I.2 a) (σ a)
+    have hrest : ∑ a ∈ Finset.univ.erase a₀, W' (I.val.orderEmbOfFin I.property a) (σ a) ≤
+      (r : ℝ) * B :=
+      calc ∑ a ∈ Finset.univ.erase a₀, W' (I.val.orderEmbOfFin I.property a) (σ a)
           ≤ ∑ _a ∈ Finset.univ.erase a₀, B := Finset.sum_le_sum fun _ _ ↦ hW'_le _ _
         _ = ((Finset.univ.erase a₀).card : ℝ) * B := by simp
         _ ≤ (r : ℝ) * B := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (le_of_lt hBpos)
-    have hΛ_lower : -((r : ℝ) * B) ≤ ∑ a : Fin r, W' (I.1.orderEmbOfFin I.2 a) (Λ I a) :=
+    have hΛ_lower : -((r : ℝ) * B) ≤ ∑ a : Fin r, W' (I.val.orderEmbOfFin I.property a) (Λ I a) :=
       calc -((r : ℝ) * B) = ∑ _a : Fin r, (-B) := by simp
-        _ ≤ ∑ a : Fin r, W' (I.1.orderEmbOfFin I.2 a) (Λ I a) := Finset.sum_le_sum fun a _ ↦ by
-            have hne_a : W (I.1.orderEmbOfFin I.2 a) (Λ I a) ≠ ⊥ := fun hbot ↦
+        _ ≤ ∑ a : Fin r, W' (I.val.orderEmbOfFin I.property a) (Λ I a) :=
+          Finset.sum_le_sum fun a _ ↦ by
+            have hne_a : W (I.val.orderEmbOfFin I.property a) (Λ I a) ≠ ⊥ := fun hbot ↦
               hfin (WithBot.sum_eq_bot_iff.mpr ⟨a, Finset.mem_univ a, hbot⟩)
             dsimp [W']
-            cases h : W (I.1.orderEmbOfFin I.2 a) (Λ I a) with
+            cases h : W (I.val.orderEmbOfFin I.property a) (Λ I a) with
             | bot => exact absurd h hne_a
             | coe x =>
               have hx : |x| ≤ B := by
-                have := hval_le (I.1.orderEmbOfFin I.2 a) (Λ I a)
+                have := hval_le (I.val.orderEmbOfFin I.property a) (Λ I a)
                 rwa [h, WithBot.unbotD_coe] at this
               exact neg_le_of_abs_le hx
     linarith
@@ -688,14 +691,14 @@ theorem isPointed_add_iff_exists_pointedAugment {n r : ℕ} {Λ : MatchingField 
     let W' := Matrix.pointedAugment (B.map WithBot.some)
     refine ⟨B, fun I ↦ ?_⟩
     have hval_pt : ∀ σ : Equiv.Perm (Fin r),
-        (∀ a j : Fin r, I.1.orderEmbOfFin I.2 a = Fin.castAdd n j → σ a = j) →
+        (∀ a j : Fin r, I.val.orderEmbOfFin I.property a = Fin.castAdd n j → σ a = j) →
         matchingWeight W' I σ =
-          (((∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (σ a)) - ∑ j : Fin r, c j : ℝ) :
+          (((∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (σ a)) - ∑ j : Fin r, c j : ℝ) :
             WithBot ℝ) := fun σ hσ ↦ by
       have hterm : ∀ a : Fin r,
-          W' (I.1.orderEmbOfFin I.2 a) (σ a) =
-            ((W (I.1.orderEmbOfFin I.2 a) (σ a) - c (σ a) : ℝ) : WithBot ℝ) := fun a ↦ by
-        rcases fin_add_cases_exists (I.1.orderEmbOfFin I.2 a) with ⟨j, hj⟩ | ⟨b, hb⟩
+          W' (I.val.orderEmbOfFin I.property a) (σ a) =
+            ((W (I.val.orderEmbOfFin I.property a) (σ a) - c (σ a) : ℝ) : WithBot ℝ) := fun a ↦ by
+        rcases fin_add_cases_exists (I.val.orderEmbOfFin I.property a) with ⟨j, hj⟩ | ⟨b, hb⟩
         · rw [hj, hσ a j hj]; simp [W', c]
         · rw [hb]; simp [W', B]
       simp only [matchingWeight]
@@ -703,7 +706,7 @@ theorem isPointed_add_iff_exists_pointedAugment {n r : ℕ} {Λ : MatchingField 
         Equiv.sum_comp σ c]
     have hΛ_wt := hval_pt (Λ I) fun a j h ↦ hpt j I a (by rw [h]; rfl)
     refine ⟨by rw [hΛ_wt]; exact WithBot.coe_ne_bot, fun σ hne ↦ ?_⟩
-    by_cases hσ : ∀ a j : Fin r, I.1.orderEmbOfFin I.2 a = Fin.castAdd n j → σ a = j
+    by_cases hσ : ∀ a j : Fin r, I.val.orderEmbOfFin I.property a = Fin.castAdd n j → σ a = j
     · rw [hval_pt σ hσ, hΛ_wt, WithBot.coe_lt_coe]
       have hlt := (hW I).2 σ hne
       rw [matchingWeight_map_some, matchingWeight_map_some, WithBot.coe_lt_coe] at hlt
@@ -715,8 +718,9 @@ theorem isPointed_add_iff_exists_pointedAugment {n r : ℕ} {Λ : MatchingField 
       rw [hbot, hΛ_wt]; exact WithBot.bot_lt_coe _
   · rintro ⟨B, hB⟩
     refine ⟨⟨Matrix.pointedAugment (B.map WithBot.some), hB⟩, fun j I a ha ↦ ?_⟩
-    have heq : I.1.orderEmbOfFin I.2 a = Fin.castAdd n j := Fin.ext ha
-    have hne : Matrix.pointedAugment (B.map WithBot.some) (I.1.orderEmbOfFin I.2 a) (Λ I a) ≠ ⊥ :=
+    have heq : I.val.orderEmbOfFin I.property a = Fin.castAdd n j := Fin.ext ha
+    have hne : Matrix.pointedAugment (B.map WithBot.some) (I.val.orderEmbOfFin I.property a)
+      (Λ I a) ≠ ⊥ :=
       fun hbot ↦ (hB I).1 (WithBot.sum_eq_bot_iff.mpr ⟨a, Finset.mem_univ a, hbot⟩)
     rw [heq, Matrix.pointedAugment_castAdd, Matrix.tropOne_apply] at hne
     by_contra h; exact hne (ite_eq_right (Ne.symm h))
@@ -736,33 +740,33 @@ theorem countMatrix_def {n r : ℕ} (Λ : MatchingField n r) (j : Fin n) (k : Fi
 theorem countMatrix_row_sum {n r : ℕ} (hr : 1 ≤ r) (Λ : MatchingField n r) (j : Fin n) :
     ∑ k : Fin r, Λ.countMatrix j k = (n - 1).choose (r - 1) := by
   have hswap : ∑ k : Fin r, Λ.countMatrix j k =
-      (Finset.univ.filter fun I : RowSubset n r ↦ j ∈ I.1).card := by
+      (Finset.univ.filter fun I : RowSubset n r ↦ j ∈ I.val).card := by
     simp only [countMatrix, Matrix.of_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun I _ ↦ ?_
-    by_cases hj : j ∈ I.1
+    by_cases hj : j ∈ I.val
     · rw [ite_eq_left hj]
-      obtain ⟨a₀, ha₀⟩ : j ∈ Set.range (I.1.orderEmbOfFin I.2) := by
+      obtain ⟨a₀, ha₀⟩ : j ∈ Set.range (I.val.orderEmbOfFin I.property) := by
         rw [Finset.range_orderEmbOfFin]; exact hj
       rw [Finset.sum_eq_single (Λ I a₀)]
       · exact ite_eq_left ((mem_edges_iff Λ I j (Λ I a₀)).mpr ⟨a₀, ha₀, rfl⟩)
       · intro k _ hne
         refine ite_eq_right fun h ↦ ?_
         obtain ⟨a, ha, hak⟩ := (mem_edges_iff Λ I j k).mp h
-        exact hne (by rw [← hak, (I.1.orderEmbOfFin I.2).injective (ha.trans ha₀.symm)])
+        exact hne (by rw [← hak, (I.val.orderEmbOfFin I.property).injective (ha.trans ha₀.symm)])
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [ite_eq_right hj]
       refine Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h ↦ ?_
       obtain ⟨a, ha, _⟩ := (mem_edges_iff Λ I j k).mp h
-      exact hj (ha ▸ I.1.orderEmbOfFin_mem I.2 a)
+      exact hj (ha ▸ I.val.orderEmbOfFin_mem I.property a)
   rw [hswap]
-  have hcard : (Finset.univ.filter fun I : RowSubset n r ↦ j ∈ I.1).card =
+  have hcard : (Finset.univ.filter fun I : RowSubset n r ↦ j ∈ I.val).card =
       ((Finset.univ.erase j).powersetCard (r - 1)).card := by
-    refine Finset.card_bij (fun I _ ↦ I.1.erase j) ?_ ?_ ?_
+    refine Finset.card_bij (fun I _ ↦ I.val.erase j) ?_ ?_ ?_
     · intro I hI; rw [Finset.mem_filter] at hI
       exact Finset.mem_powersetCard.mpr ⟨fun x hx ↦
         Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hx).1, Finset.mem_univ x⟩,
-        by rw [Finset.card_erase_of_mem hI.2, I.2]⟩
+        by rw [Finset.card_erase_of_mem hI.2, I.property]⟩
     · intro I₁ hI₁ I₂ hI₂ heq; rw [Finset.mem_filter] at hI₁ hI₂
       exact Subtype.ext (by rw [← Finset.insert_erase hI₁.2, ← Finset.insert_erase hI₂.2, heq])
     · intro S hS; rw [Finset.mem_powersetCard] at hS
@@ -781,7 +785,7 @@ theorem countMatrix_col_sum {n r : ℕ} (Λ : MatchingField n r) (k : Fin r) :
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun I _ ↦ ?_
     let a₀ : Fin r := (Λ I).symm k
-    rw [Finset.sum_eq_single (I.1.orderEmbOfFin I.2 a₀)]
+    rw [Finset.sum_eq_single (I.val.orderEmbOfFin I.property a₀)]
     · exact ite_eq_left ((mem_edges_iff Λ I _ k).mpr ⟨a₀, rfl, (Λ I).apply_symm_apply k⟩)
     · intro j _ hne
       refine ite_eq_right fun h ↦ ?_
@@ -791,8 +795,8 @@ theorem countMatrix_col_sum {n r : ℕ} (Λ : MatchingField n r) (k : Fin r) :
   rw [hswap]
   have hbij : (Finset.univ : Finset (RowSubset n r)).card =
       ((Finset.univ : Finset (Fin n)).powersetCard r).card :=
-    Finset.card_bij (fun I _ ↦ I.1)
-      (fun I _ ↦ Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, I.2⟩)
+    Finset.card_bij (fun I _ ↦ I.val)
+      (fun I _ ↦ Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, I.property⟩)
       (fun _ _ _ _ heq ↦ Subtype.ext heq)
       (fun S hS ↦ ⟨⟨S, (Finset.mem_powersetCard.mp hS).2⟩, Finset.mem_univ _, rfl⟩)
   rw [hbij, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
@@ -803,15 +807,16 @@ theorem countMatrix_injOn_isCoherent {n r : ℕ} :
   intro Λ₁ hΛ₁ Λ₂ _ hEq
   obtain ⟨W, hW⟩ := exists_real_realizing_of_isCoherent hΛ₁
   have hsum_eq : ∀ Λ : MatchingField n r,
-      ∑ I : RowSubset n r, ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ I a) =
+      ∑ I : RowSubset n r, ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ I a) =
         ∑ j : Fin n, ∑ k : Fin r, (Λ.countMatrix j k : ℝ) * W j k := fun Λ ↦ by
     have hinner : ∀ I : RowSubset n r,
-        ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ I a) =
+        ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ I a) =
           ∑ j : Fin n, ∑ k : Fin r, if (j, k) ∈ Λ.edges I then W j k else 0 := fun I ↦ by
       rw [← Finset.sum_product', Finset.univ_product_univ, ← Finset.sum_filter,
         Finset.filter_mem_eq_inter, Finset.univ_inter, edges]
       symm
-      exact Finset.sum_image fun _ _ _ _ h ↦ (I.1.orderEmbOfFin I.2).injective (Prod.mk.inj h).1
+      exact Finset.sum_image fun _ _ _ _ h ↦
+        (I.val.orderEmbOfFin I.property).injective (Prod.mk.inj h).1
     simp_rw [hinner]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -819,12 +824,12 @@ theorem countMatrix_injOn_isCoherent {n r : ℕ} :
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, countMatrix_def]
   have htot :
-      ∑ I : RowSubset n r, ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ₂ I a) =
-        ∑ I : RowSubset n r, ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ₁ I a) := by
+      ∑ I : RowSubset n r, ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ₂ I a) =
+        ∑ I : RowSubset n r, ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ₁ I a) := by
     rw [hsum_eq Λ₂, hsum_eq Λ₁, hEq]
   have hle : ∀ I : RowSubset n r,
-      ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ₂ I a) ≤
-        ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ₁ I a) := fun I ↦ by
+      ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ₂ I a) ≤
+        ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ₁ I a) := fun I ↦ by
     by_cases h : Λ₂ I = Λ₁ I
     · rw [h]
     · have hlt := (hW I).2 (Λ₂ I) h
@@ -832,8 +837,8 @@ theorem countMatrix_injOn_isCoherent {n r : ℕ} :
       exact le_of_lt hlt
   funext I
   by_contra hne
-  have hlt_I : ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ₂ I a) <
-      ∑ a : Fin r, W (I.1.orderEmbOfFin I.2 a) (Λ₁ I a) := by
+  have hlt_I : ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ₂ I a) <
+      ∑ a : Fin r, W (I.val.orderEmbOfFin I.property a) (Λ₁ I a) := by
     have hlt := (hW I).2 (Λ₂ I) (Ne.symm hne)
     rw [matchingWeight_map_some, matchingWeight_map_some, WithBot.coe_lt_coe] at hlt; exact hlt
   exact ne_of_lt (Finset.sum_lt_sum (fun J _ ↦ hle J) ⟨I, Finset.mem_univ I, hlt_I⟩) htot
@@ -903,7 +908,7 @@ theorem card_pointedCoherentMatchingFields_le (n r : ℕ) :
     mem_coherentMatchingFields.mpr (mem_pointedCoherentMatchingFields.mp hΛ).1
 
 private def restrictBottom {n r : ℕ} (Λ : MatchingField (r + n) r) : MatchingField n r :=
-  fun I ↦ Λ ⟨I.1.map (Fin.natAddEmb r), by rw [Finset.card_map, I.2]⟩
+  fun I ↦ Λ ⟨I.val.map (Fin.natAddEmb r), by rw [Finset.card_map, I.property]⟩
 
 private theorem exists_pointedAugment_generic_in_open {n r : ℕ} {O : Set (Fin n × Fin r → ℝ)}
     (hO : IsOpen O) (hOne : O.Nonempty) :
@@ -912,35 +917,41 @@ private theorem exists_pointedAugment_generic_in_open {n r : ℕ} {O : Set (Fin 
         Matrix.IsTropGeneric (Matrix.pointedAugment (B.map WithBot.some)) := by
   classical
   let SubPair :=
-    {q : (k : Fin (r + 1)) × RowSubset n k.1 × RowSubset r k.1 ×
-          Equiv.Perm (Fin k.1) × Equiv.Perm (Fin k.1) // q.2.2.2.1 ≠ q.2.2.2.2}
+    {q : (k : Fin (r + 1)) × RowSubset n k.val × RowSubset r k.val ×
+          Equiv.Perm (Fin k.val) × Equiv.Perm (Fin k.val) // q.2.2.2.1 ≠ q.2.2.2.2}
   let eIdx : Fin (Fintype.card SubPair) ≃ SubPair := (Fintype.equivFin SubPair).symm
   let coeff : SubPair → (Fin n × Fin r → ℝ) := fun q x ↦
-    (∑ a : Fin q.1.1.1,
-      if (q.1.2.1.1.orderEmbOfFin q.1.2.1.2 a,
-          q.1.2.2.1.1.orderEmbOfFin q.1.2.2.1.2 (q.1.2.2.2.1 a)) = x then (1 : ℝ) else 0) -
-    (∑ a : Fin q.1.1.1,
-      if (q.1.2.1.1.orderEmbOfFin q.1.2.1.2 a,
-          q.1.2.2.1.1.orderEmbOfFin q.1.2.2.1.2 (q.1.2.2.2.2 a)) = x then (1 : ℝ) else 0)
+    (∑ a : Fin q.val.1.val,
+      if (q.val.2.1.val.orderEmbOfFin q.val.2.1.property a,
+          q.val.2.2.1.val.orderEmbOfFin q.val.2.2.1.property (q.val.2.2.2.1 a)) =
+            x then (1 : ℝ) else 0) -
+    (∑ a : Fin q.val.1.val,
+      if (q.val.2.1.val.orderEmbOfFin q.val.2.1.property a,
+          q.val.2.2.1.val.orderEmbOfFin q.val.2.2.1.property (q.val.2.2.2.2 a)) =
+            x then (1 : ℝ) else 0)
   have hcoeff_ne : ∀ q : SubPair, coeff q ≠ 0 := fun ⟨⟨k, K, J, σ, τ⟩, hne⟩ hzero ↦ by
-    obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin k.1, σ a₀ ≠ τ a₀ := by
+    obtain ⟨a₀, ha₀⟩ : ∃ a₀ : Fin k.val, σ a₀ ≠ τ a₀ := by
       by_contra hall; push Not at hall; exact hne (Equiv.ext hall)
-    let x₀ : Fin n × Fin r := (K.1.orderEmbOfFin K.2 a₀, J.1.orderEmbOfFin J.2 (σ a₀))
+    let x₀ : Fin n × Fin r :=
+      (K.val.orderEmbOfFin K.property a₀, J.val.orderEmbOfFin J.property (σ a₀))
     have hval := congrFun hzero x₀
     dsimp only [coeff, Pi.zero_apply] at hval
-    have hs1 : (∑ a : Fin k.1,
-        if (K.1.orderEmbOfFin K.2 a, J.1.orderEmbOfFin J.2 (σ a)) = x₀ then (1 : ℝ) else 0) =
+    have hs1 : (∑ a : Fin k.val,
+        if (K.val.orderEmbOfFin K.property a, J.val.orderEmbOfFin J.property (σ a)) =
+          x₀ then (1 : ℝ) else 0) =
         1 := by
       rw [Finset.sum_eq_single a₀]
       · simp [x₀]
       · intro a _ hane
-        exact ite_eq_right fun h ↦ hane ((K.1.orderEmbOfFin K.2).injective (Prod.mk.inj h).1)
+        exact ite_eq_right fun h ↦
+          hane ((K.val.orderEmbOfFin K.property).injective (Prod.mk.inj h).1)
       · intro h; exact absurd (Finset.mem_univ a₀) h
-    have hs2 : (∑ a : Fin k.1,
-        if (K.1.orderEmbOfFin K.2 a, J.1.orderEmbOfFin J.2 (τ a)) = x₀ then (1 : ℝ) else 0) =
+    have hs2 : (∑ a : Fin k.val,
+        if (K.val.orderEmbOfFin K.property a, J.val.orderEmbOfFin J.property (τ a)) =
+          x₀ then (1 : ℝ) else 0) =
         0 := Finset.sum_eq_zero fun a _ ↦ ite_eq_right fun h ↦ by
-      have haeq := (K.1.orderEmbOfFin K.2).injective (Prod.mk.inj h).1
-      have hjeq := (J.1.orderEmbOfFin J.2).injective (Prod.mk.inj h).2
+      have haeq := (K.val.orderEmbOfFin K.property).injective (Prod.mk.inj h).1
+      have hjeq := (J.val.orderEmbOfFin J.property).injective (Prod.mk.inj h).2
       rw [haeq] at hjeq; exact ha₀ hjeq.symm
     linarith
   obtain ⟨w, hwO, hwavoid⟩ :=
@@ -993,8 +1004,8 @@ theorem card_coherentMatchingFields_le_pointed_add (n r : ℕ) :
     obtain ⟨W₀, hW₀⟩ := exists_real_realizing_of_isCoherent (mem_coherentMatchingFields.mp hΛ)
     let O : Set (Fin n × Fin r → ℝ) :=
       ⋂ (p : RowSubset n r × Equiv.Perm (Fin r)) (_ : p.2 ≠ Λ p.1),
-        {w | ∑ a : Fin r, w (p.1.1.orderEmbOfFin p.1.2 a, p.2 a) <
-             ∑ a : Fin r, w (p.1.1.orderEmbOfFin p.1.2 a, Λ p.1 a)}
+        {w | ∑ a : Fin r, w (p.1.val.orderEmbOfFin p.1.property a, p.2 a) <
+             ∑ a : Fin r, w (p.1.val.orderEmbOfFin p.1.property a, Λ p.1 a)}
     have hO_open : IsOpen O := isOpen_iInter_of_finite fun _ ↦ isOpen_iInter_of_finite fun _ ↦
       isOpen_lt (continuous_finsetSum Finset.univ fun _ _ ↦ continuous_apply _)
         (continuous_finsetSum Finset.univ fun _ _ ↦ continuous_apply _)
@@ -1011,14 +1022,17 @@ theorem card_coherentMatchingFields_le_pointed_add (n r : ℕ) :
     let Λhat : MatchingField (r + n) r := matchingFieldOfGeneric hBgen
     have hΛhat_real := matchingFieldOfGeneric_isRealizedBy hBgen
     have hrestr : restrictBottom Λhat = Λ := funext fun I ↦ by
-      let I' : RowSubset (r + n) r := ⟨I.1.map (Fin.natAddEmb r), by rw [Finset.card_map, I.2]⟩
+      let I' : RowSubset (r + n) r :=
+        ⟨I.val.map (Fin.natAddEmb r), by rw [Finset.card_map, I.property]⟩
       have hord : ∀ a : Fin r,
-          I'.1.orderEmbOfFin I'.2 a = Fin.natAdd r (I.1.orderEmbOfFin I.2 a) := fun a ↦ by
-        have hf : (fun b : Fin r ↦ Fin.natAdd r (I.1.orderEmbOfFin I.2 b)) =
-            I'.1.orderEmbOfFin I'.2 :=
-          Finset.orderEmbOfFin_unique I'.2
-            (fun b ↦ Finset.mem_map.mpr ⟨I.1.orderEmbOfFin I.2 b, I.1.orderEmbOfFin_mem I.2 b, rfl⟩)
-            (fun _ _ h ↦ Nat.add_lt_add_left ((I.1.orderEmbOfFin I.2).strictMono h) r)
+          I'.val.orderEmbOfFin I'.property a = Fin.natAdd r (I.val.orderEmbOfFin I.property a) :=
+            fun a ↦ by
+        have hf : (fun b : Fin r ↦ Fin.natAdd r (I.val.orderEmbOfFin I.property b)) =
+            I'.val.orderEmbOfFin I'.property :=
+          Finset.orderEmbOfFin_unique I'.property
+            (fun b ↦ Finset.mem_map.mpr ⟨I.val.orderEmbOfFin I.property b,
+              I.val.orderEmbOfFin_mem I.property b, rfl⟩)
+            (fun _ _ h ↦ Nat.add_lt_add_left ((I.val.orderEmbOfFin I.property).strictMono h) r)
         exact (congrFun hf a).symm
       have hwt_eq : ∀ σ : Equiv.Perm (Fin r),
           matchingWeight (Matrix.pointedAugment (B.map WithBot.some)) I' σ =
@@ -1065,8 +1079,8 @@ private theorem exists_alt_path {n r : ℕ} (k : Fin r) (φ : Fin r ↪ Fin n)
     ∃ (m : ℕ) (c : Fin (m + 1) → {j : Fin r // j ≠ k}),
       Function.Injective c ∧
       c ⟨0, Nat.succ_pos m⟩ = j₀ ∧
-      (∀ (t : Fin (m + 1)) (ht : t.1 + 1 < m + 1), τ (c ⟨t.1 + 1, ht⟩) = φ (c t).1) ∧
-      (∀ j' : {j : Fin r // j ≠ k}, τ j' ≠ φ (c (Fin.last m)).1) := by
+      (∀ (t : Fin (m + 1)) (ht : t.val + 1 < m + 1), τ (c ⟨t.val + 1, ht⟩) = φ (c t).val) ∧
+      (∀ j' : {j : Fin r // j ≠ k}, τ j' ≠ φ (c (Fin.last m)).val) := by
   classical
   let J' := {j : Fin r // j ≠ k}
   let step : Fin r → Option J' := fun j ↦
@@ -1075,24 +1089,24 @@ private theorem exists_alt_path {n r : ℕ} (k : Fin r) (φ : Fin r ↪ Fin n)
     dsimp only [step] at hs; split_ifs at hs with h; cases hs; exact Classical.choose_spec h
   have hstep_none : ∀ {j : Fin r}, step j = none → ∀ j' : J', τ j' ≠ φ j := fun {j} hs j' heq ↦ by
     dsimp only [step] at hs; rw [dite_eq_left ⟨j', heq⟩] at hs; cases hs
-  let seq : ℕ → Option J' := Nat.rec (some j₀) fun _ prev ↦ prev.bind fun j ↦ step j.1
+  let seq : ℕ → Option J' := Nat.rec (some j₀) fun _ prev ↦ prev.bind fun j ↦ step j.val
   have hseq_nodup : ∀ t s, s < t → ∀ c : J', seq t = some c → seq s ≠ some c := by
     intro t
     induction t with
     | zero => intro s hs; omega
     | succ t ih =>
       intro s hs c htc hsc
-      obtain ⟨cp, hcp, hstep_c⟩ : ∃ cp : J', seq t = some cp ∧ step cp.1 = some c := by
+      obtain ⟨cp, hcp, hstep_c⟩ : ∃ cp : J', seq t = some cp ∧ step cp.val = some c := by
         cases hprev : seq t with
         | none => simp [seq, hprev] at htc
         | some cp => exact ⟨cp, rfl, by simpa [seq, hprev] using htc⟩
-      have hτc : τ c = φ cp.1 := hstep_some hstep_c
+      have hτc : τ c = φ cp.val := hstep_some hstep_c
       cases s with
       | zero =>
         rw [Option.some.inj hsc.symm, ← hφk] at hτc
-        exact cp.2 (φ.injective hτc.symm)
+        exact cp.property (φ.injective hτc.symm)
       | succ s' =>
-        obtain ⟨cp', hcp', hstep_c'⟩ : ∃ cp' : J', seq s' = some cp' ∧ step cp'.1 = some c := by
+        obtain ⟨cp', hcp', hstep_c'⟩ : ∃ cp' : J', seq s' = some cp' ∧ step cp'.val = some c := by
           cases hprev' : seq s' with
           | none => simp [seq, hprev'] at hsc
           | some cp' => exact ⟨cp', rfl, by simpa [seq, hprev'] using hsc⟩
@@ -1120,20 +1134,20 @@ private theorem exists_alt_path {n r : ℕ} (k : Fin r) (φ : Fin r ↪ Fin n)
   let m := N - 1
   have hN_eq : N = m + 1 := by omega
   let c : Fin (m + 1) → J' := fun t ↦
-    (seq t.1).get (Option.isSome_iff_ne_none.mpr
-      (@Nat.find_min (fun t ↦ seq t = none) (Classical.decPred _) hex_none t.1 (by omega)))
-  have hc_spec : ∀ t : Fin (m + 1), seq t.1 = some (c t) := fun t ↦ (Option.some_get _).symm
+    (seq t.val).get (Option.isSome_iff_ne_none.mpr
+      (@Nat.find_min (fun t ↦ seq t = none) (Classical.decPred _) hex_none t.val (by omega)))
+  have hc_spec : ∀ t : Fin (m + 1), seq t.val = some (c t) := fun t ↦ (Option.some_get _).symm
   refine ⟨m, c, ?_, Option.some.inj (hc_spec ⟨0, Nat.succ_pos m⟩).symm, ?_, ?_⟩
   · intro t₁ t₂ heq; by_contra hne
-    rcases lt_or_gt_of_ne (fun h : t₁.1 = t₂.1 ↦ hne (Fin.ext h)) with hlt | hgt
-    · exact hseq_nodup t₂.1 t₁.1 hlt (c t₂) (hc_spec t₂) (heq ▸ hc_spec t₁)
-    · exact hseq_nodup t₁.1 t₂.1 hgt (c t₁) (hc_spec t₁) (heq.symm ▸ hc_spec t₂)
+    rcases lt_or_gt_of_ne (fun h : t₁.val = t₂.val ↦ hne (Fin.ext h)) with hlt | hgt
+    · exact hseq_nodup t₂.val t₁.val hlt (c t₂) (hc_spec t₂) (heq ▸ hc_spec t₁)
+    · exact hseq_nodup t₁.val t₂.val hgt (c t₁) (hc_spec t₁) (heq.symm ▸ hc_spec t₂)
   · intro t ht
-    exact hstep_some ((by simp [seq, hc_spec t] : seq (t.1 + 1) = step (c t).1).symm.trans
-      (hc_spec ⟨t.1 + 1, ht⟩))
-  · have hlast : seq (m + 1) = step (c (Fin.last m)).1 := by
+    exact hstep_some ((by simp [seq, hc_spec t] : seq (t.val + 1) = step (c t).val).symm.trans
+      (hc_spec ⟨t.val + 1, ht⟩))
+  · have hlast : seq (m + 1) = step (c (Fin.last m)).val := by
       have hm : seq m = some (c (Fin.last m)) := hc_spec (Fin.last m)
-      change Option.bind (seq m) (fun j ↦ step j.1) = step (c (Fin.last m)).1
+      change Option.bind (seq m) (fun j ↦ step j.val) = step (c (Fin.last m)).val
       rw [hm]
       rfl
     rw [← hN_eq, hN_none] at hlast
@@ -1143,15 +1157,15 @@ private theorem not_mem_colSupport_of_max_inj {n r : ℕ} {Λ : MatchingField n 
     {U : Matrix (Fin n) (Fin r) ℝ} (k : Fin r) (hUk : ∀ i : Fin n, U i k = 0)
     (hU : Λ.IsRealizedBy (U.map WithBot.some)) (τ : {j : Fin r // j ≠ k} ↪ Fin n)
     (hτmax : ∀ τ' : {j : Fin r // j ≠ k} ↪ Fin n,
-      ∑ j : {j : Fin r // j ≠ k}, U (τ' j) j.1 ≤ ∑ j : {j : Fin r // j ≠ k}, U (τ j) j.1)
+      ∑ j : {j : Fin r // j ≠ k}, U (τ' j) j.val ≤ ∑ j : {j : Fin r // j ≠ k}, U (τ j) j.val)
     (j₀ : {j : Fin r // j ≠ k}) :
     τ j₀ ∉ Λ.colSupport k := by
   classical
   intro hmem
   obtain ⟨I, hIedge⟩ := (mem_colSupport Λ k (τ j₀)).mp hmem
   let φ : Fin r ↪ Fin n :=
-    ⟨fun j ↦ I.1.orderEmbOfFin I.2 ((Λ I).symm j),
-      (I.1.orderEmbOfFin I.2).injective.comp (Λ I).symm.injective⟩
+    ⟨fun j ↦ I.val.orderEmbOfFin I.property ((Λ I).symm j),
+      (I.val.orderEmbOfFin I.property).injective.comp (Λ I).symm.injective⟩
   have hφk : φ k = τ j₀ := by
     obtain ⟨a, ha, hak⟩ := (mem_edges_iff Λ I (τ j₀) k).mp hIedge
     simp [φ, show (Λ I).symm k = a by rw [← hak, Equiv.symm_apply_apply], ha]
@@ -1159,23 +1173,23 @@ private theorem not_mem_colSupport_of_max_inj {n r : ℕ} {Λ : MatchingField n 
   obtain ⟨m, c, _, hc_zero, hc_step, hc_last⟩ := exists_alt_path k φ τ j₀ hφk
   let S : Finset J' := Finset.univ.image c
   have hτ_in_φ : ∀ j ∈ S, ∃ j' : Fin r, τ j = φ j' ∧ (j' = k ∨ ∃ t : Fin (m + 1),
-      (c t).1 = j') := fun j hj ↦ by
+      (c t).val = j') := fun j hj ↦ by
     obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hj
     have htlt := t.isLt
-    by_cases ht0 : t.1 = 0
+    by_cases ht0 : t.val = 0
     · exact ⟨k, by rw [show t = ⟨0, Nat.succ_pos m⟩ from Fin.ext ht0, hc_zero, hφk], Or.inl rfl⟩
-    · let t' : Fin (m + 1) := ⟨t.1 - 1, by omega⟩
-      have ht'1 : t'.1 + 1 < m + 1 := by change t.1 - 1 + 1 < m + 1; omega
-      have hsucc : (⟨t'.1 + 1, ht'1⟩ : Fin (m + 1)) = t :=
-        Fin.ext (by change t.1 - 1 + 1 = t.1; omega)
-      exact ⟨(c t').1, by rw [← hsucc, hc_step t' ht'1], Or.inr ⟨t', rfl⟩⟩
-  let τ'fun : J' → Fin n := fun j ↦ if j ∈ S then φ j.1 else τ j
+    · let t' : Fin (m + 1) := ⟨t.val - 1, by omega⟩
+      have ht'1 : t'.val + 1 < m + 1 := by change t.val - 1 + 1 < m + 1; omega
+      have hsucc : (⟨t'.val + 1, ht'1⟩ : Fin (m + 1)) = t :=
+        Fin.ext (by change t.val - 1 + 1 = t.val; omega)
+      exact ⟨(c t').val, by rw [← hsucc, hc_step t' ht'1], Or.inr ⟨t', rfl⟩⟩
+  let τ'fun : J' → Fin n := fun j ↦ if j ∈ S then φ j.val else τ j
   have hτ'_inj : Function.Injective τ'fun := fun j₁ j₂ heq ↦ by
     dsimp only [τ'fun] at heq
-    have hnot : ∀ {a b : J'}, a ∈ S → b ∉ S → φ a.1 ≠ τ b := fun {a b} ha hb heq' ↦ by
+    have hnot : ∀ {a b : J'}, a ∈ S → b ∉ S → φ a.val ≠ τ b := fun {a b} ha hb heq' ↦ by
       obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp ha
       have htlt := t.isLt
-      by_cases ht : t.1 + 1 < m + 1
+      by_cases ht : t.val + 1 < m + 1
       · exact hb (τ.injective ((hc_step t ht).trans heq') ▸
           Finset.mem_image_of_mem c (Finset.mem_univ _))
       · have hlast : t = Fin.last m := Fin.ext (by simp [Fin.last]; omega)
@@ -1187,24 +1201,24 @@ private theorem not_mem_colSupport_of_max_inj {n r : ℕ} {Λ : MatchingField n 
     · exact τ.injective heq
   let τ' : J' ↪ Fin n := ⟨τ'fun, hτ'_inj⟩
   let φ' : Fin r → Fin n := fun j ↦
-    if h : j = k then φ (c (Fin.last m)).1
+    if h : j = k then φ (c (Fin.last m)).val
     else if ⟨j, h⟩ ∈ S then τ ⟨j, h⟩ else φ j
-  have hφ'_mem : ∀ j : Fin r, φ' j ∈ I.1 := fun j ↦ by
+  have hφ'_mem : ∀ j : Fin r, φ' j ∈ I.val := fun j ↦ by
     dsimp only [φ']
     split_ifs with h1 h2
-    · exact I.1.orderEmbOfFin_mem I.2 _
-    · obtain ⟨_, hj', _⟩ := hτ_in_φ ⟨j, h1⟩ h2; rw [hj']; exact I.1.orderEmbOfFin_mem I.2 _
-    · exact I.1.orderEmbOfFin_mem I.2 _
+    · exact I.val.orderEmbOfFin_mem I.property _
+    · obtain ⟨_, hj', _⟩ := hτ_in_φ ⟨j, h1⟩ h2; rw [hj']; exact I.val.orderEmbOfFin_mem I.property _
+    · exact I.val.orderEmbOfFin_mem I.property _
   have hφ'_inj : Function.Injective φ' := fun j₁ j₂ heq ↦ by
-    have hnot_last : ∀ (j : Fin r) (h : j ≠ k), ⟨j, h⟩ ∉ S → φ (c (Fin.last m)).1 ≠ φ j :=
+    have hnot_last : ∀ (j : Fin r) (h : j ≠ k), ⟨j, h⟩ ∉ S → φ (c (Fin.last m)).val ≠ φ j :=
       fun j h hnot heq' ↦ by
         have hjeq : (⟨j, h⟩ : J') = c (Fin.last m) := Subtype.ext (φ.injective heq').symm
         exact hnot (hjeq ▸ Finset.mem_image_of_mem c (Finset.mem_univ (Fin.last m)))
-    have hnot_io : ∀ {a b : J'}, a ∈ S → b ∉ S → τ a ≠ φ b.1 := fun {a b} ha hb heq' ↦ by
+    have hnot_io : ∀ {a b : J'}, a ∈ S → b ∉ S → τ a ≠ φ b.val := fun {a b} ha hb heq' ↦ by
       obtain ⟨j', hj', hcase⟩ := hτ_in_φ a ha
       have hjeq := φ.injective (hj'.symm.trans heq')
       rcases hcase with rfl | ⟨t, rfl⟩
-      · exact b.2 hjeq.symm
+      · exact b.property hjeq.symm
       · exact hb (Subtype.ext hjeq ▸ Finset.mem_image_of_mem c (Finset.mem_univ t))
     dsimp only [φ'] at heq
     by_cases h1 : j₁ = k <;> by_cases h2 : j₂ = k
@@ -1224,38 +1238,40 @@ private theorem not_mem_colSupport_of_max_inj {n r : ℕ} {Λ : MatchingField n 
       · exact absurd heq.symm (hnot_io hs2 hs1)
       · exact φ.injective heq
   let eI : Fin r ≃ Fin r :=
-    Equiv.ofBijective (fun j ↦ (I.1.orderIsoOfFin I.2).symm ⟨φ' j, hφ'_mem j⟩)
+    Equiv.ofBijective (fun j ↦ (I.val.orderIsoOfFin I.property).symm ⟨φ' j, hφ'_mem j⟩)
       ((Finite.injective_iff_bijective).mp fun j₁ j₂ h ↦ by
-        have hv := congrArg (fun z ↦ ((I.1.orderIsoOfFin I.2 z) : Fin n)) h
+        have hv := congrArg (fun z ↦ ((I.val.orderIsoOfFin I.property z) : Fin n)) h
         simp only [OrderIso.apply_symm_apply] at hv; exact hφ'_inj hv)
   let σ' : Equiv.Perm (Fin r) := eI.symm
-  have hσ'_eq : ∀ j : Fin r, I.1.orderEmbOfFin I.2 (σ'.symm j) = φ' j := fun j ↦ by
-    change I.1.orderEmbOfFin I.2 (eI j) = φ' j
+  have hσ'_eq : ∀ j : Fin r, I.val.orderEmbOfFin I.property (σ'.symm j) = φ' j := fun j ↦ by
+    change I.val.orderEmbOfFin I.property (eI j) = φ' j
     rw [← Finset.coe_orderIsoOfFin_apply]; simp [eI]
   have hσ'_ne : σ' ≠ Λ I := fun heq ↦ by
     have h1 := hσ'_eq k; rw [heq] at h1
-    rw [show φ' k = φ (c (Fin.last m)).1 from dite_eq_left rfl] at h1
-    exact (c (Fin.last m)).2 (φ.injective h1.symm)
-  have hwt_φ' : ∑ a : Fin r, U (I.1.orderEmbOfFin I.2 a) (σ' a) = ∑ j : Fin r, U (φ' j) j :=
+    rw [show φ' k = φ (c (Fin.last m)).val from dite_eq_left rfl] at h1
+    exact (c (Fin.last m)).property (φ.injective h1.symm)
+  have hwt_φ' : ∑ a : Fin r, U (I.val.orderEmbOfFin I.property a) (σ' a) =
+    ∑ j : Fin r, U (φ' j) j :=
     Fintype.sum_equiv σ' _ _ fun a ↦ by
       have := hσ'_eq (σ' a); simp only [Equiv.symm_apply_apply] at this; rw [this]
-  have hwt_φ : ∑ a : Fin r, U (I.1.orderEmbOfFin I.2 a) (Λ I a) = ∑ j : Fin r, U (φ j) j :=
+  have hwt_φ : ∑ a : Fin r, U (I.val.orderEmbOfFin I.property a) (Λ I a) = ∑ j : Fin r, U (φ j) j :=
     Fintype.sum_equiv (Λ I) _ _ fun a ↦ by simp [φ]
   have hlt : ∑ j : Fin r, U (φ' j) j < ∑ j : Fin r, U (φ j) j := by
     rw [← hwt_φ', ← hwt_φ]
     have h := (hU I).2 σ' hσ'_ne
     rw [matchingWeight_map_some, matchingWeight_map_some, WithBot.coe_lt_coe] at h; exact h
-  have hle : ∑ j : J', U (τ' j) j.1 ≤ ∑ j : J', U (τ j) j.1 := hτmax τ'
-  have hsplit : ∀ f : Fin r → Fin n, ∑ j : Fin r, U (f j) j = ∑ j : J', U (f j.1) j.1 := fun f ↦ by
+  have hle : ∑ j : J', U (τ' j) j.val ≤ ∑ j : J', U (τ j) j.val := hτmax τ'
+  have hsplit : ∀ f : Fin r → Fin n, ∑ j : Fin r, U (f j) j = ∑ j : J', U (f j.val) j.val :=
+    fun f ↦ by
     rw [← Finset.add_sum_erase Finset.univ (fun j ↦ U (f j) j) (Finset.mem_univ k), hUk, zero_add,
       ← Finset.sum_subtype (Finset.univ.erase k) (p := fun j : Fin r ↦ j ≠ k)
         (fun _ ↦ by simp) (fun j ↦ U (f j) j)]
   have hsum_eq :
-      (∑ j : J', U (τ' j) j.1) + (∑ j : Fin r, U (φ' j) j) =
-        (∑ j : J', U (τ j) j.1) + (∑ j : Fin r, U (φ j) j) := by
+      (∑ j : J', U (τ' j) j.val) + (∑ j : Fin r, U (φ' j) j) =
+        (∑ j : J', U (τ j) j.val) + (∑ j : Fin r, U (φ j) j) := by
     rw [hsplit φ', hsplit φ, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [τ', Function.Embedding.coeFn_mk, τ'fun, φ', dite_eq_right j.2]
+    simp only [τ', Function.Embedding.coeFn_mk, τ'fun, φ', dite_eq_right j.property]
     split_ifs
     · exact add_comm _ _
     · rfl
@@ -1284,7 +1300,7 @@ theorem card_colSupport_eq {n r : ℕ} (hr : r ≤ n) {Λ : MatchingField n r} (
         (by rw [hcardJ', Fintype.card_fin]; omega : Fintype.card J' ≤ Fintype.card (Fin n))
       exact ⟨e, Finset.mem_univ e⟩
     obtain ⟨τ, _, hτmax⟩ := Finset.exists_max_image (Finset.univ : Finset (J' ↪ Fin n))
-      (fun τ' ↦ ∑ j : J', U (τ' j) j.1) hnonempty
+      (fun τ' ↦ ∑ j : J', U (τ' j) j.val) hnonempty
     let R : Finset (Fin n) := Finset.univ.image τ
     have hRcard : R.card = r - 1 := by
       rw [Finset.card_image_of_injective _ τ.injective, Finset.card_univ, hcardJ']
@@ -1307,7 +1323,7 @@ theorem card_colSupport_eq {n r : ℕ} (hr : r ≤ n) {Λ : MatchingField n r} (
 
 /-- Explicit pointed coherent matching field of type `(3, 2)`. -/
 def witnessPointed : MatchingField 3 2 :=
-  fun I ↦ if (0 : Fin 3) ∈ I.1 then 1 else Equiv.swap 0 1
+  fun I ↦ if (0 : Fin 3) ∈ I.val then 1 else Equiv.swap 0 1
 
 /-- Explicit coherent but non-pointed matching field of type `(3, 2)`. -/
 def witnessCoherentNotPointed : MatchingField 3 2 :=
@@ -1315,7 +1331,7 @@ def witnessCoherentNotPointed : MatchingField 3 2 :=
 
 /-- Explicit non-coherent matching field of type `(3, 2)`. -/
 def witnessNotCoherent : MatchingField 3 2 :=
-  fun I ↦ if (1 : Fin 3) ∈ I.1 then 1 else Equiv.swap 0 1
+  fun I ↦ if (1 : Fin 3) ∈ I.val then 1 else Equiv.swap 0 1
 
 private theorem perm_fin_two_eq (σ : Equiv.Perm (Fin 2)) : σ = 1 ∨ σ = Equiv.swap 0 1 := by
   by_cases h : σ 0 = 0
@@ -1325,18 +1341,18 @@ private theorem perm_fin_two_eq (σ : Equiv.Perm (Fin 2)) : σ = 1 ∨ σ = Equi
     | ⟨0, _⟩ => exact h
     | ⟨1, _⟩ =>
       have h1 : σ 1 ≠ 0 := fun h0 ↦ absurd (σ.injective (h0.trans h.symm)) (by decide)
-      have hv : (σ 1).1 ≠ 0 := fun hz ↦ h1 (Fin.ext hz)
-      exact Fin.ext (by have := (σ 1).isLt; change (σ 1).1 = 1; omega)
+      have hv : (σ 1).val ≠ 0 := fun hz ↦ h1 (Fin.ext hz)
+      exact Fin.ext (by have := (σ 1).isLt; change (σ 1).val = 1; omega)
   · right
     have h0 : σ 0 = 1 :=
-      Fin.ext (by have := (σ 0).isLt; have : (σ 0).1 ≠ 0 := fun hz ↦ h (Fin.ext hz); omega)
+      Fin.ext (by have := (σ 0).isLt; have : (σ 0).val ≠ 0 := fun hz ↦ h (Fin.ext hz); omega)
     refine Equiv.ext fun x ↦ ?_
     match x with
     | ⟨0, _⟩ => exact h0
     | ⟨1, _⟩ =>
       have h1 : σ 1 ≠ 1 := fun h1' ↦ absurd (σ.injective (h1'.trans h0.symm)) (by decide)
-      have hv : (σ 1).1 ≠ 1 := fun ho ↦ h1 (Fin.ext ho)
-      exact Fin.ext (by have := (σ 1).isLt; change (σ 1).1 = 0; omega)
+      have hv : (σ 1).val ≠ 1 := fun ho ↦ h1 (Fin.ext ho)
+      exact Fin.ext (by have := (σ 1).isLt; change (σ 1).val = 0; omega)
 
 private theorem orderEmbOfFin_pair {n : ℕ} {a b : Fin n} (hab : a < b)
     (hcard : ({a, b} : Finset (Fin n)).card = 2) :
@@ -1355,21 +1371,23 @@ theorem isPointed_witnessPointed : witnessPointed.IsPointed := by
     else if i = 1 then (if j = 1 then ((0 : ℝ) : WithBot ℝ) else ⊥)
     else ((0 : ℝ) : WithBot ℝ)
   have hreal : witnessPointed.IsRealizedBy W := fun I ↦ by
-    have hlt : I.1.orderEmbOfFin I.2 0 < I.1.orderEmbOfFin I.2 1 :=
-      (I.1.orderEmbOfFin I.2).strictMono (by decide : (0 : Fin 2) < 1)
-    have h0_iff : (0 : Fin 3) ∈ I.1 ↔ I.1.orderEmbOfFin I.2 0 = 0 := by
-      refine ⟨fun h ↦ ?_, fun h ↦ h ▸ I.1.orderEmbOfFin_mem I.2 0⟩
-      obtain ⟨a, ha⟩ : (0 : Fin 3) ∈ Set.range (I.1.orderEmbOfFin I.2) := by
+    have hlt : I.val.orderEmbOfFin I.property 0 < I.val.orderEmbOfFin I.property 1 :=
+      (I.val.orderEmbOfFin I.property).strictMono (by decide : (0 : Fin 2) < 1)
+    have h0_iff : (0 : Fin 3) ∈ I.val ↔ I.val.orderEmbOfFin I.property 0 = 0 := by
+      refine ⟨fun h ↦ ?_, fun h ↦ h ▸ I.val.orderEmbOfFin_mem I.property 0⟩
+      obtain ⟨a, ha⟩ : (0 : Fin 3) ∈ Set.range (I.val.orderEmbOfFin I.property) := by
         rw [Finset.range_orderEmbOfFin]; exact h
       fin_cases a
       · exact ha
       · exact absurd (ha ▸ hlt) (by simp)
-    by_cases h0 : (0 : Fin 3) ∈ I.1
-    · have hi0 : I.1.orderEmbOfFin I.2 0 = 0 := h0_iff.mp h0
-      have hi1 : I.1.orderEmbOfFin I.2 1 = 1 ∨ I.1.orderEmbOfFin I.2 1 = 2 := by
-        have hlt' : (I.1.orderEmbOfFin I.2 0).1 < (I.1.orderEmbOfFin I.2 1).1 := hlt
-        rw [hi0] at hlt'; have := (I.1.orderEmbOfFin I.2 1).isLt
-        rcases (by omega : (I.1.orderEmbOfFin I.2 1).1 = 1 ∨ (I.1.orderEmbOfFin I.2 1).1 = 2)
+    by_cases h0 : (0 : Fin 3) ∈ I.val
+    · have hi0 : I.val.orderEmbOfFin I.property 0 = 0 := h0_iff.mp h0
+      have hi1 : I.val.orderEmbOfFin I.property 1 = 1 ∨ I.val.orderEmbOfFin I.property 1 = 2 := by
+        have hlt' : (I.val.orderEmbOfFin I.property 0).val <
+          (I.val.orderEmbOfFin I.property 1).val := hlt
+        rw [hi0] at hlt'; have := (I.val.orderEmbOfFin I.property 1).isLt
+        rcases (by omega : (I.val.orderEmbOfFin I.property 1).val = 1 ∨
+          (I.val.orderEmbOfFin I.property 1).val = 2)
           with h | h <;> [exact Or.inl (Fin.ext h); exact Or.inr (Fin.ext h)]
       have hΛ : witnessPointed I = 1 := ite_eq_left h0
       have hgood : matchingWeight W I 1 ≠ ⊥ := by
@@ -1381,10 +1399,13 @@ theorem isPointed_witnessPointed : witnessPointed.IsPointed := by
       · rw [show matchingWeight W I (Equiv.swap 0 1) = ⊥ by
           simp [matchingWeight, Fin.sum_univ_two, hi0, W]]
         exact WithBot.bot_lt_iff_ne_bot.mpr hgood
-    · have hi01 : I.1.orderEmbOfFin I.2 0 = 1 ∧ I.1.orderEmbOfFin I.2 1 = 2 := by
-        have hne0 : (I.1.orderEmbOfFin I.2 0).1 ≠ 0 := fun hz ↦ h0 (h0_iff.mpr (Fin.ext hz))
-        have : (I.1.orderEmbOfFin I.2 0).1 < (I.1.orderEmbOfFin I.2 1).1 := hlt
-        have := (I.1.orderEmbOfFin I.2 0).isLt; have := (I.1.orderEmbOfFin I.2 1).isLt
+    · have hi01 : I.val.orderEmbOfFin I.property 0 = 1 ∧ I.val.orderEmbOfFin I.property 1 = 2 := by
+        have hne0 : (I.val.orderEmbOfFin I.property 0).val ≠ 0 :=
+          fun hz ↦ h0 (h0_iff.mpr (Fin.ext hz))
+        have : (I.val.orderEmbOfFin I.property 0).val < (I.val.orderEmbOfFin I.property 1).val :=
+          hlt
+        have := (I.val.orderEmbOfFin I.property 0).isLt; have :=
+          (I.val.orderEmbOfFin I.property 1).isLt
         exact ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
       have hΛ : witnessPointed I = Equiv.swap 0 1 := ite_eq_right h0
       have hgood : matchingWeight W I (Equiv.swap 0 1) ≠ ⊥ := by
@@ -1397,18 +1418,18 @@ theorem isPointed_witnessPointed : witnessPointed.IsPointed := by
         exact WithBot.bot_lt_iff_ne_bot.mpr hgood
       · exact absurd rfl hne
   refine ⟨⟨W, hreal⟩, fun j I a ha ↦ ?_⟩
-  have hne : W (I.1.orderEmbOfFin I.2 a) (witnessPointed I a) ≠ ⊥ := fun hbot ↦
+  have hne : W (I.val.orderEmbOfFin I.property a) (witnessPointed I a) ≠ ⊥ := fun hbot ↦
     (hreal I).1 (WithBot.sum_eq_bot_iff.mpr ⟨a, Finset.mem_univ a, hbot⟩)
   match j with
   | ⟨0, _⟩ =>
-    rw [show I.1.orderEmbOfFin I.2 a = 0 from Fin.ext ha] at hne
+    rw [show I.val.orderEmbOfFin I.property a = 0 from Fin.ext ha] at hne
     by_contra hne0
-    have hval : (witnessPointed I a).1 ≠ 0 := fun h ↦ hne0 (Fin.ext h)
+    have hval : (witnessPointed I a).val ≠ 0 := fun h ↦ hne0 (Fin.ext h)
     exact hne (by simp [W, show witnessPointed I a ≠ 0 from fun h ↦ hval (congrArg Fin.val h)])
   | ⟨1, _⟩ =>
-    rw [show I.1.orderEmbOfFin I.2 a = 1 from Fin.ext ha] at hne
+    rw [show I.val.orderEmbOfFin I.property a = 1 from Fin.ext ha] at hne
     by_contra hne1
-    have hval : (witnessPointed I a).1 ≠ 1 := fun h ↦ hne1 (Fin.ext h)
+    have hval : (witnessPointed I a).val ≠ 1 := fun h ↦ hne1 (Fin.ext h)
     exact hne (by simp [W, show witnessPointed I a ≠ 1 from fun h ↦ hval (congrArg Fin.val h)])
 
 /-- `witnessPointed` is coherent. -/
@@ -1417,13 +1438,14 @@ theorem isCoherent_witnessPointed : witnessPointed.IsCoherent :=
 
 /-- `witnessCoherentNotPointed` is coherent. -/
 theorem isCoherent_witnessCoherentNotPointed : witnessCoherentNotPointed.IsCoherent := by
-  let W : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if j = 0 then (i.1 : ℝ) else 0
+  let W : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if j = 0 then (i.val : ℝ) else 0
   refine ⟨W.map WithBot.some, fun I ↦
     ⟨by rw [matchingWeight_map_some]; exact WithBot.coe_ne_bot, fun σ hne ↦ ?_⟩⟩
   rcases perm_fin_two_eq σ with rfl | rfl
   · rw [matchingWeight_map_some, matchingWeight_map_some, WithBot.coe_lt_coe]
-    have hlt : ((I.1.orderEmbOfFin I.2 0).1 : ℝ) < ((I.1.orderEmbOfFin I.2 1).1 : ℝ) :=
-      Nat.cast_lt.mpr ((I.1.orderEmbOfFin I.2).strictMono (by decide : (0 : Fin 2) < 1))
+    have hlt : ((I.val.orderEmbOfFin I.property 0).val : ℝ) <
+      ((I.val.orderEmbOfFin I.property 1).val : ℝ) :=
+      Nat.cast_lt.mpr ((I.val.orderEmbOfFin I.property).strictMono (by decide : (0 : Fin 2) < 1))
     simp [Fin.sum_univ_two, W, witnessCoherentNotPointed, hlt]
   · exact absurd rfl hne
 
@@ -1431,7 +1453,7 @@ theorem isCoherent_witnessCoherentNotPointed : witnessCoherentNotPointed.IsCoher
 theorem not_isPointed_witnessCoherentNotPointed : ¬ witnessCoherentNotPointed.IsPointed := by
   rintro ⟨_, hpt⟩
   let I : RowSubset 3 2 := ⟨{0, 1}, by decide⟩
-  have hi0 := (orderEmbOfFin_pair (by decide : (0 : Fin 3) < 1) I.2).1
+  have hi0 := (orderEmbOfFin_pair (by decide : (0 : Fin 3) < 1) I.property).1
   have := hpt 0 I 0 (by simp [I, hi0])
   simp [witnessCoherentNotPointed] at this
 
@@ -1444,13 +1466,13 @@ theorem not_isCoherent_witnessNotCoherent : ¬ witnessNotCoherent.IsCoherent := 
     simp only [mem_colSupport, Finset.mem_univ, iff_true]
     fin_cases i
     · let I : RowSubset 3 2 := ⟨{0, 1}, by decide⟩
-      have hi0 := (orderEmbOfFin_pair (by decide : (0 : Fin 3) < 1) I.2).1
+      have hi0 := (orderEmbOfFin_pair (by decide : (0 : Fin 3) < 1) I.property).1
       exact ⟨I, (mem_edges_iff _ I 0 0).mpr ⟨0, hi0, by simp [witnessNotCoherent, I]⟩⟩
     · let I : RowSubset 3 2 := ⟨{1, 2}, by decide⟩
-      have hi0 := (orderEmbOfFin_pair (by decide : (1 : Fin 3) < 2) I.2).1
+      have hi0 := (orderEmbOfFin_pair (by decide : (1 : Fin 3) < 2) I.property).1
       exact ⟨I, (mem_edges_iff _ I 1 0).mpr ⟨0, hi0, by simp [witnessNotCoherent, I]⟩⟩
     · let I : RowSubset 3 2 := ⟨{0, 2}, by decide⟩
-      have hi1 := (orderEmbOfFin_pair (by decide : (0 : Fin 3) < 2) I.2).2
+      have hi1 := (orderEmbOfFin_pair (by decide : (0 : Fin 3) < 2) I.property).2
       exact ⟨I, (mem_edges_iff _ I 2 0).mpr ⟨1, hi1, by simp [witnessNotCoherent, I]⟩⟩
   rw [hall, Finset.card_univ, Fintype.card_fin] at hcard; omega
 

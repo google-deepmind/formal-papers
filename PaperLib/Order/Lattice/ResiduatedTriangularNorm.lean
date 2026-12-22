@@ -60,14 +60,14 @@ lemma residSet_nonempty (T : TNorm) (x y : unitInterval) : (T.residSet x y).None
 /-- The residuum set `T.residSet x y` is bounded above by $1$. -/
 lemma residSet_bddAbove (T : TNorm) (x y : unitInterval) : BddAbove (T.residSet x y) := by
   refine ⟨1, ?_⟩
-  rintro r ⟨z, -, rfl⟩; exact z.2.2
+  rintro r ⟨z, -, rfl⟩; exact z.property.2
 
 /-- The supremum of `T.residSet x y` lies in the unit interval $[0, 1]$. -/
 lemma sSup_residSet_mem_Icc (T : TNorm) (x y : unitInterval) :
     sSup (T.residSet x y) ∈ Set.Icc (0 : ℝ) 1 := by
   refine ⟨le_csSup (T.residSet_bddAbove x y) (T.zero_mem_residSet x y),
     csSup_le (T.residSet_nonempty x y) ?_⟩
-  rintro r ⟨z, -, rfl⟩; exact z.2.2
+  rintro r ⟨z, -, rfl⟩; exact z.property.2
 
 /-- The residuum $R_T(x, y) = \sup \{z \in [0, 1] \mid T(z, x) \le y\}$ of a t-norm $T$ on
 $[0, 1]$. -/
@@ -242,7 +242,7 @@ lemma isClosed_residSet (T : TNorm)
     (x y : unitInterval) : IsClosed (T.residSet x y) := by
   have hsub : IsClosed {z : unitInterval | T z x ≤ y} :=
     isClosed_Iic.preimage (hT.comp (continuous_id.prodMk continuous_const))
-  exact (hsub.isCompact.image continuous_subtype_val).isClosed
+  exact (hsub.isCompact.image continuous_subtypeVal).isClosed
 
 /-- For a continuous t-norm $T$, the residuum $R_T(x, y)$ satisfies $T(R_T(x, y), x) \le y$. -/
 lemma resid_mul_le (T : TNorm) (hT : Continuous (fun p : unitInterval × unitInterval ↦ T p.1 p.2))
@@ -330,7 +330,8 @@ lemma nilpotentMin_le_iff_le_nilpotentMinResidFun (x y z : unitInterval) :
   classical
   rw [← Subtype.coe_le_coe, ← Subtype.coe_le_coe, coe_nilpotentMin, coe_nilpotentMinResidFun,
     min_def, max_def]
-  split_ifs <;> (constructor <;> intro h <;> linarith [x.2.1, x.2.2, y.2.1, y.2.2, z.2.1, z.2.2])
+  split_ifs <;> (constructor <;> intro h <;> linarith [x.property.1, x.property.2, y.property.1,
+      y.property.2, z.property.1, z.property.2])
 
 /-- The residuum of `TNorm.nilpotentMin` agrees pointwise with `TNorm.nilpotentMinResidFun`. -/
 lemma resid_nilpotentMin_eq_nilpotentMinResidFun (x y : unitInterval) :
@@ -369,8 +370,8 @@ theorem not_isResiduated_drastic : ¬ drastic.IsResiduated := by
   have hr_ne_one : r ≠ 1 := fun hr1 ↦ by
     rw [hr1, drastic.one_left] at hr0
     exact halfUnitInterval_ne_zero (le_antisymm hr0 nonneg')
-  have hr_lt_one : (r : ℝ) < 1 := lt_of_le_of_ne r.2.2 fun h ↦ hr_ne_one (Subtype.ext h)
-  let m : unitInterval := ⟨((r : ℝ) + 1) / 2, by linarith [r.2.1], by linarith⟩
+  have hr_lt_one : (r : ℝ) < 1 := lt_of_le_of_ne r.property.2 fun h ↦ hr_ne_one (Subtype.ext h)
+  let m : unitInterval := ⟨((r : ℝ) + 1) / 2, by linarith [r.property.1], by linarith⟩
   have hm_ne_one : m ≠ 1 := fun hm1 ↦ by
     have hval : ((r : ℝ) + 1) / 2 = 1 := congrArg Subtype.val hm1; linarith
   have hmax : max m halfUnitInterval ≠ 1 :=

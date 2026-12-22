@@ -39,6 +39,11 @@ simultaneous exact $E_2(C)$-quotients $(a_i x + b_i) / r_i$.
     `Nat.exists_infinite_pair_dvd_and_div_mem_e2Set`: simultaneous exact $E_2(C)$-quotients for
     unit-intercept forms $(a_i x + 1) / r_i$ without slope-distinctness assumptions (Eberhard 2026,
     Theorem 1).
+
+## References
+
+* Sean Eberhard, *Ratios of consecutive values of the divisor function*, arXiv:2505.00727 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

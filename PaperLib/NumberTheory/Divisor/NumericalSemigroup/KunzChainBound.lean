@@ -35,6 +35,8 @@ by `8 * (323 / 200)^g`.
   **11**, Universität Regensburg, 1987.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,12 +52,12 @@ def kunzPairChainSetA (D r₀ a₁ : ℕ) :
   (Fintype.piFinset fun _ : Fin ((r₀ - 1) / 2) ↦
     (Finset.univ : Finset (Fin (D + 1) × Fin (D + 1)))).filter
     (fun f ↦
-      (∀ k : Fin ((r₀ - 1) / 2), D - 1 ≤ (f k).1.1 + (f k).2.1) ∧
-      (∀ k : Fin ((r₀ - 1) / 2), k.1 + 1 = a₁ → (f k).1.1 = 0) ∧
-      (∀ k : Fin ((r₀ - 1) / 2), k.1 + 1 < a₁ → 1 ≤ (f k).1.1) ∧
-      (∀ k : Fin ((r₀ - 1) / 2), k.1 + 1 < a₁ → r₀ - (k.1 + 1) < a₁ → 1 ≤ (f k).2.1) ∧
-      (∀ k k' : Fin ((r₀ - 1) / 2), k'.1 = k.1 + a₁ →
-        (f k').1.1 ≤ (f k).1.1 + 1 ∧ (f k).2.1 ≤ (f k').2.1 + 1))
+      (∀ k : Fin ((r₀ - 1) / 2), D - 1 ≤ (f k).1.val + (f k).2.val) ∧
+      (∀ k : Fin ((r₀ - 1) / 2), k.val + 1 = a₁ → (f k).1.val = 0) ∧
+      (∀ k : Fin ((r₀ - 1) / 2), k.val + 1 < a₁ → 1 ≤ (f k).1.val) ∧
+      (∀ k : Fin ((r₀ - 1) / 2), k.val + 1 < a₁ → r₀ - (k.val + 1) < a₁ → 1 ≤ (f k).2.val) ∧
+      (∀ k k' : Fin ((r₀ - 1) / 2), k'.val = k.val + a₁ →
+        (f k').1.val ≤ (f k).1.val + 1 ∧ (f k).2.val ≤ (f k').2.val + 1))
 
 /-- Admissible Type-B reflection-pair configurations on `Fin ((m - 1 - r₀) / 2)` for multiplicity
 `m`, Frobenius residue `r₀`, quotient `D`, and minimal zero-coordinate residue `a₁`. -/
@@ -64,38 +66,38 @@ def kunzPairChainSetB (D m r₀ a₁ : ℕ) :
   (Fintype.piFinset fun _ : Fin ((m - 1 - r₀) / 2) ↦
     (Finset.univ : Finset (Fin D × Fin D))).filter
     (fun f ↦
-      (∀ k : Fin ((m - 1 - r₀) / 2), D - 2 ≤ (f k).1.1 + (f k).2.1) ∧
-      (∀ k : Fin ((m - 1 - r₀) / 2), r₀ + k.1 + 1 < a₁ → 1 ≤ (f k).1.1) ∧
-      (∀ k k' : Fin ((m - 1 - r₀) / 2), k'.1 = k.1 + a₁ →
-        (f k').1.1 ≤ (f k).1.1 + 1 ∧ (f k).2.1 ≤ (f k').2.1 + 1))
+      (∀ k : Fin ((m - 1 - r₀) / 2), D - 2 ≤ (f k).1.val + (f k).2.val) ∧
+      (∀ k : Fin ((m - 1 - r₀) / 2), r₀ + k.val + 1 < a₁ → 1 ≤ (f k).1.val) ∧
+      (∀ k k' : Fin ((m - 1 - r₀) / 2), k'.val = k.val + a₁ →
+        (f k').1.val ≤ (f k).1.val + 1 ∧ (f k).2.val ≤ (f k').2.val + 1))
 
 /-- Membership criterion for `kunzPairChainSetA`. -/
 theorem mem_kunzPairChainSetA {D r₀ a₁ : ℕ}
     {f : Fin ((r₀ - 1) / 2) → Fin (D + 1) × Fin (D + 1)} :
     f ∈ kunzPairChainSetA D r₀ a₁ ↔
-      (∀ k : Fin ((r₀ - 1) / 2), D - 1 ≤ (f k).1.1 + (f k).2.1) ∧
-      (∀ k : Fin ((r₀ - 1) / 2), k.1 + 1 = a₁ → (f k).1.1 = 0) ∧
-      (∀ k : Fin ((r₀ - 1) / 2), k.1 + 1 < a₁ → 1 ≤ (f k).1.1) ∧
-      (∀ k : Fin ((r₀ - 1) / 2), k.1 + 1 < a₁ → r₀ - (k.1 + 1) < a₁ → 1 ≤ (f k).2.1) ∧
-      (∀ k k' : Fin ((r₀ - 1) / 2), k'.1 = k.1 + a₁ →
-        (f k').1.1 ≤ (f k).1.1 + 1 ∧ (f k).2.1 ≤ (f k').2.1 + 1) := by
+      (∀ k : Fin ((r₀ - 1) / 2), D - 1 ≤ (f k).1.val + (f k).2.val) ∧
+      (∀ k : Fin ((r₀ - 1) / 2), k.val + 1 = a₁ → (f k).1.val = 0) ∧
+      (∀ k : Fin ((r₀ - 1) / 2), k.val + 1 < a₁ → 1 ≤ (f k).1.val) ∧
+      (∀ k : Fin ((r₀ - 1) / 2), k.val + 1 < a₁ → r₀ - (k.val + 1) < a₁ → 1 ≤ (f k).2.val) ∧
+      (∀ k k' : Fin ((r₀ - 1) / 2), k'.val = k.val + a₁ →
+        (f k').1.val ≤ (f k).1.val + 1 ∧ (f k).2.val ≤ (f k').2.val + 1) := by
   simp [kunzPairChainSetA]
 
 /-- Membership criterion for `kunzPairChainSetB`. -/
 theorem mem_kunzPairChainSetB {D m r₀ a₁ : ℕ}
     {f : Fin ((m - 1 - r₀) / 2) → Fin D × Fin D} :
     f ∈ kunzPairChainSetB D m r₀ a₁ ↔
-      (∀ k : Fin ((m - 1 - r₀) / 2), D - 2 ≤ (f k).1.1 + (f k).2.1) ∧
-      (∀ k : Fin ((m - 1 - r₀) / 2), r₀ + k.1 + 1 < a₁ → 1 ≤ (f k).1.1) ∧
-      (∀ k k' : Fin ((m - 1 - r₀) / 2), k'.1 = k.1 + a₁ →
-        (f k').1.1 ≤ (f k).1.1 + 1 ∧ (f k).2.1 ≤ (f k').2.1 + 1) := by
+      (∀ k : Fin ((m - 1 - r₀) / 2), D - 2 ≤ (f k).1.val + (f k).2.val) ∧
+      (∀ k : Fin ((m - 1 - r₀) / 2), r₀ + k.val + 1 < a₁ → 1 ≤ (f k).1.val) ∧
+      (∀ k k' : Fin ((m - 1 - r₀) / 2), k'.val = k.val + a₁ →
+        (f k').1.val ≤ (f k).1.val + 1 ∧ (f k).2.val ≤ (f k').2.val + 1) := by
   simp [kunzPairChainSetB]
 
 private def gridStep {M : ℕ} (sum_lb : ℕ) (z : ℝ) (v : Fin M → Fin M → ℝ) (qx qy : Fin M) : ℝ :=
-  if sum_lb ≤ qx.1 + qy.1 then
-    z ^ (2 + qx.1 + qy.1) *
+  if sum_lb ≤ qx.val + qy.val then
+    z ^ (2 + qx.val + qy.val) *
       ∑ px : Fin M, ∑ py : Fin M,
-        if sum_lb ≤ px.1 + py.1 ∧ qx.1 ≤ px.1 + 1 ∧ py.1 ≤ qy.1 + 1 then v px py else 0
+        if sum_lb ≤ px.val + py.val ∧ qx.val ≤ px.val + 1 ∧ py.val ≤ qy.val + 1 then v px py else 0
   else 0
 
 private def iterGridStep {M : ℕ} (sum_lb : ℕ) (z : ℝ) :
@@ -121,9 +123,11 @@ private theorem gridStep_const_mul {M : ℕ} (sum_lb : ℕ) (z c : ℝ) (v : Fin
   dsimp only [gridStep]
   split_ifs
   · have hsum : (∑ px : Fin M, ∑ py : Fin M,
-        if sum_lb ≤ px.1 + py.1 ∧ qx.1 ≤ px.1 + 1 ∧ py.1 ≤ qy.1 + 1 then c * v px py else 0) =
+        if sum_lb ≤ px.val + py.val ∧ qx.val ≤ px.val + 1 ∧
+          py.val ≤ qy.val + 1 then c * v px py else 0) =
         c * ∑ px : Fin M, ∑ py : Fin M,
-          if sum_lb ≤ px.1 + py.1 ∧ qx.1 ≤ px.1 + 1 ∧ py.1 ≤ qy.1 + 1 then v px py else 0 := by
+          if sum_lb ≤ px.val + py.val ∧ qx.val ≤ px.val + 1 ∧
+            py.val ≤ qy.val + 1 then v px py else 0 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun px _ ↦ ?_
       rw [Finset.mul_sum]
@@ -247,20 +251,20 @@ private def oneChainFinset {M : ℕ} (sum_lb : ℕ) (H : Fin M → Fin M → Pro
   (Fintype.piFinset fun _ : Fin (n + 1) ↦ (Finset.univ : Finset (Fin M × Fin M))).filter
     (fun g ↦
       H (g 0).1 (g 0).2 ∧
-      (∀ t : Fin (n + 1), sum_lb ≤ (g t).1.1 + (g t).2.1) ∧
-      (∀ t : Fin n, (g t.succ).1.1 ≤ (g t.castSucc).1.1 + 1 ∧
-        (g t.castSucc).2.1 ≤ (g t.succ).2.1 + 1))
+      (∀ t : Fin (n + 1), sum_lb ≤ (g t).1.val + (g t).2.val) ∧
+      (∀ t : Fin n, (g t.succ).1.val ≤ (g t.castSucc).1.val + 1 ∧
+        (g t.castSucc).2.val ≤ (g t.succ).2.val + 1))
 
 private theorem sum_oneChainFinset_end_eq {M : ℕ} (sum_lb : ℕ) (z : ℝ)
     (H : Fin M → Fin M → Prop) [∀ x y, Decidable (H x y)] :
     ∀ (n : ℕ) (q : Fin M × Fin M),
       ∑ g ∈ (oneChainFinset sum_lb H n).filter (fun g ↦ g (Fin.last n) = q),
-        ∏ t : Fin (n + 1), z ^ (2 + (g t).1.1 + (g t).2.1) =
+        ∏ t : Fin (n + 1), z ^ (2 + (g t).1.val + (g t).2.val) =
         iterGridStep sum_lb z n
-          (fun x y ↦ if sum_lb ≤ x.1 + y.1 ∧ H x y then z ^ (2 + x.1 + y.1) else 0) q.1 q.2
+          (fun x y ↦ if sum_lb ≤ x.val + y.val ∧ H x y then z ^ (2 + x.val + y.val) else 0) q.1 q.2
   | 0, q => by
     dsimp only [iterGridStep]
-    by_cases hok : sum_lb ≤ q.1.1 + q.2.1 ∧ H q.1 q.2
+    by_cases hok : sum_lb ≤ q.1.val + q.2.val ∧ H q.1 q.2
     · rw [ite_eq_left hok]
       have hsing : (oneChainFinset sum_lb H 0).filter (fun g ↦ g (Fin.last 0) = q) =
           {fun _ ↦ q} := by
@@ -285,14 +289,14 @@ private theorem sum_oneChainFinset_end_eq {M : ℕ} (sum_lb : ℕ) (z : ℝ)
       exact (hok ⟨h2, h1⟩).elim
   | n + 1, q => by
     dsimp only [iterGridStep, gridStep]
-    by_cases hq : sum_lb ≤ q.1.1 + q.2.1
+    by_cases hq : sum_lb ≤ q.1.val + q.2.val
     · rw [ite_eq_left hq]
       set S_cur := (oneChainFinset sum_lb H (n + 1)).filter (fun g ↦ g (Fin.last (n + 1)) = q)
       set S_prev := (oneChainFinset sum_lb H n).filter
-        (fun g' ↦ q.1.1 ≤ (g' (Fin.last n)).1.1 + 1 ∧ (g' (Fin.last n)).2.1 ≤ q.2.1 + 1)
-      have hbij : ∑ g ∈ S_cur, ∏ t : Fin (n + 2), z ^ (2 + (g t).1.1 + (g t).2.1) =
-          z ^ (2 + q.1.1 + q.2.1) *
-            ∑ g' ∈ S_prev, ∏ t : Fin (n + 1), z ^ (2 + (g' t).1.1 + (g' t).2.1) := by
+        (fun g' ↦ q.1.val ≤ (g' (Fin.last n)).1.val + 1 ∧ (g' (Fin.last n)).2.val ≤ q.2.val + 1)
+      have hbij : ∑ g ∈ S_cur, ∏ t : Fin (n + 2), z ^ (2 + (g t).1.val + (g t).2.val) =
+          z ^ (2 + q.1.val + q.2.val) *
+            ∑ g' ∈ S_prev, ∏ t : Fin (n + 1), z ^ (2 + (g' t).1.val + (g' t).2.val) := by
         rw [Finset.mul_sum]
         refine Finset.sum_bij (fun g _ ↦ Fin.init g) ?_ ?_ ?_ ?_
         · intro g hg
@@ -352,7 +356,7 @@ private theorem sum_oneChainFinset_end_eq {M : ℕ} (sum_lb : ℕ) (z : ℝ)
         (g := fun g' ↦ g' (Fin.last n)) (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _),
         Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun px _ ↦ Finset.sum_congr rfl fun py _ ↦ ?_
-      by_cases hp_ok : sum_lb ≤ px.1 + py.1 ∧ q.1.1 ≤ px.1 + 1 ∧ py.1 ≤ q.2.1 + 1
+      by_cases hp_ok : sum_lb ≤ px.val + py.val ∧ q.1.val ≤ px.val + 1 ∧ py.val ≤ q.2.val + 1
       · rw [ite_eq_left hp_ok, ← sum_oneChainFinset_end_eq sum_lb z H n (px, py)]
         congr 1
         ext g'
@@ -378,9 +382,10 @@ private theorem sum_oneChainFinset_end_eq {M : ℕ} (sum_lb : ℕ) (z : ℝ)
 
 private theorem sum_oneChainFinset_eq {M : ℕ} (sum_lb : ℕ) (z : ℝ)
     (H : Fin M → Fin M → Prop) [∀ x y, Decidable (H x y)] (n : ℕ) :
-    ∑ g ∈ oneChainFinset sum_lb H n, ∏ t : Fin (n + 1), z ^ (2 + (g t).1.1 + (g t).2.1) =
+    ∑ g ∈ oneChainFinset sum_lb H n, ∏ t : Fin (n + 1), z ^ (2 + (g t).1.val + (g t).2.val) =
       ∑ x : Fin M, ∑ y : Fin M, iterGridStep sum_lb z n
-        (fun px py ↦ if sum_lb ≤ px.1 + py.1 ∧ H px py then z ^ (2 + px.1 + py.1) else 0) x y := by
+        (fun px py ↦ if sum_lb ≤ px.val + py.val ∧
+          H px py then z ^ (2 + px.val + py.val) else 0) x y := by
   rw [← Finset.sum_fiberwise_of_maps_to
     (g := fun g ↦ g (Fin.last n)) (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _),
     Fintype.sum_prod_type]
@@ -392,51 +397,51 @@ private theorem sum_stride_pair_chains_le {M P a₁ sum_lb : ℕ} (ha₁ : 1 ≤
     {bnd : ℕ → ℝ}
     (hbnd : ∀ c < min P a₁,
       ∑ x : Fin M, ∑ y : Fin M, iterGridStep sum_lb z ((P - 1 - c) / a₁)
-        (fun px py ↦ if sum_lb ≤ px.1 + py.1 ∧ H c px py then z ^ (2 + px.1 + py.1) else 0)
+        (fun px py ↦ if sum_lb ≤ px.val + py.val ∧ H c px py then z ^ (2 + px.val + py.val) else 0)
           x y ≤ bnd c) :
     let Ω := (Fintype.piFinset fun _ : Fin P ↦ (Finset.univ : Finset (Fin M × Fin M))).filter
       (fun f ↦
-        (∀ k : Fin P, sum_lb ≤ (f k).1.1 + (f k).2.1) ∧
-        (∀ k : Fin P, k.1 < a₁ → H k.1 (f k).1 (f k).2) ∧
-        (∀ k k' : Fin P, k'.1 = k.1 + a₁ →
-          (f k').1.1 ≤ (f k).1.1 + 1 ∧ (f k).2.1 ≤ (f k').2.1 + 1))
-    ∑ f ∈ Ω, ∏ k : Fin P, z ^ (2 + (f k).1.1 + (f k).2.1) ≤
+        (∀ k : Fin P, sum_lb ≤ (f k).1.val + (f k).2.val) ∧
+        (∀ k : Fin P, k.val < a₁ → H k.val (f k).1 (f k).2) ∧
+        (∀ k k' : Fin P, k'.val = k.val + a₁ →
+          (f k').1.val ≤ (f k).1.val + 1 ∧ (f k).2.val ≤ (f k').2.val + 1))
+    ∑ f ∈ Ω, ∏ k : Fin P, z ^ (2 + (f k).1.val + (f k).2.val) ≤
       ∏ c ∈ Finset.range (min P a₁), bnd c := by
   intro Ω
   classical
   set K := min P a₁
-  let nLen : Fin K → ℕ := fun c ↦ (P - 1 - c.1) / a₁
-  have hidx_lt : ∀ (c : Fin K) (q : Fin (nLen c + 1)), c.1 + q.1 * a₁ < P := by
+  let nLen : Fin K → ℕ := fun c ↦ (P - 1 - c.val) / a₁
+  have hidx_lt : ∀ (c : Fin K) (q : Fin (nLen c + 1)), c.val + q.val * a₁ < P := by
     intro c q
-    have hc := c.2
-    have hq : q.1 ≤ (P - 1 - c.1) / a₁ := Nat.le_of_lt_succ q.2
-    have hmul : q.1 * a₁ ≤ P - 1 - c.1 := (Nat.le_div_iff_mul_le ha₁).mp hq
+    have hc := c.isLt
+    have hq : q.val ≤ (P - 1 - c.val) / a₁ := Nat.le_of_lt_succ q.isLt
+    have hmul : q.val * a₁ ≤ P - 1 - c.val := (Nat.le_div_iff_mul_le ha₁).mp hq
     dsimp only [K] at hc
     omega
   let Ψ : (Fin P → Fin M × Fin M) → ∀ c : Fin K, Fin (nLen c + 1) → Fin M × Fin M :=
-    fun f c q ↦ f ⟨c.1 + q.1 * a₁, hidx_lt c q⟩
+    fun f c q ↦ f ⟨c.val + q.val * a₁, hidx_lt c q⟩
   let chainFam : ∀ c : Fin K, Finset (Fin (nLen c + 1) → Fin M × Fin M) :=
-    fun c ↦ oneChainFinset sum_lb (H c.1) (nLen c)
-  have hle_pi : ∑ f ∈ Ω, ∏ k : Fin P, z ^ (2 + (f k).1.1 + (f k).2.1) ≤
+    fun c ↦ oneChainFinset sum_lb (H c.val) (nLen c)
+  have hle_pi : ∑ f ∈ Ω, ∏ k : Fin P, z ^ (2 + (f k).1.val + (f k).2.val) ≤
       ∑ G ∈ Fintype.piFinset chainFam,
-        ∏ c : Fin K, ∏ q : Fin (nLen c + 1), z ^ (2 + (G c q).1.1 + (G c q).2.1) := by
+        ∏ c : Fin K, ∏ q : Fin (nLen c + 1), z ^ (2 + (G c q).1.val + (G c q).2.val) := by
     refine Finset.sum_le_sum_of_injOn Ψ ?_ (Finset.image_subset_iff.mpr ?_) (fun f _ ↦ ?_)
       (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ Finset.prod_nonneg fun _ _ ↦ pow_nonneg hz _)
     · intro f₁ _ f₂ _ heq
       funext k
-      have hk := k.2
-      have hc_lt : k.1 % a₁ < K :=
-        lt_min (lt_of_le_of_lt (Nat.mod_le k.1 a₁) hk) (Nat.mod_lt k.1 ha₁)
-      have hdiv_le : k.1 / a₁ ≤ (P - 1 - k.1 % a₁) / a₁ := by
+      have hk := k.isLt
+      have hc_lt : k.val % a₁ < K :=
+        lt_min (lt_of_le_of_lt (Nat.mod_le k.val a₁) hk) (Nat.mod_lt k.val ha₁)
+      have hdiv_le : k.val / a₁ ≤ (P - 1 - k.val % a₁) / a₁ := by
         refine (Nat.le_div_iff_mul_le ha₁).mpr ?_
-        have hdm := Nat.div_add_mod k.1 a₁
-        have hmc : a₁ * (k.1 / a₁) = (k.1 / a₁) * a₁ := mul_comm _ _
+        have hdm := Nat.div_add_mod k.val a₁
+        have hmc : a₁ * (k.val / a₁) = (k.val / a₁) * a₁ := mul_comm _ _
         omega
-      let c : Fin K := ⟨k.1 % a₁, hc_lt⟩
-      let q : Fin (nLen c + 1) := ⟨k.1 / a₁, Nat.lt_succ_of_le hdiv_le⟩
+      let c : Fin K := ⟨k.val % a₁, hc_lt⟩
+      let q : Fin (nLen c + 1) := ⟨k.val / a₁, Nat.lt_succ_of_le hdiv_le⟩
       have hval := congr_fun (congr_fun heq c) q
       dsimp only [Ψ] at hval
-      have hk_eq : (⟨c.1 + q.1 * a₁, hidx_lt c q⟩ : Fin P) = k := Fin.ext (by
+      have hk_eq : (⟨c.val + q.val * a₁, hidx_lt c q⟩ : Fin P) = k := Fin.ext (by
         dsimp only [c, q]
         rw [mul_comm, add_comm, Nat.div_add_mod])
       rwa [hk_eq] at hval
@@ -446,16 +451,16 @@ private theorem sum_stride_pair_chains_le {M P a₁ sum_lb : ℕ} (ha₁ : 1 ≤
       intro c
       dsimp only [chainFam, oneChainFinset]
       rw [Finset.mem_filter, Fintype.mem_piFinset]
-      have hc_lt : c.1 < a₁ := (lt_min_iff.mp c.2).2
+      have hc_lt : c.val < a₁ := (lt_min_iff.mp c.isLt).2
       refine ⟨fun _ ↦ Finset.mem_univ _, ?_, fun q ↦ hf.2.1 _, fun q ↦ ?_⟩
       · dsimp only [Ψ]
-        have hidx0 : (⟨c.1 + (0 : Fin (nLen c + 1)).1 * a₁, hidx_lt c 0⟩ : Fin P) =
-            ⟨c.1, (lt_min_iff.mp c.2).1⟩ := Fin.ext (by simp)
+        have hidx0 : (⟨c.val + (0 : Fin (nLen c + 1)).val * a₁, hidx_lt c 0⟩ : Fin P) =
+            ⟨c.val, (lt_min_iff.mp c.isLt).1⟩ := Fin.ext (by simp)
         rw [hidx0]
-        exact hf.2.2.1 ⟨c.1, (lt_min_iff.mp c.2).1⟩ hc_lt
+        exact hf.2.2.1 ⟨c.val, (lt_min_iff.mp c.isLt).1⟩ hc_lt
       · dsimp only [Ψ]
-        refine hf.2.2.2 ⟨c.1 + q.castSucc.1 * a₁, hidx_lt c q.castSucc⟩
-          ⟨c.1 + q.succ.1 * a₁, hidx_lt c q.succ⟩ ?_
+        refine hf.2.2.2 ⟨c.val + q.castSucc.val * a₁, hidx_lt c q.castSucc⟩
+          ⟨c.val + q.succ.val * a₁, hidx_lt c q.succ⟩ ?_
         dsimp only [Fin.val_castSucc, Fin.val_succ]
         ring
     · refine le_of_eq ?_
@@ -464,15 +469,15 @@ private theorem sum_stride_pair_chains_le {M P a₁ sum_lb : ℕ} (ha₁ : 1 ≤
       rw [Finset.sum_sigma' (Finset.univ : Finset (Fin K))
         (fun c ↦ (Finset.univ : Finset (Fin (nLen c + 1))))]
       symm
-      refine Finset.sum_bij (fun s _ ↦ ⟨s.1.1 + s.2.1 * a₁, hidx_lt s.1 s.2⟩)
+      refine Finset.sum_bij (fun s _ ↦ ⟨s.1.val + s.2.val * a₁, hidx_lt s.1 s.2⟩)
         (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ (fun _ _ ↦ rfl)
       · rintro ⟨c₁, q₁⟩ _ ⟨c₂, q₂⟩ _ heq
-        have hv : c₁.1 + q₁.1 * a₁ = c₂.1 + q₂.1 * a₁ := congr_arg Fin.val heq
-        have hc₁ : c₁.1 < a₁ := (lt_min_iff.mp c₁.2).2
-        have hc₂ : c₂.1 < a₁ := (lt_min_iff.mp c₂.2).2
-        have hmod₁ : (c₁.1 + q₁.1 * a₁) % a₁ = c₁.1 := by
+        have hv : c₁.val + q₁.val * a₁ = c₂.val + q₂.val * a₁ := congr_arg Fin.val heq
+        have hc₁ : c₁.val < a₁ := (lt_min_iff.mp c₁.isLt).2
+        have hc₂ : c₂.val < a₁ := (lt_min_iff.mp c₂.isLt).2
+        have hmod₁ : (c₁.val + q₁.val * a₁) % a₁ = c₁.val := by
           rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hc₁]
-        have hmod₂ : (c₂.1 + q₂.1 * a₁) % a₁ = c₂.1 := by
+        have hmod₂ : (c₂.val + q₂.val * a₁) % a₁ = c₂.val := by
           rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hc₂]
         have hc_eq : c₁ = c₂ :=
           Fin.ext (hmod₁.symm.trans ((congr_arg (· % a₁) hv).trans hmod₂))
@@ -480,22 +485,22 @@ private theorem sum_stride_pair_chains_le {M P a₁ sum_lb : ℕ} (ha₁ : 1 ≤
         have hq_eq : q₁ = q₂ := Fin.ext (Nat.eq_of_mul_eq_mul_right ha₁ (by omega))
         rw [hq_eq]
       · intro k _
-        have hk := k.2
-        have hc_lt : k.1 % a₁ < K := lt_min
-          (lt_of_le_of_lt (Nat.mod_le k.1 a₁) hk) (Nat.mod_lt k.1 ha₁)
-        have hdiv_le : k.1 / a₁ ≤ (P - 1 - k.1 % a₁) / a₁ := by
+        have hk := k.isLt
+        have hc_lt : k.val % a₁ < K := lt_min
+          (lt_of_le_of_lt (Nat.mod_le k.val a₁) hk) (Nat.mod_lt k.val ha₁)
+        have hdiv_le : k.val / a₁ ≤ (P - 1 - k.val % a₁) / a₁ := by
           refine (Nat.le_div_iff_mul_le ha₁).mpr ?_
-          have hdm := Nat.div_add_mod k.1 a₁
-          have hmc : a₁ * (k.1 / a₁) = (k.1 / a₁) * a₁ := mul_comm _ _
+          have hdm := Nat.div_add_mod k.val a₁
+          have hmc : a₁ * (k.val / a₁) = (k.val / a₁) * a₁ := mul_comm _ _
           omega
-        refine ⟨⟨⟨k.1 % a₁, hc_lt⟩, ⟨k.1 / a₁, Nat.lt_succ_of_le hdiv_le⟩⟩,
+        refine ⟨⟨⟨k.val % a₁, hc_lt⟩, ⟨k.val / a₁, Nat.lt_succ_of_le hdiv_le⟩⟩,
           Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, ?_⟩
         exact Fin.ext (by
           dsimp only
           rw [mul_comm, add_comm, Nat.div_add_mod])
   refine hle_pi.trans ?_
   rw [← Finset.prod_univ_sum chainFam
-    (fun c g ↦ ∏ q : Fin (nLen c + 1), z ^ (2 + (g q).1.1 + (g q).2.1))]
+    (fun c g ↦ ∏ q : Fin (nLen c + 1), z ^ (2 + (g q).1.val + (g q).2.val))]
   have haux : ∀ (m : ℕ) (u v : ℕ → ℝ),
       (∀ i < m, 0 ≤ u i) → (∀ i < m, u i ≤ v i) →
       ∏ i ∈ Finset.range m, u i ≤ ∏ i ∈ Finset.range m, v i := by
@@ -512,16 +517,16 @@ private theorem sum_stride_pair_chains_le {M P a₁ sum_lb : ℕ} (ha₁ : 1 ≤
         (ih (fun i hi ↦ hu0 i (by omega)) (fun i hi ↦ huv i (by omega)))
         (huv m (Nat.lt_succ_self m)) (hu0 m (Nat.lt_succ_self m)) hmv0
   let uFn : ℕ → ℝ := fun c ↦ if hc : c < K then
-    ∑ g ∈ chainFam ⟨c, hc⟩, ∏ q : Fin (nLen ⟨c, hc⟩ + 1), z ^ (2 + (g q).1.1 + (g q).2.1) else 0
+    ∑ g ∈ chainFam ⟨c, hc⟩, ∏ q : Fin (nLen ⟨c, hc⟩ + 1), z ^ (2 + (g q).1.val + (g q).2.val) else 0
   have h1 : (∏ c : Fin K,
-      ∑ g ∈ chainFam c, ∏ q : Fin (nLen c + 1), z ^ (2 + (g q).1.1 + (g q).2.1)) =
+      ∑ g ∈ chainFam c, ∏ q : Fin (nLen c + 1), z ^ (2 + (g q).1.val + (g q).2.val)) =
       ∏ c ∈ Finset.range K, uFn c := by
     have hcongr : (∏ c : Fin K,
-        ∑ g ∈ chainFam c, ∏ q : Fin (nLen c + 1), z ^ (2 + (g q).1.1 + (g q).2.1)) =
-        ∏ c : Fin K, uFn c.1 :=
+        ∑ g ∈ chainFam c, ∏ q : Fin (nLen c + 1), z ^ (2 + (g q).1.val + (g q).2.val)) =
+        ∏ c : Fin K, uFn c.val :=
       Finset.prod_congr rfl fun c _ ↦ by
         dsimp only [uFn]
-        rw [dite_eq_left c.2]
+        rw [dite_eq_left c.isLt]
     rw [hcongr, Fin.prod_univ_eq_prod_range uFn K]
   rw [h1]
   refine haux K uFn bnd (fun c hc ↦ ?_) (fun c hc ↦ ?_)
@@ -662,24 +667,24 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
       pow120Cond wB1 qwB1 ∧ pow120Cond KB1 qKB1)
     (hchainAexc : ∀ n, ∑ x : Fin (D + 1), ∑ y : Fin (D + 1),
       iterGridStep (D - 1) z n
-        (fun px py ↦ if D - 1 ≤ px.1 + py.1 ∧ px.1 = 0 then z ^ (2 + px.1 + py.1) else 0)
+        (fun px py ↦ if D - 1 ≤ px.val + py.val ∧ px.val = 0 then z ^ (2 + px.val + py.val) else 0)
         x y ≤ 2 * lA ^ n)
     (hchainA1 : ∀ n, ∑ x : Fin (D + 1), ∑ y : Fin (D + 1),
       iterGridStep (D - 1) z n
-        (fun px py ↦ if D - 1 ≤ px.1 + py.1 ∧ 1 ≤ px.1 then z ^ (2 + px.1 + py.1) else 0)
+        (fun px py ↦ if D - 1 ≤ px.val + py.val ∧ 1 ≤ px.val then z ^ (2 + px.val + py.val) else 0)
         x y ≤ if n = 0 then wA1 else wA1 * KA1 * lA ^ n)
     (hchainA2 : ∀ n, ∑ x : Fin (D + 1), ∑ y : Fin (D + 1),
       iterGridStep (D - 1) z n
-        (fun px py ↦ if D - 1 ≤ px.1 + py.1 ∧ (1 ≤ px.1 ∧ 1 ≤ py.1) then
-          z ^ (2 + px.1 + py.1) else 0)
+        (fun px py ↦ if D - 1 ≤ px.val + py.val ∧ (1 ≤ px.val ∧ 1 ≤ py.val) then
+          z ^ (2 + px.val + py.val) else 0)
         x y ≤ if n = 0 then wA2 else wA2 * KA2 * lA ^ n)
     (hchainB0 : ∀ n, ∑ x : Fin D, ∑ y : Fin D,
       iterGridStep (D - 2) z n
-        (fun px py ↦ if D - 2 ≤ px.1 + py.1 ∧ True then z ^ (2 + px.1 + py.1) else 0)
+        (fun px py ↦ if D - 2 ≤ px.val + py.val ∧ True then z ^ (2 + px.val + py.val) else 0)
         x y ≤ if n = 0 then wB0 else wB0 * KB0 * lB ^ n)
     (hchainB1 : ∀ n, ∑ x : Fin D, ∑ y : Fin D,
       iterGridStep (D - 2) z n
-        (fun px py ↦ if D - 2 ≤ px.1 + py.1 ∧ 1 ≤ px.1 then z ^ (2 + px.1 + py.1) else 0)
+        (fun px py ↦ if D - 2 ≤ px.val + py.val ∧ 1 ≤ px.val then z ^ (2 + px.val + py.val) else 0)
         x y ≤ if n = 0 then wB1 else wB1 * KB1 * lB ^ n)
     (hexp :
       let P₁ := (r₀ - 1) / 2
@@ -697,9 +702,9 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
           ((P₂ - a₁ : ℕ) : ℤ) * qlB) ≤ 120 * (g : ℤ) + 210) :
     z_inv ^ g *
       (∑ fA ∈ kunzPairChainSetA D r₀ a₁,
-        ∏ k : Fin ((r₀ - 1) / 2), z ^ (2 + (fA k).1.1 + (fA k).2.1)) *
+        ∏ k : Fin ((r₀ - 1) / 2), z ^ (2 + (fA k).1.val + (fA k).2.val)) *
       (∑ fB ∈ kunzPairChainSetB D m r₀ a₁,
-        ∏ k : Fin ((m - 1 - r₀) / 2), z ^ (2 + (fB k).1.1 + (fB k).2.1)) ≤
+        ∏ k : Fin ((m - 1 - r₀) / 2), z ^ (2 + (fB k).1.val + (fB k).2.val)) ≤
       8 * ((323 : ℝ) / 200) ^ g := by
   rcases hbase with ⟨hz_pos, hz_inv_pos, hlA, hlB, hwA1, hKA1, hwA2, hKA2, hwB0, hKB0,
     hwB1, hKB1, cz, clA, clB, cwA1, cKA1, cwA2, cKA2, cwB0, cKB0, cwB1, cKB1⟩
@@ -719,9 +724,9 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
   set ρ : ℝ := 323 / 200
   have hρ_pos : 0 < ρ := by norm_num [ρ]
   let HA : ℕ → Fin (D + 1) → Fin (D + 1) → Prop := fun c x y ↦
-    if c + 1 = a₁ then x.1 = 0
-    else if r₀ - (c + 1) < a₁ then 1 ≤ x.1 ∧ 1 ≤ y.1
-    else 1 ≤ x.1
+    if c + 1 = a₁ then x.val = 0
+    else if r₀ - (c + 1) < a₁ then 1 ≤ x.val ∧ 1 ≤ y.val
+    else 1 ≤ x.val
   let bndA : ℕ → ℝ := fun c ↦
     let n := (P₁ - 1 - c) / a₁
     if c + 1 = a₁ then 2 * lA ^ n
@@ -730,7 +735,7 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
     else
       if n = 0 then wA1 else wA1 * KA1 * lA ^ n
   have hsumA : ∑ fA ∈ kunzPairChainSetA D r₀ a₁,
-      ∏ k : Fin P₁, z ^ (2 + (fA k).1.1 + (fA k).2.1) ≤
+      ∏ k : Fin P₁, z ^ (2 + (fA k).1.val + (fA k).2.val) ≤
       ∏ c ∈ Finset.range (min P₁ a₁), bndA c := by
     refine (Finset.sum_le_sum_of_subset_of_nonneg ?_
       (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ pow_nonneg hz_pos.le _)).trans
@@ -742,9 +747,9 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
       dsimp only [HA]
       split_ifs with heq h2
       · exact hfA.2.2.1 k heq
-      · have hlt : k.1 + 1 < a₁ := by omega
+      · have hlt : k.val + 1 < a₁ := by omega
         exact ⟨hfA.2.2.2.1 k hlt, hfA.2.2.2.2.1 k hlt h2⟩
-      · have hlt : k.1 + 1 < a₁ := by omega
+      · have hlt : k.val + 1 < a₁ := by omega
         exact hfA.2.2.2.1 k hlt
     · dsimp only [HA, bndA]
       by_cases heq : c + 1 = a₁
@@ -753,7 +758,7 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
         · simpa only [ite_eq_right heq, ite_eq_left h2] using hchainA2 ((P₁ - 1 - c) / a₁)
         · simpa only [ite_eq_right heq, ite_eq_right h2] using hchainA1 ((P₁ - 1 - c) / a₁)
   let HB : ℕ → Fin D → Fin D → Prop := fun c x _ ↦
-    if r₀ + c + 1 < a₁ then 1 ≤ x.1 else True
+    if r₀ + c + 1 < a₁ then 1 ≤ x.val else True
   let bndB : ℕ → ℝ := fun c ↦
     let n := (P₂ - 1 - c) / a₁
     if r₀ + c + 1 < a₁ then
@@ -761,7 +766,7 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
     else
       if n = 0 then wB0 else wB0 * KB0 * lB ^ n
   have hsumB : ∑ fB ∈ kunzPairChainSetB D m r₀ a₁,
-      ∏ k : Fin P₂, z ^ (2 + (fB k).1.1 + (fB k).2.1) ≤
+      ∏ k : Fin P₂, z ^ (2 + (fB k).1.val + (fB k).2.val) ≤
       ∏ c ∈ Finset.range (min P₂ a₁), bndB c := by
     refine (Finset.sum_le_sum_of_subset_of_nonneg ?_
       (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ pow_nonneg hz_pos.le _)).trans
@@ -771,7 +776,7 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
       rw [Finset.mem_filter, Fintype.mem_piFinset]
       refine ⟨fun _ ↦ Finset.mem_univ _, hfB.2.1, fun k _ ↦ ?_, hfB.2.2.2⟩
       dsimp only [HB]
-      by_cases h1 : r₀ + k.1 + 1 < a₁
+      by_cases h1 : r₀ + k.val + 1 < a₁
       · rw [ite_eq_left h1]
         exact hfB.2.2.1 k h1
       · rw [ite_eq_right h1]
@@ -1027,9 +1032,9 @@ private theorem master_kunzPairChain_le {D g m r₀ a₁ : ℕ} (ha₁_pos : 1 �
     rw [hsum_qA, hsum_qB]
     exact hexp
   set prodA := ∑ fA ∈ kunzPairChainSetA D r₀ a₁,
-    ∏ k : Fin P₁, z ^ (2 + (fA k).1.1 + (fA k).2.1)
+    ∏ k : Fin P₁, z ^ (2 + (fA k).1.val + (fA k).2.val)
   set prodB := ∑ fB ∈ kunzPairChainSetB D m r₀ a₁,
-    ∏ k : Fin P₂, z ^ (2 + (fB k).1.1 + (fB k).2.1)
+    ∏ k : Fin P₂, z ^ (2 + (fB k).1.val + (fB k).2.val)
   have hprodB_nn : 0 ≤ prodB :=
     Finset.sum_nonneg fun _ _ ↦ Finset.prod_nonneg fun _ _ ↦ pow_nonneg hz_pos.le _
   have hbB_nn : ∀ c < min P₂ a₁, 0 ≤ bndB c := fun c _ ↦ by
@@ -1117,8 +1122,8 @@ private noncomputable def v2_D3_hi_A1 : Fin 4 → Fin 4 → ℝ :=
 
 private theorem chain_bound_D3_hi_A1 (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((3 : ℝ) / 5) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ (1 ≤ px.1) then
-        ((3 : ℝ) / 5) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ (1 ≤ px.val) then
+        ((3 : ℝ) / 5) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (275481 : ℝ) / 390625
       else ((275481 : ℝ) / 390625) * (2657 / 2000) * ((1249 : ℝ) / 2000) ^ n :=
   iterGridStep_sum_le_of_midpoint 2 (sum_u := 999) (u := u_D3_hi_A) (v₂ := v2_D3_hi_A1)
@@ -1132,8 +1137,8 @@ private noncomputable def v2_D3_hi_A2 : Fin 4 → Fin 4 → ℝ :=
 
 private theorem chain_bound_D3_hi_A2 (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((3 : ℝ) / 5) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ (1 ≤ px.1 ∧ 1 ≤ py.1) then
-        ((3 : ℝ) / 5) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ (1 ≤ px.val ∧ 1 ≤ py.val) then
+        ((3 : ℝ) / 5) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (194481 : ℝ) / 390625
       else ((194481 : ℝ) / 390625) * (2299 / 2000) * ((1249 : ℝ) / 2000) ^ n :=
   iterGridStep_sum_le_of_midpoint 2 (sum_u := 999) (u := u_D3_hi_A) (v₂ := v2_D3_hi_A2)
@@ -1146,8 +1151,8 @@ private noncomputable def v2_D3_hi_Ball : Fin 3 → Fin 3 → ℝ :=
 
 private theorem chain_bound_D3_hi_Ball (n : ℕ) :
     ∑ x : Fin 3, ∑ y : Fin 3, iterGridStep 1 ((3 : ℝ) / 5) n
-      (fun px py ↦ if 1 ≤ px.1 + py.1 ∧ (True) then
-        ((3 : ℝ) / 5) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 1 ≤ px.val + py.val ∧ (True) then
+        ((3 : ℝ) / 5) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (15984 : ℝ) / 15625
       else ((15984 : ℝ) / 15625) * (1021 / 1000) * ((17 : ℝ) / 20) ^ n :=
   iterGridStep_sum_le_of_midpoint 1 (sum_u := 1000) (u := u_D3_hi_B) (v₂ := v2_D3_hi_Ball)
@@ -1160,8 +1165,8 @@ private noncomputable def v2_D3_hi_B1 : Fin 3 → Fin 3 → ℝ :=
 
 private theorem chain_bound_D3_hi_B1 (n : ℕ) :
     ∑ x : Fin 3, ∑ y : Fin 3, iterGridStep 1 ((3 : ℝ) / 5) n
-      (fun px py ↦ if 1 ≤ px.1 + py.1 ∧ (1 ≤ px.1) then
-        ((3 : ℝ) / 5) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 1 ≤ px.val + py.val ∧ (1 ≤ px.val) then
+        ((3 : ℝ) / 5) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (10584 : ℝ) / 15625
       else ((10584 : ℝ) / 15625) * (1139 / 1000) * ((17 : ℝ) / 20) ^ n :=
   iterGridStep_sum_le_of_midpoint 1 (sum_u := 1000) (u := u_D3_hi_B) (v₂ := v2_D3_hi_B1)
@@ -1175,8 +1180,8 @@ private noncomputable def v2_D3_lo_A1 : Fin 4 → Fin 4 → ℝ :=
 
 private theorem chain_bound_D3_lo_A1 (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ (1 ≤ px.1) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ (1 ≤ px.val) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (14560625 : ℝ) / 16777216
       else ((14560625 : ℝ) / 16777216) * (631 / 500) * ((771 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_midpoint 2 (sum_u := 1002) (u := u_D3_lo_A) (v₂ := v2_D3_lo_A1)
@@ -1190,8 +1195,8 @@ private noncomputable def v2_D3_lo_A2 : Fin 4 → Fin 4 → ℝ :=
 
 private theorem chain_bound_D3_lo_A2 (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ (1 ≤ px.1 ∧ 1 ≤ py.1) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ (1 ≤ px.val ∧ 1 ≤ py.val) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (10400625 : ℝ) / 16777216
       else ((10400625 : ℝ) / 16777216) * (277 / 250) * ((771 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_midpoint 2 (sum_u := 1002) (u := u_D3_lo_A) (v₂ := v2_D3_lo_A2)
@@ -1204,8 +1209,8 @@ private noncomputable def v2_D3_lo_Ball : Fin 3 → Fin 3 → ℝ :=
 
 private theorem chain_bound_D3_lo_Ball (n : ℕ) :
     ∑ x : Fin 3, ∑ y : Fin 3, iterGridStep 1 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 1 ≤ px.1 + py.1 ∧ (True) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 1 ≤ px.val + py.val ∧ (True) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (313625 : ℝ) / 262144
       else ((313625 : ℝ) / 262144) * (2051 / 2000) * ((987 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_midpoint 1 (sum_u := 1001) (u := u_D3_lo_B) (v₂ := v2_D3_lo_Ball)
@@ -1218,8 +1223,8 @@ private noncomputable def v2_D3_lo_B1 : Fin 3 → Fin 3 → ℝ :=
 
 private theorem chain_bound_D3_lo_B1 (n : ℕ) :
     ∑ x : Fin 3, ∑ y : Fin 3, iterGridStep 1 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 1 ≤ px.1 + py.1 ∧ (1 ≤ px.1) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 1 ≤ px.val + py.val ∧ (1 ≤ px.val) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (209625 : ℝ) / 262144
       else ((209625 : ℝ) / 262144) * (2297 / 2000) * ((987 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_midpoint 1 (sum_u := 1001) (u := u_D3_lo_B) (v₂ := v2_D3_lo_B1)
@@ -1237,8 +1242,8 @@ private noncomputable def v2_D4_A1 : Fin 5 → Fin 5 → ℝ :=
 
 private theorem chain_bound_D4_A1 (n : ℕ) :
     ∑ x : Fin 5, ∑ y : Fin 5, iterGridStep 3 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 3 ≤ px.1 + py.1 ∧ (1 ≤ px.1) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 3 ≤ px.val + py.val ∧ (1 ≤ px.val) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (839215625 : ℝ) / 1073741824
       else ((839215625 : ℝ) / 1073741824) * (2597 / 2000) * ((149 : ℝ) / 250) ^ n :=
   iterGridStep_sum_le_of_midpoint 3 (sum_u := 998) (u := u_D4_A) (v₂ := v2_D4_A1)
@@ -1255,8 +1260,8 @@ private noncomputable def v2_D4_A2 : Fin 5 → Fin 5 → ℝ :=
 
 private theorem chain_bound_D4_A2 (n : ℕ) :
     ∑ x : Fin 5, ∑ y : Fin 5, iterGridStep 3 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 3 ≤ px.1 + py.1 ∧ (1 ≤ px.1 ∧ 1 ≤ py.1) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 3 ≤ px.val + py.val ∧ (1 ≤ px.val ∧ 1 ≤ py.val) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (672815625 : ℝ) / 1073741824
       else ((672815625 : ℝ) / 1073741824) * (437 / 400) * ((149 : ℝ) / 250) ^ n :=
   iterGridStep_sum_le_of_midpoint 3 (sum_u := 998) (u := u_D4_A) (v₂ := v2_D4_A2)
@@ -1270,8 +1275,8 @@ private noncomputable def v2_D4_Ball : Fin 4 → Fin 4 → ℝ :=
 
 private theorem chain_bound_D4_Ball (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ (True) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ (True) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (18720625 : ℝ) / 16777216
       else ((18720625 : ℝ) / 16777216) * (2161 / 2000) * ((771 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_midpoint 2 (sum_u := 1002) (u := u_D4_B) (v₂ := v2_D4_Ball)
@@ -1285,8 +1290,8 @@ private noncomputable def v2_D4_B1 : Fin 4 → Fin 4 → ℝ :=
 
 private theorem chain_bound_D4_B1 (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ (1 ≤ px.1) then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ (1 ≤ px.val) then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       if n = 0 then (14560625 : ℝ) / 16777216
       else ((14560625 : ℝ) / 16777216) * (631 / 500) * ((771 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_midpoint 2 (sum_u := 1002) (u := u_D4_B) (v₂ := v2_D4_B1)
@@ -1294,24 +1299,24 @@ private theorem chain_bound_D4_B1 (n : ℕ) :
 
 private theorem chain_bound_D3_hi_Aexc (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((3 : ℝ) / 5) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ px.1 = 0 then
-        ((3 : ℝ) / 5) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ px.val = 0 then
+        ((3 : ℝ) / 5) ^ (2 + px.val + py.val) else 0) x y ≤
       2 * ((1249 : ℝ) / 2000) ^ n :=
   iterGridStep_sum_le_of_zero_step 2 (sum_u := 999) (u := u_D3_hi_A)
     (by norm_num [gridStep, u_D3_hi_A, Fin.forall_fin_succ, Fin.sum_univ_four]) n
 
 private theorem chain_bound_D3_lo_Aexc (n : ℕ) :
     ∑ x : Fin 4, ∑ y : Fin 4, iterGridStep 2 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 2 ≤ px.1 + py.1 ∧ px.1 = 0 then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 2 ≤ px.val + py.val ∧ px.val = 0 then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       2 * ((771 : ℝ) / 1000) ^ n :=
   iterGridStep_sum_le_of_zero_step 2 (sum_u := 1002) (u := u_D3_lo_A)
     (by norm_num [gridStep, u_D3_lo_A, Fin.forall_fin_succ, Fin.sum_univ_four]) n
 
 private theorem chain_bound_D4_Aexc (n : ℕ) :
     ∑ x : Fin 5, ∑ y : Fin 5, iterGridStep 3 ((5 : ℝ) / 8) n
-      (fun px py ↦ if 3 ≤ px.1 + py.1 ∧ px.1 = 0 then
-        ((5 : ℝ) / 8) ^ (2 + px.1 + py.1) else 0) x y ≤
+      (fun px py ↦ if 3 ≤ px.val + py.val ∧ px.val = 0 then
+        ((5 : ℝ) / 8) ^ (2 + px.val + py.val) else 0) x y ≤
       2 * ((149 : ℝ) / 250) ^ n :=
   iterGridStep_sum_le_of_zero_step 3 (sum_u := 998) (u := u_D4_A)
     (by norm_num [gridStep, u_D4_A, Fin.forall_fin_succ, Fin.sum_univ_five]) n
@@ -1321,9 +1326,9 @@ theorem prod_kunzPairChain_D3_hi_le {g m r₀ a₁ : ℕ} (_hr₀_pos : 1 ≤ r�
     (ha₁_pos : 1 ≤ a₁) (_ha₁_lt : a₁ < m) (hg_hi : 9 * g ≤ 20 * m) :
     ((5 : ℝ) / 3) ^ g *
       (∑ fA ∈ kunzPairChainSetA 3 r₀ a₁,
-        ∏ k : Fin ((r₀ - 1) / 2), ((3 : ℝ) / 5) ^ (2 + (fA k).1.1 + (fA k).2.1)) *
+        ∏ k : Fin ((r₀ - 1) / 2), ((3 : ℝ) / 5) ^ (2 + (fA k).1.val + (fA k).2.val)) *
       (∑ fB ∈ kunzPairChainSetB 3 m r₀ a₁,
-        ∏ k : Fin ((m - 1 - r₀) / 2), ((3 : ℝ) / 5) ^ (2 + (fB k).1.1 + (fB k).2.1)) ≤
+        ∏ k : Fin ((m - 1 - r₀) / 2), ((3 : ℝ) / 5) ^ (2 + (fB k).1.val + (fB k).2.val)) ≤
       8 * ((323 : ℝ) / 200) ^ g :=
   master_kunzPairChain_le ha₁_pos
     (qz_inv := 128) (qlA := -117) (qlB := -40) (qwA1 := -87) (qKA1 := 72)
@@ -1341,9 +1346,9 @@ theorem prod_kunzPairChain_D3_lo_le {g m r₀ a₁ : ℕ} (_hr₀_pos : 1 ≤ r�
     (ha₁_pos : 1 ≤ a₁) (_ha₁_lt : a₁ < m) (hg_lo : 20 * m ≤ 9 * g) :
     ((8 : ℝ) / 5) ^ g *
       (∑ fA ∈ kunzPairChainSetA 3 r₀ a₁,
-        ∏ k : Fin ((r₀ - 1) / 2), ((5 : ℝ) / 8) ^ (2 + (fA k).1.1 + (fA k).2.1)) *
+        ∏ k : Fin ((r₀ - 1) / 2), ((5 : ℝ) / 8) ^ (2 + (fA k).1.val + (fA k).2.val)) *
       (∑ fB ∈ kunzPairChainSetB 3 m r₀ a₁,
-        ∏ k : Fin ((m - 1 - r₀) / 2), ((5 : ℝ) / 8) ^ (2 + (fB k).1.1 + (fB k).2.1)) ≤
+        ∏ k : Fin ((m - 1 - r₀) / 2), ((5 : ℝ) / 8) ^ (2 + (fB k).1.val + (fB k).2.val)) ≤
       8 * ((323 : ℝ) / 200) ^ g :=
   master_kunzPairChain_le ha₁_pos
     (qz_inv := 118) (qlA := -65) (qlB := -3) (qwA1 := -35) (qKA1 := 59)
@@ -1361,9 +1366,9 @@ theorem prod_kunzPairChain_D4_le {g m r₀ a₁ : ℕ} (_hr₀_pos : 1 ≤ r₀)
     (ha₁_pos : 1 ≤ a₁) (_ha₁_lt : a₁ < m) :
     ((8 : ℝ) / 5) ^ g *
       (∑ fA ∈ kunzPairChainSetA 4 r₀ a₁,
-        ∏ k : Fin ((r₀ - 1) / 2), ((5 : ℝ) / 8) ^ (2 + (fA k).1.1 + (fA k).2.1)) *
+        ∏ k : Fin ((r₀ - 1) / 2), ((5 : ℝ) / 8) ^ (2 + (fA k).1.val + (fA k).2.val)) *
       (∑ fB ∈ kunzPairChainSetB 4 m r₀ a₁,
-        ∏ k : Fin ((m - 1 - r₀) / 2), ((5 : ℝ) / 8) ^ (2 + (fB k).1.1 + (fB k).2.1)) ≤
+        ∏ k : Fin ((m - 1 - r₀) / 2), ((5 : ℝ) / 8) ^ (2 + (fB k).1.val + (fB k).2.val)) ≤
       8 * ((323 : ℝ) / 200) ^ g :=
   master_kunzPairChain_le ha₁_pos
     (qz_inv := 118) (qlA := -129) (qlB := -65) (qwA1 := -61) (qKA1 := 66)

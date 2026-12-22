@@ -472,7 +472,7 @@ private lemma discrete_gronwall {e : ℕ → ℝ} {α β : ℝ} (hα : 0 ≤ α)
   intro k
   have hpow : (1 + α) ^ k ≤ Real.exp ((k : ℝ) * α) := by
     calc (1 + α) ^ k ≤ Real.exp α ^ k := pow_le_pow_left₀ h1α hexp_ge k
-      _ = Real.exp ((k : ℝ) * α) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((k : ℝ) * α) := by rw [← Real.exp_natCast_mul]
   exact (hle k).trans (mul_le_mul_of_nonneg_left hpow (mul_nonneg (Nat.cast_nonneg k) hβ))
 
 private lemma vpSympStep_lip {d : ℕ} {E : ℝ → Ed(d) → Ed(d)} {s h L : ℝ} (hL : 0 ≤ L)

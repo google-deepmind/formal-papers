@@ -52,6 +52,11 @@ bases on $bv_\infty$, and the $\beta$-duals $cs^\beta = bv$ and $bv^\beta = cs$.
   `SequenceSpace.isEmpty_schauderBasis_bvSeq_infty`.
 * **$\beta$-duals of $cs$ and $bv$**: `SequenceSpace.betaDual_cs_eq_bv`,
   `SequenceSpace.betaDual_bv_eq_cs`.
+
+## References
+
+* Murat Kirişci, *The sequence space bv and some applications*, arXiv:1403.1720 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -369,17 +374,18 @@ section BVBKSpaces
 
 /-- The Banach BK-space `bv_p = (ℓ^p)_Δ` of sequences whose backward difference lies in `ℓ^p`. -/
 abbrev BVSeq (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) : Type _ :=
-  MatrixDomain (bvBackDiffMatrix : ℕ → ℕ → 𝕜) isTriangleMatrix_bvBackDiffMatrix (lpToSeqLM 𝕜 p)
+  MatrixDomain (bvBackDiffMatrix : ℕ → ℕ → 𝕜) isTriangleMatrix_bvBackDiffMatrix
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
 
 /-- Canonical linear sequence embedding of `BVSeq 𝕜 p` into `ℕ → 𝕜`. -/
 noncomputable def bvToSeqLM (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) : BVSeq 𝕜 p →ₗ[𝕜] (ℕ → 𝕜) :=
   matrixDomainToSeqLM (bvBackDiffMatrix : ℕ → ℕ → 𝕜) isTriangleMatrix_bvBackDiffMatrix
-    (lpToSeqLM 𝕜 p)
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
 
 theorem bvToSeqLM_def (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) :
     bvToSeqLM 𝕜 p =
       matrixDomainToSeqLM (bvBackDiffMatrix : ℕ → ℕ → 𝕜) isTriangleMatrix_bvBackDiffMatrix
-        (lpToSeqLM 𝕜 p) := (rfl)
+        (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) := (rfl)
 
 /-- Coordinate formula for `bvToSeqLM`: `(bvToSeqLM 𝕜 p x) n = ∑ k ∈ range (n + 1), x.toTarget k`.
 -/
@@ -387,33 +393,28 @@ theorem bvToSeqLM_apply (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) (x : BVSeq
     bvToSeqLM 𝕜 p x n = ∑ k ∈ Finset.range (n + 1), x.toTarget k := by
   rw [bvToSeqLM_def, matrixDomainToSeqLM_apply, triMatrixInv_bvBackDiffMatrix_eq_sumTriangleMatrix,
     matrixTransform_sumTriangleMatrix_apply]
-  simp only [lpToSeqLM_apply]
+  simp only [FunLike.coeLinearMap_apply]
 
 @[simp 1100]
 theorem matrixTransform_bvBackDiffMatrix_bvToSeqLM (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞)
     (x : BVSeq 𝕜 p) :
-    matrixTransform bvBackDiffMatrix (bvToSeqLM 𝕜 p x) = lpToSeqLM 𝕜 p x.toTarget :=
+    matrixTransform bvBackDiffMatrix (bvToSeqLM 𝕜 p x) = x.toTarget :=
   matrixTransform_matrixDomainToSeqLM (bvBackDiffMatrix : ℕ → ℕ → 𝕜)
-    isTriangleMatrix_bvBackDiffMatrix (lpToSeqLM 𝕜 p) x
+    isTriangleMatrix_bvBackDiffMatrix (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) x
 
 /-- `bvToSeqLM 𝕜 p` is injective. -/
 theorem bvToSeqLM_injective (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) :
     Function.Injective (bvToSeqLM 𝕜 p) :=
-  matrixDomainToSeqLM_injective isTriangleMatrix_bvBackDiffMatrix (lpToSeqLM_injective 𝕜 p)
+  matrixDomainToSeqLM_injective isTriangleMatrix_bvBackDiffMatrix DFunLike.coe_injective
 
 /-- The sequence range of `BVSeq 𝕜 p` is `{x | MemBVpSeq p x}`. -/
 theorem range_bvToSeqLM (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) :
     Set.range (bvToSeqLM 𝕜 p) = {x : ℕ → 𝕜 | MemBVpSeq p x} := by
   rw [bvToSeqLM_def, range_matrixDomainToSeqLM]
-  have hrange : Set.range (lpToSeqLM 𝕜 p) = {y : ℕ → 𝕜 | Memℓp y p} := by
+  have hrange :
+      Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) = {y : ℕ → 𝕜 | Memℓp y p} := by
     ext y
-    constructor
-    · rintro ⟨f, rfl⟩
-      have hfn : lpToSeqLM 𝕜 p f = ⇑f := funext (lpToSeqLM_apply 𝕜 p f)
-      rw [Set.mem_ofPred_eq, hfn]
-      exact lp.memℓp f
-    · intro hy
-      exact ⟨⟨y, hy⟩, funext (lpToSeqLM_apply 𝕜 p ⟨y, hy⟩)⟩
+    exact lp.mem_range_coe
   rw [hrange]
   ext x
   exact (memBVpSeq_iff_mem_matrixDomain p x).symm
@@ -427,7 +428,7 @@ theorem isBKSpace_bvSeq (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 �
 noncomputable def bvSeqLinearIsometryEquiv (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     BVSeq 𝕜 p ≃ₗᵢ[𝕜] lp (fun _ : ℕ ↦ 𝕜) p :=
   matrixDomainLinearIsometryEquiv (bvBackDiffMatrix : ℕ → ℕ → 𝕜) isTriangleMatrix_bvBackDiffMatrix
-    (lpToSeqLM 𝕜 p)
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
 
 @[simp]
 theorem bvSeqLinearIsometryEquiv_apply (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -449,11 +450,11 @@ theorem norm_bvSeq_one_eq_bvSeqNorm {𝕜 : Type*} [RCLike 𝕜] (x : BVSeq 𝕜
   have htarget := matrixTransform_bvBackDiffMatrix_bvToSeqLM 𝕜 1 x
   have h0 : x.toTarget 0 = bvToSeqLM 𝕜 1 x 0 := by
     have := congrFun htarget 0
-    simpa [lpToSeqLM_apply] using this.symm
+    simpa using this.symm
   have hsucc : ∀ k : ℕ, x.toTarget (k + 1) = bvToSeqLM 𝕜 1 x (k + 1) - bvToSeqLM 𝕜 1 x k :=
     fun k ↦ by
       have := congrFun htarget (k + 1)
-      simpa [lpToSeqLM_apply] using this.symm
+      simpa using this.symm
   simp_rw [h0, hsucc]
 
 /-- The constant-one sequence `e = (1, 1, 1, …)` as an element of `BVSeq 𝕜 1`. -/
@@ -481,11 +482,11 @@ noncomputable def bvLimCLM (𝕜 : Type*) [RCLike 𝕜] : BVSeq 𝕜 1 →L[𝕜
   LinearMap.mkContinuous
     { toFun x := ∑' k, x.toTarget k
       map_add' x y := by
-        simp only [MatrixDomain.toTarget_add, lp.coeFn_add, Pi.add_apply]
+        simp only [MatrixDomain.toTarget_add, FunLike.coe_add, Pi.add_apply]
         exact ((lp.hasSum_norm_one x.toTarget).summable.of_norm).tsum_add
           ((lp.hasSum_norm_one y.toTarget).summable.of_norm)
       map_smul' c x := by
-        simp only [MatrixDomain.toTarget_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        simp only [MatrixDomain.toTarget_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           RingHom.id_apply, tsum_mul_left] }
     1
     fun x ↦ by
@@ -561,7 +562,7 @@ noncomputable def bv0ToSeqLM (𝕜 : Type*) [RCLike 𝕜] : bv0Submodule 𝕜 �
 
 @[simp]
 theorem bv0ToSeqLM_apply (𝕜 : Type*) [RCLike 𝕜] (x : bv0Submodule 𝕜) (n : ℕ) :
-    bv0ToSeqLM 𝕜 x n = bvToSeqLM 𝕜 1 x.1 n := (rfl)
+    bv0ToSeqLM 𝕜 x n = bvToSeqLM 𝕜 1 x.val n := (rfl)
 
 /-- `bv0ToSeqLM 𝕜` is injective. -/
 theorem bv0ToSeqLM_injective (𝕜 : Type*) [RCLike 𝕜] :
@@ -575,9 +576,9 @@ theorem range_bv0ToSeqLM (𝕜 : Type*) [RCLike 𝕜] :
   simp only [Set.mem_range, Set.mem_ofPred_eq, memBv0Seq_def, memBvSeq_iff_memBVpSeq_one]
   constructor
   · rintro ⟨x, rfl⟩
-    have hfn : bv0ToSeqLM 𝕜 x = bvToSeqLM 𝕜 1 x.1 := rfl
+    have hfn : bv0ToSeqLM 𝕜 x = bvToSeqLM 𝕜 1 x.val := rfl
     rw [hfn, ← Set.mem_ofPred_eq (p := MemBVpSeq 1), ← range_bvToSeqLM 𝕜 1]
-    exact ⟨⟨x.1, rfl⟩, x.2⟩
+    exact ⟨⟨x.val, rfl⟩, x.property⟩
   · rintro ⟨hz1, hz0⟩
     have hmem : z ∈ Set.range (bvToSeqLM 𝕜 1) := by
       rw [range_bvToSeqLM 𝕜 1]; exact hz1
@@ -587,7 +588,7 @@ theorem range_bv0ToSeqLM (𝕜 : Type*) [RCLike 𝕜] :
 /-- `bv0Submodule 𝕜` is a Banach BK-space under `bv0ToSeqLM 𝕜`. -/
 theorem isBKSpace_bv0Submodule (𝕜 : Type*) [RCLike 𝕜] : IsBKSpace (bv0ToSeqLM 𝕜) where
   injective := bv0ToSeqLM_injective 𝕜
-  continuous_coord k := ((isBKSpace_bvSeq 𝕜 1).continuous_coord k).comp continuous_subtype_val
+  continuous_coord k := ((isBKSpace_bvSeq 𝕜 1).continuous_coord k).comp continuous_subtypeVal
 
 /-- **Direct-sum decomposition `bv = bv_0 ⊕ 𝕂 e`**: `bv0Submodule 𝕜` and `𝕜 ∙ bvConstOne 𝕜` are
 complementary submodules of `BVSeq 𝕜 1`. -/
@@ -615,25 +616,28 @@ private noncomputable def bv0ForwardDiffCLM (𝕜 : Type*) [RCLike 𝕜] :
     bv0Submodule 𝕜 →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 :=
   LinearMap.mkContinuous
     { toFun x :=
-        ⟨fun k ↦ -x.1.toTarget (k + 1), memℓp_gen <| by
+        ⟨fun k ↦ -x.val.toTarget (k + 1), memℓp_gen <| by
           simpa only [ENNReal.toReal_one, Real.rpow_one, norm_neg] using
-            (summable_nat_add_iff 1).2 (lp.hasSum_norm_one x.1.toTarget).summable⟩
+            (summable_nat_add_iff 1).2 (lp.hasSum_norm_one x.val.toTarget).summable⟩
       map_add' x y := lp.ext <| funext fun k ↦ by
-        simp only [Submodule.coe_add, MatrixDomain.toTarget_add, lp.coeFn_add, Pi.add_apply]
+        change -(x + y : bv0Submodule 𝕜).val.toTarget (k + 1) =
+          -x.val.toTarget (k + 1) + -y.val.toTarget (k + 1)
+        simp only [Submodule.coe_add, MatrixDomain.toTarget_add, FunLike.coe_add, Pi.add_apply]
         ring
       map_smul' c x := lp.ext <| funext fun k ↦ by
-        simp only [Submodule.coe_smul, MatrixDomain.toTarget_smul, lp.coeFn_smul, Pi.smul_apply,
-          smul_eq_mul, RingHom.id_apply]
+        change -(c • x : bv0Submodule 𝕜).val.toTarget (k + 1) = c * -x.val.toTarget (k + 1)
+        simp only [Submodule.coe_smul, MatrixDomain.toTarget_smul, FunLike.coe_smul, Pi.smul_apply,
+          smul_eq_mul]
         ring }
     1
     fun x ↦ by
       rw [one_mul, ← (lp.hasSum_norm_one _).tsum_eq]
-      have h1 := (lp.hasSum_norm_one x.1.toTarget).tsum_eq
-      have h2 := (lp.hasSum_norm_one x.1.toTarget).summable.tsum_eq_zero_add
-      have h3 : (∑' k, ‖-x.1.toTarget (k + 1)‖) = ∑' k, ‖x.1.toTarget (k + 1)‖ :=
+      have h1 := (lp.hasSum_norm_one x.val.toTarget).tsum_eq
+      have h2 := (lp.hasSum_norm_one x.val.toTarget).summable.tsum_eq_zero_add
+      have h3 : (∑' k, ‖-x.val.toTarget (k + 1)‖) = ∑' k, ‖x.val.toTarget (k + 1)‖ :=
         tsum_congr fun k ↦ norm_neg _
-      change (∑' k, ‖-x.1.toTarget (k + 1)‖) ≤ ‖x.1.toTarget‖
-      linarith [norm_nonneg (x.1.toTarget 0)]
+      change (∑' k, ‖-x.val.toTarget (k + 1)‖) ≤ ‖x.val.toTarget‖
+      linarith [norm_nonneg (x.val.toTarget 0)]
 
 private noncomputable def bv0ForwardDiffInvCLM (𝕜 : Type*) [RCLike 𝕜] :
     lp (fun _ : ℕ ↦ 𝕜) 1 →L[𝕜] bv0Submodule 𝕜 :=
@@ -655,7 +659,7 @@ private noncomputable def bv0ForwardDiffInvCLM (𝕜 : Type*) [RCLike 𝕜] :
           change (∑' k, y k) + ∑' k, -y k = 0
           rw [tsum_neg, add_neg_cancel]⟩
       map_add' x y := Subtype.ext <| MatrixDomain.ext <| lp.ext <| funext fun j ↦ by
-        simp only [Submodule.coe_add, MatrixDomain.toTarget_add, lp.coeFn_add, Pi.add_apply]
+        simp only [Submodule.coe_add, MatrixDomain.toTarget_add, FunLike.coe_add, Pi.add_apply]
         cases j with
         | zero =>
           change (∑' k, (x + y) k) = (∑' k, x k) + ∑' k, y k
@@ -663,18 +667,18 @@ private noncomputable def bv0ForwardDiffInvCLM (𝕜 : Type*) [RCLike 𝕜] :
             ((lp.hasSum_norm_one y).summable.of_norm)
         | succ k =>
           change -(x + y) k = -x k + -y k
-          simp only [lp.coeFn_add, Pi.add_apply]
+          simp only [FunLike.coe_add, Pi.add_apply]
           ring
       map_smul' c x := Subtype.ext <| MatrixDomain.ext <| lp.ext <| funext fun j ↦ by
-        simp only [RingHom.id_apply, Submodule.coe_smul, MatrixDomain.toTarget_smul, lp.coeFn_smul,
-          Pi.smul_apply, smul_eq_mul]
+        simp only [RingHom.id_apply, Submodule.coe_smul, MatrixDomain.toTarget_smul,
+          FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         cases j with
         | zero =>
           change (∑' k, (c • x) k) = c * ∑' k, x k
           simp [tsum_mul_left]
         | succ k =>
           change -(c • x) k = c * -x k
-          simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+          simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
           ring }
     2
     fun y ↦ by
@@ -695,30 +699,30 @@ private noncomputable def bv0ForwardDiffInvCLM (𝕜 : Type*) [RCLike 𝕜] :
 `(x_k - x_{k + 1})_{k ∈ ℕ}` with inverse `y ↦ (∑' k, y (n + k))_{n ∈ ℕ}`. -/
 noncomputable def bv0ForwardDiffEquiv (𝕜 : Type*) [RCLike 𝕜] :
     bv0Submodule 𝕜 ≃L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 :=
-  ContinuousLinearEquiv.equivOfInverse (bv0ForwardDiffCLM 𝕜) (bv0ForwardDiffInvCLM 𝕜)
-    (fun x ↦ Subtype.ext <| MatrixDomain.ext <| lp.ext <| funext fun n ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap (bv0ForwardDiffCLM 𝕜) (bv0ForwardDiffInvCLM 𝕜)
+    (ContinuousLinearMap.ext fun y ↦ lp.ext <| funext fun k ↦ by
+      change -(-y k) = y k
+      exact neg_neg _)
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext <| MatrixDomain.ext <| lp.ext <| funext fun n ↦ by
       cases n with
       | zero =>
-        have h0 : bvLimCLM 𝕜 x.1 = 0 := (mem_bv0Submodule_iff_bvLimCLM_eq_zero x.1).1 x.2
-        have hsum : Summable (x.1.toTarget : ℕ → 𝕜) :=
-          (lp.hasSum_norm_one x.1.toTarget).summable.of_norm
+        have h0 : bvLimCLM 𝕜 x.val = 0 := (mem_bv0Submodule_iff_bvLimCLM_eq_zero x.val).1 x.property
+        have hsum : Summable (x.val.toTarget : ℕ → 𝕜) :=
+          (lp.hasSum_norm_one x.val.toTarget).summable.of_norm
         rw [bvLimCLM_apply, hsum.tsum_eq_zero_add] at h0
-        change (∑' k, -x.1.toTarget (k + 1)) = x.1.toTarget 0
+        change (∑' k, -x.val.toTarget (k + 1)) = x.val.toTarget 0
         rw [tsum_neg]
         exact eq_of_sub_eq_zero (by linear_combination -h0)
       | succ k =>
-        change -(-x.1.toTarget (k + 1)) = x.1.toTarget (k + 1)
+        change -(-x.val.toTarget (k + 1)) = x.val.toTarget (k + 1)
         exact neg_neg _)
-    (fun y ↦ lp.ext <| funext fun k ↦ by
-      change -(-y k) = y k
-      exact neg_neg _)
 
 @[simp]
 theorem bv0ForwardDiffEquiv_apply (𝕜 : Type*) [RCLike 𝕜] (x : bv0Submodule 𝕜) (k : ℕ) :
     bv0ForwardDiffEquiv 𝕜 x k = bv0ToSeqLM 𝕜 x k - bv0ToSeqLM 𝕜 x (k + 1) := by
-  have h := congrFun (matrixTransform_bvBackDiffMatrix_bvToSeqLM 𝕜 1 x.1) (k + 1)
-  rw [matrixTransform_bvBackDiffMatrix_succ, lpToSeqLM_apply] at h
-  change -x.1.toTarget (k + 1) = bvToSeqLM 𝕜 1 x.1 k - bvToSeqLM 𝕜 1 x.1 (k + 1)
+  have h := congrFun (matrixTransform_bvBackDiffMatrix_bvToSeqLM 𝕜 1 x.val) (k + 1)
+  rw [matrixTransform_bvBackDiffMatrix_succ] at h
+  change -x.val.toTarget (k + 1) = bvToSeqLM 𝕜 1 x.val k - bvToSeqLM 𝕜 1 x.val (k + 1)
   rw [← h]
   ring
 
@@ -745,29 +749,29 @@ theorem norm_bv0ForwardDiffEquiv_le {𝕜 : Type*} [RCLike 𝕜] (x : bv0Submodu
     ‖bv0ForwardDiffEquiv 𝕜 x‖ ≤ ‖(x : BVSeq 𝕜 1)‖ := by
   rw [norm_bv0ForwardDiffEquiv_eq_tsum, norm_bvSeq_one_eq_bvSeqNorm, bvSeqNorm_def]
   have htsum : (∑' k, ‖bv0ToSeqLM 𝕜 x k - bv0ToSeqLM 𝕜 x (k + 1)‖) =
-      ∑' k, ‖bvToSeqLM 𝕜 1 x.1 (k + 1) - bvToSeqLM 𝕜 1 x.1 k‖ :=
+      ∑' k, ‖bvToSeqLM 𝕜 1 x.val (k + 1) - bvToSeqLM 𝕜 1 x.val k‖ :=
     tsum_congr fun k ↦ norm_sub_rev _ _
-  linarith [norm_nonneg (bvToSeqLM 𝕜 1 x.1 0)]
+  linarith [norm_nonneg (bvToSeqLM 𝕜 1 x.val 0)]
 
 /-- Upper norm equivalence bound: `‖(x : BVSeq 𝕜 1)‖ ≤ 2 * ‖bv0ForwardDiffEquiv 𝕜 x‖`. -/
 theorem norm_bv0Submodule_le_two_mul_norm_bv0ForwardDiffEquiv {𝕜 : Type*} [RCLike 𝕜]
     (x : bv0Submodule 𝕜) :
     ‖(x : BVSeq 𝕜 1)‖ ≤ 2 * ‖bv0ForwardDiffEquiv 𝕜 x‖ := by
-  have h0 : bvLimCLM 𝕜 x.1 = 0 := (mem_bv0Submodule_iff_bvLimCLM_eq_zero x.1).1 x.2
-  have hsum_norm := (lp.hasSum_norm_one x.1.toTarget).summable
-  have hsum : Summable (x.1.toTarget : ℕ → 𝕜) := hsum_norm.of_norm
+  have h0 : bvLimCLM 𝕜 x.val = 0 := (mem_bv0Submodule_iff_bvLimCLM_eq_zero x.val).1 x.property
+  have hsum_norm := (lp.hasSum_norm_one x.val.toTarget).summable
+  have hsum : Summable (x.val.toTarget : ℕ → 𝕜) := hsum_norm.of_norm
   rw [bvLimCLM_apply, hsum.tsum_eq_zero_add] at h0
-  have ht0 : x.1.toTarget 0 = -∑' k, x.1.toTarget (k + 1) :=
+  have ht0 : x.val.toTarget 0 = -∑' k, x.val.toTarget (k + 1) :=
     eq_neg_of_add_eq_zero_left h0
-  have hle0 : ‖x.1.toTarget 0‖ ≤ ∑' k, ‖x.1.toTarget (k + 1)‖ := by
+  have hle0 : ‖x.val.toTarget 0‖ ≤ ∑' k, ‖x.val.toTarget (k + 1)‖ := by
     rw [ht0, norm_neg]
     exact norm_tsum_le_tsum_norm ((summable_nat_add_iff 1).2 hsum_norm)
-  have hnorm_x : ‖(x : BVSeq 𝕜 1)‖ = ‖x.1.toTarget 0‖ + ∑' k, ‖x.1.toTarget (k + 1)‖ := by
-    rw [MatrixDomain.norm_def, ← (lp.hasSum_norm_one x.1.toTarget).tsum_eq,
+  have hnorm_x : ‖(x : BVSeq 𝕜 1)‖ = ‖x.val.toTarget 0‖ + ∑' k, ‖x.val.toTarget (k + 1)‖ := by
+    rw [MatrixDomain.norm_def, ← (lp.hasSum_norm_one x.val.toTarget).tsum_eq,
       hsum_norm.tsum_eq_zero_add]
-  have hnorm_f : ‖bv0ForwardDiffEquiv 𝕜 x‖ = ∑' k, ‖x.1.toTarget (k + 1)‖ := by
+  have hnorm_f : ‖bv0ForwardDiffEquiv 𝕜 x‖ = ∑' k, ‖x.val.toTarget (k + 1)‖ := by
     rw [← (lp.hasSum_norm_one (bv0ForwardDiffEquiv 𝕜 x)).tsum_eq]
-    exact tsum_congr fun k ↦ norm_neg (x.1.toTarget (k + 1))
+    exact tsum_congr fun k ↦ norm_neg (x.val.toTarget (k + 1))
   linarith
 
 end BVBKSpaces
@@ -1055,7 +1059,8 @@ theorem matrixTransform_sumTriangleMatrix_unitSeq {𝕜 : Type*} [Semiring 𝕜]
 of `BVSeq 𝕜 p`. -/
 noncomputable def bvSchauderBasis (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     SchauderBasis 𝕜 (BVSeq 𝕜 p) :=
-  matrixDomainSchauderBasis isTriangleMatrix_bvBackDiffMatrix (lpToSeqLM 𝕜 p)
+  matrixDomainSchauderBasis isTriangleMatrix_bvBackDiffMatrix
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
     (lp.unconditionalBasis hp).toSchauderBasis
 
 @[simp]
@@ -1064,9 +1069,10 @@ theorem bvToSeqLM_bvSchauderBasis (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) 
     bvToSeqLM 𝕜 p (bvSchauderBasis 𝕜 p hp k) = bvStepSeq k := by
   rw [bvToSeqLM_def, bvSchauderBasis, matrixDomainToSeqLM_matrixDomainSchauderBasis,
     triMatrixInv_bvBackDiffMatrix_eq_sumTriangleMatrix]
-  have hunit : lpToSeqLM 𝕜 p ((lp.unconditionalBasis hp).toSchauderBasis k) = unitSeq k := by
+  have hunit : FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)
+      ((lp.unconditionalBasis hp).toSchauderBasis k) = unitSeq k := by
     ext n
-    simp [lpToSeqLM_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
+    simp [lp.single_apply, Pi.single_apply, unitSeq_apply]
   rw [hunit, matrixTransform_sumTriangleMatrix_unitSeq]
 
 @[simp]
@@ -1076,7 +1082,7 @@ theorem bvSchauderBasis_coord_apply (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞
       matrixTransform bvBackDiffMatrix (bvToSeqLM 𝕜 p x) k := by
   rw [bvSchauderBasis, matrixDomainSchauderBasis_coord_apply,
     matrixTransform_bvBackDiffMatrix_bvToSeqLM]
-  simp [lpToSeqLM_apply]
+  simp
 
 /-- Conditional Schauder expansion `x = ∑_{k = 0}^∞ (Δ x)_k • b⁽ᵏ⁾` in `BVSeq 𝕜 p` for
 `1 ≤ p < ∞`. -/
@@ -1225,8 +1231,8 @@ theorem betaDual_cs_eq_bv :
   ext a
   constructor
   · intro ha
-    have ha_l1 : a ∈ betaDual (Set.range (lpToSeqLM 𝕜 1)) := by
-      rw [range_lpToSeqLM_one 𝕜]
+    have ha_l1 : a ∈ betaDual (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1))) := by
+      rw [range_coeLinearMap_lp_one 𝕜]
       have hsub_l1_cs : {x : ℕ → 𝕜 | MemL1Seq x} ⊆ {x : ℕ → 𝕜 | MemCSSeq x} :=
         fun _ hx ↦ MemL1Seq.memCSSeq hx
       exact betaDual_antitone hsub_l1_cs ha
@@ -1235,35 +1241,37 @@ theorem betaDual_cs_eq_bv :
       let en : lp (fun _ : ℕ ↦ 𝕜) 1 := lp.single 1 n 1
       have hLen : L en = a n := by
         rw [betaDualCLM_apply]
-        have hfn : (fun k ↦ a k * lpToSeqLM 𝕜 1 en k) = fun k ↦ a k * unitSeq n k := by
+        have hfn : (fun k ↦ a k * FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) en k) =
+            fun k ↦ a k * unitSeq n k := by
           ext k; simp [en, lp.single_apply, Pi.single_apply, unitSeq_apply]
         rw [hfn, seriesLim_mul_unitSeq]
       have hle := L.le_opNorm en
       have hnorm : ‖en‖ = 1 := by
         simp [en]
       rwa [hLen, hnorm, mul_one] at hle
-    have hdiff_c0 : (fun k ↦ a k - a (k + 1)) ∈ betaDual (Set.range (c0ToSeqLM 𝕜)) := by
+    have hdiff_c0 : (fun k ↦ a k - a (k + 1)) ∈
+        betaDual (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜))) := by
       refine mem_betaDual_iff.2 ?_
       rintro _ ⟨f, rfl⟩
-      have hu0 : Tendsto (c0ToSeqLM 𝕜 f) atTop (𝓝 0) := by
-        have hfun : c0ToSeqLM 𝕜 f = ⇑f := funext (c0ToSeqLM_apply 𝕜 f)
-        rw [hfun, ← Nat.cofinite_eq_atTop]
+      rw [FunLike.coeLinearMap_apply]
+      have hu0 : Tendsto (f : ℕ → 𝕜) atTop (𝓝 0) := by
+        rw [← Nat.cofinite_eq_atTop]
         exact f.tendsto_cofinite
-      let x : ℕ → 𝕜 := matrixTransform bvBackDiffMatrix (c0ToSeqLM 𝕜 f)
-      have hSx : ∀ n : ℕ, ∑ j ∈ Finset.range (n + 1), x j = c0ToSeqLM 𝕜 f n := fun n ↦ by
+      let x : ℕ → 𝕜 := matrixTransform bvBackDiffMatrix f
+      have hSx : ∀ n : ℕ, ∑ j ∈ Finset.range (n + 1), x j = f n := fun n ↦ by
         rw [← matrixTransform_sumTriangleMatrix_apply,
           matrixTransform_sumTriangleMatrix_bvBackDiffMatrix]
       have hx_cs : MemCSSeq x := (memCSSeq_def x).2 ⟨0, by simp_rw [hSx]; exact hu0⟩
       obtain ⟨s, hs⟩ := (memCSSeq_def _).1 (mem_betaDual_iff.1 ha x hx_cs)
-      have hprod0 : Tendsto (fun n ↦ a n * c0ToSeqLM 𝕜 f n) atTop (𝓝 0) := by
+      have hprod0 : Tendsto (fun n ↦ a n * f n) atTop (𝓝 0) := by
         rw [tendsto_zero_iff_norm_tendsto_zero]
-        have hg0 : Tendsto (fun n ↦ ‖L‖ * ‖c0ToSeqLM 𝕜 f n‖) atTop (𝓝 0) := by
+        have hg0 : Tendsto (fun n ↦ ‖L‖ * ‖f n‖) atTop (𝓝 0) := by
           simpa only [mul_zero] using (tendsto_zero_iff_norm_tendsto_zero.1 hu0).const_mul ‖L‖
         exact squeeze_zero (fun _ ↦ norm_nonneg _)
           (fun n ↦ by rw [norm_mul]; exact mul_le_mul_of_nonneg_right (ha_bdd n) (norm_nonneg _))
           hg0
       have hsub : Tendsto (fun n ↦ ∑ k ∈ Finset.range (n + 1),
-          (a k - a (k + 1)) * c0ToSeqLM 𝕜 f k) atTop (𝓝 s) := by
+          (a k - a (k + 1)) * f k) atTop (𝓝 s) := by
         have hstep := (hs.comp (tendsto_add_atTop_nat 1)).sub
           (hprod0.comp (tendsto_add_atTop_nat 1))
         rw [sub_zero] at hstep
@@ -1278,7 +1286,7 @@ theorem betaDual_cs_eq_bv :
       fun k ↦ by
         rw [betaDualCLM_apply]
         have hfn : (fun j ↦ (a j - a (j + 1)) *
-            c0ToSeqLM 𝕜 (ZeroAtInftyContinuousMap.single k 1) j) =
+            FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) (ZeroAtInftyContinuousMap.single k 1) j) =
             fun j ↦ (a j - a (j + 1)) * unitSeq k j := by
           ext j; simp [ZeroAtInftyContinuousMap.single_apply, unitSeq_apply]
         rw [hfn, seriesLim_mul_unitSeq]

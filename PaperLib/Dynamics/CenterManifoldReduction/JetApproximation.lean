@@ -30,6 +30,11 @@ and local Hilbert-space cubic-Hermite cutoff specializations
   `C¹` approximation `φ₀` with `φ₀ 0 = 0`, `HasFDerivAt φ₀ 0 0`, and `O(‖x‖^q)` defect.
 * `Dynamics.exists_local_c1_centerManifold_approx`: local Hilbert-space existence and `O(‖x‖^q)`
   error bound for an arbitrary local `C¹` approximation `φ₀` with `φ₀ 0 = 0`.
+
+## References
+
+* Christoffer R. Heckman, Ira B. Schwartz, *Stochastic switching in slow-fast systems: a large
+  fluctuation approach*, arXiv:1307.7581 (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -55,7 +60,7 @@ private theorem norm_exp_neg_mul_defect_le
     Real.exp (-ηq * |t|) * ‖invarianceDefect Ac Ah fc fh φ (fderiv ℝ φ (u t)) (u t)‖ ≤
       max M (M₁ * r₀ ^ (1 - (q : ℤ))) * (2 * Kc) ^ q * ‖ξ‖ ^ q := by
   have hexp_mul : Real.exp (-ηq * |t|) * Real.exp (ν * |t|) ^ q ≤ 1 := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]
     refine Real.exp_le_one_iff.2 ?_
     nlinarith [abs_nonneg t]
   have hpow_u : ‖u t‖ ^ q ≤ (2 * Kc) ^ q * ‖ξ‖ ^ q * Real.exp (ν * |t|) ^ q := by

@@ -53,6 +53,9 @@ a real constant `C₀` such that `latticePotentialKernel p - (2π)⁻¹ log √(
   Math. Nachr. **3** (1950), 330–357.
 * R. J. Duffin, *Discrete potential theory*, Duke Math. J. **20** (1953), 233–251.
 * F. Spitzer, *Principles of Random Walk*, 2nd ed., Springer, 1976, ISBN 978-0-387-95154-6.
+* Akif Ibragimov, Ernest Zakirov, Ilya Indrupskiy, Daniil Anikeev, *Fundamentals in Peaceman
+  Model for Well-Block radius For Non-Linear Flows Near Well*, arXiv:2203.10140 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

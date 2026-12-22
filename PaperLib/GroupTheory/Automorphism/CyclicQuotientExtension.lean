@@ -42,6 +42,11 @@ witnesses on `DihedralGroup 3`, `Multiplicative (ZMod 4)`, and
   `MulEquiv.not_nonempty_mulEquiv_zmodFour_zmodTwoProd`: positive extension witness on
   `DihedralGroup 3` and full sharpness counterexample showing that the power-compatibility
   condition `y(g^m) = g₀^m` cannot be dropped.
+
+## References
+
+* Kazuki Sato, *Automorphism Group of the Holomorph of a Cyclic Group*, arXiv:2407.18435 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,8 +207,8 @@ private lemma extendFunOfCyclicQuotient_map_mul
     simp only [Subgroup.coe_mul, MulAut.conjNormal_apply, pow_add]
     group
   rw [hmul, extendFunOfCyclicQuotient_apply_mul_pow hm hcard y hg hpow,
-    extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg x₁ i₁.2,
-    extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg x₂ i₂.2,
+    extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg x₁ i₁.isLt,
+    extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg x₂ i₂.isLt,
     map_mul, Subgroup.coe_mul, conj_pow_eq hconj (i₁ : ℕ) x₂, pow_add]
   group
 
@@ -234,15 +239,15 @@ noncomputable def extendOfCyclicQuotient
     rcases (existsUnique_mul_pow_of_zpowers_quotient_eq_top hm hcard hg a).exists with
       ⟨⟨x, i⟩, rfl⟩
     dsimp only
-    rw [extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg x i.2,
-      extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard₀ y.symm hg₀ (y x) i.2,
+    rw [extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg x i.isLt,
+      extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard₀ y.symm hg₀ (y x) i.isLt,
       MulEquiv.symm_apply_apply]
   right_inv b := by
     rcases (existsUnique_mul_pow_of_zpowers_quotient_eq_top hm hcard₀ hg₀ b).exists with
       ⟨⟨x₀, i⟩, rfl⟩
     dsimp only
-    rw [extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard₀ y.symm hg₀ x₀ i.2,
-      extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg (y.symm x₀) i.2,
+    rw [extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard₀ y.symm hg₀ x₀ i.isLt,
+      extendFunOfCyclicQuotient_apply_mul_pow_lt hm hcard y hg (y.symm x₀) i.isLt,
       MulEquiv.apply_symm_apply]
   map_mul' := extendFunOfCyclicQuotient_map_mul hm hcard y hg hpow hconj
 
@@ -467,7 +472,7 @@ theorem exists_extendOfCyclicQuotient_dihedralThree :
   rcases hu with ⟨α, ⟨hαN, hαg⟩, huniq⟩
   refine ⟨α, ⟨fun x hx ↦ hαN ⟨x, hx⟩, hαg⟩, ?_⟩
   intro β ⟨hβN, hβg⟩
-  exact huniq β ⟨fun x ↦ hβN x.1 x.2, hβg⟩
+  exact huniq β ⟨fun x ↦ hβN x.val x.property, hβg⟩
 
 /-- `Multiplicative (ZMod 4)` and `Multiplicative (ZMod 2 × ZMod 2)` are not isomorphic as groups.
 -/
@@ -510,7 +515,7 @@ private lemma zmodFourTwoSubgroup_mem_iff (a : ZMod 2) :
 private def zmodFourTwoSubgroupEquiv : Multiplicative (ZMod 2) ≃* zmodFourTwoSubgroup where
   toFun a := ⟨Multiplicative.ofAdd (2 * (Multiplicative.toAdd a).val : ZMod 4),
     zmodFourTwoSubgroup_mem_iff _⟩
-  invFun x := Multiplicative.ofAdd (((Multiplicative.toAdd x.1).val / 2 : ℕ) : ZMod 2)
+  invFun x := Multiplicative.ofAdd (((Multiplicative.toAdd x.val).val / 2 : ℕ) : ZMod 2)
   left_inv a := by
     rcases (⟨Multiplicative.toAdd a, rfl⟩ : ∃ z : ZMod 2, a = Multiplicative.ofAdd z) with
       ⟨z, hz⟩
@@ -556,7 +561,7 @@ private def zmodTwoProdLeftSubgroupEquiv :
     Multiplicative (ZMod 2) ≃* zmodTwoProdLeftSubgroup where
   toFun a := ⟨(AddMonoidHom.inl (ZMod 2) (ZMod 2)).toMultiplicative a,
     zmodTwoProdLeftSubgroup_mem a⟩
-  invFun x := Multiplicative.ofAdd (Multiplicative.toAdd x.1).1
+  invFun x := Multiplicative.ofAdd (Multiplicative.toAdd x.val).1
   left_inv a := by
     rcases (⟨Multiplicative.toAdd a, rfl⟩ : ∃ z : ZMod 2, a = Multiplicative.ofAdd z) with
       ⟨z, hz⟩

@@ -85,6 +85,11 @@ asymptotics:
   `PaperLib.ProbabilityTheory.integral_norm_sq_eval_properComplexGaussianMeasure_one`,
   `PaperLib.ProbabilityTheory.memLp_eval_properComplexGaussianMeasure_nat`: spherical direction law
   and coordinate moments/independence of standard proper complex Gaussian vectors.
+
+## References
+
+* Wangjun Yuan, *On spectrum of sample correlation matrices from large fold tensor vectors*,
+  arXiv:2604.06823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -349,10 +354,10 @@ theorem aemeasurable_spectralMeasure {Ω n 𝕜 : Type*} [MeasurableSpace Ω] {P
   have hM_ae : AEMeasurable M P :=
     aemeasurable_pi_iff.mpr fun i ↦ aemeasurable_pi_iff.mpr fun j ↦ hM_meas i j
   have hmeas : Measurable (fun A : Matrix n n 𝕜 ↦
-      (hermitianPart A).1.spectralMeasure (hermitianPart A).2) :=
+      (hermitianPart A).val.spectralMeasure (hermitianPart A).property) :=
     Matrix.measurable_spectralMeasure.comp measurable_hermitianPart
   have heq : (fun ω ↦ (M ω).spectralMeasure (hM ω)) =
-      fun ω ↦ (hermitianPart (M ω)).1.spectralMeasure (hermitianPart (M ω)).2 := by
+      fun ω ↦ (hermitianPart (M ω)).val.spectralMeasure (hermitianPart (M ω)).property := by
     funext ω
     simp only [hermitianPart_eq_of_isHermitian (hM ω)]
   rw [heq]
@@ -648,7 +653,7 @@ private lemma sqrt_eigenvalues₀_mul_conjTranspose_self {m n 𝕜 : Type*} [Fin
     exact (toLpLin_mul_same 2 A Aᴴ).symm
   have hsq : (toEuclideanLin A).singularValues i ^ 2 =
       (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i := by
-    rw [(toEuclideanLin A).sq_singularValues_eq_eigenvalues_self_comp_adjoint hm i.2]
+    rw [(toEuclideanLin A).sq_singularValues_eq_eigenvalues_self_comp_adjoint hm i.isLt]
     simp only [Matrix.IsHermitian.eigenvalues₀]
     exact congrFun (LinearMap.IsSymmetric.eigenvalues_congr hop _ _ hm) i
   rw [← hsq, Real.sqrt_sq ((toEuclideanLin A).singularValues_nonneg i)]
@@ -1079,7 +1084,7 @@ theorem map_norm_inv_smul_properComplexGaussianMeasure_one {ι : Type*} [Fintype
     ⟨EuclideanSpace.single i₀ (1 : ℂ), by simp⟩
   rw [← map_sphereDirection_properComplexGaussianMeasure_one e,
     Measure.map_map (f := fun z : ι → ℂ ↦ sphereDirection e (WithLp.toLp 2 z))
-      continuous_subtype_val.measurable
+      continuous_subtypeVal.measurable
       ((measurable_sphereDirection e).comp (by fun_prop))]
   refine Measure.map_congr ?_
   filter_upwards [ae_ne_zero_properComplexGaussianMeasure_one (ι := ι)] with z hz

@@ -184,23 +184,24 @@ def IsSupportedOn (S : Finset ι) (E : QuditSpace Q ι →ₗ[ℂ] QuditSpace Q 
   ∃ M : (S → Q) → (S → Q) → ℂ,
     ∀ x y : ι → Q,
       opMat E x y =
-        if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.1) (fun i ↦ y i.1) else 0
+        if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.val) (fun i ↦ y i.val) else 0
 
 /-- Monotonicity of `IsSupportedOn` with respect to subset inclusion `S ⊆ T`. -/
 theorem IsSupportedOn.mono {S T : Finset ι} (hST : S ⊆ T)
     {E : QuditSpace Q ι →ₗ[ℂ] QuditSpace Q ι} (hE : IsSupportedOn S E) :
     IsSupportedOn T E := by
   obtain ⟨M, hM⟩ := hE
-  refine ⟨fun u v ↦ if ∀ j : T, j.1 ∉ S → u j = v j then
-      M (fun i ↦ u ⟨i.1, hST i.2⟩) (fun i ↦ v ⟨i.1, hST i.2⟩) else 0, fun x y ↦ ?_⟩
+  refine ⟨fun u v ↦ if ∀ j : T, j.val ∉ S → u j = v j then
+      M (fun i ↦ u ⟨i.val, hST i.property⟩) (fun i ↦ v ⟨i.val, hST i.property⟩) else 0,
+        fun x y ↦ ?_⟩
   rw [hM x y]
   by_cases houtT : ∀ i ∉ T, x i = y i
   · simp only [eq_true houtT, ↓reduceIte]
-    by_cases hin : ∀ j : T, j.1 ∉ S → x j.1 = y j.1
+    by_cases hin : ∀ j : T, j.val ∉ S → x j.val = y j.val
     · have houtS : ∀ i ∉ S, x i = y i := fun i hiS ↦
         if hiT : i ∈ T then hin ⟨i, hiT⟩ hiS else houtT i hiT
       simp only [eq_true houtS, eq_true hin, ↓reduceIte]
-    · have houtS : ¬ ∀ i ∉ S, x i = y i := fun h ↦ hin fun j hj ↦ h j.1 hj
+    · have houtS : ¬ ∀ i ∉ S, x i = y i := fun h ↦ hin fun j hj ↦ h j.val hj
       simp only [eq_false houtS, eq_false hin, ↓reduceIte]
   · have houtS : ¬ ∀ i ∉ S, x i = y i := fun h ↦ houtT fun i hiT ↦ h i fun hiS ↦ hiT (hST hiS)
     simp only [eq_false houtT, eq_false houtS, ↓reduceIte]
@@ -236,19 +237,19 @@ theorem IsSupportedOn.comp {S₁ S₂ : Finset ι} {E₁ E₂ : QuditSpace Q ι 
   obtain ⟨M₁, hM₁⟩ := hE₁
   obtain ⟨M₂, hM₂⟩ := hE₂
   let mid1 (u v : (↥(S₁ ∪ S₂)) → Q) (w : (↥(S₁ ∩ S₂)) → Q) : S₁ → Q :=
-    fun i ↦ if hi2 : i.1 ∈ S₂ then w ⟨i.1, Finset.mem_inter.mpr ⟨i.2, hi2⟩⟩
-      else v ⟨i.1, Finset.mem_union_left S₂ i.2⟩
+    fun i ↦ if hi2 : i.val ∈ S₂ then w ⟨i.val, Finset.mem_inter.mpr ⟨i.property, hi2⟩⟩
+      else v ⟨i.val, Finset.mem_union_left S₂ i.property⟩
   let mid2 (u v : (↥(S₁ ∪ S₂)) → Q) (w : (↥(S₁ ∩ S₂)) → Q) : S₂ → Q :=
-    fun i ↦ if hi1 : i.1 ∈ S₁ then w ⟨i.1, Finset.mem_inter.mpr ⟨hi1, i.2⟩⟩
-      else u ⟨i.1, Finset.mem_union_right S₁ i.2⟩
+    fun i ↦ if hi1 : i.val ∈ S₁ then w ⟨i.val, Finset.mem_inter.mpr ⟨hi1, i.property⟩⟩
+      else u ⟨i.val, Finset.mem_union_right S₁ i.property⟩
   refine ⟨fun u v ↦ ∑ w : (↥(S₁ ∩ S₂)) → Q,
-      M₁ (fun i ↦ u ⟨i.1, Finset.mem_union_left S₂ i.2⟩) (mid1 u v w) *
-        M₂ (mid2 u v w) (fun i ↦ v ⟨i.1, Finset.mem_union_right S₁ i.2⟩), fun x y ↦ ?_⟩
+      M₁ (fun i ↦ u ⟨i.val, Finset.mem_union_left S₂ i.property⟩) (mid1 u v w) *
+        M₂ (mid2 u v w) (fun i ↦ v ⟨i.val, Finset.mem_union_right S₁ i.property⟩), fun x y ↦ ?_⟩
   rw [opMat_comp]
   by_cases hout : ∀ i ∉ S₁ ∪ S₂, x i = y i
   · simp only [eq_true hout, ↓reduceIte]
-    let u : (↥(S₁ ∪ S₂)) → Q := fun i ↦ x i.1
-    let v : (↥(S₁ ∪ S₂)) → Q := fun i ↦ y i.1
+    let u : (↥(S₁ ∪ S₂)) → Q := fun i ↦ x i.val
+    let v : (↥(S₁ ∪ S₂)) → Q := fun i ↦ y i.val
     have hvanish : ∀ z : ι → Q,
         ¬ ((∀ i ∉ S₁, x i = z i) ∧ (∀ i ∉ S₂, z i = y i)) →
           opMat E₁ x z * opMat E₂ z y = 0 := by
@@ -283,7 +284,7 @@ theorem IsSupportedOn.comp {S₁ S₂ : Finset ι} {E₁ E₂ : QuditSpace Q ι 
       simpa only [glueInter, hi12, ↓reduceDIte] using h
     · intro z hz
       rcases (Finset.mem_filter.mp hz).2 with ⟨hz1, hz2⟩
-      refine ⟨fun i ↦ z i.1, Finset.mem_univ _, ?_⟩
+      refine ⟨fun i ↦ z i.val, Finset.mem_univ _, ?_⟩
       ext i
       by_cases hi12 : i ∈ S₁ ∩ S₂
       · simp [glueInter, hi12]
@@ -336,13 +337,13 @@ theorem IsSupportedOn.comp {S₁ S₂ : Finset ι} {E₁ E₂ : QuditSpace Q ι 
 noncomputable def localKetBra (S : Finset ι) (u v : S → Q) :
     QuditSpace Q ι →ₗ[ℂ] QuditSpace Q ι :=
   matOp fun x y ↦
-    if (∀ i ∉ S, x i = y i) ∧ (fun i : S ↦ x i.1) = u ∧ (fun i : S ↦ y i.1) = v then 1 else 0
+    if (∀ i ∉ S, x i = y i) ∧ (fun i : S ↦ x i.val) = u ∧ (fun i : S ↦ y i.val) = v then 1 else 0
 
 /-- Definitional formula for `localKetBra S u v`. -/
 theorem localKetBra_def (S : Finset ι) (u v : S → Q) :
     localKetBra S u v =
       matOp fun x y ↦
-        if (∀ i ∉ S, x i = y i) ∧ (fun i : S ↦ x i.1) = u ∧ (fun i : S ↦ y i.1) = v then 1
+        if (∀ i ∉ S, x i = y i) ∧ (fun i : S ↦ x i.val) = u ∧ (fun i : S ↦ y i.val) = v then 1
         else 0 :=
   rfl
 
@@ -369,8 +370,8 @@ theorem eq_sum_localKetBra_of_isSupportedOn {S : Finset ι}
   rw [hsum]
   by_cases hout : ∀ i ∉ S, x i = y i
   · simp only [eq_true hout, ↓reduceIte, localKetBra, opMat_matOp, true_and]
-    rw [Finset.sum_eq_single_of_mem (fun i : S ↦ x i.1) (Finset.mem_univ _)]
-    · rw [Finset.sum_eq_single_of_mem (fun i : S ↦ y i.1) (Finset.mem_univ _)]
+    rw [Finset.sum_eq_single_of_mem (fun i : S ↦ x i.val) (Finset.mem_univ _)]
+    · rw [Finset.sum_eq_single_of_mem (fun i : S ↦ y i.val) (Finset.mem_univ _)]
       · simp
       · intro v _ hv; simp [hv.symm]
     · intro u _ hu
@@ -384,11 +385,11 @@ theorem localKetBra_union_eq_adjoint_comp {S₁ S₂ : Finset ι} (hdisj : Disjo
     (u v : (↥(S₁ ∪ S₂)) → Q) :
     localKetBra (S₁ ∪ S₂) u v =
       (LinearMap.adjoint (localKetBra S₁
-        (fun i ↦ v ⟨i.1, Finset.mem_union_left S₂ i.2⟩)
-        (fun i ↦ u ⟨i.1, Finset.mem_union_left S₂ i.2⟩))).comp
+        (fun i ↦ v ⟨i.val, Finset.mem_union_left S₂ i.property⟩)
+        (fun i ↦ u ⟨i.val, Finset.mem_union_left S₂ i.property⟩))).comp
       (localKetBra S₂
-        (fun i ↦ u ⟨i.1, Finset.mem_union_right S₁ i.2⟩)
-        (fun i ↦ v ⟨i.1, Finset.mem_union_right S₁ i.2⟩)) := by
+        (fun i ↦ u ⟨i.val, Finset.mem_union_right S₁ i.property⟩)
+        (fun i ↦ v ⟨i.val, Finset.mem_union_right S₁ i.property⟩)) := by
   refine opMat_ext fun x y ↦ ?_
   rw [opMat_comp]
   simp only [opMat_adjoint, localKetBra, opMat_matOp]
@@ -397,14 +398,15 @@ theorem localKetBra_union_eq_adjoint_comp {S₁ S₂ : Finset ι} (hdisj : Disjo
     else if hi2 : i ∈ S₂ then u ⟨i, Finset.mem_union_right S₁ hi2⟩
     else x i
   by_cases hall : (∀ i ∉ S₁ ∪ S₂, x i = y i) ∧
-      (fun i : ↥(S₁ ∪ S₂) ↦ x i.1) = u ∧ (fun i : ↥(S₁ ∪ S₂) ↦ y i.1) = v
+      (fun i : ↥(S₁ ∪ S₂) ↦ x i.val) = u ∧ (fun i : ↥(S₁ ∪ S₂) ↦ y i.val) = v
   · simp only [eq_true hall, ↓reduceIte]
     rcases hall with ⟨hout, hxu, hyv⟩
     symm
     rw [Finset.sum_eq_single_of_mem z₀ (Finset.mem_univ _)]
     · have h1 : (∀ i ∉ S₁, z₀ i = x i) ∧
-          (fun i : S₁ ↦ z₀ i.1) = (fun i : S₁ ↦ v ⟨i.1, Finset.mem_union_left S₂ i.2⟩) ∧
-          (fun i : S₁ ↦ x i.1) = (fun i : S₁ ↦ u ⟨i.1, Finset.mem_union_left S₂ i.2⟩) := by
+          (fun i : S₁ ↦ z₀ i.val) = (fun i : S₁ ↦ v ⟨i.val, Finset.mem_union_left S₂ i.property⟩) ∧
+          (fun i : S₁ ↦ x i.val) =
+            (fun i : S₁ ↦ u ⟨i.val, Finset.mem_union_left S₂ i.property⟩) := by
         refine ⟨fun i hi1 ↦ ?_, ?_, ?_⟩
         · simp only [z₀, hi1, ↓reduceDIte]
           by_cases hi2 : i ∈ S₂
@@ -413,8 +415,9 @@ theorem localKetBra_union_eq_adjoint_comp {S₁ S₂ : Finset ι} (hdisj : Disjo
         · ext ⟨i, hi1⟩; simp [z₀, hi1]
         · ext ⟨i, hi1⟩; rw [← hxu]
       have h2 : (∀ i ∉ S₂, z₀ i = y i) ∧
-          (fun i : S₂ ↦ z₀ i.1) = (fun i : S₂ ↦ u ⟨i.1, Finset.mem_union_right S₁ i.2⟩) ∧
-          (fun i : S₂ ↦ y i.1) = (fun i : S₂ ↦ v ⟨i.1, Finset.mem_union_right S₁ i.2⟩) := by
+          (fun i : S₂ ↦ z₀ i.val) = (fun i : S₂ ↦ u ⟨i.val, Finset.mem_union_right S₁ i.property⟩) ∧
+          (fun i : S₂ ↦ y i.val) =
+            (fun i : S₂ ↦ v ⟨i.val, Finset.mem_union_right S₁ i.property⟩) := by
         refine ⟨fun i hi2 ↦ ?_, ?_, ?_⟩
         · by_cases hi1 : i ∈ S₁
           · simp only [z₀, hi1, ↓reduceDIte]; rw [← hyv]
@@ -427,11 +430,13 @@ theorem localKetBra_union_eq_adjoint_comp {S₁ S₂ : Finset ι} (hdisj : Disjo
       simp only [eq_true h1, eq_true h2, ↓reduceIte, star_one, mul_one]
     · intro z _ hzne
       by_cases h1 : (∀ i ∉ S₁, z i = x i) ∧
-          (fun i : S₁ ↦ z i.1) = (fun i : S₁ ↦ v ⟨i.1, Finset.mem_union_left S₂ i.2⟩) ∧
-          (fun i : S₁ ↦ x i.1) = (fun i : S₁ ↦ u ⟨i.1, Finset.mem_union_left S₂ i.2⟩)
+          (fun i : S₁ ↦ z i.val) = (fun i : S₁ ↦ v ⟨i.val, Finset.mem_union_left S₂ i.property⟩) ∧
+          (fun i : S₁ ↦ x i.val) = (fun i : S₁ ↦ u ⟨i.val, Finset.mem_union_left S₂ i.property⟩)
       · have h2 : ¬ ((∀ i ∉ S₂, z i = y i) ∧
-            (fun i : S₂ ↦ z i.1) = (fun i : S₂ ↦ u ⟨i.1, Finset.mem_union_right S₁ i.2⟩) ∧
-            (fun i : S₂ ↦ y i.1) = (fun i : S₂ ↦ v ⟨i.1, Finset.mem_union_right S₁ i.2⟩)) := by
+            (fun i : S₂ ↦ z i.val) =
+              (fun i : S₂ ↦ u ⟨i.val, Finset.mem_union_right S₁ i.property⟩) ∧
+            (fun i : S₂ ↦ y i.val) =
+              (fun i : S₂ ↦ v ⟨i.val, Finset.mem_union_right S₁ i.property⟩)) := by
           rintro ⟨_, hz2_in, _⟩
           apply hzne
           ext i
@@ -448,11 +453,12 @@ theorem localKetBra_union_eq_adjoint_comp {S₁ S₂ : Finset ι} (hdisj : Disjo
     symm
     refine Finset.sum_eq_zero fun z _ ↦ ?_
     by_cases h1 : (∀ i ∉ S₁, z i = x i) ∧
-        (fun i : S₁ ↦ z i.1) = (fun i : S₁ ↦ v ⟨i.1, Finset.mem_union_left S₂ i.2⟩) ∧
-        (fun i : S₁ ↦ x i.1) = (fun i : S₁ ↦ u ⟨i.1, Finset.mem_union_left S₂ i.2⟩)
+        (fun i : S₁ ↦ z i.val) = (fun i : S₁ ↦ v ⟨i.val, Finset.mem_union_left S₂ i.property⟩) ∧
+        (fun i : S₁ ↦ x i.val) = (fun i : S₁ ↦ u ⟨i.val, Finset.mem_union_left S₂ i.property⟩)
     · have h2 : ¬ ((∀ i ∉ S₂, z i = y i) ∧
-          (fun i : S₂ ↦ z i.1) = (fun i : S₂ ↦ u ⟨i.1, Finset.mem_union_right S₁ i.2⟩) ∧
-          (fun i : S₂ ↦ y i.1) = (fun i : S₂ ↦ v ⟨i.1, Finset.mem_union_right S₁ i.2⟩)) := by
+          (fun i : S₂ ↦ z i.val) = (fun i : S₂ ↦ u ⟨i.val, Finset.mem_union_right S₁ i.property⟩) ∧
+          (fun i : S₂ ↦ y i.val) =
+            (fun i : S₂ ↦ v ⟨i.val, Finset.mem_union_right S₁ i.property⟩)) := by
         rintro ⟨hz2_out, hz2_in, hy2_in⟩
         apply hall
         refine ⟨fun i hi ↦ ?_, ?_, ?_⟩
@@ -549,10 +555,10 @@ theorem detectsQuantumErrors_two_mul_iff_correctsQuantumErrors
       intro u v
       rw [localKetBra_union_eq_adjoint_comp hdisj u v]
       obtain ⟨c, hc⟩ := hcorr S₁ hS₁ S₂ hS₂
-        (localKetBra S₁ (fun i ↦ v ⟨i.1, Finset.mem_union_left S₂ i.2⟩)
-          (fun i ↦ u ⟨i.1, Finset.mem_union_left S₂ i.2⟩))
-        (localKetBra S₂ (fun i ↦ u ⟨i.1, Finset.mem_union_right S₁ i.2⟩)
-          (fun i ↦ v ⟨i.1, Finset.mem_union_right S₁ i.2⟩))
+        (localKetBra S₁ (fun i ↦ v ⟨i.val, Finset.mem_union_left S₂ i.property⟩)
+          (fun i ↦ u ⟨i.val, Finset.mem_union_left S₂ i.property⟩))
+        (localKetBra S₂ (fun i ↦ u ⟨i.val, Finset.mem_union_right S₁ i.property⟩)
+          (fun i ↦ v ⟨i.val, Finset.mem_union_right S₁ i.property⟩))
         (isSupportedOn_localKetBra _ _ _) (isSupportedOn_localKetBra _ _ _)
       refine ⟨c, fun ψ hψ φ hφ ↦ ?_⟩
       rw [LinearMap.comp_apply, LinearMap.adjoint_inner_right]
@@ -656,7 +662,7 @@ theorem card_powersetCard_filter_subset {ι : Type*} [Fintype ι] [DecidableEq �
 def splitComplEquiv {Q ι : Type*} [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     ((S → Q) × ((↥Sᶜ) → Q)) ≃ (ι → Q) where
   toFun p i := if hi : i ∈ S then p.1 ⟨i, hi⟩ else p.2 ⟨i, Finset.mem_compl.mpr hi⟩
-  invFun x := (fun i ↦ x i.1, fun i ↦ x i.1)
+  invFun x := (fun i ↦ x i.val, fun i ↦ x i.val)
   left_inv := fun ⟨u, w⟩ ↦ by
     ext ⟨i, hi⟩
     · simp [hi]
@@ -685,7 +691,7 @@ theorem splitComplEquiv_apply_of_notMem {Q ι : Type*} [Fintype ι] [DecidableEq
 theorem sum_diag_opMat_of_localKernel {S : Finset ι} {E : QuditSpace Q ι →ₗ[ℂ] QuditSpace Q ι}
     {M : (S → Q) → (S → Q) → ℂ}
     (hM : ∀ x y : ι → Q,
-      opMat E x y = if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.1) (fun i ↦ y i.1) else 0) :
+      opMat E x y = if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.val) (fun i ↦ y i.val) else 0) :
     (∑ x : ι → Q, opMat E x x) =
       (Fintype.card Q : ℂ) ^ (Fintype.card ι - S.card) * ∑ u : S → Q, M u u := by
   rw [← Equiv.sum_comp (splitComplEquiv S), Fintype.sum_prod_type]
@@ -717,8 +723,8 @@ theorem not_isQuantumCode_span_quditKet_of_two_le [Nonempty ι] (hq : 2 ≤ Fint
     change opMat E x x = 1
     dsimp only [E]
     rw [localKetBra, opMat_matOp]
-    have hcond : (∀ i ∉ S, x i = x i) ∧ (fun i : S ↦ x i.1) = u₀ ∧
-        (fun i : S ↦ x i.1) = u₀ := by
+    have hcond : (∀ i ∉ S, x i = x i) ∧ (fun i : S ↦ x i.val) = u₀ ∧
+        (fun i : S ↦ x i.val) = u₀ := by
       refine ⟨fun _ _ ↦ rfl, ?_, ?_⟩ <;>
         exact funext fun ⟨i, hi⟩ ↦ by dsimp only [u₀]; rw [Finset.mem_singleton.mp hi]
     simp [hcond]
@@ -728,7 +734,7 @@ theorem not_isQuantumCode_span_quditKet_of_two_le [Nonempty ι] (hq : 2 ≤ Fint
   have htr : (∑ y : ι → Q, opMat E y y) = (Fintype.card Q : ℂ) ^ (Fintype.card ι - 1) := by
     let M : (S → Q) → (S → Q) → ℂ := fun u v ↦ if u = u₀ ∧ v = u₀ then 1 else 0
     have hM : ∀ y z : ι → Q, opMat E y z =
-        if ∀ i ∉ S, y i = z i then M (fun i ↦ y i.1) (fun i ↦ z i.1) else 0 := fun y z ↦ by
+        if ∀ i ∉ S, y i = z i then M (fun i ↦ y i.val) (fun i ↦ z i.val) else 0 := fun y z ↦ by
       dsimp only [E, M]
       rw [localKetBra, opMat_matOp]
       by_cases h : ∀ i ∉ S, y i = z i

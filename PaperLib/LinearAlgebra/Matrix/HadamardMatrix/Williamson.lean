@@ -46,6 +46,8 @@ on top of the canonical `Matrix.williamsonArray` / `Matrix.williamsonMatrix` /
   **11** (1944), 65–81.
 * C. Bright, *Computational Methods for Combinatorial and Number Theoretic Problems*, PhD thesis,
   University of Waterloo, 2017, §3.1.1.
+* Curtis Bright, *A doubling construction for Williamson matrices*, arXiv:1803.01480 (2018)
+  (source licensed under CC0 1.0).
 
 ## Main declarations
 

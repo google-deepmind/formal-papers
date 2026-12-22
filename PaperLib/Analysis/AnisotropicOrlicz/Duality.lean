@@ -26,6 +26,12 @@ norm equivalence on periodic anisotropic Orlicz–Sobolev spaces `AnisoOrliczSob
   `MeasureTheory.memAnisoOrlicz_realGConj_of_abs_integral_inner_le`,
   `MeasureTheory.anisoLuxemburgNorm_realGConj_le_of_abs_integral_inner_le`.
 * `MeasureTheory.anisoOrliczSobolevPeriodic_norm_equiv`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -671,7 +677,7 @@ theorem anisoOrliczSobolevPeriodic_norm_equiv (hT : 0 < T) :
   set K₁ : ℝ := δ⁻¹ * (max M 0 * T + 1)
   set A₁ : ℝ := max 1 (C_PW * max T 1)
   refine ⟨max (C_sup + 1) (K₁ * A₁ + 1), by positivity, fun u ↦ ?_⟩
-  let v : AnisoOrliczSobolev E φ T := u.1
+  let v : AnisoOrliczSobolev E φ T := u.val
   have hmean_le : ‖intervalMean T v‖ ≤ C_sup * ‖v‖ := by
     rw [intervalMean_apply, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hT),
       intervalIntegral.integral_of_le hT.le, integral_Ioc_eq_integral_Ioo]

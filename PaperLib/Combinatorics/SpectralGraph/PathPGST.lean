@@ -35,6 +35,11 @@ Lean axioms.
   `SimpleGraph.hasPrettyGoodStateTransfer_pathGraph_four_one_two`,
   `SimpleGraph.hasPrettyGoodStateTransfer_pathGraph_five_zero_four`,
   `SimpleGraph.not_hasPrettyGoodStateTransfer_pathGraph_eight`.
+
+## References
+
+* Hiranmoy Pal, Sarojini Mohapatra, *Quantum pair state transfer on isomorphic branches*,
+  arXiv:2402.07078 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,16 +199,16 @@ private lemma sum_spectralProj_pathEigenvalue_diag (n : ℕ) (u : Fin n) :
 
 private lemma hasPGSTWith_pathGraph_of_mode_tendsto {n : ℕ} {u : Fin n} (hu : u ≠ u.rev)
     {γ : ℂ} (hγ : ‖γ‖ = 1) {t : ℕ → ℝ}
-    (hmode : ∀ j : Fin n, ¬ (n + 1) ∣ (j.1 + 1) * (u.1 + 1) → Filter.Tendsto
+    (hmode : ∀ j : Fin n, ¬ (n + 1) ∣ (j.val + 1) * (u.val + 1) → Filter.Tendsto
       (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) * (pathEigenvalue n j : ℂ)))
-      Filter.atTop (𝓝 ((-1 : ℂ) ^ j.1 * γ))) : (pathGraph n).HasPGSTWith u u.rev γ t := by
+      Filter.atTop (𝓝 ((-1 : ℂ) ^ j.val * γ))) : (pathGraph n).HasPGSTWith u u.rev γ t := by
   rw [hasPGSTWith_def]; refine ⟨hu, hγ, ?_⟩
   have hsum_γ : γ = ∑ j : Fin n, γ * ((pathGraph n).spectralProj (pathEigenvalue n j) u u : ℂ) := by
     rw [← Finset.mul_sum, ← Complex.ofReal_sum, sum_spectralProj_pathEigenvalue_diag,
       Complex.ofReal_one, mul_one]
   rw [funext fun m ↦ quantumWalk_pathGraph_apply n (t m) u u.rev, hsum_γ]
   refine tendsto_finsetSum _ fun j _ ↦ ?_
-  by_cases hdvd : (n + 1) ∣ (j.1 + 1) * (u.1 + 1)
+  by_cases hdvd : (n + 1) ∣ (j.val + 1) * (u.val + 1)
   · have hnot : pathEigenvalue n j ∉ (pathGraph n).eigenvalueSupport u := by
       rw [pathEigenvalue_mem_eigenvalueSupport_iff]; exact not_not.mpr hdvd
     have hdiag0 := (pathGraph n).spectralProj_apply_eq_zero_of_notMem_eigenvalueSupport_left hnot u
@@ -211,19 +216,19 @@ private lemma hasPGSTWith_pathGraph_of_mode_tendsto {n : ℕ} {u : Fin n} (hu : 
     simp only [mul_zero]; exact tendsto_const_nhds
   · have ht := (hmode j hdvd).mul_const
       ((pathGraph n).spectralProj (pathEigenvalue n j) u u.rev : ℂ)
-    have hrhs : ((-1 : ℂ) ^ j.1 * γ) *
+    have hrhs : ((-1 : ℂ) ^ j.val * γ) *
         ((pathGraph n).spectralProj (pathEigenvalue n j) u u.rev : ℂ) =
         γ * ((pathGraph n).spectralProj (pathEigenvalue n j) u u : ℂ) := by
       rw [spectralProj_pathEigenvalue_self_rev, Complex.ofReal_mul, Complex.ofReal_pow,
         Complex.ofReal_neg, Complex.ofReal_one]
-      have hsq : ((-1 : ℂ) ^ j.1) ^ 2 = 1 := by simp [← pow_mul]
+      have hsq : ((-1 : ℂ) ^ j.val) ^ 2 = 1 := by simp [← pow_mul]
       linear_combination (γ * ((pathGraph n).spectralProj (pathEigenvalue n j) u u : ℂ)) * hsq
     rwa [hrhs] at ht
 
 private lemma exp_I_mul_nat_pi (r : ℕ) :
     Complex.exp (Complex.I * (((r : ℝ) * Real.pi : ℝ) : ℂ)) = (-1 : ℂ) ^ r := by
   rw [show Complex.I * (((r : ℝ) * Real.pi : ℝ) : ℂ) = (r : ℂ) * ((Real.pi : ℂ) * Complex.I) by
-    push_cast; ring, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+    push_cast; ring, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
 
 private lemma tendsto_exp_neg_of_tendsto {t : ℕ → ℝ} {θ : ℝ} {z : ℂ} (hz : z ≠ 0)
     (ht : Filter.Tendsto (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) * (θ : ℂ)))
@@ -244,15 +249,15 @@ private lemma exists_pgst_seq_pathGraph_two_pow {n k : ℕ} (hk : 1 ≤ k) (hn :
     subst hn1; exact Fin.ext (by simp)
   · let E := {j : ℕ // 1 ≤ j ∧ j < 2 ^ (k - 1)}
     have : Finite E := Finite.of_injective
-      (fun j : E ↦ (⟨j.1, j.2.2⟩ : Fin (2 ^ (k - 1))))
+      (fun j : E ↦ (⟨j.val, j.property.2⟩ : Fin (2 ^ (k - 1))))
       fun a b h ↦ Subtype.ext (congrArg Fin.val h)
     cases nonempty_fintype E
     obtain ⟨t, ht_top, ht⟩ := Real.exists_seq_tendsto_exp_of_linearIndependent
       (Real.linearIndependent_two_mul_cos_pi_div_two_pow (k := k) (by omega))
-      (fun r : E ↦ (r.1 : ℝ) * Real.pi)
+      (fun r : E ↦ (r.val : ℝ) * Real.pi)
     refine ⟨t, ht_top,
       fun u hu ↦ hasPGSTWith_pathGraph_of_mode_tendsto hu (by simp) fun j _ ↦ ?_⟩
-    set r : ℕ := j.1 + 1
+    set r : ℕ := j.val + 1
     have hr1 : 1 ≤ r := Nat.succ_le_succ (Nat.zero_le _)
     have hr_lt : r < 2 ^ k := hn ▸ Nat.succ_lt_succ j.isLt
     have hn_cast : ((n : ℝ) + 1) = (2 ^ k : ℝ) := by exact_mod_cast hn
@@ -261,7 +266,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow {n k : ℕ} (hk : 1 ≤ k) (hn :
     rcases lt_trichotomy r (2 ^ (k - 1)) with hlt | heq | hgt
     · have hj_tend := ht ⟨r, hr1, hlt⟩
       dsimp only at hj_tend
-      rw [exp_I_mul_nat_pi, show (-1 : ℂ) ^ r = (-1 : ℂ) ^ j.1 * (-1) by
+      rw [exp_I_mul_nat_pi, show (-1 : ℂ) ^ r = (-1 : ℂ) ^ j.val * (-1) by
         dsimp [r]; rw [pow_succ]] at hj_tend
       rwa [heig_eq]
     · have heig0 : pathEigenvalue n j = 0 := by
@@ -271,14 +276,14 @@ private lemma exists_pgst_seq_pathGraph_two_pow {n k : ℕ} (hk : 1 ≤ k) (hn :
             cases k with | zero => omega | succ k' => simp [pow_succ']
           push_cast; rw [hpow]; field_simp [pow_ne_zero (k - 1) (two_ne_zero' ℝ)]
         rw [harg, Real.cos_pi_div_two, mul_zero]
-      have hsign : (-1 : ℂ) ^ j.1 * (-1) = 1 := by
-        rw [← pow_succ, show j.1 + 1 = 2 ^ (k - 1) from heq]
+      have hsign : (-1 : ℂ) ^ j.val * (-1) = 1 := by
+        rw [← pow_succ, show j.val + 1 = 2 ^ (k - 1) from heq]
         have hev : Even (2 ^ (k - 1)) := ⟨2 ^ (k - 2), by
           have hk1 : k - 1 = (k - 2) + 1 := by omega
           rw [hk1, pow_succ']; ring⟩
         exact hev.neg_one_pow
       rw [heig0, hsign]; simp
-    · let r' : ℕ := j.rev.1 + 1
+    · let r' : ℕ := j.rev.val + 1
       have hr'_eq : r' = 2 ^ k - r := by simp only [r', r, Fin.val_rev]; omega
       have hr'_lt : r' < 2 ^ (k - 1) := by
         have h2 : 2 * 2 ^ (k - 1) = 2 ^ k := by
@@ -296,7 +301,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow {n k : ℕ} (hk : 1 ≤ k) (hn :
         dsimp only at hj
         rwa [exp_I_mul_nat_pi r'] at hj
       have ht_neg := tendsto_exp_neg_of_tendsto (pow_ne_zero r' (by norm_num)) ht'
-      have hinv : ((-1 : ℂ) ^ r')⁻¹ = (-1 : ℂ) ^ j.1 * (-1) := by
+      have hinv : ((-1 : ℂ) ^ r')⁻¹ = (-1 : ℂ) ^ j.val * (-1) := by
         have hsq : ((-1 : ℂ) ^ r') * ((-1 : ℂ) ^ r') = 1 := by simp [← pow_add, ← two_mul]
         rw [inv_eq_of_mul_eq_one_right hsq, ← pow_succ]
         refine neg_one_pow_eq_of_even_add ⟨2 ^ (k - 1), ?_⟩
@@ -323,15 +328,15 @@ private lemma exists_pgst_seq_pathGraph_odd_prime {n p : ℕ} (hp : p.Prime) (hp
       ∀ u : Fin n, u ≠ u.rev → (pathGraph n).HasPGSTWith u u.rev Complex.I t := by
   let E := {j : ℕ // 1 ≤ j ∧ j ≤ (p - 1) / 2}
   have : Finite E := Finite.of_injective
-    (fun j : E ↦ (⟨j.1, by have := j.2.2; have := hp.two_le; omega⟩ : Fin p))
+    (fun j : E ↦ (⟨j.val, by have := j.property.2; have := hp.two_le; omega⟩ : Fin p))
     fun a b h ↦ Subtype.ext (congrArg Fin.val h)
   cases nonempty_fintype E
   obtain ⟨t, ht_top, ht⟩ := Real.exists_seq_tendsto_exp_of_linearIndependent
     (Real.linearIndependent_two_mul_cos_pi_div_odd_prime hp hp_odd)
-    (fun r : E ↦ (-1 : ℝ) ^ (r.1 - 1) * (Real.pi / 2))
+    (fun r : E ↦ (-1 : ℝ) ^ (r.val - 1) * (Real.pi / 2))
   refine ⟨t, ht_top,
     fun u hu ↦ hasPGSTWith_pathGraph_of_mode_tendsto hu Complex.norm_I fun j _ ↦ ?_⟩
-  set r : ℕ := j.1 + 1
+  set r : ℕ := j.val + 1
   have hr_lt : r < p := hn ▸ Nat.succ_lt_succ j.isLt
   have hn_cast : ((n : ℝ) + 1) = (p : ℝ) := by exact_mod_cast hn
   have heig_eq : pathEigenvalue n j = 2 * Real.cos ((r : ℝ) * Real.pi / (p : ℝ)) := by
@@ -340,9 +345,9 @@ private lemma exists_pgst_seq_pathGraph_odd_prime {n p : ℕ} (hp : p.Prime) (hp
   · have hj_tend := ht ⟨r, Nat.succ_le_succ (Nat.zero_le _), hle⟩
     dsimp only at hj_tend
     have hrhs : Complex.exp (Complex.I * (((-1 : ℝ) ^ (r - 1) * (Real.pi / 2) : ℝ) : ℂ)) =
-        (-1 : ℂ) ^ j.1 * Complex.I := by simpa [r] using exp_I_mul_sign_pi_div_two j.1
+        (-1 : ℂ) ^ j.val * Complex.I := by simpa [r] using exp_I_mul_sign_pi_div_two j.val
     rwa [heig_eq, ← hrhs]
-  · let r' : ℕ := j.rev.1 + 1
+  · let r' : ℕ := j.rev.val + 1
     have hr'_eq : r' = p - r := by simp only [r', r, Fin.val_rev]; omega
     have hr'_le : r' ≤ (p - 1) / 2 := by obtain ⟨a, ha⟩ := hp_odd; omega
     have heig_neg : pathEigenvalue n j = -(2 * Real.cos ((r' : ℝ) * Real.pi / (p : ℝ))) := by
@@ -357,7 +362,7 @@ private lemma exists_pgst_seq_pathGraph_odd_prime {n p : ℕ} (hp : p.Prime) (hp
       rwa [exp_I_mul_sign_pi_div_two (r' - 1)] at hj_tend
     have ht_neg := tendsto_exp_neg_of_tendsto
       (mul_ne_zero (pow_ne_zero _ (by norm_num)) Complex.I_ne_zero) ht_pos
-    have hinv : ((-1 : ℂ) ^ (r' - 1) * Complex.I)⁻¹ = (-1 : ℂ) ^ j.1 * Complex.I := by
+    have hinv : ((-1 : ℂ) ^ (r' - 1) * Complex.I)⁻¹ = (-1 : ℂ) ^ j.val * Complex.I := by
       have hr'1 : 1 ≤ r' := Nat.succ_le_succ (Nat.zero_le _)
       have hmul : ((-1 : ℂ) ^ (r' - 1) * Complex.I) * ((-1 : ℂ) ^ r' * Complex.I) = 1 := by
         have hpow : (-1 : ℂ) ^ (r' - 1) * (-1 : ℂ) ^ r' = -1 := by
@@ -391,7 +396,7 @@ private lemma exists_rat_sum_of_mem_span {S : Finset ℕ} {f : ℕ → ℝ} {x :
 private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 ≤ k)
     (hp : p.Prime) (hp_odd : Odd p) (hn : n + 1 = 2 ^ k * p) :
     ∃ t : ℕ → ℝ, Filter.Tendsto t Filter.atTop Filter.atTop ∧
-      ∀ u : Fin n, u ≠ u.rev → 2 ^ (k - 1) ∣ (u.1 + 1) →
+      ∀ u : Fin n, u ≠ u.rev → 2 ^ (k - 1) ∣ (u.val + 1) →
         (pathGraph n).HasPGSTWith u u.rev 1 t := by
   classical
   let N : ℕ := 2 ^ k * p
@@ -443,11 +448,11 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
       hmulD, mul_div_cancel_right₀ _ hD_ne_R]
   let E_even := {j : ℕ // 1 ≤ j ∧ j ≤ N / 2 ∧ Even j ∧ ¬ (2 * p) ∣ j}
   have : Finite E_even := Finite.of_injective
-    (fun j : E_even ↦ (⟨j.1, by have := j.2.2.1; omega⟩ : Fin N))
+    (fun j : E_even ↦ (⟨j.val, by have := j.property.2.1; omega⟩ : Fin N))
     fun a b h ↦ Subtype.ext (congrArg Fin.val h)
   cases nonempty_fintype E_even
   let θ : Fin d_odd ⊕ E_even → ℝ :=
-    Sum.elim (fun i ↦ (1 / (D : ℝ)) * (b_odd i : ℝ)) (fun j ↦ fCos j.1)
+    Sum.elim (fun i ↦ (1 / (D : ℝ)) * (b_odd i : ℝ)) (fun j ↦ fCos j.val)
   have hli_θ : LinearIndependent ℚ θ := by
     rw [Fintype.linearIndependent_iff]; intro c hc; rw [Fintype.sum_sum_type] at hc
     let x_odd : V_odd := ∑ i : Fin d_odd, (c (Sum.inl i) / (D : ℚ)) • b_odd i
@@ -456,7 +461,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
       change (((c (Sum.inl i) / (D : ℚ) : ℚ) : ℝ) * (b_odd i : ℝ)) =
         (c (Sum.inl i) : ℝ) * ((1 / (D : ℝ)) * (b_odd i : ℝ))
       push_cast; ring
-    obtain ⟨c_odd, hc_odd⟩ := exists_rat_sum_of_mem_span x_odd.2
+    obtain ⟨c_odd, hc_odd⟩ := exists_rat_sum_of_mem_span x_odd.property
     let S_even : Finset ℕ := (Finset.Icc 1 (N / 2)).filter fun r ↦ Even r ∧ ¬ (2 * p) ∣ r
     let c_even : ℕ → ℚ := fun r ↦
       if hr : 1 ≤ r ∧ r ≤ N / 2 ∧ Even r ∧ ¬ (2 * p) ∣ r then c (Sum.inr ⟨r, hr⟩) else 0
@@ -465,7 +470,8 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
       symm
       refine Finset.sum_bij (fun r hr ↦ ⟨r, ?_⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun a _ b _ h ↦ congrArg Subtype.val h)
-        (fun j _ ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨j.2.1, j.2.2.1⟩, j.2.2.2⟩,
+        (fun j _ ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨j.property.1,
+            j.property.2.1⟩, j.property.2.2⟩,
           Subtype.ext rfl⟩) ?_
       · obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hr
         exact ⟨(Finset.mem_Icc.mp h1).1, (Finset.mem_Icc.mp h1).2, h2⟩
@@ -493,7 +499,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
     (Sum.elim (fun _ ↦ 0) (fun _ ↦ Real.pi))
   refine ⟨t, ht_top,
     fun u hu hu_dvd ↦ hasPGSTWith_pathGraph_of_mode_tendsto hu (by simp) fun j hndvd ↦ ?_⟩
-  set r : ℕ := j.1 + 1
+  set r : ℕ := j.val + 1
   have hr1 : 1 ≤ r := Nat.succ_le_succ (Nat.zero_le _)
   have hr_lt : r < N := by dsimp [N]; exact hn ▸ Nat.succ_lt_succ j.isLt
   have hn_cast : ((n : ℝ) + 1) = (N : ℝ) := by exact_mod_cast hn
@@ -505,7 +511,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
       have hpow : 2 ^ k = 2 * 2 ^ (k - 1) := by
         cases k with | zero => omega | succ k' => simp [pow_succ']
       exact ⟨s * b, by rw [hs, hb, hpow]; ring⟩
-    have hj_odd : Odd j.1 := by obtain ⟨s, hs⟩ := hr_ev; exact ⟨s - 1, by omega⟩
+    have hj_odd : Odd j.val := by obtain ⟨s, hs⟩ := hr_ev; exact ⟨s - 1, by omega⟩
     rw [hj_odd.neg_one_pow, mul_one, heig_eq]
     by_cases hle : r ≤ N / 2
     · simpa [θ, Complex.exp_pi_mul_I, mul_comm Complex.I] using
@@ -529,7 +535,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
         simpa [θ, Complex.exp_pi_mul_I, mul_comm Complex.I] using
           ht (Sum.inr ⟨r', by omega, by omega, hr'_ev, hr'_not_2p⟩)
       simpa [hfCos_neg] using tendsto_exp_neg_of_tendsto (by norm_num) ht_r'
-  · have hj_ev : Even j.1 := by obtain ⟨s, hs⟩ := hr_odd; exact ⟨s, by omega⟩
+  · have hj_ev : Even j.val := by obtain ⟨s, hs⟩ := hr_odd; exact ⟨s, by omega⟩
     rw [hj_ev.neg_one_pow, one_mul, heig_eq]
     have hr_mem : r ∈ S_odd := Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hr1, hr_lt⟩, hr_odd⟩
     have hexp_prod (m : ℕ) : Complex.exp (Complex.I * (t m : ℂ) * (fCos r : ℂ)) =
@@ -537,7 +543,7 @@ private lemma exists_pgst_seq_pathGraph_two_pow_mul_prime {n k p : ℕ} (hk : 1 
           (Complex.exp (Complex.I * (t m : ℂ) * (θ (Sum.inl i) : ℂ))) ^ (zCoord r i) := by
       rw [hfCos_odd r hr_mem, Complex.ofReal_sum, Finset.mul_sum, Complex.exp_sum]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [← Complex.exp_int_mul]; congr 1; dsimp [θ]; push_cast; ring
+      rw [← Complex.exp_intCast_mul]; congr 1; dsimp [θ]; push_cast; ring
     simp_rw [hexp_prod]; rw [show (1 : ℂ) = ∏ _i : Fin d_odd, (1 : ℂ) by simp]
     refine tendsto_finsetProd _ fun i _ ↦ ?_
     have hi : Filter.Tendsto (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) * (θ (Sum.inl i) : ℂ)))
@@ -555,7 +561,7 @@ theorem exists_universal_pgst_seq_pathGraph {n : ℕ}
     ∃ γ : ℂ, ∃ t : ℕ → ℝ, ‖γ‖ = 1 ∧ Filter.Tendsto t Filter.atTop Filter.atTop ∧
       ∀ u : Fin n, u ≠ u.rev →
         ((∃ k : ℕ, 1 ≤ k ∧ n + 1 = 2 ^ k) ∨
-          (∃ k p : ℕ, p.Prime ∧ Odd p ∧ n + 1 = 2 ^ k * p ∧ 2 ^ (k - 1) ∣ (u.1 + 1))) →
+          (∃ k p : ℕ, p.Prime ∧ Odd p ∧ n + 1 = 2 ^ k * p ∧ 2 ^ (k - 1) ∣ (u.val + 1))) →
         (pathGraph n).HasPGSTWith u u.rev γ t := by
   rcases hn with ⟨k, hk, h2k⟩ | ⟨k, p, hp, hp_odd, h2kp⟩
   · obtain ⟨t, ht_top, ht⟩ := exists_pgst_seq_pathGraph_two_pow hk h2k
@@ -582,7 +588,7 @@ theorem exists_universal_pgst_seq_pathGraph {n : ℕ}
         rwa [hk_eq]
 
 private lemma add_eq_of_hasPrettyGoodStateTransfer_pathGraph {n : ℕ} {u v : Fin n}
-    (h : (pathGraph n).HasPrettyGoodStateTransfer u v) : (u.1 + 1) + (v.1 + 1) = n + 1 := by
+    (h : (pathGraph n).HasPrettyGoodStateTransfer u v) : (u.val + 1) + (v.val + 1) = n + 1 := by
   have hsc := h.areStronglyCospectral
   rw [hasPrettyGoodStateTransfer_def] at h
   obtain ⟨γ, t, hpgst⟩ := h
@@ -590,15 +596,15 @@ private lemma add_eq_of_hasPrettyGoodStateTransfer_pathGraph {n : ℕ} {u v : Fi
   have hdiag := hsc.spectralProj_diag_eq (pathEigenvalue n ⟨0, u.pos⟩)
   rw [spectralProj_pathEigenvalue_apply, spectralProj_pathEigenvalue_apply] at hdiag
   simp only [Nat.cast_zero, zero_add, one_mul] at hdiag
-  set αu : ℝ := ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
-  set αv : ℝ := ((v.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
+  set αu : ℝ := ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
+  set αv : ℝ := ((v.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
   have hαu_lt : αu < Real.pi := by
     dsimp [αu]; rw [div_lt_iff₀ (by positivity)]
-    have : (u.1 : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ u.isLt
+    have : (u.val : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ u.isLt
     nlinarith [Real.pi_pos]
   have hαv_lt : αv < Real.pi := by
     dsimp [αv]; rw [div_lt_iff₀ (by positivity)]
-    have : (v.1 : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ v.isLt
+    have : (v.val : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ v.isLt
     nlinarith [Real.pi_pos]
   have hαu_pos : 0 < αu := by dsimp [αu]; positivity
   have hαv_pos : 0 < αv := by dsimp [αv]; positivity
@@ -623,7 +629,7 @@ private lemma add_eq_of_hasPrettyGoodStateTransfer_pathGraph {n : ℕ} {u v : Fi
     have hmul := congrArg (· * ((n : ℝ) + 1)) (by rw [hq0] at hq; linarith : αu = αv)
     dsimp [αu, αv] at hmul; rw [div_mul_cancel₀ _ hn_ne, div_mul_cancel₀ _ hn_ne] at hmul
     have hu_eq := mul_right_cancel₀ Real.pi_ne_zero hmul
-    exact huv (Fin.ext (by exact_mod_cast (by linarith : (u.1 : ℝ) = (v.1 : ℝ))))
+    exact huv (Fin.ext (by exact_mod_cast (by linarith : (u.val : ℝ) = (v.val : ℝ))))
   · have hsum_pi : (αu + αv) / 2 = Real.pi / 2 :=
       Real.strictAntiOn_cos.injOn ⟨by linarith, by linarith⟩
         ⟨by positivity, by linarith [Real.pi_pos]⟩ (by rw [hcos0, Real.cos_pi_div_two])
@@ -631,35 +637,35 @@ private lemma add_eq_of_hasPrettyGoodStateTransfer_pathGraph {n : ℕ} {u v : Fi
     dsimp [αu, αv] at hmul
     rw [add_mul, div_mul_cancel₀ _ hn_ne, div_mul_cancel₀ _ hn_ne, ← add_mul] at hmul
     exact_mod_cast (mul_left_cancel₀ Real.pi_ne_zero (by linarith) :
-      ((u.1 : ℝ) + 1) + ((v.1 : ℝ) + 1) = (n : ℝ) + 1)
+      ((u.val : ℝ) + 1) + ((v.val : ℝ) + 1) = (n : ℝ) + 1)
 
 private lemma tendsto_exp_nat_cos_of_hasPGSTWith_pathGraph {n : ℕ} {u : Fin n} {γ : ℂ}
     {t : ℕ → ℝ} (h : (pathGraph n).HasPGSTWith u u.rev γ t) {x : ℕ}
-    (hndvd : ¬ (n + 1) ∣ x * (u.1 + 1)) :
+    (hndvd : ¬ (n + 1) ∣ x * (u.val + 1)) :
     Filter.Tendsto (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) *
       ((2 * Real.cos ((x : ℝ) * Real.pi / ((n + 1 : ℕ) : ℝ)) : ℝ) : ℂ)))
       Filter.atTop (𝓝 (if Even x then -γ else γ)) := by
   let N : ℕ := n + 1
   have hN_pos : 0 < N := Nat.succ_pos n
-  have hsuff : ∀ r : ℕ, 1 ≤ r → r < N → ¬ N ∣ r * (u.1 + 1) →
+  have hsuff : ∀ r : ℕ, 1 ≤ r → r < N → ¬ N ∣ r * (u.val + 1) →
       Filter.Tendsto (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) *
         ((2 * Real.cos ((r : ℝ) * Real.pi / (N : ℝ)) : ℝ) : ℂ)))
         Filter.atTop (𝓝 (if Even r then -γ else γ)) := by
     intro r hr1 hr_lt hndvd_r
     let j : Fin n := ⟨r - 1, by omega⟩
-    have hj1 : j.1 + 1 = r := by dsimp [j]; omega
+    have hj1 : j.val + 1 = r := by dsimp [j]; omega
     have hmem : pathEigenvalue n j ∈ (pathGraph n).eigenvalueSupport u := by
       rw [pathEigenvalue_mem_eigenvalueSupport_iff, hj1]; exact hndvd_r
     have heig : pathEigenvalue n j = 2 * Real.cos ((r : ℝ) * Real.pi / (N : ℝ)) := by
-      rw [pathEigenvalue_apply, show ((j.1 : ℝ) + 1) = (r : ℝ) from by exact_mod_cast hj1]
+      rw [pathEigenvalue_apply, show ((j.val : ℝ) + 1) = (r : ℝ) from by exact_mod_cast hj1]
       push_cast [N]; rfl
     rw [← heig]
     by_cases hev : Even r
     · simp only [hev, ↓reduceIte]; refine h.tendsto_exp_of_spectralProj_apply_eq_neg hmem ?_
-      have hj_odd : Odd j.1 := by obtain ⟨k, hk⟩ := hev; exact ⟨k - 1, by dsimp [j]; omega⟩
+      have hj_odd : Odd j.val := by obtain ⟨k, hk⟩ := hev; exact ⟨k - 1, by dsimp [j]; omega⟩
       rw [spectralProj_pathEigenvalue_self_rev, hj_odd.neg_one_pow, neg_one_mul]
     · simp only [hev, ↓reduceIte]; refine h.tendsto_exp_of_spectralProj_apply_eq hmem ?_
-      have hj_ev : Even j.1 := by
+      have hj_ev : Even j.val := by
         obtain ⟨k, hk⟩ := Nat.not_even_iff_odd.mp hev; exact ⟨k, by dsimp [j]; omega⟩
       rw [spectralProj_pathEigenvalue_self_rev, hj_ev.neg_one_pow, one_mul]
   let q₀ : ℕ := x / (2 * N); let r₀ : ℕ := x % (2 * N)
@@ -675,11 +681,11 @@ private lemma tendsto_exp_nat_cos_of_hasPGSTWith_pathGraph {n : ℕ} {u : Fin n}
       rw [hxR]; push_cast; field_simp [hN_ne], Real.cos_add_int_mul_two_pi]
   have hev_r₀ : Even x ↔ Even r₀ := by
     (conv_lhs => rw [hdiv]); rw [Nat.even_add]; simp [show Even (2 * N * q₀) from ⟨N * q₀, by ring⟩]
-  have hndvd_r₀ : ¬ N ∣ r₀ * (u.1 + 1) := fun ⟨k, hk⟩ ↦ hndvd <| by
-    refine ⟨k + 2 * q₀ * (u.1 + 1), ?_⟩
-    change x * (u.1 + 1) = N * _; rw [hdiv, add_mul, hk]; ring
+  have hndvd_r₀ : ¬ N ∣ r₀ * (u.val + 1) := fun ⟨k, hk⟩ ↦ hndvd <| by
+    refine ⟨k + 2 * q₀ * (u.val + 1), ?_⟩
+    change x * (u.val + 1) = N * _; rw [hdiv, add_mul, hk]; ring
   have hr₀_ne0 : r₀ ≠ 0 := fun h0 ↦ hndvd_r₀ (by simp [h0])
-  have hr₀_neN : r₀ ≠ N := fun hN ↦ hndvd_r₀ ⟨u.1 + 1, by rw [hN]⟩
+  have hr₀_neN : r₀ ≠ N := fun hN ↦ hndvd_r₀ ⟨u.val + 1, by rw [hN]⟩
   change Filter.Tendsto (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) *
     ((2 * Real.cos ((x : ℝ) * Real.pi / (N : ℝ)) : ℝ) : ℂ))) _ _
   rw [hcos_r₀, show (if Even x then -γ else γ) = (if Even r₀ then -γ else γ) by simp [hev_r₀]]
@@ -695,19 +701,19 @@ private lemma tendsto_exp_nat_cos_of_hasPGSTWith_pathGraph {n : ℕ} {u : Fin n}
         rw [hrR]; push_cast; field_simp [hN_ne]; ring, Real.cos_add_int_mul_two_pi, Real.cos_neg]
     have hev_r₁ : Even r₀ ↔ Even r₁ :=
       ⟨fun ⟨a, ha⟩ ↦ ⟨N - a, by omega⟩, fun ⟨a, ha⟩ ↦ ⟨N - a, by omega⟩⟩
-    have hndvd_r₁ : ¬ N ∣ r₁ * (u.1 + 1) := fun hdvd₁ ↦ hndvd_r₀ <| by
-      rw [show r₀ * (u.1 + 1) = 2 * N * (u.1 + 1) - r₁ * (u.1 + 1) by
+    have hndvd_r₁ : ¬ N ∣ r₁ * (u.val + 1) := fun hdvd₁ ↦ hndvd_r₀ <| by
+      rw [show r₀ * (u.val + 1) = 2 * N * (u.val + 1) - r₁ * (u.val + 1) by
         rw [← Nat.sub_mul]; congr 1; omega]
-      exact Nat.dvd_sub ⟨2 * (u.1 + 1), by ring⟩ hdvd₁
+      exact Nat.dvd_sub ⟨2 * (u.val + 1), by ring⟩ hdvd₁
     rw [hcos_r₁, show (if Even r₀ then -γ else γ) = (if Even r₁ then -γ else γ) by simp [hev_r₁]]
     exact hsuff r₁ (by omega) (by omega) hndvd_r₁
 
 private lemma not_three_le_gcd_of_hasPGSTWith_pathGraph {n : ℕ} {u : Fin n} {γ : ℂ}
     {t : ℕ → ℝ} (h : (pathGraph n).HasPGSTWith u u.rev γ t) {q : ℕ} (hq : q.Prime)
     (hq_odd : Odd q) (hq_dvd : q ∣ n + 1) :
-    ¬ (3 ≤ Nat.gcd ((n + 1) / Nat.gcd (n + 1) (u.1 + 1)) (2 * ((n + 1) / q))) := by
+    ¬ (3 ≤ Nat.gcd ((n + 1) / Nat.gcd (n + 1) (u.val + 1)) (2 * ((n + 1) / q))) := by
   intro hd3
-  let N : ℕ := n + 1; let a : ℕ := u.1 + 1; let g : ℕ := Nat.gcd N a
+  let N : ℕ := n + 1; let a : ℕ := u.val + 1; let g : ℕ := Nat.gcd N a
   let N' : ℕ := N / g; let M : ℕ := N / q; let d : ℕ := Nat.gcd N' (2 * M)
   change 3 ≤ d at hd3
   have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left a (Nat.succ_pos n)
@@ -751,9 +757,9 @@ only if `u ≠ v`, `(u + 1) + (v + 1) = n + 1` (`v = u.rev`), and either `n + 1 
 `n + 1 = 2 ^ k * p` (`p` an odd prime) with `2 ^ (k - 1) ∣ (u + 1)`. -/
 theorem hasPrettyGoodStateTransfer_pathGraph_iff {n : ℕ} (u v : Fin n) :
     (pathGraph n).HasPrettyGoodStateTransfer u v ↔
-      u ≠ v ∧ (u.1 + 1) + (v.1 + 1) = n + 1 ∧
+      u ≠ v ∧ (u.val + 1) + (v.val + 1) = n + 1 ∧
         ((∃ k : ℕ, 1 ≤ k ∧ n + 1 = 2 ^ k) ∨
-          (∃ k p : ℕ, p.Prime ∧ Odd p ∧ n + 1 = 2 ^ k * p ∧ 2 ^ (k - 1) ∣ (u.1 + 1))) := by
+          (∃ k p : ℕ, p.Prime ∧ Odd p ∧ n + 1 = 2 ^ k * p ∧ 2 ^ (k - 1) ∣ (u.val + 1))) := by
   constructor
   · intro h
     have hsum := add_eq_of_hasPrettyGoodStateTransfer_pathGraph h
@@ -761,7 +767,7 @@ theorem hasPrettyGoodStateTransfer_pathGraph_iff {n : ℕ} (u v : Fin n) :
     have huv : u ≠ v := (hasPGSTWith_def _ _ _ _ _).mp hpgst |>.1
     have hv_rev : v = u.rev := Fin.ext (by simp only [Fin.val_rev]; omega)
     subst hv_rev; refine ⟨huv, hsum, ?_⟩
-    let N : ℕ := n + 1; let a : ℕ := u.1 + 1; let g : ℕ := Nat.gcd N a; let N' : ℕ := N / g
+    let N : ℕ := n + 1; let a : ℕ := u.val + 1; let g : ℕ := Nat.gcd N a; let N' : ℕ := N / g
     have h2a_ne : 2 * a ≠ N := fun h2a ↦
       huv (Fin.ext (by simp only [Fin.val_rev]; dsimp [a, N] at h2a; omega))
     have hgN' : g * N' = N := Nat.mul_div_cancel' (Nat.gcd_dvd_left N a)

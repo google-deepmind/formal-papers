@@ -15,6 +15,11 @@ four-way orthogonal decomposition `T = T⁺₊ + T⁺₋ + T⁻₊ + T⁻₋`, t
 wedge-square identities. On diagonal double forms `DoubleForm ℝ V r r`, factor transposition swaps
 `T⁺₋` and `T⁻₊`, yielding Thorpe-type symmetries and wedge-square rigidity for curvature
 structures.
+
+## References
+
+* Brian Klatt, *A Generalization of Thorpe's Inequality*, arXiv:2106.13848 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

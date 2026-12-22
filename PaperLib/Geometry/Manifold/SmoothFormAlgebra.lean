@@ -69,6 +69,8 @@ smooth differential forms on any `C²` manifold with corners `M` modeled on `I`:
   Mathematics 82, Springer, 1982, Chapter I.
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
   Springer, 2013, Chapter 14.
+* Kentaro Mikami, Tadayoshi Mizutani, Hajime Sato, *Poisson-like cohomologies associated with
+  some Lie superalgebras*, arXiv:2306.17409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,16 +100,16 @@ namespace SmoothFormAlgebra
 variable (I M) in
 /-- Constant smooth `0`-form on `M` taking the value `r : ℝ` everywhere. -/
 def constSmoothForm (r : ℝ) : SmoothForm I M ℝ 0 :=
-  ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).1
+  ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).val
 
 /-- Unapplied definition of `constSmoothForm` via `closedFormsZeroEquiv`. -/
 theorem constSmoothForm_def (r : ℝ) :
-    constSmoothForm I M r = ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).1 := by
+    constSmoothForm I M r = ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).val := by
   rfl
 
 @[simp, grind =]
 theorem constSmoothForm_apply (r : ℝ) (x : M) (v : Fin 0 → TangentSpace I x) :
-    (constSmoothForm I M r).1 x v = r := by
+    (constSmoothForm I M r).val x v = r := by
   rw [constSmoothForm, coe_closedFormsZeroEquiv_symm_apply]
   exact RoughForm.ofFunction_apply (fun _ ↦ r) x v
 
@@ -133,7 +135,7 @@ theorem constSmoothForm_sub (r s : ℝ) :
 /-- Every constant smooth `0`-form is closed. -/
 theorem constSmoothForm_mem_closedForms (r : ℝ) :
     constSmoothForm I M r ∈ closedForms I M 0 :=
-  ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).2
+  ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).property
 
 @[simp]
 theorem mextDerivₗ_constSmoothForm (r : ℝ) :
@@ -161,7 +163,7 @@ theorem gOne_one :
 private theorem sigma_eq_of_apply {a b : ℕ} (h : a = b)
     (φ : SmoothForm I M ℝ a) (ψ : SmoothForm I M ℝ b)
     (hφ : ∀ x (v : Fin a → TangentSpace I x),
-      φ.1 x v = ψ.1 x (v ∘ Fin.cast h.symm)) :
+      φ.val x v = ψ.val x (v ∘ Fin.cast h.symm)) :
     (GradedMonoid.mk a φ : GradedMonoid (SmoothForm I M ℝ)) = GradedMonoid.mk b ψ := by
   subst b
   exact congrArg (GradedMonoid.mk a) (Subtype.ext <| funext fun x ↦ by ext v; simpa using hφ x v)
@@ -222,8 +224,8 @@ scoped instance gAlgebra : DirectSum.GAlgebra ℝ (SmoothForm I M ℝ) where
   map_mul r s := by
     refine congrArg (GradedMonoid.mk 0) ?_
     ext x v
-    change (constSmoothForm I M (r * s)).1 x v =
-      (SmoothForm.wedge (constSmoothForm I M r) (constSmoothForm I M s)).1 x v
+    change (constSmoothForm I M (r * s)).val x v =
+      (SmoothForm.wedge (constSmoothForm I M r) (constSmoothForm I M s)).val x v
     rw [SmoothForm.wedge_apply_zero_right, constSmoothForm_apply, constSmoothForm_apply,
       constSmoothForm_apply]
   commutes r a := by
@@ -236,8 +238,8 @@ scoped instance gAlgebra : DirectSum.GAlgebra ℝ (SmoothForm I M ℝ) where
     change GradedMonoid.mk a.1 (r • a.2) =
       GradedMonoid.mk (0 + a.1) (SmoothForm.wedge (constSmoothForm I M r) a.2)
     refine sigma_eq_of_apply (Nat.zero_add a.1).symm _ _ fun x v ↦ ?_
-    change r * (a.2.1 x v) =
-      (SmoothForm.wedge (constSmoothForm I M r) a.2).1 x (v ∘ Fin.cast (Nat.zero_add a.1))
+    change r * (a.2.val x v) =
+      (SmoothForm.wedge (constSmoothForm I M r) a.2).val x (v ∘ Fin.cast (Nat.zero_add a.1))
     rw [SmoothForm.wedge_comm (constSmoothForm I M r) a.2 x (v ∘ Fin.cast (Nat.zero_add a.1)),
       SmoothForm.wedge_apply_zero_right, constSmoothForm_apply]
     simp only [zero_mul, pow_zero, one_smul, mul_comm r]
@@ -264,7 +266,7 @@ theorem of_mul_of_comm {k l : ℕ} (φ : SmoothForm I M ℝ k) (ψ : SmoothForm 
   exact DirectSum.of_eq_of_gradedMonoid_eq <|
     sigma_eq_of_apply (Nat.add_comm k l) _ _ fun x v ↦ by
       have hc := SmoothForm.wedge_comm φ ψ x v
-      simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply]
+      simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply]
       exact hc
 
 /-! ### 2. Total exterior derivative -/
@@ -451,7 +453,7 @@ scoped instance instNontrivial [Nonempty M] : Nontrivial (SmoothFormAlgebra I M)
   have h0 : (1 : SmoothFormAlgebra I M) 0 = (0 : SmoothFormAlgebra I M) 0 :=
     congrArg (fun x : SmoothFormAlgebra I M ↦ x 0) h
   rw [DirectSum.one_def, DirectSum.of_eq_same, gOne_one, DirectSum.zero_apply] at h0
-  have hx := congrArg (fun φ : SmoothForm I M ℝ 0 ↦ φ.1 x₀ 0) h0
+  have hx := congrArg (fun φ : SmoothForm I M ℝ 0 ↦ φ.val x₀ 0) h0
   simp at hx
 
 /-- The algebra of smooth differential forms on `ℝ` is nontrivial. -/
@@ -472,9 +474,9 @@ theorem extDeriv_real_ne_zero : extDeriv 𝓘(ℝ, ℝ) ℝ ≠ 0 := by
     simpa only [DirectSum.of_eq_same, DirectSum.zero_apply] using h1
   have hclosed : φ ∈ closedForms 𝓘(ℝ, ℝ) ℝ 0 :=
     (mem_closedForms_iff_mextDerivₗ_eq_zero 𝓘(ℝ, ℝ) φ).mpr hm0
-  have hloc : IsLocallyConstant (fun x : ℝ ↦ φ.1 x 0) :=
+  have hloc : IsLocallyConstant (fun x : ℝ ↦ φ.val x 0) :=
     (mem_closedForms_zero_iff 𝓘(ℝ, ℝ) φ).mp hclosed
-  have hid : (fun x : ℝ ↦ φ.1 x 0) = id := by
+  have hid : (fun x : ℝ ↦ φ.val x 0) = id := by
     ext x
     exact RoughForm.ofFunction_apply id x 0
   rw [hid] at hloc

@@ -39,6 +39,11 @@ and concrete separating witnesses, under standard Lean axioms.
   `Group.conderConjectureFor_multiplicative_zmod`,
   `Group.isPElement_and_not_isPElement_witness`: unconditional abelian-simple base case and
   separating witnesses.
+
+## References
+
+* Ru Zhang, Rulin Shen, *On Zappa's question in the case of alternating groups*,
+  arXiv:2603.09369 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

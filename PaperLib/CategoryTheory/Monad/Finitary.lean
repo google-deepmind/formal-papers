@@ -49,6 +49,11 @@ Eilenberg–Moore categories `T.Algebra`, and concrete positive and negative wit
   `CategoryTheory.Monad.not_hasFiniteSupport_setTypeMonad`,
   `CategoryTheory.Monad.not_preservesFilteredColimits_setTypeMonad`:
   nontrivial positive and negative witnesses (`𝟭`, `writerTypeMonad`, and `setTypeMonad`).
+
+## References
+
+* David I. Spivak, *Kleisli Database Instances*, arXiv:1209.1011 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,7 @@ theorem hasFiniteSupport_iff_exists_fin_mem_range (F : Type u ⥤ Type u) :
     obtain ⟨s, θ₀, hθ⟩ := hF X θ
     let e : ULift.{u} (Fin s.card) ≃ ↥(s : Set X) :=
       Equiv.ulift.trans s.equivFin.symm
-    let f : ULift.{u} (Fin s.card) ⟶ X := ↾fun k ↦ (e k).1
+    let f : ULift.{u} (Fin s.card) ⟶ X := ↾fun k ↦ (e k).val
     let g : ↥(s : Set X) ⟶ ULift.{u} (Fin s.card) := ↾fun x ↦ e.symm x
     have hcomp : g ≫ f = ↾(Subtype.val : ↥(s : Set X) → X) := by
       ext x
@@ -148,30 +153,31 @@ private lemma exists_lift_finset_of_isColimit {J : Type w} [Category.{w'} J] [Is
   induction s using Finset.induction with
   | empty =>
     obtain ⟨j⟩ := IsFiltered.nonempty (C := J)
-    exact ⟨j, ↾fun x ↦ False.elim (Finset.notMem_empty x.1 x.2), by
-      ext x; exact False.elim (Finset.notMem_empty x.1 x.2)⟩
+    exact ⟨j, ↾fun x ↦ False.elim (Finset.notMem_empty x.val x.property), by
+      ext x; exact False.elim (Finset.notMem_empty x.val x.property)⟩
   | insert a t ha ih =>
     obtain ⟨j₁, g₁, hg₁⟩ := ih
     obtain ⟨j₂, y, hy⟩ := Types.jointly_surjective_of_isColimit hc a
     let k : J := IsFiltered.max j₁ j₂
     let u₁ : j₁ ⟶ k := IsFiltered.leftToMax j₁ j₂
     let u₂ : j₂ ⟶ k := IsFiltered.rightToMax j₁ j₂
-    refine ⟨k, ↾fun x ↦ if hx : x.1 = a then D.map u₂ y
-        else D.map u₁ (g₁ ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩), ?_⟩
+    refine ⟨k, ↾fun x ↦ if hx : x.val = a then D.map u₂ y
+        else D.map u₁ (g₁ ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩), ?_⟩
     ext x
-    change c.ι.app k (if hx : x.1 = a then D.map u₂ y
-      else D.map u₁ (g₁ ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩)) = x.1
-    by_cases hx : x.1 = a
+    change c.ι.app k (if hx : x.val = a then D.map u₂ y
+      else D.map u₁ (g₁ ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩)) = x.val
+    by_cases hx : x.val = a
     · rw [dite_eq_left hx]
       calc
         c.ι.app k (D.map u₂ y) = c.ι.app j₂ y := ConcreteCategory.congr_hom (c.w u₂) y
-        _ = x.1 := hy.trans hx.symm
+        _ = x.val := hy.trans hx.symm
     · rw [dite_eq_right hx]
       calc
-        c.ι.app k (D.map u₁ (g₁ ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩))
-            = c.ι.app j₁ (g₁ ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩) :=
+        c.ι.app k (D.map u₁ (g₁ ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩))
+            = c.ι.app j₁ (g₁ ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩) :=
               ConcreteCategory.congr_hom (c.w u₁) _
-        _ = x.1 := ConcreteCategory.congr_hom hg₁ ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+        _ = x.val := ConcreteCategory.congr_hom hg₁ ⟨x.val,
+          (Finset.mem_insert.mp x.property).resolve_left hx⟩
 
 private lemma exists_eq_of_finset_pairs {J : Type w} [Category.{w'} J] [IsFiltered J]
     {D : J ⥤ Type u} {c : Cocone D} (hc : IsColimit c) {k : J}
@@ -227,9 +233,9 @@ theorem preservesFilteredColimitsOfSize_of_hasFiniteSupport
         let ιs : ↥(s : Set (D.obj i)) ⟶ D.obj i :=
           ↾(Subtype.val : ↥(s : Set (D.obj i)) → D.obj i)
         let inc₁ : ↥(s₁ : Set (D.obj i)) ⟶ ↥(s : Set (D.obj i)) :=
-          ↾fun a ↦ ⟨a.1, Finset.mem_union_left s₂ a.2⟩
+          ↾fun a ↦ ⟨a.val, Finset.mem_union_left s₂ a.property⟩
         let inc₂ : ↥(s₂ : Set (D.obj i)) ⟶ ↥(s : Set (D.obj i)) :=
-          ↾fun a ↦ ⟨a.1, Finset.mem_union_right s₁ a.2⟩
+          ↾fun a ↦ ⟨a.val, Finset.mem_union_right s₁ a.property⟩
         let x₀ : F.obj ↥(s : Set (D.obj i)) := F.map inc₁ x₁
         let y₀ : F.obj ↥(s : Set (D.obj i)) := F.map inc₂ y₂
         have hx₀ : F.map ιs x₀ = x := by
@@ -256,7 +262,7 @@ theorem preservesFilteredColimitsOfSize_of_hasFiniteSupport
             ↾(Subtype.val : ↥(t : Set (D.obj m)) → D.obj m)
           have ht : t.Nonempty := hs.image (D.map w)
           have hinj : Function.Injective
-              (fun a : ↥(t : Set (D.obj m)) ↦ c.ι.app m a.1) := by
+              (fun a : ↥(t : Set (D.obj m)) ↦ c.ι.app m a.val) := by
             rintro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
             obtain ⟨b₁, hb₁, rfl⟩ := Finset.mem_image.mp ha₁
             obtain ⟨b₂, hb₂, rfl⟩ := Finset.mem_image.mp ha₂
@@ -270,16 +276,16 @@ theorem preservesFilteredColimitsOfSize_of_hasFiniteSupport
               _ = c.ι.app i b₂ := ConcreteCategory.congr_hom (c.w w) b₂
           have : Nonempty ↥(t : Set (D.obj m)) := ⟨⟨ht.choose, ht.choose_spec⟩⟩
           let r : c.pt ⟶ ↥(t : Set (D.obj m)) :=
-            ↾Function.invFun (fun a : ↥(t : Set (D.obj m)) ↦ c.ι.app m a.1)
-          have hr : ∀ a : ↥(t : Set (D.obj m)), r (c.ι.app m a.1) = a :=
+            ↾Function.invFun (fun a : ↥(t : Set (D.obj m)) ↦ c.ι.app m a.val)
+          have hr : ∀ a : ↥(t : Set (D.obj m)), r (c.ι.app m a.val) = a :=
             Function.leftInverse_invFun hinj
           let q : ↥(s : Set (D.obj i)) ⟶ ↥(t : Set (D.obj m)) :=
-            ↾fun a ↦ ⟨D.map w a.1, Finset.mem_image_of_mem _ a.2⟩
+            ↾fun a ↦ ⟨D.map w a.val, Finset.mem_image_of_mem _ a.property⟩
           have hret : ιs ≫ c.ι.app i ≫ r ≫ ιt = ιs ≫ D.map w := by
             ext a
-            change (r (c.ι.app i a.1)).1 = D.map w a.1
-            have h1 : c.ι.app i a.1 = c.ι.app m (q a).1 :=
-              (ConcreteCategory.congr_hom (c.w w) a.1).symm
+            change (r (c.ι.app i a.val)).val = D.map w a.val
+            have h1 : c.ι.app i a.val = c.ι.app m (q a).val :=
+              (ConcreteCategory.congr_hom (c.w w) a.val).symm
             rw [h1, hr (q a)]
             rfl
           refine ⟨m, w, ?_⟩
@@ -305,7 +311,7 @@ theorem preservesFilteredColimitsOfSize_of_hasFiniteSupport
             let r : c.pt ⟶ D.obj m := ↾fun _ ↦ D.map v d
             have hret : ιs ≫ c.ι.app i ≫ r = ιs ≫ D.map w := by
               ext a
-              exact False.elim (Finset.notMem_empty a.1 (hs_empty ▸ a.2))
+              exact False.elim (Finset.notMem_empty a.val (hs_empty ▸ a.property))
             refine ⟨m, w, ?_⟩
             change F.map (D.map w) x = F.map (D.map w) y
             rw [← hx₀, ← hy₀]
@@ -343,7 +349,7 @@ theorem preservesFilteredColimitsOfSize_of_hasFiniteSupport
 
 private def finsetDiagram (X : Type u) : Finset X ⥤ Type u where
   obj s := ↥(s : Set X)
-  map h := ↾fun a ↦ ⟨a.1, leOfHom h a.2⟩
+  map h := ↾fun a ↦ ⟨a.val, leOfHom h a.property⟩
   map_id _ := rfl
   map_comp _ _ := rfl
 
@@ -543,7 +549,7 @@ theorem not_hasFiniteSupport_setTypeMonad :
       rw [hA']
       trivial
     obtain ⟨a, _, ha⟩ := hn
-    exact ha ▸ a.2
+    exact ha ▸ a.property
   let t : Finset ℕ := s.image ULift.down
   have hsub : Finset.range (t.card + 1) ⊆ t := fun n _ ↦
     Finset.mem_image.mpr ⟨ULift.up n, hmem n, rfl⟩

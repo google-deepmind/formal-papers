@@ -76,6 +76,8 @@ benchmark witnesses on `Multiplicative ℤ` and `Equiv.Perm (Fin 3)`.
   doi:10.1142/s0218196717500400.
 * R. Bastos and L. Mendonça, *Generalized torsion elements in infinite groups*, Proceedings of the
   American Mathematical Society 153 (2025), no. 12, 5171–5181, doi:10.1090/proc/17454.
+* Júlia Kato, Douglas Silva, *Generalized torsion in triangular matrix groups*, arXiv:2606.10168
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,30 +211,30 @@ theorem evalConjWord_compConjWord {G : Type*} [Group G] {k m : ℕ} (c₁ : Fin 
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp [Nat.mul_zero]
   · rw [evalConjWord_def, List.ofFn_mul, List.prod_flatten]
-    have hij : ∀ (i : Fin k) (j : Fin m), i.1 * m + j.1 < k * m := fun i j ↦ by
+    have hij : ∀ (i : Fin k) (j : Fin m), i.val * m + j.val < k * m := fun i j ↦ by
       calc
-        i.1 * m + j.1 < (i.1 + 1) * m := by
+        i.val * m + j.val < (i.val + 1) * m := by
           rw [Nat.add_mul, Nat.one_mul]
-          exact Nat.add_lt_add_left j.2 _
-        _ ≤ k * m := Nat.mul_le_mul_right _ i.2
+          exact Nat.add_lt_add_left j.isLt _
+        _ ≤ k * m := Nat.mul_le_mul_right _ i.isLt
     have hinner :
         (fun i : Fin k ↦
           (List.ofFn fun j : Fin m ↦
-            (compConjWord c₁ c₂ ⟨i.1 * m + j.1, hij i j⟩)⁻¹ * x *
-              compConjWord c₁ c₂ ⟨i.1 * m + j.1, hij i j⟩).prod) =
+            (compConjWord c₁ c₂ ⟨i.val * m + j.val, hij i j⟩)⁻¹ * x *
+              compConjWord c₁ c₂ ⟨i.val * m + j.val, hij i j⟩).prod) =
           fun i : Fin k ↦ (c₁ i)⁻¹ * evalConjWord c₂ x * c₁ i := by
       funext i
       rw [evalConjWord_conj, evalConjWord_def]
       congr 1
       refine List.ofFn_inj.mpr (funext fun j ↦ ?_)
-      have hmod : (⟨i.1 * m + j.1, hij i j⟩ : Fin (k * m)).modNat = j := by
+      have hmod : (⟨i.val * m + j.val, hij i j⟩ : Fin (k * m)).modNat = j := by
         ext
-        simp [Fin.modNat, Nat.add_comm (i.1 * m) j.1, Nat.add_mul_mod_self_right,
-          Nat.mod_eq_of_lt j.2]
-      have hdiv : (⟨i.1 * m + j.1, hij i j⟩ : Fin (k * m)).divNat = i := by
+        simp [Fin.modNat, Nat.add_comm (i.val * m) j.val, Nat.add_mul_mod_self_right,
+          Nat.mod_eq_of_lt j.isLt]
+      have hdiv : (⟨i.val * m + j.val, hij i j⟩ : Fin (k * m)).divNat = i := by
         ext
-        simp [Fin.divNat, Nat.add_comm (i.1 * m) j.1, Nat.add_mul_div_right _ _ hm,
-          Nat.div_eq_of_lt j.2]
+        simp [Fin.divNat, Nat.add_comm (i.val * m) j.val, Nat.add_mul_div_right _ _ hm,
+          Nat.div_eq_of_lt j.isLt]
       simp [compConjWord_apply, hmod, hdiv]
     rw [← List.ofFn_comp', hinner, ← evalConjWord_def]
 
@@ -838,7 +840,7 @@ theorem exponent_center_dvd_of_hasPosGenIdentityOfDeg {G : Type*} [Group G] {k :
     (hG : HasPosGenIdentityOfDeg G k) : Monoid.exponent (Subgroup.center G) ∣ k := by
   refine Monoid.exponent_dvd_of_forall_pow_eq_one fun z ↦ ?_
   ext
-  simpa using pow_eq_one_of_mem_center_of_hasPosGenIdentityOfDeg hG z.2
+  simpa using pow_eq_one_of_mem_center_of_hasPosGenIdentityOfDeg hG z.property
 
 /-- If `0 < k` and `x ^ k = 1` for all `x : G`, then `G` satisfies a positive generalized identity
 of degree `k`. -/

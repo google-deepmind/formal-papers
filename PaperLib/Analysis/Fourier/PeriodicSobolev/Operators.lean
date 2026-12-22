@@ -501,7 +501,7 @@ theorem periodicMean_eq_inv_mul_integral {d : ℕ} {L : ℝ} (hLpos : 0 < L)
     periodicMean u = (L ^ d)⁻¹ * ∫ x, u x ∂(periodicBoxMeasure d L) := by
   rw [periodicMean_def, torusCosCoeff_def, integral_periodicBoxMeasure_real hLpos.le]
   have hpos : L ^ d ≠ 0 := (pow_pos hLpos d).ne'
-  simp only [neg_zero, mFourier_zero, ContinuousMap.coe_one, Pi.one_apply, Complex.one_re, one_smul]
+  simp only [neg_zero, mFourier_zero, FunLike.coe_one, Pi.one_apply, Complex.one_re, one_smul]
   field_simp [hpos]
 
 /-- Predicate asserting that `u ∈ L²(periodicBoxMeasure d L)` has zero spatial mean. -/
@@ -1089,21 +1089,25 @@ def periodicMultiplierCLE {d : ℕ} {L : ℝ} [hL : Fact (0 < L)] {m s : ℕ}
                 ((1 + periodicFreqSq L k) ^ (2 * s) * ((σ k)⁻¹) ^ 2) := by rw [pow_add]; ring
         _ ≤ (1 + periodicFreqSq L k) ^ m * (c₁⁻¹) ^ 2 := mul_le_mul_of_nonneg_left hinv_le hw
         _ = (c₁⁻¹) ^ 2 * (1 + periodicFreqSq L k) ^ m := by ring
-  ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun u ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun v ↦ by
       apply PeriodicSobolev.ext
       refine eq_of_torusCoeff_eq_periodic hL.out (fun k ↦ ?_) (fun k ↦ ?_)
-      · rw [torusCosCoeff_mkSpectralCLM, torusCosCoeff_periodicMultiplierCLM, ← mul_assoc,
-          inv_mul_cancel₀ (hσ_pos k).ne', one_mul]
-      · rw [torusSinCoeff_mkSpectralCLM, torusSinCoeff_periodicMultiplierCLM, ← mul_assoc,
-          inv_mul_cancel₀ (hσ_pos k).ne', one_mul])
-    (fun v ↦ by
-      apply PeriodicSobolev.ext
-      refine eq_of_torusCoeff_eq_periodic hL.out (fun k ↦ ?_) (fun k ↦ ?_)
-      · rw [torusCosCoeff_periodicMultiplierCLM, torusCosCoeff_mkSpectralCLM, ← mul_assoc,
+      · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          torusCosCoeff_periodicMultiplierCLM, torusCosCoeff_mkSpectralCLM, ← mul_assoc,
           mul_inv_cancel₀ (hσ_pos k).ne', one_mul]
-      · rw [torusSinCoeff_periodicMultiplierCLM, torusSinCoeff_mkSpectralCLM, ← mul_assoc,
+      · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          torusSinCoeff_periodicMultiplierCLM, torusSinCoeff_mkSpectralCLM, ← mul_assoc,
           mul_inv_cancel₀ (hσ_pos k).ne', one_mul])
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply PeriodicSobolev.ext
+      refine eq_of_torusCoeff_eq_periodic hL.out (fun k ↦ ?_) (fun k ↦ ?_)
+      · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          torusCosCoeff_mkSpectralCLM, torusCosCoeff_periodicMultiplierCLM, ← mul_assoc,
+          inv_mul_cancel₀ (hσ_pos k).ne', one_mul]
+      · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          torusSinCoeff_mkSpectralCLM, torusSinCoeff_periodicMultiplierCLM, ← mul_assoc,
+          inv_mul_cancel₀ (hσ_pos k).ne', one_mul])
 
 /-- Cosine Fourier coefficients of `periodicMultiplierCLE`. -/
 @[simp]
@@ -1164,33 +1168,33 @@ def periodicZeroMeanMultiplierCLE {d : ℕ} {L : ℝ} [Fact (0 < L)] {m s : ℕ}
         (mul_le_mul_of_nonneg_right (le_max_right c₁ c₂) (one_add_periodicFreqSq_pow_pos L s k).le)
   let e := periodicMultiplierCLE (d := d) (L := L) (m := m) σ' hEven' hc₁ hLower' hUpper'
   have hmem_fwd (u : periodicZeroMeanSubspace d L (m + 2 * s)) :
-      e u.1 ∈ periodicZeroMeanSubspace d L m := by
+      e u.val ∈ periodicZeroMeanSubspace d L m := by
     rw [mem_periodicZeroMeanSubspace_iff, isPeriodicZeroMean_iff, PeriodicSobolev.toL2_apply,
       torusCosCoeff_periodicMultiplierCLE]
-    have hu0 : torusCosCoeff u.1.val 0 = 0 := by
-      have hu2 := (mem_periodicZeroMeanSubspace_iff u.1).1 u.2
+    have hu0 : torusCosCoeff u.val.val 0 = 0 := by
+      have hu2 := (mem_periodicZeroMeanSubspace_iff u.val).1 u.property
       rwa [PeriodicSobolev.toL2_apply, isPeriodicZeroMean_iff] at hu2
     rw [hu0, mul_zero]
   have hmem_inv (v : periodicZeroMeanSubspace d L m) :
-      e.symm v.1 ∈ periodicZeroMeanSubspace d L (m + 2 * s) := by
+      e.symm v.val ∈ periodicZeroMeanSubspace d L (m + 2 * s) := by
     rw [mem_periodicZeroMeanSubspace_iff, isPeriodicZeroMean_iff, PeriodicSobolev.toL2_apply]
     have h0 := congrArg (fun w : PeriodicSobolev d L m ↦ torusCosCoeff w.val 0)
-      (e.apply_symm_apply v.1)
+      (e.apply_symm_apply v.val)
     rw [torusCosCoeff_periodicMultiplierCLE] at h0
-    have hv0 : torusCosCoeff v.1.val 0 = 0 := by
-      have hv2 := (mem_periodicZeroMeanSubspace_iff v.1).1 v.2
+    have hv0 : torusCosCoeff v.val.val 0 = 0 := by
+      have hv2 := (mem_periodicZeroMeanSubspace_iff v.val).1 v.property
       rwa [PeriodicSobolev.toL2_apply, isPeriodicZeroMean_iff] at hv2
     rw [hv0] at h0
     have hσ0 : σ' 0 = c₁ := by simp [σ']
     rw [hσ0] at h0
     exact (mul_eq_zero.1 h0).resolve_left hc₁.ne'
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((e.toContinuousLinearMap.comp (periodicZeroMeanSubspace d L (m + 2 * s)).subtypeL).codRestrict
       (periodicZeroMeanSubspace d L m) hmem_fwd)
     ((e.symm.toContinuousLinearMap.comp (periodicZeroMeanSubspace d L m).subtypeL).codRestrict
       (periodicZeroMeanSubspace d L (m + 2 * s)) hmem_inv)
-    (fun u ↦ Subtype.ext (e.symm_apply_apply u.1))
-    (fun v ↦ Subtype.ext (e.apply_symm_apply v.1))
+    (ContinuousLinearMap.ext fun v ↦ Subtype.ext (e.apply_symm_apply v.val))
+    (ContinuousLinearMap.ext fun u ↦ Subtype.ext (e.symm_apply_apply u.val))
 
 /-- Cosine Fourier coefficients of `periodicZeroMeanMultiplierCLE`. -/
 @[simp]
@@ -1201,8 +1205,8 @@ theorem torusCosCoeff_periodicZeroMeanMultiplierCLE {d : ℕ} {L : ℝ} [Fact (0
     (u : periodicZeroMeanSubspace d L (m + 2 * s)) (k : Fin d → ℤ) :
     torusCosCoeff
         ((periodicZeroMeanMultiplierCLE (d := d) (L := L) (m := m) σ hEven hc₁ hLower hUpper
-          u).1).val k =
-      σ k * torusCosCoeff u.1.val k := by
+          u).val).val k =
+      σ k * torusCosCoeff u.val.val k := by
   let σ' : (Fin d → ℤ) → ℝ := fun j ↦ if j = 0 then c₁ else σ j
   have hEven' : ∀ j, σ' (-j) = σ' j := fun j ↦ by by_cases hj : j = 0 <;> simp [σ', hj, hEven j]
   have hLower' : ∀ j, c₁ * (1 + periodicFreqSq L j) ^ s ≤ σ' j := fun j ↦ by
@@ -1216,12 +1220,12 @@ theorem torusCosCoeff_periodicZeroMeanMultiplierCLE {d : ℕ} {L : ℝ} [Fact (0
       exact (hUpper j hj).trans
         (mul_le_mul_of_nonneg_right (le_max_right c₁ c₂) (one_add_periodicFreqSq_pow_pos L s j).le)
   change torusCosCoeff (periodicMultiplierCLE (d := d) (L := L) (m := m) σ' hEven' hc₁
-    hLower' hUpper' u.1).val k = _
+    hLower' hUpper' u.val).val k = _
   rw [torusCosCoeff_periodicMultiplierCLE]
   by_cases hk : k = 0
   · subst hk
-    have hu0 : torusCosCoeff u.1.val 0 = 0 := by
-      have hu2 := (mem_periodicZeroMeanSubspace_iff u.1).1 u.2
+    have hu0 : torusCosCoeff u.val.val 0 = 0 := by
+      have hu2 := (mem_periodicZeroMeanSubspace_iff u.val).1 u.property
       rwa [PeriodicSobolev.toL2_apply, isPeriodicZeroMean_iff] at hu2
     rw [hu0, mul_zero, mul_zero]
   · simp [σ', hk]
@@ -1235,8 +1239,8 @@ theorem torusSinCoeff_periodicZeroMeanMultiplierCLE {d : ℕ} {L : ℝ} [Fact (0
     (u : periodicZeroMeanSubspace d L (m + 2 * s)) (k : Fin d → ℤ) :
     torusSinCoeff
         ((periodicZeroMeanMultiplierCLE (d := d) (L := L) (m := m) σ hEven hc₁ hLower hUpper
-          u).1).val k =
-      σ k * torusSinCoeff u.1.val k := by
+          u).val).val k =
+      σ k * torusSinCoeff u.val.val k := by
   let σ' : (Fin d → ℤ) → ℝ := fun j ↦ if j = 0 then c₁ else σ j
   have hEven' : ∀ j, σ' (-j) = σ' j := fun j ↦ by by_cases hj : j = 0 <;> simp [σ', hj, hEven j]
   have hLower' : ∀ j, c₁ * (1 + periodicFreqSq L j) ^ s ≤ σ' j := fun j ↦ by
@@ -1250,7 +1254,7 @@ theorem torusSinCoeff_periodicZeroMeanMultiplierCLE {d : ℕ} {L : ℝ} [Fact (0
       exact (hUpper j hj).trans
         (mul_le_mul_of_nonneg_right (le_max_right c₁ c₂) (one_add_periodicFreqSq_pow_pos L s j).le)
   change torusSinCoeff (periodicMultiplierCLE (d := d) (L := L) (m := m) σ' hEven' hc₁
-    hLower' hUpper' u.1).val k = _
+    hLower' hUpper' u.val).val k = _
   rw [torusSinCoeff_periodicMultiplierCLE]
   by_cases hk : k = 0
   · subst hk

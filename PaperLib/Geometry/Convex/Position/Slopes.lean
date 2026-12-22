@@ -45,6 +45,11 @@ concavity/convexity equivalences, and convex position of planar caps and cups:
 * `EuclideanSpace.HasPlanarCap.hasPlanarNGon`, `EuclideanSpace.HasPlanarCup.hasPlanarNGon`
 * `EuclideanSpace.planarCapFourExample`, `EuclideanSpace.isPlanarCap_planarCapFourExample`,
   `EuclideanSpace.planarCupFiveExample`, `EuclideanSpace.isPlanarCup_planarCupFiveExample`
+
+## References
+
+* Jineon Baek, *On the Erd\H{o}s-Tuza-Valtr Conjecture*, arXiv:2206.04260 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace EuclideanSpace
@@ -181,8 +186,8 @@ private lemma exists_strictConcaveOn_of_consecutive_slopes {A : Finset (Euclidea
   let X : Finset ℝ := A.image (fun p ↦ p 0)
   have hXcard : X.card = A.card := Finset.card_image_of_injOn hinj
   let eX : Fin A.card ≃o X := X.orderIsoOfFin hXcard
-  have hex_pt : ∀ i : Fin A.card, ∃ p ∈ A, p 0 = (eX i).1 := fun i ↦
-    Finset.mem_image.mp (eX i).2
+  have hex_pt : ∀ i : Fin A.card, ∃ p ∈ A, p 0 = (eX i).val := fun i ↦
+    Finset.mem_image.mp (eX i).property
   choose pt hpt_mem hpt_x using hex_pt
   have hpt_surj : ∀ p ∈ A, ∃ i : Fin A.card, pt i = p := by
     intro p hp
@@ -191,7 +196,7 @@ private lemma exists_strictConcaveOn_of_consecutive_slopes {A : Finset (Euclidea
     refine ⟨i, hinj (hpt_mem i) hp ?_⟩
     change (pt i) 0 = p 0
     rw [hpt_x i]
-    change (eX (eX.symm ⟨p 0, hpX⟩)).1 = p 0
+    change (eX (eX.symm ⟨p 0, hpX⟩)).val = p 0
     simp
   let x : Fin A.card → ℝ := fun i ↦ pt i 0
   let y : Fin A.card → ℝ := fun i ↦ pt i 1

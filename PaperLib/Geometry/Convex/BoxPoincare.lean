@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -15,7 +16,8 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 
 /-!
@@ -570,7 +572,7 @@ theorem box_poincare_of_strongConvexOn {m : ℕ} {L κ : ℝ} (hκ : 0 < κ)
   have hFn_bdd : ∀ n x, |Fn n x| ≤ M₁ := fun n x ↦ by
     simpa [Fn, Real.norm_eq_abs] using
       (ρ n).norm_normed_convolution_le (μ := volume) (g := F)
-        (fun y ↦ by simpa [Real.norm_eq_abs] using hM₁ y) x
+        (Filter.Eventually.of_forall fun y ↦ by simpa [Real.norm_eq_abs] using hM₁ y) x
   have htF : Tendsto (fun n ↦ ∫ x in B, w x * Fn n x) atTop (𝓝 (∫ x in B, w x * F x)) :=
     tendsto_integral_of_dominated_convergence (fun x ↦ w x * M₁)
       (fun n ↦ (hw_cont.mul (hFn_c1 n).1.continuous).aestronglyMeasurable)
@@ -598,7 +600,8 @@ theorem box_poincare_of_strongConvexOn {m : ℕ} {L κ : ℝ} (hκ : 0 < κ)
           (Filter.Eventually.of_forall hM₂)
     have hgrad_Fn_bdd : ∀ n x, ‖gradient (Fn n) x‖ ≤ M₂ := fun n x ↦ by
       rw [hgrad_Fn n x]
-      exact (ρ n).norm_normed_convolution_le (μ := volume) (g := gradient F) hM₂ x
+      exact (ρ n).norm_normed_convolution_le (μ := volume) (g := gradient F)
+        (Filter.Eventually.of_forall hM₂) x
     rcases hBc.exists_bound_of_continuousOn hw_cont.continuousOn with ⟨W₀, hW₀⟩
     set W : ℝ := max W₀ 0
     have hW_nn : 0 ≤ W := le_max_right _ _

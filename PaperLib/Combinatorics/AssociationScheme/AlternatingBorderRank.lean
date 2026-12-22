@@ -4,7 +4,8 @@ public import PaperLib.Combinatorics.AssociationScheme.TranslationFourier
 public import PaperLib.FieldTheory.Finite.QuadraticInvolution
 public import PaperLib.LinearAlgebra.Matrix.SkewTracePairing
 public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-public import TauCeti.LinearAlgebra.Matrix.Alternating
+public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Algebra.Field.ZMod
@@ -52,6 +53,11 @@ Lean axioms:
 * `Matrix.altBorder1`, `Matrix.altBorder1Equiv`, `Matrix.altBorder1_rank`,
   `Matrix.altBorder2`, `Matrix.altBorder2Equiv`, `Matrix.altBorder2_altCanonicalMatrix`,
   `Matrix.altUpperPairing_altBorder1`, `Matrix.altBorder1_zmod2_witness`.
+
+## References
+
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -68,22 +74,24 @@ section CoordinatesAndCongruence
 strict-upper entries `{p : n × n // p.1 < p.2} → R`. -/
 def altStrictUpperLinearEquiv (n R : Type*) [LinearOrder n] [CommRing R] :
     altMatrixSubmodule n R ≃ₗ[R] ({p : n × n // p.1 < p.2} → R) where
-  toFun A p := A.1 p.1.1 p.1.2
+  toFun A p := A.val p.val.1 p.val.2
   invFun b := ⟨ofStrictUpper b, ⟨transpose_ofStrictUpper b, ofStrictUpper_apply_diag b⟩⟩
-  left_inv A := Subtype.ext <| ext_of_lt_of_transpose_eq_neg (transpose_ofStrictUpper _) A.2.1
-    (ofStrictUpper_apply_diag _) A.2.2 fun i j hij ↦ ofStrictUpper_apply_of_lt _ ⟨(i, j), hij⟩
+  left_inv A := Subtype.ext <| ext_of_lt_of_transpose_eq_neg
+      (transpose_ofStrictUpper _) A.property.1
+    (ofStrictUpper_apply_diag _) A.property.2 fun i j hij ↦ ofStrictUpper_apply_of_lt _ ⟨(i, j),
+        hij⟩
   right_inv b := funext (ofStrictUpper_apply_of_lt b)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 theorem altStrictUpperLinearEquiv_def (n R : Type*) [LinearOrder n] [CommRing R]
     (A : altMatrixSubmodule n R) (p : {p : n × n // p.1 < p.2}) :
-    altStrictUpperLinearEquiv n R A p = A.1 p.1.1 p.1.2 := rfl
+    altStrictUpperLinearEquiv n R A p = A.val p.val.1 p.val.2 := rfl
 
 @[simp, grind =]
 theorem altStrictUpperLinearEquiv_apply (n R : Type*) [LinearOrder n] [CommRing R]
     (A : altMatrixSubmodule n R) (p : {p : n × n // p.1 < p.2}) :
-    altStrictUpperLinearEquiv n R A p = A.1 p.1.1 p.1.2 := rfl
+    altStrictUpperLinearEquiv n R A p = A.val p.val.1 p.val.2 := rfl
 
 @[simp, grind =]
 theorem coe_altStrictUpperLinearEquiv_symm (n R : Type*) [LinearOrder n] [CommRing R]
@@ -115,32 +123,32 @@ theorem fintypeCard_altMatrixSubmodule (m : ℕ) (R : Type*) [CommRing R] [Finty
 noncomputable def unitCongrAltEquiv {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     {P : Matrix ι ι R} (hP : IsUnit P) :
     altMatrixSubmodule ι R ≃+ altMatrixSubmodule ι R where
-  toFun A := ⟨Pᵀ * A.1 * P, transpose_mul_mul_mem_altMatrixSubmodule A.2 P⟩
+  toFun A := ⟨Pᵀ * A.val * P, transpose_mul_mul_mem_altMatrixSubmodule A.property P⟩
   invFun A :=
-    ⟨(↑hP.unit⁻¹ : Matrix ι ι R)ᵀ * A.1 * (↑hP.unit⁻¹ : Matrix ι ι R),
-      transpose_mul_mul_mem_altMatrixSubmodule A.2 (↑hP.unit⁻¹ : Matrix ι ι R)⟩
+    ⟨(↑hP.unit⁻¹ : Matrix ι ι R)ᵀ * A.val * (↑hP.unit⁻¹ : Matrix ι ι R),
+      transpose_mul_mul_mem_altMatrixSubmodule A.property (↑hP.unit⁻¹ : Matrix ι ι R)⟩
   left_inv A := Subtype.ext <| by
     have hmul : P * (↑hP.unit⁻¹ : Matrix ι ι R) = 1 := by simpa using Units.mul_inv hP.unit
-    calc (↑hP.unit⁻¹ : Matrix ι ι R)ᵀ * (Pᵀ * A.1 * P) * (↑hP.unit⁻¹ : Matrix ι ι R)
-        = (P * (↑hP.unit⁻¹ : Matrix ι ι R))ᵀ * A.1 * (P * (↑hP.unit⁻¹ : Matrix ι ι R)) := by
+    calc (↑hP.unit⁻¹ : Matrix ι ι R)ᵀ * (Pᵀ * A.val * P) * (↑hP.unit⁻¹ : Matrix ι ι R)
+        = (P * (↑hP.unit⁻¹ : Matrix ι ι R))ᵀ * A.val * (P * (↑hP.unit⁻¹ : Matrix ι ι R)) := by
           simp only [transpose_mul, Matrix.mul_assoc]
-      _ = A.1 := by rw [hmul, transpose_one, Matrix.one_mul, Matrix.mul_one]
+      _ = A.val := by rw [hmul, transpose_one, Matrix.one_mul, Matrix.mul_one]
   right_inv A := Subtype.ext <| by
     have hmul : (↑hP.unit⁻¹ : Matrix ι ι R) * P = 1 := by simpa using Units.inv_mul hP.unit
-    calc Pᵀ * ((↑hP.unit⁻¹ : Matrix ι ι R)ᵀ * A.1 * (↑hP.unit⁻¹ : Matrix ι ι R)) * P
-        = ((↑hP.unit⁻¹ : Matrix ι ι R) * P)ᵀ * A.1 * ((↑hP.unit⁻¹ : Matrix ι ι R) * P) := by
+    calc Pᵀ * ((↑hP.unit⁻¹ : Matrix ι ι R)ᵀ * A.val * (↑hP.unit⁻¹ : Matrix ι ι R)) * P
+        = ((↑hP.unit⁻¹ : Matrix ι ι R) * P)ᵀ * A.val * ((↑hP.unit⁻¹ : Matrix ι ι R) * P) := by
           simp only [transpose_mul, Matrix.mul_assoc]
-      _ = A.1 := by rw [hmul, transpose_one, Matrix.one_mul, Matrix.mul_one]
+      _ = A.val := by rw [hmul, transpose_one, Matrix.one_mul, Matrix.mul_one]
   map_add' _ _ := Subtype.ext <| by simp only [Submodule.coe_add, Matrix.mul_add, Matrix.add_mul]
 
 theorem unitCongrAltEquiv_def {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     {P : Matrix ι ι R} (hP : IsUnit P) (A : altMatrixSubmodule ι R) :
-    (unitCongrAltEquiv hP A).1 = Pᵀ * A.1 * P := rfl
+    (unitCongrAltEquiv hP A).val = Pᵀ * A.val * P := rfl
 
 @[simp, grind =]
 theorem coe_unitCongrAltEquiv_apply {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     {P : Matrix ι ι R} (hP : IsUnit P) (A : altMatrixSubmodule ι R) :
-    (unitCongrAltEquiv hP A : Matrix ι ι R) = Pᵀ * A.1 * P := rfl
+    (unitCongrAltEquiv hP A : Matrix ι ι R) = Pᵀ * A.val * P := rfl
 
 /-- Invertible congruence `A ↦ Pᵀ * A * P` preserves matrix rank over any field. -/
 theorem rank_transpose_mul_mul_of_isUnit {ι F : Type*} [Fintype ι] [DecidableEq ι] [Field F]
@@ -256,7 +264,7 @@ theorem rank_altCanonicalMatrix_of_two_mul_le (F : Type*) [Field F] {m r : ℕ} 
         · have hik_val : i.val ≠ k.val := fun h ↦ hik (Fin.ext h)
           simp only [v, Pi.single_apply, hik, ↓reduceIte, neg_eq_zero, A, altCanonicalMatrix_apply]
           split_ifs <;> [omega; omega; rfl]
-  rw [Matrix.rank, hrange, finrank_span_eq_card hli, Fintype.card_fin]
+  rw [← Matrix.finrank_range_mulVecLin A, hrange, finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- Exact rank of `altCanonicalMatrix F m r` for arbitrary `m, r : ℕ`. -/
 theorem rank_altCanonicalMatrix (F : Type*) [Field F] (m r : ℕ) :
@@ -329,7 +337,8 @@ private lemma altQuotBilinForm_nondegenerate {m : ℕ} {F : Type*} [Field F]
 private lemma finrank_quot_ker_toBilin'_eq_rank {m : ℕ} {F : Type*} [Field F]
     {A : Matrix (Fin m) (Fin m) F} (hA : A ∈ altMatrixSubmodule (Fin m) F) :
     Module.finrank F ((Fin m → F) ⧸ LinearMap.ker (toBilin' A)) = A.rank := by
-  rw [Matrix.rank, ← (A.mulVecLin.quotKerEquivRange).finrank_eq, ker_toBilin'_eq_ker_mulVecLin hA]
+  rw [← Matrix.finrank_range_mulVecLin A, ← (A.mulVecLin.quotKerEquivRange).finrank_eq,
+    ker_toBilin'_eq_ker_mulVecLin hA]
 
 /-- Over any field `F` (including characteristic `2`), every alternating matrix
 `A ∈ altMatrixSubmodule (Fin m) F` has even rank. -/
@@ -387,7 +396,7 @@ theorem exists_isUnit_transpose_mul_mul_eq_altCanonicalMatrix {m : ℕ} {F : Typ
     dsimp only [v]
     cases eSplit.symm j with
     | inl k => exact Quotient.out_eq (bQ' k)
-    | inr k => exact (Submodule.Quotient.mk_eq_zero K).mpr (bK k).2
+    | inr k => exact (Submodule.Quotient.mk_eq_zero K).mpr (bK k).property
   have hv_li : LinearIndependent F v := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -511,12 +520,12 @@ section UpperPairing
 /-- Characteristic-free upper-triangular pairing on `m × m` matrices over a commutative semiring
 `R`: $\langle A, B \rangle_+ = \sum_{i < j} A_{i, j} B_{i, j}$. -/
 def altUpperPairing {m : ℕ} {R : Type*} [CommSemiring R] (A B : Matrix (Fin m) (Fin m) R) : R :=
-  ∑ p : {p : Fin m × Fin m // p.1 < p.2}, A p.1.1 p.1.2 * B p.1.1 p.1.2
+  ∑ p : {p : Fin m × Fin m // p.1 < p.2}, A p.val.1 p.val.2 * B p.val.1 p.val.2
 
 theorem altUpperPairing_def {m : ℕ} {R : Type*} [CommSemiring R]
     (A B : Matrix (Fin m) (Fin m) R) :
     altUpperPairing A B =
-      ∑ p : {p : Fin m × Fin m // p.1 < p.2}, A p.1.1 p.1.2 * B p.1.1 p.1.2 := rfl
+      ∑ p : {p : Fin m × Fin m // p.1 < p.2}, A p.val.1 p.val.2 * B p.val.1 p.val.2 := rfl
 
 @[simp]
 theorem altUpperPairing_zero_left {m : ℕ} {R : Type*} [CommSemiring R]
@@ -579,11 +588,11 @@ theorem altUpperPairing_altBasisMatrix_right {m : ℕ} {R : Type*} [CommRing R]
 /-- Characteristic-free strict-upper basis expansion of every `A ∈ altMatrixSubmodule n R`. -/
 theorem eq_sum_strictUpper_smul_altBasisMatrix {n R : Type*} [Fintype n] [LinearOrder n]
     [CommRing R] {A : Matrix n n R} (hA : A ∈ altMatrixSubmodule n R) :
-    A = ∑ p : {p : n × n // p.1 < p.2}, A p.1.1 p.1.2 • altBasisMatrix p.1.1 p.1.2 := by
-  have hS : (∑ p : {p : n × n // p.1 < p.2}, A p.1.1 p.1.2 • altBasisMatrix p.1.1 p.1.2) ∈
+    A = ∑ p : {p : n × n // p.1 < p.2}, A p.val.1 p.val.2 • altBasisMatrix p.val.1 p.val.2 := by
+  have hS : (∑ p : {p : n × n // p.1 < p.2}, A p.val.1 p.val.2 • altBasisMatrix p.val.1 p.val.2) ∈
       altMatrixSubmodule n R :=
     Submodule.sum_mem _ fun p _ ↦
-      (altMatrixSubmodule n R).smul_mem _ (altBasisMatrix_mem_altMatrixSubmodule p.1.1 p.1.2)
+      (altMatrixSubmodule n R).smul_mem _ (altBasisMatrix_mem_altMatrixSubmodule p.val.1 p.val.2)
   refine ext_of_lt_of_transpose_eq_neg hA.1 hS.1 hA.2 hS.2 fun a b hab ↦ ?_
   rw [Matrix.sum_apply, Finset.sum_eq_single ⟨(a, b), hab⟩]
   · simp only [Matrix.smul_apply, smul_eq_mul]
@@ -601,7 +610,7 @@ private lemma dotProduct_mulVec_eq_altUpperPairing_sub {m : ℕ} {R : Type*} [Co
     {B : Matrix (Fin m) (Fin m) R} (hB : B ∈ altMatrixSubmodule (Fin m) R) (u v : Fin m → R) :
     u ⬝ᵥ B *ᵥ v =
       ∑ p : {p : Fin m × Fin m // p.1 < p.2},
-        (u p.1.1 * v p.1.2 - v p.1.1 * u p.1.2) * B p.1.1 p.1.2 := by
+        (u p.val.1 * v p.val.2 - v p.val.1 * u p.val.2) * B p.val.1 p.val.2 := by
   have hsplit : u ⬝ᵥ B *ᵥ v = ∑ p : Fin m × Fin m, u p.1 * v p.2 * B p.1 p.2 := by
     simp only [dotProduct, mulVec, Finset.mul_sum, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
@@ -638,8 +647,8 @@ private lemma dotProduct_mulVec_eq_altUpperPairing_sub {m : ℕ} {R : Type*} [Co
   rw [hdiag_gt, ← sub_eq_add_neg, ← Finset.sum_sub_distrib,
     ← Finset.sum_coe_sort (Finset.univ.filter (fun p : Fin m × Fin m ↦ p.1 < p.2))]
   refine Fintype.sum_equiv (Equiv.subtypeEquivRight (by simp)) _ _ fun x ↦ ?_
-  change u x.1.1 * v x.1.2 * B x.1.1 x.1.2 - v x.1.1 * u x.1.2 * B x.1.1 x.1.2 =
-    (u x.1.1 * v x.1.2 - v x.1.1 * u x.1.2) * B x.1.1 x.1.2
+  change u x.val.1 * v x.val.2 * B x.val.1 x.val.2 - v x.val.1 * u x.val.2 * B x.val.1 x.val.2 =
+    (u x.val.1 * v x.val.2 - v x.val.1 * u x.val.2) * B x.val.1 x.val.2
   ring
 
 /-- **Congruence adjointness of `altUpperPairing`** in arbitrary characteristic (including `2`):
@@ -674,7 +683,7 @@ theorem altUpperPairing_mul_mul_transpose {m : ℕ} {R : Type*} [CommRing R]
         · simp
       rw [hsingle i j, hsingle j i]; rfl
     rw [hRHS, dotProduct_mulVec_eq_altUpperPairing_sub hB, altUpperPairing_def]
-    refine Finset.sum_congr rfl fun p _ ↦ by rw [hLHS_entry p.1.1 p.1.2]
+    refine Finset.sum_congr rfl fun p _ ↦ by rw [hLHS_entry p.val.1 p.val.2]
   conv_lhs => rw [eq_sum_strictUpper_smul_altBasisMatrix hA]
   conv_rhs => rw [eq_sum_strictUpper_smul_altBasisMatrix hA]
   simp only [Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
@@ -682,18 +691,18 @@ theorem altUpperPairing_mul_mul_transpose {m : ℕ} {R : Type*} [CommRing R]
   rw [Finset.sum_comm]
   conv_rhs => rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  have hterm := hbasis p.1.1 p.1.2 p.2
+  have hterm := hbasis p.val.1 p.val.2 p.property
   simp only [altUpperPairing_def] at hterm
   calc ∑ q : {q : Fin m × Fin m // q.1 < q.2},
-        A p.1.1 p.1.2 * (P * (altBasisMatrix p.1.1 p.1.2 : Matrix (Fin m) (Fin m) R) * Pᵀ)
-          q.1.1 q.1.2 * B q.1.1 q.1.2
-      = A p.1.1 p.1.2 * ∑ q : {q : Fin m × Fin m // q.1 < q.2},
-          (P * (altBasisMatrix p.1.1 p.1.2 : Matrix (Fin m) (Fin m) R) * Pᵀ)
-            q.1.1 q.1.2 * B q.1.1 q.1.2 := by
+        A p.val.1 p.val.2 * (P * (altBasisMatrix p.val.1 p.val.2 : Matrix (Fin m) (Fin m) R) * Pᵀ)
+          q.val.1 q.val.2 * B q.val.1 q.val.2
+      = A p.val.1 p.val.2 * ∑ q : {q : Fin m × Fin m // q.1 < q.2},
+          (P * (altBasisMatrix p.val.1 p.val.2 : Matrix (Fin m) (Fin m) R) * Pᵀ)
+            q.val.1 q.val.2 * B q.val.1 q.val.2 := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    _ = A p.1.1 p.1.2 * ∑ q : {q : Fin m × Fin m // q.1 < q.2},
-          (altBasisMatrix p.1.1 p.1.2 : Matrix (Fin m) (Fin m) R) q.1.1 q.1.2 *
-            (Pᵀ * B * P) q.1.1 q.1.2 := by rw [hterm]
+    _ = A p.val.1 p.val.2 * ∑ q : {q : Fin m × Fin m // q.1 < q.2},
+          (altBasisMatrix p.val.1 p.val.2 : Matrix (Fin m) (Fin m) R) q.val.1 q.val.2 *
+            (Pᵀ * B * P) q.val.1 q.val.2 := by rw [hterm]
     _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 end UpperPairing
@@ -708,15 +717,15 @@ section RankClassAndBichar
 an alternating matrix $A$ of rank $2k$ to $k$. -/
 noncomputable def altRankClass (F : Type*) [Field F] (m : ℕ)
     (A : Matrix.altMatrixSubmodule (Fin m) F) : Fin (m / 2 + 1) :=
-  ⟨A.1.rank / 2,
-    Nat.lt_succ_of_le (Nat.div_le_div_right (by simpa using Matrix.rank_le_width A.1))⟩
+  ⟨A.val.rank / 2,
+    Nat.lt_succ_of_le (Nat.div_le_div_right (by simpa using Matrix.rank_le_width A.val))⟩
 
 theorem altRankClass_def (F : Type*) [Field F] (m : ℕ)
-    (A : Matrix.altMatrixSubmodule (Fin m) F) : (altRankClass F m A).val = A.1.rank / 2 := rfl
+    (A : Matrix.altMatrixSubmodule (Fin m) F) : (altRankClass F m A).val = A.val.rank / 2 := rfl
 
 @[simp, grind =]
 theorem altRankClass_val (F : Type*) [Field F] (m : ℕ)
-    (A : Matrix.altMatrixSubmodule (Fin m) F) : (altRankClass F m A).val = A.1.rank / 2 := rfl
+    (A : Matrix.altMatrixSubmodule (Fin m) F) : (altRankClass F m A).val = A.val.rank / 2 := rfl
 
 @[simp]
 theorem altRankClass_zero (F : Type*) [Field F] (m : ℕ) : altRankClass F m 0 = 0 := by ext; simp
@@ -729,11 +738,12 @@ theorem altRankClass_neg (F : Type*) [Field F] (m : ℕ)
 /-- `altRankClass F m A = 0` if and only if `A = 0`. -/
 theorem altRankClass_eq_zero_iff (F : Type*) [Field F] (m : ℕ)
     (A : Matrix.altMatrixSubmodule (Fin m) F) : altRankClass F m A = 0 ↔ A = 0 := by
-  obtain ⟨k, hk⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule A.2
+  obtain ⟨k, hk⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule A.property
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ altRankClass_zero F m⟩
-  have hdiv : A.1.rank / 2 = 0 := congrArg Fin.val h
-  have hr0 : A.1.rank = 0 := by omega
-  rw [Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hr0
+  have hdiv : A.val.rank / 2 = 0 := congrArg Fin.val h
+  have hr0 : A.val.rank = 0 := by omega
+  rw [← Matrix.finrank_range_mulVecLin A.val, Submodule.finrank_eq_zero,
+    LinearMap.range_eq_bot] at hr0
   ext i j
   simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single_one] using
     congrFun (LinearMap.congr_fun hr0 (Pi.single j 1)) i
@@ -756,11 +766,12 @@ theorem altRankClass_unitCongrAltEquiv {F : Type*} [Field F] {m : ℕ}
 defined via `AddChar.FiniteField.stdAddChar` and `Matrix.altUpperPairing`. -/
 noncomputable def altTraceBichar {F : Type*} [Field F] [Finite F] {m : ℕ}
     (A B : Matrix.altMatrixSubmodule (Fin m) F) : ℂ :=
-  AddChar.FiniteField.stdAddChar F (Matrix.altUpperPairing A.1 B.1)
+  AddChar.FiniteField.stdAddChar F (Matrix.altUpperPairing A.val B.val)
 
 theorem altTraceBichar_def {F : Type*} [Field F] [Finite F] {m : ℕ}
     (A B : Matrix.altMatrixSubmodule (Fin m) F) :
-    altTraceBichar A B = AddChar.FiniteField.stdAddChar F (Matrix.altUpperPairing A.1 B.1) := rfl
+    altTraceBichar A B =
+        AddChar.FiniteField.stdAddChar F (Matrix.altUpperPairing A.val B.val) := rfl
 
 @[simp]
 theorem altTraceBichar_zero_left {F : Type*} [Field F] [Finite F] {m : ℕ}
@@ -804,17 +815,18 @@ theorem altTraceBichar_nondeg {F : Type*} [Field F] [Finite F] {m : ℕ}
   have hne : Matrix.altStrictUpperLinearEquiv (Fin m) F A ≠ 0 := fun h0 ↦
     hAne ((Matrix.altStrictUpperLinearEquiv (Fin m) F).map_eq_zero_iff.mp h0)
   obtain ⟨p, hp⟩ := Function.ne_iff.mp hne
-  let a : F := A.1 p.1.1 p.1.2
+  let a : F := A.val p.val.1 p.val.2
   have ha : a ≠ 0 := hp
   obtain ⟨x, hx⟩ : ∃ x : F, AddChar.FiniteField.stdAddChar F x ≠ 1 := by
     by_contra! hall
     exact AddChar.FiniteField.stdAddChar_ne_one F (DFunLike.ext _ _ fun t ↦ hall t)
   let c : F := x * a⁻¹
-  let B : Matrix.altMatrixSubmodule (Fin m) F := c • Matrix.altBasisMatrixSubmodule p.1.1 p.1.2
+  let B : Matrix.altMatrixSubmodule (Fin m) F := c • Matrix.altBasisMatrixSubmodule p.val.1 p.val.2
   have hB1 := hA B
-  have hpair : Matrix.altUpperPairing A.1 B.1 = x := by
-    change Matrix.altUpperPairing A.1 (c • Matrix.altBasisMatrix p.1.1 p.1.2) = x
-    rw [Matrix.altUpperPairing_smul_right, Matrix.altUpperPairing_altBasisMatrix_right A.1 p.2]
+  have hpair : Matrix.altUpperPairing A.val B.val = x := by
+    change Matrix.altUpperPairing A.val (c • Matrix.altBasisMatrix p.val.1 p.val.2) = x
+    rw [Matrix.altUpperPairing_smul_right, Matrix.altUpperPairing_altBasisMatrix_right A.val
+        p.property]
     change (x * a⁻¹) * a = x
     rw [mul_assoc, inv_mul_cancel₀ ha, mul_one]
   rw [altTraceBichar_def, hpair] at hB1
@@ -823,9 +835,11 @@ theorem altTraceBichar_nondeg {F : Type*} [Field F] [Finite F] {m : ℕ}
 /-- Congruence adjointness of `altTraceBichar`. -/
 theorem altTraceBichar_mul_mul_transpose {F : Type*} [Field F] [Finite F] {m : ℕ}
     (P : Matrix (Fin m) (Fin m) F) (A B : Matrix.altMatrixSubmodule (Fin m) F) :
-    altTraceBichar ⟨P * A.1 * Pᵀ, Matrix.mul_mul_transpose_mem_altMatrixSubmodule A.2 P⟩ B =
-      altTraceBichar A ⟨Pᵀ * B.1 * P, Matrix.transpose_mul_mul_mem_altMatrixSubmodule B.2 P⟩ := by
-  simp only [altTraceBichar_def, Matrix.altUpperPairing_mul_mul_transpose A.2 B.2 P]
+    altTraceBichar ⟨P * A.val * Pᵀ, Matrix.mul_mul_transpose_mem_altMatrixSubmodule A.property P⟩
+        B =
+      altTraceBichar A ⟨Pᵀ * B.val * P, Matrix.transpose_mul_mul_mem_altMatrixSubmodule B.property
+          P⟩ := by
+  simp only [altTraceBichar_def, Matrix.altUpperPairing_mul_mul_transpose A.property B.property P]
 
 /-- Character sum over all alternating matrices of rank `2 * k` in
 `Matrix.altMatrixSubmodule (Fin m) F`. -/
@@ -833,7 +847,7 @@ noncomputable def altRankCharSum (F : Type*) [Field F] [Finite F] (m k : ℕ)
     (A : Matrix.altMatrixSubmodule (Fin m) F) : ℂ :=
   let _ := Fintype.ofFinite (Matrix.altMatrixSubmodule (Fin m) F)
   let _ := Classical.decEq (Matrix.altMatrixSubmodule (Fin m) F)
-  ∑ B ∈ Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.1.rank = 2 * k),
+  ∑ B ∈ Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.val.rank = 2 * k),
     altTraceBichar A B
 
 theorem altRankCharSum_def (F : Type*) [Field F] [Finite F] (m k : ℕ)
@@ -841,16 +855,16 @@ theorem altRankCharSum_def (F : Type*) [Field F] [Finite F] (m k : ℕ)
     altRankCharSum F m k A =
       let _ := Fintype.ofFinite (Matrix.altMatrixSubmodule (Fin m) F)
       let _ := Classical.decEq (Matrix.altMatrixSubmodule (Fin m) F)
-      ∑ B ∈ Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.1.rank = 2 * k),
+      ∑ B ∈ Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.val.rank = 2 * k),
         altTraceBichar A B := rfl
 
 /-- Expression of `altRankCharSum` with caller-supplied `Fintype` and `DecidablePred` instances. -/
 theorem altRankCharSum_eq_sum (F : Type*) [Field F] [Finite F] {m : ℕ}
     [Fintype (Matrix.altMatrixSubmodule (Fin m) F)] (k : ℕ)
     (A : Matrix.altMatrixSubmodule (Fin m) F)
-    [DecidablePred fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.1.rank = 2 * k] :
+    [DecidablePred fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.val.rank = 2 * k] :
     altRankCharSum F m k A =
-      ∑ B ∈ Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.1.rank = 2 * k),
+      ∑ B ∈ Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.val.rank = 2 * k),
         altTraceBichar A B := by
   rw [altRankCharSum_def]
   convert rfl
@@ -869,7 +883,7 @@ theorem altRankCharSum_eq_sum_altRankClass (F : Type*) [Field F] [Finite F] {m :
   congr 1
   ext B
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, altRankClass_val]
-  obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule B.2
+  obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule B.property
   omega
 
 @[simp]
@@ -879,12 +893,12 @@ theorem altRankCharSum_zero_right (F : Type*) [Field F] [Finite F] (m : ℕ)
   let _ := Fintype.ofFinite (Matrix.altMatrixSubmodule (Fin m) F)
   rw [altRankCharSum_eq_sum]
   have hfilt : Finset.univ.filter
-      (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.1.rank = 2 * 0) = {0} := by
+      (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.val.rank = 2 * 0) = {0} := by
     ext B
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, mul_zero]
-    have hiff : B.1.rank = 0 ↔ altRankClass F m B = 0 := by
-      simp [Fin.ext_iff]
-      obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule B.2
+    have hiff : B.val.rank = 0 ↔ altRankClass F m B = 0 := by
+      rw [Fin.ext_iff, altRankClass_val, Fin.val_zero]
+      obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule B.property
       omega
     exact hiff.trans (altRankClass_eq_zero_iff F m B)
   rw [hfilt, Finset.sum_singleton, altTraceBichar_zero_right]
@@ -897,10 +911,10 @@ theorem altRankCharSum_eq_zero_of_lt (F : Type*) [Field F] [Finite F] {m k : ℕ
   let _ := Fintype.ofFinite (Matrix.altMatrixSubmodule (Fin m) F)
   rw [altRankCharSum_eq_sum]
   have hemp : Finset.univ.filter
-      (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.1.rank = 2 * k) = ∅ := by
+      (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦ B.val.rank = 2 * k) = ∅ := by
     rw [Finset.filter_eq_empty_iff]
     intro B _ hB
-    have hle : B.1.rank ≤ m := by simpa using Matrix.rank_le_width B.1
+    have hle : B.val.rank ≤ m := by simpa using Matrix.rank_le_width B.val
     omega
   rw [hemp, Finset.sum_empty]
 
@@ -908,7 +922,8 @@ theorem altRankCharSum_eq_zero_of_lt (F : Type*) [Field F] [Finite F] {m k : ℕ
 theorem altRankCharSum_transpose_mul_mul {F : Type*} [Field F] [Finite F] {m : ℕ}
     {P : Matrix (Fin m) (Fin m) F} (hP : IsUnit P) (k : ℕ)
     (A : Matrix.altMatrixSubmodule (Fin m) F) :
-    altRankCharSum F m k ⟨Pᵀ * A.1 * P, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A.2 P⟩ =
+    altRankCharSum F m k ⟨Pᵀ * A.val * P, Matrix.transpose_mul_mul_mem_altMatrixSubmodule
+        A.property P⟩ =
       altRankCharSum F m k A := by
   classical
   let _ := Fintype.ofFinite (Matrix.altMatrixSubmodule (Fin m) F)
@@ -919,32 +934,34 @@ theorem altRankCharSum_transpose_mul_mul {F : Type*} [Field F] [Finite F] {m : �
   refine Finset.sum_bij (fun B _ ↦ e B) ?_ ?_ ?_ ?_
   · intro B hB
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
-    change (Pᵀᵀ * B.1 * Pᵀ).rank = 2 * k
-    rwa [Matrix.rank_transpose_mul_mul_of_isUnit hPT B.1]
+    change (Pᵀᵀ * B.val * Pᵀ).rank = 2 * k
+    rwa [Matrix.rank_transpose_mul_mul_of_isUnit hPT B.val]
   · intro _ _ _ _ h; exact e.injective h
   · intro B hB
     refine ⟨e.symm B, ?_, e.apply_symm_apply B⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
-    have h1 := Matrix.rank_transpose_mul_mul_of_isUnit hPT (e.symm B).1
-    have h2 : Pᵀᵀ * (e.symm B).1 * Pᵀ = B.1 := congrArg Subtype.val (e.apply_symm_apply B)
+    have h1 := Matrix.rank_transpose_mul_mul_of_isUnit hPT (e.symm B).val
+    have h2 : Pᵀᵀ * (e.symm B).val * Pᵀ = B.val := congrArg Subtype.val (e.apply_symm_apply B)
     rw [← h1, h2, hB]
   · intro B _
-    have heq : (⟨Pᵀ * A.1 * P, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A.2 P⟩ :
+    have heq : (⟨Pᵀ * A.val * P, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A.property P⟩ :
         Matrix.altMatrixSubmodule (Fin m) F) =
-        ⟨Pᵀ * A.1 * Pᵀᵀ, Matrix.mul_mul_transpose_mem_altMatrixSubmodule A.2 Pᵀ⟩ := by
+        ⟨Pᵀ * A.val * Pᵀᵀ, Matrix.mul_mul_transpose_mem_altMatrixSubmodule A.property Pᵀ⟩ := by
       ext; simp
     rw [heq, altTraceBichar_mul_mul_transpose Pᵀ A B]
     rfl
 
 /-- `altRankCharSum F m k A` depends on `A` only through `A.1.rank`. -/
 theorem altRankCharSum_eq_of_rank_eq {F : Type*} [Field F] [Finite F] {m : ℕ} (k : ℕ)
-    {A₁ A₂ : Matrix.altMatrixSubmodule (Fin m) F} (hr : A₁.1.rank = A₂.1.rank) :
+    {A₁ A₂ : Matrix.altMatrixSubmodule (Fin m) F} (hr : A₁.val.rank = A₂.val.rank) :
     altRankCharSum F m k A₁ = altRankCharSum F m k A₂ := by
-  obtain ⟨P₁, hP₁, hcong₁⟩ := Matrix.exists_isUnit_transpose_mul_mul_eq_altCanonicalMatrix A₁.2
-  obtain ⟨P₂, hP₂, hcong₂⟩ := Matrix.exists_isUnit_transpose_mul_mul_eq_altCanonicalMatrix A₂.2
-  have hc : (⟨P₁ᵀ * A₁.1 * P₁, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A₁.2 P₁⟩ :
+  obtain ⟨P₁, hP₁, hcong₁⟩ :=
+      Matrix.exists_isUnit_transpose_mul_mul_eq_altCanonicalMatrix A₁.property
+  obtain ⟨P₂, hP₂, hcong₂⟩ :=
+      Matrix.exists_isUnit_transpose_mul_mul_eq_altCanonicalMatrix A₂.property
+  have hc : (⟨P₁ᵀ * A₁.val * P₁, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A₁.property P₁⟩ :
       Matrix.altMatrixSubmodule (Fin m) F) =
-      ⟨P₂ᵀ * A₂.1 * P₂, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A₂.2 P₂⟩ :=
+      ⟨P₂ᵀ * A₂.val * P₂, Matrix.transpose_mul_mul_mem_altMatrixSubmodule A₂.property P₂⟩ :=
     Subtype.ext (hcong₁.trans ((congrArg (Matrix.altCanonicalMatrix F m)
       (congrArg (· / 2) hr)).trans hcong₂.symm))
   rw [← altRankCharSum_transpose_mul_mul hP₁ k A₁, hc, altRankCharSum_transpose_mul_mul hP₂ k A₂]
@@ -1013,28 +1030,28 @@ theorem altBorder1_mem_altMatrixSubmodule {m : ℕ} {R : Type*} [CommRing R]
 `altMatrixSubmodule (Fin m) R × (Fin m → R)`. -/
 def altBorder1Equiv (m : ℕ) (R : Type*) [CommRing R] :
     altMatrixSubmodule (Fin m) R × (Fin m → R) ≃ altMatrixSubmodule (Fin (m + 1)) R where
-  toFun p := ⟨altBorder1 p.1.1 p.2, altBorder1_mem_altMatrixSubmodule p.1.2 p.2⟩
+  toFun p := ⟨altBorder1 p.1.val p.2, altBorder1_mem_altMatrixSubmodule p.1.property p.2⟩
   invFun B :=
-    (⟨Matrix.of fun i j ↦ B.1 i.castSucc j.castSucc,
+    (⟨Matrix.of fun i j ↦ B.val i.castSucc j.castSucc,
         ⟨Matrix.ext fun i j ↦ by simp only [transpose_apply, of_apply]; exact
-            apply_symm_of_mem_altMatrixSubmodule B.2 i.castSucc j.castSucc,
-          fun i ↦ B.2.2 i.castSucc⟩⟩,
-      fun i ↦ B.1 i.castSucc (Fin.last m))
+            apply_symm_of_mem_altMatrixSubmodule B.property i.castSucc j.castSucc,
+          fun i ↦ B.property.2 i.castSucc⟩⟩,
+      fun i ↦ B.val i.castSucc (Fin.last m))
   left_inv := fun ⟨_, _⟩ ↦ Prod.ext (Subtype.ext (by ext; simp)) (by ext; simp)
   right_inv B := Subtype.ext <| by
     ext i j; induction i using Fin.lastCases with
     | last =>
       induction j using Fin.lastCases with
-      | last => simpa using (B.2.2 (Fin.last m)).symm
+      | last => simpa using (B.property.2 (Fin.last m)).symm
       | cast j' =>
         simpa only [altBorder1_last_castSucc] using
-          (apply_symm_of_mem_altMatrixSubmodule B.2 j'.castSucc (Fin.last m)).symm
+          (apply_symm_of_mem_altMatrixSubmodule B.property j'.castSucc (Fin.last m)).symm
     | cast i' => induction j using Fin.lastCases <;> simp
 
 @[simp, grind =]
 theorem coe_altBorder1Equiv_apply (m : ℕ) (R : Type*) [CommRing R]
     (p : altMatrixSubmodule (Fin m) R × (Fin m → R)) :
-    (altBorder1Equiv m R p : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = altBorder1 p.1.1 p.2 := rfl
+    (altBorder1Equiv m R p : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = altBorder1 p.1.val p.2 := rfl
 
 /-- Action of `altBorder1 B' u` on a bordered column vector `Fin.snoc y t`. -/
 theorem altBorder1_mulVec_snoc {m : ℕ} {R : Type*} [CommRing R]
@@ -1078,7 +1095,8 @@ private lemma rank_altBorder1_zero {m : ℕ} {F : Type*} [Field F]
       exact ⟨B' *ᵥ (fun i ↦ w i.castSucc), ⟨_, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨y, rfl⟩, rfl⟩; refine ⟨Fin.snoc y 0, ?_⟩
       rw [altBorder1_mulVec_snoc, smul_zero, add_zero, zero_dotProduct, neg_zero]; rfl
-  rw [Matrix.rank, hrange, finrank_map_snoc_zero B'.mulVecLin.range, Matrix.rank]
+  rw [← Matrix.finrank_range_mulVecLin (altBorder1 B' 0), hrange,
+    finrank_map_snoc_zero B'.mulVecLin.range, Matrix.finrank_range_mulVecLin]
 
 private lemma rank_altBorder1_of_mem_range {m : ℕ} {F : Type*} [Field F]
     {B' : Matrix (Fin m) (Fin m) F} (hB' : B' ∈ altMatrixSubmodule (Fin m) F)
@@ -1203,8 +1221,10 @@ private lemma rank_altBorder1_of_notMem_range {m : ℕ} {F : Type*} [Field F]
     rintro ⟨y, hy⟩
     exact hu ⟨y, neg_inj.mp (by simpa [mulVecLin_apply, neg_mulVec] using hy)⟩
   have hL_rank : L.rank = B'.rank + 1 := by
-    rw [← rank_transpose L, Matrix.rank, range_mulVecLin_snoc_eq (-B') (-u) Lᵀ hLT]
-    exact (finrank_sup_span_singleton_of_notMem hnu).trans (by rw [← Matrix.rank, rank_neg])
+    rw [← rank_transpose L, ← Matrix.finrank_range_mulVecLin Lᵀ,
+      range_mulVecLin_snoc_eq (-B') (-u) Lᵀ hLT]
+    exact (finrank_sup_span_singleton_of_notMem hnu).trans
+      (by rw [Matrix.finrank_range_mulVecLin, rank_neg])
   have hB_snoc : ∀ y t, B *ᵥ Fin.snoc y t = L *ᵥ y + t • Fin.snoc u 0 := fun y t ↦ by
     ext i
     rw [altBorder1_mulVec_snoc]
@@ -1218,8 +1238,8 @@ private lemma rank_altBorder1_of_notMem_range {m : ℕ} {F : Type*} [Field F]
     ext i
     have hi := congrFun hy i.castSucc
     simpa [mulVec, dotProduct, L, B, altBorder1_castSucc_castSucc] using hi
-  rw [Matrix.rank, range_mulVecLin_snoc_eq L (Fin.snoc u 0) B hB_snoc,
-    finrank_sup_span_singleton_of_notMem huL, ← Matrix.rank, hL_rank]
+  rw [← Matrix.finrank_range_mulVecLin B, range_mulVecLin_snoc_eq L (Fin.snoc u 0) B hB_snoc,
+    finrank_sup_span_singleton_of_notMem huL, Matrix.finrank_range_mulVecLin, hL_rank]
 
 /-- **1-Border Rank Theorem**: bordering `B' ∈ altMatrixSubmodule (Fin m) F` by `u : Fin m → F`
 preserves rank iff `u ∈ Set.range B'.mulVec`, and raises rank by `2` otherwise (arbitrary
@@ -1257,8 +1277,8 @@ def altBorder2Equiv (m : ℕ) (R : Type*) [CommRing R] :
     altMatrixSubmodule (Fin m) R × (Fin m → R) × (Fin m → R) × R ≃
       altMatrixSubmodule (Fin (m + 2)) R where
   toFun p :=
-    ⟨altBorder2 p.1.1 p.2.1 p.2.2.1 p.2.2.2,
-      altBorder2_mem_altMatrixSubmodule p.1.2 p.2.1 p.2.2.1 p.2.2.2⟩
+    ⟨altBorder2 p.1.val p.2.1 p.2.2.1 p.2.2.2,
+      altBorder2_mem_altMatrixSubmodule p.1.property p.2.1 p.2.2.1 p.2.2.2⟩
   invFun B :=
     let p1 := (altBorder1Equiv (m + 1) R).symm B
     let p0 := (altBorder1Equiv m R).symm p1.1
@@ -1267,9 +1287,9 @@ def altBorder2Equiv (m : ℕ) (R : Type*) [CommRing R] :
     rcases p with ⟨B', u, v, c⟩
     dsimp only
     let q1 : altMatrixSubmodule (Fin (m + 1)) R :=
-      ⟨altBorder1 B'.1 u, altBorder1_mem_altMatrixSubmodule B'.2 u⟩
+      ⟨altBorder1 B'.val u, altBorder1_mem_altMatrixSubmodule B'.property u⟩
     have h1 : (altBorder1Equiv (m + 1) R).symm
-        ⟨altBorder2 B'.1 u v c, altBorder2_mem_altMatrixSubmodule B'.2 u v c⟩ =
+        ⟨altBorder2 B'.val u v c, altBorder2_mem_altMatrixSubmodule B'.property u v c⟩ =
         (q1, Fin.snoc v c) :=
       (altBorder1Equiv (m + 1) R).symm_apply_apply (q1, Fin.snoc v c)
     rw [h1]
@@ -1283,11 +1303,11 @@ def altBorder2Equiv (m : ℕ) (R : Type*) [CommRing R] :
     set p0 := (altBorder1Equiv m R).symm p1.1
     have hsnoc : Fin.snoc (fun i : Fin m ↦ p1.2 i.castSucc) (p1.2 (Fin.last m)) = p1.2 := by
       ext i; induction i using Fin.lastCases <;> simp
-    have hp0 : altBorder1 p0.1.1 p0.2 = p1.1.1 :=
+    have hp0 : altBorder1 p0.1.val p0.2 = p1.1.val :=
       congrArg Subtype.val ((altBorder1Equiv m R).apply_symm_apply p1.1)
     apply Subtype.ext
-    change altBorder1 (altBorder1 p0.1.1 p0.2)
-        (Fin.snoc (fun i : Fin m ↦ p1.2 i.castSucc) (p1.2 (Fin.last m))) = B.1
+    change altBorder1 (altBorder1 p0.1.val p0.2)
+        (Fin.snoc (fun i : Fin m ↦ p1.2 i.castSucc) (p1.2 (Fin.last m))) = B.val
     rw [hp0, hsnoc]
     exact congrArg Subtype.val ((altBorder1Equiv (m + 1) R).apply_symm_apply B)
 
@@ -1295,7 +1315,7 @@ def altBorder2Equiv (m : ℕ) (R : Type*) [CommRing R] :
 theorem coe_altBorder2Equiv_apply (m : ℕ) (R : Type*) [CommRing R]
     (p : altMatrixSubmodule (Fin m) R × (Fin m → R) × (Fin m → R) × R) :
     (altBorder2Equiv m R p : Matrix (Fin (m + 2)) (Fin (m + 2)) R) =
-      altBorder2 p.1.1 p.2.1 p.2.2.1 p.2.2.2 := rfl
+      altBorder2 p.1.val p.2.1 p.2.2.1 p.2.2.2 := rfl
 
 /-- Full-rank canonical matrix `altCanonicalMatrix F (2 * n + 2) (n + 1)` as a 2-border extension
 of `altCanonicalMatrix F (2 * n) n`. -/
@@ -1342,37 +1362,38 @@ theorem altUpperPairing_altBorder1 {m : ℕ} {R : Type*} [CommRing R]
   classical
   simp only [altUpperPairing_def]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2} ↦ q.1.2 < Fin.last m)]
+    (fun q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2} ↦ q.val.2 < Fin.last m)]
   have h1 : ∑ q ∈ Finset.univ.filter
-      (fun q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2} ↦ q.1.2 < Fin.last m),
-      altBorder1 A' w₁ q.1.1 q.1.2 * altBorder1 B' w₂ q.1.1 q.1.2 =
-      ∑ p : {p : Fin m × Fin m // p.1 < p.2}, A' p.1.1 p.1.2 * B' p.1.1 p.1.2 := by
+      (fun q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2} ↦ q.val.2 < Fin.last m),
+      altBorder1 A' w₁ q.val.1 q.val.2 * altBorder1 B' w₂ q.val.1 q.val.2 =
+      ∑ p : {p : Fin m × Fin m // p.1 < p.2}, A' p.val.1 p.val.2 * B' p.val.1 p.val.2 := by
     refine (Finset.sum_bij (fun p _ ↦
-        (⟨(p.1.1.castSucc, p.1.2.castSucc), Fin.castSucc_lt_castSucc_iff.mpr p.2⟩ :
+        (⟨(p.val.1.castSucc, p.val.2.castSucc), Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ :
           {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2}))
-      (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.castSucc_lt_last p.1.2⟩)
+      (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.castSucc_lt_last p.val.2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext (Prod.ext
-        (Fin.ext (congrArg (fun q ↦ q.1.1.val) h))
-        (Fin.ext (congrArg (fun q ↦ q.1.2.val) h))))
+        (Fin.ext (congrArg (fun q ↦ q.val.1.val) h))
+        (Fin.ext (congrArg (fun q ↦ q.val.2.val) h))))
       (fun q hq ↦ by
         have hql := (Finset.mem_filter.mp hq).2
-        exact ⟨⟨(⟨q.1.1.val, q.2.trans hql⟩, ⟨q.1.2.val, hql⟩), q.2⟩, Finset.mem_univ _,
+        exact ⟨⟨(⟨q.val.1.val, q.property.trans hql⟩, ⟨q.val.2.val, hql⟩), q.property⟩,
+            Finset.mem_univ _,
           by ext <;> rfl⟩)
       fun p _ ↦ by simp only [altBorder1_castSucc_castSucc]).symm
   have h2 : ∑ q ∈ Finset.univ.filter
-      (fun q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2} ↦ ¬ q.1.2 < Fin.last m),
-      altBorder1 A' w₁ q.1.1 q.1.2 * altBorder1 B' w₂ q.1.1 q.1.2 = w₁ ⬝ᵥ w₂ := by
+      (fun q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2} ↦ ¬ q.val.2 < Fin.last m),
+      altBorder1 A' w₁ q.val.1 q.val.2 * altBorder1 B' w₂ q.val.1 q.val.2 = w₁ ⬝ᵥ w₂ := by
     rw [dotProduct]
     refine (Finset.sum_bij (fun i _ ↦
         (⟨(i.castSucc, Fin.last m), Fin.castSucc_lt_last i⟩ :
           {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2}))
       (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_irrefl _⟩)
-      (fun _ _ _ _ h ↦ Fin.ext (congrArg (fun q ↦ q.1.1.val) h))
+      (fun _ _ _ _ h ↦ Fin.ext (congrArg (fun q ↦ q.val.1.val) h))
       (fun q hq ↦ by
-        have hlast : q.1.2 = Fin.last m := le_antisymm (Fin.le_last _)
+        have hlast : q.val.2 = Fin.last m := le_antisymm (Fin.le_last _)
           (not_lt.mp (Finset.mem_filter.mp hq).2)
-        have hlt : q.1.1 < Fin.last m := hlast ▸ q.2
-        exact ⟨⟨q.1.1.val, hlt⟩, Finset.mem_univ _, by ext <;> simp [hlast]⟩)
+        have hlt : q.val.1 < Fin.last m := hlast ▸ q.property
+        exact ⟨⟨q.val.1.val, hlt⟩, Finset.mem_univ _, by ext <;> simp [hlast]⟩)
       fun i _ ↦ by simp only [altBorder1_castSucc_last]).symm
   rw [h1, h2]
 

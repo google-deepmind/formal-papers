@@ -12,9 +12,11 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import PaperLib.Analysis.Matrix.AscendingWeyl
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Ostrowski's Congruence Theorem, Loewner Eigenvalue Monotonicity, and Symmetrized Pencils
@@ -64,6 +66,11 @@ results are proved under standard Lean axioms.
 - **Two-dimensional witnesses**: `Matrix.ostrowski_strict_separation_fin_two`,
   `Matrix.ostrowski_indefinite_sign_reversal_fin_two`,
   `Matrix.exists_nonsymm_pencil_left_eigenvector_fin_two`.
+
+## References
+
+* Parinaz Farajiparvar, Ahmad Beirami, Matthew Nokleby, *Information Bottleneck Methods for
+  Distributed Learning*, arXiv:1810.11499 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +90,7 @@ ascending eigenvalue of `A` is bounded above by the corresponding eigenvalue of 
 theorem IsHermitian.eigenvaluesInc_le_of_posSemidef_sub {A B : Matrix n n 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hBA : (B - A).PosSemidef)
     (i : Fin (Fintype.card n)) : hA.eigenvaluesInc i ≤ hB.eigenvaluesInc i := by
-  have hn : 0 < Fintype.card n := Nat.zero_lt_of_lt i.2
+  have hn : 0 < Fintype.card n := Nat.zero_lt_of_lt i.isLt
   have hsum : (A + (B - A)).IsHermitian := by simpa only [add_sub_cancel] using hB
   have hw := hA.le_eigenvaluesInc_add hBA.isHermitian hsum i ⟨0, hn⟩
     (show (⟨0, hn⟩ : Fin (Fintype.card n)) ≤ i from Nat.zero_le i.val)
@@ -120,7 +127,7 @@ every ascending eigenvalue of `A` is strictly smaller than the corresponding eig
 theorem IsHermitian.eigenvaluesInc_lt_of_posDef_sub {A B : Matrix n n 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hBA : (B - A).PosDef)
     (i : Fin (Fintype.card n)) : hA.eigenvaluesInc i < hB.eigenvaluesInc i := by
-  have hn : 0 < Fintype.card n := Nat.zero_lt_of_lt i.2
+  have hn : 0 < Fintype.card n := Nat.zero_lt_of_lt i.isLt
   have : Nonempty n := Fintype.card_pos_iff.mp hn
   have hsum : (A + (B - A)).IsHermitian := by simpa only [add_sub_cancel] using hB
   have hw := hA.le_eigenvaluesInc_add hBA.isHermitian hsum i ⟨0, hn⟩
@@ -174,8 +181,8 @@ private lemma eigenvalues₀_eq_of_charpoly_eq {A B : Matrix n n 𝕜}
   have hlist : List.ofFn hA.eigenvalues₀ = List.ofFn hB.eigenvalues₀ := by
     rw [← hA.sort_roots_charpoly_eq_eigenvalues₀, ← hB.sort_roots_charpoly_eq_eigenvalues₀, hchar]
   funext i
-  have hget := congrArg (fun l : List ℝ ↦ l[i.1]?) hlist
-  simpa only [List.getElem?_ofFn, i.2, ↓reduceDIte, Option.some.injEq] using hget
+  have hget := congrArg (fun l : List ℝ ↦ l[i.val]?) hlist
+  simpa only [List.getElem?_ofFn, i.isLt, ↓reduceDIte, Option.some.injEq] using hget
 
 /-- The Gram matrices `Sᴴ * S` and `S * Sᴴ` share identical ascending eigenvalues. -/
 theorem eigenvaluesInc_conjTranspose_mul_self_eq (S : Matrix n n 𝕜) :
@@ -596,7 +603,7 @@ theorem PosDef.eigenvaluesInc_inv_cfcSqrt_conj_antitone
     (hQ₁₂ : (Q₂ - Q₁).PosSemidef) (i : Fin (Fintype.card n)) :
     (posSemidef_inv_cfcSqrt_conj Q₂ hP).isHermitian.eigenvaluesInc i ≤
       (posSemidef_inv_cfcSqrt_conj Q₁ hP).isHermitian.eigenvaluesInc i := by
-  have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.2)
+  have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
   set S : Matrix n n 𝕜 := CFC.sqrt Q₁ * (CFC.sqrt Q₂)⁻¹
   have hS : IsUnit S := (hQ₁.isStrictlyPositive.isUnit_cfcSqrt Q₁).mul hQ₂.isUnit_inv_cfcSqrt
   have hS_adj : Sᴴ = (CFC.sqrt Q₂)⁻¹ * CFC.sqrt Q₁ := by

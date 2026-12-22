@@ -42,6 +42,11 @@ under standard Lean axioms:
 - `Convex.threeDisksTriangle`, `Convex.threeDisksTriangle_def`, `Convex.mem_threeDisksTriangle`,
   `Convex.threeDisksTriangle_nonempty`, `Convex.threeDisksTriangle_convex`,
   `Convex.threeDisksTriangle_pairwise_disjoint`, `Convex.threeDisksTriangle_not_hasTransversal`
+
+## References
+
+* Daniel McGinnis, *A complex analogue of the Goodman-Pollack-Wenger theorem*, arXiv:2303.16467
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,11 +60,11 @@ section PolytopeReduction
 private lemma exists_finset_mem_convexHull_biUnion {E : Type*} [AddCommGroup E] [Module ℝ E]
     {𝓕 : Finset (Set E)} {𝓖 : Finset ↥𝓕} {x : E}
     (hx : x ∈ convexHull ℝ (⋃ A ∈ 𝓖, (A : Set E))) :
-    ∃ T : ↥𝓕 → Finset E, (∀ A, (T A : Set E) ⊆ A.1) ∧
+    ∃ T : ↥𝓕 → Finset E, (∀ A, (T A : Set E) ⊆ A.val) ∧
       x ∈ convexHull ℝ (⋃ A ∈ 𝓖, (T A : Set E)) := by
   classical
   let C : Set E := {z | ∃ T : ↥𝓕 → Finset E,
-    (∀ A, (T A : Set E) ⊆ A.1) ∧ z ∈ convexHull ℝ (⋃ A ∈ 𝓖, (T A : Set E))}
+    (∀ A, (T A : Set E) ⊆ A.val) ∧ z ∈ convexHull ℝ (⋃ A ∈ 𝓖, (T A : Set E))}
   suffices hsub : convexHull ℝ (⋃ A ∈ 𝓖, (A : Set E)) ⊆ C from hsub hx
   refine convexHull_min (fun z hz ↦ ?_)
     (fun z₁ ⟨T₁, hT₁, hz₁⟩ z₂ ⟨T₂, hT₂, hz₂⟩ a b ha hb hab ↦ ?_)
@@ -83,21 +88,21 @@ theorem exists_finite_subset_separatesConsistently
     {𝓕 : Finset (Set E)} {P : Set F} (h𝓕_conv : ∀ A ∈ 𝓕, Convex ℝ A)
     (hsep : SeparatesConsistently 𝓕 P) :
     ∃ S : ↥𝓕 → Finset E,
-      (∀ A, (S A : Set E) ⊆ A.1 ∧ (S A).Nonempty) ∧
+      (∀ A, (S A : Set E) ⊆ A.val ∧ (S A).Nonempty) ∧
       Function.Injective (fun A ↦ convexHull ℝ (S A : Set E)) ∧
       SeparatesConsistently (Finset.univ.image fun A ↦ convexHull ℝ (S A : Set E)) P := by
   classical
   obtain ⟨φ, hφP, hφ_inter⟩ := separatesConsistently_iff_nonempty_inter.mp hsep
-  have h𝓕_ne : ∀ A : ↥𝓕, A.1.Nonempty := fun A ↦ hsep.nonempty_of_mem A.2
+  have h𝓕_ne : ∀ A : ↥𝓕, A.val.Nonempty := fun A ↦ hsep.nonempty_of_mem A.property
   let basePt : ↥𝓕 → E := fun A ↦ (h𝓕_ne A).some
   let diffFinset : ↥𝓕 → Finset E := fun A ↦
-    Finset.univ.biUnion fun B : ↥𝓕 ↦ if h : (A.1 \ B.1).Nonempty then {h.some} else ∅
+    Finset.univ.biUnion fun B : ↥𝓕 ↦ if h : (A.val \ B.val).Nonempty then {h.some} else ∅
   let allPairs : Finset (Finset ↥𝓕 × Finset ↥𝓕) :=
     (Finset.univ.powerset ×ˢ Finset.univ.powerset).filter fun p ↦
       (convexHull ℝ (φ '' (p.1 : Set ↥𝓕)) ∩ convexHull ℝ (φ '' (p.2 : Set ↥𝓕))).Nonempty
   have hpair_witness : ∀ p : Finset ↥𝓕 × Finset ↥𝓕,
       ∃ (T₁ T₂ : ↥𝓕 → Finset E),
-        (∀ A, (T₁ A : Set E) ⊆ A.1) ∧ (∀ B, (T₂ B : Set E) ⊆ B.1) ∧
+        (∀ A, (T₁ A : Set E) ⊆ A.val) ∧ (∀ B, (T₂ B : Set E) ⊆ B.val) ∧
         (p ∈ allPairs →
           (convexHull ℝ (⋃ A ∈ p.1, (T₁ A : Set E)) ∩
             convexHull ℝ (⋃ B ∈ p.2, (T₂ B : Set E))).Nonempty) := by
@@ -114,7 +119,7 @@ theorem exists_finite_subset_separatesConsistently
   let S : ↥𝓕 → Finset E := fun A ↦
     {basePt A} ∪ diffFinset A ∪
       (allPairs.biUnion fun p ↦ T₁ p A) ∪ (allPairs.biUnion fun p ↦ T₂ p A)
-  have hS_sub : ∀ A, (S A : Set E) ⊆ A.1 := by
+  have hS_sub : ∀ A, (S A : Set E) ⊆ A.val := by
     intro A x hx
     simp only [S, Finset.coe_union, Finset.coe_singleton, Finset.coe_biUnion,
       Finset.mem_coe, mem_union, mem_singleton_iff, mem_iUnion, exists_prop] at hx
@@ -122,7 +127,7 @@ theorem exists_finite_subset_separatesConsistently
     · exact (h𝓕_ne A).some_mem
     · simp only [diffFinset, Finset.mem_biUnion, Finset.mem_univ, true_and] at hxD
       obtain ⟨B, hB⟩ := hxD
-      by_cases hAB : (A.1 \ B.1).Nonempty
+      by_cases hAB : (A.val \ B.val).Nonempty
       · simp only [hAB, ↓reduceDIte, Finset.mem_singleton] at hB; exact hB ▸ hAB.some_mem.1
       · simp only [hAB, ↓reduceDIte, Finset.notMem_empty] at hB
     · exact hT₁_sub p A hxp
@@ -130,8 +135,8 @@ theorem exists_finite_subset_separatesConsistently
   have hS_ne : ∀ A, (S A).Nonempty := fun A ↦
     ⟨basePt A, by simp only [S, Finset.mem_union, Finset.mem_singleton, true_or]⟩
   let K : ↥𝓕 → Set E := fun A ↦ convexHull ℝ (S A : Set E)
-  have hK_sub : ∀ A, K A ⊆ A.1 := fun A ↦ convexHull_min (hS_sub A) (h𝓕_conv A.1 A.2)
-  have hnot_diff : ∀ {A B : ↥𝓕}, K A = K B → (A.1 \ B.1).Nonempty → False := by
+  have hK_sub : ∀ A, K A ⊆ A.val := fun A ↦ convexHull_min (hS_sub A) (h𝓕_conv A.val A.property)
+  have hnot_diff : ∀ {A B : ↥𝓕}, K A = K B → (A.val \ B.val).Nonempty → False := by
     intro A B hAB hAB_ne
     have hmemA : hAB_ne.some ∈ S A := by
       simp only [S, Finset.mem_union, diffFinset, Finset.mem_biUnion, Finset.mem_univ, true_and]
@@ -140,7 +145,7 @@ theorem exists_finite_subset_separatesConsistently
   have hK_inj : Function.Injective K := by
     intro A B hAB
     by_contra hne
-    have hdiff : (A.1 \ B.1).Nonempty ∨ (B.1 \ A.1).Nonempty := by
+    have hdiff : (A.val \ B.val).Nonempty ∨ (B.val \ A.val).Nonempty := by
       by_contra hnone
       rw [not_or, not_nonempty_iff_eq_empty, not_nonempty_iff_eq_empty,
         sdiff_eq_empty, sdiff_eq_empty] at hnone
@@ -286,7 +291,7 @@ theorem hasTransversal_iff_exists_separatesConsistently {d : ℕ} (hd : 1 ≤ d)
     let e : T.direction ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (d - 1)) :=
       LinearEquiv.ofFinrankEq T.direction (EuclideanSpace ℝ (Fin (d - 1)))
         (by rw [hT.finrank, finrank_euclideanSpace_fin])
-    choose p hp using fun A : ↥𝓕 ↦ hT.inter_nonempty A.2
+    choose p hp using fun A : ↥𝓕 ↦ hT.inter_nonempty A.property
     let φ : ↥𝓕 → EuclideanSpace ℝ (Fin (d - 1)) := fun A ↦
       e ⟨p A -ᵥ x₀, T.vsub_mem_direction (hp A).1 hx₀⟩
     let g : EuclideanSpace ℝ (Fin (d - 1)) →ᵃ[ℝ] EuclideanSpace ℝ (Fin d) :=
@@ -305,11 +310,12 @@ theorem hasTransversal_iff_exists_separatesConsistently {d : ℕ} (hd : 1 ≤ d)
   · intro hsep_ex
     by_cases h𝓕_empty : 𝓕 = ∅
     · subst h𝓕_empty; simpa using AffineSubspace.hasTransversal_empty_hyperplane (𝕜 := ℝ) hd
-    have h𝓕_ne : 𝓕.Nonempty := Finset.nonempty_iff_ne_empty.mpr h𝓕_empty
+    have h𝓕_ne : 𝓕.Nonempty := Finset.ne_empty_iff_nonempty.mp h𝓕_empty
     obtain ⟨S, hS_prop, _, hsep'⟩ := exists_finite_subset_separatesConsistently h𝓕_conv
       (exists_separatesConsistently_iff.mp hsep_ex)
     let K : ↥𝓕 → Set (EuclideanSpace ℝ (Fin d)) := fun A ↦ convexHull ℝ (S A : Set _)
-    have hK_sub : ∀ A, K A ⊆ A.1 := fun A ↦ convexHull_min (hS_prop A).1 (h𝓕_conv A.1 A.2)
+    have hK_sub : ∀ A, K A ⊆ A.val := fun A ↦
+      convexHull_min (hS_prop A).1 (h𝓕_conv A.val A.property)
     have hK_ne : ∀ A, (K A).Nonempty := fun A ↦
       let ⟨z, hz⟩ := (hS_prop A).2; ⟨z, subset_convexHull ℝ _ hz⟩
     have hK_comp : ∀ A, IsCompact (K A) := fun A ↦ (S A).finite_toSet.isCompact_convexHull ℝ
@@ -343,43 +349,43 @@ theorem hasTransversal_iff_exists_separatesConsistently {d : ℕ} (hd : 1 ≤ d)
       fun A ↦ (hK_comp A).image (continuous_liftToSphereSpace d)
     have hK'_conv : ∀ A, Convex ℝ (K' A) := fun A ↦ (hK_conv A).affine_image _
     let p : ↥𝓕 → Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 → ℝ := fun A x ↦
-      lineProjScalar (𝕜 := ℝ) (K' A) (hK'_ne A) (hK'_comp A) (hK'_conv A) x.1
+      lineProjScalar (𝕜 := ℝ) (K' A) (hK'_ne A) (hK'_comp A) (hK'_conv A) x.val
     let ψ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 →
         ℝ × EuclideanSpace ℝ (Fin (d - 1)) :=
       fun x ↦ (∑ A : ↥𝓕, p A x, ∑ A : ↥𝓕, p A x • φ A)
     have hp_cont : ∀ A : ↥𝓕, Continuous (p A) := fun A ↦
       (continuous_lineProjScalar (𝕜 := ℝ) (hK'_ne A) (hK'_comp A) (hK'_conv A)).comp
-        continuous_subtype_val
+        continuous_subtypeVal
     have hψ_cont : Continuous ψ :=
       Continuous.prodMk (continuous_finsetSum _ fun A _ ↦ hp_cont A)
         (continuous_finsetSum _ fun A _ ↦ (hp_cont A).smul continuous_const)
     have hψ_odd : ∀ x, ψ (-x) = -ψ x := fun x ↦ by
       have hp_neg : ∀ A : ↥𝓕, p A (-x) = -p A x := fun A ↦ by
-        change lineProjScalar (𝕜 := ℝ) (K' A) (hK'_ne A) (hK'_comp A) (hK'_conv A) (-x.1) = _
-        exact lineProjScalar_neg (𝕜 := ℝ) (hK'_ne A) (hK'_comp A) (hK'_conv A) x.1
+        change lineProjScalar (𝕜 := ℝ) (K' A) (hK'_ne A) (hK'_comp A) (hK'_conv A) (-x.val) = _
+        exact lineProjScalar_neg (𝕜 := ℝ) (hK'_ne A) (hK'_comp A) (hK'_conv A) x.val
       ext <;> simp [ψ, hp_neg, Finset.sum_neg_distrib, neg_smul]
     have hdim : Module.finrank ℝ (ℝ × EuclideanSpace ℝ (Fin (d - 1))) ≤ d := by
       rw [Module.finrank_prod, Module.finrank_self, finrank_euclideanSpace_fin]; omega
     obtain ⟨x₀, hx₀⟩ := exists_zero_of_continuous_odd_sphere_finrank hdim hψ_cont hψ_odd
     have hsum_scalar : ∑ A : ↥𝓕, p A x₀ = 0 := congrArg Prod.fst hx₀
     have hsum_vec : ∑ A : ↥𝓕, p A x₀ • φ A = 0 := congrArg Prod.snd hx₀
-    let u : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 (fun i : Fin d ↦ x₀.1 (Fin.castSucc i))
+    let u : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 (fun i : Fin d ↦ x₀.val (Fin.castSucc i))
     have hu_ne : u ≠ 0 := by
       intro hu0
-      have hx₀_cast : ∀ i : Fin d, x₀.1 (Fin.castSucc i) = 0 := fun i ↦ by
+      have hx₀_cast : ∀ i : Fin d, x₀.val (Fin.castSucc i) = 0 := fun i ↦ by
         simpa [u] using congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) hu0
-      have hx₀_last : x₀.1 (Fin.last d) ≠ 0 := fun hlast ↦ by
-        have hx₀_zero : x₀.1 = 0 := by ext k; exact Fin.lastCases hlast hx₀_cast k
-        have hnorm : ‖x₀.1‖ = 1 := mem_sphere_zero_iff_norm.mp x₀.2
+      have hx₀_last : x₀.val (Fin.last d) ≠ 0 := fun hlast ↦ by
+        have hx₀_zero : x₀.val = 0 := by ext k; exact Fin.lastCases hlast hx₀_cast k
+        have hnorm : ‖x₀.val‖ = 1 := mem_sphere_zero_iff_norm.mp x₀.property
         simp [hx₀_zero] at hnorm
-      have hp_const : ∀ A : ↥𝓕, p A x₀ = x₀.1 (Fin.last d) := fun A ↦ by
+      have hp_const : ∀ A : ↥𝓕, p A x₀ = x₀.val (Fin.last d) := fun A ↦ by
         refine lineProjScalar_eq_of_forall_inner_eq ?_
         rintro _ ⟨y, _, rfl⟩
         rw [inner_liftToSphereSpace]
-        change inner ℝ u y + x₀.1 (Fin.last d) = x₀.1 (Fin.last d)
+        change inner ℝ u y + x₀.val (Fin.last d) = x₀.val (Fin.last d)
         simp [hu0]
       have : Nonempty ↥𝓕 := h𝓕_ne.coe_sort
-      have hprod0 : (Fintype.card ↥𝓕 : ℝ) * x₀.1 (Fin.last d) = 0 := by
+      have hprod0 : (Fintype.card ↥𝓕 : ℝ) * x₀.val (Fin.last d) = 0 := by
         simpa [hp_const] using hsum_scalar
       exact hx₀_last
         ((mul_eq_zero.mp hprod0).resolve_left (Nat.cast_pos.mpr Fintype.card_pos).ne')
@@ -390,10 +396,10 @@ theorem hasTransversal_iff_exists_separatesConsistently {d : ℕ} (hd : 1 ≤ d)
       obtain ⟨y, hy₁, hy₂⟩ := hφ_inter 𝓕₁ 𝓕₂
         (zero_mem_not_disjoint_subfamilies_of_sum_zero hsum_scalar hsum_vec hne)
       let f : EuclideanSpace ℝ (Fin d) →ᵃ[ℝ] ℝ :=
-        (innerSL ℝ x₀.1).toLinearMap.toAffineMap.comp (liftToSphereSpace d)
+        (innerSL ℝ x₀.val).toLinearMap.toAffineMap.comp (liftToSphereSpace d)
       have hvar_ineq : ∀ A : ↥𝓕, ∀ z ∈ K A, p A x₀ ^ 2 ≤ p A x₀ * f z := fun A z hzK ↦ by
         have hvar := norm_sq_lineProjScalar_le_re (𝕜 := ℝ)
-          (hK'_ne A) (hK'_comp A) (hK'_conv A) (x := x₀.1) ⟨z, hzK, rfl⟩
+          (hK'_ne A) (hK'_comp A) (hK'_conv A) (x := x₀.val) ⟨z, hzK, rfl⟩
         change ‖p A x₀‖ ^ 2 ≤ RCLike.re (star (p A x₀) * f z) at hvar
         simpa [RCLike.re_to_real, star_trivial, Real.norm_eq_abs, sq_abs] using hvar
       have hsub₁ : (⋃ A ∈ 𝓕₁, K A) ⊆ f ⁻¹' Set.Ioi (0 : ℝ) := fun z hz ↦ by
@@ -409,7 +415,7 @@ theorem hasTransversal_iff_exists_separatesConsistently {d : ℕ} (hd : 1 ≤ d)
       have hy_pos : 0 < f y := convexHull_min hsub₁ ((convex_Ioi (0 : ℝ)).affine_preimage f) hy₁
       have hy_neg : f y < 0 := convexHull_min hsub₂ ((convex_Iio (0 : ℝ)).affine_preimage f) hy₂
       linarith
-    let T := AffineSubspace.hyperplaneOfInner u (-x₀.1 (Fin.last d))
+    let T := AffineSubspace.hyperplaneOfInner u (-x₀.val (Fin.last d))
     rw [AffineSubspace.hasTransversal_iff]
     refine ⟨T, AffineSubspace.isTransversal_iff_of_finite.mpr
       ⟨AffineSubspace.hyperplaneOfInner_nonempty u _,
@@ -417,7 +423,7 @@ theorem hasTransversal_iff_exists_separatesConsistently {d : ℕ} (hd : 1 ≤ d)
     obtain ⟨z, ⟨y, hyK, rfl⟩, hz⟩ := (lineProjScalar_eq_zero_iff (𝕜 := ℝ)).mp (hp_zero ⟨A, hA⟩)
     rw [inner_liftToSphereSpace] at hz
     exact ⟨y, (AffineSubspace.mem_hyperplaneOfInner_iff hu_ne).mpr
-      (by change inner ℝ u y = -x₀.1 (Fin.last d); linarith), hK_sub ⟨A, hA⟩ hyK⟩
+      (by change inner ℝ u y = -x₀.val (Fin.last d); linarith), hK_sub ⟨A, hA⟩ hyK⟩
 
 end GoodmanPollackWenger
 
@@ -429,19 +435,20 @@ private lemma not_inter_of_ordered_pair_singleton
     {t : ↥𝓕 → ℝ} (ht_inj : Function.Injective t)
     {ord : LinearOrder ↥𝓕} (ht_ord : ∀ A B : ↥𝓕, t A < t B → ord.lt A B)
     (hord : ∀ A B C : ↥𝓕, ord.lt A B → ord.lt B C →
-      AffineSubspace.HasOrderedLineTransversal A.1 B.1 C.1)
+      AffineSubspace.HasOrderedLineTransversal A.val B.val C.val)
     {A B C : ↥𝓕} (hAC : A ≠ C) (hBA : B ≠ A) (hBC : B ≠ C)
     (hu : t B ∈ convexHull ℝ ({t A, t C} : Set ℝ)) :
-    (convexHull ℝ B.1 ∩ convexHull ℝ (A.1 ∪ C.1)).Nonempty := by
+    (convexHull ℝ B.val ∩ convexHull ℝ (A.val ∪ C.val)).Nonempty := by
   have hordered : ∀ {X Y : ↥𝓕}, X ≠ Y → B ≠ X → B ≠ Y → t X < t Y →
-      t B ∈ segment ℝ (t X) (t Y) → (convexHull ℝ B.1 ∩ convexHull ℝ (X.1 ∪ Y.1)).Nonempty := by
+      t B ∈ segment ℝ (t X) (t Y) →
+      (convexHull ℝ B.val ∩ convexHull ℝ (X.val ∪ Y.val)).Nonempty := by
     intro X Y hXY hBX hBY hlt hseg
     rw [segment_eq_Icc hlt.le] at hseg
     have hXB : t X < t B := lt_of_le_of_ne hseg.1 fun h ↦ hBX (ht_inj h.symm)
     have hBY' : t B < t Y := lt_of_le_of_ne hseg.2 fun h ↦ hBY (ht_inj h)
     obtain ⟨_, _, p₁, ⟨-, hp₁⟩, p₂, ⟨-, hp₂⟩, p₃, ⟨-, hp₃⟩, hp₂_seg⟩ :=
       (AffineSubspace.hasOrderedLineTransversal_iff_segment
-        (h𝓕_disj X.2 Y.2 (Subtype.coe_ne_coe.mpr hXY))).mp
+        (h𝓕_disj X.property Y.property (Subtype.coe_ne_coe.mpr hXY))).mp
         (hord X B Y (ht_ord X B hXB) (ht_ord B Y hBY'))
     rw [← convexHull_pair] at hp₂_seg
     exact ⟨p₂, subset_convexHull ℝ _ hp₂,
@@ -449,7 +456,7 @@ private lemma not_inter_of_ordered_pair_singleton
   rw [convexHull_pair] at hu
   rcases lt_or_gt_of_ne (fun h ↦ hAC (ht_inj h)) with hlt | hgt
   · exact hordered hAC hBA hBC hlt hu
-  · simpa only [Set.union_comm C.1 A.1] using
+  · simpa only [Set.union_comm C.val A.val] using
       hordered hAC.symm hBC hBA hgt (segment_symm ℝ (t A) (t C) ▸ hu)
 
 /-- **Hadwiger's Line Transversal Theorem**: a finite family `𝓕` of pairwise disjoint nonempty
@@ -465,7 +472,7 @@ theorem hadwiger_line_transversal
     AffineSubspace.HasTransversal ℝ 1 (𝓕 : Set (Set (EuclideanSpace ℝ (Fin 2)))) ↔
       ∃ ord : LinearOrder ↥𝓕,
         ∀ A B C : ↥𝓕, ord.lt A B → ord.lt B C →
-          AffineSubspace.HasOrderedLineTransversal A.1 B.1 C.1 := by
+          AffineSubspace.HasOrderedLineTransversal A.val B.val C.val := by
   classical
   constructor
   · intro hT_ex
@@ -480,7 +487,7 @@ theorem hadwiger_line_transversal
     have hγ_le : γ.range ≤ T := by
       rintro _ ⟨r, rfl⟩
       exact AffineMap.lineMap_mem r hx₀
-        (by simpa [add_comm] using AffineSubspace.vadd_mem_of_mem_direction v.2 hx₀)
+        (by simpa [add_comm] using AffineSubspace.vadd_mem_of_mem_direction v.property hx₀)
     have hγ_dir : Module.finrank ℝ γ.range.direction = 1 := by
       rw [γ.direction_range_eq_range_linear,
         LinearMap.finrank_range_of_inj (γ.linear_injective_iff.mpr hγ_inj), Module.finrank_self]
@@ -489,13 +496,13 @@ theorem hadwiger_line_transversal
     have hrange_eq : γ.range = T := AffineSubspace.ext_of_direction_eq
       (Submodule.eq_of_le_of_finrank_eq (AffineSubspace.direction_le hγ_le)
         (hγ_dir.trans hT.finrank.symm)) ⟨x₀, ⟨0, AffineMap.lineMap_apply_zero _ _⟩, hx₀⟩
-    have hmem_t : ∀ A : ↥𝓕, ∃ r : ℝ, γ r ∈ A.1 := fun A ↦ by
-      obtain ⟨y, hyT, hyA⟩ := hT.inter_nonempty A.2
+    have hmem_t : ∀ A : ↥𝓕, ∃ r : ℝ, γ r ∈ A.val := fun A ↦ by
+      obtain ⟨y, hyT, hyA⟩ := hT.inter_nonempty A.property
       rw [← hrange_eq] at hyT; obtain ⟨r, rfl⟩ := hyT; exact ⟨r, hyA⟩
     choose t ht_mem using hmem_t
     have ht_inj : Function.Injective t := fun A B hAB ↦ by
       by_contra hne
-      exact Set.disjoint_left.mp (h𝓕_disj A.2 B.2 (Subtype.coe_ne_coe.mpr hne))
+      exact Set.disjoint_left.mp (h𝓕_disj A.property B.property (Subtype.coe_ne_coe.mpr hne))
         (ht_mem A) (hAB ▸ ht_mem B)
     refine ⟨LinearOrder.lift' t ht_inj, fun A B C hAB hBC ↦
       AffineSubspace.hasOrderedLineTransversal_iff.mpr
@@ -515,8 +522,8 @@ theorem hadwiger_line_transversal
         (b := e.symm ⟨A, Finset.mem_univ A⟩)).not.mpr
         (not_le_of_gt (Fin.mk_lt_mk.mpr (Nat.cast_lt.mp hAB)))
       refine @lt_of_not_ge ↥𝓕 ord A B fun hle ↦ hnot_le ?_
-      change ord.le (e (e.symm ⟨B, Finset.mem_univ B⟩)).1
-        (e (e.symm ⟨A, Finset.mem_univ A⟩)).1
+      change ord.le (e (e.symm ⟨B, Finset.mem_univ B⟩)).val
+        (e (e.symm ⟨A, Finset.mem_univ A⟩)).val
       rwa [e.apply_symm_apply, e.apply_symm_apply]
     obtain ⟨t, ht_inj, ht_ord⟩ := ht_ex
     rw [show (1 : ℕ) = 2 - 1 by rfl,
@@ -543,7 +550,7 @@ theorem hadwiger_line_transversal
     by_cases hinter : (𝓕₁ ∩ 𝓕₂).Nonempty
     · obtain ⟨A₀, hA₀⟩ := hinter
       obtain ⟨hA₀₁, hA₀₂⟩ := Finset.mem_inter.mp hA₀
-      obtain ⟨x, hx⟩ := h𝓕_ne A₀.1 A₀.2
+      obtain ⟨x, hx⟩ := h𝓕_ne A₀.val A₀.property
       exact ⟨x, subset_convexHull ℝ _ (mem_iUnion₂.mpr ⟨A₀, hA₀₁, hx⟩),
         subset_convexHull ℝ _ (mem_iUnion₂.mpr ⟨A₀, hA₀₂, hx⟩)⟩
     have hdisj : Disjoint 𝓕₁ 𝓕₂ :=
@@ -556,7 +563,7 @@ theorem hadwiger_line_transversal
     have hc₂ : 1 ≤ 𝓕₂.card := Finset.card_pos.mpr h₂_ne
     have hpair_single : ∀ {P Q : Finset ↥𝓕}, P.card = 1 → Q.card = 2 → Disjoint P Q →
         π w ∈ convexHull ℝ (t '' (P : Set ↥𝓕)) → π w ∈ convexHull ℝ (t '' (Q : Set ↥𝓕)) →
-        (convexHull ℝ (⋃ A ∈ P, A.1) ∩ convexHull ℝ (⋃ B ∈ Q, B.1)).Nonempty := by
+        (convexHull ℝ (⋃ A ∈ P, A.val) ∩ convexHull ℝ (⋃ B ∈ Q, B.val)).Nonempty := by
       intro P Q hP hQ hPQ hPw hQw
       obtain ⟨B, rfl⟩ := Finset.card_eq_one.mp hP
       obtain ⟨A, C, hAC, rfl⟩ := Finset.card_eq_two.mp hQ

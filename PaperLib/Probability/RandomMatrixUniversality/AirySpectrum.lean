@@ -7,6 +7,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.InnerProductSpace.GelfandTriple
 
 /-!
 # Spectrum, Courant--Fischer Bounds, and Strict Monotonicity of the Stochastic Airy Operator
@@ -55,35 +56,22 @@ namespace ProbabilityTheory
 /-- The shifted coercive form `B_β = airyForm B hB + β ⟪J ·, J ·⟫`. -/
 private def airyShiftedForm (B : ℝ → ℝ) {C : ℝ} (hB : IsAdmissibleNoise B C) :
     AiryFormSpace →L[ℝ] AiryFormSpace →L[ℝ] ℝ :=
-  airyForm B hB + airyGardingShift C •
-    ((ContinuousLinearMap.toSesqForm airyFormInclusion).comp airyFormInclusion :
-      AiryFormSpace →L[ℝ] AiryFormSpace →L[ℝ] ℝ)
+  airyForm B hB + airyGardingShift C • airyFormInclusion.gelfandDual.comp airyFormInclusion
 
 private lemma isCoercive_airyShiftedForm (B : ℝ → ℝ) {C : ℝ} (hB : IsAdmissibleNoise B C) :
     IsCoercive (airyShiftedForm B hB) :=
-  TauCeti.isCoercive_add_smul_toSesqForm_comp_of_garding (by norm_num) (airyForm_garding B hB)
+  airyFormInclusion.isCoercive_add_smul_gelfandDual_comp (α := 1 / 2) (by norm_num)
+    fun v ↦ sub_le_iff_le_add.mpr (airyForm_garding B hB v)
 
 private lemma airyShiftedForm_symm (B : ℝ → ℝ) {C : ℝ} (hB : IsAdmissibleNoise B C)
     (u v : AiryFormSpace) : airyShiftedForm B hB u v = airyShiftedForm B hB v u := by
   simp only [airyShiftedForm, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSesqForm_apply_coe,
-    innerSL_apply_apply, smul_eq_mul, airyForm_symm B hB u v, real_inner_comm]
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,
+    smul_eq_mul, airyForm_symm B hB u v, real_inner_comm]
 
 /-- `AiryL2` is infinite-dimensional: indicators of `(n, n + 1]` are orthonormal. -/
-private lemma infinite_of_hilbertBasis_airyL2 {ι : Type*} (b : HilbertBasis ι ℝ AiryL2) :
-    Infinite ι := by
-  by_contra hfin
-  rw [not_infinite_iff_finite] at hfin
-  have _ : Fintype ι := Fintype.ofFinite ι
-  have _ : FiniteDimensional ℝ AiryL2 := by
-    let e := b.repr.toLinearEquiv
-    let inj : lp (fun _ : ι ↦ ℝ) 2 →ₗ[ℝ] (ι → ℝ) :=
-      { toFun := fun f i ↦ f i
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun _ _ ↦ rfl }
-    have _ : FiniteDimensional ℝ (lp (fun _ : ι ↦ ℝ) 2) :=
-      Module.Finite.of_injective inj fun _ _ h ↦ Subtype.ext h
-    exact Module.Finite.equiv e.symm
+private lemma not_finiteDimensional_airyL2 : ¬ FiniteDimensional ℝ AiryL2 := by
+  intro _
   -- Build `N = finrank ℝ AiryL2 + 1` linearly independent (orthonormal) indicators on `(k, k+1]`.
   let N := Module.finrank ℝ AiryL2 + 1
   let efn (k : Fin N) : AiryL2 :=
@@ -157,161 +145,29 @@ structure AiryEigenbasis (B : ℝ → ℝ) {C : ℝ} (hB : IsAdmissibleNoise B C
 theorem exists_airyEigenbasis (B : ℝ → ℝ) {C : ℝ} (hB : IsAdmissibleNoise B C) :
     Nonempty (AiryEigenbasis B hB) := by
   have hcoerc := isCoercive_airyShiftedForm B hB
-  obtain ⟨s, b, kappa, u, hb, hkappa_pos, _, hJu, heq, _⟩ :=
-    hcoerc.exists_hilbertBasis_forall_apply_eq_smul_inner
+  obtain ⟨b, kappa, u, hmono, htend, _, hJu, heq, _, _⟩ :=
+    hcoerc.exists_hilbertBasis_nat_monotone
       isCompactOperator_airyFormInclusion denseRange_airyFormInclusion
-      (airyShiftedForm_symm B hB)
-  have _ : Infinite s := infinite_of_hilbertBasis_airyL2 b
-  -- Sublevel sets `{x : s | kappa x ≤ M}` are finite by Rellich compactness + orthonormality!
-  have hsub_fin (M : ℝ) : ({x : s | kappa x ≤ M}).Finite := by
-    by_contra hinf
-    have hR : 0 ≤ Real.sqrt (2 * max M 0) := Real.sqrt_nonneg _
-    have hcomp : IsCompact (closure (airyFormInclusion '' Metric.closedBall 0
-        (Real.sqrt (2 * max M 0)))) :=
-      isCompactOperator_airyFormInclusion.isCompact_closure_image_closedBall _
-    obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp hcomp.totallyBounded (1 / 2)
-      (by norm_num)
-    have hmap_in : ∀ x ∈ {x : s | kappa x ≤ M},
-        (x : AiryL2) ∈ ⋃ y ∈ t, Metric.ball y (1 / 2) := by
-      intro x hx
-      apply ht_cov
-      apply subset_closure
-      refine ⟨u x, ?_, hJu x⟩
-      rw [Metric.mem_closedBall, dist_zero_right]
-      have hnorm_Jx : ‖airyFormInclusion (u x)‖ = 1 := by
-        rw [hJu x, ← hb]; exact b.orthonormal.1 x
-      have hBux : airyShiftedForm B hB (u x) (u x) = kappa x := by
-        rw [heq x (u x), real_inner_self_eq_norm_sq, hnorm_Jx, one_pow, mul_one]
-      have hg := airyForm_garding B hB (u x)
-      have hsh : airyShiftedForm B hB (u x) (u x) =
-          airyForm B hB (u x) (u x) + airyGardingShift C * ‖airyFormInclusion (u x)‖ ^ 2 := by
-        simp [airyShiftedForm]
-      have hsq : ‖u x‖ ^ 2 ≤ 2 * max M 0 := by
-        have hle : kappa x ≤ max M 0 := le_trans hx (le_max_left M 0)
-        linarith
-      calc ‖u x‖ = Real.sqrt (‖u x‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
-        _ ≤ Real.sqrt (2 * max M 0) := Real.sqrt_le_sqrt hsq
-    -- Each ball of radius `1 / 2` contains at most one orthonormal basis vector!
-    have hball_sub (y : AiryL2) :
-        ({x : s | kappa x ≤ M ∧ (x : AiryL2) ∈ Metric.ball y (1 / 2)}).Subsingleton := by
-      intro x₁ hx₁ x₂ hx₂
-      by_contra hne
-      have hd_orth : dist (x₁ : AiryL2) (x₂ : AiryL2) = Real.sqrt 2 := by
-        have h1 : ‖(x₁ : AiryL2)‖ = 1 := by rw [← hb]; exact b.orthonormal.1 x₁
-        have h2 : ‖(x₂ : AiryL2)‖ = 1 := by rw [← hb]; exact b.orthonormal.1 x₂
-        have h12 : ⟪(x₁ : AiryL2), (x₂ : AiryL2)⟫_ℝ = 0 := by
-          rw [← hb]; exact b.orthonormal.2 hne
-        rw [dist_eq_norm]
-        have hsq : ‖(x₁ : AiryL2) - (x₂ : AiryL2)‖ ^ 2 = 2 := by
-          rw [norm_sub_sq_real, h1, h2, h12]; ring
-        rw [← Real.sqrt_sq (norm_nonneg _), hsq]
-      have hd_lt : dist (x₁ : AiryL2) (x₂ : AiryL2) < 1 := by
-        calc dist (x₁ : AiryL2) (x₂ : AiryL2)
-            ≤ dist (x₁ : AiryL2) y + dist y (x₂ : AiryL2) := dist_triangle _ _ _
-          _ = dist (x₁ : AiryL2) y + dist (x₂ : AiryL2) y := by rw [dist_comm y]
-          _ < 1 / 2 + 1 / 2 := add_lt_add hx₁.2 hx₂.2
-          _ = 1 := by norm_num
-      have hsq2 : (1 : ℝ) < Real.sqrt 2 := by
-        rw [← Real.sqrt_one]; exact Real.sqrt_lt_sqrt zero_le_one one_lt_two
-      linarith
-    have hcov_fin : ({x : s | kappa x ≤ M}).Finite := by
-      refine (ht_fin.biUnion fun y _ ↦ (hball_sub y).finite).subset fun x hx ↦ ?_
-      obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (hmap_in x hx)
-      exact mem_biUnion hy ⟨hx, hxy⟩
-    exact hinf hcov_fin
-  -- Every nonempty subset of `s` attains a minimizer of `kappa`.
-  have hex_min (T : Set s) (hT : T.Nonempty) : ∃ x ∈ T, ∀ y ∈ T, kappa x ≤ kappa y := by
-    obtain ⟨x₀, hx₀⟩ := hT
-    have hF_fin : ({y : s | y ∈ T ∧ kappa y ≤ kappa x₀}).Finite :=
-      (hsub_fin (kappa x₀)).subset fun y hy ↦ hy.2
-    have hF_ne : ({y : s | y ∈ T ∧ kappa y ≤ kappa x₀}).Nonempty := ⟨x₀, hx₀, le_rfl⟩
-    obtain ⟨x, hxF_fs, hx_min⟩ := Finset.exists_min_image hF_fin.toFinset kappa (by
-      simpa [Set.Finite.toFinset_nonempty] using hF_ne)
-    have hxF : x ∈ {y : s | y ∈ T ∧ kappa y ≤ kappa x₀} := hF_fin.mem_toFinset.mp hxF_fs
-    have hx_min' : ∀ y ∈ {y : s | y ∈ T ∧ kappa y ≤ kappa x₀}, kappa x ≤ kappa y :=
-      fun y hy ↦ hx_min y (hF_fin.mem_toFinset.mpr hy)
-    refine ⟨x, hxF.1, fun y hy ↦ ?_⟩
-    by_cases hle : kappa y ≤ kappa x₀
-    · exact hx_min' y ⟨hy, hle⟩
-    · exact hxF.2.trans (not_le.mp hle).le
-  -- Recursively enumerate `s` in nondecreasing order of `kappa`.
-  have hcompl_ne (F : Finset s) : (Fᶜ : Set s).Nonempty := by
-    have hinf : (Set.univ : Set s).Infinite := Set.infinite_univ
-    obtain ⟨x, hx⟩ := (hinf.sdiff F.finite_toSet).nonempty
-    exact ⟨x, hx.2⟩
-  let pick : Finset s → s := fun F ↦ Classical.choose (hex_min (Fᶜ : Set s) (hcompl_ne F))
-  have hpick_notMem (F : Finset s) : pick F ∉ F :=
-    (Classical.choose_spec (hex_min (Fᶜ : Set s) (hcompl_ne F))).1
-  have hpick_min (F : Finset s) (y : s) (hy : y ∉ F) : kappa (pick F) ≤ kappa y :=
-    (Classical.choose_spec (hex_min (Fᶜ : Set s) (hcompl_ne F))).2 y hy
-  classical
-  let seqFinset : ℕ → Finset s := Nat.rec ∅ (fun _ F ↦ insert (pick F) F)
-  let seq : ℕ → s := fun r ↦ pick (seqFinset r)
-  have hseq_sub : ∀ {i j : ℕ}, i ≤ j → seqFinset i ⊆ seqFinset j := by
-    intro i j hij
-    induction hij with
-    | refl => exact Subset.rfl
-    | step _ ih => exact ih.trans (Finset.subset_insert _ _)
-  have hseq_mem {i j : ℕ} (hij : i < j) : seq i ∈ seqFinset j :=
-    hseq_sub hij (Finset.mem_insert_self _ _)
-  have hseq_notMem (r : ℕ) : seq r ∉ seqFinset r := hpick_notMem (seqFinset r)
-  have hseq_inj : Function.Injective seq := by
-    intro i j hij
-    rcases lt_trichotomy i j with h | h | h
-    · exfalso; exact hseq_notMem j (hij ▸ hseq_mem h)
-    · exact h
-    · exfalso; exact hseq_notMem i (hij.symm ▸ hseq_mem h)
-  have hseq_mono : Monotone (fun r ↦ kappa (seq r)) := by
-    intro i j hij
-    exact hpick_min (seqFinset i) (seq j) fun hmem ↦ hseq_notMem j (hseq_sub hij hmem)
-  have hseq_surj : Function.Surjective seq := by
-    intro y
-    by_contra hnot
-    have hnot' : ∀ r, y ∉ seqFinset r := by
-      intro r
-      induction r with
-      | zero => simp [seqFinset]
-      | succ r ih =>
-        simp only [seqFinset, Finset.mem_insert, not_or]
-        exact ⟨fun heq ↦ hnot ⟨r, heq.symm⟩, ih⟩
-    have hall_le : ∀ r, kappa (seq r) ≤ kappa y := fun r ↦ hpick_min (seqFinset r) y (hnot' r)
-    have hinf_sub : ({x : s | kappa x ≤ kappa y}).Infinite :=
-      (Set.infinite_range_of_injective hseq_inj).mono (by rintro _ ⟨r, rfl⟩; exact hall_le r)
-    exact hinf_sub (hsub_fin (kappa y))
-  let e : ℕ ≃ s := Equiv.ofBijective seq ⟨hseq_inj, hseq_surj⟩
-  refine ⟨⟨fun r ↦ kappa (seq r) - airyGardingShift C, fun r ↦ u (seq r), ?_, ?_, ?_, ?_, ?_⟩⟩
-  · intro i j hij; linarith [hseq_mono hij]
-  · rw [tendsto_atTop_atTop]
+      (airyShiftedForm_symm B hB) not_finiteDimensional_airyL2
+  refine ⟨⟨fun r ↦ kappa r - airyGardingShift C, u, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · intro i j hij; linarith [hmono hij]
+  · rw [tendsto_atTop_atTop] at htend ⊢
     intro M
-    have hfin_pre : ({r : ℕ | kappa (seq r) ≤ M + airyGardingShift C}).Finite :=
-      (hsub_fin (M + airyGardingShift C)).preimage hseq_inj.injOn
-    obtain ⟨N, hN⟩ := hfin_pre.bddAbove
-    refine ⟨N + 1, fun r hr ↦ ?_⟩
-    by_contra hlt
-    have hmem : r ∈ {r : ℕ | kappa (seq r) ≤ M + airyGardingShift C} := by
-      change kappa (seq r) ≤ _; linarith
-    have := hN hmem
-    omega
-  · rw [orthonormal_iff_ite]
-    intro i j
-    rw [hJu (seq i), hJu (seq j), ← hb]
-    by_cases hij : i = j
-    · subst hij; rw [ite_eq_left rfl, real_inner_self_eq_norm_sq, b.orthonormal.1, one_pow]
-    · rw [ite_eq_right hij]; exact b.orthonormal.2 (hseq_inj.ne hij)
+    obtain ⟨N, hN⟩ := htend (M + airyGardingShift C)
+    exact ⟨N, fun r hr ↦ by linarith [hN r hr]⟩
+  · simpa only [hJu] using b.orthonormal
   · intro w
     have hsum := b.hasSum_inner_mul_inner (airyFormInclusion w) (airyFormInclusion w)
     rw [real_inner_self_eq_norm_sq] at hsum
-    have hre := (e.hasSum_iff (f := fun x : s ↦
-      ⟪airyFormInclusion w, b x⟫_ℝ * ⟪b x, airyFormInclusion w⟫_ℝ)).mpr hsum
-    refine hre.congr_fun fun r ↦ ?_
-    change ⟪airyFormInclusion (u (seq r)), airyFormInclusion w⟫_ℝ ^ 2 =
-      ⟪airyFormInclusion w, b (seq r)⟫_ℝ * ⟪b (seq r), airyFormInclusion w⟫_ℝ
-    rw [hJu (seq r), hb, real_inner_comm (airyFormInclusion w), sq]
+    refine hsum.congr_fun fun r ↦ ?_
+    change ⟪airyFormInclusion (u r), airyFormInclusion w⟫_ℝ ^ 2 =
+      ⟪airyFormInclusion w, b r⟫_ℝ * ⟪b r, airyFormInclusion w⟫_ℝ
+    rw [hJu r, real_inner_comm (airyFormInclusion w), sq]
   · intro r v
-    have hsh := heq (seq r) v
+    have hsh := heq r v
     simp only [airyShiftedForm, add_apply, smul_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSesqForm_apply_coe,
-      innerSL_apply_apply, smul_eq_mul] at hsh
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,
+      smul_eq_mul] at hsh
     linarith
 
 /-- The `r`-th eigenvalue (`0`-indexed, nondecreasing) of the stochastic Airy operator `H_1(B)`. -/
@@ -344,8 +200,8 @@ theorem AiryEigenbasis.le_form_of_orth {B : ℝ → ℝ} {C : ℝ} {hB : IsAdmis
         airyShiftedForm B hB (S.ef j) v =
           (S.ev j + β) * ⟪airyFormInclusion (S.ef j), airyFormInclusion v⟫_ℝ := by
       simp only [airyShiftedForm, add_apply, smul_apply,
-        ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSesqForm_apply_coe,
-        innerSL_apply_apply, smul_eq_mul, S.eigen_eq j v]; ring
+        ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,
+        smul_eq_mul, S.eigen_eq j v]; ring
     have hBuw : airyShiftedForm B hB w u =
         ∑ j ∈ Finset.range M, (S.ev j + β) * c j ^ 2 := by
       dsimp only [w]
@@ -396,8 +252,8 @@ theorem AiryEigenbasis.le_form_of_orth {B : ℝ → ℝ} {C : ℝ} {hB : IsAdmis
   have hlim : (S.ev r + β) * ‖airyFormInclusion u‖ ^ 2 ≤ airyShiftedForm B hB u u :=
     le_of_tendsto htend (Eventually.of_forall hlower)
   simp only [airyShiftedForm, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSesqForm_apply_coe,
-    innerSL_apply_apply, smul_eq_mul, real_inner_self_eq_norm_sq] at hlim
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,
+    smul_eq_mul, real_inner_self_eq_norm_sq] at hlim
   linarith
 
 /-- Linear algebra pigeonhole: among any `r + 1` vectors in `AiryFormSpace`, there is a nonzero

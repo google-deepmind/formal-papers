@@ -57,6 +57,11 @@ irreducible representations of `SU(2)` and `SO(3)`:
   `TauCeti.SU2.existsUnique_nonempty_equiv_so3SymPowerModel`,
   `TauCeti.SU2.odd_finrank_of_isIrreducible_so3`: complete classification and odd-dimension law for
   finite-dimensional continuous irreducible complex representations of `SO(3)`.
+
+## References
+
+* Sergii Myroshnychenko, Dmitry Ryabogin, Christos Saroglou, *On convex bodies with rotationally
+  symmetric planar projections*, arXiv:2609.27192 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,16 +149,7 @@ theorem mem_ker_toSO3_iff {g : SU2} : g ∈ toSO3.ker ↔ g = 1 ∨ g = spinNegO
 
 /-- The kernel of the Pauli double cover `toSO3 : SU(2) →* SO(3)` has cardinality `2`. -/
 theorem natCard_ker_toSO3 : Nat.card toSO3.ker = 2 := by
-  have heq : (toSO3.ker : Set SU2) = ({1, spinNegOne} : Set SU2) := by
-    ext g
-    rw [SetLike.mem_coe, mem_ker_toSO3_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
-  change Nat.card (toSO3.ker : Set SU2) = 2
-  rw [heq, Nat.card_coe_set_eq, Set.ncard_pair spinNegOne_ne_one.symm]
-
-/-- The center of `SU(2)` has cardinality `2`. -/
-@[simp]
-theorem natCard_center : Nat.card (Subgroup.center SU2) = 2 := by
-  rw [← ker_toSO3, natCard_ker_toSO3]
+  rw [ker_toSO3, natCard_center]
 
 /-- Two elements of `SU(2)` map to the same rotation under `toSO3` if and only if they are equal or
 differ by left multiplication by `spinNegOne`. -/

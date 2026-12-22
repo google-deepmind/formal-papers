@@ -49,6 +49,12 @@ dual square roots.
   `DualNumber.dualSqrt_mul`, `DualNumber.dualSqrt_mono`: principal square root on `ℝ[ε]`.
 * `DualNumber.eps_mul_eps_witness`, `DualNumber.dualSqrt_sq_eps_ne_dualAbs_eps`,
   `DualNumber.dualSqrt_real_witness`: sharpness and non-vacuity witnesses.
+
+## References
+
+* Chen Ling, Liqun Qi, Hong Yan, *Minimax principle for eigenvalues of dual quaternion Hermitian
+  matrices and generalized inverses of dual quaternion matrices*, arXiv:2203.03161 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

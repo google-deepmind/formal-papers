@@ -25,6 +25,11 @@ to polynomial-exponential sums and normalized degree-`q` frequency decomposition
 * `Complex.eq_zero_of_add_sum_mul_cexp_eq_zero`,
   `Complex.eq_zero_of_add_sum_fin_mul_cexp_eq_zero`: distinct normalized degree-`q` frequency
   linear independence (`Finset` and `Fin m` forms).
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -279,7 +284,7 @@ theorem eq_zero_of_sum_mul_cexp_mul_pow_eq_zero {q : ℕ} (hq : 1 ≤ q) {W : Fi
     have hzr : ‖z‖ = r := by simp [z, abs_of_pos hr_pos]
     have hzq : z ^ q = (r : ℂ) ^ q * Complex.exp ((q : ℂ) * (θ : ℂ) * Complex.I) := by
       dsimp only [z, circleMap]
-      rw [zero_add, mul_pow, ← Complex.exp_nat_mul]
+      rw [zero_add, mul_pow, ← exp_natCast_mul]
       congr 2
       ring
     have hsum_z : M w₀ z * Complex.exp (w₀ * z ^ q) =

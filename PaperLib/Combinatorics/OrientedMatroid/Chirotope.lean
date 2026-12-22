@@ -289,12 +289,13 @@ theorem exists_submatrix_det_ne_zero_of_rank_eq {K : Type*} [Field K] {r m : ℕ
     ∃ f : Fin r → Fin m, (A.submatrix id f).det ≠ 0 := by
   have hspan_top : Submodule.span K (Set.range A.col) = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [← A.rank_eq_finrank_span_cols, hA, Module.finrank_fin_fun]
+    rw [A.finrank_span_range_col, hA, Module.finrank_fin_fun]
   obtain ⟨s, hs_sub, hspan_s_eq, hli⟩ := exists_linearIndependent K (Set.range A.col)
   have hs_fin : s.Finite := (Set.finite_range A.col).subset hs_sub
   let sFin : Finset (Fin r → K) := hs_fin.toFinset
   let eSet : sFin ≃ s :=
-    ⟨fun x ↦ ⟨x.1, hs_fin.mem_toFinset.mp x.2⟩, fun x ↦ ⟨x.1, hs_fin.mem_toFinset.mpr x.2⟩,
+    ⟨fun x ↦ ⟨x.val, hs_fin.mem_toFinset.mp x.property⟩, fun x ↦ ⟨x.val,
+      hs_fin.mem_toFinset.mpr x.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hli' : LinearIndependent K (Subtype.val : sFin → (Fin r → K)) :=
     hli.comp eSet eSet.injective
@@ -304,7 +305,7 @@ theorem exists_submatrix_det_ne_zero_of_rank_eq {K : Type*} [Field K] {r m : ℕ
   have hcard : Fintype.card sFin = r := by
     simpa [Module.finrank_fin_fun] using (Module.finrank_eq_card_basis b).symm
   let e : Fin r ≃ sFin := (Fintype.equivFinOfCardEq hcard).symm
-  choose f hf using fun j : Fin r ↦ hs_sub (hs_fin.mem_toFinset.mp (e j).2)
+  choose f hf using fun j : Fin r ↦ hs_sub (hs_fin.mem_toFinset.mp (e j).property)
   refine ⟨f, ?_⟩
   rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det,
     ← Matrix.linearIndependent_col_iff_isUnit]
@@ -459,8 +460,7 @@ theorem isGaleTransform_iff_span_row_eq_ker {K : Type*} [Field K] {r n m : ℕ} 
         Submodule.span K (Set.range B.row) = LinearMap.ker A.mulVecLin := by
   have hker_dim : Module.finrank K (LinearMap.ker A.mulVecLin) = n := by
     have hsum := A.mulVecLin.finrank_range_add_finrank_ker
-    rw [Module.finrank_fin_fun] at hsum
-    change A.rank + Module.finrank K (LinearMap.ker A.mulVecLin) = m at hsum; omega
+    rw [Module.finrank_fin_fun, A.finrank_range_mulVecLin, hA] at hsum; omega
   constructor
   · rintro ⟨_, hBrank, hAB⟩
     have hsub : Submodule.span K (Set.range B.row) ≤ LinearMap.ker A.mulVecLin := by
@@ -469,7 +469,7 @@ theorem isGaleTransform_iff_span_row_eq_ker {K : Type*} [Field K] {r n m : ℕ} 
       simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.row_apply] using
         congr_fun (congr_fun hAB j) i
     have hspan_dim : Module.finrank K (Submodule.span K (Set.range B.row)) = n := by
-      rw [← B.rank_eq_finrank_span_row, hBrank]
+      rw [B.finrank_span_range_row, hBrank]
     let v : Fin n → Submodule.span K (Set.range B.row) :=
       fun i ↦ ⟨B.row i, Submodule.subset_span ⟨i, rfl⟩⟩
     have hv_top : ⊤ ≤ Submodule.span K (Set.range v) := by
@@ -537,14 +537,15 @@ theorem exists_isGaleTransform {K : Type*} [Field K] {r n m : ℕ} (hm : r + n =
   let W := LinearMap.ker A.mulVecLin
   have hW_dim : Module.finrank K W = n := by
     have hsum := A.mulVecLin.finrank_range_add_finrank_ker
-    rw [Module.finrank_fin_fun] at hsum
-    change A.rank + Module.finrank K W = m at hsum; omega
+    rw [Module.finrank_fin_fun, A.finrank_range_mulVecLin, hA] at hsum
+    dsimp only [W]
+    omega
   let bW : Module.Basis (Fin n) K W := (Module.finBasis K W).reindex (finCongr hW_dim)
   let B : Matrix (Fin n) (Fin m) K := Matrix.of fun i j ↦ (bW i : Fin m → K) j
   refine ⟨B, (isGaleTransform_iff_span_row_eq_ker hm hA B).mpr ⟨?_, ?_⟩⟩
   · exact bW.linearIndependent.map' W.subtype W.ker_subtype
   · refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx ↦ ?_
-    · rintro _ ⟨i, rfl⟩; exact (bW i).2
+    · rintro _ ⟨i, rfl⟩; exact (bW i).property
     · have hval := congr_arg Subtype.val (bW.sum_repr ⟨x, hx⟩)
       simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower] at hval
       exact hval ▸ Submodule.sum_mem _ fun i _ ↦
@@ -731,7 +732,7 @@ private theorem neg_one_pow_sum_exchange_eq {m : ℕ} {I J : Finset (Fin m)} {i 
   let b : ℕ := ((max i j : Fin m) : ℕ)
   have hcard_interval :
       (Finset.univ.filter fun k : Fin m ↦ min i j < k ∧ k < max i j).card = b - a - 1 := by
-    have hbm : b < m := (max i j).2
+    have hbm : b < m := (max i j).isLt
     have hmap :
         (Finset.univ.filter fun k : Fin m ↦ min i j < k ∧ k < max i j).map Fin.valEmbedding =
           Finset.Ioo a b := by

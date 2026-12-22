@@ -52,6 +52,11 @@ functions on space-time cylinders.
   with `contDiffOn_caloricCutKernel`.
 * `TauCeti.PDE.caloric_eq_setIntegral_cutKernel_of_smooth`: derivative-free cutoff Duhamel
   representation for smooth caloric functions.
+
+## References
+
+* Alessia E. Kogoj, Ermanno Lanconelli, *On the Perron solution of the caloric Dirichlet
+  problem: an elementary approach*, arXiv:2106.10475 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -630,9 +635,9 @@ private lemma integral_mul_laplacian_eq_of_hasCompactSupport
   have hwζ_eq : ∀ y ∈ tsupport φ, wζ =ᶠ[𝓝 y] w := fun y hy ↦
     (hζ_one y hy).mono fun z hz ↦ by simp [wζ, hz]
   have h1 := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-    hwζ_cd (hφ_cd.of_le one_le_two) hφ_cpt
+    (fun _ _ ↦ hwζ_cd.contDiffAt) (hφ_cd.of_le one_le_two) hφ_cpt
   have h2 := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-    hφ_cd (hwζ_cd.of_le one_le_two) hwζ_cpt
+    (fun _ _ ↦ hφ_cd.contDiffAt) (hwζ_cd.of_le one_le_two) hwζ_cpt
   have hcomm : ∫ y, ⟪∇ wζ y, ∇ φ y⟫_ℝ = ∫ y, ⟪∇ φ y, ∇ wζ y⟫_ℝ :=
     integral_congr_ae (.of_forall fun y ↦ real_inner_comm _ _)
   have hL : ∫ y, φ y * Δ wζ y = ∫ y, φ y * Δ w y := by

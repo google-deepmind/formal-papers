@@ -51,6 +51,11 @@ finite and unconditional `tsum` discrete Hölder inequalities.
 ## Formalization notes
 
 None.
+
+## References
+
+* Y. V. Semenova, S. G. Solodky, *About optimization of methods for mixed derivatives of
+  bivariate functions*, arXiv:2309.09710 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

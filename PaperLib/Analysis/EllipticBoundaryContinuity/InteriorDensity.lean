@@ -16,19 +16,19 @@ import TauCeti.Topology.Frontier
 This module establishes the interior measure-theoretic geometry complementary to exterior measure
 density for Euclidean Lipschitz domains:
 
-1. **Frontier distance equality (`\label{lem:ebc-infdist-frontier}`)**: in any real normed space,
+1. **Frontier distance equality**: in any real normed space,
    every set $\Omega$ with nonempty complement satisfies `Metric.infDist x Ωᶜ =
    Metric.infDist x (frontier Ω)` for all $x \in \Omega$, while any nonempty proper subset of a
    preconnected space has nonempty frontier.
 2. **Interior corkscrew balls and two-sided ball volume bounds
-   (`\label{thm:ebc-interior-corkscrew}`)**: every Euclidean domain $\Omega \subseteq \mathbb{R}^n$
+**: every Euclidean domain $\Omega \subseteq \mathbb{R}^n$
    with `HasLipschitzBoundary r₀ M Ω` contains an interior corkscrew ball of radius
    $\min(\tau, r_0) / (4(M + 2))$ inside $B_\tau(x) \cap \Omega$ for every $x \in \Omega$ and
    $\tau > 0$, yielding the uniform interior measure density bound $c \tau^n \le
    \mathcal{L}^n(B_\tau(x) \cap \Omega) \le C \tau^n$ on bounded Lipschitz domains.
-3. **Linear boundary collar volume estimate (`\label{thm:ebc-boundary-collar-volume}`)**: every
+3. **Linear boundary collar volume estimate**: every
    bounded Lipschitz domain $\Omega \subseteq \mathbb{R}^n$ satisfies the linear collar measure
-   bound $\mathcal{L}^n(\{x \in \Omega : \mathrm{dist}(x, \partial\Omega) < \tau\}) \le C \tau$
+   bound $\mathcal{L}^n(\{x \in \Omega: \mathrm{dist}(x, \partial\Omega) < \tau\}) \le C \tau$
    for all $\tau \ge 0$, proved via a finite boundary chart cover and $K$-grid box decomposition.
 4. **Witnesses and sharpness counterexamples**: a positive non-vacuous witness on the
    three-dimensional unit ball $B_1(0) \subseteq \mathbb{R}^3$ and negative sharpness witnesses on
@@ -57,6 +57,11 @@ density for Euclidean Lipschitz domains:
   `MeasureTheory.not_exists_interiorBall_volumeReal_lower_boundedShrinkingBallsUnion`,
   `MeasureTheory.not_hasLipschitzBoundary_boundedShrinkingBallsUnion`:
   positive 3D unit-ball witness and negative shrinking-ball counterexamples.
+
+## References
+
+* Matthew Thorpe, Bao Wang, *Robust Certification for Laplace Learning on Geometric Graphs*,
+  arXiv:2104.10837 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -343,9 +348,9 @@ private lemma chart_collar_patch_volume_le {m : ℕ} {r₀ M τ : ℝ}
   let p : (Fin m → Fin (2 * K)) → EuclideanSpace ℝ (Fin m) :=
     fun α ↦ WithLp.toLp 2 fun j : Fin m ↦ -r₀ + (α j : ℝ) * s
   let lo : (Fin m → Fin (2 * K)) → Fin (m + 1) → ℝ := fun α i ↦
-    if hi_lt : i.1 < m then -r₀ + (α ⟨i.1, hi_lt⟩ : ℝ) * s else C.profile (p α) - H
+    if hi_lt : i.val < m then -r₀ + (α ⟨i.val, hi_lt⟩ : ℝ) * s else C.profile (p α) - H
   let hi : (Fin m → Fin (2 * K)) → Fin (m + 1) → ℝ := fun α i ↦
-    if hi_lt : i.1 < m then -r₀ + ((α ⟨i.1, hi_lt⟩ : ℝ) + 1) * s else C.profile (p α) + H
+    if hi_lt : i.val < m then -r₀ + ((α ⟨i.val, hi_lt⟩ : ℝ) + 1) * s else C.profile (p α) + H
   let box : (Fin m → Fin (2 * K)) → Set (EuclideanSpace ℝ (Fin (m + 1))) :=
     fun α ↦ @WithLp.ofLp 2 (Fin (m + 1) → ℝ) ⁻¹' Set.Icc (lo α) (hi α)
   let B : Set (EuclideanSpace ℝ (Fin (m + 1))) := ⋃ α, box α
@@ -362,7 +367,7 @@ private lemma chart_collar_patch_volume_le {m : ℕ} {r₀ M τ : ℝ}
     have hyj_bd : ∀ j : Fin m, -r₀ ≤ ty j ∧ ty j < r₀ := fun j ↦ by
       have hle : |ty j| ≤ ‖y‖ := by
         simpa [ty, tangentialCoord_apply] using
-          PiLp.norm_apply_le y ⟨j.1, Nat.lt_of_lt_of_le j.isLt (Nat.sub_le (m + 1) 1)⟩
+          PiLp.norm_apply_le y ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.sub_le (m + 1) 1)⟩
       exact abs_lt.mp (hle.trans_lt hy_norm) |>.imp (fun h ↦ h.le) id
     have hnonneg : ∀ j : Fin m, 0 ≤ (ty j + r₀) / s := fun j ↦
       div_nonneg (by linarith [(hyj_bd j).1]) hs_pos.le
@@ -407,9 +412,9 @@ private lemma chart_collar_patch_volume_le {m : ℕ} {r₀ M τ : ℝ}
         _ ≤ (1 + M) * τ + M * (Real.sqrt (m + 1) * τ) := add_le_add hx_band hp_lip
         _ = H := by dsimp only [H]; ring
     refine mem_preimage.2 (mem_iUnion.2 ⟨α, mem_preimage.2 ⟨fun i ↦ ?_, fun i ↦ ?_⟩⟩)
-    · by_cases hi_lt : i.1 < m
+    · by_cases hi_lt : i.val < m
       · simp only [lo, hi_lt, ↓reduceDIte]
-        let j : Fin m := ⟨i.1, hi_lt⟩
+        let j : Fin m := ⟨i.val, hi_lt⟩
         have hlo : (α j : ℝ) * s ≤ ty j + r₀ := (le_div_iff₀ hs_pos).mp (Nat.floor_le (hnonneg j))
         have hyi : y i = ty j := by simp [ty, tangentialCoord_apply, j]
         rw [hyi]; linarith
@@ -418,9 +423,9 @@ private lemma chart_collar_patch_volume_le {m : ℕ} {r₀ M τ : ℝ}
         have hyi : y i = verticalCoord y := by
           rw [hik]; symm; exact verticalCoord_apply_of_pos (Nat.succ_pos m) y
         rw [hyi]; linarith [(abs_le.mp hband).1]
-    · by_cases hi_lt : i.1 < m
+    · by_cases hi_lt : i.val < m
       · simp only [hi, hi_lt, ↓reduceDIte]
-        let j : Fin m := ⟨i.1, hi_lt⟩
+        let j : Fin m := ⟨i.val, hi_lt⟩
         have hlt := Nat.lt_floor_add_one ((ty j + r₀) / s)
         have hhi : ty j + r₀ < ((α j : ℝ) + 1) * s := (div_lt_iff₀ hs_pos).mp hlt
         have hyi : y i = ty j := by simp [ty, tangentialCoord_apply, j]
@@ -444,12 +449,12 @@ private lemma chart_collar_patch_volume_le {m : ℕ} {r₀ M τ : ℝ}
         rw [Fin.prod_univ_castSucc]
         have hfront : ∀ j : Fin m, ENNReal.ofReal (hi α j.castSucc - lo α j.castSucc) =
             ENNReal.ofReal s := fun j ↦ by
-          have hj : (j.castSucc : Fin (m + 1)).1 < m := j.isLt
+          have hj : (j.castSucc : Fin (m + 1)).val < m := j.isLt
           simp only [hi, lo, hj, ↓reduceDIte]
           congr 1; ring
         have hlast : ENNReal.ofReal (hi α (Fin.last m) - lo α (Fin.last m)) =
             ENNReal.ofReal (2 * H) := by
-          have hl : ¬ (Fin.last m : Fin (m + 1)).1 < m := by simp
+          have hl : ¬ (Fin.last m : Fin (m + 1)).val < m := by simp
           simp only [hi, lo, hl, ↓reduceDIte]
           congr 1; ring
         simp only [hfront, hlast, Finset.prod_const, Finset.card_fin]
@@ -491,9 +496,9 @@ theorem IsBoundedLipschitzDomain.exists_collar_volumeReal_le {n : ℕ}
   rcases Nat.exists_eq_succ_of_ne_zero hn.ne' with ⟨m, rfl⟩
   have hK : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball z.1 (r₀ / 2))
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball z.val (r₀ / 2))
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (half_pos hr₀)⟩)
-  choose C hC_cent _ hC_lip hC_match using fun z : frontier Ω ↦ hcharts z.1 z.2
+  choose C hC_cent _ hC_lip hC_match using fun z : frontier Ω ↦ hcharts z.val z.property
   let C_small : ℝ := (t.card : ℝ) * ((2 * r₀) ^ m * (2 * (1 + M + M * Real.sqrt (m + 1))))
   let C_large : ℝ := volume.real Ω / (r₀ / 4) + 1
   have hC_large_pos : 0 < C_large := by
@@ -538,7 +543,7 @@ theorem IsBoundedLipschitzDomain.exists_collar_volumeReal_le {n : ℕ}
     obtain ⟨z, hzt, hw_ball⟩ := mem_iUnion₂.mp (ht hw_fr)
     have hxz : dist x (C z).center < r₀ := by
       rw [hC_cent z]
-      calc dist x z.1 ≤ dist x w + dist w z.1 := dist_triangle x w z.1
+      calc dist x z.val ≤ dist x w + dist w z.val := dist_triangle x w z.val
         _ < τ + r₀ / 2 := add_lt_add hxw (Metric.mem_ball.mp hw_ball)
         _ < r₀ := by linarith
     have hwz : dist w (C z).center < r₀ := by

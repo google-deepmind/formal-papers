@@ -38,6 +38,11 @@ $\widehat{K} = \mathbb{C} \setminus V$ (`Complex.okaPolyHullDeg₁_one_eq_filled
   planar Oka $1$-hull equals the filled hull $\widehat{K} = \mathbb{C} \setminus V$.
 * `Complex.polyHullDeg₁_sphere_mem_zero`: unit-circle witness showing
   $0 \in \mathcal{P}_d(S^1) \setminus S^1$ for all $d \in \mathbb{N}$.
+
+## References
+
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem eval_affine_of_totalDegree_le_one [Fintype ι] {P : MvPolynomial ι ℂ}
     simp [Finsupp.single_eq_zero]
   rw [Finset.sum_insert h0_not, Finset.sum_image (fun i _ j _ hij ↦
     Finsupp.single_left_injective one_ne_zero hij)]
-  simp only [Finsupp.coe_zero, Pi.zero_apply, pow_zero, Finset.prod_const_one, mul_one]
+  simp only [FunLike.coe_zero, Pi.zero_apply, pow_zero, Finset.prod_const_one, mul_one]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.prod_eq_single i (fun j _ hji ↦ by simp [Finsupp.single_eq_of_ne hji])

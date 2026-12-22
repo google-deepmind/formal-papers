@@ -24,9 +24,16 @@ of heavy-tailed innovations across $\alpha > 2$ and $1 < \alpha \le 2$.
   `ProbabilityTheory.iIndepFun.measureReal_abs_tsum_gt_le_rpow`.
 - `ProbabilityTheory.summable_abs_rpow_bound`,
   `ProbabilityTheory.ae_summable_abs_mul_of_identDistrib`,
-  `ProbabilityTheory.HasDominatedRegularlyVaryingTail` and
+  `ProbabilityTheory.HasDominatedRegularlyVaryingTail`,
+  `ProbabilityTheory.HasRegularlyVaryingTail`, and
   `ProbabilityTheory.IsRegularlyVaryingRV` weighted $\mathbb{Z}$-series concentration theorems
   (`1 < α ≤ 2` and `2 < α`).
+
+## References
+
+* Jiaqi Wang, Gennady Samorodnitsky, *Clustering of large deviations events in heavy-tailed
+  moving average processes: The catastrophe principle in the short-memory case*,
+  arXiv:2506.10256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -904,6 +911,85 @@ theorem HasDominatedRegularlyVaryingTail.exists_measureReal_tsum_gt_le_of_le_two
   exact (measureReal_abs_tsum_mul_gt_le_trunc_add Z β n δ τ).trans (add_le_add htr hfull)
 
 /-- Specialization of truncated weighted $\mathbb{Z}$-series concentration ($\alpha > 2$) to
+`HasRegularlyVaryingTail (Z 0) P α pPos pNeg`. -/
+theorem HasRegularlyVaryingTail.measureReal_tsum_trunc_gt_le_of_two_lt
+    [IsProbabilityMeasure P] {Z : ℤ → Ω → ℝ} (h_indep : iIndepFun Z P)
+    (h_ident : ∀ i : ℤ, IdentDistrib (Z i) (Z 0) P P) (hmean0 : P[Z 0] = 0)
+    {α pPos pNeg : ℝ} (hrv : HasRegularlyVaryingTail (Z 0) P α pPos pNeg) (hα : 2 < α)
+    {β : ℤ → ℕ → ℝ} {L B δ τ : ℝ} (hL : 0 < L) (hB : 0 < B) (hδ : 0 < δ) (hτ : 0 < τ)
+    (hβ_sum : ∀ n ≥ 1, Summable (fun i : ℤ ↦ |β i n|) ∧ (∑' i : ℤ, |β i n|) ≤ (n : ℝ) * L)
+    (hβ_bdd : ∀ i n, |β i n| ≤ B) :
+    ∀ᶠ n : ℕ in atTop,
+      P.real {ω | (n : ℝ) * δ <
+          |∑' i : ℤ, Set.indicator {ω' | |β i n * Z i ω'| ≤ (n : ℝ) * τ}
+            (fun ω' ↦ β i n * Z i ω') ω|} ≤
+        ((∫ ω, (Z 0 ω) ^ 2 ∂P) * (∑' i : ℤ, (β i n) ^ 2) / ((n : ℝ) ^ 2 * τ * δ)) ^
+          (δ / (8 * τ)) :=
+  hrv.hasDominatedRegularlyVaryingTail.measureReal_tsum_trunc_gt_le_of_two_lt
+    h_indep h_ident hmean0 hα hL hB hδ hτ hβ_sum hβ_bdd
+
+/-- Specialization of truncated weighted $\mathbb{Z}$-series concentration ($1 < \alpha \le 2$) to
+`HasRegularlyVaryingTail (Z 0) P α pPos pNeg`. -/
+theorem HasRegularlyVaryingTail.exists_measureReal_tsum_trunc_gt_le_of_le_two
+    [IsProbabilityMeasure P] {Z : ℤ → Ω → ℝ} (h_indep : iIndepFun Z P)
+    (h_ident : ∀ i : ℤ, IdentDistrib (Z i) (Z 0) P P) (hmean0 : P[Z 0] = 0)
+    {α pPos pNeg : ℝ} (hrv : HasRegularlyVaryingTail (Z 0) P α pPos pNeg)
+    (hα1 : 1 < α) (hα2 : α ≤ 2) :
+    ∃ g : ℝ → ℝ, Measurable g ∧ Asymptotics.IsRegularlyVarying g (2 - α) ∧
+      ∀ {β : ℤ → ℕ → ℝ} {L B δ τ ε : ℝ}, 0 < L → 0 < B → 0 < δ → 0 < τ → ε ∈ Set.Ioc 0 1 →
+        (∀ n ≥ 1, Summable (fun i : ℤ ↦ |β i n|) ∧ (∑' i : ℤ, |β i n|) ≤ (n : ℝ) * L) →
+        (∀ i n, |β i n| ≤ B) →
+        (∀ n ≥ 1, Summable fun i : ℤ ↦ |β i n| ^ (α - ε)) →
+        ∀ᶠ n : ℕ in atTop,
+          P.real {ω | (n : ℝ) * δ <
+              |∑' i : ℤ, Set.indicator {ω' | |β i n * Z i ω'| ≤ (n : ℝ) * τ}
+                (fun ω' ↦ β i n * Z i ω') ω|} ≤
+            (g ((n : ℝ) * τ / B) * (∑' i : ℤ, |β i n| ^ (α - ε)) /
+              ((n : ℝ) ^ 2 * τ * δ * B ^ (α - 2 - ε))) ^ (δ / (8 * τ)) :=
+  hrv.hasDominatedRegularlyVaryingTail.exists_measureReal_tsum_trunc_gt_le_of_le_two
+    h_indep h_ident hmean0 hα1 hα2
+
+/-- Specialization of full weighted $\mathbb{Z}$-series concentration ($\alpha > 2$) to
+`HasRegularlyVaryingTail (Z 0) P α pPos pNeg`. -/
+theorem HasRegularlyVaryingTail.measureReal_tsum_gt_le_of_two_lt
+    [IsProbabilityMeasure P] {Z : ℤ → Ω → ℝ} (h_indep : iIndepFun Z P)
+    (h_ident : ∀ i : ℤ, IdentDistrib (Z i) (Z 0) P P) (hmean0 : P[Z 0] = 0)
+    {α pPos pNeg : ℝ} (hrv : HasRegularlyVaryingTail (Z 0) P α pPos pNeg) (hα : 2 < α)
+    {β : ℤ → ℕ → ℝ} {L B δ τ ε : ℝ} (hL : 0 < L) (hB : 0 < B) (hδ : 0 < δ) (hτ : 0 < τ)
+    (hε0 : 0 < ε) (hε_le : ε ≤ α - 1)
+    (hβ_sum : ∀ n ≥ 1, Summable (fun i : ℤ ↦ |β i n|) ∧ (∑' i : ℤ, |β i n|) ≤ (n : ℝ) * L)
+    (hβ_bdd : ∀ i n, |β i n| ≤ B) :
+    ∀ᶠ n : ℕ in atTop,
+      P.real {ω | (n : ℝ) * δ < |∑' i : ℤ, β i n * Z i ω|} ≤
+        ((∫ ω, (Z 0 ω) ^ 2 ∂P) * (∑' i : ℤ, (β i n) ^ 2) / ((n : ℝ) ^ 2 * τ * δ)) ^
+            (δ / (8 * τ)) +
+          2 * B ^ (-α + ε) * P.real {ω | (n : ℝ) * τ / B < |Z 0 ω|} *
+            ∑' i : ℤ, |β i n| ^ (α - ε) :=
+  hrv.hasDominatedRegularlyVaryingTail.measureReal_tsum_gt_le_of_two_lt
+    h_indep h_ident hmean0 hα hL hB hδ hτ hε0 hε_le hβ_sum hβ_bdd
+
+/-- Specialization of full weighted $\mathbb{Z}$-series concentration ($1 < \alpha \le 2$) to
+`HasRegularlyVaryingTail (Z 0) P α pPos pNeg`. -/
+theorem HasRegularlyVaryingTail.exists_measureReal_tsum_gt_le_of_le_two
+    [IsProbabilityMeasure P] {Z : ℤ → Ω → ℝ} (h_indep : iIndepFun Z P)
+    (h_ident : ∀ i : ℤ, IdentDistrib (Z i) (Z 0) P P) (hmean0 : P[Z 0] = 0)
+    {α pPos pNeg : ℝ} (hrv : HasRegularlyVaryingTail (Z 0) P α pPos pNeg)
+    (hα1 : 1 < α) (hα2 : α ≤ 2) :
+    ∃ g : ℝ → ℝ, Measurable g ∧ Asymptotics.IsRegularlyVarying g (2 - α) ∧
+      ∀ {β : ℤ → ℕ → ℝ} {L B δ τ ε : ℝ}, 0 < L → 0 < B → 0 < δ → 0 < τ → ε ∈ Set.Ioc 0 1 →
+        (∀ n ≥ 1, Summable (fun i : ℤ ↦ |β i n|) ∧ (∑' i : ℤ, |β i n|) ≤ (n : ℝ) * L) →
+        (∀ i n, |β i n| ≤ B) →
+        (∀ n ≥ 1, Summable fun i : ℤ ↦ |β i n| ^ (α - ε)) →
+        ∀ᶠ n : ℕ in atTop,
+          P.real {ω | (n : ℝ) * δ < |∑' i : ℤ, β i n * Z i ω|} ≤
+            (g ((n : ℝ) * τ / B) * (∑' i : ℤ, |β i n| ^ (α - ε)) /
+              ((n : ℝ) ^ 2 * τ * δ * B ^ (α - 2 - ε))) ^ (δ / (8 * τ)) +
+              2 * B ^ (-α + ε) * P.real {ω | (n : ℝ) * τ / B < |Z 0 ω|} *
+                ∑' i : ℤ, |β i n| ^ (α - ε) :=
+  hrv.hasDominatedRegularlyVaryingTail.exists_measureReal_tsum_gt_le_of_le_two
+    h_indep h_ident hmean0 hα1 hα2
+
+/-- Specialization of truncated weighted $\mathbb{Z}$-series concentration ($\alpha > 2$) to
 `IsRegularlyVaryingRV (Z 0) P α`. -/
 theorem IsRegularlyVaryingRV.measureReal_tsum_trunc_gt_le_of_two_lt
     [IsProbabilityMeasure P] {Z : ℤ → Ω → ℝ} (h_indep : iIndepFun Z P)
@@ -917,9 +1003,10 @@ theorem IsRegularlyVaryingRV.measureReal_tsum_trunc_gt_le_of_two_lt
           |∑' i : ℤ, Set.indicator {ω' | |β i n * Z i ω'| ≤ (n : ℝ) * τ}
             (fun ω' ↦ β i n * Z i ω') ω|} ≤
         ((∫ ω, (Z 0 ω) ^ 2 ∂P) * (∑' i : ℤ, (β i n) ^ 2) / ((n : ℝ) ^ 2 * τ * δ)) ^
-          (δ / (8 * τ)) :=
-  (hrv.hasDominatedRegularlyVaryingTail
-    (h_ident 0).aemeasurable_snd).measureReal_tsum_trunc_gt_le_of_two_lt
+          (δ / (8 * τ)) := by
+  obtain ⟨_, _, h⟩ :=
+    (isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail (h_ident 0).aemeasurable_snd).mp hrv
+  exact h.measureReal_tsum_trunc_gt_le_of_two_lt
     h_indep h_ident hmean0 hα hL hB hδ hτ hβ_sum hβ_bdd
 
 /-- Specialization of truncated weighted $\mathbb{Z}$-series concentration ($1 < \alpha \le 2$) to
@@ -938,10 +1025,10 @@ theorem IsRegularlyVaryingRV.exists_measureReal_tsum_trunc_gt_le_of_le_two
               |∑' i : ℤ, Set.indicator {ω' | |β i n * Z i ω'| ≤ (n : ℝ) * τ}
                 (fun ω' ↦ β i n * Z i ω') ω|} ≤
             (g ((n : ℝ) * τ / B) * (∑' i : ℤ, |β i n| ^ (α - ε)) /
-              ((n : ℝ) ^ 2 * τ * δ * B ^ (α - 2 - ε))) ^ (δ / (8 * τ)) :=
-  (hrv.hasDominatedRegularlyVaryingTail
-    (h_ident 0).aemeasurable_snd).exists_measureReal_tsum_trunc_gt_le_of_le_two
-    h_indep h_ident hmean0 hα1 hα2
+              ((n : ℝ) ^ 2 * τ * δ * B ^ (α - 2 - ε))) ^ (δ / (8 * τ)) := by
+  obtain ⟨_, _, h⟩ :=
+    (isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail (h_ident 0).aemeasurable_snd).mp hrv
+  exact h.exists_measureReal_tsum_trunc_gt_le_of_le_two h_indep h_ident hmean0 hα1 hα2
 
 /-- Specialization of full weighted $\mathbb{Z}$-series concentration ($\alpha > 2$) to
 `IsRegularlyVaryingRV (Z 0) P α`. -/
@@ -958,9 +1045,10 @@ theorem IsRegularlyVaryingRV.measureReal_tsum_gt_le_of_two_lt
         ((∫ ω, (Z 0 ω) ^ 2 ∂P) * (∑' i : ℤ, (β i n) ^ 2) / ((n : ℝ) ^ 2 * τ * δ)) ^
             (δ / (8 * τ)) +
           2 * B ^ (-α + ε) * P.real {ω | (n : ℝ) * τ / B < |Z 0 ω|} *
-            ∑' i : ℤ, |β i n| ^ (α - ε) :=
-  (hrv.hasDominatedRegularlyVaryingTail
-    (h_ident 0).aemeasurable_snd).measureReal_tsum_gt_le_of_two_lt
+            ∑' i : ℤ, |β i n| ^ (α - ε) := by
+  obtain ⟨_, _, h⟩ :=
+    (isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail (h_ident 0).aemeasurable_snd).mp hrv
+  exact h.measureReal_tsum_gt_le_of_two_lt
     h_indep h_ident hmean0 hα hL hB hδ hτ hε0 hε_le hβ_sum hβ_bdd
 
 /-- Specialization of full weighted $\mathbb{Z}$-series concentration ($1 < \alpha \le 2$) to
@@ -979,10 +1067,10 @@ theorem IsRegularlyVaryingRV.exists_measureReal_tsum_gt_le_of_le_two
             (g ((n : ℝ) * τ / B) * (∑' i : ℤ, |β i n| ^ (α - ε)) /
               ((n : ℝ) ^ 2 * τ * δ * B ^ (α - 2 - ε))) ^ (δ / (8 * τ)) +
               2 * B ^ (-α + ε) * P.real {ω | (n : ℝ) * τ / B < |Z 0 ω|} *
-                ∑' i : ℤ, |β i n| ^ (α - ε) :=
-  (hrv.hasDominatedRegularlyVaryingTail
-    (h_ident 0).aemeasurable_snd).exists_measureReal_tsum_gt_le_of_le_two
-    h_indep h_ident hmean0 hα1 hα2
+                ∑' i : ℤ, |β i n| ^ (α - ε) := by
+  obtain ⟨_, _, h⟩ :=
+    (isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail (h_ident 0).aemeasurable_snd).mp hrv
+  exact h.exists_measureReal_tsum_gt_le_of_le_two h_indep h_ident hmean0 hα1 hα2
 
 end WeightedSeriesTail
 

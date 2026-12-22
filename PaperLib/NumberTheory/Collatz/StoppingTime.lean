@@ -57,6 +57,11 @@ axioms, zero `megatheorem`).
   `Nat.collatzStoppingTime_three`, `Nat.collatzStoppingTime_ten`.
 - `Nat.collatzConjecture_iff_classic`, `Nat.CollatzConjecture.terminates`,
   `Nat.CollatzConjecture.iterate_collatzStoppingTime`.
+
+## References
+
+* Matt Hohertz, *Bounds for zeros of Collatz polynomials, with necessary and sufficient
+  strictness conditions*, arXiv:2012.08006 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -7,7 +7,8 @@ import PaperLib.Analysis.InnerProductSpace.BlockPositivity
 import PaperLib.Analysis.InnerProductSpace.PositivePerturbation
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.DysonSeries
 
@@ -32,8 +33,7 @@ operator matrices `blockOp K Q P (-K†)` with `0 ≤ P` and `0 ≤ Q`.
   `ODE.exists_nonneg_operatorRiccati_Ici`, `ODE.monotoneOn_operatorRiccati_zero`:
   global existence, uniqueness, positivity, and monotonicity for operator Riccati equations
   `Y'(t) = R(t) + A(t) Y(t) + Y(t) A(t)† - Y(t) S(t) Y(t)` on Hilbert spaces over `RCLike 𝕜`.
-* `ContinuousLinearMap.norm_apply_sq_le_opNorm_mul_re_inner`,
-  `ContinuousLinearMap.ringInverse_one_add_nonneg`,
+* `ContinuousLinearMap.ringInverse_one_add_nonneg`,
   `ContinuousLinearMap.ringInverse_one_add_le_one`,
   `ContinuousLinearMap.ringInverse_one_add_antitone`,
   `ContinuousLinearMap.exists_tendsto_pointwise_of_antitoneOn_nonneg`:
@@ -47,6 +47,11 @@ operator matrices `blockOp K Q P (-K†)` with `0 ≤ P` and `0 ≤ Q`.
   `ContinuousLinearMap.isIntransitive_hamiltonianOp`:
   bounded Hamiltonian operators, symplectic skew-adjointness characterization, and the invariant
   subspace theorem for `P, Q ≥ 0`.
+
+## References
+
+* Kui Ji, Zhenyue Wang, *Riccati Equations and the Third Problem of Halmos*, arXiv:2610.39605
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,10 +290,9 @@ private lemma hasDerivWithinAt_comp_op {U V : ℝ → (H →L[𝕜] H)} {U' V' :
     (hU : HasDerivWithinAt U U' s t) (hV : HasDerivWithinAt V V' s t) :
     HasDerivWithinAt (fun u ↦ U u ∘L V u) (U' ∘L V t + U t ∘L V') s t := by
   let B : (H →L[𝕜] H) →L[ℝ] (H →L[𝕜] H) →L[ℝ] (H →L[𝕜] H) :=
-    (ContinuousLinearMap.compL 𝕜 H H H).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL 𝕜 H H H).bilinearRestrictScalars ℝ ℝ
   exact (B.hasDerivWithinAt_of_bilinear hU hV).congr_deriv (by
-    simp only [B, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.compL_apply]
+    simp only [B]
     exact add_comm _ _)
 
 omit [CompleteSpace H] in
@@ -834,56 +838,7 @@ namespace ContinuousLinearMap
 
 section Vigier
 
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-
-/-- Elementary quadratic-form norm bound for positive operators: if `0 ≤ D`, then
-`‖D x‖ ^ 2 ≤ ‖D‖ * re ⟪D x, x⟫_𝕜` for every `x : H`. -/
-theorem norm_apply_sq_le_opNorm_mul_re_inner {D : H →L[𝕜] H} (hD : 0 ≤ D) (x : H) :
-    ‖D x‖ ^ 2 ≤ ‖D‖ * RCLike.re ⟪D x, x⟫_𝕜 := by
-  have hDpos := nonneg_iff_isPositive.mp hD
-  by_cases hDx : D x = 0
-  · simp [hDx]
-  set a : ℝ := RCLike.re ⟪D x, x⟫_𝕜
-  set b : ℝ := ‖D x‖ ^ 2
-  set c : ℝ := RCLike.re ⟪D (D x), D x⟫_𝕜
-  have hb : 0 < b := sq_pos_of_pos (norm_pos_iff.mpr hDx)
-  have hquad (t : ℝ) : 0 ≤ a + 2 * t * b + t ^ 2 * c := by
-    have hnn := hDpos.re_inner_nonneg_left (x + (t : 𝕜) • D x)
-    have hsym : RCLike.re ⟪D (D x), x⟫_𝕜 = b := by
-      simpa only [coe_coe, inner_self_eq_norm_sq] using
-        congrArg RCLike.re (hDpos.isSymmetric (D x) x)
-    have h1 : RCLike.re ⟪D x, (t : 𝕜) • D x⟫_𝕜 = t * b := by
-      rw [inner_smul_right, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
-    have h2 : RCLike.re ⟪(t : 𝕜) • D (D x), x⟫_𝕜 = t * b := by
-      rw [inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul, hsym]
-    have h3 : RCLike.re ⟪(t : 𝕜) • D (D x), (t : 𝕜) • D x⟫_𝕜 = t ^ 2 * c := by
-      rw [inner_smul_left, inner_smul_right, RCLike.conj_ofReal, ← mul_assoc,
-        ← RCLike.ofReal_mul, RCLike.re_ofReal_mul]; ring
-    simp only [map_add, map_smul, inner_add_left, inner_add_right, h1, h2, h3] at hnn; linarith
-  have hdisc : b ^ 2 ≤ a * c := by
-    by_cases hc0 : c = 0
-    · have hcontra := hquad (-(a + 1) / (2 * b))
-      rw [hc0, mul_zero, add_zero] at hcontra
-      have hb2 : 2 * b ≠ 0 := by positivity
-      have hEq : 2 * (-(a + 1) / (2 * b)) * b = -(a + 1) := by field_simp
-      linarith
-    · have hcpos : 0 < c := lt_of_le_of_ne (hDpos.re_inner_nonneg_left (D x)) (Ne.symm hc0)
-      have hmul := mul_nonneg hcpos.le (hquad (-b / c))
-      have halg : c * (a + 2 * (-b / c) * b + (-b / c) ^ 2 * c) = a * c - b ^ 2 := by
-        field_simp; ring
-      linarith
-  have hc_le : c ≤ ‖D‖ * b := by
-    calc c ≤ ‖⟪D (D x), D x⟫_𝕜‖ := RCLike.re_le_norm _
-      _ ≤ ‖D (D x)‖ * ‖D x‖ := norm_inner_le_norm _ _
-      _ ≤ (‖D‖ * ‖D x‖) * ‖D x‖ := mul_le_mul_of_nonneg_right (D.le_opNorm _) (norm_nonneg _)
-      _ = ‖D‖ * b := by simp only [b]; ring
-  exact le_of_mul_le_mul_left (by
-    calc b * b = b ^ 2 := (sq b).symm
-      _ ≤ a * c := hdisc
-      _ ≤ a * (‖D‖ * b) := mul_le_mul_of_nonneg_left hc_le (hDpos.re_inner_nonneg_left x)
-      _ = b * (‖D‖ * a) := by ring) hb
-
-variable [CompleteSpace H]
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
 
 private lemma isStrictlyPositive_one_add {Y : H →L[𝕜] H} (hY : 0 ≤ Y) :
     IsStrictlyPositive (1 + Y) := by
@@ -971,7 +926,7 @@ theorem exists_tendsto_pointwise_of_antitoneOn_nonneg {t₀ : ℝ}
     ∃ R₀ : H →L[𝕜] H, 0 ≤ R₀ ∧ (∀ t ∈ Ici t₀, R₀ ≤ R t) ∧
       ∀ x : H, Tendsto (fun t ↦ R t x) atTop (𝓝 (R₀ x)) := by
   have hnorm_le : ∀ t ∈ Ici t₀, ‖R t‖ ≤ ‖R t₀‖ :=
-    fun t ht ↦ norm_le_norm_of_nonneg_le (hnn t ht) (hanti Set.self_mem_Ici ht ht)
+    fun t ht ↦ norm_le_norm_of_nonneg_of_le (hnn t ht) (hanti Set.self_mem_Ici ht ht)
   have hconv (x : H) : ∃ y : H, Tendsto (fun t ↦ R t x) atTop (𝓝 y) := by
     let φ : ℝ → ℝ := fun t ↦ RCLike.re ⟪R t x, x⟫_𝕜
     have hφ_anti : AntitoneOn φ (Ici t₀) :=
@@ -993,18 +948,17 @@ theorem exists_tendsto_pointwise_of_antitoneOn_nonneg {t₀ : ℝ}
       have hu0 : t₀ ≤ u := (le_max_right N t₀).trans hu
       have hv0 : t₀ ≤ v := (le_max_right N t₀).trans hv
       have hDnn : 0 ≤ R u - R v := sub_nonneg.mpr (hanti hu0 hv0 huv)
-      have hDnorm : ‖R u - R v‖ ≤ ‖R t₀‖ := norm_le_norm_of_nonneg_le hDnn
-        ((sub_le_self _ (hnn v hv0)).trans (hanti Set.self_mem_Ici hu0 hu0))
+      have hDle : R u - R v ≤ R t₀ :=
+        (sub_le_self _ (hnn v hv0)).trans (hanti Set.self_mem_Ici hu0 hu0)
       have hφnn : 0 ≤ φ u - φ v := sub_nonneg.mpr (hφ_anti hu0 hv0 huv)
       have hφdiff : φ u - φ v < δ := by
         have := hN u ((le_max_left N t₀).trans hu) v ((le_max_left N t₀).trans hv)
         rwa [Real.dist_eq, abs_of_nonneg hφnn] at this
       have hsq : ‖R u x - R v x‖ ^ 2 ≤ ‖R t₀‖ * (φ u - φ v) := by
         calc ‖R u x - R v x‖ ^ 2 = ‖(R u - R v) x‖ ^ 2 := by simp only [sub_apply]
-          _ ≤ ‖R u - R v‖ * RCLike.re ⟪(R u - R v) x, x⟫_𝕜 :=
-              norm_apply_sq_le_opNorm_mul_re_inner hDnn x
-          _ = ‖R u - R v‖ * (φ u - φ v) := by simp only [φ, sub_apply, inner_sub_left, map_sub]
-          _ ≤ ‖R t₀‖ * (φ u - φ v) := mul_le_mul_of_nonneg_right hDnorm hφnn
+          _ ≤ ‖R t₀‖ * RCLike.re ⟪(R u - R v) x, x⟫_𝕜 :=
+              norm_apply_sq_le_of_nonneg_of_le hDnn hDle x
+          _ = ‖R t₀‖ * (φ u - φ v) := by simp only [φ, sub_apply, inner_sub_left, map_sub]
       have hpos : 0 < ‖R t₀‖ + 1 := by positivity
       have hδeq : (‖R t₀‖ + 1) * δ = ε ^ 2 / 2 := by simp only [δ]; field_simp
       rw [dist_eq_norm]
@@ -1263,10 +1217,10 @@ theorem isIntransitive_hamiltonianOp [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜
         (-(K.adjoint ∘L Y u ∘L G u + P ∘L G u)) (Ici 0) u := fun u hu ↦ by
       have hYu : HasDerivWithinAt Y (P + K.adjoint ∘L Y u + Y u ∘L K - Y u ∘L Q ∘L Y u)
           (Ici 0) u := by simpa only [adjoint_adjoint] using hY_sol u hu
-      let B := (compL 𝕜 H H H).bilinearRestrictScalars ℝ
+      let B := (compL 𝕜 H H H).bilinearRestrictScalars ℝ ℝ
       refine (B.hasDerivWithinAt_of_bilinear hYu (hG_deriv u hu)).neg.congr_deriv ?_
-      ext v; simp only [B, N, bilinearRestrictScalars_apply_apply, compL_apply, neg_apply,
-        add_apply, sub_apply, comp_apply, map_add, map_sub, map_neg]; abel
+      ext v; simp only [B, N, bilinearRestrictScalars_apply, coe_restrictScalars', compL_apply,
+        neg_apply, add_apply, sub_apply, comp_apply, map_add, map_sub, map_neg]; abel
     have hz_deriv : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt (zFun x) (H_R (zFun x u)) (Ici 0) u := by
       intro u hu
       let eval1 := ((WithLp.inlL 2 𝕜 H H).restrictScalars ℝ).comp
@@ -1352,9 +1306,9 @@ theorem isIntransitive_hamiltonianOp [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜
       rw [norm_restrictScalars]
       have hts : t + s ∈ Ici (0 : ℝ) := by simp only [mem_Ici]; linarith
       have hnormR : ‖Rt (t + s)‖ ≤ 1 :=
-        (norm_le_norm_of_nonneg_le (hRt_nn _ hts) (hRt_le1 _ hts)).trans hone
+        (norm_le_norm_of_nonneg_of_le (hRt_nn _ hts) (hRt_le1 _ hts)).trans hone
       have hnorm1R : ‖1 - Rt (t + s)‖ ≤ 1 :=
-        (norm_le_norm_of_nonneg_le (sub_nonneg.mpr (hRt_le1 _ hts))
+        (norm_le_norm_of_nonneg_of_le (sub_nonneg.mpr (hRt_le1 _ hts))
           (sub_le_self _ (hRt_nn _ hts))).trans hone
       refine opNorm_le_bound _ (by positivity) fun z ↦ ?_
       change ‖(1 - Rt (t + s)) z.fst + Rt (t + s) z.snd‖ ≤ 2 * ‖z‖

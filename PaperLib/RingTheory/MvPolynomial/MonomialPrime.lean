@@ -49,6 +49,12 @@ symbolic-power, and non-principality theory of monomial ideals in `MvPolynomial 
   `MvPolynomial.IsMonomialIdeal.exists_monomial_colon_eq_coordVarIdeal`,
   `MvPolynomial.IsMonomialIdeal.idealOfVars_mem_associatedPrimes_iff`
 - `MvPolynomial.IsMonomialIdeal.not_isPrincipal_pow`
+
+## References
+
+* Mircea Cimpoeas, Mehrdad Nasernejad, Ayesha Asloob Qureshi, *On the Fluctuations of Associated
+  Primes and Depths of Powers of Monomial Ideals*, arXiv:2610.27916 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -75,15 +81,15 @@ private lemma coeff_filter_monomial_sum [CommSemiring R] (f : MvPolynomial σ R)
   · by_cases hm : m ∈ f.support
     · rw [Finset.sum_eq_single m]
       · rw [coeff_monomial, ite_eq_left rfl]
-      · intro α _ hαm; rw [coeff_monomial, ite_eq_right hαm]
+      · intro α _ hαm; rw [coeff_monomial, ite_eq_right hαm.symm]
       · exact fun hnot ↦ False.elim (hnot (Finset.mem_filter.mpr ⟨hm, hmP⟩))
     · rw [notMem_support_iff.mp hm]
       refine Finset.sum_eq_zero fun α hα ↦ ?_
       rw [coeff_monomial]
-      exact ite_eq_right fun heq : α = m ↦ hm (heq ▸ (Finset.mem_filter.mp hα).1)
+      exact ite_eq_right fun heq : m = α ↦ hm (heq.symm ▸ (Finset.mem_filter.mp hα).1)
   · refine Finset.sum_eq_zero fun α hα ↦ ?_
     rw [coeff_monomial]
-    exact ite_eq_right fun heq : α = m ↦ hmP (heq ▸ (Finset.mem_filter.mp hα).2)
+    exact ite_eq_right fun heq : m = α ↦ hmP (heq.symm ▸ (Finset.mem_filter.mp hα).2)
 
 private lemma sum_filter_support_add {S : Set σ} [DecidablePred (· ∈ S)] (α β : σ →₀ ℕ) :
     ∑ i ∈ (α + β).support with i ∈ S, (α + β) i =
@@ -131,7 +137,7 @@ private lemma monomial_one_mem_pow_coordVarIdeal [CommSemiring R] {S : Set σ}
     let m' : σ →₀ ℕ := m - Finsupp.single j 1
     have hmj : m = m' + Finsupp.single j 1 := by
       ext i
-      rw [Finsupp.add_apply, Finsupp.tsub_apply]
+      rw [add_apply, Finsupp.tsub_apply]
       by_cases hij : i = j
       · subst hij; rw [Finsupp.single_eq_same]
         have hm_pos : 0 < m i := (Finsupp.mem_support_iff.mp hj_supp).pos
@@ -260,7 +266,7 @@ theorem symbolicPow_coordVarIdeal [CommSemiring R] [Nontrivial R] [NoZeroDivisor
     rw [coeff_filter_monomial_sum, ite_eq_left rfl] at hc
     exact mem_support_iff.mp (Finset.mem_filter.mp hm₀B).1 (by simpa using hc)
   have hmul_ne : s₀ * fd ≠ 0 := mul_ne_zero hs₀_ne hfd_ne
-  obtain ⟨γ, hγ⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hmul_ne)
+  obtain ⟨γ, hγ⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hmul_ne)
   have hγ_deg : sDegOf S γ = d := by
     obtain ⟨α, hα, β, hβ, rfl⟩ := Finset.mem_add.mp (support_mul s₀ fd hγ)
     have hα0 : sDegOf S α = 0 := by
@@ -362,11 +368,11 @@ theorem associatedPrimes_quotient_minimalSymbolicPow {R : Type*} [CommRing R] [I
       obtain ⟨p, hp_fin, rfl⟩ := Finset.mem_image.mp hQ
       have hp : p ∈ I.minimalPrimes := hfin.mem_toFinset.mp hp_fin
       have : p.IsPrime := hp.isPrime
-      have hwit (q : minFin.erase p) : ∃ a ∈ q.1, a ∉ p := by
-        obtain ⟨hqne, hq_fin⟩ := Finset.mem_erase.mp q.2
-        have hq : q.1 ∈ I.minimalPrimes := hfin.mem_toFinset.mp hq_fin
-        have hnotle : ¬ q.1 ≤ p := fun hqp ↦ hqne (le_antisymm hqp (hp.2 hq.1 hqp))
-        exact IsConcreteLE.not_le_iff_exists.mp hnotle
+      have hwit (q : minFin.erase p) : ∃ a ∈ q.val, a ∉ p := by
+        obtain ⟨hqne, hq_fin⟩ := Finset.mem_erase.mp q.property
+        have hq : q.val ∈ I.minimalPrimes := hfin.mem_toFinset.mp hq_fin
+        have hnotle : ¬ q.val ≤ p := fun hqp ↦ hqne (le_antisymm hqp (hp.2 hq.1 hqp))
+        exact not_le_iff_exists_mem_notMem.mp hnotle
       choose aq haq_mem haq_notMem using hwit
       let prodElem : R := ∏ q ∈ (minFin.erase p).attach, aq q ^ n
       have hprod_in_inf : prodElem ∈ (t.erase (comp p)).inf id := by
@@ -571,18 +577,19 @@ theorem IsMonomialIdeal.exists_monomial_colon_eq_coordVarIdeal [CommRing R]
     exact hI.mem_iff.mp hXi_col _ hsupp_shift
   by_contra! hnone
   have hwit (α : f'.support) : ∃ β : σ →₀ ℕ,
-      monomial β (1 : R) ∈ I.colon ({monomial α.1 (1 : R)} : Set (MvPolynomial σ R)) ∧
+      monomial β (1 : R) ∈ I.colon ({monomial α.val (1 : R)} : Set (MvPolynomial σ R)) ∧
         monomial β (1 : R) ∉ coordVarIdeal R S := by
-    have hne : I.colon ({monomial α.1 (1 : R)} : Set (MvPolynomial σ R)) ≠ coordVarIdeal R S :=
-      hnone α.1 (hnotI_of_supp α.1 α.2)
-    have hstrict : coordVarIdeal R S < I.colon ({monomial α.1 (1 : R)} : Set (MvPolynomial σ R)) :=
-      lt_of_le_of_ne (hP_le α.1 α.2) hne.symm
-    obtain ⟨g, hg_col, hg_notP⟩ := IsConcreteLE.exists_of_lt hstrict
+    have hne : I.colon ({monomial α.val (1 : R)} : Set (MvPolynomial σ R)) ≠ coordVarIdeal R S :=
+      hnone α.val (hnotI_of_supp α.val α.property)
+    have hstrict : coordVarIdeal R S < I.colon ({monomial α.val (1 : R)} : Set
+        (MvPolynomial σ R)) :=
+      lt_of_le_of_ne (hP_le α.val α.property) hne.symm
+    obtain ⟨g, hg_col, hg_notP⟩ := exists_mem_notMem_of_lt hstrict
     have hg_mon : ∃ β ∈ g.support, monomial β (1 : R) ∉ coordVarIdeal R S := by
       by_contra! hall
       exact hg_notP ((isMonomialIdeal_coordVarIdeal R S).mem_iff.mpr hall)
     obtain ⟨β, hβ_supp, hβ_notP⟩ := hg_mon
-    exact ⟨β, (hI.isMonomialIdeal_colon_singleton_monomial α.1).mem_iff.mp hg_col β hβ_supp,
+    exact ⟨β, (hI.isMonomialIdeal_colon_singleton_monomial α.val).mem_iff.mp hg_col β hβ_supp,
       hβ_notP⟩
   choose β hβ_col hβ_notP using hwit
   let γ : σ →₀ ℕ := ∑ α ∈ f'.support.attach, β α
@@ -671,7 +678,7 @@ private lemma support_card_le_one_of_mul_eq_monomial [CommRing R] [IsDomain R]
     simp at hc
   have hf_ne : f.support.Nonempty := ⟨δ₁, hδ₁⟩
   have hq_supp : q.support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hq_ne)
+    Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hq_ne)
   obtain ⟨δ_min, hδ_min_s, hδ_min⟩ := f.support.exists_min_image (fun α ↦ α i) hf_ne
   obtain ⟨δ_max, hδ_max_s, hδ_max⟩ := f.support.exists_max_image (fun α ↦ α i) hf_ne
   obtain ⟨ε_min, hε_min_s, hε_min⟩ := q.support.exists_min_image (fun α ↦ α i) hq_supp
@@ -701,9 +708,9 @@ private lemma support_card_le_one_of_mul_eq_monomial [CommRing R] [IsDomain R]
     rw [coeff_filter_monomial_sum, ite_eq_left rfl] at hc
     exact mem_support_iff.mp hε_max_s (by simpa using hc)
   obtain ⟨γ_min, hγ_min⟩ :=
-    Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp (mul_ne_zero hf_min_ne hq_min_ne))
+    Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp (mul_ne_zero hf_min_ne hq_min_ne))
   obtain ⟨γ_max, hγ_max⟩ :=
-    Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp (mul_ne_zero hf_max_ne hq_max_ne))
+    Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp (mul_ne_zero hf_max_ne hq_max_ne))
   have hγ_min_i : γ_min i = δ_min i + ε_min i := by
     obtain ⟨α, hα, ε, hε, rfl⟩ := Finset.mem_add.mp (support_mul f_min q_min hγ_min)
     have h1 : α i = δ_min i := by
@@ -712,7 +719,7 @@ private lemma support_card_le_one_of_mul_eq_monomial [CommRing R] [IsDomain R]
     have h2 : ε i = ε_min i := by
       by_contra hne'; have hc := mem_support_iff.mp hε
       rw [coeff_filter_monomial_sum, ite_eq_right hne'] at hc; exact hc rfl
-    rw [Finsupp.add_apply, h1, h2]
+    rw [add_apply, h1, h2]
   have hγ_max_i : γ_max i = δ_max i + ε_max i := by
     obtain ⟨α, hα, ε, hε, rfl⟩ := Finset.mem_add.mp (support_mul f_max q_max hγ_max)
     have h1 : α i = δ_max i := by
@@ -721,7 +728,7 @@ private lemma support_card_le_one_of_mul_eq_monomial [CommRing R] [IsDomain R]
     have h2 : ε i = ε_max i := by
       by_contra hne'; have hc := mem_support_iff.mp hε
       rw [coeff_filter_monomial_sum, ite_eq_right hne'] at hc; exact hc rfl
-    rw [Finsupp.add_apply, h1, h2]
+    rw [add_apply, h1, h2]
   have hcoeff_min : (f * q).coeff γ_min = (f_min * q_min).coeff γ_min := by
     rw [coeff_mul, coeff_mul]
     refine Finset.sum_congr rfl fun pq hpq ↦ ?_
@@ -735,7 +742,7 @@ private lemma support_card_le_one_of_mul_eq_monomial [CommRing R] [IsDomain R]
     have hle1 : δ_min i ≤ pq.1 i := hδ_min pq.1 (mem_support_iff.mpr hp0)
     have hle2 : ε_min i ≤ pq.2 i := hε_min pq.2 (mem_support_iff.mpr hq0)
     have hsum : pq.1 i + pq.2 i = δ_min i + ε_min i := by
-      rw [← Finsupp.add_apply, hpq_eq, hγ_min_i]
+      rw [← add_apply, hpq_eq, hγ_min_i]
     have heq1 : pq.1 i = δ_min i := by omega
     have heq2 : pq.2 i = ε_min i := by omega
     change f.coeff pq.1 * q.coeff pq.2 = f_min.coeff pq.1 * q_min.coeff pq.2
@@ -753,7 +760,7 @@ private lemma support_card_le_one_of_mul_eq_monomial [CommRing R] [IsDomain R]
     have hle1 : pq.1 i ≤ δ_max i := hδ_max pq.1 (mem_support_iff.mpr hp0)
     have hle2 : pq.2 i ≤ ε_max i := hε_max pq.2 (mem_support_iff.mpr hq0)
     have hsum : pq.1 i + pq.2 i = δ_max i + ε_max i := by
-      rw [← Finsupp.add_apply, hpq_eq, hγ_max_i]
+      rw [← add_apply, hpq_eq, hγ_max_i]
     have heq1 : pq.1 i = δ_max i := by omega
     have heq2 : pq.2 i = ε_max i := by omega
     change f.coeff pq.1 * q.coeff pq.2 = f_max.coeff pq.1 * q_max.coeff pq.2
@@ -776,7 +783,7 @@ private lemma IsMonomialIdeal.exists_two_minimalMonomialExponents_of_not_isPrinc
     ∃ α₁ ∈ minimalMonomialExponents I, ∃ α₂ ∈ minimalMonomialExponents I, α₁ ≠ α₂ := by
   have hne_bot : I ≠ ⊥ := fun hbot ↦ hnp (hbot ▸ bot_isPrincipal)
   obtain ⟨p, hpI, hp0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
-  obtain ⟨γ₀, hγ₀⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hp0)
+  obtain ⟨γ₀, hγ₀⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hp0)
   obtain ⟨α₁, hα₁_min, _⟩ := exists_minimalMonomialExponents_le (hI.mem_iff.mp hpI γ₀ hγ₀)
   by_contra! hall
   have hset : minimalMonomialExponents I = {α₁} :=
@@ -795,7 +802,7 @@ lemma IsMonomialIdeal.eq_span_singleton_monomial_of_isPrincipal [CommRing R] [Is
   have hf_mem : f ∈ I := by
     rw [hf]
     exact Submodule.subset_span (Set.mem_singleton f)
-  obtain ⟨γ, hγ⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hf_ne)
+  obtain ⟨γ, hγ⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hf_ne)
   obtain ⟨α, hα_min, _⟩ := exists_minimalMonomialExponents_le (hI.mem_iff.mp hf_mem γ hγ)
   have hα_mem : monomial α (1 : R) ∈ Ideal.span {f} := by
     change monomial α (1 : R) ∈ Submodule.span (MvPolynomial σ R) {f}
@@ -806,7 +813,7 @@ lemma IsMonomialIdeal.eq_span_singleton_monomial_of_isPrincipal [CommRing R] [Is
     support_card_le_one_of_mul_eq_monomial (mul_comm q f ▸ hq)
   obtain ⟨δ, hδ_supp⟩ : ∃ δ, f.support = {δ} :=
     Finset.card_eq_one.mp (le_antisymm hcard
-      (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hf_ne))))
+      (Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hf_ne))))
   have hf_eq : f = C (f.coeff δ) * monomial δ 1 := by
     conv_lhs => rw [f.as_sum, hδ_supp, Finset.sum_singleton, monomial_eq_C_mul_monomial_one]
   have hδ_mem : monomial δ (1 : R) ∈ I :=
@@ -900,7 +907,7 @@ theorem IsMonomialIdeal.not_isPrincipal_pow [CommRing R] [IsDomain R]
   have hδ_lt : δ < t • β₁ := by
     refine lt_of_le_of_ne hδ_le₁ fun heq ↦ ?_
     have hi_le : (t • β₁) i ≤ (t • β₂) i := heq ▸ hδ_le₂ i
-    rw [Finsupp.coe_smul, Finsupp.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
+    rw [FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
       smul_eq_mul] at hi_le
     nlinarith
   have hδ_deg_lt : δ.degree < t * β₁.degree := by

@@ -55,19 +55,20 @@ theorem tensorMul_assoc (u v w : TruncatedTensor d N) :
   funext k ξ
   rw [tensorMul_apply, tensorMul_apply]
   simp_rw [tensorMul_apply, Finset.sum_mul, Finset.mul_sum]
-  let fL : (Σ j : Fin (k.1 + 1), Fin (j.1 + 1)) → ℝ := fun q ↦
-    (u ⟨q.2.1, by omega⟩ (fun (i : Fin q.2.1) ↦ ξ ⟨i.1, by omega⟩) *
-      v ⟨q.1.1 - q.2.1, by omega⟩ (fun (i : Fin (q.1.1 - q.2.1)) ↦ ξ ⟨q.2.1 + i.1, by omega⟩)) *
-    w ⟨k.1 - q.1.1, by omega⟩ (fun (i : Fin (k.1 - q.1.1)) ↦ ξ ⟨q.1.1 + i.1, by omega⟩)
-  let fR : (Σ i : Fin (k.1 + 1), Fin (k.1 - i.1 + 1)) → ℝ := fun p ↦
-    u ⟨p.1.1, by omega⟩ (fun (i : Fin p.1.1) ↦ ξ ⟨i.1, by omega⟩) *
-    (v ⟨p.2.1, by omega⟩ (fun (i : Fin p.2.1) ↦ ξ ⟨p.1.1 + i.1, by omega⟩) *
-      w ⟨k.1 - p.1.1 - p.2.1, by omega⟩
-        (fun (i : Fin (k.1 - p.1.1 - p.2.1)) ↦ ξ ⟨p.1.1 + (p.2.1 + i.1), by omega⟩))
-  let e : (Σ i : Fin (k.1 + 1), Fin (k.1 - i.1 + 1)) ≃
-      (Σ j : Fin (k.1 + 1), Fin (j.1 + 1)) :=
-    { toFun := fun p ↦ ⟨⟨p.1.1 + p.2.1, by omega⟩, ⟨p.1.1, by dsimp; omega⟩⟩
-      invFun := fun q ↦ ⟨⟨q.2.1, by omega⟩, ⟨q.1.1 - q.2.1, by dsimp; omega⟩⟩
+  let fL : (Σ j : Fin (k.val + 1), Fin (j.val + 1)) → ℝ := fun q ↦
+    (u ⟨q.2.val, by omega⟩ (fun (i : Fin q.2.val) ↦ ξ ⟨i.val, by omega⟩) *
+      v ⟨q.1.val - q.2.val, by omega⟩ (fun (i : Fin (q.1.val - q.2.val)) ↦ ξ ⟨q.2.val +
+          i.val, by omega⟩)) *
+    w ⟨k.val - q.1.val, by omega⟩ (fun (i : Fin (k.val - q.1.val)) ↦ ξ ⟨q.1.val + i.val, by omega⟩)
+  let fR : (Σ i : Fin (k.val + 1), Fin (k.val - i.val + 1)) → ℝ := fun p ↦
+    u ⟨p.1.val, by omega⟩ (fun (i : Fin p.1.val) ↦ ξ ⟨i.val, by omega⟩) *
+    (v ⟨p.2.val, by omega⟩ (fun (i : Fin p.2.val) ↦ ξ ⟨p.1.val + i.val, by omega⟩) *
+      w ⟨k.val - p.1.val - p.2.val, by omega⟩
+        (fun (i : Fin (k.val - p.1.val - p.2.val)) ↦ ξ ⟨p.1.val + (p.2.val + i.val), by omega⟩))
+  let e : (Σ i : Fin (k.val + 1), Fin (k.val - i.val + 1)) ≃
+      (Σ j : Fin (k.val + 1), Fin (j.val + 1)) :=
+    { toFun := fun p ↦ ⟨⟨p.1.val + p.2.val, by omega⟩, ⟨p.1.val, by dsimp; omega⟩⟩
+      invFun := fun q ↦ ⟨⟨q.2.val, by omega⟩, ⟨q.1.val - q.2.val, by dsimp; omega⟩⟩
       left_inv := fun ⟨⟨i, hi⟩, ⟨r, hr⟩⟩ ↦ by
         refine Sigma.ext (Fin.ext rfl) (heq_of_eq (Fin.ext ?_))
         change i + r - i = r; omega
@@ -83,27 +84,27 @@ theorem tensorMul_assoc (u v w : TruncatedTensor d N) :
   · refine (Fintype.sum_equiv e.symm fL fR fun ⟨⟨j, hj⟩, ⟨i, hi⟩⟩ ↦ ?_)
     dsimp only at hi
     dsimp only [e, fL, fR, Equiv.coe_fn_symm_mk]
-    have h1 : k.1 - i - (j - i) = k.1 - j := by omega
+    have h1 : k.val - i - (j - i) = k.val - j := by omega
     have hcast : ∀ {a b : ℕ} (hab : a = b) (ha : a < N + 1) (hb : b < N + 1)
         (g₁ : Fin a → Fin d) (g₂ : Fin b → Fin d),
-        (∀ r : Fin a, g₁ r = g₂ ⟨r.1, hab ▸ r.2⟩) →
+        (∀ r : Fin a, g₁ r = g₂ ⟨r.val, hab ▸ r.isLt⟩) →
         w ⟨a, ha⟩ g₁ = w ⟨b, hb⟩ g₂ := by
       rintro a _ rfl _ _ g₁ g₂ h; congr 1; exact funext h
     rw [mul_assoc]
     congr 1; congr 1
     exact (hcast h1 _ _ _ _ fun r ↦ congrArg ξ (Fin.ext (by
-      have hr := r.2; simp only [h1] at hr; dsimp only; omega))).symm
+      have hr := r.isLt; simp only [h1] at hr; dsimp only; omega))).symm
   · exact Fintype.sum_sigma fR
 
 /-- Level-0 entry of `tensorMul`. -/
 theorem tensorMul_zero_apply (u v : TruncatedTensor d N)
-    (w : Fin (0 : Fin (N + 1)).1 → Fin d) :
+    (w : Fin (0 : Fin (N + 1)).val → Fin d) :
     tensorMul u v 0 w = u 0 w * v 0 w := by
-  rw [tensorMul_apply, Finset.sum_eq_single (0 : Fin ((0 : Fin (N + 1)).1 + 1))]
+  rw [tensorMul_apply, Finset.sum_eq_single (0 : Fin ((0 : Fin (N + 1)).val + 1))]
   · congr 1
-    congr 1; funext i; exact False.elim (by have := i.2; simp at this)
+    congr 1; funext i; exact False.elim (by have := i.isLt; simp at this)
   · intro j _ hj
-    exact absurd (Fin.ext (by have := j.2; simp only [Fin.val_zero] at this ⊢; omega)) hj
+    exact absurd (Fin.ext (by have := j.isLt; simp only [Fin.val_zero] at this ⊢; omega)) hj
   · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 /-- Left additivity of `tensorMul`. -/
@@ -153,26 +154,26 @@ theorem tensorMul_zero (u : TruncatedTensor d N) : tensorMul u (0 : TruncatedTen
 /-- Levelwise supremum-norm bound for `tensorMul`. -/
 theorem norm_tensorMul_apply_le (u v : TruncatedTensor d N) (k : Fin (N + 1)) :
     ‖tensorMul u v k‖ ≤
-      ∑ j : Fin (k.1 + 1), ‖u ⟨j.1, by omega⟩‖ * ‖v ⟨k.1 - j.1, by omega⟩‖ := by
+      ∑ j : Fin (k.val + 1), ‖u ⟨j.val, by omega⟩‖ * ‖v ⟨k.val - j.val, by omega⟩‖ := by
   refine (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity)).mpr fun w ↦ ?_
   rw [tensorMul_apply, Real.norm_eq_abs]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
   rw [abs_mul]
-  exact mul_le_mul (norm_le_pi_norm (u ⟨j.1, by omega⟩) _)
-    (norm_le_pi_norm (v ⟨k.1 - j.1, by omega⟩) _) (abs_nonneg _) (norm_nonneg _)
+  exact mul_le_mul (norm_le_pi_norm (u ⟨j.val, by omega⟩) _)
+    (norm_le_pi_norm (v ⟨k.val - j.val, by omega⟩) _) (abs_nonneg _) (norm_nonneg _)
 
 /-- Levelwise bound for `tensorMul` when the left factor vanishes at level 0. -/
 theorem norm_tensorMul_apply_le_of_left_zero {u v : TruncatedTensor d N}
     (hu0 : u 0 = 0) (k : Fin (N + 1)) :
     ‖tensorMul u v k‖ ≤
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1),
-        ‖u ⟨j.1, by omega⟩‖ * ‖v ⟨k.1 - j.1, by omega⟩‖ := by
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val),
+        ‖u ⟨j.val, by omega⟩‖ * ‖v ⟨k.val - j.val, by omega⟩‖ := by
   refine (norm_tensorMul_apply_le u v k).trans_eq ?_
   symm
   refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
-  have hj0 : j.1 = 0 := by
+  have hj0 : j.val = 0 := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hj; omega
-  have hfin : (⟨j.1, by omega⟩ : Fin (N + 1)) = 0 := Fin.ext hj0
+  have hfin : (⟨j.val, by omega⟩ : Fin (N + 1)) = 0 := Fin.ext hj0
   rw [hfin, hu0, norm_zero, zero_mul]
 
 /-- Recursive multiplicative inverse on unital tensors in $T^{(N)}(\mathbb{R}^d)$. -/
@@ -181,21 +182,21 @@ def tensorInvAux (u : TruncatedTensor d N) :
   | 0, _, _ => 1
   | k + 1, hk, w =>
     -∑ j : Fin (k + 1),
-      u ⟨j.1 + 1, by omega⟩ (fun (i : Fin (j.1 + 1)) ↦ w ⟨i.1, by omega⟩) *
-        tensorInvAux u (k - j.1) (by omega)
-          (fun (i : Fin (k - j.1)) ↦ w ⟨j.1 + 1 + i.1, by omega⟩)
+      u ⟨j.val + 1, by omega⟩ (fun (i : Fin (j.val + 1)) ↦ w ⟨i.val, by omega⟩) *
+        tensorInvAux u (k - j.val) (by omega)
+          (fun (i : Fin (k - j.val)) ↦ w ⟨j.val + 1 + i.val, by omega⟩)
 termination_by k => k
 decreasing_by omega
 
 /-- Multiplicative inverse $u^{-1} \in T^{(N)}(\mathbb{R}^d)$ for unital tensors ($u^{(0)} = 1$). -/
 def tensorInv (u : TruncatedTensor d N) : TruncatedTensor d N :=
-  fun k w ↦ tensorInvAux u k.1 k.2 w
+  fun k w ↦ tensorInvAux u k.val k.isLt w
 
 lemma tensorInv_def (u : TruncatedTensor d N) :
-    tensorInv u = fun k w ↦ tensorInvAux u k.1 k.2 w := rfl
+    tensorInv u = fun k w ↦ tensorInvAux u k.val k.isLt w := rfl
 
 @[simp]
-theorem tensorInv_zero (u : TruncatedTensor d N) (w : Fin (0 : Fin (N + 1)).1 → Fin d) :
+theorem tensorInv_zero (u : TruncatedTensor d N) (w : Fin (0 : Fin (N + 1)).val → Fin d) :
     tensorInv u 0 w = 1 := by
   have h : ∀ w' : Fin 0 → Fin d, tensorInvAux u 0 (Nat.zero_lt_succ N) w' = 1 := fun w' ↦ by
     rw [tensorInvAux]
@@ -208,40 +209,40 @@ theorem tensorMul_tensorInv {u : TruncatedTensor d N} (hu : ∀ w, u 0 w = 1) :
   dsimp only at w
   cases k with
   | zero =>
-    rw [tensorMul_apply, Finset.sum_eq_single (0 : Fin ((⟨0, hk⟩ : Fin (N + 1)).1 + 1))]
+    rw [tensorMul_apply, Finset.sum_eq_single (0 : Fin ((⟨0, hk⟩ : Fin (N + 1)).val + 1))]
     · simp only [tensorOne_apply, ↓reduceIte]
       refine (congrArg₂ (· * ·) ?_ ?_).trans (one_mul 1)
       · exact hu _
       · exact tensorInv_zero u _
     · intro j _ hj
-      exact absurd (Fin.ext (by have := j.2; dsimp at this; simp only [Fin.val_zero]; omega)) hj
+      exact absurd (Fin.ext (by have := j.isLt; dsimp at this; simp only [Fin.val_zero]; omega)) hj
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   | succ k =>
     rw [tensorMul_apply, Fin.sum_univ_succ]
     simp only [Fin.val_zero, Nat.sub_zero, zero_add, Fin.val_succ, tensorOne_apply,
       Nat.succ_ne_zero, ↓reduceIte]
-    have hu0 : u ⟨0, by omega⟩ (fun i : Fin 0 ↦ w ⟨i.1, by omega⟩) = 1 := hu _
+    have hu0 : u ⟨0, by omega⟩ (fun i : Fin 0 ↦ w ⟨i.val, by omega⟩) = 1 := hu _
     rw [hu0, one_mul]
     have hinv : tensorInv u ⟨k + 1, hk⟩ w =
         -∑ x : Fin (k + 1),
-          u ⟨x.1 + 1, by omega⟩ (fun (i : Fin (x.1 + 1)) ↦ w ⟨i.1, by omega⟩) *
-            tensorInv u ⟨k - x.1, by omega⟩
-              (fun (i : Fin (k - x.1)) ↦ w ⟨x.1 + 1 + i.1, by omega⟩) := by
+          u ⟨x.val + 1, by omega⟩ (fun (i : Fin (x.val + 1)) ↦ w ⟨i.val, by omega⟩) *
+            tensorInv u ⟨k - x.val, by omega⟩
+              (fun (i : Fin (k - x.val)) ↦ w ⟨x.val + 1 + i.val, by omega⟩) := by
       simp only [tensorInv, tensorInvAux]
     have hcast : ∀ {a b : ℕ} (hab : a = b) (ha : a < N + 1) (hb : b < N + 1)
         (f : Fin a → Fin d) (g : Fin b → Fin d),
-        (∀ i : Fin a, f i = g ⟨i.1, hab ▸ i.2⟩) →
+        (∀ i : Fin a, f i = g ⟨i.val, hab ▸ i.isLt⟩) →
         tensorInv u ⟨a, ha⟩ f = tensorInv u ⟨b, hb⟩ g := by
       rintro a _ rfl _ _ f g h
       congr 1; exact funext h
     have hsum : ∑ x : Fin (k + 1),
-        u ⟨x.1 + 1, by omega⟩ (fun (i : Fin (x.1 + 1)) ↦ w ⟨i.1, by omega⟩) *
-          tensorInv u ⟨k + 1 - (x.1 + 1), by omega⟩
-            (fun (i : Fin (k + 1 - (x.1 + 1))) ↦ w ⟨x.1 + 1 + i.1, by omega⟩) =
+        u ⟨x.val + 1, by omega⟩ (fun (i : Fin (x.val + 1)) ↦ w ⟨i.val, by omega⟩) *
+          tensorInv u ⟨k + 1 - (x.val + 1), by omega⟩
+            (fun (i : Fin (k + 1 - (x.val + 1))) ↦ w ⟨x.val + 1 + i.val, by omega⟩) =
         ∑ x : Fin (k + 1),
-          u ⟨x.1 + 1, by omega⟩ (fun (i : Fin (x.1 + 1)) ↦ w ⟨i.1, by omega⟩) *
-            tensorInv u ⟨k - x.1, by omega⟩
-              (fun (i : Fin (k - x.1)) ↦ w ⟨x.1 + 1 + i.1, by omega⟩) := by
+          u ⟨x.val + 1, by omega⟩ (fun (i : Fin (x.val + 1)) ↦ w ⟨i.val, by omega⟩) *
+            tensorInv u ⟨k - x.val, by omega⟩
+              (fun (i : Fin (k - x.val)) ↦ w ⟨x.val + 1 + i.val, by omega⟩) := by
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       congr 1
       exact hcast (by omega) _ _ _ _ fun _ ↦ rfl
@@ -264,9 +265,9 @@ theorem tendsto_tensorInv {un : ℕ → TruncatedTensor d N} {u : TruncatedTenso
       | succ k =>
         simp only [tensorInvAux]
         refine (tendsto_finsetSum _ fun j _ ↦ ?_).neg
-        exact (hlim ⟨j.1 + 1, by omega⟩ _).mul (ih (k - j.1) (by omega) (by omega) _)
+        exact (hlim ⟨j.val + 1, by omega⟩ _).mul (ih (k - j.val) (by omega) (by omega) _)
   intro k w
-  exact haux k.1 k.2 w
+  exact haux k.val k.isLt w
 
 /-- Ordered tensor product $\bigotimes_{i=0}^{m-1} A(y_i, y_{i+1})$ along a node sequence $y$. -/
 def tensorRangeProd (A : ℝ → ℝ → TruncatedTensor d N) (y : ℕ → ℝ) : ℕ → TruncatedTensor d N
@@ -371,9 +372,9 @@ theorem tensorRangeProd_sub_erase (A : ℝ → ℝ → TruncatedTensor d N) (y :
 theorem tensorRangeProd_sub_eq_sum (A B : ℝ → ℝ → TruncatedTensor d N) (y : ℕ → ℝ) :
     ∀ m, tensorRangeProd A y m - tensorRangeProd B y m =
       ∑ i : Fin m,
-        tensorMul (tensorMul (tensorRangeProd A y i.1) (A (y i.1) (y (i.1 + 1)) -
-          B (y i.1) (y (i.1 + 1))))
-          (tensorRangeProd B (fun r ↦ y (i.1 + 1 + r)) (m - 1 - i.1))
+        tensorMul (tensorMul (tensorRangeProd A y i.val) (A (y i.val) (y (i.val + 1)) -
+          B (y i.val) (y (i.val + 1))))
+          (tensorRangeProd B (fun r ↦ y (i.val + 1 + r)) (m - 1 - i.val))
   | 0 => by simp
   | m + 1 => by
       rw [tensorRangeProd_succ, tensorRangeProd_succ, Fin.sum_univ_castSucc]
@@ -386,13 +387,14 @@ theorem tensorRangeProd_sub_eq_sum (A B : ℝ → ℝ → TruncatedTensor d N) (
       rw [hdecomp, tensorRangeProd_sub_eq_sum A B y m]
       have hsum_mul :
           tensorMul (∑ i : Fin m,
-            tensorMul (tensorMul (tensorRangeProd A y i.1) (A (y i.1) (y (i.1 + 1)) -
-              B (y i.1) (y (i.1 + 1))))
-              (tensorRangeProd B (fun r ↦ y (i.1 + 1 + r)) (m - 1 - i.1))) (B (y m) (y (m + 1))) =
+            tensorMul (tensorMul (tensorRangeProd A y i.val) (A (y i.val) (y (i.val + 1)) -
+              B (y i.val) (y (i.val + 1))))
+              (tensorRangeProd B (fun r ↦ y (i.val + 1 + r)) (m - 1 - i.val))) (B (y m) (y (m +
+                  1))) =
           ∑ i : Fin m,
-            tensorMul (tensorMul (tensorRangeProd A y i.1) (A (y i.1) (y (i.1 + 1)) -
-              B (y i.1) (y (i.1 + 1))))
-              (tensorRangeProd B (fun r ↦ y (i.1 + 1 + r)) (m - i.1)) := by
+            tensorMul (tensorMul (tensorRangeProd A y i.val) (A (y i.val) (y (i.val + 1)) -
+              B (y i.val) (y (i.val + 1))))
+              (tensorRangeProd B (fun r ↦ y (i.val + 1 + r)) (m - i.val)) := by
         have hlin : ∀ (s : Finset (Fin m)) (f : Fin m → TruncatedTensor d N)
             (v : TruncatedTensor d N),
             tensorMul (∑ i ∈ s, f i) v = ∑ i ∈ s, tensorMul (f i) v := by
@@ -404,7 +406,7 @@ theorem tensorRangeProd_sub_eq_sum (A B : ℝ → ℝ → TruncatedTensor d N) (
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [tensorMul_assoc]
         congr 1
-        have hstep : m - i.1 = (m - 1 - i.1) + 1 := by omega
+        have hstep : m - i.val = (m - 1 - i.val) + 1 := by omega
         rw [hstep, tensorRangeProd_succ]
         congr 2
         · congr 1; omega
@@ -422,27 +424,27 @@ section Completeness
 variable {d : ℕ} {p : ℝ} {hp : 1 ≤ p} {a b : ℝ}
 
 private lemma norm_sub_le_dist_pRoughPath (X Y : PRoughPath d hp a b)
-    {s t : Set.Icc a b} (hst : s ≤ t) {k : Fin (⌊p⌋₊ + 1)} (hk : 1 ≤ k.1) :
+    {s t : Set.Icc a b} (hst : s ≤ t) {k : Fin (⌊p⌋₊ + 1)} (hk : 1 ≤ k.val) :
     ‖X.toFun s t k - Y.toFun s t k‖ ≤ dist X Y := by
-  have hq : 0 < p / (k.1 : ℝ) := zero_lt_one.trans_le (one_le_div_of_le_floor hp hk)
+  have hq : 0 < p / (k.val : ℝ) := zero_lt_one.trans_le (one_le_div_of_le_floor hp hk)
   have hle : ‖X.toFun s t k - Y.toFun s t k‖ₑ ≤ ePVarDist p X.toFun Y.toFun := by
     rw [ePVarDist_def]
     exact (enorm_le_ePVar_of_le hq (fun u v ↦ X.toFun u v k - Y.toFun u v k) hst).trans
       (Finset.single_le_sum (f := fun j : Fin (⌊p⌋₊ + 1) ↦
-        ePVar (p / (j.1 : ℝ)) (fun u v ↦ X.toFun u v j - Y.toFun u v j))
+        ePVar (p / (j.val : ℝ)) (fun u v ↦ X.toFun u v j - Y.toFun u v j))
         (fun _ _ ↦ bot_le) (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩))
   rw [dist_pRoughPath_eq, ← ENNReal.toReal_ofReal (norm_nonneg _), ofReal_norm]
   exact ENNReal.toReal_mono (ePVarDist_lt_top hp X.hasFinitePVar Y.hasFinitePVar).ne hle
 
 private lemma ePVar_le_of_dist_pRoughPath (X Y : PRoughPath d hp a b)
-    {k : Fin (⌊p⌋₊ + 1)} (hk : 1 ≤ k.1) :
-    ePVar (p / (k.1 : ℝ)) (fun s t ↦ X.toFun s t k - Y.toFun s t k) ≤
+    {k : Fin (⌊p⌋₊ + 1)} (hk : 1 ≤ k.val) :
+    ePVar (p / (k.val : ℝ)) (fun s t ↦ X.toFun s t k - Y.toFun s t k) ≤
       ENNReal.ofReal (dist X Y) := by
-  have hle : ePVar (p / (k.1 : ℝ)) (fun s t ↦ X.toFun s t k - Y.toFun s t k) ≤
+  have hle : ePVar (p / (k.val : ℝ)) (fun s t ↦ X.toFun s t k - Y.toFun s t k) ≤
       ePVarDist p X.toFun Y.toFun := by
     rw [ePVarDist_def]
     exact Finset.single_le_sum (f := fun j : Fin (⌊p⌋₊ + 1) ↦
-      ePVar (p / (j.1 : ℝ)) (fun u v ↦ X.toFun u v j - Y.toFun u v j))
+      ePVar (p / (j.val : ℝ)) (fun u v ↦ X.toFun u v j - Y.toFun u v j))
       (fun _ _ ↦ bot_le) (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩)
   rw [dist_pRoughPath_eq,
     ENNReal.ofReal_toReal (ePVarDist_lt_top hp X.hasFinitePVar Y.hasFinitePVar).ne]
@@ -453,7 +455,7 @@ noncomputable instance instCompleteSpacePRoughPath : CompleteSpace (PRoughPath d
   refine Metric.complete_of_cauchySeq_tendsto fun X hX ↦ ?_
   have hcauchy_le : ∀ (s t : Set.Icc a b), s ≤ t → ∀ k w,
       CauchySeq (fun n ↦ (X n).toFun s t k w) := fun s t hst k w ↦ by
-    by_cases hk : 1 ≤ k.1
+    by_cases hk : 1 ≤ k.val
     · rw [Metric.cauchySeq_iff] at hX ⊢
       intro ε hε
       obtain ⟨N₀, hN₀⟩ := hX ε hε
@@ -509,32 +511,33 @@ noncomputable instance instCompleteSpacePRoughPath : CompleteSpace (PRoughPath d
           fun n ↦ (X n).toFun s t k w := funext fun n ↦ by rw [(X n).hasFinitePVar.1.2 s u t]
       rw [h2] at h1
       exact tendsto_nhds_unique h1 (hlim_all s t k w)
-  have hlim_ePVar : ∀ ε > 0, ∃ N₀ : ℕ, ∀ n ≥ N₀, ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.1 →
-      ePVar (p / (k.1 : ℝ)) (fun s t ↦ (X n).toFun s t k - Lfun s t k) ≤ ENNReal.ofReal ε := by
+  have hlim_ePVar : ∀ ε > 0, ∃ N₀ : ℕ, ∀ n ≥ N₀, ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.val →
+      ePVar (p / (k.val : ℝ)) (fun s t ↦ (X n).toFun s t k - Lfun s t k) ≤ ENNReal.ofReal ε := by
     intro ε hε
     obtain ⟨N₀, hN₀⟩ := Metric.cauchySeq_iff.mp hX ε hε
     refine ⟨N₀, fun n hn k hk ↦ ?_⟩
-    have hq_pos : 0 < p / (k.1 : ℝ) := zero_lt_one.trans_le (one_le_div_of_le_floor hp hk)
+    have hq_pos : 0 < p / (k.val : ℝ) := zero_lt_one.trans_le (one_le_div_of_le_floor hp hk)
     rw [ePVar_def, ENNReal.rpow_inv_le_iff hq_pos]
     refine iSup_le fun m ↦ iSup_le fun t ↦ iSup_le fun ht ↦ ?_
     have hstep : ∀ l ≥ N₀,
         ∑ i : Fin m, ‖(X n).toFun (t i.castSucc) (t i.succ) k -
-            (X l).toFun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.1 : ℝ)) ≤ ε ^ (p / (k.1 : ℝ)) := by
+            (X l).toFun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.val : ℝ)) ≤
+                ε ^ (p / (k.val : ℝ)) := by
       intro l hl
       have he := ePVar_le_of_dist_pRoughPath (X n) (X l) hk
-      have he2 : ePVar (p / (k.1 : ℝ)) (fun s u ↦ (X n).toFun s u k - (X l).toFun s u k) ≤
+      have he2 : ePVar (p / (k.val : ℝ)) (fun s u ↦ (X n).toFun s u k - (X l).toFun s u k) ≤
           ENNReal.ofReal ε := he.trans (ENNReal.ofReal_le_ofReal (hN₀ n hn l hl).le)
       rw [ePVar_def, ENNReal.rpow_inv_le_iff hq_pos] at he2
       have hpart : ∑ i : Fin m, (‖(X n).toFun (t i.castSucc) (t i.succ) k -
-            (X l).toFun (t i.castSucc) (t i.succ) k‖ₑ) ^ (p / (k.1 : ℝ)) ≤
-          ENNReal.ofReal ε ^ (p / (k.1 : ℝ)) := by
+            (X l).toFun (t i.castSucc) (t i.succ) k‖ₑ) ^ (p / (k.val : ℝ)) ≤
+          ENNReal.ofReal ε ^ (p / (k.val : ℝ)) := by
         refine le_trans ?_ he2
         exact le_iSup_of_le m (le_iSup_of_le t (le_iSup_of_le ht le_rfl))
       rw [ENNReal.ofReal_rpow_of_nonneg hε.le hq_pos.le] at hpart
       have hsum_eq : ∑ i : Fin m, (‖(X n).toFun (t i.castSucc) (t i.succ) k -
-            (X l).toFun (t i.castSucc) (t i.succ) k‖ₑ) ^ (p / (k.1 : ℝ)) =
+            (X l).toFun (t i.castSucc) (t i.succ) k‖ₑ) ^ (p / (k.val : ℝ)) =
           ENNReal.ofReal (∑ i : Fin m, ‖(X n).toFun (t i.castSucc) (t i.succ) k -
-            (X l).toFun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.1 : ℝ))) := by
+            (X l).toFun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.val : ℝ))) := by
         rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ Real.rpow_nonneg (norm_nonneg _) _]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq_pos.le]
@@ -542,22 +545,22 @@ noncomputable instance instCompleteSpacePRoughPath : CompleteSpace (PRoughPath d
       exact (ENNReal.ofReal_le_ofReal_iff (Real.rpow_nonneg hε.le _)).mp hpart
     have htend_sum : Tendsto (fun l ↦ ∑ i : Fin m,
         ‖(X n).toFun (t i.castSucc) (t i.succ) k -
-          (X l).toFun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.1 : ℝ))) atTop
+          (X l).toFun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.val : ℝ))) atTop
         (𝓝 (∑ i : Fin m, ‖(X n).toFun (t i.castSucc) (t i.succ) k -
-          Lfun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.1 : ℝ)))) := by
+          Lfun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.val : ℝ)))) := by
       refine tendsto_finsetSum _ fun i _ ↦ ?_
       have hpi : Tendsto (fun l ↦ (X l).toFun (t i.castSucc) (t i.succ) k) atTop
           (𝓝 (Lfun (t i.castSucc) (t i.succ) k)) :=
         tendsto_pi_nhds.mpr fun w ↦ hlim_all (t i.castSucc) (t i.succ) k w
       exact ((tendsto_const_nhds.sub hpi).norm).rpow_const (Or.inr hq_pos.le)
     have hreal_le : ∑ i : Fin m, ‖(X n).toFun (t i.castSucc) (t i.succ) k -
-        Lfun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.1 : ℝ)) ≤ ε ^ (p / (k.1 : ℝ)) :=
+        Lfun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.val : ℝ)) ≤ ε ^ (p / (k.val : ℝ)) :=
       le_of_tendsto htend_sum (eventually_atTop.mpr ⟨N₀, hstep⟩)
     rw [ENNReal.ofReal_rpow_of_nonneg hε.le hq_pos.le]
     have hsum_eq' : ∑ i : Fin m, (‖(X n).toFun (t i.castSucc) (t i.succ) k -
-          Lfun (t i.castSucc) (t i.succ) k‖ₑ) ^ (p / (k.1 : ℝ)) =
+          Lfun (t i.castSucc) (t i.succ) k‖ₑ) ^ (p / (k.val : ℝ)) =
         ENNReal.ofReal (∑ i : Fin m, ‖(X n).toFun (t i.castSucc) (t i.succ) k -
-          Lfun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.1 : ℝ))) := by
+          Lfun (t i.castSucc) (t i.succ) k‖ ^ (p / (k.val : ℝ))) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ Real.rpow_nonneg (norm_nonneg _) _]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq_pos.le]
@@ -583,18 +586,18 @@ noncomputable instance instCompleteSpacePRoughPath : CompleteSpace (PRoughPath d
   rw [dist_pRoughPath_eq]
   have hsum_le : ePVarDist p (X n).toFun Lfun ≤ ENNReal.ofReal (⌊p⌋₊ * (ε / N1)) := by
     rw [ePVarDist_def]
-    have hcard : (Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1)).card ≤ ⌊p⌋₊ := by
-      have hsub : Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1) ⊆
+    have hcard : (Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val)).card ≤ ⌊p⌋₊ := by
+      have hsub : Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val) ⊆
           Finset.univ.erase (0 : Fin (⌊p⌋₊ + 1)) := fun k hk ↦
         Finset.mem_erase.mpr ⟨fun h0 ↦ by
           have hk1 := (Finset.mem_filter.mp hk).2; rw [h0] at hk1; simp at hk1, Finset.mem_univ k⟩
       exact (Finset.card_le_card hsub).trans (by simp)
-    calc ∑ k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1),
-          ePVar (p / (k.1 : ℝ)) (fun s t ↦ (X n).toFun s t k - Lfun s t k)
-        ≤ ∑ _k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1),
+    calc ∑ k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val),
+          ePVar (p / (k.val : ℝ)) (fun s t ↦ (X n).toFun s t k - Lfun s t k)
+        ≤ ∑ _k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val),
             ENNReal.ofReal (ε / N1) := Finset.sum_le_sum fun k hk ↦
               hN₀ n hn k (Finset.mem_filter.mp hk).2
-      _ = ((Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1)).card : ℝ≥0∞) *
+      _ = ((Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val)).card : ℝ≥0∞) *
             ENNReal.ofReal (ε / N1) := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ (⌊p⌋₊ : ℝ≥0∞) * ENNReal.ofReal (ε / N1) := by
             gcongr
@@ -625,15 +628,15 @@ variable {m : ℕ}
 /-- Recursive list of all $(a, b)$-shuffles of two words $u : \mathrm{Fin}\,a \to \mathrm{Fin}\,m$
 and $v : \mathrm{Fin}\,b \to \mathrm{Fin}\,m$. -/
 def shuffleWords : (a b : ℕ) → (Fin a → Fin m) → (Fin b → Fin m) → List (Fin (a + b) → Fin m)
-  | 0, b, _, v => [fun i ↦ v ⟨i.1, by omega⟩]
-  | a + 1, 0, u, _ => [fun i ↦ u ⟨i.1, by omega⟩]
+  | 0, b, _, v => [fun i ↦ v ⟨i.val, by omega⟩]
+  | a + 1, 0, u, _ => [fun i ↦ u ⟨i.val, by omega⟩]
   | a + 1, b + 1, u, v =>
     (shuffleWords a (b + 1) (fun i ↦ u i.castSucc) v).map
       (fun (w : Fin (a + (b + 1)) → Fin m) (i : Fin (a + 1 + (b + 1))) ↦
-        (Fin.snoc (α := fun _ ↦ Fin m) w (u (Fin.last a))) ⟨i.1, by omega⟩) ++
+        (Fin.snoc (α := fun _ ↦ Fin m) w (u (Fin.last a))) ⟨i.val, by omega⟩) ++
     (shuffleWords (a + 1) b u (fun i ↦ v i.castSucc)).map
       (fun (w : Fin (a + 1 + b) → Fin m) (i : Fin (a + 1 + (b + 1))) ↦
-        (Fin.snoc (α := fun _ ↦ Fin m) w (v (Fin.last b))) ⟨i.1, by omega⟩)
+        (Fin.snoc (α := fun _ ↦ Fin m) w (v (Fin.last b))) ⟨i.val, by omega⟩)
 
 /-- The number of $(a, b)$-shuffles equals $\binom{a + b}{a}$. -/
 theorem length_shuffleWords : ∀ (a b : ℕ) (u : Fin a → Fin m) (v : Fin b → Fin m),
@@ -678,7 +681,7 @@ private lemma list_sum_map_eq_integral_snoc {z : ℝ → Fin m → ℝ} (hz : Co
 
 private lemma smoothSignatureLevel_cast_eq {z : ℝ → Fin m → ℝ} {n₁ n₂ : ℕ} (h : n₁ = n₂)
     (s t : ℝ) (w : Fin n₁ → Fin m) :
-    smoothSignatureLevel z n₂ s t (fun i ↦ w ⟨i.1, by omega⟩) =
+    smoothSignatureLevel z n₂ s t (fun i ↦ w ⟨i.val, by omega⟩) =
       smoothSignatureLevel z n₁ s t w := by
   subst h; rfl
 
@@ -855,7 +858,7 @@ def polySigWords : (k : ℕ) → (deg : Fin k → ℕ) →
         (shuffleWords (k + ∑ i : Fin k, deg i.castSucc) (deg (Fin.last k)) u v).map
           fun (w : Fin (k + ∑ i : Fin k, deg i.castSucc + deg (Fin.last k)) → Fin m)
               (i : Fin (k + 1 + ∑ i : Fin (k + 1), deg i)) ↦
-            (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.1, by
+            (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.val, by
               have hsum : ∑ j : Fin (k + 1), deg j =
                   (∑ j : Fin k, deg j.castSucc) + deg (Fin.last k) := Fin.sum_univ_castSucc deg
               omega⟩)
@@ -876,13 +879,13 @@ theorem length_polySigWords_le : ∀ (k : ℕ) (deg : Fin k → ℕ)
           ((monomialWords dL (σ (Fin.last k))).flatMap fun v ↦
             (shuffleWords L0 dL u v).map
               fun (w : Fin (L0 + dL) → Fin m) (i : Fin (k + 1 + ∑ j : Fin (k + 1), deg j)) ↦
-                (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.1, by omega⟩).length =
+                (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.val, by omega⟩).length =
             dL.factorial * Nat.choose (L0 + dL) L0 := fun u _ ↦ by
         rw [List.length_flatMap]
         have h2 : ∀ v ∈ monomialWords dL (σ (Fin.last k)),
             ((shuffleWords L0 dL u v).map
               fun (w : Fin (L0 + dL) → Fin m) (i : Fin (k + 1 + ∑ j : Fin (k + 1), deg j)) ↦
-                (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.1, by omega⟩).length =
+                (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.val, by omega⟩).length =
               Nat.choose (L0 + dL) L0 := fun v _ ↦ by
           rw [List.length_map, length_shuffleWords]
         rw [List.map_congr_left h2, List.map_const', List.sum_replicate, smul_eq_mul,
@@ -955,7 +958,7 @@ theorem polySigIntegral_eq_polySigWords {z : ℝ → Fin m → ℝ} (hz : ContDi
           L.map (fun w ↦ smoothSignatureLevel z (L0 + dL + 1) s t (Fin.snoc w (β (Fin.last k)))) =
           L.map (smoothSignatureLevel z (k + 1 + ∑ i : Fin (k + 1), deg i) s t ∘
             fun (w : Fin (L0 + dL) → Fin m) (i : Fin (k + 1 + ∑ j : Fin (k + 1), deg j)) ↦
-              (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.1, by omega⟩) :=
+              (Fin.snoc (α := fun _ ↦ Fin m) w (β (Fin.last k))) ⟨i.val, by omega⟩) :=
         fun L ↦ by
           refine List.map_congr_left fun w _ ↦ ?_
           exact (smoothSignatureLevel_cast_eq hL_eq.symm s t _).symm

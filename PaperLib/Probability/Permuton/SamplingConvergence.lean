@@ -30,6 +30,11 @@ permutation families and sampled descent concentration under standard Lean axiom
   integral_patternDensity_of_isConsistentPermSeq_of_tendsto_law,
   integral_patternDensity_of_isConsistentPermSeq_of_ae_tendsto, integral_sub_mul_sq_binomial,
   integral_sub_mul_pow_four_binomial_le}`
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -561,7 +566,7 @@ theorem integral_sub_mul_sq_binomial (m : ℕ) (q : unitInterval) :
 `q : unitInterval`, `∫ k, ((k : ℝ) - m * q) ^ 4 ∂(binomial m q) ≤ 3 * m ^ 2`. -/
 theorem integral_sub_mul_pow_four_binomial_le (m : ℕ) (q : unitInterval) :
     ∫ k : ℕ, ((k : ℝ) - (m : ℝ) * (q : ℝ)) ^ 4 ∂binomial m q ≤ 3 * (m : ℝ) ^ 2 := by
-  have hq0 : 0 ≤ (q : ℝ) := q.2.1; have hq1 : (q : ℝ) ≤ 1 := q.2.2
+  have hq0 : 0 ≤ (q : ℝ) := q.property.1; have hq1 : (q : ℝ) ≤ 1 := q.property.2
   induction m with
   | zero => simp [binomial_zero]
   | succ m ih =>

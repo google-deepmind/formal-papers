@@ -22,8 +22,9 @@ invariants:
      `IsFlexible`, `IsPowerAssociative`, `Nontrivial`, and `Subsingleton`.
    - Step isomorphisms `Tower.zeroEquiv`, `Tower.zeroEquivBase`, `Tower.succEquiv`,
      `Tower.zeroLinearEquiv`, `Tower.succLinearEquiv`, `Tower.castParam`, `Tower.snocEquiv`,
-     coordinate maps (`Tower.mkZero`, `Tower.mkPair`, `Tower.fst`, `Tower.snd`), and canonical
-     embeddings (`Tower.inl`, `Tower.inr`, `Tower.doublingUnit`, `Tower.embedLe`).
+     coordinate maps (`Tower.mkZero`, `Tower.mkPair`, `Tower.fst`, `Tower.snd`), canonical
+     embeddings (`Tower.inl`, `Tower.inr`, `Tower.doublingUnit`, `Tower.embedLe`), and `R`-linear
+     coordinate projections (`Tower.stepProj`, `Tower.baseProj`).
 3. **Scalar trace, scalar norm, and norm-unit invertibility**:
    - `Tower.cdTrace`, `Tower.cdTraceLinearMap`, `Tower.cdNorm`,
      `Tower.self_add_star_eq_cdTrace`, `Tower.self_mul_star_eq_cdNorm`,
@@ -41,7 +42,8 @@ invariants:
   `PaperLib.CayleyDickson.Tower.mkZero`, `PaperLib.CayleyDickson.Tower.mkPair`,
   `PaperLib.CayleyDickson.Tower.fst`, `PaperLib.CayleyDickson.Tower.snd`,
   `PaperLib.CayleyDickson.Tower.inl`, `PaperLib.CayleyDickson.Tower.inr`,
-  `PaperLib.CayleyDickson.Tower.doublingUnit`, `PaperLib.CayleyDickson.Tower.embedLe`
+  `PaperLib.CayleyDickson.Tower.doublingUnit`, `PaperLib.CayleyDickson.Tower.embedLe`,
+  `PaperLib.CayleyDickson.Tower.stepProj`, `PaperLib.CayleyDickson.Tower.baseProj`
 - `PaperLib.CayleyDickson.Tower.cdTrace`, `PaperLib.CayleyDickson.Tower.cdTraceLinearMap`,
   `PaperLib.CayleyDickson.Tower.cdNorm`, `PaperLib.CayleyDickson.Tower.self_add_star_eq_cdTrace`,
   `PaperLib.CayleyDickson.Tower.self_mul_star_eq_cdNorm`,
@@ -49,7 +51,8 @@ invariants:
   `PaperLib.CayleyDickson.Tower.mul_self_eq_cdTrace_smul_sub_cdNorm`,
   `PaperLib.CayleyDickson.Tower.isTwoSidedInverse_of_cdNorm_isUnit`,
   `PaperLib.CayleyDickson.Tower.isTwoSidedInverse_inv_smul_star`,
-  `PaperLib.CayleyDickson.Tower.exists_isTwoSidedInverse_of_cdNorm_ne_zero`
+  `PaperLib.CayleyDickson.Tower.exists_isTwoSidedInverse_of_cdNorm_ne_zero`,
+  `PaperLib.CayleyDickson.Tower.two_mul_baseProj_eq_cdTrace`
 
 ## References
 
@@ -63,6 +66,8 @@ invariants:
   DOI: `10.1090/s0273-0979-01-00934-x`.
 - T. A. Springer and F. D. Veldkamp, *Octonions, Jordan Algebras and Exceptional Groups*,
   Springer Monographs in Mathematics, Springer, 2000. DOI: `10.1007/978-3-662-12622-6`.
+* Cristina Flaut, Diana Savin, *Some remarks regarding l elements defined in algebras obtained
+  by the Cayley-Dickson process*, arXiv:1807.05601 (2018) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -894,14 +899,14 @@ theorem embedLe_injective {k t : ℕ} (hkt : k ≤ t) (γ : Fin t → R) :
 @[grind =] theorem embedLe_map_star {k t : ℕ} (hkt : k ≤ t) (γ : Fin t → R)
     (x : Tower R k (fun i ↦ γ (Fin.castLE hkt i))) :
     embedLe R hkt γ (star x) = star (embedLe R hkt γ x) := by
-  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.coe_toRingHom]
   rw [embedAdd_map_star, castStep_map_star]
 
 /-- `Tower.embedLe` is `R`-linear. -/
 @[grind =] theorem embedLe_map_smul {k t : ℕ} (hkt : k ≤ t) (γ : Fin t → R) (r : R)
     (x : Tower R k (fun i ↦ γ (Fin.castLE hkt i))) :
     embedLe R hkt γ (r • x) = r • embedLe R hkt γ x := by
-  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.coe_toRingHom]
   rw [embedAdd_map_smul, castStep_map_smul]
 
 end CastAndSnoc
@@ -1070,7 +1075,7 @@ private theorem cdNorm_castStep {k t : ℕ} (h : k = t) {γ₁ : Fin k → R} {�
 
 @[grind =] theorem cdNorm_embedLe {k t : ℕ} (hkt : k ≤ t) (γ : Fin t → R)
     (x : Tower R k (fun i ↦ γ (Fin.castLE hkt i))) : cdNorm (embedLe R hkt γ x) = cdNorm x := by
-  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.coe_toRingHom]
   have hemb : ∀ (d : ℕ) (δ : Fin (k + d) → R)
       (z : Tower R k (fun i ↦ δ (Fin.castAdd d i))), cdNorm (embedAdd R k d δ z) = cdNorm z := by
     intro d
@@ -1158,6 +1163,113 @@ theorem exists_isTwoSidedInverse_of_cdNorm_ne_zero {K : Type*} [Field K] {t : �
   ⟨(cdNorm x)⁻¹ • star x, isTwoSidedInverse_inv_smul_star hx⟩
 
 end TraceAndNorm
+
+section Projections
+
+variable (R : Type*) [CommRing R]
+
+/-- One-step `R`-linear projection `Tower R (t + 1) γ →ₗ[R] Tower R t (Fin.init γ)`
+taking the first coordinate `fst`. -/
+@[expose] def stepProj {t : ℕ} (γ : Fin (t + 1) → R) :
+    Tower R (t + 1) γ →ₗ[R] Tower R t (Fin.init γ) where
+  toFun := fst
+  map_add' := fst_add
+  map_smul' := fst_smul
+
+variable {R}
+
+/-- Definitional unfolding of `Tower.stepProj`. -/
+theorem stepProj_def {t : ℕ} (γ : Fin (t + 1) → R) (x : Tower R (t + 1) γ) :
+    stepProj R γ x = x.fst := rfl
+
+@[simp, grind =] theorem stepProj_apply {t : ℕ} (γ : Fin (t + 1) → R) (x : Tower R (t + 1) γ) :
+    stepProj R γ x = x.fst := rfl
+
+@[simp, grind =] theorem stepProj_inl {t : ℕ} (γ : Fin (t + 1) → R)
+    (a : Tower R t (Fin.init γ)) : stepProj R γ (inl R γ a) = a := rfl
+
+@[simp, grind =] theorem stepProj_inr {t : ℕ} (γ : Fin (t + 1) → R)
+    (a : Tower R t (Fin.init γ)) : stepProj R γ (inr R γ a) = 0 := rfl
+
+@[simp, grind =] theorem stepProj_star {t : ℕ} (γ : Fin (t + 1) → R) (x : Tower R (t + 1) γ) :
+    stepProj R γ (star x) = star (stepProj R γ x) := rfl
+
+@[simp, grind =] theorem stepProj_one {t : ℕ} (γ : Fin (t + 1) → R) :
+    stepProj R γ (1 : Tower R (t + 1) γ) = 1 := rfl
+
+/-- Product formula for `stepProj R γ (x * star y)`. -/
+theorem stepProj_mul_star {t : ℕ} (γ : Fin (t + 1) → R) (x y : Tower R (t + 1) γ) :
+    stepProj R γ (x * star y) =
+      x.fst * star y.fst - γ (Fin.last t) • (star y.snd * x.snd) := by
+  rw [stepProj_apply, fst_mul, fst_star, snd_star, star_neg, neg_mul, smul_neg, ← sub_eq_add_neg]
+
+variable (R) in
+/-- Canonical `R`-linear projection `Tower R t γ →ₗ[R] R` onto the base ring `R`. -/
+@[expose] def baseProj : ∀ {t : ℕ} (γ : Fin t → R), Tower R t γ →ₗ[R] R
+  | 0, γ => (zeroLinearEquiv R γ).toLinearMap
+  | _ + 1, γ => (baseProj (Fin.init γ)).comp (stepProj R γ)
+
+@[simp, grind =] theorem baseProj_zero (γ : Fin 0 → R) (x : Tower R 0 γ) :
+    baseProj R γ x = zeroEquivBase R γ x := rfl
+
+@[simp, grind =] theorem baseProj_succ {t : ℕ} (γ : Fin (t + 1) → R) (x : Tower R (t + 1) γ) :
+    baseProj R γ x = baseProj R (Fin.init γ) x.fst := rfl
+
+@[grind =] theorem baseProj_castParam {t : ℕ} {γ₁ γ₂ : Fin t → R} (h : γ₁ = γ₂)
+    (x : Tower R t γ₁) : baseProj R γ₂ (castParam R h x) = baseProj R γ₁ x := by
+  subst h; rfl
+
+private theorem baseProj_castStep {k t : ℕ} (h : k = t) {γ₁ : Fin k → R} {γ₂ : Fin t → R}
+    (hγ : ∀ i : Fin k, γ₁ i = γ₂ (Fin.cast h i)) (x : Tower R k γ₁) :
+    baseProj R γ₂ (castStep h hγ x) = baseProj R γ₁ x := by
+  subst h; exact baseProj_castParam _ x
+
+@[simp, grind =] theorem baseProj_inl {t : ℕ} (γ : Fin (t + 1) → R)
+    (a : Tower R t (Fin.init γ)) :
+    baseProj R γ (inl R γ a) = baseProj R (Fin.init γ) a := rfl
+
+@[grind =] theorem baseProj_inr {t : ℕ} (γ : Fin (t + 1) → R)
+    (a : Tower R t (Fin.init γ)) :
+    baseProj R γ (inr R γ a) = 0 := by
+  rw [baseProj_succ, fst_inr, map_zero]
+
+@[simp, grind =] theorem baseProj_star {t : ℕ} (γ : Fin t → R) (x : Tower R t γ) :
+    baseProj R γ (star x) = baseProj R γ x := by
+  induction t with
+  | zero => exact zeroEquivBase_map_star γ x
+  | succ t ih => exact ih (Fin.init γ) x.fst
+
+@[simp, grind =] theorem baseProj_one {t : ℕ} (γ : Fin t → R) :
+    baseProj R γ (1 : Tower R t γ) = 1 := by
+  induction t with
+  | zero => exact map_one (zeroEquivBase R γ)
+  | succ t ih => exact ih (Fin.init γ)
+
+@[simp, grind =] theorem baseProj_embedLe_zero {t : ℕ} (γ : Fin t → R) (r : R) :
+    baseProj R γ (embedLe R (Nat.zero_le t) γ (mkZero r)) = r := by
+  dsimp only [embedLe, RingHom.comp_apply, RingEquiv.coe_toRingHom]
+  rw [baseProj_castStep]
+  have hemb : ∀ (d : ℕ) (δ : Fin (0 + d) → R)
+      (z : Tower R 0 (fun i ↦ δ (Fin.castAdd d i))),
+      baseProj R δ (embedAdd R 0 d δ z) = zeroEquivBase R _ z := by
+    intro d
+    induction d with
+    | zero => intro δ z; rfl
+    | succ d ih =>
+      intro δ z
+      let z' : Tower R 0 (fun i ↦ Fin.init δ (Fin.castAdd d i)) := z
+      change baseProj R δ (inl R δ (embedAdd R 0 d (Fin.init δ) z')) = zeroEquivBase R _ z'
+      rw [baseProj_inl, ih (Fin.init δ) z']
+  rw [hemb, zeroEquivBase_mkZero]
+
+/-- Relation between `baseProj` and `cdTrace`: `2 * baseProj R γ x = cdTrace x`. -/
+theorem two_mul_baseProj_eq_cdTrace {t : ℕ} (γ : Fin t → R) (x : Tower R t γ) :
+    2 * baseProj R γ x = cdTrace x := by
+  induction t with
+  | zero => rfl
+  | succ t ih => exact ih (Fin.init γ) x.fst
+
+end Projections
 
 end Tower
 

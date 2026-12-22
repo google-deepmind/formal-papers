@@ -21,21 +21,23 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 /-!
 # Measure-Weighted Bergman Spaces and Reproducing Kernels on the Unit Disc
 
-Constructs the measure-weighted Bergman space `Complex.MeasureBergmanSpace μ` of holomorphic
-functions on `Metric.ball (0 : ℂ) 1` (extended by `0` outside) belonging to `L²(μ)`, the
-axiomatic reproducing-kernel Hilbert space predicate `Complex.IsBergmanRKHS μ`, the canonical
-`RKHS ℂ (MeasureBergmanSpace μ) (ball (0 : ℂ) 1) ℂ` instance, the Bergman kernel
-`Complex.measureBergmanKernel`, Riesz uniqueness
-`Complex.measureBergmanKernel_eq_of_mem_of_reproducing`,
-the general power-series diagonal moment theorem
-`Complex.integral_norm_pow_eq_one_of_measureBergmanKernel_eq_tsum`, and the classical unweighted
-Bergman instance `Complex.instIsBergmanRKHSDiskAreaMeasure`.
+Constructs the general measure-weighted $L^p$ Bergman space `Complex.MeasureLpBergmanSpace p μ`
+of holomorphic functions on `Metric.ball (0 : ℂ) 1` (extended by `0` outside) belonging to `L^p(μ)`,
+specializes it at `p = 2` to `Complex.MeasureBergmanSpace μ`, and develops the axiomatic
+reproducing-kernel Hilbert space predicate `Complex.IsBergmanRKHS μ`, the canonical
+`RKHS ℂ (MeasureBergmanSpace μ) ℂ ℂ` instance, the Bergman kernel `Complex.measureBergmanKernel`,
+Riesz uniqueness `Complex.measureBergmanKernel_eq_of_mem_of_reproducing`, the general power-series
+diagonal moment theorem `Complex.integral_norm_pow_eq_one_of_measureBergmanKernel_eq_tsum`, and
+the classical unweighted Bergman instance `Complex.instIsBergmanRKHSDiskAreaMeasure`.
 
 ## Main declarations
 
+* `Complex.MeasureLpBergmanSpace`, `Complex.MeasureLpBergmanSpace.mkOfDifferentiableOn`,
+  `Complex.MeasureLpBergmanSpace.cast`:
+  general $L^p(\mu)$ holomorphic Bergman space on the open unit disc and exponent reindexing.
 * `Complex.MeasureBergmanSpace`, `Complex.MeasureBergmanSpace.mkOfDifferentiableOn`,
   `Complex.MeasureBergmanSpace.toLpLinearMap`, `Complex.MeasureBergmanSpace.monomial`:
-  measure-weighted Bergman space on the open unit disc and its monomials.
+  measure-weighted $L^2(\mu)$ Bergman space on the open unit disc and its monomials.
 * `Complex.IsBergmanRKHS`, `Complex.IsBergmanRKHS.of_compact_eval_bound`:
   predicate characterizing measures `μ` for which `MeasureBergmanSpace μ` is a closed
   reproducing-kernel Hilbert subspace of `Lp ℂ 2 μ`, with a compact-evaluation-bound
@@ -57,9 +59,14 @@ Bergman instance `Complex.instIsBergmanRKHSDiskAreaMeasure`.
   `Complex.measureBergmanKernel_diskAreaMeasure_eq_inv_sq`,
   `Complex.isBergmanKernel_diskAreaMeasure`:
   verification for the classical normalized area measure `Complex.diskAreaMeasure`.
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -68,20 +75,169 @@ open scoped ENNReal NNReal Real ComplexConjugate InnerProductSpace
 
 namespace Complex
 
-/-! ### Measure-Weighted Bergman Space `MeasureBergmanSpace μ` -/
+/-! ### General $L^p(\mu)$ Measure-Weighted Bergman Space `MeasureLpBergmanSpace p μ` -/
 
-/-- The measure-weighted Bergman space $L_a^2(\mu)$ of holomorphic functions on
+/-- The measure-weighted Bergman space $L_a^p(\mu)$ of holomorphic functions on
 `Metric.ball (0 : ℂ) 1` (extended by `0` outside `Metric.ball (0 : ℂ) 1`) belonging to
-$L^2(\mu)$. -/
-structure MeasureBergmanSpace (μ : Measure ℂ) where
+$L^p(\mu)$. -/
+structure MeasureLpBergmanSpace (p : ℝ≥0∞) (μ : Measure ℂ) where
   /-- The underlying function `ℂ → ℂ`, normalized to vanish outside `Metric.ball (0 : ℂ) 1`. -/
   toFun : ℂ → ℂ
   /-- Holomorphicity on the open unit disc `Metric.ball (0 : ℂ) 1`. -/
   differentiableOn' : DifferentiableOn ℂ toFun (ball (0 : ℂ) 1)
-  /-- `L²` integrability with respect to `μ`. -/
-  memLp' : MemLp toFun 2 μ
+  /-- `L^p` integrability with respect to `μ`. -/
+  memLp' : MemLp toFun p μ
   /-- Normalization to `0` outside `Metric.ball (0 : ℂ) 1`. -/
   eq_zero_of_notMem' : ∀ ⦃z : ℂ⦄, z ∉ ball (0 : ℂ) 1 → toFun z = 0
+
+namespace MeasureLpBergmanSpace
+
+section BasicAPI
+
+variable {p : ℝ≥0∞} {μ : Measure ℂ}
+
+/-- `FunLike` instance viewing an element of `MeasureLpBergmanSpace p μ` as `ℂ → ℂ`. -/
+instance instFunLike : FunLike (MeasureLpBergmanSpace p μ) ℂ ℂ where
+  coe f := f.toFun
+  coe_injective f g h := by cases f; cases g; cases h; rfl
+
+@[simp, grind =]
+theorem coe_mk (f : ℂ → ℂ) (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
+    (hm : MemLp f p μ) (h0 : ∀ ⦃z : ℂ⦄, z ∉ ball (0 : ℂ) 1 → f z = 0) (z : ℂ) :
+    (⟨f, hf, hm, h0⟩ : MeasureLpBergmanSpace p μ) z = f z := rfl
+
+/-- Every element of `MeasureLpBergmanSpace p μ` is holomorphic on `Metric.ball (0 : ℂ) 1`. -/
+theorem differentiableOn (f : MeasureLpBergmanSpace p μ) :
+    DifferentiableOn ℂ f (ball (0 : ℂ) 1) := f.differentiableOn'
+
+/-- Every element of `MeasureLpBergmanSpace p μ` is continuous on `Metric.ball (0 : ℂ) 1`. -/
+theorem continuousOn (f : MeasureLpBergmanSpace p μ) : ContinuousOn f (ball (0 : ℂ) 1) :=
+  f.differentiableOn.continuousOn
+
+/-- Every element of `MeasureLpBergmanSpace p μ` is analytic on `Metric.ball (0 : ℂ) 1`. -/
+theorem analyticOnNhd (f : MeasureLpBergmanSpace p μ) : AnalyticOnNhd ℂ f (ball (0 : ℂ) 1) :=
+  f.differentiableOn.analyticOnNhd isOpen_ball
+
+/-- Every element of `MeasureLpBergmanSpace p μ` belongs to `MemLp _ p μ`. -/
+theorem memLp (f : MeasureLpBergmanSpace p μ) : MemLp f p μ := f.memLp'
+
+/-- Every element of `MeasureLpBergmanSpace p μ` vanishes outside `Metric.ball (0 : ℂ) 1`. -/
+@[simp, grind =]
+theorem apply_of_notMem (f : MeasureLpBergmanSpace p μ) {z : ℂ} (hz : z ∉ ball (0 : ℂ) 1) :
+    f z = 0 := f.eq_zero_of_notMem' hz
+
+/-- Two elements of `MeasureLpBergmanSpace p μ` are equal iff they agree on `ball 0 1`. -/
+@[ext]
+theorem ext {f g : MeasureLpBergmanSpace p μ} (h : ∀ z ∈ ball (0 : ℂ) 1, f z = g z) : f = g := by
+  refine DFunLike.ext f g fun z ↦ ?_
+  by_cases hz : z ∈ ball (0 : ℂ) 1
+  · exact h z hz
+  · rw [f.apply_of_notMem hz, g.apply_of_notMem hz]
+
+/-- Construct an element of `MeasureLpBergmanSpace p μ` from any holomorphic `L^p(μ)` function on
+`Metric.ball (0 : ℂ) 1` by extending it by `0` outside `Metric.ball (0 : ℂ) 1`. -/
+@[expose] def mkOfDifferentiableOn (p : ℝ≥0∞) (μ : Measure ℂ) (f : ℂ → ℂ)
+    (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f p μ) :
+    MeasureLpBergmanSpace p μ where
+  toFun := (ball (0 : ℂ) 1).indicator f
+  differentiableOn' := hf.congr fun _ hz ↦ indicator_of_mem hz f
+  memLp' := hm.indicator isOpen_ball.measurableSet.nullMeasurableSet
+  eq_zero_of_notMem' _ hz := indicator_of_notMem hz f
+
+/-- Definitional expansion of `MeasureLpBergmanSpace.mkOfDifferentiableOn`. -/
+theorem mkOfDifferentiableOn_def (p : ℝ≥0∞) (μ : Measure ℂ) (f : ℂ → ℂ)
+    (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f p μ) (z : ℂ) :
+    mkOfDifferentiableOn p μ f hf hm z = (ball (0 : ℂ) 1).indicator f z := rfl
+
+@[simp, grind =]
+theorem mkOfDifferentiableOn_apply_of_mem (p : ℝ≥0∞) (μ : Measure ℂ) (f : ℂ → ℂ)
+    (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f p μ) {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) 1) : mkOfDifferentiableOn p μ f hf hm z = f z :=
+  indicator_of_mem hz f
+
+/-- Outside `Metric.ball (0 : ℂ) 1`, `mkOfDifferentiableOn` vanishes. -/
+@[grind =]
+theorem mkOfDifferentiableOn_apply_of_notMem (p : ℝ≥0∞) (μ : Measure ℂ) (f : ℂ → ℂ)
+    (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f p μ) {z : ℂ}
+    (hz : z ∉ ball (0 : ℂ) 1) : mkOfDifferentiableOn p μ f hf hm z = 0 :=
+  indicator_of_notMem hz f
+
+instance instZero : Zero (MeasureLpBergmanSpace p μ) where
+  zero := ⟨0, differentiableOn_const 0, MemLp.zero, fun _ _ ↦ rfl⟩
+instance instAdd : Add (MeasureLpBergmanSpace p μ) where
+  add f g := ⟨f + g, f.differentiableOn.add g.differentiableOn, f.memLp.add g.memLp,
+    fun _ hz ↦ by simp [f.apply_of_notMem hz, g.apply_of_notMem hz]⟩
+instance instNeg : Neg (MeasureLpBergmanSpace p μ) where
+  neg f := ⟨-f, f.differentiableOn.neg, f.memLp.neg, fun _ hz ↦ by simp [f.apply_of_notMem hz]⟩
+instance instSub : Sub (MeasureLpBergmanSpace p μ) where
+  sub f g := ⟨f - g, f.differentiableOn.sub g.differentiableOn, f.memLp.sub g.memLp,
+    fun _ hz ↦ by simp [f.apply_of_notMem hz, g.apply_of_notMem hz]⟩
+instance instSMulComplex : SMul ℂ (MeasureLpBergmanSpace p μ) where
+  smul c f := ⟨c • (f : ℂ → ℂ), f.differentiableOn.const_smul c, f.memLp.const_smul c,
+    fun _ hz ↦ by simp [f.apply_of_notMem hz]⟩
+instance instSMulReal : SMul ℝ (MeasureLpBergmanSpace p μ) where
+  smul c f := (c : ℂ) • f
+
+@[simp, grind =] theorem zero_apply (z : ℂ) : (0 : MeasureLpBergmanSpace p μ) z = 0 := rfl
+@[simp, grind =] theorem add_apply (f g : MeasureLpBergmanSpace p μ) (z : ℂ) :
+    (f + g) z = f z + g z := rfl
+@[simp, grind =] theorem neg_apply (f : MeasureLpBergmanSpace p μ) (z : ℂ) :
+    (-f) z = -f z := rfl
+@[simp, grind =] theorem sub_apply (f g : MeasureLpBergmanSpace p μ) (z : ℂ) :
+    (f - g) z = f z - g z := rfl
+@[simp, grind =] theorem smul_apply (c : ℂ) (f : MeasureLpBergmanSpace p μ) (z : ℂ) :
+    (c • f) z = c * f z := rfl
+@[simp, grind =] theorem real_smul_apply (c : ℝ) (f : MeasureLpBergmanSpace p μ) (z : ℂ) :
+    (c • f) z = (c : ℂ) * f z := rfl
+
+instance instAddCommGroup : AddCommGroup (MeasureLpBergmanSpace p μ) :=
+  { add_assoc := fun _ _ _ ↦ by ext z _; simp [add_assoc]
+    zero_add := fun _ ↦ by ext z _; simp, add_zero := fun _ ↦ by ext z _; simp
+    add_comm := fun _ _ ↦ by ext z _; simp [add_comm]
+    neg_add_cancel := fun _ ↦ by ext z _; simp
+    sub_eq_add_neg := fun _ _ ↦ by ext z _; simp [sub_eq_add_neg]
+    nsmul := nsmulRec, zsmul := zsmulRec }
+
+instance instModuleComplex : Module ℂ (MeasureLpBergmanSpace p μ) :=
+  { one_smul := fun _ ↦ by ext z _; simp, smul_zero := fun _ ↦ by ext z _; simp
+    mul_smul := fun _ _ _ ↦ by ext z _; simp [mul_assoc]
+    smul_add := fun _ _ _ ↦ by ext z _; simp [mul_add]
+    add_smul := fun _ _ _ ↦ by ext z _; simp [add_mul]
+    zero_smul := fun _ ↦ by ext z _; simp }
+
+instance instModuleReal : Module ℝ (MeasureLpBergmanSpace p μ) :=
+  { one_smul := fun _ ↦ by ext z _; simp, smul_zero := fun _ ↦ by ext z _; simp
+    mul_smul := fun _ _ _ ↦ by ext z _; simp [mul_assoc]
+    smul_add := fun _ _ _ ↦ by ext z _; simp
+    add_smul := fun _ _ _ ↦ by ext z _; simp [add_mul]
+    zero_smul := fun _ ↦ by ext z _; simp }
+
+instance instIsScalarTowerRealComplex : IsScalarTower ℝ ℂ (MeasureLpBergmanSpace p μ) where
+  smul_assoc r c f := by ext z _; simp [mul_assoc]
+
+/-- Reindexing `MeasureLpBergmanSpace p μ` along an equality of exponents `p = q`. -/
+@[expose] def cast {q : ℝ≥0∞} (hp : p = q) :
+    MeasureLpBergmanSpace p μ ≃ₗ[ℂ] MeasureLpBergmanSpace q μ :=
+  { toFun := fun f ↦ ⟨f, f.differentiableOn, hp ▸ f.memLp, f.eq_zero_of_notMem'⟩
+    invFun := fun g ↦ ⟨g, g.differentiableOn, hp.symm ▸ g.memLp, g.eq_zero_of_notMem'⟩
+    left_inv := fun _ ↦ by ext z _; rfl, right_inv := fun _ ↦ by ext z _; rfl
+    map_add' := fun _ _ ↦ by ext z _; rfl, map_smul' := fun _ _ ↦ by ext z _; rfl }
+
+@[simp, grind =] theorem cast_apply {q : ℝ≥0∞} (hp : p = q)
+    (f : MeasureLpBergmanSpace p μ) (z : ℂ) : cast hp f z = f z := rfl
+@[simp, grind =] theorem cast_symm_apply {q : ℝ≥0∞} (hp : p = q)
+    (g : MeasureLpBergmanSpace q μ) (z : ℂ) : (cast hp).symm g z = g z := rfl
+
+end BasicAPI
+
+end MeasureLpBergmanSpace
+
+/-! ### Measure-Weighted $L^2(\mu)$ Bergman Space `MeasureBergmanSpace μ` -/
+
+/-- The measure-weighted Bergman space $L_a^2(\mu)$ of holomorphic functions on
+`Metric.ball (0 : ℂ) 1` (extended by `0` outside `Metric.ball (0 : ℂ) 1`) belonging to
+$L^2(\mu)$, realized as `Complex.MeasureLpBergmanSpace 2 μ`. -/
+abbrev MeasureBergmanSpace (μ : Measure ℂ) : Type := MeasureLpBergmanSpace 2 μ
 
 namespace MeasureBergmanSpace
 
@@ -89,156 +245,73 @@ section BasicAPI
 
 variable {μ : Measure ℂ}
 
-/-- `FunLike` instance viewing an element of `MeasureBergmanSpace μ` as a function `ℂ → ℂ`. -/
-instance instFunLike : FunLike (MeasureBergmanSpace μ) ℂ ℂ where
-  coe f := f.toFun
-  coe_injective f g h := by cases f; cases g; cases h; rfl
-
-@[simp, grind =]
-theorem coe_mk (f : ℂ → ℂ) (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
+/-- `FunLike` alias viewing an element of `MeasureBergmanSpace μ` as `ℂ → ℂ`. -/
+abbrev instFunLike : FunLike (MeasureBergmanSpace μ) ℂ ℂ := MeasureLpBergmanSpace.instFunLike
+@[simp, grind =] theorem coe_mk (f : ℂ → ℂ) (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
     (hm : MemLp f 2 μ) (h0 : ∀ ⦃z : ℂ⦄, z ∉ ball (0 : ℂ) 1 → f z = 0) (z : ℂ) :
-    (⟨f, hf, hm, h0⟩ : MeasureBergmanSpace μ) z = f z :=
-  rfl
-
-/-- Every element of `MeasureBergmanSpace μ` is holomorphic on `Metric.ball (0 : ℂ) 1`. -/
+    (⟨f, hf, hm, h0⟩ : MeasureBergmanSpace μ) z = f z := rfl
 theorem differentiableOn (f : MeasureBergmanSpace μ) :
-    DifferentiableOn ℂ f (ball (0 : ℂ) 1) :=
-  f.differentiableOn'
-
-/-- Every element of `MeasureBergmanSpace μ` is continuous on `Metric.ball (0 : ℂ) 1`. -/
+    DifferentiableOn ℂ f (ball (0 : ℂ) 1) := f.differentiableOn'
 theorem continuousOn (f : MeasureBergmanSpace μ) : ContinuousOn f (ball (0 : ℂ) 1) :=
-  f.differentiableOn.continuousOn
-
-/-- Every element of `MeasureBergmanSpace μ` is analytic on `Metric.ball (0 : ℂ) 1`. -/
+  MeasureLpBergmanSpace.continuousOn f
 theorem analyticOnNhd (f : MeasureBergmanSpace μ) : AnalyticOnNhd ℂ f (ball (0 : ℂ) 1) :=
-  f.differentiableOn.analyticOnNhd isOpen_ball
-
-/-- Every element of `MeasureBergmanSpace μ` belongs to `MemLp _ 2 μ`. -/
-theorem memLp (f : MeasureBergmanSpace μ) : MemLp f 2 μ :=
-  f.memLp'
-
-/-- Every element of `MeasureBergmanSpace μ` vanishes outside `Metric.ball (0 : ℂ) 1`. -/
-@[simp, grind =]
-theorem apply_of_notMem (f : MeasureBergmanSpace μ) {z : ℂ} (hz : z ∉ ball (0 : ℂ) 1) :
-    f z = 0 :=
-  f.eq_zero_of_notMem' hz
-
-/-- Two elements of `MeasureBergmanSpace μ` are equal iff they agree on `Metric.ball (0 : ℂ) 1`. -/
-@[ext]
-theorem ext {f g : MeasureBergmanSpace μ} (h : ∀ z ∈ ball (0 : ℂ) 1, f z = g z) : f = g := by
-  refine DFunLike.ext f g fun z ↦ ?_
-  by_cases hz : z ∈ ball (0 : ℂ) 1
-  · exact h z hz
-  · rw [f.apply_of_notMem hz, g.apply_of_notMem hz]
+  MeasureLpBergmanSpace.analyticOnNhd f
+theorem memLp (f : MeasureBergmanSpace μ) : MemLp f 2 μ := f.memLp'
+@[grind =] theorem apply_of_notMem (f : MeasureBergmanSpace μ) {z : ℂ}
+    (hz : z ∉ ball (0 : ℂ) 1) : f z = 0 := f.eq_zero_of_notMem' hz
+@[ext] theorem ext {f g : MeasureBergmanSpace μ} (h : ∀ z ∈ ball (0 : ℂ) 1, f z = g z) :
+    f = g := MeasureLpBergmanSpace.ext h
 
 /-- Construct an element of `MeasureBergmanSpace μ` from any holomorphic `L²(μ)` function on
 `Metric.ball (0 : ℂ) 1` by extending it by `0` outside `Metric.ball (0 : ℂ) 1`. -/
-def mkOfDifferentiableOn (μ : Measure ℂ) (f : ℂ → ℂ)
+abbrev mkOfDifferentiableOn (μ : Measure ℂ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f 2 μ) :
-    MeasureBergmanSpace μ where
-  toFun := (ball (0 : ℂ) 1).indicator f
-  differentiableOn' := hf.congr fun _ hz ↦ indicator_of_mem hz f
-  memLp' := hm.indicator isOpen_ball.measurableSet.nullMeasurableSet
-  eq_zero_of_notMem' _ hz := indicator_of_notMem hz f
-
-/-- Definitional expansion of `MeasureBergmanSpace.mkOfDifferentiableOn`. -/
+    MeasureBergmanSpace μ := MeasureLpBergmanSpace.mkOfDifferentiableOn 2 μ f hf hm
 theorem mkOfDifferentiableOn_def (μ : Measure ℂ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f 2 μ) (z : ℂ) :
-    mkOfDifferentiableOn μ f hf hm z = (ball (0 : ℂ) 1).indicator f z :=
-  rfl
-
-@[simp, grind =]
-theorem mkOfDifferentiableOn_apply_of_mem (μ : Measure ℂ) (f : ℂ → ℂ)
+    mkOfDifferentiableOn μ f hf hm z = (ball (0 : ℂ) 1).indicator f z := rfl
+@[grind =] theorem mkOfDifferentiableOn_apply_of_mem (μ : Measure ℂ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f 2 μ) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) :
-    mkOfDifferentiableOn μ f hf hm z = f z :=
-  indicator_of_mem hz f
-
-/-- Outside `Metric.ball (0 : ℂ) 1`, `mkOfDifferentiableOn` vanishes. -/
-@[grind =]
-theorem mkOfDifferentiableOn_apply_of_notMem (μ : Measure ℂ) (f : ℂ → ℂ)
+    (hz : z ∈ ball (0 : ℂ) 1) : mkOfDifferentiableOn μ f hf hm z = f z := indicator_of_mem hz f
+@[grind =] theorem mkOfDifferentiableOn_apply_of_notMem (μ : Measure ℂ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hm : MemLp f 2 μ) {z : ℂ}
-    (hz : z ∉ ball (0 : ℂ) 1) :
-    mkOfDifferentiableOn μ f hf hm z = 0 :=
-  indicator_of_notMem hz f
+    (hz : z ∉ ball (0 : ℂ) 1) : mkOfDifferentiableOn μ f hf hm z = 0 := indicator_of_notMem hz f
 
-/-- Zero element of `MeasureBergmanSpace μ`. -/
-instance instZero : Zero (MeasureBergmanSpace μ) where
-  zero := ⟨0, differentiableOn_const 0, MemLp.zero, fun _ _ ↦ rfl⟩
-
-/-- Addition on `MeasureBergmanSpace μ`. -/
-instance instAdd : Add (MeasureBergmanSpace μ) where
-  add f g := ⟨f + g, f.differentiableOn.add g.differentiableOn, f.memLp.add g.memLp,
-    fun _ hz ↦ by simp [f.apply_of_notMem hz, g.apply_of_notMem hz]⟩
-
-/-- Negation on `MeasureBergmanSpace μ`. -/
-instance instNeg : Neg (MeasureBergmanSpace μ) where
-  neg f := ⟨-f, f.differentiableOn.neg, f.memLp.neg, fun _ hz ↦ by simp [f.apply_of_notMem hz]⟩
-
-/-- Subtraction on `MeasureBergmanSpace μ`. -/
-instance instSub : Sub (MeasureBergmanSpace μ) where
-  sub f g := ⟨f - g, f.differentiableOn.sub g.differentiableOn, f.memLp.sub g.memLp,
-    fun _ hz ↦ by simp [f.apply_of_notMem hz, g.apply_of_notMem hz]⟩
-
-/-- Complex scalar multiplication on `MeasureBergmanSpace μ`. -/
-instance instSMulComplex : SMul ℂ (MeasureBergmanSpace μ) where
-  smul c f := ⟨c • (f : ℂ → ℂ), f.differentiableOn.const_smul c, f.memLp.const_smul c,
-    fun _ hz ↦ by simp [f.apply_of_notMem hz]⟩
-
-/-- Real scalar multiplication on `MeasureBergmanSpace μ`. -/
-instance instSMulReal : SMul ℝ (MeasureBergmanSpace μ) where
-  smul c f := ⟨c • (f : ℂ → ℂ),
-    by simpa [Complex.real_smul] using f.differentiableOn.const_smul (c : ℂ),
-    f.memLp.const_smul c, fun _ hz ↦ by simp [f.apply_of_notMem hz]⟩
+/-- `Zero` alias for `MeasureBergmanSpace μ`. -/
+abbrev instZero : Zero (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instZero
+/-- `Add` alias for `MeasureBergmanSpace μ`. -/
+abbrev instAdd : Add (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instAdd
+/-- `Neg` alias for `MeasureBergmanSpace μ`. -/
+abbrev instNeg : Neg (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instNeg
+/-- `Sub` alias for `MeasureBergmanSpace μ`. -/
+abbrev instSub : Sub (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instSub
+/-- Complex `SMul` alias for `MeasureBergmanSpace μ`. -/
+abbrev instSMulComplex : SMul ℂ (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instSMulComplex
+/-- Real `SMul` alias for `MeasureBergmanSpace μ`. -/
+abbrev instSMulReal : SMul ℝ (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instSMulReal
 
 @[simp, grind =] theorem zero_apply (z : ℂ) : (0 : MeasureBergmanSpace μ) z = 0 := rfl
-
 @[simp, grind =] theorem add_apply (f g : MeasureBergmanSpace μ) (z : ℂ) :
     (f + g) z = f z + g z := rfl
-
 @[simp, grind =] theorem neg_apply (f : MeasureBergmanSpace μ) (z : ℂ) : (-f) z = -f z := rfl
-
 @[simp, grind =] theorem sub_apply (f g : MeasureBergmanSpace μ) (z : ℂ) :
     (f - g) z = f z - g z := rfl
-
 @[simp, grind =] theorem smul_apply (c : ℂ) (f : MeasureBergmanSpace μ) (z : ℂ) :
     (c • f) z = c * f z := rfl
-
 @[simp, grind =] theorem real_smul_apply (c : ℝ) (f : MeasureBergmanSpace μ) (z : ℂ) :
-    (c • f) z = (c : ℂ) * f z := by change c • f z = _; rw [Complex.real_smul]
+    (c • f) z = (c : ℂ) * f z := rfl
 
-/-- `AddCommGroup` structure on `MeasureBergmanSpace μ`. -/
-instance instAddCommGroup : AddCommGroup (MeasureBergmanSpace μ) where
-  add_assoc _ _ _ := by ext z _; simp [add_assoc]
-  zero_add _ := by ext z _; simp
-  add_zero _ := by ext z _; simp
-  add_comm _ _ := by ext z _; simp [add_comm]
-  neg_add_cancel _ := by ext z _; simp
-  sub_eq_add_neg _ _ := by ext z _; simp [sub_eq_add_neg]
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-
-/-- Complex `Module` structure on `MeasureBergmanSpace μ`. -/
-instance instModuleComplex : Module ℂ (MeasureBergmanSpace μ) where
-  one_smul _ := by ext z _; simp
-  mul_smul _ _ _ := by ext z _; simp [mul_assoc]
-  smul_zero _ := by ext z _; simp
-  smul_add _ _ _ := by ext z _; simp [mul_add]
-  add_smul _ _ _ := by ext z _; simp [add_mul]
-  zero_smul _ := by ext z _; simp
-
-/-- Real `Module` structure on `MeasureBergmanSpace μ`. -/
-instance instModuleReal : Module ℝ (MeasureBergmanSpace μ) where
-  one_smul _ := by ext z _; simp
-  mul_smul _ _ _ := by ext z _; simp [mul_assoc]
-  smul_zero _ := by ext z _; simp
-  smul_add _ _ _ := by ext z _; simp
-  add_smul _ _ _ := by ext z _; simp [add_mul]
-  zero_smul _ := by ext z _; simp
-
-/-- Scalar tower `ℝ → ℂ → MeasureBergmanSpace μ`. -/
-instance instIsScalarTowerRealComplex : IsScalarTower ℝ ℂ (MeasureBergmanSpace μ) where
-  smul_assoc r c f := by ext z _; simp [mul_assoc]
+/-- `AddCommGroup` alias for `MeasureBergmanSpace μ`. -/
+abbrev instAddCommGroup : AddCommGroup (MeasureBergmanSpace μ) :=
+  MeasureLpBergmanSpace.instAddCommGroup
+/-- Complex `Module` alias for `MeasureBergmanSpace μ`. -/
+abbrev instModuleComplex : Module ℂ (MeasureBergmanSpace μ) :=
+  MeasureLpBergmanSpace.instModuleComplex
+/-- Real `Module` alias for `MeasureBergmanSpace μ`. -/
+abbrev instModuleReal : Module ℝ (MeasureBergmanSpace μ) := MeasureLpBergmanSpace.instModuleReal
+/-- `IsScalarTower ℝ ℂ` alias for `MeasureBergmanSpace μ`. -/
+abbrev instIsScalarTowerRealComplex : IsScalarTower ℝ ℂ (MeasureBergmanSpace μ) :=
+  MeasureLpBergmanSpace.instIsScalarTowerRealComplex
 
 /-- The canonical `ℂ`-linear map embedding `MeasureBergmanSpace μ` into `Lp ℂ 2 μ`. -/
 def toLpLinearMap (μ : Measure ℂ) : MeasureBergmanSpace μ →ₗ[ℂ] Lp ℂ 2 μ where
@@ -257,13 +330,11 @@ def toLpLinearMap (μ : Measure ℂ) : MeasureBergmanSpace μ →ₗ[ℂ] Lp ℂ
 
 /-- Definitional expansion of `MeasureBergmanSpace.toLpLinearMap`. -/
 theorem toLpLinearMap_def (f : MeasureBergmanSpace μ) :
-    toLpLinearMap μ f = f.memLp.toLp f :=
-  rfl
+    toLpLinearMap μ f = f.memLp.toLp f := by rfl
 
 /-- `toLpLinearMap μ f` agrees almost everywhere with `f` under `μ`. -/
 theorem toLpLinearMap_coeFn_ae (f : MeasureBergmanSpace μ) :
-    (toLpLinearMap μ f : ℂ → ℂ) =ᵐ[μ] f :=
-  f.memLp.coeFn_toLp
+    (toLpLinearMap μ f : ℂ → ℂ) =ᵐ[μ] f := f.memLp.coeFn_toLp
 
 /-- The monomial $z \mapsto z^n$ in `MeasureBergmanSpace μ` (extended by `0` outside
 `Metric.ball (0 : ℂ) 1`) for any finite measure `μ`. -/
@@ -281,19 +352,13 @@ def monomial (μ : Measure ℂ) [IsFiniteMeasure μ] (n : ℕ) : MeasureBergmanS
 
 /-- Definitional expansion of `MeasureBergmanSpace.monomial`. -/
 theorem monomial_def (μ : Measure ℂ) [IsFiniteMeasure μ] (n : ℕ) (z : ℂ) :
-    monomial μ n z = (ball (0 : ℂ) 1).indicator (fun w ↦ w ^ n) z :=
-  rfl
+    monomial μ n z = (ball (0 : ℂ) 1).indicator (fun w ↦ w ^ n) z := by rfl
 
-@[simp, grind =]
-theorem monomial_apply_of_mem (μ : Measure ℂ) [IsFiniteMeasure μ] (n : ℕ) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) : monomial μ n z = z ^ n :=
-  indicator_of_mem hz _
+@[simp, grind =] theorem monomial_apply_of_mem (μ : Measure ℂ) [IsFiniteMeasure μ] (n : ℕ)
+    {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : monomial μ n z = z ^ n := indicator_of_mem hz _
 
-/-- Outside `Metric.ball (0 : ℂ) 1`, `monomial μ n` vanishes. -/
-@[grind =]
-theorem monomial_apply_of_notMem (μ : Measure ℂ) [IsFiniteMeasure μ] (n : ℕ) {z : ℂ}
-    (hz : z ∉ ball (0 : ℂ) 1) : monomial μ n z = 0 :=
-  indicator_of_notMem hz _
+@[grind =] theorem monomial_apply_of_notMem (μ : Measure ℂ) [IsFiniteMeasure μ] (n : ℕ)
+    {z : ℂ} (hz : z ∉ ball (0 : ℂ) 1) : monomial μ n z = 0 := indicator_of_notMem hz _
 
 end BasicAPI
 
@@ -479,8 +544,7 @@ def toLp : MeasureBergmanSpace μ →ₗᵢ[ℂ] Lp ℂ 2 μ where
   norm_map' _ := rfl
 
 /-- Definitional expansion of `MeasureBergmanSpace.toLp`. -/
-theorem toLp_def (f : MeasureBergmanSpace μ) : toLp μ f = f.memLp.toLp f :=
-  rfl
+theorem toLp_def (f : MeasureBergmanSpace μ) : toLp μ f = f.memLp.toLp f := by rfl
 
 /-- `toLp μ f` agrees almost everywhere with `f` under `μ`. -/
 theorem toLp_coeFn_ae (f : MeasureBergmanSpace μ) : (toLp μ f : ℂ → ℂ) =ᵐ[μ] f :=
@@ -562,13 +626,11 @@ theorem evalCLM_def (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
           map_add' := fun f g ↦ add_apply f g z
           map_smul' := fun c f ↦ smul_apply c f z }
         (exists_norm_eval_le (μ := μ) z hz).choose
-        (exists_norm_eval_le (μ := μ) z hz).choose_spec.2 :=
-  rfl
+        (exists_norm_eval_le (μ := μ) z hz).choose_spec.2 := by rfl
 
 @[simp, grind =]
 theorem evalCLM_apply (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) (f : MeasureBergmanSpace μ) :
-    evalCLM μ z hz f = f z :=
-  rfl
+    evalCLM μ z hz f = f z := by rfl
 
 /-- Canonical `RKHS` instance on `MeasureBergmanSpace μ` over `ℂ` (with evaluation maps vanishing
 outside `Metric.ball (0 : ℂ) 1`), definitionally compatible with `MeasureBergmanSpace.instFunLike`.
@@ -590,8 +652,7 @@ instance instRKHS : RKHS ℂ (MeasureBergmanSpace μ) ℂ ℂ where
 /-- Point evaluation via `RKHS.eval` agrees with function evaluation on `ℂ`. -/
 @[grind =]
 theorem rkhs_eval_apply (z : ℂ) (f : MeasureBergmanSpace μ) :
-    RKHS.eval (MeasureBergmanSpace μ) z f = f z :=
-  RKHS.eval_apply z f
+    RKHS.eval (MeasureBergmanSpace μ) z f = f z := RKHS.eval_apply z f
 
 /-- `MeasureBergmanSpace μ` is nontrivial under `IsBergmanRKHS μ`, witnessed by `monomial μ 0`. -/
 instance instNontrivial : Nontrivial (MeasureBergmanSpace μ) :=
@@ -615,8 +676,7 @@ def measureBergmanKernelOf (μ : Measure ℂ) [IsBergmanRKHS μ] (z w : ℂ) : �
 
 /-- Definitional expansion of `Complex.measureBergmanKernelOf`. -/
 theorem measureBergmanKernelOf_def (μ : Measure ℂ) [IsBergmanRKHS μ] (z w : ℂ) :
-    measureBergmanKernelOf μ z w = RKHS.kernel (MeasureBergmanSpace μ) z w 1 :=
-  rfl
+    measureBergmanKernelOf μ z w = RKHS.kernel (MeasureBergmanSpace μ) z w 1 := by rfl
 
 @[simp, grind =]
 theorem measureBergmanKernelOf_apply_of_notMem_left (μ : Measure ℂ) [IsBergmanRKHS μ] {z : ℂ}
@@ -646,29 +706,24 @@ def measureBergmanKernel (μ : Measure ℂ) (z w : ℂ) : ℂ :=
 theorem measureBergmanKernel_def (μ : Measure ℂ) (z w : ℂ) :
     measureBergmanKernel μ z w =
       @dite _ (IsBergmanRKHS μ) (Classical.propDecidable _)
-        (fun h ↦ @measureBergmanKernelOf μ h z w) (fun _ ↦ 0) :=
-  rfl
+        (fun h ↦ @measureBergmanKernelOf μ h z w) (fun _ ↦ 0) := by rfl
 
 /-- When `IsBergmanRKHS μ` holds, `measureBergmanKernel μ` coincides with
 `measureBergmanKernelOf μ`. -/
 @[simp, grind =]
 theorem measureBergmanKernel_eq_measureBergmanKernelOf (μ : Measure ℂ) [h : IsBergmanRKHS μ]
-    (z w : ℂ) :
-    measureBergmanKernel μ z w = measureBergmanKernelOf μ z w := by
+    (z w : ℂ) : measureBergmanKernel μ z w = measureBergmanKernelOf μ z w := by
   rw [measureBergmanKernel_def, dite_eq_left]
 
 /-- When `¬ IsBergmanRKHS μ`, `measureBergmanKernel μ z w = 0`. -/
 @[simp]
 theorem measureBergmanKernel_of_not_isBergmanRKHS {μ : Measure ℂ} (h : ¬ IsBergmanRKHS μ)
-    (z w : ℂ) :
-    measureBergmanKernel μ z w = 0 := by
-  rw [measureBergmanKernel_def, dite_eq_right]
-  exact h
+    (z w : ℂ) : measureBergmanKernel μ z w = 0 := by
+  rw [measureBergmanKernel_def, dite_eq_right]; exact h
 
 @[simp, grind =]
 theorem measureBergmanKernel_of_notMem_left (μ : Measure ℂ) {z : ℂ} (hz : z ∉ ball (0 : ℂ) 1)
-    (w : ℂ) :
-    measureBergmanKernel μ z w = 0 := by
+    (w : ℂ) : measureBergmanKernel μ z w = 0 := by
   classical
   by_cases h : IsBergmanRKHS μ
   · rw [measureBergmanKernel_eq_measureBergmanKernelOf,
@@ -677,8 +732,7 @@ theorem measureBergmanKernel_of_notMem_left (μ : Measure ℂ) {z : ℂ} (hz : z
 
 @[simp, grind =]
 theorem measureBergmanKernel_of_notMem_right (μ : Measure ℂ) (z : ℂ) {w : ℂ}
-    (hw : w ∉ ball (0 : ℂ) 1) :
-    measureBergmanKernel μ z w = 0 := by
+    (hw : w ∉ ball (0 : ℂ) 1) : measureBergmanKernel μ z w = 0 := by
   classical
   by_cases h : IsBergmanRKHS μ
   · rw [measureBergmanKernel_eq_measureBergmanKernelOf,
@@ -695,15 +749,14 @@ def IsBergmanKernel (K : ℂ → ℂ → ℂ) : Prop :=
 /-- Definitional expansion of `Complex.IsBergmanKernel`. -/
 theorem isBergmanKernel_def (K : ℂ → ℂ → ℂ) :
     IsBergmanKernel K = (∃ (μ : Measure ℂ), IsBergmanRKHS μ ∧
-      ∀ z ∈ ball (0 : ℂ) 1, ∀ w ∈ ball (0 : ℂ) 1, measureBergmanKernel μ z w = K z w) :=
-  rfl
+      ∀ z ∈ ball (0 : ℂ) 1, ∀ w ∈ ball (0 : ℂ) 1, measureBergmanKernel μ z w = K z w) := by rfl
 
 /-- Characterization of `Complex.IsBergmanKernel`. -/
 @[simp, grind =]
 theorem isBergmanKernel_iff (K : ℂ → ℂ → ℂ) :
     IsBergmanKernel K ↔ ∃ (μ : Measure ℂ), IsBergmanRKHS μ ∧
-      ∀ z ∈ ball (0 : ℂ) 1, ∀ w ∈ ball (0 : ℂ) 1, measureBergmanKernel μ z w = K z w :=
-  Iff.rfl
+      ∀ z ∈ ball (0 : ℂ) 1, ∀ w ∈ ball (0 : ℂ) 1, measureBergmanKernel μ z w = K z w := by
+  exact Iff.rfl
 
 private lemma kerFun_apply_eq_measureBergmanKernel {μ : Measure ℂ} [IsBergmanRKHS μ]
     (w z : ℂ) :
@@ -1177,7 +1230,7 @@ private lemma circleAverage_star_pow_mul_pow (m n : ℕ) {ρ : ℝ} (hρ0 : 0 �
       have hexp : star (Complex.exp (θ * Complex.I)) = Complex.exp (-(θ * Complex.I)) := by
         rw [Complex.star_def, ← Complex.exp_conj]; simp
       simp only [circleMap, zero_add, mul_pow, star_mul', hstar_ρ, hexp]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul, ← exp_natCast_mul]
       rw [show ((ρ : ℂ) ^ n * Complex.exp (n * -(θ * Complex.I))) *
             ((ρ : ℂ) ^ m * Complex.exp (m * (θ * Complex.I))) =
           ((ρ : ℂ) ^ n * (ρ : ℂ) ^ m) *

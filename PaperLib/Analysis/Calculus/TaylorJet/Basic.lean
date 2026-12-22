@@ -53,6 +53,12 @@ automatic-differentiation algebra with Mathlib's `iteratedDeriv` and `taylorWith
   `TaylorJet.iteratedDeriv_comp_eq_of_eq_jet`, `TaylorJet.smoothJetLift`,
   `TaylorJet.vecSmoothJetLift`, `TaylorJet.smoothJetLift_mvPolynomial`,
   `TaylorJet.smoothJetLift_congr_truncMap`, `TaylorJet.vecSmoothJetLift_congr_truncMap`.
+
+## References
+
+* Marat S. Mukhametzhanov, *High Precision Differentiation Techniques for Data-Driven Solution
+  of Nonlinear PDEs by Physics-Informed Neural Networks*, arXiv:2210.00518 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

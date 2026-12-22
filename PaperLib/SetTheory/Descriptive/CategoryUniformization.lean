@@ -76,6 +76,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.1007/978-1-4684-9339-9.
 * [S. M. Srivastava, *A Course on Borel Sets*][srivastava1998] (1998), Graduate Texts in
   Mathematics 180, doi:10.1007/b98956.
+* Assaf Shani, *Generic dichotomy for homomorphisms for $E_0^\mathbb{N}$*, arXiv:2408.01261
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +129,7 @@ private lemma iUnion_countableBasis_eq_univ :
 
 private lemma isOpen_biUnion_countableBasis (S : countableBasis Y → Prop) :
     IsOpen (⋃ (b : countableBasis Y) (_ : S b), (b : Set Y)) :=
-  isOpen_iUnion fun b ↦ isOpen_iUnion fun _ ↦ (isBasis_countableBasis Y).isOpen b.2
+  isOpen_iUnion fun b ↦ isOpen_iUnion fun _ ↦ (isBasis_countableBasis Y).isOpen b.property
 
 private lemma interior_compl_biUnion_countableBasis (A : countableBasis Y → Set X) (x : X) :
     let U : Set Y := ⋃ (b : countableBasis Y) (_ : x ∈ A b), (b : Set Y)
@@ -136,7 +138,8 @@ private lemma interior_compl_biUnion_countableBasis (A : countableBasis Y → Se
     (⋃ (b : countableBasis Y) (_ : x ∈ A' b), (b : Set Y)) = interior Uᶜ := by
   intro U A'
   apply Subset.antisymm
-  · refine iUnion₂_subset fun b hb ↦ interior_maximal ?_ ((isBasis_countableBasis Y).isOpen b.2)
+  · refine iUnion₂_subset fun b hb ↦ interior_maximal ?_
+      ((isBasis_countableBasis Y).isOpen b.property)
     intro y hyb hyU
     rcases mem_iUnion₂.mp hyU with ⟨c, hxc, hyc⟩
     exact (mem_iInter₂.mp hb) c ⟨y, hyb, hyc⟩ hxc
@@ -531,7 +534,7 @@ private noncomputable def basisApproxZero
     rcases hUx_ne x with ⟨y, hyUx⟩
     rcases mem_iUnion₂.mp hyUx with ⟨c, hxc, hyc⟩
     obtain ⟨b₀, hb₀_ne, hb₀_cl, hb₀_bnd, hb₀_diam⟩ :=
-      exists_countableBasis_subset_diam_lt ((isBasis_countableBasis Z).isOpen c.2) ⟨y, hyc⟩
+      exists_countableBasis_subset_diam_lt ((isBasis_countableBasis Z).isOpen c.property) ⟨y, hyc⟩
         (by positivity : (0 : ℝ) < (1 / 2 : ℝ) ^ (0 : ℕ))
     exact ⟨(c, b₀), hxc, hb₀_ne, hb₀_cl, hb₀_bnd, hb₀_diam⟩
   have hF₀_meas : ∀ p : B × B, MeasurableSet {x : S | p ∈ F₀ x} := by
@@ -565,13 +568,14 @@ private noncomputable def basisApproxNext
       Metric.diam (p.2 : Set Z) < (1 / 2 : ℝ) ^ (m + 1)}
   have hFm_ne : ∀ x : S, (Fm x).Nonempty := by
     intro x
-    have hβx_open : IsOpen (prev.fn x : Set Z) := (isBasis_countableBasis Z).isOpen (prev.fn x).2
+    have hβx_open : IsOpen (prev.fn x : Set Z) :=
+        (isBasis_countableBasis Z).isOpen (prev.fn x).property
     obtain ⟨y, hyβ, hyO⟩ := (hDense x).inter_open_nonempty (prev.fn x : Set Z) hβx_open
       (prev.nonempty x)
     rcases mem_iUnion₂.mp hyO with ⟨d, hxd, hyd⟩
     obtain ⟨b', hb'_ne, hb'_cl, hb'_bnd, hb'_diam⟩ :=
       exists_countableBasis_subset_diam_lt
-        (hβx_open.inter ((isBasis_countableBasis Z).isOpen d.2))
+        (hβx_open.inter ((isBasis_countableBasis Z).isOpen d.property))
         ⟨y, hyβ, hyd⟩ (by positivity : (0 : ℝ) < (1 / 2 : ℝ) ^ (m + 1))
     exact ⟨(d, b'), hxd, hb'_ne, hb'_cl, hb'_bnd, hb'_diam⟩
   have hFm_meas : ∀ p : B × B, MeasurableSet {x : S | p ∈ Fm x} := by
@@ -612,7 +616,7 @@ variable {X Y : Type*} [MeasurableSpace X] [TopologicalSpace Y] [PolishSpace Y]
 theorem exists_measurable_selector_on_not_isMeagre {P : Set (X × Y)} (hP : MeasurableSet P) :
     MeasurableSet {x : X | ¬ IsMeagre (Prod.mk x ⁻¹' P)} ∧
       ∃ g : {x : X | ¬ IsMeagre (Prod.mk x ⁻¹' P)} → Y,
-        Measurable g ∧ ∀ x, (x.1, g x) ∈ P := by
+        Measurable g ∧ ∀ x, (x.val, g x) ∈ P := by
   let S : Set X := {x : X | ¬ IsMeagre (Prod.mk x ⁻¹' P)}
   have hS_meas : MeasurableSet S := hP.measurableSet_not_isMeagre_preimage_prodMk
   refine ⟨hS_meas, ?_⟩
@@ -624,8 +628,8 @@ theorem exists_measurable_selector_on_not_isMeagre {P : Set (X × Y)} (hP : Meas
   have hY_ne : Nonempty Y := by
     by_contra hY
     rw [not_nonempty_iff] at hY
-    have hsub : Prod.mk x₀.1 ⁻¹' P = ∅ := eq_empty_of_isEmpty _
-    exact x₀.2 (hsub ▸ IsMeagre.empty)
+    have hsub : Prod.mk x₀.val ⁻¹' P = ∅ := eq_empty_of_isEmpty _
+    exact x₀.property (hsub ▸ IsMeagre.empty)
   let instCM := upgradeIsCompletelyMetrizable Y
   let B := countableBasis Y
   have : Countable B := (countable_countableBasis Y).to_subtype
@@ -633,31 +637,31 @@ theorem exists_measurable_selector_on_not_isMeagre {P : Set (X × Y)} (hP : Meas
   obtain ⟨A, D, hA, hD, hPx⟩ := hP.exists_countableBasis_category_approx
   let A_S : B → Set S := fun b ↦ Subtype.val ⁻¹' A b
   let D_S : ℕ → B → Set S := fun n b ↦ Subtype.val ⁻¹' D n b
-  have hA_S : ∀ b : B, MeasurableSet (A_S b) := fun b ↦ measurable_subtype_coe (hA b)
+  have hA_S : ∀ b : B, MeasurableSet (A_S b) := fun b ↦ measurable_subtypeVal (hA b)
   have hD_S : ∀ (n : ℕ) (b : B), MeasurableSet (D_S n b) :=
-    fun n b ↦ measurable_subtype_coe (hD n b)
+    fun n b ↦ measurable_subtypeVal (hD n b)
   let Ux : S → Set Y := fun x ↦ ⋃ (b : B) (_ : x ∈ A_S b), (b : Set Y)
   let Ox : ℕ → S → Set Y := fun n x ↦ ⋃ (b : B) (_ : x ∈ D_S n b), (b : Set Y)
-  have hOx_dense : ∀ (n : ℕ) (x : S), Dense (Ox n x) := fun n x ↦ ((hPx x.1).1 n).2
+  have hOx_dense : ∀ (n : ℕ) (x : S), Dense (Ox n x) := fun n x ↦ ((hPx x.val).1 n).2
   have hUx_ne : ∀ x : S, (Ux x).Nonempty := by
     intro x
     by_contra hne
     rw [not_nonempty_iff_eq_empty] at hne
     have hM : IsMeagre (⋃ n : ℕ, (Ox n x)ᶜ) :=
-      isMeagre_iUnion_compl_dense_isOpen (hPx x.1).1
-    have hsub : Prod.mk x.1 ⁻¹' P ⊆ ⋃ n : ℕ, (Ox n x)ᶜ := by
+      isMeagre_iUnion_compl_dense_isOpen (hPx x.val).1
+    have hsub : Prod.mk x.val ⁻¹' P ⊆ ⋃ n : ℕ, (Ox n x)ᶜ := by
       intro y hyP
-      apply (hPx x.1).2
-      change y ∈ symmDiff (Prod.mk x.1 ⁻¹' P) (Ux x)
+      apply (hPx x.val).2
+      change y ∈ symmDiff (Prod.mk x.val ⁻¹' P) (Ux x)
       rw [hne]
       exact Or.inl ⟨hyP, notMem_empty y⟩
-    exact x.2 (hM.mono hsub)
+    exact x.property (hM.mono hsub)
   let step₀ := basisApproxZero A_S hA_S hUx_ne
   let chain : ∀ m : ℕ, BasisApproxStep (S := S) (Z := Y) m :=
-    Nat.rec step₀.1 (fun m ih ↦ (basisApproxNext (D_S m) (hD_S m) (hOx_dense m) ih).1)
+    Nat.rec step₀.val (fun m ih ↦ (basisApproxNext (D_S m) (hD_S m) (hOx_dense m) ih).val)
   have hchain_succ : ∀ (m : ℕ) (x : S),
       closure ((chain (m + 1)).fn x : Set Y) ⊆ ((chain m).fn x : Set Y) ∩ Ox m x :=
-    fun m x ↦ (basisApproxNext (D_S m) (hD_S m) (hOx_dense m) (chain m)).2 x
+    fun m x ↦ (basisApproxNext (D_S m) (hD_S m) (hOx_dense m) (chain m)).property x
   have hchain_mono : ∀ {m k : ℕ}, m ≤ k → ∀ x : S,
       closure ((chain k).fn x : Set Y) ⊆ closure ((chain m).fn x : Set Y) := by
     intro m k hmk x
@@ -703,13 +707,13 @@ theorem exists_measurable_selector_on_not_isMeagre {P : Set (X × Y)} (hP : Meas
     refine isClosed_closure.mem_of_tendsto (hg_tendsto x) ?_
     filter_upwards [eventually_ge_atTop m] with k hmk
     exact hf_mem_cl hmk x
-  have hg_in_Ux : g x ∈ Ux x := step₀.2 x (hg_in_cl 0)
+  have hg_in_Ux : g x ∈ Ux x := step₀.property x (hg_in_cl 0)
   have hg_in_Ox : ∀ m : ℕ, g x ∈ Ox m x := fun m ↦
     ((hchain_succ m x).trans inter_subset_right) (hg_in_cl (m + 1))
   by_contra hg_notP
-  have hg_symm : g x ∈ symmDiff (Prod.mk x.1 ⁻¹' P) (Ux x) :=
+  have hg_symm : g x ∈ symmDiff (Prod.mk x.val ⁻¹' P) (Ux x) :=
     Or.inr ⟨hg_in_Ux, hg_notP⟩
-  rcases mem_iUnion.mp ((hPx x.1).2 hg_symm) with ⟨m, hgm⟩
+  rcases mem_iUnion.mp ((hPx x.val).2 hg_symm) with ⟨m, hgm⟩
   exact hgm (hg_in_Ox m)
 
 /-- **Measurable relation uniformization on the non-meager-section locus**: for any measurable
@@ -746,7 +750,7 @@ theorem exists_measurableSet_uniformization_not_isMeagre {P : Set (X × Y)}
           not_false_eq_true, true_and]
         exact ⟨Or.inr, fun h ↦ h.elim (fun ⟨hxS, _⟩ ↦ (hx hxS).elim) id⟩
     rw [hEq]
-    exact ((MeasurableEmbedding.subtype_coe hS_meas).measurableSet_image.mpr (hg_meas hT)).union
+    exact ((MeasurableEmbedding.subtypeVal hS_meas).measurableSet_image.mpr (hg_meas hT)).union
       (hS_meas.compl.inter (MeasurableSet.const _))
   let P_star : Set (X × Y) := (S ×ˢ (univ : Set Y)) ∩ {p : X × Y | G p.1 = p.2}
   have hP_star_meas : MeasurableSet P_star :=
@@ -804,7 +808,7 @@ theorem exists_measurable_section_of_mem_residual {C : Set (X × Y)} (hC_meas : 
     MeasurableSet {x : X | Prod.mk x ⁻¹' C ∈ residual Y} ∧
       {x : X | Prod.mk x ⁻¹' C ∈ residual Y} ∈ residual X ∧
       ∃ g : {x : X | Prod.mk x ⁻¹' C ∈ residual Y} → Y,
-        Measurable g ∧ ∀ x, (x.1, g x) ∈ C := by
+        Measurable g ∧ ∀ x, (x.val, g x) ∈ C := by
   have hR_meas : MeasurableSet {x : X | Prod.mk x ⁻¹' C ∈ residual Y} :=
     hC_meas.measurableSet_mem_residual_preimage_prodMk
   have hR_res : {x : X | Prod.mk x ⁻¹' C ∈ residual Y} ∈ residual X :=
@@ -812,8 +816,8 @@ theorem exists_measurable_section_of_mem_residual {C : Set (X × Y)} (hC_meas : 
   obtain ⟨-, g, hg_meas, hgC⟩ := exists_measurable_selector_on_not_isMeagre hC_meas
   let incl : {x : X | Prod.mk x ⁻¹' C ∈ residual Y} →
       {x : X | ¬ IsMeagre (Prod.mk x ⁻¹' C)} :=
-    fun x ↦ ⟨x.1, not_isMeagre_of_mem_residual x.2⟩
-  have hincl_meas : Measurable incl := Measurable.subtype_mk measurable_subtype_coe
+    fun x ↦ ⟨x.val, not_isMeagre_of_mem_residual x.property⟩
+  have hincl_meas : Measurable incl := Measurable.subtype_mk measurable_subtypeVal
   exact ⟨hR_meas, hR_res, g ∘ incl, hg_meas.comp hincl_meas, fun x ↦ hgC (incl x)⟩
 
 end ResidualSection

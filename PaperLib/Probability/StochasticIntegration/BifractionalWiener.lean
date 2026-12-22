@@ -69,6 +69,8 @@ against `bifbmSecondDerivKernel H K`.
   structure*, J. Funct. Anal. **249** (2007), no. 1, 92–142.
 * F. Russo and C. A. Tudor, *On bifractional Brownian motion*, Stochastic Process. Appl. **116**
   (2006), no. 5, 830–856.
+* B. L. S. Prakasa Rao, *Nonparametric estimation of linear multiplier for processes driven by a
+  bifractional Brownian motion*, arXiv:2406.07889 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +144,7 @@ theorem bifbmTimeRep_coe (T : ℝ≥0) (f : Lp ℝ 2 (timeMeasure T)) (u : ℝ�
 private lemma map_coe_timeMeasure (T : ℝ≥0) :
     (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
   have hsub : Ioc (0 : ℝ) (T : ℝ) ⊆ Ici (0 : ℝ) := fun _ hx ↦ hx.1.le
-  rw [timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc,
+  rw [timeMeasure_def, ← Measure.comap_coe_nnreal_restrict_Ioc, NNReal.coe_zero,
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe,
     Measure.restrict_restrict measurableSet_Ici, inter_eq_right.mpr hsub]
 
@@ -1022,12 +1024,12 @@ private lemma hasGaussianLaw_stepWiener (hW : IsBifractionalBrownianMotion H K W
   have hmem2 (p : ℝ≥0 × ℝ≥0) (hp : p ∈ v.support) : min p.2 T ∈ J :=
     Finset.mem_image.mpr ⟨p.2, Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp), rfl⟩
   let termCLM (p : {q // q ∈ v.support}) : (J → ℝ) →L[ℝ] ℝ :=
-    if p.1.1 ≤ p.1.2 then
-      v p.1 •
+    if p.val.1 ≤ p.val.2 then
+      v p.val •
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ)
-            ⟨min p.1.2 T, hmem2 p.1 p.2⟩ -
+            ⟨min p.val.2 T, hmem2 p.val p.property⟩ -
          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ)
-            ⟨min p.1.1 T, hmem1 p.1 p.2⟩)
+            ⟨min p.val.1 T, hmem1 p.val p.property⟩)
     else 0
   let L : (J → ℝ) →L[ℝ] ℝ := ∑ p ∈ v.support.attach, termCLM p
   have hG : HasGaussianLaw (fun ω ↦ L (J.restrict (W · ω))) P :=

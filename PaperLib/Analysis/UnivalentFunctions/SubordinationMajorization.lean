@@ -47,6 +47,11 @@ Khasyanov's derivative Bohr radius conjecture.
   `Complex.tsum_norm_taylorCoeffZero_mul_pow_le_sSup`,
   `Complex.exists_gt_one_tsum_norm_taylorCoeffZero_mul_pow_of_lt`,
   `Complex.KhasyanovDerivBohrConjecture`.
+
+## References
+
+* R.S. Khasyanov, *Area functional and majorant series estimates in the class of bounded
+  functions in the disk*, arXiv:2503.16313 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -544,7 +549,7 @@ private lemma circleAverage_eq_integral_circleChar {E : Type*} [NormedAddCommGro
   rw [PolydiscHardyCore.unitCircleMeasure_def,
     ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
   exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
-    dsimp only; rw [PolydiscHardyCore.circleChar_def, fourier_apply, one_zsmul, add_zero])
+    dsimp only; rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_apply, one_zsmul, add_zero])
 
 private lemma harmonicOnNhd_comp_analytic {u : ℂ → ℝ} {φ : ℂ → ℂ} {U V : Set ℂ}
     (hV : IsOpen V) (hu : HarmonicOnNhd u V) (hφ : DifferentiableOn ℂ φ U)

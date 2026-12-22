@@ -7,8 +7,9 @@ public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Rectangular Singular Values and Normalized Randomized Matrix Sketching
@@ -56,6 +57,11 @@ laws over `ℝ`, this module develops:
   `Matrix.IsSketchLaw.sketchRayleighMin_mul_norm_sq_le`, `Matrix.div_opNorm_sq_le_norm_sq`,
   `Matrix.IsSketchLaw.sketchRayleighMin_eq_one_of_card_eq_one`,
   `Matrix.isSketchLaw_one_pure_one_fin_two`, `Matrix.not_isSketchLaw_zero_fin_two`.
+
+## References
+
+* Sergey P. Shary, Behnam Moradi, *Solving interval linear least squares problems by
+  PPS-methods*, arXiv:2001.07146 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -123,12 +129,6 @@ open MeasureTheory
 open scoped InnerProductSpace Matrix.Norms.L2Operator MatrixOrder
 
 /-! ### Domain-minimum and smallest positive rectangular singular values -/
-
-private lemma rank_pos_iff_ne_zero {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
-    (A : Matrix m n 𝕜) : 0 < A.rank ↔ A ≠ 0 := by
-  classical
-  rw [Nat.pos_iff_ne_zero, ne_eq, A.rank_eq_finrank_range_toEuclideanLin, Submodule.finrank_eq_zero,
-    LinearMap.range_eq_bot, LinearEquiv.map_eq_zero_iff]
 
 section RectangularSingularValues
 variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
@@ -232,7 +232,7 @@ theorem minPosSingularValue_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.minPosSingula
 theorem minPosSingularValue_pos_iff {A : Matrix m n 𝕜} :
     0 < A.minPosSingularValue ↔ A ≠ 0 := by
   rw [minPosSingularValue_def, LinearMap.singularValues_pos_iff_lt_finrank_range,
-    ← A.rank_eq_finrank_range_toEuclideanLin, ← A.rank_pos_iff_ne_zero]
+    ← A.rank_eq_finrank_range_toEuclideanLin, ne_eq, ← Matrix.rank_eq_zero_iff]
   omega
 
 /-- For any nonzero matrix `A`, `A.minPosSingularValue` is the least strictly positive singular
@@ -271,7 +271,7 @@ theorem minPosSingularValue_mul_norm_le_of_mem_orthogonal_ker (A : Matrix m n �
     A.minPosSingularValue * ‖x‖ ≤ ‖A.toEuclideanLin x‖ := by
   rcases eq_or_ne A 0 with rfl | hA
   · simp
-  · have hrank : 0 < A.rank := (A.rank_pos_iff_ne_zero).mpr hA
+  · have hrank : 0 < A.rank := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hA)
     refine A.toEuclideanLin.singularValues_mul_norm_le_norm_apply ?_
     rw [OrthonormalBasis.mem_spanIndices_iff]
     intro i hi
@@ -618,7 +618,7 @@ private lemma eigenvalues₀_normalizedInnerGram_apply (A : Matrix m n ℝ) (S :
     rw [heig, hk_val, RCLike.ofReal_real_eq_id, id_eq, smul_smul]
   have hSymm : (((‖M‖ ^ 2)⁻¹ • (Sᵀ * A * Aᵀ * S)).toEuclideanLin).IsSymmetric :=
     isSymmetric_toEuclideanLin_iff.mpr hG
-  have heq : hG.eigenvalues₀ = μ := hSymm.eigenvalues_eq_of_eigenbasis hℓ w hμ hw
+  have heq : hG.eigenvalues₀ = μ := hSymm.eigenvalues_eq_of_eigenbasis hℓ w.toBasis hμ hw
   rw [congr_fun heq i]
   simp [μ, M, T, div_eq_inv_mul]
 

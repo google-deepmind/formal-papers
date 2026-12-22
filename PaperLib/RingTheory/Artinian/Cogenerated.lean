@@ -78,6 +78,8 @@ associative unital semirings and rings:
 - Frank W. Anderson and Kent R. Fuller, *Rings and Categories of Modules*, Springer, 1992,
   `doi:10.1007/978-1-4612-4418-9`.
 - T. Y. Lam, *Lectures on Modules and Rings*, Springer, 1999, `doi:10.1007/978-1-4612-0525-8`.
+* George M. Bergman, *An elementary result on infinite and finite direct sums of modules*,
+  arXiv:2208.06511 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +130,7 @@ theorem IsFinitelyCogenerated.exists_finset_iInf_eq_bot [IsFinitelyCogenerated R
   have hS : sInf (Set.range N) = ⊥ := by
     simpa [iInf] using hN
   obtain ⟨G, hGS, hGbot⟩ := IsFinitelyCogenerated.exists_finset_inf_eq_bot (Set.range N) hS
-  have hpre : ∀ K : G, ∃ i : ι, N i = K.1 := fun K ↦ hGS K.2
+  have hpre : ∀ K : G, ∃ i : ι, N i = K.val := fun K ↦ hGS K.property
   choose idx hidx using hpre
   refine ⟨G.attach.image idx, le_bot_iff.mp fun x hx ↦ ?_⟩
   rw [← hGbot]
@@ -148,18 +150,18 @@ theorem IsFinitelyCogenerated.of_forall_iInf_eq_bot
     IsFinitelyCogenerated R M := by
   classical
   refine ⟨fun S hS ↦ ?_⟩
-  have hSi : ⨅ K : S, K.1 = ⊥ := by
+  have hSi : ⨅ K : S, K.val = ⊥ := by
     rw [← hS]
-    exact le_antisymm (le_sInf fun K hK ↦ iInf_le (fun L : S ↦ L.1) ⟨K, hK⟩)
-      (le_iInf fun K ↦ sInf_le K.2)
+    exact le_antisymm (le_sInf fun K hK ↦ iInf_le (fun L : S ↦ L.val) ⟨K, hK⟩)
+      (le_iInf fun K ↦ sInf_le K.property)
   obtain ⟨F, hF⟩ := h (Subtype.val : S → Submodule R M) hSi
   refine ⟨F.image Subtype.val, ?_, le_bot_iff.mp fun x hx ↦ ?_⟩
   · intro K hK
     rcases Finset.mem_image.mp hK with ⟨L, _, rfl⟩
-    exact L.2
+    exact L.property
   · rw [← hF]
     refine (Submodule.mem_iInf _).mpr fun K ↦ (Submodule.mem_iInf _).mpr fun hK ↦ ?_
-    exact (Submodule.mem_finsetInf (p := id)).mp hx K.1 (Finset.mem_image_of_mem Subtype.val hK)
+    exact (Submodule.mem_finsetInf (p := id)).mp hx K.val (Finset.mem_image_of_mem Subtype.val hK)
 
 end Definition
 
@@ -191,7 +193,7 @@ theorem IsFinitelyCogenerated.of_injective {N : Type*} [AddCommMonoid N] [Module
       simp [(Submodule.mem_bot R).mp hxS]
     obtain ⟨G, hGsub, hGbot⟩ :=
       IsFinitelyCogenerated.exists_finset_inf_eq_bot (Submodule.map f '' S) himg
-    have hpre : ∀ L : G, ∃ K ∈ S, Submodule.map f K = L.1 := fun L ↦ hGsub L.2
+    have hpre : ∀ L : G, ∃ K ∈ S, Submodule.map f K = L.val := fun L ↦ hGsub L.property
     choose pre hpreS hpreMap using hpre
     refine ⟨G.attach.image pre, ?_, le_bot_iff.mp fun x hx ↦ ?_⟩
     · intro K hK
@@ -253,15 +255,15 @@ theorem IsFinitelyCogenerated.of_exact {M N P : Type*} [AddCommGroup M] [Module 
     IsFinitelyCogenerated R N := by
   classical
   refine ⟨fun S hS ↦ ?_⟩
-  have hM : ⨅ K : S, K.1.comap f = ⊥ := by
+  have hM : ⨅ K : S, K.val.comap f = ⊥ := by
     refine le_bot_iff.mp fun m hm ↦ ?_
     have hfm : f m ∈ sInf S := Submodule.mem_sInf.mpr fun K hK ↦
       (Submodule.mem_comap).mp ((Submodule.mem_iInf _).mp hm ⟨K, hK⟩)
     rw [hS] at hfm
     exact hf (((Submodule.mem_bot R).mp hfm).trans (map_zero f).symm)
   obtain ⟨F₁, hF₁⟩ := IsFinitelyCogenerated.exists_finset_iInf_eq_bot (R := R) (M := M)
-    (fun K : S ↦ K.1.comap f) hM
-  let K₀ : Submodule R N := ⨅ K ∈ F₁, K.1
+    (fun K : S ↦ K.val.comap f) hM
+  let K₀ : Submodule R N := ⨅ K ∈ F₁, K.val
   let g₀ : K₀ →ₗ[R] P := g.comp K₀.subtype
   have hg₀_inj : Function.Injective g₀ := by
     rw [← LinearMap.ker_eq_bot]
@@ -269,34 +271,34 @@ theorem IsFinitelyCogenerated.of_exact {M N P : Type*} [AddCommGroup M] [Module 
     have hxker : (x : N) ∈ LinearMap.ker g := (LinearMap.mem_ker).mp hx
     rw [← hexact] at hxker
     rcases hxker with ⟨m, hm⟩
-    have hmF₁ : m ∈ ⨅ K ∈ F₁, K.1.comap f := by
+    have hmF₁ : m ∈ ⨅ K ∈ F₁, K.val.comap f := by
       refine (Submodule.mem_iInf _).mpr fun K ↦ (Submodule.mem_iInf _).mpr fun hK ↦ ?_
       rw [Submodule.mem_comap, hm]
-      exact (Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp x.2 K) hK
+      exact (Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp x.property K) hK
     rw [hF₁] at hmF₁
     have hm0 : m = 0 := (Submodule.mem_bot R).mp hmF₁
     have hx0 : (x : N) = 0 := by rw [← hm, hm0, map_zero]
     exact Subtype.ext hx0
   have hK₀_fc : IsFinitelyCogenerated R K₀ := IsFinitelyCogenerated.of_injective g₀ hg₀_inj
-  have hK₀_inf : ⨅ K : S, K.1.comap K₀.subtype = ⊥ := by
+  have hK₀_inf : ⨅ K : S, K.val.comap K₀.subtype = ⊥ := by
     refine le_bot_iff.mp fun x hx ↦ ?_
     have hxS : (x : N) ∈ sInf S := Submodule.mem_sInf.mpr fun K hK ↦
       (Submodule.mem_comap).mp ((Submodule.mem_iInf _).mp hx ⟨K, hK⟩)
     rw [hS] at hxS
     exact Subtype.ext ((Submodule.mem_bot R).mp hxS)
   obtain ⟨F₂, hF₂⟩ := @IsFinitelyCogenerated.exists_finset_iInf_eq_bot R K₀ _ _ _ hK₀_fc S
-    (fun K : S ↦ K.1.comap K₀.subtype) hK₀_inf
+    (fun K : S ↦ K.val.comap K₀.subtype) hK₀_inf
   refine ⟨(F₁ ∪ F₂).image Subtype.val, ?_, le_bot_iff.mp fun n hn ↦ ?_⟩
   · intro K hK
     rcases Finset.mem_image.mp hK with ⟨L, _, rfl⟩
-    exact L.2
+    exact L.property
   · have hnK₀ : n ∈ K₀ := by
       refine (Submodule.mem_iInf _).mpr fun K ↦ (Submodule.mem_iInf _).mpr fun hK ↦ ?_
-      exact (Submodule.mem_finsetInf (p := id)).mp hn K.1
+      exact (Submodule.mem_finsetInf (p := id)).mp hn K.val
         (Finset.mem_image_of_mem Subtype.val (Finset.mem_union_left F₂ hK))
-    have hnF₂ : (⟨n, hnK₀⟩ : K₀) ∈ ⨅ K ∈ F₂, K.1.comap K₀.subtype := by
+    have hnF₂ : (⟨n, hnK₀⟩ : K₀) ∈ ⨅ K ∈ F₂, K.val.comap K₀.subtype := by
       refine (Submodule.mem_iInf _).mpr fun K ↦ (Submodule.mem_iInf _).mpr fun hK ↦ ?_
-      exact (Submodule.mem_finsetInf (p := id)).mp hn K.1
+      exact (Submodule.mem_finsetInf (p := id)).mp hn K.val
         (Finset.mem_image_of_mem Subtype.val (Finset.mem_union_right F₁ hK))
     rw [hF₂] at hnF₂
     exact congrArg Subtype.val ((Submodule.mem_bot R).mp hnF₂)

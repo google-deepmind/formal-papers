@@ -52,6 +52,11 @@ operator-theoretic Schur complement) of a bounded positive operator `0 ≤ R₀`
 * `ContinuousLinearMap.shorted_eq_zero_tfae`
 * `ContinuousLinearMap.re_inner_shorted_eq_sInf`
 * `ContinuousLinearMap.shorted_eq_comp_starProjection_of_commute`
+
+## References
+
+* James Tian, *Alternating Weighted Residual Flows and the Non-Commutative Gap*,
+  arXiv:2512.06968 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ private lemma injective_posSqrt_restrict_sqrtRangeClosure' (R₀ : H →L[𝕜] 
   have hker : (u : H) - v ∈ R₀.posSqrt.ker := hzero
   have horth : (u : H) - v ∈ R₀.posSqrt.kerᗮ := by
     rw [R₀.posSqrt.orthogonal_ker, (isSelfAdjoint_posSqrt R₀).adjoint_eq, ← sqrtRangeClosure_def]
-    exact Submodule.sub_mem _ u.2 v.2
+    exact Submodule.sub_mem _ u.property v.property
   have hbot : (u : H) - v ∈ (⊥ : Submodule 𝕜 H) := by
     rw [← R₀.posSqrt.ker.inf_orthogonal_eq_bot]
     exact ⟨hker, horth⟩
@@ -427,7 +432,7 @@ theorem re_inner_shorted_eq_sInf {R₀ : H →L[𝕜] H} (hR₀ : 0 ≤ R₀) {K
         ⟪(y : H), (R₀.posSqrt ∘L R₀.sqrtRangeClosure.subtypeL) w⟫_𝕜
       rw [← adjoint_posSqrt_comp_subtypeL, adjoint_inner_left]
     rw [inner_eq_zero_symm, hinner, inner_eq_zero_symm]
-    exact y.2 _ hR
+    exact y.property _ hR
   have hnorm_split : ∀ y : Kᗮ,
       RCLike.re ⟪R₀ (x + y), x + y⟫_𝕜 =
         ‖U.starProjection u₀‖ ^ 2 + ‖Uᗮ.starProjection u₀ + π (R₀.posSqrt y)‖ ^ 2 := by

@@ -31,6 +31,11 @@ and singular and non-contact witnesses under standard Lean axioms.
   `InnerProductGeometry.isSphericalLegendreOn_singularSpherical`,
   `InnerProductGeometry.not_isSphericalLegendreOn_unit_noncontact`,
   `InnerProductGeometry.not_isSphericalLegendreOn_zero`
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand types of regular curves and Bertrand framed
+  curves in the Euclidean 3-space*, arXiv:2403.19138 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

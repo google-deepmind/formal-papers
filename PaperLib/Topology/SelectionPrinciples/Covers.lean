@@ -459,8 +459,10 @@ private lemma exists_finset_not_subset_of_finite {ℱ : Set (Set X)} (hℱ : ℱ
     rintro ⟨W, hW⟩; by_contra hall; push Not at hall
     exact huniv (Set.eq_univ_iff_forall.mpr hall ▸ hW)
   choose f hf using hmiss
-  refine ⟨hℱ.toFinset.attach.image (fun W ↦ f ⟨W.1, hℱ.mem_toFinset.mp W.2⟩), fun W hW hsub ↦ ?_⟩
-  have hfW : f ⟨W, hW⟩ ∈ hℱ.toFinset.attach.image (fun W ↦ f ⟨W.1, hℱ.mem_toFinset.mp W.2⟩) :=
+  refine ⟨hℱ.toFinset.attach.image (fun W ↦ f ⟨W.val, hℱ.mem_toFinset.mp W.property⟩),
+    fun W hW hsub ↦ ?_⟩
+  have hfW : f ⟨W, hW⟩ ∈ hℱ.toFinset.attach.image (fun W ↦ f ⟨W.val,
+    hℱ.mem_toFinset.mp W.property⟩) :=
     Finset.mem_image.mpr ⟨⟨W, hℱ.mem_toFinset.mpr hW⟩, Finset.mem_attach _ _, rfl⟩
   exact hf ⟨W, hW⟩ (hsub (Finset.mem_coe.mpr hfW))
 
@@ -574,8 +576,8 @@ theorem IsGammaCover.exists_injective_seq_eventually_mem {𝒰 : Set (Set X)} (h
   let e : ℕ ↪ 𝒰 := h.2.1.natEmbedding
   let U : ℕ → Set X := fun n ↦ (e n : Set X)
   have hU_inj : Function.Injective U := Subtype.val_injective.comp e.injective
-  exact ⟨U, hU_inj, fun _ ⟨n, hn⟩ ↦ hn ▸ (e n).2,
-    eventually_mem_of_injective_mem_gamma h hU_inj fun n ↦ (e n).2⟩
+  exact ⟨U, hU_inj, fun _ ⟨n, hn⟩ ↦ hn ▸ (e n).property,
+    eventually_mem_of_injective_mem_gamma h hU_inj fun n ↦ (e n).property⟩
 
 /-- Every $\gamma$-cover contains a countable $\gamma$-subcover. -/
 theorem IsGammaCover.exists_countable_subset {𝒰 : Set (Set X)} (h : IsGammaCover 𝒰) :
@@ -631,9 +633,9 @@ theorem isGammaCover_iff_exists_injective_seq_of_countable {𝒰 : Set (Set X)}
     let U : ℕ → Set X := fun n ↦ (e n : Set X)
     have hU_inj : Function.Injective U := Subtype.val_injective.comp e.injective
     have hU_rng : Set.range U = 𝒰 := Set.ext fun V ↦
-      ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).2, fun hV ↦ ⟨e.symm ⟨V, hV⟩, by simp [U]⟩⟩
-    exact ⟨U, hU_inj, hU_rng, fun n hn ↦ h.1.2 (hn ▸ (e n).2),
-      eventually_mem_of_injective_mem_gamma h hU_inj fun n ↦ (e n).2⟩
+      ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).property, fun hV ↦ ⟨e.symm ⟨V, hV⟩, by simp [U]⟩⟩
+    exact ⟨U, hU_inj, hU_rng, fun n hn ↦ h.1.2 (hn ▸ (e n).property),
+      eventually_mem_of_injective_mem_gamma h hU_inj fun n ↦ (e n).property⟩
   · rintro ⟨U, hinj, rfl, huniv, hevt⟩
     exact isGammaCover_range_of_injective_eventually_mem hinj huniv hevt
 
@@ -732,19 +734,21 @@ private lemma exists_refining_seq_of_common {Φ : Set (Set (Set X))}
       (∀ ⦃m n⦄, m ≤ n → IsRefinement (𝒲 n) (𝒲 m)) ∧
       (∀ ⦃m n⦄, m ≤ n → IsRefinement (𝒲 n) (𝒰 m)) := by
   have hstep : ∀ (n : ℕ) (W : {W // W ∈ Φ}),
-      ∃ W' : {W // W ∈ Φ}, IsRefinement W'.1 W.1 ∧ IsRefinement W'.1 (𝒰 (n + 1)) := fun n W ↦ by
-    obtain ⟨W', hW', h₁, h₂⟩ := hcommon W.2 (h𝒰 (n + 1))
+      ∃ W' : {W // W ∈ Φ}, IsRefinement W'.val W.val ∧ IsRefinement W'.val (𝒰 (n + 1)) :=
+        fun n W ↦ by
+    obtain ⟨W', hW', h₁, h₂⟩ := hcommon W.property (h𝒰 (n + 1))
     exact ⟨⟨W', hW'⟩, h₁, h₂⟩
   choose F hF₁ hF₂ using hstep
   let G : ℕ → {W // W ∈ Φ} := Nat.rec ⟨𝒰 0, h𝒰 0⟩ F
-  have hG_ref : ∀ n, IsRefinement (G n).1 (𝒰 n)
+  have hG_ref : ∀ n, IsRefinement (G n).val (𝒰 n)
     | 0 => IsRefinement.refl (𝒰 0)
     | k + 1 => hF₂ k (G k)
-  have hG_le : ∀ ⦃m n⦄, m ≤ n → IsRefinement (G n).1 (G m).1 := by
+  have hG_le : ∀ ⦃m n⦄, m ≤ n → IsRefinement (G n).val (G m).val := by
     intro m n hmn; induction hmn with
     | refl => exact IsRefinement.refl _
     | step _ ih => exact (hF₁ _ (G _)).trans ih
-  exact ⟨fun n ↦ (G n).1, fun n ↦ (G n).2, hG_le, fun m n hmn ↦ (hG_le hmn).trans (hG_ref m)⟩
+  exact ⟨fun n ↦ (G n).val, fun n ↦ (G n).property, hG_le,
+    fun m n hmn ↦ (hG_le hmn).trans (hG_ref m)⟩
 
 /-- Every sequence in $\Omega(\mathcal{A})$ admits a refining chain in $\Omega(\mathcal{A})$
 when $\mathcal{A}$ is closed under binary intersections. -/

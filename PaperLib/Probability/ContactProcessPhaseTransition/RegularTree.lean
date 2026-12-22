@@ -42,6 +42,12 @@ equivalences on $\mathbb{T}^d$, $\mathbb{Z}$, and $\mathbb{Z}^1$.
   `ProbabilityTheory.contactCritRate_intLineGraph_eq_intLatticeGraph_one`: proved in Lean with
   standard axioms, contact process critical-rate bounds and identifications on $\mathbb{T}^d$,
   $\mathbb{Z}$, and $\mathbb{Z}^1$.
+
+## References
+
+* Joel M. Cohen, Mauro Pagliacci, Massimo A Picardello, *Universal properties of the isotropic
+  Laplace operator on homogeneous trees*, arXiv:2202.07772 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

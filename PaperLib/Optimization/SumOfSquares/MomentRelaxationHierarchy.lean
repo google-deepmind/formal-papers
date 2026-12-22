@@ -3,7 +3,8 @@ module
 public import PaperLib.Optimization.SumOfSquares.FlatTruncation
 public import PaperLib.Optimization.SumOfSquares.LasserreHierarchy
 public import PaperLib.Optimization.SumOfSquares.MomentCone
-public import Mathlib.Topology.Instances.EReal.Lemmas
+
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -44,7 +45,9 @@ standard Lean axioms:
   `SemialgebraicPOP.IsArchimedean`, `SemialgebraicPOP.IsArchimedean.isCompact_popFeasibleSet`,
   `SemialgebraicPOP.IsArchimedean.exists_isGlobalMinimizer`.
 - `SemialgebraicPOP.minOrder`, `SemialgebraicPOP.IsLasserreMomentFeasible`,
+  `SemialgebraicPOP.IsLasserreMomentFeasible.isMomentSDPRelaxFeasible`,
   `SemialgebraicPOP.lasserreObjective`, `SemialgebraicPOP.lasserreOptVal`,
+  `SemialgebraicPOP.lasserreInf_le_lasserreOptVal`,
   `SemialgebraicPOP.IsLasserreOptimal`, `Optimization.SumOfSquares.pointEvalMoments`,
   `SemialgebraicPOP.lasserreOptVal_le_popInf`, `SemialgebraicPOP.lasserreOptVal_mono`.
 - `SemialgebraicPOP.eventually_nonneg_of_mem_popQuadraticModule`,
@@ -59,6 +62,12 @@ standard Lean axioms:
   `lasserreOptVal_unitDiskProblem_one`, `Optimization.SumOfSquares.motzkinSextic`,
   `Optimization.SumOfSquares.motzkinProblem`, `not_isArchimedean_motzkinProblem`,
   `lasserreOptVal_motzkinProblem_not_tendsto`.
+
+## References
+
+* Heng Yang, Luca Carlone, *Certifiably Optimal Outlier-Robust Geometric Perception:
+  Semidefinite Relaxations and Scalable Global Optimization*, arXiv:2109.03349 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +219,7 @@ def IsLasserreMomentFeasible [Fintype σ] (P : SemialgebraicPOP σ ιEq ιIneq) 
   y ⟨0, by simp⟩ = 1 ∧
     (momentMatrix κ (truncatedRieszMap κ y)).PosSemidef ∧
     (∀ i : ιEq, ∀ α : BoundedDegreeIndex σ (2 * κ - (P.eqCon i).totalDegree),
-      truncatedRieszMap κ y (P.eqCon i * monomial α.1 1) = 0) ∧
+      truncatedRieszMap κ y (P.eqCon i * monomial α.val 1) = 0) ∧
     (∀ j : ιIneq,
       (localizingMatrix (κ - polyHalfDegree (P.ineqCon j)) (P.ineqCon j)
         (truncatedRieszMap κ y)).PosSemidef)
@@ -221,7 +230,7 @@ theorem isLasserreMomentFeasible_def [Fintype σ] (P : SemialgebraicPOP σ ιEq 
       (y ⟨0, by simp⟩ = 1 ∧
         (momentMatrix κ (truncatedRieszMap κ y)).PosSemidef ∧
         (∀ i : ιEq, ∀ α : BoundedDegreeIndex σ (2 * κ - (P.eqCon i).totalDegree),
-          truncatedRieszMap κ y (P.eqCon i * monomial α.1 1) = 0) ∧
+          truncatedRieszMap κ y (P.eqCon i * monomial α.val 1) = 0) ∧
         (∀ j : ιIneq,
           (localizingMatrix (κ - polyHalfDegree (P.ineqCon j)) (P.ineqCon j)
             (truncatedRieszMap κ y)).PosSemidef)) := by rfl
@@ -233,10 +242,22 @@ theorem isLasserreMomentFeasible_iff [Fintype σ] {P : SemialgebraicPOP σ ιEq 
       y ⟨0, by simp⟩ = 1 ∧
         (momentMatrix κ (truncatedRieszMap κ y)).PosSemidef ∧
         (∀ i : ιEq, ∀ α : BoundedDegreeIndex σ (2 * κ - (P.eqCon i).totalDegree),
-          truncatedRieszMap κ y (P.eqCon i * monomial α.1 1) = 0) ∧
+          truncatedRieszMap κ y (P.eqCon i * monomial α.val 1) = 0) ∧
         (∀ j : ιIneq,
           (localizingMatrix (κ - polyHalfDegree (P.ineqCon j)) (P.ineqCon j)
             (truncatedRieszMap κ y)).PosSemidef) := by rfl
+
+/-- Every order-`κ` `IsLasserreMomentFeasible` moment vector induces an order-`κ`
+`IsMomentSDPRelaxFeasible` truncated Riesz linear functional. -/
+theorem IsLasserreMomentFeasible.isMomentSDPRelaxFeasible [Fintype σ]
+    {P : SemialgebraicPOP σ ιEq ιIneq} {κ : ℕ} {y : BoundedDegreeIndex σ (2 * κ) → ℝ}
+    (hy : P.IsLasserreMomentFeasible κ y) :
+    P.IsMomentSDPRelaxFeasible κ (truncatedRieszMap κ y) := by
+  rw [isMomentSDPRelaxFeasible_iff]
+  refine ⟨(truncatedRieszMap_one κ y).trans hy.1, hy.2.1, hy.2.2.2, fun i q hq ↦ ?_⟩
+  refine forall_mul_eq_zero_iff_monomial.mpr (hy.2.2.1 i) q (hq.trans ?_)
+  have := totalDegree_le_two_mul_polyHalfDegree (P.eqCon i)
+  omega
 
 /-- Linear objective functional `L_y(P.obj)` of Lasserre's order-`κ` moment relaxation. -/
 def lasserreObjective [Fintype σ] (P : SemialgebraicPOP σ ιEq ιIneq) (κ : ℕ)
@@ -259,6 +280,16 @@ theorem lasserreOptVal_def [Fintype σ] (P : SemialgebraicPOP σ ιEq ιIneq) (�
     P.lasserreOptVal κ =
       sInf ((fun y ↦ (P.lasserreObjective κ y : EReal)) ''
         {y | P.IsLasserreMomentFeasible κ y}) := by rfl
+
+/-- Every order-`κ` moment relaxation bound `P.lasserreOptVal κ` is at least the canonical
+moment-SDP relaxation bound `P.lasserreInf κ`. -/
+theorem lasserreInf_le_lasserreOptVal [Fintype σ]
+    (P : SemialgebraicPOP σ ιEq ιIneq) (κ : ℕ) :
+    P.lasserreInf κ ≤ P.lasserreOptVal κ := by
+  rw [P.lasserreOptVal_def]
+  refine le_sInf ?_
+  rintro _ ⟨y, hy, rfl⟩
+  exact P.lasserreInf_le_of_feasible hy.isMomentSDPRelaxFeasible
 
 /-- Every Lasserre-feasible moment vector yields an upper bound on `P.lasserreOptVal κ`. -/
 theorem lasserreOptVal_le_lasserreObjective [Fintype σ] {P : SemialgebraicPOP σ ιEq ιIneq} {κ : ℕ}
@@ -315,7 +346,7 @@ theorem pointEvalMoments_def [Fintype σ] (κ : ℕ) (x : σ → ℝ) :
 @[simp, grind =]
 theorem pointEvalMoments_apply [Fintype σ] (κ : ℕ) (x : σ → ℝ)
     (α : BoundedDegreeIndex σ (2 * κ)) :
-    pointEvalMoments κ x α = ∏ i : σ, x i ^ α.1 i := by
+    pointEvalMoments κ x α = ∏ i : σ, x i ^ α.val i := by
   rw [pointEvalMoments_def, monomialVec_apply]
 
 private lemma degree_le_of_mem_support {p : MvPolynomial σ ℝ} {s : σ →₀ ℕ} {n : ℕ}
@@ -325,16 +356,17 @@ private lemma degree_le_of_mem_support {p : MvPolynomial σ ℝ} {s : σ →₀ 
 private lemma truncatedRieszMap_eq_sum_support [Fintype σ] {d : ℕ}
     (y : BoundedDegreeIndex σ (2 * d) → ℝ) {p : MvPolynomial σ ℝ} (hp : p.totalDegree ≤ 2 * d) :
     truncatedRieszMap d y p =
-      ∑ s ∈ p.support.attach, p.coeff s.1 * y ⟨s.1, degree_le_of_mem_support s.2 hp⟩ := by
+      ∑ s ∈ p.support.attach, p.coeff s.val * y ⟨s.val, degree_le_of_mem_support s.property hp⟩ :=
+          by
   classical
   conv_lhs => rw [p.as_sum]
   rw [map_sum, ← Finset.sum_attach p.support]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hmon : monomial s.1 (p.coeff s.1) = p.coeff s.1 • monomial s.1 (1 : ℝ) := by
+  have hmon : monomial s.val (p.coeff s.val) = p.coeff s.val • monomial s.val (1 : ℝ) := by
     rw [smul_monomial, smul_eq_mul, mul_one]
   rw [hmon, map_smul, smul_eq_mul]
-  exact congrArg (p.coeff s.1 * ·)
-    (truncatedRieszMap_monomial d y ⟨s.1, degree_le_of_mem_support s.2 hp⟩)
+  exact congrArg (p.coeff s.val * ·)
+    (truncatedRieszMap_monomial d y ⟨s.val, degree_le_of_mem_support s.property hp⟩)
 
 /-- Evaluating `truncatedRieszMap κ (pointEvalMoments κ x)` on any polynomial of total degree at
 most `2 * κ` recovers `eval x p`. -/
@@ -345,8 +377,8 @@ theorem truncatedRieszMap_pointEvalMoments_eq_eval [Fintype σ] {κ : ℕ} (x : 
   rw [truncatedRieszMap_eq_sum_support (pointEvalMoments κ x) hp]
   conv_rhs => rw [p.as_sum, map_sum, ← Finset.sum_attach p.support]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  let idx : BoundedDegreeIndex σ (2 * κ) := ⟨s.1, degree_le_of_mem_support s.2 hp⟩
-  have hmon : monomial s.1 (p.coeff s.1) = C (p.coeff s.1) * monomial idx.1 (1 : ℝ) := by
+  let idx : BoundedDegreeIndex σ (2 * κ) := ⟨s.val, degree_le_of_mem_support s.property hp⟩
+  have hmon : monomial s.val (p.coeff s.val) = C (p.coeff s.val) * monomial idx.val (1 : ℝ) := by
     rw [C_mul_monomial, mul_one]
   rw [hmon, map_mul, eval_C, eval_monomial_eq_monomialVec, pointEvalMoments_def]
 
@@ -357,10 +389,10 @@ theorem momentMatrix_pointEvalMoments_eq_pointEvalMatrix [Fintype σ] (κ : ℕ)
   ext α β
   rw [momentMatrix_apply, pointEvalMatrix_apply]
   refine truncatedRieszMap_pointEvalMoments_eq_eval x ?_
-  calc (monomial (α.1 + β.1) (1 : ℝ)).totalDegree
-      ≤ (α.1 + β.1).degree := totalDegree_monomial_le _ _
-    _ = α.1.degree + β.1.degree := map_add _ _ _
-    _ ≤ 2 * κ := by have := α.2; have := β.2; omega
+  calc (monomial (α.val + β.val) (1 : ℝ)).totalDegree
+      ≤ (α.val + β.val).degree := totalDegree_monomial_le _ _
+    _ = α.val.degree + β.val.degree := map_add _ _ _
+    _ ≤ 2 * κ := by have := α.property; have := β.property; omega
 
 namespace SemialgebraicPOP
 
@@ -375,11 +407,11 @@ theorem isLasserreMomentFeasible_pointEvalMoments [Fintype σ] [Fintype ιEq] [F
     exact posSemidef_pointEvalMatrix κ x
   · intro i α
     have hdeg_i := P.eqCon_totalDegree_le_two_mul hκ i
-    have hdeg : (P.eqCon i * monomial α.1 1).totalDegree ≤ 2 * κ := by
-      calc (P.eqCon i * monomial α.1 1).totalDegree
-          ≤ (P.eqCon i).totalDegree + α.1.degree :=
+    have hdeg : (P.eqCon i * monomial α.val 1).totalDegree ≤ 2 * κ := by
+      calc (P.eqCon i * monomial α.val 1).totalDegree
+          ≤ (P.eqCon i).totalDegree + α.val.degree :=
             (totalDegree_mul _ _).trans (Nat.add_le_add_left (totalDegree_monomial_le _ _) _)
-        _ ≤ 2 * κ := by have := α.2; omega
+        _ ≤ 2 * κ := by have := α.property; omega
     rw [truncatedRieszMap_pointEvalMoments_eq_eval x hdeg, map_mul, hx.1 i, zero_mul]
   · intro j
     rw [posSemidef_localizingMatrix_iff]
@@ -409,7 +441,7 @@ theorem lasserreOptVal_le_popInf [Fintype σ] [Fintype ιEq] [Fintype ιIneq]
 
 private lemma truncatedRieszMap_restrict_eq [Fintype σ] {κ₁ κ₂ : ℕ} (hκ : κ₁ ≤ κ₂)
     (y : BoundedDegreeIndex σ (2 * κ₂) → ℝ) {p : MvPolynomial σ ℝ} (hp : p.totalDegree ≤ 2 * κ₁) :
-    truncatedRieszMap κ₁ (fun α ↦ y ⟨α.1, α.2.trans (Nat.mul_le_mul_left 2 hκ)⟩) p =
+    truncatedRieszMap κ₁ (fun α ↦ y ⟨α.val, α.property.trans (Nat.mul_le_mul_left 2 hκ)⟩) p =
       truncatedRieszMap κ₂ y p := by
   rw [truncatedRieszMap_eq_sum_support _ hp,
     truncatedRieszMap_eq_sum_support y (hp.trans (Nat.mul_le_mul_left 2 hκ))]
@@ -423,7 +455,7 @@ theorem lasserreOptVal_mono [Fintype σ] [Fintype ιEq] [Fintype ιIneq]
   refine le_sInf ?_
   rintro _ ⟨y, hy, rfl⟩
   let y₁ : BoundedDegreeIndex σ (2 * κ₁) → ℝ :=
-    fun α ↦ y ⟨α.1, α.2.trans (Nat.mul_le_mul_left 2 hκ)⟩
+    fun α ↦ y ⟨α.val, α.property.trans (Nat.mul_le_mul_left 2 hκ)⟩
   have hy₁ : P.IsLasserreMomentFeasible κ₁ y₁ := by
     refine ⟨hy.1, ?_, ?_, ?_⟩
     · rw [posSemidef_momentMatrix_iff]
@@ -432,13 +464,13 @@ theorem lasserreOptVal_mono [Fintype σ] [Fintype ιEq] [Fintype ιIneq]
       exact posSemidef_momentMatrix_iff.mp hy.2.1 q (hq.mono hκ)
     · intro i α
       have hdeg_i := P.eqCon_totalDegree_le_two_mul hmin i
-      have hdeg : (P.eqCon i * monomial α.1 1).totalDegree ≤ 2 * κ₁ := by
-        calc (P.eqCon i * monomial α.1 1).totalDegree
-            ≤ (P.eqCon i).totalDegree + α.1.degree :=
+      have hdeg : (P.eqCon i * monomial α.val 1).totalDegree ≤ 2 * κ₁ := by
+        calc (P.eqCon i * monomial α.val 1).totalDegree
+            ≤ (P.eqCon i).totalDegree + α.val.degree :=
               (totalDegree_mul _ _).trans (Nat.add_le_add_left (totalDegree_monomial_le _ _) _)
-          _ ≤ 2 * κ₁ := by have := α.2; omega
+          _ ≤ 2 * κ₁ := by have := α.property; omega
       rw [truncatedRieszMap_restrict_eq hκ y hdeg]
-      exact hy.2.2.1 i ⟨α.1, by have := α.2; omega⟩
+      exact hy.2.2.1 i ⟨α.val, by have := α.property; omega⟩
     · intro j
       rw [posSemidef_localizingMatrix_iff]
       intro q hq
@@ -468,28 +500,6 @@ section Convergence
 
 variable {σ ιEq ιIneq : Type*}
 
-private lemma exists_coe_real_btwn {a b : EReal} (h : a < b) :
-    ∃ γ : ℝ, a < (γ : EReal) ∧ (γ : EReal) < b := by
-  induction a using EReal.rec with
-  | bot =>
-    induction b using EReal.rec with
-    | bot => exact absurd h (lt_irrefl _)
-    | coe v => exact ⟨v - 1, EReal.bot_lt_coe _, EReal.coe_lt_coe_iff.mpr (by linarith)⟩
-    | top => exact ⟨0, EReal.bot_lt_coe 0, EReal.coe_lt_top 0⟩
-  | coe r =>
-    induction b using EReal.rec with
-    | bot => exact absurd h not_lt_bot
-    | coe v =>
-      have hrv : r < v := EReal.coe_lt_coe_iff.mp h
-      exact ⟨(r + v) / 2, EReal.coe_lt_coe_iff.mpr (by linarith),
-        EReal.coe_lt_coe_iff.mpr (by linarith)⟩
-    | top => exact ⟨r + 1, EReal.coe_lt_coe_iff.mpr (by linarith), EReal.coe_lt_top _⟩
-  | top => exact absurd h not_top_lt
-
-private lemma C_eq_smul_one_poly (γ : ℝ) : (C γ : MvPolynomial σ ℝ) = γ • 1 := by
-  rw [Algebra.smul_def, mul_one]
-  rfl
-
 namespace SemialgebraicPOP
 
 /-- Every polynomial `q ∈ P.popQuadraticModule` is evaluated nonnegatively by all order-`κ`
@@ -498,30 +508,9 @@ theorem eventually_nonneg_of_mem_popQuadraticModule [Fintype σ]
     {P : SemialgebraicPOP σ ιEq ιIneq} {q : MvPolynomial σ ℝ} (hq : q ∈ P.popQuadraticModule) :
     ∃ K₀ : ℕ, ∀ ⦃κ : ℕ⦄, K₀ ≤ κ → ∀ ⦃y : BoundedDegreeIndex σ (2 * κ) → ℝ⦄,
       P.IsLasserreMomentFeasible κ y → 0 ≤ truncatedRieszMap κ y q := by
-  rw [popQuadraticModule_def, AddSubmonoid.quadraticModuleClosure_def] at hq
-  refine AddSubmonoid.closure_induction ?_ ⟨0, fun _ _ _ _ ↦ by simp⟩ ?_ hq
-  · rintro x (⟨a, rfl⟩ | ⟨a, g, hg, rfl⟩)
-    · exact ⟨a.totalDegree, fun κ hκ y hy ↦
-        posSemidef_momentMatrix_iff.mp hy.2.1 (a ^ 2) (isBoundedDegreeSOS_sq hκ)⟩
-    · rcases hg with (⟨j, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩
-      · refine ⟨a.totalDegree + polyHalfDegree (P.ineqCon j), fun κ hκ y hy ↦ ?_⟩
-        rw [mul_comm]
-        exact posSemidef_localizingMatrix_iff.mp (hy.2.2.2 j) (a ^ 2)
-          (isBoundedDegreeSOS_sq (by omega))
-      · refine ⟨a.totalDegree + (P.eqCon i).totalDegree, fun κ hκ y hy ↦ ?_⟩
-        have hdeg : (a ^ 2).totalDegree ≤ 2 * κ - (P.eqCon i).totalDegree := by
-          have := totalDegree_pow a 2; omega
-        rw [mul_comm, forall_mul_eq_zero_iff_monomial.mpr (hy.2.2.1 i) (a ^ 2) hdeg]
-      · refine ⟨a.totalDegree + (P.eqCon i).totalDegree, fun κ hκ y hy ↦ ?_⟩
-        have hdeg : (a ^ 2).totalDegree ≤ 2 * κ - (P.eqCon i).totalDegree := by
-          have := totalDegree_pow a 2; omega
-        have hrew : a ^ 2 * -P.eqCon i = -(P.eqCon i * a ^ 2) := by ring
-        rw [hrew, map_neg, forall_mul_eq_zero_iff_monomial.mpr (hy.2.2.1 i) (a ^ 2) hdeg,
-          neg_zero]
-  · rintro q₁ q₂ - - ⟨K₁, h₁⟩ ⟨K₂, h₂⟩
-    refine ⟨max K₁ K₂, fun κ hκ y hy ↦ ?_⟩
-    rw [map_add]
-    exact add_nonneg (h₁ ((le_max_left _ _).trans hκ) hy) (h₂ ((le_max_right _ _).trans hκ) hy)
+  obtain ⟨κ₀, hκ₀⟩ := P.exists_order_forall_eval_nonneg_of_mem_popQuadraticModule hq
+  exact ⟨κ₀, fun κ hκ y hy ↦
+    hκ₀ κ hκ (truncatedRieszMap κ y) hy.isMomentSDPRelaxFeasible⟩
 
 private lemma eventually_le_lasserreOptVal_of_lt_popInf [Fintype σ]
     {P : SemialgebraicPOP σ ιEq ιIneq} (hA : P.IsArchimedean) {γ : ℝ} (hγ : (γ : EReal) < P.popInf)
@@ -541,8 +530,8 @@ private lemma eventually_le_lasserreOptVal_of_lt_popInf [Fintype σ]
   refine le_sInf ?_
   rintro _ ⟨y, hy, rfl⟩
   have hnn := hK₀ hκ hy
-  rw [C_eq_smul_one_poly, map_sub, map_smul, smul_eq_mul, truncatedRieszMap_one, hy.1,
-    mul_one] at hnn
+  rw [show (C γ : MvPolynomial σ ℝ) = γ • 1 by rw [Algebra.smul_def, mul_one]; rfl,
+    map_sub, map_smul, smul_eq_mul, truncatedRieszMap_one, hy.1, mul_one] at hnn
   exact EReal.coe_le_coe_iff.mpr (by rw [lasserreObjective_apply]; linarith)
 
 /-- **Lasserre's Asymptotic Convergence Theorem**: if `P.IsArchimedean` holds on finite variable
@@ -554,7 +543,7 @@ theorem tendsto_lasserreOptVal_atTop [Fintype σ] [Finite ιEq] [Finite ιIneq]
   cases nonempty_fintype ιIneq
   rw [tendsto_order]
   refine ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · obtain ⟨γ, haγ, hγopt⟩ := exists_coe_real_btwn ha
+  · obtain ⟨γ, haγ, hγopt⟩ := EReal.exists_between_coe_real ha
     obtain ⟨K₀, hK₀⟩ := eventually_le_lasserreOptVal_of_lt_popInf hA hγopt
     exact Filter.eventually_atTop.mpr ⟨K₀, fun κ hκ ↦ haγ.trans_le (hK₀ hκ)⟩
   · exact Filter.eventually_atTop.mpr
@@ -604,16 +593,16 @@ section RankOne
 variable {σ ιEq ιIneq : Type*}
 
 private lemma exists_add_boundedDegreeIndex {d : ℕ} (γ : BoundedDegreeIndex σ (2 * d)) :
-    ∃ α β : BoundedDegreeIndex σ d, α.1 + β.1 = γ.1 := by
+    ∃ α β : BoundedDegreeIndex σ d, α.val + β.val = γ.val := by
   suffices ∀ n : ℕ, n ≤ 2 * d → ∀ c : σ →₀ ℕ, c.degree = n →
-      ∃ α β : BoundedDegreeIndex σ d, α.1 + β.1 = c from
-    this γ.1.degree γ.2 γ.1 rfl
+      ∃ α β : BoundedDegreeIndex σ d, α.val + β.val = c from
+    this γ.val.degree γ.property γ.val rfl
   intro n
   induction n with
   | zero =>
     intro _ c hc
     have hc0 : c = 0 := by
-      ext i; rw [Finsupp.zero_apply]; by_contra hne
+      ext i; rw [zero_apply]; by_contra hne
       have hle : c i ≤ c.degree := Finset.single_le_sum (f := fun j ↦ c j)
         (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr hne)
       omega
@@ -629,9 +618,9 @@ private lemma exists_add_boundedDegreeIndex {d : ℕ} (γ : BoundedDegreeIndex �
     let c' : σ →₀ ℕ := c - Finsupp.single i 1
     have hsplit : c' + Finsupp.single i 1 = c := by
       ext j
-      simp only [c', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [c', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
-      by_cases hj : i = j
+      by_cases hj : j = i
       · subst hj; simp; omega
       · simp [hj]
     have hc'_deg : c'.degree = m := by
@@ -639,11 +628,11 @@ private lemma exists_add_boundedDegreeIndex {d : ℕ} (γ : BoundedDegreeIndex �
         rw [← map_add, hsplit, hc]
       simp only [Finsupp.degree_single] at hsum; omega
     obtain ⟨α', β', hαβ⟩ := ih (by omega) c' hc'_deg
-    have hdeg_sum : α'.1.degree + β'.1.degree = m := by rw [← map_add, hαβ, hc'_deg]
-    by_cases hα : α'.1.degree < d
-    · refine ⟨⟨α'.1 + Finsupp.single i 1, by rw [map_add, Finsupp.degree_single]; omega⟩, β', ?_⟩
+    have hdeg_sum : α'.val.degree + β'.val.degree = m := by rw [← map_add, hαβ, hc'_deg]
+    by_cases hα : α'.val.degree < d
+    · refine ⟨⟨α'.val + Finsupp.single i 1, by rw [map_add, Finsupp.degree_single]; omega⟩, β', ?_⟩
       rw [add_right_comm, hαβ, hsplit]
-    · refine ⟨α', ⟨β'.1 + Finsupp.single i 1, by rw [map_add, Finsupp.degree_single]; omega⟩, ?_⟩
+    · refine ⟨α', ⟨β'.val + Finsupp.single i 1, by rw [map_add, Finsupp.degree_single]; omega⟩, ?_⟩
       rw [← add_assoc, hαβ, hsplit]
 
 /-- **Rank-One Truncated Moment Vector Rigidity**: if `1 ≤ κ` and
@@ -663,12 +652,13 @@ theorem eq_pointEvalMoments_of_rank_le_one [Fintype σ] {κ : ℕ} (hκ : 1 ≤ 
     eq_pointEvalMatrix_firstMoment_of_rank_le_one hκ hpsd h00 hr
   ext γ
   obtain ⟨α, β, hαβ⟩ := exists_add_boundedDegreeIndex γ
-  let δ : BoundedDegreeIndex σ (2 * κ) := ⟨α.1 + β.1, by rw [hαβ]; exact γ.2⟩
+  let δ : BoundedDegreeIndex σ (2 * κ) := ⟨α.val + β.val, by rw [hαβ]; exact γ.property⟩
   have hγ_eq : γ = δ := Subtype.ext hαβ.symm
   have hm := momentMatrix_truncatedRieszMap_apply κ y α β
   have hev := eval_monomial_eq_monomialVec xStar δ
   rw [hγ_eq, show y δ = momentMatrix κ (truncatedRieszMap κ y) α β from hm.symm, hM,
-    pointEvalMatrix_apply, show eval xStar (monomial (α.1 + β.1) 1) = monomialVec (2 * κ) xStar δ
+    pointEvalMatrix_apply, show eval xStar (monomial (α.val + β.val) 1) =
+        monomialVec (2 * κ) xStar δ
       from hev, pointEvalMoments_def]
 
 namespace SemialgebraicPOP
@@ -889,7 +879,7 @@ private lemma gramPoly_eq_zero_of_posSemidef {σ : Type*} [Fintype σ] {κ : ℕ
     rw [← Matrix.mulVecLin_apply, ← LinearMap.mem_ker, hQ.mem_ker_mulVecLin_iff_dotProduct_eq_zero,
       ← eval_gramPoly, hgram, map_zero]
   ext α β
-  have hzero_poly : (∑ γ : BoundedDegreeIndex σ κ, C (Q α γ) * monomial γ.1 (1 : ℝ)) = 0 := by
+  have hzero_poly : (∑ γ : BoundedDegreeIndex σ κ, C (Q α γ) * monomial γ.val (1 : ℝ)) = 0 := by
     rw [MvPolynomial.funext_iff]
     intro x
     have hx := congrFun (hker x) α
@@ -897,51 +887,51 @@ private lemma gramPoly_eq_zero_of_posSemidef {σ : Type*} [Fintype σ] {κ : ℕ
     rw [map_sum, map_zero]
     refine (Finset.sum_congr rfl fun γ _ ↦ ?_).trans hx
     rw [map_mul, eval_C, eval_monomial_eq_monomialVec]
-  have hcoeff : (∑ γ : BoundedDegreeIndex σ κ, C (Q α γ) * monomial γ.1 (1 : ℝ)).coeff β.1 =
-      (0 : MvPolynomial σ ℝ).coeff β.1 :=
-    congrArg (fun p : MvPolynomial σ ℝ ↦ p.coeff β.1) hzero_poly
-  have hz : (0 : MvPolynomial σ ℝ).coeff β.1 = 0 := by simp
+  have hcoeff : (∑ γ : BoundedDegreeIndex σ κ, C (Q α γ) * monomial γ.val (1 : ℝ)).coeff β.val =
+      (0 : MvPolynomial σ ℝ).coeff β.val :=
+    congrArg (fun p : MvPolynomial σ ℝ ↦ p.coeff β.val) hzero_poly
+  have hz : (0 : MvPolynomial σ ℝ).coeff β.val = 0 := by simp
   rw [coeff_sum, hz] at hcoeff
   rw [Matrix.zero_apply]
   have hterm : (∑ γ : BoundedDegreeIndex σ κ,
-      (C (Q α γ) * monomial γ.1 (1 : ℝ)).coeff β.1) = Q α β := by
+      (C (Q α γ) * monomial γ.val (1 : ℝ)).coeff β.val) = Q α β := by
     classical
     trans ∑ γ : BoundedDegreeIndex σ κ, if γ = β then Q α γ else 0
     · refine Finset.sum_congr rfl fun γ _ ↦ ?_
       rw [C_mul_monomial, mul_one, coeff_monomial]
       by_cases h : γ = β
       · subst h; simp
-      · have hval : γ.1 ≠ β.1 := fun heq ↦ h (Subtype.ext heq)
+      · have hval : β.val ≠ γ.val := fun heq ↦ h (Subtype.ext heq.symm)
         simp [h, hval]
     · simp
   exact hterm.symm.trans hcoeff
 
 private lemma isClosed_sosCoeffSet {σ : Type*} [Finite σ] (κ : ℕ) :
     IsClosed {c : BoundedDegreeIndex σ (2 * κ) → ℝ |
-      ∃ p : MvPolynomial σ ℝ, IsBoundedDegreeSOS κ p ∧ ∀ γ, p.coeff γ.1 = c γ} := by
+      ∃ p : MvPolynomial σ ℝ, IsBoundedDegreeSOS κ p ∧ ∀ γ, p.coeff γ.val = c γ} := by
   cases nonempty_fintype σ
   let Idx := BoundedDegreeIndex σ κ
   let Idx2 := BoundedDegreeIndex σ (2 * κ)
   let K := ProperCone.psdCone Idx
   let Φ : Matrix.SymmFrobenius Idx →ₗ[ℝ] (Idx2 → ℝ) :=
-    { toFun := fun Q γ ↦ (gramPoly Q.toMatrix).coeff γ.1
+    { toFun := fun Q γ ↦ (gramPoly Q.toMatrix).coeff γ.val
       map_add' := fun Q₁ Q₂ ↦ by
         ext γ
-        change (gramPoly (Q₁.toMatrix + Q₂.toMatrix)).coeff γ.1 = _
+        change (gramPoly (Q₁.toMatrix + Q₂.toMatrix)).coeff γ.val = _
         rw [gramPoly_add]
         simp
       map_smul' := fun r Q ↦ by
         ext γ
-        change (gramPoly (r • Q.toMatrix)).coeff γ.1 = _
+        change (gramPoly (r • Q.toMatrix)).coeff γ.val = _
         rw [gramPoly_smul]
         simp }
   have hset : {c : Idx2 → ℝ | ∃ p : MvPolynomial σ ℝ,
-      IsBoundedDegreeSOS κ p ∧ ∀ γ, p.coeff γ.1 = c γ} = Φ '' (K : Set _) := by
+      IsBoundedDegreeSOS κ p ∧ ∀ γ, p.coeff γ.val = c γ} = Φ '' (K : Set _) := by
     ext c
     simp only [Set.mem_ofPred_eq, Set.mem_image, isBoundedDegreeSOS_iff_exists_mem_psdCone]
     refine ⟨fun ⟨p, ⟨Q, hQ, hp⟩, hc⟩ ↦ ⟨Q, hQ, funext fun γ ↦ ?_⟩,
       fun ⟨Q, hQ, hc⟩ ↦ ⟨gramPoly Q.toMatrix, ⟨Q, hQ, rfl⟩, fun γ ↦ congrFun hc γ⟩⟩
-    change (gramPoly Q.toMatrix).coeff γ.1 = c γ
+    change (gramPoly Q.toMatrix).coeff γ.val = c γ
     rw [hp, hc γ]
   rw [hset, ← isSeqClosed_iff_isClosed]
   have hΦ_cont : Continuous Φ := Φ.continuous_of_finiteDimensional
@@ -1027,15 +1017,15 @@ private lemma motzkinSextic_coeff_pairExp (a b : ℕ) :
   have h3 : (3 : MvPolynomial (Fin 2) ℝ) * X 0 ^ 2 * X 1 ^ 2 = monomial (pairExp 2 2) 3 := by
     have hc3 : (3 : MvPolynomial (Fin 2) ℝ) = C 3 := (map_ofNat C 3).symm
     rw [mul_assoc, hmon 2 2, hc3, C_mul_monomial, mul_one]
-  have hinj : ∀ u v : ℕ, pairExp u v = pairExp a b ↔ (a, b) = (u, v) := fun u v ↦ by
+  have hinj : ∀ u v : ℕ, pairExp a b = pairExp u v ↔ (a, b) = (u, v) := fun u v ↦ by
     refine ⟨fun h ↦ Prod.ext ?_ ?_, fun h ↦ by cases h; rfl⟩
-    · simpa [pairExp] using (congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h).symm
-    · simpa [pairExp] using (congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h).symm
+    · simpa [pairExp] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
+    · simpa [pairExp] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
   have hadd (p q : MvPolynomial (Fin 2) ℝ) :
       (p + q).coeff (pairExp a b) = p.coeff (pairExp a b) + q.coeff (pairExp a b) := by simp
   rw [motzkinSextic_def, hmon 4 2, hmon 2 4, h3]
   conv_lhs => enter [1, 1, 1]; rw [h1]
-  rw [MvPolynomial.coeff_sub, hadd, hadd]
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, hadd, hadd]
   simp only [coeff_monomial, hinj, Prod.mk.injEq]
   split_ifs <;> norm_num <;> omega
 
@@ -1072,11 +1062,11 @@ private lemma motzkinSextic_sub_C_not_isSumSq (γ : ℝ) : ¬ IsSumSq (motzkinSe
     rw [Finsupp.sum_fintype _ _ (by simp), Fin.sum_univ_two] at hle; omega
   have hmc : ∀ a b : ℕ, (a, b) ≠ (0, 0) →
       (∑ j, h j ^ 2).coeff (pairExp a b) = motzkinSextic.coeff (pairExp a b) := fun a b hne ↦ by
-    rw [← heq, MvPolynomial.coeff_sub, coeff_C]
+    rw [← heq, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_C]
     have h0 : pairExp a b ≠ 0 := fun hz ↦ hne <| Prod.ext
       (by simpa [pairExp] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) hz)
       (by simpa [pairExp] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) hz)
-    simp [h0.symm]
+    simp [h0]
   have hkill (a b : ℕ) (hne0 : (2 * a, 2 * b) ≠ (0, 0))
       (hmotz : motzkinSextic.coeff (pairExp (2 * a) (2 * b)) = 0)
       (honly : ∀ j, ∀ p ∈ Finset.antidiagonal (pairExp a b + pairExp a b),
@@ -1200,13 +1190,13 @@ theorem lasserreOptVal_motzkinProblem_not_tendsto :
     classical
     let Idx2 := BoundedDegreeIndex (Fin 2) (2 * κ)
     let Sκ : Set (Idx2 → ℝ) := {c | ∃ p : MvPolynomial (Fin 2) ℝ,
-      IsBoundedDegreeSOS κ p ∧ ∀ α, p.coeff α.1 = c α}
+      IsBoundedDegreeSOS κ p ∧ ∀ α, p.coeff α.val = c α}
     have hS_conv : Convex ℝ Sκ := by
       rintro c₁ ⟨p₁, hp₁, hc₁⟩ c₂ ⟨p₂, hp₂, hc₂⟩ a b ha hb _
       exact ⟨a • p₁ + b • p₂, (hp₁.smul ha).add (hp₂.smul hb), fun α ↦ by simp [hc₁ α, hc₂ α]⟩
     refine eq_bot_iff.mpr (le_of_forall_gt_imp_ge_of_dense fun z hz ↦ ?_)
-    obtain ⟨γ, -, hγz⟩ := exists_coe_real_btwn hz
-    let target : Idx2 → ℝ := fun α ↦ (motzkinSextic - C γ).coeff α.1
+    obtain ⟨γ, -, hγz⟩ := EReal.exists_between_coe_real hz
+    let target : Idx2 → ℝ := fun α ↦ (motzkinSextic - C γ).coeff α.val
     have hdeg_motz : motzkinSextic.totalDegree ≤ 2 * κ := by
       simpa [motzkinProblem_def] using motzkinProblem.obj_totalDegree_le_two_mul hκ
     have hnot_mem : target ∉ Sκ := by
@@ -1244,8 +1234,9 @@ theorem lasserreOptVal_motzkinProblem_not_tendsto :
       linarith [le_abs_self (-u), abs_neg u]
     let zVec : Idx2 → ℝ := fun α ↦ f (Pi.single α 1)
     have hL_eq : ∀ p : MvPolynomial (Fin 2) ℝ,
-        truncatedRieszMap κ zVec p = f (fun α ↦ p.coeff α.1) := fun p ↦ by
-      have hdecomp : (fun α : Idx2 ↦ p.coeff α.1) = ∑ α : Idx2, p.coeff α.1 • Pi.single α 1 := by
+        truncatedRieszMap κ zVec p = f (fun α ↦ p.coeff α.val) := fun p ↦ by
+      have hdecomp : (fun α : Idx2 ↦ p.coeff α.val) =
+          ∑ α : Idx2, p.coeff α.val • Pi.single α 1 := by
         ext β; simp [Finset.sum_apply, Pi.single_apply]
       rw [truncatedRieszMap_apply, hdecomp, map_sum]
       exact Finset.sum_congr rfl fun α _ ↦ by rw [map_smul, smul_eq_mul]
@@ -1268,8 +1259,8 @@ theorem lasserreOptVal_motzkinProblem_not_tendsto :
       ring
     rcases eq_or_lt_of_le hz0_nn with hz0 | hz0_pos
     · have hz_motz : truncatedRieszMap κ zVec motzkinSextic < 0 := by
-        rw [C_eq_smul_one_poly, map_sub, map_smul, smul_eq_mul, truncatedRieszMap_one, ← hz0,
-          mul_zero, sub_zero] at htarget_lt
+        rw [MvPolynomial.C_eq_smul_one, map_sub, map_smul, smul_eq_mul, truncatedRieszMap_one,
+          ← hz0, mul_zero, sub_zero] at htarget_lt
         exact htarget_lt
       let R : ℝ := (|γ| + 1) / (-truncatedRieszMap κ zVec motzkinSextic)
       have hR : 0 < R := div_pos (by positivity) (by linarith)
@@ -1306,7 +1297,7 @@ theorem lasserreOptVal_motzkinProblem_not_tendsto :
         exact hz_psd.smul (inv_nonneg.mpr hz0_pos.le)
       have hy_obj : motzkinProblem.lasserreObjective κ y ≤ γ := by
         have hneg_prod := mul_neg_of_pos_of_neg (inv_pos.mpr hz0_pos) htarget_lt
-        rw [C_eq_smul_one_poly, map_sub, map_smul, smul_eq_mul, truncatedRieszMap_one,
+        rw [MvPolynomial.C_eq_smul_one, map_sub, map_smul, smul_eq_mul, truncatedRieszMap_one,
           mul_sub] at hneg_prod
         have hcancel : (zVec ⟨0, by simp⟩)⁻¹ * (γ * zVec ⟨0, by simp⟩) = γ := by
           calc (zVec ⟨0, by simp⟩)⁻¹ * (γ * zVec ⟨0, by simp⟩)

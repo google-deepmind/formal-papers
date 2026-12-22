@@ -10,10 +10,11 @@ public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
-import PaperLib.Analysis.Variational.DirectMethod
+import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.Convex.Differentiability
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 
@@ -83,6 +84,11 @@ Rockafellar's differentiability theorem (`TauCeti.gradient_toReal_eq_of_mem_subd
   `TauCeti.supportingHyperplaneAt_closedBall_one`,
   `TauCeti.exists_not_isSupportingNormal_closedBall_one`,
   `TauCeti.not_hasDifferentiableBoundary_unitSquare`.
+
+## References
+
+* Gustave Bainier, Benoit Marx, Jean-Christophe Ponsart, *Orthogonal Projection of Convex Sets
+  with a Differentiable Boundary*, arXiv:2302.08937 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -588,7 +594,7 @@ theorem exists_mem_span_add_inter_interior_of_not_mem {A : Set E}
   have hspan : t • w ∈ Submodule.span ℝ ({v} : Set E) := by
     rw [show t • w = (t * s) • v from smul_smul t s v]
     exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton v))
-  refine Set.nonempty_iff_ne_empty.mp ⟨t • w + x, ?_, by rwa [add_comm]⟩
+  refine Set.ne_empty_iff_nonempty.mpr ⟨t • w + x, ?_, by rwa [add_comm]⟩
   exact ⟨t • w, hspan, x, Set.mem_singleton x, rfl⟩
 
 /-- **Secant-line characterization of the supporting hyperplane.** Under `Convex ℝ A`,

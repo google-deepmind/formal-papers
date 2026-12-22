@@ -64,6 +64,11 @@ minimum-distance / maximum-likelihood BSC decoding error probability for binary 
   `InformationTheory.deriv_bernoulliHomMeasure_multilinearExt_pos`,
   `InformationTheory.deriv_multilinearExt_lexCosetErrorSet_repetitionCode_fin_three`: sharp
   Margulis derivative positivity and explicit $(3, 1)$ binary repetition code calculation.
+
+## References
+
+* Chunxuan Ye, Prakash Narayan, *Secret Key and Private Key Constructions for Simple
+  Multiterminal Source Models*, arXiv:1008.2122 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -323,7 +328,7 @@ private lemma binNat_injective :
     exact Fin.cases h0_eq (fun j ↦ congrFun htail j) k
 
 private lemma binNat_eq_sum :
-    ∀ (n : ℕ) (f : Fin n → ℕ), binNat n f = ∑ k : Fin n, f k * 2 ^ (n - 1 - k.1)
+    ∀ (n : ℕ) (f : Fin n → ℕ), binNat n f = ∑ k : Fin n, f k * 2 ^ (n - 1 - k.val)
   | 0, _ => by simp [binNat]
   | n + 1, f => by
     rw [binNat, binNat_eq_sum n (fun k ↦ f k.succ), Fin.sum_univ_succ]
@@ -337,14 +342,14 @@ isomorphism `Fin (Fintype.card ι) ≃o ι`. -/
 def lexNat {ι : Type*} [Fintype ι] [LinearOrder ι] (v : ι → ZMod 2) : ℕ :=
   ∑ k : Fin (Fintype.card ι),
     (if v (Fintype.orderIsoFinOfCardEq ι rfl k) = 0 then 0 else 1) *
-      2 ^ (Fintype.card ι - 1 - k.1)
+      2 ^ (Fintype.card ι - 1 - k.val)
 
 /-- Definitional expansion of `lexNat`. -/
 theorem lexNat_def {ι : Type*} [Fintype ι] [LinearOrder ι] (v : ι → ZMod 2) :
     lexNat v =
       ∑ k : Fin (Fintype.card ι),
         (if v (Fintype.orderIsoFinOfCardEq ι rfl k) = 0 then 0 else 1) *
-          2 ^ (Fintype.card ι - 1 - k.1) := by
+          2 ^ (Fintype.card ι - 1 - k.val) := by
   unfold lexNat
   rfl
 

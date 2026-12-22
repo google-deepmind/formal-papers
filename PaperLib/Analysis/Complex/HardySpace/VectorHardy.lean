@@ -12,8 +12,10 @@ public import TauCeti.Analysis.Fourier.Hardy.Basic
 public import TauCeti.Analysis.Fourier.Hardy.ReproducingKernel
 public import TauCeti.Analysis.Fourier.Hardy.Toeplitz
 public import TauCeti.Analysis.Fourier.Uniqueness
-public import TauCeti.MeasureTheory.Function.Lp.LinftyAlgebra
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 public import TauCeti.MeasureTheory.Function.Lp.Star
 
 import Mathlib.Analysis.Analytic.Uniqueness
@@ -65,6 +67,11 @@ All results are proved under standard Lean axioms.
   `VectorHardy.tendsto_hardyBackwardShift_pow_apply`: forward and backward shifts.
 - `VectorHardy.hardySubmodule_complex_eq`, `VectorHardy.hardySpaceComplexEquiv`: compatibility with
   `TauCeti.HardySpace`.
+
+## References
+
+* Rewayat Khan, Yagoub Ameur, Jamroz Khan, *Characterizations of Matrix Valued Asymmetric
+  Truncated Toeplitz Operators*, arXiv:2103.15719 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,54 +110,53 @@ private theorem integrable_lp {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Lp E p circ
 private def fourierCoeffCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (n : ℤ) :
     Lp E p circleMeasure →L[ℂ] E :=
   LinearMap.mkContinuous
-    { toFun := fun f ↦ fourierCoeff (f : UnitAddCircle → E) n
+    { toFun := fun f ↦ AddCircle.fourierCoeff (f : UnitAddCircle → E) n
       map_add' := fun f g ↦ by
-        rw [congrFun (fourierCoeff_congr_ae (Lp.coeFn_add f g)) n]
-        simp only [fourierCoeff, Pi.add_apply, smul_add]
-        exact integral_add ((integrable_lp f).fourier_smul (-n))
-          ((integrable_lp g).fourier_smul (-n))
+        rw [congrFun (AddCircle.fourierCoeff_congr_ae (Lp.coeFn_add f g)) n]
+        exact congrFun (AddCircle.fourierCoeff_add (integrable_lp f) (integrable_lp g)) n
       map_smul' := fun c f ↦ by
-        rw [congrFun (fourierCoeff_congr_ae (Lp.coeFn_smul c f)) n]
-        simp only [fourierCoeff, Pi.smul_apply, smul_comm (fourier (-n) _) c, RingHom.id_apply]
-        exact integral_smul c _ }
+        rw [congrFun (AddCircle.fourierCoeff_congr_ae (Lp.coeFn_smul c f)) n]
+        exact AddCircle.fourierCoeff_const_smul (f : UnitAddCircle → E) c n }
     1 fun f ↦ by
       rw [one_mul]
-      calc ‖fourierCoeff (f : UnitAddCircle → E) n‖
-          ≤ ∫ t, ‖fourier (-n) t • (f : UnitAddCircle → E) t‖ ∂circleMeasure :=
+      calc ‖AddCircle.fourierCoeff (f : UnitAddCircle → E) n‖
+          ≤ ∫ t, ‖AddCircle.fourier (-n) t • (f : UnitAddCircle → E) t‖ ∂circleMeasure :=
             norm_integral_le_integral_norm _
         _ = ∫ t, ‖(f : UnitAddCircle → E) t‖ ∂circleMeasure := by
             refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
             dsimp only
-            rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+            rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
         _ ≤ (circleMeasure Set.univ ^ (1 - 1 / p.toReal)).toReal * ‖f‖ :=
             Lp.integral_norm_le_mul_norm f
         _ = ‖f‖ := by simp [measure_univ]
 
 private theorem fourierCoeff_coe_add {p : ℝ≥0∞} [Fact (1 ≤ p)] (f g : Lp E p circleMeasure)
     (n : ℤ) :
-    fourierCoeff ((f + g : Lp E p circleMeasure) : UnitAddCircle → E) n =
-      fourierCoeff (f : UnitAddCircle → E) n + fourierCoeff (g : UnitAddCircle → E) n :=
+    AddCircle.fourierCoeff ((f + g : Lp E p circleMeasure) : UnitAddCircle → E) n =
+      AddCircle.fourierCoeff (f : UnitAddCircle →
+          E) n + AddCircle.fourierCoeff (g : UnitAddCircle → E) n :=
   (fourierCoeffCLM (E := E) (p := p) n).map_add f g
 
 private theorem fourierCoeff_coe_sub {p : ℝ≥0∞} [Fact (1 ≤ p)] (f g : Lp E p circleMeasure)
     (n : ℤ) :
-    fourierCoeff ((f - g : Lp E p circleMeasure) : UnitAddCircle → E) n =
-      fourierCoeff (f : UnitAddCircle → E) n - fourierCoeff (g : UnitAddCircle → E) n :=
+    AddCircle.fourierCoeff ((f - g : Lp E p circleMeasure) : UnitAddCircle → E) n =
+      AddCircle.fourierCoeff (f : UnitAddCircle →
+          E) n - AddCircle.fourierCoeff (g : UnitAddCircle → E) n :=
   (fourierCoeffCLM (E := E) (p := p) n).map_sub f g
 
 private theorem fourierCoeff_coe_smul {p : ℝ≥0∞} [Fact (1 ≤ p)] (c : ℂ)
     (f : Lp E p circleMeasure) (n : ℤ) :
-    fourierCoeff ((c • f : Lp E p circleMeasure) : UnitAddCircle → E) n =
-      c • fourierCoeff (f : UnitAddCircle → E) n :=
+    AddCircle.fourierCoeff ((c • f : Lp E p circleMeasure) : UnitAddCircle → E) n =
+      c • AddCircle.fourierCoeff (f : UnitAddCircle → E) n :=
   (fourierCoeffCLM (E := E) (p := p) n).map_smul c f
 
 private theorem fourierCoeff_coe_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] (n : ℤ) :
-    fourierCoeff ((0 : Lp E p circleMeasure) : UnitAddCircle → E) n = 0 :=
+    AddCircle.fourierCoeff ((0 : Lp E p circleMeasure) : UnitAddCircle → E) n = 0 :=
   (fourierCoeffCLM (E := E) (p := p) n).map_zero
 
 private theorem norm_fourierCoeff_lp_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp E p circleMeasure) (n : ℤ) :
-    ‖fourierCoeff (f : UnitAddCircle → E) n‖ ≤ ‖f‖ := by
+    ‖AddCircle.fourierCoeff (f : UnitAddCircle → E) n‖ ≤ ‖f‖ := by
   have h := (fourierCoeffCLM (E := E) (p := p) n).le_opNorm f
   have h1 : ‖fourierCoeffCLM (E := E) (p := p) n‖ ≤ 1 :=
     LinearMap.mkContinuous_norm_le _ zero_le_one _
@@ -158,9 +164,9 @@ private theorem norm_fourierCoeff_lp_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 private theorem isClosed_neg_fourierCoeff_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     IsClosed {f : Lp E p circleMeasure |
-      ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0} := by
+      ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0} := by
   have h : {f : Lp E p circleMeasure |
-      ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0} =
+      ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0} =
       ⋂ (n : ℤ) (_ : n < 0), (fourierCoeffCLM (E := E) (p := p) n) ⁻¹' {0} := by
     ext f; simp [fourierCoeffCLM]
   rw [h]
@@ -209,8 +215,9 @@ theorem norm_linftyToL2_le (f : Lp E ∞ circleMeasure) : ‖linftyToL2 f‖ ≤
 /-- `linftyToL2` preserves all Fourier coefficients. -/
 @[simp]
 theorem fourierCoeff_linftyToL2 (f : Lp E ∞ circleMeasure) (n : ℤ) :
-    fourierCoeff (linftyToL2 f : UnitAddCircle → E) n = fourierCoeff (f : UnitAddCircle → E) n :=
-  congrFun (fourierCoeff_congr_ae (coeFn_linftyToL2 f)) n
+    AddCircle.fourierCoeff (linftyToL2 f : UnitAddCircle →
+        E) n = AddCircle.fourierCoeff (f : UnitAddCircle → E) n :=
+  congrFun (AddCircle.fourierCoeff_congr_ae (coeFn_linftyToL2 f)) n
 
 /-- `linftyToL2` is injective. -/
 theorem linftyToL2_injective : Function.Injective (linftyToL2 (E := E)) := fun f g h ↦
@@ -220,7 +227,7 @@ variable (E) in
 /-- The vector-valued boundary Hardy submodule $H^2(\mathbb{T}; E) \subseteq L^2(\mathbb{T}; E)$
 consisting of classes whose negative Bochner Fourier coefficients vanish. -/
 def hardySubmodule : Submodule ℂ (Lp E 2 circleMeasure) where
-  carrier := {f | ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0}
+  carrier := {f | ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0}
   add_mem' {f g} hf hg n hn := by
     rw [fourierCoeff_coe_add, hf n hn, hg n hn, add_zero]
   zero_mem' n _ := fourierCoeff_coe_zero n
@@ -230,13 +237,14 @@ def hardySubmodule : Submodule ℂ (Lp E 2 circleMeasure) where
 /-- Definitional carrier characterization of `hardySubmodule`. -/
 theorem hardySubmodule_def :
     (hardySubmodule E : Set (Lp E 2 circleMeasure)) =
-      {f : Lp E 2 circleMeasure | ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0} :=
+      {f : Lp E 2 circleMeasure | ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle →
+          E) n = 0} :=
   (rfl)
 
 /-- Membership in `hardySubmodule E` is equivalent to vanishing negative Fourier coefficients. -/
 @[simp]
 theorem mem_hardySubmodule_iff (f : Lp E 2 circleMeasure) :
-    f ∈ hardySubmodule E ↔ ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0 :=
+    f ∈ hardySubmodule E ↔ ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0 :=
   Iff.rfl
 
 /-- `hardySubmodule E` is closed in `Lp E 2 circleMeasure`. -/
@@ -255,19 +263,19 @@ instance instCompleteSpaceHardySpace [CompleteSpace E] : CompleteSpace (HardySpa
 
 /-- Negative Fourier coefficients of a Hardy function vanish. -/
 theorem fourierCoeff_eq_zero_of_neg (f : HardySpace E) {n : ℤ} (hn : n < 0) :
-    fourierCoeff (f : Lp E 2 circleMeasure) n = 0 :=
-  f.2 n hn
+    AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) n = 0 :=
+  f.property n hn
 
 /-- Every Fourier coefficient of a Hardy function is bounded by its `H²` norm. -/
 theorem norm_fourierCoeff_le (f : HardySpace E) (n : ℤ) :
-    ‖fourierCoeff (f : Lp E 2 circleMeasure) n‖ ≤ ‖f‖ :=
+    ‖AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) n‖ ≤ ‖f‖ :=
   norm_fourierCoeff_lp_le (f : Lp E 2 circleMeasure) n
 
 variable (E) in
 /-- The bounded vector-valued Hardy submodule $H^\infty(\mathbb{T}; E)$ inside
 $L^\infty(\mathbb{T}; E)$, consisting of classes with vanishing negative Fourier coefficients. -/
 def hardyInfty : Submodule ℂ (Lp E ∞ circleMeasure) where
-  carrier := {f | ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0}
+  carrier := {f | ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0}
   add_mem' {f g} hf hg n hn := by
     rw [fourierCoeff_coe_add, hf n hn, hg n hn, add_zero]
   zero_mem' n _ := fourierCoeff_coe_zero n
@@ -277,13 +285,14 @@ def hardyInfty : Submodule ℂ (Lp E ∞ circleMeasure) where
 /-- Definitional carrier characterization of `hardyInfty`. -/
 theorem hardyInfty_def :
     (hardyInfty E : Set (Lp E ∞ circleMeasure)) =
-      {f : Lp E ∞ circleMeasure | ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0} :=
+      {f : Lp E ∞ circleMeasure | ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle →
+          E) n = 0} :=
   (rfl)
 
 /-- Membership in `hardyInfty E` is equivalent to vanishing negative Fourier coefficients. -/
 @[simp]
 theorem mem_hardyInfty_iff (f : Lp E ∞ circleMeasure) :
-    f ∈ hardyInfty E ↔ ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0 :=
+    f ∈ hardyInfty E ↔ ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0 :=
   Iff.rfl
 
 /-- `hardyInfty E` is closed in `Lp E ∞ circleMeasure`. -/
@@ -302,34 +311,36 @@ theorem linftyToL2_mem_hardySubmodule_iff (f : Lp E ∞ circleMeasure) :
 /-- Multiplying an `L²` function by the bounded Fourier monomial `e_k` shifts its Fourier
 coefficients by `k`. -/
 theorem fourierCoeff_fourierLp_smul (k : ℤ) (f : Lp E 2 circleMeasure) (n : ℤ) :
-    fourierCoeff (Lp.multiplicationOperator (fourierLp (T := 1) ∞ k) f : UnitAddCircle → E) n =
-      fourierCoeff (f : UnitAddCircle → E) (n - k) := by
-  have hae : (Lp.multiplicationOperator (fourierLp (T := 1) ∞ k) f : UnitAddCircle → E)
-      =ᵐ[circleMeasure] fun t ↦ fourier k t • f t := by
-    filter_upwards [Lp.multiplicationOperator_ae (fourierLp (T := 1) ∞ k) f,
-      coeFn_fourierLp (T := 1) ∞ k] with t h1 h2
+    AddCircle.fourierCoeff (Lp.multiplicationOperator (AddCircle.fourierLp (T :=
+        1) ∞ k) f : UnitAddCircle → E) n =
+      AddCircle.fourierCoeff (f : UnitAddCircle → E) (n - k) := by
+  have hae : (Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ k) f : UnitAddCircle → E)
+      =ᵐ[circleMeasure] fun t ↦ AddCircle.fourier k t • f t := by
+    filter_upwards [Lp.multiplicationOperator_ae (AddCircle.fourierLp (T := 1) ∞ k) f,
+      AddCircle.coeFn_fourierLp (T := 1) ∞ k] with t h1 h2
     rw [h1, h2]
-  rw [congrFun (fourierCoeff_congr_ae hae) n, fourierCoeff, fourierCoeff]
+  rw [congrFun (AddCircle.fourierCoeff_congr_ae hae) n, AddCircle.fourierCoeff,
+    AddCircle.fourierCoeff]
   congr 1
   funext t
-  rw [smul_smul, ← fourier_add]
+  rw [smul_smul, ← AddCircle.fourier_add]
   congr 3
   ring
 
 /-- Holomorphic disk evaluation $f(w) = \sum_{n=0}^\infty w^n \widehat{f}(n)$ of a Hardy function.
 Outside the open unit disk the value is the `tsum` default. -/
 def diskEval (f : HardySpace E) (w : ℂ) : E :=
-  ∑' n : ℕ, w ^ n • fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ)
+  ∑' n : ℕ, w ^ n • AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ)
 
 /-- Definitional power-series formula for `diskEval`. -/
 theorem diskEval_def (f : HardySpace E) (w : ℂ) :
-    diskEval f w = ∑' n : ℕ, w ^ n • fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ) :=
+    diskEval f w = ∑' n : ℕ, w ^ n • AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ) :=
   (rfl)
 
 /-- Evaluation at the origin returns the zeroth Fourier coefficient. -/
 @[simp]
 theorem diskEval_zero_arg (f : HardySpace E) :
-    diskEval f 0 = fourierCoeff (f : Lp E 2 circleMeasure) 0 := by
+    diskEval f 0 = AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) 0 := by
   rw [diskEval, tsum_eq_single 0 (fun n hn ↦ by simp [hn])]
   simp
 
@@ -350,13 +361,14 @@ theorem diskEval_smul (c : ℂ) (f : HardySpace E) (w : ℂ) :
 def hardyShift : HardySpace E →L[ℂ] HardySpace E :=
   LinearMap.mkContinuous
     { toFun := fun f ↦
-        ⟨Lp.multiplicationOperator (fourierLp (T := 1) ∞ 1) (f : Lp E 2 circleMeasure),
-          fun n hn ↦ by rw [fourierCoeff_fourierLp_smul]; exact f.2 (n - 1) (by omega)⟩
+        ⟨Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ 1) (f : Lp E 2 circleMeasure),
+          fun n hn ↦ by rw [fourierCoeff_fourierLp_smul]; exact f.property (n - 1) (by omega)⟩
       map_add' := fun f g ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun c f ↦ Subtype.ext (map_smul _ _ _) }
     1 fun f ↦ by
       rw [one_mul]
-      change ‖Lp.multiplicationOperator (fourierLp (T := 1) ∞ 1) (f : Lp E 2 circleMeasure)‖ ≤ ‖f‖
+      change ‖Lp.multiplicationOperator (AddCircle.fourierLp (T :=
+          1) ∞ 1) (f : Lp E 2 circleMeasure)‖ ≤ ‖f‖
       rw [Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one
         (TauCeti.ae_norm_fourierLp_eq_one ∞ 1)]
       exact le_rfl
@@ -364,19 +376,20 @@ def hardyShift : HardySpace E →L[ℂ] HardySpace E :=
 /-- Ambient `L²` formula for `hardyShift`. -/
 theorem coe_hardyShift_apply (f : HardySpace E) :
     (hardyShift f : Lp E 2 circleMeasure) =
-      Lp.multiplicationOperator (fourierLp (T := 1) ∞ 1) (f : Lp E 2 circleMeasure) :=
+      Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ 1) (f : Lp E 2 circleMeasure) :=
   (rfl)
 
 /-- `hardyShift` shifts all Fourier coefficients up by `1`. -/
 @[simp]
 theorem fourierCoeff_hardyShift (f : HardySpace E) (n : ℤ) :
-    fourierCoeff (hardyShift f : Lp E 2 circleMeasure) n =
-      fourierCoeff (f : Lp E 2 circleMeasure) (n - 1) :=
+    AddCircle.fourierCoeff (hardyShift f : Lp E 2 circleMeasure) n =
+      AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n - 1) :=
   fourierCoeff_fourierLp_smul 1 (f : Lp E 2 circleMeasure) n
 
 /-- `hardyShift` preserves norms on `HardySpace E`. -/
 theorem norm_hardyShift_apply (f : HardySpace E) : ‖hardyShift f‖ = ‖f‖ := by
-  change ‖Lp.multiplicationOperator (fourierLp (T := 1) ∞ 1) (f : Lp E 2 circleMeasure)‖ = ‖f‖
+  change ‖Lp.multiplicationOperator (AddCircle.fourierLp (T :=
+      1) ∞ 1) (f : Lp E 2 circleMeasure)‖ = ‖f‖
   exact Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one
     (TauCeti.ae_norm_fourierLp_eq_one ∞ 1) (f : Lp E 2 circleMeasure)
 
@@ -386,21 +399,22 @@ theorem isometry_hardyShift : Isometry (hardyShift (E := E)) :=
 
 /-- The `n`-th vector-valued Fourier mode $t \mapsto e^{2\pi i n t} x$ in $L^2(\mathbb{T}; E)$. -/
 def fourierMode (n : ℤ) (x : E) : Lp E 2 circleMeasure :=
-  Lp.multiplicationOperator (fourierLp (T := 1) ∞ n) (Lp.constL 2 circleMeasure ℂ x)
+  Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ n) (Lp.constL 2 circleMeasure ℂ x)
 
 /-- Definitional formula for `fourierMode`. -/
 theorem fourierMode_def (n : ℤ) (x : E) :
     fourierMode n x =
-      Lp.multiplicationOperator (fourierLp (T := 1) ∞ n) (Lp.constL 2 circleMeasure ℂ x) :=
+      Lp.multiplicationOperator (AddCircle.fourierLp (T :=
+          1) ∞ n) (Lp.constL 2 circleMeasure ℂ x) :=
   (rfl)
 
 /-- Almost-everywhere representative of `fourierMode n x`. -/
 theorem coeFn_fourierMode (n : ℤ) (x : E) :
-    (fourierMode n x : UnitAddCircle → E) =ᵐ[circleMeasure] fun t ↦ fourier n t • x := by
+    (fourierMode n x : UnitAddCircle → E) =ᵐ[circleMeasure] fun t ↦ AddCircle.fourier n t • x := by
   rw [fourierMode_def]
-  filter_upwards [Lp.multiplicationOperator_ae (fourierLp (T := 1) ∞ n)
+  filter_upwards [Lp.multiplicationOperator_ae (AddCircle.fourierLp (T := 1) ∞ n)
       (Lp.constL 2 circleMeasure ℂ x),
-    coeFn_fourierLp (T := 1) ∞ n, Lp.coeFn_const 2 circleMeasure x] with t h1 h2 h3
+    AddCircle.coeFn_fourierLp (T := 1) ∞ n, Lp.coeFn_const 2 circleMeasure x] with t h1 h2 h3
   rw [h1, h2, Lp.constL_apply, h3, Function.const_apply]
 
 /-- The `L²` norm of `fourierMode n x` equals `‖x‖`. -/
@@ -422,16 +436,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 /-- The `k`-th Fourier coefficient of `fourierMode n x` is `x` if `k = n` and `0` otherwise. -/
 @[simp]
 theorem fourierCoeff_fourierMode (n : ℤ) (x : E) (k : ℤ) :
-    fourierCoeff (fourierMode n x : UnitAddCircle → E) k = if k = n then x else 0 := by
-  rw [congrFun (fourierCoeff_congr_ae (coeFn_fourierMode n x)) k, fourierCoeff]
-  have h : (fun t : UnitAddCircle ↦ fourier (-k) t • (fourier n t • x)) =
-      fun t : UnitAddCircle ↦ (fourier (-k) t * fourier n t) • x :=
+    AddCircle.fourierCoeff (fourierMode n x : UnitAddCircle → E) k = if k = n then x else 0 := by
+  rw [congrFun (AddCircle.fourierCoeff_congr_ae (coeFn_fourierMode n x)) k, AddCircle.fourierCoeff]
+  have h : (fun t : UnitAddCircle ↦ AddCircle.fourier (-k) t • (AddCircle.fourier n t • x)) =
+      fun t : UnitAddCircle ↦ (AddCircle.fourier (-k) t * AddCircle.fourier n t) • x :=
     funext fun t ↦ smul_smul _ _ _
   rw [h, integral_smul_const]
-  have hfc : (∫ t : UnitAddCircle, fourier (-k) t * fourier n t ∂circleMeasure) =
+  have hfc : (∫ t : UnitAddCircle,
+      AddCircle.fourier (-k) t * AddCircle.fourier n t ∂circleMeasure) =
       if k = n then 1 else 0 := by
-    simpa [fourierCoeff, smul_eq_mul, Pi.single_apply] using
-      congrFun (fourierCoeff_fourier (T := 1) n) k
+    simpa [AddCircle.fourierCoeff, smul_eq_mul, Pi.single_apply] using
+      congrFun (AddCircle.fourierCoeff_fourier (T := 1) n) k
   rw [hfc]
   split_ifs <;> simp
 
@@ -442,7 +457,7 @@ theorem fourierMode_mem_hardySubmodule (n : ℕ) (x : E) :
 
 /-- On the open unit disk, the power series defining `diskEval f w` is absolutely summable. -/
 theorem summable_pow_smul_fourierCoeff (f : HardySpace E) {w : ℂ} (hw : ‖w‖ < 1) :
-    Summable fun n : ℕ ↦ w ^ n • fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ) := by
+    Summable fun n : ℕ ↦ w ^ n • AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ) := by
   refine Summable.of_norm_bounded
     ((summable_geometric_of_lt_one (norm_nonneg w) hw).mul_right ‖f‖) fun n ↦ ?_
   rw [norm_smul, norm_pow]
@@ -450,7 +465,7 @@ theorem summable_pow_smul_fourierCoeff (f : HardySpace E) {w : ℂ} (hw : ‖w�
 
 /-- On the open unit disk, `diskEval f w` is the sum of its power series. -/
 theorem hasSum_diskEval (f : HardySpace E) {w : ℂ} (hw : ‖w‖ < 1) :
-    HasSum (fun n : ℕ ↦ w ^ n • fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))
+    HasSum (fun n : ℕ ↦ w ^ n • AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))
       (diskEval f w) :=
   (summable_pow_smul_fourierCoeff f hw).hasSum
 
@@ -474,10 +489,10 @@ theorem diskEval_sub (f g : HardySpace E) {w : ℂ} (hw : ‖w‖ < 1) :
 theorem hasFPowerSeriesOnBall_diskEval (f : HardySpace E) :
     HasFPowerSeriesOnBall (diskEval f)
       (fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n)
-        (fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))) 0 1 := by
+        (AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))) 0 1 := by
   let p : FormalMultilinearSeries ℂ ℂ E :=
     fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n)
-      (fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))
+      (AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))
   have hr : (1 : ℝ≥0∞) ≤ p.radius := by
     simpa using p.le_radius_of_bound ‖f‖ (r := 1) fun n ↦ by
       rw [NNReal.coe_one, one_pow, mul_one, ContinuousMultilinearMap.norm_mkPiRing]
@@ -500,15 +515,15 @@ theorem differentiableOn_diskEval (f : HardySpace E) :
   (analyticOnNhd_diskEval f).differentiableOn
 
 private theorem eq_of_forall_fourierCoeff_eq {f g : HardySpace E}
-    (h : ∀ n : ℕ, fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ) =
-      fourierCoeff (g : Lp E 2 circleMeasure) (n : ℤ)) : f = g := by
+    (h : ∀ n : ℕ, AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ) =
+      AddCircle.fourierCoeff (g : Lp E 2 circleMeasure) (n : ℤ)) : f = g := by
   apply Subtype.ext
   apply Lp.ext
   refine (integrable_lp (f : Lp E 2 circleMeasure)).ae_eq_of_forall_fourierCoeff_eq
     (integrable_lp (g : Lp E 2 circleMeasure)) fun n ↦ ?_
   by_cases hn : 0 ≤ n
   · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn; exact h k
-  · rw [f.2 n (by omega), g.2 n (by omega)]
+  · rw [f.property n (by omega), g.property n (by omega)]
 
 /-- A Hardy function vanishes iff its disk extension vanishes identically on the open unit disk. -/
 theorem eqOn_diskEval_zero_iff (f : HardySpace E) :
@@ -531,35 +546,38 @@ theorem eqOn_diskEval_zero_iff (f : HardySpace E) :
 /-- `hardyShift` multiplies the disk evaluation by the coordinate `w`. -/
 theorem diskEval_hardyShift (f : HardySpace E) {w : ℂ} (hw : ‖w‖ < 1) :
     diskEval (hardyShift f) w = w • diskEval f w := by
-  have h1 : HasSum (fun n : ℕ ↦ w ^ (n + 1) • fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))
+  have h1 : HasSum (fun n : ℕ ↦ w ^ (n +
+      1) • AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ))
       (w • diskEval f w) := by
     convert (hasSum_diskEval f hw).const_smul w using 1
     funext n; rw [pow_succ', smul_smul]
   have h2 : HasSum
-      (fun n : ℕ ↦ w ^ n • fourierCoeff (hardyShift f : Lp E 2 circleMeasure) (n : ℤ))
+      (fun n : ℕ ↦ w ^ n • AddCircle.fourierCoeff (hardyShift f : Lp E 2 circleMeasure) (n : ℤ))
       (w • diskEval f w) := by
     rw [← hasSum_nat_add_iff' 1]
     simp only [Finset.sum_range_one, pow_zero, fourierCoeff_hardyShift, Nat.cast_zero, zero_sub,
-      f.2 (-1) (by omega), smul_zero, sub_zero]
+      f.property (-1) (by omega), smul_zero, sub_zero]
     convert h1 using 1
     funext n; simp [Nat.cast_add]
   exact (hasSum_diskEval (hardyShift f) hw).unique h2
 
 private def szegoKernelCont (w : Metric.ball (0 : ℂ) 1) (x : E) : C(UnitAddCircle, E) where
-  toFun t := (1 - conj (w : ℂ) * fourier 1 t)⁻¹ • x
+  toFun t := (1 - conj (w : ℂ) * AddCircle.fourier 1 t)⁻¹ • x
   continuous_toFun := by
-    have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
-    have hne : ∀ t : UnitAddCircle, 1 - conj (w : ℂ) * fourier 1 t ≠ 0 := fun t h ↦ by
-      have h1 : ‖conj (w : ℂ) * fourier 1 t‖ = 1 := by rw [(sub_eq_zero.mp h).symm, norm_one]
-      rw [norm_mul, Complex.norm_conj, fourier_apply, Circle.norm_coe, mul_one] at h1
+    have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
+    have hne : ∀ t : UnitAddCircle, 1 - conj (w : ℂ) * AddCircle.fourier 1 t ≠ 0 := fun t h ↦ by
+      have h1 : ‖conj (w : ℂ) * AddCircle.fourier 1 t‖ = 1 := by
+          rw [(sub_eq_zero.mp h).symm, norm_one]
+      rw [norm_mul, Complex.norm_conj, AddCircle.fourier_apply, Circle.norm_coe, mul_one] at h1
       linarith
-    exact ((continuous_const.sub (continuous_const.mul (fourier 1).continuous)).inv₀ hne).smul
+    exact ((continuous_const.sub (continuous_const.mul
+        (AddCircle.fourier 1).continuous)).inv₀ hne).smul
       continuous_const
 
 private theorem fourierCoeff_szegoKernelCont (w : Metric.ball (0 : ℂ) 1) (x : E) (k : ℤ) :
-    fourierCoeff (szegoKernelCont w x : UnitAddCircle → E) k =
+    AddCircle.fourierCoeff (szegoKernelCont w x : UnitAddCircle → E) k =
       if 0 ≤ k then (conj (w : ℂ)) ^ k.toNat • x else 0 := by
-  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   let c : ℤ → E := fun m ↦ if 0 ≤ m then (conj (w : ℂ)) ^ m.toNat • x else 0
   have hcsum : Summable fun m : ℤ ↦ ‖c m‖ := by
     refine summable_int_iff_summable_nat_and_neg.mpr ⟨?_, ?_⟩
@@ -571,21 +589,22 @@ private theorem fourierCoeff_szegoKernelCont (w : Metric.ball (0 : ℂ) 1) (x : 
         dsimp only [c]
         rw [ite_eq_right (by omega), norm_zero, Pi.zero_apply]
       rw [h0]; exact summable_zero
-  have hfun : (szegoKernelCont w x : UnitAddCircle → E) = fun t ↦ ∑' m : ℤ, fourier m t • c m := by
+  have hfun : (szegoKernelCont w x : UnitAddCircle →
+      E) = fun t ↦ ∑' m : ℤ, AddCircle.fourier m t • c m := by
     funext t
-    have hq : ‖conj (w : ℂ) * fourier 1 t‖ < 1 := by
-      rw [norm_mul, Complex.norm_conj, fourier_apply, Circle.norm_coe, mul_one]; exact hw
-    have hnat : HasSum (fun n : ℕ ↦ fourier (n : ℤ) t • c (n : ℤ))
-        ((1 - conj (w : ℂ) * fourier 1 t)⁻¹ • x) := by
+    have hq : ‖conj (w : ℂ) * AddCircle.fourier 1 t‖ < 1 := by
+      rw [norm_mul, Complex.norm_conj, AddCircle.fourier_apply, Circle.norm_coe, mul_one]; exact hw
+    have hnat : HasSum (fun n : ℕ ↦ AddCircle.fourier (n : ℤ) t • c (n : ℤ))
+        ((1 - conj (w : ℂ) * AddCircle.fourier 1 t)⁻¹ • x) := by
       convert (hasSum_geometric_of_norm_lt_one hq).smul_const x using 1
       funext n
       simp only [c, Nat.cast_nonneg, ↓reduceIte, Int.toNat_natCast, smul_smul, mul_pow,
-        fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow,
+        AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow,
         one_zsmul, mul_comm]
     exact ((hasSum_int_iff_nat fun n hn ↦ by
       simp [c, show ¬(0 : ℤ) ≤ n by omega]).mpr hnat).tsum_eq.symm
   rw [hfun]
-  exact congrFun (fourierCoeff_tsum_fourier_smul hcsum) k
+  exact congrFun (AddCircle.fourierCoeff_tsum_fourier_smul hcsum) k
 
 /-- The vector Szegő kernel in $L^\infty(\mathbb{T}; E)$, represented by
 $t \mapsto (1 - \overline{w} e^{2\pi i t})^{-1} x$. -/
@@ -596,13 +615,13 @@ def szegoKernelInfty (w : Metric.ball (0 : ℂ) 1) (x : E) : Lp E ∞ circleMeas
 theorem szegoKernelInfty_mem_hardyInfty (w : Metric.ball (0 : ℂ) 1) (x : E) :
     szegoKernelInfty w x ∈ hardyInfty E := fun k hk ↦ by
   rw [szegoKernelInfty,
-    congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp circleMeasure _)) k,
+    congrFun (AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp circleMeasure _)) k,
     fourierCoeff_szegoKernelCont, ite_eq_right (by omega)]
 
 /-- The vector Szegő reproducing kernel $x \mapsto k_w x \in H^2(\mathbb{T}; E)$ as a bounded
 linear operator $E \to H^2(\mathbb{T}; E)$. -/
 def szegoKernel (w : Metric.ball (0 : ℂ) 1) : E →L[ℂ] HardySpace E :=
-  let hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  let hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   LinearMap.mkContinuous
     { toFun := fun x ↦
         ⟨linftyToL2 (szegoKernelInfty w x),
@@ -622,16 +641,17 @@ def szegoKernel (w : Metric.ball (0 : ℂ) 1) : E →L[ℂ] HardySpace E :=
     (1 - ‖(w : ℂ)‖)⁻¹ fun x ↦ by
       have hpos : 0 < 1 - ‖(w : ℂ)‖ := sub_pos.mpr hw
       change ‖linftyToL2 (szegoKernelInfty w x)‖ ≤ (1 - ‖(w : ℂ)‖)⁻¹ * ‖x‖
-      refine (norm_linftyToL2_le _).trans (Lp.norm_top_le_of_ae_bound (by positivity) ?_)
+      refine (norm_linftyToL2_le _).trans (Lp.norm_le_of_ae_bound_top (by positivity) ?_)
       filter_upwards [ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) circleMeasure
         (szegoKernelCont w x)] with t ht
       change ‖(ContinuousMap.toLp ∞ circleMeasure ℂ (szegoKernelCont w x)) t‖ ≤ _
       rw [ht]
-      change ‖(1 - conj (w : ℂ) * fourier 1 t)⁻¹ • x‖ ≤ (1 - ‖(w : ℂ)‖)⁻¹ * ‖x‖
+      change ‖(1 - conj (w : ℂ) * AddCircle.fourier 1 t)⁻¹ • x‖ ≤ (1 - ‖(w : ℂ)‖)⁻¹ * ‖x‖
       rw [norm_smul, norm_inv]
       refine mul_le_mul_of_nonneg_right (inv_anti₀ hpos ?_) (norm_nonneg x)
-      have hsub := norm_sub_norm_le (1 : ℂ) (conj (w : ℂ) * fourier 1 t)
-      rw [norm_one, norm_mul, Complex.norm_conj, fourier_apply, Circle.norm_coe, mul_one] at hsub
+      have hsub := norm_sub_norm_le (1 : ℂ) (conj (w : ℂ) * AddCircle.fourier 1 t)
+      rw [norm_one, norm_mul, Complex.norm_conj, AddCircle.fourier_apply, Circle.norm_coe,
+        mul_one] at hsub
       exact hsub
 
 /-- Definitional `L²` coercion of `szegoKernel w x`. -/
@@ -642,7 +662,7 @@ theorem szegoKernel_def (w : Metric.ball (0 : ℂ) 1) (x : E) :
 /-- Almost-everywhere boundary formula for `szegoKernel w x`. -/
 theorem coeFn_szegoKernel (w : Metric.ball (0 : ℂ) 1) (x : E) :
     (szegoKernel w x : Lp E 2 circleMeasure) =ᵐ[circleMeasure]
-      fun t ↦ (1 - conj (w : ℂ) * fourier 1 t)⁻¹ • x :=
+      fun t ↦ (1 - conj (w : ℂ) * AddCircle.fourier 1 t)⁻¹ • x :=
   (coeFn_linftyToL2 (szegoKernelInfty w x)).trans
     (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) circleMeasure (szegoKernelCont w x))
 
@@ -654,10 +674,10 @@ theorem szegoKernel_mem_hardyInfty (w : Metric.ball (0 : ℂ) 1) (x : E) :
 /-- The `n`-th nonnegative Fourier coefficient of `szegoKernel w x` is `conj w ^ n • x`. -/
 @[simp]
 theorem fourierCoeff_szegoKernel (w : Metric.ball (0 : ℂ) 1) (x : E) (n : ℕ) :
-    fourierCoeff (szegoKernel w x : Lp E 2 circleMeasure) (n : ℤ) =
+    AddCircle.fourierCoeff (szegoKernel w x : Lp E 2 circleMeasure) (n : ℤ) =
       (conj (w : ℂ)) ^ n • x := by
   rw [szegoKernel_def, fourierCoeff_linftyToL2, szegoKernelInfty,
-    congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp circleMeasure _)) (n : ℤ),
+    congrFun (AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp circleMeasure _)) (n : ℤ),
     fourierCoeff_szegoKernelCont]
   simp
 
@@ -673,7 +693,7 @@ theorem szegoKernel_zero_eq_const (x : E) :
 /-- Disk evaluation of `szegoKernel w x` at `z ∈ 𝔻` is `(1 - conj w * z)⁻¹ • x`. -/
 theorem diskEval_szegoKernel (w : Metric.ball (0 : ℂ) 1) (x : E) {z : ℂ} (hz : ‖z‖ < 1) :
     diskEval (szegoKernel w x) z = (1 - conj (w : ℂ) * z)⁻¹ • x := by
-  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   have hprod : ‖conj (w : ℂ) * z‖ < 1 := by
     rw [norm_mul, Complex.norm_conj]; nlinarith [norm_nonneg (w : ℂ), norm_nonneg z]
   refine (hasSum_diskEval (szegoKernel w x) hz).unique ?_
@@ -690,16 +710,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteS
 
 /-- Inner product of a Fourier mode against any `L²` function extracts the Fourier coefficient. -/
 theorem inner_fourierMode (n : ℤ) (x : E) (f : Lp E 2 circleMeasure) :
-    ⟪fourierMode n x, f⟫_ℂ = ⟪x, fourierCoeff (f : UnitAddCircle → E) n⟫_ℂ := by
-  rw [L2.inner_def, fourierCoeff, ← innerSL_apply_apply ℂ x,
+    ⟪fourierMode n x, f⟫_ℂ = ⟪x, AddCircle.fourierCoeff (f : UnitAddCircle → E) n⟫_ℂ := by
+  rw [L2.inner_def, AddCircle.fourierCoeff, ← innerSL_apply_apply ℂ x,
     ← (innerSL ℂ x).integral_comp_comm ((integrable_lp f).fourier_smul (-n))]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_fourierMode n x] with t ht
-  rw [ht, inner_smul_left, innerSL_apply_apply, inner_smul_right, fourier_neg]
+  rw [ht, inner_smul_left, innerSL_apply_apply, inner_smul_right, AddCircle.fourier_neg]
 
 /-- Right-hand variant of `inner_fourierMode`. -/
 theorem inner_fourierMode_right (f : Lp E 2 circleMeasure) (n : ℤ) (x : E) :
-    ⟪f, fourierMode n x⟫_ℂ = ⟪fourierCoeff (f : UnitAddCircle → E) n, x⟫_ℂ := by
+    ⟪f, fourierMode n x⟫_ℂ = ⟪AddCircle.fourierCoeff (f : UnitAddCircle → E) n, x⟫_ℂ := by
   rw [← inner_conj_symm, inner_fourierMode, inner_conj_symm]
 
 /-- Distinct Fourier modes are orthogonal, and matching modes preserve inner products. -/
@@ -723,17 +743,17 @@ private theorem isHilbertSum_fourierMode :
     refine Submodule.orthogonal_eq_bot_iff.mp (eq_bot_iff.mpr fun f hf ↦ Lp.ext ?_)
     refine ((integrable_lp f).ae_eq_zero_of_forall_fourierCoeff_eq_zero fun n ↦ ?_).trans
       (Lp.coeFn_zero E 2 circleMeasure).symm
-    have hmem : fourierMode n (fourierCoeff (f : UnitAddCircle → E) n) ∈
+    have hmem : fourierMode n (AddCircle.fourierCoeff (f : UnitAddCircle → E) n) ∈
         (⨆ i : ℤ, LinearMap.range
           (fourierModeIsometry (E := E) i).toLinearMap).topologicalClosure :=
       Submodule.le_topologicalClosure _
-        (Submodule.mem_iSup_of_mem n ⟨fourierCoeff (f : UnitAddCircle → E) n, rfl⟩)
+        (Submodule.mem_iSup_of_mem n ⟨AddCircle.fourierCoeff (f : UnitAddCircle → E) n, rfl⟩)
     have horth := (Submodule.mem_orthogonal _ _).mp hf _ hmem
     rwa [inner_fourierMode, inner_self_eq_zero] at horth
 
 private theorem fourierHilbertSumEquiv_apply (f : Lp E 2 circleMeasure) (n : ℤ) :
     (isHilbertSum_fourierMode (E := E)).linearIsometryEquiv f n =
-      fourierCoeff (f : UnitAddCircle → E) n := by
+      AddCircle.fourierCoeff (f : UnitAddCircle → E) n := by
   apply ext_inner_left ℂ
   intro x
   rw [← lp.inner_single_left (𝕜 := ℂ) (G := fun _ : ℤ ↦ E) n x,
@@ -745,7 +765,7 @@ private theorem fourierHilbertSumEquiv_apply (f : Lp E 2 circleMeasure) (n : ℤ
 /-- **Fourier expansion in $L^2(\mathbb{T}; E)$.** Every $f \in L^2(\mathbb{T}; E)$ is the
 unconditional $L^2$ sum of its vector-valued Fourier modes. -/
 theorem hasSum_fourierMode_fourierCoeff (f : Lp E 2 circleMeasure) :
-    HasSum (fun n : ℤ ↦ fourierMode n (fourierCoeff (f : UnitAddCircle → E) n)) f := by
+    HasSum (fun n : ℤ ↦ fourierMode n (AddCircle.fourierCoeff (f : UnitAddCircle → E) n)) f := by
   have h := (isHilbertSum_fourierMode (E := E)).hasSum_linearIsometryEquiv_symm
     ((isHilbertSum_fourierMode (E := E)).linearIsometryEquiv f)
   rw [LinearIsometryEquiv.symm_apply_apply] at h
@@ -755,8 +775,8 @@ theorem hasSum_fourierMode_fourierCoeff (f : Lp E 2 circleMeasure) :
 
 /-- The series of inner products of Fourier coefficients sums unconditionally to `⟪f, g⟫_ℂ`. -/
 theorem hasSum_inner_fourierCoeff (f g : Lp E 2 circleMeasure) :
-    HasSum (fun n : ℤ ↦ ⟪fourierCoeff (f : UnitAddCircle → E) n,
-      fourierCoeff (g : UnitAddCircle → E) n⟫_ℂ) ⟪f, g⟫_ℂ := by
+    HasSum (fun n : ℤ ↦ ⟪AddCircle.fourierCoeff (f : UnitAddCircle → E) n,
+      AddCircle.fourierCoeff (g : UnitAddCircle → E) n⟫_ℂ) ⟪f, g⟫_ℂ := by
   have h := lp.hasSum_inner (𝕜 := ℂ)
     ((isHilbertSum_fourierMode (E := E)).linearIsometryEquiv f)
     ((isHilbertSum_fourierMode (E := E)).linearIsometryEquiv g)
@@ -765,13 +785,13 @@ theorem hasSum_inner_fourierCoeff (f g : Lp E 2 circleMeasure) :
 
 /-- **Parseval's inner product identity** on $L^2(\mathbb{T}; E)$. -/
 theorem parseval_inner (f g : Lp E 2 circleMeasure) :
-    ⟪f, g⟫_ℂ = ∑' n : ℤ, ⟪fourierCoeff (f : UnitAddCircle → E) n,
-      fourierCoeff (g : UnitAddCircle → E) n⟫_ℂ :=
+    ⟪f, g⟫_ℂ = ∑' n : ℤ, ⟪AddCircle.fourierCoeff (f : UnitAddCircle → E) n,
+      AddCircle.fourierCoeff (g : UnitAddCircle → E) n⟫_ℂ :=
   (hasSum_inner_fourierCoeff f g).tsum_eq.symm
 
 /-- The sum of squared norms of Fourier coefficients equals the squared $L^2$ norm. -/
 theorem tsum_norm_sq_fourierCoeff_eq (f : Lp E 2 circleMeasure) :
-    ∑' n : ℤ, ‖fourierCoeff (f : UnitAddCircle → E) n‖ ^ 2 = ‖f‖ ^ 2 := by
+    ∑' n : ℤ, ‖AddCircle.fourierCoeff (f : UnitAddCircle → E) n‖ ^ 2 = ‖f‖ ^ 2 := by
   have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num)
     ((isHilbertSum_fourierMode (E := E)).linearIsometryEquiv f)
   simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
@@ -780,37 +800,39 @@ theorem tsum_norm_sq_fourierCoeff_eq (f : Lp E 2 circleMeasure) :
 
 /-- **Parseval's norm identity** on $L^2(\mathbb{T}; E)$. -/
 theorem parseval_norm_sq (f : Lp E 2 circleMeasure) :
-    ‖f‖ ^ 2 = ∑' n : ℤ, ‖fourierCoeff (f : UnitAddCircle → E) n‖ ^ 2 :=
+    ‖f‖ ^ 2 = ∑' n : ℤ, ‖AddCircle.fourierCoeff (f : UnitAddCircle → E) n‖ ^ 2 :=
   (tsum_norm_sq_fourierCoeff_eq f).symm
 
 /-- Hardy-space Parseval inner-product sum indexed by `ℕ`. -/
 theorem hasSum_inner_fourierCoeff_hardy (f g : HardySpace E) :
-    HasSum (fun n : ℕ ↦ ⟪fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ),
-      fourierCoeff (g : Lp E 2 circleMeasure) (n : ℤ)⟫_ℂ) ⟪f, g⟫_ℂ :=
+    HasSum (fun n : ℕ ↦ ⟪AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ),
+      AddCircle.fourierCoeff (g : Lp E 2 circleMeasure) (n : ℤ)⟫_ℂ) ⟪f, g⟫_ℂ :=
   let fL : Lp E 2 circleMeasure := f
   let gL : Lp E 2 circleMeasure := g
   (hasSum_int_iff_nat fun n hn ↦ by
-    change ⟪fourierCoeff (fL : UnitAddCircle → E) n,
-      fourierCoeff (gL : UnitAddCircle → E) n⟫_ℂ = 0
-    rw [f.2 n hn, inner_zero_left]).mp (hasSum_inner_fourierCoeff fL gL)
+    change ⟪AddCircle.fourierCoeff (fL : UnitAddCircle → E) n,
+      AddCircle.fourierCoeff (gL : UnitAddCircle → E) n⟫_ℂ = 0
+    rw [f.property n hn, inner_zero_left]).mp (hasSum_inner_fourierCoeff fL gL)
 
 /-- Hardy-space Parseval inner-product identity indexed by `ℕ`. -/
 theorem parseval_inner_hardy (f g : HardySpace E) :
-    ⟪f, g⟫_ℂ = ∑' n : ℕ, ⟪fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ),
-      fourierCoeff (g : Lp E 2 circleMeasure) (n : ℤ)⟫_ℂ :=
+    ⟪f, g⟫_ℂ = ∑' n : ℕ, ⟪AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ),
+      AddCircle.fourierCoeff (g : Lp E 2 circleMeasure) (n : ℤ)⟫_ℂ :=
   (hasSum_inner_fourierCoeff_hardy f g).tsum_eq.symm
 
 private theorem hasSum_norm_sq_hardy (f : HardySpace E) :
-    HasSum (fun n : ℕ ↦ ‖fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ)‖ ^ 2) (‖f‖ ^ 2) := by
+    HasSum (fun n : ℕ ↦ ‖AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ)‖ ^ 2)
+        (‖f‖ ^ 2) := by
   have h := lp.hasSum_norm (p := 2) (by norm_num)
     ((isHilbertSum_fourierMode (E := E)).linearIsometryEquiv (f : Lp E 2 circleMeasure))
   simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
     fourierHilbertSumEquiv_apply] at h
-  exact (hasSum_int_iff_nat fun n hn ↦ by rw [f.2 n hn, norm_zero, zero_pow two_ne_zero]).mp h
+  exact (hasSum_int_iff_nat fun n hn ↦ by rw [f.property n hn, norm_zero, zero_pow
+      two_ne_zero]).mp h
 
 /-- Hardy-space Parseval norm identity indexed by `ℕ`. -/
 theorem parseval_norm_sq_hardy (f : HardySpace E) :
-    ‖f‖ ^ 2 = ∑' n : ℕ, ‖fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ)‖ ^ 2 :=
+    ‖f‖ ^ 2 = ∑' n : ℕ, ‖AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (n : ℤ)‖ ^ 2 :=
   (hasSum_norm_sq_hardy f).tsum_eq.symm
 
 /-- The orthogonal Riesz projection $P_+ \colon L^2(\mathbb{T}; E) \to H^2(\mathbb{T}; E)$. -/
@@ -847,24 +869,25 @@ theorem hardyProj_coe (f : HardySpace E) : hardyProj (f : Lp E 2 circleMeasure) 
 @[simp]
 theorem hardyAmbientProj_coe (f : HardySpace E) :
     hardyAmbientProj (f : Lp E 2 circleMeasure) = f :=
-  Submodule.starProjection_eq_self_iff.mpr f.2
+  Submodule.starProjection_eq_self_iff.mpr f.property
 
 /-- The orthogonal complement of `hardySubmodule E` consists of functions whose nonnegative
 Fourier coefficients vanish. -/
 theorem mem_hardySubmodule_orthogonal_iff (f : Lp E 2 circleMeasure) :
-    f ∈ (hardySubmodule E)ᗮ ↔ ∀ n : ℕ, fourierCoeff (f : UnitAddCircle → E) (n : ℤ) = 0 := by
+    f ∈ (hardySubmodule E)ᗮ ↔
+        ∀ n : ℕ, AddCircle.fourierCoeff (f : UnitAddCircle → E) (n : ℤ) = 0 := by
   constructor
   · intro hf n
     have h0 := (Submodule.mem_orthogonal _ _).mp hf
-      (fourierMode (n : ℤ) (fourierCoeff (f : UnitAddCircle → E) (n : ℤ)))
+      (fourierMode (n : ℤ) (AddCircle.fourierCoeff (f : UnitAddCircle → E) (n : ℤ)))
       (fourierMode_mem_hardySubmodule n _)
     rwa [inner_fourierMode, inner_self_eq_zero] at h0
   · intro hf
     rw [Submodule.mem_orthogonal]
     intro g hg
     rw [parseval_inner]
-    have hzero : (fun n : ℤ ↦ ⟪fourierCoeff (g : UnitAddCircle → E) n,
-        fourierCoeff (f : UnitAddCircle → E) n⟫_ℂ) = 0 := funext fun n ↦ by
+    have hzero : (fun n : ℤ ↦ ⟪AddCircle.fourierCoeff (g : UnitAddCircle → E) n,
+        AddCircle.fourierCoeff (f : UnitAddCircle → E) n⟫_ℂ) = 0 := funext fun n ↦ by
       by_cases hn : 0 ≤ n
       · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn; rw [hf k, inner_zero_right]; rfl
       · rw [hg n (by omega), inner_zero_left]; rfl
@@ -874,20 +897,20 @@ theorem mem_hardySubmodule_orthogonal_iff (f : Lp E 2 circleMeasure) :
 /-- `hardyAmbientProj` retains nonnegative Fourier coefficients and kills negative ones. -/
 @[simp]
 theorem fourierCoeff_hardyAmbientProj (f : Lp E 2 circleMeasure) (n : ℤ) :
-    fourierCoeff (hardyAmbientProj f : UnitAddCircle → E) n =
-      if 0 ≤ n then fourierCoeff (f : UnitAddCircle → E) n else 0 := by
+    AddCircle.fourierCoeff (hardyAmbientProj f : UnitAddCircle → E) n =
+      if 0 ≤ n then AddCircle.fourierCoeff (f : UnitAddCircle → E) n else 0 := by
   split_ifs with hn
   · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
     have hsub := (mem_hardySubmodule_orthogonal_iff _).mp
       (Submodule.sub_starProjection_mem_orthogonal (K := hardySubmodule E) f) k
     have hsub' := (fourierCoeffCLM (E := E) (p := 2) (k : ℤ)).map_sub f (hardyAmbientProj f)
     exact (sub_eq_zero.mp (hsub'.symm.trans hsub)).symm
-  · exact (hardyProj f).2 n (by omega)
+  · exact (hardyProj f).property n (by omega)
 
 /-- `hardyProj` retains nonnegative Fourier coefficients and kills negative ones. -/
 theorem fourierCoeff_hardyProj (f : Lp E 2 circleMeasure) (n : ℤ) :
-    fourierCoeff (hardyProj f : Lp E 2 circleMeasure) n =
-      if 0 ≤ n then fourierCoeff (f : UnitAddCircle → E) n else 0 :=
+    AddCircle.fourierCoeff (hardyProj f : Lp E 2 circleMeasure) n =
+      if 0 ≤ n then AddCircle.fourierCoeff (f : UnitAddCircle → E) n else 0 :=
   fourierCoeff_hardyAmbientProj f n
 
 /-- Orthogonal decomposition of `L²(E)` into `hardySubmodule E` and its orthogonal complement. -/
@@ -898,7 +921,7 @@ theorem coe_hardyAmbientProj_add_orthogonal (f : Lp E 2 circleMeasure) :
 /-- **Reproducing property.** Pairing with `szegoKernel w x` reproduces disk evaluation at `w`. -/
 theorem inner_szegoKernel (w : Metric.ball (0 : ℂ) 1) (x : E) (f : HardySpace E) :
     ⟪szegoKernel w x, f⟫_ℂ = ⟪x, diskEval f w⟫_ℂ := by
-  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   have h2 := (innerSL ℂ x).hasSum (hasSum_diskEval f hw)
   rw [innerSL_apply_apply] at h2
   refine (hasSum_inner_fourierCoeff_hardy (szegoKernel w x) f).unique ?_
@@ -914,7 +937,7 @@ theorem inner_left_szegoKernel (f : HardySpace E) (w : Metric.ball (0 : ℂ) 1) 
 /-- Squared Hilbert norm of the vector Szegő kernel. -/
 theorem norm_szegoKernel_sq (w : Metric.ball (0 : ℂ) 1) (x : E) :
     ‖szegoKernel w x‖ ^ 2 = (1 - ‖(w : ℂ)‖ ^ 2)⁻¹ * ‖x‖ ^ 2 := by
-  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   rw [norm_sq_eq_re_inner (𝕜 := ℂ), inner_szegoKernel, diskEval_szegoKernel w x hw,
     inner_smul_right, Complex.conj_mul', ← Complex.ofReal_pow, ← Complex.ofReal_one,
     ← Complex.ofReal_sub, ← Complex.ofReal_inv, RCLike.re_to_complex, Complex.re_ofReal_mul,
@@ -923,7 +946,7 @@ theorem norm_szegoKernel_sq (w : Metric.ball (0 : ℂ) 1) (x : E) :
 /-- Sharp Hilbert norm of the vector Szegő kernel. -/
 theorem norm_szegoKernel (w : Metric.ball (0 : ℂ) 1) (x : E) :
     ‖szegoKernel w x‖ = ‖x‖ / √(1 - ‖(w : ℂ)‖ ^ 2) := by
-  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.2
+  have hw : ‖(w : ℂ)‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using w.property
   have hpos : 0 < 1 - ‖(w : ℂ)‖ ^ 2 := by nlinarith [norm_nonneg (w : ℂ)]
   have hroot := congrArg Real.sqrt (norm_szegoKernel_sq w x)
   rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (inv_nonneg.mpr hpos.le), Real.sqrt_inv,
@@ -961,17 +984,17 @@ theorem hardyBackwardShift_def :
 
 private theorem hardyShift_eq_compress :
     hardyShift (E := E) =
-      hardyProj ∘L Lp.multiplicationOperator (fourierLp (T := 1) ∞ 1) ∘L
+      hardyProj ∘L Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ 1) ∘L
         (hardySubmodule E).subtypeL := by
   ext f : 1
   apply Subtype.ext
   rw [coe_hardyShift_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     coe_hardyProj_apply, Submodule.subtypeL_apply]
-  exact (Submodule.starProjection_eq_self_iff.mpr (hardyShift f).2).symm
+  exact (Submodule.starProjection_eq_self_iff.mpr (hardyShift f).property).symm
 
 private theorem hardyBackwardShift_eq_compress :
     hardyBackwardShift (E := E) =
-      hardyProj ∘L Lp.multiplicationOperator (fourierLp (T := 1) ∞ (-1)) ∘L
+      hardyProj ∘L Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ (-1)) ∘L
         (hardySubmodule E).subtypeL := by
   rw [hardyBackwardShift_def, hardyShift_eq_compress, ContinuousLinearMap.adjoint_comp,
     ContinuousLinearMap.adjoint_comp, Submodule.adjoint_subtypeL,
@@ -981,16 +1004,16 @@ private theorem hardyBackwardShift_eq_compress :
 /-- The backward shift shifts nonnegative Fourier coefficients down by `1`. -/
 @[simp]
 theorem fourierCoeff_hardyBackwardShift (f : HardySpace E) (n : ℕ) :
-    fourierCoeff (hardyBackwardShift f : Lp E 2 circleMeasure) (n : ℤ) =
-      fourierCoeff (f : Lp E 2 circleMeasure) ((n : ℤ) + 1) := by
+    AddCircle.fourierCoeff (hardyBackwardShift f : Lp E 2 circleMeasure) (n : ℤ) =
+      AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) ((n : ℤ) + 1) := by
   rw [hardyBackwardShift_eq_compress, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, fourierCoeff_hardyProj,
     ite_eq_left (Nat.cast_nonneg n), fourierCoeff_fourierLp_smul, sub_neg_eq_add]
 
 /-- Iterated backward shift shifts nonnegative Fourier coefficients down by `k`. -/
 theorem fourierCoeff_hardyBackwardShift_pow (f : HardySpace E) (k n : ℕ) :
-    fourierCoeff ((hardyBackwardShift ^ k) f : Lp E 2 circleMeasure) (n : ℤ) =
-      fourierCoeff (f : Lp E 2 circleMeasure) ((n + k : ℕ) : ℤ) := by
+    AddCircle.fourierCoeff ((hardyBackwardShift ^ k) f : Lp E 2 circleMeasure) (n : ℤ) =
+      AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) ((n + k : ℕ) : ℤ) := by
   induction k generalizing f with
   | zero => simp
   | succ k ih =>
@@ -1018,7 +1041,7 @@ theorem one_sub_hardyShift_comp_adjoint (f : HardySpace E) :
     Submodule.coe_sub, fourierCoeff_coe_sub,
     fourierCoeff_hardyShift, fourierCoeff_szegoKernel, diskEval_zero_arg]
   cases n with
-  | zero => simp [(hardyBackwardShift f).2 (-1) (by omega)]
+  | zero => simp [(hardyBackwardShift f).property (-1) (by omega)]
   | succ k =>
     have hk : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by push_cast; ring
     rw [hk, fourierCoeff_hardyBackwardShift]; simp [Nat.cast_add]
@@ -1027,21 +1050,21 @@ theorem one_sub_hardyShift_comp_adjoint (f : HardySpace E) :
 $(S^* f)(t) = e^{-2\pi i t}(f(t) - f(0))$. -/
 theorem coe_hardyBackwardShift_apply (f : HardySpace E) :
     (hardyBackwardShift f : Lp E 2 circleMeasure) =ᵐ[circleMeasure]
-      fun t ↦ fourier (-1) t • ((f : Lp E 2 circleMeasure) t - diskEval f 0) := by
+      fun t ↦ AddCircle.fourier (-1) t • ((f : Lp E 2 circleMeasure) t - diskEval f 0) := by
   have hdef := congrArg (fun g : HardySpace E ↦ (g : Lp E 2 circleMeasure))
     (one_sub_hardyShift_comp_adjoint f)
   rw [sub_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.comp_apply,
     Submodule.coe_sub, coe_hardyShift_apply, szegoKernel_zero_eq_const] at hdef
-  have hshift : Lp.multiplicationOperator (fourierLp (T := 1) ∞ 1)
+  have hshift : Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ 1)
       (hardyBackwardShift f : Lp E 2 circleMeasure) =
       (f : Lp E 2 circleMeasure) - Lp.const 2 circleMeasure (diskEval f 0) :=
     eq_sub_of_add_eq (by rw [add_comm]; exact (eq_add_of_sub_eq hdef).symm)
-  filter_upwards [Lp.multiplicationOperator_ae (fourierLp (T := 1) ∞ 1)
+  filter_upwards [Lp.multiplicationOperator_ae (AddCircle.fourierLp (T := 1) ∞ 1)
       (hardyBackwardShift f : Lp E 2 circleMeasure),
-    coeFn_fourierLp (T := 1) ∞ 1,
+    AddCircle.coeFn_fourierLp (T := 1) ∞ 1,
     Lp.coeFn_sub (f : Lp E 2 circleMeasure) (Lp.const 2 circleMeasure (diskEval f 0)),
     Lp.coeFn_const 2 circleMeasure (diskEval f 0)] with t hm h1 hsub hconst
-  have ht : fourier 1 t • (hardyBackwardShift f : Lp E 2 circleMeasure) t =
+  have ht : AddCircle.fourier 1 t • (hardyBackwardShift f : Lp E 2 circleMeasure) t =
       (f : Lp E 2 circleMeasure) t - diskEval f 0 := by
     have := congrArg (fun g : Lp E 2 circleMeasure ↦ g t) hshift
     rw [hm, h1, hsub, Pi.sub_apply, hconst, Function.const_apply] at this
@@ -1074,7 +1097,7 @@ theorem tendsto_hardyBackwardShift_pow_apply (f : HardySpace E) :
   have hsq : Tendsto (fun n : ℕ ↦ ‖(hardyBackwardShift ^ n) f‖ ^ 2) atTop (𝓝 0) := by
     have htail : Tendsto
         (fun n : ℕ ↦ ‖f‖ ^ 2 - ∑ k ∈ Finset.range n,
-          ‖fourierCoeff (f : Lp E 2 circleMeasure) (k : ℤ)‖ ^ 2)
+          ‖AddCircle.fourierCoeff (f : Lp E 2 circleMeasure) (k : ℤ)‖ ^ 2)
         atTop (𝓝 0) := by
       have hsub := (tendsto_const_nhds (x := ‖f‖ ^ 2)).sub hsum.tendsto_sum_nat
       rw [show ‖f‖ ^ 2 - ‖f‖ ^ 2 = 0 from sub_self _] at hsub
@@ -1099,8 +1122,8 @@ theorem hardySubmodule_complex_eq : hardySubmodule ℂ = TauCeti.hardySubmodule 
 
 /-- Canonical isometric isomorphism `HardySpace ℂ ≃ₗᵢ[ℂ] TauCeti.HardySpace`. -/
 def hardySpaceComplexEquiv : HardySpace ℂ ≃ₗᵢ[ℂ] TauCeti.HardySpace where
-  toFun f := ⟨f.1, hardySubmodule_complex_eq ▸ f.2⟩
-  invFun f := ⟨f.1, hardySubmodule_complex_eq.symm ▸ f.2⟩
+  toFun f := ⟨f.val, hardySubmodule_complex_eq ▸ f.property⟩
+  invFun f := ⟨f.val, hardySubmodule_complex_eq.symm ▸ f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

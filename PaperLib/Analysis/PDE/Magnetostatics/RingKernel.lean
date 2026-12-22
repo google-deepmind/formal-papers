@@ -47,6 +47,12 @@ double fundamental-theorem-of-calculus reduction to one-dimensional logarithmic 
   `PaperLib.Magnetostatics.axialLogKernel_zero_obs`,
   `PaperLib.Magnetostatics.cornerAlternatingSum_axialLogKernel_zero_pos`: smoothness, joint
   continuity, axial reflection symmetries, on-axis closed forms, and strict on-axis positivity.
+
+## References
+
+* Pavel Karban, David Pánek, Tamás Orosz, Ivo Doležel, *Semi-Analytical Solution for a
+  Multi-Objective TEAM Benchmark Problem*, arXiv:2008.06954 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

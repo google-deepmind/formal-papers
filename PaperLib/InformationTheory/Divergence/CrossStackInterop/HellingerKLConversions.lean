@@ -6,7 +6,15 @@ public import PaperLib.InformationTheory.FisherInformation.Score.Basic
 public import PaperLib.InformationTheory.Entropy.Shannon
 public import PaperLib.InformationTheory.FDivergence.Basic
 public import PaperLib.Probability.HypoellipticDiffusion.GaussianSteinFisher
-public import TauCeti.MeasureTheory.Integral.Entropy
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Duality
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Perturbation
+public import TauCeti.MeasureTheory.Integral.Entropy.Han
+public import TauCeti.MeasureTheory.Integral.Entropy.Pi
+public import TauCeti.MeasureTheory.Integral.Entropy.Product
+public import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 
 /-!
 # Cross-Stack Hellinger, KL Divergence, and Entropy Conversion Bridges
@@ -45,6 +53,12 @@ across `Mathlib`, `TauCeti`, and `PaperLib`:
   `ProbabilityTheory.relativeEntropy ν f = ν.entropy f` whenever `∫ x, f x ∂ν = 1`.
 - `InformationTheory.DivergenceInterop.exists_bool_hellinger_kl_bridge_witness`:
   non-degenerate witness on `Bool` where all bridged divergences are strictly positive and finite.
+
+## References
+
+* Ananth Balashankar, Ziteng Sun, Jonathan Berant, Jacob Eisenstein, Michael Collins, et al.,
+  *InfAlign: Inference-aware language model alignment*, arXiv:2412.19792 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

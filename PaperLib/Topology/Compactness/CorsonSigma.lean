@@ -114,7 +114,7 @@ theorem dense_preimage_corsonSigmaProduct_pi [∀ i, TopologicalSpace (X i)] (ba
   refine dense_iff_inter_open.mpr fun V hVo ⟨x, hxV⟩ ↦ ?_
   obtain ⟨U, hUo, rfl⟩ := isOpen_induced_iff.mp hVo
   obtain ⟨z, hzU, hzSigma, hzD⟩ :=
-    (dense_corsonSigmaProduct_inter_pi base hD hbase).inter_open_nonempty U hUo ⟨x.1, hxV⟩
+    (dense_corsonSigmaProduct_inter_pi base hD hbase).inter_open_nonempty U hUo ⟨x.val, hxV⟩
   exact ⟨⟨z, hzSigma⟩, hzU, hzD⟩
 
 /-- In a product of $T_1$ spaces, the box product of coordinatewise closures of any countable subset
@@ -152,9 +152,9 @@ of coordinatewise singleton closures. -/
 theorem closure_singleton_corsonSigmaProduct [∀ i, TopologicalSpace (X i)] (base : ∀ i, X i)
     (x : corsonSigmaProduct base) :
     closure ({x} : Set (corsonSigmaProduct base)) =
-      Subtype.val ⁻¹' univ.pi (fun i ↦ closure ({x.1 i} : Set (X i))) := by
+      Subtype.val ⁻¹' univ.pi (fun i ↦ closure ({x.val i} : Set (X i))) := by
   rw [IsInducing.subtypeVal.closure_eq_preimage_closure_image, image_singleton]
-  have hsing : ({x.1} : Set (∀ i, X i)) = univ.pi (fun i ↦ ({x.1 i} : Set (X i))) := by
+  have hsing : ({x.val} : Set (∀ i, X i)) = univ.pi (fun i ↦ ({x.val i} : Set (X i))) := by
     ext y
     simp [funext_iff]
   rw [hsing, closure_pi_set]
@@ -197,7 +197,7 @@ private lemma exists_finset_open_box_subset {ι : Type*} {X : ι → Type*}
   rwa [ite_eq_left (Finset.mem_coe.mp hi)] at hyi
 
 private def corsonExtend {ι : Type*} {X : ι → Type*} (base : ∀ i, X i) {B : Set ι}
-    (hB : B.Countable) [DecidablePred (· ∈ B)] (c : ∀ i : B, X i.1) :
+    (hB : B.Countable) [DecidablePred (· ∈ B)] (c : ∀ i : B, X i.val) :
     TopologicalSpace.corsonSigmaProduct base :=
   ⟨fun i ↦ if hi : i ∈ B then c ⟨i, hi⟩ else base i,
     hB.mono fun i hi ↦ by
@@ -246,28 +246,28 @@ private lemma exists_diagonal_subseq_of_countable {ι : Type*} [Countable ι]
   obtain ⟨f, hf⟩ := exists_injective_nat ι
   let step : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} → {ψ : ℕ → ℕ // StrictMono ψ} := fun m p ↦
     if h : ∃ i : ι, f i = m then
-      let hex := hstep h.choose p.1 p.2
-      ⟨p.1 ∘ hex.choose, p.2.comp hex.choose_spec.1⟩
+      let hex := hstep h.choose p.val p.property
+      ⟨p.val ∘ hex.choose, p.property.comp hex.choose_spec.1⟩
     else p
   let seq : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} := Nat.rec ⟨id, strictMono_id⟩ step
-  have hsub : ∀ m, range (seq (m + 1)).1 ⊆ range (seq m).1 := fun m ↦ by
+  have hsub : ∀ m, range (seq (m + 1)).val ⊆ range (seq m).val := fun m ↦ by
     dsimp only [seq, step]
     split_ifs with h
     · dsimp only
       exact range_comp_subset_range _ _
     · exact Subset.rfl
   obtain ⟨φ, hφ_mono, hφ_ev⟩ := countable_diagonal_extraction
-    (antitone_nat_of_succ_le hsub) (fun m ↦ infinite_range_of_injective (seq m).2.injective)
-  refine ⟨φ, hφ_mono, fun i ↦ ⟨(seq (f i + 1)).1, (seq (f i + 1)).2, ?_, hφ_ev (f i + 1)⟩⟩
+    (antitone_nat_of_succ_le hsub) (fun m ↦ infinite_range_of_injective (seq m).property.injective)
+  refine ⟨φ, hφ_mono, fun i ↦ ⟨(seq (f i + 1)).val, (seq (f i + 1)).property, ?_, hφ_ev (f i + 1)⟩⟩
   have hex : ∃ j : ι, f j = f i := ⟨i, rfl⟩
   have hch : hex.choose = i := hf hex.choose_spec
-  have hstep_eq : (seq (f i + 1)).1 =
-      (seq (f i)).1 ∘ (hstep hex.choose (seq (f i)).1 (seq (f i)).2).choose := by
-    change (step (f i) (seq (f i))).1 = _
+  have hstep_eq : (seq (f i + 1)).val =
+      (seq (f i)).val ∘ (hstep hex.choose (seq (f i)).val (seq (f i)).property).choose := by
+    change (step (f i) (seq (f i))).val = _
     simp [step, hex]
-  have hP : P hex.choose (seq (f i + 1)).1 := by
+  have hP : P hex.choose (seq (f i + 1)).val := by
     rw [hstep_eq]
-    exact (hstep hex.choose (seq (f i)).1 (seq (f i)).2).choose_spec.2
+    exact (hstep hex.choose (seq (f i)).val (seq (f i)).property).choose_spec.2
   rwa [hch] at hP
 
 /-- Every countable product of sequentially compact topological spaces is sequentially compact. -/
@@ -294,11 +294,11 @@ theorem seqCompactSpace_corsonSigmaProduct {ι : Type*} {X : ι → Type*}
     SeqCompactSpace (TopologicalSpace.corsonSigmaProduct base) := by
   classical
   refine ⟨fun u _ ↦ ?_⟩
-  let B : Set ι := ⋃ n : ℕ, {i : ι | (u n).1 i ≠ base i}
-  have hB : B.Countable := countable_iUnion fun n ↦ (u n).2
+  let B : Set ι := ⋃ n : ℕ, {i : ι | (u n).val i ≠ base i}
+  have hB : B.Countable := countable_iUnion fun n ↦ (u n).property
   have : Countable B := hB.to_subtype
-  have : SeqCompactSpace (∀ i : B, X i.1) := seqCompactSpace_pi_countable
-  let v : ℕ → ∀ i : B, X i.1 := fun n i ↦ (u n).1 i.1
+  have : SeqCompactSpace (∀ i : B, X i.val) := seqCompactSpace_pi_countable
+  let v : ℕ → ∀ i : B, X i.val := fun n i ↦ (u n).val i.val
   obtain ⟨b, -, φ, hφ_mono, hlim⟩ := isSeqCompact_univ (fun n ↦ mem_univ (v n))
   have hcomp : corsonExtend base hB ∘ v = u := funext fun n ↦ Subtype.ext <| funext fun i ↦ by
     dsimp only [comp_apply, corsonExtend, v]
@@ -316,9 +316,9 @@ theorem countablyCompactSpace_corsonSigmaProduct {ι : Type*} {X : ι → Type*}
     CountablyCompactSpace (TopologicalSpace.corsonSigmaProduct base) := by
   classical
   refine ⟨IsCountablyCompact.of_seq_clusterPt fun u _ ↦ ?_⟩
-  let B : Set ι := ⋃ n : ℕ, {i : ι | (u n).1 i ≠ base i}
-  have hB : B.Countable := countable_iUnion fun n ↦ (u n).2
-  let v : ℕ → ∀ i : B, X i.1 := fun n i ↦ (u n).1 i.1
+  let B : Set ι := ⋃ n : ℕ, {i : ι | (u n).val i ≠ base i}
+  have hB : B.Countable := countable_iUnion fun n ↦ (u n).property
+  let v : ℕ → ∀ i : B, X i.val := fun n i ↦ (u n).val i.val
   obtain ⟨b, -, hb⟩ :=
     CountablyCompactSpace.isCountablyCompact_univ.seq_clusterPt v
       (Eventually.of_forall fun _ ↦ mem_univ _)
@@ -339,7 +339,7 @@ theorem omegaBoundedSpace_corsonSigmaProduct {ι : Type*} {X : ι → Type*}
     (base : ∀ i, X i) : OmegaBoundedSpace (TopologicalSpace.corsonSigmaProduct base) :=
   ⟨fun A hA ↦ by
     let C : Set (∀ i, X i) := Subtype.val '' A
-    have hC_sub : C ⊆ TopologicalSpace.corsonSigmaProduct base := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+    have hC_sub : C ⊆ TopologicalSpace.corsonSigmaProduct base := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
     have hC_cnt : C.Countable := hA.image _
     let K : Set (∀ i, X i) := univ.pi fun i ↦ closure (eval i '' C)
     have hK_cpt : IsCompact K := isCompact_univ_pi fun i ↦
@@ -411,32 +411,32 @@ theorem sequentiallyFeeblyCompactSpace_corsonSigmaProduct {ι : Type*} {X : ι �
   have hU'ne : ∀ n, (U' n).Nonempty := fun n ↦ by
     obtain ⟨x, hx⟩ := hUne n
     rw [← hU'eq n] at hx
-    exact ⟨x.1, hx⟩
+    exact ⟨x.val, hx⟩
   choose I W hWo hWne hWuniv hWsub using fun n ↦ exists_finset_open_box_subset (hU'o n) (hU'ne n)
   let B : Set ι := ⋃ n : ℕ, (I n : Set ι)
   have hB : B.Countable := countable_iUnion fun n ↦ (I n).countable_toSet
   have : Countable B := hB.to_subtype
-  have : SequentiallyFeeblyCompactSpace (∀ i : B, X i.1) :=
+  have : SequentiallyFeeblyCompactSpace (∀ i : B, X i.val) :=
     sequentiallyFeeblyCompactSpace_pi_countable
-  let WB : ℕ → Set (∀ i : B, X i.1) := fun n ↦ univ.pi (fun i : B ↦ W n i.1)
+  let WB : ℕ → Set (∀ i : B, X i.val) := fun n ↦ univ.pi (fun i : B ↦ W n i.val)
   have hWBo : ∀ n, IsOpen (WB n) := fun n ↦ by
     have hfin : (Subtype.val ⁻¹' (I n : Set ι) : Set B).Finite :=
       (I n).finite_toSet.preimage Subtype.val_injective.injOn
-    have heq : WB n = (Subtype.val ⁻¹' (I n : Set ι) : Set B).pi (fun i : B ↦ W n i.1) := by
+    have heq : WB n = (Subtype.val ⁻¹' (I n : Set ι) : Set B).pi (fun i : B ↦ W n i.val) := by
       ext c
       refine ⟨fun hc i _ ↦ hc i (mem_univ i), fun hc i _ ↦ ?_⟩
-      by_cases hi : i.1 ∈ I n
+      by_cases hi : i.val ∈ I n
       · exact hc i hi
       · dsimp only
-        rw [hWuniv n i.1 hi]
+        rw [hWuniv n i.val hi]
         exact mem_univ _
     rw [heq]
-    exact isOpen_set_pi hfin fun i _ ↦ hWo n i.1
+    exact isOpen_set_pi hfin fun i _ ↦ hWo n i.val
   have hWBne : ∀ n, (WB n).Nonempty := fun n ↦
-    ⟨fun i : B ↦ (hWne n i.1).some, fun i _ ↦ (hWne n i.1).some_mem⟩
+    ⟨fun i : B ↦ (hWne n i.val).some, fun i _ ↦ (hWne n i.val).some_mem⟩
   obtain ⟨b, φ, hφ_mono, hb⟩ :=
     SequentiallyFeeblyCompactSpace.exists_tendsto_of_open_nonempty WB hWBo hWBne
-  have hext_mem : ∀ n (c : ∀ i : B, X i.1), c ∈ WB n → corsonExtend base hB c ∈ U n := by
+  have hext_mem : ∀ n (c : ∀ i : B, X i.val), c ∈ WB n → corsonExtend base hB c ∈ U n := by
     intro n c hc
     rw [← hU'eq n]
     refine hWsub n fun i _ ↦ ?_
@@ -463,7 +463,7 @@ theorem sequentiallyFeeblyCompactSpace_pi {ι : Type*} {X : ι → Type*}
       change Dense (range (Subtype.val : TopologicalSpace.corsonSigmaProduct base → ∀ i, X i))
       rw [Subtype.range_coe]
       exact TopologicalSpace.dense_corsonSigmaProduct base
-    exact SequentiallyFeeblyCompactSpace.of_denseRange continuous_subtype_val hdense
+    exact SequentiallyFeeblyCompactSpace.of_denseRange continuous_subtypeVal hdense
   · exact ⟨fun _ _ hUne ↦ (hne ⟨(hUne 0).some⟩).elim⟩
 
 /-- The binary product of a feebly compact space and a sequentially feebly compact space is feebly
@@ -505,12 +505,12 @@ theorem feeblyCompactSpace_pi_of_subsingleton_not_sequentiallyFeeblyCompact {ι 
     exact SequentiallyFeeblyCompactSpace.toFeeblyCompactSpace
   · push Not at hall
     obtain ⟨i₀, hi₀⟩ := hall
-    have hrest : ∀ j : {j : ι // j ≠ i₀}, SequentiallyFeeblyCompactSpace (X j.1) := fun j ↦ by
+    have hrest : ∀ j : {j : ι // j ≠ i₀}, SequentiallyFeeblyCompactSpace (X j.val) := fun j ↦ by
       by_contra hnot
-      exact j.2 (hsub hnot hi₀)
-    have : SequentiallyFeeblyCompactSpace (∀ j : {j : ι // j ≠ i₀}, X j.1) :=
+      exact j.property (hsub hnot hi₀)
+    have : SequentiallyFeeblyCompactSpace (∀ j : {j : ι // j ≠ i₀}, X j.val) :=
       sequentiallyFeeblyCompactSpace_pi
-    have : FeeblyCompactSpace (X i₀ × ∀ j : {j : ι // j ≠ i₀}, X j.1) :=
+    have : FeeblyCompactSpace (X i₀ × ∀ j : {j : ι // j ≠ i₀}, X j.val) :=
       feeblyCompactSpace_prod_of_sequentiallyFeeblyCompactSpace
     exact (Homeomorph.feeblyCompactSpace_iff (Homeomorph.piSplitAt i₀ X)).mpr inferInstance
 

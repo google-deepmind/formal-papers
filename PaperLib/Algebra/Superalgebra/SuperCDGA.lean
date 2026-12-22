@@ -31,6 +31,11 @@ functoriality along generator maps, and a `ℤ`-graded counterexample.
   `tfae_semiFree_augmentation_finite`, `semiFreeMap`
 - `intGradedCounterexampleAlgebra`, `intGradedCounterexampleDiff`,
   `not_exists_intGraded_augmentation_counterexample`
+
+## References
+
+* Russell Avdek, Youlin Li, Zhengyi Zhou, *Algebraic overtwistedness of contact $(+1)$-surgeries
+  via augmented Floer theories*, arXiv:2610.19333 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ private theorem semiFreeGrading_induction {i : ZMod 2} (P : SemiFreeAlgebra R ι
     {a : SemiFreeAlgebra R ι₀ ι₁} (ha : a ∈ semiFreeGrading R ι₀ ι₁ i) : P a := by
   obtain ⟨t, rfl⟩ := Submodule.toBaseChange_surjective' _ _ ha; clear ha
   induction t using TensorProduct.inductionOn with
-  | tmul p w => rw [Submodule.coe_toBaseChange_tmul]; exact htmul p w.1 w.2
+  | tmul p w => rw [Submodule.coe_toBaseChange_tmul]; exact htmul p w.val w.property
   | add _ _ hx hy => rw [map_add, Submodule.coe_add]; exact hadd _ _ hx hy
 
 /-- Supercommutativity of `semiFreeGrading R ι₀ ι₁`. -/
@@ -571,7 +576,7 @@ theorem isSuperDGAlgebra_shiftedDiff
     (hd : IsSuperDGAlgebra (semiFreeGrading R ι₀ ι₁) d) (a : ι₀ → R) :
     IsSuperDGAlgebra (semiFreeGrading R ι₀ ι₁) (shiftedDiff d a) := by
   rw [isSuperDGAlgebra_iff]
-  refine ⟨isSuperderivation_iff.mpr ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun k x hx ↦
+  refine ⟨isSuperderivation_iff.mpr ⟨LinearMap.isHomogeneous_def.mpr fun k x hx ↦
     semiFreeShift_mem a (hd.isSuperderivation.map_mem (semiFreeShift_mem (-a) hx)),
     fun k x hx y ↦ ?_⟩, fun x ↦ ?_⟩
   · simp only [shiftedDiff_apply, map_mul]
@@ -651,15 +656,15 @@ noncomputable def linearizedDiff (hd : IsSuperDGAlgebra (semiFreeGrading R ι₀
   Submodule.mapQ (originAugIdealSq R ι₀ ι₁) (originAugIdealSq R ι₀ ι₁)
     (((shiftedDiff d a).comp ((originAugIdeal R ι₀ ι₁).restrictScalars R).subtype).codRestrict
       ((originAugIdeal R ι₀ ι₁).restrictScalars R)
-      fun x ↦ semiFreeEval_zero_shiftedDiff_eq_zero haug x.1)
+      fun x ↦ semiFreeEval_zero_shiftedDiff_eq_zero haug x.val)
     (fun _ hx ↦ shiftedDiff_mem_originAugIdeal_sq hd haug hx)
 
 @[simp, grind =] theorem linearizedDiff_mk (hd : IsSuperDGAlgebra (semiFreeGrading R ι₀ ι₁) d)
     (haug : IsSuperAugmentation (semiFreeGrading R ι₀ ι₁) d (semiFreeEval a))
     (x : ↥(originAugIdeal R ι₀ ι₁)) :
     linearizedDiff hd haug (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨shiftedDiff d a x.1,
-        semiFreeEval_zero_shiftedDiff_eq_zero haug x.1⟩ := rfl
+      Submodule.Quotient.mk ⟨shiftedDiff d a x.val,
+        semiFreeEval_zero_shiftedDiff_eq_zero haug x.val⟩ := rfl
 
 /-- The linearized differential squares to zero: `∂_{a, 1} ∘ ∂_{a, 1} = 0`. -/
 @[simp, grind =] theorem linearizedDiff_comp_self
@@ -669,9 +674,9 @@ noncomputable def linearizedDiff (hd : IsSuperDGAlgebra (semiFreeGrading R ι₀
   refine LinearMap.ext fun q ↦ ?_
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective (originAugIdealSq R ι₀ ι₁) q
   simp only [LinearMap.comp_apply, linearizedDiff_mk, LinearMap.zero_apply]
-  have h0 : (⟨shiftedDiff d a (shiftedDiff d a x.1),
+  have h0 : (⟨shiftedDiff d a (shiftedDiff d a x.val),
       semiFreeEval_zero_shiftedDiff_eq_zero haug _⟩ : ↥(originAugIdeal R ι₀ ι₁)) = 0 :=
-    Subtype.ext ((isSuperDGAlgebra_shiftedDiff hd a).sq_zero x.1)
+    Subtype.ext ((isSuperDGAlgebra_shiftedDiff hd a).sq_zero x.val)
   rw [h0]; rfl
 end LinearizedDiff
 end SemiFreeAugmentations
@@ -821,7 +826,7 @@ private theorem isSuperDGAlgebra_mulLeft_tensor_contractLeft {R ι₀ ι₁ : Ty
     TensorProduct.map (LinearMap.mulLeft R c)
       (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (ι₁ →₀ R))) φ)
   change IsSuperDGAlgebra (semiFreeGrading R ι₀ ι₁) D; rw [isSuperDGAlgebra_iff]
-  refine ⟨isSuperderivation_iff.mpr ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun k x hx ↦
+  refine ⟨isSuperderivation_iff.mpr ⟨LinearMap.isHomogeneous_def.mpr fun k x hx ↦
     semiFreeGrading_induction R ι₀ ι₁ (fun z ↦ D z ∈ semiFreeGrading R ι₀ ι₁ (k + 1))
       (fun _ _ hw ↦ tmul_mem_semiFreeGrading R ι₀ ι₁ _
         ((isSuperderivation_contractLeft φ).map_mem hw))
@@ -894,7 +899,7 @@ noncomputable def intGradedCounterexampleDiff :
   TensorProduct.map
     (LinearMap.mulLeft R (1 + MvPolynomial.X false * MvPolynomial.X true : MvPolynomial Bool R))
     (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (Unit →₀ R)))
-      (Finsupp.lapply (R := R) (M := R) ()))
+      (FunLike.evalLinearMap R (Unit →₀ R) ()))
 
 theorem intGradedCounterexampleDiff_def :
     intGradedCounterexampleDiff R =
@@ -902,20 +907,20 @@ theorem intGradedCounterexampleDiff_def :
         (LinearMap.mulLeft R
           (1 + MvPolynomial.X false * MvPolynomial.X true : MvPolynomial Bool R))
         (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (Unit →₀ R)))
-          (Finsupp.lapply (R := R) (M := R) ())) := rfl
+          (FunLike.evalLinearMap R (Unit →₀ R) ())) := rfl
 
 private lemma contractLeft_lapply_one :
     CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (Unit →₀ R)))
-      (Finsupp.lapply (R := R) (M := R) ()) (1 : ExteriorAlgebra R (Unit →₀ R)) = 0 :=
+      (FunLike.evalLinearMap R (Unit →₀ R) ()) (1 : ExteriorAlgebra R (Unit →₀ R)) = 0 :=
   (isSuperderivation_contractLeft (R := R) (M := Unit →₀ R)
-    (Finsupp.lapply (R := R) (M := R) ())).map_one
+    (FunLike.evalLinearMap R (Unit →₀ R) ())).map_one
 
 @[simp, grind =] theorem intGradedCounterexampleDiff_X :
     intGradedCounterexampleDiff R (counterexampleX R) =
       1 + counterexampleY R * counterexampleZ R := by
   rw [intGradedCounterexampleDiff_def, counterexampleX, oddGen_def, TensorProduct.map_tmul,
     LinearMap.mulLeft_apply, mul_one,
-    CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (Unit →₀ R)), Finsupp.lapply_apply,
+    CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (Unit →₀ R)), FunLike.evalLinearMap_apply,
     Finsupp.single_eq_same, map_one, TensorProduct.add_tmul, counterexampleY, counterexampleZ,
     evenGen_def, evenGen_def, Algebra.TensorProduct.tmul_mul_tmul, mul_one]; rfl
 
@@ -954,7 +959,7 @@ theorem intGradedCounterexampleDiff_mem_sub_one (n : ℤ)
   · simp only [LinearMap.flip_apply, TensorProduct.mk_apply, intGradedCounterexampleDiff_def,
       TensorProduct.map_tmul, LinearMap.mulLeft_apply,
       CliffordAlgebra.contractLeft_ι (0 : QuadraticForm R (Unit →₀ R)),
-      Finsupp.lapply_apply, Finsupp.single_eq_same, map_one]
+      FunLike.evalLinearMap_apply, Finsupp.single_eq_same, map_one]
 
 /-- The `ZMod 2`-graded augmentation `y ↦ 1, z ↦ -1, x ↦ 0` on the counterexample CDGA. -/
 theorem isSuperAugmentation_intGradedCounterexample :
@@ -1010,14 +1015,14 @@ theorem exists_semiFree_complex_acyclic_witness :
   let d : SemiFreeAlgebra ℂ Unit Unit →ₗ[ℂ] SemiFreeAlgebra ℂ Unit Unit :=
     TensorProduct.map (LinearMap.mulLeft ℂ (1 : MvPolynomial Unit ℂ))
       (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm ℂ (Unit →₀ ℂ)))
-        (Finsupp.lapply (R := ℂ) (M := ℂ) ()))
+        (FunLike.evalLinearMap ℂ (Unit →₀ ℂ) ()))
   have hd := isSuperDGAlgebra_mulLeft_tensor_contractLeft (ι₀ := Unit) (ι₁ := Unit) 1
-    (Finsupp.lapply (R := ℂ) (M := ℂ) ())
+    (FunLike.evalLinearMap ℂ (Unit →₀ ℂ) ())
   have h1 : (1 : SemiFreeAlgebra ℂ Unit Unit) ∈ LinearMap.range d :=
     ⟨oddGen (), by
       simp only [d, oddGen_def, TensorProduct.map_tmul, LinearMap.mulLeft_apply, one_mul,
         CliffordAlgebra.contractLeft_ι (0 : QuadraticForm ℂ (Unit →₀ ℂ)),
-        Finsupp.lapply_apply, Finsupp.single_eq_same, map_one]; rfl⟩
+        FunLike.evalLinearMap_apply, Finsupp.single_eq_same, map_one]; rfl⟩
   exact ⟨d, hd, ((tfae_semiFree_augmentation_finite hd).out 4 3).mp h1,
     (subsingleton_superCohomology_iff_one_mem_range hd).mpr h1⟩
 end CounterexampleAndWitnesses

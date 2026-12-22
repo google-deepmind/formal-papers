@@ -9,7 +9,9 @@ public import PaperLib.LinearAlgebra.Matrix.TwistedCirculant
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Complex `α`-Circulant Matrices, Block Kronecker Preconditioning, and Low-Rank Perturbation Spectra
@@ -62,7 +64,7 @@ All results are proved unconditionally under standard Lean axioms
 - **Low-rank perturbation spectra & witnesses**: `Matrix.rank_inv_mul_sub_one_eq`,
   `Matrix.rank_inv_mul_sub_one_le`, `Matrix.finrank_eigenspace_inv_mul_one`,
   `Matrix.sub_rank_le_rootMultiplicity_charpoly_one`,
-  `Matrix.card_filter_ne_one_roots_charpoly_inv_mul_le`, `Matrix.finite_spectrum_matrix`,
+  `Matrix.card_filter_ne_one_roots_charpoly_inv_mul_le`,
   `Matrix.ncard_spectrum_inv_mul_diff_one_le`,
   `Matrix.rank_fromBlocks_single_kronecker_le_two_mul_card`,
   `Matrix.rank_twistedShift_coupled_kronecker_sub_le`,
@@ -78,6 +80,9 @@ All results are proved unconditionally under standard Lean axioms
 - R. M. Gray, *Toeplitz and Circulant Matrices: A Review*, Foundations and Trends in
   Communications and Information Theory **2** (2006), no. 3, 155–239,
   `doi:10.1561/0100000006`.
+* Arne Bouillon, Giovanni Samaey, Karl Meerbergen, *Diagonalization-based preconditioners and
+  generalized convergence bounds for ParaOpt*, arXiv:2304.09235 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -105,7 +110,7 @@ theorem cpow_one_div_natCast_pow (N k : ℕ) (α : ℂ) :
       · simp
       · rw [zero_cpow (one_div_ne_zero (Nat.cast_ne_zero.mpr hN)), zero_pow hk,
           zero_cpow (div_ne_zero (Nat.cast_ne_zero.mpr hk) (Nat.cast_ne_zero.mpr hN))]
-  · rw [cpow_def_of_ne_zero hα, cpow_def_of_ne_zero hα, ← exp_nat_mul]
+  · rw [cpow_def_of_ne_zero hα, cpow_def_of_ne_zero hα, ← exp_natCast_mul]
     congr 1
     ring
 
@@ -183,7 +188,7 @@ theorem inv_alphaScaleDiag_eq_diagonal_cpow_neg {N : ℕ} {α : ℂ} (hα : α �
   rw [inv_alphaScaleDiag hα]
   congr 1
   ext k
-  rw [Complex.cpow_def_of_ne_zero hα, ← Complex.exp_neg, ← Complex.exp_nat_mul,
+  rw [Complex.cpow_def_of_ne_zero hα, ← Complex.exp_neg, ← Complex.exp_natCast_mul,
     Complex.cpow_def_of_ne_zero hα]
   congr 1
   ring
@@ -508,7 +513,7 @@ theorem alphaCirculant_diagonalization (c : Fin N → ℂ) {α : ℂ} (hα : α 
   have hdpow (m : ℕ) (k : Fin N) :
       d k ^ m = (α ^ (1 / (N : ℂ))) ^ m *
         Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (m : ℂ) / (N : ℂ)) := by
-    simp only [d, mul_pow, ← Complex.exp_nat_mul]
+    simp only [d, mul_pow, ← Complex.exp_natCast_mul]
     congr 2
     ring
   -- Step 2: Factor `Q * (·) * P` out of the first-column polynomial sum and match diagonals.
@@ -927,27 +932,28 @@ theorem rank_inv_mul_sub_one_le {P A : Matrix ι ι K} (hP : IsUnit P) :
     (P⁻¹ * A - 1).rank ≤ (A - P).rank :=
   (rank_inv_mul_sub_one_eq hP).le
 
-private lemma eigenspace_toLin'_one_eq_ker (M : Matrix ι ι K) :
-    Module.End.eigenspace (Matrix.toLin' M) 1 = LinearMap.ker (M - 1).mulVecLin := by
+private lemma eigenspace_mulVecLin_one_eq_ker (M : Matrix ι ι K) :
+    Module.End.eigenspace M.mulVecLin 1 = LinearMap.ker (M - 1).mulVecLin := by
   ext v
-  simp only [Module.End.mem_eigenspace_iff, one_smul, Matrix.toLin'_apply, LinearMap.mem_ker,
+  simp only [Module.End.mem_eigenspace_iff, one_smul, LinearMap.mem_ker,
     Matrix.mulVecLin_apply, sub_mulVec, one_mulVec, sub_eq_zero]
 
 /-- Exact geometric multiplicity of eigenvalue `1` of `P⁻¹ * A`. -/
 theorem finrank_eigenspace_inv_mul_one {P A : Matrix ι ι K} (hP : IsUnit P) :
-    Module.finrank K (Module.End.eigenspace (Matrix.toLin' (P⁻¹ * A)) 1) =
+    Module.finrank K (Module.End.eigenspace (P⁻¹ * A).mulVecLin 1) =
       Fintype.card ι - (A - P).rank := by
-  rw [eigenspace_toLin'_one_eq_ker]
+  rw [eigenspace_mulVecLin_one_eq_ker]
   have hrn := LinearMap.finrank_range_add_finrank_ker (P⁻¹ * A - 1).mulVecLin
-  rw [← Matrix.rank, rank_inv_mul_sub_one_eq hP, Module.finrank_fintype_fun_eq_card] at hrn
+  rw [Matrix.finrank_range_mulVecLin, rank_inv_mul_sub_one_eq hP,
+    Module.finrank_fintype_fun_eq_card] at hrn
   omega
 
 /-- **Algebraic multiplicity bound**: eigenvalue `1` has root multiplicity at least
 `Fintype.card ι - (A - P).rank` in `(Matrix.charpoly (P⁻¹ * A))`. -/
 theorem sub_rank_le_rootMultiplicity_charpoly_one {P A : Matrix ι ι K} (hP : IsUnit P) :
     Fintype.card ι - (A - P).rank ≤ (Matrix.charpoly (P⁻¹ * A)).rootMultiplicity 1 := by
-  rw [← finrank_eigenspace_inv_mul_one hP, ← Matrix.charpoly_toLin']
-  exact LinearMap.finrank_eigenspace_le (Matrix.toLin' (P⁻¹ * A)) 1
+  rw [← finrank_eigenspace_inv_mul_one hP, ← Matrix.charpoly_mulVecLin]
+  exact LinearMap.finrank_eigenspace_le (P⁻¹ * A).mulVecLin 1
 
 /-- **Multiset non-unit root count bound**: at most `(A - P).rank` roots of
 `Matrix.charpoly (P⁻¹ * A)` (counted with multiplicity in `K`) differ from `1`. -/
@@ -976,13 +982,6 @@ private lemma mem_spectrum_iff_mem_roots_charpoly (M : Matrix ι ι K) (μ : K) 
     Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not, ← Matrix.eval_charpoly,
     Polynomial.mem_roots (Matrix.charpoly_monic M).ne_zero, Polynomial.IsRoot.def]
 
-/-- Every finite matrix over a field has finite `K`-spectrum. -/
-theorem finite_spectrum_matrix (M : Matrix ι ι K) : (spectrum K M).Finite := by
-  classical
-  rw [show spectrum K M = (M.charpoly.roots.toFinset : Set K) by
-    ext μ; simp [mem_spectrum_iff_mem_roots_charpoly]]
-  exact Finset.finite_toSet _
-
 /-- **Distinct non-unit spectrum cardinality bound**: `P⁻¹ * A` has at most `(A - P).rank`
 distinct eigenvalues in `K` different from `1`. -/
 theorem ncard_spectrum_inv_mul_diff_one_le {P A : Matrix ι ι K} (hP : IsUnit P) :
@@ -993,8 +992,9 @@ theorem ncard_spectrum_inv_mul_diff_one_le {P A : Matrix ι ι K} (hP : IsUnit P
     ext μ; simp [s, Set.mem_sdiff, mem_spectrum_iff_mem_roots_charpoly], Set.ncard_coe_finset]
   exact (Multiset.toFinset_card_le _).trans (card_filter_ne_one_roots_charpoly_inv_mul_le hP)
 
+omit [Fintype ι] in
 /-- **Two-row `2 × 2` block Kronecker perturbation rank bound**. -/
-theorem rank_fromBlocks_single_kronecker_le_two_mul_card {J : Type*} [Fintype J]
+theorem rank_fromBlocks_single_kronecker_le_two_mul_card [Finite ι] {J : Type*} [Fintype J]
     (i₁ i₂ k₁ k₂ k₃ : ι) (M₁₁ M₂₁ M₂₂ : Matrix J J K) :
     (fromBlocks (single i₁ k₁ (1 : K) ⊗ₖ M₁₁) 0
       (single i₂ k₂ (1 : K) ⊗ₖ M₂₁) (single i₂ k₃ (1 : K) ⊗ₖ M₂₂)).rank ≤ 2 * Fintype.card J := by
@@ -1196,7 +1196,7 @@ theorem spectrum_inv_mul_diff_one_fin_three_tight_witness :
       · exact hspec 2 (Or.inl rfl)
       · rw [Set.mem_singleton_iff.mp hx']; exact hspec 3 (Or.inr rfl)
     calc 2 = ({2, 3} : Set ℚ).ncard := by rw [Set.ncard_pair (by norm_num)]
-      _ ≤ (spectrum ℚ A \ {1}).ncard := Set.ncard_le_ncard hsub (finite_spectrum_matrix A).sdiff
+      _ ≤ (spectrum ℚ A \ {1}).ncard := Set.ncard_le_ncard hsub A.finite_spectrum.sdiff
   have hncard_le := ncard_spectrum_inv_mul_diff_one_le (P := P) (A := A) isUnit_one
   have hroots_le := card_filter_ne_one_roots_charpoly_inv_mul_le (P := P) (A := A) isUnit_one
   have hncard_roots : (spectrum ℚ A \ {1}).ncard ≤ (A.charpoly.roots.filter (· ≠ 1)).card := by

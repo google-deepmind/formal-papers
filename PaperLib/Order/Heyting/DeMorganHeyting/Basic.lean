@@ -55,6 +55,12 @@ Morgan Heyting algebras (`PaperLib.CompleteDeMorganHeytingAlgebra`) on top of `H
   `PaperLib.Pi.instDeMorganHeytingAlgebra`, `PaperLib.Pi.instCompleteDeMorganHeytingAlgebra`:
   standard algebraic and pointwise function instances.
 - `PaperLib.InvolutionLattice.deMorganImp`: De Morgan implication $a' \vee b$ and its calculus.
+
+## References
+
+* Jouni Järvinen, Michiro Kondo, *Relational correspondences for L-fuzzy rough approximations
+  defined on De Morgan Heyting algebras*, arXiv:2307.16055 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

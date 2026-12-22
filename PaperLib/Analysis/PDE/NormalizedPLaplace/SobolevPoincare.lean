@@ -25,6 +25,12 @@ $\frac{2n}{n + 1}$ for local Sobolev vector fields `PaperLib.MemW1pLoc volume ‚ü
 * `NormalizedPLaplace.sobolevPoincareVecConst_def`
 * `NormalizedPLaplace.sobolevPoincareVecConst_pos`
 * `NormalizedPLaplace.setAverage_norm_sub_setAverage_le_sobolevPoincare`
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

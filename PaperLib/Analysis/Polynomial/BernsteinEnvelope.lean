@@ -70,6 +70,12 @@ attainment characterization on `[0, 1]`, the binomial affine-shift matrix
   `Polynomial.legendreToBernsteinMatrix_two_mulVec_witness`,
   `Polynomial.inf'_bernstein_lt_sInf_image_legendre_two_witness`: concrete exactness and strict
   interior conservatism witnesses.
+
+## References
+
+* Jean Pierre Allamaa, Panagiotis Patrinos, Herman Van der Auweraer, Tong Duy Son, *Safety
+  Envelope for Orthogonal Collocation Methods in Embedded Optimal Control*, arXiv:2211.14853
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

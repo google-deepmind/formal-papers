@@ -49,6 +49,11 @@ Vector-valued variable exponent Lebesgue spaces $L^{q(\cdot)}(\Omega; F)$ on
   `MeasureTheory.VariableLebesgue.VarLpVec.ofLpTwoConjL`,
   `MeasureTheory.VariableLebesgue.integrable_inner_of_memVarLpVec`,
   `MeasureTheory.VariableLebesgue.tendsto_lintegral_sq_of_tendsto_varVecModular`.
+
+## References
+
+* Adriana Aragon, Julian Fernandez Bonder, Diana Rubio, *Effective numerical computation of
+  $p(x)-$Laplace equations in 2D*, arXiv:2204.08054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -429,7 +434,7 @@ namespace VarLpVec
 /-- Coercion from `VarLpVec q Ω F` to its underlying representative function. -/
 noncomputable instance instCoeFun :
     CoeFun (VarLpVec q Ω F) fun _ ↦ EuclideanSpace ℝ (Fin n) → F :=
-  ⟨fun u ↦ (u.1 : EuclideanSpace ℝ (Fin n) → F)⟩
+  ⟨fun u ↦ (u.val : EuclideanSpace ℝ (Fin n) → F)⟩
 
 /-- Construct an element of `VarLpVec q Ω F` from an explicit function in `MemVarLpVec q Ω`. -/
 noncomputable def mk (f : EuclideanSpace ℝ (Fin n) → F) (hf : MemVarLpVec q Ω f) :
@@ -442,14 +447,14 @@ lemma coeFn_mk (f : EuclideanSpace ℝ (Fin n) → F) (hf : MemVarLpVec q Ω f) 
 
 /-- Every element of `VarLpVec q Ω F` has a strongly measurable representative. -/
 @[fun_prop] protected lemma stronglyMeasurable (u : VarLpVec q Ω F) : StronglyMeasurable u :=
-  u.1.stronglyMeasurable
+  u.val.stronglyMeasurable
 
 /-- Every element of `VarLpVec q Ω F` is a.e. strongly measurable on `Ω`. -/
 @[fun_prop] protected lemma aestronglyMeasurable (u : VarLpVec q Ω F) :
-    AEStronglyMeasurable u (volume.restrict Ω) := u.1.aestronglyMeasurable
+    AEStronglyMeasurable u (volume.restrict Ω) := u.val.aestronglyMeasurable
 
 /-- Every `u : VarLpVec q Ω F` satisfies `MemVarLpVec q Ω u`. -/
-lemma memVarLpVec (u : VarLpVec q Ω F) : MemVarLpVec q Ω u := u.2
+lemma memVarLpVec (u : VarLpVec q Ω F) : MemVarLpVec q Ω u := u.property
 
 /-- Extensionality for `VarLpVec q Ω F` via almost-everywhere equality on $\Omega$. -/
 @[ext] theorem ext {u v : VarLpVec q Ω F} (h : u =ᵐ[volume.restrict Ω] v) : u = v :=
@@ -472,26 +477,26 @@ lemma coeFn_zero [Fact (MemP1 q)] :
 /-- Almost-everywhere negation representative identity on `VarLpVec q Ω F`. -/
 lemma coeFn_neg [Fact (MemP1 q)] (u : VarLpVec q Ω F) :
     ((-u : VarLpVec q Ω F) : EuclideanSpace ℝ (Fin n) → F) =ᵐ[volume.restrict Ω] -u := by
-  change ((-u.1 : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] -u.1
-  exact AEEqFun.coeFn_neg u.1
+  change ((-u.val : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] -u.val
+  exact AEEqFun.coeFn_neg u.val
 
 /-- Almost-everywhere addition representative identity on `VarLpVec q Ω F`. -/
 lemma coeFn_add [Fact (MemP1 q)] (u v : VarLpVec q Ω F) :
     ((u + v : VarLpVec q Ω F) : EuclideanSpace ℝ (Fin n) → F) =ᵐ[volume.restrict Ω] u + v := by
-  change ((u.1 + v.1 : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] u.1 + v.1
-  exact AEEqFun.coeFn_add u.1 v.1
+  change ((u.val + v.val : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] u.val + v.val
+  exact AEEqFun.coeFn_add u.val v.val
 
 /-- Almost-everywhere subtraction representative identity on `VarLpVec q Ω F`. -/
 lemma coeFn_sub [Fact (MemP1 q)] (u v : VarLpVec q Ω F) :
     ((u - v : VarLpVec q Ω F) : EuclideanSpace ℝ (Fin n) → F) =ᵐ[volume.restrict Ω] u - v := by
-  change ((u.1 - v.1 : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] u.1 - v.1
-  exact AEEqFun.coeFn_sub u.1 v.1
+  change ((u.val - v.val : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] u.val - v.val
+  exact AEEqFun.coeFn_sub u.val v.val
 
 /-- Almost-everywhere scalar-multiplication representative identity on `VarLpVec q Ω F`. -/
 lemma coeFn_smul [Fact (MemP1 q)] (c : ℝ) (u : VarLpVec q Ω F) :
     ((c • u : VarLpVec q Ω F) : EuclideanSpace ℝ (Fin n) → F) =ᵐ[volume.restrict Ω] c • u := by
-  change ((c • u.1 : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] c • u.1
-  exact AEEqFun.coeFn_smul c u.1
+  change ((c • u.val : AEEqFun _ F (volume.restrict Ω)) : _) =ᵐ[volume.restrict Ω] c • u.val
+  exact AEEqFun.coeFn_smul c u.val
 
 /-- Luxemburg norm instance on `VarLpVec q Ω F`. -/
 noncomputable instance instNorm : Norm (VarLpVec q Ω F) where norm u := (varVecLpNorm q Ω u).toReal
@@ -672,9 +677,10 @@ when $q \in \mathscr{P}_1(\mathbb{R}^n)$. -/
 theorem memLp_one_of_memVarLpVec [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hq : MemP1 q) (hΩ : volume Ω < ⊤) {f : EuclideanSpace ℝ (Fin n) → F}
     (hf : MemVarLpVec q Ω f) : MemLp f 1 (volume.restrict Ω) :=
-  memLp_iff.mpr ((eLpNorm_one_le_varVecLpNorm hq hΩ hf.1).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.add_lt_top.mpr ⟨hΩ, ENNReal.one_lt_top⟩)
-    ((varVecLpNorm_lt_top_iff hq.memP0 hf.1).mpr hf)))
+  (memLp_iff_eLpNorm_of_pos zero_lt_one).mpr ((eLpNorm_one_le_varVecLpNorm hq hΩ hf.1).trans_lt
+    (ENNReal.mul_lt_top
+      (ENNReal.add_lt_top.mpr ⟨hΩ, ENNReal.one_lt_top⟩)
+      ((varVecLpNorm_lt_top_iff hq.memP0 hf.1).mpr hf)))
 
 /-- Continuous $L^2$-embedding bound on finite-measure domains ($q \in \mathscr{P}(\mathbb{R}^n)$,
 $2 \le q_-$). -/
@@ -691,10 +697,11 @@ theorem memLp_two_of_memVarLpVec [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hq : MemP q) (hq2 : 2 ≤ expInfUniv q) (hΩ : volume Ω < ⊤)
     {f : EuclideanSpace ℝ (Fin n) → F} (hf : MemVarLpVec q Ω f) :
     MemLp f 2 (volume.restrict Ω) :=
-  memLp_iff.mpr ((eLpNorm_two_le_varVecLpNorm hq hq2 hΩ hf.1).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg (by positivity)
-      (ENNReal.add_ne_top.mpr ⟨hΩ.ne, ENNReal.one_ne_top⟩))
-    ((varVecLpNorm_lt_top_iff hq.memP1.memP0 hf.1).mpr hf)))
+  (memLp_iff_eLpNorm_of_pos zero_lt_two).mpr ((eLpNorm_two_le_varVecLpNorm hq hq2 hΩ hf.1).trans_lt
+    (ENNReal.mul_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (by positivity)
+        (ENNReal.add_ne_top.mpr ⟨hΩ.ne, ENNReal.one_ne_top⟩))
+      ((varVecLpNorm_lt_top_iff hq.memP1.memP0 hf.1).mpr hf)))
 
 /-- Real $L^2$-norm bound for `MemLp.toLp` in terms of `varVecLpNorm`. -/
 theorem norm_toLp_two_le_varVecLpNorm [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -718,7 +725,7 @@ noncomputable def VarLpVec.toLpTwoL [NormedAddCommGroup F] [NormedSpace ℝ F]
     VarLpVec q Ω F →L[ℝ] Lp F 2 (volume.restrict Ω) :=
   LinearMap.mkContinuous
     { toFun := fun u ↦ (memLp_two_of_memVarLpVec ⟨hq.out.1, by linarith, hq.out.2.2⟩
-        hq2 hΩ u.2).toLp u
+        hq2 hΩ u.property).toLp u
       map_add' := fun u v ↦ by
         ext1
         exact (MemLp.coeFn_toLp _).trans ((VarLpVec.coeFn_add u v).trans
@@ -728,7 +735,7 @@ noncomputable def VarLpVec.toLpTwoL [NormedAddCommGroup F] [NormedSpace ℝ F]
         exact (MemLp.coeFn_toLp _).trans ((VarLpVec.coeFn_smul c u).trans
           ((Lp.coeFn_smul c _).trans ((MemLp.coeFn_toLp _).const_smul c)).symm) }
     (Real.sqrt ((volume Ω).toReal + 1)) fun u ↦
-      norm_toLp_two_le_varVecLpNorm ⟨hq.out.1, by linarith, hq.out.2.2⟩ hq2 hΩ u.2
+      norm_toLp_two_le_varVecLpNorm ⟨hq.out.1, by linarith, hq.out.2.2⟩ hq2 hΩ u.property
 
 /-- Almost-everywhere representative identity for `VarLpVec.toLpTwoL`. -/
 lemma VarLpVec.coeFn_toLpTwoL [NormedAddCommGroup F] [NormedSpace ℝ F]

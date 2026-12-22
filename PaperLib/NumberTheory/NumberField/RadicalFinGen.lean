@@ -67,6 +67,8 @@ and Eisenstein's criterion at $(X)$ bounds $n$ by $[\widetilde{L} : L]$.
   625–630, DOI `10.2140/pjm.1953.3.625`.
 - M. Kneser, *Lineare Abhängigkeit von Wurzeln*, Acta Arith. 26 (1975), no. 3, 307–308,
   DOI `10.4064/aa-26-3-307-308`.
+* George Peterzil, Guy Sapire, *Irrationality of the Length Spectrum*, arXiv:2503.03461 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -96,11 +98,11 @@ private lemma field_fg_of_ringEquiv {A B : Type*} [Field A] [Field B] (e : A ≃
 private noncomputable def subfieldMapRingEquiv {A B : Type*} [Field A] [Field B]
     (K : Subfield A) (f : A →+* B) : K ≃+* K.map f :=
   let g : K →+* K.map f :=
-    { toFun := fun x ↦ ⟨f x, Subfield.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨f x, Subfield.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
       map_one' := Subtype.ext (map_one f)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val)
       map_zero' := Subtype.ext (map_zero f)
-      map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1) }
+      map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val) }
   RingEquiv.ofBijective g
     ⟨fun _ _ h ↦ Subtype.ext (f.injective (congrArg Subtype.val h)), fun ⟨_, hy⟩ ↦ by
       obtain ⟨x, hx, rfl⟩ := Subfield.mem_map.mp hy
@@ -174,13 +176,13 @@ private lemma mem_subfield_closure_iff_mem_adjoin_rat {F : Type*} [Field F] [Cha
 
 private noncomputable def subfieldClosureEquivAdjoinRat {F : Type*} [Field F] [CharZero F]
     (r : F) : ℚ⟮r⟯ ≃ₐ[ℚ] Subfield.closure ({r} : Set F) where
-  toFun x := ⟨x.1, (mem_subfield_closure_iff_mem_adjoin_rat r x.1).mpr x.2⟩
-  invFun x := ⟨x.1, (mem_subfield_closure_iff_mem_adjoin_rat r x.1).mp x.2⟩
+  toFun x := ⟨x.val, (mem_subfield_closure_iff_mem_adjoin_rat r x.val).mpr x.property⟩
+  invFun x := ⟨x.val, (mem_subfield_closure_iff_mem_adjoin_rat r x.val).mp x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' q := Subtype.ext (by simp)
+  map_smul' q x := Subtype.ext (by simp [Algebra.smul_def])
 
 private lemma irreducible_X_pow_sub_X_ratFunc {n : ℕ} (hn : 0 < n) :
     Irreducible (Polynomial.X ^ n - Polynomial.C (RatFunc.X : RatFunc ℚ)) := by
@@ -260,7 +262,7 @@ theorem exists_pow_eq_pow_of_finrank_adjoin_eq {K : Subfield ℂ} {α : ℂ} {m 
   have hc_mem : (-1 : ℂ) ^ t * P.coeff 0 ∈ K := by
     refine K.mul_mem (K.pow_mem (K.neg_mem K.one_mem) t) ?_
     rw [Polynomial.coeff_map]
-    exact ((minpoly K α).coeff 0).2
+    exact ((minpoly K α).coeff 0).property
   have hzm : ∀ z ∈ P.roots, z ^ m = α ^ m := by
     intro z hz
     have hz_eval : P.eval z = 0 := (Polynomial.mem_roots hP_mon.ne_zero).mp hz
@@ -306,7 +308,7 @@ private lemma finite_pow_eq_of_unit_lift {Ltilde : Type*} [Field Ltilde] [Number
     intro h0
     apply hu_not_tors
     have hu_ζ : u = (ζ : (𝓞 Ltilde)ˣ) := by simpa [h0] using hu_eq
-    exact hu_ζ ▸ ζ.2
+    exact hu_ζ ▸ ζ.property
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hη_ne
   -- Step 2: Any `n`-th root `c_lt` of `u` is a unit `v`, so uniqueness forces `n ∣ η i`.
   refine (Set.finite_Iic (η i).natAbs).subset ?_

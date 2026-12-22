@@ -58,6 +58,11 @@ building on `PaperLib.Probability.MarkovProcess.BakryEmeryPoincare`:
   `ProbabilityTheory.not_isSpectralGap_boolFlipSemigroup_three`,
   `ProbabilityTheory.l2SpectralGap_boolFlipSemigroup`,
   `ProbabilityTheory.not_variance_le_two_mul_integral_l2CarreDuChamp_of_cdZero_boolFlipSemigroup`.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved diffusions*, arXiv:2501.01304 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +242,7 @@ theorem tv_withDensity_le_of_isSpectralGap [IsProbabilityMeasure μ]
   have hEnt_nn : 0 ≤ Ent := by
     rw [← show μ.entropy f₀ = Ent by
       rw [Measure.entropy_def, hf₀_int, Real.log_one, mul_zero, sub_zero]]
-    exact Measure.entropy_nonneg hf₀_nn (integrable_of_lp2 μ f₀) hf₀_log
+    exact Measure.entropy_nonneg μ hf₀_nn (integrable_of_lp2 μ f₀) hf₀_log
   have hε_pos : 0 < ε := hε.1
   set a := (1 + Ent) / (2 * ε)
   have ha_pos : 0 < a := by positivity
@@ -336,7 +341,7 @@ theorem tv_withDensity_le_of_isSpectralGap [IsProbabilityMeasure μ]
           _ = M := mul_one M
         linarith [sq_nonneg c]
       rw [show M = (Real.exp a) ^ 2 by
-        dsimp only [M]; rw [← Real.exp_nat_mul, show (2 : ℕ) * a = 2 * a by norm_num]] at hsq
+        dsimp only [M]; rw [← Real.exp_natCast_mul, show (2 : ℕ) * a = 2 * a by norm_num]] at hsq
       exact (sq_le_sq₀ (norm_nonneg _) (Real.exp_nonneg a)).mp hsq
     calc ∫ x, |P.realOperator t g x - c| ∂μ ≤ ‖P.realOperator t (g - Lp.const 2 μ c)‖ := hcs
       _ ≤ Real.exp (-lam * t) * ‖g - Lp.const 2 μ c‖ := hgap_app
@@ -614,7 +619,7 @@ theorem isSpectralGap_of_cdPos_of_tendsto [IsProbabilityMeasure μ]
     rw [mul_zero, Real.exp_zero, one_mul, P.realOperator_zero, ContinuousLinearMap.id_apply,
       P.realOperator_coe] at h0t
     have hsq : ‖P t g₀‖ ^ 2 ≤ (Real.exp (-κ * (t : ℝ)) * ‖g₀‖) ^ 2 := by
-      rw [mul_pow, ← Real.exp_nat_mul,
+      rw [mul_pow, ← Real.exp_natCast_mul,
         show (2 : ℕ) * (-κ * (t : ℝ)) = -(2 * κ * (t : ℝ)) by ring,
         Real.exp_neg, inv_mul_eq_div, le_div_iff₀ (Real.exp_pos _)]
       linarith [mul_comm (Real.exp (2 * κ * (t : ℝ))) (‖P t g₀‖ ^ 2)]
@@ -1234,7 +1239,7 @@ theorem cd_boolFlipSemigroup (f : Lp ℝ 2 Measure.fairCoinBool) (s : ℝ≥0) :
     boolFlipSemigroup_realOperator_apply s.coe_nonneg f (!b),
     boolFlipSemigroup_realOperator_apply s.coe_nonneg f b, Bool.not_not]
   have he : Real.exp (-2 * 2 * (s : ℝ)) = Real.exp (-2 * (s : ℝ)) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [he]; cases b <;> simp <;> ring
 
 /-- `boolFlipSemigroup` satisfies `IsSpectralGap boolFlipSemigroup 2`. -/

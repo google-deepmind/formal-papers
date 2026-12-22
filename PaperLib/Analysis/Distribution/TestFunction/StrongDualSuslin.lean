@@ -47,6 +47,11 @@ and canonical continuous distributional embeddings of `𝓢(E, ℝ)` and `𝓓(�
   `SchwartzMap.strongDual_witness_euclideanSpace_fin_two`,
   `TestFunction.exists_isClosed_not_isCompact_euclideanSpace_fin_two`:
   non-vacuity and hypothesis-sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Jobst Ziebell, *$\theta$-splitting Densities and Reflection Positivity*, arXiv:2308.01051
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,7 +277,7 @@ theorem isSuslinSpace_of_isFrechet_isSchwartz_separable {E : Type*}
       filter_upwards [hnhds] with x hx φ
       rw [Real.dist_eq, abs_sub_comm, ← map_sub]
       calc
-        |φ.1 (x - x₀)| ≤ ((k : ℝ) + 1) * p k (x - x₀) := φ.2 (x - x₀)
+        |φ.val (x - x₀)| ≤ ((k : ℝ) + 1) * p k (x - x₀) := φ.property (x - x₀)
         _ < ((k : ℝ) + 1) * (ε / ((k : ℝ) + 1)) := mul_lt_mul_of_pos_left hx hk_pos
         _ = ε := mul_div_cancel₀ ε hk_pos.ne'
     have hBk_compact : CompactSpace (B k) := by
@@ -280,9 +285,9 @@ theorem isSuslinSpace_of_isFrechet_isSchwartz_separable {E : Type*}
         (hcl_K.comp (hB_closed k).isClosedEmbedding_subtypeVal)
         (fun K _ ↦ hBk_eqcont.equicontinuousOn K)
         (fun _ _ x _ ↦ ⟨Set.Icc (-(((k : ℝ) + 1) * p k x)) (((k : ℝ) + 1) * p k x),
-          isCompact_Icc, fun φ ↦ abs_le.mp (φ.2 x)⟩)
+          isCompact_Icc, fun φ ↦ abs_le.mp (φ.property x)⟩)
     have hΨ_closed : IsClosedEmbedding (fun φ : B k ↦ Ψ φ) :=
-      (hΨ_cont.comp continuous_subtype_val).isClosedEmbedding (hΨ_inj.comp Subtype.val_injective)
+      (hΨ_cont.comp continuous_subtypeVal).isClosedEmbedding (hΨ_inj.comp Subtype.val_injective)
     have _ : PolishSpace (B k) := hΨ_closed.polishSpace
     infer_instance
   exact IsSuslinSpace.of_countable_iUnion_eq_univ hB_suslin hB_cov
@@ -685,7 +690,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private lemma integrable_mul_schwartz (μ : Measure E) [μ.HasTemperateGrowth]
     (φ ψ : 𝓢(E, ℝ)) : Integrable (fun x ↦ ψ x * φ x) μ := by
   have h1 : MemLp (⇑ψ * ⇑φ) 1 μ := by
-    have hmul := (ψ.memLp 2 μ).mul (φ.memLp 2 μ) (p := 2) (q := 2) (r := 1)
+    have hmul := (ψ.memLp 2 (by simp) μ).mul (φ.memLp 2 (by simp) μ) (p := 2) (q := 2) (r := 1)
     simpa [one_div] using hmul
   exact memLp_one_iff_integrable.mp h1
 
@@ -695,7 +700,8 @@ private lemma inner_toLp_two_eq_integral (μ : Measure E) [μ.HasTemperateGrowth
       ∫ x, ψ x * φ x ∂μ := by
   rw [L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [ψ.coeFn_toLp 2 μ, φ.coeFn_toLp 2 μ] with x hψ hφ
+  filter_upwards [ψ.coeFn_toLp (p := 2) (by simp) μ, φ.coeFn_toLp (p := 2) (by simp) μ]
+    with x hψ hφ
   simp only [toLpCLM_apply, RCLike.inner_apply, conj_trivial, hψ, hφ, mul_comm]
 
 /-- Canonical continuous `ℝ`-linear embedding `𝓢(E, ℝ) →L[ℝ] StrongDual ℝ 𝓢(E, ℝ)` defined by
@@ -799,7 +805,7 @@ theorem toTestFunctionDualCLM_injective [FiniteDimensional ℝ E]
   have hU_open : IsOpen U := isOpen_lt continuous_const (continuous_const.mul f.continuous)
   have hx₀U : x₀ ∈ U := hs_pos
   obtain ⟨χ, hχ_supp, hχ_x₀⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (E := E) (Ω := ⊤) (n := ⊤) (hU_open.mem_nhds hx₀U) (subset_univ _) (1 : ℝ)
+    (E := E) (Ω := ⊤) (n := ⊤) (hU_open.mem_nhds hx₀U) (Set.mem_univ x₀) (1 : ℝ)
   have hsupp_psi : HasCompactSupport (fun x ↦ s * (χ x * χ x)) :=
     (χ.hasCompactSupport.mul_right (f' := (χ : E → ℝ))).mul_left (f := fun _ ↦ s)
   let ψ : 𝓓((⊤ : Opens E), ℝ) :=
@@ -886,7 +892,7 @@ private theorem exists_nonzero_testFunction_euclideanSpace_fin_two :
     ∃ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin 2))), ℝ), φ 0 = 1 ∧ φ ≠ 0 := by
   obtain ⟨φ, -, hφ0⟩ := TestFunction.exists_tsupport_subset_apply_eq
     (E := EuclideanSpace ℝ (Fin 2)) (Ω := ⊤) (n := ⊤) (x := 0)
-    (s := Set.univ) Filter.univ_mem (subset_refl _) (1 : ℝ)
+    (s := Set.univ) Filter.univ_mem (Set.mem_univ 0) (1 : ℝ)
   refine ⟨φ, hφ0, fun h ↦ ?_⟩
   have h0 := congrArg (fun ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin 2))), ℝ) ↦ ψ 0) h
   simp [hφ0] at h0

@@ -7,6 +7,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 
 /-!
@@ -42,6 +43,11 @@ ellipticity cannot be weakened to rank-one Legendre–Hadamard ellipticity.
   `PaperLib.EllipticPDE.not_uniform_grad_bound_of_rankOneLegendreHadamard`,
   `PaperLib.EllipticPDE.not_liNirenberg_of_rankOneLegendreHadamard`: unmarked hypothesis-sharpness
   counterexample proved under standard Lean axioms.
+
+## References
+
+* Youchan Kim, Pilsoo Shin, *A geometric result for composite materials with
+  $C^{1,\gamma}$-boundaries*, arXiv:2206.08291 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +113,7 @@ theorem liNirenbergSourceNorm_zero {n N K : ℕ} (γ' : ℝ)
       ‖TauCeti.W1p.value ((0 : Fin N → TauCeti.W1p volume U 2) i)‖) = 0 := by
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     change ‖TauCeti.W1p.value (0 : TauCeti.W1p volume U 2)‖ = 0
-    rw [← TauCeti.W1p.valueL_apply, map_zero, norm_zero]
+    rw [map_zero, norm_zero]
   rw [liNirenbergSourceNorm_def, hu0]
   simp
 

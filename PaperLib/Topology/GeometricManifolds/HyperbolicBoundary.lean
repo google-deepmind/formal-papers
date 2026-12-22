@@ -96,7 +96,7 @@ theorem continuous_lorentzGroup_smul_sphere {m : ℕ} (A : LorentzGroup m) :
       A.toContinuousLinearEquiv.continuous
   have hnull : Continuous (fun θ : HypSphere m ↦
       A ((1 : ℝ), (θ : EuclideanSpace ℝ (Fin (m + 1))))) :=
-    hAcont.comp (continuous_const.prodMk continuous_subtype_val)
+    hAcont.comp (continuous_const.prodMk continuous_subtypeVal)
   have hfac : Continuous (fun θ : HypSphere m ↦ lorentzFactor A θ) := by
     refine (continuous_fst.comp hnull).congr fun θ ↦ ?_
     have h1 := congrArg Prod.fst (lorentz_apply_null A θ)
@@ -193,7 +193,7 @@ theorem continuous_hypRay_snd {m : ℕ} (θ : HypSphere m) : Continuous (hypRay 
 
 theorem continuous_hypRay_fst {m : ℕ} (t : ℝ) : Continuous (fun θ : HypSphere m ↦ hypRay θ t) :=
   WithMetric.continuous_toWithMetric.comp
-    ((continuous_const (y := Real.sinh t)).smul continuous_subtype_val)
+    ((continuous_const (y := Real.sinh t)).smul continuous_subtypeVal)
 
 /-- Euclidean unit direction `‖x‖⁻¹ • x` of a point `x : HypSpace m` (equals `0` at `hypOrigin m`).
 -/
@@ -1324,7 +1324,7 @@ private theorem exists_ray_tracking {m : ℕ} {K : ℝ} {f : HypSpace m → HypS
     set x := g (hypRay θ t)
     have hinner : Continuous (fun u : HypSphere m ↦
         ⟪x.ofWithMetric, (u : EuclideanSpace ℝ (Fin (m + 1)))⟫_ℝ) :=
-      continuous_const.inner continuous_subtype_val
+      continuous_const.inner continuous_subtypeVal
     have hpar_cont : Continuous (fun u : HypSphere m ↦ rayParam x u) :=
       Real.continuous_arsinh.comp (hinner.div
         (Real.continuous_sqrt.comp (continuous_const.sub (hinner.pow 2)))
@@ -1332,7 +1332,7 @@ private theorem exists_ray_tracking {m : ℕ} {K : ℝ} {f : HypSpace m → HypS
     have hcont_dist : Continuous (fun u : HypSphere m ↦ hypDist x (hypRay u (rayParam x u))) := by
       have hray : Continuous (fun u : HypSphere m ↦ hypRay u (rayParam x u)) :=
         WithMetric.continuous_toWithMetric.comp
-          ((Real.continuous_sinh.comp hpar_cont).smul continuous_subtype_val)
+          ((Real.continuous_sinh.comp hpar_cont).smul continuous_subtypeVal)
       exact continuous_hypDist.comp (continuous_const.prodMk hray)
     have hboundT : ∀ T ≥ t,
         hypDist x (hypRay (uT T) (rayParam x (uT T))) ≤ morseConst K ∧

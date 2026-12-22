@@ -35,6 +35,12 @@ discontinuous virtual element methods (DVEM) with heterogeneous diffusion coeffi
   together with nontrivial finite-dimensional witnesses on `Fin 2 → ℝ` demonstrating coercivity,
   continuity, and necessity of a sufficiently large penalty parameter (`sipg_fin2_witness`,
   `sipg_fin2_penalty_necessary`).
+
+## References
+
+* Jimmy Kornelije Gunnarsson, Robert Klöfkorn, *A Discontinuous Galerkin Scheme for the
+  Cahn-Hilliard Equations with Discrete Maximum Principle for Arbitrary Polynomial Order*,
+  arXiv:2604.00988 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

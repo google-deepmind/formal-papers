@@ -60,6 +60,11 @@ modulus factorization.
   `PaperLib.Real.hasProd_one_add_sq_div_add_eq_gamma_sq_div_normSq`,
   `PaperLib.Real.gamma_sq_div_normSq_gamma_eq_tprod`:
   complex and real hyperbolic infinite products and vertical Gamma modulus factorization.
+
+## References
+
+* C. Vignat, M. Milgram, *Curious multisection identities by index factorization*,
+  arXiv:2305.17585 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,10 +273,10 @@ section Dieckmann
 private lemma exp_pi_I_div_pow {n : ℕ} (hn : 1 ≤ n) (j : ℕ) :
     exp (I * (π : ℂ) * (2 * (j : ℂ) + 1) / (n : ℂ)) ^ n = -1 := by
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [← exp_nat_mul]
+  rw [← exp_natCast_mul]
   have harg : (n : ℂ) * (I * (π : ℂ) * (2 * (j : ℂ) + 1) / (n : ℂ)) =
       (π : ℂ) * I + (j : ℂ) * (2 * (π : ℂ) * I) := by field_simp [hn0]; ring
-  rw [harg, exp_add, exp_pi_mul_I, exp_nat_mul, exp_two_pi_mul_I, one_pow, mul_one]
+  rw [harg, exp_add, exp_pi_mul_I, exp_natCast_mul, exp_two_pi_mul_I, one_pow, mul_one]
 
 /-- Root-of-unity factorization of `T ^ n + x ^ n` for all `n ≥ 1` and `T, x : ℂ`:
 `∏ j : Fin n, (T - x * exp (I * π * (2 * j + 1) / n)) = T ^ n + x ^ n`. -/
@@ -337,7 +342,7 @@ theorem sum_exp_pi_I_div_eq_zero {n : ℕ} (hn : 2 ≤ n) :
   let w₀ : ℂ := exp (I * (π : ℂ) / (n : ℂ))
   let ζ : ℂ := exp (2 * I * (π : ℂ) / (n : ℂ))
   have hζ_pow : ζ ^ n = 1 := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     have harg : (n : ℂ) * (2 * I * (π : ℂ) / (n : ℂ)) = 2 * (π : ℂ) * I := by
       field_simp [hn0]
     rw [harg, exp_two_pi_mul_I]
@@ -361,7 +366,7 @@ theorem sum_exp_pi_I_div_eq_zero {n : ℕ} (hn : 2 ≤ n) :
     rw [hζ_pow, sub_self] at hmul
     exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hζ_ne)
   have hterm : ∀ j : ℕ, exp (I * (π : ℂ) * (2 * (j : ℂ) + 1) / (n : ℂ)) = w₀ * ζ ^ j := fun j ↦ by
-    rw [← exp_nat_mul, ← exp_add]; congr 1; field_simp [hn0]; ring
+    rw [← exp_natCast_mul, ← exp_add]; congr 1; field_simp [hn0]; ring
   calc ∑ j : Fin n, exp (I * (π : ℂ) * (2 * (j : ℂ) + 1) / (n : ℂ))
       = ∑ j ∈ Finset.range n, exp (I * (π : ℂ) * (2 * (j : ℂ) + 1) / (n : ℂ)) :=
         Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ exp (I * (π : ℂ) * (2 * (j : ℂ) + 1) / (n : ℂ))) n

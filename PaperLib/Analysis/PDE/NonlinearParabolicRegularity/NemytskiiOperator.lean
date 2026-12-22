@@ -205,16 +205,16 @@ lemma nemDF_split_fderiv
 def nemRestS {α : ℝ≥0} {E : Type*} [MetricSpace E] {K₁ : Set E} {a b : ℝ} {Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] :
     HolderSpace α (slab (E := E) a b) Y →L[ℝ]
-    HolderSpace α {p : slab (E := E) a b | p.1.space ∈ K₁} Y :=
+    HolderSpace α {p : slab (E := E) a b | p.val.space ∈ K₁} Y :=
   HolderSpace.compLipschitzL Subtype.val
-    (LipschitzWith.subtype_val {p : slab (E := E) a b | p.1.space ∈ K₁})
+    (LipschitzWith.subtypeVal {p : slab (E := E) a b | p.val.space ∈ K₁})
 
 /-- Pointwise evaluation of the slab restriction `nemRestS`. -/
 lemma nemRestS_apply {α : ℝ≥0} {E : Type*} [MetricSpace E] {K₁ : Set E} {a b : ℝ}
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     (f : HolderSpace α (slab (E := E) a b) Y)
-    (p : {p : slab (E := E) a b | p.1.space ∈ K₁}) :
-    nemRestS (K₁ := K₁) f p = f p.1 :=
+    (p : {p : slab (E := E) a b | p.val.space ∈ K₁}) :
+    nemRestS (K₁ := K₁) f p = f p.val :=
   HolderSpace.compLipschitzL_apply _ f p
 
 /-- Contraction bound `‖nemRestS f‖ ≤ ‖f‖`. -/
@@ -229,7 +229,7 @@ lemma nemRestS_norm_le {α : ℝ≥0} {E : Type*} [MetricSpace E] {K₁ : Set E}
 def nemWjet {α : ℝ≥0} (hα : α ≤ 1) {K₁ : Set (EuclideanSpace ℝ (Fin n))} {a b : ℝ}
     {hab : a < b}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) :
-    HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n) :=
   HolderSpace.compLeftL (injZ' n) (nemRestS (valueHolderL hα w)) +
   HolderSpace.compLeftL (injP' n) (HolderSpace.compLeftL (dualSymmCLM n)
@@ -241,10 +241,10 @@ def nemWjet {α : ℝ≥0} (hα : α ≤ 1) {K₁ : Set (EuclideanSpace ℝ (Fin
 lemma nemWjet_apply {α : ℝ≥0} {hα : α ≤ 1} {K₁ : Set (EuclideanSpace ℝ (Fin n))}
     {a b : ℝ} {hab : a < b}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
-    (p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}) :
+    (p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}) :
     nemWjet hα (K₁ := K₁) w p =
-      (0, w p.1, dualSymmCLM n (spatialFDerivL w p.1),
-        hessOfCLM' n (spatialSecondFDerivL w p.1)) := by
+      (0, w p.val, dualSymmCLM n (spatialFDerivL w p.val),
+        hessOfCLM' n (spatialSecondFDerivL w p.val)) := by
   dsimp only [nemWjet]
   rw [HolderSpace.add_apply, HolderSpace.add_apply, HolderSpace.compLeftL_apply,
     HolderSpace.compLeftL_apply, HolderSpace.compLeftL_apply, HolderSpace.compLeftL_apply,
@@ -304,12 +304,12 @@ lemma nemWjet_zero_of_slice_zero {α : ℝ≥0} {hα : α ≤ 1}
     {K₁ : Set (EuclideanSpace ℝ (Fin n))} {a b : ℝ} {hab : a < b}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
     (t : Icc a b) (hw0 : ∀ x, w (slabMk x t) = 0)
-    (p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
-    (hp_t : p.1.1.time = t.1) :
+    (p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
+    (hp_t : p.val.val.time = t.val) :
     nemWjet hα (K₁ := K₁) w p = 0 := by
-  have hp_eq : p.1 = slabMk p.1.1.space t :=
-    Subtype.ext (ParabolicSpaceTime.ext (space_slabMk p.1.1.space t).symm
-      (hp_t.trans (time_slabMk p.1.1.space t).symm))
+  have hp_eq : p.val = slabMk p.val.val.space t :=
+    Subtype.ext (ParabolicSpaceTime.ext (space_slabMk p.val.val.space t).symm
+      (hp_t.trans (time_slabMk p.val.val.space t).symm))
   rw [nemWjet_apply, hp_eq, hw0, spatialFDerivL_zero_of_slice_zero w t hw0,
     spatialSecondFDerivL_zero_of_slice_zero w t hw0, map_zero, map_zero]; rfl
 
@@ -359,14 +359,14 @@ lemma nemWjet_norm_le_uniform {α : ℝ≥0} {hα : α ≤ 1}
   have hnw : 0 ≤ ‖w‖ := norm_nonneg w
   nlinarith only [hw, hrpow, hnw]
 
-/-- Vanishing of the bilinear Hessian pairing when `spatialSecondFDerivL w p.1 = 0`. -/
+/-- Vanishing of the bilinear Hessian pairing when `spatialSecondFDerivL w p.val = 0`. -/
 lemma nem_compHolder₂_hess_zero {α : ℝ≥0} {K₁ : Set (EuclideanSpace ℝ (Fin n))}
     {a b : ℝ} {hab : a < b}
-    (dfR : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (dfR : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       ((Fin n → Fin n → ℝ) →L[ℝ] ℝ))
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
-    (p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
-    (hw : spatialSecondFDerivL w p.1 = 0) :
+    (p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
+    (hw : spatialSecondFDerivL w p.val = 0) :
     ((ContinuousLinearMap.id ℝ ((Fin n → Fin n → ℝ) →L[ℝ] ℝ)).compHolder₂ dfR
       (HolderSpace.compLeftL (hessOfCLM' n)
         (nemRestS (K₁ := K₁) (a := a) (b := b)
@@ -374,7 +374,7 @@ lemma nem_compHolder₂_hess_zero {α : ℝ≥0} {K₁ : Set (EuclideanSpace ℝ
           (spatialSecondFDerivL w)))) p = 0 := by
   rw [ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.id_apply,
     HolderSpace.compLeftL_apply, nemRestS, HolderSpace.compLipschitzL_apply]
-  change dfR p (hessOfCLM' n (spatialSecondFDerivL w p.1)) = 0
+  change dfR p (hessOfCLM' n (spatialSecondFDerivL w p.val)) = 0
   rw [hw, map_zero, map_zero]
 
 private lemma grad_hess_add_w_eq' {α : ℝ≥0} {P : Euc n → ℝ} {a b : ℝ} {hab : a < b}
@@ -431,25 +431,25 @@ def nemNGlob {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
     (hR_lip : ∀ q₁ ∈ toJet4' '' K_tube, ∀ q₂ ∈ toJet4' '' K_tube,
       ‖DF_R q₁ - DF_R q₂‖ ≤ L_R * ‖q₁ - q₂‖)
     {r_jet : ℝ}
-    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
     (hJ0_mem : ∀ p, J0_of p ∈ toJet4' '' K_tube)
-    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
     (θ_supp : supportedHolderSubmodule (Y := ℝ) α
-      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
+      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
     (hU_mem : ∀ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab,
       ‖w‖ ≤ r_jet →
-      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
         ((J0_of + dJ_of + nemWjet hα1 w :
-          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
             (Jet4' n)) p) ∈
         toJet4' '' K_tube)
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) :
     HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) a b) ℝ :=
   if hw : ‖w‖ ≤ r_jet then
     let U_s :
-        HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁} (Jet4' n) :=
+        HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁} (Jet4' n) :=
       J0_of + dJ_of + nemWjet hα1 w
     let F_U := holderComp hα hLΦ hΦ_bd hΦ_lip U_s (hU_mem w hw)
     let F_J0 := holderComp hα hLΦ hΦ_bd hΦ_lip J0_of hJ0_mem
@@ -476,18 +476,18 @@ lemma nemNGlob_of_norm_le {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤
     (hR_lip : ∀ q₁ ∈ toJet4' '' K_tube, ∀ q₂ ∈ toJet4' '' K_tube,
       ‖DF_R q₁ - DF_R q₂‖ ≤ L_R * ‖q₁ - q₂‖)
     {r_jet : ℝ}
-    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
     (hJ0_mem : ∀ p, J0_of p ∈ toJet4' '' K_tube)
-    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
     (θ_supp : supportedHolderSubmodule (Y := ℝ) α
-      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
+      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
     (hU_mem : ∀ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab,
       ‖w‖ ≤ r_jet →
-      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
         ((J0_of + dJ_of + nemWjet hα1 w :
-          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
             (Jet4' n)) p) ∈
         toJet4' '' K_tube)
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) (hw : ‖w‖ ≤ r_jet) :
@@ -524,25 +524,25 @@ lemma nemNGlob_pointwise_pde_eq {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : 
     (hR_bd : ∀ q ∈ toJet4' '' K_tube, ‖nemDFR F q‖ ≤ M_R)
     (hR_lip : ∀ q₁ ∈ toJet4' '' K_tube, ∀ q₂ ∈ toJet4' '' K_tube,
       ‖nemDFR F q₁ - nemDFR F q₂‖ ≤ L_R * ‖q₁ - q₂‖)
-    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
-    (hJ0_eq : ∀ p, J0_of p = nemJ0' u₀ (ParabolicSpaceTime.space p.1.1))
+    (hJ0_eq : ∀ p, J0_of p = nemJ0' u₀ (ParabolicSpaceTime.space p.val.val))
     (hJ0_mem : ∀ p, J0_of p ∈ toJet4' '' K_tube)
-    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
-    (hdJ_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+    (hdJ_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
       dJ_of p =
-        (0, P p.1.1.space p.1.1.time - u₀ p.1.1.space,
-          gradient (fun y ↦ P y p.1.1.time) p.1.1.space - gradient u₀ p.1.1.space,
-          fun i j ↦ hessianMatrix (fun y ↦ P y p.1.1.time) p.1.1.space i j -
-            hessianMatrix u₀ p.1.1.space i j))
+        (0, P p.val.val.space p.val.val.time - u₀ p.val.val.space,
+          gradient (fun y ↦ P y p.val.val.time) p.val.val.space - gradient u₀ p.val.val.space,
+          fun i j ↦ hessianMatrix (fun y ↦ P y p.val.val.time) p.val.val.space i j -
+            hessianMatrix u₀ p.val.val.space i j))
     (θ_supp : supportedHolderSubmodule (Y := ℝ) α
-      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
+      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
     (hU_mem : ∀ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab,
       ‖w‖ ≤ r_jet →
-      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
         ((J0_of + dJ_of + nemWjet hα1 w :
-          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
             (Jet4' n)) p) ∈
         toJet4' '' K_tube)
     (hΩ_open : IsOpen Ω'_jet)
@@ -550,29 +550,29 @@ lemma nemNGlob_pointwise_pde_eq {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : 
     {x : EuclideanSpace ℝ (Fin n)} {t : Icc a b}
     (hx_K1 : x ∈ K₁)
     (hx_jet : nemJ0' u₀ x ∈ Ω'_jet)
-    (hP_cd : ContDiffAt ℝ 2 (fun y ↦ P y t.1) x)
+    (hP_cd : ContDiffAt ℝ 2 (fun y ↦ P y t.val) x)
     (hθ : ((θ_supp : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) a b) ℝ))
       (slabMk x t) = 1) :
     nemNGlob hα hα1 hLΦ hΦ_bd hΦ_lip hLR hR_bd hR_lip J0_of hJ0_mem dJ_of θ_supp hU_mem w
         (slabMk x t) =
-      F x (P x t.1 + w (slabMk x t))
-        (gradient (fun y ↦ P y t.1 + w (slabMk y t)) x)
-        (hessianMatrix (fun y ↦ P y t.1 + w (slabMk y t)) x) -
+      F x (P x t.val + w (slabMk x t))
+        (gradient (fun y ↦ P y t.val + w (slabMk y t)) x)
+        (hessianMatrix (fun y ↦ P y t.val + w (slabMk y t)) x) -
       (∑ i, ∑ j,
         matrixPartialDeriv (F x (u₀ x) (gradient u₀ x)) (hessianMatrix u₀ x) i j *
           spatialSecondFDerivL w (slabMk x t) (EuclideanSpace.single i 1)
             (EuclideanSpace.single j 1)) -
       F x (u₀ x) (gradient u₀ x) (hessianMatrix u₀ x) := by
-  have hp_mem : slabMk x t ∈ {p : slab (E := Euc n) a b | p.1.space ∈ K₁} := by
-    change (slabMk x t).1.space ∈ K₁; rw [space_slabMk]; exact hx_K1
-  let p_mem : {p : slab (E := Euc n) a b | p.1.space ∈ K₁} := ⟨slabMk x t, hp_mem⟩
+  have hp_mem : slabMk x t ∈ {p : slab (E := Euc n) a b | p.val.space ∈ K₁} := by
+    change (slabMk x t).val.space ∈ K₁; rw [space_slabMk]; exact hx_K1
+  let p_mem : {p : slab (E := Euc n) a b | p.val.space ∈ K₁} := ⟨slabMk x t, hp_mem⟩
   have hgh := grad_hess_add_w_eq' w t x hP_cd
   have hgrad_sum := hgh.1
   have hhess_sum := hgh.2
   have h1 : nemNGlob hα hα1 hLΦ hΦ_bd hΦ_lip hLR hR_bd hR_lip J0_of hJ0_mem dJ_of θ_supp
       hU_mem w (slabMk x t) =
       nemPhi' F (((J0_of + dJ_of + nemWjet hα1 w :
-          HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁} (Jet4' n)) p_mem)) -
+          HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁} (Jet4' n)) p_mem)) -
         nemDFR F (J0_of p_mem) (hessOfCLM' n (spatialSecondFDerivL w (slabMk x t))) -
         nemPhi' F (J0_of p_mem) := by
     dsimp only [nemNGlob]
@@ -600,10 +600,10 @@ lemma nemNGlob_pointwise_pde_eq {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : 
     have hmat0 : Matrix.of (nemJ0' u₀ x).2.2.2 = hessianMatrix u₀ x := rfl
     simp only [hfun, hmat0]
   have hU_eq : (J0_of + dJ_of + nemWjet hα1 w :
-      HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁} (Jet4' n)) p_mem =
-      (x, P x t.1 + w (slabMk x t),
-        gradient (fun y ↦ P y t.1 + w (slabMk y t)) x,
-        fun i j ↦ hessianMatrix (fun y ↦ P y t.1 + w (slabMk y t)) x i j) := by
+      HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁} (Jet4' n)) p_mem =
+      (x, P x t.val + w (slabMk x t),
+        gradient (fun y ↦ P y t.val + w (slabMk y t)) x,
+        fun i j ↦ hessianMatrix (fun y ↦ P y t.val + w (slabMk y t)) x i j) := by
     rw [HolderSpace.add_apply, HolderSpace.add_apply, hJ0_eq p_mem, hdJ_eq p_mem,
       space_slabMk, time_slabMk]
     have hws : nemWjet hα1 w p_mem = (0, w (slabMk x t),
@@ -615,12 +615,12 @@ lemma nemNGlob_pointwise_pde_eq {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : 
     refine Prod.ext rfl (Prod.ext rfl (Prod.ext hgrad_sum.symm ?_))
     funext i j; simp only [Pi.add_apply, add_sub_cancel]; rw [hhess_sum, Matrix.add_apply]
     rfl
-  have hΦ_eq_F : nemPhi' F (x, P x t.1 + w (slabMk x t),
-      gradient (fun y ↦ P y t.1 + w (slabMk y t)) x,
-      fun i j ↦ hessianMatrix (fun y ↦ P y t.1 + w (slabMk y t)) x i j) =
-      F x (P x t.1 + w (slabMk x t))
-        (gradient (fun y ↦ P y t.1 + w (slabMk y t)) x)
-        (hessianMatrix (fun y ↦ P y t.1 + w (slabMk y t)) x) := rfl
+  have hΦ_eq_F : nemPhi' F (x, P x t.val + w (slabMk x t),
+      gradient (fun y ↦ P y t.val + w (slabMk y t)) x,
+      fun i j ↦ hessianMatrix (fun y ↦ P y t.val + w (slabMk y t)) x i j) =
+      F x (P x t.val + w (slabMk x t))
+        (gradient (fun y ↦ P y t.val + w (slabMk y t)) x)
+        (hessianMatrix (fun y ↦ P y t.val + w (slabMk y t)) x) := rfl
   have hΦ0_eq : nemPhi' F (nemJ0' u₀ x) =
       F x (u₀ x) (gradient u₀ x) (hessianMatrix u₀ x) := rfl
   rw [h1, hJ0_p, hU_eq, hΦ_eq_F, ha_eq, hΦ0_eq]
@@ -643,34 +643,34 @@ lemma nemNGlob_zero_norm_le {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
     (hR_bd : ∀ q ∈ toJet4' '' K_tube, ‖nemDFR F q‖ ≤ M_R)
     (hR_lip : ∀ q₁ ∈ toJet4' '' K_tube, ∀ q₂ ∈ toJet4' '' K_tube,
       ‖nemDFR F q₁ - nemDFR F q₂‖ ≤ L_R * ‖q₁ - q₂‖)
-    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
-    (hJ0_eq : ∀ p, J0_of p = nemJ0' u₀ (ParabolicSpaceTime.space p.1.1))
+    (hJ0_eq : ∀ p, J0_of p = nemJ0' u₀ (ParabolicSpaceTime.space p.val.val))
     (hJ0_mem : ∀ p, J0_of p ∈ toJet4' '' K_tube)
-    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
-    (hdJ_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+    (hdJ_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
       dJ_of p =
-        (0, P p.1.1.space p.1.1.time - u₀ p.1.1.space,
-          gradient (fun y ↦ P y p.1.1.time) p.1.1.space - gradient u₀ p.1.1.space,
-          fun i j ↦ hessianMatrix (fun y ↦ P y p.1.1.time) p.1.1.space i j -
-            hessianMatrix u₀ p.1.1.space i j))
+        (0, P p.val.val.space p.val.val.time - u₀ p.val.val.space,
+          gradient (fun y ↦ P y p.val.val.time) p.val.val.space - gradient u₀ p.val.val.space,
+          fun i j ↦ hessianMatrix (fun y ↦ P y p.val.val.time) p.val.val.space i j -
+            hessianMatrix u₀ p.val.val.space i j))
     (θ_supp : supportedHolderSubmodule (Y := ℝ) α
-      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
+      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
     (hθ_norm : ‖θ_supp‖ ≤ C_θ)
     (hU_mem : ∀ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab,
       ‖w‖ ≤ r_jet →
-      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
         ((J0_of + dJ_of + nemWjet hα1 w :
-          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
             (Jet4' n)) p) ∈
         toJet4' '' K_tube)
     (hr_jet : 0 < r_jet)
-    (res : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁} ℝ)
-    (hres_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
-      res p = F p.1.1.space (u₀ p.1.1.space) (gradient u₀ p.1.1.space)
-          (hessianMatrix u₀ p.1.1.space) -
-        nlOp F P p.1.1.space p.1.1.time)
+    (res : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁} ℝ)
+    (hres_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
+      res p = F p.val.val.space (u₀ p.val.val.space) (gradient u₀ p.val.val.space)
+          (hessianMatrix u₀ p.val.val.space) -
+        nlOp F P p.val.val.space p.val.val.time)
     (hres_norm : ‖res‖ ≤ B_res) :
     ‖nemNGlob hα hα1 hLΦ hΦ_bd hΦ_lip hLR hR_bd hR_lip J0_of hJ0_mem dJ_of θ_supp
         hU_mem 0‖ ≤
@@ -678,17 +678,17 @@ lemma nemNGlob_zero_norm_le {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
   have hBres_nn : 0 ≤ B_res := (norm_nonneg res).trans hres_norm
   let w0 : ParabolicC2HolderSpace α (Euc n) ℝ hab := 0
   have hw0_norm : ‖w0‖ ≤ r_jet := by rw [norm_zero]; exact hr_jet.le
-  let U_z : HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁} (Jet4' n) :=
+  let U_z : HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁} (Jet4' n) :=
     J0_of + dJ_of + nemWjet hα1 (K₁ := K₁) w0
-  let dfR_z : HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁}
+  let dfR_z : HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁}
       ((Fin n → Fin n → ℝ) →L[ℝ] ℝ) :=
     holderComp hα hLR hR_bd hR_lip J0_of hJ0_mem
-  let w2_z : HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁}
+  let w2_z : HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁}
       (Fin n → Fin n → ℝ) :=
     HolderSpace.compLeftL (hessOfCLM' n)
       (nemRestS (K₁ := K₁) (a := a) (b := b) (Y := Euc n →L[ℝ] Euc n →L[ℝ] ℝ)
         (spatialSecondFDerivL w0))
-  let R0_s : HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁} ℝ :=
+  let R0_s : HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁} ℝ :=
     holderComp hα hLΦ hΦ_bd hΦ_lip U_z (hU_mem w0 hw0_norm) -
     (ContinuousLinearMap.id ℝ ((Fin n → Fin n → ℝ) →L[ℝ] ℝ)).compHolder₂ dfR_z w2_z -
     holderComp hα hLΦ hΦ_bd hΦ_lip J0_of hJ0_mem
@@ -707,7 +707,8 @@ lemma nemNGlob_zero_norm_le {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
         map_zero, HolderSpace.zero_apply, map_zero, map_zero]
     have hwj0 : nemWjet hα1 (K₁ := K₁) w0 p = 0 := by
       simp only [w0, nemWjet, nemRestS, map_zero, HolderSpace.zero_apply, add_zero]
-    have hU0 : U_z p = toJet4' (parJet2 P (ParabolicSpaceTime.space p.1.1, p.1.1.time)) := by
+    have hU0 :
+        U_z p = toJet4' (parJet2 P (ParabolicSpaceTime.space p.val.val, p.val.val.time)) := by
       dsimp only [U_z]
       rw [HolderSpace.add_apply, HolderSpace.add_apply, hwj0, add_zero, hJ0_eq p, hdJ_eq p,
         parJet2_apply]
@@ -719,11 +720,11 @@ lemma nemNGlob_zero_norm_le {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
       hres_eq p, holderComp_apply, hU0, ha0, sub_zero,
       holderComp_apply, hJ0_eq p, parJet2_apply, nlOp_apply]
     dsimp only [nemPhi', nemJ0', toJet4', ofJet4']
-    rw [show Matrix.of (fun i j ↦ hessianMatrix (fun y ↦ P y p.1.1.time)
-        p.1.1.space i j) =
-        hessianMatrix (fun y ↦ P y p.1.1.time) p.1.1.space from rfl,
-      show Matrix.of (fun i j ↦ hessianMatrix u₀ p.1.1.space i j) =
-        hessianMatrix u₀ p.1.1.space from rfl]
+    rw [show Matrix.of (fun i j ↦ hessianMatrix (fun y ↦ P y p.val.val.time)
+        p.val.val.space i j) =
+        hessianMatrix (fun y ↦ P y p.val.val.time) p.val.val.space from rfl,
+      show Matrix.of (fun i j ↦ hessianMatrix u₀ p.val.val.space i j) =
+        hessianMatrix u₀ p.val.val.space from rfl]
     ring
   have hsub_bd : ‖((ContinuousLinearMap.mul ℝ ℝ).compHolder₂ExtendByZero θ_supp) R0_s‖ ≤
       C_θ * B_res :=
@@ -759,50 +760,50 @@ lemma nemNGlob_zero_init {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 
     (hR_bd : ∀ q ∈ toJet4' '' K_tube, ‖nemDFR F q‖ ≤ M_R)
     (hR_lip : ∀ q₁ ∈ toJet4' '' K_tube, ∀ q₂ ∈ toJet4' '' K_tube,
       ‖nemDFR F q₁ - nemDFR F q₂‖ ≤ L_R * ‖q₁ - q₂‖)
-    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (J0_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
-    (hJ0_eq : ∀ p, J0_of p = nemJ0' u₀ (ParabolicSpaceTime.space p.1.1))
+    (hJ0_eq : ∀ p, J0_of p = nemJ0' u₀ (ParabolicSpaceTime.space p.val.val))
     (hJ0_mem : ∀ p, J0_of p ∈ toJet4' '' K_tube)
-    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+    (dJ_of : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
       (Jet4' n))
-    (hdJ_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+    (hdJ_eq : ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
       dJ_of p =
-        (0, P p.1.1.space p.1.1.time - u₀ p.1.1.space,
-          gradient (fun y ↦ P y p.1.1.time) p.1.1.space - gradient u₀ p.1.1.space,
-          fun i j ↦ hessianMatrix (fun y ↦ P y p.1.1.time) p.1.1.space i j -
-            hessianMatrix u₀ p.1.1.space i j))
+        (0, P p.val.val.space p.val.val.time - u₀ p.val.val.space,
+          gradient (fun y ↦ P y p.val.val.time) p.val.val.space - gradient u₀ p.val.val.space,
+          fun i j ↦ hessianMatrix (fun y ↦ P y p.val.val.time) p.val.val.space i j -
+            hessianMatrix u₀ p.val.val.space i j))
     (θ_supp : supportedHolderSubmodule (Y := ℝ) α
-      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁})
+      {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁})
     (hU_mem : ∀ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab,
       ‖w‖ ≤ r_jet →
-      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁},
+      ∀ p : {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁},
         ((J0_of + dJ_of + nemWjet hα1 w :
-          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+          HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
             (Jet4' n)) p) ∈
         toJet4' '' K_tube)
-    (t₀ : Icc a b) (hP0 : ∀ y, P y t₀.1 = u₀ y)
+    (t₀ : Icc a b) (hP0 : ∀ y, P y t₀.val = u₀ y)
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
     (hw0 : ∀ x, w (slabMk x t₀) = 0) (x : EuclideanSpace ℝ (Fin n)) :
     nemNGlob hα hα1 hLΦ hΦ_bd hΦ_lip hLR hR_bd hR_lip J0_of hJ0_mem dJ_of θ_supp hU_mem w
       (slabMk x t₀) = 0 := by
   by_cases hw : ‖w‖ ≤ r_jet
   · by_cases hx : x ∈ K₁
-    · let p0 : {p : slab (E := Euc n) a b | p.1.space ∈ K₁} :=
-        ⟨slabMk x t₀, by change (slabMk x t₀).1.space ∈ K₁; rw [space_slabMk]; exact hx⟩
+    · let p0 : {p : slab (E := Euc n) a b | p.val.space ∈ K₁} :=
+        ⟨slabMk x t₀, by change (slabMk x t₀).val.space ∈ K₁; rw [space_slabMk]; exact hx⟩
       dsimp only [nemNGlob]
       rw [dite_eq_left hw,
-        ContinuousLinearMap.compHolder₂ExtendByZero_apply_of_mem _ _ _ p0.2,
+        ContinuousLinearMap.compHolder₂ExtendByZero_apply_of_mem _ _ _ p0.property,
         ContinuousLinearMap.mul_apply', HolderSpace.sub_apply, HolderSpace.sub_apply]
       have hwj : nemWjet hα1 w p0 = 0 :=
         nemWjet_zero_of_slice_zero w t₀ hw0 p0 (by simp only [p0, time_slabMk])
       have hdJ0 : dJ_of p0 = 0 := by
         rw [hdJ_eq p0]
-        have hpt : p0.1.1.time = t₀.1 := time_slabMk x t₀
-        have hP_slice : (fun y ↦ P y t₀.1) = u₀ := funext hP0
+        have hpt : p0.val.val.time = t₀.val := time_slabMk x t₀
+        have hP_slice : (fun y ↦ P y t₀.val) = u₀ := funext hP0
         rw [hpt, hP_slice, hP0, sub_self, sub_self]
         exact Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (funext fun _ ↦ funext fun _ ↦ sub_self _)))
       let U_s0 :
-          HolderSpace α {p : slab (E := Euc n) a b | p.1.space ∈ K₁} (Jet4' n) :=
+          HolderSpace α {p : slab (E := Euc n) a b | p.val.space ∈ K₁} (Jet4' n) :=
         J0_of + dJ_of + nemWjet hα1 w
       have hU0 : U_s0 p0 = nemJ0' u₀ x := by
         dsimp only [U_s0]
@@ -812,14 +813,14 @@ lemma nemNGlob_zero_init {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 
           nemPhi' F (nemJ0' u₀ x) := by rw [holderComp_apply, hU0]
       have hdt0 : holderComp hα hLΦ hΦ_bd hΦ_lip J0_of hJ0_mem p0 =
           nemPhi' F (nemJ0' u₀ x) := by rw [holderComp_apply, hJ0_eq p0, space_slabMk]
-      have h2_p0 : spatialSecondFDerivL w p0.1 = 0 :=
+      have h2_p0 : spatialSecondFDerivL w p0.val = 0 :=
         spatialSecondFDerivL_zero_of_slice_zero w t₀ hw0 x
       have ha0 := nem_compHolder₂_hess_zero
         (holderComp hα hLR hR_bd hR_lip J0_of hJ0_mem) w p0 h2_p0
       rw [hF0, ha0, hdt0, sub_zero, sub_self, zero_mul]
     · dsimp only [nemNGlob]; rw [dite_eq_left hw]
       exact ContinuousLinearMap.compHolder₂ExtendByZero_apply_of_notMem _ _ _
-        (by change ¬ (slabMk x t₀).1.space ∈ K₁; rw [space_slabMk]; exact hx)
+        (by change ¬ (slabMk x t₀).val.space ∈ K₁; rw [space_slabMk]; exact hx)
   · have hN0 : nemNGlob hα hα1 hLΦ hΦ_bd hΦ_lip hLR hR_bd hR_lip J0_of hJ0_mem dJ_of θ_supp
         hU_mem w = 0 := by dsimp only [nemNGlob]; exact dite_eq_right hw
     rw [hN0, HolderSpace.zero_apply]
@@ -838,14 +839,14 @@ lemma nemNGlob_hk_bound {n : ℕ} {α : ℝ≥0} (hα : 0 < α)
     (hDR_lip : ∀ q₁ ∈ toJet4' '' K_tube, ∀ q₂ ∈ toJet4' '' K_tube,
       ‖nemD2FR F q₁ - nemD2FR F q₂‖ ≤ L_DR * ‖q₁ - q₂‖)
     (J0_of U_seg Y_r :
-      HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁}
+      HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁}
         (Jet4' n))
     (hYr_mem : ∀ p, Y_r p ∈ toJet4' '' K_tube) (hYr_norm : ‖Y_r‖ ≤ C_J0 + C_U_max)
     (hUseg_dev : ‖U_seg - J0_of‖ ≤ B_dev) (hCDFR : C_DFR = M_DR + L_DR * (C_J0 + C_U_max))
     (Δw : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) :
-    ∃ K_r : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.1.space ∈ K₁} ℝ,
+    ∃ K_r : HolderSpace α {p : slab (E := EuclideanSpace ℝ (Fin n)) a b | p.val.space ∈ K₁} ℝ,
       (∀ p, K_r p = nemD2FR F (Y_r p) (U_seg p - J0_of p)
-        (hessOfCLM' n (spatialSecondFDerivL Δw p.1))) ∧
+        (hessOfCLM' n (spatialSecondFDerivL Δw p.val))) ∧
       ‖K_r‖ ≤ C_DFR * B_dev * ‖Δw‖ := by
   let DR_hs := holderComp (H := nemD2FR F) hα hLDR hDR_bd hDR_lip Y_r hYr_mem
   let id₁ := ContinuousLinearMap.id ℝ (Jet4' n →L[ℝ] ((Fin n → Fin n → ℝ) →L[ℝ] ℝ))

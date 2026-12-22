@@ -263,7 +263,7 @@ theorem exists_loop_turn {T : Type*} [TopologicalSpace T] {C : Set T} (φ : Circ
     (cρ : ContinuousOn ρ (Icc 0 1))
     (hρ : ∀ u ∈ Icc (0 : ℝ) 1, ρ u ∈ C) (hi : InjOn ρ (Ico 0 1)) (h01 : ρ 0 = ρ 1) :
     ∃ (σ : Bool) (n : ℝ → ℝ), ContinuousOn n (Icc 0 1) ∧ StrictMonoOn n (Icc 0 1) ∧ n 1 = n 0 + 1 ∧
-      ∀ u ∈ Icc (0 : ℝ) 1, (φ (ee (n u))).1 = ρ (ofs σ u) := by
+      ∀ u ∈ Icc (0 : ℝ) 1, (φ (ee (n u))).val = ρ (ofs σ u) := by
   have m0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
   have m1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
   obtain ⟨n, n1, n2⟩ := exists_lift φ cρ hρ
@@ -271,7 +271,7 @@ theorem exists_loop_turn {T : Type*} [TopologicalSpace T] {C : Set T} (φ : Circ
     intro x hx y hy he
     refine hi hx hy ?_
     rw [← n2 x (Ico_subset_Icc_self hx), ← n2 y (Ico_subset_Icc_self hy)]
-    exact congrArg (fun w => (φ w).1) he
+    exact congrArg (fun w => (φ w).val) he
   have he : ee (n 0) = ee (n 1) := by
     apply φ.injective
     apply Subtype.ext
@@ -317,13 +317,13 @@ theorem loop_image {T : Type*} [TopologicalSpace T] {C : Set T} (φ : Circle ≃
 theorem oarc_eq {T : Type*} [TopologicalSpace T] {C X : Set T} (φ : Circle ≃ₜ C)
     (hX : IsOArc X) (hs : X ⊆ C) : X = C := by
   obtain ⟨e⟩ := id hX
-  obtain ⟨ι, h1, h2, h3, h4, -, h5⟩ := hX.exists_iota (e 1).2
+  obtain ⟨ι, h1, h2, h3, h4, -, h5⟩ := hX.exists_iota (e 1).property
   have h6 : ι '' Icc 0 1 = X := by
     apply subset_antisymm
     · rintro _ ⟨u, hu, rfl⟩
       rcases eq_or_lt_of_le hu.2 with rfl | h7
       · rw [h3]
-        exact (e 1).2
+        exact (e 1).property
       · exact h5 ▸ mem_image_of_mem ι ⟨hu.1, h7⟩
     · rw [← h5]
       exact image_mono Ico_subset_Icc_self
@@ -436,20 +436,22 @@ omit [T2Space Y] in
         (φ : Circle ≃ₜ C) (φ' : Circle ≃ₜ C')
     (hij : i ≠ j) (_hi : i < c) (_hj : j < c) (hL : ∀ m ∈ L, m < c ∧ m ≠ i ∧ m ≠ j) {g₀ : ℕ × ℂ → Y}
     (hg : Presents (sW (hB a b j ++ (hB a b i ++ rW a b c L))) g₀)
-    (h1 : SideVal (sW (hB a b j ++ (hB a b i ++ rW a b c L))) g₀ (rL a b i).1 fun u => (φ (ee u)).1)
+    (h1 : SideVal (sW (hB a b j ++ (hB a b i ++ rW a b c L))) g₀ (rL a b i).1 fun u => (φ
+        (ee u)).val)
     (h2 : SideVal (sW (hB a b j ++ (hB a b i ++ rW a b c L))) g₀ (rL a b j).1 fun u =>
-        (φ' (ee u)).1) :
+        (φ' (ee u)).val) :
     ∃ (σ : Bool) (g : ℕ × ℂ → Y), Presents (sW (blkE a b i j σ ++ rW a b c L)) (ψ ∘ g) ∧
-      SideVal (sW (blkE a b i j σ ++ rW a b c L)) (ψ ∘ g) (rL a b i).1 fun u => ψ (φ (ee u)).1 := by
+      SideVal (sW (blkE a b i j σ ++ rW a b c L)) (ψ ∘ g) (rL a b i).1 fun u => ψ (φ
+          (ee u)).val := by
   have : CompactSpace Y := hS.1
   have m0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
   have m1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
-  have cξ : ContinuousOn (fun u => (φ (ee u)).1) (Icc 0 1) :=
-    (continuous_subtype_val.comp (φ.continuous.comp continuous_ee)).continuousOn
-  have injξ : InjOn (fun u => (φ (ee u)).1) (Ico 0 1) := fun x hx y hy he =>
+  have cξ : ContinuousOn (fun u => (φ (ee u)).val) (Icc 0 1) :=
+    (continuous_subtypeVal.comp (φ.continuous.comp continuous_ee)).continuousOn
+  have injξ : InjOn (fun u => (φ (ee u)).val) (Ico 0 1) := fun x hx y hy he =>
     ee_injOn hx hy (φ.injective (Subtype.ext he))
-  have h01 : (φ (ee 0)).1 = (φ (ee 1)).1 := by rw [ee_one]
-  have himξ := loop_image φ cξ (fun u _ => (φ _).2) injξ h01
+  have h01 : (φ (ee 0)).val = (φ (ee 1)).val := by rw [ee_one]
+  have himξ := loop_image φ cξ (fun u _ => (φ _).property) injξ h01
   obtain ⟨η, L₀, himη, hiff⟩ := loop_lift hψ hun b1 b2 hcl'.isCompact cξ himξ
   have hη : ∀ u ∈ Icc (0 : ℝ) 1, η u ∈ C' := fun u hu => himη ▸ mem_image_of_mem η hu
   have cl : η 0 = η 1 := (hiff 0 m0 1 m1).mp h01
@@ -466,7 +468,7 @@ omit [T2Space Y] in
     omega
   obtain ⟨g₁, p1, p2, p3⟩ := exists_pieces1 hS hC' hcl.isOpen_compl
       (subset_compl_iff_disjoint_left.mpr hd) φ' hg h2 c' s' h3
-  have p4 := p3 (rL a b i).1 _ h1 fun u _ h => h (φ _).2
+  have p4 := p3 (rL a b i).1 _ h1 fun u _ h => h (φ _).property
   have e0 : hB a b j ++ (hB a b i ++ rW a b c L) = [tL a b j] ++
       ((rL a b j).1, true) :: (linv (tL a b j) :: tL a b i :: rL a b i :: linv (tL a b i) :: rW a b
       c L) := by
@@ -474,7 +476,7 @@ omit [T2Space Y] in
   rw [e0] at p1 p2 p4
   obtain ⟨h5, h6⟩ := glue_word (p₁ := 4) L₀ hψ.1 hψ.2.1 (A := [tL a b j]) (q := (rL a b j).1)
       (p := (rL a b i).1) (σ := σ) rfl (by simp)
-    (by ct) (by ct) (by simp [rL]; omega) p1 p4 (ζ := fun u => (φ' (ee (n' u))).1) p2
+    (by ct) (by ct) (by simp [rL]; omega) p1 p4 (ζ := fun u => (φ' (ee (n' u))).val) p2
     (fun u hu => by simp only [h4 _ (ofs_mem hu), ofs_ofs])
   exact ⟨σ, g₁, h5, h6⟩
 
@@ -483,7 +485,7 @@ theorem loop_one_aux (hS : IsSurface Y) {a₀ : ℝ → S} {ξ η : ℝ → Y} (
     (hψc : Continuous ψ) (hsurj : Surjective ψ) {C : Set Y}
     (hC : IsCuff C) (φ : Circle ≃ₜ C) (hi : i < c) (hL : ∀ m ∈ L, m < c ∧ m ≠ i) {g₀ : ℕ × ℂ → Y}
     (hg : Presents (sW (hB a b i ++ rW a b c L)) g₀)
-    (h1 : SideVal (sW (hB a b i ++ rW a b c L)) g₀ (rL a b i).1 fun u => (φ (ee u)).1)
+    (h1 : SideVal (sW (hB a b i ++ rW a b c L)) g₀ (rL a b i).1 fun u => (φ (ee u)).val)
     (hξ : ∀ u ∈ Icc (0 : ℝ) 1, ξ u ∈ C) (hη : ∀ u ∈ Icc (0 : ℝ) 1, η u ∈ C)
         (hinj : InjOn (conc2 ξ η) (Ico 0 1)) (e1 : ξ 1 = η 0) (e2 : η 1 = ξ 0) :
     ∃ (g : ℕ × ℂ → Y) (a' : ℝ → S), Presents (sW (blkD a b i ++ rW a b c L)) (ψ ∘ g) ∧
@@ -511,8 +513,8 @@ theorem loop_one_aux (hS : IsSurface Y) {a₀ : ℝ → S} {ξ η : ℝ → Y} (
   have m1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := by simp
   have h01 : a₀ 1 = a₀ 0 := by rw [← L₀.hξ 1 m1, e1, L₀.hη 0 m0]
   have hval : ∃ (a' : ℝ → S) (ξ' η' : ℝ → Y), a' 1 = a' 0 ∧ ArcLift ψ F a' ξ' η' ∧
-      (∀ u ∈ Icc (0 : ℝ) 1, (φ (ee (n (u / 2)))).1 = ξ' u) ∧
-      ∀ u ∈ Icc (0 : ℝ) 1, (φ (ee (n ((1 + u) / 2)))).1 = η' u := by
+      (∀ u ∈ Icc (0 : ℝ) 1, (φ (ee (n (u / 2)))).val = ξ' u) ∧
+      ∀ u ∈ Icc (0 : ℝ) 1, (φ (ee (n ((1 + u) / 2)))).val = η' u := by
     cases σ with
     | true =>
       refine ⟨a₀, ξ, η, h01, L₀, fun u hu => ?_, fun u hu => ?_⟩

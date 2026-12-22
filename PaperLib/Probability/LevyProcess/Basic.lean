@@ -31,6 +31,11 @@ and singular sample-path differentiability of driftless subordinators.
 - `IsLevyMeasure`, `IsFiniteVariationLevyMeasure`, `IsSubordinatorLevyMeasure`,
   `spatialSliceMeasure`, `IsLevyItoDecomposition`, `prmSubordinator`, `HasZeroDriftSubordinatorLaw`,
   `HasZeroDriftSubordinatorLaw.ae_hasDerivAt_zero`, `unitPoissonProcess`, and witnesses.
+
+## References
+
+* Jian Wang, Hao Yang, Jianliang Zhai, Tusheng Zhang, *Accessibility of SPDEs driven by pure
+  jump noise and its applications*, arXiv:2209.04875 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -451,7 +456,7 @@ private theorem isCadlag_bdd_Icc {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ�
   have hbdd := isBounded_image_of_isCadlag_of_isCompact hf
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun s : ℝ≥0 ↦ f (s : ℝ)) '' Icc 0 ⟨t, ht⟩ = f '' Icc 0 t from by
-    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.2, hst⟩, hy⟩,
+    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.val_nonneg, hst⟩, hy⟩,
       fun ⟨s, ⟨hs0, hst⟩, hy⟩ ↦ ⟨⟨s, hs0⟩, ⟨bot_le, hst⟩, hy⟩⟩] at hbdd
   exact ⟨hbdd.bddAbove, hbdd.bddBelow⟩
 
@@ -511,17 +516,17 @@ theorem IsLevyProcess.measurable_sInf_Icc (h : IsLevyProcess P X) {t : ℝ} (ht 
   exact ((isLevyProcess_neg h).measurable_sSup_Icc ht).neg
 
 private theorem fin_sum_sub_telescope {N : ℕ} (a : Fin (N + 1) → ℝ) (k : Fin (N + 1)) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1), (a i.succ - a i.castSucc) =
+    ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k.val), (a i.succ - a i.castSucc) =
       a k - a 0 := by
   suffices h : ∀ r (hr : r ≤ N),
-      ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < r), (a i.succ - a i.castSucc) =
-        a ⟨r, Nat.lt_succ_of_le hr⟩ - a 0 from h k.1 (Nat.lt_succ_iff.mp k.2)
+      ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < r), (a i.succ - a i.castSucc) =
+        a ⟨r, Nat.lt_succ_of_le hr⟩ - a 0 from h k.val (Nat.lt_succ_iff.mp k.isLt)
   intro r; induction r with
   | zero => intro _; simp
   | succ r ih =>
     intro hr
-    rw [show Finset.univ.filter (fun i : Fin N ↦ i.1 < r + 1) =
-        insert ⟨r, hr⟩ (Finset.univ.filter (fun i : Fin N ↦ i.1 < r)) by
+    rw [show Finset.univ.filter (fun i : Fin N ↦ i.val < r + 1) =
+        insert ⟨r, hr⟩ (Finset.univ.filter (fun i : Fin N ↦ i.val < r)) by
       ext i; simp [le_iff_lt_or_eq, Fin.ext_iff, or_comm],
       Finset.sum_insert (by simp), ih (Nat.le_of_lt hr)]
     exact by change (a ⟨r + 1, _⟩ - a ⟨r, _⟩) + (a ⟨r, _⟩ - a 0) = _; ring
@@ -530,13 +535,13 @@ private theorem tendsto_measure_dyadicSup [IsProbabilityMeasure P] {Y : ℝ → 
     (hpos : 0 < t) (hYcad : ∀ ω, IsCadlag (fun s : ℝ≥0 ↦ Y (s : ℝ) ω))
     (hYm : ∀ ⦃s : ℝ⦄, 0 ≤ s → Measurable (Y s)) (a : ℝ) :
     Tendsto (fun m : ℕ ↦ P {ω | Finset.univ.sup' Finset.univ_nonempty
-        (fun k : Fin (2 ^ m + 1) ↦ Y ((k.1 : ℝ) / (2 ^ m : ℝ) * t) ω) ≤ a})
+        (fun k : Fin (2 ^ m + 1) ↦ Y ((k.val : ℝ) / (2 ^ m : ℝ) * t) ω) ≤ a})
       atTop (𝓝 (P {ω | sSup ((fun s ↦ Y s ω) '' Icc 0 t) ≤ a})) := by
-  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 ^ m : ℝ) * t
+  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 ^ m : ℝ) * t
   let D : Set ℝ := ⋃ m : ℕ, range (g m)
   have hDsub : D ⊆ Icc 0 t := iUnion_subset fun m ↦ range_subset_iff.mpr fun k ↦
     ⟨by positivity, by
-      have hk : (k.1 : ℝ) ≤ (2 ^ m : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp k.2
+      have hk : (k.val : ℝ) ≤ (2 ^ m : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp k.isLt
       nlinarith [(div_le_one (by positivity : (0 : ℝ) < (2 ^ m : ℝ))).mpr hk]⟩
   have hDdense : ∀ ⦃x y : ℝ⦄, 0 ≤ x → x < y → y ≤ t → ∃ u ∈ D, x < u ∧ u < y := by
     intro x y hx hxy hy; obtain ⟨m, hm⟩ := exists_nat_gt (t / (y - x))
@@ -565,7 +570,7 @@ private theorem tendsto_measure_dyadicSup [IsProbabilityMeasure P] {Y : ℝ → 
   have hmono (ω) : Monotone (fun m : ℕ ↦
       Finset.univ.sup' Finset.univ_nonempty fun k : Fin (2 ^ m + 1) ↦ Y (g m k) ω) :=
     monotone_nat_of_le_succ fun m ↦ Finset.sup'_le _ _ fun k _ ↦ by
-      let k' : Fin (2 ^ (m + 1) + 1) := ⟨2 * k.1, by omega⟩
+      let k' : Fin (2 ^ (m + 1) + 1) := ⟨2 * k.val, by omega⟩
       rw [show g m k = g (m + 1) k' by
         simp only [g, k', pow_succ, Nat.cast_mul, Nat.cast_ofNat]; field_simp]
       exact Finset.le_sup' (fun j ↦ Y (g (m + 1) j) ω) (Finset.mem_univ k')
@@ -607,14 +612,14 @@ theorem IsLevyProcess.identDistrib_sSup_sub_eq_sSup (h : IsLevyProcess P X) {t :
   · rw [show (fun ω ↦ sSup ((fun s ↦ X 0 ω - X s ω) '' Icc 0 0)) =
       (fun ω ↦ sSup ((fun s ↦ X s ω) '' Icc 0 0)) by ext ω; simp [h.zero_apply ω]]
     exact IdentDistrib.refl hMmeas.aemeasurable
-  · let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 ^ m : ℝ) * t
+  · let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 ^ m : ℝ) * t
     have hstep (m : ℕ) : IdentDistrib
         (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty fun k ↦ X t ω - X (g m k) ω)
         (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty fun k ↦ X (g m k) ω) P P := by
       let N := 2 ^ m; let τ : Fin (N + 1) → ℝ≥0 := fun k ↦ ⟨g m k, by positivity⟩
       have hτ : Monotone τ := fun i j hij ↦ by
         change g m i ≤ g m j
-        have : (i.1 : ℝ) ≤ j.1 := by exact_mod_cast hij
+        have : (i.val : ℝ) ≤ j.val := by exact_mod_cast hij
         dsimp only [g]; gcongr
       let Δ (ω : Ω) (i : Fin N) : ℝ := X (g m i.succ) ω - X (g m i.castSucc) ω
       have hind := h.hasIndepIncrements N τ hτ
@@ -627,11 +632,11 @@ theorem IsLevyProcess.identDistrib_sSup_sub_eq_sSup (h : IsLevyProcess P X) {t :
         ((hind.precomp Fin.rev_injective).hasLaw_pi fun i ↦ hlaw (Fin.rev i)).identDistrib
           (hind.hasLaw_pi hlaw)
       let Φ (v : Fin N → ℝ) : ℝ := Finset.univ.sup' Finset.univ_nonempty fun k : Fin (N + 1) ↦
-        ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1), v i
+        ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k.val), v i
       have hΦm : Measurable Φ := by
         convert Finset.measurable_sup' Finset.univ_nonempty
           (f := fun (k : Fin (N + 1)) (v : Fin N → ℝ) ↦
-            ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1), v i)
+            ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k.val), v i)
           (fun k _ ↦ Finset.measurable_fun_sum _ fun i _ ↦ measurable_pi_apply i) using 1
         ext v; simp [Φ]
       have hΦΔ (ω : Ω) : Φ (Δ ω) = Finset.univ.sup' Finset.univ_nonempty fun k ↦ X (g m k) ω :=
@@ -641,7 +646,7 @@ theorem IsLevyProcess.identDistrib_sSup_sub_eq_sSup (h : IsLevyProcess P X) {t :
           Finset.univ.sup' Finset.univ_nonempty fun k ↦ X t ω - X (g m k) ω := by
         let a (j : Fin (N + 1)) : ℝ := -X (g m (Fin.rev j)) ω
         have hsum (k : Fin (N + 1)) :
-            ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < k.1), Δ ω (Fin.rev i) =
+            ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < k.val), Δ ω (Fin.rev i) =
               X t ω - X (g m (Fin.rev k)) ω := by
           have hinc (i : Fin N) : Δ ω (Fin.rev i) = a i.succ - a i.castSucc := by
             have h1 : Fin.rev i.succ = (Fin.rev i).castSucc := by ext; simp [Fin.val_rev]
@@ -653,7 +658,7 @@ theorem IsLevyProcess.identDistrib_sSup_sub_eq_sSup (h : IsLevyProcess P X) {t :
           (Finset.sup'_le _ _ fun k _ ↦ by
             have hk := hsum (Fin.rev k); rw [Fin.rev_rev] at hk; rw [← hk]
             exact Finset.le_sup' (fun l : Fin (N + 1) ↦
-              ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < l.1), Δ ω (Fin.rev i))
+              ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < l.val), Δ ω (Fin.rev i))
               (Finset.mem_univ _))
       simpa only [Function.comp_def, hΦrev, hΦΔ] using hΔid.comp hΦm
     refine ⟨hM'meas.aemeasurable, hMmeas.aemeasurable, Measure.ext_of_Iic _ _ fun a ↦ ?_⟩
@@ -766,11 +771,6 @@ section SpatialSliceAndIto
 
 variable {Ω E : Type*} [MeasurableSpace E]
 
-private theorem isPRM_poissonLaw {X : Type*} [MeasurableSpace X] (Λ : Measure X) [SigmaFinite Λ] :
-    TauCeti.Probability.IsPoissonRandomMeasure Λ.poissonLaw id Λ :=
-  TauCeti.Probability.isPoissonRandomMeasure_of_laplaceFunctional measurable_id
-    (fun _ hf ↦ Measure.laplaceFunctional_poissonLaw Λ hf)
-
 private theorem prod_restrict_fst (μ : Measure ℝ) [SFinite μ] (Q : Measure E) [SFinite Q]
     (I : Set ℝ) : (μ.prod Q).restrict (I ×ˢ univ) = (μ.restrict I).prod Q := by
   simpa only [Measure.restrict_univ] using (Measure.prod_restrict (μ := μ) (ν := Q) I univ).symm
@@ -797,7 +797,8 @@ theorem lintegral_spatialSliceMeasure_Icc_eq [MeasurableSpace Ω] {P : Measure �
       ENNReal.ofReal (t - s) * ∫⁻ x, f x ∂Q := by
   let Λ : Measure (ℝ × E) := (volume.restrict (Ioi 0)).prod Q
   have hP := hN.isProbabilityMeasure
-  have hmap : P.map N = Λ.poissonLaw := by simpa using (hN.identDistrib (isPRM_poissonLaw Λ)).map_eq
+  have hmap : P.map N = Λ.poissonLaw := by
+    simpa using (hN.identDistrib (Measure.isPoissonRandomMeasure_poissonLaw Λ)).map_eq
   let g : ℝ × E → ℝ≥0∞ := (Icc s t ×ˢ univ).indicator (fun p ↦ f p.2)
   have hg : Measurable g := (hf.comp measurable_snd).indicator (measurableSet_Icc.prod .univ)
   simp_rw [(fun ω ↦ by rw [spatialSliceMeasure_def, lintegral_map hf measurable_snd,
@@ -1048,7 +1049,7 @@ private theorem prmSubordinator_monotoneOn {Q : Measure ℝ} (hQ : IsSubordinato
 private theorem prmSubordinator_isCadlag {Q : Measure ℝ} (hQ : IsSubordinatorLevyMeasure Q)
     (ω : Measure (ℝ × ℝ)) : IsCadlag (fun t : ℝ≥0 ↦ prmSubordinator Q (t : ℝ) ω) := by
   have hmono' : Monotone (fun t : ℝ≥0 ↦ prmSubordinator Q (t : ℝ) ω) :=
-    fun s t hst ↦ prmSubordinator_monotoneOn hQ ω s.2 t.2 hst
+    fun s t hst ↦ prmSubordinator_monotoneOn hQ ω s.val_nonneg t.val_nonneg hst
   refine ⟨fun t ↦ ?_, fun t ↦ ⟨_, hmono'.tendsto_nhdsLT t⟩⟩
   by_cases hω : prmGood ω
   · let ν := ω.withDensity (fun p ↦ ENNReal.ofReal p.2)
@@ -1100,7 +1101,7 @@ theorem isSubordinator_prmSubordinator {Q : Measure ℝ} [SigmaFinite Q]
     (hQ : IsSubordinatorLevyMeasure Q) :
     IsSubordinator ((volume.restrict (Ioi (0 : ℝ))).prod Q).poissonLaw (prmSubordinator Q) := by
   let Λ : Measure (ℝ × ℝ) := (volume.restrict (Ioi (0 : ℝ))).prod Q
-  let P := Λ.poissonLaw; have hPRM := isPRM_poissonLaw Λ
+  let P := Λ.poissonLaw; have hPRM := Measure.isPoissonRandomMeasure_poissonLaw Λ
   have hzero (ω : Measure (ℝ × ℝ)) : prmSubordinator Q 0 ω = 0 := by
     classical rw [prmSubordinator_def]; split_ifs <;> simp
   let φ (μ : Measure (ℝ × ℝ)) : ℝ := (∫⁻ p in univ ×ˢ Ioi 0, ENNReal.ofReal p.2 ∂μ).toReal
@@ -1136,7 +1137,7 @@ theorem isSubordinator_prmSubordinator {Q : Measure ℝ} [SigmaFinite Q]
         · exact not_lt_of_ge (hpj.1.2.trans (ht (Fin.succ_le_castSucc_iff.mpr hgt))) hpi.1.1
     exact ((hPRM.iIndepFun_restrict (fun _ ↦ measurableSet_Ioc.prod .univ) hd).comp
       (fun _ ↦ φ) (fun _ ↦ hφ)).congr fun i ↦
-        (hsub_ae (t i.castSucc).2 (ht (Fin.castSucc_le_succ i))).symm
+        (hsub_ae (t i.castSucc).val_nonneg (ht (Fin.castSucc_le_succ i))).symm
   have hstat : ∀ ⦃s t : ℝ⦄, 0 ≤ s → s ≤ t →
       Measure.map (fun ω ↦ prmSubordinator Q t ω - prmSubordinator Q s ω) P =
         Measure.map (prmSubordinator Q (t - s)) P := by
@@ -1378,7 +1379,7 @@ theorem hasLaw_unitPoissonProcess {t : ℝ} (ht : 0 ≤ t) :
     HasLaw (unitPoissonProcess t) ((poissonMeasure t.toNNReal).map (Nat.cast : ℕ → ℝ))
       (((volume.restrict (Ioi (0 : ℝ))).prod (Measure.dirac (1 : ℝ))).poissonLaw) := by
   let Λ : Measure (ℝ × ℝ) := (volume.restrict (Ioi (0 : ℝ))).prod (Measure.dirac (1 : ℝ))
-  let P := Λ.poissonLaw; have hPRM := isPRM_poissonLaw Λ
+  let P := Λ.poissonLaw; have hPRM := Measure.isPoissonRandomMeasure_poissonLaw Λ
   have hA1 : MeasurableSet (Ioc 0 t ×ˢ ({1} : Set ℝ)) :=
     measurableSet_Ioc.prod (measurableSet_singleton 1)
   have hA0 : MeasurableSet (Ioc 0 t ×ˢ (Ioi (0 : ℝ) \ {1})) :=

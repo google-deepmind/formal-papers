@@ -249,11 +249,11 @@ omit [T2Space S'] in
 private lemma isCompact_of_isLineWithEnds' {L : Set S'} {u v : S'}
     (hL : IsLineWithEnds L u v) : IsCompact L := by
   obtain ⟨ψ, _, _⟩ := hL
-  have hEq : L = range (fun s : unitInterval => (ψ s).1) := by
+  have hEq : L = range (fun s : unitInterval => (ψ s).val) := by
     ext x
-    exact ⟨fun hx => ⟨ψ.symm ⟨x, hx⟩, by simp⟩, fun ⟨s, hs⟩ => hs ▸ (ψ s).2⟩
+    exact ⟨fun hx => ⟨ψ.symm ⟨x, hx⟩, by simp⟩, fun ⟨s, hs⟩ => hs ▸ (ψ s).property⟩
   rw [hEq]
-  exact isCompact_range (continuous_subtype_val.comp ψ.continuous)
+  exact isCompact_range (continuous_subtypeVal.comp ψ.continuous)
 
 /-- Given a base drawing `H₁ : Drawing S'` with `η₁ : SpanEmbedding H₁ G`, and `m` pairwise
 vertex-disjoint `η₁(H₁)`-paths `P : Fin m → Graph α β` with ends `η₁.vMap (u' i), η₁.vMap (v' i)`

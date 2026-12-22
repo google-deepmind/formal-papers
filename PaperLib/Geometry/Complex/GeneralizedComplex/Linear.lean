@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 
 import TauCeti.Geometry.Symplectic.Finrank
@@ -49,6 +49,8 @@ built on `Mathlib` and `TauCeti.Geometry.Symplectic.AlmostComplex`.
   doi:10.1016/j.aim.2006.09.008.
 * M. Gualtieri, *Generalized complex geometry*, Ann. of Math. (2) 174 (2011), 75--123,
   doi:10.4007/annals.2011.174.1.3.
+* Rafael Torres, *An observation on the existence of stable generalized complex structures on
+  ruled surfaces*, arXiv:2501.09325 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,7 +286,7 @@ linear generalized complex structure on `V₁ × V₂`. -/
   toLinearMap := (prodDualEquiv V₁ V₂).symm.toLinearMap.comp
     ((𝓙₁.toLinearMap.prodMap 𝓙₂.toLinearMap).comp (prodDualEquiv V₁ V₂).toLinearMap)
   sq_eq_neg_id := LinearMap.ext fun u ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, prodMap_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, prodMap_apply,
       LinearEquiv.apply_symm_apply, apply_apply, LinearMap.neg_apply, LinearMap.id_apply]
     rw [← Prod.neg_mk, map_neg, LinearEquiv.symm_apply_apply]
   skew_pairing u v := by
@@ -302,7 +304,7 @@ linear generalized complex structure on `V₁ × V₂`. -/
       (𝓙₁ (prodDualEquiv V₁ V₂ u).1, 𝓙₂ (prodDualEquiv V₁ V₂ u).2)) v
     have hgv := gp u ((prodDualEquiv V₁ V₂).symm
       (𝓙₁ (prodDualEquiv V₁ V₂ v).1, 𝓙₂ (prodDualEquiv V₁ V₂ v).2))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, prodMap_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, prodMap_apply,
       LinearEquiv.apply_symm_apply] at hgu hgv ⊢
     change generalizedPairing (𝓙₁ _) _ + generalizedPairing _ (𝓙₁ _) = 0 at h1
     change generalizedPairing (𝓙₂ _) _ + generalizedPairing _ (𝓙₂ _) = 0 at h2; linarith
@@ -402,11 +404,11 @@ theorem snd_mem_ker_anchorCotangent {𝓙 : LinearGeneralizedComplexStructure V}
     (𝓙.toLinearMap.comp (LinearMap.inr ℝ V (Module.Dual ℝ V)))).restrict
       fun _ hα ↦ snd_mem_ker_anchorCotangent hα
   square_neg := by
-    ext α x; change (𝓙 (0, (𝓙 (0, α.1)).2)).2 x = -α.1 x; rw [apply_zero_snd α.2]; rfl
+    ext α x; change (𝓙 (0, (𝓙 (0, α.val)).2)).2 x = -α.val x; rw [apply_zero_snd α.property]; rfl
 
 @[simp] lemma coe_kerAlmostComplexStructure_apply (𝓙 : LinearGeneralizedComplexStructure V)
     (α : LinearMap.ker 𝓙.anchorCotangent) :
-    (𝓙.kerAlmostComplexStructure α : Module.Dual ℝ V) = (𝓙 (0, α.1)).2 := rfl
+    (𝓙.kerAlmostComplexStructure α : Module.Dual ℝ V) = (𝓙 (0, α.val)).2 := rfl
 
 /-- The **type** of `𝓙`, defined as half the real dimension of `ker 𝓙.anchorCotangent`. -/
 @[expose] noncomputable def type (𝓙 : LinearGeneralizedComplexStructure V) : ℕ :=
@@ -543,21 +545,21 @@ theorem finrank_cotangentIntersection_eq_type (𝓙 : LinearGeneralizedComplexSt
   have htower := J.complexModule_isScalarTower
   let inrC := (LinearMap.inr ℝ V (Module.Dual ℝ V)).baseChange ℂ
   let Φ_fun : LinearMap.ker 𝓙.anchorCotangent → 𝓙.cotangentIntersection := fun α ↦
-    ⟨inrC (1 ⊗ₜ[ℝ] α.1 + Complex.I ⊗ₜ[ℝ] (-(J α).1)), Submodule.mem_inf.mpr ⟨by
+    ⟨inrC (1 ⊗ₜ[ℝ] α.val + Complex.I ⊗ₜ[ℝ] (-(J α).val)), Submodule.mem_inf.mpr ⟨by
       simp only [inrC, map_add, LinearMap.baseChange_tmul, LinearMap.inr_apply,
         mem_complexPlusIEigenspace_iff, smul_add, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
         Complex.I_mul_I]
-      have h1 : 𝓙.toLinearMap ((0 : V), α.1) = ((0 : V), (J α).1) :=
-        Prod.ext (LinearMap.mem_ker.mp α.2) rfl
-      have h2 : 𝓙.toLinearMap ((0 : V), -(J α).1) = ((0 : V), α.1) := by
-        have hneg : ((0 : V), -(J α).1) = -((0 : V), (J α).1) := by ext <;> simp
-        have hJ2 : (J (J α)).1 = -α.1 := congrArg Subtype.val (J.apply_apply α)
-        refine Prod.ext (by simpa using LinearMap.mem_ker.mp (-(J α)).2) ?_
+      have h1 : 𝓙.toLinearMap ((0 : V), α.val) = ((0 : V), (J α).val) :=
+        Prod.ext (LinearMap.mem_ker.mp α.property) rfl
+      have h2 : 𝓙.toLinearMap ((0 : V), -(J α).val) = ((0 : V), α.val) := by
+        have hneg : ((0 : V), -(J α).val) = -((0 : V), (J α).val) := by ext <;> simp
+        have hJ2 : (J (J α)).val = -α.val := congrArg Subtype.val (J.apply_apply α)
+        refine Prod.ext (by simpa using LinearMap.mem_ker.mp (-(J α)).property) ?_
         rw [hneg, 𝓙.toLinearMap.map_neg, Prod.snd_neg]
-        change -(J (J α)).1 = α.1; rw [hJ2, neg_neg]
-      have hneg1 : (-1 : ℂ) ⊗ₜ[ℝ] ((0 : V), -(J α).1) = (1 : ℂ) ⊗ₜ[ℝ] ((0 : V), (J α).1) := by
+        change -(J (J α)).val = α.val; rw [hJ2, neg_neg]
+      have hneg1 : (-1 : ℂ) ⊗ₜ[ℝ] ((0 : V), -(J α).val) = (1 : ℂ) ⊗ₜ[ℝ] ((0 : V), (J α).val) := by
         rw [TensorProduct.neg_tmul, ← TensorProduct.tmul_neg]; congr 1; ext <;> simp
-      rw [h1, h2, hneg1, add_comm], ⟨1 ⊗ₜ[ℝ] α.1 + Complex.I ⊗ₜ[ℝ] (-(J α).1), rfl⟩⟩⟩
+      rw [h1, h2, hneg1, add_comm], ⟨1 ⊗ₜ[ℝ] α.val + Complex.I ⊗ₜ[ℝ] (-(J α).val), rfl⟩⟩⟩
   let Φ : LinearMap.ker 𝓙.anchorCotangent →ₗ[ℂ] 𝓙.cotangentIntersection :=
     { toFun := Φ_fun
       map_add' := fun α β ↦ Subtype.ext <| by
@@ -566,11 +568,11 @@ theorem finrank_cotangentIntersection_eq_type (𝓙 : LinearGeneralizedComplexSt
           TensorProduct.tmul_add]; abel
       map_smul' := fun z α ↦ Subtype.ext <| by
         change inrC _ = z • inrC _; rw [← map_smul, TauCeti.smul_one_tmul_add_I_tmul]
-        have hzα : (z • α).1 = z.re • α.1 + z.im • (J α).1 := by
+        have hzα : (z • α).val = z.re • α.val + z.im • (J α).val := by
           rw [J.complexModule_smul_def z α]; rfl
-        have hzJα : (J (z • α)).1 = z.re • (J α).1 - z.im • α.1 := by
+        have hzJα : (J (z • α)).val = z.re • (J α).val - z.im • α.val := by
           rw [J.complexModule_smul_def z α, J.apply_add, J.apply_smul, J.apply_smul, J.apply_apply]
-          change z.re • (J α).1 + z.im • (-α.1) = z.re • (J α).1 - z.im • α.1; module
+          change z.re • (J α).val + z.im • (-α.val) = z.re • (J α).val - z.im • α.val; module
         congr 1; congr 1
         · congr 1; rw [hzα]; ext x; simp [smul_eq_mul]
         · congr 1; rw [hzJα]; ext x; simp [smul_eq_mul]; ring }
@@ -586,10 +588,10 @@ theorem finrank_cotangentIntersection_eq_type (𝓙 : LinearGeneralizedComplexSt
         TauCeti.I_smul_one_tmul_add_I_tmul, TauCeti.one_tmul_add_I_tmul_inj] at heig
       have hα : α ∈ LinearMap.ker 𝓙.anchorCotangent := by
         rw [LinearMap.mem_ker, anchorCotangent_apply]; simpa using congrArg Prod.fst heig.1
-      have hβ : β = -(J ⟨α, hα⟩).1 := by
-        have h2 : (J ⟨α, hα⟩).1 = -β := congrArg Prod.snd heig.1; rw [← neg_neg β, ← h2]
+      have hβ : β = -(J ⟨α, hα⟩).val := by
+        have h2 : (J ⟨α, hα⟩).val = -β := congrArg Prod.snd heig.1; rw [← neg_neg β, ← h2]
       exact ⟨⟨α, hα⟩, Subtype.ext (by
-        change inrC (1 ⊗ₜ[ℝ] α + Complex.I ⊗ₜ[ℝ] (-(J ⟨α, hα⟩).1)) =
+        change inrC (1 ⊗ₜ[ℝ] α + Complex.I ⊗ₜ[ℝ] (-(J ⟨α, hα⟩).val)) =
           inrC (1 ⊗ₜ[ℝ] α + Complex.I ⊗ₜ[ℝ] β); rw [hβ])⟩⟩
   have hfin := (LinearEquiv.ofBijective Φ hΦ_bij).finrank_eq
   have hreal := J.finrank_real_eq_two_mul_complexFinrank

@@ -37,6 +37,11 @@ Christensen–Hasannasab–Philipp dynamical frame characterization for diagonal
 * `InnerProductSpace.dupZeroDyadicSeq`,
   `InnerProductSpace.exists_dynamical_frame_dyadicBlaschkeSeq_hardySpace`,
   `InnerProductSpace.dupZeroDyadicSeq_bessel_and_not_dynamical_frame`: non-vacuity and sharpness.
+
+## References
+
+* Nabin Kumar Sahu, Vishesh Kumar, *Dynamical Representation of Frames in Tensor Product of
+  Hardy Spaces*, arXiv:2308.11330 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -111,11 +116,11 @@ private lemma isCarlesonSeq_of_isUniformlySeparatedSeq {z : ℕ → ℂ}
   have hz'_norm : ∀ k, ‖z' k‖ = TauCeti.pseudoHyperbolicExpr w (z k) := fun k ↦ by
     rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_def]
   have hz'_sep : ∀ k : ℕ,
-      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.1) (z' k)) ∧
-        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z' j.1) (z' k) := fun k ↦ by
-    have heq : (fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.1) (z' k)) =
-        fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := funext fun j ↦
-      TauCeti.pseudoHyperbolicExpr_unitDiscMoebiusFormula_of_norm_lt_one hw1 (hz_ball j.1)
+      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.val) (z' k)) ∧
+        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z' j.val) (z' k) := fun k ↦ by
+    have heq : (fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z' j.val) (z' k)) =
+        fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := funext fun j ↦
+      TauCeti.pseudoHyperbolicExpr_unitDiscMoebiusFormula_of_norm_lt_one hw1 (hz_ball j.val)
         (hz_ball k)
     rw [heq]; exact ⟨(hsep' k).1, (min_le_left _ _).trans (hsep' k).2⟩
   have hsum1 := (Complex.isBlaschkeSeq_iff.mp (Complex.IsUniformlySeparatedSeq.isBlaschkeSeq
@@ -144,7 +149,7 @@ private lemma norm_singleBlaschkeFn {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) (t :
 
 private lemma memLp_singleBlaschkeFn {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
     MemLp (singleBlaschkeFn a) ∞ μT := by
-  have hc : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+  have hc : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
   have hcont : Continuous (singleBlaschkeFn a) :=
     (hc.sub continuous_const).div (continuous_const.sub (continuous_const.mul hc)) fun t ↦
       TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
@@ -233,11 +238,12 @@ private lemma finsetBlaschkeMultiplier_spec {z : ℕ → ℂ} (hz : ∀ k : ℕ,
 private lemma coe_normalize_reproducingKernel_ae_eq (w : ball (0 : ℂ) 1) :
     ((NormedSpace.normalize (reproducingKernel w) : HardySpace) : L2T) =ᵐ[μT] fun t ↦
       (√(1 - ‖(w : ℂ)‖ ^ 2) : ℂ) * (1 - starRingEnd ℂ (w : ℂ) * toC t)⁻¹ := by
-  have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.2
-  let g : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ ((starRingEnd ℂ (w : ℂ)) ^ n) • fourier (T := 1) n
+  have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.property
+  let g : ℕ → C(UnitAddCircle, ℂ) :=
+      fun n ↦ ((starRingEnd ℂ (w : ℂ)) ^ n) • AddCircle.fourier (T := 1) n
   have hg : Summable g := Summable.of_norm_bounded
     (summable_geometric_of_lt_one (norm_nonneg (w : ℂ)) hw) fun n ↦ by
-      rw [norm_smul, fourier_norm, mul_one, norm_pow, Complex.norm_conj]
+      rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_pow, Complex.norm_conj]
   have hrepr := TauCeti.hardyBasis.hasSum_repr (reproducingKernel w)
   have hsum_h : Summable fun n : ℕ ↦ ((starRingEnd ℂ (w : ℂ)) ^ n) • TauCeti.hardyBasis n := by
     simpa only [hardyBasis_repr_reproducingKernel] using hrepr.summable
@@ -246,15 +252,15 @@ private lemma coe_normalize_reproducingKernel_ae_eq (w : ball (0 : ℂ) 1) :
   have hcoe : ((reproducingKernel w : HardySpace) : L2T) =
       ContinuousMap.toLp 2 μT ℂ (∑' n : ℕ, g n) := by
     rw [← htsum_h, ← TauCeti.hardySubmodule.subtypeL_apply, ContinuousLinearMap.map_tsum _ hsum_h,
-      ContinuousLinearMap.map_tsum _ hg]; congr 1; funext n; simp [g, coe_fourierBasis]
+      ContinuousLinearMap.map_tsum _ hg]; congr 1; funext n; simp [g, AddCircle.coe_fourierBasis]
   rw [normalize_reproducingKernel, Submodule.coe_smul]
   filter_upwards [Lp.coeFn_smul ((√(1 - ‖(w : ℂ)‖ ^ 2) : ℂ)) ((reproducingKernel w : HardySpace) :
     L2T), hcoe ▸ ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT (∑' n : ℕ, g n)] with t hsm ht
-  rw [hsm, Pi.smul_apply, smul_eq_mul, ht, (ContinuousMap.tsum_apply hg t).symm]; congr 1
+  rw [hsm, Pi.smul_apply, smul_eq_mul, ht, tsum_apply hg t]; congr 1
   have hlt : ‖starRingEnd ℂ (w : ℂ) * toC t‖ < 1 := by
     rw [norm_mul, Complex.norm_conj, Circle.norm_coe, mul_one]; exact hw
   rw [← tsum_geometric_of_norm_lt_one hlt]
-  exact tsum_congr fun n ↦ by simp only [g, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply,
+  exact tsum_congr fun n ↦ by simp only [g, smul_apply, smul_eq_mul, AddCircle.fourier_apply,
     natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow, mul_pow]
 
 private lemma coe_finset_sum_hardy_ae_eq (F : Finset ℕ) (v : ℕ → HardySpace)
@@ -568,8 +574,8 @@ private lemma isRieszSequence_of_isUniformlySeparatedSeq {z : ℕ → ℂ}
     obtain ⟨hm, hge⟩ := hprod k; refine hge.trans (le_of_tendsto hm.hasProd ?_)
     filter_upwards [Filter.eventually_ge_atTop (F.subtype fun j ↦ j ≠ k)] with t hst
     exact Finset.prod_le_prod_of_subset_of_le_one₀ hst
-      (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg (z j.1) (z k))
-      (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.1) (hz k)).le)
+      (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg (z j.val) (z k))
+      (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.val) (hz k)).le)
   obtain ⟨ψ, hbio, hψ_le⟩ := exists_lagrange_blaschke_test_fn hz hB_pos hδ hv F c hβ_ge
   set v : HardySpace := ∑ n ∈ F, c n • kVec n
   have hvψ : RCLike.re ⟪v, ψ⟫_ℂ = S := by
@@ -603,7 +609,7 @@ private lemma isUniformlySeparatedSeq_of_isRieszSequence {z : ℕ → ℂ}
     hr.linearIndependent.injective (by congr 2; exact Subtype.ext hmn)
   refine Complex.isUniformlySeparatedSeq_iff.mpr ⟨hz, √A, Real.sqrt_pos.mpr hA, fun n ↦ ?_⟩
   have hfin_prod : ∀ F' : Finset {j : ℕ // j ≠ n},
-      √A ≤ ∏ j ∈ F', TauCeti.pseudoHyperbolicExpr (z j.1) (z n) := fun F' ↦ by
+      √A ≤ ∏ j ∈ F', TauCeti.pseudoHyperbolicExpr (z j.val) (z n) := fun F' ↦ by
     let F : Finset ℕ := F'.map ⟨Subtype.val, Subtype.val_injective⟩
     have hnF : n ∉ F := by simp [F]
     set V : Submodule ℂ HardySpace := Submodule.span ℂ (kVec '' (F : Set ℕ))
@@ -667,12 +673,12 @@ private lemma isUniformlySeparatedSeq_of_isRieszSequence {z : ℕ → ℂ}
         (Finset.prod_nonneg fun _ _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)).trans_eq
         (by rw [norm_normalize_reproducingKernel, one_mul, hq_norm])
     have hF_eq : ∏ j ∈ F, TauCeti.pseudoHyperbolicExpr (z j) (z n) =
-        ∏ j ∈ F', TauCeti.pseudoHyperbolicExpr (z j.1) (z n) := by simp [F]
+        ∏ j ∈ F', TauCeti.pseudoHyperbolicExpr (z j.val) (z n) := by simp [F]
     exact hh_ge.trans (hF_eq ▸ le_of_mul_le_mul_right (by simpa [sq] using hnorm_sq) hh_pos)
-  let r : {j : ℕ // j ≠ n} → ℝ := fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z n)
+  let r : {j : ℕ // j ≠ n} → ℝ := fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z n)
   have hr0 : ∀ j, 0 ≤ r j := fun j ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _
   have hr1 : ∀ j, r j ≤ 1 := fun j ↦
-    (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.1) (hz n)).le
+    (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.val) (hz n)).le
   have hsum_1sub : Summable (fun j ↦ 1 - r j) :=
     summable_of_sum_le (fun j ↦ sub_nonneg.mpr (hr1 j)) (c := -Real.log (√A)) fun F' ↦ by
       have hexp : √A ≤ Real.exp (-(∑ j ∈ F', (1 - r j))) :=
@@ -839,7 +845,7 @@ theorem basisDiagonalCLM_def (e : HilbertBasis ι 𝕜 H) {α : ι → 𝕜} (h�
     (hα : Memℓp α ∞) (k : ι) : basisDiagonalCLM e hα (e k) = α k • e k := by
   classical
   apply e.repr.injective; ext j
-  simp only [repr_basisDiagonalCLM_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [repr_basisDiagonalCLM_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     e.repr_self, lp.single_apply, Pi.single_apply]
   by_cases h : j = k <;> simp [h]
 
@@ -852,7 +858,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 private lemma repr_symm_single_smul {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     (b : HilbertBasis ℕ ℂ K) (k : ℕ) (c : ℂ) : b.repr.symm (lp.single 2 k c) = c • b k := by
   apply b.repr.injective; refine lp.ext (funext fun j ↦ ?_)
-  simp only [b.repr.apply_symm_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [b.repr.apply_symm_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     HilbertBasis.repr_self, lp.single_apply, Pi.single_apply]
   by_cases hjk : j = k <;> simp [hjk]
 

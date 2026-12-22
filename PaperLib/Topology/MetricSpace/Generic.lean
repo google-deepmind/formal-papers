@@ -38,6 +38,11 @@ shifts `Metric.MetricShift`, and $\varepsilon$-ladder approximations `Metric.lad
 - `Metric.ladder`, `Metric.isMetricallyConvex_ladder`, `Metric.edist_ladder_le`,
   `Metric.correspondenceEGHDist_metricallyConvexSpace_ladder_le`: $\varepsilon$-ladder functions and
   quantitative Gromov–Hausdorff bounds.
+
+## References
+
+* Vikhrov A. Anton, *Density of generic metric spaces in the Gromov--Hausdorff class*,
+  arXiv:2302.12865 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -674,27 +679,27 @@ instance instNontrivialMetricallyConvexSpace (f : ℝ≥0 → ℝ≥0) (X : Type
 noncomputable instance instMetricSpaceMetricallyConvexSpace {f : ℝ≥0 → ℝ≥0}
     [hf : IsMetricallyConvex f] (X : Type*) [MetricSpace X] :
     MetricSpace (MetricallyConvexSpace f X) where
-  dist x y := (f (nndist x.val y.val) : ℝ)
+  dist x y := (f (nnDist x.val y.val) : ℝ)
   dist_self x := by simp [hf.map_zero]
-  dist_comm x y := by simp [nndist_comm]
+  dist_comm x y := by simp [nnDist_comm]
   dist_triangle x y z := by
-    exact_mod_cast hf.triangle (nndist x.val z.val) (nndist x.val y.val) (nndist y.val z.val)
-      (nndist_triangle x.val y.val z.val)
+    exact_mod_cast hf.triangle (nnDist x.val z.val) (nnDist x.val y.val) (nnDist y.val z.val)
+      (nnDist_triangle x.val y.val z.val)
   eq_of_dist_eq_zero {x y} h := by
-    have hnn : f (nndist x.val y.val) = 0 := NNReal.coe_eq_zero.mp h
-    exact MetricallyConvexSpace.ext (nndist_eq_zero.mp (hf.eq_zero_iff.mp hnn))
+    have hnn : f (nnDist x.val y.val) = 0 := NNReal.coe_eq_zero.mp h
+    exact MetricallyConvexSpace.ext (nnDist_eq_zero.mp (hf.eq_zero_iff.mp hnn))
 
 /-- Distance in `Metric.MetricallyConvexSpace f X` in terms of `nndist` in `X`. -/
 @[simp, grind =]
 theorem dist_metricallyConvexSpace {f : ℝ≥0 → ℝ≥0} [IsMetricallyConvex f]
     {X : Type*} [MetricSpace X] (x y : MetricallyConvexSpace f X) :
-    dist x y = (f (nndist x.val y.val) : ℝ) := rfl
+    dist x y = (f (nnDist x.val y.val) : ℝ) := rfl
 
 /-- Extended distance in `Metric.MetricallyConvexSpace f X` in terms of `nndist` in `X`. -/
 @[simp, grind =]
 theorem edist_metricallyConvexSpace {f : ℝ≥0 → ℝ≥0} [IsMetricallyConvex f]
     {X : Type*} [MetricSpace X] (x y : MetricallyConvexSpace f X) :
-    edist x y = (f (nndist x.val y.val) : ℝ≥0∞) := by
+    edist x y = (f (nnDist x.val y.val) : ℝ≥0∞) := by
   rw [edist_dist, dist_metricallyConvexSpace, ENNReal.ofReal_coe_nnreal]
 
 /-- Active nonnegative distance range $A(X) \subseteq \mathbb{R}_{\ge 0}$ consisting of all
@@ -714,11 +719,11 @@ theorem mem_metricDistRange_iff {X : Type*} [PseudoMetricSpace X] {r : ℝ≥0} 
 /-- For distinct points `x ≠ y` in a pseudometric space `X`, `nndist x y` lies in
 `Metric.metricDistRange X`. -/
 theorem nndist_mem_metricDistRange {X : Type*} [PseudoMetricSpace X] {x y : X} (h : x ≠ y) :
-    nndist x y ∈ metricDistRange X := by
+    nnDist x y ∈ metricDistRange X := by
   refine ⟨?_, fun _ ↦ ?_⟩
-  · rw [← edist_nndist]
+  · rw [← eDist_nnDist]
     exact sepRadius_le_edist h
-  · rw [← edist_nndist]
+  · rw [← eDist_nnDist]
     exact edist_le_ediam_of_mem (Set.mem_univ x) (Set.mem_univ y)
 
 /-- Quantitative Gromov–Hausdorff bound between `X` and `Metric.MetricallyConvexSpace f X`:
@@ -739,13 +744,13 @@ theorem correspondenceEGHDist_metricallyConvexSpace_le (f : ℝ≥0 → ℝ≥0)
     subst hx hy
     rcases eq_or_ne x y with rfl | hxy
     · simp
-    · have hr : nndist x y ∈ metricDistRange X := nndist_mem_metricDistRange hxy
+    · have hr : nnDist x y ∈ metricDistRange X := nndist_mem_metricDistRange hxy
       change edist (dist x y)
         (dist (toMetricallyConvexSpace f X x) (toMetricallyConvexSpace f X y)) ≤ _
       rw [dist_metricallyConvexSpace, toMetricallyConvexSpace_val, toMetricallyConvexSpace_val,
-        ← coe_nndist]
+        ← coe_nnDist]
       exact le_iSup₂ (f := fun (r : ℝ≥0) (_ : r ∈ metricDistRange X) ↦ edist (r : ℝ) (f r : ℝ))
-        (nndist x y) hr
+        (nnDist x y) hr
   calc
     2 * correspondenceEGHDist X (MetricallyConvexSpace f X)
       = 2 * ((⨅ (S : Set (X × MetricallyConvexSpace f X)) (_ : IsCorrespondence S),
@@ -816,17 +821,17 @@ abbrev MetricShift (c : ℝ≥0) (X : Type*) : Type _ :=
 theorem dist_metricShift_of_ne (c : ℝ≥0) [NeZero c] {X : Type*} [MetricSpace X]
     {x y : MetricShift c X} (h : x ≠ y) :
     dist x y = dist x.val y.val + (c : ℝ) := by
-  have hne : nndist x.val y.val ≠ 0 :=
-    fun h0 ↦ h (MetricallyConvexSpace.ext (nndist_eq_zero.mp h0))
-  rw [dist_metricallyConvexSpace, shiftFun_of_ne_zero hne, NNReal.coe_add, coe_nndist]
+  have hne : nnDist x.val y.val ≠ 0 :=
+    fun h0 ↦ h (MetricallyConvexSpace.ext (nnDist_eq_zero.mp h0))
+  rw [dist_metricallyConvexSpace, shiftFun_of_ne_zero hne, NNReal.coe_add, coe_nnDist]
 
 /-- Extended distance between distinct points in `Metric.MetricShift c X` shifts by `c`. -/
 theorem edist_metricShift_of_ne (c : ℝ≥0) [NeZero c] {X : Type*} [MetricSpace X]
     {x y : MetricShift c X} (h : x ≠ y) :
     edist x y = edist x.val y.val + (c : ℝ≥0∞) := by
-  have hne : nndist x.val y.val ≠ 0 :=
-    fun h0 ↦ h (MetricallyConvexSpace.ext (nndist_eq_zero.mp h0))
-  rw [edist_metricallyConvexSpace, shiftFun_of_ne_zero hne, ENNReal.coe_add, edist_nndist]
+  have hne : nnDist x.val y.val ≠ 0 :=
+    fun h0 ↦ h (MetricallyConvexSpace.ext (nnDist_eq_zero.mp h0))
+  rw [edist_metricallyConvexSpace, shiftFun_of_ne_zero hne, ENNReal.coe_add, eDist_nnDist]
 
 /-- Separation radius of `Metric.MetricShift c X` equals `sepRadius X + c`. -/
 @[simp]

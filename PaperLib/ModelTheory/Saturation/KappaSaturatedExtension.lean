@@ -32,6 +32,11 @@ first-order theories without any cardinality restriction on the language.
   `FirstOrder.Language.Theory.IsSatisfiable.exists_model_isLambdaSaturated_succ_card`: existence of
   $\kappa$-saturated, $\aleph_1$-saturated, and $\max(\aleph_0, |L|)^+$-saturated models of
   satisfiable first-order theories.
+
+## References
+
+* Manuel Bodirsky, Mario Kummer, Andreas Thom, *Spectrahedral Shadows and Completely Positive
+  Maps on Real Closed Fields*, arXiv:2206.06312 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,13 +391,13 @@ order $\iota$. -/
 noncomputable def iicOrderIsoWithTopIio {ι : Type*} [LinearOrder ι] (i₀ : ι) :
     ↥(Iic i₀) ≃o WithTop ↥(Iio i₀) where
   toFun x :=
-    @dite (WithTop ↥(Iio i₀)) (x.1 < i₀) (Classical.propDecidable _)
-      (fun hx ↦ ((⟨x.1, hx⟩ : ↥(Iio i₀)) : WithTop ↥(Iio i₀))) (fun _ ↦ ⊤)
-  invFun u := match u with | none => ⟨i₀, le_rfl⟩ | some x => ⟨x.1, x.2.le⟩
+    @dite (WithTop ↥(Iio i₀)) (x.val < i₀) (Classical.propDecidable _)
+      (fun hx ↦ ((⟨x.val, hx⟩ : ↥(Iio i₀)) : WithTop ↥(Iio i₀))) (fun _ ↦ ⊤)
+  invFun u := match u with | none => ⟨i₀, le_rfl⟩ | some x => ⟨x.val, x.property.le⟩
   left_inv x := by
     dsimp only; split_ifs with hx
     · rfl
-    · ext; exact le_antisymm (le_of_not_gt hx) x.2
+    · ext; exact le_antisymm (le_of_not_gt hx) x.property
   right_inv u := match u with
     | none => by
       dsimp only; split_ifs with hx
@@ -401,40 +406,40 @@ noncomputable def iicOrderIsoWithTopIio {ι : Type*} [LinearOrder ι] (i₀ : ι
     | some x => by
       dsimp only; split_ifs with hx
       · rfl
-      · exact False.elim (hx x.2)
+      · exact False.elim (hx x.property)
   map_rel_iff' {x y} := by
     dsimp only [_root_.Equiv.coe_fn_mk]
     split_ifs with hx hy hy
     · exact WithTop.coe_le_coe
     · exact ⟨fun _ ↦ hx.le.trans (le_of_not_gt hy), fun _ ↦ le_top⟩
-    · exact ⟨fun h ↦ False.elim (WithTop.not_top_le_coe (Subtype.mk y.1 hy) h),
+    · exact ⟨fun h ↦ False.elim (WithTop.not_top_le_coe (Subtype.mk y.val hy) h),
         fun h ↦ False.elim (not_le_of_gt (hy.trans_le (le_of_not_gt hx)) h)⟩
-    · have hxeq : x.1 = i₀ := le_antisymm x.2 (le_of_not_gt hx)
-      have hyeq : y.1 = i₀ := le_antisymm y.2 (le_of_not_gt hy)
+    · have hxeq : x.val = i₀ := le_antisymm x.property (le_of_not_gt hx)
+      have hyeq : y.val = i₀ := le_antisymm y.property (le_of_not_gt hy)
       exact ⟨fun _ ↦ Subtype.mk_le_mk.mpr (hxeq.trans hyeq.symm).le, fun _ ↦ le_rfl⟩
 
 /-- Evaluation of `FirstOrder.Language.iicOrderIsoWithTopIio` on elements strictly below $i_0$. -/
 @[simp, grind =]
 theorem iicOrderIsoWithTopIio_of_lt {ι : Type*} [LinearOrder ι] (i₀ : ι) (x : ↥(Iio i₀)) :
-    iicOrderIsoWithTopIio i₀ ⟨x.1, x.2.le⟩ = some x :=
+    iicOrderIsoWithTopIio i₀ ⟨x.val, x.property.le⟩ = some x :=
   (iicOrderIsoWithTopIio i₀).apply_symm_apply (some x)
 
 private abbrev PartialKappaChain (L : Language.{u, v}) (κ : Cardinal.{max u v w})
     (M : Type (max u v w)) [L.Structure M] (ι : Type (max u v w)) [LinearOrder ι] :
     Type (max u v w + 1) :=
   Σ S : { S : Set ι // IsLowerSet S },
-    { C : L.TransfiniteKappaChain M ↥S.1 // C.IsKappaSaturating κ }
+    { C : L.TransfiniteKappaChain M ↥S.val // C.IsKappaSaturating κ }
 
 private def PartialKappaChain.Rel {κ : Cardinal.{max u v w}}
     {M : Type (max u v w)} [L.Structure M] {ι : Type (max u v w)} [LinearOrder ι]
     (P Q : PartialKappaChain L κ M ι) : Prop :=
-  ∃ hsub : P.1.1 ⊆ Q.1.1,
-    (∀ (i : ι) (hi : i ∈ P.1.1), P.2.1.G ⟨i, hi⟩ = Q.2.1.G ⟨i, hsub hi⟩) ∧
-    (∀ (i : ι) (hi : i ∈ P.1.1), HEq (P.2.1.struc ⟨i, hi⟩) (Q.2.1.struc ⟨i, hsub hi⟩)) ∧
-    (∀ (i : ι) (hi : i ∈ P.1.1),
-      HEq (P.2.1.fromBase ⟨i, hi⟩) (Q.2.1.fromBase ⟨i, hsub hi⟩)) ∧
-    (∀ (i j : ι) (hi : i ∈ P.1.1) (hj : j ∈ P.1.1) (hij : i ≤ j),
-      HEq (P.2.1.emb ⟨i, hi⟩ ⟨j, hj⟩ hij) (Q.2.1.emb ⟨i, hsub hi⟩ ⟨j, hsub hj⟩ hij))
+  ∃ hsub : P.1.val ⊆ Q.1.val,
+    (∀ (i : ι) (hi : i ∈ P.1.val), P.2.val.G ⟨i, hi⟩ = Q.2.val.G ⟨i, hsub hi⟩) ∧
+    (∀ (i : ι) (hi : i ∈ P.1.val), HEq (P.2.val.struc ⟨i, hi⟩) (Q.2.val.struc ⟨i, hsub hi⟩)) ∧
+    (∀ (i : ι) (hi : i ∈ P.1.val),
+      HEq (P.2.val.fromBase ⟨i, hi⟩) (Q.2.val.fromBase ⟨i, hsub hi⟩)) ∧
+    (∀ (i j : ι) (hi : i ∈ P.1.val) (hj : j ∈ P.1.val) (hij : i ≤ j),
+      HEq (P.2.val.emb ⟨i, hi⟩ ⟨j, hj⟩ hij) (Q.2.val.emb ⟨i, hsub hi⟩ ⟨j, hsub hj⟩ hij))
 
 private lemma PartialKappaChain.rel_refl {κ : Cardinal.{max u v w}}
     {M : Type (max u v w)} [L.Structure M] {ι : Type (max u v w)} [LinearOrder ι]
@@ -462,86 +467,88 @@ private lemma PartialKappaChain.exists_upper_bound_of_isChain {κ : Cardinal.{ma
   have htot : ∀ {P Q : PartialKappaChain L κ M ι}, P ∈ c → Q ∈ c →
       PartialKappaChain.Rel P Q ∨ PartialKappaChain.Rel Q P := fun {P Q} hP hQ ↦
     if hPQ : P = Q then Or.inl (hPQ ▸ PartialKappaChain.rel_refl P) else hc hP hQ hPQ
-  let S_ub : Set ι := ⋃ P ∈ c, P.1.1
+  let S_ub : Set ι := ⋃ P ∈ c, P.1.val
   have hS_ub : IsLowerSet S_ub := fun i j hij hi ↦ by
     rcases mem_iUnion₂.mp hi with ⟨P, hPc, hiP⟩
-    exact mem_iUnion₂.mpr ⟨P, hPc, P.1.2 hij hiP⟩
-  have hex : ∀ x : ↥S_ub, ∃ P : PartialKappaChain L κ M ι, P ∈ c ∧ x.1 ∈ P.1.1 := fun x ↦ by
-    rcases mem_iUnion₂.mp x.2 with ⟨P, hPc, hxP⟩
+    exact mem_iUnion₂.mpr ⟨P, hPc, P.1.property hij hiP⟩
+  have hex : ∀ x : ↥S_ub, ∃ P : PartialKappaChain L κ M ι, P ∈ c ∧ x.val ∈ P.1.val := fun x ↦ by
+    rcases mem_iUnion₂.mp x.property with ⟨P, hPc, hxP⟩
     exact ⟨P, hPc, hxP⟩
   let wit : ↥S_ub → PartialKappaChain L κ M ι := fun x ↦ Classical.choose (hex x)
   have hwit_c : ∀ x : ↥S_ub, wit x ∈ c := fun x ↦ (Classical.choose_spec (hex x)).1
-  have hwit_mem : ∀ x : ↥S_ub, x.1 ∈ (wit x).1.1 := fun x ↦ (Classical.choose_spec (hex x)).2
+  have hwit_mem : ∀ x : ↥S_ub, x.val ∈ (wit x).1.val := fun x ↦ (Classical.choose_spec (hex x)).2
   have hG_xy : ∀ (x y : ↥S_ub) (hxy : x ≤ y),
-      (wit y).2.1.G ⟨x.1, (wit y).1.2 hxy (hwit_mem y)⟩ =
-        (wit x).2.1.G ⟨x.1, hwit_mem x⟩ := by
+      (wit y).2.val.G ⟨x.val, (wit y).1.property hxy (hwit_mem y)⟩ =
+        (wit x).2.val.G ⟨x.val, hwit_mem x⟩ := by
     intro x y hxy
     rcases htot (hwit_c y) (hwit_c x) with ⟨_, hG, -, -, -⟩ | ⟨_, hG, -, -, -⟩
-    · exact hG x.1 ((wit y).1.2 hxy (hwit_mem y))
-    · exact (hG x.1 (hwit_mem x)).symm
+    · exact hG x.val ((wit y).1.property hxy (hwit_mem y))
+    · exact (hG x.val (hwit_mem x)).symm
   have hs_xy : ∀ (x y : ↥S_ub) (hxy : x ≤ y),
-      HEq ((wit y).2.1.struc ⟨x.1, (wit y).1.2 hxy (hwit_mem y)⟩)
-        ((wit x).2.1.struc ⟨x.1, hwit_mem x⟩) := by
+      HEq ((wit y).2.val.struc ⟨x.val, (wit y).1.property hxy (hwit_mem y)⟩)
+        ((wit x).2.val.struc ⟨x.val, hwit_mem x⟩) := by
     intro x y hxy
     rcases htot (hwit_c y) (hwit_c x) with ⟨_, _, hs, -, -⟩ | ⟨_, _, hs, -, -⟩
-    · exact hs x.1 ((wit y).1.2 hxy (hwit_mem y))
-    · exact (hs x.1 (hwit_mem x)).symm
+    · exact hs x.val ((wit y).1.property hxy (hwit_mem y))
+    · exact (hs x.val (hwit_mem x)).symm
   let C_ub : L.TransfiniteKappaChain M ↥S_ub :=
-    { G := fun x ↦ (wit x).2.1.G ⟨x.1, hwit_mem x⟩
-      struc := fun x ↦ (wit x).2.1.struc ⟨x.1, hwit_mem x⟩
-      fromBase := fun x ↦ (wit x).2.1.fromBase ⟨x.1, hwit_mem x⟩
+    { G := fun x ↦ (wit x).2.val.G ⟨x.val, hwit_mem x⟩
+      struc := fun x ↦ (wit x).2.val.struc ⟨x.val, hwit_mem x⟩
+      fromBase := fun x ↦ (wit x).2.val.fromBase ⟨x.val, hwit_mem x⟩
       emb := fun x y hxy ↦
         transportElementaryEmbedding (hG_xy x y hxy) (hs_xy x y hxy) rfl HEq.rfl
-          ((wit y).2.1.emb ⟨x.1, (wit y).1.2 hxy (hwit_mem y)⟩ ⟨y.1, hwit_mem y⟩ hxy) }
-  have hagree : ∀ {P : PartialKappaChain L κ M ι}, P ∈ c → ∀ (x : ↥S_ub) (hxP : x.1 ∈ P.1.1),
-      P.2.1.G ⟨x.1, hxP⟩ = C_ub.G x ∧ HEq (P.2.1.struc ⟨x.1, hxP⟩) (C_ub.struc x) ∧
-      HEq (P.2.1.fromBase ⟨x.1, hxP⟩) (C_ub.fromBase x) := by
+          ((wit y).2.val.emb ⟨x.val, (wit y).1.property hxy (hwit_mem y)⟩ ⟨y.val, hwit_mem y⟩ hxy) }
+  have hagree : ∀ {P : PartialKappaChain L κ M ι}, P ∈ c → ∀ (x : ↥S_ub) (hxP : x.val ∈ P.1.val),
+      P.2.val.G ⟨x.val, hxP⟩ = C_ub.G x ∧ HEq (P.2.val.struc ⟨x.val, hxP⟩) (C_ub.struc x) ∧
+      HEq (P.2.val.fromBase ⟨x.val, hxP⟩) (C_ub.fromBase x) := by
     intro P hPc x hxP
     rcases htot hPc (hwit_c x) with ⟨_, hG, hs, hb, -⟩ | ⟨_, hG, hs, hb, -⟩
-    · exact ⟨hG x.1 hxP, hs x.1 hxP, hb x.1 hxP⟩
-    · exact ⟨(hG x.1 (hwit_mem x)).symm, (hs x.1 (hwit_mem x)).symm,
-        (hb x.1 (hwit_mem x)).symm⟩
+    · exact ⟨hG x.val hxP, hs x.val hxP, hb x.val hxP⟩
+    · exact ⟨(hG x.val (hwit_mem x)).symm, (hs x.val (hwit_mem x)).symm,
+        (hb x.val (hwit_mem x)).symm⟩
   have hemb_heq : ∀ {P : PartialKappaChain L κ M ι}, P ∈ c → ∀ (x y : ↥S_ub)
-      (hxP : x.1 ∈ P.1.1) (hyP : y.1 ∈ P.1.1) (hxy : x ≤ y),
-      HEq (P.2.1.emb ⟨x.1, hxP⟩ ⟨y.1, hyP⟩ hxy) (C_ub.emb x y hxy) := by
+      (hxP : x.val ∈ P.1.val) (hyP : y.val ∈ P.1.val) (hxy : x ≤ y),
+      HEq (P.2.val.emb ⟨x.val, hxP⟩ ⟨y.val, hyP⟩ hxy) (C_ub.emb x y hxy) := by
     intro P hPc x y hxP hyP hxy
     have htr : HEq (C_ub.emb x y hxy)
-        ((wit y).2.1.emb ⟨x.1, (wit y).1.2 hxy (hwit_mem y)⟩ ⟨y.1, hwit_mem y⟩ hxy) :=
+        ((wit y).2.val.emb ⟨x.val, (wit y).1.property hxy (hwit_mem y)⟩ ⟨y.val, hwit_mem y⟩ hxy) :=
       heq_transportElementaryEmbedding (hG_xy x y hxy) (hs_xy x y hxy) rfl HEq.rfl _
     rcases htot hPc (hwit_c y) with ⟨_, _, _, _, he⟩ | ⟨_, _, _, _, he⟩
-    · exact (he x.1 y.1 hxP hyP hxy).trans htr.symm
-    · exact (he x.1 y.1 ((wit y).1.2 hxy (hwit_mem y)) (hwit_mem y) hxy).symm.trans htr.symm
+    · exact (he x.val y.val hxP hyP hxy).trans htr.symm
+    · exact (he x.val y.val ((wit y).1.property hxy (hwit_mem y))
+        (hwit_mem y) hxy).symm.trans htr.symm
   have hsat_ub : C_ub.IsKappaSaturating κ :=
     ⟨fun x ↦
        (eq_of_heq (hemb_heq (hwit_c x) x x (hwit_mem x) (hwit_mem x) le_rfl)).symm.trans
-         ((wit x).2.2.emb_self ⟨x.1, hwit_mem x⟩),
+         ((wit x).2.property.emb_self ⟨x.val, hwit_mem x⟩),
      fun {x y z} hxy hyz ↦ by
-       let P := wit z; have hPc : P ∈ c := hwit_c z; have hzP : z.1 ∈ P.1.1 := hwit_mem z
-       have hyP : y.1 ∈ P.1.1 := P.1.2 hyz hzP; have hxP : x.1 ∈ P.1.1 := P.1.2 hxy hyP
+       let P := wit z; have hPc : P ∈ c := hwit_c z; have hzP : z.val ∈ P.1.val := hwit_mem z
+       have hyP : y.val ∈ P.1.val := P.1.property hyz hzP; have hxP : x.val ∈ P.1.val :=
+           P.1.property hxy hyP
        exact comp_eq_of_heq
          (hagree hPc x hxP).1 (hagree hPc x hxP).2.1
          (hagree hPc y hyP).1 (hagree hPc y hyP).2.1
          (hagree hPc z hzP).1 (hagree hPc z hzP).2.1
          (hemb_heq hPc x y hxP hyP hxy) (hemb_heq hPc y z hyP hzP hyz)
-         (hemb_heq hPc x z hxP hzP (hxy.trans hyz)) (P.2.2.emb_comp hxy hyz),
+         (hemb_heq hPc x z hxP hzP (hxy.trans hyz)) (P.2.property.emb_comp hxy hyz),
      fun {x y} hxy ↦ by
-       let P := wit y; have hPc : P ∈ c := hwit_c y; have hyP : y.1 ∈ P.1.1 := hwit_mem y
-       have hxP : x.1 ∈ P.1.1 := P.1.2 hxy hyP
+       let P := wit y; have hPc : P ∈ c := hwit_c y; have hyP : y.val ∈ P.1.val := hwit_mem y
+       have hxP : x.val ∈ P.1.val := P.1.property hxy hyP
        exact comp_eq_of_heq rfl HEq.rfl
          (hagree hPc x hxP).1 (hagree hPc x hxP).2.1
          (hagree hPc y hyP).1 (hagree hPc y hyP).2.1
          (hagree hPc x hxP).2.2 (hemb_heq hPc x y hxP hyP hxy)
-         (hagree hPc y hyP).2.2 (P.2.2.emb_fromBase hxy),
+         (hagree hPc y hyP).2.2 (P.2.property.emb_fromBase hxy),
      fun {x y} hlt I hI a p hp ↦ by
-       let P := wit y; have hPc : P ∈ c := hwit_c y; have hyP : y.1 ∈ P.1.1 := hwit_mem y
-       have hxP : x.1 ∈ P.1.1 := P.1.2 hlt.le hyP
+       let P := wit y; have hPc : P ∈ c := hwit_c y; have hyP : y.val ∈ P.1.val := hwit_mem y
+       have hxP : x.val ∈ P.1.val := P.1.property hlt.le hyP
        exact realize_directed_of_heq
          (hagree hPc x hxP).1 (hagree hPc x hxP).2.1
          (hagree hPc y hyP).1 (hagree hPc y hyP).2.1
          (hemb_heq hPc x y hxP hyP hlt.le)
-         (fun a' hp' ↦ P.2.2.realizes hlt hI a' p hp') a hp⟩
+         (fun a' hp' ↦ P.2.property.realizes hlt hI a' p hp') a hp⟩
   refine ⟨⟨⟨S_ub, hS_ub⟩, ⟨C_ub, hsat_ub⟩⟩, fun P hPc ↦ ?_⟩
-  have hsub : P.1.1 ⊆ S_ub := fun i hi ↦ mem_iUnion₂.mpr ⟨P, hPc, hi⟩
+  have hsub : P.1.val ⊆ S_ub := fun i hi ↦ mem_iUnion₂.mpr ⟨P, hPc, hi⟩
   exact ⟨hsub,
     fun i hi ↦ (hagree hPc ⟨i, hsub hi⟩ hi).1,
     fun i hi ↦ (hagree hPc ⟨i, hsub hi⟩ hi).2.1,
@@ -553,31 +560,31 @@ private lemma PartialKappaChain.eq_univ_of_maximal {κ : Cardinal.{max u v w}}
     {m : PartialKappaChain L κ M ι}
     (hm_max : ∀ a : PartialKappaChain L κ M ι, PartialKappaChain.Rel m a →
       PartialKappaChain.Rel a m) :
-    m.1.1 = Set.univ := by
+    m.1.val = Set.univ := by
   by_contra hne_univ
-  have hcompl : (m.1.1)ᶜ.Nonempty := nonempty_compl.mpr hne_univ
-  let i₀ : ι := (wellFounded_lt (α := ι)).min (m.1.1)ᶜ hcompl
-  have hi₀_not : i₀ ∉ m.1.1 := (wellFounded_lt (α := ι)).min_mem (m.1.1)ᶜ hcompl
-  have hS_eq : m.1.1 = Iio i₀ := by
+  have hcompl : (m.1.val)ᶜ.Nonempty := nonempty_compl.mpr hne_univ
+  let i₀ : ι := (wellFounded_lt (α := ι)).min (m.1.val)ᶜ hcompl
+  have hi₀_not : i₀ ∉ m.1.val := (wellFounded_lt (α := ι)).min_mem (m.1.val)ᶜ hcompl
+  have hS_eq : m.1.val = Iio i₀ := by
     ext j; simp only [mem_Iio]
     refine ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩
-    · by_contra hle; exact hi₀_not (m.1.2 (le_of_not_gt hle) hj)
+    · by_contra hle; exact hi₀_not (m.1.property (le_of_not_gt hle) hj)
     · by_contra hj_not
-      exact (wellFounded_lt (α := ι)).not_lt_min (m.1.1)ᶜ hj_not hj
-  let eIio : ↥(Iio i₀) ≃o ↥m.1.1 := Set.orderIsoOfEq (Iio i₀) m.1.1 hS_eq.symm
-  let C₀ := m.2.1.comapOrderIso eIio
-  have hC₀ := m.2.2.comapOrderIso eIio
+      exact (wellFounded_lt (α := ι)).not_lt_min (m.1.val)ᶜ hj_not hj
+  let eIio : ↥(Iio i₀) ≃o ↥m.1.val := Set.orderIsoOfEq (Iio i₀) m.1.val hS_eq.symm
+  let C₀ := m.2.val.comapOrderIso eIio
+  have hC₀ := m.2.property.comapOrderIso eIio
   let m₀ : PartialKappaChain L κ M ι := ⟨⟨Iio i₀, IsLowerSet.Iio i₀⟩, ⟨C₀, hC₀⟩⟩
-  have hcomap_agree : ∀ (a b a' b' : ↥m.1.1) (hab : a ≤ b) (hab' : a' ≤ b')
+  have hcomap_agree : ∀ (a b a' b' : ↥m.1.val) (hab : a ≤ b) (hab' : a' ≤ b')
       (ha : a = a') (hb : b = b'),
-      m.2.1.G a = m.2.1.G a' ∧ HEq (m.2.1.struc a) (m.2.1.struc a') ∧
-      HEq (m.2.1.fromBase a) (m.2.1.fromBase a') ∧
-      HEq (m.2.1.emb a b hab) (m.2.1.emb a' b' hab') := by
+      m.2.val.G a = m.2.val.G a' ∧ HEq (m.2.val.struc a) (m.2.val.struc a') ∧
+      HEq (m.2.val.fromBase a) (m.2.val.fromBase a') ∧
+      HEq (m.2.val.emb a b hab) (m.2.val.emb a' b' hab') := by
     intro a b a' b' hab hab' ha hb; subst ha; subst hb
     exact ⟨rfl, HEq.rfl, HEq.rfl, HEq.rfl⟩
   have hrel_mm₀ : PartialKappaChain.Rel m m₀ := by
-    have hsub₀ : m.1.1 ⊆ Iio i₀ := hS_eq.subset
-    have hpt (i : ι) (hi : i ∈ m.1.1) :=
+    have hsub₀ : m.1.val ⊆ Iio i₀ := hS_eq.subset
+    have hpt (i : ι) (hi : i ∈ m.1.val) :=
       hcomap_agree ⟨i, hi⟩ ⟨i, hi⟩ (eIio ⟨i, hsub₀ hi⟩) (eIio ⟨i, hsub₀ hi⟩)
         le_rfl le_rfl (Subtype.ext rfl) (Subtype.ext rfl)
     exact ⟨hsub₀, fun i hi ↦ (hpt i hi).1, fun i hi ↦ (hpt i hi).2.1,
@@ -627,10 +634,10 @@ theorem exists_transfiniteKappaChain (L : Language.{u, v}) (κ : Cardinal.{max u
     (r := PartialKappaChain.Rel (L := L) (κ := κ) (M := M) (ι := ι))
     PartialKappaChain.exists_upper_bound_of_isChain
     (fun {_ _ _} ↦ PartialKappaChain.rel_trans)
-  let eUniv : ι ≃o ↥m.1.1 := OrderIso.trans
+  let eUniv : ι ≃o ↥m.1.val := OrderIso.trans
     { toEquiv := (_root_.Equiv.Set.univ ι).symm, map_rel_iff' := Iff.rfl }
-    (Set.orderIsoOfEq m.1.1 Set.univ (PartialKappaChain.eq_univ_of_maximal hm_max)).symm
-  exact ⟨m.2.1.comapOrderIso eUniv, m.2.2.comapOrderIso eUniv⟩
+    (Set.orderIsoOfEq m.1.val Set.univ (PartialKappaChain.eq_univ_of_maximal hm_max)).symm
+  exact ⟨m.2.val.comapOrderIso eUniv, m.2.property.comapOrderIso eUniv⟩
 
 /-- **Colimit $\kappa$-Saturation of a $\kappa$-Saturating Transfinite Chain**: If $C$ is a
 $\kappa$-saturating `FirstOrder.Language.TransfiniteKappaChain` over a linear order $\iota$ with

@@ -58,6 +58,8 @@ Any vector in `LinearMap.ker (A - μ • 1).mulVecLin` with `μ ≠ 0` lies in
   Springer, New York, 2003, doi:10.1007/b97366.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, Cambridge University Press, 2013,
   doi:10.1017/cbo9781139020411.
+* Matthew Fickus, John Jasper, Dustin G. Mixon, *The Singer-Zauner gap for equiangular tight
+  frames*, arXiv:2605.28738 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -248,22 +250,22 @@ theorem mulVec_map_im_mulVec_map_im_of_mem_ker_sub {P : Matrix ι ι ℂ} (hP : 
 def imPartKerMap {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P) (μ : ℝ) :
     LinearMap.ker (P.map Complex.re - μ • (1 : Matrix ι ι ℝ)).mulVecLin →ₗ[ℝ]
       LinearMap.ker (P.map Complex.re - (1 - μ) • (1 : Matrix ι ι ℝ)).mulVecLin where
-  toFun x := ⟨P.map Complex.im *ᵥ x.1, mulVec_map_im_mem_ker_sub_one_sub_smul hP μ x.2⟩
-  map_add' x y := Subtype.ext (Matrix.mulVec_add _ x.1 y.1)
-  map_smul' c x := Subtype.ext (Matrix.mulVec_smul _ c x.1)
+  toFun x := ⟨P.map Complex.im *ᵥ x.val, mulVec_map_im_mem_ker_sub_one_sub_smul hP μ x.property⟩
+  map_add' x y := Subtype.ext (Matrix.mulVec_add _ x.val y.val)
+  map_smul' c x := Subtype.ext (Matrix.mulVec_smul _ c x.val)
 
 @[simp, grind =]
 theorem coe_imPartKerMap_apply {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P) (μ : ℝ)
     (x : LinearMap.ker (P.map Complex.re - μ • (1 : Matrix ι ι ℝ)).mulVecLin) :
-    (imPartKerMap hP μ x : ι → ℝ) = P.map Complex.im *ᵥ x.1 := rfl
+    (imPartKerMap hP μ x : ι → ℝ) = P.map Complex.im *ᵥ x.val := rfl
 
 /-- When `μ ≠ 0` and `μ ≠ 1`, `PaperLib.Matrix.imPartKerMap hP μ` is injective. -/
 theorem injective_imPartKerMap {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P) {μ : ℝ}
     (h0 : μ ≠ 0) (h1 : μ ≠ 1) : Function.Injective (imPartKerMap hP μ) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
-  have hBx : P.map Complex.im *ᵥ x.1 = 0 := congrArg Subtype.val hx
-  have hB2 := mulVec_map_im_mulVec_map_im_of_mem_ker_sub hP μ x.2
+  have hBx : P.map Complex.im *ᵥ x.val = 0 := congrArg Subtype.val hx
+  have hB2 := mulVec_map_im_mulVec_map_im_of_mem_ker_sub hP μ x.property
   rw [hBx, Matrix.mulVec_zero] at hB2
   have hc : -(μ * (1 - μ)) ≠ 0 := neg_ne_zero.mpr (mul_ne_zero h0 (sub_ne_zero.mpr h1.symm))
   exact Subtype.ext (smul_eq_zero.mp hB2.symm |>.resolve_left hc)
@@ -279,21 +281,21 @@ noncomputable def imPartKerEquiv {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P
   toLinearMap := imPartKerMap hP μ
   invFun y :=
     let c : ℝ := -(μ * (1 - μ))
-    ⟨c⁻¹ • (P.map Complex.im *ᵥ y.1), by
-      have hy' : P.map Complex.im *ᵥ y.1 ∈
+    ⟨c⁻¹ • (P.map Complex.im *ᵥ y.val), by
+      have hy' : P.map Complex.im *ᵥ y.val ∈
           LinearMap.ker (P.map Complex.re - (1 - (1 - μ)) • (1 : Matrix ι ι ℝ)).mulVecLin :=
-        mulVec_map_im_mem_ker_sub_one_sub_smul hP (1 - μ) y.2
+        mulVec_map_im_mem_ker_sub_one_sub_smul hP (1 - μ) y.property
       rw [sub_sub_cancel] at hy'
       exact Submodule.smul_mem _ _ hy'⟩
   left_inv x := Subtype.ext <| by
-    change (-(μ * (1 - μ)))⁻¹ • (P.map Complex.im *ᵥ (imPartKerMap hP μ x : ι → ℝ)) = x.1
-    rw [coe_imPartKerMap_apply, mulVec_map_im_mulVec_map_im_of_mem_ker_sub hP μ x.2,
+    change (-(μ * (1 - μ)))⁻¹ • (P.map Complex.im *ᵥ (imPartKerMap hP μ x : ι → ℝ)) = x.val
+    rw [coe_imPartKerMap_apply, mulVec_map_im_mulVec_map_im_of_mem_ker_sub hP μ x.property,
       smul_smul, inv_mul_cancel₀ (neg_ne_zero.mpr (mul_ne_zero h0 (sub_ne_zero.mpr h1.symm))),
       one_smul]
   right_inv y := Subtype.ext <| by
-    change (imPartKerMap hP μ ⟨(-(μ * (1 - μ)))⁻¹ • (P.map Complex.im *ᵥ y.1), _⟩ : ι → ℝ) = y.1
+    change (imPartKerMap hP μ ⟨(-(μ * (1 - μ)))⁻¹ • (P.map Complex.im *ᵥ y.val), _⟩ : ι → ℝ) = y.val
     rw [coe_imPartKerMap_apply, Matrix.mulVec_smul,
-      mulVec_map_im_mulVec_map_im_of_mem_ker_sub hP (1 - μ) y.2]
+      mulVec_map_im_mulVec_map_im_of_mem_ker_sub hP (1 - μ) y.property]
     have hc : -(μ * (1 - μ)) ≠ 0 := neg_ne_zero.mpr (mul_ne_zero h0 (sub_ne_zero.mpr h1.symm))
     have hc' : -((1 - μ) * (1 - (1 - μ))) = -(μ * (1 - μ)) := by ring
     rw [hc', smul_smul, inv_mul_cancel₀ hc, one_smul]
@@ -302,14 +304,14 @@ noncomputable def imPartKerEquiv {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P
 theorem coe_imPartKerEquiv_apply {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P) {μ : ℝ}
     (h0 : μ ≠ 0) (h1 : μ ≠ 1)
     (x : LinearMap.ker (P.map Complex.re - μ • (1 : Matrix ι ι ℝ)).mulVecLin) :
-    (imPartKerEquiv hP h0 h1 x : ι → ℝ) = P.map Complex.im *ᵥ x.1 := rfl
+    (imPartKerEquiv hP h0 h1 x : ι → ℝ) = P.map Complex.im *ᵥ x.val := rfl
 
 @[simp, grind =]
 theorem coe_imPartKerEquiv_symm_apply {P : Matrix ι ι ℂ} (hP : IsIdempotentElem P) {μ : ℝ}
     (h0 : μ ≠ 0) (h1 : μ ≠ 1)
     (y : LinearMap.ker (P.map Complex.re - (1 - μ) • (1 : Matrix ι ι ℝ)).mulVecLin) :
     ((imPartKerEquiv hP h0 h1).symm y : ι → ℝ) =
-      (-(μ * (1 - μ)))⁻¹ • (P.map Complex.im *ᵥ y.1) := rfl
+      (-(μ * (1 - μ)))⁻¹ • (P.map Complex.im *ᵥ y.val) := rfl
 
 /-- For `μ ∈ Set.Ioo (0 : ℝ) 1`, left multiplication by `P.map Complex.im` defines a bijection
 between `LinearMap.ker (P.map Complex.re - μ • 1).mulVecLin` and

@@ -129,10 +129,10 @@ noncomputable def auxSeries {n m L₀ : ℕ} (v : HeightOneSpectrum (𝓞 K))
   ∑ idx : Fin L₀ × ΩFin,
     PowerSeries.C
       ((pCoeff idx : v.adicCompletion K) *
-        ∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) *
-      ((((feldmanPoly kF idx.1.1).map (algebraMap ℚ (v.adicCompletion K)) :
+        ∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) *
+      ((((feldmanPoly kF idx.1.val).map (algebraMap ℚ (v.adicCompletion K)) :
           Polynomial (v.adicCompletion K)) : PowerSeries (v.adicCompletion K)) *
-        padicExpSeries (∑ a : Fin m, (w a idx.2.1 : v.adicCompletion K) * η a))
+        padicExpSeries (∑ a : Fin m, (w a idx.2.val : v.adicCompletion K) * η a))
 
 private theorem orderGe_sum_w_eta {n m : ℕ} (v : HeightOneSpectrum (𝓞 K)) {p : ℕ}
     (w : Fin m → (Fin n → ℤ) → ℤ) (η : Fin m → v.adicCompletion K)
@@ -155,26 +155,26 @@ theorem hasDecay_auxSeries {n m L₀ : ℕ} (v : HeightOneSpectrum (𝓞 K)) {p 
   dsimp only
   set e := v.asIdeal.ramificationIdx ℤ
   refine HasDecay.finset_sum Finset.univ _ fun idx _ ↦ ?_
-  have hP := hasDecay_feldmanPoly v hp hv (kF := kF) idx.1.2
-  have hW : OrderGe v (∑ a : Fin m, (w a idx.2.1 : v.adicCompletion K) * η a) (yuR p e : ℝ) :=
-    orderGe_sum_w_eta v w η hη idx.2.1
+  have hP := hasDecay_feldmanPoly v hp hv (kF := kF) idx.1.isLt
+  have hW : OrderGe v (∑ a : Fin m, (w a idx.2.val : v.adicCompletion K) * η a) (yuR p e : ℝ) :=
+    orderGe_sum_w_eta v w η hη idx.2.val
   have hE : HasDecay v
-      (padicExpSeries (∑ a : Fin m, (w a idx.2.1 : v.adicCompletion K) * η a))
+      (padicExpSeries (∑ a : Fin m, (w a idx.2.val : v.adicCompletion K) * η a))
       (yuRho p e) 0 := by
     simpa only [yuRho_eq_sub] using hasDecay_padicExpSeries v hp hv hW
   have hmul : HasDecay v
-      ((((feldmanPoly kF idx.1.1).map (algebraMap ℚ (v.adicCompletion K)) :
+      ((((feldmanPoly kF idx.1.val).map (algebraMap ℚ (v.adicCompletion K)) :
           Polynomial (v.adicCompletion K)) : PowerSeries (v.adicCompletion K)) *
-        padicExpSeries (∑ a : Fin m, (w a idx.2.1 : v.adicCompletion K) * η a))
+        padicExpSeries (∑ a : Fin m, (w a idx.2.val : v.adicCompletion K) * η a))
       (yuRho p e) (2 * (L₀ : ℝ) * yuRho p e) := by
     simpa only [add_zero] using hP.mul hE
   have hsc : OrderGe v
       ((pCoeff idx : v.adicCompletion K) *
-        ∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) 0 := by
+        ∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) 0 := by
     have hprod : OrderGe v
-        (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) 0 := by
-      have : (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) =
-          ((∏ a : Fin m, intChoose (w a idx.2.1) (τ a) : ℤ) : v.adicCompletion K) := by simp
+        (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) 0 := by
+      have : (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) =
+          ((∏ a : Fin m, intChoose (w a idx.2.val) (τ a) : ℤ) : v.adicCompletion K) := by simp
       rw [this]; exact orderGe_intCast v _
     simpa only [add_zero] using (orderGe_intCast v (pCoeff idx)).mul hprod
   simpa only [sub_zero] using hmul.smul hsc
@@ -189,63 +189,64 @@ theorem orderGe_padicExp_sum_w_sub_zpow {n m : ℕ}
     (w : Fin m → (Fin n → ℤ) → ℤ) (η : Fin m → v.adicCompletion K)
     (i₀ : Fin n) (ε : v.adicCompletion K) (hε_in : InExpDisk v p ε)
     (hdecomp : ∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-      (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε)
+      (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε)
     (x : Λ₀) (s : ℤ) :
     let q := yuQ p (v.asIdeal.ramificationIdx ℤ)
     OrderGe v
       (padicExp v ((s : v.adicCompletion K) *
-          (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a)) -
-        algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j)))
+          (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a)) -
+        algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j)))
       (compOrder v ε : ℝ) := by
   dsimp only
   set e := v.asIdeal.ramificationIdx ℤ
   set q := yuQ p e
-  set u : v.adicCompletion K := algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ x.1 j)
+  set u : v.adicCompletion K := algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ x.val j)
   set Lp := padicLogLatticeHom v hp hv hα hΛ₀
-  set Wx : v.adicCompletion K := ∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a
-  have huxq_in : InExpDisk v p (u ^ q - 1) := (yuQ_pow_props v hp hv hα (hΛ₀ x.2)).2
+  set Wx : v.adicCompletion K := ∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a
+  have huxq_in : InExpDisk v p (u ^ q - 1) := (yuQ_pow_props v hp hv hα (hΛ₀ x.property)).2
   have hLp_in : InExpDisk v p (Lp x) := by
     rw [padicLogLatticeHom_apply]
     exact padicLogOneAdd_inExpDisk v hp hv huxq_in
   have hsLp_in : InExpDisk v p ((s : v.adicCompletion K) * Lp x) := hLp_in.mul_intCast hp s
-  have hneg_in : InExpDisk v p (((-(s * x.1 i₀) : ℤ) : v.adicCompletion K) * ε) :=
-    hε_in.mul_intCast hp (-(s * x.1 i₀))
+  have hneg_in : InExpDisk v p (((-(s * x.val i₀) : ℤ) : v.adicCompletion K) * ε) :=
+    hε_in.mul_intCast hp (-(s * x.val i₀))
   have hsWx_eq : (s : v.adicCompletion K) * Wx =
-      (s : v.adicCompletion K) * Lp x + (((-(s * x.1 i₀) : ℤ) : v.adicCompletion K) * ε) := by
+      (s : v.adicCompletion K) * Lp x + (((-(s * x.val i₀) : ℤ) : v.adicCompletion K) * ε) := by
     have hd := hdecomp x
-    change Lp x = Wx + (x.1 i₀ : v.adicCompletion K) * ε at hd
+    change Lp x = Wx + (x.val i₀ : v.adicCompletion K) * ε at hd
     rw [Int.cast_neg, Int.cast_mul, hd]; ring
-  have hpow : (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j)) =
-      (∏ j : Fin n, α j ^ x.1 j) ^ ((q : ℤ) * s) := by
+  have hpow : (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j)) =
+      (∏ j : Fin n, α j ^ x.val j) ^ ((q : ℤ) * s) := by
     rw [← Finset.prod_zpow]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [mul_comm ((q : ℤ) * s), zpow_mul]
   have hexp_Lp : padicExp v ((s : v.adicCompletion K) * Lp x) =
-      algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j)) := by
+      algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j)) := by
     rw [padicExp_zsmul v hp hv hLp_in s, padicLogLatticeHom_apply,
       padicExp_padicLogOneAdd v hp hv huxq_in, add_sub_cancel, hpow, map_zpow₀, zpow_mul,
       zpow_natCast]
   have hdiff : padicExp v ((s : v.adicCompletion K) * Wx) -
-      algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j)) =
-      algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j)) *
-        (padicExp v (((-(s * x.1 i₀) : ℤ) : v.adicCompletion K) * ε) - 1) := by
+      algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j)) =
+      algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j)) *
+        (padicExp v (((-(s * x.val i₀) : ℤ) : v.adicCompletion K) * ε) - 1) := by
     rw [hsWx_eq, padicExp_add v hp hv hsLp_in hneg_in, hexp_Lp]; ring
   rw [hdiff]
   have hu_ord : OrderGe v
-      (algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j))) 0 := by
-    have hval1 : v.valuation K (∏ j : Fin n, α j ^ x.1 j) = 1 :=
-      valuation_prod_zpow_eq_one_of_ker v hα (yuArithLattice_le_ker_localValHom v hα (hΛ₀ x.2))
-    have hv_eq : Valued.v (algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ x.1 j)) =
-        v.valuation K (∏ j : Fin n, α j ^ x.1 j) :=
+      (algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j))) 0 := by
+    have hval1 : v.valuation K (∏ j : Fin n, α j ^ x.val j) = 1 :=
+      valuation_prod_zpow_eq_one_of_ker v hα (yuArithLattice_le_ker_localValHom v hα
+          (hΛ₀ x.property))
+    have hv_eq : Valued.v (algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ x.val j)) =
+        v.valuation K (∏ j : Fin n, α j ^ x.val j) :=
       HeightOneSpectrum.valuedAdicCompletion_eq_valuation' v _
     rw [hpow, map_zpow₀]
     simpa only [Int.cast_zero] using OrderGe.of_int (m := 0) (by
       rw [neg_zero, WithZero.exp_zero, map_zpow₀, hv_eq, hval1, one_zpow])
   have hexp_err : OrderGe v
-      (padicExp v (((-(s * x.1 i₀) : ℤ) : v.adicCompletion K) * ε) - 1)
+      (padicExp v (((-(s * x.val i₀) : ℤ) : v.adicCompletion K) * ε) - 1)
       (compOrder v ε : ℝ) := by
-    set m : ℤ := -(s * x.1 i₀)
+    set m : ℤ := -(s * x.val i₀)
     by_cases h0 : (m : v.adicCompletion K) * ε = 0
     · rw [h0, padicExp_zero, sub_self]; exact orderGe_zero v _
     · have hm0 : (m : v.adicCompletion K) ≠ 0 := left_ne_zero_of_mul h0
@@ -272,8 +273,8 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
     (hη : ∀ a : Fin m, OrderGe v (η a) (yuR p (v.asIdeal.ramificationIdx ℤ) : ℝ))
     (i₀ : Fin n) (ε : v.adicCompletion K) (hε_in : InExpDisk v p ε)
     (hdecomp : ∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-      (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε)
+      (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε)
     (ΩFin : Finset (Fin n → ℤ)) (hΩ : ∀ x ∈ ΩFin, x ∈ Λ₀)
     (pCoeff : Fin L₀ × ΩFin → ℤ) (s m₀ : ℕ) (τ : Fin m → ℕ) :
     let e := v.asIdeal.ramificationIdx ℤ
@@ -303,58 +304,58 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
     fun ℓ ↦ (feldmanPoly kF ℓ).map (algebraMap ℚ (v.adicCompletion K))
   let sc : Fin L₀ × ΩFin → v.adicCompletion K := fun idx ↦
     (pCoeff idx : v.adicCompletion K) *
-      ∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)
+      ∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)
   let ux : (Fin n → ℤ) → v.adicCompletion K := fun x ↦
     algebraMap K (v.adicCompletion K) (∏ j : Fin n, α j ^ ((q * s : ℤ) * x j))
   let δx : (Fin n → ℤ) → v.adicCompletion K := fun x ↦
     padicExp v ((s : v.adicCompletion K) * Wx x) - ux x
   have hterm_dec : ∀ idx : Fin L₀ × ΩFin,
       HasDecay v (PowerSeries.C (sc idx) *
-        ((P_kv idx.1.1 : PowerSeries (v.adicCompletion K)) * padicExpSeries (Wx idx.2.1)))
+        ((P_kv idx.1.val : PowerSeries (v.adicCompletion K)) * padicExpSeries (Wx idx.2.val)))
         (yuRho p e) (2 * (L₀ : ℝ) * yuRho p e) := fun idx ↦ by
-    have hP := hasDecay_feldmanPoly v hp hv (kF := kF) idx.1.2
-    have hE : HasDecay v (padicExpSeries (Wx idx.2.1)) (yuRho p e) 0 := by
+    have hP := hasDecay_feldmanPoly v hp hv (kF := kF) idx.1.isLt
+    have hE : HasDecay v (padicExpSeries (Wx idx.2.val)) (yuRho p e) 0 := by
       simpa only [yuRho_eq_sub] using
-        hasDecay_padicExpSeries v hp hv (orderGe_sum_w_eta v w η hη idx.2.1)
+        hasDecay_padicExpSeries v hp hv (orderGe_sum_w_eta v w η hη idx.2.val)
     have hsc : OrderGe v (sc idx) 0 := by
       have hprod : OrderGe v
-          (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) 0 := by
-        have : (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) =
-            ((∏ a : Fin m, intChoose (w a idx.2.1) (τ a) : ℤ) : v.adicCompletion K) := by simp
+          (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) 0 := by
+        have : (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) =
+            ((∏ a : Fin m, intChoose (w a idx.2.val) (τ a) : ℤ) : v.adicCompletion K) := by simp
         rw [this]; exact orderGe_intCast v _
       simpa only [add_zero] using (orderGe_intCast v (pCoeff idx)).mul hprod
     simpa only [add_zero, sub_zero] using (hP.mul hE).smul hsc
   have hshift_eq : shiftSeries (auxSeries v kF w η ΩFin pCoeff τ) (s : ℤ) =
       ∑ idx : Fin L₀ × ΩFin,
-        PowerSeries.C (sc idx * padicExp v ((s : v.adicCompletion K) * Wx idx.2.1)) *
-          (((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1) :
+        PowerSeries.C (sc idx * padicExp v ((s : v.adicCompletion K) * Wx idx.2.val)) *
+          (((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val) :
               Polynomial (v.adicCompletion K)) : PowerSeries (v.adicCompletion K)) *
-            padicExpSeries (Wx idx.2.1)) := by
+            padicExpSeries (Wx idx.2.val)) := by
     rw [auxSeries,
       shiftSeries_finset_sum Finset.univ _ hrho_pos (fun idx _ ↦ hterm_dec idx) (s : ℤ)]
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
-    have hP := hasDecay_feldmanPoly v hp hv (kF := kF) idx.1.2
-    have hE : HasDecay v (padicExpSeries (Wx idx.2.1)) (yuRho p e) 0 := by
+    have hP := hasDecay_feldmanPoly v hp hv (kF := kF) idx.1.isLt
+    have hE : HasDecay v (padicExpSeries (Wx idx.2.val)) (yuRho p e) 0 := by
       simpa only [yuRho_eq_sub] using
-        hasDecay_padicExpSeries v hp hv (orderGe_sum_w_eta v w η hη idx.2.1)
+        hasDecay_padicExpSeries v hp hv (orderGe_sum_w_eta v w η hη idx.2.val)
     rw [shiftSeries_C_mul, shiftSeries_mul hrho_pos hP hE (s : ℤ), shiftSeries_polynomial,
       shiftSeries_padicExpSeries]
     simp only [Int.cast_natCast, sc, P_kv, map_mul]
     ring
   have hcoeff_sum :
       PowerSeries.coeff m₀ (shiftSeries (auxSeries v kF w η ΩFin pCoeff τ) (s : ℤ)) =
-        ∑ idx : Fin L₀ × ΩFin, sc idx * padicExp v ((s : v.adicCompletion K) * Wx idx.2.1) *
+        ∑ idx : Fin L₀ × ΩFin, sc idx * padicExp v ((s : v.adicCompletion K) * Wx idx.2.val) *
           ∑ j ∈ Finset.range (m₀ + 1),
-            (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-              (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K)) := by
+            (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+              (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K)) := by
     rw [hshift_eq, map_sum]
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
     rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
         (fun a b ↦ PowerSeries.coeff a
-          ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1) :
+          ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val) :
             Polynomial (v.adicCompletion K)) : PowerSeries (v.adicCompletion K)) *
-          PowerSeries.coeff b (padicExpSeries (Wx idx.2.1))),
+          PowerSeries.coeff b (padicExpSeries (Wx idx.2.val))),
       ← Finset.sum_range_reflect]
     congr 1
     refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -362,38 +363,38 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
     rw [show m₀ + 1 - 1 - j = m₀ - j by omega, Nat.sub_sub_self hj_le, Polynomial.coeff_coe,
       coeff_padicExpSeries]
   let errShift : v.adicCompletion K :=
-    ∑ idx : Fin L₀ × ΩFin, sc idx * δx idx.2.1 *
+    ∑ idx : Fin L₀ × ΩFin, sc idx * δx idx.2.val *
       ∑ j ∈ Finset.range (m₀ + 1),
-        (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-          (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K))
+        (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+          (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K))
   have herr_ord : OrderGe v errShift
       ((compOrder v ε : ℝ) - (m₀ : ℝ) * (e : ℝ) * (Nat.log p kF : ℝ)) := by
     refine OrderGe.sum Finset.univ _ _ fun idx _ ↦ ?_
     have hsc : OrderGe v (sc idx) 0 := by
       have hprod : OrderGe v
-          (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) 0 := by
-        have : (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) =
-            ((∏ a : Fin m, intChoose (w a idx.2.1) (τ a) : ℤ) : v.adicCompletion K) := by simp
+          (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) 0 := by
+        have : (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) =
+            ((∏ a : Fin m, intChoose (w a idx.2.val) (τ a) : ℤ) : v.adicCompletion K) := by simp
         rw [this]; exact orderGe_intCast v _
       simpa only [add_zero] using (orderGe_intCast v (pCoeff idx)).mul hprod
-    have hδ : OrderGe v (δx idx.2.1) (compOrder v ε : ℝ) := by
+    have hδ : OrderGe v (δx idx.2.val) (compOrder v ε : ℝ) := by
       have h := orderGe_padicExp_sum_w_sub_zpow v hp hv hα hΛ₀ w η i₀ ε hε_in hdecomp
-        ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ (s : ℤ)
+        ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ (s : ℤ)
       simpa only [δx, Wx, ux, Int.cast_natCast, q] using h
     have hinner : OrderGe v
         (∑ j ∈ Finset.range (m₀ + 1),
-          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-            (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K)))
+          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+            (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K)))
         (-((m₀ : ℝ) * (e : ℝ) * (Nat.log p kF : ℝ))) := by
       refine OrderGe.sum (Finset.range (m₀ + 1)) _ _ fun j hj ↦ ?_
       have hj_le : j ≤ m₀ := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      have h1 := orderGe_taylor_feldmanPoly_coeff v hp hv hkF idx.1.1 (s : ℤ) (m₀ - j)
-      have h2 : OrderGe v (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K)) 0 := by
-        have h' := orderGe_exp_term v hp hv (orderGe_sum_w_eta v w η hη idx.2.1) j
+      have h1 := orderGe_taylor_feldmanPoly_coeff v hp hv hkF idx.1.val (s : ℤ) (m₀ - j)
+      have h2 : OrderGe v (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K)) 0 := by
+        have h' := orderGe_exp_term v hp hv (orderGe_sum_w_eta v w η hη idx.2.val) j
         rw [← yuRho_eq_sub] at h'
         exact h'.mono (mul_nonneg (Nat.cast_nonneg j) hrho_pos.le)
       have h1' : OrderGe v
-          ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j))
+          ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j))
           (-((m₀ : ℝ) * (e : ℝ) * (Nat.log p kF : ℝ))) := by
         refine h1.mono ?_
         have hsub : ((m₀ - j : ℕ) : ℝ) ≤ (m₀ : ℝ) := by exact_mod_cast Nat.sub_le m₀ j
@@ -419,36 +420,37 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
     have hpow_ne : (dF : v.adicCompletion K) ^ r ≠ 0 := pow_ne_zero r hdF_ne
     rw [hK, ← mul_assoc, inv_mul_cancel₀ hpow_ne, one_mul]
   have hsplit_exp : ∀ idx : Fin L₀ × ΩFin,
-      padicExp v ((s : v.adicCompletion K) * Wx idx.2.1) = ux idx.2.1 + δx idx.2.1 := fun idx ↦ by
+      padicExp v ((s : v.adicCompletion K) * Wx idx.2.val) = ux idx.2.val + δx idx.2.val :=
+          fun idx ↦ by
     simp [δx]
   have hmain_add_err :
       PowerSeries.coeff m₀ (shiftSeries (auxSeries v kF w η ΩFin pCoeff τ) (s : ℤ)) =
-        (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.1 *
+        (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.val *
           ∑ j ∈ Finset.range (m₀ + 1),
-            (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-              (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K))) + errShift := by
+            (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+              (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K))) + errShift := by
     rw [hcoeff_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
     rw [hsplit_exp idx]; ring
   have hrange_split : Finset.range (m₀ + 1) = insert 0 (Finset.Icc 1 m₀) := by
     ext j; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
   have hzero_term :
-      (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.1 *
-        ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff m₀ *
-          (Wx idx.2.1 ^ 0 / ((0).factorial : v.adicCompletion K)))) =
+      (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.val *
+        ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff m₀ *
+          (Wx idx.2.val ^ 0 / ((0).factorial : v.adicCompletion K)))) =
       (((dF : v.adicCompletion K) ^ m₀)⁻¹) *
         algebraMap K (v.adicCompletion K) (auxPsi kF q α w ΩFin pCoeff s m₀ τ) := by
     rw [auxPsi_eq, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
-    rw [htay_cast idx.1.1 m₀]
+    rw [htay_cast idx.1.val m₀]
     simp only [sc, ux, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, mul_one,
       map_mul, map_intCast, map_prod]
     ring
   have hhigher_term :
-      (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.1 *
+      (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.val *
         ∑ j ∈ Finset.Icc 1 m₀,
-          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-            (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K))) =
+          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+            (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K))) =
       ∑ j ∈ Finset.Icc 1 m₀, ∑ σ ∈ multiTupleEq m j,
         ∑ κ ∈ Fintype.piFinset (fun a : Fin m ↦ Finset.Icc (τ a) (τ a + σ a)),
           ((((dF : v.adicCompletion K) ^ (m₀ - j))⁻¹) *
@@ -456,49 +458,49 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
             (∏ a : Fin m, η a ^ σ a / ((σ a).factorial : v.adicCompletion K))) *
           algebraMap K (v.adicCompletion K) (auxPsi kF q α w ΩFin pCoeff s (m₀ - j) κ) := by
     have hswap1 :
-        (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.1 *
+        (∑ idx : Fin L₀ × ΩFin, sc idx * ux idx.2.val *
           ∑ j ∈ Finset.Icc 1 m₀,
-            (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-              (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K))) =
+            (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+              (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K))) =
         ∑ j ∈ Finset.Icc 1 m₀, ∑ idx : Fin L₀ × ΩFin,
-          sc idx * ux idx.2.1 *
-            ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-              (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K))) := by
+          sc idx * ux idx.2.val *
+            ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+              (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K))) := by
       simp_rw [Finset.mul_sum]; exact Finset.sum_comm
     rw [hswap1]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hinner_idx : ∀ idx : Fin L₀ × ΩFin,
-        sc idx * ux idx.2.1 *
-          ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-            (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K))) =
+        sc idx * ux idx.2.val *
+          ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+            (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K))) =
         ∑ σ ∈ multiTupleEq m j,
           ∑ κ ∈ Fintype.piFinset (fun a : Fin m ↦ Finset.Icc (τ a) (τ a + σ a)),
             ((((dF : v.adicCompletion K) ^ (m₀ - j))⁻¹) *
               (∏ a : Fin m, (binomMulPowCoeff (τ a) (σ a) (κ a) : v.adicCompletion K)) *
               (∏ a : Fin m, η a ^ σ a / ((σ a).factorial : v.adicCompletion K))) *
             ((pCoeff idx : v.adicCompletion K) *
-              (feldmanShiftInt kF idx.1.1 (s : ℤ) (m₀ - j) : v.adicCompletion K) *
-              (∏ a : Fin m, (intChoose (w a idx.2.1) (κ a) : v.adicCompletion K)) *
-              ux idx.2.1) := fun idx ↦ by
-      rw [htay_cast idx.1.1 (m₀ - j),
-        sum_mul_pow_div_factorial m j (fun a ↦ (w a idx.2.1 : v.adicCompletion K)) η]
+              (feldmanShiftInt kF idx.1.val (s : ℤ) (m₀ - j) : v.adicCompletion K) *
+              (∏ a : Fin m, (intChoose (w a idx.2.val) (κ a) : v.adicCompletion K)) *
+              ux idx.2.val) := fun idx ↦ by
+      rw [htay_cast idx.1.val (m₀ - j),
+        sum_mul_pow_div_factorial m j (fun a ↦ (w a idx.2.val : v.adicCompletion K)) η]
       simp_rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       have hprod_expand :
-          (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) *
-              (∏ a : Fin m, (w a idx.2.1 : v.adicCompletion K) ^ σ a) =
+          (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) *
+              (∏ a : Fin m, (w a idx.2.val : v.adicCompletion K) ^ σ a) =
             ∑ κ ∈ Fintype.piFinset (fun a : Fin m ↦ Finset.Icc (τ a) (τ a + σ a)),
               (∏ a : Fin m, (binomMulPowCoeff (τ a) (σ a) (κ a) : v.adicCompletion K)) *
-                (∏ a : Fin m, (intChoose (w a idx.2.1) (κ a) : v.adicCompletion K)) := by
+                (∏ a : Fin m, (intChoose (w a idx.2.val) (κ a) : v.adicCompletion K)) := by
         rw [← Finset.prod_mul_distrib]
         have hfac : ∀ a : Fin m,
-            (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K) *
-                (w a idx.2.1 : v.adicCompletion K) ^ σ a =
+            (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K) *
+                (w a idx.2.val : v.adicCompletion K) ^ σ a =
               ∑ k ∈ Finset.Icc (τ a) (τ a + σ a),
                 (binomMulPowCoeff (τ a) (σ a) k : v.adicCompletion K) *
-                  (intChoose (w a idx.2.1) k : v.adicCompletion K) := fun a ↦ by
+                  (intChoose (w a idx.2.val) k : v.adicCompletion K) := fun a ↦ by
           have hz := congrArg (Int.cast (R := v.adicCompletion K))
-            (pow_mul_intChoose (w a idx.2.1) (τ a) (σ a))
+            (pow_mul_intChoose (w a idx.2.val) (τ a) (σ a))
           simp only [Int.cast_mul, Int.cast_pow, Int.cast_sum, Int.cast_natCast] at hz
           rw [mul_comm, hz]
         simp_rw [hfac]
@@ -506,18 +508,18 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
         refine Finset.sum_congr rfl fun κ _ ↦ ?_
         rw [Finset.prod_mul_distrib]
       have hrearr :
-          sc idx * ux idx.2.1 *
+          sc idx * ux idx.2.val *
             ((((dF : v.adicCompletion K) ^ (m₀ - j))⁻¹) *
-              (feldmanShiftInt kF idx.1.1 (s : ℤ) (m₀ - j) : v.adicCompletion K) *
-              ((∏ a : Fin m, (w a idx.2.1 : v.adicCompletion K) ^ σ a) *
+              (feldmanShiftInt kF idx.1.val (s : ℤ) (m₀ - j) : v.adicCompletion K) *
+              ((∏ a : Fin m, (w a idx.2.val : v.adicCompletion K) ^ σ a) *
                 (∏ a : Fin m, η a ^ σ a / ((σ a).factorial : v.adicCompletion K)))) =
           (((dF : v.adicCompletion K) ^ (m₀ - j))⁻¹) *
             (∏ a : Fin m, η a ^ σ a / ((σ a).factorial : v.adicCompletion K)) *
             (pCoeff idx : v.adicCompletion K) *
-            (feldmanShiftInt kF idx.1.1 (s : ℤ) (m₀ - j) : v.adicCompletion K) *
-            ux idx.2.1 *
-            ((∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : v.adicCompletion K)) *
-              (∏ a : Fin m, (w a idx.2.1 : v.adicCompletion K) ^ σ a)) := by
+            (feldmanShiftInt kF idx.1.val (s : ℤ) (m₀ - j) : v.adicCompletion K) *
+            ux idx.2.val *
+            ((∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : v.adicCompletion K)) *
+              (∏ a : Fin m, (w a idx.2.val : v.adicCompletion K) ^ σ a)) := by
         dsimp only [sc]; ring
       rw [hrearr, hprod_expand, Finset.mul_sum]
       refine Finset.sum_congr rfl fun κ _ ↦ by ring
@@ -533,17 +535,17 @@ theorem coeff_shiftSeries_auxSeries_eq {n m L₀ kF : ℕ}
   rw [hmain_add_err]
   congr 1
   have hsplit : ∀ idx : Fin L₀ × ΩFin,
-      sc idx * ux idx.2.1 *
+      sc idx * ux idx.2.val *
         ∑ j ∈ Finset.range (m₀ + 1),
-          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-            (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K)) =
-      sc idx * ux idx.2.1 *
-        ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff m₀ *
-          (Wx idx.2.1 ^ 0 / ((0).factorial : v.adicCompletion K))) +
-      sc idx * ux idx.2.1 *
+          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+            (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K)) =
+      sc idx * ux idx.2.val *
+        ((Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff m₀ *
+          (Wx idx.2.val ^ 0 / ((0).factorial : v.adicCompletion K))) +
+      sc idx * ux idx.2.val *
         ∑ j ∈ Finset.Icc 1 m₀,
-          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.1)).coeff (m₀ - j) *
-            (Wx idx.2.1 ^ j / (j.factorial : v.adicCompletion K)) := fun idx ↦ by
+          (Polynomial.taylor (s : v.adicCompletion K) (P_kv idx.1.val)).coeff (m₀ - j) *
+            (Wx idx.2.val ^ j / (j.factorial : v.adicCompletion K)) := fun idx ↦ by
     rw [hrange_split, Finset.sum_insert (by simp), Nat.sub_zero, mul_add]
   simp_rw [hsplit, Finset.sum_add_distrib]
   rw [hzero_term, hhigher_term]
@@ -560,8 +562,8 @@ theorem orderGe_coeff_shiftSeries_auxSeries_of_vanish {n m L₀ kF : ℕ}
     (hη : ∀ a : Fin m, OrderGe v (η a) (yuR p (v.asIdeal.ramificationIdx ℤ) : ℝ))
     (i₀ : Fin n) (ε : v.adicCompletion K) (hε_in : InExpDisk v p ε)
     (hdecomp : ∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-      (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε)
+      (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε)
     (ΩFin : Finset (Fin n → ℤ)) (hΩ : ∀ x ∈ ΩFin, x ∈ Λ₀)
     (pCoeff : Fin L₀ × ΩFin → ℤ) (s m₀ : ℕ) (τ : Fin m → ℕ)
     (hvan : ∀ (m' : ℕ) (κ : Fin m → ℕ), m' ≤ m₀ → m' + ∑ a, κ a ≤ m₀ + ∑ a, τ a →
@@ -609,8 +611,8 @@ theorem auxPsi_eq_zero_of_orderGe_shiftSeries {n m L₀ kF : ℕ}
     (hη : ∀ a : Fin m, OrderGe v (η a) (yuR p (v.asIdeal.ramificationIdx ℤ) : ℝ))
     (i₀ : Fin n) (ε : v.adicCompletion K) (hε_in : InExpDisk v p ε)
     (hdecomp : ∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-      (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε)
+      (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε)
     (ΩFin : Finset (Fin n → ℤ)) (hΩ : ∀ x ∈ ΩFin, x ∈ Λ₀)
     (pCoeff : Fin L₀ × ΩFin → ℤ) (s T : ℕ) (B : ℝ)
     (hshift : ∀ (m₀ : ℕ) (τ : Fin m → ℕ), m₀ + ∑ a, τ a ≤ T →
@@ -696,8 +698,8 @@ theorem extrapolation_auxPsi_eq_zero {n m L₀ kF K_steps : ℕ}
     (hη : ∀ a : Fin m, OrderGe v (η a) (yuR p (v.asIdeal.ramificationIdx ℤ) : ℝ))
     (i₀ : Fin n) (ε : v.adicCompletion K) (hε_in : InExpDisk v p ε)
     (hdecomp : ∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-      (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε)
+      (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε)
     (ΩFin : Finset (Fin n → ℤ)) (hΩ : ∀ x ∈ ΩFin, x ∈ Λ₀)
     (pCoeff : Fin L₀ × ΩFin → ℤ)
     (S T M : ℕ → ℕ)

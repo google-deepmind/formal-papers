@@ -14,48 +14,42 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.Sobolev.Poincare.Slab
+import TauCeti.Analysis.Sobolev.W1p.Interval.OneEndpoint
+import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Poincaré Inequality, `n`-Fold IBP, Affine Scaling, and Witnesses in `W^{n,p}_0(a, b)`
 
 Establishes the analytic calculus and quantitative estimates on higher-order zero-boundary interval
-Sobolev spaces `W^{n,p}_0(a, b)` (`a < b`, `1 ≤ p ≤ ∞`):
+Sobolev spaces `W^{n,p}_0(a, b)` (`a < b`, `1 ≤ p ≤ ∞`), built over the upstream `TauCeti`
+operators (`Wkp.iteratedLineDerivZeroL`, `Wkp.toOrderL`, `Wkp.compL`, and
+`W1p.norm_value_le_mul_norm_gradient_of_intervalTraceL_fst_eq_zero`):
 
-1. **Iterated Poincaré inequality and injectivity**: one-dimensional Poincaré inequality
-   `‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖`, explicit bound
-   `‖u‖ ≤ (1 + (b - a)) ^ n * ‖Wkp0.intervalTopDerivL a b p n u‖`, and injectivity of
-   `Wkp0.intervalTopDerivL`.
+1. **Iterated Poincaré inequality and injectivity**: explicit bound
+   `‖u‖ ≤ (1 + (b - a)) ^ n * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) u‖` and injectivity of
+   `Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1)`.
 2. **One-step and `n`-fold integration by parts and polynomial orthogonality**:
    `TauCeti.Wkp0.integral_intervalDerivRepL_mul_deriv_eq`,
-   `TauCeti.Wkp0.integral_intervalTopDerivL_mul_iteratedDeriv_eq`, and
-   `TauCeti.Wkp0.integral_intervalTopDerivL_mul_poly_eq_zero` for polynomials `Q` of degree `< n`.
-3. **Affine change of variables**: `TauCeti.Wkp0.affineCompL`,
+   `TauCeti.Wkp0.integral_iteratedLineDerivZeroL_mul_iteratedDeriv_eq`, and
+   `TauCeti.Wkp0.integral_iteratedLineDerivZeroL_mul_poly_eq_zero` for polynomials `Q` of
+   degree `< n`.
+3. **Affine change of variables**: `TauCeti.Wkp0.affineCompL` (restricting upstream `Wkp.compL`),
    `TauCeti.Wkp0.intervalDerivRepL_affineCompL`, and the exact `L^2` scaling identity
-   `TauCeti.Wkp0.norm_intervalTopDerivL_affineCompL_sq`.
+   `TauCeti.Wkp0.norm_iteratedLineDerivZeroL_affineCompL_sq`.
 4. **Nontrivial positive and sharpness witnesses on `(0, 1)`**:
    `x ↦ x^2 (1 - x)^2 ∈ W^{2,2}_0(0, 1)` with `‖u''‖^2 = 4 / 5`, and
    `x ↦ x (1 - x) ∈ W^{1,2}_0(0, 1) ∩ W^{2,2}(0, 1) \ W^{2,2}_0(0, 1)`.
 
-## Main declarations
+## References
 
-* `TauCeti.W1p.norm_value_le_mul_norm_gradient_Ioo`,
-  `TauCeti.Wkp0.norm_le_pow_mul_norm_intervalTopDerivL`,
-  `TauCeti.Wkp0.norm_le_const_mul_norm_intervalTopDerivL`,
-  `TauCeti.Wkp0.intervalTopDerivL_injective`, `TauCeti.Wkp0.intervalTopDerivL_eq_zero_iff`
-* `TauCeti.Wkp0.integral_intervalDerivRepL_mul_deriv_eq`,
-  `TauCeti.Wkp0.integral_intervalTopDerivL_mul_iteratedDeriv_eq`,
-  `TauCeti.Wkp0.integral_intervalTopDerivL_mul_poly_eq_zero`
-* `TauCeti.Wkp0.affineCompL`, `TauCeti.Wkp0.intervalDerivRepL_affineCompL`,
-  `TauCeti.Wkp0.norm_intervalTopDerivL_affineCompL_sq`
-* `TauCeti.Wkp0.exists_two_bumpPoly_Ioo`, `TauCeti.Wkp0.exists_one_quad_Ioo`,
-  `TauCeti.Wkp.exists_two_quad_Ioo`, `TauCeti.Wkp.not_exists_mem_wkp0Submodule_two_quad_Ioo`
+* T. A. Garmanova, I. A. Sheipak, *On Sharp Estimates of Derivatives of Even Order*,
+  arXiv:2606.22646 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,136 +59,92 @@ noncomputable section
 open Filter MeasureTheory Polynomial Set TauCeti TopologicalSpace intervalIntegral
 open scoped ContDiff Distributions ENNReal Interval Topology
 
-/-! ### Section 5: Iterated Poincaré, `n`-fold IBP, polynomial orthogonality, and affine scaling -/
+/-! ### Section 1: Iterated Poincaré, `n`-fold IBP, polynomial orthogonality, and affine scaling -/
 
 section PoincareAndIBP
-
-namespace TauCeti.W1p
-
-private lemma norm_fderiv_real_eq_norm_deriv (g : ℝ → ℝ) (t : ℝ) :
-    ‖fderiv ℝ g t‖ = ‖deriv g t‖ := by
-  have h : fderiv ℝ g t = ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (deriv g t) :=
-    ContinuousLinearMap.ext_ring (by simp)
-  rw [h, ContinuousLinearMap.norm_smulRight_apply]
-  simp
-
-/-- **One-dimensional Poincaré inequality on `(a, b)` for all `1 ≤ p ≤ ∞`:**
-`‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖` for every `u ∈ W^{1,p}_0(a, b)`. -/
-theorem norm_value_le_mul_norm_gradient_Ioo {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p}
-    (hu : u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
-    ‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖ := by
-  have hclosed : IsClosed {v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p |
-      ‖W1p.valueL v‖ ≤ (b - a) * ‖W1p.gradientL v‖} :=
-    isClosed_le
-      (W1p.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)).continuous.norm
-      ((W1p.gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
-        (p := p)).continuous.norm.const_mul _)
-  have hclosed' : IsClosed {v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p |
-      ‖W1p.value v‖ ≤ (b - a) * ‖W1p.gradient v‖} := by
-    simpa only [W1p.valueL_apply, W1p.gradientL_apply] using hclosed
-  refine w1p0Submodule_subset_of_isClosed hclosed' (fun φ ↦ ?_) hu
-  have hsupp : Function.support (φ : ℝ → ℝ) ⊆ Icc a b :=
-    (subset_tsupport _).trans (φ.tsupport_subset.trans Ioo_subset_Icc_self)
-  have hslab := eLpNorm_le_eLpNorm_deriv_of_support_subset_Icc
-    (fun t ↦ (φ.contDiff.differentiable (by simp) t).hasDerivAt)
-    (φ.contDiff.continuous_deriv (by simp)) hsupp (Fact.out : 1 ≤ p)
-  have hval : ‖W1p.value (W1p.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ p φ)‖ =
-      (eLpNorm (φ : ℝ → ℝ) p volume).toReal := by
-    rw [W1p.value_ofTestFunctionₗ, Lp.norm_def, ← MeasureTheory.Lp.eNorm_def,
-      enorm_testFunctionLp_eq_eLpNorm]
-  have hgrad : ‖W1p.gradient (W1p.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ p φ)‖ =
-      (eLpNorm (deriv (φ : ℝ → ℝ)) p volume).toReal := by
-    rw [W1p.gradient_ofTestFunctionₗ, Lp.norm_def, ← MeasureTheory.Lp.eNorm_def,
-      enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv]
-    congr 1
-    exact eLpNorm_congr_norm_ae ((φ.contDiff.continuous_fderiv (by simp)).aestronglyMeasurable)
-      ((φ.contDiff.continuous_deriv (by simp)).aestronglyMeasurable)
-      (Eventually.of_forall fun t ↦ norm_fderiv_real_eq_norm_deriv (φ : ℝ → ℝ) t)
-  have hfin : eLpNorm (deriv (φ : ℝ → ℝ)) p volume ≠ ⊤ :=
-    ((φ.contDiff.continuous_deriv (by simp)).memLp_of_hasCompactSupport
-      φ.hasCompactSupport.deriv).ne
-  rw [Set.mem_ofPred_eq, hval, hgrad, ← ENNReal.toReal_ofReal (sub_nonneg.2 hab.le),
-    ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (by finiteness) hfin) hslab
-
-end TauCeti.W1p
 
 namespace TauCeti.Wkp0
 
 /-- **Explicit iterated Poincaré inequality on `W^{n,p}_0(a, b)`:**
 every `u ∈ W^{n,p}_0(a, b)` satisfies
-`‖u‖ ≤ (1 + (b - a)) ^ n * ‖Wkp0.intervalTopDerivL a b p n u‖`. -/
-theorem norm_le_pow_mul_norm_intervalTopDerivL {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
+`‖u‖ ≤ (1 + (b - a)) ^ n * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) u‖`. -/
+theorem norm_le_pow_mul_norm_iteratedLineDerivZeroL {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] :
     ∀ (n : ℕ) (u : Wkp0 volume ⟨Ioo a b, isOpen_Ioo⟩ p n),
-      ‖u‖ ≤ (1 + (b - a)) ^ n * ‖Wkp0.intervalTopDerivL a b p n u‖
+      ‖u‖ ≤ (1 + (b - a)) ^ n * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u‖
   | 0, u => by
-    rw [pow_zero, one_mul, Wkp0.intervalTopDerivL_apply, Wkp.intervalTopDerivL_zero, Wkp.value_zero]
+    rw [pow_zero, one_mul, Wkp0.iteratedLineDerivZeroL_apply, Wkp.iteratedLineDerivZeroL_zero,
+      ContinuousLinearMap.id_apply]
     rfl
   | n + 1, u => by
     let u0 : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (n + 1) := u
-    have hlow := Wkp0.norm_le_pow_mul_norm_intervalTopDerivL hab n (Wkp0.lowerOrderL n u)
+    have hlow := Wkp0.norm_le_pow_mul_norm_iteratedLineDerivZeroL hab n (Wkp0.lowerOrderL n u)
     rw [← Submodule.norm_coe, Wkp0.coe_lowerOrderL] at hlow
     let w : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p :=
       Wkp.intervalDerivOneL a b p n (Nat.lt_succ_self n) u0
-    have hpoinc := W1p.norm_value_le_mul_norm_gradient_Ioo hab
-      (Wkp.intervalDerivOneL_mem_w1p0Submodule n (Nat.lt_succ_self n) u.2)
-    have hval : W1p.value w = Wkp0.intervalTopDerivL a b p n (Wkp0.lowerOrderL n u) := by
+    have hpoinc := W1p.norm_value_le_mul_norm_gradient_of_intervalTraceL_fst_eq_zero hab
+      (congrArg Prod.fst (W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab
+        (Wkp.intervalDerivOneL_mem_w1p0Submodule n (Nat.lt_succ_self n) u.property)))
+    have hval : W1p.value w =
+        Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) (Wkp0.lowerOrderL n u) := by
       dsimp only [w]
-      rw [Wkp.value_intervalDerivOneL, Wkp0.intervalTopDerivL_apply, Wkp0.coe_lowerOrderL]
-      change Wkp.intervalTopDerivL a b p n (Wkp.intervalLowerOrderL a b p
-          ((le_refl n).trans (Nat.le_succ n)) u0) =
-        Wkp.intervalTopDerivL a b p n (Wkp.lowerOrder n u0)
-      rw [Wkp.intervalLowerOrderL_succ (le_refl n) u0, Wkp.intervalLowerOrderL_self]
-    have hgrad : W1p.gradient w = Wkp0.intervalTopDerivL a b p (n + 1) u := by
+      rw [Wkp.value_intervalDerivOneL, Wkp0.iteratedLineDerivZeroL_apply, Wkp0.coe_lowerOrderL]
+      rw [Wkp.toOrderL_le_succ, Wkp.lowerOrderL_apply]
+    have hgrad : W1p.gradient w = Wkp0.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ)) u := by
       dsimp only [w]
-      rw [Wkp.gradient_intervalDerivOneL, Wkp.intervalLowerOrderL_self,
-        Wkp0.intervalTopDerivL_apply]
+      rw [Wkp.gradient_intervalDerivOneL, Wkp.toOrderL_self, ContinuousLinearMap.id_apply,
+        Wkp0.iteratedLineDerivZeroL_apply]
     rw [hval, hgrad] at hpoinc
-    have htop : ‖Wkp.iteratedGradient n u0‖ = ‖Wkp0.intervalTopDerivL a b p (n + 1) u‖ := by
-      rw [Wkp0.intervalTopDerivL_apply, Wkp.norm_intervalTopDerivL_succ]
+    have htop : ‖Wkp.iteratedGradient n u0‖ =
+        ‖Wkp0.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ)) u‖ := by
+      rw [Wkp0.iteratedLineDerivZeroL_apply, Wkp.norm_iteratedLineDerivZeroL_one_succ]
     have hL : 0 ≤ b - a := (sub_pos.2 hab).le
     have hpow1 : (1 : ℝ) ≤ (1 + (b - a)) ^ n := one_le_pow₀ (by linarith)
     have hconst : (1 + (b - a)) ^ n * (b - a) + 1 ≤ (1 + (b - a)) ^ (n + 1) := by
       rw [pow_succ]; nlinarith
     have hmain : ‖u0‖ ≤ ((1 + (b - a)) ^ n * (b - a) + 1) *
-        ‖Wkp0.intervalTopDerivL a b p (n + 1) u‖ := by
+        ‖Wkp0.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ)) u‖ := by
       calc ‖u0‖ ≤ ‖Wkp.lowerOrder n u0‖ + ‖Wkp.iteratedGradient n u0‖ :=
             Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient n u0
-        _ ≤ (1 + (b - a)) ^ n * ((b - a) * ‖Wkp0.intervalTopDerivL a b p (n + 1) u‖) +
-              ‖Wkp0.intervalTopDerivL a b p (n + 1) u‖ := by
+        _ ≤ (1 + (b - a)) ^ n *
+              ((b - a) * ‖Wkp0.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ)) u‖) +
+              ‖Wkp0.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ)) u‖ := by
             rw [htop]
             gcongr
             exact hlow.trans (mul_le_mul_of_nonneg_left hpoinc (by positivity))
-        _ = ((1 + (b - a)) ^ n * (b - a) + 1) * ‖Wkp0.intervalTopDerivL a b p (n + 1) u‖ := by
+        _ = ((1 + (b - a)) ^ n * (b - a) + 1) *
+              ‖Wkp0.iteratedLineDerivZeroL (n + 1) (fun _ ↦ (1 : ℝ)) u‖ := by
             ring
     exact hmain.trans (mul_le_mul_of_nonneg_right hconst (norm_nonneg _))
 
 /-- **Iterated Poincaré inequality on `W^{n,p}_0(a, b)`:**
-there exists `C > 0` such that `‖u‖ ≤ C * ‖Wkp0.intervalTopDerivL a b p n u‖` for every
-`u ∈ W^{n,p}_0(a, b)`. -/
-theorem norm_le_const_mul_norm_intervalTopDerivL {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
+there exists `C > 0` such that
+`‖u‖ ≤ C * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) u‖` for every `u ∈ W^{n,p}_0(a, b)`. -/
+theorem norm_le_const_mul_norm_iteratedLineDerivZeroL {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (n : ℕ) :
     ∃ C > 0, ∀ u : Wkp0 volume ⟨Ioo a b, isOpen_Ioo⟩ p n,
-      ‖u‖ ≤ C * ‖Wkp0.intervalTopDerivL a b p n u‖ :=
-  ⟨(1 + (b - a)) ^ n, pow_pos (by linarith) n, Wkp0.norm_le_pow_mul_norm_intervalTopDerivL hab n⟩
+      ‖u‖ ≤ C * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u‖ :=
+  ⟨(1 + (b - a)) ^ n, pow_pos (by linarith) n,
+    Wkp0.norm_le_pow_mul_norm_iteratedLineDerivZeroL hab n⟩
 
-/-- For `a < b`, `Wkp0.intervalTopDerivL a b p n` is injective on `W^{n,p}_0(a, b)`. -/
-theorem intervalTopDerivL_injective {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+/-- For `a < b`, `Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1)` is injective on `W^{n,p}_0(a, b)`. -/
+theorem iteratedLineDerivZeroL_one_injective {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (n : ℕ) :
-    Function.Injective (Wkp0.intervalTopDerivL a b p n) := by
+    Function.Injective
+      (Wkp0.iteratedLineDerivZeroL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)
+        n (fun _ ↦ (1 : ℝ))) := by
   rw [injective_iff_map_eq_zero]
   intro u hu
-  have hbound := Wkp0.norm_le_pow_mul_norm_intervalTopDerivL hab n u
+  have hbound := Wkp0.norm_le_pow_mul_norm_iteratedLineDerivZeroL hab n u
   rw [hu, norm_zero, mul_zero] at hbound
   exact norm_le_zero_iff.mp hbound
 
-/-- For `a < b` and `u ∈ W^{n,p}_0(a, b)`, `Wkp0.intervalTopDerivL a b p n u = 0` iff `u = 0`. -/
-theorem intervalTopDerivL_eq_zero_iff {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+/-- For `a < b` and `u ∈ W^{n,p}_0(a, b)`, `Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) u = 0`
+iff `u = 0`. -/
+theorem iteratedLineDerivZeroL_one_eq_zero_iff {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {n : ℕ} (u : Wkp0 volume ⟨Ioo a b, isOpen_Ioo⟩ p n) :
-    Wkp0.intervalTopDerivL a b p n u = 0 ↔ u = 0 :=
-  ⟨fun h ↦ Wkp0.intervalTopDerivL_injective hab n (h.trans (map_zero _).symm),
+    Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u = 0 ↔ u = 0 :=
+  ⟨fun h ↦ Wkp0.iteratedLineDerivZeroL_one_injective hab n (h.trans (map_zero _).symm),
    fun h ↦ by rw [h, map_zero]⟩
 
 private lemma integral_intervalDerivRepL_mul_deriv_eq_of_Ioo {a b c d : ℝ} (hab : a < b)
@@ -205,8 +155,8 @@ private lemma integral_intervalDerivRepL_mul_deriv_eq_of_Ioo {a b c d : ℝ} (ha
     ∫ t in c..d, Wkp.intervalDerivRepL hab k hk u (projIcc a b hab.le t) * v' t =
       Wkp.intervalDerivRepL hab k hk u ⟨d, hd⟩ * v d -
         Wkp.intervalDerivRepL hab k hk u ⟨c, hc⟩ * v c -
-        ∫ t in c..d, (Wkp.intervalTopDerivL a b p (k + 1)
-          (Wkp.intervalLowerOrderL a b p hk u) : ℝ → ℝ) t * v t := by
+        ∫ t in c..d, (Wkp.iteratedLineDerivZeroL (k + 1) (fun _ ↦ (1 : ℝ))
+          (Wkp.toOrderL hk u) : ℝ → ℝ) t * v t := by
   let w := Wkp.intervalDerivOneL a b p k hk u
   have hw_ac : AbsolutelyContinuousOnInterval
       (fun t ↦ Wkp.intervalDerivRepL hab k hk u (projIcc a b hab.le t)) c d := by
@@ -226,7 +176,8 @@ private lemma integral_intervalDerivRepL_mul_deriv_eq_of_Ioo {a b c d : ℝ} (ha
     exact hv t ht
   have hw_deriv : ∀ᵐ t, t ∈ uIoc c d → HasDerivAt
       (fun s ↦ Wkp.intervalDerivRepL hab k hk u (projIcc a b hab.le s))
-      ((Wkp.intervalTopDerivL a b p (k + 1) (Wkp.intervalLowerOrderL a b p hk u) : ℝ → ℝ) t) t := by
+      ((Wkp.iteratedLineDerivZeroL (k + 1) (fun _ ↦ (1 : ℝ))
+        (Wkp.toOrderL hk u) : ℝ → ℝ) t) t := by
     filter_upwards [W1p.ae_hasDerivAt_intervalRepresentativeL hab w] with t ht hmem
     have hmem' : t ∈ uIoc a b := by
       rw [uIoc_of_le hcd] at hmem; rw [uIoc_of_le hab.le]
@@ -255,8 +206,8 @@ theorem integral_intervalDerivRepL_mul_deriv_eq {a b c d : ℝ} (hab : a < b)
           (projIcc a b hab.le t) * v' t =
       Wkp.intervalDerivRepL hab k hk (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n) ⟨d, hd⟩ * v d -
         Wkp.intervalDerivRepL hab k hk (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n) ⟨c, hc⟩ * v c -
-        ∫ t in c..d, (Wkp.intervalTopDerivL a b p (k + 1)
-          (Wkp.intervalLowerOrderL a b p hk (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n)) :
+        ∫ t in c..d, (Wkp.iteratedLineDerivZeroL (k + 1) (fun _ ↦ (1 : ℝ))
+          (Wkp.toOrderL hk (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n)) :
             ℝ → ℝ) t * v t :=
   integral_intervalDerivRepL_mul_deriv_eq_of_Ioo hab hc hd hcd hk
     (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n)
@@ -265,15 +216,15 @@ theorem integral_intervalDerivRepL_mul_deriv_eq {a b c d : ℝ} (hab : a < b)
 
 /-- **`n`-fold integration by parts on `[a, b]`** for `u ∈ W^{n,p}_0(a, b)` against
 `v` satisfying `ContDiffOn ℝ n v (Icc a b)`. -/
-theorem integral_intervalTopDerivL_mul_iteratedDeriv_eq {a b : ℝ} (hab : a < b)
+theorem integral_iteratedLineDerivZeroL_mul_iteratedDeriv_eq {a b : ℝ} (hab : a < b)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (n : ℕ) (u : Wkp0 volume ⟨Ioo a b, isOpen_Ioo⟩ p n)
     {v : ℝ → ℝ} (hv : ContDiffOn ℝ n v (Icc a b)) :
-    ∫ t in a..b, (Wkp0.intervalTopDerivL a b p n u : ℝ → ℝ) t * v t =
+    ∫ t in a..b, (Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ) t * v t =
       (-1 : ℝ) ^ n *
         ∫ t in a..b, (Wkp.value n (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n) : ℝ → ℝ) t *
           iteratedDeriv n v t := by
   have hstep : ∀ (j : ℕ) (hj : j ≤ n),
-      ∫ t in a..b, (Wkp.intervalTopDerivL a b p j (Wkp.intervalLowerOrderL a b p hj
+      ∫ t in a..b, (Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj
         (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p n)) : ℝ → ℝ) t *
           iteratedDerivWithin (n - j) v (Icc a b) t =
       (-1 : ℝ) ^ j *
@@ -284,7 +235,8 @@ theorem integral_intervalTopDerivL_mul_iteratedDeriv_eq {a b : ℝ} (hab : a < b
     | zero =>
       intro _
       simp only [Nat.sub_zero, pow_zero, one_mul]
-      rw [Wkp.intervalTopDerivL_zero, Wkp.value_intervalLowerOrderL]
+      rw [Wkp.iteratedLineDerivZeroL_zero, ContinuousLinearMap.id_apply,
+        Wkp.toOrderL_zero_left_apply]
     | succ j ih =>
       intro hj
       have hj0 : j < n := hj
@@ -315,7 +267,7 @@ theorem integral_intervalTopDerivL_mul_iteratedDeriv_eq {a b : ℝ} (hab : a < b
         zero_mul, zero_mul, sub_self, zero_sub] at hibp
       have hcongr : ∫ t in a..b, Wkp.intervalDerivRepL hab j hj0 u_n (projIcc a b hab.le t) *
             w' t =
-          ∫ t in a..b, (Wkp.intervalTopDerivL a b p j (Wkp.intervalLowerOrderL a b p hj0.le
+          ∫ t in a..b, (Wkp.iteratedLineDerivZeroL j (fun _ ↦ (1 : ℝ)) (Wkp.toOrderL hj0.le
             u_n) : ℝ → ℝ) t * w' t := by
         refine intervalIntegral.integral_congr_ae ?_
         filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1
@@ -327,8 +279,8 @@ theorem integral_intervalTopDerivL_mul_iteratedDeriv_eq {a b : ℝ} (hab : a < b
       rw [← hneg, hcongr, ih hj0.le, pow_succ]
       ring
   have hmain := hstep n le_rfl
-  rw [Nat.sub_self, iteratedDerivWithin_zero, Wkp.intervalLowerOrderL_self,
-    ← Wkp0.intervalTopDerivL_apply] at hmain
+  rw [Nat.sub_self, iteratedDerivWithin_zero, Wkp.toOrderL_self, ContinuousLinearMap.id_apply,
+    ← Wkp0.iteratedLineDerivZeroL_apply] at hmain
   rw [hmain]
   congr 1
   refine intervalIntegral.integral_congr_ae ?_
@@ -338,19 +290,19 @@ theorem integral_intervalTopDerivL_mul_iteratedDeriv_eq {a b : ℝ} (hab : a < b
   rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab)
     (hv.contDiffAt (Icc_mem_nhds htIoo.1 htIoo.2)) (Ioo_subset_Icc_self htIoo)]
 
-/-- **Orthogonality of `Wkp0.intervalTopDerivL` to polynomials of degree `< n`:**
+/-- **Orthogonality of `Wkp0.iteratedLineDerivZeroL` to polynomials of degree `< n`:**
 for every `u ∈ W^{n,p}_0(a, b)` and `Q : ℝ[X]` with `Q.degree < n`,
-`∫ t in a..b, (Wkp0.intervalTopDerivL a b p n u : ℝ → ℝ) t * Q.eval t = 0`. -/
-theorem integral_intervalTopDerivL_mul_poly_eq_zero {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
+`∫ t in a..b, (Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) u : ℝ → ℝ) t * Q.eval t = 0`. -/
+theorem integral_iteratedLineDerivZeroL_mul_poly_eq_zero {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (n : ℕ) (u : Wkp0 volume ⟨Ioo a b, isOpen_Ioo⟩ p n) {Q : ℝ[X]}
     (hQ : Q.degree < n) :
-    ∫ t in a..b, (Wkp0.intervalTopDerivL a b p n u : ℝ → ℝ) t * Q.eval t = 0 := by
+    ∫ t in a..b, (Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ) t * Q.eval t = 0 := by
   have hQc : ContDiff ℝ n (fun x : ℝ ↦ Q.eval x) := by
     have heq : (fun x : ℝ ↦ Q.eval x) = fun x : ℝ ↦ Q.aeval x :=
       funext fun x ↦ (congrFun (Polynomial.coe_aeval_eq_eval x) Q).symm
     rw [heq]
     exact Q.contDiff_aeval (𝕜 := ℝ) n
-  rw [Wkp0.integral_intervalTopDerivL_mul_iteratedDeriv_eq hab n u hQc.contDiffOn]
+  rw [Wkp0.integral_iteratedLineDerivZeroL_mul_iteratedDeriv_eq hab n u hQc.contDiffOn]
   have hgen : ∀ (k : ℕ) (P : ℝ[X]) (t : ℝ),
       iteratedDeriv k (fun x : ℝ ↦ P.eval x) t = (Polynomial.derivative^[k] P).eval t := by
     intro k
@@ -400,129 +352,55 @@ private def affineTestFun {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
         Homeomorph.coe_mulLeft₀, Homeomorph.coe_addRight, e, ha, hb] using hmem
     exact ⟨by nlinarith [hmem'.1], by nlinarith [hmem'.2]⟩
 
-private lemma eLpNorm_comp_affine_Ioo {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
-    (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (g : ℝ → ℝ) (hg : AEStronglyMeasurable g (volume.restrict (Ioo a₂ b₂))) :
-    eLpNorm (fun x ↦ g (α * x + β)) p (volume.restrict (Ioo a₁ b₁)) =
-      ENNReal.ofReal (α ^ (-(1 / p.toReal))) * eLpNorm g p (volume.restrict (Ioo a₂ b₂)) := by
-  have hpre : (fun x ↦ α * x + β) ⁻¹' Ioo a₂ b₂ = Ioo a₁ b₁ := by
-    ext x; simp only [mem_preimage, mem_Ioo, ← ha, ← hb]
-    constructor <;> intro h <;> exact ⟨by nlinarith [h.1], by nlinarith [h.2]⟩
-  let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.equivOfInverse
-    (α • ContinuousLinearMap.id ℝ ℝ) (α⁻¹ • ContinuousLinearMap.id ℝ ℝ)
-    (fun x ↦ by
-      simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-        ← mul_assoc, inv_mul_cancel₀ hα.ne', one_mul])
-    (fun x ↦ by
-      simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-        ← mul_assoc, mul_inv_cancel₀ hα.ne', one_mul])
-  have he : ∀ x, e x = α * x := fun x ↦ by simp [e, smul_eq_mul]
-  have hdet : |(LinearMap.det (e : ℝ →ₗ[ℝ] ℝ))⁻¹| = α⁻¹ := by
-    have hl : (e : ℝ →ₗ[ℝ] ℝ) = α • LinearMap.id := by
-      ext; simp [he]
-    rw [hl, LinearMap.det_smul, LinearMap.det_id, Module.finrank_self, pow_one, mul_one,
-      abs_inv, abs_of_pos hα]
-  have hadd := Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage (volume : Measure ℝ)
-    (fun y ↦ g (y + β)) e p (s := (· + β) ⁻¹' Ioo a₂ b₂)
-  have hpre' : e ⁻¹' ((· + β) ⁻¹' Ioo a₂ b₂) = Ioo a₁ b₁ := by
-    ext x; simp only [mem_preimage, he]; exact hpre ▸ Iff.rfl
-  rw [hpre', hdet] at hadd
-  have hmp : MeasurePreserving (· + β) (volume.restrict ((· + β) ⁻¹' Ioo a₂ b₂))
-      (volume.restrict (Ioo a₂ b₂)) :=
-    (measurePreserving_add_right (volume : Measure ℝ) β).restrict_preimage_emb
-      (measurableEmbedding_addRight β) (Ioo a₂ b₂)
-  have htrans : eLpNorm (fun y ↦ g (y + β)) p (volume.restrict ((· + β) ⁻¹' Ioo a₂ b₂)) =
-      eLpNorm g p (volume.restrict (Ioo a₂ b₂)) :=
-    eLpNorm_comp_measurePreserving hg hmp
-  have hcoef : ENNReal.ofReal α⁻¹ ^ (1 / p).toReal = ENNReal.ofReal (α ^ (-(1 / p.toReal))) := by
-    by_cases hp : p = ⊤
-    · subst hp; simp
-    · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-      rw [ENNReal.toReal_div, ENNReal.toReal_one,
-        ENNReal.ofReal_rpow_of_pos (inv_pos.2 hα), Real.inv_rpow hα.le, ← Real.rpow_neg hα.le]
-  rw [← htrans, ← hcoef]
-  simpa only [Function.comp_def, he] using hadd
-
-private lemma norm_ofTestFunctionₗ_affineTestFun_le {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
-    (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) {p : ℝ≥0∞} [Fact (1 ≤ p)] (n : ℕ)
-    (φ : 𝓓((⟨Ioo a₂ b₂, isOpen_Ioo⟩ : Opens ℝ), ℝ)) :
-    ‖Wkp.ofTestFunctionₗ (mu := (volume : Measure ℝ)) (Omega := ⟨Ioo a₁ b₁, isOpen_Ioo⟩) (p := p)
-        n (affineTestFun hα ha hb φ)‖ ≤
-      (∑ i ∈ Finset.range (n + 1), α ^ i * α ^ (-(1 / p.toReal))) *
-        ‖Wkp.ofTestFunctionₗ (mu := (volume : Measure ℝ)) (Omega := ⟨Ioo a₂ b₂, isOpen_Ioo⟩)
-          (p := p) n φ‖ := by
-  let ψ := affineTestFun hα ha hb φ
-  have h1 := Wkp.norm_le_sum_lpNorm_iteratedFDeriv_of_contDiffOn n
-    (Wkp.ofTestFunctionₗ (mu := volume) (Omega := ⟨Ioo a₁ b₁, isOpen_Ioo⟩) (p := p) n ψ)
-    (ψ.contDiff.of_le (by simp)).contDiffOn
-    (by rw [Wkp.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae p ψ)
-  have h2 : ∀ i ≤ n, lpNorm (iteratedFDeriv ℝ i (ψ : ℝ → ℝ)) p (volume.restrict (Ioo a₁ b₁)) ≤
-      (α ^ i * α ^ (-(1 / p.toReal))) *
-        ‖Wkp.ofTestFunctionₗ (mu := volume) (Omega := ⟨Ioo a₂ b₂, isOpen_Ioo⟩) (p := p) n φ‖ := by
-    intro i hi
-    have hnorm : lpNorm (iteratedFDeriv ℝ i (ψ : ℝ → ℝ)) p (volume.restrict (Ioo a₁ b₁)) ≤
-        (α ^ i * α ^ (-(1 / p.toReal))) *
-          lpNorm (iteratedFDeriv ℝ i (φ : ℝ → ℝ)) p (volume.restrict (Ioo a₂ b₂)) := by
-      have hmL : AEStronglyMeasurable (iteratedFDeriv ℝ i (ψ : ℝ → ℝ))
-          (volume.restrict (Ioo a₁ b₁)) :=
-        (ψ.contDiff.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-      have hmR : AEStronglyMeasurable (fun x ↦ α ^ i * iteratedDeriv i (φ : ℝ → ℝ) (α * x + β))
-          (volume.restrict (Ioo a₁ b₁)) :=
-        (continuous_const.mul ((φ.contDiff.continuous_iteratedDeriv i (by simp)).comp
-          ((continuous_const.mul continuous_id).add continuous_const))).aestronglyMeasurable
-      have hcongr := eLpNorm_congr_norm_ae (p := p) hmL hmR
-        (Eventually.of_forall fun x ↦ by
-          rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-          exact congrArg norm (iteratedDeriv_comp_affine φ.contDiff α β i x))
-      have hL_eq : eLpNorm (iteratedFDeriv ℝ i (ψ : ℝ → ℝ)) p (volume.restrict (Ioo a₁ b₁)) =
-          ENNReal.ofReal (α ^ i) *
-            eLpNorm (fun x ↦ iteratedDeriv i (φ : ℝ → ℝ) (α * x + β)) p
-              (volume.restrict (Ioo a₁ b₁)) := by
-        rw [hcongr,
-          show (fun x ↦ α ^ i * iteratedDeriv i (φ : ℝ → ℝ) (α * x + β)) =
-            (α ^ i) • fun x ↦ iteratedDeriv i (φ : ℝ → ℝ) (α * x + β) from rfl,
-          eLpNorm_const_smul, Real.eNorm_eq_ofReal (pow_nonneg hα.le i)]
-      have hR_eq : eLpNorm (iteratedFDeriv ℝ i (φ : ℝ → ℝ)) p (volume.restrict (Ioo a₂ b₂)) =
-          eLpNorm (iteratedDeriv i (φ : ℝ → ℝ)) p (volume.restrict (Ioo a₂ b₂)) :=
-        eLpNorm_congr_norm_ae (p := p)
-          (φ.contDiff.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-          (φ.contDiff.continuous_iteratedDeriv i (by simp)).aestronglyMeasurable
-          (Eventually.of_forall fun x ↦ norm_iteratedFDeriv_eq_norm_iteratedDeriv)
-      have he := eLpNorm_comp_affine_Ioo hα ha hb p (iteratedDeriv i (φ : ℝ → ℝ))
-        ((φ.contDiff.continuous_iteratedDeriv i (by simp)).aestronglyMeasurable.restrict)
-      rw [lpNorm, lpNorm, hL_eq, he, hR_eq, ← mul_assoc,
-        ← ENNReal.ofReal_mul (pow_nonneg hα.le i), ENNReal.toReal_mul,
-        ENNReal.toReal_ofReal (by positivity)]
-    have hle := Wkp.lpNorm_iteratedFDeriv_le_of_contDiffOn n
-      (Wkp.ofTestFunctionₗ (mu := volume) (Omega := ⟨Ioo a₂ b₂, isOpen_Ioo⟩) (p := p) n φ)
-      (φ.contDiff.of_le (by simp)).contDiffOn
-      (by rw [Wkp.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae p φ) i hi
-    exact hnorm.trans (mul_le_mul_of_nonneg_left hle (by positivity))
-  refine h1.trans ?_
-  calc ∑ i ∈ Finset.range (n + 1), lpNorm (iteratedFDeriv ℝ i (ψ : ℝ → ℝ)) p
-        (volume.restrict (Ioo a₁ b₁))
-      ≤ ∑ i ∈ Finset.range (n + 1), (α ^ i * α ^ (-(1 / p.toReal))) *
-          ‖Wkp.ofTestFunctionₗ (mu := volume) (Omega := ⟨Ioo a₂ b₂, isOpen_Ioo⟩) (p := p) n φ‖ :=
-        Finset.sum_le_sum fun i hi' ↦ h2 i (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi'))
-    _ = _ := (Finset.sum_mul _ _ _).symm
-
-private def affineTestFunₗ {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
+private lemma affine_mapsTo_Ioo {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
     (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) :
-    𝓓((⟨Ioo a₂ b₂, isOpen_Ioo⟩ : Opens ℝ), ℝ) →ₗ[ℝ]
-      𝓓((⟨Ioo a₁ b₁, isOpen_Ioo⟩ : Opens ℝ), ℝ) where
-  toFun := affineTestFun hα ha hb
-  map_add' _ _ := by ext x; rfl
-  map_smul' _ _ := by ext x; rfl
+    MapsTo (fun x : ℝ ↦ α • x + β)
+      ((⟨Ioo a₁ b₁, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)
+      ((⟨Ioo a₂ b₂, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ) := fun _ hx ↦ by
+  simp only [Opens.coe_mk, mem_Ioo, smul_eq_mul] at hx ⊢
+  exact ⟨by nlinarith [hx.1], by nlinarith [hx.2]⟩
+
+private lemma compL_affine_ofTestFunctionₗ {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
+    (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℕ)
+    (φ : 𝓓((⟨Ioo a₂ b₂, isOpen_Ioo⟩ : Opens ℝ), ℝ)) :
+    Wkp.compL (mu := volume) (p := p)
+        (Wkp.IsChangeOfVariables.smul_add_const (k := n) hα β (affine_mapsTo_Ioo hα ha hb))
+        (Wkp.ofTestFunctionₗ n φ) =
+      Wkp.ofTestFunctionₗ n (affineTestFun hα ha hb φ) := by
+  have hΦ := Wkp.IsChangeOfVariables.smul_add_const (k := n) hα β (affine_mapsTo_Ioo hα ha hb)
+  refine (Wkp.compL_eq_iff hΦ _ _).2 ?_
+  rw [Wkp.value_ofTestFunctionₗ, Wkp.value_ofTestFunctionₗ]
+  have h1 := testFunctionLp_apply_ae (mu := volume) p (affineTestFun hα ha hb φ)
+  have h2 := hΦ.ae_comp (mu := volume) (testFunctionLp_apply_ae (mu := volume) p φ)
+  filter_upwards [h1, h2] with x hx1 hx2
+  exact hx1.trans hx2.symm
+
+private lemma compL_affine_mem_wkp0Submodule {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
+    (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ}
+    {u : Wkp volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n}
+    (hu : u ∈ wkp0Submodule volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n) :
+    Wkp.compL (Wkp.IsChangeOfVariables.smul_add_const (k := n) hα β (affine_mapsTo_Ioo hα ha hb)) u
+      ∈ wkp0Submodule volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n := by
+  refine wkp0Submodule_subset_of_isClosed n
+    ((wkp0Submodule volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n).isClosed.preimage
+      (Wkp.compL (Wkp.IsChangeOfVariables.smul_add_const (k := n) hα β
+        (affine_mapsTo_Ioo hα ha hb))).continuous)
+    (fun φ ↦ ?_) hu
+  rw [Set.mem_preimage, compL_affine_ofTestFunctionₗ hα ha hb]
+  exact Wkp.ofTestFunctionₗ_mem_wkp0Submodule n _
 
 /-- **Affine change of variables on `W^{n,p}_0`:** precomposition `u ↦ u(α · + β)` maps
 `W^{n,p}_0(a₂, b₂)` continuously and linearly into `W^{n,p}_0(a₁, b₁)` whenever `α > 0`,
-`α * a₁ + β = a₂`, and `α * b₁ + β = b₂`. -/
+`α * a₁ + β = a₂`, and `α * b₁ + β = b₂`, obtained by restricting upstream `Wkp.compL`. -/
 def affineCompL {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
     (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℕ) :
     Wkp0 volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n →L[ℝ]
       Wkp0 volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n :=
-  ((Wkp0.ofTestFunctionₗ n).comp (affineTestFunₗ hα ha hb)).extendOfNorm
-    (Wkp0.ofTestFunctionₗ n)
+  ((Wkp.compL (Wkp.IsChangeOfVariables.smul_add_const (k := n) hα β
+      (affine_mapsTo_Ioo hα ha hb))).comp
+    (wkp0Submodule volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n).toSubmodule.subtypeL).codRestrict
+    (wkp0Submodule volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n).toSubmodule
+    (fun u ↦ compL_affine_mem_wkp0Submodule hα ha hb u.property)
 
 /-- On test functions, `Wkp0.affineCompL` precomposes with `x ↦ α * x + β`. -/
 private lemma affineCompL_ofTestFunctionₗ {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
@@ -530,13 +408,15 @@ private lemma affineCompL_ofTestFunctionₗ {a₁ b₁ a₂ b₂ α β : ℝ} (h
     (φ : 𝓓((⟨Ioo a₂ b₂, isOpen_Ioo⟩ : Opens ℝ), ℝ)) :
     Wkp0.affineCompL hα ha hb p n (Wkp0.ofTestFunctionₗ n φ) =
       Wkp0.ofTestFunctionₗ n (affineTestFun hα ha hb φ) := by
-  rw [Wkp0.affineCompL]
-  exact LinearMap.extendOfNorm_eq (Wkp0.denseRange_ofTestFunctionₗ n)
-    ⟨∑ i ∈ Finset.range (n + 1), α ^ i * α ^ (-(1 / p.toReal)), fun ψ ↦ by
-      rw [LinearMap.comp_apply, show (affineTestFunₗ hα ha hb) ψ =
-          affineTestFun hα ha hb ψ from rfl]
-      simpa only [← Submodule.norm_coe, Wkp0.coe_ofTestFunctionₗ] using
-        norm_ofTestFunctionₗ_affineTestFun_le (p := p) hα ha hb n ψ⟩ φ
+  apply Subtype.ext
+  change Wkp.compL
+      (Wkp.IsChangeOfVariables.smul_add_const (k := n) hα β (affine_mapsTo_Ioo hα ha hb))
+      (Wkp0.ofTestFunctionₗ (mu := volume) (p := p) n φ :
+        Wkp volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n) =
+    (Wkp0.ofTestFunctionₗ (mu := volume) (p := p) n (affineTestFun hα ha hb φ) :
+      Wkp volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n)
+  rw [Wkp0.coe_ofTestFunctionₗ, Wkp0.coe_ofTestFunctionₗ]
+  exact compL_affine_ofTestFunctionₗ hα ha hb p n φ
 
 private lemma intervalDerivRepL_ofTestFunctionₗ {a b : ℝ} (hab : a < b) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {n : ℕ} (k : ℕ) (hk : k < n)
@@ -545,17 +425,18 @@ private lemma intervalDerivRepL_ofTestFunctionₗ {a b : ℝ} (hab : a < b) {p :
       iteratedDeriv k (φ : ℝ → ℝ) t := by
   let w : C(Icc a b, ℝ) :=
     ⟨fun s ↦ iteratedDeriv k (φ : ℝ → ℝ) s,
-      ((φ.contDiff.continuous_iteratedDeriv k (by simp)).comp continuous_subtype_val)⟩
+      ((φ.contDiff.continuous_iteratedDeriv k (by simp)).comp continuous_subtypeVal)⟩
   have heq : Wkp.intervalDerivRepL hab k hk
       (Wkp.ofTestFunctionₗ (mu := volume) (p := p) n φ) = w := by
     refine (Wkp.intervalDerivRepL_eq_iff hab k hk _ w).2 ?_
-    have htop := Wkp.intervalTopDerivL_ae_eq_of_contDiffOn
-      (Wkp.intervalLowerOrderL a b p hk.le (Wkp.ofTestFunctionₗ (mu := volume) (p := p) n φ))
-      (φ.contDiff.of_le (by simp)).contDiffOn
-      (by rw [Wkp.value_intervalLowerOrderL, Wkp.value_ofTestFunctionₗ]
+    have htop := Wkp.iteratedLineDerivZeroL_ae_eq_of_contDiffOn k
+      (Wkp.toOrderL hk.le (Wkp.ofTestFunctionₗ (mu := volume) (p := p) n φ))
+      (fun _ ↦ (1 : ℝ)) (φ.contDiff.of_le (by simp)).contDiffOn
+      (by rw [Wkp.value_toOrderL, Wkp.value_ofTestFunctionₗ]
           exact testFunctionLp_apply_ae p φ)
     filter_upwards [htop, ae_restrict_mem measurableSet_Ioo] with x hx hxI
-    rw [hx]; simp only [w, ContinuousMap.coe_mk, projIcc_of_mem hab.le (Ioo_subset_Icc_self hxI)]
+    rw [hx, ← iteratedDeriv_eq_iteratedFDeriv]
+    simp only [w, ContinuousMap.coe_mk, projIcc_of_mem hab.le (Ioo_subset_Icc_self hxI)]
   exact congrArg (fun q : C(Icc a b, ℝ) ↦ q t) heq
 
 /-- **Derivative-representative scaling under `Wkp0.affineCompL`:** for `a₁ < b₁`, `a₂ < b₂`,
@@ -569,8 +450,8 @@ theorem intervalDerivRepL_affineCompL {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0
         (Wkp0.affineCompL hα ha hb p n u : Wkp volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n) t =
       α ^ k * Wkp.intervalDerivRepL hab₂ k hk
         (u : Wkp volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n)
-        ⟨α * t.1 + β, by constructor <;> nlinarith [t.2.1, t.2.2]⟩ := by
-  let t₂ : Icc a₂ b₂ := ⟨α * t.1 + β, by constructor <;> nlinarith [t.2.1, t.2.2]⟩
+        ⟨α * t.val + β, by constructor <;> nlinarith [t.property.1, t.property.2]⟩ := by
+  let t₂ : Icc a₂ b₂ := ⟨α * t.val + β, by constructor <;> nlinarith [t.property.1, t.property.2]⟩
   have hEv : ∀ {a b : ℝ} (s : Icc a b), Continuous (fun q : C(Icc a b, ℝ) ↦ q s) :=
     fun s ↦ (LipschitzWith.of_dist_le_mul (K := 1) fun q₁ q₂ ↦ by
       simpa using ContinuousMap.dist_apply_le_dist (f := q₁) (g := q₂) s).continuous
@@ -579,47 +460,55 @@ theorem intervalDerivRepL_affineCompL {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0
         (Wkp0.affineCompL hα ha hb p n v : Wkp volume ⟨Ioo a₁ b₁, isOpen_Ioo⟩ p n) t) :=
     (hEv t).comp
       ((Wkp.intervalDerivRepL hab₁ k hk).continuous.comp
-        (continuous_subtype_val.comp (Wkp0.affineCompL hα ha hb p n).continuous))
+        (continuous_subtypeVal.comp (Wkp0.affineCompL hα ha hb p n).continuous))
   have hc2 : Continuous (fun v : Wkp0 volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n ↦
       α ^ k * Wkp.intervalDerivRepL hab₂ k hk
         (v : Wkp volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ p n) t₂) :=
     continuous_const.mul ((hEv t₂).comp
-      ((Wkp.intervalDerivRepL hab₂ k hk).continuous.comp continuous_subtype_val))
+      ((Wkp.intervalDerivRepL hab₂ k hk).continuous.comp continuous_subtypeVal))
   refine congrFun ((Wkp0.denseRange_ofTestFunctionₗ n).equalizer hc1 hc2 (funext fun φ ↦ ?_)) u
   simp only [Function.comp_apply, affineCompL_ofTestFunctionₗ, Wkp0.coe_ofTestFunctionₗ,
     intervalDerivRepL_ofTestFunctionₗ]
-  exact iteratedDeriv_comp_affine φ.contDiff α β k t.1
+  exact iteratedDeriv_comp_affine φ.contDiff α β k t.val
 
 /-- Exact top-`L^2` scaling under `Wkp0.affineCompL`: for `1 ≤ n`,
-`‖Wkp0.intervalTopDerivL a₁ b₁ 2 n (Wkp0.affineCompL hα ha hb 2 n u)‖ ^ 2 =
-α ^ (2 * n - 1) * ‖Wkp0.intervalTopDerivL a₂ b₂ 2 n u‖ ^ 2`. -/
-theorem norm_intervalTopDerivL_affineCompL_sq {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
+`‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) (Wkp0.affineCompL hα ha hb 2 n u)‖ ^ 2 =
+α ^ (2 * n - 1) * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ 1) u‖ ^ 2`. -/
+theorem norm_iteratedLineDerivZeroL_affineCompL_sq {a₁ b₁ a₂ b₂ α β : ℝ} (hα : 0 < α)
     (ha : α * a₁ + β = a₂) (hb : α * b₁ + β = b₂) {n : ℕ} (hn : 1 ≤ n)
     (u : Wkp0 volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ 2 n) :
-    ‖Wkp0.intervalTopDerivL a₁ b₁ 2 n (Wkp0.affineCompL hα ha hb 2 n u)‖ ^ 2 =
-      α ^ (2 * n - 1) * ‖Wkp0.intervalTopDerivL a₂ b₂ 2 n u‖ ^ 2 := by
+    ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) (Wkp0.affineCompL hα ha hb 2 n u)‖ ^ 2 =
+      α ^ (2 * n - 1) * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) u‖ ^ 2 := by
   have hc1 : Continuous (fun v : Wkp0 volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ 2 n ↦
-      ‖Wkp0.intervalTopDerivL a₁ b₁ 2 n (Wkp0.affineCompL hα ha hb 2 n v)‖ ^ 2) :=
-    ((Wkp0.intervalTopDerivL a₁ b₁ 2 n).continuous.comp
+      ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) (Wkp0.affineCompL hα ha hb 2 n v)‖ ^ 2) :=
+    ((Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ))).continuous.comp
       (Wkp0.affineCompL hα ha hb 2 n).continuous).norm.pow 2
   have hc2 : Continuous (fun v : Wkp0 volume ⟨Ioo a₂ b₂, isOpen_Ioo⟩ 2 n ↦
-      α ^ (2 * n - 1) * ‖Wkp0.intervalTopDerivL a₂ b₂ 2 n v‖ ^ 2) :=
-    continuous_const.mul ((Wkp0.intervalTopDerivL a₂ b₂ 2 n).continuous.norm.pow 2)
+      α ^ (2 * n - 1) * ‖Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ)) v‖ ^ 2) :=
+    continuous_const.mul ((Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ))).continuous.norm.pow 2)
   refine congrFun ((Wkp0.denseRange_ofTestFunctionₗ n).equalizer hc1 hc2 (funext fun φ ↦ ?_)) u
   simp only [Function.comp_apply, affineCompL_ofTestFunctionₗ]
   set φ₁ := affineTestFun hα ha hb φ
-  have h1 : (Wkp0.intervalTopDerivL a₁ b₁ 2 n (Wkp0.ofTestFunctionₗ n φ₁) : ℝ → ℝ)
+  have h1 : (Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ))
+        (Wkp0.ofTestFunctionₗ (mu := volume) (p := 2) n φ₁) : ℝ → ℝ)
       =ᵐ[volume.restrict (Ioo a₁ b₁)] iteratedDeriv n (φ₁ : ℝ → ℝ) := by
-    rw [Wkp0.intervalTopDerivL_apply, Wkp0.coe_ofTestFunctionₗ]
-    exact Wkp.intervalTopDerivL_ae_eq_of_contDiffOn _ (φ₁.contDiff.of_le (by simp)).contDiffOn
-      (by rw [Wkp.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae 2 φ₁)
-  have h2 : (Wkp0.intervalTopDerivL a₂ b₂ 2 n (Wkp0.ofTestFunctionₗ n φ) : ℝ → ℝ)
+    rw [Wkp0.iteratedLineDerivZeroL_apply, Wkp0.coe_ofTestFunctionₗ]
+    filter_upwards [Wkp.iteratedLineDerivZeroL_ae_eq_of_contDiffOn n
+      (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) n φ₁) (fun _ ↦ (1 : ℝ))
+      (φ₁.contDiff.of_le (by simp)).contDiffOn
+      (by rw [Wkp.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae 2 φ₁)] with x hx
+    exact hx.trans iteratedDeriv_eq_iteratedFDeriv.symm
+  have h2 : (Wkp0.iteratedLineDerivZeroL n (fun _ ↦ (1 : ℝ))
+        (Wkp0.ofTestFunctionₗ (mu := volume) (p := 2) n φ) : ℝ → ℝ)
       =ᵐ[volume.restrict (Ioo a₂ b₂)] iteratedDeriv n (φ : ℝ → ℝ) := by
-    rw [Wkp0.intervalTopDerivL_apply, Wkp0.coe_ofTestFunctionₗ]
-    exact Wkp.intervalTopDerivL_ae_eq_of_contDiffOn _ (φ.contDiff.of_le (by simp)).contDiffOn
-      (by rw [Wkp.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae 2 φ)
+    rw [Wkp0.iteratedLineDerivZeroL_apply, Wkp0.coe_ofTestFunctionₗ]
+    filter_upwards [Wkp.iteratedLineDerivZeroL_ae_eq_of_contDiffOn n
+      (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) n φ) (fun _ ↦ (1 : ℝ))
+      (φ.contDiff.of_le (by simp)).contDiffOn
+      (by rw [Wkp.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae 2 φ)] with x hx
+    exact hx.trans iteratedDeriv_eq_iteratedFDeriv.symm
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq]
-  simp only [Real.norm_eq_abs, sq_abs]
+  simp only [Real.norm_eq_abs, sq_abs, Opens.coe_mk]
   rw [MeasureTheory.integral_congr_ae (h1.mono fun x hx ↦ by rw [hx]),
     MeasureTheory.integral_congr_ae (h2.mono fun x hx ↦ by rw [hx])]
   have hzero : ∀ {U : Opens ℝ} (χ : 𝓓(U, ℝ)) {x : ℝ}, x ∉ (U : Set ℝ) →
@@ -660,7 +549,7 @@ end TauCeti.Wkp0
 
 end PoincareAndIBP
 
-/-! ### Section 6: Nontrivial positive and sharpness witnesses on `(0, 1)` -/
+/-! ### Section 2: Nontrivial positive and sharpness witnesses on `(0, 1)` -/
 
 section Witnesses
 
@@ -673,8 +562,8 @@ theorem exists_two_bumpPoly_Ioo :
       u ≠ 0 ∧
       (∀ t : Icc (0 : ℝ) 1,
         Wkp.intervalDerivRepL (n := 2) (by norm_num : (0 : ℝ) < 1) 0 (by norm_num)
-          (u : Wkp volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 2) t = t.1 ^ 2 * (1 - t.1) ^ 2) ∧
-      ‖Wkp0.intervalTopDerivL 0 1 2 2 u‖ ^ 2 = (4 / 5 : ℝ) := by
+          (u : Wkp volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 2) t = t.val ^ 2 * (1 - t.val) ^ 2) ∧
+      ‖Wkp0.iteratedLineDerivZeroL 2 (fun _ ↦ (1 : ℝ)) u‖ ^ 2 = (4 / 5 : ℝ) := by
   let f : ℝ → ℝ := fun x ↦ x ^ 2 * (1 - x) ^ 2
   let f' : ℝ → ℝ := fun x ↦ 2 * x - 6 * x ^ 2 + 4 * x ^ 3
   let f'' : ℝ → ℝ := fun x ↦ 2 - 12 * x + 12 * x ^ 2
@@ -712,9 +601,9 @@ theorem exists_two_bumpPoly_Ioo :
       (fun x _ ↦ hf'_d x) (hf''_mem.integrable Fact.out)
   obtain ⟨u, hrep, htop⟩ := Wkp0.exists_of_hasWeakLineDerivOn (by norm_num : (0 : ℝ) < 1)
     (by norm_num) (by norm_num : 1 ≤ 2) hFc hFa hFb hFd hgd hf''_mem
-  have hnorm_sq : ‖Wkp0.intervalTopDerivL 0 1 2 2 u‖ ^ 2 = (4 / 5 : ℝ) := by
+  have hnorm_sq : ‖Wkp0.iteratedLineDerivZeroL 2 (fun _ ↦ (1 : ℝ)) u‖ ^ 2 = (4 / 5 : ℝ) := by
     rw [← Lp.integral_norm_sq_eq_norm_sq]
-    simp only [Real.norm_eq_abs, sq_abs]
+    simp only [Real.norm_eq_abs, sq_abs, Opens.coe_mk]
     rw [MeasureTheory.integral_congr_ae (htop.mono fun x hx ↦ by rw [hx]),
       ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
     have hanti : ∀ x ∈ uIcc (0 : ℝ) 1,
@@ -767,35 +656,10 @@ namespace TauCeti.Wkp
 `W^{2,2}(0, 1)`. -/
 theorem exists_two_quad_Ioo :
     ∃ u : Wkp volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 2,
-      (Wkp.value 2 u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] fun x ↦ x * (1 - x) := by
-  have hc : ContDiffOn ℝ 2 (fun x : ℝ ↦ x * (1 - x)) (Ioo 0 1) :=
+      (Wkp.value 2 u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] fun x ↦ x * (1 - x) :=
+  Wkp.exists_value_ae_eq_of_contDiffOn_closure
+    (by rw [Opens.coe_mk, closure_Ioo (by norm_num : (0 : ℝ) ≠ 1)]; exact isCompact_Icc) 2
     (contDiff_id.mul (contDiff_const.sub contDiff_id)).contDiffOn
-  have h0 : MemLp (fun x : ℝ ↦ x * (1 - x)) 2 (volume.restrict (Ioo (0 : ℝ) 1)) :=
-    ((continuous_id.mul (continuous_const.sub continuous_id)).continuousOn :
-      ContinuousOn (fun x : ℝ ↦ x * (1 - x)) (Icc 0 1)).memLp_restrict_of_subset_isCompact
-      isCompact_Icc measurableSet_Ioo Ioo_subset_Icc_self 2
-  have hd : deriv (fun x : ℝ ↦ x * (1 - x)) = fun x ↦ 1 - 2 * x := by
-    ext x
-    exact ((hasDerivAt_id x).mul ((hasDerivAt_const x 1).sub (hasDerivAt_id x))).deriv.trans
-      (by dsimp; ring)
-  have h1 : MemLp (deriv fun x : ℝ ↦ x * (1 - x)) 2 (volume.restrict (Ioo (0 : ℝ) 1)) := by
-    rw [hd]
-    exact ((continuous_const.sub (continuous_const.mul continuous_id)).continuousOn :
-      ContinuousOn (fun x : ℝ ↦ 1 - 2 * x) (Icc 0 1)).memLp_restrict_of_subset_isCompact
-      isCompact_Icc measurableSet_Ioo Ioo_subset_Icc_self 2
-  have hd2 : iteratedDeriv 2 (fun x : ℝ ↦ x * (1 - x)) = fun _ ↦ -2 := by
-    ext x
-    rw [iteratedDeriv_succ, iteratedDeriv_one, hd]
-    exact (((hasDerivAt_const x (1 : ℝ)).sub ((hasDerivAt_id x).const_mul 2)).deriv).trans
-      (by norm_num)
-  have h2 : MemLp (iteratedDeriv 2 fun x : ℝ ↦ x * (1 - x)) 2
-      (volume.restrict (Ioo (0 : ℝ) 1)) := by
-    rw [hd2]
-    exact (continuousOn_const : ContinuousOn (fun _ : ℝ ↦ (-2 : ℝ))
-      (Icc 0 1)).memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
-      Ioo_subset_Icc_self 2
-  obtain ⟨w, hw, -⟩ := Wkp.exists_two_of_contDiffOn hc h0 h1 h2
-  exact ⟨w, hw⟩
 
 /-- **Sharpness witness (order 2 boundary obstruction):** `x ↦ x * (1 - x)` has NO
 representative in `wkp0Submodule volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 2`. -/

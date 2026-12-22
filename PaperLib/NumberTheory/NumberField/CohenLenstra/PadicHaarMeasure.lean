@@ -57,6 +57,8 @@ coset counting yield:
 * E. Friedman and L. C. Washington, *On the distribution of divisor class groups of curves over a
   finite field*, Théorie des Nombres (Quebec, PQ, 1987), de Gruyter, 1989, pp. 227--239.
 * Y. Huang, *Cokernels of products of random $p$-adic matrices*, Forum Math. (2025).
+* Yifeng Huang, Hoi H. Nguyen, Roger Van Peski, *Cohen-Lenstra flag universality for random
+  matrix products*, arXiv:2508.10127 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -326,13 +328,13 @@ abbrev padicMatrixCokernel {p : ℕ} [Fact p.Prime] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) ℤ_[p]) : Type := (Fin n → ℤ_[p]) ⧸ padicMatrixColSpan A
 
 private lemma prod_ofFn_succ {α : Type*} [Monoid α] {k : ℕ} (M : Fin k → α) (i : Fin k) :
-    (List.ofFn (fun t : Fin (i.1 + 1) ↦ M ⟨t.1, by omega⟩)).prod =
-      (List.ofFn (fun t : Fin i.1 ↦ M ⟨t.1, by omega⟩)).prod * M i := by
+    (List.ofFn (fun t : Fin (i.val + 1) ↦ M ⟨t.val, by omega⟩)).prod =
+      (List.ofFn (fun t : Fin i.val ↦ M ⟨t.val, by omega⟩)).prod * M i := by
   rw [← List.prod_singleton (x := M i), ← List.prod_append]
   congr 1; refine List.ext_getElem (by simp) fun r hr₁ _ ↦ ?_; rw [List.getElem_ofFn]
-  by_cases hlt : r < i.1
+  by_cases hlt : r < i.val
   · rw [List.getElem_append_left (by simpa using hlt), List.getElem_ofFn]
-  · obtain rfl : r = i.1 := by simp at hr₁; omega
+  · obtain rfl : r = i.val := by simp at hr₁; omega
     simp [List.getElem_append_right]
 
 /-- The $j$-th partial product $M_0 M_1 \cdots M_{j-1}$ of a $k$-tuple of $n \times n$ matrices
@@ -340,12 +342,12 @@ over $\mathbb{Z}_p$, equal to the identity matrix at $j = 0$ and the full produc
 $j = \mathrm{Fin.last}\,k$. -/
 noncomputable def padicPartialProd {p : ℕ} [Fact p.Prime] {k n : ℕ}
     (M : Fin k → Matrix (Fin n) (Fin n) ℤ_[p]) (j : Fin (k + 1)) :
-    Matrix (Fin n) (Fin n) ℤ_[p] := (List.ofFn (fun i : Fin j.1 ↦ M ⟨i.1, by omega⟩)).prod
+    Matrix (Fin n) (Fin n) ℤ_[p] := (List.ofFn (fun i : Fin j.val ↦ M ⟨i.val, by omega⟩)).prod
 
 /-- Definitional unfolding of `padicPartialProd`. -/
 theorem padicPartialProd_def {p : ℕ} [Fact p.Prime] {k n : ℕ}
     (M : Fin k → Matrix (Fin n) (Fin n) ℤ_[p]) (j : Fin (k + 1)) :
-    padicPartialProd M j = (List.ofFn (fun i : Fin j.1 ↦ M ⟨i.1, by omega⟩)).prod := by rfl
+    padicPartialProd M j = (List.ofFn (fun i : Fin j.val ↦ M ⟨i.val, by omega⟩)).prod := by rfl
 
 @[simp] theorem padicPartialProd_zero {p : ℕ} [Fact p.Prime] {k n : ℕ}
     (M : Fin k → Matrix (Fin n) (Fin n) ℤ_[p]) : padicPartialProd M 0 = 1 := by
@@ -505,7 +507,7 @@ private lemma card_isUnit_det_zmod_div_pow (p n : ℕ) [Fact p.Prime] :
     (Nat.card {A : MatZ p n // IsUnit A.det} : ℝ) / ((p : ℝ) ^ (n * n)) = etaProd p n := by
   have hp : p.Prime := Fact.out; have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
   let eqv : GL (Fin n) (ZMod p) ≃ {A : MatZ p n // IsUnit A.det} :=
-    ⟨fun g ↦ ⟨g.1, (Matrix.isUnit_iff_isUnit_det g.1).mp g.isUnit⟩,
+    ⟨fun g ↦ ⟨g.val, (Matrix.isUnit_iff_isUnit_det g.val).mp g.isUnit⟩,
       fun ⟨A, hA⟩ ↦ Matrix.GeneralLinearGroup.mk'' A hA, fun _ ↦ Units.ext rfl, fun ⟨_, _⟩ ↦ rfl⟩
   have hcast : (Nat.card {A : MatZ p n // IsUnit A.det} : ℝ) =
       ∏ i ∈ Finset.range n, ((p : ℝ) ^ n - (p : ℝ) ^ i) := by
@@ -526,15 +528,18 @@ private lemma natCard_image_mul_ker_of_coset_closed {A B : Type*} [AddCommGroup 
     [AddCommGroup B] (f : A →+ B) {S : Set A} (hS : ∀ x ∈ S, ∀ k ∈ f.ker, x + k ∈ S) :
     Nat.card (f '' S) * Nat.card f.ker = Nat.card S := by
   classical
-  let _ := Fintype.ofFinite (f '' S); let φ : S → f '' S := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
+  let _ := Fintype.ofFinite (f '' S); let φ : S → f '' S :=
+    fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
   have hfib (y : f '' S) : Nat.card {x : S // φ x = y} = Nat.card f.ker := by
-    let x₀ : S := ⟨y.2.choose, y.2.choose_spec.1⟩
-    refine Nat.card_congr ⟨fun ⟨x, hx⟩ ↦ ⟨x.1 - x₀.1, ?_⟩,
-      fun k ↦ ⟨⟨x₀.1 + k.1, hS x₀.1 x₀.2 k.1 k.2⟩, Subtype.ext ?_⟩,
+    let x₀ : S := ⟨y.property.choose, y.property.choose_spec.1⟩
+    refine Nat.card_congr ⟨fun ⟨x, hx⟩ ↦ ⟨x.val - x₀.val, ?_⟩,
+      fun k ↦ ⟨⟨x₀.val + k.val, hS x₀.val x₀.property k.val k.property⟩, Subtype.ext ?_⟩,
       fun ⟨_, _⟩ ↦ Subtype.ext (Subtype.ext (by simp)), fun _ ↦ Subtype.ext (by simp)⟩
-    · change f (x.1 - x₀.1) = 0
-      rw [map_sub, show f x.1 = y.1 from congrArg Subtype.val hx, y.2.choose_spec.2, sub_self]
-    · change f (x₀.1 + k.1) = y.1; rw [map_add, k.2, add_zero, y.2.choose_spec.2]
+    · change f (x.val - x₀.val) = 0
+      rw [map_sub, show f x.val =
+        y.val from congrArg Subtype.val hx, y.property.choose_spec.2, sub_self]
+    · change f (x₀.val + k.val) =
+      y.val; rw [map_add, k.property, add_zero, y.property.choose_spec.2]
   rw [show Nat.card S = ∑ y : f '' S, Nat.card {x : S // φ x = y} by
     rw [← Nat.card_sigma]; exact Nat.card_congr (Equiv.sigmaFiberEquiv φ).symm]
   simp_rw [hfib, Finset.sum_const, smul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card]
@@ -553,7 +558,7 @@ theorem exists_basis_matrix_of_index_eq_pow {p n m : ℕ} [Fact p.Prime]
   obtain ⟨eL⟩ := nonempty_linearEquiv_of_index_eq_pow hL
   let E : MatP p n := LinearMap.toMatrix' (L.subtype.comp eL.symm.toLinearMap)
   have hE_lin : Matrix.mulVecLin E = L.subtype.comp eL.symm.toLinearMap :=
-    Matrix.toLin'_toMatrix' _
+    LinearMap.mulVecLin_toMatrix' _
   have hE_inj : Function.Injective (Matrix.mulVecLin E) :=
     hE_lin ▸ Subtype.val_injective.comp eL.symm.injective
   have hE_range : padicMatrixColSpan E = L := by
@@ -658,17 +663,18 @@ theorem exists_modPow_set_colSpan_eq {p n m : ℕ} [Fact p.Prime]
     rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup L_M, hqψ, hL, mul_comm]
   have hrange_eq_cols : Nat.card μE.range = (Nat.card L_M) ^ n := by
     let colEquiv : μE.range ≃ (Fin n → L_M) :=
-      { toFun := fun A j ↦ ⟨fun i ↦ A.1 i j, by
-          let C₀ := A.2.choose
+      { toFun := fun A j ↦ ⟨fun i ↦ A.val i j, by
+          let C₀ := A.property.choose
           refine ⟨E.mulVec (fun i ↦ liftZModPowMat (p := p) C₀ i j),
             by change E.mulVec _ ∈ L; rw [← hE_range, mem_padicMatrixColSpan_iff]; exact ⟨_, rfl⟩,
             funext fun i ↦ ?_⟩
-          rw [show A.1 i j = (μE C₀) i j from congr_fun (congr_fun A.2.choose_spec.symm i) j]
+          rw [show A.val i j =
+            (μE C₀) i j from congr_fun (congr_fun A.property.choose_spec.symm i) j]
           simp [qM, zmodPowVecHom, μE, redMat, liftZModPowMat,
             Matrix.mul_apply, Matrix.mulVec, dotProduct]⟩
-        invFun := fun cols ↦ ⟨Matrix.of fun i j ↦ (cols j).1 i, by
-          choose c hc using fun j : Fin n ↦ show ∃ c, qM (E.mulVec c) = (cols j).1 by
-            rcases (cols j).2 with ⟨v, hvL, hvq⟩
+        invFun := fun cols ↦ ⟨Matrix.of fun i j ↦ (cols j).val i, by
+          choose c hc using fun j : Fin n ↦ show ∃ c, qM (E.mulVec c) = (cols j).val by
+            rcases (cols j).property with ⟨v, hvL, hvq⟩
             rcases mem_padicMatrixColSpan_iff.mp (hE_range.symm ▸ hvL) with ⟨c, rfl⟩
             exact ⟨c, hvq⟩
           refine ⟨redMat M (Matrix.of fun i j ↦ c j i), Matrix.ext fun i j ↦ ?_⟩

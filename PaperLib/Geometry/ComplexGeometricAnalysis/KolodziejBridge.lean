@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Bridge Lemmas for the Continuity Method on Compact Kähler Manifolds
@@ -56,9 +57,9 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 private lemma manifoldC2Alpha_eq_sum_charts {A : HolomorphicAtlas E M} {α : ℝ≥0}
     (u : ManifoldC2Alpha A α) (x : M) :
     (u : M → ℝ) x = ∑ i : Fin A.nCharts,
-      (by classical exact if x ∈ (A.chart i).source then u.1 i (A.chart i x) else 0) := by
+      (by classical exact if x ∈ (A.chart i).source then u.val i (A.chart i x) else 0) := by
   have hterm (i : Fin A.nCharts) :
-      (by classical exact if x ∈ (A.chart i).source then u.1 i (A.chart i x) else 0) =
+      (by classical exact if x ∈ (A.chart i).source then u.val i (A.chart i x) else 0) =
         A.ρ i x * u x := by
     classical split_ifs with hxi
     · have hxt := (A.chart i).map_source hxi
@@ -105,7 +106,7 @@ theorem ManifoldC2Alpha.isCkAlphaLoc_extChartAt
             (by
               classical
               exact if e₀.symm z ∈ (A.chart i).source then
-                u.1 i (A.chart i (e₀.symm z)) else 0) := by
+                u.val i (A.chart i (e₀.symm z)) else 0) := by
     by_cases hy₀ : y₀ ∈ (A.chart i).source
     · set W : Set E := e₀.target ∩ e₀.symm ⁻¹' (A.chart i).source
       have hW_open : IsOpen W :=
@@ -125,7 +126,7 @@ theorem ManifoldC2Alpha.isCkAlphaLoc_extChartAt
           ((contMDiffOn_extChartAt_symm (I := 𝓘(ℝ, E)) x₀).mono inter_subset_left)
           fun _ hz ↦ hz.2).contDiffOn
       let g : C2HolderSpace α E ℝ :=
-        compCutoffC2HolderCLM hα hW_open hτ_sm hφ_sm hφ_supp (hφ_sub.trans h2rW) (u.1 i)
+        compCutoffC2HolderCLM hα hW_open hτ_sm hφ_sm hφ_supp (hφ_sub.trans h2rW) (u.val i)
       refine ⟨r, hr, (closedBall_subset_ball (by dsimp [r]; linarith)).trans
         (hδW.trans inter_subset_left), g, isCkAlphaLoc_two_of_c2HolderSpace g isOpen_ball,
         fun z hz ↦ ?_⟩
@@ -256,11 +257,11 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
     (A : HolomorphicAtlas E M) {α : ℝ≥0}
     {u : ℕ → ManifoldC2Alpha A α} {v : ManifoldC2Alpha A α}
     (hlim : ∀ i : Fin A.nCharts,
-      Tendsto (fun k ↦ ((u k).1 i).toBoundedContinuousFunction) atTop
-        (𝓝 ((v.1 i).toBoundedContinuousFunction)) ∧
-      Tendsto (fun k ↦ ((u k).1 i).fderiv) atTop (𝓝 ((v.1 i).fderiv)) ∧
-      Tendsto (fun k ↦ ((u k).1 i).secondFDeriv.toBoundedContinuousFunction) atTop
-        (𝓝 ((v.1 i).secondFDeriv.toBoundedContinuousFunction))) :
+      Tendsto (fun k ↦ ((u k).val i).toBoundedContinuousFunction) atTop
+        (𝓝 ((v.val i).toBoundedContinuousFunction)) ∧
+      Tendsto (fun k ↦ ((u k).val i).fderiv) atTop (𝓝 ((v.val i).fderiv)) ∧
+      Tendsto (fun k ↦ ((u k).val i).secondFDeriv.toBoundedContinuousFunction) atTop
+        (𝓝 ((v.val i).secondFDeriv.toBoundedContinuousFunction))) :
     TendstoUniformly (fun k x ↦ (u k : M → ℝ) x) (v : M → ℝ) atTop ∧
     ∀ x₀ : M,
       Tendsto (fun k ↦ fderiv ℝ (fderiv ℝ ((u k : M → ℝ) ∘ (extChartAt 𝓘(ℂ, E) x₀).symm))
@@ -270,7 +271,7 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
   constructor
   · rw [Metric.tendstoUniformly_iff]; intro ε hε
     have hsum_lim : Tendsto (fun k ↦ ∑ i : Fin A.nCharts,
-        dist (((u k).1 i).toBoundedContinuousFunction) ((v.1 i).toBoundedContinuousFunction))
+        dist (((u k).val i).toBoundedContinuousFunction) ((v.val i).toBoundedContinuousFunction))
         atTop (𝓝 0) := by
       simpa only [Finset.sum_const_zero] using tendsto_finsetSum Finset.univ fun i _ ↦
         tendsto_iff_dist_tendsto_zero.mp (hlim i).1
@@ -281,7 +282,8 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
     refine (Finset.abs_sum_le_sum_abs _ _).trans_lt ?_
     refine (Finset.sum_le_sum fun i _ ↦ ?_).trans_lt (by
       have h0 : 0 ≤ ∑ i : Fin A.nCharts,
-          dist (((u k).1 i).toBoundedContinuousFunction) ((v.1 i).toBoundedContinuousFunction) :=
+          dist (((u k).val i).toBoundedContinuousFunction)
+            ((v.val i).toBoundedContinuousFunction) :=
         Finset.sum_nonneg fun i _ ↦ dist_nonneg
       simpa only [Real.dist_eq, sub_zero, abs_of_nonneg h0] using hk)
     classical split_ifs with hxi
@@ -297,7 +299,7 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
     have hy₀ : e₀.symm z₀ = x₀ := e₀.left_inv (mem_extChartAt_source x₀)
     let term (w : ManifoldC2Alpha A α) (i : Fin A.nCharts) (z : E) : ℝ := by
       classical
-      exact if e₀.symm z ∈ (A.chart i).source then w.1 i (A.chart i (e₀.symm z)) else 0
+      exact if e₀.symm z ∈ (A.chart i).source then w.val i (A.chart i (e₀.symm z)) else 0
     have hterm_c2 (w : ManifoldC2Alpha A α) (i : Fin A.nCharts) :
         ContDiffAt ℝ 2 (term w i) z₀ := by
       by_cases hx₀i : x₀ ∈ (A.chart i).source
@@ -310,12 +312,12 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
           ((contMDiffOn_chart (I := 𝓘(ℝ, E)) (x := A.center i)).comp
             ((contMDiffOn_extChartAt_symm (I := 𝓘(ℝ, E)) x₀).mono inter_subset_left)
             fun _ hz ↦ hz.2).contDiffOn
-        refine ((w.1 i).contDiff_two.contDiffAt.comp z₀
+        refine ((w.val i).contDiff_two.contDiffAt.comp z₀
           ((hτ_sm.of_le (by simp)).contDiffAt (hW_open.mem_nhds hz₀W))).congr_of_eventuallyEq ?_
         filter_upwards [hW_open.mem_nhds hz₀W] with z hz
         have hsrc : e₀.symm z ∈ (A.chart i).source := hz.2
         classical
-        change (if e₀.symm z ∈ (A.chart i).source then w.1 i (A.chart i (e₀.symm z)) else 0) = _
+        change (if e₀.symm z ∈ (A.chart i).source then w.val i (A.chart i (e₀.symm z)) else 0) = _
         simp only [hsrc, ↓reduceIte]; rfl
       · have hnot : x₀ ∉ tsupport (A.ρ i : M → ℝ) := fun h ↦ hx₀i (A.ρ_supp i h).1
         have hnhds : e₀.target ∩ e₀.symm ⁻¹' (tsupport (A.ρ i : M → ℝ))ᶜ ∈ 𝓝 z₀ :=
@@ -325,7 +327,7 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
         refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
         filter_upwards [hnhds] with z hz
         classical
-        change (if e₀.symm z ∈ (A.chart i).source then w.1 i (A.chart i (e₀.symm z)) else 0) = 0
+        change (if e₀.symm z ∈ (A.chart i).source then w.val i (A.chart i (e₀.symm z)) else 0) = 0
         split_ifs with hsrc
         · have hzt := (A.chart i).map_source hsrc
           rw [ManifoldC2Alpha.val_eq w i (A.chart i (e₀.symm z)), A.ρChart_apply]
@@ -362,12 +364,12 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
           fun _ hz ↦ hz.2).contDiffOn
       have hterm_eq (w : ManifoldC2Alpha A α) :
           fderiv ℝ (fderiv ℝ (term w i)) z₀ =
-            fderiv ℝ (fderiv ℝ (fun z ↦ w.1 i (τ z))) z₀ := by
-        have hev : term w i =ᶠ[𝓝 z₀] fun z ↦ w.1 i (τ z) := by
+            fderiv ℝ (fderiv ℝ (fun z ↦ w.val i (τ z))) z₀ := by
+        have hev : term w i =ᶠ[𝓝 z₀] fun z ↦ w.val i (τ z) := by
           filter_upwards [hW_open.mem_nhds hz₀W] with z hz
           have hsrc : e₀.symm z ∈ (A.chart i).source := hz.2
           classical
-          change (if e₀.symm z ∈ (A.chart i).source then w.1 i (A.chart i (e₀.symm z)) else 0) = _
+          change (if e₀.symm z ∈ (A.chart i).source then w.val i (A.chart i (e₀.symm z)) else 0) = _
           simp only [hsrc, ↓reduceIte]; rfl
         exact hev.fderiv.fderiv_eq
       simp_rw [hterm_eq, fderiv_fderiv_c2Holder_comp hW_open hτ_sm hz₀W]
@@ -383,7 +385,7 @@ theorem ManifoldC2Alpha.tendsto_eval_and_secondFDeriv_extChartAt
         have hev : term w i =ᶠ[𝓝 z₀] fun _ ↦ (0 : ℝ) := by
           filter_upwards [hnhds] with z hz
           classical
-          change (if e₀.symm z ∈ (A.chart i).source then w.1 i (A.chart i (e₀.symm z)) else 0) = 0
+          change (if e₀.symm z ∈ (A.chart i).source then w.val i (A.chart i (e₀.symm z)) else 0) = 0
           split_ifs with hsrc
           · have hzt := (A.chart i).map_source hsrc
             rw [ManifoldC2Alpha.val_eq w i (A.chart i (e₀.symm z)), A.ρChart_apply]
@@ -599,15 +601,15 @@ omit [FiniteDimensional ℂ E] in
 `RoughForm.inChartAt` bounds on every preferred chart target `(extChartAt 𝓘(ℂ, E) x₀).target`. -/
 theorem inChartAt_metric_bounds_of_global {τ : SmoothTwoForm 𝓘(ℝ, E) M} {c₀ C₀ : ℝ}
     (hglob : ∀ x : M, ∀ v : TangentSpace 𝓘(ℝ, E) x,
-      c₀ * σ.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
-        τ.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ∧
-      τ.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
-        C₀ * σ.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v])
+      c₀ * σ.val x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
+        τ.val x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ∧
+      τ.val x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
+        C₀ * σ.val x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v])
     (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) (v : E) :
-    c₀ * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v] ≤
-      RoughForm.inChartAt τ.1 x₀ z ![v, Complex.I • v] ∧
-    RoughForm.inChartAt τ.1 x₀ z ![v, Complex.I • v] ≤
-      C₀ * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v] := by
+    c₀ * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v] ≤
+      RoughForm.inChartAt τ.val x₀ z ![v, Complex.I • v] ∧
+    RoughForm.inChartAt τ.val x₀ z ![v, Complex.I • v] ≤
+      C₀ * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v] := by
   let y := (extChartAt 𝓘(ℝ, E) x₀).symm z
   let w := mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm (range 𝓘(ℝ, E)) z v
   have hpair : (fun k : Fin 2 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
@@ -630,23 +632,23 @@ theorem wedgePow_eq_funSMul_iff_maRatio_eq (hσ : σ.IsKahlerForm E) (τ : Smoot
   constructor
   · intro h x
     exact hσ.maRatio_eq_of_wedgePow_eq (τ := τ) (f := fun z ↦ Real.exp (G z)) hn (fun y ↦ by
-      have hy : (τ.wedgePow n).1 y =
-          (SmoothForm.funSMulₗ (expContMDiffMap G) (σ.wedgePow n)).1 y :=
+      have hy : (τ.wedgePow n).val y =
+          (SmoothForm.funSMulₗ (expContMDiffMap G) (σ.wedgePow n)).val y :=
         congrFun (congrArg Subtype.val h) y
       simpa only [SmoothForm.coe_funSMulₗ, expContMDiffMap_apply] using hy) x
   · intro h
     ext x v
     rw [SmoothForm.coe_funSMulₗ]
-    change (τ.wedgePow n).1 x v = (expContMDiffMap G x • (σ.wedgePow n).1 x) v
+    change (τ.wedgePow n).val x v = (expContMDiffMap G x • (σ.wedgePow n).val x) v
     rw [expContMDiffMap_apply, ← h x]
     exact congrArg (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A v)
       (hσ.wedgePow_eq_maRatio_smul τ hn x)
 
-/-- Pointwise equivalence between `∀ x, (τ.1 x).wedgePow n = Real.exp (G x) • (σ.1 x).wedgePow n`
+/-- Pointwise equivalence between `∀ x, (τ.val x).wedgePow n = exp (G x) • (σ.val x).wedgePow n`
 and `∀ x, hσ.maRatio τ hn x = Real.exp (G x)`. -/
 theorem wedgePow_apply_eq_iff_maRatio_eq (hσ : σ.IsKahlerForm E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (G : M → ℝ) :
-    (∀ x, (τ.1 x).wedgePow n = Real.exp (G x) • (σ.1 x).wedgePow n) ↔
+    (∀ x, (τ.val x).wedgePow n = Real.exp (G x) • (σ.val x).wedgePow n) ↔
       ∀ x, hσ.maRatio τ hn x = Real.exp (G x) := by
   constructor
   · intro h x

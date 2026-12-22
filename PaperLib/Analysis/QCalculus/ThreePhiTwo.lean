@@ -42,6 +42,11 @@ series built on `QCalculus.phi32`, `TauCeti.qPochhammer`, and `TauCeti.qPochhamm
 
 * Gasper and Rahman (2004), *Basic Hypergeometric Series*, 2nd ed., Cambridge University Press,
   Equations `(II.12)`, `(III.9)`, and `(III.10)`; Hall (1936); Sears (1951).
+
+## References
+
+* George E. Andrews, Mohamed El Bachraoui, *Legendre theorems for certain overpartitions and
+  overpartition pairs*, arXiv:2412.11508 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,17 +203,17 @@ private lemma sum_qSaalschutz_conv_zero {K : Type*} [Field K] {b c d : K}
   cases n with
   | zero => simp
   | succ k =>
-    rw [TauCeti.qPochhammer_zero_right_succ d k] at hdn
+    rw [TauCeti.qPochhammer_base_zero_succ d k] at hdn
     simp only [TauCeti.qPochhammer_zero_left, one_mul, mul_one,
-      TauCeti.qPochhammer_zero_right_succ b k, TauCeti.qPochhammer_zero_right_succ c k,
-      TauCeti.qPochhammer_zero_right_succ d k]
+      TauCeti.qPochhammer_base_zero_succ b k, TauCeti.qPochhammer_base_zero_succ c k,
+      TauCeti.qPochhammer_base_zero_succ d k]
     rw [Finset.sum_range_succ' _ (k + 1)]
     simp only [TauCeti.qPochhammer_zero, Nat.sub_zero,
-      TauCeti.qPochhammer_zero_right_succ (b * c / d) k, pow_zero, mul_one, div_one]
+      TauCeti.qPochhammer_base_zero_succ (b * c / d) k, pow_zero, mul_one, div_one]
     rw [Finset.sum_range_succ _ k]
     simp only [Nat.sub_self, TauCeti.qPochhammer_zero, mul_one,
-      TauCeti.qPochhammer_zero_right_succ (d / b), TauCeti.qPochhammer_zero_right_succ (d / c),
-      TauCeti.qPochhammer_zero_right_succ d]
+      TauCeti.qPochhammer_base_zero_succ (d / b), TauCeti.qPochhammer_base_zero_succ (d / c),
+      TauCeti.qPochhammer_base_zero_succ d]
     have hmid :
         (∑ m ∈ Finset.range k,
             (1 - d / b) * (1 - d / c) *
@@ -227,7 +232,7 @@ private lemma sum_qSaalschutz_conv_zero {K : Type*} [Field K] {b c d : K}
         refine Finset.sum_congr rfl fun m hm ↦ ?_
         have hmk : m < k := Finset.mem_range.mp hm
         rw [show k + 1 - (m + 1) = (k - m - 1) + 1 by omega,
-          TauCeti.qPochhammer_zero_right_succ]
+          TauCeti.qPochhammer_base_zero_succ]
         ring
       rw [hrew,
         show (1 - d / b) * (1 - d / c) * (b * c / d) ^ (k + 1) / (1 - d) =

@@ -12,8 +12,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.ODE.Gronwall
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
 
 /-!
 # Classical Moment Evolution and Weighted Grönwall Estimates
@@ -196,46 +196,12 @@ theorem integral_pointwiseDiv_eq_zero_of_compactSupport
     {F : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
     (hF : ContDiff ℝ 1 F) (hFc : HasCompactSupport F) :
     ∫ x, pointwiseDiv F x = 0 := by
-  obtain ⟨R₀, hR₀⟩ := hFc.isBounded.subset_closedBall (0 : EuclideanSpace ℝ (Fin d))
-  set R : ℝ := max R₀ 1
-  have hR_pos : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  have hsupp : tsupport F ⊆ Metric.closedBall 0 R :=
-    hR₀.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
-  let φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin d))), ℝ) :=
-    { toFun := radialCutoff (R + 1)
-      contDiff' := contDiff_radialCutoff (R + 1)
-      hasCompactSupport' := hasCompactSupport_radialCutoff (by positivity)
-      tsupport_subset' := fun _ _ ↦ trivial }
-  have hibp := (TauCeti.hasWeakFDerivOn_of_differentiableOn (μ := volume)
-    ((hF.continuous_fderiv one_ne_zero).continuousOn.locallyIntegrableOn isOpen_univ.measurableSet)
-    fun x _ ↦ hF.differentiable one_ne_zero x).integral_inner_gradient_eq_neg_integral_smul_trace φ
-  have hlhs : ∫ x, inner ℝ (gradient (φ : EuclideanSpace ℝ (Fin d) → ℝ) x) (F x) = 0 := by
-    refine integral_eq_zero_of_ae (Eventually.of_forall fun x ↦ ?_)
-    dsimp only [Pi.zero_apply]
-    by_cases hx : x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin d)) (R + 1)
-    · have hev : (φ : EuclideanSpace ℝ (Fin d) → ℝ) =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
-        filter_upwards [Metric.isOpen_ball.mem_nhds hx] with y hy
-        exact radialCutoff_eq_one_of_norm_le (by positivity)
-          (by rw [Metric.mem_ball, dist_zero_right] at hy; exact hy.le)
-      rw [show gradient (φ : EuclideanSpace ℝ (Fin d) → ℝ) x = 0 from by
-        rw [hev.gradient_eq, gradient_fun_const], inner_zero_left]
-    · have hnot : x ∉ tsupport F := fun hmem ↦ hx (by
-        have hle := hsupp hmem
-        rw [Metric.mem_closedBall, dist_zero_right] at hle
-        rw [Metric.mem_ball, dist_zero_right]; linarith)
-      rw [image_eq_zero_of_notMem_tsupport hnot, inner_zero_right]
-  have hrhs : ∫ x, (φ : EuclideanSpace ℝ (Fin d) → ℝ) x •
-      LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) (fderiv ℝ F x).toLinearMap =
-      ∫ x, pointwiseDiv F x := by
-    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    dsimp only; rw [smul_eq_mul, ← pointwiseDiv_apply]
-    by_cases hx : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) R
-    · rw [show (φ : EuclideanSpace ℝ (Fin d) → ℝ) x = 1 from radialCutoff_eq_one_of_norm_le
-        (by positivity) (by rw [Metric.mem_closedBall, dist_zero_right] at hx; linarith), one_mul]
-    · have hfd0 : fderiv ℝ F x = 0 := by
-        rw [(notMem_tsupport_iff_eventuallyEq.mp fun hmem ↦ hx (hsupp hmem)).fderiv_eq]; simp
-      simp [pointwiseDiv_apply, hfd0]
-  rw [hlhs, hrhs] at hibp; linarith
+  have hdiv : HasCompactSupport (pointwiseDiv F) :=
+    (hFc.fderiv (𝕜 := ℝ)).comp_left (g := fun T : EuclideanSpace ℝ (Fin d) →L[ℝ] _ ↦
+      LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) T.toLinearMap) (by simp)
+  exact ((hF.contDiffOn (s := (⊤ : Opens (EuclideanSpace ℝ (Fin d))))).hasWeakDivergenceOn
+    (μ := volume)).integral_eq_zero (hF.continuous.integrable_of_hasCompactSupport hFc)
+    ((continuous_pointwiseDiv_of_contDiff_one hF).integrable_of_hasCompactSupport hdiv)
 
 /-- Smooth nonnegative splitting of $g \in C_c^\infty(\mathbb{R}^d)$ with an arbitrary parameter
 $\varepsilon > 0$: $g = g_+ - g_-$ with $g_\pm \in C_c^\infty$, $g_\pm \ge 0$, and
@@ -907,7 +873,7 @@ theorem ClassicalExpDecaySolution.integral_mul_le_exp_mul_init_of_nonneg
                     (continuous_add.comp
                       (((TauCeti.ParabolicC2HolderSpace.spatialFDerivL S.v).continuous.comp
                         hgslab).prodMk
-                        (((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin d)) ℝ
+                        (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin d)) ℝ
                           (fderiv ℝ (fun z ↦ -c * japaneseBracket (z - x₀)) v)).continuous).comp
                           ((TauCeti.ParabolicC2HolderSpace.valueL S.v).continuous.comp hgslab))))))
               refine hct.continuousOn.congr fun r hr ↦ ?_
@@ -941,11 +907,12 @@ theorem ClassicalExpDecaySolution.integral_mul_le_exp_mul_init_of_nonneg
         M_η) hbound_r
     rw [intervalIntegral.integral_neg, intervalIntegral.integral_const_mul] at hle_int
     change Φ t - Φ 0 = _ at hid; linarith
-  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hΦ_cont hMη hΦ_gron
   intro t ht
+  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hΦ_cont.integrableOn_Icc hMη
+    ((ae_restrict_mem measurableSet_Icc).mono hΦ_gron) ht (hΦ_gron t ht)
   have h0 : Φ 0 = ∫ v, η v * g v :=
     integral_congr_ae (Eventually.of_forall fun v ↦ by dsimp only; rw [S.w_zero])
-  simpa only [Φ, h0, sub_zero] using hres t ht
+  simpa only [Φ, h0, sub_zero] using hres
 
 private lemma deriv_bounds_japaneseBracket_rpow {γ : ℝ} (hγ : 0 ≤ γ)
     (x : EuclideanSpace ℝ (Fin d)) :

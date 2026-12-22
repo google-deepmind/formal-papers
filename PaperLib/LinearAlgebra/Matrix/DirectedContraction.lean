@@ -42,6 +42,9 @@ real inner product spaces, building on `PaperLib.LinearAlgebra.Matrix.DirectedRo
   Ann. Appl. Probab. **1** (1991), no. 1, 36–61, `doi:10.1214/aoap/1177005980`.
 * E. Seneta, *Non-negative Matrices and Markov Chains*, 2nd ed., Springer Series in Statistics,
   Springer, New York, 1981, `doi:10.1007/0-387-32792-4`.
+* Shahryar Zehtabi, Dong-Jun Han, Seyyedali Hosseinalipour, Christopher Brinton, *Sporadic
+  Gradient Tracking over Directed Graphs: A Theoretical Perspective on Decentralized Federated
+  Learning*, arXiv:2602.00791 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

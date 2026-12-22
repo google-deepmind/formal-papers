@@ -38,6 +38,11 @@ algebraic Sato Grassmannian `SatoGrassmannian K`:
   `LaurentSeries.SatoGrassmannian.index_orthogonal`,
   `LaurentSeries.SatoGrassmannian.orthogonal_orthogonal`,
   `LaurentSeries.SatoGrassmannian.orthogonalEquiv`
+
+## References
+
+* Alexander Alexandrov, *On W-operators and superintegrability for dessins d'enfant*,
+  arXiv:2212.10952 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +76,7 @@ private lemma quotient_comap_inclusion_injective {W₁ W₂ N : Submodule K K⸨
         fun _ hx ↦ hx) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro q hq; obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  change (Submodule.Quotient.mk ⟨x.1, hW x.2⟩ : W₂ ⧸ N.comap W₂.subtype) = 0 at hq
+  change (Submodule.Quotient.mk ⟨x.val, hW x.property⟩ : W₂ ⧸ N.comap W₂.subtype) = 0 at hq
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at hq
   exact (Submodule.Quotient.mk_eq_zero _).mpr hq
 
@@ -152,14 +157,14 @@ private lemma injective_infPolarToQuotientLattice (W : SatoGrassmannian K) :
     Function.Injective (infPolarToQuotientLattice W) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro x hx
-  change (Submodule.Quotient.mk ⟨x.1, x.2.1⟩ :
+  change (Submodule.Quotient.mk ⟨x.val, x.property.1⟩ :
     W.toSubmodule ⧸
       (W.toSubmodule ⊓ TauCeti.LaurentSeries.lattice K K 0).comap W.toSubmodule.subtype) = 0 at hx
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at hx
-  apply Subtype.ext; ext n; change x.1.coeff n = 0
+  apply Subtype.ext; ext n; change x.val.coeff n = 0
   rcases lt_or_ge n 0 with hn | hn
   · exact TauCeti.LaurentSeries.coeff_eq_zero_of_mem_lattice hx.2 hn
-  · exact mem_polarSubmodule_iff.mp x.2.2 n hn
+  · exact mem_polarSubmodule_iff.mp x.property.2 n hn
 
 /-- For every $W \in \mathrm{Gr}(K)$, the kernel $W \cap K((X))_-$ of $\pi_+|_{W}$ is
 finite-dimensional over $K$. -/
@@ -227,8 +232,8 @@ theorem index_eq_fredholm_integralProj (W : SatoGrassmannian K) :
       (P ⧸ (W.toSubmodule ⊓ U₀).comap P.subtype) :=
     Submodule.mapQ _ _ πW fun x hx ↦ by
       simp only [Submodule.mem_comap, Submodule.coe_subtype] at hx ⊢
-      have heq : (πW x : K⸨X⸩) = x.1 := by
-        change integralProj K x.1 = x.1
+      have heq : (πW x : K⸨X⸩) = x.val := by
+        change integralProj K x.val = x.val
         rw [integralProj_def, tailCutoffProj_eq_self_of_mem K hx.2]
       rwa [heq]
   have hψ_surj : Function.Surjective ψ := fun q ↦ by
@@ -255,19 +260,19 @@ theorem index_eq_fredholm_integralProj (W : SatoGrassmannian K) :
       change polarProj K w - w ∈ W.toSubmodule ⊓ U₀
       rw [hp_eq, sub_sub_cancel_left]
       exact (W.toSubmodule ⊓ U₀).neg_mem h
-    · change (Submodule.Quotient.mk ⟨x.1, x.2.1⟩ :
+    · change (Submodule.Quotient.mk ⟨x.val, x.property.1⟩ :
         W.toSubmodule ⧸ (W.toSubmodule ⊓ U₀).comap W.toSubmodule.subtype) =
         Submodule.Quotient.mk ⟨w, hw⟩ at hx
       rw [Submodule.Quotient.eq, Submodule.mem_comap] at hx
-      have hx_int : integralProj K x.1 = 0 := by
-        have hmem : x.1 ∈ LinearMap.ker (integralProj K (V := K)) := by
-          rw [ker_integralProj K]; exact x.2.2
+      have hx_int : integralProj K x.val = 0 := by
+        have hmem : x.val ∈ LinearMap.ker (integralProj K (V := K)) := by
+          rw [ker_integralProj K]; exact x.property.2
         exact LinearMap.mem_ker.mp hmem
-      have hwx : w - x.1 ∈ W.toSubmodule ⊓ U₀ := by
-        have hx' : x.1 - w ∈ W.toSubmodule ⊓ U₀ := hx
+      have hwx : w - x.val ∈ W.toSubmodule ⊓ U₀ := by
+        have hx' : x.val - w ∈ W.toSubmodule ⊓ U₀ := hx
         simpa only [neg_sub] using (W.toSubmodule ⊓ U₀).neg_mem hx'
-      have hint_w : integralProj K w = w - x.1 := by
-        have h1 : integralProj K (w - x.1) = w - x.1 := by
+      have hint_w : integralProj K w = w - x.val := by
+        have h1 : integralProj K (w - x.val) = w - x.val := by
           rw [integralProj_def, tailCutoffProj_eq_self_of_mem K hwx.2]
         rwa [map_sub, hx_int, sub_zero] at h1
       change integralProj K w ∈ W.toSubmodule ⊓ U₀
@@ -389,10 +394,10 @@ theorem index_mulShift {f : K⸨X⸩} (hf : f ≠ 0) (W : SatoGrassmannian K) :
       LinearMap.mulLeft_apply]
     refine ⟨fun ⟨⟨w, _⟩, hwb, hwy⟩ ↦ ⟨w, hwb, congrArg Subtype.val hwy⟩,
       fun ⟨w, hwb, hwy⟩ ↦ ?_⟩
-    have hw_eq : w = e.symm y.1 := e.injective (by rw [e.apply_symm_apply]; exact hwy)
-    rcases y.2 with ⟨w', hw'W, hw'y⟩
-    have heq : e.symm y.1 = w' := e.injective (by rw [e.apply_symm_apply]; exact hw'y.symm)
-    exact ⟨⟨e.symm y.1, heq ▸ hw'W⟩, hw_eq ▸ hwb, Subtype.ext (e.apply_symm_apply y.1)⟩
+    have hw_eq : w = e.symm y.val := e.injective (by rw [e.apply_symm_apply]; exact hwy)
+    rcases y.property with ⟨w', hw'W, hw'y⟩
+    have heq : e.symm y.val = w' := e.injective (by rw [e.apply_symm_apply]; exact hw'y.symm)
+    exact ⟨⟨e.symm y.val, heq ▸ hw'W⟩, hw_eq ▸ hwb, Subtype.ext (e.apply_symm_apply y.val)⟩
   rw [(Submodule.Quotient.equiv _ _ eW hmap).finrank_eq]; omega
 
 end SatoGrassmannian

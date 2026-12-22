@@ -87,43 +87,43 @@ variable {V W F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- Gubinelli's enhanced rough germ $\Xi_{\mathbf{X}, \Lambda, Y, Y'}$, extended via `projIcc`. -/
 noncomputable def roughGerm (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (st : ℝ × ℝ) : F :=
-  Y.path (Set.projIcc a b hab st.1) (X.1.1 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) +
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (st : ℝ × ℝ) : F :=
+  Y.path (Set.projIcc a b hab st.1) (X.val.1 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) +
     Λ (Y.deriv (Set.projIcc a b hab st.1))
-      (X.1.2 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2))
+      (X.val.2 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2))
 
 /-- Definitional expansion of `RoughPath.roughGerm`. -/
 theorem roughGerm_def (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughGerm hab X Λ Y = fun st : ℝ × ℝ ↦
       Y.path (Set.projIcc a b hab st.1)
-          (X.1.1 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) +
+          (X.val.1 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) +
         Λ (Y.deriv (Set.projIcc a b hab st.1))
-          (X.1.2 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) := rfl
+          (X.val.2 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) := rfl
 
 /-- Pointwise evaluation of `RoughPath.roughGerm` on $\mathbb{R} \times \mathbb{R}$. -/
 theorem roughGerm_apply (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (st : ℝ × ℝ) : roughGerm hab X Λ Y st =
       Y.path (Set.projIcc a b hab st.1)
-          (X.1.1 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) +
+          (X.val.1 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) +
         Λ (Y.deriv (Set.projIcc a b hab st.1))
-          (X.1.2 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) := rfl
+          (X.val.2 (Set.projIcc a b hab st.1, Set.projIcc a b hab st.2)) := rfl
 
 /-- Evaluation of `RoughPath.roughGerm` at coerced points `(s, t) ∈ [a, b] × [a, b]`. -/
 @[simp, grind =] theorem roughGerm_coe (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (s t : Set.Icc a b) : roughGerm hab X Λ Y ((s : ℝ), (t : ℝ)) =
-      Y.path s (X.1.1 (s, t)) + Λ (Y.deriv s) (X.1.2 (s, t)) := by
+      Y.path s (X.val.1 (s, t)) + Λ (Y.deriv s) (X.val.2 (s, t)) := by
   simp only [roughGerm_apply, Set.projIcc_val]
 
 /-- Every enhanced rough germ vanishes along the diagonal `(t, t)`. -/
 @[simp, grind =] theorem roughGerm_diag (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (t : ℝ) : roughGerm hab X Λ Y (t, t) = 0 := by
-  have hdiag := X.2.diag_eq_zero (Set.projIcc a b hab t)
-  have h1 : X.1.1 (Set.projIcc a b hab t, Set.projIcc a b hab t) = 0 := congrArg Prod.fst hdiag
-  have h2 : X.1.2 (Set.projIcc a b hab t, Set.projIcc a b hab t) = 0 := congrArg Prod.snd hdiag
+  have hdiag := X.property.diag_eq_zero (Set.projIcc a b hab t)
+  have h1 : X.val.1 (Set.projIcc a b hab t, Set.projIcc a b hab t) = 0 := congrArg Prod.fst hdiag
+  have h2 : X.val.2 (Set.projIcc a b hab t, Set.projIcc a b hab t) = 0 := congrArg Prod.snd hdiag
   rw [roughGerm_apply]; dsimp only; rw [h1, h2, map_zero, map_zero, add_zero]
 
 /-- The enhanced rough germ of the zero controlled path vanishes identically. -/
@@ -134,7 +134,7 @@ theorem roughGerm_apply (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
 /-- Additivity of `RoughPath.roughGerm` in the controlled path $Y$. -/
 theorem roughGerm_add (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y₁ Y₂ : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Y₁ Y₂ : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughGerm hab X Λ (Y₁ + Y₂) = roughGerm hab X Λ Y₁ + roughGerm hab X Λ Y₂ := by
   ext st; simp only [roughGerm_apply, Pi.add_apply, ControlledPath.path_add,
     ControlledPath.deriv_add, map_add, FunLike.coe_add]; abel
@@ -142,7 +142,7 @@ theorem roughGerm_add (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
 /-- Real scalar linearity of `RoughPath.roughGerm` in the controlled path $Y$. -/
 theorem roughGerm_smul (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (c : ℝ)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughGerm hab X Λ (c • Y) = c • roughGerm hab X Λ Y := by
   ext st; simp only [roughGerm_apply, Pi.smul_apply, ControlledPath.path_smul,
     ControlledPath.deriv_smul, map_smul, FunLike.coe_smul, smul_add]
@@ -150,75 +150,77 @@ theorem roughGerm_smul (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
 /-- Subtraction linearity of `RoughPath.roughGerm` in the controlled path $Y$. -/
 theorem roughGerm_sub (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y₁ Y₂ : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Y₁ Y₂ : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughGerm hab X Λ (Y₁ - Y₂) = roughGerm hab X Λ Y₁ - roughGerm hab X Λ Y₂ := by
   ext st; simp only [roughGerm_apply, Pi.sub_apply, ControlledPath.path_sub,
     ControlledPath.deriv_sub, map_sub, FunLike.coe_sub]; abel
 
 /-- Rough path integral increment $\int_s^t (Y, Y')\,\mathrm{d}\mathbf{X}$ on $[a, b]$. -/
 noncomputable def roughIntegral (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (st : Set.Icc a b × Set.Icc a b) : F :=
   sewingMap (roughGerm hab X Λ Y) ((st.1 : ℝ), (st.2 : ℝ))
 
 /-- Definitional expansion of `RoughPath.roughIntegral`. -/
 theorem roughIntegral_def (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughIntegral hab X Λ Y = fun st : Set.Icc a b × Set.Icc a b ↦
       sewingMap (roughGerm hab X Λ Y) ((st.1 : ℝ), (st.2 : ℝ)) := rfl
 
 /-- Pointwise evaluation of `RoughPath.roughIntegral` in terms of `RoughPath.sewingMap`. -/
 @[simp, grind =] theorem roughIntegral_apply (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (st : Set.Icc a b × Set.Icc a b) :
     roughIntegral hab X Λ Y st = sewingMap (roughGerm hab X Λ Y) ((st.1 : ℝ), (st.2 : ℝ)) := rfl
 
 /-- Anchored rough integral trajectory $Z(t) := \int_a^t (Y, Y')\,\mathrm{d}\mathbf{X}$. -/
 noncomputable def roughIntegralPath (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (t : Set.Icc a b) : F :=
   roughIntegral hab X Λ Y (controlledBasepoint hab, t)
 
 /-- Definitional expansion of `RoughPath.roughIntegralPath`. -/
 theorem roughIntegralPath_def (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughIntegralPath hab X Λ Y =
       fun t : Set.Icc a b ↦ roughIntegral hab X Λ Y (controlledBasepoint hab, t) := rfl
 
 /-- Pointwise evaluation of `RoughPath.roughIntegralPath` at `t ∈ [a, b]`. -/
 @[simp, grind =] theorem roughIntegralPath_apply (hab : a ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (t : Set.Icc a b) :
     roughIntegralPath hab X Λ Y t = roughIntegral hab X Λ Y (controlledBasepoint hab, t) := rfl
 
 /-- Exact unordered coboundary formula for `RoughPath.roughGerm` across all $s, u, t \in [a, b]$. -/
 theorem germCoboundary_roughGerm_coe {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s u t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s u t : Set.Icc a b) :
     germCoboundary (roughGerm hab X Λ Y) ((s : ℝ), (u : ℝ), (t : ℝ)) =
-      -Y.remainder (s, u) (X.1.1 (u, t)) - Λ (Y.deriv u - Y.deriv s) (X.1.2 (u, t)) := by
+      -Y.remainder (s, u) (X.val.1 (u, t)) - Λ (Y.deriv u - Y.deriv s) (X.val.2 (u, t)) := by
   have hB : ∀ x y : V, B.toLinearMap₁₂ x y = B x y := fun _ _ ↦ rfl
-  have hfst := X.2.fst_add s u t; have hsnd := X.2.snd_eq s u t
+  have hfst := X.property.fst_add s u t; have hsnd := X.property.snd_eq s u t
   dsimp only at hfst hsnd; rw [hB] at hsnd
   rw [germCoboundary_apply, roughGerm_coe, roughGerm_coe, roughGerm_coe, hfst, hsnd, map_add,
-    map_add, map_add, hΛ (Y.deriv s) (X.1.1 (s, u)) (X.1.1 (u, t)), ControlledPath.remainder_apply,
+    map_add, map_add, hΛ (Y.deriv s) (X.val.1 (s, u)) (X.val.1
+        (u, t)), ControlledPath.remainder_apply,
     map_sub]; simp only [FunLike.coe_sub, Pi.sub_apply]; abel
 
 /-- Explicit coboundary constant $K_{\mathbf{X}, \Lambda}(Y, Y')$. -/
 noncomputable def roughCoboundaryConst {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) : ℝ :=
-  ‖Y.remainder‖ * ‖X.1.1‖ + ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.1.2‖
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) : ℝ :=
+  ‖Y.remainder‖ * ‖X.val.1‖ + ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.val.2‖
 
 /-- Definitional expansion of `RoughPath.roughCoboundaryConst`. -/
 theorem roughCoboundaryConst_def {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
-    roughCoboundaryConst X Λ Y = ‖Y.remainder‖ * ‖X.1.1‖ + ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.1.2‖ := rfl
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
+    roughCoboundaryConst X Λ Y =
+        ‖Y.remainder‖ * ‖X.val.1‖ + ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.val.2‖ := rfl
 
 /-- Nonnegativity of `RoughPath.roughCoboundaryConst`. -/
 theorem roughCoboundaryConst_nonneg {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
-    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     0 ≤ roughCoboundaryConst X Λ Y := by
   let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   let _ : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
@@ -228,18 +230,18 @@ theorem roughCoboundaryConst_nonneg {hab : a ≤ b} (X : HolderRoughPath B α (S
 noncomputable def roughIntegralBoundConst (a b : ℝ) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) : ℝ :=
   let Csew : ℝ := 1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) + 1
-  1 + (1 + (b - a) ^ (α : ℝ)) * ‖X.1.1‖ + (b - a) ^ (α : ℝ) +
-    Csew * (‖X.1.1‖ + ‖Λ‖ * ‖X.1.2‖) * (b - a) ^ (α : ℝ) +
-    ‖Λ‖ * (1 + (b - a) ^ (α : ℝ)) * ‖X.1.2‖
+  1 + (1 + (b - a) ^ (α : ℝ)) * ‖X.val.1‖ + (b - a) ^ (α : ℝ) +
+    Csew * (‖X.val.1‖ + ‖Λ‖ * ‖X.val.2‖) * (b - a) ^ (α : ℝ) +
+    ‖Λ‖ * (1 + (b - a) ^ (α : ℝ)) * ‖X.val.2‖
 
 /-- Definitional expansion of `RoughPath.roughIntegralBoundConst`. -/
 theorem roughIntegralBoundConst_def (a b : ℝ) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F)) :
     roughIntegralBoundConst a b X Λ =
       let Csew : ℝ := 1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) + 1
-      1 + (1 + (b - a) ^ (α : ℝ)) * ‖X.1.1‖ + (b - a) ^ (α : ℝ) +
-        Csew * (‖X.1.1‖ + ‖Λ‖ * ‖X.1.2‖) * (b - a) ^ (α : ℝ) +
-        ‖Λ‖ * (1 + (b - a) ^ (α : ℝ)) * ‖X.1.2‖ := rfl
+      1 + (1 + (b - a) ^ (α : ℝ)) * ‖X.val.1‖ + (b - a) ^ (α : ℝ) +
+        Csew * (‖X.val.1‖ + ‖Λ‖ * ‖X.val.2‖) * (b - a) ^ (α : ℝ) +
+        ‖Λ‖ * (1 + (b - a) ^ (α : ℝ)) * ‖X.val.2‖ := rfl
 
 private theorem rpow_two_add_one {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : x ≤ y) (α : ℝ≥0) :
     x ^ ((2 * α : ℝ≥0) : ℝ) * y ^ (α : ℝ) ≤ y ^ (3 * (α : ℝ)) := by
@@ -255,34 +257,34 @@ private theorem rpow_two_add_one {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy 
 theorem norm_germCoboundary_roughGerm_coe_le {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s u t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s u t : Set.Icc a b) :
     ‖germCoboundary (roughGerm hab X Λ Y) ((s : ℝ), (u : ℝ), (t : ℝ))‖ ≤
-      ‖Y.remainder‖ * ‖X.1.1‖ * (dist s u ^ ((2 * α : ℝ≥0) : ℝ) * dist u t ^ (α : ℝ)) +
-        ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.1.2‖ *
+      ‖Y.remainder‖ * ‖X.val.1‖ * (dist s u ^ ((2 * α : ℝ≥0) : ℝ) * dist u t ^ (α : ℝ)) +
+        ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.val.2‖ *
           (dist s u ^ (α : ℝ) * dist u t ^ ((2 * α : ℝ≥0) : ℝ)) := by
   let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   let _ : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   rw [germCoboundary_roughGerm_coe X Λ hΛ Y s u t,
-    show -Y.remainder (s, u) (X.1.1 (u, t)) - Λ (Y.deriv u - Y.deriv s) (X.1.2 (u, t)) =
-      -(Y.remainder (s, u) (X.1.1 (u, t)) + Λ (Y.derivIncrement (s, u)) (X.1.2 (u, t))) by
+    show -Y.remainder (s, u) (X.val.1 (u, t)) - Λ (Y.deriv u - Y.deriv s) (X.val.2 (u, t)) =
+      -(Y.remainder (s, u) (X.val.1 (u, t)) + Λ (Y.derivIncrement (s, u)) (X.val.2 (u, t))) by
       rw [ControlledPath.derivIncrement_apply]; abel, norm_neg]
-  have h1 : ‖Y.remainder (s, u) (X.1.1 (u, t))‖ ≤
-      ‖Y.remainder‖ * ‖X.1.1‖ * (dist s u ^ ((2 * α : ℝ≥0) : ℝ) * dist u t ^ (α : ℝ)) :=
+  have h1 : ‖Y.remainder (s, u) (X.val.1 (u, t))‖ ≤
+      ‖Y.remainder‖ * ‖X.val.1‖ * (dist s u ^ ((2 * α : ℝ≥0) : ℝ) * dist u t ^ (α : ℝ)) :=
     ((Y.remainder (s, u)).le_opNorm _).trans ((mul_le_mul (Y.remainder.norm_apply_le s u)
-      (X.1.1.norm_apply_le u t) (norm_nonneg _) (by positivity)).trans_eq (by ring))
-  have h2 : ‖Λ (Y.derivIncrement (s, u)) (X.1.2 (u, t))‖ ≤
-      ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.1.2‖ *
+      (X.val.1.norm_apply_le u t) (norm_nonneg _) (by positivity)).trans_eq (by ring))
+  have h2 : ‖Λ (Y.derivIncrement (s, u)) (X.val.2 (u, t))‖ ≤
+      ‖Λ‖ * ‖Y.derivIncrement‖ * ‖X.val.2‖ *
         (dist s u ^ (α : ℝ) * dist u t ^ ((2 * α : ℝ≥0) : ℝ)) :=
-    (norm_contraction_apply_le Λ (Y.derivIncrement (s, u)) (X.1.2 (u, t))).trans
+    (norm_contraction_apply_le Λ (Y.derivIncrement (s, u)) (X.val.2 (u, t))).trans
       ((mul_le_mul (mul_le_mul_of_nonneg_left (Y.derivIncrement.norm_apply_le s u) (norm_nonneg Λ))
-        (X.1.2.norm_apply_le u t) (norm_nonneg _) (by positivity)).trans_eq (by ring))
+        (X.val.2.norm_apply_le u t) (norm_nonneg _) (by positivity)).trans_eq (by ring))
   exact (norm_add_le _ _).trans (add_le_add h1 h2)
 
 /-- Ordered $(t - s)^{3\alpha}$ coboundary estimate on $[a, b]$. -/
 theorem norm_germCoboundary_roughGerm_le {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) {s u t : ℝ}
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) {s u t : ℝ}
     (hs : s ∈ Set.Icc a b) (hu : u ∈ Set.Icc a b) (ht : t ∈ Set.Icc a b)
     (hsu : s ≤ u) (hut : u ≤ t) :
     ‖germCoboundary (roughGerm hab X Λ Y) (s, u, t)‖ ≤
@@ -310,7 +312,7 @@ theorem norm_germCoboundary_roughGerm_le {hab : a ≤ b} (X : HolderRoughPath B 
 theorem norm_roughGerm_add_swap_le {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
     ‖roughGerm hab X Λ Y ((s : ℝ), (t : ℝ)) + roughGerm hab X Λ Y ((t : ℝ), (s : ℝ))‖ ≤
       roughCoboundaryConst X Λ Y * |(t : ℝ) - (s : ℝ)| ^ (3 * (α : ℝ)) := by
   let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
@@ -340,7 +342,7 @@ theorem norm_roughGerm_add_swap_le {hab : a ≤ b} (X : HolderRoughPath B α (Se
 private lemma norm_germCoboundary_roughGerm_timeControl_le {hab : a ≤ b}
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     ∀ ⦃s u t : ℝ⦄, s ∈ Set.Icc a b → u ∈ Set.Icc a b → t ∈ Set.Icc a b → s ≤ u → u ≤ t →
       ‖germCoboundary (roughGerm hab X Λ Y) (s, u, t)‖ ≤
         roughCoboundaryConst X Λ Y * (timeControl (s, t) : ℝ) ^ (3 * (α : ℝ)) := by
@@ -358,7 +360,7 @@ variable {V W F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 theorem isChaslesAdditiveOn_sewingMap_roughGerm {hab : a ≤ b}
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     IsChaslesAdditiveOn (sewingMap (roughGerm hab X Λ Y)) (Set.Icc a b) :=
   isChaslesAdditiveOn_sewingMap (isControlOn_timeControl (Set.Icc a b))
     continuous_timeControl.continuousOn (by linarith) (roughCoboundaryConst_nonneg X Λ Y)
@@ -368,85 +370,86 @@ theorem isChaslesAdditiveOn_sewingMap_roughGerm {hab : a ≤ b}
 theorem roughIntegral_add_chasles {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s u t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s u t : Set.Icc a b) :
     roughIntegral hab X Λ Y (s, t) =
       roughIntegral hab X Λ Y (s, u) + roughIntegral hab X Λ Y (u, t) :=
-  isChaslesAdditiveOn_sewingMap_roughGerm X Λ hΛ hα Y s.2 u.2 t.2
+  isChaslesAdditiveOn_sewingMap_roughGerm X Λ hΛ hα Y s.property u.property t.property
 
 /-- Diagonal vanishing of `RoughPath.roughIntegral` when $1 / 3 < \alpha$. -/
 theorem roughIntegral_diag {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (t : Set.Icc a b) :
     roughIntegral hab X Λ Y (t, t) = 0 :=
-  (isChaslesAdditiveOn_sewingMap_roughGerm X Λ hΛ hα Y).diag_eq_zero t.2
+  (isChaslesAdditiveOn_sewingMap_roughGerm X Λ hΛ hα Y).diag_eq_zero t.property
 
 /-- Endpoint antisymmetry of `RoughPath.roughIntegral` across $[a, b]$ when $1 / 3 < \alpha$. -/
 theorem roughIntegral_swap {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
     roughIntegral hab X Λ Y (t, s) = -roughIntegral hab X Λ Y (s, t) :=
-  (isChaslesAdditiveOn_sewingMap_roughGerm X Λ hΛ hα Y).swap_eq_neg s.2 t.2
+  (isChaslesAdditiveOn_sewingMap_roughGerm X Λ hΛ hα Y).swap_eq_neg s.property t.property
 
 /-- Additivity of `RoughPath.roughIntegral` in $(Y, Y')$ when $1 / 3 < \alpha$. -/
 theorem roughIntegral_add {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y₁ Y₂ : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (st : Set.Icc a b × Set.Icc a b) :
+    (Y₁ Y₂ : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (st : Set.Icc a b × Set.Icc a b) :
     roughIntegral hab X Λ (Y₁ + Y₂) st =
       roughIntegral hab X Λ Y₁ st + roughIntegral hab X Λ Y₂ st := by
   rcases st with ⟨s, t⟩; rw [roughIntegral_apply, roughGerm_add]
   exact sewingMap_add (isControlOn_timeControl (Set.Icc a b)) continuous_timeControl.continuousOn
     (by linarith) (roughCoboundaryConst_nonneg X Λ Y₁) (roughCoboundaryConst_nonneg X Λ Y₂)
     (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y₁)
-    (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y₂) s.2 t.2
+    (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y₂) s.property t.property
 
 /-- Real scalar linearity of `RoughPath.roughIntegral` in $(Y, Y')$ when $1 / 3 < \alpha$. -/
 theorem roughIntegral_smul {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (c : ℝ) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (st : Set.Icc a b × Set.Icc a b) :
+    (c : ℝ) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (st : Set.Icc a b × Set.Icc a b) :
     roughIntegral hab X Λ (c • Y) st = c • roughIntegral hab X Λ Y st := by
   rcases st with ⟨s, t⟩; rw [roughIntegral_apply, roughGerm_smul]
   exact sewingMap_smul (isControlOn_timeControl (Set.Icc a b)) continuous_timeControl.continuousOn
     (by linarith) (roughCoboundaryConst_nonneg X Λ Y)
-    (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y) c s.2 t.2
+    (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y) c s.property t.property
 
 /-- Subtraction linearity of `RoughPath.roughIntegral` in $(Y, Y')$ when $1 / 3 < \alpha$. -/
 theorem roughIntegral_sub {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y₁ Y₂ : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (st : Set.Icc a b × Set.Icc a b) :
+    (Y₁ Y₂ : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (st : Set.Icc a b × Set.Icc a b) :
     roughIntegral hab X Λ (Y₁ - Y₂) st =
       roughIntegral hab X Λ Y₁ st - roughIntegral hab X Λ Y₂ st := by
   rcases st with ⟨s, t⟩; rw [roughIntegral_apply, roughGerm_sub]
   exact sewingMap_sub (isControlOn_timeControl (Set.Icc a b)) continuous_timeControl.continuousOn
     (by linarith) (roughCoboundaryConst_nonneg X Λ Y₁) (roughCoboundaryConst_nonneg X Λ Y₂)
     (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y₁)
-    (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y₂) s.2 t.2
+    (norm_germCoboundary_roughGerm_timeControl_le X Λ hΛ Y₂) s.property t.property
 
 /-- Ordered local $3\alpha$ rough approximation bound for $s \le t$ ($1 / 3 < \alpha$). -/
 theorem norm_roughIntegral_sub_le_of_le {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) {s t : Set.Icc a b} (hst : s ≤ t) :
-    ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) - Λ (Y.deriv s) (X.1.2 (s, t))‖ ≤
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) {s t : Set.Icc a b} (hst : s ≤ t) :
+    ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) - Λ (Y.deriv s) (X.val.2 (s, t))‖ ≤
       (roughCoboundaryConst X Λ Y / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ)))) *
         ((t : ℝ) - (s : ℝ)) ^ (3 * (α : ℝ)) := by
-  rw [show roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) - Λ (Y.deriv s) (X.1.2 (s, t)) =
+  rw [show roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) -
+      Λ (Y.deriv s) (X.val.2 (s, t)) =
     sewingMap (roughGerm hab X Λ Y) ((s : ℝ), (t : ℝ)) - roughGerm hab X Λ Y ((s : ℝ), (t : ℝ)) by
     rw [roughIntegral_apply, roughGerm_coe]; abel]
   exact norm_sewingMap_sub_le (by linarith) (roughCoboundaryConst_nonneg X Λ Y)
     (fun _ _ _ hp hu hq hpu huq ↦ norm_germCoboundary_roughGerm_le X Λ hΛ Y hp hu hq hpu huq)
-    s.2 t.2 hst
+    s.property t.property hst
 
 /-- Two-sided unordered $3\alpha$ rough approximation bound across $[a, b]$ ($1 / 3 < \alpha$). -/
 theorem norm_roughIntegral_sub_le {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
-    ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) - Λ (Y.deriv s) (X.1.2 (s, t))‖ ≤
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
+    ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) - Λ (Y.deriv s) (X.val.2 (s, t))‖ ≤
       (1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) + 1) * roughCoboundaryConst X Λ Y *
         |(t : ℝ) - (s : ℝ)| ^ (3 * (α : ℝ)) := by
   have h1mr : 0 < 1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ)) :=
@@ -455,7 +458,7 @@ theorem norm_roughIntegral_sub_le {hab : a ≤ b} (X : HolderRoughPath B α (Set
   rcases le_total s t with hst | hts
   · have hts_nn : 0 ≤ (t : ℝ) - (s : ℝ) := sub_nonneg.mpr hst
     calc
-      ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) - Λ (Y.deriv s) (X.1.2 (s, t))‖
+      ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) - Λ (Y.deriv s) (X.val.2 (s, t))‖
           ≤ (roughCoboundaryConst X Λ Y / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ)))) *
               ((t : ℝ) - (s : ℝ)) ^ (3 * (α : ℝ)) :=
         norm_roughIntegral_sub_le_of_le X Λ hΛ hα Y hst
@@ -465,10 +468,10 @@ theorem norm_roughIntegral_sub_le {hab : a ≤ b} (X : HolderRoughPath B α (Set
             |(t : ℝ) - (s : ℝ)| ^ (3 * (α : ℝ)) := by gcongr; linarith
   · have habs : |(t : ℝ) - (s : ℝ)| = (s : ℝ) - (t : ℝ) := by
       rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (show (t : ℝ) ≤ s from hts))]
-    have hsplit : roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) -
-          Λ (Y.deriv s) (X.1.2 (s, t)) =
-        -(roughIntegral hab X Λ Y (t, s) - Y.path t (X.1.1 (t, s)) -
-            Λ (Y.deriv t) (X.1.2 (t, s))) -
+    have hsplit : roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) -
+          Λ (Y.deriv s) (X.val.2 (s, t)) =
+        -(roughIntegral hab X Λ Y (t, s) - Y.path t (X.val.1 (t, s)) -
+            Λ (Y.deriv t) (X.val.2 (t, s))) -
           (roughGerm hab X Λ Y ((s : ℝ), (t : ℝ)) + roughGerm hab X Λ Y ((t : ℝ), (s : ℝ))) := by
       rw [roughIntegral_swap X Λ hΛ hα Y t s, roughGerm_coe, roughGerm_coe]; abel
     have hord := norm_roughIntegral_sub_le_of_le X Λ hΛ hα Y hts
@@ -484,23 +487,23 @@ private theorem rpow_three_le_mul_two_alpha (hab : a ≤ b) (hα : (1 / 3 : ℝ)
     Real.rpow_add' dist_nonneg (by rw [NNReal.coe_mul, NNReal.coe_ofNat]; linarith)]
   exact mul_le_mul_of_nonneg_right
     (Real.rpow_le_rpow dist_nonneg ((Subtype.dist_eq s t).trans_le
-      ((Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b) s.2 t.2).trans_eq
+      ((Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b) s.property t.property).trans_eq
         (Real.diam_Icc hab))) α.coe_nonneg)
     (Real.rpow_nonneg dist_nonneg _)
 
 private theorem norm_controlledRemainder_roughIntegralPath_le {hab : a ≤ b}
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     (s t : Set.Icc a b) :
     let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
     let _ : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
-    ‖controlledRemainder (X.1.1 : Set.Icc a b × Set.Icc a b → V)
+    ‖controlledRemainder (X.val.1 : Set.Icc a b × Set.Icc a b → V)
         (roughIntegralPath hab X Λ Y) Y.path (s, t)‖ ≤
       ((1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) + 1) * roughCoboundaryConst X Λ Y *
           (b - a) ^ (α : ℝ) +
         ‖Λ‖ * (‖Y.deriv (controlledBasepoint hab)‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)) *
-          ‖X.1.2‖) * dist s t ^ ((2 * α : ℝ≥0) : ℝ) := by
+          ‖X.val.2‖) * dist s t ^ ((2 * α : ℝ≥0) : ℝ) := by
   let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   let _ : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   have hba : 0 ≤ b - a := sub_nonneg.mpr hab
@@ -516,24 +519,24 @@ private theorem norm_controlledRemainder_roughIntegralPath_le {hab : a ≤ b}
       roughIntegral hab X Λ Y (s, t) := by
     rw [roughIntegralPath_apply, roughIntegralPath_apply,
       roughIntegral_add_chasles X Λ hΛ hα Y t₀ s t]; abel
-  have hrem_eq : controlledRemainder (X.1.1 : Set.Icc a b × Set.Icc a b → V)
+  have hrem_eq : controlledRemainder (X.val.1 : Set.Icc a b × Set.Icc a b → V)
         (roughIntegralPath hab X Λ Y) Y.path (s, t) =
-      (roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) -
-        Λ (Y.deriv s) (X.1.2 (s, t))) + Λ (Y.deriv s) (X.1.2 (s, t)) := by
+      (roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) -
+        Λ (Y.deriv s) (X.val.2 (s, t))) + Λ (Y.deriv s) (X.val.2 (s, t)) := by
     rw [controlledRemainder_apply]; dsimp only; rw [hchasles]; abel
   have hd : |(t : ℝ) - (s : ℝ)| = dist s t := by rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
-  have hb1 : ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.1.1 (s, t)) -
-        Λ (Y.deriv s) (X.1.2 (s, t))‖ ≤
+  have hb1 : ‖roughIntegral hab X Λ Y (s, t) - Y.path s (X.val.1 (s, t)) -
+        Λ (Y.deriv s) (X.val.2 (s, t))‖ ≤
       Csew * roughCoboundaryConst X Λ Y * (b - a) ^ (α : ℝ) * dist s t ^ ((2 * α : ℝ≥0) : ℝ) :=
     ((by simpa only [hd] using norm_roughIntegral_sub_le X Λ hΛ hα Y s t :
       _ ≤ Csew * roughCoboundaryConst X Λ Y * dist s t ^ (3 * (α : ℝ))).trans
       (mul_le_mul_of_nonneg_left (rpow_three_le_mul_two_alpha hab hα s t)
         (mul_nonneg hCsew hK))).trans_eq (by ring)
-  have hb2 : ‖Λ (Y.deriv s) (X.1.2 (s, t))‖ ≤
-      ‖Λ‖ * DY' * ‖X.1.2‖ * dist s t ^ ((2 * α : ℝ≥0) : ℝ) :=
-    ((norm_contraction_apply_le Λ (Y.deriv s) (X.1.2 (s, t))).trans
+  have hb2 : ‖Λ (Y.deriv s) (X.val.2 (s, t))‖ ≤
+      ‖Λ‖ * DY' * ‖X.val.2‖ * dist s t ^ ((2 * α : ℝ≥0) : ℝ) :=
+    ((norm_contraction_apply_le Λ (Y.deriv s) (X.val.2 (s, t))).trans
       (mul_le_mul (mul_le_mul_of_nonneg_left (Y.norm_deriv_apply_le s) (norm_nonneg Λ))
-        (X.1.2.norm_apply_le s t) (norm_nonneg _) (mul_nonneg (norm_nonneg Λ) hDY'))).trans_eq
+        (X.val.2.norm_apply_le s t) (norm_nonneg _) (mul_nonneg (norm_nonneg Λ) hDY'))).trans_eq
       (by ring)
   rw [hrem_eq]; exact ((norm_add_le _ _).trans (add_le_add hb1 hb2)).trans_eq (by ring)
 
@@ -541,8 +544,8 @@ private theorem norm_controlledRemainder_roughIntegralPath_le {hab : a ≤ b}
 theorem isControlledPath_roughIntegralPath {hab : a ≤ b} (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
-    IsControlledPath α (X.1.1 : Set.Icc a b × Set.Icc a b → V)
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
+    IsControlledPath α (X.val.1 : Set.Icc a b × Set.Icc a b → V)
       (roughIntegralPath hab X Λ Y) Y.path := by
   let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   let _ : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
@@ -551,9 +554,9 @@ theorem isControlledPath_roughIntegralPath {hab : a ≤ b} (X : HolderRoughPath 
     sub_pos.mpr (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))
   have hK : 0 ≤ roughCoboundaryConst X Λ Y := roughCoboundaryConst_nonneg X Λ Y
   let DY' : ℝ := ‖Y.deriv (controlledBasepoint hab)‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)
-  let CY : ℝ := DY' * ‖X.1.1‖ + ‖Y.remainder‖ * (b - a) ^ (α : ℝ)
+  let CY : ℝ := DY' * ‖X.val.1‖ + ‖Y.remainder‖ * (b - a) ^ (α : ℝ)
   let CR : ℝ := (1 / (1 - (2 : ℝ) ^ (1 - 3 * (α : ℝ))) + 1) * roughCoboundaryConst X Λ Y *
-    (b - a) ^ (α : ℝ) + ‖Λ‖ * DY' * ‖X.1.2‖
+    (b - a) ^ (α : ℝ) + ‖Λ‖ * DY' * ‖X.val.2‖
   refine ⟨⟨⟨CY, by positivity⟩, fun s t ↦ ?_⟩,
     ⟨⟨CR, by positivity⟩, fun s t ↦
       norm_controlledRemainder_roughIntegralPath_le X Λ hΛ hα Y s t⟩⟩
@@ -565,8 +568,8 @@ theorem isControlledPath_roughIntegralPath {hab : a ≤ b} (X : HolderRoughPath 
 noncomputable def roughIntegralControlled (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
-    ControlledPath α a b hab X.1.1 F :=
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
+    ControlledPath α a b hab X.val.1 F :=
   ControlledPath.ofIsControlledPath (roughIntegralPath hab X Λ Y) Y.path
     (isControlledPath_roughIntegralPath X Λ hΛ hα Y)
 
@@ -574,7 +577,7 @@ noncomputable def roughIntegralControlled (hab : a ≤ b) (X : HolderRoughPath B
 theorem roughIntegralControlled_def (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughIntegralControlled hab X Λ hΛ hα Y =
       ControlledPath.ofIsControlledPath (roughIntegralPath hab X Λ Y) Y.path
         (isControlledPath_roughIntegralPath X Λ hΛ hα Y) := rfl
@@ -583,21 +586,21 @@ theorem roughIntegralControlled_def (hab : a ≤ b) (X : HolderRoughPath B α (S
 @[simp, grind =] theorem roughIntegralControlled_path (hab : a ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     (roughIntegralControlled hab X Λ hΛ hα Y).path = roughIntegralPath hab X Λ Y := rfl
 
 /-- Gubinelli derivative of `RoughPath.roughIntegralControlled`. -/
 @[simp, grind =] theorem roughIntegralControlled_deriv (hab : a ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     (roughIntegralControlled hab X Λ hΛ hα Y).deriv = Y.path := rfl
 
 /-- Boundedness of `RoughPath.roughIntegralControlled` with respect to the controlled path norm. -/
 theorem norm_roughIntegralControlled_le (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     ‖roughIntegralControlled hab X Λ hΛ hα Y‖ ≤ roughIntegralBoundConst a b X Λ * ‖Y‖ := by
   let _ : NormedAddCommGroup (V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
   let _ : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
@@ -619,35 +622,35 @@ theorem norm_roughIntegralControlled_le (hab : a ≤ b) (X : HolderRoughPath B �
       (1 + (b - a) ^ (α : ℝ)) * ‖Y‖ := by
     have := mul_le_mul_of_nonneg_right hcomp.2.2.1 (Real.rpow_nonneg hba (α : ℝ))
     linarith [hcomp.2.1]
-  let Cinc : ℝ := ((1 + (b - a) ^ (α : ℝ)) * ‖X.1.1‖ + (b - a) ^ (α : ℝ)) * ‖Y‖
+  let Cinc : ℝ := ((1 + (b - a) ^ (α : ℝ)) * ‖X.val.1‖ + (b - a) ^ (α : ℝ)) * ‖Y‖
   have hZ_inc : ‖Z.derivIncrement‖ ≤ Cinc := by
     refine TwoParamHolderSpace.norm_le_of_twoParamHolderWith (C := ⟨Cinc, by positivity⟩)
       fun s t ↦ ?_
     have hd : |(t : ℝ) - (s : ℝ)| = dist s t := by rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
-    have hcoeff : (‖Y.deriv t₀‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)) * ‖X.1.1‖ +
+    have hcoeff : (‖Y.deriv t₀‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)) * ‖X.val.1‖ +
           ‖Y.remainder‖ * (b - a) ^ (α : ℝ) ≤ Cinc := by
-      dsimp only [Cinc]; linarith [mul_le_mul_of_nonneg_right hDY_le (norm_nonneg X.1.1),
+      dsimp only [Cinc]; linarith [mul_le_mul_of_nonneg_right hDY_le (norm_nonneg X.val.1),
         mul_le_mul_of_nonneg_right hcomp.2.2.2 (Real.rpow_nonneg hba (α : ℝ))]
     rw [ControlledPath.derivIncrement_apply, roughIntegralControlled_deriv]
     exact ((by simpa only [hd] using Y.norm_path_sub_le s t : ‖Y.path t - Y.path s‖ ≤ _)).trans
       (mul_le_mul_of_nonneg_right hcoeff (Real.rpow_nonneg dist_nonneg _))
-  let Crem : ℝ := (Csew * (‖X.1.1‖ + ‖Λ‖ * ‖X.1.2‖) * (b - a) ^ (α : ℝ) +
-      ‖Λ‖ * (1 + (b - a) ^ (α : ℝ)) * ‖X.1.2‖) * ‖Y‖
-  have hK_le : roughCoboundaryConst X Λ Y ≤ (‖X.1.1‖ + ‖Λ‖ * ‖X.1.2‖) * ‖Y‖ := by
+  let Crem : ℝ := (Csew * (‖X.val.1‖ + ‖Λ‖ * ‖X.val.2‖) * (b - a) ^ (α : ℝ) +
+      ‖Λ‖ * (1 + (b - a) ^ (α : ℝ)) * ‖X.val.2‖) * ‖Y‖
+  have hK_le : roughCoboundaryConst X Λ Y ≤ (‖X.val.1‖ + ‖Λ‖ * ‖X.val.2‖) * ‖Y‖ := by
     rw [roughCoboundaryConst_def]
-    linarith [mul_le_mul_of_nonneg_right hcomp.2.2.2 (norm_nonneg X.1.1),
+    linarith [mul_le_mul_of_nonneg_right hcomp.2.2.2 (norm_nonneg X.val.1),
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcomp.2.2.1 (norm_nonneg Λ))
-        (norm_nonneg X.1.2)]
+        (norm_nonneg X.val.2)]
   have hZ_rem : ‖Z.remainder‖ ≤ Crem := by
     refine TwoParamHolderSpace.norm_le_of_twoParamHolderWith (C := ⟨Crem, by positivity⟩)
       fun s t ↦ ?_
     have hcoeff_rem : Csew * roughCoboundaryConst X Λ Y * (b - a) ^ (α : ℝ) +
-        ‖Λ‖ * (‖Y.deriv t₀‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)) * ‖X.1.2‖ ≤ Crem := by
+        ‖Λ‖ * (‖Y.deriv t₀‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)) * ‖X.val.2‖ ≤ Crem := by
       dsimp only [Crem]
       have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hK_le hCsew)
         (Real.rpow_nonneg hba (α : ℝ))
       have h2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hDY_le (norm_nonneg Λ))
-        (norm_nonneg X.1.2)
+        (norm_nonneg X.val.2)
       linarith
     exact (norm_controlledRemainder_roughIntegralPath_le X Λ hΛ hα Y s t).trans
       (mul_le_mul_of_nonneg_right hcoeff_rem (Real.rpow_nonneg dist_nonneg _))
@@ -662,7 +665,7 @@ theorem norm_roughIntegralControlled_le (hab : a ≤ b) (X : HolderRoughPath B �
 noncomputable def roughIntegralLinearMap (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ)) :
-    ControlledPath α a b hab X.1.1 (V →L[ℝ] F) →ₗ[ℝ] ControlledPath α a b hab X.1.1 F where
+    ControlledPath α a b hab X.val.1 (V →L[ℝ] F) →ₗ[ℝ] ControlledPath α a b hab X.val.1 F where
   toFun := roughIntegralControlled hab X Λ hΛ hα
   map_add' Y₁ Y₂ := by
     ext t <;> [simp only [roughIntegralControlled_path, roughIntegralPath_apply,
@@ -676,14 +679,14 @@ noncomputable def roughIntegralLinearMap (hab : a ≤ b) (X : HolderRoughPath B 
 @[simp, grind =] theorem roughIntegralLinearMap_apply (hab : a ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughIntegralLinearMap hab X Λ hΛ hα Y = roughIntegralControlled hab X Λ hΛ hα Y := rfl
 
 /-- Continuous $\mathbb{R}$-linear rough integration operator ($1 / 3 < \alpha$). -/
 noncomputable def roughIntegralCLM (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc a b))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v) (hα : (1 / 3 : ℝ) < (α : ℝ)) :
-    ControlledPath α a b hab X.1.1 (V →L[ℝ] F) →L[ℝ] ControlledPath α a b hab X.1.1 F :=
+    ControlledPath α a b hab X.val.1 (V →L[ℝ] F) →L[ℝ] ControlledPath α a b hab X.val.1 F :=
   LinearMap.mkContinuous (roughIntegralLinearMap hab X Λ hΛ hα)
     (roughIntegralBoundConst a b X Λ) (norm_roughIntegralControlled_le hab X Λ hΛ hα)
 
@@ -698,7 +701,7 @@ theorem roughIntegralCLM_def (hab : a ≤ b) (X : HolderRoughPath B α (Set.Icc 
 @[simp, grind =] theorem roughIntegralCLM_apply (hab : a ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) :
+    (hα : (1 / 3 : ℝ) < (α : ℝ)) (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) :
     roughIntegralCLM hab X Λ hΛ hα Y = roughIntegralControlled hab X Λ hΛ hα Y := rfl
 end RoughSewingAndClosure
 
@@ -729,16 +732,16 @@ theorem scalarRoughContraction_mul (Φ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) (u v :
 /-- Scalar anchored trace $x_0 + X(a, \cdot)$ with derivative $1$ satisfies `IsControlledPath`. -/
 theorem isControlledPath_anchoredTrace {a b : ℝ} (hab : a ≤ b) {α : ℝ≥0}
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ) :
-    IsControlledPath α (X.1.1 : Set.Icc a b × Set.Icc a b → ℝ)
+    IsControlledPath α (X.val.1 : Set.Icc a b × Set.Icc a b → ℝ)
       (fun t ↦ ContinuousLinearMap.mul ℝ ℝ
-        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t))
+        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t))
       (fun _ ↦ ContinuousLinearMap.mul ℝ ℝ) := by
   refine ⟨by simp only [sub_self]; exact memTwoParamHolder_zero α, ?_⟩
-  have hrem0 : controlledRemainder (X.1.1 : Set.Icc a b × Set.Icc a b → ℝ)
+  have hrem0 : controlledRemainder (X.val.1 : Set.Icc a b × Set.Icc a b → ℝ)
       (fun t ↦ ContinuousLinearMap.mul ℝ ℝ
-        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t))
+        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t))
       (fun _ ↦ ContinuousLinearMap.mul ℝ ℝ) = 0 := by
-    funext ⟨s, t⟩; have hxt := X.2.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
+    funext ⟨s, t⟩; have hxt := X.property.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
     dsimp only at hxt; rw [controlledRemainder_apply, Pi.zero_apply]; dsimp only
     rw [hxt, map_add, add_sub_cancel_left, sub_self]
   rw [hrem0]; exact memTwoParamHolder_zero (2 * α)
@@ -746,10 +749,10 @@ theorem isControlledPath_anchoredTrace {a b : ℝ} (hab : a ≤ b) {α : ℝ≥0
 /-- Bundled controlled path $(x, 1)$ of the anchored trace $x(t) = x_0 + X(a, t)$. -/
 noncomputable def anchoredTraceControlledPath {a b : ℝ} (hab : a ≤ b) {α : ℝ≥0}
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ) :
-    ControlledPath α a b hab X.1.1 (ℝ →L[ℝ] ℝ) :=
+    ControlledPath α a b hab X.val.1 (ℝ →L[ℝ] ℝ) :=
   ControlledPath.ofIsControlledPath
     (fun t ↦ ContinuousLinearMap.mul ℝ ℝ
-      (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t))
+      (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t))
     (fun _ ↦ ContinuousLinearMap.mul ℝ ℝ) (isControlledPath_anchoredTrace hab X x₀)
 
 /-- Definitional expansion of `RoughPath.anchoredTraceControlledPath`. -/
@@ -757,14 +760,14 @@ theorem anchoredTraceControlledPath_def {a b : ℝ} (hab : a ≤ b) {α : ℝ≥
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ) :
     anchoredTraceControlledPath hab X x₀ = ControlledPath.ofIsControlledPath
       (fun t ↦ ContinuousLinearMap.mul ℝ ℝ
-        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t))
+        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t))
       (fun _ ↦ ContinuousLinearMap.mul ℝ ℝ) (isControlledPath_anchoredTrace hab X x₀) := rfl
 
 /-- Underlying trajectory of `RoughPath.anchoredTraceControlledPath`. -/
 @[simp, grind =] theorem anchoredTraceControlledPath_path {a b : ℝ} (hab : a ≤ b) {α : ℝ≥0}
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ) :
     (anchoredTraceControlledPath hab X x₀).path = fun t ↦ ContinuousLinearMap.mul ℝ ℝ
-      (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t) := rfl
+      (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t) := rfl
 
 /-- Gubinelli derivative of `RoughPath.anchoredTraceControlledPath`. -/
 @[simp, grind =] theorem anchoredTraceControlledPath_deriv {a b : ℝ} (hab : a ≤ b) {α : ℝ≥0}
@@ -776,7 +779,7 @@ theorem anchoredTraceControlledPath_def {a b : ℝ} (hab : a ≤ b) {α : ℝ≥
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ) :
     (anchoredTraceControlledPath hab X x₀).remainder = 0 := by
   apply TwoParamHolderSpace.ext; rintro ⟨s, t⟩
-  have hxt := X.2.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t; dsimp only at hxt
+  have hxt := X.property.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t; dsimp only at hxt
   rw [ControlledPath.remainder_apply, TwoParamHolderSpace.zero_apply,
     anchoredTraceControlledPath_path, anchoredTraceControlledPath_deriv]
   dsimp only; rw [hxt, map_add, add_sub_cancel_left, sub_self]
@@ -787,9 +790,10 @@ private lemma dyadicGermSum_anchoredTrace_eq_of_le {a b : ℝ} (hab : a ≤ b) {
     dyadicGermSum n
         (roughGerm hab X scalarRoughContraction (anchoredTraceControlledPath hab X x₀))
         ((s : ℝ), (t : ℝ)) =
-      anchoredTrace x₀ (controlledBasepoint hab) (fun pq ↦ (X.1.1 pq, X.1.2 pq)) s *
-        X.1.1 (s, t) + X.1.2 (s, t) := by
-  have hsub : Set.Icc (s : ℝ) (t : ℝ) ⊆ Set.Icc a b := (convex_Icc a b).ordConnected.out s.2 t.2
+      anchoredTrace x₀ (controlledBasepoint hab) (fun pq ↦ (X.val.1 pq, X.val.2 pq)) s *
+        X.val.1 (s, t) + X.val.2 (s, t) := by
+  have hsub : Set.Icc (s : ℝ) (t : ℝ) ⊆ Set.Icc a b :=
+      (convex_Icc a b).ordConnected.out s.property t.property
   induction n with
   | zero =>
     rw [dyadicGermSum_zero, roughGerm_coe, anchoredTraceControlledPath_path,
@@ -824,8 +828,8 @@ theorem roughIntegral_anchoredTraceControlledPath {a b : ℝ} (hab : a ≤ b) {�
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ)
     (s t : Set.Icc a b) :
     roughIntegral hab X scalarRoughContraction (anchoredTraceControlledPath hab X x₀) (s, t) =
-      anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) s *
-        X.1.1 (s, t) + X.1.2 (s, t) := by
+      anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) s *
+        X.val.1 (s, t) + X.val.2 (s, t) := by
   rw [roughIntegral_apply]; rcases le_or_gt (s : ℝ) (t : ℝ) with hst | hts
   · refine sewingMap_of_tendsto_of_le hst ?_
     simp_rw [dyadicGermSum_anchoredTrace_eq_of_le hab X x₀ s t hst]; exact tendsto_const_nhds
@@ -833,18 +837,18 @@ theorem roughIntegral_anchoredTraceControlledPath {a b : ℝ} (hab : a ≤ b) {�
     have hle : sewingMap
           (roughGerm hab X scalarRoughContraction (anchoredTraceControlledPath hab X x₀))
           ((t : ℝ), (s : ℝ)) =
-        anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t *
-          X.1.1 (t, s) + X.1.2 (t, s) := by
+        anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t *
+          X.val.1 (t, s) + X.val.2 (t, s) := by
       refine sewingMap_of_tendsto_of_le hts.le ?_
       simp_rw [dyadicGermSum_anchoredTrace_eq_of_le hab X x₀ t s hts.le]; exact tendsto_const_nhds
-    have hswap := X.2.swap_eq_chenInv s t
-    have hfst_swap : X.1.1 (t, s) = -X.1.1 (s, t) := by
+    have hswap := X.property.swap_eq_chenInv s t
+    have hfst_swap : X.val.1 (t, s) = -X.val.1 (s, t) := by
       simpa only [fst_chenInv] using congrArg Prod.fst hswap
-    have hsnd_swap : X.1.2 (t, s) = -X.1.2 (s, t) + X.1.1 (s, t) * X.1.1 (s, t) := by
-      have hmul : (ContinuousLinearMap.mul ℝ ℝ).toLinearMap₁₂ (X.1.1 (s, t)) (X.1.1 (s, t)) =
-          X.1.1 (s, t) * X.1.1 (s, t) := rfl
+    have hsnd_swap : X.val.2 (t, s) = -X.val.2 (s, t) + X.val.1 (s, t) * X.val.1 (s, t) := by
+      have hmul : (ContinuousLinearMap.mul ℝ ℝ).toLinearMap₁₂ (X.val.1 (s, t)) (X.val.1 (s, t)) =
+          X.val.1 (s, t) * X.val.1 (s, t) := rfl
       simpa only [snd_chenInv, hmul] using congrArg Prod.snd hswap
-    have htr := X.2.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
+    have htr := X.property.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
     dsimp only at htr; rw [hle, htr, hfst_swap, hsnd_swap]; ring
 
 /-- Scalar weakly geometric rough integration by parts ($\alpha \ge 0$). -/
@@ -852,30 +856,31 @@ theorem roughIntegral_anchoredTraceControlledPath_of_isGeometricStepTwo {a b : �
     {α : ℝ≥0} (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ : ℝ)
     (hgeom : ∀ p q : Set.Icc a b,
       IsGeometricStepTwo (ContinuousLinearMap.mul ℝ ℝ).toLinearMap₁₂
-        (ContinuousLinearMap.id ℝ ℝ).toLinearMap (X.1.1 (p, q), X.1.2 (p, q)))
+        (ContinuousLinearMap.id ℝ ℝ).toLinearMap (X.val.1 (p, q), X.val.2 (p, q)))
     (s t : Set.Icc a b) :
     roughIntegral hab X scalarRoughContraction (anchoredTraceControlledPath hab X x₀) (s, t) =
       (1 / 2 : ℝ) *
-        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t ^ 2 -
-          anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) s ^ 2) := by
+        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t ^ 2 -
+          anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦
+              (X.val.1 st, X.val.2 st)) s ^ 2) := by
   have hshuf := isGeometricStepTwo_iff.mp (hgeom s t)
-  change X.1.2 (s, t) + X.1.2 (s, t) = X.1.1 (s, t) * X.1.1 (s, t) at hshuf
-  have hsnd : X.1.2 (s, t) = (1 / 2 : ℝ) * X.1.1 (s, t) ^ 2 := by linarith [sq (X.1.1 (s, t))]
-  have htr := X.2.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
+  change X.val.2 (s, t) + X.val.2 (s, t) = X.val.1 (s, t) * X.val.1 (s, t) at hshuf
+  have hsnd : X.val.2 (s, t) = (1 / 2 : ℝ) * X.val.1 (s, t) ^ 2 := by linarith [sq (X.val.1 (s, t))]
+  have htr := X.property.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
   dsimp only at htr; rw [roughIntegral_anchoredTraceControlledPath hab X x₀ s t, hsnd, htr]; ring
 
 /-- Scalar Itô rough integration by parts with quadratic-variation drift $c \in \mathbb{R}$. -/
 theorem roughIntegral_anchoredTraceControlledPath_of_ito {a b : ℝ} (hab : a ≤ b) {α : ℝ≥0}
     (X : HolderRoughPath (ContinuousLinearMap.mul ℝ ℝ) α (Set.Icc a b)) (x₀ c : ℝ)
     (hito : ∀ p q : Set.Icc a b,
-      X.1.2 (p, q) = (1 / 2 : ℝ) * (X.1.1 (p, q)) ^ 2 - (1 / 2 : ℝ) * c * ((q : ℝ) - (p : ℝ)))
+      X.val.2 (p, q) = (1 / 2 : ℝ) * (X.val.1 (p, q)) ^ 2 - (1 / 2 : ℝ) * c * ((q : ℝ) - (p : ℝ)))
     (s t : Set.Icc a b) :
     roughIntegral hab X scalarRoughContraction (anchoredTraceControlledPath hab X x₀) (s, t) =
       (1 / 2 : ℝ) *
-        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) t ^ 2 -
-          anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.1.1 st, X.1.2 st)) s ^ 2) -
+        (anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) t ^ 2 -
+          anchoredTrace x₀ (controlledBasepoint hab) (fun st ↦ (X.val.1 st, X.val.2 st)) s ^ 2) -
         (1 / 2 : ℝ) * c * ((t : ℝ) - (s : ℝ)) := by
-  have htr := X.2.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
+  have htr := X.property.anchoredTrace_add_fst x₀ (controlledBasepoint hab) s t
   dsimp only at htr
   rw [roughIntegral_anchoredTraceControlledPath hab X x₀ s t, hito s t, htr]; ring
 end ScalarAnchoredTrace

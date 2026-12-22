@@ -737,7 +737,7 @@ theorem isFinDimTorsionFreeClass_iff_closed (V : ObjectProperty (ModuleCat.{u} �
         ModuleCat.ofHom (K₀.mapQ K M.subtype fun x hx ↦ ⟨x, hx, rfl⟩)
       let g : ModuleCat.of Λ (X ⧸ K) ⟶ ModuleCat.of Λ (X ⧸ M) :=
         ModuleCat.ofHom (Submodule.factor hKM)
-      have hfg : f ≫ g = 0 := by ext x; exact (Submodule.Quotient.mk_eq_zero M).mpr x.2
+      have hfg : f ≫ g = 0 := by ext x; exact (Submodule.Quotient.mk_eq_zero M).mpr x.property
       have hSex : (ShortComplex.mk f g hfg).ShortExact := by
         refine ModuleCat.shortComplex_shortExact _ ?_ ?_ (Submodule.factor_surjective hKM)
         · intro q
@@ -746,9 +746,9 @@ theorem isFinDimTorsionFreeClass_iff_closed (V : ObjectProperty (ModuleCat.{u} �
             rfl⟩, ?_⟩
           rintro ⟨q', hq'⟩
           induction q' using Submodule.Quotient.induction_on with | _ y =>
-          have hyx : y.1 - x ∈ K := (Submodule.Quotient.eq K).mp hq'
+          have hyx : y.val - x ∈ K := (Submodule.Quotient.eq K).mp hq'
           exact (Submodule.Quotient.mk_eq_zero M).mpr <|
-            sub_sub_cancel y.1 x ▸ M.sub_mem y.2 (hKM hyx)
+            sub_sub_cancel y.val x ▸ M.sub_mem y.property (hKM hyx)
         · intro q₁ q₂ hq
           induction q₁ using Submodule.Quotient.induction_on with | _ x₁ =>
           induction q₂ using Submodule.Quotient.induction_on with | _ x₂ =>
@@ -760,7 +760,7 @@ theorem isFinDimTorsionFreeClass_iff_closed (V : ObjectProperty (ModuleCat.{u} �
           (le_antisymm (Submodule.finrank_mono (show K.restrictScalars k ≤ M.restrictScalars k
             from hKM)) (hMin K hVK))
       ext x
-      have hxK : x.1 ∈ K := by change x.1 ∈ K.restrictScalars k; rw [hKeq]; exact x.2
+      have hxK : x.val ∈ K := by change x.val ∈ K.restrictScalars k; rw [hKeq]; exact x.property
       obtain ⟨y, hy, hyx⟩ := hxK
       exact (Subtype.ext hyx : y = x) ▸ hy
     · exact FiniteDimensional.of_injective (M.subtype.restrictScalars k) M.injective_subtype
@@ -810,18 +810,18 @@ theorem stabilizes_of_iSup_eq_isFinitelyGeneratedByObj_inf_finDim (M : ModuleCat
 
 private lemma isDirected_finDimSubmodules (M : ModuleCat.{u} Λ) :
     IsDirected {N : Submodule Λ M // FiniteDimensional k N} (· ≤ ·) := ⟨fun N₁ N₂ ↦ by
-  have h₁ : FiniteDimensional k N₁.1 := N₁.2
-  have h₂ : FiniteDimensional k N₂.1 := N₂.2
-  have hsup : FiniteDimensional k ↥(N₁.1 ⊔ N₂.1) := by
-    let p : (N₁.1 × N₂.1) →ₗ[k] ↥(N₁.1 ⊔ N₂.1) :=
-      { toFun := fun x ↦ ⟨x.1.1 + x.2.1, Submodule.add_mem_sup x.1.2 x.2.2⟩
-        map_add' := fun x y ↦ Subtype.ext (add_add_add_comm x.1.1 y.1.1 x.2.1 y.2.1)
+  have h₁ : FiniteDimensional k N₁.val := N₁.property
+  have h₂ : FiniteDimensional k N₂.val := N₂.property
+  have hsup : FiniteDimensional k ↥(N₁.val ⊔ N₂.val) := by
+    let p : (N₁.val × N₂.val) →ₗ[k] ↥(N₁.val ⊔ N₂.val) :=
+      { toFun := fun x ↦ ⟨x.1.val + x.2.val, Submodule.add_mem_sup x.1.property x.2.property⟩
+        map_add' := fun x y ↦ Subtype.ext (add_add_add_comm x.1.val y.1.val x.2.val y.2.val)
         map_smul' := fun c x ↦ Subtype.ext (by simp [smul_add]) }
     refine Module.Finite.of_surjective p fun ⟨z, hz⟩ ↦ ?_
     obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp hz
     exact ⟨(⟨x, hx⟩, ⟨y, hy⟩), Subtype.ext hxy⟩
-  exact ⟨⟨N₁.1 ⊔ N₂.1, hsup⟩, (le_sup_left : N₁.1 ≤ N₁.1 ⊔ N₂.1),
-    (le_sup_right : N₂.1 ≤ N₁.1 ⊔ N₂.1)⟩⟩
+  exact ⟨⟨N₁.val ⊔ N₂.val, hsup⟩, (le_sup_left : N₁.val ≤ N₁.val ⊔ N₂.val),
+    (le_sup_right : N₂.val ≤ N₁.val ⊔ N₂.val)⟩⟩
 
 private lemma exists_unique_finDimTorsion_submodule {U V : ObjectProperty (ModuleCat.{u} Λ)}
     (hUV : IsFinDimTorsionPair k Λ U V) (M : ModuleCat.{u} Λ)
@@ -889,7 +889,7 @@ theorem isGeneratedByObj_inf_finDim_eq_isFinitelyGeneratedByObj_inf_finDim
   choose v hv using hpre
   let S : Finset (M ⟶ X) := Finset.univ.biUnion fun i ↦ (v i).support
   let eFin : Fin S.card ≃ S := S.equivFin.symm
-  let π : (⨁ fun _ : Fin S.card ↦ M) ⟶ X := biproduct.desc fun j ↦ (eFin j).1
+  let π : (⨁ fun _ : Fin S.card ↦ M) ⟶ X := biproduct.desc fun j ↦ (eFin j).val
   refine ⟨S.card, π, (ModuleCat.epi_iff_surjective π).mpr fun x ↦ ?_⟩
   rw [← bX.sum_repr x]
   have hmem : ∀ i : Fin r, bX i ∈ LinearMap.range π.hom := fun i ↦ by
@@ -902,8 +902,8 @@ theorem isGeneratedByObj_inf_finDim_eq_isFinitelyGeneratedByObj_inf_finDim
     let j : Fin S.card := S.equivFin ⟨f, hfS⟩
     refine ⟨biproduct.ι (fun _ : Fin S.card ↦ M) j (v i f), ?_⟩
     have h1 : π.hom (biproduct.ι (fun _ : Fin S.card ↦ M) j (v i f)) = f.hom (v i f) := by
-      have hb := ConcreteCategory.congr_hom (biproduct.ι_desc (fun t ↦ (eFin t).1) j) (v i f)
-      have heq : (eFin j).1 = f := by simp [eFin, j]
+      have hb := ConcreteCategory.congr_hom (biproduct.ι_desc (fun t ↦ (eFin t).val) j) (v i f)
+      have heq : (eFin j).val = f := by simp [eFin, j]
       exact hb.trans (by rw [heq])
     have h2 : ((coprodIsoDirectSum (fun _ : (M ⟶ X) ↦ M)).inv ≫
         ObjectProperty.evalSigmaDesc M X).hom
@@ -964,14 +964,14 @@ theorem exists_filtered_colimit_finDimSubmodules (M : ModuleCat.{u} Λ) :
   have : Nonempty I := ⟨⟨⊥, inferInstance⟩⟩
   have : IsDirected I (· ≤ ·) := isDirected_finDimSubmodules (k := k) M
   let D : I ⥤ ModuleCat.{u} Λ :=
-    { obj := fun N ↦ ModuleCat.of Λ N.1
+    { obj := fun N ↦ ModuleCat.of Λ N.val
       map := fun {N₁ N₂} h ↦ ModuleCat.ofHom (Submodule.inclusion (leOfHom h))
       map_id := fun _ ↦ rfl
       map_comp := fun _ _ ↦ rfl }
   let c : Cocone D :=
     { pt := M
       ι :=
-        { app := fun N ↦ ModuleCat.ofHom N.1.subtype
+        { app := fun N ↦ ModuleCat.ofHom N.val.subtype
           naturality := fun _ _ _ ↦ rfl } }
   let φ : colimit D ⟶ M := colimit.desc D c
   have hSurj : Function.Surjective φ.hom := fun x ↦ by
@@ -990,7 +990,7 @@ theorem exists_filtered_colimit_finDimSubmodules (M : ModuleCat.{u} Λ) :
       exact hfac.symm.trans hz
     have hzero : (⟨x, hx⟩ : D.obj N) = 0 := Subtype.ext hx0
     rw [hzero, map_zero]
-  exact ⟨I, inferInstance, inferInstance, D, fun N ↦ N.2, fun N ↦ ⟨N.1, ⟨Iso.refl _⟩⟩,
+  exact ⟨I, inferInstance, inferInstance, D, fun N ↦ N.property, fun N ↦ ⟨N.val, ⟨Iso.refl _⟩⟩,
     ⟨(LinearEquiv.ofBijective φ.hom ⟨hInj, hSurj⟩).toModuleIso⟩⟩
 
 private lemma exists_map_eq_on_finset {I : Type u} [SmallCategory I] [IsFiltered I]
@@ -1151,22 +1151,23 @@ theorem crawleyBoevey_limClosure_eq {U V : ObjectProperty (ModuleCat.{u} Λ)}
     let I := {N : Submodule Λ M // FiniteDimensional k N}
     have : Nonempty I := ⟨⟨⊥, inferInstance⟩⟩
     have hDir : IsDirected I (· ≤ ·) := isDirected_finDimSubmodules (k := k) M
-    choose t ht_le htU htV using fun N : I ↦ exists_unique_finDimTorsion_submodule hUV M N.1 N.2
+    choose t ht_le htU htV using fun N : I ↦ exists_unique_finDimTorsion_submodule hUV M N.val
+        N.property
     have ht_mono : ∀ {N₁ N₂ : I}, N₁ ≤ N₂ → t N₁ ≤ t N₂ := fun {N₁ N₂} hle x hx ↦ by
-      let φ : ModuleCat.of Λ (t N₁) ⟶ ModuleCat.of Λ (N₂.1 ⧸ (t N₂).comap N₂.1.subtype) :=
+      let φ : ModuleCat.of Λ (t N₁) ⟶ ModuleCat.of Λ (N₂.val ⧸ (t N₂).comap N₂.val.subtype) :=
         ModuleCat.ofHom
-          (((t N₂).comap N₂.1.subtype).mkQ.comp (Submodule.inclusion ((ht_le N₁).trans hle)))
+          (((t N₂).comap N₂.val.subtype).mkQ.comp (Submodule.inclusion ((ht_le N₁).trans hle)))
       have h0 : φ.hom ⟨x, hx⟩ = 0 := by rw [hUV.2.2.2.2.1 φ (htU N₁) (htV N₂)]; rfl
-      exact (Submodule.Quotient.mk_eq_zero ((t N₂).comap N₂.1.subtype)).mp h0
+      exact (Submodule.Quotient.mk_eq_zero ((t N₂).comap N₂.val.subtype)).mp h0
     let L : Submodule Λ M := ⨆ N : I, t N
     have hL_mem : ∀ x : M, x ∈ L ↔ ∃ N : I, x ∈ t N := fun x ↦
       ⟨fun hx ↦ (Submodule.mem_iSup_of_directed t fun N₁ N₂ ↦
           let ⟨N₃, h₁, h₂⟩ := hDir.directed N₁ N₂; ⟨N₃, ht_mono h₁, ht_mono h₂⟩).mp hx,
         fun ⟨N, hxN⟩ ↦ Submodule.mem_iSup_of_mem N hxN⟩
     let Dq : I ⥤ ModuleCat.{u} Λ :=
-      { obj := fun N ↦ ModuleCat.of Λ (N.1 ⧸ (t N).comap N.1.subtype)
+      { obj := fun N ↦ ModuleCat.of Λ (N.val ⧸ (t N).comap N.val.subtype)
         map := fun {N₁ N₂} h ↦ ModuleCat.ofHom
-          (((t N₁).comap N₁.1.subtype).mapQ ((t N₂).comap N₂.1.subtype)
+          (((t N₁).comap N₁.val.subtype).mapQ ((t N₂).comap N₂.val.subtype)
             (Submodule.inclusion (leOfHom h)) fun _ hx ↦ ht_mono (leOfHom h) hx)
         map_id := fun _ ↦ by ext x; rfl
         map_comp := fun _ _ ↦ by ext x; rfl }
@@ -1174,7 +1175,7 @@ theorem crawleyBoevey_limClosure_eq {U V : ObjectProperty (ModuleCat.{u} Λ)}
       { pt := ModuleCat.of Λ (M ⧸ L)
         ι :=
           { app := fun N ↦ ModuleCat.ofHom
-              (((t N).comap N.1.subtype).liftQ (L.mkQ.comp N.1.subtype) fun _ hx ↦
+              (((t N).comap N.val.subtype).liftQ (L.mkQ.comp N.val.subtype) fun _ hx ↦
                 (Submodule.Quotient.mk_eq_zero L).mpr (Submodule.mem_iSup_of_mem N hx))
             naturality := fun _ _ _ ↦ by ext x; rfl } }
     let ψ : colimit Dq ⟶ ModuleCat.of Λ (M ⧸ L) := colimit.desc Dq cq
@@ -1193,10 +1194,10 @@ theorem crawleyBoevey_limClosure_eq {U V : ObjectProperty (ModuleCat.{u} Λ)}
       induction q using Submodule.Quotient.induction_on with | _ x =>
       have hfac := ConcreteCategory.congr_hom (colimit.ι_desc cq N) (Submodule.Quotient.mk x)
       obtain ⟨N', hxN'⟩ :=
-        (hL_mem x.1).mp ((Submodule.Quotient.mk_eq_zero L).mp (hfac.symm.trans hz))
+        (hL_mem x.val).mp ((Submodule.Quotient.mk_eq_zero L).mp (hfac.symm.trans hz))
       obtain ⟨N'', h1, h2⟩ := hDir.directed N N'
       have hmap0 : Dq.map (homOfLE h1) (Submodule.Quotient.mk x) = 0 :=
-        (Submodule.Quotient.mk_eq_zero ((t N'').comap N''.1.subtype)).mpr (ht_mono h2 hxN')
+        (Submodule.Quotient.mk_eq_zero ((t N'').comap N''.val.subtype)).mpr (ht_mono h2 hxN')
       rw [← ConcreteCategory.congr_hom (colimit.w Dq (homOfLE h1)) (Submodule.Quotient.mk x),
         ConcreteCategory.comp_apply, hmap0, map_zero]
     have hML_V : U.rightOrthogonal (ModuleCat.of Λ (M ⧸ L)) := hLimV ▸
@@ -1356,18 +1357,19 @@ direct limits. -/
     {p : ObjectProperty (ModuleCat.{u} Λ) × ObjectProperty (ModuleCat.{u} Λ) //
       IsDicksonTorsionPair p.1 p.2 ∧ IsClosedUnderDirectLimits p.2} where
   toFun p :=
-    ⟨(limClosure p.1.1, limClosure p.1.2),
-      ⟨crawleyBoevey_isDicksonTorsionPair p.2, by
-        rw [(crawleyBoevey_limClosure_eq p.2).2.2]
-        exact isClosedUnderDirectLimits_rightOrthogonal_of_le_finDim p.2.1⟩⟩
+    ⟨(limClosure p.val.1, limClosure p.val.2),
+      ⟨crawleyBoevey_isDicksonTorsionPair p.property, by
+        rw [(crawleyBoevey_limClosure_eq p.property).2.2]
+        exact isClosedUnderDirectLimits_rightOrthogonal_of_le_finDim p.property.1⟩⟩
   invFun q :=
-    ⟨(q.1.1 ⊓ finDimProp k Λ, q.1.2 ⊓ finDimProp k Λ),
-      isFinDimTorsionPair_inf_of_isDicksonTorsionPair (k := k) q.2.1⟩
+    ⟨(q.val.1 ⊓ finDimProp k Λ, q.val.2 ⊓ finDimProp k Λ),
+      isFinDimTorsionPair_inf_of_isDicksonTorsionPair (k := k) q.property.1⟩
   left_inv p := Subtype.ext <|
-    Prod.ext (crawleyBoevey_inf_finDim p.2).1 (crawleyBoevey_inf_finDim p.2).2
+    Prod.ext (crawleyBoevey_inf_finDim p.property).1 (crawleyBoevey_inf_finDim p.property).2
   right_inv q := by
     apply Subtype.ext
-    obtain ⟨U, V, hUV, hT, hF⟩ := (crawleyBoevey_mem_image_iff (k := k) q.2.1).mpr q.2.2
+    obtain ⟨U, V, hUV, hT, hF⟩ := (crawleyBoevey_mem_image_iff (k :=
+        k) q.property.1).mpr q.property.2
     have hinf := crawleyBoevey_inf_finDim hUV
     exact Prod.ext (by dsimp; rw [hT, hinf.1]) (by dsimp; rw [hF, hinf.2])
 
@@ -1376,15 +1378,15 @@ direct limits. -/
 lemma crawleyBoeveyTorsionPairEquiv_apply
     (p : {p : ObjectProperty (ModuleCat.{u} Λ) × ObjectProperty (ModuleCat.{u} Λ) //
       IsFinDimTorsionPair k Λ p.1 p.2}) :
-    (crawleyBoeveyTorsionPairEquiv k Λ p).1 = (limClosure p.1.1, limClosure p.1.2) := rfl
+    (crawleyBoeveyTorsionPairEquiv k Λ p).val = (limClosure p.val.1, limClosure p.val.2) := rfl
 
 /-- Inverse evaluation formula for `crawleyBoeveyTorsionPairEquiv`. -/
 @[simp, grind =]
 lemma crawleyBoeveyTorsionPairEquiv_symm_apply
     (q : {p : ObjectProperty (ModuleCat.{u} Λ) × ObjectProperty (ModuleCat.{u} Λ) //
       IsDicksonTorsionPair p.1 p.2 ∧ IsClosedUnderDirectLimits p.2}) :
-    ((crawleyBoeveyTorsionPairEquiv k Λ).symm q).1 =
-      (q.1.1 ⊓ finDimProp k Λ, q.1.2 ⊓ finDimProp k Λ) := rfl
+    ((crawleyBoeveyTorsionPairEquiv k Λ).symm q).val =
+      (q.val.1 ⊓ finDimProp k Λ, q.val.2 ⊓ finDimProp k Λ) := rfl
 
 end CrawleyBoeveyEquiv
 
@@ -1433,10 +1435,10 @@ theorem not_isClosedUnderDirectLimits_finDimProp_field (k : Type) [Field k] :
       smul_mem' := fun _ _ ha m hm ↦ by simp [ha m hm] }
   have hSfin : ∀ n, FiniteDimensional k (S n) := fun n ↦
     FiniteDimensional.of_injective
-      ({ toFun := fun f i ↦ f.1 i.1, map_add' := fun _ _ ↦ rfl,
+      ({ toFun := fun f i ↦ f.val i.val, map_add' := fun _ _ ↦ rfl,
          map_smul' := fun _ _ ↦ rfl } : S n →ₗ[k] (Fin n → k)) fun f g h ↦ Subtype.ext <|
       funext fun m ↦ if hm : m < n then congrFun h ⟨m, hm⟩
-        else (f.2 m (Nat.le_of_not_lt hm)).trans (g.2 m (Nat.le_of_not_lt hm)).symm
+        else (f.property m (Nat.le_of_not_lt hm)).trans (g.property m (Nat.le_of_not_lt hm)).symm
   let D : ℕ ⥤ ModuleCat.{0} k :=
     { obj := fun n ↦ ModuleCat.of k (S n)
       map := fun h ↦ ModuleCat.ofHom (Submodule.inclusion fun _ hf m hm ↦
@@ -1446,15 +1448,15 @@ theorem not_isClosedUnderDirectLimits_finDimProp_field (k : Type) [Field k] :
     { pt := ModuleCat.of k (ℕ → k), ι := { app := fun n ↦ ModuleCat.ofHom (S n).subtype } }
   let φ : (colimit D : ModuleCat.{0} k) ⟶ ModuleCat.of k (ℕ → k) := colimit.desc D c
   let r := Module.finrank k (colimit D : ModuleCat.{0} k) + 1
-  have hsingle : ∀ i : Fin r, (Pi.single i.1 (1 : k) : ℕ → k) ∈ S (i.1 + 1) := fun i m hm ↦
+  have hsingle : ∀ i : Fin r, (Pi.single i.val (1 : k) : ℕ → k) ∈ S (i.val + 1) := fun i m hm ↦
     Pi.single_eq_of_ne (by omega) _
   let v (i : Fin r) : (colimit D : ModuleCat.{0} k) :=
-    colimit.ι D (i.1 + 1) ⟨Pi.single i.1 1, hsingle i⟩
-  have hφv : ∀ i : Fin r, φ.hom (v i) = Pi.single i.1 1 := fun i ↦
-    ConcreteCategory.congr_hom (colimit.ι_desc c (i.1 + 1)) ⟨Pi.single i.1 1, hsingle i⟩
+    colimit.ι D (i.val + 1) ⟨Pi.single i.val 1, hsingle i⟩
+  have hφv : ∀ i : Fin r, φ.hom (v i) = Pi.single i.val 1 := fun i ↦
+    ConcreteCategory.congr_hom (colimit.ι_desc c (i.val + 1)) ⟨Pi.single i.val 1, hsingle i⟩
   have hlin : LinearIndependent k v :=
     LinearIndependent.of_comp φ.hom (by
-      have heq : (fun i : Fin r ↦ φ.hom (v i)) = fun i : Fin r ↦ Pi.single i.1 (1 : k) :=
+      have heq : (fun i : Fin r ↦ φ.hom (v i)) = fun i : Fin r ↦ Pi.single i.val (1 : k) :=
         funext hφv
       change LinearIndependent k (fun i : Fin r ↦ φ.hom (v i))
       rw [heq]

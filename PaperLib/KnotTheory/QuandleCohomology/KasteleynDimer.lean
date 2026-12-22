@@ -18,6 +18,11 @@ over boolean crossing-lift states.
   `Matrix.crossingLiftMatrix`, `Matrix.sum_permanent_crossingLiftMatrix`,
   `Matrix.sum_det_crossingLiftMatrix`,
   `Matrix.pow_mul_sum_permanent_crossingLiftMatrix_eq_mul_det`.
+
+## References
+
+* Alexander I. Bobenko, Nikolai Bobenko, *Dimers and M-Curves: Limit Shapes from Riemann
+  Surfaces*, arXiv:2407.19462 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

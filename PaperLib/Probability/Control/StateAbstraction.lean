@@ -35,6 +35,12 @@ the Bellman operators of `FiniteHorizonMDP.Basic` and `MarkovDecisionProcess.Bas
 - `ProbabilityTheory.exists_nontrivial_stateAbstraction_fin_three`,
   `ProbabilityTheory.exists_not_suboptimal_bound_without_qStar_close`: nontrivial three-state
   aggregation witness and sharpness counterexample without $Q^*$-closeness.
+
+## References
+
+* Marc Rigter, Danial Dervovic, Parisa Hassanzadeh, Jason Long, Parisa Zehtabi, et al., *Optimal
+  Admission Control for Multiclass Queues with Time-Varying Arrival Rates via State
+  Abstraction*, arXiv:2203.08019 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

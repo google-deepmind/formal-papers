@@ -36,6 +36,12 @@ short-time asymptotic bounds for Robin and Dirichlet boundary kernels.
   `LaplaceTransform.dirichletFluxKernel`,
   `LaplaceTransform.realLaplaceTransform_dirichletFluxKernel`,
   `LaplaceTransform.abs_dirichletFluxKernel_sub_le`.
+
+## References
+
+* Anani Kwassi, *Analytical approximations in short times of exact operational solutions to
+  reaction diffusion problems on bounded intervals*, arXiv:2305.12911 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -73,6 +73,11 @@ odometer on $\{0, 1\}^{\mathbb{N}}$, and ternary word cylinders of the middle-th
   `cantorWordRightEndpoint_mem_cantorWordCylinder`, `coe_cantorWordRightEndpoint_sub_leftEndpoint`,
   `coe_cantorWordRightEndpoint_sub_leftEndpoint_zpow`,
   `coe_mem_Icc_endpoints_of_mem_cantorWordCylinder`.
+
+## References
+
+* A. N. Fletcher, *On the ternary Cantor set and Julia sets*, arXiv:2607.05265 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -17,6 +17,11 @@ faces, and side counts.
 - `TauCeti.PolygonalComplex.mergeFacePair`, `TauCeti.PolygonalComplex.mergeFaces_graph_V`,
   `TauCeti.PolygonalComplex.mergeFaces_Face`, `TauCeti.PolygonalComplex.mergeFaces_sides_none`,
   `TauCeti.PolygonalComplex.mergeFaces_sides_some`: merged polygonal complex and `@[simp]` API.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,7 +52,7 @@ structure IsMergeableFacePair (C : PolygonalComplex.{0, 0, 0}) (f₁ f₂ : C.Fa
   interior_edge : ∀ (f : C.Face) (i : Fin (C.sides f)),
     C.graph.toGeomEdge (C.side f i) =
       C.graph.toGeomEdge (C.side f₁ ⟨0, lt_of_lt_of_le (by decide) two_le_sides₁⟩) →
-    (f = f₁ ∧ i.1 = 0) ∨ (f = f₂ ∧ i.1 = 0)
+    (f = f₁ ∧ i.val = 0) ∨ (f = f₂ ∧ i.val = 0)
 
 /-- No non-initial side of `f₁` shares the geometric edge of `side f₁ 0`. -/
 theorem merge_side_ne₁ {C : PolygonalComplex.{0, 0, 0}} {f₁ f₂ : C.Face}
@@ -81,10 +86,10 @@ theorem merge_side_ne_other {C : PolygonalComplex.{0, 0, 0}} {f₁ f₂ : C.Face
   · exact hf₂ h2
 
 private theorem finRotate_val_eq_merge {n : ℕ} (k : Fin n) :
-    (finRotate n k).1 = (k.1 + 1) % n := by
-  have hk := k.2
+    (finRotate n k).val = (k.val + 1) % n := by
+  have hk := k.isLt
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  by_cases h1 : k.1 + 1 < m + 1
+  by_cases h1 : k.val + 1 < m + 1
   · rw [finRotate_of_lt (by omega), Nat.mod_eq_of_lt h1]
   · have hkm : k = Fin.last m := Fin.ext (by dsimp [Fin.last]; omega)
     subst hkm; simp
@@ -96,10 +101,10 @@ private theorem finRotate_val_eq_merge {n : ℕ} (k : Fin n) :
   E := {d : C.graph.E //
     C.graph.toGeomEdge d ≠
       C.graph.toGeomEdge (C.side f₁ ⟨0, lt_of_lt_of_le (by decide) h.two_le_sides₁⟩)}
-  src d := C.graph.src d.1
-  rev d := ⟨C.graph.rev d.1, by rw [C.graph.toGeomEdge_rev]; exact d.2⟩
-  rev_rev d := Subtype.ext (C.graph.rev_rev d.1)
-  rev_ne d hd := C.graph.rev_ne d.1 (congrArg Subtype.val hd)
+  src d := C.graph.src d.val
+  rev d := ⟨C.graph.rev d.val, by rw [C.graph.toGeomEdge_rev]; exact d.property⟩
+  rev_rev d := Subtype.ext (C.graph.rev_rev d.val)
+  rev_ne d hd := C.graph.rev_ne d.val (congrArg Subtype.val hd)
 
 /-- The merged polygonal complex obtained from `C` by deleting the interior edge `side f₁ 0`
 and gluing faces `f₁` and `f₂` into a single `(C.sides f₁ - 1) + (C.sides f₂ - 1)`-sided face
@@ -110,68 +115,68 @@ and gluing faces `f₁` and `f₂` into a single `(C.sides f₁ - 1) + (C.sides 
   Face := Option {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}
   sides
     | none => (C.sides f₁ - 1) + (C.sides f₂ - 1)
-    | some f => C.sides f.1
+    | some f => C.sides f.val
   sides_pos
     | none => by have h1 := h.two_le_sides₁; have h2 := h.two_le_sides₂; dsimp; omega
-    | some f => C.sides_pos f.1
+    | some f => C.sides_pos f.val
   side
     | none, i =>
-      if hi : i.1 < C.sides f₁ - 1 then
-        ⟨C.side f₁ ⟨i.1 + 1, by have := h.two_le_sides₁; omega⟩,
-          merge_side_ne₁ h (i.1 + 1) (by omega) (by have := h.two_le_sides₁; omega)⟩
+      if hi : i.val < C.sides f₁ - 1 then
+        ⟨C.side f₁ ⟨i.val + 1, by have := h.two_le_sides₁; omega⟩,
+          merge_side_ne₁ h (i.val + 1) (by omega) (by have := h.two_le_sides₁; omega)⟩
       else
-        ⟨C.side f₂ ⟨i.1 - (C.sides f₁ - 1) + 1, by
+        ⟨C.side f₂ ⟨i.val - (C.sides f₁ - 1) + 1, by
             have := h.two_le_sides₁; have := h.two_le_sides₂
-            have hi2 := i.2
-            change i.1 < (C.sides f₁ - 1) + (C.sides f₂ - 1) at hi2
+            have hi2 := i.isLt
+            change i.val < (C.sides f₁ - 1) + (C.sides f₂ - 1) at hi2
             omega⟩,
-          merge_side_ne₂ h (i.1 - (C.sides f₁ - 1) + 1) (by omega) (by
+          merge_side_ne₂ h (i.val - (C.sides f₁ - 1) + 1) (by omega) (by
             have := h.two_le_sides₁; have := h.two_le_sides₂
-            have hi2 := i.2
-            change i.1 < (C.sides f₁ - 1) + (C.sides f₂ - 1) at hi2
+            have hi2 := i.isLt
+            change i.val < (C.sides f₁ - 1) + (C.sides f₂ - 1) at hi2
             omega)⟩
-    | some f, i => ⟨C.side f.1 i, merge_side_ne_other h f.2.1 f.2.2 i⟩
+    | some f, i => ⟨C.side f.val i, merge_side_ne_other h f.property.1 f.property.2 i⟩
   tgt_side
     | none, i => by
       have hm : 1 ≤ C.sides f₁ - 1 := by have := h.two_le_sides₁; omega
       have hk : 1 ≤ C.sides f₂ - 1 := by have := h.two_le_sides₂; omega
       let m := C.sides f₁ - 1
       let k := C.sides f₂ - 1
-      have hiN : i.1 < m + k := i.2
+      have hiN : i.val < m + k := i.isLt
       change _ = _
       dsimp only [mergedSerreGraph] at *
-      have hrot : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).1 =
-          if i.1 + 1 < m + k then i.1 + 1 else 0 := by
+      have hrot : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).val =
+          if i.val + 1 < m + k then i.val + 1 else 0 := by
         rw [finRotate_val_eq_merge]
         split_ifs with hlt
         · exact Nat.mod_eq_of_lt hlt
-        · have heq : i.1 + 1 = m + k := by omega
+        · have heq : i.val + 1 = m + k := by omega
           rw [heq, Nat.mod_self]
-      by_cases hi1 : i.1 < m
+      by_cases hi1 : i.val < m
       · rw [dite_eq_left hi1]
-        by_cases hi2 : i.1 + 1 < m
-        · have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).1 = i.1 + 1 := by
+        by_cases hi2 : i.val + 1 < m
+        · have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).val = i.val + 1 := by
             rw [hrot, ite_eq_left (by omega)]
           rw [dite_eq_left (by rw [hrot']; omega)]
-          have hadj := C.tgt_side f₁ ⟨i.1 + 1, by have := h.two_le_sides₁; omega⟩
-          have hfin : finRotate (C.sides f₁) ⟨i.1 + 1, by have := h.two_le_sides₁; omega⟩ =
-              ⟨i.1 + 1 + 1, by have := h.two_le_sides₁; omega⟩ := by
+          have hadj := C.tgt_side f₁ ⟨i.val + 1, by have := h.two_le_sides₁; omega⟩
+          have hfin : finRotate (C.sides f₁) ⟨i.val + 1, by have := h.two_le_sides₁; omega⟩ =
+              ⟨i.val + 1 + 1, by have := h.two_le_sides₁; omega⟩ := by
             apply Fin.ext; rw [finRotate_val_eq_merge]; dsimp only
             exact Nat.mod_eq_of_lt (by have := h.two_le_sides₁; omega)
           rw [hfin] at hadj
           refine hadj.trans ?_
           congr 2; apply Fin.ext; dsimp only; omega
-        · have him : i.1 + 1 = m := by omega
-          have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).1 = m := by
+        · have him : i.val + 1 = m := by omega
+          have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).val = m := by
             rw [hrot, ite_eq_left (by omega), him]
           rw [dite_eq_right (by omega)]
-          have h1 : C.graph.tgt (C.side f₁ ⟨i.1 + 1, by have := h.two_le_sides₁; omega⟩) =
+          have h1 : C.graph.tgt (C.side f₁ ⟨i.val + 1, by have := h.two_le_sides₁; omega⟩) =
               C.graph.src (C.side f₁ ⟨0, by have := h.two_le_sides₁; omega⟩) := by
-            have hadj := C.tgt_side f₁ ⟨i.1 + 1, by have := h.two_le_sides₁; omega⟩
-            have hfin : finRotate (C.sides f₁) ⟨i.1 + 1, by have := h.two_le_sides₁; omega⟩ =
+            have hadj := C.tgt_side f₁ ⟨i.val + 1, by have := h.two_le_sides₁; omega⟩
+            have hfin : finRotate (C.sides f₁) ⟨i.val + 1, by have := h.two_le_sides₁; omega⟩ =
                 ⟨0, by have := h.two_le_sides₁; omega⟩ := by
               apply Fin.ext; rw [finRotate_val_eq_merge]
-              have heq : i.1 + 1 + 1 = C.sides f₁ := by have := h.two_le_sides₁; omega
+              have heq : i.val + 1 + 1 = C.sides f₁ := by have := h.two_le_sides₁; omega
               rw [heq, Nat.mod_self]
             rwa [hfin] at hadj
           have h2 : C.graph.src (C.side f₁ ⟨0, by have := h.two_le_sides₁; omega⟩) =
@@ -188,29 +193,29 @@ and gluing faces `f₁` and `f₂` into a single `(C.sides f₁ - 1) + (C.sides 
           refine h1.trans (h2.trans (h3.trans ?_))
           congr 2; apply Fin.ext; dsimp only; omega
       · rw [dite_eq_right hi1]
-        by_cases hlast : i.1 + 1 < m + k
-        · have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).1 = i.1 + 1 := by
+        by_cases hlast : i.val + 1 < m + k
+        · have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).val = i.val + 1 := by
             rw [hrot, ite_eq_left hlast]
           rw [dite_eq_right (by rw [hrot']; omega)]
-          have hadj := C.tgt_side f₂ ⟨i.1 - m + 1, by have := h.two_le_sides₂; omega⟩
-          have hfin : finRotate (C.sides f₂) ⟨i.1 - m + 1, by have := h.two_le_sides₂; omega⟩ =
-              ⟨i.1 - m + 1 + 1, by have := h.two_le_sides₂; omega⟩ := by
+          have hadj := C.tgt_side f₂ ⟨i.val - m + 1, by have := h.two_le_sides₂; omega⟩
+          have hfin : finRotate (C.sides f₂) ⟨i.val - m + 1, by have := h.two_le_sides₂; omega⟩ =
+              ⟨i.val - m + 1 + 1, by have := h.two_le_sides₂; omega⟩ := by
             apply Fin.ext; rw [finRotate_val_eq_merge]; dsimp only
             exact Nat.mod_eq_of_lt (by have := h.two_le_sides₂; omega)
           rw [hfin] at hadj
           refine hadj.trans ?_
           congr 2; apply Fin.ext; dsimp only; omega
-        · have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).1 = 0 := by
+        · have hrot' : (finRotate (C.sides f₁ - 1 + (C.sides f₂ - 1)) i).val = 0 := by
             rw [hrot, ite_eq_right hlast]
           rw [dite_eq_left (by omega)]
-          have hil : i.1 - m + 1 = k := by omega
-          have h1 : C.graph.tgt (C.side f₂ ⟨i.1 - m + 1, by have := h.two_le_sides₂; omega⟩) =
+          have hil : i.val - m + 1 = k := by omega
+          have h1 : C.graph.tgt (C.side f₂ ⟨i.val - m + 1, by have := h.two_le_sides₂; omega⟩) =
               C.graph.src (C.side f₂ ⟨0, by have := h.two_le_sides₂; omega⟩) := by
-            have hadj := C.tgt_side f₂ ⟨i.1 - m + 1, by have := h.two_le_sides₂; omega⟩
-            have hfin : finRotate (C.sides f₂) ⟨i.1 - m + 1, by have := h.two_le_sides₂; omega⟩ =
+            have hadj := C.tgt_side f₂ ⟨i.val - m + 1, by have := h.two_le_sides₂; omega⟩
+            have hfin : finRotate (C.sides f₂) ⟨i.val - m + 1, by have := h.two_le_sides₂; omega⟩ =
                 ⟨0, by have := h.two_le_sides₂; omega⟩ := by
               apply Fin.ext; rw [finRotate_val_eq_merge]
-              have heq : i.1 - m + 1 + 1 = C.sides f₂ := by have := h.two_le_sides₂; omega
+              have heq : i.val - m + 1 + 1 = C.sides f₂ := by have := h.two_le_sides₂; omega
               rw [heq, Nat.mod_self]
             rwa [hfin] at hadj
           have h2 : C.graph.src (C.side f₂ ⟨0, by have := h.two_le_sides₂; omega⟩) =
@@ -226,7 +231,7 @@ and gluing faces `f₁` and `f₂` into a single `(C.sides f₁ - 1) + (C.sides 
             rwa [hfin] at hadj
           refine h1.trans (h2.trans (h3.trans ?_))
           congr 2; apply Fin.ext; dsimp only; omega
-    | some f, i => C.tgt_side f.1 i
+    | some f, i => C.tgt_side f.val i
 
 @[simp]
 theorem mergeFaces_graph_V (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
@@ -246,7 +251,7 @@ theorem mergeFaces_sides_none (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Fa
 @[simp]
 theorem mergeFaces_sides_some (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) (f : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) :
-    (C.mergeFacePair h).sides (some f) = C.sides f.1 := rfl
+    (C.mergeFacePair h).sides (some f) = C.sides f.val := rfl
 
 end MergeFaces
 end TauCeti.PolygonalComplex

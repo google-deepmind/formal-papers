@@ -48,6 +48,12 @@ nonempty linearly ordered bidder set $\iota$. All results are proved under stand
   `MechanismDesign.not_isSingleItemDSICOn_zeroPay_Ici`,
   `MechanismDesign.not_isSingleItemDSIC_zeroPay`, `MechanismDesign.singleItemVal`,
   `MechanismDesign.singleItemProfile`.
+
+## References
+
+* Xiaotong Guo, Ao Qu, Hongmou Zhang, Peyman Noursalehi, Jinhua Zhao, *Dissolving the
+  Segmentation of a Shared Mobility Market: A Framework and Four Market Structure Designs*,
+  arXiv:2204.03616 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

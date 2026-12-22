@@ -44,6 +44,11 @@ Haar measure on explicit simply transitive open charts.
   $\mathrm{SL}(d, \mathbb{R})$-invariant Borel measure on $\mathbb{R}^d \times \mathbb{R}^d$
   ($d \ge 3$) supported on linearly independent pairs is a nonnegative scalar multiple of product
   Lebesgue measure.
+
+## References
+
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,21 +195,21 @@ private lemma measure_eq_smul_of_finite_cover
     Measure.restrict_eq_self_of_ae_mem hμ_ae] at hfull
 
 private lemma continuous_mulVec_sl {d : ℕ} (g : SL(d, ℝ)) :
-    Continuous (fun x : Fin d → ℝ ↦ g.1.mulVec x) :=
-  (Matrix.toLin' g.1).continuous_of_finiteDimensional
+    Continuous (fun x : Fin d → ℝ ↦ g.val.mulVec x) :=
+  (Matrix.toLin' g.val).continuous_of_finiteDimensional
 
 private lemma sl_inv_mulVec {d : ℕ} (g : SL(d, ℝ)) (x : Fin d → ℝ) :
-    (g⁻¹).1.mulVec (g.1.mulVec x) = x := by
+    (g⁻¹).val.mulVec (g.val.mulVec x) = x := by
   rw [Matrix.mulVec_mulVec]
-  have h : (g⁻¹).1 * g.1 = 1 := congrArg Subtype.val (inv_mul_cancel g)
+  have h : (g⁻¹).val * g.val = 1 := congrArg Subtype.val (inv_mul_cancel g)
   rw [h, Matrix.one_mulVec]
 
 /-- Every matrix in `SL(d, ℝ)` preserves Lebesgue measure on `Fin d → ℝ`. -/
 theorem map_mulVec_volume {d : ℕ} (g : SL(d, ℝ)) :
-    Measure.map (fun x : Fin d → ℝ ↦ g.1.mulVec x) (volume : Measure (Fin d → ℝ)) = volume := by
-  let f : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) := Matrix.toLin' g.1
-  have hdet : LinearMap.det f = 1 := by simp [f, LinearMap.det_toLin']
-  have hf_eq : (fun x : Fin d → ℝ ↦ g.1.mulVec x) = f := by ext x i; rfl
+    Measure.map (fun x : Fin d → ℝ ↦ g.val.mulVec x) (volume : Measure (Fin d → ℝ)) = volume := by
+  let f : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) := Matrix.toLin' g.val
+  have hdet : LinearMap.det f = 1 := by simp [f]
+  have hf_eq : (fun x : Fin d → ℝ ↦ g.val.mulVec x) = f := by ext x i; rfl
   rw [hf_eq, Measure.map_linearMap_addHaar_eq_smul_addHaar volume
     (by rw [hdet]; exact one_ne_zero), hdet]
   simp
@@ -213,10 +218,10 @@ theorem map_mulVec_volume {d : ℕ} (g : SL(d, ℝ)) :
 measure. -/
 theorem map_mulVec_prod_volume {d : ℕ} (g : SL(d, ℝ)) :
     Measure.map
-        (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2))
+        (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2))
         ((volume : Measure (Fin d → ℝ)).prod volume) =
       (volume : Measure (Fin d → ℝ)).prod volume := by
-  have hm : Measurable (fun x : Fin d → ℝ ↦ g.1.mulVec x) := (continuous_mulVec_sl g).measurable
+  have hm : Measurable (fun x : Fin d → ℝ ↦ g.val.mulVec x) := (continuous_mulVec_sl g).measurable
   have h := Measure.map_prod_map (volume : Measure (Fin d → ℝ)) volume hm hm
   rw [map_mulVec_volume g] at h
   exact h.symm
@@ -229,7 +234,7 @@ private noncomputable def signedPermSL {d : ℕ} (σ : Equiv.Perm (Fin d)) (ε :
 
 private lemma signedPermSL_mulVec_apply {d : ℕ} (σ : Equiv.Perm (Fin d)) (ε : Fin d → ℝ)
     (hdet : (∏ a : Fin d, ε a) * (Equiv.Perm.sign σ : ℝ) = 1) (x : Fin d → ℝ) (a : Fin d) :
-    (signedPermSL σ ε hdet).1.mulVec x a = ε a * x (σ a) := by
+    (signedPermSL σ ε hdet).val.mulVec x a = ε a * x (σ a) := by
   simp only [signedPermSL, Matrix.mulVec, dotProduct, Matrix.diagonal_mul, Matrix.submatrix_apply,
     id_eq, Matrix.one_apply]
   rw [Finset.sum_eq_single (σ a)]
@@ -311,7 +316,7 @@ private lemma det_mat1 {d : ℕ} {hd : 2 ≤ d} (x : HalfSpaceChart d hd) : (mat
   have hlt : (mat1 x).IsLowerTriangular := by
     intro i j hij
     have hij' : i < j := hij
-    have hj0 : j ≠ ⟨0, by omega⟩ := fun h ↦ by rw [h] at hij'; exact Nat.not_lt_zero i.1 hij'
+    have hj0 : j ≠ ⟨0, by omega⟩ := fun h ↦ by rw [h] at hij'; exact Nat.not_lt_zero i.val hij'
     simp [mat1, hj0, ne_of_lt hij']
   rw [Matrix.det_of_isLowerTriangular _ hlt]
   let i0 : Fin d := ⟨0, by omega⟩
@@ -335,7 +340,7 @@ private lemma toSL1_injective {d : ℕ} {hd : 2 ≤ d} :
   intro x y hxy
   apply HalfSpaceChart.ext
   ext i
-  simpa [toSL1, mat1] using congrArg (fun g : SL(d, ℝ) ↦ g.1 i ⟨0, by omega⟩) hxy
+  simpa [toSL1, mat1] using congrArg (fun g : SL(d, ℝ) ↦ g.val i ⟨0, by omega⟩) hxy
 
 private lemma mat1_mulVec_apply {d : ℕ} {hd : 2 ≤ d} (x : HalfSpaceChart d hd) (v : Fin d → ℝ)
     (i : Fin d) :
@@ -464,14 +469,14 @@ private instance instTopologicalGroupHalfSpaceChart {d : ℕ} {hd : 2 ≤ d} :
       (Matrix.SpecialLinearGroup.continuous_apply _
         ((continuous_toSL1.comp continuous_fst).mul
           (continuous_toSL1.comp continuous_snd)) i)).congr fun p ↦ ?_
-    change (toSL1 p.1 * toSL1 p.2).1 i ⟨0, by omega⟩ = (p.1 * p.2).val i
+    change (toSL1 p.1 * toSL1 p.2).val i ⟨0, by omega⟩ = (p.1 * p.2).val i
     rw [← toSL1_mul]; simp [toSL1, mat1]
   continuous_inv := by
     rw [isOpenEmbedding_halfSpaceChart_val.isInducing.continuous_iff]
     refine continuous_pi fun i ↦ ?_
     refine ((continuous_apply (⟨0, by omega⟩ : Fin d)).comp
       (Matrix.SpecialLinearGroup.continuous_apply _ continuous_toSL1.inv i)).congr fun x ↦ ?_
-    change (toSL1 x)⁻¹.1 i ⟨0, by omega⟩ = x⁻¹.val i
+    change (toSL1 x)⁻¹.val i ⟨0, by omega⟩ = x⁻¹.val i
     rw [← toSL1_inv]; simp [toSL1, mat1]
 
 /-- Uniqueness of $\mathrm{SL}(d, \mathbb{R})$-invariant measures on
@@ -482,7 +487,7 @@ theorem slInvariant_measure_eq_smul_volume_punctured {d : ℕ} (hd : 2 ≤ d)
     (ν : Measure (Fin d → ℝ))
     (hzero : ν ({0} : Set (Fin d → ℝ)) = 0)
     (hfin : ∀ R : ℝ, 0 < R → ν (Metric.closedBall 0 R) < ⊤)
-    (hinv : ∀ g : SL(d, ℝ), Measure.map (fun x ↦ g.1.mulVec x) ν = ν) :
+    (hinv : ∀ g : SL(d, ℝ), Measure.map (fun x ↦ g.val.mulVec x) ν = ν) :
     ∃ c : ℝ≥0, ν = (c : ℝ≥0∞) • (volume : Measure (Fin d → ℝ)) := by
   have hfin_comp : IsFiniteMeasureOnCompacts ν := by
     refine ⟨fun K hK ↦ ?_⟩
@@ -494,7 +499,7 @@ theorem slInvariant_measure_eq_smul_volume_punctured {d : ℕ} (hd : 2 ≤ d)
   obtain ⟨c, hc⟩ := restrict_eq_smul_of_equivariant_openEmbedding
     (φ := HalfSpaceChart.val (d := d) (hd := hd))
     isOpenEmbedding_halfSpaceChart_val
-    (act := fun g x ↦ (toSL1 g).1.mulVec x)
+    (act := fun g x ↦ (toSL1 g).val.mulVec x)
     (fun g ↦ (continuous_mulVec_sl (toSL1 g)).measurable)
     (fun g x ↦ by rw [toSL1_inv]; exact sl_inv_mulVec (toSL1 g) x)
     (fun _ _ ↦ rfl)
@@ -532,9 +537,9 @@ theorem slInvariant_measure_eq_smul_volume_punctured {d : ℕ} (hd : 2 ≤ d)
             (sgn * sgn) * ((Equiv.Perm.sign σ : ℝ) * (Equiv.Perm.sign σ : ℝ)) := by ring
         _ = 1 := by rw [hsgn2, hsig2, mul_one]
     let g : SL(d, ℝ) := signedPermSL σ ε hprod_ε
-    have hpre : (fun x : Fin d → ℝ ↦ g.1.mulVec x) ⁻¹' {x | 0 < x i0} = U (i, s) := by
+    have hpre : (fun x : Fin d → ℝ ↦ g.val.mulVec x) ⁻¹' {x | 0 < x i0} = U (i, s) := by
       ext x
-      change 0 < (signedPermSL σ ε hprod_ε).1.mulVec x i0 ↔ 0 < sgn * x i
+      change 0 < (signedPermSL σ ε hprod_ε).val.mulVec x i0 ↔ 0 < sgn * x i
       rw [signedPermSL_mulVec_apply]
       simp [ε, σ]
     rw [← hpre]
@@ -768,10 +773,10 @@ private lemma toSL2_injective {d : ℕ} {hd : 3 ≤ d} :
   intro p q hpq
   apply IndepPairChart.ext
   ext i
-  · simpa [toSL2, mat2] using congrArg (fun g : SL(d, ℝ) ↦ g.1 i ⟨0, by omega⟩) hpq
+  · simpa [toSL2, mat2] using congrArg (fun g : SL(d, ℝ) ↦ g.val i ⟨0, by omega⟩) hpq
   · have h10 : (⟨1, by omega⟩ : Fin d) ≠ ⟨0, by omega⟩ := fun he ↦ by
       have := congrArg Fin.val he; simp at this
-    simpa [toSL2, mat2, h10] using congrArg (fun g : SL(d, ℝ) ↦ g.1 i ⟨1, by omega⟩) hpq
+    simpa [toSL2, mat2, h10] using congrArg (fun g : SL(d, ℝ) ↦ g.val i ⟨1, by omega⟩) hpq
 
 private lemma mat2_mulVec_apply {d : ℕ} {hd : 3 ≤ d} (p : IndepPairChart d hd) (v : Fin d → ℝ)
     (i : Fin d) :
@@ -1005,11 +1010,11 @@ private instance instTopologicalGroupIndepPairChart {d : ℕ} {hd : 3 ≤ d} :
     refine Continuous.prodMk (continuous_pi fun i ↦ ?_) (continuous_pi fun i ↦ ?_)
     · refine ((continuous_apply (⟨0, by omega⟩ : Fin d)).comp
         (Matrix.SpecialLinearGroup.continuous_apply _ hmul i)).congr fun pq ↦ ?_
-      change (toSL2 pq.1 * toSL2 pq.2).1 i ⟨0, by omega⟩ = (pq.1 * pq.2).val.1 i
+      change (toSL2 pq.1 * toSL2 pq.2).val i ⟨0, by omega⟩ = (pq.1 * pq.2).val.1 i
       rw [← toSL2_mul]; simp [toSL2, mat2]
     · refine ((continuous_apply (⟨1, by omega⟩ : Fin d)).comp
         (Matrix.SpecialLinearGroup.continuous_apply _ hmul i)).congr fun pq ↦ ?_
-      change (toSL2 pq.1 * toSL2 pq.2).1 i ⟨1, by omega⟩ = (pq.1 * pq.2).val.2 i
+      change (toSL2 pq.1 * toSL2 pq.2).val i ⟨1, by omega⟩ = (pq.1 * pq.2).val.2 i
       rw [← toSL2_mul]; simp [toSL2, mat2, h10]
   continuous_inv := by
     rw [isOpenEmbedding_indepPairChart_val.isInducing.continuous_iff]
@@ -1018,11 +1023,11 @@ private instance instTopologicalGroupIndepPairChart {d : ℕ} {hd : 3 ≤ d} :
     refine Continuous.prodMk (continuous_pi fun i ↦ ?_) (continuous_pi fun i ↦ ?_)
     · refine ((continuous_apply (⟨0, by omega⟩ : Fin d)).comp
         (Matrix.SpecialLinearGroup.continuous_apply _ continuous_toSL2.inv i)).congr fun p ↦ ?_
-      change (toSL2 p)⁻¹.1 i ⟨0, by omega⟩ = p⁻¹.val.1 i
+      change (toSL2 p)⁻¹.val i ⟨0, by omega⟩ = p⁻¹.val.1 i
       rw [← toSL2_inv]; simp [toSL2, mat2]
     · refine ((continuous_apply (⟨1, by omega⟩ : Fin d)).comp
         (Matrix.SpecialLinearGroup.continuous_apply _ continuous_toSL2.inv i)).congr fun p ↦ ?_
-      change (toSL2 p)⁻¹.1 i ⟨1, by omega⟩ = p⁻¹.val.2 i
+      change (toSL2 p)⁻¹.val i ⟨1, by omega⟩ = p⁻¹.val.2 i
       rw [← toSL2_inv]; simp [toSL2, mat2, h10]
 
 /-- Uniqueness of $\mathrm{SL}(d, \mathbb{R})$-invariant measures on linearly independent pairs in
@@ -1036,7 +1041,7 @@ theorem slInvariant_measure_eq_smul_volume_indepPairs {d : ℕ} (hd : 3 ≤ d)
     (hfin : ∀ R : ℝ, 0 < R → ν (Metric.closedBall 0 R ×ˢ Metric.closedBall 0 R) < ⊤)
     (hinv : ∀ g : SL(d, ℝ),
       Measure.map
-        (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) ν = ν) :
+        (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) ν = ν) :
     ∃ c : ℝ≥0, ν = (c : ℝ≥0∞) • ((volume : Measure (Fin d → ℝ)).prod volume) := by
   have hfin_comp : IsFiniteMeasureOnCompacts ν := by
     refine ⟨fun K hK ↦ ?_⟩
@@ -1057,13 +1062,13 @@ theorem slInvariant_measure_eq_smul_volume_indepPairs {d : ℕ} (hd : 3 ≤ d)
   have hfin_vol : IsFiniteMeasureOnCompacts μ₀ := by rw [hvol_eq]; infer_instance
   have hpos_vol : Measure.IsOpenPosMeasure μ₀ := by rw [hvol_eq]; infer_instance
   have hact_meas : ∀ g : SL(d, ℝ),
-      Measurable (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) :=
+      Measurable (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) :=
     fun g ↦ (((continuous_mulVec_sl g).comp continuous_fst).prodMk
       ((continuous_mulVec_sl g).comp continuous_snd)).measurable
   obtain ⟨c, hc⟩ := restrict_eq_smul_of_equivariant_openEmbedding
     (φ := IndepPairChart.val (d := d) (hd := hd))
     isOpenEmbedding_indepPairChart_val
-    (act := fun g p ↦ ((toSL2 g).1.mulVec p.1, (toSL2 g).1.mulVec p.2))
+    (act := fun g p ↦ ((toSL2 g).val.mulVec p.1, (toSL2 g).val.mulVec p.2))
     (fun g ↦ hact_meas (toSL2 g))
     (fun g p ↦ by rw [toSL2_inv]; exact Prod.ext (sl_inv_mulVec _ p.1) (sl_inv_mulVec _ p.2))
     (fun _ _ ↦ rfl)
@@ -1077,13 +1082,13 @@ theorem slInvariant_measure_eq_smul_volume_indepPairs {d : ℕ} (hd : 3 ≤ d)
   have h02 : i0 ≠ i2 := fun h ↦ by have := congrArg Fin.val h; simp [i0, i2] at this
   have h12 : i1 ≠ i2 := fun h ↦ by have := congrArg Fin.val h; simp [i1, i2] at this
   let V : {k : Fin d × Fin d // k.1 ≠ k.2} → Set ((Fin d → ℝ) × (Fin d → ℝ)) := fun k ↦
-    {p | 0 < p.1 k.1.1 * p.2 k.1.2 - p.1 k.1.2 * p.2 k.1.1}
+    {p | 0 < p.1 k.val.1 * p.2 k.val.2 - p.1 k.val.2 * p.2 k.val.1}
   have hV_open : ∀ k, IsOpen (V k) := fun k ↦
     isOpen_lt continuous_const
-      ((((continuous_apply k.1.1).comp continuous_fst).mul
-          ((continuous_apply k.1.2).comp continuous_snd)).sub
-        (((continuous_apply k.1.2).comp continuous_fst).mul
-          ((continuous_apply k.1.1).comp continuous_snd)))
+      ((((continuous_apply k.val.1).comp continuous_fst).mul
+          ((continuous_apply k.val.2).comp continuous_snd)).sub
+        (((continuous_apply k.val.2).comp continuous_fst).mul
+          ((continuous_apply k.val.1).comp continuous_snd)))
   have hV_res : ∀ k, ν.restrict (V k) =
       (c : ℝ≥0∞) • ((volume : Measure (Fin d → ℝ)).prod volume).restrict (V k) := by
     rintro ⟨⟨i, j⟩, hij⟩
@@ -1108,13 +1113,13 @@ theorem slInvariant_measure_eq_smul_volume_indepPairs {d : ℕ} (hd : 3 ≤ d)
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
     let g : SL(d, ℝ) := signedPermSL σ ε hprod_ε
     have hpre :
-        (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.1.mulVec p.1, g.1.mulVec p.2)) ⁻¹'
+        (fun p : (Fin d → ℝ) × (Fin d → ℝ) ↦ (g.val.mulVec p.1, g.val.mulVec p.2)) ⁻¹'
           {p | 0 < p.1 i0 * p.2 i1 - p.1 i1 * p.2 i0} = V ⟨(i, j), hij⟩ := by
       ext ⟨x, y⟩
-      change 0 < (signedPermSL σ ε hprod_ε).1.mulVec x i0 *
-          (signedPermSL σ ε hprod_ε).1.mulVec y i1 -
-          (signedPermSL σ ε hprod_ε).1.mulVec x i1 *
-          (signedPermSL σ ε hprod_ε).1.mulVec y i0 ↔
+      change 0 < (signedPermSL σ ε hprod_ε).val.mulVec x i0 *
+          (signedPermSL σ ε hprod_ε).val.mulVec y i1 -
+          (signedPermSL σ ε hprod_ε).val.mulVec x i1 *
+          (signedPermSL σ ε hprod_ε).val.mulVec y i0 ↔
         0 < x i * y j - x j * y i
       rw [signedPermSL_mulVec_apply, signedPermSL_mulVec_apply,
         signedPermSL_mulVec_apply, signedPermSL_mulVec_apply, hσ_i0, hσ_i1]

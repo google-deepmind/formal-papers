@@ -33,6 +33,11 @@ partial derivatives, and cuboid/cube geometry on the integer lattice $\mathbb{Z}
   `lpNorm_one_latticePartial_indicator_pi_Icc`,
   `prod_lpNorm_one_latticePartial_indicator_isIntCuboid`,
   `IsIntCuboid.isIntCube_iff_lpNorm_eq`, `isIntCube_iff_isIntCuboid_and_lpNorm_eq`.
+
+## References
+
+* Yongjie Shi, Chengjie Yu, *Sharp Gagliardo-Nirenberg inequality and logarithmic Sobolev
+  inequality on integer lattices*, arXiv:2511.00393 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,16 +51,16 @@ section CoordSlice
 /-- Coordinate projection $\mathbb{Z}^n \to \mathbb{Z}^{\{j \ne i\}}$ omitting coordinate $i$,
 sending $z$ to $(z_j)_{j \ne i}$. -/
 @[expose] def coordDrop {n : ℕ} (i : Fin n) (z : Fin n → ℤ) : {j : Fin n // j ≠ i} → ℤ :=
-  fun j ↦ z j.1
+  fun j ↦ z j.val
 
 /-- Definitional expansion of `Combinatorics.Grid.coordDrop`. -/
 lemma coordDrop_def {n : ℕ} (i : Fin n) (z : Fin n → ℤ) :
-    coordDrop i z = fun j ↦ z j.1 := rfl
+    coordDrop i z = fun j ↦ z j.val := rfl
 
 /-- Coordinate evaluation of `Combinatorics.Grid.coordDrop`. -/
 @[simp]
 lemma coordDrop_apply {n : ℕ} (i : Fin n) (z : Fin n → ℤ) (j : {j : Fin n // j ≠ i}) :
-    coordDrop i z j = z j.1 := rfl
+    coordDrop i z j = z j.val := rfl
 
 /-- Coordinate insertion rebuilding a lattice point in $\mathbb{Z}^n$ from its coordinates
 $w : \{j : \mathrm{Fin}\,n // j \ne i\} \to \mathbb{Z}$ outside $i$ and $t \in \mathbb{Z}$ at

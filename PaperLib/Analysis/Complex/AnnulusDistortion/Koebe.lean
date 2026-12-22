@@ -11,7 +11,7 @@ import PaperLib.Analysis.Complex.UnivalentDistortion.Distortion
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Normed.Module.FilledHull
 
@@ -48,6 +48,12 @@ conformal annulus `V \ closure U`, and Schwarz diameter contraction.
   Koebe distortion on nested conformal disks.
 * `Complex.diam_image_le_of_ringModulus_ge`, `Complex.diam_le_of_ringModulus_ge`: Schwarz diameter
   contraction across conformal annuli inside conformal disks.
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

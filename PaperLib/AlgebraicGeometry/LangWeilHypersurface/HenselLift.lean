@@ -89,17 +89,17 @@ lemma coeff_coeff_mvToBivX {A : Type*} [CommSemiring A] (p : MvPolynomial (Fin 2
         have hEq : s = Finsupp.single 0 (s 0) + Finsupp.single 1 (s 1) := by
           ext k; fin_cases k <;> simp
         rw [← hEq]; simp
-      · have hne : s ≠ Finsupp.single 0 (s 0) + Finsupp.single 1 j := fun h ↦
-          hj (by simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h.symm)
+      · have hne : Finsupp.single 0 (s 0) + Finsupp.single 1 j ≠ s := fun h ↦
+          hj (by simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h)
         simp [hj, hne]
-    · have hne : s ≠ Finsupp.single 0 i + Finsupp.single 1 j := fun h ↦
-        hi (by simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h.symm)
+    · have hne : Finsupp.single 0 i + Finsupp.single 1 j ≠ s := fun h ↦
+        hi (by simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h)
       simp [hi, hne]
   | add p q hp hq =>
     rw [map_add, Polynomial.coeff_add, Polynomial.coeff_add, hp, hq]
     have h := Finsupp.ext_iff.mp (AddMonoidAlgebra.coeff_add p q)
       (Finsupp.single 0 i + Finsupp.single 1 j)
-    rw [Finsupp.add_apply] at h
+    rw [add_apply] at h
     exact h.symm
 
 lemma mvToBivX_map {A B : Type*} [CommSemiring A] [CommSemiring B] (φ : A →+* B)

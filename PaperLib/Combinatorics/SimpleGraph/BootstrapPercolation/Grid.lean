@@ -55,6 +55,8 @@ column cardinality decomposition, and grid reflection symmetries.
   DOI: `10.1017/cbo9781139167383`.
 - J. A. Bondy, U. S. R. Murty, *Graph Theory*, Springer (2007),
   DOI: `10.1007/978-1-84628-970-5`.
+* Jaka Hedžet, Michael A. Henning, *$3$-Neighbor bootstrap percolation on grids*,
+  arXiv:2307.14033 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,8 +126,8 @@ theorem degree_rectGridGraph (n m : ℕ) (v : Fin n × Fin m) :
   have hset : (rectGridGraph n m).neighborSet v = (pathGraph n □ pathGraph m).neighborSet v := by
     ext w; simp [rectGridGraph_eq_boxProd]
   have heq : ↑((rectGridGraph n m).neighborSet v) ≃ ↑((pathGraph n □ pathGraph m).neighborSet v) :=
-    { toFun := fun z ↦ ⟨z.1, hset ▸ z.2⟩
-      invFun := fun z ↦ ⟨z.1, hset.symm ▸ z.2⟩
+    { toFun := fun z ↦ ⟨z.val, hset ▸ z.property⟩
+      invFun := fun z ↦ ⟨z.val, hset.symm ▸ z.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hdeg : (rectGridGraph n m).degree v = (pathGraph n □ pathGraph m).degree v := by

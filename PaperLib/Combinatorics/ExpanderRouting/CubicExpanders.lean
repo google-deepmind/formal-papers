@@ -53,6 +53,11 @@ configuration `C : Configuration (fun _ : Fin n ↦ 1)`:
   `3`-regular.
 - `SimpleGraph.not_isEdgeExpander_three_twentieths_cycleGraph`: `cycleGraph n` is not a
   `(3 / 20)`-edge-expander for any `n ≥ 28`.
+
+## References
+
+* Andrea Munaro, *Subdivided expanders and counterexamples to the Tree Product Conjecture*,
+  arXiv:2608.04659 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ private lemma configProb_ten_le_cycleEdgeCount_le {n : ℕ} [NeZero n] (hn : 100
   let 𝒯 : Finset (Finset (Fin n)) :=
     ((Finset.univ : Finset (Fin n)).powersetCard 10).filter fun T ↦ ∀ u ∈ T, u + 1 ∉ T
   have hsub_ev : ∀ C : Configuration (unitDeg n), 10 ≤ cycleEdgeCount C →
-      ∃ T ∈ 𝒯, ∀ u : T, C ⟨u.1, 0⟩ = ⟨u.1 + 1, 0⟩ := by
+      ∃ T ∈ 𝒯, ∀ u : T, C ⟨u.val, 0⟩ = ⟨u.val + 1, 0⟩ := by
     intro C hC
     obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq hC
     refine ⟨T, Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hTcard⟩,
@@ -300,20 +305,20 @@ private lemma configProb_ten_le_cycleEdgeCount_le {n : ℕ} [NeZero n] (hn : 100
       fun ⟨u, hu⟩ ↦ stub_eq_mk_zero ((mem_cycleEdgeFinset C u).mp (hTsub hu))⟩
   have hmono := configProb_mono (d := unitDeg n) hsub_ev
   have hunion := configProb_biUnion_le 𝒯 (unitDeg n)
-    (fun T C ↦ ∀ u : T, C ⟨u.1, 0⟩ = ⟨u.1 + 1, 0⟩)
-  have hterm : ∀ T ∈ 𝒯, configProb (unitDeg n) (fun C ↦ ∀ u : T, C ⟨u.1, 0⟩ = ⟨u.1 + 1, 0⟩) ≤
+    (fun T C ↦ ∀ u : T, C ⟨u.val, 0⟩ = ⟨u.val + 1, 0⟩)
+  have hterm : ∀ T ∈ 𝒯, configProb (unitDeg n) (fun C ↦ ∀ u : T, C ⟨u.val, 0⟩ = ⟨u.val + 1, 0⟩) ≤
       ((n : ℝ) - 19)⁻¹ ^ 10 := fun T hT ↦ by
     obtain ⟨hTpow, hTno⟩ := Finset.mem_filter.mp hT
     have hTcard : Fintype.card T = 10 := by
       rw [Fintype.card_coe, (Finset.mem_powersetCard.mp hTpow).2]
-    let f : T → Stub (unitDeg n) × Stub (unitDeg n) := fun u ↦ (⟨u.1, 0⟩, ⟨u.1 + 1, 0⟩)
+    let f : T → Stub (unitDeg n) × Stub (unitDeg n) := fun u ↦ (⟨u.val, 0⟩, ⟨u.val + 1, 0⟩)
     have hf : Function.Injective (pairEndpoints f) := by
       rw [injective_pairEndpoints_iff]
       refine ⟨fun _ _ h ↦ Subtype.ext (congrArg Sigma.fst h),
         fun _ _ h ↦ Subtype.ext (add_right_cancel (congrArg Sigma.fst h)), fun u₁ u₂ h ↦ ?_⟩
       dsimp only [f] at h
       have heq : (u₁ : Fin n) = (u₂ : Fin n) + 1 := congrArg Sigma.fst h
-      exact hTno u₂.1 u₂.2 (heq ▸ u₁.2)
+      exact hTno u₂.val u₂.property (heq ▸ u₁.property)
     have hprob := configProb_prescribed_pairs_le hm_eq (by omega : Fintype.card T ≤ m) f hf
     rw [hTcard, ← inv_pow] at hprob
     refine hprob.trans_eq ?_
@@ -1252,7 +1257,7 @@ private lemma configProb_badExpander_lt {n : ℕ} [NeZero n] (hn : 10 ^ 60 ≤ n
           _ ≤ n ^ 2 := Nat.pow_le_pow_left (Nat.sqrt_le n) 2
       have hreal : (Nat.sqrt n : ℝ) ^ 4 ≤ (n : ℝ) ^ 2 := by exact_mod_cast hnat
       have hexp2 : (n : ℝ) ^ 2 = Real.exp (2 * Real.log (n : ℝ)) := by
-        rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.exp_nat_mul, Real.exp_log hn_pos]
+        rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.exp_natCast_mul, Real.exp_log hn_pos]
       exact hreal.trans_eq hexp2
     calc ∑ s ∈ s2, term s
         ≤ (#s2 : ℝ) * (6 * (Nat.sqrt n : ℝ) ^ 3 *

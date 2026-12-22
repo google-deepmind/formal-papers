@@ -58,6 +58,12 @@ of `[MeasurableSpace X]`, `[MeasurableSingletonClass X]`, and `[DecidableEq X]`,
 - `ProbabilityTheory.integral_multinomialMeasure_two_duple_half_max`
 - `ProbabilityTheory.one_div_two_mul_integral_multinomialMeasure_two_duple_half_max_lt`
 - `ProbabilityTheory.integral_multinomialMeasure_one_lt_two_duple_half_max`
+
+## References
+
+* Jinyoung Park, Huy Tuan Pham, *On a conjecture of Talagrand on selector processes and a
+  consequence on positive empirical processes*, arXiv:2204.10309 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

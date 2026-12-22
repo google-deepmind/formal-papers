@@ -35,6 +35,11 @@ $h^*(\mathcal{R}_\tau^\vee; t) = h^*(\mathcal{R}_{\tau^{\mathrm{op}}}^\vee; t)$ 
   universe-polymorphic finite-preorder equivalence, duality symmetry, isomorphism invariance, and
   unconditional proofs for self-dual, symmetric, empty, singleton, and finite linearly ordered
   preorders.
+
+## References
+
+* Congyi Luo, *A proof of the Athanasiadis-Chapoton ordinal-sum conjecture*, arXiv:2609.28507
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -531,11 +536,12 @@ theorem ehrCount_polarPreorderPolytope_of_unique (E : Type*) [Preorder E] [Uniqu
         · rw [le_div_iff₀ hqpos]; linarith [show -(q : ℝ) ≤ (z default : ℝ) by exact_mod_cast hz₁]
         · rw [div_le_one hqpos]; exact_mod_cast hz₂
   have heq : LatticePolytope.latticeSet (polarPreorderPolytope E) q ≃ Fin (2 * q + 1) :=
-    { toFun := fun z ↦ ⟨(z.1 default + (q : ℤ)).toNat, by have := (hmem z.1).mp z.2; omega⟩
+    { toFun := fun z ↦
+        ⟨(z.val default + (q : ℤ)).toNat, by have := (hmem z.val).mp z.property; omega⟩
       invFun := fun k ↦ ⟨fun _ ↦ (k.val : ℤ) - (q : ℤ), (hmem _).mpr ⟨by omega, by omega⟩⟩
       left_inv := fun z ↦ by
-        have := (hmem z.1).mp z.2; ext i; rw [Unique.eq_default i]
-        change ((z.1 default + (q : ℤ)).toNat : ℤ) - (q : ℤ) = z.1 default; omega
+        have := (hmem z.val).mp z.property; ext i; rw [Unique.eq_default i]
+        change ((z.val default + (q : ℤ)).toNat : ℤ) - (q : ℤ) = z.val default; omega
       right_inv := fun k ↦ by
         ext; change (((k.val : ℤ) - (q : ℤ) + (q : ℤ)).toNat) = k.val; omega }
   rw [LatticePolytope.ehrCount_def, ← Nat.card_coe_set_eq, Nat.card_congr heq,

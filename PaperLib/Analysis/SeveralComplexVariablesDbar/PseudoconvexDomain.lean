@@ -8,7 +8,9 @@ public import TauCeti.Analysis.Complex.Pseudoconvex
 
 import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
 import PaperLib.Analysis.SeveralComplexVariablesDbar.BargmannExtension
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.NegLogOneSubNormSq
 
@@ -841,7 +843,7 @@ theorem hasSmoothStrictlyPshExhaustion_ball_pi {ι : Type*} [Fintype ι] (c : ι
   let ψj (j : ι) : (ι → ℂ) → ℝ := fun z ↦ -Real.log (1 - ‖g j z‖ ^ 2)
   let ψ : (ι → ℂ) → ℝ := fun z ↦ ∑ j : ι, ψj j z
   have hψj_cd (j : ι) {z : ι → ℂ} (hz : z ∈ Δ) : ContDiffAt ℝ ∞ (ψj j) z :=
-    TauCeti.contDiffAt_neg_log_one_sub_norm_sq (hg_cd_R j).contDiffAt
+    TauCeti.contDiffAt_neg_log_one_sub_norm_sq ℂ (hg_cd_R j).contDiffAt
       ((hg_lt_iff j z).mpr (hz j trivial))
   have hψ_smooth : ContDiffOn ℝ ∞ ψ Δ := fun z hz ↦
     (ContDiffAt.sum fun j _ ↦ hψj_cd j hz).contDiffWithinAt

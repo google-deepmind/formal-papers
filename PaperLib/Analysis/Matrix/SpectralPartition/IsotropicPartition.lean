@@ -10,7 +10,6 @@ public import PaperLib.Analysis.Matrix.SpectralPartition.MixedCharPoly
 import PaperLib.Analysis.Matrix.SpectralPartition.BarrierBound
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Isotropic Spectral Partition: Marcus–Spielman–Srivastava Theorem 1.4 and Corollary 1.5
@@ -504,10 +503,7 @@ theorem exists_sumVecMulVec_le_one_add_sqrt_sq
       linarith [show (1 + Real.sqrt ε) ^ 2 = 1 + 2 * Real.sqrt ε + Real.sqrt ε ^ 2 by ring]
     have hB_psd (i : Fin m) : (B i).PosSemidef := by
       refine Finset.sum_induction _ PosSemidef (fun _ _ h₁ h₂ ↦ h₁.add h₂) PosSemidef.zero
-        fun a _ ↦ ?_
-      have hrk : Matrix.vecMulVec (v i a) (v i a) = fun r s ↦ star (v i a r) * v i a s := by
-        ext r s; simp [vecMulVec_apply]
-      exact (hrk ▸ TauCeti.posSemidef_rankOne (v i a)).smul (hp_nn i a)
+        fun a _ ↦ (posSemidef_vecMulVec_self_star (v i a)).smul (hp_nn i a)
     have hbase : (detSumPoly m B).IsRealAboveRoots (fun _ ↦ t) :=
       isRealAboveRoots_detSumPoly hB_psd hiso ht_pos
     have hbase_br (i : Fin m) : MvPolynomial.barrierRatio (detSumPoly m B) i (fun _ ↦ t) ≤ φ := by

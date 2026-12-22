@@ -7,6 +7,7 @@ import PaperLib.Analysis.SpecialFunctions.BesselInterlacing
 import PaperLib.Analysis.SpecialFunctions.HankelLargeArg
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Prüfer Upper Bounds and Asymptotic Sharpness for Bessel Derivative Zeros
@@ -29,6 +30,12 @@ sharpness for the positive zeros `Real.besselJDerivNatZero n k` of `J_n'`:
 * `Real.besselPhase_besselJDerivNatZero_lt`
 * `Real.tendsto_besselPhase_besselJDerivNatZero_sub`
 * `Real.besselPhase_one_besselJDerivNatZero_zero_lt_pi_div_four`
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

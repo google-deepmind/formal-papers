@@ -76,6 +76,11 @@ real and complex normed spaces, together with the separable and reflexive Gelfan
   `PaperLib.NormedSpace.not_isLimited_closedBall_lp_two`,
   `PaperLib.NormedSpace.not_isBiLimited_closedBall_lp_two`,
   `PaperLib.NormedSpace.exists_isCompact_not_isLimited_finiteSupportL2`.
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, Eduard Emelyanov, *Limitedly L-weakly compact operators*,
+  arXiv:2306.16338 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,11 +94,8 @@ private lemma tendsto_toWeakDual_zero_iff {𝕜 X : Type*} [NontriviallyNormedFi
     [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] {f : ℕ → StrongDual 𝕜 X} :
     Tendsto (fun n ↦ StrongDual.toWeakDual (f n)) atTop (𝓝 0) ↔
       ∀ x : X, Tendsto (fun n ↦ f n x) atTop (𝓝 0) := by
-  have happ (g : StrongDual 𝕜 X) (y : X) :
-      (topDualPairing 𝕜 X) (StrongDual.toWeakDual g) y = g y := rfl
-  have hzero (y : X) : (topDualPairing 𝕜 X) (0 : WeakDual 𝕜 X) y = 0 := rfl
-  rw [_root_.tendsto_iff_forall_eval_tendsto_topDualPairing]
-  simp only [happ, hzero]
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]
+  rfl
 
 private lemma exists_seq_dist_ge_of_not_totallyBounded {X : Type*} [PseudoMetricSpace X]
     {A : Set X} (hA : ¬ TotallyBounded A) :
@@ -655,7 +657,8 @@ theorem IsLimited.isCompact_closure_of_separableSpace {A : Set X} (hA : IsLimite
         rw [BoundedContinuousFunction.norm_mkOfCompact]
         refine le_antisymm ?_ ?_
         · exact ((WeakDual.evalClosedBall (𝕜 := 𝕜) (E := X) 1).le_of_opNorm_le
-            (WeakDual.norm_evalClosedBall_le zero_le_one) x).trans_eq (one_mul _)
+            ((WeakDual.norm_evalClosedBall_le (𝕜 := 𝕜) (E := X) 1).trans_eq
+              (max_eq_left zero_le_one)) x).trans_eq (one_mul _)
         · obtain ⟨g, hg_norm, hgx⟩ := exists_dual_vector'' 𝕜 x
           let φ : B := ⟨StrongDual.toWeakDual g, by simpa [B] using hg_norm⟩
           calc ‖x‖ = ‖(‖x‖ : 𝕜)‖ := by simp
@@ -664,19 +667,19 @@ theorem IsLimited.isCompact_closure_of_separableSpace {A : Set X} (hA : IsLimite
             _ ≤ ‖WeakDual.evalClosedBall 1 x‖ := ContinuousMap.norm_coe_le_norm _ _ }
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.mp hA.1
   have hS : IsCompact (Metric.closedBall (0 : 𝕜) (max R 0)) := isCompact_closedBall 0 (max R 0)
-  have hι_eval (z : X) (ψ : B) : ι z ψ = (WeakDual.toStrongDual ψ.1) z := by
+  have hι_eval (z : X) (ψ : B) : ι z ψ = (WeakDual.toStrongDual ψ.val) z := by
     change BoundedContinuousFunction.mkOfCompact (WeakDual.evalClosedBall 1 z) ψ =
-      (WeakDual.toStrongDual ψ.1) z
+      (WeakDual.toStrongDual ψ.val) z
     rw [BoundedContinuousFunction.mkOfCompact_apply, WeakDual.evalClosedBall_apply_apply]
-    exact (WeakDual.toStrongDual_apply ψ.1 z).symm
+    exact (WeakDual.toStrongDual_apply ψ.val z).symm
   have hin : ∀ (f : B →ᵇ 𝕜) (φ : B), f ∈ ι '' A → f φ ∈ Metric.closedBall (0 : 𝕜) (max R 0) := by
     rintro _ φ ⟨x, hx, rfl⟩
     rw [mem_closedBall_zero_iff]
-    calc ‖ι x φ‖ = ‖WeakDual.toStrongDual φ.1 x‖ := by rw [hι_eval]
-      _ ≤ ‖WeakDual.toStrongDual φ.1‖ * ‖x‖ := (WeakDual.toStrongDual φ.1).le_opNorm x
+    calc ‖ι x φ‖ = ‖WeakDual.toStrongDual φ.val x‖ := by rw [hι_eval]
+      _ ≤ ‖WeakDual.toStrongDual φ.val‖ * ‖x‖ := (WeakDual.toStrongDual φ.val).le_opNorm x
       _ ≤ 1 * max R 0 := by
           gcongr
-          · exact mem_closedBall_zero_iff.mp φ.2
+          · exact mem_closedBall_zero_iff.mp φ.property
           · exact (hR x hx).trans (le_max_left R 0)
       _ = max R 0 := one_mul _
   have hequi : Equicontinuous ((↑) : (ι '' A) → B → 𝕜) := by
@@ -692,13 +695,13 @@ theorem IsLimited.isCompact_closure_of_separableSpace {A : Set X} (hA : IsLimite
       push Not at hnone
       apply hfail
       filter_upwards [hU.mem n] with φ hφ f
-      exact hnone φ hφ f.1 f.2
+      exact hnone φ hφ f.val f.property
     choose φ hφU f hfmem hdist using hstep
-    have hx_ex : ∀ n : ℕ, ∃ x ∈ A, ε ≤ ‖(WeakDual.toStrongDual (φ n).1 -
-        WeakDual.toStrongDual φ₀.1) x‖ := fun n ↦ by
+    have hx_ex : ∀ n : ℕ, ∃ x ∈ A, ε ≤ ‖(WeakDual.toStrongDual (φ n).val -
+        WeakDual.toStrongDual φ₀.val) x‖ := fun n ↦ by
       obtain ⟨x, hxA, hfx⟩ := hfmem n
       refine ⟨x, hxA, ?_⟩
-      have hsub : (WeakDual.toStrongDual (φ n).1 - WeakDual.toStrongDual φ₀.1) x =
+      have hsub : (WeakDual.toStrongDual (φ n).val - WeakDual.toStrongDual φ₀.val) x =
           ι x (φ n) - ι x φ₀ := by
         simp [hι_eval]
       rw [hsub, ← dist_eq_norm, dist_comm, hfx]
@@ -706,14 +709,14 @@ theorem IsLimited.isCompact_closure_of_separableSpace {A : Set X} (hA : IsLimite
     choose x hxA hx_ge using hx_ex
     have hφlim : Tendsto φ atTop (𝓝 φ₀) := hU.tendsto hφU
     have hweak : Tendsto (fun n ↦ StrongDual.toWeakDual
-        (WeakDual.toStrongDual (φ n).1 - WeakDual.toStrongDual φ₀.1)) atTop (𝓝 0) := by
+        (WeakDual.toStrongDual (φ n).val - WeakDual.toStrongDual φ₀.val)) atTop (𝓝 0) := by
       rw [tendsto_toWeakDual_zero_iff]
       intro z
-      have hcont : Continuous fun ψ : B ↦ (ψ.1 : WeakDual 𝕜 X) z :=
-        (WeakDual.eval_continuous z).comp continuous_subtype_val
+      have hcont : Continuous fun ψ : B ↦ (ψ.val : WeakDual 𝕜 X) z :=
+        WeakDual.continuous_eval continuous_subtypeVal z
       have hlim := (hcont.tendsto φ₀).comp hφlim
-      simpa [sub_eq_zero] using hlim.sub_const (φ₀.1 z)
-    obtain ⟨N, hN⟩ := hA.2 (fun n ↦ WeakDual.toStrongDual (φ n).1 - WeakDual.toStrongDual φ₀.1)
+      simpa [sub_eq_zero] using hlim.sub_const (φ₀.val z)
+    obtain ⟨N, hN⟩ := hA.2 (fun n ↦ WeakDual.toStrongDual (φ n).val - WeakDual.toStrongDual φ₀.val)
       hweak ε hε
     exact (hN N le_rfl (x N) (hxA N)).not_ge (hx_ge N)
   have hcomp_img : IsCompact (_root_.closure (ι '' A)) :=
@@ -783,7 +786,8 @@ theorem IsBiLimited.isCompact_closure_of_reflexive
     intro x
     have hcont : Continuous fun w : WeakSpace 𝕜 (StrongDual 𝕜 X) ↦
         inclusionInDoubleDual 𝕜 X x ((toWeakSpace 𝕜 (StrongDual 𝕜 X)).symm w) :=
-      WeakBilin.eval_continuous (topDualPairing 𝕜 (StrongDual 𝕜 X)).flip
+      LinearMap.IsWeak.continuous_eval
+        (WeakBilin.pairing (topDualPairing 𝕜 (StrongDual 𝕜 X)).flip)
         (inclusionInDoubleDual 𝕜 X x)
     have hlim := (hcont.tendsto (toWeakSpace 𝕜 (StrongDual 𝕜 X) f₀)).comp hf₀lim
     simpa [g] using hlim.sub_const (f₀ x)
@@ -793,7 +797,7 @@ theorem IsBiLimited.isCompact_closure_of_reflexive
   obtain ⟨N₂, hN₂⟩ := Metric.tendsto_atTop.mp (hgweak x₀) (ε / 8) hε8
   have hf₀y : Tendsto (fun j ↦ f₀ (y (ρ j))) atTop (𝓝 0) := by
     have hcont : Continuous fun w : WeakSpace 𝕜 X ↦ f₀ ((toWeakSpace 𝕜 X).symm w) :=
-      WeakBilin.eval_continuous (topDualPairing 𝕜 X).flip f₀
+      LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 X).flip) f₀
     have hlim : Tendsto (fun n ↦ f₀ (y n)) atTop (𝓝 0) := by
       simpa only [Function.comp_def, LinearEquiv.symm_apply_apply, map_zero] using
         (hcont.tendsto 0).comp hylim
@@ -969,10 +973,11 @@ theorem exists_isCompact_not_isLimited_finiteSupportL2 :
   have hf : Tendsto (fun n ↦ StrongDual.toWeakDual (f n)) atTop (𝓝 0) := by
     rw [tendsto_toWeakDual_zero_iff]
     intro x
-    have hfin : (support fun n ↦ x.1 n).Finite := (TauCeti.mem_finiteSupportL2_iff ℝ x.1).mp x.2
+    have hfin : (support fun n ↦ x.val n).Finite :=
+      (TauCeti.mem_finiteSupportL2_iff ℝ x.val).mp x.property
     obtain ⟨M, hM⟩ := hfin.bddAbove
     refine tendsto_atTop_of_eventually_const (i₀ := M + 1) fun n hn ↦ ?_
-    have hzero : x.1 (n + 1) = 0 := by
+    have hzero : x.val (n + 1) = 0 := by
       by_contra hne
       exact (Nat.lt_succ_of_le (hM hne)).not_ge (Nat.le_succ_of_le hn)
     simp [f, lp.evalCLM_apply, hzero]

@@ -216,24 +216,24 @@ theorem IsTransfixed.compHom {G' : Type*} [Group G'] {A : Set S}
 /-- Commensuration passes to subgroups `H ≤ G`. -/
 theorem IsCommensurated.subgroup {A : Set S} (hA : IsCommensurated G A) (H : Subgroup G) :
     IsCommensurated H A :=
-  fun h ↦ hA h.1
+  fun h ↦ hA h.val
 
 /-- Transfixing passes to subgroups `H ≤ G`. -/
 theorem IsTransfixed.subgroup {A : Set S} (hA : IsTransfixed G A) (H : Subgroup G) :
     IsTransfixed H A := by
   obtain ⟨B, hinv, hfin⟩ := hA
-  exact ⟨B, fun h b hb ↦ hinv h.1 b hb, hfin⟩
+  exact ⟨B, fun h b hb ↦ hinv h.val b hb, hfin⟩
 
 /-- Monotonicity of commensuration along subgroup inclusions `H ≤ K`. -/
 theorem IsCommensurated.of_le {H K : Subgroup G} (hHK : H ≤ K) {A : Set S}
     (hA : IsCommensurated K A) : IsCommensurated H A :=
-  fun h ↦ hA ⟨h.1, hHK h.2⟩
+  fun h ↦ hA ⟨h.val, hHK h.property⟩
 
 /-- Monotonicity of transfixing along subgroup inclusions `H ≤ K`. -/
 theorem IsTransfixed.of_le {H K : Subgroup G} (hHK : H ≤ K) {A : Set S}
     (hA : IsTransfixed K A) : IsTransfixed H A := by
   obtain ⟨B, hinv, hfin⟩ := hA
-  exact ⟨B, fun h b hb ↦ hinv ⟨h.1, hHK h.2⟩ b hb, hfin⟩
+  exact ⟨B, fun h b hb ↦ hinv ⟨h.val, hHK h.property⟩ b hb, hfin⟩
 
 /-! ### Subadditivity, symmetry, uniform boundedness, and asymptotics of `ℓ_A` -/
 
@@ -421,12 +421,12 @@ theorem exists_surjective_commensuratedMovedUnion {A : Set S} (hA : IsCommensura
   let D : Set (G × ULift.{u} ℕ) := {p | p.2.down < n p.1}
   let π : D → ↥(commensuratedMovedUnion G A) := fun ⟨⟨h, ⟨k⟩⟩, hk⟩ ↦
     let x := (fn h).symm ⟨k, hk⟩
-    ⟨x.1, Set.mem_iUnion.mpr ⟨h, x.2⟩⟩
+    ⟨x.val, Set.mem_iUnion.mpr ⟨h, x.property⟩⟩
   refine ⟨D, π, fun ⟨y, hy⟩ ↦ ?_⟩
   obtain ⟨h, hyh⟩ := Set.mem_iUnion.mp hy
   let i := fn h ⟨y, hyh⟩
-  refine ⟨⟨⟨h, ⟨i.1⟩⟩, i.2⟩, Subtype.ext ?_⟩
-  change ((fn h).symm (fn h ⟨y, hyh⟩)).1 = y
+  refine ⟨⟨⟨h, ⟨i.val⟩⟩, i.isLt⟩, Subtype.ext ?_⟩
+  change ((fn h).symm (fn h ⟨y, hyh⟩)).val = y
   rw [Equiv.symm_apply_apply]
 
 /-- Cardinality bound `|U_A| ≤ |G × ℕ|` for the moved union of a commensurated subset. -/
@@ -442,7 +442,8 @@ theorem card_commensuratedMovedUnion_le {A : Set S} (hA : IsCommensurated G A) :
 `G`-equivariant bijection `e : Q ≃ ↥(commensuratedMovedUnion G A)`. -/
 theorem exists_small_equiv_commensuratedMovedUnion {A : Set S} (hA : IsCommensurated G A) :
     ∃ (Q : Type u) (_ : MulAction G Q) (e : Q ≃ ↥(commensuratedMovedUnion G A)),
-      ∀ (g : G) (q : Q), e (g • q) = ⟨g • (e q).1, smul_mem_commensuratedMovedUnion g (e q).2⟩ := by
+      ∀ (g : G) (q : Q), e (g • q) =
+        ⟨g • (e q).val, smul_mem_commensuratedMovedUnion g (e q).property⟩ := by
   obtain ⟨D, π, hπ⟩ := exists_surjective_commensuratedMovedUnion hA
   let Q : Type u := Quotient (Setoid.ker π)
   let toU : Q → ↥(commensuratedMovedUnion G A) := Quotient.lift π fun _ _ h ↦ h
@@ -451,15 +452,15 @@ theorem exists_small_equiv_commensuratedMovedUnion {A : Set S} (hA : IsCommensur
       let ⟨d, hd⟩ := hπ y; ⟨Quotient.mk _ d, hd⟩⟩
   let e : Q ≃ ↥(commensuratedMovedUnion G A) := Equiv.ofBijective toU hbij
   let smulQ : G → Q → Q := fun g q ↦
-    e.symm ⟨g • (e q).1, smul_mem_commensuratedMovedUnion g (e q).2⟩
+    e.symm ⟨g • (e q).val, smul_mem_commensuratedMovedUnion g (e q).property⟩
   let actG : MulAction G Q :=
     { smul := smulQ
       one_smul := fun q ↦ e.injective <| by
         change e (e.symm _) = e q
-        rw [Equiv.apply_symm_apply]; exact Subtype.ext (one_smul G (e q).1)
+        rw [Equiv.apply_symm_apply]; exact Subtype.ext (one_smul G (e q).val)
       mul_smul := fun g₁ g₂ q ↦ e.injective <| by
-        change e (e.symm ⟨(g₁ * g₂) • (e q).1, _⟩) = e (e.symm ⟨g₁ • (e (e.symm _)).1, _⟩)
-        simp only [Equiv.apply_symm_apply]; exact Subtype.ext (mul_smul g₁ g₂ (e q).1) }
+        change e (e.symm ⟨(g₁ * g₂) • (e q).val, _⟩) = e (e.symm ⟨g₁ • (e (e.symm _)).val, _⟩)
+        simp only [Equiv.apply_symm_apply]; exact Subtype.ext (mul_smul g₁ g₂ (e q).val) }
   exact ⟨Q, actG, e, fun _ _ ↦ Equiv.apply_symm_apply e _⟩
 
 /-- Under any `G`-equivariant bijection `e : Q ≃ ↥(commensuratedMovedUnion G A)`, the symmetric
@@ -468,23 +469,23 @@ bijectively onto `(g • A) ∆ A`. -/
 theorem image_commensuratedMovedUnion_symmDiff {A : Set S} {Q : Type u} [MulAction G Q]
     (e : Q ≃ ↥(commensuratedMovedUnion G A))
     (he : ∀ (g : G) (q : Q),
-      e (g • q) = ⟨g • (e q).1, smul_mem_commensuratedMovedUnion g (e q).2⟩)
+      e (g • q) = ⟨g • (e q).val, smul_mem_commensuratedMovedUnion g (e q).property⟩)
     (g : G) :
-    Subtype.val '' (e '' ((g • {q : Q | (e q).1 ∈ A}) ∆ {q : Q | (e q).1 ∈ A})) =
+    Subtype.val '' (e '' ((g • {q : Q | (e q).val ∈ A}) ∆ {q : Q | (e q).val ∈ A})) =
       (g • A) ∆ A := by
   let U := commensuratedMovedUnion G A
   ext x
   constructor
   · rintro ⟨_, ⟨q, hq, rfl⟩, rfl⟩
     rcases hq with ⟨⟨q', hq', rfl⟩, hnot⟩ | ⟨hq, hnot⟩
-    · exact Or.inl ⟨⟨(e q').1, hq', by rw [he]⟩, hnot⟩
+    · exact Or.inl ⟨⟨(e q').val, hq', by rw [he]⟩, hnot⟩
     · refine Or.inr ⟨hq, fun ⟨a, ha, hga⟩ ↦ hnot ?_⟩
-      have hga_eq : g • a = (e q).1 := hga
+      have hga_eq : g • a = (e q).val := hga
       have haU : a ∈ U := by
         rw [← inv_smul_smul g a, hga_eq]
-        exact smul_mem_commensuratedMovedUnion g⁻¹ (e q).2
+        exact smul_mem_commensuratedMovedUnion g⁻¹ (e q).property
       refine ⟨e.symm ⟨a, haU⟩, ?_, e.injective ?_⟩
-      · change (e (e.symm ⟨a, haU⟩)).1 ∈ A; simpa [Equiv.apply_symm_apply] using ha
+      · change (e (e.symm ⟨a, haU⟩)).val ∈ A; simpa [Equiv.apply_symm_apply] using ha
       · rw [he, Equiv.apply_symm_apply]; exact Subtype.ext hga
   · intro hx
     have hxU : x ∈ U := Set.mem_iUnion.mpr ⟨g, hx⟩
@@ -492,12 +493,12 @@ theorem image_commensuratedMovedUnion_symmDiff {A : Set S} {Q : Type u} [MulActi
     rcases hx with ⟨⟨a, ha, rfl⟩, hnot⟩ | ⟨hxA, hnot⟩
     · have haU : a ∈ U := inv_smul_smul g a ▸ smul_mem_commensuratedMovedUnion g⁻¹ hxU
       refine Or.inl ⟨⟨e.symm ⟨a, haU⟩, ?_, e.injective ?_⟩, ?_⟩
-      · change (e (e.symm ⟨a, haU⟩)).1 ∈ A; simpa [Equiv.apply_symm_apply] using ha
+      · change (e (e.symm ⟨a, haU⟩)).val ∈ A; simpa [Equiv.apply_symm_apply] using ha
       · rw [he]; simp only [Equiv.apply_symm_apply]
-      · change (e (e.symm ⟨g • a, hxU⟩)).1 ∉ A; simpa [Equiv.apply_symm_apply] using hnot
-    · refine Or.inr ⟨?_, fun ⟨q', hq', hq'_eq⟩ ↦ hnot ⟨(e q').1, hq', ?_⟩⟩
-      · change (e (e.symm ⟨x, hxU⟩)).1 ∈ A; simpa [Equiv.apply_symm_apply] using hxA
-      · have := congrArg (fun q ↦ (e q).1) hq'_eq
+      · change (e (e.symm ⟨g • a, hxU⟩)).val ∉ A; simpa [Equiv.apply_symm_apply] using hnot
+    · refine Or.inr ⟨?_, fun ⟨q', hq', hq'_eq⟩ ↦ hnot ⟨(e q').val, hq', ?_⟩⟩
+      · change (e (e.symm ⟨x, hxU⟩)).val ∈ A; simpa [Equiv.apply_symm_apply] using hxA
+      · have := congrArg (fun q ↦ (e q).val) hq'_eq
         simpa [he, Equiv.apply_symm_apply] using this
 
 /-- Under any bijection `e : Q ≃ ↥(commensuratedMovedUnion G A)` and any `B_Q : Set Q`, extending
@@ -507,9 +508,9 @@ symmetric difference with `A`:
 theorem symmDiff_sdiff_commensuratedMovedUnion_union_image {A : Set S} {Q : Type u}
     (e : Q ≃ ↥(commensuratedMovedUnion G A)) (B_Q : Set Q) :
     A ∆ ((A \ commensuratedMovedUnion G A) ∪ Subtype.val '' (e '' B_Q)) =
-      Subtype.val '' (e '' ({q : Q | (e q).1 ∈ A} ∆ B_Q)) := by
+      Subtype.val '' (e '' ({q : Q | (e q).val ∈ A} ∆ B_Q)) := by
   let U := commensuratedMovedUnion G A
-  let A_Q : Set Q := {q : Q | (e q).1 ∈ A}
+  let A_Q : Set Q := {q : Q | (e q).val ∈ A}
   let B₀ : Set S := Subtype.val '' (e '' B_Q)
   let B : Set S := (A \ U) ∪ B₀
   change A ∆ B = Subtype.val '' (e '' (A_Q ∆ B_Q))
@@ -521,10 +522,10 @@ theorem symmDiff_sdiff_commensuratedMovedUnion_union_image {A : Set S} {Q : Type
       rcases hx with ⟨hxA, hxnotB⟩ | ⟨⟨hxA, _⟩ | ⟨w, _, rfl⟩, hxnotA⟩
       · exact hxnotB (Or.inl ⟨hxA, hxnotU⟩)
       · exact hxnotA hxA
-      · exact hxnotU w.2
+      · exact hxnotU w.property
     refine ⟨⟨x, hxU⟩, ⟨e.symm ⟨x, hxU⟩, ?_, Equiv.apply_symm_apply e _⟩, rfl⟩
     have hAQ_iff : e.symm ⟨x, hxU⟩ ∈ A_Q ↔ x ∈ A := by
-      change (e (e.symm ⟨x, hxU⟩)).1 ∈ A ↔ x ∈ A; simp [Equiv.apply_symm_apply]
+      change (e (e.symm ⟨x, hxU⟩)).val ∈ A ↔ x ∈ A; simp [Equiv.apply_symm_apply]
     have hBQ_iff : e.symm ⟨x, hxU⟩ ∈ B_Q ↔ x ∈ B₀ := by
       refine ⟨fun hm ↦ ⟨⟨x, hxU⟩, ⟨e.symm ⟨x, hxU⟩, hm, Equiv.apply_symm_apply e _⟩, rfl⟩, ?_⟩
       rintro ⟨w, ⟨q, hq, rfl⟩, hval⟩
@@ -536,7 +537,7 @@ theorem symmDiff_sdiff_commensuratedMovedUnion_union_image {A : Set S} {Q : Type
     · exact absurd hxA hxnotA
     · exact Or.inr ⟨hBQ_iff.mpr hxB0, fun hm ↦ hxnotA (hAQ_iff.mp hm)⟩
   · rintro ⟨⟨x, hxU⟩, ⟨q, hq, hqe⟩, rfl⟩
-    have hqx : (e q).1 = x := congrArg Subtype.val hqe
+    have hqx : (e q).val = x := congrArg Subtype.val hqe
     have hB0_iff : x ∈ B₀ ↔ q ∈ B_Q := by
       refine ⟨?_, fun hm ↦ ⟨e q, ⟨q, hm, rfl⟩, hqx⟩⟩
       rintro ⟨_, ⟨q', hq', rfl⟩, hval⟩
@@ -547,7 +548,7 @@ theorem symmDiff_sdiff_commensuratedMovedUnion_union_image {A : Set S} {Q : Type
       · exact hnU hxU
       · exact hqnotB (hB0_iff.mp hxB0)
     · refine Or.inr ⟨Or.inr (hB0_iff.mpr hqB), fun hxA ↦ hqnotA ?_⟩
-      change (e q).1 ∈ A
+      change (e q).val ∈ A
       rwa [hqx]
 
 /-- Under any `G`-equivariant bijection `e : Q ≃ ↥(commensuratedMovedUnion G A)`, the pulled-back
@@ -556,9 +557,9 @@ subset `A_Q = {q : Q | (e q).1 ∈ A}` has the exact same commensurating length 
 theorem commensuratingLength_movedUnion_preimage {A : Set S} {Q : Type u} [MulAction G Q]
     (e : Q ≃ ↥(commensuratedMovedUnion G A))
     (he : ∀ (g : G) (q : Q),
-      e (g • q) = ⟨g • (e q).1, smul_mem_commensuratedMovedUnion g (e q).2⟩)
+      e (g • q) = ⟨g • (e q).val, smul_mem_commensuratedMovedUnion g (e q).property⟩)
     (g : G) :
-    commensuratingLength {q : Q | (e q).1 ∈ A} g = commensuratingLength A g := by
+    commensuratingLength {q : Q | (e q).val ∈ A} g = commensuratingLength A g := by
   rw [commensuratingLength_apply, commensuratingLength_apply,
     ← image_commensuratedMovedUnion_symmDiff e he g,
     Set.ncard_image_of_injective _ Subtype.val_injective,
@@ -569,8 +570,8 @@ theorem commensuratingLength_movedUnion_preimage {A : Set S} {Q : Type u} [MulAc
 theorem IsCommensurated.movedUnion_preimage {A : Set S} (hA : IsCommensurated G A)
     {Q : Type u} [MulAction G Q] (e : Q ≃ ↥(commensuratedMovedUnion G A))
     (he : ∀ (g : G) (q : Q),
-      e (g • q) = ⟨g • (e q).1, smul_mem_commensuratedMovedUnion g (e q).2⟩) :
-    IsCommensurated G {q : Q | (e q).1 ∈ A} := fun g ↦ by
+      e (g • q) = ⟨g • (e q).val, smul_mem_commensuratedMovedUnion g (e q).property⟩) :
+    IsCommensurated G {q : Q | (e q).val ∈ A} := fun g ↦ by
   refine Set.Finite.of_finite_image ?_ (Subtype.val_injective.comp e.injective).injOn
   rw [Set.image_comp, image_commensuratedMovedUnion_symmDiff e he g]
   exact hA g

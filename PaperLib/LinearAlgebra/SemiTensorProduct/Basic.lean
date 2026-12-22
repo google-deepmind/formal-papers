@@ -23,6 +23,11 @@ commutative rings, vector pseudo-commutativity, and Cheng swap matrices bridged 
 * `Matrix.stpColMat`, `Matrix.stpRowMat`: vector embeddings, pseudo-commutativity, and vector STP.
 * `Matrix.stpSwapMatrix`, `Matrix.stpSwapMatrixSq`: rectangular and square Cheng swap matrices.
 * Concrete `Fin 2` / `Fin 3` non-vacuity and sharpness witnesses.
+
+## References
+
+* Yingzhe Jia, Daizhan Cheng, Jun-e Feng, *State Feedback Stabilization of Generic Logic Systems
+  via Ledley Antecedence Solution*, arXiv:2011.13103 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -764,8 +769,8 @@ theorem kroneckerReindex_fin_two_witness :
 
 /-- Non-vacuity witness for `Matrix.semiTensor` with coprime inner dimensions `n = 2`, `p = 3`. -/
 theorem semiTensor_coprime_two_three_witness :
-    let A : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j ↦ (i.1 + 1 : ℤ) + 2 * (j.1 : ℤ)
-    let B : Matrix (Fin 3) (Fin 2) ℤ := Matrix.of fun i j ↦ (i.1 + 1 : ℤ) + (j.1 : ℤ)
+    let A : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j ↦ (i.val + 1 : ℤ) + 2 * (j.val : ℤ)
+    let B : Matrix (Fin 3) (Fin 2) ℤ := Matrix.of fun i j ↦ (i.val + 1 : ℤ) + (j.val : ℤ)
     semiTensor A B ⟨0, by decide⟩ ⟨0, by decide⟩ = 1 ∧
       semiTensor A B ⟨0, by decide⟩ ⟨1, by decide⟩ = 6 ∧
       semiTensor A B ⟨1, by decide⟩ ⟨0, by decide⟩ = 9 ∧ semiTensor A B ≠ 0 := by

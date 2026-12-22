@@ -40,6 +40,12 @@ and family degenerations of finite-dimensional algebras `AlgStruct K n`:
 - `AlgebraVariety.strictUpperThreeStruct`, `AlgebraVariety.coordProdStruct`,
   `AlgebraVariety.borelStability_witness_three`,
   `AlgebraVariety.not_degeneratesTo_strictUpperThreeStruct_coordProdStruct`
+
+## References
+
+* Jobir Adashev, Ivan Kaygorodov, Abror Khudoyberdiyev, Aloberdi Sattarov, *The algebraic and
+  geometric classification of nilpotent left-symmetric algebras*, arXiv:2106.00336 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -244,14 +250,15 @@ private lemma mem_toSpecZero_asIdeal_iff {R₀ A : Type u} [CommRing R₀] [Comm
   have hspec : (Proj.toSpecZero 𝒜) (Proj.awayι 𝒜 f hf hd q) =
       Spec.map (CommRingCat.ofHom (fromZeroRingHom 𝒜 (.powers f))) q := by
     rw [← Scheme.Hom.comp_apply, Proj.awayι_toSpecZero]
-  have hrf : (r : A) * f ∈ 𝒜 d := by simpa only [zero_add] using SetLike.mul_mem_graded r.2 hf
+  have hrf : (r : A) * f ∈ 𝒜 d := by
+      simpa only [zero_add] using SetLike.mul_mem_graded r.property hf
   have hpre : Proj.awayι 𝒜 f hf hd q ∈ Proj.basicOpen 𝒜 ((r : A) * f) ↔
       q ∈ PrimeSpectrum.basicOpen (Away.isLocalizationElem hf hrf) := by
     change q ∈ (Proj.awayι 𝒜 f hf hd ⁻¹ᵁ Proj.basicOpen 𝒜 ((r : A) * f) : Set _) ↔ _
     rw [Proj.awayι_preimage_basicOpen 𝒜 hf hd hrf hd]; rfl
   have helem : Away.isLocalizationElem hf hrf = (fromZeroRingHom 𝒜 (.powers f) r) ^ d := by
     apply HomogeneousLocalization.val_injective; rw [val_pow]
-    change Localization.mk ((↑r * f) ^ d) ⟨f ^ d, _⟩ = (Localization.mk r.1 ⟨1, _⟩) ^ d
+    change Localization.mk ((↑r * f) ^ d) ⟨f ^ d, _⟩ = (Localization.mk r.val ⟨1, _⟩) ^ d
     rw [Localization.mk_pow, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
     exact ⟨1, by simp [mul_pow, mul_comm]⟩
   rw [hspec, Spec.map_apply]; change fromZeroRingHom 𝒜 (.powers f) r ∈ q.asIdeal ↔ _
@@ -386,7 +393,7 @@ private lemma exists_vec_of_mem_proj_fiber [IsAlgClosed K] [Algebra K R₀] (ev 
     have hdne : d ≠ 0 := fun h0 ↦ (mem_support_iff.mp hd) (h0 ▸ hz0)
     have ⟨k, hk⟩ : ∃ k : Fin N, d k ≠ 0 := by by_contra! hk0; exact hdne (Finsupp.ext hk0)
     have hd_split : d = Finsupp.single k 1 + (d - Finsupp.single k 1) := by
-      ext j; rw [Finsupp.add_apply, Finsupp.tsub_apply]; by_cases hjk : j = k
+      ext j; rw [add_apply, Finsupp.tsub_apply]; by_cases hjk : j = k
       · subst hjk; simp; omega
       · rw [Finsupp.single_eq_of_ne hjk]; omega
     rw [hd_split, add_comm (Finsupp.single k 1), monomial_add_single, pow_one]
@@ -400,8 +407,8 @@ private lemma exists_vec_of_mem_proj_fiber [IsAlgClosed K] [Algebra K R₀] (ev 
     | add _ _ ih₁ ih₂ =>
       rcases ih₁ with ⟨q₁, hq₁⟩; rcases ih₂ with ⟨q₂, hq₂⟩; exact ⟨q₁ + q₂, by simp [hq₁, hq₂]⟩
     | mul_X _ t ih =>
-      rcases ih with ⟨q, hq⟩; refine ⟨q * X t.1, ?_⟩; rw [map_mul, hq]; congr 1
-      simp [dehomog, setOne, t.2]
+      rcases ih with ⟨q, hq⟩; refine ⟨q * X t.val, ?_⟩; rw [map_mul, hq]; congr 1
+      simp [dehomog, setOne, t.property]
   let J_aff : Ideal (MvPolynomial τ K) := Ideal.map dehomog p.asHomogeneousIdeal.toIdeal
   have hJ_ne_top : J_aff ≠ ⊤ := fun htop ↦ by
     obtain ⟨Q, hQp, hQ1⟩ := (Ideal.mem_map_iff_of_surjective dehomog hsurj).mp
@@ -432,8 +439,8 @@ private lemma exists_vec_of_mem_proj_fiber [IsAlgClosed K] [Algebra K R₀] (ev 
         · rw [hv, zero_mul]
         · let u : Fin N → K := fun k ↦ v k / v i₀
           have hv_eq : v = v i₀ • u := funext fun k ↦ (mul_div_cancel₀ (v k) hv).symm
-          have hcomp : eval (fun t : τ ↦ u t.1) (setOne F) = eval u F := by
-            change ((eval₂Hom (RingHom.id K) (fun t : τ ↦ u t.1)).comp setOne) F =
+          have hcomp : eval (fun t : τ ↦ u t.val) (setOne F) = eval u F := by
+            change ((eval₂Hom (RingHom.id K) (fun t : τ ↦ u t.val)).comp setOne) F =
               eval₂Hom (RingHom.id K) u F
             congr 1; ext k; · simp [setOne]
             · by_cases hk : k = i₀
@@ -645,9 +652,9 @@ private lemma isClosed_setOf_exists_inv_act_mem_of_parabolic1 [IsAlgClosed K] {�
   let toZero : R₀ →+* 𝒜 0 := algebraMap R₀ (𝒜 0)
   let ofZero : 𝒜 0 →+* R₀ := constantCoeff.comp (algebraMap (𝒜 0) A)
   have hto_of (r : 𝒜 0) : toZero (ofZero r) = r := by
-    apply Subtype.ext; have hcomp := homogeneousComponent_eq_self r.2
+    apply Subtype.ext; have hcomp := homogeneousComponent_eq_self r.property
     rw [homogeneousComponent_zero] at hcomp
-    change C (constantCoeff r.1) = r.1; rw [constantCoeff_eq]; exact hcomp
+    change C (constantCoeff r.val) = r.val; rw [constantCoeff_eq]; exact hcomp
   have hof_to (r : R₀) : ofZero (toZero r) = r := by
     change constantCoeff (C r : A) = r; simp [constantCoeff_eq]
   have _ : IsScalarTower R₀ (𝒜 0) A := IsScalarTower.of_algebraMap_eq' rfl
@@ -658,7 +665,9 @@ private lemma isClosed_setOf_exists_inv_act_mem_of_parabolic1 [IsAlgClosed K] {�
   have hpPoly_eval (x : σ → K) (i : Fin (m + 1)) (w : Fin (m + 1) → K) (hwi : w i = 1) (f : R₀) :
       eval₂Hom (aeval x).toRingHom w (pPoly i f) = aeval (actR (shearGL i w)⁻¹ x) f := by
     let φ : A →+* K := eval₂Hom (aeval x).toRingHom w
-    let φAlg : A →ₐ[K] K := ⟨φ, fun c ↦ by change eval₂ (aeval x).toRingHom w (C (C c)) = c; simp⟩
+    let φAlg : A →ₐ[K] K :=
+      { toRingHom := φ
+        commutes' := fun c ↦ by change eval₂ (aeval x).toRingHom w (C (C c)) = c; simp }
     have hcomp : φ (pPoly i f) = aeval (φ ∘ actR (shearGL i (uPoly i))⁻¹ xBase) f := by
       change φAlg (aeval _ f) = _; rw [comp_aeval_apply]; rfl
     rw [hcomp, ← hmap φ (shearGL i (uPoly i))⁻¹ xBase]
@@ -726,7 +735,7 @@ private lemma isClosed_setOf_exists_inv_act_mem_of_parabolic1 [IsAlgClosed K] {�
         rw [(mem_vanishingIdeal_iff.mp hfW) _ hsW, mul_zero]
     · apply PrimeSpectrum.ext; ext r; rw [mem_toSpecZero_asIdeal_iff 𝒜 p r]
       change (r : A) ∈ (projPointOfVec evAlg.toRingHom hvi₀).asHomogeneousIdeal ↔ _
-      rw [mem_projPointOfVec_iff_of_isHomogeneous evAlg.toRingHom hvi₀ r.2,
+      rw [mem_projPointOfVec_iff_of_isHomogeneous evAlg.toRingHom hvi₀ r.property,
         congrArg Subtype.val (hto_of r).symm, hto_val]; simp [q_x, ev0]
 end FieldParabolic
 

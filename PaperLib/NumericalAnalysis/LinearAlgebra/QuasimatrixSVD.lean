@@ -63,6 +63,11 @@ axioms:
   `HilbertQuasimatrix.isClosed_range_synthesisCLM_comp_adjoint`,
   `HilbertQuasimatrix.CompactSVD.moorePenrose_synthesisCLM_comp_adjoint`,
   `HilbertQuasimatrix.moorePenrose_synthesisCLM_eq_adjoint_comp_moorePenrose`.
+
+## References
+
+* Martin Hanke, Otmar Scherzer, *Addendum on data driven regularization by projection*,
+  arXiv:2508.07709 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,7 +473,7 @@ private lemma finrank_range_synthesisOntoColSpan {n : ℕ} (x : Fin n → X) :
       Module.finrank ℝ (colSpan x) := by
   have htop : LinearMap.range (synthesisOntoColSpan x) = ⊤ := by
     rw [LinearMap.range_eq_top]; intro v
-    have hv : (v : X) ∈ (synthesisCLM x).range := by rw [range_synthesisCLM]; exact v.2
+    have hv : (v : X) ∈ (synthesisCLM x).range := by rw [range_synthesisCLM]; exact v.property
     obtain ⟨ξ, hξ⟩ := hv
     exact ⟨ξ, Subtype.ext ((coe_synthesisOntoColSpan_apply x ξ).trans hξ)⟩
   rw [htop, finrank_top]
@@ -502,7 +507,7 @@ noncomputable def canonicalCompactSVD {n : ℕ} (x : Fin n → X) : CompactSVD x
     · simp [hij]
   leftVec_mem k :=
     ((synthesisOntoColSpan x).leftSingularVector
-      (Fin.castLE (finrank_colSpan_le_finrank_euclidean x) k)).2
+      (Fin.castLE (finrank_colSpan_le_finrank_euclidean x) k)).property
   singularVal_pos k := by
     rw [(synthesisOntoColSpan x).singularValues_pos_iff_lt_finrank_range,
       finrank_range_synthesisOntoColSpan]
@@ -539,7 +544,7 @@ noncomputable def canonicalCompactSVD {n : ℕ} (x : Fin n → X) : CompactSVD x
       have hge : Module.finrank ℝ (colSpan x) ≤ (i : ℕ) := by
         by_contra hlt
         exact hi (Finset.mem_map.mpr
-          ⟨⟨i.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          ⟨⟨i.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       have hzero : A.singularValues i = 0 := by
         rw [A.singularValues_eq_zero_iff_le_finrank_range, finrank_range_synthesisOntoColSpan]
         exact hge

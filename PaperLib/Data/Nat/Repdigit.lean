@@ -48,6 +48,11 @@ with constant `digits b n`.
   `Nat.not_isRepdigit_one_two`, `Nat.exists_isRepdigit`, `Nat.exists_not_isRepdigit`,
   `Nat.exists_isRepdigit_of_two_le`: concrete positive/negative benchmark witnesses and
   base-sharpness witnesses.
+
+## References
+
+* Christian Hercher, Karl Fegert, *Triangular Numbers With a Single Repeated Digit*,
+  arXiv:2407.21487 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

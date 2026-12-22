@@ -22,7 +22,7 @@ partial order under idempotent projections on top of
    which the conjugation action $e \mapsto s e s^*$ on $E(S)$ separates distinct elements ($\mu =
    \Delta_S$), together with Munn's characterization (`isFundamental_iff_injective_munnRepHom`),
    the $\mathcal{H}$-congruence criterion, sufficiency of combinatoricity, and canonical instances
-   (`PartialPerm X`, `InfSemigroup E`, and the group characterization `Subsingleton G`).
+   (`PartialPerm X`, `Semigroup.InfSemigroup E`, and the group characterization `Subsingleton G`).
 
 ## Main declarations
 
@@ -39,9 +39,14 @@ partial order under idempotent projections on top of
   `InverseSemigroup.isFundamental_partialPerm`,
   `InverseSemigroup.isFundamental_infSemigroup`,
   `InverseSemigroup.isFundamental_ofGroup_iff`.
+
+## References
+
+* Vladimir Manuilov, *Inverse semigroup of metrics on a double is fundamental*, arXiv:2512.14918
+  (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace InverseSemigroup
 
@@ -51,7 +56,7 @@ variable {S : Type*} [InverseSemigroup S]
 
 /-- Strict natural partial order $x \prec y$ on an inverse semigroup $S$, defined by
 `NaturalLE x y ∧ x ≠ y`. -/
-def StrictNaturalLE (x y : S) : Prop := NaturalLE x y ∧ x ≠ y
+@[expose] def StrictNaturalLE (x y : S) : Prop := NaturalLE x y ∧ x ≠ y
 
 /-- Definitional unfolding of `InverseSemigroup.StrictNaturalLE`. -/
 lemma strictNaturalLE_def (x y : S) : StrictNaturalLE x y = (NaturalLE x y ∧ x ≠ y) := rfl
@@ -125,7 +130,7 @@ section MaximumIdempotentSeparatingCongruence
 
 /-- The **maximum idempotent-separating congruence** $\mu$ on an inverse semigroup $S$:
 $(s, t) \in \mu \iff \forall e \in E(S),\; s e s^* = t e t^*$. -/
-def maxIdemSepCon (S : Type*) [InverseSemigroup S] : Con S where
+@[expose] def maxIdemSepCon (S : Type*) [InverseSemigroup S] : Con S where
   r s t := ∀ e ∈ idempotents S, s * e * star s = t * e * star t
   iseqv :=
     ⟨fun _ _ _ ↦ rfl,
@@ -256,7 +261,7 @@ section Fundamental
 /-- An inverse semigroup $S$ is **fundamental** if its conjugation action
 $\mu_s(e) = s e s^*$ on the idempotents $E(S)$ distinguishes distinct elements:
 $(\forall e \in E(S),\; s e s^* = t e t^*) \implies s = t$. -/
-def IsFundamental (S : Type*) [InverseSemigroup S] : Prop :=
+@[expose] def IsFundamental (S : Type*) [InverseSemigroup S] : Prop :=
   ∀ ⦃s t : S⦄, (∀ e ∈ idempotents S, s * e * star s = t * e * star t) → s = t
 
 /-- Definitional unfolding of `InverseSemigroup.IsFundamental`. -/
@@ -294,7 +299,7 @@ theorem munnRepHom_eq_iff_maxIdemSepCon {s t : S} :
   constructor
   · intro h e he
     have h_unop : munnPartialPerm s = munnPartialPerm t :=
-      congrArg (fun u : semilatticePartialIso (Semigroup.IdempotentPoset S) ↦ u.1.unop) h
+      congrArg (fun u : semilatticePartialIso (Semigroup.IdempotentPoset S) ↦ u.val.unop) h
     have hs_eq : s * e * star s = s * (e * (star s * s)) * star s := by
       calc s * e * star s = (s * star s * s) * e * (star s * s * star s) := by
             rw [InverseSemigroup.mul_star_mul_self s, star_mul_self_mul_star s]
@@ -401,28 +406,28 @@ theorem isFundamental_partialPerm (X : Type*) : IsFundamental (PartialPerm X) :=
   subst hw_mem
   exact hvw
 
-/-- Every semilattice inverse semigroup `InfSemigroup E` is fundamental. -/
+/-- Every semilattice inverse semigroup `Semigroup.InfSemigroup E` is fundamental. -/
 theorem isFundamental_infSemigroup (E : Type*) [SemilatticeInf E] :
-    IsFundamental (InfSemigroup E) := by
+    IsFundamental (Semigroup.InfSemigroup E) := by
   intro a b hab
-  have ha := hab a (mem_idempotents_infSemigroup a)
-  have hb := hab b (mem_idempotents_infSemigroup b)
-  rw [InfSemigroup.star_eq, InfSemigroup.star_eq] at ha hb
-  have ha' : a.toInf ≤ b.toInf := by
-    have h0 := congrArg InfSemigroup.toInf ha
-    simp only [InfSemigroup.toInf_mul, inf_idem] at h0
+  have ha := hab a (Semigroup.InfSemigroup.mem_idempotents a)
+  have hb := hab b (Semigroup.InfSemigroup.mem_idempotents b)
+  rw [Semigroup.InfSemigroup.star_eq, Semigroup.InfSemigroup.star_eq] at ha hb
+  have ha' : a.val ≤ b.val := by
+    have h0 := congrArg Semigroup.InfSemigroup.val ha
+    simp only [Semigroup.InfSemigroup.mul_val, inf_idem] at h0
     rw [← inf_eq_left]
-    calc a.toInf ⊓ b.toInf = (b.toInf ⊓ a.toInf) ⊓ b.toInf := by
-          rw [inf_comm b.toInf a.toInf, inf_assoc, inf_idem]
-      _ = a.toInf := h0.symm
-  have hb' : b.toInf ≤ a.toInf := by
-    have h0 := congrArg InfSemigroup.toInf hb
-    simp only [InfSemigroup.toInf_mul, inf_idem] at h0
+    calc a.val ⊓ b.val = (b.val ⊓ a.val) ⊓ b.val := by
+          rw [inf_comm b.val a.val, inf_assoc, inf_idem]
+      _ = a.val := h0.symm
+  have hb' : b.val ≤ a.val := by
+    have h0 := congrArg Semigroup.InfSemigroup.val hb
+    simp only [Semigroup.InfSemigroup.mul_val, inf_idem] at h0
     rw [← inf_eq_left]
-    calc b.toInf ⊓ a.toInf = a.toInf ⊓ b.toInf := inf_comm _ _
-      _ = (a.toInf ⊓ b.toInf) ⊓ a.toInf := by rw [inf_right_comm, inf_idem]
-      _ = b.toInf := h0
-  exact InfSemigroup.ext (le_antisymm ha' hb')
+    calc b.val ⊓ a.val = a.val ⊓ b.val := inf_comm _ _
+      _ = (a.val ⊓ b.val) ⊓ a.val := by rw [inf_right_comm, inf_idem]
+      _ = b.val := h0
+  exact Semigroup.InfSemigroup.ext (le_antisymm ha' hb')
 
 /-- A group viewed as an inverse semigroup (`InverseSemigroup.ofGroup G`) is fundamental if and
 only if it is trivial (`Subsingleton G`). -/

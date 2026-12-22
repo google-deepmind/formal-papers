@@ -58,6 +58,12 @@ All results in this module hold under standard Lean axioms.
   `TopologicalSpace.not_sequentialSpace_ultrafilterOptionTopology`: under standard Lean axioms
   $\omega_1$ model
   and hypothesis-sharpness counterexamples.
+
+## References
+
+* Gonzalo Martínez-Cervantes, Alejandro Poveda, *On the property (C) of Corson and other
+  sequential properties of Banach Spaces*, arXiv:2303.02122 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ theorem IsClosedFilter.superset_mem {T : Type*} [TopologicalSpace T] {ℱ : Set 
 /-- Every member of a closed filter is a nonempty subset of $T$. -/
 theorem IsClosedFilter.nonempty_of_mem {T : Type*} [TopologicalSpace T] {ℱ : Set (Set T)}
     (hℱ : IsClosedFilter ℱ) {F : Set T} (hF : F ∈ ℱ) : F.Nonempty :=
-  nonempty_iff_ne_empty.mpr fun h0 ↦ hℱ.empty_notMem (h0 ▸ hF)
+  ne_empty_iff_nonempty.mp fun h0 ↦ hℱ.empty_notMem (h0 ▸ hF)
 
 /-- The whole space belongs to every closed filter. -/
 theorem IsClosedFilter.univ_mem {T : Type*} [TopologicalSpace T] {ℱ : Set (Set T)}
@@ -232,29 +238,30 @@ theorem IsClosedFilterBase.isFreeClosedFilter_closedFilterOfBase {T : Type*} [To
 
 private lemma biInter_finset_mem_of_isClosedFilter {T : Type*} [TopologicalSpace T]
     {ℱ : Set (Set T)} (hℱ : IsClosedFilter ℱ) (s : Finset ℱ) :
-    (⋂ F ∈ s, F.1) ∈ ℱ := by
+    (⋂ F ∈ s, F.val) ∈ ℱ := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using hℱ.univ_mem
   | insert a s _ ih =>
     rw [Finset.set_biInter_insert]
-    exact hℱ.inter_mem a.2 ih
+    exact hℱ.inter_mem a.property ih
 
 /-- No compact topological space admits a free closed filter. -/
 theorem not_isFreeClosedFilter_of_compactSpace {T : Type*} [TopologicalSpace T] [CompactSpace T]
     (ℱ : Set (Set T)) : ¬ IsFreeClosedFilter ℱ := by
   intro h
   rcases isFreeClosedFilter_iff.mp h with ⟨hℱ, hfree⟩
-  have hcov : (univ : Set T) ⊆ ⋃ F : ℱ, F.1ᶜ := by
+  have hcov : (univ : Set T) ⊆ ⋃ F : ℱ, F.valᶜ := by
     intro x _
     by_contra hx
     have hmem : x ∈ ⋂₀ ℱ := fun F hF ↦ by_contra fun hxF ↦ hx (mem_iUnion.mpr ⟨⟨F, hF⟩, hxF⟩)
     rw [hfree] at hmem
     exact hmem
   obtain ⟨s, hs⟩ :=
-    isCompact_univ.elim_finite_subcover (fun F : ℱ ↦ F.1ᶜ) (fun F ↦ (hℱ.isClosed F.2).isOpen_compl)
+    isCompact_univ.elim_finite_subcover (fun F : ℱ ↦ F.valᶜ) (fun F ↦
+        (hℱ.isClosed F.property).isOpen_compl)
       hcov
-  have hemp : (⋂ F ∈ s, F.1) = ∅ := by
+  have hemp : (⋂ F ∈ s, F.val) = ∅ := by
     refine eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_
     rcases mem_iUnion₂.mp (hs (mem_univ x)) with ⟨F, hFs, hxFc⟩
     exact hxFc (mem_iInter₂.mp hx F hFs)
@@ -392,7 +399,7 @@ section OmegaOneAndCountableTightness
 
 /-- If $\beta < \omega_1$, then $\beta + 1 < \omega_1$. -/
 theorem succ_lt_omega_one (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
-    Order.succ β.1 < Ordinal.omega 1 := by
+    Order.succ β.val < Ordinal.omega 1 := by
   rcases β with ⟨b, hb⟩
   change Order.succ b < Ordinal.omega 1
   rw [← Cardinal.ord_aleph] at hb ⊢
@@ -408,9 +415,9 @@ theorem countable_Iio_omega_one (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
   have hcard : b.card ≤ Cardinal.aleph0 := by
     rwa [← Cardinal.succ_aleph0, Order.lt_succ_iff] at hlt
   let f : ↥(Set.Iio (⟨b, hb⟩ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}))) → Set.Iio b :=
-    fun α ↦ ⟨α.1.1, α.2⟩
+    fun α ↦ ⟨α.val.val, α.property⟩
   have hinj : Function.Injective f := fun x y h ↦ by
-    have h1 : x.1.1 = y.1.1 := congrArg (fun z : Set.Iio b ↦ z.1) h
+    have h1 : x.val.val = y.val.val := congrArg (fun z : Set.Iio b ↦ z.val) h
     exact Subtype.ext (Subtype.ext h1)
   refine countable_coe_iff.mp (Cardinal.mk_le_aleph0_iff.mp ?_)
   calc Cardinal.mk ↥(Set.Iio (⟨b, hb⟩ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})))
@@ -422,14 +429,14 @@ theorem countable_Iio_omega_one (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
 /-- Every closed initial segment $[0, \beta]$ of $[0, \omega_1)$ is countable. -/
 theorem countable_Iic_omega_one (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
     (Set.Iic β).Countable :=
-  (countable_Iio_omega_one ⟨Order.succ β.1, succ_lt_omega_one β⟩).mono fun α hα ↦
-    show α.1 < Order.succ β.1 from Order.lt_succ_of_le hα
+  (countable_Iio_omega_one ⟨Order.succ β.val, succ_lt_omega_one β⟩).mono fun α hα ↦
+    show α.val < Order.succ β.val from Order.lt_succ_of_le hα
 
 /-- Every countable subset of $[0, \omega_1)$ has a strict upper bound in $[0, \omega_1)$. -/
 theorem exists_lt_omega_one_of_countable {C : Set (Set.Iio (Ordinal.omega 1 : Ordinal.{u}))}
     (hC : C.Countable) : ∃ β : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), ∀ α ∈ C, α < β := by
   obtain ⟨β, hβ, hlt⟩ :=
-    hC.exists_lt_omega_one_forall_lt (r := Subtype.val) fun α _ ↦ α.2
+    hC.exists_lt_omega_one_forall_lt (r := Subtype.val) fun α _ ↦ α.property
   exact ⟨⟨β, hβ⟩, hlt⟩
 
 /-- Every countable subset of $[0, \omega_1)$ is bounded above in $[0, \omega_1)$. -/
@@ -453,7 +460,7 @@ theorem isCountablyTight_iff_forall_isClosed_of_countable_closure_subset
     have hAS : A ⊆ S := fun a ha ↦
       ⟨{a}, singleton_subset_iff.mpr ha, countable_singleton a, subset_closure (mem_singleton a)⟩
     have hScl : IsClosed S := h S fun C hCS hCcnt z hz ↦ by
-      choose f hfA hfcnt hcf using fun c : C ↦ hCS c.2
+      choose f hfA hfcnt hcf using fun c : C ↦ hCS c.property
       have : Countable C := hCcnt.to_subtype
       refine ⟨⋃ c : C, f c, iUnion_subset hfA, countable_iUnion hfcnt, ?_⟩
       refine closure_minimal (fun c hc ↦ ?_) isClosed_closure hz
@@ -546,14 +553,14 @@ noncomputable def OrdinalOmegaOne.orderIsoIio :
 
 /-- Underlying ordinal value in `Ordinal.{u}` of a point of `OrdinalOmegaOne.{u}`. -/
 noncomputable def OrdinalOmegaOne.val (x : OrdinalOmegaOne.{u}) : Ordinal.{u} :=
-  (OrdinalOmegaOne.orderIsoIio.symm x).1
+  (OrdinalOmegaOne.orderIsoIio.symm x).val
 
 /-- Every point of `OrdinalOmegaOne.{u}` has ordinal value strictly below $\omega_1$. -/
 theorem OrdinalOmegaOne.prop (x : OrdinalOmegaOne.{u}) : x.val < Ordinal.omega 1 :=
-  (OrdinalOmegaOne.orderIsoIio.symm x).2
+  (OrdinalOmegaOne.orderIsoIio.symm x).property
 
 private lemma val_orderIsoIio (α : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
-    (OrdinalOmegaOne.orderIsoIio α).val = α.1 := by
+    (OrdinalOmegaOne.orderIsoIio α).val = α.val := by
   simp [OrdinalOmegaOne.val]
 
 private lemma val_lt_val_iff {x y : OrdinalOmegaOne.{u}} : x.val < y.val ↔ x < y :=
@@ -604,21 +611,21 @@ stabilize at a cluster point in $[0, \omega_1)$. -/
 instance instCountablyCompactSpaceOrdinalOmegaOne : CountablyCompactSpace OrdinalOmegaOne.{u} := by
   rw [← isCountablyCompact_univ_iff, isCountablyCompact_iff_seq_clusterPt]
   intro x _
-  let c : ℕ → Ordinal.{u} := fun k ↦ ⨆ m : {m : ℕ // k ≤ m}, (x m.1).val
+  let c : ℕ → Ordinal.{u} := fun k ↦ ⨆ m : {m : ℕ // k ≤ m}, (x m.val).val
   have hc_lt : ∀ k : ℕ, c k < Ordinal.omega 1 :=
-    fun k ↦ Ordinal.iSup_lt_omega_one fun m ↦ (x m.1).prop
+    fun k ↦ Ordinal.iSup_lt_omega_one fun m ↦ (x m.val).prop
   let b : ℕ → OrdinalOmegaOne.{u} := fun k ↦ OrdinalOmegaOne.orderIsoIio ⟨c k, hc_lt k⟩
   have hb_lub : ∀ k : ℕ, IsLUB (x '' Ici k) (b k) := by
     intro k
     refine ⟨?_, ?_⟩
     · rintro _ ⟨m, hkm, rfl⟩
       rw [← val_le_val_iff, val_orderIsoIio]
-      exact le_ciSup (f := fun j : {m : ℕ // k ≤ m} ↦ (x j.1).val)
+      exact le_ciSup (f := fun j : {m : ℕ // k ≤ m} ↦ (x j.val).val)
         Ordinal.bddAbove_of_small ⟨m, hkm⟩
     · intro u hu
       rw [← val_le_val_iff, val_orderIsoIio]
       have : Nonempty {m : ℕ // k ≤ m} := ⟨⟨k, le_rfl⟩⟩
-      exact ciSup_le fun m : {m : ℕ // k ≤ m} ↦ val_le_val_iff.mpr (hu ⟨m.1, m.2, rfl⟩)
+      exact ciSup_le fun m : {m : ℕ // k ≤ m} ↦ val_le_val_iff.mpr (hu ⟨m.val, m.property, rfl⟩)
   have hb_mem : ∀ k : ℕ, b k ∈ closure (x '' Ici k) :=
     fun k ↦ (hb_lub k).mem_closure ⟨x k, k, self_mem_Ici, rfl⟩
   have hb_anti : Antitone b := fun k₁ k₂ hk ↦
@@ -890,16 +897,16 @@ theorem not_compactSpace_ultrafilterOptionTopology (ℱ : Ultrafilter ℕ) :
     refine Filter.mem_of_superset hAℱ fun n hnA hmem ↦ ?_
     rcases hmem with ⟨k, hkAc, hksome⟩
     exact hkAc (Option.some.inj hksome ▸ hnA)
-  have hcov : S ⊆ ⋃ k : ↥Aᶜ, ({some k.1} : Set (Option ℕ)) := by
+  have hcov : S ⊆ ⋃ k : ↥Aᶜ, ({some k.val} : Set (Option ℕ)) := by
     rintro _ ⟨k, hk, rfl⟩
     exact mem_iUnion.mpr ⟨⟨k, hk⟩, rfl⟩
   obtain ⟨t, ht⟩ :=
-    hS_closed.isCompact.elim_finite_subcover (fun k : ↥Aᶜ ↦ ({some k.1} : Set (Option ℕ)))
+    hS_closed.isCompact.elim_finite_subcover (fun k : ↥Aᶜ ↦ ({some k.val} : Set (Option ℕ)))
       (fun _ ↦ isOpen_ultrafilterOptionTopology_iff.mpr (by simp)) hcov
   have hfin : Aᶜ.Finite :=
     (t.finite_toSet.image Subtype.val).subset fun k hk ↦ by
       rcases mem_iUnion₂.mp (ht ⟨k, hk, rfl⟩) with ⟨j, hjt, heq⟩
-      have hkj : k = j.1 := Option.some.inj (mem_singleton_iff.mp heq)
+      have hkj : k = j.val := Option.some.inj (mem_singleton_iff.mp heq)
       exact hkj ▸ mem_image_of_mem Subtype.val hjt
   exact hAc_inf hfin
 
@@ -935,8 +942,8 @@ theorem not_sequentialSpace_ultrafilterOptionTopology {ℱ : Ultrafilter ℕ}
         exact (hk (v k) (hv k).symm (mem_range_self k)).elim
       · have hinf : Infinite ↥(range v) := Set.infinite_coe_iff.mpr hfin
         let e : ℕ ↪ ↥(range v) := Infinite.natEmbedding ↥(range v)
-        let C₁ : Set ℕ := range fun m : ℕ ↦ (e (2 * m)).1
-        let C₂ : Set ℕ := range fun m : ℕ ↦ (e (2 * m + 1)).1
+        let C₁ : Set ℕ := range fun m : ℕ ↦ (e (2 * m)).val
+        let C₂ : Set ℕ := range fun m : ℕ ↦ (e (2 * m + 1)).val
         have hdisj : Disjoint C₁ C₂ := by
           refine disjoint_left.mpr ?_
           rintro _ ⟨m₁, rfl⟩ ⟨m₂, heq⟩
@@ -965,7 +972,7 @@ theorem not_sequentialSpace_ultrafilterOptionTopology {ℱ : Ultrafilter ℕ}
           have h0U : none ∈ U := by simp [U]
           rcases Filter.eventually_atTop.mp (huz.eventually (hUo.mem_nhds h0U)) with ⟨N, hN⟩
           obtain ⟨k, hkN, hvk⟩ :=
-            hexists_tail C₂ (range_subset_iff.mpr fun m ↦ (e (2 * m + 1)).2) hC₂_inf N
+            hexists_tail C₂ (range_subset_iff.mpr fun m ↦ (e (2 * m + 1)).property) hC₂_inf N
           exact (disjoint_left.mp hdisj (hN k hkN (v k) (hv k).symm) hvk).elim
         · let U : Set (Option ℕ) := {x | ∀ n, x = some n → n ∈ C₁ᶜ}
           have hUo : IsOpen U := isOpen_ultrafilterOptionTopology_iff.mpr fun _ ↦
@@ -973,7 +980,7 @@ theorem not_sequentialSpace_ultrafilterOptionTopology {ℱ : Ultrafilter ℕ}
           have h0U : none ∈ U := by simp [U]
           rcases Filter.eventually_atTop.mp (huz.eventually (hUo.mem_nhds h0U)) with ⟨N, hN⟩
           obtain ⟨k, hkN, hvk⟩ :=
-            hexists_tail C₁ (range_subset_iff.mpr fun m ↦ (e (2 * m)).2) hC₁_inf N
+            hexists_tail C₁ (range_subset_iff.mpr fun m ↦ (e (2 * m)).property) hC₁_inf N
           exact ((hN k hkN (v k) (hv k).symm) hvk).elim
     · cases z with
       | none => exact (hz rfl).elim

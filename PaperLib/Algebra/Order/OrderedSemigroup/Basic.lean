@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Algebra.Order.GroupWithZero.WithZero
+public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Hom.Basic
@@ -18,7 +19,7 @@ This module develops the foundational theory of partially ordered semigroups: do
 ordered regularity and regularity subclasses (intra-regular, group-like, completely regular,
 Clifford, and inverse ordered semigroups), ordered ideals, Green's relations (`ℒ`, `ℛ`, `𝒥`, `ℋ`,
 `𝒟`) and their characterizations in regular ordered semigroups, and bundled ordered semigroup
-homomorphisms and isomorphisms.
+homomorphisms together with bridges to Mathlib's `OrderMonoidIso`.
 
 ## Main definitions
 
@@ -39,7 +40,8 @@ homomorphisms and isomorphisms.
 - `PaperLib.OrderedSemigroup.greenL`, `PaperLib.OrderedSemigroup.greenR`,
   `PaperLib.OrderedSemigroup.greenJ`, `PaperLib.OrderedSemigroup.greenH`,
   `PaperLib.OrderedSemigroup.greenD`.
-- `PaperLib.OrderedSemigroup.OrderSemigroupHom`, `PaperLib.OrderedSemigroup.OrderSemigroupIso`,
+- `PaperLib.OrderedSemigroup.OrderSemigroupHom`,
+  `PaperLib.OrderedSemigroup.toOrderSemigroupHom`,
   `PaperLib.OrderedSemigroup.isoOfBijective`.
 
 ## Main results
@@ -53,7 +55,7 @@ homomorphisms and isomorphisms.
   `PaperLib.OrderedSemigroup.isSemigroupIdeal_principalIdeal`,
   `PaperLib.OrderedSemigroup.greenL_iff_exists_le`,
   `PaperLib.OrderedSemigroup.greenR_iff_exists_le`,
-  `PaperLib.OrderedSemigroup.exists_orderSemigroupIso_toOrderSemigroupHom_eq_iff`.
+  `PaperLib.OrderedSemigroup.exists_orderMonoidIso_toOrderSemigroupHom_eq_iff`.
 
 ## References
 
@@ -68,6 +70,8 @@ homomorphisms and isomorphisms.
   341–346, DOI `10.1007/bf02574353`.
 - N. Kehayopulu, *On intra-regular ordered semigroups*, Semigroup Forum 46 (1993), 271–278,
   DOI `10.1007/bf02573571`.
+* P. K. Minnumol, P. G. Romeo, *Ordered semigroups and ideal categories of principal ideal
+  rings*, arXiv:2605.25184 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1036,145 +1040,28 @@ end Preorder
 
 end OrderSemigroupHom
 
-/-- Bundled multiplicative and order isomorphisms `α ≃ β` between preordered magmas. -/
-structure OrderSemigroupIso (α β : Type*) [Mul α] [Preorder α] [Mul β] [Preorder β]
-    extends α ≃* β, α ≃o β
-
-/-- Coercion from `OrderSemigroupIso` to an order isomorphism `α ≃o β`. -/
-add_decl_doc OrderSemigroupIso.toRelIso
-
-namespace OrderSemigroupIso
-
-section Preorder
-
-variable {α β γ : Type*} [Mul α] [Preorder α] [Mul β] [Preorder β] [Mul γ] [Preorder γ]
-
-instance : EquivLike (OrderSemigroupIso α β) α β where
-  coe f := f.toFun
-  inv f := f.invFun
-  left_inv f := f.left_inv
-  right_inv f := f.right_inv
-  coe_injective' f g h₁ _ := by
-    obtain ⟨⟨⟨_, _, _, _⟩, _⟩, _⟩ := f
-    obtain ⟨⟨⟨_, _, _, _⟩, _⟩, _⟩ := g
-    congr
-
-instance : MulEquivClass (OrderSemigroupIso α β) α β where
-  map_mul f := f.map_mul'
-
-instance : OrderIsoClass (OrderSemigroupIso α β) α β where
-  map_le_map_iff f := f.map_rel_iff'
-
-/-- Extensionality for `OrderSemigroupIso`: two isomorphisms are equal if they agree pointwise. -/
-@[ext]
-theorem ext {f g : OrderSemigroupIso α β} (h : ∀ a, f a = g a) : f = g :=
-  DFunLike.ext f g h
-
-/-- Evaluation of `OrderSemigroupIso.mk` on an element. -/
-@[simp]
-theorem coe_mk (f : α ≃* β) (h : ∀ {a b : α}, f a ≤ f b ↔ a ≤ b) :
-    (OrderSemigroupIso.mk f h : α → β) = f :=
-  rfl
-
-/-- Reconstructing an `OrderSemigroupIso` from its underlying `MulEquiv`. -/
-@[simp]
-theorem mk_coe (f : OrderSemigroupIso α β)
-    (h : ∀ {a b : α}, (f : α ≃* β) a ≤ (f : α ≃* β) b ↔ a ≤ b) :
-    OrderSemigroupIso.mk (f : α ≃* β) h = f := by
-  ext
-  rfl
-
-/-- Coercion from `OrderSemigroupIso` to `MulEquiv` agrees with function coercion. -/
-@[simp]
-theorem coe_toMulEquiv (f : OrderSemigroupIso α β) : ((f : α ≃* β) : α → β) = f :=
-  rfl
-
-/-- Coercion from `OrderSemigroupIso` to `OrderIso` agrees with function coercion. -/
-@[simp]
-theorem coe_toOrderIso (f : OrderSemigroupIso α β) : ((f : α ≃o β) : α → β) = f :=
-  rfl
-
-/-- Reinterpret an `OrderSemigroupIso` as an `OrderSemigroupHom`. -/
-@[expose] def toOrderSemigroupHom (f : OrderSemigroupIso α β) : OrderSemigroupHom α β where
-  toFun := f
-  map_mul' := map_mul f
-  monotone' := OrderHomClass.monotone f
-
-/-- Coercion from `OrderSemigroupIso.toOrderSemigroupHom` agrees with function coercion. -/
-@[simp]
-theorem coe_toOrderSemigroupHom (f : OrderSemigroupIso α β) :
-    (f.toOrderSemigroupHom : α → β) = f :=
-  rfl
-
-section
-
-variable (α)
-
-/-- The identity ordered semigroup isomorphism. -/
-@[expose] protected def refl : OrderSemigroupIso α α where
-  toMulEquiv := MulEquiv.refl α
-  map_rel_iff' := Iff.rfl
-
-end
-
-/-- Application of the identity `OrderSemigroupIso`. -/
-@[simp]
-theorem refl_apply (a : α) : OrderSemigroupIso.refl α a = a :=
-  rfl
-
-/-- The inverse of an ordered semigroup isomorphism. -/
-@[expose] def symm (f : OrderSemigroupIso α β) : OrderSemigroupIso β α where
-  toMulEquiv := f.toMulEquiv.symm
-  map_rel_iff' {b₁ b₂} := by
-    have h := f.map_rel_iff' (a := f.toEquiv.symm b₁) (b := f.toEquiv.symm b₂)
-    simpa using h.symm
-
-/-- Applying `f` after `f.symm` yields the identity. -/
-@[simp]
-theorem apply_symm_apply (f : OrderSemigroupIso α β) (b : β) : f (f.symm b) = b :=
-  f.toEquiv.apply_symm_apply b
-
-/-- Applying `f.symm` after `f` yields the identity. -/
-@[simp]
-theorem symm_apply_apply (f : OrderSemigroupIso α β) (a : α) : f.symm (f a) = a :=
-  f.toEquiv.symm_apply_apply a
-
-/-- Double inversion of an `OrderSemigroupIso` recovers the original isomorphism. -/
-@[simp]
-theorem symm_symm (f : OrderSemigroupIso α β) : f.symm.symm = f :=
-  rfl
-
-/-- The inverse of the identity `OrderSemigroupIso` is the identity. -/
-@[simp]
-theorem refl_symm : (OrderSemigroupIso.refl α).symm = OrderSemigroupIso.refl α :=
-  rfl
-
-/-- Composition of two ordered semigroup isomorphisms. -/
-@[expose] def trans (f : OrderSemigroupIso α β) (g : OrderSemigroupIso β γ) :
-    OrderSemigroupIso α γ where
-  toMulEquiv := f.toMulEquiv.trans g.toMulEquiv
-  map_rel_iff' := g.map_rel_iff'.trans f.map_rel_iff'
-
-/-- Application of a composed `OrderSemigroupIso`. -/
-@[simp]
-theorem trans_apply (f : OrderSemigroupIso α β) (g : OrderSemigroupIso β γ) (a : α) :
-    (f.trans g) a = g (f a) :=
-  rfl
-
-end Preorder
-
-end OrderSemigroupIso
-
 section IsoOfBijective
 
 variable {α β : Type*} [Mul α] [Preorder α] [Mul β] [Preorder β]
 
-/-- Construct an `OrderSemigroupIso` from a bijective order-reflecting `OrderSemigroupHom`. -/
+/-- Reinterpret a Mathlib `OrderMonoidIso` (`α ≃*o β`) as an `OrderSemigroupHom`. -/
+@[expose] def toOrderSemigroupHom (f : α ≃*o β) : OrderSemigroupHom α β where
+  toFun := f
+  map_mul' := map_mul f
+  monotone' := OrderHomClass.monotone f
+
+/-- Coercion from `toOrderSemigroupHom` agrees with function coercion. -/
+@[simp]
+theorem coe_toOrderSemigroupHom (f : α ≃*o β) : (toOrderSemigroupHom f : α → β) = f :=
+  rfl
+
+/-- Construct an `OrderMonoidIso` (`α ≃*o β`) from a bijective order-reflecting
+`OrderSemigroupHom`. -/
 @[expose] noncomputable def isoOfBijective (f : OrderSemigroupHom α β) (hf : Function.Bijective f)
     (hord : ∀ {a b : α}, f a ≤ f b ↔ a ≤ b) :
-    OrderSemigroupIso α β where
+    α ≃*o β where
   toMulEquiv := MulEquiv.ofBijective f hf
-  map_rel_iff' := hord
+  map_le_map_iff' := hord
 
 /-- Forward application of `PaperLib.OrderedSemigroup.isoOfBijective` agrees with `f`. -/
 @[simp]
@@ -1211,23 +1098,23 @@ theorem toMulEquiv_isoOfBijective (f : OrderSemigroupHom α β) (hf : Function.B
 @[simp]
 theorem toOrderSemigroupHom_isoOfBijective (f : OrderSemigroupHom α β) (hf : Function.Bijective f)
     (hord : ∀ {a b : α}, f a ≤ f b ↔ a ≤ b) :
-    (isoOfBijective f hf hord).toOrderSemigroupHom = f := by
+    toOrderSemigroupHom (isoOfBijective f hf hord) = f := by
   ext a
   rfl
 
-/-- Promoting the underlying homomorphism of an `OrderSemigroupIso` via `isoOfBijective`
+/-- Promoting the underlying homomorphism of an `OrderMonoidIso` via `isoOfBijective`
 recovers the original isomorphism. -/
 @[simp]
-theorem isoOfBijective_toOrderSemigroupHom (e : OrderSemigroupIso α β) :
-    isoOfBijective e.toOrderSemigroupHom (EquivLike.bijective e)
+theorem isoOfBijective_toOrderSemigroupHom (e : α ≃*o β) :
+    isoOfBijective (toOrderSemigroupHom e) (EquivLike.bijective e)
       (fun {a b} ↦ OrderIsoClass.map_le_map_iff e (a := a) (b := b)) = e := by
   ext a
   rfl
 
-/-- An `OrderSemigroupHom` underlies an `OrderSemigroupIso` if and only if it is bijective and
-both order-preserving and order-reflecting. -/
-theorem exists_orderSemigroupIso_toOrderSemigroupHom_eq_iff (f : OrderSemigroupHom α β) :
-    (∃ e : OrderSemigroupIso α β, e.toOrderSemigroupHom = f) ↔
+/-- An `OrderSemigroupHom` underlies an `OrderMonoidIso` (`α ≃*o β`) if and only if it is bijective
+and both order-preserving and order-reflecting. -/
+theorem exists_orderMonoidIso_toOrderSemigroupHom_eq_iff (f : OrderSemigroupHom α β) :
+    (∃ e : α ≃*o β, toOrderSemigroupHom e = f) ↔
       Function.Bijective f ∧ ∀ {a b : α}, f a ≤ f b ↔ a ≤ b := by
   constructor
   · rintro ⟨e, rfl⟩

@@ -31,6 +31,11 @@ $O(((i+1)/(k+1))^p)$ uniformly for $1 \le i \le k$ (Walk–Zsidó, 1989).
   bounded linear operator corollary via `ContinuousLinearMap.complexify`.
 - `NormedSpace.norm_eulerProduct_complex_le` and `ContinuousLinearMap.norm_eulerProduct_id_le`:
   concrete scalar complex and real identity operator specializations.
+
+## References
+
+* Fouad Maouche, *An hybrid deterministic-stochastic iterative procedure to solve the heat
+  equation*, arXiv:2210.02536 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ private lemma norm_exp_neg_smul_le_of_normOneClass [NormOneClass 𝒜]
         have h1 := hspec (-u) hneg_u
         simp only [Complex.neg_re] at h1
         linarith
-      rw [← NNReal.coe_lt_coe, coe_nnNorm, Complex.norm_exp]
+      rw [eNorm_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm, Complex.norm_exp]
       dsimp only [r, p]
       exact Real.exp_lt_exp.mpr (by linarith)
     have hrad' : spectralRadius ℂ (NormedSpace.exp (-a)) < ENNReal.ofReal (Real.exp (-p)) := by
@@ -290,7 +295,7 @@ private lemma norm_exp_neg_smul_le_of_normOneClass [NormOneClass 𝒜]
             ‖NormedSpace.exp (-a)‖ ^ n ≤ (Real.exp ‖a‖) ^ n :=
               pow_le_pow_left₀ (norm_nonneg _) h1 n
             _ = Real.exp ((n : ℝ) * ‖a‖) := by
-              rw [← Real.exp_nat_mul]
+              rw [← Real.exp_natCast_mul]
             _ ≤ Real.exp ((N₀ : ℝ) * ‖a‖) := by
               refine Real.exp_le_exp.mpr ?_
               exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hlt.le) (norm_nonneg _)

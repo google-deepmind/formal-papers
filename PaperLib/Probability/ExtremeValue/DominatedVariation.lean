@@ -41,6 +41,11 @@ Asmussen–Foss–Korshunov auxiliary function class for long-tailed and subexpo
   `ProbabilityTheory.isSubexponentialMeasure_iff_forall_isLongTailAuxFun`: auxiliary class
   characterizing long-tailed distributions and splitting the convolution tail of subexponential
   probability measures on `(0, ∞)`.
+
+## References
+
+* Zhaolei Cui, Yuebao Wang, *A Breiman's theorem for conditional dependent random vector and its
+  applications to risk theory*, arXiv:2404.17404 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

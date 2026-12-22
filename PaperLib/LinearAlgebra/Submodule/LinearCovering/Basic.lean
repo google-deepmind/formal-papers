@@ -58,6 +58,11 @@ space of `Module.rank K V ≤ 1` admits any linear covering (`linearCoveringNumb
   `PaperLib.Submodule.not_isLinearCovering_fin_one`,
   `PaperLib.Submodule.linearCoveringNumber_fin_one`: rank-at-most-1 obstruction over division rings
   and concrete coordinate-space specializations.
+
+## References
+
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +197,7 @@ theorem not_isLinearCovering_empty : ¬ IsLinearCovering (∅ : Set (Submodule K
 /-- Every linear covering is nonempty. -/
 theorem IsLinearCovering.nonempty {𝒮 : Set (Submodule K V)} (h : IsLinearCovering 𝒮) :
     𝒮.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun hemp ↦ not_isLinearCovering_empty (hemp ▸ h)
+  Set.ne_empty_iff_nonempty.mp fun hemp ↦ not_isLinearCovering_empty (hemp ▸ h)
 
 /-- No singleton `{W}` is a linear covering of `V`. -/
 theorem not_isLinearCovering_singleton (W : Submodule K V) :

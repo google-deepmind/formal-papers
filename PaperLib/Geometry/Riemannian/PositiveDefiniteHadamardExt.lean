@@ -10,6 +10,9 @@ public import PaperLib.Geometry.Riemannian.PositiveDefiniteMetric
 public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
@@ -18,28 +21,49 @@ import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 # Hadamard Space Structure and Geodesic Convexity on Positive Definite Matrices
 
 This module under standard Lean axioms develops the global nonpositive curvature
-($\mathrm{CAT}(0)$ / Hadamard) metric geometry, exponential metric increasing (EMI) inequality,
-matrix geometric mean, and geodesic convexity of log-determinant and trace functionals on
-`Matrix.PosDefMatrix n`, following R. Bhatia, *Positive Definite Matrices* (Princeton University
-Press, 2007), Chapter 6, and M. R. Bridson and A. Haefliger, *Metric Spaces of Non-Positive
-Curvature* (Springer, 1999).
+($\mathrm{CAT}(0)$ / Hadamard) metric geometry, symmetric exponential/logarithm diffeomorphism,
+exponential metric increasing (EMI) inequality, matrix geometric mean, and geodesic convexity of
+log-determinant and trace functionals on `Matrix.PosDefMatrix n`, following R. Bhatia,
+*Positive Definite Matrices* (Princeton University Press, 2007), Chapter 6, and M. R. Bridson
+and A. Haefliger, *Metric Spaces of Non-Positive Curvature* (Springer, 1999).
 
 ## Main declarations
 
+* `Matrix.PosDefMatrix.expSymm`, `Matrix.PosDefMatrix.coe_expSymm`,
+  `Matrix.PosDefMatrix.expSymm_zero`, `Matrix.PosDefMatrix.expSymm_neg`,
+  `Matrix.PosDefMatrix.logSymm`, `Matrix.PosDefMatrix.logSymm_def`,
+  `Matrix.PosDefMatrix.logSymm_isHermitian`, `Matrix.PosDefMatrix.logSymm_one`,
+  `Matrix.PosDefMatrix.expSymm_logSymm`, `Matrix.PosDefMatrix.logSymm_expSymm`,
+  `Matrix.PosDefMatrix.logSymm_inv`: symmetric exponential/logarithm bridge.
 * `Matrix.PosDefMatrix.dist_geodesic`, `Matrix.PosDefMatrix.geodesic_self`,
   `Matrix.PosDefMatrix.isGeodesicSegment_geodesic`, `Matrix.PosDefMatrix.instIsGeodesicSpace`.
 * `Matrix.PosDefMatrix.frobNormSq_le_traceMetric_expFDeriv`,
-  `Matrix.PosDefMatrix.frobNorm_cfc_log_sub_le_dist`: differential and integrated EMI bounds.
+  `Matrix.PosDefMatrix.frobNorm_cfc_log_sub_le_dist`,
+  `Matrix.PosDefMatrix.frobNorm_sub_le_dist_expSymm`,
+  `Matrix.PosDefMatrix.frobNorm_logSymm_sub_le_dist`: differential and integrated EMI bounds.
 * `Matrix.PosDefMatrix.geomMean`, `Matrix.PosDefMatrix.dist_geomMean_sq_le`,
   `Matrix.PosDefMatrix.instIsCATZeroSpace`, `Matrix.PosDefMatrix.geomMean_comm`,
-  `Matrix.PosDefMatrix.eq_geodesic_of_isGeodesicSegment`: geometric mean, semiparallelogram law,
-  `IsCATZeroSpace`, midpoint symmetry, and geodesic segment uniqueness.
-* `Matrix.PosDefMatrix.log_det_geodesic`, `Matrix.PosDefMatrix.trace_mul_geodesic_le`,
-  `Matrix.PosDefMatrix.trace_mul_inv_geodesic_le`,
+  `Matrix.PosDefMatrix.eq_geodesic_of_isGeodesicSegment`,
+  `Matrix.PosDefMatrix.catZeroGeodesic_eq_geodesic`, `Matrix.PosDefMatrix.dist_geodesic_sq_le`:
+  geometric mean, semiparallelogram law, `IsCATZeroSpace`, midpoint symmetry, and geodesic
+  segment uniqueness.
+* `Matrix.PosDefMatrix.inv_geodesic`, `Matrix.PosDefMatrix.log_det_geodesic`,
+  `Matrix.PosDefMatrix.convexOn_trace_mul_geodesic`,
+  `Matrix.PosDefMatrix.convexOn_trace_mul_inv_geodesic`,
+  `Matrix.PosDefMatrix.trace_mul_geodesic_le`, `Matrix.PosDefMatrix.trace_mul_inv_geodesic_le`,
   `Matrix.PosDefMatrix.convexAlongGeodesics_trace_mul`,
-  `Matrix.PosDefMatrix.convexAlongGeodesics_trace_mul_inv`: geodesic affinity and convexity.
+  `Matrix.PosDefMatrix.convexAlongGeodesics_trace_mul_inv`: geodesic inversion, affinity, and
+  convexity.
 * `Matrix.PosDefMatrix.witness_geomMean_finTwo`,
-  `Matrix.PosDefMatrix.witness_frobNormSq_lt_traceMetric_expFDeriv_finTwo`: `2 × 2` witnesses.
+  `Matrix.PosDefMatrix.witness_frobNormSq_lt_traceMetric_expFDeriv_finTwo`,
+  `Matrix.PosDefMatrix.exists_frobNorm_sub_lt_dist_expSymm_fin_two`,
+  `Matrix.PosDefMatrix.exists_dist_geodesic_half_sq_lt_fin_two`,
+  `Matrix.PosDefMatrix.exists_not_convexOn_trace_mul_geodesic_fin_two`: `2 × 2` witnesses.
+
+## References
+
+* Yogesh Darmwal, Ketan Rajawat, *Low-complexity subspace-descent over symmetric positive
+  definite manifold*, arXiv:2305.02041 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +77,62 @@ namespace Matrix
 
 namespace PosDefMatrix
 
-/-! ### 1. Geodesic segments and geodesic space structure -/
+/-! ### 1. Symmetric exponential and logarithm bridges -/
+
+section SymmetricExpLog
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The matrix exponential maps a real symmetric (`IsHermitian`) matrix `X` to `PosDefMatrix n`. -/
+@[expose]
+def expSymm (X : Matrix n n ℝ) (hX : X.IsHermitian) : PosDefMatrix n :=
+  ⟨NormedSpace.exp X, hX.posDef_exp⟩
+
+@[simp]
+theorem coe_expSymm (X : Matrix n n ℝ) (hX : X.IsHermitian) :
+    (expSymm X hX : Matrix n n ℝ) = NormedSpace.exp X := by rfl
+
+@[simp]
+theorem expSymm_zero : expSymm (0 : Matrix n n ℝ) isHermitian_zero = 1 := by
+  ext : 1; simp [NormedSpace.exp_zero]
+
+/-- Negating a symmetric matrix inverts its exponential in `PosDefMatrix n`. -/
+theorem expSymm_neg (X : Matrix n n ℝ) (hX : X.IsHermitian) :
+    expSymm (-X) hX.neg = (expSymm X hX)⁻¹ := by
+  ext : 1; rw [coe_expSymm, coe_inv, coe_expSymm]; refine (Matrix.inv_eq_right_inv ?_).symm
+  have hcomm : Commute X (-X) := by change X * (-X) = (-X) * X; rw [Matrix.mul_neg, Matrix.neg_mul]
+  rw [← Matrix.exp_add_of_commute X (-X) hcomm, add_neg_cancel, NormedSpace.exp_zero]
+
+/-- The symmetric matrix logarithm `log P = cfc Real.log P` of `P : PosDefMatrix n`. -/
+@[expose]
+def logSymm (P : PosDefMatrix n) : Matrix n n ℝ := cfc Real.log (P : Matrix n n ℝ)
+
+theorem logSymm_def (P : PosDefMatrix n) : logSymm P = cfc Real.log (P : Matrix n n ℝ) := by rfl
+
+/-- For every `P : PosDefMatrix n`, `logSymm P` is real symmetric (`IsHermitian`). -/
+theorem logSymm_isHermitian (P : PosDefMatrix n) : (logSymm P).IsHermitian :=
+  isHermitian_iff_isSelfAdjoint.mpr (cfc_predicate Real.log (P : Matrix n n ℝ))
+
+@[simp]
+theorem logSymm_one : logSymm (1 : PosDefMatrix n) = 0 := by
+  rw [logSymm_def, coe_one, ← NormedSpace.exp_zero (𝔸 := Matrix n n ℝ),
+    IsHermitian.cfc_log_exp isHermitian_zero]
+
+@[simp]
+theorem expSymm_logSymm (P : PosDefMatrix n) :
+    expSymm (logSymm P) (logSymm_isHermitian P) = P := by ext : 1; exact P.prop.exp_cfc_log
+
+@[simp]
+theorem logSymm_expSymm (X : Matrix n n ℝ) (hX : X.IsHermitian) :
+    logSymm (expSymm X hX) = X := hX.cfc_log_exp
+
+@[simp]
+theorem logSymm_inv (P : PosDefMatrix n) : logSymm P⁻¹ = -logSymm P := by
+  conv_lhs => rw [← expSymm_logSymm P, ← expSymm_neg, logSymm_expSymm]
+
+end SymmetricExpLog
+
+/-! ### 2. Geodesic segments and geodesic space structure -/
 
 section GeodesicSpace
 
@@ -151,7 +230,7 @@ instance instIsGeodesicSpace : TauCeti.IsGeodesicSpace (PosDefMatrix n) :=
 
 end GeodesicSpace
 
-/-! ### 2. Exponential metric increasing (EMI) inequality -/
+/-! ### 3. Exponential metric increasing (EMI) inequality -/
 
 section ExponentialMetricIncreasing
 
@@ -366,9 +445,24 @@ theorem frobNorm_cfc_log_sub_le_dist (P Q : PosDefMatrix n) :
   rwa [show cfc Real.log (P : Matrix n n ℝ) - cfc Real.log (Q : Matrix n n ℝ) = -Δ by
     simp [Δ, g, γ, geodesic_zero, geodesic_one], frobNorm_neg]
 
+/-- **Exponential Metric Increasing (EMI) inequality** (Bhatia 2007, Theorem 6.1.4): for any real
+symmetric matrices `X, Y : Matrix n n ℝ`,
+`frobNorm (X - Y) ≤ dist (expSymm X hX) (expSymm Y hY)`. -/
+theorem frobNorm_sub_le_dist_expSymm {X Y : Matrix n n ℝ} (hX : X.IsHermitian)
+    (hY : Y.IsHermitian) : frobNorm (X - Y) ≤ dist (expSymm X hX) (expSymm Y hY) := by
+  simpa only [coe_expSymm, hX.cfc_log_exp, hY.cfc_log_exp] using
+    frobNorm_cfc_log_sub_le_dist (expSymm X hX) (expSymm Y hY)
+
+/-- **Logarithmic non-expansiveness** (equivalent form of EMI): `logSymm` is `1`-Lipschitz from the
+affine-invariant metric on `PosDefMatrix n` into the Frobenius metric. -/
+theorem frobNorm_logSymm_sub_le_dist (P Q : PosDefMatrix n) :
+    frobNorm (logSymm P - logSymm Q) ≤ dist P Q := by
+  rw [logSymm_def, logSymm_def]
+  exact frobNorm_cfc_log_sub_le_dist P Q
+
 end ExponentialMetricIncreasing
 
-/-! ### 3. Matrix geometric mean, semiparallelogram law, and CAT(0) structure -/
+/-! ### 4. Matrix geometric mean, semiparallelogram law, and CAT(0) structure -/
 
 section CATZero
 
@@ -483,23 +577,77 @@ theorem eq_geodesic_of_isGeodesicSegment {γ : ℝ → PosDefMatrix n} {P Q : Po
     γ t = P.geodesic Q t :=
   hγ.eqOn (isGeodesicSegment_geodesic P Q) ht
 
+/-- On `[0, 1]`, `TauCeti.catZeroGeodesic` agrees with `geodesic P Q`. -/
+theorem catZeroGeodesic_eq_geodesic (P Q : PosDefMatrix n) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    TauCeti.catZeroGeodesic P Q t = geodesic P Q t :=
+  ((isGeodesicSegment_geodesic P Q).eq_catZeroGeodesic ht).symm
+
+/-- Quadratic `CAT(0)` comparison inequality along `geodesic P Q` for every `t ∈ [0, 1]`. -/
+theorem dist_geodesic_sq_le (P Q Z : PosDefMatrix n) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    dist Z (geodesic P Q t) ^ 2 ≤
+      (1 - t) * dist Z P ^ 2 + t * dist Z Q ^ 2 - t * (1 - t) * dist P Q ^ 2 :=
+  (isGeodesicSegment_geodesic P Q).dist_sq_le Z ht
+
 end CATZero
 
-/-! ### 4. Geodesic affinity of `log det` and geodesic convexity of trace functionals -/
+/-! ### 5. Geodesic inversion, `log det` affinity, and geodesic convexity of trace functionals -/
 
 section GeodesicConvexity
 
-private lemma exp_convex_combo_le (a b : ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    Real.exp ((1 - t) * a + t * b) ≤ (1 - t) * Real.exp a + t * Real.exp b := by
-  let m : ℝ := (1 - t) * a + t * b
-  have hsub (x : ℝ) : Real.exp m * (1 + (x - m)) ≤ Real.exp x := by
-    have h1 := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (x - m)) (Real.exp_pos m).le
-    rw [← Real.exp_add, add_sub_cancel] at h1; linarith
-  have hcomb : (1 - t) * (Real.exp m * (1 + (a - m))) +
-      t * (Real.exp m * (1 + (b - m))) = Real.exp m := by simp only [m]; ring
-  nlinarith [hsub a, hsub b, sub_nonneg.2 ht.2, ht.1]
-
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Matrix inversion commutes with `geodesic` on `PosDefMatrix n`. -/
+@[simp]
+theorem inv_geodesic (P Q : PosDefMatrix n) (t : ℝ) :
+    (geodesic P Q t)⁻¹ = geodesic P⁻¹ Q⁻¹ t := by
+  open scoped Matrix.Norms.L2Operator in
+  let : NormedAlgebra ℝ (Matrix n n ℝ) := Matrix.l2OpNormedAlgebraReal
+  ext : 1; rw [coe_inv, coe_geodesic, coe_geodesic, coe_inv, coe_inv]
+  let M : PosDefMatrix n := congr (P.invSqrt : Matrix n n ℝ) P.invSqrt.prop.isUnit Q
+  have hM_coe : (M : Matrix n n ℝ) = (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) * (Q : Matrix n n ℝ) *
+      (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) := by
+    rw [coe_congr, transpose_posDef P.invSqrt.prop, coe_invSqrt]
+  have hPinv_rpow (r : ℝ) : ((P : Matrix n n ℝ)⁻¹) ^ r = (P : Matrix n n ℝ) ^ (-r) := by
+    let u := P.prop.isUnit.unit
+    have huinv : (↑u⁻¹ : Matrix n n ℝ) = (P : Matrix n n ℝ)⁻¹ := coe_units_inv u
+    rw [← huinv, ← CFC.rpow_neg u r P.prop.posSemidef.nonneg]; simp [u]
+  rw [hPinv_rpow (1 / 2 : ℝ), hPinv_rpow (-(1 / 2 : ℝ)), neg_neg]
+  have hp1 : (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) * (P : Matrix n n ℝ) ^ (1 / 2 : ℝ) = 1 :=
+    CFC.rpow_neg_mul_rpow (1 / 2 : ℝ) P.prop.isStrictlyPositive
+  have hp2 : (P : Matrix n n ℝ) ^ (1 / 2 : ℝ) * (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) = 1 :=
+    CFC.rpow_mul_rpow_neg (1 / 2 : ℝ) P.prop.isStrictlyPositive
+  have hMinv : (P : Matrix n n ℝ) ^ (1 / 2 : ℝ) * (Q : Matrix n n ℝ)⁻¹ *
+      (P : Matrix n n ℝ) ^ (1 / 2 : ℝ) = ((M⁻¹ : PosDefMatrix n) : Matrix n n ℝ) := by
+    rw [coe_inv]; refine (Matrix.inv_eq_right_inv ?_).symm
+    calc (M : Matrix n n ℝ) * ((P : Matrix n n ℝ) ^ (1 / 2 : ℝ) * (Q : Matrix n n ℝ)⁻¹ *
+          (P : Matrix n n ℝ) ^ (1 / 2 : ℝ))
+        = (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) * (Q : Matrix n n ℝ) *
+            ((P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) * (P : Matrix n n ℝ) ^ (1 / 2 : ℝ)) *
+            (Q : Matrix n n ℝ)⁻¹ * (P : Matrix n n ℝ) ^ (1 / 2 : ℝ) := by
+          simp only [hM_coe, mul_assoc]
+      _ = 1 := by
+          rw [hp1, Matrix.mul_one, Matrix.mul_assoc _ (Q : Matrix n n ℝ),
+            Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp Q.prop.isUnit),
+            Matrix.mul_one, hp1]
+  have hlog_inv : cfc Real.log ((M⁻¹ : PosDefMatrix n) : Matrix n n ℝ) =
+      -cfc Real.log (M : Matrix n n ℝ) := by
+    simpa only [logSymm_def] using logSymm_inv M
+  rw [← hM_coe, hMinv, hlog_inv, smul_neg, ← neg_smul]; refine Matrix.inv_eq_right_inv ?_
+  have hexp : NormedSpace.exp (t • cfc Real.log (M : Matrix n n ℝ)) *
+      NormedSpace.exp ((-t) • cfc Real.log (M : Matrix n n ℝ)) = 1 := by
+    rw [exp_smul_mul_exp_smul, add_neg_cancel, zero_smul, NormedSpace.exp_zero]
+  calc ((P : Matrix n n ℝ) ^ (1 / 2 : ℝ) * NormedSpace.exp (t • cfc Real.log (M : Matrix n n ℝ)) *
+        (P : Matrix n n ℝ) ^ (1 / 2 : ℝ)) *
+      ((P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) *
+        NormedSpace.exp ((-t) • cfc Real.log (M : Matrix n n ℝ)) *
+        (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)))
+      = (P : Matrix n n ℝ) ^ (1 / 2 : ℝ) * NormedSpace.exp (t • cfc Real.log (M : Matrix n n ℝ)) *
+          ((P : Matrix n n ℝ) ^ (1 / 2 : ℝ) * (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ))) *
+          NormedSpace.exp ((-t) • cfc Real.log (M : Matrix n n ℝ)) *
+          (P : Matrix n n ℝ) ^ (-(1 / 2 : ℝ)) := by simp only [Matrix.mul_assoc]
+    _ = 1 := by
+        rw [hp2, Matrix.mul_one, Matrix.mul_assoc ((P : Matrix n n ℝ) ^ (1 / 2 : ℝ)), hexp,
+          Matrix.mul_one, hp2]
 
 /-- `P ↦ Real.log P.det` is affine along every geodesic `P.geodesic Q` for all `t : ℝ`. -/
 theorem log_det_geodesic (P Q : PosDefMatrix n) (t : ℝ) :
@@ -518,11 +666,9 @@ theorem log_det_geodesic (P Q : PosDefMatrix n) (t : ℝ) :
   rw [hlin t, show H.trace = Real.log (Q : Matrix n n ℝ).det - Real.log (P : Matrix n n ℝ).det by
     linarith]; ring
 
-private lemma trace_mul_conj_exp_smul_le {C A H : Matrix n n ℝ} (hC : C.PosSemidef)
-    (hA : Aᵀ = A) (hH : H.IsHermitian) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    (C * (A * NormedSpace.exp (t • H) * A)).trace ≤
-      (1 - t) * (C * (A * NormedSpace.exp ((0 : ℝ) • H) * A)).trace +
-        t * (C * (A * NormedSpace.exp ((1 : ℝ) • H) * A)).trace := by
+private lemma convexOn_trace_mul_conj_exp_smul {C A H : Matrix n n ℝ} (hC : C.PosSemidef)
+    (hA : Aᵀ = A) (hH : H.IsHermitian) :
+    ConvexOn ℝ Set.univ (fun t : ℝ ↦ (C * (A * NormedSpace.exp (t • H) * A)).trace) := by
   let u : unitary (Matrix n n ℝ) := hH.eigenvectorUnitary; let d : n → ℝ := hH.eigenvalues
   let B : Matrix n n ℝ := CFC.sqrt C * A * (u : Matrix n n ℝ)
   have hsqrt_symm : (CFC.sqrt C)ᵀ = CFC.sqrt C := by
@@ -551,15 +697,35 @@ private lemma trace_mul_conj_exp_smul_le {C A H : Matrix n n ℝ} (hC : C.PosSem
       simp only [B, transpose_mul, hA, hsqrt_symm, Matrix.mul_assoc]
     rw [hprod, Matrix.trace_mul_comm (B * _), ← Matrix.mul_assoc]
     simp [Matrix.trace, Matrix.diag_apply, mul_diagonal]
-  rw [hval t, hval 0, hval 1, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  have hfn : (fun t : ℝ ↦ (C * (A * NormedSpace.exp (t • H) * A)).trace) =
+      fun t : ℝ ↦ ∑ i, (Bᵀ * B) i i * Real.exp (t * d i) := funext hval
+  rw [hfn]; refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  simp only [smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have hBii : 0 ≤ (Bᵀ * B) i i := by
     rw [Matrix.mul_apply]
     exact Finset.sum_nonneg fun k _ ↦ by rw [transpose_apply, ← sq]; positivity
-  have hconv : Real.exp (t * d i) ≤ (1 - t) * Real.exp (0 * d i) + t * Real.exp (1 * d i) := by
-    simpa only [zero_mul, mul_zero, zero_add, one_mul] using
-      exp_convex_combo_le (0 * d i) (1 * d i) ht
-  linarith [mul_le_mul_of_nonneg_left hconv hBii]
+  have hexp := convexOn_exp.2 (mem_univ (x * d i)) (mem_univ (y * d i)) ha hb hab
+  simp only [smul_eq_mul] at hexp
+  rw [show (a * x + b * y) * d i = a * (x * d i) + b * (y * d i) by ring]
+  nlinarith
+
+/-- For any positive semidefinite `X`, `t ↦ (X * geodesic P Q t).trace` is convex on `ℝ`. -/
+theorem convexOn_trace_mul_geodesic {X : Matrix n n ℝ} (hX : X.PosSemidef) (P Q : PosDefMatrix n) :
+    ConvexOn ℝ Set.univ (fun t : ℝ ↦ (X * (geodesic P Q t : Matrix n n ℝ)).trace) := by
+  let H : Matrix n n ℝ := cfc Real.log
+    ((P.invSqrt : Matrix n n ℝ) * (Q : Matrix n n ℝ) * (P.invSqrt : Matrix n n ℝ))
+  have h := convexOn_trace_mul_conj_exp_smul hX (transpose_posDef P.sqrt.prop)
+    (cfc_predicate Real.log _ : H.IsHermitian)
+  have hg (s : ℝ) : (P.sqrt : Matrix n n ℝ) * NormedSpace.exp (s • H) * (P.sqrt : Matrix n n ℝ) =
+      (P.geodesic Q s : Matrix n n ℝ) := by rw [coe_geodesic, coe_sqrt]; simp only [H, coe_invSqrt]
+  convert h using 1; ext s; rw [hg s]
+
+/-- For any positive semidefinite `X`, `t ↦ (X * (geodesic P Q t)⁻¹).trace` is convex on `ℝ`. -/
+theorem convexOn_trace_mul_inv_geodesic {X : Matrix n n ℝ} (hX : X.PosSemidef)
+    (P Q : PosDefMatrix n) :
+    ConvexOn ℝ Set.univ (fun t : ℝ ↦ (X * (geodesic P Q t : Matrix n n ℝ)⁻¹).trace) := by
+  simpa only [← coe_inv, inv_geodesic] using convexOn_trace_mul_geodesic hX P⁻¹ Q⁻¹
 
 /-- For positive semidefinite `C`, `P ↦ tr (C * P)` is convex along `P.geodesic Q` on `[0, 1]`
 (Bhatia, Theorem 6.1.7). -/
@@ -567,13 +733,9 @@ theorem trace_mul_geodesic_le {C : Matrix n n ℝ} (hC : C.PosSemidef) (P Q : Po
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     (C * (P.geodesic Q t : Matrix n n ℝ)).trace ≤
       (1 - t) * (C * (P : Matrix n n ℝ)).trace + t * (C * (Q : Matrix n n ℝ)).trace := by
-  let H : Matrix n n ℝ := cfc Real.log
-    ((P.invSqrt : Matrix n n ℝ) * (Q : Matrix n n ℝ) * (P.invSqrt : Matrix n n ℝ))
-  have h := trace_mul_conj_exp_smul_le hC (transpose_posDef P.sqrt.prop)
-    (cfc_predicate Real.log _ : H.IsHermitian) ht
-  have hg (s : ℝ) : (P.sqrt : Matrix n n ℝ) * NormedSpace.exp (s • H) * (P.sqrt : Matrix n n ℝ) =
-      (P.geodesic Q s : Matrix n n ℝ) := by rw [coe_geodesic, coe_sqrt]; rfl
-  rwa [hg t, hg 0, hg 1, geodesic_zero, geodesic_one] at h
+  have h := (convexOn_trace_mul_geodesic hC P Q).2 (mem_univ (0 : ℝ)) (mem_univ (1 : ℝ))
+    (sub_nonneg.2 ht.2) ht.1 (by ring)
+  simpa only [smul_eq_mul, mul_zero, mul_one, zero_add, geodesic_zero, geodesic_one] using h
 
 /-- For positive semidefinite `C`, `P ↦ tr (C * P⁻¹)` is convex along `P.geodesic Q` on
 `[0, 1]`. -/
@@ -581,24 +743,9 @@ theorem trace_mul_inv_geodesic_le {C : Matrix n n ℝ} (hC : C.PosSemidef) (P Q 
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     (C * (P.geodesic Q t : Matrix n n ℝ)⁻¹).trace ≤
       (1 - t) * (C * (P : Matrix n n ℝ)⁻¹).trace + t * (C * (Q : Matrix n n ℝ)⁻¹).trace := by
-  let H : Matrix n n ℝ := cfc Real.log
-    ((P.invSqrt : Matrix n n ℝ) * (Q : Matrix n n ℝ) * (P.invSqrt : Matrix n n ℝ))
-  have h := trace_mul_conj_exp_smul_le hC (transpose_posDef P.invSqrt.prop)
-    ((cfc_predicate Real.log _ : H.IsHermitian).neg) ht
-  have hinv (s : ℝ) : (P.invSqrt : Matrix n n ℝ) * NormedSpace.exp (s • (-H)) *
-      (P.invSqrt : Matrix n n ℝ) = (P.geodesic Q s : Matrix n n ℝ)⁻¹ :=
-    (Matrix.inv_eq_right_inv <| by
-      rw [coe_geodesic]
-      change ((P.sqrt : Matrix n n ℝ) * NormedSpace.exp (s • H) * (P.sqrt : Matrix n n ℝ)) *
-        ((P.invSqrt : Matrix n n ℝ) * NormedSpace.exp (s • (-H)) *
-          (P.invSqrt : Matrix n n ℝ)) = 1
-      have hs := sqrt_mul_invSqrt P; simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (P.sqrt : Matrix n n ℝ) (P.invSqrt : Matrix n n ℝ), hs,
-        Matrix.one_mul, smul_neg, ← neg_smul,
-        ← Matrix.mul_assoc (NormedSpace.exp (s • H)) (NormedSpace.exp ((-s) • H)),
-        exp_smul_mul_exp_smul H s (-s), add_neg_cancel, zero_smul, NormedSpace.exp_zero,
-        Matrix.one_mul, hs]).symm
-  rwa [hinv t, hinv 0, hinv 1, geodesic_zero, geodesic_one] at h
+  have h := (convexOn_trace_mul_inv_geodesic hC P Q).2 (mem_univ (0 : ℝ)) (mem_univ (1 : ℝ))
+    (sub_nonneg.2 ht.2) ht.1 (by ring)
+  simpa only [smul_eq_mul, mul_zero, mul_one, zero_add, geodesic_zero, geodesic_one] using h
 
 /-- For positive semidefinite `C`, `P ↦ ((C * P).trace : EReal)` is `0`-convex along geodesics. -/
 theorem convexAlongGeodesics_trace_mul {C : Matrix n n ℝ} (hC : C.PosSemidef) :
@@ -625,7 +772,7 @@ theorem convexAlongGeodesics_trace_mul_inv {C : Matrix n n ℝ} (hC : C.PosSemid
 
 end GeodesicConvexity
 
-/-! ### 5. Concrete non-identity two-dimensional witnesses -/
+/-! ### 6. Concrete non-identity two-dimensional witnesses -/
 
 section Witnesses
 
@@ -729,6 +876,212 @@ theorem witness_frobNormSq_lt_traceMetric_expFDeriv_finTwo :
         _ = ((Real.exp 1 - Real.exp (-1)) / 2) ^ 2 := by rw [hexp_prod, mul_one]
     rw [hid]; nlinarith [Real.exp_pos (-1)]
   exact ⟨hH, hY, hnc, by rw [hfrob, htr]; linarith⟩
+
+private def witnessX : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![(5 : ℝ), -5]
+
+private def witnessY : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of ![![(-7 / 5 : ℝ), 24 / 5], ![24 / 5, 7 / 5]]
+
+private lemma witnessX_isHermitian : witnessX.IsHermitian :=
+  isHermitian_diagonal_of_self_adjoint _ (IsSelfAdjoint.all _)
+
+private lemma witnessY_isHermitian : witnessY.IsHermitian := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [witnessY]
+
+private lemma strict_emi_fin_two_aux :
+    witnessX * witnessY ≠ witnessY * witnessX ∧ frobNorm (witnessX - witnessY) <
+      dist (expSymm witnessX witnessX_isHermitian) (expSymm witnessY witnessY_isHermitian) := by
+  have hnoncomm : witnessX * witnessY ≠ witnessY * witnessX := fun h ↦ by
+    have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ M 0 1) h
+    simp only [witnessX, witnessY, Matrix.mul_apply, Fin.sum_univ_two, diagonal_apply,
+      Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      Fin.reduceEq, ↓reduceIte] at h01; norm_num at h01
+  refine ⟨hnoncomm, lt_of_not_ge fun hle ↦ ?_⟩
+  have hfrobSq : frobNormSq (witnessX - witnessY) = 128 := by
+    rw [frobNormSq_def]; simp only [Fin.sum_univ_two, Matrix.sub_apply, witnessX, witnessY,
+      diagonal_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one, Fin.reduceEq, ↓reduceIte]; norm_num
+  let U : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![![(3 / 5 : ℝ), -4 / 5], ![4 / 5, 3 / 5]]
+  have hUU' : U * Uᵀ = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp only [U, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.of_apply, Matrix.transpose_apply, Matrix.one_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.zero_eta, Fin.mk_one, Fin.reduceEq,
+      ↓reduceIte] <;> norm_num
+  have hU'U : Uᵀ * U = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp only [U, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.of_apply, Matrix.transpose_apply, Matrix.one_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.zero_eta, Fin.mk_one, Fin.reduceEq,
+      ↓reduceIte] <;> norm_num
+  let u : (Matrix (Fin 2) (Fin 2) ℝ)ˣ := ⟨U, Uᵀ, hUU', hU'U⟩
+  have hu_val : (u : Matrix (Fin 2) (Fin 2) ℝ) = U := rfl
+  have hu_inv : (↑u⁻¹ : Matrix (Fin 2) (Fin 2) ℝ) = Uᵀ := rfl
+  have hY_conj : witnessY = (u : Matrix (Fin 2) (Fin 2) ℝ) * diagonal ![(5 : ℝ), -5] *
+      (↑u⁻¹ : Matrix (Fin 2) (Fin 2) ℝ) := by
+    rw [hu_val, hu_inv]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp only [witnessY, U, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
+        Matrix.transpose_apply, diagonal_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, Fin.zero_eta, Fin.mk_one, Fin.reduceEq, ↓reduceIte] <;> norm_num
+  have hexpY : NormedSpace.exp witnessY = U * diagonal ![Real.exp 5, Real.exp (-5)] * Uᵀ := by
+    rw [hY_conj, Matrix.exp_units_conj, Matrix.exp_diagonal, Pi.exp_def, hu_val, hu_inv]
+    congr 2; congr 1; ext i; fin_cases i <;> simp [Real.exp_eq_exp_ℝ]
+  have hexpY11 : (NormedSpace.exp witnessY) 1 1 =
+      (16 / 25 : ℝ) * Real.exp 5 + (9 / 25 : ℝ) * Real.exp (-5) := by
+    rw [hexpY]; simp only [U, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
+      Matrix.transpose_apply, diagonal_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one, Fin.reduceEq, ↓reduceIte]; ring
+  let A : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![Real.exp (-5 / 2), Real.exp (5 / 2)]
+  have hA : IsUnit A := by
+    rw [isUnit_iff_isUnit_det, det_diagonal, Fin.prod_univ_two, isUnit_iff_ne_zero]
+    exact mul_ne_zero (Real.exp_pos _).ne' (Real.exp_pos _).ne'
+  have hAX : congr A hA (expSymm witnessX witnessX_isHermitian) = 1 := by
+    ext i j; rw [coe_congr, coe_expSymm, coe_one]
+    have hexpX : NormedSpace.exp witnessX = diagonal ![Real.exp 5, Real.exp (-5)] := by
+      rw [witnessX, Matrix.exp_diagonal, Pi.exp_def]
+      congr 1; ext k; fin_cases k <;> simp [Real.exp_eq_exp_ℝ]
+    rw [hexpX]; fin_cases i <;> fin_cases j <;>
+      simp [A, mul_diagonal, ← Real.exp_add] <;> ring
+  let M : PosDefMatrix (Fin 2) := congr A hA (expSymm witnessY witnessY_isHermitian)
+  have hM_val : (M : Matrix (Fin 2) (Fin 2) ℝ) = A * NormedSpace.exp witnessY * A := by
+    rw [coe_congr, coe_expSymm, diagonal_transpose]
+  have hM_det : (M : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
+    rw [hM_val, hexpY]; simp only [A, det_mul, det_diagonal, Fin.prod_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    have hUdet : U.det * Uᵀ.det = 1 := by rw [← det_mul, hUU', det_one]
+    calc Real.exp (-5 / 2) * Real.exp (5 / 2) *
+          (U.det * (Real.exp 5 * Real.exp (-5)) * Uᵀ.det) * (Real.exp (-5 / 2) * Real.exp (5 / 2))
+        = (Real.exp (-5 / 2 + 5 / 2)) * (Real.exp (5 + -5)) * (Real.exp (-5 / 2 + 5 / 2)) *
+            (U.det * Uᵀ.det) := by simp only [Real.exp_add]; ring
+      _ = 1 := by rw [hUdet]; norm_num
+  have hM_tr : (16 / 25 : ℝ) * Real.exp 10 < (M : Matrix (Fin 2) (Fin 2) ℝ).trace := by
+    have hM00 : 0 ≤ (M : Matrix (Fin 2) (Fin 2) ℝ) 0 0 := M.prop.posSemidef.diag_nonneg
+    have hM11 : (M : Matrix (Fin 2) (Fin 2) ℝ) 1 1 =
+        Real.exp (5 / 2) * (NormedSpace.exp witnessY) 1 1 * Real.exp (5 / 2) := by
+      rw [hM_val]; simp only [A, Matrix.mul_apply, Fin.sum_univ_two, diagonal_apply,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.reduceEq, ↓reduceIte, mul_zero, zero_mul,
+        zero_add]
+    have htr : (M : Matrix (Fin 2) (Fin 2) ℝ).trace =
+        (M : Matrix (Fin 2) (Fin 2) ℝ) 0 0 + (M : Matrix (Fin 2) (Fin 2) ℝ) 1 1 := by
+      rw [trace, Fin.sum_univ_two]; rfl
+    have hexpand : Real.exp (5 / 2) *
+        ((16 / 25 : ℝ) * Real.exp 5 + (9 / 25 : ℝ) * Real.exp (-5)) * Real.exp (5 / 2) =
+        (16 / 25 : ℝ) * Real.exp 10 + (9 / 25 : ℝ) := by
+      calc _ = (16 / 25 : ℝ) * (Real.exp (5 / 2) * Real.exp 5 * Real.exp (5 / 2)) +
+               (9 / 25 : ℝ) * (Real.exp (5 / 2) * Real.exp (-5) * Real.exp (5 / 2)) := by ring
+        _ = (16 / 25 : ℝ) * Real.exp 10 + (9 / 25 : ℝ) := by simp only [← Real.exp_add]; norm_num
+    rw [htr, hM11, hexpY11, hexpand]; linarith
+  let lam := M.prop.isHermitian.eigenvalues
+  have hlam_pos : ∀ i, 0 < lam i := M.prop.eigenvalues_pos
+  have hlog_neg : Real.log (lam 1) = -Real.log (lam 0) := by
+    have hd := M.prop.isHermitian.det_eq_prod_eigenvalues
+    simp only [hM_det, Fin.prod_univ_two, RCLike.ofReal_real_eq_id] at hd
+    have hl := congrArg Real.log hd.symm; change Real.log (lam 0 * lam 1) = Real.log 1 at hl
+    rw [Real.log_mul (hlam_pos 0).ne' (hlam_pos 1).ne', Real.log_one] at hl; linarith
+  have hlog_le : |Real.log (lam 0)| ≤ 8 := by
+    have hd_sq : dist M 1 ^ 2 ≤ 128 := by
+      have hsq := pow_le_pow_left₀ dist_nonneg hle 2; rw [frobNorm_sq, hfrobSq] at hsq
+      rwa [← dist_congr A hA, hAX, dist_comm] at hsq
+    rw [dist_one_right, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
+      Fin.sum_univ_two] at hd_sq
+    change Real.log (lam 0) ^ 2 + Real.log (lam 1) ^ 2 ≤ 128 at hd_sq
+    rw [hlog_neg, neg_sq] at hd_sq; rw [← sq_le_sq₀ (abs_nonneg _) (by norm_num), sq_abs]; linarith
+  have hlam0_le : lam 0 ≤ Real.exp 8 :=
+    Real.exp_log (hlam_pos 0) ▸ Real.exp_le_exp.mpr ((le_abs_self _).trans hlog_le)
+  have hlam1_le : lam 1 ≤ Real.exp 8 :=
+    Real.exp_log (hlam_pos 1) ▸ hlog_neg ▸ Real.exp_le_exp.mpr ((neg_le_abs _).trans hlog_le)
+  have htr_eq : (M : Matrix (Fin 2) (Fin 2) ℝ).trace = lam 0 + lam 1 := by
+    simpa [lam, Fin.sum_univ_two] using M.prop.isHermitian.trace_eq_sum_eigenvalues
+  have hexp2 : 7 < Real.exp 2 := by
+    have he1 : (27 / 10 : ℝ) < Real.exp 1 := by
+      have hsum := Real.sum_le_exp_of_nonneg (zero_le_one : (0 : ℝ) ≤ 1) 5
+      norm_num [Finset.sum_range_succ, Nat.factorial] at hsum; linarith
+    have he2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+    nlinarith
+  have hexp10 : 2 * Real.exp 8 < (16 / 25 : ℝ) * Real.exp 10 := by
+    rw [show Real.exp 10 = Real.exp 2 * Real.exp 8 by rw [← Real.exp_add]; norm_num]
+    nlinarith [Real.exp_pos 8]
+  linarith
+
+/-- Non-vacuity witness on `Fin 2`: non-commuting symmetric `X, Y` with strict EMI. -/
+theorem exists_frobNorm_sub_lt_dist_expSymm_fin_two :
+    ∃ (X Y : Matrix (Fin 2) (Fin 2) ℝ) (hX : X.IsHermitian) (hY : Y.IsHermitian),
+      X * Y ≠ Y * X ∧ frobNorm (X - Y) < dist (expSymm X hX) (expSymm Y hY) :=
+  ⟨witnessX, witnessY, witnessX_isHermitian, witnessY_isHermitian,
+    strict_emi_fin_two_aux.1, strict_emi_fin_two_aux.2⟩
+
+/-- Negative-curvature witness on `PosDefMatrix (Fin 2)` with strict Bruhat--Tits inequality. -/
+theorem exists_dist_geodesic_half_sq_lt_fin_two :
+    ∃ P Q Z : PosDefMatrix (Fin 2),
+      dist Z (geodesic P Q (1 / 2)) ^ 2 <
+        (1 / 2 : ℝ) * dist Z P ^ 2 + (1 / 2 : ℝ) * dist Z Q ^ 2 - (1 / 4 : ℝ) * dist P Q ^ 2 := by
+  let P := expSymm witnessX witnessX_isHermitian
+  let Q := expSymm (-witnessX) witnessX_isHermitian.neg
+  let Z := expSymm witnessY witnessY_isHermitian; refine ⟨P, Q, Z, ?_⟩
+  have hlt_emi : frobNorm (witnessY - witnessX) < dist Z P := by
+    rw [← neg_sub witnessX witnessY, frobNorm_neg, dist_comm]; exact strict_emi_fin_two_aux.2
+  have hZP_lt : frobNormSq (witnessY - witnessX) < dist Z P ^ 2 := by
+    rw [← frobNorm_sq]; exact pow_lt_pow_left₀ hlt_emi (frobNorm_nonneg _) two_ne_zero
+  have hZQ_le : frobNormSq (witnessY + witnessX) ≤ dist Z Q ^ 2 := by
+    rw [← sub_neg_eq_add witnessY witnessX, ← frobNorm_sq]
+    exact pow_le_pow_left₀ (frobNorm_nonneg _)
+      (frobNorm_sub_le_dist_expSymm witnessY_isHermitian witnessX_isHermitian.neg) 2
+  have hPQ_dist : dist P Q = 2 * frobNorm witnessX := by
+    have hd := dist_exp_smul witnessX_isHermitian 1 (-1)
+    have hP : P = ⟨NormedSpace.exp ((1 : ℝ) • witnessX),
+        (isHermitian_smul_real witnessX_isHermitian 1).posDef_exp⟩ := by
+      ext : 1; simp [P]
+    have hQ : Q = ⟨NormedSpace.exp ((-1 : ℝ) • witnessX),
+        (isHermitian_smul_real witnessX_isHermitian (-1)).posDef_exp⟩ := by
+      ext : 1; simp [Q]
+    rw [hP, hQ, hd]; norm_num
+  have hmid_eq : geodesic P Q (1 / 2) = 1 := by
+    have hd0 : dist (1 : PosDefMatrix (Fin 2)) (geodesic P Q (1 / 2)) ^ 2 ≤ 0 := by
+      have h := dist_geomMean_sq_le P Q 1; rw [geomMean_def] at h
+      have h1P : dist (1 : PosDefMatrix (Fin 2)) P = frobNorm witnessX := by
+        rw [dist_comm, dist_one_right_eq_frobNorm, ← logSymm_def, logSymm_expSymm]
+      have h1Q : dist (1 : PosDefMatrix (Fin 2)) Q = frobNorm witnessX := by
+        rw [dist_comm, dist_one_right_eq_frobNorm, ← logSymm_def, logSymm_expSymm, frobNorm_neg]
+      rw [h1P, h1Q, hPQ_dist] at h; linarith
+    exact (dist_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hd0 (sq_nonneg _)))).symm
+  have hZ1 : dist Z 1 ^ 2 = frobNormSq witnessY := by
+    rw [dist_one_right_eq_frobNorm, ← logSymm_def, logSymm_expSymm, frobNorm_sq]
+  have hPQ : dist P Q ^ 2 = 4 * frobNormSq witnessX := by rw [hPQ_dist, mul_pow, frobNorm_sq]; ring
+  rw [hmid_eq, hZ1, hPQ]; linarith [frobNormSq_parallelogram witnessY witnessX]
+
+/-- Sharpness witness: for indefinite symmetric `X`, `t ↦ (X * geodesic P Q t).trace` can fail to
+be convex on `ℝ`. -/
+theorem exists_not_convexOn_trace_mul_geodesic_fin_two :
+    ∃ (X : Matrix (Fin 2) (Fin 2) ℝ) (P Q : PosDefMatrix (Fin 2)),
+      X.IsHermitian ∧ ¬ X.PosSemidef ∧ ¬ ConvexOn ℝ Set.univ
+        (fun t : ℝ ↦ (X * (geodesic P Q t : Matrix (Fin 2) (Fin 2) ℝ)).trace) := by
+  open scoped Matrix.Norms.L2Operator in
+  let X : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![1, -1]
+  have hX_herm : X.IsHermitian := isHermitian_diagonal_of_self_adjoint _ (IsSelfAdjoint.all _)
+  have hX_npsd : ¬ X.PosSemidef := fun hpsd ↦ by
+    have h : 0 ≤ X 1 1 := hpsd.diag_nonneg; simp [X] at h; linarith
+  let H0 : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![0, 2]
+  have hH0 : H0.IsHermitian := isHermitian_diagonal_of_self_adjoint _ (IsSelfAdjoint.all _)
+  let P : PosDefMatrix (Fin 2) := 1; let Q : PosDefMatrix (Fin 2) := expSymm H0 hH0
+  refine ⟨X, P, Q, hX_herm, hX_npsd, fun hconv ↦ ?_⟩
+  have hgeo_tr : ∀ t : ℝ, (X * (geodesic P Q t : Matrix (Fin 2) (Fin 2) ℝ)).trace =
+      1 - Real.exp (2 * t) := fun t ↦ by
+    rw [coe_geodesic, show (P : Matrix (Fin 2) (Fin 2) ℝ) = 1 from rfl,
+      (CFC.one_rpow : ((1 : Matrix (Fin 2) (Fin 2) ℝ)) ^ (1 / 2 : ℝ) = 1),
+      (CFC.one_rpow : ((1 : Matrix (Fin 2) (Fin 2) ℝ)) ^ (-(1 / 2 : ℝ)) = 1),
+      Matrix.one_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one,
+      show (Q : Matrix (Fin 2) (Fin 2) ℝ) = NormedSpace.exp H0 from rfl, hH0.cfc_log_exp]
+    have hsmul : t • H0 = diagonal ![0, 2 * t] := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [H0, mul_comm]
+    rw [hsmul, Matrix.exp_diagonal, Pi.exp_def, show X = diagonal ![1, -1] from rfl,
+      diagonal_mul_diagonal, trace_diagonal, Fin.sum_univ_two]; simp [Real.exp_eq_exp_ℝ]; ring
+  have hmid := hconv.2 (mem_univ (0 : ℝ)) (mem_univ (1 : ℝ))
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  have hlhs : (1 / 2 : ℝ) • (0 : ℝ) + (1 / 2 : ℝ) • (1 : ℝ) = 1 / 2 := by norm_num
+  dsimp only at hmid
+  rw [hlhs, smul_eq_mul, smul_eq_mul, hgeo_tr (1 / 2), hgeo_tr 0, hgeo_tr 1,
+    show (2 : ℝ) * (1 / 2 : ℝ) = 1 by norm_num, mul_zero, mul_one, Real.exp_zero,
+    show Real.exp 2 = Real.exp 1 ^ 2 by rw [sq, ← Real.exp_add]; norm_num] at hmid
+  have he1 : (1 : ℝ) < Real.exp 1 := by linarith [Real.add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)]
+  nlinarith [sq_pos_of_pos (sub_pos.mpr he1)]
 
 end Witnesses
 

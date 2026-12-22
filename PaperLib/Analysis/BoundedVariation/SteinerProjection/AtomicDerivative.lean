@@ -2,10 +2,14 @@ module
 
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.BoundedVariation.Perimeter
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.BoundedVariation.PolarDecomposition
@@ -41,6 +45,11 @@ reduced-boundary slicing theorem
 
 - `MeasureTheory.reducedBoundary_and_outerNormal_of_atomic_deriv`,
 - `MeasureTheory.exists_countable_c1_dense_testFunction_real`.
+
+## References
+
+* Youjiang Lin, *The Petty projection inequality for sets of finite perimeter*, arXiv:2102.07103
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,20 +154,23 @@ private lemma totalVariationOn_of_atomic_deriv {A : Set ℝ} (hAm : NullMeasurab
         ∃ χ : 𝓓(U, ℝ), (∀ t, χ t ∈ Icc (0 : ℝ) 1) ∧ χ y = 1 ∧
           tsupport χ ⊆ ball y (rad y hy) := by
       obtain ⟨χ, h01, h1, hsupp⟩ := TestFunction.exists_cutoff_tsupport_subset (Ω := U)
-        isCompact_singleton isOpen_ball
-        (singleton_subset_iff.mpr (mem_ball_self (hrad_pos y hy))) (hradU y hy)
+        isCompact_singleton
+        (isOpen_ball.mem_nhdsSet.mpr (singleton_subset_iff.mpr (mem_ball_self (hrad_pos y hy))))
+        (singleton_subset_iff.mpr (hradU y hy (mem_ball_self (hrad_pos y hy))))
       exact ⟨χ, h01, h1.self_of_nhdsSet _ rfl, hsupp⟩
     choose χ hχ01 hχ1 hχsupp using hcut
-    let ψ : 𝓓(U, ℝ) := ∑ y ∈ SU.attach, σ y.1 • χ y.1 y.2
-    have hψ_apply (t : ℝ) : ψ t = ∑ y ∈ SU.attach, σ y.1 * χ y.1 y.2 t := by
+    let ψ : 𝓓(U, ℝ) := ∑ y ∈ SU.attach, σ y.val • χ y.val y.property
+    have hψ_apply (t : ℝ) : ψ t = ∑ y ∈ SU.attach, σ y.val * χ y.val y.property t := by
       have hsum : ∀ (F : Finset {y // y ∈ SU}),
-          (∑ y ∈ F, σ y.1 • χ y.1 y.2 : 𝓓(U, ℝ)) t = ∑ y ∈ F, σ y.1 * χ y.1 y.2 t := by
+          (∑ y ∈ F, σ y.val • χ y.val y.property : 𝓓(U, ℝ)) t =
+            ∑ y ∈ F, σ y.val * χ y.val y.property t := by
         intro F
         induction F using Finset.induction_on with
         | empty => simp
         | insert a s ha ih =>
             rw [Finset.sum_insert ha, Finset.sum_insert ha]
-            change (σ a.1 • χ a.1 a.2) t + (∑ y ∈ s, σ y.1 • χ y.1 y.2 : 𝓓(U, ℝ)) t = _
+            change (σ a.val • χ a.val a.property) t +
+              (∑ y ∈ s, σ y.val • χ y.val y.property : 𝓓(U, ℝ)) t = _
             rw [ih]
             simp
       exact hsum SU.attach
@@ -177,24 +189,26 @@ private lemma totalVariationOn_of_atomic_deriv {A : Set ℝ} (hAm : NullMeasurab
       linarith
     have hψ_norm (t : ℝ) : ‖ψ t‖ ≤ 1 := by
       rw [Real.norm_eq_abs, hψ_apply]
-      by_cases hex : ∃ y : {y // y ∈ SU}, t ∈ ball y.1 (rad y.1 y.2)
+      by_cases hex : ∃ y : {y // y ∈ SU}, t ∈ ball y.val (rad y.val y.property)
       · obtain ⟨y₀, hy₀⟩ := hex
-        have hsum_eq : (∑ y ∈ SU.attach, σ y.1 * χ y.1 y.2 t) = σ y₀.1 * χ y₀.1 y₀.2 t := by
+        have hsum_eq : (∑ y ∈ SU.attach, σ y.val * χ y.val y.property t) =
+          σ y₀.val * χ y₀.val y₀.property t := by
           refine Finset.sum_eq_single y₀ (fun y _ hy_ne ↦ ?_)
             (fun h ↦ absurd (Finset.mem_attach _ _) h)
-          have hnot : t ∉ ball y.1 (rad y.1 y.2) :=
-            Set.disjoint_left.mp (hdisj y₀.2 y.2 (Subtype.coe_ne_coe.mpr hy_ne.symm)) hy₀
-          have h0 : χ y.1 y.2 t = 0 :=
-            image_eq_zero_of_notMem_tsupport fun hm ↦ hnot (hχsupp y.1 y.2 hm)
+          have hnot : t ∉ ball y.val (rad y.val y.property) :=
+            Set.disjoint_left.mp (hdisj y₀.property y.property
+              (Subtype.coe_ne_coe.mpr hy_ne.symm)) hy₀
+          have h0 : χ y.val y.property t = 0 :=
+            image_eq_zero_of_notMem_tsupport fun hm ↦ hnot (hχsupp y.val y.property hm)
           rw [h0, mul_zero]
-        rw [hsum_eq, abs_mul, hσ_abs y₀.1 (Finset.mem_filter.mp y₀.2).1, one_mul,
-          abs_of_nonneg (hχ01 y₀.1 y₀.2 t).1]
-        exact (hχ01 y₀.1 y₀.2 t).2
+        rw [hsum_eq, abs_mul, hσ_abs y₀.val (Finset.mem_filter.mp y₀.property).1, one_mul,
+          abs_of_nonneg (hχ01 y₀.val y₀.property t).1]
+        exact (hχ01 y₀.val y₀.property t).2
       · push Not at hex
-        have hsum0 : (∑ y ∈ SU.attach, σ y.1 * χ y.1 y.2 t) = 0 :=
+        have hsum0 : (∑ y ∈ SU.attach, σ y.val * χ y.val y.property t) = 0 :=
           Finset.sum_eq_zero fun y _ ↦ by
-            have h0 : χ y.1 y.2 t = 0 :=
-              image_eq_zero_of_notMem_tsupport fun hm ↦ hex y (hχsupp y.1 y.2 hm)
+            have h0 : χ y.val y.property t = 0 :=
+              image_eq_zero_of_notMem_tsupport fun hm ↦ hex y (hχsupp y.val y.property hm)
             rw [h0, mul_zero]
         rw [hsum0, abs_zero]
         exact zero_le_one
@@ -203,19 +217,19 @@ private lemma totalVariationOn_of_atomic_deriv {A : Set ℝ} (hAm : NullMeasurab
       have hmem : (⟨y, hy⟩ : {z // z ∈ SU}) ∈ SU.attach := Finset.mem_attach _ _
       rw [Finset.sum_eq_single ⟨y, hy⟩ (fun z _ hz_ne ↦ ?_) (fun h ↦ absurd hmem h)]
       · rw [hχ1 y hy, mul_one]
-      · have hnot : y ∉ ball z.1 (rad z.1 z.2) :=
-          Set.disjoint_left.mp (hdisj hy z.2 (fun h ↦ hz_ne (Subtype.ext h.symm)))
+      · have hnot : y ∉ ball z.val (rad z.val z.property) :=
+          Set.disjoint_left.mp (hdisj hy z.property (fun h ↦ hz_ne (Subtype.ext h.symm)))
             (mem_ball_self (hrad_pos y hy))
-        have h0 : χ z.1 z.2 y = 0 :=
-          image_eq_zero_of_notMem_tsupport fun hm ↦ hnot (hχsupp z.1 z.2 hm)
+        have h0 : χ z.val z.property y = 0 :=
+          image_eq_zero_of_notMem_tsupport fun hm ↦ hnot (hχsupp z.val z.property hm)
         rw [h0, mul_zero]
     have heval : ∫ t, divergenceCLM ψ t * A.indicator (1 : ℝ → ℝ) t = (SU.card : ℝ) := by
       rw [hpair ψ]
       calc ∑ y ∈ SU, ψ y * σ y
-          = ∑ y ∈ SU.attach, ψ y.1 * σ y.1 := (Finset.sum_attach SU (fun y ↦ ψ y * σ y)).symm
+          = ∑ y ∈ SU.attach, ψ y.val * σ y.val := (Finset.sum_attach SU (fun y ↦ ψ y * σ y)).symm
         _ = ∑ _y ∈ SU.attach, (1 : ℝ) :=
             Finset.sum_congr rfl fun y _ ↦ by
-              rw [hψ_at y.1 y.2, hσ_sq y.1 (Finset.mem_filter.mp y.2).1]
+              rw [hψ_at y.val y.property, hσ_sq y.val (Finset.mem_filter.mp y.property).1]
         _ = (SU.card : ℝ) := by simp
     have hle := ofReal_integral_le_totalVariationOn (μ := volume) (Ω := U) (u := A.indicator 1)
       ψ hψ_norm
@@ -357,7 +371,7 @@ theorem reducedBoundary_and_outerNormal_of_atomic_deriv {A : Set ℝ}
     refine (eq_variationMeasure hloc hfin fun U _ ↦ ?_).symm
     rw [htv U, finsetSum_measure_apply]
     have hmeasU : MeasurableSet (((↑) : (⊤ : Opens ℝ) → ℝ) ⁻¹' (U : Set ℝ)) :=
-      U.isOpen.measurableSet.preimage continuous_subtype_val.measurable
+      U.isOpen.measurableSet.preimage continuous_subtypeVal.measurable
     have hcoe : (((S.filter fun y ↦ y ∈ (U : Set ℝ)) : Finset ℝ) : Set ℝ) =
         (S : Set ℝ) ∩ (U : Set ℝ) := by
       ext y; simp
@@ -367,7 +381,7 @@ theorem reducedBoundary_and_outerNormal_of_atomic_deriv {A : Set ℝ}
     simp
   have hpolar (y : ℝ) (hy : y ∈ S) :
       polarDensity volume (⊤ : Opens ℝ) (A.indicator 1) ⟨y, trivial⟩ = -σ y := by
-    let τ : (⊤ : Opens ℝ) → ℝ := fun z ↦ -σ z.1
+    let τ : (⊤ : Opens ℝ) → ℝ := fun z ↦ -σ z.val
     have hτloc : LocallyIntegrable τ (variationMeasure volume (⊤ : Opens ℝ) (A.indicator 1)) := by
       rw [hlam_eq]
       have hfin_int : Integrable τ lamS :=
@@ -425,7 +439,7 @@ theorem reducedBoundary_and_outerNormal_of_atomic_deriv {A : Set ℝ}
       have hrest : lamS.restrict (((↑) : (⊤ : Opens ℝ) → ℝ) ⁻¹' closedBall y r) =
           Measure.dirac (⟨y, trivial⟩ : (⊤ : Opens ℝ)) := by
         have hmeasB : MeasurableSet (((↑) : (⊤ : Opens ℝ) → ℝ) ⁻¹' closedBall y r) :=
-          isClosed_closedBall.measurableSet.preimage continuous_subtype_val.measurable
+          isClosed_closedBall.measurableSet.preimage continuous_subtypeVal.measurable
         ext B hB
         rw [Measure.restrict_apply hB, Measure.dirac_apply' _ hB, finsetSum_measure_apply]
         simp only [Measure.dirac_apply' _ (hB.inter hmeasB)]
@@ -464,7 +478,7 @@ theorem reducedBoundary_and_outerNormal_of_atomic_deriv {A : Set ℝ}
           (((↑) : (⊤ : Opens ℝ) → ℝ) ⁻¹' closedBall y (δ / 2)) = 0 := by
         rw [hlam_eq, finsetSum_measure_apply]
         have hmeasB : MeasurableSet (((↑) : (⊤ : Opens ℝ) → ℝ) ⁻¹' closedBall y (δ / 2)) :=
-          isClosed_closedBall.measurableSet.preimage continuous_subtype_val.measurable
+          isClosed_closedBall.measurableSet.preimage continuous_subtypeVal.measurable
         simp only [Measure.dirac_apply' _ hmeasB]
         refine Finset.sum_eq_zero fun z hz ↦ ?_
         have hne : z ≠ y := fun heq ↦ hnot (heq ▸ hz)
@@ -505,8 +519,9 @@ theorem reducedBoundary_and_outerNormal_of_atomic_deriv {A : Set ℝ}
     obtain ⟨cR, hcR01, hcR_ae⟩ := hconst y (y + δ) hdisjR
     have hjump_eq : cL - cR = σ y := by
       obtain ⟨ψ, _, hψ1, hψsupp⟩ := TestFunction.exists_cutoff_tsupport_subset
-        (Ω := (⊤ : Opens ℝ)) (n := (⊤ : ℕ∞)) isCompact_singleton isOpen_Ioo
-        (singleton_subset_iff.mpr (show y ∈ Ioo (y - δ) (y + δ) by constructor <;> linarith))
+        (Ω := (⊤ : Opens ℝ)) (n := (⊤ : ℕ∞)) isCompact_singleton
+        (isOpen_Ioo.mem_nhdsSet.mpr
+          (singleton_subset_iff.mpr (show y ∈ Ioo (y - δ) (y + δ) by constructor <;> linarith)))
         (subset_univ _)
       have hψy : ψ y = 1 := hψ1.self_of_nhdsSet _ rfl
       have hψL : ψ (y - δ) = 0 :=
@@ -754,7 +769,7 @@ private lemma exists_list_rat_near_continuousOn {a b : ℝ} {f : ℝ → ℝ}
   have hpow_le (i : Fin N) : |t ^ (i : ℕ)| ≤ M ^ N := by
     rw [abs_pow]
     exact (pow_le_pow_left₀ (abs_nonneg _) htM _).trans
-      (pow_le_pow_right₀ hM1 (Nat.le_of_lt i.2))
+      (pow_le_pow_right₀ hM1 (Nat.le_of_lt i.isLt))
   have hPeval : P.eval t = ∑ i : Fin N, P.coeff i * t ^ (i : ℕ) := by
     rw [Polynomial.eval_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
   have hdiff : |polyEval l t - P.eval t| < ε / 2 := by
@@ -763,7 +778,7 @@ private lemma exists_list_rat_near_continuousOn {a b : ℝ} {f : ℝ → ℝ}
       refine Finset.sum_equiv (finCongr (List.length_ofFn (f := q))) (fun _ ↦ by simp)
         fun i _ ↦ ?_
       have hget : l[i] = q (finCongr (List.length_ofFn (f := q)) i) := by
-        change (List.ofFn q)[i.1]'(i.2) = _
+        change (List.ofFn q)[i.val]'(i.isLt) = _
         rw [List.getElem_ofFn]
         rfl
       rw [hget]
@@ -808,7 +823,7 @@ theorem exists_countable_c1_dense_testFunction_real :
     have hsub : Icc (-(n : ℝ)) (n : ℝ) ⊆ Ioo (-(n : ℝ) - 1) ((n : ℝ) + 1) := fun t ht ↦
       ⟨by linarith [ht.1], by linarith [ht.2]⟩
     obtain ⟨χ, h01, h1, hsupp⟩ := TestFunction.exists_cutoff_tsupport_subset
-      (Ω := (⊤ : Opens ℝ)) isCompact_Icc isOpen_Ioo hsub (subset_univ _)
+      (Ω := (⊤ : Opens ℝ)) isCompact_Icc (isOpen_Ioo.mem_nhdsSet.mpr hsub) (subset_univ _)
     exact ⟨χ, h01, fun t ht ↦ h1.self_of_nhdsSet _ ht, hsupp⟩
   choose χ hχ01 hχ1 hχsupp using hcut
   let ψs : ℕ × List ℚ → 𝓓((⊤ : Opens ℝ), ℝ) := fun ⟨n, l⟩ ↦

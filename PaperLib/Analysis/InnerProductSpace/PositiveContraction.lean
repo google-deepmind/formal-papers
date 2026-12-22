@@ -43,6 +43,11 @@ Hilbert spaces over `𝕜` (`[RCLike 𝕜]`).
   `ContinuousLinearMap.ker_one_sub_compressionSubmodule`: compression `M.orthogonalProjectionOnto ∘L
   P ∘L M.subtypeL` of an orthogonal projection `P` to a closed subspace `M`, its defect
   `C - C ^ 2`, and equivalence of idempotence with `M`-invariance under `P`.
+
+## References
+
+* James Tian, *Ordered POVMs and Residual Collapse*, arXiv:2605.17592 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -257,9 +262,9 @@ theorem iInf_ker_eq_bot_iff_hasSum_supportProjection {ι : Type*}
     have hcomp : (T i).supportProjection * (T j).supportProjection = 0 :=
       (supportProjection_comp_eq_zero_iff (hsa i) (hsa j)).mpr (horth i j hij)
     have ha : (T i).supportProjection (a : E) = (a : E) :=
-      Submodule.starProjection_eq_self_iff.mpr a.2
+      Submodule.starProjection_eq_self_iff.mpr a.property
     have hb : (T j).supportProjection (b : E) = (b : E) :=
-      Submodule.starProjection_eq_self_iff.mpr b.2
+      Submodule.starProjection_eq_self_iff.mpr b.property
     have hadj : (T i).supportProjection.adjoint = (T i).supportProjection :=
       (isStarProjection_supportProjection (T i)).isSelfAdjoint
     calc
@@ -302,7 +307,7 @@ theorem iInf_ker_eq_bot_iff_hasSum_supportProjection {ι : Type*}
       rw [h1, ← hhs.linearIsometryEquiv.symm.inner_map_map,
         LinearIsometryEquiv.symm_apply_apply, hhs.linearIsometryEquiv_symm_apply_single]
       have horth_inner : ⟪x - (U i).starProjection x, (v : E)⟫_𝕜 = 0 :=
-        Submodule.starProjection_inner_eq_zero x (v : E) v.2
+        Submodule.starProjection_inner_eq_zero x (v : E) v.property
       rw [inner_sub_left, sub_eq_zero] at horth_inner
       have hconj := congrArg (starRingEnd 𝕜) horth_inner
       simp
@@ -988,7 +993,7 @@ theorem isIdempotentElem_compressionSubmodule_iff (M : Submodule 𝕜 E) [M.HasO
     rw [IsIdempotentElem]
     ext x : 1
     refine Subtype.ext ?_
-    have hmem : P (x : E) ∈ M := hinv x x.2
+    have hmem : P (x : E) ∈ M := hinv x x.property
     have hproj : M.starProjection (P (x : E)) = P (x : E) :=
       Submodule.starProjection_eq_self_iff.mpr hmem
     have hPP : P (P (x : E)) = P (x : E) :=
@@ -1016,7 +1021,7 @@ theorem ker_compressionSubmodule (M : Submodule 𝕜 E) [M.HasOrthogonalProjecti
     have hPadj : P.adjoint = P := hP.isSelfAdjoint
     have hSadj : M.starProjection.adjoint = M.starProjection := hMproj.isSelfAdjoint
     have hxM : M.starProjection (x : E) = (x : E) :=
-      Submodule.starProjection_eq_self_iff.mpr x.2
+      Submodule.starProjection_eq_self_iff.mpr x.property
     apply (inner_self_eq_zero (𝕜 := 𝕜)).mp
     calc
       ⟪P (x : E), P (x : E)⟫_𝕜 = ⟪P.adjoint (P (x : E)), (x : E)⟫_𝕜 :=
@@ -1043,7 +1048,7 @@ theorem ker_one_sub_compressionSubmodule (M : Submodule 𝕜 E) [M.HasOrthogonal
     ext x : 1
     refine Subtype.ext ?_
     have hxM : M.starProjection (x : E) = (x : E) :=
-      Submodule.starProjection_eq_self_iff.mpr x.2
+      Submodule.starProjection_eq_self_iff.mpr x.property
     change (x : E) - M.starProjection (P (x : E)) = M.starProjection ((x : E) - P (x : E))
     rw [map_sub, hxM]
   rw [hsub, ker_compressionSubmodule M h1P]

@@ -250,7 +250,7 @@ theorem exists_word_edges (hS : IsSurface S₁) [ConnectedSpace S₁] {V : Set S
         WordEdges W f V E A lab ∧
       (Dsk W).Nonempty := by
   have hne : 𝓕.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro rfl
     obtain ⟨x⟩ : Nonempty S₁ := inferInstance
     have := hd.cover

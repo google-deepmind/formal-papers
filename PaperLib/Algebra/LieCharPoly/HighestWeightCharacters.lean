@@ -59,6 +59,12 @@ to arbitrary characteristic-zero fields equipped with a splitting Cartan subalge
 * `LieModule.formalCharacter_mul_weylDenominator_eq_weylNumerator_of_isTriangularizable`,
   `LieModule.weylDenominator_eq_weylNumerator_zero_of_isTriangularizable`:
   the Weyl character and denominator formulas over a splitting Cartan subalgebra.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -223,8 +229,8 @@ dominant integral weights with multiplicities `isotypicMultiplicity K L M (L(lam
 theorem nonempty_lieModuleEquiv_directSum_irreducibleQuotient_of_isTriangularizable :
     Nonempty (M ≃ₗ⁅K,L⁆
       ⨁ q : (Σ lam : {l : Dual K H // IsDominantIntegral b l},
-          Fin (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1))),
-        irreducibleQuotient b q.1.1) := by
+          Fin (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val))),
+        irreducibleQuotient b q.1.val) := by
   classical
   obtain ⟨k, N, hint, hirr⟩ := exists_isInternal_isIrreducible_of_isKilling K L M
   choose c hcdom hcequiv using fun i ↦
@@ -232,14 +238,14 @@ theorem nonempty_lieModuleEquiv_directSum_irreducibleQuotient_of_isTriangulariza
     exists_isDominantIntegral_lieModuleEquiv_irreducibleQuotient_of_split
       (M := (N i : Type w)) b
   refine DirectSum.nonempty_lieModuleEquiv_sigma_of_isInternal
-    (S := fun s : {l : Dual K H // IsDominantIntegral b l} ↦ irreducibleQuotient b s.1)
-    (m := fun s ↦ LieModule.isotypicMultiplicity K L M (irreducibleQuotient b s.1))
+    (S := fun s : {l : Dual K H // IsDominantIntegral b l} ↦ irreducibleQuotient b s.val)
+    (m := fun s ↦ LieModule.isotypicMultiplicity K L M (irreducibleQuotient b s.val))
     N hint (fun i ↦ ⟨c i, hcdom i⟩) hcequiv fun s ↦ ?_
   have hiff : ∀ i, ((⟨c i, hcdom i⟩ : {l : Dual K H // IsDominantIntegral b l}) = s) ↔
       c i = (s : Dual K H) := fun _ ↦ Subtype.ext_iff
   rw [Nat.card_congr (Equiv.subtypeEquivRight hiff)]
   exact natCard_eq_isotypicMultiplicity_irreducibleQuotient_of_isTriangularizable
-    b N hint hirr c hcequiv s.2
+    b N hint hirr c hcequiv s.property
 
 omit [FiniteDimensional K M] in
 /-- Uniqueness of multiplicities in any direct-sum decomposition into `irreducibleQuotient b lam`
@@ -247,33 +253,35 @@ summands over a finitely supported multiplicity function. -/
 theorem isotypicMultiplicity_eq_of_lieModuleEquiv_directSum_irreducibleQuotient
     (c : {l : Dual K H // IsDominantIntegral b l} → ℕ) (hc : Function.HasFiniteSupport c)
     (e : M ≃ₗ⁅K,L⁆ ⨁ q : (Σ lam : {l : Dual K H // IsDominantIntegral b l}, Fin (c lam)),
-      irreducibleQuotient b q.1.1)
+      irreducibleQuotient b q.1.val)
     (lam : {l : Dual K H // IsDominantIntegral b l}) :
-    LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) = c lam := by
+    LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) = c lam := by
   classical
-  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.2
+  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.property
   have _ : Fintype (Σ mu : {l : Dual K H // IsDominantIntegral b l}, Fin (c mu)) :=
     @Fintype.ofFinite _ <| by
       have hfinS : Finite (Function.support c) := (hc : (Function.support c).Finite).to_subtype
       exact Finite.of_injective (fun q : (Σ mu : {l : Dual K H // IsDominantIntegral b l},
           Fin (c mu)) ↦ (⟨⟨q.1, Fin.pos q.2 |>.ne'⟩, q.2⟩ :
-            Σ mu : Function.support c, Fin (c mu.1))) <| by
+            Σ mu : Function.support c, Fin (c mu.val))) <| by
         rintro ⟨mu₁, j₁⟩ ⟨mu₂, j₂⟩ h; cases h; rfl
   rw [LieModule.isotypicMultiplicity_eq_of_lieModuleEquiv e,
     LieModule.isotypicMultiplicity_directSum]
   · have hterm : ∀ q : (Σ mu : {l : Dual K H // IsDominantIntegral b l}, Fin (c mu)),
-        LieModule.isotypicMultiplicity K L (irreducibleQuotient b q.1.1)
-          (irreducibleQuotient b lam.1) = if q.1 = lam then 1 else 0 := fun q ↦ by
-      have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral q.1.2
+        LieModule.isotypicMultiplicity K L (irreducibleQuotient b q.1.val)
+          (irreducibleQuotient b lam.val) = if q.1 = lam then 1 else 0 := fun q ↦ by
+      have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral q.1.property
       rw [LieModule.isotypicMultiplicity_def]
       by_cases hq : q.1 = lam
       · subst hq
-        rw [finrank_lieModuleHom_irreducibleQuotient_eq_one b q.1.2 ⟨LieModuleEquiv.refl⟩]; simp
-      · have hno : ¬ Nonempty (irreducibleQuotient b lam.1 ≃ₗ⁅K,L⁆ irreducibleQuotient b q.1.1) :=
+        rw [finrank_lieModuleHom_irreducibleQuotient_eq_one b q.1.property
+          ⟨LieModuleEquiv.refl⟩]; simp
+      · have hno : ¬ Nonempty (irreducibleQuotient b lam.val ≃ₗ⁅K,L⁆ irreducibleQuotient b q.1.val)
+        :=
           fun hne ↦ hq <| Subtype.ext ((nonempty_lieModuleEquiv_iff_eq_of_isHighestWeightVector
-            (isHighestWeightVector_irreducibleQuotientGenerator b lam.1)
-            (isHighestWeightVector_irreducibleQuotientGenerator b q.1.1)).mp hne).symm
-        rw [finrank_lieModuleHom_irreducibleQuotient_eq_zero b lam.2 hno]; simp [hq]
+            (isHighestWeightVector_irreducibleQuotientGenerator b lam.val)
+            (isHighestWeightVector_irreducibleQuotientGenerator b q.1.val)).mp hne).symm
+        rw [finrank_lieModuleHom_irreducibleQuotient_eq_zero b lam.property hno]; simp [hq]
     have hsub : (Finset.univ : Finset (Σ mu : {l : Dual K H // IsDominantIntegral b l},
         Fin (c mu))) = hc.toFinset.sigma fun _ ↦ Finset.univ := by
       ext ⟨mu, j⟩; simp [hc.mem_toFinset, (Fin.pos j).ne']
@@ -282,7 +290,7 @@ theorem isotypicMultiplicity_eq_of_lieModuleEquiv_directSum_irreducibleQuotient
     rw [Finset.sum_congr rfl fun q _ ↦ hterm q, hsub, Finset.sum_sigma]
     simp_rw [hconst]; simp only [Finset.sum_ite_eq', hc.mem_toFinset]
     split_ifs with h <;> [rfl; exact (not_not.mp h).symm]
-  · intro q; have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral q.1.2
+  · intro q; have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral q.1.property
     exact TauCeti.LieModule.finite_lieModuleHom_of_isIrreducible
 
 end ExistenceAndDecomposition
@@ -295,22 +303,23 @@ variable (b : (IsKilling.rootSystem H).Base)
 without requiring `K` to be algebraically closed. -/
 @[expose] noncomputable def splitIrreducibleFormalCharacter
     (lam : {l : Dual K H // IsDominantIntegral b l}) : AddMonoidAlgebra ℤ (Dual K H) :=
-  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.2
-  formalCharacter K H (irreducibleQuotient b lam.1)
+  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.property
+  formalCharacter K H (irreducibleQuotient b lam.val)
 
 @[simp]
 theorem splitIrreducibleFormalCharacter_def
     (lam : {l : Dual K H // IsDominantIntegral b l})
-    [FiniteDimensional K (irreducibleQuotient b lam.1)] :
-    splitIrreducibleFormalCharacter b lam = formalCharacter K H (irreducibleQuotient b lam.1) := rfl
+    [FiniteDimensional K (irreducibleQuotient b lam.val)] :
+    splitIrreducibleFormalCharacter b lam = formalCharacter K H (irreducibleQuotient b lam.val) :=
+      rfl
 
 @[simp]
 theorem splitIrreducibleFormalCharacter_ne_zero
     (lam : {l : Dual K H // IsDominantIntegral b l}) :
     splitIrreducibleFormalCharacter b lam ≠ 0 := by
-  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.2
+  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.property
   have _ := LieModule.nontrivial_of_isIrreducible (R := K) (L := L)
-    (M := irreducibleQuotient b lam.1)
+    (M := irreducibleQuotient b lam.val)
   rw [splitIrreducibleFormalCharacter_def, Ne, formalCharacter_eq_zero_iff, Module.finrank_zero_iff]
   exact not_subsingleton _
 
@@ -338,7 +347,7 @@ private theorem finite_support_isotypicMultiplicity_smul {M : Type w} [AddCommGr
     (b : (IsKilling.rootSystem H).Base)
     (f : {l : Dual K H // IsDominantIntegral b l} → AddMonoidAlgebra ℤ (Dual K H)) :
     Function.HasFiniteSupport fun lam : {l : Dual K H // IsDominantIntegral b l} ↦
-      (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) : ℤ) • f lam := by
+      (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) : ℤ) • f lam := by
   refine ((formalCharacter K H M).coeff.support : Set (Dual K H)).toFinite.preimage
     Subtype.val_injective.injOn |>.subset fun lam hlam ↦ ?_
   rw [Set.mem_preimage, Finset.mem_coe, Finsupp.mem_support_iff, Ne,
@@ -355,7 +364,7 @@ theorem formalCharacter_eq_finsum_isotypicMultiplicity_smul_of_isTriangularizabl
     [FiniteDimensional K M] :
     formalCharacter K H M =
       ∑ᶠ lam : {l : Dual K H // IsDominantIntegral b l},
-        (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) : ℤ) •
+        (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) : ℤ) •
           splitIrreducibleFormalCharacter b lam := by
   classical
   obtain ⟨k, N, hint, hirr⟩ := exists_isInternal_isIrreducible_of_isKilling K L M
@@ -365,9 +374,9 @@ theorem formalCharacter_eq_finsum_isotypicMultiplicity_smul_of_isTriangularizabl
   let d : Fin k → {l : Dual K H // IsDominantIntegral b l} := fun i ↦ ⟨c i, hcdom i⟩
   have hcard : ∀ lam : {l : Dual K H // IsDominantIntegral b l},
       (Finset.univ.filter fun i ↦ d i = lam).card =
-        LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) := fun lam ↦ by
+        LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) := fun lam ↦ by
     rw [← natCard_eq_isotypicMultiplicity_irreducibleQuotient_of_isTriangularizable
-        b N hint hirr c hcequiv lam.2, Nat.card_eq_fintype_card, Fintype.card_subtype]
+        b N hint hirr c hcequiv lam.property, Nat.card_eq_fintype_card, Fintype.card_subtype]
     congr 1; ext i; simp [d, Subtype.ext_iff]
   have hchar : ∀ i, formalCharacter K H (N i : Type w) =
       splitIrreducibleFormalCharacter b (d i) := fun i ↦ by
@@ -375,7 +384,7 @@ theorem formalCharacter_eq_finsum_isotypicMultiplicity_smul_of_isTriangularizabl
     rw [splitIrreducibleFormalCharacter_def]
     exact formalCharacter_congr ((hcequiv i).some.restrictLie H)
   have hsupp : (Function.support fun lam : {l : Dual K H // IsDominantIntegral b l} ↦
-      (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) : ℤ) •
+      (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) : ℤ) •
         splitIrreducibleFormalCharacter b lam) ⊆ (Finset.univ.image d : Finset _) := by
     intro lam hlam; by_contra hmem; refine hlam ?_
     have : (Finset.univ.filter fun i ↦ d i = lam).card = 0 :=
@@ -728,11 +737,13 @@ private theorem sum_powerset_neg_one_pow_mul_casimirScalar_mul_eq_zero'
     simp only [← (Finset.mem_filter.mp hT).2, neg_neg]; ring
   have hcoeff : (((weylDenominator (IsKilling.rootSystem H) b).coeff x : ℤ) : K) =
       ∑ T ∈ P.powerset.filter (fun T ↦ -σ T = x), (-1 : K) ^ T.card := by
-    rw [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    rw [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, sum_apply,
       Finset.sum_filter]; push_cast
     refine Finset.sum_congr rfl fun T _ ↦ ?_
     simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-      IsKilling.rootSystem_root_apply, σ]; split_ifs <;> simp
+      IsKilling.rootSystem_root_apply, σ]
+    rw [eq_comm (a := x)]
+    split_ifs <;> simp
   rw [Finset.sum_congr rfl hfib, ← Finset.mul_sum, ← hcoeff]
   by_cases hx : (weylDenominator (IsKilling.rootSystem H) b).coeff x = 0
   · simp [hx]
@@ -826,7 +837,7 @@ theorem formalCharacter_mul_weylDenominator_eq_weylNumerator_of_isTriangularizab
     have hint_cast : (((formalCharacter K H M * weylDenominator (IsKilling.rootSystem H) b).coeff
         chi : ℤ) : K) = ∑ T ∈ P.powerset, (-1 : K) ^ T.card * m (chi + σ T) := by
       rw [weylDenominator_eq_sum_powerset, Finset.mul_sum, AddMonoidAlgebra.coeff_sum,
-        Finsupp.finsetSum_apply]; simp only [IsKilling.rootSystem_root_apply]; push_cast
+        sum_apply]; simp only [IsKilling.rootSystem_root_apply]; push_cast
       refine Finset.sum_congr rfl fun T _ ↦ ?_
       rw [AddMonoidAlgebra.coeff_mul_single_apply, formalCharacter_coeff, neg_neg]; push_cast; ring
     have hkey : (casimirScalar b lam - casimirScalar b chi) *
@@ -895,7 +906,7 @@ theorem weylDenominator_eq_weylNumerator_zero_of_isTriangularizable
         have h0' := hm x; rw [htrivH.trivial] at h0'
         exact (LieSubmodule.mem_bot m).mpr ((smul_eq_zero.mp h0'.symm).resolve_left hx)
       rw [hws, LieSubmodule.finrank_bot, Nat.cast_zero, ite_eq_right]
-      intro h; exact absurd h.symm hχ
+      intro h; exact absurd h hχ
   simpa [hch] using h0
 
 end SplitWeylCharacterFormula

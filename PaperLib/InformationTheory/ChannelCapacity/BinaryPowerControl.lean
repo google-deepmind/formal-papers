@@ -73,6 +73,9 @@ corners $(P_1, 0)$, $(0, P_2)$, or $(P_1, P_2)$.
   doi:10.1017/cbo9780511804441, ISBN 978-0-521-83378-3.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* Yao-Chia Chan, Pouya Pezeshkpour, Chunhua Geng, Syed A. Jafar, *The Extremal GDoF Gain of
+  Optimal versus Binary Power Control in $K$ User Interference Networks Is $\Theta(\sqrt{K})$*,
+  arXiv:2205.02216 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

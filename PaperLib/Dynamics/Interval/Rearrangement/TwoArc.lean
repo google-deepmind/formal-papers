@@ -38,6 +38,11 @@ Classical interval exchange and interval rearrangement theory following M. Keane
 (1975), 25--31; G. Rauzy, *Acta Arith.* 34 (1979), 315--328; W. A. Veech, *Ann. of Math.* 115
 (1982), 201--242; A. Teplinsky, *Ukrainian Math. J.* 75 (2023), 282--304; and A. Teplinsky,
 *Ukrainian Math. J.* 76 (2024), 501--521. Matches.
+
+## References
+
+* Alexey Teplinsky, *Linear-fractional rotational interval exchange transformations*,
+  arXiv:2609.40261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

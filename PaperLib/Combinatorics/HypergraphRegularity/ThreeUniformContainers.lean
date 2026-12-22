@@ -30,6 +30,11 @@ codegree-functional container step theorem
 - `PaperLib.UniformHypergraph.exists_three_uniform_container_family`
 - `PaperLib.UniformHypergraph.exists_three_uniform_container_family_exp`
 - `PaperLib.UniformHypergraph.exists_three_uniform_container_family_rpow_two`
+
+## References
+
+* Krishnendu Bhowmick, Oliver Roche-Newton, *Counting arcs in $\mathbb F_q^2$*, arXiv:2209.03064
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,7 +388,7 @@ theorem exists_three_uniform_container_family.{u} :
       have hc0 : 0 ≤ max (4 * M) (2 * M / δ ^ 2) :=
         le_trans (by positivity) (le_max_left _ _)
       positivity
-  · have hne : H.edges.Nonempty := nonempty_iff_ne_empty.mpr hemp
+  · have hne : H.edges.Nonempty := ne_empty_iff_nonempty.mp hemp
     by_cases hMτ : 1 / 2 ≤ M * τ
     · let 𝒞 : Finset (Finset V) :=
         (univ : Finset V).powerset.filter fun C ↦ (#(H.induce C).edges : ℝ) ≤ ε * (#H.edges : ℝ)
@@ -516,7 +521,7 @@ theorem exists_three_uniform_container_family.{u} :
             linarith [Real.add_one_le_exp (-δ)]
           have h2 : (1 - δ) ^ m ≤ Real.exp (-(m : ℝ) * δ) := by
             calc (1 - δ) ^ m ≤ (Real.exp (-δ)) ^ m := pow_le_pow_left₀ (by linarith) h1 m
-              _ = Real.exp (-(m : ℝ) * δ) := by rw [← Real.exp_nat_mul]; ring_nf
+              _ = Real.exp (-(m : ℝ) * δ) := by rw [← Real.exp_natCast_mul]; ring_nf
           have hm_ge : Real.log (1 / ε) ≤ (m : ℝ) * δ :=
             (div_le_iff₀ hδ_pos).mp (Nat.le_ceil _)
           have h3 : -(m : ℝ) * δ ≤ Real.log ε := by
@@ -544,7 +549,7 @@ theorem exists_three_uniform_container_family.{u} :
               ≤ Real.log ((Real.exp (τ' * Real.log (1 / τ') * (Fintype.card V : ℝ) / δ)) ^ m) :=
                 Real.log_le_log h𝒞_pos hcard_m
             _ = (m : ℝ) * (τ' * Real.log (1 / τ') * (Fintype.card V : ℝ) / δ) := by
-                rw [← Real.exp_nat_mul, Real.log_exp]
+                rw [← Real.exp_natCast_mul, Real.log_exp]
         have hm_le : (m : ℝ) ≤ 2 * (Real.log (1 / ε) / δ) := by
           have hdiv_ge : 1 ≤ Real.log (1 / ε) / δ :=
             (one_le_div hδ_pos).mpr (by linarith)
@@ -601,7 +606,7 @@ theorem exists_three_uniform_container_family_exp.{u} :
     rw [card_empty, Nat.cast_zero]
     exact Real.exp_nonneg _
   · have hpos : (0 : ℝ) < (#𝒞 : ℝ) :=
-      Nat.cast_pos.mpr (card_pos.mpr (nonempty_iff_ne_empty.mpr hemp))
+      Nat.cast_pos.mpr (card_pos.mpr (ne_empty_iff_nonempty.mp hemp))
     exact (Real.exp_log hpos).symm.trans_le (Real.exp_le_exp.mpr hlog)
 
 /-- Base-`2` exponential form of `exists_three_uniform_container_family`. -/

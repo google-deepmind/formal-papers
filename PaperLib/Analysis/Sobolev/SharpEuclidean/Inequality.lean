@@ -723,7 +723,7 @@ theorem cenv_transport_of_normalized_posPart {n : ℕ} {p : ℝ} (hp : 1 < p) (h
     let uFn : EuclideanSpace ℝ (Fin n) → ℝ :=
       (D1p0.sobolevEmbeddingL hexp u : EuclideanSpace ℝ (Fin n) → ℝ)
     let DuFn : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
-      (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+      (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
     let q : ℝ := cenvExp n p
     let r : ℝ := sobolevConjugate n p / q
     let v : EuclideanSpace ℝ (Fin n) → ℝ := fun x ↦ max (uFn x) 0 ^ q
@@ -770,7 +770,7 @@ theorem cenv_transport_of_normalized_posPart {n : ℕ} {p : ℝ} (hp : 1 < p) (h
   have huFn_mem : MemLp uFn (ENNReal.ofReal (sobolevConjugate n p)) volume :=
     memLp_volume_of_restrict_top (Lp.memLp (D1p0.sobolevEmbeddingL hexp u))
   have hDuFn_mem : MemLp DuFn (ENNReal.ofReal p) volume :=
-    memLp_volume_of_restrict_top (Lp.memLp u.1)
+    memLp_volume_of_restrict_top (Lp.memLp u.val)
   obtain ⟨hr1, hv_meas, hv_int, hDv_int, wseq, hw_lim, hDw_lim⟩ :=
     exists_testFunction_approx_rpow_d1p0 hn hp hpn u
   obtain ⟨hineq, heq⟩ := cenv_chain_core hp hpn huFn_mem hDuFn_mem hnorm
@@ -795,7 +795,7 @@ theorem sharp_sobolev_posPart_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
         ∫ y in {y : EuclideanSpace ℝ (Fin n) |
           0 < (D1p0.sobolevEmbeddingL (inv_sobolevConjugate_add_inv_finrank n hp hpn) u :
             EuclideanSpace ℝ (Fin n) → ℝ) y},
-          ‖(u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p := by
+          ‖(u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hn0 : (0 : ℝ) < n := hp0.trans hpn
   have hnp : 0 < (n : ℝ) - p := sub_pos.mpr hpn
@@ -804,7 +804,7 @@ theorem sharp_sobolev_posPart_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
   set uFn : EuclideanSpace ℝ (Fin n) → ℝ :=
     (D1p0.sobolevEmbeddingL hexp u : EuclideanSpace ℝ (Fin n) → ℝ)
   set DuFn : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
-    (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+    (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
   set Ipos : ℝ := ∫ y : EuclideanSpace ℝ (Fin n), max (uFn y) 0 ^ sobolevConjugate n p
   have hIpos_nn : 0 ≤ Ipos := integral_nonneg fun _ ↦ Real.rpow_nonneg (le_max_right _ _) _
   rcases eq_or_lt_of_le hIpos_nn with hI0 | hI_pos
@@ -818,9 +818,9 @@ theorem sharp_sobolev_posPart_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
     rw [map_smul]
     exact (ae_eq_volume_of_restrict_top (Lp.coeFn_smul c (D1p0.sobolevEmbeddingL hexp u))).mono
       fun y hy ↦ by simpa [uFn, smul_eq_mul] using hy
-  have hcDu_ae : ((c • u).1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
+  have hcDu_ae : ((c • u).val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
       fun y ↦ c • DuFn y :=
-    (ae_eq_volume_of_restrict_top (Lp.coeFn_smul c u.1)).mono fun y hy ↦ by simpa [DuFn] using hy
+    (ae_eq_volume_of_restrict_top (Lp.coeFn_smul c u.val)).mono fun y hy ↦ by simpa [DuFn] using hy
   have hnorm_cu : ∫ y : EuclideanSpace ℝ (Fin n),
       max ((D1p0.sobolevEmbeddingL hexp (c • u) : EuclideanSpace ℝ (Fin n) → ℝ) y) 0 ^
         sobolevConjugate n p = 1 := by
@@ -842,7 +842,7 @@ theorem sharp_sobolev_posPart_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
   have hgrad_scale :
       ∫ y in {y : EuclideanSpace ℝ (Fin n) |
         0 < (D1p0.sobolevEmbeddingL hexp (c • u) : EuclideanSpace ℝ (Fin n) → ℝ) y},
-        ‖((c • u).1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p =
+        ‖((c • u).val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p =
       c ^ p * ∫ y in {y : EuclideanSpace ℝ (Fin n) | 0 < uFn y}, ‖DuFn y‖ ^ p := by
     have hset_ae : ({y : EuclideanSpace ℝ (Fin n) |
         0 < (D1p0.sobolevEmbeddingL hexp (c • u) : EuclideanSpace ℝ (Fin n) → ℝ) y} :
@@ -851,7 +851,7 @@ theorem sharp_sobolev_posPart_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
       simp only [hy, mul_pos_iff_of_pos_left hc_pos]
     rw [setIntegral_congr_set hset_ae]
     have hfn_ae : (fun y ↦
-          ‖((c • u).1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p) =ᵐ[
+          ‖((c • u).val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p) =ᵐ[
           volume.restrict {y | 0 < uFn y}] fun y ↦ c ^ p * ‖DuFn y‖ ^ p :=
       ae_restrict_of_ae (hcDu_ae.mono fun y hy ↦ by
         dsimp only
@@ -926,7 +926,7 @@ theorem sharp_sobolev_d1p0_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < 
         (((n : ℝ) - p) / (n : ℝ)) ≤
       sharpSobolevConst n p ^ p *
         ∫ y : EuclideanSpace ℝ (Fin n),
-          ‖(u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p := by
+          ‖(u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hn0 : (0 : ℝ) < n := hp0.trans hpn
   have hnp : 0 < (n : ℝ) - p := sub_pos.mpr hpn
@@ -935,11 +935,11 @@ theorem sharp_sobolev_d1p0_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < 
   set uFn : EuclideanSpace ℝ (Fin n) → ℝ :=
     (D1p0.sobolevEmbeddingL hexp u : EuclideanSpace ℝ (Fin n) → ℝ)
   set DuFn : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
-    (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+    (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
   have huFn_mem : MemLp uFn (ENNReal.ofReal (sobolevConjugate n p)) volume :=
     memLp_volume_of_restrict_top (Lp.memLp (D1p0.sobolevEmbeddingL hexp u))
   have hDuFn_mem : MemLp DuFn (ENNReal.ofReal p) volume :=
-    memLp_volume_of_restrict_top (Lp.memLp u.1)
+    memLp_volume_of_restrict_top (Lp.memLp u.val)
   have hDu_p_int : Integrable (fun x ↦ ‖DuFn x‖ ^ p) volume := by
     have h := hDuFn_mem.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top
     rwa [ENNReal.toReal_ofReal hp0.le] at h
@@ -980,9 +980,9 @@ theorem sharp_sobolev_d1p0_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < 
     rw [map_neg]
     exact (ae_eq_volume_of_restrict_top (Lp.coeFn_neg (D1p0.sobolevEmbeddingL hexp u))).mono
       fun y hy ↦ by simpa [uFn] using hy
-  have hneg_Du_ae : ((-u).1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
+  have hneg_Du_ae : ((-u).val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
       fun y ↦ -DuFn y :=
-    (ae_eq_volume_of_restrict_top (Lp.coeFn_neg u.1)).mono fun y hy ↦ by simpa [DuFn] using hy
+    (ae_eq_volume_of_restrict_top (Lp.coeFn_neg u.val)).mono fun y hy ↦ by simpa [DuFn] using hy
   have hneg_ineq : (∫ y : EuclideanSpace ℝ (Fin n), max (-uFn y) 0 ^ sobolevConjugate n p) ^
         (((n : ℝ) - p) / (n : ℝ)) ≤
       sharpSobolevConst n p ^ p *
@@ -999,7 +999,7 @@ theorem sharp_sobolev_d1p0_integral {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < 
       simp only [hy, neg_pos]
     have hR : ∫ y in {y : EuclideanSpace ℝ (Fin n) |
           0 < (D1p0.sobolevEmbeddingL hexp (-u) : EuclideanSpace ℝ (Fin n) → ℝ) y},
-          ‖((-u).1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p =
+          ‖((-u).val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p =
         ∫ y in {y : EuclideanSpace ℝ (Fin n) | uFn y < 0}, ‖DuFn y‖ ^ p := by
       rw [setIntegral_congr_set hset_ae]
       exact integral_congr_ae (ae_restrict_of_ae (hneg_Du_ae.mono fun y hy ↦ by

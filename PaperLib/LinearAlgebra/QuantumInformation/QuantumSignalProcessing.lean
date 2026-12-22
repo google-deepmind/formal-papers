@@ -4,16 +4,20 @@ public import PaperLib.LinearAlgebra.QuantumInformation.MultiQubitGates
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 
+import PaperLib.Analysis.Polynomial.FejerRiesz
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Analysis.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import Mathlib.RingTheory.Polynomial.Chebyshev
 
 /-!
 # Quantum Signal Processing and Parity-Constrained Polynomials
 
-This module formalizes single-qubit Quantum Signal Processing (QSP) over `ℂ[X]` under standard
-Lean axioms:
+This module formalizes single-qubit Quantum Signal Processing (QSP) over `ℂ[X]` and real-polynomial
+QSP synthesis over `ℝ[X]` under standard Lean axioms:
 
 1. **Polynomial conjugation and parity**: `polyConj` (coefficientwise complex conjugation on
    `Polynomial ℂ`) and `HasParity p k` (asserting that all nonzero coefficients of `p` have
@@ -26,6 +30,12 @@ Lean axioms:
    for all $t \in [-1, 1]$ if and only if $\deg(p) \le d$, $\deg(q) \le d - 1$ ($q = 0$ when
    $d = 0$), $p$ has parity $d \bmod 2$, $q$ has parity $(d - 1) \bmod 2$, and
    $|p(t)|^2 + (1 - t^2)|q(t)|^2 = 1$ for all $t \in [-1, 1]$.
+3. **Real-polynomial QSP without complementary-polynomial assumption
+   (`exists_qspPolyPair_of_realPoly`, `exists_qspCircuitMatrix_realPoly`)**: Every real polynomial
+   $f \in \mathbb{R}[X]$ of degree $\le d$, parity $d \bmod 2$, and $|f(t)| \le 1$ on $[-1, 1]$
+   lifts via Fejér–Riesz spectral factorization to a valid QSP pair $(p, q)$ satisfying
+   $\mathrm{Re}(i^d p(t)) = f(t)$ and $|p(t)|^2 + (1 - t^2)|q(t)|^2 = 1$ on $[-1, 1]$, hence to a
+   realizing phase vector $\Phi \in \mathbb{R}^{d+1}$.
 
 ## Main declarations
 
@@ -33,6 +43,14 @@ Lean axioms:
 - `QuantumInformation.qspSignalMatrix`, `QuantumInformation.qspCircuitMatrix`,
   `QuantumInformation.qspPolyPair`, `QuantumInformation.qspTargetMatrix`,
   `QuantumInformation.exists_qspCircuitMatrix_eq_iff`.
+- `QuantumInformation.exists_qspPolyPair_of_realPoly`,
+  `QuantumInformation.exists_qspCircuitMatrix_realPoly`.
+
+## References
+
+* Diyi Liu, Weijie Du, Lin Lin, James P. Vary, Chao Yang, *An Efficient Quantum Circuit for
+  Block Encoding a Pairing Hamiltonian*, arXiv:2402.11205 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1002,6 +1020,477 @@ theorem exists_qspCircuitMatrix_eq_iff (d : ℕ) (p q : Polynomial ℂ) :
     exact qspCircuitMatrix_mem_unitaryGroup Φ ht
   · rintro ⟨hpdeg, hq0, hqdeg, hppar, hnorm⟩
     exact qsp_backward_aux d p q hpdeg hq0 hqdeg hppar hnorm
+
+private lemma eval_map_ofReal_complex_qsp (g : Polynomial ℝ) (t : ℝ) :
+    (g.map (algebraMap ℝ ℂ)).eval (t : ℂ) = ((g.eval t : ℝ) : ℂ) := by
+  induction g using Polynomial.induction_on' with
+  | add p₁ p₂ hp₁ hp₂ =>
+    simp only [Polynomial.map_add, Polynomial.eval_add, Complex.ofReal_add, hp₁, hp₂]
+  | monomial k a => simp [Complex.coe_algebraMap]
+
+private lemma hasParity_of_eval_neg {p : Polynomial ℂ} {k : ℕ}
+    (h : ∀ x : ℂ, p.eval (-x) = (-1 : ℂ) ^ k * p.eval x) : HasParity p k := by
+  have hcomp : p.comp (-Polynomial.X) = Polynomial.C ((-1 : ℂ) ^ k) * p :=
+    polynomial_eq_of_eval_ofReal_eq_on_Icc fun t _ ↦ by
+      rw [Polynomial.eval_comp, Polynomial.eval_neg, Polynomial.eval_X, Polynomial.eval_mul,
+        Polynomial.eval_C]; exact h (t : ℂ)
+  have hcoeff (q : Polynomial ℂ) (n : ℕ) :
+      (q.comp (-Polynomial.X)).coeff n = (-1 : ℂ) ^ n * q.coeff n := by
+    induction q using Polynomial.induction_on' with
+    | add q₁ q₂ hq₁ hq₂ => simp only [Polynomial.add_comp, Polynomial.coeff_add, hq₁, hq₂]; ring
+    | monomial j a =>
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.mul_comp, Polynomial.C_comp,
+        Polynomial.pow_comp, Polynomial.X_comp, neg_pow,
+        show (-1 : Polynomial ℂ) ^ j = Polynomial.C ((-1 : ℂ) ^ j) from by
+          rw [← Polynomial.C_1, ← Polynomial.C_neg, ← Polynomial.C_pow],
+        ← mul_assoc, ← Polynomial.C_mul, Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_C_mul_X_pow]
+      split_ifs with hn <;> simp [hn, mul_comm]
+  intro n hn
+  have heq := congrArg (fun q : Polynomial ℂ ↦ q.coeff n) hcomp
+  rw [hcoeff p n, Polynomial.coeff_C_mul] at heq
+  have hpow (m : ℕ) : (-1 : ℂ) ^ m = if m % 2 = 0 then 1 else -1 := by
+    rcases Nat.mod_two_eq_zero_or_one m with hm | hm
+    · obtain ⟨r, rfl⟩ := Nat.dvd_of_mod_eq_zero hm; simp [pow_mul]
+    · rw [show m = 2 * (m / 2) + 1 by omega, pow_add, pow_mul, ite_eq_right (by omega)]; norm_num
+  rw [hpow n, hpow k] at heq
+  rcases Nat.mod_two_eq_zero_or_one n with hn0 | hn1 <;>
+    rcases Nat.mod_two_eq_zero_or_one k with hk0 | hk1
+  · exact absurd (hn0.trans hk0.symm) hn
+  · simp only [hn0, hk1, ↓reduceIte, one_ne_zero, one_mul, neg_one_mul] at heq
+    exact (mul_eq_zero.mp (by linear_combination heq : (2 : ℂ) * p.coeff n = 0)).resolve_left
+      (by norm_num)
+  · simp only [hn1, hk0, one_ne_zero, ↓reduceIte, one_mul, neg_one_mul] at heq
+    exact (mul_eq_zero.mp (by linear_combination -heq : (2 : ℂ) * p.coeff n = 0)).resolve_left
+      (by norm_num)
+  · exact absurd (hn1.trans hk1.symm) hn
+
+private lemma int_negOnePow_natCast_complex (m : ℕ) :
+    ((m : ℤ).negOnePow : ℂ) = (-1 : ℂ) ^ m := by
+  rcases Nat.even_or_odd m with ⟨r, rfl⟩ | ⟨r, rfl⟩
+  · rw [Int.negOnePow_even _ ⟨r, by omega⟩, Units.val_one, Int.cast_one, ← two_mul, pow_mul]
+    norm_num
+  · rw [Int.negOnePow_odd _ ⟨r, by omega⟩, Units.val_neg, Units.val_one, Int.cast_neg,
+      Int.cast_one, pow_add, pow_mul]
+    norm_num
+
+private lemma hasParity_chebyshev_T (m : ℕ) :
+    HasParity (Polynomial.Chebyshev.T ℂ (m : ℤ)) m :=
+  hasParity_of_eval_neg fun _ ↦ by
+    rw [Polynomial.Chebyshev.T_eval_neg, int_negOnePow_natCast_complex]
+
+private lemma hasParity_chebyshev_U (m : ℕ) :
+    HasParity (Polynomial.Chebyshev.U ℂ (m : ℤ)) m :=
+  hasParity_of_eval_neg fun _ ↦ by
+    rw [Polynomial.Chebyshev.U_eval_neg, int_negOnePow_natCast_complex]
+
+private lemma coeff_laurent_mul_T (f : LaurentPolynomial ℝ) (a m : ℤ) :
+    (f * LaurentPolynomial.T a).coeff m = f.coeff (m - a) := by
+  induction f using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp [add_mul, hp, hq]
+  | C_mul_T n r =>
+    rw [mul_assoc, ← LaurentPolynomial.T_add, ← LaurentPolynomial.single_eq_C_mul_T,
+      ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
+      AddMonoidAlgebra.coeff_single]
+    by_cases h : n + a = m
+    · simp [show n = m - a by omega]
+    · simp [h, show n ≠ m - a by omega]
+
+private lemma coeff_laurent_C_mul (r : ℝ) (f : LaurentPolynomial ℝ) (m : ℤ) :
+    (LaurentPolynomial.C r * f).coeff m = r * f.coeff m := by
+  rw [← LaurentPolynomial.smul_eq_C_mul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+
+private lemma coeff_laurent_sum {ι : Type*} (s : Finset ι) (g : ι → LaurentPolynomial ℝ)
+    (m : ℤ) : (∑ x ∈ s, g x).coeff m = ∑ x ∈ s, (g x).coeff m := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
+      add_apply, ih]
+
+private lemma laurent_W_pow_coeff_eq_zero (k : ℕ) :
+    let W : LaurentPolynomial ℝ := LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T (-1) +
+      LaurentPolynomial.C (1 / 2 : ℝ) + LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T 1
+    ∀ m : ℤ, (k : ℤ) < |m| → (W ^ k).coeff m = 0 := by
+  intro W; induction k with
+  | zero =>
+    intro m hm; rw [pow_zero]; change (1 : LaurentPolynomial ℝ).coeff m = 0
+    rw [← map_one LaurentPolynomial.C, LaurentPolynomial.C_apply,
+      ite_eq_right (fun h ↦ by simp [h] at hm)]
+  | succ k ih =>
+    intro m hm; rw [pow_succ]
+    have hW_expand : W ^ k * W =
+        LaurentPolynomial.C (1 / 4 : ℝ) * (W ^ k * LaurentPolynomial.T (-1)) +
+        LaurentPolynomial.C (1 / 2 : ℝ) * W ^ k +
+        LaurentPolynomial.C (1 / 4 : ℝ) * (W ^ k * LaurentPolynomial.T 1) := by
+      dsimp only [W]; ring
+    rw [hW_expand, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+      add_apply, coeff_laurent_C_mul, coeff_laurent_C_mul, coeff_laurent_C_mul,
+      coeff_laurent_mul_T, coeff_laurent_mul_T, ih (m - -1) (by rw [lt_abs] at hm ⊢; omega),
+      ih m (by omega), ih (m - 1) (by rw [lt_abs] at hm ⊢; omega)]; ring
+
+private lemma laurent_W_invert :
+    let W : LaurentPolynomial ℝ := LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T (-1) +
+      LaurentPolynomial.C (1 / 2 : ℝ) + LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T 1
+    LaurentPolynomial.invert W = W := by
+  intro W; dsimp only [W]
+  simp only [map_add, map_mul, LaurentPolynomial.invert_C, LaurentPolynomial.invert_T, neg_neg]
+  ring
+
+private lemma realPoly_even_part_eval_sq {d : ℕ} {f : Polynomial ℝ} (hf_deg : f.natDegree ≤ d)
+    (hf_par : HasParity (f.map (algebraMap ℝ ℂ)) d) :
+    let P : Polynomial ℝ := 1 - f ^ 2
+    let H : Polynomial ℝ := ∑ k ∈ Finset.range (d + 1), Polynomial.monomial k (P.coeff (2 * k))
+    H.natDegree ≤ d ∧ ∀ t : ℝ, H.eval (t ^ 2) = 1 - (f.eval t) ^ 2 := by
+  intro P H
+  have hP_deg : P.natDegree ≤ 2 * d := (Polynomial.natDegree_sub_le _ _).trans
+    (max_le (by rw [Polynomial.natDegree_one]; omega)
+      ((Polynomial.natDegree_pow_le).trans (Nat.mul_le_mul_left 2 hf_deg)))
+  have hP_odd (k : ℕ) : P.coeff (2 * k + 1) = 0 := by
+    dsimp only [P]
+    rw [Polynomial.coeff_sub, Polynomial.coeff_one, ite_eq_right (by omega), zero_sub, neg_eq_zero,
+      sq, Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    refine Finset.sum_eq_zero fun j hj_mem ↦ ?_
+    rw [Finset.mem_range] at hj_mem
+    by_cases hj : j % 2 = d % 2
+    · have hc := hf_par _ (show (2 * k + 1 - j) % 2 ≠ d % 2 by omega)
+      rw [Polynomial.coeff_map, Complex.coe_algebraMap, Complex.ofReal_eq_zero] at hc
+      rw [hc, mul_zero]
+    · have hc := hf_par _ hj
+      rw [Polynomial.coeff_map, Complex.coe_algebraMap, Complex.ofReal_eq_zero] at hc
+      rw [hc, zero_mul]
+  have hP_sum :
+      P = ∑ k ∈ Finset.range (d + 1), Polynomial.monomial (2 * k) (P.coeff (2 * k)) := by
+    ext n; rw [Polynomial.finsetSum_coeff]; simp_rw [Polynomial.coeff_monomial_apply]
+    rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
+    · by_cases hk : k ≤ d
+      · rw [Finset.sum_eq_single k (fun x _ hx ↦ ite_eq_right (by omega))
+          (fun h ↦ absurd (Finset.mem_range.mpr (by omega)) h), ite_eq_left (by omega), two_mul]
+      · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hP_deg.trans_lt (by omega))]
+        exact (Finset.sum_eq_zero fun x hx ↦
+          ite_eq_right (by rw [Finset.mem_range] at hx; omega)).symm
+    · rw [hP_odd k]; exact (Finset.sum_eq_zero fun x _ ↦ ite_eq_right (by omega)).symm
+  refine ⟨Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦
+    (Polynomial.natDegree_monomial_le _).trans (by rw [Finset.mem_range] at hk; omega), fun t ↦ ?_⟩
+  rw [← show P.eval t = 1 - (f.eval t) ^ 2 by simp [P]]; conv_rhs => rw [hP_sum]
+  simp only [H, Polynomial.eval_finsetSum, Polynomial.eval_monomial]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [← pow_mul]
+
+private lemma laurent_W_cos_poly_props (d : ℕ) (H : Polynomial ℝ) :
+    let W : LaurentPolynomial ℝ := LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T (-1) +
+      LaurentPolynomial.C (1 / 2 : ℝ) + LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T 1
+    let L : LaurentPolynomial ℝ := H.eval₂ LaurentPolynomial.C W
+    H.natDegree ≤ d →
+    (∀ n ∈ Finset.Icc (-(d : ℤ)) d, L.coeff (-n) = L.coeff n) ∧
+      ∀ ψ : ℝ, Polynomial.unitCircleTrigSum d (fun n ↦ (L.coeff n : ℂ)) ψ =
+        ((H.eval ((1 + Real.cos ψ) / 2) : ℝ) : ℂ) := by
+  intro W L hH_deg
+  have hL_deg (m : ℤ) (hm : (d : ℤ) < |m|) : L.coeff m = 0 := by
+    have hH_sum : H = ∑ k ∈ Finset.range (d + 1), Polynomial.monomial k (H.coeff k) := by
+      ext j; rw [Polynomial.finsetSum_coeff]; simp_rw [Polynomial.coeff_monomial_apply]
+      by_cases hj : j ≤ d
+      · rw [Finset.sum_ite_eq (Finset.range (d + 1)) j,
+          ite_eq_left (Finset.mem_range.mpr (by omega))]
+      · rw [Finset.sum_eq_zero fun k hk ↦ ite_eq_right (by rw [Finset.mem_range] at hk; omega)]
+        exact Polynomial.coeff_eq_zero_of_natDegree_lt (hH_deg.trans_lt (by omega))
+    dsimp only [L]; rw [hH_sum, ← Polynomial.coe_eval₂RingHom, map_sum, coeff_laurent_sum]
+    refine Finset.sum_eq_zero fun k hk ↦ ?_
+    rw [Finset.mem_range] at hk
+    rw [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, coeff_laurent_C_mul,
+      laurent_W_pow_coeff_eq_zero k m (by omega), mul_zero]
+  have hL_inv : LaurentPolynomial.invert L = L := by
+    let invHom : LaurentPolynomial ℝ →+* LaurentPolynomial ℝ :=
+      LaurentPolynomial.invert.toRingEquiv.toRingHom
+    have hcomp : invHom.comp LaurentPolynomial.C = LaurentPolynomial.C := by
+      ext r; simp [invHom, LaurentPolynomial.invert_C]
+    change invHom (H.eval₂ LaurentPolynomial.C W) = H.eval₂ LaurentPolynomial.C W
+    rw [Polynomial.hom_eval₂ H LaurentPolynomial.C invHom W, hcomp,
+      show invHom W = W from laurent_W_invert]
+  refine ⟨fun n _ ↦ by rw [← LaurentPolynomial.invert_apply, hL_inv], fun ψ ↦ ?_⟩
+  let u : ℂˣ := Units.mk0 (Complex.exp (ψ * Complex.I)) (Complex.exp_ne_zero _)
+  have hu_val (n : ℤ) : ((u ^ n : ℂˣ) : ℂ) = Complex.exp ((n : ℂ) * ψ * Complex.I) := by
+    simp only [u, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+    rw [← Complex.exp_intCast_mul]
+    congr 1
+    ring
+  have hu_W : LaurentPolynomial.eval₂ (algebraMap ℝ ℂ) u W =
+      (((1 + Real.cos ψ) / 2 : ℝ) : ℂ) := by
+    dsimp only [W]; simp only [map_add, map_mul, LaurentPolynomial.eval₂_C,
+      LaurentPolynomial.eval₂_T, hu_val, Complex.coe_algebraMap]
+    rw [show (((-1 : ℤ) : ℂ) * ψ * Complex.I) = ((-ψ : ℝ) : ℂ) * Complex.I by push_cast; ring,
+      show (((1 : ℤ) : ℂ) * ψ * Complex.I) = (ψ : ℂ) * Complex.I by push_cast; ring]
+    apply Complex.ext
+    · simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+        Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, Real.cos_neg]; ring
+    · simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+        Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, Real.sin_neg]; ring
+  have heval_eq : LaurentPolynomial.eval₂ (algebraMap ℝ ℂ) u L =
+      ((H.eval ((1 + Real.cos ψ) / 2) : ℝ) : ℂ) := by
+    dsimp only [L]; rw [Polynomial.hom_eval₂, hu_W]
+    have hcomp : (LaurentPolynomial.eval₂ (algebraMap ℝ ℂ) u).comp LaurentPolynomial.C =
+        algebraMap ℝ ℂ := by ext r; simp
+    rw [hcomp, ← Polynomial.eval_map, eval_map_ofReal_complex_qsp]
+  have hL_sum : L = ∑ n ∈ Finset.Icc (-(d : ℤ)) d,
+      LaurentPolynomial.C (L.coeff n) * LaurentPolynomial.T n := by
+    ext m; rw [coeff_laurent_sum]
+    simp_rw [← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
+      Finsupp.single_apply]
+    by_cases hm : m ∈ Finset.Icc (-(d : ℤ)) d
+    · rw [Finset.sum_ite_eq (Finset.Icc (-(d : ℤ)) d) m, ite_eq_left hm]
+    · rw [Finset.sum_ite_eq (Finset.Icc (-(d : ℤ)) d) m, ite_eq_right hm]
+      rw [Finset.mem_Icc] at hm; exact hL_deg m (by rw [lt_abs]; omega)
+  rw [← heval_eq]; conv_rhs => rw [hL_sum, map_sum]
+  dsimp only [Polynomial.unitCircleTrigSum]
+  exact Finset.sum_congr rfl fun n _ ↦ by
+    rw [map_mul, LaurentPolynomial.eval₂_C, LaurentPolynomial.eval₂_T, hu_val,
+      Complex.coe_algebraMap]
+
+private lemma chebyshev_qsp_decomp_props (d : ℕ) (A : Polynomial ℝ) (hA_deg : A.natDegree ≤ d) :
+    let g : Polynomial ℝ := ∑ k ∈ Finset.range (d + 1),
+      Polynomial.C (A.coeff k) * Polynomial.Chebyshev.T ℝ ((2 * (k : ℤ) - d).natAbs : ℤ)
+    let q₀ : Polynomial ℝ := ∑ k ∈ Finset.range (d + 1),
+      if (2 * (k : ℤ) - d) = 0 then 0 else
+        Polynomial.C (A.coeff k * if 0 < 2 * (k : ℤ) - d then 1 else -1) *
+          Polynomial.Chebyshev.U ℝ (((2 * (k : ℤ) - d).natAbs - 1 : ℕ) : ℤ)
+    g.natDegree ≤ d ∧ q₀.natDegree ≤ d - 1 ∧
+      HasParity (g.map (algebraMap ℝ ℂ)) d ∧
+      HasParity (q₀.map (algebraMap ℝ ℂ)) (d - 1) ∧
+      ∀ θ : ℝ, (g.eval (Real.cos θ)) ^ 2 + (Real.sin θ * q₀.eval (Real.cos θ)) ^ 2 =
+        ‖(A.map (algebraMap ℝ ℂ)).eval (Complex.exp (((2 * θ : ℝ) : ℂ) * Complex.I))‖ ^ 2 := by
+  intro g q₀
+  have hg_deg : g.natDegree ≤ d := by
+    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_
+    rw [Finset.mem_range] at hk; refine Polynomial.natDegree_mul_le.trans ?_
+    rw [Polynomial.natDegree_C, zero_add, Polynomial.Chebyshev.natDegree_T, Int.natAbs_natCast]
+    rcases le_or_gt 0 (2 * (k : ℤ) - d) with h | h <;> omega
+  have hq₀_deg : q₀.natDegree ≤ d - 1 := by
+    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_
+    rw [Finset.mem_range] at hk
+    by_cases h0 : 2 * (k : ℤ) - d = 0
+    · rw [ite_eq_left h0, Polynomial.natDegree_zero]; exact Nat.zero_le _
+    · rw [ite_eq_right h0]; refine Polynomial.natDegree_mul_le.trans ?_
+      rw [Polynomial.natDegree_C, zero_add, Polynomial.Chebyshev.natDegree_U,
+        ← Int.natCast_succ, Int.natAbs_natCast]
+      have hpos : 0 < (2 * (k : ℤ) - d).natAbs := Int.natAbs_pos.mpr h0
+      rcases le_or_gt 0 (2 * (k : ℤ) - d) with h | h <;> omega
+  have hg_par : HasParity (g.map (algebraMap ℝ ℂ)) d := by
+    dsimp only [g]; rw [Polynomial.map_sum]
+    refine Finset.sum_induction _ (fun s ↦ HasParity s d)
+      (fun _ _ ha hb ↦ hasParity_add ha hb) (hasParity_zero d) fun k hk ↦ ?_
+    rw [Finset.mem_range] at hk
+    rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.Chebyshev.map_T,
+      ← Polynomial.smul_eq_C_mul]
+    refine hasParity_smul _ ((hasParity_of_mod_eq ?_).mp (hasParity_chebyshev_T _))
+    rcases le_or_gt 0 (2 * (k : ℤ) - d) with h | h <;> omega
+  have hq₀_par : HasParity (q₀.map (algebraMap ℝ ℂ)) (d - 1) := by
+    dsimp only [q₀]; rw [Polynomial.map_sum]
+    refine Finset.sum_induction _ (fun s ↦ HasParity s (d - 1))
+      (fun _ _ ha hb ↦ hasParity_add ha hb) (hasParity_zero (d - 1)) fun k hk ↦ ?_
+    rw [Finset.mem_range] at hk
+    by_cases h0 : 2 * (k : ℤ) - d = 0
+    · rw [ite_eq_left h0, Polynomial.map_zero]; exact hasParity_zero (d - 1)
+    · rw [ite_eq_right h0, Polynomial.map_mul, Polynomial.map_C, Polynomial.Chebyshev.map_U,
+        ← Polynomial.smul_eq_C_mul]
+      refine hasParity_smul _ ((hasParity_of_mod_eq ?_).mp (hasParity_chebyshev_U _))
+      have hpos : 0 < (2 * (k : ℤ) - d).natAbs := Int.natAbs_pos.mpr h0
+      rcases le_or_gt 0 (2 * (k : ℤ) - d) with h | h <;> omega
+  refine ⟨hg_deg, hq₀_deg, hg_par, hq₀_par, fun θ ↦ ?_⟩
+  let AC : Polynomial ℂ := A.map (algebraMap ℝ ℂ)
+  let w : ℂ := Complex.exp (-(d : ℂ) * θ * Complex.I) *
+    AC.eval (Complex.exp (((2 * θ : ℝ) : ℂ) * Complex.I))
+  have hA_sum : A = ∑ k ∈ Finset.range (d + 1), Polynomial.monomial k (A.coeff k) := by
+    ext j; rw [Polynomial.finsetSum_coeff]; simp_rw [Polynomial.coeff_monomial_apply]
+    by_cases hj : j ≤ d
+    · rw [Finset.sum_ite_eq (Finset.range (d + 1)) j,
+        ite_eq_left (Finset.mem_range.mpr (by omega))]
+    · rw [Finset.sum_eq_zero fun k hk ↦ ite_eq_right (by rw [Finset.mem_range] at hk; omega)]
+      exact Polynomial.coeff_eq_zero_of_natDegree_lt (hA_deg.trans_lt (by omega))
+  have hexp_term (k : ℕ) : Complex.exp (-(d : ℂ) * θ * Complex.I) *
+      (((A.coeff k : ℝ) : ℂ) * Complex.exp ((k : ℂ) * (((2 * θ : ℝ) : ℂ) * Complex.I))) =
+      ((A.coeff k : ℝ) : ℂ) *
+        Complex.exp ((((2 * (k : ℤ) - d : ℤ) : ℝ) : ℂ) * θ * Complex.I) := by
+    have hex : Complex.exp (-(d : ℂ) * θ * Complex.I) *
+        Complex.exp ((k : ℂ) * (((2 * θ : ℝ) : ℂ) * Complex.I)) =
+        Complex.exp ((((2 * (k : ℤ) - d : ℤ) : ℝ) : ℂ) * θ * Complex.I) := by
+      rw [← Complex.exp_add]; congr 1; push_cast; ring
+    rw [mul_left_comm, hex]
+  have hw_re : w.re = g.eval (Real.cos θ) := by
+    dsimp only [w, AC]
+    conv_lhs => rw [hA_sum, Polynomial.map_sum, Polynomial.eval_finsetSum, Finset.mul_sum]
+    rw [Complex.re_sum]; dsimp only [g]; rw [Polynomial.eval_finsetSum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Polynomial.map_monomial, Polynomial.eval_monomial, Complex.coe_algebraMap,
+      ← Complex.exp_natCast_mul, hexp_term k, Complex.re_ofReal_mul,
+      show ((((2 * (k : ℤ) - d : ℤ) : ℝ) : ℂ) * θ * Complex.I) =
+        (((((2 * (k : ℤ) - d : ℤ) : ℝ) * θ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+      Complex.exp_ofReal_mul_I_re]
+    have hcos_abs : Real.cos (((2 * (k : ℤ) - d : ℤ) : ℝ) * θ) =
+        Real.cos ((((2 * (k : ℤ) - d).natAbs : ℕ) : ℝ) * θ) := by
+      rcases le_or_gt 0 (2 * (k : ℤ) - d) with h | h
+      · rw [show ((2 * (k : ℤ) - d : ℤ) : ℝ) = ((2 * (k : ℤ) - d).natAbs : ℝ) from by
+          rw [← Int.natAbs_of_nonneg h]; simp]
+      · rw [show ((2 * (k : ℤ) - d : ℤ) : ℝ) = -((2 * (k : ℤ) - d).natAbs : ℝ) from by
+          have h1 := Int.ofNat_natAbs_of_nonpos h.le
+          rw [← show -((2 * (k : ℤ) - d).natAbs : ℤ) = 2 * (k : ℤ) - d by linarith]; simp,
+          neg_mul, Real.cos_neg]
+    have hcosT := Polynomial.Chebyshev.T_real_cos θ (((2 * (k : ℤ) - d).natAbs : ℕ) : ℤ)
+    rw [Int.cast_natCast] at hcosT
+    rw [hcos_abs, Polynomial.eval_mul, Polynomial.eval_C, ← hcosT]
+  have hw_im : w.im = Real.sin θ * q₀.eval (Real.cos θ) := by
+    dsimp only [w, AC]
+    conv_lhs => rw [hA_sum, Polynomial.map_sum, Polynomial.eval_finsetSum, Finset.mul_sum]
+    rw [Complex.im_sum]; dsimp only [q₀]; rw [Polynomial.eval_finsetSum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Polynomial.map_monomial, Polynomial.eval_monomial, Complex.coe_algebraMap,
+      ← Complex.exp_natCast_mul, hexp_term k, Complex.im_ofReal_mul,
+      show ((((2 * (k : ℤ) - d : ℤ) : ℝ) : ℂ) * θ * Complex.I) =
+        (((((2 * (k : ℤ) - d : ℤ) : ℝ) * θ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+      Complex.exp_ofReal_mul_I_im]
+    by_cases h0 : 2 * (k : ℤ) - d = 0
+    · simp [h0]
+    · rw [ite_eq_right h0, Polynomial.eval_mul, Polynomial.eval_C]
+      have hpos_nat_sub : ((((2 * (k : ℤ) - d).natAbs - 1 : ℕ) : ℤ) : ℝ) + 1 =
+          ((2 * (k : ℤ) - d).natAbs : ℝ) := by
+        have hlt : 0 < (2 * (k : ℤ) - d).natAbs := Int.natAbs_pos.mpr h0
+        rw [Int.cast_natCast]
+        exact_mod_cast (show (2 * (k : ℤ) - d).natAbs - 1 + 1 = (2 * (k : ℤ) - d).natAbs by omega)
+      have hu := Polynomial.Chebyshev.U_real_cos θ (((2 * (k : ℤ) - d).natAbs - 1 : ℕ) : ℤ)
+      by_cases hpos : 0 < 2 * (k : ℤ) - d
+      · rw [ite_eq_left hpos, mul_one]
+        have hpos_nat : ((2 * (k : ℤ) - d : ℤ) : ℝ) = ((2 * (k : ℤ) - d).natAbs : ℝ) := by
+          rw [← Int.natAbs_of_nonneg hpos.le]; simp
+        rw [show Real.sin (((2 * (k : ℤ) - d : ℤ) : ℝ) * θ) = (Polynomial.Chebyshev.U ℝ
+          (((2 * (k : ℤ) - d).natAbs - 1 : ℕ) : ℤ)).eval (Real.cos θ) * Real.sin θ by
+          rw [hpos_nat, ← hpos_nat_sub]; exact hu.symm]; ring
+      · rw [ite_eq_right hpos]
+        have hneg_nat : ((2 * (k : ℤ) - d : ℤ) : ℝ) = -((2 * (k : ℤ) - d).natAbs : ℝ) := by
+          have h1 := Int.ofNat_natAbs_of_nonpos (not_lt.mp hpos)
+          rw [← show -((2 * (k : ℤ) - d).natAbs : ℤ) = 2 * (k : ℤ) - d by linarith]; simp
+        rw [show Real.sin (((2 * (k : ℤ) - d : ℤ) : ℝ) * θ) = -((Polynomial.Chebyshev.U ℝ
+          (((2 * (k : ℤ) - d).natAbs - 1 : ℕ) : ℤ)).eval (Real.cos θ) * Real.sin θ) by
+          rw [hneg_nat, neg_mul, Real.sin_neg, ← hpos_nat_sub, ← hu]]; ring
+  have hw_normSq : w.re ^ 2 + w.im ^ 2 = ‖w‖ ^ 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+  have hw_norm : ‖w‖ ^ 2 = ‖AC.eval (Complex.exp (((2 * θ : ℝ) : ℂ) * Complex.I))‖ ^ 2 := by
+    dsimp only [w]; rw [norm_mul, show ‖Complex.exp (-(d : ℂ) * θ * Complex.I)‖ = 1 by
+      rw [show (-(d : ℂ) * θ * Complex.I) = ((-(d : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        Complex.norm_exp_ofReal_mul_I], one_mul]
+  rw [← hw_re, ← hw_im, hw_normSq, hw_norm]
+
+/-- **Real-Polynomial QSP Pair Existence (Gilyén–Su–Low–Wiebe 2019, Theorem 4)**:
+For every degree bound $d \in \mathbb{N}$ and real polynomial $f \in \mathbb{R}[X]$ of degree
+$\le d$, parity $d \bmod 2$, and $|f(t)| \le 1$ for all $t \in [-1, 1]$, there exist complex
+polynomials $p, q \in \mathbb{C}[X]$ such that $\deg(p) \le d$, $p$ has parity $d \bmod 2$,
+$q = 0$ if $d = 0$ and $\deg(q) \le d - 1$ with parity $(d - 1) \bmod 2$ if $d > 0$,
+$|p(t)|^2 + (1 - t^2)|q(t)|^2 = 1$ for all $t \in [-1, 1]$, and
+$\mathrm{Re}\bigl(i^d p(t)\bigr) = f(t)$ for all $t \in \mathbb{R}$. -/
+theorem exists_qspPolyPair_of_realPoly (d : ℕ) (f : Polynomial ℝ)
+    (hf_deg : f.natDegree ≤ d) (hf_par : HasParity (f.map (algebraMap ℝ ℂ)) d)
+    (hf_bound : ∀ t : ℝ, |t| ≤ 1 → |f.eval t| ≤ 1) :
+    ∃ p q : Polynomial ℂ,
+      p.natDegree ≤ d ∧
+      (d = 0 → q = 0) ∧
+      (0 < d → q.natDegree ≤ d - 1 ∧ HasParity q (d - 1)) ∧
+      HasParity p d ∧
+      (∀ t : ℝ, |t| ≤ 1 →
+        ‖p.eval (t : ℂ)‖ ^ 2 + (1 - t ^ 2) * ‖q.eval (t : ℂ)‖ ^ 2 = 1) ∧
+      (∀ t : ℝ, (Complex.I ^ d * p.eval (t : ℂ)).re = f.eval t) := by
+  rcases eq_or_ne d 0 with rfl | hd0
+  · have hf_C : f = Polynomial.C (f.coeff 0) :=
+      Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero hf_deg)
+    let a : ℝ := f.coeff 0
+    have ha : |a| ≤ 1 := by
+      have h0 := hf_bound 0 (by norm_num); rwa [hf_C, Polynomial.eval_C] at h0
+    have ha_sq : 0 ≤ 1 - a ^ 2 := by nlinarith [abs_le.mp ha]
+    let p : Polynomial ℂ := Polynomial.C ((a : ℂ) + Complex.I * (Real.sqrt (1 - a ^ 2) : ℂ))
+    refine ⟨p, 0, (Polynomial.natDegree_C _).le, fun _ ↦ rfl, fun h ↦ absurd h (by omega),
+      hasParity_C _ (by rfl), fun t _ ↦ ?_, fun t ↦ ?_⟩
+    · dsimp only [p]; rw [Polynomial.eval_C, Polynomial.eval_zero, norm_zero, zero_pow two_ne_zero,
+        mul_zero, add_zero, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+        zero_mul, Complex.ofReal_im, sub_zero, add_zero, Complex.add_im, Complex.mul_im, one_mul,
+        zero_add, Real.mul_self_sqrt ha_sq]
+      ring
+    · dsimp only [p]; rw [pow_zero, one_mul, Polynomial.eval_C, hf_C, Polynomial.eval_C]; simp [a]
+  · obtain ⟨H_deg, hH_eval⟩ := realPoly_even_part_eval_sq hf_deg hf_par
+    let P : Polynomial ℝ := 1 - f ^ 2
+    let H : Polynomial ℝ := ∑ k ∈ Finset.range (d + 1), Polynomial.monomial k (P.coeff (2 * k))
+    let W : LaurentPolynomial ℝ := LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T (-1) +
+      LaurentPolynomial.C (1 / 2 : ℝ) + LaurentPolynomial.C (1 / 4 : ℝ) * LaurentPolynomial.T 1
+    let L : LaurentPolynomial ℝ := H.eval₂ LaurentPolynomial.C W
+    obtain ⟨hL_symm, hL_eval⟩ := laurent_W_cos_poly_props d H H_deg
+    have hL_nonneg : ∀ ψ : ℝ, 0 ≤
+        (Polynomial.unitCircleTrigSum d (fun n ↦ (L.coeff n : ℂ)) ψ).re := by
+      intro ψ; rw [hL_eval ψ, Complex.ofReal_re]
+      have hcos_sq : (Real.cos (ψ / 2)) ^ 2 = (1 + Real.cos ψ) / 2 := by
+        have h2 := Real.cos_two_mul (ψ / 2)
+        rw [show 2 * (ψ / 2) = ψ by ring] at h2; linarith [Real.cos_sq_add_sin_sq (ψ / 2)]
+      rw [← hcos_sq, hH_eval (Real.cos (ψ / 2))]
+      nlinarith [abs_le.mp (hf_bound (Real.cos (ψ / 2)) (Real.abs_cos_le_one _))]
+    obtain ⟨A, hA_deg, hA, _⟩ := Polynomial.exists_real_trig_fejerRiesz_factorization hL_symm
+      hL_nonneg
+    let g : Polynomial ℝ := ∑ k ∈ Finset.range (d + 1),
+      Polynomial.C (A.coeff k) * Polynomial.Chebyshev.T ℝ ((2 * (k : ℤ) - d).natAbs : ℤ)
+    let q₀ : Polynomial ℝ := ∑ k ∈ Finset.range (d + 1),
+      if (2 * (k : ℤ) - d) = 0 then 0 else
+        Polynomial.C (A.coeff k * if 0 < 2 * (k : ℤ) - d then 1 else -1) *
+          Polynomial.Chebyshev.U ℝ (((2 * (k : ℤ) - d).natAbs - 1 : ℕ) : ℤ)
+    obtain ⟨hg_deg, hq₀_deg, hg_par, hq₀_par, hcheb_id⟩ := chebyshev_qsp_decomp_props d A hA_deg
+    have htrig_id (θ : ℝ) : (g.eval (Real.cos θ)) ^ 2 +
+        (Real.sin θ * q₀.eval (Real.cos θ)) ^ 2 = 1 - (f.eval (Real.cos θ)) ^ 2 := by
+      have hA_eq := hA (2 * θ); rw [hL_eval (2 * θ), Complex.ofReal_re] at hA_eq
+      have hcos_sq : (Real.cos θ) ^ 2 = (1 + Real.cos (2 * θ)) / 2 := by
+        have h2 := Real.cos_two_mul θ; linarith [Real.cos_sq_add_sin_sq θ]
+      rw [← hcos_sq, hH_eval (Real.cos θ)] at hA_eq
+      exact (hcheb_id θ).trans hA_eq.symm
+    let p : Polynomial ℂ :=
+      (-Complex.I) ^ d • (f.map (algebraMap ℝ ℂ) + Complex.I • g.map (algebraMap ℝ ℂ))
+    let q : Polynomial ℂ := q₀.map (algebraMap ℝ ℂ)
+    have hp_eval (t : ℝ) : p.eval (t : ℂ) = (-Complex.I) ^ d *
+        (((f.eval t : ℝ) : ℂ) + Complex.I * ((g.eval t : ℝ) : ℂ)) := by
+      dsimp only [p]; rw [Polynomial.smul_eq_C_mul, Polynomial.eval_mul, Polynomial.eval_C,
+        Polynomial.eval_add, Polynomial.smul_eq_C_mul, Polynomial.eval_mul, Polynomial.eval_C,
+        eval_map_ofReal_complex_qsp, eval_map_ofReal_complex_qsp]
+    refine ⟨p, q, ?_, fun h ↦ absurd h hd0, fun _ ↦ ⟨?_, hq₀_par⟩, ?_, fun t ht ↦ ?_, fun t ↦ ?_⟩
+    · exact (Polynomial.natDegree_smul_le _ _).trans ((Polynomial.natDegree_add_le _ _).trans
+        (max_le (Polynomial.natDegree_map_le.trans hf_deg)
+          ((Polynomial.natDegree_smul_le _ _).trans (Polynomial.natDegree_map_le.trans hg_deg))))
+    · exact Polynomial.natDegree_map_le.trans hq₀_deg
+    · exact hasParity_smul _ (hasParity_add hf_par (hasParity_smul _ hg_par))
+    · set θ : ℝ := Real.arccos t
+      have hcos_t : Real.cos θ = t := Real.cos_arccos (abs_le.mp ht).1 (abs_le.mp ht).2
+      have hsin_sq : Real.sin θ ^ 2 = 1 - t ^ 2 := by
+        have h := Real.cos_sq_add_sin_sq θ; rw [hcos_t] at h; linarith
+      have hid := htrig_id θ; rw [hcos_t] at hid
+      have hp_norm : ‖p.eval (t : ℂ)‖ ^ 2 = f.eval t ^ 2 + g.eval t ^ 2 := by
+        rw [hp_eval t, norm_mul, norm_pow, norm_neg, Complex.norm_I, one_pow, one_mul,
+          ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simp [sq]
+      have hq_norm : ‖q.eval (t : ℂ)‖ ^ 2 = q₀.eval t ^ 2 := by
+        dsimp only [q]
+        rw [eval_map_ofReal_complex_qsp, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+      rw [hp_norm, hq_norm, ← hsin_sq]; linear_combination hid
+    · have hI2 : Complex.I * (-Complex.I) = (1 : ℂ) := by ring_nf; simp
+      have hprod : Complex.I ^ d * p.eval (t : ℂ) =
+          ((f.eval t : ℝ) : ℂ) + Complex.I * ((g.eval t : ℝ) : ℂ) := by
+        rw [hp_eval t, ← mul_assoc, ← mul_pow, hI2, one_pow, one_mul]
+      rw [hprod]; simp
+
+/-- **Real-Polynomial QSP Phase Sequence Existence**:
+For every degree bound $d \in \mathbb{N}$ and real polynomial $f \in \mathbb{R}[X]$ of degree
+$\le d$, parity $d \bmod 2$, and $|f(t)| \le 1$ for all $t \in [-1, 1]$, there exists a phase
+sequence $\Phi \in \mathbb{R}^{d+1}$ whose single-qubit QSP circuit matrix satisfies
+$\mathrm{Re}\bigl(i^d (U_\Phi(t))_{0,0}\bigr) = f(t)$ for all $t \in [-1, 1]$. -/
+theorem exists_qspCircuitMatrix_realPoly (d : ℕ) (f : Polynomial ℝ)
+    (hf_deg : f.natDegree ≤ d) (hf_par : HasParity (f.map (algebraMap ℝ ℂ)) d)
+    (hf_bound : ∀ t : ℝ, |t| ≤ 1 → |f.eval t| ≤ 1) :
+    ∃ Φ : Fin (d + 1) → ℝ, ∀ t : ℝ, |t| ≤ 1 →
+      (Complex.I ^ d * qspCircuitMatrix Φ t false false).re = f.eval t := by
+  obtain ⟨p, q, hpdeg, hq0, hqdeg, hppar, hnorm, hre⟩ :=
+    exists_qspPolyPair_of_realPoly d f hf_deg hf_par hf_bound
+  obtain ⟨Φ, hΦ⟩ :=
+    (exists_qspCircuitMatrix_eq_iff d p q).mpr ⟨hpdeg, hq0, hqdeg, hppar, hnorm⟩
+  refine ⟨Φ, fun t ht ↦ ?_⟩
+  rw [hΦ t ht, qspTargetMatrix_false_false, hre t]
 
 end QSPTheorem
 

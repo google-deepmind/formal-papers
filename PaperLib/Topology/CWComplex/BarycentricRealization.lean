@@ -41,6 +41,11 @@ with `P`, and domain-authentic `[Nontrivial]` positive and negative sharpness wi
 - `Topology.CWComplex.not_nonempty_homeomorph_realization_orderComplex_unitCircle`: domain-authentic
   `[Nontrivial]` negative sharpness witness showing regularity cannot be dropped on `S¹` with its
   minimal CW decomposition (`TauCeti.sphereCWComplex`), even when `HasCellClosureProperty` holds.
+
+## References
+
+* Huanchen Bao, Xuhua He, *Product structure and regularity theorem for totally nonnegative flag
+  varieties*, arXiv:2203.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,8 +66,8 @@ variable (P : Type*) [PartialOrder P]
 `Set.Ioo (⊥ : WithTop (WithBot P)) ⊤` of proper elements in `WithTop (WithBot P)` with `P`. -/
 def iooWithTopWithBotOrderIso : Set.Ioo (⊥ : WithTop (WithBot P)) ⊤ ≃o P where
   toFun x :=
-    WithBot.unbot (WithTop.untop x.1 x.2.2.ne) fun h ↦
-      x.2.1.ne' (by rw [← WithTop.coe_untop x.1 x.2.2.ne, h]; exact WithTop.coe_bot)
+    WithBot.unbot (WithTop.untop x.val x.property.2.ne) fun h ↦
+      x.property.1.ne' (by rw [← WithTop.coe_untop x.val x.property.2.ne, h]; exact WithTop.coe_bot)
   invFun p :=
     ⟨((p : WithBot P) : WithTop (WithBot P)),
       by rw [← WithTop.coe_bot]; exact WithTop.coe_lt_coe.mpr (WithBot.bot_lt_coe p),
@@ -73,8 +78,8 @@ def iooWithTopWithBotOrderIso : Set.Ioo (⊥ : WithTop (WithBot P)) ⊤ ≃o P w
     rw [WithBot.coe_unbot, WithTop.coe_untop]
   right_inv _ := rfl
   map_rel_iff' {x y} := by
-    change WithBot.unbot (WithTop.untop x.1 x.2.2.ne) _ ≤
-        WithBot.unbot (WithTop.untop y.1 y.2.2.ne) _ ↔ x.1 ≤ y.1
+    change WithBot.unbot (WithTop.untop x.val x.property.2.ne) _ ≤
+        WithBot.unbot (WithTop.untop y.val y.property.2.ne) _ ↔ x.val ≤ y.val
     rw [← WithBot.coe_le_coe, WithBot.coe_unbot, WithBot.coe_unbot,
       ← WithTop.coe_le_coe, WithTop.coe_untop, WithTop.coe_untop]
 
@@ -92,7 +97,7 @@ theorem coe_iooWithTopWithBotOrderIso_symm_apply (p : P) :
 
 @[simp, grind =]
 theorem coe_iooWithTopWithBotOrderIso_apply (x : Set.Ioo (⊥ : WithTop (WithBot P)) ⊤) :
-    (((iooWithTopWithBotOrderIso P x : P) : WithBot P) : WithTop (WithBot P)) = x.1 :=
+    (((iooWithTopWithBotOrderIso P x : P) : WithBot P) : WithTop (WithBot P)) = x.val :=
   congrArg Subtype.val ((iooWithTopWithBotOrderIso P).symm_apply_apply x)
 
 end WithTopWithBotBridge
@@ -128,7 +133,7 @@ def orderComplexHomeomorphOfOrderIso (e : P ≃o Q) :
 
 @[simp, grind =]
 theorem orderComplexHomeomorphOfOrderIso_val (e : P ≃o Q) (x : (orderComplex P).Realization) :
-    (orderComplexHomeomorphOfOrderIso e x : Q →₀ ℝ) = Finsupp.mapDomain e x.1 := by
+    (orderComplexHomeomorphOfOrderIso e x : Q →₀ ℝ) = Finsupp.mapDomain e x.val := by
   classical
   simp only [orderComplexHomeomorphOfOrderIso,
     PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_apply,
@@ -137,7 +142,7 @@ theorem orderComplexHomeomorphOfOrderIso_val (e : P ≃o Q) (x : (orderComplex P
 
 @[simp, grind =]
 theorem orderComplexHomeomorphOfOrderIso_symm_val (e : P ≃o Q) (y : (orderComplex Q).Realization) :
-    ((orderComplexHomeomorphOfOrderIso e).symm y : P →₀ ℝ) = Finsupp.mapDomain e.symm y.1 := by
+    ((orderComplexHomeomorphOfOrderIso e).symm y : P →₀ ℝ) = Finsupp.mapDomain e.symm y.val := by
   classical
   simp only [orderComplexHomeomorphOfOrderIso,
     PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_symm_apply,
@@ -181,7 +186,7 @@ def orderComplexIooWithTopWithBotHomeomorph (P : Type*) [PartialOrder P] :
 theorem orderComplexIooWithTopWithBotHomeomorph_val (P : Type*) [PartialOrder P]
     (x : (orderComplex (Set.Ioo (⊥ : WithTop (WithBot P)) ⊤)).Realization) :
     (orderComplexIooWithTopWithBotHomeomorph P x : P →₀ ℝ) =
-      Finsupp.mapDomain (iooWithTopWithBotOrderIso P) x.1 :=
+      Finsupp.mapDomain (iooWithTopWithBotOrderIso P) x.val :=
   orderComplexHomeomorphOfOrderIso_val (iooWithTopWithBotOrderIso P) x
 
 @[simp, grind =]
@@ -189,7 +194,7 @@ theorem orderComplexIooWithTopWithBotHomeomorph_symm_val (P : Type*) [PartialOrd
     (y : (orderComplex P).Realization) :
     ((orderComplexIooWithTopWithBotHomeomorph P).symm y :
         Set.Ioo (⊥ : WithTop (WithBot P)) ⊤ →₀ ℝ) =
-      Finsupp.mapDomain (iooWithTopWithBotOrderIso P).symm y.1 :=
+      Finsupp.mapDomain (iooWithTopWithBotOrderIso P).symm y.val :=
   orderComplexHomeomorphOfOrderIso_symm_val (iooWithTopWithBotOrderIso P) y
 
 @[simp, grind =]
@@ -231,14 +236,14 @@ private lemma finite_faces_subPrecomplex (S : Finset (FacePoset C)) :
 
 /-- Points of `|Δ(FacePoset C)|` whose barycentric support is contained in `S`. -/
 private def subK (S : Finset (FacePoset C)) : Set (orderComplex (FacePoset C)).Realization :=
-  {y | y.1.support ⊆ S}
+  {y | y.val.support ⊆ S}
 
 /-- Union of closed cells indexed by `S`. -/
 private def subC (S : Finset (FacePoset C)) : Set X :=
   ⋃ e ∈ S, e.closedCell
 
 private lemma subK_eq_setOf_mem_subPrecomplex (S : Finset (FacePoset C)) :
-    subK S = {y : (orderComplex (FacePoset C)).Realization | y.1.support ∈ subPrecomplex S} := by
+    subK S = {y : (orderComplex (FacePoset C)).Realization | y.val.support ∈ subPrecomplex S} := by
   ext y
   exact ⟨fun h ↦ ⟨support_mem _ y, h⟩, fun h ↦ h.2⟩
 
@@ -297,44 +302,44 @@ private def coneMap (e : FacePoset C) (p : unitInterval × subK (iioFinset e)) :
     subK (iicFinset e) := by
   classical
   let w : FacePoset C →₀ ℝ :=
-    (1 - (p.1 : ℝ)) • Finsupp.single e 1 + (p.1 : ℝ) • p.2.1.1
+    (1 - (p.1 : ℝ)) • Finsupp.single e 1 + (p.1 : ℝ) • p.2.val.val
   have hnn : ∀ a, 0 ≤ w a := fun a ↦ by
-    simp only [w, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
-    refine add_nonneg (mul_nonneg (sub_nonneg.mpr p.1.2.2) ?_)
-      (mul_nonneg p.1.2.1 (Realization.nonneg _ p.2.1 a))
+    simp only [w, add_apply, smul_apply, smul_eq_mul]
+    refine add_nonneg (mul_nonneg (sub_nonneg.mpr p.1.property.2) ?_)
+      (mul_nonneg p.1.property.1 (Realization.nonneg _ p.2.val a))
     by_cases h : e = a <;> simp [h]
   have hsum : w.sum (fun _ r ↦ r) = 1 := by
     have h1 : ((1 - (p.1 : ℝ)) • Finsupp.single e (1 : ℝ)).sum (fun _ r ↦ r) = 1 - (p.1 : ℝ) := by
       rw [Finsupp.sum_smul_index' (fun _ ↦ rfl), Finsupp.sum_single_index (by simp)]
       simp
-    have h2 : ((p.1 : ℝ) • p.2.1.1).sum (fun _ r ↦ r) = (p.1 : ℝ) := by
+    have h2 : ((p.1 : ℝ) • p.2.val.val).sum (fun _ r ↦ r) = (p.1 : ℝ) := by
       rw [Finsupp.sum_smul_index' (fun _ ↦ rfl)]
       simp only [smul_eq_mul, Finsupp.sum, ← Finset.mul_sum]
-      rw [show ∑ a ∈ p.2.1.1.support, p.2.1.1 a = p.2.1.1.sum (fun _ r ↦ r) from rfl,
+      rw [show ∑ a ∈ p.2.val.val.support, p.2.val.val a = p.2.val.val.sum (fun _ r ↦ r) from rfl,
         Realization.sum_eq_one, mul_one]
     rw [show w.sum (fun _ r ↦ r) =
         ((1 - (p.1 : ℝ)) • Finsupp.single e (1 : ℝ)).sum (fun _ r ↦ r) +
-          ((p.1 : ℝ) • p.2.1.1).sum (fun _ r ↦ r) from
+          ((p.1 : ℝ) • p.2.val.val).sum (fun _ r ↦ r) from
         Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), h1, h2]
     ring
-  have hsupp_sub : w.support ⊆ insert e p.2.1.1.support := fun a ha ↦ by
+  have hsupp_sub : w.support ⊆ insert e p.2.val.val.support := fun a ha ↦ by
     rw [Finsupp.mem_support_iff] at ha
     by_contra hnot
     simp only [Finset.mem_insert, not_or, Finsupp.mem_support_iff, not_not] at hnot
     apply ha
-    simp only [w, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+    simp only [w, add_apply, smul_apply, smul_eq_mul,
       Finsupp.single_eq_of_ne hnot.1, hnot.2, mul_zero, add_zero]
   have hsupp_ne : w.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun h0 ↦ by
     rw [h0] at hsum; simp at hsum
-  have hchain_ins : IsChain (· ≤ ·) ((insert e p.2.1.1.support : Finset (FacePoset C)) :
+  have hchain_ins : IsChain (· ≤ ·) ((insert e p.2.val.val.support : Finset (FacePoset C)) :
       Set (FacePoset C)) := by
     intro a ha b hb _
     simp only [Finset.coe_insert, mem_insert_iff, Finset.mem_coe] at ha hb
     rcases ha with rfl | ha <;> rcases hb with rfl | hb
     · exact Or.inl le_rfl
-    · exact Or.inr (mem_iioFinset.mp (p.2.2 hb)).le
-    · exact Or.inl (mem_iioFinset.mp (p.2.2 ha)).le
-    · exact (mem_orderComplex_iff.mp (support_mem _ p.2.1)).2.total
+    · exact Or.inr (mem_iioFinset.mp (p.2.property hb)).le
+    · exact Or.inl (mem_iioFinset.mp (p.2.property ha)).le
+    · exact (mem_orderComplex_iff.mp (support_mem _ p.2.val)).2.total
         (Finset.mem_coe.mpr ha) (Finset.mem_coe.mpr hb)
   have hmem_space : w ∈ (standardGeometricComplex (orderComplex (FacePoset C))).space :=
     TauCeti.mem_standardGeometricComplex_space_iff.mpr
@@ -342,48 +347,48 @@ private def coneMap (e : FacePoset C) (p : unitInterval × subK (iioFinset e)) :
         ⟨hsupp_ne, hchain_ins.mono (Finset.coe_subset.mpr hsupp_sub)⟩⟩
   have hsupp_iic : w.support ⊆ iicFinset e :=
     hsupp_sub.trans (Finset.insert_subset_iff.mpr
-      ⟨mem_iicFinset_self e, p.2.2.trans (iioFinset_subset_iicFinset e)⟩)
+      ⟨mem_iicFinset_self e, p.2.property.trans (iioFinset_subset_iicFinset e)⟩)
   exact ⟨⟨w, hmem_space⟩, hsupp_iic⟩
 
 private lemma coneMap_val (e : FacePoset C) (p : unitInterval × subK (iioFinset e)) :
-    (coneMap e p).1.1 = (1 - (p.1 : ℝ)) • Finsupp.single e 1 + (p.1 : ℝ) • p.2.1.1 :=
+    (coneMap e p).val.val = (1 - (p.1 : ℝ)) • Finsupp.single e 1 + (p.1 : ℝ) • p.2.val.val :=
   rfl
 
 private lemma coneMap_zero (e : FacePoset C) (z : subK (iioFinset e)) :
-    (coneMap e (0, z)).1 = vertex (orderComplex (FacePoset C)) e := by
+    (coneMap e (0, z)).val = vertex (orderComplex (FacePoset C)) e := by
   apply Subtype.ext
   simp [coneMap_val]
 
 private lemma coneMap_one (e : FacePoset C) (z : subK (iioFinset e)) :
-    (coneMap e (1, z)).1 = z.1 := by
+    (coneMap e (1, z)).val = z.val := by
   apply Subtype.ext
   simp [coneMap_val]
 
 private lemma coneMap_apply_self (e : FacePoset C) (p : unitInterval × subK (iioFinset e)) :
-    (coneMap e p).1.1 e = 1 - (p.1 : ℝ) := by
-  have hz : p.2.1.1 e = 0 :=
-    Finsupp.notMem_support_iff.mp fun h ↦ notMem_iioFinset_self e (p.2.2 h)
+    (coneMap e p).val.val e = 1 - (p.1 : ℝ) := by
+  have hz : p.2.val.val e = 0 :=
+    Finsupp.notMem_support_iff.mp fun h ↦ notMem_iioFinset_self e (p.2.property h)
   simp [coneMap_val, hz]
 
 private lemma continuous_coneMap (e : FacePoset C) : Continuous (coneMap e) := by
   rw [((orderComplex (FacePoset C)).isClosedEmbedding_realization_coe_restrict
     (isCompact_subK (iicFinset e))).isInducing.continuous_iff]
   refine continuous_pi fun a ↦ ?_
-  have hcoord : Continuous (fun p : unitInterval × subK (iioFinset e) ↦ p.2.1.1 a) :=
+  have hcoord : Continuous (fun p : unitInterval × subK (iioFinset e) ↦ p.2.val.val a) :=
     ((continuous_apply a).comp (continuous_realization_coe (orderComplex (FacePoset C)))).comp
-      (continuous_subtype_val.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_snd)
   have ht : Continuous (fun p : unitInterval × subK (iioFinset e) ↦ (p.1 : ℝ)) :=
-    continuous_subtype_val.comp continuous_fst
+    continuous_subtypeVal.comp continuous_fst
   have hcont : Continuous (fun p : unitInterval × subK (iioFinset e) ↦
-      (1 - (p.1 : ℝ)) * Finsupp.single e (1 : ℝ) a + (p.1 : ℝ) * p.2.1.1 a) :=
+      (1 - (p.1 : ℝ)) * Finsupp.single e (1 : ℝ) a + (p.1 : ℝ) * p.2.val.val a) :=
     ((continuous_const.sub ht).mul continuous_const).add (ht.mul hcoord)
   exact hcont.congr fun p ↦ by
-    simp only [Function.comp_apply, coneMap_val, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    simp only [Function.comp_apply, coneMap_val, add_apply, smul_apply, smul_eq_mul]
 
 private lemma coneMap_eq_iff (e : FacePoset C) (p₁ p₂ : unitInterval × subK (iioFinset e)) :
     coneMap e p₁ = coneMap e p₂ ↔ (p₁.1 = 0 ∧ p₂.1 = 0) ∨ p₁ = p₂ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hval : (coneMap e p₁).1.1 = (coneMap e p₂).1.1 := congrArg (fun x ↦ x.1.1) h
+  · have hval : (coneMap e p₁).val.val = (coneMap e p₂).val.val := congrArg (fun x ↦ x.val.val) h
     have ht_eq : p₁.1 = p₂.1 := Subtype.ext <| by
       have he := congrArg (fun f : FacePoset C →₀ ℝ ↦ f e) hval
       rw [coneMap_apply_self, coneMap_apply_self] at he
@@ -393,13 +398,13 @@ private lemma coneMap_eq_iff (e : FacePoset C) (p₁ p₂ : unitInterval × subK
     · refine Or.inr (Prod.ext ht_eq (Subtype.ext (Subtype.ext (Finsupp.ext fun a ↦ ?_))))
       by_cases hae : a = e
       · subst hae
-        have h1 : p₁.2.1.1 a = 0 :=
-          Finsupp.notMem_support_iff.mp fun hm ↦ notMem_iioFinset_self a (p₁.2.2 hm)
-        have h2 : p₂.2.1.1 a = 0 :=
-          Finsupp.notMem_support_iff.mp fun hm ↦ notMem_iioFinset_self a (p₂.2.2 hm)
+        have h1 : p₁.2.val.val a = 0 :=
+          Finsupp.notMem_support_iff.mp fun hm ↦ notMem_iioFinset_self a (p₁.2.property hm)
+        have h2 : p₂.2.val.val a = 0 :=
+          Finsupp.notMem_support_iff.mp fun hm ↦ notMem_iioFinset_self a (p₂.2.property hm)
         rw [h1, h2]
       · have ha := congrArg (fun f : FacePoset C →₀ ℝ ↦ f a) hval
-        simp only [coneMap_val, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, ht_eq] at ha
+        simp only [coneMap_val, add_apply, smul_apply, smul_eq_mul, ht_eq] at ha
         rw [Finsupp.single_eq_of_ne hae, mul_zero, zero_add, zero_add] at ha
         have htne : (p₂.1 : ℝ) ≠ 0 := fun h0 ↦ ht0 (ht_eq.trans (Subtype.ext h0))
         exact mul_left_cancel₀ htne ha
@@ -413,38 +418,38 @@ private lemma surjective_coneMap (e : FacePoset C) (hne : (subK (iioFinset e)).N
     Surjective (coneMap e) := by
   classical
   intro y
-  set c : ℝ := y.1.1 e
-  have hc0 : 0 ≤ c := Realization.nonneg _ y.1 e
-  have hc1 : c ≤ 1 := Realization.le_one _ y.1 e
+  set c : ℝ := y.val.val e
+  have hc0 : 0 ≤ c := Realization.nonneg _ y.val e
+  have hc1 : c ≤ 1 := Realization.le_one _ y.val e
   by_cases hce : c = 1
   · obtain ⟨z₀, hz₀⟩ := hne
     refine ⟨(0, ⟨z₀, hz₀⟩), Subtype.ext ?_⟩
     rw [coneMap_zero]
-    exact ((Realization.eq_vertex_iff _ y.1 e).mpr hce).symm
+    exact ((Realization.eq_vertex_iff _ y.val e).mpr hce).symm
   · have hclt : c < 1 := lt_of_le_of_ne hc1 hce
     set t : ℝ := 1 - c
     have htpos : 0 < t := sub_pos.mpr hclt
     have htle : t ≤ 1 := by linarith
     let tI : unitInterval := ⟨t, htpos.le, htle⟩
-    let u : FacePoset C →₀ ℝ := t⁻¹ • y.1.1.erase e
+    let u : FacePoset C →₀ ℝ := t⁻¹ • y.val.val.erase e
     have hunn : ∀ a, 0 ≤ u a := fun a ↦ by
-      simp only [u, Finsupp.smul_apply, smul_eq_mul]
+      simp only [u, smul_apply, smul_eq_mul]
       refine mul_nonneg (inv_nonneg.mpr htpos.le) ?_
       by_cases ha : a = e
       · simp [ha]
-      · simpa [Finsupp.erase_ne ha] using Realization.nonneg _ y.1 a
+      · simpa [Finsupp.erase_ne ha] using Realization.nonneg _ y.val a
     have husum : u.sum (fun _ r ↦ r) = 1 := by
-      have herase := Finsupp.add_sum_erase' y.1.1 e (fun _ r ↦ r) (fun _ ↦ rfl)
+      have herase := Finsupp.add_sum_erase' y.val.val e (fun _ r ↦ r) (fun _ ↦ rfl)
       rw [Realization.sum_eq_one] at herase
-      have hsub : (y.1.1.erase e).sum (fun _ r ↦ r) = t := by
-        change y.1.1 e + (y.1.1.erase e).sum (fun _ r ↦ r) = 1 at herase
+      have hsub : (y.val.val.erase e).sum (fun _ r ↦ r) = t := by
+        change y.val.val e + (y.val.val.erase e).sum (fun _ r ↦ r) = 1 at herase
         linarith
-      have hmul : u.sum (fun _ r ↦ r) = t⁻¹ * (y.1.1.erase e).sum (fun _ r ↦ r) := by
+      have hmul : u.sum (fun _ r ↦ r) = t⁻¹ * (y.val.val.erase e).sum (fun _ r ↦ r) := by
         dsimp only [u]
         rw [Finsupp.sum_smul_index' (fun _ ↦ rfl)]
         simp only [smul_eq_mul, Finsupp.sum, ← Finset.mul_sum]
       rw [hmul, hsub, inv_mul_cancel₀ htpos.ne']
-    have husupp_sub : u.support ⊆ y.1.1.support.erase e := fun a ha ↦ by
+    have husupp_sub : u.support ⊆ y.val.val.support.erase e := fun a ha ↦ by
       rw [Finsupp.mem_support_iff] at ha
       rw [Finset.mem_erase]
       refine ⟨fun hae ↦ ha (by simp [u, hae]), Finsupp.mem_support_iff.mpr fun h0 ↦ ha ?_⟩
@@ -455,17 +460,17 @@ private lemma surjective_coneMap (e : FacePoset C) (hne : (subK (iioFinset e)).N
       rw [h0] at husum; simp at husum
     have husupp_iio : u.support ⊆ iioFinset e := fun a ha ↦ by
       obtain ⟨hne', hmem⟩ := Finset.mem_erase.mp (husupp_sub ha)
-      exact mem_iioFinset.mpr (lt_of_le_of_ne (mem_iicFinset.mp (y.2 hmem)) hne')
+      exact mem_iioFinset.mpr (lt_of_le_of_ne (mem_iicFinset.mp (y.property hmem)) hne')
     have hu_space : u ∈ (standardGeometricComplex (orderComplex (FacePoset C))).space :=
       TauCeti.mem_standardGeometricComplex_space_iff.mpr
         ⟨hunn, husum, mem_orderComplex_iff.mpr
-          ⟨husupp_ne, (mem_orderComplex_iff.mp (support_mem _ y.1)).2.mono
+          ⟨husupp_ne, (mem_orderComplex_iff.mp (support_mem _ y.val)).2.mono
             (Finset.coe_subset.mpr (husupp_sub.trans (Finset.erase_subset e _)))⟩⟩
     refine ⟨(tI, ⟨⟨u, hu_space⟩, husupp_iio⟩), Subtype.ext (Subtype.ext (Finsupp.ext fun a ↦ ?_))⟩
     by_cases hae : a = e
     · subst hae
       simp [coneMap_val, tI, t, c, u]
-    · simp only [coneMap_val, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, tI, u,
+    · simp only [coneMap_val, add_apply, smul_apply, smul_eq_mul, tI, u,
         Finsupp.erase_ne hae]
       rw [Finsupp.single_eq_of_ne hae, mul_zero, zero_add, ← mul_assoc,
         mul_inv_cancel₀ htpos.ne', one_mul]
@@ -503,8 +508,8 @@ private lemma exists_cell_extension [CWComplex.IsRegular C] (e : FacePoset C)
     (φ_bd : subK (iioFinset e) ≃ₜ e.cellFrontier) :
     ∃ ψ : subK (iicFinset e) ≃ₜ e.closedCell,
       (∀ z : subK (iioFinset e),
-        (ψ ⟨z.1, subK_mono (iioFinset_subset_iicFinset e) z.2⟩ : X) = (φ_bd z : X)) ∧
-      (∀ y : subK (iicFinset e), (ψ y : X) ∈ e.cellFrontier ↔ y.1 ∈ subK (iioFinset e)) := by
+        (ψ ⟨z.val, subK_mono (iioFinset_subset_iicFinset e) z.property⟩ : X) = (φ_bd z : X)) ∧
+      (∀ y : subK (iicFinset e), (ψ y : X) ∈ e.cellFrontier ↔ y.val ∈ subK (iioFinset e)) := by
   classical
   rcases e with ⟨n, i⟩
   cases n with
@@ -525,16 +530,16 @@ private lemma exists_cell_extension [CWComplex.IsRegular C] (e : FacePoset C)
     have hfront_empty : e.cellFrontier = ∅ := by
       rw [RelCWComplex.FacePoset.cellFrontier_def]
       exact RelCWComplex.cellFrontier_zero_eq_empty
-    have hsubK_eq : ∀ y : subK (iicFinset e), y.1 = vertex (orderComplex (FacePoset C)) e := by
+    have hsubK_eq : ∀ y : subK (iicFinset e), y.val = vertex (orderComplex (FacePoset C)) e := by
       intro y
       apply Realization.eq_vertex_of_support_eq
       refine Finset.Subset.antisymm (fun a ha ↦ Finset.mem_singleton.mpr ?_) ?_
-      · have hle : a ≤ e := mem_iicFinset.mp (y.2 ha)
+      · have hle : a ≤ e := mem_iicFinset.mp (y.property ha)
         have ha_dim : a.dim = e.dim := by
           have := RelCWComplex.FacePoset.dim_le_of_le hle; omega
         exact RelCWComplex.FacePoset.eq_of_le_of_dim_eq hle ha_dim
-      · obtain ⟨a, ha⟩ := (mem_orderComplex_iff.mp (support_mem _ y.1)).1
-        have hle : a ≤ e := mem_iicFinset.mp (y.2 ha)
+      · obtain ⟨a, ha⟩ := (mem_orderComplex_iff.mp (support_mem _ y.val)).1
+        have hle : a ≤ e := mem_iicFinset.mp (y.property ha)
         have ha_dim : a.dim = e.dim := by
           have := RelCWComplex.FacePoset.dim_le_of_le hle; omega
         rw [RelCWComplex.FacePoset.eq_of_le_of_dim_eq hle ha_dim] at ha
@@ -560,9 +565,9 @@ private lemma exists_cell_extension [CWComplex.IsRegular C] (e : FacePoset C)
               right_inv := fun _ ↦ hcl_sub.elim _ _
               continuous_toFun := continuous_const
               continuous_invFun := continuous_const }, ?_, ?_⟩
-    · intro z; exact (hsubK_iio_empty.subset z.2).elim
+    · intro z; exact (hsubK_iio_empty.subset z.property).elim
     · intro y
-      change x₀ ∈ e.cellFrontier ↔ y.1 ∈ subK (iioFinset e)
+      change x₀ ∈ e.cellFrontier ↔ y.val ∈ subK (iioFinset e)
       have hnot : x₀ ∉ cellFrontier e.dim e.index :=
         (RelCWComplex.disjoint_openCell_cellFrontier 0 i).notMem_of_mem_left hx₀
       simp [hnot, hsubK_iio_empty]
@@ -580,7 +585,7 @@ private lemma exists_cell_extension [CWComplex.IsRegular C] (e : FacePoset C)
     have hsubK_iio_ne : (subK (iioFinset e)).Nonempty := by
       let u : EuclideanSpace ℝ (Fin (k + 1)) := EuclideanSpace.single 0 1
       have hu : u ∈ sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 := by simp [u]
-      exact ⟨(e_sph.symm ⟨u, hu⟩).1, (e_sph.symm ⟨u, hu⟩).2⟩
+      exact ⟨(e_sph.symm ⟨u, hu⟩).val, (e_sph.symm ⟨u, hu⟩).property⟩
     let hcone : subK (iicFinset e) ≃ₜ closedBall (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 :=
       homeomorphClosedBallOfQuotientCone e_sph (coneMap e) (continuous_coneMap e)
         (surjective_coneMap e hsubK_iio_ne) (coneMap_eq_iff e)
@@ -589,16 +594,17 @@ private lemma exists_cell_extension [CWComplex.IsRegular C] (e : FacePoset C)
         (Homeomorph.setCongr (RelCWComplex.FacePoset.closedCell_def e).symm)
     refine ⟨ψ, ?_, ?_⟩
     · intro z
-      have hq1 : coneMap e (1, z) = ⟨z.1, subK_mono (iioFinset_subset_iicFinset e) z.2⟩ :=
+      have hq1 : coneMap e (1, z) = ⟨z.val, subK_mono (iioFinset_subset_iicFinset e) z.property⟩ :=
         Subtype.ext (coneMap_one e z)
-      have hcone_z : hcone ⟨z.1, subK_mono (iioFinset_subset_iicFinset e) z.2⟩ =
-          ⟨(e_sph z : EuclideanSpace ℝ (Fin (k + 1))), sphere_subset_closedBall (e_sph z).2⟩ := by
+      have hcone_z : hcone ⟨z.val, subK_mono (iioFinset_subset_iicFinset e) z.property⟩ =
+          ⟨(e_sph z : EuclideanSpace ℝ (Fin (k +
+              1))), sphere_subset_closedBall (e_sph z).property⟩ := by
         apply Subtype.ext
         rw [← hq1, homeomorphClosedBallOfQuotientCone_apply]
         simp
-      have hψ_val : (ψ ⟨z.1, subK_mono (iioFinset_subset_iicFinset e) z.2⟩ : X) =
+      have hψ_val : (ψ ⟨z.val, subK_mono (iioFinset_subset_iicFinset e) z.property⟩ : X) =
           (closedCellHomeomorphEuclidean (C := C) (k + 1) i
-            (hcone ⟨z.1, subK_mono (iioFinset_subset_iicFinset e) z.2⟩) : X) := rfl
+            (hcone ⟨z.val, subK_mono (iioFinset_subset_iicFinset e) z.property⟩) : X) := rfl
       rw [hψ_val, hcone_z, RelCWComplex.coe_closedCellHomeomorphEuclidean_apply,
         RelCWComplex.coe_euclideanClosedBallHomeomorphClosedBall_apply,
         ← RelCWComplex.coe_euclideanSphereHomeomorphSphere_apply,
@@ -612,12 +618,12 @@ private lemma exists_cell_extension [CWComplex.IsRegular C] (e : FacePoset C)
         RelCWComplex.closedCellHomeomorphEuclidean_mem_cellFrontier_iff]
       obtain ⟨⟨t, z⟩, hy⟩ := surjective_coneMap e hsubK_iio_ne y
       rw [← hy, mem_sphere_zero_iff_norm, homeomorphClosedBallOfQuotientCone_apply,
-        norm_smul, Real.norm_eq_abs, abs_of_nonneg t.2.1, norm_eq_of_mem_sphere, mul_one]
+        norm_smul, Real.norm_eq_abs, abs_of_nonneg t.property.1, norm_eq_of_mem_sphere, mul_one]
       refine ⟨fun ht1 ↦ ?_, fun hy_iio ↦ ?_⟩
       · have ht : t = 1 := Subtype.ext ht1
         rw [ht, coneMap_one]
-        exact z.2
-      · have he0 : (coneMap e (t, z)).1.1 e = 0 :=
+        exact z.property
+      · have he0 : (coneMap e (t, z)).val.val e = 0 :=
           Finsupp.notMem_support_iff.mp fun h ↦ notMem_iioFinset_self e (hy_iio h)
         rw [coneMap_apply_self] at he0
         linarith
@@ -627,7 +633,7 @@ finite lower set `S` in `FacePoset C`. -/
 private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
     ∀ (S : Finset (FacePoset C)), S.card = n → IsLowerSet (S : Set (FacePoset C)) →
       ∃ φ : subK S ≃ₜ subC S,
-        ∀ a ∈ S, ∀ y : subK S, (φ y : X) ∈ a.closedCell ↔ ∀ b ∈ y.1.1.support, b ≤ a := by
+        ∀ a ∈ S, ∀ y : subK S, (φ y : X) ∈ a.closedCell ↔ ∀ b ∈ y.val.val.support, b ≤ a := by
   classical
   induction n with
   | zero =>
@@ -635,10 +641,10 @@ private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
     have hS : S = ∅ := Finset.card_eq_zero.mp hcard
     subst hS
     have _ : IsEmpty (subK (∅ : Finset (FacePoset C))) :=
-      ⟨fun y ↦ (mem_orderComplex_iff.mp (support_mem _ y.1)).1.ne_empty
-        (Finset.subset_empty.mp y.2)⟩
+      ⟨fun y ↦ (mem_orderComplex_iff.mp (support_mem _ y.val)).1.ne_empty
+        (Finset.subset_empty.mp y.property)⟩
     have _ : IsEmpty (subC (∅ : Finset (FacePoset C))) :=
-      ⟨fun x ↦ by simpa [subC] using x.2⟩
+      ⟨fun x ↦ by simpa [subC] using x.property⟩
     refine ⟨{ toEquiv := Equiv.equivOfIsEmpty _ _
               continuous_toFun := continuous_of_discreteTopology
               continuous_invFun := continuous_of_discreteTopology },
@@ -668,14 +674,14 @@ private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
       Finset.mem_erase.mpr ⟨(mem_iioFinset.mp ha).ne,
         hiic_sub_S (iioFinset_subset_iicFinset e ha)⟩
     obtain ⟨φ', hinv'⟩ := ih S' hS'_card hS'_low
-    have hK_cov : ∀ y : subK S, y.1 ∈ subK S' ∨ y.1 ∈ subK (iicFinset e) := by
+    have hK_cov : ∀ y : subK S, y.val ∈ subK S' ∨ y.val ∈ subK (iicFinset e) := by
       intro y
-      by_cases he : e ∈ y.1.1.support
+      by_cases he : e ∈ y.val.val.support
       · refine Or.inr fun b hb ↦ mem_iicFinset.mpr ?_
-        rcases le_or_le_of_mem_orderComplex (support_mem _ y.1) hb he with hbe | heb
+        rcases le_or_le_of_mem_orderComplex (support_mem _ y.val) hb he with hbe | heb
         · exact hbe
-        · exact (he_max_le b (y.2 hb) heb).le
-      · exact Or.inl fun b hb ↦ Finset.mem_erase.mpr ⟨fun hbe ↦ he (hbe ▸ hb), y.2 hb⟩
+        · exact (he_max_le b (y.property hb) heb).le
+      · exact Or.inl fun b hb ↦ Finset.mem_erase.mpr ⟨fun hbe ↦ he (hbe ▸ hb), y.property hb⟩
     have hK_inter : ∀ y : (orderComplex (FacePoset C)).Realization,
         y ∈ subK S' ∧ y ∈ subK (iicFinset e) ↔ y ∈ subK (iioFinset e) := by
       intro y
@@ -698,97 +704,99 @@ private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
         IsRegular.instHasCellClosureProperty e a
         ⟨x, by rwa [RelCWComplex.FacePoset.openCell_def], hxa⟩
       exact (Finset.mem_erase.mp haS').1 (he_max_le a (hS'_sub haS') hlea)
-    have hbd_iff : ∀ y : subK S', (φ' y : X) ∈ e.cellFrontier ↔ y.1 ∈ subK (iioFinset e) := by
+    have hbd_iff : ∀ y : subK S', (φ' y : X) ∈ e.cellFrontier ↔ y.val ∈ subK (iioFinset e) := by
       intro y
       rw [cellFrontier_eq_subC_iio e]
       simp only [subC, mem_iUnion]
       refine ⟨fun ⟨a, ha, hxa⟩ ↦ ?_, fun hy ↦ ?_⟩
       · have hle := (hinv' a (hiio_sub_S' ha) y).mp hxa
         exact fun b hb ↦ mem_iioFinset.mpr (lt_of_le_of_lt (hle b hb) (mem_iioFinset.mp ha))
-      · obtain ⟨m, hm, hmax⟩ := exists_max_of_mem_orderComplex (support_mem _ y.1)
+      · obtain ⟨m, hm, hmax⟩ := exists_max_of_mem_orderComplex (support_mem _ y.val)
         have hm_iio : m ∈ iioFinset e := hy hm
         exact ⟨m, hm_iio, (hinv' m (hiio_sub_S' hm_iio) y).mpr hmax⟩
     let φ_bd : subK (iioFinset e) ≃ₜ e.cellFrontier :=
       { toFun := fun z ↦
-          ⟨(φ' ⟨z.1, subK_mono hiio_sub_S' z.2⟩ : X), (hbd_iff _).mpr z.2⟩
+          ⟨(φ' ⟨z.val, subK_mono hiio_sub_S' z.property⟩ : X), (hbd_iff _).mpr z.property⟩
         invFun := fun x ↦
-          ⟨(φ'.symm ⟨x.1, ((hC_inter x.1).mpr x.2).1⟩).1,
-            (hbd_iff _).mp (by simpa using x.2)⟩
+          ⟨(φ'.symm ⟨x.val, ((hC_inter x.val).mpr x.property).1⟩).val,
+            (hbd_iff _).mp (by simpa using x.property)⟩
         left_inv := fun z ↦ by
           apply Subtype.ext
-          have := congrArg (fun p : subK S' ↦ p.1)
-            (φ'.symm_apply_apply ⟨z.1, subK_mono hiio_sub_S' z.2⟩)
+          have := congrArg (fun p : subK S' ↦ p.val)
+            (φ'.symm_apply_apply ⟨z.val, subK_mono hiio_sub_S' z.property⟩)
           exact this
         right_inv := fun x ↦ by
           apply Subtype.ext
           have := congrArg (fun p : subC S' ↦ (p : X))
-            (φ'.apply_symm_apply ⟨x.1, ((hC_inter x.1).mpr x.2).1⟩)
+            (φ'.apply_symm_apply ⟨x.val, ((hC_inter x.val).mpr x.property).1⟩)
           exact this
         continuous_toFun :=
-          (continuous_subtype_val.comp
-            (φ'.continuous.comp (continuous_subtype_val.subtype_mk _))).subtype_mk _
+          (continuous_subtypeVal.comp
+            (φ'.continuous.comp (continuous_subtypeVal.subtype_mk _))).subtype_mk _
         continuous_invFun :=
-          (continuous_subtype_val.comp
-            (φ'.symm.continuous.comp (continuous_subtype_val.subtype_mk _))).subtype_mk _ }
+          (continuous_subtypeVal.comp
+            (φ'.symm.continuous.comp (continuous_subtypeVal.subtype_mk _))).subtype_mk _ }
     obtain ⟨ψ, hψ_ext, hψ_front⟩ := exists_cell_extension e φ_bd
     let f : subK S → subC S := fun y ↦
-      if hy : y.1 ∈ subK S' then
-        ⟨(φ' ⟨y.1, hy⟩ : X), subC_mono hS'_sub (φ' ⟨y.1, hy⟩).2⟩
+      if hy : y.val ∈ subK S' then
+        ⟨(φ' ⟨y.val, hy⟩ : X), subC_mono hS'_sub (φ' ⟨y.val, hy⟩).property⟩
       else
-        ⟨(ψ ⟨y.1, (hK_cov y).resolve_left hy⟩ : X),
-          subset_biUnion_of_mem (u := fun a : FacePoset C ↦ a.closedCell) heS (ψ _).2⟩
-    have hf_S' : ∀ (y : subK S) (hy : y.1 ∈ subK S'), (f y : X) = (φ' ⟨y.1, hy⟩ : X) :=
+        ⟨(ψ ⟨y.val, (hK_cov y).resolve_left hy⟩ : X),
+          subset_biUnion_of_mem (u := fun a : FacePoset C ↦ a.closedCell) heS (ψ _).property⟩
+    have hf_S' : ∀ (y : subK S) (hy : y.val ∈ subK S'), (f y : X) = (φ' ⟨y.val, hy⟩ : X) :=
       fun y hy ↦ by simp only [f, dite_eq_left hy]
-    have hf_iic : ∀ (y : subK S) (hy : y.1 ∈ subK (iicFinset e)),
-        (f y : X) = (ψ ⟨y.1, hy⟩ : X) := fun y hy ↦ by
-      by_cases hy' : y.1 ∈ subK S'
-      · have hy_iio : y.1 ∈ subK (iioFinset e) := (hK_inter y.1).mp ⟨hy', hy⟩
+    have hf_iic : ∀ (y : subK S) (hy : y.val ∈ subK (iicFinset e)),
+        (f y : X) = (ψ ⟨y.val, hy⟩ : X) := fun y hy ↦ by
+      by_cases hy' : y.val ∈ subK S'
+      · have hy_iio : y.val ∈ subK (iioFinset e) := (hK_inter y.val).mp ⟨hy', hy⟩
         rw [hf_S' y hy']
-        exact (hψ_ext ⟨y.1, hy_iio⟩).symm
+        exact (hψ_ext ⟨y.val, hy_iio⟩).symm
       · simp only [f, dite_eq_right hy']
-    have hf_open_of_not_S' : ∀ (y : subK S) (hy : y.1 ∉ subK S'),
+    have hf_open_of_not_S' : ∀ (y : subK S) (hy : y.val ∉ subK S'),
         (f y : X) ∈ e.openCell := fun y hy ↦ by
-      have hy_iic : y.1 ∈ subK (iicFinset e) := (hK_cov y).resolve_left hy
+      have hy_iic : y.val ∈ subK (iicFinset e) := (hK_cov y).resolve_left hy
       rw [hf_iic y hy_iic, RelCWComplex.FacePoset.openCell_def,
         ← RelCWComplex.closedCell_diff_cellFrontier]
-      refine ⟨by rw [← RelCWComplex.FacePoset.closedCell_def]; exact (ψ ⟨y.1, hy_iic⟩).2, fun hF ↦
+      refine ⟨by rw [← RelCWComplex.FacePoset.closedCell_def]; exact
+          (ψ ⟨y.val, hy_iic⟩).property, fun hF ↦
         hy (subK_mono hiio_sub_S'
-          ((hψ_front ⟨y.1, hy_iic⟩).mp (by rwa [RelCWComplex.FacePoset.cellFrontier_def])))⟩
+          ((hψ_front ⟨y.val, hy_iic⟩).mp (by rwa [RelCWComplex.FacePoset.cellFrontier_def])))⟩
     have hf_cont : Continuous f := by
       let A₁ : Set (subK S) := Subtype.val ⁻¹' subK S'
       let A₂ : Set (subK S) := Subtype.val ⁻¹' subK (iicFinset e)
-      have hA₁ : IsClosed A₁ := (isClosed_subK S').preimage continuous_subtype_val
-      have hA₂ : IsClosed A₂ := (isClosed_subK (iicFinset e)).preimage continuous_subtype_val
+      have hA₁ : IsClosed A₁ := (isClosed_subK S').preimage continuous_subtypeVal
+      have hA₂ : IsClosed A₂ := (isClosed_subK (iicFinset e)).preimage continuous_subtypeVal
       have hcov : A₁ ∪ A₂ = univ := eq_univ_of_forall hK_cov
       have hfA₁ : ContinuousOn f A₁ := by
         rw [continuousOn_iff_continuous_domRestrict]
         have hg : Continuous (fun y : A₁ ↦
-            (⟨(φ' ⟨y.1.1, y.2⟩ : X), subC_mono hS'_sub (φ' ⟨y.1.1, y.2⟩).2⟩ : subC S)) :=
-          (continuous_subtype_val.comp
+            (⟨(φ' ⟨y.val.val, y.property⟩ : X), subC_mono hS'_sub
+                (φ' ⟨y.val.val, y.property⟩).property⟩ : subC S)) :=
+          (continuous_subtypeVal.comp
             (φ'.continuous.comp
-              ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _))).subtype_mk _
-        exact hg.congr fun y ↦ Subtype.ext (hf_S' y.1 y.2).symm
+              ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _))).subtype_mk _
+        exact hg.congr fun y ↦ Subtype.ext (hf_S' y.val y.property).symm
       have hfA₂ : ContinuousOn f A₂ := by
         rw [continuousOn_iff_continuous_domRestrict]
         have hg : Continuous (fun y : A₂ ↦
-            (⟨(ψ ⟨y.1.1, y.2⟩ : X),
+            (⟨(ψ ⟨y.val.val, y.property⟩ : X),
               subset_biUnion_of_mem (u := fun a : FacePoset C ↦ a.closedCell) heS
-                (ψ ⟨y.1.1, y.2⟩).2⟩ : subC S)) :=
-          (continuous_subtype_val.comp
+                (ψ ⟨y.val.val, y.property⟩).property⟩ : subC S)) :=
+          (continuous_subtypeVal.comp
             (ψ.continuous.comp
-              ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _))).subtype_mk _
-        exact hg.congr fun y ↦ Subtype.ext (hf_iic y.1 y.2).symm
+              ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _))).subtype_mk _
+        exact hg.congr fun y ↦ Subtype.ext (hf_iic y.val y.property).symm
       exact continuous_of_isClosed_union hA₁ hA₂ hcov hfA₁ hfA₂
     have hf_bij : Bijective f := by
       refine ⟨fun y₁ y₂ hEq ↦ ?_, fun x ↦ ?_⟩
       · have hval : (f y₁ : X) = (f y₂ : X) := congrArg Subtype.val hEq
-        by_cases h1 : y₁.1 ∈ subK S' <;> by_cases h2 : y₂.1 ∈ subK S'
+        by_cases h1 : y₁.val ∈ subK S' <;> by_cases h2 : y₂.val ∈ subK S'
         · rw [hf_S' y₁ h1, hf_S' y₂ h2] at hval
-          exact Subtype.ext (congrArg (fun p : subK S' ↦ p.1) (φ'.injective (Subtype.ext hval)))
+          exact Subtype.ext (congrArg (fun p : subK S' ↦ p.val) (φ'.injective (Subtype.ext hval)))
         · have ho := hf_open_of_not_S' y₂ h2
           rw [← hval, hf_S' y₁ h1, RelCWComplex.FacePoset.openCell_def] at ho
-          have hF : (φ' ⟨y₁.1, h1⟩ : X) ∈ e.cellFrontier :=
-            (hC_inter _).mp ⟨(φ' ⟨y₁.1, h1⟩).2, by
+          have hF : (φ' ⟨y₁.val, h1⟩ : X) ∈ e.cellFrontier :=
+            (hC_inter _).mp ⟨(φ' ⟨y₁.val, h1⟩).property, by
               rw [RelCWComplex.FacePoset.closedCell_def]
               exact RelCWComplex.openCell_subset_closedCell e.dim e.index ho⟩
           rw [RelCWComplex.FacePoset.cellFrontier_def] at hF
@@ -796,8 +804,8 @@ private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
             ho hF).elim
         · have ho := hf_open_of_not_S' y₁ h1
           rw [hval, hf_S' y₂ h2, RelCWComplex.FacePoset.openCell_def] at ho
-          have hF : (φ' ⟨y₂.1, h2⟩ : X) ∈ e.cellFrontier :=
-            (hC_inter _).mp ⟨(φ' ⟨y₂.1, h2⟩).2, by
+          have hF : (φ' ⟨y₂.val, h2⟩ : X) ∈ e.cellFrontier :=
+            (hC_inter _).mp ⟨(φ' ⟨y₂.val, h2⟩).property, by
               rw [RelCWComplex.FacePoset.closedCell_def]
               exact RelCWComplex.openCell_subset_closedCell e.dim e.index ho⟩
           rw [RelCWComplex.FacePoset.cellFrontier_def] at hF
@@ -807,42 +815,42 @@ private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
           have hi2 := (hK_cov y₂).resolve_left h2
           rw [hf_iic y₁ hi1, hf_iic y₂ hi2] at hval
           exact Subtype.ext
-            (congrArg (fun p : subK (iicFinset e) ↦ p.1) (ψ.injective (Subtype.ext hval)))
-      · obtain ⟨a, haS, hxa⟩ := mem_iUnion₂.mp x.2
+            (congrArg (fun p : subK (iicFinset e) ↦ p.val) (ψ.injective (Subtype.ext hval)))
+      · obtain ⟨a, haS, hxa⟩ := mem_iUnion₂.mp x.property
         by_cases hae : a = e
         · subst hae
-          let y' := ψ.symm ⟨x.1, hxa⟩
-          refine ⟨⟨y'.1, subK_mono hiic_sub_S y'.2⟩, Subtype.ext ?_⟩
-          rw [hf_iic _ y'.2]
-          exact congrArg Subtype.val (ψ.apply_symm_apply ⟨x.1, hxa⟩)
-        · have hxS' : x.1 ∈ subC S' :=
+          let y' := ψ.symm ⟨x.val, hxa⟩
+          refine ⟨⟨y'.val, subK_mono hiic_sub_S y'.property⟩, Subtype.ext ?_⟩
+          rw [hf_iic _ y'.property]
+          exact congrArg Subtype.val (ψ.apply_symm_apply ⟨x.val, hxa⟩)
+        · have hxS' : x.val ∈ subC S' :=
             subset_biUnion_of_mem (u := fun b : FacePoset C ↦ b.closedCell)
               (Finset.mem_erase.mpr ⟨hae, haS⟩) hxa
-          let y' := φ'.symm ⟨x.1, hxS'⟩
-          refine ⟨⟨y'.1, subK_mono hS'_sub y'.2⟩, Subtype.ext ?_⟩
-          rw [hf_S' _ y'.2]
-          exact congrArg Subtype.val (φ'.apply_symm_apply ⟨x.1, hxS'⟩)
+          let y' := φ'.symm ⟨x.val, hxS'⟩
+          refine ⟨⟨y'.val, subK_mono hS'_sub y'.property⟩, Subtype.ext ?_⟩
+          rw [hf_S' _ y'.property]
+          exact congrArg Subtype.val (φ'.apply_symm_apply ⟨x.val, hxS'⟩)
     have _ : CompactSpace (subK S) := isCompact_iff_compactSpace.mp (isCompact_subK S)
     let φ : subK S ≃ₜ subC S := hf_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f hf_bij)
     refine ⟨φ, fun a haS y ↦ ?_⟩
-    change (f y : X) ∈ a.closedCell ↔ ∀ b ∈ y.1.1.support, b ≤ a
+    change (f y : X) ∈ a.closedCell ↔ ∀ b ∈ y.val.val.support, b ≤ a
     by_cases hae : a = e
     · subst hae
       refine ⟨fun hcl ↦ ?_, fun hle ↦ ?_⟩
-      · by_cases hy_iic : y.1 ∈ subK (iicFinset a)
+      · by_cases hy_iic : y.val ∈ subK (iicFinset a)
         · exact fun b hb ↦ mem_iicFinset.mp (hy_iic hb)
-        · have hy' : y.1 ∈ subK S' := (hK_cov y).resolve_right hy_iic
+        · have hy' : y.val ∈ subK S' := (hK_cov y).resolve_right hy_iic
           rw [hf_S' y hy'] at hcl
-          have hF : (φ' ⟨y.1, hy'⟩ : X) ∈ a.cellFrontier :=
-            (hC_inter _).mp ⟨(φ' ⟨y.1, hy'⟩).2, hcl⟩
-          have hy_iio := (hbd_iff ⟨y.1, hy'⟩).mp hF
+          have hF : (φ' ⟨y.val, hy'⟩ : X) ∈ a.cellFrontier :=
+            (hC_inter _).mp ⟨(φ' ⟨y.val, hy'⟩).property, hcl⟩
+          have hy_iio := (hbd_iff ⟨y.val, hy'⟩).mp hF
           exact fun b hb ↦ (mem_iioFinset.mp (hy_iio hb)).le
-      · have hy_iic : y.1 ∈ subK (iicFinset a) := fun b hb ↦ mem_iicFinset.mpr (hle b hb)
+      · have hy_iic : y.val ∈ subK (iicFinset a) := fun b hb ↦ mem_iicFinset.mpr (hle b hb)
         rw [hf_iic y hy_iic]
-        exact (ψ ⟨y.1, hy_iic⟩).2
+        exact (ψ ⟨y.val, hy_iic⟩).property
     · have haS' : a ∈ S' := Finset.mem_erase.mpr ⟨hae, haS⟩
       refine ⟨fun hcl ↦ ?_, fun hle ↦ ?_⟩
-      · have hy' : y.1 ∈ subK S' := by
+      · have hy' : y.val ∈ subK S' := by
           by_contra hnot
           have ho := hf_open_of_not_S' y hnot
           rw [RelCWComplex.FacePoset.openCell_def] at ho
@@ -853,11 +861,11 @@ private lemma exists_homeomorph_subK_subC [CWComplex.IsRegular C] (n : ℕ) :
           rw [RelCWComplex.FacePoset.cellFrontier_def] at hF
           exact (RelCWComplex.disjoint_openCell_cellFrontier e.dim e.index).notMem_of_mem_left ho hF
         rw [hf_S' y hy'] at hcl
-        exact (hinv' a haS' ⟨y.1, hy'⟩).mp hcl
-      · have hy' : y.1 ∈ subK S' := fun b hb ↦
+        exact (hinv' a haS' ⟨y.val, hy'⟩).mp hcl
+      · have hy' : y.val ∈ subK S' := fun b hb ↦
           Finset.mem_coe.mp (hS'_low (hle b hb) haS')
         rw [hf_S' y hy']
-        exact (hinv' a haS' ⟨y.1, hy'⟩).mpr hle
+        exact (hinv' a haS' ⟨y.val, hy'⟩).mpr hle
 
 end LowerSetInduction
 
@@ -975,13 +983,13 @@ theorem not_nonempty_homeomorph_realization_orderComplex_unitCircle :
         have _ : _root_.Finite (RelCWComplex.cell S k) := hfin.finite_cell k
         exact (Nat.card_pos_iff.mpr ⟨⟨c⟩, inferInstance⟩).ne' h0
   let K := (orderComplex (FacePoset S)).Realization
-  have hsum_two : ∀ y : K, y.1 e₀ + y.1 e₁ = 1 := fun y ↦ by
-    have hsub : y.1.support ⊆ {e₀, e₁} := fun a _ ↦ by
+  have hsum_two : ∀ y : K, y.val e₀ + y.val e₁ = 1 := fun y ↦ by
+    have hsub : y.val.support ⊆ {e₀, e₁} := fun a _ ↦ by
       rcases hface_eq a with rfl | rfl <;> simp
     have hsum := Realization.sum_eq_one (orderComplex (FacePoset S)) y
     rw [Finsupp.sum_of_support_subset _ hsub _ (fun _ _ ↦ rfl), Finset.sum_pair he₀₁] at hsum
     exact hsum
-  have huniq : ∀ y₁ y₂ : K, y₁.1 e₁ = 1 / 2 → y₂.1 e₁ = 1 / 2 → y₁ = y₂ := fun y₁ y₂ h₁ h₂ ↦ by
+  have huniq : ∀ y₁ y₂ : K, y₁.val e₁ = 1 / 2 → y₂.val e₁ = 1 / 2 → y₁ = y₂ := fun y₁ y₂ h₁ h₂ ↦ by
     apply Subtype.ext
     apply Finsupp.ext
     intro a
@@ -989,7 +997,7 @@ theorem not_nonempty_homeomorph_realization_orderComplex_unitCircle :
     · linarith [hsum_two y₁, hsum_two y₂]
     · exact h₁.trans h₂.symm
   have hp_conn : ∀ p : S, IsConnected ({p}ᶜ : Set S) := fun p ↦ by
-    have hv : ‖(p : EuclideanSpace ℝ (Fin 2))‖ = 1 := mem_sphere_zero_iff_norm.mp p.2
+    have hv : ‖(p : EuclideanSpace ℝ (Fin 2))‖ = 1 := mem_sphere_zero_iff_norm.mp p.property
     have himg : (stereographic hv).symm '' univ = ({p}ᶜ : Set S) := by
       ext q
       refine ⟨?_, fun hq ↦ ⟨stereographic hv q, mem_univ _, (stereographic hv).left_inv hq⟩⟩
@@ -997,7 +1005,7 @@ theorem not_nonempty_homeomorph_realization_orderComplex_unitCircle :
       exact (stereographic hv).map_target (mem_univ w)
     rw [← himg]
     exact isConnected_univ.image _ (stereographic hv).continuousOn_invFun
-  let f : K → ℝ := fun y ↦ y.1 e₁
+  let f : K → ℝ := fun y ↦ y.val e₁
   have hf : Continuous f :=
     (continuous_apply e₁).comp (continuous_realization_coe (orderComplex (FacePoset S)))
   let U : Set K := f ⁻¹' Iio (1 / 2)
@@ -1034,13 +1042,13 @@ theorem not_nonempty_homeomorph_realization_orderComplex_unitCircle :
     let p₂ : S := ⟨-EuclideanSpace.single 0 1, by simp [S]⟩
     let p₃ : S := ⟨EuclideanSpace.single 1 1, by simp [S]⟩
     have hp₁₂ : p₁ ≠ p₂ := fun heq ↦ by
-      have h0 := congrArg (fun q : S ↦ (q.1 : EuclideanSpace ℝ (Fin 2)) 0) heq
+      have h0 := congrArg (fun q : S ↦ (q.val : EuclideanSpace ℝ (Fin 2)) 0) heq
       simp [p₁, p₂] at h0; norm_num at h0
     have hp₃₁ : p₃ ≠ p₁ := fun heq ↦ by
-      have h0 := congrArg (fun q : S ↦ (q.1 : EuclideanSpace ℝ (Fin 2)) 0) heq
+      have h0 := congrArg (fun q : S ↦ (q.val : EuclideanSpace ℝ (Fin 2)) 0) heq
       simp [p₃, p₁] at h0
     have hp₃₂ : p₃ ≠ p₂ := fun heq ↦ by
-      have h0 := congrArg (fun q : S ↦ (q.1 : EuclideanSpace ℝ (Fin 2)) 0) heq
+      have h0 := congrArg (fun q : S ↦ (q.val : EuclideanSpace ℝ (Fin 2)) 0) heq
       simp [p₃, p₂] at h0
     have huniv_pre : IsPreconnected (univ : Set S) := by
       have hu : ({p₁}ᶜ : Set S) ∪ ({p₂}ᶜ : Set S) = univ := by

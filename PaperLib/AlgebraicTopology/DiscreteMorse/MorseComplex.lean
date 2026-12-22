@@ -8,6 +8,12 @@ public import PaperLib.AlgebraicTopology.DiscreteMorse.Trajectory
 Forman's discrete Morse complexes over unital rings, coboundary duality, flow stabilization,
 `∂² = 0`, `δ² = 0`, and simplicial-to-Morse homology/cohomology linear isomorphisms.
  Errata: None.
+
+## References
+
+* Anupam Mondal, Sajal Mukherjee, Pritam Chandra Pramanik, *Cancellation of a critical pair in
+  discrete Morse theory and its effect on (co)boundary operators*, arXiv:2502.06520 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -17,7 +23,7 @@ open TauCeti (OrderedSimplicialChain)
 open TauCeti.SetLike (Face)
 open LinearMap (comp_add add_comp comp_id id_comp comp_assoc comp_zero zero_comp coe_comp ker
   range range_le_ker_iff mem_ker mem_range congr_fun)
-open Finsupp (single linearCombination linearCombination_single finsetSum_apply lsingle_apply)
+open Finsupp (single linearCombination linearCombination_single lsingle_apply)
 open TauCeti.OrderedSimplicialChain (boundary boundary_boundary)
 universe u v
 namespace AbstractSimplicialComplex
@@ -30,14 +36,14 @@ private theorem finsum_single {X R : Type*} [Semiring R] [Finite X] (f : X → R
     (∑ᶠ y : X, single y (f y)) x = f x := by
   classical
   let := Fintype.ofFinite X
-  rw [finsum_eq_sum_of_fintype, finsetSum_apply, Finset.sum_eq_single x] <;> simp +contextual
+  rw [finsum_eq_sum_of_fintype, sum_apply, Finset.sum_eq_single x] <;> simp +contextual
 
 private theorem lmap_apply_sum {X Y : Type u} {R : Type v} [Semiring R] [Fintype X]
     (L : (X →₀ R) →ₗ[R] (Y →₀ R)) (c : X →₀ R) (y : Y) :
     L c y = ∑ x : X, c x * L (single x 1) y := by
   classical
-  conv_lhs => rw [show c = ∑ x : X, c x • single x 1 by ext x; simp, map_sum, finsetSum_apply]
-  exact Finset.sum_congr rfl fun _ _ ↦ by rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+  conv_lhs => rw [show c = ∑ x : X, c x • single x 1 by ext x; simp, map_sum, sum_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ by rw [map_smul, smul_apply, smul_eq_mul]
 
 private theorem bd_apply_sum {ι : Type u} [LinearOrder ι]
     (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R] (q : ℕ)
@@ -70,9 +76,9 @@ private theorem trMap_comp {X Y Z : Type u} [Finite X] [Finite Y] (f : (X →₀
   let := Fintype.ofFinite Y; refine lmap_ext fun z x ↦ ?_
   simp only [coe_comp, Function.comp_apply, trMap_single, one_mul]
   rw [show f (single x 1) = ∑ y : Y, f (single x 1) y • single y 1 by ext y; simp, map_sum,
-    finsetSum_apply, Int.cast_sum, lmap_apply_sum]
+    sum_apply, Int.cast_sum, lmap_apply_sum]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, Int.cast_mul, trMap_single, one_mul, trMap_single,
+  rw [map_smul, smul_apply, smul_eq_mul, Int.cast_mul, trMap_single, one_mul, trMap_single,
     one_mul, (Int.cast_commute (g (single y 1) z) _).eq]
 
 /-! ### 1. Morse chain modules, trajectory coefficients, and boundary/coboundary operators -/
@@ -93,7 +99,7 @@ abbrev MorsePrevChain (V : Set K.FacePair) (R : Type v) [Semiring R] (q : ℕ) :
 /-- Naive restriction `C_q(K; R) →ₗ[R] C_q^V(K; R)` onto `V`-critical `q`-cell coordinates. -/
 @[expose] def morseRestrict [Finite ι] (V : Set K.FacePair) (R : Type v) [Semiring R] (q : ℕ) :
     OrderedSimplicialChain K R q →ₗ[R] K.DiscreteMorseChain V R q where
-  toFun c := ∑ᶠ σ : K.FieldCriticalCell V q, c σ.1 • single σ 1
+  toFun c := ∑ᶠ σ : K.FieldCriticalCell V q, c σ.val • single σ 1
   map_add' _ _ := by
     let := Fintype.ofFinite (K.FieldCriticalCell V q)
     simp [finsum_eq_sum_of_fintype, add_smul, Finset.sum_add_distrib]
@@ -103,7 +109,7 @@ abbrev MorsePrevChain (V : Set K.FacePair) (R : Type v) [Semiring R] (q : ℕ) :
 
 @[simp, grind =] theorem morseRestrict_apply [Finite ι] (V : Set K.FacePair) (R : Type v)
     [Semiring R] (q : ℕ) (c : OrderedSimplicialChain K R q) (σ : K.FieldCriticalCell V q) :
-    K.morseRestrict V R q c σ = c σ.1 := by simp [morseRestrict, finsum_single]
+    K.morseRestrict V R q c σ = c σ.val := by simp [morseRestrict, finsum_single]
 
 private theorem stepPairs_append {V : Set K.FacePair} {q : ℕ} {a b c : K.RealizationCell q}
     (P : K.Trajectory V a b) (Q : K.Trajectory V b c) :
@@ -111,18 +117,19 @@ private theorem stepPairs_append {V : Set K.FacePair} {q : ℕ} {a b c : K.Reali
   induction P with | nil => rfl | cons α hs hc hu hp r ih => exact congrArg (_ :: ·) (ih Q)
 
 private theorem snoc_upper_steps {V : Set K.FacePair} {m : ℕ} {σ γ β' : K.RealizationCell (m + 1)}
-    {α : K.RealizationCell m} (P : K.Trajectory V σ γ) (hs : α.1.1 ⊆ γ.1.1)
-    (hc : γ.1.1.card = α.1.1.card + 1) (hu : (α.1, γ.1) ∉ V) (hp : (α.1, β'.1) ∈ V) :
-    (P.snoc α.1 hs hc hu hp).upperCells = P.upperCells ++ [β'] ∧
-      (P.snoc α.1 hs hc hu hp).stepPairs = P.stepPairs ++ [(α.1, β'.1)] :=
+    {α : K.RealizationCell m} (P : K.Trajectory V σ γ) (hs : α.val.val ⊆ γ.val.val)
+    (hc : γ.val.val.card =
+        α.val.val.card + 1) (hu : (α.val, γ.val) ∉ V) (hp : (α.val, β'.val) ∈ V) :
+    (P.snoc α.val hs hc hu hp).upperCells = P.upperCells ++ [β'] ∧
+      (P.snoc α.val hs hc hu hp).stepPairs = P.stepPairs ++ [(α.val, β'.val)] :=
   ⟨P.upperCells_append _, K.stepPairs_append P _⟩
 
 private theorem traj_snoc_of_ne {K : AbstractSimplicialComplex ι} {V : Set K.FacePair}
     (hV : K.IsGradientVectorField V) {m : ℕ} {α : K.RealizationCell m} :
-    ∀ {x β' : K.RealizationCell (m + 1)} (hp : (α.1, β'.1) ∈ V), x ≠ β' →
+    ∀ {x β' : K.RealizationCell (m + 1)} (hp : (α.val, β'.val) ∈ V), x ≠ β' →
       ∀ Q : K.Trajectory V x β', ∃ (γ : K.RealizationCell (m + 1)) (hγ : γ ≠ β')
-        (hs : α.1.1 ⊆ γ.1.1) (P : K.Trajectory V x γ),
-        Q = P.snoc α.1 hs (γ.2.trans (congrArg (· + 1) α.2.symm))
+        (hs : α.val.val ⊆ γ.val.val) (P : K.Trajectory V x γ),
+        Q = P.snoc α.val hs (γ.property.trans (congrArg (· + 1) α.property.symm))
           (fun hαγ ↦ hγ (Subtype.ext (hV.1.eq_of_mem_left hαγ hp))) hp
   | _, _, _, hne, .nil => absurd rfl hne
   | x, _, hp, hne, .cons _ hs _ _ hp₀ .nil => by
@@ -140,35 +147,35 @@ section CoeffsAndMaps
 variable (V : Set K.FacePair) (R : Type v) [Ring R]
 /-- Forman's `R`-valued discrete Morse boundary coefficient from `σ` to `τ`. -/
 @[expose] def discreteMorseBoundaryCoeff {m : ℕ} (σ : K.FieldCriticalCell V (m + 1))
-    (τ : K.FieldCriticalCell V m) : R := ∑ᶠ P : K.StepTrajectory V σ.1 τ.1, P.weight R
+    (τ : K.FieldCriticalCell V m) : R := ∑ᶠ P : K.StepTrajectory V σ.val τ.val, P.weight R
 
 theorem discreteMorseBoundaryCoeff_def {m : ℕ} (σ : K.FieldCriticalCell V (m +
     1)) (τ : K.FieldCriticalCell V m) :
-    K.discreteMorseBoundaryCoeff V R σ τ = ∑ᶠ P : K.StepTrajectory V σ.1 τ.1, P.weight R := rfl
+    K.discreteMorseBoundaryCoeff V R σ τ = ∑ᶠ P : K.StepTrajectory V σ.val τ.val, P.weight R := rfl
 
 theorem discreteMorseBoundaryCoeff_eq_sum {m : ℕ} (σ : K.FieldCriticalCell V (m +
     1)) (τ : K.FieldCriticalCell V m)
-    [Fintype (K.StepTrajectory V σ.1 τ.1)] : K.discreteMorseBoundaryCoeff V R σ τ =
-      ∑ P : K.StepTrajectory V σ.1 τ.1, P.weight R := finsum_eq_sum_of_fintype _
+    [Fintype (K.StepTrajectory V σ.val τ.val)] : K.discreteMorseBoundaryCoeff V R σ τ =
+      ∑ P : K.StepTrajectory V σ.val τ.val, P.weight R := finsum_eq_sum_of_fintype _
 
 /-- Forman's `R`-valued discrete Morse coboundary coefficient from `τ` to `σ`. -/
 @[expose] def morseCoboundaryCoeff {m : ℕ} (τ : K.FieldCriticalCell V m)
-    (σ : K.FieldCriticalCell V (m + 1)) : R := ∑ᶠ Q : K.StepCoTrajectory V τ.1 σ.1, Q.weight R
+    (σ : K.FieldCriticalCell V (m + 1)) : R := ∑ᶠ Q : K.StepCoTrajectory V τ.val σ.val, Q.weight R
 
 theorem morseCoboundaryCoeff_def {m : ℕ} (τ : K.FieldCriticalCell V m)
     (σ : K.FieldCriticalCell V (m + 1)) :
-    K.morseCoboundaryCoeff V R τ σ = ∑ᶠ Q : K.StepCoTrajectory V τ.1 σ.1, Q.weight R := rfl
+    K.morseCoboundaryCoeff V R τ σ = ∑ᶠ Q : K.StepCoTrajectory V τ.val σ.val, Q.weight R := rfl
 
 theorem morseCoboundaryCoeff_eq_sum {m : ℕ} (τ : K.FieldCriticalCell V m)
     (σ : K.FieldCriticalCell V (m + 1))
-    [Fintype (K.StepCoTrajectory V τ.1 σ.1)] : K.morseCoboundaryCoeff V R τ σ =
-      ∑ Q : K.StepCoTrajectory V τ.1 σ.1, Q.weight R := finsum_eq_sum_of_fintype _
+    [Fintype (K.StepCoTrajectory V τ.val σ.val)] : K.morseCoboundaryCoeff V R τ σ =
+      ∑ Q : K.StepCoTrajectory V τ.val σ.val, Q.weight R := finsum_eq_sum_of_fintype _
 
 @[simp, grind =] theorem morseCoboundaryCoeff_eq_morseBoundaryCoeff {m : ℕ}
     (τ : K.FieldCriticalCell V m) (σ : K.FieldCriticalCell V (m + 1)) :
     K.morseCoboundaryCoeff V R τ σ = K.discreteMorseBoundaryCoeff V R σ τ :=
-  (finsum_comp_equiv (K.stepTrajectoryRevEquiv V σ.1 τ.1)).symm.trans <|
-    finsum_congr fun P ↦ K.weight_stepTrajectoryRevEquiv V R σ.1 τ.1 P
+  (finsum_comp_equiv (K.stepTrajectoryRevEquiv V σ.val τ.val)).symm.trans <|
+    finsum_congr fun P ↦ K.weight_stepTrajectoryRevEquiv V R σ.val τ.val P
 
 /-- Discrete Morse boundary of a single critical `(m + 1)`-cell `σ`. -/
 @[expose] def morseBoundaryCell {m : ℕ} (σ : K.FieldCriticalCell V (m +
@@ -258,7 +265,8 @@ end CoeffsAndMaps
     (hV : K.IsGradientVectorField V) (R : Type v) [Ring R] {m : ℕ}
     (σ : K.FieldCriticalCell V (m + 1)) (τ : K.FieldCriticalCell V m) :
     (K.discreteMorseBoundaryCoeff V ℤ σ τ : R) = K.discreteMorseBoundaryCoeff V R σ τ := by
-  have := hV.finite_stepTrajectory σ.1 τ.1; let := Fintype.ofFinite (K.StepTrajectory V σ.1 τ.1)
+  have := hV.finite_stepTrajectory σ.val τ.val; let :=
+      Fintype.ofFinite (K.StepTrajectory V σ.val τ.val)
   rw [K.discreteMorseBoundaryCoeff_eq_sum V ℤ σ τ, K.discreteMorseBoundaryCoeff_eq_sum V R σ τ,
     Int.cast_sum]
   exact Finset.sum_congr rfl fun P _ ↦ P.intCast_intWeight R
@@ -272,13 +280,13 @@ theorem commute_morseBoundaryCoeff [Finite ι] {V : Set K.FacePair} (hV : K.IsGr
 
 @[simp, grind =] theorem discreteMorseBoundaryCoeff_empty (R : Type v) [Ring R] {m : ℕ}
     (σ : K.FieldCriticalCell ∅ (m + 1)) (τ : K.FieldCriticalCell ∅ m) :
-    K.discreteMorseBoundaryCoeff ∅ R σ τ = σ.1.incidence R τ.1 := by
-  rw [discreteMorseBoundaryCoeff_def]; by_cases hs : τ.1.1.1 ⊆ σ.1.1.1
-  · rw [finsum_eq_single _ (.single σ.1 τ.1 hs id) fun ⟨_, i, _, _⟩ hp ↦ absurd
+    K.discreteMorseBoundaryCoeff ∅ R σ τ = σ.val.incidence R τ.val := by
+  rw [discreteMorseBoundaryCoeff_def]; by_cases hs : τ.val.val.val ⊆ σ.val.val.val
+  · rw [finsum_eq_single _ (.single σ.val τ.val hs id) fun ⟨_, i, _, _⟩ hp ↦ absurd
       (by cases i <;> first | rfl | contradiction) hp, StepTrajectory.weight_single]
-  · have : IsEmpty (K.StepTrajectory ∅ σ.1 τ.1) :=
+  · have : IsEmpty (K.StepTrajectory ∅ σ.val τ.val) :=
       ⟨fun ⟨_, i, hsub, _⟩ ↦ by cases i with | nil => exact hs hsub | cons => contradiction⟩
-    rw [finsum_of_isEmpty, σ.1.incidence_eq_zero_of_not_subset R hs]
+    rw [finsum_of_isEmpty, σ.val.incidence_eq_zero_of_not_subset R hs]
 
 /-! ### 2. Forman gradient flow stabilization and `∂² = 0`, `δ² = 0` -/
 section FlowDefs
@@ -286,7 +294,8 @@ variable (V : Set K.FacePair) (R : Type v) [Ring R]
 /-- Forman's pairing homotopy `V_q` on a single `q`-cell `α`. -/
 @[expose] def morseHomotopyCell {q : ℕ} (α : K.RealizationCell q) :
     OrderedSimplicialChain K R (q + 1) :=
-  ∑ᶠ p : {β : K.RealizationCell (q + 1) // (α.1, β.1) ∈ V}, (-p.1.incidence R α) • single p.1 1
+  ∑ᶠ p : {β : K.RealizationCell (q +
+      1) // (α.val, β.val) ∈ V}, (-p.val.incidence R α) • single p.val 1
 
 /-- Forman's `R`-linear pairing homotopy operator `V_q : C_q(K; R) →ₗ[R] C_{q + 1}(K; R)`. -/
 @[expose] def morseHomotopy (q : ℕ) : OrderedSimplicialChain K R q →ₗ[R]
@@ -350,8 +359,8 @@ private theorem flowMap_pow_sub_id : ∀ (n q : ℕ), K.morseFlowMap V R q ^ n -
 /-- Forman's flow-lifting image of a critical `q`-cell `σ` in `C_q(K; R)`. -/
 @[expose] def morseFlowInclusionCell : {q : ℕ} → K.FieldCriticalCell V q →
   OrderedSimplicialChain K R q
-  | 0, σ => single σ.1 1 | k + 1, σ => ∑ᶠ β : K.RealizationCell (k + 1),
-      (∑ᶠ P : K.Trajectory V σ.1 β, P.weight R) • single β 1
+  | 0, σ => single σ.val 1 | k + 1, σ => ∑ᶠ β : K.RealizationCell (k + 1),
+      (∑ᶠ P : K.Trajectory V σ.val β, P.weight R) • single β 1
 
 /-- Forman's flow-lifting inclusion `ι_q : C_q^V(K; R) →ₗ[R] C_q(K; R)`. -/
 @[expose] def morseFlowInclusion (q : ℕ)
@@ -359,7 +368,7 @@ private theorem flowMap_pow_sub_id : ∀ (n q : ℕ), K.morseFlowMap V R q ^ n -
   linearCombination R (K.morseFlowInclusionCell V R (q := q))
 
 @[simp, grind =] theorem morseFlowInclusion_single_one_zero (σ : K.FieldCriticalCell V 0) :
-    K.morseFlowInclusion V R 0 (single σ 1) = single σ.1 1 := by
+    K.morseFlowInclusion V R 0 (single σ 1) = single σ.val 1 := by
   rw [morseFlowInclusion, linearCombination_single, one_smul, morseFlowInclusionCell]
 end FlowDefs
 
@@ -367,7 +376,7 @@ section FiniteFlow
 variable [Finite ι] {V : Set K.FacePair} (R : Type v) [Ring R]
 theorem morseFlowInclusion_single_succ_apply {k : ℕ} (σ : K.FieldCriticalCell V (k + 1)) (r : R)
     (β : K.RealizationCell (k + 1)) : K.morseFlowInclusion V R (k + 1) (single σ r) β =
-      r * ∑ᶠ P : K.Trajectory V σ.1 β, P.weight R := by
+      r * ∑ᶠ P : K.Trajectory V σ.val β, P.weight R := by
   simp [morseFlowInclusion, morseFlowInclusionCell, finsum_single]
 
 @[simp, grind =] theorem morseRestrict_comp_morseFlowInclusion (q : ℕ) :
@@ -376,12 +385,12 @@ theorem morseFlowInclusion_single_succ_apply {k : ℕ} (σ : K.FieldCriticalCell
     morseRestrict_apply]; cases q with
   | zero =>
     rw [morseFlowInclusion_single_one_zero]; by_cases h : σ = τ; · subst h; simp
-    simp [h, Finsupp.single_eq_of_ne fun e : τ.1 = σ.1 ↦ h (Subtype.ext e.symm)]
+    simp [h, Finsupp.single_eq_of_ne fun e : τ.val = σ.val ↦ h (Subtype.ext e.symm)]
   | succ k =>
-    rw [K.morseFlowInclusion_single_succ_apply R σ 1 τ.1, one_mul]; by_cases h : σ = τ
-    · subst h; have := Trajectory.subsingleton_of_isCritical_right (V := V) σ.2
+    rw [K.morseFlowInclusion_single_succ_apply R σ 1 τ.val, one_mul]; by_cases h : σ = τ
+    · subst h; have := Trajectory.subsingleton_of_isCritical_right (V := V) σ.property
       rw [finsum_eq_single _ .nil fun P hne ↦ absurd (Subsingleton.elim P .nil) hne]; simp
-    · have := Trajectory.isEmpty_of_isCritical_right (V := V) (fun e ↦ h (Subtype.ext e)) τ.2
+    · have := Trajectory.isEmpty_of_isCritical_right (V := V) (fun e ↦ h (Subtype.ext e)) τ.property
       simp [h, finsum_of_isEmpty]
 
 private theorem eq_of_incl_comp {X : Type*} {q : ℕ}
@@ -391,61 +400,63 @@ private theorem eq_of_incl_comp {X : Type*} {q : ℕ}
     congrArg (K.morseRestrict V R q).comp h
 
 private theorem htpy_apply {q : ℕ} (c : OrderedSimplicialChain K R q)
-    (β : K.RealizationCell (q + 1)) [DecidablePred fun α : K.RealizationCell q ↦ (α.1, β.1) ∈ V] :
+    (β : K.RealizationCell (q +
+        1)) [DecidablePred fun α : K.RealizationCell q ↦ (α.val, β.val) ∈ V] :
     K.morseHomotopy V R q c β =
-      ∑ᶠ α : K.RealizationCell q, if (α.1, β.1) ∈ V then c α * (-β.incidence R α) else 0 := by
+      ∑ᶠ α : K.RealizationCell q, if (α.val, β.val) ∈ V then c α * (-β.incidence R α) else 0 := by
   classical
   let := Fintype.ofFinite (K.RealizationCell q)
   rw [lmap_apply_sum, finsum_eq_sum_of_fintype]; refine Finset.sum_congr rfl fun α _ ↦ ?_
-  let := Fintype.ofFinite {β' : K.RealizationCell (q + 1) // (α.1, β'.1) ∈ V}
+  let := Fintype.ofFinite {β' : K.RealizationCell (q + 1) // (α.val, β'.val) ∈ V}
   rw [morseHomotopy, linearCombination_single, one_smul, morseHomotopyCell,
-    finsum_eq_sum_of_fintype, finsetSum_apply]; split_ifs with hp
+    finsum_eq_sum_of_fintype, sum_apply]; split_ifs with hp
   · rw [Finset.sum_eq_single ⟨β, hp⟩] <;> simp +contextual
   · exact mul_eq_zero_of_right _ <| Finset.sum_eq_zero fun p _ ↦ by
-      simp [Finsupp.single_eq_of_ne fun e : β = p.1 ↦ hp (e ▸ p.2)]
+      simp [Finsupp.single_eq_of_ne fun e : β = p.val ↦ hp (e ▸ p.property)]
 
 private theorem htpy_eq_zero {q : ℕ} {c : OrderedSimplicialChain K R q}
-    (hc : ∀ (α : K.RealizationCell q) (η : Face K), (α.1, η) ∈ V → c α = 0) :
+    (hc : ∀ (α : K.RealizationCell q) (η : Face K), (α.val, η) ∈ V → c α = 0) :
     K.morseHomotopy V R q c = 0 := by
   classical
   ext β; rw [K.htpy_apply R]
-  exact finsum_eq_zero_of_forall_eq_zero fun α ↦ by split_ifs with hp <;> simp [hc α β.1, hp]
+  exact finsum_eq_zero_of_forall_eq_zero fun α ↦ by split_ifs with hp <;> simp [hc α β.val, hp]
 
 private theorem htpy_apply_mem (hV : K.IsDiscreteVectorField V) {q : ℕ}
     (c : OrderedSimplicialChain K R q) {α : K.RealizationCell q} {β : K.RealizationCell (q + 1)}
-    (hp : (α.1, β.1) ∈ V) : K.morseHomotopy V R q c β = c α * (-β.incidence R α) := by
+    (hp : (α.val, β.val) ∈ V) : K.morseHomotopy V R q c β = c α * (-β.incidence R α) := by
   classical
   rw [K.htpy_apply R, finsum_eq_single _ α]; · simp [hp]
   exact fun _ hne ↦ ite_eq_right fun hp' ↦ hne (Subtype.ext (hV.eq_of_mem_right hp' hp))
 
 private theorem htpy_apply_notMem {q : ℕ} (c : OrderedSimplicialChain K R q)
-    {β : K.RealizationCell (q + 1)} (hnot : ∀ α : Face K, (α, β.1) ∉ V) :
+    {β : K.RealizationCell (q + 1)} (hnot : ∀ α : Face K, (α, β.val) ∉ V) :
     K.morseHomotopy V R q c β = 0 := by
   classical
-  rw [K.htpy_apply R]; exact finsum_eq_zero_of_forall_eq_zero fun α ↦ by simp [hnot α.1]
+  rw [K.htpy_apply R]; exact finsum_eq_zero_of_forall_eq_zero fun α ↦ by simp [hnot α.val]
 
 /-- Every chain in the image of `morseFlowInclusion` vanishes at every lower-paired `q`-cell. -/
 theorem morseFlowInclusion_apply_eq_zero_of_mem_left (hV : K.IsDiscreteVectorField V) {q : ℕ}
-    (c : K.DiscreteMorseChain V R q) {α : K.RealizationCell q} {β : Face K} (hp : (α.1, β) ∈ V) :
+    (c : K.DiscreteMorseChain V R q) {α : K.RealizationCell q} {β : Face K} (hp : (α.val, β) ∈ V) :
     K.morseFlowInclusion V R q c α = 0 := by
   refine Finsupp.induction_linear c (by simp) (fun _ _ hx hy ↦ by simp [hx, hy]) fun σ r ↦ ?_
   cases q with
   | zero => rw [show single σ r = r • single σ (1 : R) by simp, map_smul,
-      morseFlowInclusion_single_one_zero, Finsupp.smul_apply, smul_eq_mul,
-      Finsupp.single_eq_of_ne fun e : α = σ.1 ↦ σ.2.not_mem_left (e ▸ hp), mul_zero]
+      morseFlowInclusion_single_one_zero, smul_apply, smul_eq_mul,
+      Finsupp.single_eq_of_ne fun e : α = σ.val ↦ σ.property.not_mem_left (e ▸ hp), mul_zero]
   | succ k => rw [K.morseFlowInclusion_single_succ_apply R σ r α, @finsum_of_isEmpty _ _ _
-      ⟨fun P ↦ σ.2.not_mem_left ((P.eq_of_mem_left_right hV hp).symm ▸ hp)⟩, mul_zero]
+      ⟨fun P ↦ σ.property.not_mem_left ((P.eq_of_mem_left_right hV hp).symm ▸ hp)⟩, mul_zero]
 
 private theorem exists_coTraj (hV : K.IsDiscreteVectorField V) {q : ℕ} :
     ∀ {n : ℕ} {c : OrderedSimplicialChain K R q} {γ : K.RealizationCell q} {η : Face K},
-      (γ.1, η) ∈ V → (K.morseFlowMap V R q ^ n) c γ ≠ 0 →
+      (γ.val, η) ∈ V → (K.morseFlowMap V R q ^ n) c γ ≠ 0 →
         ∃ (α : K.RealizationCell q) (Q : K.CoTrajectory V γ α), Q.length = n
   | 0, _, γ, _, _, _ => ⟨γ, .nil, rfl⟩
   | n + 1, c, γ, η, hγη, hne => by
     classical
     let := Fintype.ofFinite (K.RealizationCell (q + 1)); rw [pow_succ', mul_apply_eq_comp] at hne
     let d := (K.morseFlowMap V R q ^ n) c
-    let η' : K.RealizationCell (q + 1) := ⟨η, (hV.card_snd_of_mem hγη).trans (congrArg (· + 1) γ.2)⟩
+    let η' : K.RealizationCell (q + 1) :=
+        ⟨η, (hV.card_snd_of_mem hγη).trans (congrArg (· + 1) γ.property)⟩
     have hprev : K.morseFlowMap V R q d γ = d γ + boundary R q (K.morseHomotopy V R q d) γ := by
       cases q with | zero => rfl | succ m =>
         simp [morseFlowMap, K.htpy_apply_notMem R _ fun _ ↦ hV.not_mem_right_of_mem_left hγη]
@@ -454,10 +465,11 @@ private theorem exists_coTraj (hV : K.IsDiscreteVectorField V) {q : ℕ} :
       η'.incidence_mul_self_of_subset R (hV.subset_of_mem hγη), mul_neg_one, ← add_assoc,
       add_neg_cancel, zero_add] at hne
     obtain ⟨β, hβmem, hβne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-    obtain ⟨α₀, hαβ⟩ : ∃ α : Face K, (α, β.1) ∈ V := by
+    obtain ⟨α₀, hαβ⟩ : ∃ α : Face K, (α, β.val) ∈ V := by
       by_contra! hno; exact hβne (by rw [K.htpy_apply_notMem R d hno, zero_mul])
-    let α₁ : K.RealizationCell q := ⟨α₀, by have := hV.card_snd_of_mem hαβ; have := β.2; omega⟩
-    rw [K.htpy_apply_mem R hV d (show (α₁.1, β.1) ∈ V from hαβ)] at hβne
+    let α₁ : K.RealizationCell q :=
+      ⟨α₀, by have := hV.card_snd_of_mem hαβ; have := β.property; omega⟩
+    rw [K.htpy_apply_mem R hV d (show (α₁.val, β.val) ∈ V from hαβ)] at hβne
     obtain ⟨α, Q₂, hQ₂⟩ := exists_coTraj hV hαβ fun h0 ↦ hβne (by rw [h0, zero_mul, zero_mul])
     exact ⟨α, .cons β (by
         by_contra hns; exact hβne (by rw [β.incidence_eq_zero_of_not_subset R hns, mul_zero]))
@@ -466,7 +478,7 @@ private theorem exists_coTraj (hV : K.IsDiscreteVectorField V) {q : ℕ} :
 
 private theorem exists_traj_upper (hV : K.IsDiscreteVectorField V) {k : ℕ} :
     ∀ {n : ℕ} {u : OrderedSimplicialChain K R (k + 1)},
-      (∀ x : K.RealizationCell (k + 1), (∀ δ : Face K, (δ, x.1) ∉ V) → u x = 0) →
+      (∀ x : K.RealizationCell (k + 1), (∀ δ : Face K, (δ, x.val) ∉ V) → u x = 0) →
       ∀ {β : K.RealizationCell (k + 1)}, (K.morseFlowMap V R (k + 1) ^ n) u β ≠ 0 →
         ∃ x : K.RealizationCell (k + 1), u x ≠ 0 ∧ ∃ P : K.Trajectory V x β, P.length = n
   | 0, _, _, β, hne => ⟨β, by simpa using hne, .nil, rfl⟩
@@ -476,12 +488,13 @@ private theorem exists_traj_upper (hV : K.IsDiscreteVectorField V) {k : ℕ} :
     have hv0 := K.htpy_eq_zero R fun x _ hη ↦ hu x fun _ ↦ hV.not_mem_right_of_mem_left hη
     have hphi y : K.morseFlowMap V R (k + 1) u y =
         u y + K.morseHomotopy V R k (boundary R k u) y := by simp [morseFlowMap, hv0]
-    have hu' y (hy : ∀ δ : Face K, (δ, y.1) ∉ V) : K.morseFlowMap V R (k + 1) u y = 0 := by
+    have hu' y (hy : ∀ δ : Face K, (δ, y.val) ∉ V) : K.morseFlowMap V R (k + 1) u y = 0 := by
       rw [hphi y, hu y hy, K.htpy_apply_notMem R _ hy, add_zero]
     obtain ⟨y, hyne, P₂, hP₂⟩ := exists_traj_upper hV hu' hne
-    obtain ⟨δ₀, hδy⟩ : ∃ δ : Face K, (δ, y.1) ∈ V := by by_contra! hno; exact hyne (hu' y hno)
-    let α : K.RealizationCell k := ⟨δ₀, by have := hV.card_snd_of_mem hδy; have := y.2; omega⟩
-    rw [hphi y, K.htpy_apply_mem R hV _ (show (α.1, y.1) ∈ V from hδy), K.bd_apply_sum R k,
+    obtain ⟨δ₀, hδy⟩ : ∃ δ : Face K, (δ, y.val) ∈ V := by by_contra! hno; exact hyne (hu' y hno)
+    let α : K.RealizationCell k :=
+      ⟨δ₀, by have := hV.card_snd_of_mem hδy; have := y.property; omega⟩
+    rw [hphi y, K.htpy_apply_mem R hV _ (show (α.val, y.val) ∈ V from hδy), K.bd_apply_sum R k,
       ← Finset.add_sum_erase _ _ (Finset.mem_univ y), add_mul, ← add_assoc, mul_assoc, mul_neg,
       y.incidence_mul_self_of_subset R (hV.subset_of_mem hδy), mul_neg_one, add_neg_cancel,
       zero_add, Finset.sum_mul] at hyne
@@ -494,7 +507,7 @@ private theorem exists_traj_upper (hV : K.IsDiscreteVectorField V) {k : ℕ} :
 /-- For `n ≥ |C_q(K)|`, `morseFlowMap ^ n` vanishes on all lower-paired `q`-cells. -/
 theorem morseFlowMap_pow_apply_eq_zero_of_mem_left (hV : K.IsGradientVectorField V) {q n : ℕ}
     (hn : Nat.card (K.RealizationCell q) ≤ n) (c : OrderedSimplicialChain K R q)
-    {γ : K.RealizationCell q} {η : Face K} (hγη : (γ.1, η) ∈ V) :
+    {γ : K.RealizationCell q} {η : Face K} (hγη : (γ.val, η) ∈ V) :
     (K.morseFlowMap V R q ^ n) c γ = 0 := by
   let := Fintype.ofFinite (K.RealizationCell q); by_contra hne
   obtain ⟨_, Q, hQ⟩ := K.exists_coTraj R hV.1 hγη hne
@@ -503,30 +516,31 @@ theorem morseFlowMap_pow_apply_eq_zero_of_mem_left (hV : K.IsGradientVectorField
 /-- The simplicial boundary of a flow-lifted chain vanishes at every lower-paired cell. -/
 theorem boundary_morseFlowInclusion_apply_eq_zero_of_mem (hV : K.IsGradientVectorField V) {m : ℕ}
     (c : K.DiscreteMorseChain V R (m +
-      1)) {α : K.RealizationCell m} {β : Face K} (hp : (α.1, β) ∈ V) :
+      1)) {α : K.RealizationCell m} {β : Face K} (hp : (α.val, β) ∈ V) :
     boundary R m (K.morseFlowInclusion V R (m + 1) c) α = 0 := by
   classical
   let := Fintype.ofFinite (K.RealizationCell (m + 1))
   refine Finsupp.induction_linear c (by simp) (fun _ _ hx hy ↦ by simp [hx, hy]) fun σ r ↦ ?_
   suffices h1 : boundary R m (K.morseFlowInclusion V R (m + 1) (single σ 1)) α = 0 by
-    rw [show single σ r = r • single σ (1 : R) by simp, map_smul, map_smul, Finsupp.smul_apply,
+    rw [show single σ r = r • single σ (1 : R) by simp, map_smul, map_smul, smul_apply,
       smul_eq_mul, h1, mul_zero]
-  let β' : K.RealizationCell (m + 1) := ⟨β, (hV.1.card_snd_of_mem hp).trans (congrArg (· + 1) α.2)⟩
-  have hp' : (α.1, β'.1) ∈ V := hp
-  let _ : ∀ γ, Fintype (K.Trajectory V σ.1 γ) :=
-    fun γ ↦ @Fintype.ofFinite _ (hV.finite_trajectory σ.1 γ)
+  let β' : K.RealizationCell (m + 1) :=
+      ⟨β, (hV.1.card_snd_of_mem hp).trans (congrArg (· + 1) α.property)⟩
+  have hp' : (α.val, β'.val) ∈ V := hp
+  let _ : ∀ γ, Fintype (K.Trajectory V σ.val γ) :=
+    fun γ ↦ @Fintype.ofFinite _ (hV.finite_trajectory σ.val γ)
   rw [K.bd_apply_sum R m, ← Finset.add_sum_erase _ _ (Finset.mem_univ β')]
   simp_rw [K.morseFlowInclusion_single_succ_apply R σ 1, one_mul, finsum_eq_sum_of_fintype,
     Finset.sum_mul]
-  rw [← Finset.sum_filter_of_ne (s := Finset.univ.erase β') (p := fun γ ↦ α.1.1 ⊆ γ.1.1)
+  rw [← Finset.sum_filter_of_ne (s := Finset.univ.erase β') (p := fun γ ↦ α.val.val ⊆ γ.val.val)
     fun γ _ hne ↦ by by_contra hns; exact hne (Finset.sum_eq_zero fun _ _ ↦ by
       rw [γ.incidence_eq_zero_of_not_subset R hns, mul_zero]), add_eq_zero_iff_eq_neg]
   simp_rw [← Finset.sum_neg_distrib]; symm
-  refine (Finset.sum_sigma ((Finset.univ.erase β').filter fun γ ↦ α.1.1 ⊆ γ.1.1)
-    (fun γ ↦ (Finset.univ : Finset (K.Trajectory V σ.1 γ)))
+  refine (Finset.sum_sigma ((Finset.univ.erase β').filter fun γ ↦ α.val.val ⊆ γ.val.val)
+    (fun γ ↦ (Finset.univ : Finset (K.Trajectory V σ.val γ)))
     (fun s ↦ -(s.2.weight R * s.1.incidence R α))).symm.trans (Finset.sum_bij (fun s hs ↦
-      s.2.snoc α.1 (Finset.mem_filter.mp (Finset.mem_sigma.mp hs).1).2
-        (s.1.2.trans (congrArg (· + 1) α.2.symm)) (fun hαγ ↦ (Finset.mem_erase.mp
+      s.2.snoc α.val (Finset.mem_filter.mp (Finset.mem_sigma.mp hs).1).2
+        (s.1.property.trans (congrArg (· + 1) α.property.symm)) (fun hαγ ↦ (Finset.mem_erase.mp
           (Finset.mem_filter.mp (Finset.mem_sigma.mp hs).1).1).1
           (Subtype.ext (hV.1.eq_of_mem_left hαγ hp'))) hp') (fun _ _ ↦ Finset.mem_univ _)
     (fun ⟨γ₁, P₁⟩ _ ⟨γ₂, P₂⟩ _ heq ↦ by
@@ -540,7 +554,8 @@ theorem boundary_morseFlowInclusion_apply_eq_zero_of_mem (hV : K.IsGradientVecto
       exact List.append_cancel_right <| (K.snoc_upper_steps P₁ _ _ _ _).2.symm.trans
         ((congrArg Trajectory.stepPairs heq).trans (K.snoc_upper_steps P₂ _ _ _ _).2))
     (fun Q _ ↦ by
-      obtain ⟨γ, hγ, hs, P, rfl⟩ := traj_snoc_of_ne hV hp' (fun e ↦ σ.2.not_mem_right (e ▸ hp')) Q
+      obtain ⟨γ, hγ, hs, P, rfl⟩ :=
+          traj_snoc_of_ne hV hp' (fun e ↦ σ.property.not_mem_right (e ▸ hp')) Q
       exact ⟨⟨γ, P⟩, Finset.mem_sigma.mpr ⟨Finset.mem_filter.mpr
         ⟨Finset.mem_erase.mpr ⟨hγ, Finset.mem_univ _⟩, hs⟩, Finset.mem_univ _⟩, rfl⟩)
     fun ⟨γ, P⟩ _ ↦ by rw [Trajectory.weight_snoc, mul_assoc, neg_mul, mul_assoc,
@@ -562,13 +577,13 @@ private theorem flowMap_pow_incl (hV : K.IsGradientVectorField V) (q n : ℕ)
 
 private theorem flowMap_pow_eq_incl (hV : K.IsGradientVectorField V) {q n : ℕ}
     (hn : Nat.card (K.RealizationCell q) ≤ n) {z : OrderedSimplicialChain K R q}
-    (hz : ∀ (γ : K.RealizationCell q) (η : Face K), (γ.1, η) ∈ V → z γ = 0) :
+    (hz : ∀ (γ : K.RealizationCell q) (η : Face K), (γ.val, η) ∈ V → z γ = 0) :
     (K.morseFlowMap V R q ^ n) z = K.morseFlowInclusion V R q (K.morseRestrict V R q z) := by
   let w := K.morseFlowInclusion V R q (K.morseRestrict V R q z); let u := z - w
   suffices hu0 : (K.morseFlowMap V R q ^ n) u = 0 by
     rwa [map_sub, K.flowMap_pow_incl R hV q n, sub_eq_zero] at hu0
-  have hup : ∀ x : K.RealizationCell q, (∀ δ : Face K, (δ, x.1) ∉ V) → u x = 0 := fun x hx ↦ by
-    dsimp only [u, w]; rw [Finsupp.sub_apply]; by_cases hlow : ∃ η : Face K, (x.1, η) ∈ V
+  have hup : ∀ x : K.RealizationCell q, (∀ δ : Face K, (δ, x.val) ∉ V) → u x = 0 := fun x hx ↦ by
+    dsimp only [u, w]; rw [sub_apply]; by_cases hlow : ∃ η : Face K, (x.val, η) ∈ V
     · obtain ⟨η, hη⟩ := hlow; rw [hz x η hη,
         K.morseFlowInclusion_apply_eq_zero_of_mem_left R hV.1 _ hη, sub_zero]
     · push Not at hlow
@@ -577,11 +592,11 @@ private theorem flowMap_pow_eq_incl (hV : K.IsGradientVectorField V) {q n : ℕ}
           (K.morseRestrict_comp_morseFlowInclusion R q)).symm
   cases q with
   | zero => rw [show u = 0 from Finsupp.ext fun x ↦ hup x fun δ hδ ↦ by
-      have := Finset.Nonempty.card_pos (K.isRelLowerSet_faces.prop_of_mem δ.2)
-      have := hV.1.card_snd_of_mem hδ; have := x.2; omega, map_zero]
+      have := Finset.Nonempty.card_pos (K.isRelLowerSet_faces.prop_of_mem δ.property)
+      have := hV.1.card_snd_of_mem hδ; have := x.property; omega, map_zero]
   | succ k =>
     let := Fintype.ofFinite (K.RealizationCell (k + 1)); ext β
-    simp only [Finsupp.coe_zero, Pi.zero_apply]; by_contra hne
+    simp only [FunLike.coe_zero, Pi.zero_apply]; by_contra hne
     obtain ⟨_, _, P, hP⟩ := K.exists_traj_upper R hV.1 hup hne
     have := hV.length_lt_card P; rw [Nat.card_eq_fintype_card] at hn; omega
 
@@ -600,14 +615,14 @@ theorem boundary_comp_morseFlowInclusion (hV : K.IsGradientVectorField V) (m : �
     (fun _ _ hp ↦ K.boundary_morseFlowInclusion_apply_eq_zero_of_mem R hV _ hp)]
   congr 1; ext τ; rw [morseRestrict_apply, morseBoundary_single_one, morseBoundaryCell_apply,
     discreteMorseBoundaryCoeff_def, K.bd_apply_sum R m]
-  let := @Fintype.ofFinite _ (hV.finite_stepTrajectory σ.1 τ.1)
-  let _ := fun β ↦ @Fintype.ofFinite _ (hV.finite_trajectory σ.1 β)
+  let := @Fintype.ofFinite _ (hV.finite_stepTrajectory σ.val τ.val)
+  let _ := fun β ↦ @Fintype.ofFinite _ (hV.finite_trajectory σ.val β)
   rw [finsum_eq_sum_of_fintype,
     ← Finset.sum_fiberwise_of_maps_to (g := StepTrajectory.lastUpper) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
   rw [K.morseFlowInclusion_single_succ_apply R σ 1 β, one_mul, finsum_eq_sum_of_fintype]
-  by_cases hs : τ.1.1.1 ⊆ β.1.1
-  · rw [Finset.sum_mul]; exact Finset.sum_bij (fun P _ ↦ ⟨β, P, hs, τ.2.not_mem_left⟩)
+  by_cases hs : τ.val.val.val ⊆ β.val.val
+  · rw [Finset.sum_mul]; exact Finset.sum_bij (fun P _ ↦ ⟨β, P, hs, τ.property.not_mem_left⟩)
       (fun _ _ ↦ by simp) (fun _ _ _ _ h ↦ by injection h) (fun ⟨_, P, _, _⟩ hS ↦ by
         cases (Finset.mem_filter.mp hS).2; exact ⟨P, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
   · rw [β.incidence_eq_zero_of_not_subset R hs, mul_zero]; symm
@@ -657,13 +672,13 @@ private def scHomologyEquiv {R : Type v} [Ring R] {c : ComplexShape ℕ}
     (C.sc' i j k).moduleCatHomologyIso).toLinearEquiv.trans <|
     Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ hker) <| by
       ext ⟨y, hy⟩; simp only [Submodule.mem_map, Submodule.mem_comap, ← hrng, mem_range]
-      exact ⟨fun ⟨_, ⟨w, hw⟩, hxy⟩ ↦ ⟨w, (congrArg (·.1) hw).trans (congrArg (·.1) hxy)⟩,
+      exact ⟨fun ⟨_, ⟨w, hw⟩, hxy⟩ ↦ ⟨w, (congrArg (·.val) hw).trans (congrArg (·.val) hxy)⟩,
         fun ⟨w, hw⟩ ↦ ⟨⟨y, hker ▸ hy⟩, ⟨w, Subtype.ext hw⟩, rfl⟩⟩
 
 private def kerMap {R : Type v} [Ring R] {U V U₁ V₁ : Type*} {dU : (U →₀ R) →ₗ[R] (U₁ →₀ R)}
     {dV : (V →₀ R) →ₗ[R] (V₁ →₀ R)} (φ : (U →₀ R) →ₗ[R] (V →₀ R))
     (φ₁ : (U₁ →₀ R) →ₗ[R] (V₁ →₀ R)) (hφ : dV.comp φ = φ₁.comp dU) : ker dU →ₗ[R] ker dV where
-  toFun x := ⟨φ x.1, mem_ker.mpr <| by simpa [mem_ker.mp x.2] using congr_fun hφ x.1⟩
+  toFun x := ⟨φ x.val, mem_ker.mpr <| by simpa [mem_ker.mp x.property] using congr_fun hφ x.val⟩
   map_add' _ _ := Subtype.ext (map_add φ _ _); map_smul' _ _ := Subtype.ext (map_smul φ _ _)
 
 private def retractEquiv {R : Type v} [Ring R] {XA XB XA₀ XA₁ XB₀ XB₁ : Type*}
@@ -686,10 +701,10 @@ private def retractEquiv {R : Type v} [Ring R] {XA XB XA₀ XA₁ XB₀ XB₁ : 
       ⟨g₀ b, (congr_fun hg0.symm b).trans (congrArg g hb)⟩)
     (LinearMap.ext fun z ↦ Submodule.Quotient.induction_on SB z fun y ↦
       (Submodule.Quotient.eq SB).mpr ⟨0, by
-        dsimp [kerMap]; rw [map_zero, eq_comm, sub_eq_zero]; simpa using congr_fun hfg y.1⟩)
+        dsimp [kerMap]; rw [map_zero, eq_comm, sub_eq_zero]; simpa using congr_fun hfg y.val⟩)
     (LinearMap.ext fun z ↦ Submodule.Quotient.induction_on SA z fun x ↦
-      (Submodule.Quotient.eq SA).mpr ⟨hA x.1, by
-        dsimp [kerMap]; simpa [mem_ker.mp x.2] using (congr_fun hgf x.1).symm⟩)
+      (Submodule.Quotient.eq SA).mpr ⟨hA x.val, by
+        dsimp [kerMap]; simpa [mem_ker.mp x.property] using (congr_fun hgf x.val).symm⟩)
 variable {ι : Type u} [LinearOrder ι] (K : AbstractSimplicialComplex ι)
 /-- Concrete `q`-th discrete Morse homology module `H_q^V(K; R)`. -/
 abbrev MorseHomology (V : Set K.FacePair) (R : Type v) [Ring R] (q : ℕ) : Type (max u v) :=

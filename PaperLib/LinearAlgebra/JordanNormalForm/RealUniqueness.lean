@@ -47,8 +47,11 @@ similarity from `ℂ` to `ℝ`:
 * `Matrix.charpoly_realJordanNormalMatrix`
 * `Matrix.isSimilar_of_isSimilar_map_ofReal`
 * `Matrix.isSimilar_realJordanNormalMatrix_iff_exists_equiv`
-* `Matrix.realJordanNormalMatrix_non_similar_witness_fin_two`
-* `Matrix.realJordanNormalMatrix_non_similar_witness_fin_four`
+
+## References
+
+* Fernando De Terán, Froilán M. Dopico, *Generic real Jordan canonical forms*, arXiv:2601.15033
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +115,7 @@ private lemma charpoly_sigmaBlockDiag {p n : ℕ} {R : Type*} [CommRing R]
   rw [sigmaBlockDiag_def, Matrix.charpoly_reindex eσ]
   have htri : (Matrix.blockDiagonal' B).BlockTriangular Sigma.fst :=
     Matrix.blockTriangular_blockDiagonal' B
-  rw [htri.charpoly]
+  rw [htri.charpoly_eq]
   have himg : (Finset.univ : Finset (Σ i : Fin p, Fin (r i))).image Sigma.fst =
       Finset.univ.filter (fun i : Fin p ↦ 0 < r i) := by
     ext i
@@ -135,7 +138,7 @@ private lemma charpoly_sigmaBlockDiag {p n : ℕ} {R : Type*} [CommRing R]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   let e_i : Fin (r i) ≃ {a : Σ j : Fin p, Fin (r j) // a.1 = i} :=
     { toFun := fun a ↦ ⟨⟨i, a⟩, rfl⟩
-      invFun := fun a ↦ Fin.cast (congrArg r a.2) a.1.2
+      invFun := fun a ↦ Fin.cast (congrArg r a.property) a.val.2
       left_inv := fun a ↦ by simp
       right_inv := fun ⟨⟨j, b⟩, hj⟩ ↦ by
         dsimp at hj
@@ -167,19 +170,19 @@ theorem charpoly_complexRealJordanBlock {R : Type*} [CommRing R] (r : ℕ) (α �
     have himg : Finset.univ.image idx = Finset.univ := by
       ext k
       simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
-      exact ⟨⟨2 * k.1, by omega⟩, Fin.ext (by dsimp [idx]; omega)⟩
-    rw [htri.charpoly, himg]
+      exact ⟨⟨2 * k.val, by omega⟩, Fin.ext (by dsimp [idx]; omega)⟩
+    rw [htri.charpoly_eq, himg]
     have hblk (k : Fin r') :
         ((complexRealJordanBlock r' α β).toSquareBlock idx k).charpoly =
           (Polynomial.X - Polynomial.C α) ^ 2 + Polynomial.C (β ^ 2) := by
       have hfib : ∀ a : {a : Fin (2 * r') // idx a = k},
-          2 * k.1 ≤ a.1.1 ∧ a.1.1 < 2 * k.1 + 2 := by
+          2 * k.val ≤ a.val.val ∧ a.val.val < 2 * k.val + 2 := by
         intro a
-        have ha : (a.1 : ℕ) / 2 = k.1 := congrArg Fin.val a.2
+        have ha : (a.val : ℕ) / 2 = k.val := congrArg Fin.val a.property
         omega
       let e : Fin 2 ≃ {a : Fin (2 * r') // idx a = k} :=
-        { toFun := fun u ↦ ⟨⟨2 * k.1 + u.1, by omega⟩, Fin.ext (by dsimp [idx]; omega)⟩
-          invFun := fun a ↦ ⟨a.1.1 - 2 * k.1, by have := (hfib a).2; omega⟩
+        { toFun := fun u ↦ ⟨⟨2 * k.val + u.val, by omega⟩, Fin.ext (by dsimp [idx]; omega)⟩
+          invFun := fun a ↦ ⟨a.val.val - 2 * k.val, by have := (hfib a).2; omega⟩
           left_inv := fun u ↦ by ext; dsimp; omega
           right_inv := fun a ↦ by ext; dsimp; have := (hfib a).1; omega }
       have hsub :
@@ -187,9 +190,9 @@ theorem charpoly_complexRealJordanBlock {R : Type*} [CommRing R] (r : ℕ) (α �
             complexRealRotationBlock α β := by
         ext u v
         rw [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm]
-        change complexRealJordanBlock r' α β ⟨2 * k.1 + u.1, by omega⟩
-          ⟨2 * k.1 + v.1, by omega⟩ = complexRealRotationBlock α β u v
-        have hd : (2 * k.1 + v.1) / 2 = (2 * k.1 + u.1) / 2 := by omega
+        change complexRealJordanBlock r' α β ⟨2 * k.val + u.val, by omega⟩
+          ⟨2 * k.val + v.val, by omega⟩ = complexRealRotationBlock α β u v
+        have hd : (2 * k.val + v.val) / 2 = (2 * k.val + u.val) / 2 := by omega
         rw [complexRealJordanBlock_apply_diag_block r' α β hd]
         congr 1 <;> ext <;> dsimp <;> omega
       rw [← Matrix.charpoly_reindex e.symm, hsub, charpoly_complexRealRotationBlock]
@@ -1207,7 +1210,7 @@ section Witnesses
 
 /-- Non-vacuity `2 × 2` witness: `Matrix.complexRealRotationBlock 0 1` (`p_r = 0, p_c = 1`) is
 not similar over `ℝ` to `Matrix.upperJordanBlock 2 0` (`p_r = 1, p_c = 0`). -/
-theorem realJordanNormalMatrix_non_similar_witness_fin_two :
+private theorem realJordanNormalMatrix_non_similar_witness_fin_two :
     ¬ IsSimilar (complexRealRotationBlock (0 : ℝ) 1) (upperJordanBlock 2 (0 : ℝ)) := by
   intro hsim
   have hdet := hsim.det_eq
@@ -1219,7 +1222,7 @@ theorem realJordanNormalMatrix_non_similar_witness_fin_two :
 `J₂ = realJordanNormalMatrix Fin.elim0 Fin.elim0 ![1, 1] ![0, 0] ![1, 1] rfl` (`2` blocks of
 size `1`) share the exact same characteristic polynomial `(X ^ 2 + 1) ^ 2`, yet are not similar
 over `ℝ`. -/
-theorem realJordanNormalMatrix_non_similar_witness_fin_four :
+private theorem realJordanNormalMatrix_non_similar_witness_fin_four :
     let J₁ : Matrix (Fin 4) (Fin 4) ℝ := complexRealJordanBlock 2 (0 : ℝ) 1
     let J₂ : Matrix (Fin 4) (Fin 4) ℝ :=
       realJordanNormalMatrix (Fin.elim0 : Fin 0 → ℕ) Fin.elim0 ![1, 1] ![0, 0] ![1, 1] rfl

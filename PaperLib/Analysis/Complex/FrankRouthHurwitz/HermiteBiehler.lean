@@ -6,6 +6,7 @@ module
 
 public import PaperLib.Analysis.Complex.FrankRouthHurwitz.Basic
 public import PaperLib.Analysis.Interlacing.Wagner
+import Mathlib.Topology.Algebra.Order.Polynomial
 
 /-!
 # Rotated Complex Hermite–Biehler Theorem
@@ -32,6 +33,12 @@ upper-half-plane ratio bounds, Wronskian positivity, and the complex Hermite–B
   `Polynomial.isComplexHurwitzStable_iff_wronskian_rot_pos`,
   `Polynomial.isComplexHurwitzStable_iff_hermiteBiehler`: general-degree and Wronskian forms of
   the complex Hermite–Biehler theorem.
+
+## References
+
+* Anthony Hastir, Riccardo Muolo, *A generalized Routh-Hurwitz criterion for the stability
+  analysis of polynomials with complex coefficients: application to the PI-control of vibrating
+  structures*, arXiv:2307.02823 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -487,7 +494,7 @@ private lemma exists_eval_neg_of_coeff_neg_of_natDegree_le {P : ℝ[X]} {d : ℕ
   by_cases hd0 : (-P).natDegree = 0
   · have hP0 : P.natDegree = 0 := by rwa [natDegree_neg] at hd0
     exact ⟨0, by rw [eq_C_of_natDegree_eq_zero hP0, eval_C]; rwa [← hdeg, hP0] at hc⟩
-  · obtain ⟨x, hx⟩ := (((-P).tendsto_atTop_of_leadingCoeff_nonneg
+  · obtain ⟨x, hx⟩ := ((tendsto_atTop_of_leadingCoeff_nonneg (P := -P)
       (natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero hd0)) hlead.le).eventually
       (Filter.eventually_gt_atTop (0 : ℝ))).exists
     exact ⟨x, by simpa using hx⟩

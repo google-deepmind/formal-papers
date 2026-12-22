@@ -29,6 +29,12 @@ evaluations involving `Real.upperIncompleteGamma` ($\Gamma(-n, y)$) and `Real.di
 * `Real.integral_Ioi_pow_mul_exp_neg_mul_log`: logarithmic Laplace-Mellin evaluation
   $\int_0^\infty x^n e^{-c x} \log x\,dx = \Gamma(n + 1) c^{-(n+1)}(\psi(n + 1) - \log c)$
   (Gradshteyn and Ryzhik, 7th ed., formula 4.352-1).
+
+## References
+
+* Vaibhav Kumar, Barry Cardiff, Mark F. Flanagan, *NOMA-Based Cooperative Relaying with Receive
+  Diversity in Nakagami-m Fading Channels*, arXiv:2011.11692 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

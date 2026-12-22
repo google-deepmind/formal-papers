@@ -55,6 +55,11 @@ complex sphere monomial moments and almost-sure coordinate bounds.
   `ProbabilityTheory.ae_norm_apply_lt_one_uniformSphereMeasure_complex`,
   `ProbabilityTheory.ae_apply_ne_one_uniformSphereMeasure_complex`: null-singleton theorem and
   almost-sure coordinate bounds.
+
+## References
+
+* Benoît Collins, Sho Matsumoto, *Weingarten Calculus with Virtual Isometries*, arXiv:2510.21186
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +328,7 @@ theorem integrable_prod_norm_sq_pow_uniformSphereMeasure_complex {n : ℕ} (m : 
     calc
       ‖(u : EuclideanSpace ℂ (Fin n)) i‖ ≤ ‖(u : EuclideanSpace ℂ (Fin n))‖ :=
         PiLp.norm_apply_le _ i
-      _ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      _ = 1 := mem_sphere_zero_iff_norm.mp u.property
   exact pow_le_one₀ (norm_nonneg _) hi
 
 private lemma gamma_nat_div_gamma_add_nat_eq_inv_ascFactorial {n : ℕ} (hn : 0 < n) (M : ℕ) :
@@ -437,7 +442,7 @@ theorem integrable_prod_pow_mul_conj_pow_uniformSphereMeasure_complex {n : ℕ} 
     calc
       ‖(u : EuclideanSpace ℂ (Fin n)) i‖ ≤ ‖(u : EuclideanSpace ℂ (Fin n))‖ :=
         PiLp.norm_apply_le _ i
-      _ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      _ = 1 := mem_sphere_zero_iff_norm.mp u.property
   have h1 : ‖(u : EuclideanSpace ℂ (Fin n)) i‖ ^ m i ≤ 1 := pow_le_one₀ (norm_nonneg _) hi
   have h2 : ‖(u : EuclideanSpace ℂ (Fin n)) i‖ ^ l i ≤ 1 := pow_le_one₀ (norm_nonneg _) hi
   calc
@@ -498,7 +503,7 @@ theorem integral_prod_pow_mul_conj_pow_uniformSphereMeasure_complex {n : ℕ} (h
             Complex.exp (-Complex.I * (θ i₀ : ℂ)) := by
         rw [← Complex.exp_conj]
         simp
-      rw [hconj, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [hconj, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add]
       have harg :
           (m i₀ : ℂ) * (Complex.I * (θ i₀ : ℂ)) + (l i₀ : ℂ) * (-Complex.I * (θ i₀ : ℂ)) =
             (Real.pi : ℂ) * Complex.I := by
@@ -600,7 +605,7 @@ private lemma measure_singleton_uniformSphereMeasure_complex {n : ℕ} (hn : 1 �
     (p : sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :
     uniformSphereMeasure (EuclideanSpace ℂ (Fin n)) {p} = 0 := by
   have hp0 : (p : EuclideanSpace ℂ (Fin n)) ≠ 0 := ne_zero_of_mem_sphere one_ne_zero p
-  have _ : Nontrivial (EuclideanSpace ℂ (Fin n)) := ⟨⟨p.1, 0, hp0⟩⟩
+  have _ : Nontrivial (EuclideanSpace ℂ (Fin n)) := ⟨⟨p.val, 0, hp0⟩⟩
   have hpi : IsProbabilityMeasure (uniformSphereMeasure (EuclideanSpace ℂ (Fin n))) :=
     inferInstance
   have _ : NeZero n := ⟨Nat.pos_iff_ne_zero.mp hn⟩

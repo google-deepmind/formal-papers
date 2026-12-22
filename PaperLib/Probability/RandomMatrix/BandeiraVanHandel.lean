@@ -71,6 +71,11 @@ entries (Bandeira–van Handel, *Ann. Probab.* 2016, Theorem 3.1, Corollary 3.12
   `ProbabilityTheory.exists_const_integral_opNorm_of_centered_bounded`: sharp expectation bounds.
 * `ProbabilityTheory.exists_bandeiraVanHandel_rademacher_witness`: concrete `2 × 2` symmetric
   Rademacher non-vacuity witness.
+
+## References
+
+* Alessio Catanzaro, Rajat Subhra Hazra, Diego Garlaschelli, *Spectra of random graphs with
+  discrete scale invariance*, arXiv:2509.12407 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -885,7 +890,7 @@ private lemma measureReal_opNorm_ge_le_of_trace_moment {Ω : Type*} [MeasurableS
             field_simp [pow_ne_zero (2 * p) hθ_pos.ne', pow_ne_zero (2 * p) h1ε_pos.ne']
     have hexp_eq : ((1 + ε) ^ (2 * p))⁻¹ = Real.exp (-(2 * (p : ℝ) * Real.log (1 + ε))) := by
       rw [Real.exp_neg, show 2 * (p : ℝ) * Real.log (1 + ε) = ((2 * p : ℕ) : ℝ) * Real.log (1 + ε)
-          by push_cast; ring, Real.exp_nat_mul, Real.exp_log h1ε_pos]
+          by push_cast; ring, exp_natCast_mul, Real.exp_log h1ε_pos]
     have hexp_le : Real.exp (-(2 * (p : ℝ) * Real.log (1 + ε))) ≤
         Real.exp (-(t ^ 2) / (C * K ^ 2)) := by
       refine Real.exp_le_exp.mpr ?_

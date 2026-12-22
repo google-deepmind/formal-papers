@@ -58,6 +58,11 @@ inequalities, and the Blackwell–Sherman–Stein equivalence theorem on finite 
   `ProbabilityTheory.isBlackwellSufficient_iff_forall_bayesRiskDominatesOn_finite`,
   `ProbabilityTheory.isBlackwellSufficient_iff_forall_riskIncrease_le_finite`:
   the Blackwell–Sherman–Stein equivalence theorem and explicit `iff` corollaries on finite spaces.
+
+## References
+
+* Tobias Mages, Christian Rohner, *Quantifying redundancies and synergies with measures of
+  inequality*, arXiv:2407.04415 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

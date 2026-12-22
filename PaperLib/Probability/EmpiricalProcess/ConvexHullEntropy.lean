@@ -39,6 +39,11 @@ sharpness counterexamples for large scales $\gamma > A$ and in $\ell^1(\mathbb{N
   `Metric.externalCoveringNumber_convexHull_lpOneHarmonicSet_ne_top`,
   `Metric.not_log_coveringNumber_convexHull_le_lp_one`: $\ell^1(\mathbb{N})$ counterexample with
   $O(1/\gamma)$ covering number of $F$ whose convex hull has $\Omega(1/\gamma)$ metric entropy.
+
+## References
+
+* Yifei Xiong, Nianqiao Phyllis Ju, Vinayak Rao, *Statistical Properties of Nonparametric MLE
+  under Laplace Noise*, arXiv:2608.25997 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,12 +206,12 @@ private lemma Icc_one_eq_image_range (K : ℕ) : Finset.Icc 1 K = (Finset.range 
   exact ⟨fun ⟨_, _⟩ ↦ ⟨k - 1, by omega, by omega⟩, fun ⟨_, _, _⟩ ↦ by omega⟩
 
 private lemma sum_fin_eq_sum_Icc (K : ℕ) (f : ℕ → ℝ) :
-    ∑ k : Fin K, f (k.1 + 1) = ∑ k ∈ Finset.Icc 1 K, f k := by
+    ∑ k : Fin K, f (k.val + 1) = ∑ k ∈ Finset.Icc 1 K, f k := by
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ f (k + 1)), Icc_one_eq_image_range,
     Finset.sum_image fun _ _ _ _ h ↦ by omega]
 
 private lemma prod_fin_eq_prod_Icc (K : ℕ) (f : ℕ → ℕ) :
-    ∏ k : Fin K, f (k.1 + 1) = ∏ k ∈ Finset.Icc 1 K, f k := by
+    ∏ k : Fin K, f (k.val + 1) = ∏ k ∈ Finset.Icc 1 K, f k := by
   rw [Fin.prod_univ_eq_prod_range (fun k ↦ f (k + 1)), Icc_one_eq_image_range,
     Finset.prod_image fun _ _ _ _ h ↦ by omega]
 
@@ -283,7 +288,7 @@ private abbrev maureyExp (K₀ k : ℕ) : ℕ :=
 
 private lemma dyadic_maurey_error_le (K₀ : ℕ) :
     (2 : ℝ) ^ (-(maureyK K₀ : ℤ)) + ∑ k : Fin (maureyK K₀),
-      (3 * (2 : ℝ) ^ (-((k.1 + 1 : ℕ) : ℤ))) / (2 : ℝ) ^ (maureyExp K₀ (k.1 + 1)) ≤
+      (3 * (2 : ℝ) ^ (-((k.val + 1 : ℕ) : ℤ))) / (2 : ℝ) ^ (maureyExp K₀ (k.val + 1)) ≤
       (31 / 32 : ℝ) * (2 : ℝ) ^ (-(maureyH K₀ : ℤ)) := by
   let H := maureyH K₀; let K := maureyK K₀; let e := maureyExp K₀
   have hterm (k j : ℕ) (hj : (k : ℤ) + (e k : ℤ) = (H : ℤ) + 4 + (j : ℤ)) :
@@ -438,9 +443,9 @@ private lemma externalCoveringNumber_convexHull_unitBall_aux
       simp only [m_fn]; push_cast
       rw [show (4 : ℝ) = (2 : ℝ) ^ 2 by norm_num, ← pow_mul, mul_comm, pow_mul]]
     exact Real.sqrt_sq (by positivity)
-  let diff (k : ℕ) (u : N_net (k + 1)) : E := u.1 - π k u.1
-  let TupleType := ∀ k : Fin K, Sym (N_net (k.1 + 1)) (m_fn (k.1 + 1))
-  let evalTuple (t : TupleType) : E := ∑ k : Fin K, symAvg (diff k.1) (m_fn (k.1 + 1)) (t k)
+  let diff (k : ℕ) (u : N_net (k + 1)) : E := u.val - π k u.val
+  let TupleType := ∀ k : Fin K, Sym (N_net (k.val + 1)) (m_fn (k.val + 1))
+  let evalTuple (t : TupleType) : E := ∑ k : Fin K, symAvg (diff k.val) (m_fn (k.val + 1)) (t k)
   let C_cov : Finset E := Finset.univ.image evalTuple
   have hC_cov_isCover : IsCover (Real.toNNReal γ) (convexHull ℝ F) (C_cov : Set E) := by
     rw [isCover_iff_forall_mem_dist hγ_pos.le]; intro g hg
@@ -460,7 +465,7 @@ private lemma externalCoveringNumber_convexHull_unitBall_aux
         (fun _ ↦ (hpK (hSF hfS)).1) (fun d ih _ ↦ (hπ (K - (d + 1)) _ (by
           have h' := ih (by omega); rwa [show K - d = (K - (d + 1)) + 1 by omega] at h')).1) d
       simpa [ynode, show K - (K - k) = k by omega] using h (K - k) (by omega)
-    let tgt (k : Fin K) : E := ∑ f ∈ S, w f • (ynode (k.1 + 1) f - π k.1 (ynode (k.1 + 1) f))
+    let tgt (k : Fin K) : E := ∑ f ∈ S, w f • (ynode (k.val + 1) f - π k.val (ynode (k.val + 1) f))
     have hg_decomp : g = (∑ f ∈ S, w f • (f - ynode K f)) + ∑ k : Fin K, tgt k := by
       have htele {f : E} (hfS : f ∈ S) : f = (f - ynode K f) +
           ∑ k ∈ Finset.range K, (ynode (k + 1) f - π k (ynode (k + 1) f)) := by
@@ -470,20 +475,20 @@ private lemma externalCoveringNumber_convexHull_unitBall_aux
       rw [← hgw, Finset.sum_congr rfl fun f hfS ↦ congrArg (w f • ·) (htele hfS)]
       simp_rw [smul_add, Finset.sum_add_distrib, Finset.smul_sum]; congr 1
       rw [Finset.sum_comm, ← Fin.sum_univ_eq_sum_range]
-    have hmaurey_lvl (k : Fin K) : ∃ s : Sym (N_net (k.1 + 1)) (m_fn (k.1 + 1)),
-        ‖symAvg (diff k.1) (m_fn (k.1 + 1)) s - tgt k‖ ≤
-          (3 * δ (k.1 + 1)) / Real.sqrt (m_fn (k.1 + 1) : ℝ) := by
-      let nd (r : S) : N_net (k.1 + 1) := ⟨ynode (k.1 + 1) r.1, hynode_mem k.2 r.2⟩
-      obtain ⟨φ, hφ⟩ := exists_uniform_avg_norm_sub_le (ι := S) (fun r ↦ diff k.1 (nd r))
-        (fun r ↦ (hπ k.1 _ (nd r).2).2) (fun r ↦ hw0 r.1 r.2)
+    have hmaurey_lvl (k : Fin K) : ∃ s : Sym (N_net (k.val + 1)) (m_fn (k.val + 1)),
+        ‖symAvg (diff k.val) (m_fn (k.val + 1)) s - tgt k‖ ≤
+          (3 * δ (k.val + 1)) / Real.sqrt (m_fn (k.val + 1) : ℝ) := by
+      let nd (r : S) : N_net (k.val + 1) := ⟨ynode (k.val + 1) r.val, hynode_mem k.isLt r.property⟩
+      obtain ⟨φ, hφ⟩ := exists_uniform_avg_norm_sub_le (ι := S) (fun r ↦ diff k.val (nd r))
+        (fun r ↦ (hπ k.val _ (nd r).property).2) (fun r ↦ hw0 r.val r.property)
         (by rw [Finset.sum_coe_sort S w]; exact hw1)
-        (m := m_fn (k.1 + 1)) (Nat.pow_pos (by norm_num))
+        (m := m_fn (k.val + 1)) (Nat.pow_pos (by norm_num))
       refine ⟨Sym.mk (Multiset.ofList (List.ofFn fun j ↦ nd (φ j))) (by simp), ?_⟩
-      have heq : symAvg (diff k.1) (m_fn (k.1 + 1))
+      have heq : symAvg (diff k.val) (m_fn (k.val + 1))
           ⟨Multiset.ofList (List.ofFn fun j ↦ nd (φ j)), by simp⟩ =
-          ((m_fn (k.1 + 1) : ℝ))⁻¹ • ∑ j : Fin (m_fn (k.1 + 1)), diff k.1 (nd (φ j)) := by
+          ((m_fn (k.val + 1) : ℝ))⁻¹ • ∑ j : Fin (m_fn (k.val + 1)), diff k.val (nd (φ j)) := by
         simp [symAvg, List.map_ofFn, List.sum_ofFn]
-      have htgt : tgt k = ∑ r : S, w r.1 • diff k.1 (nd r) := by
+      have htgt : tgt k = ∑ r : S, w r.val • diff k.val (nd r) := by
         dsimp only [tgt, diff, nd]; exact (Finset.sum_coe_sort S _).symm
       rw [heq, htgt]; exact hφ
     choose tuple htuple using hmaurey_lvl
@@ -495,12 +500,12 @@ private lemma externalCoveringNumber_convexHull_unitBall_aux
           (by simpa [ynode, chainDown] using (hpK (hSF hfS)).2) (hw0 f hfS)).trans_eq
         (by rw [← Finset.sum_mul, hw1, one_mul]))
     have hsum_err : ‖g - evalTuple tuple‖ ≤
-        δ K + ∑ k : Fin K, (3 * δ (k.1 + 1)) / (2 : ℝ) ^ (e (k.1 + 1)) := by
+        δ K + ∑ k : Fin K, (3 * δ (k.val + 1)) / (2 : ℝ) ^ (e (k.val + 1)) := by
       rw [show g - evalTuple tuple = (∑ f ∈ S, w f • (f - ynode K f)) +
-          ∑ k : Fin K, (tgt k - symAvg (diff k.1) (m_fn (k.1 + 1)) (tuple k)) by
+          ∑ k : Fin K, (tgt k - symAvg (diff k.val) (m_fn (k.val + 1)) (tuple k)) by
         rw [hg_decomp]; simp only [evalTuple, Finset.sum_sub_distrib]; abel]
       refine (norm_add_le _ _).trans (add_le_add hrem ((norm_sum_le _ _).trans
-        (Finset.sum_le_sum fun k _ ↦ by rw [norm_sub_rev, ← hsqrt_m (k.1 + 1)]; exact htuple k)))
+        (Finset.sum_le_sum fun k _ ↦ by rw [norm_sub_rev, ← hsqrt_m (k.val + 1)]; exact htuple k)))
     rw [dist_eq_norm]; linarith [hsum_err, dyadic_maurey_error_le K₀, hH_gamma,
       show (0 : ℝ) ≤ (2 : ℝ) ^ (-(H : ℤ)) by positivity]
   have hcov_card : externalCoveringNumber (Real.toNNReal γ) (convexHull ℝ F) ≤ C_cov.card :=
@@ -510,7 +515,7 @@ private lemma externalCoveringNumber_convexHull_unitBall_aux
     dsimp only [TupleType]; rw [Fintype.card_pi, ← prod_fin_eq_prod_Icc]
     exact Finset.prod_le_prod fun k _ ↦ by
       rw [Sym.card_sym_eq_choose, Fintype.card_coe]
-      exact Nat.choose_le_choose _ (by have := hN_card (k.1 + 1); omega)
+      exact Nat.choose_le_choose _ (by have := hN_card (k.val + 1); omega)
   have hlog_prod : Real.log ((externalCoveringNumber (Real.toNNReal γ)
       (convexHull ℝ F)).toNat : ℝ) ≤
       ∑ k ∈ Finset.Icc 1 K, Real.log (((2 ^ k + m_fn k).choose (m_fn k) : ℕ) : ℝ) :=
@@ -764,7 +769,7 @@ private lemma norm_lpOne_spike (k : ℕ) : ‖lp1Spike k‖ = (k + 1 : ℝ)⁻¹
 
 private lemma lp1Spike_inj : Function.Injective lp1Spike := fun a b hab ↦ by_contra fun hne ↦ by
   have h1 := congrArg (fun z : lp (fun _ : ℕ ↦ ℝ) 1 ↦ z a) hab
-  simp only [lp1Spike, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+  simp only [lp1Spike, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
     Pi.single_eq_same, Pi.single_eq_of_ne hne, mul_zero, mul_one] at h1
   linarith [show (0 : ℝ) < (a + 1 : ℝ)⁻¹ by positivity]
 
@@ -879,7 +884,7 @@ theorem not_log_coveringNumber_convexHull_le_lp_one :
         exact_mod_cast (Finset.card_le_card (Finset.mem_powerset.1 hT)).trans_eq hI_card)
   have hv_coord (T : Finset ℕ) (i : ℕ) :
       (v T) i = if i ∈ T then (m : ℝ)⁻¹ * (i + 1 : ℝ)⁻¹ else 0 := by
-    simp only [v, lp1Spike, lp.coeFn_smul, lp.coeFn_sum, Pi.smul_apply, Finset.sum_apply,
+    simp only [v, lp1Spike, FunLike.coe_smul, FunLike.coe_sum, Pi.smul_apply, Finset.sum_apply,
       smul_eq_mul, lp.single_apply, Pi.single_apply, Finset.mul_sum, mul_ite, mul_one, mul_zero]
     exact Finset.sum_ite_eq T i (fun k ↦ (m : ℝ)⁻¹ * (k + 1 : ℝ)⁻¹)
   have hdist_lower : ∀ T ∈ I.powerset, ∀ T' ∈ I.powerset,

@@ -45,6 +45,8 @@ All public declarations live in `namespace PaperLib.Finset`.
   2000](https://doi.org/10.1002/0471722154)
 * [P. Keevash, N. Lifshitz, E. Long, and D. Minzer, *Forbidden intersections for codes*,
   Journal of the London Mathematical Society, 2023](https://doi.org/10.1112/jlms.12801)
+* Nataly Brukhim, Ariel Bruner, Orit E. Raz, *A note on the distinct distances problem over
+  finite fields*, arXiv:2510.10869 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

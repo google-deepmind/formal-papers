@@ -80,6 +80,8 @@ corollaries for recursive subsquare decompositions:
 
 * Mickaël Maazoun, *On the Brownian separable permuton*, Combinatorics, Probability and Computing
   29 (2020), no. 2, 241–266, doi:10.1017/S0963548319000300, Theorems 1.4 and 1.6.
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

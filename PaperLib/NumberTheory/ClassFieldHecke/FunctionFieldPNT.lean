@@ -14,7 +14,7 @@ import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 # Prime Number Theorem for Function-Field Hecke Characters
 
 This module proves the explicit Prime Number Theorem for idelic and ideal-theoretic Hecke
-characters on global function fields $K/\mathbb{F}_q$ (`\label{lem:PNT}`):
+characters on global function fields $K/\mathbb{F}_q$:
 
 1. **Weighted place-sum / logarithmic-derivative identity**
    (`heckeWeightedPlaceSum_eq_neg_sum_roots`, `norm_heckeWeightedPlaceSum_le`):
@@ -27,7 +27,7 @@ characters on global function fields $K/\mathbb{F}_q$ (`\label{lem:PNT}`):
    bounded in norm by $(2g - 2 + \deg \mathfrak{m}(\xi))\, q^{N/2}$ via Weil's Riemann Hypothesis
    (`norm_root_heckeCompleteLRecipPoly_eq_sqrt`).
 2. **Small-degree place bounds** (`sum_properDivisors_weightedPlaceCount_le_general`,
-   `sum_properDivisors_weightedPlaceCount_le` for `\label{eq:smallplaces}`):
+   `sum_properDivisors_weightedPlaceCount_le` for ):
    for arbitrary finite $\mathbb{F}_q$ ($q \ge 2$) and sharpened to $(3 + 8g) q^{N/2}$ when
    $q \ge 3$.
 3. **Explicit conductor degree and affine prime-ideal bounds**
@@ -35,7 +35,7 @@ characters on global function fields $K/\mathbb{F}_q$ (`\label{lem:PNT}`):
    `norm_sum_coprimePrimeIdealsOfNormPow_heckeIdealCharOfIdelic_le`,
    `norm_sum_coprimePrimeIdealsOfNormPow_heckeChar_le`,
    `abs_ncard_coprimePrimeIdealsOfNormPow_sub_le`):
-   proves parts (i) and (ii) of `\label{lem:PNT}` on any affine Dedekind model $\mathcal{O}$ of
+   proves parts (i) and (ii) of on any affine Dedekind model $\mathcal{O}$ of
    $K/\mathbb{F}_q$ with $t = \# S_\infty$ infinite places and
    $\omega(\mathfrak{f}) = \mathrm{idealOmega}(\mathfrak{f})$ prime divisors of $\mathfrak{f}$.
 4. **Concrete non-vacuity witnesses on $\mathbb{F}_3(X)$**:
@@ -184,7 +184,7 @@ private lemma heckeLSeriesCoeff_eq_sum_toFinset (hK : IsFunctionField Fq K)
   rw [heckeLSeriesCoeff_def]
   let _ : Finite (Divisor.effectiveDivisorsOfDegree Fq K r) := hfin.to_subtype
   let _ : Fintype (Divisor.effectiveDivisorsOfDegree Fq K r) := Fintype.ofFinite _
-  exact Finset.sum_bij (fun D _ ↦ D.1) (fun D _ ↦ hfin.mem_toFinset.mpr D.2)
+  exact Finset.sum_bij (fun D _ ↦ D.val) (fun D _ ↦ hfin.mem_toFinset.mpr D.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun D hD ↦ ⟨⟨D, hfin.mem_toFinset.mp hD⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -461,7 +461,7 @@ theorem norm_heckeWeightedPlaceSum_le (hK : IsFunctionField Fq K)
 
 end WeightedPlaceSum
 
-/-! ### 2. Small-degree place bounds (`\label{eq:smallplaces}`) -/
+/-! ### 2. Small-degree place bounds -/
 
 section SmallDegreePlaces
 
@@ -556,7 +556,7 @@ theorem sum_properDivisors_weightedPlaceCount_le_general (hK : IsFunctionField F
     (by norm_num) (by rw [div_le_iff₀ (by linarith)]; linarith)
     (by rw [div_le_iff₀ (by linarith)]; linarith) N]
 
-/-- **Small-degree place bound (`\label{eq:smallplaces}`)** for $q \ge 3$:
+/-- **Small-degree place bound** for $q \ge 3$:
 $\sum_{d \mid N, d < N} d B_d \le (3 + 8g)\, q^{N/2}$. -/
 theorem sum_properDivisors_weightedPlaceCount_le (hK : IsFunctionField Fq K)
     (hex : IsIntegrallyClosedIn Fq K) (hq3 : 3 ≤ Nat.card Fq) (N : ℕ) :
@@ -599,7 +599,7 @@ theorem abs_mul_ncard_places_degree_sub_pow_le (hK : IsFunctionField Fq K)
 
 end SmallDegreePlaces
 
-/-! ### 3. Prime Number Theorem for function-field Hecke characters (`\label{lem:PNT}`) -/
+/-! ### 3. Prime Number Theorem for function-field Hecke characters -/
 
 section HeckePNT
 
@@ -678,8 +678,8 @@ theorem finite_coprimePrimeIdealsOfNormPow (hK : IsFunctionField Fq K) (f : Idea
     ((Place.finite_setOf_degree_le hK N).subset hsub).to_subtype
   exact Finite.of_injective
     (fun p : coprimePrimeIdealsOfNormPow (Fq := Fq) O f N ↦
-      (⟨Place.ofPrime Fq K p.1, Nat.pow_right_injective Finite.one_lt_card
-        ((absNorm_prime_eq_pow_degree O K hK p.1).symm.trans p.2.2)⟩ :
+      (⟨Place.ofPrime Fq K p.val, Nat.pow_right_injective Finite.one_lt_card
+        ((absNorm_prime_eq_pow_degree O K hK p.val).symm.trans p.property.2)⟩ :
         {P : Place Fq K | P.degree = N}))
     fun _ _ h ↦ Subtype.ext (Place.ofPrime_injective Fq K (congrArg Subtype.val h))
 
@@ -693,7 +693,7 @@ noncomputable def coprimePrimeIdealAsUnit {f : Ideal O} {p : HeightOneSpectrum O
 
 lemma coprimePrimeIdealAsUnit_def {f : Ideal O} {p : HeightOneSpectrum O}
     (hfp : ¬ f ≤ p.asIdeal) :
-    (coprimePrimeIdealAsUnit (K := K) O hfp).1 =
+    (coprimePrimeIdealAsUnit (K := K) O hfp).val =
       Units.mk0 (p.asIdeal : FractionalIdeal O⁰ K)
         (FractionalIdeal.coeIdeal_ne_zero.mpr p.ne_bot) := rfl
 
@@ -701,10 +701,11 @@ private lemma ncard_primes_ge_eq_idealOmega {f : Ideal O} (hf : f ≠ ⊥) :
     {p : HeightOneSpectrum O | f ≤ p.asIdeal}.ncard = idealOmega f := by
   rw [idealOmega_of_ne_bot hf, ← Nat.card_coe_set_eq]
   exact Nat.card_congr
-    { toFun := fun p ↦ ⟨p.1.asIdeal, p.1.isPrime, Ideal.dvd_iff_le.mpr p.2⟩
-      invFun := fun P ↦ ⟨⟨P.1, P.2.1, fun hbot ↦ hf (by
-        have hdvd := P.2.2; rw [hbot, ← Ideal.zero_eq_bot] at hdvd; exact zero_dvd_iff.mp hdvd)⟩,
-        Ideal.dvd_iff_le.mp P.2.2⟩
+    { toFun := fun p ↦ ⟨p.val.asIdeal, p.val.isPrime, Ideal.dvd_iff_le.mpr p.property⟩
+      invFun := fun P ↦ ⟨⟨P.val, P.property.1, fun hbot ↦ hf (by
+        have hdvd := P.property.2; rw [hbot, ← Ideal.zero_eq_bot] at hdvd; exact zero_dvd_iff.mp
+            hdvd)⟩,
+        Ideal.dvd_iff_le.mp P.property.2⟩
       left_inv := fun _ ↦ Subtype.ext (HeightOneSpectrum.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
 
@@ -826,7 +827,7 @@ private lemma norm_sum_coprimePrimeIdeals_sub_sum_places_le [Algebra.FiniteType 
           ncard_primes_ge_eq_idealOmega O hf])))
   exact_mod_cast hcard_le
 
-/-- **Prime Number Theorem for idelic Hecke characters on an affine model (`\label{lem:PNT}`(i),
+/-- **Prime Number Theorem for idelic Hecke characters on an affine model ( (i),
 intrinsic conductor form)**:
 $\|\sum_{\mathfrak{p} \nmid \mathfrak{f},\,\mathcal{N}(\mathfrak{p}) = q^N}
 \chi_{\mathrm{Hecke}}(\mathfrak{p})\| \le
@@ -840,7 +841,8 @@ theorem norm_sum_coprimePrimeIdealsOfNormPow_heckeIdealCharOfIdelic_le [Algebra.
     ‖∑ p ∈ (finite_coprimePrimeIdealsOfNormPow (Fq := Fq) O hK f N).toFinset.attach,
         ((heckeIdealCharOfIdelic hK O ξ
           (coprimePrimeIdealAsUnit (K := K) O
-            (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.2).1 (hle.trans hcp))) : Circle) : ℂ)‖ ≤
+            (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.property).1
+                (hle.trans hcp))) : Circle) : ℂ)‖ ≤
       (10 * (genus Fq K : ℝ) + 1 + (Divisor.degree (conductorDivisor hK ξ) : ℝ)) *
         (Nat.card Fq : ℝ) ^ ((N : ℝ) / 2) / (N : ℝ) +
         ((infinitePlaces Fq K O).ncard : ℝ) + (idealOmega f : ℝ) := by
@@ -848,12 +850,13 @@ theorem norm_sum_coprimePrimeIdealsOfNormPow_heckeIdealCharOfIdelic_le [Algebra.
   let C_N := (finite_coprimePrimeIdealsOfNormPow (Fq := Fq) O hK f N).toFinset
   have hsum_eq : (∑ p ∈ C_N.attach, ((heckeIdealCharOfIdelic hK O ξ
         (coprimePrimeIdealAsUnit (K := K) O
-          (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.2).1 (hle.trans hcp))) : Circle) : ℂ)) =
+          (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.property).1
+              (hle.trans hcp))) : Circle) : ℂ)) =
       ∑ p ∈ C_N, heckePlaceValue hK ξ (Place.ofPrime Fq K p) := by
     rw [← Finset.sum_attach C_N (fun p ↦ heckePlaceValue hK ξ (Place.ofPrime Fq K p))]
     exact Finset.sum_congr rfl fun p _ ↦
-      (heckePlaceValue_ofPrime_eq_heckeIdealCharOfIdelic hK O hξ.continuous p.1
-        (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.2).1 (hle.trans hcp))).symm
+      (heckePlaceValue_ofPrime_eq_heckeIdealCharOfIdelic hK O hξ.continuous p.val
+        (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.property).1 (hle.trans hcp))).symm
   rw [hsum_eq]
   have htri := norm_add_le
     ((∑ p ∈ C_N, heckePlaceValue hK ξ (Place.ofPrime Fq K p)) -
@@ -865,7 +868,7 @@ theorem norm_sum_coprimePrimeIdealsOfNormPow_heckeIdealCharOfIdelic_le [Algebra.
     norm_sum_places_degree_heckePlaceValue_le hK hex hq3 hξ hnot hN]
 
 /-- **Prime Number Theorem for unitary Hecke characters modulo $\mathfrak{f}$
-(`\label{lem:PNT}`(i))**:
+( (i))**:
 $\|\sum_{\mathfrak{p} \nmid \mathfrak{f},\,\mathcal{N}(\mathfrak{p}) = q^N} \chi_I(\mathfrak{p})\|
 \le (10g + 3 + \log_q \mathcal{N}(\mathfrak{f}) + c_\infty)\, q^{N/2} / N + t +
 \omega(\mathfrak{f})$. -/
@@ -876,13 +879,13 @@ theorem norm_sum_coprimePrimeIdealsOfNormPow_heckeChar_le [Algebra.FiniteType Fq
     (hnot : ¬ IsNormTwist Fq K ξ) (hdvd : finiteConductor hK O ξ ∣ f)
     (hχ_eq : ∀ I : coprimeFracIdeals O K f,
       heckeIdealCharOfIdelic hK O ξ
-        ⟨I.1, fun p hp ↦ I.2 p ((Ideal.dvd_iff_le.mp hdvd).trans hp)⟩ = χ_I I)
+        ⟨I.val, fun p hp ↦ I.property p ((Ideal.dvd_iff_le.mp hdvd).trans hp)⟩ = χ_I I)
     {c_inf : ℝ} (hdeg_le : (Divisor.degree (conductorDivisor hK ξ) : ℝ) ≤
       Real.log (Ideal.absNorm f : ℝ) / Real.log (Nat.card Fq : ℝ) + c_inf)
     {N : ℕ} (hN : 1 ≤ N) :
     ‖∑ p ∈ (finite_coprimePrimeIdealsOfNormPow (Fq := Fq) O hK f N).toFinset.attach,
         ((χ_I (coprimePrimeIdealAsUnit (K := K) O
-          ((Set.Finite.mem_toFinset _).mp p.2).1) : Circle) : ℂ)‖ ≤
+          ((Set.Finite.mem_toFinset _).mp p.property).1) : Circle) : ℂ)‖ ≤
       (10 * (genus Fq K : ℝ) + 3 +
           Real.log (Ideal.absNorm f : ℝ) / Real.log (Nat.card Fq : ℝ) + c_inf) *
         (Nat.card Fq : ℝ) ^ ((N : ℝ) / 2) / (N : ℝ) +
@@ -890,13 +893,14 @@ theorem norm_sum_coprimePrimeIdealsOfNormPow_heckeChar_le [Algebra.FiniteType Fq
   have hsum_congr :
       (∑ p ∈ (finite_coprimePrimeIdealsOfNormPow (Fq := Fq) O hK f N).toFinset.attach,
         ((χ_I (coprimePrimeIdealAsUnit (K := K) O
-          ((Set.Finite.mem_toFinset _).mp p.2).1) : Circle) : ℂ)) =
+          ((Set.Finite.mem_toFinset _).mp p.property).1) : Circle) : ℂ)) =
       ∑ p ∈ (finite_coprimePrimeIdealsOfNormPow (Fq := Fq) O hK f N).toFinset.attach,
         ((heckeIdealCharOfIdelic hK O ξ (coprimePrimeIdealAsUnit (K := K) O
-          (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.2).1
+          (fun hcp ↦ ((Set.Finite.mem_toFinset _).mp p.property).1
             ((Ideal.dvd_iff_le.mp hdvd).trans hcp))) : Circle) : ℂ) :=
     Finset.sum_congr rfl fun p _ ↦ by
-      rw [← hχ_eq (coprimePrimeIdealAsUnit (K := K) O ((Set.Finite.mem_toFinset _).mp p.2).1)]; rfl
+      rw [← hχ_eq (coprimePrimeIdealAsUnit (K :=
+          K) O ((Set.Finite.mem_toFinset _).mp p.property).1)]; rfl
   rw [hsum_congr]
   have hint := norm_sum_coprimePrimeIdealsOfNormPow_heckeIdealCharOfIdelic_le O hK hex hq3 hf hξ
     hnot hdvd hN
@@ -910,8 +914,8 @@ theorem norm_sum_coprimePrimeIdealsOfNormPow_heckeChar_le [Algebra.FiniteType Fq
       (Nat.cast_nonneg N)
   linarith
 
-/-- **Prime Number Theorem for prime ideals coprime to $\mathfrak{f}$ (`\label{lem:PNT}`(ii))**:
-$|\#\{\mathfrak{p} \nmid \mathfrak{f} : \mathcal{N}(\mathfrak{p}) = q^N\} - q^N / N| \le
+/-- **Prime Number Theorem for prime ideals coprime to $\mathfrak{f}$ ( (ii))**:
+$|\#\{\mathfrak{p} \nmid \mathfrak{f}: \mathcal{N}(\mathfrak{p}) = q^N\} - q^N / N| \le
 (10g + 4)\, q^{N/2} / N + t + \omega(\mathfrak{f})$. -/
 theorem abs_ncard_coprimePrimeIdealsOfNormPow_sub_le [Algebra.FiniteType Fq O]
     (hK : IsFunctionField Fq K) (hex : IsIntegrallyClosedIn Fq K) (hq3 : 3 ≤ Nat.card Fq)
@@ -1048,7 +1052,7 @@ private noncomputable def ωInftyZMod3 :
           have hval : (((ζ : Pinf.Completionˣ) : Pinf.Completion)) ^
               (Nat.card 𝓀[Pinf.Completion] - 1) = 1 :=
             (Units.val_pow_eq_pow_val _ _).symm.trans
-              (congrArg Units.val ((mem_rootsOfUnity _ _).mp ζ.2))
+              (congrArg Units.val ((mem_rootsOfUnity _ _).mp ζ.property))
           have h3 : Nat.card 𝓀[Pinf.Completion] - 1 = 2 := by rw [natCard_res_infty_zmod3]
           exact sq_eq_one_iff.mp (h3 ▸ hval)
         change (if ((ζ₁ : Pinf.Completionˣ) : Pinf.Completion) *
@@ -1089,7 +1093,7 @@ private lemma localSignCharInftyZMod3_props :
       localPrincipalUnit_rootsOfUnity Pinf ϖInftyZMod3 ord_ϖInftyZMod3 ⟨ζ, hζ⟩, map_one, hord0]
     simp
   refine ⟨hcont, le_antisymm ?_ ?_, fun cU ↦ ?_⟩
-  · rw [localCharConductorExp_le_iff hK Pinf hcont, IsConcreteLE.le_iff]; intro u hu
+  · rw [localCharConductorExp_le_iff hK Pinf hcont, le_iff_mem_imp_mem]; intro u hu
     have hord0 := (mem_unitFiltration_zero_completion_iff_ord_eq_zero Pinf).mp
       (unitFiltration_antitone (Nat.zero_le 1) hu)
     rw [MonoidHom.mem_ker]; dsimp only [localSignCharInftyZMod3]
@@ -1100,7 +1104,7 @@ private lemma localSignCharInftyZMod3_props :
     have hneg1 : (-1 : Pinf.Completionˣ) ∈
         rootsOfUnity (Nat.card 𝓀[Pinf.Completion] - 1) Pinf.Completion := by
       rw [mem_rootsOfUnity, natCard_res_infty_zmod3]; simp
-    have hker1 : localSignCharInftyZMod3 (-1) = 1 := (IsConcreteLE.le_iff.mp hle0)
+    have hker1 : localSignCharInftyZMod3 (-1) = 1 := (le_iff_mem_imp_mem.mp hle0)
       (rootsOfUnity_le_unitFiltration_zero Pinf.Completion
         (by rw [natCard_res_infty_zmod3]; decide) hneg1)
     rw [heval_root hneg1] at hker1
@@ -1139,7 +1143,7 @@ private lemma infinitePlacesFinset_ratFunc_eq (k : Type*) [Field k] :
   ext P; rw [mem_infinitePlacesFinset_iff, infinitePlaces_ratFunc_eq k, Set.mem_singleton_iff,
     Finset.mem_singleton]
 
-/-- Non-vacuity witness for `\label{lem:PNT}`(ii) on $\mathbb{F}_3(X)$ with affine model
+/-- Non-vacuity witness for (ii) on $\mathbb{F}_3(X)$ with affine model
 $\mathbb{F}_3[X]$ and modulus $\mathfrak{f} = (X)$. -/
 theorem exists_coprimePrimeIdealsOfNormPow_witness_ratFuncZMod3 :
     ∃ f : Ideal (ZMod 3)[X],
@@ -1184,7 +1188,7 @@ private lemma exists_witness_char_ratFuncZMod3 :
       IsIdelicHeckeChar hK ξ ∧ localConductorExp hK ξ (Place.infty (ZMod 3)) = 1 ∧
       ∀ I : coprimeFracIdeals (ZMod 3)[X] (RatFunc (ZMod 3)) f,
         heckeIdealCharOfIdelic hK (ZMod 3)[X] ξ
-          ⟨I.1, fun p hp ↦ I.2 p ((Ideal.dvd_iff_le.mp hdvd).trans hp)⟩ = χ_I I := by
+          ⟨I.val, fun p hp ↦ I.property p ((Ideal.dvd_iff_le.mp hdvd).trans hp)⟩ = χ_I I := by
   classical
   let hK := IsFunctionField.ratFunc (ZMod 3); let Pinf := Place.infty (ZMod 3)
   let f : Ideal (ZMod 3)[X] := Ideal.span {Polynomial.X}
@@ -1203,11 +1207,11 @@ private lemma exists_witness_char_ratFuncZMod3 :
     exact hχ_Pinf_cont
   let infChar : coprimeUnits (ZMod 3)[X] (RatFunc (ZMod 3)) f →* Circle :=
     { toFun := fun α ↦ ∏ w : infinitePlacesFinset (ZMod 3) (RatFunc (ZMod 3)) (ZMod 3)[X] hK,
-        χ_inf w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom α.1)
+        χ_inf w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom α.val)
       map_one' := Finset.prod_eq_one fun _ _ ↦ by simp
       map_mul' := fun α β ↦ by
         rw [← Finset.prod_mul_distrib]; exact Finset.prod_congr rfl fun w _ ↦ by
-          change χ_inf w.1 w.2 (Units.map _ (α.1 * β.1)) = _; rw [map_mul, map_mul] }
+          change χ_inf w.val w.property (Units.map _ (α.val * β.val)) = _; rw [map_mul, map_mul] }
   let ψ : coprimeUnits (ZMod 3)[X] (RatFunc (ZMod 3)) f →* Circle :=
     extendDirichletChar (ZMod 3)[X] (RatFunc (ZMod 3)) hf_ne χ₀ * infChar
   have hinf_mem : Pinf ∈ infinitePlacesFinset (ZMod 3) (RatFunc (ZMod 3)) (ZMod 3)[X] hK :=
@@ -1239,7 +1243,7 @@ private lemma exists_witness_char_ratFuncZMod3 :
       rw [← hc_eq, IsScalarTower.algebraMap_apply (ZMod 3) (ZMod 3)[X] (RatFunc (ZMod 3))]; rfl
     have hinf_eval : infChar ⟨uK, hu_mem⟩ = signCharZMod3 cU := by
       change ∏ w : infinitePlacesFinset (ZMod 3) (RatFunc (ZMod 3)) (ZMod 3)[X] hK,
-        χ_inf w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom uK) = _
+        χ_inf w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom uK) = _
       rw [huniq, Finset.prod_singleton, huK_eq]; exact hχ_Pinf_const cU
     change extendDirichletChar (ZMod 3)[X] (RatFunc (ZMod 3)) hf_ne χ₀ ⟨uK, hu_mem⟩ *
       infChar ⟨uK, hu_mem⟩ = 1
@@ -1249,15 +1253,15 @@ private lemma exists_witness_char_ratFuncZMod3 :
     by_cases hc1 : (cU : ZMod 3) = 1 <;> simp [hc1]
   have hex_gen (I : principalCoprimeFracIdeals (ZMod 3)[X] (RatFunc (ZMod 3)) f) :
       ∃ α : coprimeUnits (ZMod 3)[X] (RatFunc (ZMod 3)) f,
-        toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) α.1 = I.1 := by
+        toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) α.val = I.val := by
     obtain ⟨α, hα_mem, hα_eq⟩ :=
-      (mem_principalCoprimeFracIdeals_iff (ZMod 3)[X] (RatFunc (ZMod 3))).mp I.2
+      (mem_principalCoprimeFracIdeals_iff (ZMod 3)[X] (RatFunc (ZMod 3))).mp I.property
     exact ⟨⟨α, hα_mem⟩, hα_eq⟩
   have hψ_well {α β : coprimeUnits (ZMod 3)[X] (RatFunc (ZMod 3)) f}
-      (heq : toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) α.1 =
-        toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) β.1) : ψ α = ψ β := by
+      (heq : toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) α.val =
+        toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) β.val) : ψ α = ψ β := by
     obtain ⟨u, hu⟩ := exists_unit_of_toPrincipalIdeal_eq_one
-      (show toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) (α.1 * β.1⁻¹) = 1 by
+      (show toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) (α.val * β.val⁻¹) = 1 by
         rw [map_mul, map_inv, heq, mul_inv_cancel])
     have hmap := congrArg ψ (show α * β⁻¹ =
       ⟨Units.map (algebraMap (ZMod 3)[X] (RatFunc (ZMod 3))).toMonoidHom u,
@@ -1275,13 +1279,14 @@ private lemma exists_witness_char_ratFuncZMod3 :
             (hex_gen I).choose_spec, (hex_gen J).choose_spec]), map_mul] }
   obtain ⟨χ_I, hχ_I_ext⟩ := exists_extension_coprimeFracIdeals hK (ZMod 3)[X] hf_ne χ_P
   have hcompat (α : coprimeUnits (ZMod 3)[X] (RatFunc (ZMod 3)) f) :
-      χ_I ⟨toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) α.1,
-          (toPrincipalIdeal_mem_coprimeFracIdeals_iff (ZMod 3)[X] (RatFunc (ZMod 3))).mpr α.2⟩ =
+      χ_I ⟨toPrincipalIdeal (ZMod 3)[X] (RatFunc (ZMod 3)) α.val,
+          (toPrincipalIdeal_mem_coprimeFracIdeals_iff (ZMod 3)[X] (RatFunc
+              (ZMod 3))).mpr α.property⟩ =
         extendDirichletChar (ZMod 3)[X] (RatFunc (ZMod 3)) hf_ne χ₀ α *
           ∏ w : infinitePlacesFinset (ZMod 3) (RatFunc (ZMod 3)) (ZMod 3)[X] hK,
-            χ_inf w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom α.1) := by
+            χ_inf w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom α.val) := by
     have hmemP := (mem_principalCoprimeFracIdeals_iff (ZMod 3)[X] (RatFunc (ZMod 3))).mpr
-      ⟨α.1, α.2, rfl⟩
+      ⟨α.val, α.property, rfl⟩
     rw [hχ_I_ext _ hmemP]; exact hψ_well (hex_gen ⟨_, hmemP⟩).choose_spec
   let ξ := idelicHeckeCharOfIdealData hK (ZMod 3)[X] hf_ne χ_I χ₀ χ_inf hcompat
   refine ⟨χ_I, ξ, finiteConductor_dvd_idelicHeckeCharOfIdealData hK (ZMod 3)[X] hf_ne χ_I χ₀ χ_inf
@@ -1293,9 +1298,9 @@ private lemma exists_witness_char_ratFuncZMod3 :
     hcompat hinf_mem]
   simpa [χ_inf] using hc_Pinf_eq
 
-/-- Concrete quadratic character $\varepsilon : (\mathbb{F}_3[X] / (X))^\times \to^* \mathbb{T}$
+/-- Concrete quadratic character $\varepsilon: (\mathbb{F}_3[X] / (X))^\times \to^* \mathbb{T}$
 lifted to a genuine non-norm-twist idelic Hecke character on $\mathbb{F}_3(X)$ via
-`idelicHeckeCharOfIdealData`, providing a complete active witness for `\label{lem:PNT}`(i). -/
+`idelicHeckeCharOfIdealData`, providing a complete active witness for (i). -/
 theorem exists_nonNormTwist_heckePNT_witness_ratFuncZMod3 :
     ∃ (f : Ideal (ZMod 3)[X])
       (χ_I : coprimeFracIdeals (ZMod 3)[X] (RatFunc (ZMod 3)) f →* Circle)
@@ -1309,7 +1314,7 @@ theorem exists_nonNormTwist_heckePNT_witness_ratFuncZMod3 :
         ‖∑ p ∈ (finite_coprimePrimeIdealsOfNormPow (Fq := ZMod 3) (ZMod 3)[X]
               (IsFunctionField.ratFunc (ZMod 3)) f N).toFinset.attach,
             ((χ_I (coprimePrimeIdealAsUnit (K := RatFunc (ZMod 3)) (ZMod 3)[X]
-              ((Set.Finite.mem_toFinset _).mp p.2).1) : Circle) : ℂ)‖ ≤
+              ((Set.Finite.mem_toFinset _).mp p.property).1) : Circle) : ℂ)‖ ≤
           5 * (3 : ℝ) ^ ((N : ℝ) / 2) / (N : ℝ) + 2 := by
   let hK := IsFunctionField.ratFunc (ZMod 3)
   let f : Ideal (ZMod 3)[X] := Ideal.span {Polynomial.X}
@@ -1324,7 +1329,7 @@ theorem exists_nonNormTwist_heckePNT_witness_ratFuncZMod3 :
         (Place.infty (ZMod 3)) = 0 := by
       have h := localConductorExp_mul_normTwist hK h1_cont t (Place.infty (ZMod 3))
       rw [one_mul] at h; rw [h, ← isUnramifiedAt_def, isUnramifiedAt_iff hK h1_cont _]
-      dsimp only; rw [IsConcreteLE.le_iff]; intro u _; simp [localComponent_apply]
+      dsimp only; rw [le_iff_mem_imp_mem]; intro u _; simp [localComponent_apply]
     exact absurd (hc_inf.symm.trans (hξt ▸ hc0)) (by decide)
   have hdeg_cond : (Divisor.degree (conductorDivisor hK ξ) : ℝ) ≤
       Real.log (Ideal.absNorm f : ℝ) / Real.log (Nat.card (ZMod 3) : ℝ) + 1 := by

@@ -37,6 +37,11 @@ the Hardy–Littlewood radial maximal inequality for all holomorphic functions i
 * `Complex.integrableOn_diskRadialMax_rpow`, `Complex.ae_diskRadialMax_lt_top`: $L^p$-integrability
   of `(diskRadialMax f θ).toReal ^ p` and almost-everywhere finiteness of `diskRadialMax f` on
   `Set.Ioc (0 : ℝ) (2 * Real.pi)` for every holomorphic `f` in `InHardySpace p`.
+
+## References
+
+* Greg Markowsky, Clayton McDonald, *Complex analytic proofs of two probabilistic theorems*,
+  arXiv:2511.03872 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,11 +57,11 @@ namespace Complex
 $M_{\mathrm{rad}} f(\theta) = \sup_{0 < r < 1} |f(r e^{i\theta})| \in [0, \infty]$
 on the unit disc `Metric.ball (0 : ℂ) 1`. -/
 noncomputable def diskRadialMax (f : ℂ → ℂ) (θ : ℝ) : ℝ≥0∞ :=
-  ⨆ r : Set.Ioo (0 : ℝ) 1, ‖f (circleMap 0 r.1 θ)‖ₑ
+  ⨆ r : Set.Ioo (0 : ℝ) 1, ‖f (circleMap 0 r.val θ)‖ₑ
 
 /-- Definitional formula for `Complex.diskRadialMax`. -/
 theorem diskRadialMax_def (f : ℂ → ℂ) (θ : ℝ) :
-    diskRadialMax f θ = ⨆ r : Set.Ioo (0 : ℝ) 1, ‖f (circleMap 0 r.1 θ)‖ₑ := by
+    diskRadialMax f θ = ⨆ r : Set.Ioo (0 : ℝ) 1, ‖f (circleMap 0 r.val θ)‖ₑ := by
   rfl
 
 /-- The radial maximal function of a constant map equals `‖c‖ₑ`. -/
@@ -69,13 +74,13 @@ theorem diskRadialMax_const (c : ℂ) (θ : ℝ) :
 /-- Lower bound on `Complex.diskRadialMax f θ` from any radius `r ∈ Set.Ioo (0 : ℝ) 1`. -/
 theorem le_diskRadialMax {f : ℂ → ℂ} {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (θ : ℝ) :
     ‖f (circleMap 0 r θ)‖ₑ ≤ diskRadialMax f θ :=
-  le_iSup (fun t : Set.Ioo (0 : ℝ) 1 ↦ ‖f (circleMap 0 t.1 θ)‖ₑ) ⟨r, hr0, hr1⟩
+  le_iSup (fun t : Set.Ioo (0 : ℝ) 1 ↦ ‖f (circleMap 0 t.val θ)‖ₑ) ⟨r, hr0, hr1⟩
 
 /-- Upper bound characterization for `Complex.diskRadialMax`. -/
 theorem diskRadialMax_le_iff {f : ℂ → ℂ} {θ : ℝ} {M : ℝ≥0∞} :
     diskRadialMax f θ ≤ M ↔ ∀ r ∈ Set.Ioo (0 : ℝ) 1, ‖f (circleMap 0 r θ)‖ₑ ≤ M := by
   rw [diskRadialMax_def, iSup_le_iff]
-  exact ⟨fun h r hr ↦ h ⟨r, hr⟩, fun h r ↦ h r.1 r.2⟩
+  exact ⟨fun h r hr ↦ h ⟨r, hr⟩, fun h r ↦ h r.val r.property⟩
 
 /-- Pointwise extended-norm domination on `Metric.ball (0 : ℂ) 1` implies pointwise domination of
 `Complex.diskRadialMax`. -/
@@ -423,8 +428,7 @@ private lemma enorm_circleMap_le_of_diffContOnCl {h : ℂ → ℂ}
           exact ⟨by linarith [hφ.1, Real.pi_pos], by linarith [hφ.2, Real.pi_pos]⟩
       have hvol : volume (Metric.ball θ (2 * Real.pi)) ≠ ⊤ := by
         rw [Real.volume_ball]; exact ENNReal.ofReal_ne_top
-      have hmax := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-        Real.two_pi_pos hvol (f := g₀)
+      have hmax := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hvol (f := g₀)
       rw [Real.volume_ball] at hmax
       simp only [eNorm_eq_self] at hmax
       have hstep1 := setLIntegral_mul_le_of_subset_ball measurableSet_Ioc measurableSet_ball hsub
@@ -515,7 +519,7 @@ private lemma enorm_circleMap_le_of_diffContOnCl {h : ℂ → ℂ}
       have hE₀_le : ∫⁻ φ in E₀, F φ ≤ 4 * M := by
         have hvol0 : volume (Metric.ball θ δ) ≠ ⊤ := by
           rw [Real.volume_ball]; exact ENNReal.ofReal_ne_top
-        have hmax0 := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hδ hvol0 (f := g₀)
+        have hmax0 := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hvol0 (f := g₀)
         rw [Real.volume_ball] at hmax0
         simp only [eNorm_eq_self] at hmax0
         have hstep0 := setLIntegral_mul_le_of_subset_ball hE₀_meas measurableSet_ball
@@ -533,11 +537,10 @@ private lemma enorm_circleMap_le_of_diffContOnCl {h : ℂ → ℂ}
               rw [h4, ENNReal.ofReal_ofNat]
       have hEj_le : ∀ j : ℕ, ∫⁻ φ in E j, F φ ≤
           ENNReal.ofReal (4 * Real.pi ^ 2 * (1 / 2 : ℝ) ^ j) * M := fun j ↦ by
-        have hRj : 0 < 2 ^ (j + 1) * δ := by positivity
         have hcj : 0 < 2 ^ j * δ := by positivity
         have hvolj : volume (Metric.ball θ (2 ^ (j + 1) * δ)) ≠ ⊤ := by
           rw [Real.volume_ball]; exact ENNReal.ofReal_ne_top
-        have hmaxj := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hRj hvolj (f := g₀)
+        have hmaxj := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hvolj (f := g₀)
         rw [Real.volume_ball] at hmaxj
         simp only [eNorm_eq_self] at hmaxj
         have hsub_j : E j ⊆ Metric.ball θ (2 ^ (j + 1) * δ) := fun φ hφj ↦ by
@@ -910,7 +913,7 @@ private lemma lintegral_diskRadialMax_dil_rpow_le {f : ℂ → ℂ} {p R : ℝ}
   have hh_sq : ∀ z ∈ Metric.ball (0 : ℂ) r₁, ‖h z‖ ^ 2 = ‖g z‖ ^ p := fun z hz ↦ by
     dsimp only [h]
     rw [← hL_eq z hz, Complex.norm_exp, Complex.norm_exp, Complex.re_ofReal_mul,
-      ← Real.exp_nat_mul, ← Real.exp_mul]
+      ← Real.exp_natCast_mul, ← Real.exp_mul]
     congr 1
     push_cast
     ring
@@ -982,7 +985,7 @@ private lemma lintegral_diskRadialMax_dil_rpow_le {f : ℂ → ℂ} {p R : ℝ}
     _ ≤ ENNReal.ofReal radialMaxConst * hardyNormPow p f := by
         rw [hardyNormPow_def]
         exact mul_le_mul_right (le_iSup (fun r : Set.Ioo (0 : ℝ) 1 ↦
-          ∫⁻ φ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 φ)‖ₑ ^ p) ⟨R, hR⟩) _
+          ∫⁻ φ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val φ)‖ₑ ^ p) ⟨R, hR⟩) _
 
 private lemma diskRadialMax_dil_mono {f : ℂ → ℂ} {r₁ r₂ : ℝ}
     (hr₁ : 0 < r₁) (hr₁₂ : r₁ ≤ r₂) (θ : ℝ) :

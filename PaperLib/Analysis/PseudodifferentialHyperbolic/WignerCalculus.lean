@@ -251,8 +251,8 @@ theorem exists_one_add_norm_pow_mul_norm_wignerTau_le_uniform {n : ℕ}
               positivity
             linarith [mul_le_mul_of_nonneg_left hmul hpref]
     choose Ci hCi0 hCi using hex
-    let S : ℝ := ∑ i ∈ (Finset.range (k + 1)).attach, Ci i.1 i.2
-    have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ hCi0 i.1 i.2
+    let S : ℝ := ∑ i ∈ (Finset.range (k + 1)).attach, Ci i.val i.property
+    have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ hCi0 i.val i.property
     refine ⟨S * I, mul_nonneg hS0 hI0, fun τ hτ z ↦ ?_⟩
     set x := phaseFst z
     set ζ := phaseSnd z
@@ -301,12 +301,12 @@ theorem exists_one_add_norm_pow_mul_norm_wignerTau_le_uniform {n : ℕ}
                 mul_le_mul_of_nonneg_left hleib (by positivity)
             _ = ∑ i ∈ (Finset.range (k + 1)).attach,
                   (1 + ‖x‖) ^ N * (1 + ‖t‖) ^ p *
-                    ((k.choose i.1 : ℝ) *
-                      ‖iteratedFDeriv ℝ i.1 (fun y ↦ u (x + τ • y)) t‖ *
-                      ‖iteratedFDeriv ℝ (k - i.1)
+                    ((k.choose i.val : ℝ) *
+                      ‖iteratedFDeriv ℝ i.val (fun y ↦ u (x + τ • y)) t‖ *
+                      ‖iteratedFDeriv ℝ (k - i.val)
                         (fun y ↦ starRingEnd ℂ (v (x - (1 - τ) • y))) t‖) := by
                 rw [Finset.mul_sum, ← Finset.sum_attach (Finset.range (k + 1))]
-            _ ≤ S := Finset.sum_le_sum fun i _ ↦ hCi i.1 i.2 τ hτ x t
+            _ ≤ S := Finset.sum_le_sum fun i _ ↦ hCi i.val i.property τ hτ x t
       _ = S * I := integral_const_mul S _
   obtain ⟨C0, hC0, h0⟩ := hk_bd 0
   obtain ⟨CN, hCN, hN⟩ := hk_bd N

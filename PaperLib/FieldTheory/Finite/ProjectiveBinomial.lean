@@ -45,6 +45,11 @@ of cardinality $|K| = p^m$ ($p$ prime, $m, k \ge 1$):
   `FiniteField.bluherParameterCount_odd_of_even_prime`,
   `FiniteField.bluherParameterCount_top_eq_zero_iff`: exact parameter distributions and $N_{Q+1}=0$
   characterization.
+
+## References
+
+* Xiaoqiang Wang, Dabin Zheng, *Several classes of PcN power functions over finite fields*,
+  arXiv:2104.12942 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,15 +141,17 @@ private lemma eq_zero_iff_bluherRat_eq {K : Type*} [Field K] (p k : ℕ) {b : K}
     linear_combination -hdiv
 private def rootEquivBluherRatFiber {K : Type*} [Field K] (p k : ℕ) {b : K} (hb : b ≠ 0) :
     {x : K // x ^ (p ^ k + 1) - b * x + b = 0} ≃
-      {x : {x : K // x ≠ 0 ∧ x ≠ 1} // bluherRat p k x.1 = b} where
-  toFun x := ⟨⟨x.1, ((eq_zero_iff_bluherRat_eq p k hb x.1).mp x.2).1,
-    ((eq_zero_iff_bluherRat_eq p k hb x.1).mp x.2).2.1⟩,
-    ((eq_zero_iff_bluherRat_eq p k hb x.1).mp x.2).2.2⟩
-  invFun x := ⟨x.1.1, (eq_zero_iff_bluherRat_eq p k hb x.1.1).mpr ⟨x.1.2.1, x.1.2.2, x.2⟩⟩
+      {x : {x : K // x ≠ 0 ∧ x ≠ 1} // bluherRat p k x.val = b} where
+  toFun x := ⟨⟨x.val, ((eq_zero_iff_bluherRat_eq p k hb x.val).mp x.property).1,
+    ((eq_zero_iff_bluherRat_eq p k hb x.val).mp x.property).2.1⟩,
+    ((eq_zero_iff_bluherRat_eq p k hb x.val).mp x.property).2.2⟩
+  invFun x := ⟨x.val.val,
+      (eq_zero_iff_bluherRat_eq p k hb x.val.val).mpr ⟨x.val.property.1, x.val.property.2,
+          x.property⟩⟩
   left_inv _ := rfl; right_inv _ := rfl
 private lemma bluherRootCount_eq_natCard_fiber {K : Type*} [Field K] (p k : ℕ)
     {b : K} (hb : b ≠ 0) : bluherRootCount K p k b =
-      Nat.card {x : {x : K // x ≠ 0 ∧ x ≠ 1} // bluherRat p k x.1 = b} := by
+      Nat.card {x : {x : K // x ≠ 0 ∧ x ≠ 1} // bluherRat p k x.val = b} := by
   rw [bluherRootCount_def, Nat.card_congr (rootEquivBluherRatFiber p k hb)]
 private lemma charP_of_natCard_eq_prime_pow {K : Type*} [Field K] [Finite K] {p m : ℕ}
     (hp : p.Prime) (_hm : 0 < m) (hK : Nat.card K = p ^ m) : CharP K p := by
@@ -268,7 +275,7 @@ private lemma units_pow_sub_one_eq_iff_exists_frobField {K : Type*} [Field K] [F
     have hmul : (u' : K) = ((c : F) : K) * (u : K) := by
       apply inv_injective; change (u' : K)⁻¹ = (((c : F) : K) * (u : K))⁻¹; rw [mul_inv]; exact hinv
     have hc_pk : ((c : F) : K) ^ (p ^ k) = ((c : F) : K) :=
-      (mem_frobField_iff_pow_prime_pow hp hK ((c : F) : K)).mp c.2
+      (mem_frobField_iff_pow_prime_pow hp hK ((c : F) : K)).mp c.property
     apply Units.ext; rw [Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, hmul, mul_pow]
     suffices h1 : ((c : F) : K) ^ (p ^ k - 1) = 1 by rw [h1, one_mul]
     apply mul_right_cancel₀ hc_val; rw [← pow_succ, Nat.sub_add_cancel hpos_pk, hc_pk, one_mul]
@@ -284,7 +291,7 @@ private noncomputable def bluherLinMap {K : Type*} [Field K] [Finite K] {p m : �
     change (bluherRat p k x₀ - x₀ ^ (p ^ k)) * ((c : K) * z) ^ (p ^ k) - x₀ * ((c : K) * z) =
       (c : K) * ((bluherRat p k x₀ - x₀ ^ (p ^ k)) * z ^ (p ^ k) - x₀ * z)
     have hc : (c : K) ^ (p ^ k) = (c : K) :=
-      (mem_frobField_iff_pow_prime_pow hp hK (c : K)).mp c.2
+      (mem_frobField_iff_pow_prime_pow hp hK (c : K)).mp c.property
     rw [mul_pow, hc]; ring
 private lemma bluherLinMap_apply_inv_sub_eq_one_iff {K : Type*} [Field K] [Finite K] {p m : ℕ}
     (hp : p.Prime) (hK : Nat.card K = p ^ m) [Fact p.Prime] [CharP K p] [Algebra (ZMod p) K]
@@ -309,16 +316,17 @@ private def otherRootsEquivLinFiber {K : Type*} [Field K] [Finite K] {p m : ℕ}
     (k : ℕ) {x₀ : K} (hx₀1 : x₀ ≠ 1) :
     {x : K // x ^ (p ^ k + 1) - bluherRat p k x₀ * x + bluherRat p k x₀ = 0 ∧ x ≠ x₀} ≃
       {z : K // bluherLinMap hp hK k x₀ z = 1} where
-  toFun x := ⟨(x.1 - x₀)⁻¹, (bluherLinMap_apply_inv_sub_eq_one_iff hp hK k hx₀1 x.2.2).mpr x.2.1⟩
+  toFun x := ⟨(x.val -
+      x₀)⁻¹, (bluherLinMap_apply_inv_sub_eq_one_iff hp hK k hx₀1 x.property.2).mpr x.property.1⟩
   invFun z :=
-    have hz0 : z.1 ≠ 0 := by
-      intro hz0; have h0 : bluherLinMap hp hK k x₀ z.1 = 0 := by rw [hz0]; exact map_zero _
-      rw [z.2] at h0; exact one_ne_zero h0
-    have hxx₀ : x₀ + z.1⁻¹ ≠ x₀ := by simp [hz0]
-    ⟨x₀ + z.1⁻¹,
+    have hz0 : z.val ≠ 0 := by
+      intro hz0; have h0 : bluherLinMap hp hK k x₀ z.val = 0 := by rw [hz0]; exact map_zero _
+      rw [z.property] at h0; exact one_ne_zero h0
+    have hxx₀ : x₀ + z.val⁻¹ ≠ x₀ := by simp [hz0]
+    ⟨x₀ + z.val⁻¹,
       (bluherLinMap_apply_inv_sub_eq_one_iff hp hK k hx₀1 hxx₀).mp (by
-        have hinv : (x₀ + z.1⁻¹ - x₀)⁻¹ = z.1 := by rw [add_sub_cancel_left, inv_inv]
-        rw [hinv]; exact z.2),
+        have hinv : (x₀ + z.val⁻¹ - x₀)⁻¹ = z.val := by rw [add_sub_cancel_left, inv_inv]
+        rw [hinv]; exact z.property),
       hxx₀⟩
   left_inv x := Subtype.ext (by simp); right_inv z := Subtype.ext (by simp)
 private lemma bluherRootCount_bluherRat_eq_one_add {K : Type*} [Field K] [Finite K] {p m : ℕ}
@@ -359,7 +367,7 @@ private lemma natCard_ker_bluherLinMap {K : Type*} [Field K] [Finite K] {p m : �
           rw [LinearMap.mem_ker]; change (bluherRat p k x₀ - x₀ ^ (p ^ k)) *
             ((a : K) * w₀) ^ (p ^ k) - x₀ * ((a : K) * w₀) = 0
           have ha : (a : K) ^ (p ^ k) = (a : K) :=
-            (mem_frobField_iff_pow_prime_pow hp hK (a : K)).mp a.2
+            (mem_frobField_iff_pow_prime_pow hp hK (a : K)).mp a.property
           rw [mul_pow, ha, hw₀_eq]; field_simp [hcoeff]; ring⟩
         invFun := fun ⟨w, hw⟩ ↦ ⟨w / w₀, by
           rw [mem_frobField_iff_pow_prime_pow hp hK, div_pow]
@@ -489,11 +497,11 @@ private lemma natCard_subtype_ne_zero_ne_one (K : Type*) [Field K] [Finite K] :
   classical
   let _ := Fintype.ofFinite K; have hK_two : 2 ≤ Fintype.card K := Fintype.one_lt_card
   have heq : {x : K // x ≠ 0 ∧ x ≠ 1} ⊕ Unit ≃ {b : K // b ≠ 0} :=
-    { toFun := Sum.elim (fun x ↦ ⟨x.1, x.2.1⟩) (fun _ ↦ ⟨1, one_ne_zero⟩)
-      invFun := fun b ↦ if hb1 : b.1 = 1 then Sum.inr () else Sum.inl ⟨b.1, b.2, hb1⟩
+    { toFun := Sum.elim (fun x ↦ ⟨x.val, x.property.1⟩) (fun _ ↦ ⟨1, one_ne_zero⟩)
+      invFun := fun b ↦ if hb1 : b.val = 1 then Sum.inr () else Sum.inl ⟨b.val, b.property, hb1⟩
       left_inv := fun s ↦ by
         rcases s with x | ⟨⟩
-        · dsimp; rw [dite_eq_right]; exact x.2.2
+        · dsimp; rw [dite_eq_right]; exact x.property.2
         · dsimp; rw [dite_eq_left]; rfl
       right_inv := fun b ↦ by dsimp; split_ifs with hb1 <;> ext <;> simp [hb1] }
   have hcard := Fintype.card_congr heq
@@ -512,14 +520,15 @@ private lemma bluherParameterCount_linear_system {K : Type*} [Field K] [Finite K
   have hd_pos : 0 < Nat.gcd m k := Nat.gcd_pos_of_pos_left k hm
   have hQ2 : 2 ≤ Q := le_trans hp.two_le (Nat.le_self_pow hd_pos.ne' p)
   set B := {b : K // b ≠ 0}; set S := {x : K // x ≠ 0 ∧ x ≠ 1}
-  let f : B → ℕ := fun b ↦ bluherRootCount K p k b.1
+  let f : B → ℕ := fun b ↦ bluherRootCount K p k b.val
   have hf_mem : ∀ b : B, f b ∈ ({0, 1, 2, Q + 1} : Set ℕ) :=
-    fun b ↦ bluherRootCount_mem_of_ne_zero hp hm hk hK b.2
+    fun b ↦ bluherRootCount_mem_of_ne_zero hp hm hk hK b.property
   have hN_eq (i : ℕ) :
       Finset.card (Finset.univ.filter fun b : B ↦ f b = i) = bluherParameterCount K p k i := by
     rw [bluherParameterCount_def, Nat.card_eq_fintype_card, ← Fintype.card_subtype]; symm
     let e : {b : K // b ≠ 0 ∧ bluherRootCount K p k b = i} ≃ {b : B // f b = i} :=
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩, invFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩,
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩, invFun :=
+          fun x ↦ ⟨x.val.val, x.val.property, x.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact Fintype.card_congr e
   have hpart : (Finset.univ : Finset B) =
@@ -547,11 +556,11 @@ private lemma bluherParameterCount_linear_system {K : Type*} [Field K] [Finite K
       rw [Finset.card_univ, ← Nat.card_eq_fintype_card, natCard_subtype_ne_zero]
     rw [← hcardB, hpart, Finset.card_union_of_disjoint hdisj0, Finset.card_union_of_disjoint hdisj1,
       Finset.card_union_of_disjoint hdisj2, hN_eq 0, hN_eq 1, hN_eq 2, hN_eq (Q + 1)]; ring
-  · let φ : S → B := fun x ↦ ⟨bluherRat p k x.1, bluherRat_ne_zero p k x.2.1 x.2.2⟩
+  · let φ : S → B := fun x ↦ ⟨bluherRat p k x.val, bluherRat_ne_zero p k x.property.1 x.property.2⟩
     have hcardS : Nat.card S = ∑ b : B, f b := by
       rw [Nat.card_congr (Equiv.sigmaFiberEquiv φ).symm, Nat.card_sigma]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
-      dsimp only [f]; rw [bluherRootCount_eq_natCard_fiber p k b.2]
+      dsimp only [f]; rw [bluherRootCount_eq_natCard_fiber p k b.property]
       exact Nat.card_congr
         { toFun := fun ⟨x, hx⟩ ↦ ⟨x, congrArg Subtype.val hx⟩,
           invFun := fun ⟨x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩,
@@ -593,7 +602,7 @@ private noncomputable def frobSubLinearMapK {K : Type*} [Field K] [Finite K] {p 
   map_smul' c y := by
     change ((c : K) * y) ^ (p ^ k) - (c : K) * y = (c : K) * (y ^ (p ^ k) - y)
     have hc : (c : K) ^ (p ^ k) = (c : K) :=
-      (mem_frobField_iff_pow_prime_pow hp hK (c : K)).mp c.2
+      (mem_frobField_iff_pow_prime_pow hp hK (c : K)).mp c.property
     rw [mul_pow, hc]; ring
 private lemma range_frobSubLinearMapK_eq_ker_trace {K : Type*} [Field K] [Finite K] {p m : ℕ}
     (hp : p.Prime) (_hm : 0 < m) (hK : Nat.card K = p ^ m) [Fact p.Prime] [CharP K p]
@@ -605,7 +614,7 @@ private lemma range_frobSubLinearMapK_eq_ker_trace {K : Type*} [Field K] [Finite
     ext y; rw [LinearMap.mem_ker, LinearMap.mem_range]
     change y ^ (p ^ k) - y = 0 ↔ ∃ c : F, (c : K) = y
     rw [sub_eq_zero, ← mem_frobField_iff_pow_prime_pow hp hK]
-    exact ⟨fun hy ↦ ⟨⟨y, hy⟩, rfl⟩, fun ⟨c, hc⟩ ↦ hc ▸ c.2⟩
+    exact ⟨fun hy ↦ ⟨⟨y, hy⟩, rfl⟩, fun ⟨c, hc⟩ ↦ hc ▸ c.property⟩
   have hker_rank : Module.finrank F (LinearMap.ker T) = 1 := by
     rw [hker, LinearMap.finrank_range_of_inj (RingHom.injective (algebraMap F K)),
       Module.finrank_self]
@@ -695,7 +704,7 @@ private lemma natCard_units_pow_sub_one_fiber {K : Type*} [Field K] [Finite K] {
         let cK : Kˣ := Units.mk0 ((c : F) : K) (fun h ↦ c.ne_zero (Subtype.ext h))
         ⟨cK * u₀, by
           have hc : ((c : F) : K) ^ (p ^ k) = ((c : F) : K) :=
-            (mem_frobField_iff_pow_prime_pow hp hK ((c : F) : K)).mp (c : F).2
+            (mem_frobField_iff_pow_prime_pow hp hK ((c : F) : K)).mp (c : F).property
           have hc1 : cK ^ (p ^ k - 1) = 1 := by
             apply Units.ext; rw [Units.val_pow_eq_pow_val, Units.val_one]
             apply mul_right_cancel₀ cK.ne_zero
@@ -799,16 +808,16 @@ private lemma bluherUnitLift_fiber_card {K : Type*} [Field K] [Finite K] {p m : 
     {x₁ : K} (hx₁0 : x₁ ≠ 0) (hx₁1 : x₁ ≠ 1)
     (h_ex : ∃ u₀ : Kˣ, (u₀ : K) ^ (p ^ k - 1) = x₁ - 1 ∧ P u₀) :
     Nat.card {u : {u : Kˣ // (u : K) ^ (p ^ k - 1) ≠ -1 ∧ P u} //
-      1 + (u.1 : K) ^ (p ^ k - 1) = x₁} = p ^ Nat.gcd m k - 1 := by
+      1 + (u.val : K) ^ (p ^ k - 1) = x₁} = p ^ Nat.gcd m k - 1 := by
   obtain ⟨u₀, hu₀_pow, hP₀⟩ := h_ex
   set w := Units.mk0 (x₁ - 1) (sub_ne_zero.mpr hx₁1)
   have hu₀_w : u₀ ^ (p ^ k - 1) = w := Units.ext hu₀_pow
   have hnorm : Algebra.norm (frobField K p (Nat.gcd m k)) (w : K) = 1 :=
     (exists_units_pow_sub_one_iff_norm_eq_one hp hm hK k w).mp ⟨u₀, hu₀_w⟩
   have heq : {u : {u : Kˣ // (u : K) ^ (p ^ k - 1) ≠ -1 ∧ P u} //
-      1 + (u.1 : K) ^ (p ^ k - 1) = x₁} ≃ {u : Kˣ // u ^ (p ^ k - 1) = w} :=
-    { toFun := fun ⟨u, hu⟩ ↦ ⟨u.1, Units.ext (by
-        change (u.1 : K) ^ (p ^ k - 1) = x₁ - 1; linear_combination hu)⟩
+      1 + (u.val : K) ^ (p ^ k - 1) = x₁} ≃ {u : Kˣ // u ^ (p ^ k - 1) = w} :=
+    { toFun := fun ⟨u, hu⟩ ↦ ⟨u.val, Units.ext (by
+        change (u.val : K) ^ (p ^ k - 1) = x₁ - 1; linear_combination hu)⟩
       invFun := fun ⟨u, hu⟩ ↦
         have hu_pow : (u : K) ^ (p ^ k - 1) = x₁ - 1 := congrArg Units.val hu
         have hu_ne : (u : K) ^ (p ^ k - 1) ≠ -1 := by
@@ -832,37 +841,40 @@ private lemma bluherParameterCount_top_relation {K : Type*} [Field K] [Finite K]
   set U := {u : Kˣ // (u : K) ^ (p ^ k - 1) ≠ -1 ∧ Algebra.trace F K (u : K)⁻¹ = 0}
   set X := {x : K // x ≠ 0 ∧ x ≠ 1 ∧ bluherRootCount K p k (bluherRat p k x) = Q + 1}
   set B := {b : K // b ≠ 0 ∧ bluherRootCount K p k b = Q + 1}
-  have hv_sub_ne : ∀ v : V, v.1 ^ (p ^ k) - v.1 ≠ 0 := by
-    intro v h0; apply v.2.1; rw [mem_frobField_iff_pow_prime_pow hp hK]; exact sub_eq_zero.mp h0
-  have hv_pow_ne : ∀ v : V, ((v.1 ^ (p ^ k) - v.1)⁻¹) ^ (p ^ k - 1) ≠ -1 := by
-    intro v hneg; have hsub_ne : v.1 ^ (p ^ k) - v.1 ≠ 0 := hv_sub_ne v
-    have h1 : (v.1 ^ (p ^ k) - v.1) ^ (p ^ k) + (v.1 ^ (p ^ k) - v.1) = 0 := by
-      have hmul := congrArg (fun z : K ↦ z * (v.1 ^ (p ^ k) - v.1) ^ (p ^ k)) hneg
-      have hpow_split : (v.1 ^ (p ^ k) - v.1) ^ (p ^ k) =
-          (v.1 ^ (p ^ k) - v.1) ^ (p ^ k - 1) * (v.1 ^ (p ^ k) - v.1) := by
+  have hv_sub_ne : ∀ v : V, v.val ^ (p ^ k) - v.val ≠ 0 := by
+    intro v h0; apply v.property.1; rw [mem_frobField_iff_pow_prime_pow hp hK]; exact
+        sub_eq_zero.mp h0
+  have hv_pow_ne : ∀ v : V, ((v.val ^ (p ^ k) - v.val)⁻¹) ^ (p ^ k - 1) ≠ -1 := by
+    intro v hneg; have hsub_ne : v.val ^ (p ^ k) - v.val ≠ 0 := hv_sub_ne v
+    have h1 : (v.val ^ (p ^ k) - v.val) ^ (p ^ k) + (v.val ^ (p ^ k) - v.val) = 0 := by
+      have hmul := congrArg (fun z : K ↦ z * (v.val ^ (p ^ k) - v.val) ^ (p ^ k)) hneg
+      have hpow_split : (v.val ^ (p ^ k) - v.val) ^ (p ^ k) =
+          (v.val ^ (p ^ k) - v.val) ^ (p ^ k - 1) * (v.val ^ (p ^ k) - v.val) := by
         nth_rw 2 [← Nat.sub_add_cancel hpos_pk]; exact pow_succ _ _
       rw [inv_pow, hpow_split, ← mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ hsub_ne), one_mul]
         at hmul
       rw [← hpow_split] at hmul; linear_combination hmul
     rw [sub_pow_prime_pow p k, ← pow_mul, ← pow_add, ← two_mul] at h1
-    apply v.2.2; linear_combination h1
+    apply v.property.2; linear_combination h1
   let f₁ : V → U := fun v ↦
-    ⟨Units.mk0 (v.1 ^ (p ^ k) - v.1)⁻¹ (inv_ne_zero (hv_sub_ne v)), hv_pow_ne v, by
-      have hinv : ((Units.mk0 (v.1 ^ (p ^ k) - v.1)⁻¹ (inv_ne_zero (hv_sub_ne v)) : Kˣ) : K)⁻¹ =
-          v.1 ^ (p ^ k) - v.1 := inv_inv _
-      rw [hinv]; exact trace_pow_prime_pow_sub_eq_zero hp hK v.1⟩
+    ⟨Units.mk0 (v.val ^ (p ^ k) - v.val)⁻¹ (inv_ne_zero (hv_sub_ne v)), hv_pow_ne v, by
+      have hinv : ((Units.mk0 (v.val ^ (p ^ k) - v.val)⁻¹ (inv_ne_zero (hv_sub_ne v)) : Kˣ) : K)⁻¹ =
+          v.val ^ (p ^ k) - v.val := inv_inv _
+      rw [hinv]; exact trace_pow_prime_pow_sub_eq_zero hp hK v.val⟩
   have hf₁_card : ∀ u : U, Nat.card {v : V // f₁ v = u} = Q := by
     intro u
-    have heq : {v : V // f₁ v = u} ≃ {v : K // v ^ (p ^ k) - v = (u.1 : K)⁻¹} :=
-      { toFun := fun ⟨v, hv⟩ ↦ ⟨v.1, by
-          have hv' : (v.1 ^ (p ^ k) - v.1)⁻¹ = (u.1 : K) := congrArg (fun w : U ↦ (w.1 : K)) hv
+    have heq : {v : V // f₁ v = u} ≃ {v : K // v ^ (p ^ k) - v = (u.val : K)⁻¹} :=
+      { toFun := fun ⟨v, hv⟩ ↦ ⟨v.val, by
+          have hv' : (v.val ^ (p ^ k) - v.val)⁻¹ = (u.val : K) :=
+              congrArg (fun w : U ↦ (w.val : K)) hv
           rw [← hv', inv_inv]⟩
         invFun := fun ⟨v, hv⟩ ↦
           have hv_not_F : v ∉ F := by
             intro hvF; rw [mem_frobField_iff_pow_prime_pow hp hK] at hvF
-            rw [hvF, sub_self] at hv; exact inv_ne_zero u.1.ne_zero hv.symm
+            rw [hvF, sub_self] at hv; exact inv_ne_zero u.val.ne_zero hv.symm
           have hv_2k : v ^ (p ^ (2 * k)) ≠ v := by
-            intro hv2k; apply u.2.1; set w : K := (u.1 : K); have hwK : w ≠ 0 := u.1.ne_zero
+            intro hv2k; apply u.property.1; set w : K := (u.val : K); have hwK : w ≠ 0 :=
+                u.val.ne_zero
             have hadd : (w⁻¹) ^ (p ^ k) + w⁻¹ = 0 := by
               rw [← hv, sub_pow_prime_pow p k, ← pow_mul, ← pow_add, ← two_mul]
               linear_combination hv2k
@@ -873,20 +885,20 @@ private lemma bluherParameterCount_top_relation {K : Type*} [Field K] [Finite K]
               inv_mul_cancel₀ hwK, one_mul] at hmul3
             exact eq_neg_of_add_eq_zero_right hmul3
           ⟨⟨v, hv_not_F, hv_2k⟩, Subtype.ext (Units.ext (by
-            change (v ^ (p ^ k) - v)⁻¹ = (u.1 : K); rw [hv, inv_inv]))⟩
+            change (v ^ (p ^ k) - v)⁻¹ = (u.val : K); rw [hv, inv_inv]))⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-    rw [Nat.card_congr heq]; exact natCard_pow_prime_pow_sub_fiber hp hm hK k u.2.2
-  have hu_x_ne0 : ∀ u : U, 1 + (u.1 : K) ^ (p ^ k - 1) ≠ 0 :=
-    fun u h0 ↦ u.2.1 (eq_neg_of_add_eq_zero_right h0)
-  have hu_x_ne1 : ∀ u : U, 1 + (u.1 : K) ^ (p ^ k - 1) ≠ 1 :=
-    fun u h1 ↦ pow_ne_zero (p ^ k - 1) u.1.ne_zero (by simp at h1)
+    rw [Nat.card_congr heq]; exact natCard_pow_prime_pow_sub_fiber hp hm hK k u.property.2
+  have hu_x_ne0 : ∀ u : U, 1 + (u.val : K) ^ (p ^ k - 1) ≠ 0 :=
+    fun u h0 ↦ u.property.1 (eq_neg_of_add_eq_zero_right h0)
+  have hu_x_ne1 : ∀ u : U, 1 + (u.val : K) ^ (p ^ k - 1) ≠ 1 :=
+    fun u h1 ↦ pow_ne_zero (p ^ k - 1) u.val.ne_zero (by simp at h1)
   let f₂ : U → X := fun u ↦
-    ⟨1 + (u.1 : K) ^ (p ^ k - 1), hu_x_ne0 u, hu_x_ne1 u,
+    ⟨1 + (u.val : K) ^ (p ^ k - 1), hu_x_ne0 u, hu_x_ne1 u,
       (bluherRootCount_bluherRat_eq_top_iff hp hm hK k (hu_x_ne0 u) (hu_x_ne1 u)).mpr
-        ⟨u.1, by simp, u.2.2⟩⟩
+        ⟨u.val, by simp, u.property.2⟩⟩
   have hf₂_card : ∀ x : X, Nat.card {u : U // f₂ u = x} = Q - 1 := by
     intro x
-    have heq : {u : U // f₂ u = x} ≃ {u : U // 1 + (u.1 : K) ^ (p ^ k - 1) = x.1} :=
+    have heq : {u : U // f₂ u = x} ≃ {u : U // 1 + (u.val : K) ^ (p ^ k - 1) = x.val} :=
       { toFun := fun ⟨u, hu⟩ ↦ ⟨u, congrArg Subtype.val hu⟩,
         invFun := fun ⟨u, hu⟩ ↦ ⟨u, Subtype.ext hu⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
@@ -895,16 +907,22 @@ private lemma bluherParameterCount_top_relation {K : Type*} [Field K] [Finite K]
       (fun u₀ u heq' ↦ by
         obtain ⟨c, hc_ne, hu_eq⟩ := (units_pow_sub_one_eq_iff_exists_frobField hp hK k u₀ u).mp heq'
         rw [hu_eq, map_smul, smul_eq_mul, mul_eq_zero, or_iff_right (inv_ne_zero hc_ne)])
-      x.2.1 x.2.2.1 ((bluherRootCount_bluherRat_eq_top_iff hp hm hK k x.2.1 x.2.2.1).mp x.2.2.2)
-  let f₃ : X → B := fun x ↦ ⟨bluherRat p k x.1, bluherRat_ne_zero p k x.2.1 x.2.2.1, x.2.2.2⟩
+      x.property.1 x.property.2.1
+          ((bluherRootCount_bluherRat_eq_top_iff hp hm hK k x.property.1 x.property.2.1).mp
+              x.property.2.2)
+  let f₃ : X → B :=
+      fun x ↦ ⟨bluherRat p k x.val, bluherRat_ne_zero p k x.property.1 x.property.2.1,
+          x.property.2.2⟩
   have hf₃_card : ∀ b : B, Nat.card {x : X // f₃ x = b} = Q + 1 := by
     intro b
-    have heq : {x : X // f₃ x = b} ≃ {x : {x : K // x ≠ 0 ∧ x ≠ 1} // bluherRat p k x.1 = b.1} :=
-      { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨x.1, x.2.1, x.2.2.1⟩, congrArg Subtype.val hx⟩,
+    have heq : {x : X // f₃ x = b} ≃ {x : {x : K // x ≠ 0 ∧
+        x ≠ 1} // bluherRat p k x.val = b.val} :=
+      { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨x.val, x.property.1, x.property.2.1⟩, congrArg Subtype.val hx⟩,
         invFun := fun x ↦
-          ⟨⟨x.1.val, x.1.property.1, x.1.property.2, x.2.symm ▸ b.2.2⟩, Subtype.ext x.2⟩,
+          ⟨⟨x.val.val, x.val.property.1, x.val.property.2, x.property.symm ▸ b.property.2⟩,
+              Subtype.ext x.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-    rw [Nat.card_congr heq, ← bluherRootCount_eq_natCard_fiber p k b.2.1]; exact b.2.2
+    rw [Nat.card_congr heq, ← bluherRootCount_eq_natCard_fiber p k b.property.1]; exact b.property.2
   have h1 := natCard_eq_mul_of_fiber_card f₁ Q hf₁_card
   have h2 := natCard_eq_mul_of_fiber_card f₂ (Q - 1) hf₂_card
   have h3 := natCard_eq_mul_of_fiber_card f₃ (Q + 1) hf₃_card
@@ -1031,17 +1049,17 @@ private lemma bluherParameterCount_one_relation {K : Type*} [Field K] [Finite K]
   set U₁ := {u : Kˣ // (u : K) ^ (p ^ k - 1) ≠ -1 ∧ Algebra.trace F K (u : K)⁻¹ ≠ 0}
   set X₁ := {x : K // x ≠ 0 ∧ x ≠ 1 ∧ bluherRootCount K p k (bluherRat p k x) = 1}
   set B₁ := {b : K // b ≠ 0 ∧ bluherRootCount K p k b = 1}
-  have hu_x_ne0 : ∀ u : U₁, 1 + (u.1 : K) ^ (p ^ k - 1) ≠ 0 :=
-    fun u h0 ↦ u.2.1 (eq_neg_of_add_eq_zero_right h0)
-  have hu_x_ne1 : ∀ u : U₁, 1 + (u.1 : K) ^ (p ^ k - 1) ≠ 1 :=
-    fun u h1 ↦ pow_ne_zero (p ^ k - 1) u.1.ne_zero (by simp at h1)
+  have hu_x_ne0 : ∀ u : U₁, 1 + (u.val : K) ^ (p ^ k - 1) ≠ 0 :=
+    fun u h0 ↦ u.property.1 (eq_neg_of_add_eq_zero_right h0)
+  have hu_x_ne1 : ∀ u : U₁, 1 + (u.val : K) ^ (p ^ k - 1) ≠ 1 :=
+    fun u h1 ↦ pow_ne_zero (p ^ k - 1) u.val.ne_zero (by simp at h1)
   let g₁ : U₁ → X₁ := fun u ↦
-    ⟨1 + (u.1 : K) ^ (p ^ k - 1), hu_x_ne0 u, hu_x_ne1 u,
+    ⟨1 + (u.val : K) ^ (p ^ k - 1), hu_x_ne0 u, hu_x_ne1 u,
       (bluherRootCount_bluherRat_eq_one_iff hp hm hK k (hu_x_ne0 u) (hu_x_ne1 u)).mpr
-        ⟨u.1, by simp, u.2.2⟩⟩
+        ⟨u.val, by simp, u.property.2⟩⟩
   have hg₁_card : ∀ x : X₁, Nat.card {u : U₁ // g₁ u = x} = Q - 1 := by
     intro x
-    have heq : {u : U₁ // g₁ u = x} ≃ {u : U₁ // 1 + (u.1 : K) ^ (p ^ k - 1) = x.1} :=
+    have heq : {u : U₁ // g₁ u = x} ≃ {u : U₁ // 1 + (u.val : K) ^ (p ^ k - 1) = x.val} :=
       { toFun := fun ⟨u, hu⟩ ↦ ⟨u, congrArg Subtype.val hu⟩,
         invFun := fun ⟨u, hu⟩ ↦ ⟨u, Subtype.ext hu⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
@@ -1051,28 +1069,34 @@ private lemma bluherParameterCount_one_relation {K : Type*} [Field K] [Finite K]
         obtain ⟨c, hc_ne, hu_eq⟩ := (units_pow_sub_one_eq_iff_exists_frobField hp hK k u₀ u).mp heq'
         rw [hu_eq, map_smul, smul_eq_mul, ne_eq, mul_eq_zero, not_or]
         exact and_iff_right (inv_ne_zero hc_ne))
-      x.2.1 x.2.2.1 ((bluherRootCount_bluherRat_eq_one_iff hp hm hK k x.2.1 x.2.2.1).mp x.2.2.2)
-  let g₂ : X₁ → B₁ := fun x ↦ ⟨bluherRat p k x.1, bluherRat_ne_zero p k x.2.1 x.2.2.1, x.2.2.2⟩
+      x.property.1 x.property.2.1
+          ((bluherRootCount_bluherRat_eq_one_iff hp hm hK k x.property.1 x.property.2.1).mp
+              x.property.2.2)
+  let g₂ : X₁ → B₁ :=
+      fun x ↦ ⟨bluherRat p k x.val, bluherRat_ne_zero p k x.property.1 x.property.2.1,
+          x.property.2.2⟩
   have hg₂_card : ∀ b : B₁, Nat.card {x : X₁ // g₂ x = b} = 1 := by
     intro b
-    have heq : {x : X₁ // g₂ x = b} ≃ {x : {x : K // x ≠ 0 ∧ x ≠ 1} // bluherRat p k x.1 = b.1} :=
-      { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨x.1, x.2.1, x.2.2.1⟩, congrArg Subtype.val hx⟩,
+    have heq : {x : X₁ // g₂ x = b} ≃ {x : {x : K // x ≠ 0 ∧
+        x ≠ 1} // bluherRat p k x.val = b.val} :=
+      { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨x.val, x.property.1, x.property.2.1⟩, congrArg Subtype.val hx⟩,
         invFun := fun x ↦
-          ⟨⟨x.1.val, x.1.property.1, x.1.property.2, x.2.symm ▸ b.2.2⟩, Subtype.ext x.2⟩,
+          ⟨⟨x.val.val, x.val.property.1, x.val.property.2, x.property.symm ▸ b.property.2⟩,
+              Subtype.ext x.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-    rw [Nat.card_congr heq, ← bluherRootCount_eq_natCard_fiber p k b.2.1]; exact b.2.2
+    rw [Nat.card_congr heq, ← bluherRootCount_eq_natCard_fiber p k b.property.1]; exact b.property.2
   have hinv_equiv : U₁ ≃ {w : K // w ^ (p ^ k - 1) ≠ -1 ∧ Algebra.trace F K w ≠ 0} :=
-    { toFun := fun u ↦ ⟨(u.1 : K)⁻¹,
-        fun hneg ↦ u.2.1 (by
+    { toFun := fun u ↦ ⟨(u.val : K)⁻¹,
+        fun hneg ↦ u.property.1 (by
           rw [inv_pow] at hneg; have h2 := inv_eq_iff_eq_inv.mp hneg
-          rw [inv_neg, inv_one] at h2; exact h2), u.2.2⟩
+          rw [inv_neg, inv_one] at h2; exact h2), u.property.2⟩
       invFun := fun w ↦
-        have hw0 : w.1 ≠ 0 := fun h0 ↦ w.2.2 (by rw [h0, map_zero])
-        ⟨(Units.mk0 w.1 hw0)⁻¹,
-          fun hneg ↦ w.2.1 (by
-            have h1 : (w.1⁻¹) ^ (p ^ k - 1) = -1 := hneg; rw [inv_pow] at h1
+        have hw0 : w.val ≠ 0 := fun h0 ↦ w.property.2 (by rw [h0, map_zero])
+        ⟨(Units.mk0 w.val hw0)⁻¹,
+          fun hneg ↦ w.property.1 (by
+            have h1 : (w.val⁻¹) ^ (p ^ k - 1) = -1 := hneg; rw [inv_pow] at h1
             have h2 := inv_eq_iff_eq_inv.mp h1; rw [inv_neg, inv_one] at h2; exact h2),
-          by simpa using w.2.2⟩
+          by simpa using w.property.2⟩
       left_inv := fun ⟨u, _⟩ ↦ Subtype.ext (by ext; simp)
       right_inv := fun ⟨w, _⟩ ↦ Subtype.ext (by simp) }
   dsimp only
@@ -1093,8 +1117,8 @@ private lemma natCard_trace_ne_zero {K : Type*} [Field K] [Finite K] {p m k : �
   have hh1 : 1 ≤ h := Nat.div_pos (Nat.le_of_dvd hm (Nat.gcd_dvd_left m k)) hd_pos
   have heq : {w : K // Algebra.trace F K w ≠ 0} ≃
       {w : K // w ∉ LinearMap.ker (Algebra.trace F K)} :=
-    { toFun := fun w ↦ ⟨w.1, fun hm' ↦ w.2 (LinearMap.mem_ker.mp hm')⟩,
-      invFun := fun w ↦ ⟨w.1, fun ht' ↦ w.2 (LinearMap.mem_ker.mpr ht')⟩,
+    { toFun := fun w ↦ ⟨w.val, fun hm' ↦ w.property (LinearMap.mem_ker.mp hm')⟩,
+      invFun := fun w ↦ ⟨w.val, fun ht' ↦ w.property (LinearMap.mem_ker.mpr ht')⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   dsimp only
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
@@ -1147,8 +1171,8 @@ private lemma bluherParameterCount_one_of_even_or_odd_prime {K : Type*} [Field K
         rintro rfl; exact Nat.not_even_iff_odd.mpr hodd_p even_two))
   have heq : {w : K // w ^ (p ^ k - 1) ≠ -1 ∧ Algebra.trace F K w ≠ 0} ≃
       {w : K // Algebra.trace F K w ≠ 0} :=
-    { toFun := fun w ↦ ⟨w.1, w.2.2⟩,
-      invFun := fun w ↦ ⟨w.1, fun hneg ↦ w.2 (hno_neg w.1 hneg), w.2⟩,
+    { toFun := fun w ↦ ⟨w.val, w.property.2⟩,
+      invFun := fun w ↦ ⟨w.val, fun hneg ↦ w.property (hno_neg w.val hneg), w.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hrel := @bluherParameterCount_one_relation K _ _ p m hp hm hK ⟨hp⟩ hcharK instAlg k
   dsimp only at hrel ⊢
@@ -1203,11 +1227,11 @@ private lemma bluherParameterCount_one_of_odd_and_even_prime {K : Type*} [Field 
   have hcard_excl :
       Nat.card {w : K // w ^ (p ^ k - 1) = -1 ∧ Algebra.trace F K w ≠ 0} = Q - 1 := by
     have heq : {w : K // w ^ (p ^ k - 1) = -1 ∧ Algebra.trace F K w ≠ 0} ≃ {c : F // c ≠ 0} :=
-      { toFun := fun w ↦ have hwF := (hneg_iff w.1).mp w.2.1
-          ⟨⟨w.1, hwF.1⟩, fun hc0 ↦ hwF.2 (congrArg Subtype.val hc0)⟩
+      { toFun := fun w ↦ have hwF := (hneg_iff w.val).mp w.property.1
+          ⟨⟨w.val, hwF.1⟩, fun hc0 ↦ hwF.2 (congrArg Subtype.val hc0)⟩
         invFun := fun c ↦
-          ⟨(c : K), (hneg_iff (c : K)).mpr ⟨c.1.2, fun h0 ↦ c.2 (Subtype.ext h0)⟩,
-            by change Algebra.trace F K (algebraMap F K c.1) ≠ 0; rw [htr_F]; exact c.2⟩
+          ⟨(c : K), (hneg_iff (c : K)).mpr ⟨c.val.property, fun h0 ↦ c.property (Subtype.ext h0)⟩,
+            by change Algebra.trace F K (algebraMap F K c.val) ≠ 0; rw [htr_F]; exact c.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr heq, natCard_subtype_ne_zero, natCard_frobField hp hK]
   rw [natCard_trace_ne_zero hp hm hK (k := k), hcard_excl] at hpart_W

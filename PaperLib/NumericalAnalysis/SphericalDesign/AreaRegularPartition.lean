@@ -239,7 +239,7 @@ theorem partitionNorm_nonneg {d N : ℕ} (R : Fin N → Set (UnitSphere d)) :
 /-- Each cell's geodesic diameter is bounded by `partitionNorm R`. -/
 theorem cellGeodesicDiam_le_partitionNorm {d N : ℕ} (R : Fin N → Set (UnitSphere d)) (i : Fin N) :
     cellGeodesicDiam (R i) ≤ partitionNorm R := by
-  have hN : 1 ≤ N := Nat.one_le_of_lt i.2
+  have hN : 1 ≤ N := Nat.one_le_of_lt i.isLt
   simp only [partitionNorm_def, hN, ↓reduceDIte]
   exact Finset.le_sup' (fun j ↦ cellGeodesicDiam (R j)) (Finset.mem_univ i)
 
@@ -270,10 +270,10 @@ theorem sphereProbMeasure_singleton_eq_zero {d : ℕ} (hd : 1 ≤ d) (x : UnitSp
     set r : ℝ := min Real.pi (1 / ((n : ℝ) + 1))
     have hr_pos : 0 < r := lt_min Real.pi_pos (div_pos one_pos hn1_pos)
     have hr_mem : r ∈ Set.Icc 0 Real.pi := ⟨hr_pos.le, min_le_left _ _⟩
-    have hsub : ({x} : Set (UnitSphere d)) ⊆ closedSphericalCap x.1 (Real.cos r) := by
+    have hsub : ({x} : Set (UnitSphere d)) ⊆ closedSphericalCap x.val (Real.cos r) := by
       intro y hy
       rw [Set.mem_singleton_iff.mp hy, mem_closedSphericalCap,
-        real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp x.2, one_pow]
+        real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp x.property, one_pow]
       exact Real.cos_le_one r
     have hle_cap : (sphereProbMeasure d).real {x} ≤ c₂ * r ^ d := by
       rw [sphereProbMeasure_def]
@@ -299,29 +299,31 @@ theorem exists_hemisphere_isAreaRegularPartition {d : ℕ} (hd : 1 ≤ d) :
   let e₀ : UnitSphere d := ⟨EuclideanSpace.single 0 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
   let e₀_neg : UnitSphere d :=
     ⟨-(e₀ : EuclideanSpace ℝ (Fin (d + 1))), mem_sphere_zero_iff_norm.mpr (by simp [e₀])⟩
-  let H_pos : Set (UnitSphere d) := closedSphericalCap e₀.1 (Real.cos (Real.pi / 2))
-  let H_neg : Set (UnitSphere d) := closedSphericalCap e₀_neg.1 (Real.cos (Real.pi / 2))
+  let H_pos : Set (UnitSphere d) := closedSphericalCap e₀.val (Real.cos (Real.pi / 2))
+  let H_neg : Set (UnitSphere d) := closedSphericalCap e₀_neg.val (Real.cos (Real.pi / 2))
   refine ⟨fun i : Fin 2 ↦ if i.val = 0 then H_pos else H_neg, ?_, ?_⟩
   · intro heq
     have he₀_in : e₀ ∈ H_pos := by
       rw [mem_closedSphericalCap, Real.cos_pi_div_two, real_inner_self_eq_norm_sq,
-        mem_sphere_zero_iff_norm.mp e₀.2]
+        mem_sphere_zero_iff_norm.mp e₀.property]
       norm_num
     have he₀_in_neg : e₀ ∈ H_neg := by
       have h_eq : H_pos = H_neg := heq
       rwa [← h_eq]
-    rw [mem_closedSphericalCap, Real.cos_pi_div_two, show e₀_neg.1 = -e₀.1 from rfl,
-      inner_neg_right, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp e₀.2] at he₀_in_neg
+    rw [mem_closedSphericalCap, Real.cos_pi_div_two, show e₀_neg.val = -e₀.val from rfl,
+      inner_neg_right, real_inner_self_eq_norm_sq,
+      mem_sphere_zero_iff_norm.mp e₀.property] at he₀_in_neg
     norm_num at he₀_in_neg
   · have h_total : sphereZonalNormConst (d + 1) *
         ∫ θ in (0 : ℝ)..Real.pi, (Real.sin θ) ^ (d - 1) = 1 := by
       have hcap := uniformSphereMeasure_real_closedSphericalCap (d := d + 1) (by omega) e₀
         (r := Real.pi) ⟨Real.pi_pos.le, le_rfl⟩
-      have hcap_univ : closedSphericalCap e₀.1 (Real.cos Real.pi) = Set.univ := by
+      have hcap_univ : closedSphericalCap e₀.val (Real.cos Real.pi) = Set.univ := by
         ext x
         simp only [Set.mem_univ, iff_true, mem_closedSphericalCap, Real.cos_pi]
-        have hcs := abs_real_inner_le_norm x.1 e₀.1
-        rw [mem_sphere_zero_iff_norm.mp x.2, mem_sphere_zero_iff_norm.mp e₀.2, mul_one] at hcs
+        have hcs := abs_real_inner_le_norm x.val e₀.val
+        rw [mem_sphere_zero_iff_norm.mp x.property, mem_sphere_zero_iff_norm.mp e₀.property,
+            mul_one] at hcs
         exact (abs_le.mp hcs).1
       rw [hcap_univ] at hcap
       simpa using hcap.symm
@@ -345,13 +347,13 @@ theorem exists_hemisphere_isAreaRegularPartition {d : ℕ} (hd : 1 ≤ d) :
       fin_cases i <;> exact isClosed_closedSphericalCap _ _
     · ext x
       simp only [mem_iUnion, Set.mem_univ, iff_true]
-      by_cases hx : 0 ≤ ⟪x.1, e₀.1⟫
+      by_cases hx : 0 ≤ ⟪x.val, e₀.val⟫
       · refine ⟨0, ?_⟩
         change x ∈ H_pos
         rwa [mem_closedSphericalCap, Real.cos_pi_div_two]
       · refine ⟨1, ?_⟩
         change x ∈ H_neg
-        rw [mem_closedSphericalCap, Real.cos_pi_div_two, show e₀_neg.1 = -e₀.1 from rfl,
+        rw [mem_closedSphericalCap, Real.cos_pi_div_two, show e₀_neg.val = -e₀.val from rfl,
           inner_neg_right]
         linarith
     · intro i
@@ -468,7 +470,7 @@ private def planarRotLIE (φ : ℝ) :
       linear_combination (v 0 ^ 2 + v 1 ^ 2) * Real.cos_sq_add_sin_sq φ }
 
 private lemma planarRotLIE_circleParam (φ θ : ℝ) :
-    planarRotLIE φ (circleParam θ).1 = (circleParam (θ + φ)).1 := by
+    planarRotLIE φ (circleParam θ).val = (circleParam (θ + φ)).val := by
   ext i
   fin_cases i <;> dsimp [planarRotLIE, circleParam]
   · rw [Real.cos_add]; ring
@@ -477,26 +479,26 @@ private lemma planarRotLIE_circleParam (φ θ : ℝ) :
 private lemma circleParam_surjective_Icc :
     ∀ x : UnitSphere 1, ∃ θ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), circleParam θ = x := by
   intro x
-  have hx_norm : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx_norm : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_two] at hx_norm
   simp only [Real.norm_eq_abs, sq_abs] at hx_norm
-  have hsq : x.1 0 ^ 2 + x.1 1 ^ 2 = 1 := by
-    have hnn : 0 ≤ x.1 0 ^ 2 + x.1 1 ^ 2 := by positivity
+  have hsq : x.val 0 ^ 2 + x.val 1 ^ 2 = 1 := by
+    have hnn : 0 ≤ x.val 0 ^ 2 + x.val 1 ^ 2 := by positivity
     nlinarith [Real.sq_sqrt hnn]
-  have hx0_le : -1 ≤ x.1 0 ∧ x.1 0 ≤ 1 := by
-    constructor <;> nlinarith [sq_nonneg (x.1 1)]
-  set α := Real.arccos (x.1 0)
+  have hx0_le : -1 ≤ x.val 0 ∧ x.val 0 ≤ 1 := by
+    constructor <;> nlinarith [sq_nonneg (x.val 1)]
+  set α := Real.arccos (x.val 0)
   have hα_mem : α ∈ Set.Icc 0 Real.pi := ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-  have hcos_α : Real.cos α = x.1 0 := Real.cos_arccos hx0_le.1 hx0_le.2
-  have hsin_sq : Real.sin α ^ 2 = x.1 1 ^ 2 := by
+  have hcos_α : Real.cos α = x.val 0 := Real.cos_arccos hx0_le.1 hx0_le.2
+  have hsin_sq : Real.sin α ^ 2 = x.val 1 ^ 2 := by
     nlinarith [Real.sin_sq_add_cos_sq α]
   have hsin_nn : 0 ≤ Real.sin α := Real.sin_nonneg_of_mem_Icc hα_mem
-  by_cases hx1 : 0 ≤ x.1 1
-  · have hsin_eq : Real.sin α = x.1 1 := by nlinarith
+  by_cases hx1 : 0 ≤ x.val 1
+  · have hsin_eq : Real.sin α = x.val 1 := by nlinarith
     refine ⟨α, ⟨hα_mem.1, by linarith [hα_mem.2, Real.pi_pos]⟩, ?_⟩
     ext i; fin_cases i <;> simp [circleParam, hcos_α, hsin_eq]
   · push Not at hx1
-    have hsin_eq : Real.sin α = -x.1 1 := by nlinarith
+    have hsin_eq : Real.sin α = -x.val 1 := by nlinarith
     refine ⟨2 * Real.pi - α, ⟨by linarith [hα_mem.2, Real.pi_pos], by linarith [hα_mem.1]⟩, ?_⟩
     ext i; fin_cases i
     · dsimp [circleParam]
@@ -509,7 +511,7 @@ private lemma circleParam_surjective_Icc :
 private lemma circleArc_zero_eq_closedSphericalCap {N : ℕ} (hN2 : 2 ≤ N) :
     let r := Real.pi / (N : ℝ)
     circleParam '' Set.Icc 0 (2 * Real.pi * 1 / (N : ℝ)) =
-      closedSphericalCap (circleParam r).1 (Real.cos r) := by
+      closedSphericalCap (circleParam r).val (Real.cos r) := by
   intro r
   have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
   have hr_pos : 0 < r := div_pos Real.pi_pos hN_pos
@@ -525,7 +527,7 @@ private lemma circleArc_zero_eq_closedSphericalCap {N : ℕ} (hN2 : 2 ≤ N) :
     have h2r : 2 * Real.pi * 1 / (N : ℝ) = 2 * r := by dsimp only [r]; ring
     rw [h2r] at hθ
     rw [mem_closedSphericalCap, real_inner_comm]
-    have hin : ⟪(circleParam r).1, (circleParam θ).1⟫ = Real.cos (|θ - r|) := by
+    have hin : ⟪(circleParam r).val, (circleParam θ).val⟫ = Real.cos (|θ - r|) := by
       rw [PiLp.inner_apply, Fin.sum_univ_two]
       simp only [circleParam, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
         RCLike.inner_apply, conj_trivial]
@@ -536,16 +538,16 @@ private lemma circleArc_zero_eq_closedSphericalCap {N : ℕ} (hN2 : 2 ≤ N) :
       hr_mem (by rw [abs_le]; constructor <;> linarith [hθ.1, hθ.2])
   · intro hx_cap
     rw [mem_closedSphericalCap, real_inner_comm] at hx_cap
-    let y_vec := planarRotLIE (-r) x.1
+    let y_vec := planarRotLIE (-r) x.val
     have hy_sphere : y_vec ∈ sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
       rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
-      exact mem_sphere_zero_iff_norm.mp x.2
+      exact mem_sphere_zero_iff_norm.mp x.property
     obtain ⟨ψ, hψ, hy_eq⟩ := circleParam_surjective_Icc ⟨y_vec, hy_sphere⟩
-    have hy0 : Real.cos ψ = ⟪(circleParam r).1, x.1⟫ := by
-      have h0 : (circleParam ψ).1 0 = y_vec 0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hy_eq
-      have h0_lhs : (circleParam ψ).1 0 = Real.cos ψ := rfl
-      have h0_rhs : y_vec 0 = Real.cos r * x.1 0 + Real.sin r * x.1 1 := by
-        change (planarRotLIE (-r) x.1) 0 = _
+    have hy0 : Real.cos ψ = ⟪(circleParam r).val, x.val⟫ := by
+      have h0 : (circleParam ψ).val 0 = y_vec 0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hy_eq
+      have h0_lhs : (circleParam ψ).val 0 = Real.cos ψ := rfl
+      have h0_rhs : y_vec 0 = Real.cos r * x.val 0 + Real.sin r * x.val 1 := by
+        change (planarRotLIE (-r) x.val) 0 = _
         dsimp [planarRotLIE]
         rw [Real.cos_neg, Real.sin_neg]
         ring
@@ -555,11 +557,11 @@ private lemma circleArc_zero_eq_closedSphericalCap {N : ℕ} (hN2 : 2 ≤ N) :
         RCLike.inner_apply, conj_trivial]
       ring
     have hcos_ge : Real.cos r ≤ Real.cos ψ := by linarith
-    have hinv_x : planarRotLIE r y_vec = x.1 := by
+    have hinv_x : planarRotLIE r y_vec = x.val := by
       dsimp only [y_vec]
       ext j; fin_cases j <;> dsimp [planarRotLIE] <;> simp only [Real.cos_neg, Real.sin_neg]
-      · linear_combination (x.1 0) * Real.cos_sq_add_sin_sq r
-      · linear_combination (x.1 1) * Real.cos_sq_add_sin_sq r
+      · linear_combination (x.val 0) * Real.cos_sq_add_sin_sq r
+      · linear_combination (x.val 1) * Real.cos_sq_add_sin_sq r
     by_cases hψ_pi : ψ ≤ Real.pi
     · have hψ_le_r : ψ ≤ r := by
         by_contra hgt; push Not at hgt
@@ -567,7 +569,7 @@ private lemma circleArc_zero_eq_closedSphericalCap {N : ℕ} (hN2 : 2 ≤ N) :
       have h2r : 2 * Real.pi * 1 / (N : ℝ) = 2 * r := by dsimp only [r]; ring
       refine ⟨ψ + r, ⟨by linarith [hψ.1], by linarith [h2r, hψ_le_r]⟩, ?_⟩
       ext1
-      rw [← planarRotLIE_circleParam r ψ, show (circleParam ψ).1 = y_vec from
+      rw [← planarRotLIE_circleParam r ψ, show (circleParam ψ).val = y_vec from
         congrArg Subtype.val hy_eq, hinv_x]
     · push Not at hψ_pi
       set ψ' := 2 * Real.pi - ψ
@@ -581,11 +583,11 @@ private lemma circleArc_zero_eq_closedSphericalCap {N : ℕ} (hN2 : 2 ≤ N) :
       have h2r : 2 * Real.pi * 1 / (N : ℝ) = 2 * r := by dsimp only [r]; ring
       refine ⟨r - ψ', ⟨by linarith, by linarith [h2r, hψ'_mem.1, hr_pos]⟩, ?_⟩
       ext1
-      have hper : (circleParam (r - ψ')).1 = (circleParam (ψ + r)).1 := by
+      have hper : (circleParam (r - ψ')).val = (circleParam (ψ + r)).val := by
         ext j; fin_cases j <;> dsimp [circleParam, ψ']
         · rw [show r - (2 * Real.pi - ψ) = (ψ + r) - 2 * Real.pi by ring, Real.cos_sub_two_pi]
         · rw [show r - (2 * Real.pi - ψ) = (ψ + r) - 2 * Real.pi by ring, Real.sin_sub_two_pi]
-      rw [hper, ← planarRotLIE_circleParam r ψ, show (circleParam ψ).1 = y_vec from
+      rw [hper, ← planarRotLIE_circleParam r ψ, show (circleParam ψ).val = y_vec from
         congrArg Subtype.val hy_eq, hinv_x]
 
 /-- **Equal-Arc Area-Regular Partition of $S^1$**: for every $N \ge 1$, $S^1$ admits an $N$-cell
@@ -640,7 +642,7 @@ theorem exists_areaRegularPartition_dim_one :
         have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN2
         nlinarith [Real.pi_pos]⟩
       let i₀ : Fin N := ⟨0, by omega⟩
-      have hR0_eq : R i₀ = closedSphericalCap (circleParam r).1 (Real.cos r) := by
+      have hR0_eq : R i₀ = closedSphericalCap (circleParam r).val (Real.cos r) := by
         simpa [R, i₀] using circleArc_zero_eq_closedSphericalCap hN2
       have hmeas_R0 : (sphereProbMeasure 1).real (R i₀) = (N : ℝ)⁻¹ := by
         rw [hR0_eq, sphereProbMeasure_def,
@@ -652,13 +654,13 @@ theorem exists_areaRegularPartition_dim_one :
       intro i
       set φ := 2 * Real.pi * (i : ℝ) / (N : ℝ)
       let rotS : UnitSphere 1 → UnitSphere 1 := fun x ↦
-        ⟨planarRotLIE φ x.1, mem_sphere_zero_iff_norm.mpr <| by
-          rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp x.2⟩
+        ⟨planarRotLIE φ x.val, mem_sphere_zero_iff_norm.mpr <| by
+          rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp x.property⟩
       have hbij : Function.Bijective rotS :=
         ⟨fun a b hab ↦ Subtype.ext ((planarRotLIE φ).injective (congrArg Subtype.val hab)),
-          fun y ↦ ⟨⟨(planarRotLIE φ).symm y.1, mem_sphere_zero_iff_norm.mpr <| by
-            rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp y.2⟩,
-            Subtype.ext ((planarRotLIE φ).apply_symm_apply y.1)⟩⟩
+          fun y ↦ ⟨⟨(planarRotLIE φ).symm y.val, mem_sphere_zero_iff_norm.mpr <| by
+            rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp y.property⟩,
+            Subtype.ext ((planarRotLIE φ).apply_symm_apply y.val)⟩⟩
       have himg : rotS '' (R i₀) = R i := by
         ext y
         simp only [R, i₀, mem_image, Nat.cast_zero, mul_zero, zero_div, zero_add]
@@ -674,7 +676,7 @@ theorem exists_areaRegularPartition_dim_one :
                 2 * Real.pi * 1 / (N : ℝ) := by dsimp only [φ]; ring
             linarith [hθ.2]
           · refine Subtype.ext ?_
-            change planarRotLIE φ (circleParam (θ - φ)).1 = (circleParam θ).1
+            change planarRotLIE φ (circleParam (θ - φ)).val = (circleParam θ).val
             rw [planarRotLIE_circleParam, sub_add_cancel]
       have hrot_pre : rotS ⁻¹' (R i) = R i₀ := by rw [← himg, hbij.injective.preimage_image]
       have hmap : (sphereProbMeasure 1).map rotS = sphereProbMeasure 1 := by
@@ -684,7 +686,7 @@ theorem exists_areaRegularPartition_dim_one :
             = ((sphereProbMeasure 1).map rotS) (R i) := by rw [hmap]
           _ = sphereProbMeasure 1 (rotS ⁻¹' (R i)) :=
               Measure.map_apply (Continuous.measurable (Continuous.subtype_mk
-                ((planarRotLIE φ).continuous.comp continuous_subtype_val) _))
+                ((planarRotLIE φ).continuous.comp continuous_subtypeVal) _))
                 (hclosed i).measurableSet
           _ = sphereProbMeasure 1 (R i₀) := by rw [hrot_pre]
       simp only [Measure.real, hmeas_rot] at hmeas_R0 ⊢
@@ -699,7 +701,7 @@ theorem exists_areaRegularPartition_dim_one :
     have hlen : 2 * Real.pi * ((i : ℝ) + 1) / (N : ℝ) -
         2 * Real.pi * (i : ℝ) / (N : ℝ) = 2 * Real.pi / (N : ℝ) := by ring
     constructor <;> linarith [hθ₁.1, hθ₁.2, hθ₂.1, hθ₂.2]
-  have hnorm_le : ‖(circleParam θ₁).1 - (circleParam θ₂).1‖ ≤
+  have hnorm_le : ‖(circleParam θ₁).val - (circleParam θ₂).val‖ ≤
       Real.sqrt 2 * (2 * Real.pi / (N : ℝ)) := by
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_two]
     simp only [circleParam, PiLp.sub_apply, Matrix.cons_val_zero,

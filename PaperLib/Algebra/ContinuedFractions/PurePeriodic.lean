@@ -56,6 +56,12 @@ convergent sequence API (`Dynamics.cfIter`, `Dynamics.cfPartQuot`, `PaperLib.Dyn
   `Real.isPurelyPeriodic_iff_gt_one_and_conj_mem_Ioo`,
   `Real.IsPurelyPeriodic.conj_mem_Ioo`, `Real.goldenRatio_isPurelyPeriodicWith_one`,
   `Real.one_add_sqrt_two_isPurelyPeriodicWith_one`, `Real.sqrt_two_not_isPurelyPeriodic`.
+
+## References
+
+* Kevin Calderon, Nikita Kalinin, *Weighted error-sum identities for periodic continued
+  fractions and their generalizations*, arXiv:2601.07862 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

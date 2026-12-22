@@ -33,6 +33,11 @@ Hankel functions `Complex.hankelH2`, `Complex.hankelH1`, and the Bessel function
   `Complex.hankelH1`.
 * `Complex.exists_norm_besselJ_sub_cos_le`: large-`|z|` right-half-plane cosine asymptotic bound
   for `Complex.besselJ`.
+
+## References
+
+* Peter Schlosser, *Time evolution of superoscillations for the Schr\"odinger equation in
+  $\mathbb{R}\setminus\{0\}$*, arXiv:2203.10055 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

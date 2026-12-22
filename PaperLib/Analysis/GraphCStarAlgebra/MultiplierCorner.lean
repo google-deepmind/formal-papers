@@ -46,6 +46,11 @@ corners for possibly non-unital complex $C^*$-algebras $C$:
   `CStarAlgebra.isTopologicallySimple_complex`, `CStarAlgebra.isTopologicallySimple_cstarMatrix`,
   `CStarAlgebra.not_isTopologicallySimple_prod`: topological simplicity, $*$-isomorphism and
   full-corner invariance, and matrix/product benchmarks.
+
+## References
+
+* Kevin Aguyar Brix, Pete Gautam, *On strong shift equivalence for row-finite graphs and
+  C*-algebras*, arXiv:2212.05481 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -526,15 +531,18 @@ theorem _root_.DoubleCentralizer.IsFullProjection.isTopologicallySimple_iff
       have hl := CStarAlgebra.increasingApproximateUnit B
       have := hl.neBot
       let sand (u v : B) (w : C) : B :=
-        ⟨(u : C) * w * (v : C), hP.isStarProjection.mul_mem_multiplierCorner u.2 v.2 w⟩
+        ⟨(u : C) * w * (v : C), hP.isStarProjection.mul_mem_multiplierCorner u.property v.property
+            w⟩
       have hsand_cont (u v : B) : Continuous (sand u v) :=
         Topology.IsInducing.subtypeVal.continuous_iff.mpr
           ((continuous_const_mul (u : C)).mul_const (v : C))
       have hsand_gen (u v : B) (x : C) {j : B} (hj : j ∈ J) (y : C) :
           sand u v (x * (j : C) * y) ∈ J := by
         let g (e : B) : B :=
-          ⟨(u : C) * x * (e : C), hP.isStarProjection.mul_mem_multiplierCorner u.2 e.2 x⟩ * j *
-            ⟨(e : C) * y * (v : C), hP.isStarProjection.mul_mem_multiplierCorner e.2 v.2 y⟩
+          ⟨(u : C) * x * (e : C), hP.isStarProjection.mul_mem_multiplierCorner u.property
+              e.property x⟩ * j *
+            ⟨(e : C) * y * (v : C), hP.isStarProjection.mul_mem_multiplierCorner e.property
+                v.property y⟩
         have hg_eq (e : B) : g e = sand u v (x * ((e * j * e : B) : C) * y) :=
           Subtype.ext <| by
             change ((u : C) * x * (e : C)) * (j : C) * ((e : C) * y * (v : C)) =
@@ -546,7 +554,7 @@ theorem _root_.DoubleCentralizer.IsFullProjection.isTopologicallySimple_iff
               (CStarAlgebra.approximateUnit B) (𝓝 (sand u v (x * (j : C) * y))) :=
             (hsand_cont u v).tendsto _ |>.comp <|
               ((continuous_const_mul x).mul_const y).tendsto (j : C) |>.comp <|
-                continuous_subtype_val.tendsto j |>.comp (tendsto_approximateUnit_sandwich j)
+                continuous_subtypeVal.tendsto j |>.comp (tendsto_approximateUnit_sandwich j)
           exact h1.congr fun e ↦ (hg_eq e).symm
         exact hJ.mem_of_tendsto hlim
           (Eventually.of_forall fun e ↦ J.mul_mem_right _ _ (J.mul_mem_left _ _ hj))
@@ -586,7 +594,7 @@ theorem _root_.DoubleCentralizer.IsFullProjection.isTopologicallySimple_iff
   · let J : TwoSidedIdeal B := I.comap (NonUnitalSubringClass.subtype B)
     have hJ_set : (J : Set B) = ((↑) : B → C) ⁻¹' (I : Set C) :=
       Set.ext fun _ ↦ TwoSidedIdeal.mem_comap (NonUnitalSubringClass.subtype B)
-    have hJ_closed : IsClosed (J : Set B) := hJ_set ▸ hI.preimage continuous_subtype_val
+    have hJ_closed : IsClosed (J : Set B) := hJ_set ▸ hI.preimage continuous_subtypeVal
     rcases hB.eq_bot_or_eq_top J hJ_closed with hJ_bot | hJ_top
     · left
       have hmul_zero (x : C) (hx : x ∈ I) (b : C) (hb : b ∈ B) : x * b = 0 := by

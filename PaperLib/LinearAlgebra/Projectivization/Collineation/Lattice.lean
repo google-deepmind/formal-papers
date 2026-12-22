@@ -40,6 +40,12 @@ bounds.
   `Projectivization.IsCollineation.le_rank_iff`:
   preservation of independence, general position, collinearity, finite subspace dimension, and
   rank lower bounds.
+
+## References
+
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,7 +278,7 @@ theorem IsCollineation.inGeneralPosition_comp_iff {T : ℙ K V ≃ ℙ L W}
     (hT : IsCollineation T) {ι : Type*} {m : ℕ} (f : ι → ℙ K V) :
     InGeneralPosition m (T ∘ f) ↔ InGeneralPosition m f := by
   simp only [inGeneralPosition_iff]
-  exact forall₂_congr fun s _ ↦ hT.independent_comp_iff (fun i : s ↦ f i.1)
+  exact forall₂_congr fun s _ ↦ hT.independent_comp_iff (fun i : s ↦ f i.val)
 
 private lemma linearIndependent_of_independent_vec {R E : Type*} [DivisionRing R] [AddCommGroup E]
     [Module R E] {ι : Type*} {p : ι → ℙ R E} (hp : Independent p) {w : ι → E}
@@ -320,7 +326,7 @@ private lemma finite_and_finrank_subspaceOrderIso {T : ℙ K V ≃ ℙ L W} (hT 
       (fun i ↦ (T (p i)).mk_rep)).of_comp (hT.subspaceOrderIso M).submodule.subtype
   have hw_sp : ⊤ ≤ Submodule.span L (Set.range w) := by
     intro x _
-    have hx : (x : W) ∈ Submodule.span L (Set.range fun i ↦ (T (p i)).rep) := hTp_span ▸ x.2
+    have hx : (x : W) ∈ Submodule.span L (Set.range fun i ↦ (T (p i)).rep) := hTp_span ▸ x.property
     have hsp_eq : Submodule.span L (Set.range fun i ↦ (T (p i)).rep) =
         (Submodule.span L (Set.range w)).map (hT.subspaceOrderIso M).submodule.subtype := by
       rw [Submodule.map_span, ← Set.range_comp]; rfl

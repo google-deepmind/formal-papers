@@ -44,6 +44,11 @@ Theory of Song–Qi $B$-tensors and $B_0$-tensors on real cubic tensors
   `CubicTensor.posOffDiagSymmNonSymmWitness`, `CubicTensor.posOffDiagSymmNonSymmWitness_decomp`,
   `CubicTensor.yuanYouQuarticWitness`, `CubicTensor.not_isP0Tensor_identity_three_two`, and
   positive, negative, and separation `exists_*` witnesses across orders `2`, `3`, and `4`.
+
+## References
+
+* Pingzhi Yuan, Lihua You, *Some remarks on P, P_0, B and B_0 tensors*, arXiv:1405.1288 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

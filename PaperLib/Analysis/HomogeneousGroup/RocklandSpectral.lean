@@ -29,6 +29,11 @@ spectral decay bounds.
   `tendsto_sum_Icc_haarConv_dyadicKernel_L2`, `opNorm_dyadicSpectral_comp_dilatedMeasure_le`,
   `tsum_l2_smoothed_dilated_le`, `smoothedDyadicVecCLM`, `opNorm_smoothedDyadicVecCLM_le`,
   `opNorm_weightedSum_smoothedDyadic_L2_le`.
+
+## References
+
+* Duván Cardona, Julio Delgado, Michael Ruzhansky, *Boundedness of the dyadic maximal function
+  on graded Lie groups*, arXiv:2301.08964 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -784,7 +789,7 @@ private theorem opNorm_dilateDyadic_comp_le (P : ProjValMeasure ℝ H) {ν a M :
       let g := dyadicSym ν hν k * truncPow (-α) hε R
       rw [show dyadicSym ν hν k = g * truncPow α hε R by
             ext t; by_cases ht : t ∈ Set.Icc ε R
-            · simp only [g, BoundedBorelFunction.mul_apply, truncPow_apply_of_mem _ hε ht]
+            · simp only [g, mul_apply, truncPow_apply_of_mem _ hε ht]
               rw [mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_add (hε.trans_le ht.1),
                 neg_add_cancel, Real.rpow_zero, Complex.ofReal_one, mul_one]
             · simp [g, truncPow_apply_of_notMem _ hε ht, show dyadicSym ν hν k t = 0 by
@@ -795,10 +800,9 @@ private theorem opNorm_dilateDyadic_comp_le (P : ProjValMeasure ℝ H) {ν a M :
         (norm_nonneg _) hC)
       by_cases ht : t ∈ Set.Icc ε R
       · have hp := hε.trans_le ht.1
-        simp only [g, dyadicSym, BoundedBorelFunction.mul_apply, dilateSymbol_apply,
-          dyadicBumpSymbol_apply, truncPow_apply_of_mem _ hε ht, norm_mul, Complex.norm_real,
-          Real.norm_eq_abs, abs_of_nonneg (dyadicBump_nonneg _ _),
-          abs_of_nonneg (Real.rpow_nonneg hp.le _)]
+        simp only [g, dyadicSym, mul_apply, dilateSymbol_apply, dyadicBumpSymbol_apply,
+          truncPow_apply_of_mem _ hε ht, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_nonneg (dyadicBump_nonneg _ _), abs_of_nonneg (Real.rpow_nonneg hp.le _)]
         exact (mul_le_of_le_one_left (Real.rpow_nonneg hp.le _) (dyadicBump_le_one _ _)).trans
           (hbd t ht)
       · simp [g, truncPow_apply_of_notMem _ hε ht, hC]
@@ -868,9 +872,9 @@ private theorem dyadicRemSymbol_apply (ν : ℝ) (hν : 0 < ν) (N : ℕ) (t : �
       ∑ m ∈ F, g m t := fun F g ↦ by
     classical induction F using Finset.induction_on with
       | empty => simp | insert a s ha ih => simp [Finset.sum_insert ha, ih]
-  simp only [dyadicRemSymbol, BoundedBorelFunction.sub_apply, BoundedBorelFunction.one_apply,
-    Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_sum, hsum]
-  exact congrArg _ (Finset.sum_congr rfl fun _ _ ↦ by simp [dyadicSym])
+  simp only [dyadicRemSymbol, sub_apply, one_apply, hsum,
+    Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_sum]
+  exact congrArg (1 - ·) (Finset.sum_congr rfl fun _ _ ↦ by simp [dyadicSym])
 private theorem dyadicBump_dilate_eq_zero_of_ne {ν t : ℝ} (hν : 0 < ν) (ht : 0 < t) {m : ℤ}
     (hm : m ≠ -⌊Real.log t / (ν * Real.log 2)⌋ ∧ m ≠ -⌊Real.log t / (ν * Real.log 2)⌋ - 1) :
     dyadicBump ν ((2 : ℝ) ^ ((m : ℝ) * ν) * t) = 0 := by
@@ -905,9 +909,9 @@ private theorem tendsto_integral_dyadicRemSymbol_apply (P : ProjValMeasure ℝ H
   have hae : ∀ᶠ t in P.ae, 0 < t := Filter.mem_of_superset
     ((P.proj_eq_zero_iff_compl_mem_ae (Set.Iic 0) measurableSet_Iic).mp hIic)
     fun _ ht ↦ lt_of_not_ge ht
-  refine (P.tendsto_integral_apply_filter_of_dominated_convergence (f := 0) (M := 1)
+  refine (P.tendsto_integral_apply_filter_of_dominated_convergence (f := 0) (M := 1) v
     (.of_forall fun N ↦ .of_forall fun t ↦ norm_dyadicRemSymbol_le_one ν hν N t)
-    (hae.mono fun t ht ↦ tendsto_atTop_of_eventually_const
+    ((P.ae_diag_of_ae v hae).mono fun t ht ↦ tendsto_atTop_of_eventually_const
       (i₀ := Int.natAbs ⌊Real.log t / (ν * Real.log 2)⌋ + 1) fun N hN ↦ by
         rw [dyadicRemSymbol_apply, show ∑ m ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
             dyadicBump ν ((2 : ℝ) ^ ((m : ℝ) * ν) * t) = 1 by
@@ -915,7 +919,7 @@ private theorem tendsto_integral_dyadicRemSymbol_apply (P : ProjValMeasure ℝ H
           refine (tsum_eq_sum fun m hm ↦ dyadicBump_dilate_eq_zero_of_ne hν ht ?_).symm
           have : (Int.natAbs ⌊Real.log t / (ν * Real.log 2)⌋ : ℤ) + 1 ≤ N := by exact_mod_cast hN
           exact ⟨fun h ↦ hm (Finset.mem_Icc.mpr (by rw [h]; omega)),
-            fun h ↦ hm (Finset.mem_Icc.mpr (by rw [h]; omega))⟩]; simp) v).trans (by simp)
+            fun h ↦ hm (Finset.mem_Icc.mpr (by rw [h]; omega))⟩]; simp)).trans (by simp)
 private theorem opNorm_weightedSum_dyadic_le (P : ProjValMeasure ℝ H) {ν a M : ℝ}
     (hν : 0 < ν) (ha : 0 < a) (hM : 0 ≤ M) (hneg : P.proj (Set.Iio (0 : ℝ)) measurableSet_Iio = 0)
     (hzero : P.proj {0} (measurableSet_singleton (0 : ℝ)) = 0) (S : ℤ → H →L[ℂ] H) (k : ℤ)
@@ -1102,7 +1106,7 @@ private theorem opNorm_le_of_integrable_L2 {F : Type*} [NormedAddCommGroup F] [N
     (isClosed_le T.continuous.norm (continuous_const.mul continuous_norm)).closure_subset_iff.mpr
       (fun g hg ↦ ?_) (Lp.simpleFunc.dense (E := ℂ) (p := 2) ENNReal.ofNat_ne_top f)
   lift g to Lp.simpleFunc ℂ 2 (haarMeasure G) using hg
-  exact h g (((SimpleFunc.memLp_iff_integrable (p := 2) two_ne_zero ENNReal.ofNat_ne_top).mp
+  exact h g (((SimpleFunc.memLp_iff_integrable (p := 2) ENNReal.ofNat_ne_top).mp
     ((Lp.memLp (g : Lp ℂ 2 (haarMeasure G))).ae_eq (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm)
     ).congr (Lp.simpleFunc.toSimpleFunc_eq_toFun g))
 private theorem nonempty_of_isPlancherelFamily (hPl : IsPlancherelFamily (G := G) μPl π) :

@@ -3,8 +3,10 @@ module
 public import PaperLib.InformationTheory.Coding.InterleavedReedSolomon.Basic
 public import Mathlib.Probability.Distributions.Uniform
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Bleichenbacher–Kiayias–Yung Unique-Kernel Decoding Bound
@@ -28,6 +30,12 @@ both for a fixed message tuple and averaged uniformly over all degree-`< k` mess
   unique-kernel recovery.
 * `Coding.prob_finrank_ker_sprKeyEquationMatrix_gt_one_le_bky_uniform_msg`: message-averaged BKY
   bound over uniformly random messages and error matrices.
+
+## References
+
+* E. Guerrini, R. Lebreton, I. Zappatore, *Polynomial Linear System Solving with Errors by
+  Simultaneous Polynomial Reconstruction of Interleaved Reed-Solomon Codes*, arXiv:1907.04401
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +123,7 @@ theorem exists_finrank_ker_sprKeyEquationMatrix_eq_one {F ι : Type*} [Field F] 
     linarith
   obtain ⟨I, _, hIcard, hIcov⟩ := exists_cover_card_le_of_card_le_mul r E m hcov_bound
   let yE₀ : Fin r → E → F := fun i j ↦
-    if j.1 ∈ I i then (f i).eval (α j.1) + 1 else (f i).eval (α j.1)
+    if j.val ∈ I i then (f i).eval (α j.val) + 1 else (f i).eval (α j.val)
   refine ⟨yE₀, ?_⟩
   rw [(kerSprKeyEquationEquiv α r k E.card (sprSpliceY α E f yE₀)).finrank_eq]
   let sol : sprKeyEquationPolyKer α r k E.card (sprSpliceY α E f yE₀) :=
@@ -126,15 +134,15 @@ theorem exists_finrank_ker_sprKeyEquationMatrix_eq_one {F ι : Type*} [Field F] 
         · simp [eval_sprErrorLocator_eq_zero_of_mem α hj]
         · rw [sprSpliceY_apply_notMem α f yE₀ i hj]; simp [mul_comm]⟩
   have hsol0 : sol ≠ 0 := fun h0 ↦
-    sprErrorLocator_ne_zero α E (congrArg (fun p ↦ (p.1.2 : F[X])) h0)
+    sprErrorLocator_ne_zero α E (congrArg (fun p ↦ (p.val.2 : F[X])) h0)
   have hspan : (⊤ : Submodule F (sprKeyEquationPolyKer α r k E.card (sprSpliceY α E f yE₀))) =
       Submodule.span F {sol} := by
     refine (Submodule.eq_top_iff'.mpr fun ⟨⟨mPoly, Λ⟩, hm⟩ ↦ ?_).symm
-    have hm_eq_Λf : ∀ i, (mPoly i).1 = Λ.1 * f i := fun i ↦ by
-      let p : F[X] := (mPoly i).1 - Λ.1 * f i
+    have hm_eq_Λf : ∀ i, (mPoly i).val = Λ.val * f i := fun i ↦ by
+      let p : F[X] := (mPoly i).val - Λ.val * f i
       have hp_deg : p ∈ Polynomial.degreeLT F (k + E.card) :=
-        (Polynomial.degreeLT F (k + E.card)).sub_mem (mPoly i).2
-          (sprMul_mem_degreeLT_add Λ.2 (hf i))
+        (Polynomial.degreeLT F (k + E.card)).sub_mem (mPoly i).property
+          (sprMul_mem_degreeLT_add Λ.property (hf i))
       let S : Finset ι := Finset.univ \ I i
       have hS_roots : ∀ j ∈ S, p.eval (α j) = 0 := fun j hj ↦ by
         have hjI : j ∉ I i := (Finset.mem_sdiff.mp hj).2
@@ -153,17 +161,17 @@ theorem exists_finrank_ker_sprKeyEquationMatrix_eq_one {F ι : Type*} [Field F] 
         (Polynomial.mem_degreeLT.mp hp_deg).trans_le (Nat.cast_le.mpr hS_card)
       exact sub_eq_zero.mp
         (Polynomial.eq_zero_of_degree_lt_of_eval_index_eq_zero S hα.injOn hlt hS_roots)
-    have hΛ_roots : ∀ j ∈ E, Λ.1.eval (α j) = 0 := fun j hjE ↦ by
+    have hΛ_roots : ∀ j ∈ E, Λ.val.eval (α j) = 0 := fun j hjE ↦ by
       have hjcov : j ∈ Finset.univ.biUnion I := hIcov ▸ hjE
       rw [Finset.mem_biUnion] at hjcov
       obtain ⟨i, _, hjI⟩ := hjcov
       have hmij := hm i j
       rw [hm_eq_Λf i, Polynomial.eval_mul, sprSpliceY_apply_mem α f yE₀ i hjE] at hmij
       have hy0 : yE₀ i ⟨j, hjE⟩ - (f i).eval (α j) = 1 := by simp [yE₀, hjI]
-      have hprod : (yE₀ i ⟨j, hjE⟩ - (f i).eval (α j)) * Λ.1.eval (α j) = 0 := by
+      have hprod : (yE₀ i ⟨j, hjE⟩ - (f i).eval (α j)) * Λ.val.eval (α j) = 0 := by
         rw [sub_mul, ← hmij, mul_comm]; exact sub_self _
       rwa [hy0, one_mul] at hprod
-    obtain ⟨c, hc⟩ := eq_smul_sprErrorLocator_of_eval_eq_zero hα Λ.2 hΛ_roots
+    obtain ⟨c, hc⟩ := eq_smul_sprErrorLocator_of_eval_eq_zero hα Λ.property hΛ_roots
     rw [Submodule.mem_span_singleton]
     refine ⟨c, Subtype.ext (Prod.ext (funext fun i ↦ Subtype.ext ?_) (Subtype.ext ?_))⟩
     · simp [sol, hm_eq_Λf i, hc, Polynomial.smul_eq_C_mul, mul_assoc]
@@ -172,17 +180,6 @@ theorem exists_finrank_ker_sprKeyEquationMatrix_eq_one {F ι : Type*} [Field F] 
     finrank_span_singleton hsol0]
 
 section BKYProbability
-
-private lemma isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]
-    [MeasurableSpace α] :
-    MeasureTheory.IsProbabilityMeasure
-      (MeasureTheory.Measure.uniformOfFinset (Finset.univ : Finset α)) := by
-  refine ⟨?_⟩
-  rw [MeasureTheory.Measure.uniformOfFinset, _root_.sum_apply]
-  simp only [_root_.smul_apply, smul_eq_mul, MeasureTheory.measure_univ, mul_one,
-    Finset.sum_const, nsmul_eq_mul]
-  exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Finset.univ_nonempty.card_pos.ne')
-    (ENNReal.natCast_ne_top _)
 
 private lemma ennreal_div_le_div_of_mul_le {a b c d : ℕ} (hb : b ≠ 0) (hd : d ≠ 0)
     (h : a * d ≤ c * b) : (a : ℝ≥0∞) / (b : ℝ≥0∞) ≤ (c : ℝ≥0∞) / (d : ℝ≥0∞) := by
@@ -256,7 +253,7 @@ private lemma bky_finset_card_bound {F ι : Type*} [Field F] [Fintype F] [Fintyp
       let w' : colFull → F := fun c ↦
         match c with
         | Sum.inl p => w (Sum.inl p)
-        | Sum.inr d => if hd : d.1 < e then w (Sum.inr ⟨d.1, hd⟩) else 0
+        | Sum.inr d => if hd : d.val < e then w (Sum.inr ⟨d.val, hd⟩) else 0
       have hw'_ker : w' ∈
           LinearMap.ker (sprKeyEquationMatrix α r k e (sprSpliceY α E f yE₀)).mulVecLin := by
         rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
@@ -288,7 +285,7 @@ private lemma bky_finset_card_bound {F ι : Type*} [Field F] [Fintype F] [Fintyp
           LinearMap.ker (sprKeyEquationMatrix α r k e (sprSpliceY α E f yE₀)).mulVecLin) ∈
           Submodule.span F {⟨v₀, hv₀_ker⟩} := by rw [← htop]; trivial
       obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hw'_mem
-      have ha_last := congrArg (fun x ↦ x.1 (Sum.inr (Fin.last e))) ha
+      have ha_last := congrArg (fun x ↦ x.val (Sum.inr (Fin.last e))) ha
       have hv₀_last : v₀ (Sum.inr (Fin.last e)) = 1 :=
         sprErrorLocatorSolution_inr_card α k e le_rfl f
       simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, hv₀_last, mul_one,
@@ -297,8 +294,8 @@ private lemma bky_finset_card_bound {F ι : Type*} [Field F] [Fintype F] [Fintyp
       rw [zero_smul] at ha
       ext c
       rcases c with p | d
-      · exact congrArg (fun x ↦ x.1 (Sum.inl p)) ha.symm
-      · simpa [w', d.isLt] using congrArg (fun x ↦ x.1 (Sum.inr d.castSucc)) ha.symm
+      · exact congrArg (fun x ↦ x.val (Sum.inl p)) ha.symm
+      · simpa [w', d.isLt] using congrArg (fun x ↦ x.val (Sum.inr d.castSucc)) ha.symm
     obtain ⟨rowEmb, colEmb, hdet0⟩ :=
       Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mp (le_of_eq hB_rank₀.symm)
     let idxEquiv : (Fin r × E) ≃ Fin nVar :=
@@ -417,10 +414,12 @@ private lemma bky_finset_card_bound {F ι : Type*} [Field F] [Fintype F] [Fintyp
             have hnot : ¬ ∃ c', truncEmb c' = c := fun ⟨c', hc'⟩ ↦
               hc (Finset.mem_image.mpr ⟨c', Finset.mem_univ _, hc'⟩)
             simp [hnot]
+        rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin] at hcol_le
         exact hrank_B.trans (Submodule.finrank_mono hcol_le)
       have hnull :=
         (sprKeyEquationMatrix α r k e (sprSpliceY α E f yE)).mulVecLin.finrank_range_add_finrank_ker
-      rw [Module.finrank_fintype_fun_eq_card] at hnull
+      rw [Module.finrank_fintype_fun_eq_card, Matrix.range_mulVecLin,
+        Matrix.finrank_span_range_col] at hnull
       change (sprKeyEquationMatrix α r k e (sprSpliceY α E f yE)).rank +
           Module.finrank F
             (LinearMap.ker (sprKeyEquationMatrix α r k e (sprSpliceY α E f yE)).mulVecLin) =
@@ -500,7 +499,8 @@ theorem prob_finrank_ker_sprKeyEquationMatrix_gt_one_le_bky {F ι : Type*} [Fiel
     exact ennreal_div_le_div_of_mul_le Finset.univ_nonempty.card_pos.ne'
       Fintype.card_pos.ne' (bky_finset_card_bound hα hr hk hbound hf)
   refine ⟨hbad_le, ?_⟩
-  have _ : MeasureTheory.IsProbabilityMeasure μ := isProbabilityMeasure_uniformOfFinset_univ
+  have _ : MeasureTheory.IsProbabilityMeasure μ :=
+    TauCeti.Probability.isProbabilityMeasure_uniformOfFinset_univ
   have hsum :
       μ {yE | 1 < Module.finrank F
         (LinearMap.ker (sprKeyEquationMatrix α r k E.card (sprSpliceY α E f yE)).mulVecLin)} +
@@ -538,7 +538,7 @@ theorem prob_finrank_ker_sprKeyEquationMatrix_gt_one_le_bky_uniform_msg {F ι : 
       MeasureTheory.Measure.uniformOfFinset Finset.univ
     μ {p | 1 < Module.finrank F
       (LinearMap.ker (sprKeyEquationMatrix α r k E.card
-        (sprSpliceY α E (fun i ↦ (p.1 i).1) p.2)).mulVecLin)} ≤
+        (sprSpliceY α E (fun i ↦ (p.1 i).val) p.2)).mulVecLin)} ≤
       (E.card : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
   classical
   dsimp only
@@ -552,11 +552,11 @@ theorem prob_finrank_ker_sprKeyEquationMatrix_gt_one_le_bky_uniform_msg {F ι : 
   have hfib : (Finset.univ.filter fun p : (Fin r → Polynomial.degreeLT F k) × (Fin r → E → F) ↦
       1 < Module.finrank F
         (LinearMap.ker (sprKeyEquationMatrix α r k E.card
-          (sprSpliceY α E (fun i ↦ (p.1 i).1) p.2)).mulVecLin)).card =
+          (sprSpliceY α E (fun i ↦ (p.1 i).val) p.2)).mulVecLin)).card =
       ∑ f : Fin r → Polynomial.degreeLT F k,
         (Finset.univ.filter fun yE : Fin r → E → F ↦ 1 < Module.finrank F
           (LinearMap.ker (sprKeyEquationMatrix α r k E.card
-            (sprSpliceY α E (fun i ↦ (f i).1) yE)).mulVecLin)).card := by
+            (sprSpliceY α E (fun i ↦ (f i).val) yE)).mulVecLin)).card := by
     rw [Finset.card_filter, ← Finset.univ_product_univ, Finset.sum_product]
     refine Finset.sum_congr rfl fun f _ ↦ ?_
     rw [Finset.card_filter]
@@ -564,19 +564,19 @@ theorem prob_finrank_ker_sprKeyEquationMatrix_gt_one_le_bky_uniform_msg {F ι : 
       (Finset.univ.filter fun p : (Fin r → Polynomial.degreeLT F k) × (Fin r → E → F) ↦
         1 < Module.finrank F
           (LinearMap.ker (sprKeyEquationMatrix α r k E.card
-            (sprSpliceY α E (fun i ↦ (p.1 i).1) p.2)).mulVecLin)).card * Fintype.card F ≤
+            (sprSpliceY α E (fun i ↦ (p.1 i).val) p.2)).mulVecLin)).card * Fintype.card F ≤
       E.card * (Finset.univ :
         Finset ((Fin r → Polynomial.degreeLT F k) × (Fin r → E → F))).card := by
     rw [hfib, Finset.sum_mul, Finset.card_univ, Fintype.card_prod]
     calc ∑ f : Fin r → Polynomial.degreeLT F k,
           (Finset.univ.filter fun yE : Fin r → E → F ↦ 1 < Module.finrank F
             (LinearMap.ker (sprKeyEquationMatrix α r k E.card
-              (sprSpliceY α E (fun i ↦ (f i).1) yE)).mulVecLin)).card * Fintype.card F
+              (sprSpliceY α E (fun i ↦ (f i).val) yE)).mulVecLin)).card * Fintype.card F
         ≤ ∑ _f : Fin r → Polynomial.degreeLT F k, E.card * Fintype.card (Fin r → E → F) :=
-          Finset.sum_le_sum fun f _ ↦ bky_finset_card_bound hα hr hk hbound (fun i ↦ (f i).2)
+          Finset.sum_le_sum fun f _ ↦ bky_finset_card_bound hα hr hk hbound (fun i ↦ (f i).property)
       _ = E.card * (Fintype.card (Fin r → Polynomial.degreeLT F k) *
             Fintype.card (Fin r → E → F)) := by
-          simp [Finset.sum_const, smul_eq_mul, mul_left_comm]
+          simp [Finset.sum_const, mul_left_comm]
   exact ennreal_div_le_div_of_mul_le Finset.univ_nonempty.card_pos.ne'
     Fintype.card_pos.ne' hsum_nat
 

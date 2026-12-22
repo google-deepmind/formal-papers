@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
@@ -26,9 +27,9 @@ counterexample on `Fin 4 → ZMod 2`.
   `kerProdQuotientKerIsometryEquiv`, `kerProdQuotientKerIsometryEquiv_def`,
   `equivalent_zero_prod_quotientKer`, `equivalent_iff_quotientKer_equivalent`,
   `IsometryEquiv.quotientKer`, `IsometryEquiv.quotientKer_def`, `Equivalent.quotientKer`.
-* `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_extend`, `exists_isometryEquiv_extend_self`,
-  `exists_isometryGroup_extend`, `exists_isometryEquiv_extend_restrict`,
-  `exists_isometryGroup_extend_restrict`.
+* `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_extend_self`, `exists_isometryGroup_extend`,
+  `exists_isometryEquiv_extend_restrict`, `exists_isometryGroup_extend_restrict` (corollaries of
+  upstream `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_extend`).
 * `LinearMap.BilinForm.IsSymm.exists_isometryEquiv_extend_self`, `exists_isometryGroup_extend`,
   `exists_isometryEquiv_extend`, `exists_isometryEquiv_extend_restrict`,
   `exists_isometryGroup_extend_restrict`, `exists_isometryEquiv_extend_self_of_ringChar_ne_two`,
@@ -293,128 +294,7 @@ end FieldRadical
 
 section SymplecticWitt
 
-variable {K V V₁ V₂ : Type*} [Field K] [AddCommGroup V] [Module K V]
-  [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
-  {B : LinearMap.BilinForm K V} {B₁ : LinearMap.BilinForm K V₁} {B₂ : LinearMap.BilinForm K V₂}
-
-private lemma exists_apply_eq_of_injective [FiniteDimensional K V₂]
-    (hB₂ : B₂.IsAlt) (hnd₂ : B₂.Nondegenerate) {U : Type*} [AddCommGroup U] [Module K U]
-    (f : U →ₗ[K] V₂) (hf : Function.Injective f) (φ : U →ₗ[K] K) :
-    ∃ w : V₂, ∀ u : U, B₂ (f u) w = φ u := by
-  obtain ⟨h, hh⟩ := f.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hf)
-  refine ⟨-(B₂.toDual hnd₂).symm (φ ∘ₗ h), fun u ↦ ?_⟩
-  rw [map_neg, hB₂.neg_eq, apply_toDual_symm_apply, LinearMap.comp_apply,
-    ← LinearMap.comp_apply h f, hh, LinearMap.id_apply]
-
-private lemma map_radical_eq (g : V₁ →ₗ.[K] V₂)
-    (hiso : ∀ x y : g.domain, B₂ (g x) (g y) = B₁ x y) :
-    ((g.domain ⊓ B₁.orthogonal g.domain).comap g.domain.subtype).map g.toFun =
-      LinearMap.range g.toFun ⊓ B₂.orthogonal (LinearMap.range g.toFun) := by
-  ext w
-  simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply, Submodule.mem_inf,
-    LinearMap.mem_range, LinearPMap.toFun_eq_coe]
-  constructor
-  · rintro ⟨s, ⟨-, hs⟩, rfl⟩
-    refine ⟨⟨s, rfl⟩, mem_orthogonal_iff.2 ?_⟩
-    rintro _ ⟨t, rfl⟩; rw [LinearPMap.toFun_eq_coe, hiso]; exact mem_orthogonal_iff.1 hs t t.2
-  · rintro ⟨⟨s, rfl⟩, hw⟩
-    exact ⟨s, ⟨s.2, mem_orthogonal_iff.2 fun y hy ↦ by
-      rw [← hiso ⟨y, hy⟩ s]
-      exact mem_orthogonal_iff.1 hw _ (LinearMap.mem_range_self g.toFun _)⟩, rfl⟩
-
-private lemma orthogonal_domain_le [FiniteDimensional K V₁] [FiniteDimensional K V₂]
-    (hnd₁ : B₁.Nondegenerate) (hnd₂ : B₂.Nondegenerate) (hdim : finrank K V₁ = finrank K V₂)
-    (g : V₁ →ₗ.[K] V₂) (hinj : Function.Injective g)
-    (hiso : ∀ x y : g.domain, B₂ (g x) (g y) = B₁ x y)
-    (hT : B₂.orthogonal (LinearMap.range g.toFun) ≤ LinearMap.range g.toFun) :
-    B₁.orthogonal g.domain ≤ g.domain := by
-  set S := g.domain; set T := LinearMap.range g.toFun
-  set R := (S ⊓ B₁.orthogonal S).comap S.subtype
-  have hR : finrank K R = finrank K ↥(S ⊓ B₁.orthogonal S) :=
-    (Submodule.comapSubtypeEquivOfLe inf_le_left).finrank_eq
-  have hRT : finrank K R = finrank K ↥(T ⊓ B₂.orthogonal T) := by
-    rw [← map_radical_eq g hiso]; exact (R.equivMapOfInjective g.toFun hinj).finrank_eq
-  have hST : finrank K S = finrank K T := (LinearEquiv.ofInjective g.toFun hinj).finrank_eq
-  have hS := B₁.finrank_orthogonal hnd₁ S; have hTo := B₂.finrank_orthogonal hnd₂ T
-  have hSle := S.finrank_le; have hTle := T.finrank_le
-  rw [inf_eq_right.2 hT] at hRT
-  exact inf_eq_right.1 <| Submodule.eq_of_le_of_finrank_eq inf_le_right (by omega)
-
-private lemma exists_extension_pair [FiniteDimensional K V₁] [FiniteDimensional K V₂]
-    (hB₂ : B₂.IsAlt) (hnd₁ : B₁.Nondegenerate) (hnd₂ : B₂.Nondegenerate)
-    (hdim : finrank K V₁ = finrank K V₂) (g : V₁ →ₗ.[K] V₂) (hinj : Function.Injective g)
-    (hiso : ∀ x y : g.domain, B₂ (g x) (g y) = B₁ x y) (htop : g.domain ≠ ⊤) :
-    ∃ v ∉ g.domain, ∃ v' ∉ LinearMap.range g.toFun, ∀ s : g.domain, B₂ (g s) v' = B₁ s v := by
-  by_cases hco : B₁.orthogonal g.domain ≤ g.domain
-  · obtain ⟨v, hv⟩ : ∃ v, v ∉ g.domain := by by_contra! h; exact htop (eq_top_iff.2 fun x _ ↦ h x)
-    obtain ⟨v', hv'⟩ := exists_apply_eq_of_injective hB₂ hnd₂ g.toFun hinj
-      (B₁.flip v ∘ₗ g.domain.subtype)
-    refine ⟨v, hv, v', fun ⟨s₀, hs₀⟩ ↦ hv ?_, hv'⟩
-    have hmem : v - s₀ ∈ B₁.orthogonal g.domain := mem_orthogonal_iff.2 fun y hy ↦ by
-      have h₂ : B₂ (g ⟨y, hy⟩) v' = B₁ y s₀ := by rw [← hs₀, LinearPMap.toFun_eq_coe, hiso]
-      rw [map_sub, sub_eq_zero]; exact (hv' ⟨y, hy⟩).symm.trans h₂
-    simpa using add_mem (hco hmem) s₀.2
-  · obtain ⟨v, hv, hvS⟩ := IsConcreteLE.not_le_iff_exists.1 hco
-    obtain ⟨v', hv', hv'T⟩ := IsConcreteLE.not_le_iff_exists.1
-      (mt (orthogonal_domain_le hnd₁ hnd₂ hdim g hinj hiso) hco)
-    exact ⟨v, hvS, v', hv'T, fun s ↦ (mem_orthogonal_iff.1 hv' _
-      (LinearMap.mem_range_self g.toFun s)).trans (mem_orthogonal_iff.1 hv _ s.2).symm⟩
-
-private lemma supSpanSingleton_isometry_of_eq
-    (g : V₁ →ₗ.[K] V₂) (hiso : ∀ x y : g.domain, B₂ (g x) (g y) = B₁ x y)
-    {v : V₁} {v' : V₂} (hv : v ∉ g.domain) (hvv : B₁ v v = 0) (hv'v' : B₂ v' v' = 0)
-    (hpair₁ : ∀ s : g.domain, B₂ (g s) v' = B₁ s v)
-    (hpair₂ : ∀ s : g.domain, B₂ v' (g s) = B₁ v s)
-    (x y : (g.supSpanSingleton v v' hv).domain) :
-    B₂ (g.supSpanSingleton v v' hv x) (g.supSpanSingleton v v' hv y) = B₁ x y := by
-  obtain ⟨s, c, hx, hgx⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton g v' hv x
-  obtain ⟨t, d, hy, hgy⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton g v' hv y
-  simp only [RingHom.id_apply] at hgx hgy
-  rw [hgx, hgy, hx, hy]
-  have h₁ := hpair₁ s; have h₂ := hpair₂ t; have h₃ := hiso s t
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    hvv, hv'v'] at h₁ h₂ h₃ ⊢
-  rw [h₁, h₂, h₃]
-
-private theorem exists_alt_isometryEquiv_extend_aux
-    [FiniteDimensional K V₁] [FiniteDimensional K V₂]
-    (hB₁ : B₁.IsAlt) (hnd₁ : B₁.Nondegenerate) (hB₂ : B₂.IsAlt) (hnd₂ : B₂.Nondegenerate)
-    (hdim : finrank K V₁ = finrank K V₂) (n : ℕ) :
-    ∀ g : V₁ →ₗ.[K] V₂, finrank K V₁ - finrank K g.domain = n → Function.Injective g →
-      (∀ x y : g.domain, B₂ (g x) (g y) = B₁ x y) →
-      ∃ Φ : B₁.IsometryEquiv B₂, ∀ x : g.domain, Φ x = g x := by
-  induction n using Nat.strong_induction_on with | _ n ih =>
-  intro g hn hinj hiso
-  by_cases htop : g.domain = ⊤
-  · let e : V₁ ≃ₗ[K] V₂ := LinearMap.linearEquivOfInjective
-      (g.toFun ∘ₗ (LinearEquiv.ofTop g.domain htop).symm.toLinearMap)
-      (hinj.comp (LinearEquiv.injective _)) hdim
-    have he : ∀ x : g.domain, e x = g x := fun x ↦
-      congr_arg g ((LinearEquiv.ofTop _ htop).symm_apply_apply x)
-    have hmem : ∀ x : V₁, x ∈ g.domain := fun x ↦ htop ▸ Submodule.mem_top
-    refine ⟨{ toLinearEquiv := e, map_app' := fun x y ↦ ?_ }, he⟩
-    change B₂ (e x) (e y) = B₁ x y; rw [he ⟨x, hmem x⟩, he ⟨y, hmem y⟩, hiso]
-  · obtain ⟨v, hv, v', hv', hpair⟩ := exists_extension_pair hB₂ hnd₁ hnd₂ hdim g hinj hiso htop
-    have hlt : g.domain < (g.supSpanSingleton v v' hv).domain := lt_of_le_of_ne le_sup_left
-      fun h ↦ hv (h ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self v))
-    have hfin := Submodule.finrank_lt_finrank_of_lt hlt
-    have hle := (g.supSpanSingleton v v' hv).domain.finrank_le
-    obtain ⟨Φ, hext⟩ := ih _ (by omega) _ rfl (LinearPMap.supSpanSingleton_injective hinj hv hv')
-      (supSpanSingleton_isometry_of_eq g hiso hv (hB₁ v) (hB₂ v') hpair
-        fun s ↦ by rw [← hB₂.neg_eq, hpair s, hB₁.neg_eq])
-    exact ⟨Φ, fun x ↦ (hext ⟨x, Submodule.mem_sup_left x.2⟩).trans
-      (LinearPMap.supSpanSingleton_apply_mk_of_mem g v' hv x.2)⟩
-
-/-- **Characteristic-free symplectic Witt extension theorem.** Between two finite-dimensional
-vector spaces over an arbitrary field `K` of equal dimension carrying nondegenerate alternating
-bilinear forms, any injective form-preserving linear map `f : S →ₗ[K] V₂` defined on any subspace
-`S ≤ V₁` extends to an isometric isomorphism `Φ : B₁.IsometryEquiv B₂`. -/
-theorem IsAlt.exists_isometryEquiv_extend [FiniteDimensional K V₁] [FiniteDimensional K V₂]
-    (hB₁ : B₁.IsAlt) (hnd₁ : B₁.Nondegenerate) (hB₂ : B₂.IsAlt) (hnd₂ : B₂.Nondegenerate)
-    (hdim : finrank K V₁ = finrank K V₂) {S : Submodule K V₁} (f : S →ₗ[K] V₂)
-    (hf : Function.Injective f) (hB : ∀ x y : S, B₂ (f x) (f y) = B₁ x y) :
-    ∃ Φ : B₁.IsometryEquiv B₂, ∀ x : S, Φ x = f x :=
-  exists_alt_isometryEquiv_extend_aux hB₁ hnd₁ hB₂ hnd₂ hdim _ ⟨S, f⟩ rfl hf hB
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : LinearMap.BilinForm K V}
 
 /-- Single-space symplectic Witt extension on `(V, B)` over any field `K`. -/
 theorem IsAlt.exists_isometryEquiv_extend_self [FiniteDimensional K V]
@@ -502,6 +382,22 @@ variable {K V V₁ V₂ : Type*} [Field K] [AddCommGroup V] [Module K V]
   [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
   {B : LinearMap.BilinForm K V} {B₁ : LinearMap.BilinForm K V₁} {B₂ : LinearMap.BilinForm K V₂}
 
+private lemma supSpanSingleton_isometry_of_eq
+    (g : V₁ →ₗ.[K] V₂) (hiso : ∀ x y : g.domain, B₂ (g x) (g y) = B₁ x y)
+    {v : V₁} {v' : V₂} (hv : v ∉ g.domain) (hvv : B₁ v v = 0) (hv'v' : B₂ v' v' = 0)
+    (hpair₁ : ∀ s : g.domain, B₂ (g s) v' = B₁ s v)
+    (hpair₂ : ∀ s : g.domain, B₂ v' (g s) = B₁ v s)
+    (x y : (g.supSpanSingleton v v' hv).domain) :
+    B₂ (g.supSpanSingleton v v' hv x) (g.supSpanSingleton v v' hv y) = B₁ x y := by
+  obtain ⟨s, c, hx, hgx⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton g v' hv x
+  obtain ⟨t, d, hy, hgy⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton g v' hv y
+  simp only [RingHom.id_apply] at hgx hgy
+  rw [hgx, hgy, hx, hy]
+  have h₁ := hpair₁ s; have h₂ := hpair₂ t; have h₃ := hiso s t
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    hvv, hv'v'] at h₁ h₂ h₃ ⊢
+  rw [h₁, h₂, h₃]
+
 private theorem exists_isometryEquiv_extend_of_nondegenerate_restrict [FiniteDimensional K V]
     (h2 : (2 : K) ≠ 0) (hB : B.IsSymm) {S : Submodule K V} (f : S →ₗ[K] V)
     (hf : Function.Injective f) (hiso : ∀ x y : S, B (f x) (f y) = B x y)
@@ -534,7 +430,7 @@ private lemma exists_hyperbolic_partner [FiniteDimensional K V]
     lt_of_le_of_ne (B.orthogonal_le le_sup_left) fun h ↦ by
       have h1 := B.finrank_orthogonal hnd U
       have h2' := B.finrank_orthogonal hnd (U ⊔ (K ∙ u)); rw [h] at h2'; omega
-  obtain ⟨z, hzU, hzS⟩ := IsConcreteLE.not_le_iff_exists.1 horth_lt.not_ge
+  obtain ⟨z, hzU, hzS⟩ := not_le_iff_exists_mem_notMem.1 horth_lt.not_ge
   have huz : B u z ≠ 0 := fun huz0 ↦ hzS <| mem_orthogonal_iff.mpr fun y hy ↦ by
     obtain ⟨w, hw, q, hq, rfl⟩ := Submodule.mem_sup.mp hy
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hq
@@ -580,7 +476,7 @@ private lemma finrank_radical_compl_line [FiniteDimensional K V] (hB : B.IsSymm)
     rw [hcompl.inf_eq_bot, Submodule.mem_bot] at hmem; exact congrArg Subtype.val hmem
   have hsup : (K ∙ u) ⊔ (U ⊓ B.orthogonal U) = S ⊓ B.orthogonal S := by
     apply le_antisymm
-    · refine sup_le ((Submodule.span_singleton_le_iff_mem u _).mpr ⟨u₀.2, hu_orth⟩) ?_
+    · refine sup_le ((Submodule.span_singleton_le_iff_mem u _).mpr ⟨u₀.property, hu_orth⟩) ?_
       rintro z ⟨hzU, hzO⟩
       rw [Submodule.mem_inf, mem_orthogonal_iff]
       refine ⟨(Submodule.map_subtype_le S U_S) hzU, fun y hy ↦ ?_⟩
@@ -643,7 +539,7 @@ private theorem exists_symm_isometryEquiv_extend_aux [FiniteDimensional K V]
     have hu'_not_U' : g u₀ ∉ U' := fun ⟨x, hx, hxu⟩ ↦ hu₀_not_US (hinj hxu ▸ hx)
     have hu'_orth_U' : g u₀ ∈ B.orthogonal U' := by
       rw [mem_orthogonal_iff]; rintro _ ⟨x, _, rfl⟩
-      change B (g x) (g u₀) = 0; rw [hiso]; exact mem_orthogonal_iff.mp hu_orth_S x x.2
+      change B (g x) (g u₀) = 0; rw [hiso]; exact mem_orthogonal_iff.mp hu_orth_S x x.property
     obtain ⟨v', hv'U', hu'v', hv'v', hv'_not_T⟩ :=
       exists_hyperbolic_partner h2 hB hnd hu'_not_U' hu'_orth_U' ((hiso u₀ u₀).trans huu)
     rw [← hT_eq] at hv'_not_T
@@ -667,8 +563,8 @@ private theorem exists_symm_isometryEquiv_extend_aux [FiniteDimensional K V]
       (LinearPMap.supSpanSingleton_injective hinj hv_not_S hv'_not_T)
       (supSpanSingleton_isometry_of_eq g hiso hv_not_S hvv hv'v' hpair
         fun t ↦ by rw [hB.eq v' (g t), hpair t, hB.eq v t])
-    exact ⟨Φ, fun x ↦ (hext ⟨x, Submodule.mem_sup_left x.2⟩).trans
-      (LinearPMap.supSpanSingleton_apply_mk_of_mem g v' hv_not_S x.2)⟩
+    exact ⟨Φ, fun x ↦ (hext ⟨x, Submodule.mem_sup_left x.property⟩).trans
+      (LinearPMap.supSpanSingleton_apply_mk_of_mem g v' hv_not_S x.property)⟩
 
 /-- **Symmetric Witt extension theorem for arbitrary subspaces (single-space form).** Over a field
 `K` with `(2 : K) ≠ 0`, on a finite-dimensional nondegenerate symmetric bilinear space `(V, B)`,
@@ -705,7 +601,7 @@ theorem IsSymm.exists_isometryEquiv_extend [FiniteDimensional K V₁]
     (e.symm.toLinearEquiv.toLinearMap ∘ₗ f) (e.symm.injective.comp hf)
     fun x y ↦ (e.symm.map_app (f y) (f x)).trans (hfB x y)
   refine ⟨Ψ.trans e, fun x ↦ ?_⟩
-  rw [IsometryEquiv.trans_apply, hΨ x, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [IsometryEquiv.trans_apply, hΨ x, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     IsometryEquiv.coe_toLinearEquiv, e.apply_symm_apply]
 
 /-- Every isometric isomorphism between two subspaces `S, T ≤ V` of a finite-dimensional
@@ -902,8 +798,8 @@ theorem charTwoDotForm_charTwoIsotropicLineMap
     (x y : Submodule.span (ZMod 2) {charTwoIsotropicVec₁}) :
     charTwoDotForm (charTwoIsotropicLineMap x) (charTwoIsotropicLineMap y) =
       charTwoDotForm x y := by
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.2
-  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp y.2
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.property
+  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp y.property
   rw [charTwoIsotropicLineMap_apply, charTwoIsotropicLineMap_apply, ← ha, ← hb]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, charTwoDotForm_vec₁_self,
     charTwoDotForm_vec₂_self, mul_zero]
@@ -981,7 +877,7 @@ theorem exists_deg_symm_nontrivial_quotientKer_int :
     (hB.isRefl.isSymm_quotientKer_iff).mpr hB, ?_⟩
   · exact fun hnd ↦ one_ne_zero <| congrArg Prod.snd <| hnd.1 (0, 1) fun _ ↦ by simp [B]
   · exact ⟨⟨⟨(0, 1), hker ▸ ⟨1, rfl⟩⟩, 0,
-      fun h0 ↦ one_ne_zero (congrArg (fun z : LinearMap.ker B ↦ z.1.2) h0)⟩⟩
+      fun h0 ↦ one_ne_zero (congrArg (fun z : LinearMap.ker B ↦ z.val.2) h0)⟩⟩
   · refine ⟨⟨Submodule.Quotient.mk (1, 0), 0, ?_⟩⟩
     rw [ne_eq, Submodule.Quotient.mk_eq_zero, hker]
     rintro ⟨_, hb⟩; exact one_ne_zero (congrArg Prod.fst hb).symm

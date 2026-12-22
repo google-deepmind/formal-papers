@@ -93,15 +93,15 @@ private lemma sum_toFinset_of_dim_eq_sum_faceCount {M : Type*} [AddCommMonoid M]
 /-- The cubical `f`-polynomial `F_K(X) = ∑ᶠ c : K.Cell, X ^ c.1.dim` in `ℤ[X]` (taking value `0`
 when `K` has infinitely many cells). -/
 noncomputable def fPolynomial (K : CubicalComplex ι) : ℤ[X] :=
-  ∑ᶠ c : K.Cell, (X : ℤ[X]) ^ c.1.dim
+  ∑ᶠ c : K.Cell, (X : ℤ[X]) ^ c.val.dim
 
 /-- Definitional expansion of `CubicalComplex.fPolynomial`. -/
 lemma fPolynomial_def (K : CubicalComplex ι) :
-    K.fPolynomial = ∑ᶠ c : K.Cell, (X : ℤ[X]) ^ c.1.dim := rfl
+    K.fPolynomial = ∑ᶠ c : K.Cell, (X : ℤ[X]) ^ c.val.dim := rfl
 
 /-- The empty cubical complex `⊥` has `f`-polynomial `0`. -/
 @[simp] theorem fPolynomial_bot : (⊥ : CubicalComplex ι).fPolynomial = 0 := by
-  have : IsEmpty (⊥ : CubicalComplex ι).Cell := ⟨fun c ↦ c.2⟩
+  have : IsEmpty (⊥ : CubicalComplex ι).Cell := ⟨fun c ↦ c.property⟩
   exact finsum_of_isEmpty _
 
 /-- For a finite cubical complex `K`, `K.fPolynomial` equals the finite sum of `X ^ c.dim` over
@@ -111,8 +111,8 @@ theorem fPolynomial_eq_sum_toFinset {K : CubicalComplex ι} (hK : K.cells.Finite
   classical
   let _ : Fintype K.Cell := hK.fintype
   rw [fPolynomial_def, finsum_eq_sum_of_fintype]
-  refine Finset.sum_bij (fun (c : K.Cell) _ ↦ c.1)
-    (fun c _ ↦ hK.mem_toFinset.mpr c.2)
+  refine Finset.sum_bij (fun (c : K.Cell) _ ↦ c.val)
+    (fun c _ ↦ hK.mem_toFinset.mpr c.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun c hc ↦ ⟨⟨c, hK.mem_toFinset.mp hc⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -122,7 +122,7 @@ is nonzero in `ℤ[X]`. -/
 theorem fPolynomial_eq_zero_of_infinite {K : CubicalComplex ι} (hK : ¬ K.cells.Finite) :
     K.fPolynomial = 0 := by
   have : Infinite K.Cell := Set.infinite_coe_iff.mpr hK
-  have hsupp : Function.support (fun c : K.Cell ↦ (X : ℤ[X]) ^ c.1.dim) = Set.univ :=
+  have hsupp : Function.support (fun c : K.Cell ↦ (X : ℤ[X]) ^ c.val.dim) = Set.univ :=
     Set.eq_univ_of_forall fun _ ↦ pow_ne_zero _ X_ne_zero
   rw [fPolynomial_def, finsum_of_infinite_support (hsupp ▸ Set.infinite_univ)]
 
@@ -193,16 +193,16 @@ theorem shortCubicalHPolynomial_eq_sum (K : CubicalComplex ι) (d : ℕ) :
 /-- The coface Euler sum `∑ᶠ e : {e // e ∈ K ∧ c ≤ e}, (-1) ^ e.1.dim` of `K` above a subcube `c`.
 -/
 noncomputable def cofaceEulerSum (K : CubicalComplex ι) (c : Subcube ι) : ℤ :=
-  ∑ᶠ e : {e : Subcube ι // e ∈ K ∧ c ≤ e}, (-1 : ℤ) ^ e.1.dim
+  ∑ᶠ e : {e : Subcube ι // e ∈ K ∧ c ≤ e}, (-1 : ℤ) ^ e.val.dim
 
 /-- Definitional expansion of `CubicalComplex.cofaceEulerSum`. -/
 lemma cofaceEulerSum_def (K : CubicalComplex ι) (c : Subcube ι) :
-    K.cofaceEulerSum c = ∑ᶠ e : {e : Subcube ι // e ∈ K ∧ c ≤ e}, (-1 : ℤ) ^ e.1.dim := rfl
+    K.cofaceEulerSum c = ∑ᶠ e : {e : Subcube ι // e ∈ K ∧ c ≤ e}, (-1 : ℤ) ^ e.val.dim := rfl
 
 /-- Every coface Euler sum in the empty cubical complex `⊥` vanishes. -/
 @[simp] theorem cofaceEulerSum_bot (c : Subcube ι) :
     (⊥ : CubicalComplex ι).cofaceEulerSum c = 0 := by
-  have : IsEmpty {e : Subcube ι // e ∈ (⊥ : CubicalComplex ι) ∧ c ≤ e} := ⟨fun e ↦ e.2.1⟩
+  have : IsEmpty {e : Subcube ι // e ∈ (⊥ : CubicalComplex ι) ∧ c ≤ e} := ⟨fun e ↦ e.property.1⟩
   exact finsum_of_isEmpty _
 
 /-- For a finite cubical complex `K`, `K.cofaceEulerSum c` equals the alternating dimension sum over
@@ -213,8 +213,8 @@ theorem cofaceEulerSum_eq_sum_filter {K : CubicalComplex ι} (hK : K.cells.Finit
   have hfin : {e : Subcube ι | e ∈ K ∧ c ≤ e}.Finite := hK.subset fun _ h ↦ h.1
   let _ : Fintype {e : Subcube ι // e ∈ K ∧ c ≤ e} := hfin.fintype
   rw [cofaceEulerSum_def, finsum_eq_sum_of_fintype]
-  refine Finset.sum_bij (fun (e : {e : Subcube ι // e ∈ K ∧ c ≤ e}) _ ↦ e.1)
-    (fun e _ ↦ Finset.mem_filter.mpr ⟨hK.mem_toFinset.mpr e.2.1, e.2.2⟩)
+  refine Finset.sum_bij (fun (e : {e : Subcube ι // e ∈ K ∧ c ≤ e}) _ ↦ e.val)
+    (fun e _ ↦ Finset.mem_filter.mpr ⟨hK.mem_toFinset.mpr e.property.1, e.property.2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun e he ↦
       let ⟨heK, hce⟩ := Finset.mem_filter.mp he
@@ -297,7 +297,7 @@ theorem fPolynomial_eq_sum_faceCount {K : CubicalComplex ι} (hK : K.cells.Finit
 theorem eulerChar_eq_zero_of_infinite {K : CubicalComplex ι} (hK : ¬ K.cells.Finite) :
     K.eulerChar = 0 := by
   have : Infinite K.Cell := Set.infinite_coe_iff.mpr hK
-  have hsupp : Function.support (fun c : K.Cell ↦ (-1 : ℤ) ^ c.1.dim) = Set.univ :=
+  have hsupp : Function.support (fun c : K.Cell ↦ (-1 : ℤ) ^ c.val.dim) = Set.univ :=
     Set.eq_univ_of_forall fun _ ↦ pow_ne_zero _ (by decide)
   rw [eulerChar_def, finsum_of_infinite_support (hsupp ▸ Set.infinite_univ)]
 
@@ -533,9 +533,10 @@ theorem fPolynomial_prod {K : CubicalComplex ι} {L : CubicalComplex κ}
     ← Equiv.sum_comp (cellsProdEquiv K L).symm, Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun c₁ _ ↦ Finset.sum_congr rfl fun c₂ _ ↦ ?_
   change (X : ℤ[X]) ^ (((cellsProdEquiv K L).symm (c₁, c₂) : Subcube (ι ⊕ κ))).dim =
-    X ^ c₁.1.dim * X ^ c₂.1.dim
+    X ^ c₁.val.dim * X ^ c₂.val.dim
   rw [coe_cellsProdEquiv_symm,
-    (K.isFiniteDim_of_mem c₁.2).dim_sumEquivProd_symm (L.isFiniteDim_of_mem c₂.2), pow_add]
+    (K.isFiniteDim_of_mem c₁.property).dim_sumEquivProd_symm
+        (L.isFiniteDim_of_mem c₂.property), pow_add]
 
 /-- Multiplicativity of combinatorial Euler characteristics across Cartesian products of finite
 cubical complexes. -/

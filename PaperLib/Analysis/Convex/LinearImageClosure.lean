@@ -70,6 +70,11 @@ and recession cones interact with intersections, affine slices, and linear maps:
   `Convex.closure_linear_image_quadrant_slice_eq_Icc`,
   `Convex.exists_closure_inter_affine_ne_without_intrinsicInterior`: planar sharpness and
   non-vacuity witnesses.
+
+## References
+
+* Soroosh Shafiee, Fatma Kılınç-Karzan, *Constrained Optimization of Rank-One Functions with
+  Indicator Variables*, arXiv:2303.18158 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,9 +212,9 @@ theorem image_intrinsicInterior_subset (A : E →ₗ[ℝ] F) (S : Set E) :
     rw [hWV]
     infer_instance
   let L : V →ₗ[ℝ] W :=
-    { toFun := fun v ↦ ⟨A v.1, hWV ▸ Submodule.mem_map_of_mem v.2⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add A u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (map_smul A c v.1) }
+    { toFun := fun v ↦ ⟨A v.val, hWV ▸ Submodule.mem_map_of_mem v.property⟩
+      map_add' := fun u v ↦ Subtype.ext (map_add A u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (map_smul A c v.val) }
   have hL_surj : Function.Surjective L := by
     rintro ⟨w, hw⟩
     obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp (hWV ▸ hw)
@@ -229,8 +234,8 @@ theorem image_intrinsicInterior_subset (A : E →ₗ[ℝ] F) (S : Set E) :
   filter_upwards [hev] with y hyU₀ hy_aff
   have hyW : y - A x ∈ W := AffineSubspace.vsub_mem_direction hy_aff hAx_aff
   obtain ⟨v, hvS, hv_eq⟩ := hU₀_sub (a := ⟨y - A x, hyW⟩) hyU₀
-  have hAv : A v.1 = y - A x := congrArg Subtype.val hv_eq
-  refine ⟨x + v.1, hvS, ?_⟩
+  have hAv : A v.val = y - A x := congrArg Subtype.val hv_eq
+  refine ⟨x + v.val, hvS, ?_⟩
   rw [map_add, hAv, add_sub_cancel]
 
 /-- For any linear map `A : E →ₗ[ℝ] F` from a finite-dimensional real normed space and any subset

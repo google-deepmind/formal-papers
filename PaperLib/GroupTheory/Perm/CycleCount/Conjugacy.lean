@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 public import PaperLib.GroupTheory.Perm.CycleCount.Basic
 public import Mathlib.Basic.Denumerable
 
@@ -16,8 +17,8 @@ uncountable carriers, and constructs canonical realizations of arbitrary cycle-c
    counterexample `Equiv.Perm.exists_uncountable_cycleEncard_eq_not_isConj` showing why countability
    cannot be dropped when using `ℕ∞`-valued cycle counts.
 2. **Canonical cycle atoms and carriers**: `Equiv.Perm.CycleAtom`, `Equiv.Perm.cycleAtomPerm`,
-   `Equiv.Perm.CycleIndex`, `Equiv.Perm.CycleCarrier`, `Equiv.Perm.cycleCarrierPerm`, together with
-   exact cycle-count, cardinality, finiteness, and fixed-point formulas.
+   `Equiv.Perm.CycleIndex`, `Equiv.Perm.CycleCountCarrier`, `Equiv.Perm.cycleCountCarrierPerm`,
+   together with exact cycle-count, cardinality, finiteness, and fixed-point formulas.
 3. **Countable and standard-carrier realizations**:
    `Equiv.Perm.exists_countable_perm_cycleEncard_eq`,
    `Equiv.Perm.exists_nonempty_countable_perm_cycleEncard_eq`,
@@ -32,15 +33,20 @@ uncountable carriers, and constructs canonical realizations of arbitrary cycle-c
   `Equiv.Perm.exists_uncountable_cycleEncard_eq_not_isConj`: conjugacy criteria and failure of
   `ℕ∞`-classification on uncountable sets.
 - `Equiv.Perm.CycleAtom`, `Equiv.Perm.cycleAtomPerm`, `Equiv.Perm.CycleIndex`,
-  `Equiv.Perm.CycleCarrier`, `Equiv.Perm.cycleCarrierPerm`,
-  `Equiv.Perm.finite_cycleCarrier_iff`, `Equiv.Perm.infinite_cycleCarrier_iff`,
-  `Equiv.Perm.card_cycleCarrier_of_none_eq_zero`: canonical disjoint-union realization of any
+  `Equiv.Perm.CycleCountCarrier`, `Equiv.Perm.cycleCountCarrierPerm`,
+  `Equiv.Perm.finite_cycleCountCarrier_iff`, `Equiv.Perm.infinite_cycleCountCarrier_iff`,
+  `Equiv.Perm.card_cycleCountCarrier_of_none_eq_zero`: canonical disjoint-union realization of any
   multiplicity function `C : Option ℕ+ → ℕ∞`.
 - `Equiv.Perm.exists_countable_perm_cycleEncard_eq`,
   `Equiv.Perm.exists_nonempty_countable_perm_cycleEncard_eq`,
   `Equiv.Perm.exists_fin_perm_cycleEncard_eq`, `Equiv.Perm.exists_pnat_perm_cycleEncard_eq`,
   `Equiv.Perm.exists_nonempty_fin_or_pnat_perm_cycleEncard_eq`: existence of permutations realizing
   any prescribed `ℕ∞`-valued cycle-count function on countable, finite, or `ℕ+` carriers.
+
+## References
+
+* Melvyn B. Nathanson, *Arithmetic functions and fixed points of powers of permutations*,
+  arXiv:2206.04021 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,7 +58,7 @@ section ConjugacyClassification
 private noncomputable def orbitQuotientEquivSigmaOrbitClassSet {α : Type*} (σ : Perm α) :
     OrbitQuotient σ ≃ Σ L : Option ℕ+, σ.orbitClassSet L where
   toFun o := ⟨orbitLength σ o, ⟨o, rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv := fun ⟨_, ⟨_, rfl⟩⟩ ↦ rfl
 
@@ -143,28 +149,6 @@ private lemma orbitAnchorEquiv_apply_perm {α β : Type*} (σ : Perm α) (τ : P
     simp only [Equiv.trans_apply, hstep, ← hr, hsymm, finCongr_finRotate]
     exact (apply_orbitSetEquivFin hpos₂ (_root_.finCongr hd.symm r)).symm
 
-private noncomputable def orbitSigmaEquivCarrier {α : Type*} (σ : Perm α) :
-    (Σ o : OrbitQuotient σ, σ.orbitSet (Quotient.out o)) ≃ α where
-  toFun p := p.2.1
-  invFun x :=
-    ⟨mkOrbitQuotient σ x,
-      ⟨x, sameCycle_comm.mp ((mkOrbitQuotient_eq_iff σ x _).mp
-        (show mkOrbitQuotient σ (Quotient.out (mkOrbitQuotient σ x)) = mkOrbitQuotient σ x from
-          Quotient.out_eq _).symm)⟩⟩
-  left_inv := fun ⟨o, ⟨x, hx⟩⟩ ↦ by
-    have hout : mkOrbitQuotient σ (Quotient.out o) = o := Quotient.out_eq o
-    have hmk : mkOrbitQuotient σ x = o := by
-      rw [← hout, mkOrbitQuotient_eq_iff]
-      exact sameCycle_comm.mp hx
-    subst hmk
-    rfl
-  right_inv _ := rfl
-
-private lemma orbitSigmaEquivCarrier_symm_eq {α : Type*} (σ : Perm α) {o : OrbitQuotient σ}
-    {x : α} (hx : x ∈ σ.orbitSet (Quotient.out o)) :
-    (orbitSigmaEquivCarrier σ).symm x = ⟨o, ⟨x, hx⟩⟩ :=
-  (orbitSigmaEquivCarrier σ).symm_apply_eq.mpr rfl
-
 /-- Given permutations `σ : Perm α` and `τ : Perm β` (possibly across different universes) with
 `Cardinal.lift` equality of `cardinalCycleCount`, there exists a bijection `e : α ≃ β` such that
 `e.permCongr σ = τ`. -/
@@ -182,13 +166,13 @@ theorem exists_equiv_permCongr_eq_of_lift_cardinalCycleCount_eq.{u, v} {α : Typ
         (orbitQuotientEquivSigmaOrbitClassSet τ).symm)
   have hlen : ∀ o : OrbitQuotient σ, orbitLength τ (φ o) = orbitLength σ o := by
     intro o
-    exact (Classical.choice (hL (orbitLength σ o)) ⟨o, rfl⟩).2
+    exact (Classical.choice (hL (orbitLength σ o)) ⟨o, rfl⟩).property
   let ψ : ∀ o : OrbitQuotient σ,
       σ.orbitSet (Quotient.out o) ≃ τ.orbitSet (Quotient.out (φ o)) := fun o ↦
     orbitAnchorEquiv σ τ (minimalPeriod_out_eq σ τ o (φ o) (hlen o))
   let e : α ≃ β :=
-    (orbitSigmaEquivCarrier σ).symm.trans
-      ((Equiv.sigmaCongr φ ψ).trans (orbitSigmaEquivCarrier τ))
+    (equivSigmaCycleCarrier σ).trans
+      ((Equiv.sigmaCongr φ ψ).trans (equivSigmaCycleCarrier τ).symm)
   refine ⟨e, ?_⟩
   apply (Equiv.Perm.ext fun y ↦ ?_)
   have hconj : ∀ x : α, e (σ x) = τ (e x) := by
@@ -201,10 +185,13 @@ theorem exists_equiv_permCongr_eq_of_lift_cardinalCycleCount_eq.{u, v} {α : Typ
     have he_app : ∀ {y : α} (hy : y ∈ σ.orbitSet (Quotient.out o)),
         e y = (ψ o ⟨y, hy⟩ : β) := by
       intro y hy
-      change (orbitSigmaEquivCarrier τ)
-        ((Equiv.sigmaCongr φ ψ) ((orbitSigmaEquivCarrier σ).symm y)) = (ψ o ⟨y, hy⟩ : β)
-      rw [orbitSigmaEquivCarrier_symm_eq σ hy]
-      rfl
+      have hσy : equivSigmaCycleCarrier σ y = ⟨o, ⟨y, hy⟩⟩ :=
+        (equivSigmaCycleCarrier σ).eq_symm_apply.mp
+          (equivSigmaCycleCarrier_symm_apply σ ⟨o, ⟨y, hy⟩⟩).symm
+      change (equivSigmaCycleCarrier τ).symm
+        ((Equiv.sigmaCongr φ ψ) (equivSigmaCycleCarrier σ y)) = (ψ o ⟨y, hy⟩ : β)
+      rw [hσy]
+      exact equivSigmaCycleCarrier_symm_apply τ ⟨φ o, ψ o ⟨y, hy⟩⟩
     rw [he_app hσx, he_app hx]
     exact orbitAnchorEquiv_apply_perm σ τ (minimalPeriod_out_eq σ τ o (φ o) (hlen o)) hx hσx
   rw [Equiv.permCongr_apply, hconj, e.apply_symm_apply]
@@ -459,7 +446,7 @@ theorem exists_uncountable_cycleEncard_eq_not_isConj :
       rw [hpow k] at hk
       exact Sum.inr.inj hk
     have hEx : ∀ o : σ₂.orbitClassSet (some 1),
-        ∃ n : ℕ, mkOrbitQuotient σ₂ (Sum.inl n) = o.1 := by
+        ∃ n : ℕ, mkOrbitQuotient σ₂ (Sum.inl n) = o.val := by
       rintro ⟨o, ho⟩
       obtain ⟨x, hx⟩ := mkOrbitQuotient_surjective σ₂ o
       rcases x with n | g0
@@ -474,8 +461,8 @@ theorem exists_uncountable_cycleEncard_eq_not_isConj :
     let f : σ₂.orbitClassSet (some 1) → ℕ := fun o ↦ Classical.choose (hEx o)
     let : Countable (σ₂.orbitClassSet (some 1)) := by
       refine Function.Injective.countable (f := f) fun a b hab ↦ ?_
-      have ha : mkOrbitQuotient σ₂ (Sum.inl (f a)) = a.1 := Classical.choose_spec (hEx a)
-      have hb : mkOrbitQuotient σ₂ (Sum.inl (f b)) = b.1 := Classical.choose_spec (hEx b)
+      have ha : mkOrbitQuotient σ₂ (Sum.inl (f a)) = a.val := Classical.choose_spec (hEx a)
+      have hb : mkOrbitQuotient σ₂ (Sum.inl (f b)) = b.val := Classical.choose_spec (hEx b)
       rw [hab] at ha
       exact Subtype.ext (ha.symm.trans hb)
     let : Countable (σ₁.orbitClassSet (some 1)) := Function.Injective.countable e.injective
@@ -656,31 +643,32 @@ theorem card_cycleIndex (C : Option ℕ+ → ℕ∞) (L : Option ℕ+) :
     rw [ENat.card_congr heq, ENat.card_eq_coe_fintype_card, Fintype.card_fin]
 
 /-- Canonical countable carrier realizing a cycle-count function `C : Option ℕ+ → ℕ∞`. -/
-def CycleCarrier (C : Option ℕ+ → ℕ∞) : Type :=
+def CycleCountCarrier (C : Option ℕ+ → ℕ∞) : Type :=
   Σ p : Σ L : Option ℕ+, CycleIndex C L, CycleAtom p.1
 
-/-- Every `CycleCarrier C` is countable. -/
-instance instCountableCycleCarrier (C : Option ℕ+ → ℕ∞) : Countable (CycleCarrier C) := by
-  dsimp only [CycleCarrier]
+/-- Every `CycleCountCarrier C` is countable. -/
+instance instCountableCycleCountCarrier (C : Option ℕ+ → ℕ∞) :
+    Countable (CycleCountCarrier C) := by
+  dsimp only [CycleCountCarrier]
   infer_instance
 
-/-- Canonical permutation on `CycleCarrier C` with cycle counts `C`. -/
-def cycleCarrierPerm (C : Option ℕ+ → ℕ∞) : Perm (CycleCarrier C) :=
+/-- Canonical permutation on `CycleCountCarrier C` with cycle counts `C`. -/
+def cycleCountCarrierPerm (C : Option ℕ+ → ℕ∞) : Perm (CycleCountCarrier C) :=
   sigmaPerm (fun p : Σ L : Option ℕ+, CycleIndex C L ↦ cycleAtomPerm p.1)
 
-/-- `CycleCarrier C` is nonempty if and only if `0 < C L` for some length `L : Option ℕ+`. -/
-theorem nonempty_cycleCarrier_iff (C : Option ℕ+ → ℕ∞) :
-    Nonempty (CycleCarrier C) ↔ ∃ L : Option ℕ+, 0 < C L := by
+/-- `CycleCountCarrier C` is nonempty if and only if `0 < C L` for some length `L : Option ℕ+`. -/
+theorem nonempty_cycleCountCarrier_iff (C : Option ℕ+ → ℕ∞) :
+    Nonempty (CycleCountCarrier C) ↔ ∃ L : Option ℕ+, 0 < C L := by
   constructor
   · rintro ⟨⟨⟨L, ⟨i, hi⟩⟩, _⟩⟩
     exact ⟨L, lt_of_le_of_lt (Nat.cast_nonneg _) hi⟩
   · rintro ⟨L, hL⟩
     exact ⟨⟨⟨L, ⟨0, hL⟩⟩, Classical.arbitrary (CycleAtom L)⟩⟩
 
-/-- `cycleCarrierPerm C` realizes the prescribed multiplicity function `C` identically. -/
+/-- `cycleCountCarrierPerm C` realizes the prescribed multiplicity function `C` identically. -/
 @[simp]
-theorem cycleEncard_cycleCarrierPerm (C : Option ℕ+ → ℕ∞) (L : Option ℕ+) :
-    cycleEncard (cycleCarrierPerm C) L = C L := by
+theorem cycleEncard_cycleCountCarrierPerm (C : Option ℕ+ → ℕ∞) (L : Option ℕ+) :
+    cycleEncard (cycleCountCarrierPerm C) L = C L := by
   classical
   change cycleEncard (sigmaPerm (fun p : Σ M : Option ℕ+, CycleIndex C M ↦ cycleAtomPerm p.1)) L =
     C L
@@ -729,12 +717,13 @@ theorem cycleEncard_cycleCarrierPerm (C : Option ℕ+ → ℕ∞) (L : Option �
       right_inv := fun _ ↦ rfl }
   rw [htsum, ENat.card_congr e, card_cycleIndex]
 
-/-- Cardinality of `CycleCarrier C` when `C none = 0` equals the weighted sum `∑' ℓ, ℓ * C ℓ`. -/
-theorem card_cycleCarrier_of_none_eq_zero {C : Option ℕ+ → ℕ∞} (hnone : C none = 0) :
-    ENat.card (CycleCarrier C) = ∑' ℓ : ℕ+, (ℓ : ℕ∞) * C (some ℓ) := by
+/-- Cardinality of `CycleCountCarrier C` when `C none = 0` equals the weighted sum
+`∑' ℓ, ℓ * C ℓ`. -/
+theorem card_cycleCountCarrier_of_none_eq_zero {C : Option ℕ+ → ℕ∞} (hnone : C none = 0) :
+    ENat.card (CycleCountCarrier C) = ∑' ℓ : ℕ+, (ℓ : ℕ∞) * C (some ℓ) := by
   have hnoneEmpty : CycleIndex C none → False := fun i ↦
-    not_lt_of_ge (Nat.cast_nonneg _) (lt_of_lt_of_eq i.2 hnone)
-  let e : CycleCarrier C ≃ Σ ℓ : ℕ+, CycleIndex C (some ℓ) × Fin (ℓ : ℕ) :=
+    not_lt_of_ge (Nat.cast_nonneg _) (lt_of_lt_of_eq i.property hnone)
+  let e : CycleCountCarrier C ≃ Σ ℓ : ℕ+, CycleIndex C (some ℓ) × Fin (ℓ : ℕ) :=
     { toFun := fun ⟨⟨M, i⟩, a⟩ ↦ match M, i, a with
         | none, i, _ => False.elim (hnoneEmpty i)
         | some ℓ, i, a => ⟨ℓ, (i, a)⟩
@@ -747,29 +736,29 @@ theorem card_cycleCarrier_of_none_eq_zero {C : Option ℕ+ → ℕ∞} (hnone : 
   refine tsum_congr fun ℓ ↦ ?_
   rw [ENat.card_prod, card_cycleIndex, ENat.card_eq_coe_fintype_card, Fintype.card_fin, mul_comm]
 
-/-- Finiteness characterization of `CycleCarrier C`. -/
-theorem finite_cycleCarrier_iff (C : Option ℕ+ → ℕ∞) :
-    Finite (CycleCarrier C) ↔
+/-- Finiteness characterization of `CycleCountCarrier C`. -/
+theorem finite_cycleCountCarrier_iff (C : Option ℕ+ → ℕ∞) :
+    Finite (CycleCountCarrier C) ↔
       C none = 0 ∧ (∀ ℓ : ℕ+, C (some ℓ) < ⊤) ∧
         ∃ lStar : ℕ+, ∀ ℓ : ℕ+, lStar < ℓ → C (some ℓ) = 0 := by
   constructor
   · intro _
-    have hall := (finite_iff_forall_perm_finiteType_finiteMult_bounded (CycleCarrier C)).mp
-      inferInstance (cycleCarrierPerm C)
+    have hall := (finite_iff_forall_perm_finiteType_finiteMult_bounded (CycleCountCarrier C)).mp
+      inferInstance (cycleCountCarrierPerm C)
     simpa only [isFiniteType_iff, hasFiniteMultiplicity_iff, isCycleBounded_iff,
-      cycleEncard_cycleCarrierPerm] using hall
+      cycleEncard_cycleCountCarrierPerm] using hall
   · rintro ⟨hnone, hmult, ⟨lStar, hlStar⟩⟩
     have hnoneEmpty : CycleIndex C none → False := fun i ↦
-      not_lt_of_ge (Nat.cast_nonneg _) (lt_of_lt_of_eq i.2 hnone)
+      not_lt_of_ge (Nat.cast_nonneg _) (lt_of_lt_of_eq i.property hnone)
     let F : Finset ℕ := Finset.Icc 1 (lStar : ℕ)
     have hmem : ∀ {ℓ : ℕ+}, CycleIndex C (some ℓ) → (ℓ : ℕ) ∈ F := by
       intro ℓ i
       refine Finset.mem_Icc.mpr ⟨ℓ.pos, by
         by_contra hlt
         push Not at hlt
-        exact not_lt_of_ge (Nat.cast_nonneg _) (lt_of_lt_of_eq i.2 (hlStar ℓ hlt))⟩
-    let pnatOfMem : F → ℕ+ := fun d ↦ ⟨d.1, (Finset.mem_Icc.mp d.2).1⟩
-    let he : CycleCarrier C ≃ Σ d : F, CycleIndex C (some (pnatOfMem d)) × Fin d.1 :=
+        exact not_lt_of_ge (Nat.cast_nonneg _) (lt_of_lt_of_eq i.property (hlStar ℓ hlt))⟩
+    let pnatOfMem : F → ℕ+ := fun d ↦ ⟨d.val, (Finset.mem_Icc.mp d.property).1⟩
+    let he : CycleCountCarrier C ≃ Σ d : F, CycleIndex C (some (pnatOfMem d)) × Fin d.val :=
       { toFun := fun ⟨⟨M, i⟩, a⟩ ↦ match M, i, a with
           | none, i, _ => False.elim (hnoneEmpty i)
           | some ℓ, i, a => ⟨⟨(ℓ : ℕ), hmem i⟩, (i, a)⟩
@@ -781,16 +770,16 @@ theorem finite_cycleCarrier_iff (C : Option ℕ+ → ℕ∞) :
     have hfinIdx : ∀ d : F, Finite (CycleIndex C (some (pnatOfMem d))) := fun d ↦ by
       rw [← ENat.card_lt_top, card_cycleIndex]
       exact hmult (pnatOfMem d)
-    have : ∀ d : F, Finite (CycleIndex C (some (pnatOfMem d)) × Fin d.1) := fun d ↦
+    have : ∀ d : F, Finite (CycleIndex C (some (pnatOfMem d)) × Fin d.val) := fun d ↦
       @Finite.instProd _ _ (hfinIdx d) inferInstance
     exact Finite.of_equiv _ he.symm
 
-/-- Characterization of when `CycleCarrier C` is infinite. -/
-theorem infinite_cycleCarrier_iff (C : Option ℕ+ → ℕ∞) :
-    Infinite (CycleCarrier C) ↔
+/-- Characterization of when `CycleCountCarrier C` is infinite. -/
+theorem infinite_cycleCountCarrier_iff (C : Option ℕ+ → ℕ∞) :
+    Infinite (CycleCountCarrier C) ↔
       0 < C none ∨ (∃ ℓ : ℕ+, C (some ℓ) = ⊤) ∨
         ∀ lStar : ℕ+, ∃ ℓ : ℕ+, lStar < ℓ ∧ 0 < C (some ℓ) := by
-  rw [← not_finite_iff_infinite, finite_cycleCarrier_iff]
+  rw [← not_finite_iff_infinite, finite_cycleCountCarrier_iff]
   constructor
   · intro h
     by_cases h0 : C none = 0
@@ -813,7 +802,8 @@ theorem infinite_cycleCarrier_iff (C : Option ℕ+ → ℕ∞) :
 type. -/
 theorem exists_countable_perm_cycleEncard_eq (C : Option ℕ+ → ℕ∞) :
     ∃ (α : Type) (_ : Countable α) (σ : Perm α), ∀ L : Option ℕ+, σ.cycleEncard L = C L :=
-  ⟨CycleCarrier C, inferInstance, cycleCarrierPerm C, cycleEncard_cycleCarrierPerm C⟩
+  ⟨CycleCountCarrier C, inferInstance, cycleCountCarrierPerm C,
+    cycleEncard_cycleCountCarrierPerm C⟩
 
 /-- Every nonzero multiplicity function `C : Option ℕ+ → ℕ∞` is realized by a permutation on a
 nonempty countable type. -/
@@ -821,34 +811,34 @@ theorem exists_nonempty_countable_perm_cycleEncard_eq (C : Option ℕ+ → ℕ�
     (hpos : ∃ L : Option ℕ+, 0 < C L) :
     ∃ (α : Type) (_ : Countable α) (_ : Nonempty α) (σ : Perm α),
       ∀ L : Option ℕ+, σ.cycleEncard L = C L :=
-  ⟨CycleCarrier C, inferInstance, (nonempty_cycleCarrier_iff C).mpr hpos,
-    cycleCarrierPerm C, cycleEncard_cycleCarrierPerm C⟩
+  ⟨CycleCountCarrier C, inferInstance, (nonempty_cycleCountCarrier_iff C).mpr hpos,
+    cycleCountCarrierPerm C, cycleEncard_cycleCountCarrierPerm C⟩
 
-/-- If `CycleCarrier C` is finite (`C none = 0`, finite multiplicities, and bounded cycle lengths),
-`C` is realized on `Fin n` with `(n : ℕ∞) = ∑' ℓ : ℕ+, (ℓ : ℕ∞) * C (some ℓ)`. -/
+/-- If `CycleCountCarrier C` is finite (`C none = 0`, finite multiplicities, and bounded cycle
+lengths), `C` is realized on `Fin n` with `(n : ℕ∞) = ∑' ℓ : ℕ+, (ℓ : ℕ∞) * C (some ℓ)`. -/
 theorem exists_fin_perm_cycleEncard_eq (C : Option ℕ+ → ℕ∞)
     (hfin : C none = 0 ∧ (∀ ℓ : ℕ+, C (some ℓ) < ⊤) ∧
       ∃ lStar : ℕ+, ∀ ℓ : ℕ+, lStar < ℓ → C (some ℓ) = 0) :
     ∃ (n : ℕ) (σ : Perm (Fin n)),
       (n : ℕ∞) = (∑' ℓ : ℕ+, (ℓ : ℕ∞) * C (some ℓ)) ∧
         ∀ L : Option ℕ+, σ.cycleEncard L = C L := by
-  have : Finite (CycleCarrier C) := (finite_cycleCarrier_iff C).mpr hfin
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin (CycleCarrier C)
-  refine ⟨n, e.permCongr (cycleCarrierPerm C), ?_, fun L ↦ ?_⟩
-  · have hcard := card_cycleCarrier_of_none_eq_zero hfin.1
+  have : Finite (CycleCountCarrier C) := (finite_cycleCountCarrier_iff C).mpr hfin
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin (CycleCountCarrier C)
+  refine ⟨n, e.permCongr (cycleCountCarrierPerm C), ?_, fun L ↦ ?_⟩
+  · have hcard := card_cycleCountCarrier_of_none_eq_zero hfin.1
     rw [ENat.card_congr e, ENat.card_eq_coe_fintype_card, Fintype.card_fin] at hcard
     exact hcard
-  · rw [cycleEncard_permCongr, cycleEncard_cycleCarrierPerm]
+  · rw [cycleEncard_permCongr, cycleEncard_cycleCountCarrierPerm]
 
-/-- If `CycleCarrier C` is infinite, `C` is realized by a permutation on `ℕ+`. -/
+/-- If `CycleCountCarrier C` is infinite, `C` is realized by a permutation on `ℕ+`. -/
 theorem exists_pnat_perm_cycleEncard_eq (C : Option ℕ+ → ℕ∞)
     (hinf : 0 < C none ∨ (∃ ℓ : ℕ+, C (some ℓ) = ⊤) ∨
       ∀ lStar : ℕ+, ∃ ℓ : ℕ+, lStar < ℓ ∧ 0 < C (some ℓ)) :
     ∃ σ : Perm ℕ+, ∀ L : Option ℕ+, σ.cycleEncard L = C L := by
-  have : Infinite (CycleCarrier C) := (infinite_cycleCarrier_iff C).mpr hinf
-  obtain ⟨e⟩ := nonempty_equiv_of_countable (α := CycleCarrier C) (β := ℕ+)
-  exact ⟨e.permCongr (cycleCarrierPerm C), fun L ↦ by
-    rw [cycleEncard_permCongr, cycleEncard_cycleCarrierPerm]⟩
+  have : Infinite (CycleCountCarrier C) := (infinite_cycleCountCarrier_iff C).mpr hinf
+  obtain ⟨e⟩ := nonempty_equiv_of_countable (α := CycleCountCarrier C) (β := ℕ+)
+  exact ⟨e.permCongr (cycleCountCarrierPerm C), fun L ↦ by
+    rw [cycleEncard_permCongr, cycleEncard_cycleCountCarrierPerm]⟩
 
 /-- Any nonzero multiplicity function `C : Option ℕ+ → ℕ∞` is realized either on `Fin n` for some
 `0 < n` or on `ℕ+`. -/
@@ -856,8 +846,9 @@ theorem exists_nonempty_fin_or_pnat_perm_cycleEncard_eq (C : Option ℕ+ → ℕ
     (hpos : ∃ L : Option ℕ+, 0 < C L) :
     (∃ n > 0, ∃ σ : Perm (Fin n), ∀ L : Option ℕ+, σ.cycleEncard L = C L) ∨
       (∃ σ : Perm ℕ+, ∀ L : Option ℕ+, σ.cycleEncard L = C L) := by
-  rcases finite_or_infinite (CycleCarrier C) with hfin | hinf
-  · obtain ⟨n, σ, _, hσ⟩ := exists_fin_perm_cycleEncard_eq C ((finite_cycleCarrier_iff C).mp hfin)
+  rcases finite_or_infinite (CycleCountCarrier C) with hfin | hinf
+  · obtain ⟨n, σ, _, hσ⟩ :=
+      exists_fin_perm_cycleEncard_eq C ((finite_cycleCountCarrier_iff C).mp hfin)
     have hnpos : 0 < n := by
       by_contra hn0
       have h0 : n = 0 := Nat.eq_zero_of_not_pos hn0
@@ -872,7 +863,7 @@ theorem exists_nonempty_fin_or_pnat_perm_cycleEncard_eq (C : Option ℕ+ → ℕ
       rw [this L] at hL
       exact lt_irrefl 0 hL
     exact Or.inl ⟨n, hnpos, σ, hσ⟩
-  · exact Or.inr (exists_pnat_perm_cycleEncard_eq C ((infinite_cycleCarrier_iff C).mp hinf))
+  · exact Or.inr (exists_pnat_perm_cycleEncard_eq C ((infinite_cycleCountCarrier_iff C).mp hinf))
 
 end CycleRealization
 

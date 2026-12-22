@@ -52,6 +52,11 @@ convergence estimates in the style of Nataf–Nier (1997), and block LU factoriz
   `Matrix.exists_not_nilpotent_parallelSchwarz_fin_two`,
   `Matrix.exists_nn97Rho_ge_one_not_contractive_fin_two`,
   `Matrix.exists_nonunique_isBlockLU_without_unit_fin_two`.
+
+## References
+
+* Martin J. Gander, Hui Zhang, *Schwarz methods by domain truncation*, arXiv:2207.09791 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

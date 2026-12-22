@@ -27,6 +27,11 @@ axioms.
   `ManySortedAlgebra.initialAlgebra.quotHom`, `ManySortedAlgebra.initialAlgebra.lift`,
   `ManySortedAlgebra.initialAlgebra.uniqueHom`, `ManySortedAlgebra.isInitial_initialAlgebra`,
   `ManySortedAlgebra.isInitial_initialAlgebra_empty`
+
+## References
+
+* Răzvan Diaconescu, *Non-determinsitic algebraic rewriting as adjunction*, arXiv:2204.12133
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

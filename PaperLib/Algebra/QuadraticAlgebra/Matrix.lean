@@ -57,6 +57,11 @@ Cassini–Simson identities for `QuadraticAlgebra R a b` (`ω ^ 2 = a + b • ω
   `QuadraticAlgebra.im_omega_pow_fib`, `QuadraticAlgebra.fib_cassini_int`,
   `QuadraticAlgebra.exists_mem_and_not_mem_range_leftMulMatrixAlgHom_int`: Cassini–Simson
   identities and concrete integer witnesses.
+
+## References
+
+* Chris Busenhart, *Geometric Aspects to Diophantine Equations of the Form $x^2 + zxy + y^2 = M$
+  and $z$-Rings*, arXiv:2411.00649 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,15 +199,15 @@ end CommSemiring
 def leftMulMatrixAlgEquivRange (R : Type*) [CommSemiring R] (a b : R) :
     QuadraticAlgebra R a b ≃ₐ[R] (leftMulMatrixAlgHom R a b).range where
   toFun z := ⟨leftMulMatrixAlgHom R a b z, z, rfl⟩
-  invFun M := ⟨M.1 0 0, M.1 1 0⟩
+  invFun M := ⟨M.val 0 0, M.val 1 0⟩
   left_inv z := by ext <;> simp
   right_inv M := by
     ext i j
-    obtain ⟨h11, h01⟩ := mem_range_leftMulMatrixAlgHom_iff.mp M.2
+    obtain ⟨h11, h01⟩ := mem_range_leftMulMatrixAlgHom_iff.mp M.property
     fin_cases i <;> fin_cases j <;> simp [h11, h01]
   map_mul' z w := Subtype.ext ((leftMulMatrixAlgHom R a b).map_mul z w)
   map_add' z w := Subtype.ext ((leftMulMatrixAlgHom R a b).map_add z w)
-  commutes' r := Subtype.ext ((leftMulMatrixAlgHom R a b).commutes r)
+  map_smul' r z := Subtype.ext (map_smul (leftMulMatrixAlgHom R a b) r z)
 
 section CommSemiringEquiv
 
@@ -225,7 +230,7 @@ from the first column of a matrix in the range. -/
 @[simp, grind =]
 theorem leftMulMatrixAlgEquivRange_symm_apply {a b : R}
     (M : (leftMulMatrixAlgHom R a b).range) :
-    (leftMulMatrixAlgEquivRange R a b).symm M = ⟨M.1 0 0, M.1 1 0⟩ := by rfl
+    (leftMulMatrixAlgEquivRange R a b).symm M = ⟨M.val 0 0, M.val 1 0⟩ := by rfl
 
 /-- Base-change naturality: `leftMulMatrixAlgHom` commutes with entrywise application of any ring
 homomorphism `f : R →+* S` between commutative semirings. -/

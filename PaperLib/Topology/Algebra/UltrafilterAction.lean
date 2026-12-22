@@ -57,6 +57,11 @@ This module extends the Stone--Čech semigroup infrastructure from
   extended compact Hausdorff semigroup actions.
 - `Ultrafilter.pure_zero_mul`, `Ultrafilter.mul_pure_zero`,
   `SemigroupAction.exists_nontrivial_ultrafilterAct_not_continuous`: `[Nontrivial]` witnesses.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -188,7 +193,7 @@ theorem IsCompactSubsemigroup.exists_isIdempotentElem {M : Set (Ultrafilter S)}
   have _ : IsRightTopologicalSemigroup hM.toSubsemigroup := hM.isRightTopologicalSemigroup
   obtain ⟨e, he_idem⟩ :=
     Semigroup.exists_isIdempotentElem_of_isRightTopologicalSemigroup (S := hM.toSubsemigroup)
-  exact ⟨e.1, e.2, isIdempotentElem_iff.mpr (congrArg Subtype.val he_idem.eq)⟩
+  exact ⟨e.val, e.property, isIdempotentElem_iff.mpr (congrArg Subtype.val he_idem.eq)⟩
 
 /-- Every compact subsemigroup of `Ultrafilter S` contains an idempotent in its smallest ideal. -/
 theorem IsCompactSubsemigroup.exists_isIdempotentElem_mem_smallestIdeal {M : Set (Ultrafilter S)}

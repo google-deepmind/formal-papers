@@ -48,6 +48,12 @@ super-exponential growth on `[1, ∞)` when `α ≥ 0`, `β > 0`, `δ > 0`, and 
   `SpecialFunctions.biconfluentHeun_real_lower_bound`,
   `SpecialFunctions.tendsto_exp_neg_mul_biconfluentHeun_atTop`: positivity of real coefficients,
   super-exponential lower bound on `[1, ∞)`, and divergence relative to `exp(r ^ 2 / 2 + κ * r)`.
+
+## References
+
+* Omar Mustafa, *Confined Klein-Gordon oscillator from a (2+1)-dimensional G\"{u}rses to a
+  G\"{u}rses or a pseudo-G\"{u}rses space-time backgrounds: Invariance and isospectrality*,
+  arXiv:2110.13833 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

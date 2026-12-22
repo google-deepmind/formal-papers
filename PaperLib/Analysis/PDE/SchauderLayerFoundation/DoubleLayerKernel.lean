@@ -131,30 +131,30 @@ private def holderSpaceOfContDiffOne {E F : Type*} [NormedAddCommGroup E] [Norme
     HolderSpace α K F := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   refine TauCeti.HolderSpace.ofBoundedContinuousFunction (BoundedContinuousFunction.mkOfCompact
-    ⟨fun z : K ↦ f z.1, hf.continuous.comp continuous_subtype_val⟩) ?_
+    ⟨fun z : K ↦ f z.val, hf.continuous.comp continuous_subtypeVal⟩) ?_
   obtain ⟨R₀, hR₀⟩ := hK.isBounded.subset_closedBall (0 : E); let R := max R₀ 0
   have hR : K ⊆ closedBall (0 : E) R := hR₀.trans (closedBall_subset_closedBall (le_max_left _ _))
   obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
     (hf.continuous_fderiv one_ne_zero).continuousOn
-  have hlip : LipschitzWith ⟨max B 0, le_max_right _ _⟩ (fun z : K ↦ f z.1) :=
+  have hlip : LipschitzWith ⟨max B 0, le_max_right _ _⟩ (fun z : K ↦ f z.val) :=
     LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ by
       rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
       exact (convex_closedBall (0 : E) R).norm_image_sub_le_of_norm_fderiv_le
         (fun z _ ↦ hf.differentiable one_ne_zero z)
-        (fun x hx ↦ (hB x hx).trans (le_max_left _ _)) (hR z₂.2) (hR z₁.2)
+        (fun x hx ↦ (hB x hx).trans (le_max_left _ _)) (hR z₂.property) (hR z₁.property)
   exact (hlip.holderWith.of_le (D := (⟨2 * R, mul_nonneg two_pos.le (le_max_right R₀ 0)⟩ : ℝ≥0))
     (fun z₁ z₂ ↦ by
       rw [Subtype.edist_eq, edist_dist, dist_eq_norm]
       exact (ENNReal.ofReal_le_ofReal ((norm_sub_le _ _).trans (by
-        change ‖z₁.1‖ + ‖z₂.1‖ ≤ 2 * R
-        linarith [mem_closedBall_zero_iff.mp (hR z₁.2),
-          mem_closedBall_zero_iff.mp (hR z₂.2)]))).trans_eq ENNReal.ofReal_coe_nnreal)
+        change ‖z₁.val‖ + ‖z₂.val‖ ≤ 2 * R
+        linarith [mem_closedBall_zero_iff.mp (hR z₁.property),
+          mem_closedBall_zero_iff.mp (hR z₂.property)]))).trans_eq ENNReal.ofReal_coe_nnreal)
     (NNReal.coe_le_coe.mp hα)).memHolder
 
 private lemma holderSpaceOfContDiffOne_apply {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) {K : Set E} (hK : IsCompact K) {f : E → F}
-    (hf : ContDiff ℝ 1 f) (z : K) : holderSpaceOfContDiffOne hα hK hf z = f z.1 := by
+    (hf : ContDiff ℝ 1 f) (z : K) : holderSpaceOfContDiffOne hα hK hf z = f z.val := by
   rw [holderSpaceOfContDiffOne, TauCeti.HolderSpace.ofBoundedContinuousFunction_apply]; rfl
 
 private def boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
@@ -177,32 +177,32 @@ private def boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn
         c1OutwardNormalHolder_apply hα hΩ x, innerSL_apply_apply ℝ, inner_sub_left,
         real_inner_smul_left]
       rw [real_inner_self_eq_norm_sq, norm_c1OutwardNormal
-        (isC1Domain_of_isBoundedCkHolderDomain hΩ) x.2]; ring)
+        (isC1Domain_of_isBoundedCkHolderDomain hΩ) x.property]; ring)
     (fun x ↦ holderSpaceOfContDiffOne_apply hα hfr (hg.of_le (by norm_num)) x)
     (fun x ↦ by
-      have hfd := (hg.differentiable (by norm_num : (2 : WithTop ℕ∞) ≠ 0) x.1).hasFDerivAt
-      have heq : innerSL ℝ (gradient g x.1) = fderiv ℝ g x.1 := by
+      have hfd := (hg.differentiable (by norm_num : (2 : WithTop ℕ∞) ≠ 0) x.val).hasFDerivAt
+      have heq : innerSL ℝ (gradient g x.val) = fderiv ℝ g x.val := by
         ext v; rw [innerSL_apply_apply ℝ, inner_gradient_left]
       have hsub := (heq ▸ hfd.congr_fderiv hfd.fderiv.symm).hasFDerivWithinAt.sub
-        ((hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ x.2).const_smul (dH x))
-      rw [show innerSL ℝ (gradient g x.1) - dH x • innerSL ℝ (c1OutwardNormal
-          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.1) = innerSL ℝ (tH x) from by
+        ((hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ x.property).const_smul (dH x))
+      rw [show innerSL ℝ (gradient g x.val) - dH x • innerSL ℝ (c1OutwardNormal
+          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.val) = innerSL ℝ (tH x) from by
         ext v; simp [tH, dH, νH, gA, c1OutwardNormalHolder_apply hα hΩ x,
           innerSL_apply_apply ℝ, holderSpaceOfContDiffOne_apply]] at hsub
       exact hsub.congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ by simp) (by simp))
 
 private lemma boundaryC1HolderOfContDiffTwo_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {g : Rn n → ℝ} (hg : ContDiff ℝ 2 g)
-    (z : frontier Ω) : boundaryC1HolderOfContDiffTwo hΩ hg z = g z.1 := by
+    (z : frontier Ω) : boundaryC1HolderOfContDiffTwo hΩ hg z = g z.val := by
   rw [← BoundaryC1Holder.valHolder_apply]; dsimp only [boundaryC1HolderOfContDiffTwo]
   rw [BoundaryC1Holder.valHolder_mkOfDomain, holderSpaceOfContDiffOne_apply]
 
 private lemma tangGradHolder_boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {g : Rn n → ℝ} (hg : ContDiff ℝ 2 g)
     (z : frontier Ω) :
-    (boundaryC1HolderOfContDiffTwo hΩ hg).tangGradHolder z = gradient g z.1 -
-      ⟪gradient g z.1, c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1⟫_ℝ •
-        c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1 := by
+    (boundaryC1HolderOfContDiffTwo hΩ hg).tangGradHolder z = gradient g z.val -
+      ⟪gradient g z.val, c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val⟫_ℝ •
+        c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val := by
   dsimp only [boundaryC1HolderOfContDiffTwo]; rw [BoundaryC1Holder.tangGradHolder_mkOfDomain]
   simp [c1OutwardNormalHolder_apply (coe_le_one_of_ckDomain hΩ) hΩ z,
     innerSL_apply_apply ℝ, holderSpaceOfContDiffOne_apply]
@@ -429,29 +429,29 @@ theorem fderiv_doubleLayerPotential_eq_sum_singleLayer {n : ℕ} {α : ℝ≥0}
     Real.smoothTransition (4 / r * ‖y - x‖ - 1) * S₁ (x - y) (e i)
   let ψ : Fin n → BoundaryC1Holder α Ω := fun i ↦
     boundaryC1HolderOfContDiffTwo hΩ (contDiff_radialCutoff_mul_fderiv_laplace x (e i) hr)
-  have hdist_r : ∀ y : frontier Ω, r ≤ ‖y.1 - x‖ :=
-    fun y ↦ not_lt.mp fun h ↦ hball (by rwa [mem_ball, dist_eq_norm]) y.2
+  have hdist_r : ∀ y : frontier Ω, r ≤ ‖y.val - x‖ :=
+    fun y ↦ not_lt.mp fun h ↦ hball (by rwa [mem_ball, dist_eq_norm]) y.property
   have hst_one : ∀ {z : Rn n}, r / 2 < ‖z - x‖ → Real.smoothTransition (4 / r * ‖z - x‖ - 1) = 1 :=
     fun {z} hz ↦ Real.smoothTransition.one_of_one_le (by
       rw [le_sub_iff_add_le]; norm_num; rw [div_mul_eq_mul_div, le_div_iff₀ hr]; linarith)
-  have hψ_eq : ∀ i (y : frontier Ω), ψ i y = S₁ (x - y.1) (e i) := fun i y ↦ by
+  have hψ_eq : ∀ i (y : frontier Ω), ψ i y = S₁ (x - y.val) (e i) := fun i y ↦ by
     rw [boundaryC1HolderOfContDiffTwo_apply]; dsimp only [S₁]
     rw [hst_one (by linarith [hdist_r y]), one_mul]
   have hgrad_ψ : ∀ i (y : frontier Ω) (u : Rn n),
-      ⟪gradient (g i) y.1, u⟫_ℝ = -(S₂ (x - y.1) u (e i)) := fun i y u ↦ by
-    have hxy_ne : x - y.1 ≠ 0 := sub_ne_zero.mpr fun h ↦ by
+      ⟪gradient (g i) y.val, u⟫_ℝ = -(S₂ (x - y.val) u (e i)) := fun i y u ↦ by
+    have hxy_ne : x - y.val ≠ 0 := sub_ne_zero.mpr fun h ↦ by
       have := hdist_r y; subst h; simp at this; linarith
-    have hev : g i =ᶠ[𝓝 y.1] fun z ↦ S₁ (x - z) (e i) := eventually_of_mem
+    have hev : g i =ᶠ[𝓝 y.val] fun z ↦ S₁ (x - z) (e i) := eventually_of_mem
       ((isOpen_lt continuous_const (continuous_id.sub continuous_const).norm).mem_nhds
-        (by change r / 2 < ‖y.1 - x‖; linarith [hdist_r y])) fun z hz ↦ by
+        (by change r / 2 < ‖y.val - x‖; linarith [hdist_r y])) fun z hz ↦ by
         dsimp only [g]; rw [hst_one (show r / 2 < ‖z - x‖ from hz), one_mul]
-    have hS1_fd : HasFDerivAt (fun z ↦ S₁ (x - z)) (-(S₂ (x - y.1))) y.1 :=
-      (((analyticOnNhd_fderiv_laplaceFundamentalSolution n (x - y.1)
-        (mem_compl_singleton_iff.mpr hxy_ne)).differentiableAt.hasFDerivAt).comp y.1
-        ((hasFDerivAt_const x y.1).sub (hasFDerivAt_id y.1))).congr_fderiv
+    have hS1_fd : HasFDerivAt (fun z ↦ S₁ (x - z)) (-(S₂ (x - y.val))) y.val :=
+      (((analyticOnNhd_fderiv_laplaceFundamentalSolution n (x - y.val)
+        (mem_compl_singleton_iff.mpr hxy_ne)).differentiableAt.hasFDerivAt).comp y.val
+        ((hasFDerivAt_const x y.val).sub (hasFDerivAt_id y.val))).congr_fderiv
         (by ext w; simp [S₁, S₂, S])
-    have hg_fd : HasFDerivAt (fun z ↦ S₁ (x - z) (e i)) (-((S₂ (x - y.1)).flip (e i))) y.1 :=
-      ((ContinuousLinearMap.apply ℝ ℝ (e i)).hasFDerivAt.comp y.1 hS1_fd).congr_fderiv
+    have hg_fd : HasFDerivAt (fun z ↦ S₁ (x - z) (e i)) (-((S₂ (x - y.val)).flip (e i))) y.val :=
+      ((ContinuousLinearMap.apply ℝ ℝ (e i)).hasFDerivAt.comp y.val hS1_fd).congr_fderiv
         (by ext w; simp [ContinuousLinearMap.flip_apply])
     rw [inner_gradient_left, hev.fderiv_eq, hg_fd.fderiv, neg_apply, ContinuousLinearMap.flip_apply]
   have hsum_sl : ∀ i : Fin n, fderiv ℝ (singleLayerPotential Ω
@@ -590,7 +590,7 @@ private lemma harmonicOnNhd_integral_mul_of_dominated_c2 {n : ℕ} {α : ℝ≥0
   have hint_z : Integrable (fun y ↦ μ y • G'' z y) σ := Integrable.of_bound
     (hμ_m.smul (haesm (hG''_c z hz))) (M * B₂) (hF_bd.mono fun y h ↦ (h z hz).2.2)
   rw [TauCeti.laplacian_eq_traceL, hev.fderiv_eq, (hu'_fd z hz).fderiv, Pi.zero_apply,
-    show u'' z = ∫ y, μ y • G'' z y ∂σ from rfl, TauCeti.traceL_apply]
+    show u'' z = ∫ y, μ y • G'' z y ∂σ from rfl, ContinuousLinearMap.traceL_apply]
   have hint_i1 : ∀ i, Integrable (fun y ↦ (μ y • G'' z y) (stdOrthonormalBasis ℝ (Rn n) i)) σ :=
     fun i ↦ (ContinuousLinearMap.apply ℝ (Rn n →L[ℝ] ℝ)
       (stdOrthonormalBasis ℝ (Rn n) i)).integrable_comp hint_z
@@ -609,7 +609,7 @@ private lemma harmonicOnNhd_integral_mul_of_dominated_c2 {n : ℕ} {α : ℝ≥0
   refine integral_eq_zero_of_ae ((ae_surface_of_frontier fun _ h ↦ h).mono fun y hy ↦ ?_)
   have hevG : fderiv ℝ (fun w ↦ G w y) =ᶠ[𝓝 z] fun w ↦ G' w y :=
     Eventually.mono (hU.mem_nhds hz) fun w hw ↦ (hG_fd y hy w hw).fderiv
-  dsimp only; simp_rw [← TauCeti.traceL_apply]
+  dsimp only; simp_rw [← ContinuousLinearMap.traceL_apply]
   rw [map_smul, show TauCeti.traceL (G'' z y) = 0 from by
     rw [← (hG'_fd y hy z hz).fderiv, ← hevG.fderiv_eq, ← TauCeti.laplacian_eq_traceL,
       hlap y hy z hz], smul_zero, Pi.zero_apply]
@@ -1193,7 +1193,7 @@ example :
     (0 : EuclideanSpace ℝ (Fin 3)) ∉ frontier B ∧
     ∃ (μ : BoundaryC1Holder α B) (he₀ : e₀ ∈ frontier B),
       let μ_ext := extFrontierFun B fun w ↦ μ w
-      (∀ z : frontier B, μ z = z.1 0) ∧ μ_ext ≠ 0 ∧
+      (∀ z : frontier B, μ z = z.val 0) ∧ μ_ext ≠ 0 ∧
       DifferentiableAt ℝ (doubleLayerPotential (by omega : 0 < 3) B μ_ext) 0 ∧
       fderiv ℝ (doubleLayerPotential (by omega : 0 < 3) B μ_ext) 0 e₀ =
         ∑ i : Fin 3, fderiv ℝ (singleLayerPotential B (extFrontierFun B fun w ↦
@@ -1226,7 +1226,7 @@ example :
     TauCeti.PDE.isBoundedCkHolderDomain_ball (by omega) le_rfl α.coe_nonneg hα₁.le one_pos 0
   let L₀ : Rn 3 →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 3) 0
   let μ := boundaryC1HolderOfContDiffTwo hB (L₀.contDiff.of_le le_top)
-  have hμ_apply : ∀ z : frontier B, μ z = z.1 0 := boundaryC1HolderOfContDiffTwo_apply hB _
+  have hμ_apply : ∀ z : frontier B, μ z = z.val 0 := boundaryC1HolderOfContDiffTwo_apply hB _
   let μ_ext := extFrontierFun B fun w ↦ μ w
   have hμ_ne : μ_ext ≠ 0 := fun h0 ↦ by
     have := congrArg (fun f : Rn 3 → ℝ ↦ f e₀) h0
@@ -1243,9 +1243,9 @@ example :
             HarmonicClosureC1Holder.toClosureC1Holder_apply, huIn ⟨w, subset_closure hw⟩]))
     have hgrad_cl : ∀ z : closure B, uIn.toClosureC1Holder.gradHolder z = L₀ := fun z ↦ by
       let t : ℕ → ℝ := fun k ↦ 1 - ((k : ℝ) + 2)⁻¹
-      have hz1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp
-        ((closure_ball (0 : Rn 3) one_ne_zero : closure B = _) ▸ z.2)
-      have ht_mem : ∀ k : ℕ, t k • z.1 ∈ B := fun k ↦ by
+      have hz1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp
+        ((closure_ball (0 : Rn 3) one_ne_zero : closure B = _) ▸ z.property)
+      have ht_mem : ∀ k : ℕ, t k • z.val ∈ B := fun k ↦ by
         have ht0 : 0 ≤ 1 - ((k : ℝ) + 2)⁻¹ := sub_nonneg.mpr (inv_le_one_of_one_le₀ (by linarith))
         have ht1 : 1 - ((k : ℝ) + 2)⁻¹ < 1 := sub_lt_self 1 (by positivity)
         rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht0]
@@ -1253,7 +1253,7 @@ example :
       exact tendsto_nhds_unique ((uIn.toClosureC1Holder.gradHolder.continuous.tendsto z).comp
         (tendsto_subtype_rng.mpr (by simpa using ((tendsto_const_nhds (x := (1 : ℝ))).sub
           (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add
-            tendsto_const_nhds))).smul (tendsto_const_nhds (x := z.1)))))
+            tendsto_const_nhds))).smul (tendsto_const_nhds (x := z.val)))))
         (tendsto_const_nhds.congr fun k ↦ (hgrad_uIn _ (ht_mem k)).symm)
     have hex_eq : ∀ {f g : frontier B → ℝ}, (∀ y, f y = g y) →
         extFrontierFun B f = extFrontierFun B g := fun hfg ↦ by
@@ -1262,12 +1262,12 @@ example :
     have htr_eq : extFrontierFun B (fun z ↦ HarmonicClosureC1Holder.boundaryTraceCLM hB uIn z) =
         μ_ext := hex_eq fun z ↦ by
       rw [HarmonicClosureC1Holder.boundaryTraceCLM_apply,
-        huIn ⟨z.1, frontier_subset_closure z.2⟩, hμ_apply z]; rfl
+        huIn ⟨z.val, frontier_subset_closure z.property⟩, hμ_apply z]; rfl
     have hnd_eq : extFrontierFun B (fun z ↦ HarmonicClosureC1Holder.normalDerivCLM hB uIn z) =
         μ_ext := hex_eq fun z ↦ by
       rw [HarmonicClosureC1Holder.normalDerivCLM_apply, HarmonicClosureC1Holder.gradHolder_eq,
-        hgrad_cl ⟨z.1, frontier_subset_closure z.2⟩,
-        TauCeti.PDE.c1OutwardNormal_ball (by omega : 0 < 3) 0 one_pos z.2, inv_one, one_smul,
+        hgrad_cl ⟨z.val, frontier_subset_closure z.property⟩,
+        TauCeti.PDE.c1OutwardNormal_ball (by omega : 0 < 3) 0 one_pos z.property, inv_one, one_smul,
         sub_zero, hμ_apply z]; rfl
     have hev : doubleLayerPotential (by omega : 0 < 3) B μ_ext =ᶠ[𝓝 0]
         fun x ↦ L₀ x + singleLayerPotential B μ_ext x :=

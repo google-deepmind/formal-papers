@@ -25,17 +25,16 @@ the Evertse–Schlickewei–Schmidt quantitative subspace theorem, with height b
 
 ## Main definitions and results
 
-* `TauCeti.blockLinearSubst`: for `A : Matrix (Fin N) (Fin N) R`, the `R`-algebra endomorphism
-  sending `X (h, i) ↦ ∑ j, C (A i j) * X (h, j)` in every block `h : Fin m`, together with its
-  `@[simp]` and Hasse-derivative support lemmas.
+* `TauCeti.aeval_blockSubst` and `TauCeti.hasseDeriv_blockSubst_support`: algebra-evaluation and
+  Hasse-derivative support propagation lemmas for `MvPolynomial.blockSubst`.
 * `TauCeti.card_simplex_filter_abs_sub_gt_le`: Hoeffding tail bound on the product of `m`
   `N`-simplices `MvPolynomial.multiMons (Fin N) d`: the fraction of exponent vectors whose
   normalized coordinate sum `∑ h, s (h, k) / d h` deviates from `m / N` by more than `m * η` is
   at most `2 * exp (-2 * m * η ^ 2)`.
 * `TauCeti.exists_auxPoly_int`: Siegel's lemma constructs a nonzero multihomogeneous polynomial
   `P : MvPolynomial (Fin m × Fin N) ℤ` of multidegree `d` with coefficient bound
-  `((2 ^ N) * N * H) ^ (∑ h, d h)` whose `blockLinearSubst (A τ)` transforms all have support
-  concentrated within `m * η` of `m / N` in every coordinate.
+  `((2 ^ N) * N * H) ^ (∑ h, d h)` whose `MvPolynomial.blockSubst (A τ)` transforms all have
+  support concentrated within `m * η` of `m / N` in every coordinate.
 * `TauCeti.logHeight_map_auxPoly_le`: mapping `P` into any number field `K` preserves
   nonvanishing and multihomogeneity and bounds `logHeight` by
   `[K : ℚ] * (∑ h, d h) * log (2 ^ N * N * H)`.
@@ -48,125 +47,32 @@ namespace TauCeti
 open Finset MvPolynomial
 open scoped Matrix.Norms.Elementwise
 
-/-! ### Part 1: Block-linear substitution API -/
+/-! ### Part 1: Additional `MvPolynomial.blockSubst` corollaries -/
 
-section BlockLinearSubst
+section BlockSubstExtras
 
-variable {R : Type*} [CommSemiring R] {m N : ℕ}
-
-/-- The `R`-algebra endomorphism of `MvPolynomial (Fin m × Fin N) R` applying the linear
-substitution `X (h, i) ↦ ∑ j, C (A i j) * X (h, j)` simultaneously to every block `h : Fin m`. -/
-noncomputable def blockLinearSubst (A : Matrix (Fin N) (Fin N) R) :
-    MvPolynomial (Fin m × Fin N) R →ₐ[R] MvPolynomial (Fin m × Fin N) R :=
-  MvPolynomial.blockSubst A
-
-theorem blockLinearSubst_eq_blockSubst (A : Matrix (Fin N) (Fin N) R) :
-    (blockLinearSubst A : MvPolynomial (Fin m × Fin N) R →ₐ[R] _) =
-      MvPolynomial.blockSubst A := by
-  rfl
-
-@[simp]
-theorem blockLinearSubst_X (A : Matrix (Fin N) (Fin N) R) (h : Fin m) (i : Fin N) :
-    blockLinearSubst A (X (h, i) : MvPolynomial (Fin m × Fin N) R) =
-      ∑ j : Fin N, C (A i j) * X (h, j) :=
-  MvPolynomial.blockSubst_X A h i
-
-@[simp]
-theorem blockLinearSubst_one :
-    (blockLinearSubst (1 : Matrix (Fin N) (Fin N) R) :
-      MvPolynomial (Fin m × Fin N) R →ₐ[R] _) = AlgHom.id R _ :=
-  MvPolynomial.blockSubst_one
-
-theorem blockLinearSubst_mul (A B : Matrix (Fin N) (Fin N) R) :
-    (blockLinearSubst (A * B) : MvPolynomial (Fin m × Fin N) R →ₐ[R] _) =
-      (blockLinearSubst B).comp (blockLinearSubst A) :=
-  MvPolynomial.blockSubst_mul A B
-
-theorem map_blockLinearSubst {S : Type*} [CommSemiring S] (f : R →+* S)
-    (A : Matrix (Fin N) (Fin N) R) (P : MvPolynomial (Fin m × Fin N) R) :
-    MvPolynomial.map f (blockLinearSubst A P) =
-      blockLinearSubst (A.map f) (MvPolynomial.map f P) := by
+theorem aeval_blockSubst {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    {κ ι : Type*} [Fintype ι] (A : Matrix ι ι R) (y : κ × ι → S)
+    (P : MvPolynomial (κ × ι) R) :
+    aeval y (MvPolynomial.blockSubst A P) =
+      aeval (fun p ↦ ∑ j : ι, algebraMap R S (A p.2 j) * y (p.1, j)) P := by
   induction P using MvPolynomial.induction_on with
   | C r => simp
   | add p q hp hq => simp [hp, hq]
   | mul_X p q hp =>
     rcases q with ⟨h, i⟩
-    simp [hp, map_sum, Matrix.map_apply]
-
-theorem aeval_blockLinearSubst {S : Type*} [CommSemiring S] [Algebra R S]
-    (A : Matrix (Fin N) (Fin N) R) (y : Fin m × Fin N → S)
-    (P : MvPolynomial (Fin m × Fin N) R) :
-    aeval y (blockLinearSubst A P) =
-      aeval (fun p ↦ ∑ j : Fin N, algebraMap R S (A p.2 j) * y (p.1, j)) P := by
-  induction P using MvPolynomial.induction_on with
-  | C r => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p q hp =>
-    rcases q with ⟨h, i⟩
-    simp [hp, map_sum]
-
-theorem isMultiHomogeneous_blockLinearSubst {d : Fin m → ℕ}
-    {P : MvPolynomial (Fin m × Fin N) R} (hP : IsMultiHomogeneous d P)
-    (A : Matrix (Fin N) (Fin N) R) :
-    IsMultiHomogeneous d (blockLinearSubst A P) :=
-  hP.blockSubst A
-
-/-- Scaling the matrix `A` by `c` scales `blockLinearSubst A P` by `c ^ (∑ h, d h)` on any
-multihomogeneous polynomial `P` of multidegree `d`. -/
-theorem blockLinearSubst_smul {d : Fin m → ℕ} {P : MvPolynomial (Fin m × Fin N) R}
-    (hP : IsMultiHomogeneous d P) (c : R) (A : Matrix (Fin N) (Fin N) R) :
-    blockLinearSubst (c • A) P = C (c ^ ∑ h : Fin m, d h) * blockLinearSubst A P := by
-  have hX (p : Fin m × Fin N) :
-      blockLinearSubst (c • A) (X p) = C c * blockLinearSubst A (X p) := by
-    rcases p with ⟨h, i⟩
-    simp [blockLinearSubst_X, Finset.mul_sum, mul_assoc]
-  conv_lhs => rw [P.as_sum]
-  conv_rhs => rw [P.as_sum]
-  rw [map_sum, map_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  have hdeg : ∑ p : Fin m × Fin N, s p = ∑ h : Fin m, d h := by
-    rw [Fintype.sum_prod_type]
-    exact Finset.sum_congr rfl fun h _ ↦ isMultiHomogeneous_iff.mp hP s (mem_support_iff.mp hs) h
-  rw [monomial_eq, map_mul, map_mul, algHom_C, algHom_C, algebraMap_eq]
-  rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_prod, map_prod]
-  simp_rw [map_pow, hX, mul_pow]
-  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hdeg, ← map_pow]
-  ring
-
-theorem hasseDeriv_blockLinearSubst (A : Matrix (Fin N) (Fin N) R)
-    (I : Fin m × Fin N →₀ ℕ) (Q : MvPolynomial (Fin m × Fin N) R) :
-    hasseDeriv I (blockLinearSubst A Q) =
-      ∑ e ∈ univ.finsuppAntidiag I.degree with ∀ h, ∑ j, e (h, j) = ∑ j, I (h, j),
-        (blockLinearSubst A (monomial e (1 : R))).coeff I •
-          blockLinearSubst A (hasseDeriv e Q) := by
-  simp only [blockLinearSubst_eq_blockSubst]
-  convert MvPolynomial.hasseDeriv_blockSubst A I Q
-
-end BlockLinearSubst
-
-section BlockLinearSubstRing
-
-variable {R : Type*} [CommRing R] {m N : ℕ}
-
-theorem blockLinearSubst_inv_hasseDeriv {A : Matrix (Fin N) (Fin N) R} (hA : IsUnit A.det)
-    (I : Fin m × Fin N →₀ ℕ) (P : MvPolynomial (Fin m × Fin N) R) :
-    blockLinearSubst A⁻¹ (hasseDeriv I P) =
-      ∑ e ∈ univ.finsuppAntidiag I.degree with ∀ h, ∑ j, e (h, j) = ∑ j, I (h, j),
-        (blockLinearSubst A (monomial e (1 : R))).coeff I •
-          hasseDeriv e (blockLinearSubst A⁻¹ P) := by
-  simp only [blockLinearSubst_eq_blockSubst]
-  convert MvPolynomial.blockSubst_inv_hasseDeriv hA I P
+    simp [hp, MvPolynomial.blockSubst_X, map_sum]
 
 /-- Support propagation for Hasse derivatives under an invertible block-linear substitution: every
-monomial `J` in `blockLinearSubst A⁻¹ (hasseDeriv I P)` comes from a monomial `J + e` in
-`blockLinearSubst A⁻¹ P` whose shift `e` has the same block degrees as `I`. -/
-theorem hasseDeriv_blockLinearSubst_support {A : Matrix (Fin N) (Fin N) R} (hA : IsUnit A.det)
-    {P : MvPolynomial (Fin m × Fin N) R} {I J : Fin m × Fin N →₀ ℕ}
-    (hJ : J ∈ (blockLinearSubst A⁻¹ (hasseDeriv I P)).support) :
-    ∃ e : Fin m × Fin N →₀ ℕ,
-      (∀ h : Fin m, ∑ j : Fin N, e (h, j) = ∑ j : Fin N, I (h, j)) ∧
-      J + e ∈ (blockLinearSubst A⁻¹ P).support := by
-  simp only [blockLinearSubst_eq_blockSubst] at hJ ⊢
+monomial `J` in `MvPolynomial.blockSubst A⁻¹ (hasseDeriv I P)` comes from a monomial `J + e` in
+`MvPolynomial.blockSubst A⁻¹ P` whose shift `e` has the same block degrees as `I`. -/
+theorem hasseDeriv_blockSubst_support {R : Type*} [CommRing R] {κ ι : Type*}
+    [Finite κ] [Fintype ι] [DecidableEq ι] {A : Matrix ι ι R} (hA : IsUnit A.det)
+    {P : MvPolynomial (κ × ι) R} {I J : κ × ι →₀ ℕ}
+    (hJ : J ∈ (MvPolynomial.blockSubst A⁻¹ (hasseDeriv I P)).support) :
+    ∃ e : κ × ι →₀ ℕ,
+      (∀ h : κ, ∑ j : ι, e (h, j) = ∑ j : ι, I (h, j)) ∧
+      J + e ∈ (MvPolynomial.blockSubst A⁻¹ P).support := by
   by_contra hnone
   push Not at hnone
   have hzero : (MvPolynomial.blockSubst A⁻¹ (hasseDeriv I P)).coeff J = 0 :=
@@ -174,7 +80,7 @@ theorem hasseDeriv_blockLinearSubst_support {A : Matrix (Fin N) (Fin N) R} (hA :
       notMem_support_iff.mp (hnone e he)
   exact mem_support_iff.mp hJ hzero
 
-end BlockLinearSubstRing
+end BlockSubstExtras
 
 /-! ### Part 2: Hoeffding's lemma on the product of `m` simplices -/
 
@@ -350,7 +256,7 @@ theorem card_simplex_filter_abs_sub_gt_le {m N : ℕ} (hN : 2 ≤ N)
           Finset.prod_mul_distrib
       _ = (Pset.card : ℝ) * Real.exp ((m : ℝ) * (t ^ 2 / 8)) := by
           rw [Fintype.card_piFinset, Nat.cast_prod, Finset.prod_const, Finset.card_univ,
-            Fintype.card_fin, ← Real.exp_nat_mul]
+            Fintype.card_fin, ← Real.exp_natCast_mul]
   -- One-sided Chernoff tail bound on `Pset` for `±(∑ h, g h k / d h - m / N) > m * η`.
   have htail (sgn : ℝ) (hsgn : sgn = 1 ∨ sgn = -1) :
       ((Pset.filter fun g ↦
@@ -496,7 +402,7 @@ private theorem l1Norm_add_le {σ : Type*} (F G : MvPolynomial σ ℤ) :
   rw [hsub (F + G) MvPolynomial.support_add, hsub F Finset.subset_union_left,
     hsub G Finset.subset_union_right, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun u _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Int.cast_add]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, Int.cast_add]
   exact abs_add_le _ _
 
 private theorem l1Norm_sum_le {α σ : Type*} (s : Finset α) (f : α → MvPolynomial σ ℤ) :
@@ -549,17 +455,18 @@ private theorem l1Norm_prod_le {α σ : Type*} (s : Finset α) (f : α → MvPol
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
     exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (l1Norm_nonneg _))
 
-/-- Entry bound for the linear system of `blockLinearSubst A`: every coefficient of
-`blockLinearSubst A (monomial t 1)` for `t ∈ multiMons (Fin N) d` has absolute value at most
-`(N * H) ^ (∑ h, d h)`. -/
-private theorem abs_coeff_blockLinearSubst_monomial_le {m N : ℕ} {d : Fin m → ℕ}
+/-- Entry bound for the linear system of `MvPolynomial.blockSubst A`: every coefficient of
+`MvPolynomial.blockSubst A (monomial t 1)` for `t ∈ multiMons (Fin N) d` has absolute value at
+most `(N * H) ^ (∑ h, d h)`. -/
+private theorem abs_coeff_blockSubst_monomial_le {m N : ℕ} {d : Fin m → ℕ}
     {A : Matrix (Fin N) (Fin N) ℤ} {H : ℕ} (hA : ∀ i j, |(A i j : ℝ)| ≤ H)
     {t : Fin m × Fin N →₀ ℕ} (ht : t ∈ multiMons (Fin N) d) (s : Fin m × Fin N →₀ ℕ) :
-    |((blockLinearSubst A (monomial t (1 : ℤ))).coeff s : ℝ)| ≤
+    |((MvPolynomial.blockSubst A (monomial t (1 : ℤ))).coeff s : ℝ)| ≤
       ((N : ℝ) * (H : ℝ)) ^ (∑ h : Fin m, d h) := by
-  have hX (p : Fin m × Fin N) : l1Norm (blockLinearSubst A (X p)) ≤ (N : ℝ) * (H : ℝ) := by
+  have hX (p : Fin m × Fin N) :
+      l1Norm (MvPolynomial.blockSubst A (X p)) ≤ (N : ℝ) * (H : ℝ) := by
     rcases p with ⟨h, i⟩
-    rw [blockLinearSubst_X]
+    rw [MvPolynomial.blockSubst_X]
     calc l1Norm (∑ j : Fin N, C (A i j) * X (h, j))
         ≤ ∑ j : Fin N, l1Norm (C (A i j) * X (h, j)) := l1Norm_sum_le _ _
       _ = ∑ j : Fin N, |(A i j : ℝ)| := by
@@ -567,8 +474,8 @@ private theorem abs_coeff_blockLinearSubst_monomial_le {m N : ℕ} {d : Fin m �
           rw [X, C_mul_monomial, mul_one, l1Norm_monomial]
       _ ≤ ∑ _j : Fin N, (H : ℝ) := Finset.sum_le_sum fun j _ ↦ hA i j
       _ = (N : ℝ) * (H : ℝ) := by simp
-  have hmon : blockLinearSubst A (monomial t (1 : ℤ)) =
-      ∏ p : Fin m × Fin N, (blockLinearSubst A (X p)) ^ t p := by
+  have hmon : MvPolynomial.blockSubst A (monomial t (1 : ℤ)) =
+      ∏ p : Fin m × Fin N, (MvPolynomial.blockSubst A (X p)) ^ t p := by
     rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_prod]
     exact Finset.prod_congr rfl fun p _ ↦ map_pow _ _ _
   have hdeg : ∑ p : Fin m × Fin N, t p = ∑ h : Fin m, d h := by
@@ -576,8 +483,8 @@ private theorem abs_coeff_blockLinearSubst_monomial_le {m N : ℕ} {d : Fin m �
     exact Finset.sum_congr rfl fun h _ ↦ (mem_multiMons.mp ht) h
   refine (abs_coeff_le_l1Norm _ s).trans ?_
   rw [hmon]
-  calc l1Norm (∏ p : Fin m × Fin N, (blockLinearSubst A (X p)) ^ t p)
-      ≤ ∏ p : Fin m × Fin N, l1Norm ((blockLinearSubst A (X p)) ^ t p) := l1Norm_prod_le _ _
+  calc l1Norm (∏ p : Fin m × Fin N, (MvPolynomial.blockSubst A (X p)) ^ t p)
+      ≤ ∏ p : Fin m × Fin N, l1Norm ((MvPolynomial.blockSubst A (X p)) ^ t p) := l1Norm_prod_le _ _
     _ ≤ ∏ p : Fin m × Fin N, ((N : ℝ) * (H : ℝ)) ^ t p :=
         Finset.prod_le_prod₀ (fun p _ ↦ l1Norm_nonneg _) fun p _ ↦
           (l1Norm_pow_le _ _).trans (pow_le_pow_left₀ (l1Norm_nonneg _) (hX p) _)
@@ -588,8 +495,8 @@ private theorem abs_coeff_blockLinearSubst_monomial_le {m N : ℕ} {d : Fin m �
 simplices with Siegel's lemma): given `T ≥ 1` integer matrices `A τ` with entries bounded by `H ≥ 1`
 and `2 T N exp (-2 m η^2) ≤ 1/2`, there exists a nonzero multihomogeneous polynomial
 `P : MvPolynomial (Fin m × Fin N) ℤ` of multidegree `d` whose coefficients satisfy
-`|P.coeff s| ≤ (2 ^ N * N * H) ^ (∑ h, d h)` and whose transforms `blockLinearSubst (A τ) P` all
-have support concentrated within `m * η` of `m / N` in every coordinate. -/
+`|P.coeff s| ≤ (2 ^ N * N * H) ^ (∑ h, d h)` and whose transforms `MvPolynomial.blockSubst (A τ) P`
+all have support concentrated within `m * η` of `m / N` in every coordinate. -/
 theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T)
     {d : Fin m → ℕ} (hd : ∀ h, 0 < d h) {η : ℝ} (hη : 0 < η)
     (hprob : 2 * (T : ℝ) * (N : ℝ) * Real.exp (-2 * (m : ℝ) * η ^ 2) ≤ 1 / 2)
@@ -600,7 +507,7 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
       (∀ s ∈ P.support, ∀ h : Fin m, ∑ k : Fin N, s (h, k) = d h) ∧
       (∀ s, |(P.coeff s : ℝ)| ≤
         ((2 : ℝ) ^ N * (N : ℝ) * (H : ℝ)) ^ (∑ h : Fin m, d h)) ∧
-      (∀ τ : Fin T, ∀ s ∈ (blockLinearSubst (A τ) P).support, ∀ k : Fin N,
+      (∀ τ : Fin T, ∀ s ∈ (MvPolynomial.blockSubst (A τ) P).support, ∀ k : Fin N,
         |(∑ h : Fin m, (s (h, k) : ℝ) / (d h : ℝ)) - (m : ℝ) / (N : ℝ)| ≤
           (m : ℝ) * η) := by
   classical
@@ -660,16 +567,16 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
         mul_le_mul_of_nonneg_right hprob (Nat.cast_nonneg _)
       linarith
     exact_mod_cast hR
-  -- Helper: vanishing on `badAll` gives the concentration bound on `blockLinearSubst (A τ) P`.
+  -- Helper: vanishing on `badAll` gives the concentration bound on `blockSubst (A τ) P`.
   have hconc (P : MvPolynomial (Fin m × Fin N) ℤ) (hPhom : IsMultiHomogeneous d P)
-      (hvan : ∀ τ : Fin T, ∀ s ∈ badAll, (blockLinearSubst (A τ) P).coeff s = 0) :
-      ∀ τ : Fin T, ∀ s ∈ (blockLinearSubst (A τ) P).support, ∀ k : Fin N,
+      (hvan : ∀ τ : Fin T, ∀ s ∈ badAll, (MvPolynomial.blockSubst (A τ) P).coeff s = 0) :
+      ∀ τ : Fin T, ∀ s ∈ (MvPolynomial.blockSubst (A τ) P).support, ∀ k : Fin N,
         |(∑ h : Fin m, (s (h, k) : ℝ) / (d h : ℝ)) - (m : ℝ) / (N : ℝ)| ≤ (m : ℝ) * η := by
     intro τ s hs k
     by_contra hgt
     push Not at hgt
     have hsΩ : s ∈ Ω :=
-      isMultiHomogeneous_iff_support_subset.mp (isMultiHomogeneous_blockLinearSubst hPhom (A τ)) hs
+      isMultiHomogeneous_iff_support_subset.mp (hPhom.blockSubst (A τ)) hs
     have hsbad : s ∈ badAll :=
       Finset.mem_biUnion.mpr ⟨k, mem_univ k, Finset.mem_filter.mpr ⟨hsΩ, hgt⟩⟩
     exact mem_support_iff.mp hs (hvan τ s hsbad)
@@ -692,7 +599,7 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
       exact hs₀
   · -- Apply Siegel's lemma (`Int.Matrix.exists_ne_zero_int_vec_norm_le`) to the integer system.
     let Emat : Matrix (Fin T × badAll) Ω ℤ :=
-      fun p t ↦ (blockLinearSubst (A p.1) (monomial t.1 (1 : ℤ))).coeff p.2.1
+      fun p t ↦ (MvPolynomial.blockSubst (A p.1) (monomial t.val (1 : ℤ))).coeff p.2.val
     have hcard_rows : Fintype.card (Fin T × badAll) = T * badAll.card := by simp
     have hcard_cols : Fintype.card Ω = Ω.card := by simp
     have hlt : Fintype.card (Fin T × badAll) < Fintype.card Ω := by
@@ -700,7 +607,7 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
     have hpos : 0 < Fintype.card (Fin T × badAll) := by
       rw [hcard_rows]; exact Nat.mul_pos hT hbad_pos
     obtain ⟨c, hc0, hEc, hc_norm⟩ := Int.Matrix.exists_ne_zero_int_vec_norm_le Emat hlt hpos
-    set P : MvPolynomial (Fin m × Fin N) ℤ := ∑ t : Ω, monomial t.1 (c t)
+    set P : MvPolynomial (Fin m × Fin N) ℤ := ∑ t : Ω, monomial t.val (c t)
     have hPcoeff (s : Fin m × Fin N →₀ ℕ) :
         P.coeff s = if hs : s ∈ Ω then c ⟨s, hs⟩ else 0 := by
       rw [coeff_sum]
@@ -709,14 +616,15 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
       · rw [Finset.sum_eq_single ⟨s, hs⟩]
         · simp
         · intro t _ htne
-          exact ite_eq_right fun heq ↦ htne (Subtype.ext heq)
+          exact ite_eq_right fun heq ↦ htne (Subtype.ext heq.symm)
         · intro hnot; exact (hnot (mem_univ _)).elim
-      · exact Finset.sum_eq_zero fun t _ ↦ ite_eq_right fun (heq : t.1 = s) ↦ hs (heq ▸ t.2)
+      · exact Finset.sum_eq_zero fun t _ ↦
+          ite_eq_right fun (heq : s = t.val) ↦ hs (heq.symm ▸ t.property)
     have hPne : P ≠ 0 := by
       obtain ⟨t, ht⟩ := Function.ne_iff.mp hc0
       intro h0
-      have hct : P.coeff t.1 = 0 := by rw [h0]; simp
-      rw [hPcoeff, dite_eq_left t.2] at hct
+      have hct : P.coeff t.val = 0 := by rw [h0]; simp
+      rw [hPcoeff, dite_eq_left t.property] at hct
       exact ht hct
     have hPhom_supp : ∀ s ∈ P.support, ∀ h : Fin m, ∑ k : Fin N, s (h, k) = d h := by
       intro s hs
@@ -729,7 +637,7 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
     have hE_norm : ‖Emat‖ ≤ ((N : ℝ) * (H : ℝ)) ^ (∑ h : Fin m, d h) := by
       refine (Matrix.norm_le_iff (by positivity)).mpr fun p t ↦ ?_
       simpa only [Int.norm_eq_abs, ← Int.cast_abs] using
-        abs_coeff_blockLinearSubst_monomial_le (hA p.1) t.2 p.2.1
+        abs_coeff_blockSubst_monomial_le (hA p.1) t.property p.2.val
     have hmax_le : max 1 ‖Emat‖ ≤ ((N : ℝ) * (H : ℝ)) ^ (∑ h : Fin m, d h) :=
       max_le (one_le_pow₀ hNH_ge_one) hE_norm
     have hexp_le :
@@ -766,15 +674,15 @@ theorem exists_auxPoly_int {m N T : ℕ} (hm : 0 < m) (hN : 2 ≤ N) (hT : 0 < T
           simpa only [Int.norm_eq_abs, ← Int.cast_abs] using norm_le_pi_norm c ⟨s, hs⟩
         exact hci.trans hnorm_bound
       · simp only [Int.cast_zero, abs_zero]; positivity
-    have hvan : ∀ τ : Fin T, ∀ s ∈ badAll, (blockLinearSubst (A τ) P).coeff s = 0 := by
+    have hvan : ∀ τ : Fin T, ∀ s ∈ badAll, (MvPolynomial.blockSubst (A τ) P).coeff s = 0 := by
       intro τ s hs
       have hrow := congrFun hEc (τ, ⟨s, hs⟩)
       simp only [Pi.zero_apply, Matrix.mulVec, dotProduct] at hrow
       rw [map_sum, coeff_sum]
-      calc ∑ t : Ω, (blockLinearSubst (A τ) (monomial t.1 (c t))).coeff s
+      calc ∑ t : Ω, (MvPolynomial.blockSubst (A τ) (monomial t.val (c t))).coeff s
           = ∑ t : Ω, Emat (τ, ⟨s, hs⟩) t * c t := by
             refine Finset.sum_congr rfl fun t _ ↦ ?_
-            have hmc : monomial t.1 (c t) = C (c t) * monomial t.1 1 := by
+            have hmc : monomial t.val (c t) = C (c t) * monomial t.val 1 := by
               rw [C_mul_monomial, mul_one]
             rw [hmc, map_mul, algHom_C, algebraMap_eq, coeff_C_mul, mul_comm]
         _ = 0 := hrow
@@ -810,25 +718,25 @@ theorem logHeight_map_auxPoly_le (K : Type*) [Field K] [NumberField K]
     hPhom s (MvPolynomial.support_map_subset (Int.castRingHom K) P hs)
   refine ⟨hPK_ne, hPK_hom, ?_⟩
   set B : ℝ := ((2 : ℝ) ^ N * (N : ℝ) * (H : ℝ)) ^ (∑ h : Fin m, d h)
-  let y : P.support → NumberField.RingOfIntegers K := fun s ↦ (P.coeff s.1 : ℤ)
+  let y : P.support → NumberField.RingOfIntegers K := fun s ↦ (P.coeff s.val : ℤ)
   have hy_ne : y ≠ 0 := by
     obtain ⟨s₀, hs₀⟩ := support_nonempty.mpr hP
     intro h0
     have hz : ((P.coeff s₀ : ℤ) : NumberField.RingOfIntegers K) = 0 := congrFun h0 ⟨s₀, hs₀⟩
     exact mem_support_iff.mp hs₀ (Int.cast_eq_zero.mp hz)
   have hcoe : (fun s : P.support ↦ ((y s : NumberField.RingOfIntegers K) : K)) =
-      fun s : P.support ↦ PK.coeff s.1 := by
+      fun s : P.support ↦ PK.coeff s.val := by
     funext s
     simp [y, PK, coeff_map]
   have hmul_le : PK.mulHeight ≤ B ^ Module.finrank ℚ K := by
     rw [mulHeight_eq_coeff PK P.support (MvPolynomial.support_map_subset (Int.castRingHom K) P),
       ← hcoe]
     refine NumberField.mulHeight_le_pow_finrank_of_forall_le hy_ne fun s w ↦ ?_
-    have hw : w ((y s : NumberField.RingOfIntegers K) : K) = |(P.coeff s.1 : ℝ)| := by
-      change w ((P.coeff s.1 : ℤ) : K) = |(P.coeff s.1 : ℝ)|
+    have hw : w ((y s : NumberField.RingOfIntegers K) : K) = |(P.coeff s.val : ℝ)| := by
+      change w ((P.coeff s.val : ℤ) : K) = |(P.coeff s.val : ℝ)|
       rw [NumberField.InfinitePlace.map_intCast, Int.norm_eq_abs]
     rw [hw]
-    exact hB s.1
+    exact hB s.val
   calc PK.logHeight
       = Real.log PK.mulHeight := logHeight_eq_log_mulHeight PK
     _ ≤ Real.log (B ^ Module.finrank ℚ K) := Real.log_le_log (mulHeight_pos PK) hmul_le

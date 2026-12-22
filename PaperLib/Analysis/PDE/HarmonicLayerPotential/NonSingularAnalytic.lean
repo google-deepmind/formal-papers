@@ -50,6 +50,12 @@ and scaling identities for dilated layer-potential operator families under stand
   Springer-Verlag, 1983, Ch. 2 and 4.
 * M. Lanza de Cristoforis and P. Musolino, *A real analyticity result for a nonlinear integral
   operator*, J. Integral Equations Appl. 25 (2013), no. 1, 21–46.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -334,7 +340,7 @@ theorem parametricSurfaceKernelOp_apply (U : Set ℝ) (Φ : ℝ → EuclideanSpa
       AnalyticAt ℝ (fun q : ℝ × EuclideanSpace ℝ (Fin n) × P ↦ Φ q.1 q.2.1 q.2.2) (ε, x, p))
     {ε : ℝ} (hε : ε ∈ U) (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     parametricSurfaceKernelOp (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hW hVW hΩ_bdd hfin g hg U Φ hΦ
-        ε μ z = surfaceKernelIntegralFun Ω_src (fun x y ↦ Φ ε x (g y)) μ z.1 := by
+        ε μ z = surfaceKernelIntegralFun Ω_src (fun x y ↦ Φ ε x (g y)) μ z.val := by
   classical
   rw [parametricSurfaceKernelOp, dite_eq_left_of_eq_true (eq_true hε),
     surfaceKernelIntegralOp_apply]
@@ -346,7 +352,7 @@ theorem gradHolder_parametricSurfaceKernelOp_apply (U : Set ℝ)
     {ε : ℝ} (hε : ε ∈ U) (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     (parametricSurfaceKernelOp (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hW hVW hΩ_bdd hfin g hg U Φ
         hΦ ε μ).gradHolder z =
-      ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ Φ ε t (g y)) z.1
+      ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ Φ ε t (g y)) z.val
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω_src) := by
   classical
   rw [parametricSurfaceKernelOp, dite_eq_left_of_eq_true (eq_true hε),
@@ -455,32 +461,32 @@ theorem analyticOnNhd_parametricSurfaceKernelOp {U : Set ℝ} (hU : IsOpen U)
     let k_m : ℕ → EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) → ℝ := fun m x y ↦
       seriesKernelΦ ε₀ Ψ m ε₀ x (g y)
     let bound : ℕ → EuclideanSpace ℝ (Fin n) → ℝ := fun m _ ↦ (M * ‖μ‖) * (2⁻¹ : ℝ) ^ m
-    have hdom : HasSum (fun m : ℕ ↦ ∫ y, ((ε - ε₀) ^ m * k_m m z.1 y) *
+    have hdom : HasSum (fun m : ℕ ↦ ∫ y, ((ε - ε₀) ^ m * k_m m z.val y) *
           extFrontierFun Ω_src (fun w ↦ μ w) y ∂σ)
-        (∫ y, Φ ε z.1 (g y) * extFrontierFun Ω_src (fun w ↦ μ w) y ∂σ) := by
+        (∫ y, Φ ε z.val (g y) * extFrontierFun Ω_src (fun w ↦ μ w) y ∂σ) := by
       refine hasSum_integral_of_dominated_convergence bound ?_ ?_ ?_ ?_ ?_
       · intro m; change AEStronglyMeasurable _ (TauCeti.PDE.euclideanSurfaceMeasure Ω_src)
         rw [TauCeti.PDE.euclideanSurfaceMeasure_def]
         exact ((continuousOn_const.mul ((hd_m m).1.comp (continuousOn_const.prodMk
-          continuousOn_id) fun y hy ↦ ⟨hVW z.2, hy⟩)).mul
+          continuousOn_id) fun y hy ↦ ⟨hVW z.property, hy⟩)).mul
           (continuousOn_iff_continuous_domRestrict.mpr (μ.continuous.congr fun w ↦
-            (extFrontierFun_of_mem _ w.2).symm))).aestronglyMeasurable
+            (extFrontierFun_of_mem _ w.property).symm))).aestronglyMeasurable
             isClosed_frontier.measurableSet
       · intro m; change ∀ᵐ y ∂TauCeti.PDE.euclideanSurfaceMeasure Ω_src, _
         rw [TauCeti.PDE.euclideanSurfaceMeasure_def,
           ae_restrict_iff' isClosed_frontier.measurableSet]
         refine Filter.Eventually.of_forall fun y hy ↦ ?_
-        have h0 := (hKM (ε₀, z.1, g y)
-          ⟨rfl, subset_closure (self_subset_thickening hδr_pos _ z.2), ⟨y, hy, rfl⟩⟩).1 m
+        have h0 := (hKM (ε₀, z.val, g y)
+          ⟨rfl, subset_closure (self_subset_thickening hδr_pos _ z.property), ⟨y, hy, rfl⟩⟩).1 m
         rw [norm_smul, Real.norm_of_nonneg (by positivity)] at h0
-        have hk_bd : ‖k_m m z.1 y‖ ≤ M * r⁻¹ ^ m :=
+        have hk_bd : ‖k_m m z.val y‖ ≤ M * r⁻¹ ^ m :=
           ((seriesCoeffEval n P m).le_opNorm _ |>.trans (mul_le_mul_of_nonneg_right
             (LinearMap.mkContinuous_norm_le _ (by positivity) _) (norm_nonneg _))).trans h0
         have hεr_le : |ε - ε₀| * r⁻¹ ≤ 2⁻¹ :=
           (mul_le_mul_of_nonneg_right hε_r4.le (by positivity)).trans (by
             rw [div_eq_mul_inv, mul_right_comm, mul_inv_cancel₀ hr_pos.ne', one_mul]; norm_num)
-        calc ‖(ε - ε₀) ^ m * k_m m z.1 y * extFrontierFun Ω_src (fun w ↦ μ w) y‖
-          _ = |ε - ε₀| ^ m * ‖k_m m z.1 y‖ * ‖μ ⟨y, hy⟩‖ := by
+        calc ‖(ε - ε₀) ^ m * k_m m z.val y * extFrontierFun Ω_src (fun w ↦ μ w) y‖
+          _ = |ε - ε₀| ^ m * ‖k_m m z.val y‖ * ‖μ ⟨y, hy⟩‖ := by
               rw [norm_mul, norm_mul, norm_pow, Real.norm_eq_abs, extFrontierFun_of_mem _ hy]
           _ ≤ |ε - ε₀| ^ m * (M * r⁻¹ ^ m) * ‖μ‖ := by gcongr; exact μ.norm_apply_le ⟨y, hy⟩
           _ = (M * ‖μ‖) * (|ε - ε₀| * r⁻¹) ^ m := by rw [mul_pow]; ring
@@ -492,13 +498,13 @@ theorem analyticOnNhd_parametricSurfaceKernelOp {U : Set ℝ} (hU : IsOpen U)
         rw [TauCeti.PDE.euclideanSurfaceMeasure_def,
           ae_restrict_iff' isClosed_frontier.measurableSet]
         refine Filter.Eventually.of_forall fun y hy ↦ ?_
-        have hsum_Ψ := (hKM (ε₀, z.1, g y)
-          ⟨rfl, subset_closure (self_subset_thickening hδr_pos _ z.2), ⟨y, hy, rfl⟩⟩).2
+        have hsum_Ψ := (hKM (ε₀, z.val, g y)
+          ⟨rfl, subset_closure (self_subset_thickening hδr_pos _ z.property), ⟨y, hy, rfl⟩⟩).2
           ((ε - ε₀ : ℝ), (0 : EuclideanSpace ℝ (Fin n)), (0 : P)) (by
             rw [Prod.norm_def, Prod.norm_def, norm_zero, norm_zero, max_self, max_eq_left
               (norm_nonneg _), Real.norm_eq_abs]; linarith)
-        rw [show (ε₀, z.1, g y) + ((ε - ε₀ : ℝ), (0 : EuclideanSpace ℝ (Fin n)), (0 : P)) =
-            (ε, z.1, g y) by ext <;> simp] at hsum_Ψ
+        rw [show (ε₀, z.val, g y) + ((ε - ε₀ : ℝ), (0 : EuclideanSpace ℝ (Fin n)), (0 : P)) =
+            (ε, z.val, g y) by ext <;> simp] at hsum_Ψ
         exact (hsum_Ψ.congr_fun fun m ↦ by
           have hvec : (fun _ : Fin m ↦ ((ε - ε₀ : ℝ), (0 : EuclideanSpace ℝ (Fin n)), (0 : P))) =
               fun _ : Fin m ↦ (ε - ε₀) • unitParamVec n P := by ext i <;> simp [unitParamVec]
@@ -510,7 +516,7 @@ theorem analyticOnNhd_parametricSurfaceKernelOp {U : Set ℝ} (hU : IsOpen U)
         (parametricSurfaceKernelOp (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hW hVW hΩ_bdd hfin
           g hg U Φ hΦ ε μ z) := by
       rw [show (fun m : ℕ ↦ (ε - ε₀) ^ m • (A m μ z)) = fun m ↦
-          ∫ y, ((ε - ε₀) ^ m * k_m m z.1 y) * extFrontierFun Ω_src (fun w ↦ μ w) y ∂σ from
+          ∫ y, ((ε - ε₀) ^ m * k_m m z.val y) * extFrontierFun Ω_src (fun w ↦ μ w) y ∂σ from
         funext fun m ↦ by
           rw [show A m μ z = _ from surfaceKernelIntegralOp_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _,
             surfaceKernelIntegralFun_def, smul_eq_mul, ← integral_const_mul]
@@ -546,7 +552,7 @@ theorem parametricSurfaceKernelHarmonicOp_apply (U : Set ℝ)
     {ε : ℝ} (hε : ε ∈ U) (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     parametricSurfaceKernelHarmonicOp (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hW hVW hΩ_bdd hfin
         g hg U Φ hΦ hk_harm ε μ z =
-      surfaceKernelIntegralFun Ω_src (fun x y ↦ Φ ε x (g y)) μ z.1 := by
+      surfaceKernelIntegralFun Ω_src (fun x y ↦ Φ ε x (g y)) μ z.val := by
   classical
   rw [parametricSurfaceKernelHarmonicOp, dite_eq_left_of_eq_true (eq_true hε),
     surfaceKernelIntegralHarmonicOp_apply]
@@ -698,7 +704,7 @@ theorem offBoundarySingleLayerCLM_apply {n : ℕ} {α₁ α₂ : ℝ≥0}
     (hdisj : Disjoint (closure V) (frontier Ω_src))
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     offBoundarySingleLayerCLM (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hΩ_bdd hfin hdisj μ z =
-      singleLayerPotential Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.1 := by
+      singleLayerPotential Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.val := by
   dsimp only [offBoundarySingleLayerCLM]
   rw [surfaceKernelIntegralHarmonicOp_apply, surfaceKernelIntegralFun_def,
     singleLayerPotential_def]; dsimp only [singleLayerΦ, id_eq]
@@ -766,7 +772,7 @@ private def dilatedDoubleLayerHarmonicOp :
 private lemma dilatedDoubleLayerHarmonicOp_apply
     (μ : TauCeti.HolderSpace α₁ (frontier Ω) ℝ) (z : closure V) :
     dilatedDoubleLayerHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩ hW hVW a b ε ha hb hneW μ z =
-      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (a ε • z.1 - b ε • y)
+      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (a ε • z.val - b ε • y)
           (TauCeti.PDE.c1OutwardNormal hn Ω y) * extFrontierFun Ω (fun w ↦ μ w) y
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) := by
   dsimp only [dilatedDoubleLayerHarmonicOp]
@@ -778,7 +784,7 @@ private lemma gradHolder_dilatedDoubleLayerHarmonicOp_apply
     (dilatedDoubleLayerHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩ hW hVW a b ε ha hb
         hneW μ).gradHolder z =
       ∫ y, extFrontierFun Ω (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ dilatedDoubleLayerΦ n a b ε t
-          (y, TauCeti.PDE.c1OutwardNormal hn Ω y)) z.1
+          (y, TauCeti.PDE.c1OutwardNormal hn Ω y)) z.val
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) := by
   have hd := parametricKernel_data hW (continuousOn_id.prodMk (continuousOn_c1OutwardNormal hΩ))
     (dilatedDoubleLayer_kernel_analytic hn a b (ha.mono (subset_univ _)) (hb.mono (subset_univ _))
@@ -814,7 +820,7 @@ theorem offBoundaryDoubleLayerCLM_apply {n : ℕ} {α₁ α₂ : ℝ≥0}
     (hdisj : Disjoint (closure V) (frontier Ω_src))
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     offBoundaryDoubleLayerCLM (α₁ := α₁) (α₂ := α₂) hn hV hV_bdd hα₂ hΩ_src hdisj μ z =
-      doubleLayerPotential hn Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.1 := by
+      doubleLayerPotential hn Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.val := by
   dsimp only [offBoundaryDoubleLayerCLM]
   rw [dilatedDoubleLayerHarmonicOp_apply, doubleLayerPotential_def]; simp only [one_smul]
 
@@ -847,8 +853,8 @@ private def boundaryRestrictCLM :
 
 private lemma boundaryRestrictCLM_apply
     {μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ} {F : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hop : ∀ V hV hVb hd (w : closure V), op V hV hVb hd μ w = F w.1) (z : frontier Ω_tgt) :
-    boundaryRestrictCLM hΩ_tgt hdisj op μ z = F z.1 := by
+    (hop : ∀ V hV hVb hd (w : closure V), op V hV hVb hd μ w = F w.val) (z : frontier Ω_tgt) :
+    boundaryRestrictCLM hΩ_tgt hdisj op μ z = F z.val := by
   dsimp only [boundaryRestrictCLM]
   simp only [ContinuousLinearMap.comp_apply, BoundaryC1Holder.ofOpenNhdCLM_apply,
     HarmonicClosureC1Holder.toClosureC1HolderCLM_apply,
@@ -885,7 +891,7 @@ theorem offBoundarySingleLayerBoundaryCLM_apply {n : ℕ} {α₁ α₂ : ℝ≥0
     (hdisj : Disjoint (frontier Ω_tgt) (frontier Ω_src))
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : frontier Ω_tgt) :
     offBoundarySingleLayerBoundaryCLM (α₁ := α₁) (α₂ := α₂) hΩ_tgt hΩ_bdd hfin hdisj μ z =
-      singleLayerPotential Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.1 :=
+      singleLayerPotential Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.val :=
   boundaryRestrictCLM_apply hΩ_tgt hdisj _ (fun _ hV hVb hd _ ↦
     offBoundarySingleLayerCLM_apply hV hVb (coe_le_one_of_ck hΩ_tgt) hΩ_bdd hfin hd μ _) z
 
@@ -920,7 +926,7 @@ theorem offBoundaryDoubleLayerBoundaryCLM_apply {n : ℕ} {α₁ α₂ : ℝ≥0
     (hdisj : Disjoint (frontier Ω_tgt) (frontier Ω_src))
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : frontier Ω_tgt) :
     offBoundaryDoubleLayerBoundaryCLM (α₁ := α₁) (α₂ := α₂) hn hΩ_tgt hΩ_src hdisj μ z =
-      doubleLayerPotential hn Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.1 :=
+      doubleLayerPotential hn Ω_src (extFrontierFun Ω_src fun w ↦ μ w) z.val :=
   boundaryRestrictCLM_apply hΩ_tgt hdisj _ (fun _ hV hVb hd _ ↦
     offBoundaryDoubleLayerCLM_apply hn hV hVb (coe_le_one_of_ck hΩ_tgt) hΩ_src hd μ _) z
 
@@ -987,7 +993,7 @@ private lemma analyticOnNhd_dilatedDoubleLayerOp {n : ℕ} {α₁ α₂ : ℝ≥
     (hU : ∀ ε ∈ U, ∀ x ∈ closure V, ∀ y ∈ frontier Ω, a ε • x - b ε • y ≠ 0)
     (T : ℝ → D →L[ℝ] HarmonicClosureC1Holder α₂ V)
     (hT : ∀ ε ∈ U, ∀ μ z, T ε μ z =
-      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (a ε • z.1 - b ε • y)
+      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (a ε • z.val - b ε • y)
           (TauCeti.PDE.c1OutwardNormal hn Ω y) * extFrontierFun Ω (fun w ↦ (pre μ) w) y
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω)) : AnalyticOnNhd ℝ T U := by
   intro ε₀ hε₀
@@ -1066,7 +1072,7 @@ def rescaledDoubleLayerOutHarmonicOp (ε : ℝ) :
 theorem rescaledDoubleLayerOutHarmonicOp_apply {ε : ℝ} (hε : ε ∈ rescaledDoubleLayerOutSet V Ωi)
     (μ : TauCeti.HolderSpace α₁ (frontier Ωi) ℝ) (z : closure V) :
     rescaledDoubleLayerOutHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩi ε μ z =
-      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z.1 - ε • y)
+      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z.val - ε • y)
           (TauCeti.PDE.c1OutwardNormal hn Ωi y) * extFrontierFun Ωi (fun w ↦ μ w) y
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωi) := by
   classical
@@ -1095,14 +1101,14 @@ theorem rescaledDoubleLayerOutHarmonicOp_eq_smul_doubleLayerPotential {ε : ℝ}
     rescaledDoubleLayerOutHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩi ε φ.valHolder z =
       (ε ^ (n - 1))⁻¹ * doubleLayerPotential hn (ε • Ωi)
         (extFrontierFun (ε • Ωi) fun w ↦ (BoundaryC1Holder.rescalingCLE hΩi hε).symm φ w)
-        z.1 := by
+        z.val := by
   rw [rescaledDoubleLayerOutHarmonicOp_apply hn hV hV_bdd hα₂ hΩi hε_set,
     doubleLayerPotential_def, euclideanSurfaceMeasure_smul_integral hε Ωi, smul_eq_mul]
-  have h_ae : (fun y ↦ fderiv ℝ (laplaceFundamentalSolution n) (z.1 - ε • y)
+  have h_ae : (fun y ↦ fderiv ℝ (laplaceFundamentalSolution n) (z.val - ε • y)
         (TauCeti.PDE.c1OutwardNormal hn (ε • Ωi) (ε • y)) * extFrontierFun (ε • Ωi)
           (fun w ↦ (BoundaryC1Holder.rescalingCLE hΩi hε).symm φ w) (ε • y)) =ᵐ[
       TauCeti.PDE.euclideanSurfaceMeasure Ωi] fun y ↦
-      fderiv ℝ (laplaceFundamentalSolution n) (z.1 - ε • y)
+      fderiv ℝ (laplaceFundamentalSolution n) (z.val - ε • y)
         (TauCeti.PDE.c1OutwardNormal hn Ωi y) * extFrontierFun Ωi (fun w ↦ φ.valHolder w) y := by
     rw [EventuallyEq, TauCeti.PDE.euclideanSurfaceMeasure_def,
       ae_restrict_iff' isClosed_frontier.measurableSet]
@@ -1174,7 +1180,7 @@ theorem rescaledDoubleLayerOutBoundaryOp_apply {ε : ℝ}
     (hε : ε ∈ rescaledDoubleLayerOutBoundarySet Ωo Ωi)
     (μ : TauCeti.HolderSpace α₁ (frontier Ωi) ℝ) (z : frontier Ωo) :
     rescaledDoubleLayerOutBoundaryOp (α₂ := α₂) hn hΩo hΩi ε μ z =
-      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z.1 - ε • y)
+      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z.val - ε • y)
           (TauCeti.PDE.c1OutwardNormal hn Ωi y) * extFrontierFun Ωi (fun w ↦ μ w) y
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωi) := by
   classical
@@ -1265,7 +1271,7 @@ def rescaledDoubleLayerInHarmonicOp (ε : ℝ) :
 theorem rescaledDoubleLayerInHarmonicOp_apply {ε : ℝ} (hε : ε ∈ rescaledDoubleLayerInSet V Ωo)
     (φ : BoundaryC1Holder α₁ Ωo) (z : closure V) :
     rescaledDoubleLayerInHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩo ε φ z =
-      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (ε • z.1 - y)
+      -∫ y, fderiv ℝ (laplaceFundamentalSolution n) (ε • z.val - y)
           (TauCeti.PDE.c1OutwardNormal hn Ωo y) * extFrontierFun Ωo (fun w ↦ φ w) y
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωo) := by
   classical
@@ -1293,7 +1299,7 @@ theorem analyticOnNhd_rescaledDoubleLayerInHarmonicOp :
 theorem rescaledDoubleLayerInHarmonicOp_eq_doubleLayerPotential_comp_smul {ε : ℝ}
     (hε : ∀ t ∈ closure V, ε • t ∉ frontier Ωo) (φ : BoundaryC1Holder α₁ Ωo) (z : closure V) :
     rescaledDoubleLayerInHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩo ε φ z =
-      doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w) (ε • z.1) := by
+      doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w) (ε • z.val) := by
   rw [rescaledDoubleLayerInHarmonicOp_apply hn hV hV_bdd hα₂ hΩo
     (mem_rescaledDoubleLayerInSet_iff.mpr hε), doubleLayerPotential_def]
 
@@ -1303,15 +1309,15 @@ theorem rescaledDoubleLayerInHarmonicOp_eq_doubleLayerPotential_comp_smul {ε : 
 theorem gradHolder_rescaledDoubleLayerInHarmonicOp_eq {ε : ℝ}
     (hε : ∀ t ∈ closure V, ε • t ∉ frontier Ωo) (φ : BoundaryC1Holder α₁ Ωo) (z : closure V) :
     (rescaledDoubleLayerInHarmonicOp (α₂ := α₂) hn hV hV_bdd hα₂ hΩo ε φ).gradHolder z =
-      ε • fderiv ℝ (doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w)) (ε • z.1) := by
+      ε • fderiv ℝ (doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w)) (ε • z.val) := by
   classical
   have hε_set : ε ∈ rescaledDoubleLayerInSet V Ωo := mem_rescaledDoubleLayerInSet_iff.mpr hε
   obtain ⟨B, hB, hB_bdd, hzB, hdisjB⟩ := exists_bounded_open_nhd_disjoint isCompact_singleton
-    isClosed_frontier (Set.disjoint_singleton_left.mpr (hε z.1 z.2))
+    isClosed_frontier (Set.disjoint_singleton_left.mpr (hε z.val z.property))
   let u_B := offBoundaryDoubleLayerCLM (α₁ := α₁) (α₂ := α₂) hn hB hB_bdd hα₂ hΩo hdisjB
     φ.valHolder
-  have hfd_B : fderiv ℝ (doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w)) (ε • z.1) =
-      u_B.gradHolder ⟨ε • z.1, subset_closure (hzB rfl)⟩ := by
+  have hfd_B : fderiv ℝ (doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w)) (ε • z.val) =
+      u_B.gradHolder ⟨ε • z.val, subset_closure (hzB rfl)⟩ := by
     rw [HarmonicClosureC1Holder.gradHolder_eq]
     exact (ClosureC1Holder.hasFDerivAt_interior hB u_B.toClosureC1Holder (hzB rfl) fun x _ ↦ by
       simp only [HarmonicClosureC1Holder.toClosureC1Holder_apply, u_B,
@@ -1320,18 +1326,18 @@ theorem gradHolder_rescaledDoubleLayerInHarmonicOp_eq {ε : ℝ}
   have hLHS : (rescaledInCLM hn hV hV_bdd hα₂ hΩo hε_set φ).gradHolder z =
       ∫ y, extFrontierFun Ωo (fun w ↦ (BoundaryC1Holder.valHolderCLM φ) w) y • fderiv ℝ (fun t ↦
           dilatedDoubleLayerΦ n id (fun _ ↦ 1) ε t (y, TauCeti.PDE.c1OutwardNormal hn Ωo y))
-        z.1 ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωo) :=
+        z.val ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωo) :=
     gradHolder_dilatedDoubleLayerHarmonicOp_apply hn hV hV_bdd hα₂ hΩo _ _ id (fun _ ↦ 1) ε
       analyticOnNhd_id analyticOnNhd_const _ (BoundaryC1Holder.valHolderCLM φ) z
   simp only [BoundaryC1Holder.valHolderCLM_apply] at hLHS
-  have hRHS : u_B.gradHolder ⟨ε • z.1, subset_closure (hzB rfl)⟩ =
+  have hRHS : u_B.gradHolder ⟨ε • z.val, subset_closure (hzB rfl)⟩ =
       ∫ y, extFrontierFun Ωo (fun w ↦ φ.valHolder w) y • fderiv ℝ (fun t ↦
           dilatedDoubleLayerΦ n (fun _ ↦ 1) (fun _ ↦ 1) 0 t
             (y, TauCeti.PDE.c1OutwardNormal hn Ωo y))
-        (ε • z.1) ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωo) :=
+        (ε • z.val) ∂(TauCeti.PDE.euclideanSurfaceMeasure Ωo) :=
     gradHolder_dilatedDoubleLayerHarmonicOp_apply hn hB hB_bdd hα₂ hΩo _ _ (fun _ ↦ 1)
       (fun _ ↦ 1) 0 analyticOnNhd_const analyticOnNhd_const _ φ.valHolder
-      ⟨ε • z.1, subset_closure (hzB rfl)⟩
+      ⟨ε • z.val, subset_closure (hzB rfl)⟩
   change (rescaledInCLM hn hV hV_bdd hα₂ hΩo hε_set φ).gradHolder z = _
   rw [hLHS, hfd_B, hRHS, ← integral_smul]
   refine integral_congr_ae ?_
@@ -1341,17 +1347,18 @@ theorem gradHolder_rescaledDoubleLayerInHarmonicOp_eq {ε : ℝ}
   let ν := TauCeti.PDE.c1OutwardNormal hn Ωo y
   let K : EuclideanSpace ℝ (Fin n) → ℝ :=
     fun x ↦ -fderiv ℝ (laplaceFundamentalSolution n) (x - y) ν
-  have hd_ky : DifferentiableAt ℝ K (ε • z.1) :=
-    (harmonicAt_neg_fderiv_laplace_sub fun h ↦ hε z.1 z.2 (by rw [h]; exact hy)).1.differentiableAt
+  have hd_ky : DifferentiableAt ℝ K (ε • z.val) :=
+    (harmonicAt_neg_fderiv_laplace_sub fun h ↦ hε z.val z.property
+        (by rw [h]; exact hy)).1.differentiableAt
       (by simp)
-  have hfd_smul : fderiv ℝ (fun t ↦ dilatedDoubleLayerΦ n id (fun _ ↦ 1) ε t (y, ν)) z.1 =
+  have hfd_smul : fderiv ℝ (fun t ↦ dilatedDoubleLayerΦ n id (fun _ ↦ 1) ε t (y, ν)) z.val =
       ε • fderiv ℝ (fun x ↦ dilatedDoubleLayerΦ n (fun _ ↦ 1) (fun _ ↦ 1) 0 x (y, ν))
-        (ε • z.1) := by
+        (ε • z.val) := by
     rw [show (fun t ↦ dilatedDoubleLayerΦ n id (fun _ ↦ 1) ε t (y, ν)) = K ∘ (fun t ↦ ε • t) from
         funext fun t ↦ by simp [K, dilatedDoubleLayerΦ],
       show (fun x ↦ dilatedDoubleLayerΦ n (fun _ ↦ 1) (fun _ ↦ 1) 0 x (y, ν)) = K from
         funext fun t ↦ by simp [K, dilatedDoubleLayerΦ],
-      (hd_ky.hasFDerivAt.comp z.1 ((hasFDerivAt_id z.1).const_smul ε)).fderiv]
+      (hd_ky.hasFDerivAt.comp z.val ((hasFDerivAt_id z.val).const_smul ε)).fderiv]
     ext v; simp
   rw [hfd_smul, smul_comm]
 
@@ -1374,7 +1381,7 @@ def rescaledDoubleLayerInBoundaryOp (ε : ℝ) :
 theorem rescaledDoubleLayerInBoundaryOp_apply {ε : ℝ}
     (hε : ε ∈ rescaledDoubleLayerInSet Ωi Ωo) (φ : BoundaryC1Holder α₁ Ωo) (z : frontier Ωi) :
     rescaledDoubleLayerInBoundaryOp (α₂ := α₂) hn hΩi hΩo ε φ z =
-      doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w) (ε • z.1) := by
+      doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w) (ε • z.val) := by
   dsimp only [rescaledDoubleLayerInBoundaryOp]
   rw [ContinuousLinearMap.comp_apply, HarmonicClosureC1Holder.boundaryTraceCLM_apply,
     rescaledDoubleLayerInHarmonicOp_eq_doubleLayerPotential_comp_smul hn hΩi.isOpen hΩi.isBounded
@@ -1406,8 +1413,8 @@ def rescaledDoubleLayerInNormalDerivOp (ε : ℝ) :
 theorem rescaledDoubleLayerInNormalDerivOp_apply {ε : ℝ}
     (hε : ε ∈ rescaledDoubleLayerInSet Ωi Ωo) (φ : BoundaryC1Holder α₁ Ωo) (z : frontier Ωi) :
     rescaledDoubleLayerInNormalDerivOp (α₂ := α₂) hn hΩi hΩo ε φ z =
-      ε * fderiv ℝ (doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w)) (ε • z.1)
-        (TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩi.two_le_dim) Ωi z.1) := by
+      ε * fderiv ℝ (doubleLayerPotential hn Ωo (extFrontierFun Ωo fun w ↦ φ w)) (ε • z.val)
+        (TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩi.two_le_dim) Ωi z.val) := by
   dsimp only [rescaledDoubleLayerInNormalDerivOp]
   rw [ContinuousLinearMap.comp_apply, HarmonicClosureC1Holder.normalDerivCLM_apply,
     gradHolder_rescaledDoubleLayerInHarmonicOp_eq hn hΩi.isOpen hΩi.isBounded

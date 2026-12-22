@@ -50,6 +50,12 @@ This module develops the cardinality, partition, and polynomial-counting theory 
   `PaperLib.FiniteField.natCard_isGFree_X_sq_sub_one_galoisField_two_two`,
   `PaperLib.Polynomial.natCard_isNormalPoly_deg_two_zmod_two`,
   `PaperLib.Polynomial.natCard_isKNormal_one_deg_two_zmod_two`.
+
+## References
+
+* Maithri K., Vadiraja Bhatta G. R., Indira K. P., Prasanna Poojary, *On \(\mathbb{F}_q\)-Order
+  of Polynomials and Properties of \(r\)-Primitive and \(k\)-Normal Elements over Finite
+  Fields*, arXiv:2601.09201 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +228,7 @@ theorem natCard_setOf_fqOrder_eq {F E : Type*} [Field F] [Finite F] [Field E] [F
       exact eq_of_monic_of_associated (fqOrder_monic _) hf_mon
         (associated_of_dvd_dvd hdvd_f hf_dvd_ord)
   let Φ : (F[X] ⧸ Ideal.span {f})ˣ → {α : E // fqOrder F α = f} :=
-    fun u ↦ ⟨liftG u.1, by
+    fun u ↦ ⟨liftG u.val, by
       obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective (u : F[X] ⧸ Ideal.span {f})
       rw [← hq]; exact (hfq_iff q).mpr (isUnit_mk_iff_isCoprime.mp (hq ▸ u.isUnit))⟩
   have hΦ_bij : Function.Bijective Φ := by
@@ -260,7 +266,7 @@ theorem natCard_setOf_orderOf_eq {E : Type*} [Field E] [Finite E] {t : ℕ}
     exact Nat.div_dvd_of_dvd ht
   have heq : {α : E // α ≠ 0 ∧ orderOf α = d} ≃ {u : Eˣ // orderOf u = d} :=
     { toFun := fun ⟨α, hα0, hord⟩ ↦ ⟨Units.mk0 α hα0, by rwa [← orderOf_units, Units.val_mk0]⟩
-      invFun := fun ⟨u, hord⟩ ↦ ⟨u.1, u.ne_zero, by rwa [orderOf_units]⟩
+      invFun := fun ⟨u, hord⟩ ↦ ⟨u.val, u.ne_zero, by rwa [orderOf_units]⟩
       left_inv := fun ⟨_, _, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Units.ext rfl) }
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -336,10 +342,12 @@ theorem natCard_setOf_rPow_units {r : ℕ} (hr : r ∣ Nat.card E - 1) :
     Nat.card {x : E // x ≠ 0 ∧ ∃ β : E, β ≠ 0 ∧ β ^ r = x} = (Nat.card E - 1) / r := by
   have heq : {x : E // x ≠ 0 ∧ ∃ β : E, β ≠ 0 ∧ β ^ r = x} ≃
       (powMonoidHom r : Eˣ →* Eˣ).range :=
-    { toFun := fun p ↦ ⟨Units.mk0 p.1 p.2.1, ⟨Units.mk0 p.2.2.choose p.2.2.choose_spec.1,
-        Units.ext (by simp [p.2.2.choose_spec.2])⟩⟩
-      invFun := fun u ↦ ⟨u.1.1, u.1.ne_zero, u.2.choose.1, u.2.choose.ne_zero, by
-        simpa using congrArg Units.val u.2.choose_spec⟩
+    { toFun := fun p ↦ ⟨Units.mk0 p.val p.property.1, ⟨Units.mk0 p.property.2.choose
+        p.property.2.choose_spec.1,
+        Units.ext (by simp [p.property.2.choose_spec.2])⟩⟩
+      invFun := fun u ↦ ⟨u.val.val, u.val.ne_zero, u.property.choose.val,
+          u.property.choose.ne_zero, by
+        simpa using congrArg Units.val u.property.choose_spec⟩
       left_inv := fun ⟨_, _, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Units.ext rfl) }
   rw [Nat.card_congr heq, IsCyclic.card_powMonoidHom_range (G := Eˣ) r, Nat.card_units,

@@ -9,7 +9,7 @@ import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Lp.Reflexive
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -51,6 +51,11 @@ fixed point theorems for isometric and affine isometric group actions, and nontr
   `NormedSpace.not_uniformConvexSpace_pi_fin_two`,
   `NormedSpace.not_hasModulusOfConvexityLowerBound_pi_fin_two`,
   `NormedSpace.not_isSuperReflexive_lp_one`.
+
+## References
+
+* Izhar Oppenheim, *Banach property (T) for $\rm SL_n (\mathbb{Z})$ and its applications*,
+  arXiv:2207.04407 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,12 +207,12 @@ private lemma norm_invariant (h : G) (x : E) :
   simpa only [hinv] using hle h⁻¹ (π h x)
 
 private noncomputable def equiv : E ≃L[ℝ] Carrier e₁ π :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous { toFun := mk, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       (‖(e₁ : E →L[ℝ] N₁)‖ + 1) (fun x ↦ norm_le_upper (e₁ := e₁) (π := π) ⟨x⟩))
     (LinearMap.mkContinuous { toFun := val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       (‖(e₁.symm : N₁ →L[ℝ] E)‖ + 1) (fun x ↦ val_norm_le_lower (e₁ := e₁) (π := π) x))
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (by ext; rfl) (by ext; rfl)
 
 private lemma completeSpace [CompleteSpace E] : CompleteSpace (Carrier e₁ π) :=
   completeSpace_of_continuousLinearEquiv (equiv (e₁ := e₁) (π := π))
@@ -469,7 +474,8 @@ private lemma exists_sq_clarkson_const_of_lowerBound {δ₀ : ℝ → ℝ}
       norm_nonneg x, norm_nonneg y]
   have hfar_ord (x y : E) (hyx : ‖y‖ ≤ ‖x‖) (hsep : η * (‖x‖ ^ 2 + ‖y‖ ^ 2) ≤ ‖x - y‖ ^ 2) :
       ‖x + y‖ ^ 2 ≤ (1 - κ) * 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
-    have hr := hreal ‖x‖ ‖y‖ ‖x + y‖ (norm_nonneg y) hyx (norm_nonneg _) (norm_add_le x y) ?_
+    have hr := hreal ‖x‖ ‖y‖ ‖x + y‖ (norm_nonneg x) (norm_nonneg y)
+      (norm_nonneg _) (norm_add_le x y) ?_
     · simpa [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using hr
     · have hsq_sep : (Real.sqrt η * ‖x‖) ^ 2 ≤ ‖x - y‖ ^ 2 := by
         rw [mul_pow, Real.sq_sqrt hη.le]; nlinarith [sq_nonneg ‖y‖]

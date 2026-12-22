@@ -56,9 +56,9 @@ public lemma sq_integral_mul_le_of_weighted {w : ℝ} {f g : ℝ → ℝ}
         = f z * g z * (Real.exp ((w / 2) * |z|) * Real.exp (-((w / 2) * |z|))) := by ring
       _ = f z * g z := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
   have ha2 : (fun z ↦ a z ^ 2) = fun z ↦ f z ^ 2 * Real.exp (w * |z|) := by
-    ext z; dsimp only [a]; rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    ext z; dsimp only [a]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   have hb2 : (fun z ↦ b z ^ 2) = fun z ↦ g z ^ 2 * Real.exp (-(w * |z|)) := by
-    ext z; dsimp only [b]; rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    ext z; dsimp only [b]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   have ha_int : Integrable (fun z ↦ a z ^ 2) := ha2.symm ▸ hf
   have hb_int : Integrable (fun z ↦ b z ^ 2) := hb2.symm ▸ hg
   have hfg_int : Integrable (fun z ↦ f z * g z) := by
@@ -481,84 +481,84 @@ private lemma measurable_lineHeatKernel_sub (α r x : ℝ) :
 
 private lemma walsh_tail_lintegral_le {α T lam C c M K : ℝ}
     (hα : 0 < α) (hC : 0 ≤ C) (hc : 0 ≤ c) {t : Icc (0 : ℝ) T} {x : ℝ} (hx : x ∈ Icc (-K) K) :
-    ∫⁻ s in Ioi (0 : ℝ), ∫⁻ z : ℝ, ENNReal.ofReal (if s ≤ t.1 then
+    ∫⁻ s in Ioi (0 : ℝ), ∫⁻ z : ℝ, ENNReal.ofReal (if s ≤ t.val then
       2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-        (lineHeatKernel α (t.1 - s) (x - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) ≤
+        (lineHeatKernel α (t.val - s) (x - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) ≤
     ENNReal.ofReal (4 * √T * (lam ^ 2 + 1) * (C + 1) *
       (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
       Real.exp ((c + 1) * K) * Real.exp (-M)) := by
-  have hsub : ∀ s ∈ Ioi (0 : ℝ), ∫⁻ z : ℝ, ENNReal.ofReal (if s ≤ t.1 then
+  have hsub : ∀ s ∈ Ioi (0 : ℝ), ∫⁻ z : ℝ, ENNReal.ofReal (if s ≤ t.val then
       2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-        (lineHeatKernel α (t.1 - s) (x - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) ≤
-      (Ioo (0 : ℝ) t.1).indicator (fun s ↦ ENNReal.ofReal
+        (lineHeatKernel α (t.val - s) (x - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) ≤
+      (Ioo (0 : ℝ) t.val).indicator (fun s ↦ ENNReal.ofReal
         (2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
           (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-          Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹)) s := fun s hs ↦ by
-    by_cases hlt : s < t.1
-    · rw [indicator_of_mem (show s ∈ Ioo (0 : ℝ) t.1 from ⟨hs, hlt⟩)]
-      have hts : 0 < t.1 - s := sub_pos.mpr hlt
+          Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹)) s := fun s hs ↦ by
+    by_cases hlt : s < t.val
+    · rw [indicator_of_mem (show s ∈ Ioo (0 : ℝ) t.val from ⟨hs, hlt⟩)]
+      have hts : 0 < t.val - s := sub_pos.mpr hlt
       simp_rw [ite_eq_left hlt.le]
       rw [← ofReal_integral_eq_lintegral_ofReal
         ((integrable_lineHeatKernel_sq_mul_exp_abs hα hts (c + 1) x).const_mul _)
         (.of_forall fun _ ↦ by positivity), integral_const_mul]
       refine ENNReal.ofReal_le_ofReal ?_
       have hk := integral_lineHeatKernel_sq_mul_exp_abs_le hα hts (by positivity : 0 ≤ c + 1) x
-      have hk' : (Real.exp ((c + 1) ^ 2 * α * (t.1 - s) / 4) / √(Real.pi * α * (t.1 - s))) *
+      have hk' : (Real.exp ((c + 1) ^ 2 * α * (t.val - s) / 4) / √(Real.pi * α * (t.val - s))) *
           Real.exp ((c + 1) * |x|) ≤
           (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-            Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹ := by
+            Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹ := by
         rw [Real.sqrt_mul (by positivity : 0 ≤ Real.pi * α)]
-        have hex1 : Real.exp ((c + 1) ^ 2 * α * (t.1 - s) / 4) ≤
+        have hex1 : Real.exp ((c + 1) ^ 2 * α * (t.val - s) / 4) ≤
             Real.exp ((c + 1) ^ 2 * α * T / 4) :=
           Real.exp_le_exp.mpr (div_le_div_of_nonneg_right
-            (mul_le_mul_of_nonneg_left (by linarith [hs.out, t.2.2]) (by positivity))
+            (mul_le_mul_of_nonneg_left (by linarith [hs.out, t.property.2]) (by positivity))
             (by norm_num))
         have hex2 : Real.exp ((c + 1) * |x|) ≤ Real.exp ((c + 1) * K) :=
           Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (abs_le.mpr hx) (by positivity))
-        calc (Real.exp ((c + 1) ^ 2 * α * (t.1 - s) / 4) /
-                (√(Real.pi * α) * √(t.1 - s))) * Real.exp ((c + 1) * |x|)
-            = (Real.exp ((c + 1) ^ 2 * α * (t.1 - s) / 4) / √(Real.pi * α)) *
-                Real.exp ((c + 1) * |x|) * (√(t.1 - s))⁻¹ := by ring
+        calc (Real.exp ((c + 1) ^ 2 * α * (t.val - s) / 4) /
+                (√(Real.pi * α) * √(t.val - s))) * Real.exp ((c + 1) * |x|)
+            = (Real.exp ((c + 1) ^ 2 * α * (t.val - s) / 4) / √(Real.pi * α)) *
+                Real.exp ((c + 1) * |x|) * (√(t.val - s))⁻¹ := by ring
           _ ≤ (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-                Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹ := by gcongr
+                Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹ := by gcongr
       calc _ ≤ 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
               ((Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-                Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹) :=
+                Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹) :=
             mul_le_mul_of_nonneg_left (hk.trans hk') (by positivity)
         _ = _ := by ring
-    · by_cases heq : s = t.1
+    · by_cases heq : s = t.val
       · rw [heq]; simp [lineHeatKernel_of_time_nonpos]
-      · have hnot : ¬ s ≤ t.1 := fun h ↦ hlt (lt_of_le_of_ne h heq)
+      · have hnot : ¬ s ≤ t.val := fun h ↦ hlt (lt_of_le_of_ne h heq)
         simp [hnot]
-  calc ∫⁻ s in Ioi (0 : ℝ), ∫⁻ z : ℝ, ENNReal.ofReal (if s ≤ t.1 then
+  calc ∫⁻ s in Ioi (0 : ℝ), ∫⁻ z : ℝ, ENNReal.ofReal (if s ≤ t.val then
           2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-            (lineHeatKernel α (t.1 - s) (x - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0)
-      ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo (0 : ℝ) t.1).indicator (fun s ↦ ENNReal.ofReal
+            (lineHeatKernel α (t.val - s) (x - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0)
+      ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo (0 : ℝ) t.val).indicator (fun s ↦ ENNReal.ofReal
           (2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
             (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-            Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹)) s :=
+            Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹)) s :=
         setLIntegral_mono_ae' measurableSet_Ioi (.of_forall hsub)
-    _ ≤ ∫⁻ s : ℝ, (Ioo (0 : ℝ) t.1).indicator (fun s ↦ ENNReal.ofReal
+    _ ≤ ∫⁻ s : ℝ, (Ioo (0 : ℝ) t.val).indicator (fun s ↦ ENNReal.ofReal
           (2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
             (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-            Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹)) s := setLIntegral_le_lintegral _ _
-    _ = ∫⁻ s in Ioo (0 : ℝ) t.1, ENNReal.ofReal
+            Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹)) s := setLIntegral_le_lintegral _ _
+    _ = ∫⁻ s in Ioo (0 : ℝ) t.val, ENNReal.ofReal
           (2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
             (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-            Real.exp ((c + 1) * K) * (√(t.1 - s))⁻¹) :=
+            Real.exp ((c + 1) * K) * (√(t.val - s))⁻¹) :=
         lintegral_indicator measurableSet_Ioo _
     _ = ENNReal.ofReal (2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
           (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
-          Real.exp ((c + 1) * K) * (2 * √t.1)) := by
+          Real.exp ((c + 1) * K) * (2 * √t.val)) := by
         rw [← ofReal_integral_eq_lintegral_ofReal
-          ((integrableOn_inv_sqrt_sub t.2.1).const_mul _)
+          ((integrableOn_inv_sqrt_sub t.property.1).const_mul _)
           (.of_forall fun _ ↦ by positivity), integral_const_mul,
-          integral_Ioo_inv_sqrt_sub t.2.1]
+          integral_Ioo_inv_sqrt_sub t.property.1]
     _ ≤ ENNReal.ofReal (4 * √T * (lam ^ 2 + 1) * (C + 1) *
           (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
           Real.exp ((c + 1) * K) * Real.exp (-M)) := by
         refine ENNReal.ofReal_le_ofReal ?_
-        have hsqt : √t.1 ≤ √T := Real.sqrt_le_sqrt t.2.2
+        have hsqt : √t.val ≤ √T := Real.sqrt_le_sqrt t.property.2
         have : 0 ≤ Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
             (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
             Real.exp ((c + 1) * K) := by positivity
@@ -820,9 +820,9 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ : IsRandomInitMildSheSolution μ ℱ T J α lam Z)
     {K δ : ℝ} (hδ : 0 < δ) :
-    ∃ ρ > (0 : ℝ), ∀ (t₁ t₂ : Icc (0 : ℝ) T), 0 < t₁.1 → 0 < t₂.1 →
+    ∃ ρ > (0 : ℝ), ∀ (t₁ t₂ : Icc (0 : ℝ) T), 0 < t₁.val → 0 < t₂.val →
       ∀ x₁ ∈ Icc (-K) K, ∀ x₂ ∈ Icc (-K) K,
-        |t₁.1 - t₂.1| ≤ ρ → |x₁ - x₂| ≤ ρ →
+        |t₁.val - t₂.val| ≤ ρ → |x₁ - x₂| ≤ ρ →
           ∫ om, (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
             J (lineSheMildIntegrand α lam Z t₂ x₂) om) ^ 2 ∂μ ≤ δ := by
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
@@ -850,8 +850,8 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
   have hCt_pos : 0 < Ct := by positivity
   let ρ : ℝ := min (δ / (4 * CM * Cs)) ((δ / (4 * CM * Ct)) ^ 2)
   have hρ_pos : 0 < ρ := lt_min (by positivity) (by positivity)
-  have hle_ordered : ∀ (t₁ t₂ : Icc (0 : ℝ) T), 0 < t₁.1 → 0 < t₂.1 → t₁.1 ≤ t₂.1 →
-      ∀ x₁ ∈ Icc (-K) K, ∀ x₂ ∈ Icc (-K) K, |t₁.1 - t₂.1| ≤ ρ → |x₁ - x₂| ≤ ρ →
+  have hle_ordered : ∀ (t₁ t₂ : Icc (0 : ℝ) T), 0 < t₁.val → 0 < t₂.val → t₁.val ≤ t₂.val →
+      ∀ x₁ ∈ Icc (-K) K, ∀ x₂ ∈ Icc (-K) K, |t₁.val - t₂.val| ≤ ρ → |x₁ - x₂| ≤ ρ →
         ∫ om, (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
           J (lineSheMildIntegrand α lam Z t₂ x₂) om) ^ 2 ∂μ ≤ δ := by
     intro t₁ t₂ ht₁ ht₂ h12 x₁ hx₁ x₂ hx₂ hdt hdx
@@ -886,28 +886,28 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
     have hinner_bd : ∀ s : ℝ, 0 < s → ∀ z : ℝ,
         ∫⁻ om, ENNReal.ofReal ((H1 (s, z) om - H2 (s, z) om) ^ 2) ∂μ ≤
           ENNReal.ofReal (
-            (if s ≤ t₁.1 then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-              (lineHeatKernel α (t₁.1 - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
-            (if s ≤ t₂.1 then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-              (lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
-            (if s ≤ t₂.1 then CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-              lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 else 0) +
-            (if s ≤ t₁.1 then CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-              lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2
-             else if s ≤ t₂.1 then CM * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2 else 0)) := by
+            (if s ≤ t₁.val then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
+              (lineHeatKernel α (t₁.val - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
+            (if s ≤ t₂.val then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
+              (lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
+            (if s ≤ t₂.val then CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+              lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 else 0) +
+            (if s ≤ t₁.val then CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+              lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2
+             else if s ≤ t₂.val then CM * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2 else 0)) := by
       intro s hs z
-      by_cases hs2 : s ≤ t₂.1
-      · have hsT : s ∈ Icc (0 : ℝ) T := ⟨hs.le, hs2.trans t₂.2.2⟩
+      by_cases hs2 : s ≤ t₂.val
+      · have hsT : s ∈ Icc (0 : ℝ) T := ⟨hs.le, hs2.trans t₂.property.2⟩
         let st : Icc (0 : ℝ) T := ⟨s, hsT⟩
         have hZ_s := hbd st z
         by_cases hzM : |z| ≤ M
         · have hEZ : ∫ om, (Z om st z) ^ 2 ∂μ ≤ (C + 1) * Real.exp (c * M) :=
             hZ_s.2.trans (mul_le_mul (by linarith) (Real.exp_le_exp.mpr
               (mul_le_mul_of_nonneg_left hzM hc)) (Real.exp_pos _).le (by positivity))
-          by_cases hs1 : s ≤ t₁.1
+          by_cases hs1 : s ≤ t₁.val
           · have hfn : ∀ om, (H1 (s, z) om - H2 (s, z) om) ^ 2 =
-                (lam ^ 2 * (lineHeatKernel α (t₁.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2) * (Z om st z) ^ 2 := fun om ↦ by
+                (lam ^ 2 * (lineHeatKernel α (t₁.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2) * (Z om st z) ^ 2 := fun om ↦ by
               dsimp only [H1, H2]
               rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def,
                 dite_eq_left ⟨hs, hs1⟩, dite_eq_left ⟨hs, hs2⟩]; ring
@@ -916,40 +916,43 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
               (.of_forall fun _ ↦ mul_nonneg (by positivity) (sq_nonneg _)), integral_const_mul]
             refine ENNReal.ofReal_le_ofReal ?_
             rw [ite_eq_left hs1, ite_eq_left hs2, ite_eq_left hs2, ite_eq_left hs1]
-            have hker_sq : (lineHeatKernel α (t₁.1 - s) (x₁ - z) -
-                lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 ≤
-                2 * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 +
-                2 * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2 := by
-              set a := lineHeatKernel α (t₁.1 - s) (x₁ - z) - lineHeatKernel α (t₂.1 - s) (x₁ - z)
-              set b := lineHeatKernel α (t₂.1 - s) (x₁ - z) - lineHeatKernel α (t₂.1 - s) (x₂ - z)
-              have : lineHeatKernel α (t₁.1 - s) (x₁ - z) - lineHeatKernel α (t₂.1 - s) (x₂ - z) =
+            have hker_sq : (lineHeatKernel α (t₁.val - s) (x₁ - z) -
+                lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 ≤
+                2 * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 +
+                2 * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2 := by
+              set a := lineHeatKernel α (t₁.val - s) (x₁ - z) - lineHeatKernel α (t₂.val -
+                  s) (x₁ - z)
+              set b := lineHeatKernel α (t₂.val - s) (x₁ - z) - lineHeatKernel α (t₂.val -
+                  s) (x₂ - z)
+              have : lineHeatKernel α (t₁.val - s) (x₁ - z) - lineHeatKernel α (t₂.val -
+                  s) (x₂ - z) =
                   a + b := by dsimp only [a, b]; ring
               rw [this]; nlinarith [sq_nonneg (a - b), show (-a) ^ 2 = a ^ 2 by ring]
-            have h1 : lam ^ 2 * (lineHeatKernel α (t₁.1 - s) (x₁ - z) -
-                lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 * ∫ om, (Z om st z) ^ 2 ∂μ ≤
-                CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 +
-                CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2 := by
-              calc _ ≤ ((lam ^ 2 + 1) * (2 * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                        lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 +
-                      2 * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                        lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2)) *
+            have h1 : lam ^ 2 * (lineHeatKernel α (t₁.val - s) (x₁ - z) -
+                lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 * ∫ om, (Z om st z) ^ 2 ∂μ ≤
+                CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 +
+                CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2 := by
+              calc _ ≤ ((lam ^ 2 + 1) * (2 * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                        lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 +
+                      2 * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                        lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2)) *
                     ((C + 1) * Real.exp (c * M)) :=
                   mul_le_mul (mul_le_mul (by linarith) hker_sq (sq_nonneg _) (by positivity)) hEZ
                     (integral_nonneg fun _ ↦ sq_nonneg _) (by positivity)
                 _ = _ := by dsimp only [CM]; ring
             have hnn1 : 0 ≤ 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-                (lineHeatKernel α (t₁.1 - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
+                (lineHeatKernel α (t₁.val - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
               positivity
             have hnn2 : 0 ≤ 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-                (lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
+                (lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
               positivity
             linarith
           · have hfn : ∀ om, (H1 (s, z) om - H2 (s, z) om) ^ 2 =
-                (lam ^ 2 * lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2) *
+                (lam ^ 2 * lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2) *
                   (Z om st z) ^ 2 := fun om ↦ by
               dsimp only [H1, H2]
               rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def,
@@ -960,27 +963,27 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
             refine ENNReal.ofReal_le_ofReal ?_
             rw [ite_eq_right hs1, ite_eq_left hs2, ite_eq_left hs2, ite_eq_right hs1,
               ite_eq_left hs2]
-            have hker_sq : lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 ≤
-                2 * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 +
-                2 * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2 := by
-              set u := lineHeatKernel α (t₂.1 - s) (x₁ - z)
-              set v := lineHeatKernel α (t₂.1 - s) (x₂ - z)
+            have hker_sq : lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 ≤
+                2 * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 +
+                2 * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2 := by
+              set u := lineHeatKernel α (t₂.val - s) (x₁ - z)
+              set v := lineHeatKernel α (t₂.val - s) (x₂ - z)
               nlinarith [sq_nonneg (2 * u - v)]
-            have h1 : lam ^ 2 * lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 *
+            have h1 : lam ^ 2 * lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 *
                 ∫ om, (Z om st z) ^ 2 ∂μ ≤
-                CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 +
-                CM * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2 := by
-              calc _ ≤ ((lam ^ 2 + 1) * (2 * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                        lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 +
-                      2 * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2)) *
+                CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 +
+                CM * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2 := by
+              calc _ ≤ ((lam ^ 2 + 1) * (2 * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                        lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 +
+                      2 * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2)) *
                     ((C + 1) * Real.exp (c * M)) :=
                   mul_le_mul (mul_le_mul (by linarith) hker_sq (sq_nonneg _) (by positivity)) hEZ
                     (integral_nonneg fun _ ↦ sq_nonneg _) (by positivity)
                 _ = _ := by dsimp only [CM]; ring
             have hnn2 : 0 ≤ 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-                (lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
+                (lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
               positivity
             linarith
         · have hMlt : M < |z| := lt_of_not_ge hzM
@@ -993,10 +996,10 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
                   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
                   rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by linarith)
               _ = _ := by ring
-          by_cases hs1 : s ≤ t₁.1
+          by_cases hs1 : s ≤ t₁.val
           · have hfn : ∀ om, (H1 (s, z) om - H2 (s, z) om) ^ 2 =
-                (lam ^ 2 * (lineHeatKernel α (t₁.1 - s) (x₁ - z) -
-                  lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2) * (Z om st z) ^ 2 := fun om ↦ by
+                (lam ^ 2 * (lineHeatKernel α (t₁.val - s) (x₁ - z) -
+                  lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2) * (Z om st z) ^ 2 := fun om ↦ by
               dsimp only [H1, H2]
               rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def,
                 dite_eq_left ⟨hs, hs1⟩, dite_eq_left ⟨hs, hs2⟩]; ring
@@ -1005,22 +1008,22 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
               (.of_forall fun _ ↦ mul_nonneg (by positivity) (sq_nonneg _)), integral_const_mul]
             refine ENNReal.ofReal_le_ofReal ?_
             rw [ite_eq_left hs1, ite_eq_left hs2, ite_eq_left hs2, ite_eq_left hs1]
-            have hsq : (lineHeatKernel α (t₁.1 - s) (x₁ - z) -
-                lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 ≤
-                2 * lineHeatKernel α (t₁.1 - s) (x₁ - z) ^ 2 +
-                2 * lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 := by
-              nlinarith [sq_nonneg (lineHeatKernel α (t₁.1 - s) (x₁ - z) +
-                lineHeatKernel α (t₂.1 - s) (x₂ - z))]
+            have hsq : (lineHeatKernel α (t₁.val - s) (x₁ - z) -
+                lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 ≤
+                2 * lineHeatKernel α (t₁.val - s) (x₁ - z) ^ 2 +
+                2 * lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 := by
+              nlinarith [sq_nonneg (lineHeatKernel α (t₁.val - s) (x₁ - z) +
+                lineHeatKernel α (t₂.val - s) (x₂ - z))]
             have h1 := mul_le_mul (mul_le_mul (by linarith : lam ^ 2 ≤ lam ^ 2 + 1) hsq
               (sq_nonneg _) (by positivity)) hEZ (integral_nonneg fun _ ↦ sq_nonneg _)
               (by positivity)
-            have hnn3 : 0 ≤ CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 := by positivity
-            have hnn4 : 0 ≤ CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2 := by positivity
+            have hnn3 : 0 ≤ CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 := by positivity
+            have hnn4 : 0 ≤ CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2 := by positivity
             linarith
           · have hfn : ∀ om, (H1 (s, z) om - H2 (s, z) om) ^ 2 =
-                (lam ^ 2 * lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2) *
+                (lam ^ 2 * lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2) *
                   (Z om st z) ^ 2 := fun om ↦ by
               dsimp only [H1, H2]
               rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def,
@@ -1032,16 +1035,16 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
             rw [ite_eq_right hs1, ite_eq_left hs2, ite_eq_left hs2, ite_eq_right hs1,
               ite_eq_left hs2]
             have h1 := mul_le_mul (mul_le_mul_of_nonneg_right (by linarith : lam ^ 2 ≤ lam ^ 2 + 1)
-              (sq_nonneg (lineHeatKernel α (t₂.1 - s) (x₂ - z)))) hEZ
+              (sq_nonneg (lineHeatKernel α (t₂.val - s) (x₂ - z)))) hEZ
               (integral_nonneg fun _ ↦ sq_nonneg _) (by positivity)
             have hnn2 : 0 ≤ Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-                (lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
+                (lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) := by
               positivity
-            have hnn3 : 0 ≤ CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-                lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 := by positivity
-            have hnn4 : 0 ≤ CM * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2 := by positivity
+            have hnn3 : 0 ≤ CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+                lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 := by positivity
+            have hnn4 : 0 ≤ CM * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2 := by positivity
             linarith
-      · have hs1 : ¬ s ≤ t₁.1 := fun h ↦ hs2 (h.trans h12)
+      · have hs1 : ¬ s ≤ t₁.val := fun h ↦ hs2 (h.trans h12)
         have hzero : ∀ om, (H1 (s, z) om - H2 (s, z) om) ^ 2 = 0 := fun om ↦ by
           dsimp only [H1, H2]
           rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def,
@@ -1049,46 +1052,46 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
         simp_rw [hzero]; simp [hs1, hs2]
     have htotal_lint : ENNReal.ofReal (∫ om, (J H1 om - J H2 om) ^ 2 ∂μ) ≤
         ENNReal.ofReal (Ctail * Real.exp (-M) + CM * Cs * |x₁ - x₂| +
-          CM * Ct * √(t₂.1 - t₁.1)) := by
+          CM * Ct * √(t₂.val - t₁.val)) := by
       rw [hof]
       have hmono := setLIntegral_mono_ae' (μ := (volume : Measure ℝ)) measurableSet_Ioi
         (.of_forall fun s hs ↦ lintegral_mono (μ := (volume : Measure ℝ))
           fun z ↦ hinner_bd s hs z)
-      let T1 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (if p.1 ≤ t₁.1 then
+      let T1 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (if p.1 ≤ t₁.val then
         2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-          (lineHeatKernel α (t₁.1 - p.1) (x₁ - p.2) ^ 2 * Real.exp ((c + 1) * |p.2|)) else 0)
-      let T2 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (if p.1 ≤ t₂.1 then
+          (lineHeatKernel α (t₁.val - p.1) (x₁ - p.2) ^ 2 * Real.exp ((c + 1) * |p.2|)) else 0)
+      let T2 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (if p.1 ≤ t₂.val then
         2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-          (lineHeatKernel α (t₂.1 - p.1) (x₂ - p.2) ^ 2 * Real.exp ((c + 1) * |p.2|)) else 0)
-      let T3 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (if p.1 ≤ t₂.1 then
-        CM * (lineHeatKernel α (t₂.1 - p.1) (x₁ - p.2) -
-          lineHeatKernel α (t₂.1 - p.1) (x₂ - p.2)) ^ 2 else 0)
+          (lineHeatKernel α (t₂.val - p.1) (x₂ - p.2) ^ 2 * Real.exp ((c + 1) * |p.2|)) else 0)
+      let T3 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (if p.1 ≤ t₂.val then
+        CM * (lineHeatKernel α (t₂.val - p.1) (x₁ - p.2) -
+          lineHeatKernel α (t₂.val - p.1) (x₂ - p.2)) ^ 2 else 0)
       let T4 : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal
-        (if p.1 ≤ t₁.1 then CM * (lineHeatKernel α (t₂.1 - p.1) (x₁ - p.2) -
-          lineHeatKernel α (t₁.1 - p.1) (x₁ - p.2)) ^ 2
-         else if p.1 ≤ t₂.1 then CM * lineHeatKernel α (t₂.1 - p.1) (x₁ - p.2) ^ 2 else 0)
+        (if p.1 ≤ t₁.val then CM * (lineHeatKernel α (t₂.val - p.1) (x₁ - p.2) -
+          lineHeatKernel α (t₁.val - p.1) (x₁ - p.2)) ^ 2
+         else if p.1 ≤ t₂.val then CM * lineHeatKernel α (t₂.val - p.1) (x₁ - p.2) ^ 2 else 0)
       have hadd4 : ∀ s z, ENNReal.ofReal (
-            (if s ≤ t₁.1 then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-              (lineHeatKernel α (t₁.1 - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
-            (if s ≤ t₂.1 then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-              (lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
-            (if s ≤ t₂.1 then CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-              lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 else 0) +
-            (if s ≤ t₁.1 then CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-              lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2
-             else if s ≤ t₂.1 then CM * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2 else 0)) =
+            (if s ≤ t₁.val then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
+              (lineHeatKernel α (t₁.val - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
+            (if s ≤ t₂.val then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
+              (lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) +
+            (if s ≤ t₂.val then CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+              lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 else 0) +
+            (if s ≤ t₁.val then CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+              lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2
+             else if s ≤ t₂.val then CM * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2 else 0)) =
           T1 (s, z) + T2 (s, z) + T3 (s, z) + T4 (s, z) := fun s z ↦ by
-        have ha : 0 ≤ (if s ≤ t₁.1 then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-            (lineHeatKernel α (t₁.1 - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) := by
+        have ha : 0 ≤ (if s ≤ t₁.val then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
+            (lineHeatKernel α (t₁.val - s) (x₁ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) := by
           split_ifs <;> positivity
-        have hb : 0 ≤ (if s ≤ t₂.1 then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
-            (lineHeatKernel α (t₂.1 - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) := by
+        have hb : 0 ≤ (if s ≤ t₂.val then 2 * Real.exp (-M) * (lam ^ 2 + 1) * (C + 1) *
+            (lineHeatKernel α (t₂.val - s) (x₂ - z) ^ 2 * Real.exp ((c + 1) * |z|)) else 0) := by
           split_ifs <;> positivity
-        have hc' : 0 ≤ (if s ≤ t₂.1 then CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-            lineHeatKernel α (t₂.1 - s) (x₂ - z)) ^ 2 else 0) := by split_ifs <;> positivity
-        have hd' : 0 ≤ (if s ≤ t₁.1 then CM * (lineHeatKernel α (t₂.1 - s) (x₁ - z) -
-            lineHeatKernel α (t₁.1 - s) (x₁ - z)) ^ 2
-           else if s ≤ t₂.1 then CM * lineHeatKernel α (t₂.1 - s) (x₁ - z) ^ 2 else 0) := by
+        have hc' : 0 ≤ (if s ≤ t₂.val then CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+            lineHeatKernel α (t₂.val - s) (x₂ - z)) ^ 2 else 0) := by split_ifs <;> positivity
+        have hd' : 0 ≤ (if s ≤ t₁.val then CM * (lineHeatKernel α (t₂.val - s) (x₁ - z) -
+            lineHeatKernel α (t₁.val - s) (x₁ - z)) ^ 2
+           else if s ≤ t₂.val then CM * lineHeatKernel α (t₂.val - s) (x₁ - z) ^ 2 else 0) := by
           split_ifs <;> positivity
         dsimp only [T1, T2, T3, T4]
         rw [ENNReal.ofReal_add (add_nonneg (add_nonneg ha hb) hc') hd',
@@ -1155,7 +1158,7 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
       rw [hsplit_int]
       have ht1_bd := walsh_tail_lintegral_le (lam := lam) (M := M) hα hC hc (t := t₁) hx₁
       have ht2_bd := walsh_tail_lintegral_le (lam := lam) (M := M) hα hC hc (t := t₂) hx₂
-      have hsp_bd := walsh_space_lintegral_le hα hCM_pos.le t₂.2.1 (x₁ := x₁) (x₂ := x₂)
+      have hsp_bd := walsh_space_lintegral_le hα hCM_pos.le t₂.property.1 (x₁ := x₁) (x₂ := x₂)
       have htm_bd := walsh_time_lintegral_le hα hCM_pos.le ht₁ h12 (x₁ := x₁)
       calc _ ≤ ENNReal.ofReal (4 * √T * (lam ^ 2 + 1) * (C + 1) *
                 (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
@@ -1164,10 +1167,10 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
                 (Real.exp ((c + 1) ^ 2 * α * T / 4) / √(Real.pi * α)) *
                 Real.exp ((c + 1) * K) * Real.exp (-M)) +
               ENNReal.ofReal (CM * Cs * |x₁ - x₂|) +
-              ENNReal.ofReal (CM * Ct * √(t₂.1 - t₁.1)) :=
+              ENNReal.ofReal (CM * Ct * √(t₂.val - t₁.val)) :=
             add_le_add (add_le_add (add_le_add ht1_bd ht2_bd) hsp_bd) htm_bd
         _ = ENNReal.ofReal (Ctail * Real.exp (-M) + CM * Cs * |x₁ - x₂| +
-              CM * Ct * √(t₂.1 - t₁.1)) := by
+              CM * Ct * √(t₂.val - t₁.val)) := by
             rw [← ENNReal.ofReal_add (by positivity) (by positivity),
               ← ENNReal.ofReal_add (by positivity) (by positivity),
               ← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -1179,19 +1182,20 @@ private lemma walsh_L2_unifCont {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
       calc CM * Cs * |x₁ - x₂| ≤ CM * Cs * (δ / (4 * CM * Cs)) :=
             mul_le_mul_of_nonneg_left h1 (by positivity)
         _ = δ / 4 := by field_simp [hne]
-    have htm_le : CM * Ct * √(t₂.1 - t₁.1) ≤ δ / 4 := by
-      have h1 : t₂.1 - t₁.1 ≤ (δ / (4 * CM * Ct)) ^ 2 := by
-        have habs : |t₁.1 - t₂.1| = t₂.1 - t₁.1 := by rw [abs_sub_comm, abs_of_nonneg (by linarith)]
+    have htm_le : CM * Ct * √(t₂.val - t₁.val) ≤ δ / 4 := by
+      have h1 : t₂.val - t₁.val ≤ (δ / (4 * CM * Ct)) ^ 2 := by
+        have habs : |t₁.val - t₂.val| = t₂.val - t₁.val := by
+            rw [abs_sub_comm, abs_of_nonneg (by linarith)]
         rw [← habs]; exact hdt.trans (min_le_right _ _)
-      have hsq : √(t₂.1 - t₁.1) ≤ δ / (4 * CM * Ct) :=
+      have hsq : √(t₂.val - t₁.val) ≤ δ / (4 * CM * Ct) :=
         (Real.sqrt_le_sqrt h1).trans (le_of_eq (Real.sqrt_sq (by positivity)))
       have hne : CM * Ct ≠ 0 := by positivity
-      calc CM * Ct * √(t₂.1 - t₁.1) ≤ CM * Ct * (δ / (4 * CM * Ct)) :=
+      calc CM * Ct * √(t₂.val - t₁.val) ≤ CM * Ct * (δ / (4 * CM * Ct)) :=
             mul_le_mul_of_nonneg_left hsq (by positivity)
         _ = δ / 4 := by field_simp [hne]
     linarith
   refine ⟨ρ, hρ_pos, fun t₁ t₂ ht₁ ht₂ x₁ hx₁ x₂ hx₂ hdt hdx ↦ ?_⟩
-  rcases le_total t₁.1 t₂.1 with h12 | h21
+  rcases le_total t₁.val t₂.val with h12 | h21
   · exact hle_ordered t₁ t₂ ht₁ ht₂ h12 x₁ hx₁ x₂ hx₂ hdt hdx
   · have hswap : (fun om ↦ (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
         J (lineSheMildIntegrand α lam Z t₂ x₂) om) ^ 2) = fun om ↦
@@ -1210,9 +1214,9 @@ public theorem randomInitMildShe_L2_unifCont {μ : Measure Ω} {ℱ : Filtration
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ : IsRandomInitMildSheSolution μ ℱ T J α lam Z)
     {ε K δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
-    ∃ ρ > (0 : ℝ), ∀ (t₁ t₂ : Icc (0 : ℝ) T), ε ≤ t₁.1 → ε ≤ t₂.1 →
+    ∃ ρ > (0 : ℝ), ∀ (t₁ t₂ : Icc (0 : ℝ) T), ε ≤ t₁.val → ε ≤ t₂.val →
       ∀ x₁ ∈ Icc (-K) K, ∀ x₂ ∈ Icc (-K) K,
-        |t₁.1 - t₂.1| ≤ ρ → |x₁ - x₂| ≤ ρ →
+        |t₁.val - t₂.val| ≤ ρ → |x₁ - x₂| ≤ ρ →
           ∫ om, (Z om t₁ x₁ - Z om t₂ x₂) ^ 2 ∂μ ≤ δ := by
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   rcases hZ.growth with ⟨C, hC, c, hc, hbd⟩
@@ -1226,11 +1230,11 @@ public theorem randomInitMildShe_L2_unifCont {μ : Measure Ω} {ℱ : Filtration
     (by positivity : 0 < δ / 4)
   obtain ⟨ρ₂, hρ₂, hwal⟩ := walsh_L2_unifCont hα hT hJ hZ (by positivity : 0 < δ / 4)
   refine ⟨min ρ₁ ρ₂, lt_min hρ₁ hρ₂, fun t₁ t₂ ht₁ ht₂ x₁ hx₁ x₂ hx₂ hdt hdx ↦ ?_⟩
-  have ht₁_pos : 0 < t₁.1 := hε.trans_le ht₁
-  have ht₂_pos : 0 < t₂.1 := hε.trans_le ht₂
+  have ht₁_pos : 0 < t₁.val := hε.trans_le ht₁
+  have ht₂_pos : 0 < t₂.val := hε.trans_le ht₂
   obtain ⟨hp1, hm1⟩ := hZ.mild_eq t₁ ht₁_pos x₁
   obtain ⟨hp2, hm2⟩ := hZ.mild_eq t₂ ht₂_pos x₂
-  have hcal_le := hcal t₁.1 ⟨ht₁, t₁.2.2⟩ t₂.1 ⟨ht₂, t₂.2.2⟩ x₁ hx₁ x₂ hx₂
+  have hcal_le := hcal t₁.val ⟨ht₁, t₁.property.2⟩ t₂.val ⟨ht₂, t₂.property.2⟩ x₁ hx₁ x₂ hx₂
     (hdt.trans (min_le_left _ _)) (hdx.trans (min_le_left _ _))
   have hwal_le := hwal t₁ t₂ ht₁_pos ht₂_pos x₁ hx₁ x₂ hx₂
     (hdt.trans (min_le_right _ _)) (hdx.trans (min_le_right _ _))
@@ -1239,41 +1243,41 @@ public theorem randomInitMildShe_L2_unifCont {μ : Measure Ω} {ℱ : Filtration
   have hJdiff_lp : MemLp (fun om ↦ J (lineSheMildIntegrand α lam Z t₁ x₁) om -
       J (lineSheMildIntegrand α lam Z t₂ x₂) om) 2 μ :=
     (hJ.isometry _ hp1).1.sub (hJ.isometry _ hp2).1
-  have hPdiff_lp : MemLp (fun om ↦ lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ -
-      lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂) 2 μ := by
+  have hPdiff_lp : MemLp (fun om ↦ lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ -
+      lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂) 2 μ := by
     refine (hZdiff_lp.sub hJdiff_lp).ae_eq ?_
     filter_upwards [hm1, hm2] with om h1 h2
-    have h1' : Z om t₁ x₁ = lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ +
+    have h1' : Z om t₁ x₁ = lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ +
         J (lineSheMildIntegrand α lam Z t₁ x₁) om := h1
-    have h2' : Z om t₂ x₂ = lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂ +
+    have h2' : Z om t₂ x₂ = lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂ +
         J (lineSheMildIntegrand α lam Z t₂ x₂) om := h2
     dsimp only [Pi.sub_apply]
     linarith
   have hae_le : ∀ᵐ om ∂μ, (Z om t₁ x₁ - Z om t₂ x₂) ^ 2 ≤
-      2 * (lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ -
-        lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂) ^ 2 +
+      2 * (lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ -
+        lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂) ^ 2 +
       2 * (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
         J (lineSheMildIntegrand α lam Z t₂ x₂) om) ^ 2 := by
     filter_upwards [hm1, hm2] with om h1 h2
-    have h1' : Z om t₁ x₁ = lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ +
+    have h1' : Z om t₁ x₁ = lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ +
         J (lineSheMildIntegrand α lam Z t₁ x₁) om := h1
-    have h2' : Z om t₂ x₂ = lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂ +
+    have h2' : Z om t₂ x₂ = lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂ +
         J (lineSheMildIntegrand α lam Z t₂ x₂) om := h2
-    set P := lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ -
-      lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂
+    set P := lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ -
+      lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂
     set Q := J (lineSheMildIntegrand α lam Z t₁ x₁) om -
       J (lineSheMildIntegrand α lam Z t₂ x₂) om
     have hsum : Z om t₁ x₁ - Z om t₂ x₂ = P + Q := by dsimp only [P, Q]; linarith
     rw [hsum]; nlinarith [sq_nonneg (P - Q)]
   calc ∫ om, (Z om t₁ x₁ - Z om t₂ x₂) ^ 2 ∂μ
-      ≤ ∫ om, (2 * (lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ -
-            lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂) ^ 2 +
+      ≤ ∫ om, (2 * (lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ -
+            lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂) ^ 2 +
           2 * (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
             J (lineSheMildIntegrand α lam Z t₂ x₂) om) ^ 2) ∂μ :=
         integral_mono_ae hZdiff_lp.integrable_sq
           ((hPdiff_lp.integrable_sq.const_mul 2).add (hJdiff_lp.integrable_sq.const_mul 2)) hae_le
-    _ = 2 * (∫ om, (lineHeatPropagator α t₁.1 (fun z ↦ Z₀ (om, z)) x₁ -
-            lineHeatPropagator α t₂.1 (fun z ↦ Z₀ (om, z)) x₂) ^ 2 ∂μ) +
+    _ = 2 * (∫ om, (lineHeatPropagator α t₁.val (fun z ↦ Z₀ (om, z)) x₁ -
+            lineHeatPropagator α t₂.val (fun z ↦ Z₀ (om, z)) x₂) ^ 2 ∂μ) +
           2 * ∫ om, (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
             J (lineSheMildIntegrand α lam Z t₂ x₂) om) ^ 2 ∂μ := by
         rw [integral_add (hPdiff_lp.integrable_sq.const_mul 2)

@@ -71,6 +71,9 @@ $P(\mathrm{D})$:
 * S.-M. Jung, *Hyers–Ulam stability of a system of first order linear differential equations with
   constant coefficients*, J. Math. Anal. Appl. **320** (2006), 549–561,
   `doi:10.1016/j.jmaa.2005.07.032`.
+* Tapas Chatterjee, Karishan Kumar, *On characterization of Monogenic number fields associated
+  with certain quadrinomials and its applications*, arXiv:2408.14117 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -8,8 +8,10 @@ module
 public import PaperLib.Analysis.HyperellipticPeriod.AbelianPrimitive
 public import PaperLib.Analysis.Matrix.SiegelSubharmonic
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -41,6 +43,11 @@ $B_Z(z)$ in terms of `Matrix.siegelQuadForm`.
 - `Hyperelliptic.isSiegelUpperHalf_normalizedPeriodMatrix_genusOne_witness`,
   `Hyperelliptic.bergmanKernelZ_eq_siegelQuadForm_genusOne_witness`: genus-$1$ witnesses on
   $y^2 = x(x - 1)(x - 2)$.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

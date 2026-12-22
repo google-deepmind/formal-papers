@@ -65,7 +65,7 @@ weakly coupled limit-cycle oscillators interacting with time delays, covering:
   `Dynamics.inner_grad_field_eq_of_phase_linear`, `Dynamics.rescaled_normalization_eq_deriv`,
   `Dynamics.phaseDrift_eq_of_rescaled_orthogonality`
 
-- `\label{thm:dr-malkin-fredholm}`: `Dynamics.heteroPairwisePhaseCoupling`,
+- `Dynamics.heteroPairwisePhaseCoupling`,
   `Dynamics.hasDerivAt_heteroPairwisePhaseCoupling`,
   `Dynamics.contDiff_heteroPairwisePhaseCoupling`,
   `Dynamics.hasDerivAt_phase_of_delayedCoupledOscillatorSol`, `Dynamics.rescaledPeriodicOrbit`,
@@ -74,6 +74,11 @@ weakly coupled limit-cycle oscillators interacting with time delays, covering:
   `Dynamics.integral_inner_eq_zero_of_periodicVariationalOp_eq`,
   `Dynamics.inner_grad_field_eq_of_phase_linear`, `Dynamics.rescaled_normalization_eq_deriv`,
   `Dynamics.phaseDrift_eq_of_rescaled_orthogonality`.
+
+## References
+
+* Isam Al-Darabsah, Sue Ann Campbell, *A Phase Model with Large Time Delayed Coupling*,
+  arXiv:1910.03435 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -219,7 +224,7 @@ theorem contDiff_heteroPairwisePhaseCoupling {n : ℕ∞}
   have : CompactSpace α := isCompact_iff_compactSpace.mp isCompact_Icc
   let μ : Measure α := Measure.comap Subtype.val volume
   have hemb : MeasurableEmbedding (Subtype.val : α → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hμ_fin : IsFiniteMeasure μ := by
     constructor
     have huniv : (Set.univ : Set α) = Subtype.val ⁻¹' α := by
@@ -235,7 +240,7 @@ theorem contDiff_heteroPairwisePhaseCoupling {n : ℕ∞}
   have hΦ : ContDiffOn ℝ n Φ Set.univ :=
     (contDiff_heteroIntegrand hZ₁ hχ₁ hχ₂ hG₁).contDiffOn
   have hcd := TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := μ) (g := g)
-    (ι := Subtype.val) (W := Set.univ) (U := Set.univ) hg continuous_subtype_val isOpen_univ
+    (ι := Subtype.val) (W := Set.univ) (U := Set.univ) hg continuous_subtypeVal isOpen_univ
     hΦ (fun _ _ _ ↦ Set.mem_univ _)
   rw [← contDiffOn_univ]
   refine hcd.congr fun ψ _ ↦ ?_
@@ -245,7 +250,7 @@ theorem contDiff_heteroPairwisePhaseCoupling {n : ℕ∞}
   have hmeas : volume.restrict α = Measure.map Subtype.val μ := by
     convert (hemb.map_comap volume).symm
     simp
-  have hsub : (∫ y : α, Φ (ψ, y.1) ∂μ) = ∫ θ in α, Φ (ψ, θ) := by
+  have hsub : (∫ y : α, Φ (ψ, y.val) ∂μ) = ∫ θ in α, Φ (ψ, θ) := by
     rw [hmeas, hemb.integral_map]
   rw [hsub, MeasureTheory.integral_Icc_eq_integral_Ioc,
     intervalIntegral.integral_of_le Real.two_pi_pos.le]

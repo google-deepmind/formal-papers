@@ -10,10 +10,12 @@ import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf.Density
 import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
 import TauCeti.Probability.Concentration.Poincare.Lipschitz
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Quantile
@@ -479,8 +481,8 @@ theorem variance_id_logConcaveMeasure_le_of_contDiff_three {κ : ℝ} {w : ℝ �
         simpa [Φ, γ, gaussianPDFReal_def] using h1
       have hμ_ub : 1 - Φ z = ∫ t in Ioi (S z), p t := by
         rw [← hcdf_S z, ← Measure.measureReal_Ioi_eq_one_sub_cdf, hμ_dens]
-        exact TauCeti.Probability.measureReal_withDensity_ofReal
-          (ae_of_all _ fun t ↦ (hp_pos t).le) measurableSet_Ioi
+        exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+          (ae_of_all _ fun t ↦ (hp_pos t).le) measurableSet_Ioi.nullMeasurableSet
           (hW.integrable_logConcaveDensity hκ).integrableOn.aemeasurable
       have hint_ub : ∫ t in Ioi (S z), p t ≤
           M * κ⁻¹ * Real.exp (-(κ / 2) * (c * z + (S z₀ - c * z₀ - x₀)) ^ 2) := by
@@ -572,8 +574,8 @@ theorem variance_id_logConcaveMeasure_le_of_contDiff_three {κ : ℝ} {w : ℝ �
         simpa [Φ, γ, gaussianPDFReal_def] using h1
       have hμ_ub : Φ (-y) = ∫ t in Iic (S (-y)), p t := by
         rw [← hcdf_S (-y), cdf_eq_real, hμ_dens]
-        exact TauCeti.Probability.measureReal_withDensity_ofReal
-          (ae_of_all _ fun t ↦ (hp_pos t).le) measurableSet_Iic
+        exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+          (ae_of_all _ fun t ↦ (hp_pos t).le) measurableSet_Iic.nullMeasurableSet
           (hW.integrable_logConcaveDensity hκ).integrableOn.aemeasurable
       have hint_ub : ∫ t in Iic (S (-y)), p t ≤
           M * κ⁻¹ * Real.exp (-(κ / 2) * (c * y + (x₀ - S z₀ + c * z₀)) ^ 2) := by

@@ -49,6 +49,12 @@ metric polar decompositions `(X, μ, dist · a)`:
   `MeasureTheory.radialBochnerHardyOp`, `MeasureTheory.radialBochnerConjHardyOp`,
   `MeasureTheory.radialHardyEndpointConst`, `MeasureTheory.radialConjHardyEndpointConst`,
   `MeasureTheory.radialHardyBradleyConst`, `MeasureTheory.radialConjHardyBradleyConst`.
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -95,10 +101,10 @@ section API
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {ρ : X → ℝ}
 
 /-- Family of spherical measures `(ν_r)_{r > 0}` in a radial polar decomposition. -/
-def sphereMeasure (P : RadialPolarDecomposition μ ρ) (r : ℝ) : Measure X := P.1.1 r
+def sphereMeasure (P : RadialPolarDecomposition μ ρ) (r : ℝ) : Measure X := P.val.1 r
 
 /-- Radial Jacobian density `λ(r, x)` in a radial polar decomposition. -/
-def jacobian (P : RadialPolarDecomposition μ ρ) (r : ℝ) (x : X) : ℝ≥0∞ := P.1.2 r x
+def jacobian (P : RadialPolarDecomposition μ ρ) (r : ℝ) (x : X) : ℝ≥0∞ := P.val.2 r x
 
 @[ext] theorem ext {P Q : RadialPolarDecomposition μ ρ}
     (hs : ∀ r, P.sphereMeasure r = Q.sphereMeasure r)
@@ -106,36 +112,36 @@ def jacobian (P : RadialPolarDecomposition μ ρ) (r : ℝ) (x : X) : ℝ≥0∞
   Subtype.ext (Prod.ext (funext hs) (funext fun r ↦ funext (hj r)))
 
 /-- The radius function `ρ` is measurable. -/
-theorem measurable_radius (P : RadialPolarDecomposition μ ρ) : Measurable ρ := P.2.1
+theorem measurable_radius (P : RadialPolarDecomposition μ ρ) : Measurable ρ := P.property.1
 
 /-- The radius function `ρ` is everywhere nonnegative. -/
-theorem radius_nonneg (P : RadialPolarDecomposition μ ρ) (x : X) : 0 ≤ ρ x := P.2.2.1 x
+theorem radius_nonneg (P : RadialPolarDecomposition μ ρ) (x : X) : 0 ≤ ρ x := P.property.2.1 x
 
 /-- For `r > 0`, `P.sphereMeasure r` is concentrated on `{x | ρ x = r}`. -/
 theorem sphereMeasure_compl_eq_zero (P : RadialPolarDecomposition μ ρ) {r : ℝ} (hr : 0 < r) :
-    P.sphereMeasure r {x : X | ρ x ≠ r} = 0 := P.2.2.2.1 hr
+    P.sphereMeasure r {x : X | ρ x ≠ r} = 0 := P.property.2.2.1 hr
 
 /-- For `r > 0`, `P.jacobian r` is a.e. measurable with respect to `P.sphereMeasure r`. -/
 theorem aemeasurable_jacobian (P : RadialPolarDecomposition μ ρ) {r : ℝ} (hr : 0 < r) :
-    AEMeasurable (P.jacobian r) (P.sphereMeasure r) := P.2.2.2.2.1 hr
+    AEMeasurable (P.jacobian r) (P.sphereMeasure r) := P.property.2.2.2.1 hr
 
 /-- The zero-radius locus `{x | ρ x = 0}` has `μ`-measure zero. -/
 theorem measure_radius_eq_zero (P : RadialPolarDecomposition μ ρ) : μ {x : X | ρ x = 0} = 0 :=
-  P.2.2.2.2.2.1
+  P.property.2.2.2.2.1
 
 /-- For measurable `φ : X → ℝ≥0∞`, the spherical slice integral is a.e. measurable on `(0, ∞)`. -/
 theorem aemeasurable_slice (P : RadialPolarDecomposition μ ρ) {φ : X → ℝ≥0∞} (hφ : Measurable φ) :
     AEMeasurable (fun r ↦ ∫⁻ x, φ x * P.jacobian r x ∂P.sphereMeasure r)
-      (volume.restrict (Ioi 0)) := P.2.2.2.2.2.2.1 hφ
+      (volume.restrict (Ioi 0)) := P.property.2.2.2.2.2.1 hφ
 
 /-- Polar disintegration identity for measurable `φ : X → ℝ≥0∞`. -/
 theorem lintegral_eq_polar (P : RadialPolarDecomposition μ ρ) {φ : X → ℝ≥0∞} (hφ : Measurable φ) :
     ∫⁻ x, φ x ∂μ = ∫⁻ r in Ioi (0 : ℝ), ∫⁻ x, φ x * P.jacobian r x ∂P.sphereMeasure r :=
-  P.2.2.2.2.2.2.2.1 hφ
+  P.property.2.2.2.2.2.2.1 hφ
 
 /-- The spherical Jacobian integral is locally integrable on `(0, R)` for every `R > 0`. -/
 theorem lintegral_jacobian_lt_top (P : RadialPolarDecomposition μ ρ) {R : ℝ} (hR : 0 < R) :
-    (∫⁻ r in Ioo 0 R, ∫⁻ x, P.jacobian r x ∂P.sphereMeasure r) < ⊤ := P.2.2.2.2.2.2.2.2 hR
+    (∫⁻ r in Ioo 0 R, ∫⁻ x, P.jacobian r x ∂P.sphereMeasure r) < ⊤ := P.property.2.2.2.2.2.2.2 hR
 
 /-- Radial Jacobian weight `W(r) = ∫⁻ x, P.jacobian r x ∂P.sphereMeasure r`. -/
 noncomputable def radialWeight (P : RadialPolarDecomposition μ ρ) (r : ℝ) : ℝ≥0∞ :=
@@ -300,10 +306,10 @@ namespace PolarCore
 section API
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {ρ : X → ℝ}
 /-- Family of spherical measures of a `PolarCore`. -/
-def sphereMeasure (C : PolarCore μ ρ) (r : ℝ) : Measure X := C.1.1 r
+def sphereMeasure (C : PolarCore μ ρ) (r : ℝ) : Measure X := C.val.1 r
 
 /-- Radial Jacobian density of a `PolarCore`. -/
-def jacobian (C : PolarCore μ ρ) (r : ℝ) (x : X) : ℝ≥0∞ := C.1.2 r x
+def jacobian (C : PolarCore μ ρ) (r : ℝ) (x : X) : ℝ≥0∞ := C.val.2 r x
 
 @[ext] theorem ext {C D : PolarCore μ ρ}
     (hs : ∀ r, C.sphereMeasure r = D.sphereMeasure r)
@@ -311,34 +317,35 @@ def jacobian (C : PolarCore μ ρ) (r : ℝ) (x : X) : ℝ≥0∞ := C.1.2 r x
   Subtype.ext (Prod.ext (funext hs) (funext fun r ↦ funext (hj r)))
 
 /-- The underlying measure `μ` is `σ`-finite. -/
-theorem sigmaFinite (C : PolarCore μ ρ) : SigmaFinite μ := C.2.1
+theorem sigmaFinite (C : PolarCore μ ρ) : SigmaFinite μ := C.property.1
 
 /-- The radius function `ρ` is measurable. -/
-theorem measurable_radius (C : PolarCore μ ρ) : Measurable ρ := C.2.2.1
+theorem measurable_radius (C : PolarCore μ ρ) : Measurable ρ := C.property.2.1
 
 /-- The radius function `ρ` is everywhere nonnegative. -/
-theorem radius_nonneg (C : PolarCore μ ρ) (x : X) : 0 ≤ ρ x := C.2.2.2.1 x
+theorem radius_nonneg (C : PolarCore μ ρ) (x : X) : 0 ≤ ρ x := C.property.2.2.1 x
 
 /-- Every level sphere `{x | ρ x = r}` has `μ`-measure zero. -/
-theorem measure_radius_eq (C : PolarCore μ ρ) (r : ℝ) : μ {x : X | ρ x = r} = 0 := C.2.2.2.2.1 r
+theorem measure_radius_eq (C : PolarCore μ ρ) (r : ℝ) : μ {x : X | ρ x = r} = 0 :=
+    C.property.2.2.2.1 r
 
 /-- For `r > 0`, `C.sphereMeasure r` is concentrated on `{x | ρ x = r}`. -/
 theorem sphereMeasure_compl_eq_zero (C : PolarCore μ ρ) {r : ℝ} (hr : 0 < r) :
-    C.sphereMeasure r {x : X | ρ x ≠ r} = 0 := C.2.2.2.2.2.1 hr
+    C.sphereMeasure r {x : X | ρ x ≠ r} = 0 := C.property.2.2.2.2.1 hr
 
 /-- For `r > 0`, `C.jacobian r` is a.e. measurable with respect to `C.sphereMeasure r`. -/
 theorem aemeasurable_jacobian (C : PolarCore μ ρ) {r : ℝ} (hr : 0 < r) :
-    AEMeasurable (C.jacobian r) (C.sphereMeasure r) := C.2.2.2.2.2.2.1 hr
+    AEMeasurable (C.jacobian r) (C.sphereMeasure r) := C.property.2.2.2.2.2.1 hr
 
 /-- For measurable `φ : X → ℝ≥0∞`, the spherical slice integral is a.e. measurable on `(0, ∞)`. -/
 theorem aemeasurable_slice (C : PolarCore μ ρ) {φ : X → ℝ≥0∞} (hφ : Measurable φ) :
     AEMeasurable (fun r ↦ ∫⁻ x, φ x * C.jacobian r x ∂C.sphereMeasure r)
-      (volume.restrict (Ioi 0)) := C.2.2.2.2.2.2.2.1 hφ
+      (volume.restrict (Ioi 0)) := C.property.2.2.2.2.2.2.1 hφ
 
 /-- Polar disintegration identity for measurable `φ : X → ℝ≥0∞`. -/
 theorem lintegral_eq_polar (C : PolarCore μ ρ) {φ : X → ℝ≥0∞} (hφ : Measurable φ) :
     ∫⁻ x, φ x ∂μ = ∫⁻ r in Ioi (0 : ℝ), ∫⁻ x, φ x * C.jacobian r x ∂C.sphereMeasure r :=
-  C.2.2.2.2.2.2.2.2 hφ
+  C.property.2.2.2.2.2.2.2 hφ
 end API
 section CoreMk
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {ρ : X → ℝ}

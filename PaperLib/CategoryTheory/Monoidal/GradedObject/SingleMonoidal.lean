@@ -266,7 +266,6 @@ lemma singleTensorSingleCofan_inj (i j : I) (X Y : C) (k : I)
         (singleObjApplyIsoOfEq (i + j) (X ⊗ Y) k
           (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hmem)).symm).inv := by
   simp [singleTensorSingleCofan]
-  rfl
 
 /-- The cofan `singleTensorSingleCofan i j X Y k` is a colimit cofan for every `k : I`, without
 assuming general coproducts in `C`. -/
@@ -281,7 +280,7 @@ def singleTensorSingleCofanIsColimit (i j : I) (X Y : C) (k : I) :
     have hinj : c_inj =
         ((singleObjApplyIso i X).hom ⊗ₘ (singleObjApplyIso j Y).hom) ≫
           (singleObjApplyIsoOfEq (i + j) (X ⊗ Y) k hk.symm).inv :=
-      singleTensorSingleCofan_inj i j X Y k idx.2
+      singleTensorSingleCofan_inj i j X Y k idx.property
     refine Cofan.IsColimit.mk _
       (fun s ↦
         let s_inj : (single i).obj X i ⊗ (single j).obj Y j ⟶ s.pt := s.inj idx

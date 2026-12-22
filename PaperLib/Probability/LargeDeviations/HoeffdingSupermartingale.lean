@@ -39,6 +39,11 @@ sequences with a one-sided increment ceiling and bounded predictable quadratic v
 * `ProbabilityTheory.measureReal_exists_sum_ge_le_fanGramaLiuHoeffdingBound`,
   `ProbabilityTheory.measureReal_exists_sum_ge_le_exp_bernstein`.
 * `ProbabilityTheory.exists_nontrivial_fanGramaLiuHoeffding_witness`.
+
+## References
+
+* Patrick Forré, *Type-II Error Bounds for Test Supermartingales from Lower-Tail Hypotheses*,
+  arXiv:2609.27766 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -938,7 +943,7 @@ private lemma fgl_fixed_tilt_maximal_bound {Ω : Type*} {mΩ : MeasurableSpace �
       rw [hconst, condExp_const (ℱ.le k)]
       exact Eventually.of_forall fun _ ↦ le_rfl
   have hN_super : Supermartingale N ℱ P := by
-    refine ⟨hN_adapt, fun n m hnm ↦ ?_, hN_int⟩
+    refine ⟨hN_adapt, fun {n m} hnm ↦ ?_, hN_int⟩
     have hstep : ∀ k : ℕ, P[N (k + 1) | ℱ k] ≤ᵐ[P] N k := fun k ↦ by
       have hprod_eq : N (k + 1) = N k * fac k := by
         ext ω; dsimp [N]; rw [Finset.prod_range_succ]

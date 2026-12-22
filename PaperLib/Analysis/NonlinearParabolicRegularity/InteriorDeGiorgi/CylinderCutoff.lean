@@ -8,6 +8,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Truncation
 
 /-!
@@ -31,6 +32,11 @@ parabolic De Giorgi regularity.
 * `PDE.integral_mul_rpow_le_mixedLpNorm_parabolicV2Norm`,
   `PDE.integral_rpow_diag_le_parabolicV2Norm`:
   anisotropic Hölder--Sobolev pairing bounds for `∫∫ g |w|^p` and `∫∫ |w|^{2(N+2)/N}`.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -330,7 +336,8 @@ lemma integrable_sq_and_integral_sq_le_of_eLpNorm_two {α : Type*} [MeasurableSp
     {μ : Measure α} {f : α → ℝ} (hf : AEStronglyMeasurable f μ) {M : ℝ} (hM : 0 ≤ M)
     (hle : eLpNorm f 2 μ ≤ ENNReal.ofReal (Real.sqrt M)) :
     Integrable (fun x ↦ (f x) ^ 2) μ ∧ ∫ x, (f x) ^ 2 ∂μ ≤ M := by
-  have hmem : MemLp f 2 μ := memLp_iff.mpr (hle.trans_lt ENNReal.ofReal_lt_top)
+  have hmem : MemLp f 2 μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr (hle.trans_lt ENNReal.ofReal_lt_top)
   have hsq_int : Integrable (fun x ↦ (f x) ^ 2) μ := by
     simpa only [Real.norm_eq_abs, sq_abs] using hmem.integrable_norm_pow two_ne_zero
   refine ⟨hsq_int, ?_⟩
@@ -438,16 +445,10 @@ lemma hasParabolicW1p0Slices_and_v2_bound {N : ℕ} {R k r₁ r₂ t_a t_b : ℝ
     · obtain ⟨U₀, hU₀_mem, hU₀_v, hU₀_g⟩ :=
         exists_w1p0_posPartAbove_mul_cutoff hv hk hr₁ hr₁₂ hr₂R (lt_trans ht_a hs.1)
       refine ⟨ζ s • U₀, fun _ ↦ ⟨Submodule.smul_mem _ (ζ s) hU₀_mem, ?_, ?_⟩⟩
-      · have hsm : (W1p.value (ζ s • U₀) : E → ℝ) =ᵐ[μ_B] fun x ↦ ζ s * W1p.value U₀ x := by
-          rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
-          exact Lp.coeFn_smul (ζ s) (W1p.value U₀)
-        filter_upwards [hsm, hU₀_v] with x hx1 hx2
-        rw [hx1, hx2]; dsimp [w]; ring
-      · have hsm : (W1p.gradient (ζ s • U₀) : E → E) =ᵐ[μ_B] fun x ↦ ζ s • W1p.gradient U₀ x := by
-          rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
-          exact Lp.coeFn_smul (ζ s) (W1p.gradient U₀)
-        filter_upwards [hsm, hU₀_g] with x hx1 hx2
-        rw [hx1, hx2, smul_add, smul_smul]; dsimp [Dw, η]
+      · filter_upwards [W1p.value_smul_ae (ζ s) U₀, hU₀_v] with x hx1 hx2
+        rw [hx1, Pi.smul_apply, smul_eq_mul, hx2]; dsimp [w]; ring
+      · filter_upwards [W1p.gradient_smul_ae (ζ s) U₀, hU₀_g] with x hx1 hx2
+        rw [hx1, Pi.smul_apply, hx2, smul_add, smul_smul]; dsimp [Dw, η]
         congr 1
         · split_ifs <;> simp [smul_smul]
         · congr 1; ring
@@ -540,7 +541,8 @@ lemma hasParabolicW1p0Slices_and_v2_bound {N : ℕ} {R k r₁ r₂ t_a t_b : ℝ
     · simpa [ENNReal.toReal_ofReal (Real.sqrt_nonneg M_grad)] using
         ENNReal.toReal_mono ENNReal.ofReal_ne_top hDw_e2_le
   exact ⟨hslices, ⟨hw_meas, hw_emix_le.trans_lt ENNReal.ofReal_lt_top⟩,
-    memLp_iff.mpr (hDw_e2_le.trans_lt ENNReal.ofReal_lt_top), hv2_le⟩
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr (hDw_e2_le.trans_lt ENNReal.ofReal_lt_top),
+    hv2_le⟩
 
 /-- **Anisotropic Hölder-Sobolev pairing bound for `∫∫ g * |w|^p`**. -/
 lemma integral_mul_rpow_le_mixedLpNorm_parabolicV2Norm {N : ℕ} {R t_a t_b p : ℝ}
@@ -589,7 +591,7 @@ lemma integral_mul_rpow_le_mixedLpNorm_parabolicV2Norm {N : ℕ} {R t_a t_b p : 
         (ENNReal.ofReal (t_b - t_a)) ^ (((ENNReal.ofReal p * β₁)⁻¹).toReal - (r⁻¹).toReal) := by
     rw [eMixedLpNorm_def, eMixedLpNorm_def]
     have hcomp := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hβ_le
-      (hslices.1.eLpNorm_prod_left (q := q))
+      (hslices.1.eLpNorm_prod_left (p := q))
     rw [hν_univ, one_div, one_div, ← ENNReal.toReal_inv, ← ENNReal.toReal_inv] at hcomp
     exact hcomp
   have hwp_emix : eMixedLpNorm (fun z : E × ℝ ↦ (w z) ^ p) α₁ β₁ μ_B ν_I ≤

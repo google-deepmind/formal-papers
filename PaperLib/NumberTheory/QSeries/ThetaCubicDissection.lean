@@ -31,6 +31,11 @@ $E(X^2)/(E(X) E(X^4))$, and $E(X^2)^3/E(X)^3$.
 * `PowerSeries.expand_two_cube_mul_inv_pentagonalSeries_cube_cleared`,
   `PowerSeries.expand_two_cube_mul_inv_pentagonalSeries_cube_three_dissect`, and their
   `dissect 3` corollaries for $E(X^2)^3 E(X)^{-3}$.
+
+## References
+
+* Robson da Silva, James A. Sellers, *Arithmetic Properties Satisfied by a Recent Integer
+  Partition Function of Dombos*, arXiv:2606.17440 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,11 @@ maximum intersection of insertion balls over a binary alphabet.
   `List.insertionBallInterMax_eq`: binary closed forms for $N^+(n, t)$ and $N(n, t, l)$.
 - `List.insertionBallInterMax_bool_four_two`, `List.typeAConfusable_bool_witness`,
   `List.insertionBallInterDistMax_bool_sharpness`: positive and sharpness `Bool` witnesses.
+
+## References
+
+* Zuo Ye, Xin Liu, Xiande Zhang, Gennian Ge, *Reconstruction of Sequences Distorted by Two
+  Insertions*, arXiv:2302.09798 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,12 @@ Fibonacci numbers:
   `Nat.lucas_two_pow_four_gt_seven_sq`,
   `Nat.lucas_four_pow_four_eq_seven_pow_four`,
   `Nat.fib_three_pow_four_eq_sixteen`.
+
+## References
+
+* Yuval Amit, Lucas Chen, Christopher Housholder, Joshua Im, Joshua Khan, et al., *Product and
+  Quotient Set Dominance in Finite Groups*, arXiv:2610.12912 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -126,9 +132,9 @@ theorem merrifieldSimmonsIndex_eq_prod_connectedComponent [Fintype V] (G : Simpl
       exact hind ha' hb' (by simpa using hab) hadj
     · funext c
       ext x
-      have hceq : G.connectedComponentMk x.1 = c := (c.mem_supp_iff x.1).mp x.2
+      have hceq : G.connectedComponentMk x.val = c := (c.mem_supp_iff x.val).mp x.property
       simp only [Finset.mem_preimage, hmemS]
-      exact hcast hceq x.1 ConnectedComponent.connectedComponentMk_mem x.2
+      exact hcast hceq x.val ConnectedComponent.connectedComponentMk_mem x.property
 
 /-- The independent sets of `G` avoiding a vertex `v` are in bijection with the independent sets
 of the induced subgraph `G.induce {v}ᶜ`. -/
@@ -167,7 +173,7 @@ theorem card_filter_notMem_indepFinsets [Fintype V] (G : SimpleGraph V) (v : V)
     · ext x
       simp only [Finset.mem_preimage, Finset.mem_map, Function.Embedding.coe_subtype,
         Subtype.exists, exists_and_right, exists_eq_right]
-      exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨x.2, h⟩⟩
+      exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨x.property, h⟩⟩
 
 /-- The independent sets of `G` containing a vertex `v` are in bijection with the independent
 sets of the induced subgraph `G.induce (G.closedNeighborSet v)ᶜ`. -/
@@ -207,15 +213,15 @@ theorem card_filter_mem_indepFinsets [Fintype V] (G : SimpleGraph V) (v : V)
         Function.Embedding.coe_subtype] at ha hb
       rcases ha with rfl | ⟨a', ha'T, rfl⟩ <;> rcases hb with rfl | ⟨b', hb'T, rfl⟩
       · exact hab rfl
-      · exact b'.2 ((G.mem_closedNeighborSet a b'.1).mpr (Or.inr hadj))
-      · exact a'.2 ((G.mem_closedNeighborSet b a'.1).mpr (Or.inr hadj.symm))
+      · exact b'.property ((G.mem_closedNeighborSet a b'.val).mpr (Or.inr hadj))
+      · exact a'.property ((G.mem_closedNeighborSet b a'.val).mpr (Or.inr hadj.symm))
       · exact hT ha'T hb'T (Subtype.coe_ne_coe.mp hab) hadj
     · ext x
       simp only [I, Finset.mem_preimage, Finset.mem_insert, Finset.mem_map,
         Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
-        x.2, exists_true_left]
+        x.property, exists_true_left]
       exact ⟨fun h ↦ h.resolve_left fun hxv ↦
-        x.2 ((G.mem_closedNeighborSet v x.1).mpr (Or.inl hxv)), Or.inr⟩
+        x.property ((G.mem_closedNeighborSet v x.val).mpr (Or.inl hxv)), Or.inr⟩
 
 /-- Vertex-deletion recurrence for the Merrifield–Simmons index:
 `G.merrifieldSimmonsIndex = (G.induce {v}ᶜ).merrifieldSimmonsIndex +
@@ -244,34 +250,34 @@ section PathAndCycle
 
 private def pathGraphInduceIciIso (n k : ℕ) (hk : k ≤ n) :
     (pathGraph n).induce {i : Fin n | k ≤ i.val} ≃g pathGraph (n - k) where
-  toFun i := ⟨i.1.val - k, by have hi : k ≤ i.1.val := i.2; have := i.1.isLt; omega⟩
+  toFun i := ⟨i.val.val - k, by have hi : k ≤ i.val.val := i.property; have := i.val.isLt; omega⟩
   invFun j := ⟨⟨j.val + k, by have := j.isLt; omega⟩, by simp⟩
-  left_inv i := by ext; have hi : k ≤ i.1.val := i.2; dsimp; omega
+  left_inv i := by ext; have hi : k ≤ i.val.val := i.property; dsimp; omega
   right_inv j := by ext; dsimp; omega
   map_rel_iff' := by
     intro a b
-    change (pathGraph (n - k)).Adj _ _ ↔ (pathGraph n).Adj a.1 b.1
+    change (pathGraph (n - k)).Adj _ _ ↔ (pathGraph n).Adj a.val b.val
     simp only [pathGraph_adj]
-    have ha : k ≤ a.1.val := a.2
-    have hb : k ≤ b.1.val := b.2
+    have ha : k ≤ a.val.val := a.property
+    have hb : k ≤ b.val.val := b.property
     dsimp
     omega
 
 private def cycleGraphInduceIcoIso {n a b : ℕ} (ha : 1 ≤ a) (hb : b ≤ n) :
     (cycleGraph n).induce {i : Fin n | a ≤ i.val ∧ i.val < b} ≃g pathGraph (b - a) where
-  toFun i := ⟨i.1.val - a, by have hi : a ≤ i.1.val ∧ i.1.val < b := i.2; omega⟩
+  toFun i := ⟨i.val.val - a, by have hi : a ≤ i.val.val ∧ i.val.val < b := i.property; omega⟩
   invFun j := ⟨⟨j.val + a, by have := j.isLt; omega⟩, by
     have := j.isLt; exact ⟨by simp, by dsimp; omega⟩⟩
-  left_inv i := by ext; have hi : a ≤ i.1.val ∧ i.1.val < b := i.2; dsimp; omega
+  left_inv i := by ext; have hi : a ≤ i.val.val ∧ i.val.val < b := i.property; dsimp; omega
   right_inv j := by ext; dsimp; omega
   map_rel_iff' := by
     intro u v
-    change (pathGraph (b - a)).Adj _ _ ↔ (cycleGraph n).Adj u.1 v.1
+    change (pathGraph (b - a)).Adj _ _ ↔ (cycleGraph n).Adj u.val v.val
     rw [pathGraph_adj, cycleGraph_adj']
-    have hu : a ≤ u.1.val ∧ u.1.val < b := u.2
-    have hv : a ≤ v.1.val ∧ v.1.val < b := v.2
-    have := u.1.isLt
-    have := v.1.isLt
+    have hu : a ≤ u.val.val ∧ u.val.val < b := u.property
+    have hv : a ≤ v.val.val ∧ v.val.val < b := v.property
+    have := u.val.isLt
+    have := v.val.isLt
     dsimp
     have hsub : ∀ {x y : Fin n}, 1 ≤ x.val → 1 ≤ y.val →
         ((x - y).val = 1 ↔ y.val + 1 = x.val) := by

@@ -37,6 +37,12 @@ Lean axioms.
   `QuantumInformation.twoLocalDiffBridge_mem_supportSubmodule`,
   `QuantumInformation.twoLocalDiffBridge_boundary`: difference bridge operators resolving two-site
   boundary commutators of `iteratedDoublingAt`.
+
+## References
+
+* Shunsuke Sengoku, Haruki Watanabe, *Absence of nontrivial local conserved quantities in a
+  class of $U(1)$-symmetric spin-1 chains*, arXiv:2608.17548 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -311,7 +317,7 @@ theorem iteratedDoublingSum_mem_commutatorBounded {N : ℕ} [NeZero N] {σ τ �
       rw [iteratedDoublingSum_def, localPartAt_sum_of_mem_strictlyLocalAtSubmodule b (by omega)
         (iteratedDoublingAt_mem_strictlyLocalAt b hb_one hb_tr hH2 hm2 (by omega)) i,
         iteratedDoublingAt_succ H2 hm2 i]
-    simpa [hy] using y.2
+    simpa [hy] using y.property
 
 /-- Under local commutator injectivity and uniqueness of length-`2` commutator-bounded
 operators, every element of `commutatorBoundedSubmodule b H m` (`2 ≤ m`, `2 * m ≤ N`) is a
@@ -336,11 +342,11 @@ theorem eq_smul_iteratedDoublingSum_of_mem_commutatorBounded {N : ℕ} [NeZero N
   | succ m hm2 ih =>
     let e := boostLocalEquiv b hb_one hb_tr hH2 hH1 hInj (k := m + 1) (by omega) hmN
     let Y := e.symm ⟨X, hX⟩
-    obtain ⟨c, hc⟩ := ih (by omega) Y.2
+    obtain ⟨c, hc⟩ := ih (by omega) Y.property
     refine ⟨c, ?_⟩
     have hX_eq : X = (e Y : Matrix (ZMod N → σ) (ZMod N → σ) 𝕜) := by
       have hsub : (e Y : Matrix (ZMod N → σ) (ZMod N → σ) 𝕜) =
-          (⟨X, hX⟩ : commutatorBoundedSubmodule b _ (m + 1)).1 :=
+          (⟨X, hX⟩ : commutatorBoundedSubmodule b _ (m + 1)).val :=
         congrArg Subtype.val (e.apply_symm_apply ⟨X, hX⟩)
       exact hsub.symm
     rw [hX_eq, boostLocalEquiv_apply_coe, hc, iteratedDoublingSum_def]
@@ -407,7 +413,7 @@ theorem oneLocalBridge_mem_supportSubmodule {N : ℕ} [NeZero N] {σ τ R : Type
     have h2 : H1 (i + 1) ∈ supportSubmodule b (periodicArc N i 2) :=
       supportSubmodule_mono b (Finset.singleton_subset_iff.mpr
         (mem_periodicArc_iff.mpr ⟨1, by omega, by simp⟩)) (hH1 (i + 1))
-    simpa [Finset.union_idempotent] using
+    simpa [Finset.union_self] using
       commutator_mem_supportSubmodule_union b hb_one
         (strictlyLocalAtSubmodule_le_supportSubmodule b 2 i (hH2 i)) (Submodule.sub_mem _ h1 h2)
   | succ m hm3 ih =>
@@ -597,7 +603,7 @@ theorem twoLocalDiffBridge_mem_supportSubmodule {N : ℕ} [NeZero N] {σ τ 𝕜
           (strictlyLocalAtSubmodule_le_supportSubmodule b 2 _ (hH2 _)))
     have hmem := commutator_mem_supportSubmodule_union b hb_one
       (iteratedDoublingAt_mem_supportSubmodule b hb_one hH2 (m := 3) (by omega) i) hdiff
-    rwa [Finset.union_idempotent] at hmem
+    rwa [Finset.union_self] at hmem
   | succ m hm5 ih =>
     rw [twoLocalDiffBridge_succ H2 hm5 i]
     have hC : ⁅twoLocalDiffBridge H2 m i, H2 (i + ((m - 3 : ℕ) : ZMod N))⁆ ∈

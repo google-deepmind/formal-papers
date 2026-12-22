@@ -51,6 +51,11 @@ complex interpolation.
   finite-measure set via Young's inequality.
 - `TauCeti.schatten_bochner_pairing_bound`: Hadamard three-lines pairing bound for finite-rank
   integrable simple functions paired against disjoint finite-measure dual tests.
+
+## References
+
+* Longfa Sun, Zhendong Xu, Hao Zhang, *Hypercontractivity for a family of quantum
+  Ornstein-Uhlenbeck semigroups*, arXiv:2602.16329 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,13 +116,13 @@ private lemma sum_ofReal_decreasingRearrangement_rpow_fin {r : ℕ} {s : Fin r �
     · simp only [g, dite_eq_left hn]
       refine le_antisymm ?_ ?_
       · refine decreasingRearrangement_le_of_card_le (hs (e ⟨n, hn⟩))
-          (s := (Finset.univ.filter fun m : Fin r ↦ m.1 < n).map e.toEmbedding)
+          (s := (Finset.univ.filter fun m : Fin r ↦ m.val < n).map e.toEmbedding)
           (by rw [Finset.card_map, Fin.card_filter_val_lt, min_eq_right hn.le]) fun j hj ↦ ?_
         obtain ⟨m, rfl⟩ := e.surjective j
         exact he_anti (not_lt.1 fun hlt ↦
           hj (Finset.mem_map.2 ⟨m, Finset.mem_filter.2 ⟨Finset.mem_univ _, hlt⟩, rfl⟩))
       · refine le_decreasingRearrangement hbdd
-          (s := (Finset.univ.filter fun m : Fin r ↦ m.1 < n + 1).map e.toEmbedding)
+          (s := (Finset.univ.filter fun m : Fin r ↦ m.val < n + 1).map e.toEmbedding)
           (by rw [Finset.card_map, Fin.card_filter_val_lt, min_eq_right hn]) fun j hj ↦ ?_
         obtain ⟨m, hm, rfl⟩ := Finset.mem_map.1 hj
         exact he_anti (Nat.lt_succ_iff.1 (Finset.mem_filter.1 hm).2)
@@ -131,7 +136,7 @@ private lemma sum_ofReal_decreasingRearrangement_rpow_fin {r : ℕ} {s : Fin r �
       simp [g, hnr, ENNReal.zero_rpow_of_pos ha]),
     ← Fin.sum_univ_eq_sum_range (fun n ↦ ENNReal.ofReal (g n) ^ a),
     ← e.sum_comp (fun k : Fin r ↦ ENNReal.ofReal (s k) ^ a)]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [g, k.2]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [g, k.isLt]
 
 private lemma singularValue_sum_rankOne_orthonormal {r : ℕ} {b u : Fin r → H}
     (hb : Orthonormal ℂ b) (hu : Orthonormal ℂ u) (c : Fin r → ℂ) (n : ℕ) :
@@ -171,7 +176,7 @@ private lemma singularValue_sum_rankOne_orthonormal {r : ℕ} {b u : Fin r → H
   rw [← decreasingRearrangement_comp_subtypeVal (fun β hβ ↦ by
     by_contra hnot; rw [hA_notMem β hnot, norm_zero] at hβ; exact lt_irrefl 0 hβ) n]
   let e_range : Fin r ≃ Set.range emb := Equiv.ofInjective emb hemb_inj
-  have hnorm_eq : (fun j : Set.range emb ↦ ‖A (B_basis j.1)‖) =
+  have hnorm_eq : (fun j : Set.range emb ↦ ‖A (B_basis j.val)‖) =
       (fun k : Fin r ↦ ‖c k‖) ∘ e_range.symm := by
     ext ⟨β, k, rfl⟩
     have hsymm : e_range.symm ⟨emb k, ⟨k, rfl⟩⟩ = k := e_range.symm_apply_apply k
@@ -382,7 +387,7 @@ theorem exists_nontrivial_finiteRankSimpleFunc_and_not :
         g ∉ finiteRankSimpleFuncs Measure.count (_root_.lp (fun _ : ℕ ↦ ℂ) 2)) := by
   let H := _root_.lp (fun _ : ℕ ↦ ℂ) 2
   let e₀ : H := _root_.lp.single 2 0 (1 : ℂ)
-  have he₀ : e₀ ≠ 0 := fun h ↦ by have := congrArg (fun x : H ↦ x 0) h; simp [e₀] at this
+  have he₀ : e₀ ≠ 0 := fun h ↦ by have := congrArg (fun x : H ↦ x 0) h; simp [H, e₀] at this
   let P : H →L[ℂ] H := rankOne ℂ e₀ e₀
   have hP_ne : P ≠ 0 := by simp [P, he₀]
   refine ⟨⟨SimpleFunc.const Bool P, fun h ↦ hP_ne (congrFun (congrArg DFunLike.coe h) true),
@@ -512,13 +517,13 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 omit [CompleteSpace H] in
 private lemma finiteRankSimpleFuncs_sum_apply {M : Type*} [MeasurableSpace M] {μ : Measure M}
     {ι : Type*} (s : Finset ι) (g : ι → finiteRankSimpleFuncs μ H) (x : M) :
-    (∑ i ∈ s, g i).1 x = ∑ i ∈ s, (g i).1 x := by
+    (∑ i ∈ s, g i).val x = ∑ i ∈ s, (g i).val x := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    change (g a).1 x + (∑ i ∈ s, g i).1 x = _
+    change (g a).val x + (∑ i ∈ s, g i).val x = _
     rw [ih]
 
 omit [CompleteSpace H] in
@@ -682,11 +687,11 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
     (hT₀ : ∀ g : finiteRankSimpleFuncs μ₁ H,
       (∫⁻ y, (OperatorIdealFamily.schatten ℂ b₀ hb₀).gauge (T g y) ^ q₀ ∂μ₂) ^ (1 / q₀) ≤
         ENNReal.ofReal C₀ *
-          (∫⁻ x, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge (g.1 x) ^ p₀ ∂μ₁) ^ (1 / p₀))
+          (∫⁻ x, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge (g.val x) ^ p₀ ∂μ₁) ^ (1 / p₀))
     (hT₁ : ∀ g : finiteRankSimpleFuncs μ₁ H,
       (∫⁻ y, (OperatorIdealFamily.schatten ℂ b₁ hb₁).gauge (T g y) ^ q₁ ∂μ₂) ^ (1 / q₁) ≤
         ENNReal.ofReal C₁ *
-          (∫⁻ x, (OperatorIdealFamily.schatten ℂ a₁ ha₁).gauge (g.1 x) ^ p₁ ∂μ₁) ^ (1 / p₁))
+          (∫⁻ x, (OperatorIdealFamily.schatten ℂ a₁ ha₁).gauge (g.val x) ^ p₁ ∂μ₁) ^ (1 / p₁))
     (f : finiteRankSimpleFuncs μ₁ H)
     {N : ℕ} {F : Fin N → Set M₂} (hFm : ∀ n, MeasurableSet (F n))
     (hFfin : ∀ n, μ₂ (F n) < ∞) (hFdisj : Pairwise fun i j ↦ Disjoint (F i) (F j))
@@ -699,7 +704,7 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
     ‖∑ n : Fin N, ∑ l : Fin (r n),
         (c n l : ℂ) * ∫ y in F n, ⟪u n l, T f y (v n l)⟫_ℂ ∂μ₂‖ₑ ≤
       ENNReal.ofReal (C₀ ^ (1 - θ) * C₁ ^ θ) *
-        (∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.1 x) ^ p ∂μ₁) ^ (1 / p) := by
+        (∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.val x) ^ p ∂μ₁) ^ (1 / p) := by
   classical
   have hp₀_pos : 0 < p₀ := zero_lt_one.trans_le hp₀
   have hq₀_pos : 0 < q₀ := zero_lt_one.trans_le hq₀
@@ -708,47 +713,49 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
   set b' : ℝ := b / (b - 1); set q' : ℝ := q / (q - 1)
   have hb'_pos : 0 < b' := div_pos hb_pos (sub_pos.2 hb)
   have hq'_pos : 0 < q' := div_pos hq_pos (sub_pos.2 hq)
-  let S_act : Finset (H →L[ℂ] H) := f.1.range.filter fun A ↦ A ≠ 0 ∧ 0 < μ₁ (f.1 ⁻¹' {A})
+  let S_act : Finset (H →L[ℂ] H) := f.val.range.filter fun A ↦ A ≠ 0 ∧ 0 < μ₁ (f.val ⁻¹' {A})
   have hS_fin (A : H →L[ℂ] H) (hA : A ∈ S_act) :
-      MeasurableSet (f.1 ⁻¹' {A}) ∧ μ₁ (f.1 ⁻¹' {A}) < ∞ ∧ 0 < μ₁ (f.1 ⁻¹' {A}) ∧
+      MeasurableSet (f.val ⁻¹' {A}) ∧ μ₁ (f.val ⁻¹' {A}) < ∞ ∧ 0 < μ₁ (f.val ⁻¹' {A}) ∧
         (A : H →ₗ[ℂ] H).HasFiniteRange := by
     have hA' := Finset.mem_filter.1 hA; obtain ⟨x, hx⟩ := SimpleFunc.mem_range.1 hA'.1
-    exact ⟨f.1.measurableSet_fiber A, f.2.1.meas_preimage_singleton_ne_zero hA'.2.1, hA'.2.2,
-      hx ▸ f.2.2 x⟩
+    exact ⟨f.val.measurableSet_fiber A, f.property.1.meas_preimage_singleton_ne_zero hA'.2.1,
+      hA'.2.2,
+      hx ▸ f.property.2 x⟩
   let f_atom (A : H →L[ℂ] H) (hA : A ∈ S_act) : finiteRankSimpleFuncs μ₁ H :=
-    ⟨(SimpleFunc.const M₁ A).restrict (f.1 ⁻¹' {A}),
+    ⟨(SimpleFunc.const M₁ A).restrict (f.val ⁻¹' {A}),
       indicator_const_mem_finiteRankSimpleFuncs (hS_fin A hA).1 (hS_fin A hA).2.1
         (hS_fin A hA).2.2.2⟩
-  let f_act : finiteRankSimpleFuncs μ₁ H := ∑ A ∈ S_act.attach, f_atom A.1 A.2
-  have hf_act_eval (x : M₁) : f_act.1 x = if f.1 x ∈ S_act then f.1 x else 0 := by
+  let f_act : finiteRankSimpleFuncs μ₁ H := ∑ A ∈ S_act.attach, f_atom A.val A.property
+  have hf_act_eval (x : M₁) : f_act.val x = if f.val x ∈ S_act then f.val x else 0 := by
     rw [finiteRankSimpleFuncs_sum_apply]
-    by_cases hmem : f.1 x ∈ S_act
-    · rw [ite_eq_left hmem, Finset.sum_eq_single ⟨f.1 x, hmem⟩]
+    by_cases hmem : f.val x ∈ S_act
+    · rw [ite_eq_left hmem, Finset.sum_eq_single ⟨f.val x, hmem⟩]
       · rw [SimpleFunc.restrict_apply _ (hS_fin _ hmem).1,
-          Set.indicator_of_mem (show x ∈ f.1 ⁻¹' {f.1 x} from rfl), SimpleFunc.const_apply]
-      · intro A _ hAne; rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
+          Set.indicator_of_mem (show x ∈ f.val ⁻¹' {f.val x} from rfl), SimpleFunc.const_apply]
+      · intro A _ hAne; rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
         simp [Set.indicator_of_notMem
-          (show x ∉ f.1 ⁻¹' {A.1} from fun h ↦ hAne (Subtype.ext h.symm))]
+          (show x ∉ f.val ⁻¹' {A.val} from fun h ↦ hAne (Subtype.ext h.symm))]
       · intro hnot; exact (hnot (Finset.mem_attach _ _)).elim
     · rw [ite_eq_right hmem]; refine Finset.sum_eq_zero fun A _ ↦ ?_
-      rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
-      simp [Set.indicator_of_notMem (show x ∉ f.1 ⁻¹' {A.1} from fun h ↦ hmem (by
-        have heq : f.1 x = A.1 := h; rw [heq]; exact A.2))]
-  have hf_ae_eq : ∀ᵐ x ∂μ₁, f.1 x = f_act.1 x := by
-    have hnull : μ₁ (⋃ A ∈ f.1.range.filter (fun A ↦ A ≠ 0 ∧ μ₁ (f.1 ⁻¹' {A}) = 0),
-        f.1 ⁻¹' {A}) = 0 :=
+      rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
+      simp [Set.indicator_of_notMem (show x ∉ f.val ⁻¹' {A.val} from fun h ↦ hmem (by
+        have heq : f.val x = A.val := h; rw [heq]; exact A.property))]
+  have hf_ae_eq : ∀ᵐ x ∂μ₁, f.val x = f_act.val x := by
+    have hnull : μ₁ (⋃ A ∈ f.val.range.filter (fun A ↦ A ≠ 0 ∧ μ₁ (f.val ⁻¹' {A}) = 0),
+        f.val ⁻¹' {A}) = 0 :=
       (measure_biUnion_null_iff (Finset.countable_toSet _)).2 fun A hA ↦
         (Finset.mem_filter.1 hA).2.2
     rw [ae_iff]; refine measure_mono_null (fun x hx ↦ ?_) hnull
     rw [Set.mem_ofPred_eq, hf_act_eval x] at hx
-    by_cases hfx0 : f.1 x = 0
+    by_cases hfx0 : f.val x = 0
     · exfalso; apply hx; simp [hfx0, S_act]
-    · by_cases hpos : 0 < μ₁ (f.1 ⁻¹' {f.1 x})
+    · by_cases hpos : 0 < μ₁ (f.val ⁻¹' {f.val x})
       · exfalso; apply hx
-        have hmem : f.1 x ∈ S_act := Finset.mem_filter.2 ⟨f.1.mem_range_self x, hfx0, hpos⟩
+        have hmem : f.val x ∈ S_act := Finset.mem_filter.2 ⟨f.val.mem_range_self x, hfx0, hpos⟩
         simp [hmem]
       · exact Set.mem_biUnion (Finset.mem_filter.2
-          ⟨f.1.mem_range_self x, hfx0, nonpos_iff_eq_zero.1 (not_lt.1 hpos)⟩) (Set.mem_singleton _)
+          ⟨f.val.mem_range_self x, hfx0,
+            nonpos_iff_eq_zero.1 (not_lt.1 hpos)⟩) (Set.mem_singleton _)
   have hinner_le_gauge (b_e : ℝ) (hb_e : 1 ≤ b_e) (X : H →L[ℂ] H) (u₀ v₀ : H)
       (hu₀ : ‖u₀‖ = 1) (hv₀ : ‖v₀‖ = 1) :
       ‖⟪u₀, X v₀⟫_ℂ‖ₑ ≤ (OperatorIdealFamily.schatten ℂ b_e hb_e).gauge X :=
@@ -765,12 +772,12 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
       ∫ y in F n, ⟪u n l, T f y (v n l)⟫_ℂ ∂μ₂ =
         ∫ y in F n, ⟪u n l, T f_act y (v n l)⟫_ℂ ∂μ₂ := by
     have hzero_in :
-        ∫⁻ x, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((f - f_act).1 x) ^ p₀ ∂μ₁ = 0 := by
+        ∫⁻ x, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((f - f_act).val x) ^ p₀ ∂μ₁ = 0 := by
       have hae0 :
-          (fun x ↦ (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((f - f_act).1 x) ^ p₀) =ᵐ[μ₁]
+          (fun x ↦ (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((f - f_act).val x) ^ p₀) =ᵐ[μ₁]
           fun _ ↦ 0 := by
         filter_upwards [hf_ae_eq] with x hx
-        have hsub : (f - f_act).1 x = 0 := by change f.1 x - f_act.1 x = 0; rw [hx, sub_self]
+        have hsub : (f - f_act).val x = 0 := by change f.val x - f_act.val x = 0; rw [hx, sub_self]
         rw [hsub, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge_zero,
           ENNReal.zero_rpow_of_pos hp₀_pos]
       rw [lintegral_congr_ae hae0, lintegral_zero]
@@ -803,25 +810,25 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
       Finset.sum_eq_zero fun n _ ↦ Finset.sum_eq_zero fun l _ ↦ by
         rw [hT_inner_eq n l, hfact0, map_zero]; simp
     rw [hsum0, eNorm_zero]; exact bot_le
-  have hLf_eq : ∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.1 x) ^ p ∂μ₁ =
-      ∑ A ∈ S_act, (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.1 ⁻¹' {A}) := by
+  have hLf_eq : ∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.val x) ^ p ∂μ₁ =
+      ∑ A ∈ S_act, (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.val ⁻¹' {A}) := by
     rw [lintegral_congr_ae (hf_ae_eq.mono fun x hx ↦ by rw [hx])]
     have hpw (x : M₁) :
-        (OperatorIdealFamily.schatten ℂ a ha).gauge (f_act.1 x) ^ p =
-          ∑ A ∈ S_act, (f.1 ⁻¹' {A}).indicator
+        (OperatorIdealFamily.schatten ℂ a ha).gauge (f_act.val x) ^ p =
+          ∑ A ∈ S_act, (f.val ⁻¹' {A}).indicator
             (fun _ ↦ (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p) x := by
       rw [hf_act_eval x]
-      by_cases hmem : f.1 x ∈ S_act
-      · rw [ite_eq_left hmem, Finset.sum_eq_single (f.1 x)]
-        · rw [Set.indicator_of_mem (show x ∈ f.1 ⁻¹' {f.1 x} from rfl)]
+      by_cases hmem : f.val x ∈ S_act
+      · rw [ite_eq_left hmem, Finset.sum_eq_single (f.val x)]
+        · rw [Set.indicator_of_mem (show x ∈ f.val ⁻¹' {f.val x} from rfl)]
         · intro A _ hAne
-          exact Set.indicator_of_notMem (show x ∉ f.1 ⁻¹' {A} from fun h ↦ hAne h.symm) _
+          exact Set.indicator_of_notMem (show x ∉ f.val ⁻¹' {A} from fun h ↦ hAne h.symm) _
         · intro hnot; exact (hnot hmem).elim
       · rw [ite_eq_right hmem, (OperatorIdealFamily.schatten ℂ a ha).gauge_zero,
           ENNReal.zero_rpow_of_pos hp_pos]
         symm; exact Finset.sum_eq_zero fun A hA ↦
-          Set.indicator_of_notMem (show x ∉ f.1 ⁻¹' {A} from fun h ↦ hmem (by
-            have heq : f.1 x = A := h; rw [heq]; exact hA)) _
+          Set.indicator_of_notMem (show x ∉ f.val ⁻¹' {A} from fun h ↦ hmem (by
+            have heq : f.val x = A := h; rw [heq]; exact hA)) _
     simp_rw [hpw]
     rw [lintegral_finsetSum _ fun A hA ↦ measurable_const.indicator (hS_fin A hA).1]
     exact Finset.sum_congr rfl fun A hA ↦ lintegral_indicator_const (hS_fin A hA).1 _
@@ -836,29 +843,32 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
     rw [hAeq, gauge_schatten_sum_rankOne_orthonormal hbA huA _ ha]
     exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.2 ha_pos.le)
       (ENNReal.sum_lt_top.2 fun k _ ↦ ENNReal.rpow_lt_top_of_nonneg ha_pos.le eNorm_ne_top).ne
-  set Lf : ℝ≥0∞ := (∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.1 x) ^ p ∂μ₁) ^ (1 / p)
+  set Lf : ℝ≥0∞ := (∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.val x) ^ p ∂μ₁) ^ (1 / p)
   have hLf_sum_lt :
-      ∑ A ∈ S_act, (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.1 ⁻¹' {A}) < ∞ :=
+      ∑ A ∈ S_act, (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.val ⁻¹' {A}) < ∞ :=
     ENNReal.sum_lt_top.2 fun A hA ↦ ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg hp_pos.le (hgauge_pos_fin A hA).2.ne) (hS_fin A hA).2.1
   have hLf_pos : 0 < Lf := by
     obtain ⟨A₀, hA₀⟩ := hSne; refine ENNReal.rpow_pos ?_ (hLf_eq ▸ hLf_sum_lt).ne; rw [hLf_eq]
-    have hterm_pos : 0 < (OperatorIdealFamily.schatten ℂ a ha).gauge A₀ ^ p * μ₁ (f.1 ⁻¹' {A₀}) :=
+    have hterm_pos : 0 < (OperatorIdealFamily.schatten ℂ a ha).gauge A₀ ^ p * μ₁ (f.val ⁻¹' {A₀}) :=
       ENNReal.mul_pos (ENNReal.rpow_pos (hgauge_pos_fin A₀ hA₀).1 (hgauge_pos_fin A₀ hA₀).2.ne).ne'
         (hS_fin A₀ hA₀).2.2.1.ne'
     exact hterm_pos.trans_le (Finset.single_le_sum (f := fun A ↦
-      (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.1 ⁻¹' {A})) (fun _ _ ↦ bot_le) hA₀)
+      (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.val ⁻¹' {A}))
+        (fun _ _ ↦ bot_le) hA₀)
   have hLf_lt_top : Lf < ∞ :=
     ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.2 hp_pos.le) (hLf_eq ▸ hLf_sum_lt).ne
   set Lr : ℝ := Lf.toReal; have hLr_pos : 0 < Lr := ENNReal.toReal_pos hLf_pos.ne' hLf_lt_top.ne
   choose rA bA uA sA hbA huA hsA hA_svd using
-    fun (A : {A // A ∈ S_act}) ↦ exists_fin_svd_of_hasFiniteRange (hS_fin A.1 A.2).2.2.2
-  let nA (A : {A // A ∈ S_act}) : ℝ := ((OperatorIdealFamily.schatten ℂ a ha).gauge A.1).toReal
+    fun (A : {A // A ∈ S_act}) ↦ exists_fin_svd_of_hasFiniteRange (hS_fin A.val A.property).2.2.2
+  let nA (A : {A // A ∈ S_act}) : ℝ := ((OperatorIdealFamily.schatten ℂ a ha).gauge A.val).toReal
   have hnA_pos (A : {A // A ∈ S_act}) : 0 < nA A :=
-    ENNReal.toReal_pos (hgauge_pos_fin A.1 A.2).1.ne' (hgauge_pos_fin A.1 A.2).2.ne
+    ENNReal.toReal_pos (hgauge_pos_fin A.val A.property).1.ne'
+      (hgauge_pos_fin A.val A.property).2.ne
   let atomRankOne (A : {A // A ∈ S_act}) (k : Fin (rA A)) : finiteRankSimpleFuncs μ₁ H :=
-    ⟨(SimpleFunc.const M₁ (rankOne ℂ (uA A k) (bA A k))).restrict (f.1 ⁻¹' {A.1}),
-      indicator_const_mem_finiteRankSimpleFuncs (hS_fin A.1 A.2).1 (hS_fin A.1 A.2).2.1
+    ⟨(SimpleFunc.const M₁ (rankOne ℂ (uA A k) (bA A k))).restrict (f.val ⁻¹' {A.val}),
+      indicator_const_mem_finiteRankSimpleFuncs (hS_fin A.val A.property).1
+        (hS_fin A.val A.property).2.1
         (hasFiniteRange_rankOne (uA A k) (bA A k))⟩
   let αF (A : {A // A ∈ S_act}) (k : Fin (rA A)) (z : ℂ) : ℂ :=
     Complex.exp ((Real.log (nA A / Lr) : ℂ) * (p : ℂ) * ((1 - z) / (p₀ : ℂ) + z / (p₁ : ℂ)) +
@@ -866,23 +876,23 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
   let fz (z : ℂ) : finiteRankSimpleFuncs μ₁ H :=
     ∑ A ∈ S_act.attach, ∑ k : Fin (rA A), αF A k z • atomRankOne A k
   have hfz_eval (z : ℂ) (x : M₁) :
-      (fz z).1 x = ∑ A ∈ S_act.attach, ∑ k : Fin (rA A), αF A k z • (atomRankOne A k).1 x := by
+      (fz z).val x = ∑ A ∈ S_act.attach, ∑ k : Fin (rA A), αF A k z • (atomRankOne A k).val x := by
     rw [finiteRankSimpleFuncs_sum_apply]
     refine Finset.sum_congr rfl fun A _ ↦ ?_
     rw [finiteRankSimpleFuncs_sum_apply]; rfl
   have hfz_theta : fz θ = ((Lr⁻¹ : ℝ) : ℂ) • f_act := by
     apply Subtype.ext; apply SimpleFunc.ext; intro x
     rw [hfz_eval θ x]
-    change _ = ((Lr⁻¹ : ℝ) : ℂ) • f_act.1 x
+    change _ = ((Lr⁻¹ : ℝ) : ℂ) • f_act.val x
     rw [finiteRankSimpleFuncs_sum_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun A _ ↦ ?_
-    rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
-    by_cases hx : x ∈ f.1 ⁻¹' {A.1}
+    rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
+    by_cases hx : x ∈ f.val ⁻¹' {A.val}
     · simp only [Set.indicator_of_mem hx, SimpleFunc.const_apply]
       have hterm (k : Fin (rA A)) :
-          αF A k θ • (atomRankOne A k).1 x =
+          αF A k θ • (atomRankOne A k).val x =
             ((Lr⁻¹ : ℝ) : ℂ) • ((sA A k : ℂ) • rankOne ℂ (uA A k) (bA A k)) := by
-        rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1, Set.indicator_of_mem hx,
+        rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1, Set.indicator_of_mem hx,
           SimpleFunc.const_apply, smul_smul]; congr 1
         have hp_id : (p : ℂ) * ((1 - (θ : ℂ)) / (p₀ : ℂ) + (θ : ℂ) / (p₁ : ℂ)) = 1 := by
           exact_mod_cast (show p * ((1 - θ) / p₀ + θ / p₁) = 1 by
@@ -898,29 +908,30 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
       simp_rw [hterm, ← Finset.smul_sum, ← hA_svd A]
     · simp only [Set.indicator_of_notMem hx, smul_zero]
       exact Finset.sum_eq_zero fun k _ ↦ by
-        rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1, Set.indicator_of_notMem hx, smul_zero]
+        rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1, Set.indicator_of_notMem hx,
+          smul_zero]
   have hfz_bound {z : ℂ} {p_e a_e : ℝ} (hp_e : 1 ≤ p_e) (ha_e : 1 ≤ a_e)
       (hre : ∀ A : {A // A ∈ S_act}, ∀ k : Fin (rA A),
         ‖αF A k z‖ = (nA A / Lr) ^ (p / p_e) * (sA A k / nA A) ^ (a / a_e)) :
-      (∫⁻ x, (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge ((fz z).1 x) ^ p_e ∂μ₁) ^
+      (∫⁻ x, (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge ((fz z).val x) ^ p_e ∂μ₁) ^
         (1 / p_e) = 1 := by
     have hp_e_pos : 0 < p_e := zero_lt_one.trans_le hp_e
     have ha_e_pos : 0 < a_e := zero_lt_one.trans_le ha_e
     have hpw (x : M₁) :
-        (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge ((fz z).1 x) ^ p_e =
-          ∑ A ∈ S_act.attach, (f.1 ⁻¹' {A.1}).indicator
+        (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge ((fz z).val x) ^ p_e =
+          ∑ A ∈ S_act.attach, (f.val ⁻¹' {A.val}).indicator
             (fun _ ↦ ENNReal.ofReal ((nA A / Lr) ^ p)) x := by
-      by_cases hmem : f.1 x ∈ S_act
-      · let A₀ : {A // A ∈ S_act} := ⟨f.1 x, hmem⟩
-        have hfx : (fz z).1 x = ∑ k : Fin (rA A₀), αF A₀ k z • rankOne ℂ (uA A₀ k) (bA A₀ k) := by
+      by_cases hmem : f.val x ∈ S_act
+      · let A₀ : {A // A ∈ S_act} := ⟨f.val x, hmem⟩
+        have hfx : (fz z).val x = ∑ k : Fin (rA A₀), αF A₀ k z • rankOne ℂ (uA A₀ k) (bA A₀ k) := by
           rw [hfz_eval z x, Finset.sum_eq_single A₀]
           · refine Finset.sum_congr rfl fun k _ ↦ ?_
-            rw [SimpleFunc.restrict_apply _ (hS_fin A₀.1 A₀.2).1,
-              Set.indicator_of_mem (show x ∈ f.1 ⁻¹' {A₀.1} from rfl), SimpleFunc.const_apply]
+            rw [SimpleFunc.restrict_apply _ (hS_fin A₀.val A₀.property).1,
+              Set.indicator_of_mem (show x ∈ f.val ⁻¹' {A₀.val} from rfl), SimpleFunc.const_apply]
           · intro A _ hAne; refine Finset.sum_eq_zero fun k _ ↦ ?_
-            rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
+            rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
             simp [Set.indicator_of_notMem
-              (show x ∉ f.1 ⁻¹' {A.1} from fun h ↦ hAne (Subtype.ext h.symm))]
+              (show x ∉ f.val ⁻¹' {A.val} from fun h ↦ hAne (Subtype.ext h.symm))]
           · intro hnot; exact (hnot (Finset.mem_attach _ _)).elim
         rw [hfx, gauge_schatten_sum_rankOne_orthonormal (hbA A₀) (huA A₀) _ ha_e]
         have hsum_k : ∑ k : Fin (rA A₀), ‖αF A₀ k z‖ₑ ^ a_e =
@@ -943,7 +954,7 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
             rw [← ENNReal.rpow_mul, one_div_mul_cancel ha_pos.ne', ENNReal.rpow_one] at hpow
             have hsum_s :
                 ∑ k : Fin (rA A₀), ENNReal.ofReal (sA A₀ k) ^ a = ENNReal.ofReal (nA A₀) ^ a := by
-              rw [ENNReal.ofReal_toReal (hgauge_pos_fin A₀.1 A₀.2).2.ne, hpow]
+              rw [ENNReal.ofReal_toReal (hgauge_pos_fin A₀.val A₀.property).2.ne, hpow]
               exact Finset.sum_congr rfl fun k _ ↦ by
                 rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (hsA A₀ k).le]
             have hterm (k : Fin (rA A₀)) :
@@ -961,39 +972,41 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
           show p / p_e * a_e * (1 / a_e * p_e) = p by field_simp [hp_e_pos.ne', ha_e_pos.ne'],
           ENNReal.ofReal_rpow_of_nonneg (div_nonneg (hnA_pos A₀).le hLr_pos.le) hp_pos.le,
           Finset.sum_eq_single A₀]
-        · rw [Set.indicator_of_mem (show x ∈ f.1 ⁻¹' {A₀.1} from rfl)]
+        · rw [Set.indicator_of_mem (show x ∈ f.val ⁻¹' {A₀.val} from rfl)]
         · intro A _ hAne
           exact Set.indicator_of_notMem
-            (show x ∉ f.1 ⁻¹' {A.1} from fun h ↦ hAne (Subtype.ext h.symm)) _
+            (show x ∉ f.val ⁻¹' {A.val} from fun h ↦ hAne (Subtype.ext h.symm)) _
         · intro hnot; exact (hnot (Finset.mem_attach _ _)).elim
-      · have hfx : (fz z).1 x = 0 := by
+      · have hfx : (fz z).val x = 0 := by
           rw [hfz_eval z x]; refine Finset.sum_eq_zero fun A _ ↦ Finset.sum_eq_zero fun k _ ↦ ?_
-          rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
-          simp [Set.indicator_of_notMem (show x ∉ f.1 ⁻¹' {A.1} from fun h ↦ hmem (by
-            have heq : f.1 x = A.1 := h; rw [heq]; exact A.2))]
+          rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
+          simp [Set.indicator_of_notMem (show x ∉ f.val ⁻¹' {A.val} from fun h ↦ hmem (by
+            have heq : f.val x = A.val := h; rw [heq]; exact A.property))]
         rw [hfx, (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge_zero,
           ENNReal.zero_rpow_of_pos hp_e_pos]
         symm; exact Finset.sum_eq_zero fun A _ ↦
-          Set.indicator_of_notMem (show x ∉ f.1 ⁻¹' {A.1} from fun h ↦ hmem (by
-            have heq : f.1 x = A.1 := h; rw [heq]; exact A.2)) _
+          Set.indicator_of_notMem (show x ∉ f.val ⁻¹' {A.val} from fun h ↦ hmem (by
+            have heq : f.val x = A.val := h; rw [heq]; exact A.property)) _
     simp_rw [hpw]
-    rw [lintegral_finsetSum _ fun A _ ↦ measurable_const.indicator (hS_fin A.1 A.2).1]
+    rw [lintegral_finsetSum _ fun A _ ↦ measurable_const.indicator (hS_fin A.val A.property).1]
     have hsum_eq1 : ∑ A ∈ S_act.attach,
-        ∫⁻ x, (f.1 ⁻¹' {A.1}).indicator (fun _ ↦ ENNReal.ofReal ((nA A / Lr) ^ p)) x ∂μ₁ = 1 := by
+        ∫⁻ x, (f.val ⁻¹' {A.val}).indicator (fun _ ↦ ENNReal.ofReal ((nA A / Lr) ^ p)) x ∂μ₁ =
+          1 := by
       have hterm (A : {A // A ∈ S_act}) :
-          ∫⁻ x, (f.1 ⁻¹' {A.1}).indicator (fun _ ↦ ENNReal.ofReal ((nA A / Lr) ^ p)) x ∂μ₁ =
+          ∫⁻ x, (f.val ⁻¹' {A.val}).indicator (fun _ ↦ ENNReal.ofReal ((nA A / Lr) ^ p)) x ∂μ₁ =
             (ENNReal.ofReal Lr ^ p)⁻¹ *
-              ((OperatorIdealFamily.schatten ℂ a ha).gauge A.1 ^ p * μ₁ (f.1 ⁻¹' {A.1})) := by
-        rw [lintegral_indicator_const (hS_fin A.1 A.2).1, Real.div_rpow (hnA_pos A).le hLr_pos.le,
+              ((OperatorIdealFamily.schatten ℂ a ha).gauge A.val ^ p * μ₁ (f.val ⁻¹' {A.val})) := by
+        rw [lintegral_indicator_const (hS_fin A.val A.property).1,
+          Real.div_rpow (hnA_pos A).le hLr_pos.le,
           div_eq_mul_inv, ENNReal.ofReal_mul (Real.rpow_nonneg (hnA_pos A).le _),
           ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos hLr_pos _),
           ← ENNReal.ofReal_rpow_of_nonneg (hnA_pos A).le hp_pos.le,
           ← ENNReal.ofReal_rpow_of_nonneg hLr_pos.le hp_pos.le,
-          ENNReal.ofReal_toReal (hgauge_pos_fin A.1 A.2).2.ne]; ring
+          ENNReal.ofReal_toReal (hgauge_pos_fin A.val A.property).2.ne]; ring
       simp_rw [hterm, ← Finset.mul_sum, Finset.sum_attach S_act
-        (fun A ↦ (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.1 ⁻¹' {A})), ← hLf_eq]
+        (fun A ↦ (OperatorIdealFamily.schatten ℂ a ha).gauge A ^ p * μ₁ (f.val ⁻¹' {A})), ← hLf_eq]
       have hLf_p : ENNReal.ofReal Lr ^ p =
-          ∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.1 x) ^ p ∂μ₁ := by
+          ∫⁻ x, (OperatorIdealFamily.schatten ℂ a ha).gauge (f.val x) ^ p ∂μ₁ := by
         rw [ENNReal.ofReal_toReal hLf_lt_top.ne, ← ENNReal.rpow_mul,
           one_div_mul_cancel hp_pos.ne', ENNReal.rpow_one]
       rw [hLf_p]
@@ -1028,14 +1041,14 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
       IntegrableOn (fun y ↦ ⟪u n l, T (atomRankOne A k) y (v n l)⟫_ℂ) (F n) μ₂ := by
     refine ⟨(hT_meas (atomRankOne A k) (u n l) (v n l)).restrict, ?_⟩
     have hfin_in :
-        (∫⁻ x, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((atomRankOne A k).1 x) ^ p₀ ∂μ₁) ^
+        (∫⁻ x, (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((atomRankOne A k).val x) ^ p₀ ∂μ₁) ^
         (1 / p₀) < ∞ := by
       refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.2 hp₀_pos.le) ?_
       have hpw_le (x : M₁) :
-          (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((atomRankOne A k).1 x) ^ p₀ ≤
-            (f.1 ⁻¹' {A.1}).indicator (fun _ ↦ 1) x := by
-        rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
-        by_cases hx : x ∈ f.1 ⁻¹' {A.1}
+          (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge ((atomRankOne A k).val x) ^ p₀ ≤
+            (f.val ⁻¹' {A.val}).indicator (fun _ ↦ 1) x := by
+        rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
+        by_cases hx : x ∈ f.val ⁻¹' {A.val}
         · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, SimpleFunc.const_apply]
           have h1 :
               (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge (rankOne ℂ (uA A k) (bA A k)) ≤ 1 := by
@@ -1048,7 +1061,8 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
         · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx,
             (OperatorIdealFamily.schatten ℂ a₀ ha₀).gauge_zero, ENNReal.zero_rpow_of_pos hp₀_pos]
       exact ((lintegral_mono hpw_le).trans_lt (by
-        rw [lintegral_indicator_const (hS_fin A.1 A.2).1, one_mul]; exact (hS_fin A.1 A.2).2.1)).ne
+        rw [lintegral_indicator_const (hS_fin A.val A.property).1,
+          one_mul]; exact (hS_fin A.val A.property).2.1)).ne
     have hT0_fin :=
       (hT₀ (atomRankOne A k)).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfin_in)
     rw [HasFiniteIntegral]
@@ -1094,7 +1108,7 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
         nonpos_iff_eq_zero] at hnot
       rcases hnot with hμ0 | hr0
       · exact Finset.sum_eq_zero fun l _ ↦ by rw [setIntegral_measure_zero _ hμ0, mul_zero]
-      · exact Finset.sum_eq_zero fun l _ ↦ absurd l.2 (by omega)
+      · exact Finset.sum_eq_zero fun l _ ↦ absurd l.isLt (by omega)
     rw [hN_act, Finset.mul_sum]; refine Finset.sum_congr rfl fun n hn ↦ ?_
     have hβ_theta (l : Fin (r n)) : βW n l θ = (c n l : ℂ) := by
       have hq_idC : (q' : ℂ) * ((1 - (θ : ℂ)) * ((1 - 1 / q₀ : ℝ) : ℂ) +
@@ -1117,16 +1131,17 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
       apply Subtype.ext; apply SimpleFunc.ext; intro x
       rw [finiteRankSimpleFuncs_sum_apply, finiteRankSimpleFuncs_sum_apply]
       refine Finset.sum_congr rfl fun A _ ↦ ?_
-      rw [finiteRankSimpleFuncs_sum_apply, SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1]
-      by_cases hx : x ∈ f.1 ⁻¹' {A.1}
+      rw [finiteRankSimpleFuncs_sum_apply, SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1]
+      by_cases hx : x ∈ f.val ⁻¹' {A.val}
       · rw [Set.indicator_of_mem hx, SimpleFunc.const_apply, hA_svd A]
         exact Finset.sum_congr rfl fun k _ ↦ by
-          change _ = (sA A k : ℂ) • (atomRankOne A k).1 x
-          rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1, Set.indicator_of_mem hx,
+          change _ = (sA A k : ℂ) • (atomRankOne A k).val x
+          rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1, Set.indicator_of_mem hx,
             SimpleFunc.const_apply]
       · rw [Set.indicator_of_notMem hx]; symm; exact Finset.sum_eq_zero fun k _ ↦ by
-          change (sA A k : ℂ) • (atomRankOne A k).1 x = 0
-          rw [SimpleFunc.restrict_apply _ (hS_fin A.1 A.2).1, Set.indicator_of_notMem hx, smul_zero]
+          change (sA A k : ℂ) • (atomRankOne A k).val x = 0
+          rw [SimpleFunc.restrict_apply _ (hS_fin A.val A.property).1, Set.indicator_of_notMem hx,
+            smul_zero]
     have hint_l (l : Fin (r n)) :
         IntegrableOn (fun y ↦ (c n l : ℂ) * ⟪u n l, T (((Lr⁻¹ : ℝ) : ℂ) • f_act) y (v n l)⟫_ℂ)
           (F n) μ₂ := by
@@ -1184,7 +1199,7 @@ theorem schatten_bochner_pairing_bound {M₁ M₂ : Type*}
       (hTe : ∀ g : finiteRankSimpleFuncs μ₁ H,
         (∫⁻ y, (OperatorIdealFamily.schatten ℂ b_e hb_e).gauge (T g y) ^ q_e ∂μ₂) ^ (1 / q_e) ≤
           ENNReal.ofReal C_e *
-            (∫⁻ x, (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge (g.1 x) ^ p_e ∂μ₁) ^ (1 / p_e))
+            (∫⁻ x, (OperatorIdealFamily.schatten ℂ a_e ha_e).gauge (g.val x) ^ p_e ∂μ₁) ^ (1 / p_e))
       (hreF : ∀ A : {A // A ∈ S_act}, ∀ k : Fin (rA A),
         ‖αF A k z‖ = (nA A / Lr) ^ (p / p_e) * (sA A k / nA A) ^ (a / a_e))
       (hreW : ∀ n ∈ N_act, ∀ l : Fin (r n),

@@ -879,7 +879,7 @@ lemma opNorm_toLin_le_of_entry_le [DecidableEq 𝒜] (A : Matrix 𝒜 𝒜 ℝ) 
     (hM : 0 ≤ M) (hA : ∀ i j : 𝒜, |A i j| ≤ M) :
     ‖(Matrix.toLin' A).toContinuousLinearMap‖ ≤ (Fintype.card 𝒜 : ℝ) * M := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply]
+  rw [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ ?_
   calc ‖(A *ᵥ v) i‖
       = |∑ j : 𝒜, A i j * v j| := Real.norm_eq_abs _

@@ -64,6 +64,8 @@ formulas for the path-space Gaussian white noise model `PaperLib.ProbabilityTheo
   214–224. DOI: `10.2307/1969123`.
 * V. I. Bogachev, *Gaussian Measures*, Mathematical Surveys and Monographs **62**, American
   Mathematical Society, 1998. DOI: `10.1090/surv/062`.
+* Alexis Derumigny, Johannes Schmidt-Hieber, *Lower bounds for the trade-off between bias and
+  mean absolute deviation*, arXiv:2303.11706 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +124,7 @@ private lemma continuous_finset_sum_aux {ι X E : Type*} [TopologicalSpace X] [T
 private def dyadicDiffHomeomorph (m : ℕ) :
     (Fin (2 ^ m + 1) → ℝ) ≃ₜ ℝ × (Fin (2 ^ m) → ℝ) where
   toFun y := (y 0, fun k : Fin (2 ^ m) ↦ y k.succ - y k.castSucc)
-  invFun p i := p.1 + ∑ j : Fin (2 ^ m), if (j : ℕ) < i.1 then p.2 j else 0
+  invFun p i := p.1 + ∑ j : Fin (2 ^ m), if (j : ℕ) < i.val then p.2 j else 0
   left_inv y := by
     ext ⟨i, hi⟩
     have hsum : ∀ n (hn : n < 2 ^ m + 1),
@@ -160,18 +162,18 @@ private def dyadicDiffHomeomorph (m : ℕ) :
     · rename_i k
       simp only
       have hdiff :
-          (∑ j : Fin (2 ^ m), if (j : ℕ) < k.1 + 1 then p.2 j else 0) -
-            (∑ j : Fin (2 ^ m), if (j : ℕ) < k.1 then p.2 j else 0) = p.2 k := by
+          (∑ j : Fin (2 ^ m), if (j : ℕ) < k.val + 1 then p.2 j else 0) -
+            (∑ j : Fin (2 ^ m), if (j : ℕ) < k.val then p.2 j else 0) = p.2 k := by
         rw [← Finset.sum_sub_distrib]
         have hsingle : ∀ j : Fin (2 ^ m),
-            (if (j : ℕ) < k.1 + 1 then p.2 j else 0) -
-              (if (j : ℕ) < k.1 then p.2 j else 0) =
+            (if (j : ℕ) < k.val + 1 then p.2 j else 0) -
+              (if (j : ℕ) < k.val then p.2 j else 0) =
               if j = k then p.2 j else 0 := fun j ↦ by
           by_cases hjk : j = k
           · subst hjk; simp
-          · have hne : (j : ℕ) ≠ k.1 := fun h ↦ hjk (Fin.ext h)
-            have hlt : (j : ℕ) < k.1 + 1 ↔ (j : ℕ) < k.1 := by omega
-            by_cases hjlt : (j : ℕ) < k.1 <;> simp [hjk, hlt, hjlt]
+          · have hne : (j : ℕ) ≠ k.val := fun h ↦ hjk (Fin.ext h)
+            have hlt : (j : ℕ) < k.val + 1 ↔ (j : ℕ) < k.val := by omega
+            by_cases hjlt : (j : ℕ) < k.val <;> simp [hjk, hlt, hjlt]
         simp_rw [hsingle, Finset.sum_ite_eq', Finset.mem_univ]
         simp
       simp only [Fin.val_succ, Fin.val_castSucc]
@@ -181,7 +183,7 @@ private def dyadicDiffHomeomorph (m : ℕ) :
       (continuous_pi fun _ ↦ (continuous_apply _).sub (continuous_apply _))
   continuous_invFun := continuous_pi fun i ↦
     continuous_fst.add (continuous_finset_sum_aux (Finset.univ : Finset (Fin (2 ^ m)))
-      (fun (j : Fin (2 ^ m)) (p : ℝ × (Fin (2 ^ m) → ℝ)) ↦ if (j : ℕ) < i.1 then p.2 j else 0)
+      (fun (j : Fin (2 ^ m)) (p : ℝ × (Fin (2 ^ m) → ℝ)) ↦ if (j : ℕ) < i.val then p.2 j else 0)
       fun j _ ↦ by
         split_ifs
         exacts [(continuous_apply j).comp continuous_snd, continuous_const])
@@ -244,13 +246,12 @@ private lemma map_dyadicIncrements_stdWienerMeasure (m : ℕ) :
         (Measure.pi fun _ : Fin (2 ^ m) ↦ gaussianReal 0 (((2 : ℝ≥0) ^ m)⁻¹)) := by
   let tgrid : Fin (2 ^ m + 1) → ℝ≥0 := fun k ↦
     ⟨(TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m k : ℝ),
-      (TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m k).2.1⟩
+      (TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m k).property.1⟩
   have ht_mono : Monotone tgrid := fun i j hij ↦ by
     change (TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m i : ℝ) ≤
       TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m j
-    simp only [TauCeti.coe_dyadicPoint, zero_add, sub_zero]
-    gcongr
-    exact Nat.cast_le.mpr hij
+    simp only [TauCeti.coe_dyadicPoint]
+    exact TauCeti.monotone_dyadicNode zero_le_one m hij
   have hU := hasLaw_unitIntervalRestrict_stdWienerMeasure
     isPreBrownianReal_gluedWienerProcess continuous_gluedWienerProcess
   have hind := hasIndepIncrements_gluedWienerProcess (2 ^ m) tgrid ht_mono
@@ -270,9 +271,8 @@ private lemma map_dyadicIncrements_stdWienerMeasure (m : ℕ) :
       have hcast : (tgrid k.castSucc : ℝ) =
           (TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m k.castSucc : ℝ) := rfl
       rw [hsucc, hcast]
-      simp only [TauCeti.coe_dyadicPoint, Fin.val_succ, Fin.val_castSucc, zero_add, sub_zero,
-        Nat.cast_add, Nat.cast_one, NNReal.coe_inv, NNReal.coe_pow, NNReal.coe_ofNat]
-      ring
+      simp only [TauCeti.coe_dyadicPoint, Fin.val_succ, Fin.val_castSucc, TauCeti.dyadicNode_succ,
+        add_sub_cancel_left, sub_zero, NNReal.coe_inv, NNReal.coe_pow, NNReal.coe_ofNat, one_div]
     rwa [hdiff_eq] at hlaw_k
   let D : C(unitInterval, ℝ) → Fin (2 ^ m) → ℝ := fun γ k ↦
     γ (TauCeti.dyadicPoint (zero_le_one : (0 : ℝ) ≤ 1) m k.succ) -
@@ -326,16 +326,16 @@ theorem map_dyadicIncrements_gwnLaw (σ : ℝ) {f : ℝ → ℝ}
     ext w
     · simp [A, dyadicIncrements_def, antiderivUnitInterval_apply_zero]
     · rename_i k
-      simp only [Function.comp_apply, A, dyadicIncrements_def, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [Function.comp_apply, A, dyadicIncrements_def, add_apply,
+        smul_apply, smul_eq_mul]
       have hsub := antiderivUnitInterval_sub_apply hf
         (TauCeti.dyadicPoint zero_le_one m k.castSucc)
         (TauCeti.dyadicPoint zero_le_one m k.succ)
       have hsub' :
           antiderivUnitInterval f (TauCeti.dyadicPoint zero_le_one m k.succ) -
             antiderivUnitInterval f (TauCeti.dyadicPoint zero_le_one m k.castSucc) = μ k := by
-        simpa only [μ, TauCeti.coe_dyadicPoint, Fin.val_succ, Fin.val_castSucc, zero_add,
-          sub_zero, one_mul, Nat.cast_add, Nat.cast_one, mul_one_div] using hsub
+        simpa only [μ, TauCeti.coe_dyadicPoint, TauCeti.dyadicNode_def, Fin.val_succ,
+          Fin.val_castSucc, zero_add, sub_zero, mul_one, Nat.cast_add, Nat.cast_one] using hsub
       linarith
   have hshift_meas :
       Measurable (fun w : C(unitInterval, ℝ) ↦ σ • w + antiderivUnitInterval f) :=
@@ -377,10 +377,10 @@ end DyadicIncrements
 section DyadicL2Convergence
 
 private lemma dyadicCell_two_pow_add_eq (m : ℕ) (k : Fin (2 ^ m)) :
-    TauCeti.unitInterval.dyadicCell (2 ^ m + k.1) =
+    TauCeti.unitInterval.dyadicCell (2 ^ m + k.val) =
       TauCeti.unitInterval.cellFin (2 ^ m) ⁻¹' {k} := by
-  have hk_lt : k.1 < 2 ^ m := k.isLt
-  have hlog : Nat.log 2 (2 ^ m + k.1) = m := by
+  have hk_lt : k.val < 2 ^ m := k.isLt
+  have hlog : Nat.log 2 (2 ^ m + k.val) = m := by
     refine Nat.log_eq_of_pow_le_of_lt_pow (Nat.le_add_right _ _) ?_
     rw [pow_succ]; omega
   rw [TauCeti.unitInterval.dyadicCell_eq_preimage_cellIdx (by positivity), hlog,
@@ -391,73 +391,73 @@ private lemma subtype_val_image_cellFin (m : ℕ) (k : Fin (2 ^ m)) :
       Set.Ioc ((k : ℝ) / (2 : ℝ) ^ m) (((k : ℝ) + 1) / (2 : ℝ) ^ m) := by
   have hm_pos : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
   rw [TauCeti.unitInterval.preimage_cellFin_singleton]
-  rcases Nat.lt_or_ge (k.1 + 1) (2 ^ m) with hlt | hge
-  · have ha : (k.1 : ℝ) / 2 ^ m ∈ Set.Icc (0 : ℝ) 1 :=
+  rcases Nat.lt_or_ge (k.val + 1) (2 ^ m) with hlt | hge
+  · have ha : (k.val : ℝ) / 2 ^ m ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨by positivity, (div_le_one hm_pos).2 (by exact_mod_cast k.isLt.le)⟩
-    have hb : ((k.1 : ℝ) + 1) / 2 ^ m ∈ Set.Icc (0 : ℝ) 1 :=
+    have hb : ((k.val : ℝ) + 1) / 2 ^ m ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨by positivity, (div_le_one hm_pos).2 (by exact_mod_cast hlt.le)⟩
     have hset :
         TauCeti.unitInterval.cellIdx (2 ^ m) ⁻¹' {(k : ℕ)} =
-          Set.Ico (⟨(k.1 : ℝ) / 2 ^ m, ha⟩ : unitInterval)
-            ⟨((k.1 : ℝ) + 1) / 2 ^ m, hb⟩ := by
+          Set.Ico (⟨(k.val : ℝ) / 2 ^ m, ha⟩ : unitInterval)
+            ⟨((k.val : ℝ) + 1) / 2 ^ m, hb⟩ := by
       ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_Ico,
         ← Subtype.coe_le_coe, ← Subtype.coe_lt_coe]
       simpa using TauCeti.unitInterval.cellIdx_eq_iff_of_succ_lt hlt x
-    rw [hset, unitInterval.image_subtype_val_Ico]
+    rw [hset, unitInterval.image_subtypeVal_Ico]
     exact Ico_ae_eq_Ioc
-  · have hk_eq : k.1 = 2 ^ m - 1 := by have := k.isLt; omega
-    have ha : (k.1 : ℝ) / 2 ^ m ∈ Set.Icc (0 : ℝ) 1 :=
+  · have hk_eq : k.val = 2 ^ m - 1 := by have := k.isLt; omega
+    have ha : (k.val : ℝ) / 2 ^ m ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨by positivity, (div_le_one hm_pos).2 (by exact_mod_cast k.isLt.le)⟩
     have hset :
         TauCeti.unitInterval.cellIdx (2 ^ m) ⁻¹' {(k : ℕ)} =
-          Set.Ici (⟨(k.1 : ℝ) / 2 ^ m, ha⟩ : unitInterval) := by
+          Set.Ici (⟨(k.val : ℝ) / 2 ^ m, ha⟩ : unitInterval) := by
       ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_Ici, ← Subtype.coe_le_coe]
       simpa only [← hk_eq, Nat.cast_pow, Nat.cast_ofNat] using
-        TauCeti.unitInterval.cellIdx_eq_sub_one_iff (Nat.two_pow_pos m) x
+        TauCeti.unitInterval.cellIdx_eq_sub_one_iff (m := 2 ^ m) x
     have himg :
-        ((↑) : unitInterval → ℝ) '' Set.Ici (⟨(k.1 : ℝ) / 2 ^ m, ha⟩ : unitInterval) =
-          Set.Icc ((k.1 : ℝ) / 2 ^ m) 1 := by
+        ((↑) : unitInterval → ℝ) '' Set.Ici (⟨(k.val : ℝ) / 2 ^ m, ha⟩ : unitInterval) =
+          Set.Icc ((k.val : ℝ) / 2 ^ m) 1 := by
       ext y
       simp only [Set.mem_image, Set.mem_Ici, Set.mem_Icc, Subtype.exists, ← Subtype.coe_le_coe,
         exists_and_right, exists_eq_right]
       exact ⟨fun ⟨⟨_, hy1⟩, hy0⟩ ↦ ⟨hy0, hy1⟩, fun ⟨hy0, hy1⟩ ↦ ⟨⟨ha.1.trans hy0, hy1⟩, hy0⟩⟩
-    have htop_one : ((k.1 : ℝ) + 1) / (2 : ℝ) ^ m = 1 := by
-      have hk1 : (k.1 : ℝ) + 1 = (2 : ℝ) ^ m := by
-        exact_mod_cast (show k.1 + 1 = 2 ^ m by omega)
+    have htop_one : ((k.val : ℝ) + 1) / (2 : ℝ) ^ m = 1 := by
+      have hk1 : (k.val : ℝ) + 1 = (2 : ℝ) ^ m := by
+        exact_mod_cast (show k.val + 1 = 2 ^ m by omega)
       rw [hk1, div_self hm_pos.ne']
     rw [hset, himg, htop_one]
     exact Ioc_ae_eq_Icc.symm
 
 private lemma setAverage_dyadicCell_two_pow (h : ℝ → ℝ) (m : ℕ) (k : Fin (2 ^ m)) :
-    (⨍ y in TauCeti.unitInterval.dyadicCell (2 ^ m + k.1), h (y : ℝ)) =
+    (⨍ y in TauCeti.unitInterval.dyadicCell (2 ^ m + k.val), h (y : ℝ)) =
       (2 : ℝ) ^ m * ∫ t in ((k : ℝ) / (2 : ℝ) ^ m)..(((k : ℝ) + 1) / (2 : ℝ) ^ m), h t := by
-  have hcell : TauCeti.unitInterval.dyadicCell (2 ^ m + k.1) =
+  have hcell : TauCeti.unitInterval.dyadicCell (2 ^ m + k.val) =
       TauCeti.unitInterval.cellFin (2 ^ m) ⁻¹' {k} := dyadicCell_two_pow_add_eq m k
   have hvol :
-      (volume : Measure unitInterval) (TauCeti.unitInterval.dyadicCell (2 ^ m + k.1)) =
+      (volume : Measure unitInterval) (TauCeti.unitInterval.dyadicCell (2 ^ m + k.val)) =
         ((2 : ℝ≥0∞) ^ m)⁻¹ := by
     rw [hcell, TauCeti.unitInterval.preimage_cellFin_singleton,
       TauCeti.unitInterval.volume_preimage_cellIdx k.isLt]
     simp
   have hvol_real :
-      (volume : Measure unitInterval).real (TauCeti.unitInterval.dyadicCell (2 ^ m + k.1)) =
+      (volume : Measure unitInterval).real (TauCeti.unitInterval.dyadicCell (2 ^ m + k.val)) =
         ((2 : ℝ) ^ m)⁻¹ := by
     rw [measureReal_def, hvol, ENNReal.toReal_inv, ENNReal.toReal_pow]
     simp
   have hk_le : ((k : ℝ) / (2 : ℝ) ^ m) ≤ (((k : ℝ) + 1) / (2 : ℝ) ^ m) := by
     gcongr; linarith
   have hint_set :
-      ∫ y in TauCeti.unitInterval.dyadicCell (2 ^ m + k.1), h (y : ℝ) =
+      ∫ y in TauCeti.unitInterval.dyadicCell (2 ^ m + k.val), h (y : ℝ) =
         ∫ t in ((k : ℝ) / (2 : ℝ) ^ m)..(((k : ℝ) + 1) / (2 : ℝ) ^ m), h t := by
     rw [hcell, intervalIntegral.integral_of_le hk_le]
     let img : Set ℝ :=
       ((↑) : unitInterval → ℝ) '' (TauCeti.unitInterval.cellFin (2 ^ m) ⁻¹' {k})
     have hsub_icc : img ⊆ Set.Icc (0 : ℝ) 1 := by
-      rintro _ ⟨y, _, rfl⟩; exact y.2
-    have hm_coe := unitInterval.measurePreserving_coe.setIntegral_preimage_emb
-      unitInterval.measurableEmbedding_coe h img
+      rintro _ ⟨y, _, rfl⟩; exact y.property
+    have hm_coe := unitInterval.measurePreserving_subtypeVal.setIntegral_preimage_emb
+      unitInterval.measurableEmbedding_subtypeVal h img
     rw [Subtype.val_injective.preimage_image] at hm_coe
     change _ = ∫ t, h t ∂(volume.restrict (Set.Ioc ((k : ℝ) / (2 : ℝ) ^ m)
       (((k : ℝ) + 1) / (2 : ℝ) ^ m)))
@@ -479,7 +479,7 @@ private lemma tendsto_dyadic_sq_sum_integral {h : ℝ → ℝ}
       atTop (𝓝 (∫ x in (0 : ℝ)..1, h x ^ 2)) := by
   let hI : unitInterval → ℝ := fun x ↦ h x
   have hhI : MemLp hI 2 (volume : Measure unitInterval) :=
-    hh.comp_measurePreserving unitInterval.measurePreserving_coe
+    hh.comp_measurePreserving unitInterval.measurePreserving_subtypeVal
   have hhI_int : Integrable hI (volume : Measure unitInterval) := hhI.integrable one_le_two
   let hL : Lp ℝ 2 (volume : Measure unitInterval) := hhI.toLp hI
   have hm_lp : ∀ m : ℕ,

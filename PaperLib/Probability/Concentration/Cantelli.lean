@@ -63,6 +63,11 @@ variance `v > 0` and threshold `t > 0`:
   `ProbabilityTheory.cantelliExtremalMeasure_real_sub_integral_ge_eq`,
   `ProbabilityTheory.exists_nontrivial_cantelli_sharp`: two-point extremal Bernoulli construction
   and sharpness of Cantelli's inequality on `ℝ`.
+
+## References
+
+* Nikhil Bansal, Ohad Feldheim, *The Power of Two Choices in Graphical Allocation*,
+  arXiv:2106.06051 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

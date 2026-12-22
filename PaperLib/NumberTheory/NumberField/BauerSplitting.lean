@@ -205,12 +205,12 @@ theorem splittingPrimeSet_congr {K L₁ L₂ : Type*} [Field K]
     ext Q
     simp only [Set.mem_image]
     refine ⟨fun ⟨_, _⟩ ↦ ⟨Ideal.comap (φ.symm : 𝓞 L₂ →+* 𝓞 L₁) Q,
-        ⟨Ideal.IsPrime.comap _, Ideal.comap_liesOver Q 𝔭.asIdeal φ.symm⟩, ?_⟩,
+        ⟨Ideal.IsPrime.comap _, Ideal.comap_liesOver Q 𝔭.asIdeal φ.symm.toAlgHom⟩, ?_⟩,
       fun ⟨R, ⟨_, _⟩, hQR⟩ ↦ ?_⟩
     · ext x
       simp [Ideal.mem_comap]
     · subst hQR
-      exact ⟨Ideal.IsPrime.comap _, Ideal.comap_liesOver R 𝔭.asIdeal φ⟩
+      exact ⟨Ideal.IsPrime.comap _, Ideal.comap_liesOver R 𝔭.asIdeal φ.toAlgHom⟩
   rw [himg, Set.ncard_image_of_injective _ hinj]
 
 /-- Every height-one prime of `𝓞 K` splits completely in the bottom intermediate field `⊥`. -/

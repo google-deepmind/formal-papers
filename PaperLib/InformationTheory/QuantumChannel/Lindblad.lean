@@ -49,6 +49,12 @@ quantum dynamical semigroups `t ↦ expSuperop t L`:
   `Matrix.isQuantumChannel_expSuperop_iff_exists_lindblad_jump`.
 - `Matrix.exists_gkslGenerator_qubit_witness`,
   `Matrix.exists_isStarPreserving_traceZero_not_cp_expSuperop_fin_two`.
+
+## References
+
+* Michel Berthier, Gabriel Niebel, Edoardo Provenzi, *Markovian dynamics of single-rebit open
+  quantum systems with applications to colour perception*, arXiv:2606.08117 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +329,7 @@ private lemma tendsto_exp_mul_euler_pow_ring (𝕜 : Type*) [RCLike 𝕜] {𝔸 
   have hM_pow : M ^ (m - 1) ≤ Real.exp C := by
     calc M ^ (m - 1) ≤ M ^ m :=
           pow_le_pow_right₀ (Real.one_le_exp (by positivity)) (Nat.sub_le m 1)
-      _ = Real.exp ((m : ℝ) * (C * (1 / (m : ℝ)))) := by dsimp [M]; rw [← Real.exp_nat_mul]
+      _ = Real.exp ((m : ℝ) * (C * (1 / (m : ℝ)))) := by dsimp [M]; rw [← Real.exp_natCast_mul]
       _ = Real.exp C := by congr 1; field_simp [hm_pos.ne']
   have hexp_pow (z : 𝕜) (k : ℕ) :
       NormedSpace.exp (z • (a + b)) ^ k = NormedSpace.exp (((k : 𝕜) * z) • (a + b)) := by
@@ -906,11 +912,11 @@ private lemma exists_traceless_orthonormal_basis {n : Type*} [Fintype n] [Decida
     rw [hfinS, hfinE] at hsum; omega
   let bS : OrthonormalBasis (Fin (Fintype.card n ^ 2 - 1)) ℂ Sᗮ :=
     (stdOrthonormalBasis ℂ Sᗮ).reindex (finCongr hdim)
-  let F : Fin (Fintype.card n ^ 2 - 1) → Matrix n n ℂ := fun k ↦ matEuclEquiv.symm (bS k).1
-  have hF_eucl (k : Fin (Fintype.card n ^ 2 - 1)) : matEuclEquiv (F k) = (bS k).1 :=
+  let F : Fin (Fintype.card n ^ 2 - 1) → Matrix n n ℂ := fun k ↦ matEuclEquiv.symm (bS k).val
+  have hF_eucl (k : Fin (Fintype.card n ^ 2 - 1)) : matEuclEquiv (F k) = (bS k).val :=
     matEuclEquiv.apply_symm_apply _
   have hF_tr (k : Fin (Fintype.card n ^ 2 - 1)) : (F k).trace = 0 := by
-    have horth : ⟪u₁, (bS k).1⟫_ℂ = 0 := (bS k).2 u₁ (Submodule.mem_span_singleton_self u₁)
+    have horth : ⟪u₁, (bS k).val⟫_ℂ = 0 := (bS k).property u₁ (Submodule.mem_span_singleton_self u₁)
     rw [← hF_eucl k, inner_matEuclEquiv, conjTranspose_one, Matrix.one_mul] at horth
     exact horth
   have hF_on (k l : Fin (Fintype.card n ^ 2 - 1)) :
@@ -925,7 +931,7 @@ private lemma exists_traceless_orthonormal_basis {n : Type*} [Fintype n] [Decida
       trace_conjTranspose, star_eq_zero, trace_sub, trace_smul, trace_one, smul_eq_mul, mul_assoc,
       mul_comm Y.trace, ← mul_assoc, inv_mul_cancel₀ hd_ne, one_mul, sub_self]
   let y_perp : Sᗮ := ⟨matEuclEquiv (Y - Y₀), hYperp_mem⟩
-  have hval := congrArg (fun z : Sᗮ ↦ matEuclEquiv.symm z.1) (bS.sum_repr' y_perp)
+  have hval := congrArg (fun z : Sᗮ ↦ matEuclEquiv.symm z.val) (bS.sum_repr' y_perp)
   simp only [Submodule.coe_sum, SetLike.val_smul, map_sum, map_smul,
     LinearEquiv.symm_apply_apply, y_perp] at hval
   have hcoeff (k : Fin (Fintype.card n ^ 2 - 1)) :

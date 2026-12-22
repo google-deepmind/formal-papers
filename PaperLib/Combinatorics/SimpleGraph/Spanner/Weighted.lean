@@ -70,6 +70,11 @@ spanners, and metrication (`SimpleGraph.metricize`):
 * `SimpleGraph.triWeight`, `SimpleGraph.triWeight_symm`,
   `SimpleGraph.metricize_completeGraph_three_eq`,
   `SimpleGraph.isMinWeightSpanner_completeGraph_three_witness`.
+
+## References
+
+* Fritz Bökler, Markus Chimani, Henning Jasper, Mirko H. Wagner, *Exact Minimum Weight Spanners
+  via Column Generation*, arXiv:2406.19164 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -632,7 +637,7 @@ theorem le_metricize_of_isMinWeightSpanner {G H : SimpleGraph V} [Fintype V]
     obtain ⟨R, hR_wt⟩ := exists_isPath_weight_eq_weightedDist H hwH hrH
     by_cases heR : s(u, v) ∈ R.val.edges
     · obtain ⟨x, y, p₁, p₂, hxy, hsplit_wt, hp₁_not, hp₂_not⟩ :=
-        exists_split_walk_of_edges_nodup w R.val R.2.isTrail.edges_nodup heR
+        exists_split_walk_of_edges_nodup w R.val R.property.isTrail.edges_nodup heR
       obtain ⟨p₁', hp₁'⟩ := lift_walk_avoiding_edge w hH₁_lift p₁ hp₁_not
       obtain ⟨p₂', hp₂'⟩ := lift_walk_avoiding_edge w hH₁_lift p₂ hp₂_not
       rcases Sym2.eq_iff.mp hxy with ⟨hxu, hyv⟩ | ⟨hxv, hyu⟩
@@ -694,7 +699,7 @@ theorem le_metricize_of_isMinWeightSpanner {G H : SimpleGraph V} [Fintype V]
     have hfuv : f s(u, v) = w u v := Sym2.lift_mk ⟨w, hw.symm⟩ u v
     have hEP : ∑ e ∈ E_P, f e = G.weightedDist w u v := by
       simpa [f, E_P] using
-        (sum_edges_toFinset_eq_weight w hw.symm P.val P.2.isTrail.edges_nodup).trans hP_wt
+        (sum_edges_toFinset_eq_weight w hw.symm P.val P.property.isTrail.edges_nodup).trans hP_wt
     linarith
   exact not_lt_of_ge (hH.le_totalEdgeWeight hH'_span) hwt_lt
 

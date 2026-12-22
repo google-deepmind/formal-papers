@@ -73,6 +73,8 @@ and diagonalizable matrix evaluation, and the `Fin 2` nilpotent Jordan-block for
   DOI: `10.1137/1.9780898717778`.
 * R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press, 1991.
   DOI: `10.1017/cbo9780511840371`.
+* Primitivo B. Acosta-Humánez, Randy Leonardo, Máximo Santana, *Algebraic Aspects of combined
+  matrices*, arXiv:2202.06848 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

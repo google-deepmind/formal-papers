@@ -7,6 +7,7 @@ public import Mathlib.Basic.Real.Basic
 
 import PaperLib.RingTheory.Jacobson.Quotient
 import PaperLib.RingTheory.LocalRing.Noncommutative
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.ZMod.LocalRing
 
 /-!
@@ -76,6 +77,8 @@ commutative and noncommutative witnesses:
 * G. Borooah, A. J. Diesl, and T. J. Dorsey, *Strongly clean triangular matrix rings over local
   rings*, Journal of Algebra 312 (2007), no. 2, 773–797.
 * H. Chen, *On strongly J-clean rings*, Communications in Algebra 38 (2010), no. 10, 3790–3804.
+* Arash Javan, Ahmad Moussavi, Peter Danchev, *Generalizing Semi-$n$-Potent Rings*,
+  arXiv:2501.14632 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +127,7 @@ theorem isBleached_def :
       ∀ ⦃a b : R⦄, IsUnit a → b ∈ Ring.jacobson R →
         Function.Surjective (leftMulSubRightMul a b) ∧
           Function.Surjective (leftMulSubRightMul b a) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.surjective_leftMulSubRightMul, fun h ↦ ⟨h⟩⟩
 
 /-- Logical equivalence for `Ring.IsBleached`. -/
 theorem isBleached_iff :
@@ -331,13 +334,13 @@ variable {ι R : Type*} [Fintype ι] [LinearOrder ι] [Ring R]
 `Matrix.upperTriangularSubring ι R` if and only if every diagonal entry `M.1 i i` is a unit in `R`.
 -/
 theorem isUnit_upperTriangularSubring_iff {M : upperTriangularSubring ι R} :
-    IsUnit M ↔ ∀ i : ι, IsUnit (M.1 i i) := by
-  have hM : M.1.IsUpperTriangular := mem_upperTriangularSubring.mp M.2
-  rw [← BlockTriangular.exists_blockTriangular_inv_iff_forall_diag (U := M.1) hM]
+    IsUnit M ↔ ∀ i : ι, IsUnit (M.val i i) := by
+  have hM : M.val.IsUpperTriangular := mem_upperTriangularSubring.mp M.property
+  rw [← BlockTriangular.exists_blockTriangular_inv_iff_forall_diag (U := M.val) hM]
   constructor
   · rintro ⟨u, rfl⟩
     let v : upperTriangularSubring ι R := ↑u⁻¹
-    exact ⟨v.1, mem_upperTriangularSubring.mp v.2,
+    exact ⟨v.val, mem_upperTriangularSubring.mp v.property,
       congrArg Subtype.val u.mul_inv, congrArg Subtype.val u.inv_mul⟩
   · rintro ⟨V, hV, hMV, hVM⟩
     exact ⟨⟨M, ⟨V, mem_upperTriangularSubring.mpr hV⟩, Subtype.ext hMV, Subtype.ext hVM⟩, rfl⟩
@@ -346,8 +349,8 @@ theorem isUnit_upperTriangularSubring_iff {M : upperTriangularSubring ι R} :
 `Ring.jacobson (Matrix.upperTriangularSubring ι R)` if and only if every diagonal entry `M.1 i i`
 lies in `Ring.jacobson R`. -/
 theorem mem_jacobson_upperTriangularSubring_iff {M : upperTriangularSubring ι R} :
-    M ∈ Ring.jacobson (upperTriangularSubring ι R) ↔ ∀ i : ι, M.1 i i ∈ Ring.jacobson R := by
-  have hM : M.1.IsUpperTriangular := mem_upperTriangularSubring.mp M.2
+    M ∈ Ring.jacobson (upperTriangularSubring ι R) ↔ ∀ i : ι, M.val i i ∈ Ring.jacobson R := by
+  have hM : M.val.IsUpperTriangular := mem_upperTriangularSubring.mp M.property
   rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left]
   simp_rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left,
     isUnit_upperTriangularSubring_iff, Subring.coe_add, OneMemClass.coe_one,
@@ -356,13 +359,13 @@ theorem mem_jacobson_upperTriangularSubring_iff {M : upperTriangularSubring ι R
   · intro h i y
     let Y : upperTriangularSubring ι R :=
       ⟨diagonal (fun _ ↦ y), mem_upperTriangularSubring.mpr (blockTriangular_diagonal _)⟩
-    have hdiag : (Y.1 * M.1) i i = y * M.1 i i := by
+    have hdiag : (Y.val * M.val) i i = y * M.val i i := by
       rw [mul_apply_diag_of_isUpperTriangular (blockTriangular_diagonal _) hM i, diagonal_apply_eq]
     simpa [Y, hdiag] using h Y i
   · intro h Y i
-    have hY : Y.1.IsUpperTriangular := mem_upperTriangularSubring.mp Y.2
+    have hY : Y.val.IsUpperTriangular := mem_upperTriangularSubring.mp Y.property
     rw [mul_apply_diag_of_isUpperTriangular hY hM i]
-    exact h i (Y.1 i i)
+    exact h i (Y.val i i)
 
 end UpperTriangularUnitsAndJacobson
 
@@ -370,21 +373,21 @@ section IntervalEmb
 
 /-- Order-connected interval embedding `Fin (j.1 - i.1 + 1) ↪ Fin n` sending `t ↦ i + t` for
 `i ≤ j : Fin n`. -/
-def intervalEmb {n : ℕ} (i j : Fin n) (hij : i ≤ j) : Fin (j.1 - i.1 + 1) ↪ Fin n where
-  toFun t := ⟨i.1 + t.1, by
-    have ht := t.isLt; have hj := j.isLt; have hle : i.1 ≤ j.1 := hij; omega⟩
+def intervalEmb {n : ℕ} (i j : Fin n) (hij : i ≤ j) : Fin (j.val - i.val + 1) ↪ Fin n where
+  toFun t := ⟨i.val + t.val, by
+    have ht := t.isLt; have hj := j.isLt; have hle : i.val ≤ j.val := hij; omega⟩
   inj' _ _ h := Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega)
 
 /-- Definitional unfolding of `Matrix.intervalEmb`. -/
 theorem intervalEmb_def {n : ℕ} (i j : Fin n) (hij : i ≤ j) :
     ⇑(intervalEmb i j hij) =
-      fun t : Fin (j.1 - i.1 + 1) ↦ (⟨i.1 + t.1, (intervalEmb i j hij t).isLt⟩ : Fin n) :=
+      fun t : Fin (j.val - i.val + 1) ↦ (⟨i.val + t.val, (intervalEmb i j hij t).isLt⟩ : Fin n) :=
   rfl
 
 /-- Natural-number value of `Matrix.intervalEmb i j hij t`. -/
 @[simp, grind =]
 theorem intervalEmb_apply_val {n : ℕ} (i j : Fin n) (hij : i ≤ j)
-    (t : Fin (j.1 - i.1 + 1)) : (intervalEmb i j hij t).1 = i.1 + t.1 :=
+    (t : Fin (j.val - i.val + 1)) : (intervalEmb i j hij t).val = i.val + t.val :=
   rfl
 
 /-- `Matrix.intervalEmb` sends `0` to the left endpoint `i`. -/
@@ -396,9 +399,9 @@ theorem intervalEmb_zero {n : ℕ} (i j : Fin n) (hij : i ≤ j) :
 /-- `Matrix.intervalEmb` sends `Fin.last (j.1 - i.1)` to the right endpoint `j`. -/
 @[simp]
 theorem intervalEmb_last {n : ℕ} (i j : Fin n) (hij : i ≤ j) :
-    intervalEmb i j hij (Fin.last (j.1 - i.1)) = j := by
+    intervalEmb i j hij (Fin.last (j.val - i.val)) = j := by
   apply Fin.ext
-  have hle : i.1 ≤ j.1 := hij
+  have hle : i.val ≤ j.val := hij
   simp only [intervalEmb_apply_val, Fin.val_last]
   omega
 
@@ -415,11 +418,11 @@ theorem range_intervalEmb {n : ℕ} (i j : Fin n) (hij : i ≤ j) :
   constructor
   · rintro ⟨t, rfl⟩
     have ht := t.isLt
-    have hle : i.1 ≤ j.1 := hij
+    have hle : i.val ≤ j.val := hij
     simp only [intervalEmb_apply_val]
     omega
   · rintro ⟨hik, hkj⟩
-    refine ⟨⟨k.1 - i.1, by omega⟩, Fin.ext ?_⟩
+    refine ⟨⟨k.val - i.val, by omega⟩, Fin.ext ?_⟩
     simp only [intervalEmb_apply_val]
     omega
 
@@ -486,8 +489,8 @@ private lemma sum_Ioo_zero_lt_eq {n : ℕ} [NeZero n] {j : Fin n} (hj0 : 0 < j)
     (X * Y) 0 j =
       X 0 0 * Y 0 j + (∑ k ∈ Finset.Ioo (0 : Fin n) ⊤, X 0 k * Y k j) := by
   have hn2 : 2 ≤ n := by
-    have h1 : 0 < j.1 := hj0
-    have h2 : j.1 < (⊤ : Fin n).1 := hjtop
+    have h1 : 0 < j.val := hj0
+    have h2 : j.val < (⊤ : Fin n).val := hjtop
     rw [Fin.val_top] at h2
     omega
   rw [Matrix.mul_apply, ← Finset.sum_subset (Finset.subset_univ (Finset.Icc (0 : Fin n) ⊤))]
@@ -504,8 +507,8 @@ private lemma sum_Ioo_lt_top_eq {n : ℕ} [NeZero n] {i : Fin n} (hi0 : 0 < i)
     (X * Y) i ⊤ =
       (∑ k ∈ Finset.Ioo (0 : Fin n) ⊤, X i k * Y k ⊤) + X i ⊤ * Y ⊤ ⊤ := by
   have hn2 : 2 ≤ n := by
-    have h1 : 0 < i.1 := hi0
-    have h2 : i.1 < (⊤ : Fin n).1 := hitop
+    have h1 : 0 < i.val := hi0
+    have h2 : i.val < (⊤ : Fin n).val := hitop
     rw [Fin.val_top] at h2
     omega
   rw [Matrix.mul_apply, ← Finset.sum_subset (Finset.subset_univ (Finset.Icc (0 : Fin n) ⊤))]
@@ -959,8 +962,8 @@ variable {R : Type*} [Ring R]
 
 private lemma upper_mul_sub_eq_of_lt {n : ℕ} {A E E' : Matrix (Fin n) (Fin n) R}
     (hA : A.IsUpperTriangular) (hE : E.IsUpperTriangular) (hE' : E'.IsUpperTriangular)
-    {k : ℕ} (hagree : ∀ a b : Fin n, b.1 - a.1 < k → E' a b = E a b)
-    {i j : Fin n} (hij : j.1 - i.1 < k) :
+    {k : ℕ} (hagree : ∀ a b : Fin n, b.val - a.val < k → E' a b = E a b)
+    {i j : Fin n} (hij : j.val - i.val < k) :
     (E' * E' - E') i j = (E * E - E) i j ∧ (A * E' - E' * A) i j = (A * E - E * A) i j := by
   have hEE : (E' * E') i j = (E * E) i j := by
     simp only [Matrix.mul_apply]
@@ -969,8 +972,8 @@ private lemma upper_mul_sub_eq_of_lt {n : ℕ} {A E E' : Matrix (Fin n) (Fin n) 
     · simp only [hE' hit, hE hit, zero_mul]
     · by_cases htj : j < t
       · simp only [hE' htj, hE htj, mul_zero]
-      · have hi1 : i.1 ≤ t.1 := not_lt.mp hit
-        have hj1 : t.1 ≤ j.1 := not_lt.mp htj
+      · have hi1 : i.val ≤ t.val := not_lt.mp hit
+        have hj1 : t.val ≤ j.val := not_lt.mp htj
         rw [hagree i t (by omega), hagree t j (by omega)]
   have hAE : (A * E') i j = (A * E) i j := by
     simp only [Matrix.mul_apply]
@@ -979,8 +982,8 @@ private lemma upper_mul_sub_eq_of_lt {n : ℕ} {A E E' : Matrix (Fin n) (Fin n) 
     · simp only [hA hit, zero_mul]
     · by_cases htj : j < t
       · simp only [hE' htj, hE htj, mul_zero]
-      · have hi1 : i.1 ≤ t.1 := not_lt.mp hit
-        have hj1 : t.1 ≤ j.1 := not_lt.mp htj
+      · have hi1 : i.val ≤ t.val := not_lt.mp hit
+        have hj1 : t.val ≤ j.val := not_lt.mp htj
         rw [hagree t j (by omega)]
   have hEA : (E' * A) i j = (E * A) i j := by
     simp only [Matrix.mul_apply]
@@ -989,8 +992,8 @@ private lemma upper_mul_sub_eq_of_lt {n : ℕ} {A E E' : Matrix (Fin n) (Fin n) 
     · simp only [hE' hit, hE hit, zero_mul]
     · by_cases htj : j < t
       · simp only [hA htj, mul_zero]
-      · have hi1 : i.1 ≤ t.1 := not_lt.mp hit
-        have hj1 : t.1 ≤ j.1 := not_lt.mp htj
+      · have hi1 : i.val ≤ t.val := not_lt.mp hit
+        have hj1 : t.val ≤ j.val := not_lt.mp htj
         rw [hagree i t (by omega)]
   exact ⟨by rw [Matrix.sub_apply, Matrix.sub_apply, hEE, hagree i j hij],
     by rw [Matrix.sub_apply, Matrix.sub_apply, hAE, hEA]⟩
@@ -1004,16 +1007,16 @@ theorem exists_idempotent_commute_of_diag {n : ℕ}
     (A : upperTriangularSubring (Fin n) R) (eDiag : Fin n → R)
     (he : ∀ i : Fin n, eDiag i = 0 ∨ eDiag i = 1)
     (hsurj : ∀ i j : Fin n, i < j →
-      ¬ Function.Surjective (Ring.leftMulSubRightMul (A.1 i i) (A.1 j j)) →
+      ¬ Function.Surjective (Ring.leftMulSubRightMul (A.val i i) (A.val j j)) →
         eDiag i = eDiag j) :
     ∃ E : upperTriangularSubring (Fin n) R,
-      IsIdempotentElem E ∧ Commute A E ∧ ∀ i : Fin n, E.1 i i = eDiag i := by
+      IsIdempotentElem E ∧ Commute A E ∧ ∀ i : Fin n, E.val i i = eDiag i := by
   classical
-  have hA : A.1.IsUpperTriangular := mem_upperTriangularSubring.mp A.2
+  have hA : A.val.IsUpperTriangular := mem_upperTriangularSubring.mp A.property
   have hind : ∀ m : ℕ, ∃ E : Matrix (Fin n) (Fin n) R,
       E.IsUpperTriangular ∧ (∀ i : Fin n, E i i = eDiag i) ∧
-        ∀ i j : Fin n, j.1 - i.1 < m + 1 →
-          (E * E - E) i j = 0 ∧ (A.1 * E - E * A.1) i j = 0 := by
+        ∀ i j : Fin n, j.val - i.val < m + 1 →
+          (E * E - E) i j = 0 ∧ (A.val * E - E * A.val) i j = 0 := by
     intro m
     induction m with
     | zero =>
@@ -1037,23 +1040,23 @@ theorem exists_idempotent_commute_of_diag {n : ℕ}
     | succ m ih =>
       obtain ⟨E, hE, hdiag, hstep⟩ := ih
       let k : ℕ := m + 1
-      have hcorner (i j : Fin n) (hdiff : j.1 - i.1 = k) :
+      have hcorner (i j : Fin n) (hdiff : j.val - i.val = k) :
           ∃ z : R,
             let e := Matrix.intervalEmb i j (Fin.le_iff_val_le_val.mpr (by omega))
-            let E' : Matrix (Fin (j.1 - i.1 + 1)) (Fin (j.1 - i.1 + 1)) R :=
+            let E' : Matrix (Fin (j.val - i.val + 1)) (Fin (j.val - i.val + 1)) R :=
               Matrix.of fun p q ↦ if p = 0 ∧ q = ⊤ then z else E.submatrix e e p q
             E'.IsUpperTriangular ∧ E' * E' = E' ∧
-              A.1.submatrix e e * E' = E' * A.1.submatrix e e := by
+              A.val.submatrix e e * E' = E' * A.val.submatrix e e := by
         have hij_le : i ≤ j := Fin.le_iff_val_le_val.mpr (by omega)
         have hij_lt : i < j := Fin.lt_def.mpr (by omega)
         let e := Matrix.intervalEmb i j hij_le
-        have hn2 : 2 ≤ j.1 - i.1 + 1 := by omega
+        have hn2 : 2 ≤ j.val - i.val + 1 := by omega
         have he_ord := Matrix.ordConnected_range_intervalEmb i j hij_le
-        have hAsub : (A.1.submatrix e e).IsUpperTriangular :=
+        have hAsub : (A.val.submatrix e e).IsUpperTriangular :=
           hA.submatrix_of_strictMono (Matrix.strictMono_intervalEmb i j hij_le)
         have hEsub : (E.submatrix e e).IsUpperTriangular :=
           hE.submatrix_of_strictMono (Matrix.strictMono_intervalEmb i j hij_le)
-        have hEsub2 : ∀ p q : Fin (j.1 - i.1 + 1), (p, q) ≠ (0, ⊤) →
+        have hEsub2 : ∀ p q : Fin (j.val - i.val + 1), (p, q) ≠ (0, ⊤) →
             (E.submatrix e e * E.submatrix e e - E.submatrix e e) p q = 0 := by
           intro p q hpq
           rw [← hE.submatrix_mul hE e he_ord, Matrix.sub_apply, Matrix.submatrix_apply,
@@ -1062,19 +1065,19 @@ theorem exists_idempotent_commute_of_diag {n : ℕ}
           · rw [Matrix.sub_apply, (hE.mul hE) (Matrix.strictMono_intervalEmb i j hij_le hqp),
               hE (Matrix.strictMono_intervalEmb i j hij_le hqp), sub_zero]
           · have hpq_le : p ≤ q := not_lt.mp hqp
-            have hlt_k : (e q).1 - (e p).1 < k := by
-              have hne : ¬ (p.1 = 0 ∧ q.1 = j.1 - i.1) := by
+            have hlt_k : (e q).val - (e p).val < k := by
+              have hne : ¬ (p.val = 0 ∧ q.val = j.val - i.val) := by
                 rintro ⟨hp0, hqt⟩
                 apply hpq
                 ext <;> simp [hp0, hqt, Fin.val_top]
-              have hp1 : p.1 ≤ q.1 := hpq_le
-              have hq1 : q.1 ≤ j.1 - i.1 := by have := q.isLt; omega
+              have hp1 : p.val ≤ q.val := hpq_le
+              have hq1 : q.val ≤ j.val - i.val := by have := q.isLt; omega
               simp only [e, Matrix.intervalEmb_apply_val]
               omega
             exact (hstep (e p) (e q) hlt_k).1
-        have hAEsub : ∀ p q : Fin (j.1 - i.1 + 1), (p, q) ≠ (0, ⊤) →
-            (A.1.submatrix e e * E.submatrix e e -
-              E.submatrix e e * A.1.submatrix e e) p q = 0 := by
+        have hAEsub : ∀ p q : Fin (j.val - i.val + 1), (p, q) ≠ (0, ⊤) →
+            (A.val.submatrix e e * E.submatrix e e -
+              E.submatrix e e * A.val.submatrix e e) p q = 0 := by
           intro p q hpq
           rw [← hA.submatrix_mul hE e he_ord, ← hE.submatrix_mul hA e he_ord,
             Matrix.sub_apply, Matrix.submatrix_apply, Matrix.submatrix_apply, ← Matrix.sub_apply]
@@ -1082,57 +1085,57 @@ theorem exists_idempotent_commute_of_diag {n : ℕ}
           · rw [Matrix.sub_apply, (hA.mul hE) (Matrix.strictMono_intervalEmb i j hij_le hqp),
               (hE.mul hA) (Matrix.strictMono_intervalEmb i j hij_le hqp), sub_zero]
           · have hpq_le : p ≤ q := not_lt.mp hqp
-            have hlt_k : (e q).1 - (e p).1 < k := by
-              have hne : ¬ (p.1 = 0 ∧ q.1 = j.1 - i.1) := by
+            have hlt_k : (e q).val - (e p).val < k := by
+              have hne : ¬ (p.val = 0 ∧ q.val = j.val - i.val) := by
                 rintro ⟨hp0, hqt⟩
                 apply hpq
                 ext <;> simp [hp0, hqt, Fin.val_top]
-              have hp1 : p.1 ≤ q.1 := hpq_le
-              have hq1 : q.1 ≤ j.1 - i.1 := by have := q.isLt; omega
+              have hp1 : p.val ≤ q.val := hpq_le
+              have hq1 : q.val ≤ j.val - i.val := by have := q.isLt; omega
               simp only [e, Matrix.intervalEmb_apply_val]
               omega
             exact (hstep (e p) (e q) hlt_k).2
         have hsub00 : E.submatrix e e 0 0 = eDiag i := by
           simp [e, hdiag i]
         have hsubtt : E.submatrix e e ⊤ ⊤ = eDiag j := by
-          have htop : (⊤ : Fin (j.1 - i.1 + 1)) = Fin.last (j.1 - i.1) := rfl
+          have htop : (⊤ : Fin (j.val - i.val + 1)) = Fin.last (j.val - i.val) := rfl
           simp [e, htop, hdiag j]
-        have hA00 : A.1.submatrix e e 0 0 = A.1 i i := by simp [e]
-        have hAtt : A.1.submatrix e e ⊤ ⊤ = A.1 j j := by
-          have htop : (⊤ : Fin (j.1 - i.1 + 1)) = Fin.last (j.1 - i.1) := rfl
+        have hA00 : A.val.submatrix e e 0 0 = A.val i i := by simp [e]
+        have hAtt : A.val.submatrix e e ⊤ ⊤ = A.val j j := by
+          have htop : (⊤ : Fin (j.val - i.val + 1)) = Fin.last (j.val - i.val) := rfl
           simp [e, htop]
         have hcase : E.submatrix e e 0 0 = E.submatrix e e ⊤ ⊤ ∨
             Function.Surjective
-              (Ring.leftMulSubRightMul (A.1.submatrix e e 0 0) (A.1.submatrix e e ⊤ ⊤)) := by
+              (Ring.leftMulSubRightMul (A.val.submatrix e e 0 0) (A.val.submatrix e e ⊤ ⊤)) := by
           rw [hsub00, hsubtt, hA00, hAtt, or_iff_not_imp_right]
           exact hsurj i j hij_lt
         exact exists_corner_entry_of_workhorse hn2 hAsub hEsub hEsub2 hAEsub
           (hsub00 ▸ he i) (hsubtt ▸ he j) hcase
       let E' : Matrix (Fin n) (Fin n) R :=
         Matrix.of fun i j ↦
-          if hdiff : j.1 - i.1 = k then (hcorner i j hdiff).choose else E i j
+          if hdiff : j.val - i.val = k then (hcorner i j hdiff).choose else E i j
       have hE'tri : E'.IsUpperTriangular := by
         intro i j hji
-        have hneq : j.1 - i.1 ≠ k := by
-          have hlt : j.1 < i.1 := hji
+        have hneq : j.val - i.val ≠ k := by
+          have hlt : j.val < i.val := hji
           omega
         simp [E', hneq, hE hji]
       have hE'diag : ∀ i : Fin n, E' i i = eDiag i := fun i ↦ by
-        have hneq : i.1 - i.1 ≠ k := by omega
+        have hneq : i.val - i.val ≠ k := by omega
         simp [E', hdiag i]
-      have hE'agree : ∀ a b : Fin n, b.1 - a.1 < k → E' a b = E a b := fun a b hab ↦ by
-        have hneq : b.1 - a.1 ≠ k := by omega
+      have hE'agree : ∀ a b : Fin n, b.val - a.val < k → E' a b = E a b := fun a b hab ↦ by
+        have hneq : b.val - a.val ≠ k := by omega
         simp [E', hneq]
       refine ⟨E', hE'tri, hE'diag, fun i j hij ↦ ?_⟩
-      by_cases hlt : j.1 - i.1 < k
+      by_cases hlt : j.val - i.val < k
       · obtain ⟨h1, h2⟩ := upper_mul_sub_eq_of_lt hA hE hE'tri hE'agree hlt
         exact ⟨h1.trans (hstep i j hlt).1, h2.trans (hstep i j hlt).2⟩
-      · have hdiff : j.1 - i.1 = k := by omega
+      · have hdiff : j.val - i.val = k := by omega
         have hij_le : i ≤ j := Fin.le_iff_val_le_val.mpr (by omega)
         let e := Matrix.intervalEmb i j hij_le
         have he_ord := Matrix.ordConnected_range_intervalEmb i j hij_le
         have hspec := (hcorner i j hdiff).choose_spec
-        let E_loc : Matrix (Fin (j.1 - i.1 + 1)) (Fin (j.1 - i.1 + 1)) R :=
+        let E_loc : Matrix (Fin (j.val - i.val + 1)) (Fin (j.val - i.val + 1)) R :=
           Matrix.of fun p q ↦
             if p = 0 ∧ q = ⊤ then (hcorner i j hdiff).choose else E.submatrix e e p q
         have hsub_eq : E'.submatrix e e = E_loc := by
@@ -1140,29 +1143,29 @@ theorem exists_idempotent_commute_of_diag {n : ℕ}
           simp only [Matrix.submatrix_apply, E_loc, Matrix.of_apply]
           by_cases hpq : p = 0 ∧ q = ⊤
           · rcases hpq with ⟨rfl, rfl⟩
-            have htop : (⊤ : Fin (j.1 - i.1 + 1)) = Fin.last (j.1 - i.1) := rfl
+            have htop : (⊤ : Fin (j.val - i.val + 1)) = Fin.last (j.val - i.val) := rfl
             simp only [e, Matrix.intervalEmb_zero, htop, Matrix.intervalEmb_last,
               and_self, ↓reduceIte, E', Matrix.of_apply]
             split_ifs
             rfl
-          · have hneq : (e q).1 - (e p).1 ≠ k := by
-              have hne : ¬ (p.1 = 0 ∧ q.1 = j.1 - i.1) := by
+          · have hneq : (e q).val - (e p).val ≠ k := by
+              have hne : ¬ (p.val = 0 ∧ q.val = j.val - i.val) := by
                 rintro ⟨hp0, hqt⟩
                 apply hpq
                 exact ⟨Fin.ext hp0, Fin.ext (by simpa [Fin.val_top] using hqt)⟩
-              have hq1 : q.1 ≤ j.1 - i.1 := by have := q.isLt; omega
+              have hq1 : q.val ≤ j.val - i.val := by have := q.isLt; omega
               simp only [e, Matrix.intervalEmb_apply_val]
               omega
             simp only [hpq, ↓reduceIte, E', Matrix.of_apply]
             split_ifs with heq <;> first | rfl | exact False.elim (hneq heq)
-        have htop : (⊤ : Fin (j.1 - i.1 + 1)) = Fin.last (j.1 - i.1) := rfl
+        have htop : (⊤ : Fin (j.val - i.val + 1)) = Fin.last (j.val - i.val) := rfl
         have hE'sub_mul : (E' * E') i j = (E_loc * E_loc) 0 ⊤ := by
           have h := congrArg (fun M : Matrix _ _ R ↦ M 0 ⊤) (hE'tri.submatrix_mul hE'tri e he_ord)
           simpa [e, htop, hsub_eq] using h
-        have hAE'sub_mul : (A.1 * E') i j = (A.1.submatrix e e * E_loc) 0 ⊤ := by
+        have hAE'sub_mul : (A.val * E') i j = (A.val.submatrix e e * E_loc) 0 ⊤ := by
           have h := congrArg (fun M : Matrix _ _ R ↦ M 0 ⊤) (hA.submatrix_mul hE'tri e he_ord)
           simpa [e, htop, hsub_eq] using h
-        have hE'Asub_mul : (E' * A.1) i j = (E_loc * A.1.submatrix e e) 0 ⊤ := by
+        have hE'Asub_mul : (E' * A.val) i j = (E_loc * A.val.submatrix e e) 0 ⊤ := by
           have h := congrArg (fun M : Matrix _ _ R ↦ M 0 ⊤) (hE'tri.submatrix_mul hA e he_ord)
           simpa [e, htop, hsub_eq] using h
         have hE'ij_eq : E' i j = E_loc 0 ⊤ := by
@@ -1172,7 +1175,7 @@ theorem exists_idempotent_commute_of_diag {n : ℕ}
         · rw [Matrix.sub_apply, hE'sub_mul, hE'ij_eq, hspec.2.1, sub_self]
         · rw [Matrix.sub_apply, hAE'sub_mul, hE'Asub_mul, hspec.2.2, sub_self]
   obtain ⟨E, hE, hdiag, hfull⟩ := hind n
-  have hlt_n : ∀ i j : Fin n, j.1 - i.1 < n + 1 := fun i j ↦ by
+  have hlt_n : ∀ i j : Fin n, j.val - i.val < n + 1 := fun i j ↦ by
     have := j.isLt
     omega
   refine ⟨⟨E, mem_upperTriangularSubring.mpr hE⟩, ?_, ?_, hdiag⟩
@@ -1231,33 +1234,33 @@ theorem exists_commuting_idempotent_sub_mem_jacobson_upperTriangularSubring
         A - E ∈ Ring.jacobson (Matrix.upperTriangularSubring (Fin n) R) := by
   classical
   obtain ⟨e⟩ := hquot
-  let eDiag : Fin n → R := fun i ↦ if A.1 i i ∈ Ring.jacobson R then 0 else 1
+  let eDiag : Fin n → R := fun i ↦ if A.val i i ∈ Ring.jacobson R then 0 else 1
   have he : ∀ i : Fin n, eDiag i = 0 ∨ eDiag i = 1 := fun i ↦ by
-    by_cases hi : A.1 i i ∈ Ring.jacobson R <;> simp [eDiag, hi]
+    by_cases hi : A.val i i ∈ Ring.jacobson R <;> simp [eDiag, hi]
   have hsurj : ∀ i j : Fin n, i < j →
-      ¬ Function.Surjective (Ring.leftMulSubRightMul (A.1 i i) (A.1 j j)) →
+      ¬ Function.Surjective (Ring.leftMulSubRightMul (A.val i i) (A.val j j)) →
         eDiag i = eDiag j := by
     intro i j _ hnsurj
     by_contra hne
-    by_cases hi : A.1 i i ∈ Ring.jacobson R <;> by_cases hj : A.1 j j ∈ Ring.jacobson R
+    by_cases hi : A.val i i ∈ Ring.jacobson R <;> by_cases hj : A.val j j ∈ Ring.jacobson R
     · simp [eDiag, hi, hj] at hne
-    · have huj : IsUnit (A.1 j j) :=
+    · have huj : IsUnit (A.val j j) :=
         not_not.mp (mt TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hj)
       exact hnsurj (Ring.IsBleached.surjective_leftMulSubRightMul huj hi).2
-    · have hui : IsUnit (A.1 i i) :=
+    · have hui : IsUnit (A.val i i) :=
         not_not.mp (mt TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hi)
       exact hnsurj (Ring.IsBleached.surjective_leftMulSubRightMul hui hj).1
     · simp [eDiag, hi, hj] at hne
   obtain ⟨E, hEidem, hEcomm, hEdiag⟩ :=
     Matrix.upperTriangularSubring.exists_idempotent_commute_of_diag A eDiag he hsurj
   refine ⟨E, hEidem, hEcomm, Matrix.mem_jacobson_upperTriangularSubring_iff.mpr fun i ↦ ?_⟩
-  change A.1 i i - E.1 i i ∈ Ring.jacobson R
+  change A.val i i - E.val i i ∈ Ring.jacobson R
   rw [hEdiag i]
-  by_cases hi : A.1 i i ∈ Ring.jacobson R
+  by_cases hi : A.val i i ∈ Ring.jacobson R
   · simp [eDiag, hi]
   · simp only [eDiag, hi, ↓reduceIte]
     have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
-    rcases h01 (e (Ideal.Quotient.mk (Ring.jacobson R) (A.1 i i))) with h0 | h1
+    rcases h01 (e (Ideal.Quotient.mk (Ring.jacobson R) (A.val i i))) with h0 | h1
     · exfalso
       apply hi
       rw [← Ideal.Quotient.eq_zero_iff_mem]
@@ -1359,18 +1362,18 @@ theorem bleached_local_not_stronglyJClean_three :
       Matrix.mem_upperTriangularSubring.mpr (Matrix.blockTriangular_diagonal _)⟩
   refine ⟨A, ?_⟩
   rintro ⟨E, hE, -, hsub⟩
-  have hJ0 : (A - E).1 0 0 ∈ Ring.jacobson (ZMod 3) :=
+  have hJ0 : (A - E).val 0 0 ∈ Ring.jacobson (ZMod 3) :=
     Matrix.mem_jacobson_upperTriangularSubring_iff.mp hsub 0
   rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left] at hJ0
-  have hunit1 : IsUnit (1 + (1 : ZMod 3) * (A.1 0 0 - E.1 0 0)) := hJ0 1
-  have hunit2 : IsUnit (1 + (-1 : ZMod 3) * (A.1 0 0 - E.1 0 0)) := hJ0 (-1)
-  have hA00 : A.1 0 0 = 2 := by simp [A]
-  have hE00_sq : E.1 0 0 * E.1 0 0 = E.1 0 0 := by
-    have hEm := Matrix.mem_upperTriangularSubring.mp E.2
+  have hunit1 : IsUnit (1 + (1 : ZMod 3) * (A.val 0 0 - E.val 0 0)) := hJ0 1
+  have hunit2 : IsUnit (1 + (-1 : ZMod 3) * (A.val 0 0 - E.val 0 0)) := hJ0 (-1)
+  have hA00 : A.val 0 0 = 2 := by simp [A]
+  have hE00_sq : E.val 0 0 * E.val 0 0 = E.val 0 0 := by
+    have hEm := Matrix.mem_upperTriangularSubring.mp E.property
     rw [← Matrix.mul_apply_diag_of_isUpperTriangular hEm hEm 0]
-    exact congrArg (fun M : Matrix.upperTriangularSubring (Fin 2) (ZMod 3) ↦ M.1 0 0) hE.eq
-  have hE00_cases : E.1 0 0 = 0 ∨ E.1 0 0 = 1 := by
-    have hmul := mul_eq_zero.mp (show E.1 0 0 * (E.1 0 0 - 1) = 0 by
+    exact congrArg (fun M : Matrix.upperTriangularSubring (Fin 2) (ZMod 3) ↦ M.val 0 0) hE.eq
+  have hE00_cases : E.val 0 0 = 0 ∨ E.val 0 0 = 1 := by
+    have hmul := mul_eq_zero.mp (show E.val 0 0 * (E.val 0 0 - 1) = 0 by
       rw [mul_sub, mul_one, hE00_sq, sub_self])
     rcases hmul with h0 | h1
     · exact Or.inl h0

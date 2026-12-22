@@ -30,6 +30,11 @@ inequality.
 
 * `MeasureTheory.integral_sum_condExp_rpow_le`: Stein's dual Doob inequality for finite sums of
   conditional expectations of nonnegative random variables at exponent $p \ge 1$.
+
+## References
+
+* Antoine Jacquier, *Strong rate for one-dimensional driftless continuous strict local
+  martingales*, arXiv:2610.39896 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -122,7 +127,8 @@ theorem integral_sum_condExp_rpow_le [IsFiniteMeasure μ]
       hpq.symm.inv_add_inv_eq_one, ENNReal.ofReal_one, inv_one]⟩
   have hZrpow_Lp : ∀ n ≤ N,
       MemLp (fun ω ↦ Z n ω ^ (p - 1)) (ENNReal.ofReal (p / (p - 1))) μ := fun n hn ↦ by
-    have hdiv := (hZ_Lp n hn).norm_rpow_div (ENNReal.ofReal (p - 1))
+    have hdiv := (hZ_Lp n hn).norm_rpow_div (q := ENNReal.ofReal (p - 1))
+      (Or.inl hq0) ENNReal.ofReal_ne_top
     rw [ENNReal.toReal_ofReal (sub_pos.mpr hp1).le,
       ← ENNReal.ofReal_div_of_pos (sub_pos.mpr hp1)] at hdiv
     exact hdiv.ae_eq (.of_forall fun ω ↦ by dsimp only; rw [Real.norm_of_nonneg (hZ_nn n ω)])

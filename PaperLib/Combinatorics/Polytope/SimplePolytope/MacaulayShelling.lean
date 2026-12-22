@@ -56,6 +56,8 @@ Macaulay's upper growth bound $g_{i + 1} \le g_i^{\langle i \rangle}$ for $1 \le
   $f$-vectors of simplicial convex polytopes*, J. Combin. Theory Ser. A **31** (1981), 237--255.
 * F. S. Macaulay, *Some properties of enumeration in the theory of modular systems*, Proc. London
   Math. Soc. (2) **26** (1927), 531--555.
+* David Allen, José J. La Luz, Guarionex Salivia, Jonathan Hardwick, *Non-detectable patterns
+  hidden within sequences of bits*, arXiv:2405.03587 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +76,7 @@ private lemma degree_eq_sum_univ {m : ℕ} (e : Fin m →₀ ℕ) : e.degree = �
 
 private lemma tsub_single_add {m : ℕ} {e : Fin m →₀ ℕ} {j : Fin m} (hj : 1 ≤ e j) :
     (e - Finsupp.single j 1) + Finsupp.single j 1 = e := by
-  ext a; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext a; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h <;> subst_vars <;> omega
 
 private lemma degree_tsub_single {m : ℕ} {e : Fin m →₀ ℕ} {j : Fin m} (hj : 1 ≤ e j) :

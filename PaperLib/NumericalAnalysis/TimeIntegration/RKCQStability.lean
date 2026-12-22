@@ -14,6 +14,12 @@ import Mathlib.Analysis.Normed.Ring.Units
 Develops stability-function asymptotics, exponential-circle spectral inclusion, exact rank-one
 spectral splitting of `ButcherTableau.rkcqSymbol`, and classical/stage-order defect bounds for
 Runge–Kutta convolution quadrature under standard Lean axioms.
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Complex Metric Set Filter Topology
@@ -92,7 +98,7 @@ private lemma exists_min_re_pos_of_isCompact {Z : Set ℂ} (hZ : IsCompact Z)
   by_cases hE : Z = ∅
   · exact ⟨1, zero_lt_one, fun μ hμ ↦ False.elim (by rw [hE] at hμ; exact hμ)⟩
   · obtain ⟨μ₀, hμ₀, hmin⟩ :=
-      hZ.exists_isMinOn (nonempty_iff_ne_empty.mpr hE) continuous_re.continuousOn
+      hZ.exists_isMinOn (ne_empty_iff_nonempty.mp hE) continuous_re.continuousOn
     exact ⟨μ₀.re / 2, half_pos (hpos μ₀ hμ₀), fun μ hμ ↦ by
       have : μ₀.re ≤ μ.re := hmin hμ; linarith [hpos μ₀ hμ₀]⟩
 private lemma exists_radialSeq_tendsto {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) :
@@ -185,9 +191,8 @@ private lemma det_sub_smul_rkcqSymbolExt_mul_eq (hA : IsUnit T.matrix.det)
 private lemma exists_spectrum_bound_of_isCompact {K : Set ℂ} {F : ℂ → CMat s} (hK : IsCompact K)
     (hF : ContinuousOn F K) : ∃ M₀ : ℝ, 0 < M₀ ∧ ∀ ζ ∈ K, ∀ μ ∈ spectrum ℂ (F ζ), ‖μ‖ ≤ M₀ := by
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hF
-  refine ⟨(max M 0 + 1) * (‖(1 : CMat s)‖ + 1), by positivity, fun ζ hζ μ hμ ↦ ?_⟩
-  have h1 := spectrum.norm_le_norm_mul_of_mem hμ; have h2 := hM ζ hζ
-  nlinarith [le_max_left M 0, le_max_right M 0, norm_nonneg (1 : CMat s)]
+  refine ⟨max M 0 + 1, by positivity, fun ζ hζ μ hμ ↦ ?_⟩
+  exact (spectrum.norm_le_norm_of_mem hμ).trans ((hM ζ hζ).trans (by linarith [le_max_left M 0]))
 private lemma exists_pos_re_of_continuousOn_spectrum {K : Set ℂ} {F : ℂ → CMat s} (hK : IsCompact K)
     (hF : ContinuousOn F K) {r : ℝ} (hpos : ∀ ζ ∈ K, ∀ μ ∈ spectrum ℂ (F ζ), r ≤ ‖μ‖ → 0 < μ.re) :
     ∃ c C : ℝ, 0 < c ∧ c < C ∧ ∀ ζ ∈ K, ∀ μ ∈ spectrum ℂ (F ζ), r ≤ ‖μ‖ → c ≤ μ.re ∧ ‖μ‖ ≤ C := by
@@ -206,7 +211,7 @@ private lemma exists_pos_re_of_continuousOn_spectrum {K : Set ℂ} {F : ℂ → 
   by_cases hZ_emp : Z = ∅
   · exact ⟨1, 2, zero_lt_one, by norm_num, fun ζ hζ μ hμ hr ↦
       False.elim (by have := hmemZ ζ hζ μ hμ hr; rw [hZ_emp] at this; exact this)⟩
-  · obtain ⟨q₀, hq₀Z, hq₀_min⟩ := hZ_comp.exists_isMinOn (nonempty_iff_ne_empty.mpr hZ_emp)
+  · obtain ⟨q₀, hq₀Z, hq₀_min⟩ := hZ_comp.exists_isMinOn (ne_empty_iff_nonempty.mp hZ_emp)
       (continuous_re.comp continuous_snd).continuousOn
     exact ⟨q₀.2.re, max M₀ (q₀.2.re + 1),
       hpos q₀.1 hq₀Z.1.1.1 q₀.2 ((det_sub_eq_zero_iff_mem_spectrum _ _).mp hq₀Z.1.2) hq₀Z.2,
@@ -969,7 +974,7 @@ private lemma exists_rkcqSymbolExt_spectral_gap {s p : ℕ} {T : ButcherTableau 
       have hm : (ζ, μ) ∈ Z_bad := ⟨⟨⟨hζ, mem_closedBall_zero_iff.mpr (hspec_b ζ hζ μ hμ)⟩,
         (det_sub_eq_zero_iff_mem_spectrum (rkcqSymbolExt T ζ) μ).mpr hμ⟩, hr, not_lt.mp hle⟩
       rw [hZb] at hm; exact hm
-    · obtain ⟨q₀, hq₀Z, hq₀_min⟩ := hZ_comp.exists_isMinOn (nonempty_iff_ne_empty.mpr hZb)
+    · obtain ⟨q₀, hq₀Z, hq₀_min⟩ := hZ_comp.exists_isMinOn (ne_empty_iff_nonempty.mp hZb)
         (continuous_norm.comp (continuous_fst.sub (continuous_const (y := (1 : ℂ))))).continuousOn
       have hq₀_ne1 : 0 < ‖q₀.1 - 1‖ := norm_pos_iff.mpr <| sub_ne_zero.mpr fun h1 ↦ by
         have hD1 : D (1, q₀.2) = 0 := by

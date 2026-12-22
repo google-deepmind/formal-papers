@@ -227,39 +227,41 @@ theorem isChainGraph_inducedBipartite_iff (G : SimpleGraph V) {A B : Set V} (hAB
   constructor
   · intro hchain
     refine (BipartiteGraph.isInducedSubgraphFree_iff _ _).mpr ⟨fun f ↦ ?_⟩
-    let a (i : Fin 2) : (A ∪ B : Set V) := ⟨(f.topEmbedding i).1, Or.inl (f.topEmbedding i).2⟩
-    let b (i : Fin 2) : (A ∪ B : Set V) := ⟨(f.botEmbedding i).1, Or.inr (f.botEmbedding i).2⟩
+    let a (i : Fin 2) : (A ∪ B : Set V) :=
+        ⟨(f.topEmbedding i).val, Or.inl (f.topEmbedding i).property⟩
+    let b (i : Fin 2) : (A ∪ B : Set V) :=
+        ⟨(f.botEmbedding i).val, Or.inr (f.botEmbedding i).property⟩
     exact hchain.isEmpty_twoK2Graph_embedding.false (twoK2GraphEmbedding
       ((inducedBipartite_adj G A B (a 0) (b 0)).mpr
-        ⟨f.map_rel_iff.mpr rfl, Or.inl ⟨(f.topEmbedding 0).2, (f.botEmbedding 0).2⟩⟩)
+        ⟨f.map_rel_iff.mpr rfl, Or.inl ⟨(f.topEmbedding 0).property, (f.botEmbedding 0).property⟩⟩)
       ((inducedBipartite_adj G A B (a 1) (b 1)).mpr
-        ⟨f.map_rel_iff.mpr rfl, Or.inl ⟨(f.topEmbedding 1).2, (f.botEmbedding 1).2⟩⟩)
+        ⟨f.map_rel_iff.mpr rfl, Or.inl ⟨(f.topEmbedding 1).property, (f.botEmbedding 1).property⟩⟩)
       (fun h ↦ ((inducedBipartite_adj G A B (a 0) (a 1)).mp h).2.elim
-        (fun ⟨_, hB⟩ ↦ Set.disjoint_left.mp hAB (f.topEmbedding 1).2 hB)
-        (fun ⟨hB, _⟩ ↦ Set.disjoint_left.mp hAB (f.topEmbedding 0).2 hB))
+        (fun ⟨_, hB⟩ ↦ Set.disjoint_left.mp hAB (f.topEmbedding 1).property hB)
+        (fun ⟨hB, _⟩ ↦ Set.disjoint_left.mp hAB (f.topEmbedding 0).property hB))
       (fun h ↦ absurd (f.map_rel_iff.mp ((inducedBipartite_adj G A B (a 0) (b 1)).mp h).1)
         (by simp [BipartiteGraph.matching_adj]))
       (fun h ↦ absurd (f.map_rel_iff.mp ((inducedBipartite_adj G A B (b 0) (a 1)).mp h).1.symm)
         (by simp [BipartiteGraph.matching_adj]))
       (fun h ↦ ((inducedBipartite_adj G A B (b 0) (b 1)).mp h).2.elim
-        (fun ⟨hA, _⟩ ↦ Set.disjoint_left.mp hAB hA (f.botEmbedding 0).2)
-        (fun ⟨_, hA⟩ ↦ Set.disjoint_left.mp hAB hA (f.botEmbedding 1).2)))
+        (fun ⟨hA, _⟩ ↦ Set.disjoint_left.mp hAB hA (f.botEmbedding 0).property)
+        (fun ⟨_, hA⟩ ↦ Set.disjoint_left.mp hAB hA (f.botEmbedding 1).property)))
   · intro hfree; rw [isChainGraph_iff_exists_isNestedBipartition]
-    have hbip : (G.inducedBipartite A B).IsBipartiteWith {x | x.1 ∈ A} {x | x.1 ∈ B} :=
+    have hbip : (G.inducedBipartite A B).IsBipartiteWith {x | x.val ∈ A} {x | x.val ∈ B} :=
       ⟨Set.disjoint_left.mpr fun _ hxA hxB ↦ Set.disjoint_left.mp hAB hxA hxB,
         fun {_ _} hadj ↦ ((inducedBipartite_adj G A B _ _).mp hadj).2⟩
-    refine ⟨_, _, isNestedBipartition_of_left hbip (Set.eq_univ_of_forall fun x ↦ x.2)
+    refine ⟨_, _, isNestedBipartition_of_left hbip (Set.eq_univ_of_forall fun x ↦ x.property)
       fun u₁ hu₁ u₂ hu₂ ↦ ?_⟩
-    have step {x y : (A ∪ B : Set V)} (hx : x.1 ∈ A) (hy : y.1 ∈ A)
-        (hsub : (BipartiteGraph.betweenParts G A B).topNeighborSet ⟨x.1, hx⟩ ⊆
-          (BipartiteGraph.betweenParts G A B).topNeighborSet ⟨y.1, hy⟩) :
+    have step {x y : (A ∪ B : Set V)} (hx : x.val ∈ A) (hy : y.val ∈ A)
+        (hsub : (BipartiteGraph.betweenParts G A B).topNeighborSet ⟨x.val, hx⟩ ⊆
+          (BipartiteGraph.betweenParts G A B).topNeighborSet ⟨y.val, hy⟩) :
         ∀ z, (G.inducedBipartite A B).Adj x z → (G.inducedBipartite A B).Adj y z := fun z hz ↦ by
       have hzadj := (inducedBipartite_adj G A B x z).mp hz
-      have hzB : z.1 ∈ B := hzadj.2.elim And.right
+      have hzB : z.val ∈ B := hzadj.2.elim And.right
         fun h ↦ False.elim (Set.disjoint_left.mp hAB hx h.1)
-      exact (inducedBipartite_adj G A B y z).mpr ⟨@hsub ⟨z.1, hzB⟩ hzadj.1, Or.inl ⟨hy, hzB⟩⟩
+      exact (inducedBipartite_adj G A B y z).mpr ⟨@hsub ⟨z.val, hzB⟩ hzadj.1, Or.inl ⟨hy, hzB⟩⟩
     exact (BipartiteGraph.isInducedSubgraphFree_matching_two_iff.mp hfree
-      ⟨u₁.1, hu₁⟩ ⟨u₂.1, hu₂⟩).imp (step hu₁ hu₂) (step hu₂ hu₁)
+      ⟨u₁.val, hu₁⟩ ⟨u₂.val, hu₂⟩).imp (step hu₁ hu₂) (step hu₂ hu₁)
 
 /-- When `A` and `B` are independent sets in `G`, `G.induce (A ∪ B) = G.inducedBipartite A B`. -/
 theorem induce_union_eq_inducedBipartite (G : SimpleGraph V) {A B : Set V}
@@ -267,7 +269,7 @@ theorem induce_union_eq_inducedBipartite (G : SimpleGraph V) {A B : Set V}
     G.induce (A ∪ B) = G.inducedBipartite A B := by
   ext x y; simp only [comap_adj, Function.Embedding.coe_subtype, inducedBipartite_adj]
   refine ⟨fun hxy ↦ ⟨hxy, ?_⟩, And.left⟩
-  rcases x.2 with hxA | hxB <;> rcases y.2 with hyA | hyB
+  rcases x.property with hxA | hxB <;> rcases y.property with hyA | hyB
   exacts [False.elim (hA hxA hyA (G.ne_of_adj hxy) hxy), Or.inl ⟨hxA, hyB⟩,
     Or.inr ⟨hxB, hyA⟩, False.elim (hB hxB hyB (G.ne_of_adj hxy) hxy)]
 
@@ -283,15 +285,16 @@ private def betweenPartsPreimageEmbedding {G₁ : SimpleGraph V} {G₂ : SimpleG
     (f : G₁ ↪g G₂) (A B : Set W) :
     (BipartiteGraph.betweenParts G₁ (f ⁻¹' A) (f ⁻¹' B)).Embedding
       (BipartiteGraph.betweenParts G₂ A B) :=
-  ⟨⟨fun a ↦ ⟨f a.1, a.2⟩, fun _ _ h ↦ Subtype.ext (f.injective (Subtype.ext_iff.mp h))⟩,
-   ⟨fun b ↦ ⟨f b.1, b.2⟩, fun _ _ h ↦ Subtype.ext (f.injective (Subtype.ext_iff.mp h))⟩,
+  ⟨⟨fun a ↦ ⟨f a.val, a.property⟩, fun _ _ h ↦ Subtype.ext (f.injective (Subtype.ext_iff.mp h))⟩,
+   ⟨fun b ↦ ⟨f b.val, b.property⟩, fun _ _ h ↦ Subtype.ext (f.injective (Subtype.ext_iff.mp h))⟩,
    f.map_rel_iff'⟩
 
 private def padPartition {k₁ k₂ : ℕ} (P : Fin k₁ → Set V) (j : Fin k₂) : Set V :=
-  if hj : j.1 < k₁ then P ⟨j.1, hj⟩ else ∅
-private lemma padPartition_lt {k₁ k₂ : ℕ} (P : Fin k₁ → Set V) {j : Fin k₂} (hj : j.1 < k₁) :
-    padPartition P j = P ⟨j.1, hj⟩ := by simp [padPartition, hj]
-private lemma padPartition_not_lt {k₁ k₂ : ℕ} (P : Fin k₁ → Set V) {j : Fin k₂} (hj : ¬ j.1 < k₁) :
+  if hj : j.val < k₁ then P ⟨j.val, hj⟩ else ∅
+private lemma padPartition_lt {k₁ k₂ : ℕ} (P : Fin k₁ → Set V) {j : Fin k₂} (hj : j.val < k₁) :
+    padPartition P j = P ⟨j.val, hj⟩ := by simp [padPartition, hj]
+private lemma padPartition_not_lt {k₁ k₂ : ℕ} (P : Fin k₁ →
+    Set V) {j : Fin k₂} (hj : ¬ j.val < k₁) :
     padPartition P j = ∅ := by simp [padPartition, hj]
 private lemma padPartition_props {G : SimpleGraph V} {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂)
     {P : Fin k₁ → Set V} (hdisj : Pairwise (Function.onFun Disjoint P))
@@ -301,16 +304,16 @@ private lemma padPartition_props {G : SimpleGraph V} {k₁ k₂ : ℕ} (hk : k�
       ∀ j, G.IsCliqueOrIndepSet (padPartition (k₂ := k₂) P j) := by
   refine ⟨fun i j hij ↦ ?_, ?_, fun j ↦ ?_⟩
   · change Disjoint (padPartition P i) (padPartition P j)
-    by_cases hi : i.1 < k₁ <;> by_cases hj : j.1 < k₁ <;>
+    by_cases hi : i.val < k₁ <;> by_cases hj : j.val < k₁ <;>
       simp only [padPartition_lt, padPartition_not_lt, hi, hj, not_false_eq_true]
     exacts [hdisj (fun heq ↦ hij (Fin.ext (Fin.mk.inj_iff.mp heq))),
       Set.disjoint_empty _, Set.empty_disjoint _, Set.disjoint_empty _]
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ v)
     exact ⟨Fin.castLE hk i, by simpa [padPartition, i.isLt] using hi⟩
-  · by_cases hj : j.1 < k₁ <;>
+  · by_cases hj : j.val < k₁ <;>
       simp only [padPartition_lt, padPartition_not_lt, hj, not_false_eq_true]
-    exacts [hdiag ⟨j.1, hj⟩, G.isCliqueOrIndepSet_empty]
+    exacts [hdiag ⟨j.val, hj⟩, G.isCliqueOrIndepSet_empty]
 
 /-- `G` has chain partition number at most `k` if `V` can be partitioned into `k` homogeneous sets
 such that every pair of distinct parts induces a `matching 2`-free bipartite graph. -/
@@ -368,10 +371,10 @@ theorem HasDoubleStarPartitionLE.mono_left {G : SimpleGraph V} {k₁ k₂ p : �
   obtain ⟨P, hdisj, hcov, hdiag, hcross⟩ := h
   obtain ⟨hQdisj, hQcov, hQdiag⟩ := padPartition_props hk hdisj hcov hdiag
   refine ⟨padPartition P, hQdisj, hQcov, hQdiag, fun i j hij ↦ ?_⟩
-  by_cases hi : i.1 < k₁
-  · by_cases hj : j.1 < k₁
+  by_cases hi : i.val < k₁
+  · by_cases hj : j.val < k₁
     · rw [padPartition_lt P hi, padPartition_lt P hj]
-      exact hcross ⟨i.1, hi⟩ ⟨j.1, hj⟩ fun heq ↦ hij (Fin.ext (Fin.mk.inj_iff.mp heq))
+      exact hcross ⟨i.val, hi⟩ ⟨j.val, hj⟩ fun heq ↦ hij (Fin.ext (Fin.mk.inj_iff.mp heq))
     · rw [padPartition_not_lt P hj]
       exact BipartiteGraph.isUnbalancedDoubleStarFree_of_isEmpty_right hp _
   · rw [padPartition_not_lt P hi]
@@ -484,9 +487,9 @@ private lemma cliqueOrIndepClass_induce_of_isCliqueOrIndepSet {U : Type} {G : Si
   rw [GraphClass.cliqueOrIndepClass_apply]; rcases h with hcl | hind
   · left; ext x y; simp only [comap_adj, Function.Embedding.coe_subtype, top_adj]
     exact ⟨fun hxy ↦ Subtype.ext_iff.not.mpr (G.ne_of_adj hxy),
-      fun hxy ↦ hcl x.2 y.2 (Subtype.val_injective.ne hxy)⟩
+      fun hxy ↦ hcl x.property y.property (Subtype.val_injective.ne hxy)⟩
   · right; ext x y; simp only [comap_adj, Function.Embedding.coe_subtype, bot_adj, iff_false]
-    exact fun hxy ↦ hind x.2 y.2 (G.ne_of_adj hxy) hxy
+    exact fun hxy ↦ hind x.property y.property (G.ne_of_adj hxy) hxy
 
 /-- Every graph class of bounded chain partition number admits an implicit representation. -/
 theorem admitsImplicitRepresentation_of_hasChainPartitionLE (k : ℕ) :
@@ -1076,23 +1079,23 @@ theorem hasDoubleStarPartitionLE_two_two_starForest_one (n : ℕ) :
       rw [BipartiteGraph.isUnbalancedDoubleStarFree_iff]
       refine ⟨(BipartiteGraph.isInducedSubgraphFree_iff _ _).mpr ⟨fun f ↦ ?_⟩,
         (BipartiteGraph.isInducedSubgraphFree_iff _ _).mpr ⟨fun f ↦ ?_⟩⟩
-      · have h0 : (f.topEmbedding (0, ())).1.1 = (f.botEmbedding (0, 0)).1.1 :=
+      · have h0 : (f.topEmbedding (0, ())).val.1 = (f.botEmbedding (0, 0)).val.1 :=
           (f.map_rel_iff.mpr (by simp [BipartiteGraph.nLambda_adj])).1
-        have h1 : (f.topEmbedding (0, ())).1.1 = (f.botEmbedding (0, 1)).1.1 :=
+        have h1 : (f.topEmbedding (0, ())).val.1 = (f.botEmbedding (0, 1)).val.1 :=
           (f.map_rel_iff.mpr (by simp [BipartiteGraph.nLambda_adj])).1
-        have hb : ∀ t : Fin 2, (f.botEmbedding (0, t)).1.2 = some 0 := fun t ↦ by
-          have hm : (f.botEmbedding (0, t)).1.2.isSome = true := (f.botEmbedding (0, t)).2
-          rcases h : (f.botEmbedding (0, t)).1.2 with _ | j; · simp [h] at hm
+        have hb : ∀ t : Fin 2, (f.botEmbedding (0, t)).val.2 = some 0 := fun t ↦ by
+          have hm : (f.botEmbedding (0, t)).val.2.isSome = true := (f.botEmbedding (0, t)).property
+          rcases h : (f.botEmbedding (0, t)).val.2 with _ | j; · simp [h] at hm
           exact congrArg some (Subsingleton.elim j 0)
         exact absurd (f.botEmbedding.injective (Subtype.ext
           (Prod.ext (h0.symm.trans h1) ((hb 0).trans (hb 1).symm)))) (by decide)
-      · have h0 : (f.topEmbedding (0, 0)).1.1 = (f.botEmbedding (0, ())).1.1 :=
+      · have h0 : (f.topEmbedding (0, 0)).val.1 = (f.botEmbedding (0, ())).val.1 :=
           (f.map_rel_iff.mpr (by simp [BipartiteGraph.nUpsilon_adj])).1
-        have h1 : (f.topEmbedding (0, 1)).1.1 = (f.botEmbedding (0, ())).1.1 :=
+        have h1 : (f.topEmbedding (0, 1)).val.1 = (f.botEmbedding (0, ())).val.1 :=
           (f.map_rel_iff.mpr (by simp [BipartiteGraph.nUpsilon_adj])).1
         exact absurd (f.topEmbedding.injective (Subtype.ext (Prod.ext (h0.trans h1.symm)
-          (((f.topEmbedding (0, 0)).2 : _ = none).trans
-            ((f.topEmbedding (0, 1)).2 : _ = none).symm)))) (by decide)
+          (((f.topEmbedding (0, 0)).property : _ = none).trans
+            ((f.topEmbedding (0, 1)).property : _ = none).symm)))) (by decide)
     fin_cases i <;> fin_cases j
     exacts [absurd rfl hij, h01, by
       change BipartiteGraph.IsUnbalancedDoubleStarFree 2
@@ -1300,9 +1303,9 @@ private lemma exists_heavy_leaf_part {V : Type*} {k p : ℕ}
   obtain ⟨s, hs⟩ := hS
   let F : Finset (Fin (k * p + 1)) := Finset.univ.filter fun j ↦ leaf j ∈ P s
   obtain ⟨e⟩ := Fintype.truncEquivFin F
-  exact ⟨s, ⟨fun t ↦ (e.symm (Fin.castLE ((Fintype.card_coe F).symm ▸ hs) t)).1,
+  exact ⟨s, ⟨fun t ↦ (e.symm (Fin.castLE ((Fintype.card_coe F).symm ▸ hs) t)).val,
     fun _ _ h ↦ Fin.castLE_injective _ (e.symm.injective (Subtype.ext h))⟩,
-    fun _ ↦ (Finset.mem_filter.mp (e.symm _).2).2⟩
+    fun _ ↦ (Finset.mem_filter.mp (e.symm _).property).2⟩
 
 private lemma leaf_choice_heavy {k p : ℕ}
     (P : Fin k → Set (Fin (k * k + 1) × Option (Fin (k * p + 1))))
@@ -1369,7 +1372,7 @@ theorem exists_not_hereditary_avoidsMinimalChainClasses_unbounded :
   refine ⟨X, (isGraphClass_def _).mpr fun _ _ _ _ e ⟨n, ⟨e₀⟩⟩ ↦ ⟨n, ⟨e₀.comp e.symm⟩⟩, ?_, ?_, ?_⟩
   · intro hher
     obtain ⟨_, ⟨e⟩⟩ := hher.induce (starForest 1 1) ∅ ⟨0, ⟨Iso.refl⟩⟩
-    exact (Set.notMem_empty _) (e.symm (0, none)).2
+    exact (Set.notMem_empty _) (e.symm (0, none)).property
   · exact avoidsMinimalChainClasses_iff.mpr (by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact fun h ↦
         hnot_empty ((GraphClass.subset_def _ _).mp h _ ⟨0, hem _⟩))

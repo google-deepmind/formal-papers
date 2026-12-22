@@ -35,6 +35,11 @@ nonnegative reductions, and dyadic/monotone tail-block `tsum` upper and lower bo
   `ProbabilityTheory.tsum_ofReal_mul_lt_le_choquetIntegralPos`,
   `ProbabilityTheory.choquetIntegralPos_le_tsum_ofReal_mul`: dyadic/monotone tail-block `tsum`
   bounds on `(0, ∞)` for monotone nonnegative set functions.
+
+## References
+
+* Yi Wu, Xuejun Wang, *The von Bahr-Esseen type inequality under sub-linear expectations and
+  applications*, arXiv:2312.08781 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

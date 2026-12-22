@@ -8,6 +8,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import PaperLib.Optimization.VariationalAnalysis.NormalCone
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
 # Guignard Constraint Qualification and Mathematical Programs with Vanishing Constraints
@@ -79,6 +80,11 @@ inner product spaces and mathematical programs with vanishing constraints
 - `PaperLib.Optimization.nonneg_and_mul_nonneg_iff_exists_compl_slack`,
   `PaperLib.Optimization.exists_hasGCQ_not_hasMFCQ_fin2`,
   `PaperLib.Optimization.exists_biactive_mpvc_not_hasMFCQ_hasGCQ_fin2`.
+
+## References
+
+* Christoph Hansknecht, Julian Niederer, Andreas Potschka, *A Flow-based Method for Problems
+  with Vanishing Constraints*, arXiv:2602.23830 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,19 +197,17 @@ theorem exists_isKKTPoint_of_isLocalMinOn_hasGCQ [Fintype ιEq] [Fintype ιIneq]
     ∃ (μ : ιEq → ℝ) (lam : ιIneq → ℝ), P.IsKKTPoint x μ lam := by
   classical
   let A := {j : ιIneq // P.ineqCon j x = 0}
-  let f : (ιEq ⊕ ιEq) ⊕ A → StrongDual ℝ E := Sum.elim
-    (Sum.elim (fun i ↦ fderiv ℝ (P.eqCon i) x) (fun i ↦ -fderiv ℝ (P.eqCon i) x))
-    (fun j ↦ fderiv ℝ (P.ineqCon j.1) x)
-  obtain ⟨c, hc_nonneg, hcsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg f (fderiv ℝ P.obj x)
-    fun d hd ↦ fderiv_obj_nonneg_of_isLocalMinOn_hasGCQ P hgcq hmin hObj
-      ((P.mem_linearizedFeasibleCone_iff).2
-        ⟨fun i ↦ by linarith [show 0 ≤ fderiv ℝ (P.eqCon i) x d from hd (Sum.inl (Sum.inl i)),
-            show 0 ≤ -(fderiv ℝ (P.eqCon i) x d) from hd (Sum.inl (Sum.inr i))],
-          fun j hj ↦ hd (Sum.inr ⟨j, hj⟩)⟩)
-  let μ : ιEq → ℝ := fun i ↦ c (Sum.inl (Sum.inl i)) - c (Sum.inl (Sum.inr i))
-  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then c (Sum.inr ⟨j, h⟩) else 0
+  obtain ⟨lamA, hlamA_nn, μ, hsum⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun j : A ↦ -(fderiv ℝ (P.ineqCon j.val) x).toLinearMap)
+      (fun i : ιEq ↦ -(fderiv ℝ (P.eqCon i) x).toLinearMap)
+      (-(fderiv ℝ P.obj x).toLinearMap)).1 fun d hI hE ↦
+      neg_nonpos.2 <| fderiv_obj_nonneg_of_isLocalMinOn_hasGCQ P hgcq hmin hObj
+        ((P.mem_linearizedFeasibleCone_iff).2
+          ⟨fun i ↦ neg_eq_zero.1 (hE i), fun j hj ↦ neg_nonpos.1 (hI ⟨j, hj⟩)⟩)
+  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then lamA ⟨j, h⟩ else 0
   have hsum_lam : ∑ j : ιIneq, lam j • fderiv ℝ (P.ineqCon j) x =
-      ∑ j : A, c (Sum.inr j) • fderiv ℝ (P.ineqCon j.1) x := by
+      ∑ j : A, lamA j • fderiv ℝ (P.ineqCon j.val) x := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ P.ineqCon j x = 0)]
     have hinact : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ ¬ P.ineqCon j x = 0),
         lam j • fderiv ℝ (P.ineqCon j) x = 0 :=
@@ -211,23 +215,24 @@ theorem exists_isKKTPoint_of_isLocalMinOn_hasGCQ [Fintype ιEq] [Fintype ιIneq]
     rw [hinact, add_zero]
     refine Finset.sum_bij (fun j hj ↦ (⟨j, (Finset.mem_filter.1 hj).2⟩ : A))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
       (fun j hj ↦ by simp [lam, (Finset.mem_filter.1 hj).2])
-  have hsum_eq : ∑ i : ιEq, μ i • fderiv ℝ (P.eqCon i) x =
-      (∑ i : ιEq, c (Sum.inl (Sum.inl i)) • fderiv ℝ (P.eqCon i) x) +
-      (∑ i : ιEq, c (Sum.inl (Sum.inr i)) • (-fderiv ℝ (P.eqCon i) x)) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by dsimp only [μ]; rw [sub_smul, smul_neg, sub_eq_add_neg]
   have hsplit : (∑ i : ιEq, μ i • fderiv ℝ (P.eqCon i) x) +
       (∑ j : ιIneq, lam j • fderiv ℝ (P.ineqCon j) x) = fderiv ℝ P.obj x := by
-    rw [hsum_eq, hsum_lam]; rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hcsum
-    simpa [f] using hcsum
+    rw [hsum_lam]
+    ext v
+    have hv := congr_arg (fun L : Module.Dual ℝ E ↦ L v) hsum
+    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.neg_apply,
+      ContinuousLinearMap.coe_coe, smul_eq_mul, mul_neg, Finset.sum_neg_distrib] at hv
+    simp only [FunLike.coe_add, FunLike.coe_sum, FunLike.coe_smul, Pi.add_apply, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul]
+    linarith
   refine ⟨μ, lam, ?_⟩
   rw [P.isKKTPoint_iff]
   refine ⟨hgcq.feasible, fun j ↦ ?_, fun j ↦ by dsimp only [lam]; split_ifs with h <;> simp [h],
     by rw [sub_sub, hsplit, sub_self]⟩
   dsimp only [lam]; split_ifs with h
-  · exact hc_nonneg (Sum.inr ⟨j, h⟩)
+  · exact hlamA_nn ⟨j, h⟩
   · exact le_rfl
 
 end GuignardHierarchyAndNecessity

@@ -30,6 +30,11 @@ $\mathbb{R}^n$ weighted by $\prod_{i=1}^n (\pi (1 + x_i^2))^{-1}$:
    `Complex.cayleyWeightNN`, `Complex.measurableEmbedding_realToTorus`,
    `Complex.measurePreserving_realToTorus`, `Complex.ae_polydiscTorusMeasure_iff_ae_real`,
    `Complex.integrable_polydiscTorusMeasure_iff`, and `Complex.integral_polydiscTorusMeasure_eq`.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -321,7 +326,7 @@ theorem measurable_realToTorus (n : ℕ) : Measurable (realToTorus (n := n)) :=
 
 @[fun_prop]
 theorem continuous_cayleyWeightNN (n : ℕ) : Continuous (cayleyWeightNN (n := n)) := by
-  refine Continuous.subtype_mk ?_ _
+  refine Continuous.nonnegMk ?_ _
   change Continuous fun y : Fin n → ℝ ↦ ∏ i ∈ (Finset.univ : Finset (Fin n)),
     (Real.pi * (1 + y i ^ 2))⁻¹
   have hprod : ∀ s : Finset (Fin n),
@@ -370,7 +375,7 @@ theorem measurable_torusToReal (n : ℕ) : Measurable (torusToReal (n := n)) := 
   refine measurable_pi_iff.mpr fun i ↦ ?_
   have hme : Measurable (fun θ : AddCircle (1 : ℝ) ↦
       (AddCircle.equivIoc (1 : ℝ) (-(1 / 2 : ℝ)) θ : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIoc (1 : ℝ) (-(1 / 2 : ℝ))).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIoc (1 : ℝ) (-(1 / 2 : ℝ))).measurable
   exact htan_meas.comp
     (measurable_const.mul (hme.comp (continuous_apply i).measurable))
 
@@ -403,7 +408,7 @@ theorem range_realToTorus (n : ℕ) :
   · intro hθ
     refine ⟨torusToReal θ, funext fun i ↦ ?_⟩
     dsimp only [realToTorus, torusToReal]
-    have hmem := (AddCircle.equivIoc (1 : ℝ) (-(1 / 2 : ℝ)) (θ i)).2
+    have hmem := (AddCircle.equivIoc (1 : ℝ) (-(1 / 2 : ℝ)) (θ i)).property
     have hne : (AddCircle.equivIoc (1 : ℝ) (-(1 / 2 : ℝ)) (θ i) : ℝ) ≠
         -(1 / 2 : ℝ) + 1 := by
       intro heq

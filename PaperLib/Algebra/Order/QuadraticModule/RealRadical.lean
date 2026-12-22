@@ -23,6 +23,11 @@ order-bounded valuation subring associated to a semiordering on a field.
   `AddSubmonoid.IsSemiordering.valuationSubring`,
   `AddSubmonoid.IsSemiordering.mem_valuationSubring_iff`: semiorderings on fields and their
   order-bounded `ValuationSubring K`.
+
+## References
+
+* Jakob Cimprič, *Semiprime and real submodules of arbitrary modules are intersections of prime
+  and real prime submodules*, arXiv:2610.15869 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,10 +364,10 @@ theorem IsConvexWith.of_mem_minimalPrimes {M : AddSubmonoid R} (hM : M.IsQuadrat
   rw [← map_pow, ← map_mul, IsLocalization.eq_iff_exists p.primeCompl] at hn
   obtain ⟨t, ht⟩ := hn
   let y : R := (t * s : p.primeCompl)
-  have hy_notMem : y ∉ p := (t * s).2
+  have hy_notMem : y ∉ p := (t * s).property
   have hy_mul : y * (a + b) ^ n ∈ I :=
     (show y * (a + b) ^ n = (t : R) * (i : R) by dsimp [y]; linear_combination ht) ▸
-      I.mul_mem_left _ i.2
+      I.mul_mem_left _ i.property
   have hle : n ≤ 3 ^ n := (Nat.lt_pow_self (by decide : 1 < 3)).le
   have hy_3n : y * (a + b) ^ (3 ^ n) ∈ I := by
     have hrew : y * (a + b) ^ (3 ^ n) = (a + b) ^ (3 ^ n - n) * (y * (a + b) ^ n) := by
@@ -454,12 +459,12 @@ theorem IsQuadraticModule.exists_le_isSemiordering {S₀ : AddSubmonoid K}
     {T : AddSubmonoid K | T.IsQuadraticModule ∧ (-1 : K) ∉ T}
     (fun c hc hchain y hy ↦ by
       have _ : Nonempty c := ⟨⟨y, hy⟩⟩
-      refine ⟨⨆ T : c, T.1, ⟨⟨le_iSup (fun T : c ↦ T.1) ⟨y, hy⟩ (hc hy).1.one_mem,
-        fun a x hx ↦ ?_⟩, fun hneg ↦ ?_⟩, fun z hz ↦ le_iSup (fun T : c ↦ T.1) ⟨z, hz⟩⟩
+      refine ⟨⨆ T : c, T.val, ⟨⟨le_iSup (fun T : c ↦ T.val) ⟨y, hy⟩ (hc hy).1.one_mem,
+        fun a x hx ↦ ?_⟩, fun hneg ↦ ?_⟩, fun z hz ↦ le_iSup (fun T : c ↦ T.val) ⟨z, hz⟩⟩
       · obtain ⟨T, hT⟩ := (AddSubmonoid.mem_iSup_of_directed hchain.directed).mp hx
-        exact le_iSup (fun U : c ↦ U.1) T ((hc T.2).1.sq_mul_mem a hT)
+        exact le_iSup (fun U : c ↦ U.val) T ((hc T.property).1.sq_mul_mem a hT)
       · obtain ⟨T, hT⟩ := (AddSubmonoid.mem_iSup_of_directed hchain.directed).mp hneg
-        exact (hc T.2).2 hT) S₀ ⟨hQ₀, hneg₀⟩
+        exact (hc T.property).2 hT) S₀ ⟨hQ₀, hneg₀⟩
   obtain ⟨hQS, hnegS⟩ := hmax.prop
   have hpS : S.IsPointed := hQS.isPointed_iff_neg_one_notMem.mpr hnegS
   refine ⟨S, hS₀, hQS, hpS, fun x ↦ ?_⟩

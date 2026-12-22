@@ -61,6 +61,8 @@ standard Lean axioms:
   Applications*, Birkhäuser, 1983. DOI: `10.1007/978-3-0348-5858-8_3`.
 - R. Howard, *Convex bodies of constant width and constant brightness*, Advances in Mathematics
   (2006). DOI: `10.1016/j.aim.2005.05.015`.
+* Yunjiang Jiang, *A 0.41275 lower bound for the three-dimensional Blaschke-Lebesgue problem*,
+  arXiv:2610.13964 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

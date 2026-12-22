@@ -222,6 +222,30 @@ private lemma derives_append {T : Type*} {g : ContextFreeGrammar T}
     (h₁ : g.Derives u₁ v₁) (h₂ : g.Derives u₂ v₂) : g.Derives (u₁ ++ u₂) (v₁ ++ v₂) :=
   (h₁.append_right u₂).trans (h₂.append_left v₁)
 
+private lemma derives_append_iff {T : Type*} {g : ContextFreeGrammar T}
+    {u₁ u₂ w : List (Symbol T g.NT)} :
+    g.Derives (u₁ ++ u₂) w ↔ ∃ t₁ t₂, g.Derives u₁ t₁ ∧ g.Derives u₂ t₂ ∧ w = t₁ ++ t₂ := by
+  constructor
+  · intro h
+    suffices ∀ v, g.Derives v w → ∀ a b, v = a ++ b →
+        ∃ t₁ t₂, g.Derives a t₁ ∧ g.Derives b t₂ ∧ w = t₁ ++ t₂ from
+      this (u₁ ++ u₂) h u₁ u₂ rfl
+    intro v hv
+    induction hv using Relation.ReflTransGen.head_induction_on with
+    | refl =>
+      intro a b hab
+      exact ⟨a, b, .refl _, .refl _, hab⟩
+    | head hprod _ ih =>
+      intro a b hab
+      subst hab
+      rcases produces_append_iff.mp hprod with ⟨a', rfl, ha⟩ | ⟨b', rfl, hb⟩
+      · obtain ⟨t₁, t₂, ht₁, ht₂, hw⟩ := ih a' b rfl
+        exact ⟨t₁, t₂, Relation.ReflTransGen.head ha ht₁, ht₂, hw⟩
+      · obtain ⟨t₁, t₂, ht₁, ht₂, hw⟩ := ih a b' rfl
+        exact ⟨t₁, t₂, ht₁, Relation.ReflTransGen.head hb ht₂, hw⟩
+  · rintro ⟨t₁, t₂, ht₁, ht₂, rfl⟩
+    exact derives_append ht₁ ht₂
+
 private lemma derives_of_rule_derives {T : Type*} {N : Type}
     {i₁ i₂ : N} {r₁ r₂ : Finset (ContextFreeRule T N)}
     (hsim : ∀ r ∈ r₁,

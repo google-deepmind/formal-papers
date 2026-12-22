@@ -331,9 +331,9 @@ private lemma harmonicRegList_one_sub_one_add_rev (n : ℕ) (hn : 2 ≤ n) :
           MonoidAlgebra.single (hoffmanWordOfIndex [n]) 1 := by
     let p1 : ℕ+ := ⟨1, Nat.succ_pos 0⟩
     let p2 : ℕ+ := ⟨n - 1, by omega⟩
-    have h1' : hoffmanZ 1 = MonoidAlgebra.single (hoffmanPosIndexEquiv [p1]).1 1 := by
+    have h1' : hoffmanZ 1 = MonoidAlgebra.single (hoffmanPosIndexEquiv [p1]).val 1 := by
       rw [h1, hoffmanPosIndexEquiv_apply]; rfl
-    have h2' : hoffmanZ (n - 1) = MonoidAlgebra.single (hoffmanPosIndexEquiv [p2]).1 1 := by
+    have h2' : hoffmanZ (n - 1) = MonoidAlgebra.single (hoffmanPosIndexEquiv [p2]).val 1 := by
       rw [h2, hoffmanPosIndexEquiv_apply]; rfl
     rw [h1', h2', hoffmanStuffle_posIndex_single, indexStuffle_cons_cons,
       indexStuffle_nil_left, indexStuffle_nil_right, indexStuffle_nil_left]
@@ -520,12 +520,12 @@ private lemma mem_indexStuffle_sum {u v w : List ℕ+} (hw : w ∈ indexStuffle 
         simp only [List.map_cons, List.sum_cons, PNat.add_coe] at hz' ⊢; omega
 
 private lemma hoffmanSignedRev_posIndex_single (ks : List ℕ+) :
-    hoffmanSignedRev (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).1 1) =
+    hoffmanSignedRev (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).val 1) =
       ((-1 : ℚ) ^ (ks.map PNat.val).sum) •
-        MonoidAlgebra.single (hoffmanPosIndexEquiv ks.reverse).1 1 := by
+        MonoidAlgebra.single (hoffmanPosIndexEquiv ks.reverse).val 1 := by
   have hpos : ∀ c ∈ ks.map PNat.val, 1 ≤ c := fun c hc ↦ by
     rcases List.mem_map.mp hc with ⟨p, _, rfl⟩; exact p.pos
-  rw [hoffmanSignedRev_single, ite_eq_left (hoffmanPosIndexEquiv ks).2, one_mul,
+  rw [hoffmanSignedRev_single, ite_eq_left (hoffmanPosIndexEquiv ks).property, one_mul,
     hoffmanPosIndexEquiv_apply, hoffmanOneWordRev_wordOfIndex, ← List.map_reverse,
     ← hoffmanPosIndexEquiv_apply, toList_length_wordOfIndex _ hpos, MonoidAlgebra.smul_single,
     smul_eq_mul, mul_one]
@@ -549,15 +549,15 @@ theorem hoffmanSignedRev_stuffle {f g : HoffmanAlgebra} (hf : f ∈ HoffmanOne)
   have hv1 := mem_hoffmanOne_iff.mp hg v (Finsupp.mem_support_iff.mp hv)
   let ku := hoffmanPosIndexEquiv.symm ⟨u, hu1⟩
   let kv := hoffmanPosIndexEquiv.symm ⟨v, hv1⟩
-  have hku : (hoffmanPosIndexEquiv ku).1 = u :=
+  have hku : (hoffmanPosIndexEquiv ku).val = u :=
     congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨u, hu1⟩)
-  have hkv : (hoffmanPosIndexEquiv kv).1 = v :=
+  have hkv : (hoffmanPosIndexEquiv kv).val = v :=
     congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨v, hv1⟩)
   have hcu : MonoidAlgebra.single u (f.coeff u) =
-      f.coeff u • MonoidAlgebra.single (hoffmanPosIndexEquiv ku).1 1 := by
+      f.coeff u • MonoidAlgebra.single (hoffmanPosIndexEquiv ku).val 1 := by
     rw [hku, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
   have hcv : MonoidAlgebra.single v (g.coeff v) =
-      g.coeff v • MonoidAlgebra.single (hoffmanPosIndexEquiv kv).1 1 := by
+      g.coeff v • MonoidAlgebra.single (hoffmanPosIndexEquiv kv).val 1 := by
     rw [hkv, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
   rw [hcu, hcv]
   simp only [map_smul, LinearMap.smul_apply, smul_smul]
@@ -569,17 +569,17 @@ theorem hoffmanSignedRev_stuffle {f g : HoffmanAlgebra} (hf : f ∈ HoffmanOne)
   rw [hoffmanStuffle_posIndex_single, mul_comm ((-1 : ℚ) ^ (kv.map PNat.val).sum), ← pow_add]
   have hlist_rev :
       hoffmanSignedRev (((indexStuffle ku kv).map fun ms ↦
-        MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum) =
+        MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum) =
       (((-1 : ℚ) ^ ((ku.map PNat.val).sum + (kv.map PNat.val).sum)) •
         (((indexStuffle ku kv).map List.reverse).map fun ms ↦
-          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum) := by
+          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum) := by
     have hmap : ∀ L : List (List ℕ+),
         (∀ w ∈ L, (w.map PNat.val).sum = (ku.map PNat.val).sum + (kv.map PNat.val).sum) →
         hoffmanSignedRev
-            (L.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum =
+            (L.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum =
           ((-1 : ℚ) ^ ((ku.map PNat.val).sum + (kv.map PNat.val).sum)) •
             ((L.map List.reverse).map fun ms ↦
-              MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum := by
+              MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum := by
       intro L hL
       induction L with
       | nil => simp
@@ -591,10 +591,10 @@ theorem hoffmanSignedRev_stuffle {f g : HoffmanAlgebra} (hf : f ∈ HoffmanOne)
   rw [hlist_rev]
   congr 1
   exact (((indexStuffle_reverse ku kv).map fun ms ↦
-    MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum_eq)
+    MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum_eq)
 
 private lemma harmonicReg_posIndex (ks : List ℕ+) :
-    harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).1 1) =
+    harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).val 1) =
       harmonicRegList (ks.map PNat.val) := by
   have hpos : ∀ c ∈ ks.map PNat.val, 1 ≤ c := fun c hc ↦ by
     rcases List.mem_map.mp hc with ⟨p, _, rfl⟩; exact p.pos
@@ -612,8 +612,8 @@ private lemma indexDeconcat_cons (c : ℕ+) (w : List ℕ+) :
     List.drop_succ_cons]
 
 private noncomputable def evalTensor (p : List ℕ+ × List ℕ+) : mzvSubalgebra :=
-  harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv p.1).1 1) *
-    harmonicReg (hoffmanSignedRev (MonoidAlgebra.single (hoffmanPosIndexEquiv p.2).1 1))
+  harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv p.1).val 1) *
+    harmonicReg (hoffmanSignedRev (MonoidAlgebra.single (hoffmanPosIndexEquiv p.2).val 1))
 
 private lemma evalTensor_sum_eq_symmetricMZVPre (w : List ℕ+) :
     ((indexDeconcat w).map evalTensor).sum = symmetricMZVPre (w.map PNat.val) := by
@@ -849,10 +849,10 @@ private lemma symmetricMZVPre_stuffle_posIndex (u v : List ℕ+) :
       ((splitPair p q).map evalTensor).sum = evalTensor p * evalTensor q := by
     have hsub : ∀ L₁ L₂ : List (List ℕ+),
         ((L₁.flatMap fun x ↦ L₂.map fun y ↦ (x, y)).map evalTensor).sum =
-          (L₁.map fun x ↦ harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv x).1 1)).sum *
+          (L₁.map fun x ↦ harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv x).val 1)).sum *
             (L₂.map fun y ↦
               harmonicReg (hoffmanSignedRev (MonoidAlgebra.single
-                (hoffmanPosIndexEquiv y).1 1))).sum := by
+                (hoffmanPosIndexEquiv y).val 1))).sum := by
       intro L₁ L₂
       induction L₁ with
       | nil => simp
@@ -871,24 +871,24 @@ private lemma symmetricMZVPre_stuffle_posIndex (u v : List ℕ+) :
     rw [hsub]
     have ha :
         ((indexStuffle p.1 q.1).map fun x ↦
-            harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv x).1 1)).sum =
-          harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv p.1).1 1) *
-            harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv q.1).1 1) := by
-      rw [← harmonicReg_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv p.1).2 1)
-        (single_mem_hoffmanOne (hoffmanPosIndexEquiv q.1).2 1),
+            harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv x).val 1)).sum =
+          harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv p.1).val 1) *
+            harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv q.1).val 1) := by
+      rw [← harmonicReg_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv p.1).property 1)
+        (single_mem_hoffmanOne (hoffmanPosIndexEquiv q.1).property 1),
         hoffmanStuffle_posIndex_single, map_list_sum, List.map_map]
       rfl
     have hb :
         ((indexStuffle p.2 q.2).map fun y ↦
             harmonicReg (hoffmanSignedRev (MonoidAlgebra.single
-              (hoffmanPosIndexEquiv y).1 1))).sum =
-          harmonicReg (hoffmanSignedRev (MonoidAlgebra.single (hoffmanPosIndexEquiv p.2).1 1)) *
+              (hoffmanPosIndexEquiv y).val 1))).sum =
+          harmonicReg (hoffmanSignedRev (MonoidAlgebra.single (hoffmanPosIndexEquiv p.2).val 1)) *
             harmonicReg (hoffmanSignedRev (MonoidAlgebra.single
-              (hoffmanPosIndexEquiv q.2).1 1)) := by
+              (hoffmanPosIndexEquiv q.2).val 1)) := by
       rw [← harmonicReg_stuffle (hoffmanSignedRev_mem_hoffmanOne _)
           (hoffmanSignedRev_mem_hoffmanOne _),
-        ← hoffmanSignedRev_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv p.2).2 1)
-          (single_mem_hoffmanOne (hoffmanPosIndexEquiv q.2).2 1),
+        ← hoffmanSignedRev_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv p.2).property 1)
+          (single_mem_hoffmanOne (hoffmanPosIndexEquiv q.2).property 1),
         hoffmanStuffle_posIndex_single, map_list_sum, map_list_sum, List.map_map, List.map_map]
       rfl
     rw [ha, hb]
@@ -940,7 +940,7 @@ theorem hoffmanEval_symmetricMZVPre_stuffle {f g : HoffmanAlgebra} (hf : f ∈ H
   have hmap_sum :
       hoffmanEval symmetricMZVPre
         (((indexStuffle ku kv).map fun ms ↦
-          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum) =
+          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum) =
       ((indexStuffle ku kv).map fun ms ↦ symmetricMZVPre (ms.map PNat.val)).sum := by
     induction (indexStuffle ku kv) with
     | nil => simp

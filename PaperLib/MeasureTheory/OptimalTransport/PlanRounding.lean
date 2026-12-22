@@ -52,6 +52,12 @@ and Rigollet. Specifically, it establishes:
 - `Matrix.exists_rowFeasibleRepair_nontrivial_witness`,
   `Matrix.exists_rowFeasibleRepair_osc_sharp_witness`,
   `Matrix.exists_roundPlan_nontrivial_witness`.
+
+## References
+
+* Samuel J. K. Chin, Maximilian Schiffer, *Annealed Sinkhorn with Momentum: Certified
+  Unregularized Optimal Transport in Linear Memory*, arXiv:2609.33814 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

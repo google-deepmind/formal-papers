@@ -43,14 +43,16 @@ and `Matrix.kroneckerFin`), vectorization-Kronecker identities (`Matrix.vec_mul_
   `Matrix.flattenMat`, `Matrix.reshapeVec_flattenMat`, `Matrix.flattenMat_reshapeVec`,
   `Matrix.flattenMat_mul_mul`, `Matrix.flattenMat_mul_left`, `Matrix.flattenMat_mul_right`:
   two-sided vectorization and little-endian reshape/flatten Kronecker identities.
-* `Matrix.faceSplit_mul_kronecker_fin_two_witness`,
-  `Matrix.faceSplitFin_mul_kroneckerFin_fin_two_witness`,
-  `Matrix.flattenMat_mul_mul_fin_two_witness`,
-  `Matrix.exists_faceSplit_submatrix_swap_ne_fin_two`, `Matrix.exists_faceSplit_ne_swap_fin_two`:
-  nontrivial `Fin 2` positive and negative witnesses.
+* `Matrix.exists_faceSplit_submatrix_swap_ne_fin_two`, `Matrix.exists_faceSplit_ne_swap_fin_two`:
+  nontrivial `Fin 2` non-commutativity and asymmetry sharpness witnesses.
+
+## References
+
+* Abraham Khan, Chao Chen, Vishwas Rao, Arvind K. Saibaba, *Parametric Hierarchical Matrix
+  Approximations to Kernel Matrices*, arXiv:2511.03109 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -63,7 +65,7 @@ section BinaryFaceSplit
 /-- The **face-splitting (row-wise Khatri–Rao) product** `A.faceSplit B : Matrix m (n × p) R` of
 two matrices `A : Matrix m n R` and `B : Matrix m p R` sharing the row index type `m`, defined
 entrywise by `(A.faceSplit B) i (j, k) = A i j * B i k`. -/
-def faceSplit {m n p R : Type*} [Mul R] (A : Matrix m n R) (B : Matrix m p R) :
+@[expose] def faceSplit {m n p R : Type*} [Mul R] (A : Matrix m n R) (B : Matrix m p R) :
     Matrix m (n × p) R :=
   Matrix.of fun i jk ↦ A i jk.1 * B i jk.2
 
@@ -199,7 +201,7 @@ section IteratedFaceSplit
 /-- The **iterated face-splitting (row-wise Khatri–Rao) product** of a finite family of matrices
 `F : (j : ι) → Matrix m (α j) R` sharing row index type `m`, defined entrywise by
 `piFaceSplit F i idx = ∏ j, F j i (idx j)`. -/
-def piFaceSplit {ι : Type*} [Fintype ι] {m : Type*} {α : ι → Type*} {R : Type*}
+@[expose] def piFaceSplit {ι : Type*} [Fintype ι] {m : Type*} {α : ι → Type*} {R : Type*}
     [CommMonoid R] (F : (j : ι) → Matrix m (α j) R) :
     Matrix m ((j : ι) → α j) R :=
   Matrix.of fun i idx ↦ ∏ j, F j i (idx j)
@@ -316,7 +318,7 @@ theorem modeKronOp_mul_piKhatriRao {ι : Type*} [Fintype ι] [DecidableEq ι] {k
 
 /-- Little-endian `Fin d` recursive face-splitting product `F (d - 1) ∙ ⋯ ∙ F 0` with mode
 `Fin.last d` as the outer/left factor, matching `finProdFinEquiv` and `Matrix.colMajorEquiv`. -/
-def faceSplitFin {m R : Type*} [MulOneClass R] :
+@[expose] def faceSplitFin {m R : Type*} [MulOneClass R] :
     {d : ℕ} → {n : Fin d → ℕ} → ((j : Fin d) → Matrix m (Fin (n j)) R) →
       Matrix m (Fin (∏ j, n j)) R
   | 0, _, _ => Matrix.of fun _ _ ↦ 1
@@ -339,7 +341,7 @@ def faceSplitFin {m R : Type*} [MulOneClass R] :
 
 /-- Little-endian `Fin d` recursive Kronecker product `G (d - 1) ⊗ₖ ⋯ ⊗ₖ G 0` with mode
 `Fin.last d` as the outer/left factor, matching `finProdFinEquiv` and `Matrix.colMajorEquiv`. -/
-def kroneckerFin {R : Type*} [MulOneClass R] :
+@[expose] def kroneckerFin {R : Type*} [MulOneClass R] :
     {d : ℕ} → {m n : Fin d → ℕ} → ((j : Fin d) → Matrix (Fin (m j)) (Fin (n j)) R) →
       Matrix (Fin (∏ j, m j)) (Fin (∏ j, n j)) R
   | 0, _, _, _ => Matrix.of fun _ _ ↦ 1
@@ -508,29 +510,30 @@ theorem vec_mul_right {R m n p : Type*} [CommSemiring R] [Fintype m] [Fintype n]
   simpa using vec_mul_mul (1 : Matrix m m R) X B
 
 /-- Bundled `Matrix.vecLinearEquiv` version of the two-sided vectorization identity:
-`vecLinearEquiv R l p (A * X * B) = (Bᵀ ⊗ₖ A) *ᵥ vecLinearEquiv R m n X`. -/
+`vecLinearEquiv R (A * X * B) = (Bᵀ ⊗ₖ A) *ᵥ vecLinearEquiv R X`. -/
 theorem vecLinearEquiv_mul_mul {R l m n p : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     (A : Matrix l m R) (X : Matrix m n R) (B : Matrix n p R) :
-    vecLinearEquiv R l p (A * X * B) = (Bᵀ ⊗ₖ A) *ᵥ vecLinearEquiv R m n X := by
-  simpa [coe_vecLinearEquiv] using vec_mul_mul A X B
+    vecLinearEquiv R (A * X * B) = (Bᵀ ⊗ₖ A) *ᵥ vecLinearEquiv R X := by
+  rw [vecLinearEquiv_apply, vecLinearEquiv_apply, vec_mul_mul]
 
 /-- Bundled `Matrix.vecLinearEquiv` identity for left multiplication:
-`vecLinearEquiv R l n (A * X) = (1 ⊗ₖ A) *ᵥ vecLinearEquiv R m n X`. -/
+`vecLinearEquiv R (A * X) = (1 ⊗ₖ A) *ᵥ vecLinearEquiv R X`. -/
 theorem vecLinearEquiv_mul_left {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     [DecidableEq n] (A : Matrix l m R) (X : Matrix m n R) :
-    vecLinearEquiv R l n (A * X) = ((1 : Matrix n n R) ⊗ₖ A) *ᵥ vecLinearEquiv R m n X := by
-  simpa [coe_vecLinearEquiv] using vec_mul_eq_mulVec A X
+    vecLinearEquiv R (A * X) = ((1 : Matrix n n R) ⊗ₖ A) *ᵥ vecLinearEquiv R X := by
+  rw [vecLinearEquiv_apply, vecLinearEquiv_apply, vec_mul_eq_mulVec]
 
 /-- Bundled `Matrix.vecLinearEquiv` identity for right multiplication:
-`vecLinearEquiv R m p (X * B) = (Bᵀ ⊗ₖ 1) *ᵥ vecLinearEquiv R m n X`. -/
+`vecLinearEquiv R (X * B) = (Bᵀ ⊗ₖ 1) *ᵥ vecLinearEquiv R X`. -/
 theorem vecLinearEquiv_mul_right {R m n p : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     [DecidableEq m] (X : Matrix m n R) (B : Matrix n p R) :
-    vecLinearEquiv R m p (X * B) = (Bᵀ ⊗ₖ (1 : Matrix m m R)) *ᵥ vecLinearEquiv R m n X := by
-  simpa [coe_vecLinearEquiv] using vec_mul_right X B
+    vecLinearEquiv R (X * B) = (Bᵀ ⊗ₖ (1 : Matrix m m R)) *ᵥ vecLinearEquiv R X := by
+  rw [vecLinearEquiv_apply, vecLinearEquiv_apply, vec_mul_right]
 
 /-- Little-endian (column-major) reshape of a flat vector `v : Fin (n * m) → R` into an `m × n`
 matrix via `finProdFinEquiv (j, i)`. -/
-def reshapeVec {m n : ℕ} {R : Type*} (v : Fin (n * m) → R) : Matrix (Fin m) (Fin n) R :=
+@[expose] def reshapeVec {m n : ℕ} {R : Type*} (v : Fin (n * m) → R) :
+    Matrix (Fin m) (Fin n) R :=
   Matrix.of fun i j ↦ v (finProdFinEquiv (j, i))
 
 /-- Definitional expansion of `Matrix.reshapeVec`. -/
@@ -544,7 +547,8 @@ theorem reshapeVec_def {m n : ℕ} {R : Type*} (v : Fin (n * m) → R) :
 
 /-- Little-endian (column-major) flattening of an `m × n` matrix `M` into `Fin (n * m) → R`
 via `M.vec ∘ finProdFinEquiv.symm`. -/
-def flattenMat {m n : ℕ} {R : Type*} (M : Matrix (Fin m) (Fin n) R) : Fin (n * m) → R :=
+@[expose] def flattenMat {m n : ℕ} {R : Type*} (M : Matrix (Fin m) (Fin n) R) :
+    Fin (n * m) → R :=
   M.vec ∘ finProdFinEquiv.symm
 
 /-- Definitional expansion of `Matrix.flattenMat`. -/
@@ -574,19 +578,19 @@ theorem flattenMat_def {m n : ℕ} {R : Type*} (M : Matrix (Fin m) (Fin n) R) :
   ext k
   rw [flattenMat_apply, reshapeVec_apply, Prod.mk.eta, Equiv.apply_symm_apply]
 
-/-- Bridge identifying `Matrix.flattenMat M` with `Matrix.vecLinearEquiv R (Fin m) (Fin n) M ∘
+/-- Bridge identifying `Matrix.flattenMat M` with `Matrix.vecLinearEquiv R M ∘
 finProdFinEquiv.symm`. -/
 theorem flattenMat_eq_vecLinearEquiv {m n : ℕ} {R : Type*} [Semiring R]
     (M : Matrix (Fin m) (Fin n) R) :
-    flattenMat M = vecLinearEquiv R (Fin m) (Fin n) M ∘ finProdFinEquiv.symm := by
-  rw [flattenMat_def, coe_vecLinearEquiv]
+    flattenMat M = vecLinearEquiv R M ∘ finProdFinEquiv.symm := by
+  rw [flattenMat_def, vecLinearEquiv_apply]
 
-/-- Bridge identifying `Matrix.reshapeVec v` with `(Matrix.vecLinearEquiv R (Fin m) (Fin n)).symm
+/-- Bridge identifying `Matrix.reshapeVec v` with `(Matrix.vecLinearEquiv R).symm
 (v ∘ finProdFinEquiv)`. -/
 theorem reshapeVec_eq_vecLinearEquiv_symm {m n : ℕ} {R : Type*} [Semiring R]
     (v : Fin (n * m) → R) :
     reshapeVec (m := m) (n := n) v =
-      (vecLinearEquiv R (Fin m) (Fin n)).symm (v ∘ finProdFinEquiv) := by
+      (vecLinearEquiv R).symm (v ∘ finProdFinEquiv) := by
   ext i j; simp
 
 /-- **Little-endian reshape–Kronecker identity**:
@@ -631,9 +635,9 @@ end VecAndReshape
 
 section Witnesses
 
-/-- Positive non-diagonal `2 × 2` witness over `ℤ` for `Matrix.faceSplit_mul_kronecker`, with
-nonzero off-diagonal entries on all four factors and a nonzero product entry. -/
-theorem faceSplit_mul_kronecker_fin_two_witness :
+-- Positive non-diagonal `2 × 2` witness over `ℤ` for `Matrix.faceSplit_mul_kronecker`, with
+-- nonzero off-diagonal entries on all four factors and a nonzero product entry.
+example :
     let A : Matrix (Fin 2) (Fin 2) ℤ :=
       Matrix.of fun i j ↦ if i = 0 then (if j = 0 then 1 else 2) else (if j = 0 then 3 else 4)
     let B : Matrix (Fin 2) (Fin 2) ℤ :=
@@ -651,8 +655,8 @@ theorem faceSplit_mul_kronecker_fin_two_witness :
   rw [faceSplit_mul_kronecker]
   simp [A, B, C, D, Matrix.mul_apply, Fin.sum_univ_two]
 
-/-- Positive non-diagonal `2 × 2` witness over `ℤ` for `Matrix.faceSplitFin_mul_kroneckerFin`. -/
-theorem faceSplitFin_mul_kroneckerFin_fin_two_witness :
+-- Positive non-diagonal `2 × 2` witness over `ℤ` for `Matrix.faceSplitFin_mul_kroneckerFin`.
+example :
     let F : (j : Fin 2) → Matrix (Fin 2) (Fin 2) ℤ := fun j ↦
       if j = 0 then
         Matrix.of fun r c ↦ if r = 0 then (if c = 0 then 1 else 2) else (if c = 0 then 3 else 4)
@@ -673,8 +677,8 @@ theorem faceSplitFin_mul_kroneckerFin_fin_two_witness :
     Fin.prod_univ_two]
   simp [F, G, Matrix.mul_apply, Fin.sum_univ_two]
 
-/-- Positive non-diagonal `2 × 2` witness over `ℤ` for `Matrix.flattenMat_mul_mul`. -/
-theorem flattenMat_mul_mul_fin_two_witness :
+-- Positive non-diagonal `2 × 2` witness over `ℤ` for `Matrix.flattenMat_mul_mul`.
+example :
     let A : Matrix (Fin 2) (Fin 2) ℤ :=
       Matrix.of fun i j ↦ if i = 0 then (if j = 0 then 1 else 2) else (if j = 0 then 3 else 1)
     let B : Matrix (Fin 2) (Fin 2) ℤ :=

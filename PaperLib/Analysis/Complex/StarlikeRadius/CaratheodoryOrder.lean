@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -52,6 +53,9 @@ rational extremal family `PaperLib.Complex.mccartyExtremal`.
   Mathematical Society 51(1) (1975), 109–116, `doi:10.1090/s0002-9939-1975-0369678-0`.
 * Sanford S. Miller and Petru T. Mocanu, *Differential subordinations and univalent functions*,
   Michigan Mathematical Journal 28(2) (1981), 157–172, `doi:10.1307/mmj/1029002507`.
+* Swati Anand, Naveen Kumar Jain, Sushil Kumar, *Generalized radius problems for quotient
+  functions having fixed second coefficient*, arXiv:2203.08683 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

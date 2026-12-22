@@ -34,6 +34,11 @@ Componentwise and normwise forward rounding-error analysis for real and complex 
    `complexMatMulIm`, `GaussMatMulRound` with its `BoundedBy` predicate,
    `flGaussMatMulRe`/`flGaussMatMulIm`/`flGaussMatMul`, and sharp forward bounds in
    multiplicative, quadratic-remainder, and $O(u^2)$ forms.
+
+## References
+
+* Zhen Dai, Lek-Heng Lim, *Numerical stability and tensor nuclear norm*, arXiv:2207.08769 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

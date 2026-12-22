@@ -57,6 +57,12 @@ S (MeasureTheory.finiteProbMeasure ξHat w) ε` (equivalently the type-2 Wassers
   `Optimization.quadWasserstein_slope_le_of_dual_attained`.
 - `Optimization.quadWasserstein_duality_real_witness`,
   `Optimization.quadWasserstein_duality_univ_threshold_witness`.
+
+## References
+
+* Jean-Sébastien Brouillon, Andrea Martin, John Lygeros, Florian Dörfler, Giancarlo Ferrari
+  Trecate, *Distributionally Robust Infinite-horizon Control: from a pool of samples to the
+  design of dependable controllers*, arXiv:2312.07324 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

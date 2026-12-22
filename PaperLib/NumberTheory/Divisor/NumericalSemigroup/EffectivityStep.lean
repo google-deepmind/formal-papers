@@ -44,6 +44,8 @@ stratum.
   **87** (2013), no. 3, 601–616.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,23 +475,23 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
     set A₀ := if m / 2 < r then M + 1 else max r M + 1
     set B₀ := S_sum - A₀ - Q + 1
     have hgeom : 1 ≤ M + 1 ∧ M + 1 ≤ A₀ ∧ A₀ + Q ≤ B₀ ∧ B₀ + Q ≤ m ∧
-        (∀ i : Fin Q, A₀ + i.1 ≠ r ∧ S_sum - (A₀ + i.1) ≠ r) := by
+        (∀ i : Fin Q, A₀ + i.val ≠ r ∧ S_sum - (A₀ + i.val) ≠ r) := by
       by_cases hgt : m / 2 < r
       · dsimp only [S_sum, A₀, B₀]
         rw [ite_eq_left hgt, ite_eq_left hgt]
         refine ⟨by omega, le_rfl, by omega, by omega, fun i ↦ ?_⟩
-        have hi := i.2
+        have hi := i.isLt
         omega
       · dsimp only [S_sum, A₀, B₀]
         rw [ite_eq_right hgt, ite_eq_right hgt]
         by_cases hrM : r ≤ M
         · rw [max_eq_right hrM]
           refine ⟨by omega, le_rfl, by omega, by omega, fun i ↦ ?_⟩
-          have hi := i.2
+          have hi := i.isLt
           omega
         · rw [max_eq_left (by omega)]
           refine ⟨by omega, by omega, by omega, by omega, fun i ↦ ?_⟩
-          have hi := i.2
+          have hi := i.isLt
           omega
     set L₂ := A₀ - (M + 1)
     set L₃ := B₀ - (A₀ + Q)
@@ -500,19 +502,19 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
       if x = 0 then 0 else if y = 0 then 1 else 2
     let Φ : AddSubmonoid ℕ → ((Fin M → Fin 3) × (Fin Q → Fin 3)) ×
         ((Fin L₂ → Fin 2) × (Fin L₃ → Fin 2) × (Fin L₄ → Fin 2)) := fun S ↦
-      (((fun i ↦ ⟨min (kunzCoord S (1 + i.1)) 2, by omega⟩),
-        (fun i ↦ encPair (kunzCoord S (A₀ + i.1)) (kunzCoord S (S_sum - (A₀ + i.1))))),
-       ((fun i ↦ ⟨min (kunzCoord S (M + 1 + i.1)) 1, by omega⟩),
-        (fun i ↦ ⟨min (kunzCoord S (A₀ + Q + i.1)) 1, by omega⟩),
-        (fun i ↦ ⟨min (kunzCoord S (B₀ + Q + i.1)) 1, by omega⟩)))
+      (((fun i ↦ ⟨min (kunzCoord S (1 + i.val)) 2, by omega⟩),
+        (fun i ↦ encPair (kunzCoord S (A₀ + i.val)) (kunzCoord S (S_sum - (A₀ + i.val))))),
+       ((fun i ↦ ⟨min (kunzCoord S (M + 1 + i.val)) 1, by omega⟩),
+        (fun i ↦ ⟨min (kunzCoord S (A₀ + Q + i.val)) 1, by omega⟩),
+        (fun i ↦ ⟨min (kunzCoord S (B₀ + Q + i.val)) 1, by omega⟩)))
     have hpair_bad : ∀ S ∈ Bad, ∀ i : Fin Q,
-        ¬ (kunzCoord S (A₀ + i.1) = 0 ∧ kunzCoord S (S_sum - (A₀ + i.1)) = 0) := by
+        ¬ (kunzCoord S (A₀ + i.val) = 0 ∧ kunzCoord S (S_sum - (A₀ + i.val)) = 0) := by
       intro S hS i
-      have hi := i.2
-      have ha_ico : A₀ + i.1 ∈ Finset.Ico 1 m := Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-      have hb_ico : S_sum - (A₀ + i.1) ∈ Finset.Ico 1 m :=
+      have hi := i.isLt
+      have ha_ico : A₀ + i.val ∈ Finset.Ico 1 m := Finset.mem_Ico.mpr ⟨by omega, by omega⟩
+      have hb_ico : S_sum - (A₀ + i.val) ∈ Finset.Ico 1 m :=
         Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-      have hab_eq : (A₀ + i.1) + (S_sum - (A₀ + i.1)) = S_sum := by omega
+      have hab_eq : (A₀ + i.val) + (S_sum - (A₀ + i.val)) = S_sum := by omega
       have hcond_bad := hS.2.2.2
       by_cases hgt : m / 2 < r
       · rw [ite_eq_left hgt] at hcond_bad
@@ -556,7 +558,7 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
           obtain ⟨rx₂, ry₂⟩ := d₂.2.1 (he.symm.trans h1)
           exact ⟨rx₁.trans rx₂.symm, ry₁.trans ry₂.symm⟩
         · have h2 : encPair x₁ y₁ = 2 := by
-            have hlt := (encPair x₁ y₁).2
+            have hlt := (encPair x₁ y₁).isLt
             exact Fin.ext (by omega)
           obtain ⟨rx₁, ry₁⟩ := d₁.2.2.1 h2
           obtain ⟨rx₂, ry₂⟩ := d₂.2.2.1 (he.symm.trans h2)
@@ -565,11 +567,11 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
       rw [Set.ncard_eq_toFinset_card _ hfin, mul_comm, ← nsmul_eq_mul, ← Finset.sum_const]
       let wDom : ((Fin M → Fin 3) × (Fin Q → Fin 3)) ×
           ((Fin L₂ → Fin 2) × (Fin L₃ → Fin 2) × (Fin L₄ → Fin 2)) → ℝ := fun t ↦
-        (∏ i : Fin M, z ^ ((t.1.1 i).1 + 1)) *
+        (∏ i : Fin M, z ^ ((t.1.1 i).val + 1)) *
         (∏ i : Fin Q, z ^ badPairSum (t.1.2 i)) *
-        (∏ i : Fin L₂, z ^ ((t.2.1 i).1 + 1)) *
-        (∏ i : Fin L₃, z ^ ((t.2.2.1 i).1 + 1)) *
-        (∏ i : Fin L₄, z ^ ((t.2.2.2 i).1 + 1))
+        (∏ i : Fin L₂, z ^ ((t.2.1 i).val + 1)) *
+        (∏ i : Fin L₃, z ^ ((t.2.2.1 i).val + 1)) *
+        (∏ i : Fin L₄, z ^ ((t.2.2.2 i).val + 1))
       have hsum_inj : ∑ _S ∈ hfin.toFinset, z ^ g ≤ ∑ t : _, wDom t := by
         refine Finset.sum_le_sum_of_injOn Φ ?_ (Finset.subset_univ _) (fun S hSm ↦ ?_)
           (fun _ _ _ ↦ by
@@ -589,7 +591,7 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
           · let i : Fin M := ⟨x - 1, by omega⟩
             have hv := congr_arg Fin.val (congr_fun (congr_arg (fun t ↦ t.1.1) heq) i)
             dsimp only [Φ] at hv
-            have hidx : 1 + i.1 = x := by
+            have hidx : 1 + i.val = x := by
               dsimp only [i]
               omega
             rw [hidx, min_eq_left (hk2₁ x hx), min_eq_left (hk2₂ x hx)] at hv
@@ -599,7 +601,7 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
             · let i : Fin L₂ := ⟨x - (M + 1), by omega⟩
               have hv := congr_arg Fin.val (congr_fun (congr_arg (fun t ↦ t.2.1) heq) i)
               dsimp only [Φ] at hv
-              have hidx : M + 1 + i.1 = x := by
+              have hidx : M + 1 + i.val = x := by
                 dsimp only [i]
                 omega
               rw [hidx, min_eq_left (hk1₁ x hxM), min_eq_left (hk1₂ x hxM)] at hv
@@ -608,10 +610,10 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
               · let i : Fin Q := ⟨x - A₀, by omega⟩
                 have hv := congr_fun (congr_arg (fun t ↦ t.1.2) heq) i
                 dsimp only [Φ] at hv
-                have hidx : A₀ + i.1 = x := by
+                have hidx : A₀ + i.val = x := by
                   dsimp only [i]
                   omega
-                have hy_ico : S_sum - (A₀ + i.1) ∈ Finset.Ico (M + 1) m :=
+                have hy_ico : S_sum - (A₀ + i.val) ∈ Finset.Ico (M + 1) m :=
                   Finset.mem_Ico.mpr ⟨by omega, by omega⟩
                 have hpeq := hpair_eq_of_enc
                   (hk1₁ _ (hidx.symm ▸ hxM)) (hk1₁ _ hy_ico) (hpair_bad S₁ hS₁ i)
@@ -622,7 +624,7 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
                 · let i : Fin L₃ := ⟨x - (A₀ + Q), by omega⟩
                   have hv := congr_arg Fin.val (congr_fun (congr_arg (fun t ↦ t.2.2.1) heq) i)
                   dsimp only [Φ] at hv
-                  have hidx : A₀ + Q + i.1 = x := by
+                  have hidx : A₀ + Q + i.val = x := by
                     dsimp only [i]
                     omega
                   rw [hidx, min_eq_left (hk1₁ x hxM), min_eq_left (hk1₂ x hxM)] at hv
@@ -631,10 +633,10 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
                   · let i : Fin Q := ⟨S_sum - x - A₀, by omega⟩
                     have hv := congr_fun (congr_arg (fun t ↦ t.1.2) heq) i
                     dsimp only [Φ] at hv
-                    have hidx : S_sum - (A₀ + i.1) = x := by
+                    have hidx : S_sum - (A₀ + i.val) = x := by
                       dsimp only [i]
                       omega
-                    have ha_ico : A₀ + i.1 ∈ Finset.Ico (M + 1) m :=
+                    have ha_ico : A₀ + i.val ∈ Finset.Ico (M + 1) m :=
                       Finset.mem_Ico.mpr ⟨by omega, by omega⟩
                     have hpeq := hpair_eq_of_enc
                       (hk1₁ _ ha_ico) (hk1₁ _ (hidx.symm ▸ hxM)) (hpair_bad S₁ hS₁ i)
@@ -644,7 +646,7 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
                   · let i : Fin L₄ := ⟨x - (B₀ + Q), by omega⟩
                     have hv := congr_arg Fin.val (congr_fun (congr_arg (fun t ↦ t.2.2.2) heq) i)
                     dsimp only [Φ] at hv
-                    have hidx : B₀ + Q + i.1 = x := by
+                    have hidx : B₀ + Q + i.val = x := by
                       dsimp only [i]
                       omega
                     rw [hidx, min_eq_left (hk1₁ x hxM), min_eq_left (hk1₂ x hxM)] at hv
@@ -667,36 +669,37 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
             ← Finset.sum_Ico_consecutive w (by omega : B₀ ≤ B₀ + Q) hgeom.2.2.2.1]
           have hblock : ∀ {a L : ℕ}, a + L ≤ m → (∀ x ∈ Finset.Ico a (a + L), kunzCoord S x ≤ 1) →
               ∑ x ∈ Finset.Ico a (a + L), w x =
-                ∑ i : Fin L, (min (kunzCoord S (a + i.1)) 1 + 1) := by
+                ∑ i : Fin L, (min (kunzCoord S (a + i.val)) 1 + 1) := by
             intro a L _ hkle
             rw [Finset.sum_Ico_eq_sum_range w a (a + L), Nat.add_sub_cancel_left,
               ← Fin.sum_univ_eq_sum_range]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
-            have hi := i.2
+            have hi := i.isLt
             dsimp only [w]
             rw [min_eq_left (hkle _ (Finset.mem_Ico.mpr ⟨by omega, by omega⟩))]
           have hs_I1 : ∑ x ∈ Finset.Ico 1 (M + 1), w x =
-              ∑ i : Fin M, (((Φ S).1.1 i).1 + 1) := by
+              ∑ i : Fin M, (((Φ S).1.1 i).val + 1) := by
             have heq_len : 1 + M = M + 1 := add_comm 1 M
             rw [← heq_len, Finset.sum_Ico_eq_sum_range w 1 (1 + M), Nat.add_sub_cancel_left,
               ← Fin.sum_univ_eq_sum_range]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
-            have hi := i.2
+            have hi := i.isLt
             dsimp only [Φ, w]
             rw [min_eq_left (hk2 _ (Finset.mem_Ico.mpr ⟨by omega, by omega⟩))]
-          have hs_I2 : ∑ x ∈ Finset.Ico (M + 1) A₀, w x = ∑ i : Fin L₂, (((Φ S).2.1 i).1 + 1) := by
+          have hs_I2 : ∑ x ∈ Finset.Ico (M + 1) A₀, w x =
+              ∑ i : Fin L₂, (((Φ S).2.1 i).val + 1) := by
             have heq_len : (M + 1) + L₂ = A₀ := by omega
             rw [← heq_len]
             exact hblock (by omega) (fun x hx ↦
               hk1 x (Finset.Ico_subset_Ico_right (by omega) hx))
           have hs_I3 : ∑ x ∈ Finset.Ico (A₀ + Q) B₀, w x =
-              ∑ i : Fin L₃, (((Φ S).2.2.1 i).1 + 1) := by
+              ∑ i : Fin L₃, (((Φ S).2.2.1 i).val + 1) := by
             have heq_len : (A₀ + Q) + L₃ = B₀ := by omega
             rw [← heq_len]
             exact hblock (by omega) (fun x hx ↦
               hk1 x (Finset.Ico_subset_Ico (by omega) (by omega) hx))
           have hs_I4 : ∑ x ∈ Finset.Ico (B₀ + Q) m, w x =
-              ∑ i : Fin L₄, (((Φ S).2.2.2 i).1 + 1) := by
+              ∑ i : Fin L₄, (((Φ S).2.2.2 i).val + 1) := by
             have heq_len : (B₀ + Q) + L₄ = m := by omega
             rw [← heq_len]
             exact hblock (by omega) (fun x hx ↦
@@ -709,8 +712,8 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
               ← Finset.sum_range_reflect (fun k ↦ w (B₀ + k)) Q, ← Finset.sum_add_distrib,
               ← Fin.sum_univ_eq_sum_range]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
-            have hi := i.2
-            have hrefl : B₀ + (Q - 1 - i.1) = S_sum - (A₀ + i.1) := by omega
+            have hi := i.isLt
+            have hrefl : B₀ + (Q - 1 - i.val) = S_sum - (A₀ + i.val) := by omega
             rw [hrefl]
             have hd := hpair_decode
               (hk1 _ (Finset.mem_Ico.mpr ⟨by omega, by omega⟩))
@@ -722,23 +725,23 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
           linarith [hs_pair]
       refine hsum_inj.trans ?_
       have hfact : (∑ t : _, wDom t) =
-          (∑ f : Fin M → Fin 3, ∏ i : Fin M, z ^ ((f i).1 + 1)) *
+          (∑ f : Fin M → Fin 3, ∏ i : Fin M, z ^ ((f i).val + 1)) *
           (∑ f : Fin Q → Fin 3, ∏ i : Fin Q, z ^ badPairSum (f i)) *
-          (∑ f : Fin L₂ → Fin 2, ∏ i : Fin L₂, z ^ ((f i).1 + 1)) *
-          (∑ f : Fin L₃ → Fin 2, ∏ i : Fin L₃, z ^ ((f i).1 + 1)) *
-          (∑ f : Fin L₄ → Fin 2, ∏ i : Fin L₄, z ^ ((f i).1 + 1)) := by
+          (∑ f : Fin L₂ → Fin 2, ∏ i : Fin L₂, z ^ ((f i).val + 1)) *
+          (∑ f : Fin L₃ → Fin 2, ∏ i : Fin L₃, z ^ ((f i).val + 1)) *
+          (∑ f : Fin L₄ → Fin 2, ∏ i : Fin L₄, z ^ ((f i).val + 1)) := by
         dsimp only [wDom]
         rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
         simp_rw [Fintype.sum_prod_type, mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
       rw [hfact]
       have hid := goldenRatio_inv_identities
-      have hf2 : ∀ L : ℕ, (∑ f : Fin L → Fin 2, ∏ i : Fin L, z ^ ((f i).1 + 1)) = 1 := by
+      have hf2 : ∀ L : ℕ, (∑ f : Fin L → Fin 2, ∏ i : Fin L, z ^ ((f i).val + 1)) = 1 := by
         intro L
         have huniv : (Finset.univ : Finset (Fin L → Fin 2)) =
             Fintype.piFinset fun _ : Fin L ↦ (Finset.univ : Finset (Fin 2)) := by
           ext f
           simp
-        rw [huniv, ← Finset.sum_pow' Finset.univ (fun d : Fin 2 ↦ z ^ (d.1 + 1)) L,
+        rw [huniv, ← Finset.sum_pow' Finset.univ (fun d : Fin 2 ↦ z ^ (d.val + 1)) L,
           Fin.sum_univ_two]
         have h01 : ((0 : Fin 2) : ℕ) = 0 ∧ ((1 : Fin 2) : ℕ) = 1 := ⟨rfl, rfl⟩
         rw [h01.1, h01.2]
@@ -750,12 +753,12 @@ theorem ncard_bad_smallM_fiber_le {g M m r : ℕ} (hg : 200 ≤ g) (hM : 100 * M
           ext f
           simp
         rw [huniv, ← Finset.sum_pow' Finset.univ (fun p : Fin 3 ↦ z ^ badPairSum p) Q, hid.2.2]
-      have hfM : (∑ f : Fin M → Fin 3, ∏ i : Fin M, z ^ ((f i).1 + 1)) ≤ (2 : ℝ) ^ M := by
+      have hfM : (∑ f : Fin M → Fin 3, ∏ i : Fin M, z ^ ((f i).val + 1)) ≤ (2 : ℝ) ^ M := by
         have huniv : (Finset.univ : Finset (Fin M → Fin 3)) =
             Fintype.piFinset fun _ : Fin M ↦ (Finset.univ : Finset (Fin 3)) := by
           ext f
           simp
-        rw [huniv, ← Finset.sum_pow' Finset.univ (fun d : Fin 3 ↦ z ^ (d.1 + 1)) M,
+        rw [huniv, ← Finset.sum_pow' Finset.univ (fun d : Fin 3 ↦ z ^ (d.val + 1)) M,
           Fin.sum_univ_three]
         refine pow_le_pow_left₀ (by positivity) ?_ M
         have h012 : ((0 : Fin 3) : ℕ) = 0 ∧ ((1 : Fin 3) : ℕ) = 1 ∧ ((2 : Fin 3) : ℕ) = 2 :=
@@ -819,7 +822,7 @@ private theorem ncard_zhao_fixed_m_p_le {g M m : ℕ} (_hM : 1 ≤ M) (hm : M + 
   have hz_pos : 0 < z := inv_pos.mpr Real.goldenRatio_pos
   set L_tail := m - 1 - M
   let ψ : AddSubmonoid ℕ → Fin L_tail → Fin 2 :=
-    fun S i ↦ ⟨min (kunzCoord S (M + 1 + i.1)) 1, by omega⟩
+    fun S i ↦ ⟨min (kunzCoord S (M + 1 + i.val)) 1, by omega⟩
   have hkunz_fib : ∀ S ∈ Fib,
       (∀ r ∈ Finset.Icc 1 M,
         kunzCoord S r = (if r ∈ L then 1 else 0) + (if r ∈ U₀ then 1 else 0)) ∧
@@ -859,7 +862,7 @@ private theorem ncard_zhao_fixed_m_p_le {g M m : ℕ} (_hM : 1 ≤ M) (hm : M + 
     rw [Set.ncard_eq_toFinset_card _ hfin, mul_comm, ← nsmul_eq_mul, ← Finset.sum_const]
     have hinj_le : ∑ _S ∈ hfin.toFinset, z ^ g ≤
         ∑ f : Fin L_tail → Fin 2,
-          z ^ (M + L.card + U₀.card) * ∏ i : Fin L_tail, z ^ ((f i).1 + 1) := by
+          z ^ (M + L.card + U₀.card) * ∏ i : Fin L_tail, z ^ ((f i).val + 1) := by
       refine Finset.sum_le_sum_of_injOn ψ ?_ (Finset.subset_univ _) (fun S hSm ↦ ?_)
         (fun _ _ _ ↦ by positivity)
       · intro S₁ hS₁ S₂ hS₂ heq
@@ -878,7 +881,7 @@ private theorem ncard_zhao_fixed_m_p_le {g M m : ℕ} (_hM : 1 ≤ M) (hm : M + 
         · let i : Fin L_tail := ⟨r - (M + 1), by omega⟩
           have hv := congr_arg Fin.val (congr_fun heq i)
           dsimp only [ψ] at hv
-          have hidx : M + 1 + i.1 = r := by
+          have hidx : M + 1 + i.val = r := by
             dsimp only [i]
             omega
           have hr_hi : r ∈ Finset.Ico (M + 1) m := Finset.mem_Ico.mpr ⟨by omega, hr'.2⟩
@@ -904,13 +907,13 @@ private theorem ncard_zhao_fixed_m_p_le {g M m : ℕ} (_hM : 1 ≤ M) (hm : M + 
             Finset.inter_eq_right.mpr hL_I, Finset.inter_eq_right.mpr hU₀_I]
           omega
         have hs2 : ∑ r ∈ Finset.Ico (M + 1) m, (kunzCoord S r + 1) =
-            ∑ i : Fin L_tail, ((ψ S i).1 + 1) := by
+            ∑ i : Fin L_tail, ((ψ S i).val + 1) := by
           have heq_len : (M + 1) + L_tail = m := by omega
           rw [← heq_len,
             Finset.sum_Ico_eq_sum_range (fun r ↦ kunzCoord S r + 1) (M + 1) (M + 1 + L_tail),
             Nat.add_sub_cancel_left, ← Fin.sum_univ_eq_sum_range]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hi := i.2
+          have hi := i.isLt
           dsimp only [ψ]
           rw [min_eq_left (hkt _ (Finset.mem_Ico.mpr ⟨by omega, by omega⟩))]
         rw [hs1, hs2]
@@ -920,7 +923,7 @@ private theorem ncard_zhao_fixed_m_p_le {g M m : ℕ} (_hM : 1 ≤ M) (hm : M + 
         Fintype.piFinset fun _ : Fin L_tail ↦ (Finset.univ : Finset (Fin 2)) := by
       ext f
       simp
-    rw [huniv, ← Finset.sum_pow' Finset.univ (fun d : Fin 2 ↦ z ^ (d.1 + 1)) L_tail,
+    rw [huniv, ← Finset.sum_pow' Finset.univ (fun d : Fin 2 ↦ z ^ (d.val + 1)) L_tail,
       Fin.sum_univ_two]
     have h01 : ((0 : Fin 2) : ℕ) = 0 ∧ ((1 : Fin 2) : ℕ) = 1 := ⟨rfl, rfl⟩
     rw [h01.1, h01.2]
@@ -969,11 +972,8 @@ theorem ncard_largeM_depthThree_le (g : ℕ) :
     have hm_pos := numericalMultiplicity_pos hSg.1
     have hm_mem := numericalMultiplicity_mem hSg.1
     have hm_le := numericalMultiplicity_le_of_mem_numericalSemigroupsOfGenus hSg
-    have hSne : S ≠ ⊤ := by
-      intro htop
-      rw [htop, numericalConductor_top] at hgt
-      omega
-    have hF_not := numericalConductor_sub_one_notMem hSg.1 hSne
+    have hF_not : S.numericalConductor - 1 ∉ S :=
+      numericalConductor_sub_one_notMem (by omega)
     have h2m_mem : 2 * m ∈ S := by simpa [two_mul] using S.add_mem hm_mem hm_mem
     have hF_ne2m : S.numericalConductor - 1 ≠ 2 * m := fun heq ↦ hF_not (heq ▸ h2m_mem)
     rw [Finset.mem_product, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
@@ -998,11 +998,8 @@ theorem ncard_largeM_depthThree_le (g : ℕ) :
         rw [Finset.mem_filter, Set.Finite.mem_toFinset, Prod.mk.injEq] at hSm
         rcases hSm with ⟨⟨hS3, hgt, _⟩, hMeq, hmeq⟩
         obtain ⟨hSg, _⟩ := mem_depthThreeSemigroupsOfGenus_iff.mp hS3
-        have hSne : S ≠ ⊤ := by
-          intro htop
-          rw [htop, numericalConductor_top] at hgt
-          omega
-        have hF_not := numericalConductor_sub_one_notMem hSg.1 hSne
+        have hF_not : S.numericalConductor - 1 ∉ S :=
+          numericalConductor_sub_one_notMem (by omega)
         rw [mem_zhaoConfigSet]
         dsimp only [tagP]
         refine ⟨Finset.filter_subset _ _, Finset.filter_subset _ _, ?_, ?_, ?_⟩

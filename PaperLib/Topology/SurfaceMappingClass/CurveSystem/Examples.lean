@@ -20,7 +20,7 @@ intersection numbers, the Farey graph, and the Hatcher--Thurston pants graph:
   linear torus curves `torusLinearCurve` / `torusLinearCurveClass`.
 - Sharpness counterexamples: necessity of $S$-moves for pants-graph connectivity
   (`pantsAMoveGraph`) and failure of finite pants decompositions on the non-compact disjoint union
-  `Σ _ : ℕ, Circle × Circle`.
+  `Σ _: ℕ, Circle × Circle`.
 
 ## Main declarations
 
@@ -44,8 +44,8 @@ intersection numbers, the Farey graph, and the Hatcher--Thurston pants graph:
 
 ## Source correspondence
 
-(`\label{subsec:smc-curves-pants}`):
-- `\label{thm:smc-curve-pants-base-and-sharpness}`:
+:
+-
   `isEmpty_essentialCurveClass_sphere_two`, `unique_pantsDecomposition_sphere_two`,
   `connected_pantsGraph_sphere_two`, `geomIntersectionNum_torusMeridian_torusLongitude`,
   `geomIntersectionNum_torusMeridian_self`, `PrimitiveSlope`, `fareyGraph`,
@@ -88,13 +88,13 @@ instance instUniquePantsDecompositionSphereTwo :
     ⟨∅, isPantsDecomposition_iff.mpr ⟨isDisjointCurveSystem_empty, fun Q _ _ ↦ by
       have := isEmpty_essentialCurveClass_sphere_two; exact Finset.eq_empty_of_isEmpty Q⟩⟩
   uniq P := Subtype.ext <| by
-    have := isEmpty_essentialCurveClass_sphere_two; exact Finset.eq_empty_of_isEmpty P.1
+    have := isEmpty_essentialCurveClass_sphere_two; exact Finset.eq_empty_of_isEmpty P.val
 
 /-- Base case $g = 0$: `Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1` admits a unique pants
 decomposition, namely the empty curve system. -/
 theorem unique_pantsDecomposition_sphere_two :
     ∃ P : PantsDecomposition (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1),
-      P.1 = ∅ ∧ ∀ Q, Q = P :=
+      P.val = ∅ ∧ ∀ Q, Q = P :=
   ⟨default, rfl, fun Q ↦ Unique.eq_default Q⟩
 
 /-- Base case $g = 0$: the Hatcher--Thurston pants graph of $S^2$ is connected. -/
@@ -195,21 +195,22 @@ abbrev PrimitiveSlope : Type := {v : ℤ × ℤ // Int.gcd v.1 v.2 = 1}
 /-- The *Farey graph* on `PrimitiveSlope`: two primitive slopes `(p, q)` and `(r, s)` are adjacent
 if and only if `|p * s - q * r| = 1`. -/
 def fareyGraph : SimpleGraph PrimitiveSlope where
-  Adj u w := |u.1.1 * w.1.2 - u.1.2 * w.1.1| = 1
+  Adj u w := |u.val.1 * w.val.2 - u.val.2 * w.val.1| = 1
   symm := ⟨fun u w h ↦ by
-    rw [show w.1.1 * u.1.2 - w.1.2 * u.1.1 = -(u.1.1 * w.1.2 - u.1.2 * w.1.1) by ring, abs_neg]
+    rw [show w.val.1 * u.val.2 - w.val.2 * u.val.1 =
+        -(u.val.1 * w.val.2 - u.val.2 * w.val.1) by ring, abs_neg]
     exact h⟩
   loopless := ⟨fun u h ↦ by
-    rw [show u.1.1 * u.1.2 - u.1.2 * u.1.1 = 0 by ring, abs_zero] at h; exact zero_ne_one h⟩
+    rw [show u.val.1 * u.val.2 - u.val.2 * u.val.1 = 0 by ring, abs_zero] at h; exact zero_ne_one h⟩
 
 /-- Adjacency characterization for `fareyGraph`. -/
 @[simp, grind =] theorem fareyGraph_adj {u w : PrimitiveSlope} :
-    fareyGraph.Adj u w ↔ |u.1.1 * w.1.2 - u.1.2 * w.1.1| = 1 := Iff.rfl
+    fareyGraph.Adj u w ↔ |u.val.1 * w.val.2 - u.val.2 * w.val.1| = 1 := Iff.rfl
 
 private lemma exists_smaller_farey_neighbor {p q : ℤ} (hgcd : Int.gcd p q = 1)
     (hp : p ≠ 0) (hq : q ≠ 0) :
     ∃ w : PrimitiveSlope,
-      fareyGraph.Adj ⟨(p, q), hgcd⟩ w ∧ w.1.1.natAbs + w.1.2.natAbs < p.natAbs + q.natAbs := by
+      fareyGraph.Adj ⟨(p, q), hgcd⟩ w ∧ w.val.1.natAbs + w.val.2.natAbs < p.natAbs + q.natAbs := by
   let r₀ : ℤ := -Int.gcdB p q; let s₀ : ℤ := Int.gcdA p q
   have hbez : p * s₀ - q * r₀ = 1 := by
     have h := Int.gcd_eq_gcd_ab p q; rw [hgcd, Nat.cast_one] at h; dsimp only [r₀, s₀]; linarith
@@ -246,7 +247,7 @@ on
 theorem connected_fareyGraph : fareyGraph.Connected := by
   let e₀ : PrimitiveSlope := ⟨(1, 0), by decide⟩
   let e₁ : PrimitiveSlope := ⟨(0, 1), by decide⟩
-  have hreach : ∀ n : ℕ, ∀ u : PrimitiveSlope, u.1.1.natAbs + u.1.2.natAbs ≤ n →
+  have hreach : ∀ n : ℕ, ∀ u : PrimitiveSlope, u.val.1.natAbs + u.val.2.natAbs ≤ n →
       fareyGraph.Reachable u e₀ := by
     intro n; induction n using Nat.strong_induction_on with
     | ind n ih =>
@@ -268,11 +269,13 @@ theorem connected_fareyGraph : fareyGraph.Connected := by
     (fun u w ↦ (hreach _ u le_rfl).trans (hreach _ w le_rfl).symm) ⟨e₀⟩
 
 private noncomputable def primitiveSlopeGL (v : PrimitiveSlope) : GL (Fin 2) ℤ :=
-  Matrix.GeneralLinearGroup.mk'' !![v.1.1, -Int.gcdB v.1.1 v.1.2; v.1.2, Int.gcdA v.1.1 v.1.2] <|
+  Matrix.GeneralLinearGroup.mk'' !![v.val.1, -Int.gcdB v.val.1 v.val.2; v.val.2, Int.gcdA v.val.1
+      v.val.2] <|
     by
-      have h := Int.gcd_eq_gcd_ab v.1.1 v.1.2; rw [v.2, Nat.cast_one] at h
+      have h := Int.gcd_eq_gcd_ab v.val.1 v.val.2; rw [v.property, Nat.cast_one] at h
       rw [Matrix.det_fin_two_of,
-        show v.1.1 * Int.gcdA v.1.1 v.1.2 - (-Int.gcdB v.1.1 v.1.2) * v.1.2 = 1 by linarith]
+        show v.val.1 * Int.gcdA v.val.1 v.val.2 - (-Int.gcdB v.val.1 v.val.2) * v.val.2 =
+            1 by linarith]
       exact isUnit_one
 
 private lemma torusHomeomorph_image_meridian_eq {A : GL (Fin 2) ℤ} {p q : ℤ}
@@ -297,22 +300,22 @@ private lemma torusHomeomorph_image_longitude_eq {A : GL (Fin 2) ℤ} {p q : ℤ
 
 /-- The linear torus curve $\{(a^p, a^q) \mid a \in S^1\}$ of primitive slope `v = (p, q)`. -/
 noncomputable def torusLinearCurve (v : PrimitiveSlope) : Set (Circle × Circle) :=
-  Set.range (fun a : Circle ↦ (a ^ v.1.1, a ^ v.1.2))
+  Set.range (fun a : Circle ↦ (a ^ v.val.1, a ^ v.val.2))
 
 /-- Definitional unfolding of `torusLinearCurve`. -/
 theorem torusLinearCurve_def (v : PrimitiveSlope) :
-    torusLinearCurve v = Set.range (fun a : Circle ↦ (a ^ v.1.1, a ^ v.1.2)) := rfl
+    torusLinearCurve v = Set.range (fun a : Circle ↦ (a ^ v.val.1, a ^ v.val.2)) := rfl
 
 /-- Membership characterization for `torusLinearCurve`. -/
 @[grind =] theorem mem_torusLinearCurve_iff {v : PrimitiveSlope} {p : Circle × Circle} :
-    p ∈ torusLinearCurve v ↔ ∃ a : Circle, (a ^ v.1.1, a ^ v.1.2) = p := Iff.rfl
+    p ∈ torusLinearCurve v ↔ ∃ a : Circle, (a ^ v.val.1, a ^ v.val.2) = p := Iff.rfl
 
 /-- Every primitive-slope linear torus curve is an essential simple closed curve. -/
 theorem isEssentialSimpleClosedCurve_torusLinearCurve (v : PrimitiveSlope) :
     IsEssentialSimpleClosedCurve (torusLinearCurve v) := by
-  have h0 : (primitiveSlopeGL v : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = v.1.1 := by
+  have h0 : (primitiveSlopeGL v : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = v.val.1 := by
     simp [primitiveSlopeGL]
-  have h1 : (primitiveSlopeGL v : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.1.2 := by
+  have h1 : (primitiveSlopeGL v : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.val.2 := by
     simp [primitiveSlopeGL]
   rw [torusLinearCurve, ← torusHomeomorph_image_meridian_eq h0 h1]
   exact isEssentialSimpleClosedCurve_torusMeridianCurve.image _
@@ -332,8 +335,8 @@ theorem torusLinearCurveClass_def (v : PrimitiveSlope) :
 /-- Any `GL (Fin 2) ℤ` matrix whose first column is `v` sends `torusMeridianClass` to
 `torusLinearCurveClass v`. -/
 theorem torusLinearCurveClass_eq_congr {v : PrimitiveSlope} (A : GL (Fin 2) ℤ)
-    (h0 : (A : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = v.1.1)
-    (h1 : (A : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.1.2) :
+    (h0 : (A : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = v.val.1)
+    (h1 : (A : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = v.val.2) :
     EssentialCurveClass.congr A.torusHomeomorph torusMeridianClass = torusLinearCurveClass v := by
   rw [torusMeridianClass, torusLinearCurveClass, EssentialCurveClass.congr_mk,
     EssentialCurveClass.mk_eq_mk_iff, torusHomeomorph_image_meridian_eq h0 h1]
@@ -344,7 +347,8 @@ number `1`. -/
 theorem geomIntersectionNum_torusLinearCurveClass_eq_one {u w : PrimitiveSlope}
     (hadj : fareyGraph.Adj u w) :
     geomIntersectionNum (torusLinearCurveClass u) (torusLinearCurveClass w) = 1 := by
-  let A : GL (Fin 2) ℤ := Matrix.GeneralLinearGroup.mk'' !![u.1.1, w.1.1; u.1.2, w.1.2] <| by
+  let A : GL (Fin 2) ℤ :=
+      Matrix.GeneralLinearGroup.mk'' !![u.val.1, w.val.1; u.val.2, w.val.2] <| by
     rw [Matrix.det_fin_two_of, Int.isUnit_iff_abs_eq]
     rw [fareyGraph_adj] at hadj; simpa [mul_comm] using hadj
   have hu : EssentialCurveClass.congr A.torusHomeomorph torusMeridianClass =
@@ -352,8 +356,8 @@ theorem geomIntersectionNum_torusLinearCurveClass_eq_one {u w : PrimitiveSlope}
     torusLinearCurveClass_eq_congr A (by simp [A]) (by simp [A])
   have hw : EssentialCurveClass.congr A.torusHomeomorph torusLongitudeClass =
       torusLinearCurveClass w := by
-    have hw0 : (A : Matrix (Fin 2) (Fin 2) ℤ) 0 1 = w.1.1 := by simp [A]
-    have hw1 : (A : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = w.1.2 := by simp [A]
+    have hw0 : (A : Matrix (Fin 2) (Fin 2) ℤ) 0 1 = w.val.1 := by simp [A]
+    have hw1 : (A : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = w.val.2 := by simp [A]
     rw [torusLongitudeClass, torusLinearCurveClass, EssentialCurveClass.congr_mk,
       EssentialCurveClass.mk_eq_mk_iff, torusHomeomorph_image_longitude_eq hw0 hw1]
     exact .refl _
@@ -366,7 +370,7 @@ theorem geomIntersectionNum_torusLinearCurveClass_eq_one {u w : PrimitiveSlope}
 curve `δ` of geometric intersection number `1`, then `P` has no incident edge in
 `pantsAMoveGraph X`. -/
 theorem not_isPantsAMove_left_of_exists_geomIntersectionNum_one {X : Type*} [TopologicalSpace X]
-    {P Q : PantsDecomposition X} {α : EssentialCurveClass X} (hP : P.1 = {α})
+    {P Q : PantsDecomposition X} {α : EssentialCurveClass X} (hP : P.val = {α})
     (hdual : ∃ δ : EssentialCurveClass X, geomIntersectionNum α δ = 1) :
     ¬ (pantsAMoveGraph X).Adj P Q := by
   rw [pantsAMoveGraph_adj, isPantsAMove_iff]
@@ -374,7 +378,7 @@ theorem not_isPantsAMove_left_of_exists_geomIntersectionNum_one {X : Type*} [Top
   rintro ⟨α', hα', _, _, _, _, _, hnoα, _⟩
   have hαeq : α' = α := Finset.mem_singleton.mp (hP ▸ hα'); subst hαeq
   obtain ⟨δ, hδ⟩ := hdual
-  have hins : insert δ (P.1.erase α') = ({δ} : Finset (EssentialCurveClass X)) := by
+  have hins : insert δ (P.val.erase α') = ({δ} : Finset (EssentialCurveClass X)) := by
     ext x; simp [hP]
   exact hnoα δ (hins ▸ isDisjointCurveSystem_singleton δ) hδ
 
@@ -382,7 +386,7 @@ theorem not_isPantsAMove_left_of_exists_geomIntersectionNum_one {X : Type*} [Top
 `α` admits a dual curve `δ` with `geomIntersectionNum α δ = 1`, then `pantsAMoveGraph X` is
 disconnected. -/
 theorem not_connected_pantsAMoveGraph_of_singleton_and_dual {X : Type*} [TopologicalSpace X]
-    {P Q : PantsDecomposition X} {α : EssentialCurveClass X} (hP : P.1 = {α}) (hPQ : Q ≠ P)
+    {P Q : PantsDecomposition X} {α : EssentialCurveClass X} (hP : P.val = {α}) (hPQ : Q ≠ P)
     (hdual : ∃ δ : EssentialCurveClass X, geomIntersectionNum α δ = 1) :
     ¬ (pantsAMoveGraph X).Connected := by
   intro hconn; obtain ⟨w⟩ := hconn.preconnected P Q
@@ -418,18 +422,18 @@ private lemma isEssentialSimpleClosedCurve_sigma_torusMeridian (n : ℕ) :
   let proj : C(Σ _ : ℕ, Circle × Circle, Circle × Circle) :=
     ⟨Sigma.snd, continuous_sigma_iff.mpr fun _ ↦ continuous_id⟩
   have hproj_mem (q : (ι '' torusMeridianCurve : Set (Σ _ : ℕ, Circle × Circle))) :
-      proj q.1 ∈ torusMeridianCurve := by
-    obtain ⟨x, hx, hxq⟩ := q.2; rwa [show proj q.1 = x by rw [← hxq]; rfl]
+      proj q.val ∈ torusMeridianCurve := by
+    obtain ⟨x, hx, hxq⟩ := q.property; rwa [show proj q.val = x by rw [← hxq]; rfl]
   let e : torusMeridianCurve ≃ₜ (ι '' torusMeridianCurve : Set (Σ _ : ℕ, Circle × Circle)) :=
-    ⟨⟨fun p ↦ ⟨ι p.1, ⟨p.1, p.2, rfl⟩⟩, fun q ↦ ⟨proj q.1, hproj_mem q⟩, fun _ ↦ rfl,
+    ⟨⟨fun p ↦ ⟨ι p.val, ⟨p.val, p.property, rfl⟩⟩, fun q ↦ ⟨proj q.val, hproj_mem q⟩, fun _ ↦ rfl,
       fun ⟨q, x, _, hxq⟩ ↦ Subtype.ext (by change ι (proj q) = q; rw [← hxq]; rfl)⟩,
-      Continuous.subtype_mk (hι.comp continuous_subtype_val) _,
-      Continuous.subtype_mk (proj.continuous.comp continuous_subtype_val) hproj_mem⟩
+      Continuous.subtype_mk (hι.comp continuous_subtypeVal) _,
+      Continuous.subtype_mk (proj.continuous.comp continuous_subtypeVal) hproj_mem⟩
   refine ⟨by obtain ⟨φ⟩ := isEssentialSimpleClosedCurve_torusMeridianCurve.1; exact ⟨φ.trans e⟩, ?_⟩
   rintro ⟨x, ⟨H⟩⟩
   refine isEssentialSimpleClosedCurve_torusMeridianCurve.2
     ⟨proj x, ⟨⟨⟨fun p ↦ proj (H (p.1, e p.2)), by fun_prop⟩, fun p ↦ ?_, fun p ↦ ?_⟩⟩⟩
-  · change proj (H (0, e p)) = p.1; rw [H.apply_zero]; rfl
+  · change proj (H (0, e p)) = p.val; rw [H.apply_zero]; rfl
   · change proj (H (1, e p)) = proj x; rw [H.apply_one]; rfl
 
 /-- Compactness/finite-type sharpness counterexample: the countable disjoint union of tori
@@ -469,23 +473,23 @@ theorem isEmpty_pantsDecomposition_sigma_torus :
   let Q : Finset (EssentialCurveClass (Σ _ : ℕ, Circle × Circle)) := insert γN P
   have hQdisj : IsDisjointCurveSystem Q := by
     let repQ : Q → Set (Σ _ : ℕ, Circle × Circle) := fun α ↦
-      if h : α.1 ∈ P then rep ⟨α.1, h⟩ else CN
+      if h : α.val ∈ P then rep ⟨α.val, h⟩ else CN
     refine ⟨repQ, fun α ↦ ?_, fun α β hne ↦ ?_⟩
-    · by_cases h : α.1 ∈ P
-      · simp only [repQ, dite_eq_left, h]; exact hrep ⟨α.1, h⟩
+    · by_cases h : α.val ∈ P
+      · simp only [repQ, dite_eq_left, h]; exact hrep ⟨α.val, h⟩
       · simp only [repQ, h, ↓reduceDIte]
-        exact ⟨hCN, ((Finset.mem_insert.mp α.2).resolve_right h).symm⟩
-    · by_cases hα : α.1 ∈ P <;> by_cases hβ : β.1 ∈ P
+        exact ⟨hCN, ((Finset.mem_insert.mp α.property).resolve_right h).symm⟩
+    · by_cases hα : α.val ∈ P <;> by_cases hβ : β.val ∈ P
       · simp only [repQ, dite_eq_left, hα, hβ]
         exact hdisj (fun h ↦ hne (Subtype.ext (congrArg (Subtype.val : P → _) h)))
       · simp only [repQ, hα, hβ, ↓reduceDIte]; rw [Set.disjoint_left]
         rintro p hp1 ⟨_, _, hp2⟩
-        exact hN_ne ⟨α.1, hα⟩ ((hfib ⟨α.1, hα⟩ p hp1).symm.trans (congrArg Sigma.fst hp2.symm))
+        exact hN_ne ⟨α.val, hα⟩ ((hfib ⟨α.val, hα⟩ p hp1).symm.trans (congrArg Sigma.fst hp2.symm))
       · simp only [repQ, hα, hβ, ↓reduceDIte]; rw [Set.disjoint_left]
         rintro p ⟨_, _, hp1⟩ hp2
-        exact hN_ne ⟨β.1, hβ⟩ ((hfib ⟨β.1, hβ⟩ p hp2).symm.trans (congrArg Sigma.fst hp1.symm))
-      · exact (hne (Subtype.ext (((Finset.mem_insert.mp α.2).resolve_right hα).trans
-          ((Finset.mem_insert.mp β.2).resolve_right hβ).symm))).elim
+        exact hN_ne ⟨β.val, hβ⟩ ((hfib ⟨β.val, hβ⟩ p hp2).symm.trans (congrArg Sigma.fst hp1.symm))
+      · exact (hne (Subtype.ext (((Finset.mem_insert.mp α.property).resolve_right hα).trans
+          ((Finset.mem_insert.mp β.property).resolve_right hβ).symm))).elim
   exact hγN_notMem ((hPmax Q hQdisj (Finset.subset_insert γN P)) ▸ Finset.mem_insert_self γN P)
 
 /-- Compactness/finite-type sharpness counterexample: the Hatcher--Thurston pants graph of the

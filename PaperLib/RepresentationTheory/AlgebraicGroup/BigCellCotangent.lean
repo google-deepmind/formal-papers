@@ -158,7 +158,7 @@ private lemma projectLeft_comul {C H : Type u} [CommRing C] [CommRing H] [Bialge
       (TensorProduct.rid C H).toLinearMap ∘ₗ (Coalgebra.counit (R := C) (A := H)).lTensor H :=
     TensorProduct.ext' fun a b ↦ by change projectLeft (a ⊗ₜ[C] b) = _; simp [projectLeft_tmul]
   have h1 := LinearMap.congr_fun hL (Coalgebra.comul (R := C) h)
-  rw [LinearMap.comp_apply, Coalgebra.lTensor_counit_comul, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, Coalgebra.lTensor_counit_comul, LinearEquiv.coe_toLinearMap,
     TensorProduct.rid_tmul, one_smul] at h1; rwa [comulAlgHom_apply]
 
 private lemma projectRight_comul {C H : Type u} [CommRing C] [CommRing H] [Bialgebra C H] (h : H) :
@@ -167,7 +167,7 @@ private lemma projectRight_comul {C H : Type u} [CommRing C] [CommRing H] [Bialg
       (TensorProduct.lid C H).toLinearMap ∘ₗ (Coalgebra.counit (R := C) (A := H)).rTensor H :=
     TensorProduct.ext' fun a b ↦ by change projectRight (a ⊗ₜ[C] b) = _; simp [projectRight_tmul]
   have h1 := LinearMap.congr_fun hL (Coalgebra.comul (R := C) h)
-  rw [LinearMap.comp_apply, Coalgebra.rTensor_counit_comul, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, Coalgebra.rTensor_counit_comul, LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul, one_smul] at h1; rwa [comulAlgHom_apply]
 
 private lemma counit_comul_eq {C H : Type u} [CommRing C] [CommRing H] [Bialgebra C H] (b : H) :
@@ -178,7 +178,7 @@ private lemma counit_comul_eq {C H : Type u} [CommRing C] [CommRing H] [Bialgebr
     TensorProduct.ext' fun x y ↦ by simp [TensorProduct.counit_tmul, smul_eq_mul, mul_comm]
   rw [comulAlgHom_apply]; have h1 := LinearMap.congr_fun hL (Coalgebra.comul (R := C) b)
   rwa [LinearMap.comp_apply, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, one_smul] at h1
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, one_smul] at h1
 
 private lemma algEquivSelf_bigCellMulHom_eq {C : Type u} [Field C] [IsAlgClosed C] (H : FTG C)
     (l : H.obj →ₐc[C] LaurentPolynomial C) (D : Der C (BigCellAlg H l)) (h : H) :

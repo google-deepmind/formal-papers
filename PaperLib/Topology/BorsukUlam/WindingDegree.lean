@@ -49,24 +49,24 @@ noncomputable def sphereOneUpperSemicircle (t : I) : AntipodalSphere 2 :=
       Finset.univ_eq_empty, Finset.sum_empty, add_zero, Real.cos_sq_add_sin_sq]⟩
 
 lemma sphereOneUpperSemicircle_def (t : I) :
-    (sphereOneUpperSemicircle t).1 =
+    (sphereOneUpperSemicircle t).val =
       AntipodalSphere.euclideanCons (Real.cos (Real.pi * ↑t))
         (AntipodalSphere.euclideanCons (Real.sin (Real.pi * ↑t)) 0) := rfl
 
 /-- Coordinate `0` of `sphereOneUpperSemicircle t` equals `Real.cos (Real.pi * ↑t)`. -/
 @[simp, grind =]
 lemma sphereOneUpperSemicircle_apply_zero (t : I) :
-    (sphereOneUpperSemicircle t).1 0 = Real.cos (Real.pi * ↑t) := rfl
+    (sphereOneUpperSemicircle t).val 0 = Real.cos (Real.pi * ↑t) := rfl
 
 /-- Coordinate `1` of `sphereOneUpperSemicircle t` equals `Real.sin (Real.pi * ↑t)`. -/
 @[simp, grind =]
 lemma sphereOneUpperSemicircle_apply_one (t : I) :
-    (sphereOneUpperSemicircle t).1 1 = Real.sin (Real.pi * ↑t) := rfl
+    (sphereOneUpperSemicircle t).val 1 = Real.sin (Real.pi * ↑t) := rfl
 
 /-- `sphereOneUpperSemicircle` is continuous on `I`. -/
 lemma continuous_sphereOneUpperSemicircle : Continuous sphereOneUpperSemicircle := by
   have hθ : Continuous (fun t : I ↦ Real.pi * (t : ℝ)) :=
-    continuous_const.mul continuous_subtype_val
+    continuous_const.mul continuous_subtypeVal
   refine Continuous.subtype_mk ?_ _
   exact AntipodalSphere.continuous_euclideanCons (Real.continuous_cos.comp hθ)
     (AntipodalSphere.continuous_euclideanCons (Real.continuous_sin.comp hθ) continuous_const)
@@ -418,18 +418,18 @@ theorem no_continuous_family_const_to_quarterPeriod_neg (z : I → ℝ → ℂ)
 /-- `sphereOneToComplex` is the isometric map `AntipodalSphere 2 → ℂ` sending `y ∈ S¹ ⊂ ℝ²` to
 `⟨y.1 0, y.1 1⟩`. -/
 def sphereOneToComplex (y : AntipodalSphere 2) : ℂ :=
-  ⟨y.1 0, y.1 1⟩
+  ⟨y.val 0, y.val 1⟩
 
 lemma sphereOneToComplex_def (y : AntipodalSphere 2) :
-    sphereOneToComplex y = ⟨y.1 0, y.1 1⟩ := rfl
+    sphereOneToComplex y = ⟨y.val 0, y.val 1⟩ := rfl
 
 /-- The real part of `sphereOneToComplex y` equals coordinate `0` of `y`. -/
 @[simp, grind =]
-lemma sphereOneToComplex_re (y : AntipodalSphere 2) : (sphereOneToComplex y).re = y.1 0 := rfl
+lemma sphereOneToComplex_re (y : AntipodalSphere 2) : (sphereOneToComplex y).re = y.val 0 := rfl
 
 /-- The imaginary part of `sphereOneToComplex y` equals coordinate `1` of `y`. -/
 @[simp, grind =]
-lemma sphereOneToComplex_im (y : AntipodalSphere 2) : (sphereOneToComplex y).im = y.1 1 := rfl
+lemma sphereOneToComplex_im (y : AntipodalSphere 2) : (sphereOneToComplex y).im = y.val 1 := rfl
 
 /-- `Complex.normSq (sphereOneToComplex y) = 1` for every `y : AntipodalSphere 2`. -/
 @[simp, grind =]
@@ -471,7 +471,7 @@ noncomputable def upperHemisphereLoop (t : I) (s : ℝ) : AntipodalSphere 3 :=
       Real.cos_sq_add_sin_sq (↑t * (Real.pi / 2))⟩
 
 lemma upperHemisphereLoop_def (t : I) (s : ℝ) :
-    (upperHemisphereLoop t s).1 =
+    (upperHemisphereLoop t s).val =
       AntipodalSphere.euclideanCons (Real.cos (↑t * (Real.pi / 2)))
         (AntipodalSphere.euclideanCons (Real.sin (↑t * (Real.pi / 2)) * Real.cos s)
           (AntipodalSphere.euclideanCons (Real.sin (↑t * (Real.pi / 2)) * Real.sin s) 0)) := rfl
@@ -479,24 +479,24 @@ lemma upperHemisphereLoop_def (t : I) (s : ℝ) :
 /-- Coordinate `0` of `upperHemisphereLoop t s` equals `Real.cos (↑t * (Real.pi / 2))`. -/
 @[simp, grind =]
 lemma upperHemisphereLoop_apply_zero (t : I) (s : ℝ) :
-    (upperHemisphereLoop t s).1 0 = Real.cos (↑t * (Real.pi / 2)) := rfl
+    (upperHemisphereLoop t s).val 0 = Real.cos (↑t * (Real.pi / 2)) := rfl
 
 /-- Coordinate `1` of `upperHemisphereLoop t s` equals
 `Real.sin (↑t * (Real.pi / 2)) * Real.cos s`. -/
 @[simp, grind =]
 lemma upperHemisphereLoop_apply_one (t : I) (s : ℝ) :
-    (upperHemisphereLoop t s).1 1 = Real.sin (↑t * (Real.pi / 2)) * Real.cos s := rfl
+    (upperHemisphereLoop t s).val 1 = Real.sin (↑t * (Real.pi / 2)) * Real.cos s := rfl
 
 /-- Coordinate `2` of `upperHemisphereLoop t s` equals
 `Real.sin (↑t * (Real.pi / 2)) * Real.sin s`. -/
 @[simp, grind =]
 lemma upperHemisphereLoop_apply_two (t : I) (s : ℝ) :
-    (upperHemisphereLoop t s).1 2 = Real.sin (↑t * (Real.pi / 2)) * Real.sin s := rfl
+    (upperHemisphereLoop t s).val 2 = Real.sin (↑t * (Real.pi / 2)) * Real.sin s := rfl
 
 /-- `Function.uncurry upperHemisphereLoop` is continuous on `I × ℝ`. -/
 lemma continuous_upperHemisphereLoop : Continuous (Function.uncurry upperHemisphereLoop) := by
   have hθ : Continuous (fun p : I × ℝ ↦ (p.1 : ℝ) * (Real.pi / 2)) :=
-    (continuous_subtype_val.comp continuous_fst).mul continuous_const
+    (continuous_subtypeVal.comp continuous_fst).mul continuous_const
   have hsin : Continuous (fun p : I × ℝ ↦ Real.sin ((p.1 : ℝ) * (Real.pi / 2))) :=
     Real.continuous_sin.comp hθ
   refine Continuous.subtype_mk ?_ _

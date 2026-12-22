@@ -47,6 +47,11 @@ rigidity, and uniform rigidity of continuous linear operators $T : X \to_L[\math
   `Dynamics.exists_nontrivial_rigidity_smul_witness`,
   `Dynamics.exists_nontrivial_rigidity_complexify_witness`,
   `Dynamics.exists_nontrivial_rigidity_pow_witness`.
+
+## References
+
+* Otmane Benchiheb, Fatimaezzahra Sadek, Mohamed Amouch, *On super-rigid and uniformly
+  super-rigid operators*, arXiv:2108.01424 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

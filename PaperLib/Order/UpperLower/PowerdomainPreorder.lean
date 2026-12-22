@@ -18,14 +18,18 @@ mixed-closure absorption identities, and quotient poset isomorphisms via antisym
 results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`):
 
-1. **Enhancement and degradation preorders (`Order.EnhGe`, `Order.DegGe`)**: for subsets
-   `S T : Set α`, `Order.EnhGe S T` holds when every `t ∈ T` is bounded above by some `s ∈ S`
-   (equivalently, `Nonempty (Order.Enhancement S T)`), and `Order.DegGe S T` holds when every
-   `s ∈ S` is bounded below by some `t ∈ T` (equivalently, `Nonempty (Order.Degradation S T)`).
-   Bundled as type synonyms `Order.EnhSet α` and `Order.DegSet α`, these form `Preorder`s whose
-   relations are characterized by `lowerClosure T ≤ lowerClosure S` and
-   `upperClosure T ≤ upperClosure S` (`Order.enhGe_iff_lowerClosure_le`,
-   `Order.degGe_iff_upperClosure_le`, noting that `UpperSet α` is ordered by reverse inclusion).
+1. **Enhancement (Hoare) and degradation (Smyth) preorders (`Order.EnhGe`, `Order.DegGe`,
+   `Order.HoareLE`, `Order.SmythLE`)**: for subsets `S T : Set α`, `Order.EnhGe S T` (equivalently
+   `Order.HoareLE T S`) holds when every `t ∈ T` is bounded above by some `s ∈ S` (equivalently,
+   `Nonempty (Order.Enhancement S T)`), and `Order.DegGe S T` (equivalently `Order.SmythLE T S`)
+   holds when every `s ∈ S` is bounded below by some `t ∈ T` (equivalently,
+   `Nonempty (Order.Degradation S T)`). Bundled as type synonyms `Order.EnhSet α` and
+   `Order.DegSet α`, these form `Preorder`s whose relations are characterized by
+   `lowerClosure T ≤ lowerClosure S` and `upperClosure T ≤ upperClosure S`
+   (`Order.enhGe_iff_lowerClosure_le`, `Order.degGe_iff_upperClosure_le`, noting that
+   `UpperSet α` is ordered by reverse inclusion), together with `IsPreorder` instances, singleton
+   and empty characterizations, lower/upper-set and complement equivalences, antisymmetry on
+   antichains, and invariance under `OrderIso` images.
 2. **Functoriality, intersections, and complete-lattice optimizations**: order-preserving maps
    `(α, ≤) →o (β, ≤)` induce monotone maps on `EnhSet` and `DegSet`
    (`Order.EnhSet.image_monotone`, `Order.DegSet.image_monotone`), intersection with an upper set
@@ -51,8 +55,9 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
 
 ## Main definitions
 
-* `Order.Enhancement`, `Order.Degradation`, `Order.EnhGe`, `Order.DegGe`: enhancement and
-  degradation functions and powerdomain relations on `Set α`.
+* `Order.Enhancement`, `Order.Degradation`, `Order.EnhGe`, `Order.DegGe`, `Order.HoareLE`,
+  `Order.SmythLE`: enhancement and degradation functions and Hoare/Smyth powerdomain relations on
+  `Set α`.
 * `Order.EnhSet`, `Order.DegSet`, `Order.toEnhSet`, `Order.toDegSet`, `Order.EnhSet.instPreorder`,
   `Order.DegSet.instPreorder`: type synonyms equipping `Set α` with the enhancement (Hoare) and
   degradation (Smyth) preorders.
@@ -67,11 +72,16 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
 
 * `Order.enhGe_iff_nonempty_enhancement`, `Order.degGe_iff_nonempty_degradation`: equivalence
   between enhancement/degradation domination and existence of witnessing maps.
-* `Order.enhGe_iff_lowerClosure_le`, `Order.degGe_iff_upperClosure_le`: closure characterizations
-  of the Hoare and Smyth preorders.
+* `Order.enhGe_iff_lowerClosure_le`, `Order.degGe_iff_upperClosure_le`,
+  `Order.hoareLE_iff_lowerClosure_le`, `Order.smythLE_iff_upperClosure_subset`,
+  `Order.smythLE_iff_compl_upperClosure_subset`: closure characterizations of the Hoare and Smyth
+  preorders.
+* `Order.eq_of_isAntichain_of_hoareLE_of_hoareLE`,
+  `Order.eq_of_isAntichain_of_smythLE_of_smythLE`: antisymmetry on antichains in a partial order.
 * `Order.EnhSet.image_monotone`, `Order.DegSet.image_monotone`,
-  `Order.EnhSet.inter_upperSet_monotone`, `Order.DegSet.inter_lowerSet_monotone`: monotonicity of
-  direct images and upper/lower-set intersections.
+  `Order.EnhSet.inter_upperSet_monotone`, `Order.DegSet.inter_lowerSet_monotone`,
+  `OrderIso.hoareLE_image_iff`, `OrderIso.smythLE_image_iff`: monotonicity and order-isomorphism
+  invariance of direct images and upper/lower-set intersections.
 * `Order.EnhSet.monotone_sSupOn`, `Order.DegSet.monotone_sInfOn`: monotonicity of restricted
   complete-lattice supremum and infimum functionals.
 * `Order.lowerClosure_upperClosure_inter_lowerClosure`,
@@ -90,6 +100,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   University Press, New York, 2002, ISBN 0-521-78451-4, `doi:10.1017/cbo9780511809088`.
 * S. Abramsky, *Domain theory in logical form*, Annals of Pure and Applied Logic 51 (1991),
   1–77, `doi:10.1016/0168-0072(91)90065-t`.
+* Tomáš Gonda, Robert W. Spekkens, *Monotones in General Resource Theories*, arXiv:1912.07085
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,21 +192,21 @@ lemma degGe_def (S T : Set α) : DegGe S T ↔ ∀ ⦃s : α⦄, s ∈ S → ∃
 lemma enhGe_iff_nonempty_enhancement (S T : Set α) :
     EnhGe S T ↔ Nonempty (Enhancement S T) where
   mp h := by
-    choose g hg using fun t : T ↦ h t.2
+    choose g hg using fun t : T ↦ h t.property
     exact ⟨⟨fun t ↦ ⟨g t, (hg t).1⟩, fun t ↦ (hg t).2⟩⟩
   mpr := by
     rintro ⟨⟨f, hf⟩⟩ t ht
-    exact ⟨(f ⟨t, ht⟩).1, (f ⟨t, ht⟩).2, hf ⟨t, ht⟩⟩
+    exact ⟨(f ⟨t, ht⟩).val, (f ⟨t, ht⟩).property, hf ⟨t, ht⟩⟩
 
 /-- `DegGe S T` holds if and only if there exists a degradation map `S → T`. -/
 lemma degGe_iff_nonempty_degradation (S T : Set α) :
     DegGe S T ↔ Nonempty (Degradation S T) where
   mp h := by
-    choose g hg using fun s : S ↦ h s.2
+    choose g hg using fun s : S ↦ h s.property
     exact ⟨⟨fun s ↦ ⟨g s, (hg s).1⟩, fun s ↦ (hg s).2⟩⟩
   mpr := by
     rintro ⟨⟨f, hf⟩⟩ s hs
-    exact ⟨(f ⟨s, hs⟩).1, (f ⟨s, hs⟩).2, hf ⟨s, hs⟩⟩
+    exact ⟨(f ⟨s, hs⟩).val, (f ⟨s, hs⟩).property, hf ⟨s, hs⟩⟩
 
 @[simp]
 lemma enhGe_empty (S : Set α) : EnhGe S ∅ :=
@@ -209,6 +221,93 @@ lemma enhGe_of_subset {S T : Set α} [Std.Refl (α := α) (· ≤ ·)] (h : T �
 
 lemma degGe_of_subset {S T : Set α} [Std.Refl (α := α) (· ≤ ·)] (h : S ⊆ T) : DegGe S T :=
   fun s hs ↦ ⟨s, h hs, refl s⟩
+
+/-- The **Hoare (downward-domination) powerset quasi-order** on `Set α`: `HoareLE X Y` holds if
+every `x ∈ X` is bounded above by some `y ∈ Y` (definitionally equivalent to `EnhGe Y X`). -/
+@[expose]
+def HoareLE (X Y : Set α) : Prop :=
+  ∀ x ∈ X, ∃ y ∈ Y, x ≤ y
+
+/-- Definitional characterization of `Order.HoareLE`. -/
+lemma hoareLE_def (X Y : Set α) : HoareLE X Y ↔ ∀ x ∈ X, ∃ y ∈ Y, x ≤ y :=
+  Iff.rfl
+
+/-- Elementwise characterization of `Order.HoareLE`. -/
+lemma hoareLE_iff {X Y : Set α} : HoareLE X Y ↔ ∀ x ∈ X, ∃ y ∈ Y, x ≤ y :=
+  Iff.rfl
+
+/-- Equivalence between `Order.HoareLE X Y` and `Order.EnhGe Y X`. -/
+lemma hoareLE_iff_enhGe {X Y : Set α} : HoareLE X Y ↔ EnhGe Y X :=
+  Iff.rfl
+
+/-- The empty set is Hoare-dominated by every subset. -/
+@[simp]
+lemma hoareLE_empty_left (Y : Set α) : HoareLE (∅ : Set α) Y :=
+  enhGe_empty Y
+
+/-- `Order.HoareLE X ∅` holds if and only if `X = ∅`. -/
+@[simp]
+lemma hoareLE_empty_right_iff {X : Set α} : HoareLE X (∅ : Set α) ↔ X = ∅ := by
+  simp [hoareLE_iff, Set.eq_empty_iff_forall_notMem]
+
+/-- Characterization of `Order.HoareLE {x} Y`. -/
+lemma hoareLE_singleton_left_iff {x : α} {Y : Set α} :
+    HoareLE ({x} : Set α) Y ↔ ∃ y ∈ Y, x ≤ y := by
+  simp [hoareLE_iff]
+
+/-- Characterization of `Order.HoareLE X {y}`. -/
+lemma hoareLE_singleton_right_iff {X : Set α} {y : α} :
+    HoareLE X ({y} : Set α) ↔ ∀ x ∈ X, x ≤ y := by
+  simp [hoareLE_iff]
+
+/-- On singletons, `Order.HoareLE {x} {y}` reduces to `x ≤ y`. -/
+@[simp]
+lemma hoareLE_singleton_singleton_iff {x y : α} :
+    HoareLE ({x} : Set α) ({y} : Set α) ↔ x ≤ y := by
+  simp [hoareLE_iff]
+
+/-- The **Smyth (upward-domination) quasi-order** on subsets `Set α`: `SmythLE X Y` holds if every
+element `y ∈ Y` lies above some element `x ∈ X` (definitionally equivalent to `DegGe Y X`). -/
+@[expose]
+def SmythLE (X Y : Set α) : Prop :=
+  ∀ y ∈ Y, ∃ x ∈ X, x ≤ y
+
+/-- Definitional characterization of `Order.SmythLE`. -/
+theorem smythLE_def (X Y : Set α) : SmythLE X Y ↔ ∀ y ∈ Y, ∃ x ∈ X, x ≤ y :=
+  Iff.rfl
+
+/-- Characterization of `Order.SmythLE X Y`. -/
+@[simp, grind =]
+theorem smythLE_iff {X Y : Set α} : SmythLE X Y ↔ ∀ y ∈ Y, ∃ x ∈ X, x ≤ y :=
+  Iff.rfl
+
+/-- Equivalence between `Order.SmythLE X Y` and `Order.DegGe Y X`. -/
+lemma smythLE_iff_degGe {X Y : Set α} : SmythLE X Y ↔ DegGe Y X :=
+  Iff.rfl
+
+/-- Every set is Smyth-related to the empty set on the right. -/
+theorem smythLE_empty_right (X : Set α) : SmythLE X ∅ :=
+  empty_degGe X
+
+/-- `Order.SmythLE ∅ Y` holds if and only if `Y = ∅`. -/
+theorem smythLE_empty_left_iff {Y : Set α} : SmythLE (∅ : Set α) Y ↔ Y = ∅ := by
+  simp [Set.eq_empty_iff_forall_notMem]
+
+/-- Characterization of `Order.SmythLE X {y}`. -/
+@[grind =]
+theorem smythLE_singleton_iff {X : Set α} {y : α} :
+    SmythLE X {y} ↔ ∃ x ∈ X, x ≤ y := by
+  simp
+
+/-- Characterization of `Order.SmythLE {x} Y`. -/
+theorem smythLE_singleton_left_iff {x : α} {Y : Set α} :
+    SmythLE ({x} : Set α) Y ↔ ∀ y ∈ Y, x ≤ y := by
+  simp
+
+/-- On singletons, `Order.SmythLE {x} {y}` reduces to `x ≤ y`. -/
+theorem smythLE_singleton_singleton_iff {x y : α} :
+    SmythLE ({x} : Set α) {y} ↔ x ≤ y := by
+  simp
 
 end Relations
 
@@ -343,6 +442,179 @@ theorem DegSet.inter_lowerSet_monotone {W : Set α} (hW : IsLowerSet W) :
   exact ⟨t, ⟨ht, hW hts hs.2⟩, hts⟩
 
 end PreorderClosures
+
+section HoareSmythPreorder
+
+section Preorder
+
+variable {α : Type*} [Preorder α]
+
+/-- Equivalence between `Order.HoareLE X Y` and `toEnhSet X ≤ toEnhSet Y`. -/
+lemma hoareLE_iff_toEnhSet_le {X Y : Set α} : HoareLE X Y ↔ toEnhSet X ≤ toEnhSet Y :=
+  Iff.rfl
+
+/-- Equivalence between `Order.SmythLE X Y` and `toDegSet X ≤ toDegSet Y`. -/
+lemma smythLE_iff_toDegSet_le {X Y : Set α} : SmythLE X Y ↔ toDegSet X ≤ toDegSet Y :=
+  Iff.rfl
+
+/-- Reflexivity of `Order.HoareLE` on preorders. -/
+theorem HoareLE.refl (X : Set α) : HoareLE X X :=
+  le_refl (toEnhSet X)
+
+/-- Transitivity of `Order.HoareLE` on preorders. -/
+theorem HoareLE.trans {X Y Z : Set α} (hXY : HoareLE X Y) (hYZ : HoareLE Y Z) : HoareLE X Z :=
+  le_trans (α := EnhSet α) hXY hYZ
+
+/-- Scoped `IsPreorder` instance for `Order.HoareLE` on `Set α`. -/
+scoped instance instIsPreorderHoareLE : IsPreorder (Set α) (HoareLE (α := α)) where
+  refl := HoareLE.refl
+  trans _ _ _ := HoareLE.trans
+
+/-- Subset inclusion implies `Order.HoareLE`. -/
+theorem hoareLE_of_subset {X Y : Set α} (hXY : X ⊆ Y) : HoareLE X Y :=
+  enhGe_of_subset hXY
+
+/-- `Order.HoareLE X Y` holds if and only if `(lowerClosure X : Set α) ⊆ (lowerClosure Y : Set α)`.
+-/
+theorem hoareLE_iff_lowerClosure_subset {X Y : Set α} :
+    HoareLE X Y ↔ (lowerClosure X : Set α) ⊆ (lowerClosure Y : Set α) :=
+  enhGe_iff_lowerClosure_le Y X
+
+/-- `Order.HoareLE X Y` holds if and only if `lowerClosure X ≤ lowerClosure Y` in `LowerSet α`. -/
+theorem hoareLE_iff_lowerClosure_le {X Y : Set α} :
+    HoareLE X Y ↔ lowerClosure X ≤ lowerClosure Y :=
+  enhGe_iff_lowerClosure_le Y X
+
+/-- On lower sets, `Order.HoareLE` coincides with `LowerSet` inclusion. -/
+@[simp]
+theorem hoareLE_lowerSet_iff {L₁ L₂ : LowerSet α} :
+    HoareLE (L₁ : Set α) (L₂ : Set α) ↔ L₁ ≤ L₂ := by
+  rw [hoareLE_iff_lowerClosure_le, L₁.lowerClosure, L₂.lowerClosure]
+
+/-- Reflexivity of `Order.SmythLE` on preorders. -/
+theorem SmythLE.refl (X : Set α) : SmythLE X X :=
+  le_refl (toDegSet X)
+
+/-- Transitivity of `Order.SmythLE` on preorders. -/
+theorem SmythLE.trans {X Y Z : Set α} (hXY : SmythLE X Y) (hYZ : SmythLE Y Z) : SmythLE X Z :=
+  le_trans (α := DegSet α) hXY hYZ
+
+/-- `Order.SmythLE` forms a preorder relation on `Set α` whenever `α` is a preorder. -/
+instance instIsPreorderSmythLE : IsPreorder (Set α) (SmythLE (α := α)) where
+  refl := SmythLE.refl
+  trans _ _ _ := SmythLE.trans
+
+/-- Inclusion reverses `Order.SmythLE`: `Y ⊆ X` implies `SmythLE X Y`. -/
+theorem smythLE_of_subset {X Y : Set α} (hYX : Y ⊆ X) : SmythLE X Y :=
+  degGe_of_subset hYX
+
+/-- `Order.SmythLE X Y` holds if and only if `(upperClosure Y : Set α) ⊆ (upperClosure X : Set α)`.
+-/
+theorem smythLE_iff_upperClosure_subset {X Y : Set α} :
+    SmythLE X Y ↔ (upperClosure Y : Set α) ⊆ (upperClosure X : Set α) :=
+  degGe_iff_upperClosure_le Y X
+
+/-- `Order.SmythLE X Y` holds if and only if
+`(upperClosure X : Set α)ᶜ ⊆ (upperClosure Y : Set α)ᶜ`. -/
+theorem smythLE_iff_compl_upperClosure_subset {X Y : Set α} :
+    SmythLE X Y ↔ (upperClosure X : Set α)ᶜ ⊆ (upperClosure Y : Set α)ᶜ :=
+  smythLE_iff_upperClosure_subset.trans Set.compl_subset_compl.symm
+
+/-- `Order.SmythLE X Y` holds if and only if `(upperClosure X).compl ≤ (upperClosure Y).compl` in
+`LowerSet α`. -/
+theorem smythLE_iff_upperClosure_compl_le {X Y : Set α} :
+    SmythLE X Y ↔ (upperClosure X).compl ≤ (upperClosure Y).compl :=
+  smythLE_iff_compl_upperClosure_subset
+
+/-- On complements of lower sets, `Order.SmythLE` coincides with inclusion of lower sets. -/
+theorem smythLE_compl_lowerSet_iff {L₁ L₂ : LowerSet α} :
+    SmythLE (L₁ : Set α)ᶜ (L₂ : Set α)ᶜ ↔ L₁ ≤ L₂ := by
+  rw [smythLE_iff_compl_upperClosure_subset]
+  have h1 : (upperClosure (L₁ : Set α)ᶜ : Set α) = (L₁ : Set α)ᶜ := L₁.lower.compl.upperClosure
+  have h2 : (upperClosure (L₂ : Set α)ᶜ : Set α) = (L₂ : Set α)ᶜ := L₂.lower.compl.upperClosure
+  rw [h1, h2, compl_compl, compl_compl]
+  rfl
+
+end Preorder
+
+/-- On antichains in a partial order, mutual `Order.HoareLE`-domination implies equality. -/
+theorem eq_of_isAntichain_of_hoareLE_of_hoareLE {α : Type*} [PartialOrder α] {X Y : Set α}
+    (hX : IsAntichain (· ≤ ·) X) (hY : IsAntichain (· ≤ ·) Y)
+    (hXY : HoareLE X Y) (hYX : HoareLE Y X) : X = Y := by
+  refine Set.Subset.antisymm (fun a ha ↦ ?_) (fun b hb ↦ ?_)
+  · obtain ⟨b, hb, hab⟩ := hXY a ha
+    obtain ⟨a', ha', hba'⟩ := hYX b hb
+    obtain rfl : a = a' := hX.eq ha ha' (hab.trans hba')
+    exact (le_antisymm hab hba') ▸ hb
+  · obtain ⟨a, ha, hba⟩ := hYX b hb
+    obtain ⟨b', hb', hab'⟩ := hXY a ha
+    obtain rfl : b = b' := hY.eq hb hb' (hba.trans hab')
+    exact (le_antisymm hba hab') ▸ ha
+
+/-- On antichains in a partial order, mutual `Order.SmythLE`-domination implies equality. -/
+theorem eq_of_isAntichain_of_smythLE_of_smythLE {α : Type*} [PartialOrder α] {X Y : Set α}
+    (hX : IsAntichain (· ≤ ·) X) (hY : IsAntichain (· ≤ ·) Y)
+    (hXY : SmythLE X Y) (hYX : SmythLE Y X) : X = Y := by
+  refine Set.Subset.antisymm (fun a ha ↦ ?_) (fun b hb ↦ ?_)
+  · obtain ⟨b, hb, hba⟩ := hYX a ha
+    obtain ⟨a', ha', ha'b⟩ := hXY b hb
+    obtain rfl : a' = a := hX.eq ha' ha (ha'b.trans hba)
+    exact (le_antisymm ha'b hba) ▸ hb
+  · obtain ⟨a, ha, hab⟩ := hXY b hb
+    obtain ⟨b', hb', hb'a⟩ := hYX a ha
+    obtain rfl : b' = b := hY.eq hb' hb (hb'a.trans hab)
+    exact (le_antisymm hb'a hab) ▸ ha
+
+/-- Direct image along an order isomorphism preserves and reflects `Order.HoareLE`. -/
+theorem _root_.OrderIso.hoareLE_image_iff {α β : Type*} [LE α] [LE β] (e : α ≃o β)
+    {X Y : Set α} : HoareLE (e '' X) (e '' Y) ↔ HoareLE X Y := by
+  simp only [hoareLE_iff, Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  refine forall₂_congr fun x _ ↦ ?_
+  constructor
+  · rintro ⟨_, ⟨y, hy, rfl⟩, hle⟩
+    exact ⟨y, hy, e.map_rel_iff.mp hle⟩
+  · rintro ⟨y, hy, hle⟩
+    exact ⟨e y, ⟨y, hy, rfl⟩, e.map_rel_iff.mpr hle⟩
+
+/-- Direct image along an order isomorphism preserves and reflects `Order.SmythLE`. -/
+@[grind =]
+theorem _root_.OrderIso.smythLE_image_iff {α β : Type*} [LE α] [LE β] (e : α ≃o β)
+    {X Y : Set α} : SmythLE (e '' X) (e '' Y) ↔ SmythLE X Y := by
+  simp only [smythLE_iff, Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  refine forall₂_congr fun y _ ↦ ?_
+  constructor
+  · rintro ⟨_, ⟨x, hx, rfl⟩, hle⟩
+    exact ⟨x, hx, e.map_rel_iff.mp hle⟩
+  · rintro ⟨x, hx, hle⟩
+    exact ⟨e x, ⟨x, hx, rfl⟩, e.map_rel_iff.mpr hle⟩
+
+/-- Positive witness: in `ℕ`, `{1}` Smyth-dominates `{2, 3}`. -/
+theorem smythLE_singleton_nat : SmythLE ({1} : Set ℕ) {2, 3} := by
+  intro y hy
+  rcases hy with rfl | rfl
+  · exact ⟨1, rfl, by decide⟩
+  · exact ⟨1, rfl, by decide⟩
+
+/-- Negative witness: in `ℕ`, `{2}` does not Smyth-dominate `{1}`. -/
+theorem not_smythLE_singleton_nat : ¬ SmythLE ({2} : Set ℕ) {1} := by
+  intro h
+  obtain ⟨x, hx, hle⟩ := h 1 rfl
+  rw [Set.mem_singleton_iff] at hx
+  subst hx
+  omega
+
+example : HoareLE ({0, 2} : Set ℕ) ({3} : Set ℕ) := by
+  intro x hx
+  rcases hx with rfl | rfl
+  · exact ⟨3, rfl, by decide⟩
+  · exact ⟨3, rfl, by decide⟩
+
+example : ¬ HoareLE ({3} : Set ℕ) ({0, 2} : Set ℕ) := by
+  intro h
+  obtain ⟨y, hy, hle⟩ := h 3 rfl
+  rcases hy with rfl | rfl <;> omega
+
+end HoareSmythPreorder
 
 /-! ### Restricted Complete-Lattice Optimization Maps -/
 
@@ -507,21 +779,21 @@ noncomputable def kernelAntisymmetrizationIsoRange (φ : α →o β)
       (fun a ↦ toAntisymmetrization (α := Set.range φ) (· ≤ ·) ⟨φ a, ⟨a, rfl⟩⟩)
       (fun _ _ h ↦ Quotient.sound ⟨h.1, h.2⟩)
     invFun := Quotient.lift
-      (fun y ↦ φ.toKernelQuotient y.2.choose)
+      (fun y ↦ φ.toKernelQuotient y.property.choose)
       (fun y₁ y₂ h ↦ by
         apply Quotient.sound
-        have hy₁ : φ y₁.2.choose = y₁.1 := y₁.2.choose_spec
-        have hy₂ : φ y₂.2.choose = y₂.1 := y₂.2.choose_spec
+        have hy₁ : φ y₁.property.choose = y₁.val := y₁.property.choose_spec
+        have hy₂ : φ y₂.property.choose = y₂.val := y₂.property.choose_spec
         exact ⟨by simpa [hy₁, hy₂] using h.1, by simpa [hy₁, hy₂] using h.2⟩)
     left_inv q := Quotient.inductionOn q fun a ↦ by
       apply Quotient.sound
-      have ha : φ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).2.choose = φ a :=
-        (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).2.choose_spec
+      have ha : φ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).property.choose = φ a :=
+        (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).property.choose_spec
       exact ⟨le_of_eq ha, le_of_eq ha.symm⟩
     right_inv q := Quotient.inductionOn q fun y ↦ by
       apply Quotient.sound
-      have hy : (⟨φ y.2.choose, ⟨y.2.choose, rfl⟩⟩ : Set.range φ) = y :=
-        Subtype.ext y.2.choose_spec
+      have hy : (⟨φ y.property.choose, ⟨y.property.choose, rfl⟩⟩ : Set.range φ) = y :=
+        Subtype.ext y.property.choose_spec
       exact ⟨le_of_eq hy, le_of_eq hy.symm⟩
     map_rel_iff' := fun {q₁ q₂} ↦
       Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦
@@ -545,24 +817,24 @@ noncomputable def antisymmetrizationIsoRange (φ : α →o β)
     (fun a ↦ toAntisymmetrization (α := Set.range φ) (· ≤ ·) ⟨φ a, ⟨a, rfl⟩⟩)
     (fun _ _ h ↦ Quotient.sound ⟨φ.monotone h.1, φ.monotone h.2⟩)
   invFun := Quotient.lift
-    (fun y ↦ toAntisymmetrization (· ≤ ·) y.2.choose)
+    (fun y ↦ toAntisymmetrization (· ≤ ·) y.property.choose)
     (fun y₁ y₂ h ↦ by
       apply Quotient.sound
-      have hy₁ : φ y₁.2.choose = y₁.1 := y₁.2.choose_spec
-      have hy₂ : φ y₂.2.choose = y₂.1 := y₂.2.choose_spec
+      have hy₁ : φ y₁.property.choose = y₁.val := y₁.property.choose_spec
+      have hy₂ : φ y₂.property.choose = y₂.val := y₂.property.choose_spec
       exact ⟨hφ (by simpa [hy₁, hy₂] using h.1), hφ (by simpa [hy₁, hy₂] using h.2)⟩)
-  left_inv q := Quotient.inductionOn' q fun a ↦ by
+  left_inv q := Quotient.inductionOn q fun a ↦ by
     apply Quotient.sound
-    have ha : φ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).2.choose = φ a :=
-      (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).2.choose_spec
+    have ha : φ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).property.choose = φ a :=
+      (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).property.choose_spec
     exact ⟨hφ (le_of_eq ha), hφ (le_of_eq ha.symm)⟩
-  right_inv q := Quotient.inductionOn' q fun y ↦ by
+  right_inv q := Quotient.inductionOn q fun y ↦ by
     apply Quotient.sound
-    have hy : (⟨φ y.2.choose, ⟨y.2.choose, rfl⟩⟩ : Set.range φ) = y :=
-      Subtype.ext y.2.choose_spec
+    have hy : (⟨φ y.property.choose, ⟨y.property.choose, rfl⟩⟩ : Set.range φ) = y :=
+      Subtype.ext y.property.choose_spec
     exact ⟨le_of_eq hy, le_of_eq hy.symm⟩
   map_rel_iff' := fun {q₁ q₂} ↦
-    Quotient.inductionOn₂' q₁ q₂ fun _ _ ↦
+    Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦
       ⟨fun h ↦ hφ h, fun h ↦ φ.monotone h⟩
 
 @[simp]
@@ -591,7 +863,7 @@ def EnhSet.antisymmetrizationIsoLowerSet :
       ((enhGe_iff_lowerClosure_le _ _).mp h.1)
       ((enhGe_iff_lowerClosure_le _ _).mp h.2))
   invFun D := toAntisymmetrization (· ≤ ·) (toEnhSet (D : Set α))
-  left_inv q := Quotient.inductionOn' q fun S ↦ by
+  left_inv q := Quotient.inductionOn q fun S ↦ by
     apply Quotient.sound
     have hEq : lowerClosure (lowerClosure (toEnhSet.symm S) : Set α) =
         lowerClosure (toEnhSet.symm S) := (lowerClosure (toEnhSet.symm S)).lowerClosure
@@ -600,7 +872,7 @@ def EnhSet.antisymmetrizationIsoLowerSet :
   right_inv D := D.lowerClosure
   map_rel_iff' := by
     intro q₁ q₂
-    refine Quotient.inductionOn₂' q₁ q₂ fun S T ↦ ?_
+    refine Quotient.inductionOn₂ q₁ q₂ fun S T ↦ ?_
     exact (enhGe_iff_lowerClosure_le (toEnhSet.symm T) (toEnhSet.symm S)).symm
 
 @[simp]
@@ -630,7 +902,7 @@ def DegSet.antisymmetrizationIsoUpperSet :
       ((degGe_iff_upperClosure_le _ _).mp h.1)
       ((degGe_iff_upperClosure_le _ _).mp h.2))
   invFun U := toAntisymmetrization (· ≤ ·) (toDegSet (U : Set α))
-  left_inv q := Quotient.inductionOn' q fun S ↦ by
+  left_inv q := Quotient.inductionOn q fun S ↦ by
     apply Quotient.sound
     have hEq : upperClosure (upperClosure (toDegSet.symm S) : Set α) =
         upperClosure (toDegSet.symm S) := (upperClosure (toDegSet.symm S)).upperClosure
@@ -639,7 +911,7 @@ def DegSet.antisymmetrizationIsoUpperSet :
   right_inv U := U.upperClosure
   map_rel_iff' := by
     intro q₁ q₂
-    refine Quotient.inductionOn₂' q₁ q₂ fun S T ↦ ?_
+    refine Quotient.inductionOn₂ q₁ q₂ fun S T ↦ ?_
     exact (degGe_iff_upperClosure_le (toDegSet.symm T) (toDegSet.symm S)).symm
 
 @[simp]
@@ -669,15 +941,15 @@ noncomputable def antisymmetrizationIsoRangeOfPartialOrder {α γ : Type*} [Preo
     Antisymmetrization α (· ≤ ·) ≃o Set.range φ where
   toFun := Quotient.lift (fun a ↦ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ))
     (fun _ _ h ↦ Subtype.ext (le_antisymm (φ.monotone h.1) (φ.monotone h.2)))
-  invFun y := toAntisymmetrization (· ≤ ·) y.2.choose
-  left_inv q := Quotient.inductionOn' q fun a ↦ by
+  invFun y := toAntisymmetrization (· ≤ ·) y.property.choose
+  left_inv q := Quotient.inductionOn q fun a ↦ by
     apply Quotient.sound
-    have ha : φ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).2.choose = φ a :=
-      (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).2.choose_spec
+    have ha : φ (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).property.choose = φ a :=
+      (⟨φ a, ⟨a, rfl⟩⟩ : Set.range φ).property.choose_spec
     exact ⟨hφ (le_of_eq ha), hφ (le_of_eq ha.symm)⟩
-  right_inv y := Subtype.ext y.2.choose_spec
+  right_inv y := Subtype.ext y.property.choose_spec
   map_rel_iff' := fun {q₁ q₂} ↦
-    Quotient.inductionOn₂' q₁ q₂ fun _ _ ↦
+    Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦
       ⟨fun h ↦ hφ h, fun h ↦ φ.monotone h⟩
 
 @[simp]

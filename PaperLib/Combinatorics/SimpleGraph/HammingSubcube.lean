@@ -36,6 +36,11 @@ coordinate `i` to `a`.
   order isomorphisms induced by coordinate and alphabet bijections, induced subgraph embeddings
   from `hammingGraph c.freeFinset α` into `hammingGraph ι α`, and `r`-neighbor bootstrap
   closedness of subcubes for `r ≥ 2`.
+
+## References
+
+* Fengxing Zhu, *Maximum Percolation Time on the q-ary Hypercube*, arXiv:2503.00990 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph
@@ -418,13 +423,17 @@ private lemma extendFree_of_eq_some [Fintype ι] (c : HammingSubcube ι α)
 
 private noncomputable def vertsEquivFreeArrow [Fintype ι] (c : HammingSubcube ι α) :
     c.verts ≃ (c.freeFinset → α) where
-  toFun x j := x.1 j.1
+  toFun x j := x.val j.val
   invFun g := ⟨extendFree c g, fun _ _ hi ↦ extendFree_of_eq_some c g hi⟩
-  left_inv x := Subtype.ext <| funext fun i ↦ by
+  left_inv x := by
+    apply Subtype.ext
+    funext i
     dsimp only
     cases hci : c i with
-    | none => exact extendFree_of_eq_none c (fun j ↦ x.1 j.1) hci
-    | some a => exact (extendFree_of_eq_some c (fun j ↦ x.1 j.1) hci).trans (x.2 i a hci).symm
+    | none => exact extendFree_of_eq_none c (fun j ↦ x.val j.val) hci
+    | some a =>
+      exact (extendFree_of_eq_some c (fun j ↦ x.val j.val) hci).trans
+        (x.property i a hci).symm
   right_inv g := funext fun ⟨i, hi⟩ ↦ extendFree_of_eq_none c g (mem_freeFinset_iff.mp hi)
 
 /-- Over finite `ι` and `α`, a Hamming subcube `c` has `Fintype.card α ^ c.dim` vertices. -/
@@ -778,8 +787,8 @@ theorem vertEmbedding_apply_of_eq_some [Fintype ι] (c : HammingSubcube ι α)
 @[simp, grind =]
 theorem vertEmbedding_apply_free [Fintype ι] (c : HammingSubcube ι α)
     (v : c.freeFinset → α) (j : c.freeFinset) :
-    c.vertEmbedding v j.1 = v j :=
-  vertEmbedding_apply_of_eq_none c v (mem_freeFinset_iff.mp j.2)
+    c.vertEmbedding v j.val = v j :=
+  vertEmbedding_apply_of_eq_none c v (mem_freeFinset_iff.mp j.property)
 
 /-- Every image vertex `c.vertEmbedding v` lies in `c.verts`. -/
 theorem vertEmbedding_mem_verts [Fintype ι] (c : HammingSubcube ι α) (v : c.freeFinset → α) :
@@ -791,7 +800,7 @@ theorem range_vertEmbedding [Fintype ι] (c : HammingSubcube ι α) :
     Set.range c.vertEmbedding = c.verts := by
   refine Set.Subset.antisymm ?_ fun x hx ↦ ?_
   · rintro _ ⟨v, rfl⟩; exact vertEmbedding_mem_verts c v
-  · refine ⟨fun j ↦ x j.1, funext fun i ↦ ?_⟩
+  · refine ⟨fun j ↦ x j.val, funext fun i ↦ ?_⟩
     cases hci : c i with
     | none => exact vertEmbedding_apply_of_eq_none c _ hci
     | some a => exact (vertEmbedding_apply_of_eq_some c _ hci).trans (hx i a hci).symm

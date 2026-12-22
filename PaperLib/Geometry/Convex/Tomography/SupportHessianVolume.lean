@@ -188,9 +188,9 @@ theorem smooth_radial_volume_formula
     smooth_closedBall_subset_support hh_hom' hm
   have hH_cont : ContinuousOn H ({0}ᶜ : Set E3) := smooth_hessian_continuousOn hh_diff'
   have h_sphere_cont : Continuous (fun u : S2 ↦ h u) :=
-    hh_diff'.continuousOn.comp_continuous continuous_subtype_val s2_ne_zero
+    hh_diff'.continuousOn.comp_continuous continuous_subtypeVal s2_ne_zero
   have ht2_cont : Continuous (fun u : S2 ↦ trace2 (H u)) :=
-    continuous_trace2.comp (hH_cont.comp_continuous continuous_subtype_val s2_ne_zero)
+    continuous_trace2.comp (hH_cont.comp_continuous continuous_subtypeVal s2_ne_zero)
   let F : E3 → E3 := fun x ↦ ‖x‖ • gradient h x
   let DF : E3 → E3 →L[ℝ] E3 := fun x ↦
     (innerSL ℝ (‖x‖⁻¹ • x)).smulRight (gradient h (‖x‖⁻¹ • x)) + H (‖x‖⁻¹ • x)
@@ -346,7 +346,7 @@ theorem smooth_radial_volume_formula
           isClosed_Ici.inter (hK_cl.preimage (continuous_id.smul continuous_const))
         exact (hcl.csSup_mem hS_ne hS_bdd).2
       have hmin_cont : Continuous (fun u : S2 ↦ h u - ⟪t₀ • y, (u : E3)⟫) :=
-        h_sphere_cont.sub (continuous_const.inner continuous_subtype_val)
+        h_sphere_cont.sub (continuous_const.inner continuous_subtypeVal)
       have hS2_ne : (univ : Set S2).Nonempty :=
         ⟨⟨EuclideanSpace.single 0 1, by simp⟩, mem_univ _⟩
       have : CompactSpace S2 := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
@@ -521,9 +521,9 @@ theorem smooth_parallel_shell_volume_formula
   have hKb_coe : (Kb : Set E3) = K := coe_supportBody h hM hne
   have hH_cont : ContinuousOn H ({0}ᶜ : Set E3) := smooth_hessian_continuousOn hh_diff'
   have ht1_cont : Continuous (fun u : S2 ↦ trace1 (H u)) :=
-    continuous_trace1.comp (hH_cont.comp_continuous continuous_subtype_val s2_ne_zero)
+    continuous_trace1.comp (hH_cont.comp_continuous continuous_subtypeVal s2_ne_zero)
   have ht2_cont : Continuous (fun u : S2 ↦ trace2 (H u)) :=
-    continuous_trace2.comp (hH_cont.comp_continuous continuous_subtype_val s2_ne_zero)
+    continuous_trace2.comp (hH_cont.comp_continuous continuous_subtypeVal s2_ne_zero)
   let G : E3 → E3 := fun x ↦ gradient h x + (1 - ‖x‖⁻¹) • x
   let DG : E3 → E3 →L[ℝ] E3 := fun x ↦
     (innerSL ℝ (‖x‖⁻¹ • x)).smulRight (‖x‖⁻¹ • x) +

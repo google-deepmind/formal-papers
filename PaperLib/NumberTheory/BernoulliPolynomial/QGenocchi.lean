@@ -46,6 +46,11 @@ arbitrary fields, together with specialization bridges back to Mathlib's `bernst
   `eq_hqGenocchiNumber_of_umbral`, `qGenocchiNumber_umbral`, `hqGenocchiNumber_one_left`,
   `qGenocchiNumber_one_left`: generalized $(h, q)$-Genocchi and $q$-Genocchi numbers, umbral
   recurrence and uniqueness, and bridge to classical `genocchiNumber`
+
+## References
+
+* Serkan Araci, Mehmet Acikgoz, Aynur Gursul, *Analytic Continuation of weighted q-Genocchi
+  numbers and polynomials*, arXiv:1204.1996 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -292,10 +297,10 @@ noncomputable def weightedQBernsteinMap (α : ℝ) (k n : ℕ) {q : ℝ} (hq : 0
   continuous_toFun := by
     simp only [weightedQBernstein_def]
     have h1 : Continuous fun x : unitInterval ↦ Real.qBracket (q ^ α) (x : ℝ) :=
-      (continuous_qBracket (Real.rpow_pos_of_pos hq α)).comp continuous_subtype_val
+      (continuous_qBracket (Real.rpow_pos_of_pos hq α)).comp continuous_subtypeVal
     have h2 : Continuous fun x : unitInterval ↦ Real.qBracket (q ^ (-α)) (1 - (x : ℝ)) :=
       (continuous_qBracket (Real.rpow_pos_of_pos hq (-α))).comp
-        (continuous_const.sub continuous_subtype_val)
+        (continuous_const.sub continuous_subtypeVal)
     exact (continuous_const.mul (h1.pow k)).mul (h2.pow (n - k))
 
 /-- Pointwise evaluation of `Real.weightedQBernsteinMap`. -/

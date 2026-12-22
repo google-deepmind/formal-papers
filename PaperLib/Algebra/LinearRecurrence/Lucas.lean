@@ -3,7 +3,6 @@ module
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Data.Nat.Fib.Basic
 public import Mathlib.RingTheory.Polynomial.Dickson
-public import PaperLib.NumberTheory.LehmerSequence.LucasBridge
 
 import TauCeti.Algebra.LinearRecurrence.OrderTwo
 import TauCeti.RingTheory.Polynomial.Dickson
@@ -19,10 +18,9 @@ working under standard Lean axioms. Topics covered include:
 1. **Second-order recurrences and Binet formulas**: `LinearRecurrence.orderTwo`, its characteristic
    polynomial, and division-free, field-valued, and repeated-root Binet formulas.
 2. **Lucas sequences and polynomial realizations**: `LinearRecurrence.lucasU` and
-   `LinearRecurrence.lucasV`, ring-homomorphism compatibility, agreement with `lucasSeqInt` over
-   `ℤ`, Dickson polynomial realizations `V_n(p, q) = D_1(n, q)(p)` and
-   `U_{n + 1}(p, q) = D_2(n, q)(p)`, rescaled Chebyshev identification `V_n(p, 1) = C_n(p)`, and
-   monicity and degree of `D_1(n, a)`.
+   `LinearRecurrence.lucasV`, ring-homomorphism compatibility, Dickson polynomial realizations
+   `V_n(p, q) = D_1(n, q)(p)` and `U_{n + 1}(p, q) = D_2(n, q)(p)`, rescaled Chebyshev
+   identification `V_n(p, 1) = C_n(p)`, and monicity and degree of `D_1(n, a)`.
 3. **Ring identities, composition, and divisibility**: Cassini--Simson and discriminant identities,
    companion relations, addition, subtraction, and duplication laws, the Clebsch--Gordan product
    expansion, multiple recurrence and divisibility `d ∣ k → U_d ∣ U_k`, homogeneous scaling,
@@ -43,9 +41,7 @@ working under standard Lean axioms. Topics covered include:
   `LinearRecurrence.succ_eq_of_isSolution_orderTwo_sq`,
   `LinearRecurrence.mul_eq_of_isSolution_orderTwo_sq`: division-free, field-valued, and
   repeated-root Binet formulas for solutions of `orderTwo`.
-* `LinearRecurrence.map_lucasU`, `LinearRecurrence.map_lucasV`,
-  `LinearRecurrence.lucasU_int_eq_lucasSeqInt`: ring-homomorphism compatibility and agreement with
-  `lucasSeqInt`.
+* `LinearRecurrence.map_lucasU`, `LinearRecurrence.map_lucasV`: ring-homomorphism compatibility.
 * `LinearRecurrence.lucasV_eq_dickson`, `LinearRecurrence.lucasU_succ_eq_dickson`,
   `LinearRecurrence.lucasV_one_eq_chebyshev_C`, `LinearRecurrence.monic_dickson_one`,
   `LinearRecurrence.natDegree_dickson_one`: Dickson and Chebyshev polynomial realizations.
@@ -78,6 +74,8 @@ working under standard Lean axioms. Topics covered include:
   no. 3, 419--448, DOI:10.2307/1968235.
 * P. Ribenboim and W. L. McDaniel, *The Square Terms in Lucas Sequences*, Journal of Number
   Theory **58** (1996), no. 1, 104--123, DOI:10.1006/jnth.1996.0068.
+* Robert Frontczak, Taras Goy, *Chebyshev-Fibonacci polynomial relations using generating
+  functions*, arXiv:2103.08015 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -338,14 +336,7 @@ theorem map_lucasV {S : Type*} [CommRing S] (f : R →+* S) (p q : R) (n : ℕ) 
   map_orderTwo_seq f p q (by simp [map_ofNat]) (by simp) (lucasV_add_two p q)
     (lucasV_add_two (f p) (f q)) n
 
-/-! ### Bridges to integer Lucas sequences, Dickson polynomials, and Chebyshev polynomials -/
-
-/-- Over `ℤ`, `lucasU p q n` agrees with `lucasSeqInt p q n`. -/
-theorem lucasU_int_eq_lucasSeqInt (p q : ℤ) (n : ℕ) : lucasU p q n = lucasSeqInt p q n := by
-  induction n using Nat.twoStepInduction with
-  | zero => rfl
-  | one => rfl
-  | more n ih0 ih1 => rw [lucasU_add_two, lucasSeqInt_add_two, ih0, ih1]
+/-! ### Bridges to Dickson and Chebyshev polynomials -/
 
 /-- Evaluation of the first-kind Dickson polynomial `Polynomial.dickson 1 q n` at `p` equals
 `lucasV p q n`. -/

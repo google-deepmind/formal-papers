@@ -37,6 +37,11 @@ constant `ZLattice.l1HermiteConst`, and Minkowski's factorial $\ell_1$ lattice b
 - **$\ell_1$ successive minimum, Hermite constant, and Minkowski's bound**: `ZLattice.l1MinNorm`,
   `ZLattice.l1HermiteConst`, `ZLattice.exists_ne_zero_mem_l1Norm_le_factorial`,
   `ZLattice.l1HermiteConst_le_factorial_rpow`, `ZLattice.one_le_l1HermiteConst`.
+
+## References
+
+* Curtis Bright, *A New Lower Bound in the $abc$ Conjecture*, arXiv:2301.11056 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

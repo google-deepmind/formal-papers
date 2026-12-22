@@ -26,9 +26,8 @@ global $L$-LQ map, and every injective global $L$-LQ map is globally $(L, L)$-bi
 
 ## Main declarations
 
-- `TauCeti.IsLengthSpace.exists_curve_subset_ball`, `TauCeti.IsLengthSpace.isPathConnected_ball`,
-  `TauCeti.IsLengthSpace.isPreconnected_ball`: path-connectedness and preconnectedness of open
-  balls in length spaces.
+- `TauCeti.IsLengthSpace.exists_curve_subset_ball`: joining points in an open ball of a length
+  space by a curve staying inside the ball.
 - `BiLipschitzWith.inv_mul_dist_le`, `BiLipschitzWith.dist_le_mul`, `biLipschitzWith_self_iff_dist`,
   `biLipschitzOnWith_self_iff_dist`: real-constant two-sided distance bridges for symmetric
   `BiLipschitzWith L L` and `BiLipschitzOnWith L L`.
@@ -85,26 +84,6 @@ theorem IsLengthSpace.exists_curve_subset_ball {x y : X} {r : ℝ} (hy : y ∈ M
     (eVariationOn.edist_le γ (left_mem_Icc.mpr zero_le_one) ht).trans_lt hlen
   rw [edist_dist] at hed
   exact (ENNReal.ofReal_lt_ofReal_iff hr_pos).mp hed
-
-/-- Every open ball of positive radius in a length space is path-connected. -/
-theorem IsLengthSpace.isPathConnected_ball {x : X} {r : ℝ} (hr : 0 < r) :
-    IsPathConnected (Metric.ball x r) := by
-  refine ⟨x, Metric.mem_ball_self hr, fun {y} hy ↦ ?_⟩
-  obtain ⟨γ, hγ, -, hsub⟩ := IsLengthSpace.exists_curve_subset_ball hy
-  exact ⟨{
-    toFun := (Icc (0 : ℝ) 1).domRestrict γ
-    continuous_toFun := hγ.continuousOn.domRestrict
-    source' := hγ.source
-    target' := hγ.target
-  }, fun t ↦ hsub ⟨t, t.2, rfl⟩⟩
-
-/-- Every open ball in a length space is preconnected. -/
-theorem IsLengthSpace.isPreconnected_ball {x : X} {r : ℝ} :
-    IsPreconnected (Metric.ball x r) := by
-  rcases lt_or_ge 0 r with hr | hr
-  · exact (IsLengthSpace.isPathConnected_ball hr).isConnected.isPreconnected
-  · rw [Metric.ball_eq_empty.mpr hr]
-    exact isPreconnected_empty
 
 end LengthBall
 
@@ -460,8 +439,8 @@ theorem BiLipschitzOnWith.ball_subset_image_ball_of_isLengthSpace {X Y : Type*} 
     Set.disjoint_left.mpr fun _ h1 h2 ↦ h2.1 h1.1
   have hfx_mem : f x ∈ U ∩ B :=
     ⟨⟨x, Metric.mem_ball_self hρ, rfl⟩, Metric.mem_ball_self (mul_pos hL_inv_pos hρ)⟩
-  rcases TauCeti.IsLengthSpace.isPreconnected_ball.subset_or_subset hU_inter_open hUc_inter_open
-      hB_disj hB_cov with hsub | hsub
+  rcases (TauCeti.IsLengthSpace.isPreconnected_ball (f x) ((L : ℝ)⁻¹ * ρ)).subset_or_subset
+      hU_inter_open hUc_inter_open hB_disj hB_cov with hsub | hsub
   · exact hsub.trans inter_subset_left
   · exact False.elim (hB_disj.le_bot ⟨hfx_mem, hsub hfx_mem.2⟩)
 

@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.Combinatorics.SymmetricFunction.BoxComplement
 public import PaperLib.Combinatorics.SymmetricFunction.MultivariateMonic.Basic
+public import TauCeti.Combinatorics.Young.Rect.Partitions
 
 /-!
 # Generalized Dual Cauchy Identity for Multivariate Monic Polynomials
@@ -10,10 +10,11 @@ This module proves the generalized dual Cauchy identity for arbitrary monic poly
 $\varphi = (\varphi_k)_{k \ge 0}$ over any commutative ring $R$:
 \[
   \prod_{i=0}^{p-1} \prod_{j=0}^{N-1} (t_i - x_j)
-  = \sum_{\mu \subseteq (N^p)} (-1)^{|\tilde{\mu}|}
-    \Phi_\mu(t_0, \dots, t_{p-1}) \, \Phi_{\tilde{\mu}}(x_0, \dots, x_{N-1}),
+  = \sum_{\mu \subseteq (N^p)} (-1)^{|\mu^c|}
+    \Phi_\mu(t_0, \dots, t_{p-1}) \, \Phi_{(\mu^c)^t}(x_0, \dots, x_{N-1}),
 \]
-where $\tilde{\mu} = (\mu^t)^c$ is the box complement of $\mu^t$ inside $N \times p$.
+where $\mu^c$ is the rectangular complement `YoungDiagram.rectComplement μ` of $\mu$ inside
+$p \times N$ and $(\mu^c)^t = (\mu^t)^c$ is its transpose.
 
 The proof constructs a universal polynomial family $\varphi^{\mathrm{univ}}_m(X) = X^m + \sum_{r<m}
 u_{m,r} X^r$ over $\mathbb{Z}[(u_{m,r})_{m,r}]$, combines Laplace expansion of the $(p + N) \times
@@ -29,6 +30,11 @@ commutative ring $R$.
 - `MvPolynomial.aeval_multivariateMonicPoly_dual_cauchy`: evaluated form in any commutative
   `R`-algebra `S`.
 - `MvPolynomial.diagramSchurPoly_dual_cauchy`: box-complement Schur specialization.
+
+## References
+
+* Bhargavi Jonnadula, Jonathan P. Keating, Francesco Mezzadri, *On the moments of characteristic
+  polynomials*, arXiv:2106.11743 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset MvPolynomial TauCeti
@@ -135,7 +141,7 @@ private theorem det_laplace_fin_sum {S : Type*} [CommRing S] {p N : ℕ}
       have h1_inj : Function.Injective (fun i : Fin p ↦
           (s.orderIsoOfFin hs).symm ⟨σ (finSumFinEquiv (.inl i)),
             Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩⟩) := fun i₁ i₂ h ↦ by
-        have h' := congrArg (fun x ↦ (s.orderIsoOfFin hs x).1) h
+        have h' := congrArg (fun x ↦ (s.orderIsoOfFin hs x).val) h
         simp only [OrderIso.apply_symm_apply] at h'
         exact Sum.inl_injective (finSumFinEquiv.injective (σ.injective h'))
       have h1_bij : Function.Bijective (fun i : Fin p ↦
@@ -148,7 +154,7 @@ private theorem det_laplace_fin_sum {S : Type*} [CommRing S] {p N : ℕ}
         exact absurd (finSumFinEquiv.injective (σ.injective hi)) (by simp)
       have h2_inj : Function.Injective (fun j : Fin N ↦
           (sᶜ.orderIsoOfFin hsc).symm ⟨σ (finSumFinEquiv (.inr j)), h2_mem j⟩) := fun j₁ j₂ h ↦ by
-        have h' := congrArg (fun x ↦ (sᶜ.orderIsoOfFin hsc x).1) h
+        have h' := congrArg (fun x ↦ (sᶜ.orderIsoOfFin hsc x).val) h
         simp only [OrderIso.apply_symm_apply] at h'
         exact Sum.inr_injective (finSumFinEquiv.injective (σ.injective h'))
       have h2_bij : Function.Bijective (fun j : Fin N ↦
@@ -310,32 +316,46 @@ private theorem sign_laplacePerm {p N : ℕ} (z : Fin p ↪o Fin (p + N)) :
   rw [Fin.revPerm_apply, YoungDiagram.rowLen_ofOrderEmb, Fin.val_rev]
   have := i.isLt; congr 1; omega
 
+private def ofOrderEmbIic {p N : ℕ} (z : Fin p ↪o Fin (p + N)) :
+    Set.Iic (YoungDiagram.rect p N) :=
+  ⟨YoungDiagram.ofOrderEmb z, YoungDiagram.le_rect_iff.mpr
+    ⟨YoungDiagram.colLen_ofOrderEmb_le z, by simpa using YoungDiagram.rowLen_ofOrderEmb_le z⟩⟩
+
 private theorem ofOrderEmb_complOrderEmb {p N : ℕ} (z : Fin p ↪o Fin (p + N)) :
     YoungDiagram.ofOrderEmb (complOrderEmb z) =
-      (YoungDiagram.ofOrderEmb z).transpose.boxComplement N p := by
-  let μ := YoungDiagram.ofOrderEmb z
+      (YoungDiagram.rectComplement (ofOrderEmbIic z)).val.transpose := by
+  let μ : Set.Iic (YoungDiagram.rect p N) := ofOrderEmbIic z
   let ν := YoungDiagram.ofOrderEmb (complOrderEmb z)
-  let ξ := μ.transpose.boxComplement N p
+  let ξ := (YoungDiagram.rectComplement μ).val.transpose
   have hν_col : ν.colLen 0 ≤ N := YoungDiagram.colLen_ofOrderEmb_le _
-  have hξ_col : ξ.colLen 0 ≤ N := (YoungDiagram.colLen_le_of_le
-    (YoungDiagram.boxComplement_le_rectangle N p μ.transpose) 0).trans
-    (YoungDiagram.colLen_zero_rectangle_le N p)
-  have hμ_le : μ ≤ YoungDiagram.rectangle p N := YoungDiagram.le_rectangle_iff.mpr
-    ⟨YoungDiagram.colLen_ofOrderEmb_le z, by simpa using YoungDiagram.rowLen_ofOrderEmb_le z⟩
-  have havoid (i : Fin p) (j : Fin N) : μ.betaNumber p i ≠ ξ.betaNumber N j := by
+  have hξ_le : ξ ≤ YoungDiagram.rect N p := by
+    rw [← YoungDiagram.transpose_rect p N]
+    exact YoungDiagram.transpose_mono (YoungDiagram.rectComplement μ).property
+  have hξ_col : ξ.colLen 0 ≤ N := (YoungDiagram.le_rect_iff.mp hξ_le).1
+  have hμt_le : μ.val.transpose ≤ YoungDiagram.rect N p := by
+    rw [← YoungDiagram.transpose_rect p N]
+    exact YoungDiagram.transpose_mono μ.property
+  let μt : Set.Iic (YoungDiagram.rect N p) := ⟨μ.val.transpose, hμt_le⟩
+  have htr : ξ = (YoungDiagram.rectComplement μt).val := by
+    ext ⟨a, b⟩
+    simp only [ξ, μt, YoungDiagram.mem_cells, YoungDiagram.mem_transpose,
+      YoungDiagram.mem_rectComplement_iff]
+    tauto
+  have havoid (i : Fin p) (j : Fin N) : μ.val.betaNumber p i ≠ ξ.betaNumber N j := by
     intro heq
     let k : ℕ := N - 1 - (j : ℕ)
     have hkj : k < N := by have := j.isLt; omega
-    have hcolk : μ.colLen k ≤ p := by
-      have := YoungDiagram.colLen_le_of_le hμ_le k
-      rwa [YoungDiagram.colLen_rectangle_eq_ite, ite_eq_left hkj] at this
-    have hξj : ξ.betaNumber N j = p - μ.colLen k + k := by
-      rw [YoungDiagram.betaNumber_def, YoungDiagram.rowLen_boxComplement_of_lt j.isLt,
-        YoungDiagram.rowLen_transpose]
+    have hrev : (j.rev : ℕ) = k := by rw [Fin.val_rev]; have := j.isLt; omega
+    have hcolk : μ.val.colLen k ≤ p := by
+      have := YoungDiagram.colLen_le_of_le μ.property k
+      rwa [YoungDiagram.colLen_rect, ite_eq_left hkj] at this
+    have hξj : ξ.betaNumber N j = p - μ.val.colLen k + k := by
+      rw [YoungDiagram.betaNumber_def, htr, YoungDiagram.rowLen_rectComplement μt j,
+        hrev, YoungDiagram.rowLen_transpose]
     rw [YoungDiagram.betaNumber_def, hξj] at heq
     have hi := i.isLt
-    have hsum : μ.rowLen i + μ.colLen k = (i : ℕ) + k + 1 := by omega
-    by_cases hmem : ((i : ℕ), k) ∈ μ
+    have hsum : μ.val.rowLen i + μ.val.colLen k = (i : ℕ) + k + 1 := by omega
+    by_cases hmem : ((i : ℕ), k) ∈ μ.val
     · have := YoungDiagram.mem_iff_lt_rowLen.mp hmem
       have := YoungDiagram.mem_iff_lt_colLen.mp hmem; omega
     · have := Nat.not_lt.mp fun h ↦ hmem (YoungDiagram.mem_iff_lt_rowLen.mpr h)
@@ -344,9 +364,7 @@ private theorem ofOrderEmb_complOrderEmb {p N : ℕ} (z : Fin p ↪o Fin (p + N)
     ⟨ξ.betaNumber N j.rev, by
       have hj := j.rev.isLt
       have hanti := ξ.rowLen_anti 0 j.rev (Nat.zero_le _)
-      have hrow0 : ξ.rowLen 0 ≤ p :=
-        (YoungDiagram.le_rectangle_iff.mp
-          (YoungDiagram.boxComplement_le_rectangle N p μ.transpose)).2
+      have hrow0 : ξ.rowLen 0 ≤ p := (YoungDiagram.le_rect_iff.mp hξ_le).2
       rw [YoungDiagram.betaNumber_def]; omega⟩
   have hcompl_eq : complOrderEmb z = OrderEmbedding.ofStrictMono fξ fun a b hab ↦
       Fin.mk_lt_mk.mpr (ξ.strictAnti_betaNumber N (Fin.rev_lt_rev.mpr hab)) := by
@@ -355,7 +373,7 @@ private theorem ofOrderEmb_complOrderEmb {p N : ℕ} (z : Fin p ↪o Fin (p + N)
     rw [Finset.mem_compl, Finset.mem_image]; rintro ⟨i, -, hi⟩
     have hval := congrArg Fin.val hi
     change (z i : ℕ) = ξ.betaNumber N j.rev at hval
-    have hzi : (z i : ℕ) = μ.betaNumber p i.rev := by
+    have hzi : (z i : ℕ) = μ.val.betaNumber p i.rev := by
       nth_rw 1 [← Fin.rev_rev i]
       exact (YoungDiagram.betaNumber_ofOrderEmb z i.rev).symm
     exact havoid i.rev j.rev (hzi.symm.trans hval)
@@ -448,11 +466,12 @@ private theorem multivariateMonicPoly_dual_cauchy_univ (p N : ℕ) :
     ∏ i : Fin p, ∏ j : Fin N,
         ((MvPolynomial.X (Sum.inl i) : MvPolynomial (Fin p ⊕ Fin N) (MvPolynomial (ℕ × ℕ) ℤ)) -
           MvPolynomial.X (Sum.inr j)) =
-      ∑ μ : {μ : YoungDiagram // μ ≤ YoungDiagram.rectangle p N},
-        (-1 : MvPolynomial (ℕ × ℕ) ℤ) ^ ((μ.1.transpose.boxComplement N p).card) •
-          (MvPolynomial.rename Sum.inl (multivariateMonicPoly univMonicPoly p μ.1) *
+      ∑ μ : Set.Iic (YoungDiagram.rect p N),
+        (-1 : MvPolynomial (ℕ × ℕ) ℤ) ^ (YoungDiagram.rectComplement μ).val.card •
+          (MvPolynomial.rename Sum.inl (multivariateMonicPoly univMonicPoly p μ.val) *
             MvPolynomial.rename Sum.inr
-              (multivariateMonicPoly univMonicPoly N (μ.1.transpose.boxComplement N p))) := by
+              (multivariateMonicPoly univMonicPoly N
+                (YoungDiagram.rectComplement μ).val.transpose)) := by
   let A := MvPolynomial (ℕ × ℕ) ℤ
   let S := MvPolynomial (Fin p ⊕ Fin N) A
   let t : Fin p → S := fun i ↦ MvPolynomial.X (Sum.inl i)
@@ -486,7 +505,7 @@ private theorem multivariateMonicPoly_dual_cauchy_univ (p N : ℕ) :
                 (multivariateMonicPoly univMonicPoly p (YoungDiagram.ofOrderEmb z)) *
               MvPolynomial.rename Sum.inr
                 (multivariateMonicPoly univMonicPoly N
-                  ((YoungDiagram.ofOrderEmb z).transpose.boxComplement N p)))) := by
+                  (YoungDiagram.rectComplement (ofOrderEmbIic z)).val.transpose))) := by
     have hL : (M.submatrix z Sum.inl).det = (Matrix.vandermonde t).det *
         MvPolynomial.rename Sum.inl
           (multivariateMonicPoly univMonicPoly p (YoungDiagram.ofOrderEmb z)) := by
@@ -500,7 +519,7 @@ private theorem multivariateMonicPoly_dual_cauchy_univ (p N : ℕ) :
     have hR : (M.submatrix (complOrderEmb z) Sum.inr).det = (Matrix.vandermonde x).det *
         MvPolynomial.rename Sum.inr
           (multivariateMonicPoly univMonicPoly N
-            ((YoungDiagram.ofOrderEmb z).transpose.boxComplement N p)) := by
+            (YoungDiagram.rectComplement (ofOrderEmbIic z)).val.transpose) := by
       rw [← Matrix.det_transpose (M.submatrix (complOrderEmb z) Sum.inr)]
       have hsub : Matrix.transpose (M.submatrix (complOrderEmb z) Sum.inr) =
           Matrix.of fun i j : Fin N ↦
@@ -529,7 +548,7 @@ private theorem multivariateMonicPoly_dual_cauchy_univ (p N : ℕ) :
                 (multivariateMonicPoly univMonicPoly p (YoungDiagram.ofOrderEmb z)) *
               MvPolynomial.rename Sum.inr
                 (multivariateMonicPoly univMonicPoly N
-                  ((YoungDiagram.ofOrderEmb z).transpose.boxComplement N p))) := by
+                  (YoungDiagram.rectComplement (ofOrderEmbIic z)).val.transpose)) := by
     refine mul_left_cancel₀ hvan_ne ?_
     calc (Matrix.vandermonde t).det * (Matrix.vandermonde x).det *
             ((-1 : S) ^ (p * N) * ∏ i : Fin p, ∏ j : Fin N, (t i - x j))
@@ -541,32 +560,34 @@ private theorem multivariateMonicPoly_dual_cauchy_univ (p N : ℕ) :
     rw [← pow_add, ← two_mul, pow_mul, show (-1 : S) ^ 2 = 1 by ring, one_pow]
   rw [← mul_assoc, hsq_pN, one_mul, Finset.mul_sum] at hcancel'
   rw [hcancel']
-  let boxEquiv : (Fin p ↪o Fin (p + N)) ≃ {μ : YoungDiagram // μ ≤ YoungDiagram.rectangle p N} :=
+  let boxEquiv : (Fin p ↪o Fin (p + N)) ≃ Set.Iic (YoungDiagram.rect p N) :=
     (YoungDiagram.orderEmbEquivBox (Nat.le_add_right p N)).trans
       (Equiv.subtypeEquivRight fun μ ↦ by
-        rw [YoungDiagram.le_rectangle_iff, show p + N - p = N from Nat.add_sub_cancel_left p N])
+        rw [Set.mem_Iic, YoungDiagram.le_rect_iff,
+          show p + N - p = N from Nat.add_sub_cancel_left p N])
   rw [← boxEquiv.symm.sum_comp]
   refine sum_congr rfl fun μ _ ↦ ?_
-  have hdiag : YoungDiagram.ofOrderEmb (boxEquiv.symm μ) = μ.1 := by
+  have hdiag : ofOrderEmbIic (boxEquiv.symm μ) = μ := by
+    apply Subtype.ext
     have heq := congrArg Subtype.val (boxEquiv.apply_symm_apply μ)
     change (YoungDiagram.orderEmbEquivBox (Nat.le_add_right p N)
-      (boxEquiv.symm μ)).1 = μ.1 at heq
+      (boxEquiv.symm μ)).val = μ.val at heq
     exact (YoungDiagram.orderEmbEquivBox_apply_coe (Nat.le_add_right p N)
       (boxEquiv.symm μ)).symm.trans heq
-  rw [hdiag]
-  have hcard : μ.1.card + (μ.1.transpose.boxComplement N p).card = p * N := by
-    have hμt : μ.1.transpose ≤ YoungDiagram.rectangle N p := by
-      rw [← YoungDiagram.rectangle_transpose p N]; exact YoungDiagram.transpose_mono μ.2
-    have hc := YoungDiagram.card_boxComplement hμt
-    rw [YoungDiagram.card_transpose, Nat.mul_comm N p, add_comm] at hc; exact hc
-  have hpow : (-1 : S) ^ (p * N) * (-1 : S) ^ μ.1.card =
-      (-1 : S) ^ (μ.1.transpose.boxComplement N p).card := by
-    calc (-1 : S) ^ (p * N) * (-1 : S) ^ μ.1.card
-        = (-1 : S) ^ ((μ.1.transpose.boxComplement N p).card + μ.1.card) *
-            (-1 : S) ^ μ.1.card := by rw [← hcard, add_comm]
-      _ = (-1 : S) ^ (μ.1.transpose.boxComplement N p).card *
-            ((-1 : S) ^ μ.1.card * (-1 : S) ^ μ.1.card) := by rw [pow_add, mul_assoc]
-      _ = (-1 : S) ^ (μ.1.transpose.boxComplement N p).card := by
+  have hdiag_val : YoungDiagram.ofOrderEmb (boxEquiv.symm μ) = μ.val :=
+    congrArg Subtype.val hdiag
+  rw [hdiag, hdiag_val]
+  have hcard : μ.val.card + (YoungDiagram.rectComplement μ).val.card = p * N := by
+    rw [add_comm]
+    exact YoungDiagram.card_rectComplement_add_card μ
+  have hpow : (-1 : S) ^ (p * N) * (-1 : S) ^ μ.val.card =
+      (-1 : S) ^ (YoungDiagram.rectComplement μ).val.card := by
+    calc (-1 : S) ^ (p * N) * (-1 : S) ^ μ.val.card
+        = (-1 : S) ^ ((YoungDiagram.rectComplement μ).val.card + μ.val.card) *
+            (-1 : S) ^ μ.val.card := by rw [← hcard, add_comm]
+      _ = (-1 : S) ^ (YoungDiagram.rectComplement μ).val.card *
+            ((-1 : S) ^ μ.val.card * (-1 : S) ^ μ.val.card) := by rw [pow_add, mul_assoc]
+      _ = (-1 : S) ^ (YoungDiagram.rectComplement μ).val.card := by
             rw [← pow_add, ← two_mul, pow_mul, show (-1 : S) ^ 2 = 1 by ring, one_pow, mul_one]
   rw [← mul_assoc, hpow, Algebra.smul_def, MvPolynomial.algebraMap_eq, map_pow, map_neg, map_one]
 
@@ -574,18 +595,20 @@ private theorem multivariateMonicPoly_dual_cauchy_univ (p N : ℕ) :
 polynomial family `φ : ℕ → R[X]` with `(φ k).Monic` and `(φ k).natDegree = k`,
 \[
   \prod_{i < p} \prod_{j < N} (t_i - x_j)
-  = \sum_{\mu \subseteq (N^p)} (-1)^{|\tilde{\mu}|}
-    \Phi_\mu(t_0, \dots, t_{p-1}) \, \Phi_{\tilde{\mu}}(x_0, \dots, x_{N-1})
+  = \sum_{\mu \subseteq (N^p)} (-1)^{|\mu^c|}
+    \Phi_\mu(t_0, \dots, t_{p-1}) \, \Phi_{(\mu^c)^t}(x_0, \dots, x_{N-1})
 \]
-in `MvPolynomial (Fin p ⊕ Fin N) R`, where $\tilde{\mu} = (\mu^t)^c$ in $N \times p$. -/
+in `MvPolynomial (Fin p ⊕ Fin N) R`, where $\mu^c$ is `YoungDiagram.rectComplement μ` in
+$p \times N$ and $(\mu^c)^t = (\mu^t)^c$. -/
 theorem multivariateMonicPoly_dual_cauchy {R : Type*} [CommRing R] (p N : ℕ) (φ : ℕ → R[X])
     (hφ : ∀ k, (φ k).Monic ∧ (φ k).natDegree = k) :
     ∏ i : Fin p, ∏ j : Fin N,
         ((X (Sum.inl i) : MvPolynomial (Fin p ⊕ Fin N) R) - X (Sum.inr j)) =
-      ∑ μ : {μ : YoungDiagram // μ ≤ YoungDiagram.rectangle p N},
-        (-1 : R) ^ ((μ.1.transpose.boxComplement N p).card) •
-          (rename Sum.inl (multivariateMonicPoly φ p μ.1) *
-            rename Sum.inr (multivariateMonicPoly φ N (μ.1.transpose.boxComplement N p))) := by
+      ∑ μ : Set.Iic (YoungDiagram.rect p N),
+        (-1 : R) ^ (YoungDiagram.rectComplement μ).val.card •
+          (rename Sum.inl (multivariateMonicPoly φ p μ.val) *
+            rename Sum.inr
+              (multivariateMonicPoly φ N (YoungDiagram.rectComplement μ).val.transpose)) := by
   let ψ : MvPolynomial (ℕ × ℕ) ℤ →+* R :=
     MvPolynomial.eval₂Hom (Int.castRingHom R) (fun q : ℕ × ℕ ↦ (φ q.1).coeff q.2)
   have hmap_poly (m : ℕ) : (univMonicPoly m).map ψ = φ m := by
@@ -620,11 +643,11 @@ theorem aeval_multivariateMonicPoly_dual_cauchy {R S : Type*} [CommRing R] [Comm
     [Algebra R S] (p N : ℕ) (φ : ℕ → R[X]) (hφ : ∀ k, (φ k).Monic ∧ (φ k).natDegree = k)
     (t : Fin p → S) (x : Fin N → S) :
     ∏ i : Fin p, ∏ j : Fin N, (t i - x j) =
-      ∑ μ : {μ : YoungDiagram // μ ≤ YoungDiagram.rectangle p N},
-        (-1 : S) ^ ((μ.1.transpose.boxComplement N p).card) *
-          (MvPolynomial.aeval t (multivariateMonicPoly φ p μ.1) *
+      ∑ μ : Set.Iic (YoungDiagram.rect p N),
+        (-1 : S) ^ (YoungDiagram.rectComplement μ).val.card *
+          (MvPolynomial.aeval t (multivariateMonicPoly φ p μ.val) *
             MvPolynomial.aeval x
-              (multivariateMonicPoly φ N (μ.1.transpose.boxComplement N p))) := by
+              (multivariateMonicPoly φ N (YoungDiagram.rectComplement μ).val.transpose)) := by
   have h := congrArg (MvPolynomial.aeval (Sum.elim t x))
     (multivariateMonicPoly_dual_cauchy p N φ hφ)
   simp only [map_prod, map_sub, MvPolynomial.aeval_X, Sum.elim_inl, Sum.elim_inr, map_sum,
@@ -636,10 +659,11 @@ theorem aeval_multivariateMonicPoly_dual_cauchy {R S : Type*} [CommRing R] [Comm
 theorem diagramSchurPoly_dual_cauchy {R : Type*} [CommRing R] (p N : ℕ) :
     ∏ i : Fin p, ∏ j : Fin N,
         ((X (Sum.inl i) : MvPolynomial (Fin p ⊕ Fin N) R) - X (Sum.inr j)) =
-      ∑ μ : {μ : YoungDiagram // μ ≤ YoungDiagram.rectangle p N},
-        (-1 : R) ^ ((μ.1.transpose.boxComplement N p).card) •
-          (rename Sum.inl (diagramSchurPoly p R μ.1) *
-            rename Sum.inr (diagramSchurPoly N R (μ.1.transpose.boxComplement N p))) := by
+      ∑ μ : Set.Iic (YoungDiagram.rect p N),
+        (-1 : R) ^ (YoungDiagram.rectComplement μ).val.card •
+          (rename Sum.inl (diagramSchurPoly p R μ.val) *
+            rename Sum.inr
+              (diagramSchurPoly N R (YoungDiagram.rectComplement μ).val.transpose)) := by
   have hz := congrArg (MvPolynomial.map (Int.castRingHom R))
     (multivariateMonicPoly_dual_cauchy p N (fun k ↦ (Polynomial.X : ℤ[X]) ^ k)
       (fun k ↦ ⟨Polynomial.monic_X_pow k, Polynomial.natDegree_X_pow k⟩))

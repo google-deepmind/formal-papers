@@ -215,7 +215,7 @@ private lemma ball_inflation_z0_sum_le {m s K lvl N₁ N₃ : ℕ} (hm : 1 ≤ m
     rw [← ennreal_prod_tsum_fin (fun (_ : Fin (m + 1)) (h : Fin m → ℤ) ↦
         ENNReal.ofReal ((1 + ‖intVec h‖) ^ (-((N₁ : ℝ) / (m : ℝ))))),
       Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.ofReal_pow hMhm_pos.le]
-    exact pow_le_pow_left' hWhm (m + 1)
+    exact pow_le_pow_left hWhm (m + 1)
   have hcard_prod : (∏ j : Fin (m + 1),
         ((levelChildren m K lvl (αc j)).card : ℝ≥0∞) ^ (r - 1)) ^ ((1 : ℝ) / (m : ℝ)) =
       ENNReal.ofReal (levelRatio K lvl : ℝ) := by

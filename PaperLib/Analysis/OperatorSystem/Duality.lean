@@ -36,6 +36,11 @@ abstract operator systems (`OperatorSystemOrder`):
 - `OperatorSystemOrder.sInf_freeSpectrahedra_eq`: levelwise characterization of any
   finite-dimensional abstract operator system as the intersection of dominating free spectrahedra.
 - `OperatorSystemOrder.exists_realization`: Choi–Effros Hilbert-space realization theorem.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -995,11 +1000,11 @@ theorem exists_realization {V : Type*} [NormedAddCommGroup V]
         (∀ v, φn (star v) = star (φn v)) ∧ φn (u : V) = ContinuousLinearMap.id ℂ _ ∧
         (∀ (s : ℕ) (A : selfAdjoint (Matrix (Fin s) (Fin s) V)), A ∈ C.cone s →
           0 ≤ CStarMatrix.ofMatrix ((A : Matrix (Fin s) (Fin s) V).map φn)) ∧
-        (∀ X ∈ Metric.closedBall (enum n).1.1.2 ((enum n).1.2 : ℝ),
+        (∀ X ∈ Metric.closedBall (enum n).val.1.2 ((enum n).val.2 : ℝ),
           ¬ (0 ≤ CStarMatrix.ofMatrix
-            ((X : Matrix (Fin (enum n).1.1.1) (Fin (enum n).1.1.1) V).map φn))) := by
-      let p := (enum n).1
-      obtain ⟨_, _, hdisj⟩ := (enum n).2
+            ((X : Matrix (Fin (enum n).val.1.1) (Fin (enum n).val.1.1) V).map φn))) := by
+      let p := (enum n).val
+      obtain ⟨_, _, hdisj⟩ := (enum n).property
       have hsub_step {t₀ : ℕ} {B₀ : selfAdjoint (Matrix (Fin t₀) (Fin t₀) V)} {q₀ : ℚ}
           (hdisj₀ : Disjoint (C.cone t₀ : Set _) (Metric.closedBall B₀ (q₀ : ℝ))) :
           ∃ (rn : ℕ)
@@ -1151,10 +1156,10 @@ theorem exists_realization {V : Type*} [NormedAddCommGroup V]
               have := dist_comm B₁ A
               linarith) hXC⟩
         obtain ⟨n, hn⟩ := henum_surj ⟨((⟨s, B₁⟩ : Pair), q), hmem_T⟩
-        have hn_eq : (enum n).1 = ((⟨s, B₁⟩ : Pair), q) := congrArg Subtype.val hn
+        have hn_eq : (enum n).val = ((⟨s, B₁⟩ : Pair), q) := congrArg Subtype.val hn
         have hsep_n := hφn_sep n
         revert hsep_n
-        generalize (enum n).1 = pq at hn_eq ⊢
+        generalize (enum n).val = pq at hn_eq ⊢
         rcases pq with ⟨⟨s₀, B₀⟩, q₀⟩
         cases hn_eq
         intro hsep_n

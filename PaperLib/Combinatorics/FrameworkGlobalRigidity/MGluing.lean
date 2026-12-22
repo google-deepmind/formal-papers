@@ -127,7 +127,7 @@ theorem rk_induce_eq_rk_image {G : SimpleGraph V} {W : Set V}
         (SimpleGraph.fromEdgeSet ((I.image f : Finset (Sym2 V)) : Set (Sym2 V))).IsLamanSparse := by
       rw [isLamanSparse_fromEdgeSet_iff (G := G) (hIf_sub.trans hfS_sub)]
       intro U hU
-      let UW : Finset ↥W := I.biUnion fun e ↦ e.toFinset.filter fun x ↦ x.1 ∈ U
+      let UW : Finset ↥W := I.biUnion fun e ↦ e.toFinset.filter fun x ↦ x.val ∈ U
       have hUW_le : UW.card ≤ U.card := by
         rw [← Finset.card_image_of_injective UW Subtype.val_injective]
         refine Finset.card_le_card fun v hv ↦ ?_
@@ -140,7 +140,7 @@ theorem rk_induce_eq_rk_image {G : SimpleGraph V} {W : Set V}
         obtain ⟨he'I, he'U⟩ := Finset.mem_filter.mp he'
         obtain ⟨e, heI, rfl⟩ := Finset.mem_image.mp he'I
         refine Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨heI, fun x hx ↦ ?_⟩, rfl⟩
-        have hxU : x.1 ∈ U := he'U (Sym2.mem_toFinset.mpr
+        have hxU : x.val ∈ U := he'U (Sym2.mem_toFinset.mpr
           (Sym2.mem_map.mpr ⟨x, Sym2.mem_toFinset.mp hx, rfl⟩))
         exact Finset.mem_biUnion.mpr ⟨e, heI, Finset.mem_filter.mpr ⟨hx, hxU⟩⟩
       by_cases hUW2 : 2 ≤ UW.card
@@ -406,16 +406,16 @@ theorem IsMConnected.cleave_twoSep [DecidableEq V] {G : SimpleGraph V}
       Fintype.card_of_subtype A fun _ ↦ Finset.mem_coe
     have hnoA : ∀ v : ↥(A : Set V), ∃ u : ↥(A : Set V), HA.Adj v u := by
       intro v
-      by_cases hvp : v.1 = p
+      by_cases hvp : v.val = p
       · exact ⟨⟨q, hqA⟩, by
-          change Gp.Adj v.1 q; rw [hvp]; exact (G.addEdge_adj p q p q).mpr (Or.inr ⟨hpq, rfl⟩)⟩
-      · by_cases hvq : v.1 = q
+          change Gp.Adj v.val q; rw [hvp]; exact (G.addEdge_adj p q p q).mpr (Or.inr ⟨hpq, rfl⟩)⟩
+      · by_cases hvq : v.val = q
         · exact ⟨⟨p, hpA⟩, by
-            change Gp.Adj v.1 p; rw [hvq]
+            change Gp.Adj v.val p; rw [hvq]
             exact (G.addEdge_adj p q q p).mpr (Or.inr ⟨hpq.symm, Sym2.eq_swap⟩)⟩
-        · obtain ⟨u, huv⟩ := hG.2 v.1
-          have hvA : v.1 ∈ A := Finset.mem_coe.mp v.2
-          have hvB : v.1 ∉ B := fun h ↦ by
+        · obtain ⟨u, huv⟩ := hG.2 v.val
+          have hvA : v.val ∈ A := Finset.mem_coe.mp v.property
+          have hvB : v.val ∉ B := fun h ↦ by
             have := hAB_i ▸ Finset.mem_inter.mpr ⟨hvA, h⟩
             simp only [Finset.mem_insert, Finset.mem_singleton] at this
             rcases this with rfl | rfl <;> contradiction
@@ -423,8 +423,9 @@ theorem IsMConnected.cleave_twoSep [DecidableEq V] {G : SimpleGraph V}
             by_contra huA'
             have huB : u ∈ B :=
               (Finset.mem_union.mp (hAB_u.symm ▸ Finset.mem_univ u)).resolve_left huA'
-            exact hno_cross v.1 hvA hvB u huB huA' huv
-          exact ⟨⟨u, huA⟩, by change Gp.Adj v.1 u; exact (G.addEdge_adj p q _ _).mpr (Or.inl huv)⟩
+            exact hno_cross v.val hvA hvB u huB huA' huv
+          exact ⟨⟨u, huA⟩, by
+            change Gp.Adj v.val u; exact (G.addEdge_adj p q _ _).mpr (Or.inl huv)⟩
     rw [isMConnected_iff_rk_add_ge (by omega) hnoA]
     -- Lift rank inequalities to Gp via the embedding ι : ↥(A : Set V) ↪ V
     let f : Sym2 ↥(A : Set V) → Sym2 V := Sym2.map Subtype.val
@@ -452,8 +453,8 @@ theorem IsMConnected.cleave_twoSep [DecidableEq V] {G : SimpleGraph V}
         have hne : f e ≠ s(p, q) := fun heq ↦ hY₀_not_pq ⟨e, heY, heq⟩
         induction e using Sym2.inductionOn with
         | _ x y =>
-          have hadj : Gp.Adj x.1 y.1 := hY₀ heY
-          rcases (G.addEdge_adj p q x.1 y.1).mp hadj with h1 | ⟨_, h2⟩
+          have hadj : Gp.Adj x.val y.val := hY₀ heY
+          rcases (G.addEdge_adj p q x.val y.val).mp hadj with h1 | ⟨_, h2⟩
           · exact h1
           · exact (hne h2).elim
       let E₂ : Set (Sym2 V) := f '' Y₀
@@ -471,7 +472,7 @@ theorem IsMConnected.cleave_twoSep [DecidableEq V] {G : SimpleGraph V}
           have : y ∈ f e := hfe ▸ by simp
           simp only [f, Sym2.mem_map] at this
           rcases this with ⟨w, _, rfl⟩
-          exact Finset.mem_coe.mp w.2
+          exact Finset.mem_coe.mp w.property
         exact hypq (hAB_i ▸ Finset.mem_inter.mpr ⟨hyA, hyB⟩)
       have hG_bound := (isMConnected_iff_rk_add_ge hG.four_le_card hG.2).mp hG E₂
         hY₀_sub_G hE₂_ne hE₁_ne
@@ -616,32 +617,32 @@ theorem isMConnected_of_twoSum [DecidableEq V] {G : SimpleGraph V} {A B : Finset
       have hgt : 1 < (((G.addEdge p q).induce (A : Set V)).neighborFinset ⟨v, hvA⟩).card := by
         rw [card_neighborFinset_eq_degree]; omega
       obtain ⟨u₁, hu₁, u₂, hu₂, hne12⟩ := Finset.one_lt_card.mp hgt
-      have h1 : Gp.Adj v u₁.1 :=
+      have h1 : Gp.Adj v u₁.val :=
         (((G.addEdge p q).induce (A : Set V)).mem_neighborFinset _ _).mp hu₁
-      have h2 : Gp.Adj v u₂.1 :=
+      have h2 : Gp.Adj v u₂.val :=
         (((G.addEdge p q).induce (A : Set V)).mem_neighborFinset _ _).mp hu₂
-      by_cases heq1 : s(v, u₁.1) = s(p, q)
-      · have hne2 : s(v, u₂.1) ≠ s(p, q) := by
+      by_cases heq1 : s(v, u₁.val) = s(p, q)
+      · have hne2 : s(v, u₂.val) ≠ s(p, q) := by
           intro heq2; rw [← heq1] at heq2
           simp only [Sym2.eq_iff] at heq2
           rcases heq2 with ⟨_, h⟩ | ⟨h1', _⟩
           · exact hne12 (Subtype.ext h.symm)
           · exact h1.ne h1'
-        refine ⟨u₂.1, ?_⟩
+        refine ⟨u₂.val, ?_⟩
         rw [deleteEdges_adj, Set.mem_singleton_iff]
-        exact ⟨((G.addEdge_adj p q v u₂.1).mp h2).resolve_right (fun ⟨_, h⟩ ↦ hne2 h), hne2⟩
-      · refine ⟨u₁.1, ?_⟩
+        exact ⟨((G.addEdge_adj p q v u₂.val).mp h2).resolve_right (fun ⟨_, h⟩ ↦ hne2 h), hne2⟩
+      · refine ⟨u₁.val, ?_⟩
         rw [deleteEdges_adj, Set.mem_singleton_iff]
-        exact ⟨((G.addEdge_adj p q v u₁.1).mp h1).resolve_right (fun ⟨_, h⟩ ↦ heq1 h), heq1⟩
+        exact ⟨((G.addEdge_adj p q v u₁.val).mp h1).resolve_right (fun ⟨_, h⟩ ↦ heq1 h), heq1⟩
     · have hvB : v ∈ B := (Finset.mem_union.mp (hAB_u.symm ▸ Finset.mem_univ v)).resolve_left hvA
       obtain ⟨u, hu⟩ := hB.2 ⟨v, hvB⟩
-      have hvu : Gp.Adj v u.1 := hu
-      have hne_pq : s(v, u.1) ≠ s(p, q) := by
+      have hvu : Gp.Adj v u.val := hu
+      have hne_pq : s(v, u.val) ≠ s(p, q) := by
         intro heq; simp only [Sym2.eq_iff] at heq
         rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> exact hvA (by assumption)
-      refine ⟨u.1, ?_⟩
+      refine ⟨u.val, ?_⟩
       rw [deleteEdges_adj, Set.mem_singleton_iff]
-      exact ⟨((G.addEdge_adj p q v u.1).mp hvu).resolve_right (fun ⟨_, h⟩ ↦ hne_pq h), hne_pq⟩
+      exact ⟨((G.addEdge_adj p q v u.val).mp hvu).resolve_right (fun ⟨_, h⟩ ↦ hne_pq h), hne_pq⟩
   rw [isMConnected_iff_rk_add_ge hV4 hno]
   -- Map rank of edge sets on A / B between induced graphs HA/HB and Gp
   let HA := Gp.induce (A : Set V)
@@ -700,7 +701,8 @@ theorem isMConnected_of_twoSum [DecidableEq V] {G : SimpleGraph V} {A B : Finset
       · rintro ⟨heHW, hnotX⟩
         have hfe : f e ∈ (Gp.edgeFinsetOn W : Set (Sym2 V)) := by
           induction e using Sym2.inductionOn with
-          | _ a b => exact Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨heHW, a.2, b.2⟩)
+          | _ a b =>
+            exact Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨heHW, a.property, b.property⟩)
         rw [← hU] at hfe
         exact hfe.resolve_left hnotX
       · intro heY
@@ -729,7 +731,8 @@ theorem isMConnected_of_twoSum [DecidableEq V] {G : SimpleGraph V} {A B : Finset
         have hle := Finset.card_le_card hall
         rw [Finset.card_pair hpq] at hle; omega
       obtain ⟨y, hxy⟩ := hW.2 ⟨x, hxW⟩
-      refine ⟨s(x, y.1), Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨hxy, hxW, y.2⟩), ?_⟩
+      refine ⟨s(x, y.val),
+        Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨hxy, hxW, y.property⟩), ?_⟩
       intro heq; rw [Set.mem_singleton_iff, Sym2.eq_iff] at heq
       rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> exact hxpq (by simp)
     have hbound := hM_side hW S {s(p, q)} Set.sdiff_subset (Set.singleton_subset_iff.mpr hpq_W)

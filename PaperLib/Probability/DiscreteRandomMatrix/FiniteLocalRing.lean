@@ -1,21 +1,23 @@
 module
 
-public import PaperLib.Data.ZMod.LocalStructure
 public import PaperLib.InformationTheory.Entropy.Shannon
 public import PaperLib.Probability.ProbabilityMassFunction.TotalVariation
-public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.ZMod.LocalRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
@@ -23,7 +25,8 @@ import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 This module provides paper-independent infrastructure for discrete random matrix ensembles over
 finite rings and finite local rings, building on `PMF.uniformFintype`,
-`ProbabilityTheory.pmfTvDist`, and `TauCeti.elementarySubgroup`.
+`ProbabilityTheory.pmfL2Norm`, and `TauCeti.elementarySubgroup`. All results are proved under
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main declarations
 
@@ -33,9 +36,9 @@ finite rings and finite local rings, building on `PMF.uniformFintype`,
   `ProbabilityTheory.haarSubgroupPMF`, `ProbabilityTheory.haarElementaryPMF`,
   `ProbabilityTheory.haarSLPMF`: i.i.d., uniform, and subgroup Haar matrix ensembles with left/right
   invariance and Haar absorption laws.
-* `ZMod.residueFieldEquivPrime`, `ZMod.card_residueField_primePow`,
-  `ZMod.ringChar_residueField_primePow`, `ZMod.subring_eq_top`, `ZMod.card_addSubgroup_primePow`:
-  residue field, subring triviality, and additive subgroup count `a + 1` of `ZMod (p ^ a)`.
+* `ZMod.ringChar_residueField_primePow`, `ZMod.subring_eq_top`, `ZMod.card_addSubgroup_primePow`:
+  residue field characteristic, subring triviality, and additive subgroup count `a + 1` of
+  `ZMod (p ^ a)`.
 * `ProbabilityTheory.NotConcentratedModMaximalIdeal`, `ProbabilityTheory.NotAffineProperSubring`:
   entry-distribution non-degeneracy conditions modulo the maximal ideal and off affine translates of
   proper subrings, together with the `ℓ^2`-norm and unit-difference characterizations.
@@ -43,10 +46,21 @@ finite rings and finite local rings, building on `PMF.uniformFintype`,
   `ProbabilityTheory.polyOverExpSet`, `ProbabilityTheory.polyOverExpSup`,
   `ProbabilityTheory.kConstantUpperBound`: additive-character Fourier expectations on finite rings
   and polynomial-over-exponential constant bounds.
-* `ProbabilityTheory.SingleMatrixLocalRingEst`, `ProbabilityTheory.SingleMatrixZModRectEst`,
-  `ProbabilityTheory.LvovLocalRingUniversalityHypothesis`: quantitative single-matrix universality
-  estimate predicates and the named conditional hypothesis corresponding to Theorem 1.1(C) of Lvov
-  (2026).
+
+## References
+
+* J. Bourgain, V. H. Vu, and P. M. Wood, "On the singularity probability of discrete random
+  matrices", *J. Funct. Anal.* **258** (2010), 559–603, doi:10.1016/j.jfa.2009.04.016.
+* P. Diaconis and M. Shahshahani, "Generating a random permutation with random transpositions",
+  *Z. Wahrsch. Verw. Gebiete* **57** (1981), 159–179, doi:10.1007/bf00535487.
+* D. A. Levin, Y. Peres, and E. L. Wilmer, *Markov Chains and Mixing Times*, American
+  Mathematical Society, 2008, doi:10.1090/mbk/058.
+* T. Tao, *Topics in Random Matrix Theory*, American Mathematical Society, 2012,
+  doi:10.1090/gsm/132.
+* R. Vershynin, *High-Dimensional Probability*, Cambridge University Press, 2018,
+  doi:10.1017/9781108231596.
+* Nikita Lvov, *Quantitative universality for products of i.i.d. random matrices*,
+  arXiv:2609.10899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,8 +73,8 @@ namespace PMF
 
 /-- Pushing `PMF.uniformFintype α` forward along any bijection `e : α ≃ β` yields
 `PMF.uniformFintype β`. -/
-theorem uniformFintype_map_equiv {α β : Type*} [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
-    (e : α ≃ β) :
+theorem uniformFintype_map_equiv {α β : Type*} [Fintype α] [Nonempty α]
+    [Fintype β] [Nonempty β] (e : α ≃ β) :
     (PMF.uniformFintype α).map e = PMF.uniformFintype β := by
   classical
   ext y
@@ -120,46 +134,11 @@ namespace ZMod
 
 section LocalStructure
 
-private def residueFieldEquivPrimeHom (p a : ℕ) [Fact p.Prime] [NeZero a] :
-    IsLocalRing.ResidueField (ZMod (p ^ a)) →+* ZMod p :=
-  let _ : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  let f : ZMod (p ^ a) →+* ZMod p := ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p)
-  let _ : IsLocalHom f := ZMod.isLocalHom_castHom_pow (NeZero.ne a)
-  IsLocalRing.ResidueField.lift f
-
-/-- Canonical ring isomorphism between the residue field of `ZMod (p ^ a)` and `ZMod p` for a
-prime `p` and `a ≠ 0`. -/
-noncomputable def residueFieldEquivPrime (p a : ℕ) [Fact p.Prime] [NeZero a] :
-    IsLocalRing.ResidueField (ZMod (p ^ a)) ≃+* ZMod p :=
-  RingEquiv.ofBijective (residueFieldEquivPrimeHom p a)
-    ⟨RingHom.injective _, fun y => by
-      let _ : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-      let f : ZMod (p ^ a) →+* ZMod p := ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p)
-      let _ : IsLocalHom f := ZMod.isLocalHom_castHom_pow (NeZero.ne a)
-      obtain ⟨x, rfl⟩ := ZMod.castHom_surjective (dvd_pow_self p (NeZero.ne a)) y
-      exact ⟨IsLocalRing.residue _ x, IsLocalRing.ResidueField.lift_residue_apply f x⟩⟩
-
-/-- Applying `ZMod.residueFieldEquivPrime` to a residue class agrees with `ZMod.castHom`. -/
-@[simp]
-theorem residueFieldEquivPrime_residue (p a : ℕ) [Fact p.Prime] [NeZero a] (x : ZMod (p ^ a)) :
-    residueFieldEquivPrime p a (IsLocalRing.residue _ x) =
-      ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p) x := by
-  let _ : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  let f : ZMod (p ^ a) →+* ZMod p := ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p)
-  let _ : IsLocalHom f := ZMod.isLocalHom_castHom_pow (NeZero.ne a)
-  change IsLocalRing.ResidueField.lift f (IsLocalRing.residue _ x) = f x
-  exact IsLocalRing.ResidueField.lift_residue_apply f x
-
-/-- The residue field of `ZMod (p ^ a)` has cardinality `p`. -/
-theorem card_residueField_primePow (p a : ℕ) [Fact p.Prime] [NeZero a] :
-    Nat.card (IsLocalRing.ResidueField (ZMod (p ^ a))) = p := by
-  rw [Nat.card_congr (residueFieldEquivPrime p a).toEquiv, Nat.card_zmod]
-
 /-- The residue field of `ZMod (p ^ a)` has ring characteristic `p`. -/
 theorem ringChar_residueField_primePow (p a : ℕ) [Fact p.Prime] [NeZero a] :
     ringChar (IsLocalRing.ResidueField (ZMod (p ^ a))) = p := by
   have hchar : CharP (IsLocalRing.ResidueField (ZMod (p ^ a))) p :=
-    RingHom.charP (residueFieldEquivPrime p a).toRingHom (RingHom.injective _) p
+    RingHom.charP (ZMod.residueFieldRingEquiv p a).toRingHom (RingHom.injective _) p
   exact ringChar.eq_iff.mpr hchar
 
 /-- Every subring of `ZMod n` is the whole ring `⊤`. -/
@@ -183,21 +162,21 @@ theorem card_addSubgroup_primePow (p a : ℕ) [Fact p.Prime] :
       obtain ⟨k, rfl⟩ := ZMod.intCast_surjective x
       exact ⟨k, by simp⟩⟩⟩
   let φ : Fin (a + 1) → Subgroup G := fun m =>
-    Subgroup.zpowers (Multiplicative.ofAdd (((p ^ (a - m.1) : ℕ) : ZMod (p ^ a))))
-  have hcard_φ : ∀ m : Fin (a + 1), Nat.card (φ m) = p ^ m.1 := by
+    Subgroup.zpowers (Multiplicative.ofAdd (((p ^ (a - m.val) : ℕ) : ZMod (p ^ a))))
+  have hcard_φ : ∀ m : Fin (a + 1), Nat.card (φ m) = p ^ m.val := by
     intro m
     dsimp [φ]
     rw [Nat.card_zpowers, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_coe _ hpow_pos.ne']
-    have hm : m.1 ≤ a := Nat.le_of_lt_succ m.2
-    have hdvd : p ^ (a - m.1) ∣ p ^ a := Nat.pow_dvd_pow p (Nat.sub_le a m.1)
+    have hm : m.val ≤ a := Nat.le_of_lt_succ m.isLt
+    have hdvd : p ^ (a - m.val) ∣ p ^ a := Nat.pow_dvd_pow p (Nat.sub_le a m.val)
     rw [Nat.gcd_eq_right hdvd]
-    have hmul : p ^ a = p ^ m.1 * p ^ (a - m.1) := by
+    have hmul : p ^ a = p ^ m.val * p ^ (a - m.val) := by
       rw [← pow_add, Nat.add_sub_cancel' hm]
     rw [hmul, Nat.mul_div_cancel _ (pow_pos hp.pos _)]
   have hbij : Function.Bijective φ := by
     constructor
     · intro m₁ m₂ hm
-      have hcard : p ^ m₁.1 = p ^ m₂.1 := by
+      have hcard : p ^ m₁.val = p ^ m₂.val := by
         rw [← hcard_φ m₁, ← hcard_φ m₂, hm]
       exact Fin.ext (Nat.pow_right_injective hp.two_le hcard)
     · intro H
@@ -313,13 +292,13 @@ theorem haarSubgroupPMF_apply {n : ℕ} {R : Type*} [Ring R] [Finite R]
     · simp only [↓reduceIte]
       rw [PMF.uniformFintype_apply, ← Nat.card_eq_fintype_card]
     · intro x _ hx
-      have hne : g ≠ x.1 := fun h => hx (Subtype.ext h.symm)
+      have hne : g ≠ x.val := fun h => hx (Subtype.ext h.symm)
       simp [hne]
     · intro h
       exact False.elim (h (Finset.mem_univ _))
   · simp only [hg, ↓reduceIte]
     refine Finset.sum_eq_zero fun x _ => ?_
-    have hne : g ≠ x.1 := fun h => hg (h ▸ x.2)
+    have hne : g ≠ x.val := fun h => hg (h ▸ x.property)
     simp [hne]
 
 /-- The support of `ProbabilityTheory.haarSubgroupPMF H` is the underlying subgroup
@@ -505,6 +484,7 @@ theorem haarSLPMF_map_mul_right {n : ℕ} {R : Type*} [CommRing R] [Finite R]
     exact False.elim (hmem (Finset.mem_univ _))
 
 /-- Bijection on `m × n` matrices induced by right multiplication by `g : GL_n(R)`. -/
+@[expose]
 def mulMatrixGLRightEquiv {R : Type*} [Ring R] (m n : ℕ) (g : GL (Fin n) R) :
     Matrix (Fin m) (Fin n) R ≃ Matrix (Fin m) (Fin n) R where
   toFun M := M * (g : Matrix (Fin n) (Fin n) R)
@@ -519,6 +499,7 @@ def mulMatrixGLRightEquiv {R : Type*} [Ring R] (m n : ℕ) (g : GL (Fin n) R) :
     simp
 
 /-- Bijection on `m × n` matrices induced by left multiplication by `g : GL_m(R)`. -/
+@[expose]
 def mulMatrixGLLeftEquiv {R : Type*} [Ring R] (m n : ℕ) (g : GL (Fin m) R) :
     Matrix (Fin m) (Fin n) R ≃ Matrix (Fin m) (Fin n) R where
   toFun M := (g : Matrix (Fin m) (Fin m) R) * M
@@ -585,7 +566,7 @@ lemma notConcentratedModMaximalIdeal_def (R : Type*) [CommRing R] [IsLocalRing R
   rfl
 
 /-- Unfolding `NotConcentratedModMaximalIdeal` as an equivalence. -/
-@[simp, grind =]
+@[grind =]
 lemma notConcentratedModMaximalIdeal_iff (R : Type*) [CommRing R] [IsLocalRing R] (ξ : PMF R) :
     NotConcentratedModMaximalIdeal R ξ ↔
       ∀ y : IsLocalRing.ResidueField R, ξ.map (IsLocalRing.residue R) ≠ PMF.pure y := by
@@ -604,7 +585,7 @@ lemma notAffineProperSubring_def (R : Type*) [Ring R] (ξ : PMF R) :
   rfl
 
 /-- Unfolding `NotAffineProperSubring` as an equivalence. -/
-@[simp, grind =]
+@[grind =]
 lemma notAffineProperSubring_iff (R : Type*) [Ring R] (ξ : PMF R) :
     NotAffineProperSubring R ξ ↔
       ∀ (S : Subring R) (c : R), S ≠ ⊤ → ¬ (ξ.support ⊆ {x : R | x - c ∈ S}) := by
@@ -683,7 +664,7 @@ theorem notConcentratedModMaximalIdeal_zmod_iff
     NotConcentratedModMaximalIdeal (ZMod (p ^ a)) ξ ↔
       ∀ y : ZMod p,
         ξ.map (ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p)) ≠ PMF.pure y := by
-  let e := ZMod.residueFieldEquivPrime p a
+  let e := ZMod.residueFieldRingEquiv p a
   have hcomp : (ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p) : ZMod (p ^ a) → ZMod p) =
       e ∘ IsLocalRing.residue (ZMod (p ^ a)) := by
     ext x
@@ -753,7 +734,8 @@ theorem norm_pmfAddCharExpect_le_one {R : Type*} [AddCommGroup R] [Finite R]
           Real.norm_of_nonneg ENNReal.toReal_nonneg]
     _ = 1 := PMF.sum_toReal_eq_one ξ
 
-/-- If `χ x₁ ≠ χ x₂` at two support points `x₁, x₂ ∈ ξ.support`, then `‖𝔼[χ(ξ)]‖ < 1`. -/
+/-- If `χ x₁ ≠ χ x₂` at two support points `x₁, x₂ ∈ ξ.support`, then
+`‖𝔼[χ(ξ)]‖ < 1`. -/
 theorem norm_pmfAddCharExpect_lt_one_of_ne {R : Type*} [AddCommGroup R] [Finite R]
     (ξ : PMF R) (χ : AddChar R ℂ) {x₁ x₂ : R}
     (hx₁ : x₁ ∈ ξ.support) (hx₂ : x₂ ∈ ξ.support) (hne : χ x₁ ≠ χ x₂) :
@@ -859,20 +841,22 @@ theorem norm_pmfAddCharExpect_lt_one_of_isUnit_diff
 
 /-- The largest modulus among Fourier coefficients of `ξ` strictly smaller than `1` (or `0` if
 every Fourier coefficient has modulus `1`, i.e., `ξ` is a point mass). -/
-noncomputable def maxNonUnitFourierNorm {R : Type*} [AddCommGroup R] [Finite R] (ξ : PMF R) : ℝ :=
-  sSup { r : ℝ | ∃ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ }
+noncomputable def maxNonUnitFourierNorm {R : Type*} [AddCommGroup R] [Finite R]
+    (ξ : PMF R) : ℝ :=
+  sSup { r : ℝ | ∃ χ : AddChar R ℂ,
+    ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ }
 
 /-- Definitional unfolding of `ProbabilityTheory.maxNonUnitFourierNorm`. -/
 lemma maxNonUnitFourierNorm_def {R : Type*} [AddCommGroup R] [Finite R] (ξ : PMF R) :
     maxNonUnitFourierNorm ξ =
-      sSup { r : ℝ |
-        ∃ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ } := by
+      sSup { r : ℝ | ∃ χ : AddChar R ℂ,
+        ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ } := by
   unfold maxNonUnitFourierNorm
   rfl
 
 private lemma finite_nonUnitFourierNormSet {R : Type*} [AddCommGroup R] [Finite R] (ξ : PMF R) :
-    { r : ℝ |
-      ∃ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ }.Finite := by
+    { r : ℝ | ∃ χ : AddChar R ℂ,
+      ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ }.Finite := by
   let _ : Fintype R := Fintype.ofFinite R
   have _ : Finite (AddChar R ℂ) := Fintype.finite inferInstance
   exact (Set.finite_range fun ψ : AddChar R ℂ => ‖pmfAddCharExpect ξ ψ‖).subset
@@ -889,11 +873,13 @@ theorem norm_pmfAddCharExpect_le_maxNonUnitFourierNorm {R : Type*} [AddCommGroup
 `B`, then `ProbabilityTheory.maxNonUnitFourierNorm ξ ≤ B`. -/
 theorem maxNonUnitFourierNorm_le {R : Type*} [AddCommGroup R] [Finite R] (ξ : PMF R)
     {B : ℝ} (hB0 : 0 ≤ B)
-    (hB : ∀ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 → ‖pmfAddCharExpect ξ χ‖ ≤ B) :
+    (hB : ∀ χ : AddChar R ℂ,
+      ‖pmfAddCharExpect ξ χ‖ < 1 → ‖pmfAddCharExpect ξ χ‖ ≤ B) :
     maxNonUnitFourierNorm ξ ≤ B := by
   rw [maxNonUnitFourierNorm_def]
   let S : Set ℝ :=
-    { r : ℝ | ∃ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ }
+    { r : ℝ | ∃ χ : AddChar R ℂ,
+      ‖pmfAddCharExpect ξ χ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ χ‖ }
   rcases S.eq_empty_or_nonempty with hEmp | hNe
   · rw [show { r : ℝ | ∃ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 ∧
       r = ‖pmfAddCharExpect ξ χ‖ } = S from rfl, hEmp, Real.sSup_empty]
@@ -907,7 +893,8 @@ group `R`. -/
 theorem maxNonUnitFourierNorm_mem_Ico {R : Type*} [AddCommGroup R] [Finite R] (ξ : PMF R) :
     0 ≤ maxNonUnitFourierNorm ξ ∧ maxNonUnitFourierNorm ξ < 1 := by
   let S : Set ℝ :=
-    { r : ℝ | ∃ ψ : AddChar R ℂ, ‖pmfAddCharExpect ξ ψ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ ψ‖ }
+    { r : ℝ | ∃ ψ : AddChar R ℂ,
+      ‖pmfAddCharExpect ξ ψ‖ < 1 ∧ r = ‖pmfAddCharExpect ξ ψ‖ }
   rcases S.eq_empty_or_nonempty with hEmp | hNe
   · unfold maxNonUnitFourierNorm
     rw [show { r : ℝ | ∃ ψ : AddChar R ℂ, ‖pmfAddCharExpect ξ ψ‖ < 1 ∧
@@ -926,11 +913,18 @@ theorem maxNonUnitFourierNorm_mem_Ico {R : Type*} [AddCommGroup R] [Finite R] (�
 
 end NonDegeneracyAndFourier
 
-section SingleMatrixEstimates
+section PolyOverExpBounds
 
 /-- The set of values `(j ^ s + 1) / (1 + ε) ^ j` for integers `j ≥ 1`. -/
 def polyOverExpSet (s ε : ℝ) : Set ℝ :=
   { r : ℝ | ∃ j : ℕ, 0 < j ∧ r = ((j : ℝ) ^ s + 1) / (1 + ε) ^ j }
+
+/-- Definitional unfolding of `ProbabilityTheory.polyOverExpSet`. -/
+lemma polyOverExpSet_def (s ε : ℝ) :
+    polyOverExpSet s ε =
+      { r : ℝ | ∃ j : ℕ, 0 < j ∧ r = ((j : ℝ) ^ s + 1) / (1 + ε) ^ j } := by
+  unfold polyOverExpSet
+  rfl
 
 /-- The supremum `sup_{j > 0} (j ^ s + 1) / (1 + ε) ^ j`. -/
 noncomputable def polyOverExpSup (s ε : ℝ) : ℝ :=
@@ -979,7 +973,8 @@ theorem polyOverExpSet_bddAbove {s ε : ℝ} (hε : 0 < ε) :
     have hden_pos : (0 : ℝ) < (1 + ε) ^ j := pow_pos (by linarith) j
     have hden_ge_one : (1 : ℝ) ≤ (1 + ε) ^ j := one_le_pow₀ (by linarith)
     have hfrac1 : (j : ℝ) ^ M / (1 + ε) ^ j ≤ 1 := hJ j hj_ge_J
-    have hfrac2 : (1 : ℝ) / (1 + ε) ^ j ≤ 1 := div_le_one_of_le₀ hden_ge_one (le_of_lt hden_pos)
+    have hfrac2 : (1 : ℝ) / (1 + ε) ^ j ≤ 1 :=
+      div_le_one_of_le₀ hden_ge_one (le_of_lt hden_pos)
     have hbound : ((j : ℝ) ^ s + 1) / (1 + ε) ^ j ≤ 2 := by
       calc
         ((j : ℝ) ^ s + 1) / (1 + ε) ^ j ≤ ((j : ℝ) ^ M + 1) / (1 + ε) ^ j := by gcongr
@@ -1017,8 +1012,8 @@ theorem polyOverExpSup_mono_exp {s₁ s₂ ε : ℝ} (hs : s₁ ≤ s₂) (hε :
     gcongr
   exact hstep.trans (le_csSup (polyOverExpSet_bddAbove hε) ⟨j, hj, rfl⟩)
 
-/-- The explicit upper bound `(#AddSubgroup R)^2 * (#R)^T * sup_{j>0} (j^T + 1)/(1+ε)^j`
-for the single-matrix constant `K(ξ, R, ε)`. -/
+/-- The explicit upper bound `(#AddSubgroup R)^2 * (#R)^T * sup_{j>0} (j^T + 1)/(1+ε)^j` for a
+finite additive group `R` and parameters `T, ε`. -/
 noncomputable def kConstantUpperBound (R : Type*) [AddGroup R] [Finite R] (T ε : ℝ) : ℝ :=
   let _ : Fintype R := Fintype.ofFinite R
   (Nat.card (AddSubgroup R) : ℝ) ^ 2 * (Fintype.card R : ℝ) ^ T * polyOverExpSup T ε
@@ -1046,144 +1041,6 @@ theorem kConstantUpperBound_mono_T (R : Type*) [AddGroup R] [Finite R]
   rw [kConstantUpperBound_def, kConstantUpperBound_def]
   gcongr
 
-/-- Quantitative single-matrix total variation bound over an arbitrary finite local ring `R`
-for `m × n` i.i.d. matrix `ℳ_{m,n}` and Haar element `𝒢_{n,n}` on `E_n(R)`. -/
-def SingleMatrixLocalRingEst
-    (R : Type*) [CommRing R] [IsLocalRing R] [Finite R]
-    (ξ : PMF R) (ε K : ℝ) : Prop :=
-  ∀ (m n : ℕ), 0 < n →
-    let _ : Fintype R := Fintype.ofFinite R
-    let _ : Finite (IsLocalRing.ResidueField R) :=
-      Finite.of_surjective (IsLocalRing.residue R) Ideal.Quotient.mk_surjective
-    let _ : Fintype (IsLocalRing.ResidueField R) := Fintype.ofFinite _
-    pmfTvDist
-        ((iidMatrixPMF m n ξ).bind fun M =>
-          (haarElementaryPMF n R).map fun g => M * g.val)
-        (uniformMatrixPMF m n R) <
-      K * Real.exp (ε * ((m : ℝ) + n)) *
-        (Nat.card R : ℝ) ^ max ((m : ℤ) - n) 0 *
-        (pmfL2Norm (ξ.map (IsLocalRing.residue R)) ^ m +
-          pmfLInfNorm (ξ.map (IsLocalRing.residue R)) ^ n +
-          (1 / (ringChar (IsLocalRing.ResidueField R) : ℝ)) ^ m)
-
-/-- Unfolding `ProbabilityTheory.SingleMatrixLocalRingEst` using caller-supplied `[Fintype]`
-instances. -/
-theorem singleMatrixLocalRingEst_iff
-    {R : Type*} [CommRing R] [IsLocalRing R]
-    [Fintype R] [Fintype (IsLocalRing.ResidueField R)]
-    {ξ : PMF R} {ε K : ℝ} :
-    SingleMatrixLocalRingEst R ξ ε K ↔
-      ∀ (m n : ℕ), 0 < n →
-        pmfTvDist
-            ((iidMatrixPMF m n ξ).bind fun M =>
-              (haarElementaryPMF n R).map fun g => M * g.val)
-            (uniformMatrixPMF m n R) <
-          K * Real.exp (ε * ((m : ℝ) + n)) *
-            (Nat.card R : ℝ) ^ max ((m : ℤ) - n) 0 *
-            (pmfL2Norm (ξ.map (IsLocalRing.residue R)) ^ m +
-              pmfLInfNorm (ξ.map (IsLocalRing.residue R)) ^ n +
-              (1 / (ringChar (IsLocalRing.ResidueField R) : ℝ)) ^ m) := by
-  unfold SingleMatrixLocalRingEst
-  convert Iff.rfl
-
-/-- Quantitative single-matrix total variation bound specialized to `R = ZMod (p ^ a)` and
-`SL_n(ZMod (p ^ a))` for `m × n` matrices. -/
-def SingleMatrixZModRectEst
-    (p a : ℕ) [Fact p.Prime] [NeZero a]
-    (ξ : PMF (ZMod (p ^ a))) (ε K : ℝ) : Prop :=
-  ∀ (m n : ℕ), 0 < n →
-    let _ : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-    let _ : NeZero (p ^ a) := NeZero.pow
-    pmfTvDist
-        ((iidMatrixPMF m n ξ).bind fun M =>
-          (haarSLPMF n (ZMod (p ^ a))).map fun g =>
-            M * (g : Matrix (Fin n) (Fin n) (ZMod (p ^ a))))
-        (uniformMatrixPMF m n (ZMod (p ^ a))) <
-      K * Real.exp (ε * ((m : ℝ) + n)) *
-        (p : ℝ) ^ max ((a : ℤ) * ((m : ℤ) - n)) 0 *
-        (pmfL2Norm (ξ.map (ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p))) ^ m +
-          pmfLInfNorm (ξ.map (ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p))) ^ n)
-
-/-- Unfolding `ProbabilityTheory.SingleMatrixZModRectEst` when `[NeZero (p ^ a)]` is in scope. -/
-theorem singleMatrixZModRectEst_iff
-    {p a : ℕ} [Fact p.Prime] [NeZero a] [NeZero p] [NeZero (p ^ a)]
-    {ξ : PMF (ZMod (p ^ a))} {ε K : ℝ} :
-    SingleMatrixZModRectEst p a ξ ε K ↔
-      ∀ (m n : ℕ), 0 < n →
-        pmfTvDist
-            ((iidMatrixPMF m n ξ).bind fun M =>
-              (haarSLPMF n (ZMod (p ^ a))).map fun g =>
-                M * (g : Matrix (Fin n) (Fin n) (ZMod (p ^ a))))
-            (uniformMatrixPMF m n (ZMod (p ^ a))) <
-          K * Real.exp (ε * ((m : ℝ) + n)) *
-            (p : ℝ) ^ max ((a : ℤ) * ((m : ℤ) - n)) 0 *
-            (pmfL2Norm (ξ.map (ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p))) ^ m +
-              pmfLInfNorm (ξ.map (ZMod.castHom (dvd_pow_self p (NeZero.ne a)) (ZMod p))) ^ n) := by
-  unfold SingleMatrixZModRectEst
-  convert Iff.rfl
-
-/-- Named external hypothesis encoding Theorem 1.1(C) of Nikita Lvov, "Universality results for
-random matrices over finite local rings" (`arXiv:2601.10821`, 2026), together with the explicit
-additive-subgroup and Fourier-decay upper bound on `K(ξ, R, ε)` and the `ZMod (p ^ a)`
-specialization. -/
-def LvovLocalRingUniversalityHypothesis.{v} : Prop :=
-  (∀ {R : Type v} [CommRing R] [IsLocalRing R] [Finite R] (ξ : PMF R),
-    NotAffineProperSubring R ξ → ∀ {ε : ℝ}, 0 < ε →
-      ∃ K : ℝ, 0 < K ∧ SingleMatrixLocalRingEst R ξ ε K ∧
-        ∀ m : ℕ,
-          (∀ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 →
-            ‖pmfAddCharExpect ξ χ‖ ^ m ≤ ε / Nat.card R) →
-          K ≤ kConstantUpperBound R
-            (Real.log (Nat.card R) / Real.log (ringChar (IsLocalRing.ResidueField R)) * m) ε) ∧
-  (∀ (p a : ℕ) [Fact p.Prime] [NeZero a] (ξ : PMF (ZMod (p ^ a))) {ε : ℝ}, 0 < ε →
-    ∃ K : ℝ, 0 < K ∧ SingleMatrixZModRectEst p a ξ ε K ∧
-      ∀ m : ℕ,
-        (∀ χ : AddChar (ZMod (p ^ a)) ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 →
-          ‖pmfAddCharExpect ξ χ‖ ^ m ≤ ε / p ^ a) →
-        K ≤ kConstantUpperBound (ZMod (p ^ a)) ((a * m : ℕ) : ℝ) ε)
-
-/-- Definitional unfolding of `ProbabilityTheory.LvovLocalRingUniversalityHypothesis`. -/
-lemma lvovLocalRingUniversalityHypothesis_def :
-    LvovLocalRingUniversalityHypothesis.{u} =
-      ((∀ {R : Type u} [CommRing R] [IsLocalRing R] [Finite R] (ξ : PMF R),
-        NotAffineProperSubring R ξ → ∀ {ε : ℝ}, 0 < ε →
-          ∃ K : ℝ, 0 < K ∧ SingleMatrixLocalRingEst R ξ ε K ∧
-            ∀ m : ℕ,
-              (∀ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 →
-                ‖pmfAddCharExpect ξ χ‖ ^ m ≤ ε / Nat.card R) →
-              K ≤ kConstantUpperBound R
-                (Real.log (Nat.card R) /
-                  Real.log (ringChar (IsLocalRing.ResidueField R)) * m) ε) ∧
-      (∀ (p a : ℕ) [Fact p.Prime] [NeZero a] (ξ : PMF (ZMod (p ^ a))) {ε : ℝ}, 0 < ε →
-        ∃ K : ℝ, 0 < K ∧ SingleMatrixZModRectEst p a ξ ε K ∧
-          ∀ m : ℕ,
-            (∀ χ : AddChar (ZMod (p ^ a)) ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 →
-              ‖pmfAddCharExpect ξ χ‖ ^ m ≤ ε / p ^ a) →
-            K ≤ kConstantUpperBound (ZMod (p ^ a)) ((a * m : ℕ) : ℝ) ε)) := by
-  unfold LvovLocalRingUniversalityHypothesis
-  rfl
-
-/-- Unfolding `LvovLocalRingUniversalityHypothesis` as an equivalence. -/
-@[simp, grind =]
-lemma lvovLocalRingUniversalityHypothesis_iff :
-    LvovLocalRingUniversalityHypothesis.{u} ↔
-      ((∀ {R : Type u} [CommRing R] [IsLocalRing R] [Finite R] (ξ : PMF R),
-        NotAffineProperSubring R ξ → ∀ {ε : ℝ}, 0 < ε →
-          ∃ K : ℝ, 0 < K ∧ SingleMatrixLocalRingEst R ξ ε K ∧
-            ∀ m : ℕ,
-              (∀ χ : AddChar R ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 →
-                ‖pmfAddCharExpect ξ χ‖ ^ m ≤ ε / Nat.card R) →
-              K ≤ kConstantUpperBound R
-                (Real.log (Nat.card R) /
-                  Real.log (ringChar (IsLocalRing.ResidueField R)) * m) ε) ∧
-      (∀ (p a : ℕ) [Fact p.Prime] [NeZero a] (ξ : PMF (ZMod (p ^ a))) {ε : ℝ}, 0 < ε →
-        ∃ K : ℝ, 0 < K ∧ SingleMatrixZModRectEst p a ξ ε K ∧
-          ∀ m : ℕ,
-            (∀ χ : AddChar (ZMod (p ^ a)) ℂ, ‖pmfAddCharExpect ξ χ‖ < 1 →
-              ‖pmfAddCharExpect ξ χ‖ ^ m ≤ ε / p ^ a) →
-            K ≤ kConstantUpperBound (ZMod (p ^ a)) ((a * m : ℕ) : ℝ) ε)) := by
-  rw [lvovLocalRingUniversalityHypothesis_def]
-
-end SingleMatrixEstimates
+end PolyOverExpBounds
 
 end ProbabilityTheory

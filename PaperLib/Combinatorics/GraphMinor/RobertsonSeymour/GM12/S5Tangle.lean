@@ -91,7 +91,7 @@ omit [T2Space T] in
 matching
 set of `Σ`. -/
 theorem edge_subset_iff (h : IsCappedSplit C P₁ P₂ ι D) (hΓ : IsCappedDrawing ι Γ Γ₁)
-    (hN : ∀ k, Γ.IsNormal (C k)) {Q : Set T} {X : Set S} (hQ : ∀ p : P₁, ι p ∈ Q ↔ p.1 ∈ X)
+    (hN : ∀ k, Γ.IsNormal (C k)) {Q : Set T} {X : Set S} (hQ : ∀ p : P₁, ι p ∈ Q ↔ p.val ∈ X)
     {e : Set T} (he : e ∈ Γ₁.E) : e ⊆ Q ↔ ∃ f, (f ∈ Γ.E ∧ f ⊆ X) ∧ e = capUp ι f := by
   constructor
   · intro heQ
@@ -103,7 +103,7 @@ theorem edge_subset_iff (h : IsCappedSplit C P₁ P₂ ι D) (hΓ : IsCappedDraw
 
 omit [T2Space S] [T2Space T] in
 @[nolint unusedArguments] theorem vertex_iff (hΓ : IsCappedDrawing ι Γ Γ₁) {Q : Set T} {X : Set S}
-    (hQ : ∀ p : P₁, ι p ∈ Q ↔ p.1 ∈ X) : Γ₁.V ∩ Q = capUp ι (Γ.V ∩ X) := by
+    (hQ : ∀ p : P₁, ι p ∈ Q ↔ p.val ∈ X) : Γ₁.V ∩ Q = capUp ι (Γ.V ∩ X) := by
   rw [hΓ.2]
   ext y
   constructor
@@ -115,8 +115,8 @@ omit [T2Space S] [T2Space T] in
 /-- Membership in the induced tangle. -/
 theorem mem_inducedAcross (h : IsCappedSplit C P₁ P₂ ι D) (hΓ : IsCappedDrawing ι Γ Γ₁)
     (hN : ∀ k, Γ.IsNormal (C k)) {Δ : Set S} (hΔ : IsClosed Δ) (hn : frontier Δ ∩ Γ.U ⊆ Γ.V)
-    (hord : (frontier Δ ∩ Γ.V).ncard < θ) {Q₁ Q₂ : Set T} (h₁ : ∀ p : P₁, ι p ∈ Q₁ ↔ p.1 ∈ Δ)
-    (h₂ : ∀ p : P₁, ι p ∈ Q₂ ↔ p.1 ∈ closure (univ \ Δ))
+    (hord : (frontier Δ ∩ Γ.V).ncard < θ) {Q₁ Q₂ : Set T} (h₁ : ∀ p : P₁, ι p ∈ Q₁ ↔ p.val ∈ Δ)
+    (h₂ : ∀ p : P₁, ι p ∈ Q₂ ↔ p.val ∈ closure (univ \ Δ))
     (hq : ((PaintingOrDrawing.drawing Γ₁).inter Q₁, (PaintingOrDrawing.drawing Γ₁).inter Q₂) ∈ 𝒯) :
     ((PaintingOrDrawing.drawing Γ).inter Δ, (PaintingOrDrawing.drawing Γ).interOutside Δ) ∈
       inducedAcross ι Γ Γ₁ θ 𝒯 := by

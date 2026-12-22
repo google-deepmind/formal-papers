@@ -38,6 +38,11 @@ powers of a step size $h$.
   error coefficients.
 - Exactness and sharpness witnesses: `det_richardsonVandermonde_one_two`,
   `richardsonCombine_poly_eq`, `richardsonCombine_pow_self`.
+
+## References
+
+* J. S. C. Prentice, *Evaluating a double integral using Euler's method and Richardson
+  extrapolation*, arXiv:2305.07777 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -520,30 +525,30 @@ private lemma richardsonWeight_succ_last {r : ℝ} {m : ℕ} (hm : 1 ≤ m)
 private lemma richardsonWeight_succ_interior {r : ℝ} {m : ℕ} (hm : 1 ≤ m)
     (hr0 : 0 < r) (hr1 : r ≠ 1) {k : Fin (m + 1)} (hk0 : k ≠ 0) (hkl : k ≠ Fin.last m) :
     richardsonWeight r (m + 1) k =
-      (richardsonWeight r m ⟨k.1 - 1, by omega⟩ -
-        r ^ m * richardsonWeight r m ⟨k.1, by
+      (richardsonWeight r m ⟨k.val - 1, by omega⟩ -
+        r ^ m * richardsonWeight r m ⟨k.val, by
           have := k.isLt
-          have : k.1 ≠ m := fun h ↦ hkl (Fin.ext h)
+          have : k.val ≠ m := fun h ↦ hkl (Fin.ext h)
           omega⟩) / (1 - r ^ m) := by
-  have hk_pos : 0 < k.1 := Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
-  have hk_lt : k.1 < m := by
+  have hk_pos : 0 < k.val := Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
+  have hk_lt : k.val < m := by
     have hlt := k.isLt
-    have hne : k.1 ≠ m := fun h ↦ hkl (Fin.ext h)
+    have hne : k.val ≠ m := fun h ↦ hkl (Fin.ext h)
     omega
-  set k₁ : Fin m := ⟨k.1 - 1, by omega⟩
-  set k₂ : Fin m := ⟨k.1, hk_lt⟩
+  set k₁ : Fin m := ⟨k.val - 1, by omega⟩
+  set k₂ : Fin m := ⟨k.val, hk_lt⟩
   have hk_succ : k = Fin.succ k₁ := Fin.ext (by simp [k₁]; omega)
   have hk_cast : k = Fin.castSucc k₂ := Fin.ext (by simp [k₂])
   have hsub_ne : (1 : ℝ) - r ^ m ≠ 0 := one_sub_pow_ne_zero_of_pos_of_ne_one hm hr0 hr1
-  have h1_sub_rk : (1 : ℝ) - r ^ k.1 ≠ 0 := by
+  have h1_sub_rk : (1 : ℝ) - r ^ k.val ≠ 0 := by
     intro h
-    have hpow : r ^ k.1 = r ^ 0 := by simpa using (sub_eq_zero.mp h).symm
+    have hpow : r ^ k.val = r ^ 0 := by simpa using (sub_eq_zero.mp h).symm
     exact Nat.ne_of_gt hk_pos (pow_right_injective₀ hr0 hr1 hpow)
-  have hrm_sub_rk : r ^ m - r ^ k.1 ≠ 0 := by
+  have hrm_sub_rk : r ^ m - r ^ k.val ≠ 0 := by
     intro h
     exact Nat.ne_of_gt hk_lt (pow_right_injective₀ hr0 hr1 (sub_eq_zero.mp h))
   have hrel2 : richardsonWeight r (m + 1) k =
-      (r ^ m / (r ^ m - r ^ k.1)) * richardsonWeight r m k₂ := by
+      (r ^ m / (r ^ m - r ^ k.val)) * richardsonWeight r m k₂ := by
     rw [richardsonWeight_def, richardsonWeight_def]
     have herase : (Finset.univ : Finset (Fin (m + 1))).erase k =
         insert (Fin.last m) ((Finset.univ.erase k₂).image Fin.castSucc) := by
@@ -568,7 +573,7 @@ private lemma richardsonWeight_succ_interior {r : ℝ} {m : ℕ} (hm : 1 ≤ m)
       Finset.prod_image (fun _ _ _ _ h ↦ Fin.castSucc_inj.mp h)]
     simp only [Fin.val_last, Fin.val_castSucc, k₂]
   have hrel1 : richardsonWeight r (m + 1) k =
-      (1 / (1 - r ^ k.1)) * richardsonWeight r m k₁ := by
+      (1 / (1 - r ^ k.val)) * richardsonWeight r m k₁ := by
     rw [richardsonWeight_def, richardsonWeight_def]
     have herase : (Finset.univ : Finset (Fin (m + 1))).erase k =
         insert 0 ((Finset.univ.erase k₁).image Fin.succ) := by
@@ -603,11 +608,11 @@ private lemma richardsonWeight_succ_interior {r : ℝ} {m : ℕ} (hm : 1 ≤ m)
         mul_div_mul_right _ _ hr0.ne']
     rw [hprod]
     simp only [Fin.val_zero, pow_zero]
-  have hw1 : richardsonWeight r m k₁ = (1 - r ^ k.1) * richardsonWeight r (m + 1) k := by
+  have hw1 : richardsonWeight r m k₁ = (1 - r ^ k.val) * richardsonWeight r (m + 1) k := by
     rw [hrel1]
     field_simp [h1_sub_rk]
   have hw2 : r ^ m * richardsonWeight r m k₂ =
-      (r ^ m - r ^ k.1) * richardsonWeight r (m + 1) k := by
+      (r ^ m - r ^ k.val) * richardsonWeight r (m + 1) k := by
     rw [hrel2]
     field_simp [hrm_sub_rk]
   rw [hw1, hw2]
@@ -636,10 +641,10 @@ theorem richardsonCombine_succ {r : ℝ} {m : ℕ} (hm : 1 ≤ m) (hr0 : 0 < r) 
         (if hk0 : k = 0 then -(r ^ m * richardsonWeight r m ⟨0, hm⟩)
          else if hkl : k = Fin.last m then
            richardsonWeight r m ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩
-         else richardsonWeight r m ⟨k.1 - 1, by have := k.isLt; omega⟩ -
-           r ^ m * richardsonWeight r m ⟨k.1, by
+         else richardsonWeight r m ⟨k.val - 1, by have := k.isLt; omega⟩ -
+           r ^ m * richardsonWeight r m ⟨k.val, by
             have := k.isLt
-            have : k.1 ≠ m := fun h ↦ hkl (Fin.ext h)
+            have : k.val ≠ m := fun h ↦ hkl (Fin.ext h)
             omega⟩) * N (r ^ (k : ℕ) * h) := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     by_cases hk0 : k = 0
@@ -654,9 +659,9 @@ theorem richardsonCombine_succ {r : ℝ} {m : ℕ} (hm : 1 ≤ m) (hr0 : 0 < r) 
         field_simp [hsub_ne]
   have hS1 : ∑ k : Fin m, richardsonWeight r m k * N (r ^ ((k : ℕ) + 1) * h) =
       ∑ k : Fin (m + 1),
-        (if hk : k = 0 then (0 : ℝ) else richardsonWeight r m ⟨k.1 - 1, by
+        (if hk : k = 0 then (0 : ℝ) else richardsonWeight r m ⟨k.val - 1, by
           have := k.isLt
-          have : 0 < k.1 := Nat.pos_of_ne_zero fun h0 ↦ hk (Fin.ext h0)
+          have : 0 < k.val := Nat.pos_of_ne_zero fun h0 ↦ hk (Fin.ext h0)
           omega⟩) * N (r ^ (k : ℕ) * h) := by
     rw [Fin.sum_univ_succ]
     simp only [dite_true, zero_mul, zero_add]
@@ -666,9 +671,9 @@ theorem richardsonCombine_succ {r : ℝ} {m : ℕ} (hm : 1 ≤ m) (hr0 : 0 < r) 
   have hS2 : ∑ k : Fin m, r ^ m * (richardsonWeight r m k * N (r ^ (k : ℕ) * h)) =
       ∑ k : Fin (m + 1),
         (if hk : k = Fin.last m then (0 : ℝ) else
-          r ^ m * richardsonWeight r m ⟨k.1, by
+          r ^ m * richardsonWeight r m ⟨k.val, by
             have := k.isLt
-            have : k.1 ≠ m := fun h0 ↦ hk (Fin.ext h0)
+            have : k.val ≠ m := fun h0 ↦ hk (Fin.ext h0)
             omega⟩) * N (r ^ (k : ℕ) * h) := by
     rw [Fin.sum_univ_castSucc]
     simp only [dite_true, zero_mul, add_zero]

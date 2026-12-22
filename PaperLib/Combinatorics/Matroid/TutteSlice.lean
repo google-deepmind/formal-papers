@@ -67,6 +67,8 @@ $N$-freeness (`PaperLib.Matroid.RestrictionFree`), and isomorphic contractions
   American Mathematical Society 171 (1972), 235–282, `doi:10.1090/s0002-9947-1972-0309764-6`.
 - Henry H. Crapo, *A higher invariant for matroids*, Journal of Combinatorial Theory 2 (1967),
   406–417, `doi:10.1016/s0021-9800(67)80051-6`.
+* Yuxin Liu, Weihua Yang, Xiaxia Guan, *Upper bounding the coefficients of Tutte polynomials
+  with a variable fixed*, arXiv:2610.34985 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,8 +255,8 @@ private lemma tuttePoly_coeff_eq_zero_of_rank_lt [M.Finite] {m : Fin 2 →₀ �
     have hE : M.E = ∅ := (ncard_eq_zero M.ground_finite).mp (by omega)
     have hm0 : m ≠ 0 := fun h ↦ by simp [h] at hm
     rw [ground_eq_empty_iff.mp hE, emptyOn_tuttePoly, MvPolynomial.coeff_one]
-    split_ifs with h0m
-    · exact (hm0 h0m.symm).elim
+    split_ifs with h
+    · exact (hm0 h).elim
     · rfl
   | succ n ih =>
     intro M _ hle m hm
@@ -281,7 +283,7 @@ private lemma tuttePoly_coeff_eq_zero_of_rank_lt [M.Finite] {m : Fin 2 →₀ �
           have hrk_del := deleteElem_rank_eq_of_not_isColoop hc
           have hrk_con := hnl.contractElem_rank_add_one_eq
           rw [tuttePoly_eq_add_of_not_isLoop_of_not_isColoop he hl hc, AddMonoidAlgebra.coeff_add,
-            Finsupp.add_apply, ih (M ＼ {e}) hdel_lt m (by omega),
+            add_apply, ih (M ＼ {e}) hdel_lt m (by omega),
             ih (M ／ {e}) hcon_lt m (by omega), add_zero]
     · exact ih M (Nat.lt_succ_iff.mp hlt) m hm
 
@@ -299,7 +301,7 @@ private lemma tuttePoly_coeff_eq_zero_of_sub_lt [M.Finite] {m : Fin 2 →₀ ℕ
   have hm_eq : m = Finsupp.single 0 (m 0) + Finsupp.single 1 (m 1) := by ext i; fin_cases i <;> simp
   have hdual_rk : M✶.rank = M.E.ncard - M.rank := by have h := M.rank_add_dual_rank; omega
   have hswap := dual_tuttePoly_coeff (M := M) (Finsupp.single 0 (m 1) + Finsupp.single 1 (m 0))
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
     Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), add_zero, zero_add] at hswap
   rw [hm_eq, ← hswap]; exact tuttePoly_coeff_eq_zero_of_rank_lt (by simp [hdual_rk, hm])

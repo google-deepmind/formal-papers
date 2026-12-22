@@ -95,12 +95,6 @@ theorem isNondegenerateSolution_comp_equiv_iff (e : ι ≃ κ) {α x : κ → R}
   · simpa [sum_map] using hsub (J.map e.symm.toEmbedding) hJ.map
   · simpa [sum_map] using hsub (I.map e.toEmbedding) hI.map
 
-/-- Forward transport of `TauCeti.IsNondegenerateSolution` along an equivalence `e : ι ≃ κ`. -/
-theorem IsNondegenerateSolution.comp_equiv {α x : κ → R}
-    (h : IsNondegenerateSolution α x) (e : ι ≃ κ) :
-    IsNondegenerateSolution (α ∘ e) (x ∘ e) :=
-  (isNondegenerateSolution_comp_equiv_iff e).mpr h
-
 /-- Reindexing the unknowns and coefficients along a bijection `e : ι ≃ κ` preserves
 nondegeneracy of a homogeneous solution. -/
 @[simp]
@@ -322,13 +316,13 @@ theorem exists_isNondegenerateZeroSumPartition {α x : ι → R} {J : Finset ι}
         let K' : Finset ι := K.map (Function.Embedding.subtype _)
         have hK'sub : K' ⊆ B := fun i hi ↦ by
           obtain ⟨j, -, rfl⟩ := mem_map.mp hi
-          exact j.2
+          exact j.property
         have hK'S : K' ∈ S := by
           refine mem_filter.mpr ⟨mem_powerset.mpr (hK'sub.trans hBsub), hK.map, ?_⟩
           simpa [K', sum_map] using hKsum
         have hBK' : B ⊆ K' := hBmin.le_of_le hK'S hK'sub
         refine hKu (eq_univ_of_forall fun j ↦ ?_)
-        simpa [K'] using hBK' j.2
+        simpa [K'] using hBK' j.property
       have hsdiff_sum : ∑ i ∈ J \ B, α i * x i = 0 := by
         have hsplit : ∑ i ∈ B, α i * x i + ∑ i ∈ J \ B, α i * x i = ∑ i ∈ J, α i * x i := by
           rw [← sum_union disjoint_sdiff_self_right, union_sdiff_of_subset hBsub]
@@ -531,7 +525,7 @@ theorem HasFiniteNondegenerateSolutions.mono {Γ₁ Γ₂ : Subgroup Fˣ} {m : �
     (h₂ : HasFiniteNondegenerateSolutions Γ₂ m) :
     HasFiniteNondegenerateSolutions Γ₁ m := by
   intro α hα
-  let incl : (Fin m → Γ₁) → (Fin m → Γ₂) := fun x i ↦ ⟨x i, h (x i).2⟩
+  let incl : (Fin m → Γ₁) → (Fin m → Γ₂) := fun x i ↦ ⟨x i, h (x i).property⟩
   have hinj : Function.Injective incl := by
     intro x y hxy
     funext i
@@ -549,7 +543,7 @@ theorem HasFiniteNondegenerateHomogeneousRatios.mono {Γ₁ Γ₂ : Subgroup Fˣ
   intro α hα p q
   refine (h₂ α hα p q).subset ?_
   rintro r ⟨x, hx, rfl⟩
-  exact ⟨fun i ↦ ⟨x i, h (x i).2⟩, hx, rfl⟩
+  exact ⟨fun i ↦ ⟨x i, h (x i).property⟩, hx, rfl⟩
 
 /-- Unconditional `0`-term nondegenerate solution finiteness. -/
 theorem hasFiniteNondegenerateSolutions_zero (Γ : Subgroup Fˣ) :
@@ -621,7 +615,7 @@ theorem hasFiniteNondegenerateSolutions_iff_hasFiniteNondegenerateHomogeneousRat
           left_inv := fun o ↦ by
             cases o with
             | none => simp
-            | some j => simp [j.2]
+            | some j => simp [j.property]
           right_inv := fun j ↦ by
             by_cases hj : j = q <;> simp [hj] }
       have hcard_sub : Fintype.card {j : Option (Fin m) // j ≠ q} = m := by
@@ -709,8 +703,8 @@ theorem HasFiniteNondegenerateSolutions.finite_crossRatio_of_eq_mul {Γ : Subgro
   have hnt : Nontrivial {i : ι // i ≠ p} := by
     rw [← Fintype.one_lt_card_iff_nontrivial, hcard_sub]
     omega
-  let α' : {i : ι // i ≠ p} → F := fun i ↦ Function.update α q (α q + β * α p) i
-  by_cases hq0 : α q + β * α p = 0
+  let α' : {i : ι // i ≠ p} → F := fun i ↦ Function.update α q (α q + α p * β) i
+  by_cases hq0 : α q + α p * β = 0
   · refine Set.finite_empty.subset ?_
     rintro w ⟨x, hx, hxp, -⟩
     have hmerge :
@@ -912,7 +906,7 @@ theorem isNondegenerateZeroSumPartition_rat_fin4 :
     rcases hB with rfl | rfl
     · let e01 : Fin 2 ≃ ({0, 1} : Finset (Fin 4)) :=
         { toFun := ![⟨0, by decide⟩, ⟨1, by decide⟩]
-          invFun := fun x ↦ if x.1 = 0 then 0 else 1
+          invFun := fun x ↦ if x.val = 0 then 0 else 1
           left_inv := fun j ↦ by fin_cases j <;> decide
           right_inv := fun x ↦ by
             rcases x with ⟨x, hx⟩
@@ -922,7 +916,7 @@ theorem isNondegenerateZeroSumPartition_rat_fin4 :
       norm_num [e01]
     · let e23 : Fin 2 ≃ ({2, 3} : Finset (Fin 4)) :=
         { toFun := ![⟨2, by decide⟩, ⟨3, by decide⟩]
-          invFun := fun x ↦ if x.1 = 2 then 0 else 1
+          invFun := fun x ↦ if x.val = 2 then 0 else 1
           left_inv := fun j ↦ by fin_cases j <;> decide
           right_inv := fun x ↦ by
             rcases x with ⟨x, hx⟩

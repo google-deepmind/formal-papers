@@ -60,6 +60,11 @@ This module develops Banach-lattice order, integral, duality, and supremum infra
   `MeasureTheory.Lp.dualEquivOfHolderConjugate_nonneg_iff`
 - `ContinuousMap.complexificationEquiv` (`_apply`, `_symm_re_apply`, `_symm_im_apply`,
   `symm_mem_nonnegCone_iff`)
+
+## References
+
+* L. Arnold, C. Coine, *Growth rate of eventually positive Kreiss bounded $C_0$-semigroups on
+  $L^p$ and $\mathcal{C}(K)$*, arXiv:2207.08443 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -805,7 +810,7 @@ theorem symm_mem_nonnegCone_iff (f : C(K, ℂ)) :
     (complexificationEquiv K).symm f ∈ BanachLattice.nonnegCone C(K, ℝ) ↔
       ∀ x : K, (f x).im = 0 ∧ 0 ≤ (f x).re := by
   rw [BanachLattice.mem_nonnegCone_iff, ContinuousMap.ext_iff, le_def]
-  simp only [complexificationEquiv_symm_im_apply, coe_zero, Pi.zero_apply,
+  simp only [complexificationEquiv_symm_im_apply, FunLike.coe_zero, Pi.zero_apply,
     complexificationEquiv_symm_re_apply]
   exact forall_and.symm
 

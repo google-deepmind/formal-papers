@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.Topology.UniformSpace.Ascoli
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
-import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 
@@ -141,7 +143,7 @@ private lemma log_mul_I_sub_ofReal {y : ℝ} (hy : 0 < y) (x : ℝ) :
       _ = (y : ℂ) * I - (x : ℂ) := by rw [mul_div_cancel₀ _ hyc, Complex.I_mul_I]; ring
   have harg_a : a.arg = Real.pi / 2 := by
     rw [show a = y • I by simp [a, Complex.real_smul], Complex.real_smul,
-      Complex.arg_real_mul I hy, Complex.arg_I]
+      Complex.arg_ofReal_mul hy I, Complex.arg_I]
   have harg_u : |u.arg| < Real.pi / 2 := by
     refine lt_of_le_of_ne (Complex.abs_arg_le_pi_div_two_iff.mpr hu_re.le) fun heq ↦ ?_
     have hcos : Real.cos u.arg = 0 := by
@@ -304,7 +306,7 @@ theorem tendstoLocallyUniformlyOn_genStieltjesTransform {ι : Type*} {l : Filter
       (fun i (z : K) ↦ genStieltjesTransform c (ηs i : Measure ℝ) z) :=
     (equicontinuous_restrict_iff _).mpr (hequi.mono hKU)
   have hunif := (hequiK.tendsto_uniformFun_iff_pi l _).mpr
-    (tendsto_pi_nhds.mpr fun z ↦ tendsto_genStieltjesTransform_of_tendsto h hc (hKU z.2))
+    (tendsto_pi_nhds.mpr fun z ↦ tendsto_genStieltjesTransform_of_tendsto h hc (hKU z.property))
   rw [UniformFun.tendsto_iff_tendstoUniformly] at hunif
   rwa [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
 

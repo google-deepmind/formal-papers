@@ -48,6 +48,11 @@ and Bochner Funk–Hecke axial slice formulas, polar radial convolution reductio
 - Low-dimensional quadratic Funk–Hecke witnesses:
   `MeasureTheory.funkHecke_fin_two_sq_witness`,
   `MeasureTheory.funkHecke_fin_three_sq_witness`.
+
+## References
+
+* Tiantian Zhou, Yutian Lei, *Reversed inequality of the Herbst-type and the related
+  Euler-Lagrange system*, arXiv:2607.05928 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -70,8 +75,8 @@ private def unitSphereHomeomorph {E F : Type*} [NormedAddCommGroup E] [NormedSpa
   invFun y := ⟨T.symm y, by simp⟩
   left_inv x := Subtype.ext (T.symm_apply_apply x)
   right_inv y := Subtype.ext (T.apply_symm_apply y)
-  continuous_toFun := (T.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (T.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (T.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (T.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private lemma coe_unitSphereHomeomorph_apply {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (T : E ≃ₗᵢ[ℝ] F)

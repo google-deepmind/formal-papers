@@ -4,29 +4,32 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.EdgeConnectivity.SpanningTreePacking
 public import PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
 
 import PaperLib.Combinatorics.SpectralGraph.HypercubeLaplacian
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Laplacian Spectral Bounds from Edge-Connectivity and Exact Complete/Path Spectra
 
 This module develops universal upper and lower bounds connecting the combinatorial graph Laplacian
-spectrum (`SimpleGraph.algebraicConnectivity`, `SimpleGraph.maxLapEigenvalue`,
-`SimpleGraph.ascLapEigenvalue`) with global edge-connectivity (`SimpleGraph.edgeConnectivity`,
-`SimpleGraph.IsEdgeConnected`, `SimpleGraph.edgeBoundaryFinset`), together with exact spectra and
+spectrum (`SimpleGraph.algebraicConnectivity`, `SimpleGraph.largestLapEigenvalue`,
+`SimpleGraph.lapEigenvalues`) with global edge-connectivity (`SimpleGraph.edgeConnectivity`,
+`SimpleGraph.IsEdgeConnected`, `SimpleGraph.unitCutCapacity`), together with exact spectra and
 edge-connectivity for complete graphs $K_n$ and path graphs $P_n$:
 
 1. **Universal upper bound $\lambda_{\max}(G) \le |V|$**: complementary Laplacian identity
    `SimpleGraph.lapMatrix_add_compl` ($L(G) + L(G^c) = L(K_n)$), complete-graph quadratic form
    `SimpleGraph.dotProduct_lapMatrix_top_mulVec`, universal Rayleigh bound
    `SimpleGraph.dotProduct_lapMatrix_mulVec_le_card`, and eigenvalue bounds
-   `SimpleGraph.maxLapEigenvalue_le_card`, `SimpleGraph.le_card_of_lapMatrix_eigenvector`, and
-   `SimpleGraph.ascLapEigenvalue_le_card`.
+   `SimpleGraph.le_card_of_lapMatrix_eigenvector` and `SimpleGraph.lapEigenvalues_le_card`.
 2. **Edge-connectivity cut & finiteness characterization**: cut threshold equivalence
-   `SimpleGraph.le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset`, finite upper bound
+   `SimpleGraph.le_edgeConnectivity_iff_forall_unitCutCapacity`, finite upper bound
    `SimpleGraph.edgeConnectivity_le_card_sub_one` (complementing Mathlib's
    `SimpleGraph.IsEdgeConnected.le_degree` and TauCeti's `SimpleGraph.edgeConnectivity_le_degree`),
    finiteness `SimpleGraph.edgeConnectivity_ne_top` and `SimpleGraph.coe_toNat_edgeConnectivity`,
@@ -38,12 +41,13 @@ edge-connectivity for complete graphs $K_n$ and path graphs $P_n$:
    `SimpleGraph.algebraicConnectivity_ge_cube_ratio_edgeConnectivity`, and the linear
    edge-connectivity consequence `SimpleGraph.algebraicConnectivity_ge_of_edgeConnectivity_linear`).
 4. **Exact edge-connectivity and Laplacian spectra of $K_n$ and $P_n$**:
-   `SimpleGraph.card_edgeBoundaryFinset_top`, `SimpleGraph.edgeConnectivity_top`,
+   `SimpleGraph.unitCutCapacity_top`, `SimpleGraph.edgeConnectivity_top`,
    `SimpleGraph.edgeConnectivity_pathGraph`, `SimpleGraph.lapMatrix_eigenvalue_top_eq`,
-   `SimpleGraph.algebraicConnectivity_top`, `SimpleGraph.maxLapEigenvalue_top`,
+   `SimpleGraph.algebraicConnectivity_top`, `SimpleGraph.largestLapEigenvalue_top`,
    `SimpleGraph.mem_spectrum_lapMatrix_top_iff`, `SimpleGraph.mem_spectrum_lapMatrix_pathGraph_iff`,
-   `SimpleGraph.maxLapEigenvalue_pathGraph`, `SimpleGraph.maxLapEigenvalue_pathGraph_lt_four`, and
-   the sharp counterexample $P_5$ refuting the linear lower bound $a(G) \ge 2\kappa'(G)/N$
+   `SimpleGraph.largestLapEigenvalue_pathGraph`,
+   `SimpleGraph.largestLapEigenvalue_pathGraph_lt_four`, and the sharp counterexample $P_5$ refuting
+   the linear lower bound $a(G) \ge 2\kappa'(G)/N$
    (`SimpleGraph.pathGraph_five_algebraicConnectivity_lt_two_div_card`).
 5. **Concrete witnesses** on $K_3$ (`⊤ : SimpleGraph (Fin 3)`), $P_3$ (`pathGraph 3`), and $P_5$
    (`pathGraph 5`).
@@ -52,10 +56,10 @@ edge-connectivity for complete graphs $K_n$ and path graphs $P_n$:
 
 - **Universal upper bound $\lambda_{\max}(G) \le |V|$**: `SimpleGraph.lapMatrix_add_compl`,
   `SimpleGraph.lapMatrix_top_mulVec_apply`, `SimpleGraph.dotProduct_lapMatrix_top_mulVec`,
-  `SimpleGraph.dotProduct_lapMatrix_mulVec_le_card`, `SimpleGraph.maxLapEigenvalue_le_card`,
-  `SimpleGraph.le_card_of_lapMatrix_eigenvector`, `SimpleGraph.ascLapEigenvalue_le_card`.
+  `SimpleGraph.dotProduct_lapMatrix_mulVec_le_card`,
+  `SimpleGraph.le_card_of_lapMatrix_eigenvector`, `SimpleGraph.lapEigenvalues_le_card`.
 - **Edge-connectivity cut & finiteness characterization**:
-  `SimpleGraph.le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset`,
+  `SimpleGraph.le_edgeConnectivity_iff_forall_unitCutCapacity`,
   `SimpleGraph.edgeConnectivity_le_card_sub_one`, `SimpleGraph.edgeConnectivity_ne_top`,
   `SimpleGraph.coe_toNat_edgeConnectivity`, `SimpleGraph.edgeConnectivity_eq_iff`.
 - **Universal spectral lower bound from edge-connectivity**:
@@ -63,17 +67,26 @@ edge-connectivity for complete graphs $K_n$ and path graphs $P_n$:
   `SimpleGraph.algebraicConnectivity_ge_cube_ratio_edgeConnectivity`,
   `SimpleGraph.algebraicConnectivity_ge_of_edgeConnectivity_linear`.
 - **Exact spectra & edge-connectivity of $K_n$ and $P_n$**:
-  `SimpleGraph.card_edgeBoundaryFinset_top`, `SimpleGraph.edgeConnectivity_top`,
+  `SimpleGraph.unitCutCapacity_top`, `SimpleGraph.edgeConnectivity_top`,
   `SimpleGraph.edgeConnectivity_pathGraph`, `SimpleGraph.lapMatrix_eigenvalue_top_eq`,
-  `SimpleGraph.algebraicConnectivity_top`, `SimpleGraph.maxLapEigenvalue_top`,
+  `SimpleGraph.algebraicConnectivity_top`, `SimpleGraph.largestLapEigenvalue_top`,
   `SimpleGraph.mem_spectrum_lapMatrix_top_iff`, `SimpleGraph.mem_spectrum_lapMatrix_pathGraph_iff`,
-  `SimpleGraph.maxLapEigenvalue_pathGraph`, `SimpleGraph.maxLapEigenvalue_pathGraph_lt_four`,
+  `SimpleGraph.largestLapEigenvalue_pathGraph`,
+  `SimpleGraph.largestLapEigenvalue_pathGraph_lt_four`,
   `SimpleGraph.pathGraph_five_algebraicConnectivity_lt_two_div_card`.
 - **Concrete witnesses**: `SimpleGraph.edgeConnectivity_top_fin_three`,
   `SimpleGraph.algebraicConnectivity_top_fin_three`,
-  `SimpleGraph.maxLapEigenvalue_top_fin_three`, `SimpleGraph.algebraicConnectivity_pathGraph_three`,
-  `SimpleGraph.maxLapEigenvalue_pathGraph_three`, `SimpleGraph.edgeConnectivity_pathGraph_five`,
-  `SimpleGraph.algebraicConnectivity_pathGraph_five`, `SimpleGraph.maxLapEigenvalue_pathGraph_five`.
+  `SimpleGraph.largestLapEigenvalue_top_fin_three`,
+  `SimpleGraph.algebraicConnectivity_pathGraph_three`,
+  `SimpleGraph.largestLapEigenvalue_pathGraph_three`,
+  `SimpleGraph.edgeConnectivity_pathGraph_five`,
+  `SimpleGraph.algebraicConnectivity_pathGraph_five`,
+  `SimpleGraph.largestLapEigenvalue_pathGraph_five`.
+
+## References
+
+* Riccardo Bonetto, Hildeberto Jardón-Kojakhmetov, Christian Kuehn, *Networks of Pendula with
+  Diffusive Interactions*, arXiv:2408.02352 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,39 +103,11 @@ variable {V : Type*}
 
 /-- Complementary Laplacian identity: the combinatorial Laplacian matrices of a finite simple graph
 `G` and its complement `Gᶜ` sum to the Laplacian matrix of the complete graph `⊤`. -/
-theorem lapMatrix_add_compl (R : Type*) [Fintype V] [DecidableEq V] [AddCommGroupWithOne R]
+theorem lapMatrix_add_compl (R : Type*) [Fintype V] [DecidableEq V] [AddGroupWithOne R]
     (G : SimpleGraph V) [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj] :
     G.lapMatrix R + Gᶜ.lapMatrix R = (⊤ : SimpleGraph V).lapMatrix R := by
-  ext u v
-  simp only [Matrix.add_apply, lapMatrix, Matrix.sub_apply, degMatrix, Matrix.diagonal_apply,
-    adjMatrix_apply]
-  by_cases huv : u = v
-  · subst huv
-    have hdeg : G.degree u + Gᶜ.degree u = (⊤ : SimpleGraph V).degree u := by
-      rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree,
-        ← card_neighborFinset_eq_degree, ← Finset.card_union_of_disjoint]
-      · congr 1
-        ext w
-        simp only [Finset.mem_union, mem_neighborFinset, compl_adj, top_adj]
-        constructor
-        · rintro (h | ⟨hne, _⟩)
-          · exact h.ne
-          · exact hne
-        · intro hne
-          by_cases hadj : G.Adj u w
-          · exact Or.inl hadj
-          · exact Or.inr ⟨hne, hadj⟩
-      · rw [Finset.disjoint_left]
-        intro w hw1 hw2
-        simp only [mem_neighborFinset, compl_adj] at hw1 hw2
-        exact hw2.2 hw1
-    simp only [↓reduceIte, G.loopless.irrefl u, Gᶜ.loopless.irrefl u,
-      (⊤ : SimpleGraph V).loopless.irrefl u, sub_zero]
-    rw [← Nat.cast_add, hdeg]
-  · simp only [huv, ↓reduceIte, zero_sub, top_adj, ne_eq, not_false_eq_true, compl_adj, true_and]
-    by_cases hadj : G.Adj u v
-    · simp [hadj]
-    · simp [hadj]
+  rw [lapMatrix_top]
+  convert lapMatrix_add_lapMatrix_compl R G
 
 /-- Coordinatewise action of the complete-graph Laplacian `(⊤ : SimpleGraph V).lapMatrix ℝ`:
 `((⊤).lapMatrix ℝ *ᵥ y) v = |V| * y v - ∑ w, y w`. -/
@@ -160,49 +145,32 @@ theorem dotProduct_lapMatrix_mulVec_le_card [Fintype V] [DecidableEq V] (G : Sim
   rw [dotProduct_lapMatrix_top_mulVec] at hsum
   nlinarith [sq_nonneg (∑ v : V, y v)]
 
-/-- Universal upper bound on the maximum Laplacian eigenvalue: `G.maxLapEigenvalue ≤ |V|` for every
-finite simple graph `G`. -/
-theorem maxLapEigenvalue_le_card [Fintype V] (G : SimpleGraph V) :
-    G.maxLapEigenvalue ≤ (Fintype.card V : ℝ) := by
-  classical
-  by_cases hne : Nonempty V
-  · have hpos : 0 < Fintype.card V := Fintype.card_pos
-    let hH := G.isHermitian_lapMatrix ℝ
-    let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
-    let i₀ : V := e ⟨0, hpos⟩
-    let y : V → ℝ := ⇑(hH.eigenvectorBasis i₀)
-    have hy1 : y ⬝ᵥ y = 1 := by
-      have hnorm : ‖hH.eigenvectorBasis i₀‖ ^ 2 = 1 := by
-        rw [hH.eigenvectorBasis.orthonormal.1 i₀, one_pow]
-      rw [EuclideanSpace.norm_sq_eq] at hnorm
-      simpa [dotProduct, sq, y, Real.norm_eq_abs, sq_abs] using hnorm
-    have hymax : y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) = G.maxLapEigenvalue := by
-      rw [hH.mulVec_eigenvectorBasis i₀, dotProduct_smul, smul_eq_mul, hy1, mul_one,
-        maxLapEigenvalue_def]
-      simp [hpos, Matrix.IsHermitian.eigenvalues, i₀, e]
-    have hle := dotProduct_lapMatrix_mulVec_le_card G y
-    rw [hymax, hy1, mul_one] at hle
-    exact hle
-  · have : IsEmpty V := not_nonempty_iff.mp hne
-    rw [maxLapEigenvalue_isEmpty]
-    exact Nat.cast_nonneg _
-
 /-- Any real eigenvalue `μ` of `G.lapMatrix ℝ` with a nonzero eigenvector satisfies `μ ≤ |V|`. -/
 theorem le_card_of_lapMatrix_eigenvector [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {u : V → ℝ} {μ : ℝ} (hu : u ≠ 0) (heig : G.lapMatrix ℝ *ᵥ u = μ • u) :
-    μ ≤ (Fintype.card V : ℝ) :=
-  (le_maxLapEigenvalue_of_eigenvector G hu heig).trans (maxLapEigenvalue_le_card G)
+    μ ≤ (Fintype.card V : ℝ) := by
+  have hpos : 0 < u ⬝ᵥ u := by
+    obtain ⟨v₀, hv₀⟩ := Function.ne_iff.mp hu
+    have hsum : 0 < ∑ v : V, u v ^ 2 :=
+      Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨v₀, Finset.mem_univ v₀, sq_pos_of_ne_zero hv₀⟩
+    simpa [dotProduct, sq] using hsum
+  have hle := dotProduct_lapMatrix_mulVec_le_card G u
+  rw [heig, dotProduct_smul, smul_eq_mul] at hle
+  exact le_of_mul_le_mul_right hle hpos
 
-/-- Every ascending Laplacian eigenvalue of a finite simple graph satisfies
-`G.ascLapEigenvalue i ≤ |V|`. -/
-theorem ascLapEigenvalue_le_card [Fintype V] (G : SimpleGraph V) (i : Fin (Fintype.card V)) :
-    G.ascLapEigenvalue i ≤ (Fintype.card V : ℝ) := by
-  have : Nonempty V := Fintype.card_pos_iff.mp i.pos
-  have hlast : i ≤ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := by
-    simp only [Fin.le_def]
-    exact Nat.le_sub_one_of_lt i.isLt
-  exact ((ascLapEigenvalue_mono G hlast).trans_eq
-    (ascLapEigenvalue_last_eq_maxLapEigenvalue G)).trans (maxLapEigenvalue_le_card G)
+/-- Every sorted Laplacian eigenvalue of a finite simple graph satisfies
+`G.lapEigenvalues i ≤ |V|`. -/
+theorem lapEigenvalues_le_card [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (i : Fin (Fintype.card V)) :
+    G.lapEigenvalues i ≤ (Fintype.card V : ℝ) := by
+  let hH := G.isHermitian_lapMatrix ℝ
+  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
+  have hv : hH.eigenvalues (e i) = G.lapEigenvalues i := by
+    rw [lapEigenvalues_def]
+    simp [Matrix.IsHermitian.eigenvalues, e]
+  have hne : (⇑(hH.eigenvectorBasis (e i)) : V → ℝ) ≠ 0 := fun h0 ↦
+    hH.eigenvectorBasis.orthonormal.ne_zero (e i) (PiLp.ext fun w ↦ congr_fun h0 w)
+  exact hv ▸ le_card_of_lapMatrix_eigenvector G hne (hH.mulVec_eigenvectorBasis (e i))
 
 end UniversalUpperBound
 
@@ -212,14 +180,67 @@ section EdgeConnectivityCut
 
 variable {V : Type*}
 
+private lemma card_filter_crosses_eq_unitCutCapacity [Fintype V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V)
+    [DecidablePred fun e : Sym2 V ↦ e.Crosses (S : Set V)] :
+    (G.edgeFinset.filter fun e ↦ e.Crosses (S : Set V)).card = G.unitCutCapacity S := by
+  rw [unitCutCapacity_eq_ncard, ← Set.ncard_coe_finset]
+  congr 1
+  ext e
+  simp [mem_edgeFinset]
+
 /-- Cut threshold characterization of global edge-connectivity on a finite simple graph:
-`k ≤ G.edgeConnectivity` if and only if every proper nonempty vertex subset has edge boundary of
-size at least `k`. -/
-theorem le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} :
+`k ≤ G.edgeConnectivity` if and only if every proper nonempty vertex subset has unit cut capacity
+at least `k`. -/
+theorem le_edgeConnectivity_iff_forall_unitCutCapacity [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ} :
     (k : ℕ∞) ≤ G.edgeConnectivity ↔
-      ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → k ≤ (G.edgeBoundaryFinset S).card := by
-  rw [← isEdgeConnected_iff_le_edgeConnectivity, isEdgeConnected_iff_forall_card_edgeBoundaryFinset]
+      ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → k ≤ G.unitCutCapacity S := by
+  classical
+  rw [← isEdgeConnected_iff_le_edgeConnectivity]
+  constructor
+  · intro hconn S ⟨u, hu⟩ ⟨v, hv⟩
+    let C : Finset (Sym2 V) := G.edgeFinset.filter fun e ↦ e.Crosses (S : Set V)
+    rw [← card_filter_crosses_eq_unitCutCapacity G S]
+    by_contra! hlt
+    have henc : (C : Set (Sym2 V)).encard < (k : ℕ∞) := by
+      rw [Set.encard_coe_eq_coe_finsetCard]
+      exact_mod_cast hlt
+    obtain ⟨p⟩ := isEdgeConnected_iff.mp hconn henc u v
+    obtain ⟨d, -, hd1, hd2⟩ :=
+      p.exists_boundary_dart (S : Set V) hu (by simpa [Finset.mem_compl] using hv)
+    have hadj := deleteEdges_adj.mp d.adj
+    exact hadj.2 (Finset.mem_coe.mpr (Finset.mem_filter.mpr
+      ⟨mem_edgeFinset.mpr hadj.1, Sym2.crosses_mk_iff.mpr (Or.inl ⟨hd1, hd2⟩)⟩))
+  · intro hcut
+    rw [isEdgeConnected_iff]
+    intro F hF u v
+    by_contra hnr
+    let S : Finset V := Finset.univ.filter fun x ↦ (G.deleteEdges F).Reachable u x
+    have hS : S.Nonempty := ⟨u, by simp [S]⟩
+    have hSc : Sᶜ.Nonempty := ⟨v, by simp [S, hnr]⟩
+    let C : Finset (Sym2 V) := G.edgeFinset.filter fun e ↦ e.Crosses (S : Set V)
+    have hsub : (C : Set (Sym2 V)) ⊆ F := by
+      intro e he
+      induction e using Sym2.inductionOn with
+      | _ x y =>
+        obtain ⟨hxy, hcross⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp he)
+        have hadj : G.Adj x y := mem_edgeFinset.mp hxy
+        rcases Sym2.crosses_mk_iff.mp hcross with ⟨hx, hy⟩ | ⟨hy, hx⟩
+        · simp only [Finset.mem_coe, S, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+          by_contra hnotF
+          exact hy (hx.trans (Adj.reachable (deleteEdges_adj.mpr ⟨hadj, hnotF⟩)))
+        · simp only [Finset.mem_coe, S, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+          by_contra hnotF
+          exact hx (hy.trans (Adj.reachable (deleteEdges_adj.mpr ⟨hadj.symm, by
+            simpa [Sym2.eq_swap] using hnotF⟩)))
+    have hle_enc : ((C.card : ℕ) : ℕ∞) ≤ F.encard := by
+      rw [← Set.encard_coe_eq_coe_finsetCard]
+      exact Set.encard_le_encard hsub
+    have hk_le : (k : ℕ∞) ≤ (C.card : ℕ∞) := by
+      rw [card_filter_crosses_eq_unitCutCapacity G S]
+      exact Nat.cast_le.mpr (hcut S hS hSc)
+    exact not_lt_of_ge (hk_le.trans hle_enc) hF
 
 /-- On a finite nontrivial vertex type, global edge-connectivity is at most `|V| - 1`. -/
 theorem edgeConnectivity_le_card_sub_one [Fintype V] [Nontrivial V] (G : SimpleGraph V) :
@@ -241,31 +262,30 @@ theorem coe_toNat_edgeConnectivity [Finite V] [Nontrivial V] (G : SimpleGraph V)
   ENat.natCast_toNat (edgeConnectivity_ne_top G)
 
 /-- Exact cut characterization of finite global edge-connectivity: `G.edgeConnectivity = k` if and
-only if every proper nonempty vertex subset has edge boundary at least `k` and some proper nonempty
-vertex subset attains edge boundary exactly `k`. -/
-theorem edgeConnectivity_eq_iff [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {k : ℕ} :
+only if every proper nonempty vertex subset has unit cut capacity at least `k` and some proper
+nonempty vertex subset attains unit cut capacity exactly `k`. -/
+theorem edgeConnectivity_eq_iff [Fintype V] [DecidableEq V] {G : SimpleGraph V} {k : ℕ} :
     G.edgeConnectivity = (k : ℕ∞) ↔
-      (∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → k ≤ (G.edgeBoundaryFinset S).card) ∧
-        (∃ S : Finset V, S.Nonempty ∧ Sᶜ.Nonempty ∧ (G.edgeBoundaryFinset S).card = k) := by
+      (∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → k ≤ G.unitCutCapacity S) ∧
+        (∃ S : Finset V, S.Nonempty ∧ Sᶜ.Nonempty ∧ G.unitCutCapacity S = k) := by
   constructor
   · intro h
-    have hge : ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → k ≤ (G.edgeBoundaryFinset S).card :=
-      le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset.mp h.ge
+    have hge : ∀ S : Finset V, S.Nonempty → Sᶜ.Nonempty → k ≤ G.unitCutCapacity S :=
+      le_edgeConnectivity_iff_forall_unitCutCapacity.mp h.ge
     refine ⟨hge, ?_⟩
     have hnot : ¬ ((k + 1 : ℕ) : ℕ∞) ≤ G.edgeConnectivity := by
       rw [h]
       exact not_le.mpr (Nat.cast_lt.mpr (Nat.lt_succ_self k))
-    rw [le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset] at hnot
+    rw [le_edgeConnectivity_iff_forall_unitCutCapacity] at hnot
     push Not at hnot
     obtain ⟨S, hS, hSc, hlt⟩ := hnot
     exact ⟨S, hS, hSc, le_antisymm (Nat.le_of_lt_succ hlt) (hge S hS hSc)⟩
   · rintro ⟨hge, ⟨S, hS, hSc, hcard⟩⟩
     have hle_ec : (k : ℕ∞) ≤ G.edgeConnectivity :=
-      le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset.mpr hge
+      le_edgeConnectivity_iff_forall_unitCutCapacity.mpr hge
     have hlt_succ : G.edgeConnectivity < ((k + 1 : ℕ) : ℕ∞) := by
       by_contra hnot
-      rw [not_lt, le_edgeConnectivity_iff_forall_card_edgeBoundaryFinset] at hnot
+      rw [not_lt, le_edgeConnectivity_iff_forall_unitCutCapacity] at hnot
       have hcontra := hnot S hS hSc
       omega
     exact le_antisymm
@@ -288,41 +308,8 @@ private lemma edgeDiffSq_nonneg (x : V → ℝ) (e : Sym2 V) : 0 ≤ edgeDiffSq 
 
 private lemma sum_edgeFinset_edgeDiffSq [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (x : V → ℝ) :
-    ∑ e ∈ G.edgeFinset, edgeDiffSq x e = x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) := by
-  have hquad : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) =
-      (∑ u : V, ∑ v : V, if G.Adj u v then (x u - x v) ^ 2 else 0) / 2 := by
-    rw [← Matrix.toLinearMap₂'_apply', G.lapMatrix_toLinearMap₂' ℝ x]
-  rw [hquad]
-  suffices h : 2 * ∑ e ∈ G.edgeFinset, edgeDiffSq x e =
-      ∑ u : V, ∑ v : V, if G.Adj u v then (x u - x v) ^ 2 else 0 by linarith
-  let D : Finset (V × V) := Finset.univ.filter fun p : V × V ↦ G.Adj p.1 p.2
-  have hD : (∑ u : V, ∑ v : V, if G.Adj u v then (x u - x v) ^ 2 else 0) =
-      ∑ p ∈ D, (x p.1 - x p.2) ^ 2 := by
-    rw [← Fintype.sum_prod_type' (fun u v ↦ if G.Adj u v then (x u - x v) ^ 2 else 0)]
-    simpa [D] using (Finset.sum_filter (fun p : V × V ↦ G.Adj p.1 p.2)
-      (fun p : V × V ↦ (x p.1 - x p.2) ^ 2) (s := Finset.univ)).symm
-  have hfib_sum := Finset.sum_fiberwise_of_maps_to (s := D) (t := G.edgeFinset)
-    (g := fun p : V × V ↦ s(p.1, p.2))
-    (fun p hp ↦ mem_edgeFinset.mpr (Finset.mem_filter.mp hp).2)
-    (fun p : V × V ↦ (x p.1 - x p.2) ^ 2)
-  rw [hD, ← hfib_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun e he ↦ ?_
-  induction e using Sym2.inductionOn with
-  | _ u v =>
-    have huv : G.Adj u v := mem_edgeFinset.mp he
-    have hfib : (D.filter fun p : V × V ↦ s(p.1, p.2) = s(u, v)) = {(u, v), (v, u)} := by
-      ext ⟨a, b⟩
-      simp only [D, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_singleton, Prod.mk.injEq, Sym2.eq_iff]
-      constructor
-      · rintro ⟨_, h⟩; exact h
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-        · exact ⟨huv, Or.inl ⟨rfl, rfl⟩⟩
-        · exact ⟨huv.symm, Or.inr ⟨rfl, rfl⟩⟩
-    have hpair_ne : (u, v) ≠ (v, u) := fun h ↦ huv.ne (congrArg Prod.fst h)
-    rw [hfib, Finset.sum_pair hpair_ne]
-    change 2 * (x u - x v) ^ 2 = (x u - x v) ^ 2 + (x v - x u) ^ 2
-    ring
+    ∑ e ∈ G.edgeFinset, edgeDiffSq x e = x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) :=
+  (G.dotProduct_mulVec_lapMatrix_self x).symm
 
 private lemma sum_neighborFinset_sq_le_dotProduct_lapMatrix [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (x : V → ℝ) (v : V) :
@@ -384,35 +371,41 @@ private lemma exists_good_neighbors_in_interval [Fintype V] [Nontrivial V] [Deci
   have hS : S.Nonempty := ⟨v_min, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by linarith⟩⟩
   have hSc : Sᶜ.Nonempty :=
     ⟨v_max, Finset.mem_compl.mpr fun h ↦ not_le.mpr (by linarith) (Finset.mem_filter.mp h).2⟩
-  have hcut : k ≤ (G.edgeBoundaryFinset S).card := hconn.le_card_edgeBoundaryFinset hS hSc
-  have hcut_ne : (G.edgeBoundaryFinset S).Nonempty := Finset.card_pos.mp (by omega)
-  have hcut_sum : ∑ e ∈ G.edgeBoundaryFinset S, edgeDiffSq x e ≤ E := by
+  classical
+  let C : Finset (Sym2 V) := G.edgeFinset.filter fun e ↦ e.Crosses (S : Set V)
+  have hcut : k ≤ C.card := by
+    rw [card_filter_crosses_eq_unitCutCapacity G S]
+    exact le_edgeConnectivity_iff_forall_unitCutCapacity.mp
+      (isEdgeConnected_iff_le_edgeConnectivity.mp hconn) S hS hSc
+  have hcut_ne : C.Nonempty := Finset.card_pos.mp (by omega)
+  have hcut_sum : ∑ e ∈ C, edgeDiffSq x e ≤ E := by
     rw [← hquad, ← sum_edgeFinset_edgeDiffSq G x]
-    exact Finset.sum_le_sum_of_subset_of_nonneg
-      (fun e he ↦ mem_edgeFinset.mpr (mem_edgeBoundaryFinset_iff.mp he).1)
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
       (fun e _ _ ↦ edgeDiffSq_nonneg x e)
-  have hex_edge : ∃ e ∈ G.edgeBoundaryFinset S, edgeDiffSq x e ≤ δ ^ 2 := by
+  have hex_edge : ∃ e ∈ C, edgeDiffSq x e ≤ δ ^ 2 := by
     by_contra hno
     push Not at hno
-    have hlt : ∑ _e ∈ G.edgeBoundaryFinset S, δ ^ 2 <
-        ∑ e ∈ G.edgeBoundaryFinset S, edgeDiffSq x e :=
+    have hlt : ∑ _e ∈ C, δ ^ 2 < ∑ e ∈ C, edgeDiffSq x e :=
       Finset.sum_lt_sum_of_nonempty hcut_ne fun e he ↦ hno e he
     rw [Finset.sum_const, nsmul_eq_mul] at hlt
-    have hk_le : (k : ℝ) ≤ ((G.edgeBoundaryFinset S).card : ℝ) := Nat.cast_le.mpr hcut
+    have hk_le : (k : ℝ) ≤ (C.card : ℝ) := Nat.cast_le.mpr hcut
     nlinarith [sq_pos_of_pos hδ_pos]
   obtain ⟨e, he_mem, he_le⟩ := hex_edge
   have hex_v : ∃ v : V, t < x v ∧ x v ≤ t + δ := by
     induction e using Sym2.inductionOn with
     | _ a b =>
-      obtain ⟨_, (⟨ha, hb⟩ | ⟨hb, ha⟩)⟩ := sym2_mem_edgeBoundaryFinset_iff.mp he_mem
-      · have hxa : x a ≤ t := (Finset.mem_filter.mp ha).2
-        have hxb : t < x b := not_le.mp fun h ↦ hb (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+      obtain ⟨_, hcross⟩ := Finset.mem_filter.mp he_mem
+      rcases Sym2.crosses_mk_iff.mp hcross with ⟨ha, hb⟩ | ⟨hb, ha⟩
+      · have hxa : x a ≤ t := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
+        have hxb : t < x b :=
+          not_le.mp fun h ↦ hb (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩))
         have hsq : (x b - x a) ^ 2 ≤ δ ^ 2 := by
           have : (x a - x b) ^ 2 ≤ δ ^ 2 := he_le
           linarith [show (x b - x a) ^ 2 = (x a - x b) ^ 2 by ring]
         exact ⟨b, hxb, by nlinarith⟩
-      · have hxb : x b ≤ t := (Finset.mem_filter.mp hb).2
-        have hxa : t < x a := not_le.mp fun h ↦ ha (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+      · have hxb : x b ≤ t := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
+        have hxa : t < x a :=
+          not_le.mp fun h ↦ ha (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩))
         have hsq : (x a - x b) ^ 2 ≤ δ ^ 2 := he_le
         exact ⟨a, hxa, by nlinarith⟩
   obtain ⟨v, htv, hvt⟩ := hex_v
@@ -465,7 +458,7 @@ private lemma exists_good_neighbors_in_interval [Fintype V] [Nontrivial V] [Deci
 graph $G$ on a finite nontrivial vertex set $V$ satisfies
 $((k : \mathbb{R}) / |V|)^3 / 36 \le a(G)$. -/
 theorem algebraicConnectivity_ge_cube_ratio_of_isEdgeConnected [Fintype V] [Nontrivial V]
-    (G : SimpleGraph V) {k : ℕ} (hconn : G.IsEdgeConnected k) :
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ} (hconn : G.IsEdgeConnected k) :
     ((k : ℝ) / (Fintype.card V : ℝ)) ^ 3 / 36 ≤ G.algebraicConnectivity := by
   by_cases hk0 : k = 0
   · subst hk0
@@ -482,7 +475,7 @@ theorem algebraicConnectivity_ge_cube_ratio_of_isEdgeConnected [Fintype V] [Nont
   have hG_conn : G.Connected := hconn.connected (Nat.cast_ne_zero.mpr hk0)
   obtain ⟨x, hx_sq, hx_sum, hx_eig⟩ := exists_unit_eigenvector_algebraicConnectivity G
   set E : ℝ := G.algebraicConnectivity
-  have hE_pos : 0 < E := (algebraicConnectivity_pos_iff_connected G).mpr hG_conn
+  have hE_pos : 0 < E := (algebraicConnectivity_pos_iff_connected G Fintype.one_lt_card).mpr hG_conn
   have hquad : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = E := by
     rw [hx_eig, dotProduct_smul, smul_eq_mul]
     have hdot : x ⬝ᵥ x = 1 := by simpa [dotProduct, sq] using hx_sq
@@ -585,7 +578,7 @@ theorem algebraicConnectivity_ge_cube_ratio_of_isEdgeConnected [Fintype V] [Nont
 $G$ on a finite nontrivial vertex set $V$ satisfies
 $((G.\mathrm{edgeConnectivity}.\mathrm{toNat} : \mathbb{R}) / |V|)^3 / 36 \le a(G)$. -/
 theorem algebraicConnectivity_ge_cube_ratio_edgeConnectivity [Fintype V] [Nontrivial V]
-    (G : SimpleGraph V) :
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     ((G.edgeConnectivity.toNat : ℝ) / (Fintype.card V : ℝ)) ^ 3 / 36 ≤ G.algebraicConnectivity :=
   algebraicConnectivity_ge_cube_ratio_of_isEdgeConnected G
     (isEdgeConnected_iff_le_edgeConnectivity.mpr (coe_toNat_edgeConnectivity G).le)
@@ -593,8 +586,8 @@ theorem algebraicConnectivity_ge_cube_ratio_edgeConnectivity [Fintype V] [Nontri
 /-- Linear edge-connectivity implies a dimension-free spectral gap: if $G$ on a finite nontrivial
 vertex set $V$ is $k$-edge-connected with $c |V| \le k$, then $c^3 / 36 \le a(G)$. -/
 theorem algebraicConnectivity_ge_of_edgeConnectivity_linear [Fintype V] [Nontrivial V]
-    (G : SimpleGraph V) {c : ℝ} {k : ℕ} (hck : c * (Fintype.card V : ℝ) ≤ (k : ℝ))
-    (hconn : G.IsEdgeConnected k) :
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {c : ℝ} {k : ℕ}
+    (hck : c * (Fintype.card V : ℝ) ≤ (k : ℝ)) (hconn : G.IsEdgeConnected k) :
     c ^ 3 / 36 ≤ G.algebraicConnectivity := by
   have hN_pos : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
   have hc_le : c ≤ (k : ℝ) / (Fintype.card V : ℝ) := (le_div_iff₀ hN_pos).mpr hck
@@ -611,17 +604,32 @@ section CompleteAndPathSpectra
 
 variable {V : Type*}
 
-/-- Edge boundary size in the complete graph `⊤`: `|(⊤).edgeBoundaryFinset S| = |S| * |Sᶜ|`. -/
-theorem card_edgeBoundaryFinset_top [Fintype V] [DecidableEq V] (S : Finset V) :
-    ((⊤ : SimpleGraph V).edgeBoundaryFinset S).card = S.card * Sᶜ.card := by
-  rw [card_edgeBoundaryFinset_eq_sum_card_neighborFinset_sdiff]
-  have hterm : ∀ v ∈ S, ((⊤ : SimpleGraph V).neighborFinset v \ S).card = Sᶜ.card := by
-    intro v hv
-    congr 1
-    ext w
-    simp only [Finset.mem_sdiff, mem_neighborFinset, top_adj, Finset.mem_compl]
-    exact ⟨fun h ↦ h.2, fun hw ↦ ⟨fun hEq ↦ hw (hEq ▸ hv), hw⟩⟩
-  rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul]
+/-- Unit cut capacity in the complete graph `⊤`: `(⊤).unitCutCapacity S = |S| * |Sᶜ|`. -/
+theorem unitCutCapacity_top [Fintype V] [DecidableEq V] (S : Finset V) :
+    (⊤ : SimpleGraph V).unitCutCapacity S = S.card * Sᶜ.card := by
+  classical
+  rw [← card_filter_crosses_eq_unitCutCapacity (⊤ : SimpleGraph V) S, ← Finset.card_product]
+  symm
+  refine Finset.card_bij (fun p _ ↦ s(p.1, p.2)) ?_ ?_ ?_
+  · rintro ⟨u, v⟩ hp
+    simp only [Finset.mem_product, Finset.mem_compl] at hp
+    have hne : u ≠ v := fun h ↦ hp.2 (h ▸ hp.1)
+    exact Finset.mem_filter.mpr
+      ⟨mem_edgeFinset.mpr hne, Sym2.crosses_mk_iff.mpr (Or.inl ⟨hp.1, hp.2⟩)⟩
+  · rintro ⟨u₁, v₁⟩ hp₁ ⟨u₂, v₂⟩ hp₂ hEq
+    simp only [Finset.mem_product, Finset.mem_compl] at hp₁ hp₂
+    rcases Sym2.eq_iff.mp hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · rfl
+    · exact (hp₂.2 hp₁.1).elim
+  · intro e he
+    induction e using Sym2.inductionOn with
+    | _ u v =>
+      obtain ⟨_, hcross⟩ := Finset.mem_filter.mp he
+      rcases Sym2.crosses_mk_iff.mp hcross with ⟨hu, hv⟩ | ⟨hv, hu⟩
+      · exact ⟨(u, v), Finset.mem_product.mpr ⟨Finset.mem_coe.mp hu,
+          Finset.mem_compl.mpr (Finset.mem_coe.not.mp hv)⟩, rfl⟩
+      · exact ⟨(v, u), Finset.mem_product.mpr ⟨Finset.mem_coe.mp hv,
+          Finset.mem_compl.mpr (Finset.mem_coe.not.mp hu)⟩, Sym2.eq_swap⟩
 
 /-- The complete graph on a finite nontrivial vertex type `V` has edge-connectivity `|V| - 1`. -/
 theorem edgeConnectivity_top [Fintype V] [Nontrivial V] :
@@ -630,7 +638,7 @@ theorem edgeConnectivity_top [Fintype V] [Nontrivial V] :
   rw [edgeConnectivity_eq_iff]
   constructor
   · intro S hS hSc
-    rw [card_edgeBoundaryFinset_top]
+    rw [unitCutCapacity_top]
     have ha : 1 ≤ S.card := Finset.card_pos.mpr hS
     have hb : 1 ≤ Sᶜ.card := Finset.card_pos.mpr hSc
     have hsum : S.card + Sᶜ.card = Fintype.card V := Finset.card_add_card_compl S
@@ -640,7 +648,7 @@ theorem edgeConnectivity_top [Fintype V] [Nontrivial V] :
     omega
   · obtain ⟨v, w, hne⟩ := exists_pair_ne V
     refine ⟨{v}, Finset.singleton_nonempty v, ⟨w, by simp [hne.symm]⟩, ?_⟩
-    rw [card_edgeBoundaryFinset_top, Finset.card_singleton, one_mul, Finset.card_compl,
+    rw [unitCutCapacity_top, Finset.card_singleton, one_mul, Finset.card_compl,
       Finset.card_singleton]
 
 /-- Every path graph `pathGraph n` with `n ≥ 2` has edge-connectivity `1`. -/
@@ -682,9 +690,8 @@ theorem lapMatrix_eigenvalue_top_eq [Fintype V] [DecidableEq V] {u : V → ℝ} 
 
 /-- On any finite nontrivial vertex type `V`, the algebraic connectivity of the complete graph `⊤`
 equals `|V|`. -/
-theorem algebraicConnectivity_top [Fintype V] [Nontrivial V] :
+theorem algebraicConnectivity_top [Fintype V] [DecidableEq V] [Nontrivial V] :
     (⊤ : SimpleGraph V).algebraicConnectivity = (Fintype.card V : ℝ) := by
-  classical
   obtain ⟨u, hu1, hu0, heig⟩ := exists_unit_eigenvector_algebraicConnectivity (⊤ : SimpleGraph V)
   have hu_ne : u ≠ 0 := fun h0 ↦ by simp [h0] at hu1
   obtain ⟨v₀, hv₀⟩ := Function.ne_iff.mp hu_ne
@@ -692,21 +699,22 @@ theorem algebraicConnectivity_top [Fintype V] [Nontrivial V] :
   rw [lapMatrix_top_mulVec_apply, hu0, sub_zero, Pi.smul_apply, smul_eq_mul] at hcoord
   exact (mul_right_cancel₀ hv₀ hcoord).symm
 
-/-- On any finite nontrivial vertex type `V`, the maximum Laplacian eigenvalue of the complete graph
+/-- On any finite nontrivial vertex type `V`, the largest Laplacian eigenvalue of the complete graph
 `⊤` equals `|V|`. -/
-theorem maxLapEigenvalue_top [Fintype V] [Nontrivial V] :
-    (⊤ : SimpleGraph V).maxLapEigenvalue = (Fintype.card V : ℝ) :=
-  le_antisymm (maxLapEigenvalue_le_card ⊤)
+theorem largestLapEigenvalue_top [Fintype V] [DecidableEq V] [Nontrivial V] :
+    (⊤ : SimpleGraph V).largestLapEigenvalue = (Fintype.card V : ℝ) :=
+  le_antisymm
+    ((largestLapEigenvalue_def (⊤ : SimpleGraph V)).trans_le (lapEigenvalues_le_card ⊤ _))
     ((algebraicConnectivity_top (V := V)).symm.le.trans
-      (algebraicConnectivity_le_maxLapEigenvalue ⊤))
+      (algebraicConnectivity_le_largestLapEigenvalue ⊤))
 
 private lemma mem_spectrum_of_eigenvector [Fintype V] [DecidableEq V] {A : Matrix V V ℝ}
     {u : V → ℝ} {μ : ℝ} (hu : u ≠ 0) (heig : A *ᵥ u = μ • u) :
     μ ∈ spectrum ℝ A := by
-  rw [← Matrix.spectrum_toLin']
+  rw [← Matrix.spectrum_mulVecLin]
   apply Module.End.HasEigenvalue.mem_spectrum
   exact Module.End.hasEigenvalue_of_hasEigenvector
-    ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.toLin'_apply] using heig), hu⟩
+    ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.mulVecLin_apply] using heig), hu⟩
 
 /-- The real spectrum of the complete-graph Laplacian `(⊤ : SimpleGraph V).lapMatrix ℝ` on a finite
 nontrivial vertex type `V` is `{0, |V|}`. -/
@@ -726,106 +734,59 @@ theorem mem_spectrum_lapMatrix_top_iff [Fintype V] [DecidableEq V] [Nontrivial V
       rw [algebraicConnectivity_top] at heig
       exact mem_spectrum_of_eigenvector (fun h0 ↦ by simp [h0] at hu1) heig
 
-private lemma mem_spectrum_iff_of_orthonormalBasis [Fintype V] [DecidableEq V] {ι : Type*}
-    [Fintype ι] {A : Matrix V V ℝ} (hA : A.IsHermitian)
-    (b : OrthonormalBasis ι ℝ (EuclideanSpace ℝ V)) (lam : ι → ℝ)
-    (hb : ∀ i : ι, A *ᵥ ⇑(b i) = lam i • ⇑(b i)) (μ : ℝ) :
-    μ ∈ spectrum ℝ A ↔ ∃ i : ι, μ = lam i := by
-  constructor
-  · intro hμ
-    rw [hA.spectrum_real_eq_range_eigenvalues] at hμ
-    obtain ⟨v, rfl⟩ := hμ
-    let x : EuclideanSpace ℝ V := hA.eigenvectorBasis v
-    have hx_ne : x ≠ 0 := hA.eigenvectorBasis.orthonormal.ne_zero v
-    have hex_i : ∃ i : ι, ⟪b i, x⟫_ℝ ≠ 0 := by
-      by_contra hall
-      push Not at hall
-      have hsum : x = 0 := by
-        rw [← b.sum_repr' x]
-        exact Finset.sum_eq_zero fun i _ ↦ by simp [hall i]
-      exact hx_ne hsum
-    obtain ⟨i, hi⟩ := hex_i
-    let L : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V := Matrix.toEuclideanLin A
-    have hL_symm : L.IsSymmetric := Matrix.isSymmetric_toEuclideanLin_iff.mpr hA
-    have hLx : L x = hA.eigenvalues v • x := PiLp.ext fun w ↦ by
-      simpa [L, Matrix.toLpLin_apply, x] using congr_fun (hA.mulVec_eigenvectorBasis v) w
-    have hLb : L (b i) = lam i • b i := PiLp.ext fun w ↦ by
-      simpa [L, Matrix.toLpLin_apply] using congr_fun (hb i) w
-    have hEq : hA.eigenvalues v * ⟪b i, x⟫_ℝ = lam i * ⟪b i, x⟫_ℝ := by
-      calc
-        hA.eigenvalues v * ⟪b i, x⟫_ℝ = ⟪b i, L x⟫_ℝ := by rw [hLx, inner_smul_right]
-        _ = ⟪L (b i), x⟫_ℝ := (hL_symm (b i) x).symm
-        _ = lam i * ⟪b i, x⟫_ℝ := by rw [hLb, inner_smul_left, starRingEnd_apply, star_trivial]
-    exact ⟨i, mul_right_cancel₀ hi hEq⟩
-  · rintro ⟨i, rfl⟩
-    have hne : (⇑(b i) : V → ℝ) ≠ 0 := fun h0 ↦
-      b.orthonormal.ne_zero i (PiLp.ext fun w ↦ congr_fun h0 w)
-    exact mem_spectrum_of_eigenvector hne (hb i)
-
 /-- Complete real Laplacian spectrum of the path graph `pathGraph n`:
 `μ ∈ spectrum ℝ ((pathGraph n).lapMatrix ℝ)` if and only if
 `μ = 2 - 2 * cos (π * j / n)` for some `j : Fin n`. -/
 theorem mem_spectrum_lapMatrix_pathGraph_iff (n : ℕ) (μ : ℝ) :
     μ ∈ spectrum ℝ ((pathGraph n).lapMatrix ℝ) ↔
       ∃ j : Fin n, μ = 2 - 2 * Real.cos (Real.pi * (j : ℝ) / (n : ℝ)) := by
-  rw [mem_spectrum_iff_of_orthonormalBasis ((pathGraph n).isHermitian_lapMatrix ℝ)
-    (pathLaplacianBasis n) (fun j : Fin n ↦ pathLaplacianEigenvalue n j)
-    (lapMatrix_mulVec_pathLaplacianBasis n)]
-  refine exists_congr fun j ↦ ?_
-  rw [pathLaplacianEigenvalue_eq_two_sub_two_cos]
+  rw [← mem_lapSpectrum_iff, lapSpectrum_pathGraph, Multiset.mem_map]
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    exact ⟨⟨j, Multiset.mem_range.mp hj⟩, rfl⟩
+  · rintro ⟨j, rfl⟩
+    exact ⟨j.val, Multiset.mem_range.mpr j.isLt, rfl⟩
 
-/-- Exact maximum Laplacian eigenvalue of the path graph `pathGraph n` for `n ≥ 1`:
-`(pathGraph n).maxLapEigenvalue = 2 - 2 * cos (π * (n - 1) / n)`. -/
-theorem maxLapEigenvalue_pathGraph {n : ℕ} (hn : 1 ≤ n) :
-    (pathGraph n).maxLapEigenvalue =
+/-- Exact largest Laplacian eigenvalue of the path graph `pathGraph n` for `n ≠ 0`:
+`(pathGraph n).largestLapEigenvalue = 2 - 2 * cos (π * (n - 1) / n)`. -/
+theorem largestLapEigenvalue_pathGraph (n : ℕ) [NeZero n] :
+    (pathGraph n).largestLapEigenvalue =
       2 - 2 * Real.cos (Real.pi * ((n - 1 : ℕ) : ℝ) / (n : ℝ)) := by
-  rw [← pathLaplacianEigenvalue_eq_two_sub_two_cos n (n - 1)]
-  have hpos : 0 < n := hn
-  have hle : (pathGraph n).maxLapEigenvalue ≤ pathLaplacianEigenvalue n (n - 1) := by
-    let hH := (pathGraph n).isHermitian_lapMatrix ℝ
-    let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin n)))
-    let i₀ : Fin n := e ⟨0, by simpa using hpos⟩
-    have hmem : (pathGraph n).maxLapEigenvalue ∈ spectrum ℝ ((pathGraph n).lapMatrix ℝ) := by
-      have hEq : (pathGraph n).maxLapEigenvalue = hH.eigenvalues i₀ := by
-        rw [maxLapEigenvalue_def]
-        simp [hpos, Matrix.IsHermitian.eigenvalues, i₀, e]
-      rw [hEq]
-      exact hH.eigenvalues_mem_spectrum_real i₀
-    rw [mem_spectrum_iff_of_orthonormalBasis hH (pathLaplacianBasis n)
-      (fun j : Fin n ↦ pathLaplacianEigenvalue n j)
-      (lapMatrix_mulVec_pathLaplacianBasis n)] at hmem
+  have hpos : 0 < n := NeZero.pos n
+  have hle : (pathGraph n).largestLapEigenvalue ≤
+      2 - 2 * Real.cos (Real.pi * ((n - 1 : ℕ) : ℝ) / (n : ℝ)) := by
+    have hmem : (pathGraph n).largestLapEigenvalue ∈ spectrum ℝ ((pathGraph n).lapMatrix ℝ) := by
+      rw [← mem_lapSpectrum_iff, lapSpectrum_eq_map_lapEigenvalues, largestLapEigenvalue_def]
+      exact Multiset.mem_map_of_mem _ (Finset.mem_val.mpr (Finset.mem_univ _))
+    rw [mem_spectrum_lapMatrix_pathGraph_iff] at hmem
     obtain ⟨j, hj⟩ := hmem
-    rw [hj]
+    rw [hj, ← pathLaplacianEigenvalue_eq_two_sub_two_cos,
+      ← pathLaplacianEigenvalue_eq_two_sub_two_cos]
     exact pathLaplacianEigenvalue_mono (Nat.le_sub_one_of_lt j.isLt) (Nat.sub_le n 1)
-  have hge : pathLaplacianEigenvalue n (n - 1) ≤ (pathGraph n).maxLapEigenvalue := by
-    let jmax : Fin n := ⟨n - 1, Nat.sub_lt hpos Nat.one_pos⟩
-    have hne : (⇑(pathLaplacianBasis n jmax) : Fin n → ℝ) ≠ 0 := fun h0 ↦
-      (pathLaplacianBasis n).orthonormal.ne_zero jmax (PiLp.ext fun w ↦ congr_fun h0 w)
-    exact le_maxLapEigenvalue_of_eigenvector (pathGraph n) hne
-      (lapMatrix_mulVec_pathLaplacianBasis n jmax)
+  have hge : 2 - 2 * Real.cos (Real.pi * ((n - 1 : ℕ) : ℝ) / (n : ℝ)) ≤
+      (pathGraph n).largestLapEigenvalue :=
+    le_largestLapEigenvalue_of_eigenvector (pathGraph n)
+      (TauCeti.pathCosVec_ne_zero (Nat.sub_lt hpos Nat.one_pos))
+      (lapMatrix_pathGraph_mulVec_pathCosVec n (n - 1))
   exact le_antisymm hle hge
 
-/-- Strict universal upper bound `(pathGraph n).maxLapEigenvalue < 4` for every `n : ℕ`. -/
-theorem maxLapEigenvalue_pathGraph_lt_four (n : ℕ) :
-    (pathGraph n).maxLapEigenvalue < 4 := by
-  by_cases hn0 : n = 0
-  · subst hn0
-    rw [maxLapEigenvalue_isEmpty]
-    norm_num
-  · have hn : 1 ≤ n := Nat.pos_of_ne_zero hn0
-    rw [maxLapEigenvalue_pathGraph hn]
-    set θ : ℝ := Real.pi * ((n - 1 : ℕ) : ℝ) / (n : ℝ)
-    have hθ_nn : 0 ≤ θ := by dsimp [θ]; positivity
-    have hθ_lt : θ < Real.pi := by
-      dsimp [θ]
-      have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
-      rw [div_lt_iff₀ hn_pos]
-      have hsub : ((n - 1 : ℕ) : ℝ) < (n : ℝ) := by exact_mod_cast Nat.sub_lt hn Nat.one_pos
-      nlinarith [Real.pi_pos]
-    have hcos : -1 < Real.cos θ := by
-      rw [← Real.cos_pi]
-      exact Real.strictAntiOn_cos ⟨hθ_nn, hθ_lt.le⟩ ⟨Real.pi_pos.le, le_rfl⟩ hθ_lt
-    linarith
+/-- Strict universal upper bound `(pathGraph n).largestLapEigenvalue < 4` for every `n ≠ 0`. -/
+theorem largestLapEigenvalue_pathGraph_lt_four (n : ℕ) [NeZero n] :
+    (pathGraph n).largestLapEigenvalue < 4 := by
+  have hn : 1 ≤ n := NeZero.one_le
+  rw [largestLapEigenvalue_pathGraph]
+  set θ : ℝ := Real.pi * ((n - 1 : ℕ) : ℝ) / (n : ℝ)
+  have hθ_nn : 0 ≤ θ := by dsimp [θ]; positivity
+  have hθ_lt : θ < Real.pi := by
+    dsimp [θ]
+    have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
+    rw [div_lt_iff₀ hn_pos]
+    have hsub : ((n - 1 : ℕ) : ℝ) < (n : ℝ) := by exact_mod_cast Nat.sub_lt hn Nat.one_pos
+    nlinarith [Real.pi_pos]
+  have hcos : -1 < Real.cos θ := by
+    rw [← Real.cos_pi]
+    exact Real.strictAntiOn_cos ⟨hθ_nn, hθ_lt.le⟩ ⟨Real.pi_pos.le, le_rfl⟩ hθ_lt
+  linarith
 
 /-- Sharp refutation of the linear lower bound $a(G) \ge 2\kappa'(G)/|V|$: on the $5$-vertex path
 graph $P_5$, $a(P_5) = (3 - \sqrt{5})/2 < 2/5 = 2\kappa'(P_5)/5$. -/
@@ -855,10 +816,10 @@ theorem algebraicConnectivity_top_fin_three :
     (⊤ : SimpleGraph (Fin 3)).algebraicConnectivity = 3 := by
   simpa using algebraicConnectivity_top (V := Fin 3)
 
-/-- Concrete witness: the complete graph $K_3$ has maximum Laplacian eigenvalue $3$. -/
-theorem maxLapEigenvalue_top_fin_three :
-    (⊤ : SimpleGraph (Fin 3)).maxLapEigenvalue = 3 := by
-  simpa using maxLapEigenvalue_top (V := Fin 3)
+/-- Concrete witness: the complete graph $K_3$ has largest Laplacian eigenvalue $3$. -/
+theorem largestLapEigenvalue_top_fin_three :
+    (⊤ : SimpleGraph (Fin 3)).largestLapEigenvalue = 3 := by
+  simpa using largestLapEigenvalue_top (V := Fin 3)
 
 /-- Concrete witness: the $3$-vertex path graph $P_3$ has algebraic connectivity $1$. -/
 theorem algebraicConnectivity_pathGraph_three :
@@ -866,11 +827,11 @@ theorem algebraicConnectivity_pathGraph_three :
   rw [algebraicConnectivity_pathGraph_eq_two_sub_two_cos (by decide : 2 ≤ 3)]
   norm_num [Real.cos_pi_div_three]
 
-/-- Concrete witness: the $3$-vertex path graph $P_3$ has maximum Laplacian eigenvalue $3$
+/-- Concrete witness: the $3$-vertex path graph $P_3$ has largest Laplacian eigenvalue $3$
 (attaining the universal upper bound $\lambda_{\max}(G) \le |V|$). -/
-theorem maxLapEigenvalue_pathGraph_three :
-    (pathGraph 3).maxLapEigenvalue = 3 := by
-  rw [maxLapEigenvalue_pathGraph (by decide : 1 ≤ 3)]
+theorem largestLapEigenvalue_pathGraph_three :
+    (pathGraph 3).largestLapEigenvalue = 3 := by
+  rw [largestLapEigenvalue_pathGraph]
   have harg : Real.pi * ((3 - 1 : ℕ) : ℝ) / ((3 : ℕ) : ℝ) = Real.pi - Real.pi / 3 := by
     norm_num; ring
   rw [harg, Real.cos_pi_sub, Real.cos_pi_div_three]
@@ -889,11 +850,11 @@ theorem algebraicConnectivity_pathGraph_five :
   norm_num [Real.cos_pi_div_five]
   ring
 
-/-- Concrete witness: the $5$-vertex path graph $P_5$ has maximum Laplacian eigenvalue
+/-- Concrete witness: the $5$-vertex path graph $P_5$ has largest Laplacian eigenvalue
 $(5 + \sqrt{5}) / 2$. -/
-theorem maxLapEigenvalue_pathGraph_five :
-    (pathGraph 5).maxLapEigenvalue = (5 + Real.sqrt 5) / 2 := by
-  rw [maxLapEigenvalue_pathGraph (by decide : 1 ≤ 5)]
+theorem largestLapEigenvalue_pathGraph_five :
+    (pathGraph 5).largestLapEigenvalue = (5 + Real.sqrt 5) / 2 := by
+  rw [largestLapEigenvalue_pathGraph]
   have harg : Real.pi * ((5 - 1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) = Real.pi - Real.pi / 5 := by
     norm_num; ring
   rw [harg, Real.cos_pi_sub, Real.cos_pi_div_five]

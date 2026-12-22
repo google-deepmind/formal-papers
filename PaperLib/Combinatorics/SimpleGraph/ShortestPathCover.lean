@@ -87,6 +87,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   **29** (2004), 383–393, doi:10.1287/moor.1030.0070.
 * O. R. Oellermann and J. Peters-Fransen, *The strong metric dimension of graphs and digraphs*,
   Discrete Applied Mathematics **155** (2006), 356–364, doi:10.1016/j.dam.2006.06.009.
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *The geodesic transversal problem on some
+  networks*, arXiv:2109.09372 (2021) (source licensed under CC0 1.0).
 
 ## Tags
 

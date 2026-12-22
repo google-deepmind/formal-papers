@@ -51,17 +51,17 @@ private lemma starAlgEquiv_sot_closure_unitBall {M₁ : VonNeumannAlgebra H₁}
     {M₂ : VonNeumannAlgebra H₂} (e : M₁ ≃⋆ₐ[ℂ] M₂)
     {S₁ : StarSubalgebra ℂ (H₁ →L[ℂ] H₁)} {S₂ : StarSubalgebra ℂ (H₂ →L[ℂ] H₂)}
     (hS₁ : S₁ ≤ M₁.toStarSubalgebra) (_hS₂ : S₂ ≤ M₂.toStarSubalgebra)
-    (heS : ∀ x : M₁, x.1 ∈ S₁ → (e x).1 ∈ S₂)
-    {a : M₁} (ha : a.1 ∈ (S₁ : Set (H₁ →L[ℂ] H₁)).centralizer.centralizer)
-    (ha_ball : ‖a.1‖ ≤ 1) :
-    (e a).1 ∈ (S₂ : Set (H₂ →L[ℂ] H₂)).centralizer.centralizer := by
+    (heS : ∀ x : M₁, x.val ∈ S₁ → (e x).val ∈ S₂)
+    {a : M₁} (ha : a.val ∈ (S₁ : Set (H₁ →L[ℂ] H₁)).centralizer.centralizer)
+    (ha_ball : ‖a.val‖ ≤ 1) :
+    (e a).val ∈ (S₂ : Set (H₂ →L[ℂ] H₂)).centralizer.centralizer := by
   let q₁ := ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H₁ H₁
   let q₂ := ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H₂ H₂
-  have hmem₁ : q₁ a.1 ∈ closure (q₁ '' ((S₁ : Set (H₁ →L[ℂ] H₁)) ∩ closedBall 0 1)) := by
+  have hmem₁ : q₁ a.val ∈ closure (q₁ '' ((S₁ : Set (H₁ →L[ℂ] H₁)) ∩ closedBall 0 1)) := by
     rw [S₁.closure_image_toPointwiseConvergenceCLM_inter_closedBall]
-    exact ⟨a.1, ⟨ha, mem_closedBall_zero_iff.mpr ha_ball⟩, rfl⟩
-  let T₁ : Set M₁ := {x : M₁ | x.1 ∈ (S₁ : Set (H₁ →L[ℂ] H₁)) ∧ ‖x.1‖ ≤ 1}
-  let l : Filter M₁ := Filter.comap (fun x : M₁ ↦ q₁ x.1) (𝓝 (q₁ a.1)) ⊓ 𝓟 T₁
+    exact ⟨a.val, ⟨ha, mem_closedBall_zero_iff.mpr ha_ball⟩, rfl⟩
+  let T₁ : Set M₁ := {x : M₁ | x.val ∈ (S₁ : Set (H₁ →L[ℂ] H₁)) ∧ ‖x.val‖ ≤ 1}
+  let l : Filter M₁ := Filter.comap (fun x : M₁ ↦ q₁ x.val) (𝓝 (q₁ a.val)) ⊓ 𝓟 T₁
   have hl_ne : l.NeBot := by
     rw [Filter.inf_principal_neBot_iff]
     intro U hU
@@ -72,48 +72,48 @@ private lemma starAlgEquiv_sot_closure_unitBall {M₁ : VonNeumannAlgebra H₁}
     have hyM₁ : y ∈ M₁ := hS₁ hyS
     refine ⟨⟨y, hyM₁⟩, hV_sub hyV, hyS, ?_⟩
     simpa [mem_closedBall_zero_iff] using hy_ball
-  have hbd : ∀ᶠ x in l, ‖(x - a : M₁).1‖ ≤ 2 := by
+  have hbd : ∀ᶠ x in l, ‖(x - a : M₁).val‖ ≤ 2 := by
     refine Filter.mem_inf_of_right ?_
     filter_upwards [Filter.mem_principal_self T₁] with x hx
-    change ‖x.1 - a.1‖ ≤ 2
-    calc ‖x.1 - a.1‖ ≤ ‖x.1‖ + ‖a.1‖ := norm_sub_le x.1 a.1
+    change ‖x.val - a.val‖ ≤ 2
+    calc ‖x.val - a.val‖ ≤ ‖x.val‖ + ‖a.val‖ := norm_sub_le x.val a.val
       _ ≤ 1 + 1 := add_le_add hx.2 ha_ball
       _ = 2 := by norm_num
-  have hsot : ∀ ξ : H₁, Tendsto (fun x : M₁ ↦ ((x - a : M₁).1 ξ)) l (𝓝 0) := fun ξ ↦ by
-    have hq_lim : Tendsto (fun x : M₁ ↦ q₁ x.1) l (𝓝 (q₁ a.1)) :=
+  have hsot : ∀ ξ : H₁, Tendsto (fun x : M₁ ↦ ((x - a : M₁).val ξ)) l (𝓝 0) := fun ξ ↦ by
+    have hq_lim : Tendsto (fun x : M₁ ↦ q₁ x.val) l (𝓝 (q₁ a.val)) :=
       tendsto_comap.mono_left inf_le_left
     rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto] at hq_lim
-    have hsub : Tendsto (fun x : M₁ ↦ x.1 ξ - a.1 ξ) l (𝓝 (a.1 ξ - a.1 ξ)) :=
+    have hsub : Tendsto (fun x : M₁ ↦ x.val ξ - a.val ξ) l (𝓝 (a.val ξ - a.val ξ)) :=
       (hq_lim ξ).sub tendsto_const_nhds
-    have hdiff : ∀ x : M₁, (x - a : M₁).1 ξ = x.1 ξ - a.1 ξ := fun _ ↦ rfl
+    have hdiff : ∀ x : M₁, (x - a : M₁).val ξ = x.val ξ - a.val ξ := fun _ ↦ rfl
     simp_rw [hdiff]
     simpa only [sub_self] using hsub
-  have he_lim : ∀ η : H₂, Tendsto (fun x : M₁ ↦ ((e (x - a)).1 η)) l (𝓝 0) :=
+  have he_lim : ∀ η : H₂, Tendsto (fun x : M₁ ↦ ((e (x - a)).val η)) l (𝓝 0) :=
     starAlgEquiv_sot_tendsto_zero (l := l) (f := fun x : M₁ ↦ x - a) e hbd hsot
-  have heq₂_lim : Tendsto (fun x : M₁ ↦ q₂ (e x).1) l (𝓝 (q₂ (e a).1)) := by
+  have heq₂_lim : Tendsto (fun x : M₁ ↦ q₂ (e x).val) l (𝓝 (q₂ (e a).val)) := by
     rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
     intro η
-    have h1 : Tendsto (fun x : M₁ ↦ (e (x - a)).1 η + (e a).1 η) l (𝓝 (0 + (e a).1 η)) :=
+    have h1 : Tendsto (fun x : M₁ ↦ (e (x - a)).val η + (e a).val η) l (𝓝 (0 + (e a).val η)) :=
       (he_lim η).add tendsto_const_nhds
     rw [zero_add] at h1
     refine h1.congr' (Eventually.of_forall fun x ↦ ?_)
-    have hsub : ((e (x - a)).1 η) = (e x).1 η - (e a).1 η := by
+    have hsub : ((e (x - a)).val η) = (e x).val η - (e a).val η := by
       rw [map_sub]; rfl
-    change (e (x - a)).1 η + (e a).1 η = (e x).1 η
+    change (e (x - a)).val η + (e a).val η = (e x).val η
     rw [hsub, sub_add_cancel]
-  have hmem₂ : q₂ (e a).1 ∈ closure (q₂ '' ((S₂ : Set (H₂ →L[ℂ] H₂)) ∩ closedBall 0 1)) := by
-    refine mem_closure_of_tendsto (f := fun x : M₁ ↦ q₂ (e x).1) heq₂_lim ?_
+  have hmem₂ : q₂ (e a).val ∈ closure (q₂ '' ((S₂ : Set (H₂ →L[ℂ] H₂)) ∩ closedBall 0 1)) := by
+    refine mem_closure_of_tendsto (f := fun x : M₁ ↦ q₂ (e x).val) heq₂_lim ?_
     refine Filter.mem_inf_of_right ?_
     filter_upwards [Filter.mem_principal_self T₁] with x hx
-    refine ⟨(e x).1, ⟨heS x hx.1, mem_closedBall_zero_iff.mpr ?_⟩, rfl⟩
+    refine ⟨(e x).val, ⟨heS x hx.1, mem_closedBall_zero_iff.mpr ?_⟩, rfl⟩
     have hnorm : ‖e x‖ = ‖x‖ :=
       NonUnitalStarAlgHom.norm_map e.toStarAlgHom.toNonUnitalStarAlgHom e.injective x
-    change ‖(e x).1‖ ≤ 1
-    rw [show ‖(e x).1‖ = ‖e x‖ from rfl, hnorm]
+    change ‖(e x).val‖ ≤ 1
+    rw [show ‖(e x).val‖ = ‖e x‖ from rfl, hnorm]
     exact hx.2
   rw [S₂.closure_image_toPointwiseConvergenceCLM_inter_closedBall] at hmem₂
   rcases hmem₂ with ⟨b, ⟨hb_cc, _⟩, hbq⟩
-  have hbeq : b = (e a).1 := by
+  have hbeq : b = (e a).val := by
     ext η; exact DFunLike.congr_fun hbq η
   rwa [← hbeq]
 
@@ -134,38 +134,38 @@ theorem IsAFD.of_starAlgEquiv {M₁ : VonNeumannAlgebra H₁} {M₂ : VonNeumann
   · exact StarSubalgebra.map_mono (StarSubalgebra.comap_mono (hmono hmn))
   · let f : F n →ₗ[ℂ] G n :=
       { toFun := fun x ↦
-          ⟨(e ⟨x.1, hF_le n x.2⟩).1,
-            StarSubalgebra.mem_map.mpr ⟨⟨x.1, hF_le n x.2⟩, x.2, rfl⟩⟩
+          ⟨(e ⟨x.val, hF_le n x.property⟩).val,
+            StarSubalgebra.mem_map.mpr ⟨⟨x.val, hF_le n x.property⟩, x.property, rfl⟩⟩
         map_add' := fun x y ↦ Subtype.ext <| by
-          have hadd : (⟨x.1 + y.1, hF_le n (add_mem x.2 y.2)⟩ : M₁) =
-              ⟨x.1, hF_le n x.2⟩ + ⟨y.1, hF_le n y.2⟩ := rfl
-          have hm := congrArg (fun z : M₂ ↦ z.1)
-            (e.map_add ⟨x.1, hF_le n x.2⟩ ⟨y.1, hF_le n y.2⟩)
-          change (e ⟨x.1 + y.1, _⟩).1 = (e ⟨x.1, _⟩).1 + (e ⟨y.1, _⟩).1
+          have hadd : (⟨x.val + y.val, hF_le n (add_mem x.property y.property)⟩ : M₁) =
+              ⟨x.val, hF_le n x.property⟩ + ⟨y.val, hF_le n y.property⟩ := rfl
+          have hm := congrArg (fun z : M₂ ↦ z.val)
+            (e.map_add ⟨x.val, hF_le n x.property⟩ ⟨y.val, hF_le n y.property⟩)
+          change (e ⟨x.val + y.val, _⟩).val = (e ⟨x.val, _⟩).val + (e ⟨y.val, _⟩).val
           rw [hadd]
           exact hm
         map_smul' := fun c x ↦ Subtype.ext <| by
-          have hsm : (⟨c • x.1, hF_le n (SMulMemClass.smul_mem c x.2)⟩ : M₁) =
-              c • ⟨x.1, hF_le n x.2⟩ := rfl
-          have he_sm : e (c • ⟨x.1, hF_le n x.2⟩) = c • e ⟨x.1, hF_le n x.2⟩ := by
+          have hsm : (⟨c • x.val, hF_le n (SMulMemClass.smul_mem c x.property)⟩ : M₁) =
+              c • ⟨x.val, hF_le n x.property⟩ := rfl
+          have he_sm : e (c • ⟨x.val, hF_le n x.property⟩) = c • e ⟨x.val, hF_le n x.property⟩ := by
             have hc : e (algebraMap ℂ M₁ c) = algebraMap ℂ M₂ c := e.toAlgEquiv.commutes c
             rw [Algebra.smul_def, map_mul, hc, ← Algebra.smul_def]
-          have hm := congrArg (fun z : M₂ ↦ z.1) he_sm
-          change (e ⟨c • x.1, _⟩).1 = c • (e ⟨x.1, _⟩).1
+          have hm := congrArg (fun z : M₂ ↦ z.val) he_sm
+          change (e ⟨c • x.val, _⟩).val = c • (e ⟨x.val, _⟩).val
           rw [hsm]
           exact hm }
     have _ : FiniteDimensional ℂ (F n) := hfin n
     refine Module.Finite.of_surjective f ?_
     rintro ⟨a, ha⟩
     obtain ⟨x, hx, hxa⟩ := StarSubalgebra.mem_map.mp ha
-    exact ⟨⟨x.1, hx⟩, Subtype.ext hxa⟩
+    exact ⟨⟨x.val, hx⟩, Subtype.ext hxa⟩
   · apply SetLike.coe_injective
     apply le_antisymm
     · rw [coe_adjoin_iUnion_starSubalgebra]
       have hsub : (⋃ n, (G n : Set (H₂ →L[ℂ] H₂))) ⊆ (M₂ : Set (H₂ →L[ℂ] H₂)) := by
         rintro a ⟨_, ⟨n, rfl⟩, ha⟩
         obtain ⟨x, _, rfl⟩ := StarSubalgebra.mem_map.mp ha
-        exact (e x).2
+        exact (e x).property
       calc (⋃ n, (G n : Set (H₂ →L[ℂ] H₂))).centralizer.centralizer
           ⊆ (M₂ : Set (H₂ →L[ℂ] H₂)).centralizer.centralizer :=
             Set.centralizer_subset (Set.centralizer_subset hsub)
@@ -177,13 +177,13 @@ theorem IsAFD.of_starAlgEquiv {M₁ : VonNeumannAlgebra H₁} {M₂ : VonNeumann
       have hS₂ : S₂ ≤ M₂.toStarSubalgebra := by
         refine StarAlgebra.adjoin_le (Set.iUnion_subset fun n a ha ↦ ?_)
         obtain ⟨x, _, rfl⟩ := StarSubalgebra.mem_map.mp ha
-        exact (e x).2
-      have heS : ∀ x : M₁, x.1 ∈ S₁ → (e x).1 ∈ S₂ := by
+        exact (e x).property
+      have heS : ∀ x : M₁, x.val ∈ S₁ → (e x).val ∈ S₂ := by
         let T : StarSubalgebra ℂ M₁ := S₂.comap (M₂.toStarSubalgebra.subtype.comp e.toStarAlgHom)
         have hT : S₁ ≤ T.map M₁.toStarSubalgebra.subtype := by
           refine StarAlgebra.adjoin_le (Set.iUnion_subset fun n a ha ↦ ?_)
           refine ⟨⟨a, hF_le n ha⟩, ?_, rfl⟩
-          change (e ⟨a, hF_le n ha⟩).1 ∈ S₂
+          change (e ⟨a, hF_le n ha⟩).val ∈ S₂
           exact StarAlgebra.subset_adjoin ℂ _ (Set.mem_iUnion.mpr ⟨n,
             StarSubalgebra.mem_map.mpr ⟨⟨a, hF_le n ha⟩, ha, rfl⟩⟩)
         intro x hx
@@ -209,13 +209,13 @@ theorem IsAFD.of_starAlgEquiv {M₁ : VonNeumannAlgebra H₁} {M₂ : VonNeumann
       intro b hb
       let b' : M₂ := ⟨b, hb⟩
       let a : M₁ := e.symm b'
-      let r : ℝ := ‖a.1‖ + 1
+      let r : ℝ := ‖a.val‖ + 1
       have hr_pos : 0 < r := by positivity
       let a₀ : M₁ := ((r⁻¹ : ℝ) : ℂ) • a
-      have ha₀_cc : a₀.1 ∈ (S₁ : Set (H₁ →L[ℂ] H₁)).centralizer.centralizer := by
-        rw [hS₁_cc]; exact a₀.2
-      have ha₀_ball : ‖a₀.1‖ ≤ 1 := by
-        change ‖((r⁻¹ : ℝ) : ℂ) • a.1‖ ≤ 1
+      have ha₀_cc : a₀.val ∈ (S₁ : Set (H₁ →L[ℂ] H₁)).centralizer.centralizer := by
+        rw [hS₁_cc]; exact a₀.property
+      have ha₀_ball : ‖a₀.val‖ ≤ 1 := by
+        change ‖((r⁻¹ : ℝ) : ℂ) • a.val‖ ≤ 1
         rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
         exact (inv_mul_le_one₀ hr_pos).mpr (by linarith)
       have hres := starAlgEquiv_sot_closure_unitBall e hS₁ hS₂ heS ha₀_cc ha₀_ball
@@ -229,22 +229,22 @@ theorem IsAFD.of_starAlgEquiv {M₁ : VonNeumannAlgebra H₁} {M₂ : VonNeumann
               Set.centralizer_subset (Set.centralizer_subset hS₂_le)
           _ = (adjoin (⋃ n, (G n : Set (H₂ →L[ℂ] H₂))) : Set (H₂ →L[ℂ] H₂)) :=
               (adjoin _).centralizer_centralizer
-      have ha_mem : (e a).1 ∈ adjoin (⋃ n, (G n : Set (H₂ →L[ℂ] H₂))) := by
-        have hmul : (e a).1 = (r : ℂ) • (e a₀).1 := by
+      have ha_mem : (e a).val ∈ adjoin (⋃ n, (G n : Set (H₂ →L[ℂ] H₂))) := by
+        have hmul : (e a).val = (r : ℂ) • (e a₀).val := by
           have ha_eq : a = (r : ℂ) • a₀ := by
             apply Subtype.ext
-            change a.1 = (r : ℂ) • (((r⁻¹ : ℝ) : ℂ) • a.1)
+            change a.val = (r : ℂ) • (((r⁻¹ : ℝ) : ℂ) • a.val)
             rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ hr_pos.ne', Complex.ofReal_one,
               one_smul]
           have he_smul : e a = (r : ℂ) • e a₀ := by
             have hc : e (algebraMap ℂ M₁ (r : ℂ)) = algebraMap ℂ M₂ (r : ℂ) :=
               e.toAlgEquiv.commutes (r : ℂ)
             rw [ha_eq, Algebra.smul_def, map_mul, hc, ← Algebra.smul_def]
-          exact congrArg (fun z : M₂ ↦ z.1) he_smul
+          exact congrArg (fun z : M₂ ↦ z.val) he_smul
         rw [hmul]
         exact SMulMemClass.smul_mem (r : ℂ) (hS₂_sub hres)
-      have hba : (e a).1 = b := by
-        change (e (e.symm b')).1 = b'.1
+      have hba : (e a).val = b := by
+        change (e (e.symm b')).val = b'.val
         rw [e.apply_symm_apply]
       rwa [hba] at ha_mem
 
@@ -262,34 +262,34 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 private lemma norm_sub_spectralApprox_le {M : VonNeumannAlgebra H}
     {x : M} (hx : 0 ≤ x) (hx_le : x ≤ 1) {N : ℕ} (hN : 0 < N) :
-    ‖x.1 - (((1 / (N : ℝ) : ℝ) : ℂ) •
-      ∑ k ∈ Finset.Ico 1 N, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).1)‖ ≤ 1 / (N : ℝ) := by
+    ‖x.val - (((1 / (N : ℝ) : ℝ) : ℂ) •
+      ∑ k ∈ Finset.Ico 1 N, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).val)‖ ≤ 1 / (N : ℝ) := by
   have hx1 : x ≤ (1 : ℝ) • (1 : M) := by simpa using hx_le
   obtain ⟨hlo, hhi⟩ := spectral_sandwich (x := x) hx one_pos hx1 hN
   have h1 : ∀ s : Finset ℕ,
-      (((1 / (N : ℝ) : ℝ) : ℂ) • ∑ k ∈ s, spectralProjGt x hx ((k : ℝ) * 1 / N) : M).1 =
+      (((1 / (N : ℝ) : ℝ) : ℂ) • ∑ k ∈ s, spectralProjGt x hx ((k : ℝ) * 1 / N) : M).val =
         ((1 / (N : ℝ) : ℝ) : ℂ) •
-          ∑ k ∈ s, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).1 := fun s ↦ by
+          ∑ k ∈ s, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).val := fun s ↦ by
     change ((1 / (N : ℝ) : ℝ) : ℂ) • M.toStarSubalgebra.subtype (∑ k ∈ s, _) = _
     rw [map_sum]; rfl
   let A : H →L[ℂ] H := ((1 / (N : ℝ) : ℝ) : ℂ) •
-    ∑ k ∈ Finset.Ico 1 N, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).1
+    ∑ k ∈ Finset.Ico 1 N, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).val
   let B₀ : H →L[ℂ] H :=
-    ((1 / (N : ℝ) : ℝ) : ℂ) • (spectralProjGt x hx ((0 : ℕ) * 1 / N) : M).1
-  have hle_diff : x.1 - A ≤ ((1 / (N : ℝ) : ℝ) : ℂ) • (1 : H →L[ℂ] H) := by
+    ((1 / (N : ℝ) : ℝ) : ℂ) • (spectralProjGt x hx ((0 : ℕ) * 1 / N) : M).val
+  have hle_diff : x.val - A ≤ ((1 / (N : ℝ) : ℝ) : ℂ) • (1 : H →L[ℂ] H) := by
     have hsplit : Finset.range N = insert 0 (Finset.Ico 1 N) := by
       ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-    have hhi' : x.1 ≤ ((1 / (N : ℝ) : ℝ) : ℂ) •
-        ∑ k ∈ Finset.range N, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).1 := by
+    have hhi' : x.val ≤ ((1 / (N : ℝ) : ℝ) : ℂ) •
+        ∑ k ∈ Finset.range N, (spectralProjGt x hx ((k : ℝ) * 1 / N) : M).val := by
       simpa only [h1] using Subtype.coe_le_coe.mpr hhi
     rw [hsplit, Finset.sum_insert (by simp), smul_add] at hhi'
-    change x.1 ≤ B₀ + A at hhi'
-    have hp0_le : (spectralProjGt x hx ((0 : ℕ) * 1 / N) : M).1 ≤ 1 := by
+    change x.val ≤ B₀ + A at hhi'
+    have hp0_le : (spectralProjGt x hx ((0 : ℕ) * 1 / N) : M).val ≤ 1 := by
       have hp0 := isStarProjection_spectralProjGt x hx ((0 : ℕ) * 1 / N)
       rw [← sub_nonneg]
-      have h1sub : (1 : H →L[ℂ] H) - (spectralProjGt x hx ((0 : ℕ) * 1 / N) : M).1 =
-          star ((1 : M) - spectralProjGt x hx ((0 : ℕ) * 1 / N)).1 *
-            ((1 : M) - spectralProjGt x hx ((0 : ℕ) * 1 / N)).1 := by
+      have h1sub : (1 : H →L[ℂ] H) - (spectralProjGt x hx ((0 : ℕ) * 1 / N) : M).val =
+          star ((1 : M) - spectralProjGt x hx ((0 : ℕ) * 1 / N)).val *
+            ((1 : M) - spectralProjGt x hx ((0 : ℕ) * 1 / N)).val := by
         rw [← StarMemClass.coe_star, hp0.one_sub.isSelfAdjoint.star_eq,
           ← MulMemClass.coe_mul, hp0.one_sub.isIdempotentElem.eq]; rfl
       rw [h1sub]; exact star_mul_self_nonneg _
@@ -298,8 +298,8 @@ private lemma norm_sub_spectralApprox_le {M : VonNeumannAlgebra H}
       rw [← sub_nonneg, ← smul_sub, Complex.coe_smul]
       exact smul_nonneg (by positivity) (sub_nonneg.mpr hp0_le)
     exact sub_le_iff_le_add.mpr (hhi'.trans (add_le_add hpos_smul le_rfl))
-  have hlo' : A ≤ x.1 := by simpa only [h1] using Subtype.coe_le_coe.mpr hlo
-  have hdiff_nn : 0 ≤ x.1 - A := sub_nonneg.mpr hlo'
+  have hlo' : A ≤ x.val := by simpa only [h1] using Subtype.coe_le_coe.mpr hlo
+  have hdiff_nn : 0 ≤ x.val - A := sub_nonneg.mpr hlo'
   refine (CStarAlgebra.norm_le_iff_le_algebraMap _ (by positivity) hdiff_nn).mpr ?_
   have halg : algebraMap ℝ (H →L[ℂ] H) (1 / (N : ℝ)) =
       ((1 / (N : ℝ) : ℝ) : ℂ) • (1 : H →L[ℂ] H) := by
@@ -338,48 +338,48 @@ private lemma finiteDimensional_adjoin_commuting_projections :
         · have h := congrArg star hx
           simpa [star_mul, hq.isSelfAdjoint.star_eq] using h.symm
       let T : StarSubalgebra ℂ (H →L[ℂ] H) :=
-        { carrier := {x : H →L[ℂ] H | ∃ a b : S', x = a.1 + b.1 * q}
+        { carrier := {x : H →L[ℂ] H | ∃ a b : S', x = a.val + b.val * q}
           mul_mem' := by
             rintro _ _ ⟨a₁, b₁, rfl⟩ ⟨a₂, b₂, rfl⟩
             refine ⟨a₁ * a₂, a₁ * b₂ + b₁ * a₂ + b₁ * b₂, ?_⟩
-            have h1 : q * a₂.1 = a₂.1 * q := hq_comm a₂.1 a₂.2
-            have h2 : q * b₂.1 = b₂.1 * q := hq_comm b₂.1 b₂.2
+            have h1 : q * a₂.val = a₂.val * q := hq_comm a₂.val a₂.property
+            have h2 : q * b₂.val = b₂.val * q := hq_comm b₂.val b₂.property
             have hq2 : q * q = q := hq.isIdempotentElem.eq
-            change (a₁.1 + b₁.1 * q) * (a₂.1 + b₂.1 * q) =
-              a₁.1 * a₂.1 + (a₁.1 * b₂.1 + b₁.1 * a₂.1 + b₁.1 * b₂.1) * q
-            calc (a₁.1 + b₁.1 * q) * (a₂.1 + b₂.1 * q)
-                = a₁.1 * a₂.1 + a₁.1 * b₂.1 * q + b₁.1 * (q * a₂.1) +
-                    b₁.1 * (q * b₂.1) * q := by noncomm_ring
-              _ = a₁.1 * a₂.1 + a₁.1 * b₂.1 * q + b₁.1 * (a₂.1 * q) +
-                    b₁.1 * (b₂.1 * q) * q := by rw [h1, h2]
-              _ = a₁.1 * a₂.1 + a₁.1 * b₂.1 * q + b₁.1 * a₂.1 * q +
-                    b₁.1 * b₂.1 * (q * q) := by simp only [mul_assoc]
-              _ = a₁.1 * a₂.1 + (a₁.1 * b₂.1 + b₁.1 * a₂.1 + b₁.1 * b₂.1) * q := by
+            change (a₁.val + b₁.val * q) * (a₂.val + b₂.val * q) =
+              a₁.val * a₂.val + (a₁.val * b₂.val + b₁.val * a₂.val + b₁.val * b₂.val) * q
+            calc (a₁.val + b₁.val * q) * (a₂.val + b₂.val * q)
+                = a₁.val * a₂.val + a₁.val * b₂.val * q + b₁.val * (q * a₂.val) +
+                    b₁.val * (q * b₂.val) * q := by noncomm_ring
+              _ = a₁.val * a₂.val + a₁.val * b₂.val * q + b₁.val * (a₂.val * q) +
+                    b₁.val * (b₂.val * q) * q := by rw [h1, h2]
+              _ = a₁.val * a₂.val + a₁.val * b₂.val * q + b₁.val * a₂.val * q +
+                    b₁.val * b₂.val * (q * q) := by simp only [mul_assoc]
+              _ = a₁.val * a₂.val + (a₁.val * b₂.val + b₁.val * a₂.val + b₁.val * b₂.val) * q := by
                     rw [hq2]; noncomm_ring
           one_mem' := ⟨1, 0, by simp⟩
           add_mem' := by
             rintro _ _ ⟨a₁, b₁, rfl⟩ ⟨a₂, b₂, rfl⟩
-            exact ⟨a₁ + a₂, b₁ + b₂, by change a₁.1 + b₁.1 * q + (a₂.1 + b₂.1 * q) =
-              (a₁.1 + a₂.1) + (b₁.1 + b₂.1) * q; noncomm_ring⟩
+            exact ⟨a₁ + a₂, b₁ + b₂, by change a₁.val + b₁.val * q + (a₂.val + b₂.val * q) =
+              (a₁.val + a₂.val) + (b₁.val + b₂.val) * q; noncomm_ring⟩
           zero_mem' := ⟨0, 0, by simp⟩
           algebraMap_mem' := fun c ↦ ⟨algebraMap ℂ S' c, 0, by simp⟩
           star_mem' := by
             rintro _ ⟨a, b, rfl⟩
             refine ⟨star a, star b, ?_⟩
             have hqb : q * star (b : H →L[ℂ] H) = star (b : H →L[ℂ] H) * q :=
-              hq_comm _ (star_mem b.2)
-            change star (a.1 + b.1 * q) = (star a).1 + (star b).1 * q
+              hq_comm _ (star_mem b.property)
+            change star (a.val + b.val * q) = (star a).val + (star b).val * q
             rw [star_add, star_mul, hq.isSelfAdjoint.star_eq, hqb]
             rfl }
       have hT_fin : FiniteDimensional ℂ T := by
         let f : S' × S' →ₗ[ℂ] T :=
           { toFun := fun ab ↦ ⟨(ab.1 : H →L[ℂ] H) + (ab.2 : H →L[ℂ] H) * q, ⟨ab.1, ab.2, rfl⟩⟩
             map_add' := fun x y ↦ Subtype.ext <| by
-              change (x.1.1 + y.1.1) + (x.2.1 + y.2.1) * q =
-                (x.1.1 + x.2.1 * q) + (y.1.1 + y.2.1 * q)
+              change (x.1.val + y.1.val) + (x.2.val + y.2.val) * q =
+                (x.1.val + x.2.val * q) + (y.1.val + y.2.val * q)
               noncomm_ring
             map_smul' := fun c x ↦ Subtype.ext <| by
-              change c • x.1.1 + (c • x.2.1) * q = c • (x.1.1 + x.2.1 * q)
+              change c • x.1.val + (c • x.2.val) * q = c • (x.1.val + x.2.val * q)
               rw [smul_add, smul_mul_assoc] }
         have _ : FiniteDimensional ℂ S' := ih
         exact Module.Finite.of_surjective f fun ⟨_, a, b, rfl⟩ ↦ ⟨⟨a, b⟩, rfl⟩
@@ -398,15 +398,15 @@ private lemma opNorm_le_one_of_nonneg_le_one {x : H →L[ℂ] H} (hx0 : 0 ≤ x)
   (CStarAlgebra.norm_le_one_iff_of_nonneg x hx0).mpr hx1
 
 private lemma vna_le_iff_sa_re {M : VonNeumannAlgebra H} {X Y : M} :
-    X ≤ Y ↔ IsSelfAdjoint (Y.1 - X.1) ∧ ∀ x : H, 0 ≤ (⟪x, (Y.1 - X.1) x⟫_ℂ).re := by
+    X ≤ Y ↔ IsSelfAdjoint (Y.val - X.val) ∧ ∀ x : H, 0 ≤ (⟪x, (Y.val - X.val) x⟫_ℂ).re := by
   rw [← Subtype.coe_le_coe, ContinuousLinearMap.le_def, ContinuousLinearMap.isPositive_iff,
     ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
   refine and_congr_right fun hsym ↦ forall_congr' fun x ↦ ?_
-  have him : (⟪x, (Y.1 - X.1) x⟫_ℂ).im = 0 := by
-    have hconj : starRingEnd ℂ ⟪x, (Y.1 - X.1) x⟫_ℂ = ⟪x, (Y.1 - X.1) x⟫_ℂ := by
+  have him : (⟪x, (Y.val - X.val) x⟫_ℂ).im = 0 := by
+    have hconj : starRingEnd ℂ ⟪x, (Y.val - X.val) x⟫_ℂ = ⟪x, (Y.val - X.val) x⟫_ℂ := by
       rw [inner_conj_symm]; exact hsym x x
     exact Complex.conj_eq_iff_im.mp hconj
-  rw [show ⟪(Y.1 - X.1) x, x⟫_ℂ = ⟪x, (Y.1 - X.1) x⟫_ℂ from hsym x x,
+  rw [show ⟪(Y.val - X.val) x, x⟫_ℂ = ⟪x, (Y.val - X.val) x⟫_ℂ from hsym x x,
     Complex.nonneg_iff, and_iff_left him.symm]
 
 /-- Every abelian concrete von Neumann algebra (`M ≤ M.commutant`) acting on a separable complex
@@ -416,37 +416,37 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
   classical
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense H
   have _ : Countable D := hD_cnt.to_subtype
-  let Φ : M → (D → H) := fun x d ↦ x.1 d.1
+  let Φ : M → (D → H) := fun x d ↦ x.val d.val
   let S₀ : Set M := {x : M | 0 ≤ x ∧ x ≤ 1}
   have _ : SecondCountableTopology (D → H) := inferInstance
   obtain ⟨C', hC'_cnt, hC'_dense⟩ := TopologicalSpace.exists_countable_dense (Φ '' S₀)
-  have hC₀_ex : ∀ c ∈ C', ∃ x ∈ S₀, Φ x = c.1 := fun c hc ↦ c.2
+  have hC₀_ex : ∀ c ∈ C', ∃ x ∈ S₀, Φ x = c.val := fun c hc ↦ c.property
   choose xC hxC_S hxC_eq using hC₀_ex
-  let C₀ : Set M := insert 1 (Set.range fun c : C' ↦ xC c.1 c.2)
+  let C₀ : Set M := insert 1 (Set.range fun c : C' ↦ xC c.val c.property)
   have hC₀_sub : C₀ ⊆ S₀ := by
     rintro x (rfl | ⟨c, rfl⟩)
     · exact ⟨zero_le_one, le_rfl⟩
-    · exact hxC_S c.1 c.2
+    · exact hxC_S c.val c.property
   have _ : Countable C' := hC'_cnt.to_subtype
   have hC₀_cnt : C₀.Countable := (Set.countable_range _).insert 1
   have _ : Countable C₀ := hC₀_cnt.to_subtype
   have _ : Nonempty C₀ := ⟨⟨1, Set.mem_insert 1 _⟩⟩
   obtain ⟨b₀, hb₀_surj⟩ := exists_surjective_nat C₀
-  let b : ℕ → M := fun n ↦ (b₀ n).1
-  have hb_nonneg (n : ℕ) : 0 ≤ b n := (hC₀_sub (b₀ n).2).1
-  have hb_le_one (n : ℕ) : b n ≤ 1 := (hC₀_sub (b₀ n).2).2
+  let b : ℕ → M := fun n ↦ (b₀ n).val
+  have hb_nonneg (n : ℕ) : 0 ≤ b n := (hC₀_sub (b₀ n).property).1
+  have hb_le_one (n : ℕ) : b n ≤ 1 := (hC₀_sub (b₀ n).property).2
   let P : ℕ → M := fun idx ↦
     let p₁ := Nat.unpair idx
     let p₂ := Nat.unpair p₁.2
     spectralProjGt (b p₁.1) (hb_nonneg p₁.1) ((p₂.2 : ℝ) * 1 / ((p₂.1 : ℝ) + 1))
   let F : ℕ → StarSubalgebra ℂ (H →L[ℂ] H) := fun m ↦
-    StarAlgebra.adjoin ℂ (Set.range fun i : Fin m ↦ (P i.1).1)
+    StarAlgebra.adjoin ℂ (Set.range fun i : Fin m ↦ (P i.val).val)
   have hF_mono : Monotone F := fun m n hmn ↦ StarAlgebra.adjoin_mono <| by
     rintro _ ⟨i, rfl⟩; exact ⟨i.castLE hmn, rfl⟩
   have hF_fin (m : ℕ) : FiniteDimensional ℂ (F m) := by
-    refine finiteDimensional_adjoin_commuting_projections m (fun i : Fin m ↦ (P i.1).1)
+    refine finiteDimensional_adjoin_commuting_projections m (fun i : Fin m ↦ (P i.val).val)
       (fun i ↦ isStarProjection_coe (isStarProjection_spectralProjGt _ _ _)) (fun i j ↦ ?_)
-    exact mem_commutant_iff.mp (hM (P j.1).2) (P i.1).1 (P i.1).2
+    exact mem_commutant_iff.mp (hM (P j.val).property) (P i.val).val (P i.val).property
   refine ⟨F, hF_mono, hF_fin, SetLike.coe_injective ?_⟩
   let M' := adjoin (⋃ m, (F m : Set (H →L[ℂ] H)))
   change (M' : Set (H →L[ℂ] H)) = (M : Set (H →L[ℂ] H))
@@ -457,26 +457,26 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
       refine Set.iUnion_subset fun m ↦ ?_
       change (F m ≤ M.toStarSubalgebra)
       refine StarAlgebra.adjoin_le ?_
-      rintro _ ⟨i, rfl⟩; exact (P i.1).2
+      rintro _ ⟨i, rfl⟩; exact (P i.val).property
     calc (⋃ m, (F m : Set (H →L[ℂ] H))).centralizer.centralizer
         ⊆ (M : Set (H →L[ℂ] H)).centralizer.centralizer :=
           Set.centralizer_subset (Set.centralizer_subset hsub)
       _ = (M : Set (H →L[ℂ] H)) := M.centralizer_centralizer
-  · have hP_mem (idx : ℕ) : (P idx).1 ∈ M' :=
+  · have hP_mem (idx : ℕ) : (P idx).val ∈ M' :=
       subset_adjoin _ (Set.mem_iUnion.mpr ⟨idx + 1,
         StarAlgebra.subset_adjoin ℂ _ ⟨⟨idx, Nat.lt_succ_self idx⟩, rfl⟩⟩)
-    have hb_mem (n : ℕ) : (b n).1 ∈ M' := by
+    have hb_mem (n : ℕ) : (b n).val ∈ M' := by
       dsimp only [M']
       rw [← SetLike.mem_coe, ← (adjoin (⋃ m, (F m : Set (H →L[ℂ] H)))).centralizer_centralizer]
       intro T hT
-      have happrox (N : ℕ) : ∃ A ∈ M', ‖(b n).1 - A‖ ≤ 1 / ((N : ℝ) + 1) := by
+      have happrox (N : ℕ) : ∃ A ∈ M', ‖(b n).val - A‖ ≤ 1 / ((N : ℝ) + 1) := by
         let A₀ : M := ((1 / ((N : ℝ) + 1) : ℝ) : ℂ) •
           ∑ k ∈ Finset.Ico 1 (N + 1),
             spectralProjGt (b n) (hb_nonneg n) ((k : ℝ) * 1 / ((N : ℝ) + 1))
-        have hA₀_mem : A₀.1 ∈ M' := by
-          have hsum : A₀.1 = ((1 / ((N : ℝ) + 1) : ℝ) : ℂ) •
+        have hA₀_mem : A₀.val ∈ M' := by
+          have hsum : A₀.val = ((1 / ((N : ℝ) + 1) : ℝ) : ℂ) •
               ∑ k ∈ Finset.Ico 1 (N + 1),
-                (spectralProjGt (b n) (hb_nonneg n) ((k : ℝ) * 1 / ((N : ℝ) + 1)) : M).1 := by
+                (spectralProjGt (b n) (hb_nonneg n) ((k : ℝ) * 1 / ((N : ℝ) + 1)) : M).val := by
             change _ • M.toStarSubalgebra.subtype (∑ k ∈ Finset.Ico 1 (N + 1), _) = _
             rw [map_sum]; rfl
           rw [hsum]
@@ -486,16 +486,16 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
               spectralProjGt (b n) (hb_nonneg n) ((k : ℝ) * 1 / ((N : ℝ) + 1)) := by
             simp [P, idx]
           rw [← hP_eq]; exact hP_mem idx
-        refine ⟨A₀.1, hA₀_mem, ?_⟩
+        refine ⟨A₀.val, hA₀_mem, ?_⟩
         have hle := norm_sub_spectralApprox_le (hb_nonneg n) (hb_le_one n) (Nat.succ_pos N)
         have hcoe : (A₀ : H →L[ℂ] H) = ((1 / ((N : ℝ) + 1) : ℝ) : ℂ) •
             ∑ k ∈ Finset.Ico 1 (N + 1),
-              (spectralProjGt (b n) (hb_nonneg n) ((k : ℝ) * 1 / ((N : ℝ) + 1)) : M).1 := by
+              (spectralProjGt (b n) (hb_nonneg n) ((k : ℝ) * 1 / ((N : ℝ) + 1)) : M).val := by
           change _ • M.toStarSubalgebra.subtype (∑ k ∈ Finset.Ico 1 (N + 1), _) = _
           rw [map_sum]; rfl
         rw [hcoe]; simpa only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using hle
       choose A hA_mem hA_norm using happrox
-      have hA_lim : Tendsto A atTop (𝓝 (b n).1) := by
+      have hA_lim : Tendsto A atTop (𝓝 (b n).val) := by
         rw [Metric.tendsto_atTop]; intro ε hε
         obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
         refine ⟨N, fun k hk ↦ ?_⟩
@@ -504,13 +504,13 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
         have hle : (1 : ℝ) / ((k : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) := by gcongr
         exact hle.trans_lt hN
       have hcommA (k : ℕ) : T * A k = A k * T := (hT (A k) (hA_mem k)).symm
-      have hL : Tendsto (fun k ↦ T * A k) atTop (𝓝 (T * (b n).1)) :=
+      have hL : Tendsto (fun k ↦ T * A k) atTop (𝓝 (T * (b n).val)) :=
         tendsto_const_nhds.mul hA_lim
-      have hR : Tendsto (fun k ↦ A k * T) atTop (𝓝 ((b n).1 * T)) :=
+      have hR : Tendsto (fun k ↦ A k * T) atTop (𝓝 ((b n).val * T)) :=
         hA_lim.mul tendsto_const_nhds
       exact tendsto_nhds_unique hL (hR.congr' (Eventually.of_forall fun k ↦ (hcommA k).symm))
-    have hS₀_mem : ∀ x ∈ S₀, x.1 ∈ M' := fun x hx ↦ by
-      have hx_norm : ‖x.1‖ ≤ 1 := opNorm_le_one_of_nonneg_le_one
+    have hS₀_mem : ∀ x ∈ S₀, x.val ∈ M' := fun x hx ↦ by
+      have hx_norm : ‖x.val‖ ≤ 1 := opNorm_le_one_of_nonneg_le_one
         (Subtype.coe_le_coe.mpr hx.1) (Subtype.coe_le_coe.mpr hx.2)
       dsimp only [M']
       rw [← SetLike.mem_coe, ← (adjoin (⋃ m, (F m : Set (H →L[ℂ] H)))).centralizer_centralizer]
@@ -523,7 +523,7 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
       obtain ⟨d₁, hd₁_ball, hd₁_D⟩ := Metric.dense_iff.mp hD_dense ξ δ hδ_pos
       obtain ⟨d₂, hd₂_ball, hd₂_D⟩ := Metric.dense_iff.mp hD_dense (T ξ) δ hδ_pos
       let U : Set (D → H) :=
-        {g : D → H | dist (g ⟨d₁, hd₁_D⟩) (x.1 d₁) < δ ∧ dist (g ⟨d₂, hd₂_D⟩) (x.1 d₂) < δ}
+        {g : D → H | dist (g ⟨d₁, hd₁_D⟩) (x.val d₁) < δ ∧ dist (g ⟨d₂, hd₂_D⟩) (x.val d₂) < δ}
       have hU_open : IsOpen U :=
         (isOpen_lt (continuous_apply (⟨d₁, hd₁_D⟩ : D) |>.dist continuous_const)
           continuous_const).inter
@@ -534,76 +534,77 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
         have hmem_cl : (⟨Φ x, ⟨x, hx, rfl⟩⟩ : Φ '' S₀) ∈ closure C' := hC'_dense ⟨Φ x, ⟨x, hx, rfl⟩⟩
         rw [_root_.mem_closure_iff] at hmem_cl
         obtain ⟨c, hcU, hcC⟩ := hmem_cl (Subtype.val ⁻¹' U)
-          (hU_open.preimage continuous_subtype_val) hΦx_U
-        exact ⟨c.1, hcU, c, hcC, rfl⟩
+          (hU_open.preimage continuous_subtypeVal) hΦx_U
+        exact ⟨c.val, hcU, c, hcC, rfl⟩
       obtain ⟨_, ⟨hcU₁, hcU₂⟩, c, hcC, rfl⟩ := hne
       let y : M := xC c hcC
       have hy_C₀ : y ∈ C₀ := Or.inr ⟨⟨c, hcC⟩, rfl⟩
       obtain ⟨n, hn⟩ := hb₀_surj ⟨y, hy_C₀⟩
       have hbn_eq : b n = y := congrArg Subtype.val hn
-      have hy_mem : y.1 ∈ M' := hbn_eq ▸ hb_mem n
-      have hTy : T * y.1 = y.1 * T := (hT y.1 hy_mem).symm
-      have hy_norm : ‖y.1‖ ≤ 1 := opNorm_le_one_of_nonneg_le_one
+      have hy_mem : y.val ∈ M' := hbn_eq ▸ hb_mem n
+      have hTy : T * y.val = y.val * T := (hT y.val hy_mem).symm
+      have hy_norm : ‖y.val‖ ≤ 1 := opNorm_le_one_of_nonneg_le_one
         (Subtype.coe_le_coe.mpr (hC₀_sub hy_C₀).1) (Subtype.coe_le_coe.mpr (hC₀_sub hy_C₀).2)
-      have hd1_err : ‖y.1 d₁ - x.1 d₁‖ < δ := by
+      have hd1_err : ‖y.val d₁ - x.val d₁‖ < δ := by
         dsimp only [y]; rw [← hxC_eq c hcC] at hcU₁; simpa [Φ, dist_eq_norm] using hcU₁
-      have hd2_err : ‖y.1 d₂ - x.1 d₂‖ < δ := by
+      have hd2_err : ‖y.val d₂ - x.val d₂‖ < δ := by
         dsimp only [y]; rw [← hxC_eq c hcC] at hcU₂; simpa [Φ, dist_eq_norm] using hcU₂
-      have hT_ξ : (T * x.1) ξ - (x.1 * T) ξ =
-          T (x.1 (ξ - d₁)) + T ((x.1 - y.1) d₁) + y.1 (T (d₁ - ξ)) +
-            y.1 (T ξ - d₂) + (y.1 - x.1) d₂ + x.1 (d₂ - T ξ) := by
-        have hcomm_pt : T (y.1 d₁) = y.1 (T d₁) := by
+      have hT_ξ : (T * x.val) ξ - (x.val * T) ξ =
+          T (x.val (ξ - d₁)) + T ((x.val - y.val) d₁) + y.val (T (d₁ - ξ)) +
+            y.val (T ξ - d₂) + (y.val - x.val) d₂ + x.val (d₂ - T ξ) := by
+        have hcomm_pt : T (y.val d₁) = y.val (T d₁) := by
           simpa [mul_apply_eq_comp] using DFunLike.congr_fun hTy d₁
         simp only [mul_apply_eq_comp, sub_apply, map_sub]
         rw [hcomm_pt]; abel
       rw [hT_ξ]
-      have h1 : ‖T (x.1 (ξ - d₁))‖ ≤ ‖T‖ * δ := calc
-        ‖T (x.1 (ξ - d₁))‖ ≤ ‖T‖ * ‖x.1 (ξ - d₁)‖ := T.le_opNorm _
-        _ ≤ ‖T‖ * (‖x.1‖ * ‖ξ - d₁‖) := mul_le_mul_of_nonneg_left (x.1.le_opNorm _) (norm_nonneg _)
+      have h1 : ‖T (x.val (ξ - d₁))‖ ≤ ‖T‖ * δ := calc
+        ‖T (x.val (ξ - d₁))‖ ≤ ‖T‖ * ‖x.val (ξ - d₁)‖ := T.le_opNorm _
+        _ ≤ ‖T‖ * (‖x.val‖ * ‖ξ - d₁‖) :=
+            mul_le_mul_of_nonneg_left (x.val.le_opNorm _) (norm_nonneg _)
         _ ≤ ‖T‖ * (1 * δ) := by
             gcongr; rw [← dist_eq_norm, dist_comm]; exact (Metric.mem_ball.mp hd₁_ball).le
         _ = ‖T‖ * δ := by rw [one_mul]
-      have h2 : ‖T ((x.1 - y.1) d₁)‖ ≤ ‖T‖ * δ := calc
-        ‖T ((x.1 - y.1) d₁)‖ ≤ ‖T‖ * ‖x.1 d₁ - y.1 d₁‖ := T.le_opNorm _
-        _ = ‖T‖ * ‖y.1 d₁ - x.1 d₁‖ := by rw [norm_sub_rev]
+      have h2 : ‖T ((x.val - y.val) d₁)‖ ≤ ‖T‖ * δ := calc
+        ‖T ((x.val - y.val) d₁)‖ ≤ ‖T‖ * ‖x.val d₁ - y.val d₁‖ := T.le_opNorm _
+        _ = ‖T‖ * ‖y.val d₁ - x.val d₁‖ := by rw [norm_sub_rev]
         _ ≤ ‖T‖ * δ := mul_le_mul_of_nonneg_left hd1_err.le (norm_nonneg _)
-      have h3 : ‖y.1 (T (d₁ - ξ))‖ ≤ ‖T‖ * δ := calc
-        ‖y.1 (T (d₁ - ξ))‖ ≤ ‖y.1‖ * ‖T (d₁ - ξ)‖ := y.1.le_opNorm _
+      have h3 : ‖y.val (T (d₁ - ξ))‖ ≤ ‖T‖ * δ := calc
+        ‖y.val (T (d₁ - ξ))‖ ≤ ‖y.val‖ * ‖T (d₁ - ξ)‖ := y.val.le_opNorm _
         _ ≤ 1 * (‖T‖ * ‖d₁ - ξ‖) := by gcongr; exact T.le_opNorm _
         _ ≤ 1 * (‖T‖ * δ) := by gcongr; rw [← dist_eq_norm]; exact (Metric.mem_ball.mp hd₁_ball).le
         _ = ‖T‖ * δ := one_mul _
-      have h4 : ‖y.1 (T ξ - d₂)‖ ≤ δ := calc
-        ‖y.1 (T ξ - d₂)‖ ≤ ‖y.1‖ * ‖T ξ - d₂‖ := y.1.le_opNorm _
+      have h4 : ‖y.val (T ξ - d₂)‖ ≤ δ := calc
+        ‖y.val (T ξ - d₂)‖ ≤ ‖y.val‖ * ‖T ξ - d₂‖ := y.val.le_opNorm _
         _ ≤ 1 * δ := by
             gcongr; rw [← dist_eq_norm, dist_comm]; exact (Metric.mem_ball.mp hd₂_ball).le
         _ = δ := one_mul _
-      have h5 : ‖(y.1 - x.1) d₂‖ ≤ δ := hd2_err.le
-      have h6 : ‖x.1 (d₂ - T ξ)‖ ≤ δ := calc
-        ‖x.1 (d₂ - T ξ)‖ ≤ ‖x.1‖ * ‖d₂ - T ξ‖ := x.1.le_opNorm _
+      have h5 : ‖(y.val - x.val) d₂‖ ≤ δ := hd2_err.le
+      have h6 : ‖x.val (d₂ - T ξ)‖ ≤ δ := calc
+        ‖x.val (d₂ - T ξ)‖ ≤ ‖x.val‖ * ‖d₂ - T ξ‖ := x.val.le_opNorm _
         _ ≤ 1 * δ := by gcongr; rw [← dist_eq_norm]; exact (Metric.mem_ball.mp hd₂_ball).le
         _ = δ := one_mul _
-      calc ‖T (x.1 (ξ - d₁)) + T ((x.1 - y.1) d₁) + y.1 (T (d₁ - ξ)) +
-            y.1 (T ξ - d₂) + (y.1 - x.1) d₂ + x.1 (d₂ - T ξ)‖
-          ≤ ‖T (x.1 (ξ - d₁)) + T ((x.1 - y.1) d₁) + y.1 (T (d₁ - ξ)) +
-              y.1 (T ξ - d₂) + (y.1 - x.1) d₂‖ + ‖x.1 (d₂ - T ξ)‖ := norm_add_le _ _
-        _ ≤ ‖T (x.1 (ξ - d₁)) + T ((x.1 - y.1) d₁) + y.1 (T (d₁ - ξ)) +
-              y.1 (T ξ - d₂)‖ + ‖(y.1 - x.1) d₂‖ + ‖x.1 (d₂ - T ξ)‖ :=
+      calc ‖T (x.val (ξ - d₁)) + T ((x.val - y.val) d₁) + y.val (T (d₁ - ξ)) +
+            y.val (T ξ - d₂) + (y.val - x.val) d₂ + x.val (d₂ - T ξ)‖
+          ≤ ‖T (x.val (ξ - d₁)) + T ((x.val - y.val) d₁) + y.val (T (d₁ - ξ)) +
+              y.val (T ξ - d₂) + (y.val - x.val) d₂‖ + ‖x.val (d₂ - T ξ)‖ := norm_add_le _ _
+        _ ≤ ‖T (x.val (ξ - d₁)) + T ((x.val - y.val) d₁) + y.val (T (d₁ - ξ)) +
+              y.val (T ξ - d₂)‖ + ‖(y.val - x.val) d₂‖ + ‖x.val (d₂ - T ξ)‖ :=
             add_le_add (norm_add_le _ _) le_rfl
-        _ ≤ ‖T (x.1 (ξ - d₁)) + T ((x.1 - y.1) d₁) + y.1 (T (d₁ - ξ))‖ +
-              ‖y.1 (T ξ - d₂)‖ + ‖(y.1 - x.1) d₂‖ + ‖x.1 (d₂ - T ξ)‖ :=
+        _ ≤ ‖T (x.val (ξ - d₁)) + T ((x.val - y.val) d₁) + y.val (T (d₁ - ξ))‖ +
+              ‖y.val (T ξ - d₂)‖ + ‖(y.val - x.val) d₂‖ + ‖x.val (d₂ - T ξ)‖ :=
             add_le_add (add_le_add (norm_add_le _ _) le_rfl) le_rfl
-        _ ≤ ‖T (x.1 (ξ - d₁)) + T ((x.1 - y.1) d₁)‖ + ‖y.1 (T (d₁ - ξ))‖ +
-              ‖y.1 (T ξ - d₂)‖ + ‖(y.1 - x.1) d₂‖ + ‖x.1 (d₂ - T ξ)‖ :=
+        _ ≤ ‖T (x.val (ξ - d₁)) + T ((x.val - y.val) d₁)‖ + ‖y.val (T (d₁ - ξ))‖ +
+              ‖y.val (T ξ - d₂)‖ + ‖(y.val - x.val) d₂‖ + ‖x.val (d₂ - T ξ)‖ :=
             add_le_add (add_le_add (add_le_add (norm_add_le _ _) le_rfl) le_rfl) le_rfl
-        _ ≤ ‖T (x.1 (ξ - d₁))‖ + ‖T ((x.1 - y.1) d₁)‖ + ‖y.1 (T (d₁ - ξ))‖ +
-              ‖y.1 (T ξ - d₂)‖ + ‖(y.1 - x.1) d₂‖ + ‖x.1 (d₂ - T ξ)‖ :=
+        _ ≤ ‖T (x.val (ξ - d₁))‖ + ‖T ((x.val - y.val) d₁)‖ + ‖y.val (T (d₁ - ξ))‖ +
+              ‖y.val (T ξ - d₂)‖ + ‖(y.val - x.val) d₂‖ + ‖x.val (d₂ - T ξ)‖ :=
             add_le_add (add_le_add (add_le_add (add_le_add (norm_add_le _ _) le_rfl) le_rfl)
               le_rfl) le_rfl
         _ ≤ ‖T‖ * δ + ‖T‖ * δ + ‖T‖ * δ + δ + δ + δ := by gcongr
         _ = (3 * ‖T‖ + 3) * δ := by ring
         _ ≤ (6 * (‖T‖ + 1)) * δ := by gcongr; linarith [norm_nonneg T]
         _ = ε := by dsimp only [δ]; field_simp
-    have hsa_mem : ∀ s : M, IsSelfAdjoint s → s.1 ∈ M' := fun s hs ↦ by
+    have hsa_mem : ∀ s : M, IsSelfAdjoint s → s.val ∈ M' := fun s hs ↦ by
       let r : ℝ := 2 * ‖s‖ + 1
       have hr_pos : 0 < r := by positivity
       let s₀ : M := ((r⁻¹ : ℝ) : ℂ) • s
@@ -614,60 +615,60 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
       have hs₀_sa : IsSelfAdjoint s₀ := by
         have hreal : IsSelfAdjoint ((r⁻¹ : ℝ) : ℂ) := Complex.conj_ofReal r⁻¹
         simpa only [s₀] using hreal.smul hs
-      have hs₀_sa1 : IsSelfAdjoint s₀.1 := congrArg Subtype.val hs₀_sa
+      have hs₀_sa1 : IsSelfAdjoint s₀.val := congrArg Subtype.val hs₀_sa
       have hs₀_bounds : (-(((1 / 2 : ℝ) : ℂ) • (1 : M))) ≤ s₀ ∧
           s₀ ≤ ((1 / 2 : ℝ) : ℂ) • (1 : M) := by
-        have habs : ∀ v : H, |(⟪v, s₀.1 v⟫_ℂ).re| ≤ (1 / 2) * ‖v‖ ^ 2 ∧
-            (⟪v, s₀.1 v⟫_ℂ).im = 0 := fun v ↦ by
-          have him : (⟪v, s₀.1 v⟫_ℂ).im = 0 := by
-            have hconj : starRingEnd ℂ ⟪v, s₀.1 v⟫_ℂ = ⟪v, s₀.1 v⟫_ℂ := by
+        have habs : ∀ v : H, |(⟪v, s₀.val v⟫_ℂ).re| ≤ (1 / 2) * ‖v‖ ^ 2 ∧
+            (⟪v, s₀.val v⟫_ℂ).im = 0 := fun v ↦ by
+          have him : (⟪v, s₀.val v⟫_ℂ).im = 0 := by
+            have hconj : starRingEnd ℂ ⟪v, s₀.val v⟫_ℂ = ⟪v, s₀.val v⟫_ℂ := by
               rw [inner_conj_symm]; exact hs₀_sa1.isSymmetric v v
             exact Complex.conj_eq_iff_im.mp hconj
-          have hre_le : |(⟪v, s₀.1 v⟫_ℂ).re| ≤ (1 / 2) * ‖v‖ ^ 2 := by
-            calc |(⟪v, s₀.1 v⟫_ℂ).re| ≤ ‖⟪v, s₀.1 v⟫_ℂ‖ := Complex.abs_re_le_norm _
-              _ ≤ ‖v‖ * ‖s₀.1 v‖ := norm_inner_le_norm _ _
-              _ ≤ ‖v‖ * (‖s₀.1‖ * ‖v‖) :=
-                  mul_le_mul_of_nonneg_left (s₀.1.le_opNorm v) (norm_nonneg v)
+          have hre_le : |(⟪v, s₀.val v⟫_ℂ).re| ≤ (1 / 2) * ‖v‖ ^ 2 := by
+            calc |(⟪v, s₀.val v⟫_ℂ).re| ≤ ‖⟪v, s₀.val v⟫_ℂ‖ := Complex.abs_re_le_norm _
+              _ ≤ ‖v‖ * ‖s₀.val v‖ := norm_inner_le_norm _ _
+              _ ≤ ‖v‖ * (‖s₀.val‖ * ‖v‖) :=
+                  mul_le_mul_of_nonneg_left (s₀.val.le_opNorm v) (norm_nonneg v)
               _ ≤ ‖v‖ * ((1 / 2) * ‖v‖) := by gcongr; exact hs₀_norm
               _ = (1 / 2) * ‖v‖ ^ 2 := by ring
           exact ⟨hre_le, him⟩
         have hhalf_sa : IsSelfAdjoint ((1 / 2 : ℝ) : ℂ) := Complex.conj_ofReal (1 / 2)
         have hhalf_M : IsSelfAdjoint (((1 / 2 : ℝ) : ℂ) • (1 : M)) :=
           hhalf_sa.smul (IsSelfAdjoint.one M)
-        have hhalf_op : IsSelfAdjoint (((1 / 2 : ℝ) : ℂ) • (1 : M)).1 :=
+        have hhalf_op : IsSelfAdjoint (((1 / 2 : ℝ) : ℂ) • (1 : M)).val :=
           congrArg Subtype.val hhalf_M
-        have hneg_op : IsSelfAdjoint (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).1 :=
+        have hneg_op : IsSelfAdjoint (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).val :=
           congrArg Subtype.val hhalf_M.neg
         constructor
         · rw [vna_le_iff_sa_re]
           refine ⟨hs₀_sa1.sub hneg_op, fun v ↦ ?_⟩
-          have h1 : (⟪v, (s₀.1 - (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).1) v⟫_ℂ).re =
-              (⟪v, s₀.1 v⟫_ℂ).re + (1 / 2) * ‖v‖ ^ 2 := by
-            have hneg_val : (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).1 =
+          have h1 : (⟪v, (s₀.val - (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).val) v⟫_ℂ).re =
+              (⟪v, s₀.val v⟫_ℂ).re + (1 / 2) * ‖v‖ ^ 2 := by
+            have hneg_val : (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).val =
                 -(((1 / 2 : ℝ) : ℂ) • (1 : H →L[ℂ] H)) := rfl
             rw [hneg_val]
             simp only [sub_neg_eq_add, add_apply, smul_apply, one_apply_eq_self, inner_add_right,
               inner_smul_right, Complex.add_re]
             rw [inner_self_eq_norm_sq_to_K]
             simp [Complex.coe_algebraMap, ← Complex.ofReal_pow]
-          change 0 ≤ (⟪v, (s₀.1 - (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).1) v⟫_ℂ).re
+          change 0 ≤ (⟪v, (s₀.val - (-(((1 / 2 : ℝ) : ℂ) • (1 : M))).val) v⟫_ℂ).re
           rw [h1]; linarith [(abs_le.mp (habs v).1).1]
         · rw [vna_le_iff_sa_re]
           refine ⟨hhalf_op.sub hs₀_sa1, fun v ↦ ?_⟩
-          have h1 : (⟪v, ((((1 / 2 : ℝ) : ℂ) • (1 : M)).1 - s₀.1) v⟫_ℂ).re =
-              (1 / 2) * ‖v‖ ^ 2 - (⟪v, s₀.1 v⟫_ℂ).re := by
-            have hval : (((1 / 2 : ℝ) : ℂ) • (1 : M)).1 =
+          have h1 : (⟪v, ((((1 / 2 : ℝ) : ℂ) • (1 : M)).val - s₀.val) v⟫_ℂ).re =
+              (1 / 2) * ‖v‖ ^ 2 - (⟪v, s₀.val v⟫_ℂ).re := by
+            have hval : (((1 / 2 : ℝ) : ℂ) • (1 : M)).val =
                 ((1 / 2 : ℝ) : ℂ) • (1 : H →L[ℂ] H) := rfl
             rw [hval]
             simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_right,
               inner_smul_right, Complex.sub_re]
             rw [inner_self_eq_norm_sq_to_K]
             simp [Complex.coe_algebraMap, ← Complex.ofReal_pow]
-          change 0 ≤ (⟪v, ((((1 / 2 : ℝ) : ℂ) • (1 : M)).1 - s₀.1) v⟫_ℂ).re
+          change 0 ≤ (⟪v, ((((1 / 2 : ℝ) : ℂ) • (1 : M)).val - s₀.val) v⟫_ℂ).re
           rw [h1]; linarith [(abs_le.mp (habs v).1).2]
       let p₁ : M := s₀ + ((1 / 2 : ℝ) : ℂ) • 1
       let p₂ : M := ((1 / 2 : ℝ) : ℂ) • 1
-      have hp₁_mem : p₁.1 ∈ M' := hS₀_mem p₁ ⟨by
+      have hp₁_mem : p₁.val ∈ M' := hS₀_mem p₁ ⟨by
         calc (0 : M) = -(((1 / 2 : ℝ) : ℂ) • (1 : M)) + ((1 / 2 : ℝ) : ℂ) • (1 : M) :=
               (neg_add_cancel _).symm
           _ ≤ s₀ + ((1 / 2 : ℝ) : ℂ) • (1 : M) := add_le_add hs₀_bounds.1 le_rfl, by
@@ -675,14 +676,14 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
           _ ≤ ((1 / 2 : ℝ) : ℂ) • (1 : M) + ((1 / 2 : ℝ) : ℂ) • (1 : M) :=
               add_le_add hs₀_bounds.2 le_rfl
           _ = 1 := by rw [← add_smul]; norm_num⟩
-      have hp₂_mem : p₂.1 ∈ M' := M'.smul_mem M'.one_mem _
-      have hs₀_mem : s₀.1 ∈ M' := by
-        have hsub : s₀.1 = p₁.1 - p₂.1 := by
-          change s₀.1 = (s₀.1 + ((1 / 2 : ℝ) : ℂ) • (1 : H →L[ℂ] H)) -
+      have hp₂_mem : p₂.val ∈ M' := M'.smul_mem M'.one_mem _
+      have hs₀_mem : s₀.val ∈ M' := by
+        have hsub : s₀.val = p₁.val - p₂.val := by
+          change s₀.val = (s₀.val + ((1 / 2 : ℝ) : ℂ) • (1 : H →L[ℂ] H)) -
             ((1 / 2 : ℝ) : ℂ) • (1 : H →L[ℂ] H)
           abel
         rw [hsub]; exact M'.sub_mem hp₁_mem hp₂_mem
-      have hs_eq : s.1 = (r : ℂ) • s₀.1 := by
+      have hs_eq : s.val = (r : ℂ) • s₀.val := by
         simp only [s₀, SetLike.val_smul, smul_smul, ← Complex.ofReal_mul,
           mul_inv_cancel₀ hr_pos.ne', Complex.ofReal_one, one_smul]
       rw [hs_eq]; exact M'.smul_mem hs₀_mem _
@@ -699,9 +700,9 @@ theorem IsAFD.of_isAbelian [SeparableSpace H] {M : VonNeumannAlgebra H}
       rw [hc]
       change (Complex.I / 2) • (star a' - a') = -(Complex.I / 2) • (a' - star a')
       rw [← neg_sub a' (star a'), smul_neg, ← neg_smul]
-    have ha_eq : a = x₁.1 + Complex.I • x₂.1 := by
-      change a'.1 = ((1 / 2 : ℝ) : ℂ) • (a'.1 + star a'.1) +
-        Complex.I • (-(Complex.I / 2) • (a'.1 - star a'.1))
+    have ha_eq : a = x₁.val + Complex.I • x₂.val := by
+      change a'.val = ((1 / 2 : ℝ) : ℂ) • (a'.val + star a'.val) +
+        Complex.I • (-(Complex.I / 2) • (a'.val - star a'.val))
       rw [smul_smul]
       have hI : Complex.I * -(Complex.I / 2) = 1 / 2 := by
         calc Complex.I * -(Complex.I / 2) = -(Complex.I * Complex.I) / 2 := by ring
@@ -735,7 +736,7 @@ private lemma liftCornerOp_mul_of_orthog {p q : H →L[ℂ] H} (hp : IsStarProje
 
 private noncomputable def centralRemProj {M : VonNeumannAlgebra H} (z : ℕ → M) (m : ℕ) :
     H →L[ℂ] H :=
-  1 - ∑ n ∈ Finset.range m, (z n).1
+  1 - ∑ n ∈ Finset.range m, (z n).val
 
 private lemma isStarProjection_centralRemProj {M : VonNeumannAlgebra H} (z : ℕ → M)
     (hz_proj : ∀ n, IsStarProjection (z n)) (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
@@ -743,67 +744,67 @@ private lemma isStarProjection_centralRemProj {M : VonNeumannAlgebra H} (z : ℕ
   have hsum : IsStarProjection (∑ n ∈ Finset.range m, z n) :=
     isStarProjection_finset_sum (Finset.range m) z (fun n _ ↦ hz_proj n)
       (fun i _ j _ hij ↦ hz_orth hij)
-  have heq : centralRemProj z m = ((1 : M) - ∑ n ∈ Finset.range m, z n).1 := by
+  have heq : centralRemProj z m = ((1 : M) - ∑ n ∈ Finset.range m, z n).val := by
     simp [centralRemProj]
   rw [heq]; exact isStarProjection_coe hsum.one_sub
 
 private lemma central_mul_remProj_zero {M : VonNeumannAlgebra H} (z : ℕ → M)
     (hz_proj : ∀ n, IsStarProjection (z n)) (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
     {m n : ℕ} (hn : n < m) :
-    (z n).1 * centralRemProj z m = 0 ∧ centralRemProj z m * (z n).1 = 0 := by
-  have hmul : (z n).1 * (∑ k ∈ Finset.range m, (z k).1) = (z n).1 := by
+    (z n).val * centralRemProj z m = 0 ∧ centralRemProj z m * (z n).val = 0 := by
+  have hmul : (z n).val * (∑ k ∈ Finset.range m, (z k).val) = (z n).val := by
     rw [Finset.mul_sum, Finset.sum_eq_single n]
     · exact congrArg Subtype.val (hz_proj n).isIdempotentElem.eq
     · intro k _ hkn; exact congrArg Subtype.val (hz_orth hkn.symm)
     · intro hn_mem; exact absurd (Finset.mem_range.mpr hn) hn_mem
-  have h1 : (z n).1 * centralRemProj z m = 0 := by
+  have h1 : (z n).val * centralRemProj z m = 0 := by
     dsimp only [centralRemProj]; rw [mul_sub, mul_one, hmul, sub_self]
   exact ⟨h1, StarProjection.mul_eq_zero_symm_of_isStarProjection
     (isStarProjection_coe (hz_proj n)) (isStarProjection_centralRemProj z hz_proj hz_orth m) h1⟩
 
 private noncomputable def centralPartitionSubalg {M : VonNeumannAlgebra H} (z : ℕ → M)
     (hz_proj : ∀ n, IsStarProjection (z n)) (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
-    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).1 →L[ℂ] cornerSubspace (z n).1))
+    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).val →L[ℂ] cornerSubspace (z n).val))
     (m : ℕ) : StarSubalgebra ℂ (H →L[ℂ] H) where
-  carrier := {T : H →L[ℂ] H | ∃ (x : ∀ n : Fin m, F n.1 m) (c : ℂ),
-    T = (∑ n : Fin m, liftCornerOp (z n.1).1 (x n).1) + c • centralRemProj z m}
+  carrier := {T : H →L[ℂ] H | ∃ (x : ∀ n : Fin m, F n.val m) (c : ℂ),
+    T = (∑ n : Fin m, liftCornerOp (z n.val).val (x n).val) + c • centralRemProj z m}
   mul_mem' := by
     rintro _ _ ⟨x₁, c₁, rfl⟩ ⟨x₂, c₂, rfl⟩
     refine ⟨fun n ↦ x₁ n * x₂ n, c₁ * c₂, ?_⟩
-    have hcross₁ : (∑ n : Fin m, liftCornerOp (z n.1).1 (x₁ n).1) *
-        (∑ n : Fin m, liftCornerOp (z n.1).1 (x₂ n).1) =
-        ∑ n : Fin m, liftCornerOp (z n.1).1 ((x₁ n).1 * (x₂ n).1) := by
+    have hcross₁ : (∑ n : Fin m, liftCornerOp (z n.val).val (x₁ n).val) *
+        (∑ n : Fin m, liftCornerOp (z n.val).val (x₂ n).val) =
+        ∑ n : Fin m, liftCornerOp (z n.val).val ((x₁ n).val * (x₂ n).val) := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.mul_sum, Finset.sum_eq_single i]
-      · exact (liftCornerOp_mul (z i.1).1 _ _).symm
+      · exact (liftCornerOp_mul (z i.val).val _ _).symm
       · intro j _ hji
-        exact liftCornerOp_mul_of_orthog (isStarProjection_coe (hz_proj i.1))
-          (isStarProjection_coe (hz_proj j.1))
+        exact liftCornerOp_mul_of_orthog (isStarProjection_coe (hz_proj i.val))
+          (isStarProjection_coe (hz_proj j.val))
           (congrArg Subtype.val (hz_orth (fun h ↦ hji (Fin.ext h.symm)))) _ _
       · intro hi; exact (hi (Finset.mem_univ _)).elim
     have hcross₂ :
-        (∑ n : Fin m, liftCornerOp (z n.1).1 (x₁ n).1) * (c₂ • centralRemProj z m) = 0 := by
+        (∑ n : Fin m, liftCornerOp (z n.val).val (x₁ n).val) * (c₂ • centralRemProj z m) = 0 := by
       rw [Finset.sum_mul]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hR : liftCornerOp (z i.1).1 (x₁ i).1 * (z i.1).1 =
-          liftCornerOp (z i.1).1 (x₁ i).1 :=
-        Eq.trans (congrArg (liftCornerOp (z i.1).1 (x₁ i).1 * ·)
-          (liftCornerOp_one (isStarProjection_coe (hz_proj i.1))).symm)
+      have hR : liftCornerOp (z i.val).val (x₁ i).val * (z i.val).val =
+          liftCornerOp (z i.val).val (x₁ i).val :=
+        Eq.trans (congrArg (liftCornerOp (z i.val).val (x₁ i).val * ·)
+          (liftCornerOp_one (isStarProjection_coe (hz_proj i.val))).symm)
           (by rw [← liftCornerOp_mul, mul_one])
       rw [← hR, mul_smul_comm, mul_assoc,
-        (central_mul_remProj_zero z hz_proj hz_orth i.2).1, mul_zero, smul_zero]
+        (central_mul_remProj_zero z hz_proj hz_orth i.isLt).1, mul_zero, smul_zero]
     have hcross₃ :
-        (c₁ • centralRemProj z m) * (∑ n : Fin m, liftCornerOp (z n.1).1 (x₂ n).1) = 0 := by
+        (c₁ • centralRemProj z m) * (∑ n : Fin m, liftCornerOp (z n.val).val (x₂ n).val) = 0 := by
       rw [Finset.mul_sum]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hL : (z i.1).1 * liftCornerOp (z i.1).1 (x₂ i).1 =
-          liftCornerOp (z i.1).1 (x₂ i).1 :=
-        Eq.trans (congrArg (· * liftCornerOp (z i.1).1 (x₂ i).1)
-          (liftCornerOp_one (isStarProjection_coe (hz_proj i.1))).symm)
+      have hL : (z i.val).val * liftCornerOp (z i.val).val (x₂ i).val =
+          liftCornerOp (z i.val).val (x₂ i).val :=
+        Eq.trans (congrArg (· * liftCornerOp (z i.val).val (x₂ i).val)
+          (liftCornerOp_one (isStarProjection_coe (hz_proj i.val))).symm)
           (by rw [← liftCornerOp_mul, one_mul])
       rw [← hL, smul_mul_assoc, ← mul_assoc,
-        (central_mul_remProj_zero z hz_proj hz_orth i.2).2, zero_mul, smul_zero]
+        (central_mul_remProj_zero z hz_proj hz_orth i.isLt).2, zero_mul, smul_zero]
     have hcross₄ :
         (c₁ • centralRemProj z m) * (c₂ • centralRemProj z m) =
           (c₁ * c₂) • centralRemProj z m := by
@@ -812,31 +813,32 @@ private noncomputable def centralPartitionSubalg {M : VonNeumannAlgebra H} (z : 
     rw [add_mul, mul_add, mul_add, hcross₁, hcross₂, hcross₃, hcross₄, add_zero, zero_add]
     simp [MulMemClass.coe_mul]
   one_mem' := ⟨fun _ ↦ 1, 1, by
-    have hsum_lift : ∑ n : Fin m, liftCornerOp (z n.1).1 (1 : F n.1 m).1 =
-        ∑ n ∈ Finset.range m, (z n).1 := by
-      calc ∑ n : Fin m, liftCornerOp (z n.1).1 (1 : F n.1 m).1
-          = ∑ n : Fin m, (z n.1).1 := Finset.sum_congr rfl fun n _ ↦
-              liftCornerOp_one (isStarProjection_coe (hz_proj n.1))
-        _ = ∑ n ∈ Finset.range m, (z n).1 := Fin.sum_univ_eq_sum_range (fun n ↦ (z n).1) m
+    have hsum_lift : ∑ n : Fin m, liftCornerOp (z n.val).val (1 : F n.val m).val =
+        ∑ n ∈ Finset.range m, (z n).val := by
+      calc ∑ n : Fin m, liftCornerOp (z n.val).val (1 : F n.val m).val
+          = ∑ n : Fin m, (z n.val).val := Finset.sum_congr rfl fun n _ ↦
+              liftCornerOp_one (isStarProjection_coe (hz_proj n.val))
+        _ = ∑ n ∈ Finset.range m, (z n).val := Fin.sum_univ_eq_sum_range (fun n ↦ (z n).val) m
     rw [hsum_lift, one_smul]; dsimp only [centralRemProj]; abel⟩
   add_mem' := by
     rintro _ _ ⟨x₁, c₁, rfl⟩ ⟨x₂, c₂, rfl⟩
     refine ⟨fun n ↦ x₁ n + x₂ n, c₁ + c₂, ?_⟩
-    have hsum_add : (∑ n : Fin m, liftCornerOp (z n.1).1 ((x₁ n + x₂ n : F n.1 m) : _)) =
-        ∑ n : Fin m, (liftCornerOp (z n.1).1 (x₁ n).1 + liftCornerOp (z n.1).1 (x₂ n).1) :=
-      Finset.sum_congr rfl fun n _ ↦ liftCornerOp_add (z n.1).1 (x₁ n).1 (x₂ n).1
+    have hsum_add : (∑ n : Fin m, liftCornerOp (z n.val).val ((x₁ n + x₂ n : F n.val m) : _)) =
+        ∑ n : Fin m, (liftCornerOp (z n.val).val (x₁ n).val +
+            liftCornerOp (z n.val).val (x₂ n).val) :=
+      Finset.sum_congr rfl fun n _ ↦ liftCornerOp_add (z n.val).val (x₁ n).val (x₂ n).val
     rw [hsum_add, Finset.sum_add_distrib, add_smul]; abel
   zero_mem' := ⟨fun _ ↦ 0, 0, by simp⟩
   algebraMap_mem' := fun c ↦ ⟨fun _ ↦ algebraMap ℂ (F _ m) c, c, by
-    have hsum_lift : ∑ n : Fin m, liftCornerOp (z n.1).1 (algebraMap ℂ (F n.1 m) c).1 =
-        c • ∑ n ∈ Finset.range m, (z n).1 := by
-      calc ∑ n : Fin m, liftCornerOp (z n.1).1 (algebraMap ℂ (F n.1 m) c).1
-          = ∑ n : Fin m, c • (z n.1).1 := Finset.sum_congr rfl fun n _ ↦ by
-              change liftCornerOp (z n.1).1 (c • (1 : _ →L[ℂ] _)) = c • (z n.1).1
-              rw [liftCornerOp_smul, liftCornerOp_one (isStarProjection_coe (hz_proj n.1))]
-        _ = c • ∑ n : Fin m, (z n.1).1 := Finset.smul_sum.symm
-        _ = c • ∑ n ∈ Finset.range m, (z n).1 := by
-            rw [Fin.sum_univ_eq_sum_range (fun n ↦ (z n).1) m]
+    have hsum_lift : ∑ n : Fin m, liftCornerOp (z n.val).val (algebraMap ℂ (F n.val m) c).val =
+        c • ∑ n ∈ Finset.range m, (z n).val := by
+      calc ∑ n : Fin m, liftCornerOp (z n.val).val (algebraMap ℂ (F n.val m) c).val
+          = ∑ n : Fin m, c • (z n.val).val := Finset.sum_congr rfl fun n _ ↦ by
+              change liftCornerOp (z n.val).val (c • (1 : _ →L[ℂ] _)) = c • (z n.val).val
+              rw [liftCornerOp_smul, liftCornerOp_one (isStarProjection_coe (hz_proj n.val))]
+        _ = c • ∑ n : Fin m, (z n.val).val := Finset.smul_sum.symm
+        _ = c • ∑ n ∈ Finset.range m, (z n).val := by
+            rw [Fin.sum_univ_eq_sum_range (fun n ↦ (z n).val) m]
     rw [hsum_lift, Algebra.algebraMap_eq_smul_one, ← smul_add]
     dsimp only [centralRemProj]; rw [add_sub_cancel]⟩
   star_mem' := by
@@ -845,81 +847,83 @@ private noncomputable def centralPartitionSubalg {M : VonNeumannAlgebra H} (z : 
     rw [star_add, star_sum, star_smul,
       (isStarProjection_centralRemProj z hz_proj hz_orth m).isSelfAdjoint.star_eq]
     congr 1
-    refine Finset.sum_congr rfl fun n _ ↦ (liftCornerOp_star (z n.1).1 (x n).1).symm
+    refine Finset.sum_congr rfl fun n _ ↦ (liftCornerOp_star (z n.val).val (x n).val).symm
 
 private lemma centralPartitionSubalg_mono {M : VonNeumannAlgebra H} (z : ℕ → M)
     (hz_proj : ∀ n, IsStarProjection (z n)) (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
-    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).1 →L[ℂ] cornerSubspace (z n).1))
+    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).val →L[ℂ] cornerSubspace (z n).val))
     (hF_mono : ∀ n, Monotone (F n)) :
     Monotone (centralPartitionSubalg z hz_proj hz_orth F) := fun m₁ m₂ hm ↦ by
   rintro _ ⟨x, c, rfl⟩
-  let y : ∀ n : Fin m₂, F n.1 m₂ := fun n ↦
-    if h : n.1 < m₁ then ⟨(x ⟨n.1, h⟩).1, hF_mono n.1 hm (x ⟨n.1, h⟩).2⟩
-    else algebraMap ℂ (F n.1 m₂) c
+  let y : ∀ n : Fin m₂, F n.val m₂ := fun n ↦
+    if h : n.val < m₁ then ⟨(x ⟨n.val, h⟩).val, hF_mono n.val hm (x ⟨n.val, h⟩).property⟩
+    else algebraMap ℂ (F n.val m₂) c
   refine ⟨y, c, ?_⟩
-  have hsplit : ∑ n : Fin m₂, liftCornerOp (z n.1).1 (y n).1 =
-      (∑ n : Fin m₁, liftCornerOp (z n.1).1 (x n).1) +
-        c • (∑ n ∈ Finset.Ico m₁ m₂, (z n).1) := by
-    have hsub₁ : ∑ n : Fin m₂, liftCornerOp (z n.1).1 (y n).1 =
-        ∑ n ∈ Finset.range m₂, if h : n < m₁ then liftCornerOp (z n).1 (x ⟨n, h⟩).1
-          else c • (z n).1 := by
+  have hsplit : ∑ n : Fin m₂, liftCornerOp (z n.val).val (y n).val =
+      (∑ n : Fin m₁, liftCornerOp (z n.val).val (x n).val) +
+        c • (∑ n ∈ Finset.Ico m₁ m₂, (z n).val) := by
+    have hsub₁ : ∑ n : Fin m₂, liftCornerOp (z n.val).val (y n).val =
+        ∑ n ∈ Finset.range m₂, if h : n < m₁ then liftCornerOp (z n).val (x ⟨n, h⟩).val
+          else c • (z n).val := by
       rw [← Fin.sum_univ_eq_sum_range (fun n ↦ if h : n < m₁ then
-        liftCornerOp (z n).1 (x ⟨n, h⟩).1 else c • (z n).1) m₂]
+        liftCornerOp (z n).val (x ⟨n, h⟩).val else c • (z n).val) m₂]
       refine Finset.sum_congr rfl fun n _ ↦ ?_
-      by_cases hn : n.1 < m₁
+      by_cases hn : n.val < m₁
       · simp [y, hn]
       · simp [y, hn, Algebra.algebraMap_eq_smul_one, liftCornerOp_smul,
-          liftCornerOp_one (isStarProjection_coe (hz_proj n.1))]
+          liftCornerOp_one (isStarProjection_coe (hz_proj n.val))]
     rw [hsub₁, ← Finset.sum_range_add_sum_Ico _ hm]; congr 1
     · rw [← Fin.sum_univ_eq_sum_range (fun n ↦ if h : n < m₁ then
-        liftCornerOp (z n).1 (x ⟨n, h⟩).1 else c • (z n).1) m₁]
-      exact Finset.sum_congr rfl fun n _ ↦ dite_eq_left n.2
+        liftCornerOp (z n).val (x ⟨n, h⟩).val else c • (z n).val) m₁]
+      exact Finset.sum_congr rfl fun n _ ↦ dite_eq_left n.isLt
     · rw [Finset.smul_sum]
       exact Finset.sum_congr rfl fun n hn ↦ dite_eq_right (not_lt.mpr (Finset.mem_Ico.mp hn).1)
   have hpm_diff :
-      centralRemProj z m₁ = (∑ n ∈ Finset.Ico m₁ m₂, (z n).1) + centralRemProj z m₂ := by
-    dsimp only [centralRemProj]; rw [← Finset.sum_range_add_sum_Ico (fun n ↦ (z n).1) hm]; abel
+      centralRemProj z m₁ = (∑ n ∈ Finset.Ico m₁ m₂, (z n).val) + centralRemProj z m₂ := by
+    dsimp only [centralRemProj]; rw [← Finset.sum_range_add_sum_Ico (fun n ↦ (z n).val) hm]; abel
   rw [hsplit, add_assoc, ← smul_add, ← hpm_diff]
 
 private lemma finiteDimensional_centralPartitionSubalg {M : VonNeumannAlgebra H} (z : ℕ → M)
     (hz_proj : ∀ n, IsStarProjection (z n)) (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
-    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).1 →L[ℂ] cornerSubspace (z n).1))
+    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).val →L[ℂ] cornerSubspace (z n).val))
     (hF_fin : ∀ n m, FiniteDimensional ℂ (F n m)) (m : ℕ) :
     FiniteDimensional ℂ (centralPartitionSubalg z hz_proj hz_orth F m) := by
-  let φ : ((n : Fin m) → F n.1 m) × ℂ →ₗ[ℂ] centralPartitionSubalg z hz_proj hz_orth F m :=
-    { toFun := fun xc ↦ ⟨(∑ n : Fin m, liftCornerOp (z n.1).1 (xc.1 n).1) +
+  let φ : ((n : Fin m) → F n.val m) × ℂ →ₗ[ℂ] centralPartitionSubalg z hz_proj hz_orth F m :=
+    { toFun := fun xc ↦ ⟨(∑ n : Fin m, liftCornerOp (z n.val).val (xc.1 n).val) +
         xc.2 • centralRemProj z m, ⟨xc.1, xc.2, rfl⟩⟩
       map_add' := fun a b ↦ Subtype.ext <| by
-        have hsum_add : (∑ n : Fin m, liftCornerOp (z n.1).1 ((a.1 n + b.1 n : F n.1 m) : _)) =
-            ∑ n : Fin m, (liftCornerOp (z n.1).1 (a.1 n).1 + liftCornerOp (z n.1).1 (b.1 n).1) :=
-          Finset.sum_congr rfl fun n _ ↦ liftCornerOp_add (z n.1).1 (a.1 n).1 (b.1 n).1
-        change (∑ n : Fin m, liftCornerOp (z n.1).1 ((a.1 n + b.1 n : F n.1 m) : _)) +
+        have hsum_add : (∑ n : Fin m, liftCornerOp (z n.val).val ((a.1 n +
+            b.1 n : F n.val m) : _)) =
+            ∑ n : Fin m, (liftCornerOp (z n.val).val (a.1 n).val +
+                liftCornerOp (z n.val).val (b.1 n).val) :=
+          Finset.sum_congr rfl fun n _ ↦ liftCornerOp_add (z n.val).val (a.1 n).val (b.1 n).val
+        change (∑ n : Fin m, liftCornerOp (z n.val).val ((a.1 n + b.1 n : F n.val m) : _)) +
           (a.2 + b.2) • centralRemProj z m =
-          ((∑ n : Fin m, liftCornerOp (z n.1).1 (a.1 n).1) + a.2 • centralRemProj z m) +
-          ((∑ n : Fin m, liftCornerOp (z n.1).1 (b.1 n).1) + b.2 • centralRemProj z m)
+          ((∑ n : Fin m, liftCornerOp (z n.val).val (a.1 n).val) + a.2 • centralRemProj z m) +
+          ((∑ n : Fin m, liftCornerOp (z n.val).val (b.1 n).val) + b.2 • centralRemProj z m)
         rw [hsum_add, Finset.sum_add_distrib, add_smul]; abel
       map_smul' := fun c a ↦ Subtype.ext <| by
         simp only [RingHom.id_apply, Prod.smul_fst, Pi.smul_apply, SetLike.val_smul,
           liftCornerOp_smul, ← Finset.smul_sum, Prod.smul_snd, smul_eq_mul, smul_add, mul_smul] }
-  have _ : ∀ n : Fin m, FiniteDimensional ℂ (F n.1 m) := fun n ↦ hF_fin n.1 m
-  have _ : FiniteDimensional ℂ (((n : Fin m) → F n.1 m) × ℂ) := inferInstance
+  have _ : ∀ n : Fin m, FiniteDimensional ℂ (F n.val m) := fun n ↦ hF_fin n.val m
+  have _ : FiniteDimensional ℂ (((n : Fin m) → F n.val m) × ℂ) := inferInstance
   exact Module.Finite.of_surjective φ fun ⟨_, x, c, rfl⟩ ↦ ⟨⟨x, c⟩, rfl⟩
 
 private lemma centralPartition_comm_corner {M : VonNeumannAlgebra H} (z : ℕ → M)
-    (hz_proj : ∀ n, IsStarProjection (z n)) (hz_cent : ∀ n, (z n).1 ∈ M.commutant)
+    (hz_proj : ∀ n, IsStarProjection (z n)) (hz_cent : ∀ n, (z n).val ∈ M.commutant)
     (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
-    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).1 →L[ℂ] cornerSubspace (z n).1))
+    (F : ∀ n : ℕ, ℕ → StarSubalgebra ℂ (cornerSubspace (z n).val →L[ℂ] cornerSubspace (z n).val))
     (hF_mono : ∀ n, Monotone (F n))
     (hF_adj : ∀ n, adjoin (⋃ m, (F n m : Set _)) =
-      cornerVonNeumannAlgebra M (z n).2 (isStarProjection_coe (hz_proj n)))
+      cornerVonNeumannAlgebra M (z n).property (isStarProjection_coe (hz_proj n)))
     {T a : H →L[ℂ] H} (ha : a ∈ M)
     (hT : T ∈ (⋃ m, (centralPartitionSubalg z hz_proj hz_orth F m : Set (H →L[ℂ] H))).centralizer)
-    (hTz : ∀ n, T * (z n).1 = (z n).1 * T) (n : ℕ) :
-    T * (a * (z n).1) = (a * (z n).1) * T := by
-  let S : cornerSubspace (z n).1 →L[ℂ] cornerSubspace (z n).1 := compressOp (z n).1 T
-  have hz_sq : (z n).1 * (z n).1 = (z n).1 :=
+    (hTz : ∀ n, T * (z n).val = (z n).val * T) (n : ℕ) :
+    T * (a * (z n).val) = (a * (z n).val) * T := by
+  let S : cornerSubspace (z n).val →L[ℂ] cornerSubspace (z n).val := compressOp (z n).val T
+  have hz_sq : (z n).val * (z n).val = (z n).val :=
     congrArg Subtype.val (hz_proj n).isIdempotentElem.eq
-  have hS_lift : liftCornerOp (z n).1 S = T * (z n).1 := by
+  have hS_lift : liftCornerOp (z n).val S = T * (z n).val := by
     rw [liftCornerOp_compressOp (isStarProjection_coe (hz_proj n)), mul_assoc, hTz n,
       ← mul_assoc, hz_sq, (hTz n).symm]
   have hS_cent : S ∈ (⋃ m, (F n m : Set (_ →L[ℂ] _))).centralizer := by
@@ -928,62 +932,64 @@ private lemma centralPartition_comm_corner {M : VonNeumannAlgebra H} (z : ℕ �
     have hy_m' : y ∈ F n m' := hF_mono n (le_max_left m (n + 1)) hy
     have hln : n < m' := Nat.lt_of_lt_of_le (Nat.lt_succ_self n) (le_max_right m (n + 1))
     let yn : F n m' := ⟨y, hy_m'⟩
-    let x : ∀ k : Fin m', F k.1 m' := fun k ↦ if h : k.1 = n then h.symm ▸ yn else 0
-    have hly_mem : liftCornerOp (z n).1 y ∈ centralPartitionSubalg z hz_proj hz_orth F m' := by
+    let x : ∀ k : Fin m', F k.val m' := fun k ↦ if h : k.val = n then h.symm ▸ yn else 0
+    have hly_mem : liftCornerOp (z n).val y ∈ centralPartitionSubalg z hz_proj hz_orth F m' := by
       refine ⟨x, 0, ?_⟩
       rw [zero_smul, add_zero, Finset.sum_eq_single ⟨n, hln⟩]
       · simp [x, yn]
-      · intro k _ hk; have hne : k.1 ≠ n := fun h ↦ hk (Fin.ext h); simp [x, hne]
+      · intro k _ hk; have hne : k.val ≠ n := fun h ↦ hk (Fin.ext h); simp [x, hne]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-    have hTly : liftCornerOp (z n).1 y * T = T * liftCornerOp (z n).1 y :=
+    have hTly : liftCornerOp (z n).val y * T = T * liftCornerOp (z n).val y :=
       hT _ (Set.mem_iUnion.mpr ⟨m', hly_mem⟩)
-    apply congrArg (compressOp (z n).1) at hTly
-    have hz_ly₁ : (z n).1 * liftCornerOp (z n).1 y = liftCornerOp (z n).1 y :=
+    apply congrArg (compressOp (z n).val) at hTly
+    have hz_ly₁ : (z n).val * liftCornerOp (z n).val y = liftCornerOp (z n).val y :=
       (mul_liftCornerOp_eq (isStarProjection_coe (hz_proj n)) y).1
-    have hz_ly₂ : liftCornerOp (z n).1 y * (z n).1 = liftCornerOp (z n).1 y :=
+    have hz_ly₂ : liftCornerOp (z n).val y * (z n).val = liftCornerOp (z n).val y :=
       (mul_liftCornerOp_eq (isStarProjection_coe (hz_proj n)) y).2
-    have hL_comp : compressOp (z n).1 (liftCornerOp (z n).1 y * T) = y * S := by
-      refine Function.LeftInverse.injective (compressOp_liftCornerOp (z n).1) ?_
+    have hL_comp : compressOp (z n).val (liftCornerOp (z n).val y * T) = y * S := by
+      refine Function.LeftInverse.injective (compressOp_liftCornerOp (z n).val) ?_
       rw [liftCornerOp_compressOp (isStarProjection_coe (hz_proj n)), liftCornerOp_mul, hS_lift,
         ← mul_assoc, ← mul_assoc, hz_ly₁, mul_assoc]
-    have hR_comp : compressOp (z n).1 (T * liftCornerOp (z n).1 y) = S * y := by
-      refine Function.LeftInverse.injective (compressOp_liftCornerOp (z n).1) ?_
+    have hR_comp : compressOp (z n).val (T * liftCornerOp (z n).val y) = S * y := by
+      refine Function.LeftInverse.injective (compressOp_liftCornerOp (z n).val) ?_
       rw [liftCornerOp_compressOp (isStarProjection_coe (hz_proj n)), liftCornerOp_mul, hS_lift,
-        ← mul_assoc (z n).1 T (liftCornerOp (z n).1 y), ← hTz n,
-        mul_assoc (T * (z n).1) (liftCornerOp (z n).1 y) (z n).1, hz_ly₂]
+        ← mul_assoc (z n).val T (liftCornerOp (z n).val y), ← hTz n,
+        mul_assoc (T * (z n).val) (liftCornerOp (z n).val y) (z n).val, hz_ly₂]
     rw [hL_comp, hR_comp] at hTly; exact hTly
-  let ac : cornerSubspace (z n).1 →L[ℂ] cornerSubspace (z n).1 := compressOp (z n).1 a
-  have hac_mem : ac ∈ cornerVonNeumannAlgebra M (z n).2 (isStarProjection_coe (hz_proj n)) :=
-    compressOp_mem_cornerVonNeumannAlgebra (z n).2 (isStarProjection_coe (hz_proj n)) ha
+  let ac : cornerSubspace (z n).val →L[ℂ] cornerSubspace (z n).val := compressOp (z n).val a
+  have hac_mem : ac ∈ cornerVonNeumannAlgebra M (z n).property (isStarProjection_coe (hz_proj n)) :=
+    compressOp_mem_cornerVonNeumannAlgebra (z n).property (isStarProjection_coe (hz_proj n)) ha
   rw [← hF_adj n, ← SetLike.mem_coe, coe_adjoin_iUnion_starSubalgebra] at hac_mem
   have hcomm_ac : ac * S = S * ac := (hac_mem S hS_cent).symm
-  have hza : (z n).1 * a = a * (z n).1 := (mem_commutant_iff.mp (hz_cent n) a ha).symm
-  have hac_lift : liftCornerOp (z n).1 ac = a * (z n).1 := by
+  have hza : (z n).val * a = a * (z n).val := (mem_commutant_iff.mp (hz_cent n) a ha).symm
+  have hac_lift : liftCornerOp (z n).val ac = a * (z n).val := by
     rw [liftCornerOp_compressOp (isStarProjection_coe (hz_proj n)), hza, mul_assoc, hz_sq]
-  calc T * (a * (z n).1)
-      = (T * (z n).1) * (a * (z n).1) := by
-          rw [mul_assoc, ← mul_assoc (z n).1 a (z n).1, hza, mul_assoc, hz_sq]
-    _ = liftCornerOp (z n).1 S * liftCornerOp (z n).1 ac := by rw [hS_lift, hac_lift]
-    _ = liftCornerOp (z n).1 (S * ac) := (liftCornerOp_mul (z n).1 S ac).symm
-    _ = liftCornerOp (z n).1 (ac * S) := by rw [hcomm_ac]
-    _ = liftCornerOp (z n).1 ac * liftCornerOp (z n).1 S := liftCornerOp_mul (z n).1 ac S
-    _ = (a * (z n).1) * (T * (z n).1) := by rw [hac_lift, hS_lift]
-    _ = (a * (z n).1) * T := by
-          rw [hTz n, ← mul_assoc, mul_assoc a (z n).1 (z n).1, hz_sq]
+  calc T * (a * (z n).val)
+      = (T * (z n).val) * (a * (z n).val) := by
+          rw [mul_assoc, ← mul_assoc (z n).val a (z n).val, hza, mul_assoc, hz_sq]
+    _ = liftCornerOp (z n).val S * liftCornerOp (z n).val ac := by rw [hS_lift, hac_lift]
+    _ = liftCornerOp (z n).val (S * ac) := (liftCornerOp_mul (z n).val S ac).symm
+    _ = liftCornerOp (z n).val (ac * S) := by rw [hcomm_ac]
+    _ = liftCornerOp (z n).val ac * liftCornerOp (z n).val S := liftCornerOp_mul (z n).val ac S
+    _ = (a * (z n).val) * (T * (z n).val) := by rw [hac_lift, hS_lift]
+    _ = (a * (z n).val) * T := by
+          rw [hTz n, ← mul_assoc, mul_assoc a (z n).val (z n).val, hz_sq]
 
 /-- If a concrete von Neumann algebra `M` has a countable sequence of pairwise orthogonal central
 projections summing to `1` such that every corner `z_n M z_n` is AFD, then `M` is AFD. -/
 theorem isAFD_of_central_proj_partition {M : VonNeumannAlgebra H} (z : ℕ → M)
     (hz_proj : ∀ n, IsStarProjection (z n))
-    (hz_cent : ∀ n, (z n).1 ∈ M.commutant)
+    (hz_cent : ∀ n, (z n).val ∈ M.commutant)
     (hz_orth : Pairwise fun i j ↦ z i * z j = 0)
     (hz_sup : projSupFamily z = 1)
-    (hz_afd : ∀ n, (cornerVonNeumannAlgebra M (z n).2 (isStarProjection_coe (hz_proj n))).IsAFD) :
+    (hz_afd : ∀ n, (cornerVonNeumannAlgebra M (z n).property (isStarProjection_coe
+        (hz_proj n))).IsAFD) :
     M.IsAFD := by
   classical
   choose F hF_mono hF_fin hF_adj using hz_afd
   have hF_le (n m : ℕ) : F n m ≤
-      (cornerVonNeumannAlgebra M (z n).2 (isStarProjection_coe (hz_proj n))).toStarSubalgebra := by
+      (cornerVonNeumannAlgebra M (z n).property (isStarProjection_coe
+          (hz_proj n))).toStarSubalgebra := by
     intro a ha; rw [← hF_adj n]; exact subset_adjoin _ (Set.mem_iUnion.mpr ⟨m, ha⟩)
   let G := centralPartitionSubalg z hz_proj hz_orth F
   refine ⟨G, centralPartitionSubalg_mono z hz_proj hz_orth F hF_mono,
@@ -996,8 +1002,8 @@ theorem isAFD_of_central_proj_partition {M : VonNeumannAlgebra H} (z : ℕ → M
       refine Set.iUnion_subset fun m ↦ ?_
       rintro _ ⟨x, c, rfl⟩
       refine M.add_mem (M.sum_mem fun n _ ↦ ?_)
-        (M.smul_mem (M.sub_mem M.one_mem (M.sum_mem fun n _ ↦ (z n).2)) c)
-      exact mem_cornerVonNeumannAlgebra_iff.mp (hF_le n.1 m (x n).2)
+        (M.smul_mem (M.sub_mem M.one_mem (M.sum_mem fun n _ ↦ (z n).property)) c)
+      exact mem_cornerVonNeumannAlgebra_iff.mp (hF_le n.val m (x n).property)
     calc (⋃ m, (G m : Set (H →L[ℂ] H))).centralizer.centralizer
         ⊆ (M : Set (H →L[ℂ] H)).centralizer.centralizer :=
           Set.centralizer_subset (Set.centralizer_subset hsub)
@@ -1008,9 +1014,9 @@ theorem isAFD_of_central_proj_partition {M : VonNeumannAlgebra H} (z : ℕ → M
     intro T hT
     have hT_u : T ∈ (⋃ m, (G m : Set (H →L[ℂ] H))).centralizer := fun y hy ↦
       hT y (subset_adjoin _ hy)
-    have hTz (n : ℕ) : T * (z n).1 = (z n).1 * T := by
-      have hz_mem : (z n).1 ∈ G (n + 1) := by
-        let x : ∀ k : Fin (n + 1), F k.1 (n + 1) := fun k ↦ if k.1 = n then 1 else 0
+    have hTz (n : ℕ) : T * (z n).val = (z n).val * T := by
+      have hz_mem : (z n).val ∈ G (n + 1) := by
+        let x : ∀ k : Fin (n + 1), F k.val (n + 1) := fun k ↦ if k.val = n then 1 else 0
         refine ⟨x, 0, ?_⟩
         rw [zero_smul, add_zero, Finset.sum_eq_single ⟨n, Nat.lt_succ_self n⟩]
         · have hx_eq : x ⟨n, Nat.lt_succ_self n⟩ = 1 := ite_eq_left rfl
@@ -1019,22 +1025,22 @@ theorem isAFD_of_central_proj_partition {M : VonNeumannAlgebra H} (z : ℕ → M
           have hx_eq : x k = 0 := ite_eq_right (fun h ↦ hk (Fin.ext h))
           rw [hx_eq]; simp
         · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-      exact (hT_u (z n).1 (Set.mem_iUnion.mpr ⟨n + 1, hz_mem⟩)).symm
-    have hcomm_n (n : ℕ) : T * (a * (z n).1) = (a * (z n).1) * T :=
+      exact (hT_u (z n).val (Set.mem_iUnion.mpr ⟨n + 1, hz_mem⟩)).symm
+    have hcomm_n (n : ℕ) : T * (a * (z n).val) = (a * (z n).val) * T :=
       centralPartition_comm_corner z hz_proj hz_cent hz_orth F hF_mono hF_adj ha hT_u hTz n
     ext v
-    have hhas : HasSum (fun n ↦ (z n).1 v) v := by
+    have hhas : HasSum (fun n ↦ (z n).val v) v := by
       have h1 := (hasSum_projSupFamily_apply hz_proj (fun _ _ hij ↦ hz_orth hij) v).1
       rwa [hz_sup] at h1
-    have hL : HasSum (fun n ↦ (T * (a * (z n).1)) v) ((T * a) v) :=
+    have hL : HasSum (fun n ↦ (T * (a * (z n).val)) v) ((T * a) v) :=
       (hhas.mapL (T * a)).congr_fun fun n ↦ by simp [mul_apply_eq_comp]
-    have hR : HasSum (fun n ↦ ((a * (z n).1) * T) v) ((a * T) v) := by
-      have hTv : HasSum (fun n ↦ (z n).1 (T v)) (T v) := by
+    have hR : HasSum (fun n ↦ ((a * (z n).val) * T) v) ((a * T) v) := by
+      have hTv : HasSum (fun n ↦ (z n).val (T v)) (T v) := by
         have h1 := (hasSum_projSupFamily_apply hz_proj (fun _ _ hij ↦ hz_orth hij) (T v)).1
         rwa [hz_sup] at h1
       refine (hTv.mapL a).congr_fun fun n ↦ by
         simp only [mul_apply_eq_comp]
-    have heq : (fun n ↦ (T * (a * (z n).1)) v) = fun n ↦ ((a * (z n).1) * T) v :=
+    have heq : (fun n ↦ (T * (a * (z n).val)) v) = fun n ↦ ((a * (z n).val) * T) v :=
       funext fun n ↦ DFunLike.congr_fun (hcomm_n n) v
     rw [heq] at hL
     exact hL.unique hR

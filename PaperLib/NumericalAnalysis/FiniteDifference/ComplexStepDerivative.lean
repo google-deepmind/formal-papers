@@ -89,6 +89,12 @@ that take real values along the real axis.
 - Non-holomorphic and piecewise switching sharpness counterexamples:
   `NumericalAnalysis.exists_not_differentiable_complexStepDiff_ne_deriv` and
   `NumericalAnalysis.exists_piecewise_switching_unboxed_ne_frozen`.
+
+## References
+
+* Ehsan Taheri, John L. Junkins, Ilya Kolmanovsky, Anouck Girard, *A Novel Approach for Optimal
+  Trajectory Design with Multiple Operation Modes of Propulsion System, Part 1*,
+  arXiv:1910.09109 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

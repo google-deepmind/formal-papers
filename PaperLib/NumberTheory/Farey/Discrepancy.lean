@@ -71,7 +71,7 @@ namespace Rat
 
 private lemma sum_fareyConsecutivePairs_fst {M : Type*} [AddCommMonoid M] (N : ℕ) (g : ℚ → M) :
     ∑ pq ∈ fareyConsecutivePairs N, g pq.1 = ∑ r ∈ fareyFinset N \ {1}, g r := by
-  have huniv : ∑ pq : fareyConsecutivePairs N, g pq.1.1 =
+  have huniv : ∑ pq : fareyConsecutivePairs N, g pq.val.1 =
       ∑ r : ↑(fareyFinset N \ {1}), g (r : ℚ) := by
     have hcomp := Equiv.sum_comp (fareyConsecutiveFstEquiv N)
       (fun r : ↑(fareyFinset N \ {1}) ↦ g (r : ℚ))
@@ -82,7 +82,7 @@ private lemma sum_fareyConsecutivePairs_fst {M : Type*} [AddCommMonoid M] (N : �
 
 private lemma sum_fareyConsecutivePairs_snd {M : Type*} [AddCommMonoid M] (N : ℕ) (g : ℚ → M) :
     ∑ pq ∈ fareyConsecutivePairs N, g pq.2 = ∑ r ∈ fareyFinset N \ {0}, g r := by
-  have huniv : ∑ pq : fareyConsecutivePairs N, g pq.1.2 =
+  have huniv : ∑ pq : fareyConsecutivePairs N, g pq.val.2 =
       ∑ r : ↑(fareyFinset N \ {0}), g (r : ℚ) := by
     have hcomp := Equiv.sum_comp (fareyConsecutiveSndEquiv N)
       (fun r : ↑(fareyFinset N \ {0}) ↦ g (r : ℚ))

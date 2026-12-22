@@ -6,11 +6,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Euclidean.Sphere.Tangent
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Descartes Circle Theorem, Soddy--Gosset Formula, and Complex Descartes Theorem
@@ -41,9 +41,14 @@ Complex Descartes Theorem under standard Lean axioms:
    `descartesWitnessCircles_isExtTangent`, `descartesWitnessCircles_descartesQuadForm`,
    `descartesWitnessCircles_complexDescartes`, `descartesWitnessCircles_cayleyMengerDet`, and
    `descartesCounterexampleCircles`.
+
+## References
+
+* Daniel Parrochia, *Descartes' Circle Theorem, Princess Elizabeth, and Spinors*,
+  arXiv:2609.22388 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ComplexConjugate EuclideanSpace Matrix RealInnerProductSpace
 
@@ -54,7 +59,7 @@ namespace EuclideanGeometry
 section DescartesMatrix
 
 /-- The $(n + 2) \times (n + 2)$ Descartes matrix $Q_n = I_{n+2} - \frac{1}{n} J_{n+2}$. -/
-noncomputable def descartesMatrix (n : ℕ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
+@[expose] noncomputable def descartesMatrix (n : ℕ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   1 - (1 / (n : ℝ)) • Matrix.of (fun _ _ ↦ 1)
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesMatrix`. -/
@@ -83,7 +88,7 @@ theorem descartesMatrix_two_sq : descartesMatrix 2 * descartesMatrix 2 = 1 := by
 
 /-- The real $n$-dimensional Descartes quadratic form
 $Q_n(b) = \sum_{j=0}^{n+1} b_j^2 - \frac{1}{n} \left(\sum_{j=0}^{n+1} b_j\right)^2$. -/
-noncomputable def descartesQuadForm (n : ℕ) (b : Fin (n + 2) → ℝ) : ℝ :=
+@[expose] noncomputable def descartesQuadForm (n : ℕ) (b : Fin (n + 2) → ℝ) : ℝ :=
   ∑ j, b j ^ 2 - (1 / (n : ℝ)) * (∑ j, b j) ^ 2
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesQuadForm`. -/
@@ -108,7 +113,8 @@ theorem dotProduct_descartesMatrix_mulVec (n : ℕ) (b : Fin (n + 2) → ℝ) :
   · ring
 
 /-- The Descartes quadratic form on $\mathbb{R}^{n+2}$ packaged as a Mathlib `QuadraticMap`. -/
-noncomputable def descartesQuadraticMap (n : ℕ) : QuadraticMap ℝ (Fin (n + 2) → ℝ) ℝ :=
+@[expose] noncomputable def descartesQuadraticMap (n : ℕ) :
+    QuadraticMap ℝ (Fin (n + 2) → ℝ) ℝ :=
   (Matrix.toBilin' (descartesMatrix n)).toQuadraticMap
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesQuadraticMap`. -/
@@ -124,7 +130,7 @@ theorem descartesQuadraticMap_apply (n : ℕ) (b : Fin (n + 2) → ℝ) :
 
 /-- The planar complex Descartes quadratic form
 $Q_2^{\mathbb{C}}(c) = \sum_{j=0}^3 c_j^2 - \frac{1}{2} \left(\sum_{j=0}^3 c_j\right)^2$. -/
-noncomputable def descartesComplexQuadForm (c : Fin 4 → ℂ) : ℂ :=
+@[expose] noncomputable def descartesComplexQuadForm (c : Fin 4 → ℂ) : ℂ :=
   ∑ j, c j ^ 2 - (1 / 2 : ℂ) * (∑ j, c j) ^ 2
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesComplexQuadForm`. -/
@@ -222,19 +228,19 @@ theorem det_descartesMatrix_two : (descartesMatrix 2).det = -1 := by
   rw [det_descartesMatrix 2 (by decide)]; norm_num
 
 /-- First $+1$-eigenvector $\frac{1}{2}(1, -1, 1, -1)$ of `descartesMatrix 2`. -/
-noncomputable def lorentzEigenvec₀ : Fin 4 → ℝ := ![1 / 2, -1 / 2, 1 / 2, -1 / 2]
+@[expose] noncomputable def lorentzEigenvec₀ : Fin 4 → ℝ := ![1 / 2, -1 / 2, 1 / 2, -1 / 2]
 
 /-- Second $+1$-eigenvector $\frac{1}{2}(1, 1, -1, -1)$ of `descartesMatrix 2`. -/
-noncomputable def lorentzEigenvec₁ : Fin 4 → ℝ := ![1 / 2, 1 / 2, -1 / 2, -1 / 2]
+@[expose] noncomputable def lorentzEigenvec₁ : Fin 4 → ℝ := ![1 / 2, 1 / 2, -1 / 2, -1 / 2]
 
 /-- Third $+1$-eigenvector $\frac{1}{2}(1, -1, -1, 1)$ of `descartesMatrix 2`. -/
-noncomputable def lorentzEigenvec₂ : Fin 4 → ℝ := ![1 / 2, -1 / 2, -1 / 2, 1 / 2]
+@[expose] noncomputable def lorentzEigenvec₂ : Fin 4 → ℝ := ![1 / 2, -1 / 2, -1 / 2, 1 / 2]
 
 /-- Unique $-1$-eigenvector $\frac{1}{2}(1, 1, 1, 1)$ of `descartesMatrix 2`. -/
-noncomputable def lorentzEigenvec₃ : Fin 4 → ℝ := ![1 / 2, 1 / 2, 1 / 2, 1 / 2]
+@[expose] noncomputable def lorentzEigenvec₃ : Fin 4 → ℝ := ![1 / 2, 1 / 2, 1 / 2, 1 / 2]
 
 /-- Explicit Walsh--Hadamard orthonormal Lorentzian $(3, 1)$ eigenbasis of `descartesMatrix 2`. -/
-noncomputable def lorentzEigenbasis : Fin 4 → Fin 4 → ℝ :=
+@[expose] noncomputable def lorentzEigenbasis : Fin 4 → Fin 4 → ℝ :=
   ![lorentzEigenvec₀, lorentzEigenvec₁, lorentzEigenvec₂, lorentzEigenvec₃]
 
 /-- Definitional unfolding of `EuclideanGeometry.lorentzEigenbasis`. -/
@@ -361,7 +367,7 @@ private lemma det_fin_five_of (a : Fin 5 → Fin 5 → ℝ) :
   norm_num; ring
 
 /-- The homogeneous degree-6 Descartes radius polynomial in four circle radii $(d, e, f, x)$. -/
-def descartesRadiusPoly (d e f x : ℝ) : ℝ :=
+@[expose] def descartesRadiusPoly (d e f x : ℝ) : ℝ :=
   d ^ 2 * e ^ 2 * f ^ 2 + d ^ 2 * e ^ 2 * x ^ 2 + d ^ 2 * f ^ 2 * x ^ 2 +
     e ^ 2 * f ^ 2 * x ^ 2 - 2 * d * e * f ^ 2 * x ^ 2 - 2 * d * e ^ 2 * f ^ 2 * x -
     2 * d * e ^ 2 * f * x ^ 2 - 2 * d ^ 2 * e * f ^ 2 * x - 2 * d ^ 2 * e * f * x ^ 2 -
@@ -397,7 +403,7 @@ theorem descartesRadiusPoly_eq_curvatures {d e f x : ℝ}
 
 /-- The $5 \times 5$ bordered Cayley--Menger matrix of four mutually externally tangent circles
 with radii $(d, e, f, x)$, having squared center distances $(r_i + r_j)^2$ for $i \ne j$. -/
-def circleCayleyMengerMatrix (d e f x : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
+@[expose] def circleCayleyMengerMatrix (d e f x : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
   let r : Fin 4 → ℝ := ![d, e, f, x]
   Matrix.of fun i j ↦
     Fin.lastCases (Fin.lastCases 0 (fun _ ↦ 1) j)
@@ -457,7 +463,7 @@ theorem det_circleCayleyMengerMatrix (d e f x : ℝ) :
 
 /-- The $(n + 3) \times (n + 3)$ bordered squared-distance matrix of $n + 2$ points in
 `EuclideanSpace ℝ (Fin n)`. -/
-noncomputable def borderedSqDistMatrix {n : ℕ}
+@[expose] noncomputable def borderedSqDistMatrix {n : ℕ}
     (p : Fin (n + 2) → EuclideanSpace ℝ (Fin n)) : Matrix (Fin (n + 3)) (Fin (n + 3)) ℝ :=
   Matrix.of fun i j ↦
     Fin.lastCases (Fin.lastCases 0 (fun _ ↦ 1) j)
@@ -649,7 +655,7 @@ private lemma fin_add_two_split {n : ℕ} {P : Fin (n + 2) → Prop}
 /-- The $(n + 2) \times (n + 2)$ Lorentzian pentacyclic Gram matrix $G_n$ on
 $\mathbb{R} \oplus \mathbb{R}^n \oplus \mathbb{R}$ with quadratic form
 $2 \|y\|^2 - 2 x_0 x_{n+1}$. -/
-noncomputable def pentacyclicGram (n : ℕ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
+@[expose] noncomputable def pentacyclicGram (n : ℕ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   Matrix.of fun a b ↦
     if (a = 0 ∧ b = Fin.last (n + 1)) ∨ (a = Fin.last (n + 1) ∧ b = 0) then -1
     else if a = b ∧ a ≠ 0 ∧ a ≠ Fin.last (n + 1) then 2
@@ -664,7 +670,7 @@ theorem pentacyclicGram_def (n : ℕ) :
         else 0 := rfl
 
 /-- The explicit inverse $G_n^{-1}$ of `pentacyclicGram n`. -/
-noncomputable def pentacyclicGramInv (n : ℕ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
+@[expose] noncomputable def pentacyclicGramInv (n : ℕ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   Matrix.of fun a b ↦
     if (a = 0 ∧ b = Fin.last (n + 1)) ∨ (a = Fin.last (n + 1) ∧ b = 0) then -1
     else if a = b ∧ a ≠ 0 ∧ a ≠ Fin.last (n + 1) then 1 / 2
@@ -767,8 +773,9 @@ theorem pentacyclicGramInv_mul (n : ℕ) :
 
 /-- The $(n + 2) \times (n + 2)$ pentacyclic coordinate matrix $U$ of $n + 2$ spheres in
 `EuclideanSpace ℝ (Fin n)` with centers `p` and nonzero curvatures `b`. -/
-noncomputable def pentacyclicMatrix (n : ℕ) (p : Fin (n + 2) → EuclideanSpace ℝ (Fin n))
-    (b : Fin (n + 2) → ℝ) : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
+@[expose] noncomputable def pentacyclicMatrix (n : ℕ)
+    (p : Fin (n + 2) → EuclideanSpace ℝ (Fin n)) (b : Fin (n + 2) → ℝ) :
+    Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   Matrix.of fun j a ↦
     if ha0 : a = 0 then b j
     else if hal : a = Fin.last (n + 1) then b j * ‖p j‖ ^ 2 - (b j)⁻¹
@@ -889,7 +896,7 @@ theorem pentacyclicMatrix_two_mul_gram_mul_transpose
   norm_num
 
 /-- The Descartes-transformed pentacyclic matrix $V = Q_n U$. -/
-noncomputable def descartesPentacyclicMatrix (n : ℕ)
+@[expose] noncomputable def descartesPentacyclicMatrix (n : ℕ)
     (p : Fin (n + 2) → EuclideanSpace ℝ (Fin n)) (b : Fin (n + 2) → ℝ) :
     Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   descartesMatrix n * pentacyclicMatrix n p b
@@ -1241,7 +1248,7 @@ section Witnesses
 
 /-- Centers of the concrete Gaussian-integer Descartes 4-circle configuration:
 $(4,\; -5 + 12i,\; -5 - 12i,\; 0)$. -/
-noncomputable def descartesWitnessCenters : Fin 4 → ℂ :=
+@[expose] noncomputable def descartesWitnessCenters : Fin 4 → ℂ :=
   ![4, -5 + 12 * Complex.I, -5 - 12 * Complex.I, 0]
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesWitnessCenters`. -/
@@ -1249,7 +1256,7 @@ theorem descartesWitnessCenters_def :
     descartesWitnessCenters = ![4, -5 + 12 * Complex.I, -5 - 12 * Complex.I, 0] := rfl
 
 /-- Radii of the concrete Gaussian-integer Descartes 4-circle configuration: $(3, 12, 12, 1)$. -/
-noncomputable def descartesWitnessRadii : Fin 4 → ℝ := ![3, 12, 12, 1]
+@[expose] noncomputable def descartesWitnessRadii : Fin 4 → ℝ := ![3, 12, 12, 1]
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesWitnessRadii`. -/
 theorem descartesWitnessRadii_def :
@@ -1257,7 +1264,7 @@ theorem descartesWitnessRadii_def :
 
 /-- The four mutually externally tangent circles in `ℂ` with Gaussian-integer centers
 `descartesWitnessCenters` and integer radii `descartesWitnessRadii`. -/
-noncomputable def descartesWitnessCircles : Fin 4 → Sphere ℂ :=
+@[expose] noncomputable def descartesWitnessCircles : Fin 4 → Sphere ℂ :=
   fun j ↦ ⟨descartesWitnessCenters j, descartesWitnessRadii j⟩
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesWitnessCircles`. -/
@@ -1326,7 +1333,7 @@ theorem descartesWitnessCircles_cayleyMengerDet :
 
 /-- Non-tangent counterexample: four unit circles along the real axis at centers $(0, 2, 4, 6)$
 fail pairwise tangency and have `descartesQuadForm 2` equal to $-4 \ne 0$. -/
-noncomputable def descartesCounterexampleCircles : Fin 4 → Sphere ℂ :=
+@[expose] noncomputable def descartesCounterexampleCircles : Fin 4 → Sphere ℂ :=
   fun j ↦ ⟨(![0, 2, 4, 6] : Fin 4 → ℂ) j, 1⟩
 
 /-- Definitional unfolding of `EuclideanGeometry.descartesCounterexampleCircles`. -/

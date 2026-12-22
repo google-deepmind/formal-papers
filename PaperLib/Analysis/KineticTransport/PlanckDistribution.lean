@@ -44,6 +44,12 @@ derivatives and exact Stefan--Boltzmann integral identities over `(0, ∞)`.
   dimensionless Planck function and its temperature derivative satisfying
   `∫ ν in Ioi 0, 4 * π * dimensionlessPlanck ν T = T ^ 4` and
   `∫ ν in Ioi 0, 4 * π * dimensionlessPlanckDerivT ν T = 4 * T ^ 3`.
+
+## References
+
+* Xiaojiang Zhang, Peng Song, Yi Shi, Min Tang, *A fully asymptotic preserving decomposed
+  multi-group method for the frequency-dependent radiative transfer equations*, arXiv:2211.16695
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +207,7 @@ private lemma planckDerivKernel_le_exp {x : ℝ} (hx : 0 < x) :
     have hpow4 : (x / 8) ^ 4 ≤ Real.exp (x / 8) ^ 4 :=
       pow_le_pow_left₀ (by positivity) h8 4
     have hexp_half : Real.exp (x / 8) ^ 4 = Real.exp (x / 2) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [hexp_half] at hpow4
     have hx4 : x ^ 4 ≤ 4096 * Real.exp (x / 2) := by nlinarith
     have hsplit : Real.exp (-x) = Real.exp (-(x / 2)) * Real.exp (-(x / 2)) := by

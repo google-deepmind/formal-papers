@@ -1,9 +1,15 @@
 module
 
-public import PaperLib.Geometry.Convex.PolyhedralFan.Basic
+public import Mathlib.Analysis.Convex.Intrinsic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Convex.Cone.Face.Finite
 
+import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Geometry.Convex.Cone.Face.Basic
+import TauCeti.Geometry.Convex.Cone.Face.Exposed
 
 /-!
 # Spherical Polytopes, Faces, Relative Interiors, and Subdivisions
@@ -37,6 +43,11 @@ inner product spaces, built on Mathlib's `PointedCone` and `TauCeti`'s cone-face
   `Convex.sphericalRelint`, `Convex.sphericalRelint_eq_subtype_interior`,
   `Convex.sphericalRelint_eq_sdiff_iUnion_properFaces`, `Convex.IsSphericalSubdivision`.
 - `Convex.orthantConeFinTwo`, `Convex.orthantSphericalPolytopeFinTwo`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,31 +95,20 @@ private lemma neg_salient_of_salient {C : PointedCone ℝ E}
     (hSal : (C : ConvexCone ℝ E).Salient) : ((-C : PointedCone ℝ E) : ConvexCone ℝ E).Salient :=
   fun x hx hne hnx ↦ hSal (-x) (by simpa using hx) (neg_ne_zero.mpr hne) (by simpa using hnx)
 
-private lemma hull_neg_eq_neg_hull (s : Set E) :
-    PointedCone.hull ℝ (-s) = -PointedCone.hull ℝ s := by
-  have hneg : ∀ y ∈ PointedCone.hull ℝ s, -y ∈ PointedCone.hull ℝ (-s) := fun y hy ↦ by
-    induction hy using Submodule.span_induction with
-    | mem z hz => exact PointedCone.subset_hull (by simpa [Set.mem_neg] using hz)
-    | zero => simp
-    | add a b _ _ ha hb => rw [neg_add]; exact Submodule.add_mem _ ha hb
-    | smul c a _ ha => rw [← Nonneg.coe_smul, ← smul_neg]; exact PointedCone.smul_mem _ c.2 ha
-  refine le_antisymm
-    (Submodule.span_le.mpr fun x hx ↦ PointedCone.subset_hull (by simpa [Set.mem_neg] using hx))
-    fun x hx ↦ by simpa using hneg (-x) (Submodule.mem_neg.mp hx)
-
 private lemma neg_fg_of_fg {C : PointedCone ℝ E} (hFG : C.FG) : (-C : PointedCone ℝ E).FG := by
   obtain ⟨s, hs⟩ := hFG; classical
   refine ⟨s.image Neg.neg, ?_⟩
   have himg : ((s.image Neg.neg : Finset E) : Set E) = -(s : Set E) := by ext x; simp [Set.mem_neg]
   change PointedCone.hull ℝ ((s.image Neg.neg : Finset E) : Set E) = -C
-  rw [himg, hull_neg_eq_neg_hull, ← hs]
+  simp only [himg, Submodule.span_neg_eq_neg, hs]
 
 private lemma finrank_span_neg (C : PointedCone ℝ E) :
     Module.finrank ℝ (Submodule.span ℝ ((-C : PointedCone ℝ E) : Set E)) =
       Module.finrank ℝ (Submodule.span ℝ (C : Set E)) := by
   let e : E ≃ₗ[ℝ] E := LinearEquiv.mk (-LinearMap.id) Neg.neg neg_neg neg_neg
   have himg : ((-C : PointedCone ℝ E) : Set E) = (e : E →ₗ[ℝ] E) '' C := by
-    ext x; simp only [SetLike.mem_coe, Submodule.mem_neg, Set.mem_image, LinearEquiv.coe_coe]
+    ext x; simp only [SetLike.mem_coe, Submodule.mem_neg, Set.mem_image,
+        LinearEquiv.coe_toLinearMap]
     exact ⟨fun h ↦ ⟨-x, h, by simp [e]⟩, fun ⟨y, hy, h⟩ ↦
       (show y = -x by simpa [e] using congrArg Neg.neg h) ▸ hy⟩
   rw [himg, ← Submodule.map_span]
@@ -124,6 +124,15 @@ private lemma submodule_fg_span_of_pointedCone_fg {C : PointedCone ℝ E} (hFG :
 private lemma isFaceOf_fg {C D : PointedCone ℝ E} (hD : D.IsFaceOf C) (hC : C.FG) : D.FG := by
   obtain ⟨s, hs⟩ := hC; rw [hD.eq_hull_inter_of_eq_hull hs.symm]
   exact Submodule.fg_span (s.finite_toSet.inter_of_left _)
+
+private lemma isConvexPolyhedron_of_fg [FiniteDimensional ℝ E] {C : PointedCone ℝ E}
+    (hFG : C.FG) : TauCeti.IsConvexPolyhedron (C : Set E) := by
+  obtain ⟨s, hs⟩ := hFG
+  exact TauCeti.isConvexPolyhedron_iff_convexHull_add_hull.mpr ⟨{0}, s, by
+    change (C : Set E) = (convexHull ℝ ({0} : Finset E) : Set E) +
+      (Submodule.span (Nonneg ℝ) (s : Set E) : Set E)
+    rw [Finset.coe_singleton, convexHull_singleton, hs, singleton_add]
+    ext x; simp⟩
 
 end ConeRecovery
 
@@ -188,7 +197,7 @@ theorem IsSphericalPolytope.nonempty {j : ℕ} {P : Set E} (hP : IsSphericalPoly
 theorem IsSphericalPolytope.isCompact [FiniteDimensional ℝ E] {j : ℕ} {P : Set E}
     (hP : IsSphericalPolytope j P) : IsCompact P :=
   hP.eq_sphere_inter_hull ▸
-    (isCompact_sphere (0 : E) 1).inter_right (PointedCone.FG.isClosed hP.cone_fg)
+    (isCompact_sphere (0 : E) 1).inter_right (isConvexPolyhedron_of_fg hP.cone_fg).isClosed
 
 /-- Every spherical `j`-polytope is closed. -/
 theorem IsSphericalPolytope.isClosed [FiniteDimensional ℝ E] {j : ℕ} {P : Set E}
@@ -334,7 +343,8 @@ theorem neg_def (P : SphericalPolytope E j) : (P.neg : Set E) = -(P : Set E) := 
 @[simp, grind =] theorem mem_neg (P : SphericalPolytope E j) {x : E} : x ∈ P.neg ↔ -x ∈ P := Iff.rfl
 
 @[simp] theorem cone_neg (P : SphericalPolytope E j) : P.neg.cone = -P.cone := by
-  rw [cone_def, coe_neg, hull_neg_eq_neg_hull, ← cone_def]
+  rw [cone_def, coe_neg]
+  exact Submodule.span_neg_eq_neg (P : Set E)
 
 @[simp] theorem neg_neg (P : SphericalPolytope E j) : P.neg.neg = P := by ext x; simp
 
@@ -464,7 +474,7 @@ theorem IsSphericalFace.neg {P F : Set E} (hF : IsSphericalFace P F) :
   obtain ⟨D, hD, hDne, rfl⟩ := hF
   refine ⟨-D, ?_, fun hbot ↦ hDne (by
     ext x; have h := SetLike.ext_iff.mp hbot (-x); simpa [Submodule.mem_neg] using h), ?_⟩
-  · rw [hull_neg_eq_neg_hull]
+  · rw [show PointedCone.hull ℝ (-P) = -PointedCone.hull ℝ P from Submodule.span_neg_eq_neg P]
     refine ⟨fun x hx ↦ hD.le (by simpa using hx), fun {x y a} hx hy ha hxy ↦ ?_⟩
     have hxy' : a • (-x) + (-y) ∈ D := by
       have hmem : -(a • x + y) ∈ D := by simpa [Submodule.mem_neg] using hxy
@@ -491,10 +501,10 @@ noncomputable def facesFinset {j : ℕ} (P : SphericalPolytope E j) :
   classical
   let S : Set (Σ k, SphericalPolytope E k) := {q | IsSphericalFace (P : Set E) (q.2 : Set E)}
   have _ : Finite (PointedCone.Face P.cone) := PointedCone.FG.finite_face P.cone_fg
-  let g : S → PointedCone.Face P.cone := fun q ↦ ⟨q.1.2.cone, q.2.cone_isFaceOf⟩
+  let g : S → PointedCone.Face P.cone := fun q ↦ ⟨q.val.2.cone, q.property.cone_isFaceOf⟩
   have hginj : Function.Injective g := fun q₁ q₂ hq ↦ Subtype.ext <| sigma_eq_of_coe_eq <| by
-    have hcone : q₁.1.2.cone = q₂.1.2.cone := congrArg PointedCone.Face.toPointedCone hq
-    rw [q₁.1.2.coe_eq_sphere_inter_cone, q₂.1.2.coe_eq_sphere_inter_cone, hcone]
+    have hcone : q₁.val.2.cone = q₂.val.2.cone := congrArg PointedCone.Face.toPointedCone hq
+    rw [q₁.val.2.coe_eq_sphere_inter_cone, q₂.val.2.coe_eq_sphere_inter_cone, hcone]
   have _ : Finite S := Finite.of_injective g hginj
   exact S.toFinite.toFinset
 
@@ -621,7 +631,8 @@ theorem sphericalRelint_subset {j : ℕ} {P : Set E} (hP : IsSphericalPolytope j
       -(PointedCone.hull ℝ P : Set E) := rfl
   have hint : intrinsicInterior ℝ (PointedCone.hull ℝ (-P) : Set E) =
       -intrinsicInterior ℝ (PointedCone.hull ℝ P : Set E) := by
-    rw [hull_neg_eq_neg_hull, hcoe, ← he_coe, e.intrinsicInterior_image, he_coe]
+    rw [show PointedCone.hull ℝ (-P) = -PointedCone.hull ℝ P from Submodule.span_neg_eq_neg P,
+      hcoe, ← he_coe, e.intrinsicInterior_image, he_coe]
   ext x; simp only [Set.mem_neg, mem_sphericalRelint_iff, Metric.mem_sphere, dist_zero_right,
     norm_neg, hint]
 
@@ -656,8 +667,8 @@ theorem sphericalRelint_eq_subtype_interior {P : Set E}
   · intro hx
     have hxint := hx.2; rw [TauCeti.mem_intrinsicInterior_iff_eventually] at hxint
     refine ⟨⟨x, hx.1, mem_affineSpan_cone_iff.mp hxint.1⟩, mem_interior_iff_mem_nhds.mpr ?_, rfl⟩
-    filter_upwards [continuous_subtype_val.continuousAt.eventually hxint.2] with y hy
-    change y.1 ∈ P; rw [hP]; exact ⟨y.2.1, hy (mem_affineSpan_cone_iff.mpr y.2.2)⟩
+    filter_upwards [continuous_subtypeVal.continuousAt.eventually hxint.2] with y hy
+    change y.val ∈ P; rw [hP]; exact ⟨y.property.1, hy (mem_affineSpan_cone_iff.mpr y.property.2)⟩
   · rintro ⟨⟨y, hySW⟩, hyint, rfl⟩
     have hynorm : ‖y‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hySW.1
     have hyne : y ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hynorm; exact zero_ne_one hynorm
@@ -684,9 +695,30 @@ theorem IsSphericalFace.eq_of_inter_sphericalRelint_nonempty {j : ℕ} {P F : Se
     (hP : IsSphericalPolytope j P) (hF : IsSphericalFace P F)
     (hne : (F ∩ sphericalRelint P).Nonempty) : F = P := by
   obtain ⟨x, hxF, hxRel⟩ := hne
-  have hDeq := hF.cone_isFaceOf.eq_of_mem_intrinsicInterior hxRel.2 (PointedCone.subset_hull hxF)
+  have hDeq : PointedCone.hull ℝ F = PointedCone.hull ℝ P :=
+    SetLike.coe_injective <| hF.cone_isFaceOf.isExtreme.eq_of_mem_intrinsicInterior
+      (PointedCone.subset_hull hxF) hxRel.2
   obtain ⟨D, -, -, hFeq⟩ := hF; rw [hull_eq_of_eq_sphere_inter_cone hFeq] at hDeq
   rw [hFeq, hDeq, ← hP.eq_sphere_inter_hull]
+
+private lemma exists_isFaceOf_mem_intrinsicInterior [FiniteDimensional ℝ E] {C : PointedCone ℝ E}
+    (hFG : C.FG) {x : E} (hx : x ∈ C) :
+    ∃ D : PointedCone ℝ E, D.IsFaceOf C ∧ x ∈ intrinsicInterior ℝ (D : Set E) := by
+  let S : Set (PointedCone ℝ E) := {F | F.IsFaceOf C ∧ x ∈ F}
+  let D : PointedCone ℝ E := C ⊓ sInf S
+  have hD : D.IsFaceOf C := PointedCone.IsFaceOf.sInf S fun F hF ↦ hF.1
+  have hxD : x ∈ D := ⟨hx, Submodule.mem_sInf.mpr fun F hF ↦ hF.2⟩
+  refine ⟨D, hD, ?_⟩
+  by_contra hxnot
+  have hDpoly := isConvexPolyhedron_of_fg (isFaceOf_fg hD hFG)
+  have hxfr : x ∈ intrinsicFrontier ℝ (D : Set E) := by
+    rw [← hDpoly.isClosed.sdiff_intrinsicInterior]
+    exact ⟨hxD, hxnot⟩
+  obtain ⟨F, hFexp, hxF, hFne⟩ := hDpoly.exists_isExposed_ne_of_mem_intrinsicFrontier hxfr
+  obtain ⟨K, hKD, hKeq⟩ := hFexp.exists_isFaceOf_coe_eq ⟨x, hxF⟩
+  have hDK : D ≤ K :=
+    inf_le_of_right_le (sInf_le ⟨hKD.trans hD, SetLike.mem_coe.mp (hKeq.symm ▸ hxF)⟩)
+  exact hFne (hKeq.symm.trans (congrArg SetLike.coe (le_antisymm hKD.le hDK)))
 
 /-- Characterization (b) of `sphericalRelint`: complement in `P` of all proper spherical faces. -/
 theorem sphericalRelint_eq_sdiff_iUnion_properFaces [FiniteDimensional ℝ E] {j : ℕ} {P : Set E}
@@ -698,8 +730,7 @@ theorem sphericalRelint_eq_sdiff_iUnion_properFaces [FiniteDimensional ℝ E] {j
     hne (hF.eq_of_inter_sphericalRelint_nonempty hP ⟨x, hxF, hxRel⟩)⟩, fun ⟨hxP, hxnot⟩ ↦ ?_⟩
   have hxC : x ∈ PointedCone.hull ℝ P := (hP.eq_sphere_inter_hull ▸ hxP).2
   have hxS : x ∈ Metric.sphere (0 : E) 1 := hP.subset_sphere hxP
-  obtain ⟨D, ⟨hD, hxintD⟩, -⟩ :=
-    PointedCone.FG.existsUnique_isFaceOf_mem_intrinsicInterior hP.cone_fg hxC
+  obtain ⟨D, hD, hxintD⟩ := exists_isFaceOf_mem_intrinsicInterior hP.cone_fg hxC
   let F : Set E := Metric.sphere (0 : E) 1 ∩ (D : Set E)
   have hDne : D ≠ ⊥ := fun hbot ↦ by
     have hx0 := (Submodule.mem_bot ℝ).mp
@@ -853,7 +884,7 @@ noncomputable def orthantConeFinTwo : PointedCone ℝ (EuclideanSpace ℝ (Fin 2
     | mem y hy => rcases hy with rfl | rfl <;> simp
     | zero => simp
     | add a b _ _ ha hb => exact ⟨add_nonneg ha.1 hb.1, add_nonneg ha.2 hb.2⟩
-    | smul c a _ ha => exact ⟨mul_nonneg c.2 ha.1, mul_nonneg c.2 ha.2⟩
+    | smul c a _ ha => exact ⟨mul_nonneg c.val_nonneg ha.1, mul_nonneg c.val_nonneg ha.2⟩
   · have hdecomp : x = x 0 • EuclideanSpace.single (0 : Fin 2) (1 : ℝ) +
         x 1 • EuclideanSpace.single (1 : Fin 2) (1 : ℝ) := by ext i; fin_cases i <;> simp
     rw [hdecomp]

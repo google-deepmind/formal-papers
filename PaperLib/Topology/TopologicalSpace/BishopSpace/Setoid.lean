@@ -43,6 +43,11 @@ theorem showing that mutually witnessing subset inclusions induce a Bishop isomo
   equivalence.
 - `PaperLib.Topology.BishopSet.intModTwo`, `PaperLib.Topology.BishopFun.intModTwoParity`:
   concrete non-degenerate witnesses on `ℤ`.
+
+## References
+
+* Iosif Petrakis, *Direct spectra of Bishop spaces and their limits*, arXiv:1907.03273 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,12 +122,12 @@ lemma IsExtensional.iff {X : BishopSet.{u}} {P : X → Prop} (hP : X.IsExtension
 
 /-- Subset of `X` carved out by `P : X → Prop`, inheriting the setoid from `X`. -/
 @[expose] def extSubset (X : BishopSet.{u}) (P : X → Prop) : BishopSet.{u} :=
-  ⟨{x : X // P x}, ⟨fun a b ↦ a.1 ≈ b.1,
-    ⟨fun a ↦ Setoid.refl a.1, fun h ↦ Setoid.symm h, fun h₁ h₂ ↦ Setoid.trans h₁ h₂⟩⟩⟩
+  ⟨{x : X // P x}, ⟨fun a b ↦ a.val ≈ b.val,
+    ⟨fun a ↦ Setoid.refl a.val, fun h ↦ Setoid.symm h, fun h₁ h₂ ↦ Setoid.trans h₁ h₂⟩⟩⟩
 
 /-- Equivalence in `X.extSubset P` coincides with equivalence of underlying elements in `X`. -/
 @[simp] lemma extSubset_equiv_iff {X : BishopSet.{u}} {P : X → Prop} {a b : X.extSubset P} :
-    a ≈ b ↔ a.1 ≈ b.1 := Iff.rfl
+    a ≈ b ↔ a.val ≈ b.val := Iff.rfl
 
 /-- Diagonal of `X` as the extensional subset of `X.prod X` where the coordinates match. -/
 @[expose] def diagonal (X : BishopSet.{u}) : BishopSet.{u} :=
@@ -130,7 +135,7 @@ lemma IsExtensional.iff {X : BishopSet.{u}} {P : X → Prop} (hP : X.IsExtension
 
 /-- Equivalence in `X.diagonal` holds componentwise on the underlying pairs. -/
 @[simp] lemma diagonal_equiv_iff {X : BishopSet.{u}} {a b : X.diagonal} :
-    a ≈ b ↔ a.1.1 ≈ b.1.1 ∧ a.1.2 ≈ b.1.2 := Iff.rfl
+    a ≈ b ↔ a.val.1 ≈ b.val.1 ∧ a.val.2 ≈ b.val.2 := Iff.rfl
 
 /-- The Bishop equality relation on `X` is an extensional predicate on `X.prod X`. -/
 theorem isExtensional_equiv (X : BishopSet.{u}) :
@@ -315,7 +320,7 @@ lemma comp_congr {g₁ g₂ : BishopFun Y Z} {f₁ f₂ : BishopFun X Y}
 
 /-- Evaluation of `BishopFun.extSubtypeVal`. -/
 @[simp] lemma extSubtypeVal_apply (X : BishopSet.{u}) (P : X → Prop) (a : X.extSubset P) :
-    extSubtypeVal X P a = a.1 := rfl
+    extSubtypeVal X P a = a.val := rfl
 
 end Basic
 

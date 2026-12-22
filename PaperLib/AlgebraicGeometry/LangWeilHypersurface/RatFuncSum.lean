@@ -30,6 +30,11 @@ determinant.
   explicit bound $9\sqrt{p}$ for every prime $p$.
 - `ZMod.counterexample_norm_sum_stdAddChar_polyDiv_X_X_mod_101`: sharpness counterexample
   $A = B = X$ over $\mathbb{Z}/101\mathbb{Z}$ showing that linear independence cannot be omitted.
+
+## References
+
+* Guo-Dong Hong, Zi Li Lim, *Three term rational function progressions in finite fields*,
+  arXiv:2401.01137 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,7 +143,7 @@ private lemma coeff_embedX0 {R : Type*} [CommSemiring R] (P : R[X]) (s : Fin 2 �
       simp [embedX0, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial,
         MvPolynomial.monomial_eq, Finsupp.prod_single_index]
     rw [hmon, MvPolynomial.coeff_monomial, Polynomial.coeff_monomial, Finsupp.single_apply]
-    have hiff : Finsupp.single (0 : Fin 2) n = s ↔ s 1 = 0 ∧ n = s 0 := by
+    have hiff : s = Finsupp.single (0 : Fin 2) n ↔ s 1 = 0 ∧ s 0 = n := by
       constructor
       · rintro rfl
         simp
@@ -146,7 +151,7 @@ private lemma coeff_embedX0 {R : Type*} [CommSemiring R] (P : R[X]) (s : Fin 2 �
         ext i
         fin_cases i
         · simpa using h0
-        · simpa using h1.symm
+        · simpa using h1
     by_cases hs1 : s 1 = 0
     · simp [hs1, hiff]
     · simp [hs1, hiff]
@@ -230,7 +235,7 @@ theorem norm_sum_stdAddChar_polyDiv_le {p : ℕ} [Fact p.Prime]
     let s₀ : Fin 2 →₀ ℕ := Finsupp.single 0 B'.natDegree + Finsupp.single 1 1
     have hs₀_ne : f'.coeff s₀ ≠ 0 := by
       dsimp only [f']
-      rw [MvPolynomial.coeff_sub]
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply]
       have hA_coeff : (embedX0 A').coeff s₀ = 0 := by
         rw [coeff_embedX0]
         simp [s₀]
@@ -420,7 +425,7 @@ theorem exists_pos_linearIndependent_zmod_of_linearIndependent_rat {n : ℕ} (u 
       Finset.le_sup (f := fun j : Fin n ↦ (u j).natDegree) (Finset.mem_univ i)
     omega
   -- Form the `D × n` coefficient matrix `B` over `ℚ`.
-  let B : Matrix (Fin D) (Fin n) ℚ := Matrix.of fun d i ↦ ((u i).coeff d.1 : ℚ)
+  let B : Matrix (Fin D) (Fin n) ℚ := Matrix.of fun d i ↦ ((u i).coeff d.val : ℚ)
   have hv_lin : LinearIndependent ℚ B.col := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -439,11 +444,11 @@ theorem exists_pos_linearIndependent_zmod_of_linearIndependent_rat {n : ℕ} (u 
   have hrank : B.rank = n := by
     have hfin_eq : Module.finrank ℚ (Submodule.span ℚ (Set.range B.col)) =
         Set.finrank ℚ (Set.range B.col) := rfl
-    rw [Matrix.rank_eq_finrank_span_cols, hfin_eq,
+    rw [← Matrix.finrank_span_range_col, hfin_eq,
       ← linearIndependent_iff_card_eq_finrank_span.mp hv_lin, Fintype.card_fin]
   have hspan_top : Submodule.span ℚ (Set.range B.row) = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [← Matrix.rank_eq_finrank_span_row, hrank, Module.finrank_pi, Fintype.card_fin]
+    rw [Matrix.finrank_span_range_row, hrank, Module.finrank_pi, Fintype.card_fin]
   obtain ⟨t, ht_sub, ht_span, ht_lin⟩ := exists_linearIndependent ℚ (Set.range B.row)
   have ht_top : Submodule.span ℚ (Set.range (Subtype.val : t → Fin n → ℚ)) = ⊤ := by
     simpa [Subtype.range_coe_subtype] using ht_span.trans hspan_top
@@ -454,11 +459,11 @@ theorem exists_pos_linearIndependent_zmod_of_linearIndependent_rat {n : ℕ} (u 
     exact hfin.symm
   have _ : Finite t := Set.Finite.to_subtype ((Set.finite_range B.row).subset ht_sub)
   let e : Fin n ≃ t := (Finite.equivFinOfCardEq hcard_t).symm
-  have hr_ex : ∀ j : Fin n, ∃ d : Fin D, B.row d = (e j).1 := fun j ↦ ht_sub (e j).2
+  have hr_ex : ∀ j : Fin n, ∃ d : Fin D, B.row d = (e j).val := fun j ↦ ht_sub (e j).property
   let r : Fin n → Fin D := fun j ↦ (hr_ex j).choose
-  have hr_spec : ∀ j : Fin n, B.row (r j) = (e j).1 := fun j ↦ (hr_ex j).choose_spec
+  have hr_spec : ∀ j : Fin n, B.row (r j) = (e j).val := fun j ↦ (hr_ex j).choose_spec
   -- Extract the `n × n` integer minor `M_int` with nonzero determinant.
-  let M_int : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun j i ↦ (u i).coeff (r j).1
+  let M_int : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun j i ↦ (u i).coeff (r j).val
   let Q : Matrix (Fin n) (Fin n) ℚ := M_int.map (Int.castRingHom ℚ)
   have hQ_row : LinearIndependent ℚ Q.row := by
     have hrow_eq : Q.row = (fun x : t ↦ (x : Fin n → ℚ)) ∘ e := by
@@ -477,11 +482,10 @@ theorem exists_pos_linearIndependent_zmod_of_linearIndependent_rat {n : ℕ} (u 
       apply Matrix.toLin'.injective
       apply LinearMap.ext
       intro x
-      have h1 : E.symm (E x) = x := E.symm_apply_apply x
-      have h2 : Matrix.toLin' (Qinv * Q) x = E.symm (E x) := by
-        rw [Matrix.toLin'_mul, LinearMap.comp_apply, Matrix.toLin'_toMatrix']
-        rfl
-      rw [h2, h1, Matrix.toLin'_one, LinearMap.id_apply]
+      change (Qinv * Q).mulVecLin x = (1 : Matrix (Fin n) (Fin n) ℚ).mulVecLin x
+      rw [Matrix.mulVecLin_mul, LinearMap.comp_apply, LinearMap.mulVecLin_toMatrix',
+        Matrix.mulVecLin_one, LinearMap.id_apply]
+      exact E.symm_apply_apply x
     have hdet_unit : IsUnit Q.det := Matrix.isUnit_det_of_left_inverse hmul
     exact hdet_unit.ne_zero
   have hdet_int_ne : M_int.det ≠ 0 := by
@@ -506,10 +510,10 @@ theorem exists_pos_linearIndependent_zmod_of_linearIndependent_rat {n : ℕ} (u 
   intro c hc
   refine Fintype.linearIndependent_iff.mp hcols c ?_
   ext j
-  have hcoeff := congrArg (fun P ↦ P.coeff (r j).1) hc
+  have hcoeff := congrArg (fun P ↦ P.coeff (r j).val) hc
   rw [Polynomial.coeff_zero] at hcoeff
-  have hsum : (∑ i : Fin n, c i • (u i).map (Int.castRingHom (ZMod p))).coeff (r j).1 =
-      ∑ i : Fin n, c i * ((u i).coeff (r j).1 : ZMod p) := by
+  have hsum : (∑ i : Fin n, c i • (u i).map (Int.castRingHom (ZMod p))).coeff (r j).val =
+      ∑ i : Fin n, c i * ((u i).coeff (r j).val : ZMod p) := by
     simp [Polynomial.coeff_map, smul_eq_mul]
   rw [hsum] at hcoeff
   simpa [M_p, M_int, Matrix.col, smul_eq_mul] using hcoeff

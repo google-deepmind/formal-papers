@@ -24,6 +24,11 @@ $\chi(K) \le 2$.
   `AbstractSimplicialComplex.IsMobiusBandTriangulation`,
   `AbstractSimplicialComplex.IsTorusTriangulation`.
 - `AbstractSimplicialComplex.IsClosedSurfaceTriangulation.eulerChar_le_two`.
+
+## References
+
+* Itai Benjamini, Elad Tzalik, *On the Number of Shortest Paths in Graphs*, arXiv:2311.10014
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ theorem isCombinatoriallyOrientable_iff_of_simplicialEquiv
     isCombinatoriallyOrientable_of_simplicialEquiv e.symm⟩
 
 private lemma vertexEmbedding_triple [LinearOrder ι] (σ : RealizationCell K 2) {x y z : ι}
-    (hxy : x < y) (hyz : y < z) (heq : σ.1.1 = {x, y, z}) :
+    (hxy : x < y) (hyz : y < z) (heq : σ.val.val = {x, y, z}) :
     σ.vertexEmbedding 0 = x ∧ σ.vertexEmbedding 1 = y ∧ σ.vertexEmbedding 2 = z := by
   let g : Fin 3 → ι := ![x, y, z]
   have hmono : StrictMono g :=
@@ -153,13 +158,13 @@ private lemma boundary_apply_interior_edge [LinearOrder ι]
     (c : TauCeti.OrderedSimplicialChain K ℤ 2) (e : RealizationCell K 1)
     (σ₁ σ₂ : RealizationCell K 2) (hne : σ₁ ≠ σ₂) (j₁ j₂ : Fin 3)
     (hf₁ : σ₁.face j₁ = e) (hf₂ : σ₂.face j₂ = e)
-    (honly : ∀ σ : RealizationCell K 2, e.1.1 ⊆ σ.1.1 → σ = σ₁ ∨ σ = σ₂) :
+    (honly : ∀ σ : RealizationCell K 2, e.val.val ⊆ σ.val.val → σ = σ₁ ∨ σ = σ₂) :
     TauCeti.OrderedSimplicialChain.boundary ℤ 1 c e =
       (-1 : ℤ) ^ (j₁ : ℕ) * c σ₁ + (-1 : ℤ) ^ (j₂ : ℕ) * c σ₂ := by
   classical
   let S : Finset (RealizationCell K 2) := c.support ∪ {σ₁, σ₂}
   have hc_sum : (∑ σ ∈ S, c σ • Finsupp.single σ (1 : ℤ)) = c := by
-    ext τ; rw [Finsupp.finsetSum_apply]
+    ext τ; rw [sum_apply]
     by_cases hτ : τ ∈ S
     · rw [Finset.sum_eq_single τ (fun σ _ hστ ↦ by simp [hστ]) (fun h ↦ (h hτ).elim)]; simp
     · rw [Finset.sum_eq_zero fun σ hσ ↦ by have hστ : σ ≠ τ := fun h ↦ hτ (h ▸ hσ); simp [hστ]]
@@ -167,14 +172,14 @@ private lemma boundary_apply_interior_edge [LinearOrder ι]
   have hzero : ∀ σ ∈ S, σ ≠ σ₁ ∧ σ ≠ σ₂ →
       TauCeti.OrderedSimplicialChain.boundary ℤ 1 (c σ • Finsupp.single σ (1 : ℤ)) e = 0 :=
     fun σ _ hnot ↦ by
-      rw [map_zsmul, TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.smul_apply,
+      rw [map_zsmul, TauCeti.OrderedSimplicialChain.boundary_single_one, smul_apply,
         TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset ℤ σ e
           (fun hsub ↦ (honly σ hsub).elim hnot.1 hnot.2), smul_zero]
   have hmap := congrArg (fun x ↦ TauCeti.OrderedSimplicialChain.boundary ℤ 1 x e) hc_sum.symm
-  rw [map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_add σ₁ σ₂ hne hzero
+  rw [map_sum, sum_apply, Finset.sum_eq_add σ₁ σ₂ hne hzero
     (fun h ↦ (h (by simp [S])).elim) (fun h ↦ (h (by simp [S])).elim)] at hmap
   simp only [map_zsmul, TauCeti.OrderedSimplicialChain.boundary_single_one,
-    Finsupp.smul_apply, zsmul_eq_mul, Int.cast_id] at hmap
+    smul_apply, zsmul_eq_mul, Int.cast_id] at hmap
   rw [← hf₁, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face, hf₁,
     ← hf₂, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face, hf₂] at hmap
   exact hmap.trans (by ring)
@@ -202,13 +207,13 @@ private lemma face_sign_eq [LinearOrder ι] {o : ι → ι → ι → Bool}
     (halt : ∀ a b c : ι, a ≠ b → b ≠ c → a ≠ c → ({a, b, c} : Finset ι) ∈ K →
       o b a c = !o a b c ∧ o a c b = !o a b c)
     {a b c : ι} (hab : a < b) (hac : a ≠ c) (hbc : b ≠ c)
-    (σ : RealizationCell K 2) (hσ : σ.1.1 = {a, b, c})
-    (e : RealizationCell K 1) (he : e.1.1 = {a, b}) :
+    (σ : RealizationCell K 2) (hσ : σ.val.val = {a, b, c})
+    (e : RealizationCell K 1) (he : e.val.val = {a, b}) :
     ∃ j : Fin 3, σ.face j = e ∧
       (-1 : ℤ) ^ (j : ℕ) *
         boolSign (o (σ.vertexEmbedding 0) (σ.vertexEmbedding 1) (σ.vertexEmbedding 2)) =
         boolSign (o a b c) := by
-  have hmem : ({a, b, c} : Finset ι) ∈ K := hσ ▸ σ.1.2
+  have hmem : ({a, b, c} : Finset ι) ∈ K := hσ ▸ σ.val.property
   have hmem_acb : ({a, c, b} : Finset ι) ∈ K := by convert hmem using 1; ext x; simp; tauto
   have herase : ({a, b, c} : Finset ι).erase c = {a, b} := by
     ext x; simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
@@ -242,10 +247,12 @@ private lemma incidentFacets_eq_pair (hfin : K.faces.Finite) {ρ t₁ t₂ : Fin
   rw [hn, Set.ncard_pair hne]
 
 private lemma only_two_cells_of_incident {e : RealizationCell K 1} {σ₁ σ₂ : RealizationCell K 2}
-    (hinc_eq : K.toPreAbstractSimplicialComplex.incidentFacets 2 e.1.1 = {σ₁.1.1, σ₂.1.1})
-    (σ : RealizationCell K 2) (hsub : e.1.1 ⊆ σ.1.1) : σ = σ₁ ∨ σ = σ₂ :=
-  (hinc_eq ▸ PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr ⟨σ.1.2, hsub, σ.2⟩ :
-      σ.1.1 ∈ ({σ₁.1.1, σ₂.1.1} : Set (Finset ι))).elim
+    (hinc_eq : K.toPreAbstractSimplicialComplex.incidentFacets 2 e.val.val =
+        {σ₁.val.val, σ₂.val.val})
+    (σ : RealizationCell K 2) (hsub : e.val.val ⊆ σ.val.val) : σ = σ₁ ∨ σ = σ₂ :=
+  (hinc_eq ▸ PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr ⟨σ.val.property, hsub,
+      σ.property⟩ :
+      σ.val.val ∈ ({σ₁.val.val, σ₂.val.val} : Set (Finset ι))).elim
     (fun h1 ↦ Or.inl (RealizationCell.ext h1))
     (fun h2 ↦ Or.inr (RealizationCell.ext (Set.mem_singleton_iff.mp h2)))
 
@@ -281,7 +288,7 @@ theorem isCombinatoriallyOrientable_iff_isOrientablePseudomanifold [LinearOrder 
       let σ₂ : RealizationCell K 2 := ⟨⟨t₂, ht₂K⟩, ht₂card⟩
       let a := e.vertexEmbedding 0; let b := e.vertexEmbedding 1
       have hab : a < b := e.strictMono_vertexEmbedding (by decide : (0 : Fin 2) < 1)
-      have he_eq : e.1.1 = {a, b} := by
+      have he_eq : e.val.val = {a, b} := by
         rw [← e.image_vertexEmbedding]; ext x
         simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert,
           Finset.mem_singleton, a, b]
@@ -291,7 +298,7 @@ theorem isCombinatoriallyOrientable_iff_isOrientablePseudomanifold [LinearOrder 
       obtain ⟨c₂, hc₂a, hc₂b, hσ₂eq⟩ := exists_third_of_card_three hab.ne (he_eq ▸ ht₂sub) ht₂card
       obtain ⟨j₁, hf₁, hs₁⟩ := face_sign_eq halt hab hc₁a.symm hc₁b.symm σ₁ hσ₁eq.symm e he_eq
       obtain ⟨j₂, hf₂, hs₂⟩ := face_sign_eq halt hab hc₂a.symm hc₂b.symm σ₂ hσ₂eq.symm e he_eq
-      rw [boundary_apply_interior_edge c e σ₁ σ₂ (fun h ↦ htne (congrArg (fun x ↦ x.1.1) h))
+      rw [boundary_apply_interior_edge c e σ₁ σ₂ (fun h ↦ htne (congrArg (fun x ↦ x.val.val) h))
         j₁ j₂ hf₁ hf₂ (only_two_cells_of_incident hinc_eq)]
       change (-1 : ℤ) ^ (j₁ : ℕ) * boolSign _ + (-1 : ℤ) ^ (j₂ : ℕ) * boolSign _ = 0
       rw [hs₁, hs₂, hsign0]
@@ -326,7 +333,7 @@ theorem isCombinatoriallyOrientable_iff_isOrientablePseudomanifold [LinearOrder 
       have h01 := σ.strictMono_vertexEmbedding (by decide : (0 : Fin 3) < 1)
       have h12 := σ.strictMono_vertexEmbedding (by decide : (1 : Fin 3) < 2)
       have hset : ({σ.vertexEmbedding 0, σ.vertexEmbedding 1, σ.vertexEmbedding 2} : Finset ι) =
-          σ.1.1 := by
+          σ.val.val := by
         rw [← σ.image_vertexEmbedding]; ext x
         simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert,
           Finset.mem_singleton]
@@ -336,7 +343,7 @@ theorem isCombinatoriallyOrientable_iff_isOrientablePseudomanifold [LinearOrder 
             [exact Or.inl hi.symm; exact Or.inr (Or.inl hi.symm); exact Or.inr (Or.inr hi.symm)]
       have hm : ({σ.vertexEmbedding 0, σ.vertexEmbedding 1, σ.vertexEmbedding 2} : Finset ι) ∈ K ∧
           ({σ.vertexEmbedding 0, σ.vertexEmbedding 1, σ.vertexEmbedding 2} : Finset ι).card = 3 :=
-        ⟨hset ▸ σ.1.2, hset ▸ σ.2⟩
+        ⟨hset ▸ σ.val.property, hset ▸ σ.property⟩
       have hcell : (⟨⟨_, hm.1⟩, hm.2⟩ : RealizationCell K 2) = σ := RealizationCell.ext hset
       have hinv : invParity (σ.vertexEmbedding 0) (σ.vertexEmbedding 1)
           (σ.vertexEmbedding 2) = false := by
@@ -348,22 +355,22 @@ theorem isCombinatoriallyOrientable_iff_isOrientablePseudomanifold [LinearOrder 
       intro a b c₁ c₂ hab hac₁ hbc₁ hac₂ hbc₂ hcne hmem₁ hmem₂
       let σ₁ : RealizationCell K 2 := ⟨⟨{a, b, c₁}, hmem₁⟩, card_triple hab.ne hac₁ hbc₁⟩
       let σ₂ : RealizationCell K 2 := ⟨⟨{a, b, c₂}, hmem₂⟩, card_triple hab.ne hac₂ hbc₂⟩
-      have hne' : σ₁.1.1 ≠ σ₂.1.1 := fun heq ↦ by
+      have hne' : σ₁.val.val ≠ σ₂.val.val := fun heq ↦ by
         have hm : c₁ ∈ ({a, b, c₂} : Finset ι) := by
-          have h1 : c₁ ∈ σ₁.1.1 := by simp [σ₁]
+          have h1 : c₁ ∈ σ₁.val.val := by simp [σ₁]
           rwa [heq] at h1
         simp only [Finset.mem_insert, Finset.mem_singleton] at hm
         rcases hm with rfl | rfl | h' <;> [exact hac₁ rfl; exact hbc₁ rfl; exact hcne h']
       have hedgeK : ({a, b} : Finset ι) ∈ K := (K.isRelLowerSet_faces hmem₁).2
         (by simp [Finset.insert_subset_iff]) (Finset.insert_nonempty a {b})
       let e : RealizationCell K 1 := ⟨⟨{a, b}, hedgeK⟩, Finset.card_pair hab.ne⟩
-      have hinc1 : σ₁.1.1 ∈ K.toPreAbstractSimplicialComplex.incidentFacets 2 e.1.1 :=
+      have hinc1 : σ₁.val.val ∈ K.toPreAbstractSimplicialComplex.incidentFacets 2 e.val.val :=
         PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr
-          ⟨hmem₁, by simp [e, σ₁, Finset.insert_subset_iff], σ₁.2⟩
-      have hinc2' : σ₂.1.1 ∈ K.toPreAbstractSimplicialComplex.incidentFacets 2 e.1.1 :=
+          ⟨hmem₁, by simp [e, σ₁, Finset.insert_subset_iff], σ₁.property⟩
+      have hinc2' : σ₂.val.val ∈ K.toPreAbstractSimplicialComplex.incidentFacets 2 e.val.val :=
         PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr
-          ⟨hmem₂, by simp [e, σ₂, Finset.insert_subset_iff], σ₂.2⟩
-      have hinc2 : (K.toPreAbstractSimplicialComplex.incidentFacets 2 e.1.1).encard = 2 :=
+          ⟨hmem₂, by simp [e, σ₂, Finset.insert_subset_iff], σ₂.property⟩
+      have hinc2 : (K.toPreAbstractSimplicialComplex.incidentFacets 2 e.val.val).encard = 2 :=
         le_antisymm ((PreAbstractSimplicialComplex.isWeakPseudomanifold_iff.mp
           (isWeakPseudomanifold_iff.mp hweak)).2
           (PreAbstractSimplicialComplex.isRidge_iff.mpr ⟨hedgeK, Finset.card_pair hab.ne⟩))
@@ -375,7 +382,7 @@ theorem isCombinatoriallyOrientable_iff_isOrientablePseudomanifold [LinearOrder 
       rw [outBoundary_succ] at hbd0
       obtain ⟨j₁, hf₁, hs₁⟩ := face_sign_eq halt hab hac₁ hbc₁ σ₁ rfl e rfl
       obtain ⟨j₂, hf₂, hs₂⟩ := face_sign_eq halt hab hac₂ hbc₂ σ₂ rfl e rfl
-      rw [boundary_apply_interior_edge c e σ₁ σ₂ (fun h ↦ hne' (congrArg (fun x ↦ x.1.1) h))
+      rw [boundary_apply_interior_edge c e σ₁ σ₂ (fun h ↦ hne' (congrArg (fun x ↦ x.val.val) h))
         j₁ j₂ hf₁ hf₂ (only_two_cells_of_incident
           (incidentFacets_eq_pair hfin hinc2 hne' hinc1 hinc2')),
         ← hbool_eq σ₁, ← hbool_eq σ₂, hs₁, hs₂, hsign0] at hbd0
@@ -503,7 +510,7 @@ variable {ι : Type*}
 private def dualGraph [DecidableEq ι] (K : AbstractSimplicialComplex ι) (T : SimpleGraph ι) :
     SimpleGraph {t : Finset ι // t ∈ K.toPreAbstractSimplicialComplex ∧ t.card = 3} where
   Adj t₁ t₂ := t₁ ≠ t₂ ∧ ∃ u v, u ≠ v ∧ ¬ T.Adj u v ∧
-    ({u, v} : Finset ι) ⊆ t₁.1 ∧ ({u, v} : Finset ι) ⊆ t₂.1
+    ({u, v} : Finset ι) ⊆ t₁.val ∧ ({u, v} : Finset ι) ⊆ t₂.val
   symm := ⟨fun _ _ ⟨hne, u, v, huv, hT, h1, h2⟩ ↦ ⟨hne.symm, u, v, huv, hT, h2, h1⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -519,18 +526,18 @@ private lemma acyclic_even_degree_false [Fintype ι] {H : SimpleGraph ι} [Decid
   have _ : Nontrivial C.supp := ⟨⟨u, huC⟩, ⟨v, hvC⟩, fun heq ↦
     H.loopless.irrefl u (by have h' : u = v := congrArg Subtype.val heq; rwa [← h'] at huv)⟩
   obtain ⟨x, hxdeg⟩ := (hacyc.isTree_connectedComponent C).exists_vert_degree_one_of_nontrivial
-  have hdeg_same : C.toSimpleGraph.degree x = H.degree x.1 := by
+  have hdeg_same : C.toSimpleGraph.degree x = H.degree x.val := by
     simp only [SimpleGraph.degree]
-    refine Finset.card_bij (fun y _ ↦ y.1)
-      (fun y hy ↦ (H.mem_neighborFinset x.1 y.1).mpr
+    refine Finset.card_bij (fun y _ ↦ y.val)
+      (fun y hy ↦ (H.mem_neighborFinset x.val y.val).mpr
         ((C.toSimpleGraph.mem_neighborFinset x y).mp hy))
       (fun _ _ _ _ heq ↦ Subtype.ext heq) (fun w hw ↦ ?_)
-    have hwH : H.Adj x.1 w := (H.mem_neighborFinset x.1 w).mp hw
+    have hwH : H.Adj x.val w := (H.mem_neighborFinset x.val w).mp hw
     have hwC : w ∈ C.supp := (C.mem_supp_iff w).mpr
       ((SimpleGraph.ConnectedComponent.eq.mpr hwH.symm.reachable).trans
-        ((C.mem_supp_iff x.1).mp x.2))
+        ((C.mem_supp_iff x.val).mp x.property))
     exact ⟨⟨w, hwC⟩, (C.toSimpleGraph.mem_neighborFinset x ⟨w, hwC⟩).mpr hwH, rfl⟩
-  have := Nat.even_iff.mp (heven x.1); rw [hdeg_same] at hxdeg; omega
+  have := Nat.even_iff.mp (heven x.val); rw [hdeg_same] at hxdeg; omega
 
 private lemma dual_graph_connected [DecidableEq ι] {K : AbstractSimplicialComplex ι}
     (h : K.IsClosedSurfaceTriangulation) {T : SimpleGraph ι} (hTle : T ≤ K.oneSkeleton)
@@ -547,7 +554,7 @@ private lemma dual_graph_connected [DecidableEq ι] {K : AbstractSimplicialCompl
   let S : Set Tri := {t | (dualGraph K T).Reachable t₀ t}
   let H : SimpleGraph ι :=
     { Adj := fun u v ↦ u ≠ v ∧ ∃ a b : Tri, a ∈ S ∧ b ∉ S ∧
-        ({u, v} : Finset ι) ⊆ a.1 ∧ ({u, v} : Finset ι) ⊆ b.1
+        ({u, v} : Finset ι) ⊆ a.val ∧ ({u, v} : Finset ι) ⊆ b.val
       symm := ⟨fun u v ⟨huv, a, b, ha, hb, h1, h2⟩ ↦
         ⟨huv.symm, a, b, ha, hb, by rwa [Finset.pair_comm], by rwa [Finset.pair_comm]⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
@@ -558,9 +565,9 @@ private lemma dual_graph_connected [DecidableEq ι] {K : AbstractSimplicialCompl
     have hrt := (PreAbstractSimplicialComplex.isPseudomanifold_iff.mp
       (isPseudomanifold_iff.mp h.isSurfaceTriangulation.isPseudomanifold_two)).2 t₀ t₁
     have hstep : ∀ x y : Tri, Relation.ReflTransGen
-        (fun τ₁ τ₂ : Tri ↦ PreAbstractSimplicialComplex.RidgeAdjacent 2 τ₁.1 τ₂.1) x y →
+        (fun τ₁ τ₂ : Tri ↦ PreAbstractSimplicialComplex.RidgeAdjacent 2 τ₁.val τ₂.val) x y →
         x ∈ S → y ∉ S → ∃ a b : Tri, a ∈ S ∧ b ∉ S ∧
-          PreAbstractSimplicialComplex.RidgeAdjacent 2 a.1 b.1 := fun _ _ hxy ↦
+          PreAbstractSimplicialComplex.RidgeAdjacent 2 a.val b.val := fun _ _ hxy ↦
       hxy.rec (fun hx hnx ↦ (hnx hx).elim) fun _ hpq ih hx hnq ↦
         if hp : _ ∈ S then ⟨_, _, hp, hnq, hpq⟩ else ih hx hp
     obtain ⟨a, b, ha, hb, hr⟩ := hstep t₀ t₁ hrt (SimpleGraph.Reachable.refl t₀) hnr
@@ -571,24 +578,25 @@ private lemma dual_graph_connected [DecidableEq ι] {K : AbstractSimplicialCompl
   refine acyclic_even_degree_false (hTtree.isAcyclic.anti hH_le_T) hH_ne fun v ↦ ?_
   let Sfin : Finset Tri := Finset.univ.filter (· ∈ S)
   let N : Finset ι := Finset.univ.filter (K.oneSkeleton.Adj v)
-  have hdouble : ∑ t ∈ Sfin.filter (fun t ↦ v ∈ t.1), 2 =
-      ∑ u ∈ N, (Sfin.filter fun t ↦ ({v, u} : Finset ι) ⊆ t.1).card := by
-    trans ∑ t ∈ Sfin.filter (fun t ↦ v ∈ t.1),
-        ∑ u ∈ N, if ({v, u} : Finset ι) ⊆ t.1 then 1 else 0
+  have hdouble : ∑ t ∈ Sfin.filter (fun t ↦ v ∈ t.val), 2 =
+      ∑ u ∈ N, (Sfin.filter fun t ↦ ({v, u} : Finset ι) ⊆ t.val).card := by
+    trans ∑ t ∈ Sfin.filter (fun t ↦ v ∈ t.val),
+        ∑ u ∈ N, if ({v, u} : Finset ι) ⊆ t.val then 1 else 0
     · refine Finset.sum_congr rfl fun t ht ↦ ?_
-      have hv : v ∈ t.1 := (Finset.mem_filter.mp ht).2
+      have hv : v ∈ t.val := (Finset.mem_filter.mp ht).2
       rw [← Finset.card_filter]
-      have heq : N.filter (fun u ↦ ({v, u} : Finset ι) ⊆ t.1) = t.1.erase v := by
+      have heq : N.filter (fun u ↦ ({v, u} : Finset ι) ⊆ t.val) = t.val.erase v := by
         ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, N,
           oneSkeleton_adj, Finset.insert_subset_iff, Finset.singleton_subset_iff]
         exact ⟨fun ⟨⟨hvu, _⟩, _, hut⟩ ↦ ⟨hvu.symm, hut⟩, fun ⟨huv, hut⟩ ↦
-          ⟨⟨huv.symm, (K.isRelLowerSet_faces t.2.1).2 (by simp [Finset.insert_subset_iff, hv, hut])
+          ⟨⟨huv.symm, (K.isRelLowerSet_faces t.property.1).2
+              (by simp [Finset.insert_subset_iff, hv, hut])
             (Finset.insert_nonempty v {u})⟩, hv, hut⟩⟩
-      rw [heq, Finset.card_erase_of_mem hv, t.2.2]
+      rw [heq, Finset.card_erase_of_mem hv, t.property.2]
     · rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [← Finset.card_filter]; congr 1; ext t
       simp [Finset.insert_subset_iff]; tauto
-  have hterm : ∀ u ∈ N, (Sfin.filter fun t ↦ ({v, u} : Finset ι) ⊆ t.1).card % 2 =
+  have hterm : ∀ u ∈ N, (Sfin.filter fun t ↦ ({v, u} : Finset ι) ⊆ t.val).card % 2 =
       if H.Adj v u then 1 else 0 := fun u hu ↦ by
     obtain ⟨hvu, hedge⟩ := oneSkeleton_adj.mp (Finset.mem_filter.mp hu).2
     have hinc2 : (K.toPreAbstractSimplicialComplex.incidentFacets 2 {v, u}).encard = 2 := by
@@ -602,13 +610,13 @@ private lemma dual_graph_connected [DecidableEq ι] {K : AbstractSimplicialCompl
       (hinc_eq.symm ▸ Set.mem_insert_of_mem t₁ (Set.mem_singleton t₂))
     let a₁ : Tri := ⟨t₁, ht₁K, ht₁card⟩; let a₂ : Tri := ⟨t₂, ht₂K, ht₂card⟩
     have hane : a₁ ≠ a₂ := fun heq ↦ htne (congrArg Subtype.val heq)
-    have hall : ∀ t : Tri, ({v, u} : Finset ι) ⊆ t.1 ↔ t = a₁ ∨ t = a₂ := fun t ↦
+    have hall : ∀ t : Tri, ({v, u} : Finset ι) ⊆ t.val ↔ t = a₁ ∨ t = a₂ := fun t ↦
       ⟨fun hsub ↦ (hinc_eq ▸ PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr
-          ⟨t.2.1, hsub, t.2.2⟩ : t.1 ∈ ({t₁, t₂} : Set (Finset ι))).elim
+          ⟨t.property.1, hsub, t.property.2⟩ : t.val ∈ ({t₁, t₂} : Set (Finset ι))).elim
         (fun h1 ↦ Or.inl (Subtype.ext h1))
         (fun h2 ↦ Or.inr (Subtype.ext (Set.mem_singleton_iff.mp h2))),
        fun ht ↦ ht.elim (· ▸ ht₁sub) (· ▸ ht₂sub)⟩
-    have hfil : Sfin.filter (fun t ↦ ({v, u} : Finset ι) ⊆ t.1) =
+    have hfil : Sfin.filter (fun t ↦ ({v, u} : Finset ι) ⊆ t.val) =
         ({a₁, a₂} : Finset Tri).filter (· ∈ S) := by ext t; simp [Sfin, hall, and_comm]
     have hH_iff : H.Adj v u ↔ (a₁ ∈ S ∧ a₂ ∉ S) ∨ (a₂ ∈ S ∧ a₁ ∉ S) :=
       ⟨fun ⟨_, a, b, ha, hb, h1, h2⟩ ↦ by
@@ -659,16 +667,16 @@ theorem IsClosedSurfaceTriangulation.eulerChar_le_two {K : AbstractSimplicialCom
           simp only [symToFin, Sym2.lift_mk, pair_eq_pair_iff] at heq
           rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [rfl; exact Sym2.eq_swap]
   let phi : Sym2 Tri → Finset ι :=
-    Sym2.lift ⟨fun t₁ t₂ ↦ t₁.1 ∩ t₂.1, fun _ _ ↦ Finset.inter_comm _ _⟩
+    Sym2.lift ⟨fun t₁ t₂ ↦ t₁.val ∩ t₂.val, fun _ _ ↦ Finset.inter_comm _ _⟩
   have hinter_eq : ∀ {a b : Tri} {u v : ι}, a ≠ b → u ≠ v →
-      ({u, v} : Finset ι) ⊆ a.1 → ({u, v} : Finset ι) ⊆ b.1 → a.1 ∩ b.1 = {u, v} := by
+      ({u, v} : Finset ι) ⊆ a.val → ({u, v} : Finset ι) ⊆ b.val → a.val ∩ b.val = {u, v} := by
     intro a b u v hab huv ha hb
-    have hlt3 : (a.1 ∩ b.1).card < 3 := by
+    have hlt3 : (a.val ∩ b.val).card < 3 := by
       by_contra hge
       have e1 := Finset.eq_of_subset_of_card_le
-        (Finset.inter_subset_left (s₁ := a.1) (s₂ := b.1)) (by rw [a.2.2]; omega)
+        (Finset.inter_subset_left (s₁ := a.val) (s₂ := b.val)) (by rw [a.property.2]; omega)
       have e2 := Finset.eq_of_subset_of_card_le
-        (Finset.inter_subset_right (s₁ := a.1) (s₂ := b.1)) (by rw [b.2.2]; omega)
+        (Finset.inter_subset_right (s₁ := a.val) (s₂ := b.val)) (by rw [b.property.2]; omega)
       exact hab (Subtype.ext (e1.symm.trans e2))
     exact (Finset.eq_of_subset_of_card_le (Finset.subset_inter ha hb)
       (by rw [Finset.card_pair huv]; omega)).symm
@@ -681,7 +689,7 @@ theorem IsClosedSurfaceTriangulation.eulerChar_le_two {K : AbstractSimplicialCom
         change phi s(t₁, t₂) ∈ KEdges \ TEdges
         rw [Finset.mem_sdiff, Finset.mem_filter]
         simp only [phi, Sym2.lift_mk, hint, Finset.mem_univ, true_and]
-        refine ⟨⟨(K.isRelLowerSet_faces t₁.2.1).2 h1 (Finset.insert_nonempty u {v}),
+        refine ⟨⟨(K.isRelLowerSet_faces t₁.property.1).2 h1 (Finset.insert_nonempty u {v}),
           Finset.card_pair huv⟩, fun hmem ↦ ?_⟩
         obtain ⟨p, hp, hpq⟩ := Finset.mem_image.mp hmem
         induction p using Sym2.ind with
@@ -697,20 +705,22 @@ theorem IsClosedSurfaceTriangulation.eulerChar_le_two {K : AbstractSimplicialCom
           obtain ⟨hne2, -, -, -, -, -, -⟩ := SimpleGraph.mem_edgeFinset.mp he₂
           have h1 := hinter_eq hne1 huv ha1 hb1; simp only [phi, Sym2.lift_mk, h1] at heq
           have hedge : ({u, v} : Finset ι) ∈ K :=
-            (K.isRelLowerSet_faces a₁.2.1).2 ha1 (Finset.insert_nonempty u {v})
+            (K.isRelLowerSet_faces a₁.property.1).2 ha1 (Finset.insert_nonempty u {v})
           have hinc2 : (K.toPreAbstractSimplicialComplex.incidentFacets 2 {u, v}).encard = 2 := by
             rw [← encard_neighbors_vertexLink_eq_incidentFacets huv]
             exact (isInteriorVertex_iff.mp (h.isInteriorVertex u)).encard_neighbors_eq_two
               (mem_vertices_vertexLink_iff.mpr (oneSkeleton_adj.mpr ⟨huv, hedge⟩))
           have hpair_inc := incidentFacets_eq_pair hfin hinc2 (fun h' ↦ hne1 (Subtype.ext h'))
-            (PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr ⟨a₁.2.1, ha1, a₁.2.2⟩)
-            (PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr ⟨b₁.2.1, hb1, b₁.2.2⟩)
-          have ha2_in : a₂.1 ∈ ({a₁.1, b₁.1} : Set (Finset ι)) := hpair_inc ▸
+            (PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr ⟨a₁.property.1, ha1,
+                a₁.property.2⟩)
+            (PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr ⟨b₁.property.1, hb1,
+                b₁.property.2⟩)
+          have ha2_in : a₂.val ∈ ({a₁.val, b₁.val} : Set (Finset ι)) := hpair_inc ▸
             PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr
-              ⟨a₂.2.1, heq ▸ Finset.inter_subset_left, a₂.2.2⟩
-          have hb2_in : b₂.1 ∈ ({a₁.1, b₁.1} : Set (Finset ι)) := hpair_inc ▸
+              ⟨a₂.property.1, heq ▸ Finset.inter_subset_left, a₂.property.2⟩
+          have hb2_in : b₂.val ∈ ({a₁.val, b₁.val} : Set (Finset ι)) := hpair_inc ▸
             PreAbstractSimplicialComplex.mem_incidentFacets_iff.mpr
-              ⟨b₂.2.1, heq ▸ Finset.inter_subset_right, b₂.2.2⟩
+              ⟨b₂.property.1, heq ▸ Finset.inter_subset_right, b₂.property.2⟩
           rcases ha2_in with ha | ha <;> rcases hb2_in with hb | hb
           · exact absurd (Subtype.ext (ha.trans hb.symm)) hne2
           · rw [Subtype.ext ha, Subtype.ext (Set.mem_singleton_iff.mp hb)]

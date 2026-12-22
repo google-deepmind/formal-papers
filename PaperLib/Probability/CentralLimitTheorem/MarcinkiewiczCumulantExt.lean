@@ -7,6 +7,7 @@ import PaperLib.Probability.CentralLimitTheorem.BerryEsseen.MethodOfMoments
 import PaperLib.Probability.Moments.MultivariateCumulant.Basic
 import PaperLib.Probability.Moments.MultivariateCumulant.Gaussian
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Factorial Cumulant Bounds, Marcinkiewicz's Theorem, and Eventual-Cumulant Gaussian Limits
@@ -27,6 +28,11 @@ theorem, and Rademacher and Gaussian-plus-Rademacher sharpness and non-vacuity w
 ## Formalization Notes
 
 None.
+
+## References
+
+* Gabriel Mastrilli, *Asymptotic fluctuations of smooth linear statistics of independently
+  perturbed lattices*, arXiv:2503.02627 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,7 +49,7 @@ private lemma finpartition_heq_parts {α : Type*} [DecidableEq α] {S T : Finset
 
 private def finpartitionAnchorEquiv {α : Type*} [DecidableEq α] {S : Finset α} {a : α}
     (ha : a ∈ S) :
-    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.1) where
+    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.val) where
   toFun P :=
     ⟨⟨(P.part a).erase a, mem_powerset.mpr (erase_subset_erase a (P.le (P.part_mem.mpr ha)))⟩,
     P.ofSubset (erase_subset (P.part a) P.parts) (by
@@ -53,25 +59,25 @@ private def finpartitionAnchorEquiv {α : Type*} [DecidableEq α] {S : Finset α
           fun ⟨_, hxA⟩ ↦ hIA (P.eq_of_mem_parts hIP (P.part_mem.mpr ha) hxI hxA)⟩,
         fun ⟨⟨hxa, hxS⟩, hxnot⟩ ↦ ⟨P.part x, ⟨fun h ↦ hxnot ⟨hxa, h ▸ P.mem_part_self.mpr hxS⟩,
           P.part_mem.mpr hxS⟩, P.mem_part_self.mpr hxS⟩⟩)⟩
-  invFun x := x.2.extend (insert_ne_empty a x.1.1)
+  invFun x := x.2.extend (insert_nonempty a x.1.val).ne_empty
     (Finset.disjoint_left.mpr fun _ hz hzi ↦ (mem_insert.mp hzi).elim
       (mem_erase.mp (Finset.mem_sdiff.mp hz).1).1 (Finset.mem_sdiff.mp hz).2)
     (by ext z; simp only [mem_union, Finset.mem_sdiff, mem_erase, mem_insert]
         exact ⟨fun h ↦ h.elim (·.1.2) (·.elim (· ▸ ha) fun hzK ↦
-            (mem_erase.mp (mem_powerset.mp x.1.2 hzK)).2),
-          fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.1 <;> tauto⟩)
+            (mem_erase.mp (mem_powerset.mp x.1.property hzK)).2),
+          fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.val <;> tauto⟩)
   left_inv P := by
     ext I; simp [insert_erase (P.mem_part_self.mpr ha), insert_erase (P.part_mem.mpr ha)]
   right_inv x := by
-    set P : Finpartition S := x.2.extend (insert_ne_empty a x.1.1) _ _
-    have haK : a ∉ x.1.1 := fun h ↦ (mem_erase.mp (mem_powerset.mp x.1.2 h)).1 rfl
+    set P : Finpartition S := x.2.extend (insert_nonempty a x.1.val).ne_empty _ _
+    have haK : a ∉ x.1.val := fun h ↦ (mem_erase.mp (mem_powerset.mp x.1.property h)).1 rfl
     have hPa := P.eq_of_mem_parts (P.part_mem.mpr ha) (mem_insert_self _ _)
-      (P.mem_part_self.mpr ha) (mem_insert_self a x.1.1)
-    have hK : (P.part a).erase a = x.1.1 := by rw [hPa, erase_insert haK]
-    have hnot : insert a x.1.1 ∉ x.2.parts := fun h ↦
-      (mem_erase.mp (Finset.mem_sdiff.mp (x.2.le h (mem_insert_self a x.1.1))).1).1 rfl
+      (P.mem_part_self.mpr ha) (mem_insert_self a x.1.val)
+    have hK : (P.part a).erase a = x.1.val := by rw [hPa, erase_insert haK]
+    have hnot : insert a x.1.val ∉ x.2.parts := fun h ↦
+      (mem_erase.mp (Finset.mem_sdiff.mp (x.2.le h (mem_insert_self a x.1.val))).1).1 rfl
     exact Sigma.ext (Subtype.ext hK) (finpartition_heq_parts
-      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.1; rw [hK])
+      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.val; rw [hK])
       (by change P.parts.erase (P.part a) = x.2.parts; rw [hPa]; exact erase_insert hnot))
 
 private lemma sum_finpartition_prod_empty {α : Type*} [DecidableEq α] (g : ℕ → ℝ) :
@@ -85,11 +91,11 @@ private lemma sum_finpartition_prod_anchor {α : Type*} [DecidableEq α] (g : �
       g (K.card + 1) * ∑ Q : Finpartition (S.erase a \ K), ∏ I ∈ Q.parts, g I.card := by
   rw [← Equiv.sum_comp (finpartitionAnchorEquiv ha).symm, Fintype.sum_sigma,
     ← sum_coe_sort (S.erase a).powerset]; refine sum_congr rfl fun K _ ↦ ?_
-  have haK : a ∉ K.1 := fun h ↦ (mem_erase.mp (mem_powerset.mp K.2 h)).1 rfl
+  have haK : a ∉ K.val := fun h ↦ (mem_erase.mp (mem_powerset.mp K.property h)).1 rfl
   rw [mul_sum]; refine sum_congr rfl fun Q _ ↦ ?_
-  have hnot : insert a K.1 ∉ Q.parts := fun h ↦
-    (mem_erase.mp (Finset.mem_sdiff.mp (Q.le h (mem_insert_self a K.1))).1).1 rfl
-  change ∏ I ∈ insert (insert a K.1) Q.parts, g I.card = _
+  have hnot : insert a K.val ∉ Q.parts := fun h ↦
+    (mem_erase.mp (Finset.mem_sdiff.mp (Q.le h (mem_insert_self a K.val))).1).1 rfl
+  change ∏ I ∈ insert (insert a K.val) Q.parts, g I.card = _
   rw [prod_insert hnot, card_insert_of_notMem haK]
 
 private lemma sum_powerset_card {α : Type*} (T : Finset α) (n : ℕ) (hT : T.card = n)
@@ -352,8 +358,8 @@ theorem tendstoInDistribution_of_tendsto_diagCumulant_factorial_mul_pow {ι : Ty
       (fun m hm ↦ (htend m hm).congr fun i ↦ (diagCumulant_id_map (hX i) m).symm) hbound
   have htid (ν : ProbabilityMeasure ℝ) :
       TendstoInDistribution X l (id : ℝ → ℝ) P ↑ν ↔ Tendsto μs l (𝓝 ν) := by
-    have hid : (⟨(ν : Measure ℝ).map id, inferInstance⟩ : ProbabilityMeasure ℝ) = ν :=
-      ProbabilityMeasure.toMeasure_injective Measure.map_id
+    have hid : ((ν : Measure ℝ).map id).toProbabilityMeasure = ν :=
+      ProbabilityMeasure.toMeasure_injective (by simp)
     exact ⟨fun h ↦ hid ▸ h.tendsto, fun h ↦ ⟨hX, measurable_id.aemeasurable, by rwa [hid]⟩⟩
   exact ⟨μ, ⟨hdet, hcum, (htid μ).mpr hweak⟩, fun ν ⟨h1, h2, h3⟩ ↦ huniq ν ⟨h1, h2, (htid ν).mp h3⟩⟩
 
@@ -496,7 +502,7 @@ theorem diagCumulant_eq_zero_of_eventually_eq_zero {μ : Measure ℝ} [IsProbabi
     have hre_z (j : ℕ) :
         (((c j : ℂ) / (j.factorial : ℂ)) * ((u : ℂ) + (v : ℂ) * Complex.I) ^ j).re =
           (c j / (j.factorial : ℝ)) * r ^ j * cos ((j : ℝ) * θ) := by
-      rw [hz_p, mul_pow, ← Complex.exp_nat_mul, show (j : ℂ) * ((θ : ℂ) * Complex.I) =
+      rw [hz_p, mul_pow, ← Complex.exp_natCast_mul, show (j : ℂ) * ((θ : ℂ) * Complex.I) =
           (((j : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, ← mul_assoc,
         show ((c j : ℂ) / (j.factorial : ℂ)) * (r : ℂ) ^ j =
           (((c j / (j.factorial : ℝ)) * r ^ j : ℝ) : ℂ) by push_cast; rfl,
@@ -548,9 +554,10 @@ theorem eq_gaussianReal_of_diagCumulant_eventually_eq_zero {μ : Measure ℝ} [I
         (memLp_id_of_integrable_abs_pow (m := 2) (by simpa [sq_abs] using hint 2))
       have hvc : (v : ℝ) = variance id μ := rfl; rw [hvc, hv]; simp only [id_eq, Pi.pow_apply]
     · rw [hvan r (by omega), diagCumulant_id_gaussianReal_of_three_le m v (by omega)]
-  refine congrArg Subtype.val ((isMomentDeterminate_gaussianReal m v).eq_of_forall_integral_pow_eq
-    (ν := ⟨μ, inferInstance⟩) fun r ↦ ⟨hint r, ?_⟩); rcases eq_or_ne r 0 with rfl | hr0; · simp
-  simp only [ProbabilityMeasure.coe_mk]; rw [integral_pow_eq_sum_finpartition_diagCumulant
+  refine (TauCeti.Probability.isMomentDeterminate_gaussianReal m v).eq_of_forall_integral_pow_eq
+    hint fun r ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr0; · simp
+  rw [integral_pow_eq_sum_finpartition_diagCumulant
       (Nat.one_le_iff_ne_zero.mpr hr0) (fun x : ℝ ↦ x) μ,
     integral_pow_eq_sum_finpartition_diagCumulant (Nat.one_le_iff_ne_zero.mpr hr0)
       (fun x : ℝ ↦ x) (gaussianReal m v)]
@@ -567,10 +574,10 @@ private lemma exists_subseq_tendsto_diagCumulant_eq_zero_of_three_le
     ∃ (ψ : ℕ → ℕ) (κ : ℕ → ℝ), StrictMono ψ ∧
       (∀ j ≥ 1, Tendsto (fun k ↦ diagCumulant j id ↑(ρs (ψ k))) atTop (𝓝 (κ j))) ∧
       ∀ m ≥ 3, κ m = 0 := by
-  let vec : ℕ → Fin m₁ → ℝ := fun n i ↦ diagCumulant (i.1 + 1) id ↑(ρs n)
+  let vec : ℕ → Fin m₁ → ℝ := fun n i ↦ diagCumulant (i.val + 1) id ↑(ρs n)
   obtain ⟨cv, hc_mem, ψ, hψm, hψt⟩ := (isCompact_univ_pi fun _ : Fin m₁ ↦
     isCompact_Icc (a := -A) (b := A)).tendsto_subseq fun n i _ ↦ abs_le.mp
-      (hbdd (i.1 + 1) (mem_Icc.mpr ⟨by omega, by omega⟩) n)
+      (hbdd (i.val + 1) (mem_Icc.mpr ⟨by omega, by omega⟩) n)
   let κ : ℕ → ℝ := fun j ↦ if hj : 1 ≤ j ∧ j ≤ m₁ then cv ⟨j - 1, by omega⟩ else 0
   have hκ_t (j : ℕ) (hj1 : j ≥ 1) :
       Tendsto (fun k ↦ diagCumulant j id ↑(ρs (ψ k))) atTop (𝓝 (κ j)) := by
@@ -713,8 +720,8 @@ theorem tendstoInDistribution_gaussianReal_of_eventually_cumulants {ι Ω' : Typ
     (hcum : ∃ m₀ : ℕ, ∀ m ≥ m₀, Tendsto (fun i ↦ diagCumulant m (X i) (P i)) l (𝓝 0)) :
     TendstoInDistribution X l Z P P' := by
   obtain ⟨m₀, hm₀⟩ := hcum; refine ⟨hX, hZ.aemeasurable, ?_⟩
-  rw [show (⟨P'.map Z, inferInstance⟩ : ProbabilityMeasure ℝ) = ⟨gaussianReal 0 v, inferInstance⟩
-    from ProbabilityMeasure.toMeasure_injective hZ.map_eq]
+  rw [show (P'.map Z).toProbabilityMeasure = ⟨gaussianReal 0 v, inferInstance⟩
+    from ProbabilityMeasure.toMeasure_injective (by simpa using hZ.map_eq)]
   exact tendsto_probabilityMeasure_gaussianReal_of_eventually_cumulants v
     (fun k ↦ (hX_int k).mono fun i hi ↦
       (integrable_map_measure (measurable_id.pow_const k).aestronglyMeasurable (hX i)).mpr hi)

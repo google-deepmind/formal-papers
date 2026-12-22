@@ -270,14 +270,14 @@ private lemma measure_ball_eq_preimage_pathOnIcc {Ω' : Type*} {mΩ' : Measurabl
   refine measure_congr (hW.cont.mono fun ω hω ↦ ⟨fun h u ↦ ?_, fun h s hs ↦ ?_⟩)
   · rw [pathOnIcc_apply_of_continuous hω]
     have hu1 : (u : ℝ).toNNReal ≤ 1 := by
-      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.2.1]; exact u.2.2
-    exact h _ ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 R.2⟩
-  · let u : unitInterval := ⟨(s : ℝ) / R, div_nonneg s.2 R.2,
+      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.property.1]; exact u.property.2
+    exact h _ ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 R.val_nonneg⟩
+  · let u : unitInterval := ⟨(s : ℝ) / R, div_nonneg s.val_nonneg R.val_nonneg,
       (div_le_one (NNReal.coe_pos.mpr hR)).mpr (NNReal.coe_le_coe.mpr hs.2)⟩
     have hu := h u
     rw [pathOnIcc_apply_of_continuous hω] at hu
     have harg : R * (u : ℝ).toNNReal = s := by
-      ext; simp [u, Real.coe_toNNReal _ u.2.1, mul_div_cancel₀ _ (NNReal.coe_pos.mpr hR).ne']
+      ext; simp [u, Real.coe_toNNReal _ u.property.1, mul_div_cancel₀ _ (NNReal.coe_pos.mpr hR).ne']
     rwa [harg] at hu
 
 /-- **Positive probability of the Brownian small ball**: for any `IsBrownianReal B P`, `R > 0`,
@@ -412,7 +412,7 @@ theorem IsBrownianReal.measure_sup_abs_lt_pos (hB : IsBrownianReal B P)
     have heq : E2 = ((fun γ : C(unitInterval, ℝ) ↦ (√(c : ℝ)) • γ) ⁻¹'
         {γ : C(unitInterval, ℝ) | ∀ u : unitInterval, |γ u| < η / 2})ᶜ := by
       ext γ
-      simp only [E2, mem_compl_iff, mem_preimage, mem_ofPred_eq, ContinuousMap.smul_apply,
+      simp only [E2, mem_compl_iff, mem_preimage, mem_ofPred_eq, smul_apply,
         smul_eq_mul, not_forall, not_lt]
     rw [heq]
     exact ((isOpen_pathBall (η / 2)).preimage
@@ -436,7 +436,7 @@ theorem IsBrownianReal.measure_sup_abs_lt_pos (hB : IsBrownianReal B P)
           hlaw1.map_eq, gaussianReal_map_const_mul]
         congr 1
         · exact mul_zero _
-        · exact Subtype.ext (by simp [Real.sq_sqrt (NNReal.coe_nonneg c)])
+        · ext; simp [Real.sq_sqrt (NNReal.coe_nonneg c)]
       have hpre : E1 = (fun γ : C(unitInterval, ℝ) ↦ √(c : ℝ) * γ 1) ⁻¹'
           Ioo (-(η / (4 * (M : ℝ)))) (η / (4 * (M : ℝ))) := by
         ext γ
@@ -468,17 +468,17 @@ theorem IsBrownianReal.measure_sup_abs_lt_pos (hB : IsBrownianReal B P)
         · rintro ⟨u, hu⟩
           rw [pathOnIcc_apply_of_continuous (continuous_gluedWienerProcess ω)] at hu
           have hu1 : (u : ℝ).toNNReal ≤ 1 := by
-            rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.2.1]; exact u.2.2
-          exact ⟨c * (u : ℝ).toNNReal, ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 c.2⟩,
-            hu⟩
+            rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.property.1]; exact u.property.2
+          exact ⟨c * (u : ℝ).toNNReal,
+            ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 c.val_nonneg⟩, hu⟩
         · rintro ⟨s, ⟨_, hsc⟩, hs⟩
-          let u : unitInterval := ⟨(s : ℝ) / c, div_nonneg s.2 c.2,
+          let u : unitInterval := ⟨(s : ℝ) / c, div_nonneg s.val_nonneg c.val_nonneg,
             (div_le_one (NNReal.coe_pos.mpr hc_pos)).mpr (NNReal.coe_le_coe.mpr hsc)⟩
           refine ⟨u, ?_⟩
           rw [pathOnIcc_apply_of_continuous (continuous_gluedWienerProcess ω)]
           have harg : c * (u : ℝ).toNNReal = s := by
             ext
-            simp [u, Real.coe_toNNReal _ u.2.1,
+            simp [u, Real.coe_toNNReal _ u.property.1,
               mul_div_cancel₀ _ (NNReal.coe_pos.mpr hc_pos).ne']
           rwa [harg]
       rw [hset_eq]
@@ -536,7 +536,7 @@ theorem IsBrownianReal.measure_sup_abs_lt_pos (hB : IsBrownianReal B P)
         exact Nat.floor_lt' (by omega) |>.mpr ht_lt
       have ht_mem : s / c ∈ Icc (K : ℝ≥0) ((K : ℝ≥0) + 1) := by
         refine ⟨?_, ?_⟩
-        · rw [← NNReal.coe_le_coe]; exact Nat.floor_le t.2
+        · rw [← NNReal.coe_le_coe]; exact Nat.floor_le t.val_nonneg
         · rw [← NNReal.coe_le_coe]; push_cast; exact (Nat.lt_floor_add_one (t : ℝ)).le
       dsimp [W]
       rw [gluedWienerProcess_eq_on_Icc K ht_mem ω, mul_add, Finset.mul_sum]
@@ -605,21 +605,22 @@ theorem IsBrownianReal.measure_tube_drift_pos (hB : IsBrownianReal B P)
       hω.add ((intervalIntegral.continuous_primitive
         (fun a b ↦ hf_cont.neg.intervalIntegrable a b) 0).comp NNReal.continuous_coe)
     refine ⟨fun h s hs ↦ ?_, fun h u ↦ ?_⟩
-    · let u : unitInterval := ⟨(s : ℝ) / R, div_nonneg s.2 R.2,
+    · let u : unitInterval := ⟨(s : ℝ) / R, div_nonneg s.val_nonneg R.val_nonneg,
         (div_le_one (NNReal.coe_pos.mpr hR)).mpr (NNReal.coe_le_coe.mpr hs.2)⟩
       have hu := h u
       rw [pathOnIcc_apply_of_continuous (B := fun t ω' ↦ B t ω' +
         ∫ r in (0 : ℝ)..(t : ℝ), (-deriv g r)) hcont_shift] at hu
       have harg : R * (u : ℝ).toNNReal = s := by
-        ext; simp [u, Real.coe_toNNReal _ u.2.1, mul_div_cancel₀ _ (NNReal.coe_pos.mpr hR).ne']
+        ext; simp [u, Real.coe_toNNReal _ u.property.1, mul_div_cancel₀ _
+            (NNReal.coe_pos.mpr hR).ne']
       rw [harg, intervalIntegral.integral_neg, hg_int s, ← sub_eq_add_neg] at hu
       exact hu
     · rw [pathOnIcc_apply_of_continuous (B := fun t ω' ↦ B t ω' +
         ∫ r in (0 : ℝ)..(t : ℝ), (-deriv g r)) hcont_shift,
         intervalIntegral.integral_neg, hg_int, ← sub_eq_add_neg]
       have hu1 : (u : ℝ).toNNReal ≤ 1 := by
-        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.2.1]; exact u.2.2
-      exact h _ ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 R.2⟩
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.property.1]; exact u.property.2
+      exact h _ ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 R.val_nonneg⟩
   rw [measure_congr hset_eq] at hshift_ne
   exact pos_iff_ne_zero.mpr hshift_ne
 
@@ -648,7 +649,8 @@ theorem IsBrownianReal.measureReal_exists_linearDrift_le_eq (hB : IsBrownianReal
       · rintro ⟨s, hs⟩
         have hle : levelPassageTime (driftedBrownian (-μ) 1 W) a ω ≤ s := by
           rw [levelPassageTime_def]
-          exact hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ s)
+          exact Function.hittingAfter_le_of_mem (f := (driftedBrownian (-μ) 1 W · ω))
+            (bot_le : (0 : ℝ≥0) ≤ s)
             (by simp only [mem_Ici, driftedBrownian_apply, W]; linarith)
         exact lt_of_le_of_lt hle (WithTop.coe_lt_top s)
       · intro hlt
@@ -693,7 +695,7 @@ theorem IsBrownianReal.measureReal_exists_linearDrift_le_eq (hB : IsBrownianReal
         (hω.add (continuous_const.mul NNReal.continuous_coe)).continuousAt
       obtain ⟨r, hr_pos, hr⟩ := Metric.continuousAt_iff.mp hcont_f ε hε_pos
       obtain ⟨q_r, hsq, hqr⟩ := exists_rat_btwn (lt_add_of_pos_right (s : ℝ) hr_pos)
-      have hq_nn : (0 : ℚ) ≤ q_r := by exact_mod_cast (s.2.trans hsq.le)
+      have hq_nn : (0 : ℚ) ≤ q_r := by exact_mod_cast (s.val_nonneg.trans hsq.le)
       let q : ℚ≥0 := ⟨q_r, hq_nn⟩
       have hdist : dist (q : ℝ≥0) s < r := by
         have hqc : ((q : ℝ≥0) : ℝ) = (q_r : ℝ) := rfl
@@ -742,7 +744,7 @@ theorem IsBrownianReal.measureReal_exists_linearDrift_le_eq (hB : IsBrownianReal
           (continuous_const.mul NNReal.continuous_coe)).continuousAt
       obtain ⟨r, hr_pos, hr⟩ := Metric.continuousAt_iff.mp hcont_f ε hε_pos
       obtain ⟨q_r, hsq, hqr⟩ := exists_rat_btwn (lt_add_of_pos_right (s : ℝ) hr_pos)
-      have hq_nn : (0 : ℚ) ≤ q_r := by exact_mod_cast (s.2.trans hsq.le)
+      have hq_nn : (0 : ℚ) ≤ q_r := by exact_mod_cast (s.val_nonneg.trans hsq.le)
       let q : ℚ≥0 := ⟨q_r, hq_nn⟩
       have hdist : dist (q : ℝ≥0) s < r := by
         have hqc : ((q : ℝ≥0) : ℝ) = (q_r : ℝ) := rfl

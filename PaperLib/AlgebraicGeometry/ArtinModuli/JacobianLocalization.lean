@@ -105,7 +105,7 @@ theorem exists_row_relation_of_forall_minor_eq_zero {K : Type*} [Field K]
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at ha0
     exact ha ha0
   have hrank : M.rank = h := by
-    rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.rank_transpose, ← Matrix.finrank_span_range_col]
     have hcols : Set.range M.transpose.col = Set.range (fun i : Fin h ↦ M i) := by
       ext v
       simp only [Set.mem_range, Matrix.col]
@@ -113,7 +113,7 @@ theorem exists_row_relation_of_forall_minor_eq_zero {K : Type*} [Field K]
     rw [hcols, finrank_span_eq_card hli, Fintype.card_fin]
   have hspan : Submodule.span K (Set.range (fun a : Fin r ↦ M.col a)) = ⊤ := by
     refine Submodule.eq_top_of_finrank_eq ?_
-    rw [← Matrix.rank_eq_finrank_span_cols, hrank, Module.finrank_pi, Fintype.card_fin]
+    rw [Matrix.finrank_span_range_col, hrank, Module.finrank_pi, Fintype.card_fin]
   obtain ⟨s, hs_sub, hs_span_eq, hs_li⟩ :=
     exists_linearIndependent K (Set.range (fun a : Fin r ↦ M.col a))
   have hs_span : Submodule.span K (Set.range ((↑) : s → Fin h → K)) = ⊤ := by
@@ -125,7 +125,7 @@ theorem exists_row_relation_of_forall_minor_eq_zero {K : Type*} [Field K]
     have := Module.finrank_eq_card_basis b
     simpa [Module.finrank_pi] using this.symm
   let e : Fin h ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  have hmem : ∀ j : Fin h, ∃ a : Fin r, M.col a = (e j).1 := fun j ↦ hs_sub (e j).2
+  have hmem : ∀ j : Fin h, ∃ a : Fin r, M.col a = (e j).val := fun j ↦ hs_sub (e j).property
   choose φ_fun hφ_fun using hmem
   have hφ_inj : Function.Injective φ_fun := fun j₁ j₂ h ↦ by
     apply e.injective
@@ -133,7 +133,7 @@ theorem exists_row_relation_of_forall_minor_eq_zero {K : Type*} [Field K]
     rw [← hφ_fun j₁, ← hφ_fun j₂, h]
   let φ : Fin h ↪ Fin r := ⟨φ_fun, hφ_inj⟩
   have hli_cols : LinearIndependent K (M.submatrix id φ).col := by
-    have heq : (M.submatrix id φ).col = (fun j : Fin h ↦ (e j).1) := by
+    have heq : (M.submatrix id φ).col = (fun j : Fin h ↦ (e j).val) := by
       ext j i
       simpa [φ, Matrix.col] using congr_fun (hφ_fun j) i
     rw [heq]
@@ -300,8 +300,8 @@ private lemma jacobian_localization_at_local_ring
     obtain ⟨f, rfl⟩ := hev_surj x
     exact ⟨Ideal.Quotient.mk I_B f, rfl⟩
   let 𝔪_Q : Ideal Q := RingHom.ker ev_Q.toRingHom
-  have hinv_Q : ∀ y : 𝔪_Q.primeCompl, IsUnit (ev_Q y.1) := fun y ↦
-    IsUnit.mk0 _ (by simpa [𝔪_Q, Ideal.primeCompl] using y.2)
+  have hinv_Q : ∀ y : 𝔪_Q.primeCompl, IsUnit (ev_Q y.val) := fun y ↦
+    IsUnit.mk0 _ (by simpa [𝔪_Q, Ideal.primeCompl] using y.property)
   let ev_loc_rh : R_loc →+* L :=
     IsLocalization.lift (S := R_loc) (M := 𝔪_Q.primeCompl) (g := ev_Q.toRingHom) hinv_Q
   let ev_loc : R_loc →ₐ[K_B] L :=
@@ -456,16 +456,16 @@ private lemma jacobian_localization_field
     (g : Fin h → MvPolynomial (Fin N) K)
     (hg : ∀ i : Fin h, aeval w (g i) = 0)
     (hdet : aeval w (Matrix.det (Matrix.of fun i j : Fin h ↦ pderiv (σ j) (g i))) ≠ 0)
-    (hind : AlgebraicIndependent K (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ w ν.1))
+    (hind : AlgebraicIndependent K (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ w ν.val))
     (hsep : ∀ j : Fin N,
       IsSeparable (IntermediateField.adjoin K
-        (Set.range (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ w ν.1))) (w j))
+        (Set.range (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ w ν.val))) (w j))
     (q : MvPolynomial (Fin N) K) (hq : aeval w q = 0) :
     ∃ u : MvPolynomial (Fin N) K, aeval w u ≠ 0 ∧ u * q ∈ Ideal.span (Set.range g) := by
   classical
   let other := {ν : Fin N // ν ∉ Set.range σ}
   let K_B : IntermediateField K Ω :=
-    IntermediateField.adjoin K (Set.range (fun ν : other ↦ w ν.1))
+    IntermediateField.adjoin K (Set.range (fun ν : other ↦ w ν.val))
   let L : IntermediateField K_B Ω := IntermediateField.adjoin K_B (Set.range w)
   have hL_sep : Algebra.IsSeparable K_B L := by
     rw [IntermediateField.isSeparable_adjoin_iff_isSeparable]
@@ -482,11 +482,11 @@ private lemma jacobian_localization_field
     · exact congrArg X (σ.injective (Classical.choose_spec hmem))
     · exact absurd ⟨j, rfl⟩ hmem
   have hΦ_X_other : ∀ ν : other,
-      Φ (X ν.1) = C ⟨w ν.1, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ := by
+      Φ (X ν.val) = C ⟨w ν.val, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ := by
     intro ν
     simp only [Φ, aeval_X, toP_val]
     split_ifs with hmem
-    · exact absurd hmem ν.2
+    · exact absurd hmem ν.property
     · rfl
   let w_σ : Fin h → L := fun j ↦ ⟨w (σ j), IntermediateField.subset_adjoin K_B _ ⟨σ j, rfl⟩⟩
   let ev : MvPolynomial (Fin h) K_B →ₐ[K_B] L := aeval w_σ
@@ -544,7 +544,7 @@ private lemma jacobian_localization_field
           (⟨w ν, IntermediateField.subset_adjoin K _ ⟨⟨ν, hν⟩, rfl⟩⟩ : K_B)
     intro x
     have hx_mem : (x : Ω) ∈ Algebra.adjoin K_B (Set.range (fun j : Fin h ↦ w (σ j))) := by
-      rw [← hsub]; exact x.2
+      rw [← hsub]; exact x.property
     rw [Algebra.adjoin_range_eq_range_aeval] at hx_mem
     obtain ⟨p, hp⟩ := hx_mem
     refine ⟨p, Subtype.ext ?_⟩
@@ -578,7 +578,7 @@ private lemma jacobian_localization_field
     jacobian_localization_quotient w_σ hev_surj g_B hg_B hdet_L (Φ q) hq_L
   rw [Ideal.mem_span_range_iff_exists_fun] at huq_mem_IB
   obtain ⟨c_P, hc_P⟩ := huq_mem_IB
-  let B : Subalgebra K Ω := Algebra.adjoin K (Set.range (fun ν : other ↦ w ν.1))
+  let B : Subalgebra K Ω := Algebra.adjoin K (Set.range (fun ν : other ↦ w ν.val))
   have hΦ_inj : Function.Injective Φ := by
     let eN : Fin N ≃ Fin h ⊕ other :=
       { toFun := fun ν ↦
@@ -595,20 +595,20 @@ private lemma jacobian_localization_field
             have hch : Classical.choose hmem = j := σ.injective (Classical.choose_spec hmem)
             simp [hmem]
           | inr ν =>
-            simp [ν.2] }
+            simp [ν.property] }
     let evalOther : MvPolynomial other K →+* K_B :=
       (aeval fun ν : other ↦
-        (⟨w ν.1, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ : K_B)).toRingHom
+        (⟨w ν.val, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ : K_B)).toRingHom
     have hevalOther_inj : Function.Injective evalOther := by
       intro p₁ p₂ hEq
       apply hind
       have h1 : K_B.val (evalOther p₁) = K_B.val (evalOther p₂) := congrArg K_B.val hEq
       have hcomp : ∀ p : MvPolynomial other K,
-          K_B.val (evalOther p) = aeval (fun ν : other ↦ w ν.1) p := by
+          K_B.val (evalOther p) = aeval (fun ν : other ↦ w ν.val) p := by
         intro p
         have hhom : K_B.val.comp (aeval fun ν : other ↦
-            (⟨w ν.1, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ : K_B)) =
-            aeval (fun ν : other ↦ w ν.1) := by
+            (⟨w ν.val, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ : K_B)) =
+            aeval (fun ν : other ↦ w ν.val) := by
           apply MvPolynomial.algHom_ext
           intro ν; simp
         exact congrFun (congrArg DFunLike.coe hhom) p
@@ -648,15 +648,15 @@ private lemma jacobian_localization_field
       ∃ p₀ : MvPolynomial (Fin N) K, Φ p₀ = p := by
     intro p hp
     have hcoeff_lift : ∀ e : Fin h →₀ ℕ,
-        ∃ q_e : MvPolynomial other K, aeval (fun ν : other ↦ w ν.1) q_e = (p.coeff e : Ω) := by
+        ∃ q_e : MvPolynomial other K, aeval (fun ν : other ↦ w ν.val) q_e = (p.coeff e : Ω) := by
       intro e
-      have hmem : (p.coeff e : Ω) ∈ Algebra.adjoin K (Set.range (fun ν : other ↦ w ν.1)) := hp e
+      have hmem : (p.coeff e : Ω) ∈ Algebra.adjoin K (Set.range (fun ν : other ↦ w ν.val)) := hp e
       rw [Algebra.adjoin_range_eq_range_aeval] at hmem
       exact hmem
     choose q_e hq_e using hcoeff_lift
     have hΦ_rename : ∀ r : MvPolynomial other K,
         ((Φ (rename Subtype.val r)) : MvPolynomial (Fin h) K_B) =
-          C ⟨aeval (fun ν : other ↦ w ν.1) r,
+          C ⟨aeval (fun ν : other ↦ w ν.val) r,
             IntermediateField.algebra_adjoin_le_adjoin K _ (by
               rw [Algebra.adjoin_range_eq_range_aeval]; exact ⟨r, rfl⟩)⟩ := by
       intro r
@@ -709,9 +709,9 @@ private lemma jacobian_localization_field
         rw [Algebra.smul_def, map_mul] at h1
         exact h1
       rw [← hval]
-      exact b.2
+      exact b.property
   obtain ⟨d, hd0, hd_mem⟩ := hd_exists
-  let dK : K_B := ⟨(d : Ω), IntermediateField.algebra_adjoin_le_adjoin K _ d.2⟩
+  let dK : K_B := ⟨(d : Ω), IntermediateField.algebra_adjoin_le_adjoin K _ d.property⟩
   have hu_B : ∀ e : Fin h →₀ ℕ, ((C dK * u_P).coeff e : Ω) ∈ B := by
     intro e
     rw [coeff_C_mul]
@@ -768,10 +768,10 @@ theorem jacobian_localization_domain
         RingHom.toAlgebra (IsFractionRing.map (K := FractionRing R) (L := FractionRing S) hφ)
       let wΩ : Fin N → FractionRing S := fun j ↦ algebraMap S (FractionRing S) (w j)
       AlgebraicIndependent (FractionRing R)
-          (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ wΩ ν.1) ∧
+          (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ wΩ ν.val) ∧
         ∀ j : Fin N, IsSeparable
           (IntermediateField.adjoin (FractionRing R)
-            (Set.range (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ wΩ ν.1))) (wΩ j)) :
+            (Set.range (fun ν : {ν : Fin N // ν ∉ Set.range σ} ↦ wΩ ν.val))) (wΩ j)) :
     ∃ s : MvPolynomial (Fin N) R, eval₂Hom φ w s ≠ 0 ∧
       ∀ q : MvPolynomial (Fin N) R, eval₂Hom φ w q = 0 → s * q ∈ Ideal.span (Set.range g) := by
   classical
@@ -864,10 +864,10 @@ theorem jacobian_localization_domain
   let I : Ideal (MvPolynomial (Fin N) R) := RingHom.ker (eval₂Hom φ w)
   have hI_fg : I.FG := IsNoetherian.noetherian I
   obtain ⟨T, hT⟩ := hI_fg
-  have hT_mem : ∀ q : T, eval₂Hom φ w q.1 = 0 := fun q ↦ by
-    have : q.1 ∈ I := by rw [← hT]; exact Ideal.subset_span q.2
+  have hT_mem : ∀ q : T, eval₂Hom φ w q.val = 0 := fun q ↦ by
+    have : q.val ∈ I := by rw [← hT]; exact Ideal.subset_span q.property
     exact this
-  choose uT huT_ne huT_mem using fun q : T ↦ hsingle q.1 (hT_mem q)
+  choose uT huT_ne huT_mem using fun q : T ↦ hsingle q.val (hT_mem q)
   refine ⟨∏ q ∈ T.attach, uT q, ?_, ?_⟩
   · rw [map_prod]
     exact Finset.prod_ne_zero_iff.mpr fun q _ ↦ huT_ne q

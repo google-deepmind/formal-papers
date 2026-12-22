@@ -69,6 +69,8 @@ Gaussian data thinning, proved under standard Lean axioms.
   Biometrika, 2023, `doi:10.1093/biomet/asac070`.
 - E. L. Lehmann and J. P. Romano, *Testing Statistical Hypotheses*, Springer, 2005,
   `doi:10.1007/0-387-27605-x`.
+* Sho Kawano, Paul A. Parker, Zehang Richard Li, *On Data Thinning for Model Validation in Small
+  Area Estimation*, arXiv:2604.04141 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

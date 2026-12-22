@@ -50,6 +50,12 @@ inductive counting.
   `SimpleGraph.card_finsetOptionSomeEquiv`, `SimpleGraph.finsetExtCompleteMaryNoStemSuccEquiv`,
   `SimpleGraph.card_finsetExtCompleteMaryNoStemSuccEquiv`, and concrete witnesses on
   `completeMaryTree 2 2` and `extCompleteMaryTree 2 1`.
+
+## References
+
+* Sviatlana Kniahnitskaya, Michele Ortiz, Olivia Ramirez, Katharine Shultis, Hays Whitlatch,
+  *Counting Power Domination Sets in Complete m-ary Trees*, arXiv:2201.09111 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1021,34 +1027,34 @@ theorem card_finsetCompleteMarySuccEquiv (m h : ℕ)
 def finsetOptionSomeEquiv (m h : ℕ) :
     Finset (CompleteMaryVert m h) ≃ {S : Finset (Option (CompleteMaryVert m h)) // none ∉ S} where
   toFun S := ⟨S.map Function.Embedding.some, by simp⟩
-  invFun S := S.1.eraseNone
+  invFun S := S.val.eraseNone
   left_inv S := Finset.eraseNone_map_some S
   right_inv S := Subtype.ext (by
     dsimp only
-    rw [Finset.map_some_eraseNone, Finset.erase_eq_of_notMem S.2])
+    rw [Finset.map_some_eraseNone, Finset.erase_eq_of_notMem S.property])
 
 /-- Image finset formula for `SimpleGraph.finsetOptionSomeEquiv`. -/
 theorem coe_finsetOptionSomeEquiv (m h : ℕ) (S : Finset (CompleteMaryVert m h)) :
-    (finsetOptionSomeEquiv m h S).1 = S.map Function.Embedding.some := rfl
+    (finsetOptionSomeEquiv m h S).val = S.map Function.Embedding.some := rfl
 
 /-- Membership of `some v` in `SimpleGraph.finsetOptionSomeEquiv m h S`. -/
 @[simp]
 theorem mem_finsetOptionSomeEquiv (m h : ℕ) (S : Finset (CompleteMaryVert m h))
     (v : CompleteMaryVert m h) :
-    some v ∈ (finsetOptionSomeEquiv m h S).1 ↔ v ∈ S := by
+    some v ∈ (finsetOptionSomeEquiv m h S).val ↔ v ∈ S := by
   rw [coe_finsetOptionSomeEquiv, Finset.mem_map]
   exact ⟨fun ⟨w, hw, heq⟩ ↦ Option.some_injective _ heq ▸ hw, fun hv ↦ ⟨v, hv, rfl⟩⟩
 
 /-- The stem `none` never belongs to `SimpleGraph.finsetOptionSomeEquiv m h S`. -/
 @[simp]
 theorem none_notMem_finsetOptionSomeEquiv (m h : ℕ) (S : Finset (CompleteMaryVert m h)) :
-    none ∉ (finsetOptionSomeEquiv m h S).1 :=
-  (finsetOptionSomeEquiv m h S).2
+    none ∉ (finsetOptionSomeEquiv m h S).val :=
+  (finsetOptionSomeEquiv m h S).property
 
 /-- Cardinality preservation for `SimpleGraph.finsetOptionSomeEquiv`. -/
 @[simp]
 theorem card_finsetOptionSomeEquiv (m h : ℕ) (S : Finset (CompleteMaryVert m h)) :
-    (finsetOptionSomeEquiv m h S).1.card = S.card :=
+    (finsetOptionSomeEquiv m h S).val.card = S.card :=
   Finset.card_map _
 
 /-- Membership characterization for `(finsetOptionSomeEquiv m h).symm`. -/
@@ -1056,15 +1062,15 @@ theorem card_finsetOptionSomeEquiv (m h : ℕ) (S : Finset (CompleteMaryVert m h
 theorem mem_finsetOptionSomeEquiv_symm (m h : ℕ)
     (S : {S : Finset (Option (CompleteMaryVert m h)) // none ∉ S})
     (v : CompleteMaryVert m h) :
-    v ∈ (finsetOptionSomeEquiv m h).symm S ↔ some v ∈ S.1 :=
+    v ∈ (finsetOptionSomeEquiv m h).symm S ↔ some v ∈ S.val :=
   Finset.mem_eraseNone
 
 /-- Cardinality preservation for `(finsetOptionSomeEquiv m h).symm`. -/
 @[simp]
 theorem card_finsetOptionSomeEquiv_symm (m h : ℕ)
     (S : {S : Finset (Option (CompleteMaryVert m h)) // none ∉ S}) :
-    ((finsetOptionSomeEquiv m h).symm S).card = S.1.card :=
-  Finset.card_eraseNone_of_notMem S.2
+    ((finsetOptionSomeEquiv m h).symm S).card = S.val.card :=
+  Finset.card_eraseNone_of_notMem S.property
 
 /-- Bijective decomposition of stem-avoiding subsets of `extCompleteMaryTree m (h + 1)` across the
 root `some (completeMaryRoot m (h + 1))` and `m` stem-avoiding branch subsets of
@@ -1082,7 +1088,7 @@ def finsetExtCompleteMaryNoStemSuccEquiv (m h : ℕ) :
 theorem finsetExtCompleteMaryNoStemSuccEquiv_fst (m h : ℕ)
     (S : {S : Finset (Option (CompleteMaryVert m (h + 1))) // none ∉ S}) :
     (finsetExtCompleteMaryNoStemSuccEquiv m h S).1 =
-      decide (some (completeMaryRoot m (h + 1)) ∈ S.1) := by
+      decide (some (completeMaryRoot m (h + 1)) ∈ S.val) := by
   simp [finsetExtCompleteMaryNoStemSuccEquiv]
 
 /-- Non-stem membership in the `i`-th branch of
@@ -1091,21 +1097,21 @@ theorem finsetExtCompleteMaryNoStemSuccEquiv_fst (m h : ℕ)
 theorem mem_finsetExtCompleteMaryNoStemSuccEquiv_snd (m h : ℕ)
     (S : {S : Finset (Option (CompleteMaryVert m (h + 1))) // none ∉ S})
     (i : Fin m) (v : CompleteMaryVert m h) :
-    some v ∈ ((finsetExtCompleteMaryNoStemSuccEquiv m h S).2 i).1 ↔
-      extMarySubtreeEmbed m h i (some v) ∈ S.1 := by
+    some v ∈ ((finsetExtCompleteMaryNoStemSuccEquiv m h S).2 i).val ↔
+      extMarySubtreeEmbed m h i (some v) ∈ S.val := by
   simp [finsetExtCompleteMaryNoStemSuccEquiv]
 
 /-- Cardinality preservation for `SimpleGraph.finsetExtCompleteMaryNoStemSuccEquiv`. -/
 theorem card_finsetExtCompleteMaryNoStemSuccEquiv (m h : ℕ)
     (S : {S : Finset (Option (CompleteMaryVert m (h + 1))) // none ∉ S}) :
-    S.1.card = (if (finsetExtCompleteMaryNoStemSuccEquiv m h S).1 then 1 else 0) +
-      ∑ i : Fin m, ((finsetExtCompleteMaryNoStemSuccEquiv m h S).2 i).1.card := by
-  have h0 : S.1.card = ((finsetOptionSomeEquiv m (h + 1)).symm S).card :=
+    S.val.card = (if (finsetExtCompleteMaryNoStemSuccEquiv m h S).1 then 1 else 0) +
+      ∑ i : Fin m, ((finsetExtCompleteMaryNoStemSuccEquiv m h S).2 i).val.card := by
+  have h0 : S.val.card = ((finsetOptionSomeEquiv m (h + 1)).symm S).card :=
     (card_finsetOptionSomeEquiv_symm m (h + 1) S).symm
   rw [h0, card_finsetCompleteMarySuccEquiv]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  change _ = (finsetOptionSomeEquiv m h _).1.card
+  change _ = (finsetOptionSomeEquiv m h _).val.card
   rw [card_finsetOptionSomeEquiv]
   rfl
 

@@ -43,6 +43,11 @@ Filipović (2001), Dawson–Li (2006, 2012), and Fu–Li (2010) on the canonical
   `ProbabilityTheory.dawson_li_conservative_cbi_realization`,
   `ProbabilityTheory.exists_conservativeCBIFamily_of_cbiParams`,
   `ProbabilityTheory.exists_martingale_discountedBondProcess_of_cbiParams`.
+
+## References
+
+* Michał Barski, Rafał Łochowski, *Affine term structure models driven by independent Lévy
+  processes*, arXiv:2402.07503 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

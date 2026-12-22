@@ -9,6 +9,7 @@ public import PaperLib.SetTheory.Descriptive.SuslinBaire
 public import Mathlib.Order.PiLex
 
 import Mathlib.Data.Set.Finite.List
+import Mathlib.Topology.MetricSpace.CantorScheme
 import TauCeti.Topology.Baire.Mycielski
 import TauCeti.Topology.Constructions.Pi
 import TauCeti.Topology.Instances.CantorSpace
@@ -74,6 +75,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `ISBN 0-387-94374-9`.
 - S. Todorcevic, *Introduction to Ramsey Spaces*, Annals of Mathematics Studies, vol. 174,
   Princeton University Press, 2010, `doi:10.1515/9781400835409`.
+* Elliot Glazer, *A Topological Tennenbaum Theorem*, arXiv:2311.13699 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -478,17 +481,17 @@ private lemma galvin_step {O' : Set ((ℕ → Bool) × (ℕ → Bool))} (hO'o : 
   let I := {l : List Bool // l.length = j + 1}
   have : Finite I := (List.finite_length_eq Bool (j + 1)).to_subtype
   let V : I → Set (ℕ → Bool) := fun l ↦
-    if l.1.headI then W₁ l.1.tail else W₀ l.1.tail
+    if l.val.headI then W₁ l.val.tail else W₀ l.val.tail
   have hVo (l : I) : IsOpen (V l) := by
-    by_cases h : l.1.headI <;> simp [V, h, hW₀o, hW₁o]
+    by_cases h : l.val.headI <;> simp [V, h, hW₀o, hW₁o]
   have hVne (l : I) : (V l).Nonempty := by
-    by_cases h : l.1.headI <;> simp [V, h, hW₀ne, hW₁ne]
+    by_cases h : l.val.headI <;> simp [V, h, hW₀ne, hW₁ne]
   -- Step 2: Simultaneously shrink `V` so all distinct pairs of length-(j + 1) words land in `D m`.
   let e_pair : (Fin 2 → ℕ → Bool) ≃ₜ (ℕ → Bool) × (ℕ → Bool) := Homeomorph.finTwoArrow
   obtain ⟨U, hUo, hUne, hUV, hUD⟩ := TauCeti.exists_forall_univ_pi_subset hVo hVne
-    (κ := fun _ : Fin (j + 1) ↦ Fin 2) (U := fun m ↦ e_pair ⁻¹' D m.1)
-    (fun m ↦ (hDo m.1).preimage e_pair.continuous)
-    (fun m ↦ (hDd m.1).preimage e_pair.isOpenMap)
+    (κ := fun _ : Fin (j + 1) ↦ Fin 2) (U := fun m ↦ e_pair ⁻¹' D m.val)
+    (fun m ↦ (hDo m.val).preimage e_pair.continuous)
+    (fun m ↦ (hDd m.val).preimage e_pair.isOpenMap)
   -- Step 3: Refine each `U l` to a word cylinder of length at least `j + 1`.
   have hcyl_of_I (l : I) : ∃ u : List Bool,
       PiNat.wordCylinder u ⊆ U l ∧ j + 1 ≤ u.length := by

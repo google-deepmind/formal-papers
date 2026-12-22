@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Complex.StarlikeRadius.StarlikeClass
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Topology.MetricSpace.Contracting
@@ -69,6 +70,9 @@ radical Ma–Minda starlike kernels:
   Analysis and Mathematical Physics 9(1) (2017), 143–154, `doi:10.1007/s13324-017-0187-3`.
 * Derek K. Thomas, Nikola Tuneski, and Allu Vasudevarao, *Univalent Functions*, De Gruyter
   (2018), `doi:10.1515/9783110560961`, ISBN 9783110560961.
+* Swati Anand, Naveen Kumar Jain, Sushil Kumar, *Generalized radius problems for quotient
+  functions having fixed second coefficient*, arXiv:2203.08683 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -88,7 +92,7 @@ private lemma mem_slitPlane_of_re_pos {z : ℂ} (hz : 0 < z.re) : z ∈ _root_.C
 
 private lemma sq_exp_half_log {u : ℂ} (hu : u ≠ 0) :
     (_root_.Complex.exp ((1 / 2 : ℂ) * _root_.Complex.log u)) ^ 2 = u := by
-  rw [← _root_.Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   have h2 : ((2 : ℕ) : ℂ) * ((1 / 2 : ℂ) * _root_.Complex.log u) = _root_.Complex.log u := by
     push_cast; ring
   rw [h2, _root_.Complex.exp_log hu]
@@ -1382,8 +1386,8 @@ theorem mem_image_nephroidKernel_of_norm_sub_one_lt {w : ℂ} (hw : ‖w - 1‖ 
   have hLip : LipschitzWith K (hsf.restrict T s s) := by
     rw [lipschitzWith_iff_dist_le_mul]
     intro z₁ z₂
-    have hz1 : ‖(z₁ : ℂ)‖ ≤ r := mem_closedBall_zero_iff.mp z₁.2
-    have hz2 : ‖(z₂ : ℂ)‖ ≤ r := mem_closedBall_zero_iff.mp z₂.2
+    have hz1 : ‖(z₁ : ℂ)‖ ≤ r := mem_closedBall_zero_iff.mp z₁.property
+    have hz2 : ‖(z₂ : ℂ)‖ ≤ r := mem_closedBall_zero_iff.mp z₂.property
     rw [Subtype.dist_eq, _root_.Complex.dist_eq, Subtype.dist_eq, _root_.Complex.dist_eq]
     change ‖T z₁ - T z₂‖ ≤ r ^ 2 * ‖(z₁ : ℂ) - z₂‖
     have hdiff : T z₁ - T z₂ = ((z₁ : ℂ) - z₂) * ((z₁ : ℂ) ^ 2 + z₁ * z₂ + z₂ ^ 2) / 3 := by

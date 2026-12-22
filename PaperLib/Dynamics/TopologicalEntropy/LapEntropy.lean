@@ -29,6 +29,11 @@ the constant-slope piecewise affine formula $h_{\mathrm{top}}(f; [a, b]) = \max\
   $\frac{1}{n} \log \ell(f^n; [a, b])$ to `coverEntropy f (Set.Icc a b)`.
 - `Dynamics.coverEntropy_Icc_eq_log_abs_slope_of_piecewiseAffine`: exact topological entropy
   $\max\{0, \log |s|\}$ for continuous piecewise affine interval maps with constant slope $\pm s$.
+
+## References
+
+* José M. Amigó, Angel Giménez, *A simplified algorithm for the topological entropy of
+  multimodal maps*, arXiv:2204.05722 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ private lemma exists_finset_cut_monotone_Icc {h : ℝ → ℝ} {a b u v : ℝ} (
   have hp_step (j : ℕ) : p (j + 1) - p j = (b - a) / (K : ℝ) := by
     simp only [p, Nat.cast_add, Nat.cast_one]; ring
   let pick (j : Fin (K + 1)) : ℝ :=
-    if hpt : ∃ x ∈ Icc u v, h x = p j.1 then Classical.choose hpt else u
+    if hpt : ∃ x ∈ Icc u v, h x = p j.val then Classical.choose hpt else u
   have hpick_mem (j : Fin (K + 1)) : pick j ∈ Icc u v := by
     dsimp only [pick]
     split_ifs with hpt
@@ -150,21 +155,21 @@ private lemma exists_finset_cut_monotone_Icc {h : ℝ → ℝ} {a b u v : ℝ} (
     · exact ⟨huv, le_rfl⟩
     · exact hpick_mem j
   · have hno_grid :
-        ∀ j : Fin (K + 1), ¬ (min (h x) (h y) < p j.1 ∧ p j.1 < max (h x) (h y)) := by
+        ∀ j : Fin (K + 1), ¬ (min (h x) (h y) < p j.val ∧ p j.val < max (h x) (h y)) := by
       rintro j ⟨hj_lo, hj_hi⟩
-      have hex : ∃ z ∈ Icc u v, h z = p j.1 := by
+      have hex : ∃ z ∈ Icc u v, h z = p j.val := by
         rcases hmono with hm | ha
         · have hle : h x ≤ h y := hm hx hy hxy
           rw [min_eq_left hle] at hj_lo; rw [max_eq_right hle] at hj_hi
-          have hu_le : h u ≤ p j.1 := (hm ⟨le_rfl, huv⟩ hx hx.1).trans hj_lo.le
-          have hv_ge : p j.1 ≤ h v := hj_hi.le.trans (hm hy ⟨huv, le_rfl⟩ hy.2)
+          have hu_le : h u ≤ p j.val := (hm ⟨le_rfl, huv⟩ hx hx.1).trans hj_lo.le
+          have hv_ge : p j.val ≤ h v := hj_hi.le.trans (hm hy ⟨huv, le_rfl⟩ hy.2)
           exact intermediate_value_Icc huv hcont ⟨hu_le, hv_ge⟩
         · have hle : h y ≤ h x := ha hx hy hxy
           rw [min_eq_right hle] at hj_lo; rw [max_eq_left hle] at hj_hi
-          have hv_le : h v ≤ p j.1 := (ha hy ⟨huv, le_rfl⟩ hy.2).trans hj_lo.le
-          have hu_ge : p j.1 ≤ h u := hj_hi.le.trans (ha ⟨le_rfl, huv⟩ hx hx.1)
+          have hv_le : h v ≤ p j.val := (ha hy ⟨huv, le_rfl⟩ hy.2).trans hj_lo.le
+          have hu_ge : p j.val ≤ h u := hj_hi.le.trans (ha ⟨le_rfl, huv⟩ hx hx.1)
           exact intermediate_value_Icc' huv hcont ⟨hv_le, hu_ge⟩
-      have hz_eq : h (pick j) = p j.1 := by
+      have hz_eq : h (pick j) = p j.val := by
         simp only [pick, hex, ↓reduceDIte]
         exact (Classical.choose_spec hex).2
       have hz_mem : pick j ∈ Icc u v := hpick_mem j
@@ -205,27 +210,27 @@ private lemma exists_finset_cut_monotone_Icc {h : ℝ → ℝ} {a b u v : ℝ} (
     · have h_eq : lo = hi := heq
       rw [h_eq, sub_self]; exact div_nonneg (sub_nonneg.mpr hab.le) hK_pos.le
     · have hlo_lt_b : lo < b := hlt.trans_le hhi_Icc.2
-      let S := Finset.univ.filter (fun j : Fin (K + 1) ↦ p j.1 ≤ lo)
+      let S := Finset.univ.filter (fun j : Fin (K + 1) ↦ p j.val ≤ lo)
       have hS_ne : S.Nonempty :=
         ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp0.symm ▸ hlo_Icc.1⟩⟩
       let j₀ : Fin (K + 1) := S.max' hS_ne
-      have hj₀_le : p j₀.1 ≤ lo := (Finset.mem_filter.mp (Finset.max'_mem S hS_ne)).2
-      have hj₀_lt_K : j₀.1 < K := by
+      have hj₀_le : p j₀.val ≤ lo := (Finset.mem_filter.mp (Finset.max'_mem S hS_ne)).2
+      have hj₀_lt_K : j₀.val < K := by
         by_contra! hge
-        have hj₀_eq : j₀.1 = K := Nat.le_antisymm (Nat.lt_succ_iff.mp j₀.2) hge
+        have hj₀_eq : j₀.val = K := Nat.le_antisymm (Nat.lt_succ_iff.mp j₀.isLt) hge
         rw [hj₀_eq, hpK] at hj₀_le
         exact hlo_lt_b.not_ge hj₀_le
-      let j₁ : Fin (K + 1) := ⟨j₀.1 + 1, by omega⟩
-      have hlo_lt_j₁ : lo < p j₁.1 := by
+      let j₁ : Fin (K + 1) := ⟨j₀.val + 1, by omega⟩
+      have hlo_lt_j₁ : lo < p j₁.val := by
         by_contra! hle1
         have hj₁_mem : j₁ ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle1⟩
         have := Finset.le_max' S j₁ hj₁_mem
-        change j₀.1 + 1 ≤ j₀.1 at this
+        change j₀.val + 1 ≤ j₀.val at this
         omega
-      have hhi_le_j₁ : hi ≤ p j₁.1 := by
+      have hhi_le_j₁ : hi ≤ p j₁.val := by
         by_contra! hgt1
         exact hno_grid j₁ ⟨hlo_lt_j₁, hgt1⟩
-      linarith [hp_step j₀.1]
+      linarith [hp_step j₀.val]
 
 private lemma coverMincard_Icc_le_of_lapNumber {g : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     (hg_cont : ContinuousOn g (Icc a b)) (hg_maps : MapsTo g (Icc a b) (Icc a b))
@@ -432,7 +437,7 @@ theorem coverEntropy_Icc_le_log_lapNumber {g : ℝ → ℝ} {a b : ℝ} (hab : a
           nlinarith
         have hexp_eq : Real.exp ((Real.log (lapNumber g a b : ℝ) + δ) * (n : ℝ)) =
             Real.exp (δ * (n : ℝ)) * (lapNumber g a b : ℝ) ^ n := by
-          rw [add_mul, Real.exp_add, mul_comm (Real.log _), Real.exp_nat_mul,
+          rw [add_mul, Real.exp_add, mul_comm (Real.log _), Real.exp_natCast_mul,
             Real.exp_log hL_pos, mul_comm]
         rw [hexp_eq]
         push_cast
@@ -505,37 +510,37 @@ private lemma strictMono_of_minimal_isLapSubdivision {g : ℝ → ℝ} {a b : �
   have hr2 : 2 ≤ r := by
     by_contra! hr_lt
     have hr1 : r = 1 := by omega
-    have hj0 : j.1 = 0 := by omega
+    have hj0 : j.val = 0 := by omega
     have hcast : j.castSucc = 0 := Fin.ext (by simp [hj0])
     have hsucc : j.succ = Fin.last r := Fin.ext (by simp [hj0, hr1])
     have h01 : s 0 = s (Fin.last r) := hcast ▸ hsucc ▸ hj_eq
     rw [hs.isIntervalSubdivision.apply_zero, hs.isIntervalSubdivision.apply_last] at h01
     exact hab.ne h01
-  let m : Fin (r + 1) := if j.1 = 0 then ⟨1, by omega⟩ else j.castSucc
-  have hm_val : m.1 = if j.1 = 0 then 1 else j.1 := by dsimp [m]; split_ifs <;> rfl
-  have hm_pos : 0 < m.1 := by rw [hm_val]; split_ifs <;> omega
-  have hm_lt : m.1 < r := by rw [hm_val]; split_ifs <;> omega
-  have hm_eq : s ⟨m.1 - 1, by omega⟩ = s m ∨ s m = s ⟨m.1 + 1, by omega⟩ := by
-    by_cases hj0 : j.1 = 0
+  let m : Fin (r + 1) := if j.val = 0 then ⟨1, by omega⟩ else j.castSucc
+  have hm_val : m.val = if j.val = 0 then 1 else j.val := by dsimp [m]; split_ifs <;> rfl
+  have hm_pos : 0 < m.val := by rw [hm_val]; split_ifs <;> omega
+  have hm_lt : m.val < r := by rw [hm_val]; split_ifs <;> omega
+  have hm_eq : s ⟨m.val - 1, by omega⟩ = s m ∨ s m = s ⟨m.val + 1, by omega⟩ := by
+    by_cases hj0 : j.val = 0
     · left
-      have h1 : (⟨m.1 - 1, by omega⟩ : Fin (r + 1)) = j.castSucc :=
+      have h1 : (⟨m.val - 1, by omega⟩ : Fin (r + 1)) = j.castSucc :=
         Fin.ext (by simp [hm_val, hj0])
       have h2 : m = j.succ := Fin.ext (by simp [hm_val, hj0])
       rw [h1, h2, hj_eq]
     · right
       have h1 : m = j.castSucc := Fin.ext (by simp [hm_val, hj0])
-      have h2 : (⟨m.1 + 1, by omega⟩ : Fin (r + 1)) = j.succ :=
+      have h2 : (⟨m.val + 1, by omega⟩ : Fin (r + 1)) = j.succ :=
         Fin.ext (by simp [hm_val, hj0])
       rw [congrArg s h1, congrArg s h2, hj_eq]
   let idx (i : Fin ((r - 1) + 1)) : Fin (r + 1) :=
-    if h : i.1 < m.1 then ⟨i.1, by omega⟩ else ⟨i.1 + 1, by omega⟩
+    if h : i.val < m.val then ⟨i.val, by omega⟩ else ⟨i.val + 1, by omega⟩
   have hidx_val (i : Fin ((r - 1) + 1)) :
-      (idx i).1 = if i.1 < m.1 then i.1 else i.1 + 1 := by
+      (idx i).val = if i.val < m.val then i.val else i.val + 1 := by
     dsimp only [idx]; split_ifs <;> rfl
   have hidx_mono : Monotone idx := fun a₁ a₂ ha ↦ by
-    change (idx a₁).1 ≤ (idx a₂).1; rw [hidx_val, hidx_val]; have : a₁.1 ≤ a₂.1 := ha
+    change (idx a₁).val ≤ (idx a₂).val; rw [hidx_val, hidx_val]; have : a₁.val ≤ a₂.val := ha
     split_ifs <;> omega
-  have hs_mono (k : ℕ) (hk : k < r) (u v : Fin (r + 1)) (hu : u.1 = k) (hv : v.1 = k + 1) :
+  have hs_mono (k : ℕ) (hk : k < r) (u v : Fin (r + 1)) (hu : u.val = k) (hv : v.val = k + 1) :
       IsMonotoneOnSet g (Icc (s u) (s v)) := by
     obtain rfl : u = (⟨k, hk⟩ : Fin r).castSucc := Fin.ext (by simp [hu])
     obtain rfl : v = (⟨k, hk⟩ : Fin r).succ := Fin.ext (by simp [hv])
@@ -546,27 +551,27 @@ private lemma strictMono_of_minimal_isLapSubdivision {g : ℝ → ℝ} {a b : �
         hs.isIntervalSubdivision.monotone (hidx_mono ha), ?_, ?_⟩, fun i ↦ ?_⟩
     · have h0 : idx 0 = 0 := Fin.ext (by simp [hidx_val, hm_pos])
       simpa [s', h0] using hs.isIntervalSubdivision.apply_zero
-    · have hnr : ¬ (r - 1 < m.1) := by omega
+    · have hnr : ¬ (r - 1 < m.val) := by omega
       have hl : idx (Fin.last (r - 1)) = Fin.last r :=
         Fin.ext (by simp [hidx_val, hnr]; omega)
       simpa [s', hl] using hs.isIntervalSubdivision.apply_last
-    · by_cases hi_lt : i.1 + 1 < m.1
-      · exact hs_mono i.1 (by omega) _ _
+    · by_cases hi_lt : i.val + 1 < m.val
+      · exact hs_mono i.val (by omega) _ _
           (by rw [hidx_val]; simp; omega) (by rw [hidx_val]; simp; omega)
-      · by_cases hi_eq : i.1 + 1 = m.1
+      · by_cases hi_eq : i.val + 1 = m.val
         · rcases hm_eq with hm1 | hm2
-          · have hlt : i.1 < m.1 := by omega
+          · have hlt : i.val < m.val := by omega
             have h1' : s (idx i.castSucc) = s m :=
               (congrArg s (Fin.ext (by simp [hidx_val, hlt]; omega))).trans hm1
             dsimp only [s']; rw [h1']
-            exact hs_mono m.1 hm_lt _ _ rfl (by simp [hidx_val, hi_lt]; omega)
-          · have hlt : i.1 < m.1 := by omega
+            exact hs_mono m.val hm_lt _ _ rfl (by simp [hidx_val, hi_lt]; omega)
+          · have hlt : i.val < m.val := by omega
             have h2' : s (idx i.succ) = s m :=
               (congrArg s (Fin.ext (by simp [hidx_val, hi_lt]; omega))).trans hm2.symm
             dsimp only [s']; rw [h2']
-            exact hs_mono i.1 (by omega) _ _
+            exact hs_mono i.val (by omega) _ _
               (by simp [hidx_val, hlt]) (by omega)
-        · exact hs_mono (i.1 + 1) (by omega) _ _
+        · exact hs_mono (i.val + 1) (by omega) _ _
             (by rw [hidx_val]; simp; omega) (by rw [hidx_val]; simp; omega)
   have hle : r ≤ r - 1 := lapNumber_le_of_isLapSubdivision (by omega) hs'_lap
   omega
@@ -582,8 +587,8 @@ private lemma exists_split_monotone_of_small_diam {g : ℝ → ℝ} {a b : ℝ} 
     intro i _
     exact sub_pos.mpr (hs_strict Fin.castSucc_lt_succ)
   have hδ_le (i₁ i₂ : Fin (N + 1)) (h12 : i₁ < i₂) : δ ≤ s i₂ - s i₁ := by
-    have hi_le : i₁.1 + 1 ≤ i₂.1 := h12
-    let j : Fin N := ⟨i₁.1, by omega⟩
+    have hi_le : i₁.val + 1 ≤ i₂.val := h12
+    let j : Fin N := ⟨i₁.val, by omega⟩
     have hj_le : δ ≤ s j.succ - s j.castSucc := Finset.inf'_le _ (Finset.mem_univ j)
     have h2_ge : s j.succ ≤ s i₂ := hs_strict.monotone (Fin.le_def.mpr (by simpa [j] using hi_le))
     have h1_eq : s j.castSucc = s i₁ := rfl
@@ -597,12 +602,12 @@ private lemma exists_split_monotone_of_small_diam {g : ℝ → ℝ} {a b : ℝ} 
     refine ⟨s k, ?_, ?_⟩
     · by_cases hlt : ∃ z ∈ J ∩ Iic (s k), z < s k
       · obtain ⟨z, ⟨hzJ, hzk⟩, hz_lt⟩ := hlt
-        have hk0 : 0 < k.1 := by
+        have hk0 : 0 < k.val := by
           by_contra! hk0'
           have hk_zero : k = 0 := Fin.ext (Nat.eq_zero_of_le_zero hk0')
           rw [hk_zero, hs.isIntervalSubdivision.apply_zero] at hz_lt
           exact hz_lt.not_ge (hJ_sub hzJ).1
-        let i : Fin N := ⟨k.1 - 1, by omega⟩
+        let i : Fin N := ⟨k.val - 1, by omega⟩
         have hi_succ : i.succ = k := Fin.ext (by simp [i]; omega)
         have hsub : J ∩ Iic (s k) ⊆ Icc (s i.castSucc) (s i.succ) := fun w ⟨hwJ, hwk⟩ ↦ by
           refine ⟨?_, hi_succ ▸ hwk⟩
@@ -620,12 +625,13 @@ private lemma exists_split_monotone_of_small_diam {g : ℝ → ℝ} {a b : ℝ} 
           (le_antisymm hz₁.2 (hlt z₁ hz₁)).trans (le_antisymm hz₂.2 (hlt z₂ hz₂)).symm
     · by_cases hgt : ∃ z ∈ J ∩ Ici (s k), s k < z
       · obtain ⟨z, ⟨hzJ, hzk⟩, hk_lt⟩ := hgt
-        have hkN : k.1 < N := by
+        have hkN : k.val < N := by
           by_contra! hkN'
-          have hk_last : k = Fin.last N := Fin.ext (Nat.le_antisymm (Nat.lt_succ_iff.mp k.2) hkN')
+          have hk_last : k = Fin.last N :=
+              Fin.ext (Nat.le_antisymm (Nat.lt_succ_iff.mp k.isLt) hkN')
           rw [hk_last, hs.isIntervalSubdivision.apply_last] at hk_lt
           exact hk_lt.not_ge (hJ_sub hzJ).2
-        let i : Fin N := ⟨k.1, hkN⟩
+        let i : Fin N := ⟨k.val, hkN⟩
         have hi_cast : i.castSucc = k := rfl
         have hsub : J ∩ Ici (s k) ⊆ Icc (s i.castSucc) (s i.succ) := fun w ⟨hwJ, hwk⟩ ↦ by
           refine ⟨hi_cast ▸ hwk, ?_⟩
@@ -672,7 +678,7 @@ private lemma dynSetCover_cell_pieces {g : ℝ → ℝ} {a b δ : ℝ}
     ∀ k : ℕ, 1 ≤ k → ∀ A : Fin k → Set ℝ, (∀ t : Fin k, A t ∈ U) →
       ∃ (m : ℕ) (J : Fin m → Set ℝ), m ≤ 2 ^ k ∧
         (∀ r, (J r).OrdConnected ∧ J r ⊆ Icc a b ∧ IsMonotoneOnSet (g^[k]) (J r)) ∧
-        (Icc a b ∩ ⋂ t : Fin k, (g^[t.1]) ⁻¹' A t) ⊆ ⋃ r : Fin m, J r := by
+        (Icc a b ∩ ⋂ t : Fin k, (g^[t.val]) ⁻¹' A t) ⊆ ⋃ r : Fin m, J r := by
   intro k hk
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   induction k' with
@@ -704,13 +710,13 @@ private lemma dynSetCover_cell_pieces {g : ℝ → ℝ} {a b δ : ℝ}
     have hB_diam : ∀ x ∈ B, ∀ y ∈ B, |x - y| < δ := fun x hx y hy ↦ hA_last.2 x hx.2 y hy.2
     obtain ⟨c, hc1, hc2⟩ := hsplit B inter_subset_left hB_diam
     let J' : Fin (2 * m) → Set ℝ := fun r ↦
-      if r.1 % 2 = 0 then J ⟨r.1 / 2, by omega⟩ ∩ (g^[k' + 1]) ⁻¹' (B ∩ Iic c)
-      else J ⟨r.1 / 2, by omega⟩ ∩ (g^[k' + 1]) ⁻¹' (B ∩ Ici c)
+      if r.val % 2 = 0 then J ⟨r.val / 2, by omega⟩ ∩ (g^[k' + 1]) ⁻¹' (B ∩ Iic c)
+      else J ⟨r.val / 2, by omega⟩ ∩ (g^[k' + 1]) ⁻¹' (B ∩ Ici c)
     refine ⟨2 * m, J', ?_, fun r ↦ ?_, fun x hx ↦ ?_⟩
     · calc 2 * m ≤ 2 * 2 ^ (k' + 1) := by gcongr
         _ = 2 ^ (k' + 1 + 1) := by ring
-    · have hhalf : r.1 / 2 < m := by omega
-      obtain ⟨hJ_ord, hJ_sub, hJ_mono⟩ := hJ_props ⟨r.1 / 2, hhalf⟩
+    · have hhalf : r.val / 2 < m := by omega
+      obtain ⟨hJ_ord, hJ_sub, hJ_mono⟩ := hJ_props ⟨r.val / 2, hhalf⟩
       dsimp only [J']
       split_ifs
       · refine ⟨ordConnected_inter_preimage_of_isMonotoneOnSet hJ_ord
@@ -723,23 +729,23 @@ private lemma dynSetCover_cell_pieces {g : ℝ → ℝ} {a b δ : ℝ}
         rw [Function.iterate_succ']
         exact hc2.comp (hJ_mono.mono inter_subset_left)
           ((mapsTo_preimage _ _).mono_left inter_subset_right)
-    · have hx_sub : x ∈ Icc a b ∩ ⋂ t : Fin (k' + 1), (g^[t.1]) ⁻¹' A' t :=
+    · have hx_sub : x ∈ Icc a b ∩ ⋂ t : Fin (k' + 1), (g^[t.val]) ⁻¹' A' t :=
         ⟨hx.1, mem_iInter.mpr fun t ↦ by simpa [A'] using mem_iInter.mp hx.2 t.castSucc⟩
       obtain ⟨r₀, hr₀⟩ := mem_iUnion.mp (hJ_cov hx_sub)
       have hx_last : g^[k' + 1] x ∈ B :=
         ⟨hmaps.iterate (k' + 1) hx.1, by simpa using mem_iInter.mp hx.2 (Fin.last (k' + 1))⟩
       rcases le_total (g^[k' + 1] x) c with hle | hge
-      · refine mem_iUnion.mpr ⟨⟨2 * r₀.1, by omega⟩, ?_⟩
+      · refine mem_iUnion.mpr ⟨⟨2 * r₀.val, by omega⟩, ?_⟩
         dsimp only [J']
         split_ifs with hmod
-        · have hidx : (⟨(2 * r₀.1) / 2, by omega⟩ : Fin m) = r₀ := Fin.ext (by simp)
+        · have hidx : (⟨(2 * r₀.val) / 2, by omega⟩ : Fin m) = r₀ := Fin.ext (by simp)
           rw [hidx]; exact ⟨hr₀, hx_last, hle⟩
         · omega
-      · refine mem_iUnion.mpr ⟨⟨2 * r₀.1 + 1, by omega⟩, ?_⟩
+      · refine mem_iUnion.mpr ⟨⟨2 * r₀.val + 1, by omega⟩, ?_⟩
         dsimp only [J']
         split_ifs with hmod
         · omega
-        · have hidx : (⟨(2 * r₀.1 + 1) / 2, by omega⟩ : Fin m) = r₀ :=
+        · have hidx : (⟨(2 * r₀.val + 1) / 2, by omega⟩ : Fin m) = r₀ :=
             Fin.ext (by simp; omega)
           rw [hidx]; exact ⟨hr₀, hx_last, hge⟩
 
@@ -851,13 +857,13 @@ private lemma lapGrowthRate_Icc_le_log_two_add_coverEntropy {g : ℝ → ℝ} {a
           (Icc a b ∩ E) ⊆ ⋃ r : Fin m, J r := by
       have hEdyn : E ∈ dynSetCover g U (k' + 1) := hk' ▸ hGU hEG
       obtain ⟨A, hAU, rfl⟩ := mem_dynSetCover_succ_iff.mp hEdyn
-      have hA' : ∀ t : Fin k, A ⟨t.1, by omega⟩ ∈ U := fun t ↦ hAU ⟨t.1, by omega⟩
+      have hA' : ∀ t : Fin k, A ⟨t.val, by omega⟩ ∈ U := fun t ↦ hAU ⟨t.val, by omega⟩
       obtain ⟨m, J, hm, hJ_props, hJ_cov⟩ :=
-        dynSetCover_cell_pieces hg_maps hsplit U hU_diam k hk (fun t ↦ A ⟨t.1, by omega⟩) hA'
+        dynSetCover_cell_pieces hg_maps hsplit U hU_diam k hk (fun t ↦ A ⟨t.val, by omega⟩) hA'
       refine ⟨m, J, hm, hJ_props, fun x ⟨hx_Icc, hxE⟩ ↦ hJ_cov ⟨hx_Icc, ?_⟩⟩
       simp only [mem_iInter, mem_preimage] at hxE ⊢
-      intro t; exact hxE ⟨t.1, by omega⟩
-    choose m_E J_E hm_E hJ_E_props hJ_E_cov using fun E : G ↦ hE_pieces E.1 E.2
+      intro t; exact hxE ⟨t.val, by omega⟩
+    choose m_E J_E hm_E hJ_E_props hJ_E_cov using fun E : G ↦ hE_pieces E.val E.property
     let pieces : Finset (Σ E : G, Fin (m_E E)) := Finset.univ
     let P_E (p : Σ E : G, Fin (m_E E)) : Finset ℝ :=
       if (J_E p.1 p.2).Nonempty then {sInf (J_E p.1 p.2), sSup (J_E p.1 p.2)} else ∅

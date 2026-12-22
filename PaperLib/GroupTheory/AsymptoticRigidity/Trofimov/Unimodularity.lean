@@ -64,15 +64,15 @@ theorem image_smul_ballFinset {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ) (H : Subg
   constructor
   · rintro ⟨z, hz, rfl⟩
     rw [mem_vertexMetricBall] at hz ⊢
-    change G.edist (h.1 z) (h.1 x) ≤ (r : ℕ)
-    rwa [h.1.edist_eq]
+    change G.edist (h.val z) (h.val x) ≤ (r : ℕ)
+    rwa [h.val.edist_eq]
   · intro hy
     refine ⟨h⁻¹ • y, ?_, by simp⟩
     rw [mem_vertexMetricBall] at hy ⊢
-    change G.edist ((h⁻¹).1 y) x ≤ (r : ℕ)
-    have heq : G.edist ((h⁻¹).1 y) x = G.edist y (h.1 x) := by
-      have h1 := h.1.edist_eq ((h⁻¹).1 y) x
-      have h2 : h.1 ((h⁻¹).1 y) = y := by
+    change G.edist ((h⁻¹).val y) x ≤ (r : ℕ)
+    have heq : G.edist ((h⁻¹).val y) x = G.edist y (h.val x) := by
+      have h1 := h.val.edist_eq ((h⁻¹).val y) x
+      have h2 : h.val ((h⁻¹).val y) = y := by
         change (h * h⁻¹) • y = y
         simp
       rw [h2] at h1
@@ -95,10 +95,10 @@ theorem stabilizer_orbit_subset_vertexMetricBall (hconn : G.Connected) (H : Subg
     MulAction.orbit (MulAction.stabilizer H x) y ⊆ G.vertexMetricBall (G.dist x y) x := by
   rintro _ ⟨⟨g, hg⟩, rfl⟩
   rw [mem_vertexMetricBall, G.edist_comm]
-  have hgx : g.1 x = x := hg
-  change G.edist x (g.1 y) ≤ (G.dist x y : ℕ)
-  calc G.edist x (g.1 y) = G.edist (g.1 x) (g.1 y) := by rw [hgx]
-    _ = G.edist x y := g.1.edist_eq x y
+  have hgx : g.val x = x := hg
+  change G.edist x (g.val y) ≤ (G.dist x y : ℕ)
+  calc G.edist x (g.val y) = G.edist (g.val x) (g.val y) := by rw [hgx]
+    _ = G.edist x y := g.val.edist_eq x y
     _ = (G.dist x y : ℕ) := ((hconn x y).coe_dist_eq_edist).symm
     _ ≤ (G.dist x y : ℕ) := le_rfl
 
@@ -162,8 +162,8 @@ private lemma index_subgroupOf_inf_mul {Γ : Type*} [Group Γ] (A B C : Subgroup
   rw [← Subgroup.relIndex_mul_index hle, mul_comm]
   congr 1
   let e : (B.subgroupOf A) ≃* (A ⊓ B : Subgroup Γ) :=
-    { toFun := fun s ↦ ⟨s.1.1, s.1.2, s.2⟩
-      invFun := fun s ↦ ⟨⟨s.1, s.2.1⟩, s.2.2⟩
+    { toFun := fun s ↦ ⟨s.val.val, s.val.property, s.property⟩
+      invFun := fun s ↦ ⟨⟨s.val, s.property.1⟩, s.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -176,10 +176,10 @@ private lemma index_inf_comm_subgroupOf {Γ : Type*} [Group Γ] (A B C : Subgrou
     ((B ⊓ C).subgroupOf (A ⊓ B)).index = ((A ⊓ C).subgroupOf (B ⊓ A)).index := by
   have h1 : (B ⊓ C).subgroupOf (A ⊓ B) = (A ⊓ B ⊓ C).subgroupOf (A ⊓ B) := by
     ext s; simp only [Subgroup.mem_subgroupOf, Subgroup.mem_inf]
-    exact ⟨fun ⟨h2, h3⟩ ↦ ⟨⟨s.2.1, h2⟩, h3⟩, fun ⟨⟨_, h2⟩, h3⟩ ↦ ⟨h2, h3⟩⟩
+    exact ⟨fun ⟨h2, h3⟩ ↦ ⟨⟨s.property.1, h2⟩, h3⟩, fun ⟨⟨_, h2⟩, h3⟩ ↦ ⟨h2, h3⟩⟩
   have h2 : (A ⊓ C).subgroupOf (B ⊓ A) = (A ⊓ B ⊓ C).subgroupOf (B ⊓ A) := by
     ext s; simp only [Subgroup.mem_subgroupOf, Subgroup.mem_inf]
-    exact ⟨fun ⟨h1, h3⟩ ↦ ⟨⟨h1, s.2.1⟩, h3⟩, fun ⟨⟨h1, _⟩, h3⟩ ↦ ⟨h1, h3⟩⟩
+    exact ⟨fun ⟨h1, h3⟩ ↦ ⟨⟨h1, s.property.1⟩, h3⟩, fun ⟨⟨h1, _⟩, h3⟩ ↦ ⟨h1, h3⟩⟩
   rw [h1, h2]
   let e := MulEquiv.subgroupCongr (inf_comm A B)
   have hcomap : (A ⊓ B ⊓ C).subgroupOf (A ⊓ B) =
@@ -202,7 +202,7 @@ private lemma index_stabilizer_inf_pos {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ) 
       ((MulAction.stabilizer H y) ⊓ (MulAction.stabilizer H z)).subgroupOf
         (MulAction.stabilizer H x) := by
     ext s
-    change (s • y, s • z) = (y, z) ↔ s.1 • y = y ∧ s.1 • z = z
+    change (s • y, s • z) = (y, z) ↔ s.val • y = y ∧ s.val • z = z
     exact Prod.ext_iff
   let e := MulAction.orbitEquivQuotientStabilizer (MulAction.stabilizer H x) (y, z)
   have : Finite (MulAction.orbit (MulAction.stabilizer H x) (y, z)) := hfin.to_subtype
@@ -329,7 +329,7 @@ private lemma edist_pow_smul_le (H : Subgroup (G ≃g G)) (x₀ : V) (h : H) (n 
     calc G.edist x₀ (h • ((h ^ n) • x₀))
         ≤ G.edist x₀ (h • x₀) + G.edist (h • x₀) (h • ((h ^ n) • x₀)) := G.edist_triangle
       _ = G.edist x₀ (h • x₀) + G.edist x₀ ((h ^ n) • x₀) := by
-          congr 1; exact h.1.edist_eq x₀ ((h ^ n) • x₀)
+          congr 1; exact h.val.edist_eq x₀ ((h ^ n) • x₀)
       _ ≤ G.edist x₀ (h • x₀) + (n : ℕ∞) * G.edist x₀ (h • x₀) := add_le_add_right ih _
       _ = (n : ℕ∞) * G.edist x₀ (h • x₀) + G.edist x₀ (h • x₀) := add_comm _ _
 
@@ -338,7 +338,7 @@ connected locally finite graph with weakly polynomial volume growth acts unimodu
 theorem isUnimodular_of_hasWeaklyPolynomialVolumeGrowth [G.LocallyFinite] (hconn : G.Connected)
     {H : Subgroup (G ≃g G)} (hpre : MulAction.IsPretransitive H V)
     (hweak : G.HasWeaklyPolynomialVolumeGrowth) : IsUnimodularAction H := by
-  have hvt := isVertexTransitive_of_isPretransitive hpre
+  have hvt : G.IsVertexTransitive := @IsVertexTransitive.of_subgroup _ G H hpre
   obtain ⟨Δ, hΔ⟩ := hvt.exists_hasBoundedDegree
   have hmod_le_one : ∀ (x₀ : V) (h : H), modularRatio H x₀ h ≤ 1 := by
     intro x₀ h
@@ -602,17 +602,17 @@ theorem massTransport_eq_of_isUnimodular {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ
     rw [mem_stabOrbitFinset] at hz
     rcases hz with ⟨⟨s, hs⟩, rfl⟩
     simp only [B, mem_ballFinset, mem_vertexMetricBall] at hy ⊢
-    have hsx : s.1 x₀ = x₀ := hs
-    have h1 : G.edist ((rep y)⁻¹.1 x₀) x₀ = G.edist x₀ y := by
-      have he := (rep y).1.edist_eq ((rep y)⁻¹.1 x₀) x₀
-      have h2 : (rep y).1 ((rep y)⁻¹.1 x₀) = x₀ := by
+    have hsx : s.val x₀ = x₀ := hs
+    have h1 : G.edist ((rep y)⁻¹.val x₀) x₀ = G.edist x₀ y := by
+      have he := (rep y).val.edist_eq ((rep y)⁻¹.val x₀) x₀
+      have h2 : (rep y).val ((rep y)⁻¹.val x₀) = x₀ := by
         change (rep y * (rep y)⁻¹) • x₀ = x₀; simp
-      rw [h2, show (rep y).1 x₀ = y from hrep y] at he
+      rw [h2, show (rep y).val x₀ = y from hrep y] at he
       exact he.symm
-    change G.edist (s.1 ((rep y)⁻¹.1 x₀)) x₀ ≤ (R : ℕ)
-    calc G.edist (s.1 ((rep y)⁻¹.1 x₀)) x₀
-        = G.edist (s.1 ((rep y)⁻¹.1 x₀)) (s.1 x₀) := by rw [hsx]
-      _ = G.edist ((rep y)⁻¹.1 x₀) x₀ := s.1.edist_eq _ _
+    change G.edist (s.val ((rep y)⁻¹.val x₀)) x₀ ≤ (R : ℕ)
+    calc G.edist (s.val ((rep y)⁻¹.val x₀)) x₀
+        = G.edist (s.val ((rep y)⁻¹.val x₀)) (s.val x₀) := by rw [hsx]
+      _ = G.edist ((rep y)⁻¹.val x₀) x₀ := s.val.edist_eq _ _
       _ = G.edist x₀ y := h1
       _ = G.edist y x₀ := G.edist_comm
       _ ≤ (R : ℕ) := hy
@@ -916,15 +916,15 @@ theorem unimodular_pair_orbit_avg_eq {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ) (h
       rintro w ⟨⟨a, hau, _⟩, rfl⟩
       refine hT u' hu'S ?_
       rw [mem_ballFinset, mem_vertexMetricBall]
-      have h1 : G.edist (a.1 w₀) u' = G.edist w₀ u' := by
-        have hau' : a.1 u' = u' := hau
-        calc G.edist (a.1 w₀) u' = G.edist (a.1 w₀) (a.1 u') := by rw [hau']
-          _ = G.edist w₀ u' := a.1.edist_eq w₀ u'
+      have h1 : G.edist (a.val w₀) u' = G.edist w₀ u' := by
+        have hau' : a.val u' = u' := hau
+        calc G.edist (a.val w₀) u' = G.edist (a.val w₀) (a.val u') := by rw [hau']
+          _ = G.edist w₀ u' := a.val.edist_eq w₀ u'
       have h2 : G.edist w₀ u' = G.edist x₀ x := by
-        change G.edist (g₀.1 x₀) u' = G.edist x₀ x
+        change G.edist (g₀.val x₀) u' = G.edist x₀ x
         rw [← hg₀x]
-        exact g₀.1.edist_eq x₀ x
-      change G.edist (a.1 w₀) u' ≤ (G.dist x₀ x : ℕ)
+        exact g₀.val.edist_eq x₀ x
+      change G.edist (a.val w₀) u' ≤ (G.dist x₀ x : ℕ)
       rw [h1, h2, ← (hconn x₀ x).coe_dist_eq_edist]
     have hcard_Ow : ∀ w : V, w ∈ MulAction.orbit (Su ⊓ Sv : Subgroup H) w₀ →
         (tupleOrbitFinset hΔ hconn H w ![hw w • x, hw w • y]).card =
@@ -1003,7 +1003,7 @@ theorem unimodular_pair_orbit_avg_eq {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ) (h
           (Sv ⊓ Sw₀).subgroupOf (Su ⊓ Sv) := by
         ext s
         simp only [MulAction.mem_stabilizer_iff, Subgroup.mem_subgroupOf, Subgroup.mem_inf]
-        exact ⟨fun h ↦ ⟨s.2.2, h⟩, fun h ↦ h.2⟩
+        exact ⟨fun h ↦ ⟨s.property.2, h⟩, fun h ↦ h.2⟩
       let e := MulAction.orbitEquivQuotientStabilizer (Su ⊓ Sv : Subgroup H) w₀
       rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset, ← Nat.card_coe_set_eq,
         Nat.card_congr e, hstab]

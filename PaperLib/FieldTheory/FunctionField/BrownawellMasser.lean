@@ -44,6 +44,11 @@ linear-circuit connectivity primitives in
   `TauCeti.Divisor.brownawell_masser_max_zero_necessity_witness`,
   `TauCeti.Divisor.brownawell_masser_nondegenerate_necessity_witness`: sharpness and hypothesis
   necessity witnesses over `RatFunc ℚ`.
+
+## References
+
+* Sebastian Heintze, *Asymptotics for Pillai's problem with polynomials*, arXiv:2112.07367
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ private lemma exists_local_wronskian_ord_bounds {k F : Type*} [Field k] [Field F
     (i : Fin m) (P : Place k F) :
     ∃ Wπ : F, Wπ ≠ 0 ∧
       (P.ord (W : F) = (m.choose 2 : ℤ) * (-weilDifferentialOrder hF hex
-          (weilDifferentialOfSeparating hF hx).2
+          (weilDifferentialOfSeparating hF hx).property
           (by simpa using weilDifferentialOfSeparating_ne_zero hF hx) P) + P.ord Wπ) ∧
       (∑ j : Fin m, P.ord (z j : F) - (m.choose 2 : ℤ) ≤ P.ord Wπ) ∧
       ((∑ j : Fin m, P.ord (z j : F)) - P.ord (z i : F) + P.ord (z₀ : F) -
@@ -221,7 +226,7 @@ theorem brownawell_masser_linearIndependent {k F : Type*} [Field k] [Field F] [A
     set W : Fˣ := Units.mk0 ((derivativeOfSeparating hx).wronskian (fun j ↦ (z j : F))) hW_ne
     have hdiv_le : poles hF (z i / z₀) ≤
         (principal hF W + (m.choose 2 : ℤ) • weilDifferentialDivisor hF hex
-          (weilDifferentialOfSeparating hF hx).2
+          (weilDifferentialOfSeparating hF hx).property
           (by simpa using weilDifferentialOfSeparating_ne_zero hF hx)) -
         principal hF (z₀ * ∏ j : Fin m, z j) + principal hF z₀ +
         (m.choose 2 : ℤ) • WeilDivisor.ofFinset S := by
@@ -237,10 +242,10 @@ theorem brownawell_masser_linearIndependent {k F : Type*} [Field k] [Field F] [A
         exists_local_wronskian_ord_bounds hF hex S hz hsum hx W rfl i P
       rw [hWscale]
       have hcancel : (m.choose 2 : ℤ) * -weilDifferentialOrder hF hex
-          (weilDifferentialOfSeparating hF hx).2
+          (weilDifferentialOfSeparating hF hx).property
           (by simpa using weilDifferentialOfSeparating_ne_zero hF hx) P +
           P.ord Wπ + (m.choose 2 : ℤ) * weilDifferentialOrder hF hex
-          (weilDifferentialOfSeparating hF hx).2
+          (weilDifferentialOfSeparating hF hx).property
           (by simpa using weilDifferentialOfSeparating_ne_zero hF hx) P = P.ord Wπ := by ring
       by_cases hPS : P ∈ S
       · rw [ite_eq_left hPS, mul_one]
@@ -310,19 +315,19 @@ theorem brownawell_masser_homogeneous {k F : Type*} [Field k] [Field F] [Algebra
   let e : Fin C'.card ≃ C' := (Fintype.equivFinOfCardEq (Fintype.card_coe C')).symm
   let z₀ : Fˣ := Units.mk0 (algebraMap k F (c b)) ((map_ne_zero _).mpr (hcne b hbC)) * z b
   let w : Fin C'.card → Fˣ := fun j ↦
-    Units.mk0 (algebraMap k F (c (e j).1))
-      ((map_ne_zero _).mpr (hcne (e j).1 (Finset.mem_erase.mp (e j).2).2)) * z (e j).1
+    Units.mk0 (algebraMap k F (c (e j).val))
+      ((map_ne_zero _).mpr (hcne (e j).val (Finset.mem_erase.mp (e j).property).2)) * z (e j).val
   have hz₀S : z₀ ∈ Place.sUnits S :=
     (Place.sUnits S).mul_mem (Place.units_algebraMap_mem_sUnits S (hcne b hbC)) (hzS b)
   have hwS : ∀ j, w j ∈ Place.sUnits S := fun j ↦
     (Place.sUnits S).mul_mem
-      (Place.units_algebraMap_mem_sUnits S (hcne (e j).1 (Finset.mem_erase.mp (e j).2).2))
-      (hzS (e j).1)
+      (Place.units_algebraMap_mem_sUnits S (hcne (e j).val (Finset.mem_erase.mp (e j).property).2))
+      (hzS (e j).val)
   have hsum_w : (z₀ : F) + ∑ j, (w j : F) = 0 := by
-    have hsum_C' : ∑ j : C', c j.1 • (z j.1 : F) = ∑ j ∈ C', c j • (z j : F) :=
+    have hsum_C' : ∑ j : C', c j.val • (z j.val : F) = ∑ j ∈ C', c j • (z j : F) :=
       Finset.sum_coe_sort C' fun j ↦ c j • (z j : F)
-    have hsum_e : ∑ j : Fin C'.card, (w j : F) = ∑ j : C', c j.1 • (z j.1 : F) := by
-      refine Fintype.sum_equiv e (fun j ↦ (w j : F)) (fun j ↦ c j.1 • (z j.1 : F)) fun j ↦ ?_
+    have hsum_e : ∑ j : Fin C'.card, (w j : F) = ∑ j : C', c j.val • (z j.val : F) := by
+      refine Fintype.sum_equiv e (fun j ↦ (w j : F)) (fun j ↦ c j.val • (z j.val : F)) fun j ↦ ?_
       simp only [w, Units.val_mul, Units.val_mk0, Algebra.smul_def]
     rw [hsum_e, hsum_C']
     have hz₀_val : (z₀ : F) = c b • (z b : F) := by
@@ -330,21 +335,22 @@ theorem brownawell_masser_homogeneous {k F : Type*} [Field k] [Field F] [Algebra
     rw [hz₀_val, Finset.add_sum_erase C (fun j ↦ c j • (z j : F)) hbC]
     exact hcsum
   have hli_w : LinearIndependent k (fun j ↦ (w j : F)) := by
-    have hC'_li : LinearIndependent k (fun j : C' ↦ (z j.1 : F)) :=
+    have hC'_li : LinearIndependent k (fun j : C' ↦ (z j.val : F)) :=
       ((isMinimalDependent_iff k).mp hC).2 b hbC |>.comp
-        (fun j : C' ↦ ⟨j.1, Finset.mem_erase.mp j.2 |>.2, Finset.mem_erase.mp j.2 |>.1⟩)
+        (fun j : C' ↦ ⟨j.val, Finset.mem_erase.mp j.property |>.2,
+          Finset.mem_erase.mp j.property |>.1⟩)
         fun x₁ x₂ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)
-    have he_li : LinearIndependent k (fun j : Fin C'.card ↦ (z (e j).1 : F)) :=
+    have he_li : LinearIndependent k (fun j : Fin C'.card ↦ (z (e j).val : F)) :=
       hC'_li.comp e e.injective
     rw [Fintype.linearIndependent_iff] at he_li ⊢
     intro f hf j
-    have hf' : ∑ i : Fin C'.card, (f i * c (e i).1) • (z (e i).1 : F) = 0 := by
+    have hf' : ∑ i : Fin C'.card, (f i * c (e i).val) • (z (e i).val : F) = 0 := by
       convert hf using 1
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp only [w, Units.val_mul, Units.val_mk0, Algebra.smul_def, map_mul]
       ring
-    have hj0 := he_li (fun i ↦ f i * c (e i).1) hf' j
-    exact (mul_eq_zero.mp hj0).resolve_right (hcne (e j).1 (Finset.mem_erase.mp (e j).2).2)
+    have hj0 := he_li (fun i ↦ f i * c (e i).val) hf' j
+    exact (mul_eq_zero.mp hj0).resolve_right (hcne (e j).val (Finset.mem_erase.mp (e j).property).2)
   have haC' : a ∈ C' := Finset.mem_erase.mpr ⟨hab, haC⟩
   let ia : Fin C'.card := e.symm ⟨a, haC'⟩
   have hbm := (brownawell_masser_linearIndependent hF hex S hz₀S hwS hsum_w hli_w ia).1
@@ -355,7 +361,7 @@ theorem brownawell_masser_homogeneous {k F : Type*} [Field k] [Field F] [Algebra
       simpa [calg] using isAlgebraic_algebraMap (R := k) (A := F) (c a / c b)
     have hrew : w ia / z₀ = calg * (z a / z b) := by
       apply Units.ext
-      have hea : (e ia).1 = a := by simp [ia]
+      have hea : (e ia).val = a := by simp [ia]
       simp only [w, z₀, calg, Units.val_div_eq_div_val, Units.val_mul, Units.val_mk0, hea, map_div₀]
       ring
     rw [hrew, globalHeight_mul_of_isAlgebraic hF hcalg]

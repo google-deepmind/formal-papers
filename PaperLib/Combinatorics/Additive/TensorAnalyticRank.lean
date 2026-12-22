@@ -43,6 +43,12 @@ bounding analytic rank by partition rank.
   `TensorRank.piAnalyticRank_add_partitionRankOne_le`,
   `TensorRank.piTensorBias_ge_inv_pow_partitionRank`,
   `TensorRank.piAnalyticRank_le_partitionRank`
+
+## References
+
+* W. T. Gowers, Thomas Karam, *Equidistribution of high-rank polynomials with variables
+  restricted to subsets of $\mathbb{F}_p$*, arXiv:2209.04932 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -62,7 +68,7 @@ theorem exists_nontrivial_addChar (F : Type u) [Field F] [Finite F] :
   let _ : Fintype F := Fintype.ofFinite F
   let p : ℕ := ringChar F
   have hp : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
-  have _ : NeZero p := ⟨hp.1.ne_zero⟩
+  have _ : NeZero p := ⟨hp.out.ne_zero⟩
   have _ : Algebra (ZMod p) F := ZMod.algebra F p
   refine ⟨(ZMod.stdAddChar (N := p)).compAddMonoidHom
     (Algebra.trace (ZMod p) F).toAddMonoidHom, ?_⟩
@@ -90,33 +96,33 @@ private def permPiEquiv {d : ℕ} (σ : Equiv.Perm (Fin d)) (α : Fin d → Type
     exact cast_eq_iff_heq.mpr (congr_arg_heq y (σ.symm_apply_apply i))
 
 private def splitPiEquiv {d : ℕ} (I : Finset (Fin d)) (α : Fin d → Type*) :
-    (∀ i : Fin d, α i) ≃ (∀ i : I, α i.1) × (∀ i : ↥Iᶜ, α i.1) where
-  toFun x := (fun i ↦ x i.1, fun i ↦ x i.1)
+    (∀ i : Fin d, α i) ≃ (∀ i : I, α i.val) × (∀ i : ↥Iᶜ, α i.val) where
+  toFun x := (fun i ↦ x i.val, fun i ↦ x i.val)
   invFun p i := if hi : i ∈ I then p.1 ⟨i, hi⟩ else p.2 ⟨i, Finset.mem_compl.mpr hi⟩
   left_inv x := funext fun i ↦ by by_cases hi : i ∈ I <;> simp [hi]
   right_inv p := Prod.ext
-    (funext fun i ↦ by simp [i.2])
-    (funext fun i ↦ by simp [Finset.mem_compl.mp i.2])
+    (funext fun i ↦ by simp [i.property])
+    (funext fun i ↦ by simp [Finset.mem_compl.mp i.property])
 
 private lemma splitPiEquiv_symm_update_left {d : ℕ} (I : Finset (Fin d)) (α : Fin d → Type*)
-    (p : ∀ i : I, α i.1) (q : ∀ i : ↥Iᶜ, α i.1) (i₀ : I) (u : α i₀.1) :
+    (p : ∀ i : I, α i.val) (q : ∀ i : ↥Iᶜ, α i.val) (i₀ : I) (u : α i₀.val) :
     (splitPiEquiv I α).symm (Function.update p i₀ u, q) =
-      Function.update ((splitPiEquiv I α).symm (p, q)) i₀.1 u := by
+      Function.update ((splitPiEquiv I α).symm (p, q)) i₀.val u := by
   funext i
-  by_cases hi : i = i₀.1
-  · subst hi; simp [splitPiEquiv, i₀.2]
+  by_cases hi : i = i₀.val
+  · subst hi; simp [splitPiEquiv, i₀.property]
   · by_cases hm : i ∈ I
     · have hne : (⟨i, hm⟩ : I) ≠ i₀ := fun h ↦ hi (congrArg Subtype.val h)
       simp [splitPiEquiv, hm, hi, hne]
     · simp [splitPiEquiv, hm, hi]
 
 private lemma splitPiEquiv_symm_update_right {d : ℕ} (I : Finset (Fin d)) (α : Fin d → Type*)
-    (p : ∀ i : I, α i.1) (q : ∀ i : ↥Iᶜ, α i.1) (j₀ : ↥Iᶜ) (u : α j₀.1) :
+    (p : ∀ i : I, α i.val) (q : ∀ i : ↥Iᶜ, α i.val) (j₀ : ↥Iᶜ) (u : α j₀.val) :
     (splitPiEquiv I α).symm (p, Function.update q j₀ u) =
-      Function.update ((splitPiEquiv I α).symm (p, q)) j₀.1 u := by
+      Function.update ((splitPiEquiv I α).symm (p, q)) j₀.val u := by
   funext i
-  by_cases hi : i = j₀.1
-  · subst hi; simp [splitPiEquiv, Finset.mem_compl.mp j₀.2]
+  by_cases hi : i = j₀.val
+  · subst hi; simp [splitPiEquiv, Finset.mem_compl.mp j₀.property]
   · by_cases hm : i ∈ I
     · simp [splitPiEquiv, hm, hi]
     · have hne : (⟨i, Finset.mem_compl.mpr hm⟩ : ↥Iᶜ) ≠ j₀ :=
@@ -578,11 +584,11 @@ theorem piTensorBias_two_eq_inv_pow_matrix_rank_pi {X : Fin 2 → Type v} [∀ i
         Fintype.card (LinearMap.ker M.mulVecLin) := by
     rw [Nat.card_eq_fintype_card]
     refine Fintype.card_congr
-      { toFun := fun x ↦ ⟨x.1 0, (hker (x.1 0)).mp (by
-          have heq : Fin.cons (α := fun i : Fin 1 ↦ X i.succ → F) (x.1 0) finZeroElim = x.1 :=
+      { toFun := fun x ↦ ⟨x.val 0, (hker (x.val 0)).mp (by
+          have heq : Fin.cons (α := fun i : Fin 1 ↦ X i.succ → F) (x.val 0) finZeroElim = x.val :=
             funext fun i ↦ by fin_cases i; rfl
-          simpa only [heq] using x.2)⟩
-        invFun := fun v ↦ ⟨Fin.cons v.1 finZeroElim, (hker v.1).mpr v.2⟩
+          simpa only [heq] using x.property)⟩
+        invFun := fun v ↦ ⟨Fin.cons v.val finZeroElim, (hker v.val).mpr v.property⟩
         left_inv := fun x ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
         right_inv := fun _ ↦ rfl }
   rw [piTensorBias_succ, hfilt_card, Nat.card_eq_fintype_card, Fintype.card_congr e1.symm]
@@ -593,8 +599,9 @@ theorem piTensorBias_two_eq_inv_pow_matrix_rank_pi {X : Fin 2 → Type v} [∀ i
       Fintype.card F ^ Module.finrank F (X 1 → F) :=
     Module.card_eq_pow_finrank (K := F) (V := X 1 → F)
   have hrk : M.rank + Module.finrank F (LinearMap.ker M.mulVecLin) =
-      Module.finrank F (X 1 → F) :=
-    LinearMap.finrank_range_add_finrank_ker M.mulVecLin
+      Module.finrank F (X 1 → F) := by
+    rw [← Matrix.finrank_range_mulVecLin M]
+    exact LinearMap.finrank_range_add_finrank_ker M.mulVecLin
   rw [hker_card, hdom_card, ← hrk, pow_add]
   have hq : (Fintype.card F : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   push_cast
@@ -714,13 +721,13 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
     exact hproper hempty
   obtain ⟨j₀, hj₀⟩ := hJc
   obtain ⟨χ, hχ⟩ := exists_nontrivial_addChar F
-  let A := piMultilinearForm (Y := fun i : I ↦ X i.1) a
-  let B := piMultilinearForm (Y := fun i : ↥Iᶜ ↦ X i.1) b
+  let A := piMultilinearForm (Y := fun i : I ↦ X i.val) a
+  let B := piMultilinearForm (Y := fun i : ↥Iᶜ ↦ X i.val) b
   let eV := splitPiEquiv I (fun i : Fin d ↦ X i → F)
   let eIdx := splitPiEquiv I X
-  let f : (∀ i : I, X i.1 → F) → (∀ i : ↥Iᶜ, X i.1 → F) → F :=
+  let f : (∀ i : I, X i.val → F) → (∀ i : ↥Iᶜ, X i.val → F) → F :=
     fun xI xJ ↦ toMultilinearMap T (eV.symm (xI, xJ))
-  have hS_ml (xI : ∀ i : I, X i.1 → F) (xJ : ∀ i : ↥Iᶜ, X i.1 → F) :
+  have hS_ml (xI : ∀ i : I, X i.val → F) (xJ : ∀ i : ↥Iᶜ, X i.val → F) :
       toMultilinearMap S (eV.symm (xI, xJ)) = A xI * B xJ := by
     rw [toMultilinearMap_apply, ← Equiv.sum_comp eIdx.symm, Fintype.sum_prod_type]
     change ∑ idxI, ∑ idxJ, S (eIdx.symm (idxI, idxJ)) *
@@ -732,22 +739,22 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun idxJ _ ↦ ?_
     rw [hS_eq, ← Finset.prod_mul_prod_compl I]
-    have hidxI : (fun i : I ↦ eIdx.symm (idxI, idxJ) i.1) = idxI :=
-      funext fun i ↦ by simp [eIdx, splitPiEquiv, i.2]
-    have hidxJ : (fun i : ↥Iᶜ ↦ eIdx.symm (idxI, idxJ) i.1) = idxJ :=
-      funext fun i ↦ by simp [eIdx, splitPiEquiv, Finset.mem_compl.mp i.2]
+    have hidxI : (fun i : I ↦ eIdx.symm (idxI, idxJ) i.val) = idxI :=
+      funext fun i ↦ by simp [eIdx, splitPiEquiv, i.property]
+    have hidxJ : (fun i : ↥Iᶜ ↦ eIdx.symm (idxI, idxJ) i.val) = idxJ :=
+      funext fun i ↦ by simp [eIdx, splitPiEquiv, Finset.mem_compl.mp i.property]
     rw [hidxI, hidxJ, ← Finset.prod_coe_sort I, ← Finset.prod_coe_sort Iᶜ]
-    have hprodI : ∏ i : I, eV.symm (xI, xJ) i.1 (eIdx.symm (idxI, idxJ) i.1) =
+    have hprodI : ∏ i : I, eV.symm (xI, xJ) i.val (eIdx.symm (idxI, idxJ) i.val) =
         ∏ i : I, xI i (idxI i) :=
-      Finset.prod_congr rfl fun i _ ↦ by simp [eV, eIdx, splitPiEquiv, i.2]
-    have hprodJ : ∏ i : ↥Iᶜ, eV.symm (xI, xJ) i.1 (eIdx.symm (idxI, idxJ) i.1) =
+      Finset.prod_congr rfl fun i _ ↦ by simp [eV, eIdx, splitPiEquiv, i.property]
+    have hprodJ : ∏ i : ↥Iᶜ, eV.symm (xI, xJ) i.val (eIdx.symm (idxI, idxJ) i.val) =
         ∏ i : ↥Iᶜ, xJ i (idxJ i) :=
       Finset.prod_congr rfl fun i _ ↦ by
-        simp [eV, eIdx, splitPiEquiv, Finset.mem_compl.mp i.2]
+        simp [eV, eIdx, splitPiEquiv, Finset.mem_compl.mp i.property]
     rw [hprodI, hprodJ]; ring
   have hTS_sum :
       (Fintype.card (∀ i : Fin d, X i → F) : ℝ) * piTensorBias (T + S) =
-        ∑ xI : ∀ i : I, X i.1 → F, (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F,
+        ∑ xI : ∀ i : I, X i.val → F, (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F,
           χ (f xI xJ + A xI * B xJ)).re := by
     have hb := tensorBiasChar_eq_piTensorBias (by omega : 1 ≤ d) hχ (T + S)
     rw [tensorBiasChar_def] at hb
@@ -765,7 +772,7 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
     rw [toMultilinearMap_add, add_apply, hS_ml]
   have hT_sum :
       (Fintype.card (∀ i : Fin d, X i → F) : ℝ) * piTensorBias T =
-        ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, (∑ xI : ∀ i : I, X i.1 → F, χ (f xI xJ)).re := by
+        ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, (∑ xI : ∀ i : I, X i.val → F, χ (f xI xJ)).re := by
     have hb := tensorBiasChar_eq_piTensorBias (by omega : 1 ≤ d) hχ T
     rw [tensorBiasChar_def] at hb
     have hcard : (Fintype.card (∀ i : Fin d, X i → F) : ℂ) ≠ 0 :=
@@ -778,8 +785,8 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
         (Fintype.card (∀ i : Fin d, X i → F) : ℝ) * piTensorBias T by
       norm_cast] at hre
     rw [hre, ← Equiv.sum_comp eV.symm, Fintype.sum_prod_type_right, Complex.re_sum]
-  have hnonneg_J (xI : ∀ i : I, X i.1 → F) :
-      0 ≤ (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ + A xI * B xJ)).re :=
+  have hnonneg_J (xI : ∀ i : I, X i.val → F) :
+      0 ≤ (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ + A xI * B xJ)).re :=
     re_sum_addChar_nonneg_of_linear_at hχ ⟨j₀, hj₀⟩
       (fun xJ ↦ f xI xJ + A xI * B xJ)
       (fun xJ u₁ u₂ ↦ by
@@ -789,8 +796,8 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
         simp only [f, eV, splitPiEquiv_symm_update_right, MultilinearMap.map_update_smul,
           RingHom.id_apply, smul_eq_mul]
         ring)
-  have hnonneg_I (c : F) (xJ : ∀ i : ↥Iᶜ, X i.1 → F) :
-      0 ≤ (∑ xI : ∀ i : I, X i.1 → F, χ (f xI xJ + c * A xI)).re :=
+  have hnonneg_I (c : F) (xJ : ∀ i : ↥Iᶜ, X i.val → F) :
+      0 ≤ (∑ xI : ∀ i : I, X i.val → F, χ (f xI xJ + c * A xI)).re :=
     re_sum_addChar_nonneg_of_linear_at hχ ⟨i₀, hi₀⟩
       (fun xI ↦ f xI xJ + c * A xI)
       (fun xI u₁ u₂ ↦ by
@@ -801,47 +808,47 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
           RingHom.id_apply, smul_eq_mul]
         ring)
   have hstep1 :
-      ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.1 → F ↦ A xI = 0),
-          (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ)).re ≤
+      ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.val → F ↦ A xI = 0),
+          (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ)).re ≤
         (Fintype.card (∀ i : Fin d, X i → F) : ℝ) * piTensorBias (T + S) := by
     rw [hTS_sum]
     calc
-      ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.1 → F ↦ A xI = 0),
-          (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ)).re
-        = ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.1 → F ↦ A xI = 0),
-            (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ + A xI * B xJ)).re := by
+      ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.val → F ↦ A xI = 0),
+          (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ)).re
+        = ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.val → F ↦ A xI = 0),
+            (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ + A xI * B xJ)).re := by
           refine Finset.sum_congr rfl fun xI hxI ↦ ?_
           simp only [(Finset.mem_filter.mp hxI).2, zero_mul, add_zero]
-      _ ≤ ∑ xI : ∀ i : I, X i.1 → F,
-            (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ + A xI * B xJ)).re :=
+      _ ≤ ∑ xI : ∀ i : I, X i.val → F,
+            (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ + A xI * B xJ)).re :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
             fun xI _ _ ↦ hnonneg_J xI
   have hstep2 :
       (Fintype.card (∀ i : Fin d, X i → F) : ℝ) * piTensorBias T ≤
         (Fintype.card F : ℝ) *
-          ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.1 → F ↦ A xI = 0),
-            (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ)).re := by
+          ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.val → F ↦ A xI = 0),
+            (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ)).re := by
     have hexpand :
         (Fintype.card F : ℝ) *
-            ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.1 → F ↦ A xI = 0),
-              (∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ)).re =
-          ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F,
-            (∑ xI : ∀ i : I, X i.1 → F, χ (f xI xJ + c * A xI)).re := by
+            ∑ xI ∈ Finset.univ.filter (fun xI : ∀ i : I, X i.val → F ↦ A xI = 0),
+              (∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ)).re =
+          ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F,
+            (∑ xI : ∀ i : I, X i.val → F, χ (f xI xJ + c * A xI)).re := by
       have hC :
-          ∑ xI : ∀ i : I, X i.1 → F,
+          ∑ xI : ∀ i : I, X i.val → F,
               ((if A xI = 0 then Fintype.card F else 0 : ℕ) : ℂ) *
-                ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ) =
-            ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F,
-              ∑ xI : ∀ i : I, X i.1 → F, χ (f xI xJ + c * A xI) := by
+                ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ) =
+            ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F,
+              ∑ xI : ∀ i : I, X i.val → F, χ (f xI xJ + c * A xI) := by
         calc
-          ∑ xI : ∀ i : I, X i.1 → F,
+          ∑ xI : ∀ i : I, X i.val → F,
               ((if A xI = 0 then Fintype.card F else 0 : ℕ) : ℂ) *
-                ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ)
-            = ∑ xI : ∀ i : I, X i.1 → F,
-                (∑ c : F, χ (c * A xI)) * ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, χ (f xI xJ) := by
+                ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ)
+            = ∑ xI : ∀ i : I, X i.val → F,
+                (∑ c : F, χ (c * A xI)) * ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, χ (f xI xJ) := by
               refine Finset.sum_congr rfl fun xI _ ↦ ?_
               rw [AddChar.sum_mulShift (A xI) (AddChar.IsPrimitive.of_ne_one hχ)]
-          _ = ∑ xI : ∀ i : I, X i.1 → F, ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F,
+          _ = ∑ xI : ∀ i : I, X i.val → F, ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F,
                 χ (f xI xJ + c * A xI) := by
               refine Finset.sum_congr rfl fun xI _ ↦ ?_
               rw [Finset.sum_mul]
@@ -849,9 +856,9 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun xJ _ ↦ ?_
               rw [mul_comm, ← AddChar.map_add_eq_mul]
-          _ = ∑ c : F, ∑ xI : ∀ i : I, X i.1 → F, ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F,
+          _ = ∑ c : F, ∑ xI : ∀ i : I, X i.val → F, ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F,
                 χ (f xI xJ + c * A xI) := Finset.sum_comm
-          _ = ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F, ∑ xI : ∀ i : I, X i.1 → F,
+          _ = ∑ c : F, ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F, ∑ xI : ∀ i : I, X i.val → F,
                 χ (f xI xJ + c * A xI) :=
               Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
       have hre := congrArg Complex.re hC
@@ -862,8 +869,8 @@ theorem piTensorBias_add_partitionRankOne_ge {S : (∀ i : Fin d, X i) → F}
       split_ifs <;> simp
     rw [hexpand, hT_sum]
     have h0 := Finset.single_le_sum
-      (f := fun c : F ↦ ∑ xJ : ∀ i : ↥Iᶜ, X i.1 → F,
-        (∑ xI : ∀ i : I, X i.1 → F, χ (f xI xJ + c * A xI)).re)
+      (f := fun c : F ↦ ∑ xJ : ∀ i : ↥Iᶜ, X i.val → F,
+        (∑ xI : ∀ i : I, X i.val → F, χ (f xI xJ + c * A xI)).re)
       (fun c _ ↦ Finset.sum_nonneg fun xJ _ ↦ hnonneg_I c xJ)
       (Finset.mem_univ (0 : F))
     simpa only [zero_mul, add_zero] using h0

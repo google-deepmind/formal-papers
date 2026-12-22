@@ -56,6 +56,11 @@ balanced multicolor Pólya urn schemes indexed by a finite color set `ι`:
 * `ProbabilityTheory.BalancedPolyaUrn`, `ProbabilityTheory.urnDrawMeasure`,
   `ProbabilityTheory.multicolorPolyaUrnKernel`, `ProbabilityTheory.multicolorPolyaUrnMeasure`,
   `ProbabilityTheory.isBalancedPolyaUrnProcess_multicolorPolyaUrnMeasure`.
+
+## References
+
+* Kiran R. Bhutani, Ravi Kalpathy, Hosam Mahmoud, *Degrees in random $m$-ary hooking networks*,
+  arXiv:2308.03857 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ theorem inner_zeroSumProj_right (w : zeroSumSubmodule ι) (x : EuclideanSpace �
   have horth : x - (zeroSumProj ι x : EuclideanSpace ℝ ι) ∈ (zeroSumSubmodule ι)ᗮ :=
     Submodule.sub_starProjection_mem_orthogonal x
   have h0 : ⟪x - (zeroSumProj ι x : EuclideanSpace ℝ ι), (w : EuclideanSpace ℝ ι)⟫ = 0 :=
-    (Submodule.mem_orthogonal' _ _).mp horth w w.2
+    (Submodule.mem_orthogonal' _ _).mp horth w w.property
   rw [inner_sub_left, sub_eq_zero] at h0
   change ⟪(w : EuclideanSpace ℝ ι), (zeroSumProj ι x : EuclideanSpace ℝ ι)⟫ =
     ⟪(w : EuclideanSpace ℝ ι), x⟫
@@ -157,7 +162,7 @@ theorem coe_zeroSumProj_apply (x : EuclideanSpace ℝ ι) (i : ι) :
       change ⟪(w : EuclideanSpace ℝ ι), x⟫ = ⟪(w : EuclideanSpace ℝ ι), y⟫
       rw [← sub_eq_zero, ← inner_sub_right, EuclideanSpace.inner_eq_star_dotProduct]
       simp only [y, dotProduct, star_trivial, PiLp.sub_apply, sub_sub_cancel]
-      rw [← Finset.mul_sum, mem_zeroSumSubmodule_iff.mp w.2, mul_zero]
+      rw [← Finset.mul_sum, mem_zeroSumSubmodule_iff.mp w.property, mul_zero]
     rw [heq]
 
 private lemma sum_transpose_mulVec_of_row_sum {A : Matrix ι ι ℝ} {θ : ℝ}
@@ -185,7 +190,7 @@ noncomputable def urnZeroSumCLM (A : Matrix ι ι ℝ) (θ : ℝ)
           rw [mem_zeroSumSubmodule_iff]
           change ∑ j : ι, (Aᵀ *ᵥ (w : EuclideanSpace ℝ ι).ofLp) j = 0
           rw [sum_transpose_mulVec_of_row_sum hrow]
-          have hw : ∑ c : ι, (w : EuclideanSpace ℝ ι) c = 0 := w.2
+          have hw : ∑ c : ι, (w : EuclideanSpace ℝ ι) c = 0 := w.property
           rw [hw, mul_zero]⟩
       map_add' := fun u v ↦ by
         ext j
@@ -275,7 +280,7 @@ theorem zeroSumLiftMatrix_mulVec [DecidableEq ι]
   have hsum : (∑ j : ι, x j • T (zeroSumProj ι (WithLp.toLp 2 (Pi.single j 1))) :
       zeroSumSubmodule ι) =
       ⟨∑ j : ι, x j • (T (zeroSumProj ι (WithLp.toLp 2 (Pi.single j 1))) : EuclideanSpace ℝ ι),
-        Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (T _).2⟩ := by
+        Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (T _).property⟩ := by
     ext k; simp
   rw [hsum]
   simp [mul_comm]
@@ -302,7 +307,7 @@ theorem zeroSumLiftMatrix_row_sum [DecidableEq ι]
 theorem zeroSumLiftMatrix_col_sum [DecidableEq ι]
     (T : zeroSumSubmodule ι →L[ℝ] zeroSumSubmodule ι) (j : ι) :
     ∑ i : ι, zeroSumLiftMatrix T i j = 0 :=
-  (T (zeroSumProj ι (WithLp.toLp 2 (Pi.single j (1 : ℝ))))).2
+  (T (zeroSumProj ι (WithLp.toLp 2 (Pi.single j (1 : ℝ))))).property
 
 /-- Restricting `zeroSumLiftMatrix T` back to `zeroSumSubmodule ι` recovers `T`. -/
 @[simp]

@@ -35,6 +35,12 @@ irreducible primary-decomposition theory of monomial ideals in `MvPolynomial σ 
   `MvPolynomial.IsMonomialIdeal.exists_finset_inf_purePowerIdeal`,
   `MvPolynomial.monomialWitnessIdeal`: pure variable-power primary ideals, finite irreducible
   monomial decomposition, and `Fin 2` witnesses.
+
+## References
+
+* Laia Amorós, Oleksandra Gasanova, Laura Jakobsson, *A machine learning approach to commutative
+  algebra: Distinguishing table vs non-table ideals*, arXiv:2109.11417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +101,7 @@ theorem monomialUpperSet_anti :
   refine UpperSet.ext (Set.eq_empty_iff_forall_notMem.mpr fun α hα ↦ ?_)
   have hc := congrArg (fun p : MvPolynomial σ R ↦ p.coeff α)
     (Ideal.mem_bot.mp (mem_monomialUpperSet_iff.mp hα))
-  rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact one_ne_zero hc
 
 /-- The monomial exponent upper set of an ideal intersection `I ⊓ J` is the upper-set join
@@ -192,29 +198,29 @@ and `(UpperSet (σ →₀ ℕ))ᵒᵈ` (which is `UpperSet (σ →₀ ℕ)` orde
 nontrivial commutative semiring `R`. -/
 noncomputable def monomialIdealOrderIso :
     {I : Ideal (MvPolynomial σ R) // IsMonomialIdeal I} ≃o (UpperSet (σ →₀ ℕ))ᵒᵈ where
-  toFun I := OrderDual.toDual (monomialUpperSet I.1)
+  toFun I := OrderDual.toDual (monomialUpperSet I.val)
   invFun U := ⟨idealOfUpperSet R (OrderDual.ofDual U),
     isMonomialIdeal_idealOfUpperSet R (OrderDual.ofDual U)⟩
-  left_inv I := Subtype.ext I.2.idealOfUpperSet_monomialUpperSet
+  left_inv I := Subtype.ext I.property.idealOfUpperSet_monomialUpperSet
   right_inv U := OrderDual.toDual.injective (monomialUpperSet_idealOfUpperSet (OrderDual.ofDual U))
-  map_rel_iff' {I _} := I.2.monomialUpperSet_subset_iff
+  map_rel_iff' {I _} := I.property.monomialUpperSet_subset_iff
 
 variable (σ R) in
 /-- Definitional unfolding of `MvPolynomial.monomialIdealOrderIso`. -/
 lemma monomialIdealOrderIso_def :
     monomialIdealOrderIso σ R =
-      { toFun := fun I ↦ OrderDual.toDual (monomialUpperSet I.1)
+      { toFun := fun I ↦ OrderDual.toDual (monomialUpperSet I.val)
         invFun := fun U ↦ ⟨idealOfUpperSet R (OrderDual.ofDual U),
           isMonomialIdeal_idealOfUpperSet R (OrderDual.ofDual U)⟩
-        left_inv := fun I ↦ Subtype.ext I.2.idealOfUpperSet_monomialUpperSet
+        left_inv := fun I ↦ Subtype.ext I.property.idealOfUpperSet_monomialUpperSet
         right_inv := fun U ↦
           OrderDual.toDual.injective (monomialUpperSet_idealOfUpperSet (OrderDual.ofDual U))
-        map_rel_iff' := fun {I _} ↦ I.2.monomialUpperSet_subset_iff } := rfl
+        map_rel_iff' := fun {I _} ↦ I.property.monomialUpperSet_subset_iff } := rfl
 
 /-- Forward evaluation formula for `MvPolynomial.monomialIdealOrderIso`. -/
 @[simp, grind =] lemma monomialIdealOrderIso_apply
     (I : {I : Ideal (MvPolynomial σ R) // IsMonomialIdeal I}) :
-    monomialIdealOrderIso σ R I = OrderDual.toDual (monomialUpperSet I.1) := rfl
+    monomialIdealOrderIso σ R I = OrderDual.toDual (monomialUpperSet I.val) := rfl
 
 /-- Inverse evaluation formula for `MvPolynomial.monomialIdealOrderIso`. -/
 @[simp, grind =] lemma monomialIdealOrderIso_symm_apply (U : (UpperSet (σ →₀ ℕ))ᵒᵈ) :
@@ -312,11 +318,11 @@ theorem IsMonomialIdeal.isMonomialIdeal_colon_span_monomial {I : Ideal (MvPolyno
   have heq :
       I.colon ((Ideal.span ((fun γ : σ →₀ ℕ ↦ monomial γ (1 : R)) '' M) :
           Ideal (MvPolynomial σ R)) : Set (MvPolynomial σ R)) =
-        ⨅ γ : M, I.colon ({monomial γ.1 (1 : R)} : Set (MvPolynomial σ R)) := by
+        ⨅ γ : M, I.colon ({monomial γ.val (1 : R)} : Set (MvPolynomial σ R)) := by
     rw [Ideal.colon_span]; ext f
     simp only [Submodule.mem_colon, Ideal.mem_iInf, Set.mem_image, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂, Set.mem_singleton_iff, forall_eq, Subtype.forall]
-  exact heq ▸ isMonomialIdeal_iInf fun γ ↦ hI.isMonomialIdeal_colon_singleton_monomial γ.1
+  exact heq ▸ isMonomialIdeal_iInf fun γ ↦ hI.isMonomialIdeal_colon_singleton_monomial γ.val
 end Operations
 section ExponentRadical
 variable {σ : Type*}
@@ -359,7 +365,7 @@ theorem monomial_exponentRadical_eq_squarefreeMonomial (α : σ →₀ ℕ) :
   refine congrArg (fun β ↦ monomial β (1 : R)) (Finsupp.ext fun i ↦ ?_)
   have hsum : (∑ j ∈ α.support, Finsupp.single j 1) i =
       ∑ j ∈ α.support, (Finsupp.single j 1 : σ →₀ ℕ) i :=
-    map_sum (Finsupp.lapply i : (σ →₀ ℕ) →ₗ[ℕ] ℕ) _ α.support
+    map_sum (FunLike.evalLinearMap ℕ (σ →₀ ℕ) i) _ α.support
   rw [exponentRadical_apply, hsum]
   by_cases hi : i ∈ α.support
   · rw [Finset.sum_eq_single i (fun _ _ hji ↦ Finsupp.single_eq_of_ne hji.symm)
@@ -398,7 +404,7 @@ theorem IsMonomialIdeal.radical_eq_span_exponentRadical {I : Ideal (MvPolynomial
   rintro _ ⟨α, hα, rfl⟩
   let m : ℕ := 1 + ∑ i ∈ α.support, α i
   have hle : α ≤ m • exponentRadical α := fun i ↦ by
-    rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, exponentRadical_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, exponentRadical_apply]
     by_cases hi : i ∈ α.support
     · rw [min_eq_right (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)), mul_one]
       have hterm : α i ≤ ∑ j ∈ α.support, α j := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
@@ -706,7 +712,7 @@ theorem exists_finset_inf_purePowerIdeal_of_finset {G : Finset (σ →₀ ℕ)}
       refine ⟨∅, ?_⟩
       rw [Finset.inf_empty, eq_top_iff, ← hs']
       exact Ideal.span_mono (Set.image_mono (Finset.coe_subset.mpr (Finset.subset_insert α G')))
-    · have hs'_ne : s'.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs'_empty
+    · have hs'_ne : s'.Nonempty := Finset.ne_empty_iff_nonempty.mp hs'_empty
       have hsup_ne : α.support.Nonempty := Finsupp.support_nonempty_iff.mpr hα0
       refine ⟨α.support.biUnion
         (fun i ↦ s'.image (fun b ↦ minNonzeroFinsupp (Finsupp.single i (α i)) b)), ?_⟩
@@ -733,7 +739,7 @@ theorem IsMonomialIdeal.exists_finset_inf_purePowerIdeal [Finite σ]
       (one_def (R := R) (σ := σ) ▸ (mem_minimalMonomialFinset_iff.mp h0mem).prop) isUnit_one)
   obtain ⟨s, hs⟩ := exists_finset_inf_purePowerIdeal_of_finset R h0
   rw [← hI.eq_span_minimalMonomialFinset] at hs
-  exact ⟨s, Finset.nonempty_iff_ne_empty.mpr fun hsemp ↦ hne (by simpa [hsemp] using hs), hs⟩
+  exact ⟨s, Finset.ne_empty_iff_nonempty.mp fun hsemp ↦ hne (by simpa [hsemp] using hs), hs⟩
 
 private lemma coeff_filter_sum [DecidableEq σ]
     (f : MvPolynomial σ R) (S : Finset σ) (u m : σ →₀ ℕ) :
@@ -743,15 +749,15 @@ private lemma coeff_filter_sum [DecidableEq σ]
   · by_cases hm : m ∈ f.support
     · rw [Finset.sum_eq_single m]
       · simp
-      · intro d _ hdm; rw [coeff_monomial, ite_eq_right hdm]
+      · intro d _ hdm; rw [coeff_monomial, ite_eq_right hdm.symm]
       · exact fun hnot ↦ False.elim (hnot (Finset.mem_filter.mpr ⟨hm, hmu⟩))
     · rw [notMem_support_iff.mp hm]
       refine Finset.sum_eq_zero fun d hd ↦ ?_
       rw [coeff_monomial]
-      exact ite_eq_right fun heq : d = m ↦ hm (heq ▸ (Finset.mem_filter.mp hd).1)
+      exact ite_eq_right fun heq : m = d ↦ hm (heq.symm ▸ (Finset.mem_filter.mp hd).1)
   · refine Finset.sum_eq_zero fun d hd ↦ ?_
     rw [coeff_monomial]
-    exact ite_eq_right fun heq : d = m ↦ hmu (heq ▸ (Finset.mem_filter.mp hd).2)
+    exact ite_eq_right fun heq : m = d ↦ hmu (heq.symm ▸ (Finset.mem_filter.mp hd).2)
 end Semiring
 
 section Reduced
@@ -812,14 +818,14 @@ private lemma purePowerIdeal_mul_mem_contradiction (a : σ →₀ ℕ) {f g : Mv
     rw [mem_coordVarIdeal_iff] at hg; push Not at hg; obtain ⟨n₀, hn₀, hn₀_zero⟩ := hg
     have hn₀_filt : n₀.filter (· ∈ S) = 0 := Finsupp.ext fun i ↦ by
       by_cases hi : i ∈ S
-      · rw [Finsupp.filter_apply_pos _ _ hi, Finsupp.zero_apply]; exact hn₀_zero i hi
-      · rw [Finsupp.filter_apply_neg _ _ hi, Finsupp.zero_apply]
+      · rw [Finsupp.filter_apply_pos _ _ hi, zero_apply]; exact hn₀_zero i hi
+      · rw [Finsupp.filter_apply_neg _ _ hi, zero_apply]
     intro h0
     have hc : g₀_slice.coeff n₀ = 0 := congrArg (fun p : MvPolynomial σ R ↦ p.coeff n₀) h0
     rw [coeff_filter_sum, ite_eq_left hn₀_filt] at hc
     exact mem_support_iff.mp hn₀ hc
   obtain ⟨c, hc_supp⟩ :=
-    Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp (mul_ne_zero hf₀_ne hg₀_ne))
+    Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp (mul_ne_zero hf₀_ne hg₀_ne))
   have hc_filt : c.filter (· ∈ S) = u₀ := by
     obtain ⟨m₁, hm₁, m₂, hm₂, rfl⟩ := Finset.mem_add.mp (support_mul f₀_slice g₀_slice hc_supp)
     have hm₁_f : m₁.filter (· ∈ S) = u₀ := by
@@ -831,7 +837,7 @@ private lemma purePowerIdeal_mul_mem_contradiction (a : σ →₀ ℕ) {f g : Mv
     ext i
     by_cases hi : i ∈ S
     · have h1 := congrArg (· i) hm₁_f; have h2 := congrArg (· i) hm₂_f
-      simp only [Finsupp.filter_apply_pos _ _ hi, Finsupp.add_apply, Finsupp.zero_apply] at h1 h2 ⊢
+      simp only [Finsupp.filter_apply_pos _ _ hi, add_apply, zero_apply] at h1 h2 ⊢
       omega
     · simp [Finsupp.filter_apply_neg _ _ hi, u₀]
   have hcoeff_eq : (f * g).coeff c = (f₀_slice * g₀_slice).coeff c := by
@@ -846,7 +852,7 @@ private lemma purePowerIdeal_mul_mem_contradiction (a : σ →₀ ℕ) {f g : Mv
     have hp_supp : pq.1 ∈ f.support := mem_support_iff.mpr hp0
     have hp_B : pq.1 ∈ B := Finset.mem_filter.mpr ⟨hp_supp, fun i hi ↦ by
       have hle : pq.1 i ≤ c i := by
-        have := congrArg (· i) hpq_eq; simp only [Finsupp.add_apply] at this; omega
+        have := congrArg (· i) hpq_eq; simp only [add_apply] at this; omega
       have hci : c i = u₀ i := by
         have := congrArg (· i) hc_filt; rwa [Finsupp.filter_apply_pos _ _ hi] at this
       exact lt_of_le_of_lt hle (hci ▸ hu₀_lt i hi)⟩
@@ -860,13 +866,13 @@ private lemma purePowerIdeal_mul_mem_contradiction (a : σ →₀ ℕ) {f g : Mv
       (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Nat.zero_le _).mp (by omega : sDeg pq.2 = 0)
     have hpq2_filt : pq.2.filter (· ∈ S) = 0 := Finsupp.ext fun i ↦ by
       by_cases hi : i ∈ S
-      · rw [Finsupp.filter_apply_pos _ _ hi, Finsupp.zero_apply]; exact hzero i hi
-      · rw [Finsupp.filter_apply_neg _ _ hi, Finsupp.zero_apply]
+      · rw [Finsupp.filter_apply_pos _ _ hi, zero_apply]; exact hzero i hi
+      · rw [Finsupp.filter_apply_neg _ _ hi, zero_apply]
     have hpq1_filt : pq.1.filter (· ∈ S) = u₀ := Finsupp.ext fun i ↦ by
       by_cases hi : i ∈ S
       · have hsum := congrArg (· i) hpq_eq; have hc_i := congrArg (· i) hc_filt
         have hz := hzero i hi
-        simp only [Finsupp.add_apply, Finsupp.filter_apply_pos _ _ hi] at hsum hc_i ⊢; omega
+        simp only [add_apply, Finsupp.filter_apply_pos _ _ hi] at hsum hc_i ⊢; omega
       · simp [Finsupp.filter_apply_neg _ _ hi, u₀]
     change f.coeff pq.1 * g.coeff pq.2 = f₀_slice.coeff pq.1 * g₀_slice.coeff pq.2
     rw [coeff_filter_sum, coeff_filter_sum, ite_eq_left hpq1_filt, ite_eq_left hpq2_filt]

@@ -31,6 +31,12 @@ graph.
 - `FirstOrder.Language.CoreVertex`, `FirstOrder.Language.coreLeafCount`,
   `FirstOrder.Language.NonElemVertex`, `FirstOrder.Language.StructureCodingVertex`: gadget vertex
   hierarchy of Hodges's structure-coding graph.
+
+## References
+
+* Amitayu Banerjee, Zalán Molnár, Alexa Gopaulsingh, *Distinguishing colorings, proper
+  colorings, and covering properties without the Axiom of Choice*, arXiv:2309.06116 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,14 +56,14 @@ distinct: $\bigwedge_{i \ne j} \neg(x_{f(i)} = x_{f(j)})$. -/
 noncomputable def pairwiseDistinctFormula (L : Language.{u₁, u₂}) {α : Type*} (n : ℕ)
     (f : Fin n → α) : L.Formula α :=
   Formula.iInf fun p : {q : Fin n × Fin n // q.1 ≠ q.2} ↦
-    ∼(Term.equal (Term.var (f p.1.1)) (Term.var (f p.1.2)))
+    ∼(Term.equal (Term.var (f p.val.1)) (Term.var (f p.val.2)))
 
 /-- Definitional expansion of `pairwiseDistinctFormula`. -/
 theorem pairwiseDistinctFormula_def (L : Language.{u₁, u₂}) {α : Type*} (n : ℕ)
     (f : Fin n → α) :
     pairwiseDistinctFormula L n f =
       Formula.iInf fun p : {q : Fin n × Fin n // q.1 ≠ q.2} ↦
-        ∼(Term.equal (Term.var (f p.1.1)) (Term.var (f p.1.2))) :=
+        ∼(Term.equal (Term.var (f p.val.1)) (Term.var (f p.val.2))) :=
   rfl
 
 /-- Under an assignment `v : α → M`, `pairwiseDistinctFormula L n f` holds if and only if `v ∘ f`
@@ -156,7 +162,7 @@ theorem realize_graphHasAtLeastNeighborsFormula_iff {V : Type*} (Γ : SimpleGrap
     realize_graphAdjVar, Sum.elim_inl, Sum.elim_inr]
   exact ⟨fun ⟨w, hne, hadj⟩ ↦ ⟨fun i ↦ ⟨w i, hadj i⟩,
       fun i j hij ↦ hne (congrArg Subtype.val hij)⟩,
-    fun ⟨u, hu⟩ ↦ ⟨fun i ↦ (u i).1, fun i j h ↦ hu (Subtype.ext h), fun i ↦ (u i).2⟩⟩
+    fun ⟨u, hu⟩ ↦ ⟨fun i ↦ (u i).val, fun i j h ↦ hu (Subtype.ext h), fun i ↦ (u i).property⟩⟩
 
 /-- Unary `Language.graph` formula asserting that vertex `x₀` has finite degree at least `n` and
 less than `n + 1` (hence degree exactly `n`). -/
@@ -274,10 +280,10 @@ theorem realize_graphHasExactNeighborsFormula_top_fin_three :
   have hnot3 : ¬ ∃ u : Fin 3 → {w : Fin 3 // (⊤ : SimpleGraph (Fin 3)).Adj 0 w},
       Function.Injective u := by
     rintro ⟨u, hu⟩
-    have hval_inj : Function.Injective (fun i : Fin 3 ↦ (u i).1) :=
+    have hval_inj : Function.Injective (fun i : Fin 3 ↦ (u i).val) :=
       fun i j h ↦ hu (Subtype.ext h)
     obtain ⟨i, hi⟩ := Finite.surjective_of_injective hval_inj 0
-    exact (SimpleGraph.top_adj 0 (u i).1).mp (u i).2 hi.symm
+    exact (SimpleGraph.top_adj 0 (u i).val).mp (u i).property hi.symm
   rw [realize_graphHasExactNeighborsFormula_iff, realize_graphHasExactNeighborsFormula_iff]
   exact ⟨⟨h2, hnot3⟩, fun h ↦ h.2 h2⟩
 
@@ -355,7 +361,7 @@ inductive CoreVertex : Type u
   /-- Output-slot connector vertex for a function-graph witness `t`. -/
   | funOutConn (t : FunWitness L M) : CoreVertex
   /-- `i`-th input-slot connector vertex for a function-graph witness `t`. -/
-  | funInConn (t : FunWitness L M) (i : Fin t.1.2.1) : CoreVertex
+  | funInConn (t : FunWitness L M) (i : Fin t.val.2.1) : CoreVertex
   /-- Central hub vertex for a relation witness `t`. -/
   | relHub (t : RelWitness L M) : CoreVertex
   /-- Degree-calibrating hub-padding vertex for a relation witness `t`. -/
@@ -363,7 +369,7 @@ inductive CoreVertex : Type u
   /-- Symbol-tag vertex encoding the relation symbol code of `t`. -/
   | relSymTag (t : RelWitness L M) : CoreVertex
   /-- `i`-th argument-slot connector vertex for a relation witness `t`. -/
-  | relConn (t : RelWitness L M) (i : Fin t.1.2.1) : CoreVertex
+  | relConn (t : RelWitness L M) (i : Fin t.val.2.1) : CoreVertex
 
 /-- Number of dedicated pendant leaves attached to each `CoreVertex L M` so that symbol-tag and
 argument-connector vertices are uniquely identified by their degrees. -/
@@ -372,13 +378,13 @@ def coreLeafCount : CoreVertex L M → ℕ
   | .elemTri₁ _ => 0
   | .elemTri₂ _ => 0
   | .funHub _ => 0
-  | .funSymTag t => 4 * t.1.1 + 4
+  | .funSymTag t => 4 * t.val.1 + 4
   | .funOutConn _ => 2
-  | .funInConn _ i => 2 * i.1 + 4
+  | .funInConn _ i => 2 * i.val + 4
   | .relHub _ => 0
   | .relHubPad _ => 1
-  | .relSymTag t => 4 * t.1.1 + 6
-  | .relConn _ i => 2 * i.1 + 4
+  | .relSymTag t => 4 * t.val.1 + 6
+  | .relConn _ i => 2 * i.val + 4
 
 /-- Dedicated core leaf count of `.elemTri₁ a` is `0`. -/
 theorem coreLeafCount_elemTri₁ (a : M) : coreLeafCount (L := L) (.elemTri₁ a) = 0 := rfl
@@ -391,14 +397,14 @@ theorem coreLeafCount_funHub (t : FunWitness L M) : coreLeafCount (.funHub t) = 
 
 /-- Dedicated core leaf count of `.funSymTag t` is `4 * t.1.1 + 4`. -/
 theorem coreLeafCount_funSymTag (t : FunWitness L M) :
-    coreLeafCount (.funSymTag t) = 4 * t.1.1 + 4 := rfl
+    coreLeafCount (.funSymTag t) = 4 * t.val.1 + 4 := rfl
 
 /-- Dedicated core leaf count of `.funOutConn t` is `2`. -/
 theorem coreLeafCount_funOutConn (t : FunWitness L M) : coreLeafCount (.funOutConn t) = 2 := rfl
 
 /-- Dedicated core leaf count of `.funInConn t i` is `2 * i.1 + 4`. -/
-theorem coreLeafCount_funInConn (t : FunWitness L M) (i : Fin t.1.2.1) :
-    coreLeafCount (.funInConn t i) = 2 * i.1 + 4 := rfl
+theorem coreLeafCount_funInConn (t : FunWitness L M) (i : Fin t.val.2.1) :
+    coreLeafCount (.funInConn t i) = 2 * i.val + 4 := rfl
 
 /-- Dedicated core leaf count of `.relHub t` is `0`. -/
 theorem coreLeafCount_relHub (t : RelWitness L M) : coreLeafCount (.relHub t) = 0 := rfl
@@ -408,11 +414,11 @@ theorem coreLeafCount_relHubPad (t : RelWitness L M) : coreLeafCount (.relHubPad
 
 /-- Dedicated core leaf count of `.relSymTag t` is `4 * t.1.1 + 6`. -/
 theorem coreLeafCount_relSymTag (t : RelWitness L M) :
-    coreLeafCount (.relSymTag t) = 4 * t.1.1 + 6 := rfl
+    coreLeafCount (.relSymTag t) = 4 * t.val.1 + 6 := rfl
 
 /-- Dedicated core leaf count of `.relConn t i` is `2 * i.1 + 4`. -/
-theorem coreLeafCount_relConn (t : RelWitness L M) (i : Fin t.1.2.1) :
-    coreLeafCount (.relConn t i) = 2 * i.1 + 4 := rfl
+theorem coreLeafCount_relConn (t : RelWitness L M) (i : Fin t.val.2.1) :
+    coreLeafCount (.relConn t i) = 2 * i.val + 4 := rfl
 
 variable (L M) in
 /-- Non-element vertices in Hodges's structure-coding graph of `(L, M)`, consisting of core gadget
@@ -446,9 +452,9 @@ instance instCountableStructureCodingVertex [Countable M] :
   have : Countable (CoreVertex L M) := by
     refine Function.Injective.countable
       (β := ((M ⊕ M) ⊕ (FunWitness L M ⊕ (FunWitness L M ⊕ FunWitness L M))) ⊕
-        ((Σ t : FunWitness L M, Fin t.1.2.1) ⊕
+        ((Σ t : FunWitness L M, Fin t.val.2.1) ⊕
           ((RelWitness L M ⊕ (RelWitness L M ⊕ RelWitness L M)) ⊕
-            (Σ t : RelWitness L M, Fin t.1.2.1))))
+            (Σ t : RelWitness L M, Fin t.val.2.1))))
       (f := fun v : CoreVertex L M ↦
         match v with
         | .elemTri₁ a => Sum.inl (Sum.inl (Sum.inl a))

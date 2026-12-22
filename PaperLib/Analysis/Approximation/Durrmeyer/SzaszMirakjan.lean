@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -44,6 +44,11 @@ two-operator Fubini composition formula, proved under standard Lean axioms.
   $W_\alpha \to W_{\alpha n / (n - \alpha)}$
   (`MeasureTheory.szaszDurrmeyer_mem_expGrowthSubmodule`), and two-operator Fubini integral exchange
   (`MeasureTheory.szaszDurrmeyer_comp_eq_integral`).
+
+## References
+
+* Ulrich Abel, Ana Maria Acu, Margareta Heilmann, Ioan Raşa, *Kernels for composition of
+  positive linear operators*, arXiv:2506.23579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -469,31 +474,33 @@ theorem continuous_szaszDurrmeyerKernel (n : ℝ) :
   let R : ℝ := ‖p₀‖ + 1
   let S : Set (ℝ × ℝ) := Metric.closedBall 0 R
   have hmem : S ∈ 𝓝 p₀ := Metric.closedBall_mem_nhds_of_mem (by simp [R])
-  have hcontS : Continuous fun q : S ↦ ∑' k : ℕ, szaszBasis n k q.1.1 * szaszBasis n k q.1.2 := by
+  have hcontS : Continuous fun q : S ↦
+      ∑' k : ℕ, szaszBasis n k q.val.1 * szaszBasis n k q.val.2 := by
     refine continuous_tsum
-      (fun k ↦ ((continuous_szaszBasis n k).comp (continuous_fst.comp continuous_subtype_val)).mul
-        ((continuous_szaszBasis n k).comp (continuous_snd.comp continuous_subtype_val)))
+      (fun k ↦ ((continuous_szaszBasis n k).comp (continuous_fst.comp continuous_subtypeVal)).mul
+        ((continuous_szaszBasis n k).comp (continuous_snd.comp continuous_subtypeVal)))
       ((summable_szaszBasis |n| R).mul_left (Real.exp (4 * |n| * R))) fun k q ↦ ?_
-    have hq : ‖q.1‖ ≤ R := by simpa only [S, Metric.mem_closedBall, dist_zero_right] using q.2
-    have hx : |q.1.1| ≤ R := (norm_fst_le q.1).trans hq
-    have hy : |q.1.2| ≤ R := (norm_snd_le q.1).trans hq
+    have hq : ‖q.val‖ ≤ R := by
+        simpa only [S, Metric.mem_closedBall, dist_zero_right] using q.property
+    have hx : |q.val.1| ≤ R := (norm_fst_le q.val).trans hq
+    have hy : |q.val.2| ≤ R := (norm_snd_le q.val).trans hq
     rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-    have hbx : |szaszBasis n k q.1.1| ≤ Real.exp (2 * |n| * R) * szaszBasis |n| k R := by
-      have hx' : |q.1.1| ≤ R := hx
-      rw [abs_szaszBasis n k q.1.1, szaszBasis_apply, szaszBasis_apply]
+    have hbx : |szaszBasis n k q.val.1| ≤ Real.exp (2 * |n| * R) * szaszBasis |n| k R := by
+      have hx' : |q.val.1| ≤ R := hx
+      rw [abs_szaszBasis n k q.val.1, szaszBasis_apply, szaszBasis_apply]
       have hfac : (0 : ℝ) < k.factorial := Nat.cast_pos.mpr k.factorial_pos
-      have h1 : |n * q.1.1| ≤ |n| * R := by
+      have h1 : |n * q.val.1| ≤ |n| * R := by
         rw [abs_mul]
         exact mul_le_mul_of_nonneg_left hx' (abs_nonneg n)
-      have h2 : -(n * q.1.1) ≤ |n| * R := (neg_le_abs _).trans h1
-      have hexp' : Real.exp (|n * q.1.1| - n * q.1.1) * Real.exp (-(|n| * |q.1.1|)) ≤
+      have h2 : -(n * q.val.1) ≤ |n| * R := (neg_le_abs _).trans h1
+      have hexp' : Real.exp (|n * q.val.1| - n * q.val.1) * Real.exp (-(|n| * |q.val.1|)) ≤
           Real.exp (2 * |n| * R) * Real.exp (-(|n| * R)) := by
         rw [← Real.exp_add, ← Real.exp_add, ← abs_mul]
         exact Real.exp_le_exp.mpr (by linarith)
-      calc Real.exp (|n * q.1.1| - n * q.1.1) *
-            ((|n| * |q.1.1|) ^ k / (k.factorial : ℝ) * Real.exp (-(|n| * |q.1.1|)))
-        _ = |n * q.1.1| ^ k / (k.factorial : ℝ) *
-            (Real.exp (|n * q.1.1| - n * q.1.1) * Real.exp (-(|n| * |q.1.1|))) := by
+      calc Real.exp (|n * q.val.1| - n * q.val.1) *
+            ((|n| * |q.val.1|) ^ k / (k.factorial : ℝ) * Real.exp (-(|n| * |q.val.1|)))
+        _ = |n * q.val.1| ^ k / (k.factorial : ℝ) *
+            (Real.exp (|n * q.val.1| - n * q.val.1) * Real.exp (-(|n| * |q.val.1|))) := by
             rw [abs_mul]
             ring
         _ ≤ (|n| * R) ^ k / (k.factorial : ℝ) *
@@ -501,23 +508,23 @@ theorem continuous_szaszDurrmeyerKernel (n : ℝ) :
             gcongr
         _ = Real.exp (2 * |n| * R) *
             ((|n| * R) ^ k / (k.factorial : ℝ) * Real.exp (-(|n| * R))) := by ring
-    have hby : |szaszBasis n k q.1.2| ≤ Real.exp (2 * |n| * R) := by
-      rw [abs_szaszBasis n k q.1.2]
-      have h1 : |n * q.1.2| ≤ |n| * R := by
+    have hby : |szaszBasis n k q.val.2| ≤ Real.exp (2 * |n| * R) := by
+      rw [abs_szaszBasis n k q.val.2]
+      have h1 : |n * q.val.2| ≤ |n| * R := by
         rw [abs_mul]
         exact mul_le_mul_of_nonneg_left hy (abs_nonneg n)
-      have h2 : -(n * q.1.2) ≤ |n * q.1.2| := neg_le_abs _
-      have hexp : Real.exp (|n * q.1.2| - n * q.1.2) ≤ Real.exp (2 * |n| * R) :=
+      have h2 : -(n * q.val.2) ≤ |n * q.val.2| := neg_le_abs _
+      have hexp : Real.exp (|n * q.val.2| - n * q.val.2) ≤ Real.exp (2 * |n| * R) :=
         Real.exp_le_exp.mpr (by linarith)
-      have hb1 : szaszBasis |n| k |q.1.2| ≤ 1 :=
+      have hb1 : szaszBasis |n| k |q.val.2| ≤ 1 :=
         szaszBasis_le_one (abs_nonneg n) (abs_nonneg _) k
-      calc Real.exp (|n * q.1.2| - n * q.1.2) * szaszBasis |n| k |q.1.2|
+      calc Real.exp (|n * q.val.2| - n * q.val.2) * szaszBasis |n| k |q.val.2|
         _ ≤ Real.exp (2 * |n| * R) * 1 :=
             mul_le_mul hexp hb1 (szaszBasis_nonneg (abs_nonneg n) (abs_nonneg _) k)
               (Real.exp_nonneg _)
         _ = Real.exp (2 * |n| * R) := mul_one _
     have hR0 : 0 ≤ R := by positivity
-    calc |szaszBasis n k q.1.1| * |szaszBasis n k q.1.2|
+    calc |szaszBasis n k q.val.1| * |szaszBasis n k q.val.2|
       _ ≤ (Real.exp (2 * |n| * R) * szaszBasis |n| k R) * Real.exp (2 * |n| * R) :=
           mul_le_mul hbx hby (abs_nonneg _)
             (mul_nonneg (Real.exp_nonneg _) (szaszBasis_nonneg (abs_nonneg n) hR0 k))

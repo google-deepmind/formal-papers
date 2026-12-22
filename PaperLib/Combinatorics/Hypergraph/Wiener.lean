@@ -32,6 +32,11 @@ components in hypertrees, and Rodríguez-Velázquez's cut-method Wiener index fo
   `IsHypertree.wienerIndex_eq_sum_edge_pairs`).
 - `Hypergraph.exists_isHypertree_wienerIndex_and_not_isAcyclic`: `[Nontrivial]` positive and
   negative witnesses on `Fin 4` and `Fin 3`, with explicit Wiener index evaluation.
+
+## References
+
+* Sandi Klavžar, Gašper Domen Romih, *The Cut Method on Hypergraphs for the Wiener Index*,
+  arXiv:2303.11644 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ theorem two_mul_unorderedPairProdSum [DecidableEq α] (s : Finset α) (w : α �
 /-- Congruence for `unorderedPairProdSum` along a bijection between finsets preserving weights. -/
 theorem unorderedPairProdSum_congr_equiv {β : Type*}
     {s : Finset α} {t : Finset β} {w₁ : α → ℕ} {w₂ : β → ℕ}
-    (e : {x // x ∈ s} ≃ {y // y ∈ t}) (hw : ∀ x : {x // x ∈ s}, w₁ x.1 = w₂ (e x).1) :
+    (e : {x // x ∈ s} ≃ {y // y ∈ t}) (hw : ∀ x : {x // x ∈ s}, w₁ x.val = w₂ (e x).val) :
     unorderedPairProdSum s w₁ = unorderedPairProdSum t w₂ := by
   classical
   have h2 : 2 * unorderedPairProdSum s w₁ = 2 * unorderedPairProdSum t w₂ := by
@@ -161,10 +166,10 @@ theorem unorderedPairProdSum_congr_equiv {β : Type*}
     refine Finset.sum_equiv e (by simp) fun x _ ↦ ?_
     rw [← Finset.sum_attach s, ← Finset.sum_attach t]
     refine Finset.sum_equiv e (by simp) fun y _ ↦ ?_
-    have hne : (x.1 ≠ y.1) ↔ ((e x).1 ≠ (e y).1) := by
+    have hne : (x.val ≠ y.val) ↔ ((e x).val ≠ (e y).val) := by
       simp [Subtype.ext_iff.symm, e.injective.eq_iff]
-    by_cases hxy : x.1 = y.1
-    · have hex : (e x).1 = (e y).1 := by rw [Subtype.ext hxy]
+    by_cases hxy : x.val = y.val
+    · have hex : (e x).val = (e y).val := by rw [Subtype.ext hxy]
       simp [hxy, hex]
     · simp [hxy, hne.mp hxy, hw x, hw y]
   omega
@@ -227,18 +232,18 @@ theorem bot_wienerIndex : (⊥ : Hypergraph V).wienerIndex = 0 :=
 theorem Iso.wienerIndex_eq {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H) :
     G.wienerIndex = H.wienerIndex := by
   rw [wienerIndex_def, wienerIndex_def]; congr 1
-  have hinner : ∀ u : V(G), (∑ᶠ v : V(G), G.dist u.1 v.1) =
-      ∑ᶠ w : V(H), H.dist (φ.toEquiv u).1 w.1 := fun u ↦ by
-    rw [← finsum_comp_equiv φ.toEquiv (f := fun w : V(H) ↦ H.dist (φ.toEquiv u).1 w.1)]
+  have hinner : ∀ u : V(G), (∑ᶠ v : V(G), G.dist u.val v.val) =
+      ∑ᶠ w : V(H), H.dist (φ.toEquiv u).val w.val := fun u ↦ by
+    rw [← finsum_comp_equiv φ.toEquiv (f := fun w : V(H) ↦ H.dist (φ.toEquiv u).val w.val)]
     congr 1; ext v; exact (φ.dist_eq u v).symm
   rw [← finsum_subtype_eq_finsum_cond (· ∈ V(G)), ← finsum_subtype_eq_finsum_cond (· ∈ V(H))]
-  have hG : (∑ᶠ u : V(G), ∑ᶠ v ∈ V(G), G.dist u.1 v) =
-      ∑ᶠ u : V(G), ∑ᶠ v : V(G), G.dist u.1 v.1 := by
+  have hG : (∑ᶠ u : V(G), ∑ᶠ v ∈ V(G), G.dist u.val v) =
+      ∑ᶠ u : V(G), ∑ᶠ v : V(G), G.dist u.val v.val := by
     congr 1; ext u; exact (finsum_subtype_eq_finsum_cond (· ∈ V(G))).symm
-  have hH : (∑ᶠ u : V(H), ∑ᶠ v ∈ V(H), H.dist u.1 v) =
-      ∑ᶠ u : V(H), ∑ᶠ v : V(H), H.dist u.1 v.1 := by
+  have hH : (∑ᶠ u : V(H), ∑ᶠ v ∈ V(H), H.dist u.val v) =
+      ∑ᶠ u : V(H), ∑ᶠ v : V(H), H.dist u.val v.val := by
     congr 1; ext u; exact (finsum_subtype_eq_finsum_cond (· ∈ V(H))).symm
-  rw [hG, hH, ← finsum_comp_equiv φ.toEquiv (f := fun u : V(H) ↦ ∑ᶠ v : V(H), H.dist u.1 v.1)]
+  rw [hG, hH, ← finsum_comp_equiv φ.toEquiv (f := fun u : V(H) ↦ ∑ᶠ v : V(H), H.dist u.val v.val)]
   congr 1; ext u; exact hinner u
 
 end WienerIndex
@@ -364,13 +369,13 @@ private lemma Walk.toLeviWalk_injective {H : Hypergraph V} {u v : V}
 
 private lemma ofLeviWalk_aux {H : Hypergraph V} :
     ∀ n : ℕ, ∀ {u v : V(H)} (p : H.leviGraph.Walk (Sum.inl u) (Sum.inl v)),
-      p.length = n → p.support.Nodup → ∃ w : H.Walk u.1 v.1, w.toLeviWalk = p := by
+      p.length = n → p.support.Nodup → ∃ w : H.Walk u.val v.val, w.toLeviWalk = p := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro u v p hlen hnd
     cases p with
-    | nil => exact ⟨.nil u.2, rfl⟩
+    | nil => exact ⟨.nil u.property, rfl⟩
     | @cons _ y _ h₁ q₁ =>
       cases y with
       | inl _ => exact h₁.elim
@@ -382,14 +387,14 @@ private lemma ofLeviWalk_aux {H : Hypergraph V} :
           | inl wv =>
             simp only [SimpleGraph.Walk.support_cons, List.nodup_cons, List.mem_cons,
               reduceCtorEq, false_or] at hnd
-            have huv : u.1 ≠ wv.1 := fun heq ↦
+            have huv : u.val ≠ wv.val := fun heq ↦
               hnd.1 (by rw [Subtype.ext heq]; exact q.start_mem_support)
             obtain ⟨r, hr⟩ := ih q.length (by simp at hlen; omega) q rfl hnd.2.2
-            exact ⟨.cons e.1 e.2 h₁ h₂ huv r, by simp only [Walk.toLeviWalk, hr]⟩
+            exact ⟨.cons e.val e.property h₁ h₂ huv r, by simp only [Walk.toLeviWalk, hr]⟩
 
 private lemma leviCycle_to_bergeCycle_inl {H : Hypergraph V} {v : V(H)}
     (c : H.leviGraph.Walk (Sum.inl v) (Sum.inl v)) (hc : c.IsCycle) :
-    ∃ w : H.Walk v.1 v.1, w.IsCycle := by
+    ∃ w : H.Walk v.val v.val, w.IsCycle := by
   have h4 : 4 ≤ c.length := Nat.cast_le.mp (H.four_le_egirth_leviGraph.trans hc.egirth_le_length)
   cases c with
   | nil => simp at h4
@@ -405,7 +410,7 @@ private lemma leviCycle_to_bergeCycle_inl {H : Hypergraph V} {v : V(H)}
           have hnd := hc.support_nodup
           simp only [SimpleGraph.Walk.support_cons, List.tail_cons, List.nodup_cons] at hnd
           obtain ⟨r, hr⟩ := ofLeviWalk_aux q.length q rfl hnd.2
-          have hvne : v.1 ≠ wv.1 := fun heq ↦ by
+          have hvne : v.val ≠ wv.val := fun heq ↦ by
             cases q with
             | nil => simp at h4
             | cons _ q' =>
@@ -417,7 +422,7 @@ private lemma leviCycle_to_bergeCycle_inl {H : Hypergraph V} {v : V(H)}
               exact (List.nodup_cons.mp hnd.2).1 hmem
           have hrp : r.IsPath :=
             (Walk.isPath_toLeviWalk_iff r).mp (by rw [hr, SimpleGraph.Walk.isPath_def]; exact hnd.2)
-          refine ⟨.cons e.1 e.2 h₁ h₂ hvne r, ?_, hrp.1,
+          refine ⟨.cons e.val e.property h₁ h₂ hvne r, ?_, hrp.1,
             List.nodup_cons.mpr ⟨fun hm ↦ hnd.1 (hr ▸ (Walk.support_toLeviWalk_inr r).mpr hm),
               hrp.2⟩⟩
           have hqlen : q.length = 2 * r.length := by rw [← hr]; exact r.length_toLeviWalk
@@ -631,7 +636,7 @@ private lemma isPath_of_length_eq_dist {H : Hypergraph V} :
       refine le_antisymm ?_ (H.dist_le_walk_length p)
       have htri := H.dist_triangle_of_vertReachable
         (VertReachable.of_mem_edgeSet he ha hc) p.vertReachable
-      rw [dist_eq_one_iff.mpr ⟨hac, e, he, ha, hc⟩] at htri
+      rw [dist_eq_one_iff.mpr ⟨hac, hac, e, he, ha, hc⟩] at htri
       simp only [Walk.length_cons] at hlen; omega
     have hp := isPath_of_length_eq_dist p hplen
     refine ⟨List.nodup_cons.mpr ⟨fun hap ↦ ?_, hp.1⟩, List.nodup_cons.mpr ⟨fun hep ↦ ?_, hp.2⟩⟩
@@ -757,25 +762,26 @@ theorem IsHypertree.wienerIndex_eq_sum_edge_pairs {H : Hypergraph V} (hT : H.IsH
     H.wienerIndex =
       ∑ e ∈ (H.finite_edgeSet_of_finite_vertexSet hV).toFinset.attach,
         unorderedPairProdSum (H.finite_of_mem_edgeSet hV
-            ((H.finite_edgeSet_of_finite_vertexSet hV).mem_toFinset.mp e.2)).toFinset
-          (fun a ↦ ((H.deleteEdge e.1).componentOf a).ncard) := by
+            ((H.finite_edgeSet_of_finite_vertexSet hV).mem_toFinset.mp e.property)).toFinset
+          (fun a ↦ ((H.deleteEdge e.val).componentOf a).ncard) := by
   classical
   have hEfin := H.finite_edgeSet_of_finite_vertexSet hV
   rw [hT.wienerIndex_eq_sum_deleteEdge hV, ← Finset.sum_attach hEfin.toFinset]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  have heE : e.1 ∈ E(H) := hEfin.mem_toFinset.mp e.2
-  have hef : e.1.Finite := H.finite_of_mem_edgeSet hV heE
-  have hCfin := (H.deleteEdge e.1).finite_components hV
+  have heE : e.val ∈ E(H) := hEfin.mem_toFinset.mp e.property
+  have hef : e.val.Finite := H.finite_of_mem_edgeSet hV heE
+  have hCfin := (H.deleteEdge e.val).finite_components hV
   obtain ⟨himg, hinj⟩ := hT.deleteEdge_components_eq_image heE
   let eqv : {a // a ∈ hef.toFinset} ≃ {C // C ∈ hCfin.toFinset} :=
     Equiv.ofBijective
-      (fun a ↦ ⟨(H.deleteEdge e.1).componentOf a.1,
-        hCfin.mem_toFinset.mpr (himg ▸ Set.mem_image_of_mem _ (hef.mem_toFinset.mp a.2))⟩)
-      ⟨fun a b hab ↦ Subtype.ext (hinj (hef.mem_toFinset.mp a.2) (hef.mem_toFinset.mp b.2)
+      (fun a ↦ ⟨(H.deleteEdge e.val).componentOf a.val,
+        hCfin.mem_toFinset.mpr (himg ▸ Set.mem_image_of_mem _ (hef.mem_toFinset.mp a.property))⟩)
+      ⟨fun a b hab ↦ Subtype.ext (hinj (hef.mem_toFinset.mp a.property)
+          (hef.mem_toFinset.mp b.property)
           (congrArg Subtype.val hab)),
        fun C ↦ by
-         obtain ⟨a, ha, haC⟩ := (himg ▸ hCfin.mem_toFinset.mp C.2 :
-           C.1 ∈ (H.deleteEdge e.1).componentOf '' e.1)
+         obtain ⟨a, ha, haC⟩ := (himg ▸ hCfin.mem_toFinset.mp C.property :
+           C.val ∈ (H.deleteEdge e.val).componentOf '' e.val)
          exact ⟨⟨a, hef.mem_toFinset.mpr ha⟩, Subtype.ext haC⟩⟩
   exact (unorderedPairProdSum_congr_equiv eqv fun _ ↦ rfl).symm
 
@@ -840,9 +846,9 @@ private lemma witnessHypertree_dist_table (u v : Fin 4) :
   have hconn := witnessHypertree_isConnected
   have h012 : ∀ a b : Fin 4, a ∈ ({0, 1, 2} : Set (Fin 4)) → b ∈ ({0, 1, 2} : Set (Fin 4)) →
       a ≠ b → witnessHypertree.dist a b = 1 := fun a b ha hb hab ↦
-    dist_eq_one_iff.mpr ⟨hab, {0, 1, 2}, Or.inl rfl, ha, hb⟩
+    dist_eq_one_iff.mpr ⟨hab, hab, {0, 1, 2}, Or.inl rfl, ha, hb⟩
   have h23 : witnessHypertree.dist 2 3 = 1 :=
-    dist_eq_one_iff.mpr ⟨by decide, {2, 3}, Or.inr rfl, by simp, by simp⟩
+    dist_eq_one_iff.mpr ⟨by decide, by decide, {2, 3}, Or.inr rfl, by simp, by simp⟩
   have h32 : witnessHypertree.dist 3 2 = 1 := by rw [witnessHypertree.dist_comm]; exact h23
   have h3_far : ∀ x : Fin 4, x = 0 ∨ x = 1 → witnessHypertree.dist 3 x = 2 := by
     intro x hx
@@ -852,8 +858,9 @@ private lemma witnessHypertree_dist_table (u v : Fin 4) :
     have hle : witnessHypertree.dist 3 x ≤ 2 :=
       (hconn.dist_triangle (Set.mem_univ 3) (Set.mem_univ 2) (Set.mem_univ x)).trans_eq
         (by rw [h32, h012 2 x (by simp) hx012 h2x])
-    have hne1 : witnessHypertree.dist 3 x ≠ 1 := dist_eq_one_iff.not.mpr fun ⟨_, e, he, h3, hxe⟩ ↦
-      by rcases he with rfl | rfl <;> rcases hx with rfl | rfl <;> simp at h3 hxe
+    have hne1 : witnessHypertree.dist 3 x ≠ 1 :=
+      dist_eq_one_iff.not.mpr fun ⟨_, _, e, he, h3, hxe⟩ ↦ by
+        rcases he with rfl | rfl <;> rcases hx with rfl | rfl <;> simp at h3 hxe
     have hne0 := (hconn.dist_eq_zero_iff (Set.mem_univ 3) (Set.mem_univ x)).not.mpr h3x
     omega
   fin_cases u <;> fin_cases v

@@ -41,6 +41,11 @@ Logarithmic derivative identities for $L$-functions $F$ in the Selberg class $\m
 - `SelbergClass.SelbergLFunction.IsSelbergClass.logDeriv_funVal_eq_neg_LSeries_genVonMangoldt`
 - `SelbergClass.SelbergLFunction.IsSelbergClass.logDeriv_xiFunction_eq_of_one_lt_re`
 - `SelbergClass.SelbergLFunction.IsSelbergClass.logDeriv_xiFunction_one_sub_conj`
+
+## References
+
+* Michael Farmer, *Strong multiplicity one for the Selberg class*, arXiv:2101.02771 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ private lemma nat_div_cpow_eq {a b : ℕ} (hb : 0 < b) (z : ℂ) :
   have hcp := congrArg (· ^ z)
     (show ((a : ℝ) : ℂ) = (((a : ℝ) / (b : ℝ) : ℝ) : ℂ) * ((b : ℝ) : ℂ)
       by rw [← Complex.ofReal_mul, div_mul_cancel₀ _ hb0.ne'])
-  rw [Complex.mul_cpow_ofReal_nonneg (div_nonneg (Nat.cast_nonneg a) hb0.le) hb0.le z] at hcp
+  rw [Complex.ofReal_mul_cpow (div_nonneg (Nat.cast_nonneg a) hb0.le) _ z] at hcp
   simp only [Complex.ofReal_natCast, Complex.ofReal_div] at hcp
   exact eq_div_of_mul_eq
     (Complex.cpow_ne_zero_iff.mpr (Or.inl (Nat.cast_ne_zero.mpr hb.ne'))) hcp.symm
@@ -91,8 +96,7 @@ private lemma fin_prod_nat_cpow {k : ℕ} (f : Fin k → ℕ) (z : ℂ) :
   | zero => simp
   | succ k ih =>
     rw [Fin.prod_univ_succ, ih (fun i ↦ f i.succ), Fin.prod_univ_succ, Nat.cast_mul,
-      ← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-      Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+      ← Complex.ofReal_natCast, Complex.ofReal_mul_cpow (Nat.cast_nonneg _)]
 
 private theorem finset_Icc_dirichlet_poly_coeff_eq {p M : ℕ} (hp : 2 ≤ p) (hpM : p ≤ M)
     {β : ℕ → ℂ} {L : ℂ}
@@ -655,35 +659,36 @@ theorem lSeriesSummable_logDerivCoeff (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 
   have h2_lt : (2 : ℝ) ^ (θ' - σ) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
   have hden_pos : 0 < 1 - (2 : ℝ) ^ (θ' - σ) := sub_pos.mpr h2_lt
   have hsum_pk : Summable fun q : {p : ℕ // p.Prime} × ℕ ↦
-      C₂' * ((q.1.1 : ℝ) ^ (θ' - σ)) ^ (q.2 + 2) := by
+      C₂' * ((q.1.val : ℝ) ^ (θ' - σ)) ^ (q.2 + 2) := by
     rw [summable_prod_of_nonneg (fun _ ↦ by positivity)]
     refine ⟨fun p ↦ ?_, ?_⟩
-    · have hr_lt : (p.1 : ℝ) ^ (θ' - σ) < 1 :=
-        Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast p.2.one_lt) (by linarith)
+    · have hr_lt : (p.val : ℝ) ^ (θ' - σ) < 1 :=
+        Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast p.property.one_lt) (by linarith)
       exact (((summable_geometric_of_lt_one (by positivity) hr_lt).mul_left
-        (((p.1 : ℝ) ^ (θ' - σ)) ^ 2)).congr fun k ↦ by ring).mul_left C₂'
+        (((p.val : ℝ) ^ (θ' - σ)) ^ 2)).congr fun k ↦ by ring).mul_left C₂'
     · refine (((Real.summable_nat_rpow_inv.mpr (by linarith : 1 < 2 * (σ - θ'))).subtype _).mul_left
         (C₂' * (1 - (2 : ℝ) ^ (θ' - σ))⁻¹)).of_nonneg_of_le
         (fun _ ↦ tsum_nonneg fun _ ↦ by positivity) fun p ↦ ?_
-      have hp_pos : (0 : ℝ) < (p.1 : ℝ) := Nat.cast_pos.mpr p.2.pos
-      have hr_lt : (p.1 : ℝ) ^ (θ' - σ) < 1 :=
-        Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast p.2.one_lt) (by linarith)
-      rw [show (∑' k : ℕ, C₂' * ((p.1 : ℝ) ^ (θ' - σ)) ^ (k + 2)) =
-          C₂' * ((p.1 : ℝ) ^ (θ' - σ)) ^ 2 * (1 - (p.1 : ℝ) ^ (θ' - σ))⁻¹ by
-        rw [show (fun k : ℕ ↦ C₂' * ((p.1 : ℝ) ^ (θ' - σ)) ^ (k + 2)) =
-            fun k ↦ (C₂' * ((p.1 : ℝ) ^ (θ' - σ)) ^ 2) * ((p.1 : ℝ) ^ (θ' - σ)) ^ k from
+      have hp_pos : (0 : ℝ) < (p.val : ℝ) := Nat.cast_pos.mpr p.property.pos
+      have hr_lt : (p.val : ℝ) ^ (θ' - σ) < 1 :=
+        Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast p.property.one_lt) (by linarith)
+      rw [show (∑' k : ℕ, C₂' * ((p.val : ℝ) ^ (θ' - σ)) ^ (k + 2)) =
+          C₂' * ((p.val : ℝ) ^ (θ' - σ)) ^ 2 * (1 - (p.val : ℝ) ^ (θ' - σ))⁻¹ by
+        rw [show (fun k : ℕ ↦ C₂' * ((p.val : ℝ) ^ (θ' - σ)) ^ (k + 2)) =
+            fun k ↦ (C₂' * ((p.val : ℝ) ^ (θ' - σ)) ^ 2) * ((p.val : ℝ) ^ (θ' - σ)) ^ k from
           funext fun k ↦ by ring, tsum_mul_left,
           tsum_geometric_of_lt_one (by positivity) hr_lt, mul_assoc],
-        show ((p.1 : ℝ) ^ (θ' - σ)) ^ 2 = ((p.1 : ℝ) ^ (2 * (σ - θ')))⁻¹ by
+        show ((p.val : ℝ) ^ (θ' - σ)) ^ 2 = ((p.val : ℝ) ^ (2 * (σ - θ')))⁻¹ by
           rw [← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le, ← Real.rpow_neg hp_pos.le]
           congr 1; push_cast; ring]
-      have hinv_le : (1 - (p.1 : ℝ) ^ (θ' - σ))⁻¹ ≤ (1 - (2 : ℝ) ^ (θ' - σ))⁻¹ :=
+      have hinv_le : (1 - (p.val : ℝ) ^ (θ' - σ))⁻¹ ≤ (1 - (2 : ℝ) ^ (θ' - σ))⁻¹ :=
         inv_anti₀ hden_pos (sub_le_sub_left
-          (Real.rpow_le_rpow_of_nonpos zero_lt_two (by exact_mod_cast p.2.two_le) (by linarith)) 1)
-      calc C₂' * ((p.1 : ℝ) ^ (2 * (σ - θ')))⁻¹ * (1 - (p.1 : ℝ) ^ (θ' - σ))⁻¹
-          ≤ C₂' * ((p.1 : ℝ) ^ (2 * (σ - θ')))⁻¹ * (1 - (2 : ℝ) ^ (θ' - σ))⁻¹ := by gcongr
-        _ = C₂' * (1 - (2 : ℝ) ^ (θ' - σ))⁻¹ * ((p.1 : ℝ) ^ (2 * (σ - θ')))⁻¹ := by ring
-  let emb : {p : ℕ // p.Prime} × ℕ → ℕ := fun q ↦ q.1.1 ^ (q.2 + 2)
+          (Real.rpow_le_rpow_of_nonpos zero_lt_two (by exact_mod_cast p.property.two_le)
+              (by linarith)) 1)
+      calc C₂' * ((p.val : ℝ) ^ (2 * (σ - θ')))⁻¹ * (1 - (p.val : ℝ) ^ (θ' - σ))⁻¹
+          ≤ C₂' * ((p.val : ℝ) ^ (2 * (σ - θ')))⁻¹ * (1 - (2 : ℝ) ^ (θ' - σ))⁻¹ := by gcongr
+        _ = C₂' * (1 - (2 : ℝ) ^ (θ' - σ))⁻¹ * ((p.val : ℝ) ^ (2 * (σ - θ')))⁻¹ := by ring
+  let emb : {p : ℕ // p.Prime} × ℕ → ℕ := fun q ↦ q.1.val ^ (q.2 + 2)
   have hemb_inj : Function.Injective emb := by
     rintro ⟨⟨p, hp⟩, k⟩ ⟨⟨q, hq⟩, m⟩ h; dsimp only [emb] at h
     obtain rfl : p = q := (hq.eq_one_or_self_of_dvd p
@@ -691,7 +696,7 @@ theorem lSeriesSummable_logDerivCoeff (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 
     obtain rfl : k = m := by have := Nat.pow_right_injective hp.two_le h; omega
     rfl
   let g_ext : ℕ → ℝ := Function.extend emb
-    (fun q : {p : ℕ // p.Prime} × ℕ ↦ C₂' * ((q.1.1 : ℝ) ^ (θ' - σ)) ^ (q.2 + 2)) (fun _ ↦ 0)
+    (fun q : {p : ℕ // p.Prime} × ℕ ↦ C₂' * ((q.1.val : ℝ) ^ (θ' - σ)) ^ (q.2 + 2)) (fun _ ↦ 0)
   have hpush : Summable g_ext := by
     rw [← hemb_inj.summable_iff (f := g_ext) (fun n hn ↦ Function.extend_apply' _ _ _ hn)]
     exact hsum_pk.congr fun q ↦ by
@@ -722,10 +727,10 @@ theorem lSeriesSummable_logDerivCoeff (hF : F.IsSelbergClass) {s : ℂ} (hs : 1 
               ← Real.rpow_mul (Nat.cast_nonneg _), ← Real.rpow_natCast ((p : ℝ) ^ (θ' - σ)),
               ← Real.rpow_mul (Nat.cast_nonneg _)]; congr 2; push_cast; ring
     · exact (Function.extend_apply' (f := emb) _ (fun _ ↦ 0) n (by
-        rintro ⟨q, rfl⟩; refine hpp ⟨(q.1.2.isPrimePow).pow (by omega), fun hpr ↦ ?_⟩
-        have heq := (hpr.eq_one_or_self_of_dvd q.1.1 (dvd_pow_self _ (by omega))).resolve_left
-          q.1.2.ne_one
-        have := Nat.pow_right_injective q.1.2.two_le (heq.symm.trans (pow_one q.1.1).symm)
+        rintro ⟨q, rfl⟩; refine hpp ⟨(q.1.property.isPrimePow).pow (by omega), fun hpr ↦ ?_⟩
+        have heq := (hpr.eq_one_or_self_of_dvd q.1.val (dvd_pow_self _ (by omega))).resolve_left
+          q.1.property.ne_one
+        have := Nat.pow_right_injective q.1.property.two_le (heq.symm.trans (pow_one q.1.val).symm)
         omega)).ge
   rw [LSeriesSummable]
   refine (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)

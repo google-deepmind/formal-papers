@@ -28,6 +28,11 @@ determination principle, and Varlet's equational characterization $a \wedge a^+ 
 - `RegularDoubleStoneAlgebra`, `RegularDoubleStoneAlgebra.inf_dpcompl_le_sup_pcompl`,
   `RegularDoubleStoneAlgebra.ofVarlet`: regular double Stone algebras and
   Varlet's equational characterization $a \wedge a^+ \le b \vee b^*$.
+
+## References
+
+* Ivo Düntsch, Ewa Orłowska, *Discrete dualities for some algebras from rough sets*,
+  arXiv:2601.05843 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

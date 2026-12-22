@@ -440,9 +440,9 @@ and the full `bgmeShiftSample` are mutually independent. -/
 theorem indepFun_pastTruncSample_restrict_pair {V : Type*} (rate t : ℝ)
     (I : Set (ContactStreamIndex V)) :
     IndepFun
-      (fun ω (i : I) ↦ pastTruncSample rate t ω i.1)
+      (fun ω (i : I) ↦ pastTruncSample rate t ω i.val)
       (fun ω ↦
-        ((fun (i : (Iᶜ : Set (ContactStreamIndex V))) ↦ pastTruncSample rate t ω i.1),
+        ((fun (i : (Iᶜ : Set (ContactStreamIndex V))) ↦ pastTruncSample rate t ω i.val),
           bgmeShiftSample rate t ω))
       (contactGraphicalMeasure V) := by
   let S₀ : Set (ContactStreamIndex V × Bool) := {p | p.2 = false ∧ p.1 ∈ I}
@@ -455,17 +455,17 @@ theorem indepFun_pastTruncSample_restrict_pair {V : Type*} (rate t : ℝ)
     · exact (measurable_pi_apply p.1).comp (measurable_pastTruncSample rate t)
     · exact (measurable_pi_apply p.1).comp (bgasurable_timeShiftSample rate t)
   let φ₀ : (S₀ → ℕ → ℝ) → (I → ℕ → ℝ) :=
-    fun f i ↦ f (⟨(i.1, false), ⟨rfl, i.2⟩⟩ : S₀)
+    fun f i ↦ f (⟨(i.val, false), ⟨rfl, i.property⟩⟩ : S₀)
   let φ₁ : (S₁ → ℕ → ℝ) →
       ((Iᶜ : Set (ContactStreamIndex V)) → ℕ → ℝ) × ContactGraphicalSample V :=
     fun f ↦
-      (fun i ↦ f (⟨(i.1, false), Or.inl ⟨rfl, i.2⟩⟩ : S₁),
+      (fun i ↦ f (⟨(i.val, false), Or.inl ⟨rfl, i.property⟩⟩ : S₁),
        fun i ↦ f (⟨(i, true), Or.inr rfl⟩ : S₁))
   have hφ₀ : Measurable φ₀ :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨(i.1, false), ⟨rfl, i.2⟩⟩ : S₀)
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨(i.val, false), ⟨rfl, i.property⟩⟩ : S₀)
   have hφ₁ : Measurable φ₁ :=
     (measurable_pi_iff.mpr fun i ↦
-      measurable_pi_apply (⟨(i.1, false), Or.inl ⟨rfl, i.2⟩⟩ : S₁)).prodMk
+      measurable_pi_apply (⟨(i.val, false), Or.inl ⟨rfl, i.property⟩⟩ : S₁)).prodMk
     (measurable_pi_iff.mpr fun i ↦
       measurable_pi_apply (⟨(i, true), Or.inr rfl⟩ : S₁))
   exact hset.comp hφ₀ hφ₁
@@ -933,7 +933,7 @@ theorem poissonStreamMeasure_real_noArrival_sortedIoc {rate : ℝ} (hr : 0 < rat
           ((measurable_streamArrival rate n) measurableSet_Ioc).compl
       have hB'_meas : MeasurableSet B' := by
         have heq : B' = ⋂ q : {q // q ∈ rest}, ⋂ n : ℕ,
-            (streamArrival rate n ⁻¹' Set.Ioc (q.1.1 - b) (q.1.2 - b))ᶜ := by
+            (streamArrival rate n ⁻¹' Set.Ioc (q.val.1 - b) (q.val.2 - b))ᶜ := by
           ext w; simp [B']
         rw [heq]
         exact MeasurableSet.iInter fun q ↦ MeasurableSet.iInter fun n ↦

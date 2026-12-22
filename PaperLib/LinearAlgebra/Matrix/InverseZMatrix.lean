@@ -68,6 +68,12 @@ positive diagonal scaling:
 * `Matrix.IsInverseMMatrix.add_diagonal`, `Matrix.IsInverseZMatrix.add_diagonal_of_nonneg`.
 * `Matrix.perronRoot_diagonal_mul_convexOn`,
   `Matrix.IsInverseMMatrix.perronRoot_diagonal_mul_convexOn`.
+
+## References
+
+* Renato Luis Garrido Cavalcante, Tomasz Piotrowski, Slawomir Stanczak, *Cellular, Cell-less,
+  and Everything in Between: A Unified Framework for Utility Region Analysis in Wireless
+  Networks*, arXiv:2507.23707 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +90,7 @@ private lemma principalMinor_pair_eq_det_submatrix {ι R : Type*} [DecidableEq �
   let f : Fin 2 → s := fun k ↦
     if k = 0 then ⟨i, Finset.mem_insert_self i {j}⟩
     else ⟨j, Finset.mem_insert_of_mem (Finset.mem_singleton_self j)⟩
-  let g : s → Fin 2 := fun x ↦ if x.1 = i then 0 else 1
+  let g : s → Fin 2 := fun x ↦ if x.val = i then 0 else 1
   have hf_left : Function.LeftInverse g f := by
     intro k
     fin_cases k

@@ -52,6 +52,11 @@ This module establishes four foundational tools of extremal graph theory on cano
 - `SimpleGraph.card_edgeFinset_add_div_le_turanNumber_add_one`,
   `SimpleGraph.colorable_of_cliqueFree_of_turanNumber_sub_div_le`,
   `SimpleGraph.colorable_of_cliqueFree_of_turanNumber_sub_real_le`.
+
+## References
+
+* Dániel Korándi, Alexander Roberts, Alex Scott, *Exact stability for Tur\'an's Theorem*,
+  arXiv:2004.10685 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,8 +226,8 @@ theorem card_edgeFinset_add_sdiff_completeMultipartiteOn [Fintype V] [DecidableE
       change Sym2.map Subtype.val s(u2, v2) = Sym2.map Subtype.val s(u1, v1) at heq
       rw [Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at heq
       rcases heq with ⟨hu, _⟩ | ⟨_, hv⟩
-      · exact Finset.disjoint_left.mp (hdisj hij) u1.2 (hu ▸ u2.2)
-      · exact Finset.disjoint_left.mp (hdisj hij) u1.2 (hv ▸ v2.2)
+      · exact Finset.disjoint_left.mp (hdisj hij) u1.property (hu ▸ u2.property)
+      · exact Finset.disjoint_left.mp (hdisj hij) u1.property (hv ▸ v2.property)
     have hunion :
         intG =
           (Finset.univ : Finset (Fin r)).biUnion (fun i ↦
@@ -256,16 +261,16 @@ theorem card_edgeFinset_add_sdiff_completeMultipartiteOn [Fintype V] [DecidableE
         · refine ⟨he', ?_⟩
           rintro ⟨i', j', hij', hui', hvj'⟩
           have hii' : i = i' := by
-            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) u'.2 hui'
+            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) u'.property hui'
           have hij'2 : i = j' := by
-            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) v'.2 hvj'
+            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) v'.property hvj'
           exact hij' (hii'.symm.trans hij'2)
         · refine ⟨he'.symm, ?_⟩
           rintro ⟨i', j', hij', hvi', huj'⟩
           have hii' : i = i' := by
-            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) v'.2 hvi'
+            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) v'.property hvi'
           have hij'2 : i = j' := by
-            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) u'.2 huj'
+            by_contra hne; exact Finset.disjoint_left.mp (hdisj hne) u'.property huj'
           exact hij' (hii'.symm.trans hij'2)
     rw [hunion, Finset.card_biUnion (fun i _ j _ hij ↦ hdisjE hij)]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.card_map _
@@ -301,25 +306,26 @@ theorem card_sdiff_completeMultipartiteOn_ge [Fintype V] [DecidableEq V]
     exact Finset.prod_pos fun i _ ↦ by
       rw [Fintype.card_coe]
       exact Nat.pos_of_ne_zero (hzero i)
-  have hpair : ∀ t : T, ∃ i j : Fin r, i ≠ j ∧ ¬ G.Adj (t i).1 (t j).1 := by
+  have hpair : ∀ t : T, ∃ i j : Fin r, i ≠ j ∧ ¬ G.Adj (t i).val (t j).val := by
     intro t
     by_contra hcon
     push Not at hcon
-    exact hnoclique ⟨fun i ↦ (t i).1, fun i ↦ (t i).2, hcon⟩
+    exact hnoclique ⟨fun i ↦ (t i).val, fun i ↦ (t i).property, hcon⟩
   let pickI : T → Fin r := fun t ↦ Classical.choose (hpair t)
   let pickJ : T → Fin r := fun t ↦ Classical.choose (Classical.choose_spec (hpair t))
   have hpick_ne : ∀ t : T, pickI t ≠ pickJ t := fun t ↦
     (Classical.choose_spec (Classical.choose_spec (hpair t))).1
-  have hpick_nadj : ∀ t : T, ¬ G.Adj (t (pickI t)).1 (t (pickJ t)).1 := fun t ↦
+  have hpick_nadj : ∀ t : T, ¬ G.Adj (t (pickI t)).val (t (pickJ t)).val := fun t ↦
     (Classical.choose_spec (Classical.choose_spec (hpair t))).2
-  let φ : T → Sym2 V := fun t ↦ s((t (pickI t)).1, (t (pickJ t)).1)
+  let φ : T → Sym2 V := fun t ↦ s((t (pickI t)).val, (t (pickJ t)).val)
   have hmemM : ∀ t ∈ (Finset.univ : Finset T), φ t ∈ M := by
     intro t _
     rw [Finset.mem_sdiff, (completeMultipartiteOn U).mem_edgeFinset, G.mem_edgeFinset]
-    change (completeMultipartiteOn U).Adj (t (pickI t)).1 (t (pickJ t)).1 ∧
-      ¬ G.Adj (t (pickI t)).1 (t (pickJ t)).1
+    change (completeMultipartiteOn U).Adj (t (pickI t)).val (t (pickJ t)).val ∧
+      ¬ G.Adj (t (pickI t)).val (t (pickJ t)).val
     rw [completeMultipartiteOn_adj_of_pairwise_disjoint hdisj]
-    exact ⟨⟨pickI t, pickJ t, hpick_ne t, hsub _ (t (pickI t)).2, hsub _ (t (pickJ t)).2⟩,
+    exact ⟨⟨pickI t, pickJ t, hpick_ne t, hsub _ (t (pickI t)).property, hsub _ (t
+        (pickJ t)).property⟩,
       hpick_nadj t⟩
   have hfib_sum : Fintype.card T = ∑ e ∈ M, (Finset.univ.filter fun t : T ↦ φ t = e).card := by
     simpa [Finset.card_univ] using Finset.card_eq_sum_card_fiberwise hmemM
@@ -330,11 +336,11 @@ theorem card_sdiff_completeMultipartiteOn_ge [Fintype V] [DecidableEq V]
     change (completeMultipartiteOn U).Adj u v ∧ ¬ G.Adj u v at he
     rw [completeMultipartiteOn_adj_of_pairwise_disjoint hdisj] at he
     obtain ⟨⟨i₀, j₀, hij₀, hu, hv⟩, _⟩ := he
-    have huniq : ∀ t : T, φ t = s(u, v) → (t i₀).1 = u ∧ (t j₀).1 = v := by
+    have huniq : ∀ t : T, φ t = s(u, v) → (t i₀).val = u ∧ (t j₀).val = v := by
       intro t ht
       simp only [φ, Sym2.eq_iff] at ht
-      have hi1 : (t (pickI t)).1 ∈ U (pickI t) := hsub _ (t (pickI t)).2
-      have hj1 : (t (pickJ t)).1 ∈ U (pickJ t) := hsub _ (t (pickJ t)).2
+      have hi1 : (t (pickI t)).val ∈ U (pickI t) := hsub _ (t (pickI t)).property
+      have hj1 : (t (pickJ t)).val ∈ U (pickJ t) := hsub _ (t (pickJ t)).property
       rcases ht with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · have hei : pickI t = i₀ := by
           by_contra hne
@@ -351,7 +357,7 @@ theorem card_sdiff_completeMultipartiteOn_ge [Fintype V] [DecidableEq V]
           exact Finset.disjoint_left.mp (hdisj hne) hj1 (h2 ▸ hu)
         exact ⟨hej ▸ h2, hei ▸ h1⟩
     let rest := {k : Fin r // k ≠ i₀ ∧ k ≠ j₀}
-    let proj : T → (∀ k : rest, {w : V // w ∈ S k.1}) := fun t k ↦ t k.1
+    let proj : T → (∀ k : rest, {w : V // w ∈ S k.val}) := fun t k ↦ t k.val
     have hinj : Set.InjOn proj (Finset.univ.filter fun t : T ↦ φ t = s(u, v)) := by
       intro t₁ ht₁ t₂ ht₂ hproj
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at ht₁ ht₂
@@ -365,11 +371,11 @@ theorem card_sdiff_completeMultipartiteOn_ge [Fintype V] [DecidableEq V]
         · exact congrArg Subtype.val (congrFun hproj ⟨k, hki, hkj⟩)
     have hcard_fib :
         (Finset.univ.filter fun t : T ↦ φ t = s(u, v)).card ≤
-          Fintype.card (∀ k : rest, {w : V // w ∈ S k.1}) :=
+          Fintype.card (∀ k : rest, {w : V // w ∈ S k.val}) :=
       Finset.card_le_card_of_injOn proj (fun _ _ ↦ Finset.mem_univ _) hinj
     have hprod_split :
         Fintype.card T =
-          (S i₀).card * (S j₀).card * Fintype.card (∀ k : rest, {w : V // w ∈ S k.1}) := by
+          (S i₀).card * (S j₀).card * Fintype.card (∀ k : rest, {w : V // w ∈ S k.val}) := by
       rw [Fintype.card_pi, Fintype.card_pi]
       simp_rw [Fintype.card_coe]
       have hpart : (Finset.univ : Finset (Fin r)) =
@@ -384,14 +390,14 @@ theorem card_sdiff_completeMultipartiteOn_ge [Fintype V] [DecidableEq V]
       have hnj0 : j₀ ∉ ((Finset.univ : Finset (Fin r)).filter fun k ↦ k ≠ i₀ ∧ k ≠ j₀) := by
         simp
       have hsub_prod :
-          (∏ k : rest, (S k.1).card) =
+          (∏ k : rest, (S k.val).card) =
             ∏ k ∈ ((Finset.univ : Finset (Fin r)).filter fun k ↦ k ≠ i₀ ∧ k ≠ j₀), (S k).card :=
         (Finset.prod_subtype ((Finset.univ : Finset (Fin r)).filter fun k ↦ k ≠ i₀ ∧ k ≠ j₀)
           (fun _ ↦ by simp) (fun k ↦ (S k).card)).symm
       rw [hpart, Finset.prod_insert hni0, Finset.prod_insert hnj0, hsub_prod, mul_assoc]
     have hmul_le :
         m * (Finset.univ.filter fun t : T ↦ φ t = s(u, v)).card ≤
-          (S i₀).card * (S j₀).card * Fintype.card (∀ k : rest, {w : V // w ∈ S k.1}) :=
+          (S i₀).card * (S j₀).card * Fintype.card (∀ k : rest, {w : V // w ∈ S k.val}) :=
       Nat.mul_le_mul (hm i₀ j₀ hij₀) hcard_fib
     exact hmul_le.trans_eq hprod_split.symm
   have hsum_ineq : m * Fintype.card T ≤ M.card * Fintype.card T := by
@@ -685,8 +691,8 @@ theorem colorable_induce_of_cliqueFree_degreeIn_gt_real
     (G.induce (S : Set V)).Colorable r := by
   classical
   rcases S.eq_empty_or_nonempty with rfl | hSne
-  · exact ⟨Coloring.mk (fun v ↦ False.elim (Finset.notMem_empty v.1 v.2))
-      (fun {u} ↦ False.elim (Finset.notMem_empty u.1 u.2))⟩
+  · exact ⟨Coloring.mk (fun v ↦ False.elim (Finset.notMem_empty v.val v.property))
+      (fun {u} ↦ False.elim (Finset.notMem_empty u.val u.property))⟩
   have hrR : (2 : ℝ) ≤ r := by exact_mod_cast hr
   have h34 : (0 : ℝ) ≤ (3 * (r : ℝ) - 4) / (3 * (r : ℝ) - 1) :=
     div_nonneg (by linarith) (by linarith)
@@ -698,8 +704,8 @@ theorem colorable_induce_of_cliqueFree_degreeIn_gt_real
     rw [hcardS]
     have : Nonempty (S : Set V) := Finset.Nonempty.coe_sort hSne
     obtain ⟨v, hvmin⟩ := (G.induce (S : Set V)).exists_minimal_degree_vertex
-    rw [hvmin, ← G.degreeIn_eq_degree_induce v.2]
-    have h1 := hdeg v.1 v.2
+    rw [hvmin, ← G.degreeIn_eq_degree_induce v.property]
+    have h1 := hdeg v.val v.property
     have h2 : ((3 * (r : ℝ) - 4) / (3 * (r : ℝ) - 1)) * (S.card : ℝ) ≤
         ((3 * (r : ℝ) - 4) / (3 * (r : ℝ) - 1)) * (N : ℝ) :=
       mul_le_mul_of_nonneg_left hleN h34
@@ -912,13 +918,13 @@ private lemma brouwer_colorable_neighbor_case
     have hz_not : z ∉ S.image Subtype.val := by
       rw [Finset.mem_image]
       rintro ⟨w, _, hzw⟩
-      obtain ⟨i, _, hwi⟩ := Finset.mem_biUnion.mp (hzw ▸ w.2)
+      obtain ⟨i, _, hwi⟩ := Finset.mem_biUnion.mp (hzw ▸ w.property)
       exact Finset.disjoint_left.mp hAB_disj (hAPart_sub i (Finset.mem_filter.mp hwi).1) hzB
     have hy_not : y ∉ T1 := by
       rw [Finset.mem_insert, Finset.mem_image]
       rintro (hyz' | ⟨w, _, hyw⟩)
       · exact hyz_ne hyz'
-      · obtain ⟨i, _, hwi⟩ := Finset.mem_biUnion.mp (hyw ▸ w.2)
+      · obtain ⟨i, _, hwi⟩ := Finset.mem_biUnion.mp (hyw ▸ w.property)
         exact Finset.disjoint_left.mp hAB_disj (hAPart_sub i (Finset.mem_filter.mp hwi).1) hyB
     have hS' : G.IsNClique (r' + 1 + 1) S' := by
       refine ⟨?_, ?_⟩
@@ -929,19 +935,19 @@ private lemma brouwer_colorable_neighbor_case
           rcases hv with rfl | rfl | ⟨v', hv', rfl⟩
         · exact (huv rfl).elim
         · exact hyz
-        · obtain ⟨_, _, hvi⟩ := Finset.mem_biUnion.mp v'.2
+        · obtain ⟨_, _, hvi⟩ := Finset.mem_biUnion.mp v'.property
           exact (Finset.mem_filter.mp hvi).2.1
         · exact hyz.symm
         · exact (huv rfl).elim
-        · obtain ⟨_, _, hvi⟩ := Finset.mem_biUnion.mp v'.2
+        · obtain ⟨_, _, hvi⟩ := Finset.mem_biUnion.mp v'.property
           exact (Finset.mem_filter.mp hvi).2.2
-        · obtain ⟨_, _, hui⟩ := Finset.mem_biUnion.mp u'.2
+        · obtain ⟨_, _, hui⟩ := Finset.mem_biUnion.mp u'.property
           exact (Finset.mem_filter.mp hui).2.1.symm
-        · obtain ⟨_, _, hui⟩ := Finset.mem_biUnion.mp u'.2
+        · obtain ⟨_, _, hui⟩ := Finset.mem_biUnion.mp u'.property
           exact (Finset.mem_filter.mp hui).2.2.symm
-        · exact hS.1 hu' hv' (fun h ↦ huv (congrArg Subtype.val h))
+        · exact hS.isClique hu' hv' (fun h ↦ huv (congrArg Subtype.val h))
       · rw [Finset.card_insert_of_notMem hy_not, Finset.card_insert_of_notMem hz_not,
-          Finset.card_image_of_injective _ Subtype.val_injective, hS.2]
+          Finset.card_image_of_injective _ Subtype.val_injective, hS.card_eq]
     exact hcf S' hS'
   have hmissAA :
       c * c ≤ ((completeMultipartiteOn APart).edgeFinset \ G.edgeFinset).card := by
@@ -1002,23 +1008,24 @@ private lemma brouwer_colorable_neighbor_case
     omega
   let missABSet : Finset (Sym2 V) :=
     B.attach.biUnion fun w ↦
-      (A \ G.neighborFinsetIn A w.1).attach.image fun u ↦ s(w.1, u.1)
+      (A \ G.neighborFinsetIn A w.val).attach.image fun u ↦ s(w.val, u.val)
   have hmissAB_card : missABSet.card = ∑ w ∈ B, missA w := by
     rw [Finset.card_biUnion]
     · rw [← Finset.sum_attach B missA]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
       rw [Finset.card_image_of_injective]
-      · rw [Finset.card_attach, Finset.card_sdiff_of_subset (G.neighborFinsetIn_subset A w.1),
-          hAcard, ← G.degreeIn_def A w.1]
+      · rw [Finset.card_attach, Finset.card_sdiff_of_subset (G.neighborFinsetIn_subset A w.val),
+          hAcard, ← G.degreeIn_def A w.val]
       · intro u₁ u₂ heq
         simp only [Sym2.eq_iff] at heq
         rcases heq with ⟨_, h⟩ | ⟨h1, _⟩
         · exact Subtype.ext h
-        · exact (Finset.disjoint_left.mp hAB_disj (Finset.mem_sdiff.mp u₂.2).1 (h1 ▸ w.2)).elim
+        · exact (Finset.disjoint_left.mp hAB_disj (Finset.mem_sdiff.mp u₂.property).1
+            (h1 ▸ w.property)).elim
     · intro w₁ _ w₂ _ hne
       change Disjoint
-        ((A \ G.neighborFinsetIn A w₁.1).attach.image fun u ↦ s(w₁.1, u.1))
-        ((A \ G.neighborFinsetIn A w₂.1).attach.image fun u ↦ s(w₂.1, u.1))
+        ((A \ G.neighborFinsetIn A w₁.val).attach.image fun u ↦ s(w₁.val, u.val))
+        ((A \ G.neighborFinsetIn A w₂.val).attach.image fun u ↦ s(w₂.val, u.val))
       rw [Finset.disjoint_left]
       intro e he1 he2
       rw [Finset.mem_image] at he1 he2
@@ -1028,7 +1035,7 @@ private lemma brouwer_colorable_neighbor_case
       rcases heq with ⟨hw, _⟩ | ⟨hw, _⟩
       · exact hne (Subtype.ext hw.symm)
       · exact Finset.disjoint_left.mp hAB_disj
-          (hw ▸ (Finset.mem_sdiff.mp u₁.2).1) w₂.2
+          (hw ▸ (Finset.mem_sdiff.mp u₁.property).1) w₂.property
   have hmiss_disj :
       Disjoint missABSet ((completeMultipartiteOn APart).edgeFinset \ G.edgeFinset) := by
     rw [Finset.disjoint_left]
@@ -1036,10 +1043,10 @@ private lemma brouwer_colorable_neighbor_case
     obtain ⟨w, _, he1'⟩ := Finset.mem_biUnion.mp he1
     obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp he1'
     rw [Finset.mem_sdiff, (completeMultipartiteOn APart).mem_edgeFinset] at he2
-    have hadj : (completeMultipartiteOn APart).Adj w.1 u.1 := he2.1
+    have hadj : (completeMultipartiteOn APart).Adj w.val u.val := he2.1
     rw [completeMultipartiteOn_adj_of_pairwise_disjoint hAPart_disj] at hadj
     obtain ⟨i, _, _, hwi, _⟩ := hadj
-    exact Finset.disjoint_left.mp hAB_disj (hAPart_sub i hwi) w.2
+    exact Finset.disjoint_left.mp hAB_disj (hAPart_sub i hwi) w.property
   have hmiss_sub :
       missABSet ∪ ((completeMultipartiteOn APart).edgeFinset \ G.edgeFinset) ⊆
         (completeMultipartiteOn UAll).edgeFinset \ G.edgeFinset := by
@@ -1047,16 +1054,16 @@ private lemma brouwer_colorable_neighbor_case
     rcases Finset.mem_union.mp he with he1 | he2
     · obtain ⟨w, _, he1'⟩ := Finset.mem_biUnion.mp he1
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp he1'
-      have huA : u.1 ∈ A := (Finset.mem_sdiff.mp u.2).1
-      have hnadj : ¬ G.Adj w.1 u.1 := fun hadj ↦
-        (Finset.mem_sdiff.mp u.2).2 (mem_neighborFinsetIn.mpr ⟨huA, hadj⟩)
+      have huA : u.val ∈ A := (Finset.mem_sdiff.mp u.property).1
+      have hnadj : ¬ G.Adj w.val u.val := fun hadj ↦
+        (Finset.mem_sdiff.mp u.property).2 (mem_neighborFinsetIn.mpr ⟨huA, hadj⟩)
       obtain ⟨i, _, hui⟩ := Finset.mem_biUnion.mp
-        (@Eq.subst (Finset V) (fun S ↦ u.1 ∈ S) A _ hAPart_cov.symm huA)
+        (@Eq.subst (Finset V) (fun S ↦ u.val ∈ S) A _ hAPart_cov.symm huA)
       rw [Finset.mem_sdiff, (completeMultipartiteOn UAll).mem_edgeFinset, G.mem_edgeFinset]
-      change (completeMultipartiteOn UAll).Adj w.1 u.1 ∧ ¬ G.Adj w.1 u.1
+      change (completeMultipartiteOn UAll).Adj w.val u.val ∧ ¬ G.Adj w.val u.val
       rw [completeMultipartiteOn_adj_of_pairwise_disjoint hUAll_disj]
       exact ⟨⟨Fin.last r', i.castSucc, (Fin.castSucc_ne_last i).symm,
-        by simp [UAll, w.2], by simp [UAll, hui]⟩, hnadj⟩
+        by simp [UAll, w.property], by simp [UAll, hui]⟩, hnadj⟩
     · induction e using Sym2.ind with | _ u v =>
       rw [Finset.mem_sdiff, (completeMultipartiteOn APart).mem_edgeFinset, G.mem_edgeFinset] at he2
       have hadj : (completeMultipartiteOn APart).Adj u v := he2.1
@@ -1087,24 +1094,24 @@ private lemma brouwer_colorable_neighbor_case
         (G.induce (B : Set V)).edgeFinset.erase e₀ ⊆
           B'.attach.biUnion fun w ↦
             (G.induce (B : Set V)).incidenceFinset
-              ⟨w.1, (Finset.mem_erase.mp (Finset.mem_erase.mp w.2).2).2⟩ := by
+              ⟨w.val, (Finset.mem_erase.mp (Finset.mem_erase.mp w.property).2).2⟩ := by
       intro e he
       rw [Finset.mem_erase, (G.induce (B : Set V)).mem_edgeFinset] at he
       rcases he with ⟨hne, hadj⟩
       induction e using Sym2.ind with | _ u v =>
-      have huv_ne : u.1 ≠ v.1 := G.ne_of_adj hadj
-      by_cases huB' : u.1 ∈ B'
-      · exact Finset.mem_biUnion.mpr ⟨⟨u.1, huB'⟩, Finset.mem_attach _ _,
+      have huv_ne : u.val ≠ v.val := G.ne_of_adj hadj
+      by_cases huB' : u.val ∈ B'
+      · exact Finset.mem_biUnion.mpr ⟨⟨u.val, huB'⟩, Finset.mem_attach _ _,
           (G.induce (B : Set V)).mem_incidenceFinset.mpr ⟨hadj, Sym2.mem_mk_left u v⟩⟩
-      · have hvB' : v.1 ∈ B' := by
+      · have hvB' : v.val ∈ B' := by
           by_contra hvB'
           have hmem_not : ∀ w : V, w ∈ B → w ∉ B' → w = y ∨ w = z := fun w hwB hwB' ↦ by
             by_cases hwy : w = y
             · exact Or.inl hwy
             · right; by_contra hwz
               exact hwB' (Finset.mem_erase.mpr ⟨hwz, Finset.mem_erase.mpr ⟨hwy, hwB⟩⟩)
-          rcases hmem_not u.1 u.2 huB' with huy | huz <;>
-            rcases hmem_not v.1 v.2 hvB' with hvy | hvz
+          rcases hmem_not u.val u.property huB' with huy | huz <;>
+            rcases hmem_not v.val v.property hvB' with hvy | hvz
           · exact huv_ne (huy.trans hvy.symm)
           · have hu_eq : u = ⟨y, hyB⟩ := Subtype.ext huy
             have hv_eq : v = ⟨z, hzB⟩ := Subtype.ext hvz
@@ -1115,7 +1122,7 @@ private lemma brouwer_colorable_neighbor_case
             rw [hu_eq, hv_eq, Sym2.eq_swap] at hne
             exact hne rfl
           · exact huv_ne (huz.trans hvz.symm)
-        exact Finset.mem_biUnion.mpr ⟨⟨v.1, hvB'⟩, Finset.mem_attach _ _,
+        exact Finset.mem_biUnion.mpr ⟨⟨v.val, hvB'⟩, Finset.mem_attach _ _,
           (G.induce (B : Set V)).mem_incidenceFinset.mpr ⟨hadj, Sym2.mem_mk_right u v⟩⟩
     have hdegB_le : ∀ w : V, G.degreeIn B w ≤ missA w := fun w ↦ by
       have hsum_deg := @IsBipartition.degreeIn_add_degreeIn V _ _ G _ A B hAB_bip w
@@ -1127,21 +1134,21 @@ private lemma brouwer_colorable_neighbor_case
           ((G.induce (B : Set V)).edgeFinset.erase e₀).card ≤
             ∑ w ∈ B'.attach,
               ((G.induce (B : Set V)).incidenceFinset
-                ⟨w.1, (Finset.mem_erase.mp (Finset.mem_erase.mp w.2).2).2⟩).card :=
+                ⟨w.val, (Finset.mem_erase.mp (Finset.mem_erase.mp w.property).2).2⟩).card :=
         (Finset.card_le_card hcovB).trans Finset.card_biUnion_le
       have h2 :
           (∑ w ∈ B'.attach,
             ((G.induce (B : Set V)).incidenceFinset
-              ⟨w.1, (Finset.mem_erase.mp (Finset.mem_erase.mp w.2).2).2⟩).card) ≤
+              ⟨w.val, (Finset.mem_erase.mp (Finset.mem_erase.mp w.property).2).2⟩).card) ≤
           ∑ w ∈ B', missA w := by
         calc (∑ w ∈ B'.attach,
               ((G.induce (B : Set V)).incidenceFinset
-                ⟨w.1, (Finset.mem_erase.mp (Finset.mem_erase.mp w.2).2).2⟩).card)
-            = ∑ w ∈ B'.attach, G.degreeIn B w.1 :=
+                ⟨w.val, (Finset.mem_erase.mp (Finset.mem_erase.mp w.property).2).2⟩).card)
+            = ∑ w ∈ B'.attach, G.degreeIn B w.val :=
                 Finset.sum_congr rfl fun w _ ↦ by
                   rw [(G.induce (B : Set V)).card_incidenceFinset_eq_degree,
                     ← G.degreeIn_eq_degree_induce]
-          _ ≤ ∑ w ∈ B'.attach, missA w.1 := Finset.sum_le_sum fun w _ ↦ hdegB_le w.1
+          _ ≤ ∑ w ∈ B'.attach, missA w.val := Finset.sum_le_sum fun w _ ↦ hdegB_le w.val
           _ = ∑ w ∈ B', missA w := Finset.sum_attach B' missA
       rw [← Finset.card_erase_of_mem he₀_mem]
       omega
@@ -1162,11 +1169,12 @@ private lemma brouwer_colorable_neighbor_case
       intro e he
       induction e using Sym2.ind with | _ u v =>
       rw [(G.induce (UAll i.castSucc : Set V)).mem_edgeFinset] at he
-      exact hAPart_indep i u.1 (by simpa [UAll] using u.2) v.1 (by simpa [UAll] using v.2) he
+      exact hAPart_indep i u.val (by simpa [UAll] using u.property) v.val
+          (by simpa [UAll] using v.property) he
     rw [h0, zero_add]
     have hlast : UAll (Fin.last r') = B := by simp [UAll]
     refine SimpleGraph.Iso.card_edgeFinset_eq
-      ⟨⟨fun x ↦ ⟨x.1, hlast ▸ x.2⟩, fun x ↦ ⟨x.1, hlast.symm ▸ x.2⟩,
+      ⟨⟨fun x ↦ ⟨x.val, hlast ▸ x.property⟩, fun x ↦ ⟨x.val, hlast.symm ▸ x.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
   rw [hsum_ind] at hpart_edges
   let mSize : Fin (r' + 1) → ℕ := fun k ↦ (UAll k).card
@@ -1345,7 +1353,7 @@ theorem card_edgeFinset_add_div_le_turanNumber_add_one :
           have hx_not : x ∉ C.image Subtype.val := by
             rw [Finset.mem_image]
             rintro ⟨y, _, hyx⟩
-            have hyA : y.1 ∈ G.neighborFinset x := y.2
+            have hyA : y.val ∈ G.neighborFinset x := y.property
             exact G.loopless.irrefl x ((G.mem_neighborFinset x x).mp (hyx ▸ hyA))
           have hC' : G.IsNClique (r' + 1 + 1) C' := by
             refine ⟨?_, ?_⟩
@@ -1354,11 +1362,11 @@ theorem card_edgeFinset_add_div_le_turanNumber_add_one :
                 Set.mem_image] at hu hv
               rcases hu with hux | ⟨u', hu', rfl⟩ <;> rcases hv with hvx | ⟨v', hv', rfl⟩
               · exact (huv (hux.trans hvx.symm)).elim
-              · rw [hux]; exact (G.mem_neighborFinset x v'.1).mp v'.2
-              · rw [hvx]; exact ((G.mem_neighborFinset x u'.1).mp u'.2).symm
-              · exact hC.1 hu' hv' (fun h ↦ huv (congrArg Subtype.val h))
+              · rw [hux]; exact (G.mem_neighborFinset x v'.val).mp v'.property
+              · rw [hvx]; exact ((G.mem_neighborFinset x u'.val).mp u'.property).symm
+              · exact hC.isClique hu' hv' (fun h ↦ huv (congrArg Subtype.val h))
             · rw [Finset.card_insert_of_notMem hx_not,
-                Finset.card_image_of_injective _ Subtype.val_injective, hC.2]
+                Finset.card_image_of_injective _ Subtype.val_injective, hC.card_eq]
           exact hcf C' hC'
         by_cases hcolA : (G.induce (A : Set V)).Colorable r'
         · obtain ⟨CA⟩ := hcolA

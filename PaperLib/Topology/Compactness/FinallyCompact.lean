@@ -65,6 +65,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   ISBN 978-3-88538-006-1.
 - K. Kunen and J. E. Vaughan (eds.), *Handbook of Set-Theoretic Topology*, North-Holland,
   Amsterdam, 1984, ISBN 978-0-444-86580-9.
+* Sudip Kumar Acharyya, Rakesh Bharati, Atasi Deb Ray, *Intrinsic characterizations of
+  $C$-realcompact spaces*, arXiv:2007.05210 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -85,9 +87,9 @@ private lemma exists_subset_card_lt_of_subset_image {α β : Type u} {θ : Cardi
     ∃ s₀ : Set α, s₀ ⊆ s ∧ #s₀ < θ ∧ ∀ b ∈ t, ∃ a ∈ s₀, f a = b := by
   classical
   choose g hg hgeq using fun b (hb : b ∈ t) ↦ ht hb
-  refine ⟨Set.range fun b : t ↦ g b.1 b.2, ?_, lt_of_le_of_lt mk_range_le hcard, ?_⟩
+  refine ⟨Set.range fun b : t ↦ g b.val b.property, ?_, lt_of_le_of_lt mk_range_le hcard, ?_⟩
   · rintro _ ⟨b, rfl⟩
-    exact hg b.1 b.2
+    exact hg b.val b.property
   · intro b hb
     exact ⟨g b hb, ⟨⟨b, hb⟩, rfl⟩, hgeq b hb⟩
 
@@ -161,8 +163,8 @@ theorem isFinallyCompact_subtype_iff {S : Set X} :
     have h𝒰' : 𝒰'.IsOpenCover := by
       refine Set.isOpenCover_iff.mpr ⟨?_, eq_univ_iff_forall.mpr fun x ↦ ?_⟩
       · rintro _ ⟨U, hU, rfl⟩
-        exact (hUo U hU).preimage continuous_subtype_val
-      · obtain ⟨U, hU, hxU⟩ := mem_sUnion.mp (hScov x.2)
+        exact (hUo U hU).preimage continuous_subtypeVal
+      · obtain ⟨U, hU, hxU⟩ := mem_sUnion.mp (hScov x.property)
         exact mem_sUnion.mpr ⟨Subtype.val ⁻¹' U, ⟨U, hU, rfl⟩, hxU⟩
     obtain ⟨𝒱', h𝒱'𝒰', hcard, hcov⟩ := hS 𝒰' h𝒰'
     obtain ⟨𝒱, h𝒱𝒰, h𝒱card, h𝒱mem⟩ := exists_subset_card_lt_of_subset_image h𝒱'𝒰' hcard
@@ -174,20 +176,22 @@ theorem isFinallyCompact_subtype_iff {S : Set X} :
     have hex : ∀ V ∈ 𝒰', ∃ U : Set X, IsOpen U ∧ Subtype.val ⁻¹' U = V :=
       fun V hV ↦ isOpen_induced_iff.mp (h𝒰'.isOpen hV)
     choose U hU using hex
-    let 𝒰 : Set (Set X) := Set.range fun V : 𝒰' ↦ U V.1 V.2
+    let 𝒰 : Set (Set X) := Set.range fun V : 𝒰' ↦ U V.val V.property
     have hScov : S ⊆ ⋃₀ 𝒰 := fun x hxS ↦ by
       obtain ⟨V, hV𝒰', hxV⟩ := mem_sUnion.mp (h𝒰'.sUnion_eq_univ.symm ▸ mem_univ (⟨x, hxS⟩ : ↥S))
       exact mem_sUnion.mpr ⟨U V hV𝒰', ⟨⟨V, hV𝒰'⟩, rfl⟩, mem_preimage.mp ((hU V hV𝒰').2 ▸ hxV)⟩
-    obtain ⟨𝒱, h𝒱𝒰, hcard, hScov'⟩ := h 𝒰 (by rintro _ ⟨V, rfl⟩; exact (hU V.1 V.2).1) hScov
+    obtain ⟨𝒱, h𝒱𝒰, hcard, hScov'⟩ :=
+        h 𝒰 (by rintro _ ⟨V, rfl⟩; exact (hU V.val V.property).1) hScov
     choose g hg using fun W (hW : W ∈ 𝒱) ↦ h𝒱𝒰 hW
-    refine ⟨Set.range fun W : 𝒱 ↦ (g W.1 W.2).1, ?_, lt_of_le_of_lt mk_range_le hcard, ?_⟩
+    refine ⟨Set.range fun W : 𝒱 ↦
+        (g W.val W.property).val, ?_, lt_of_le_of_lt mk_range_le hcard, ?_⟩
     · rintro _ ⟨W, rfl⟩
-      exact (g W.1 W.2).2
+      exact (g W.val W.property).property
     · refine eq_univ_iff_forall.mpr fun ⟨x, hxS⟩ ↦ ?_
       obtain ⟨W, hW𝒱, hxW⟩ := mem_sUnion.mp (hScov' hxS)
-      refine mem_sUnion.mpr ⟨(g W hW𝒱).1, ⟨⟨W, hW𝒱⟩, rfl⟩, ?_⟩
-      have hUeq : U (g W hW𝒱).1 (g W hW𝒱).2 = W := hg W hW𝒱
-      rw [← (hU (g W hW𝒱).1 (g W hW𝒱).2).2, mem_preimage, hUeq]
+      refine mem_sUnion.mpr ⟨(g W hW𝒱).val, ⟨⟨W, hW𝒱⟩, rfl⟩, ?_⟩
+      have hUeq : U (g W hW𝒱).val (g W hW𝒱).property = W := hg W hW𝒱
+      rw [← (hU (g W hW𝒱).val (g W hW𝒱).property).2, mem_preimage, hUeq]
       exact hxW
 
 /-- Every closed subset of a finally $\theta$-compact space is finally $\theta$-compact. -/
@@ -243,9 +247,10 @@ theorem isFinallyCompact_aleph0_iff_compactSpace :
     obtain ⟨𝒱, h𝒱sub, hcard, h𝒱cov⟩ := h (Set.range U)
       (Set.isOpenCover_iff.mpr ⟨by rintro _ ⟨i, rfl⟩; exact hUo i,
         by rw [sUnion_range]; exact Set.univ_subset_iff.mp hcov⟩)
-    have h𝒱fin : 𝒱.Finite := lt_aleph0_iff_set_finite.mp hcard
+    have h𝒱fin : 𝒱.Finite := mk_set_lt_aleph0_iff.mp hcard
     choose g hg using fun V (hV : V ∈ 𝒱) ↦ h𝒱sub hV
-    refine ⟨h𝒱fin.toFinset.attach.image fun V ↦ g V.1 (h𝒱fin.mem_toFinset.mp V.2), fun x _ ↦ ?_⟩
+    refine ⟨h𝒱fin.toFinset.attach.image fun V ↦ g V.val
+        (h𝒱fin.mem_toFinset.mp V.property), fun x _ ↦ ?_⟩
     obtain ⟨V, hV𝒱, hxV⟩ := mem_sUnion.mp (h𝒱cov.symm ▸ mem_univ x)
     refine mem_iUnion₂.mpr ⟨g V hV𝒱, ?_, ?_⟩
     · exact Finset.mem_image.mpr
@@ -253,14 +258,14 @@ theorem isFinallyCompact_aleph0_iff_compactSpace :
     · rwa [hg V hV𝒱]
   · intro _ 𝒰 h𝒰
     classical
-    obtain ⟨t, ht⟩ := (isCompact_univ (X := X)).elim_finite_subcover (fun U : 𝒰 ↦ U.1)
-      (fun U ↦ h𝒰.isOpen U.2) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
-    refine ⟨Subtype.val '' (t : Set 𝒰), ?_, lt_aleph0_iff_set_finite.mpr (t.finite_toSet.image _),
+    obtain ⟨t, ht⟩ := (isCompact_univ (X := X)).elim_finite_subcover (fun U : 𝒰 ↦ U.val)
+      (fun U ↦ h𝒰.isOpen U.property) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
+    refine ⟨Subtype.val '' (t : Set 𝒰), ?_, mk_set_lt_aleph0_iff.mpr (t.finite_toSet.image _),
       eq_univ_iff_forall.mpr fun x ↦ ?_⟩
     · rintro _ ⟨U, _, rfl⟩
-      exact U.2
+      exact U.property
     · obtain ⟨U, hUt, hxU⟩ := mem_iUnion₂.mp (ht (mem_univ x))
-      exact mem_sUnion.mpr ⟨U.1, ⟨U, hUt, rfl⟩, hxU⟩
+      exact mem_sUnion.mpr ⟨U.val, ⟨U, hUt, rfl⟩, hxU⟩
 
 /-- Final $\aleph_1$-compactness coincides with the Lindelöf property (`LindelofSpace`). -/
 theorem isFinallyCompact_aleph1_iff_lindelofSpace :
@@ -274,7 +279,7 @@ theorem isFinallyCompact_aleph1_iff_lindelofSpace :
         by rw [sUnion_range]; exact Set.univ_subset_iff.mp hcov⟩)
     have h𝒱cnt : 𝒱.Countable := le_aleph0_iff_set_countable.mp (Order.lt_succ_iff.mp hcard)
     choose g hg using fun V (hV : V ∈ 𝒱) ↦ h𝒱sub hV
-    refine ⟨Set.range fun V : 𝒱 ↦ g V.1 V.2, ?_, fun x _ ↦ ?_⟩
+    refine ⟨Set.range fun V : 𝒱 ↦ g V.val V.property, ?_, fun x _ ↦ ?_⟩
     · have : Countable 𝒱 := h𝒱cnt.to_subtype
       exact countable_range _
     · obtain ⟨V, hV𝒱, hxV⟩ := mem_sUnion.mp (h𝒱cov.symm ▸ mem_univ x)
@@ -282,15 +287,15 @@ theorem isFinallyCompact_aleph1_iff_lindelofSpace :
       rwa [hg V hV𝒱]
   · intro _ 𝒰 h𝒰
     classical
-    obtain ⟨t, htcnt, ht⟩ := (isLindelof_univ (X := X)).elim_countable_subcover (fun U : 𝒰 ↦ U.1)
-      (fun U ↦ h𝒰.isOpen U.2) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
+    obtain ⟨t, htcnt, ht⟩ := (isLindelof_univ (X := X)).elim_countable_subcover (fun U : 𝒰 ↦ U.val)
+      (fun U ↦ h𝒰.isOpen U.property) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
     refine ⟨Subtype.val '' t, ?_,
       Order.lt_succ_iff.mpr (le_aleph0_iff_set_countable.mpr (htcnt.image _)),
       eq_univ_iff_forall.mpr fun x ↦ ?_⟩
     · rintro _ ⟨U, _, rfl⟩
-      exact U.2
+      exact U.property
     · obtain ⟨U, hUt, hxU⟩ := mem_iUnion₂.mp (ht (mem_univ x))
-      exact mem_sUnion.mpr ⟨U.1, ⟨U, hUt, rfl⟩, hxU⟩
+      exact mem_sUnion.mpr ⟨U.val, ⟨U, hUt, rfl⟩, hxU⟩
 
 /-- If `lindelofDegree X < θ`, then $X$ is finally $\theta$-compact. -/
 theorem IsFinallyCompact.of_lindelofDegree_lt {θ : Cardinal.{u}} (h : lindelofDegree X < θ) :

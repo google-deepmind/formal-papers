@@ -98,6 +98,11 @@ It provides:
   `PaperLib.PreAbstractSimplicialComplex.edgeMoveReachable_extends_stronglyInduced_plTriangulation`.
 - **Canonical `megatheorem` pillar**:
   `PaperLib.PreAbstractSimplicialComplex.zeeman_triangulation_extension_subdivision`.
+
+## References
+
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,15 +136,15 @@ def IsPLTriangulation {ι : Type u} [DecidableEq ι] (K : PreAbstractSimplicialC
   HasGroupoid M (PLGroupoid I) ∧
   Module.finrank ℝ E = d ∧
   K.IsCombinatorialManifold d ∧
-  ∃ e : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ K} ≃ₜ M,
-    ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ K},
-      ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.1.1 : ι → ℝ) ∈ U ∧
+  ∃ e : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ K} ≃ₜ M,
+    ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ K},
+      ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.val.val : ι → ℝ) ∈ U ∧
         ∃ f : (ι → ℝ) → E,
           IsPLOn f (U ∩ realizedCoords K) ∧
-          ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ K},
-            (y.1.1 : ι → ℝ) ∈ U →
+          ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ K},
+            (y.val.val : ι → ℝ) ∈ U →
               e y ∈ (chartAt H (e x)).source ∧
-              f (y.1.1 : ι → ℝ) = I (chartAt H (e x) (e y))
+              f (y.val.val : ι → ℝ) = I (chartAt H (e x) (e y))
 
 /-- Definitional unfolding of `PaperLib.PreAbstractSimplicialComplex.IsPLTriangulation`. -/
 theorem isPLTriangulation_def {ι : Type u} [DecidableEq ι] (K : PreAbstractSimplicialComplex ι)
@@ -151,15 +156,15 @@ theorem isPLTriangulation_def {ι : Type u} [DecidableEq ι] (K : PreAbstractSim
       HasGroupoid M (PLGroupoid I) ∧
       Module.finrank ℝ E = d ∧
       K.IsCombinatorialManifold d ∧
-      ∃ e : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ K} ≃ₜ M,
-        ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ K},
-          ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.1.1 : ι → ℝ) ∈ U ∧
+      ∃ e : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ K} ≃ₜ M,
+        ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ K},
+          ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.val.val : ι → ℝ) ∈ U ∧
             ∃ f : (ι → ℝ) → E,
               IsPLOn f (U ∩ realizedCoords K) ∧
-              ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ K},
-                (y.1.1 : ι → ℝ) ∈ U →
+              ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ K},
+                (y.val.val : ι → ℝ) ∈ U →
                   e y ∈ (chartAt H (e x)).source ∧
-                  f (y.1.1 : ι → ℝ) = I (chartAt H (e x) (e y)) :=
+                  f (y.val.val : ι → ℝ) = I (chartAt H (e x) (e y)) :=
   Iff.rfl
 
 /-- A map `φ` from the weak polyhedron of `X` into a PL `d`-manifold `M` (modelled on `I` with
@@ -172,39 +177,39 @@ def IsPLEmbedding {ι : Type u} (X : PreAbstractSimplicialComplex ι)
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (d : ℕ)
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M) : Prop :=
+    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M) : Prop :=
   FiniteDimensional ℝ E ∧
   HasGroupoid M (PLGroupoid I) ∧
   Module.finrank ℝ E = d ∧
   Topology.IsEmbedding φ ∧
-  ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X},
-    ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.1.1 : ι → ℝ) ∈ U ∧
+  ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X},
+    ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.val.val : ι → ℝ) ∈ U ∧
       ∃ f : (ι → ℝ) → E,
         IsPLOn f (U ∩ realizedCoords X) ∧
-        ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ X},
-          (y.1.1 : ι → ℝ) ∈ U →
+        ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ X},
+          (y.val.val : ι → ℝ) ∈ U →
             φ y ∈ (chartAt H (φ x)).source ∧
-            f (y.1.1 : ι → ℝ) = I (chartAt H (φ x) (φ y))
+            f (y.val.val : ι → ℝ) = I (chartAt H (φ x) (φ y))
 
 /-- Definitional unfolding of `PaperLib.PreAbstractSimplicialComplex.IsPLEmbedding`. -/
 theorem isPLEmbedding_def {ι : Type u} (X : PreAbstractSimplicialComplex ι)
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (d : ℕ)
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M) :
+    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M) :
     IsPLEmbedding X I d φ ↔
       FiniteDimensional ℝ E ∧
       HasGroupoid M (PLGroupoid I) ∧
       Module.finrank ℝ E = d ∧
       Topology.IsEmbedding φ ∧
-      ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X},
-        ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.1.1 : ι → ℝ) ∈ U ∧
+      ∀ x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X},
+        ∃ U : Set (ι → ℝ), IsOpen U ∧ (x.val.val : ι → ℝ) ∈ U ∧
           ∃ f : (ι → ℝ) → E,
             IsPLOn f (U ∩ realizedCoords X) ∧
-            ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ X},
-              (y.1.1 : ι → ℝ) ∈ U →
+            ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ X},
+              (y.val.val : ι → ℝ) ∈ U →
                 φ y ∈ (chartAt H (φ x)).source ∧
-                f (y.1.1 : ι → ℝ) = I (chartAt H (φ x) (φ y)) :=
+                f (y.val.val : ι → ℝ) = I (chartAt H (φ x) (φ y)) :=
   Iff.rfl
 
 /-- A map `φ` from the weak polyhedron of `X` into a PL `d`-manifold `M` is a
@@ -217,12 +222,12 @@ def IsSimplexwiseLinearEmbedding {ι : Type u} (X : PreAbstractSimplicialComplex
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (d : ℕ)
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M) : Prop :=
+    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M) : Prop :=
   IsPLEmbedding X I d φ ∧
   ∀ σ ∈ X, ∃ c ∈ (PLGroupoid I).maximalAtlas M,
     ∃ A : (ι → ℝ) →ᴬ[ℝ] E,
-      ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ X},
-        y.1.1.support ⊆ σ → φ y ∈ c.source ∧ I (c (φ y)) = A (y.1.1 : ι → ℝ)
+      ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ X},
+        y.val.val.support ⊆ σ → φ y ∈ c.source ∧ I (c (φ y)) = A (y.val.val : ι → ℝ)
 
 /-- Definitional unfolding of `PaperLib.PreAbstractSimplicialComplex.IsSimplexwiseLinearEmbedding`.
 -/
@@ -230,13 +235,13 @@ theorem isSimplexwiseLinearEmbedding_def {ι : Type u} (X : PreAbstractSimplicia
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (d : ℕ)
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M) :
+    (φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M) :
     IsSimplexwiseLinearEmbedding X I d φ =
       (IsPLEmbedding X I d φ ∧
       ∀ σ ∈ X, ∃ c ∈ (PLGroupoid I).maximalAtlas M,
         ∃ A : (ι → ℝ) →ᴬ[ℝ] E,
-          ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ X},
-            y.1.1.support ⊆ σ → φ y ∈ c.source ∧ I (c (φ y)) = A (y.1.1 : ι → ℝ)) :=
+          ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ X},
+            y.val.val.support ⊆ σ → φ y ∈ c.source ∧ I (c (φ y)) = A (y.val.val : ι → ℝ)) :=
   rfl
 
 /-- Characterization of `PaperLib.PreAbstractSimplicialComplex.IsSimplexwiseLinearEmbedding`. -/
@@ -245,13 +250,13 @@ theorem isSimplexwiseLinearEmbedding_iff {ι : Type u} {X : PreAbstractSimplicia
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {d : ℕ}
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M} :
+    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M} :
     IsSimplexwiseLinearEmbedding X I d φ ↔
       IsPLEmbedding X I d φ ∧
       ∀ σ ∈ X, ∃ c ∈ (PLGroupoid I).maximalAtlas M,
         ∃ A : (ι → ℝ) →ᴬ[ℝ] E,
-          ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ X},
-            y.1.1.support ⊆ σ → φ y ∈ c.source ∧ I (c (φ y)) = A (y.1.1 : ι → ℝ) :=
+          ∀ y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ X},
+            y.val.val.support ⊆ σ → φ y ∈ c.source ∧ I (c (φ y)) = A (y.val.val : ι → ℝ) :=
   Iff.rfl
 
 /-- Every simplexwise linear embedding is a piecewise-linear embedding. -/
@@ -259,7 +264,7 @@ theorem IsSimplexwiseLinearEmbedding.isPLEmbedding {ι : Type u} {X : PreAbstrac
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {d : ℕ}
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M}
+    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M}
     (h : IsSimplexwiseLinearEmbedding X I d φ) :
     IsPLEmbedding X I d φ :=
   h.1
@@ -345,14 +350,14 @@ theorem isPLTriangulation_of_plHomeomorphic
   refine ⟨hfd, hgrp, hdim, hL, φ.trans eK, fun x ↦ ?_⟩
   obtain ⟨U, hUopen, hxU, g, hgPL, hgEq⟩ := heK (φ x)
   have hcont : ContinuousOn fφ (realizedCoords L) := hfφ.continuousOn
-  have hmem_pre : (x.1.1 : κ → ℝ) ∈ realizedCoords L ∩ fφ ⁻¹' U :=
+  have hmem_pre : (x.val.val : κ → ℝ) ∈ realizedCoords L ∩ fφ ⁻¹' U :=
     ⟨⟨x, rfl⟩, by simpa only [Set.mem_preimage, hφeq x] using hxU⟩
   have hopen_sub : IsOpen ((↑) ⁻¹' (fφ ⁻¹' U) : Set (realizedCoords L)) :=
     (continuousOn_iff_continuous_domRestrict.mp hcont).isOpen_preimage U hUopen
   rw [isOpen_induced_iff] at hopen_sub
   obtain ⟨V, hVopen, hVeq⟩ := hopen_sub
-  have hxV : (x.1.1 : κ → ℝ) ∈ V := by
-    have : (⟨(x.1.1 : κ → ℝ), ⟨x, rfl⟩⟩ : realizedCoords L) ∈ (↑) ⁻¹' V := by
+  have hxV : (x.val.val : κ → ℝ) ∈ V := by
+    have : (⟨(x.val.val : κ → ℝ), ⟨x, rfl⟩⟩ : realizedCoords L) ∈ (↑) ⁻¹' V := by
       rw [hVeq]; exact hmem_pre.2
     exact this
   have hmaps : MapsTo fφ (V ∩ realizedCoords L) (U ∩ realizedCoords K) := by
@@ -363,7 +368,7 @@ theorem isPLTriangulation_of_plHomeomorphic
     exact ⟨hz_in, ⟨φ y, (hφeq y).symm⟩⟩
   refine ⟨V, hVopen, hxV, g ∘ fφ, hgPL.comp (hfφ.mono Set.inter_subset_right) hmaps,
     fun y hyV ↦ ?_⟩
-  have hyU : ((φ y).1.1 : ι → ℝ) ∈ U := by
+  have hyU : ((φ y).val.val : ι → ℝ) ∈ U := by
     rw [← hφeq y]
     exact (hmaps ⟨hyV, ⟨y, rfl⟩⟩).1
   obtain ⟨hsrc, hval⟩ := hgEq (φ y) hyU
@@ -391,14 +396,14 @@ theorem IsPLTriangulation.isPLEmbedding_of_le
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {d : ℕ}
     {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
     (hM' : IsPLTriangulation M' I d M) :
-    ∃ φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M,
+    ∃ φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M,
       IsPLEmbedding X I d φ := by
   obtain ⟨hfd, hgrp, hdim, _, e, he⟩ := hM'
-  let incl : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} →
-      {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ M'} :=
-    fun x ↦ ⟨x.1, hXM x.2⟩
+  let incl : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} →
+      {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ M'} :=
+    fun x ↦ ⟨x.val, hXM x.property⟩
   have hincl_emb : Topology.IsEmbedding incl :=
-    Topology.IsEmbedding.of_comp (continuous_subtype_val.subtype_mk _) continuous_subtype_val
+    Topology.IsEmbedding.of_comp (continuous_subtypeVal.subtype_mk _) continuous_subtypeVal
       Topology.IsEmbedding.subtypeVal
   refine ⟨e ∘ incl, hfd, hgrp, hdim, e.isEmbedding.comp hincl_emb, fun x ↦ ?_⟩
   obtain ⟨U, hUopen, hxU, f, hfPL, hfEq⟩ := he (incl x)
@@ -422,34 +427,34 @@ theorem isPLTriangulation_zero_singleton {ι : Type*} [DecidableEq ι] (v : ι) 
   refine ⟨inferInstance, inferInstance, by simp,
     isCombinatorialManifold_simplex (Finset.card_singleton v), ?_⟩
   have huniq : Unique {x : Realization (⊤ : AbstractSimplicialComplex ι) //
-      x.1.support ∈ simplex ({v} : Finset ι)} := by
+      x.val.support ∈ simplex ({v} : Finset ι)} := by
     let p : Realization (⊤ : AbstractSimplicialComplex ι) :=
       ⟨Finsupp.single v 1, mem_realization_iff.mpr
         ⟨{v}, (⊤ : AbstractSimplicialComplex ι).singleton_mem v, subset_convexHull ℝ _ (by simp)⟩⟩
-    have hp : p.1.support ∈ simplex ({v} : Finset ι) := by
+    have hp : p.val.support ∈ simplex ({v} : Finset ι) := by
       rw [mem_simplex]
-      have hsupp : p.1.support = {v} := by simp [p]
+      have hsupp : p.val.support = {v} := by simp [p]
       exact ⟨by rw [hsupp]; exact singleton_nonempty v, by rw [hsupp]⟩
     refine ⟨⟨⟨p, hp⟩⟩, fun x ↦ ?_⟩
     apply Subtype.ext; apply Subtype.ext
     ext w
-    have hsub : x.1.1.support ⊆ {v} := (mem_simplex.mp x.2).2
+    have hsub : x.val.val.support ⊆ {v} := (mem_simplex.mp x.property).2
     by_cases hwv : w = v
     · subst hwv
-      have hsum := Realization.sum_eq_one (⊤ : AbstractSimplicialComplex ι) x.1
+      have hsum := Realization.sum_eq_one (⊤ : AbstractSimplicialComplex ι) x.val
       rw [Finsupp.sum] at hsum
-      have hne : x.1.1.support.Nonempty := (mem_simplex.mp x.2).1
-      have hsupp_eq : x.1.1.support = {w} :=
+      have hne : x.val.val.support.Nonempty := (mem_simplex.mp x.property).1
+      have hsupp_eq : x.val.val.support = {w} :=
         Subset.antisymm hsub (by
           obtain ⟨u, hu⟩ := hne
           have huw : u = w := mem_singleton.mp (hsub hu)
           exact singleton_subset_iff.mpr (huw ▸ hu))
       rw [hsupp_eq, Finset.sum_singleton] at hsum
       simp [p, hsum]
-    · have hw_not : w ∉ x.1.1.support := fun h ↦ hwv (mem_singleton.mp (hsub h))
+    · have hw_not : w ∉ x.val.val.support := fun h ↦ hwv (mem_singleton.mp (hsub h))
       simp [p, hwv, Finsupp.notMem_support_iff.mp hw_not]
   let e : {x : Realization (⊤ : AbstractSimplicialComplex ι) //
-      x.1.support ∈ simplex ({v} : Finset ι)} ≃ₜ (Fin 0 → ℝ) :=
+      x.val.support ∈ simplex ({v} : Finset ι)} ≃ₜ (Fin 0 → ℝ) :=
     { toFun := fun _ ↦ 0
       invFun := fun _ ↦ default
       left_inv := fun x ↦ (Unique.eq_default x).symm
@@ -487,18 +492,18 @@ theorem standardSimplex_isPLTriangulation (n : ℕ) :
     isCombinatorialManifold_simplex (by simp)
   have hdim : Module.finrank ℝ ((Fin n → ℝ) × ℝ) = n + 1 := by
     rw [Module.finrank_prod, Module.finrank_fin_fun, Module.finrank_self]
-  have hmem_simplex : ∀ z : M, z.1.support ∈ simplex (Finset.univ : Finset (Fin (n + 2))) :=
+  have hmem_simplex : ∀ z : M, z.val.support ∈ simplex (Finset.univ : Finset (Fin (n + 2))) :=
     fun z ↦ mem_simplex.mpr ⟨by
       by_contra hne
       rw [Finset.not_nonempty_iff_eq_empty, Finsupp.support_eq_empty] at hne
       have hsum := Realization.sum_eq_one (⊤ : AbstractSimplicialComplex (Fin (n + 2))) z
       simp [hne] at hsum, subset_univ _⟩
-  let e : {x : M // x.1.support ∈ simplex (Finset.univ : Finset (Fin (n + 2)))} ≃ₜ M :=
+  let e : {x : M // x.val.support ∈ simplex (Finset.univ : Finset (Fin (n + 2)))} ≃ₜ M :=
     { toFun := Subtype.val
       invFun := fun z ↦ ⟨z, hmem_simplex z⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   refine ⟨hfin, inferInstance, inferInstance, hgrp,
     ⟨inferInstance, hgrp, hdim, hcomb, e, fun x ↦ ?_⟩⟩
@@ -509,17 +514,18 @@ theorem standardSimplex_isPLTriangulation (n : ℕ) :
   rw [simplexHalfSpacePLChartedSpace_atlas] at hmem_atlas
   obtain ⟨v, hv_eq⟩ := hmem_atlas
   have hemb_coords : Topology.IsEmbedding
-      (fun y : {y : M // y.1.support ∈ simplex (Finset.univ : Finset (Fin (n + 2)))} ↦
-        (y.1.1 : Fin (n + 2) → ℝ)) := by
+      (fun y : {y : M // y.val.support ∈ simplex (Finset.univ : Finset (Fin (n + 2)))} ↦
+        (y.val.val : Fin (n + 2) → ℝ)) := by
     have htop_emb := (realizationTopHomeomorphStdSimplex (ι := Fin (n + 2))).isEmbedding
     have hstd := Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (n + 2))
-    have hcomp : (fun z : M ↦ (z.1 : Fin (n + 2) → ℝ)) =
+    have hcomp : (fun z : M ↦ (z.val : Fin (n + 2) → ℝ)) =
         ((⇑) ∘ Convexity.StdSimplex.weights) ∘
           realizationTopHomeomorphStdSimplex (ι := Fin (n + 2)) := by
       funext z i
       exact (realizationTopHomeomorphStdSimplex_apply z i).symm
-    rw [show (fun y : {y : M // y.1.support ∈ simplex (Finset.univ : Finset (Fin (n + 2)))} ↦
-          (y.1.1 : Fin (n + 2) → ℝ)) = (fun z : M ↦ (z.1 : Fin (n + 2) → ℝ)) ∘ Subtype.val from rfl,
+    rw [show (fun y : {y : M // y.val.support ∈ simplex (Finset.univ : Finset (Fin (n + 2)))} ↦
+          (y.val.val : Fin (n + 2) → ℝ)) = (fun z : M ↦ (z.val : Fin (n + 2) →
+              ℝ)) ∘ Subtype.val from rfl,
       hcomp]
     exact (hstd.comp htop_emb).comp Topology.IsEmbedding.subtypeVal
   have hopen_pre :
@@ -527,7 +533,7 @@ theorem standardSimplex_isPLTriangulation (n : ℕ) :
     (chartAt {q : (Fin n → ℝ) × ℝ | 0 ≤ q.2} (e x)).open_source.preimage e.continuous
   rw [hemb_coords.isOpen_iff] at hopen_pre
   obtain ⟨U, hUopen, hUeq⟩ := hopen_pre
-  have hxU : (x.1.1 : Fin (n + 2) → ℝ) ∈ U := by
+  have hxU : (x.val.val : Fin (n + 2) → ℝ) ∈ U := by
     have hx_src : x ∈ e ⁻¹' (chartAt {q : (Fin n → ℝ) × ℝ | 0 ≤ q.2} (e x)).source :=
       mem_chart_source _ (e x)
     rw [← hUeq] at hx_src
@@ -544,7 +550,7 @@ theorem standardSimplex_isPLTriangulation (n : ℕ) :
     rw [← hUeq]
     exact hyU
   refine ⟨hy_src, ?_⟩
-  change f (y.1.1 : Fin (n + 2) → ℝ) =
+  change f (y.val.val : Fin (n + 2) → ℝ) =
     modelWithCornersHalfSpace (Fin n → ℝ) (chartAt {q : (Fin n → ℝ) × ℝ | 0 ≤ q.2} (e x) (e y))
   rw [← hv_eq, modelWithCornersHalfSpace_apply, coe_simplexHalfSpacePLChart_apply]
   rfl
@@ -558,19 +564,19 @@ theorem not_isPLEmbedding_const_simplex_fin_two :
   intro h
   have hinj := h.2.2.2.1.injective
   let x0 : {x : Realization (⊤ : AbstractSimplicialComplex (Fin 2)) //
-      x.1.support ∈ simplex (Finset.univ : Finset (Fin 2))} :=
+      x.val.support ∈ simplex (Finset.univ : Finset (Fin 2))} :=
     ⟨⟨Finsupp.single 0 1, mem_realization_iff.mpr
       ⟨{0}, (⊤ : AbstractSimplicialComplex (Fin 2)).singleton_mem 0,
         subset_convexHull ℝ _ (by simp)⟩⟩,
       mem_simplex.mpr ⟨by simp, subset_univ _⟩⟩
   let x1 : {x : Realization (⊤ : AbstractSimplicialComplex (Fin 2)) //
-      x.1.support ∈ simplex (Finset.univ : Finset (Fin 2))} :=
+      x.val.support ∈ simplex (Finset.univ : Finset (Fin 2))} :=
     ⟨⟨Finsupp.single 1 1, mem_realization_iff.mpr
       ⟨{1}, (⊤ : AbstractSimplicialComplex (Fin 2)).singleton_mem 1,
         subset_convexHull ℝ _ (by simp)⟩⟩,
       mem_simplex.mpr ⟨by simp, subset_univ _⟩⟩
   have h01 : x0 = x1 := hinj rfl
-  have hval := congrArg (fun z ↦ z.1.1 0) h01
+  have hval := congrArg (fun z ↦ z.val.val 0) h01
   simp [x0, x1] at hval
 
 /-- **Hypothesis-sharpness counterexample (PL homeomorphism for Alexander--Newman)**: a
@@ -745,7 +751,7 @@ theorem IsPLTriangulation.biasedDerivedSubdivision
   let e : ι ↪ ι ⊕ Finset ι := ⟨Sum.inl, Sum.inl_injective⟩
   have hmap_PL : IsPLTriangulation (Δ.map e) I d M := hΔ.map_embedding e
   have hmap_fin : (Δ.map e).faces.Finite :=
-    (finite_faces_map_iff_of_injective e e.injective).mpr hΔfin
+    (finite_faces_map_iff_of_injOn e e.injective.injOn).mpr hΔfin
   exact hmap_PL.of_stellarMoveReachable hmap_fin
     (stellarMoveReachable_biasedDerivedSubdivision hΓΔ hΔfin)
 
@@ -764,15 +770,15 @@ theorem IsPLTriangulation.barycentricSubdivision
     IsPLTriangulation (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       Δ).toPreAbstractSimplicialComplex I d M := by
   let g : TauCeti.SetLike.Face Δ ↪ ι ⊕ Finset ι :=
-    ⟨fun σ ↦ Sum.inr σ.1, fun a b h ↦ Subtype.ext (Sum.inr.inj h)⟩
+    ⟨fun σ ↦ Sum.inr σ.val, fun a b h ↦ Subtype.ext (Sum.inr.inj h)⟩
   have heq := map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot Δ
   have hBfin : (PreAbstractSimplicialComplex.biasedDerivedSubdivision ⊥ Δ).faces.Finite :=
     finite_faces_biasedDerivedSubdivision Set.finite_empty hΔfin
   have hfin_sd : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       Δ).toPreAbstractSimplicialComplex.faces.Finite := by
-    refine (finite_faces_map_iff_of_injective g g.injective).mp ?_
+    refine (finite_faces_map_iff_of_injOn g g.injective.injOn).mp ?_
     change ((TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
-      Δ).toPreAbstractSimplicialComplex.map (fun σ ↦ Sum.inr σ.1)).faces.Finite
+      Δ).toPreAbstractSimplicialComplex.map (fun σ ↦ Sum.inr σ.val)).faces.Finite
     rw [heq]
     exact hBfin
   have hcomb : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
@@ -795,27 +801,27 @@ theorem exists_simplexwiseLinearEmbedding_subdivision
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     {d : ℕ} {M : Type v} [TopologicalSpace M] [ChartedSpace H M]
-    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M}
+    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M}
     (hφ : IsPLEmbedding X I d φ) :
     ∃ (κ : Type (max u v)) (_ : DecidableEq κ) (X' : PreAbstractSimplicialComplex κ)
-      (φ' : {x : Realization (⊤ : AbstractSimplicialComplex κ) // x.1.support ∈ X'} → M),
+      (φ' : {x : Realization (⊤ : AbstractSimplicialComplex κ) // x.val.support ∈ X'} → M),
       X'.faces.Finite ∧ PLHomeomorphic X' X ∧ IsSimplexwiseLinearEmbedding X' I d φ' := by
   classical
   obtain ⟨hfd, hgrp, hdim, hEmb, hloc⟩ := hφ
   have : HasGroupoid M (PLGroupoid I) := hgrp
-  let U : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} →
+  let U : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} →
       Set (ι → ℝ) := fun x ↦ (hloc x).choose
   have hUopen : ∀ x, IsOpen (U x) := fun x ↦ (hloc x).choose_spec.1
-  have hxU : ∀ x, (x.1.1 : ι → ℝ) ∈ U x := fun x ↦ (hloc x).choose_spec.2.1
-  let f : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} →
+  have hxU : ∀ x, (x.val.val : ι → ℝ) ∈ U x := fun x ↦ (hloc x).choose_spec.2.1
+  let f : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} →
       (ι → ℝ) → E := fun x ↦ (hloc x).choose_spec.2.2.choose
   have hfPL : ∀ x, IsPLOn (f x) (U x ∩ realizedCoords X) :=
     fun x ↦ (hloc x).choose_spec.2.2.choose_spec.1
   have hfEq :
-      ∀ x (y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.1.support ∈ X}),
-        (y.1.1 : ι → ℝ) ∈ U x →
+      ∀ x (y : {y : Realization (⊤ : AbstractSimplicialComplex ι) // y.val.support ∈ X}),
+        (y.val.val : ι → ℝ) ∈ U x →
           φ y ∈ (chartAt H (φ x)).source ∧
-          f x (y.1.1 : ι → ℝ) = I (chartAt H (φ x) (φ y)) :=
+          f x (y.val.val : ι → ℝ) = I (chartAt H (φ x) (φ y)) :=
     fun x ↦ (hloc x).choose_spec.2.2.choose_spec.2
   obtain ⟨κ₀, _, X₀, e₀, gFwd₀, gInv₀, hX₀fin, hgFwd₀, hgInv₀, heFwd₀, heInv₀, hsim₀⟩ :=
     exists_simplexwise_affine_subdivision hXfin hUopen hxU hfPL
@@ -823,28 +829,28 @@ theorem exists_simplexwiseLinearEmbedding_subdivision
   let liftEmb : κ₀ ↪ κ := ⟨ULift.up, ULift.up_injective⟩
   let X' : PreAbstractSimplicialComplex κ := X₀.map liftEmb
   have hX'fin : X'.faces.Finite :=
-    (finite_faces_map_iff_of_injective liftEmb liftEmb.injective).mpr hX₀fin
-  let r : {z : Realization (⊤ : AbstractSimplicialComplex κ₀) // z.1.support ∈ X₀} ≃ₜ
-      {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.1.support ∈ X'} :=
+    (finite_faces_map_iff_of_injOn liftEmb liftEmb.injective.injOn).mpr hX₀fin
+  let r : {z : Realization (⊤ : AbstractSimplicialComplex κ₀) // z.val.support ∈ X₀} ≃ₜ
+      {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.val.support ∈ X'} :=
     X₀.relabelingHomeomorph liftEmb (PreAbstractSimplicialComplex.le_top X₀)
       (PreAbstractSimplicialComplex.le_top (X₀.map liftEmb))
   let extLift : (κ₀ → ℝ) →L[ℝ] (κ → ℝ) :=
     Function.ExtendByZero.continuousLinearMap ℝ ℝ liftEmb
   let resLift : (κ → ℝ) →L[ℝ] (κ₀ → ℝ) := Pi.compRightL ℝ (fun _ : κ ↦ ℝ) liftEmb
   have hr_fwd :
-      ∀ z : {z : Realization (⊤ : AbstractSimplicialComplex κ₀) // z.1.support ∈ X₀},
-        extLift (z.1.1 : κ₀ → ℝ) = ((r z).1.1 : κ → ℝ) := fun z ↦
+      ∀ z : {z : Realization (⊤ : AbstractSimplicialComplex κ₀) // z.val.support ∈ X₀},
+        extLift (z.val.val : κ₀ → ℝ) = ((r z).val.val : κ → ℝ) := fun z ↦
     (relabelingHomeomorph_coe_eq_extendByZero X₀ liftEmb
       (PreAbstractSimplicialComplex.le_top X₀)
       (PreAbstractSimplicialComplex.le_top (X₀.map liftEmb)) z).symm
   have hr_inv :
-      ∀ w : {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.1.support ∈ X'},
-        resLift (w.1.1 : κ → ℝ) = ((r.symm w).1.1 : κ₀ → ℝ) := fun w ↦
+      ∀ w : {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.val.support ∈ X'},
+        resLift (w.val.val : κ → ℝ) = ((r.symm w).val.val : κ₀ → ℝ) := fun w ↦
     (relabelingHomeomorph_symm_coe_eq_compRightL X₀ liftEmb
       (PreAbstractSimplicialComplex.le_top X₀)
       (PreAbstractSimplicialComplex.le_top (X₀.map liftEmb)) w).symm
-  let e : {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.1.support ∈ X'} ≃ₜ
-      {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} :=
+  let e : {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.val.support ∈ X'} ≃ₜ
+      {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} :=
     r.symm.trans e₀
   let gFwd : (κ → ℝ) → (ι → ℝ) := gFwd₀ ∘ resLift
   let gInv : (ι → ℝ) → (κ → ℝ) := extLift ∘ gInv₀
@@ -856,28 +862,28 @@ theorem exists_simplexwiseLinearEmbedding_subdivision
   have hgInv_PL : IsPLOn gInv (realizedCoords X) :=
     (isPLOn_continuousAffineMap extLift.toContinuousAffineMap Set.univ).comp hgInv₀
       (fun _ _ ↦ Set.mem_univ _)
-  have heFwd : ∀ w, gFwd (w.1.1 : κ → ℝ) = ((e w).1.1 : ι → ℝ) := fun w ↦ by
+  have heFwd : ∀ w, gFwd (w.val.val : κ → ℝ) = ((e w).val.val : ι → ℝ) := fun w ↦ by
     simp only [gFwd, Function.comp_apply, hr_inv w, heFwd₀ (r.symm w),
       Homeomorph.trans_apply, e]
-  have heInv : ∀ x, gInv (x.1.1 : ι → ℝ) = ((e.symm x).1.1 : κ → ℝ) := fun x ↦ by
+  have heInv : ∀ x, gInv (x.val.val : ι → ℝ) = ((e.symm x).val.val : κ → ℝ) := fun x ↦ by
     simp only [gInv, Function.comp_apply, heInv₀ x, hr_fwd (e₀.symm x),
       Homeomorph.symm_trans_apply, Homeomorph.symm_symm, e]
   have hPL_eq : PLHomeomorphic X' X :=
     PLHomeomorphic.intro e gFwd gInv hgFwd_PL hgInv_PL heFwd heInv
-  let φ' : {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.1.support ∈ X'} → M :=
+  let φ' : {w : Realization (⊤ : AbstractSimplicialComplex κ) // w.val.support ∈ X'} → M :=
     φ ∘ e
   have hφ'Emb : IsPLEmbedding X' I d φ' := by
     refine ⟨hfd, hgrp, hdim, hEmb.comp e.isEmbedding, fun w ↦ ?_⟩
     have hcont : ContinuousOn gFwd (realizedCoords X') := hgFwd_PL.continuousOn
-    have hmem_pre : (w.1.1 : κ → ℝ) ∈ realizedCoords X' ∩ gFwd ⁻¹' U (e w) :=
+    have hmem_pre : (w.val.val : κ → ℝ) ∈ realizedCoords X' ∩ gFwd ⁻¹' U (e w) :=
       ⟨⟨w, rfl⟩, by simpa only [Set.mem_preimage, heFwd w] using hxU (e w)⟩
     have hopen_sub : IsOpen ((↑) ⁻¹' (gFwd ⁻¹' U (e w)) : Set (realizedCoords X')) :=
       (continuousOn_iff_continuous_domRestrict.mp hcont).isOpen_preimage (U (e w))
         (hUopen (e w))
     rw [isOpen_induced_iff] at hopen_sub
     obtain ⟨V, hVopen, hVeq⟩ := hopen_sub
-    have hxV : (w.1.1 : κ → ℝ) ∈ V := by
-      have : (⟨(w.1.1 : κ → ℝ), ⟨w, rfl⟩⟩ : realizedCoords X') ∈ (↑) ⁻¹' V := by
+    have hxV : (w.val.val : κ → ℝ) ∈ V := by
+      have : (⟨(w.val.val : κ → ℝ), ⟨w, rfl⟩⟩ : realizedCoords X') ∈ (↑) ⁻¹' V := by
         rw [hVeq]; exact hmem_pre.2
       exact this
     have hmaps : MapsTo gFwd (V ∩ realizedCoords X') (U (e w) ∩ realizedCoords X) := by
@@ -888,7 +894,7 @@ theorem exists_simplexwiseLinearEmbedding_subdivision
       exact ⟨hz_in, ⟨e y, (heFwd y).symm⟩⟩
     refine ⟨V, hVopen, hxV, f (e w) ∘ gFwd,
       (hfPL (e w)).comp (hgFwd_PL.mono Set.inter_subset_right) hmaps, fun y hyV ↦ ?_⟩
-    have hyU : ((e y).1.1 : ι → ℝ) ∈ U (e w) := by
+    have hyU : ((e y).val.val : ι → ℝ) ∈ U (e w) := by
       rw [← heFwd y]
       exact (hmaps ⟨hyV, ⟨y, rfl⟩⟩).1
     obtain ⟨hsrc, hval⟩ := hfEq (e w) (e y) hyU
@@ -900,14 +906,14 @@ theorem exists_simplexwiseLinearEmbedding_subdivision
   refine ⟨chartAt H (φ x), StructureGroupoid.chart_mem_maximalAtlas (PLGroupoid I) (φ x),
     A₀.comp resLift.toContinuousAffineMap, fun y hy ↦ ?_⟩
   let z := r.symm y
-  have hz_sub : z.1.1.support ⊆ τ := by
+  have hz_sub : z.val.val.support ⊆ τ := by
     intro k₀ hk₀
-    have hne0 : z.1.1 k₀ ≠ 0 := Finsupp.mem_support_iff.mp hk₀
-    have heq_coord : z.1.1 k₀ = y.1.1 (liftEmb k₀) := by
+    have hne0 : z.val.val k₀ ≠ 0 := Finsupp.mem_support_iff.mp hk₀
+    have heq_coord : z.val.val k₀ = y.val.val (liftEmb k₀) := by
       have := congrFun (hr_inv y) k₀
       simpa only [resLift, Pi.compRightL_apply, Function.comp_apply] using
         this.symm
-    have hmem_y : liftEmb k₀ ∈ y.1.1.support := Finsupp.mem_support_iff.mpr (heq_coord ▸ hne0)
+    have hmem_y : liftEmb k₀ ∈ y.val.val.support := Finsupp.mem_support_iff.mpr (heq_coord ▸ hne0)
     obtain ⟨k₁, hk₁τ, hk_eq⟩ := Finset.mem_image.mp (hy hmem_y)
     exact liftEmb.injective hk_eq ▸ hk₁τ
   obtain ⟨hyU, hyEq⟩ := hA₀ z hz_sub
@@ -943,7 +949,7 @@ megatheorem zeeman_triangulation_extension_subdivision
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} (hI : IsConvexPolyhedron (range I))
     {d : ℕ} {M : Type v} [TopologicalSpace M] [T2Space M] [CompactSpace M]
     [ChartedSpace H M] [HasGroupoid M (PLGroupoid I)]
-    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.1.support ∈ X} → M}
+    {φ : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ X} → M}
     (hφ : IsSimplexwiseLinearEmbedding X I d φ) :
     ∃ (κ : Type (max u v)) (_ : DecidableEq κ) (M' X'' : PreAbstractSimplicialComplex κ),
       M'.faces.Finite ∧ IsPLTriangulation M' I d M ∧ X'' ≤ M' ∧ PLHomeomorphic X'' X ∧
@@ -1068,7 +1074,7 @@ theorem isEdgeMove_extends_stronglyInduced_plTriangulation
     let eInl : α ↪ α ⊕ Unit := ⟨Sum.inl, Sum.inl_injective⟩
     let Δ₀' : PreAbstractSimplicialComplex (α ⊕ Unit) := Δ₀.map eInl
     have hΔ₀'fin : Δ₀'.faces.Finite :=
-      (finite_faces_map_iff_of_injective eInl eInl.injective).mpr hΔ₀fin
+      (finite_faces_map_iff_of_injOn eInl eInl.injective.injOn).mpr hΔ₀fin
     have hΔ₀'PL : IsPLTriangulation Δ₀' I d M := hΔ₀PL.map_embedding eInl
     have hSI₀' : IsStronglyInduced (Γ₀.map f₀') Δ₀' := by
       rw [hmap_Γ₀]

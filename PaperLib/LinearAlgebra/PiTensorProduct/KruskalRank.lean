@@ -64,6 +64,11 @@ Waring rank and identifiability (`TensorPower`).
 - `Module.exists_kruskalRank_witnesses`,
   `PiTensorProduct.exists_isUniqueTensorRankDecomp_witnesses`,
   `TensorPower.exists_isUniqueWaringRankDecomp_witnesses`.
+
+## References
+
+* Benjamin Lovitz, Fedor Petrov, *A generalization of Kruskal's theorem on tensor
+  decomposition*, arXiv:2103.15633 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,8 +239,8 @@ theorem min_kruskalRank_card_le_kruskalRank_subtype [Fintype α] (u : α → V) 
   have hli := linearIndepOn_of_card_le_kruskalRank (u := u)
     ((by rw [Finset.card_map, hT] : T'.card = min (kruskalRank K u) S.card).le.trans
       (min_le_left _ _))
-  exact hli.comp (fun x : ↥(T : Set S) ↦ (⟨x.1.1, by simp [T']⟩ : ↥(T' : Set α)))
-    fun _ _ hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥(T' : Set α) ↦ z.1) hxy))
+  exact hli.comp (fun x : ↥(T : Set S) ↦ (⟨x.val.val, by simp [T']⟩ : ↥(T' : Set α)))
+    fun _ _ hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥(T' : Set α) ↦ z.val) hxy))
 
 /-- Adding the remaining `Fintype.card α - S.card` vectors increases the span dimension by at most
 `Fintype.card α - S.card`. -/
@@ -285,7 +290,7 @@ private theorem kruskalRank_comp_equiv_le [Fintype α] [Fintype β] (e : β ≃ 
   let T : Finset β := S.map e.symm.toEmbedding
   have hli := linearIndepOn_of_card_le_kruskalRank (u := u ∘ e)
     ((by rw [Finset.card_map, hS] : T.card = kruskalRank K (u ∘ e)).le)
-  let ψ : ↥(S : Set α) → ↥(T : Set β) := fun x ↦ ⟨e.symm x.1, by simp [T, x.2]⟩
+  let ψ : ↥(S : Set α) → ↥(T : Set β) := fun x ↦ ⟨e.symm x.val, by simp [T, x.property]⟩
   have hψ : Function.Injective ψ :=
     fun _ _ h ↦ Subtype.ext (e.symm.injective (congrArg Subtype.val h))
   rw [LinearIndepOn]; convert hli.comp ψ hψ using 1; ext x; simp [ψ]
@@ -304,7 +309,7 @@ theorem kruskalRank_smul_units [Fintype α] (c : α → Kˣ) (u : α → V) :
     le_kruskalRank_iff.mpr ⟨kruskalRank_le_card _, fun S hS ↦ by
       have hli :=
         (linearIndepOn_of_card_le_kruskalRank (u := fun a ↦ (d a : K) • v a) hS.le).units_smul
-          (fun a : ↥(S : Set α) ↦ (d a.1)⁻¹)
+          (fun a : ↥(S : Set α) ↦ (d a.val)⁻¹)
       rw [LinearIndepOn]; convert hli using 1; ext a; simp [Units.smul_def, smul_smul]⟩
   refine le_antisymm (hle c u) ?_
   convert hle (fun a ↦ (c a)⁻¹) (fun a ↦ (c a : K) • u a) using 1
@@ -394,18 +399,18 @@ private theorem le_kruskalRank_snoc {m k : ℕ} {u₀ : Fin m → V} {w : V}
       have := congrArg Finset.card hR'_img; rwa [Finset.card_map] at this
     have hli_u₀ := linearIndepOn_of_card_le_kruskalRank (hR'_card.le.trans (hRcard.trans hu₀))
     let f : ↥(R : Set (Fin (m + 1))) → ↥(R' : Set (Fin m)) := fun x ↦
-      ⟨x.1.castPred (fun h ↦ hR (h ▸ x.2)), by
-        have hx : x.1 ∈ R'.map (Fin.castSuccEmb (n := m)) := hR'_img.symm ▸ x.2
+      ⟨x.val.castPred (fun h ↦ hR (h ▸ x.property)), by
+        have hx : x.val ∈ R'.map (Fin.castSuccEmb (n := m)) := hR'_img.symm ▸ x.property
         rcases Finset.mem_map.mp hx with ⟨a, ha, hax⟩
-        have : x.1.castPred (fun h ↦ hR (h ▸ x.2)) = a := by
+        have : x.val.castPred (fun h ↦ hR (h ▸ x.property)) = a := by
           apply Fin.castSucc_injective m; simp [← hax]
         simpa [this] using ha⟩
     have hf : Function.Injective f := fun x y hxy ↦ Subtype.ext <| by
-      have := congrArg (fun z : ↥(R' : Set (Fin m)) ↦ Fin.castSucc z.1) hxy
+      have := congrArg (fun z : ↥(R' : Set (Fin m)) ↦ Fin.castSucc z.val) hxy
       simpa only [f, Fin.castSucc_castPred] using this
     rw [LinearIndepOn]; convert hli_u₀.comp f hf using 1
-    ext x; change Fin.snoc (α := fun _ ↦ V) u₀ w x.1 = u₀ (f x).1
-    rw [← Fin.castSucc_castPred x.1 (fun h ↦ hR (h ▸ x.2)), Fin.snoc_castSucc]
+    ext x; change Fin.snoc (α := fun _ ↦ V) u₀ w x.val = u₀ (f x).val
+    rw [← Fin.castSucc_castPred x.val (fun h ↦ hR (h ▸ x.property)), Fin.snoc_castSucc]
   by_cases hlast : Fin.last m ∈ T
   · obtain ⟨T', hT'_img⟩ := hpre (T.erase (Fin.last m)) (Finset.notMem_erase _ _)
     have hT'_card : T'.card = k - 1 := by
@@ -439,9 +444,9 @@ theorem kruskalRank_le_of_extend_lt {m q : ℕ} {u₀ : Fin m → V} {u : Fin (m
     let S' : Finset (Fin (m + q)) := S.map (Fin.castAddEmb q)
     have hli := linearIndepOn_of_card_le_kruskalRank
       ((by rw [Finset.card_map, hS] : S'.card = kruskalRank K u₀ + 1).le.trans hgt)
-    have hcomp : (fun x : ↥(S : Set (Fin m)) ↦ u₀ x.1) =
-        (fun y : ↥(S' : Set (Fin (m + q))) ↦ u y.1) ∘
-          (fun x : ↥(S : Set (Fin m)) ↦ ⟨Fin.castAdd q x.1, by simp [S']⟩) := by
+    have hcomp : (fun x : ↥(S : Set (Fin m)) ↦ u₀ x.val) =
+        (fun y : ↥(S' : Set (Fin (m + q))) ↦ u y.val) ∘
+          (fun x : ↥(S : Set (Fin m)) ↦ ⟨Fin.castAdd q x.val, by simp [S']⟩) := by
       ext x; simp [hext]
     rw [LinearIndepOn, hcomp]
     exact hli.comp _ fun x y hxy ↦
@@ -476,10 +481,10 @@ theorem exists_extend_snoc_kruskalRank [Infinite K] {m d k : ℕ} [FiniteDimensi
     rw [finrank_bot, finrank_top, hV] at h0; omega
   let p : Option {S : Finset (Fin m) // S ∈ A} → Submodule K V
     | none => if U₀ = ⊤ then ⊥ else U₀
-    | some S => Submodule.span K (u₀ '' (S.1 : Set (Fin m)))
+    | some S => Submodule.span K (u₀ '' (S.val : Set (Fin m)))
   have hp : ∀ o, p o ≠ ⊤ := fun o ↦ match o with
     | none => by dsimp only [p]; split_ifs with h <;> assumption
-    | some S => hsub_ne_top S.1 S.2
+    | some S => hsub_ne_top S.val S.property
   obtain ⟨w, hw⟩ := Submodule.exists_forall_notMem_of_forall_ne_top p hp
   have hw0 : w ≠ 0 := fun h ↦ by
     have := hw none; dsimp only [p] at this; split_ifs at this <;> simp [h] at this
@@ -558,11 +563,11 @@ theorem hasTensorRankAtMost_iff_puncturedSegreCone [Finite ι] [Nonempty ι]
   · rintro ⟨f, rfl⟩
     let S : Finset (Fin r) := Finset.univ.filter fun a ↦ (⨂ₜ[K] i, f a i) ≠ 0
     let e' : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-    refine ⟨S.card, by simpa using Finset.card_le_univ S, fun b ↦ ⨂ₜ[K] i, f (e' b).1 i,
+    refine ⟨S.card, by simpa using Finset.card_le_univ S, fun b ↦ ⨂ₜ[K] i, f (e' b).val i,
       fun b ↦ ?_, ?_⟩
     · rw [puncturedSegreCone_eq_diff_zero]
-      exact ⟨⟨f (e' b).1, rfl⟩, (Finset.mem_filter.mp (e' b).2).2⟩
-    · rw [e'.sum_comp (fun a : S ↦ ⨂ₜ[K] i, f a.1 i),
+      exact ⟨⟨f (e' b).val, rfl⟩, (Finset.mem_filter.mp (e' b).property).2⟩
+    · rw [e'.sum_comp (fun a : S ↦ ⨂ₜ[K] i, f a.val i),
         Finset.sum_coe_sort S (fun a : Fin r ↦ ⨂ₜ[K] i, f a i)]
       exact Finset.sum_subset (Finset.subset_univ S) fun a _ ha ↦ by
         simpa only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_not] using ha
@@ -581,13 +586,13 @@ theorem mem_puncturedSegreCone_of_tensorRank_eq [Finite ι] [Nonempty ι]
   refine ⟨⟨f a, rfl⟩, fun hzero ↦ ?_⟩
   let S : Finset (Fin r) := Finset.univ.erase a
   let e : Fin (r - 1) ≃ S := (Fintype.equivFinOfCardEq (by simp [S])).symm
-  have hsum : ∑ b : Fin (r - 1), (⨂ₜ[K] i, f (e b).1 i) = T := by
-    rw [e.sum_comp (fun c : S ↦ ⨂ₜ[K] i, f c.1 i),
+  have hsum : ∑ b : Fin (r - 1), (⨂ₜ[K] i, f (e b).val i) = T := by
+    rw [e.sum_comp (fun c : S ↦ ⨂ₜ[K] i, f c.val i),
       Finset.sum_coe_sort S (fun c : Fin r ↦ ⨂ₜ[K] i, f c i), ← hf]
     have hadd :=
       Finset.add_sum_erase Finset.univ (fun c : Fin r ↦ ⨂ₜ[K] i, f c i) (Finset.mem_univ a)
     rwa [Set.mem_singleton_iff.mp hzero, zero_add] at hadd
-  have hle : tensorRank K V T ≤ r - 1 := tensorRank_le_iff.mpr ⟨fun b ↦ f (e b).1, hsum⟩
+  have hle : tensorRank K V T ≤ r - 1 := tensorRank_le_iff.mpr ⟨fun b ↦ f (e b).val, hsum⟩
   have hrpos : 0 < r := Fin.pos a
   omega
 
@@ -966,20 +971,21 @@ theorem tensorRank_fin_two_eq_flatteningRank [Field K] {V : Fin 2 → Type*}
     subsingletonEquiv (s := fun i : ({(0 : Fin 2)}ᶜ : Set (Fin 2)) ↦ V i) ⟨1, by decide⟩
   let f : Fin r → ∀ i : Fin 2, V i := fun a ↦
     Fin.cases (∑ t : Fin s, b.repr ⟨y' t, hy'_mem t⟩ a • (c t : V 0))
-      (Fin.cases (e₁ (b a).1) finZeroElim)
+      (Fin.cases (e₁ (b a).val) finZeroElim)
   rw [tensorRank_le_iff]; refine ⟨f, ?_⟩
   apply (singleSlotInsertEquiv K V 0).symm.injective; rw [map_sum]
   change ∑ a : Fin r, (singleSlotInsertEquiv K V 0).symm (⨂ₜ[K] i, f a i) = z
-  have hba : ∀ a : Fin r, (⨂ₜ[K] i : ({(0 : Fin 2)}ᶜ : Set (Fin 2)), f a i) = (b a).1 := fun a ↦ by
+  have hba : ∀ a : Fin r, (⨂ₜ[K] i : ({(0 : Fin 2)}ᶜ : Set (Fin 2)), f a i) = (b a).val :=
+      fun a ↦ by
     apply e₁.injective; rw [subsingletonEquiv_apply_tprod]; rfl
   calc ∑ a : Fin r, (singleSlotInsertEquiv K V 0).symm (⨂ₜ[K] i, f a i)
-      = ∑ a : Fin r, ∑ t : Fin s, (c t : V 0) ⊗ₜ[K] (b.repr ⟨y' t, hy'_mem t⟩ a • (b a).1) :=
+      = ∑ a : Fin r, ∑ t : Fin s, (c t : V 0) ⊗ₜ[K] (b.repr ⟨y' t, hy'_mem t⟩ a • (b a).val) :=
         Finset.sum_congr rfl fun a _ ↦ by
           rw [singleSlotInsertEquiv_symm_tprod, hba a]
-          change (∑ t : Fin s, b.repr ⟨y' t, hy'_mem t⟩ a • (c t : V 0)) ⊗ₜ[K] (b a).1 = _
+          change (∑ t : Fin s, b.repr ⟨y' t, hy'_mem t⟩ a • (c t : V 0)) ⊗ₜ[K] (b a).val = _
           rw [TensorProduct.sum_tmul]
           exact Finset.sum_congr rfl fun t _ ↦ TensorProduct.smul_tmul _ _ _
-    _ = ∑ t : Fin s, (c t : V 0) ⊗ₜ[K] (∑ a : Fin r, b.repr ⟨y' t, hy'_mem t⟩ a • (b a).1) := by
+    _ = ∑ t : Fin s, (c t : V 0) ⊗ₜ[K] (∑ a : Fin r, b.repr ⟨y' t, hy'_mem t⟩ a • (b a).val) := by
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun t _ ↦ by rw [TensorProduct.tmul_sum]
     _ = ∑ t : Fin s, (c t : V 0) ⊗ₜ[K] y' t := Finset.sum_congr rfl fun t _ ↦ by
@@ -1201,18 +1207,18 @@ theorem IsUniqueWaringRankDecomp.waringRank_eq_card {K W α : Type*} [Field K]
   let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   have hS_le : S.card ≤ waringRank K m (∑ a, c a • tprodPow K m (v a)) := by
     simpa using Finset.card_le_univ S
-  have hsumS : ∑ b : Fin S.card, d (eS b).1 • tprodPow K m (u (eS b).1) =
+  have hsumS : ∑ b : Fin S.card, d (eS b).val • tprodPow K m (u (eS b).val) =
       ∑ a, c a • tprodPow K m (v a) := by
-    rw [eS.sum_comp (fun b : S ↦ d b.1 • tprodPow K m (u b.1)),
+    rw [eS.sum_comp (fun b : S ↦ d b.val • tprodPow K m (u b.val)),
       Finset.sum_coe_sort S (fun b ↦ d b • tprodPow K m (u b))]
     refine (Finset.sum_subset (Finset.subset_univ S) fun b _ hb ↦ ?_).trans hsum
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_and_or, not_not] at hb
     rcases hb with hdb | hub
     · simp [hdb]
     · simp [hub]
-  obtain ⟨σ, _⟩ := h.2.2 S.card (fun b ↦ d (eS b).1) (fun b ↦ u (eS b).1) (hS_le.trans hle)
-    (fun b ↦ (Finset.mem_filter.mp (eS b).2).2.1)
-    (fun b ↦ (Finset.mem_filter.mp (eS b).2).2.2) hsumS
+  obtain ⟨σ, _⟩ := h.2.2 S.card (fun b ↦ d (eS b).val) (fun b ↦ u (eS b).val) (hS_le.trans hle)
+    (fun b ↦ (Finset.mem_filter.mp (eS b).property).2.1)
+    (fun b ↦ (Finset.mem_filter.mp (eS b).property).2.2) hsumS
   have hcard : Fintype.card α = S.card := by simpa using (Fintype.card_congr σ).symm
   omega
 
@@ -1248,12 +1254,12 @@ private theorem exists_lt_min_two_le_kruskalRank_of_not {K W : Type*} [Field K]
     have hS_lt : S.card < r := (Finset.card_le_card (Finset.filter_subset _ _)).trans_lt
       (by simp [Finset.card_erase_of_mem]; omega)
     let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-    let d₂ : Fin S.card → K := fun b ↦ d₁ (eS b).1
-    let u₂ : Fin S.card → W := fun b ↦ u (eS b).1
-    have hd₂ : ∀ b, d₂ b ≠ 0 := fun b ↦ (Finset.mem_filter.mp (eS b).2).2
-    have hu₂ : ∀ b, u₂ b ≠ 0 := fun b ↦ hu (eS b).1
+    let d₂ : Fin S.card → K := fun b ↦ d₁ (eS b).val
+    let u₂ : Fin S.card → W := fun b ↦ u (eS b).val
+    have hd₂ : ∀ b, d₂ b ≠ 0 := fun b ↦ (Finset.mem_filter.mp (eS b).property).2
+    have hu₂ : ∀ b, u₂ b ≠ 0 := fun b ↦ hu (eS b).val
     have hsum₂ : ∑ b, d₂ b • tprodPow K m (u₂ b) = ∑ b, d b • tprodPow K m (u b) := by
-      rw [eS.sum_comp (fun b : S ↦ d₁ b.1 • tprodPow K m (u b.1)),
+      rw [eS.sum_comp (fun b : S ↦ d₁ b.val • tprodPow K m (u b.val)),
         Finset.sum_coe_sort S (fun b ↦ d₁ b • tprodPow K m (u b)),
         Finset.sum_subset (Finset.filter_subset _ _) fun b hb hbn ↦ by
           simp only [Finset.mem_filter, not_and, not_not] at hbn; simp [hbn hb]]

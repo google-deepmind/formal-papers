@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import PaperLib.NumberTheory.DiophantineApproximation.EllipsoidCounting
+import TauCeti.Algebra.Module.ZLattice.Covolume
 
 /-!
 # $L^2$-Covariance Ellipsoid Bounds
@@ -207,18 +208,18 @@ section LatticeAndMatrixHelpers
 /-- The `ℤ`-span of `{roundingVec z u : u ∈ B}` is a sublattice of `ℤ^d`. -/
 theorem span_roundingVec_le_euclideanColLattice_one {d : ℕ} (B : Set ℝ) (z : Fin d → ℝ) :
     Submodule.span ℤ (Set.range fun u : B ↦
-        WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ))) ≤
+        WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ))) ≤
       (1 : Matrix (Fin d) (Fin d) ℝ).euclideanColLattice := by
   refine Submodule.span_le.mpr ?_; rintro _ ⟨u, rfl⟩
   rw [SetLike.mem_coe, Matrix.mem_euclideanColLattice_iff]
-  exact ⟨roundingVec z u.1, by ext j; simp⟩
+  exact ⟨roundingVec z u.val, by ext j; simp⟩
 
 /-- The `ℤ`-span of `{roundingVec z u : u ∈ B}` carries the discrete topology. -/
 theorem discreteTopology_span_roundingVec {d : ℕ} (B : Set ℝ) (z : Fin d → ℝ) :
     DiscreteTopology (Submodule.span ℤ (Set.range fun u : B ↦
-      WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))) := by
+      WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))) := by
   let L := Submodule.span ℤ (Set.range fun u : B ↦
-    WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+    WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
   let L₁ := (1 : Matrix (Fin d) (Fin d) ℝ).euclideanColLattice
   have : DiscreteTopology L₁ := Matrix.discreteTopology_euclideanColLattice (by simp)
   let f : L → L₁ := Set.inclusion (span_roundingVec_le_euclideanColLattice_one B z)
@@ -227,19 +228,19 @@ theorem discreteTopology_span_roundingVec {d : ℕ} (B : Set ℝ) (z : Fin d →
     ext y; simp only [Set.mem_preimage, Set.mem_singleton_iff, f]
     exact ⟨fun h ↦ Subtype.ext (congrArg (fun w : L₁ ↦ (w : EuclideanSpace ℝ (Fin d))) h),
       fun h ↦ by rw [h]⟩]
-  exact (isOpen_discrete {f x}).preimage (continuous_subtype_val.subtype_mk _)
+  exact (isOpen_discrete {f x}).preimage (continuous_subtypeVal.subtype_mk _)
 
 /-- Under `IsRobustFullRank`, the `ℤ`-span of `{roundingVec z u : u ∈ B}` is a full-rank
 `ℤ`-lattice in `ℝ^d`. -/
 theorem isZLattice_span_roundingVec {d : ℕ} {B : Set ℝ} {z : Fin d → ℝ} {ϑ : ℝ}
     (hϑ : 0 ≤ ϑ) (hfull : IsRobustFullRank B z ϑ)
     [DiscreteTopology (Submodule.span ℤ (Set.range fun u : B ↦
-      WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ))))] :
+      WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ))))] :
     IsZLattice ℝ (Submodule.span ℤ (Set.range fun u : B ↦
-      WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))) := by
+      WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))) := by
   refine ⟨?_⟩; by_contra htop
   let L := Submodule.span ℤ (Set.range fun u : B ↦
-    WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+    WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
   let H : Submodule ℝ (EuclideanSpace ℝ (Fin d)) := Submodule.span ℝ (L : Set _)
   have hpos : 0 < volume.real {u ∈ B | WithLp.toLp 2 (fun j ↦ (roundingVec z u j : ℝ)) ∉ H} :=
     hϑ.trans_lt (hfull H htop)
@@ -253,7 +254,7 @@ theorem isZLattice_span_roundingVec {d : ℕ} {B : Set ℝ} {z : Fin d → ℝ} 
 theorem one_le_covolume_span_roundingVec {d : ℕ} {B : Set ℝ} {z : Fin d → ℝ} {ϑ : ℝ}
     (hϑ : 0 ≤ ϑ) (hfull : IsRobustFullRank B z ϑ) :
     1 ≤ ZLattice.covolume (Submodule.span ℤ (Set.range fun u : B ↦
-      WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))) volume := by
+      WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))) volume := by
   have := discreteTopology_span_roundingVec B z; have := isZLattice_span_roundingVec hϑ hfull
   exact PaperLib.ZLattice.one_le_covolume_of_le_euclideanColLattice_one _
     (span_roundingVec_le_euclideanColLattice_one B z)
@@ -714,7 +715,7 @@ private lemma shear_ellipsoid_covol_bound {d : ℕ} (hd : 1 ≤ d) {B B' : Set �
     (hM_posDef : (covMatrix B z).PosDef) {c : ℝ} (hc_pos : 0 < c)
     (hB'_mem : ∀ u ∈ B', extErrVec z u ⬝ᵥ Matrix.mulVec (covMatrix B z)⁻¹ (extErrVec z u) ≤ c ^ 2) :
     let Λ := Submodule.span ℤ (Set.range fun u : B ↦
-      WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+      WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
     volume.real B ≤
       2 * ((d : ℝ) + 1) * (1 + Real.sqrt d / 2) ^ d * c ^ (d + 1) *
         volume.real (ConvexBody.euclideanUnitBall (d + 1) :
@@ -723,14 +724,15 @@ private lemma shear_ellipsoid_covol_bound {d : ℕ} (hd : 1 ≤ d) {B B' : Set �
   intro Λ; let M_cov := covMatrix B z
   have hMinv_posDef : M_cov⁻¹.PosDef := posDef_inv_of_posDef hM_posDef
   let Λ' := Submodule.span ℤ (Set.range fun u : B' ↦
-    WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+    WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
   have hΛ_disc := discreteTopology_span_roundingVec B z; have hΛ_lat :=
     isZLattice_span_roundingVec hϑ.le hfull
   have hΛ'_disc := discreteTopology_span_roundingVec B' z
   have hΛ'_lat := isZLattice_span_roundingVec (by positivity) hB'_full
-  have hcov_le : ZLattice.covolume Λ volume ≤ ZLattice.covolume Λ' volume :=
-    PaperLib.ZLattice.covolume_sublattice_ge Λ' Λ (Submodule.span_le.mpr
-      (by rintro _ ⟨⟨u, hu⟩, rfl⟩; exact Submodule.subset_span ⟨⟨u, hB'_sub hu⟩, rfl⟩))
+  have hcov_le : ZLattice.covolume Λ volume ≤ ZLattice.covolume Λ' volume := by
+    refine ZLattice.covolume_le_covolume_of_le (Submodule.span_le.mpr ?_) volume
+    rintro _ ⟨⟨u, hu⟩, rfl⟩
+    exact Submodule.subset_span ⟨⟨u, hB'_sub hu⟩, rfl⟩
   have hcov_pos : 0 < ZLattice.covolume Λ volume := ZLattice.covolume_pos Λ volume
   obtain ⟨T_E, hT_E_iff, hE_vol⟩ := spectrum_ellipsoid_equiv_and_vol hMinv_posDef hc_pos
   let E : Set (EuclideanSpace ℝ (Fin (d + 1))) :=
@@ -885,7 +887,7 @@ private lemma shear_ellipsoid_covol_bound {d : ℕ} (hd : 1 ≤ d) {B B' : Set �
         Matrix.mulVec_mulVec (extErrVec z u) S_mat S_mat, hS_invol, Matrix.one_mulVec]
     rw [hvec, heq2]; exact hB'_mem u hu
   let S_gen : Set (EuclideanSpace ℝ (Fin d)) :=
-    Set.range fun u : B' ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ))
+    Set.range fun u : B' ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ))
   have hS_gen_sub : S_gen ⊆ P ∩ (Λ' : Set (EuclideanSpace ℝ (Fin d))) := by
     rintro _ ⟨⟨u, hu⟩, rfl⟩; exact ⟨⟨(u, _), hB'_pts u hu, rfl⟩, Submodule.subset_span ⟨⟨u, hu⟩,
       rfl⟩⟩
@@ -904,9 +906,10 @@ private lemma shear_ellipsoid_covol_bound {d : ℕ} (hd : 1 ≤ d) {B B' : Set �
     simpa [finrank_euclideanSpace_fin] using (Module.finrank_eq_card_basis b_basis).symm
   let e_idx : Fin d ≃ b_set := (@Fintype.equivFinOfCardEq b_set instFintype d hb_card).symm
   obtain ⟨hPL_fin, hPL_card⟩ := PaperLib.ZLattice.card_ellipsoid_inter_le_babai hd T_P Λ'
-    (hb_li.comp e_idx e_idx.injective) (fun i ↦ (hS_gen_sub (hb_sub (e_idx i).2)).2)
+    (hb_li.comp e_idx e_idx.injective) (fun i ↦ (hS_gen_sub (hb_sub (e_idx i).property)).2)
     fun i ↦ by
-      have hmem : (e_idx i : EuclideanSpace ℝ (Fin d)) ∈ P := (hS_gen_sub (hb_sub (e_idx i).2)).1
+      have hmem : (e_idx i : EuclideanSpace ℝ (Fin d)) ∈ P :=
+        (hS_gen_sub (hb_sub (e_idx i).property)).1
       rwa [hP_ball] at hmem
   rw [← hP_ball] at hPL_fin hPL_card
   let F_n : Finset (EuclideanSpace ℝ (Fin d)) := hPL_fin.toFinset
@@ -983,7 +986,7 @@ theorem leb_le_of_robustFullRank_covariance :
         IsRobustFullRank B z ϑ → ∀ {η₁ : ℝ}, 0 < η₁ →
         (∀ j : Fin d, (volume.real B)⁻¹ * ∫ u in B, (roundingErrVec z u j) ^ 2 ≤ η₁) →
         let Λ := Submodule.span ℤ (Set.range fun u : B ↦
-          WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+          WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
         let M_cov := covMatrix B z
         (M_cov.PosDef ∧ M_cov.det ≤ η₁ ^ d) ∧
         volume.real (ConvexBody.euclideanUnitBall (d + 1) :

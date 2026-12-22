@@ -107,13 +107,6 @@ end NegativeRay
 
 section TwoExponential
 
-private lemma exp_reindex {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    (e : ι ≃ κ) (B : Matrix ι ι ℝ) :
-    NormedSpace.exp (reindex e e B) = reindex e e (NormedSpace.exp B) := by
-  ext i j
-  refine exp_apply_eq_of_forall_pow_apply_eq (reindex e e B) B i j (e.symm i) (e.symm j) fun p ↦ ?_
-  exact congrArg (fun M : Matrix κ κ ℝ ↦ M i j) ((Matrix.reindexRingEquiv ℝ e).map_pow B p).symm
-
 /-- Every real `n × n` matrix with strictly positive determinant factors as a product of two real
 matrix exponentials `NormedSpace.exp B₁ * NormedSpace.exp B₂`. -/
 theorem exists_eq_exp_mul_exp_of_det_pos_fin {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
@@ -129,8 +122,8 @@ theorem exists_eq_exp_mul_exp_of_det_pos_fin {n : ℕ} {M : Matrix (Fin n) (Fin 
     rw [Multiset.coe_card] at hcard
     rw [hcard]
     exact even_card_filter_neg_roots_charpoly_of_det_pos hM
-  have hL_neg : ∀ i : Fin L.length, L[i.1] < 0 := fun i ↦ by
-    have hmem : L[i.1] ∈ S := hL_eq ▸ Multiset.mem_coe.mpr (List.getElem_mem i.2)
+  have hL_neg : ∀ i : Fin L.length, L[i.val] < 0 := fun i ↦ by
+    have hmem : L[i.val] ∈ S := hL_eq ▸ Multiset.mem_coe.mpr (List.getElem_mem i.isLt)
     exact (Multiset.mem_filter.mp hmem).2
   have hkn : L.length ≤ n := by
     simpa [charpoly_natDegree_eq_dim] using
@@ -139,7 +132,7 @@ theorem exists_eq_exp_mul_exp_of_det_pos_fin {n : ℕ} {M : Matrix (Fin n) (Fin 
     exists_mem_orthogonalGroup_block_isUpperTriangular_of_list_le_roots M hL_le
   let A : Matrix (Fin n) (Fin n) ℝ := Qᵀ * M * Q
   let k : ℕ := L.length
-  let idx : Fin (n - k) → Fin n := fun j ↦ ⟨k + j.1, Nat.add_lt_of_lt_sub' j.2⟩
+  let idx : Fin (n - k) → Fin n := fun j ↦ ⟨k + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩
   let D : Matrix (Fin (n - k)) (Fin (n - k)) ℝ := A.submatrix idx idx
   have hD_no_neg : ∀ x : ℝ, x < 0 → ¬ D.charpoly.IsRoot x := by
     have hfilt : (D.charpoly.roots + (L : Multiset ℝ)).filter (· < 0) = S := by
@@ -164,14 +157,15 @@ theorem exists_eq_exp_mul_exp_of_det_pos_fin {n : ℕ} {M : Matrix (Fin n) (Fin 
   have hPA_sub : (P * A).submatrix idx idx = D := by
     ext i j
     simp only [P, D, submatrix_apply, signDiagonal_mul_apply]
-    have hnot : ¬ (idx i).1 < k := Nat.not_lt.mpr (Nat.le_add_right k i.1)
+    have hnot : ¬ (idx i).val < k := Nat.not_lt.mpr (Nat.le_add_right k i.val)
     simp [hnot]
   have hPA_diag : ∀ i : Fin k,
-      (P * A) ⟨i.1, lt_of_lt_of_le i.2 hkn⟩ ⟨i.1, lt_of_lt_of_le i.2 hkn⟩ = -L[i.1] := by
+      (P * A) ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩ ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩ =
+          -L[i.val] := by
     intro i
-    simp only [P, signDiagonal_mul_apply, i.2, ↓reduceIte]
-    exact congrArg Neg.neg (hdiag ⟨i.1, lt_of_lt_of_le i.2 hkn⟩ i.2)
-  have hPA_char : (P * A).charpoly = D.charpoly * ∏ i : Fin k, (X - C (-L[i.1])) := by
+    simp only [P, signDiagonal_mul_apply, i.isLt, ↓reduceIte]
+    exact congrArg Neg.neg (hdiag ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩ i.isLt)
+  have hPA_char : (P * A).charpoly = D.charpoly * ∏ i : Fin k, (X - C (-L[i.val])) := by
     rw [hPA_tri.charpoly_eq hkn, hPA_sub]
     congr 1
     exact Finset.prod_congr rfl fun i _ ↦ by rw [hPA_diag i]
@@ -392,8 +386,8 @@ theorem isPathConnected_posDet : IsPathConnected {M : Matrix ι ι ℝ | 0 < M.d
   let f : unitInterval → Matrix ι ι ℝ :=
     fun t ↦ NormedSpace.exp ((t : ℝ) • B₁) * NormedSpace.exp ((t : ℝ) • B₂)
   have hf_cont : Continuous f :=
-    (continuous_exp_matrix.comp (continuous_subtype_val.smul continuous_const)).mul
-      (continuous_exp_matrix.comp (continuous_subtype_val.smul continuous_const))
+    (continuous_exp_matrix.comp (continuous_subtypeVal.smul continuous_const)).mul
+      (continuous_exp_matrix.comp (continuous_subtypeVal.smul continuous_const))
   refine ⟨⟨⟨f, hf_cont⟩, by simp [f], by simp [f]⟩, fun t ↦ ?_⟩
   simp only [Path.coe_mk_mk, f, Set.mem_ofPred_eq, det_mul]
   exact mul_pos (det_exp_pos _) (det_exp_pos _)

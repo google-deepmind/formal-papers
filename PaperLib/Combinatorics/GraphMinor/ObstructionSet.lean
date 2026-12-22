@@ -97,9 +97,9 @@ theorem IsMinorModel.exists_edgeSet_injective {H : SimpleGraph W} {G : SimpleGra
     {φ : W → Set V} (hφ : IsMinorModel H G φ) :
     ∃ ψ : H.edgeSet → G.edgeSet, Function.Injective ψ := by
   have hex : ∀ e : H.edgeSet, ∃ e' : G.edgeSet, ∃ w₁ w₂ : W, ∃ v₁ ∈ φ w₁, ∃ v₂ ∈ φ w₂,
-      e.1 = s(w₁, w₂) ∧ e'.1 = s(v₁, v₂) := fun ⟨e, he⟩ ↦ by
+      e.val = s(w₁, w₂) ∧ e'.val = s(v₁, v₂) := fun ⟨e, he⟩ ↦ by
     induction e using Sym2.ind with
-    | h w₁ w₂ =>
+    | mk w₁ w₂ =>
       obtain ⟨v₁, hv₁, v₂, hv₂, hadj⟩ := hφ.exists_adj (H.mem_edgeSet.mp he)
       exact ⟨⟨s(v₁, v₂), G.mem_edgeSet.mpr hadj⟩, w₁, w₂, v₁, hv₁, v₂, hv₂, rfl, rfl⟩
   refine ⟨fun e ↦ (hex e).choose, fun e₁ e₂ hψ ↦ Subtype.ext ?_⟩
@@ -126,13 +126,13 @@ theorem Iso.ncard_edgeSet_eq {H : SimpleGraph W} {G : SimpleGraph V} (e : H ≃g
   have himg : Sym2.map e '' H.edgeSet = G.edgeSet := by
     ext x
     induction x using Sym2.ind with
-    | h v₁ v₂ =>
+    | mk v₁ v₂ =>
       simp only [Set.mem_image, mem_edgeSet]
       refine ⟨?_, fun hadj ↦ ⟨s(e.symm v₁, e.symm v₂), e.map_rel_iff.mp (by simpa using hadj),
         by simp⟩⟩
       rintro ⟨y, hy, hmap⟩
       induction y using Sym2.ind with
-      | h w₁ w₂ =>
+      | mk w₁ w₂ =>
         rw [mem_edgeSet] at hy
         rcases Sym2.eq_iff.mp hmap with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · exact e.map_rel_iff.mpr hy
@@ -171,7 +171,7 @@ private lemma nonempty_iso_of_isMinorModel_of_natCard_eq_of_ncard_edgeSet_eq
   have hsub : Sym2.map f '' H.edgeSet ⊆ G.edgeSet := by
     rintro _ ⟨e, he, rfl⟩
     induction e using Sym2.ind with
-    | h w₁ w₂ => exact G.mem_edgeSet.mpr (hf_adj (H.mem_edgeSet.mp he))
+    | mk w₁ w₂ => exact G.mem_edgeSet.mpr (hf_adj (H.mem_edgeSet.mp he))
   have heq_edge : Sym2.map f '' H.edgeSet = G.edgeSet := Set.eq_of_subset_of_ncard_le hsub
     (by rw [Set.ncard_image_of_injective _ (Sym2.map.injective hf_inj), hE]) (Set.toFinite _)
   refine ⟨⟨Equiv.ofBijective f hf_bij, fun {w₁ w₂} ↦ ⟨fun hadj ↦ ?_, hf_adj⟩⟩⟩
@@ -1103,8 +1103,8 @@ theorem wellQuasiOrdered_finMinorRel_iff_forall_antitone_isLowerSet_finGraphIso 
     have hbasis := Order.isForbiddenBasis_minimalObstructions (isLowerSet_iInter hlow)
     have hfin : (Order.minimalObstructions Cinf).Finite :=
       @Order.finite_minimalObstructions _ _ hwqo Cinf
-    have hex : ∀ c : hfin.toFinset, ∃ m : ℕ, c.1 ∉ C m := fun c ↦ by
-      have hc : c.1 ∉ Cinf := (hfin.mem_toFinset.mp c.2).notMem
+    have hex : ∀ c : hfin.toFinset, ∃ m : ℕ, c.val ∉ C m := fun c ↦ by
+      have hc : c.val ∉ Cinf := (hfin.mem_toFinset.mp c.property).notMem
       simpa only [Cinf, Set.mem_iInter, not_forall] using hc
     let N : ℕ := hfin.toFinset.attach.sup fun c ↦ (hex c).choose
     refine ⟨N, fun n hn ↦ Set.ext fun x ↦ ⟨fun hxn ↦ hanti hn hxn, fun hxN ↦ ?_⟩⟩
@@ -1119,7 +1119,7 @@ theorem wellQuasiOrdered_finMinorRel_iff_forall_antitone_isLowerSet_finGraphIso 
     refine ⟨inferInstance, fun A hA ↦ by_contra fun hinf ↦ ?_⟩
     have : Infinite A := Set.infinite_coe_iff.mpr hinf
     let a : ℕ ↪ FinGraphIso := (Infinite.natEmbedding A).trans (Function.Embedding.subtype _)
-    have ha_mem : ∀ n, a n ∈ A := fun n ↦ (Infinite.natEmbedding A n).2
+    have ha_mem : ∀ n, a n ∈ A := fun n ↦ (Infinite.natEmbedding A n).property
     let C : ℕ → Set FinGraphIso := fun n ↦ (upperClosure (a '' Set.Iio n) : Set FinGraphIso)ᶜ
     have hlow : ∀ n, IsLowerSet (C n) := fun n ↦ (upperClosure _).upper.compl
     have hanti : Antitone C := by

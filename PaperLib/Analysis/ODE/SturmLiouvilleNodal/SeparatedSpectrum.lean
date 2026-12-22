@@ -50,6 +50,11 @@ a.e. lower weight bound `0 < c_w ≤ w`, and separated boundary conditions
   `ODE.slSeparatedEigenfun_zero_neg_of_mem_Ioo`, `ODE.slSeparatedEigenfun_pos_of_mem_Ioo`,
   `ODE.ncard_setOf_mem_Ioo_slSeparatedEigenfun_eq_zero`,
   `ODE.measure_setOf_slSeparatedEigenfun_eq_zero`.
+
+## References
+
+* Yuri Ashrafyan, Dominik L. Michels, *On Ambarzumyan-type Inverse Problems of Vibrating String
+  Equations*, arXiv:2008.13035 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

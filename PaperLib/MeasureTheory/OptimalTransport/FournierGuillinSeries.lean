@@ -26,6 +26,12 @@ three Euclidean dimension regimes ($d = 1$, $d = 2$, and $d > 2$):
 - `MeasureTheory.fournierGuillinTerm`, `MeasureTheory.fournierGuillinTerm_def`
 - `MeasureTheory.exists_tsum_fournierGuillinTerm_le`
 - `MeasureTheory.exists_tsum_fournierGuillin_dyadic_le`
+
+## References
+
+* Yichen Zhou, Yanglei Song, Serdar Yüksel, *Robustness to Model Approximation, Model Learning
+  From Data, and Sample Complexity in Wasserstein Regular MDPs*, arXiv:2410.14116 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

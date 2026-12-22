@@ -51,7 +51,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I ∞ M] [T2Space M]
 
 private lemma exists_kaehler_eventuallyEq_smoothOneForm (α : SmoothForm I M ℝ 1) (x₀ : M) :
-    ∃ η : Ω[C^∞⟮I, M; ℝ⟯⁄ℝ], ∀ᶠ y in 𝓝 x₀, (SmoothForm.kaehlerToSmoothOneForm η).1 y = α.1 y := by
+    ∃ η : Ω[C^∞⟮I, M; ℝ⟯⁄ℝ], ∀ᶠ y in 𝓝 x₀, (SmoothForm.kaehlerToSmoothOneForm η).val y =
+        α.val y := by
   obtain ⟨u, c, huc⟩ := exists_local_coframe_expansion (SmoothForm.degreeOneEquiv α)
     (SmoothForm.degreeOneEquiv α).contMDiff x₀
   refine ⟨∑ i, u i • KaehlerDifferential.D ℝ C^∞⟮I, M; ℝ⟯ (c i), ?_⟩
@@ -164,12 +165,12 @@ noncomputable def IsPoissonBracket.oneFormKoszulBracket (hB : B.IsPoissonBracket
 
 /-- Underlying rough-form expansion of `IsPoissonBracket.oneFormKoszulBracket`. -/
 theorem IsPoissonBracket.oneFormKoszulBracket_def (hB : B.IsPoissonBracket)
-    (α β : SmoothForm I M ℝ 1) : (hB.oneFormKoszulBracket α β).1 =
-      mlieDerivForm (hB.oneFormField α) β.1 - mlieDerivForm (hB.oneFormField β) α.1 -
+    (α β : SmoothForm I M ℝ 1) : (hB.oneFormKoszulBracket α β).val =
+      mlieDerivForm (hB.oneFormField α) β.val - mlieDerivForm (hB.oneFormField β) α.val -
         mextDeriv (RoughForm.ofFunction I (hB.oneFormPairing α β)) := by
   change (SmoothForm.lieDeriv (hB.oneFormField α) β -
       SmoothForm.lieDeriv (hB.oneFormField β) α -
-      mextDerivₗ I 0 (SmoothForm.ofFunctionLinearMap (hB.oneFormPairing α β))).1 = _
+      mextDerivₗ I 0 (SmoothForm.ofFunctionLinearMap (hB.oneFormPairing α β))).val = _
   rw [Submodule.coe_sub, Submodule.coe_sub, SmoothForm.coe_lieDeriv, SmoothForm.coe_lieDeriv,
     mextDerivₗ_apply, SmoothForm.ofFunctionLinearMap_apply, SmoothForm.coe_ofFunction]
 
@@ -183,9 +184,9 @@ private lemma oneFormKoszulBracket_eq_lieDeriv_sub_interior (hB : B.IsPoissonBra
     have h0 : Matrix.vecCons (hB.oneFormField β x) v = ![hB.oneFormField β x] :=
       funext fun i ↦ by fin_cases i; rfl
     rw [SmoothForm.interior_apply, h0, ← SmoothForm.degreeOneEquiv_apply_apply_vec,
-      ← hB.oneFormPairing_apply, hB.oneFormPairing_skew β α, SmoothForm.neg_toRoughForm,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply, SmoothForm.ofFunctionLinearMap_apply,
-      SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.coe_neg, Pi.neg_apply]
+      ← hB.oneFormPairing_apply, hB.oneFormPairing_skew β α, ContMDiffMap.coe_neg, Pi.neg_apply,
+      SmoothForm.neg_toRoughForm, Pi.neg_apply, neg_apply, SmoothForm.ofFunctionLinearMap_apply,
+      SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
   change SmoothForm.lieDeriv (hB.oneFormField α) β -
       SmoothForm.lieDeriv (hB.oneFormField β) α -
       mextDerivₗ I 0 (SmoothForm.ofFunctionLinearMap (hB.oneFormPairing α β)) = _
@@ -193,9 +194,9 @@ private lemma oneFormKoszulBracket_eq_lieDeriv_sub_interior (hB : B.IsPoissonBra
 
 /-- **Cartan simplification**: `[α, β]_π = L_{π♯(α)} β - ι_{π♯(β)} dα` as rough one-forms on `M`. -/
 theorem IsPoissonBracket.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior
-    (hB : B.IsPoissonBracket) (α β : SmoothForm I M ℝ 1) : (hB.oneFormKoszulBracket α β).1 =
-      mlieDerivForm (hB.oneFormField α) β.1 -
-        (mextDeriv α.1).interior (hB.oneFormField β) := by
+    (hB : B.IsPoissonBracket) (α β : SmoothForm I M ℝ 1) : (hB.oneFormKoszulBracket α β).val =
+      mlieDerivForm (hB.oneFormField α) β.val -
+        (mextDeriv α.val).interior (hB.oneFormField β) := by
   simpa only [Submodule.coe_sub, SmoothForm.coe_lieDeriv, SmoothForm.coe_interior,
     mextDerivₗ_apply] using
     congrArg Subtype.val (oneFormKoszulBracket_eq_lieDeriv_sub_interior hB α β)
@@ -203,10 +204,10 @@ theorem IsPoissonBracket.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior
 /-- Pointwise Cartan formula for `[α, β]_π` evaluated on a tangent vector `v`. -/
 theorem IsPoissonBracket.oneFormKoszulBracket_apply (hB : B.IsPoissonBracket)
     (α β : SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
-    (hB.oneFormKoszulBracket α β).1 x ![v] = mlieDerivForm (hB.oneFormField α) β.1 x ![v] -
-        mextDeriv α.1 x ![hB.oneFormField β x, v] := by
+    (hB.oneFormKoszulBracket α β).val x ![v] = mlieDerivForm (hB.oneFormField α) β.val x ![v] -
+        mextDeriv α.val x ![hB.oneFormField β x, v] := by
   rw [hB.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, RoughForm.interior_apply]
+    sub_apply, RoughForm.interior_apply]
 
 /-- Alternating property `[α, α]_π = 0` of `IsPoissonBracket.oneFormKoszulBracket`. -/
 @[simp] theorem IsPoissonBracket.oneFormKoszulBracket_self (hB : B.IsPoissonBracket)
@@ -315,7 +316,7 @@ theorem IsPoissonBracket.kaehlerToSmoothOneForm_koszulBracket (hB : B.IsPoissonB
     LinearEquiv.symm_apply_apply]
 
 private lemma oneFormField_congr_of_eventuallyEq (hB : B.IsPoissonBracket)
-    {α₁ α₂ : SmoothForm I M ℝ 1} {x₀ : M} (hα : ∀ᶠ y in 𝓝 x₀, α₁.1 y = α₂.1 y) :
+    {α₁ α₂ : SmoothForm I M ℝ 1} {x₀ : M} (hα : ∀ᶠ y in 𝓝 x₀, α₁.val y = α₂.val y) :
     ∀ᶠ y in 𝓝 x₀, hB.oneFormField α₁ y = hB.oneFormField α₂ y := by
   filter_upwards [hα] with y hy
   have hdeg : SmoothForm.degreeOneEquiv α₁ y = SmoothForm.degreeOneEquiv α₂ y := by
@@ -325,25 +326,26 @@ private lemma oneFormField_congr_of_eventuallyEq (hB : B.IsPoissonBracket)
 
 private lemma oneFormKoszulBracket_congr_at (hB : B.IsPoissonBracket)
     {α₁ α₂ β₁ β₂ : SmoothForm I M ℝ 1} {x₀ : M}
-    (hα : ∀ᶠ y in 𝓝 x₀, α₁.1 y = α₂.1 y) (hβ : ∀ᶠ y in 𝓝 x₀, β₁.1 y = β₂.1 y) :
-    (hB.oneFormKoszulBracket α₁ β₁).1 x₀ = (hB.oneFormKoszulBracket α₂ β₂).1 x₀ := by
+    (hα : ∀ᶠ y in 𝓝 x₀, α₁.val y = α₂.val y) (hβ : ∀ᶠ y in 𝓝 x₀, β₁.val y = β₂.val y) :
+    (hB.oneFormKoszulBracket α₁ β₁).val x₀ = (hB.oneFormKoszulBracket α₂ β₂).val x₀ := by
   have hL := mlieDerivForm_congr_of_eventuallyEq
     ((hB.oneFormField α₁).contMDiff.mdifferentiableAt (by simp))
     ((hB.oneFormField α₂).contMDiff.mdifferentiableAt (by simp))
     (β₁.mdifferentiableAt x₀) (β₂.mdifferentiableAt x₀)
     (oneFormField_congr_of_eventuallyEq hB hα) hβ
-  have hd : mextDeriv α₁.1 x₀ = mextDeriv α₂.1 x₀ := mextDeriv_congr_of_eventuallyEq hα
+  have hd : mextDeriv α₁.val x₀ = mextDeriv α₂.val x₀ := mextDeriv_congr_of_eventuallyEq hα
   have hV := (oneFormField_congr_of_eventuallyEq hB hβ).self_of_nhds
-  have hint : (mextDeriv α₁.1).interior (hB.oneFormField β₁) x₀ =
-      (mextDeriv α₂.1).interior (hB.oneFormField β₂) x₀ := by
+  have hint : (mextDeriv α₁.val).interior (hB.oneFormField β₁) x₀ =
+      (mextDeriv α₂.val).interior (hB.oneFormField β₂) x₀ := by
     ext u; simp only [RoughForm.interior_apply, hd, hV]
   rw [hB.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior,
     hB.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior, Pi.sub_apply, Pi.sub_apply, hL, hint]
 
 private lemma oneFormKoszulBracket_eventuallyEq (hB : B.IsPoissonBracket)
     {α₁ α₂ β₁ β₂ : SmoothForm I M ℝ 1} {x₀ : M}
-    (hα : ∀ᶠ y in 𝓝 x₀, α₁.1 y = α₂.1 y) (hβ : ∀ᶠ y in 𝓝 x₀, β₁.1 y = β₂.1 y) :
-    ∀ᶠ y in 𝓝 x₀, (hB.oneFormKoszulBracket α₁ β₁).1 y = (hB.oneFormKoszulBracket α₂ β₂).1 y := by
+    (hα : ∀ᶠ y in 𝓝 x₀, α₁.val y = α₂.val y) (hβ : ∀ᶠ y in 𝓝 x₀, β₁.val y = β₂.val y) :
+    ∀ᶠ y in 𝓝 x₀, (hB.oneFormKoszulBracket α₁ β₁).val y =
+        (hB.oneFormKoszulBracket α₂ β₂).val y := by
   filter_upwards [hα.eventually_nhds, hβ.eventually_nhds] with y hyα hyβ
   exact oneFormKoszulBracket_congr_at hB hyα hyβ
 
@@ -367,7 +369,7 @@ theorem IsPoissonBracket.oneFormKoszulBracket_jacobi (hB : B.IsPoissonBracket)
       hB.oneFormKoszulBracket γ' (hB.oneFormKoszulBracket α' β') = 0 := by
     simp only [α', β', γ', ← hB.kaehlerToSmoothOneForm_koszulBracket, ← map_add,
       hB.koszulBracket_jacobi, map_zero]
-  have hk_val := congrArg (fun (ξ : SmoothForm I M ℝ 1) ↦ ξ.1 x₀) hk
+  have hk_val := congrArg (fun (ξ : SmoothForm I M ℝ 1) ↦ ξ.val x₀) hk
   simp only [Submodule.coe_add, Submodule.coe_zero, Pi.add_apply, Pi.zero_apply] at hk_val ⊢
   rw [← h1, ← h2, ← h3, hk_val]
 

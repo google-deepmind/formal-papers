@@ -65,6 +65,11 @@ $a : \mathbb{N} \to \mathbb{C}$, together with the Bohr--Landau--Bayart hierarch
   `PaperLib.Beurling.SatisfiesBohrConditionWith.genAbscissaAbs_le_add`,
   `PaperLib.Beurling.satisfiesLandauCondition_sqrt_log_add_three`,
   `PaperLib.Beurling.not_satisfiesBohrCondition_sqrt_log_add_three`
+
+## References
+
+* Frederik Broucke, Athanasios Kouroupis, Karl-Mikael Perfekt, *A note on Bohr's theorem for
+  Beurling integer systems*, arXiv:2301.11782 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -423,7 +428,7 @@ theorem genDirichletPartialSum_log_add_one (f : ℕ → ℂ) (s : ℂ) (N : ℕ)
 theorem genDirichletConverges_log_add_one_iff {f : ℕ → ℂ} {s : ℂ} :
     GenDirichletConverges (fun n : ℕ ↦ Real.log (n + 1)) (fun n ↦ f (n + 1)) s ↔
       TauCeti.LSeriesConverges f s := by
-  rw [genDirichletConverges_def, TauCeti.lSeriesConverges_iff]
+  rw [genDirichletConverges_def, TauCeti.LSeriesConverges_iff_tendsto]
   refine exists_congr fun L ↦ ?_
   rw [funext (genDirichletPartialSum_log_add_one f s)]
   exact Filter.tendsto_add_atTop_iff_nat (f := fun N ↦ ∑ k ∈ Finset.range N, LSeries.term f s k) 1
@@ -1265,7 +1270,7 @@ theorem SatisfiesBohrConditionWith.genAbscissaAbs_le_add {lam : ℕ → ℝ}
         rw [Complex.ofReal_re, mul_assoc, ← Real.exp_add]; congr 2; ring
     _ ≤ K * Real.exp (-(y - σ₀) * lam n) := mul_le_mul_of_nonneg_right hbd (Real.exp_nonneg _)
 
-/-! ### 5. Separating Witnesses (`\label{prop:beurling-witnesses}`) -/
+/-! ### 5. Separating Witnesses -/
 
 /-- **Witness 1.** The sequence $\lambda_n = \log(n + 1)$
 is an admissible frequency sequence. -/
@@ -1378,7 +1383,7 @@ theorem satisfiesLandauCondition_sqrt_log_add_three :
     set y : ℝ := δ * x
     have h1 : (y / 3 + 1) ^ 3 ≤ Real.exp y :=
       (pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp (y / 3)) 3).trans_eq
-        (by rw [← Real.exp_nat_mul]; congr 1; ring)
+        (by rw [← Real.exp_natCast_mul]; congr 1; ring)
     have hy : 0 ≤ y := by positivity
     exact (by linarith [sq_nonneg y, show (y / 3 + 1) ^ 3 - (δ ^ 3 / 27) * x ^ 3 =
       y ^ 2 / 3 + y + 1 by simp only [y]; ring] : _ ≤ (y / 3 + 1) ^ 3).trans h1

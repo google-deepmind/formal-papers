@@ -227,11 +227,11 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 
 /-- Self-adjoint real/imaginary decomposition of a finite family `F : Fin d → A`. -/
 private noncomputable def saDecomp {d : ℕ} (F : Fin d → A) : Fin (2 * d) → A := fun idx ↦
-  if h : idx.1 < d then
-    (((2⁻¹ : ℝ) : ℂ) • (F ⟨idx.1, h⟩ + star (F ⟨idx.1, h⟩)))
+  if h : idx.val < d then
+    (((2⁻¹ : ℝ) : ℂ) • (F ⟨idx.val, h⟩ + star (F ⟨idx.val, h⟩)))
   else
     (((-(2⁻¹ : ℝ) : ℂ) * Complex.I) •
-      (F ⟨idx.1 - d, by omega⟩ - star (F ⟨idx.1 - d, by omega⟩)))
+      (F ⟨idx.val - d, by omega⟩ - star (F ⟨idx.val - d, by omega⟩)))
 
 private lemma saDecomp_isSelfAdjoint {d : ℕ} (F : Fin d → A) (idx : Fin (2 * d)) :
     IsSelfAdjoint (saDecomp F idx) := by
@@ -245,10 +245,10 @@ private lemma saDecomp_isSelfAdjoint {d : ℕ} (F : Fin d → A) (idx : Fin (2 *
     congr 1; ring
 
 private lemma saDecomp_recombine {d : ℕ} (F : Fin d → A) (l : Fin d) :
-    F l = saDecomp F ⟨l.1, by omega⟩ + Complex.I • saDecomp F ⟨l.1 + d, by omega⟩ := by
-  have h1 : l.1 < d := l.2
-  have h2 : ¬ (l.1 + d < d) := by omega
-  have hsub : (⟨l.1 + d - d, by omega⟩ : Fin d) = l := Fin.ext (by dsimp; omega)
+    F l = saDecomp F ⟨l.val, by omega⟩ + Complex.I • saDecomp F ⟨l.val + d, by omega⟩ := by
+  have h1 : l.val < d := l.isLt
+  have h2 : ¬ (l.val + d < d) := by omega
+  have hsub : (⟨l.val + d - d, by omega⟩ : Fin d) = l := Fin.ext (by dsimp; omega)
   dsimp only [saDecomp]
   simp only [h1, h2, ↓reduceDIte, hsub, smul_smul]
   have hI : Complex.I * (-(2⁻¹ : ℝ) * Complex.I) = ((2⁻¹ : ℝ) : ℂ) := by
@@ -711,7 +711,7 @@ private lemma rademacher_average_bound {N : ℕ} [NeZero N] (hN_odd : Odd N) {τ
 private lemma paving_recombine_bound (τ : A →ₚ[ℂ] ℂ)
     (one : A) (hmul_1 : ∀ x : A, x * one = x) {d : ℕ} (F : Fin d → A)
     (S : Fin (2 * d) → A)
-    (hrecomb : ∀ l : Fin d, F l = S ⟨l.1, by omega⟩ + Complex.I • S ⟨l.1 + d, by omega⟩)
+    (hrecomb : ∀ l : Fin d, F l = S ⟨l.val, by omega⟩ + Complex.I • S ⟨l.val + d, by omega⟩)
     {q : A} (hq : IsStarProjection q) :
     ∑ l : Fin d, ‖τ.toGNS (q * F l * q - τ (F l) • q)‖ ^ 2 ≤
       2 * ∑ idx : Fin (2 * d), ‖τ.toGNS (q * (S idx - τ (S idx) • one) * q)‖ ^ 2 := by
@@ -720,44 +720,44 @@ private lemma paving_recombine_bound (τ : A →ₚ[ℂ] ℂ)
     rw [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, hmul_1, hq.isIdempotentElem.eq]
   have hterm : ∀ l : Fin d,
       ‖τ.toGNS (q * F l * q - τ (F l) • q)‖ ^ 2 ≤
-        2 * ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2 +
-          2 * ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-            τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2 := fun l ↦ by
+        2 * ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2 +
+          2 * ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+            τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2 := fun l ↦ by
     have hsplit : q * F l * q - τ (F l) • q =
-        q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q +
-          Complex.I • (q * (S ⟨l.1 + d, by omega⟩ -
-            τ (S ⟨l.1 + d, by omega⟩) • one) * q) := by
+        q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q +
+          Complex.I • (q * (S ⟨l.val + d, by omega⟩ -
+            τ (S ⟨l.val + d, by omega⟩) • one) * q) := by
       rw [hq_eq, hq_eq, hrecomb l, map_add, map_smul, mul_add, add_mul, mul_smul_comm,
         smul_mul_assoc, add_smul, smul_eq_mul, mul_smul, smul_sub]
       abel
     rw [hsplit, map_add, map_smul]
-    set u := τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)
-    set v := τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ - τ (S ⟨l.1 + d, by omega⟩) • one) * q)
+    set u := τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)
+    set v := τ.toGNS (q * (S ⟨l.val + d, by omega⟩ - τ (S ⟨l.val + d, by omega⟩) • one) * q)
     have htr := norm_add_le u (Complex.I • v)
     rw [norm_smul, Complex.norm_I, one_mul] at htr
     nlinarith [norm_nonneg (u + Complex.I • v), norm_nonneg u, norm_nonneg v,
       sq_nonneg (‖u‖ - ‖v‖)]
   have hsum_k : ∑ idx : Fin (2 * d), ‖τ.toGNS (q * (S idx - τ (S idx) • one) * q)‖ ^ 2 =
-      (∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2) +
-        ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-          τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2 := by
+      (∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2) +
+        ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+          τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2 := by
     let f : Fin (2 * d) → ℝ := fun idx ↦ ‖τ.toGNS (q * (S idx - τ (S idx) • one) * q)‖ ^ 2
     change ∑ idx : Fin (2 * d), f idx =
-      (∑ l : Fin d, f ⟨l.1, by omega⟩) + ∑ l : Fin d, f ⟨l.1 + d, by omega⟩
+      (∑ l : Fin d, f ⟨l.val, by omega⟩) + ∑ l : Fin d, f ⟨l.val + d, by omega⟩
     rw [← Equiv.sum_comp (finCongr (two_mul d)).symm f, Fin.sum_univ_add]
     refine congrArg₂ (· + ·) ?_ ?_
     · exact Finset.sum_congr rfl fun l _ ↦ congrArg f (Fin.ext rfl)
     · exact Finset.sum_congr rfl fun l _ ↦ congrArg f (Fin.ext (by dsimp; omega))
   calc ∑ l : Fin d, ‖τ.toGNS (q * F l * q - τ (F l) • q)‖ ^ 2
       ≤ ∑ l : Fin d,
-          (2 * ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2 +
-            2 * ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-              τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2) :=
+          (2 * ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2 +
+            2 * ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+              τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2) :=
         Finset.sum_le_sum fun l _ ↦ hterm l
     _ = 2 * ((∑ l : Fin d,
-            ‖τ.toGNS (q * (S ⟨l.1, by omega⟩ - τ (S ⟨l.1, by omega⟩) • one) * q)‖ ^ 2) +
-          ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.1 + d, by omega⟩ -
-            τ (S ⟨l.1 + d, by omega⟩) • one) * q)‖ ^ 2) := by
+            ‖τ.toGNS (q * (S ⟨l.val, by omega⟩ - τ (S ⟨l.val, by omega⟩) • one) * q)‖ ^ 2) +
+          ∑ l : Fin d, ‖τ.toGNS (q * (S ⟨l.val + d, by omega⟩ -
+            τ (S ⟨l.val + d, by omega⟩) • one) * q)‖ ^ 2) := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← mul_add]
     _ = _ := by rw [hsum_k]
 

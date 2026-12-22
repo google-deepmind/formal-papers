@@ -38,6 +38,12 @@ on $(-e^{-1}, e^{-1})$.
   $|x| < e^{-1}$.
 - `Real.tsum_neg_lambertW_neg_pow_two_witness`, `Real.tsum_cayleyUnrootedTreeTerm_witness`:
   concrete evaluation witnesses at $x = 1/4 < e^{-1}$.
+
+## References
+
+* Barak Budnick, Ofer Biham, Eytan Katzav, *The distribution of shortest path lengths on trees
+  of a given size in subcritical Erdos-Renyi networks*, arXiv:2310.01591 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

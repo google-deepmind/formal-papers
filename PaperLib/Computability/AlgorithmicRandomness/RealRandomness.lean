@@ -68,6 +68,8 @@ equipped with Lebesgue measure `MeasureTheory.volume`, unconditionally under sta
   Applications of Computability, Springer, New York, 2010, ISBN 978-0-387-95567-4.
 - A. Nies, *Computability and Randomness*, Oxford Logic Guides **51**, Oxford University Press,
   Oxford, 2009, `doi:10.1093/acprof:oso/9780199230761.001.0001`, ISBN 978-0-19-923076-1.
+* Ivan Titov, *Extending the Limit Theorem of Barmpalias and Lewis-Pye to all reals*,
+  arXiv:2407.14445 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -918,7 +920,7 @@ private lemma isMartinLofRandom_of_isRealMartinLofRandom {X : ℕ → Bool}
     intro m
     let S : Set (List Bool) := {σ : List Bool | R (m, σ)}
     let M : Set (List Bool) := minimalPrefixes S
-    have hsub : U m ⊆ ⋃ σ : M, Set.Ioo (dyadicLeft σ.1 : ℝ) (dyadicRight σ.1 : ℝ) := by
+    have hsub : U m ⊆ ⋃ σ : M, Set.Ioo (dyadicLeft σ.val : ℝ) (dyadicRight σ.val : ℝ) := by
       intro x hx; rcases Set.mem_iUnion₂.mp hx with ⟨σ, hRσ, hxσ⟩
       obtain ⟨τ, hτM, hτσ⟩ := exists_mem_minimalPrefixes_isPrefix (S := S) hRσ
       exact Set.mem_iUnion.mpr ⟨⟨τ, hτM⟩,
@@ -926,11 +928,11 @@ private lemma isMartinLofRandom_of_isRealMartinLofRandom {X : ℕ → Bool}
         lt_of_lt_of_le hxσ.2 (by exact_mod_cast dyadicRight_le_of_prefix hτσ)⟩
     have : Countable M := M.to_countable
     calc MeasureTheory.volume (U m)
-        ≤ MeasureTheory.volume (⋃ σ : M, Set.Ioo (dyadicLeft σ.1 : ℝ) (dyadicRight σ.1 : ℝ)) :=
+        ≤ MeasureTheory.volume (⋃ σ : M, Set.Ioo (dyadicLeft σ.val : ℝ) (dyadicRight σ.val : ℝ)) :=
           MeasureTheory.measure_mono hsub
-      _ ≤ ∑' σ : M, MeasureTheory.volume (Set.Ioo (dyadicLeft σ.1 : ℝ) (dyadicRight σ.1 : ℝ)) :=
+      _ ≤ ∑' σ : M, MeasureTheory.volume (Set.Ioo (dyadicLeft σ.val : ℝ) (dyadicRight σ.val : ℝ)) :=
           MeasureTheory.measure_iUnion_le _
-      _ = ∑' σ : M, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length := by
+      _ = ∑' σ : M, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length := by
           congr 1; ext σ
           rw [Real.volume_Ioo, dyadicRight_sub_dyadicLeft_real, ofReal_two_inv_pow]
       _ = fairCoinMeasure (⋃ σ ∈ M, PiNat.wordCylinder σ) :=

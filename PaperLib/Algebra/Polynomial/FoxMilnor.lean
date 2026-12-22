@@ -93,7 +93,7 @@ theorem laurentUnitEquiv_T_one : LaurentUnitEquiv (T 1) 1 :=
 
 /-- Non-tautology witness: `0` and `1` are not unit-equivalent in `ℤ[T;T⁻¹]`. -/
 theorem not_laurentUnitEquiv_zero_one : ¬ LaurentUnitEquiv 0 1 := fun h ↦
-  one_ne_zero ((associated_zero_iff_eq_zero (1 : ℤ[T;T⁻¹])).mp
+  one_ne_zero (associated_zero_iff.mp
     (laurentUnitEquiv_iff_associated.mp h).symm)
 
 /-- Reflexivity of Laurent unit equivalence `≐`. -/
@@ -340,7 +340,7 @@ theorem exists_associated_mul_reverse_of_associated {R : Type*} [CommRing R] [Is
   | mul a p ha hp ih =>
     by_cases hC0 : C = 0
     · refine ⟨0, by simp, ?_⟩
-      rw [hC0, zero_mul, associated_zero_iff_eq_zero, mul_eq_zero, mul_eq_zero] at hAssoc
+      rw [hC0, zero_mul, associated_zero_iff, mul_eq_zero, mul_eq_zero] at hAssoc
       have hprev0 : (p * a).reverse ≠ 0 := mt reverse_eq_zero.mp hA0
       have hB0 : B = 0 := hAssoc.resolve_left (not_or.mpr ⟨hA0, hprev0⟩)
       simp [hB0]
@@ -375,7 +375,7 @@ theorem IsFoxMilnorPoly.of_mul_left {R : Type*} [CommRing R] [IsDomain R]
   rcases h₁ with ⟨A, hA_trail, hA_assoc⟩
   rcases hmul with ⟨C, hC_trail, hC_assoc⟩
   have hA0 : A ≠ 0 := by
-    intro h0; rw [h0, zero_mul, associated_zero_iff_eq_zero] at hA_assoc; exact h₁₀ hA_assoc
+    intro h0; rw [h0, zero_mul, associated_zero_iff] at hA_assoc; exact h₁₀ hA_assoc
   exact exists_associated_mul_reverse_of_associated A hA0 hA_trail hC_trail
     ((hA_assoc.symm.mul_right Δ₂).trans hC_assoc)
 

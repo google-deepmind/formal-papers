@@ -72,11 +72,11 @@ public theorem pair_injective_of_isInternalEqRel
   let S : L.Substructure (R × R) := Hom.pullbackSub pHom pHom
   let W : TopModelCat.{u, v, w} V := of V S ((R.models.prod R.models).substructure S)
   let u : W ⟶ R := ofHom ((Language.Hom.fst L R R).comp S.subtype.toHom)
-    (continuous_fst.comp continuous_subtype_val)
+    (continuous_fst.comp continuous_subtypeVal)
   let v : W ⟶ R := ofHom ((Language.Hom.snd L R R).comp S.subtype.toHom)
-    (continuous_snd.comp continuous_subtype_val)
+    (continuous_snd.comp continuous_subtypeVal)
   have huv : u = v := hr.hom_ext
-    (hom_ext fun p ↦ congrArg Prod.fst p.2) (hom_ext fun p ↦ congrArg Prod.snd p.2)
+    (hom_ext fun p ↦ congrArg Prod.fst p.property) (hom_ext fun p ↦ congrArg Prod.snd p.property)
   exact congr_hom huv ⟨(z₁, z₂), Prod.ext h₁ h₂⟩
 
 /-- Congruence on `X` induced by an internal equivalence relation `(r₀, r₁ : R ⟶ X)` in
@@ -91,7 +91,7 @@ public theorem pair_injective_of_isInternalEqRel
             ⟨σ.hom z, (congr_hom hσ₀ z).trans hz₁, (congr_hom hσ₁ z).trans hz₀⟩
           trans := fun ⟨z, hz₀, hz₁⟩ ⟨u, hu₀, hu₁⟩ ↦ by
             obtain ⟨τ, hτ₀, hτ₁⟩ := hr.trans (explicitPullbackFst r₁ r₀) (explicitPullbackSnd r₁ r₀)
-              (hom_ext fun p ↦ p.2)
+              (hom_ext fun p ↦ p.property)
             let p : explicitPullbackObj r₁ r₀ := ⟨(z, u), hz₁.trans hu₀.symm⟩
             exact ⟨τ.hom p, (congr_hom hτ₀ p).trans hz₀, (congr_hom hτ₁ p).trans hu₁⟩ } }
   fun_equiv' {_} f {_ _} h := by
@@ -519,24 +519,24 @@ private def zmod4RelDualHom :
       zmod4ParityRelSub.inducedStructure dualZMod2RingStruct :=
   @Language.Hom.mk Language.ring zmod4ParityRelSub.{w} (ZMod 2 × ZMod 2)
     zmod4ParityRelSub.inducedStructure dualZMod2RingStruct
-    (fun z ↦ zmod4DualMap z.1.1.down z.1.2.down)
+    (fun z ↦ zmod4DualMap z.val.1.down z.val.2.down)
     (fun {n} f x ↦ by
       cases f with
       | zero => exact (by decide : zmod4DualMap 0 0 = (0, 0))
       | one => exact (by decide : zmod4DualMap 1 1 = (1, 0))
-      | neg => exact zmod4DualMap_neg (x 0).1.1.down (x 0).1.2.down (x 0).2
+      | neg => exact zmod4DualMap_neg (x 0).val.1.down (x 0).val.2.down (x 0).property
       | add =>
-        exact zmod4DualMap_add (x 0).1.1.down (x 0).1.2.down (x 1).1.1.down (x 1).1.2.down
-          (x 0).2 (x 1).2
+        exact zmod4DualMap_add (x 0).val.1.down (x 0).val.2.down (x 1).val.1.down (x 1).val.2.down
+          (x 0).property (x 1).property
       | mul =>
-        exact zmod4DualMap_mul (x 0).1.1.down (x 0).1.2.down (x 1).1.1.down (x 1).1.2.down
-          (x 0).2 (x 1).2)
+        exact zmod4DualMap_mul (x 0).val.1.down (x 0).val.2.down (x 1).val.1.down (x 1).val.2.down
+          (x 0).property (x 1).property)
     (fun r ↦ Empty.elim r)
 
 @[instance_reducible]
 private def zmod4RelDualTop : TopologicalSpace zmod4ParityRelSub.{w} :=
   TopologicalSpace.induced (fun z : zmod4ParityRelSub.{w} ↦
-    zmod4DualMap z.1.1.down z.1.2.down) ⊥
+    zmod4DualMap z.val.1.down z.val.2.down) ⊥
 
 private noncomputable def zmod4RelObj : Variety.TopModelCat.{0, 0, w} ringVariety :=
   @Variety.TopModelCat.of Language.ring ringVariety zmod4ParityRelSub.{w} _ zmod4RelDualTop
@@ -566,7 +566,7 @@ private noncomputable def zmod4RelSnd : zmod4RelObj.{w} ⟶ zmod4ParityObj.{w} :
   Variety.TopModelCat.ofHom
     ((Hom.snd Language.ring (ULift.{w} (ZMod 4)) (ULift.{w} (ZMod 4))).comp
       zmod4ParityRelSub.subtype.toHom)
-    (continuous_induced_bot_of_comp Prod.fst (funext fun z ↦ z.2.symm))
+    (continuous_induced_bot_of_comp Prod.fst (funext fun z ↦ z.property.symm))
 
 private lemma isInternalEqRel_zmod4Rel : IsInternalEqRel zmod4RelFst.{w} zmod4RelSnd.{w} := by
   rw [isInternalEqRel_iff]
@@ -582,31 +582,33 @@ private lemma isInternalEqRel_zmod4Rel : IsInternalEqRel zmod4RelFst.{w} zmod4Re
       (((Hom.id _ _).prod (Hom.id _ _)).codRestrict zmod4ParityRelSub.{w} fun _ ↦ rfl) hcont,
       Variety.TopModelCat.hom_ext fun _ ↦ rfl, Variety.TopModelCat.hom_ext fun _ ↦ rfl⟩
   · have hcont : @Continuous zmod4ParityRelSub.{w} zmod4ParityRelSub.{w}
-        zmod4RelDualTop zmod4RelDualTop (fun z ↦ ⟨(z.1.2, z.1.1), z.2.symm⟩) := by
+        zmod4RelDualTop zmod4RelDualTop (fun z ↦ ⟨(z.val.2, z.val.1), z.property.symm⟩) := by
       rw [@continuous_iff_le_induced _ _ _ zmod4RelDualTop zmod4RelDualTop,
         zmod4RelDualTop, induced_compose]
-      have hcomp : ((fun z : zmod4ParityRelSub.{w} ↦ zmod4DualMap z.1.1.down z.1.2.down) ∘
-          fun z : zmod4ParityRelSub.{w} ↦ (⟨(z.1.2, z.1.1), z.2.symm⟩ : zmod4ParityRelSub.{w})) =
-          fun z : zmod4ParityRelSub.{w} ↦ zmod4DualMap z.1.1.down z.1.2.down :=
-        funext fun z ↦ zmod4DualMap_symm z.1.1.down z.1.2.down z.2
+      have hcomp : ((fun z : zmod4ParityRelSub.{w} ↦ zmod4DualMap z.val.1.down z.val.2.down) ∘
+          fun z : zmod4ParityRelSub.{w} ↦
+              (⟨(z.val.2, z.val.1), z.property.symm⟩ : zmod4ParityRelSub.{w})) =
+          fun z : zmod4ParityRelSub.{w} ↦ zmod4DualMap z.val.1.down z.val.2.down :=
+        funext fun z ↦ zmod4DualMap_symm z.val.1.down z.val.2.down z.property
       rw [hcomp]
     exact ⟨Variety.TopModelCat.ofHom
       ((((Hom.snd _ _ _).comp zmod4ParityRelSub.subtype.toHom).prod
         ((Hom.fst _ _ _).comp zmod4ParityRelSub.subtype.toHom)).codRestrict
-          zmod4ParityRelSub.{w} fun z ↦ z.2.symm) hcont,
+          zmod4ParityRelSub.{w} fun z ↦ z.property.symm) hcont,
       Variety.TopModelCat.hom_ext fun _ ↦ rfl, Variety.TopModelCat.hom_ext fun _ ↦ rfl⟩
   · let fa : W → zmod4ParityRelSub.{w} := a.hom
     let fb : W → zmod4ParityRelSub.{w} := b.hom
     have htrans_mem (w₀ : W) :
-        ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) (fa w₀).1.1.down =
-          ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) (fb w₀).1.2.down := by
-      have hw : (fa w₀).1.2 = (fb w₀).1.1 := Variety.TopModelCat.congr_hom hab w₀
-      exact (fa w₀).2.trans
+        ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) (fa w₀).val.1.down =
+          ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) (fb w₀).val.2.down := by
+      have hw : (fa w₀).val.2 = (fb w₀).val.1 := Variety.TopModelCat.congr_hom hab w₀
+      exact (fa w₀).property.trans
         ((congr_arg (fun z : ULift.{w} (ZMod 4) ↦
-          ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) z.down) hw).trans (fb w₀).2)
+          ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) z.down) hw).trans (fb w₀).property)
     have hcont : @Continuous W zmod4ParityRelSub.{w} W.top zmod4RelDualTop
-        (fun w₀ ↦ ⟨((fa w₀).1.1, (fb w₀).1.2), htrans_mem w₀⟩) := by
-      let φMap (z : zmod4ParityRelSub.{w}) : ZMod 2 × ZMod 2 := zmod4DualMap z.1.1.down z.1.2.down
+        (fun w₀ ↦ ⟨((fa w₀).val.1, (fb w₀).val.2), htrans_mem w₀⟩) := by
+      let φMap (z : zmod4ParityRelSub.{w}) : ZMod 2 × ZMod 2 :=
+          zmod4DualMap z.val.1.down z.val.2.down
       have ha_le : W.top ≤ TopologicalSpace.induced (φMap ∘ fa) ⊥ := by
         have h := (@continuous_iff_le_induced W zmod4ParityRelSub.{w} fa
           W.top zmod4RelDualTop).mp a.continuous_toFun
@@ -618,12 +620,12 @@ private lemma isInternalEqRel_zmod4Rel : IsInternalEqRel zmod4RelFst.{w} zmod4Re
       rw [@continuous_iff_le_induced W zmod4ParityRelSub.{w} _ W.top zmod4RelDualTop,
         zmod4RelDualTop, induced_compose]
       have hfun : (φMap ∘ fun w₀ : W ↦
-          (⟨((fa w₀).1.1, (fb w₀).1.2), htrans_mem w₀⟩ : zmod4ParityRelSub.{w})) =
+          (⟨((fa w₀).val.1, (fb w₀).val.2), htrans_mem w₀⟩ : zmod4ParityRelSub.{w})) =
           (fun pq : (ZMod 2 × ZMod 2) × (ZMod 2 × ZMod 2) ↦ (pq.1.1, pq.1.2 + pq.2.2)) ∘
             fun w₀ : W ↦ (φMap (fa w₀), φMap (fb w₀)) := funext fun w₀ ↦ by
-        have hw : (fa w₀).1.2 = (fb w₀).1.1 := Variety.TopModelCat.congr_hom hab w₀
-        have htr := zmod4DualMap_trans (fa w₀).1.1.down (fa w₀).1.2.down (fb w₀).1.2.down
-          (fa w₀).2 (by rw [hw]; exact (fb w₀).2)
+        have hw : (fa w₀).val.2 = (fb w₀).val.1 := Variety.TopModelCat.congr_hom hab w₀
+        have htr := zmod4DualMap_trans (fa w₀).val.1.down (fa w₀).val.2.down (fb w₀).val.2.down
+          (fa w₀).property (by rw [hw]; exact (fb w₀).property)
         simpa only [Function.comp_apply, φMap, hw] using htr
       rw [hfun, ← induced_compose]
       let _ : TopologicalSpace (ZMod 2 × ZMod 2) := ⊥
@@ -647,7 +649,7 @@ private lemma not_isInducing_zmod4Rel :
   intro hind
   let _ : TopologicalSpace zmod4ParityRelSub.{w} := zmod4RelDualTop
   let _ : TopologicalSpace (ULift.{w} (ZMod 4)) := zmod4ParityTop
-  let Δ₀ : Set zmod4ParityRelSub.{w} := { z | zmod4DualMap z.1.1.down z.1.2.down = (0, 0) }
+  let Δ₀ : Set zmod4ParityRelSub.{w} := { z | zmod4DualMap z.val.1.down z.val.2.down = (0, 0) }
   have hOpenΔ : @IsOpen zmod4ParityRelSub.{w} zmod4RelDualTop Δ₀ := ⟨{(0, 0)}, trivial, rfl⟩
   obtain ⟨W, hW, hpreW⟩ := hind.isOpen_iff.mp hOpenΔ
   let z00 : zmod4ParityRelSub.{w} := ⟨(⟨0⟩, ⟨0⟩), rfl⟩

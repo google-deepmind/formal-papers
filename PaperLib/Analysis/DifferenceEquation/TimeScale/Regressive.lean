@@ -39,6 +39,8 @@ count `n_p(t, s)` governing sign changes of the time-scale exponential across ri
   2683–2694, `doi:10.1016/S0362-546X(96)00204-0`.
 * M. Bohner and A. Peterson, *Dynamic Equations on Time Scales: An Introduction with Applications*,
   Birkhäuser, Boston, 2001, `doi:10.1007/978-1-4612-0201-1`.
+* Douglas R. Anderson, *Hyers-Ulam stability of second-order linear dynamic equations on time
+  scales*, arXiv:1008.3726 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

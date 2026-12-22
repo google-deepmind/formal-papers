@@ -35,6 +35,12 @@ normalized central binomial sequence `Real.centralBinomHalf`:
   `Real.integral_sin_rpow_mul_cos_rpow_zero_zero`.
 * `Real.integral_cos_pow_two_mul`, `Complex.integral_cos_pow_two_mul`,
   `Real.integral_sin_pow_two_mul`, `Real.integral_cos_sq_neg_pi_pi`.
+
+## References
+
+* M. A. Pathan, M. I. Qureshi, Javid Majid, *Analytical expression for the exact curved surface
+  area of a frustum of hemiellipsoid, through hypergeometric function approach*,
+  arXiv:2210.07964 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

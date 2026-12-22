@@ -45,6 +45,8 @@ This module develops the algebraic and complete-lattice calculus of additive qua
 * [B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*][davey_priestley], 2nd ed.,
   Cambridge University Press, 2002, ISBN `0-521-78451-4`, `doi:10.1017/cbo9780511809088`,
   MR1902334.
+* Cailu Wang, Yuegang Tao, *A Note on Global Optimization for Max-Plus Linear Systems*,
+  arXiv:2103.15271 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

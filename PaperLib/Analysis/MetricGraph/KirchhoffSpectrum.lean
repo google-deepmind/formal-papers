@@ -61,6 +61,11 @@ Laplacian (`D = Set.univ`, `α = 0`, `q = 0`) on compact rayless metric multigra
   `MetricGraph.summable_kirchhoffSpectralTerm`, `MetricGraph.kirchhoffSpectralDist`,
   `MetricGraph.kirchhoffSpectralDist_apply`,
   `MetricGraph.kirchhoffSpectralDist_apply_of_isConnected`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,12 +466,12 @@ private lemma nonempty_cf_set [Finite V] [Nonempty BEdge]
       r = sSup { s : ℝ | ∃ u ∈ E, u ≠ 0 ∧
         s = G.schrodingerForm D 0 0 u u / ‖FormDomain.toL2 u‖ ^ 2 } }.Nonempty := by
   obtain ⟨basis, eigvec, -, -, hJ, -⟩ := G.exists_schrodinger_eigenbasis D 0 0
-  let v : Fin (k + 1) → G.FormDomain D := fun j ↦ eigvec j.1
+  let v : Fin (k + 1) → G.FormDomain D := fun j ↦ eigvec j.val
   have horth : Orthonormal ℝ (fun j : Fin (k + 1) ↦ FormDomain.toL2 (v j)) := by
     rw [orthonormal_iff_ite]
     intro i j
-    rw [show v i = eigvec i.1 from rfl, show v j = eigvec j.1 from rfl, hJ, hJ,
-      orthonormal_iff_ite.mp basis.orthonormal i.1 j.1]
+    rw [show v i = eigvec i.val from rfl, show v j = eigvec j.val from rfl, hJ, hJ,
+      orthonormal_iff_ite.mp basis.orthonormal i.val j.val]
     simp [Fin.ext_iff]
   have hlin : LinearIndependent ℝ v :=
     horth.linearIndependent.of_comp (FormDomain.toL2 (G := G) (D := D)).toLinearMap
@@ -489,7 +494,7 @@ private lemma bddBelow_cf_set [Finite V]
   exact hq0.trans (le_csSup (bddAbove_rayleigh_on_finiteDimensional E) ⟨u₀, hu₀_mem, hu₀_ne, rfl⟩)
 
 private lemma rayleigh_eq_of_coe_eq [Finite V] {G : MetricGraph V BEdge Empty}
-    {D₁ D₂ : Set V} {u₁ : G.FormDomain D₁} {u₂ : G.FormDomain D₂} (h : u₁.1 = u₂.1) :
+    {D₁ D₂ : Set V} {u₁ : G.FormDomain D₁} {u₂ : G.FormDomain D₂} (h : u₁.val = u₂.val) :
     G.schrodingerForm D₁ 0 0 u₁ u₁ / ‖FormDomain.toL2 u₁‖ ^ 2 =
       G.schrodingerForm D₂ 0 0 u₂ u₂ / ‖FormDomain.toL2 u₂‖ ^ 2 := by
   have hL2 : FormDomain.toL2 u₁ = FormDomain.toL2 u₂ := by
@@ -553,17 +558,18 @@ theorem dirichletEigval_le_kirchhoffEigval_add_card [Fintype V] [Nonempty BEdge]
   let F₁ : Submodule ℝ K₀ := Submodule.span ℝ (Set.range v)
   have hfinF₁ : Module.finrank ℝ F₁ = k + 1 := by
     rw [finrank_span_eq_card hlin_v, Fintype.card_fin]
-  have hmem_univ (z : K₀) : ((z : E) : G.FormDomain ∅).1 ∈ G.formDomainSubmodule Set.univ := by
+  have hmem_univ (z : K₀) : ((z : E) : G.FormDomain ∅).val ∈ G.formDomainSubmodule Set.univ := by
     rw [G.mem_formDomainSubmodule_iff]
-    refine ⟨(G.mem_formDomainSubmodule_iff.mp ((z : E) : G.FormDomain ∅).2).1, fun w _ h ↦ ?_⟩
+    refine ⟨(G.mem_formDomainSubmodule_iff.mp
+        ((z : E) : G.FormDomain ∅).property).1, fun w _ h ↦ ?_⟩
     rw [← FormDomain.vertexVal_eq_halfEdgeTraceL ((z : E) : G.FormDomain ∅) h]
-    exact congrFun (LinearMap.mem_ker.mp z.2) w
+    exact congrFun (LinearMap.mem_ker.mp z.property) w
   let liftDir : K₀ →ₗ[ℝ] G.FormDomain Set.univ :=
-    { toFun := fun z ↦ ⟨((z : E) : G.FormDomain ∅).1, hmem_univ z⟩
+    { toFun := fun z ↦ ⟨((z : E) : G.FormDomain ∅).val, hmem_univ z⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hlift_inj : Function.Injective liftDir := fun x y hxy ↦ by
-    have hval : (liftDir x).1 = (liftDir y).1 := congrArg Subtype.val hxy
+    have hval : (liftDir x).val = (liftDir y).val := congrArg Subtype.val hxy
     exact Subtype.ext (Subtype.ext (Subtype.ext hval))
   let E_D : Submodule ℝ (G.FormDomain Set.univ) := F₁.map liftDir
   have hliftF₁ : Function.Injective (liftDir.domRestrict F₁) :=
@@ -578,11 +584,11 @@ theorem dirichletEigval_le_kirchhoffEigval_add_card [Fintype V] [Nonempty BEdge]
   rintro _ ⟨w, hwE_D, hw_ne, rfl⟩
   obtain ⟨z, -, rfl⟩ := Submodule.mem_map.mp hwE_D
   have hz_ne : ((z : E) : G.FormDomain ∅) ≠ 0 := fun h0 ↦ by
-    have hval : ((z : E) : G.FormDomain ∅).1 = 0 := congrArg Subtype.val h0
+    have hval : ((z : E) : G.FormDomain ∅).val = 0 := congrArg Subtype.val h0
     exact hw_ne (Subtype.ext hval)
   rw [rayleigh_eq_of_coe_eq (u₁ := liftDir z) (u₂ := ((z : E) : G.FormDomain ∅)) rfl]
   exact le_csSup (bddAbove_rayleigh_on_finiteDimensional E)
-    ⟨((z : E) : G.FormDomain ∅), (z : E).2, hz_ne, rfl⟩
+    ⟨((z : E) : G.FormDomain ∅), (z : E).property, hz_ne, rfl⟩
 
 /-- **Non-asymptotic Weyl lower bound for Kirchhoff eigenfrequencies**:
 $((j + 1 - |\mathcal{V}|)\pi) / \mathcal{L} \le k_j(\mathcal{G})$ for every $j \in \mathbb{N}$. -/

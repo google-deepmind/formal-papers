@@ -26,6 +26,11 @@ the closed-form single sum for order $k = 2$.
 - **Order-two closed form**:
   `ProbabilityTheory.poissonOrderPoly_two_eq_sum`,
   `ProbabilityTheory.poissonOrderMeasure_two_real_singleton_eq_sum`.
+
+## References
+
+* S. R. Mane, *Convexity and monotonicity of the probability mass function of the Poisson
+  distribution of order $k$*, arXiv:2310.05671 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -85,6 +85,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   CA, 1976, ISBN `0-914098-16-0`.
 - M. B. Brown, *Locally Flat Imbeddings of Topological Manifolds*, Ann. of Math. **75** (1962),
   no. 2, 331–341, `doi:10.2307/1970177`.
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -109,16 +111,17 @@ def scale (r : ℝ) (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) : C(SolidTorus, SolidTor
   toFun p :=
     (⟨r • (p.1 : ℂ), mem_closedBall_zero_iff.mpr <| by
       rw [norm_smul, Real.norm_of_nonneg hr₀]
-      exact (mul_le_of_le_one_right hr₀ (mem_closedBall_zero_iff.mp p.1.2)).trans hr₁⟩, p.2)
+      exact (mul_le_of_le_one_right hr₀ (mem_closedBall_zero_iff.mp p.1.property)).trans hr₁⟩, p.2)
   continuous_toFun :=
-    (((continuous_subtype_val.comp continuous_fst).const_smul r).subtype_mk _).prodMk continuous_snd
+    (((continuous_subtypeVal.comp continuous_fst).const_smul r).subtype_mk _).prodMk continuous_snd
 
 /-- Explicit point-level formula for `PaperLib.LowDimTopology.SolidTorus.scale`. -/
 theorem scale_def (r : ℝ) (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (p : SolidTorus) :
     scale r hr₀ hr₁ p =
       (⟨r • (p.1 : ℂ), mem_closedBall_zero_iff.mpr <| by
         rw [norm_smul, Real.norm_of_nonneg hr₀]
-        exact (mul_le_of_le_one_right hr₀ (mem_closedBall_zero_iff.mp p.1.2)).trans hr₁⟩, p.2) :=
+        exact (mul_le_of_le_one_right hr₀ (mem_closedBall_zero_iff.mp p.1.property)).trans hr₁⟩,
+          p.2) :=
   (rfl)
 
 /-- The complex meridian coordinate of `scale r hr₀ hr₁ p` is `r • (p.1 : ℂ)`. -/
@@ -221,7 +224,7 @@ theorem range_scale {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) :
   refine ⟨?_, fun hp ↦ ?_⟩
   · rintro ⟨q, rfl⟩
     rw [mem_ofPred_eq, norm_coe_scale_fst]
-    exact mul_le_of_le_one_right hr₀.le (mem_closedBall_zero_iff.mp q.1.2)
+    exact mul_le_of_le_one_right hr₀.le (mem_closedBall_zero_iff.mp q.1.property)
   · rw [mem_ofPred_eq] at hp
     have hw : ‖r⁻¹ • (p.1 : ℂ)‖ ≤ 1 := by
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr₀.le)]
@@ -267,7 +270,7 @@ theorem isSolidTorusNeighborhood_id :
   apply_zero _ := rfl
   isOpen_image := by
     rw [image_id]
-    exact isOpen_lt (continuous_subtype_val.comp continuous_fst).norm continuous_const
+    exact isOpen_lt (continuous_subtypeVal.comp continuous_fst).norm continuous_const
 
 end SolidTorus
 
@@ -282,10 +285,10 @@ theorem IsSolidTorusNeighborhood.comp_scale {X : Type*} [TopologicalSpace X]
   isOpen_image := by
     rw [image_comp, SolidTorus.image_scale_setOf_norm_lt_one hr₀ hr₁]
     have hO : IsOpen {p : SolidTorus | ‖(p.1 : ℂ)‖ < r} :=
-      isOpen_lt (continuous_subtype_val.comp continuous_fst).norm continuous_const
+      isOpen_lt (continuous_subtypeVal.comp continuous_fst).norm continuous_const
     have hemb := h.isOpenEmbedding_comp hO.isOpenEmbedding_subtypeVal (by
       rintro _ ⟨p, rfl⟩
-      exact (mem_ofPred_eq.mp p.2).trans_le hr₁)
+      exact (mem_ofPred_eq.mp p.property).trans_le hr₁)
     have hopen := hemb.isOpen_range
     rwa [range_comp, Subtype.range_coe] at hopen
 
@@ -550,18 +553,20 @@ def radialRescaleHomeomorph {r₁ r₂ : ℝ}
   toFun p :=
     (⟨radialComplex r₁ r₂ (p.1 : ℂ), mem_closedBall_zero_iff.mpr <| by
       rw [norm_radialComplex hr₁₀ hr₁₁ hr₂₀ hr₂₁]
-      exact radialPiecewise_le_one hr₁₀ hr₁₁ hr₂₀ hr₂₁ (mem_closedBall_zero_iff.mp p.1.2)⟩, p.2)
+      exact radialPiecewise_le_one hr₁₀ hr₁₁ hr₂₀ hr₂₁ (mem_closedBall_zero_iff.mp p.1.property)⟩,
+        p.2)
   invFun p :=
     (⟨radialComplex r₂ r₁ (p.1 : ℂ), mem_closedBall_zero_iff.mpr <| by
       rw [norm_radialComplex hr₂₀ hr₂₁ hr₁₀ hr₁₁]
-      exact radialPiecewise_le_one hr₂₀ hr₂₁ hr₁₀ hr₁₁ (mem_closedBall_zero_iff.mp p.1.2)⟩, p.2)
+      exact radialPiecewise_le_one hr₂₀ hr₂₁ hr₁₀ hr₁₁ (mem_closedBall_zero_iff.mp p.1.property)⟩,
+        p.2)
   left_inv p := Prod.ext (Subtype.ext (radialComplex_left_inv hr₁₀ hr₁₁ hr₂₀ hr₂₁ _)) rfl
   right_inv p := Prod.ext (Subtype.ext (radialComplex_left_inv hr₂₀ hr₂₁ hr₁₀ hr₁₁ _)) rfl
   continuous_toFun :=
-    (((continuous_radialComplex hr₁₀).comp (continuous_subtype_val.comp continuous_fst)).subtype_mk
+    (((continuous_radialComplex hr₁₀).comp (continuous_subtypeVal.comp continuous_fst)).subtype_mk
       _).prodMk continuous_snd
   continuous_invFun :=
-    (((continuous_radialComplex hr₂₀).comp (continuous_subtype_val.comp continuous_fst)).subtype_mk
+    (((continuous_radialComplex hr₂₀).comp (continuous_subtypeVal.comp continuous_fst)).subtype_mk
       _).prodMk continuous_snd
 
 /-- Explicit point-level formula for the meridian coordinate of
@@ -669,7 +674,7 @@ theorem radialRescaleHomeomorph_scale {r₁ r₂ : ℝ}
       scale r₂ hr₂₀.le hr₂₁.le p := by
   have hle : ‖((scale r₁ hr₁₀.le hr₁₁.le p).1 : ℂ)‖ ≤ r₁ := by
     rw [norm_coe_scale_fst]
-    exact mul_le_of_le_one_right hr₁₀.le (mem_closedBall_zero_iff.mp p.1.2)
+    exact mul_le_of_le_one_right hr₁₀.le (mem_closedBall_zero_iff.mp p.1.property)
   refine Prod.ext (Subtype.ext ?_) (by simp)
   rw [coe_radialRescaleHomeomorph_fst_of_norm_le hr₁₀ hr₁₁ hr₂₀ hr₂₁ hle, coe_scale_fst,
     coe_scale_fst, smul_smul, div_mul_cancel₀ r₂ hr₁₀.ne']
@@ -706,10 +711,11 @@ private theorem exterior_overlap_radialRescale {X : Type*} (Φ : SolidTorus → 
     {r₁ r₂ : ℝ} (hr₁₀ : 0 < r₁) (hr₁₁ : r₁ < 1) (hr₂₀ : 0 < r₂) (hr₂₁ : r₂ < 1)
     (x : knotExterior (Φ := Φ)) (p : SolidTorus) (hxp : (x : X) = Φ p) :
     (x : X) = Φ (SolidTorus.radialRescaleHomeomorph hr₁₀ hr₁₁ hr₂₀ hr₂₁ p) := by
-  have hp_ext : Φ p ∈ knotExterior (Φ := Φ) := hxp ▸ x.2
+  have hp_ext : Φ p ∈ knotExterior (Φ := Φ) := hxp ▸ x.property
   rw [mem_knotExterior] at hp_ext
   have hp_eq_one : ‖(p.1 : ℂ)‖ = 1 :=
-    le_antisymm (mem_closedBall_zero_iff.mp p.1.2) (le_of_not_gt fun hlt ↦ hp_ext ⟨p, hlt, rfl⟩)
+    le_antisymm (mem_closedBall_zero_iff.mp p.1.property) (le_of_not_gt fun hlt ↦ hp_ext ⟨p, hlt,
+      rfl⟩)
   obtain ⟨q, rfl⟩ : p ∈ range TauCeti.SolidTorus.boundaryInclusion := by
     rw [TauCeti.SolidTorus.range_boundaryInclusion]; exact hp_eq_one
   rw [SolidTorus.radialRescaleHomeomorph_boundaryInclusion, hxp]
@@ -718,7 +724,7 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X] {f : Circle → X} {Φ : S
 
 private def ambientRadialMap (h : TauCeti.IsSolidTorusNeighborhood f Φ)
     {r₁ r₂ : ℝ} (hr₁₀ : 0 < r₁) (hr₁₁ : r₁ < 1) (hr₂₀ : 0 < r₂) (hr₂₁ : r₂ < 1) : C(X, X) :=
-  ContinuousMap.glueClosedEmbeddings ⟨Subtype.val, continuous_subtype_val⟩
+  ContinuousMap.glueClosedEmbeddings ⟨Subtype.val, continuous_subtypeVal⟩
     ⟨Φ ∘ SolidTorus.radialRescaleHomeomorph hr₁₀ hr₁₁ hr₂₀ hr₂₁,
       h.isEmbedding.continuous.comp
         (SolidTorus.radialRescaleHomeomorph hr₁₀ hr₁₁ hr₂₀ hr₂₁).continuous⟩
@@ -807,7 +813,8 @@ theorem eq_ambientRadialHomeomorph (h : TauCeti.IsSolidTorusNeighborhood f Φ)
     g = ambientRadialHomeomorph h hr₁₀ hr₁₁ hr₂₀ hr₂₁ := by
   ext x
   obtain ⟨y, rfl⟩ | ⟨p, rfl⟩ := (range_exterior_union_range_eq_univ Φ).symm ▸ mem_univ x
-  · rw [hext y y.2, ambientRadialHomeomorph_of_mem_knotExterior h hr₁₀ hr₁₁ hr₂₀ hr₂₁ y.2]
+  · rw [hext y y.property,
+    ambientRadialHomeomorph_of_mem_knotExterior h hr₁₀ hr₁₁ hr₂₀ hr₂₁ y.property]
   · rw [hΦ p, ambientRadialHomeomorph_apply_Φ]
 
 /-- `ambientRadialHomeomorph` fixes every point `f z` along the core circle. -/
@@ -939,39 +946,40 @@ def annulusHomeomorph {r : ℝ} (hr₀ : 0 < r) :
   toFun q :=
     ⟨(⟨(q.2 : ℝ) • (q.1.1 : ℂ), mem_closedBall_zero_iff.mpr <| by
         rw [norm_smul, Circle.norm_coe, mul_one,
-          Real.norm_of_nonneg (hr₀.le.trans (mem_Icc.mp q.2.2).1)]
-        exact (mem_Icc.mp q.2.2).2⟩, q.1.2), by
+          Real.norm_of_nonneg (hr₀.le.trans (mem_Icc.mp q.2.property).1)]
+        exact (mem_Icc.mp q.2.property).2⟩, q.1.2), by
       rw [mem_ofPred_eq, norm_smul, Circle.norm_coe, mul_one,
-        Real.norm_of_nonneg (hr₀.le.trans (mem_Icc.mp q.2.2).1)]
-      exact (mem_Icc.mp q.2.2).1⟩
+        Real.norm_of_nonneg (hr₀.le.trans (mem_Icc.mp q.2.property).1)]
+      exact (mem_Icc.mp q.2.property).1⟩
   invFun p :=
-    have hpos : 0 < ‖((p : SolidTorus).1 : ℂ)‖ := hr₀.trans_le (mem_ofPred_eq.mp p.2)
+    have hpos : 0 < ‖((p : SolidTorus).1 : ℂ)‖ := hr₀.trans_le (mem_ofPred_eq.mp p.property)
     ((⟨‖((p : SolidTorus).1 : ℂ)‖⁻¹ • ((p : SolidTorus).1 : ℂ),
         mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm (norm_pos_iff.mp hpos))⟩,
       (p : SolidTorus).2),
       ⟨‖((p : SolidTorus).1 : ℂ)‖,
-        mem_Icc.mpr ⟨mem_ofPred_eq.mp p.2, mem_closedBall_zero_iff.mp (p : SolidTorus).1.2⟩⟩)
+        mem_Icc.mpr ⟨mem_ofPred_eq.mp p.property,
+          mem_closedBall_zero_iff.mp (p : SolidTorus).1.property⟩⟩)
   left_inv q := by
-    have hs_pos : 0 < (q.2 : ℝ) := hr₀.trans_le (mem_Icc.mp q.2.2).1
+    have hs_pos : 0 < (q.2 : ℝ) := hr₀.trans_le (mem_Icc.mp q.2.property).1
     have hnorm : ‖(q.2 : ℝ) • (q.1.1 : ℂ)‖ = (q.2 : ℝ) := by
       rw [norm_smul, Circle.norm_coe, mul_one, Real.norm_of_nonneg hs_pos.le]
     refine Prod.ext (Prod.ext (Subtype.ext ?_) rfl) (Subtype.ext hnorm)
     dsimp only; rw [hnorm, inv_smul_smul₀ hs_pos.ne']
   right_inv p := by
-    have hpos : 0 < ‖((p : SolidTorus).1 : ℂ)‖ := hr₀.trans_le (mem_ofPred_eq.mp p.2)
+    have hpos : 0 < ‖((p : SolidTorus).1 : ℂ)‖ := hr₀.trans_le (mem_ofPred_eq.mp p.property)
     refine Subtype.ext (Prod.ext (Subtype.ext (smul_inv_smul₀ hpos.ne' _)) rfl)
   continuous_toFun := by
     have hc₁ : Continuous fun q : (Circle × Circle) × Set.Icc r 1 ↦ (q.2 : ℝ) • (q.1.1 : ℂ) :=
-      (continuous_subtype_val.comp continuous_snd).smul
-        (continuous_subtype_val.comp (continuous_fst.comp continuous_fst))
+      (continuous_subtypeVal.comp continuous_snd).smul
+        (continuous_subtypeVal.comp (continuous_fst.comp continuous_fst))
     exact ((hc₁.subtype_mk _).prodMk (continuous_snd.comp continuous_fst)).subtype_mk _
   continuous_invFun := by
     have hw : Continuous fun p : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦ ((p : SolidTorus).1 : ℂ) :=
-      continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)
+      continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)
     have hdir : Continuous fun p : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦
         ‖((p : SolidTorus).1 : ℂ)‖⁻¹ • ((p : SolidTorus).1 : ℂ) :=
-      (hw.norm.inv₀ fun p ↦ (hr₀.trans_le (mem_ofPred_eq.mp p.2)).ne').smul hw
-    exact ((hdir.subtype_mk _).prodMk (continuous_snd.comp continuous_subtype_val)).prodMk
+      (hw.norm.inv₀ fun p ↦ (hr₀.trans_le (mem_ofPred_eq.mp p.property)).ne').smul hw
+    exact ((hdir.subtype_mk _).prodMk (continuous_snd.comp continuous_subtypeVal)).prodMk
       (hw.norm.subtype_mk _)
 
 /-- Explicit point-level formula for `PaperLib.LowDimTopology.SolidTorus.annulusHomeomorph`. -/
@@ -979,8 +987,8 @@ theorem annulusHomeomorph_def {r : ℝ} (hr₀ : 0 < r) (q : (Circle × Circle) 
     (annulusHomeomorph hr₀ q : SolidTorus) =
       (⟨(q.2 : ℝ) • (q.1.1 : ℂ), mem_closedBall_zero_iff.mpr <| by
         rw [norm_smul, Circle.norm_coe, mul_one,
-          Real.norm_of_nonneg (hr₀.le.trans (mem_Icc.mp q.2.2).1)]
-        exact (mem_Icc.mp q.2.2).2⟩, q.1.2) := (rfl)
+          Real.norm_of_nonneg (hr₀.le.trans (mem_Icc.mp q.2.property).1)]
+        exact (mem_Icc.mp q.2.property).2⟩, q.1.2) := (rfl)
 
 /-- The complex meridian coordinate of `annulusHomeomorph hr₀ q` is `(q.2 : ℝ) • (q.1.1 : ℂ)`. -/
 @[simp, grind =]
@@ -1092,47 +1100,49 @@ private theorem isClosedEmbedding_inclusion_comp_scale (h : TauCeti.IsSolidTorus
   rw [show range (ContinuousMap.inclusion (knotExterior_subset_comp_scale Φ hr₀.le hr₁)) =
       ((↑) : knotExterior (Φ := Φ ∘ SolidTorus.scale r hr₀.le hr₁) → X) ⁻¹'
         knotExterior (Φ := Φ) from
-    Set.ext fun x ↦ ⟨by rintro ⟨y, rfl⟩; exact y.2, fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩]
-  exact h.isClosed_exterior.preimage continuous_subtype_val
+    Set.ext fun x ↦ ⟨by rintro ⟨y, rfl⟩; exact y.property, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩]
+  exact h.isClosed_exterior.preimage continuous_subtypeVal
 
 private def collarToShrunkenExterior (h : TauCeti.IsSolidTorusNeighborhood f Φ)
     {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) :
     C({p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖},
       knotExterior (Φ := Φ ∘ SolidTorus.scale r hr₀.le hr₁)) where
-  toFun p := ⟨Φ p.1, (knotExterior_comp_scale_eq_union h hr₀ hr₁).symm ▸ Or.inr ⟨p.1, p.2, rfl⟩⟩
-  continuous_toFun := (h.isEmbedding.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun p :=
+    ⟨Φ p.val, (knotExterior_comp_scale_eq_union h hr₀ hr₁).symm ▸ Or.inr ⟨p.val, p.property,
+    rfl⟩⟩
+  continuous_toFun := (h.isEmbedding.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private theorem range_inclusion_union_collar (h : TauCeti.IsSolidTorusNeighborhood f Φ)
     {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) :
     range (ContinuousMap.inclusion (knotExterior_subset_comp_scale Φ hr₀.le hr₁)) ∪
       range (collarToShrunkenExterior h hr₀ hr₁) = univ := by
   ext x; simp only [mem_union, mem_range, mem_univ, iff_true]
-  rcases (knotExterior_comp_scale_eq_union h hr₀ hr₁).subset x.2 with hxE | ⟨p, hp, hpx⟩
-  · exact Or.inl ⟨⟨x.1, hxE⟩, rfl⟩
+  rcases (knotExterior_comp_scale_eq_union h hr₀ hr₁).subset x.property with hxE | ⟨p, hp, hpx⟩
+  · exact Or.inl ⟨⟨x.val, hxE⟩, rfl⟩
   · exact Or.inr ⟨⟨p, hp⟩, Subtype.ext hpx⟩
 
 private def collarToExterior (h : TauCeti.IsSolidTorusNeighborhood f Φ) {r : ℝ} (hr₀ : 0 < r) :
     C({p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖}, knotExterior (Φ := Φ)) where
   toFun p :=
-    have hnorm : ‖‖(p.1.1 : ℂ)‖⁻¹ • (p.1.1 : ℂ)‖ = 1 :=
-      norm_smul_inv_norm (norm_ne_zero_iff.mp (hr₀.trans_le (mem_ofPred_eq.mp p.2)).ne')
-    ⟨Φ (⟨‖(p.1.1 : ℂ)‖⁻¹ • (p.1.1 : ℂ), mem_closedBall_zero_iff.mpr hnorm.le⟩, p.1.2), by
+    have hnorm : ‖‖(p.val.1 : ℂ)‖⁻¹ • (p.val.1 : ℂ)‖ = 1 :=
+      norm_smul_inv_norm (norm_ne_zero_iff.mp (hr₀.trans_le (mem_ofPred_eq.mp p.property)).ne')
+    ⟨Φ (⟨‖(p.val.1 : ℂ)‖⁻¹ • (p.val.1 : ℂ), mem_closedBall_zero_iff.mpr hnorm.le⟩, p.val.2), by
       rw [mem_knotExterior]; rintro ⟨q, hq, hqp⟩
       exact (mem_ofPred_eq.mp hq).ne
         ((congrArg (fun u : SolidTorus ↦ (u.1 : ℂ)) (h.isEmbedding.injective hqp)).symm ▸ hnorm)⟩
   continuous_toFun := by
-    have hw : Continuous fun p : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦ (p.1.1 : ℂ) :=
-      continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)
+    have hw : Continuous fun p : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦ (p.val.1 : ℂ) :=
+      continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)
     exact (h.isEmbedding.continuous.comp
-      ((((hw.norm.inv₀ fun p ↦ (hr₀.trans_le (mem_ofPred_eq.mp p.2)).ne').smul hw).subtype_mk
-        _).prodMk (continuous_snd.comp continuous_subtype_val))).subtype_mk _
+      ((((hw.norm.inv₀ fun p ↦ (hr₀.trans_le (mem_ofPred_eq.mp p.property)).ne').smul hw).subtype_mk
+        _).prodMk (continuous_snd.comp continuous_subtypeVal))).subtype_mk _
 
 omit [TopologicalSpace X] in
 private theorem norm_eq_one_of_inclusion_eq_collar {r : ℝ}
     {x : knotExterior (Φ := Φ)} {p : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖}}
-    (hxp : (x : X) = Φ p.1) : ‖(p.1.1 : ℂ)‖ = 1 :=
-  le_antisymm (mem_closedBall_zero_iff.mp p.1.1.2)
-    (not_lt.mp fun hlt ↦ (mem_knotExterior.mp x.2) ⟨p.1, hlt, hxp.symm⟩)
+    (hxp : (x : X) = Φ p.val) : ‖(p.val.1 : ℂ)‖ = 1 :=
+  le_antisymm (mem_closedBall_zero_iff.mp p.val.1.property)
+    (not_lt.mp fun hlt ↦ (mem_knotExterior.mp x.property) ⟨p.val, hlt, hxp.symm⟩)
 
 section Hausdorff
 
@@ -1148,7 +1158,7 @@ theorem knotExterior_inter_image_norm_ge (h : TauCeti.IsSolidTorusNeighborhood f
   rw [h.exterior_frontier]; ext x; refine ⟨?_, ?_⟩
   · rintro ⟨hx_ext, p, _, rfl⟩
     rw [mem_knotExterior] at hx_ext
-    have heq_one : ‖(p.1 : ℂ)‖ = 1 := le_antisymm (mem_closedBall_zero_iff.mp p.1.2)
+    have heq_one : ‖(p.1 : ℂ)‖ = 1 := le_antisymm (mem_closedBall_zero_iff.mp p.1.property)
       (le_of_not_gt fun hlt ↦ hx_ext ⟨p, hlt, rfl⟩)
     obtain ⟨q, rfl⟩ : p ∈ range TauCeti.SolidTorus.boundaryInclusion := by
       rw [TauCeti.SolidTorus.range_boundaryInclusion]; exact heq_one
@@ -1176,15 +1186,15 @@ private theorem isClosedEmbedding_collarToShrunkenExterior
   have hΦc :
       IsClosedEmbedding (Φ ∘ (Subtype.val : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} → SolidTorus)) :=
     h.isClosedEmbedding.comp (isClosed_le continuous_const
-      (continuous_subtype_val.comp continuous_fst).norm).isClosedEmbedding_subtypeVal
+      (continuous_subtypeVal.comp continuous_fst).norm).isClosedEmbedding_subtypeVal
   refine ⟨IsEmbedding.of_comp (collarToShrunkenExterior h hr₀ hr₁).continuous
-    continuous_subtype_val hΦc.isEmbedding, ?_⟩
+    continuous_subtypeVal hΦc.isEmbedding, ?_⟩
   rw [show range (collarToShrunkenExterior h hr₀ hr₁) =
       ((↑) : knotExterior (Φ := Φ ∘ SolidTorus.scale r hr₀.le hr₁) → X) ⁻¹'
         range (Φ ∘ (Subtype.val : {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} → SolidTorus)) from
     Set.ext fun x ↦ ⟨by rintro ⟨p, rfl⟩; exact ⟨p, rfl⟩,
       by rintro ⟨p, hp⟩; exact ⟨p, Subtype.ext hp⟩⟩]
-  exact hΦc.isClosed_range.preimage continuous_subtype_val
+  exact hΦc.isClosed_range.preimage continuous_subtypeVal
 
 /-- Radial retraction collapsing the annular collar `Φ '' {p | r ≤ ‖(p.1 : ℂ)‖}` onto
 `Φ(∂D² × S¹)` to retract `E(Φ ∘ scale r)` onto `E(Φ)` while fixing `E(Φ)` pointwise. -/
@@ -1194,11 +1204,11 @@ def collarRetract (h : TauCeti.IsSolidTorusNeighborhood f Φ) {r : ℝ} (hr₀ :
     (collarToExterior h hr₀) (isClosedEmbedding_inclusion_comp_scale h hr₀ hr₁)
     (isClosedEmbedding_collarToShrunkenExterior h hr₀ hr₁) (range_inclusion_union_collar h hr₀ hr₁)
     (fun x p hxp ↦ by
-      have hxval : (x : X) = Φ p.1 := congrArg Subtype.val hxp
+      have hxval : (x : X) = Φ p.val := congrArg Subtype.val hxp
       have hpnorm := norm_eq_one_of_inclusion_eq_collar hxval
       apply Subtype.ext; change (x : X) = Φ _; rw [hxval]
       refine congrArg Φ (Prod.ext (Subtype.ext ?_) rfl)
-      change (p.1.1 : ℂ) = ‖(p.1.1 : ℂ)‖⁻¹ • (p.1.1 : ℂ); rw [hpnorm, inv_one, one_smul])
+      change (p.val.1 : ℂ) = ‖(p.val.1 : ℂ)‖⁻¹ • (p.val.1 : ℂ); rw [hpnorm, inv_one, one_smul])
 
 /-- `collarRetract` fixes every point of `knotExterior (Φ := Φ)`. -/
 @[simp]
@@ -1233,31 +1243,31 @@ private def collarHomotopyRight (h : TauCeti.IsSolidTorusNeighborhood f Φ)
     C(I × {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖},
       knotExterior (Φ := Φ ∘ SolidTorus.scale r hr₀.le hr₁)) where
   toFun q :=
-    have hpr : r ≤ ‖(q.2.1.1 : ℂ)‖ := mem_ofPred_eq.mp q.2.2
-    have hpos : 0 < ‖(q.2.1.1 : ℂ)‖ := hr₀.trans_le hpr
-    let c : ℝ := (1 - (q.1 : ℝ)) + (q.1 : ℝ) / ‖(q.2.1.1 : ℂ)‖
+    have hpr : r ≤ ‖(q.2.val.1 : ℂ)‖ := mem_ofPred_eq.mp q.2.property
+    have hpos : 0 < ‖(q.2.val.1 : ℂ)‖ := hr₀.trans_le hpr
+    let c : ℝ := (1 - (q.1 : ℝ)) + (q.1 : ℝ) / ‖(q.2.val.1 : ℂ)‖
     have hc : 0 ≤ c := add_nonneg (sub_nonneg.mpr (unitInterval.le_one q.1))
       (div_nonneg (unitInterval.nonneg q.1) hpos.le)
-    have hnorm_eq : ‖c • (q.2.1.1 : ℂ)‖ = (1 - (q.1 : ℝ)) * ‖(q.2.1.1 : ℂ)‖ + q.1 := by
+    have hnorm_eq : ‖c • (q.2.val.1 : ℂ)‖ = (1 - (q.1 : ℝ)) * ‖(q.2.val.1 : ℂ)‖ + q.1 := by
       rw [norm_smul, Real.norm_of_nonneg hc, add_mul, div_mul_cancel₀ _ hpos.ne']
-    have hge : r ≤ ‖c • (q.2.1.1 : ℂ)‖ := by
+    have hge : r ≤ ‖c • (q.2.val.1 : ℂ)‖ := by
       rw [hnorm_eq]; nlinarith [hr₁, hpr, unitInterval.nonneg q.1, unitInterval.le_one q.1]
-    have hle : ‖c • (q.2.1.1 : ℂ)‖ ≤ 1 := by
-      rw [hnorm_eq]; nlinarith [mem_closedBall_zero_iff.mp q.2.1.1.2,
+    have hle : ‖c • (q.2.val.1 : ℂ)‖ ≤ 1 := by
+      rw [hnorm_eq]; nlinarith [mem_closedBall_zero_iff.mp q.2.val.1.property,
         unitInterval.nonneg q.1, unitInterval.le_one q.1]
-    ⟨Φ (⟨c • (q.2.1.1 : ℂ), mem_closedBall_zero_iff.mpr hle⟩, q.2.1.2),
+    ⟨Φ (⟨c • (q.2.val.1 : ℂ), mem_closedBall_zero_iff.mpr hle⟩, q.2.val.2),
       (knotExterior_comp_scale_eq_union h hr₀ hr₁).symm ▸ Or.inr ⟨_, hge, rfl⟩⟩
   continuous_toFun := by
     have ht : Continuous fun q : I × {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦ (q.1 : ℝ) :=
-      continuous_subtype_val.comp continuous_fst
-    have hw : Continuous fun q : I × {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦ (q.2.1.1 : ℂ) :=
-      continuous_subtype_val.comp (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))
+      continuous_subtypeVal.comp continuous_fst
+    have hw : Continuous fun q : I × {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦ (q.2.val.1 : ℂ) :=
+      continuous_subtypeVal.comp (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))
     have hc : Continuous fun q : I × {p : SolidTorus | r ≤ ‖(p.1 : ℂ)‖} ↦
-        (1 - (q.1 : ℝ)) + (q.1 : ℝ) / ‖(q.2.1.1 : ℂ)‖ :=
+        (1 - (q.1 : ℝ)) + (q.1 : ℝ) / ‖(q.2.val.1 : ℂ)‖ :=
       (continuous_const.sub ht).add (ht.div hw.norm fun q ↦
-        (hr₀.trans_le (mem_ofPred_eq.mp q.2.2)).ne')
+        (hr₀.trans_le (mem_ofPred_eq.mp q.2.property)).ne')
     exact (h.isEmbedding.continuous.comp ((hc.smul hw).subtype_mk _ |>.prodMk
-      (continuous_snd.comp (continuous_subtype_val.comp continuous_snd)))).subtype_mk _
+      (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)))).subtype_mk _
 
 private def collarDeformationMap (h : TauCeti.IsSolidTorusNeighborhood f Φ)
     {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) :
@@ -1275,7 +1285,7 @@ private def collarDeformationMap (h : TauCeti.IsSolidTorusNeighborhood f Φ)
         · exact Or.inr ⟨(t, p), rfl, rfl⟩)
     (fun ⟨t, x⟩ ⟨t', p⟩ htp ↦ by
       obtain ⟨rfl, hxp⟩ := Prod.mk.inj htp
-      have hxval : (x : X) = Φ p.1 := congrArg Subtype.val hxp
+      have hxval : (x : X) = Φ p.val := congrArg Subtype.val hxp
       have hpnorm := norm_eq_one_of_inclusion_eq_collar hxval
       apply Subtype.ext; simp only [ContinuousMap.comp_apply, ContinuousMap.snd_apply,
         ContinuousMap.inclusion_apply_coe, hxval, collarHomotopyRight, ContinuousMap.coe_mk,
@@ -1339,7 +1349,7 @@ theorem coe_collarRetractHomotopy_apply_of_eq_Φ (h : TauCeti.IsSolidTorusNeighb
           have hpos : 0 < ‖(p.1 : ℂ)‖ := hr₀.trans_le hp
           rw [norm_smul, Real.norm_of_nonneg (add_nonneg (sub_nonneg.mpr (unitInterval.le_one t))
             (div_nonneg (unitInterval.nonneg t) hpos.le)), add_mul, div_mul_cancel₀ _ hpos.ne']
-          nlinarith [mem_closedBall_zero_iff.mp p.1.2, unitInterval.nonneg t,
+          nlinarith [mem_closedBall_zero_iff.mp p.1.property, unitInterval.nonneg t,
             unitInterval.le_one t]⟩, p.2) := by
   have hx : x = collarToShrunkenExterior h hr₀ hr₁ ⟨p, hp⟩ := Subtype.ext hxp
   change (collarDeformationMap h hr₀ hr₁ (t, x) : X) = _

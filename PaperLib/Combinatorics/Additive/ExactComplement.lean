@@ -4,8 +4,9 @@ public import PaperLib.Combinatorics.Additive.AdditiveComplement
 public import PaperLib.Combinatorics.Additive.SquareComplement
 public import Mathlib.Data.ZMod.Basic
 
-import CslibFrontier.Tactic.LinarithCast
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Tactic.Rify
+import Mathlib.Tactic.Zify
 import Mathlib.Topology.Order.Basic
 
 /-!
@@ -47,6 +48,41 @@ complement constructions under standard Lean axioms.
 open scoped Finset Pointwise
 
 namespace Set
+
+local macro "cast_linarith" : tactic => `(tactic| (try push_cast at *; linarith))
+local macro "cast_linarith" "only"? "[" xs:term,* "]" : tactic => do
+  let mut rr : Array (Lean.TSyntax `tactic) := #[]
+  let mut zr : Array (Lean.TSyntax `tactic) := #[]
+  for x in xs.getElems do
+    rr := rr.push (← `(tactic| (
+      have h_r := $x
+      try have h_r2 := (Nat.cast_le (α := ℝ)).mpr (Nat.succ_le_of_lt h_r)
+      try have h_r3 := (Nat.cast_le (α := ℝ)).mpr h_r
+      try have h_r4 := congrArg (Nat.cast (R := ℝ)) h_r
+      try rify at h_r
+      try push_cast at *)))
+    zr := zr.push (← `(tactic| (have h_z := $x; try zify at h_z; try push_cast at h_z)))
+  `(tactic| first
+    | (try (first | apply (Nat.cast_le (α := ℝ)).mp | apply (Nat.cast_lt (α := ℝ)).mp | skip)
+       try push_cast; $rr;*; linarith)
+    | (try push_cast; $zr;*; linarith))
+local macro "cast_nlinarith" : tactic => `(tactic| (try push_cast at *; nlinarith))
+local macro "cast_nlinarith" "only"? "[" xs:term,* "]" : tactic => do
+  let mut rr : Array (Lean.TSyntax `tactic) := #[]
+  let mut zr : Array (Lean.TSyntax `tactic) := #[]
+  for x in xs.getElems do
+    rr := rr.push (← `(tactic| (
+      have h_r := $x
+      try have h_r2 := (Nat.cast_le (α := ℝ)).mpr (Nat.succ_le_of_lt h_r)
+      try have h_r3 := (Nat.cast_le (α := ℝ)).mpr h_r
+      try have h_r4 := congrArg (Nat.cast (R := ℝ)) h_r
+      try rify at h_r
+      try push_cast at *)))
+    zr := zr.push (← `(tactic| (have h_z := $x; try zify at h_z; try push_cast at h_z)))
+  `(tactic| first
+    | (try (first | apply (Nat.cast_le (α := ℝ)).mp | apply (Nat.cast_lt (α := ℝ)).mp | skip)
+       try push_cast; $rr;*; nlinarith)
+    | (try push_cast; $zr;*; nlinarith))
 
 /-! ### 1. Exact additive complements and zero-density infinitude -/
 

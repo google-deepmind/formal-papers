@@ -33,6 +33,11 @@ and sequence saturation over arbitrary alphabets as well as doubly infinite sequ
 * `Combinatorics.SequenceSaturation.IsSeqIrreducible`,
   `Combinatorics.SequenceSaturation.IsSeqStronglyIrreducible`: irreducibility and strong
   irreducibility with block-localization theorems.
+
+## References
+
+* Shihan Kanungo, *Upper Bounds for Sequence Saturation*, arXiv:2512.17683 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,7 +111,7 @@ theorem IsSeqIso.reverse {u : List α} {v : List β} (h : IsSeqIso u v) :
   refine ⟨by simp [hlen], fun i j ↦ ?_⟩
   have hi : (i : ℕ) < u.length := by simpa using i.isLt
   have hj : (j : ℕ) < u.length := by simpa using j.isLt
-  have hrev := hiff ⟨u.length - 1 - i.1, by omega⟩ ⟨u.length - 1 - j.1, by omega⟩
+  have hrev := hiff ⟨u.length - 1 - i.val, by omega⟩ ⟨u.length - 1 - j.val, by omega⟩
   simp only [Fin.getElem_fin, Fin.val_cast, List.getElem_reverse, ← hlen]
   exact hrev
 
@@ -122,7 +127,7 @@ theorem IsSeqIso.take {u : List α} {v : List β} (h : IsSeqIso u v) (k : ℕ) :
   refine ⟨by simp [hlen], fun i j ↦ ?_⟩
   have hi : (i : ℕ) < u.length := lt_of_lt_of_le i.isLt (List.length_take_le' _ _)
   have hj : (j : ℕ) < u.length := lt_of_lt_of_le j.isLt (List.length_take_le' _ _)
-  simpa [List.getElem_take] using hiff ⟨i.1, hi⟩ ⟨j.1, hj⟩
+  simpa [List.getElem_take] using hiff ⟨i.val, hi⟩ ⟨j.val, hj⟩
 
 /-- Suffix truncation preserves `IsSeqIso`. -/
 theorem IsSeqIso.drop {u : List α} {v : List β} (h : IsSeqIso u v) (k : ℕ) :
@@ -131,7 +136,7 @@ theorem IsSeqIso.drop {u : List α} {v : List β} (h : IsSeqIso u v) (k : ℕ) :
   refine ⟨by simp [hlen], fun i j ↦ ?_⟩
   have hi : k + (i : ℕ) < u.length := by have := i.isLt; simp at this; omega
   have hj : k + (j : ℕ) < u.length := by have := j.isLt; simp at this; omega
-  simpa [List.getElem_drop] using hiff ⟨k + i.1, hi⟩ ⟨k + j.1, hj⟩
+  simpa [List.getElem_drop] using hiff ⟨k + i.val, hi⟩ ⟨k + j.val, hj⟩
 
 /-- Mapping a word along a function injective on its letters preserves sequence isomorphism. -/
 theorem isSeqIso_of_injOn {f : α → β} {u : List α} (hf : Set.InjOn f {x | x ∈ u}) :
@@ -474,13 +479,13 @@ theorem containsSeqCopyBi_of_biSlice {w : ℤ → β} {u : List α} {a : ℤ} {n
   rw [containsSeqCopy_iff_exists_orderEmbedding] at h
   obtain ⟨e, he⟩ := h
   let sh : Fin (InfiniteWord.biSlice w a n).length ↪o ℤ :=
-    { toFun := fun k ↦ a + (k.1 : ℤ)
+    { toFun := fun k ↦ a + (k.val : ℤ)
       inj' := fun _ _ h ↦ Fin.ext (Nat.cast_inj.mp (add_left_cancel h))
       map_rel_iff' := @fun x y ↦
         ⟨fun h ↦ Fin.le_def.mpr (Nat.cast_le.mp (le_of_add_le_add_left (a := a) h)),
          fun h ↦ Int.add_le_add_left (by exact_mod_cast Fin.le_def.mp h) a⟩ }
   refine ⟨e.trans sh, fun i j ↦ ?_⟩
-  change u[i] = u[j] ↔ w (a + ((e i).1 : ℤ)) = w (a + ((e j).1 : ℤ))
+  change u[i] = u[j] ↔ w (a + ((e i).val : ℤ)) = w (a + ((e j).val : ℤ))
   simpa [InfiniteWord.getElem_biSlice] using he i j
 
 end Containment
@@ -518,16 +523,17 @@ theorem isRSparse_nil (r : ℕ) : IsRSparse r ([] : List α) := fun _ ↦ by sim
 theorem isRSparse_iff_forall_lt {r : ℕ} {s : List α} :
     IsRSparse r s ↔ ∀ i j : Fin s.length, i < j → (j : ℕ) - i < r → s[i] ≠ s[j] := by
   refine ⟨fun hs i j hij hdiff heq ↦ ?_, fun h i ↦ ?_⟩
-  · have hnodup := hs i.1
+  · have hnodup := hs i.val
     rw [List.nodup_iff_injective_getElem] at hnodup
-    have hlen : (j : ℕ) - i < ((s.drop i.1).take r).length := by
+    have hlen : (j : ℕ) - i < ((s.drop i.val).take r).length := by
       simp [List.length_take, List.length_drop]; omega
-    have h0len : 0 < ((s.drop i.1).take r).length := by omega
-    have hij' : i.1 < j.1 := hij
+    have h0len : 0 < ((s.drop i.val).take r).length := by omega
+    have hij' : i.val < j.val := hij
     have hget :
-        ((s.drop i.1).take r)[0]'h0len = ((s.drop i.1).take r)[(j : ℕ) - i]'hlen := by
+        ((s.drop i.val).take r)[0]'h0len = ((s.drop i.val).take r)[(j : ℕ) - i]'hlen := by
       simp only [List.getElem_take, List.getElem_drop, Nat.add_zero]
-      have hidx_eq : (⟨i.1 + (j.1 - i.1), by omega⟩ : Fin s.length) = j := Fin.ext (by dsimp; omega)
+      have hidx_eq : (⟨i.val + (j.val - i.val), by omega⟩ : Fin s.length) = j :=
+          Fin.ext (by dsimp; omega)
       exact heq.trans (congrArg (fun k : Fin s.length ↦ s[k]) hidx_eq.symm)
     have hidx := congrArg Fin.val (@hnodup ⟨0, h0len⟩ ⟨(j : ℕ) - i, hlen⟩ hget)
     simp at hidx; exact Nat.ne_of_lt hij (by omega)
@@ -536,9 +542,9 @@ theorem isRSparse_iff_forall_lt {r : ℕ} {s : List α} :
         ((s.drop i).take r)[a] = ((s.drop i).take r)[b] → False := fun a b hlt hab ↦ by
       have ha := a.isLt; have hb := b.isLt
       simp [List.length_take, List.length_drop] at ha hb
-      have heq : s[i + a.1] = s[i + b.1] := by
+      have heq : s[i + a.val] = s[i + b.val] := by
         simpa [List.getElem_take, List.getElem_drop] using hab
-      exact h ⟨i + a.1, by omega⟩ ⟨i + b.1, by omega⟩ (by simp [hlt]) (by simp; omega) heq
+      exact h ⟨i + a.val, by omega⟩ ⟨i + b.val, by omega⟩ (by simp [hlt]) (by simp; omega) heq
     intro a b hab
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hlt
@@ -550,8 +556,8 @@ property. -/
 theorem isRSparse_two_iff_isChain {s : List α} : IsRSparse 2 s ↔ s.IsChain (· ≠ ·) := by
   rw [isRSparse_iff_forall_lt, List.isChain_iff_getElem]
   refine ⟨fun h i hi ↦ h ⟨i, by omega⟩ ⟨i + 1, hi⟩ (by simp) (by simp), fun h i j hij hdiff ↦ ?_⟩
-  have hj : (j : ℕ) = i.1 + 1 := by omega
-  simpa [hj] using h i.1 (hj ▸ j.isLt)
+  have hj : (j : ℕ) = i.val + 1 := by omega
+  simpa [hj] using h i.val (hj ▸ j.isLt)
 
 /-- `r`-sparsity is monotone downward in `r`. -/
 theorem IsRSparse.mono {r₁ r₂ : ℕ} {s : List α} (hr : r₁ ≤ r₂) (hs : IsRSparse r₂ s) :
@@ -590,15 +596,15 @@ theorem IsRSparse.reverse {r : ℕ} {s : List α} (hs : IsRSparse r s) :
   intro i j hij hdiff
   have hi_lt : (i : ℕ) < s.length := by simpa using i.isLt
   have hj_lt : (j : ℕ) < s.length := by simpa using j.isLt
-  have hi : s.length - 1 - j.1 < s.length := by omega
-  have hj : s.length - 1 - i.1 < s.length := by omega
-  have hlt : (⟨s.length - 1 - j.1, hi⟩ : Fin s.length) < ⟨s.length - 1 - i.1, hj⟩ := by
-    change s.length - 1 - j.1 < s.length - 1 - i.1; omega
-  have hd : (s.length - 1 - i.1) - (s.length - 1 - j.1) < r := by
-    change j.1 - i.1 < r at hdiff; omega
-  have h1 : s.reverse[i] = s[s.length - 1 - i.1]'hj := by
+  have hi : s.length - 1 - j.val < s.length := by omega
+  have hj : s.length - 1 - i.val < s.length := by omega
+  have hlt : (⟨s.length - 1 - j.val, hi⟩ : Fin s.length) < ⟨s.length - 1 - i.val, hj⟩ := by
+    change s.length - 1 - j.val < s.length - 1 - i.val; omega
+  have hd : (s.length - 1 - i.val) - (s.length - 1 - j.val) < r := by
+    change j.val - i.val < r at hdiff; omega
+  have h1 : s.reverse[i] = s[s.length - 1 - i.val]'hj := by
     rw [Fin.getElem_fin, List.getElem_reverse]
-  have h2 : s.reverse[j] = s[s.length - 1 - j.1]'hi := by
+  have h2 : s.reverse[j] = s[s.length - 1 - j.val]'hi := by
     rw [Fin.getElem_fin, List.getElem_reverse]
   rw [h1, h2]
   exact (hs _ _ hlt hd).symm
@@ -612,7 +618,7 @@ theorem IsRSparse.map_of_injOn {f : α → β} {r : ℕ} {s : List α}
   rw [isRSparse_iff_forall_lt] at hs ⊢
   intro i j hij hdiff heq
   rw [Fin.getElem_fin, Fin.getElem_fin, List.getElem_map, List.getElem_map] at heq
-  exact hs ⟨i.1, by simpa using i.isLt⟩ ⟨j.1, by simpa using j.isLt⟩ hij hdiff
+  exact hs ⟨i.val, by simpa using i.isLt⟩ ⟨j.val, by simpa using j.isLt⟩ hij hdiff
     (hf (List.getElem_mem _) (List.getElem_mem _) heq)
 
 theorem IsRSparse.of_isSeqIso {r : ℕ} {s : List α} {t : List β}
@@ -621,7 +627,7 @@ theorem IsRSparse.of_isSeqIso {r : ℕ} {s : List α} {t : List β}
   intro i j hij hdiff heq
   have hi : (i : ℕ) < s.length := by rw [hiso.length_eq]; exact i.isLt
   have hj : (j : ℕ) < s.length := by rw [hiso.length_eq]; exact j.isLt
-  exact hs ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij hdiff ((hiso.2 ⟨i.1, hi⟩ ⟨j.1, hj⟩).mpr heq)
+  exact hs ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hdiff ((hiso.2 ⟨i.val, hi⟩ ⟨j.val, hj⟩).mpr heq)
 
 /-- Concatenation of two `r`-sparse sequences over disjoint alphabets remains `r`-sparse. -/
 theorem isRSparse_append_disjoint {r : ℕ} {s₁ s₂ : List α} (h₁ : IsRSparse r s₁)
@@ -629,37 +635,38 @@ theorem isRSparse_append_disjoint {r : ℕ} {s₁ s₂ : List α} (h₁ : IsRSpa
   rw [isRSparse_iff_forall_lt] at h₁ h₂ ⊢
   intro i j hij hdiff
   rw [Fin.getElem_fin, Fin.getElem_fin]
-  by_cases hi : i.1 < s₁.length <;> by_cases hj : j.1 < s₁.length
+  by_cases hi : i.val < s₁.length <;> by_cases hj : j.val < s₁.length
   · rw [List.getElem_append_left hi, List.getElem_append_left hj]
-    exact h₁ ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij hdiff
-  · have hj_ge : s₁.length ≤ j.1 := Nat.le_of_not_lt hj
-    have hj_len : j.1 - s₁.length < s₂.length := by have := j.isLt; simp at this; omega
+    exact h₁ ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij hdiff
+  · have hj_ge : s₁.length ≤ j.val := Nat.le_of_not_lt hj
+    have hj_len : j.val - s₁.length < s₂.length := by have := j.isLt; simp at this; omega
     rw [List.getElem_append_left hi, List.getElem_append_right hj_ge]
-    exact fun heq ↦ hdisj (s₁[i.1]'hi) (List.getElem_mem hi)
+    exact fun heq ↦ hdisj (s₁[i.val]'hi) (List.getElem_mem hi)
       (heq ▸ List.getElem_mem hj_len)
-  · exfalso; have : i.1 < j.1 := hij; omega
-  · have hi_ge : s₁.length ≤ i.1 := Nat.le_of_not_lt hi
-    have hj_ge : s₁.length ≤ j.1 := Nat.le_of_not_lt hj
+  · exfalso; have : i.val < j.val := hij; omega
+  · have hi_ge : s₁.length ≤ i.val := Nat.le_of_not_lt hi
+    have hj_ge : s₁.length ≤ j.val := Nat.le_of_not_lt hj
     have hlen := j.isLt; simp at hlen
     rw [List.getElem_append_right hi_ge, List.getElem_append_right hj_ge]
-    exact h₂ ⟨i.1 - s₁.length, by omega⟩ ⟨j.1 - s₁.length, by omega⟩
-      (by change i.1 - s₁.length < j.1 - s₁.length; have : i.1 < j.1 := hij; omega)
-      (by change (j.1 - s₁.length) - (i.1 - s₁.length) < r; have : j.1 - i.1 < r := hdiff; omega)
+    exact h₂ ⟨i.val - s₁.length, by omega⟩ ⟨j.val - s₁.length, by omega⟩
+      (by change i.val - s₁.length < j.val - s₁.length; have : i.val < j.val := hij; omega)
+      (by change (j.val - s₁.length) - (i.val - s₁.length) < r; have : j.val - i.val < r :=
+          hdiff; omega)
 
 instance instDecidableIsRSparse [DecidableEq α] (r : ℕ) (s : List α) :
     Decidable (IsRSparse r s) :=
   decidable_of_iff
-    (∀ i : Fin (s.length + 1), ((s.drop i.1).take r).Nodup)
+    (∀ i : Fin (s.length + 1), ((s.drop i.val).take r).Nodup)
     ⟨fun h i ↦ if hi : i ≤ s.length then h ⟨i, Nat.lt_succ_of_le hi⟩
       else by rw [List.drop_eq_nil_of_le (le_of_not_ge hi)]; simp,
-     fun h i ↦ h i.1⟩
+     fun h i ↦ h i.val⟩
 
 /-- Insert letter `a` at position `i : Fin (s.length + 1)` inside `s`. -/
 def insertAt (s : List α) (i : Fin (s.length + 1)) (a : α) : List α :=
-  s.take i.1 ++ a :: s.drop i.1
+  s.take i.val ++ a :: s.drop i.val
 
 theorem insertAt_def (s : List α) (i : Fin (s.length + 1)) (a : α) :
-    insertAt s i a = s.take i.1 ++ a :: s.drop i.1 := rfl
+    insertAt s i a = s.take i.val ++ a :: s.drop i.val := rfl
 
 @[simp, grind =]
 theorem length_insertAt (s : List α) (i : Fin (s.length + 1)) (a : α) :
@@ -668,10 +675,10 @@ theorem length_insertAt (s : List α) (i : Fin (s.length + 1)) (a : α) :
 
 theorem sublist_insertAt (s : List α) (i : Fin (s.length + 1)) (a : α) :
     s <+ insertAt s i a := by
-  have h := List.take_append_drop i.1 s
+  have h := List.take_append_drop i.val s
   rw [insertAt]
   conv_lhs => rw [← h]
-  exact List.Sublist.append_left (List.sublist_cons_self a (s.drop i.1)) (s.take i.1)
+  exact List.Sublist.append_left (List.sublist_cons_self a (s.drop i.val)) (s.take i.val)
 
 @[simp]
 theorem insertAt_zero (s : List α) (a : α) : insertAt s 0 a = a :: s := by
@@ -693,31 +700,31 @@ theorem mem_insertAt_iff {s : List α} {i : Fin (s.length + 1)} {a x : α} :
     · exact Or.inr (List.mem_of_mem_drop h)
   · rintro (rfl | h)
     · exact Or.inr (Or.inl rfl)
-    · rw [← List.take_append_drop i.1 s, List.mem_append] at h
+    · rw [← List.take_append_drop i.val s, List.mem_append] at h
       rcases h with h | h
       · exact Or.inl h
       · exact Or.inr (Or.inr h)
 
 theorem insertAt_map (f : α → β) (s : List α) (i : Fin (s.length + 1)) (a : α) :
     (insertAt s i a).map f =
-      insertAt (s.map f) ⟨i.1, by simp [i.isLt]⟩ (f a) := by
+      insertAt (s.map f) ⟨i.val, by simp [i.isLt]⟩ (f a) := by
   simp [insertAt, List.map_take, List.map_drop]
 
 theorem insertAt_reverse (s : List α) (i : Fin (s.length + 1)) (a : α) :
     (insertAt s i a).reverse =
-      insertAt s.reverse ⟨s.length - i.1, by rw [List.length_reverse]; omega⟩ a := by
-  have hi : i.1 ≤ s.length := Nat.lt_succ_iff.mp i.isLt
+      insertAt s.reverse ⟨s.length - i.val, by rw [List.length_reverse]; omega⟩ a := by
+  have hi : i.val ≤ s.length := Nat.lt_succ_iff.mp i.isLt
   simp only [insertAt, List.reverse_append, List.reverse_cons, List.append_assoc,
     List.reverse_take, List.reverse_drop]
   congr 2
 
 theorem insertAt_append_left {s₁ s₂ : List α} {i : Fin (s₁.length + 1)} (a : α) :
-    insertAt (s₁ ++ s₂) ⟨i.1, by simp; omega⟩ a = insertAt s₁ i a ++ s₂ := by
-  have hi : i.1 ≤ s₁.length := Nat.lt_succ_iff.mp i.isLt
+    insertAt (s₁ ++ s₂) ⟨i.val, by simp; omega⟩ a = insertAt s₁ i a ++ s₂ := by
+  have hi : i.val ≤ s₁.length := Nat.lt_succ_iff.mp i.isLt
   simp [insertAt, List.take_append_of_le_length hi, List.drop_append_of_le_length hi]
 
 theorem insertAt_append_right {s₁ s₂ : List α} {i : Fin (s₂.length + 1)} (a : α) :
-    insertAt (s₁ ++ s₂) ⟨s₁.length + i.1, by simp; omega⟩ a = s₁ ++ insertAt s₂ i a := by
+    insertAt (s₁ ++ s₂) ⟨s₁.length + i.val, by simp; omega⟩ a = s₁ ++ insertAt s₂ i a := by
   simp only [insertAt, List.take_append, List.drop_append,
     List.drop_eq_nil_of_le (Nat.le_add_right _ _), List.nil_append, List.append_assoc,
     List.take_of_length_le (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
@@ -765,10 +772,11 @@ theorem isRSparseBi_iff_forall_lt {r : ℕ} {w : ℤ → α} :
     have hlt_abs : ∀ a b : Fin (InfiniteWord.biSlice w i r).length, a < b →
         (InfiniteWord.biSlice w i r)[a] = (InfiniteWord.biSlice w i r)[b] → False :=
       fun a b hlt hab ↦ by
-        have ha : a.1 < r := by simpa using a.isLt
-        have hb : b.1 < r := by simpa using b.isLt
-        have heq : w (i + a.1) = w (i + b.1) := by simpa [InfiniteWord.getElem_biSlice] using hab
-        exact h (i + a.1) (i + b.1) (by omega) (by omega) heq
+        have ha : a.val < r := by simpa using a.isLt
+        have hb : b.val < r := by simpa using b.isLt
+        have heq : w (i + a.val) = w (i + b.val) := by
+            simpa [InfiniteWord.getElem_biSlice] using hab
+        exact h (i + a.val) (i + b.val) (by omega) (by omega) heq
     intro a b hab
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hlt
@@ -856,10 +864,10 @@ theorem IsSeqSaturatedBi.congr_pattern {A : Set α} {u₁ : List β} {u₂ : Lis
 theorem IsSeqSemisaturated.reverse {A : Set α} {u : List β} {s : List α}
     (h : IsSeqSemisaturated A u s) : IsSeqSemisaturated A u.reverse s.reverse := by
   refine ⟨by simpa using h.1.reverse, fun x hx ↦ h.2.1 x (by simpa using hx), fun i a ha ↦ ?_⟩
-  have hrev_idx : s.length - i.1 < s.length + 1 := by have := i.isLt; simp at this; omega
-  have h' := h.2.2 ⟨s.length - i.1, hrev_idx⟩ a ha
+  have hrev_idx : s.length - i.val < s.length + 1 := by have := i.isLt; simp at this; omega
+  have h' := h.2.2 ⟨s.length - i.val, hrev_idx⟩ a ha
   have hins :
-      insertAt s.reverse i a = (insertAt s ⟨s.length - i.1, hrev_idx⟩ a).reverse := by
+      insertAt s.reverse i a = (insertAt s ⟨s.length - i.val, hrev_idx⟩ a).reverse := by
     rw [insertAt_reverse]
     congr 1; ext; simp; have := i.isLt; simp at this; omega
   rw [hins]
@@ -876,11 +884,11 @@ theorem IsSeqSemisaturated.map_equiv {α₁ α₂ : Type*} (e : α₁ ≃ α₂)
   refine ⟨hs.1.map_of_injOn (fun _ _ _ _ h ↦ e.injective h), ?_, fun i b hb ↦ ?_⟩
   · intro y hy; obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy; exact (hA x).mp (hs.2.1 x hx)
   · have ha : e.symm b ∈ A₁ := (hA _).mpr (by simpa using hb)
-    have hstep := hs.2.2 ⟨i.1, by simpa using i.isLt⟩ (e.symm b) ha
-    have hinj : Set.InjOn e {x | x ∈ insertAt s ⟨i.1, by simpa using i.isLt⟩ (e.symm b)} :=
+    have hstep := hs.2.2 ⟨i.val, by simpa using i.isLt⟩ (e.symm b) ha
+    have hinj : Set.InjOn e {x | x ∈ insertAt s ⟨i.val, by simpa using i.isLt⟩ (e.symm b)} :=
       fun _ _ _ _ h ↦ e.injective h
     have hmap :
-        (insertAt s ⟨i.1, by simpa using i.isLt⟩ (e.symm b)).map e = insertAt (s.map e) i b := by
+        (insertAt s ⟨i.val, by simpa using i.isLt⟩ (e.symm b)).map e = insertAt (s.map e) i b := by
       rw [insertAt_map]; simp
     rcases hstep with hsp | hcont
     · left; exact fun hc ↦ hsp (IsRSparse.of_isSeqIso (hmap ▸ (isSeqIso_of_injOn hinj).symm) hc)
@@ -968,17 +976,17 @@ theorem IsSeqStronglyIrreducible.isSeqIrreducible {u : List α}
   have hab : a ≠ b := fun heq ↦ hdisj a ha₁ (heq ▸ hb₂)
   obtain ⟨i, j, hi, hj, hlt⟩ := h a (hu ▸ List.mem_append_left u₂ ha₁)
     b (hu ▸ List.mem_append_right u₁ hb₂) hab
-  have hlt_val : j.1 < i.1 := hlt
-  by_cases hi1 : i.1 < u₁.length
-  · have hj1 : j.1 < u₁.length := lt_trans hlt_val hi1
-    have hj_mem : u[j.1]'j.isLt ∈ u₁ := by
-      have : u[j.1]'j.isLt = u₁[j.1]'hj1 := by simp [hu, List.getElem_append_left hj1]
+  have hlt_val : j.val < i.val := hlt
+  by_cases hi1 : i.val < u₁.length
+  · have hj1 : j.val < u₁.length := lt_trans hlt_val hi1
+    have hj_mem : u[j.val]'j.isLt ∈ u₁ := by
+      have : u[j.val]'j.isLt = u₁[j.val]'hj1 := by simp [hu, List.getElem_append_left hj1]
       rw [this]; exact List.getElem_mem hj1
     exact hdisj b (hj ▸ hj_mem) hb₂
-  · have hi_ge : u₁.length ≤ i.1 := Nat.le_of_not_lt hi1
-    have hi_len : i.1 - u₁.length < u₂.length := by have := i.isLt; simp [hu] at this; omega
-    have hi_mem : u[i.1]'i.isLt ∈ u₂ := by
-      have : u[i.1]'i.isLt = u₂[i.1 - u₁.length]'hi_len := by
+  · have hi_ge : u₁.length ≤ i.val := Nat.le_of_not_lt hi1
+    have hi_len : i.val - u₁.length < u₂.length := by have := i.isLt; simp [hu] at this; omega
+    have hi_mem : u[i.val]'i.isLt ∈ u₂ := by
+      have : u[i.val]'i.isLt = u₂[i.val - u₁.length]'hi_len := by
         simp [hu, List.getElem_append_right hi_ge]
       rw [this]; exact List.getElem_mem hi_len
     exact hdisj a ha₁ (hi ▸ hi_mem)
@@ -1041,21 +1049,21 @@ theorem IsSeqStronglyIrreducible.reverse {u : List α} (h : IsSeqStronglyIrreduc
     IsSeqStronglyIrreducible u.reverse := by
   intro a ha b hb hne
   obtain ⟨i, j, hi, hj, hlt⟩ := h b (by simpa using hb) a (by simpa using ha) hne.symm
-  have hlt_val : j.1 < i.1 := hlt
-  have hi_rev : u.length - 1 - j.1 < u.reverse.length := by simp; omega
-  have hj_rev : u.length - 1 - i.1 < u.reverse.length := by simp; omega
-  refine ⟨⟨u.length - 1 - j.1, hi_rev⟩, ⟨u.length - 1 - i.1, hj_rev⟩, ?_, ?_, ?_⟩
+  have hlt_val : j.val < i.val := hlt
+  have hi_rev : u.length - 1 - j.val < u.reverse.length := by simp; omega
+  have hj_rev : u.length - 1 - i.val < u.reverse.length := by simp; omega
+  refine ⟨⟨u.length - 1 - j.val, hi_rev⟩, ⟨u.length - 1 - i.val, hj_rev⟩, ?_, ?_, ?_⟩
   · have hjlt := j.isLt
     simp only [Fin.getElem_fin, List.getElem_reverse]
-    have hidx : (⟨u.length - 1 - (u.length - 1 - j.1), by omega⟩ : Fin u.length) = j :=
+    have hidx : (⟨u.length - 1 - (u.length - 1 - j.val), by omega⟩ : Fin u.length) = j :=
       Fin.ext (by dsimp; omega)
     exact (congrArg (fun k : Fin u.length ↦ u[k]) hidx).trans hj
   · have hilt := i.isLt
     simp only [Fin.getElem_fin, List.getElem_reverse]
-    have hidx : (⟨u.length - 1 - (u.length - 1 - i.1), by omega⟩ : Fin u.length) = i :=
+    have hidx : (⟨u.length - 1 - (u.length - 1 - i.val), by omega⟩ : Fin u.length) = i :=
       Fin.ext (by dsimp; omega)
     exact (congrArg (fun k : Fin u.length ↦ u[k]) hidx).trans hi
-  · change u.length - 1 - i.1 < u.length - 1 - j.1; omega
+  · change u.length - 1 - i.val < u.length - 1 - j.val; omega
 
 /-- If `u` is irreducible and embeds into `s₁ ++ s₂` over disjoint letter sets, it embeds into
 either `s₁` or `s₂`. -/

@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Sobolev.Circle.Rotation
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Partial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -65,6 +66,9 @@ spaces `Sobolev.CircleRealSobolev s`:
 ## References
 
 * M. E. Taylor, *Partial Differential Equations I*, Chapter 3 (Sobolev spaces on the torus).
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +130,8 @@ theorem isCompactOperator_inclusion (h : t < s) :
 theorem exists_norm_inclusion_le (hrt : r ≤ t) (hts : t < s) {ε : ℝ} (hε : 0 < ε) :
     ∃ C, 0 ≤ C ∧ ∀ u : CircleRealSobolev s,
       ‖inclusion hts.le u‖ ≤ ε * ‖u‖ + C * ‖inclusion (hrt.trans hts.le) u‖ := by
-  obtain ⟨C, hC0, hC⟩ := CircleSobolev.exists_norm_inclusion_le (E := ℂ) hrt hts hε
+  obtain ⟨C, hC0, hC⟩ :=
+    CircleSobolev.exists_norm_inclusion_le (E := ℂ) (hrt.trans hts.le) hts hε
   exact ⟨C, hC0, fun u ↦ hC u.toComplex⟩
 
 /-! ### The derivative operator -/
@@ -396,7 +401,7 @@ theorem toRealContinuousMap_reflect (hs : 1 / 2 < s) (u : CircleRealSobolev s)
   refine tsum_congr fun n ↦ ?_
   simp only [Equiv.neg_apply, CircleSobolev.coeff_reflect, neg_neg, toComplex_coeff]
   congr 1
-  simp [fourier_apply, neg_smul, smul_neg]
+  simp [neg_smul, smul_neg]
 
 @[simp]
 theorem reflect_cosMode (k : ℤ) (v : ℝ) :
@@ -458,12 +463,12 @@ theorem inner_reflect_left (u v : CircleRealSobolev s) :
 
 /-! ### Shift operator and `C^{1,1}` shift calculus -/
 
-/-- The `2π`-periodic Fourier monomial `fourier (T := 2 * π) n` evaluated at a real number `θ`
-equals `Complex.exp (I * n * θ)`. -/
+/-- The `2π`-periodic Fourier monomial `AddCircle.fourier (T := 2 * π) n` evaluated at a real
+number `θ` equals `Complex.exp (I * n * θ)`. -/
 private theorem fourier_two_pi_coe_eq_cexp (n : ℤ) (θ : ℝ) :
-    fourier (T := 2 * π) n (θ : AddCircle (2 * π)) = Complex.exp (I * n * θ) := by
+    AddCircle.fourier (T := 2 * π) n (θ : AddCircle (2 * π)) = Complex.exp (I * n * θ) := by
   have h2pi : ((2 * π : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.two_pi_pos.ne'
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   field_simp [h2pi]
@@ -517,9 +522,10 @@ theorem coeff_shift (θ : ℝ) (u : CircleRealSobolev s) (n : ℤ) :
     fourier_two_pi_coe_eq_cexp]
   rfl
 
-/-- Shift coefficients expressed directly via `fourier (T := 2 * π)`. -/
+/-- Shift coefficients expressed directly via `AddCircle.fourier (T := 2 * π)`. -/
 theorem coeff_shift_eq_fourier (θ : ℝ) (u : CircleRealSobolev s) (n : ℤ) :
-    (shift θ u).coeff n = fourier (T := 2 * π) n (θ : AddCircle (2 * π)) * u.coeff n := by
+    (shift θ u).coeff n =
+      AddCircle.fourier (T := 2 * π) n (θ : AddCircle (2 * π)) * u.coeff n := by
   rw [coeff_shift, fourier_two_pi_coe_eq_cexp]
 
 @[simp]
@@ -774,7 +780,7 @@ theorem contDiff_shift (h : s + 1 ≤ t) :
   have df₂ (φ : ℝ) (u : CircleRealSobolev t) : HasFDerivAt (f φ ·) (f₂ φ u) u :=
     (f₂ φ u).hasFDerivAt
   have cf₁ : Continuous ↿f₁ :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ (CircleRealSobolev s) 1).continuous.comp <|
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ (CircleRealSobolev s) 1).continuous.comp <|
       continuous_shift.comp <| continuous_fst.prodMk ((derivative h).continuous.comp continuous_snd)
   have cf₂ : Continuous ↿f₂ := by
     have hcont : Continuous (fun φ : ℝ ↦ shiftInclusionCLM hst φ) := by
@@ -1002,7 +1008,7 @@ theorem contDiff_shiftInclusionCLM (h : r + 2 ≤ s) :
     rw [dist_eq_norm, dist_eq_norm, Real.norm_eq_abs, NNReal.coe_one, one_mul]
     exact norm_shiftDerivCLM_sub_le h θ₁ θ₂
   have hcontD : Continuous D :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ
       (CircleRealSobolev s →L[ℝ] CircleRealSobolev r) 1).continuous.comp hcont_shift
   refine contDiff_one_iff_hasFDerivAt.2 ⟨D, hcontD, fun ω ↦ ?_⟩
   exact (hasDerivAt_shiftInclusionCLM h ω).hasFDerivAt
@@ -1093,7 +1099,7 @@ representatives. -/
 theorem toRealContinuousMap_mul (hs : 1 / 2 < s) (u v : CircleRealSobolev s) :
     toRealContinuousMap hs (mul hs u v) = toRealContinuousMap hs u * toRealContinuousMap hs v := by
   ext x
-  rw [← Complex.ofReal_inj, ContinuousMap.mul_apply, Complex.ofReal_mul,
+  rw [← Complex.ofReal_inj, mul_apply, Complex.ofReal_mul,
     ofReal_toRealContinuousMap_apply, ofReal_toRealContinuousMap_apply,
     ofReal_toRealContinuousMap_apply, toComplex_mul,
     CircleSobolev.toContinuousMap_convolution_apply]

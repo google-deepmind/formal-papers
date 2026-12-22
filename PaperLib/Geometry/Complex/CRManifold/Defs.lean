@@ -35,6 +35,11 @@ bundled `C^k` CR structures `CRStructure` of CR dimension `n`, regularity of the
   `CRManifold.CRStructure.ofLe`, `CRManifold.CRStructure.mkOfRankOne`,
   `CRManifold.CRStructure.isContMDiffDistribution_realDistribution`,
   `CRManifold.standardCRModelStructure`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,9 +148,9 @@ private theorem mdifferentiableAt_trivComplexCoordAt {x : M} (ℓ : E →L[ℝ] 
     (hVre : MDiffAt (T% fun y ↦ realPart (TangentSpace I y) (V y)) x)
     (hVim : MDiffAt (T% fun y ↦ imaginaryPart (TangentSpace I y) (V y)) x) :
     MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ trivComplexCoordAt (I := I) x ℓ y (V y)) x := by
-  have hreE := (mdifferentiableAt_section I (fun y ↦ realPart (TangentSpace I y) (V y))).mp hVre
+  have hreE := (mdifferentiableAt_section_iff I (fun y ↦ realPart (TangentSpace I y) (V y))).mp hVre
   have himE :=
-    (mdifferentiableAt_section I (fun y ↦ imaginaryPart (TangentSpace I y) (V y))).mp hVim
+    (mdifferentiableAt_section_iff I (fun y ↦ imaginaryPart (TangentSpace I y) (V y))).mp hVim
   exact ((Complex.ofRealCLM.comp ℓ).mdifferentiableAt.comp x hreE).add
     (mdifferentiableAt_const.mul ((Complex.ofRealCLM.comp ℓ).mdifferentiableAt.comp x himE))
 
@@ -158,12 +163,13 @@ private theorem trivComplexCoordAt_smul {x y : M}
   have hre : (e (realPart (TangentSpace I y) (c • z))).2 =
       c.re • (e (realPart (TangentSpace I y) z)).2 -
         c.im • (e (imaginaryPart (TangentSpace I y) z)).2 := by
-    rw [realPart_smul, sub_eq_add_neg, hlin.1, hlin.2, ← neg_smul, hlin.2, neg_smul,
+    rw [realPart_smul, sub_eq_add_neg, hlin.map_add, hlin.map_smul, ← neg_smul, hlin.map_smul,
+        neg_smul,
       ← sub_eq_add_neg]
   have him : (e (imaginaryPart (TangentSpace I y) (c • z))).2 =
       c.re • (e (imaginaryPart (TangentSpace I y) z)).2 +
         c.im • (e (realPart (TangentSpace I y) z)).2 := by
-    rw [imaginaryPart_smul, hlin.1, hlin.2, hlin.2]
+    rw [imaginaryPart_smul, hlin.map_add, hlin.map_smul, hlin.map_smul]
   simp only [trivComplexCoordAt]
   change (ℓ (e (realPart (TangentSpace I y) (c • z))).2 : ℂ) +
       Complex.I * (ℓ (e (imaginaryPart (TangentSpace I y) (c • z))).2 : ℂ) =

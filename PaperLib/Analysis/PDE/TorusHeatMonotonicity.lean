@@ -49,6 +49,11 @@ and the `2π`-periodic Gaussian lattice sum `gaussianLatticeSum2Pi`.
   `UnitAddTorus.not_monotoneOn_periodicHeatKernel2Pi_Ioo`,
   `UnitAddTorus.not_antitoneOn_gaussianLatticeSum2Pi_Ioo`,
   `UnitAddTorus.not_antitoneOn_torusHeatKernel_one_Ioo`.
+
+## References
+
+* Xavier Cabre, Gyula Csató, Albert Mas, *Existence and symmetry of periodic nonlocal-CMC
+  surfaces via variational methods*, arXiv:2210.15590 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +76,7 @@ private lemma hasSum_torusHeatKernel_one_complex {t : ℝ} (ht : 0 < t) (z : ℝ
     (ContinuousMap.evalCLM ℂ x₀) (ContinuousMap.evalCLM ℂ x₀).continuous
   have hZ := (Equiv.funUnique (Fin 1) ℤ).symm.hasSum_iff.2 hC
   refine hZ.congr_fun fun k ↦ ?_
-  simp only [Function.comp_def, ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul,
+  simp only [Function.comp_def, ContinuousMap.evalCLM_apply, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul, Equiv.funUnique_symm_apply, Finset.univ_unique,
     Fin.default_eq_zero, Finset.sum_singleton, TauCeti.UnitAddTorus.mFourier_coe_apply, x₀]
   dsimp [uniqueElim]
@@ -160,7 +165,7 @@ theorem torusHeatKernel_one_eq_jacobi_tprod {t : ℝ} (ht : 0 < t) (z : ℝ) :
         Real.rpow_def_of_pos hr_pos, Real.log_exp]
       push_cast; ring_nf
     have hpow_exp : (Complex.exp (2 * π * I * z)) ^ k = Complex.exp (2 * π * I * k * z) := by
-      rw [← Complex.exp_int_mul]; congr 1; ring
+      rw [← Complex.exp_intCast_mul]; congr 1; ring
     dsimp only [q, z₀]
     rw [mul_zpow, ← zpow_natCast (r : ℂ) 2, ← zpow_mul, Nat.cast_ofNat, ← mul_assoc,
       ← zpow_add₀ hrC, hpow_r, hpow_exp]

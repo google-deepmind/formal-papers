@@ -48,6 +48,12 @@ criterion:
   `Nat.le_55440_or_720720_le_of_isColossallyAbundant`,
   `Nat.robinQuotient_lt_exp_gamma_of_Ioo_5040_55440`,
   `Nat.forall_gt_5040_robinQuotient_lt_exp_gamma_iff_ca`.
+
+## References
+
+* Dmitry R. Leshchiner, Oleg R. Musin, James Thompson, *CA2 numbers and the Riemann hypothesis:
+  a numerical investigation of Ramanujan's inequalities*, arXiv:2610.39120 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +202,7 @@ private lemma factorization_prod_primes_finset {T : Finset ℕ} (hT : ∀ p ∈ 
     have hq_pr : q.Prime := hT q (Finset.mem_insert_self q s)
     have hs_pr : ∀ r ∈ s, r.Prime := fun r hr ↦ hT r (Finset.mem_insert_of_mem hr)
     have hs_ne : (∏ r ∈ s, r) ≠ 0 := (Finset.prod_pos fun r hr ↦ (hs_pr r hr).pos).ne'
-    rw [Finset.prod_insert hqs, Nat.factorization_mul hq_pr.ne_zero hs_ne, Finsupp.add_apply,
+    rw [Finset.prod_insert hqs, Nat.factorization_mul hq_pr.ne_zero hs_ne, add_apply,
       ih hs_pr]
     by_cases hpq : p = q
     · subst hpq; simp [hq_pr.factorization_self, hqs]
@@ -293,7 +299,7 @@ theorem exists_prime_div_isColossallyAbundantAt {K : ℕ} (hca : K.IsColossallyA
     intro p hp
     have hfac_rel : K.factorization p = (if p = r then 1 else 0) + (K / r).factorization p := by
       conv_lhs => rw [hK_eq]
-      rw [Nat.factorization_mul hr_pr.ne_zero hKr_pos.ne', Finsupp.add_apply]
+      rw [Nat.factorization_mul hr_pr.ne_zero hKr_pos.ne', add_apply]
       by_cases hpr : p = r
       · subst hpr; simp [hr_pr.factorization_self]
       · have hnd : ¬ p ∣ r := fun hdvd ↦ hpr ((prime_dvd_prime_iff_eq hp hr_pr).mp hdvd)
@@ -503,7 +509,7 @@ private lemma rat_lt_log_of_pow_lt {a b : ℕ} {x : ℝ} (hb : 0 < b) (hx : 0 < 
   rw [Real.lt_log_iff_exp_lt hx]
   have he_lt : Real.exp 1 < 27183 / 10000 := by linarith [Real.exp_one_lt_d9]
   have hpow : (Real.exp ((a : ℝ) / (b : ℝ))) ^ b < x ^ b := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have hmul : (b : ℕ) * ((a : ℝ) / (b : ℝ)) = (a : ℕ) := by
       have hb0 : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
       field_simp [hb0]
@@ -971,7 +977,7 @@ private lemma caScore_27_le_2520_of_ne {n : ℕ} (hn : 0 < n) (hne5040 : n ≠ 5
       have h55440 : (55440 : ℕ) = 11 * 5040 := by norm_num
       refine eq_of_factorization_eq hn.ne' (by decide) fun p ↦ ?_
       by_cases hp : p.Prime
-      · rw [h55440, factorization_mul (by decide) (by decide), Finsupp.add_apply]
+      · rw [h55440, factorization_mul (by decide) (by decide), add_apply]
         by_cases hp11 : p = 11
         · subst hp11
           rw [(by decide : Nat.Prime 11).factorization_self, h11_eq1, h11_zero]

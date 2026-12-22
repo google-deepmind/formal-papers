@@ -49,6 +49,11 @@ and hyperbolic Laplace integrals:
   `Real.integrableOn_exp_neg_mul_cosh_div_cosh`, `Real.integral_exp_neg_mul_cosh_div_cosh`,
   `Real.not_integrableOn_exp_neg_mul_cosh_div_cosh_of_add_le_zero`,
   `Real.not_integrableOn_exp_neg_mul_cosh_div_cosh_of_sub_le_zero`.
+
+## References
+
+* Iaroslav V. Blagouchine, *On a generalization of Watson's trigonometric sum (on Dowker's sum
+  of order one half)*, arXiv:2407.19223 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +244,7 @@ theorem norm_neg_log_one_sub_exp_mul_I_sub_sum_le {θ : ℝ} (h0 : 0 < θ) (h2pi
       2 / (Real.sin (θ / 2) * ((M : ℝ) + 1)) := by
   set ζ : ℂ := exp ((θ : ℂ) * I)
   have hpow (k : ℕ) : exp ((((k + 1 : ℝ) * θ : ℝ) : ℂ) * I) = ζ ^ (k + 1) := by
-    rw [← exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   simp_rw [hpow]
   let r : ℕ → ℝ := fun j ↦ 1 - ((j : ℝ) + 2)⁻¹
   have hr0 (j : ℕ) : 0 ≤ r j := by
@@ -342,7 +347,7 @@ theorem sum_exp_two_pi_mul_I_div_eq_ite {n : ℕ} (hn : 0 < n) (m : ℤ) :
   have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   set ζ : ℂ := exp (2 * π * I * (m : ℂ) / (n : ℂ))
   have hterm (l : ℕ) : exp (2 * π * I * (m : ℂ) * (l : ℂ) / (n : ℂ)) = ζ ^ l := by
-    rw [← exp_nat_mul]; congr 1; ring
+    rw [← exp_natCast_mul]; congr 1; ring
   simp_rw [hterm]
   split_ifs with hdvd
   · obtain ⟨q, rfl⟩ := hdvd
@@ -355,7 +360,7 @@ theorem sum_exp_two_pi_mul_I_div_eq_ite {n : ℕ} (hn : 0 < n) (m : ℤ) :
         linear_combination (div_eq_iff hnc).mp hq
       exact hdvd ⟨q, by exact_mod_cast hmul⟩
     have hζn : ζ ^ n = 1 := by
-      rw [← exp_nat_mul, exp_eq_one_iff]; exact ⟨m, by field_simp [hnc]⟩
+      rw [← exp_natCast_mul, exp_eq_one_iff]; exact ⟨m, by field_simp [hnc]⟩
     rw [geom_sum_eq hζ1, hζn, sub_self, zero_div]
 
 end Complex
@@ -466,7 +471,7 @@ theorem sum_sin_pi_mul_div_eq {n : ℕ} (hn : 0 < n) (r : ℕ) :
       rw [Complex.exp_ofReal_mul_I_im, sin_two_mul]
     have hζn : ζ ^ n = -1 := by
       obtain ⟨m, rfl⟩ := hodd
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp : (n : ℂ) * (((2 * α : ℝ) : ℂ) * Complex.I) =
           π * Complex.I + (m : ℂ) * (2 * π * Complex.I) := by
         dsimp only [α]; push_cast; field_simp [Nat.cast_ne_zero.mpr hn.ne']; ring
@@ -491,7 +496,7 @@ theorem sum_sin_pi_mul_div_eq {n : ℕ} (hn : 0 < n) (r : ℕ) :
     rw [Complex.im_sum] at him
     convert him using 1
     · refine Finset.sum_congr rfl fun l _ ↦ ?_
-      rw [← Complex.exp_nat_mul,
+      rw [← Complex.exp_natCast_mul,
         show (l : ℂ) * (((2 * α : ℝ) : ℂ) * Complex.I) =
           (((π * (r : ℝ) * (l : ℝ) / (n : ℝ)) : ℝ) : ℂ) * Complex.I by
           dsimp only [α]; push_cast; field_simp [Nat.cast_ne_zero.mpr hn.ne'],
@@ -1136,7 +1141,8 @@ theorem integral_exp_neg_mul_sinh_div_sinh {α μ m : ℂ} (hm : 0 < m.re)
         have h1q : 1 - q ≠ 0 := sub_ne_zero.mpr hq1.symm
         have hq1' : q - 1 ≠ 0 := sub_ne_zero.mpr hq1
         field_simp [h1q, hq1']; ring
-      have hqN : q ^ N = exp (-2 * (N : ℂ) * m * (x : ℂ)) := by rw [← exp_nat_mul]; congr 1; ring
+      have hqN : q ^ N = exp (-2 * (N : ℂ) * m * (x : ℂ)) := by
+        rw [← exp_natCast_mul]; congr 1; ring
       have hFx : F x = (exp (-(α + m - μ) * (x : ℂ)) - exp (-(α + m + μ) * (x : ℂ))) * (1 - q)⁻¹ :=
         exp_neg_mul_sinh_div_sinh_eq_exp_ratio.trans (div_eq_mul_inv _ _)
       calc F x = (exp (-(α + m - μ) * (x : ℂ)) - exp (-(α + m + μ) * (x : ℂ))) *
@@ -1149,7 +1155,7 @@ theorem integral_exp_neg_mul_sinh_div_sinh {α μ m : ℂ} (hm : 0 < m.re)
             congr 1; rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             have hqk : q ^ k = exp (-2 * (k : ℂ) * m * (x : ℂ)) := by
-              rw [← exp_nat_mul]; congr 1; ring
+              rw [← exp_natCast_mul]; congr 1; ring
             dsimp only [g]
             rw [hqk, sub_mul, ← exp_add, ← exp_add]
             congr 1 <;> congr 1

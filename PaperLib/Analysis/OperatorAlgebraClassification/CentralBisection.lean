@@ -95,7 +95,7 @@ lemma isCentralStarProjection_projSupFamily {M : VonNeumannAlgebra H} {ι : Type
     (⨆ i, (c i : H →L[ℂ] H).range.topologicalClosure).topologicalClosure
   have hU_inv : ∀ b : M, ∀ x ∈ U, (b : H →L[ℂ] H) x ∈ U := by
     intro b x hx
-    let Kmap : H →L[ℂ] H := (1 - q.1) ∘L b.1
+    let Kmap : H →L[ℂ] H := (1 - q.val) ∘L b.val
     have hker : U ≤ LinearMap.ker Kmap.toLinearMap := by
       refine Submodule.topologicalClosure_minimal _ (iSup_le fun i ↦
         Submodule.topologicalClosure_minimal _ (fun y hy ↦ ?_)
@@ -109,45 +109,45 @@ lemma isCentralStarProjection_projSupFamily {M : VonNeumannAlgebra H} {ι : Type
       have hmem : (c i : H →L[ℂ] H) ((b : H →L[ℂ] H) w) ∈ U :=
         Submodule.le_topologicalClosure _ (le_iSup
           (fun j ↦ (c j : H →L[ℂ] H).range.topologicalClosure) i
-          (Submodule.le_topologicalClosure _ ⟨b.1 w, rfl⟩))
-      have hq_mem : q.1 ((c i : H →L[ℂ] H) (b.1 w)) = (c i : H →L[ℂ] H) (b.1 w) := by
+          (Submodule.le_topologicalClosure _ ⟨b.val w, rfl⟩))
+      have hq_mem : q.val ((c i : H →L[ℂ] H) (b.val w)) = (c i : H →L[ℂ] H) (b.val w) := by
         rw [projSupFamily_def]
         exact U.starProjection_eq_self_iff.mpr hmem
-      change (1 - q.1) (b.1 ((c i : H →L[ℂ] H) w)) = 0
+      change (1 - q.val) (b.val ((c i : H →L[ℂ] H) w)) = 0
       rw [hcomm, sub_apply, one_apply_eq_self, hq_mem, sub_self]
-    have hzero : (1 - q.1) (b.1 x) = 0 := hker hx
-    have hqbx : q.1 (b.1 x) = b.1 x := (sub_eq_zero.mp (by simpa using hzero)).symm
+    have hzero : (1 - q.val) (b.val x) = 0 := hker hx
+    have hqbx : q.val (b.val x) = b.val x := (sub_eq_zero.mp (by simpa using hzero)).symm
     rw [projSupFamily_def] at hqbx
     exact U.starProjection_eq_self_iff.mp hqbx
   apply Subtype.ext
   ext x
-  have h1 : q.1 (a.1 x) = q.1 (a.1 (q.1 x)) + q.1 (a.1 ((1 - q.1) x)) := by
-    have hx : x = q.1 x + (1 - q.1) x := by simp
+  have h1 : q.val (a.val x) = q.val (a.val (q.val x)) + q.val (a.val ((1 - q.val) x)) := by
+    have hx : x = q.val x + (1 - q.val) x := by simp
     conv_lhs => rw [hx, map_add, map_add]
-  have hU_qx : q.1 x ∈ U := by rw [projSupFamily_def]; exact U.starProjection_apply_mem x
-  have hq_aqx : q.1 (a.1 (q.1 x)) = a.1 (q.1 x) := by
-    rw [projSupFamily_def]; exact U.starProjection_eq_self_iff.mpr (hU_inv a (q.1 x) hU_qx)
-  have h1qx_orth : (1 - q.1) x ∈ Uᗮ := by
+  have hU_qx : q.val x ∈ U := by rw [projSupFamily_def]; exact U.starProjection_apply_mem x
+  have hq_aqx : q.val (a.val (q.val x)) = a.val (q.val x) := by
+    rw [projSupFamily_def]; exact U.starProjection_eq_self_iff.mpr (hU_inv a (q.val x) hU_qx)
+  have h1qx_orth : (1 - q.val) x ∈ Uᗮ := by
     rw [projSupFamily_def]; exact U.sub_starProjection_mem_orthogonal x
-  have hqa1qx_zero : q.1 (a.1 ((1 - q.1) x)) = 0 := by
-    have hmem : q.1 (a.1 ((1 - q.1) x)) ∈ U := by
+  have hqa1qx_zero : q.val (a.val ((1 - q.val) x)) = 0 := by
+    have hmem : q.val (a.val ((1 - q.val) x)) ∈ U := by
       rw [projSupFamily_def]; exact U.starProjection_apply_mem _
     refine (inner_self_eq_zero (𝕜 := ℂ)).mp ?_
     have hq' := M.isStarProjection_coe hq
-    calc ⟪q.1 (a.1 ((1 - q.1) x)), q.1 (a.1 ((1 - q.1) x))⟫_ℂ
-        = ⟪a.1 ((1 - q.1) x), q.1 (q.1 (a.1 ((1 - q.1) x)))⟫_ℂ := by
+    calc ⟪q.val (a.val ((1 - q.val) x)), q.val (a.val ((1 - q.val) x))⟫_ℂ
+        = ⟪a.val ((1 - q.val) x), q.val (q.val (a.val ((1 - q.val) x)))⟫_ℂ := by
             rw [← ContinuousLinearMap.adjoint_inner_right,
               ← ContinuousLinearMap.star_eq_adjoint, hq'.isSelfAdjoint.star_eq]
-      _ = ⟪a.1 ((1 - q.1) x), q.1 (a.1 ((1 - q.1) x))⟫_ℂ := by
-            have hqq : q.1 (q.1 (a.1 ((1 - q.1) x))) = q.1 (a.1 ((1 - q.1) x)) :=
+      _ = ⟪a.val ((1 - q.val) x), q.val (a.val ((1 - q.val) x))⟫_ℂ := by
+            have hqq : q.val (q.val (a.val ((1 - q.val) x))) = q.val (a.val ((1 - q.val) x)) :=
               DFunLike.congr_fun hq'.isIdempotentElem.eq _
             rw [hqq]
-      _ = ⟪(1 - q.1) x, (star a.1) (q.1 (a.1 ((1 - q.1) x)))⟫_ℂ := by
+      _ = ⟪(1 - q.val) x, (star a.val) (q.val (a.val ((1 - q.val) x)))⟫_ℂ := by
             rw [← ContinuousLinearMap.adjoint_inner_right,
               ← ContinuousLinearMap.star_eq_adjoint]
       _ = 0 := inner_eq_zero_symm.mp
           ((U.mem_orthogonal _).mp h1qx_orth _ (hU_inv (star a) _ hmem))
-  change a.1 (q.1 x) = q.1 (a.1 x)
+  change a.val (q.val x) = q.val (a.val x)
   rw [h1, hq_aqx, hqa1qx_zero, add_zero]
 
 lemma norm_isStarProjection_le_one {M : VonNeumannAlgebra H} {p : M} (hp : IsStarProjection p) :
@@ -238,7 +238,7 @@ theorem hasSum_trace_projSupFamily_nat_of_isUltraweakNormLimit {M : VonNeumannAl
             ⟪η i, ((∑ n ∈ Finset.range N, p n : M) : H →L[ℂ] H) (ξ i)⟫_ℂ := by
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        change ⟪η i, (q.1 - (∑ n ∈ Finset.range N, p n : M).1) (ξ i)⟫_ℂ = _
+        change ⟪η i, (q.val - (∑ n ∈ Finset.range N, p n : M).val) (ξ i)⟫_ℂ = _
         rw [sub_apply, inner_sub_right]
       rwa [heq]
     rw [Real.dist_eq, abs_sub_comm]
@@ -279,19 +279,19 @@ theorem hasSum_trace_projSupFamily_of_isUltraweakNormLimit {ι : Type*} {M : Von
   let S : Set ι := {i | p i ≠ 0}
   have _ : Countable S := hcnt.to_subtype
   obtain ⟨emb_fn, hemb_inj⟩ := Countable.exists_injective_nat S
-  let r : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then p h.choose.1 else 0
+  let r : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then p h.choose.val else 0
   have hr_proj (n : ℕ) : IsStarProjection (r n) := by
     dsimp [r]; split_ifs with h
-    · exact hp h.choose.1
+    · exact hp h.choose.val
     · exact IsStarProjection.zero M
   have hr_orth (m n : ℕ) (hmn : m ≠ n) : r m * r n = 0 := by
     dsimp [r]; split_ifs with hm hn
-    · refine horth hm.choose.1 hn.choose.1 fun heq ↦ hmn ?_
+    · refine horth hm.choose.val hn.choose.val fun heq ↦ hmn ?_
       rw [← hm.choose_spec, ← hn.choose_spec]; exact congrArg emb_fn (Subtype.ext heq)
     · simp
     · simp
     · simp
-  have hr_emb (s : S) : r (emb_fn s) = p s.1 := by
+  have hr_emb (s : S) : r (emb_fn s) = p s.val := by
     have hex : ∃ s' : S, emb_fn s' = emb_fn s := ⟨s, rfl⟩
     have hchoose : hex.choose = s := hemb_inj hex.choose_spec
     simp only [r, dite_eq_left, hex, hchoose]
@@ -301,7 +301,7 @@ theorem hasSum_trace_projSupFamily_of_isUltraweakNormLimit {ι : Type*} {M : Von
         (⨆ i, ((p i : M) : H →L[ℂ] H).range.topologicalClosure).topologicalClosure := by
       congr 1; refine le_antisymm (iSup_le fun n ↦ ?_) (iSup_le fun i ↦ ?_)
       · dsimp [r]; split_ifs with h
-        · exact le_iSup (fun j ↦ ((p j : M) : H →L[ℂ] H).range.topologicalClosure) h.choose.1
+        · exact le_iSup (fun j ↦ ((p j : M) : H →L[ℂ] H).range.topologicalClosure) h.choose.val
         · simp
       · by_cases hi : p i = 0
         · simp [hi]
@@ -312,10 +312,10 @@ theorem hasSum_trace_projSupFamily_of_isUltraweakNormLimit {ι : Type*} {M : Von
   have hhas_r := hasSum_trace_projSupFamily_nat_of_isUltraweakNormLimit hτ_ul r hr_proj hr_orth
   rw [hr_sup] at hhas_r
   have htsum : ∑' i : ι, (τ (p i)).re = (τ (projSupFamily p)).re := by
-    have h1 : ∑' i : ι, (τ (p i)).re = ∑' s : S, (τ (p s.1)).re :=
+    have h1 : ∑' i : ι, (τ (p i)).re = ∑' s : S, (τ (p s.val)).re :=
       (tsum_subtype_eq_of_support_subset (s := S) fun i hi ↦ by
         rw [hsupp_eq] at hi; exact hi).symm
-    have h2 : ∑' n : ℕ, (τ (r n)).re = ∑' s : S, (τ (p s.1)).re := by
+    have h2 : ∑' n : ℕ, (τ (r n)).re = ∑' s : S, (τ (p s.val)).re := by
       have hsupp_r : Function.support (fun n : ℕ ↦ (τ (r n)).re) ⊆ Set.range emb_fn := by
         intro n hn; by_contra hnot
         have hnex : ¬ ∃ s : S, emb_fn s = n := fun ⟨s, hs⟩ ↦ hnot ⟨s, hs⟩
@@ -323,7 +323,7 @@ theorem hasSum_trace_projSupFamily_of_isUltraweakNormLimit {ι : Type*} {M : Von
         exact hn (by simp [hr0])
       rw [← tsum_subtype_eq_of_support_subset hsupp_r]
       let e : S ≃ Set.range emb_fn := Equiv.ofInjective emb_fn hemb_inj
-      rw [← e.tsum_eq (fun y : Set.range emb_fn ↦ (τ (r y.1)).re)]
+      rw [← e.tsum_eq (fun y : Set.range emb_fn ↦ (τ (r y.val)).re)]
       exact tsum_congr fun s ↦ by change (τ (r (emb_fn s))).re = _; rw [hr_emb s]
     rw [h1, ← h2, hhas_r.tsum_eq]
   exact htsum ▸ hsumm.hasSum
@@ -421,19 +421,19 @@ theorem hasSum_trace_projSupFamily_central_mul {ι : Type*} {M : VonNeumannAlgeb
   let S : Set ι := {i | c i ≠ 0}
   have _ : Countable S := hcnt.to_subtype
   obtain ⟨emb_fn, hemb_inj⟩ := Countable.exists_injective_nat S
-  let r : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then c h.choose.1 else 0
+  let r : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then c h.choose.val else 0
   have hr_proj (n : ℕ) : IsStarProjection (r n) := by
     dsimp [r]; split_ifs with h
-    · exact (hc h.choose.1).isStarProjection
+    · exact (hc h.choose.val).isStarProjection
     · exact IsStarProjection.zero M
   have hr_orth (m n : ℕ) (hmn : m ≠ n) : r m * r n = 0 := by
     dsimp [r]; split_ifs with hm hn
-    · refine horth hm.choose.1 hn.choose.1 fun heq ↦ hmn ?_
+    · refine horth hm.choose.val hn.choose.val fun heq ↦ hmn ?_
       rw [← hm.choose_spec, ← hn.choose_spec]; exact congrArg emb_fn (Subtype.ext heq)
     · simp
     · simp
     · simp
-  have hr_emb (s : S) : r (emb_fn s) = c s.1 := by
+  have hr_emb (s : S) : r (emb_fn s) = c s.val := by
     have hex : ∃ s' : S, emb_fn s' = emb_fn s := ⟨s, rfl⟩
     have hchoose : hex.choose = s := hemb_inj hex.choose_spec
     simp only [r, dite_eq_left, hex, hchoose]
@@ -443,7 +443,7 @@ theorem hasSum_trace_projSupFamily_central_mul {ι : Type*} {M : VonNeumannAlgeb
         (⨆ i, ((c i : M) : H →L[ℂ] H).range.topologicalClosure).topologicalClosure := by
       congr 1; refine le_antisymm (iSup_le fun n ↦ ?_) (iSup_le fun i ↦ ?_)
       · dsimp [r]; split_ifs with h
-        · exact le_iSup (fun j ↦ ((c j : M) : H →L[ℂ] H).range.topologicalClosure) h.choose.1
+        · exact le_iSup (fun j ↦ ((c j : M) : H →L[ℂ] H).range.topologicalClosure) h.choose.val
         · simp
       · by_cases hi : c i = 0
         · simp [hi]
@@ -458,7 +458,7 @@ theorem hasSum_trace_projSupFamily_central_mul {ι : Type*} {M : VonNeumannAlgeb
       (hhas_r.summable.mul_left ‖x‖)).of_norm
     have hrc : StarProjection.IsCentralStarProjection (r n) := by
       dsimp [r]; split_ifs with h
-      · exact hc h.choose.1
+      · exact hc h.choose.val
       · exact ⟨IsStarProjection.zero M, fun a ↦ by simp⟩
     calc ‖(τ (r n * x)).re‖ ≤ ‖τ (r n * x)‖ := Complex.abs_re_le_norm _
       _ ≤ ‖x‖ * (τ (r n)).re := norm_apply_central_mul_le hrc x
@@ -493,7 +493,7 @@ theorem hasSum_trace_projSupFamily_central_mul {ι : Type*} {M : VonNeumannAlgeb
         dsimp [diff]; rw [sub_mul, mul_sub, hQ_cent.mul_comm x, Finset.sum_mul, Finset.mul_sum]
         congr 1; exact Finset.sum_congr rfl fun n _ ↦ by
           dsimp [r]; split_ifs with h
-          · exact ((hc h.choose.1).mul_comm x).symm
+          · exact ((hc h.choose.val).mul_comm x).symm
           · simp
       rw [← Complex.re_sum, ← map_sum, ← hsum_mul, ← Complex.sub_re, ← map_sub,
         ← sub_mul]
@@ -510,9 +510,9 @@ theorem hasSum_trace_projSupFamily_central_mul {ι : Type*} {M : VonNeumannAlgeb
           nlinarith
   have htsum_r : ∑' n : ℕ, (τ (r n * x)).re = (τ (Q * x)).re :=
     tendsto_nhds_unique hsumm_r.hasSum.tendsto_sum_nat hlim_r
-  have h1 : ∑' i : ι, (τ (c i * x)).re = ∑' s : S, (τ (c s.1 * x)).re :=
+  have h1 : ∑' i : ι, (τ (c i * x)).re = ∑' s : S, (τ (c s.val * x)).re :=
     (tsum_subtype_eq_of_support_subset hsupp_eq).symm
-  have h2 : ∑' n : ℕ, (τ (r n * x)).re = ∑' s : S, (τ (c s.1 * x)).re := by
+  have h2 : ∑' n : ℕ, (τ (r n * x)).re = ∑' s : S, (τ (c s.val * x)).re := by
     have hsupp_r : Function.support (fun n : ℕ ↦ (τ (r n * x)).re) ⊆ Set.range emb_fn := by
       intro n hn; by_contra hnot
       have hnex : ¬ ∃ s : S, emb_fn s = n := fun ⟨s, hs⟩ ↦ hnot ⟨s, hs⟩
@@ -520,7 +520,7 @@ theorem hasSum_trace_projSupFamily_central_mul {ι : Type*} {M : VonNeumannAlgeb
       exact hn (by simp [hr0])
     rw [← tsum_subtype_eq_of_support_subset hsupp_r]
     let e : S ≃ Set.range emb_fn := Equiv.ofInjective emb_fn hemb_inj
-    rw [← e.tsum_eq (fun y : Set.range emb_fn ↦ (τ (r y.1 * x)).re)]
+    rw [← e.tsum_eq (fun y : Set.range emb_fn ↦ (τ (r y.val * x)).re)]
     exact tsum_congr fun s ↦ by change (τ (r (emb_fn s) * x)).re = _; rw [hr_emb s]
   rw [← htsum_r, h2, ← h1]
   exact hsumm.hasSum
@@ -753,12 +753,12 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
         fun u ⟨T₁, hT₁, hu⟩ v ⟨T₂, hT₂, hv⟩ hne ↦ (hch.total hT₁ hT₂).elim
           (fun h ↦ (hc hT₂).2 (h hu) hv hne) (fun h ↦ (hc hT₁).2 hu (h hv) hne)⟩,
         fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
-    let U₁ : M := projSupFamily (fun u : S₁ ↦ u.1)
+    let U₁ : M := projSupFamily (fun u : S₁ ↦ u.val)
     have hU₁_cent : StarProjection.IsCentralStarProjection U₁ :=
-      isCentralStarProjection_projSupFamily _ fun u ↦ (hS₁P.1 u.1 u.2).1
+      isCentralStarProjection_projSupFamily _ fun u ↦ (hS₁P.1 u.val u.property).1
     have hU₁_le : StarProjection.ProjLe U₁ z :=
-      projSupFamily_projLe (fun u : S₁ ↦ (hS₁P.1 u.1 u.2).1.isStarProjection)
-        hz.isStarProjection fun u ↦ (hS₁P.1 u.1 u.2).2.2.1
+      projSupFamily_projLe (fun u : S₁ ↦ (hS₁P.1 u.val u.property).1.isStarProjection)
+        hz.isStarProjection fun u ↦ (hS₁P.1 u.val u.property).2.2.1
     have hU₁_eq_z : U₁ = z := by
       let V₁ : M := z - U₁
       have hV₁_cent : StarProjection.IsCentralStarProjection V₁ :=
@@ -771,8 +771,8 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
       obtain ⟨w, hw_cent, hw0, hw_le, hw_lt⟩ := hlt_all V₁ hV₁_cent hV₁0 hV₁_le
       have hw_not_mem : w ∉ S₁ := fun hmem ↦ by
         have hw_U₁ : StarProjection.ProjLe w U₁ :=
-          projLe_projSupFamily (fun u : S₁ ↦ u.1)
-            (fun u ↦ (hS₁P.1 u.1 u.2).1.isStarProjection) ⟨w, hmem⟩
+          projLe_projSupFamily (fun u : S₁ ↦ u.val)
+            (fun u ↦ (hS₁P.1 u.val u.property).1.isStarProjection) ⟨w, hmem⟩
         have hU₁V₁ : U₁ * V₁ = 0 := by
           dsimp [V₁]; rw [mul_sub, hU₁_le.mul_eq,
             hU₁_cent.isStarProjection.isIdempotentElem.eq, sub_self]
@@ -786,8 +786,8 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
           · exact hS₁P.1 u hu
         · have horth : ∀ u ∈ S₁, w * u = 0 := fun u hu ↦ by
             have hu_U₁ : StarProjection.ProjLe u U₁ :=
-              projLe_projSupFamily (fun x : S₁ ↦ x.1)
-                (fun x ↦ (hS₁P.1 x.1 x.2).1.isStarProjection) ⟨u, hu⟩
+              projLe_projSupFamily (fun x : S₁ ↦ x.val)
+                (fun x ↦ (hS₁P.1 x.val x.property).1.isStarProjection) ⟨u, hu⟩
             have hV₁U₁ : V₁ * U₁ = 0 := by
               dsimp [V₁]; rw [sub_mul, hU₁_le.mul_eq_right hU₁_cent.isStarProjection
                 hz.isStarProjection, hU₁_cent.isStarProjection.isIdempotentElem.eq, sub_self]
@@ -804,8 +804,8 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
           · exact hS₁P.2 hu hv huv
       exact hw_not_mem (hS₁max hins (Set.subset_insert _ _) (Set.mem_insert _ _))
     have hhas₁ := hasSum_trace_projSupFamily_of_isUltraweakNormLimit hτ_ul hfaith
-      (fun u : S₁ ↦ u.1) (fun u ↦ (hS₁P.1 u.1 u.2).1.isStarProjection)
-      (fun u₁ u₂ hne ↦ hS₁P.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)))
+      (fun u : S₁ ↦ u.val) (fun u ↦ (hS₁P.1 u.val u.property).1.isStarProjection)
+      (fun u₁ u₂ hne ↦ hS₁P.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)))
     have hS₁_ne : Nonempty S₁ := by
       by_contra h_emp
       rw [not_nonempty_iff] at h_emp
@@ -819,15 +819,15 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
       rw [hU₁0] at hU₁_eq_z
       exact hz0 hU₁_eq_z.symm
     have hhas₁_mul := hasSum_trace_projSupFamily_central_mul hτ_tr hτ_ul hfaith
-      (fun u : S₁ ↦ u.1) (fun u ↦ (hS₁P.1 u.1 u.2).1)
-      (fun u₁ u₂ hne ↦ hS₁P.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h))) r
+      (fun u : S₁ ↦ u.val) (fun u ↦ (hS₁P.1 u.val u.property).1)
+      (fun u₁ u₂ hne ↦ hS₁P.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h))) r
     have hlt_z : (τ (z * r)).re < t * (τ z).re := by
-      have hhas_diff : HasSum (fun u : S₁ ↦ t * (τ u.1).re - (τ (u.1 * r)).re)
+      have hhas_diff : HasSum (fun u : S₁ ↦ t * (τ u.val).re - (τ (u.val * r)).re)
           (t * (τ U₁).re - (τ (U₁ * r)).re) :=
         (hhas₁.mul_left t).sub hhas₁_mul
-      have hpos_term : ∀ u : S₁, 0 < t * (τ u.1).re - (τ (u.1 * r)).re := fun u ↦
-        sub_pos.mpr (hS₁P.1 u.1 u.2).2.2.2
-      have htsum_pos : 0 < ∑' u : S₁, (t * (τ u.1).re - (τ (u.1 * r)).re) := by
+      have hpos_term : ∀ u : S₁, 0 < t * (τ u.val).re - (τ (u.val * r)).re := fun u ↦
+        sub_pos.mpr (hS₁P.1 u.val u.property).2.2.2
+      have htsum_pos : 0 < ∑' u : S₁, (t * (τ u.val).re - (τ (u.val * r)).re) := by
         obtain ⟨u₀⟩ := hS₁_ne
         exact lt_of_lt_of_le (hpos_term u₀)
           (hhas_diff.summable.le_tsum u₀ fun u _ ↦ (hpos_term u).le)
@@ -842,12 +842,12 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
         fun u ⟨T₁, hT₁, hu⟩ v ⟨T₂, hT₂, hv⟩ hne ↦ (hch.total hT₁ hT₂).elim
           (fun h ↦ (hc hT₂).2 (h hu) hv hne) (fun h ↦ (hc hT₁).2 hu (h hv) hne)⟩,
         fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
-    let U₂ : M := projSupFamily (fun u : S₂ ↦ u.1)
+    let U₂ : M := projSupFamily (fun u : S₂ ↦ u.val)
     have hU₂_cent : StarProjection.IsCentralStarProjection U₂ :=
-      isCentralStarProjection_projSupFamily _ fun u ↦ (hS₂P.1 u.1 u.2).1
+      isCentralStarProjection_projSupFamily _ fun u ↦ (hS₂P.1 u.val u.property).1
     have hU₂_le : StarProjection.ProjLe U₂ z :=
-      projSupFamily_projLe (fun u : S₂ ↦ (hS₂P.1 u.1 u.2).1.isStarProjection)
-        hz.isStarProjection fun u ↦ (hS₂P.1 u.1 u.2).2.2.1
+      projSupFamily_projLe (fun u : S₂ ↦ (hS₂P.1 u.val u.property).1.isStarProjection)
+        hz.isStarProjection fun u ↦ (hS₂P.1 u.val u.property).2.2.1
     let V₂ : M := z - U₂
     have hV₂_cent : StarProjection.IsCentralStarProjection V₂ :=
       isCentralStarProjection_sub' hz hU₂_cent hU₂_le
@@ -858,8 +858,8 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
       intro hV₂0
       have hU₂_eq_z : U₂ = z := (sub_eq_zero.mp hV₂0).symm
       have hhas₂ := hasSum_trace_projSupFamily_of_isUltraweakNormLimit hτ_ul hfaith
-        (fun u : S₂ ↦ u.1) (fun u ↦ (hS₂P.1 u.1 u.2).1.isStarProjection)
-        (fun u₁ u₂ hne ↦ hS₂P.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)))
+        (fun u : S₂ ↦ u.val) (fun u ↦ (hS₂P.1 u.val u.property).1.isStarProjection)
+        (fun u₁ u₂ hne ↦ hS₂P.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)))
       have hS₂_ne : Nonempty S₂ := by
         by_contra h_emp
         rw [not_nonempty_iff] at h_emp
@@ -873,14 +873,14 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
         rw [hU₂0] at hU₂_eq_z
         exact hz0 hU₂_eq_z.symm
       have hhas₂_mul := hasSum_trace_projSupFamily_central_mul hτ_tr hτ_ul hfaith
-        (fun u : S₂ ↦ u.1) (fun u ↦ (hS₂P.1 u.1 u.2).1)
-        (fun u₁ u₂ hne ↦ hS₂P.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h))) r
-      have hhas_diff : HasSum (fun u : S₂ ↦ (τ (u.1 * r)).re - t * (τ u.1).re)
+        (fun u : S₂ ↦ u.val) (fun u ↦ (hS₂P.1 u.val u.property).1)
+        (fun u₁ u₂ hne ↦ hS₂P.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h))) r
+      have hhas_diff : HasSum (fun u : S₂ ↦ (τ (u.val * r)).re - t * (τ u.val).re)
           ((τ (U₂ * r)).re - t * (τ U₂).re) :=
         hhas₂_mul.sub (hhas₂.mul_left t)
-      have hpos_term : ∀ u : S₂, 0 < (τ (u.1 * r)).re - t * (τ u.1).re := fun u ↦
-        sub_pos.mpr (hS₂P.1 u.1 u.2).2.2.2
-      have htsum_pos : 0 < ∑' u : S₂, ((τ (u.1 * r)).re - t * (τ u.1).re) := by
+      have hpos_term : ∀ u : S₂, 0 < (τ (u.val * r)).re - t * (τ u.val).re := fun u ↦
+        sub_pos.mpr (hS₂P.1 u.val u.property).2.2.2
+      have htsum_pos : 0 < ∑' u : S₂, ((τ (u.val * r)).re - t * (τ u.val).re) := by
         obtain ⟨u₀⟩ := hS₂_ne
         exact lt_of_lt_of_le (hpos_term u₀)
           (hhas_diff.summable.le_tsum u₀ fun u _ ↦ (hpos_term u).le)
@@ -892,8 +892,8 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
     have hw0 : w ≠ 0 := fun h0 ↦ by simp [h0] at hgt
     have hw_not_mem : w ∉ S₂ := fun hmem ↦ by
       have hw_U₂ : StarProjection.ProjLe w U₂ :=
-        projLe_projSupFamily (fun u : S₂ ↦ u.1)
-          (fun u ↦ (hS₂P.1 u.1 u.2).1.isStarProjection) ⟨w, hmem⟩
+        projLe_projSupFamily (fun u : S₂ ↦ u.val)
+          (fun u ↦ (hS₂P.1 u.val u.property).1.isStarProjection) ⟨w, hmem⟩
       have hU₂V₂ : U₂ * V₂ = 0 := by
         dsimp [V₂]; rw [mul_sub, hU₂_le.mul_eq,
           hU₂_cent.isStarProjection.isIdempotentElem.eq, sub_self]
@@ -907,8 +907,8 @@ private lemma central_dichotomy_t {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] 
         · exact hS₂P.1 u hu
       · have horth : ∀ u ∈ S₂, w * u = 0 := fun u hu ↦ by
           have hu_U₂ : StarProjection.ProjLe u U₂ :=
-            projLe_projSupFamily (fun x : S₂ ↦ x.1)
-              (fun x ↦ (hS₂P.1 x.1 x.2).1.isStarProjection) ⟨u, hu⟩
+            projLe_projSupFamily (fun x : S₂ ↦ x.val)
+              (fun x ↦ (hS₂P.1 x.val x.property).1.isStarProjection) ⟨u, hu⟩
           have hV₂U₂ : V₂ * U₂ = 0 := by
             dsimp [V₂]; rw [sub_mul,
               hU₂_le.mul_eq_right hU₂_cent.isStarProjection hz.isStarProjection,
@@ -1066,9 +1066,9 @@ theorem exists_central_partition_osc_le {M : VonNeumannAlgebra H}
       fun u ⟨T₁, hT₁, hu⟩ v ⟨T₂, hT₂, hv⟩ hne ↦ (hch.total hT₁ hT₂).elim
         (fun h ↦ (hc hT₂).2 (h hu) hv hne) (fun h ↦ (hc hT₁).2 hu (h hv) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
-  let Q : M := projSupFamily (fun u : S ↦ u.1)
+  let Q : M := projSupFamily (fun u : S ↦ u.val)
   have hQ_cent : StarProjection.IsCentralStarProjection Q :=
-    isCentralStarProjection_projSupFamily _ fun u ↦ (hSP.1 u.1 u.2).1
+    isCentralStarProjection_projSupFamily _ fun u ↦ (hSP.1 u.val u.property).1
   have hQ_one : Q = 1 := by
     let rem : M := 1 - Q
     have hrem_cent : StarProjection.IsCentralStarProjection rem :=
@@ -1079,7 +1079,8 @@ theorem exists_central_partition_osc_le {M : VonNeumannAlgebra H}
       exists_nonzero_central_osc_le hτ_tr hfaith hτ_ul r hr_bounds hrem_cent hrem0 hδ
     have hw_not_mem : w ∉ S := fun hmem ↦ by
       have hw_Q : StarProjection.ProjLe w Q :=
-        projLe_projSupFamily (fun u : S ↦ u.1) (fun u ↦ (hSP.1 u.1 u.2).1.isStarProjection)
+        projLe_projSupFamily (fun u : S ↦ u.val) (fun u ↦
+            (hSP.1 u.val u.property).1.isStarProjection)
           ⟨w, hmem⟩
       have hQ_rem : Q * rem = 0 := by
         dsimp [rem]; rw [mul_sub, mul_one, hQ_cent.isStarProjection.isIdempotentElem.eq, sub_self]
@@ -1093,8 +1094,8 @@ theorem exists_central_partition_osc_le {M : VonNeumannAlgebra H}
         · exact hSP.1 u hu
       · have horth : ∀ u ∈ S, w * u = 0 := fun u hu ↦ by
           have hu_Q : StarProjection.ProjLe u Q :=
-            projLe_projSupFamily (fun x : S ↦ x.1)
-              (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection) ⟨u, hu⟩
+            projLe_projSupFamily (fun x : S ↦ x.val)
+              (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection) ⟨u, hu⟩
           have hrem_Q : rem * Q = 0 := by
             dsimp [rem]
             rw [sub_mul, one_mul, hQ_cent.isStarProjection.isIdempotentElem.eq, sub_self]
@@ -1111,41 +1112,41 @@ theorem exists_central_partition_osc_le {M : VonNeumannAlgebra H}
         · exact hSP.2 hu hv huv
     exact hw_not_mem (hSmax hins (Set.subset_insert _ _) (Set.mem_insert _ _))
   have hhas := hasSum_trace_projSupFamily_of_isUltraweakNormLimit hτ_ul hfaith
-    (fun u : S ↦ u.1) (fun u ↦ (hSP.1 u.1 u.2).1.isStarProjection)
-    (fun u₁ u₂ hne ↦ hSP.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)))
-  have hhas_one : HasSum (fun u : S ↦ (τ u.1).re) (τ 1).re := by
+    (fun u : S ↦ u.val) (fun u ↦ (hSP.1 u.val u.property).1.isStarProjection)
+    (fun u₁ u₂ hne ↦ hSP.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)))
+  have hhas_one : HasSum (fun u : S ↦ (τ u.val).re) (τ 1).re := by
     change HasSum _ (τ Q).re at hhas
     rwa [hQ_one] at hhas
   rw [HasSum, SummationFilter.unconditional_filter] at hhas_one
   obtain ⟨F₀, hF₀⟩ := Filter.mem_atTop_sets.mp (hhas_one (Metric.ball_mem_nhds _ hη))
-  have hF0_dist : dist (∑ u ∈ F₀, (τ u.1).re) (τ 1).re < η := hF₀ F₀ le_rfl
+  have hF0_dist : dist (∑ u ∈ F₀, (τ u.val).re) (τ 1).re < η := hF₀ F₀ le_rfl
   rw [Real.dist_eq, abs_sub_comm] at hF0_dist
-  have hF0_le : ∑ u ∈ F₀, (τ u.1).re ≤ (τ 1).re := by
-    have hsp := isCentralStarProjection_finset_sum' F₀ (fun u : S ↦ u.1)
-      (fun u _ ↦ (hSP.1 u.1 u.2).1)
-      (fun u₁ _ u₂ _ hne ↦ hSP.2 u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h)))
+  have hF0_le : ∑ u ∈ F₀, (τ u.val).re ≤ (τ 1).re := by
+    have hsp := isCentralStarProjection_finset_sum' F₀ (fun u : S ↦ u.val)
+      (fun u _ ↦ (hSP.1 u.val u.property).1)
+      (fun u₁ _ u₂ _ hne ↦ hSP.2 u₁.property u₂.property (fun h ↦ hne (Subtype.ext h)))
     simpa [map_sum, Complex.re_sum] using
       positiveLinearMap_re_le_of_projLe τ hsp.isStarProjection (.one M)
         (StarProjection.projLe_one_right _)
-  have hrem_lt : (τ (1 - ∑ u ∈ F₀, u.1)).re < η := by
+  have hrem_lt : (τ (1 - ∑ u ∈ F₀, u.val)).re < η := by
     rw [map_sub, map_sum, Complex.sub_re, Complex.re_sum]
     rw [abs_of_nonneg (sub_nonneg.mpr hF0_le)] at hF0_dist
     exact hF0_dist
   let eqv := F₀.equivFin
   let R : ℕ := F₀.card
-  let c : Fin R → M := fun i ↦ (eqv.symm i).1.1
+  let c : Fin R → M := fun i ↦ (eqv.symm i).val.val
   let val : Fin R → Fin m → ℝ := fun i ↦
-    (hSP.1 (eqv.symm i).1.1 (eqv.symm i).1.2).2.2.choose
-  refine ⟨R, c, val, fun i ↦ (hSP.1 (c i) (eqv.symm i).1.2).1,
-    fun i ↦ (hSP.1 (c i) (eqv.symm i).1.2).2.1, fun i₁ i₂ hne ↦ ?_,
-    fun i ↦ (hSP.1 (c i) (eqv.symm i).1.2).2.2.choose_spec.1,
-    fun i ↦ (hSP.1 (c i) (eqv.symm i).1.2).2.2.choose_spec.2, ?_⟩
-  · refine hSP.2 (eqv.symm i₁).1.2 (eqv.symm i₂).1.2 fun h ↦ hne ?_
+    (hSP.1 (eqv.symm i).val.val (eqv.symm i).val.property).2.2.choose
+  refine ⟨R, c, val, fun i ↦ (hSP.1 (c i) (eqv.symm i).val.property).1,
+    fun i ↦ (hSP.1 (c i) (eqv.symm i).val.property).2.1, fun i₁ i₂ hne ↦ ?_,
+    fun i ↦ (hSP.1 (c i) (eqv.symm i).val.property).2.2.choose_spec.1,
+    fun i ↦ (hSP.1 (c i) (eqv.symm i).val.property).2.2.choose_spec.2, ?_⟩
+  · refine hSP.2 (eqv.symm i₁).val.property (eqv.symm i₂).val.property fun h ↦ hne ?_
     exact eqv.symm.injective (Subtype.ext (Subtype.ext h))
-  · have hsum_c : ∑ i : Fin R, c i = ∑ u ∈ F₀, u.1 := by
-      have h1 : (∑ i : Fin R, c i) = ∑ u : F₀, u.1.1 :=
-        Fintype.sum_equiv eqv.symm (fun i ↦ (eqv.symm i).1.1) (fun u ↦ u.1.1) fun _ ↦ rfl
-      exact h1.trans (Finset.sum_coe_sort F₀ fun u ↦ u.1)
+  · have hsum_c : ∑ i : Fin R, c i = ∑ u ∈ F₀, u.val := by
+      have h1 : (∑ i : Fin R, c i) = ∑ u : F₀, u.val.val :=
+        Fintype.sum_equiv eqv.symm (fun i ↦ (eqv.symm i).val.val) (fun u ↦ u.val.val) fun _ ↦ rfl
+      exact h1.trans (Finset.sum_coe_sort F₀ fun u ↦ u.val)
     rwa [hsum_c]
 
 end CentralComparisonAndBisection

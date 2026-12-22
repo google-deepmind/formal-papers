@@ -9,7 +9,7 @@ public import PaperLib.Optimization.Convex.ConvexInterpolation.Classes
 import PaperLib.Analysis.Convex.MaxAffineEnvelope
 import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Taylor–Hendrickx–Glineur Convex Interpolation and Ball–Halfspace Intersection
@@ -53,6 +53,8 @@ intersection characterizations on real inner product spaces.
 - Y. Nesterov, *Lectures on Convex Optimization*, 2nd ed., Springer (2018),
   doi:10.1007/978-3-319-91578-4.
 - A. Beck, *First-Order Methods in Optimization*, SIAM (2017), doi:10.1137/1.9781611974997.
+* Moslem Zamani, François Glineur, Julien M. Hendrickx, *On the Set of Possible Minimizers of a
+  Sum of Convex Functions*, arXiv:2403.05467 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

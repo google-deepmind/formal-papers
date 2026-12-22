@@ -43,6 +43,11 @@ All results are proved under standard Lean axioms.
   `InformationTheory.postSDPICoeff_def`, `InformationTheory.postSDPICoeff_congr_equiv`,
   `InformationTheory.postSDPICoeffSup`, `InformationTheory.postSDPICoeffSup_def`,
   `InformationTheory.postSDPICoeff_le_postSDPICoeffSup`.
+
+## References
+
+* Chun Hei Michael Shiu, *Counterexample to a Proposed Capacity Characterization of the Relay
+  Channel*, arXiv:2609.18727 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

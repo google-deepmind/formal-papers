@@ -32,6 +32,12 @@ at order $3$.
 * `TensorRank.janzer_milicevic_partitionRank_le_of_analyticRank`
 * `TensorRank.janzerMilicevicBound`, `TensorRank.janzerMilicevicBound_nonneg`,
   `TensorRank.janzerMilicevicBound_mono`, `TensorRank.partitionRank_le_janzerMilicevicBound`
+
+## References
+
+* W. T. Gowers, Thomas Karam, *Equidistribution of high-rank polynomials with variables
+  restricted to subsets of $\mathbb{F}_p$*, arXiv:2209.04932 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -149,17 +155,17 @@ theorem partitionRank_diagTensorThree_two_eq_two (F : Type u) [Field F] :
     have h00 : diagTensorThree 2 F (fun _ ↦ 0) = 1 := by simp [diagTensorThree_apply]
     have h11 : diagTensorThree 2 F (fun _ ↦ 1) = 1 := by simp [diagTensorThree_apply]
     let z : Fin 3 → Fin 2 := fun k ↦ if k ∈ I then 0 else 1
-    have hz_eq : diagTensorThree 2 F z = a (fun i ↦ (fun _ : Fin 3 ↦ (0 : Fin 2)) i.1) *
-        b (fun j ↦ (fun _ : Fin 3 ↦ (1 : Fin 2)) j.1) := by
+    have hz_eq : diagTensorThree 2 F z = a (fun i ↦ (fun _ : Fin 3 ↦ (0 : Fin 2)) i.val) *
+        b (fun j ↦ (fun _ : Fin 3 ↦ (1 : Fin 2)) j.val) := by
       rw [hfac z]
       congr 1
-      · exact congrArg a (funext fun i ↦ by simp [z, i.2])
-      · exact congrArg b (funext fun j ↦ by simp [z, Finset.mem_compl.mp j.2])
-    have ha0 : a (fun i ↦ (fun _ : Fin 3 ↦ (0 : Fin 2)) i.1) ≠ 0 := by
+      · exact congrArg a (funext fun i ↦ by simp [z, i.property])
+      · exact congrArg b (funext fun j ↦ by simp [z, Finset.mem_compl.mp j.property])
+    have ha0 : a (fun i ↦ (fun _ : Fin 3 ↦ (0 : Fin 2)) i.val) ≠ 0 := by
       intro h0
       rw [hfac (fun _ ↦ 0), h0, zero_mul] at h00
       exact zero_ne_one h00
-    have hb1 : b (fun j ↦ (fun _ : Fin 3 ↦ (1 : Fin 2)) j.1) ≠ 0 := by
+    have hb1 : b (fun j ↦ (fun _ : Fin 3 ↦ (1 : Fin 2)) j.val) ≠ 0 := by
       intro h0
       rw [hfac (fun _ ↦ 1), h0, mul_zero] at h11
       exact zero_ne_one h11
@@ -260,13 +266,14 @@ theorem piAnalyticRank_diagTensorThree_two_lt_two (F : Type u) [Field F] [Fintyp
         Fintype.card (Z × Z) :=
       Fintype.card_congr
         { toFun := fun x ↦
-            ⟨⟨(x.1 0 0, x.1 1 0), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                ((hzero x.1).mp x.2).1⟩⟩,
-             ⟨(x.1 0 1, x.1 1 1), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                ((hzero x.1).mp x.2).2⟩⟩⟩
-          invFun := fun p ↦ ⟨e.symm (p.1.1, p.2.1), (hzero (e.symm (p.1.1, p.2.1))).mpr
-            ⟨(Finset.mem_filter.mp p.1.2).2, (Finset.mem_filter.mp p.2.2).2⟩⟩
-          left_inv := fun x ↦ Subtype.ext (e.left_inv x.1)
+            ⟨⟨(x.val 0 0, x.val 1 0), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+                ((hzero x.val).mp x.property).1⟩⟩,
+             ⟨(x.val 0 1, x.val 1 1), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+                ((hzero x.val).mp x.property).2⟩⟩⟩
+          invFun := fun p ↦
+            ⟨e.symm (p.1.val, p.2.val), (hzero (e.symm (p.1.val, p.2.val))).mpr
+              ⟨(Finset.mem_filter.mp p.1.property).2, (Finset.mem_filter.mp p.2.property).2⟩⟩
+          left_inv := fun x ↦ Subtype.ext (e.left_inv x.val)
           right_inv := fun p ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext rfl) }
     rw [hcard_eq, Fintype.card_prod, Fintype.card_coe, hpair_card, sq]
   have hden_card :
@@ -488,11 +495,11 @@ private lemma piTensorBias_congr_equiv {d : ℕ} {F : Type u} [Field F] [Finite 
     rw [piTensorBias_succ, piTensorBias_succ]
     congr 1
     · exact congrArg (Nat.cast : ℕ → ℝ) <| Nat.card_congr
-        { toFun := fun z ↦ ⟨eRest z.1, (hiff z.1).mp z.2⟩
-          invFun := fun w ↦ ⟨eRest.symm w.1, (hiff (eRest.symm w.1)).mpr (by
-            simpa using w.2)⟩
-          left_inv := fun z ↦ Subtype.ext (eRest.left_inv z.1)
-          right_inv := fun w ↦ Subtype.ext (eRest.right_inv w.1) }
+        { toFun := fun z ↦ ⟨eRest z.val, (hiff z.val).mp z.property⟩
+          invFun := fun w ↦ ⟨eRest.symm w.val, (hiff (eRest.symm w.val)).mpr (by
+            simpa using w.property)⟩
+          left_inv := fun z ↦ Subtype.ext (eRest.left_inv z.val)
+          right_inv := fun w ↦ Subtype.ext (eRest.right_inv w.val) }
     · exact congrArg (Nat.cast : ℕ → ℝ) (Nat.card_congr eRest)
 
 /-- Every order-`d` tensor (`d ≥ 2`) over a finite field `F` in any domain universe `Type v`

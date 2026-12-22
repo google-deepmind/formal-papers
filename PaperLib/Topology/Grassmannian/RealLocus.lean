@@ -1,7 +1,13 @@
 module
 
 public import PaperLib.Topology.Grassmannian.GapMetric
-public import TauCeti.Topology.Grassmannian.Infinite
+public import TauCeti.Topology.Grassmannian.Infinite.Basic
+public import TauCeti.Topology.Grassmannian.Infinite.Classification
+public import TauCeti.Topology.Grassmannian.Infinite.ClassifyingCoordinates
+public import TauCeti.Topology.Grassmannian.Infinite.Projectivization
+public import TauCeti.Topology.Grassmannian.Infinite.Representable
+public import TauCeti.Topology.Grassmannian.Infinite.Stabilization
+public import TauCeti.Topology.Grassmannian.Infinite.Tautological
 
 /-!
 # Conjugation Involutions, Complexification, and Real Fixed-Point Loci of Grassmannians
@@ -54,33 +60,33 @@ variable {𝕜 : Type*} [Field 𝕜] [StarRing 𝕜] {r N : ℕ}
 /-- Coordinatewise `star` involution on ordered full-rank `r`-frames in `Fin N → 𝕜` over any field
 with an involutive ring automorphism `star`. -/
 def starFrame (f : finiteFullRankFrame 𝕜 r N) : finiteFullRankFrame 𝕜 r N :=
-  ⟨fun i j ↦ star (f.1 i j), by
+  ⟨fun i j ↦ star (f.val i j), by
     let e : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜) := starLinearEquiv 𝕜
-    convert f.2.map_of_surjective_injectiveₛ (starRingEnd 𝕜) e.toAddMonoidHom
+    convert f.property.map_of_surjective_injectiveₛ (starRingEnd 𝕜) e.toAddMonoidHom
       star_involutive.surjective e.injective e.map_smulₛₗ using 1
     rfl⟩
 
 /-- Matrix entries of `starFrame f` are the `star` conjugates of the entries of `f`. -/
 @[simp, grind =] theorem coe_starFrame (f : finiteFullRankFrame 𝕜 r N) :
     ((starFrame f : finiteFullRankFrame 𝕜 r N) : Fin r → Fin N → 𝕜) =
-      fun i j ↦ star (f.1 i j) := by rfl
+      fun i j ↦ star (f.val i j) := by rfl
 
 /-- Applying `starFrame` twice returns the original frame. -/
 @[simp, grind =] theorem starFrame_starFrame (f : finiteFullRankFrame 𝕜 r N) :
     f.starFrame.starFrame = f :=
-  Subtype.ext <| funext fun i ↦ funext fun j ↦ star_star (f.1 i j)
+  Subtype.ext <| funext fun i ↦ funext fun j ↦ star_star (f.val i j)
 
 /-- When `star` on `𝕜` is the identity, `starFrame` is the identity. -/
 @[simp] theorem starFrame_eq_self_of_trivialStar [TrivialStar 𝕜] (f : finiteFullRankFrame 𝕜 r N) :
     f.starFrame = f :=
-  Subtype.ext <| funext fun i ↦ funext fun j ↦ star_trivial (f.1 i j)
+  Subtype.ext <| funext fun i ↦ funext fun j ↦ star_trivial (f.val i j)
 
 /-- Continuity of `starFrame` over any topological field with continuous `star`. -/
 @[fun_prop] theorem continuous_starFrame [TopologicalSpace 𝕜] [ContinuousStar 𝕜] :
     Continuous (starFrame : finiteFullRankFrame 𝕜 r N → finiteFullRankFrame 𝕜 r N) :=
   continuous_induced_rng.2 <| continuous_pi fun i ↦ continuous_pi fun j ↦
     continuous_star.comp
-      ((continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val))
+      ((continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal))
 
 end StarFrame
 
@@ -99,24 +105,24 @@ private theorem linearIndependent_complex_of_real {f : Fin r → Fin N → ℝ}
 /-- Real-to-complex frame inclusion sending a real full-rank `r`-frame in `Fin N → ℝ` to the same
 vectors viewed in `Fin N → ℂ`. -/
 def toComplex (f : finiteFullRankFrame ℝ r N) : finiteFullRankFrame ℂ r N :=
-  ⟨fun i j ↦ (f.1 i j : ℂ), linearIndependent_complex_of_real f.2⟩
+  ⟨fun i j ↦ (f.val i j : ℂ), linearIndependent_complex_of_real f.property⟩
 
 /-- Matrix entries of `toComplex f` are the real entries of `f` coerced to `ℂ`. -/
 @[simp, grind =] theorem coe_toComplex (f : finiteFullRankFrame ℝ r N) :
     ((toComplex f : finiteFullRankFrame ℂ r N) : Fin r → Fin N → ℂ) =
-      fun i j ↦ (f.1 i j : ℂ) := by rfl
+      fun i j ↦ (f.val i j : ℂ) := by rfl
 
 /-- Complex conjugation fixes frames obtained by `toComplex`. -/
 @[simp, grind =] theorem starFrame_toComplex (f : finiteFullRankFrame ℝ r N) :
     (toComplex f).starFrame = toComplex f :=
-  Subtype.ext <| funext fun i ↦ funext fun j ↦ Complex.conj_ofReal (f.1 i j)
+  Subtype.ext <| funext fun i ↦ funext fun j ↦ Complex.conj_ofReal (f.val i j)
 
 /-- Continuity of `finiteFullRankFrame.toComplex`. -/
 @[fun_prop] theorem continuous_toComplex :
     Continuous (toComplex : finiteFullRankFrame ℝ r N → finiteFullRankFrame ℂ r N) :=
   continuous_induced_rng.2 <| continuous_pi fun i ↦ continuous_pi fun j ↦
     Complex.continuous_ofReal.comp
-      ((continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val))
+      ((continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal))
 
 end ToComplex
 
@@ -132,25 +138,25 @@ variable {𝕜 : Type*} [Field 𝕜] [StarRing 𝕜] {r q N : ℕ}
 \mathrm{Gr}_r(\mathbb{K}^N)$ sending an $r$-plane $V$ to $\overline{V} = \{v \mid \overline{v} \in
 V\}$. -/
 noncomputable def conjMap (V : finiteGrassmannian 𝕜 r N) : finiteGrassmannian 𝕜 r N :=
-  ⟨V.1.map (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)).toLinearMap, by
+  ⟨V.val.map (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)).toLinearMap, by
     let e := Submodule.equivMapOfInjective
       (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)).toLinearMap
-      (starLinearEquiv 𝕜).injective V.1
+      (starLinearEquiv 𝕜).injective V.val
     have hrank := rank_eq_of_equiv_equiv (starRingEnd 𝕜) e.toAddEquiv
       star_involutive.bijective e.map_smulₛₗ
-    exact (congrArg Cardinal.toNat hrank).symm.trans V.2⟩
+    exact (congrArg Cardinal.toNat hrank).symm.trans V.property⟩
 
 /-- Coordinatewise membership criterion for `conjMap`: `v ∈ (conjMap V).1 ↔ star v ∈ V.1`. -/
 @[simp, grind =] theorem mem_conjMap_iff (V : finiteGrassmannian 𝕜 r N) (v : Fin N → 𝕜) :
-    v ∈ (conjMap V).1 ↔ star v ∈ V.1 :=
-  Submodule.mem_map_equiv V.1 (e := (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)))
+    v ∈ (conjMap V).val ↔ star v ∈ V.val :=
+  Submodule.mem_map_equiv V.val (e := (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)))
 
 /-- Conjugation commutes with `frameSpan` and `finiteFullRankFrame.starFrame`. -/
 @[simp, grind =] theorem conjMap_frameSpan (f : finiteFullRankFrame 𝕜 r N) :
     conjMap (frameSpan f) = frameSpan f.starFrame := by
   apply Subtype.ext
-  change (frameSpan f).1.map (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)).toLinearMap =
-    (frameSpan f.starFrame).1
+  change (frameSpan f).val.map (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)).toLinearMap =
+    (frameSpan f.starFrame).val
   rw [coe_frameSpan, coe_frameSpan,
     ← Submodule.span_image_linearEquiv (starLinearEquiv 𝕜 : (Fin N → 𝕜) ≃ₗ⋆[𝕜] (Fin N → 𝕜)),
     ← Set.range_comp]
@@ -327,9 +333,9 @@ open finiteGrassmannian
 section ConjMap
 variable {𝕜 : Type*} [Field 𝕜] [StarRing 𝕜] {k n : ℕ}
 private theorem map_finsuppStar_toInfinite (V : finiteGrassmannian 𝕜 k n) :
-    (toInfinite V).1.map
+    (toInfinite V).val.map
       (Finsupp.mapRange.linearEquiv (starLinearEquiv 𝕜 : 𝕜 ≃ₗ⋆[𝕜] 𝕜)).toLinearMap =
-      (toInfinite (finiteGrassmannian.conjMap V)).1 := by
+      (toInfinite (finiteGrassmannian.conjMap V)).val := by
   ext w
   rw [Submodule.mem_map_equiv (e := Finsupp.mapRange.linearEquiv (starLinearEquiv 𝕜 : 𝕜 ≃ₗ⋆[𝕜] 𝕜)),
     mem_toInfinite, mem_toInfinite]
@@ -338,14 +344,14 @@ private theorem map_finsuppStar_toInfinite (V : finiteGrassmannian 𝕜 k n) :
 /-- Coordinatewise conjugation involution $\tau_{k, \infty} : \mathrm{Gr}_k(\mathbb{K}^\infty) \to
 \mathrm{Gr}_k(\mathbb{K}^\infty)$ on the infinite Grassmannian. -/
 noncomputable def conjMap (W : infiniteGrassmannian 𝕜 k) : infiniteGrassmannian 𝕜 k :=
-  ⟨W.1.map (Finsupp.mapRange.linearEquiv (starLinearEquiv 𝕜 : 𝕜 ≃ₗ⋆[𝕜] 𝕜)).toLinearMap, by
+  ⟨W.val.map (Finsupp.mapRange.linearEquiv (starLinearEquiv 𝕜 : 𝕜 ≃ₗ⋆[𝕜] 𝕜)).toLinearMap, by
     obtain ⟨n, V, rfl⟩ := exists_toInfinite_eq W
-    rw [map_finsuppStar_toInfinite V]; exact (toInfinite (finiteGrassmannian.conjMap V)).2⟩
+    rw [map_finsuppStar_toInfinite V]; exact (toInfinite (finiteGrassmannian.conjMap V)).property⟩
 
 /-- Coordinatewise membership criterion for `infiniteGrassmannian.conjMap`. -/
 @[simp, grind =] theorem mem_conjMap_iff (W : infiniteGrassmannian 𝕜 k) (w : ℕ →₀ 𝕜) :
-    w ∈ (conjMap W).1 ↔ w.mapRange star (star_zero 𝕜) ∈ W.1 := by
-  change w ∈ W.1.map
+    w ∈ (conjMap W).val ↔ w.mapRange star (star_zero 𝕜) ∈ W.val := by
+  change w ∈ W.val.map
       (Finsupp.mapRange.linearEquiv (starLinearEquiv 𝕜 : 𝕜 ≃ₗ⋆[𝕜] 𝕜)).toLinearMap ↔ _
   rw [Submodule.mem_map_equiv (e := Finsupp.mapRange.linearEquiv (starLinearEquiv 𝕜 : 𝕜 ≃ₗ⋆[𝕜] 𝕜))]
   rfl
@@ -441,10 +447,10 @@ private def complexSubspaceOfReal (U : Submodule ℝ (Fin N → ℝ)) : Submodul
       him ▸ U.add_mem (U.smul_mem c.re hz.2) (U.smul_mem c.im hz.1)⟩
 
 private theorem span_toComplex_eq_complexSubspaceOfReal (f : finiteFullRankFrame ℝ r N) :
-    Submodule.span ℂ (Set.range f.toComplex.1) = complexSubspaceOfReal (frameSpan f).1 := by
+    Submodule.span ℂ (Set.range f.toComplex.val) = complexSubspaceOfReal (frameSpan f).val := by
   ext z; rw [Submodule.mem_span_range_iff_exists_fun]
-  change (∃ c : Fin r → ℂ, ∑ i, c i • f.toComplex.1 i = z) ↔
-    (fun j ↦ (z j).re) ∈ (frameSpan f).1 ∧ (fun j ↦ (z j).im) ∈ (frameSpan f).1
+  change (∃ c : Fin r → ℂ, ∑ i, c i • f.toComplex.val i = z) ↔
+    (fun j ↦ (z j).re) ∈ (frameSpan f).val ∧ (fun j ↦ (z j).im) ∈ (frameSpan f).val
   rw [coe_frameSpan, Submodule.mem_span_range_iff_exists_fun,
     Submodule.mem_span_range_iff_exists_fun]
   constructor
@@ -461,26 +467,26 @@ private theorem span_toComplex_eq_complexSubspaceOfReal (f : finiteFullRankFrame
 complexification $V_{\mathbb{C}} = \{z \in \mathbb{C}^N \mid \mathrm{Re}(z) \in V \text{ and }
 \mathrm{Im}(z) \in V\}$. -/
 noncomputable def toComplex (V : finiteGrassmannian ℝ r N) : finiteGrassmannian ℂ r N :=
-  ⟨complexSubspaceOfReal V.1, by
+  ⟨complexSubspaceOfReal V.val, by
     obtain ⟨f, rfl⟩ := frameSpan_surjective V
     rw [← span_toComplex_eq_complexSubspaceOfReal f, ← coe_frameSpan]
-    exact (frameSpan f.toComplex).2⟩
+    exact (frameSpan f.toComplex).property⟩
 
 /-- Real-imaginary coordinate characterization of membership in `toComplex V`. -/
 @[simp, grind =] theorem mem_toComplex_iff (V : finiteGrassmannian ℝ r N) (z : Fin N → ℂ) :
-    z ∈ (toComplex V).1 ↔ (fun j ↦ (z j).re) ∈ V.1 ∧ (fun j ↦ (z j).im) ∈ V.1 := Iff.rfl
+    z ∈ (toComplex V).val ↔ (fun j ↦ (z j).re) ∈ V.val ∧ (fun j ↦ (z j).im) ∈ V.val := Iff.rfl
 
 /-- Complexification commutes with `frameSpan` and `finiteFullRankFrame.toComplex`. -/
 @[simp, grind =] theorem toComplex_frameSpan (f : finiteFullRankFrame ℝ r N) :
     toComplex (frameSpan f) = frameSpan f.toComplex := by
   apply Subtype.ext
-  change complexSubspaceOfReal (frameSpan f).1 = (frameSpan f.toComplex).1
+  change complexSubspaceOfReal (frameSpan f).val = (frameSpan f.toComplex).val
   rw [coe_frameSpan f.toComplex, span_toComplex_eq_complexSubspaceOfReal f]
 
 /-- Real vectors `x : Fin N → ℝ` cast to `Fin N → ℂ` lie in `toComplex V` iff `x ∈ V`. -/
 theorem ofReal_mem_toComplex_iff (V : finiteGrassmannian ℝ r N) (x : Fin N → ℝ) :
-    (fun j ↦ (x j : ℂ)) ∈ (toComplex V).1 ↔ x ∈ V.1 := by
-  rw [mem_toComplex_iff]; simp [show (fun _ : Fin N ↦ (0 : ℝ)) = 0 from rfl, V.1.zero_mem]
+    (fun j ↦ (x j : ℂ)) ∈ (toComplex V).val ↔ x ∈ V.val := by
+  rw [mem_toComplex_iff]; simp [show (fun _ : Fin N ↦ (0 : ℝ)) = 0 from rfl, V.val.zero_mem]
 
 /-- `toComplex` is injective on `finiteGrassmannian ℝ r N`. -/
 theorem toComplex_injective :
@@ -584,7 +590,7 @@ private theorem starProjectionMap_toComplex_apply (V : finiteGrassmannian ℝ r 
     exact ⟨mem_toEuclidean.1 (Submodule.starProjection_apply_mem V.toEuclidean (reLp z)),
       mem_toEuclidean.1 (Submodule.starProjection_apply_mem V.toEuclidean (imLp z))⟩
   · rw [mem_toEuclidean, mem_toComplex_iff] at hw
-    have horth (u v : EuclideanSpace ℝ (Fin N)) (hv : v.ofLp ∈ V.1) :
+    have horth (u v : EuclideanSpace ℝ (Fin N)) (hv : v.ofLp ∈ V.val) :
         ⟪u - V.toEuclidean.starProjection u, v⟫_ℝ = 0 := by
       rw [real_inner_comm]
       exact (Submodule.mem_orthogonal V.toEuclidean _).1
@@ -644,17 +650,17 @@ private noncomputable def realSliceSubmodule (U : Submodule ℂ (Fin N → ℂ))
 
 private theorem complexSubspaceOfReal_realSlice_of_conjMap_eq
     {U : finiteGrassmannian ℂ r N} (hU : conjMap U = U) :
-    complexSubspaceOfReal (realSliceSubmodule U.1) = U.1 := by
+    complexSubspaceOfReal (realSliceSubmodule U.val) = U.val := by
   ext z
-  change ((fun j ↦ ((z j).re : ℂ)) ∈ U.1 ∧ (fun j ↦ ((z j).im : ℂ)) ∈ U.1) ↔ z ∈ U.1
+  change ((fun j ↦ ((z j).re : ℂ)) ∈ U.val ∧ (fun j ↦ ((z j).im : ℂ)) ∈ U.val) ↔ z ∈ U.val
   constructor
   · rintro ⟨hre, him⟩
     have hz : z = (fun j ↦ ((z j).re : ℂ)) + Complex.I • (fun j ↦ ((z j).im : ℂ)) :=
       funext fun j ↦ by apply Complex.ext <;> simp
-    rw [hz]; exact U.1.add_mem hre (U.1.smul_mem Complex.I him)
+    rw [hz]; exact U.val.add_mem hre (U.val.smul_mem Complex.I him)
   · intro hz
-    have hzb : star z ∈ U.1 := by
-      have hm : star z ∈ (conjMap U).1 := by rw [mem_conjMap_iff, star_star]; exact hz
+    have hzb : star z ∈ U.val := by
+      have hm : star z ∈ (conjMap U).val := by rw [mem_conjMap_iff, star_star]; exact hz
       rwa [hU] at hm
     have hre_eq : (fun j ↦ ((z j).re : ℂ)) = ((2 : ℂ)⁻¹) • (z + star z) :=
       funext fun j ↦ Complex.ext (by simp [Complex.conj_re]; ring) (by simp [Complex.conj_im])
@@ -662,8 +668,8 @@ private theorem complexSubspaceOfReal_realSlice_of_conjMap_eq
       funext fun j ↦ Complex.ext
         (by simp [div_eq_mul_inv, Complex.conj_re, Complex.conj_im]; ring)
         (by simp [div_eq_mul_inv, Complex.conj_re, Complex.conj_im])
-    exact ⟨hre_eq ▸ U.1.smul_mem _ (U.1.add_mem hz hzb),
-      him_eq ▸ U.1.smul_mem _ (U.1.sub_mem hz hzb)⟩
+    exact ⟨hre_eq ▸ U.val.smul_mem _ (U.val.add_mem hz hzb),
+      him_eq ▸ U.val.smul_mem _ (U.val.sub_mem hz hzb)⟩
 
 /-- The image of `toComplex` on `finiteGrassmannian ℝ r N` is precisely the fixed-point locus of
 `conjHomeomorph ℂ r N`. -/
@@ -672,12 +678,12 @@ theorem range_toComplex_eq_fixedPoints_conjHomeomorph :
   ext U; simp only [Set.mem_range, Function.mem_fixedPoints]
   change (∃ V : finiteGrassmannian ℝ r N, toComplex V = U) ↔ conjHomeomorph ℂ r N U = U
   rw [conjHomeomorph_apply]; refine ⟨fun ⟨V, hV⟩ ↦ hV ▸ conjMap_toComplex V, fun hU ↦ ?_⟩
-  let Wsub := realSliceSubmodule U.1
+  let Wsub := realSliceSubmodule U.val
   have hceq := complexSubspaceOfReal_realSlice_of_conjMap_eq hU
   let W0 : finiteGrassmannian ℝ (Module.finrank ℝ Wsub) N := ⟨Wsub, rfl⟩
-  have hW0_coe : (toComplex W0).1 = U.1 := hceq
+  have hW0_coe : (toComplex W0).val = U.val := hceq
   have hd : Module.finrank ℝ Wsub = r := by
-    have h1 := (toComplex W0).2; rw [hW0_coe, U.2] at h1; exact h1.symm
+    have h1 := (toComplex W0).property; rw [hW0_coe, U.property] at h1; exact h1.symm
   exact ⟨⟨Wsub, hd⟩, Subtype.ext hceq⟩
 
 /-- Complexification of `V` lies in `Function.fixedPoints (conjHomeomorph ℂ r N)`. -/
@@ -778,11 +784,12 @@ private def finsuppComplexOfReal (U : Submodule ℝ (ℕ →₀ ℝ)) : Submodul
       him ▸ U.add_mem (U.smul_mem c.re hz.2) (U.smul_mem c.im hz.1)⟩
 
 private theorem finsuppComplexOfReal_toInfinite (V : finiteGrassmannian ℝ k n) :
-    finsuppComplexOfReal (toInfinite V).1 = (toInfinite (finiteGrassmannian.toComplex V)).1 := by
+    finsuppComplexOfReal (toInfinite V).val =
+        (toInfinite (finiteGrassmannian.toComplex V)).val := by
   ext z
-  change (z.mapRange Complex.re Complex.zero_re ∈ (toInfinite V).1 ∧
-    z.mapRange Complex.im Complex.zero_im ∈ (toInfinite V).1) ↔
-    z ∈ (toInfinite (finiteGrassmannian.toComplex V)).1
+  change (z.mapRange Complex.re Complex.zero_re ∈ (toInfinite V).val ∧
+    z.mapRange Complex.im Complex.zero_im ∈ (toInfinite V).val) ↔
+    z ∈ (toInfinite (finiteGrassmannian.toComplex V)).val
   simp only [mem_toInfinite, finiteGrassmannian.mem_toComplex_iff, Finsupp.mapRange_apply]
   exact ⟨fun ⟨⟨hre, hzre⟩, ⟨him, hzim⟩⟩ ↦
       ⟨⟨hre, him⟩, fun i hi ↦ Complex.ext (hzre i hi) (hzim i hi)⟩,
@@ -792,15 +799,16 @@ private theorem finsuppComplexOfReal_toInfinite (V : finiteGrassmannian ℝ k n)
 /-- Real-to-complex infinite Grassmannian map $\iota_{\mathbb{R}, \mathbb{C}}^\infty :
 \mathrm{Gr}_k(\mathbb{R}^\infty) \to \mathrm{Gr}_k(\mathbb{C}^\infty)$. -/
 noncomputable def toComplex (W : infiniteGrassmannian ℝ k) : infiniteGrassmannian ℂ k :=
-  ⟨finsuppComplexOfReal W.1, by
+  ⟨finsuppComplexOfReal W.val, by
     obtain ⟨n, V, rfl⟩ := exists_toInfinite_eq W
-    rw [finsuppComplexOfReal_toInfinite V]; exact (toInfinite (finiteGrassmannian.toComplex V)).2⟩
+    rw [finsuppComplexOfReal_toInfinite V]; exact (toInfinite
+        (finiteGrassmannian.toComplex V)).property⟩
 
 /-- Real-imaginary coordinate characterization of membership in `infiniteGrassmannian.toComplex W`.
 -/
 @[simp, grind =] theorem mem_toComplex_iff (W : infiniteGrassmannian ℝ k) (z : ℕ →₀ ℂ) :
-    z ∈ (toComplex W).1 ↔ z.mapRange Complex.re Complex.zero_re ∈ W.1 ∧
-      z.mapRange Complex.im Complex.zero_im ∈ W.1 := Iff.rfl
+    z ∈ (toComplex W).val ↔ z.mapRange Complex.re Complex.zero_re ∈ W.val ∧
+      z.mapRange Complex.im Complex.zero_im ∈ W.val := Iff.rfl
 
 /-- Compatibility of `infiniteGrassmannian.toComplex` with finite-stage inclusions `toInfinite`. -/
 @[simp, grind =] theorem toComplex_toInfinite (V : finiteGrassmannian ℝ k n) :

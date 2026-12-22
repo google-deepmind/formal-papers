@@ -59,6 +59,11 @@ dyadic square-complement witness:
   `Set.mem_dyadicSquareComplement`, `Set.isAdditiveComplement_dyadicSquareComplement`,
   `Set.infinite_dyadicSquareComplement`, `Set.natCount_dyadicSquareComplement_le`: concrete
   sparse `O(√N)` additive-complement witness for `Set.positiveSquares`.
+
+## References
+
+* Yuchen Ding, Yu-Chen Sun, Li-Yuan Wang, Yutong Xia, *A note on additive complements of the
+  squares*, arXiv:2211.16810 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

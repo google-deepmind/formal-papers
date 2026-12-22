@@ -37,6 +37,11 @@ comparisons.
   on arbitrary nonempty compact sets via $\delta$-net approximation.
 * `ProbabilityTheory.gordon_one_one_expectation_witness`,
   `ProbabilityTheory.gordon_prob_factor_one_sharp_witness`: $1 \times 1$ sharpness witnesses.
+
+## References
+
+* Mihailo Stojnic, *Exact objectives of random linear programs and mean widths of random
+  polyhedrons*, arXiv:2403.03637 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -286,16 +291,17 @@ private lemma gordonMinMax_finset_eq_inf'_sup' {α β : Type*}
       U.inf' hU fun x ↦ V.sup' hV fun y ↦ L x y := by
   have : Nonempty (U : Set α) := hU.to_subtype; have : Nonempty (V : Set β) := hV.to_subtype
   rw [gordonMinMax_def]
-  have hsup (x : α) : (⨆ y : (V : Set β), L x y.1) = V.sup' hV fun y ↦ L x y :=
-    le_antisymm (ciSup_le fun y ↦ Finset.le_sup' (fun y ↦ L x y) (Finset.mem_coe.mp y.2))
+  have hsup (x : α) : (⨆ y : (V : Set β), L x y.val) = V.sup' hV fun y ↦ L x y :=
+    le_antisymm (ciSup_le fun y ↦ Finset.le_sup' (fun y ↦ L x y) (Finset.mem_coe.mp y.property))
       (Finset.sup'_le _ _ fun y hy ↦
-        le_ciSup (Finite.bddAbove_range (fun y : (V : Set β) ↦ L x y.1))
+        le_ciSup (Finite.bddAbove_range (fun y : (V : Set β) ↦ L x y.val))
           ⟨y, Finset.mem_coe.mpr hy⟩)
   simp_rw [hsup]
   exact le_antisymm
     (Finset.le_inf' _ _ fun x hx ↦
       ciInf_le (Finite.bddBelow_range _) (⟨x, Finset.mem_coe.mpr hx⟩ : (U : Set α)))
-    (le_ciInf fun x ↦ Finset.inf'_le (fun x ↦ V.sup' hV fun y ↦ L x y) (Finset.mem_coe.mp x.2))
+    (le_ciInf fun x ↦ Finset.inf'_le (fun x ↦ V.sup' hV fun y ↦ L x y)
+        (Finset.mem_coe.mp x.property))
 
 private lemma bdd_of_abs_le {α β : Type*} {S_x : Set α} {S_y : Set β}
     (hSy : S_y.Nonempty) {L : α → β → ℝ} {M : ℝ}
@@ -303,10 +309,10 @@ private lemma bdd_of_abs_le {α β : Type*} {S_x : Set α} {S_y : Set β}
     (∀ x ∈ S_x, BddAbove (Set.range fun y : S_y ↦ L x y)) ∧
       BddBelow (Set.range fun x : S_x ↦ ⨆ y : S_y, L x y) := by
   have hb : ∀ x ∈ S_x, BddAbove (Set.range fun y : S_y ↦ L x y) := fun x hx ↦
-    ⟨M, Set.forall_mem_range.mpr fun y ↦ (abs_le.mp (hM x hx y.1 y.2)).2⟩
+    ⟨M, Set.forall_mem_range.mpr fun y ↦ (abs_le.mp (hM x hx y.val y.property)).2⟩
   obtain ⟨y₀, hy₀⟩ := hSy
   refine ⟨hb, ⟨-M, Set.forall_mem_range.mpr fun x ↦ ?_⟩⟩
-  exact (abs_le.mp (hM x.1 x.2 y₀ hy₀)).1.trans (le_ciSup (hb x.1 x.2) ⟨y₀, hy₀⟩)
+  exact (abs_le.mp (hM x.val x.property y₀ hy₀)).1.trans (le_ciSup (hb x.val x.property) ⟨y₀, hy₀⟩)
 
 private lemma abs_gordonMinMax_le_of_abs_le {α β : Type*} {S_x : Set α} {S_y : Set β}
     (hSx : S_x.Nonempty) (hSy : S_y.Nonempty) {L : α → β → ℝ} {M : ℝ}
@@ -316,8 +322,9 @@ private lemma abs_gordonMinMax_le_of_abs_le {α β : Type*} {S_x : Set α} {S_y 
   obtain ⟨hb, hl⟩ := bdd_of_abs_le hSy hM
   obtain ⟨x₀, hx₀⟩ := hSx; obtain ⟨y₀, hy₀⟩ := hSy
   refine abs_le.mpr ⟨le_ciInf fun x ↦ ?_, (ciInf_le hl ⟨x₀, hx₀⟩).trans (ciSup_le fun y ↦ ?_)⟩
-  · exact (abs_le.mp (hM x.1 x.2 y₀ hy₀)).1.trans (le_ciSup (hb x.1 x.2) ⟨y₀, hy₀⟩)
-  · exact (abs_le.mp (hM x₀ hx₀ y.1 y.2)).2
+  · exact (abs_le.mp (hM x.val x.property y₀ hy₀)).1.trans (le_ciSup
+      (hb x.val x.property) ⟨y₀, hy₀⟩)
+  · exact (abs_le.mp (hM x₀ hx₀ y.val y.property)).2
 
 private lemma abs_gordonMinMax_sub_le {α β : Type*} {S_x : Set α} {S_y : Set β}
     (hSx : S_x.Nonempty) (hSy : S_y.Nonempty) {L₁ L₂ : α → β → ℝ}
@@ -335,8 +342,8 @@ private lemma abs_gordonMinMax_sub_le {α β : Type*} {S_x : Set α} {S_y : Set 
     intro A B hB hlA hAB
     have hlow : gordonMinMax S_x S_y A - δ ≤ gordonMinMax S_x S_y B :=
       le_ciInf fun x ↦ sub_le_iff_le_add.mpr <| (ciInf_le hlA x).trans <|
-        ciSup_le fun y ↦ (hAB x.1 x.2 y.1 y.2).trans <| by
-          have := le_ciSup (hB x.1 x.2) y; linarith
+        ciSup_le fun y ↦ (hAB x.val x.property y.val y.property).trans <| by
+          have := le_ciSup (hB x.val x.property) y; linarith
     linarith
   refine abs_sub_le_iff.mpr ⟨hle hb2 hl1 fun x hx y hy ↦ ?_, hle hb1 hl2 fun x hx y hy ↦ ?_⟩
   · linarith [(abs_le.mp (hδ x hx y hy)).2]
@@ -370,35 +377,37 @@ private lemma abs_gordonMinMax_finset_sub_le {α β : Type*}
   obtain ⟨x₀, hx₀⟩ := hSx_ne; obtain ⟨u₀, _, hxu₀⟩ := hUx x₀ hx₀
   have hδ_pos : 0 < δ := dist_nonneg.trans_lt hxu₀
   have hsup (x : α) (hx : x ∈ S_x) :
-      (⨆ v : (V : Set β), L x v.1) ≤ (⨆ y : S_y, L x y.1) ∧
-      (⨆ y : S_y, L x y.1) ≤ (⨆ v : (V : Set β), L x v.1) + ε := by
-    refine ⟨ciSup_le fun v ↦ le_ciSup (hb x hx) ⟨v.1, hVS v.2⟩, ciSup_le fun y ↦ ?_⟩
-    obtain ⟨v, hv, hyv⟩ := hVy y.1 y.2
-    have hd := (abs_le.mp (hL x hx x hx y.1 y.2 v (hVS hv) (by simpa using hδ_pos) hyv)).2
-    have hlv : L x v ≤ ⨆ v' : (V : Set β), L x v'.1 :=
-      le_ciSup (Finite.bddAbove_range (fun v' : (V : Set β) ↦ L x v'.1))
+      (⨆ v : (V : Set β), L x v.val) ≤ (⨆ y : S_y, L x y.val) ∧
+      (⨆ y : S_y, L x y.val) ≤ (⨆ v : (V : Set β), L x v.val) + ε := by
+    refine ⟨ciSup_le fun v ↦ le_ciSup (hb x hx) ⟨v.val, hVS v.property⟩, ciSup_le fun y ↦ ?_⟩
+    obtain ⟨v, hv, hyv⟩ := hVy y.val y.property
+    have hd := (abs_le.mp (hL x hx x hx y.val y.property v (hVS hv) (by simpa using hδ_pos) hyv)).2
+    have hlv : L x v ≤ ⨆ v' : (V : Set β), L x v'.val :=
+      le_ciSup (Finite.bddAbove_range (fun v' : (V : Set β) ↦ L x v'.val))
         ⟨v, Finset.mem_coe.mpr hv⟩
     linarith
   have h1 : gordonMinMax (U : Set α) (V : Set β) L - gordonMinMax S_x S_y L ≤ ε := by
     have hlow : gordonMinMax (U : Set α) (V : Set β) L - ε ≤ gordonMinMax S_x S_y L :=
       le_ciInf fun x ↦ sub_le_iff_le_add.mpr <| by
-        obtain ⟨u, hu, hxu⟩ := hUx x.1 x.2
-        have hu_le : gordonMinMax (U : Set α) (V : Set β) L ≤ ⨆ v : (V : Set β), L u v.1 :=
+        obtain ⟨u, hu, hxu⟩ := hUx x.val x.property
+        have hu_le : gordonMinMax (U : Set α) (V : Set β) L ≤ ⨆ v : (V : Set β), L u v.val :=
           ciInf_le (Finite.bddBelow_range _) (⟨u, Finset.mem_coe.mpr hu⟩ : (U : Set α))
-        have hV_le : (⨆ v : (V : Set β), L u v.1) ≤ (⨆ v : (V : Set β), L x.1 v.1) + ε :=
+        have hV_le : (⨆ v : (V : Set β), L u v.val) ≤ (⨆ v : (V : Set β), L x.val v.val) + ε :=
           ciSup_le fun v ↦ by
-            have hd := (abs_le.mp (hL u (hUS hu) x.1 x.2 v.1 (hVS v.2) v.1 (hVS v.2)
+            have hd := (abs_le.mp (hL u (hUS hu) x.val x.property v.val (hVS v.property) v.val
+                (hVS v.property)
               (by rwa [dist_comm]) (by simpa using hδ_pos))).2
-            have hlv : L x.1 v.1 ≤ ⨆ v' : (V : Set β), L x.1 v'.1 :=
-              le_ciSup (Finite.bddAbove_range (fun v' : (V : Set β) ↦ L x.1 v'.1)) v
+            have hlv : L x.val v.val ≤ ⨆ v' : (V : Set β), L x.val v'.val :=
+              le_ciSup (Finite.bddAbove_range (fun v' : (V : Set β) ↦ L x.val v'.val)) v
             linarith
-        have := (hsup x.1 x.2).1; linarith
+        have := (hsup x.val x.property).1; linarith
     linarith
   have h2 : gordonMinMax S_x S_y L - gordonMinMax (U : Set α) (V : Set β) L ≤ ε := by
     have hlow : gordonMinMax S_x S_y L - ε ≤ gordonMinMax (U : Set α) (V : Set β) L :=
       le_ciInf fun u ↦ sub_le_iff_le_add.mpr <| by
-        have hS_le : gordonMinMax S_x S_y L ≤ ⨆ y : S_y, L u.1 y.1 := ciInf_le hl ⟨u.1, hUS u.2⟩
-        have := (hsup u.1 (hUS u.2)).2; linarith
+        have hS_le : gordonMinMax S_x S_y L ≤ ⨆ y : S_y, L u.val y.val :=
+            ciInf_le hl ⟨u.val, hUS u.property⟩
+        have := (hsup u.val (hUS u.property)).2; linarith
     linarith
   exact abs_sub_le_iff.mpr ⟨h1, h2⟩
 
@@ -633,19 +642,19 @@ private lemma measurePreserving_vecProd (m n : ℕ) :
 private lemma gordon_finset_cov {m n : ℕ}
     {U : Finset (EuclideanSpace ℝ (Fin n))} {V : Finset (EuclideanSpace ℝ (Fin m))} :
     let A : U → V → (Fin m × Fin n) ⊕ Unit → ℝ :=
-      fun x y ↦ Sum.elim (fun p ↦ y.1 p.1 * x.1 p.2) (fun _ ↦ ‖x.1‖ * ‖y.1‖)
+      fun x y ↦ Sum.elim (fun p ↦ y.val p.1 * x.val p.2) (fun _ ↦ ‖x.val‖ * ‖y.val‖)
     let B : U → V → Fin m ⊕ Fin n → ℝ :=
-      fun x y ↦ Sum.elim (fun i ↦ ‖x.1‖ * y.1 i) (fun j ↦ ‖y.1‖ * x.1 j)
+      fun x y ↦ Sum.elim (fun i ↦ ‖x.val‖ * y.val i) (fun j ↦ ‖y.val‖ * x.val j)
     (∀ x y, ∑ a, A x y a ^ 2 = ∑ b, B x y b ^ 2) ∧
     (∀ x y y', ∑ a, A x y a * A x y' a ≤ ∑ b, B x y b * B x y' b) ∧
     (∀ x x', x ≠ x' → ∀ y y', ∑ a, A x y a * A x' y' a ≥ ∑ b, B x y b * B x' y' b) := by
   intro A B
   have hprod_eq (x x' : U) (y y' : V) :
       (∑ a, A x y a * A x' y' a) - (∑ b, B x y b * B x' y' b) =
-      (‖x.1‖ * ‖x'.1‖ - ⟪x.1, x'.1⟫) * (‖y.1‖ * ‖y'.1‖ - ⟪y.1, y'.1⟫) := by
+      (‖x.val‖ * ‖x'.val‖ - ⟪x.val, x'.val⟫) * (‖y.val‖ * ‖y'.val‖ - ⟪y.val, y'.val⟫) := by
     simp only [A, B, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_unique]
-    have hxy : ∑ p : Fin m × Fin n, (y.1 p.1 * x.1 p.2) * (y'.1 p.1 * x'.1 p.2) =
-        ⟪y.1, y'.1⟫ * ⟪x.1, x'.1⟫ := by
+    have hxy : ∑ p : Fin m × Fin n, (y.val p.1 * x.val p.2) * (y'.val p.1 * x'.val p.2) =
+        ⟪y.val, y'.val⟫ * ⟪x.val, x'.val⟫ := by
       rw [Fintype.sum_prod_type]
       simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial]
       rw [Finset.sum_mul]; simp_rw [Finset.mul_sum]
@@ -655,7 +664,7 @@ private lemma gordon_finset_cov {m n : ℕ}
       simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial,
         Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
-    rw [hxy, hvec' ‖x.1‖ ‖x'.1‖ y.1 y'.1, hvec' ‖y.1‖ ‖y'.1‖ x.1 x'.1]; ring
+    rw [hxy, hvec' ‖x.val‖ ‖x'.val‖ y.val y'.val, hvec' ‖y.val‖ ‖y'.val‖ x.val x'.val]; ring
   refine ⟨fun x y ↦ ?_, fun x y y' ↦ ?_, fun x x' _ y y' ↦ ?_⟩
   · have h := hprod_eq x x y y
     rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, ← sq, ← sq, sub_self, zero_mul]
@@ -665,7 +674,8 @@ private lemma gordon_finset_cov {m n : ℕ}
     rw [real_inner_self_eq_norm_sq, ← sq, sub_self, zero_mul] at h
     exact (sub_eq_zero.mp h).le
   · exact sub_nonneg.mp (hprod_eq x x' y y' ▸ mul_nonneg
-      (sub_nonneg.mpr (real_inner_le_norm x.1 x'.1)) (sub_nonneg.mpr (real_inner_le_norm y.1 y'.1)))
+      (sub_nonneg.mpr (real_inner_le_norm x.val x'.val)) (sub_nonneg.mpr
+          (real_inner_le_norm y.val y'.val)))
 
 private lemma gaussianReal_zero_one_Iic_zero :
     (gaussianReal 0 1).real (Set.Iic 0) = 1 / 2 := by
@@ -708,18 +718,20 @@ private lemma finset_inf_sup_eq_univ {α β : Type*}
     let : Nonempty U := hU.to_subtype; let : Nonempty V := hV.to_subtype
     (U.inf' hU fun x ↦ V.sup' hV fun y ↦ f x y) =
       Finset.univ.inf' Finset.univ_nonempty fun x : U ↦
-        Finset.univ.sup' Finset.univ_nonempty fun y : V ↦ f x.1 y.1 := by
+        Finset.univ.sup' Finset.univ_nonempty fun y : V ↦ f x.val y.val := by
   have : Nonempty U := hU.to_subtype; have : Nonempty V := hV.to_subtype
   have hsup (x : α) : (V.sup' hV fun y ↦ f x y) =
-      Finset.univ.sup' Finset.univ_nonempty fun y : V ↦ f x y.1 :=
+      Finset.univ.sup' Finset.univ_nonempty fun y : V ↦ f x y.val :=
     le_antisymm
-      (Finset.sup'_le _ _ fun y hy ↦ Finset.le_sup' (fun y : V ↦ f x y.1) (Finset.mem_univ ⟨y, hy⟩))
-      (Finset.sup'_le _ _ fun y _ ↦ Finset.le_sup' (fun y ↦ f x y) y.2)
+      (Finset.sup'_le _ _ fun y hy ↦ Finset.le_sup' (fun y : V ↦ f x y.val)
+          (Finset.mem_univ ⟨y, hy⟩))
+      (Finset.sup'_le _ _ fun y _ ↦ Finset.le_sup' (fun y ↦ f x y) y.property)
   exact le_antisymm
     (Finset.le_inf' _ _ fun x _ ↦
-      (Finset.inf'_le (fun x ↦ V.sup' hV fun y ↦ f x y) x.2).trans_eq (hsup x.1))
+      (Finset.inf'_le (fun x ↦ V.sup' hV fun y ↦ f x y) x.property).trans_eq (hsup x.val))
     (Finset.le_inf' _ _ fun x hx ↦ (Finset.inf'_le (fun x : U ↦ Finset.univ.sup'
-      Finset.univ_nonempty fun y : V ↦ f x.1 y.1) (Finset.mem_univ ⟨x, hx⟩)).trans_eq (hsup x).symm)
+      Finset.univ_nonempty fun y : V ↦ f x.val y.val) (Finset.mem_univ ⟨x, hx⟩)).trans_eq
+          (hsup x).symm)
 
 private lemma gordon_finset_lift {m n : ℕ}
     (U : Finset (EuclideanSpace ℝ (Fin n))) (hU : U.Nonempty)
@@ -739,10 +751,10 @@ private lemma gordon_finset_lift {m n : ℕ}
   intro μM μV M₁
   have : Nonempty U := hU.to_subtype; have : Nonempty V := hV.to_subtype
   let A : U → V → (Fin m × Fin n) ⊕ Unit → ℝ :=
-    fun x y ↦ Sum.elim (fun p ↦ y.1 p.1 * x.1 p.2) (fun _ ↦ ‖x.1‖ * ‖y.1‖)
+    fun x y ↦ Sum.elim (fun p ↦ y.val p.1 * x.val p.2) (fun _ ↦ ‖x.val‖ * ‖y.val‖)
   let B : U → V → Fin m ⊕ Fin n → ℝ :=
-    fun x y ↦ Sum.elim (fun i ↦ ‖x.1‖ * y.1 i) (fun j ↦ ‖y.1‖ * x.1 j)
-  let ψ' : U → V → ℝ := fun x y ↦ ψ x.1 y.1
+    fun x y ↦ Sum.elim (fun i ↦ ‖x.val‖ * y.val i) (fun j ↦ ‖y.val‖ * x.val j)
+  let ψ' : U → V → ℝ := fun x y ↦ ψ x.val y.val
   obtain ⟨hdiag, hsame, hdiff⟩ := gordon_finset_cov (U := U) (V := V)
   have hmp₁ := measurePreserving_matrixProd m n; have hmp₂ := measurePreserving_vecProd m n
   let toPi₁ : Matrix (Fin m) (Fin n) ℝ × ℝ → ((Fin m × Fin n) ⊕ Unit → ℝ) :=
@@ -765,7 +777,7 @@ private lemma gordon_finset_lift {m n : ℕ}
     rw [gordonAuxVal_def, gordonMinMax_finset_eq_inf'_sup' hU hV, finset_inf_sup_eq_univ hU hV]
     refine congrArg (Finset.univ.inf' Finset.univ_nonempty) (funext fun x ↦
       congrArg (Finset.univ.sup' Finset.univ_nonempty) (funext fun y ↦ ?_))
-    exact gordonAuxKernel_eq_sum ψ p.1 p.2 x.1 y.1
+    exact gordonAuxKernel_eq_sum ψ p.1 p.2 x.val y.val
   have hM₁_eq : M₁ = fun q ↦ X₁ (toPi₁ q) := funext hM₁_pt
   have hφ_eq :
       (fun p : (Fin m → ℝ) × (Fin n → ℝ) ↦ gordonAuxVal (U : Set _) (V : Set _) ψ p.1 p.2) =

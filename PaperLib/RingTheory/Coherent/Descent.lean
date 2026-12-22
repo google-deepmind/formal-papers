@@ -77,6 +77,11 @@ local-to-global gluing, and concrete separation witnesses for coherent modules a
   coherent commutative rings.
 - `TauCeti.isCoherentRing_mvPolynomial_nat_int_and_not_noetherian`,
   `TauCeti.not_isCoherentRing_trivSqZeroExt_int_finsupp_nat`: concrete separation witnesses.
+
+## References
+
+* Thierry Coquand, *The Regular Element Property in Constructive Mathematics*, arXiv:2401.15671
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +209,7 @@ theorem TauCeti.isCoherentRing_iff_forall_fg_inf_and_annihilator :
           exact (hann a).prod (ih g)
       have hker_e : (LinearMap.ker f').map e.toLinearMap = LinearMap.ker f := by
         ext w
-        simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe, f',
+        simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap, f',
           LinearMap.comp_apply]
         exact ⟨fun ⟨p, hp, hpw⟩ ↦ hpw ▸ hp,
           fun hw ↦ ⟨e.symm w, by simpa using hw, e.apply_symm_apply w⟩⟩
@@ -466,36 +471,36 @@ unit ideal and the localization `Mₚ g` of `M` away from `g.1` is coherent over
 theorem Module.IsCoherent.of_localizationSpan' (s : Set R) (hs : Ideal.span s = ⊤)
     {Mₚ : s → Type*} [∀ g : s, AddCommGroup (Mₚ g)] [∀ g : s, Module R (Mₚ g)]
     {Rₚ : s → Type*} [∀ g : s, CommRing (Rₚ g)] [∀ g : s, Algebra R (Rₚ g)]
-    [∀ g : s, IsLocalization.Away g.1 (Rₚ g)]
+    [∀ g : s, IsLocalization.Away g.val (Rₚ g)]
     [∀ g : s, Module (Rₚ g) (Mₚ g)] [∀ g : s, IsScalarTower R (Rₚ g) (Mₚ g)]
     (ϕ : ∀ g : s, M →ₗ[R] Mₚ g)
-    [∀ g : s, IsLocalizedModule (Submonoid.powers g.1) (ϕ g)]
+    [∀ g : s, IsLocalizedModule (Submonoid.powers g.val) (ϕ g)]
     (h : ∀ g : s, Module.IsCoherent (Rₚ g) (Mₚ g)) :
     Module.IsCoherent R M := by
   have hfin : Module.Finite R M :=
     Module.Finite.of_localizationSpan' s hs ϕ fun g ↦ ((Module.isCoherent_iff _ _).mp (h g)).1
   refine (Module.isCoherent_iff R M).mpr ⟨hfin, fun N hN ↦ ?_⟩
   refine Module.FinitePresentation.of_localizationSpan' s hs
-    (Rₚ := Rₚ) (fun g ↦ N.toLocalized' (Rₚ g) (Submonoid.powers g.1) (ϕ g)) fun g ↦ ?_
+    (Rₚ := Rₚ) (fun g ↦ N.toLocalized' (Rₚ g) (Submonoid.powers g.val) (ϕ g)) fun g ↦ ?_
   exact ((Module.isCoherent_iff _ _).mp (h g)).2
-    (N.localized'_fg (Rₚ g) (Submonoid.powers g.1) (ϕ g) hN)
+    (N.localized'_fg (Rₚ g) (Submonoid.powers g.val) (ϕ g) hN)
 
 /-- **Zariski locality of coherent modules**: if `s : Set R` spans the unit ideal and
 `LocalizedModule.Away g.1 M` is coherent over `Localization.Away g.1` for every `g : s`, then `M`
 is coherent over `R`. -/
 theorem Module.IsCoherent.of_localizationSpan (s : Set R) (hs : Ideal.span s = ⊤)
-    (h : ∀ g : s, Module.IsCoherent (Localization.Away g.1) (LocalizedModule.Away g.1 M)) :
+    (h : ∀ g : s, Module.IsCoherent (Localization.Away g.val) (LocalizedModule.Away g.val M)) :
     Module.IsCoherent R M :=
-  of_localizationSpan' s hs (fun g ↦ LocalizedModule.mkLinearMap (Submonoid.powers g.1) M) h
+  of_localizationSpan' s hs (fun g ↦ LocalizedModule.mkLinearMap (Submonoid.powers g.val) M) h
 
 /-- For a subset `s : Set R` spanning the unit ideal of a commutative ring `R`, an `R`-module `M`
 is coherent if and only if `LocalizedModule.Away g.1 M` is coherent over `Localization.Away g.1`
 for every `g : s`. -/
 theorem Module.isCoherent_iff_forall_localizationAway (s : Set R) (hs : Ideal.span s = ⊤) :
     Module.IsCoherent R M ↔
-      ∀ g : s, Module.IsCoherent (Localization.Away g.1) (LocalizedModule.Away g.1 M) :=
-  ⟨fun _ g ↦ .of_isLocalizedModule (Submonoid.powers g.1)
-      (LocalizedModule.mkLinearMap (Submonoid.powers g.1) M),
+      ∀ g : s, Module.IsCoherent (Localization.Away g.val) (LocalizedModule.Away g.val M) :=
+  ⟨fun _ g ↦ .of_isLocalizedModule (Submonoid.powers g.val)
+      (LocalizedModule.mkLinearMap (Submonoid.powers g.val) M),
     Module.IsCoherent.of_localizationSpan s hs⟩
 
 /-- **Zariski locality of coherent commutative rings** (universal-property form): if `s : Set R`
@@ -503,7 +508,7 @@ spans the unit ideal and the localization `Rₚ g` of `R` away from `g.1` is coh
 `g : s`, then `R` is coherent. -/
 theorem TauCeti.IsCoherentRing.of_localizationSpan' (s : Set R) (hs : Ideal.span s = ⊤)
     {Rₚ : s → Type*} [∀ g : s, CommRing (Rₚ g)] [∀ g : s, Algebra R (Rₚ g)]
-    [∀ g : s, IsLocalization.Away g.1 (Rₚ g)]
+    [∀ g : s, IsLocalization.Away g.val (Rₚ g)]
     (h : ∀ g : s, TauCeti.IsCoherentRing (Rₚ g)) :
     TauCeti.IsCoherentRing R :=
   TauCeti.isCoherentRing_iff.mpr <|
@@ -513,15 +518,15 @@ theorem TauCeti.IsCoherentRing.of_localizationSpan' (s : Set R) (hs : Ideal.span
 /-- **Zariski locality of coherent commutative rings**: if `s : Set R` spans the unit ideal and
 `Localization.Away g.1` is a coherent ring for every `g : s`, then `R` is coherent. -/
 theorem TauCeti.IsCoherentRing.of_localizationSpan (s : Set R) (hs : Ideal.span s = ⊤)
-    (h : ∀ g : s, TauCeti.IsCoherentRing (Localization.Away g.1)) :
+    (h : ∀ g : s, TauCeti.IsCoherentRing (Localization.Away g.val)) :
     TauCeti.IsCoherentRing R :=
   of_localizationSpan' s hs h
 
 /-- For a subset `s : Set R` spanning the unit ideal of a commutative ring `R`, `R` is a coherent
 ring if and only if `Localization.Away g.1` is a coherent ring for every `g : s`. -/
 theorem TauCeti.isCoherentRing_iff_forall_localizationAway (s : Set R) (hs : Ideal.span s = ⊤) :
-    TauCeti.IsCoherentRing R ↔ ∀ g : s, TauCeti.IsCoherentRing (Localization.Away g.1) :=
-  ⟨fun _ g ↦ TauCeti.IsCoherentRing.of_isLocalization (Submonoid.powers g.1),
+    TauCeti.IsCoherentRing R ↔ ∀ g : s, TauCeti.IsCoherentRing (Localization.Away g.val) :=
+  ⟨fun _ g ↦ TauCeti.IsCoherentRing.of_isLocalization (Submonoid.powers g.val),
     TauCeti.IsCoherentRing.of_localizationSpan s hs⟩
 
 end ZariskiLocal
@@ -558,7 +563,7 @@ theorem TauCeti.not_isCoherentRing_trivSqZeroExt_int_finsupp_nat :
       smul_mem' := fun a z hz ↦ by
         refine ⟨by simp [hz.1], ?_⟩
         rw [smul_eq_mul, TrivSqZeroExt.snd_mul, hz.1, MulOpposite.op_zero, zero_smul, add_zero,
-          Finsupp.coe_smul, Pi.smul_apply, hz.2, smul_zero] }
+          FunLike.coe_smul, Pi.smul_apply, hz.2, smul_zero] }
   have hle :
       Submodule.torsionBy (TrivSqZeroExt ℤ (ℕ →₀ ℤ)) (TrivSqZeroExt ℤ (ℕ →₀ ℤ)) e₀ ≤ L := by
     rw [← hs, Submodule.span_le]

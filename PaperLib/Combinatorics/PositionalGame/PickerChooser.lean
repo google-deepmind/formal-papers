@@ -46,6 +46,11 @@ belongs to $\mathcal{F}$.
   `Combinatorics.pickerBiasThreshold_principalUpper`, `Combinatorics.pickerBiasThreshold_dictator`,
   `Combinatorics.exists_pickerWins_fin_two`, `Combinatorics.exists_not_pickerWins_fin_two`,
   `Combinatorics.exists_chooserWins_fin_two`, `Combinatorics.exists_not_chooserWins_fin_two`
+
+## References
+
+* Rajko Nenadov, *Probabilistic and game thresholds*, arXiv:2610.30730 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -101,8 +106,8 @@ inductive ChooserWinsFrom [DecidableEq X] (b : ℕ) (ℱ : Set (Finset X)) :
       ChooserWinsFrom b ℱ S D
   | step {S D : Finset X} (hb : 0 < b) (hAvail : b ≤ (Finset.univ \ (S ∪ D)).card)
       (resp : {Q : Finset X // Q ⊆ Finset.univ \ (S ∪ D) ∧ Q.card = b} → X)
-      (hMem : ∀ Q, resp Q ∈ Q.1)
-      (hNext : ∀ Q, ChooserWinsFrom b ℱ (insert (resp Q) S) (D ∪ Q.1.erase (resp Q))) :
+      (hMem : ∀ Q, resp Q ∈ Q.val)
+      (hNext : ∀ Q, ChooserWinsFrom b ℱ (insert (resp Q) S) (D ∪ Q.val.erase (resp Q))) :
       ChooserWinsFrom b ℱ S D
 
 /-- Step introduction rule for `Combinatorics.ChooserWinsFrom` using an existential response to
@@ -113,8 +118,8 @@ lemma ChooserWinsFrom.of_forall_exists [DecidableEq X] {b : ℕ} (hb : 0 < b) {�
       ∃ q ∈ Q, ChooserWinsFrom b ℱ (insert q S) (D ∪ Q.erase q)) :
     ChooserWinsFrom b ℱ S D := by
   have hEx : ∀ Q : {Q : Finset X // Q ⊆ Finset.univ \ (S ∪ D) ∧ Q.card = b},
-      ∃ q ∈ Q.1, ChooserWinsFrom b ℱ (insert q S) (D ∪ Q.1.erase q) :=
-    fun Q ↦ hResp Q.1 Q.2.1 Q.2.2
+      ∃ q ∈ Q.val, ChooserWinsFrom b ℱ (insert q S) (D ∪ Q.val.erase q) :=
+    fun Q ↦ hResp Q.val Q.property.1 Q.property.2
   exact ChooserWinsFrom.step hb hAvail (fun Q ↦ (hEx Q).choose)
     (fun Q ↦ (hEx Q).choose_spec.1) (fun Q ↦ (hEx Q).choose_spec.2)
 
@@ -403,7 +408,7 @@ private lemma pickerWinsFrom_one_iff [DecidableEq X] (ℱ : Set (Finset X)) :
     · have hLt : (Finset.univ \ (S ∪ D)).card < 1 := by simp [hEmpty]
       rw [hEmpty, Finset.union_empty, pickerWinsFrom_terminal_iff hLt]
     · have hPos : 1 ≤ (Finset.univ \ (S ∪ D)).card :=
-        Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hEmpty)
+        Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hEmpty)
       rw [pickerWinsFrom_step_iff one_pos hPos]
       constructor
       · rintro ⟨Q, hSub, hQCard, hNext⟩
@@ -415,7 +420,7 @@ private lemma pickerWinsFrom_one_iff [DecidableEq X] (ℱ : Set (Finset X)) :
         have hNextMem := (ih _ hLt' _ _ rfl).mp (hNext q hq)
         rwa [singleton_step_union_sdiff hqMem] at hNextMem
       · intro hMem
-        obtain ⟨q, hqMem⟩ := Finset.nonempty_iff_ne_empty.mpr hEmpty
+        obtain ⟨q, hqMem⟩ := Finset.ne_empty_iff_nonempty.mp hEmpty
         have hSub : ({q} : Finset X) ⊆ Finset.univ \ (S ∪ D) :=
           Finset.singleton_subset_iff.mpr hqMem
         refine ⟨{q}, hSub, Finset.card_singleton q, fun q' hq' ↦ ?_⟩

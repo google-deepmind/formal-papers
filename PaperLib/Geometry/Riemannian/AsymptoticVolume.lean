@@ -16,7 +16,6 @@ import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
-import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 
 /-!
 # Asymptotic Volume Ratio on Riemannian Manifolds
@@ -70,6 +69,8 @@ All public declarations live in `namespace PaperLib.Geometry.Riemannian`.
 - P. Petersen, *Riemannian Geometry*, Springer, 1998, `doi:10.1007/978-1-4757-6434-5`.
 - J. Cheeger and D. G. Ebin, *Comparison Theorems in Riemannian Geometry*, American Mathematical
   Society, 2008, `doi:10.1090/chel/365`.
+* Gerhard Huisken, Thomas Koerber, *Inverse mean curvature flow and Ricci-pinched
+  three-manifolds*, arXiv:2305.04702 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -542,176 +543,6 @@ end ThreeDimensionalCalibration
 
 section IsometryInvariance
 
-private lemma measurePreserving_riemannianVolume_of_riemannianIsometry
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-    [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
-    [MeasurableSpace N] [BorelSpace N] [LindelofSpace N]
-    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
-    (Φ : RiemannianIsometry I J M N) :
-    MeasurePreserving Φ (TauCeti.riemannianVolume I M) (TauCeti.riemannianVolume J N) := by
-  let _ : MeasurableSpace E := TauCeti.extChartAtMeasurableSpaceE (E := E)
-  let _ : BorelSpace E := TauCeti.extChartAtBorelSpaceE (E := E)
-  let _ : MeasurableSpace F := TauCeti.extChartAtMeasurableSpaceE (E := F)
-  let _ : BorelSpace F := TauCeti.extChartAtBorelSpaceE (E := F)
-  let eH : M ≃ₜ N := Φ.toDiffeomorph.toHomeomorph
-  have heH : ⇑eH = ⇑Φ := rfl
-  rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
-  · have _ : IsEmpty N := Φ.toDiffeomorph.toEquiv.symm.isEmpty
-    exact ⟨heH ▸ eH.measurable, Subsingleton.elim _ _⟩
-  have hdim : Module.finrank ℝ E = Module.finrank ℝ F := by
-    obtain ⟨L₀, -⟩ := Φ.isLocalRiemannianIsometry.exists_linearIsometryEquiv_eq_mfderiv x₀
-    rw [← TauCeti.finrank_tangentSpace (I := I) x₀, ← TauCeti.finrank_tangentSpace (I := J) (Φ x₀)]
-    exact L₀.toLinearEquiv.finrank_eq
-  let e_idx : Fin (Module.finrank ℝ E) ≃ Fin (Module.finrank ℝ F) := finCongr hdim
-  let bE := Module.finBasis ℝ E
-  let bF := Module.finBasis ℝ F
-  let S : F ≃L[ℝ] E := (bF.equiv bE e_idx.symm).toContinuousLinearEquiv
-  have hS_emb : MeasurableEmbedding S := S.toHomeomorph.measurableEmbedding
-  have hS_haar : Measure.map S bF.addHaar = bE.addHaar := by
-    rw [Module.Basis.map_addHaar]
-    have hb : bF.map S.toLinearEquiv = bE.reindex e_idx := by ext j; simp [S, bF, bE]
-    rw [hb, Module.Basis.addHaar_reindex]
-  refine ⟨heH ▸ eH.measurable, TauCeti.eq_riemannianVolume_iff.2 fun β ↦ ?_⟩
-  set Uβ := (chartAt H' β).source
-  have hUβ : MeasurableSet Uβ := (chartAt H' β).open_source.measurableSet
-  rw [← heH, Measure.restrict_map eH.measurable hUβ]
-  suffices h : (TauCeti.riemannianVolume I M).restrict (eH ⁻¹' Uβ) =
-      (TauCeti.chartRiemannianVolume (I := J) β).map eH.symm by
-    rw [h, Measure.map_map eH.measurable eH.symm.measurable, eH.self_comp_symm, Measure.map_id]
-  obtain ⟨t, ht, hcover⟩ := LindelofSpace.elim_nhds_subcover
-    (fun x : M ↦ (chartAt H x).source) fun x ↦ chart_source_mem_nhds H x
-  refine Measure.ext_of_biUnion_eq_univ ht hcover fun α _ ↦ ?_
-  ext s hs
-  have hsα_meas : MeasurableSet (s ∩ (chartAt H α).source) :=
-    hs.inter (chartAt H α).open_source.measurableSet
-  set W := s ∩ (chartAt H α).source ∩ eH ⁻¹' Uβ
-  have hW : MeasurableSet W := hsα_meas.inter (hUβ.preimage eH.measurable)
-  have hΦW : MeasurableSet (Φ '' W) := by
-    rw [← heH, eH.image_eq_preimage_symm]; exact hW.preimage eH.symm.measurable
-  rw [Measure.restrict_apply hs, Measure.restrict_apply hs, Measure.restrict_apply hsα_meas,
-    Measure.map_apply eH.symm.measurable hsα_meas,
-    ← TauCeti.chartRiemannianVolume_restrict_source β, Measure.restrict_apply' hUβ,
-    Homeomorph.preimage_symm, ← image_inter_preimage,
-    TauCeti.riemannianVolume_apply_of_subset (inter_subset_left.trans inter_subset_right)]
-  change TauCeti.chartRiemannianVolume (I := I) α W =
-    TauCeti.chartRiemannianVolume (I := J) β (Φ '' W)
-  have hWα : W ⊆ (chartAt H α).source := inter_subset_left.trans inter_subset_right
-  have hWα' : W ⊆ (extChartAt I α).source := by rwa [extChartAt_source]
-  have hWβ : MapsTo Φ W (chartAt H' β).source := fun x hx ↦ hx.2
-  have hWβ' : Φ '' W ⊆ (extChartAt J β).source := by rw [extChartAt_source]; exact hWβ.image_subset
-  rw [TauCeti.chartRiemannianVolume_apply α hW, TauCeti.chartRiemannianVolume_apply β hΦW,
-    inter_eq_left.2 hWα', inter_eq_left.2 hWβ']
-  let A := extChartAt I α '' W
-  let B := extChartAt J β '' (Φ '' W)
-  let g : E → E := S ∘ extChartAt J β ∘ Φ ∘ (extChartAt I α).symm
-  have hA : MeasurableSet A := hW.image_extChartAt α hWα'
-  have hA_range : A ⊆ range I := (image_mono hWα').trans
-    ((extChartAt I α).image_source_eq_target.subset.trans (extChartAt_target_subset_range α))
-  have himg_g : g '' A = S '' B := by
-    simp only [A, B, g, image_image]
-    exact image_congr fun x hx ↦ by
-      simp only [Function.comp_apply, (extChartAt I α).left_inv (hWα' hx)]
-  have hinj_g : InjOn g A := by
-    rintro _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩ h
-    have h1 : extChartAt J β (Φ x) = extChartAt J β (Φ x') := S.injective (by
-      simpa only [g, Function.comp_apply, (extChartAt I α).left_inv (hWα' hx),
-        (extChartAt I α).left_inv (hWα' hx')] using h)
-    rw [EquivLike.injective Φ ((extChartAt J β).injOn (hWβ' (mem_image_of_mem Φ hx))
-      (hWβ' (mem_image_of_mem Φ hx')) h1)]
-  have hderiv (x : M) (hx : x ∈ W) :
-      HasFDerivWithinAt g (S.toContinuousLinearMap ∘L mfderiv J 𝓘(ℝ, F) (extChartAt J β) (Φ x) ∘L
-        mfderiv I J Φ x ∘L mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I)
-          (extChartAt I α x) : E →L[ℝ] E) (range I) (extChartAt I α x) :=
-    S.toContinuousLinearMap.hasFDerivAt.comp_hasFDerivWithinAt (extChartAt I α x)
-      ((Φ.mdifferentiableAt x).hasMFDerivAt.hasFDerivWithinAt_of_mem_source (hWα hx) (hWβ hx))
-  have hdens_eq (x : M) (hx : x ∈ W) :
-      TauCeti.chartVolumeDensity (I := I) α x =
-        |(S.toContinuousLinearMap ∘L mfderiv J 𝓘(ℝ, F) (extChartAt J β) (Φ x) ∘L mfderiv I J Φ x ∘L
-            mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) (extChartAt I α x) :
-              E →L[ℝ] E).det| * TauCeti.chartVolumeDensity (I := J) β (Φ x) := by
-    have hα_triv : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
-      simpa only [TangentBundle.trivializationAt_baseSet] using hWα hx
-    have hβ_triv : Φ x ∈ (trivializationAt F (TangentSpace J) β).baseSet := by
-      simpa only [TangentBundle.trivializationAt_baseSet] using hWβ hx
-    set bα := (trivializationAt E (TangentSpace I) α).basisAt bE hα_triv
-    set bβ := (trivializationAt F (TangentSpace J) β).basisAt bF hβ_triv
-    set bβ' := bβ.reindex e_idx.symm
-    set L : E →L[ℝ] E := S.toContinuousLinearMap ∘L mfderiv J 𝓘(ℝ, F) (extChartAt J β) (Φ x) ∘L
-      mfderiv I J Φ x ∘L mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) (extChartAt I α x)
-    have hS_repr (k : Fin (Module.finrank ℝ E)) (v : F) :
-        bE.repr (S v) k = bF.repr v (e_idx k) := by
-      have hlin : (Finsupp.lapply k).comp (bE.repr.toLinearMap.comp S.toLinearMap) =
-          (Finsupp.lapply (e_idx k)).comp bF.repr.toLinearMap :=
-        bF.ext fun j ↦ by
-          change bE.repr ((bF.equiv bE e_idx.symm) (bF j)) k = bF.repr (bF j) (e_idx k)
-          rw [Module.Basis.equiv_apply, Module.Basis.repr_self, Module.Basis.repr_self]
-          simp only [Finsupp.single_apply, e_idx.symm_apply_eq]
-      exact LinearMap.congr_fun hlin v
-    have hmat : LinearMap.toMatrix bα bβ' (mfderiv I J Φ x).toLinearMap =
-        LinearMap.toMatrix bE bE L.toLinearMap := by
-      ext k i
-      rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply]
-      dsimp only [bβ']
-      rw [Module.Basis.repr_reindex_apply, Equiv.symm_symm]
-      simp only [bα, bβ, Trivialization.basisAt, Module.Basis.map_apply, Module.Basis.map_repr,
-        LinearEquiv.trans_apply, LinearEquiv.symm_symm, Trivialization.linearEquivAt_symm_apply,
-        Trivialization.linearEquivAt_apply]
-      rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hβ_triv,
-        ← Trivialization.symmL_apply (R := ℝ) _ hα_triv,
-        TangentBundle.symmL_trivializationAt (hWα hx),
-        TangentBundle.continuousLinearMapAt_trivializationAt (hWβ hx), ← hS_repr k]
-      rfl
-    have hform : innerₗ (TangentSpace I x) = LinearMap.BilinForm.comp
-        (innerₗ (TangentSpace J (Φ x))) (mfderiv I J Φ x).toLinearMap
-        (mfderiv I J Φ x).toLinearMap := by ext v w; simp [Φ.inner_mfderiv x]
-    have hdet_bβ' : (LinearMap.BilinForm.toMatrix bβ' (innerₗ (TangentSpace J (Φ x)))).det =
-        (chartGramMatrix (I := J) β (Φ x)).det := by
-      have hre : LinearMap.BilinForm.toMatrix bβ' (innerₗ (TangentSpace J (Φ x))) =
-          Matrix.reindex e_idx.symm e_idx.symm
-            (LinearMap.BilinForm.toMatrix bβ (innerₗ (TangentSpace J (Φ x)))) := by
-        ext i j; simp [bβ', LinearMap.BilinForm.toMatrix_apply]
-      rw [hre, Matrix.det_reindex_self, ← chartGramMatrix_eq_toMatrix β hβ_triv]
-    have hdet : (chartGramMatrix (I := I) α x).det =
-        L.det ^ 2 * (chartGramMatrix (I := J) β (Φ x)).det := by
-      rw [chartGramMatrix_eq_toMatrix α hα_triv, hform, LinearMap.BilinForm.toMatrix_comp bβ' bα,
-        hmat, Matrix.det_mul, Matrix.det_mul, hdet_bβ', Matrix.det_transpose,
-        LinearMap.det_toMatrix, ContinuousLinearMap.det]
-      ring
-    rw [TauCeti.chartVolumeDensity_def, hdet, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs,
-      TauCeti.chartVolumeDensity_def]
-  have hSB : ∫⁻ z in B,
-        ENNReal.ofReal (TauCeti.chartVolumeDensity (I := J) β ((extChartAt J β).symm z))
-          ∂bF.addHaar =
-      ∫⁻ w in S '' B,
-        ENNReal.ofReal (TauCeti.chartVolumeDensity (I := J) β ((extChartAt J β).symm (S.symm w)))
-          ∂bE.addHaar := by
-    rw [← hS_haar, hS_emb.restrict_map, hS_emb.lintegral_map, preimage_image_eq B S.injective]
-    simp only [ContinuousLinearEquiv.symm_apply_apply]
-  symm
-  rw [hSB, ← himg_g, show (Module.finBasis ℝ E).addHaar = bE.addHaar from rfl,
-    lintegral_image_eq_lintegral_abs_det_fderiv_mul bE.addHaar hA
-      (f' := fun y ↦ fderivWithin ℝ g (range I) y)
-      (fun y ⟨x, hx, hxy⟩ ↦ hxy ▸ (hderiv x hx).differentiableWithinAt.hasFDerivWithinAt.mono
-        hA_range) hinj_g]
-  refine setLIntegral_congr_fun hA fun y ⟨x, hx, hxy⟩ ↦ ?_
-  subst hxy
-  rw [(hderiv x hx).fderivWithin (I.uniqueDiffOn _ (hA_range (mem_image_of_mem _ hx))),
-    (extChartAt I α).left_inv (hWα' hx)]
-  simp only [g, Function.comp_apply, (extChartAt I α).left_inv (hWα' hx),
-    ContinuousLinearEquiv.symm_apply_apply,
-    (extChartAt J β).left_inv (hWβ' (mem_image_of_mem Φ hx))]
-  rw [hdens_eq x hx, ENNReal.ofReal_mul (abs_nonneg _)]
-
-section MetricInvariance
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [MetricSpace M] [ChartedSpace H M]
@@ -734,7 +565,7 @@ theorem ballVolumeRatio_eq_of_riemannianIsometry [IsManifold I 1 M] [IsManifold 
     obtain ⟨L₀, -⟩ := Φ.isLocalRiemannianIsometry.exists_linearIsometryEquiv_eq_mfderiv p
     rw [← TauCeti.finrank_tangentSpace (I := I) p, ← TauCeti.finrank_tangentSpace (I := J) (Φ p)]
     exact L₀.toLinearEquiv.finrank_eq
-  have hmp := measurePreserving_riemannianVolume_of_riemannianIsometry Φ
+  have hmp := Φ.measurePreserving_riemannianVolume
   have hpre : Φ ⁻¹' Metric.ball (Φ p) r = Metric.ball p r := by
     ext x; simp only [mem_preimage, Metric.mem_ball, (IsometryClass.isometry Φ).dist_eq]
   rw [ballVolumeRatio_def, ballVolumeRatio_def, ← hdim, ← hmp.measure_preimage
@@ -784,8 +615,6 @@ theorem asymptoticVolumeRatio_eq_of_riemannianIsometry [I.Boundaryless] [J.Bound
     exact hRic x v
   rw [asymptoticVolumeRatio_def, asymptoticVolumeRatio_eq_at hdim_F hRic_N (Φ p₀),
     asymptoticVolumeRatioAt_eq_of_riemannianIsometry Φ p₀]
-
-end MetricInvariance
 
 end IsometryInvariance
 

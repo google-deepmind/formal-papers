@@ -1,13 +1,15 @@
 module
 
+public import TauCeti.Analysis.Matrix.L2OpNorm
 public import PaperLib.AlgebraicGeometry.Real.ConicCaratheodory
 public import PaperLib.Optimization.Conic.SecondOrderCone
 public import PaperLib.Optimization.Conic.SemidefiniteCone
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
 import Mathlib.Analysis.Convex.Exposed
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -19,11 +21,10 @@ closed convex subcones of the positive semidefinite cone `ProperCone.psdCone n`,
 exact rank-`r` rank-one decomposition for positive semidefinite matrices orthogonal to a symmetric
 matrix, and Euclidean operator-norm contraction block linear matrix inequalities:
 
-1. **Finite-dimensional Minkowski theorem and Klee's conical Krein–Milman theorem**:
-   `Convex.convexHull_extremePoints_eq`, `ProperCone.IsExtremeRay`, conical hull generation
-   `ProperCone.IsSalient.hull_isExtremeRay_eq` and finite-sum decomposition
-   `ProperCone.IsSalient.exists_sum_isExtremeRay`, and local neighborhood extremality transfer
-   `ProperCone.IsExtremeRay.of_nhds_inter_subset`.
+1. **Klee's conical Krein–Milman theorem**:
+   `ProperCone.IsExtremeRay`, conical hull generation `ProperCone.IsSalient.hull_isExtremeRay_eq`
+   and finite-sum decomposition `ProperCone.IsSalient.exists_sum_isExtremeRay`, and local
+   neighborhood extremality transfer `ProperCone.IsExtremeRay.of_nhds_inter_subset`.
 2. **Rank-one generated semidefinite cones and homogeneous hyperplane faces**:
    rank-one outer-product characterization `Matrix.SymmFrobenius.rank_eq_one_iff_exists_outerSelf`,
    `ProperCone.IsRankOneGenerated`, conical hull equivalence
@@ -35,16 +36,15 @@ matrix, and Euclidean operator-norm contraction block linear matrix inequalities
    `Matrix.SymmFrobenius.exists_fin_rank_sum_outerSelf_inner_eq_zero`, ROG property of
    `ProperCone.psdCone n` (`ProperCone.isRankOneGenerated_psdCone`), and ROG properties of
    homogeneous single-quadratic hyperplane and halfspace slices of `ProperCone.psdCone n`.
-4. **Euclidean operator norm, trace dominance, and rectangular contraction block LMI**:
-   `Matrix.l2_opNorm_vecMulVec`, `Matrix.PosSemidef.sub_posSemidef_trace_smul_one`, and
+4. **Trace dominance and rectangular contraction block LMI**:
+   `Matrix.PosSemidef.sub_posSemidef_trace_smul_one` and
    `Matrix.posSemidef_fromBlocks_sq_smul_one_iff_l2_opNorm_le`, together with concrete `Fin 2` and
    `Fin 3` positive and negative witnesses.
 
 ## Main declarations
 
-- `Convex.convexHull_extremePoints_eq`, `ProperCone.IsExtremeRay`,
-  `ProperCone.IsSalient.hull_isExtremeRay_eq`, `ProperCone.IsSalient.exists_sum_isExtremeRay`,
-  `ProperCone.IsExtremeRay.of_nhds_inter_subset`.
+- `ProperCone.IsExtremeRay`, `ProperCone.IsSalient.hull_isExtremeRay_eq`,
+  `ProperCone.IsSalient.exists_sum_isExtremeRay`, `ProperCone.IsExtremeRay.of_nhds_inter_subset`.
 - `Matrix.SymmFrobenius.rank_eq_one_iff_exists_outerSelf`, `ProperCone.IsRankOneGenerated`,
   `ProperCone.isRankOneGenerated_iff_eq_hull_outerSelf`,
   `ProperCone.IsRankOneGenerated.exists_sum_outerSelf`, `ProperCone.hyperplaneFace`,
@@ -53,8 +53,14 @@ matrix, and Euclidean operator-norm contraction block linear matrix inequalities
   `ProperCone.isRankOneGenerated_psdCone`, `ProperCone.psdHalfspace`,
   `ProperCone.isRankOneGenerated_psdCone_hyperplaneFace`,
   `ProperCone.isRankOneGenerated_psdHalfspace`.
-- `Matrix.l2_opNorm_vecMulVec`, `Matrix.PosSemidef.sub_posSemidef_trace_smul_one`,
+- `Matrix.PosSemidef.sub_posSemidef_trace_smul_one`,
   `Matrix.posSemidef_fromBlocks_sq_smul_one_iff_l2_opNorm_le`.
+
+## References
+
+* Fatma Kılınç-Karzan, Shengding Sun, *On the strength of Burer's lifted convex relaxation to
+  quadratic programming with ball constraints*, arXiv:2407.14992 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,157 +68,7 @@ matrix, and Euclidean operator-norm contraction block linear matrix inequalities
 open Set Filter
 open scoped Topology Pointwise InnerProductSpace Matrix
 
-/-! ### 1. Finite-Dimensional Minkowski Hull and Klee's Conical Krein–Milman Theorem -/
-
-namespace Convex
-
-private lemma closure_intrinsicInterior_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {t : Set E} (htcomp : IsCompact t) (htconv : Convex ℝ t) {p : E}
-    (hp : p ∈ intrinsicInterior ℝ t) :
-    closure (intrinsicInterior ℝ t) = t := by
-  refine Subset.antisymm (closure_minimal intrinsicInterior_subset htcomp.isClosed) fun y hy ↦ ?_
-  rw [Metric.mem_closure_iff]
-  intro δ hδ
-  by_cases hyp : y = p
-  · subst hyp; exact ⟨y, hp, by simp [hδ]⟩
-  · have hnorm_pos : 0 < ‖p - y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (Ne.symm hyp))
-    let ε : ℝ := min (1 / 2) (δ / (2 * ‖p - y‖))
-    have hε_pos : 0 < ε := by positivity
-    have hε_lt : ε < 1 := (min_le_left _ _).trans_lt (by norm_num)
-    have hy_seg : (1 - ε) • y + ε • p ∈ intrinsicInterior ℝ t :=
-      htconv.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
-        hp (subset_intrinsicClosure hy) ⟨ε, 1 - ε, hε_pos, sub_pos.mpr hε_lt, by ring, add_comm _ _⟩
-    refine ⟨(1 - ε) • y + ε • p, hy_seg, ?_⟩
-    rw [dist_comm, dist_eq_norm, show (1 - ε) • y + ε • p - y = ε • (p - y) by module,
-      norm_smul, Real.norm_of_nonneg hε_pos.le]
-    have hle := mul_le_mul_of_nonneg_right (min_le_right (1 / 2) (δ / (2 * ‖p - y‖))) hnorm_pos.le
-    have heq_half : (δ / (2 * ‖p - y‖)) * ‖p - y‖ = δ / 2 := by field_simp [hnorm_pos.ne']
-    linarith
-
-private lemma exists_supporting_exposed_face {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {t : Set E} (htcomp : IsCompact t) (htconv : Convex ℝ t)
-    (htne : t.Nonempty) {z : E} (hz : z ∈ intrinsicFrontier ℝ t) :
-    ∃ F : Set E, IsCompact F ∧ Convex ℝ F ∧ IsExtreme ℝ t F ∧ z ∈ F ∧
-      Module.finrank ℝ (vectorSpan ℝ F) < Module.finrank ℝ (vectorSpan ℝ t) := by
-  obtain ⟨p, hp⟩ := htne.intrinsicInterior htconv
-  have hz_t : z ∈ t := intrinsicFrontier_subset htcomp.isClosed hz
-  have hz_not_ri : z ∉ intrinsicInterior ℝ t := by
-    rw [← intrinsicClosure_sdiff_intrinsicInterior] at hz
-    exact hz.2
-  let A := affineSpan ℝ t
-  let V : Submodule ℝ E := A.direction
-  let U : Set V := {v : V | p + (v : E) ∈ intrinsicInterior ℝ t}
-  have hpA : p ∈ A := subset_affineSpan ℝ t (intrinsicInterior_subset hp)
-  have hzA : z ∈ A := subset_affineSpan ℝ t hz_t
-  have ⟨hU_open, hU_conv⟩ : IsOpen U ∧ Convex ℝ U := by
-    obtain ⟨y, _, rfl⟩ := hp
-    let : Nonempty A := ⟨y⟩
-    let e := Homeomorph.vaddConst y
-    have hpre : U = interior {u : V | (y : E) + (u : E) ∈ t} := by
-      have he_pre : e ⁻¹' (((↑) : A → E) ⁻¹' t) = {u : V | (y : E) + (u : E) ∈ t} := by
-        ext u; change (e u : E) ∈ t ↔ (y : E) + (u : E) ∈ t
-        rw [show (e u : E) = (y : E) + (u : E) by
-          simp [e, Homeomorph.vaddConst, vadd_eq_add, add_comm]]
-      rw [← he_pre, ← e.preimage_interior]; ext v; rw [mem_preimage]
-      change (y : E) + (v : E) ∈ intrinsicInterior ℝ t ↔ e v ∈ interior (((↑) : A → E) ⁻¹' t)
-      have hev_eq : (e v : E) = (y : E) + (v : E) := by
-        simp [e, Homeomorph.vaddConst, vadd_eq_add, add_comm]
-      rw [mem_intrinsicInterior]
-      exact ⟨fun ⟨w, hw, hweq⟩ ↦ Subtype.ext (hweq.trans hev_eq.symm) ▸ hw,
-        fun hv ↦ ⟨e v, hv, hev_eq⟩⟩
-    rw [hpre]
-    exact ⟨isOpen_interior, (TauCeti.convex_setOf_add_mem htconv).interior⟩
-  let v₀ : V := ⟨z - p, by simpa [V] using AffineSubspace.vsub_mem_direction hzA hpA⟩
-  have hv₀_not : v₀ ∉ U := fun hv₀ ↦ hz_not_ri (by simpa [U, v₀] using hv₀)
-  obtain ⟨fV, hfV⟩ := geometric_hahn_banach_open_point hU_conv hU_open hv₀_not
-  obtain ⟨g, hg_ext, -⟩ := exists_extension_norm_eq V fV
-  have hfg_lt : ∀ w ∈ intrinsicInterior ℝ t, g w < g z := fun w hw ↦ by
-    have hwA : w ∈ A := subset_affineSpan ℝ t (intrinsicInterior_subset hw)
-    let vw : V := ⟨w - p, by simpa [V] using AffineSubspace.vsub_mem_direction hwA hpA⟩
-    have hvw_U : vw ∈ U := by
-      change p + (w - p) ∈ intrinsicInterior ℝ t
-      rwa [add_sub_cancel]
-    have hlt := hfV vw hvw_U
-    rw [← hg_ext vw, ← hg_ext v₀] at hlt
-    change g (w - p) < g (z - p) at hlt
-    rw [map_sub, map_sub] at hlt; linarith
-  have hg_le : ∀ w ∈ t, g w ≤ g z := by
-    rw [← closure_intrinsicInterior_eq htcomp htconv hp]
-    exact closure_minimal (fun w hw ↦ (hfg_lt w hw).le) (isClosed_le g.continuous continuous_const)
-  let F : Set E := g.toExposed t
-  have hExp : IsExposed ℝ t F := ContinuousLinearMap.toExposed.isExposed
-  have hz_F : z ∈ F := ⟨hz_t, fun w hw ↦ hg_le w hw⟩
-  have hF_disj : Disjoint (intrinsicInterior ℝ F) (intrinsicInterior ℝ t) :=
-    Set.disjoint_left.mpr fun w hwF hwt ↦
-      not_lt_of_ge ((intrinsicInterior_subset hwF).2 z hz_t) (hfg_lt w hwt)
-  exact ⟨F, hExp.isCompact htcomp, hExp.convex htconv, hExp.isExtreme, hz_F,
-    TauCeti.finrank_vectorSpan_lt_of_disjoint_intrinsicInterior
-      (hExp.convex htconv) ⟨z, hz_F⟩ hExp.isExtreme.subset hF_disj⟩
-
-/-- **Finite-dimensional Minkowski theorem**: in a finite-dimensional real normed space, every
-compact convex set equals the convex hull of its extreme points. -/
-theorem convexHull_extremePoints_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {s : Set E} (hscomp : IsCompact s) (hsconv : Convex ℝ s) :
-    convexHull ℝ (s.extremePoints ℝ) = s := by
-  refine Subset.antisymm (convexHull_min extremePoints_subset hsconv) ?_
-  suffices hmain : ∀ d : ℕ, ∀ t : Set E, IsCompact t → Convex ℝ t →
-      Module.finrank ℝ (vectorSpan ℝ t) ≤ d → t ⊆ convexHull ℝ (t.extremePoints ℝ) from
-    hmain (Module.finrank ℝ (vectorSpan ℝ s)) s hscomp hsconv le_rfl
-  intro d
-  induction d using Nat.strong_induction_on with
-  | ind d ih =>
-    intro t htcomp htconv hdim
-    rcases t.eq_empty_or_nonempty with rfl | htne
-    · simp
-    have hfr : ∀ z ∈ intrinsicFrontier ℝ t, z ∈ convexHull ℝ (t.extremePoints ℝ) := fun z hz ↦ by
-      obtain ⟨F, hFc, hFcv, hFext, hzF, hlt⟩ :=
-        exists_supporting_exposed_face htcomp htconv htne hz
-      exact convexHull_mono hFext.extremePoints_subset_extremePoints
-        (ih _ (hlt.trans_le hdim) F hFc hFcv le_rfl hzF)
-    intro x hx
-    by_cases hxi : x ∈ intrinsicInterior ℝ t
-    · by_cases hsing : ∀ q ∈ t, q = x
-      · rw [Subset.antisymm (fun q hq ↦ hsing q hq) (singleton_subset_iff.mpr hx),
-          extremePoints_singleton, convexHull_singleton]
-        exact mem_singleton x
-      · push Not at hsing
-        obtain ⟨q, hqt, hqx⟩ := hsing
-        obtain ⟨T₁, hT₁, hz₁_fr⟩ := htcomp.exists_lineMap_mem_intrinsicFrontier hx hqt hqx
-        have hv : x - q ∈ (affineSpan ℝ t).direction :=
-          direction_affineSpan ℝ t ▸ vsub_mem_vectorSpan ℝ hx hqt
-        obtain ⟨ε, hεt, hεpos⟩ :=
-          (((TauCeti.eventually_add_smul_mem_of_mem_intrinsicInterior hxi hv).filter_mono
-            nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi 0))).exists
-        replace hεpos : 0 < ε := mem_Ioi.mp hεpos
-        have hrx : x + ε • (x - q) ≠ x := fun h0 ↦ by
-          have h1 : ε • (x - q) = 0 := by
-            have := congrArg (fun w ↦ w - x) h0
-            rwa [add_sub_cancel_left, sub_self] at this
-          rcases smul_eq_zero.mp h1 with hε0 | hxq0
-          · exact hεpos.ne' hε0
-          · exact hqx (sub_eq_zero.mp hxq0).symm
-        obtain ⟨T₂, hT₂, hz₂_fr⟩ := htcomp.exists_lineMap_mem_intrinsicFrontier hx hεt hrx
-        have hT₁_pos : 0 < T₁ := zero_lt_one.trans_le hT₁
-        have hεT₂_pos : 0 < ε * T₂ := mul_pos hεpos (zero_lt_one.trans_le hT₂)
-        let denom : ℝ := T₁ + ε * T₂
-        have hdenom : 0 < denom := add_pos hT₁_pos hεT₂_pos
-        have hx_combo :
-            (ε * T₂ / denom) • AffineMap.lineMap x q T₁ +
-              (T₁ / denom) • AffineMap.lineMap x (x + ε • (x - q)) T₂ = x := by
-          simp only [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add]
-          rw [show T₁ • (q - x) + x = x + T₁ • (q - x) by abel,
-            show T₂ • (x + ε • (x - q) - x) + x = x - (ε * T₂) • (q - x) by module]
-          match_scalars <;> { dsimp [denom]; field_simp [hdenom.ne']; ring }
-        rw [← hx_combo]
-        exact (convex_convexHull ℝ _) (hfr _ hz₁_fr) (hfr _ hz₂_fr)
-          (div_nonneg hεT₂_pos.le hdenom.le) (div_nonneg hT₁_pos.le hdenom.le)
-          (by dsimp [denom]; field_simp [hdenom.ne']; ring)
-    · have hxf : x ∈ intrinsicFrontier ℝ t := by
-        rw [← htcomp.isClosed.sdiff_intrinsicInterior]
-        exact ⟨hx, hxi⟩
-      exact hfr x hxf
-
-end Convex
+/-! ### 1. Klee's Conical Krein–Milman Theorem -/
 
 namespace ProperCone
 
@@ -344,6 +200,47 @@ section ConicalKreinMilman
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
+private lemma convexHull_extremePoints {s : Set E} (hs : IsCompact s) (hsc : Convex ℝ s) :
+    convexHull ℝ (s.extremePoints ℝ) = s := by
+  refine (convexHull_min extremePoints_subset hsc).antisymm ?_
+  induction hn : Module.finrank ℝ (vectorSpan ℝ s) using Nat.strong_induction_on generalizing s with
+  | _ d ih =>
+    have hfront (x : E) (hx : x ∈ s) (hxi : x ∉ intrinsicInterior ℝ s) :
+        x ∈ convexHull ℝ (s.extremePoints ℝ) := by
+      obtain ⟨l, hle, c, hc, hlt⟩ :=
+        hsc.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior ⟨x, hx⟩ hxi
+      have hF : IsExposed ℝ s (l.toExposed s) := ContinuousLinearMap.toExposed.isExposed
+      have hxF : x ∈ l.toExposed s := ⟨hx, hle⟩
+      have hne : l.toExposed s ≠ s := fun h ↦ hlt.not_ge ((h.symm ▸ hc : c ∈ l.toExposed s).2 x hx)
+      have hdim : Module.finrank ℝ (vectorSpan ℝ (l.toExposed s)) < d :=
+        hn ▸ TauCeti.finrank_vectorSpan_lt_of_disjoint_intrinsicInterior (hF.convex hsc) ⟨x, hxF⟩
+          hF.subset (Disjoint.mono_left (intrinsicInterior_subset.trans
+            (hF.subset_intrinsicFrontier hne))
+            (by rw [← intrinsicClosure_sdiff_intrinsicInterior]; exact disjoint_sdiff_left))
+      exact convexHull_mono hF.isExtreme.extremePoints_subset_extremePoints
+        (ih _ hdim (hF.isCompact hs) (hF.convex hsc) rfl hxF)
+    have hfr (y : E) (hy : y ∈ intrinsicFrontier ℝ s) : y ∈ s ∧ y ∉ intrinsicInterior ℝ s := by
+      rwa [← hs.isClosed.sdiff_intrinsicInterior] at hy
+    intro x hx
+    by_cases hxi : x ∉ intrinsicInterior ℝ s
+    · exact hfront x hx hxi
+    push Not at hxi
+    by_cases hsing : ∀ p ∈ s, p = x
+    · exact subset_convexHull ℝ _
+        (mem_extremePoints.2 ⟨hx, fun y hy z hz _ ↦ ⟨hsing y hy, hsing z hz⟩⟩)
+    · push Not at hsing
+      obtain ⟨p, hp, hpx⟩ := hsing
+      obtain ⟨T, -, ha⟩ := hs.exists_lineMap_mem_intrinsicFrontier hp hx hpx.symm
+      obtain ⟨haK, hai⟩ := hfr _ ha
+      have hxa : x ≠ AffineMap.lineMap p x T := fun h ↦ hai (h ▸ hxi)
+      obtain ⟨T', hT', hb⟩ := hs.exists_lineMap_mem_intrinsicFrontier haK hx hxa
+      obtain ⟨hbK, hbi⟩ := hfr _ hb
+      refine (convex_convexHull ℝ _).segment_subset (hfront _ haK hai) (hfront _ hbK hbi) ?_
+      rw [segment_eq_image_lineMap]
+      refine ⟨T'⁻¹, ⟨by positivity, inv_le_one_of_one_le₀ hT'⟩, ?_⟩
+      rw [AffineMap.lineMap_lineMap_right, inv_mul_cancel₀ (by linarith),
+        AffineMap.lineMap_apply_one]
+
 /-- **Klee's conical Krein–Milman theorem**: in a finite-dimensional real normed space, every
 salient proper cone equals the pointed conical hull of its extreme-ray generators. -/
 theorem IsSalient.hull_isExtremeRay_eq {K : ProperCone ℝ E} (hK : K.IsSalient) :
@@ -409,7 +306,7 @@ theorem IsSalient.hull_isExtremeRay_eq {K : ProperCone ℝ E} (hK : K.IsSalient)
   · have hlx_pos : 0 < ℓ x := hℓ₀_pos x hx hx0
     have hyB : (ℓ x)⁻¹ • x ∈ B := ⟨K.smul_mem hx (inv_nonneg.mpr hlx_pos.le),
       by simp [map_smul, inv_mul_cancel₀ hlx_pos.ne']⟩
-    rw [← hB_conv.convexHull_extremePoints_eq hB_comp] at hyB
+    rw [← convexHull_extremePoints hB_comp hB_conv] at hyB
     have hy_hull : (ℓ x)⁻¹ • x ∈ PointedCone.hull ℝ {z : E | K.IsExtremeRay z} :=
       convexHull_min (fun z hz ↦ PointedCone.subset_hull (hB_ext z hz))
         (PointedCone.hull ℝ _).convex hyB
@@ -508,14 +405,14 @@ private lemma exists_fin_rank_orthogonal_outerSelf {Z : SymmFrobenius n}
     rw [hH.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
   let emb : Fin Z.toMatrix.rank ≃ S := (Fin.castOrderIso hcard.symm).toEquiv.trans S.equivFin.symm
   let v : Fin Z.toMatrix.rank → EuclideanSpace ℝ n := fun k ↦
-    Real.sqrt (hH.eigenvalues (emb k).1) • hH.eigenvectorBasis (emb k).1
+    Real.sqrt (hH.eigenvalues (emb k).val) • hH.eigenvectorBasis (emb k).val
   have hv_ne : ∀ k, v k ≠ 0 := fun k ↦ by
-    have hk_ne : hH.eigenvalues (emb k).1 ≠ 0 := (Finset.mem_filter.mp (emb k).2).2
-    have hk_pos : 0 < hH.eigenvalues (emb k).1 :=
+    have hk_ne : hH.eigenvalues (emb k).val ≠ 0 := (Finset.mem_filter.mp (emb k).property).2
+    have hk_pos : 0 < hH.eigenvalues (emb k).val :=
       lt_of_le_of_ne ((ProperCone.mem_psdCone_iff.mp hZ).eigenvalues_nonneg _) hk_ne.symm
     exact smul_ne_zero (Real.sqrt_pos.mpr hk_pos).ne' (hH.eigenvectorBasis.orthonormal.ne_zero _)
   have hv_orth : Pairwise fun i j ↦ inner ℝ (v i) (v j) = 0 := fun i j hij ↦ by
-    have hne_idx : (emb i).1 ≠ (emb j).1 := fun h ↦ hij (emb.injective (Subtype.ext h))
+    have hne_idx : (emb i).val ≠ (emb j).val := fun h ↦ hij (emb.injective (Subtype.ext h))
     simp only [v, inner_smul_left, inner_smul_right, RCLike.conj_to_real,
       hH.eigenvectorBasis.orthonormal.2 hne_idx, mul_zero]
   refine ⟨v, hv_ne, hv_orth, ?_⟩
@@ -527,7 +424,7 @@ private lemma exists_fin_rank_orthogonal_outerSelf {Z : SymmFrobenius n}
       simp [hi0]).symm
   rw [hfilter, ← Finset.sum_coe_sort S]
   exact (Equiv.sum_comp emb fun s : S ↦
-    outerSelf (Real.sqrt (hH.eigenvalues s.1) • hH.eigenvectorBasis s.1)).symm
+    outerSelf (Real.sqrt (hH.eigenvalues s.val) • hH.eigenvectorBasis s.val)).symm
 
 /-- A positive semidefinite symmetric matrix `Z` has rank `1` if and only if `Z = outerSelf w` for
 some nonzero vector `w : EuclideanSpace ℝ n`. -/
@@ -689,14 +586,14 @@ theorem exists_fin_rank_sum_outerSelf_inner_eq_zero (A Z : SymmFrobenius n)
         exact hab (Fin.ext (by omega))
       let eR : Fin (m - 1) ≃ R := (Fin.castOrderIso hcard_R.symm).toEquiv.trans R.equivFin.symm
       let wCons : Fin ((m - 1) + 1) → EuclideanSpace ℝ n :=
-        Fin.cons u₂ (fun k : Fin (m - 1) ↦ v (eR k).1)
+        Fin.cons u₂ (fun k : Fin (m - 1) ↦ v (eR k).val)
       let eCast : Fin m ≃ Fin ((m - 1) + 1) :=
         (Fin.castOrderIso (by omega : m = (m - 1) + 1)).toEquiv
       let v' : Fin m → EuclideanSpace ℝ n := wCons ∘ eCast
       have hv'_ne : ∀ j : Fin m, v' j ≠ 0 := by
         intro j
         change wCons (eCast j) ≠ 0
-        refine Fin.cases hu₂_ne (fun k ↦ hv_ne (eR k).1) (eCast j)
+        refine Fin.cases hu₂_ne (fun k ↦ hv_ne (eR k).val) (eCast j)
       have hv'_orth : Pairwise fun j₁ j₂ : Fin m ↦ inner ℝ (v' j₁) (v' j₂) = 0 := by
         intro j₁ j₂ hj12
         change inner ℝ (wCons (eCast j₁)) (wCons (eCast j₂)) = 0
@@ -705,19 +602,19 @@ theorem exists_fin_rank_sum_outerSelf_inner_eq_zero (A Z : SymmFrobenius n)
         revert hk12
         refine Fin.cases ?_ (fun r₁ ↦ ?_) k₁
         · refine Fin.cases (fun h ↦ False.elim (h rfl)) (fun r₂ _ ↦ ?_) k₂
-          have hr₂_mem := (eR r₂).2
-          have hr₂_b : (eR r₂).1 ≠ b := (Finset.mem_erase.mp hr₂_mem).1
-          have hr₂_a : (eR r₂).1 ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp hr₂_mem).2).1
+          have hr₂_mem := (eR r₂).property
+          have hr₂_b : (eR r₂).val ≠ b := (Finset.mem_erase.mp hr₂_mem).1
+          have hr₂_a : (eR r₂).val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp hr₂_mem).2).1
           simp only [wCons, Fin.cons_zero, Fin.cons_succ, u₂, inner_smul_left, inner_sub_left,
             RCLike.conj_to_real, hv_orth hr₂_b.symm, hv_orth hr₂_a.symm, mul_zero, sub_zero]
         · refine Fin.cases (fun _ ↦ ?_) (fun r₂ hne_r ↦ ?_) k₂
-          · have hr₁_mem := (eR r₁).2
-            have hr₁_b : (eR r₁).1 ≠ b := (Finset.mem_erase.mp hr₁_mem).1
-            have hr₁_a : (eR r₁).1 ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp hr₁_mem).2).1
+          · have hr₁_mem := (eR r₁).property
+            have hr₁_b : (eR r₁).val ≠ b := (Finset.mem_erase.mp hr₁_mem).1
+            have hr₁_a : (eR r₁).val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp hr₁_mem).2).1
             simp only [wCons, Fin.cons_succ, Fin.cons_zero, u₂, inner_smul_right, inner_sub_right,
               hv_orth hr₁_b, hv_orth hr₁_a, mul_zero, sub_zero]
           · have hr_ne : r₁ ≠ r₂ := fun h ↦ hne_r (congrArg Fin.succ h)
-            have hidx_ne : (eR r₁).1 ≠ (eR r₂).1 :=
+            have hidx_ne : (eR r₁).val ≠ (eR r₂).val :=
               fun h ↦ hr_ne (eR.injective (Subtype.ext h))
             simp only [wCons, Fin.cons_succ, hv_orth hidx_ne]
       let Y' : SymmFrobenius n := ∑ j : Fin m, outerSelf (v' j)
@@ -732,7 +629,7 @@ theorem exists_fin_rank_sum_outerSelf_inner_eq_zero (A Z : SymmFrobenius n)
           simp only [wCons, Fin.cons_zero, Fin.cons_succ]
           congr 1
           rw [← Finset.sum_coe_sort R]
-          exact Equiv.sum_comp eR fun s : R ↦ outerSelf (v s.1)
+          exact Equiv.sum_comp eR fun s : R ↦ outerSelf (v s.val)
         have hb_er : b ∈ Finset.univ.erase a := Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_univ b⟩
         have hsum_univ : ∑ i : Fin (m + 1), outerSelf (v i) =
             outerSelf (v a) + outerSelf (v b) + ∑ i ∈ R, outerSelf (v i) := by
@@ -935,7 +832,7 @@ def hyperplaneFace (K : ProperCone ℝ E) (α : E) : ProperCone ℝ E where
   carrier := {ξ | ξ ∈ K ∧ inner ℝ α ξ = 0}
   add_mem' {x y} hx hy := ⟨K.add_mem hx.1 hy.1, by rw [inner_add_right, hx.2, hy.2, add_zero]⟩
   zero_mem' := ⟨K.zero_mem, inner_zero_right α⟩
-  smul_mem' c {x} hx := ⟨K.smul_mem hx.1 c.2, by
+  smul_mem' c {x} hx := ⟨K.smul_mem hx.1 c.val_nonneg, by
     change inner ℝ α ((c : ℝ) • x) = 0
     rw [inner_smul_right, hx.2, mul_zero]⟩
   isClosed' := K.isClosed.inter
@@ -1023,9 +920,9 @@ noncomputable def psdHalfspace (A : Matrix.SymmFrobenius n) :
   add_mem' {X Y} hX hY := ⟨(psdCone n).add_mem hX.1 hY.1,
     by rw [inner_add_right]; exact add_nonneg hX.2 hY.2⟩
   zero_mem' := ⟨(psdCone n).zero_mem, by rw [inner_zero_right]⟩
-  smul_mem' c {X} hX := ⟨(psdCone n).smul_mem hX.1 c.2, by
+  smul_mem' c {X} hX := ⟨(psdCone n).smul_mem hX.1 c.val_nonneg, by
     change 0 ≤ inner ℝ A ((c : ℝ) • X)
-    rw [inner_smul_right]; exact mul_nonneg c.2 hX.2⟩
+    rw [inner_smul_right]; exact mul_nonneg c.val_nonneg hX.2⟩
   isClosed' := (psdCone n).isClosed.inter
     (isClosed_le (f := fun _ : Matrix.SymmFrobenius n ↦ (0 : ℝ)) continuous_const
       (continuous_const.inner continuous_id))
@@ -1070,42 +967,6 @@ namespace Matrix
 section ContractionBlockLMI
 
 open scoped Matrix.Norms.L2Operator
-
-/-- Under `Matrix.Norms.L2Operator`, the Euclidean operator norm of a rank-one outer product
-`vecMulVec u.ofLp v.ofLp` equals `‖u‖ * ‖v‖` (including when `m` or `n` is empty). -/
-theorem l2_opNorm_vecMulVec {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (u : EuclideanSpace ℝ m) (v : EuclideanSpace ℝ n) :
-    ‖Matrix.vecMulVec u.ofLp v.ofLp‖ = ‖u‖ * ‖v‖ := by
-  let T := (Matrix.toEuclideanLin (𝕜 := ℝ) (m := m) (n := n)).trans
-    LinearMap.toContinuousLinearMap (Matrix.vecMulVec u.ofLp v.ofLp)
-  have hT_apply : ∀ y : EuclideanSpace ℝ n, T y = inner ℝ v y • u := by
-    intro y; ext i
-    change ((Matrix.vecMulVec u.ofLp v.ofLp) *ᵥ y.ofLp) i = (inner ℝ v y • u).ofLp i
-    rw [Matrix.vecMulVec_mulVec, op_smul_eq_smul]
-    simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, PiLp.inner_apply,
-      RCLike.inner_apply, conj_trivial, dotProduct]
-    congr 1
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  change ‖T‖ = ‖u‖ * ‖v‖
-  refine le_antisymm ?_ ?_
-  · refine T.opNorm_le_bound (mul_nonneg (norm_nonneg u) (norm_nonneg v)) fun y ↦ ?_
-    rw [hT_apply, norm_smul, Real.norm_eq_abs]
-    calc |inner ℝ v y| * ‖u‖
-      _ ≤ (‖v‖ * ‖y‖) * ‖u‖ :=
-          mul_le_mul_of_nonneg_right (abs_real_inner_le_norm v y) (norm_nonneg u)
-      _ = ‖u‖ * ‖v‖ * ‖y‖ := by ring
-  · rcases eq_or_ne v 0 with rfl | hv0
-    · simp
-    · have hvn : 0 < ‖v‖ := norm_pos_iff.mpr hv0
-      let y : EuclideanSpace ℝ n := ‖v‖⁻¹ • v
-      have hy_norm : ‖y‖ = 1 := by
-        rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hvn.le), inv_mul_cancel₀ hvn.ne']
-      have hTy : ‖T y‖ = ‖u‖ * ‖v‖ := by
-        rw [hT_apply, inner_smul_right, real_inner_self_eq_norm_sq, sq, ← mul_assoc,
-          inv_mul_cancel₀ hvn.ne', one_mul, norm_smul, Real.norm_of_nonneg hvn.le, mul_comm]
-      calc ‖u‖ * ‖v‖ = ‖T y‖ := hTy.symm
-        _ ≤ ‖T‖ * ‖y‖ := T.le_opNorm y
-        _ = ‖T‖ := by rw [hy_norm, mul_one]
 
 /-- **PSD trace dominance**: for every real positive semidefinite matrix `M : Matrix n n ℝ`,
 `M.trace • 1 - M` is positive semidefinite. -/

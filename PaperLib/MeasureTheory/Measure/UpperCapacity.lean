@@ -74,6 +74,8 @@ bounds apply to probability measures (`IsProbabilityMeasure μ`).
   University of Chicago Press, 1997, `doi:10.7208/chicago/9780226662237.001.0001`.
 - K. Falconer, *Fractal Geometry: Mathematical Foundations and Applications*, 3rd ed.,
   John Wiley & Sons, 2014, `ISBN 978-1-119-94239-9`.
+* C. A. Morales, *A measure-theoretic expansion exponent*, arXiv:2504.16456 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -687,7 +689,7 @@ private lemma one_le_scaleUpperCapacity_volume_unitAddCircle {δ : ℝ≥0∞}
         obtain ⟨S₀, hS₀, _⟩ := hlt
         let P := {S : Finset UnitAddCircle // 1 - δ ≤ volume (⋃ x ∈ S, Metric.ball x β)}
         obtain ⟨⟨S, hS⟩, hSeq⟩ := @ENat.exists_eq_iInf P ⟨⟨S₀, hS₀⟩⟩
-          (fun p : P ↦ (p.1.card : ℕ∞))
+          (fun p : P ↦ (p.val.card : ℕ∞))
         have hm_eq :
             (measureBallCovCard (volume : Measure UnitAddCircle) β δ : ℝ≥0∞) = S.card := by
           have hcard_eq :

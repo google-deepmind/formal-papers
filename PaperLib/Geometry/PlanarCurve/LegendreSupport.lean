@@ -58,6 +58,12 @@ and `Geometry.IsLegendreCurveOn`:
   `Geometry.centeredSupportFun`, `Geometry.supportMean`, `Geometry.supportCosCoeff`,
   `Geometry.supportSinCoeff`, `Geometry.hasSum_algebraicArea_curveOfSupportFun`,
   `Geometry.hasSum_algebraicArea`
+
+## References
+
+* Yunlong Yang, Yanwen Zhao, Jianbo Fang, Yanlong Zhang, *On length-preserving and
+  area-preserving inverse curvature flow of planar curves with singularities*, arXiv:2404.11872
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -966,29 +972,30 @@ theorem algebraicLength_curveOfSupportFun_eq_two_pi_mul_supportMean {p : ℝ →
       (isClosedUnitLegendreCurve_curveOfSupportFun hp hper)
 
 private lemma fourierCoeffOn_two_pi_ofReal_zero {p : ℝ → ℝ} :
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) 0 = (supportMean p : ℂ) := by
-  rw [fourierCoeffOn_eq_integral, supportMean_def]
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) 0 = (supportMean p : ℂ) := by
+  rw [AddCircle.fourierCoeffOn_eq_integral, supportMean_def]
   simp [sub_zero, Complex.real_smul, intervalIntegral.integral_ofReal]
 
 private lemma norm_sq_fourierCoeffOn_two_pi_ofReal_nat {p : ℝ → ℝ} (hp : Continuous p) (k : ℕ) :
-    ‖fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) (k : ℤ)‖ ^ 2 +
-      ‖fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) (-(k : ℤ))‖ ^ 2 =
+    ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) (k : ℤ)‖ ^ 2 +
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) (-(k : ℤ))‖ ^ 2 =
       (1 / 2) * (supportCosCoeff p k ^ 2 + supportSinCoeff p k ^ 2) := by
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hker : ∀ (s : ℤ) (θ : ℝ), fourier (-s) (θ : AddCircle (2 * Real.pi - 0)) • (p θ : ℂ) =
+  have hker : ∀ (s : ℤ) (θ : ℝ), AddCircle.fourier (-s) (θ : AddCircle (2 * Real.pi -
+    0)) • (p θ : ℂ) =
       ((p θ * Real.cos (s * θ) : ℝ) : ℂ) - ((p θ * Real.sin (s * θ) : ℝ) : ℂ) * Complex.I :=
     fun s θ ↦ by
-      rw [smul_eq_mul, fourier_coe_apply]
+      rw [smul_eq_mul, AddCircle.fourier_coe_apply]
       have hexp : 2 * (Real.pi : ℂ) * Complex.I * (-s : ℤ) * (θ : ℂ) /
           ((2 * Real.pi - 0 : ℝ) : ℂ) = ((-(s * θ) : ℝ) : ℂ) * Complex.I := by
         push_cast; field_simp [hpi]; ring
       rw [hexp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
         Real.cos_neg, Real.sin_neg]; push_cast; ring
-  have heval (s : ℤ) : fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) s =
+  have heval (s : ℤ) : AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ (p θ : ℂ)) s =
       (((1 / (2 * Real.pi)) * ∫ θ in (0 : ℝ)..(2 * Real.pi), p θ * Real.cos (s * θ) : ℝ) : ℂ) -
       (((1 / (2 * Real.pi)) * ∫ θ in (0 : ℝ)..(2 * Real.pi), p θ * Real.sin (s * θ) : ℝ) : ℂ) *
         Complex.I := by
-    rw [fourierCoeffOn_eq_integral]; simp_rw [hker s]
+    rw [AddCircle.fourierCoeffOn_eq_integral]; simp_rw [hker s]
     have hc1 : Continuous fun θ : ℝ ↦ ((p θ * Real.cos (s * θ) : ℝ) : ℂ) := by fun_prop
     have hc2 : Continuous fun θ : ℝ ↦ ((p θ * Real.sin (s * θ) : ℝ) : ℂ) * Complex.I := by
       fun_prop
@@ -1028,18 +1035,20 @@ theorem hasSum_algebraicArea_curveOfSupportFun {p : ℝ → ℝ}
   have hfL2 := memLp_two_Ioc_two_pi (f := f) (Complex.continuous_ofReal.comp hp.continuous)
   have hf'L2 := memLp_two_Ioc_two_pi (f := f') (Complex.continuous_ofReal.comp hp'.continuous)
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-  have hP0 : HasSum (fun n : ℤ ↦ Real.pi * ‖fourierCoeffOn Real.two_pi_pos f n‖ ^ 2)
+  have hP0 : HasSum (fun n : ℤ ↦ Real.pi * ‖AddCircle.fourierCoeffOn Real.two_pi_pos f n‖ ^ 2)
       ((1 / 2) * ∫ θ in (0 : ℝ)..(2 * Real.pi), p θ ^ 2) := by
-    convert (hasSum_sq_fourierCoeffOn Real.two_pi_pos hfL2).mul_left Real.pi using 1
+    convert (AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hfL2).mul_left Real.pi using 1
     simp only [smul_eq_mul, f, Complex.norm_real, Real.norm_eq_abs, sq_abs, sub_zero]
     field_simp [hpi]
-  have hP1 : HasSum (fun n : ℤ ↦ Real.pi * (n : ℝ) ^ 2 * ‖fourierCoeffOn Real.two_pi_pos f n‖ ^ 2)
+  have hP1 : HasSum (fun n : ℤ ↦
+    Real.pi * (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeffOn Real.two_pi_pos f n‖ ^ 2)
       ((1 / 2) * ∫ θ in (0 : ℝ)..(2 * Real.pi), deriv p θ ^ 2) := by
     convert (TauCeti.hasSum_sq_frequency_mul_sq_fourierCoeffOn Real.two_pi_pos hf_ac hff' hfab
       hf'L2).mul_left Real.pi using 1
     · funext n; rw [sub_zero]; field_simp [hpi]
     · simp only [f', Complex.norm_real, Real.norm_eq_abs, sq_abs, sub_zero]; field_simp [hpi]
-  let g : ℤ → ℝ := fun n ↦ Real.pi * (1 - (n : ℝ) ^ 2) * ‖fourierCoeffOn Real.two_pi_pos f n‖ ^ 2
+  let g : ℤ → ℝ :=
+    fun n ↦ Real.pi * (1 - (n : ℝ) ^ 2) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos f n‖ ^ 2
   have hZ : HasSum g (algebraicArea (curveOfSupportFun p)) := by
     have harea := algebraicArea_eq_half_integral_sq_sub_deriv_sq
       (isClosedUnitLegendreCurve_curveOfSupportFun hp hper)

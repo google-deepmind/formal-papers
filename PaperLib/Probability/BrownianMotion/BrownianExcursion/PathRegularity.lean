@@ -218,7 +218,7 @@ private lemma ae_limsup_of_pairwise_indepSet_const {Ω : Type*} [MeasurableSpace
 private lemma hasLaw_sub_eval_stdBrownianBridgeMeasure {c d : unitInterval} (hcd : c ≤ d) :
     HasLaw (fun γ : C(unitInterval, ℝ) ↦ γ d - γ c)
       (gaussianReal 0 ⟨((d : ℝ) - (c : ℝ)) * (1 - ((d : ℝ) - (c : ℝ))),
-        mul_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd)) (by linarith [c.2.1, d.2.2])⟩)
+        mul_nonneg (sub_nonneg.mpr hcd) (by linarith [c.property.1, d.property.2])⟩)
       stdBrownianBridgeMeasure := by
   have hgp : IsGaussianProcess (fun (_ : Unit) (γ : C(unitInterval, ℝ)) ↦ γ d - γ c)
       stdBrownianBridgeMeasure := by
@@ -251,7 +251,7 @@ private lemma hasLaw_sub_eval_stdBrownianBridgeMeasure {c d : unitInterval} (hcd
       min_eq_left (Subtype.coe_le_coe.mpr hcd)]; ring
   rw [hmean, hvar]; congr 1; ext
   exact Real.coe_toNNReal _ (mul_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd))
-    (by linarith [c.2.1, d.2.2]))
+    (by linarith [c.property.1, d.property.2]))
 
 private lemma measureReal_gaussianReal_ge_le {v : ℝ≥0} {σSq r : ℝ}
     (hv : (v : ℝ) ≤ σSq) (hσ : 0 < σSq) (hr : 0 ≤ r) :
@@ -273,7 +273,7 @@ private lemma measureReal_abs_sub_eval_stdBrownianBridgeMeasure_le
       2 * Real.exp (-r ^ 2 / (2 * ((d : ℝ) - (c : ℝ)))) := by
   let Δ : ℝ := (d : ℝ) - (c : ℝ)
   have hΔ : 0 < Δ := sub_pos.mpr (Subtype.coe_lt_coe.mpr hcd)
-  let v : ℝ≥0 := ⟨Δ * (1 - Δ), mul_nonneg hΔ.le (by linarith [c.2.1, d.2.2])⟩
+  let v : ℝ≥0 := ⟨Δ * (1 - Δ), mul_nonneg hΔ.le (by linarith [c.property.1, d.property.2])⟩
   have hv_le : (v : ℝ) ≤ Δ := by change Δ * (1 - Δ) ≤ Δ; nlinarith [sq_nonneg Δ]
   have hlaw : (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).map
       (fun γ : C(unitInterval, ℝ) ↦ γ d - γ c) = gaussianReal 0 v :=
@@ -317,16 +317,16 @@ private lemma measureReal_zero_on_Icc_le {a b : unitInterval} (ha : 0 < a) (hlt 
   let h : ℝ := ((b : ℝ) - (a : ℝ)) / (N : ℝ); have hh_pos : 0 < h := div_pos hba hN_real
   let δ : ℝ := ((m : ℝ) ^ 3)⁻¹; have hδ_pos : 0 < δ := by positivity
   let grid : Fin (N + 1) → unitInterval := fun k ↦
-    ⟨(a : ℝ) + (k : ℝ) * h, by linarith [a.2.1, mul_nonneg (Nat.cast_nonneg k.1) hh_pos.le], by
-      have hk : (k : ℝ) ≤ (N : ℝ) := by exact_mod_cast Nat.le_of_lt_succ k.2
+    ⟨(a : ℝ) + (k : ℝ) * h, by linarith [a.property.1, show 0 ≤ (k : ℝ) * h by positivity], by
+      have hk : (k : ℝ) ≤ (N : ℝ) := by exact_mod_cast Nat.le_of_lt_succ k.isLt
       have : (k : ℝ) * h ≤ (b : ℝ) - (a : ℝ) := by
         dsimp [h]; rw [mul_div_assoc', div_le_iff₀ hN_real]; nlinarith
-      linarith [b.2.2]⟩
+      linarith [b.property.2]⟩
   have hgrid_lt (k : Fin N) : grid k.castSucc < grid k.succ := by
-    rw [← Subtype.coe_lt_coe]; change (a : ℝ) + (k.1 : ℝ) * h < (a : ℝ) + ((k.1 + 1 : ℕ) : ℝ) * h
+    rw [← Subtype.coe_lt_coe]; change (a : ℝ) + (k : ℝ) * h < (a : ℝ) + ((k.val + 1 : ℕ) : ℝ) * h
     push_cast; linarith
   have hgrid_sub (k : Fin N) : (grid k.succ : ℝ) - (grid k.castSucc : ℝ) = h := by
-    change ((a : ℝ) + ((k.1 + 1 : ℕ) : ℝ) * h) - ((a : ℝ) + (k.1 : ℝ) * h) = h; push_cast; ring
+    change ((a : ℝ) + ((k.val + 1 : ℕ) : ℝ) * h) - ((a : ℝ) + (k : ℝ) * h) = h; push_cast; ring
   let A (k : Fin N) : Set (Fin 3 → C(unitInterval, ℝ)) := {B | ∀ i, |B i (grid k.castSucc)| ≤ δ}
   let B₁ (k : Fin N) (i : Fin 3) : Set (Fin 3 → C(unitInterval, ℝ)) :=
     {B | δ / 2 ≤ |B i (grid k.succ) - B i (grid k.castSucc)|}
@@ -382,7 +382,7 @@ private lemma measureReal_zero_on_Icc_le {a b : unitInterval} (ha : 0 < a) (hlt 
         ext; rw [hgrid_sub k, show (c₀ : ℝ) + h * (r_pt : ℝ) = (t : ℝ) by
           change (c₀ : ℝ) + h * (((t : ℝ) - (c₀ : ℝ)) / h) = (t : ℝ)
           rw [mul_div_cancel₀ _ hh_pos.ne']; ring,
-          Set.coe_projIcc, min_eq_right t.2.2, max_eq_right t.2.1]
+          Set.coe_projIcc, min_eq_right t.property.2, max_eq_right t.property.1]
       have hresc : subBridge c₀ d₀ (B i) t = Real.sqrt h * rescaleSubBridge c₀ d₀ (B i) r_pt := by
         rw [rescaleSubBridge_apply (hgrid_lt k) (B i) r_pt, hproj, hgrid_sub k,
           ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.mpr hh_pos).ne', one_mul]
@@ -409,16 +409,16 @@ private lemma measureReal_zero_on_Icc_le {a b : unitInterval} (ha : 0 < a) (hlt 
     have hcoord : (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)) S₀ ≤
         ENNReal.ofReal (C₁ * δ) := by
       have ht₀_ge : (a : ℝ) ≤ (t₀ : ℝ) := by
-        change (a : ℝ) ≤ (a : ℝ) + (k.1 : ℝ) * h; linarith [show 0 ≤ (k.1 : ℝ) * h by positivity]
+        change (a : ℝ) ≤ (a : ℝ) + (k : ℝ) * h; linarith [show 0 ≤ (k : ℝ) * h by positivity]
       have ht₀_le : (t₀ : ℝ) ≤ (b : ℝ) := by
-        have hk : (k.1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast k.2.le
-        change (a : ℝ) + (k.1 : ℝ) * h ≤ (b : ℝ)
-        have : (k.1 : ℝ) * h ≤ (b : ℝ) - (a : ℝ) := by
+        have hk : (k.val : ℝ) ≤ (N : ℝ) := by exact_mod_cast k.isLt.le
+        change (a : ℝ) + (k.val : ℝ) * h ≤ (b : ℝ)
+        have : (k.val : ℝ) * h ≤ (b : ℝ) - (a : ℝ) := by
           dsimp [h]; rw [mul_div_assoc', div_le_iff₀ hN_real]; nlinarith
         linarith
-      let v₀ : ℝ≥0 := ⟨(t₀ : ℝ) * (1 - (t₀ : ℝ)), mul_nonneg t₀.2.1 (sub_nonneg.mpr t₀.2.2)⟩
+      let v₀ : ℝ≥0 := ⟨(t₀ : ℝ) * (1 - (t₀ : ℝ)), mul_nonneg t₀.prop.1 (sub_nonneg.mpr t₀.prop.2)⟩
       have hv₀_ge : (a : ℝ) * (1 - (b : ℝ)) ≤ (v₀ : ℝ) :=
-        mul_le_mul ht₀_ge (by linarith) (sub_nonneg.mpr hb.le) t₀.2.1
+        mul_le_mul ht₀_ge (by linarith) (sub_nonneg.mpr hb.le) t₀.property.1
       have hv₀_ne : v₀ ≠ 0 := fun hv0 ↦ by
         have h0 : (v₀ : ℝ) = 0 := congrArg NNReal.toReal hv0; linarith
       rw [show S₀ = (fun γ : C(unitInterval, ℝ) ↦ γ t₀) ⁻¹' Set.Icc (-δ) δ by
@@ -432,7 +432,7 @@ private lemma measureReal_zero_on_Icc_le {a b : unitInterval} (ha : 0 < a) (hlt 
     have hpi_le : μ3 (A k) ≤ ENNReal.ofReal ((C₁ * δ) ^ 3) := by
       rw [show A k = Set.univ.pi (fun _ : Fin 3 ↦ S₀) by ext B; simp [A, S₀, t₀], Measure.pi_pi]
       simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      exact (pow_le_pow_left' hcoord 3).trans_eq (ENNReal.ofReal_pow (by positivity) 3).symm
+      exact (pow_le_pow_left hcoord 3).trans_eq (ENNReal.ofReal_pow (by positivity) 3).symm
     have hreal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hpi_le
     rw [ENNReal.toReal_ofReal (by positivity)] at hreal
     exact hreal.trans_eq (by dsimp [δ]; field_simp [hm_pos.ne'])
@@ -607,7 +607,7 @@ private lemma ae_eventually_small_wiener_triple :
     have hcoord (i : Fin 3) :
         Integrable (fun w : Fin 3 → C(unitInterval, ℝ) ↦ (w i t) ^ 2) μW3 ∧
           ∫ w, (w i t) ^ 2 ∂μW3 = (t : ℝ) := by
-      let vt : ℝ≥0 := ⟨t.1, t.2.1⟩
+      let vt : ℝ≥0 := ⟨t.val, t.property.1⟩
       have heval : Measurable (fun w : Fin 3 → C(unitInterval, ℝ) ↦ w i t) :=
         (ContinuousMap.measurable_eval t).comp (measurable_pi_apply i)
       have hmap : μW3.map (fun w : Fin 3 → C(unitInterval, ℝ) ↦ w i t) = gaussianReal 0 vt := by
@@ -967,7 +967,7 @@ theorem ae_inf_lt_left_stdBrownianExcursionMeasure {a b : unitInterval}
       pow_le_pow_left₀ hr_pos.le (hγ s hs0 (hsε.trans_le (min_le_left _ _))) 2
     have hexp : ‖(1 - (s : ℝ)) • v + c • x‖ ^ 2 =
         (1 - (s : ℝ)) ^ 2 * r ^ 2 + 2 * (1 - (s : ℝ)) * c * r * ⟪u, x⟫ + c ^ 2 * ‖x‖ ^ 2 := by
-      rw [norm_add_sq_real, norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.2.2),
+      rw [norm_add_sq_real, norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.property.2),
         Real.norm_of_nonneg hc_pos.le, inner_smul_left, inner_smul_right]
       have hvu : ⟪v, x⟫ = r * ⟪u, x⟫ := by
         nth_rw 1 [show v = r • u by
@@ -975,7 +975,7 @@ theorem ae_inf_lt_left_stdBrownianExcursionMeasure {a b : unitInterval}
         rw [inner_smul_left]; simp
       rw [hvu]; simp only [conj_trivial]; dsimp [r]; ring
     have h1 : (1 - (s : ℝ)) ^ 2 * r ^ 2 ≤ r ^ 2 := by
-      nlinarith [sq_nonneg r, show (1 - (s : ℝ)) ^ 2 ≤ 1 by nlinarith [s.2.1, s.2.2]]
+      nlinarith [sq_nonneg r, show (1 - (s : ℝ)) ^ 2 ≤ 1 by nlinarith [s.property.1, s.property.2]]
     have h2 : 2 * (1 - (s : ℝ)) * c * r * ⟪u, x⟫ ≤ -c * r * Real.sqrt (s : ℝ) := by
       have h1s : (1 : ℝ) ≤ 2 * (1 - (s : ℝ)) := by
         linarith [hsε.trans_le ((min_le_right _ _).trans (min_le_left _ _))]
@@ -1003,20 +1003,21 @@ theorem ae_inf_lt_left_stdBrownianExcursionMeasure {a b : unitInterval}
   have hts_lt : (a : ℝ) + (1 - (a : ℝ)) * (s : ℝ) < (b : ℝ) := by
     linarith [(lt_div_iff₀ h1a).mp hsδ]
   let t : unitInterval := ⟨(a : ℝ) + (1 - (a : ℝ)) * (s : ℝ),
-    by linarith [a.2.1, show 0 ≤ (1 - (a : ℝ)) * (s : ℝ) by positivity], hts_lt.le.trans b.2.2⟩
+    by linarith [a.property.1, show 0 ≤ (1 - (a : ℝ)) * (s : ℝ) by positivity],
+    hts_lt.le.trans b.property.2⟩
   have ht_gt : a < t := by
     rw [← Subtype.coe_lt_coe]; change (a : ℝ) < (a : ℝ) + (1 - (a : ℝ)) * (s : ℝ); nlinarith
   refine ⟨t, ⟨ht_gt, Subtype.coe_lt_coe.mp hts_lt⟩, ?_⟩
   have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one
       ((a : ℝ) + (((1 : unitInterval) : ℝ) - (a : ℝ)) * (s : ℝ)) = t := by
     ext; rw [Set.coe_projIcc]; change max 0 (min 1 (t : ℝ)) = (t : ℝ)
-    rw [min_eq_right t.2.2, max_eq_right t.2.1]
+    rw [min_eq_right t.property.2, max_eq_right t.property.1]
   have hcoord_eq (i : Fin 3) :
       B i t = (1 - (s : ℝ)) * B i a + Real.sqrt (1 - (a : ℝ)) * Γ B i s := by
     have hdecomp :=
       congrArg (fun f : C(unitInterval, ℝ) ↦ f t) (subBridge_add_outsideBridge a 1 (B i))
-    simp only [ContinuousMap.add_apply] at hdecomp
-    have hout := outsideBridge_apply_of_mem_Icc ha1 ⟨ht_gt.le, t.2.2⟩ (B i)
+    simp only [add_apply] at hdecomp
+    have hout := outsideBridge_apply_of_mem_Icc ha1 ⟨ht_gt.le, t.property.2⟩ (B i)
     rw [h1 i, mul_zero, add_zero, show (((1 : unitInterval) : ℝ) - (t : ℝ)) /
       (((1 : unitInterval) : ℝ) - (a : ℝ)) = 1 - (s : ℝ) by
         change (1 - ((a : ℝ) + (1 - (a : ℝ)) * (s : ℝ))) / (1 - (a : ℝ)) = 1 - (s : ℝ)
@@ -1157,7 +1158,7 @@ private lemma continuous_disjointWeight (q₁ p₂ q₂ : unitInterval) :
     Continuous (disjointWeight q₁ p₂ q₂) := by
   have hc (u : unitInterval) : Continuous fun t : unitInterval ↦
       min (t : ℝ) (u : ℝ) - (t : ℝ) * (u : ℝ) :=
-    (continuous_subtype_val.min continuous_const).sub (continuous_subtype_val.mul continuous_const)
+    (continuous_subtypeVal.min continuous_const).sub (continuous_subtypeVal.mul continuous_const)
   exact (continuous_const.mul ((hc p₂).sub (hc q₁))).add (continuous_const.mul (hc q₂))
 
 private def disjointDecouple (q₁ p₂ q₂ : unitInterval) (γ : C(unitInterval, ℝ)) :
@@ -1393,14 +1394,14 @@ theorem ae_sInf_ne_of_disjoint_stdBrownianExcursionMeasure
       rw [show shiftPath (f, x) '' Set.Icc p₂ q₂ = (fun t ↦ ‖x + fvec t‖) '' Set.Icc p₂ q₂ from
         Set.image_congr fun t _ ↦ by
           rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
-          simp only [shiftPath, bessel3NormMap_apply, ContinuousMap.add_apply,
+          simp only [shiftPath, bessel3NormMap_apply, add_apply,
             ContinuousMap.const_apply, PiLp.add_apply, fvec, Real.norm_eq_abs, sq_abs]
           congr 1; ring, eq_comm]]
     exact volume_sInf_norm_add_eq_zero h₂ fvec hfvec_cont hf
   filter_upwards [hnot_S] with B hB
   have himg2 : bessel3NormMap B '' Set.Icc p₂ q₂ = shiftPath (η B, X₃ B) '' Set.Icc p₂ q₂ :=
     Set.image_congr fun t ht ↦ by
-      simp only [shiftPath, bessel3NormMap_apply, ContinuousMap.add_apply,
+      simp only [shiftPath, bessel3NormMap_apply, add_apply,
         ContinuousMap.const_apply]
       have hc (i : Fin 3) : η B i t + X₃ B i = B i t := by
         change (B i t - disjointWeight q₁ p₂ q₂ t * disjointX q₁ p₂ q₂ (B i)) +
@@ -1428,8 +1429,8 @@ theorem ae_unique_interior_min_stdBrownianExcursionMeasure {a b : unitInterval}
     rw [Set.coe_projIcc, min_eq_right h1', max_eq_right h0]
   have hQ_disj : ∀ᵐ (e : C(unitInterval, ℝ))
       ∂(stdBrownianExcursionMeasure : Measure C(unitInterval, ℝ)), ∀ q : Q,
-        sInf (e '' Set.Icc (pr q.1.1) (pr q.1.2.1)) ≠
-          sInf (e '' Set.Icc (pr q.1.2.2.1) (pr q.1.2.2.2)) := by
+        sInf (e '' Set.Icc (pr q.val.1) (pr q.val.2.1)) ≠
+          sInf (e '' Set.Icc (pr q.val.2.2.1) (pr q.val.2.2.2)) := by
     refine ae_all_iff.mpr fun ⟨⟨r₁, s₁, r₂, s₂⟩, hr₁, h1, h12, h2, hs₂⟩ ↦ ?_
     have ha0 : (0 : ℝ) < (a : ℝ) := ha; have hb1 : (b : ℝ) < 1 := hb
     have h1' : (r₁ : ℝ) < (s₁ : ℝ) := by exact_mod_cast h1
@@ -1469,10 +1470,10 @@ theorem ae_unique_interior_min_stdBrownianExcursionMeasure {a b : unitInterval}
   obtain ⟨s₂, hts2, hs2b⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr ht_lt_b)
   have hq_mem : (r₁, s₁, r₂, s₂) ∈ Q := ⟨har1, by exact_mod_cast hr1m.trans hms1,
     by exact_mod_cast hs1r2, by exact_mod_cast hr2t.trans hts2, hs2b⟩
-  have hp1_c := hq_coe r₁ (by linarith [a.2.1]) (by linarith [b.2.2])
-  have hq1_c := hq_coe s₁ (by linarith [a.2.1]) (by linarith [b.2.2])
-  have hp2_c := hq_coe r₂ (by linarith [a.2.1]) (by linarith [b.2.2])
-  have hq2_c := hq_coe s₂ (by linarith [a.2.1]) (by linarith [b.2.2])
+  have hp1_c := hq_coe r₁ (by linarith [a.property.1]) (by linarith [b.property.2])
+  have hq1_c := hq_coe s₁ (by linarith [a.property.1]) (by linarith [b.property.2])
+  have hp2_c := hq_coe r₂ (by linarith [a.property.1]) (by linarith [b.property.2])
+  have hq2_c := hq_coe s₂ (by linarith [a.property.1]) (by linarith [b.property.2])
   have hsInf_eq (u w x : unitInterval) (hu : a ≤ u) (hw : w ≤ b) (hx : x ∈ Set.Icc u w)
       (hxm : e x = sInf (e '' Set.Icc a b)) : sInf (e '' Set.Icc u w) = sInf (e '' Set.Icc a b) :=
     le_antisymm ((csInf_le (isCompact_Icc.image e.continuous).bddBelow ⟨x, hx, rfl⟩).trans_eq hxm)

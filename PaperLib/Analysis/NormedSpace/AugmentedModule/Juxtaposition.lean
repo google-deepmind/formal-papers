@@ -39,6 +39,12 @@ resulting integral Banach `(Λ, τ)`-module `NormedSpace.lpIntegralBanachModule`
   identity.
 * `NormedSpace.lpIntegralBanachModule`: the canonical integral Banach `(Λ, τ)`-module
   `Lp 𝕜 p (I.cubeMeasure n)` in $\mathscr{A}^p_\Lambda$.
+
+## References
+
+* Hanpeng Gao, Shengda Liu, Yu-Zhe Liu, Yucheng Wang, *Normed modules and The Stieltjes
+  integrations of functions defined on finite-dimensional algebras*, arXiv:2406.00161 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -547,7 +553,7 @@ theorem memLp_juxtaposeFun [NormedAddCommGroup E] (I : SubdivisionMeasureSpace) 
     (hg_meas : ∀ δ : Fin n → Bool, StronglyMeasurable (g δ))
     (hg_mem : ∀ δ : Fin n → Bool, MemLp (g δ) p (I.cubeMeasure n)) :
     MemLp (I.juxtaposeFun g) p (I.cubeMeasure n) := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0]
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
       (I.stronglyMeasurable_juxtaposeFun hg_meas).aestronglyMeasurable,

@@ -4,8 +4,6 @@ public import PaperLib.CategoryTheory.RegularCategory.Coslice
 public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import Mathlib.AlgebraicTopology.ModelCategory.Over
 
-import PaperLib.CategoryTheory.MorphismProperty.Functorial
-
 /-!
 # Retract Stability, Slice/Coslice, and Binary Product Model Category Constructions
 
@@ -20,8 +18,7 @@ factorizations.
 - `HomotopicalAlgebra.IsCofibrant.of_retract`, `CategoryTheory.Retract.isCofibrant`,
   `HomotopicalAlgebra.IsFibrant.of_retract`, `CategoryTheory.Retract.isFibrant`.
 - `HomotopicalAlgebra.isCofibrant_over_iff`, `HomotopicalAlgebra.isFibrant_over_iff`,
-  `HomotopicalAlgebra.ModelCategory.under`, `HomotopicalAlgebra.isCofibrant_under_iff`,
-  `HomotopicalAlgebra.isFibrant_under_iff`.
+  `HomotopicalAlgebra.isCofibrant_under_iff`, `HomotopicalAlgebra.isFibrant_under_iff`.
 - `HomotopicalAlgebra.ModelCategory.prod`, `HomotopicalAlgebra.isCofibrant_prod_iff`,
   `HomotopicalAlgebra.isFibrant_prod_iff`.
 -/
@@ -86,7 +83,7 @@ theorem isFibrant [HomotopicalAlgebra.CategoryWithFibrations C] [HasTerminal C]
 
 end CategoryTheory.Retract
 
-/-! ### Part 2: Slice Object Characterizations and Coslice (`Under S`) Model Category -/
+/-! ### Part 2: Slice (`Over S`) and Coslice (`Under S`) Object Characterizations -/
 
 namespace HomotopicalAlgebra
 
@@ -117,150 +114,10 @@ theorem isFibrant_over_iff [CategoryWithFibrations C] [(fibrations C).RespectsIs
 
 end OverObjects
 
-section UnderModelCategory
+section UnderObjects
 
-variable {C : Type u} [Category.{v} C] (S : C)
+variable {C : Type u} [Category.{v} C] {S : C}
 
-section UnderCofibrations
-
-variable [CategoryWithCofibrations C]
-
-/-- Induced cofibrations on `Under S` via `MorphismProperty.under`. -/
-instance instCategoryWithCofibrationsUnder : CategoryWithCofibrations (Under S) :=
-  ⟨(cofibrations C).under⟩
-
-/-- Definitional equality identifying `cofibrations (Under S)` with `(cofibrations C).under`. -/
-lemma cofibrations_under_def : cofibrations (Under S) = (cofibrations C).under := rfl
-
-variable {S} in
-/-- A morphism in `Under S` is a cofibration iff its underlying morphism in `C` is a
-cofibration. -/
-@[simp, grind =]
-lemma cofibrations_under_iff {X Y : Under S} (f : X ⟶ Y) :
-    Cofibration f ↔ Cofibration f.right := by
-  simp only [cofibration_iff, cofibrations_under_def, MorphismProperty.under_iff]
-
-variable {S} in
-/-- Projections from `Under S` to `C` preserve cofibrations. -/
-instance instCofibrationRightUnder {X Y : Under S} (f : X ⟶ Y) [Cofibration f] :
-    Cofibration f.right := by rwa [← cofibrations_under_iff]
-
-/-- Retract stability of cofibrations transfers from `C` to `Under S`. -/
-instance instIsStableUnderRetractsCofibrationsUnder [(cofibrations C).IsStableUnderRetracts] :
-    (cofibrations (Under S)).IsStableUnderRetracts := by
-  rw [cofibrations_under_def]; infer_instance
-
-end UnderCofibrations
-
-section UnderFibrations
-
-variable [CategoryWithFibrations C]
-
-/-- Induced fibrations on `Under S` via `MorphismProperty.under`. -/
-instance instCategoryWithFibrationsUnder : CategoryWithFibrations (Under S) :=
-  ⟨(fibrations C).under⟩
-
-/-- Definitional equality identifying `fibrations (Under S)` with `(fibrations C).under`. -/
-lemma fibrations_under_def : fibrations (Under S) = (fibrations C).under := rfl
-
-variable {S} in
-/-- A morphism in `Under S` is a fibration iff its underlying morphism in `C` is a fibration. -/
-@[simp, grind =]
-lemma fibrations_under_iff {X Y : Under S} (f : X ⟶ Y) :
-    Fibration f ↔ Fibration f.right := by
-  simp only [fibration_iff, fibrations_under_def, MorphismProperty.under_iff]
-
-variable {S} in
-/-- Projections from `Under S` to `C` preserve fibrations. -/
-instance instFibrationRightUnder {X Y : Under S} (f : X ⟶ Y) [Fibration f] :
-    Fibration f.right := by rwa [← fibrations_under_iff]
-
-/-- Retract stability of fibrations transfers from `C` to `Under S`. -/
-instance instIsStableUnderRetractsFibrationsUnder [(fibrations C).IsStableUnderRetracts] :
-    (fibrations (Under S)).IsStableUnderRetracts := by
-  rw [fibrations_under_def]; infer_instance
-
-end UnderFibrations
-
-section UnderWeakEquivalences
-
-variable [CategoryWithWeakEquivalences C]
-
-/-- Induced weak equivalences on `Under S` via `MorphismProperty.under`. -/
-instance instCategoryWithWeakEquivalencesUnder : CategoryWithWeakEquivalences (Under S) :=
-  ⟨(weakEquivalences C).under⟩
-
-/-- Definitional equality identifying `weakEquivalences (Under S)` with
-`(weakEquivalences C).under`. -/
-lemma weakEquivalences_under_def : weakEquivalences (Under S) = (weakEquivalences C).under := rfl
-
-variable {S} in
-/-- A morphism in `Under S` is a weak equivalence iff its underlying morphism in `C` is a weak
-equivalence. -/
-@[simp, grind =]
-lemma weakEquivalences_under_iff {X Y : Under S} (f : X ⟶ Y) :
-    WeakEquivalence f ↔ WeakEquivalence f.right := by
-  simp only [weakEquivalence_iff, weakEquivalences_under_def, MorphismProperty.under_iff]
-
-variable {S} in
-/-- Projections from `Under S` to `C` preserve weak equivalences. -/
-instance instWeakEquivalenceRightUnder {X Y : Under S} (f : X ⟶ Y) [WeakEquivalence f] :
-    WeakEquivalence f.right := by rwa [← weakEquivalences_under_iff]
-
-/-- Retract stability of weak equivalences transfers from `C` to `Under S`. -/
-instance instIsStableUnderRetractsWeakEquivalencesUnder
-    [(weakEquivalences C).IsStableUnderRetracts] :
-    (weakEquivalences (Under S)).IsStableUnderRetracts := by
-  rw [weakEquivalences_under_def]; infer_instance
-
-/-- Two-out-of-three for weak equivalences transfers from `C` to `Under S`. -/
-instance instHasTwoOutOfThreeWeakEquivalencesUnder
-    [(weakEquivalences C).HasTwoOutOfThreeProperty] :
-    (weakEquivalences (Under S)).HasTwoOutOfThreeProperty := by
-  rw [weakEquivalences_under_def, MorphismProperty.under_eq_inverseImage]; infer_instance
-
-end UnderWeakEquivalences
-
-/-- Trivial cofibrations in `Under S` coincide with `(trivialCofibrations C).under`. -/
-@[simp]
-theorem trivialCofibrations_under_eq
-    [CategoryWithWeakEquivalences C] [CategoryWithCofibrations C] :
-    trivialCofibrations (Under S) = (trivialCofibrations C).under := rfl
-
-/-- Trivial fibrations in `Under S` coincide with `(trivialFibrations C).under`. -/
-@[simp]
-theorem trivialFibrations_under_eq
-    [CategoryWithWeakEquivalences C] [CategoryWithFibrations C] :
-    trivialFibrations (Under S) = (trivialFibrations C).under := rfl
-
-section UnderFactorization
-
-variable [CategoryWithWeakEquivalences C] [CategoryWithCofibrations C] [CategoryWithFibrations C]
-
-/-- Trivial-cofibration/fibration factorizations transfer from `C` to `Under S`. -/
-instance instHasFactorizationTrivialCofibrationsFibrationsUnder
-    [(trivialCofibrations C).HasFactorization (fibrations C)] :
-    (trivialCofibrations (Under S)).HasFactorization (fibrations (Under S)) := by
-  rw [fibrations_under_def, trivialCofibrations_under_eq]; infer_instance
-
-/-- Cofibration/trivial-fibration factorizations transfer from `C` to `Under S`. -/
-instance instHasFactorizationCofibrationsTrivialFibrationsUnder
-    [(cofibrations C).HasFactorization (trivialFibrations C)] :
-    (cofibrations (Under S)).HasFactorization (trivialFibrations (Under S)) := by
-  rw [cofibrations_under_def, trivialFibrations_under_eq]; infer_instance
-
-end UnderFactorization
-
-namespace ModelCategory
-
-/-- The induced closed model category structure on the coslice category `Under S`. -/
-instance under [ModelCategory C] : ModelCategory (Under S) where
-  cm4a i p _ _ _ := by exact HasLiftingProperty.under i p
-  cm4b i p _ _ _ := by exact HasLiftingProperty.under i p
-
-end ModelCategory
-
-variable {S} in
 /-- An object `X` of `Under S` is cofibrant if and only if `X.hom` is a cofibration in `C`. -/
 @[simp (high), grind =]
 theorem isCofibrant_under_iff [CategoryWithCofibrations C] [(cofibrations C).RespectsIso]
@@ -271,7 +128,6 @@ theorem isCofibrant_under_iff [CategoryWithCofibrations C] [(cofibrations C).Res
     (Under.homMk X.hom (id_comp X.hom) : Under.mk (𝟙 S) ⟶ X) Under.mkIdInitial,
     cofibrations_under_iff]; rfl
 
-variable {S} in
 /-- An object `X` of `Under S` is fibrant if and only if `X.right` is fibrant in `C`. -/
 @[simp (high), grind =]
 theorem isFibrant_under_iff [CategoryWithFibrations C] [(fibrations C).RespectsIso]
@@ -286,7 +142,7 @@ theorem isFibrant_under_iff [CategoryWithFibrations C] [(fibrations C).RespectsI
     (Under.homMk (terminal.from X.right) (terminal.hom_ext _ _) :
       X ⟶ Under.mk (terminal.from S)) hTerm, fibrations_under_iff, isFibrant_iff]; rfl
 
-end UnderModelCategory
+end UnderObjects
 
 end HomotopicalAlgebra
 

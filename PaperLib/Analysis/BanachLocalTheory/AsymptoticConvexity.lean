@@ -52,6 +52,11 @@ implications, finite-dimensional base cases, linear upper modulus bounds, Hilber
 - `AsymptoticConvexity.isPWeakStarAUC_lp_two`, `AsymptoticConvexity.isWeakStarAUC_lp_two`,
   `AsymptoticConvexity.not_isWeakStarAMUC_lp_one`: `2`-`AUC^*` on `ℓ₂(ℕ, ℝ)` and `ℓ₁(ℕ, ℝ)`
   sharpness.
+
+## References
+
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,8 @@ theorem bot_mem_weakStarCofSubspaces [FiniteDimensional 𝕜 X] :
     simp only [mem_image, SetLike.mem_coe, Submodule.mem_bot, exists_eq_left, map_zero,
       mem_iInter, mem_ofPred_eq]
     exact ⟨fun hw x ↦ by rw [← hw]; rfl, fun hw ↦ DFunLike.ext _ _ fun x ↦ (hw x).symm⟩
-  exact heq ▸ isClosed_iInter fun x ↦ isClosed_eq (WeakDual.eval_continuous x) continuous_const
+  exact heq ▸ isClosed_iInter fun x ↦
+    isClosed_eq (WeakDual.continuous_eval continuous_id x) continuous_const
 
 /-- Membership characterization for `AsymptoticConvexity.kerInterSubspace`. -/
 @[simp]
@@ -188,7 +194,8 @@ theorem weakStarKerInterSubspace_mem_weakStarCofSubspaces {m : ℕ} (x : Fin m �
     refine ⟨fun ⟨z, hz, hw⟩ i ↦ hw ▸ hz i,
       fun hw ↦ ⟨WeakDual.toStrongDual w, fun i ↦ ?_, WeakDual.toWeakDual_toStrongDual w⟩⟩
     rw [WeakDual.coe_toStrongDual]; exact hw i
-  exact heq ▸ isClosed_iInter fun i ↦ isClosed_eq (WeakDual.eval_continuous (x i)) continuous_const
+  exact heq ▸ isClosed_iInter fun i ↦
+    isClosed_eq (WeakDual.continuous_eval continuous_id (x i)) continuous_const
 
 /-- Every weak$^*$-closed finite-codimensional subspace of `StrongDual 𝕜 X` is also norm-closed
 of finite codimension. -/
@@ -240,7 +247,7 @@ variable (𝕜 X : Type*) [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜
 
 /-- Local norm modulus of asymptotic uniform convexity `δ̄_X(t, x)` at `x` and scale `t`. -/
 def aucModulusAt (t : ℝ) (x : X) : ℝ :=
-  ⨆ Y : cofSubspaces 𝕜 X, ⨅ y : {y : Y.1 // ‖(y : X)‖ = 1}, (‖x + (t : 𝕜) • (y : X)‖ - 1)
+  ⨆ Y : cofSubspaces 𝕜 X, ⨅ y : {y : Y.val // ‖(y : X)‖ = 1}, (‖x + (t : 𝕜) • (y : X)‖ - 1)
 
 /-- Norm modulus of asymptotic uniform convexity `δ̄_X(t)` at scale `t`. -/
 def aucModulus (t : ℝ) : ℝ := ⨅ x : {x : X // ‖x‖ = 1}, aucModulusAt 𝕜 X t x
@@ -255,7 +262,7 @@ def IsAUC : Prop :=
 /-- Local norm modulus of asymptotic midpoint uniform convexity `δ̂_X(t, x)` at `x` and
 scale `t`. -/
 def amucModulusAt (t : ℝ) (x : X) : ℝ :=
-  ⨆ Y : cofSubspaces 𝕜 X, ⨅ y : {y : Y.1 // ‖(y : X)‖ = 1},
+  ⨆ Y : cofSubspaces 𝕜 X, ⨅ y : {y : Y.val // ‖(y : X)‖ = 1},
     (max ‖x + (t : 𝕜) • (y : X)‖ ‖x - (t : 𝕜) • (y : X)‖ - 1)
 
 /-- Norm modulus of asymptotic midpoint uniform convexity `δ̂_X(t)` at scale `t`. -/
@@ -272,7 +279,7 @@ def IsAMUC : Prop :=
 /-- Local weak$^*$ modulus of asymptotic uniform convexity `δ̄^*_X(t, x^*)` at `x^*` and
 scale `t`. -/
 def weakStarAucModulusAt (t : ℝ) (xStar : StrongDual 𝕜 X) : ℝ :=
-  ⨆ Z : weakStarCofSubspaces 𝕜 X, ⨅ zStar : {z : Z.1 // ‖(z : StrongDual 𝕜 X)‖ = 1},
+  ⨆ Z : weakStarCofSubspaces 𝕜 X, ⨅ zStar : {z : Z.val // ‖(z : StrongDual 𝕜 X)‖ = 1},
     (‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖ - 1)
 
 /-- Weak$^*$ modulus of asymptotic uniform convexity `δ̄^*_X(t)` at scale `t`. -/
@@ -291,7 +298,7 @@ def IsWeakStarAUC : Prop :=
 /-- Local weak$^*$ modulus of asymptotic midpoint uniform convexity `δ̂^*_X(t, x^*)` at `x^*`
 and scale `t`. -/
 def weakStarAmucModulusAt (t : ℝ) (xStar : StrongDual 𝕜 X) : ℝ :=
-  ⨆ Z : weakStarCofSubspaces 𝕜 X, ⨅ zStar : {z : Z.1 // ‖(z : StrongDual 𝕜 X)‖ = 1},
+  ⨆ Z : weakStarCofSubspaces 𝕜 X, ⨅ zStar : {z : Z.val // ‖(z : StrongDual 𝕜 X)‖ = 1},
     (max ‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖
       ‖xStar - (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖ - 1)
 
@@ -349,14 +356,14 @@ private lemma bddAbove_cofSubspaces_iInf {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     (S : Set (Submodule 𝕜 E)) (f : E → ℝ) (hf0 : ∀ y : E, 0 ≤ f y) {C : ℝ}
     (hf1 : ∀ y : E, ‖y‖ = 1 → f y ≤ C) :
-    BddAbove (Set.range fun Y : S ↦ ⨅ y : {y : Y.1 // ‖(y : E)‖ = 1}, (f (y : E) - 1)) := by
+    BddAbove (Set.range fun Y : S ↦ ⨅ y : {y : Y.val // ‖(y : E)‖ = 1}, (f (y : E) - 1)) := by
   refine ⟨max 0 (C - 1), ?_⟩
   rintro _ ⟨Y, rfl⟩
-  by_cases hne : Nonempty {y : Y.1 // ‖(y : E)‖ = 1}
+  by_cases hne : Nonempty {y : Y.val // ‖(y : E)‖ = 1}
   · obtain ⟨y₀⟩ := hne
-    exact (ciInf_le (bddBelow_sphere_sub_one Y.1 f hf0) y₀).trans
-      ((sub_le_sub_right (hf1 (y₀ : E) y₀.2) 1).trans (le_max_right _ _))
-  · have : IsEmpty {y : Y.1 // ‖(y : E)‖ = 1} := not_nonempty_iff.mp hne
+    exact (ciInf_le (bddBelow_sphere_sub_one Y.val f hf0) y₀).trans
+      ((sub_le_sub_right (hf1 (y₀ : E) y₀.property) 1).trans (le_max_right _ _))
+  · have : IsEmpty {y : Y.val // ‖(y : E)‖ = 1} := not_nonempty_iff.mp hne
     dsimp only; rw [Real.iInf_of_isEmpty]; exact le_max_left _ _
 
 private lemma norm_add_smul_le {𝕜 E : Type*} [RCLike 𝕜]
@@ -376,14 +383,14 @@ private lemma bddBelow_modAt_range {𝕜 E : Type*} [RCLike 𝕜]
     (g : E → E → ℝ) (hg0 : ∀ x y : E, 0 ≤ g x y) {C : ℝ}
     (hg1 : ∀ x y : E, ‖x‖ = 1 → ‖y‖ = 1 → g x y ≤ C) :
     BddBelow (Set.range fun u : {u : E // ‖u‖ = 1} ↦
-      ⨆ Y : S, ⨅ y : {y : Y.1 // ‖(y : E)‖ = 1}, (g u.1 (y : E) - 1)) := by
+      ⨆ Y : S, ⨅ y : {y : Y.val // ‖(y : E)‖ = 1}, (g u.val (y : E) - 1)) := by
   obtain ⟨Y₀, hY₀⟩ := hS_ne
   refine ⟨-1, ?_⟩
   rintro _ ⟨u, rfl⟩
-  have hle_u := le_ciSup (bddAbove_cofSubspaces_iInf S (g u.1) (hg0 u.1)
-    (fun y hy ↦ hg1 u.1 y u.2 hy)) ⟨Y₀, hY₀⟩
+  have hle_u := le_ciSup (bddAbove_cofSubspaces_iInf S (g u.val) (hg0 u.val)
+    (fun y hy ↦ hg1 u.val y u.property hy)) ⟨Y₀, hY₀⟩
   by_cases hne_y : Nonempty {y : Y₀ // ‖(y : E)‖ = 1}
-  · exact (le_ciInf fun y ↦ by linarith [hg0 u.1 (y : E)]).trans hle_u
+  · exact (le_ciInf fun y ↦ by linarith [hg0 u.val (y : E)]).trans hle_u
   · have : IsEmpty {y : Y₀ // ‖(y : E)‖ = 1} := not_nonempty_iff.mp hne_y
     dsimp only at hle_u; rw [Real.iInf_of_isEmpty] at hle_u; linarith
 
@@ -394,31 +401,31 @@ private lemma le_modInfSup_of_forall {𝕜 E : Type*} [RCLike 𝕜]
     (hg1 : ∀ x y : E, ‖x‖ = 1 → ‖y‖ = 1 → g x y ≤ C) {b : ℝ}
     (hbound : ∀ x : E, ‖x‖ = 1 → ∃ Y ∈ S, ∀ y : Y, ‖(y : E)‖ = 1 → 1 + b ≤ g x (y : E)) :
     b ≤ ⨅ x : {x : E // ‖x‖ = 1},
-      ⨆ Y : S, ⨅ y : {y : Y.1 // ‖(y : E)‖ = 1}, (g x.1 (y : E) - 1) := by
+      ⨆ Y : S, ⨅ y : {y : Y.val // ‖(y : E)‖ = 1}, (g x.val (y : E) - 1) := by
   obtain ⟨u₀, hu₀⟩ := exists_unit_mem_of_mem_cofSubspaces 𝕜 hinfE (top_mem_cofSubspaces 𝕜 E)
   have : Nonempty {x : E // ‖x‖ = 1} := ⟨⟨(u₀ : E), hu₀⟩⟩
   refine le_ciInf fun x ↦ ?_
-  obtain ⟨Y, hY, hy_bound⟩ := hbound x.1 x.2
+  obtain ⟨Y, hY, hy_bound⟩ := hbound x.val x.property
   obtain ⟨y₀, hy₀⟩ := exists_unit_mem_of_mem_cofSubspaces 𝕜 hinfE (hS_sub hY)
   have : Nonempty {y : Y // ‖(y : E)‖ = 1} := ⟨⟨y₀, hy₀⟩⟩
-  have hinf_y : b ≤ ⨅ y : {y : Y // ‖(y : E)‖ = 1}, (g x.1 (y : E) - 1) :=
-    le_ciInf fun y ↦ by linarith [hy_bound y.1 y.2]
-  exact hinf_y.trans (le_ciSup (bddAbove_cofSubspaces_iInf S (g x.1) (hg0 x.1)
-    (fun y hy ↦ hg1 x.1 y x.2 hy)) ⟨Y, hY⟩)
+  have hinf_y : b ≤ ⨅ y : {y : Y // ‖(y : E)‖ = 1}, (g x.val (y : E) - 1) :=
+    le_ciInf fun y ↦ by linarith [hy_bound y.val y.property]
+  exact hinf_y.trans (le_ciSup (bddAbove_cofSubspaces_iInf S (g x.val) (hg0 x.val)
+    (fun y hy ↦ hg1 x.val y x.property hy)) ⟨Y, hY⟩)
 
 private lemma exists_mem_of_lt_modInfSup {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {S : Set (Submodule 𝕜 E)} (hS_ne : S.Nonempty)
     (g : E → E → ℝ) (hg0 : ∀ x y : E, 0 ≤ g x y) {C : ℝ}
     (hg1 : ∀ x y : E, ‖x‖ = 1 → ‖y‖ = 1 → g x y ≤ C) {b : ℝ}
     (hlt : b < ⨅ x : {x : E // ‖x‖ = 1},
-      ⨆ Y : S, ⨅ y : {y : Y.1 // ‖(y : E)‖ = 1}, (g x.1 (y : E) - 1)) :
+      ⨆ Y : S, ⨅ y : {y : Y.val // ‖(y : E)‖ = 1}, (g x.val (y : E) - 1)) :
     ∀ x : E, ‖x‖ = 1 → ∃ Y ∈ S, ∀ y : Y, ‖(y : E)‖ = 1 → 1 + b ≤ g x (y : E) := by
   intro x hx
   have : Nonempty S := hS_ne.to_subtype
   have hlt_x := hlt.trans_le (ciInf_le (bddBelow_modAt_range hS_ne g hg0 hg1) ⟨x, hx⟩)
   obtain ⟨Y, hY_lt⟩ := exists_lt_of_lt_ciSup hlt_x
-  refine ⟨Y.1, Y.2, fun y hy ↦ ?_⟩
-  linarith [ciInf_le (bddBelow_sphere_sub_one Y.1 (g x) (hg0 x)) ⟨y, hy⟩]
+  refine ⟨Y.val, Y.property, fun y hy ↦ ?_⟩
+  linarith [ciInf_le (bddBelow_sphere_sub_one Y.val (g x) (hg0 x)) ⟨y, hy⟩]
 
 private lemma exists_pos_iff_modInfSup_pos {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] (hinfE : ¬ FiniteDimensional 𝕜 E)
@@ -427,7 +434,7 @@ private lemma exists_pos_iff_modInfSup_pos {𝕜 E : Type*} [RCLike 𝕜]
     (hg1 : ∀ x y : E, ‖x‖ = 1 → ‖y‖ = 1 → g x y ≤ C) :
     (∃ δ : ℝ, 0 < δ ∧ ∀ x : E, ‖x‖ = 1 → ∃ Y ∈ S, ∀ y : Y, ‖(y : E)‖ = 1 → 1 + δ ≤ g x (y : E)) ↔
       0 < ⨅ x : {x : E // ‖x‖ = 1},
-        ⨆ Y : S, ⨅ y : {y : Y.1 // ‖(y : E)‖ = 1}, (g x.1 (y : E) - 1) :=
+        ⨆ Y : S, ⨅ y : {y : Y.val // ‖(y : E)‖ = 1}, (g x.val (y : E) - 1) :=
   ⟨fun ⟨_, hδ, hb⟩ ↦ hδ.trans_le (le_modInfSup_of_forall hinfE hS_sub g hg0 hg1 hb),
     fun hpos ↦ ⟨_, half_pos hpos,
       exists_mem_of_lt_modInfSup hS_ne g hg0 hg1 (half_lt_self hpos)⟩⟩
@@ -637,7 +644,7 @@ theorem IsUKKStar.isSymmetricUKKStar (h : IsUKKStar 𝕜 X) : IsSymmetricUKKStar
 /-- Every finite-dimensional normed space is `AUC`. -/
 theorem isAUC_of_finiteDimensional [FiniteDimensional 𝕜 X] : IsAUC 𝕜 X := fun _ _ ↦
   ⟨1, zero_lt_one, fun _ _ ↦ ⟨⊥, bot_mem_cofSubspaces 𝕜 X, fun y hy ↦ by
-    rw [(Submodule.mem_bot 𝕜).mp y.2, norm_zero] at hy; exact absurd hy zero_ne_one⟩⟩
+    rw [(Submodule.mem_bot 𝕜).mp y.property, norm_zero] at hy; exact absurd hy zero_ne_one⟩⟩
 
 /-- Every finite-dimensional normed space is `AMUC`. -/
 theorem isAMUC_of_finiteDimensional [FiniteDimensional 𝕜 X] : IsAMUC 𝕜 X :=
@@ -647,7 +654,7 @@ theorem isAMUC_of_finiteDimensional [FiniteDimensional 𝕜 X] : IsAMUC 𝕜 X :
 theorem isPWeakStarAUC_one_of_finiteDimensional [FiniteDimensional 𝕜 X] :
     IsPWeakStarAUC 𝕜 1 X :=
   ⟨le_rfl, 1, zero_lt_one, fun _ _ _ _ _ ↦ ⟨⊥, bot_mem_weakStarCofSubspaces 𝕜 X, fun zStar hz ↦ by
-    rw [(Submodule.mem_bot 𝕜).mp zStar.2, norm_zero] at hz; exact absurd hz zero_ne_one⟩⟩
+    rw [(Submodule.mem_bot 𝕜).mp zStar.property, norm_zero] at hz; exact absurd hz zero_ne_one⟩⟩
 
 /-- Every finite-dimensional normed space has `AUC^*` dual. -/
 theorem isWeakStarAUC_of_finiteDimensional [FiniteDimensional 𝕜 X] : IsWeakStarAUC 𝕜 X :=
@@ -673,11 +680,11 @@ theorem weakStarAucModulus_le_self (hinf : ¬ FiniteDimensional 𝕜 X) {t : ℝ
   have : Nonempty (weakStarCofSubspaces 𝕜 X) := ⟨⟨⊤, top_mem_weakStarCofSubspaces 𝕜 X⟩⟩
   refine ciSup_le fun Z ↦ ?_
   obtain ⟨z₀, hz₀⟩ := exists_unit_mem_of_mem_cofSubspaces 𝕜 hinf_dual
-    (weakStarCofSubspaces_subset_cofSubspaces 𝕜 X Z.2)
-  have hle_z := ciInf_le (bddBelow_sphere_sub_one Z.1
+    (weakStarCofSubspaces_subset_cofSubspaces 𝕜 X Z.property)
+  have hle_z := ciInf_le (bddBelow_sphere_sub_one Z.val
     (fun z ↦ ‖(x₀ : StrongDual 𝕜 X) + (t : 𝕜) • z‖) (fun _ ↦ norm_nonneg _)) ⟨z₀, hz₀⟩
   have htri := norm_add_smul_le (𝕜 := 𝕜) (x₀ : StrongDual 𝕜 X) (z₀ : StrongDual 𝕜 X) t hz₀
-  rw [x₀.2, abs_of_nonneg ht] at htri; linarith
+  rw [x₀.property, abs_of_nonneg ht] at htri; linarith
 
 end ModuliAPI
 
@@ -691,16 +698,16 @@ theorem weakStarAucModulusAt_le_weakStarAmucModulusAt (t : ℝ) (xStar : StrongD
   have : Nonempty (weakStarCofSubspaces 𝕜 X) := ⟨⟨⊤, top_mem_weakStarCofSubspaces 𝕜 X⟩⟩
   refine ciSup_le fun Z ↦ ?_
   have hinner :
-      (⨅ zStar : {z : Z.1 // ‖(z : StrongDual 𝕜 X)‖ = 1},
+      (⨅ zStar : {z : Z.val // ‖(z : StrongDual 𝕜 X)‖ = 1},
         (‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖ - 1)) ≤
-      (⨅ zStar : {z : Z.1 // ‖(z : StrongDual 𝕜 X)‖ = 1},
+      (⨅ zStar : {z : Z.val // ‖(z : StrongDual 𝕜 X)‖ = 1},
         (max ‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖
           ‖xStar - (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖ - 1)) := by
-    by_cases hne : Nonempty {z : Z.1 // ‖(z : StrongDual 𝕜 X)‖ = 1}
-    · exact le_ciInf fun zStar ↦ (ciInf_le (bddBelow_sphere_sub_one Z.1
+    by_cases hne : Nonempty {z : Z.val // ‖(z : StrongDual 𝕜 X)‖ = 1}
+    · exact le_ciInf fun zStar ↦ (ciInf_le (bddBelow_sphere_sub_one Z.val
         (fun z ↦ ‖xStar + (t : 𝕜) • z‖) fun _ ↦ norm_nonneg _) zStar).trans
         (sub_le_sub_right (le_max_left _ _) 1)
-    · have : IsEmpty {z : Z.1 // ‖(z : StrongDual 𝕜 X)‖ = 1} := not_nonempty_iff.mp hne
+    · have : IsEmpty {z : Z.val // ‖(z : StrongDual 𝕜 X)‖ = 1} := not_nonempty_iff.mp hne
       simp
   exact hinner.trans (le_ciSup (bddAbove_cofSubspaces_iInf (weakStarCofSubspaces 𝕜 X)
     (fun z ↦ max ‖xStar + (t : 𝕜) • z‖ ‖xStar - (t : 𝕜) • z‖)
@@ -746,12 +753,12 @@ theorem nonneg_weakStarAmucModulusAt (t : ℝ) {xStar : StrongDual 𝕜 X} (hx :
     (fun _ ↦ le_max_of_le_left (norm_nonneg _))
     (fun z hz ↦ max_le (norm_add_smul_le xStar z t hz) (norm_sub_smul_le xStar z t hz))) Z₀
   change _ ≤ weakStarAmucModulusAt 𝕜 X t xStar at hsup
-  by_cases hne : Nonempty {z : Z₀.1 // ‖(z : StrongDual 𝕜 X)‖ = 1}
-  · have h1 : -η ≤ ⨅ zStar : {z : Z₀.1 // ‖(z : StrongDual 𝕜 X)‖ = 1},
+  by_cases hne : Nonempty {z : Z₀.val // ‖(z : StrongDual 𝕜 X)‖ = 1}
+  · have h1 : -η ≤ ⨅ zStar : {z : Z₀.val // ‖(z : StrongDual 𝕜 X)‖ = 1},
         (max ‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖
           ‖xStar - (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖ - 1) := le_ciInf fun zStar ↦ by
       have hz0 : (zStar : StrongDual 𝕜 X) u = 0 :=
-        (mem_weakStarKerInterSubspace_iff 𝕜 X ![u] _).mp zStar.1.2 0
+        (mem_weakStarKerInterSubspace_iff 𝕜 X ![u] _).mp zStar.val.property 0
       have hnorm1 : 1 - η ≤ ‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖ := by
         calc 1 - η ≤ ‖xStar u‖ := hu_eval
           _ = ‖(xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)) u‖ := by simp [hz0]
@@ -761,13 +768,13 @@ theorem nonneg_weakStarAmucModulusAt (t : ℝ) {xStar : StrongDual 𝕜 X} (hx :
       linarith [le_max_left ‖xStar + (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖
         ‖xStar - (t : 𝕜) • (zStar : StrongDual 𝕜 X)‖]
     linarith
-  · have : IsEmpty {z : Z₀.1 // ‖(z : StrongDual 𝕜 X)‖ = 1} := not_nonempty_iff.mp hne
+  · have : IsEmpty {z : Z₀.val // ‖(z : StrongDual 𝕜 X)‖ = 1} := not_nonempty_iff.mp hne
     rw [Real.iInf_of_isEmpty] at hsup; linarith
 
 /-- Nonnegativity of `weakStarAmucModulus` for any `t : ℝ`. -/
 theorem nonneg_weakStarAmucModulus (t : ℝ) : 0 ≤ weakStarAmucModulus 𝕜 X t := by
   by_cases hne : Nonempty {xStar : StrongDual 𝕜 X // ‖xStar‖ = 1}
-  · exact le_ciInf fun xStar ↦ nonneg_weakStarAmucModulusAt 𝕜 X t xStar.2
+  · exact le_ciInf fun xStar ↦ nonneg_weakStarAmucModulusAt 𝕜 X t xStar.property
   · have : IsEmpty {xStar : StrongDual 𝕜 X // ‖xStar‖ = 1} := not_nonempty_iff.mp hne
     rw [weakStarAmucModulus, Real.iInf_of_isEmpty]
 
@@ -789,7 +796,7 @@ theorem weakStarAmucModulus_le_amucModulus_dual (t : ℝ) :
     weakStarAmucModulus 𝕜 X t ≤ amucModulus 𝕜 (StrongDual 𝕜 X) t := by
   by_cases hne : Nonempty {xStar : StrongDual 𝕜 X // ‖xStar‖ = 1}
   · refine le_ciInf fun xStar ↦ (ciInf_le ⟨0, by
-      rintro _ ⟨u, rfl⟩; exact nonneg_weakStarAmucModulusAt 𝕜 X t u.2⟩ xStar).trans ?_
+      rintro _ ⟨u, rfl⟩; exact nonneg_weakStarAmucModulusAt 𝕜 X t u.property⟩ xStar).trans ?_
     have : Nonempty (weakStarCofSubspaces 𝕜 X) := ⟨⟨⊤, top_mem_weakStarCofSubspaces 𝕜 X⟩⟩
     exact ciSup_le fun Z ↦ le_ciSup (bddAbove_cofSubspaces_iInf
       (cofSubspaces 𝕜 (StrongDual 𝕜 X))
@@ -798,7 +805,7 @@ theorem weakStarAmucModulus_le_amucModulus_dual (t : ℝ) :
       (fun _ ↦ le_max_of_le_left (norm_nonneg _))
       (fun z hz ↦ max_le (norm_add_smul_le (xStar : StrongDual 𝕜 X) z t hz)
         (norm_sub_smul_le (xStar : StrongDual 𝕜 X) z t hz)))
-      ⟨Z.1, weakStarCofSubspaces_subset_cofSubspaces 𝕜 X Z.2⟩
+      ⟨Z.val, weakStarCofSubspaces_subset_cofSubspaces 𝕜 X Z.property⟩
   · have : IsEmpty {xStar : StrongDual 𝕜 X // ‖xStar‖ = 1} := not_nonempty_iff.mp hne
     simp [weakStarAmucModulus, amucModulus]
 
@@ -824,7 +831,7 @@ private lemma exists_weakStarCofSubspace_lp_two {t : ℝ} (ht : 0 < t)
   set η : ℝ := min (1 / 2) ((Real.sqrt (1 + t ^ 2) - 1) / (8 * (1 + t)))
   have hη_pos : 0 < η := lt_min (by norm_num) (div_pos (by linarith) (by linarith))
   have hsumm : Summable fun i : ℕ ↦ ‖v i‖ ^ (2 : ℝ≥0∞).toReal :=
-    (memℓp_gen_iff (by norm_num)).mp v.2
+    (memℓp_gen_iff (by norm_num)).mp v.memℓp
   have htends : Tendsto (fun N : ℕ ↦ ∑ i ∈ Finset.range N, ‖v i‖ ^ (2 : ℕ)) atTop
       (𝓝 (∑' i : ℕ, ‖v i‖ ^ (2 : ℕ))) := by simpa using hsumm.hasSum.tendsto_sum_nat
   have htsum_eq : ∑' i : ℕ, ‖v i‖ ^ (2 : ℕ) = 1 := by
@@ -833,14 +840,14 @@ private lemma exists_weakStarCofSubspace_lp_two {t : ℝ} (ht : 0 < t)
     exact_mod_cast h2.symm
   rw [htsum_eq, Metric.tendsto_atTop] at htends
   obtain ⟨N, hN⟩ := htends (η ^ 2) (sq_pos_of_pos hη_pos)
-  refine ⟨weakStarKerInterSubspace ℝ E (fun i : Fin N ↦ lpTwoBasis i.1),
+  refine ⟨weakStarKerInterSubspace ℝ E (fun i : Fin N ↦ lpTwoBasis i.val),
     weakStarKerInterSubspace_mem_weakStarCofSubspaces ℝ E _, fun zStar hz_norm ↦ ?_⟩
   let w : E := (InnerProductSpace.toDual ℝ E).symm zStar
   have hw_norm : ‖w‖ = 1 := by rw [LinearIsometryEquiv.norm_map, hz_norm]
   have hzStar_eq : (zStar : StrongDual ℝ E) = InnerProductSpace.toDual ℝ E w :=
     ((InnerProductSpace.toDual ℝ E).apply_symm_apply zStar).symm
   have hw_zero : ∀ i < N, w i = 0 := fun i hi ↦ by
-    have hi0 := (mem_weakStarKerInterSubspace_iff ℝ E _ _).mp zStar.2 ⟨i, hi⟩
+    have hi0 := (mem_weakStarKerInterSubspace_iff ℝ E _ _).mp zStar.property ⟨i, hi⟩
     rw [hzStar_eq, InnerProductSpace.toDual_apply_apply, lpTwoBasis, lp.inner_single_right] at hi0
     simpa using hi0
   let v_head : E := ∑ i ∈ Finset.range N, lp.single 2 i (v i)
@@ -935,23 +942,23 @@ theorem not_isWeakStarAMUC_lp_one : ¬ IsWeakStarAMUC ℝ (lp (fun _ : ℕ ↦ �
   obtain ⟨δ, hδ_pos, hx⟩ := hamuc 1 zero_lt_one
   obtain ⟨Z, hZ, hz⟩ := hx (eStar 0) (heStar_norm 0)
   let d : ℕ := Module.finrank ℝ (StrongDual ℝ E ⧸ Z)
-  let q : Fin (d + 1) → (StrongDual ℝ E ⧸ Z) := fun k ↦ Submodule.Quotient.mk (eStar (k.1 + 1))
+  let q : Fin (d + 1) → (StrongDual ℝ E ⧸ Z) := fun k ↦ Submodule.Quotient.mk (eStar (k.val + 1))
   have hnot_li : ¬ LinearIndependent ℝ q := fun hli ↦ by
     have := hZ.2; have hcard := hli.fintype_card_le_finrank
     simp only [Fintype.card_fin, d] at hcard; omega
   obtain ⟨g, hsum_q, k₀, hk₀⟩ := Fintype.not_linearIndependent_iff.mp hnot_li
-  let z₀ : StrongDual ℝ E := ∑ k : Fin (d + 1), g k • eStar (k.1 + 1)
+  let z₀ : StrongDual ℝ E := ∑ k : Fin (d + 1), g k • eStar (k.val + 1)
   have hz₀_mem : z₀ ∈ Z := by
     dsimp only [z₀]; rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sum]
     simp_rw [map_smul, Submodule.mkQ_apply]; exact hsum_q
-  have hz₀_single (k : Fin (d + 1)) : z₀ (lp.single 1 (k.1 + 1) 1) = g k := by
+  have hz₀_single (k : Fin (d + 1)) : z₀ (lp.single 1 (k.val + 1) 1) = g k := by
     dsimp only [z₀]; rw [sum_apply, Finset.sum_eq_single k]
     · rw [smul_apply, heStar_apply, lp.single_apply_self, smul_eq_mul, mul_one]
     · intro j _ hne; rw [smul_apply, heStar_apply, lp.single_apply_ne, smul_eq_mul, mul_zero]
       exact fun heq ↦ hne (Fin.ext (by omega))
     · exact fun hk_mem ↦ absurd (Finset.mem_univ k) hk_mem
   have hz₀_ne : z₀ ≠ 0 := fun hzero ↦ hk₀ <| by
-    have hval := congrArg (fun f : StrongDual ℝ E ↦ f (lp.single 1 (k₀.1 + 1) 1)) hzero
+    have hval := congrArg (fun f : StrongDual ℝ E ↦ f (lp.single 1 (k₀.val + 1) 1)) hzero
     rwa [hz₀_single k₀, zero_apply] at hval
   have hz₀_norm_pos : 0 < ‖z₀‖ := norm_pos_iff.mpr hz₀_ne
   let zStar : StrongDual ℝ E := ‖z₀‖⁻¹ • z₀
@@ -960,7 +967,7 @@ theorem not_isWeakStarAMUC_lp_one : ¬ IsWeakStarAMUC ℝ (lp (fun _ : ℕ ↦ �
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hz₀_norm_pos.le),
       inv_mul_cancel₀ hz₀_norm_pos.ne']
   have hcoeff_le (k : Fin (d + 1)) : |‖z₀‖⁻¹ * g k| ≤ 1 := by
-    have hle_op := ContinuousLinearMap.le_opNorm z₀ (lp.single 1 (k.1 + 1) 1)
+    have hle_op := ContinuousLinearMap.le_opNorm z₀ (lp.single 1 (k.val + 1) 1)
     rw [lp.norm_single (by norm_num), norm_one, mul_one, hz₀_single k, Real.norm_eq_abs] at hle_op
     rw [abs_mul, abs_of_pos (inv_pos.mpr hz₀_norm_pos)]
     exact (mul_le_mul_of_nonneg_left hle_op (inv_nonneg.mpr hz₀_norm_pos.le)).trans_eq
@@ -969,33 +976,33 @@ theorem not_isWeakStarAMUC_lp_one : ¬ IsWeakStarAMUC ℝ (lp (fun _ : ℕ ↦ �
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
     rw [one_mul, add_apply, smul_apply, smul_apply, heStar_apply, Real.norm_eq_abs,
       smul_eq_mul, smul_eq_mul]
-    have hsum_z₀ : z₀ x = ∑ k : Fin (d + 1), g k * x (k.1 + 1) := by
+    have hsum_z₀ : z₀ x = ∑ k : Fin (d + 1), g k * x (k.val + 1) := by
       dsimp only [z₀]; rw [sum_apply]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_apply, heStar_apply, smul_eq_mul]
     rw [hsum_z₀]
-    have hterm_le : |x 0 + s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1))| ≤
-        |x 0| + ∑ k : Fin (d + 1), |x (k.1 + 1)| := by
-      calc |x 0 + s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1))|
-          ≤ |x 0| + |s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1))| := abs_add_le _ _
-        _ = |x 0| + |∑ k : Fin (d + 1), (‖z₀‖⁻¹ * g k) * x (k.1 + 1)| := by
+    have hterm_le : |x 0 + s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1))| ≤
+        |x 0| + ∑ k : Fin (d + 1), |x (k.val + 1)| := by
+      calc |x 0 + s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1))|
+          ≤ |x 0| + |s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1))| := abs_add_le _ _
+        _ = |x 0| + |∑ k : Fin (d + 1), (‖z₀‖⁻¹ * g k) * x (k.val + 1)| := by
             rw [abs_mul, hs, one_mul, Finset.mul_sum]; congr 2
             exact Finset.sum_congr rfl fun _ _ ↦ by ring
-        _ ≤ |x 0| + ∑ k : Fin (d + 1), |(‖z₀‖⁻¹ * g k) * x (k.1 + 1)| := by
+        _ ≤ |x 0| + ∑ k : Fin (d + 1), |(‖z₀‖⁻¹ * g k) * x (k.val + 1)| := by
             gcongr; exact Finset.abs_sum_le_sum_abs _ _
-        _ ≤ |x 0| + ∑ k : Fin (d + 1), |x (k.1 + 1)| := add_le_add le_rfl
+        _ ≤ |x 0| + ∑ k : Fin (d + 1), |x (k.val + 1)| := add_le_add le_rfl
             (Finset.sum_le_sum fun k _ ↦ by
               rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) (hcoeff_le k))
-    let S : Finset ℕ := insert 0 ((Finset.univ : Finset (Fin (d + 1))).image fun k ↦ k.1 + 1)
-    have hS_sum : ∑ n ∈ S, ‖x n‖ = |x 0| + ∑ k : Fin (d + 1), |x (k.1 + 1)| := by
+    let S : Finset ℕ := insert 0 ((Finset.univ : Finset (Fin (d + 1))).image fun k ↦ k.val + 1)
+    have hS_sum : ∑ n ∈ S, ‖x n‖ = |x 0| + ∑ k : Fin (d + 1), |x (k.val + 1)| := by
       dsimp only [S]; rw [Finset.sum_insert (by simp), Finset.sum_image]
       · simp [Real.norm_eq_abs]
       · exact fun a _ b _ hab ↦ Fin.ext (by omega)
     have hsumm1 : Summable fun n : ℕ ↦ ‖x n‖ ^ (1 : ℝ≥0∞).toReal :=
-      (memℓp_gen_iff (by norm_num)).mp x.2
+      (memℓp_gen_iff (by norm_num)).mp x.memℓp
     simp only [ENNReal.toReal_one, Real.rpow_one] at hsumm1
     have hnorm_x : ∑' n : ℕ, ‖x n‖ = ‖x‖ := by
       simpa using (lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal) x).symm
-    calc |x 0 + s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.1 + 1))|
+    calc |x 0 + s * (‖z₀‖⁻¹ * ∑ k : Fin (d + 1), g k * x (k.val + 1))|
         ≤ ∑ n ∈ S, ‖x n‖ := by linarith
       _ ≤ ∑' n : ℕ, ‖x n‖ := hsumm1.sum_le_tsum S (fun _ _ ↦ norm_nonneg _)
       _ = ‖x‖ := hnorm_x

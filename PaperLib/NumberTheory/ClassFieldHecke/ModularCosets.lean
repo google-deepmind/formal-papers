@@ -87,7 +87,7 @@ private theorem sl_coe_one :
 
 private theorem sl_det_coe (γ : SL(2, ℤ)) :
     (γ : Matrix (Fin 2) (Fin 2) ℤ).det = 1 :=
-  γ.2
+  γ.property
 
 private theorem dvd_entries_mul_left (A B : Matrix (Fin 2) (Fin 2) ℤ) {d : ℤ}
     (h00 : d ∣ B 0 0) (h01 : d ∣ B 0 1) (h10 : d ∣ B 1 0) (h11 : d ∣ B 1 1) :
@@ -468,7 +468,8 @@ theorem mdifferentiable_j_upperTriAct (a b d : ℕ) (ha : 0 < a) (hd : 0 < d) :
 noncomputable def modPolyAt (m : ℕ) (τ : ℍ) : ℂ[X] :=
   ∏ t ∈ (cosetReps m).attach,
     (Polynomial.X - Polynomial.C
-      (j (upperTriAct t.1.1 t.1.2 (m / t.1.1) (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ)))
+      (j (upperTriAct t.val.1 t.val.2 (m / t.val.1) (cosetReps_pos_a t.property)
+        (cosetReps_pos_d t.property) τ)))
 
 /-- The `k`-th coefficient of `modPolyAt m τ`, as a function `ℍ → ℂ`. -/
 noncomputable def modPolyCoeff (m : ℕ) (k : ℕ) (τ : ℍ) : ℂ :=
@@ -480,40 +481,40 @@ private theorem modPolyAt_smul_SL2Z {m : ℕ} (hm : 0 < m) (γ : SL(2, ℤ)) (τ
   have hstep : ∀ t : {x // x ∈ cosetReps m},
       ∃! t' : {x // x ∈ cosetReps m},
         ∃ δ : SL(2, ℤ),
-          (δ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m t'.1 =
-            cosetMatrix m t.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ) := by
+          (δ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m t'.val =
+            cosetMatrix m t.val * (γ : Matrix (Fin 2) (Fin 2) ℤ) := by
     intro t
-    have hdet : (cosetMatrix m t.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ)).det = m := by
-      rw [Matrix.det_mul, det_cosetMatrix t.2, sl_det_coe, mul_one]
-    have hprim : IsPrimitiveMatrix (cosetMatrix m t.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ)) :=
-      (isPrimitiveMatrix_mul_right_iff _ γ).mpr (isPrimitiveMatrix_cosetMatrix t.2)
+    have hdet : (cosetMatrix m t.val * (γ : Matrix (Fin 2) (Fin 2) ℤ)).det = m := by
+      rw [Matrix.det_mul, det_cosetMatrix t.property, sl_det_coe, mul_one]
+    have hprim : IsPrimitiveMatrix (cosetMatrix m t.val * (γ : Matrix (Fin 2) (Fin 2) ℤ)) :=
+      (isPrimitiveMatrix_mul_right_iff _ γ).mpr (isPrimitiveMatrix_cosetMatrix t.property)
     obtain ⟨t', ⟨ht', hδ⟩, huniq⟩ := existsUnique_cosetRep hm hdet hprim
-    exact ⟨⟨t', ht'⟩, hδ, fun s hs ↦ Subtype.ext (huniq s.1 ⟨s.2, hs⟩)⟩
+    exact ⟨⟨t', ht'⟩, hδ, fun s hs ↦ Subtype.ext (huniq s.val ⟨s.property, hs⟩)⟩
   let e : {x // x ∈ cosetReps m} → {x // x ∈ cosetReps m} := fun t ↦ (hstep t).choose
   have he_spec : ∀ t, ∃ δ : SL(2, ℤ),
-      (δ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m (e t).1 =
-        cosetMatrix m t.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ) := fun t ↦ (hstep t).choose_spec.1
+      (δ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m (e t).val =
+        cosetMatrix m t.val * (γ : Matrix (Fin 2) (Fin 2) ℤ) := fun t ↦ (hstep t).choose_spec.1
   have he_inj : Function.Injective e := by
     intro t₁ t₂ h
     obtain ⟨δ₁, hδ₁⟩ := he_spec t₁
     obtain ⟨δ₂, hδ₂⟩ := he_spec t₂
     rw [h] at hδ₁
-    have hmul : (((δ₁ * δ₂⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) * cosetMatrix m t₂.1 =
-        cosetMatrix m t₁.1 := by
+    have hmul : (((δ₁ * δ₂⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) * cosetMatrix m t₂.val =
+        cosetMatrix m t₁.val := by
       have h1 : ((δ₁ * δ₂⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) *
-          (cosetMatrix m t₂.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ)) =
-          cosetMatrix m t₁.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ) := by
+          (cosetMatrix m t₂.val * (γ : Matrix (Fin 2) (Fin 2) ℤ)) =
+          cosetMatrix m t₁.val * (γ : Matrix (Fin 2) (Fin 2) ℤ) := by
         rw [← hδ₂, ← hδ₁, sl_coe_mul, Matrix.mul_assoc,
           ← Matrix.mul_assoc _ (δ₂ : Matrix (Fin 2) (Fin 2) ℤ), ← sl_coe_mul, inv_mul_cancel,
           sl_coe_one, Matrix.one_mul]
       have h2 := congrArg (fun X ↦ X * ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) h1
       simpa only [Matrix.mul_assoc, ← sl_coe_mul, mul_inv_cancel, sl_coe_one,
         Matrix.mul_one] using h2
-    obtain ⟨_, _, huniq⟩ := existsUnique_cosetRep hm (det_cosetMatrix t₁.2)
-      (isPrimitiveMatrix_cosetMatrix t₁.2)
-    have ht12 : t₂.1 = t₁.1 :=
-      (huniq t₂.1 ⟨t₂.2, δ₁ * δ₂⁻¹, hmul⟩).trans
-        (huniq t₁.1 ⟨t₁.2, 1, by simp⟩).symm
+    obtain ⟨_, _, huniq⟩ := existsUnique_cosetRep hm (det_cosetMatrix t₁.property)
+      (isPrimitiveMatrix_cosetMatrix t₁.property)
+    have ht12 : t₂.val = t₁.val :=
+      (huniq t₂.val ⟨t₂.property, δ₁ * δ₂⁻¹, hmul⟩).trans
+        (huniq t₁.val ⟨t₁.property, 1, by simp⟩).symm
     exact Subtype.ext ht12.symm
   have he_bij : Function.Bijective e := Finite.injective_iff_bijective.mp he_inj
   simp only [modPolyAt]
@@ -523,13 +524,15 @@ private theorem modPolyAt_smul_SL2Z {m : ℕ} (hm : 0 < m) (γ : SL(2, ℤ)) (τ
     (fun t _ ↦ ?_)
   obtain ⟨δ, hδ⟩ := he_spec t
   congr 2
-  rw [upperTriAct_eq_matToGL hm t.2, upperTriAct_eq_matToGL hm (e t).2,
-    ← matToGL_mul_sl_smul (cosetMatrix m t.1) (by rw [det_cosetMatrix t.2]; exact_mod_cast hm) γ τ]
-  have hdet_et : 0 < (cosetMatrix m (e t).1).det := by
-    rw [det_cosetMatrix (e t).2]; exact_mod_cast hm
-  have heq : matToGL (cosetMatrix m t.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ))
-      (by rw [Matrix.det_mul, det_cosetMatrix t.2, sl_det_coe, mul_one]; exact_mod_cast hm) • τ =
-      matToGL ((δ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m (e t).1)
+  rw [upperTriAct_eq_matToGL hm t.property, upperTriAct_eq_matToGL hm (e t).property,
+    ← matToGL_mul_sl_smul (cosetMatrix m t.val)
+      (by rw [det_cosetMatrix t.property]; exact_mod_cast hm) γ τ]
+  have hdet_et : 0 < (cosetMatrix m (e t).val).det := by
+    rw [det_cosetMatrix (e t).property]; exact_mod_cast hm
+  have heq : matToGL (cosetMatrix m t.val * (γ : Matrix (Fin 2) (Fin 2) ℤ))
+      (by rw [Matrix.det_mul, det_cosetMatrix t.property, sl_det_coe,
+        mul_one]; exact_mod_cast hm) • τ =
+      matToGL ((δ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m (e t).val)
         (by rw [Matrix.det_mul, sl_det_coe, one_mul]; exact hdet_et) • τ := by
     congr 2
     ext i j
@@ -599,7 +602,7 @@ private theorem isBoundedAtImInfty_qParam_pow_mul_j_upperTriAct {m : ℕ} (_hm :
     refine ⟨1, 0, fun τ _ ↦ ?_⟩
     rw [norm_div, norm_pow, Function.Periodic.norm_qParam, Function.Periodic.norm_qParam,
       UpperHalfPlane.coe_im, UpperHalfPlane.coe_im, im_upperTriAct, div_one, div_one,
-      ← Real.exp_nat_mul, ← Real.exp_sub]
+      ← Real.exp_natCast_mul, ← Real.exp_sub]
     refine Real.exp_le_one_iff.mpr ?_
     have hadR : (a : ℝ) * d = m := by exact_mod_cast had
     have hdR : (0 : ℝ) < d := by exact_mod_cast hd
@@ -699,7 +702,7 @@ theorem meromorphicAt_cuspFunction_modPolyCoeff {m : ℕ} (hm : 0 < m) (k : ℕ)
       (fun t _ ↦ mdifferentiable_j_upperTriAct _ _ _ _ _) k
   have hbdd : IsBoundedAtImInfty (fun τ : ℍ ↦ 𝕢 1 τ ^ N * modPolyCoeff m k τ) :=
     isBoundedAtImInfty_prod_X_sub_C_coeff _ m _
-      (fun t _ ↦ isBoundedAtImInfty_qParam_pow_mul_j_upperTriAct hm t.2) k
+      (fun t _ ↦ isBoundedAtImInfty_qParam_pow_mul_j_upperTriAct hm t.property) k
   exact meromorphicAt_of_analyticAt_qParam_pow_mul one_pos N
     (analyticAt_cuspFunction_zero one_pos hper hmd hbdd)
 
@@ -805,7 +808,7 @@ private theorem qParam_one_upperTriAct {m : ℕ} (hm : 0 < m) {t : ℕ × ℕ} (
   have hd0 : ((m / t.1 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast (cosetReps_pos_d ht).ne'
   have hm0 : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
   simp only [Function.Periodic.qParam, coe_upperTriAct, Complex.ofReal_one, Complex.ofReal_natCast,
-    div_one, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    div_one, ← exp_natCast_mul, ← Complex.exp_add]
   congr 1
   field_simp [ha0, hd0, hm0]
   push_cast
@@ -925,7 +928,7 @@ theorem meromorphicAt_and_laurentQExpansion_j_upperTriAct {m : ℕ} (hm : 0 < m)
       dsimp only [F]
       ring
   have hcoeff : ∀ r : ℕ, (qExpansion (m : ℝ) h).coeff r = c r :=
-    fun r ↦ (TauCeti.UpperHalfPlane.qExpansion_coeff_unique hmR hhan hsum r).symm
+    fun r ↦ (UpperHalfPlane.qExpansion_coeff_unique hmR hhan hsum r).symm
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul hmR hhan]
   ext n
   rw [HahnSeries.coeff_single_mul, PowerSeries.coeff_coe]
@@ -1059,7 +1062,7 @@ noncomputable def formalModPoly {R : Type*} [CommRing R] (m : ℕ) (ζu : Rˣ) :
     (LaurentSeries R)[X] :=
   ∏ t ∈ (cosetReps m).attach,
     (Polynomial.X - Polynomial.C
-      (twistExpand (ζu ^ (t.1.1 * t.1.2)) (pnatSq t.1.1 (cosetReps_pos_a t.2))
+      (twistExpand (ζu ^ (t.val.1 * t.val.2)) (pnatSq t.val.1 (cosetReps_pos_a t.property))
         (HahnSeries.mapRingHom (Int.castRingHom R) jLaurentZ)))
 
 /-- Functoriality of `formalModPoly` under coefficient ring homomorphisms `φ : R →+* S`. -/
@@ -1082,32 +1085,32 @@ private theorem formalModPoly_pow_eq {R : Type*} [CommRing R] {m : ℕ} (_hm : 0
   simp only [formalModPoly]
   -- For each `t = (a, b) ∈ cosetReps m`, `t ↦ (a, (r * b) % (m / a))` permutes `cosetReps m`.
   have hmap : ∀ t : {x // x ∈ cosetReps m},
-      (t.1.1, r * t.1.2 % (m / t.1.1)) ∈ cosetReps m := by
+      (t.val.1, r * t.val.2 % (m / t.val.1)) ∈ cosetReps m := by
     intro t
-    obtain ⟨hdvd, hm0, hlt, hgcd⟩ := mem_cosetReps.mp t.2
-    have hdpos : 0 < m / t.1.1 := cosetReps_pos_d t.2
-    have hcop_d : Nat.Coprime r (m / t.1.1) := hr.coprime_dvd_right (Nat.div_dvd_of_dvd hdvd)
+    obtain ⟨hdvd, hm0, hlt, hgcd⟩ := mem_cosetReps.mp t.property
+    have hdpos : 0 < m / t.val.1 := cosetReps_pos_d t.property
+    have hcop_d : Nat.Coprime r (m / t.val.1) := hr.coprime_dvd_right (Nat.div_dvd_of_dvd hdvd)
     refine mem_cosetReps.mpr ⟨hdvd, hm0, Nat.mod_lt _ hdpos, ?_⟩
-    have hmod_gcd : Nat.gcd (r * t.1.2 % (m / t.1.1)) (m / t.1.1) =
-        Nat.gcd t.1.2 (m / t.1.1) := by
-      rw [← Nat.gcd_rec (m / t.1.1) (r * t.1.2), Nat.gcd_comm,
-        hcop_d.gcd_mul_left_cancel t.1.2]
+    have hmod_gcd : Nat.gcd (r * t.val.2 % (m / t.val.1)) (m / t.val.1) =
+        Nat.gcd t.val.2 (m / t.val.1) := by
+      rw [← Nat.gcd_rec (m / t.val.1) (r * t.val.2), Nat.gcd_comm,
+        hcop_d.gcd_mul_left_cancel t.val.2]
     rw [Nat.gcd_assoc, hmod_gcd, ← Nat.gcd_assoc, hgcd]
   let f : {x // x ∈ cosetReps m} → {x // x ∈ cosetReps m} :=
-    fun t ↦ ⟨(t.1.1, r * t.1.2 % (m / t.1.1)), hmap t⟩
+    fun t ↦ ⟨(t.val.1, r * t.val.2 % (m / t.val.1)), hmap t⟩
   have hf_inj : Function.Injective f := by
     intro t₁ t₂ h
-    have h1 : (f t₁).1.1 = (f t₂).1.1 := congrArg (fun x ↦ x.1.1) h
-    have h2 : (f t₁).1.2 = (f t₂).1.2 := congrArg (fun x ↦ x.1.2) h
+    have h1 : (f t₁).val.1 = (f t₂).val.1 := congrArg (fun x ↦ x.val.1) h
+    have h2 : (f t₁).val.2 = (f t₂).val.2 := congrArg (fun x ↦ x.val.2) h
     dsimp only [f] at h1 h2
     rw [← h1] at h2
-    have hdvd : t₁.1.1 ∣ m := (mem_cosetReps.mp t₁.2).1
-    have hcop_d : Nat.Coprime r (m / t₁.1.1) := hr.coprime_dvd_right (Nat.div_dvd_of_dvd hdvd)
-    have hmodEq : t₁.1.2 ≡ t₂.1.2 [MOD m / t₁.1.1] :=
+    have hdvd : t₁.val.1 ∣ m := (mem_cosetReps.mp t₁.property).1
+    have hcop_d : Nat.Coprime r (m / t₁.val.1) := hr.coprime_dvd_right (Nat.div_dvd_of_dvd hdvd)
+    have hmodEq : t₁.val.2 ≡ t₂.val.2 [MOD m / t₁.val.1] :=
       Nat.ModEq.cancel_left_of_coprime hcop_d.symm h2
-    have hb1 : t₁.1.2 < m / t₁.1.1 := (mem_cosetReps.mp t₁.2).2.2.1
-    have hb2 : t₂.1.2 < m / t₁.1.1 := by rw [h1]; exact (mem_cosetReps.mp t₂.2).2.2.1
-    have hb : t₁.1.2 = t₂.1.2 := by
+    have hb1 : t₁.val.2 < m / t₁.val.1 := (mem_cosetReps.mp t₁.property).2.2.1
+    have hb2 : t₂.val.2 < m / t₁.val.1 := by rw [h1]; exact (mem_cosetReps.mp t₂.property).2.2.1
+    have hb : t₁.val.2 = t₂.val.2 := by
       rw [Nat.ModEq, Nat.mod_eq_of_lt hb1, Nat.mod_eq_of_lt hb2] at hmodEq
       exact hmodEq
     exact Subtype.ext (Prod.ext h1 hb)
@@ -1117,20 +1120,22 @@ private theorem formalModPoly_pow_eq {R : Type*} [CommRing R] {m : ℕ} (_hm : 0
     (fun s _ ↦ let ⟨t, ht⟩ := hf_bij.2 s; ⟨t, Finset.mem_attach _ _, ht⟩)
     (fun t _ ↦ ?_)
   congr 2
-  have hpow : (ζu ^ r) ^ (t.1.1 * t.1.2) = ζu ^ (t.1.1 * (r * t.1.2 % (m / t.1.1))) := by
-    have had : t.1.1 * (m / t.1.1) = m := cosetReps_a_mul_d t.2
-    have hdiv := Nat.div_add_mod (r * t.1.2) (m / t.1.1)
-    have hmul : r * (t.1.1 * t.1.2) = m * (r * t.1.2 / (m / t.1.1)) +
-        t.1.1 * (r * t.1.2 % (m / t.1.1)) := by
-      calc r * (t.1.1 * t.1.2) = t.1.1 * (r * t.1.2) := by ring
-        _ = t.1.1 * (m / t.1.1 * (r * t.1.2 / (m / t.1.1)) + r * t.1.2 % (m / t.1.1)) := by
+  have hpow : (ζu ^ r) ^ (t.val.1 * t.val.2) = ζu ^ (t.val.1 * (r * t.val.2 % (m / t.val.1))) := by
+    have had : t.val.1 * (m / t.val.1) = m := cosetReps_a_mul_d t.property
+    have hdiv := Nat.div_add_mod (r * t.val.2) (m / t.val.1)
+    have hmul : r * (t.val.1 * t.val.2) = m * (r * t.val.2 / (m / t.val.1)) +
+        t.val.1 * (r * t.val.2 % (m / t.val.1)) := by
+      calc r * (t.val.1 * t.val.2) = t.val.1 * (r * t.val.2) := by ring
+        _ = t.val.1 * (m / t.val.1 * (r * t.val.2 / (m / t.val.1)) +
+          r * t.val.2 % (m / t.val.1)) := by
             rw [hdiv]
-        _ = (t.1.1 * (m / t.1.1)) * (r * t.1.2 / (m / t.1.1)) +
-            t.1.1 * (r * t.1.2 % (m / t.1.1)) := by ring
-        _ = m * (r * t.1.2 / (m / t.1.1)) + t.1.1 * (r * t.1.2 % (m / t.1.1)) := by rw [had]
+        _ = (t.val.1 * (m / t.val.1)) * (r * t.val.2 / (m / t.val.1)) +
+            t.val.1 * (r * t.val.2 % (m / t.val.1)) := by ring
+        _ = m * (r * t.val.2 / (m / t.val.1)) + t.val.1 * (r * t.val.2 % (m / t.val.1)) := by
+          rw [had]
     rw [← pow_mul, hmul, pow_add, pow_mul, hζ, one_pow, one_mul]
-  change twistExpand ((ζu ^ r) ^ (t.1.1 * t.1.2)) (pnatSq t.1.1 _) _ =
-    twistExpand (ζu ^ (t.1.1 * (r * t.1.2 % (m / t.1.1)))) (pnatSq t.1.1 _) _
+  change twistExpand ((ζu ^ r) ^ (t.val.1 * t.val.2)) (pnatSq t.val.1 _) _ =
+    twistExpand (ζu ^ (t.val.1 * (r * t.val.2 % (m / t.val.1)))) (pnatSq t.val.1 _) _
   rw [hpow]
 
 /-- Every coefficient of every Laurent coefficient of `formalModPoly m ζ` over `CyclotomicField m ℚ`
@@ -1211,7 +1216,7 @@ private theorem formalModPoly_coeff_mem_int_range {m : ℕ} (hm : 0 < m) (k : �
     simp only [Polynomial.coeff_map, HahnSeries.coeff_mapRingHom] at hcoeff
     change ((formalModPoly m ζKu).coeff k).coeff n ∈ integralClosure ℤ (CyclotomicField m ℚ)
     rw [← hcoeff]
-    exact (((formalModPoly m ζAu).coeff k).coeff n).2
+    exact (((formalModPoly m ζAu).coeff k).coeff n).property
   -- Step 3: `q ∈ ℚ` is integral over `ℤ`, hence `q ∈ ℤ`.
   have hq_int : IsIntegral ℤ q := by
     have : IsIntegral ℤ (algebraMap ℚ (CyclotomicField m ℚ) q) := hq.symm ▸ hA
@@ -1244,21 +1249,22 @@ theorem laurentQExpansion_modPolyCoeff_mem_int_range {m : ℕ} (hm : 0 < m) (k :
   set ζu : ℂˣ := Units.mk0 (Complex.exp (2 * Real.pi * Complex.I / m)) (Complex.exp_ne_zero _)
   have hprod := laurentQExpansion_prod_X_sub_C_coeff (cosetReps m).attach
     (by exact_mod_cast hm : (0 : ℝ) < m)
-    (fun t τ ↦ j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-      (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ))
-    (fun t _ ↦ (meromorphicAt_and_laurentQExpansion_j_upperTriAct hm t.2).1) k
+    (fun t τ ↦ j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+      (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ))
+    (fun t _ ↦ (meromorphicAt_and_laurentQExpansion_j_upperTriAct hm t.property).1) k
   have hL : UpperHalfPlane.laurentQExpansion (m : ℝ) (modPolyCoeff m k) =
       (formalModPoly m ζu).coeff k := by
     rw [show modPolyCoeff m k = fun τ ↦ (∏ t ∈ (cosetReps m).attach,
-        ((Polynomial.X : ℂ[X]) - Polynomial.C (j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-          (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ)))).coeff k from rfl, hprod.2]
+        ((Polynomial.X : ℂ[X]) - Polynomial.C (j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+          (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ)))).coeff k from rfl, hprod.2]
     have hpeq : ∏ i ∈ (cosetReps m).attach,
         ((Polynomial.X : (LaurentSeries ℂ)[X]) - Polynomial.C (UpperHalfPlane.laurentQExpansion
-          (m : ℝ) fun τ ↦ j (upperTriAct i.1.1 i.1.2 (m / i.1.1)
-            (cosetReps_pos_a i.2) (cosetReps_pos_d i.2) τ))) = formalModPoly m ζu := by
+          (m : ℝ) fun τ ↦ j (upperTriAct i.val.1 i.val.2 (m / i.val.1)
+            (cosetReps_pos_a i.property) (cosetReps_pos_d i.property) τ))) =
+              formalModPoly m ζu := by
       simp only [formalModPoly]
       refine Finset.prod_congr rfl fun t _ ↦ ?_
-      rw [(meromorphicAt_and_laurentQExpansion_j_upperTriAct hm t.2).2, mapRingHom_jLaurentZ]
+      rw [(meromorphicAt_and_laurentQExpansion_j_upperTriAct hm t.property).2, mapRingHom_jLaurentZ]
       rfl
     rw [hpeq]
   rw [hL]
@@ -1268,8 +1274,8 @@ theorem laurentQExpansion_modPolyCoeff_mem_int_range {m : ℕ} (hm : 0 < m) (k :
 theorem modPolyAt_def (m : ℕ) (τ : ℍ) :
     modPolyAt m τ =
       ∏ t ∈ (cosetReps m).attach,
-        (Polynomial.X - Polynomial.C (j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-          (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ))) := by
+        (Polynomial.X - Polynomial.C (j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+          (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ))) := by
   rfl
 
 /-- Unfolding identity for `modPolyCoeff`. -/
@@ -1283,11 +1289,11 @@ theorem natDegree_modPolyAt_le (m : ℕ) (τ : ℍ) :
     (modPolyAt m τ).natDegree ≤ (cosetReps m).card := by
   rw [modPolyAt_def]
   calc (∏ t ∈ (cosetReps m).attach,
-          ((Polynomial.X : ℂ[X]) - Polynomial.C (j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-            (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ)))).natDegree
+          ((Polynomial.X : ℂ[X]) - Polynomial.C (j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+            (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ)))).natDegree
       ≤ ∑ t ∈ (cosetReps m).attach,
-          ((Polynomial.X : ℂ[X]) - Polynomial.C (j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-            (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ))).natDegree :=
+          ((Polynomial.X : ℂ[X]) - Polynomial.C (j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+            (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ))).natDegree :=
         Polynomial.natDegree_prod_le _ _
     _ = (cosetReps m).card := by simp
 
@@ -1302,8 +1308,8 @@ theorem twistExpand_def {R : Type*} [CommRing R] (u : Rˣ) (k : ℕ+)
 theorem formalModPoly_def {R : Type*} [CommRing R] (m : ℕ) (ζu : Rˣ) :
     formalModPoly m ζu =
       ∏ t ∈ (cosetReps m).attach,
-        (Polynomial.X - Polynomial.C (twistExpand (ζu ^ (t.1.1 * t.1.2))
-          (⟨t.1.1 ^ 2, pow_pos (cosetReps_pos_a t.2) 2⟩ : ℕ+)
+        (Polynomial.X - Polynomial.C (twistExpand (ζu ^ (t.val.1 * t.val.2))
+          (⟨t.val.1 ^ 2, pow_pos (cosetReps_pos_a t.property) 2⟩ : ℕ+)
           (HahnSeries.mapRingHom (Int.castRingHom R) jLaurentZ))) := by
   rfl
 

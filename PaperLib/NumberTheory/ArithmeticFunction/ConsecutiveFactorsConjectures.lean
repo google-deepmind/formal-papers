@@ -26,6 +26,11 @@ together with basic structural projections and concrete finite sanity checks.
   `ArithmeticFunction.erdos679Conjecture_iff`,
   `ArithmeticFunction.erdos413Conjecture_witness_five`:
   structural projections and concrete finite shift witness.
+
+## References
+
+* Cheuk Fung (Joshua) Lau, *On the number of prime factors of consecutive integers*,
+  arXiv:2604.15042 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

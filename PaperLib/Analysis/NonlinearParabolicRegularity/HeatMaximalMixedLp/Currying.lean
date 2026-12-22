@@ -6,8 +6,8 @@ import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 
@@ -28,6 +28,11 @@ convolutions lifted to `L^r(Fin 1 → ℝ; L^r(ℝ^N))`.
 * `PDE.spatialTranslateCLM`
 * `PDE.uncurryFinOneEquiv_symm_translateLp`
 * `PDE.compLpL_convolutionLp_eq_integral`
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ private lemma memLp_uncurrySimple {N : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)] (h
     exact MemLp.zero.ae_eq hzero.symm
   · have hfin : volume (sf ⁻¹' {v}) < ⊤ := by
       have hmem_s : MemLp sf r (volume : Measure ℝ) :=
-        (Lp.memLp s.1).ae_eq (Lp.simpleFunc.toSimpleFunc_eq_toFun s).symm
+        (Lp.memLp s.val).ae_eq (Lp.simpleFunc.toSimpleFunc_eq_toFun s).symm
       have hle : ∀ t : ℝ, ‖(sf ⁻¹' {v}).indicator (fun _ => ‖v‖ₑ) t‖ₑ ≤ ‖‖sf t‖ₑ‖ₑ := fun t => by
         simp only [eNorm_eq_self]
         by_cases ht : t ∈ sf ⁻¹' {v}
@@ -151,7 +156,7 @@ private lemma memLp_uncurrySimple {N : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)] (h
       exact lt_irrefl ⊤ hpow_lt
     have hind : MemLp ((sf ⁻¹' {v}).indicator (fun _ => (1 : ℝ))) r (volume : Measure ℝ) :=
       memLp_indicator_const r (sf.measurableSet_fiber v).nullMeasurableSet (1 : ℝ) (Or.inr hfin.ne)
-    rw [memLp_iff, Measure.volume_eq_prod]
+    rw [memLp_iff_eLpNorm_of_ne_zero hr0, Measure.volume_eq_prod]
     have hprod := TauCeti.eLpNorm_prod_smul (p := r) (μ := (volume : Measure (Euc N)))
       (ν := (volume : Measure ℝ)) (Lp.aestronglyMeasurable v) hind.aestronglyMeasurable
     have hcomm : (fun z : Euc N × ℝ =>
@@ -181,14 +186,14 @@ private lemma uncurrySimpleFun_add {N : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)] (
   have h2 := coeFn_uncurrySimpleFun hrt s₁
   have h3 := coeFn_uncurrySimpleFun hrt s₂
   have h12 : (Lp.simpleFunc.toSimpleFunc (s₁ + s₂) : ℝ → LpX N r) =ᵐ[volume]
-      ((s₁.1 + s₂.1 : Lp (LpX N r) r (volume : Measure ℝ)) : ℝ → LpX N r) :=
+      ((s₁.val + s₂.val : Lp (LpX N r) r (volume : Measure ℝ)) : ℝ → LpX N r) :=
     Lp.simpleFunc.toSimpleFunc_eq_toFun (s₁ + s₂)
   have hadd_t : ∀ᵐ t ∂(volume : Measure ℝ),
       (Lp.simpleFunc.toSimpleFunc (s₁ + s₂) t : Euc N → ℝ) =ᵐ[volume]
         fun x => (Lp.simpleFunc.toSimpleFunc s₁ t : Euc N → ℝ) x +
           (Lp.simpleFunc.toSimpleFunc s₂ t : Euc N → ℝ) x := by
     filter_upwards [h12, Lp.simpleFunc.toSimpleFunc_eq_toFun s₁,
-      Lp.simpleFunc.toSimpleFunc_eq_toFun s₂, Lp.coeFn_add s₁.1 s₂.1] with t ht12 ht1 ht2 hta
+      Lp.simpleFunc.toSimpleFunc_eq_toFun s₂, Lp.coeFn_add s₁.val s₂.val] with t ht12 ht1 ht2 hta
     have heq : Lp.simpleFunc.toSimpleFunc (s₁ + s₂) t =
         Lp.simpleFunc.toSimpleFunc s₁ t + Lp.simpleFunc.toSimpleFunc s₂ t := by
       rw [ht12, hta, Pi.add_apply, ht1, ht2]
@@ -211,13 +216,13 @@ private lemma uncurrySimpleFun_smul {N : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)] 
   have h1 := coeFn_uncurrySimpleFun hrt (c • s)
   have h2 := coeFn_uncurrySimpleFun hrt s
   have hcs : (Lp.simpleFunc.toSimpleFunc (c • s) : ℝ → LpX N r) =ᵐ[volume]
-      ((c • s.1 : Lp (LpX N r) r (volume : Measure ℝ)) : ℝ → LpX N r) :=
+      ((c • s.val : Lp (LpX N r) r (volume : Measure ℝ)) : ℝ → LpX N r) :=
     Lp.simpleFunc.toSimpleFunc_eq_toFun (c • s)
   have hsm_t : ∀ᵐ t ∂(volume : Measure ℝ),
       (Lp.simpleFunc.toSimpleFunc (c • s) t : Euc N → ℝ) =ᵐ[volume]
         fun x => c * (Lp.simpleFunc.toSimpleFunc s t : Euc N → ℝ) x := by
     filter_upwards [hcs, Lp.simpleFunc.toSimpleFunc_eq_toFun s,
-      Lp.coeFn_smul c s.1] with t ht1 ht2 hts
+      Lp.coeFn_smul c s.val] with t ht1 ht2 hts
     have heq : Lp.simpleFunc.toSimpleFunc (c • s) t = c • Lp.simpleFunc.toSimpleFunc s t := by
       rw [ht1, hts, Pi.smul_apply, ht2]
     rw [heq]
@@ -241,12 +246,12 @@ private def uncurrySimpleMap (N : ℕ) (r : ℝ≥0∞) [Fact (1 ≤ r)] (hrt : 
 
 private lemma norm_uncurrySimpleMap (N : ℕ) (r : ℝ≥0∞) [Fact (1 ≤ r)] (hrt : r ≠ ⊤)
     (s : Lp.simpleFunc (LpX N r) r (volume : Measure ℝ)) :
-    ‖uncurrySimpleMap N r hrt s‖ = ‖s.1‖ := by
-  change ‖uncurrySimpleFun hrt s‖ = ‖s.1‖
+    ‖uncurrySimpleMap N r hrt s‖ = ‖s.val‖ := by
+  change ‖uncurrySimpleFun hrt s‖ = ‖s.val‖
   rw [uncurrySimpleFun, Lp.norm_toLp, Lp.norm_def]
   congr 1
   rw [eLpNorm_prod_eq_outer_time (memLp_uncurrySimple hrt s).aestronglyMeasurable,
-    ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable s.1)]
+    ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable s.val)]
   refine eLpNorm_congr_ae ?_
   filter_upwards [Lp.simpleFunc.toSimpleFunc_eq_toFun s] with t ht
   rw [ht, ← Lp.eNorm_def]
@@ -259,7 +264,7 @@ private def uncurryWholeSpaceL (N : ℕ) (r : ℝ≥0∞) [Fact (1 ≤ r)] (hrt 
 
 private lemma uncurryWholeSpaceL_simpleFunc (N : ℕ) (r : ℝ≥0∞) [Fact (1 ≤ r)] (hrt : r ≠ ⊤)
     (s : Lp.simpleFunc (LpX N r) r (volume : Measure ℝ)) :
-    uncurryWholeSpaceL N r hrt s.1 = uncurrySimpleMap N r hrt s :=
+    uncurryWholeSpaceL N r hrt s.val = uncurrySimpleMap N r hrt s :=
   LinearMap.extendOfNorm_eq (Lp.simpleFunc.denseRange hrt)
     ⟨1, fun s' => by rw [one_mul]; exact (norm_uncurrySimpleMap N r hrt s').le⟩ s
 
@@ -295,12 +300,12 @@ slice-difference `eLpNorm`. -/
 private lemma ofReal_norm_sub_uncurrySimple_eq {N : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)] (hrt : r ≠ ⊤)
     (F : Lp (LpX N r) r (volume : Measure ℝ))
     (s : Lp.simpleFunc (LpX N r) r (volume : Measure ℝ)) :
-    ENNReal.ofReal ‖uncurryWholeSpaceL N r hrt s.1 - uncurryWholeSpaceL N r hrt F‖ =
+    ENNReal.ofReal ‖uncurryWholeSpaceL N r hrt s.val - uncurryWholeSpaceL N r hrt F‖ =
       eLpNorm (fun t : ℝ => (eLpNorm (fun x : Euc N =>
         (Lp.simpleFunc.toSimpleFunc s t : Euc N → ℝ) x -
           (uncurryWholeSpaceL N r hrt F : Euc N × ℝ → ℝ) (x, t)) r volume).toReal)
         r (volume : Measure ℝ) := by
-  have heq : uncurryWholeSpaceL N r hrt s.1 = uncurrySimpleFun hrt s :=
+  have heq : uncurryWholeSpaceL N r hrt s.val = uncurrySimpleFun hrt s :=
     uncurryWholeSpaceL_simpleFunc N r hrt s
   rw [heq]
   generalize hu : uncurryWholeSpaceL N r hrt F = u
@@ -366,12 +371,12 @@ private lemma coeFn_uncurryWholeSpaceL_slice {N : ℕ} {r : ℝ≥0∞} [Fact (1
         fun x => (uncurryWholeSpaceL N r hrt F : Euc N × ℝ → ℝ) (x, t) := by
   have hr0 : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hex : ∀ n : ℕ, ∃ s : Lp.simpleFunc (LpX N r) r (volume : Measure ℝ),
-      dist s.1 F < 1 / ((n : ℝ) + 1) := fun n => by
+      dist s.val F < 1 / ((n : ℝ) + 1) := fun n => by
     obtain ⟨s, hs⟩ := Metric.mem_closure_range_iff.1 (Lp.simpleFunc.denseRange hrt F)
       (1 / ((n : ℝ) + 1)) (one_div_pos.2 (Nat.cast_add_one_pos n))
     exact ⟨s, by rwa [dist_comm]⟩
   choose s hs using hex
-  have hs_tend : Tendsto (fun n => (s n).1) atTop (𝓝 F) := by
+  have hs_tend : Tendsto (fun n => (s n).val) atTop (𝓝 F) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨n₀, hn₀⟩ := exists_nat_one_div_lt hε
@@ -387,7 +392,7 @@ private lemma coeFn_uncurryWholeSpaceL_slice {N : ℕ} {r : ℝ≥0∞} [Fact (1
     have hc := ((uncurryWholeSpaceL N r hrt).continuous.tendsto F).comp
       (hs_tend.comp hns₁_mono.tendsto_atTop)
     have hof : Tendsto (fun k => ENNReal.ofReal
-        ‖uncurryWholeSpaceL N r hrt (s (ns₁ k)).1 - uncurryWholeSpaceL N r hrt F‖)
+        ‖uncurryWholeSpaceL N r hrt (s (ns₁ k)).val - uncurryWholeSpaceL N r hrt F‖)
         atTop (𝓝 0) := by
       have h := (ENNReal.continuous_ofReal.tendsto 0).comp (tendsto_iff_norm_sub_tendsto_zero.1 hc)
       rwa [ENNReal.ofReal_zero] at h
@@ -402,7 +407,7 @@ private lemma coeFn_uncurryWholeSpaceL_slice {N : ℕ} {r : ℝ≥0∞} [Fact (1
   obtain ⟨ns₂, hns₂_mono, hns₂_ae⟩ :=
     (tendstoInMeasure_of_tendsto_eLpNorm hr0 hu_tend').exists_seq_tendsto_ae
   have hsf_ae : ∀ k, ∀ᵐ t ∂(volume : Measure ℝ),
-      Lp.simpleFunc.toSimpleFunc (s (ns₁ (ns₂ k))) t = (s (ns₁ (ns₂ k))).1 t :=
+      Lp.simpleFunc.toSimpleFunc (s (ns₁ (ns₂ k))) t = (s (ns₁ (ns₂ k))).val t :=
     fun k => Lp.simpleFunc.toSimpleFunc_eq_toFun (s (ns₁ (ns₂ k)))
   have hfin_ae : ∀ k, ∀ᵐ t ∂(volume : Measure ℝ),
       eLpNorm (fun x : Euc N =>
@@ -554,7 +559,7 @@ theorem eLpNorm_uncurryFinOneEquiv_symm {N : ℕ} {r m : ℝ≥0∞} [Fact (1 �
   have hf_meas : AEStronglyMeasurable (f : Euc N × ℝ → ℝ)
       ((volume : Measure (Euc N)).prod volume) := by
     rw [← Measure.volume_eq_prod]; exact Lp.aestronglyMeasurable f
-  exact eLpNorm_comp_measurePreserving (hf_meas.eLpNorm_prod_left (q := r)) hmp
+  exact eLpNorm_comp_measurePreserving (hf_meas.eLpNorm_prod_left (p := r)) hmp
 
 /-- Spatial translation as a continuous linear map on `L^r(ℝ^N)`. -/
 def spatialTranslateCLM {N : ℕ} (r : ℝ≥0∞) [Fact (1 ≤ r)] (h : EuclideanSpace ℝ (Fin N)) :

@@ -6,6 +6,8 @@ public import PaperLib.Dynamics.Complex.Multiplier.Defs
 public import PaperLib.Dynamics.Complex.Multiplier.Invariance
 public import Mathlib.Analysis.Analytic.Order
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.PSeries
@@ -559,7 +561,7 @@ theorem IsParabolicPeriodicPt.mem_juliaSet_iff {f : ℂ → ℂ} {p : ℕ} {z₀
       refine subset_fatouSet_of_isLocallyBoundedOn hf isOpen_univ ?_
       rw [TauCeti.isLocallyBoundedOn_def]; intro K _ hK
       choose C hC using fun r : Fin m ↦
-        (hK.image (continuous_norm.comp (hf.iterate r.1).continuous)).bddAbove
+        (hK.image (continuous_norm.comp (hf.iterate r.val).continuous)).bddAbove
       have : Nonempty (Fin m) := ⟨⟨0, hm_pos⟩⟩
       refine ⟨Finset.sup' Finset.univ Finset.univ_nonempty C, fun n z hzK ↦ ?_⟩
       rw [hiter_mod n]; let r : Fin m := ⟨n % m, Nat.mod_lt n hm_pos⟩

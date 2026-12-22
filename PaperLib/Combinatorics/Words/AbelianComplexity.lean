@@ -54,6 +54,12 @@ $\psi_w(n) = M_n - L_n + 1$, and concrete positive and sharpness witnesses.
   `InfiniteWord.oneSidedAbelianComplexity_zmod3_two`,
   `InfiniteWord.not_oneSidedAbelianComplexity_eq_max_sub_min_add_one_zmod3`:
   concrete evaluation and sharpness witnesses.
+
+## References
+
+* Jean-Paul Allouche, Narad Rampersad, Michel Rigo, Jeffrey Shallit, Manon Stipulanti, *An
+  example of an automatic sequence with non-regular abelian complexity*, arXiv:2610.03837 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 namespace InfiniteWord

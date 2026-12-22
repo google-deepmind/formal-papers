@@ -51,6 +51,11 @@ intervals.
   `ProbabilityTheory.betaAiryForm_compactSupport_interval_eq`,
   `ProbabilityTheory.IsBrownianReal.hasLaw_wienerAiryQuadIntegral_pi`: compact-interval quadratic
   form decomposition and joint product Gaussian law of Wiener integrals.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,15 +69,15 @@ namespace ProbabilityTheory
 /-! ### Admissibility and Borel measurability on `C(ℝ≥0, ℝ)` -/
 
 private def splitPath (γ : C(ℝ≥0, ℝ)) (k : ℕ) : C(unitInterval, ℝ) :=
-  ⟨fun u ↦ γ ⟨(k : ℝ) + (u : ℝ), add_nonneg (Nat.cast_nonneg k) u.2.1⟩,
-    γ.continuous.comp (Continuous.subtype_mk (continuous_const.add continuous_subtype_val) _)⟩
+  ⟨fun u ↦ γ ⟨(k : ℝ) + (u : ℝ), add_nonneg (Nat.cast_nonneg k) u.property.1⟩,
+    γ.continuous.comp (Continuous.nonnegMk (continuous_const.add continuous_subtypeVal) _)⟩
 
 private lemma measurable_splitPath : Measurable splitPath := by
   refine measurable_pi_iff.mpr fun k ↦ ?_
   rw [ContinuousMap.measurable_iff_eval_of_dense dense_univ]
   intro u _
   exact ContinuousMap.measurable_eval
-    (⟨(k : ℝ) + (u : ℝ), add_nonneg (Nat.cast_nonneg k) u.2.1⟩ : ℝ≥0)
+    (⟨(k : ℝ) + (u : ℝ), add_nonneg (Nat.cast_nonneg k) u.property.1⟩ : ℝ≥0)
 
 private lemma airyWienerPath_splitPath {γ : C(ℝ≥0, ℝ)} {x : ℝ} :
     airyWienerPath (splitPath γ) x = γ x.toNNReal - γ 0 := by
@@ -86,11 +91,11 @@ private lemma airyWienerPath_splitPath {γ : C(ℝ≥0, ℝ)} {x : ℝ} :
       simpa using Finset.sum_range_sub (fun k : ℕ ↦ γ (k : ℝ≥0)) n
     refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans htele
     have h1 : (⟨(k : ℝ) + ((1 : unitInterval) : ℝ),
-        add_nonneg (Nat.cast_nonneg k) (1 : unitInterval).2.1⟩ : ℝ≥0) =
+        add_nonneg (Nat.cast_nonneg k) (1 : unitInterval).property.1⟩ : ℝ≥0) =
         ((k + 1 : ℕ) : ℝ≥0) := by
       ext; simp
     have h0 : (⟨(k : ℝ) + ((0 : unitInterval) : ℝ),
-        add_nonneg (Nat.cast_nonneg k) (0 : unitInterval).2.1⟩ : ℝ≥0) = (k : ℝ≥0) := by
+        add_nonneg (Nat.cast_nonneg k) (0 : unitInterval).property.1⟩ : ℝ≥0) = (k : ℝ≥0) := by
       ext; simp
     change γ ⟨(k : ℝ) + ((1 : unitInterval) : ℝ), _⟩ -
       γ ⟨(k : ℝ) + ((0 : unitInterval) : ℝ), _⟩ = _
@@ -104,7 +109,7 @@ private lemma airyWienerPath_splitPath {γ : C(ℝ≥0, ℝ)} {x : ℝ} :
         t := by
       ext; simp
     have h0 : (⟨(n : ℝ) + ((0 : unitInterval) : ℝ),
-        add_nonneg (Nat.cast_nonneg n) (0 : unitInterval).2.1⟩ : ℝ≥0) = (n : ℝ≥0) := by
+        add_nonneg (Nat.cast_nonneg n) (0 : unitInterval).property.1⟩ : ℝ≥0) = (n : ℝ≥0) := by
       ext; simp
     change γ ⟨(n : ℝ) + ((t : ℝ) - (n : ℝ)), _⟩ -
       γ ⟨(n : ℝ) + ((0 : unitInterval) : ℝ), _⟩ = _
@@ -421,12 +426,12 @@ theorem canonicalWienerMeasure_betaAiryPathEigenvalue_eq_zero {β : ℝ} (hβ : 
       MeasurableSpace.comap_iSup, iSup_le_iff]
     intro t
     rw [MeasurableSpace.comap_comp]
-    have hev : (fun f : C(ℝ≥0, ℝ) ↦ f t.1) ∘ bridgePath =
-        (fun g : ℝ≥0 → ℝ ↦ g t.1) ∘
+    have hev : (fun f : C(ℝ≥0, ℝ) ↦ f t.val) ∘ bridgePath =
+        (fun g : ℝ≥0 → ℝ ↦ g t.val) ∘
           (fun (γ : C(ℝ≥0, ℝ)) (s : ℝ≥0) ↦ brownianBridge 1 (fun u f ↦ f u) s γ) := rfl
     rw [hev, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (le_iSup (fun s : ℝ≥0 ↦
-      MeasurableSpace.comap (fun g : ℝ≥0 → ℝ ↦ g s) inferInstance) t.1)
+      MeasurableSpace.comap (fun g : ℝ≥0 → ℝ ↦ g s) inferInstance) t.val)
   have hZ1_law : μ.map (fun γ : C(ℝ≥0, ℝ) ↦ γ 1) = gaussianReal 0 1 := by
     simpa using (isPreBrownianReal_eval_canonicalWienerMeasure.hasLaw_eval 1).map_eq
   let ν : Measure C(ℝ≥0, ℝ) := Q.map B_glue
@@ -1049,7 +1054,7 @@ private lemma canonicalWienerMeasure_hasLaw_wienerAiryQuadIntegral_pi
       iIndepFun_increments_of_pairwise_disjoint (N := N) A B hAB hdisj
     have hdW_law (p : Fin K × Fin (N + 1)) :
         HasLaw (dW p)
-          (gaussianReal 0 (nndist (τ N p.1 (p.2.val + 1) : ℝ) (τ N p.1 p.2.val : ℝ))) μ :=
+          (gaussianReal 0 (nnDist (τ N p.1 (p.2.val + 1) : ℝ) (τ N p.1 p.2.val : ℝ))) μ :=
       hW.hasLaw_sub (τ N p.1 (p.2.val + 1)) (τ N p.1 p.2.val)
     have hvec_gauss : HasGaussianLaw (fun (γ : C(ℝ≥0, ℝ)) p ↦ dW p γ) μ :=
       hind_dW.hasGaussianLaw fun p ↦ (hdW_law p).hasGaussianLaw
@@ -1101,7 +1106,7 @@ private lemma canonicalWienerMeasure_hasLaw_wienerAiryQuadIntegral_pi
             w p ^ 2 * (t N p.1 (p.2.val + 1) - t N p.1 p.2.val) := by
         rw [covariance_self (hmem2 p).aemeasurable,
           variance_const_mul, (hdW_law p).variance_eq, variance_id_gaussianReal,
-          coe_nndist, Real.dist_eq, hτ_coe, hτ_coe,
+          coe_nnDist, Real.dist_eq, hτ_coe, hτ_coe,
           abs_of_nonneg (sub_nonneg.mpr (ht_lt N p.1 p.2).le)]
       have hsum1 : ∑ p₁ : Fin K × Fin (N + 1), ∑ p₂ : Fin K × Fin (N + 1),
           cov[fun γ ↦ w p₁ * dW p₁ γ, fun γ ↦ w p₂ * dW p₂ γ; μ] =

@@ -28,6 +28,11 @@ supported on any shifted maximal-clique union of a chordal graph `Γ` covering
 - `Optimization.SumOfSquares.isFourierSOS_const_one`,
   `Optimization.SumOfSquares.isFourierSOS_zmodTwo_indicator_zero`,
   `Optimization.SumOfSquares.not_isFourierSOS_of_exists_neg`: concrete examples
+
+## References
+
+* Ahmad Al-Sulami, Hamza Fawzi, Shengding Sun, *Exact algorithms for quadratic optimization over
+  roots of unity*, arXiv:2508.02006 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -491,7 +491,7 @@ private lemma gamma0CosetMul_cancel {N : ℕ} (p : Gamma0Coset N) (γ : SL(2, �
   set r := gamma0CosetRep (gamma0CosetOf g hg)
   have hmul_entry : ∀ (A B : SL(2, ℤ)) (j : Fin 2),
       (A * B) 1 j = A 1 0 * B 0 j + A 1 1 * B 1 j := fun A B j ↦ by
-    change (A.1 * B.1) 1 j = _
+    change (A.val * B.val) 1 j = _
     simp [Matrix.mul_apply, Fin.sum_univ_two]
   have hmul_bot :
       ((r * γ⁻¹) 1 0 = (g * γ⁻¹) 1 0 ∧ (r * γ⁻¹) 1 1 = (g * γ⁻¹) 1 1) ∨
@@ -584,7 +584,7 @@ private def natSumNatEquivInt : ℕ ⊕ ℕ ≃ ℤ where
 
 private lemma summable_inv_sq_add_sq_sq_pos :
     Summable fun p : {p : ℕ × ℤ // 0 < p.1} ↦
-      (((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2) ^ 2)⁻¹ := by
+      (((p.val.1 : ℝ) ^ 2 + (p.val.2 : ℝ) ^ 2) ^ 2)⁻¹ := by
   have hs1 : Summable fun c : ℕ ↦ ((c : ℝ) ^ 2)⁻¹ := Real.summable_nat_pow_inv.mpr one_lt_two
   have hnat : Summable fun n : ℕ ↦ ((1 : ℝ) + (n : ℝ) ^ 2)⁻¹ := by
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
@@ -609,23 +609,24 @@ private lemma summable_inv_sq_add_sq_sq_pos :
     hs1.mul_of_nonneg hs2 (fun _ ↦ by positivity) (fun _ ↦ by positivity)
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun p ↦ ?_)
     (hprod.comp_injective Subtype.val_injective)
-  have hc1 : (1 : ℝ) ≤ (p.1.1 : ℝ) := by exact_mod_cast p.2
-  have hc2 : (1 : ℝ) ≤ (p.1.1 : ℝ) ^ 2 := by nlinarith
-  have hle : (p.1.1 : ℝ) ^ 2 * (1 + (p.1.2 : ℝ) ^ 2) ≤ ((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2) ^ 2 := by
-    nlinarith [sq_nonneg (p.1.1 : ℝ), sq_nonneg (p.1.2 : ℝ)]
-  change (((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2) ^ 2)⁻¹ ≤
-    ((p.1.1 : ℝ) ^ 2)⁻¹ * ((1 : ℝ) + (p.1.2 : ℝ) ^ 2)⁻¹
+  have hc1 : (1 : ℝ) ≤ (p.val.1 : ℝ) := by exact_mod_cast p.property
+  have hc2 : (1 : ℝ) ≤ (p.val.1 : ℝ) ^ 2 := by nlinarith
+  have hle : (p.val.1 : ℝ) ^ 2 * (1 + (p.val.2 : ℝ) ^ 2) ≤
+      ((p.val.1 : ℝ) ^ 2 + (p.val.2 : ℝ) ^ 2) ^ 2 := by
+    nlinarith [sq_nonneg (p.val.1 : ℝ), sq_nonneg (p.val.2 : ℝ)]
+  change (((p.val.1 : ℝ) ^ 2 + (p.val.2 : ℝ) ^ 2) ^ 2)⁻¹ ≤
+    ((p.val.1 : ℝ) ^ 2)⁻¹ * ((1 : ℝ) + (p.val.2 : ℝ) ^ 2)⁻¹
   rw [← mul_inv]
   exact inv_anti₀ (by positivity) hle
 
 public theorem summable_gamma0Coset_inv_sq_add_sq_sq (N : ℕ) :
     Summable fun p : {p : Gamma0Coset N // 0 < p.c} ↦
-      (((p.1.c : ℝ) ^ 2 + (p.1.d : ℝ) ^ 2) ^ 2)⁻¹ := by
+      (((p.val.c : ℝ) ^ 2 + (p.val.d : ℝ) ^ 2) ^ 2)⁻¹ := by
   let f : {p : Gamma0Coset N // 0 < p.c} → {p : ℕ × ℤ // 0 < p.1} :=
-    fun p ↦ ⟨(p.1.c, p.1.d), p.2⟩
+    fun p ↦ ⟨(p.val.c, p.val.d), p.property⟩
   have hf : Function.Injective f := fun a b h ↦ by
-    have hc : a.1.c = b.1.c := congrArg (fun z : {p : ℕ × ℤ // 0 < p.1} ↦ z.1.1) h
-    have hd : a.1.d = b.1.d := congrArg (fun z : {p : ℕ × ℤ // 0 < p.1} ↦ z.1.2) h
+    have hc : a.val.c = b.val.c := congrArg (fun z : {p : ℕ × ℤ // 0 < p.1} ↦ z.val.1) h
+    have hd : a.val.d = b.val.d := congrArg (fun z : {p : ℕ × ℤ // 0 < p.1} ↦ z.val.2) h
     exact Subtype.ext (Gamma0Coset.ext hc hd)
   exact (summable_inv_sq_add_sq_sq_pos.comp_injective hf).congr fun _ ↦ rfl
 
@@ -817,7 +818,7 @@ private lemma tsum_int_inv_normSq_sq_le {c : ℕ} (hc : 1 ≤ c) (x : ℝ) {y : 
 
 public theorem tsum_nonzero_lattice_le_div_y (x : ℝ) {y : ℝ} (hy : 1 ≤ y) :
     (∑' q : {q : ℤ × ℤ // q.1 ≠ 0},
-        y ^ 2 / (((q.1.1 : ℝ) * x + (q.1.2 : ℝ)) ^ 2 + (q.1.1 : ℝ) ^ 2 * y ^ 2) ^ 2) ≤
+        y ^ 2 / (((q.val.1 : ℝ) * x + (q.val.2 : ℝ)) ^ 2 + (q.val.1 : ℝ) ^ 2 * y ^ 2) ^ 2) ≤
       (40 * ∑' c : ℕ, (((c + 1 : ℕ) : ℝ) ^ 3)⁻¹) / y := by
   have hy0 : 0 < y := by linarith
   have hs3 : Summable fun c : ℕ ↦ (((c + 1 : ℕ) : ℝ) ^ 3)⁻¹ :=
@@ -831,8 +832,8 @@ public theorem tsum_nonzero_lattice_le_div_y (x : ℝ) {y : ℝ} (hy : 1 ≤ y) 
     have hα : 0 < α := by positivity
     let emb : ℕ × ℤ → {z : ℕ × ℤ // 0 < z.1} := fun p ↦ ⟨(p.1 + 1, p.2), Nat.succ_pos p.1⟩
     have hemb : Function.Injective emb := fun a b h ↦ by
-      have hfst : a.1 + 1 = b.1 + 1 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.1.1) h
-      have hsnd : a.2 = b.2 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.1.2) h
+      have hfst : a.1 + 1 = b.1 + 1 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.val.1) h
+      have hsnd : a.2 = b.2 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.val.2) h
       exact Prod.ext (Nat.succ.inj hfst) hsnd
     have hmaj : Summable fun p : ℕ × ℤ ↦
         (y ^ 2 / α ^ 2) * ((((p.1 + 1 : ℕ) : ℝ) ^ 2 + (p.2 : ℝ) ^ 2) ^ 2)⁻¹ :=
@@ -872,8 +873,8 @@ public theorem tsum_nonzero_lattice_le_div_y (x : ℝ) {y : ℝ} (hy : 1 ≤ y) 
         (fun p ↦ ⟨(((p.1 + 1 : ℕ) : ℤ), p.2), by omega⟩)
         (fun p ↦ ⟨(-((p.1 + 1 : ℕ) : ℤ), -p.2), by omega⟩)
       invFun := fun q ↦
-        if h : 0 < q.1.1 then Sum.inl (q.1.1.toNat - 1, q.1.2)
-        else Sum.inr ((-q.1.1).toNat - 1, -q.1.2)
+        if h : 0 < q.val.1 then Sum.inl (q.val.1.toNat - 1, q.val.2)
+        else Sum.inr ((-q.val.1).toNat - 1, -q.val.2)
       left_inv := fun s ↦ by rcases s with ⟨c, d⟩ | ⟨c, d⟩ <;> simp
       right_inv := fun ⟨⟨a, b⟩, ha⟩ ↦ by
         apply Subtype.ext
@@ -881,22 +882,23 @@ public theorem tsum_nonzero_lattice_le_div_y (x : ℝ) {y : ℝ} (hy : 1 ≤ y) 
         · simp only [h, ↓reduceDIte, Sum.elim_inl]; ext <;> simp; omega
         · simp only [h, ↓reduceDIte, Sum.elim_inr]; ext <;> simp; omega }
   rw [← Equiv.tsum_eq e]
-  have h1 : (fun p : ℕ × ℤ ↦ y ^ 2 / ((((e (Sum.inl p)).1.1 : ℝ) * x +
-      ((e (Sum.inl p)).1.2 : ℝ)) ^ 2 + ((e (Sum.inl p)).1.1 : ℝ) ^ 2 * y ^ 2) ^ 2) = g := by
+  have h1 : (fun p : ℕ × ℤ ↦ y ^ 2 / ((((e (Sum.inl p)).val.1 : ℝ) * x +
+      ((e (Sum.inl p)).val.2 : ℝ)) ^ 2 + ((e (Sum.inl p)).val.1 : ℝ) ^ 2 * y ^ 2) ^ 2) = g := by
     funext ⟨c, d⟩; simp [e, g]
-  have h2 : (fun p : ℕ × ℤ ↦ y ^ 2 / ((((e (Sum.inr p)).1.1 : ℝ) * x +
-      ((e (Sum.inr p)).1.2 : ℝ)) ^ 2 + ((e (Sum.inr p)).1.1 : ℝ) ^ 2 * y ^ 2) ^ 2) = g := by
+  have h2 : (fun p : ℕ × ℤ ↦ y ^ 2 / ((((e (Sum.inr p)).val.1 : ℝ) * x +
+      ((e (Sum.inr p)).val.2 : ℝ)) ^ 2 + ((e (Sum.inr p)).val.1 : ℝ) ^ 2 * y ^ 2) ^ 2) = g := by
     funext ⟨c, d⟩
     simp only [e, Equiv.coe_fn_mk, Sum.elim_inr, Int.cast_neg, Int.cast_natCast, g]
     congr 2; ring
   have hsum_e : (∑' s : (ℕ × ℤ) ⊕ (ℕ × ℤ),
-      y ^ 2 / ((((e s).1.1 : ℝ) * x + ((e s).1.2 : ℝ)) ^ 2 + ((e s).1.1 : ℝ) ^ 2 * y ^ 2) ^ 2) =
+      y ^ 2 / ((((e s).val.1 : ℝ) * x + ((e s).val.2 : ℝ)) ^ 2 +
+          ((e s).val.1 : ℝ) ^ 2 * y ^ 2) ^ 2) =
       (∑' p : ℕ × ℤ, g p) + ∑' p : ℕ × ℤ, g p := by
-    have hs_l : Summable ((fun s : (ℕ × ℤ) ⊕ (ℕ × ℤ) ↦ y ^ 2 / ((((e s).1.1 : ℝ) * x +
-        ((e s).1.2 : ℝ)) ^ 2 + ((e s).1.1 : ℝ) ^ 2 * y ^ 2) ^ 2) ∘ Sum.inl) := by
+    have hs_l : Summable ((fun s : (ℕ × ℤ) ⊕ (ℕ × ℤ) ↦ y ^ 2 / ((((e s).val.1 : ℝ) * x +
+        ((e s).val.2 : ℝ)) ^ 2 + ((e s).val.1 : ℝ) ^ 2 * y ^ 2) ^ 2) ∘ Sum.inl) := by
       simpa only [Function.comp_def, h1] using hg_sum
-    have hs_r : Summable ((fun s : (ℕ × ℤ) ⊕ (ℕ × ℤ) ↦ y ^ 2 / ((((e s).1.1 : ℝ) * x +
-        ((e s).1.2 : ℝ)) ^ 2 + ((e s).1.1 : ℝ) ^ 2 * y ^ 2) ^ 2) ∘ Sum.inr) := by
+    have hs_r : Summable ((fun s : (ℕ × ℤ) ⊕ (ℕ × ℤ) ↦ y ^ 2 / ((((e s).val.1 : ℝ) * x +
+        ((e s).val.2 : ℝ)) ^ 2 + ((e s).val.1 : ℝ) ^ 2 * y ^ 2) ^ 2) ∘ Sum.inr) := by
       simpa only [Function.comp_def, h2] using hg_sum
     rw [Summable.tsum_sum hs_l hs_r, h1, h2]
   rw [hsum_e]
@@ -1166,7 +1168,7 @@ public def gamma0CosetSplitEquiv (N : ℕ) :
     Unit ⊕ {p : Gamma0Coset N // 0 < p.c} ≃ Gamma0Coset N where
   toFun
     | Sum.inl () => ⟨0, 1, Or.inl ⟨rfl, rfl⟩⟩
-    | Sum.inr p => p.1
+    | Sum.inr p => p.val
   invFun := fun p ↦ if h : 0 < p.c then Sum.inr ⟨p, h⟩ else Sum.inl ()
   left_inv := fun s ↦ by
     rcases s with ⟨⟩ | ⟨p, hp⟩
@@ -1182,10 +1184,10 @@ public def gamma0CosetSplitEquiv (N : ℕ) :
 
 public theorem poincareInf_split_of_summable (N : ℕ) (g : GL (Fin 2) ℝ) (τ : ℍ)
     (hsr : Summable fun p : {p : Gamma0Coset N // 0 < p.c} ↦
-      poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * g) • τ)) :
+      poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * g) • τ)) :
     poincareInf N (g • τ) = poincareSeed (g • τ) +
       ∑' p : {p : Gamma0Coset N // 0 < p.c},
-        poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * g) • τ) := by
+        poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * g) • τ) := by
   rw [poincareInf_def, ← Equiv.tsum_eq (gamma0CosetSplitEquiv N)]
   have hsl : Summable ((fun s : Unit ⊕ {p : Gamma0Coset N // 0 < p.c} ↦
       poincareSeed (gamma0CosetRep (gamma0CosetSplitEquiv N s) • (g • τ))) ∘ Sum.inl) :=
@@ -1193,8 +1195,8 @@ public theorem poincareInf_split_of_summable (N : ℕ) (g : GL (Fin 2) ℝ) (τ 
   have hsr' : Summable ((fun s : Unit ⊕ {p : Gamma0Coset N // 0 < p.c} ↦
       poincareSeed (gamma0CosetRep (gamma0CosetSplitEquiv N s) • (g • τ))) ∘ Sum.inr) := by
     refine hsr.congr fun p ↦ ?_
-    change poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * g) • τ) =
-      poincareSeed (gamma0CosetRep p.1 • (g • τ))
+    change poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * g) • τ) =
+      poincareSeed (gamma0CosetRep p.val • (g • τ))
     rw [mul_smul]; rfl
   rw [Summable.tsum_sum hsl hsr']
   have hl_eq : ∑' _ : Unit, poincareSeed
@@ -1205,9 +1207,9 @@ public theorem poincareInf_split_of_summable (N : ℕ) (g : GL (Fin 2) ℝ) (τ 
       simp [gamma0CosetRep]
     rw [h1, one_smul]
   have hr_eq : (∑' p : {p : Gamma0Coset N // 0 < p.c},
-      poincareSeed (gamma0CosetRep p.1 • (g • τ))) =
+      poincareSeed (gamma0CosetRep p.val • (g • τ))) =
       ∑' p : {p : Gamma0Coset N // 0 < p.c},
-        poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * g) • τ) :=
+        poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * g) • τ) :=
     tsum_congr fun p ↦ by rw [mul_smul]; rfl
   simp only [gamma0CosetSplitEquiv, Equiv.coe_fn_mk, hl_eq, hr_eq]
 
@@ -1229,57 +1231,59 @@ private lemma norm_poincareSeed_le_of_im_le_one {w : ℍ} (hw : w.im ≤ 1) :
 
 private lemma summable_nonzero_lattice_inv_normSq_sq (τ : ℍ) :
     Summable fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦
-      τ.im ^ 2 / (((q.1.1 : ℝ) * τ.re + (q.1.2 : ℝ)) ^ 2 + (q.1.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2 := by
+      τ.im ^ 2 / (((q.val.1 : ℝ) * τ.re + (q.val.2 : ℝ)) ^ 2 +
+          (q.val.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2 := by
   set α : ℝ := τ.im ^ 2 / (2 * (τ.im ^ 2 + 2 * |τ.re| ^ 2 + 2))
   have hα : 0 < α := by positivity
   let e2 : {q : ℤ × ℤ // q.1 ≠ 0} → {z : ℕ × ℤ // 0 < z.1} ⊕ {z : ℕ × ℤ // 0 < z.1} :=
-    fun q ↦ if h : 0 < q.1.1 then Sum.inl ⟨(q.1.1.toNat, q.1.2), by omega⟩
-      else Sum.inr ⟨((-q.1.1).toNat, -q.1.2), by omega⟩
+    fun q ↦ if h : 0 < q.val.1 then Sum.inl ⟨(q.val.1.toNat, q.val.2), by omega⟩
+      else Sum.inr ⟨((-q.val.1).toNat, -q.val.2), by omega⟩
   have he2 : Function.Injective e2 := fun a b h ↦ by
     simp only [e2] at h
     split_ifs at h with ha hb
-    · have h1 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.1.1) (Sum.inl.inj h)
-      have h2 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.1.2) (Sum.inl.inj h)
+    · have h1 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.val.1) (Sum.inl.inj h)
+      have h2 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.val.2) (Sum.inl.inj h)
       dsimp only at h1 h2; exact Subtype.ext (Prod.ext (by omega) h2)
-    · have h1 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.1.1) (Sum.inr.inj h)
-      have h2 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.1.2) (Sum.inr.inj h)
+    · have h1 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.val.1) (Sum.inr.inj h)
+      have h2 := congrArg (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ z.val.2) (Sum.inr.inj h)
       dsimp only at h1 h2; exact Subtype.ext (Prod.ext (by omega) (by omega))
   have hmaj : Summable (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦
-      (τ.im ^ 2 / α ^ 2) * (((q.1.1 : ℝ) ^ 2 + (q.1.2 : ℝ) ^ 2) ^ 2)⁻¹) := by
+      (τ.im ^ 2 / α ^ 2) * (((q.val.1 : ℝ) ^ 2 + (q.val.2 : ℝ) ^ 2) ^ 2)⁻¹) := by
     have hsum : Summable (Sum.elim
-        (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ (((z.1.1 : ℝ) ^ 2 + (z.1.2 : ℝ) ^ 2) ^ 2)⁻¹)
-        (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ (((z.1.1 : ℝ) ^ 2 + (z.1.2 : ℝ) ^ 2) ^ 2)⁻¹)) :=
+        (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ (((z.val.1 : ℝ) ^ 2 + (z.val.2 : ℝ) ^ 2) ^ 2)⁻¹)
+        (fun z : {z : ℕ × ℤ // 0 < z.1} ↦ (((z.val.1 : ℝ) ^ 2 + (z.val.2 : ℝ) ^ 2) ^ 2)⁻¹)) :=
       Summable.sum _ summable_inv_sq_add_sq_sq_pos summable_inv_sq_add_sq_sq_pos
     refine ((hsum.comp_injective he2).mul_left (τ.im ^ 2 / α ^ 2)).congr fun q ↦ ?_
     simp only [Function.comp_apply, e2]
     split_ifs with hq
     · simp only [Sum.elim_inl]
-      rw [show ((q.1.1.toNat : ℕ) : ℝ) = (q.1.1 : ℝ) by exact_mod_cast Int.toNat_of_nonneg hq.le]
+      rw [show ((q.val.1.toNat : ℕ) : ℝ) =
+          (q.val.1 : ℝ) by exact_mod_cast Int.toNat_of_nonneg hq.le]
     · simp only [Sum.elim_inr, Int.cast_neg]
-      rw [show (((-q.1.1).toNat : ℕ) : ℝ) = -(q.1.1 : ℝ) by
-        exact_mod_cast Int.toNat_of_nonneg (by have := q.2; omega)]; ring
+      rw [show (((-q.val.1).toNat : ℕ) : ℝ) = -(q.val.1 : ℝ) by
+        exact_mod_cast Int.toNat_of_nonneg (by have := q.property; omega)]; ring
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun q ↦ ?_) hmaj
-  have hsq : α ^ 2 * ((q.1.1 : ℝ) ^ 2 + (q.1.2 : ℝ) ^ 2) ^ 2 ≤
-      (((q.1.1 : ℝ) * τ.re + (q.1.2 : ℝ)) ^ 2 + (q.1.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2 := by
+  have hsq : α ^ 2 * ((q.val.1 : ℝ) ^ 2 + (q.val.2 : ℝ) ^ 2) ^ 2 ≤
+      (((q.val.1 : ℝ) * τ.re + (q.val.2 : ℝ)) ^ 2 + (q.val.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2 := by
     have hlb := normSq_linear_ge (x := τ.re) (y := τ.im) (M := |τ.re|) (y₀ := τ.im)
-      le_rfl le_rfl τ.im_pos (q.1.1 : ℝ) (q.1.2 : ℝ)
+      le_rfl le_rfl τ.im_pos (q.val.1 : ℝ) (q.val.2 : ℝ)
     have hpow := pow_le_pow_left₀ (by positivity) hlb 2
     rwa [mul_pow] at hpow
-  have hposq : 0 < (q.1.1 : ℝ) ^ 2 + (q.1.2 : ℝ) ^ 2 := by
-    have hne : (q.1.1 : ℝ) ≠ 0 := Int.cast_ne_zero.mpr q.2
-    nlinarith [sq_pos_of_ne_zero hne, sq_nonneg (q.1.2 : ℝ)]
-  rw [show (τ.im ^ 2 / α ^ 2) * (((q.1.1 : ℝ) ^ 2 + (q.1.2 : ℝ) ^ 2) ^ 2)⁻¹ =
-    τ.im ^ 2 / (α ^ 2 * ((q.1.1 : ℝ) ^ 2 + (q.1.2 : ℝ) ^ 2) ^ 2) by field_simp]
+  have hposq : 0 < (q.val.1 : ℝ) ^ 2 + (q.val.2 : ℝ) ^ 2 := by
+    have hne : (q.val.1 : ℝ) ≠ 0 := Int.cast_ne_zero.mpr q.property
+    nlinarith [sq_pos_of_ne_zero hne, sq_nonneg (q.val.2 : ℝ)]
+  rw [show (τ.im ^ 2 / α ^ 2) * (((q.val.1 : ℝ) ^ 2 + (q.val.2 : ℝ) ^ 2) ^ 2)⁻¹ =
+    τ.im ^ 2 / (α ^ 2 * ((q.val.1 : ℝ) ^ 2 + (q.val.2 : ℝ) ^ 2) ^ 2) by field_simp]
   exact div_le_div_of_nonneg_left (sq_nonneg τ.im) (by positivity) hsq
 
 private lemma norm_tsum_lattice_bound {ι : Type*} {K : ℝ} (hK : 0 ≤ K) {τ : ℍ} (hτ : 1 ≤ τ.im)
     {emb : ι → {q : ℤ × ℤ // q.1 ≠ 0}} (hemb : Function.Injective emb) {f : ι → ℂ}
     (hpt : ∀ i, ‖f i‖ ≤ K * (τ.im ^ 2 /
-      ((((emb i).1.1 : ℝ) * τ.re + ((emb i).1.2 : ℝ)) ^ 2 +
-        ((emb i).1.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2)) :
+      ((((emb i).val.1 : ℝ) * τ.re + ((emb i).val.2 : ℝ)) ^ 2 +
+        ((emb i).val.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2)) :
     ‖∑' i, f i‖ ≤ (K * (40 * ∑' c : ℕ, (((c + 1 : ℕ) : ℝ) ^ 3)⁻¹)) / τ.im := by
   let Fq : {q : ℤ × ℤ // q.1 ≠ 0} → ℝ := fun q ↦
-    τ.im ^ 2 / (((q.1.1 : ℝ) * τ.re + (q.1.2 : ℝ)) ^ 2 + (q.1.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2
+    τ.im ^ 2 / (((q.val.1 : ℝ) * τ.re + (q.val.2 : ℝ)) ^ 2 + (q.val.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2
   have hFq_sum : Summable Fq := summable_nonzero_lattice_inv_normSq_sq τ
   have hsm := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hpt
     ((hFq_sum.comp_injective hemb).mul_left K)
@@ -1299,44 +1303,44 @@ public theorem tendsto_poincareInf_sub_principal_atImInfty (N : ℕ) :
       atImInfty (𝓝 0) := by
   set K : ℝ := (2 / 3) * (2 * Real.pi) ^ 2 * Real.cosh (2 * Real.pi)
   let emb : {p : Gamma0Coset N // 0 < p.c} → {q : ℤ × ℤ // q.1 ≠ 0} :=
-    fun p ↦ ⟨((p.1.c : ℤ), p.1.d), by have := p.2; omega⟩
+    fun p ↦ ⟨((p.val.c : ℤ), p.val.d), by have := p.property; omega⟩
   have hemb : Function.Injective emb := fun a b h ↦ Subtype.ext (Gamma0Coset.ext
-    (Int.ofNat.inj (congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.1.1) h))
-    (congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.1.2) h))
+    (Int.ofNat.inj (congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.val.1) h))
+    (congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.val.2) h))
   have hpt : ∀ (τ : ℍ) (_ : 1 ≤ τ.im) (p : {p : Gamma0Coset N // 0 < p.c}),
-      ‖poincareSeed (gamma0CosetRep p.1 • τ)‖ ≤ K * (τ.im ^ 2 /
-        ((((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ)) ^ 2 +
-          ((emb p).1.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2) := by
+      ‖poincareSeed (gamma0CosetRep p.val • τ)‖ ≤ K * (τ.im ^ 2 /
+        ((((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ)) ^ 2 +
+          ((emb p).val.1 : ℝ) ^ 2 * τ.im ^ 2) ^ 2) := by
     intro τ hτ p
-    set γ := gamma0CosetRep p.1
+    set γ := gamma0CosetRep p.val
     set gγ : GL (Fin 2) ℝ := Matrix.SpecialLinearGroup.mapGL ℝ γ
     have hden_ns : Complex.normSq (UpperHalfPlane.denom gγ τ) =
-        ((p.1.c : ℝ) * τ.re + (p.1.d : ℝ)) ^ 2 + (p.1.c : ℝ) ^ 2 * τ.im ^ 2 := by
-      have hre : (UpperHalfPlane.denom gγ τ).re = (p.1.c : ℝ) * τ.re + (p.1.d : ℝ) := by
+        ((p.val.c : ℝ) * τ.re + (p.val.d : ℝ)) ^ 2 + (p.val.c : ℝ) ^ 2 * τ.im ^ 2 := by
+      have hre : (UpperHalfPlane.denom gγ τ).re = (p.val.c : ℝ) * τ.re + (p.val.d : ℝ) := by
         simp [UpperHalfPlane.denom, gγ, γ, gamma0CosetRep_bot_left, gamma0CosetRep_bot_right]
-      have him : (UpperHalfPlane.denom gγ τ).im = (p.1.c : ℝ) * τ.im := by
+      have him : (UpperHalfPlane.denom gγ τ).im = (p.val.c : ℝ) * τ.im := by
         simp [UpperHalfPlane.denom, gγ, γ, gamma0CosetRep_bot_left, gamma0CosetRep_bot_right]
       rw [Complex.normSq_apply, hre, him]; ring
-    have him_eq : (γ • τ).im = τ.im / (((p.1.c : ℝ) * τ.re + (p.1.d : ℝ)) ^ 2 +
-        (p.1.c : ℝ) ^ 2 * τ.im ^ 2) := by
+    have him_eq : (γ • τ).im = τ.im / (((p.val.c : ℝ) * τ.re + (p.val.d : ℝ)) ^ 2 +
+        (p.val.c : ℝ) ^ 2 * τ.im ^ 2) := by
       have h := UpperHalfPlane.im_smul_eq_div_normSq gγ τ
       rw [Matrix.GeneralLinearGroup.val_det_apply, det_mapGL_val, abs_one, one_mul, hden_ns] at h
       exact h
     have him_le : (γ • τ).im ≤ 1 := by
       rw [him_eq]
-      have hc1 : (1 : ℝ) ≤ (p.1.c : ℝ) := by exact_mod_cast p.2
+      have hc1 : (1 : ℝ) ≤ (p.val.c : ℝ) := by exact_mod_cast p.property
       have h1 : τ.im ≤ τ.im ^ 2 := by nlinarith
-      have h2 : τ.im ^ 2 ≤ (p.1.c : ℝ) ^ 2 * τ.im ^ 2 := by
-        have hc2 : (1 : ℝ) ≤ (p.1.c : ℝ) ^ 2 := by nlinarith
+      have h2 : τ.im ^ 2 ≤ (p.val.c : ℝ) ^ 2 * τ.im ^ 2 := by
+        have hc2 : (1 : ℝ) ≤ (p.val.c : ℝ) ^ 2 := by nlinarith
         nlinarith [sq_nonneg τ.im]
       exact (div_le_one (by positivity)).mpr
-        (by nlinarith [sq_nonneg ((p.1.c : ℝ) * τ.re + (p.1.d : ℝ))])
+        (by nlinarith [sq_nonneg ((p.val.c : ℝ) * τ.re + (p.val.d : ℝ))])
     calc ‖poincareSeed (γ • τ)‖ ≤ K * (γ • τ).im ^ 2 := norm_poincareSeed_le_of_im_le_one him_le
       _ = _ := by rw [him_eq, div_pow]; simp only [emb, Int.cast_natCast]
   have hev1 : ∀ᶠ τ : ℍ in atImInfty, (1 : ℝ) ≤ τ.im :=
     (UpperHalfPlane.atImInfty_mem {z : ℍ | (1 : ℝ) ≤ z.im}).mpr ⟨1, fun _ h ↦ h⟩
   have htail_lim : Tendsto (fun τ : ℍ ↦ ∑' p : {p : Gamma0Coset N // 0 < p.c},
-      poincareSeed (gamma0CosetRep p.1 • τ)) atImInfty (𝓝 0) :=
+      poincareSeed (gamma0CosetRep p.val • τ)) atImInfty (𝓝 0) :=
     squeeze_zero_norm' (by
       filter_upwards [hev1] with τ hτ
       exact norm_tsum_lattice_bound (by positivity) hτ hemb (hpt τ hτ))
@@ -1346,19 +1350,19 @@ public theorem tendsto_poincareInf_sub_principal_atImInfty (N : ℕ) :
   refine hsum.congr' ?_
   filter_upwards [hev1] with τ hτ
   have hsr : Summable fun p : {p : Gamma0Coset N // 0 < p.c} ↦
-      poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * 1) • τ) := by
+      poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * 1) • τ) := by
     refine Summable.of_norm_bounded (((summable_nonzero_lattice_inv_normSq_sq τ).comp_injective
       hemb).mul_left K) fun p ↦ ?_
-    rw [show (Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * 1) • τ =
-      gamma0CosetRep p.1 • τ by rw [mul_one]; rfl]
+    rw [show (Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * 1) • τ =
+      gamma0CosetRep p.val • τ by rw [mul_one]; rfl]
     exact hpt τ hτ p
   have hsp := poincareInf_split_of_summable N 1 τ hsr
   simp only [one_smul, mul_one] at hsp
   have hsp' : poincareInf N τ = poincareSeed τ +
-      ∑' p : {p : Gamma0Coset N // 0 < p.c}, poincareSeed (gamma0CosetRep p.1 • τ) := by
+      ∑' p : {p : Gamma0Coset N // 0 < p.c}, poincareSeed (gamma0CosetRep p.val • τ) := by
     simpa only [show ∀ p : {p : Gamma0Coset N // 0 < p.c},
-      (Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1)) • τ =
-        gamma0CosetRep p.1 • τ from fun _ ↦ rfl] using hsp
+      (Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val)) • τ =
+        gamma0CosetRep p.val • τ from fun _ ↦ rfl] using hsp
   rw [hsp']; ring
 
 private lemma tendsto_poincareInf_W_atImInfty {N : ℕ} (hN : 0 < N)
@@ -1378,8 +1382,8 @@ private lemma tendsto_poincareInf_W_atImInfty {N : ℕ} (hN : 0 < N)
   let emb : Gamma0Coset N → {q : ℤ × ℤ // q.1 ≠ 0} := fun p ↦
     ⟨((p.c : ℤ) * Wint 0 0 + p.d * Wint 1 0, (p.c : ℤ) * Wint 0 1 + p.d * Wint 1 1), (hWN p).1⟩
   have hemb : Function.Injective emb := fun a b h ↦ by
-    have h1 := congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.1.1) h
-    have h2 := congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.1.2) h
+    have h1 := congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.val.1) h
+    have h2 := congrArg (fun q : {q : ℤ × ℤ // q.1 ≠ 0} ↦ q.val.2) h
     dsimp only [emb] at h1 h2
     have hc_mul : ((a.c : ℤ) - (b.c : ℤ)) * Wint.det = 0 := by
       rw [Matrix.det_fin_two]; linear_combination Wint 1 1 * h1 - Wint 1 0 * h2
@@ -1411,39 +1415,39 @@ private lemma tendsto_poincareInf_W_atImInfty {N : ℕ} (hN : 0 < N)
       gamma0CosetRep_bot_left, gamma0CosetRep_bot_right, hWcoe]
     simp
   have hden_ns : Complex.normSq (UpperHalfPlane.denom M τ) =
-      (((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ)) ^ 2 + ((emb p).1.1 : ℝ) ^ 2 * τ.im ^ 2 := by
-    have hre : (UpperHalfPlane.denom M τ).re = ((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ) := by
+      (((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ)) ^ 2 +
+          ((emb p).val.1 : ℝ) ^ 2 * τ.im ^ 2 := by
+    have hre : (UpperHalfPlane.denom M τ).re =
+        ((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ) := by
       simp [UpperHalfPlane.denom, hM1 0, hM1 1, emb]
-    have him : (UpperHalfPlane.denom M τ).im = ((emb p).1.1 : ℝ) * τ.im := by
+    have him : (UpperHalfPlane.denom M τ).im = ((emb p).val.1 : ℝ) * τ.im := by
       simp [UpperHalfPlane.denom, hM1 0, emb]
     rw [Complex.normSq_apply, hre, him]; ring
   have him_eq : (M • τ).im = W.val.det * τ.im /
-      ((((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ)) ^ 2 + ((emb p).1.1 : ℝ) ^ 2 * τ.im ^ 2) := by
+      ((((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ)) ^ 2 +
+          ((emb p).val.1 : ℝ) ^ 2 * τ.im ^ 2) := by
     have h := UpperHalfPlane.im_smul_eq_div_normSq M τ
     rwa [Matrix.GeneralLinearGroup.val_det_apply, hM_det, abs_of_pos hWpos, hden_ns] at h
-  have hc_geN : (N : ℝ) ≤ |((emb p).1.1 : ℝ)| := by
+  have hc_geN : (N : ℝ) ≤ |((emb p).val.1 : ℝ)| := by
     obtain ⟨k, hk⟩ := (hWN p).2
     have hk0 : k ≠ 0 := fun h0 ↦ (hWN p).1 (by rw [hk, h0, mul_zero])
-    have hNI : (N : ℤ) ≤ |(emb p).1.1| := by
+    have hNI : (N : ℤ) ≤ |(emb p).val.1| := by
       change (N : ℤ) ≤ |(p.c : ℤ) * Wint 0 0 + p.d * Wint 1 0|
       rw [hk, abs_mul, Int.abs_natCast]; nlinarith [Int.one_le_abs hk0]
     exact_mod_cast hNI
   have him_le : (M • τ).im ≤ 1 := by
     rw [him_eq]
     have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-    have hc2 : (N : ℝ) ≤ ((emb p).1.1 : ℝ) ^ 2 := by
-      rw [← sq_abs]
-      calc (N : ℝ) ≤ (N : ℝ) ^ 2 := by nlinarith
-        _ ≤ |((emb p).1.1 : ℝ)| ^ 2 := by nlinarith
+    have hc2 : (N : ℝ) ≤ ((emb p).val.1 : ℝ) ^ 2 := by rw [← sq_abs]; nlinarith [hN1, hc_geN]
     have h1 : W.val.det * τ.im ≤ (N : ℝ) * τ.im ^ 2 :=
       (mul_le_mul_of_nonneg_right hWleN τ.im_pos.le).trans
         (mul_le_mul_of_nonneg_left (by nlinarith [hτ]) (by positivity))
-    have hden_pos : 0 < (((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ)) ^ 2 +
-        ((emb p).1.1 : ℝ) ^ 2 * τ.im ^ 2 := by
+    have hden_pos : 0 < (((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ)) ^ 2 +
+        ((emb p).val.1 : ℝ) ^ 2 * τ.im ^ 2 := by
       have hNpos : (0 : ℝ) < (N : ℝ) := by positivity
-      nlinarith [sq_nonneg (((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ)), τ.im_pos]
+      nlinarith [sq_nonneg (((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ)), τ.im_pos]
     exact (div_le_one hden_pos).mpr
-      (by nlinarith [sq_nonneg (((emb p).1.1 : ℝ) * τ.re + ((emb p).1.2 : ℝ)), sq_nonneg τ.im])
+      (by nlinarith [sq_nonneg (((emb p).val.1 : ℝ) * τ.re + ((emb p).val.2 : ℝ)), sq_nonneg τ.im])
   calc ‖poincareSeed (M • τ)‖
       ≤ ((2 / 3) * (2 * Real.pi) ^ 2 * Real.cosh (2 * Real.pi)) * (M • τ).im ^ 2 :=
         norm_poincareSeed_le_of_im_le_one him_le
@@ -1474,8 +1478,7 @@ public theorem tendsto_poincareInf_W2_atImInfty :
     refine ⟨fun h0 ↦ ?_, ⟨2 * (k : ℤ) + p.d, by rw [hc]; ring⟩⟩
     have h2c : (2 : ℤ) ∣ (p.c : ℤ) := ⟨3 * (k : ℤ), by rw [hc]; ring⟩
     have h2d : (2 : ℤ) ∣ p.d := ⟨-(k : ℤ), by rw [hc] at h0; omega⟩
-    have h2g := Int.dvd_gcd h2c h2d
-    rw [hgcd] at h2g; norm_num at h2g
+    have h2g := Int.dvd_gcd h2c h2d; rw [hgcd] at h2g; norm_num at h2g
 
 public theorem tendsto_poincareInf_W3_atImInfty :
     Tendsto (fun τ : ℍ ↦ poincareInf 6 (bruinierOnoW3 • τ)) atImInfty (𝓝 0) := by
@@ -1489,7 +1492,6 @@ public theorem tendsto_poincareInf_W3_atImInfty :
     refine ⟨fun h0 ↦ ?_, ⟨3 * (k : ℤ) + p.d, by rw [hc]; ring⟩⟩
     have h3c : (3 : ℤ) ∣ (p.c : ℤ) := ⟨2 * (k : ℤ), by rw [hc]; ring⟩
     have h3d : (3 : ℤ) ∣ p.d := ⟨-(k : ℤ), by rw [hc] at h0; omega⟩
-    have h3g := Int.dvd_gcd h3c h3d
-    rw [hgcd] at h3g; norm_num at h3g
+    have h3g := Int.dvd_gcd h3c h3d; rw [hgcd] at h3g; norm_num at h3g
 
 end PaperLib.NumberTheory.ClassFieldHecke

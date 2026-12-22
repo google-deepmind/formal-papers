@@ -31,6 +31,11 @@ inverse-expansion identities.
 * Top–bottom block decomposition & bottom insertion: `Matrix.cauchonAt_top_of_ge`,
   `Matrix.cauchonOutput_top_submatrix`, `Matrix.cauchonAt_eq_of_bottom_insert`,
   `Matrix.cauchonAt_top_submatrix_eq_of_bottom_insert`
+
+## References
+
+* Karel Casteels, *Scaffoldings of Totally Positive Matrices and Line Insertion*,
+  arXiv:2109.06369 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,13 +83,13 @@ theorem cauchonStep_apply_of_le_col (i : Fin m) {j : Fin n} (A : Matrix (Fin m) 
     cauchonStep i j A k l = A k l := by
   simp [hl.not_gt]
 
-theorem cauchonStep_of_row_eq_zero {i : Fin m} (hi : i.1 = 0) (j : Fin n)
+theorem cauchonStep_of_row_eq_zero {i : Fin m} (hi : i.val = 0) (j : Fin n)
     (A : Matrix (Fin m) (Fin n) R) : cauchonStep i j A = A := by
-  ext k l; simp [show ¬ k < i from fun h ↦ by change k.1 < i.1 at h; omega]
+  ext k l; simp [show ¬ k < i from fun h ↦ by change k.val < i.val at h; omega]
 
-theorem cauchonStep_of_col_eq_zero (i : Fin m) {j : Fin n} (hj : j.1 = 0)
+theorem cauchonStep_of_col_eq_zero (i : Fin m) {j : Fin n} (hj : j.val = 0)
     (A : Matrix (Fin m) (Fin n) R) : cauchonStep i j A = A := by
-  ext k l; simp [show ¬ l < j from fun h ↦ by change l.1 < j.1 at h; omega]
+  ext k l; simp [show ¬ l < j from fun h ↦ by change l.val < j.val at h; omega]
 
 @[simp]
 theorem cauchonStep_zero_row [NeZero m] (j : Fin n) (A : Matrix (Fin m) (Fin n) R) :
@@ -154,81 +159,81 @@ theorem cauchonStep_injective (i : Fin m) (j : Fin n) :
 /-- Reverse lexicographic step index `cauchonRevIdx i j = (m - 1 - i) * n + (n - 1 - j)`,
 mapping `(m - 1, n - 1) ↦ 0` and `(0, 0) ↦ m * n - 1`. -/
 def cauchonRevIdx {m n : ℕ} (i : Fin m) (j : Fin n) : ℕ :=
-  (m - 1 - i.1) * n + (n - 1 - j.1)
+  (m - 1 - i.val) * n + (n - 1 - j.val)
 
 theorem cauchonRevIdx_def {m n : ℕ} (i : Fin m) (j : Fin n) :
-    cauchonRevIdx i j = (m - 1 - i.1) * n + (n - 1 - j.1) := rfl
+    cauchonRevIdx i j = (m - 1 - i.val) * n + (n - 1 - j.val) := rfl
 
 theorem cauchonRevIdx_lt_mul {m n : ℕ} (i : Fin m) (j : Fin n) :
     cauchonRevIdx i j < m * n := by
-  have hi : i.1 < m := i.2
-  have hj : j.1 < n := j.2
-  have h1 : (m - 1 - i.1) * n ≤ (m - 1) * n := Nat.mul_le_mul_right n (by omega)
+  have hi : i.val < m := i.isLt
+  have hj : j.val < n := j.isLt
+  have h1 : (m - 1 - i.val) * n ≤ (m - 1) * n := Nat.mul_le_mul_right n (by omega)
   have h2 : (m - 1) * n + n = m * n := by
     calc (m - 1) * n + n = (m - 1 + 1) * n := by ring
       _ = m * n := by rw [Nat.sub_add_cancel (by omega)]
   dsimp [cauchonRevIdx]; omega
 
 theorem cauchonRevIdx_div {m n : ℕ} (i : Fin m) (j : Fin n) :
-    cauchonRevIdx i j / n = m - 1 - i.1 := by
-  have hj : n - 1 - j.1 < n := by have := j.2; omega
+    cauchonRevIdx i j / n = m - 1 - i.val := by
+  have hj : n - 1 - j.val < n := by have := j.isLt; omega
   rw [cauchonRevIdx_def, Nat.add_comm, Nat.add_mul_div_right _ _ j.pos, Nat.div_eq_of_lt hj,
     Nat.zero_add]
 
 theorem cauchonRevIdx_mod {m n : ℕ} (i : Fin m) (j : Fin n) :
-    cauchonRevIdx i j % n = n - 1 - j.1 := by
-  have hj : n - 1 - j.1 < n := by have := j.2; omega
+    cauchonRevIdx i j % n = n - 1 - j.val := by
+  have hj : n - 1 - j.val < n := by have := j.isLt; omega
   rw [cauchonRevIdx_def, mul_comm _ n, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
 
 theorem cauchonRevIdx_rowStart_le {m n : ℕ} (i : Fin m) (j : Fin n) :
-    (m - 1 - i.1) * n ≤ cauchonRevIdx i j :=
+    (m - 1 - i.val) * n ≤ cauchonRevIdx i j :=
   Nat.le_add_right _ _
 
 theorem cauchonRevIdx_lt_rowEnd {m n : ℕ} (i : Fin m) (j : Fin n) :
-    cauchonRevIdx i j < (m - 1 - i.1) * n + n := by
-  have hj := j.2; dsimp [cauchonRevIdx]; omega
+    cauchonRevIdx i j < (m - 1 - i.val) * n + n := by
+  have hj := j.isLt; dsimp [cauchonRevIdx]; omega
 
 theorem cauchonRevIdx_le_iff {m n : ℕ} (i k : Fin m) (j l : Fin n) :
-    cauchonRevIdx k l ≤ cauchonRevIdx i j ↔ i.1 < k.1 ∨ (k.1 = i.1 ∧ j.1 ≤ l.1) := by
-  have hi := i.2; have hk := k.2; have hj := j.2; have hl := l.2
+    cauchonRevIdx k l ≤ cauchonRevIdx i j ↔ i.val < k.val ∨ (k.val = i.val ∧ j.val ≤ l.val) := by
+  have hi := i.isLt; have hk := k.isLt; have hj := j.isLt; have hl := l.isLt
   simp only [cauchonRevIdx_def]
   constructor
   · intro h
-    by_cases hki : i.1 < k.1
+    by_cases hki : i.val < k.val
     · exact Or.inl hki
-    · have hik : k.1 ≤ i.1 := not_lt.mp hki
+    · have hik : k.val ≤ i.val := not_lt.mp hki
       rcases lt_or_eq_of_le hik with hlt | heq
-      · have hmul : (m - 1 - i.1 + 1) * n ≤ (m - 1 - k.1) * n :=
+      · have hmul : (m - 1 - i.val + 1) * n ≤ (m - 1 - k.val) * n :=
           Nat.mul_le_mul_right n (by omega)
         rw [Nat.add_mul, Nat.one_mul] at hmul
         omega
       · refine Or.inr ⟨heq, ?_⟩
         rw [heq] at h; omega
   · rintro (hki | ⟨heq, hjl⟩)
-    · have hmul : (m - 1 - k.1 + 1) * n ≤ (m - 1 - i.1) * n :=
+    · have hmul : (m - 1 - k.val + 1) * n ≤ (m - 1 - i.val) * n :=
         Nat.mul_le_mul_right n (by omega)
       rw [Nat.add_mul, Nat.one_mul] at hmul
       omega
     · rw [heq]; omega
 
 theorem cauchonRevIdx_lt_iff {m n : ℕ} (i k : Fin m) (j l : Fin n) :
-    cauchonRevIdx k l < cauchonRevIdx i j ↔ i.1 < k.1 ∨ (k.1 = i.1 ∧ j.1 < l.1) := by
-  have hi := i.2; have hk := k.2; have hj := j.2; have hl := l.2
+    cauchonRevIdx k l < cauchonRevIdx i j ↔ i.val < k.val ∨ (k.val = i.val ∧ j.val < l.val) := by
+  have hi := i.isLt; have hk := k.isLt; have hj := j.isLt; have hl := l.isLt
   simp only [cauchonRevIdx_def]
   constructor
   · intro h
-    by_cases hki : i.1 < k.1
+    by_cases hki : i.val < k.val
     · exact Or.inl hki
-    · have hik : k.1 ≤ i.1 := not_lt.mp hki
+    · have hik : k.val ≤ i.val := not_lt.mp hki
       rcases lt_or_eq_of_le hik with hlt | heq
-      · have hmul : (m - 1 - i.1 + 1) * n ≤ (m - 1 - k.1) * n :=
+      · have hmul : (m - 1 - i.val + 1) * n ≤ (m - 1 - k.val) * n :=
           Nat.mul_le_mul_right n (by omega)
         rw [Nat.add_mul, Nat.one_mul] at hmul
         omega
       · refine Or.inr ⟨heq, ?_⟩
         rw [heq] at h; omega
   · rintro (hki | ⟨heq, hjl⟩)
-    · have hmul : (m - 1 - k.1 + 1) * n ≤ (m - 1 - i.1) * n :=
+    · have hmul : (m - 1 - k.val + 1) * n ≤ (m - 1 - i.val) * n :=
         Nat.mul_le_mul_right n (by omega)
       rw [Nat.add_mul, Nat.one_mul] at hmul
       omega
@@ -303,23 +308,23 @@ theorem cauchonAt_succ_revIdx (X : Matrix (Fin m) (Fin n) R) (i : Fin m) (j : Fi
   rw [cauchonAt_succ_of_lt X (cauchonRevIdx_lt_mul i j), cauchonMatrix_def]
   congr 1
   · ext
-    change m - 1 - cauchonRevIdx i j / n = i.1
-    rw [cauchonRevIdx_div]; have := i.2; omega
+    change m - 1 - cauchonRevIdx i j / n = i.val
+    rw [cauchonRevIdx_div]; have := i.isLt; omega
   · ext
-    change n - 1 - cauchonRevIdx i j % n = j.1
-    rw [cauchonRevIdx_mod]; have := j.2; omega
+    change n - 1 - cauchonRevIdx i j % n = j.val
+    rw [cauchonRevIdx_mod]; have := j.isLt; omega
 
 theorem cauchonMatrix_last_col (X : Matrix (Fin m) (Fin n) R) (i : Fin m) {j : Fin n}
-    (hj : j.1 + 1 = n) :
-    cauchonMatrix X i j = cauchonAt X ((m - 1 - i.1) * n) := by
-  rw [cauchonMatrix_def, cauchonRevIdx_def, show n - 1 - j.1 = 0 by omega, Nat.add_zero]
+    (hj : j.val + 1 = n) :
+    cauchonMatrix X i j = cauchonAt X ((m - 1 - i.val) * n) := by
+  rw [cauchonMatrix_def, cauchonRevIdx_def, show n - 1 - j.val = 0 by omega, Nat.add_zero]
 
 theorem cauchonAt_rowEnd_eq_pred (X : Matrix (Fin m) (Fin n) R) (i : Fin m) (hn : 0 < n) :
-    cauchonAt X ((m - 1 - i.1) * n + n) = cauchonAt X ((m - 1 - i.1) * n + (n - 1)) := by
-  have hi := i.2
-  have hrev : cauchonRevIdx i ⟨0, hn⟩ = (m - 1 - i.1) * n + (n - 1) := by
+    cauchonAt X ((m - 1 - i.val) * n + n) = cauchonAt X ((m - 1 - i.val) * n + (n - 1)) := by
+  have hi := i.isLt
+  have hrev : cauchonRevIdx i ⟨0, hn⟩ = (m - 1 - i.val) * n + (n - 1) := by
     simp [cauchonRevIdx_def]
-  have heq : (m - 1 - i.1) * n + n = cauchonRevIdx i ⟨0, hn⟩ + 1 := by omega
+  have heq : (m - 1 - i.val) * n + n = cauchonRevIdx i ⟨0, hn⟩ + 1 := by omega
   rw [heq, cauchonAt_succ_revIdx, cauchonStep_of_col_eq_zero i rfl, cauchonMatrix_def, hrev]
 
 /-- Recursive reverse-Cauchon procedure undoing the first `s` steps on `M`. -/
@@ -471,7 +476,7 @@ theorem cauchonAt_apply_eq_cauchonOutput_of_revIdx_le (X : Matrix (Fin m) (Fin n
 /-- Entries in rows `> i` or in row `i` at columns `≥ j` are frozen from `cauchonMatrix X i j`
 onwards and equal their `cauchonOutput` value. -/
 theorem cauchonMatrix_apply_eq_cauchonOutput_of_ge (X : Matrix (Fin m) (Fin n) R)
-    {i k : Fin m} {j l : Fin n} (hge : i.1 < k.1 ∨ (k.1 = i.1 ∧ j.1 ≤ l.1)) :
+    {i k : Fin m} {j l : Fin n} (hge : i.val < k.val ∨ (k.val = i.val ∧ j.val ≤ l.val)) :
     cauchonMatrix X i j k l = cauchonOutput X k l :=
   cauchonAt_apply_eq_cauchonOutput_of_revIdx_le X ((cauchonRevIdx_le_iff i k j l).mpr hge)
 
@@ -479,7 +484,7 @@ theorem cauchonMatrix_apply_eq_cauchonOutput_of_ge (X : Matrix (Fin m) (Fin n) R
 `(k = i ∧ j ≤ l)` equals `cauchonMatrix X i j k l`. -/
 theorem cauchonAt_apply_eq_cauchonMatrix_of_ge (X : Matrix (Fin m) (Fin n) R)
     {i k : Fin m} {j l : Fin n} {s : ℕ} (hs : cauchonRevIdx i j ≤ s)
-    (hge : i.1 < k.1 ∨ (k.1 = i.1 ∧ j.1 ≤ l.1)) :
+    (hge : i.val < k.val ∨ (k.val = i.val ∧ j.val ≤ l.val)) :
     cauchonAt X s k l = cauchonMatrix X i j k l := by
   rw [cauchonMatrix_apply_eq_cauchonOutput_of_ge X hge]
   exact cauchonAt_apply_eq_cauchonOutput_of_revIdx_le X
@@ -488,7 +493,7 @@ theorem cauchonAt_apply_eq_cauchonMatrix_of_ge (X : Matrix (Fin m) (Fin n) R)
 /-- From the start of row `k` (`(m - 1 - k.1) * n`) onwards, every entry `(k, l)` is frozen across
 all later steps `t ≥ s`. -/
 theorem cauchonAt_apply_eq_of_rowStart_le (X : Matrix (Fin m) (Fin n) R) {k : Fin m} (l : Fin n)
-    {s t : ℕ} (hs : (m - 1 - k.1) * n ≤ s) (hst : s ≤ t) :
+    {s t : ℕ} (hs : (m - 1 - k.val) * n ≤ s) (hst : s ≤ t) :
     cauchonAt X t k l = cauchonAt X s k l := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hst
   induction d with
@@ -497,12 +502,12 @@ theorem cauchonAt_apply_eq_of_rowStart_le (X : Matrix (Fin m) (Fin n) R) {k : Fi
     rw [← Nat.add_assoc]
     by_cases hlt : s + d < m * n
     · rw [cauchonAt_succ_of_lt X hlt]
-      have hdiv : m - 1 - k.1 ≤ (s + d) / n := by
+      have hdiv : m - 1 - k.val ≤ (s + d) / n := by
         rw [Nat.le_div_iff_mul_le l.pos]
         exact hs.trans (Nat.le_add_right _ _)
       have hrow_le : (⟨m - 1 - (s + d) / n, cauchonAt_rowLt hlt⟩ : Fin m) ≤ k := by
-        change m - 1 - (s + d) / n ≤ k.1
-        have := k.2
+        change m - 1 - (s + d) / n ≤ k.val
+        have := k.isLt
         omega
       rw [cauchonStep_apply_of_le_row _ _ _ hrow_le, ih (Nat.le_add_right _ _)]
     · rw [cauchonAt_succ_of_ge X (not_lt.mp hlt), ih (Nat.le_add_right _ _)]
@@ -510,10 +515,10 @@ theorem cauchonAt_apply_eq_of_rowStart_le (X : Matrix (Fin m) (Fin n) R) {k : Fi
 /-- From the start of row `i` (`(m - 1 - i) * n`) onwards, every row `k ≥ i` is frozen and equals
 its final `cauchonOutput` row. -/
 theorem cauchonAt_apply_eq_cauchonOutput_of_row_le (X : Matrix (Fin m) (Fin n) R)
-    {i k : Fin m} (l : Fin n) {s : ℕ} (hk : i ≤ k) (hs : (m - 1 - i.1) * n ≤ s) :
+    {i k : Fin m} (l : Fin n) {s : ℕ} (hk : i ≤ k) (hs : (m - 1 - i.val) * n ≤ s) :
     cauchonAt X s k l = cauchonOutput X k l := by
-  have hk_start : (m - 1 - k.1) * n ≤ s := by
-    have hmul : (m - 1 - k.1) * n ≤ (m - 1 - i.1) * n :=
+  have hk_start : (m - 1 - k.val) * n ≤ s := by
+    have hmul : (m - 1 - k.val) * n ≤ (m - 1 - i.val) * n :=
       Nat.mul_le_mul_right n (Nat.sub_le_sub_left hk _)
     exact hmul.trans hs
   by_cases hsmn : s ≤ m * n
@@ -524,40 +529,40 @@ theorem cauchonAt_apply_eq_cauchonOutput_of_row_le (X : Matrix (Fin m) (Fin n) R
 column `l` is frozen at its value in `cauchonMatrix X i l`. -/
 theorem cauchonAt_apply_eq_cauchonMatrix_of_row_interval (X : Matrix (Fin m) (Fin n) R)
     (i : Fin m) (k : Fin m) (l : Fin n) {s : ℕ}
-    (hs1 : cauchonRevIdx i l ≤ s) (hs2 : s ≤ (m - 1 - i.1) * n + n) :
+    (hs1 : cauchonRevIdx i l ≤ s) (hs2 : s ≤ (m - 1 - i.val) * n + n) :
     cauchonAt X s k l = cauchonMatrix X i l k l := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hs1
   induction d with
   | zero => rfl
   | succ d ih =>
-    have hrow_end_le : (m - 1 - i.1) * n + n ≤ m * n := by
-      have := i.2
-      calc (m - 1 - i.1) * n + n = (m - 1 - i.1 + 1) * n := by ring
+    have hrow_end_le : (m - 1 - i.val) * n + n ≤ m * n := by
+      have := i.isLt
+      calc (m - 1 - i.val) * n + n = (m - 1 - i.val + 1) * n := by ring
         _ ≤ m * n := Nat.mul_le_mul_right n (by omega)
     have hlt : cauchonRevIdx i l + d < m * n := lt_of_lt_of_le (by omega) hrow_end_le
     rw [← Nat.add_assoc, cauchonAt_succ_of_lt X hlt]
     have hn : 0 < n := l.pos
-    have hq_eq : (cauchonRevIdx i l + d) / n = m - 1 - i.1 := by
-      have hlo : (m - 1 - i.1) * n ≤ cauchonRevIdx i l + d :=
+    have hq_eq : (cauchonRevIdx i l + d) / n = m - 1 - i.val := by
+      have hlo : (m - 1 - i.val) * n ≤ cauchonRevIdx i l + d :=
         (cauchonRevIdx_rowStart_le i l).trans (Nat.le_add_right _ _)
-      have hhi : cauchonRevIdx i l + d < (m - 1 - i.1) * n + n := by omega
-      have hdiv_ge : m - 1 - i.1 ≤ (cauchonRevIdx i l + d) / n := by
+      have hhi : cauchonRevIdx i l + d < (m - 1 - i.val) * n + n := by omega
+      have hdiv_ge : m - 1 - i.val ≤ (cauchonRevIdx i l + d) / n := by
         rw [Nat.le_div_iff_mul_le hn]; exact hlo
-      have hdiv_lt : (cauchonRevIdx i l + d) / n < m - 1 - i.1 + 1 := by
+      have hdiv_lt : (cauchonRevIdx i l + d) / n < m - 1 - i.val + 1 := by
         rw [Nat.div_lt_iff_lt_mul hn]; linarith
       omega
-    have hr_ge : n - 1 - l.1 ≤ (cauchonRevIdx i l + d) % n := by
-      have hdm : (m - 1 - i.1) * n + (cauchonRevIdx i l + d) % n =
-          (m - 1 - i.1) * n + (n - 1 - l.1) + d := by
-        calc (m - 1 - i.1) * n + (cauchonRevIdx i l + d) % n
+    have hr_ge : n - 1 - l.val ≤ (cauchonRevIdx i l + d) % n := by
+      have hdm : (m - 1 - i.val) * n + (cauchonRevIdx i l + d) % n =
+          (m - 1 - i.val) * n + (n - 1 - l.val) + d := by
+        calc (m - 1 - i.val) * n + (cauchonRevIdx i l + d) % n
             = n * ((cauchonRevIdx i l + d) / n) + (cauchonRevIdx i l + d) % n := by
               rw [hq_eq, Nat.mul_comm]
           _ = cauchonRevIdx i l + d := Nat.div_add_mod _ _
-          _ = (m - 1 - i.1) * n + (n - 1 - l.1) + d := rfl
+          _ = (m - 1 - i.val) * n + (n - 1 - l.val) + d := rfl
       omega
     rw [cauchonStep_apply_of_le_col]
     · exact ih (Nat.le_add_right _ _) (by omega)
-    · change n - 1 - (cauchonRevIdx i l + d) % n ≤ l.1; omega
+    · change n - 1 - (cauchonRevIdx i l + d) % n ≤ l.val; omega
 
 /-- Compatibility of `cauchonStep` with dropping the top row `0`. -/
 theorem cauchonStep_succ_submatrix_succ {i : Fin m} {j : Fin n}
@@ -588,8 +593,8 @@ restricting `cauchonAt X s` to rows `≥ k` equals `cauchonAt` of the bottom `(m
 submatrix of `X`. -/
 theorem cauchonAt_submatrix_bottom {k : ℕ} (X : Matrix (Fin m) (Fin n) R) (hk : k ≤ m)
     {s : ℕ} (hs : s ≤ (m - k) * n) :
-    (cauchonAt X s).submatrix (fun a : Fin (m - k) ↦ ⟨k + a.1, by omega⟩) id =
-      cauchonAt (X.submatrix (fun a : Fin (m - k) ↦ ⟨k + a.1, by omega⟩) id) s := by
+    (cauchonAt X s).submatrix (fun a : Fin (m - k) ↦ ⟨k + a.val, by omega⟩) id =
+      cauchonAt (X.submatrix (fun a : Fin (m - k) ↦ ⟨k + a.val, by omega⟩) id) s := by
   induction s with
   | zero => rfl
   | succ s ih =>
@@ -600,26 +605,26 @@ theorem cauchonAt_submatrix_bottom {k : ℕ} (X : Matrix (Fin m) (Fin n) R) (hk 
     rw [cauchonAt_succ_of_lt X hlt1, cauchonAt_succ_of_lt _ hlt2]
     ext a l
     simp only [submatrix_apply, id_eq, cauchonStep_apply]
-    have hlt_iff : (⟨k + a.1, by omega⟩ : Fin m) < ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩ ↔
+    have hlt_iff : (⟨k + a.val, by omega⟩ : Fin m) < ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩ ↔
         a < ⟨(m - k) - 1 - s / n, cauchonAt_rowLt hlt2⟩ := by
-      change k + a.1 < m - 1 - s / n ↔ a.1 < (m - k) - 1 - s / n; omega
+      change k + a.val < m - 1 - s / n ↔ a.val < (m - k) - 1 - s / n; omega
     have hrow_lt : k + ((m - k) - 1 - s / n) < m :=
       lt_of_le_of_lt (Nat.add_le_add_left (Nat.sub_le _ _) k)
         (by have := Nat.zero_lt_of_lt hdiv; omega)
     have hrow : (⟨k + ((m - k) - 1 - s / n), hrow_lt⟩ : Fin m) =
         ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩ := Fin.ext (by simp; omega)
     have hih : ∀ (u : Fin (m - k)) (v : Fin n),
-        cauchonAt (X.submatrix (fun a : Fin (m - k) ↦ ⟨k + a.1, by omega⟩) id) s u v =
-          cauchonAt X s ⟨k + u.1, by omega⟩ v := fun u v ↦
+        cauchonAt (X.submatrix (fun a : Fin (m - k) ↦ ⟨k + a.val, by omega⟩) id) s u v =
+          cauchonAt X s ⟨k + u.val, by omega⟩ v := fun u v ↦
       (congrArg (fun M : Matrix (Fin (m - k)) (Fin n) R ↦ M u v) (ih (by omega))).symm
     by_cases hrow_lt_cur : a < ⟨(m - k) - 1 - s / n, cauchonAt_rowLt hlt2⟩
-    · have h1 : (⟨k + a.1, by omega⟩ : Fin m) < ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩ :=
+    · have h1 : (⟨k + a.val, by omega⟩ : Fin m) < ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩ :=
         hlt_iff.mpr hrow_lt_cur
       by_cases hcol_lt_cur : l < ⟨n - 1 - s % n, cauchonAt_colLt hlt2⟩
       · simp only [h1, hcol_lt_cur, and_self, ↓reduceIte, hrow_lt_cur]
         simp only [hih, ← hrow]
       · simp [h1, hrow_lt_cur, hcol_lt_cur, hih]
-    · have h1 : ¬ ((⟨k + a.1, by omega⟩ : Fin m) < ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩) :=
+    · have h1 : ¬ ((⟨k + a.val, by omega⟩ : Fin m) < ⟨m - 1 - s / n, cauchonAt_rowLt hlt1⟩) :=
         fun h ↦ hrow_lt_cur (hlt_iff.mp h)
       simp [h1, hrow_lt_cur, hih]
 
@@ -627,75 +632,75 @@ theorem cauchonAt_submatrix_bottom {k : ℕ} (X : Matrix (Fin m) (Fin n) R) (hk 
 to rows `≥ k` equals `cauchonOutput` of the bottom `(m - k) × n` submatrix of `X`. -/
 theorem cauchonAt_submatrix_bottom_eq_cauchonOutput {k : ℕ} (X : Matrix (Fin m) (Fin n) R)
     (hk : k ≤ m) :
-    (cauchonAt X ((m - k) * n)).submatrix (fun a : Fin (m - k) ↦ ⟨k + a.1, by omega⟩) id =
-      cauchonOutput (X.submatrix (fun a : Fin (m - k) ↦ ⟨k + a.1, by omega⟩) id) :=
+    (cauchonAt X ((m - k) * n)).submatrix (fun a : Fin (m - k) ↦ ⟨k + a.val, by omega⟩) id =
+      cauchonOutput (X.submatrix (fun a : Fin (m - k) ↦ ⟨k + a.val, by omega⟩) id) :=
   cauchonAt_submatrix_bottom X hk le_rfl
 
 private lemma cauchonAt_rowStart_add_apply_row (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
     (d : ℕ) (l : Fin n) :
-    cauchonAt X ((m - 1 - i.1) * n + d) i l = cauchonAt X ((m - 1 - i.1) * n) i l :=
+    cauchonAt X ((m - 1 - i.val) * n + d) i l = cauchonAt X ((m - 1 - i.val) * n) i l :=
   cauchonAt_apply_eq_of_rowStart_le X l le_rfl (Nat.le_add_right _ _)
 
 private lemma cauchonAt_rowStart_add_apply_lt (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
     {k : Fin m} (hk : k < i) :
     ∀ (d : ℕ) (l : Fin n) (hd1 : 1 ≤ d) (hd2 : d < n),
-      (∀ t : Fin n, n - 1 - d < t.1 → cauchonAt X ((m - 1 - i.1) * n) i t ≠ 0) →
-      l.1 ≤ n - 1 - d →
-      cauchonAt X ((m - 1 - i.1) * n + d) k l =
-        cauchonAt X ((m - 1 - i.1) * n) k l -
-          cauchonAt X ((m - 1 - i.1) * n) k ⟨n - d, by omega⟩ *
-            (cauchonAt X ((m - 1 - i.1) * n) i ⟨n - d, by omega⟩)⁻¹ *
-            cauchonAt X ((m - 1 - i.1) * n) i l := by
-  set Z := cauchonAt X ((m - 1 - i.1) * n)
+      (∀ t : Fin n, n - 1 - d < t.val → cauchonAt X ((m - 1 - i.val) * n) i t ≠ 0) →
+      l.val ≤ n - 1 - d →
+      cauchonAt X ((m - 1 - i.val) * n + d) k l =
+        cauchonAt X ((m - 1 - i.val) * n) k l -
+          cauchonAt X ((m - 1 - i.val) * n) k ⟨n - d, by omega⟩ *
+            (cauchonAt X ((m - 1 - i.val) * n) i ⟨n - d, by omega⟩)⁻¹ *
+            cauchonAt X ((m - 1 - i.val) * n) i l := by
+  set Z := cauchonAt X ((m - 1 - i.val) * n)
   intro d
   induction d with
   | zero => intro _ hd1; omega
   | succ d ih =>
     intro l hd1 hd2 hrow hl
     rcases eq_or_lt_of_le (by omega : 0 ≤ d) with rfl | hd_pos
-    · have hrow_end_le : (m - 1 - i.1) * n + n ≤ m * n := by
-        have := i.2
-        calc (m - 1 - i.1) * n + n = (m - 1 - i.1 + 1) * n := by ring
+    · have hrow_end_le : (m - 1 - i.val) * n + n ≤ m * n := by
+        have := i.isLt
+        calc (m - 1 - i.val) * n + n = (m - 1 - i.val + 1) * n := by ring
           _ ≤ m * n := Nat.mul_le_mul_right n (by omega)
       have hn : 0 < n := l.pos
-      have hlt : (m - 1 - i.1) * n < m * n :=
+      have hlt : (m - 1 - i.val) * n < m * n :=
         lt_of_lt_of_le (Nat.lt_add_of_pos_right hn) hrow_end_le
       conv_lhs => rw [Nat.zero_add]
       rw [cauchonAt_succ_of_lt X hlt]
-      have hdiv : (m - 1 - i.1) * n / n = m - 1 - i.1 := Nat.mul_div_left _ hn
-      have hmod : (m - 1 - i.1) * n % n = 0 := Nat.mul_mod_left _ _
-      have hi_eq : (⟨m - 1 - ((m - 1 - i.1) * n) / n, cauchonAt_rowLt hlt⟩ : Fin m) = i :=
-        Fin.ext (by change m - 1 - _ = i.1; rw [hdiv]; have := i.2; omega)
-      have hj_eq : (⟨n - 1 - ((m - 1 - i.1) * n) % n, cauchonAt_colLt hlt⟩ : Fin n) =
+      have hdiv : (m - 1 - i.val) * n / n = m - 1 - i.val := Nat.mul_div_left _ hn
+      have hmod : (m - 1 - i.val) * n % n = 0 := Nat.mul_mod_left _ _
+      have hi_eq : (⟨m - 1 - ((m - 1 - i.val) * n) / n, cauchonAt_rowLt hlt⟩ : Fin m) = i :=
+        Fin.ext (by change m - 1 - _ = i.val; rw [hdiv]; have := i.isLt; omega)
+      have hj_eq : (⟨n - 1 - ((m - 1 - i.val) * n) % n, cauchonAt_colLt hlt⟩ : Fin n) =
           ⟨n - 1, by omega⟩ := Fin.ext (by change n - 1 - _ = n - 1; rw [hmod, Nat.sub_zero])
-      rw [hi_eq, hj_eq, cauchonStep_apply_of_lt _ hk (by change l.1 < n - 1; omega)]
-    · have hrow_end_le : (m - 1 - i.1) * n + n ≤ m * n := by
-        have := i.2
-        calc (m - 1 - i.1) * n + n = (m - 1 - i.1 + 1) * n := by ring
+      rw [hi_eq, hj_eq, cauchonStep_apply_of_lt _ hk (by change l.val < n - 1; omega)]
+    · have hrow_end_le : (m - 1 - i.val) * n + n ≤ m * n := by
+        have := i.isLt
+        calc (m - 1 - i.val) * n + n = (m - 1 - i.val + 1) * n := by ring
           _ ≤ m * n := Nat.mul_le_mul_right n (by omega)
-      have hlt : (m - 1 - i.1) * n + d < m * n := by omega
+      have hlt : (m - 1 - i.val) * n + d < m * n := by omega
       have hn : 0 < n := l.pos
-      have hdiv : ((m - 1 - i.1) * n + d) / n = m - 1 - i.1 := by
+      have hdiv : ((m - 1 - i.val) * n + d) / n = m - 1 - i.val := by
         rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt (by omega), Nat.zero_add]
-      have hmod : ((m - 1 - i.1) * n + d) % n = d := by
+      have hmod : ((m - 1 - i.val) * n + d) % n = d := by
         rw [mul_comm _ n, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
       let j_prev : Fin n := ⟨n - 1 - d, by omega⟩
-      have hrow_prev : ∀ t : Fin n, n - 1 - d < t.1 → Z i t ≠ 0 := fun t ht ↦
+      have hrow_prev : ∀ t : Fin n, n - 1 - d < t.val → Z i t ≠ 0 := fun t ht ↦
         hrow t (by omega)
       have hM_l := ih l hd_pos (by omega) hrow_prev (by omega)
       have hM_jp := ih j_prev hd_pos (by omega) hrow_prev (le_refl _)
       have hZjp : Z i j_prev ≠ 0 := hrow j_prev (by dsimp [j_prev]; omega)
       conv_lhs => rw [← Nat.add_assoc]
       rw [cauchonAt_succ_of_lt X hlt]
-      have hi_eq : (⟨m - 1 - ((m - 1 - i.1) * n + d) / n, cauchonAt_rowLt hlt⟩ : Fin m) = i :=
-        Fin.ext (by change m - 1 - _ = i.1; rw [hdiv]; have := i.2; omega)
-      have hj_eq : (⟨n - 1 - ((m - 1 - i.1) * n + d) % n, cauchonAt_colLt hlt⟩ : Fin n) =
-          j_prev := Fin.ext (by change n - 1 - _ = j_prev.1; rw [hmod])
-      rw [hi_eq, hj_eq, cauchonStep_apply_of_lt _ hk (by change l.1 < n - 1 - d; omega)]
+      have hi_eq : (⟨m - 1 - ((m - 1 - i.val) * n + d) / n, cauchonAt_rowLt hlt⟩ : Fin m) = i :=
+        Fin.ext (by change m - 1 - _ = i.val; rw [hdiv]; have := i.isLt; omega)
+      have hj_eq : (⟨n - 1 - ((m - 1 - i.val) * n + d) % n, cauchonAt_colLt hlt⟩ : Fin n) =
+          j_prev := Fin.ext (by change n - 1 - _ = j_prev.val; rw [hmod])
+      rw [hi_eq, hj_eq, cauchonStep_apply_of_lt _ hk (by change l.val < n - 1 - d; omega)]
       rw [hM_l, hM_jp, cauchonAt_rowStart_add_apply_row X i d j_prev,
         cauchonAt_rowStart_add_apply_row X i d l]
       have hjp_eq : (⟨n - (d + 1), by omega⟩ : Fin n) = j_prev :=
-        Fin.ext (by change n - (d + 1) = j_prev.1; dsimp [j_prev]; omega)
+        Fin.ext (by change n - (d + 1) = j_prev.val; dsimp [j_prev]; omega)
       rw [hjp_eq]
       change (Z k l - Z k ⟨n - d, by omega⟩ * (Z i ⟨n - d, by omega⟩)⁻¹ * Z i l) -
           (Z k j_prev - Z k ⟨n - d, by omega⟩ * (Z i ⟨n - d, by omega⟩)⁻¹ * Z i j_prev) *
@@ -709,37 +714,37 @@ matrix right before processing row `i`, if all entries of row `i` strictly right
 nonzero in `Z`, then for every `k < i` and `l ≤ j'` (with `j'.1 + 1 < n`),
 `cauchonMatrix X i j' k l = Z k l - Z k (j' + 1) * (Z i (j' + 1))⁻¹ * Z i l`. -/
 theorem cauchonMatrix_apply_eq_rowStart_sub (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
-    (j' : Fin n) (hj' : j'.1 + 1 < n)
-    (hrow : ∀ t : Fin n, j' < t → cauchonAt X ((m - 1 - i.1) * n) i t ≠ 0)
+    (j' : Fin n) (hj' : j'.val + 1 < n)
+    (hrow : ∀ t : Fin n, j' < t → cauchonAt X ((m - 1 - i.val) * n) i t ≠ 0)
     {k : Fin m} {l : Fin n} (hk : k < i) (hl : l ≤ j') :
     cauchonMatrix X i j' k l =
-      cauchonAt X ((m - 1 - i.1) * n) k l -
-        cauchonAt X ((m - 1 - i.1) * n) k ⟨j'.1 + 1, hj'⟩ *
-          (cauchonAt X ((m - 1 - i.1) * n) i ⟨j'.1 + 1, hj'⟩)⁻¹ *
-          cauchonAt X ((m - 1 - i.1) * n) i l := by
-  have hd1 : 1 ≤ n - 1 - j'.1 := by omega
-  have hd2 : n - 1 - j'.1 < n := by omega
-  have hrev : cauchonRevIdx i j' = (m - 1 - i.1) * n + (n - 1 - j'.1) := rfl
-  have hl' : l.1 ≤ n - 1 - (n - 1 - j'.1) := by
-    have : l.1 ≤ j'.1 := hl
+      cauchonAt X ((m - 1 - i.val) * n) k l -
+        cauchonAt X ((m - 1 - i.val) * n) k ⟨j'.val + 1, hj'⟩ *
+          (cauchonAt X ((m - 1 - i.val) * n) i ⟨j'.val + 1, hj'⟩)⁻¹ *
+          cauchonAt X ((m - 1 - i.val) * n) i l := by
+  have hd1 : 1 ≤ n - 1 - j'.val := by omega
+  have hd2 : n - 1 - j'.val < n := by omega
+  have hrev : cauchonRevIdx i j' = (m - 1 - i.val) * n + (n - 1 - j'.val) := rfl
+  have hl' : l.val ≤ n - 1 - (n - 1 - j'.val) := by
+    have : l.val ≤ j'.val := hl
     omega
   rw [cauchonMatrix_def, hrev]
-  have h := cauchonAt_rowStart_add_apply_lt X i hk (n - 1 - j'.1) l hd1 hd2
-    (fun t ht ↦ hrow t (by change j'.1 < t.1; omega)) hl'
-  have hjp : (⟨n - (n - 1 - j'.1), by omega⟩ : Fin n) = ⟨j'.1 + 1, hj'⟩ :=
-    Fin.ext (by change n - (n - 1 - j'.1) = j'.1 + 1; have := j'.2; omega)
+  have h := cauchonAt_rowStart_add_apply_lt X i hk (n - 1 - j'.val) l hd1 hd2
+    (fun t ht ↦ hrow t (by change j'.val < t.val; omega)) hl'
+  have hjp : (⟨n - (n - 1 - j'.val), by omega⟩ : Fin n) = ⟨j'.val + 1, hj'⟩ :=
+    Fin.ext (by change n - (n - 1 - j'.val) = j'.val + 1; have := j'.isLt; omega)
   rwa [hjp] at h
 
 /-- Value of entry `(k, l)` (`k < i`, `l.1 + 1 < n`) at the end of processing row `i`,
 `s = (m - 1 - i.1) * n + n`, in terms of `Z = cauchonAt X ((m - 1 - i.1) * n)`. -/
 theorem cauchonAt_rowEnd_apply_eq_rowStart_sub (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
-    (hrow : ∀ t : Fin n, cauchonAt X ((m - 1 - i.1) * n) i t ≠ 0)
-    {k : Fin m} {l : Fin n} (hk : k < i) (hl : l.1 + 1 < n) :
-    cauchonAt X ((m - 1 - i.1) * n + n) k l =
-      cauchonAt X ((m - 1 - i.1) * n) k l -
-        cauchonAt X ((m - 1 - i.1) * n) k ⟨l.1 + 1, hl⟩ *
-          (cauchonAt X ((m - 1 - i.1) * n) i ⟨l.1 + 1, hl⟩)⁻¹ *
-          cauchonAt X ((m - 1 - i.1) * n) i l := by
+    (hrow : ∀ t : Fin n, cauchonAt X ((m - 1 - i.val) * n) i t ≠ 0)
+    {k : Fin m} {l : Fin n} (hk : k < i) (hl : l.val + 1 < n) :
+    cauchonAt X ((m - 1 - i.val) * n + n) k l =
+      cauchonAt X ((m - 1 - i.val) * n) k l -
+        cauchonAt X ((m - 1 - i.val) * n) k ⟨l.val + 1, hl⟩ *
+          (cauchonAt X ((m - 1 - i.val) * n) i ⟨l.val + 1, hl⟩)⁻¹ *
+          cauchonAt X ((m - 1 - i.val) * n) i l := by
   rw [cauchonAt_apply_eq_cauchonMatrix_of_row_interval X i k l (cauchonRevIdx_lt_rowEnd i l).le
     le_rfl]
   exact cauchonMatrix_apply_eq_rowStart_sub X i l hl (fun t _ ↦ hrow t) hk le_rfl
@@ -747,16 +752,16 @@ theorem cauchonAt_rowEnd_apply_eq_rowStart_sub (X : Matrix (Fin m) (Fin n) R) (i
 /-- Inverse row expansion: expressing `Z k l` (`k < i`) before row `i` as a positive-pivot sum of
 entries of `M = cauchonAt X ((m - 1 - i.1) * n + n)` over columns `t ≥ l`. -/
 theorem rowStart_apply_eq_sum_rowEnd (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
-    (hrow : ∀ t : Fin n, cauchonAt X ((m - 1 - i.1) * n) i t ≠ 0)
+    (hrow : ∀ t : Fin n, cauchonAt X ((m - 1 - i.val) * n) i t ≠ 0)
     {k : Fin m} (hk : k < i) (l : Fin n) :
-    cauchonAt X ((m - 1 - i.1) * n) k l =
+    cauchonAt X ((m - 1 - i.val) * n) k l =
       ∑ t ∈ Finset.Ici l,
-        (cauchonAt X ((m - 1 - i.1) * n) i l *
-          (cauchonAt X ((m - 1 - i.1) * n) i t)⁻¹) *
-          cauchonAt X ((m - 1 - i.1) * n + n) k t := by
-  set Z := cauchonAt X ((m - 1 - i.1) * n)
-  set M := cauchonAt X ((m - 1 - i.1) * n + n)
-  have haux : ∀ d : ℕ, ∀ l : Fin n, n - 1 - l.1 = d →
+        (cauchonAt X ((m - 1 - i.val) * n) i l *
+          (cauchonAt X ((m - 1 - i.val) * n) i t)⁻¹) *
+          cauchonAt X ((m - 1 - i.val) * n + n) k t := by
+  set Z := cauchonAt X ((m - 1 - i.val) * n)
+  set M := cauchonAt X ((m - 1 - i.val) * n + n)
+  have haux : ∀ d : ℕ, ∀ l : Fin n, n - 1 - l.val = d →
       Z k l = ∑ t ∈ Finset.Ici l, (Z i l * (Z i t)⁻¹) * M k t := by
     intro d
     induction d with
@@ -764,29 +769,29 @@ theorem rowStart_apply_eq_sum_rowEnd (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
       intro l hd
       have hIci : Finset.Ici l = {l} := by
         ext t; simp only [Finset.mem_Ici, Finset.mem_singleton]
-        exact ⟨fun h ↦ Fin.ext (by have := t.2; have := l.2; omega), fun h ↦ h ▸ le_rfl⟩
+        exact ⟨fun h ↦ Fin.ext (by have := t.isLt; have := l.isLt; omega), fun h ↦ h ▸ le_rfl⟩
       have hM_last : M k l = Z k l := by
         dsimp [M, Z]
         rw [cauchonAt_apply_eq_cauchonMatrix_of_row_interval X i k l
             (cauchonRevIdx_lt_rowEnd i l).le le_rfl,
-          cauchonMatrix_last_col X i (by have := l.2; omega)]
+          cauchonMatrix_last_col X i (by have := l.isLt; omega)]
       rw [hIci, Finset.sum_singleton, hM_last, mul_inv_cancel₀ (hrow l), one_mul]
     | succ d ih =>
       intro l hd
-      have hl : l.1 + 1 < n := by have := l.2; omega
-      let l' : Fin n := ⟨l.1 + 1, hl⟩
+      have hl : l.val + 1 < n := by have := l.isLt; omega
+      let l' : Fin n := ⟨l.val + 1, hl⟩
       have hIci : Finset.Ici l = insert l (Finset.Ici l') := by
         ext t; simp only [Finset.mem_Ici, Finset.mem_insert]
         constructor
         · intro htl
           rcases eq_or_lt_of_le htl with rfl | hlt
           · exact Or.inl rfl
-          · exact Or.inr (show l'.1 ≤ t.1 from hlt)
+          · exact Or.inr (show l'.val ≤ t.val from hlt)
         · rintro (rfl | htl)
           · exact le_rfl
-          · exact le_trans (show l.1 ≤ l'.1 by dsimp [l']; omega) htl
+          · exact le_trans (show l.val ≤ l'.val by dsimp [l']; omega) htl
       have hl_not : l ∉ Finset.Ici l' := by
-        simp only [Finset.mem_Ici]; exact not_le_of_gt (show l.1 < l'.1 by dsimp [l']; omega)
+        simp only [Finset.mem_Ici]; exact not_le_of_gt (show l.val < l'.val by dsimp [l']; omega)
       have hih := ih l' (by dsimp [l']; omega)
       have hsub := cauchonAt_rowEnd_apply_eq_rowStart_sub X i hrow hk hl
       have hZl' : Z i l' ≠ 0 := hrow l'
@@ -801,7 +806,7 @@ theorem rowStart_apply_eq_sum_rowEnd (X : Matrix (Fin m) (Fin n) R) (i : Fin m)
       change Z k l = M k l + Z i l * (Z i l')⁻¹ * Z k l'
       rw [show M k l = Z k l - Z k l' * (Z i l')⁻¹ * Z i l from hsub]
       ring
-  exact haux (n - 1 - l.1) l rfl
+  exact haux (n - 1 - l.val) l rfl
 
 /-- **Top-block decomposition**: for `r ≤ m` and `t : ℕ`, running `t` additional Cauchon steps
 after `s_r = (m - r) * n` on the top `r` rows of `X` equals running `t` Cauchon steps directly
@@ -877,11 +882,11 @@ at `s = (m - k) * n`, after processing rows down through `k + 1` in `X'`), the t
 bottom `m - k` rows of `cauchonAt X' s` agree identically with those of `cauchonAt X s`. -/
 theorem cauchonAt_eq_of_bottom_insert (X : Matrix (Fin m) (Fin n) R)
     (X' : Matrix (Fin (m + 1)) (Fin n) R) {k : ℕ} (hk : k ≤ m)
-    (htop : ∀ (i : Fin m), i.1 < k → ∀ j, X' i.castSucc j = X i j)
-    (hbot : ∀ (i : Fin m), k ≤ i.1 → ∀ j, X' i.succ j = X i j)
+    (htop : ∀ (i : Fin m), i.val < k → ∀ j, X' i.castSucc j = X i j)
+    (hbot : ∀ (i : Fin m), k ≤ i.val → ∀ j, X' i.succ j = X i j)
     {s : ℕ} (hs : s ≤ (m - k) * n) :
-    (∀ (i : Fin m), i.1 < k → ∀ j, cauchonAt X' s i.castSucc j = cauchonAt X s i j) ∧
-      (∀ (i : Fin m), k ≤ i.1 → ∀ j, cauchonAt X' s i.succ j = cauchonAt X s i j) := by
+    (∀ (i : Fin m), i.val < k → ∀ j, cauchonAt X' s i.castSucc j = cauchonAt X s i j) ∧
+      (∀ (i : Fin m), k ≤ i.val → ∀ j, cauchonAt X' s i.succ j = cauchonAt X s i j) := by
   induction s with
   | zero => exact ⟨htop, hbot⟩
   | succ s ih =>
@@ -893,7 +898,7 @@ theorem cauchonAt_eq_of_bottom_insert (X : Matrix (Fin m) (Fin n) R)
     have hdiv : s / n < m - k := Nat.div_lt_of_lt_mul (by rwa [mul_comm])
     let ip : Fin m := ⟨m - 1 - s / n, cauchonAt_rowLt hlt_m⟩
     let jp : Fin n := ⟨n - 1 - s % n, cauchonAt_colLt hlt_m⟩
-    have hip_ge : k ≤ ip.1 := by
+    have hip_ge : k ≤ ip.val := by
       change k ≤ m - 1 - s / n
       have := hdiv
       omega
@@ -903,8 +908,8 @@ theorem cauchonAt_eq_of_bottom_insert (X : Matrix (Fin m) (Fin n) R)
     rw [cauchonAt_succ_of_lt X' hlt_m1, cauchonAt_succ_of_lt X hlt_m, hip_eq, hjp_eq]
     constructor
     · intro i hi j
-      have hi_lt_ip : i < ip := by change i.1 < ip.1; omega
-      have hic_lt_ips : i.castSucc < ip.succ := by change i.1 < ip.1 + 1; omega
+      have hi_lt_ip : i < ip := by change i.val < ip.val; omega
+      have hic_lt_ips : i.castSucc < ip.succ := by change i.val < ip.val + 1; omega
       by_cases hj : j < jp
       · rw [cauchonStep_apply_of_lt _ hic_lt_ips hj, cauchonStep_apply_of_lt _ hi_lt_ip hj,
           ih_top i hi j, ih_top i hi jp, ih_bot ip hip_ge jp, ih_bot ip hip_ge j]
@@ -930,14 +935,14 @@ theorem cauchonAt_eq_of_bottom_insert (X : Matrix (Fin m) (Fin n) R)
 via `Fin.castLE` (in particular for `r = k` at step `s = (m - k) * n`). -/
 theorem cauchonAt_top_submatrix_eq_of_bottom_insert (X : Matrix (Fin m) (Fin n) R)
     (X' : Matrix (Fin (m + 1)) (Fin n) R) {r k : ℕ} (hr : r ≤ k) (hk : k ≤ m)
-    (htop : ∀ (i : Fin m), i.1 < k → ∀ j, X' i.castSucc j = X i j)
-    (hbot : ∀ (i : Fin m), k ≤ i.1 → ∀ j, X' i.succ j = X i j)
+    (htop : ∀ (i : Fin m), i.val < k → ∀ j, X' i.castSucc j = X i j)
+    (hbot : ∀ (i : Fin m), k ≤ i.val → ∀ j, X' i.succ j = X i j)
     {s : ℕ} (hs : s ≤ (m - k) * n) :
     (cauchonAt X' s).submatrix (Fin.castLE (hr.trans (Nat.le_succ_of_le hk))) id =
       (cauchonAt X s).submatrix (Fin.castLE (hr.trans hk)) id := by
   ext i j
   exact (cauchonAt_eq_of_bottom_insert X X' hk htop hbot hs).1
-    ⟨i.1, lt_of_lt_of_le i.2 (hr.trans hk)⟩ (lt_of_lt_of_le i.2 hr) j
+    ⟨i.val, lt_of_lt_of_le i.isLt (hr.trans hk)⟩ (lt_of_lt_of_le i.isLt hr) j
 
 end AlgebraicAPI
 

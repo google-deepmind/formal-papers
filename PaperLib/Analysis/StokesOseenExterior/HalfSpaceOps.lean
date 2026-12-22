@@ -9,7 +9,10 @@ public import TauCeti.Analysis.Fourier.HessianMultiplier
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 
 /-!
 # Half-Space Extension Operators and $L^p$ Multiplier Extensions
@@ -21,9 +24,9 @@ half-space Stokes solution operator:
 1. Orthonormal bases on `Euclid2` and `Half3`, together with the half-space restriction,
    zero-extension, and odd-reflection operators `restrictH`, `extZeroH`, and `extOddH` on
    $L^p$ ($1 \le p \le \infty$).
-2. A general $L^2 \to L^p$ extension operator `extendL2ToLp` built from ball-and-height
-   truncation, with universal sequence convergence and cross-exponent consistency on
-   $L^{p_1} \cap L^{p_2}$.
+2. Ball-and-height truncation `truncBall` and the $L^2 \to L^p$ extension operator
+   `extendL2ToLp` (delegated to `LinearMap.strongTypeExtension`), with cross-exponent
+   consistency on $L^{p_1} \cap L^{p_2}$.
 3. The $L^p$-extended whole-space Hessian multipliers `hessianMultLp` ($1 < p < \infty$)
    on any nontrivial finite-dimensional real inner product space.
 -/
@@ -156,100 +159,34 @@ theorem norm_half3Basis (a : Fin 3) : ‖half3Basis a‖ = 1 :=
 /-- Restriction from $L^p(\mathrm{Half3}; \mathbb{C})$ to $L^p(H; \mathbb{C})$. -/
 def restrictH (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Lp ℂ p (volume : Measure Half3) →L[ℂ] Lp ℂ p (volume.restrict halfSpaceSet) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ ((Lp.memLp f).restrict halfSpaceSet).toLp f
-      map_add' := fun f g ↦ by
-        apply Lp.ext
-        have h1 := ((Lp.memLp (f + g)).restrict halfSpaceSet).coeFn_toLp
-        have h2 := ((Lp.memLp f).restrict halfSpaceSet).coeFn_toLp
-        have h3 := ((Lp.memLp g).restrict halfSpaceSet).coeFn_toLp
-        have hadd := Lp.coeFn_add f g
-        have hadd' := Lp.coeFn_add (((Lp.memLp f).restrict halfSpaceSet).toLp f)
-          (((Lp.memLp g).restrict halfSpaceSet).toLp g)
-        filter_upwards [h1, h2, h3, ae_restrict_of_ae hadd, hadd'] with x hx1 hx2 hx3 hxa hxa'
-        rw [hx1, hxa, hxa', Pi.add_apply, Pi.add_apply, hx2, hx3]
-      map_smul' := fun c f ↦ by
-        apply Lp.ext
-        have h1 := ((Lp.memLp (c • f)).restrict halfSpaceSet).coeFn_toLp
-        have h2 := ((Lp.memLp f).restrict halfSpaceSet).coeFn_toLp
-        have hsm := Lp.coeFn_smul c f
-        have hsm' := Lp.coeFn_smul c (((Lp.memLp f).restrict halfSpaceSet).toLp f)
-        filter_upwards [h1, h2, ae_restrict_of_ae hsm, hsm'] with x hx1 hx2 hxs hxs'
-        simp only [RingHom.id_apply] at hxs' ⊢
-        rw [hx1, hxs, hxs', Pi.smul_apply, Pi.smul_apply, hx2] }
-    1
-    (fun f ↦ by
-      change ‖((Lp.memLp f).restrict halfSpaceSet).toLp f‖ ≤ 1 * ‖f‖
-      rw [one_mul, Lp.norm_def, Lp.norm_def]
-      refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) ?_
-      rw [eLpNorm_congr_ae (((Lp.memLp f).restrict halfSpaceSet).coeFn_toLp)]
-      exact eLpNorm_mono_measure _ Measure.restrict_le_self)
+  LpToLpRestrictCLM Half3 ℂ ℂ (volume : Measure Half3) p halfSpaceSet
 
 theorem coeFn_restrictH {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Lp ℂ p (volume : Measure Half3)) :
     (restrictH p f : Half3 → ℂ) =ᵐ[volume.restrict halfSpaceSet] (f : Half3 → ℂ) :=
-  ((Lp.memLp f).restrict halfSpaceSet).coeFn_toLp
+  LpToLpRestrictCLM_coeFn ℂ halfSpaceSet f
 
 theorem norm_restrictH_le (p : ℝ≥0∞) [Fact (1 ≤ p)] : ‖restrictH p‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
+    rw [one_mul, Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_restrictH f)]
+    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
+      (eLpNorm_mono_measure _ Measure.restrict_le_self)
 
 /-- Extension by zero from $L^p(H; \mathbb{C})$ to $L^p(\mathrm{Half3}; \mathbb{C})$. -/
 def extZeroH (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Lp ℂ p (volume.restrict halfSpaceSet) →L[ℂ] Lp ℂ p (volume : Measure Half3) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦
-        ((memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet).2
-          (Lp.memLp f)).toLp (halfSpaceSet.indicator f)
-      map_add' := fun f g ↦ by
-        apply Lp.ext
-        have hfg := (ae_eq_restrict_iff_indicator_ae_eq measurableSet_halfSpaceSet).1
-          (Lp.coeFn_add f g)
-        have h1 := ((memLp_indicator_iff_restrict
-          measurableSet_halfSpaceSet.nullMeasurableSet).2 (Lp.memLp (f + g))).coeFn_toLp
-        have h2 := ((memLp_indicator_iff_restrict
-          measurableSet_halfSpaceSet.nullMeasurableSet).2 (Lp.memLp f)).coeFn_toLp
-        have h3 := ((memLp_indicator_iff_restrict
-          measurableSet_halfSpaceSet.nullMeasurableSet).2 (Lp.memLp g)).coeFn_toLp
-        have hadd := Lp.coeFn_add
-          (((memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet).2
-            (Lp.memLp f)).toLp (halfSpaceSet.indicator f))
-          (((memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet).2
-            (Lp.memLp g)).toLp (halfSpaceSet.indicator g))
-        filter_upwards [h1, h2, h3, hfg, hadd] with x hx1 hx2 hx3 hxg hxa
-        rw [hx1, hxg, hxa, Pi.add_apply, hx2, hx3]
-        by_cases hx : x ∈ halfSpaceSet <;> simp [hx]
-      map_smul' := fun c f ↦ by
-        apply Lp.ext
-        have hcf := (ae_eq_restrict_iff_indicator_ae_eq measurableSet_halfSpaceSet).1
-          (Lp.coeFn_smul c f)
-        have h1 := ((memLp_indicator_iff_restrict
-          measurableSet_halfSpaceSet.nullMeasurableSet).2 (Lp.memLp (c • f))).coeFn_toLp
-        have h2 := ((memLp_indicator_iff_restrict
-          measurableSet_halfSpaceSet.nullMeasurableSet).2 (Lp.memLp f)).coeFn_toLp
-        have hsm := Lp.coeFn_smul c
-          (((memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet).2
-            (Lp.memLp f)).toLp (halfSpaceSet.indicator f))
-        filter_upwards [h1, h2, hcf, hsm] with x hx1 hx2 hxc hxs
-        simp only [RingHom.id_apply] at hxs ⊢
-        rw [hx1, hxc, hxs, Pi.smul_apply, hx2]
-        by_cases hx : x ∈ halfSpaceSet <;> simp [hx] }
-    1
-    (fun f ↦ by
-      change ‖((memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet).2
-        (Lp.memLp f)).toLp (halfSpaceSet.indicator f)‖ ≤ 1 * ‖f‖
-      rw [one_mul, Lp.norm_def, Lp.norm_def]
-      have h1 := ((memLp_indicator_iff_restrict
-        measurableSet_halfSpaceSet.nullMeasurableSet).2 (Lp.memLp f)).coeFn_toLp
-      rw [eLpNorm_congr_ae h1,
-        eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_halfSpaceSet.nullMeasurableSet])
+  (TauCeti.extendByZeroRestrict ℂ (volume : Measure Half3)
+    measurableSet_halfSpaceSet.nullMeasurableSet).toContinuousLinearMap
 
 theorem coeFn_extZeroH {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume.restrict halfSpaceSet)) :
     (extZeroH p f : Half3 → ℂ) =ᵐ[volume] halfSpaceSet.indicator (f : Half3 → ℂ) :=
-  ((memLp_indicator_iff_restrict measurableSet_halfSpaceSet.nullMeasurableSet).2
-    (Lp.memLp f)).coeFn_toLp
+  TauCeti.coeFn_extendByZeroRestrict ℂ measurableSet_halfSpaceSet.nullMeasurableSet f
 
 theorem norm_extZeroH_le (p : ℝ≥0∞) [Fact (1 ≤ p)] : ‖extZeroH p‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
+    rw [one_mul, extZeroH]
+    exact ((TauCeti.extendByZeroRestrict ℂ (volume : Measure Half3)
+      measurableSet_halfSpaceSet.nullMeasurableSet).norm_map f).le
 
 /-- Odd reflection extension from $L^p(H; \mathbb{C})$ to $L^p(\mathrm{Half3}; \mathbb{C})$ across
 the hyperplane $\{y_0 = 0\}$. -/
@@ -373,363 +310,32 @@ theorem tendsto_eLpNorm_truncBall {p : ℝ≥0∞} (hpt : p ≠ ∞) {f : E → 
       ⟨by simpa [mem_closedBall_zero_iff] using hnx, hnf⟩
     simp [truncBall, hmem]
 
-/-- For a bounded operator $T_2$ on $L^2(\mu)$ satisfying an $L^p$ bound
-$\|T_2 g\|_p \le C \|g\|_p$, the canonical limit of $T_2(\mathrm{truncBall}_n f)$ in
-$L^p(\mu)$. -/
-private def extendL2ToLpFun (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {C : ℝ≥0}
-    (hbd : ∀ g : Lp ℂ 2 μ, eLpNorm (T₂ g) p μ ≤ C * eLpNorm g p μ)
-    (f : Lp ℂ p μ) : Lp ℂ p μ :=
-  let seq : ℕ → Lp ℂ p μ := fun n ↦
-    let g₂ : Lp ℂ 2 μ := (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).toLp (truncBall n f)
-    have hgp : MemLp (g₂ : E → ℂ) p μ :=
-      (memLp_truncBall (Lp.aestronglyMeasurable f) n p).ae_eq
-        (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp.symm
-    have hTg : MemLp (T₂ g₂ : E → ℂ) p μ :=
-      (hbd g₂).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hgp.eLpNorm_lt_top)
-    hTg.toLp (T₂ g₂)
-  limUnder atTop seq
-
-private theorem tendsto_extendL2ToLpFun_of_tendsto (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) {C : ℝ≥0}
-    (hbd : ∀ g : Lp ℂ 2 μ, eLpNorm (T₂ g) p μ ≤ C * eLpNorm g p μ)
-    (f : Lp ℂ p μ) (g : ℕ → Lp ℂ 2 μ) (_hgp : ∀ n, MemLp (g n : E → ℂ) p μ)
-    (hg_lim : Tendsto
-      (fun n ↦ eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ) atTop (𝓝 0)) :
-    Tendsto
-      (fun n ↦
-        eLpNorm ((T₂ (g n) : E → ℂ) - (extendL2ToLpFun T₂ hbd f : E → ℂ)) p μ)
-      atTop (𝓝 0) := by
-  have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  let t₂ : ℕ → Lp ℂ 2 μ := fun n ↦
-    (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).toLp (truncBall n f)
-  have ht₂_ae : ∀ n, (t₂ n : E → ℂ) =ᵐ[μ] truncBall n f := fun n ↦
-    (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp
-  have ht₂_p : ∀ n, MemLp (t₂ n : E → ℂ) p μ := fun n ↦
-    (memLp_truncBall (Lp.aestronglyMeasurable f) n p).ae_eq (ht₂_ae n).symm
-  have hTt₂_p : ∀ n, MemLp (T₂ (t₂ n) : E → ℂ) p μ := fun n ↦
-    (hbd (t₂ n)).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (ht₂_p n).eLpNorm_lt_top)
-  let seq : ℕ → Lp ℂ p μ := fun n ↦ (hTt₂_p n).toLp (T₂ (t₂ n))
-  have hseq_ae : ∀ n, (seq n : E → ℂ) =ᵐ[μ] (T₂ (t₂ n) : E → ℂ) := fun n ↦
-    (hTt₂_p n).coeFn_toLp
-  have hseq_sub_le : ∀ n m, ‖seq n - seq m‖ ≤
-      (C : ℝ) * (eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-        eLpNorm (truncBall m f - (f : E → ℂ)) p μ).toReal := by
-    intro n m
-    have hdiff_ae : ((seq n - seq m : Lp ℂ p μ) : E → ℂ) =ᵐ[μ]
-        (T₂ (t₂ n - t₂ m) : E → ℂ) := by
-      filter_upwards [Lp.coeFn_sub (seq n) (seq m), hseq_ae n, hseq_ae m,
-        Lp.coeFn_sub (T₂ (t₂ n)) (T₂ (t₂ m))] with x h1 h2 h3 h4
-      rw [map_sub, h1, Pi.sub_apply, h2, h3, ← Pi.sub_apply, ← h4]
-    have ht_diff_ae : ((t₂ n - t₂ m : Lp ℂ 2 μ) : E → ℂ) =ᵐ[μ]
-        (truncBall n f - (f : E → ℂ)) - (truncBall m f - (f : E → ℂ)) := by
-      filter_upwards [Lp.coeFn_sub (t₂ n) (t₂ m), ht₂_ae n, ht₂_ae m] with x h1 h2 h3
-      rw [h1, Pi.sub_apply, h2, h3]
-      simp [sub_sub_sub_cancel_right]
-    have he1 : eLpNorm (seq n - seq m) p μ ≤
-        (C : ℝ≥0∞) * (eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-          eLpNorm (truncBall m f - (f : E → ℂ)) p μ) := by
-      calc eLpNorm (seq n - seq m) p μ
-          = eLpNorm (T₂ (t₂ n - t₂ m)) p μ := eLpNorm_congr_ae hdiff_ae
-        _ ≤ (C : ℝ≥0∞) * eLpNorm (t₂ n - t₂ m) p μ := hbd (t₂ n - t₂ m)
-        _ = (C : ℝ≥0∞) *
-              eLpNorm ((truncBall n f - (f : E → ℂ)) -
-                (truncBall m f - (f : E → ℂ))) p μ := by
-            rw [eLpNorm_congr_ae ht_diff_ae]
-        _ ≤ (C : ℝ≥0∞) * (eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-              eLpNorm (truncBall m f - (f : E → ℂ)) p μ) := by
-            gcongr
-            exact eLpNorm_sub_le hp1
-    have hfin_sum : eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-        eLpNorm (truncBall m f - (f : E → ℂ)) p μ ≠ ∞ := by
-      have h1 := ((memLp_truncBall (Lp.aestronglyMeasurable f) n p).sub (Lp.memLp f)).eLpNorm_lt_top
-      have h2 := ((memLp_truncBall (Lp.aestronglyMeasurable f) m p).sub (Lp.memLp f)).eLpNorm_lt_top
-      exact ENNReal.add_ne_top.2 ⟨h1.ne, h2.ne⟩
-    rw [Lp.norm_def]
-    calc (eLpNorm (seq n - seq m) p μ).toReal
-        ≤ ((C : ℝ≥0∞) *
-            (eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-              eLpNorm (truncBall m f - (f : E → ℂ)) p μ)).toReal :=
-          ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin_sum) he1
-      _ = (C : ℝ) * (eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-            eLpNorm (truncBall m f - (f : E → ℂ)) p μ).toReal := by
-          rw [ENNReal.toReal_mul, ENNReal.coe_toReal]
-  have ht_lim : Tendsto (fun n ↦ eLpNorm (truncBall n f - (f : E → ℂ)) p μ) atTop (𝓝 0) :=
-    tendsto_eLpNorm_truncBall hpt (Lp.memLp f)
-  have hcauchy : CauchySeq seq := by
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
-    let δ : ℝ≥0∞ := ENNReal.ofReal (ε / (2 * ((C : ℝ) + 1)))
-    have hδ : 0 < δ := ENNReal.ofReal_pos.2 (div_pos hε (by positivity))
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 ((ENNReal.tendsto_nhds_zero.1 ht_lim) δ hδ)
-    refine ⟨N, fun n hn m hm ↦ ?_⟩
-    rw [dist_eq_norm]
-    have hn' := hN n hn
-    have hm' := hN m hm
-    have hsum_le : eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-        eLpNorm (truncBall m f - (f : E → ℂ)) p μ ≤ δ + δ :=
-      add_le_add hn' hm'
-    have hsum_real : (eLpNorm (truncBall n f - (f : E → ℂ)) p μ +
-        eLpNorm (truncBall m f - (f : E → ℂ)) p μ).toReal ≤
-        2 * (ε / (2 * ((C : ℝ) + 1))) := by
-      have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top,
-        ENNReal.ofReal_ne_top⟩) hsum_le
-      rw [ENNReal.toReal_add ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top,
-        ENNReal.toReal_ofReal (div_pos hε (by positivity)).le] at h1
-      linarith
-    calc ‖seq n - seq m‖
-        ≤ (C : ℝ) * (2 * (ε / (2 * ((C : ℝ) + 1)))) :=
-          (hseq_sub_le n m).trans (mul_le_mul_of_nonneg_left hsum_real (NNReal.coe_nonneg C))
-      _ = ((C : ℝ) / ((C : ℝ) + 1)) * ε := by field_simp
-      _ < 1 * ε := mul_lt_mul_of_pos_right ((div_lt_one (by positivity)).2 (by linarith)) hε
-      _ = ε := one_mul ε
-  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hcauchy
-  have hL_eq : extendL2ToLpFun T₂ hbd f = L := hL.limUnder_eq
-  rw [hL_eq]
-  have hL_eLp : Tendsto
-      (fun n ↦ eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ) atTop (𝓝 0) :=
-    (Lp.tendsto_Lp_iff_tendsto_eLpNorm' seq L).1 hL
-  have hstep : ∀ n, eLpNorm ((T₂ (g n) : E → ℂ) - (L : E → ℂ)) p μ ≤
-      (C : ℝ≥0∞) * (eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ +
-          eLpNorm (truncBall n f - (f : E → ℂ)) p μ) +
-        eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ := fun n ↦ by
-    have hsplit : ((T₂ (g n) : E → ℂ) - (L : E → ℂ)) =ᵐ[μ]
-        (T₂ (g n - t₂ n) : E → ℂ) + ((seq n : E → ℂ) - (L : E → ℂ)) := by
-      filter_upwards [Lp.coeFn_sub (T₂ (g n)) (T₂ (t₂ n)), hseq_ae n] with x h1 h2
-      simp only [Pi.sub_apply, Pi.add_apply, map_sub]
-      rw [h1, Pi.sub_apply, h2]
-      ring
-    have hgt : ((g n - t₂ n : Lp ℂ 2 μ) : E → ℂ) =ᵐ[μ]
-        ((g n : E → ℂ) - (f : E → ℂ)) - (truncBall n f - (f : E → ℂ)) := by
-      filter_upwards [Lp.coeFn_sub (g n) (t₂ n), ht₂_ae n] with x h1 h2
-      rw [h1, Pi.sub_apply, h2]
-      simp [sub_sub_sub_cancel_right]
-    calc eLpNorm ((T₂ (g n) : E → ℂ) - (L : E → ℂ)) p μ
-        = eLpNorm ((T₂ (g n - t₂ n) : E → ℂ) +
-            ((seq n : E → ℂ) - (L : E → ℂ))) p μ :=
-          eLpNorm_congr_ae hsplit
-      _ ≤ eLpNorm (T₂ (g n - t₂ n)) p μ +
-            eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ :=
-          eLpNorm_add_le hp1
-      _ ≤ (C : ℝ≥0∞) * eLpNorm (g n - t₂ n) p μ +
-            eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ := by
-          gcongr; exact hbd _
-      _ = (C : ℝ≥0∞) * eLpNorm (((g n : E → ℂ) - (f : E → ℂ)) -
-              (truncBall n f - (f : E → ℂ))) p μ +
-            eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ := by rw [eLpNorm_congr_ae hgt]
-      _ ≤ (C : ℝ≥0∞) * (eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ +
-              eLpNorm (truncBall n f - (f : E → ℂ)) p μ) +
-            eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ := by
-          gcongr
-          exact eLpNorm_sub_le hp1
-  have hrhs : Tendsto (fun n ↦
-      (C : ℝ≥0∞) * (eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ +
-          eLpNorm (truncBall n f - (f : E → ℂ)) p μ) +
-        eLpNorm ((seq n : E → ℂ) - (L : E → ℂ)) p μ) atTop (𝓝 0) := by
-    have hsum : Tendsto (fun n ↦ eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ +
-        eLpNorm (truncBall n f - (f : E → ℂ)) p μ) atTop (𝓝 (0 + 0)) := hg_lim.add ht_lim
-    rw [add_zero] at hsum
-    have hmul : Tendsto (fun n ↦ (C : ℝ≥0∞) *
-        (eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ +
-          eLpNorm (truncBall n f - (f : E → ℂ)) p μ)) atTop (𝓝 ((C : ℝ≥0∞) * 0)) :=
-      ENNReal.Tendsto.const_mul hsum (Or.inr ENNReal.coe_ne_top)
-    rw [mul_zero] at hmul
-    simpa only [add_zero] using hmul.add hL_eLp
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hrhs (fun _ ↦ zero_le) hstep
-
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [IsFiniteMeasureOnCompacts μ] in
 /-- Extension of an $L^2(\mu)$ bounded operator $T_2$ satisfying an $L^p$ bound
 $\|T_2 g\|_p \le C \|g\|_p$ ($1 \le p < \infty$) to a bounded linear operator on $L^p(\mu)$. -/
 def extendL2ToLp (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hpt : p ≠ ∞) {C : ℝ≥0}
+    (_hpt : p ≠ ∞) {C : ℝ≥0}
     (hbd : ∀ g : Lp ℂ 2 μ, eLpNorm (T₂ g) p μ ≤ C * eLpNorm g p μ) :
     Lp ℂ p μ →L[ℂ] Lp ℂ p μ :=
-  LinearMap.mkContinuous
-    { toFun := extendL2ToLpFun T₂ hbd
-      map_add' := fun f₁ f₂ ↦ by
-        have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-        have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
-        let g₁ : ℕ → Lp ℂ 2 μ := fun n ↦
-          (memLp_truncBall (Lp.aestronglyMeasurable f₁) n 2).toLp (truncBall n f₁)
-        let g₂ : ℕ → Lp ℂ 2 μ := fun n ↦
-          (memLp_truncBall (Lp.aestronglyMeasurable f₂) n 2).toLp (truncBall n f₂)
-        have hg₁_lim : Tendsto
-            (fun n ↦ eLpNorm ((g₁ n : E → ℂ) - (f₁ : E → ℂ)) p μ)
-            atTop (𝓝 0) := by
-          refine (tendsto_eLpNorm_truncBall hpt (Lp.memLp f₁)).congr fun n ↦ ?_
-          exact eLpNorm_congr_ae
-            (((memLp_truncBall (Lp.aestronglyMeasurable f₁) n 2).coeFn_toLp.symm).sub
-              EventuallyEq.rfl)
-        have hg₂_lim : Tendsto
-            (fun n ↦ eLpNorm ((g₂ n : E → ℂ) - (f₂ : E → ℂ)) p μ)
-            atTop (𝓝 0) := by
-          refine (tendsto_eLpNorm_truncBall hpt (Lp.memLp f₂)).congr fun n ↦ ?_
-          exact eLpNorm_congr_ae
-            (((memLp_truncBall (Lp.aestronglyMeasurable f₂) n 2).coeFn_toLp.symm).sub
-              EventuallyEq.rfl)
-        have hsum_lim : Tendsto (fun n ↦ eLpNorm (((g₁ n + g₂ n : Lp ℂ 2 μ) : E → ℂ) -
-            ((f₁ + f₂ : Lp ℂ p μ) : E → ℂ)) p μ) atTop (𝓝 0) := by
-          refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-            (by simpa only [add_zero] using hg₁_lim.add hg₂_lim) (fun _ ↦ zero_le)
-            fun n ↦ ?_
-          have hae : (((g₁ n + g₂ n : Lp ℂ 2 μ) : E → ℂ) -
-                ((f₁ + f₂ : Lp ℂ p μ) : E → ℂ)) =ᵐ[μ]
-              ((g₁ n : E → ℂ) - (f₁ : E → ℂ)) +
-                ((g₂ n : E → ℂ) - (f₂ : E → ℂ)) := by
-            filter_upwards [Lp.coeFn_add (g₁ n) (g₂ n), Lp.coeFn_add f₁ f₂] with x h1 h2
-            simp only [Pi.sub_apply, Pi.add_apply]
-            rw [h1, h2, Pi.add_apply, Pi.add_apply]; ring
-          rw [eLpNorm_congr_ae hae]
-          exact eLpNorm_add_le hp1
-        have hgp₁ : ∀ n, MemLp (g₁ n : E → ℂ) p μ := fun n ↦
-          (memLp_truncBall (Lp.aestronglyMeasurable f₁) n p).ae_eq
-            (memLp_truncBall (Lp.aestronglyMeasurable f₁) n 2).coeFn_toLp.symm
-        have hgp₂ : ∀ n, MemLp (g₂ n : E → ℂ) p μ := fun n ↦
-          (memLp_truncBall (Lp.aestronglyMeasurable f₂) n p).ae_eq
-            (memLp_truncBall (Lp.aestronglyMeasurable f₂) n 2).coeFn_toLp.symm
-        have hgp12 : ∀ n, MemLp ((g₁ n + g₂ n : Lp ℂ 2 μ) : E → ℂ) p μ := fun n ↦
-          ((hgp₁ n).add (hgp₂ n)).ae_eq (Lp.coeFn_add (g₁ n) (g₂ n)).symm
-        have hL1 := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd f₁ g₁ hgp₁ hg₁_lim
-        have hL2 := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd f₂ g₂ hgp₂ hg₂_lim
-        have hL12 := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd (f₁ + f₂)
-          (fun n ↦ g₁ n + g₂ n) hgp12 hsum_lim
-        have hLadd : Tendsto (fun n ↦ eLpNorm ((T₂ (g₁ n + g₂ n) : E → ℂ) -
-            ((extendL2ToLpFun T₂ hbd f₁ + extendL2ToLpFun T₂ hbd f₂ : Lp ℂ p μ) :
-              E → ℂ)) p μ) atTop (𝓝 0) := by
-          refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-            (by simpa only [add_zero] using hL1.add hL2) (fun _ ↦ zero_le) fun n ↦ ?_
-          have hae : ((T₂ (g₁ n + g₂ n) : E → ℂ) -
-              ((extendL2ToLpFun T₂ hbd f₁ + extendL2ToLpFun T₂ hbd f₂ : Lp ℂ p μ) :
-                E → ℂ)) =ᵐ[μ]
-              ((T₂ (g₁ n) : E → ℂ) - (extendL2ToLpFun T₂ hbd f₁ : E → ℂ)) +
-                ((T₂ (g₂ n) : E → ℂ) - (extendL2ToLpFun T₂ hbd f₂ : E → ℂ)) := by
-            filter_upwards [Lp.coeFn_add (T₂ (g₁ n)) (T₂ (g₂ n)),
-              Lp.coeFn_add (extendL2ToLpFun T₂ hbd f₁) (extendL2ToLpFun T₂ hbd f₂)]
-              with x h1 h2
-            simp only [Pi.sub_apply, Pi.add_apply, map_add]
-            rw [h1, h2, Pi.add_apply, Pi.add_apply]; ring
-          rw [eLpNorm_congr_ae hae]
-          exact eLpNorm_add_le hp1
-        exact Lp.ext (tendstoInMeasure_ae_unique
-          (tendstoInMeasure_of_tendsto_eLpNorm hp0 hL12)
-          (tendstoInMeasure_of_tendsto_eLpNorm hp0 hLadd))
-      map_smul' := fun c f ↦ by
-        have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-        let g : ℕ → Lp ℂ 2 μ := fun n ↦
-          (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).toLp (truncBall n f)
-        have hgp : ∀ n, MemLp (g n : E → ℂ) p μ := fun n ↦
-          (memLp_truncBall (Lp.aestronglyMeasurable f) n p).ae_eq
-            (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp.symm
-        have hg_lim : Tendsto
-            (fun n ↦ eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ) atTop (𝓝 0) := by
-          refine (tendsto_eLpNorm_truncBall hpt (Lp.memLp f)).congr fun n ↦ ?_
-          exact eLpNorm_congr_ae
-            (((memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp.symm).sub
-              EventuallyEq.rfl)
-        have hcg_lim : Tendsto (fun n ↦ eLpNorm (((c • g n : Lp ℂ 2 μ) : E → ℂ) -
-            ((c • f : Lp ℂ p μ) : E → ℂ)) p μ) atTop (𝓝 0) := by
-          have heq : ∀ n, eLpNorm (((c • g n : Lp ℂ 2 μ) : E → ℂ) -
-              ((c • f : Lp ℂ p μ) : E → ℂ)) p μ =
-              ‖c‖ₑ * eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ := by
-            intro n
-            have hae : (((c • g n : Lp ℂ 2 μ) : E → ℂ) -
-                  ((c • f : Lp ℂ p μ) : E → ℂ)) =ᵐ[μ]
-                c • ((g n : E → ℂ) - (f : E → ℂ)) := by
-              filter_upwards [Lp.coeFn_smul c (g n), Lp.coeFn_smul c f] with x h1 h2
-              simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h1 h2 ⊢
-              rw [h1, h2]; ring
-            rw [eLpNorm_congr_ae hae, eLpNorm_const_smul]
-          simp_rw [heq]
-          simpa only [mul_zero] using ENNReal.Tendsto.const_mul hg_lim (Or.inr eNorm_ne_top)
-        have hcgp : ∀ n, MemLp ((c • g n : Lp ℂ 2 μ) : E → ℂ) p μ := fun n ↦
-          ((hgp n).const_smul c).ae_eq (Lp.coeFn_smul c (g n)).symm
-        have hL1 := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd f g hgp hg_lim
-        have hL2 := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd (c • f) (fun n ↦ c • g n)
-          hcgp hcg_lim
-        have hLsm : Tendsto (fun n ↦ eLpNorm ((T₂ (c • g n) : E → ℂ) -
-            ((c • extendL2ToLpFun T₂ hbd f : Lp ℂ p μ) : E → ℂ)) p μ)
-            atTop (𝓝 0) := by
-          have heq : ∀ n, eLpNorm ((T₂ (c • g n) : E → ℂ) -
-              ((c • extendL2ToLpFun T₂ hbd f : Lp ℂ p μ) : E → ℂ)) p μ =
-              ‖c‖ₑ *
-                eLpNorm ((T₂ (g n) : E → ℂ) -
-                  (extendL2ToLpFun T₂ hbd f : E → ℂ)) p μ := by
-            intro n
-            have hae : ((T₂ (c • g n) : E → ℂ) -
-                ((c • extendL2ToLpFun T₂ hbd f : Lp ℂ p μ) : E → ℂ)) =ᵐ[μ]
-                c • ((T₂ (g n) : E → ℂ) - (extendL2ToLpFun T₂ hbd f : E → ℂ)) := by
-              filter_upwards [Lp.coeFn_smul c (T₂ (g n)),
-                Lp.coeFn_smul c (extendL2ToLpFun T₂ hbd f)] with x h1 h2
-              simp only [map_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h1 h2 ⊢
-              rw [h1, h2]; ring
-            rw [eLpNorm_congr_ae hae, eLpNorm_const_smul]
-          simp_rw [heq]
-          simpa only [mul_zero] using ENNReal.Tendsto.const_mul hL1 (Or.inr eNorm_ne_top)
-        exact Lp.ext (tendstoInMeasure_ae_unique
-          (tendstoInMeasure_of_tendsto_eLpNorm hp0 hL2)
-          (tendstoInMeasure_of_tendsto_eLpNorm hp0 hLsm)) }
-    (C : ℝ)
-    (fun f ↦ by
-      change ‖extendL2ToLpFun T₂ hbd f‖ ≤ (C : ℝ) * ‖f‖
-      have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-      let g : ℕ → Lp ℂ 2 μ := fun n ↦
-        (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).toLp (truncBall n f)
-      have hgp : ∀ n, MemLp (g n : E → ℂ) p μ := fun n ↦
-        (memLp_truncBall (Lp.aestronglyMeasurable f) n p).ae_eq
-          (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp.symm
-      have hg_lim : Tendsto
-          (fun n ↦ eLpNorm ((g n : E → ℂ) - (f : E → ℂ)) p μ) atTop (𝓝 0) := by
-        refine (tendsto_eLpNorm_truncBall hpt (Lp.memLp f)).congr fun n ↦ ?_
-        exact eLpNorm_congr_ae
-          (((memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp.symm).sub
-            EventuallyEq.rfl)
-      have hlim := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd f g hgp hg_lim
-      have hbound : ∀ n,
-          eLpNorm (T₂ (g n)) p μ ≤ (C : ℝ≥0∞) * eLpNorm f p μ := fun n ↦ by
-        refine (hbd (g n)).trans (mul_le_mul_of_nonneg_left ?_ (zero_le))
-        rw [eLpNorm_congr_ae (memLp_truncBall (Lp.aestronglyMeasurable f) n 2).coeFn_toLp]
-        refine eLpNorm_mono (aestronglyMeasurable_truncBall (Lp.aestronglyMeasurable f) n)
-          fun x ↦ ?_
-        by_cases h : x ∈ closedBall (0 : E) (n : ℝ) ∩ {y | ‖f y‖ ≤ (n : ℝ)} <;>
-          simp [truncBall, h]
-      have hle : eLpNorm (extendL2ToLpFun T₂ hbd f) p μ ≤
-          (C : ℝ≥0∞) * eLpNorm f p μ :=
-        eLpNorm_le_of_tendstoInMeasure (Eventually.of_forall hbound)
-          (tendstoInMeasure_of_tendsto_eLpNorm hp0 hlim)
-          (fun n ↦ Lp.aestronglyMeasurable (T₂ (g n)))
-      rw [Lp.norm_def, Lp.norm_def]
-      calc (eLpNorm (extendL2ToLpFun T₂ hbd f) p μ).toReal
-          ≤ ((C : ℝ≥0∞) * eLpNorm f p μ).toReal :=
-            ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top f)) hle
-        _ = (C : ℝ) * (eLpNorm f p μ).toReal := by rw [ENNReal.toReal_mul, ENNReal.coe_toReal])
+  LinearMap.strongTypeExtension T₂.toLinearMap C fun g _ ↦ hbd g
 
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [IsFiniteMeasureOnCompacts μ] in
 theorem norm_extendL2ToLp_le (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hpt : p ≠ ∞) {C : ℝ≥0}
     (hbd : ∀ g : Lp ℂ 2 μ, eLpNorm (T₂ g) p μ ≤ C * eLpNorm g p μ) :
     ‖extendL2ToLp T₂ hpt hbd‖ ≤ C :=
-  LinearMap.mkContinuous_norm_le _ (NNReal.coe_nonneg C) _
+  LinearMap.norm_strongTypeExtension_le T₂.toLinearMap C fun g _ ↦ hbd g
 
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [IsFiniteMeasureOnCompacts μ] in
 theorem extendL2ToLp_coeFn_of_memLp_two (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hpt : p ≠ ∞) {C : ℝ≥0}
     (hbd : ∀ g : Lp ℂ 2 μ, eLpNorm (T₂ g) p μ ≤ C * eLpNorm g p μ)
     (g : Lp ℂ 2 μ) (hgp : MemLp (g : E → ℂ) p μ) :
-    (extendL2ToLp T₂ hpt hbd (hgp.toLp g) : E → ℂ) =ᵐ[μ] (T₂ g : E → ℂ) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hconst : Tendsto
-      (fun _ : ℕ ↦ eLpNorm ((g : E → ℂ) - (hgp.toLp g : E → ℂ)) p μ)
-      atTop (𝓝 0) := by
-    have hz : eLpNorm ((g : E → ℂ) - (hgp.toLp g : E → ℂ)) p μ = 0 := by
-      have hae : ((g : E → ℂ) - (hgp.toLp g : E → ℂ)) =ᵐ[μ] 0 := by
-        filter_upwards [hgp.coeFn_toLp] with x hx; simp [hx]
-      rw [eLpNorm_congr_ae hae, eLpNorm_zero]
-    simp [hz]
-  have hlim := tendsto_extendL2ToLpFun_of_tendsto T₂ hpt hbd (hgp.toLp g) (fun _ ↦ g)
-    (fun _ ↦ hgp) hconst
-  have htim1 := tendstoInMeasure_of_tendsto_eLpNorm hp0 hlim
-  have htim2 : TendstoInMeasure μ (fun _ : ℕ ↦ (T₂ g : E → ℂ))
-      atTop (T₂ g : E → ℂ) := by
-    refine tendstoInMeasure_of_tendsto_eLpNorm hp0 ?_
-    simp
-  exact tendstoInMeasure_ae_unique htim1 htim2
+    (extendL2ToLp T₂ hpt hbd (hgp.toLp g) : E → ℂ) =ᵐ[μ] (T₂ g : E → ℂ) :=
+  LinearMap.strongTypeExtension_apply_of_memLp T₂.toLinearMap C (fun u _ ↦ hbd u) hpt g hgp
 
 theorem extendL2ToLp_consistent (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)
     {p₁ p₂ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)]
@@ -739,29 +345,28 @@ theorem extendL2ToLp_consistent (T₂ : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)
     {f : E → ℂ} (hf₁ : MemLp f p₁ μ) (hf₂ : MemLp f p₂ μ) :
     (extendL2ToLp T₂ hp₁t hbd₁ (hf₁.toLp f) : E → ℂ) =ᵐ[μ]
       (extendL2ToLp T₂ hp₂t hbd₂ (hf₂.toLp f) : E → ℂ) := by
-  have hp₁0 : p₁ ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p₁)).ne'
-  have hp₂0 : p₂ ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p₂)).ne'
   let g : ℕ → Lp ℂ 2 μ := fun n ↦
     (memLp_truncBall hf₁.aestronglyMeasurable n 2).toLp (truncBall n f)
   have hg_ae : ∀ n, (g n : E → ℂ) =ᵐ[μ] truncBall n f := fun n ↦
     (memLp_truncBall hf₁.aestronglyMeasurable n 2).coeFn_toLp
-  have hlim₁ : Tendsto
-      (fun n ↦ eLpNorm ((g n : E → ℂ) - (hf₁.toLp f : E → ℂ)) p₁ μ)
-      atTop (𝓝 0) := by
-    refine (tendsto_eLpNorm_truncBall hp₁t hf₁).congr fun n ↦ ?_
-    exact eLpNorm_congr_ae ((hg_ae n).symm.sub hf₁.coeFn_toLp.symm)
-  have hlim₂ : Tendsto
-      (fun n ↦ eLpNorm ((g n : E → ℂ) - (hf₂.toLp f : E → ℂ)) p₂ μ)
-      atTop (𝓝 0) := by
-    refine (tendsto_eLpNorm_truncBall hp₂t hf₂).congr fun n ↦ ?_
-    exact eLpNorm_congr_ae ((hg_ae n).symm.sub hf₂.coeFn_toLp.symm)
-  have hT₁ := tendsto_extendL2ToLpFun_of_tendsto T₂ hp₁t hbd₁ (hf₁.toLp f) g
-    (fun n ↦ (memLp_truncBall hf₁.aestronglyMeasurable n p₁).ae_eq (hg_ae n).symm) hlim₁
-  have hT₂ := tendsto_extendL2ToLpFun_of_tendsto T₂ hp₂t hbd₂ (hf₂.toLp f) g
-    (fun n ↦ (memLp_truncBall hf₁.aestronglyMeasurable n p₂).ae_eq (hg_ae n).symm) hlim₂
-  exact tendstoInMeasure_ae_unique
-    (tendstoInMeasure_of_tendsto_eLpNorm hp₁0 hT₁)
-    (tendstoInMeasure_of_tendsto_eLpNorm hp₂0 hT₂)
+  have htim : ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) {C : ℝ≥0}
+      (hbd : ∀ u : Lp ℂ 2 μ, eLpNorm (T₂ u) p μ ≤ C * eLpNorm u p μ) (hf : MemLp f p μ),
+      TendstoInMeasure μ (fun n ↦ (T₂ (g n) : E → ℂ)) atTop
+        (extendL2ToLp T₂ hpt hbd (hf.toLp f) : E → ℂ) := by
+    intro p _ hpt C hbd hf
+    have hgp : ∀ n, MemLp (g n : E → ℂ) p μ := fun n ↦
+      (memLp_truncBall hf₁.aestronglyMeasurable n p).ae_eq (hg_ae n).symm
+    let u : ℕ → Lp ℂ p μ := fun n ↦ (hgp n).toLp (g n)
+    have hu : Tendsto u atTop (𝓝 (hf.toLp f)) := by
+      refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm' u (hf.toLp f)).2 ?_
+      refine (tendsto_eLpNorm_truncBall hpt hf).congr fun n ↦ ?_
+      exact eLpNorm_congr_ae (((hgp n).coeFn_toLp.trans (hg_ae n)).symm.sub hf.coeFn_toLp.symm)
+    have hTu : Tendsto (fun n ↦ extendL2ToLp T₂ hpt hbd (u n)) atTop
+        (𝓝 (extendL2ToLp T₂ hpt hbd (hf.toLp f))) :=
+      ((extendL2ToLp T₂ hpt hbd).continuous.tendsto (hf.toLp f)).comp hu
+    exact (tendstoInMeasure_of_tendsto_Lp hTu).congr
+      (fun n ↦ extendL2ToLp_coeFn_of_memLp_two T₂ hpt hbd (g n) (hgp n)) EventuallyEq.rfl
+  exact tendstoInMeasure_ae_unique (htim hp₁t hbd₁ hf₁) (htim hp₂t hbd₂ hf₂)
 
 end ExtendL2ToLp
 

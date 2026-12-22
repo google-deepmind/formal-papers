@@ -29,6 +29,12 @@ principal-value annuli, together with the coordinate-symmetry Beta-moment identi
 ## Formalization notes
 
 None.
+
+## References
+
+* Félix del Teso, María Medina, Pablo Ochoa, *Higher-order asymptotic expansions and finite
+  difference schemes for the fractional p-Laplacian*, arXiv:2303.02502 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -123,7 +129,7 @@ theorem integrableOn_ball_radial_mul_unit (hd : 1 ≤ Module.finrank ℝ E)
           (∫⁻ t in Ioo (0 : ℝ) r, ENNReal.ofReal (t ^ (d - 1)) * ‖t ^ β‖ₑ) * ‖G (u : E)‖ₑ
           ∂(volume : Measure E).toSphere := lintegral_congr hinner
     rw [hcongr]
-    exact lintegral_const_mul _ (hG_meas.comp measurable_subtype_coe).eNorm
+    exact lintegral_const_mul _ (hG_meas.comp measurable_subtypeVal).eNorm
   rw [← integrable_indicator_iff isOpen_ball.measurableSet]
   exact ⟨(hF_meas.indicator isOpen_ball.measurableSet).aestronglyMeasurable,
     by rw [HasFiniteIntegral, hpolar]; exact ENNReal.mul_lt_top hrad_lt hG_toSphere⟩
@@ -374,11 +380,11 @@ private lemma integrable_coord_sq_mul_uniformSphereMeasure {d : ℕ} (hd : 2 ≤
       |(w : EuclideanSpace ℝ (Fin d)) ⟨0, by omega⟩| ^ (p - 2) *
         (w : EuclideanSpace ℝ (Fin d)) i * (w : EuclideanSpace ℝ (Fin d)) j) :=
     (((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) ⟨0, by omega⟩).comp
-        continuous_subtype_val).abs.measurable.pow_const _).mul
+        continuous_subtypeVal).abs.measurable.pow_const _).mul
       ((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).comp
-        continuous_subtype_val).measurable |>.mul
+        continuous_subtypeVal).measurable |>.mul
       ((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) j).comp
-        continuous_subtype_val).measurable
+        continuous_subtypeVal).measurable
   refine hint0.mono' hmeas.aestronglyMeasurable (ae_of_all _ fun w ↦ ?_)
   have hwi : |(w : EuclideanSpace ℝ (Fin d)) i| ≤ 1 := by
     simpa [norm_eq_of_mem_sphere w] using
@@ -750,8 +756,8 @@ theorem integrable_pLaplace_hessian_uniformSphereMeasure {E : Type*} [NormedAddC
   have hmeas : Measurable (fun u : Metric.sphere (0 : E) 1 ↦
       (p - 1) * |⟪v, (u : E)⟫_ℝ| ^ (p - 2) * ⟪H (u : E), (u : E)⟫_ℝ) :=
     (measurable_const.mul
-      ((continuous_const.inner continuous_subtype_val).abs.measurable.pow_const _)).mul
-      ((H.continuous.comp continuous_subtype_val).inner continuous_subtype_val).measurable
+      ((continuous_const.inner continuous_subtypeVal).abs.measurable.pow_const _)).mul
+      ((H.continuous.comp continuous_subtypeVal).inner continuous_subtypeVal).measurable
   refine (hint_v.const_mul (|p - 1| * ‖H‖)).mono' hmeas.aestronglyMeasurable
     (ae_of_all _ fun u ↦ ?_)
   have hu : ‖(u : E)‖ = 1 := norm_eq_of_mem_sphere u

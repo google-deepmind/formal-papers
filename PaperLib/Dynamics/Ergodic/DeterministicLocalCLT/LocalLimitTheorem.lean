@@ -58,6 +58,8 @@ establish the Kosloff–Volný deterministic lattice local central limit theorem
 * R. Burton and M. Denker, *On the Central Limit Theorem for Dynamical Systems*, Trans. Amer.
   Math. Soc. **302** (1987), 715–726, doi:10.1090/S0002-9947-1987-0891642-6.
 * K. Petersen, *Ergodic Theory*, CUP, 1983, doi:10.1017/CBO9780511608728.
+* Wen Huang, Song Shao, Xiangdong Ye, *A counterexample on polynomial multiple convergence
+  without commutativity*, arXiv:2301.12409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,11 +130,11 @@ theorem exists_isKVBlockSeq {X : Type*} [MeasurableSpace X]
   · let j0 : Fin (L k) := ⟨0, Nat.succ_pos _⟩
     have hnn : 0 ≤ kvScaleAlphaSq k := kvScaleAlphaSq_nonneg k
     have hle : kvScaleAlphaSq k ≤ 1 / 4 := kvScaleAlphaSq_le_quarter k
-    have hpre1 : {x : X | fBar k x = 1} = {x : X | g k ((T : X → X)^[j0.1] x) = 2} := by
+    have hpre1 : {x : X | fBar k x = 1} = {x : X | g k ((T : X → X)^[j0.val] x) = 2} := by
       ext x; simpa [fBar, j0] using kvThreePointToInt_eq_one_iff (g k x)
-    have hpre_neg1 : {x : X | fBar k x = -1} = {x : X | g k ((T : X → X)^[j0.1] x) = 0} := by
+    have hpre_neg1 : {x : X | fBar k x = -1} = {x : X | g k ((T : X → X)^[j0.val] x) = 0} := by
       ext x; simpa [fBar, j0] using kvThreePointToInt_eq_neg_one_iff (g k x)
-    have hpre0 : {x : X | fBar k x = 0} = {x : X | g k ((T : X → X)^[j0.1] x) = 1} := by
+    have hpre0 : {x : X | fBar k x = 0} = {x : X | g k ((T : X → X)^[j0.val] x) = 1} := by
       ext x; simpa [fBar, j0] using kvThreePointToInt_eq_zero_iff (g k x)
     refine ⟨?_, ?_, ?_⟩
     · rw [Measure.real_def, hpre1, hg_marg k j0 2, kvThreePointWeights,
@@ -144,12 +146,12 @@ theorem exists_isKVBlockSeq {X : Type*} [MeasurableSpace X]
   · let φ₁ : (Fin (L k) → Fin 3) → (Fin (L k) → ℤ) := fun u j ↦ kvThreePointToInt (u j)
     let φ₂ : (Fin k × Fin (L k) → Fin 3) →
         ({l : ℕ // 1 ≤ l ∧ l < k} × Fin (L k) → ℤ) :=
-      fun v p ↦ kvThreePointToInt (v (⟨p.1.1, p.1.2.2⟩, p.2))
+      fun v p ↦ kvThreePointToInt (v (⟨p.1.val, p.1.property.2⟩, p.2))
     have hφ₁ : Measurable φ₁ := Measurable.of_eval fun j ↦
       (Measurable.of_discrete (f := kvThreePointToInt)).comp (measurable_pi_apply j)
     have hφ₂ : Measurable φ₂ := Measurable.of_eval fun p ↦
       (Measurable.of_discrete (f := kvThreePointToInt)).comp
-        (measurable_pi_apply ((⟨p.1.1, p.1.2.2⟩ : Fin k), p.2))
+        (measurable_pi_apply ((⟨p.1.val, p.1.property.2⟩ : Fin k), p.2))
     simpa only [Function.comp_def, fBar, φ₁, φ₂] using (hg_indep k).comp hφ₁ hφ₂
 
 end BlockSeqConstruction

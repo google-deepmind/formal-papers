@@ -71,16 +71,16 @@ theorem hasLaw_partialSums_binaryStep (p : unitInterval) (x : ℤ) :
       rw [← Measure.map_map (Measurable.of_discrete : Measurable binaryStep)
         (measurable_pi_apply j), Measure.infinitePi_map_eval]⟩
   simpa only [additiveWalk_map_binaryStep_bernoulliMeasure p] using
-    hasLaw_markovChainLaw_partialSums hmeas hind hlaw x
+    hasLaw_markovChainLaw_partialSums hind hlaw x
 
 /-- The prefix `(ω 0, …, ω n)` under `markovChainLaw (Measure.dirac x) (integerWalk p)` has the
 pushforward law of `(binaryWalkPos x ε 0, …, binaryWalkPos x ε n)` under the product Bernoulli
 measure on `Fin n → Bool`. -/
 theorem markovChainLaw_integerWalk_map_prefix (p : unitInterval) (x : ℤ) (n : ℕ) :
-    (markovChainLaw (Measure.dirac x) (integerWalk p)).map (fun ω (i : Fin (n + 1)) ↦ ω i.1) =
+    (markovChainLaw (Measure.dirac x) (integerWalk p)).map (fun ω (i : Fin (n + 1)) ↦ ω i.val) =
       (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).map
-        (fun ε (i : Fin (n + 1)) ↦ binaryWalkPos x ε i.1) := by
-  have hproj : Measurable (fun (ω : ℕ → ℤ) (i : Fin (n + 1)) ↦ ω i.1) := by fun_prop
+        (fun ε (i : Fin (n + 1)) ↦ binaryWalkPos x ε i.val) := by
+  have hproj : Measurable (fun (ω : ℕ → ℤ) (i : Fin (n + 1)) ↦ ω i.val) := by fun_prop
   have hpsMeas : Measurable (fun (ξ : ℕ → Bool) (k : ℕ) ↦
       x + ∑ j ∈ Finset.range k, binaryStep (ξ j)) :=
     measurable_pi_iff.mpr fun k ↦ measurable_const.add
@@ -88,7 +88,7 @@ theorem markovChainLaw_integerWalk_map_prefix (p : unitInterval) (x : ℤ) (n : 
         (Measurable.of_discrete : Measurable binaryStep).comp (measurable_pi_apply j))
   rw [← (hasLaw_partialSums_binaryStep p x).map_eq, Measure.map_map hproj hpsMeas]
   have hpi : (Measure.infinitePi fun _ : ℕ ↦ bernoulliMeasure true false p).map
-      (fun (ξ : ℕ → Bool) (j : Fin n) ↦ ξ j.1) =
+      (fun (ξ : ℕ → Bool) (j : Fin n) ↦ ξ j.val) =
       Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p := by
     rw [Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective, Measure.infinitePi_eq_pi]
   rw [← hpi, Measure.map_map Measurable.of_discrete (by fun_prop)]
@@ -96,11 +96,11 @@ theorem markovChainLaw_integerWalk_map_prefix (p : unitInterval) (x : ℤ) (n : 
   ext ξ i
   simp only [Function.comp_apply, binaryWalkPos_def]
   congr 1
-  have hi : i.1 ≤ n := Nat.lt_succ_iff.mp i.2
+  have hi : i.val ≤ n := Nat.lt_succ_iff.mp i.isLt
   refine sum_bij (fun j hj ↦ ⟨j, lt_of_lt_of_le (mem_range.mp hj) hi⟩)
     (fun j hj ↦ by simp [mem_range.mp hj])
     (fun _ _ _ _ h ↦ congrArg Fin.val h)
-    (fun j hj ↦ ⟨j.1, mem_range.mpr (mem_filter.mp hj).2, Fin.ext rfl⟩)
+    (fun j hj ↦ ⟨j.val, mem_range.mpr (mem_filter.mp hj).2, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Singleton probability of a binary step word `ε : Fin n → Bool` under the product Bernoulli
@@ -130,28 +130,28 @@ theorem pi_bernoulliMeasure_singleton {n : ℕ} (p : unitInterval) (ε : Fin n �
       simpa using card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
         (p := fun j : Fin n ↦ ε j = true)
     omega
-  rw [htrue, hfalse, hcard, ← ENNReal.ofReal_pow p.2.1,
-    ← ENNReal.ofReal_pow (sub_nonneg.mpr p.2.2),
-    ← ENNReal.ofReal_mul (pow_nonneg p.2.1 _)]
+  rw [htrue, hfalse, hcard, ← ENNReal.ofReal_pow p.property.1,
+    ← ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
+    ← ENNReal.ofReal_mul (pow_nonneg p.property.1 _)]
 
 /-- Any event on `(ω 0, …, ω n)` under `markovChainLaw (Measure.dirac x) (integerWalk p)` reduces
 to a weighted sum over `ε : Fin n → Bool`. -/
 theorem markovChainLaw_integerWalk_prefix_preimage (p : unitInterval) (x : ℤ) (n : ℕ)
     (A : Set (Fin (n + 1) → ℤ)) :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-        ((fun ω (i : Fin (n + 1)) ↦ ω i.1) ⁻¹' A) =
+        ((fun ω (i : Fin (n + 1)) ↦ ω i.val) ⁻¹' A) =
       ∑ ε : Fin n → Bool,
         A.indicator (fun _ ↦ ENNReal.ofReal ((p : ℝ) ^ #{j : Fin n | ε j = true} *
           (1 - (p : ℝ)) ^ (n - #{j : Fin n | ε j = true})))
-          (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.1) := by
+          (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.val) := by
   classical
   have hA : MeasurableSet A := MeasurableSet.of_discrete
-  have hproj : Measurable (fun (ω : ℕ → ℤ) (i : Fin (n + 1)) ↦ ω i.1) := by fun_prop
+  have hproj : Measurable (fun (ω : ℕ → ℤ) (i : Fin (n + 1)) ↦ ω i.val) := by fun_prop
   rw [← Measure.map_apply hproj hA, markovChainLaw_integerWalk_map_prefix,
     Measure.map_apply Measurable.of_discrete hA]
   set S : Finset (Fin n → Bool) :=
-    {ε : Fin n → Bool | (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.1) ∈ A}
-  have hpre : (fun (ε : Fin n → Bool) (i : Fin (n + 1)) ↦ binaryWalkPos x ε i.1) ⁻¹' A =
+    {ε : Fin n → Bool | (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.val) ∈ A}
+  have hpre : (fun (ε : Fin n → Bool) (i : Fin (n + 1)) ↦ binaryWalkPos x ε i.val) ⁻¹' A =
       (S : Set (Fin n → Bool)) := by ext ε; simp [S]
   rw [hpre, ← sum_measure_singleton]
   have hsum : ∑ ε ∈ S, (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p) {ε} =
@@ -160,22 +160,22 @@ theorem markovChainLaw_integerWalk_prefix_preimage (p : unitInterval) (x : ℤ) 
     sum_congr rfl fun ε _ ↦ pi_bernoulliMeasure_singleton p ε
   rw [hsum, sum_filter]
   refine sum_congr rfl fun ε _ ↦ ?_
-  by_cases hε : (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.1) ∈ A <;> simp [hε]
+  by_cases hε : (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.val) ∈ A <;> simp [hε]
 
 /-- Decidable-predicate form of `markovChainLaw_integerWalk_prefix_preimage`, expressing any
 prefix-determined event directly as a filtered `Finset` sum over `Fin n → Bool`. -/
 theorem markovChainLaw_integerWalk_prefix_event (p : unitInterval) (x : ℤ) (n : ℕ)
     (Q : (Fin (n + 1) → ℤ) → Prop) [DecidablePred Q] :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-        {ω | Q (fun i : Fin (n + 1) ↦ ω i.1)} =
-      ∑ ε : Fin n → Bool with Q (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.1),
+        {ω | Q (fun i : Fin (n + 1) ↦ ω i.val)} =
+      ∑ ε : Fin n → Bool with Q (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.val),
         ENNReal.ofReal ((p : ℝ) ^ #{j : Fin n | ε j = true} *
           (1 - (p : ℝ)) ^ (n - #{j : Fin n | ε j = true})) := by
   change markovChainLaw (Measure.dirac x) (integerWalk p)
-      ((fun ω (i : Fin (n + 1)) ↦ ω i.1) ⁻¹' {w | Q w}) = _
+      ((fun ω (i : Fin (n + 1)) ↦ ω i.val) ⁻¹' {w | Q w}) = _
   rw [markovChainLaw_integerWalk_prefix_preimage, sum_filter]
   refine sum_congr rfl fun ε _ ↦ ?_
-  by_cases hQ : Q (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.1) <;> simp [hQ]
+  by_cases hQ : Q (fun i : Fin (n + 1) ↦ binaryWalkPos x ε i.val) <;> simp [hQ]
 
 end PathLawBridge
 
@@ -201,18 +201,18 @@ theorem integerWalk_markovChainLaw_max_ge_inter_eq {p : unitInterval} (hp : (p :
       markovChainLaw (Measure.dirac x) (integerWalk p) {ω | ω n = 2 * a - y} := by
   classical
   have hset1 : ({ω : ℕ → ℤ | ∃ k ≤ n, a ≤ ω k} ∩ {ω | ω n = y}) =
-      {ω | (∃ i : Fin (n + 1), a ≤ ω i.1) ∧ ω (Fin.last n).1 = y} := by
+      {ω | (∃ i : Fin (n + 1), a ≤ ω i.val) ∧ ω (Fin.last n).val = y} := by
     ext ω
     simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Fin.val_last]
     exact and_congr ⟨fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩,
-      fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩⟩ Iff.rfl
-  have hset2 : ({ω : ℕ → ℤ | ω n = 2 * a - y}) = {ω | ω (Fin.last n).1 = 2 * a - y} := rfl
+      fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩⟩ Iff.rfl
+  have hset2 : ({ω : ℕ → ℤ | ω n = 2 * a - y}) = {ω | ω (Fin.last n).val = 2 * a - y} := rfl
   rw [hset1, hset2,
     markovChainLaw_integerWalk_prefix_event p x n
       (fun w ↦ (∃ i : Fin (n + 1), a ≤ w i) ∧ w (Fin.last n) = y),
     markovChainLaw_integerWalk_prefix_event p x n (fun w ↦ w (Fin.last n) = 2 * a - y)]
   have hw1 : ∑ ε : Fin n → Bool with
-        (∃ i : Fin (n + 1), a ≤ binaryWalkPos x ε i.1) ∧ binaryWalkPos x ε (Fin.last n).1 = y,
+        (∃ i : Fin (n + 1), a ≤ binaryWalkPos x ε i.val) ∧ binaryWalkPos x ε (Fin.last n).val = y,
         ENNReal.ofReal ((p : ℝ) ^ #{j : Fin n | ε j = true} *
           (1 - (p : ℝ)) ^ (n - #{j : Fin n | ε j = true})) =
       #{ε : Fin n → Bool |
@@ -222,9 +222,9 @@ theorem integerWalk_markovChainLaw_max_ge_inter_eq {p : unitInterval} (hp : (p :
     refine sum_congr ?_ fun ε _ ↦ by rw [pi_bernoulliMeasure_singleton_of_half hp ε]
     ext ε
     simp only [mem_filter, mem_univ, true_and, Fin.val_last]
-    exact and_congr ⟨fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩,
+    exact and_congr ⟨fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩,
       fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩⟩ Iff.rfl
-  have hw2 : ∑ ε : Fin n → Bool with binaryWalkPos x ε (Fin.last n).1 = 2 * a - y,
+  have hw2 : ∑ ε : Fin n → Bool with binaryWalkPos x ε (Fin.last n).val = 2 * a - y,
         ENNReal.ofReal ((p : ℝ) ^ #{j : Fin n | ε j = true} *
           (1 - (p : ℝ)) ^ (n - #{j : Fin n | ε j = true})) =
       #{ε : Fin n → Bool | binaryWalkPos x ε n = 2 * a - y} •
@@ -248,13 +248,13 @@ theorem integerWalk_markovChainLaw_real_max_ge_inter_eq {p : unitInterval} (hp :
 private lemma measurableSet_exists_le_ge (a : ℤ) (n : ℕ) :
     MeasurableSet {ω : ℕ → ℤ | ∃ k ≤ n, a ≤ ω k} := by
   have heq : {ω : ℕ → ℤ | ∃ k ≤ n, a ≤ ω k} =
-      ⋃ i : Fin (n + 1), (fun ω : ℕ → ℤ ↦ ω i.1) ⁻¹' Set.Ici a := by
+      ⋃ i : Fin (n + 1), (fun ω : ℕ → ℤ ↦ ω i.val) ⁻¹' Set.Ici a := by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_preimage, Set.mem_Ici]
     exact ⟨fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩,
-      fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩⟩
+      fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩⟩
   rw [heq]
-  exact MeasurableSet.iUnion fun i ↦ (measurable_pi_apply i.1) MeasurableSet.of_discrete
+  exact MeasurableSet.iUnion fun i ↦ (measurable_pi_apply i.val) MeasurableSet.of_discrete
 
 /-- **Bachelier–Lévy Running-Maximum Identity** (`ℝ≥0∞` form): for the symmetric integer walk
 (`(p : ℝ) = 1 / 2`) started at `x ≤ a`,
@@ -319,52 +319,50 @@ theorem integerWalk_markovChainLaw_real_exists_ge {p : unitInterval} (hp : (p : 
     ← measureReal_def]
 
 /-- For every step parameter `p : unitInterval` and `x ≤ a`, the hitting event
-`{hittingAfter … {a} 0 ω ≤ n}` and the running-maximum event `{∃ k ≤ n, a ≤ ω k}` have identical
-measure under `markovChainLaw (Measure.dirac x) (integerWalk p)`. -/
+`{Function.hittingAfter ω {a} 0 ≤ n}` and the running-maximum event `{∃ k ≤ n, a ≤ ω k}` have
+identical measure under `markovChainLaw (Measure.dirac x) (integerWalk p)`. -/
 theorem integerWalk_markovChainLaw_hittingAfter_le_eq_exists_ge (p : unitInterval)
     {x a : ℤ} (hxa : x ≤ a) (n : ℕ) :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-        {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≤ (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {a} 0 ≤ (n : WithTop ℕ)} =
       markovChainLaw (Measure.dirac x) (integerWalk p) {ω | ∃ k ≤ n, a ≤ ω k} := by
   classical
-  have hhit_set : {ω : ℕ → ℤ | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≤ (n : WithTop ℕ)} =
-      {ω | ∃ i : Fin (n + 1), ω i.1 = a} := by
+  have hhit_set : {ω : ℕ → ℤ | Function.hittingAfter ω {a} 0 ≤ (n : WithTop ℕ)} =
+      {ω | ∃ i : Fin (n + 1), ω i.val = a} := by
     ext ω
-    change hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≤ (n : WithTop ℕ) ↔ ∃ i : Fin (n + 1), ω i.1 = a
-    have hiff : hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≤ (n : WithTop ℕ) ↔ ∃ k ≤ n, ω k = a := by
-      convert @MeasureTheory.hittingAfter_le_iff (ℕ → ℤ) ℤ ℕ _
-        (fun k ω ↦ ω k) {a} 0 n ω _ using 1
-      simp [Set.mem_Icc]
+    change Function.hittingAfter ω {a} 0 ≤ (n : WithTop ℕ) ↔ ∃ i : Fin (n + 1), ω i.val = a
+    have hiff : Function.hittingAfter ω {a} 0 ≤ (n : WithTop ℕ) ↔ ∃ k ≤ n, ω k = a :=
+      Function.hittingAfter_le_iff.trans (by simp [Set.mem_Icc])
     rw [hiff]
     exact ⟨fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩,
-      fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩⟩
-  have hmax_set : {ω : ℕ → ℤ | ∃ k ≤ n, a ≤ ω k} = {ω | ∃ i : Fin (n + 1), a ≤ ω i.1} := by
+      fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩⟩
+  have hmax_set : {ω : ℕ → ℤ | ∃ k ≤ n, a ≤ ω k} = {ω | ∃ i : Fin (n + 1), a ≤ ω i.val} := by
     ext ω
     exact ⟨fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩,
-      fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩⟩
+      fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩⟩
   rw [hhit_set, hmax_set,
     markovChainLaw_integerWalk_prefix_event p x n (fun w ↦ ∃ i : Fin (n + 1), w i = a),
     markovChainLaw_integerWalk_prefix_event p x n (fun w ↦ ∃ i : Fin (n + 1), a ≤ w i)]
   refine sum_congr ?_ fun _ _ ↦ rfl
   ext ε
   simp only [mem_filter, mem_univ, true_and]
-  have h1 : (∃ i : Fin (n + 1), binaryWalkPos x ε i.1 = a) ↔
-      hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (n : WithTop ℕ) := by
+  have h1 : (∃ i : Fin (n + 1), binaryWalkPos x ε i.val = a) ↔
+      Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (n : WithTop ℕ) := by
     rw [hittingAfter_binaryWalkPos_le_nat_iff]
-    exact ⟨fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩,
+    exact ⟨fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩,
       fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩⟩
-  have h2 : (∃ i : Fin (n + 1), a ≤ binaryWalkPos x ε i.1) ↔
+  have h2 : (∃ i : Fin (n + 1), a ≤ binaryWalkPos x ε i.val) ↔
       ∃ k ≤ n, a ≤ binaryWalkPos x ε k :=
-    ⟨fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩,
+    ⟨fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩,
       fun ⟨k, hkn, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hak⟩⟩
   rw [h1, h2, exists_le_binaryWalkPos_iff_hittingAfter_le hxa]
 
 /-- **Bachelier–Lévy Hitting-Time Formula** (`ℝ≥0∞` form): for `(p : ℝ) = 1 / 2` and `x ≤ a`,
-`P {hittingAfter … {a} 0 ω ≤ n} = 2 * P {a < ω n} + P {ω n = a}`. -/
+`P {Function.hittingAfter ω {a} 0 ≤ n} = 2 * P {a < ω n} + P {ω n = a}`. -/
 theorem integerWalk_markovChainLaw_hittingAfter_le {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
     {x a : ℤ} (hxa : x ≤ a) (n : ℕ) :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-        {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≤ (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {a} 0 ≤ (n : WithTop ℕ)} =
       2 * markovChainLaw (Measure.dirac x) (integerWalk p) {ω | a < ω n} +
         markovChainLaw (Measure.dirac x) (integerWalk p) {ω | ω n = a} := by
   rw [integerWalk_markovChainLaw_hittingAfter_le_eq_exists_ge p hxa n,
@@ -385,7 +383,7 @@ theorem integerWalk_markovChainLaw_hittingAfter_le {p : unitInterval} (hp : (p :
 theorem integerWalk_markovChainLaw_real_hittingAfter_le {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
     {x a : ℤ} (hxa : x ≤ a) (n : ℕ) :
     (markovChainLaw (Measure.dirac x) (integerWalk p)).real
-        {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω ≤ (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {a} 0 ≤ (n : WithTop ℕ)} =
       2 * (markovChainLaw (Measure.dirac x) (integerWalk p)).real {ω | a < ω n} +
         (markovChainLaw (Measure.dirac x) (integerWalk p)).real {ω | ω n = a} := by
   have h := congrArg ENNReal.toReal (integerWalk_markovChainLaw_hittingAfter_le hp hxa n)

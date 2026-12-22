@@ -32,6 +32,11 @@ and `t`-cross resolvable designs (`BlockDesign.IsResolvableDesign`,
   `BlockDesign.IsTCrossResolvable.isTGDD_dualBlocks`, `BlockDesign.oaToBlocks`,
   `BlockDesign.blocksToOA`, `BlockDesign.crossResolvableEquivOA`: cross-resolvable duality and
   equivalence with orthogonal arrays.
+
+## References
+
+* Minquan Cheng, Kai Wan, Petros Elia, Giuseppe Caire, *Coded Caching Schemes for Multiaccess
+  Topologies via Combinatorial Design*, arXiv:2310.20239 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -49,14 +54,15 @@ every tuple `w : S → α` occurs in exactly `lam` rows of `A(·, S)`. -/
 def IsOrthogonalArray (lam m q s : ℕ) (A : Matrix ρ col α) : Prop :=
   Fintype.card col = m ∧ Fintype.card α = q ∧ 0 < lam ∧ 2 ≤ q ∧ s ≤ m ∧
     ∀ S : Finset col, S.card = s → ∀ w : S → α,
-      (by classical exact (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.1 = w c).card) = lam
+      (by classical exact (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.val = w c).card) = lam
 
 /-- Definitional unfolding of `Matrix.IsOrthogonalArray` without `[DecidableEq α]`. -/
 lemma isOrthogonalArray_def (lam m q s : ℕ) (A : Matrix ρ col α) :
     A.IsOrthogonalArray lam m q s ↔
       Fintype.card col = m ∧ Fintype.card α = q ∧ 0 < lam ∧ 2 ≤ q ∧ s ≤ m ∧
         ∀ S : Finset col, S.card = s → ∀ w : S → α,
-          (by classical exact (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.1 = w c).card) = lam :=
+          (by classical exact (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.val = w c).card) =
+              lam :=
   Iff.rfl
 
 /-- Characterization of `Matrix.IsOrthogonalArray` using an explicit `[DecidableEq α]`. -/
@@ -65,7 +71,7 @@ lemma isOrthogonalArray_iff [DecidableEq α] {lam m q s : ℕ} {A : Matrix ρ co
     A.IsOrthogonalArray lam m q s ↔
       Fintype.card col = m ∧ Fintype.card α = q ∧ 0 < lam ∧ 2 ≤ q ∧ s ≤ m ∧
         ∀ S : Finset col, S.card = s → ∀ w : S → α,
-          (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.1 = w c).card = lam := by
+          (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.val = w c).card = lam := by
   rw [isOrthogonalArray_def]; congr!
 
 section Projections
@@ -95,7 +101,7 @@ lemma IsOrthogonalArray.le_cols (hA : A.IsOrthogonalArray lam m q s) : s ≤ m :
 /-- Every `s`-tuple `w : S → α` on an `s`-column subset `S` appears in `lam` rows. -/
 lemma IsOrthogonalArray.card_filter_eq [DecidableEq α] (hA : A.IsOrthogonalArray lam m q s)
     {S : Finset col} (hS : S.card = s) (w : S → α) :
-    (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.1 = w c).card = lam :=
+    (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.val = w c).card = lam :=
   (isOrthogonalArray_iff.mp hA).2.2.2.2.2 S hS w
 
 end Projections
@@ -115,16 +121,16 @@ private lemma isOrthogonalArray_reindex_mp {ρ col α ρ' col' α' : Type*}
   refine ⟨by simpa [Fintype.card_congr ecol] using hm, by simpa [Fintype.card_congr eα] using hq,
     hlam, h2, by simpa [Fintype.card_congr ecol] using hs, fun S hS w ↦ ?_⟩
   let S' : Finset col' := S.map ecol.toEmbedding
-  let w' : S' → α' := fun c' ↦ eα (w ⟨ecol.symm c'.1, by simpa [S'] using c'.2⟩)
+  let w' : S' → α' := fun c' ↦ eα (w ⟨ecol.symm c'.val, by simpa [S'] using c'.property⟩)
   refine (Finset.card_bij (fun r _ ↦ eρ r) (fun r hr ↦ ?_) (fun _ _ _ _ hrr ↦ eρ.injective hrr)
     (fun r' hr' ↦ ?_)).trans (hcount S' (by simp [S', hS]) w')
   · rw [Finset.mem_filter] at hr ⊢
     refine ⟨Finset.mem_univ _, fun c' ↦ ?_⟩
-    simpa [w'] using congrArg eα (hr.2 ⟨ecol.symm c'.1, by simpa [S'] using c'.2⟩)
+    simpa [w'] using congrArg eα (hr.2 ⟨ecol.symm c'.val, by simpa [S'] using c'.property⟩)
   · rw [Finset.mem_filter] at hr'
     refine ⟨eρ.symm r', Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun c ↦ eα.injective ?_⟩,
       eρ.apply_symm_apply r'⟩
-    simpa [w'] using hr'.2 ⟨ecol c.1, Finset.mem_map_of_mem _ c.2⟩
+    simpa [w'] using hr'.2 ⟨ecol c.val, Finset.mem_map_of_mem _ c.property⟩
 
 /-- Reindexing rows, columns, and levels along equivalences preserves `Matrix.IsOrthogonalArray`. -/
 lemma isOrthogonalArray_reindex_iff {ρ col α ρ' col' α' : Type*}
@@ -156,9 +162,9 @@ theorem IsOrthogonalArray.card_rows {ρ col α : Type*} [Fintype ρ] [Fintype co
     s ≤ (Finset.univ : Finset col).card)
   have hpart := Finset.card_eq_sum_card_fiberwise
     (s := (Finset.univ : Finset ρ)) (t := (Finset.univ : Finset (S → α)))
-    (f := fun r (c : S) ↦ A r c.1) (fun _ _ ↦ Finset.mem_univ _)
+    (f := fun r (c : S) ↦ A r c.val) (fun _ _ ↦ Finset.mem_univ _)
   have hfib : ∀ w : S → α,
-      ((Finset.univ : Finset ρ).filter fun r ↦ (fun c : S ↦ A r c.1) = w).card = lam := fun w ↦ by
+      ((Finset.univ : Finset ρ).filter fun r ↦ (fun c : S ↦ A r c.val) = w).card = lam := fun w ↦ by
     simpa [funext_iff] using hA.card_filter_eq hS w
   simp_rw [Finset.card_univ, hfib, Finset.sum_const, Finset.card_univ, Fintype.card_fun,
     Fintype.card_coe, hS, hA.card_levels, smul_eq_mul, mul_comm] at hpart
@@ -182,22 +188,24 @@ theorem IsOrthogonalArray.of_le {ρ col α : Type*} [Fintype ρ] [Fintype col] [
   let S : Finset col := S' ∪ T
   have hScard : S.card = s := by
     rw [Finset.card_union_of_disjoint hdisj, hS', hTcard, Nat.add_sub_cancel' hs']
-  let fib := (Finset.univ : Finset ρ).filter fun r ↦ ∀ c : S', A r c.1 = w' c
+  let fib := (Finset.univ : Finset ρ).filter fun r ↦ ∀ c : S', A r c.val = w' c
   have hpart := Finset.card_eq_sum_card_fiberwise
     (s := fib) (t := (Finset.univ : Finset (T → α)))
-    (f := fun r (t : T) ↦ A r t.1) (fun _ _ ↦ Finset.mem_univ _)
-  have hfib : ∀ u : T → α, (fib.filter fun r ↦ (fun t : T ↦ A r t.1) = u).card = lam := by
+    (f := fun r (t : T) ↦ A r t.val) (fun _ _ ↦ Finset.mem_univ _)
+  have hfib : ∀ u : T → α, (fib.filter fun r ↦ (fun t : T ↦ A r t.val) = u).card = lam := by
     intro u
     let w : S → α := fun c ↦
-      if hc : c.1 ∈ S' then w' ⟨c.1, hc⟩ else u ⟨c.1, (Finset.mem_union.mp c.2).resolve_left hc⟩
+      if hc : c.val ∈ S' then w' ⟨c.val, hc⟩ else u ⟨c.val,
+          (Finset.mem_union.mp c.property).resolve_left hc⟩
     rw [← hA.card_filter_eq hScard w]; congr 1; ext r
     simp only [fib, Finset.mem_filter, Finset.mem_univ, true_and, funext_iff]
     refine ⟨fun ⟨hrS', hrT⟩ ⟨c, hc⟩ ↦ ?_, fun hrS ↦ ⟨fun c ↦ ?_, fun t ↦ ?_⟩⟩
     · by_cases hc' : c ∈ S'
       · simpa [w, hc'] using hrS' ⟨c, hc'⟩
       · simpa [w, hc'] using hrT ⟨c, (Finset.mem_union.mp hc).resolve_left hc'⟩
-    · simpa [w, c.2] using hrS ⟨c.1, Finset.mem_union_left _ c.2⟩
-    · simpa [w, Finset.disjoint_right.mp hdisj t.2] using hrS ⟨t.1, Finset.mem_union_right _ t.2⟩
+    · simpa [w, c.property] using hrS ⟨c.val, Finset.mem_union_left _ c.property⟩
+    · simpa [w, Finset.disjoint_right.mp hdisj t.property] using hrS ⟨t.val,
+        Finset.mem_union_right _ t.property⟩
   rw [hpart]
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_coe, hTcard,
     hA.card_levels, smul_eq_mul, mul_comm]
@@ -237,11 +245,11 @@ theorem isOrthogonalArray_fullCartesianOA {col α : Type*} [Fintype col] [Decida
   rw [isOrthogonalArray_iff]
   refine ⟨rfl, rfl, Nat.one_pos, hq, le_rfl, fun S hS w ↦ ?_⟩
   have hSu : S = Finset.univ := Finset.eq_univ_of_card S (by simpa using hS)
-  have hfilt : (Finset.univ.filter fun r : col → α ↦ ∀ c : S, fullCartesianOA col α r c.1 = w c) =
+  have hfilt : (Finset.univ.filter fun r : col → α ↦ ∀ c : S, fullCartesianOA col α r c.val = w c) =
       {fun c ↦ w ⟨c, hSu ▸ Finset.mem_univ c⟩} := by
     ext r; rw [Finset.mem_filter, Finset.mem_singleton]
     simp only [Finset.mem_univ, true_and, funext_iff, fullCartesianOA_apply]
-    exact ⟨fun hr c ↦ hr ⟨c, hSu ▸ Finset.mem_univ c⟩, fun hr c ↦ hr c.1⟩
+    exact ⟨fun hr c ↦ hr ⟨c, hSu ▸ Finset.mem_univ c⟩, fun hr c ↦ hr c.val⟩
   rw [hfilt, Finset.card_singleton]
 
 /-- For every `m : ℕ` and `2 ≤ q`, there exists an `OA_1(m, q, m)` on
@@ -256,15 +264,15 @@ theorem exists_isOrthogonalArray_fullCartesian {m q : ℕ} (hq : 2 ≤ q) :
 /-- The zero-sum modular orthogonal array `OA_1(m, q, m - 1)` of all length-`m` vectors over
 `ZMod q` summing to zero. -/
 def zeroSumOA (m q : ℕ) : Matrix {v : Fin m → ZMod q // ∑ i, v i = 0} (Fin m) (ZMod q) :=
-  Matrix.of fun r c ↦ r.1 c
+  Matrix.of fun r c ↦ r.val c
 
 /-- Definitional unfolding of `Matrix.zeroSumOA`. -/
-lemma zeroSumOA_def (m q : ℕ) : zeroSumOA m q = Matrix.of fun r c ↦ r.1 c := rfl
+lemma zeroSumOA_def (m q : ℕ) : zeroSumOA m q = Matrix.of fun r c ↦ r.val c := rfl
 
 /-- Entrywise evaluation of `Matrix.zeroSumOA`. -/
 @[simp, grind =]
 lemma zeroSumOA_apply {m q : ℕ} (r : {v : Fin m → ZMod q // ∑ i, v i = 0}) (c : Fin m) :
-    zeroSumOA m q r c = r.1 c := rfl
+    zeroSumOA m q r c = r.val c := rfl
 
 /-- For `1 ≤ m` and `2 ≤ q`, `Matrix.zeroSumOA m q` is an `OA_1(m, q, m - 1)`. -/
 theorem isOrthogonalArray_zeroSumOA {m q : ℕ} [NeZero q] (hm : 1 ≤ m) (hq : 2 ≤ q) :
@@ -287,14 +295,14 @@ theorem isOrthogonalArray_zeroSumOA {m q : ℕ} [NeZero q] (hm : 1 ≤ m) (hq : 
     rw [← h_ins, Finset.sum_insert hi₀_not]
     have hsub : ∑ i ∈ S, v₀ i = ∑ c : S, w c := by
       rw [← Finset.sum_attach (s := S) (f := fun i ↦ v₀ i)]
-      exact Finset.sum_congr rfl fun c _ ↦ by simp [v₀, c.2]
+      exact Finset.sum_congr rfl fun c _ ↦ by simp [v₀, c.property]
     rw [hsub]; simp [v₀, hi₀_not]
   have hfilt : (Finset.univ.filter fun r : {v : Fin m → ZMod q // ∑ i, v i = 0} ↦
-      ∀ c : S, zeroSumOA m q r c.1 = w c) = {⟨v₀, hv₀_sum⟩} := by
+      ∀ c : S, zeroSumOA m q r c.val = w c) = {⟨v₀, hv₀_sum⟩} := by
     ext ⟨v, hv⟩
     rw [Finset.mem_filter, Finset.mem_singleton]
     simp only [Finset.mem_univ, true_and, Subtype.mk.injEq, zeroSumOA_apply]
-    refine ⟨fun hvc ↦ ?_, fun h c ↦ by subst h; simp [v₀, c.2]⟩
+    refine ⟨fun hvc ↦ ?_, fun h c ↦ by subst h; simp [v₀, c.property]⟩
     ext i
     by_cases hi : i ∈ S
     · simpa [v₀, hi] using hvc ⟨i, hi⟩
@@ -324,18 +332,18 @@ theorem exists_isOrthogonalArray_zeroSum {m q : ℕ} (hm : 1 ≤ m) (hq : 2 ≤ 
 `(Polynomial.degreeLTEquiv F s).symm a`) and columns are evaluation points `x c : F`. -/
 noncomputable def polyEvalOA {col F : Type*} [Semiring F] (x : col → F) (s : ℕ) :
     Matrix (Fin s → F) col F :=
-  Matrix.of fun a c ↦ ((Polynomial.degreeLTEquiv F s).symm a).1.eval (x c)
+  Matrix.of fun a c ↦ ((Polynomial.degreeLTEquiv F s).symm a).val.eval (x c)
 
 /-- Definitional unfolding of `Matrix.polyEvalOA`. -/
 lemma polyEvalOA_def {col F : Type*} [Semiring F] (x : col → F) (s : ℕ) :
-    polyEvalOA x s = Matrix.of fun a c ↦ ((Polynomial.degreeLTEquiv F s).symm a).1.eval (x c) :=
+    polyEvalOA x s = Matrix.of fun a c ↦ ((Polynomial.degreeLTEquiv F s).symm a).val.eval (x c) :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.polyEvalOA`. -/
 @[simp, grind =]
 lemma polyEvalOA_apply {col F : Type*} [Semiring F] (x : col → F) (s : ℕ)
     (a : Fin s → F) (c : col) :
-    polyEvalOA x s a c = ((Polynomial.degreeLTEquiv F s).symm a).1.eval (x c) := rfl
+    polyEvalOA x s a c = ((Polynomial.degreeLTEquiv F s).symm a).val.eval (x c) := rfl
 
 /-- For any finite field `F`, injective evaluation map `x : col → F`, and `s ≤ |col|`,
 `Matrix.polyEvalOA x s` is an `OA_1(|col|, |F|, s)`. -/
@@ -351,14 +359,14 @@ theorem isOrthogonalArray_polyEvalOA {col F : Type*} [Fintype col] [Field F] [Fi
     Polynomial.mem_degreeLT.mpr (hS ▸ Lagrange.degree_interpolate_lt g hx.injOn)
   let a₀ : Fin s → F := Polynomial.degreeLTEquiv F s ⟨p₀, hp₀_mem⟩
   have hfilt : (Finset.univ.filter fun a : Fin s → F ↦
-      ∀ c : S, polyEvalOA x s a c.1 = w c) = {a₀} := by
+      ∀ c : S, polyEvalOA x s a c.val = w c) = {a₀} := by
     ext a
     rw [Finset.mem_filter, Finset.mem_singleton]
     simp only [Finset.mem_univ, true_and, polyEvalOA_apply]
     refine ⟨fun hpw ↦ ?_, fun h c ↦ ?_⟩
     · set p := (Polynomial.degreeLTEquiv F s).symm a
-      have hsub : p.1 - p₀ ∈ Polynomial.degreeLT F s := Submodule.sub_mem _ p.2 hp₀_mem
-      have hdeg : (p.1 - p₀).degree < S.card := by
+      have hsub : p.val - p₀ ∈ Polynomial.degreeLT F s := Submodule.sub_mem _ p.property hp₀_mem
+      have hdeg : (p.val - p₀).degree < S.card := by
         rw [hS]
         exact Polynomial.mem_degreeLT.mp hsub
       have hp_eq : p = ⟨p₀, hp₀_mem⟩ := Subtype.ext <| sub_eq_zero.mp <|
@@ -368,8 +376,8 @@ theorem isOrthogonalArray_polyEvalOA {col F : Type*} [Fintype col] [Field F] [Fi
       simpa [a₀, p] using congrArg (Polynomial.degreeLTEquiv F s) hp_eq
     · subst h
       rw [LinearEquiv.symm_apply_apply]
-      rw [Lagrange.eval_interpolate_at_node g hx.injOn c.2]
-      simp [g, c.2]
+      rw [Lagrange.eval_interpolate_at_node g hx.injOn c.property]
+      simp [g, c.property]
   rw [hfilt, Finset.card_singleton]
 
 /-- Bush's theorem: for any prime power `q` and integers `s ≤ m ≤ q`, there exists an
@@ -530,10 +538,10 @@ namespace Finset
 
 private lemma card_filter_subtype_subset {X : Type*} [DecidableEq X]
     (B : Finset (Finset X)) (T : Finset X) :
-    (Finset.univ.filter fun j : B ↦ T ⊆ j.1).card = (B.filter (T ⊆ ·)).card := by
-  refine Finset.card_bij (fun j _ ↦ j.1) (fun j hj ↦ ?_)
+    (Finset.univ.filter fun j : B ↦ T ⊆ j.val).card = (B.filter (T ⊆ ·)).card := by
+  refine Finset.card_bij (fun j _ ↦ j.val) (fun j hj ↦ ?_)
     (fun _ _ _ _ hjj ↦ Subtype.ext hjj) (fun β hβ ↦ ?_)
-  · rw [Finset.mem_filter] at hj ⊢; exact ⟨j.2, hj.2⟩
+  · rw [Finset.mem_filter] at hj ⊢; exact ⟨j.property, hj.2⟩
   · rw [Finset.mem_filter] at hβ
     exact ⟨⟨β, hβ.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hβ.2⟩, rfl⟩
 
@@ -542,12 +550,12 @@ relative to `g : X → ι` (`Finset.IsTGDD`) when its indexed tautological famil
 satisfies `BlockDesign.IsTGDD`. -/
 def IsTGDD {X ι : Type*} [Fintype X] [Fintype ι] (t m q L lam : ℕ) (g : X → ι)
     (B : Finset (Finset X)) : Prop :=
-  BlockDesign.IsTGDD t m q L lam g (fun β : B ↦ β.1)
+  BlockDesign.IsTGDD t m q L lam g (fun β : B ↦ β.val)
 
 /-- Definitional unfolding of `Finset.IsTGDD`. -/
 lemma isTGDD_def {X ι : Type*} [Fintype X] [Fintype ι] {t m q L lam : ℕ} {g : X → ι}
     {B : Finset (Finset X)} :
-    B.IsTGDD t m q L lam g ↔ BlockDesign.IsTGDD t m q L lam g (fun β : B ↦ β.1) := Iff.rfl
+    B.IsTGDD t m q L lam g ↔ BlockDesign.IsTGDD t m q L lam g (fun β : B ↦ β.val) := Iff.rfl
 
 /-- Characterization of `Finset.IsTGDD` using `B.filter`. -/
 @[simp, grind =]
@@ -637,26 +645,26 @@ theorem card_transverse_subsets {X ι : Type*} [Fintype X] [Fintype ι]
     intro I hI
     rw [Finset.mem_filter, Finset.mem_powersetCard] at hI
     rcases hI with ⟨⟨_, hIcard⟩, hJ₀I⟩
-    let Φ : ((k : ↥(I \ J₀)) → {x : X // g x = k.1}) → Finset X :=
-      fun f ↦ S ∪ (Finset.univ : Finset ↥(I \ J₀)).image fun k ↦ (f k).1
+    let Φ : ((k : ↥(I \ J₀)) → {x : X // g x = k.val}) → Finset X :=
+      fun f ↦ S ∪ (Finset.univ : Finset ↥(I \ J₀)).image fun k ↦ (f k).val
     have hΦ_img : ∀ f, (Φ f).image g = I := fun f ↦ by
-      have himg : ((Finset.univ : Finset ↥(I \ J₀)).image fun k ↦ (f k).1).image g = I \ J₀ := by
+      have himg : ((Finset.univ : Finset ↥(I \ J₀)).image fun k ↦ (f k).val).image g = I \ J₀ := by
         ext k; simp only [Finset.mem_image, Finset.mem_univ, true_and, Subtype.exists]
-        exact ⟨fun ⟨x, ⟨k', hk', hx⟩, hgx⟩ ↦ by rw [← hgx, ← hx, (f ⟨k', hk'⟩).2]; exact hk',
-          fun hk ↦ ⟨(f ⟨k, hk⟩).1, ⟨k, hk, rfl⟩, (f ⟨k, hk⟩).2⟩⟩
+        exact ⟨fun ⟨x, ⟨k', hk', hx⟩, hgx⟩ ↦ by rw [← hgx, ← hx, (f ⟨k', hk'⟩).property]; exact hk',
+          fun hk ↦ ⟨(f ⟨k, hk⟩).val, ⟨k, hk, rfl⟩, (f ⟨k, hk⟩).property⟩⟩
       simp only [Φ]
       rw [Finset.image_union, himg, Finset.union_sdiff_of_subset hJ₀I]
     have hΦ_injOn : ∀ f, Set.InjOn g (Φ f) := fun f x hx y hy hxy ↦ by
       rw [Finset.mem_coe, Finset.mem_union, Finset.mem_image] at hx hy
       rcases hx with hxS | ⟨k₁, _, rfl⟩ <;> rcases hy with hyS | ⟨k₂, _, rfl⟩
       · exact hS_inj hxS hyS hxy
-      · exact absurd (by rw [← (f k₂).2, ← hxy]; exact Finset.mem_image_of_mem _ hxS)
-          (Finset.mem_sdiff.mp k₂.2).2
-      · exact absurd (by rw [← (f k₁).2, hxy]; exact Finset.mem_image_of_mem _ hyS)
-          (Finset.mem_sdiff.mp k₁.2).2
-      · have hk : k₁ = k₂ := Subtype.ext (by rw [← (f k₁).2, ← (f k₂).2, hxy])
+      · exact absurd (by rw [← (f k₂).property, ← hxy]; exact Finset.mem_image_of_mem _ hxS)
+          (Finset.mem_sdiff.mp k₂.property).2
+      · exact absurd (by rw [← (f k₁).property, hxy]; exact Finset.mem_image_of_mem _ hyS)
+          (Finset.mem_sdiff.mp k₁.property).2
+      · have hk : k₁ = k₂ := Subtype.ext (by rw [← (f k₁).property, ← (f k₂).property, hxy])
         subst hk; rfl
-    have hbij : (Finset.univ : Finset ((k : ↥(I \ J₀)) → {x : X // g x = k.1})).card =
+    have hbij : (Finset.univ : Finset ((k : ↥(I \ J₀)) → {x : X // g x = k.val})).card =
         (U.filter fun T ↦ T.image g = I).card := by
       refine Finset.card_bij (fun f _ ↦ Φ f) (fun f _ ↦ ?_) (fun f₁ _ f₂ _ hf ↦ ?_)
         (fun T hT ↦ ?_)
@@ -665,20 +673,20 @@ theorem card_transverse_subsets {X ι : Type*} [Fintype X] [Fintype ι]
           Finset.subset_union_left, hΦ_injOn f⟩, hΦ_img f⟩
         rw [← Finset.card_image_of_injOn (hΦ_injOn f), hΦ_img f, hIcard]
       · ext k
-        have hmem : (f₁ k).1 ∈ Φ f₂ :=
+        have hmem : (f₁ k).val ∈ Φ f₂ :=
           hf ▸ Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ k))
         rw [Finset.mem_union, Finset.mem_image] at hmem
         rcases hmem with hS | ⟨k', _, hk'⟩
-        · exact absurd (by rw [← (f₁ k).2]; exact Finset.mem_image_of_mem _ hS)
-            (Finset.mem_sdiff.mp k.2).2
-        · have hk : k' = k := Subtype.ext (by rw [← (f₂ k').2, ← (f₁ k).2, hk'])
+        · exact absurd (by rw [← (f₁ k).property]; exact Finset.mem_image_of_mem _ hS)
+            (Finset.mem_sdiff.mp k.property).2
+        · have hk : k' = k := Subtype.ext (by rw [← (f₂ k').property, ← (f₁ k).property, hk'])
           subst hk; exact hk'.symm
       · rw [Finset.mem_filter] at hT; rcases hT with ⟨hTU, hTimg⟩
         rw [Finset.mem_filter, Finset.mem_powersetCard] at hTU
         rcases hTU with ⟨⟨_, _⟩, hST, hTinj⟩
-        have hex : ∀ k : ↥(I \ J₀), ∃ x : X, x ∈ T ∧ g x = k.1 := fun k ↦
-          Finset.mem_image.mp (hTimg.symm ▸ (Finset.mem_sdiff.mp k.2).1)
-        let f : (k : ↥(I \ J₀)) → {x : X // g x = k.1} :=
+        have hex : ∀ k : ↥(I \ J₀), ∃ x : X, x ∈ T ∧ g x = k.val := fun k ↦
+          Finset.mem_image.mp (hTimg.symm ▸ (Finset.mem_sdiff.mp k.property).1)
+        let f : (k : ↥(I \ J₀)) → {x : X // g x = k.val} :=
           fun k ↦ ⟨Classical.choose (hex k), (Classical.choose_spec (hex k)).2⟩
         refine ⟨f, Finset.mem_univ f, ?_⟩
         ext x; rw [Finset.mem_union, Finset.mem_image]
@@ -691,10 +699,10 @@ theorem card_transverse_subsets {X ι : Type*} [Fintype X] [Fintype ι]
         · right
           let k : ↥(I \ J₀) := ⟨g x, Finset.mem_sdiff.mpr ⟨hgx, hJ⟩⟩
           exact ⟨k, Finset.mem_univ k,
-            (hTinj hxT (Classical.choose_spec (hex k)).1 (f k).2.symm).symm⟩
+            (hTinj hxT (Classical.choose_spec (hex k)).1 (f k).property.symm).symm⟩
     rw [← hbij, Finset.card_univ, Fintype.card_pi]
-    have hcard_fib : ∀ k : ↥(I \ J₀), Fintype.card {x : X // g x = k.1} = q := fun k ↦ by
-      rw [Fintype.card_subtype]; exact hfib k.1
+    have hcard_fib : ∀ k : ↥(I \ J₀), Fintype.card {x : X // g x = k.val} = q := fun k ↦ by
+      rw [Fintype.card_subtype]; exact hfib k.val
     simp_rw [hcard_fib, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
       Finset.card_sdiff_of_subset hJ₀I, hIcard, hJ₀_card]
   rw [hpart, Finset.sum_congr rfl hfiber, Finset.sum_const, smul_eq_mul, hG_card]
@@ -1229,7 +1237,7 @@ lemma isTCrossResolvable_oaToBlocks_of_card {V ι α : Type*} [Fintype V] [Finty
     exact hne (congrArg (Prod.mk i₁) (hr₁.symm.trans hr₂))
   · let S : Finset ι := T.image Prod.fst
     have hScard : S.card = t := (Finset.card_image_of_injOn hT_inj).trans hT
-    have hex : ∀ c : S, ∃ b : ι × α, b ∈ T ∧ b.1 = c.1 := fun c ↦ Finset.mem_image.mp c.2
+    have hex : ∀ c : S, ∃ b : ι × α, b ∈ T ∧ b.1 = c.val := fun c ↦ Finset.mem_image.mp c.property
     let w : S → α := fun c ↦ (Classical.choose (hex c)).2
     rw [← hM.card_filter_eq hScard w]
     congr 1; ext x
@@ -1263,8 +1271,8 @@ theorem IsTCrossResolvable.isOrthogonalArray_blocksToOA {V ι α : Type*}
   classical
   rw [Matrix.isOrthogonalArray_iff]
   refine ⟨hι, hα, hA.pos, hq, hA.t_le_classes, fun S hS w ↦ ?_⟩
-  let T : Finset (ι × α) := S.attach.image fun c ↦ (c.1, w c)
-  have hTinj_map : Set.InjOn (fun c : S ↦ (c.1, w c)) (S.attach : Set S) := fun c₁ _ c₂ _ hc ↦
+  let T : Finset (ι × α) := S.attach.image fun c ↦ (c.val, w c)
+  have hTinj_map : Set.InjOn (fun c : S ↦ (c.val, w c)) (S.attach : Set S) := fun c₁ _ c₂ _ hc ↦
     Subtype.ext (congrArg Prod.fst hc)
   have hTcard : T.card = t := by
     rw [Finset.card_image_of_injOn hTinj_map, Finset.card_attach, hS]
@@ -1279,7 +1287,7 @@ theorem IsTCrossResolvable.isOrthogonalArray_blocksToOA {V ι α : Type*}
   congr 1; ext r
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, blocksToOA_apply_eq_iff hA.isResolvable]
   exact ⟨fun hr b hb ↦ by rcases Finset.mem_image.mp hb with ⟨c, _, rfl⟩; exact hr c,
-    fun hr c ↦ hr (c.1, w c) (Finset.mem_image_of_mem _ (Finset.mem_attach _ c))⟩
+    fun hr c ↦ hr (c.val, w c) (Finset.mem_image_of_mem _ (Finset.mem_attach _ c))⟩
 
 /-- Canonical equivalence between `t`-cross resolvable designs `(Prod.fst, A)` with parameters
 `(lam * q ^ t, lam * q ^ (t - 1), m * q, m, lam)` and orthogonal arrays `OA_lam(m, q, t)`. -/
@@ -1290,14 +1298,14 @@ noncomputable def crossResolvableEquivOA {V ι α : Type*} [Fintype V] [Fintype 
       IsTCrossResolvable t (lam * q ^ t) (lam * q ^ (t - 1)) (m * q) m lam Prod.fst A} ≃
       {M : Matrix V ι α // M.IsOrthogonalArray lam m q t} :=
   let : Nonempty α := Fintype.card_pos_iff.mp (by omega)
-  { toFun := fun A ↦ ⟨blocksToOA A.1, A.2.isOrthogonalArray_blocksToOA hι hα hq⟩
-    invFun := fun M ↦ ⟨oaToBlocks M.1, isTCrossResolvable_oaToBlocks_of_card M.2 hV ht⟩
+  { toFun := fun A ↦ ⟨blocksToOA A.val, A.property.isOrthogonalArray_blocksToOA hι hα hq⟩
+    invFun := fun M ↦ ⟨oaToBlocks M.val, isTCrossResolvable_oaToBlocks_of_card M.property hV ht⟩
     left_inv := fun A ↦ Subtype.ext (by
       ext ⟨i, a⟩ r
-      rw [mem_oaToBlocks_iff, blocksToOA_apply_eq_iff A.2.isResolvable])
+      rw [mem_oaToBlocks_iff, blocksToOA_apply_eq_iff A.property.isResolvable])
     right_inv := fun M ↦ Subtype.ext (by
       ext r i
-      rw [blocksToOA_apply_eq_iff (isTCrossResolvable_oaToBlocks M.2 ht).isResolvable,
+      rw [blocksToOA_apply_eq_iff (isTCrossResolvable_oaToBlocks M.property ht).isResolvable,
         mem_oaToBlocks_iff]) }
 
 /-- Evaluation of `BlockDesign.crossResolvableEquivOA`. -/
@@ -1307,7 +1315,7 @@ lemma crossResolvableEquivOA_apply {V ι α : Type*} [Fintype V] [Fintype ι] [F
     (hα : Fintype.card α = q) (hq : 2 ≤ q) (ht : 1 ≤ t)
     (A : {A : ι × α → Finset V //
       IsTCrossResolvable t (lam * q ^ t) (lam * q ^ (t - 1)) (m * q) m lam Prod.fst A}) :
-    (crossResolvableEquivOA hV hι hα hq ht A).1 = blocksToOA A.1 := rfl
+    (crossResolvableEquivOA hV hι hα hq ht A).val = blocksToOA A.val := rfl
 
 /-- Inverse evaluation of `BlockDesign.crossResolvableEquivOA`. -/
 @[simp, grind =]
@@ -1315,7 +1323,7 @@ lemma crossResolvableEquivOA_symm_apply {V ι α : Type*} [Fintype V] [Fintype �
     {lam m q t : ℕ} (hV : Fintype.card V = lam * q ^ t) (hι : Fintype.card ι = m)
     (hα : Fintype.card α = q) (hq : 2 ≤ q) (ht : 1 ≤ t)
     (M : {M : Matrix V ι α // M.IsOrthogonalArray lam m q t}) :
-    ((crossResolvableEquivOA hV hι hα hq ht).symm M).1 = oaToBlocks M.1 := rfl
+    ((crossResolvableEquivOA hV hι hα hq ht).symm M).val = oaToBlocks M.val := rfl
 
 /-- Concrete `2-(4, 2, 6, 3, 1)` cross-resolvable design obtained from `Matrix.oaFourThreeTwo`. -/
 theorem isTCrossResolvable_oaToBlocks_oaFourThreeTwo :

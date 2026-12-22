@@ -50,6 +50,8 @@ $E_{\mathrm{Q}}(q, 0) = 0$.
   Self-Adjointness*, Academic Press (1975), Section X.3.
 * E. H. Lieb and R. Seiringer, *The Stability of Matter in Quantum Mechanics*, Cambridge University
   Press (2010), Chapter 3.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -308,7 +310,7 @@ theorem atomicLowerBound_zero_right (N : ℕ) : atomicLowerBound N 0 = 0 := by
 theorem hasLowerBound_atomicCore (N q : ℕ) (Z : ℝ) :
     (atomicCore N q Z).HasLowerBound (atomicLowerBound N Z) := by
   intro ψ
-  obtain ⟨Φ, hΦ, hψ⟩ := mem_atomicCore_domain_iff.mp ψ.2
+  obtain ⟨Φ, hΦ, hψ⟩ := mem_atomicCore_domain_iff.mp ψ.property
   let b := configOrthonormalBasis N
   have hnorm_sq : ‖(ψ : AntisymmetricSpace N q)‖ ^ 2 =
       ∑ s : Fin N → Fin q, ∫ x : CoulombEigenfunction.Config N, ‖Φ (x, s)‖ ^ 2 := by
@@ -513,7 +515,7 @@ theorem exists_seq_tendsto_energy_atomicHamiltonian (N q : ℕ) (Z : ℝ)
         atTop (𝓝 (RCLike.re ⟪(y : AntisymmetricSpace N q), atomicHamiltonian N q Z y⟫_ℂ)) := by
   let y' : (LinearPMap.friedrichsExtension (atomicCore N q Z)
       (isFormalAdjoint_atomicCore N q Z) (hasLowerBound_atomicCore N q Z)).domain :=
-    ⟨(y : AntisymmetricSpace N q), by simpa only [← atomicHamiltonian_def] using y.2⟩
+    ⟨(y : AntisymmetricSpace N q), by simpa only [← atomicHamiltonian_def] using y.property⟩
   obtain ⟨x, hx_lim, hx_en, _⟩ := LinearPMap.exists_seq_tendsto_energy_friedrichsExtension
     (atomicCore N q Z) (dense_atomicCore_domain N q Z) (isFormalAdjoint_atomicCore N q Z)
     (hasLowerBound_atomicCore N q Z) y'
@@ -541,8 +543,8 @@ theorem atomicGroundStateEnergy_def (q : ℕ) (Z : ℕ) :
 private lemma ofReal_mem_resolventSet_of_hasLowerBound {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {A : H →ₗ.[ℂ] H} {γ μ : ℝ}
     (hA : IsSelfAdjoint A) (hbound : A.HasLowerBound γ) (hμ : μ < γ) :
-    (μ : ℂ) ∈ A.resolventSet :=
-  hA.mem_resolventSet_of_norm_le (sub_pos.mpr hμ) fun x ↦ by
+    (μ : ℂ) ∈ A.continuousResolventSet :=
+  hA.mem_continuousResolventSet_of_norm_le (sub_pos.mpr hμ) fun x ↦ by
     rw [norm_sub_rev]
     exact hbound.mul_norm_le_norm_sub_smul μ x
 
@@ -568,7 +570,7 @@ private lemma hasLowerBound_of_forall_mem_spectrum {H : Type*} [NormedAddCommGro
   have hlam_γ : lam < γ := (sub_one_lt (min γ μ)).trans_le (min_le_left γ μ)
   have hlam_μ : lam < μ := (sub_one_lt (min γ μ)).trans_le (min_le_right γ μ)
   have hsub_pos : 0 < μ - lam := sub_pos.mpr hlam_μ
-  have hz : (lam : ℂ) ∈ A.resolventSet :=
+  have hz : (lam : ℂ) ∈ A.continuousResolventSet :=
     ofReal_mem_resolventSet_of_hasLowerBound hA hbound hlam_γ
   let S : H →L[ℂ] H := -A.resolvent (lam : ℂ)
   have hS : IsSelfAdjoint S := (hA.isSelfAdjoint_resolvent hz (by simp)).neg
@@ -588,7 +590,7 @@ private lemma hasLowerBound_of_forall_mem_spectrum {H : Type*} [NormedAddCommGro
             -(algebraMap ℂ (H →L[ℂ] H) (-(s : ℂ)) - A.resolvent (lam : ℂ)) := by
           dsimp [S]; rw [map_neg]; abel
         rw [heq]; exact hu.neg
-      have hnot_res : (lam : ℂ) - (-(s : ℂ))⁻¹ ∉ A.resolventSet := by
+      have hnot_res : (lam : ℂ) - (-(s : ℂ))⁻¹ ∉ A.continuousResolventSet := by
         intro hmem_res
         exact (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz
           (neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr hs0))).mpr hmem_res hneg_sC

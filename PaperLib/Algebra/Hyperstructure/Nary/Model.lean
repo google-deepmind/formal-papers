@@ -48,6 +48,11 @@ instances on top of `PaperLib.Algebra.Hyperstructure.Nary.Morphism`:
   binary product $(m,n)$-hyperring structure and coordinate projections.
 - `Pi.instUnitalCommKrasnerMNHyperring`, `Pi.evalKrasnerMNHom`:
   dependent product $(m,n)$-hyperring structure and coordinate evaluations.
+
+## References
+
+* M. Anbarloei, *Extensions of $n$-ary prime hyperideals via an $n$-ary multiplicative subset in
+  a Krasner $(m,n)$-hyperring*, arXiv:2205.15318 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,51 +72,51 @@ private lemma prod_splice_slice (k : ℕ) (hk : 1 ≤ k) (i : Fin k) (v : Fin (k
   have hsplit : (∏ t : Fin k, NaryHyperop.splice k i v y t) =
       y * ∏ t ∈ Finset.univ.erase i, NaryHyperop.splice k i v y t := by
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), NaryHyperop.splice_self]
-  let A : Finset (Fin k) := (Finset.univ.erase i).filter (fun t ↦ t.1 < i.1)
-  let B : Finset (Fin k) := (Finset.univ.erase i).filter (fun t ↦ ¬(t.1 < i.1))
+  let A : Finset (Fin k) := (Finset.univ.erase i).filter (fun t ↦ t.val < i.val)
+  let B : Finset (Fin k) := (Finset.univ.erase i).filter (fun t ↦ ¬(t.val < i.val))
   have hAB : ∏ t ∈ Finset.univ.erase i, NaryHyperop.splice k i v y t =
       (∏ t ∈ A, NaryHyperop.splice k i v y t) * (∏ t ∈ B, NaryHyperop.splice k i v y t) := by
     simpa only [A, B] using
-      (Finset.prod_filter_mul_prod_filter_not (Finset.univ.erase i) (fun t : Fin k ↦ t.1 < i.1)
+      (Finset.prod_filter_mul_prod_filter_not (Finset.univ.erase i) (fun t : Fin k ↦ t.val < i.val)
         (NaryHyperop.splice k i v y)).symm
-  let S₁ : Finset (Fin (k + (k - 1))) := Finset.univ.filter (fun j ↦ j.1 < i.1)
+  let S₁ : Finset (Fin (k + (k - 1))) := Finset.univ.filter (fun j ↦ j.val < i.val)
   let S₂ : Finset (Fin (k + (k - 1))) :=
-    Finset.univ.filter (fun j ↦ i.1 ≤ j.1 ∧ j.1 < i.1 + k)
-  let S₃ : Finset (Fin (k + (k - 1))) := Finset.univ.filter (fun j ↦ i.1 + k ≤ j.1)
+    Finset.univ.filter (fun j ↦ i.val ≤ j.val ∧ j.val < i.val + k)
+  let S₃ : Finset (Fin (k + (k - 1))) := Finset.univ.filter (fun j ↦ i.val + k ≤ j.val)
   have hA : (∏ t ∈ A, NaryHyperop.splice k i v y t) = ∏ j ∈ S₁, v j := by
-    refine Finset.prod_bij (fun t _ ↦ ⟨t.1, by have := t.isLt; omega⟩) ?_ ?_ ?_ ?_
+    refine Finset.prod_bij (fun t _ ↦ ⟨t.val, by have := t.isLt; omega⟩) ?_ ?_ ?_ ?_
     · intro t ht; simp only [A, Finset.mem_filter] at ht
       simp [S₁, ht.2]
     · intro a _ b _ h; exact Fin.ext (by simpa [Fin.ext_iff] using h)
     · intro j hj; simp only [S₁, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      refine ⟨⟨j.1, by omega⟩, ?_, rfl⟩
+      refine ⟨⟨j.val, by omega⟩, ?_, rfl⟩
       exact Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
         ⟨Fin.ne_of_val_ne (by dsimp; omega), Finset.mem_univ _⟩, Fin.lt_def.mpr hj⟩
     · intro t ht; simp only [A, Finset.mem_filter] at ht
       simp [NaryHyperop.splice_def, ht.2]
   have hy : y = ∏ j ∈ S₂, v j := by
-    refine Finset.prod_bij (fun s _ ↦ ⟨i.1 + s.1, by have := s.isLt; omega⟩) ?_ ?_ ?_ ?_
+    refine Finset.prod_bij (fun s _ ↦ ⟨i.val + s.val, by have := s.isLt; omega⟩) ?_ ?_ ?_ ?_
     · intro s _; simp [S₂, s.isLt]
     · intro a _ b _ h; exact Fin.ext (by simp [Fin.ext_iff] at h; omega)
     · intro j hj; simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      exact ⟨⟨j.1 - i.1, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
+      exact ⟨⟨j.val - i.val, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
     · intro s _; simp [NaryHyperop.slice_apply]
   have hB : (∏ t ∈ B, NaryHyperop.splice k i v y t) = ∏ j ∈ S₃, v j := by
-    refine Finset.prod_bij (fun t _ ↦ ⟨t.1 + (k - 1), by have := t.isLt; omega⟩) ?_ ?_ ?_ ?_
+    refine Finset.prod_bij (fun t _ ↦ ⟨t.val + (k - 1), by have := t.isLt; omega⟩) ?_ ?_ ?_ ?_
     · intro t ht
       simp only [B, Finset.mem_filter, Finset.mem_erase] at ht
-      have hne : t.1 ≠ i.1 := fun h ↦ ht.1.1 (Fin.ext h)
+      have hne : t.val ≠ i.val := fun h ↦ ht.1.1 (Fin.ext h)
       simp [S₃]; omega
     · intro a _ b _ h; exact Fin.ext (by simp [Fin.ext_iff] at h; omega)
     · intro j hj
       have hjlt := j.isLt
       simp only [S₃, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      refine ⟨⟨j.1 - (k - 1), by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
+      refine ⟨⟨j.val - (k - 1), by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
         ⟨Fin.ne_of_val_ne (by dsimp; omega), Finset.mem_univ _⟩, by dsimp; omega⟩,
         Fin.ext (by dsimp; omega)⟩
     · intro t ht
       simp only [B, Finset.mem_filter, Finset.mem_erase] at ht
-      have hne : t.1 ≠ i.1 := fun h ↦ ht.1.1 (Fin.ext h)
+      have hne : t.val ≠ i.val := fun h ↦ ht.1.1 (Fin.ext h)
       simp [NaryHyperop.splice_def, ht.2, hne]
   have hd12 : Disjoint S₁ S₂ := by
     rw [Finset.disjoint_left]; intro j h1 h2
@@ -229,8 +234,8 @@ instance _root_.PaperLib.Hyperstructure.Nary.DiscreteHyper.instCanonicalNaryHype
     have hrest : (∑ j ∈ (Finset.univ.erase i₀).erase i₁,
         (pairConst m x (-x) 0 j).val) = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
-      have hj1 : j.1 ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-      have hj0 : j.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
+      have hj1 : j.val ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+      have hj0 : j.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
       simp [pairConst_apply, hj0, hj1]
     rw [h0, h1, hrest, add_zero, add_neg_cancel]
   neg_unique x y hy := by
@@ -246,8 +251,8 @@ instance _root_.PaperLib.Hyperstructure.Nary.DiscreteHyper.instCanonicalNaryHype
     have hrest : (∑ j ∈ (Finset.univ.erase i₀).erase i₁,
         (pairConst m x y 0 j).val) = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
-      have hj1 : j.1 ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-      have hj0 : j.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
+      have hj1 : j.val ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+      have hj0 : j.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
       simp [pairConst_apply, hj0, hj1]
     rw [h0, h1, hrest, add_zero] at hy
     exact DiscreteHyper.ext (eq_neg_of_add_eq_zero_right hy.symm)
@@ -334,8 +339,8 @@ instance instUnitalCommKrasnerMNHyperring [CommRing R] [hm : m.AtLeastTwo] [hn :
   have h1 : (pairConst n x y 1 i₁).val = y.val := by simp [pairConst_apply, i₁]
   have hrest : (∏ j ∈ (Finset.univ.erase i₀).erase i₁, (pairConst n x y 1 j).val) = 1 := by
     refine Finset.prod_eq_one fun j hj ↦ ?_
-    have hj1 : j.1 ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-    have hj0 : j.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
+    have hj1 : j.val ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+    have hj0 : j.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
     simp [pairConst_apply, hj0, hj1]
   rw [h0, h1, hrest, mul_one]
 
@@ -361,8 +366,8 @@ instance instUnitalCommKrasnerMNHyperring [CommRing R] [hm : m.AtLeastTwo] [hn :
   have h1 : (pairConst m x y 0 i₁).val = y.val := by simp [pairConst_apply, i₁]
   have hrest : (∑ j ∈ (Finset.univ.erase i₀).erase i₁, (pairConst m x y 0 j).val) = 0 := by
     refine Finset.sum_eq_zero fun j hj ↦ ?_
-    have hj1 : j.1 ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-    have hj0 : j.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
+    have hj1 : j.val ≠ 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+    have hj0 : j.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
     simp [pairConst_apply, hj0, hj1]
   rw [h0, h1, hrest, add_zero]
 

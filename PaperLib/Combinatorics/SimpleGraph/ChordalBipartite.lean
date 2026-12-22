@@ -50,6 +50,12 @@ five-vertex paths (`SimpleGraph.IsP5Center`). Under standard Lean axioms, this m
 * `SimpleGraph.IsChordalBipartite.exists_mem_not_isP5Center_of_isBipartiteWith`,
   `SimpleGraph.IsChordalBipartite.exists_not_isP5Center`
 * `SimpleGraph.forall_isP5Center_cycleGraph_six`
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,11 +349,11 @@ theorem IsBipartite.isChainGraph_sphere_one_two_of_not_isP5Center (hG : G.IsBipa
   let U : Set S := {x | (x : V) ∈ S₁}
   let W : Set S := {x | (x : V) ∈ S₂}
   have hdisj : Disjoint U W := Set.disjoint_left.mpr fun x hxU hxW ↦ hcS₁ hxU (hcS₂ hxW)
-  have huniv : U ∪ W = Set.univ := Set.eq_univ_iff_forall.mpr fun x ↦ x.2
+  have huniv : U ∪ W = Set.univ := Set.eq_univ_iff_forall.mpr fun x ↦ x.property
   have hbip : (G.induce S).IsBipartiteWith U W :=
     { disjoint := hdisj
       mem_of_adj := fun {x y} hxy ↦ by
-        rcases x.2 with hx₁ | hx₂ <;> rcases y.2 with hy₁ | hy₂
+        rcases x.property with hx₁ | hx₂ <;> rcases y.property with hy₁ | hy₂
         · exact absurd (fin2_eq (hcS₁ hx₁) (hcS₁ hy₁)) (c.valid hxy)
         · exact .inl ⟨hx₁, hy₂⟩
         · exact .inr ⟨hx₂, hy₁⟩
@@ -376,22 +382,22 @@ theorem IsChordalBipartite.exists_mem_not_isP5Center_of_isBipartiteWith {V : Typ
   by_cases hB : B.Nonempty
   · let _ : Fintype A := Fintype.ofFinite A
     let _ : Fintype B := Fintype.ofFinite B
-    let rel : A → B → Bool := fun x y ↦ decide (G.Adj x.1 y.1)
+    let rel : A → B → Bool := fun x y ↦ decide (G.Adj x.val y.val)
     obtain ⟨eR, eC, hDL⟩ := exists_isDoublyLexical_reindex rel
     let M : Fin (Fintype.card A) → Fin (Fintype.card B) → Bool := fun i j ↦ rel (eR i) (eC j)
     have hM (i : Fin (Fintype.card A)) (j : Fin (Fintype.card B)) :
-        M i j = true ↔ G.Adj (eR i).1 (eC j).1 := decide_eq_true_iff
-    have heR_inj : Function.Injective (fun i ↦ (eR i).1) :=
+        M i j = true ↔ G.Adj (eR i).val (eC j).val := decide_eq_true_iff
+    have heR_inj : Function.Injective (fun i ↦ (eR i).val) :=
       Subtype.val_injective.comp eR.injective
-    have heC_inj : Function.Injective (fun j ↦ (eC j).1) :=
+    have heC_inj : Function.Injective (fun j ↦ (eC j).val) :=
       Subtype.val_injective.comp eC.injective
-    have hrangeR : Set.range (fun i ↦ (eR i).1) ⊆ A := by rintro _ ⟨i, rfl⟩; exact (eR i).2
-    have hrangeC : Set.range (fun j ↦ (eC j).1) ⊆ B := by rintro _ ⟨j, rfl⟩; exact (eC j).2
-    have hdisj : Disjoint (Set.range fun i ↦ (eR i).1) (Set.range fun j ↦ (eC j).1) :=
+    have hrangeR : Set.range (fun i ↦ (eR i).val) ⊆ A := by rintro _ ⟨i, rfl⟩; exact (eR i).property
+    have hrangeC : Set.range (fun j ↦ (eC j).val) ⊆ B := by rintro _ ⟨j, rfl⟩; exact (eC j).property
+    have hdisj : Disjoint (Set.range fun i ↦ (eR i).val) (Set.range fun j ↦ (eC j).val) :=
       hbip.disjoint.mono hrangeR hrangeC
-    have hindR : G.IsIndepSet (Set.range fun i ↦ (eR i).1) := fun _ hx _ hy _ hadj ↦
+    have hindR : G.IsIndepSet (Set.range fun i ↦ (eR i).val) := fun _ hx _ hy _ hadj ↦
       Set.disjoint_left.mp hbip.disjoint (hrangeR hy) (hbip.mem_of_mem_adj (hrangeR hx) hadj)
-    have hindC : G.IsIndepSet (Set.range fun j ↦ (eC j).1) := fun _ hx _ hy _ hadj ↦
+    have hindC : G.IsIndepSet (Set.range fun j ↦ (eC j).val) := fun _ hx _ hy _ hadj ↦
       Set.disjoint_left.mp hbip.symm.disjoint (hrangeC hy)
         (hbip.symm.mem_of_mem_adj (hrangeC hx) hadj)
     have hnoΓ : ¬ HasGammaSubmatrix M :=
@@ -399,21 +405,21 @@ theorem IsChordalBipartite.exists_mem_not_isP5Center_of_isBipartiteWith {V : Typ
     have hp : 0 < Fintype.card A := Fintype.card_pos_iff.mpr hA.to_subtype
     let i₀ : Fin (Fintype.card A) := ⟨0, hp⟩
     let a₀ : A := eR i₀
-    refine ⟨a₀.1, a₀.2, fun hp5 ↦ ?_⟩
+    refine ⟨a₀.val, a₀.property, fun hp5 ↦ ?_⟩
     obtain ⟨b₁, b₂, a₁, a₂, hvb₁, hvb₂, hb₁a₁, hnb₂a₁, hb₂a₂, hnb₁a₂⟩ :=
       (IsBipartite.isP5Center_iff_exists_incomparable_neighbors hG.isBipartite).mp hp5
-    have hb₁B : b₁ ∈ B := hbip.mem_of_mem_adj a₀.2 hvb₁
-    have hb₂B : b₂ ∈ B := hbip.mem_of_mem_adj a₀.2 hvb₂
+    have hb₁B : b₁ ∈ B := hbip.mem_of_mem_adj a₀.property hvb₁
+    have hb₂B : b₂ ∈ B := hbip.mem_of_mem_adj a₀.property hvb₂
     have ha₁A : a₁ ∈ A := hbip.symm.mem_of_mem_adj hb₁B hb₁a₁
     have ha₂A : a₂ ∈ A := hbip.symm.mem_of_mem_adj hb₂B hb₂a₂
     let j₁ : Fin (Fintype.card B) := eC.symm ⟨b₁, hb₁B⟩
     let j₂ : Fin (Fintype.card B) := eC.symm ⟨b₂, hb₂B⟩
     let r₁ : Fin (Fintype.card A) := eR.symm ⟨a₁, ha₁A⟩
     let r₂ : Fin (Fintype.card A) := eR.symm ⟨a₂, ha₂A⟩
-    have hj₁_eq : (eC j₁).1 = b₁ := congrArg Subtype.val (eC.apply_symm_apply _)
-    have hj₂_eq : (eC j₂).1 = b₂ := congrArg Subtype.val (eC.apply_symm_apply _)
-    have hr₁_eq : (eR r₁).1 = a₁ := congrArg Subtype.val (eR.apply_symm_apply _)
-    have hr₂_eq : (eR r₂).1 = a₂ := congrArg Subtype.val (eR.apply_symm_apply _)
+    have hj₁_eq : (eC j₁).val = b₁ := congrArg Subtype.val (eC.apply_symm_apply _)
+    have hj₂_eq : (eC j₂).val = b₂ := congrArg Subtype.val (eC.apply_symm_apply _)
+    have hr₁_eq : (eR r₁).val = a₁ := congrArg Subtype.val (eR.apply_symm_apply _)
+    have hr₂_eq : (eR r₂).val = a₂ := congrArg Subtype.val (eR.apply_symm_apply _)
     have h0_j1 : M i₀ j₁ = true := (hM i₀ j₁).mpr (hj₁_eq ▸ hvb₁)
     have h0_j2 : M i₀ j₂ = true := (hM i₀ j₂).mpr (hj₂_eq ▸ hvb₂)
     have hr1_j1 : M r₁ j₁ = true := (hM r₁ j₁).mpr (by rw [hr₁_eq, hj₁_eq]; exact hb₁a₁.symm)

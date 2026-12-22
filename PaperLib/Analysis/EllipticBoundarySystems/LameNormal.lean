@@ -16,7 +16,13 @@ import TauCeti.Analysis.Sobolev.Trace.Extension
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 /-!
 # Model Lamé Weak Solutions, Localization Calculus, and Normal-Derivative Recovery
@@ -308,10 +314,8 @@ theorem wkp_localize_zero_extend {U Ω : Opens (EuclideanSpace ℝ (Fin d))}
   have hvj_ae : (fun x ↦ ⟪W1p.gradient v x, b j⟫_ℝ) =ᵐ[volume.restrict (Ω : Set _)]
       W1p.value vj := by
     have hvj_add : W1p.value vj =ᵐ[volume.restrict (Ω : Set _)]
-        fun x ↦ W1p.value v1 x + W1p.value v2 x := by
-      have h : W1p.value vj = W1p.value v1 + W1p.value v2 := by
-        rw [← W1p.valueL_apply, ← W1p.valueL_apply, ← W1p.valueL_apply, map_add]
-      rw [h]; exact Lp.coeFn_add (W1p.value v1) (W1p.value v2)
+        fun x ↦ W1p.value v1 x + W1p.value v2 x :=
+      W1p.value_add_ae v1 v2
     have huj_Ω : ∀ᵐ x ∂volume.restrict (Ω : Set _),
         x ∈ (U : Set _) → W1p.value uj x = ⟪W1p.gradient (Wkp.firstOrder 1 u) x, ej⟫_ℝ :=
       ae_restrict_of_ae ((ae_restrict_iff' U.isOpen.measurableSet).1 huj_ae)
@@ -415,29 +419,11 @@ section NormalRecovery
 
 variable {d : ℕ}
 
-private lemma wkp_value_add_ae {n : ℕ} {Ω₀ : Opens (EuclideanSpace ℝ (Fin d))}
-    (w₁ w₂ : Wkp volume Ω₀ 2 n) :
-    ∀ᵐ x ∂volume.restrict (Ω₀ : Set (EuclideanSpace ℝ (Fin d))),
-      Wkp.value n (w₁ + w₂) x = Wkp.value n w₁ x + Wkp.value n w₂ x := by
-  have h : Wkp.value n (w₁ + w₂) = Wkp.value n w₁ + Wkp.value n w₂ := by
-    simp only [← Wkp.valueL_apply, map_add]
-  rw [h]
-  exact Lp.coeFn_add (Wkp.value n w₁) (Wkp.value n w₂)
-
 private lemma memLp_locallyIntegrableOn {Ω₀ : Opens (EuclideanSpace ℝ (Fin d))}
     {g : EuclideanSpace ℝ (Fin d) → ℝ}
     (hg : MemLp g 2 (volume.restrict (Ω₀ : Set (EuclideanSpace ℝ (Fin d))))) :
     LocallyIntegrableOn g (Ω₀ : Set (EuclideanSpace ℝ (Fin d))) volume :=
   locallyIntegrableOn_of_locallyIntegrable_restrict (hg.locallyIntegrable (by norm_num))
-
-private theorem sum_wkp_value_ae {n : ℕ} {Ω₀ : Opens (EuclideanSpace ℝ (Fin d))}
-    {ι : Type*} [Fintype ι] (w : ι → Wkp volume Ω₀ 2 n) :
-    ∀ᵐ x ∂volume.restrict (Ω₀ : Set (EuclideanSpace ℝ (Fin d))),
-      Wkp.value n (∑ i : ι, w i) x = ∑ i : ι, Wkp.value n (w i) x := by
-  have h : Wkp.value n (∑ i : ι, w i) = ∑ i : ι, Wkp.value n (w i) := by
-    simp only [← Wkp.valueL_apply, map_sum]
-  rw [h]
-  exact Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ Wkp.value n (w i))
 
 private theorem normal_mixed_weak_deriv {n : ℕ} {Ω₀ : Opens (EuclideanSpace ℝ (Fin d))}
     {u : W1p volume Ω₀ 2} {j k : Fin d} {Dj : Wkp volume Ω₀ 2 (n + 1)}
@@ -506,8 +492,8 @@ private theorem normal_nonlast_weak_deriv (hd : 2 ≤ d) (n : ℕ) {μ lam : ℝ
     have hleib := hH.contDiffOn_smul_of_ne_zero hA_c.contDiffOn
       (by exact_mod_cast Nat.succ_ne_zero n)
     refine ⟨W1 + W2, (hleib.congr_ae (Eventually.of_forall fun _ ↦ rfl)).congr_ae_deriv ?_⟩
-    filter_upwards [wkp_value_add_ae W1 W2, hW1, hW2, hD] with x hadd hw1 hw2 hd_ae
-    rw [hadd, hw1, hw2, hd_ae, smul_eq_mul, smul_eq_mul]
+    filter_upwards [Wkp.value_add_ae n W1 W2, hW1, hW2, hD] with x hadd hw1 hw2 hd_ae
+    rw [hadd, Pi.add_apply, hw1, hw2, hd_ae, smul_eq_mul, smul_eq_mul]
   · obtain ⟨Dβ, hDβ⟩ := htan b' β hβ
     have hDβ_ae : (Wkp.value (n + 1) Dβ : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
         volume.restrict (Ω₀ : Set _)] w1pPartialDerivL β (u b') := by
@@ -975,7 +961,8 @@ theorem normal_deriv_wkp (hd : 2 ≤ d) (n : ℕ) {μ lam : ℝ}
     have hrhs_ae :
         (fun x ↦ ∑ a : Fin d, lameAcousticInv hd0 μ lam ψ x c a * Wkp.value n (R a) x)
           =ᵐ[volume.restrict (Ω₀ : Set _)] Wkp.value n (∑ a : Fin d, P a) := by
-      filter_upwards [sum_wkp_value_ae P, ae_all_iff.2 fun a ↦ hP a] with x hsum hp
+      filter_upwards [Wkp.value_finsetSum_ae n Finset.univ P, ae_all_iff.2 fun a ↦ hP a]
+        with x hsum hp
       rw [hsum]
       exact Finset.sum_congr rfl fun a _ ↦ (hp a).symm
     exact (hsum_wd.congr_ae hlhs_ae).congr_ae_deriv hrhs_ae

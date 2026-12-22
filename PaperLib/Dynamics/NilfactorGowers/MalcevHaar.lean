@@ -89,7 +89,7 @@ theorem natDegree_bchPolyAux_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ 
     rw [bchPolyAux_succ]
     split_ifs with hlt heq
     · have hle : bchDegBound d m ≤ d * bchDegBound d m + 1 := by
-        have : 1 ≤ d := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.2)
+        have : 1 ≤ d := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.isLt)
         nlinarith
       exact (ih r).trans hle
     · refine (Polynomial.natDegree_add_le _ _).trans (max_le (by simp) ?_)
@@ -256,8 +256,8 @@ noncomputable def malcevRightFloorAux {d : ℕ} (c : Fin d → Fin d → Fin d �
   | 0 => 0
   | m + 1 =>
     let prev := malcevRightFloorAux c w m
-    fun r ↦ if r.1 < m then prev r
-      else if r.1 = m then -⌊malcevMul c w (fun i ↦ (prev i : ℝ)) r⌋
+    fun r ↦ if r.val < m then prev r
+      else if r.val = m then -⌊malcevMul c w (fun i ↦ (prev i : ℝ)) r⌋
       else 0
 
 @[simp] theorem malcevRightFloorAux_zero {d : ℕ} (c : Fin d → Fin d → Fin d → ℝ)
@@ -267,8 +267,8 @@ noncomputable def malcevRightFloorAux {d : ℕ} (c : Fin d → Fin d → Fin d �
 theorem malcevRightFloorAux_succ {d : ℕ} (c : Fin d → Fin d → Fin d → ℝ)
     (w : Fin d → ℝ) (m : ℕ) (r : Fin d) :
     malcevRightFloorAux c w (m + 1) r =
-      if r.1 < m then malcevRightFloorAux c w m r
-      else if r.1 = m then -⌊malcevMul c w (fun i ↦ (malcevRightFloorAux c w m i : ℝ)) r⌋
+      if r.val < m then malcevRightFloorAux c w m r
+      else if r.val = m then -⌊malcevMul c w (fun i ↦ (malcevRightFloorAux c w m i : ℝ)) r⌋
       else 0 := rfl
 
 /-- Right lattice reduction vector $\gamma \in \mathbb{Z}^d$ with $w \cdot \gamma \in [0, 1)^d$. -/
@@ -288,7 +288,7 @@ lemma malcevModInt_def {d : ℕ} (c : Fin d → Fin d → Fin d → ℝ) (w : Fi
     malcevModInt c w = malcevMul c w (fun i ↦ (malcevRightFloor c w i : ℝ)) := rfl
 
 theorem malcevRightFloorAux_eq_of_lt {d : ℕ} (c : Fin d → Fin d → Fin d → ℝ) (w : Fin d → ℝ) :
-    ∀ {m n : ℕ} {r : Fin d}, r.1 < m → m ≤ n →
+    ∀ {m n : ℕ} {r : Fin d}, r.val < m → m ≤ n →
       malcevRightFloorAux c w n r = malcevRightFloorAux c w m r
   | m, n, r, hrm, hmn => by
     induction n with
@@ -302,7 +302,7 @@ theorem malcevRightFloorAux_eq_of_lt {d : ℕ} (c : Fin d → Fin d → Fin d �
 
 theorem malcevRightFloorAux_eq_zero_of_le {d : ℕ} (c : Fin d → Fin d → Fin d → ℝ)
     (w : Fin d → ℝ) :
-    ∀ {m : ℕ} {r : Fin d}, m ≤ r.1 → malcevRightFloorAux c w m r = 0
+    ∀ {m : ℕ} {r : Fin d}, m ≤ r.val → malcevRightFloorAux c w m r = 0
   | 0, _, _ => rfl
   | m + 1, r, hmr => by
     simp [malcevRightFloorAux, not_lt.mpr (Nat.le_of_succ_le hmr),
@@ -310,7 +310,7 @@ theorem malcevRightFloorAux_eq_zero_of_le {d : ℕ} (c : Fin d → Fin d → Fin
 
 theorem malcevRightFloorAux_congr_lt {d : ℕ} {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0) {w₁ w₂ : Fin d → ℝ} :
-    ∀ {m : ℕ}, (∀ i : Fin d, i.1 < m → w₁ i = w₂ i) →
+    ∀ {m : ℕ}, (∀ i : Fin d, i.val < m → w₁ i = w₂ i) →
       malcevRightFloorAux c w₁ m = malcevRightFloorAux c w₂ m
   | 0, _ => rfl
   | m + 1, hw => by
@@ -326,32 +326,32 @@ theorem malcevRightFloorAux_congr_lt {d : ℕ} {c : Fin d → Fin d → Fin d �
 theorem malcevRightFloor_eq_neg_floor {d : ℕ} (c : Fin d → Fin d → Fin d → ℝ)
     (w : Fin d → ℝ) (r : Fin d) :
     malcevRightFloor c w r =
-      -⌊malcevMul c w (fun i ↦ (malcevRightFloorAux c w r.1 i : ℝ)) r⌋ := by
-  rw [malcevRightFloor_def, malcevRightFloorAux_eq_of_lt c w (Nat.lt_succ_self r.1) r.2]
+      -⌊malcevMul c w (fun i ↦ (malcevRightFloorAux c w r.val i : ℝ)) r⌋ := by
+  rw [malcevRightFloor_def, malcevRightFloorAux_eq_of_lt c w (Nat.lt_succ_self r.val) r.isLt]
   simp [malcevRightFloorAux]
 
 theorem malcevModInt_eq_fract {d : ℕ} {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0) (w : Fin d → ℝ) (r : Fin d) :
     malcevModInt c w r =
       Int.fract (w r + malcevMul c (truncFin r w)
-        (fun i ↦ (malcevRightFloorAux c w r.1 i : ℝ)) r) := by
+        (fun i ↦ (malcevRightFloorAux c w r.val i : ℝ)) r) := by
   rw [malcevModInt_def, malcevMul_eq_add_rem hstrict]
   have htr : truncFin r (fun i ↦ (malcevRightFloor c w i : ℝ)) =
-      fun i ↦ (malcevRightFloorAux c w r.1 i : ℝ) := by
+      fun i ↦ (malcevRightFloorAux c w r.val i : ℝ) := by
     ext i
-    by_cases hi : i.1 < r.1
+    by_cases hi : i.val < r.val
     · rw [truncFin_apply_of_lt hi, malcevRightFloor_def,
-        malcevRightFloorAux_eq_of_lt c w hi r.2.le]
+        malcevRightFloorAux_eq_of_lt c w hi r.isLt.le]
     · rw [truncFin_apply_of_le (not_lt.mp hi),
         malcevRightFloorAux_eq_zero_of_le c w (not_lt.mp hi), Int.cast_zero]
   rw [htr, malcevRightFloor_eq_neg_floor]
-  have hmul : malcevMul c w (fun i ↦ (malcevRightFloorAux c w r.1 i : ℝ)) r =
-      w r + malcevMul c (truncFin r w) (fun i ↦ (malcevRightFloorAux c w r.1 i : ℝ)) r := by
+  have hmul : malcevMul c w (fun i ↦ (malcevRightFloorAux c w r.val i : ℝ)) r =
+      w r + malcevMul c (truncFin r w) (fun i ↦ (malcevRightFloorAux c w r.val i : ℝ)) r := by
     rw [malcevMul_eq_add_rem hstrict, malcevRightFloorAux_eq_zero_of_le c w le_rfl,
       Int.cast_zero, add_zero]
     congr 1
     exact malcevMul_congr_le hstrict (fun _ _ ↦ rfl) fun i hi ↦ by
-      by_cases hilt : i.1 < r.1
+      by_cases hilt : i.val < r.val
       · rw [truncFin_apply_of_lt hilt]
       · rw [truncFin_apply_of_le (not_lt.mp hilt),
           malcevRightFloorAux_eq_zero_of_le c w (not_lt.mp hilt), Int.cast_zero]
@@ -407,42 +407,42 @@ theorem measurePreserving_malcevModInt_left {d : ℕ} {c : Fin d → Fin d → F
   let H : Fin d → (Fin d → ℝ) → ℝ := fun r t ↦
     a r + malcevMul c (truncFin r a) (truncFin r t) r +
       malcevMul c (truncFin r (malcevMul c a t))
-        (fun i ↦ (malcevRightFloorAux c (malcevMul c a t) r.1 i : ℝ)) r
+        (fun i ↦ (malcevRightFloorAux c (malcevMul c a t) r.val i : ℝ)) r
   have hH_meas (r : Fin d) : Measurable (H r) := by
     have htr_t : Measurable fun t : Fin d → ℝ ↦ truncFin r t :=
       Measurable.of_eval fun (i : Fin d) ↦ by
-        by_cases hi : i.1 < r.1
+        by_cases hi : i.val < r.val
         · simp_rw [truncFin_apply_of_lt hi]; exact measurable_pi_apply i
         · simp_rw [truncFin_apply_of_le (not_lt.mp hi)]; exact measurable_const
     have hmul_at : Measurable fun t : Fin d → ℝ ↦ malcevMul c a t :=
       (continuous_malcevMul c).measurable.comp (measurable_const.prodMk measurable_id)
     have htr_at : Measurable fun t : Fin d → ℝ ↦ truncFin r (malcevMul c a t) :=
       Measurable.of_eval fun (i : Fin d) ↦ by
-        by_cases hi : i.1 < r.1
+        by_cases hi : i.val < r.val
         · simp_rw [truncFin_apply_of_lt hi]; exact (measurable_pi_apply i).comp hmul_at
         · simp_rw [truncFin_apply_of_le (not_lt.mp hi)]; exact measurable_const
     have hfl : Measurable fun t : Fin d → ℝ ↦
-        fun i : Fin d ↦ (malcevRightFloorAux c (malcevMul c a t) r.1 i : ℝ) :=
+        fun i : Fin d ↦ (malcevRightFloorAux c (malcevMul c a t) r.val i : ℝ) :=
       Measurable.of_eval fun (i : Fin d) ↦
         measurable_from_top.comp ((measurable_pi_apply i).comp
-          ((measurable_malcevRightFloorAux c r.1).comp hmul_at))
+          ((measurable_malcevRightFloorAux c r.val).comp hmul_at))
     exact (measurable_const.add ((measurable_pi_apply r).comp
       ((continuous_malcevMul c).measurable.comp (measurable_const.prodMk htr_t)))).add
       ((measurable_pi_apply r).comp ((continuous_malcevMul c).measurable.comp (htr_at.prodMk hfl)))
-  have hH_dep (r : Fin d) (t₁ t₂ : Fin d → ℝ) (ht : ∀ i : Fin d, i.1 < r.1 → t₁ i = t₂ i) :
+  have hH_dep (r : Fin d) (t₁ t₂ : Fin d → ℝ) (ht : ∀ i : Fin d, i.val < r.val → t₁ i = t₂ i) :
       H r t₁ = H r t₂ := by
     have htr_eq : truncFin r t₁ = truncFin r t₂ := by
-      ext i; by_cases hi : i.1 < r.1
+      ext i; by_cases hi : i.val < r.val
       · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi, ht i hi]
       · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
-    have hmul_lt (i : Fin d) (hi : i.1 < r.1) : malcevMul c a t₁ i = malcevMul c a t₂ i :=
+    have hmul_lt (i : Fin d) (hi : i.val < r.val) : malcevMul c a t₁ i = malcevMul c a t₂ i :=
       malcevMul_congr_le hstrict (fun _ _ ↦ rfl) fun j hj ↦ ht j (lt_of_le_of_lt hj hi)
     have htr_at : truncFin r (malcevMul c a t₁) = truncFin r (malcevMul c a t₂) := by
-      ext i; by_cases hi : i.1 < r.1
+      ext i; by_cases hi : i.val < r.val
       · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi, hmul_lt i hi]
       · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
-    have hfl_eq : malcevRightFloorAux c (malcevMul c a t₁) r.1 =
-        malcevRightFloorAux c (malcevMul c a t₂) r.1 :=
+    have hfl_eq : malcevRightFloorAux c (malcevMul c a t₁) r.val =
+        malcevRightFloorAux c (malcevMul c a t₂) r.val :=
       malcevRightFloorAux_congr_lt hstrict hmul_lt
     simp only [H, htr_eq, htr_at, hfl_eq]
   have hfun : (fun t : Fin d → ℝ ↦ malcevModInt c (malcevMul c a t)) =
@@ -461,42 +461,42 @@ theorem measurePreserving_malcevModInt_right {d : ℕ} {c : Fin d → Fin d → 
   let H : Fin d → (Fin d → ℝ) → ℝ := fun r t ↦
     a r + malcevMul c (truncFin r t) (truncFin r a) r +
       malcevMul c (truncFin r (malcevMul c t a))
-        (fun i ↦ (malcevRightFloorAux c (malcevMul c t a) r.1 i : ℝ)) r
+        (fun i ↦ (malcevRightFloorAux c (malcevMul c t a) r.val i : ℝ)) r
   have hH_meas (r : Fin d) : Measurable (H r) := by
     have htr_t : Measurable fun t : Fin d → ℝ ↦ truncFin r t :=
       Measurable.of_eval fun (i : Fin d) ↦ by
-        by_cases hi : i.1 < r.1
+        by_cases hi : i.val < r.val
         · simp_rw [truncFin_apply_of_lt hi]; exact measurable_pi_apply i
         · simp_rw [truncFin_apply_of_le (not_lt.mp hi)]; exact measurable_const
     have hmul_ta : Measurable fun t : Fin d → ℝ ↦ malcevMul c t a :=
       (continuous_malcevMul c).measurable.comp (measurable_id.prodMk measurable_const)
     have htr_ta : Measurable fun t : Fin d → ℝ ↦ truncFin r (malcevMul c t a) :=
       Measurable.of_eval fun (i : Fin d) ↦ by
-        by_cases hi : i.1 < r.1
+        by_cases hi : i.val < r.val
         · simp_rw [truncFin_apply_of_lt hi]; exact (measurable_pi_apply i).comp hmul_ta
         · simp_rw [truncFin_apply_of_le (not_lt.mp hi)]; exact measurable_const
     have hfl : Measurable fun t : Fin d → ℝ ↦
-        fun i : Fin d ↦ (malcevRightFloorAux c (malcevMul c t a) r.1 i : ℝ) :=
+        fun i : Fin d ↦ (malcevRightFloorAux c (malcevMul c t a) r.val i : ℝ) :=
       Measurable.of_eval fun (i : Fin d) ↦
         measurable_from_top.comp ((measurable_pi_apply i).comp
-          ((measurable_malcevRightFloorAux c r.1).comp hmul_ta))
+          ((measurable_malcevRightFloorAux c r.val).comp hmul_ta))
     exact (measurable_const.add ((measurable_pi_apply r).comp
       ((continuous_malcevMul c).measurable.comp (htr_t.prodMk measurable_const)))).add
       ((measurable_pi_apply r).comp ((continuous_malcevMul c).measurable.comp (htr_ta.prodMk hfl)))
-  have hH_dep (r : Fin d) (t₁ t₂ : Fin d → ℝ) (ht : ∀ i : Fin d, i.1 < r.1 → t₁ i = t₂ i) :
+  have hH_dep (r : Fin d) (t₁ t₂ : Fin d → ℝ) (ht : ∀ i : Fin d, i.val < r.val → t₁ i = t₂ i) :
       H r t₁ = H r t₂ := by
     have htr_eq : truncFin r t₁ = truncFin r t₂ := by
-      ext i; by_cases hi : i.1 < r.1
+      ext i; by_cases hi : i.val < r.val
       · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi, ht i hi]
       · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
-    have hmul_lt (i : Fin d) (hi : i.1 < r.1) : malcevMul c t₁ a i = malcevMul c t₂ a i :=
+    have hmul_lt (i : Fin d) (hi : i.val < r.val) : malcevMul c t₁ a i = malcevMul c t₂ a i :=
       malcevMul_congr_le hstrict (fun j hj ↦ ht j (lt_of_le_of_lt hj hi)) (fun _ _ ↦ rfl)
     have htr_ta : truncFin r (malcevMul c t₁ a) = truncFin r (malcevMul c t₂ a) := by
-      ext i; by_cases hi : i.1 < r.1
+      ext i; by_cases hi : i.val < r.val
       · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi, hmul_lt i hi]
       · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
-    have hfl_eq : malcevRightFloorAux c (malcevMul c t₁ a) r.1 =
-        malcevRightFloorAux c (malcevMul c t₂ a) r.1 :=
+    have hfl_eq : malcevRightFloorAux c (malcevMul c t₁ a) r.val =
+        malcevRightFloorAux c (malcevMul c t₂ a) r.val :=
       malcevRightFloorAux_congr_lt hstrict hmul_lt
     simp only [H, htr_eq, htr_ta, hfl_eq]
   have hfun : (fun t : Fin d → ℝ ↦ malcevModInt c (malcevMul c t a)) =

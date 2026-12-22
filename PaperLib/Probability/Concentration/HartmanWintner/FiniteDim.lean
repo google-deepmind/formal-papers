@@ -58,9 +58,12 @@ square-integrable random variables valued in a finite-dimensional real inner pro
   `ProbabilityTheory.iIndepFun.ae_limsup_norm_sum_range_sub_div_le_second_moment`,
   `ProbabilityTheory.iIndepFun.ae_limsup_norm_sum_range_div_le`:
   almost-sure boundedness and `ℝ`-valued `limsup` upper bounds.
-- `ProbabilityTheory.exists_nontrivial_finiteDim_hartman_wintner_sharpness_witness`,
-  `ProbabilityTheory.exists_nontrivial_finiteDim_hartman_wintner_zero_mean_witness`:
-  positive nontrivial and sharpness witnesses in `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Harsh Choudhary, Jalal Fadili, Vyacheslav Kungurtsev, *Inexact and Stochastic Gradient
+  Optimization Algorithms with Inertia and Hessian Driven Damping*, arXiv:2509.19561 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +131,7 @@ private lemma one_lt_log_log_of_twenty_one_le {n : ℕ} (hn : 21 ≤ n) :
     1 < Real.log (Real.log (n : ℝ)) := by
   have he : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have h1 : Real.exp (Real.exp 1) < Real.exp 3 := Real.exp_lt_exp.mpr (by linarith)
-  have h2 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+  have h2 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
   have h3 : (Real.exp 1) ^ 3 < (2.72 : ℝ) ^ 3 :=
     pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
   have hee : Real.exp (Real.exp 1) < (n : ℝ) := by
@@ -503,7 +506,7 @@ section Witnesses
 carrying mutually independent, identically distributed `EuclideanSpace ℝ (Fin 2)`-valued
 Rademacher steps along the first standard basis vector, `∫ X 0 ∂μ = 0`, `∫ ‖X 0‖² ∂μ = 1`, and the
 `limsup` upper bound `√(∫ ‖X 0‖² ∂μ) = 1` is attained with exact equality almost surely. -/
-theorem exists_nontrivial_finiteDim_hartman_wintner_sharpness_witness :
+private theorem exists_nontrivial_finiteDim_hartman_wintner_sharpness_witness :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)
       (X : ℕ → Ω → EuclideanSpace ℝ (Fin 2)) (_ : Nontrivial Ω),
       iIndepFun X μ ∧ (∀ i, IdentDistrib (X i) (X 0) μ μ) ∧ MemLp (X 0) 2 μ ∧
@@ -593,7 +596,7 @@ probability space carrying mutually independent, identically distributed
 `EuclideanSpace ℝ (Fin 2)`-valued vectors with two independent Rademacher coordinates,
 `∫ X 0 ∂μ = 0`, `∫ ‖X 0‖² ∂μ = 2`, and almost surely
 `1 ≤ limsup_{n → ∞} ‖∑ i < n, X i ω‖ / √(2 * n * log (log n)) ≤ √2`. -/
-theorem exists_nontrivial_finiteDim_hartman_wintner_zero_mean_witness :
+private theorem exists_nontrivial_finiteDim_hartman_wintner_zero_mean_witness :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)
       (X : ℕ → Ω → EuclideanSpace ℝ (Fin 2)) (_ : Nontrivial Ω),
       iIndepFun X μ ∧ (∀ i, IdentDistrib (X i) (X 0) μ μ) ∧ MemLp (X 0) 2 μ ∧

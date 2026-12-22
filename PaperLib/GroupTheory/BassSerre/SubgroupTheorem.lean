@@ -35,7 +35,8 @@ trivial dart stabilizers and for arbitrary indexed free products `Monoid.CoprodI
   `TauCeti.GTree.quotientSubgroupHom`:
   graph-action instances on `GTree`, subgroup restriction `Res_H^G(T)`, isomorphism transport, and
   the natural quotient covering morphism `H \ T → G \ T`.
-* `TauCeti.GTree.map_stabilizer_subgroup_smul_vertex`, `TauCeti.GTree.stabilizer_restrict_dart`,
+* `TauCeti.GTree.map_stabilizer_subgroup_smul_vertex`,
+  `TauCeti.GTree.map_stabilizer_subgroup_smul_dart`,
   `TauCeti.GTree.vertexFiberEquivDoubleCoset`, `TauCeti.GTree.geomEdgeFiberEquivDoubleCoset`:
   conjugate-intersection stabilizer formulas and explicit double-coset bijections onto vertex and
   geometric-edge fibers of `quotientSubgroupHom`.
@@ -104,11 +105,11 @@ instance instHasNoInversions : T.toSerreGraph.HasNoInversions G := ⟨T.smul_ne_
 
 /-- Restrict a `G`-tree `T` to a subgroup `H ≤ G` along `H.subtype : H →* G`. -/
 @[expose] def restrictSubgroup (H : Subgroup G) : GTree.{u, v} H :=
-  ⟨T.toSerreGraph, T.isTree, T.action.comp H.subtype, fun h e ↦ T.action_smul_ne_rev h.1 e⟩
+  ⟨T.toSerreGraph, T.isTree, T.action.comp H.subtype, fun h e ↦ T.action_smul_ne_rev h.val e⟩
 
 /-- Definitional unfolding of `TauCeti.GTree.restrictSubgroup`. -/
 theorem restrictSubgroup_def (H : Subgroup G) : T.restrictSubgroup H =
-    ⟨T.toSerreGraph, T.isTree, T.action.comp H.subtype, fun h e ↦ T.action_smul_ne_rev h.1 e⟩ :=
+    ⟨T.toSerreGraph, T.isTree, T.action.comp H.subtype, fun h e ↦ T.action_smul_ne_rev h.val e⟩ :=
   (rfl)
 
 /-- The underlying Serre graph of `T.restrictSubgroup H` is `T.toSerreGraph`. -/
@@ -157,13 +158,13 @@ def quotientSubgroupHom (H : Subgroup G) :
     (T.toSerreGraph.quotientGraph H).Hom (T.toSerreGraph.quotientGraph G) :=
   ⟨Quotient.map' id fun _ _ ⟨h, hh⟩ ↦ ⟨(h : G), hh⟩,
    Quotient.map' id fun _ _ ⟨h, hh⟩ ↦ ⟨(h : G), hh⟩,
-   fun v ↦ Quotient.inductionOn' v fun _ ↦ rfl, fun d ↦ Quotient.inductionOn' d fun _ ↦ rfl⟩
+   fun v ↦ Quotient.inductionOn v fun _ ↦ rfl, fun d ↦ Quotient.inductionOn d fun _ ↦ rfl⟩
 
 /-- Definitional unfolding of `TauCeti.GTree.quotientSubgroupHom`. -/
 theorem quotientSubgroupHom_def (H : Subgroup G) : T.quotientSubgroupHom H =
     ⟨Quotient.map' id fun _ _ ⟨h, hh⟩ ↦ ⟨(h : G), hh⟩,
      Quotient.map' id fun _ _ ⟨h, hh⟩ ↦ ⟨(h : G), hh⟩,
-     fun v ↦ Quotient.inductionOn' v fun _ ↦ rfl, fun d ↦ Quotient.inductionOn' d fun _ ↦ rfl⟩ :=
+     fun v ↦ Quotient.inductionOn v fun _ ↦ rfl, fun d ↦ Quotient.inductionOn d fun _ ↦ rfl⟩ :=
   (rfl)
 
 /-- On vertex orbits, `T.quotientSubgroupHom H` sends the `H`-orbit of `x` to its `G`-orbit. -/
@@ -185,7 +186,7 @@ morphism. -/
 @[simp, grind =] theorem quotientSubgroupHom_comp_quotientHom (H : Subgroup G) :
     Hom.comp (T.quotientSubgroupHom H) (T.toSerreGraph.quotientHom H) =
       T.toSerreGraph.quotientHom G := by
-  apply Hom.ext
+  apply SerreGraph.Hom.ext
   · rw [Hom.comp_mapV]; exact funext (T.quotientSubgroupHom_mapV_mk H)
   · rw [Hom.comp_mapE]; exact funext (T.quotientSubgroupHom_mapE_mk H)
 
@@ -199,12 +200,12 @@ morphism. -/
 /-- Elements fixing a dart `e` of a `G`-tree fix its source vertex `T.src e`. -/
 theorem stabilizer_dart_le_src (e : T.E) :
     MulAction.stabilizer G e ≤ MulAction.stabilizer G (T.src e) :=
-  fun _ hg ↦ by rw [MulAction.mem_stabilizer_iff, ← T.src_smul, hg]
+  T.stabilizer_dart_le_stabilizer_src e
 
 /-- Elements fixing a dart `e` of a `G`-tree fix its target vertex `T.tgt e`. -/
 theorem stabilizer_dart_le_tgt (e : T.E) :
     MulAction.stabilizer G e ≤ MulAction.stabilizer G (T.tgt e) :=
-  fun _ hg ↦ by rw [MulAction.mem_stabilizer_iff, ← T.tgt_smul, hg]
+  T.stabilizer_dart_le_stabilizer_tgt e
 
 end RestrictAndCovering
 
@@ -218,7 +219,7 @@ variable {G : Type w} [Group G] (T : GTree.{u, v} G) (H : Subgroup G)
     (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
   ext k; simp only [Subgroup.mem_map, Subgroup.coe_subtype, mem_stabilizer_iff, Subgroup.mem_inf,
     Subgroup.smul_def]
-  exact ⟨fun ⟨h, hk, heq⟩ ↦ heq ▸ ⟨h.2, hk⟩, fun ⟨hkH, hk⟩ ↦ ⟨⟨k, hkH⟩, hk, rfl⟩⟩
+  exact ⟨fun ⟨h, hk, heq⟩ ↦ heq ▸ ⟨h.property, hk⟩, fun ⟨hkH, hk⟩ ↦ ⟨⟨k, hkH⟩, hk, rfl⟩⟩
 
 /-- **Vertex Stabilizer Formula**: `(stabilizer H (g • x₀)).map H.subtype` equals
 `H ⊓ MulAut.conj g • stabilizer G x₀`. -/
@@ -232,11 +233,11 @@ theorem map_stabilizer_subgroup_smul_vertex (x₀ : T.V) (g : G) :
     (stabilizer H e).map H.subtype = H ⊓ stabilizer G e := by
   ext k; simp only [Subgroup.mem_map, Subgroup.coe_subtype, mem_stabilizer_iff, Subgroup.mem_inf,
     Subgroup.smul_def]
-  exact ⟨fun ⟨h, hk, heq⟩ ↦ heq ▸ ⟨h.2, hk⟩, fun ⟨hkH, hk⟩ ↦ ⟨⟨k, hkH⟩, hk, rfl⟩⟩
+  exact ⟨fun ⟨h, hk, heq⟩ ↦ heq ▸ ⟨h.property, hk⟩, fun ⟨hkH, hk⟩ ↦ ⟨⟨k, hkH⟩, hk, rfl⟩⟩
 
 /-- **Dart Stabilizer Formula**: `(stabilizer H (g • e₀)).map H.subtype` equals
 `H ⊓ MulAut.conj g • stabilizer G e₀`. -/
-theorem stabilizer_restrict_dart (e₀ : T.E) (g : G) :
+theorem map_stabilizer_subgroup_smul_dart (e₀ : T.E) (g : G) :
     (stabilizer H (g • e₀)).map H.subtype = H ⊓ MulAut.conj g • stabilizer G e₀ := by
   rw [map_stabilizer_subgroup_dart, stabilizer_smul_eq_stabilizer_map_conj,
     Subgroup.pointwise_smul_def]; congr 1
@@ -257,8 +258,8 @@ noncomputable def vertexFiberEquivDoubleCoset (x₀ : T.V) :
           ((TauCeti.doubleCosetMk_eq_mk_iff_mem H (stabilizer G x₀) g₂ g₁).mp
             (Quotient.sound hrel))))
     ⟨fun q₁ q₂ h ↦ by
-      induction q₁ using Quotient.inductionOn' with | h g₁ =>
-      induction q₂ using Quotient.inductionOn' with | h g₂ =>
+      induction q₁ using Quotient.inductionOn with | h g₁ =>
+      induction q₂ using Quotient.inductionOn with | h g₂ =>
       have hv : (T.toSerreGraph.quotientHom H).mapV (g₁ • x₀) =
           (T.toSerreGraph.quotientHom H).mapV (g₂ • x₀) := congrArg Subtype.val h
       rw [SerreGraph.quotientHom_mapV_def, SerreGraph.quotientHom_mapV_def] at hv
@@ -272,15 +273,15 @@ noncomputable def vertexFiberEquivDoubleCoset (x₀ : T.V) :
 /-- On a double coset `DoubleCoset.mk H (stabilizer G x₀) g`, `T.vertexFiberEquivDoubleCoset H x₀`
 yields the `H`-orbit of `g • x₀`. -/
 @[simp, grind =] theorem vertexFiberEquivDoubleCoset_mk (x₀ : T.V) (g : G) :
-    (T.vertexFiberEquivDoubleCoset H x₀ (DoubleCoset.mk H (stabilizer G x₀) g)).1 =
+    (T.vertexFiberEquivDoubleCoset H x₀ (DoubleCoset.mk H (stabilizer G x₀) g)).val =
       (T.toSerreGraph.quotientHom H).mapV (g • x₀) := (rfl)
 
 /-- Representative-based formula for `T.vertexFiberEquivDoubleCoset H x₀` via `q.out`. -/
 theorem vertexFiberEquivDoubleCoset_def (x₀ : T.V)
     (q : DoubleCoset.Quotient (H : Set G) (stabilizer G x₀)) :
-    (T.vertexFiberEquivDoubleCoset H x₀ q).1 =
+    (T.vertexFiberEquivDoubleCoset H x₀ q).val =
       (T.toSerreGraph.quotientHom H).mapV (q.out • x₀) :=
-  (congrArg (fun z ↦ (T.vertexFiberEquivDoubleCoset H x₀ z).1) (DoubleCoset.out_eq' q).symm).trans
+  (congrArg (fun z ↦ (T.vertexFiberEquivDoubleCoset H x₀ z).val) (DoubleCoset.out_eq' q).symm).trans
     (T.vertexFiberEquivDoubleCoset_mk H x₀ q.out)
 
 /-- The inverse of `T.vertexFiberEquivDoubleCoset H x₀` sends the `H`-orbit of `g • x₀` to
@@ -332,8 +333,8 @@ noncomputable def geomEdgeFiberEquivDoubleCoset (e₀ : T.E) :
         exact (quotientToGeomEdge_eq_iff T).mpr ⟨h⁻¹, by
           rw [toGeomEdge_smul, toGeomEdge_smul, ← hh, inv_smul_smul]⟩)
     ⟨fun q₁ q₂ h ↦ by
-      induction q₁ using Quotient.inductionOn' with | h g₁ =>
-      induction q₂ using Quotient.inductionOn' with | h g₂ =>
+      induction q₁ using Quotient.inductionOn with | h g₁ =>
+      induction q₂ using Quotient.inductionOn with | h g₂ =>
       obtain ⟨k, hk⟩ := (quotientToGeomEdge_eq_iff T).mp (congrArg Subtype.val h)
       have horb : orbitRel H T.GeomEdge (g₁ • T.toGeomEdge e₀) (g₂ • T.toGeomEdge e₀) :=
         orbitRel_apply.mpr <| mem_orbit_iff.mpr
@@ -360,17 +361,18 @@ noncomputable def geomEdgeFiberEquivDoubleCoset (e₀ : T.E) :
 /-- On a double coset `DoubleCoset.mk H (stabilizer G e₀) g`,
 `T.geomEdgeFiberEquivDoubleCoset H e₀` yields the geometric edge of `H • (g • e₀)`. -/
 @[simp, grind =] theorem geomEdgeFiberEquivDoubleCoset_mk (e₀ : T.E) (g : G) :
-    (T.geomEdgeFiberEquivDoubleCoset H e₀ (DoubleCoset.mk H (stabilizer G e₀) g)).1 =
+    (T.geomEdgeFiberEquivDoubleCoset H e₀ (DoubleCoset.mk H (stabilizer G e₀) g)).val =
       (T.toSerreGraph.quotientGraph H).toGeomEdge
         ((T.toSerreGraph.quotientHom H).mapE (g • e₀)) := (rfl)
 
 /-- Representative-based formula for `T.geomEdgeFiberEquivDoubleCoset H e₀` via `q.out`. -/
 theorem geomEdgeFiberEquivDoubleCoset_def (e₀ : T.E)
     (q : DoubleCoset.Quotient (H : Set G) (stabilizer G e₀)) :
-    (T.geomEdgeFiberEquivDoubleCoset H e₀ q).1 =
+    (T.geomEdgeFiberEquivDoubleCoset H e₀ q).val =
       (T.toSerreGraph.quotientGraph H).toGeomEdge
         ((T.toSerreGraph.quotientHom H).mapE (q.out • e₀)) :=
-  (congrArg (fun z ↦ (T.geomEdgeFiberEquivDoubleCoset H e₀ z).1) (DoubleCoset.out_eq' q).symm).trans
+  (congrArg (fun z ↦ (T.geomEdgeFiberEquivDoubleCoset H e₀ z).val)
+      (DoubleCoset.out_eq' q).symm).trans
     (T.geomEdgeFiberEquivDoubleCoset_mk H e₀ q.out)
 
 /-- The inverse of `T.geomEdgeFiberEquivDoubleCoset H e₀` sends the quotient geometric edge of
@@ -395,7 +397,7 @@ trivially (`H ⊓ stabilizer G x = ⊥`), then `H` acts freely on `T.V` and henc
 theorem isFreeGroup_subgroup_of_inf_stabilizer_eq_bot (H : Subgroup G)
     (h : ∀ x : T.V, H ⊓ stabilizer G x = ⊥) : IsFreeGroup H := by
   have hfree : ∀ (k : H) (x : T.V), k • x = x → k = 1 := fun k x hkx ↦
-    Subtype.ext <| Subgroup.mem_bot.mp <| h x ▸ (⟨k.2, hkx⟩ : (k : G) ∈ H ⊓ stabilizer G x)
+    Subtype.ext <| Subgroup.mem_bot.mp <| h x ▸ (⟨k.property, hkx⟩ : (k : G) ∈ H ⊓ stabilizer G x)
   obtain ⟨_, _, _, ⟨e⟩⟩ := T.toSerreGraph.exists_freeGroupEquiv_of_free H T.isTree hfree
   exact (FreeGroupBasis.ofRepr e).isFreeGroup
 
@@ -535,7 +537,7 @@ noncomputable def equivCoprodIFreeGroup (𝔸 : GraphOfGroups.{u, v, w, x} Γ)
         · simpa using hT _ (Classical.not_not.mp fun h ↦ hr ⟨(hO.mem_rev_iff Γ e).mpr heO, h⟩)
       rw [edge_eq_one heT, map_one, map_one])
     (Monoid.Coprod.hom_ext (Monoid.CoprodI.ext_hom _ _ fun _ ↦ MonoidHom.ext fun _ ↦ by simp)
-      (FreeGroup.ext_hom _ _ fun x ↦ by simp [toFreeGroup_edge_of_mem 𝔸 hO hT x.2]))
+      (FreeGroup.ext_hom _ _ fun x ↦ by simp [toFreeGroup_edge_of_mem 𝔸 hO hT x.property]))
 
 section SplittingSimp
 variable (𝔸 : GraphOfGroups.{u, v, w, x} Γ) [∀ y : Γ.GeomEdge, Subsingleton (𝔸.edgeGroup y)]
@@ -563,7 +565,7 @@ coproduct factor to `π₁Tree.of T v g`. -/
 /-- The inverse of `equivCoprodIFreeGroup 𝔸 hO hT` sends a free-group generator `x : ↥(O \ T)` in
 the right coproduct factor to `π₁Tree.edge T x.1`. -/
 @[simp, grind =] theorem equivCoprodIFreeGroup_symm_inr_of (x : ↥(O \ T)) :
-    (equivCoprodIFreeGroup 𝔸 hO hT).symm (Monoid.Coprod.inr (FreeGroup.of x)) = edge T x.1 := by
+    (equivCoprodIFreeGroup 𝔸 hO hT).symm (Monoid.Coprod.inr (FreeGroup.of x)) = edge T x.val := by
   simp [equivCoprodIFreeGroup]
 
 end SplittingSimp
@@ -588,10 +590,10 @@ private theorem subsingleton_edgeGroup_quotient_restrict
   have hset : (L.edgeStabilizer ((T.toSerreGraph.quotientGraph H).toGeomEdge d) : Set H) =
       (MulAction.stabilizer H (L.liftDart d) : Set H) :=
     congrArg SetLike.coe (L.edgeStabilizer_toGeomEdge d)
-  have haH : a.1 ∈ MulAction.stabilizer H (L.liftDart d) := SetLike.mem_coe.mp (hset ▸ a.2)
-  have hbH : b.1 ∈ MulAction.stabilizer H (L.liftDart d) := SetLike.mem_coe.mp (hset ▸ b.2)
-  have ha : a.1.1 ∈ MulAction.stabilizer G (L.liftDart d) := haH
-  have hb : b.1.1 ∈ MulAction.stabilizer G (L.liftDart d) := hbH
+  have haH : a.val ∈ MulAction.stabilizer H (L.liftDart d) := SetLike.mem_coe.mp (hset ▸ a.property)
+  have hbH : b.val ∈ MulAction.stabilizer H (L.liftDart d) := SetLike.mem_coe.mp (hset ▸ b.property)
+  have ha : a.val.val ∈ MulAction.stabilizer G (L.liftDart d) := haH
+  have hb : b.val.val ∈ MulAction.stabilizer G (L.liftDart d) := hbH
   rw [htriv (L.liftDart d), Subgroup.mem_bot] at ha hb; exact ha.trans hb.symm
 
 /-- **Kurosh's Subgroup Theorem on `G`-Trees**: if every dart stabilizer of `T` in `G` is trivial,
@@ -621,7 +623,7 @@ element `k` into `H` via subtype coercion. -/
     (hO_H : (T.toSerreGraph.quotientGraph H).IsOrientation O_H)
     (L : SerreGraph.QuotientLift T.toSerreGraph H T_H)
     (v : (T.toSerreGraph.quotientGraph H).V) (k : MulAction.stabilizer H (L.liftV v)) :
-    (T.kuroshSubgroupEquiv htriv H hO_H L).symm (Monoid.Coprod.inl (Monoid.CoprodI.of k)) = k.1 :=
+    (T.kuroshSubgroupEquiv htriv H hO_H L).symm (Monoid.Coprod.inl (Monoid.CoprodI.of k)) = k.val :=
   have : ∀ y, Subsingleton (L.quotientGraphOfGroups.edgeGroup y) :=
     subsingleton_edgeGroup_quotient_restrict T htriv H L
   let k' : L.quotientGraphOfGroups.vertexGroup v := k
@@ -638,12 +640,12 @@ element `k` into `H` via subtype coercion. -/
     (hO_H : (T.toSerreGraph.quotientGraph H).IsOrientation O_H)
     (L : SerreGraph.QuotientLift T.toSerreGraph H T_H) (d : ↥(O_H \ T_H.darts)) :
     (T.kuroshSubgroupEquiv htriv H hO_H L).symm (Monoid.Coprod.inr (FreeGroup.of d)) =
-      (L.γ ((T.toSerreGraph.quotientGraph H).rev d.1))⁻¹ * L.γ d.1 :=
+      (L.γ ((T.toSerreGraph.quotientGraph H).rev d.val))⁻¹ * L.γ d.val :=
   have : ∀ y, Subsingleton (L.quotientGraphOfGroups.edgeGroup y) :=
     subsingleton_edgeGroup_quotient_restrict T htriv H L
   (congrArg (L.π₁TreeEquiv T.isTree)
     (GraphOfGroups.π₁Tree.equivCoprodIFreeGroup_symm_inr_of L.quotientGraphOfGroups hO_H
-      T_H.rev_mem d)).trans (L.π₁TreeEquiv_edge T.isTree d.1)
+      T_H.rev_mem d)).trans (L.π₁TreeEquiv_edge T.isTree d.val)
 
 end KuroshGTree
 end GTree
@@ -656,15 +658,16 @@ open TauCeti
 
 private noncomputable def equivSubtypeOfSubsingleton {J : Type u} (M : J → Type w)
     [∀ j, Group (M j)] (P : J → Prop) (hsub : ∀ j, ¬ P j → Subsingleton (M j)) :
-    CoprodI M ≃* CoprodI (fun s : {j : J // P j} ↦ M s.1) := by
+    CoprodI M ≃* CoprodI (fun s : {j : J // P j} ↦ M s.val) := by
   classical
-  let f : ∀ j, M j →* CoprodI (fun s : {j : J // P j} ↦ M s.1) := fun j ↦
-    if hj : P j then CoprodI.of (M := fun s : {j : J // P j} ↦ M s.1) (i := ⟨j, hj⟩) else 1
-  exact MonoidHom.toMulEquiv (CoprodI.lift f) (CoprodI.lift fun s ↦ CoprodI.of (M := M) (i := s.1))
+  let f : ∀ j, M j →* CoprodI (fun s : {j : J // P j} ↦ M s.val) := fun j ↦
+    if hj : P j then CoprodI.of (M := fun s : {j : J // P j} ↦ M s.val) (i := ⟨j, hj⟩) else 1
+  exact MonoidHom.toMulEquiv (CoprodI.lift f) (CoprodI.lift fun s ↦ CoprodI.of (M := M) (i :=
+      s.val))
     (CoprodI.ext_hom _ _ fun j ↦ MonoidHom.ext fun x ↦ by
       by_cases hj : P j; · simp [f, hj]
       have := hsub j hj; rw [Subsingleton.elim x 1, map_one, map_one])
-    (CoprodI.ext_hom _ _ fun s ↦ MonoidHom.ext fun _ ↦ by simp [f, s.2])
+    (CoprodI.ext_hom _ _ fun s ↦ MonoidHom.ext fun _ ↦ by simp [f, s.property])
 
 section StarBassSerreTree
 variable {I : Type u} (G : I → Type w) [∀ i, Group (G i)]
@@ -675,7 +678,7 @@ variable {I : Type u} (G : I → Type w) [∀ i, Group (G i)]
    fun d ↦ Prod.ext rfl (Bool.not_not d.2), fun d h ↦ Bool.not_ne_self d.2 (congrArg Prod.snd h)⟩
 
 private theorem star_reduced_two_step {a b c : (starSerreGraph I).V}
-    (e : a ⟶ b) (f : b ⟶ c) (hne : f.1 ≠ (starSerreGraph I).rev e.1) :
+    (e : a ⟶ b) (f : b ⟶ c) (hne : f.val ≠ (starSerreGraph I).rev e.val) :
     b = none ∧ a ≠ none ∧ c ≠ none ∧ a ≠ c := by
   rcases e with ⟨⟨i, bi⟩, hse, hte⟩; rcases f with ⟨⟨j, bj⟩, hsf, htf⟩
   cases bi <;> cases bj <;> dsimp [starSerreGraph, SerreGraph.tgt] at hse hte hsf htf hne
@@ -879,15 +882,15 @@ noncomputable def kuroshSubgroupEquiv (H : Subgroup (CoprodI G))
     H ≃* Monoid.Coprod
       (CoprodI fun s : {v : ((bassSerreGTree G).toSerreGraph.quotientGraph H).V //
           ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠
-            none} ↦ ↥(MulAction.stabilizer H (L.liftV s.1)))
+            none} ↦ ↥(MulAction.stabilizer H (L.liftV s.val)))
       (FreeGroup ↥(O_H \ T_H.darts)) :=
   have hsub : ∀ v : ((bassSerreGTree G).toSerreGraph.quotientGraph H).V,
       ¬ (((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠
           none) → Subsingleton ↥(MulAction.stabilizer H (L.liftV v)) := fun v hv ↦
     ⟨fun a b ↦ Subtype.ext <| Subtype.ext <| by
       have hbot := stabilizer_bassSerreGTree_vertex_of_mapV_eq_none G (Classical.not_not.mp hv)
-      have ha : a.1.1 ∈ MulAction.stabilizer (CoprodI G) (L.liftV v) := a.2
-      have hb : b.1.1 ∈ MulAction.stabilizer (CoprodI G) (L.liftV v) := b.2
+      have ha : a.val.val ∈ MulAction.stabilizer (CoprodI G) (L.liftV v) := a.property
+      have hb : b.val.val ∈ MulAction.stabilizer (CoprodI G) (L.liftV v) := b.property
       rw [hbot, Subgroup.mem_bot] at ha hb; exact ha.trans hb.symm⟩
   ((bassSerreGTree G).kuroshSubgroupEquiv (stabilizer_bassSerreGTree_dart G) H hO_H L).trans
     (MulEquiv.coprodCongr (equivSubtypeOfSubsingleton _ _ hsub) (MulEquiv.refl _))
@@ -907,12 +910,12 @@ theorem exists_kurosh_decomposition (H : Subgroup (CoprodI G)) :
   obtain ⟨O_H, hO_H⟩ := SerreGraph.exists_isOrientation (T.toSerreGraph.quotientGraph H)
   let J := {v : (T.toSerreGraph.quotientGraph H).V //
     ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV (L.liftV v) ≠ none}
-  refine ⟨J, fun s ↦ MulAction.stabilizer H (L.liftV s.1), ↥(O_H \ T_H.darts), fun s ↦ ?_,
+  refine ⟨J, fun s ↦ MulAction.stabilizer H (L.liftV s.val), ↥(O_H \ T_H.darts), fun s ↦ ?_,
     ⟨kuroshSubgroupEquiv G H hO_H L⟩⟩
-  rw [T.map_stabilizer_subgroup_vertex H (L.liftV s.1)]
+  rw [T.map_stabilizer_subgroup_vertex H (L.liftV s.val)]
   cases hm : ((starGraphOfGroups G).bassSerrePathProj (none : (starSerreGraph I).V)).mapV
-      (L.liftV s.1) with
-  | none => exact (s.2 hm).elim
+      (L.liftV s.val) with
+  | none => exact (s.property hm).elim
   | some i =>
     obtain ⟨g, hconj⟩ := stabilizer_bassSerreGTree_vertex_of_mapV_eq_some G hm
     exact ⟨i, g, by rw [hconj]⟩
@@ -960,14 +963,14 @@ theorem exists_nontrivial_free_ker_folding :
               (CoprodI.lift_of _ y)
           exact hx.symm.trans ((hxy : fold (e _) = fold (e _)).trans hy)
   let isoKer : (fold.comp e.toMonoidHom).ker ≃* fold.ker :=
-    { toFun := fun z ↦ ⟨e z.1, z.2⟩
-      invFun := fun k ↦ ⟨e.symm k.1, by
-        change fold (e (e.symm k.1)) = 1
+    { toFun := fun z ↦ ⟨e z.val, z.property⟩
+      invFun := fun k ↦ ⟨e.symm k.val, by
+        change fold (e (e.symm k.val)) = 1
         rw [e.apply_symm_apply]
-        exact k.2⟩
-      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-      right_inv := fun k ↦ Subtype.ext (e.apply_symm_apply k.1)
-      map_mul' := fun z₁ z₂ ↦ Subtype.ext (map_mul e z₁.1 z₂.1) }
+        exact k.property⟩
+      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+      right_inv := fun k ↦ Subtype.ext (e.apply_symm_apply k.val)
+      map_mul' := fun z₁ z₂ ↦ Subtype.ext (map_mul e z₁.val z₂.val) }
   obtain ⟨J, F, B, -, hIso⟩ := exists_kurosh_decomposition fam fold.ker
   exact ⟨fold.ker, ⟨⟨⟨w, hw_ker⟩, 1, hw_ne⟩⟩,
     ((@IsFreeGroup.basis _ _ hFreePre).map isoKer).isFreeGroup, J, F, B, hIso⟩

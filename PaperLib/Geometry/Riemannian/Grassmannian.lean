@@ -49,6 +49,11 @@ completeness and a concrete `Gr(1, 2)` witness.
   `Grassmannian.expDomain_grassmannian_eq_univ`:
   Boumal §9.16 `(1/2) tr(dP₁ dP₂)` Riemannian metric on `Gr(r, N)`, geodesic completeness,
   and `Gr(1, 2)` nontriviality witness.
+
+## References
+
+* Jeremy Coulson, Alberto Padoan, Cyrus Mostajeran, *Geometrically robust least squares through
+  manifold optimization*, arXiv:2511.03644 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ theorem frameSpan_mem_graphChartAt_source_iff (h : r ≤ N)
     (σ : Equiv.Perm (Fin (r + (N - r)))) (f : finiteFullRankFrame 𝕜 r N) :
     frameSpan f ∈ (graphChartAt (𝕜 := 𝕜) h σ).source ↔
       IsUnit (Matrix.of fun i j : Fin r ↦
-        f.1 i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j)))) := by
+        f.val i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j)))) := by
   let f' : finiteFullRankFrame 𝕜 r (r + (N - r)) :=
     finiteFullRankFrame.map (ambientCongrEquiv h).symm.toLinearMap
       (ambientCongrEquiv h).symm.injective f
@@ -180,8 +185,8 @@ theorem frameSpan_mem_graphChartAt_source_iff (h : r ≤ N)
     symm_ambientCongrHomeomorph_frameSpan h f
   rw [graphChartAt_source, (ambientCongrHomeomorph (𝕜 := 𝕜) h).image_eq_preimage_symm,
     Set.mem_preimage, hspan, frameSpan_mem_range_permGraph_iff]
-  have hmat : (Matrix.of fun i j ↦ f'.1 i (σ (Fin.castAdd (N - r) j))) =
-      Matrix.of fun i j ↦ f.1 i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))) := by
+  have hmat : (Matrix.of fun i j ↦ f'.val i (σ (Fin.castAdd (N - r) j))) =
+      Matrix.of fun i j ↦ f.val i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))) := by
     ext i j
     simp [f']
   rw [hmat]
@@ -191,32 +196,32 @@ theorem frameSpan_mem_graphChartAt_source_iff (h : r ≤ N)
 theorem graphChartAt_frameSpan (h : r ≤ N)
     (σ : Equiv.Perm (Fin (r + (N - r)))) (f : finiteFullRankFrame 𝕜 r N)
     (hf : IsUnit (Matrix.of fun i j : Fin r ↦
-      f.1 i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))))) :
+      f.val i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))))) :
     graphChartAt (𝕜 := 𝕜) h σ (frameSpan f) =
       fun i k ↦
         ((Matrix.of fun a j : Fin r ↦
-            f.1 a (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))))⁻¹ *
+            f.val a (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))))⁻¹ *
           (Matrix.of fun a b ↦
-            f.1 a (finCongr (Nat.add_sub_of_le h) (σ (Fin.natAdd r b))))) i k := by
+            f.val a (finCongr (Nat.add_sub_of_le h) (σ (Fin.natAdd r b))))) i k := by
   let f' : finiteFullRankFrame 𝕜 r (r + (N - r)) :=
     finiteFullRankFrame.map (ambientCongrEquiv h).symm.toLinearMap
       (ambientCongrEquiv h).symm.injective f
   have hspan : (ambientCongrHomeomorph (𝕜 := 𝕜) h).symm (frameSpan f) = frameSpan f' :=
     symm_ambientCongrHomeomorph_frameSpan h f
-  have hf' : IsUnit (Matrix.of fun i j ↦ f'.1 i (σ (Fin.castAdd (N - r) j))) := by
-    have hmat : (Matrix.of fun i j ↦ f'.1 i (σ (Fin.castAdd (N - r) j))) =
-        Matrix.of fun i j ↦ f.1 i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))) :=
+  have hf' : IsUnit (Matrix.of fun i j ↦ f'.val i (σ (Fin.castAdd (N - r) j))) := by
+    have hmat : (Matrix.of fun i j ↦ f'.val i (σ (Fin.castAdd (N - r) j))) =
+        Matrix.of fun i j ↦ f.val i (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))) :=
       by ext i j; simp [f']
     rwa [hmat]
   simp only [graphChartAt, Homeomorph.transOpenPartialHomeomorph_apply,
     OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, hspan,
     permGraphChart_frameSpan σ f' hf', matrixHomeomorph_apply]
   ext i k
-  have hB : (Matrix.of fun a j ↦ f'.1 a (σ (Fin.castAdd (N - r) j))) =
-      Matrix.of fun a j ↦ f.1 a (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))) := by
+  have hB : (Matrix.of fun a j ↦ f'.val a (σ (Fin.castAdd (N - r) j))) =
+      Matrix.of fun a j ↦ f.val a (finCongr (Nat.add_sub_of_le h) (σ (Fin.castAdd (N - r) j))) := by
     ext a j; simp [f']
-  have hC : (Matrix.of fun a b ↦ f'.1 a (σ (Fin.natAdd r b))) =
-      Matrix.of fun a b ↦ f.1 a (finCongr (Nat.add_sub_of_le h) (σ (Fin.natAdd r b))) := by
+  have hC : (Matrix.of fun a b ↦ f'.val a (σ (Fin.natAdd r b))) =
+      Matrix.of fun a b ↦ f.val a (finCongr (Nat.add_sub_of_le h) (σ (Fin.natAdd r b))) := by
     ext a b; simp [f']
   rw [hB, hC]
 
@@ -276,9 +281,9 @@ theorem graphChartAt_mem_atlas (h : r ≤ N) (σ : Equiv.Perm (Fin (r + (N - r))
 
 private theorem contDiff_permGraphFrame_entry (σ : Equiv.Perm (Fin (r + (N - r))))
     (i : Fin r) (m : Fin (r + (N - r))) :
-    ContDiff 𝕜 ω (fun A : Fin r → Fin (N - r) → 𝕜 ↦ (permGraphFrame σ A).1 i m) := by
-  have hval : (fun A : Fin r → Fin (N - r) → 𝕜 ↦ (permGraphFrame σ A).1 i m) =
-      fun A ↦ (graphFrame (Matrix.of A)).1 i (σ.symm m) := by
+    ContDiff 𝕜 ω (fun A : Fin r → Fin (N - r) → 𝕜 ↦ (permGraphFrame σ A).val i m) := by
+  have hval : (fun A : Fin r → Fin (N - r) → 𝕜 ↦ (permGraphFrame σ A).val i m) =
+      fun A ↦ (graphFrame (Matrix.of A)).val i (σ.symm m) := by
     ext A
     simp [permGraphFrame, permLinearEquiv_apply]
   rw [hval]
@@ -294,9 +299,9 @@ theorem contDiffOn_graphChartAt_symm_trans (h : r ≤ N)
     ContDiffOn 𝕜 m ((graphChartAt (𝕜 := 𝕜) h σ).symm.trans (graphChartAt (𝕜 := 𝕜) h τ))
       ((graphChartAt (𝕜 := 𝕜) h σ).symm.trans (graphChartAt (𝕜 := 𝕜) h τ)).source := by
   let B (A : Fin r → Fin (N - r) → 𝕜) : Matrix (Fin r) (Fin r) 𝕜 :=
-    Matrix.of fun i j ↦ (permGraphFrame σ A).1 i (τ (Fin.castAdd (N - r) j))
+    Matrix.of fun i j ↦ (permGraphFrame σ A).val i (τ (Fin.castAdd (N - r) j))
   let C (A : Fin r → Fin (N - r) → 𝕜) : Matrix (Fin r) (Fin (N - r)) 𝕜 :=
-    Matrix.of fun i k ↦ (permGraphFrame σ A).1 i (τ (Fin.natAdd r k))
+    Matrix.of fun i k ↦ (permGraphFrame σ A).val i (τ (Fin.natAdd r k))
   have hB_smooth : ∀ i j, ContDiff 𝕜 m (fun A ↦ B A i j) := fun i j ↦
     (contDiff_permGraphFrame_entry σ i _).of_le le_top
   have hC_smooth : ∀ i k, ContDiff 𝕜 m (fun A ↦ C A i k) := fun i k ↦
@@ -519,12 +524,12 @@ theorem continuous_projectorEuclidean {r N : ℕ} :
 private noncomputable def permChartMatrix {r N : ℕ} (h : r ≤ N)
     (σ : Equiv.Perm (Fin (r + (N - r)))) (A : Fin r → Fin (N - r) → ℝ) :
     Matrix (Fin N) (Fin r) ℝ :=
-  Matrix.of fun j i ↦ (permGraphFrame σ A).1 i ((finCongr (Nat.add_sub_of_le h)).symm j)
+  Matrix.of fun j i ↦ (permGraphFrame σ A).val i ((finCongr (Nat.add_sub_of_le h)).symm j)
 
 private theorem permChartMatrix_col_eq {r N : ℕ} (h : r ≤ N)
     (σ : Equiv.Perm (Fin (r + (N - r)))) (A : Fin r → Fin (N - r) → ℝ) (i : Fin r) :
     WithLp.toLp 2 ((permChartMatrix h σ A).col i) =
-      WithLp.toLp 2 (ambientCongrEquiv h ((permGraphFrame σ A).1 i)) := by
+      WithLp.toLp 2 (ambientCongrEquiv h ((permGraphFrame σ A).val i)) := by
   ext j
   simp [permChartMatrix, Matrix.col_apply, ambientCongrEquiv_apply]
 
@@ -534,7 +539,7 @@ private theorem span_permChartMatrix_cols {r N : ℕ} (h : r ≤ N)
       ((graphChartAt (𝕜 := ℝ) h σ).symm A).toEuclidean := by
   have heq : Set.range (fun i : Fin r ↦ WithLp.toLp 2 ((permChartMatrix h σ A).col i)) =
       Set.range (fun i : Fin r ↦
-        WithLp.toLp 2 (ambientCongrEquiv h ((permGraphFrame σ A).1 i))) := by
+        WithLp.toLp 2 (ambientCongrEquiv h ((permGraphFrame σ A).val i))) := by
     ext x
     simp [permChartMatrix_col_eq]
   rw [heq]
@@ -542,10 +547,10 @@ private theorem span_permChartMatrix_cols {r N : ℕ} (h : r ≤ N)
   rw [mem_toEuclidean, graphChartAt_symm_apply, ambientCongrHomeomorph, mapHomeomorph_apply,
     coe_map, ← frameSpan_permGraphFrame σ A, coe_frameSpan, Submodule.mem_map]
   simp only [Submodule.mem_span_range_iff_exists_fun, ContinuousLinearEquiv.coe_toLinearEquiv,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨c, hc⟩
-    refine ⟨∑ i : Fin r, c i • (permGraphFrame σ A).1 i, ⟨c, rfl⟩, ?_⟩
+    refine ⟨∑ i : Fin r, c i • (permGraphFrame σ A).val i, ⟨c, rfl⟩, ?_⟩
     rw [map_sum]
     have hc' := congrArg WithLp.ofLp hc
     simpa [WithLp.ofLp_sum, WithLp.ofLp_smul, map_smul] using hc'
@@ -559,11 +564,11 @@ private theorem linearIndependent_permChartMatrix_cols {r N : ℕ} (h : r ≤ N)
     LinearIndependent ℝ (fun i : Fin r ↦ WithLp.toLp 2 ((permChartMatrix h σ A).col i)) := by
   have hfn : (fun i : Fin r ↦ WithLp.toLp 2 ((permChartMatrix h σ A).col i)) =
       (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).symm.toLinearMap ∘
-        (ambientCongrEquiv h).toLinearMap ∘ (permGraphFrame σ A).1 := by
+        (ambientCongrEquiv h).toLinearMap ∘ (permGraphFrame σ A).val := by
     ext i j
     simp [permChartMatrix, Matrix.col_apply, ambientCongrEquiv_apply]
   rw [hfn]
-  exact ((permGraphFrame σ A).2.map' (ambientCongrEquiv h).toLinearMap
+  exact ((permGraphFrame σ A).property.map' (ambientCongrEquiv h).toLinearMap
     (LinearEquiv.ker (ambientCongrEquiv h).toLinearEquiv)).map'
     (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).symm.toLinearMap
     (LinearEquiv.ker _)
@@ -811,11 +816,11 @@ theorem injective_mvfderiv_projectorEuclidean {r N : ℕ} (V : finiteGrassmannia
         (L B).ofLp j = colFn B (σ.symm ((finCongr (Nat.add_sub_of_le h)).symm j)) :=
       fun _ _ ↦ rfl
     have hpf : ∀ (B : Fin r → Fin (N - r) → ℝ) (i' : Fin r) (m : Fin (r + (N - r))),
-        (permGraphFrame σ B).1 i' m = (graphFrame (Matrix.of B)).1 i' (σ.symm m) :=
+        (permGraphFrame σ B).val i' m = (graphFrame (Matrix.of B)).val i' (σ.symm m) :=
       fun _ _ _ ↦ by simp [permGraphFrame, permLinearEquiv_apply]
     have hgf : ∀ (q : Fin (r + (N - r))) (B : Fin r → Fin (N - r) → ℝ),
-        (graphFrame (Matrix.of B)).1 i q =
-          (graphFrame (0 : Matrix (Fin r) (Fin (N - r)) ℝ)).1 i q + colFn B q := by
+        (graphFrame (Matrix.of B)).val i q =
+          (graphFrame (0 : Matrix (Fin r) (Fin (N - r)) ℝ)).val i q + colFn B q := by
       intro q B
       by_cases hq : (q : ℕ) < r
       · have hqr : q = Fin.castAdd (N - r) ⟨q, hq⟩ := Fin.ext rfl

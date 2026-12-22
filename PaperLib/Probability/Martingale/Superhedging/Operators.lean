@@ -52,6 +52,11 @@ inequalities.
   Leinert's
   nullity characterizations, nullity of arbitrage trajectory sets, subadditivity, iterated `Ī`
   bound, and global a.e. monotonicity.
+
+## References
+
+* C. Bender, S. E. Ferrando, K. Gajewski, A. L. Gonzalez, *Superhedging Supermartingales*,
+  arXiv:2312.14445 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

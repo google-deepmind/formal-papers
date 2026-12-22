@@ -1,8 +1,12 @@
 module
 
-public import PaperLib.RingTheory.FinitisticDimension.RaynaudGrusonDevissage
 public import PaperLib.RingTheory.Flat.Lazard
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Mittag–Leffler Modules and the Bass–Raynaud–Gruson Projectivity Criterion
@@ -11,7 +15,7 @@ Let `R` be a commutative semiring (or commutative ring). Following Raynaud and G
 (*Invent. Math.* **13** (1971), 1–89) and Stacks Project Tags 0599, 059B, 059E, and 059K, an
 `R`-module `M` is *Mittag–Leffler* (`PaperLib.Module.IsMittagLeffler`) if for every index type `ι`
 and every family `Q : ι → Type*` of `R`-modules, the canonical product-tensor linear map
-`Module.tensorPiMap M Q : M ⊗[R] (∀ i, Q i) →ₗ[R] (∀ i, M ⊗[R] Q i)` sending
+`TensorProduct.piRightHom R R M Q : M ⊗[R] (∀ i, Q i) →ₗ[R] (∀ i, M ⊗[R] Q i)` sending
 `m ⊗ q ↦ fun i ↦ m ⊗ q i` is injective.
 
 This module establishes under standard Lean axioms permanence, base-change, and faithfully flat
@@ -24,7 +28,7 @@ concrete separation witness `ℚ` over `ℤ`.
 ## Main declarations
 
 * `PaperLib.Module.IsMittagLeffler`, `PaperLib.Module.isMittagLeffler_iff`: typeclass for
-  Mittag–Leffler modules via injectivity of `Module.tensorPiMap`.
+  Mittag–Leffler modules via injectivity of `TensorProduct.piRightHom`.
 * `PaperLib.Module.IsMittagLeffler.of_retract`, `PaperLib.Module.IsMittagLeffler.of_linearEquiv`,
   `PaperLib.Module.isMittagLeffler_congr`, `PaperLib.Module.instIsMittagLefflerDirectSum`,
   `PaperLib.Module.isMittagLeffler_directSum_iff`, `PaperLib.Module.instIsMittagLefflerProd`,
@@ -44,6 +48,11 @@ concrete separation witness `ℚ` over `ℤ`.
 * `PaperLib.Rat.not_projective_int`, `PaperLib.Rat.not_isMittagLeffler_int`: concrete separation
   witness showing `ℚ` is countably generated and flat over `ℤ`, yet neither projective nor
   Mittag–Leffler over `ℤ`.
+
+## References
+
+* Nathaniel Gallup, *Well-Ordered Flag Spaces as Functors of Points*, arXiv:2112.00327 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,14 +70,14 @@ namespace Module
 /-- An `R`-module `M` over a commutative semiring `R` is *Mittag–Leffler* (at index universe `u_i`
 and factor universe `u_q`) if for every index type `ι : Type u_i` and every family
 `Q : ι → Type u_q` of `R`-modules, the canonical product-tensor linear map
-`Module.tensorPiMap M Q : M ⊗[R] (∀ i, Q i) →ₗ[R] (∀ i, M ⊗[R] Q i)` is injective. -/
+`TensorProduct.piRightHom R R M Q : M ⊗[R] (∀ i, Q i) →ₗ[R] (∀ i, M ⊗[R] Q i)` is injective. -/
 class IsMittagLeffler.{u_i, u_q, u, v} (R : Type u) [CommSemiring R]
     (M : Type v) [AddCommMonoid M] [Module R M] : Prop where
-  /-- Injectivity of `Module.tensorPiMap M Q` for every `ι : Type u_i` and family
+  /-- Injectivity of `TensorProduct.piRightHom R R M Q` for every `ι : Type u_i` and family
   `Q : ι → Type u_q` of `R`-modules. -/
-  tensorPiMap_injective :
+  piRightHom_injective :
     ∀ {ι : Type u_i} (Q : ι → Type u_q) [∀ i, AddCommMonoid (Q i)] [∀ i, Module R (Q i)],
-      Function.Injective (Module.tensorPiMap (R := R) M Q)
+      Function.Injective (TensorProduct.piRightHom R R M Q)
 
 section SemiringAPI
 
@@ -77,13 +86,13 @@ universe u_i u_q u v w u_k
 variable {R : Type u} [CommSemiring R]
 
 /-- Characterization of `PaperLib.Module.IsMittagLeffler R M` via injectivity of
-`Module.tensorPiMap M Q` for all `R`-module families `Q : ι → Type u_q`. -/
+`TensorProduct.piRightHom R R M Q` for all `R`-module families `Q : ι → Type u_q`. -/
 @[grind =]
 lemma isMittagLeffler_iff {M : Type v} [AddCommMonoid M] [Module R M] :
     IsMittagLeffler.{u_i, u_q} R M ↔
       ∀ {ι : Type u_i} (Q : ι → Type u_q) [∀ i, AddCommMonoid (Q i)] [∀ i, Module R (Q i)],
-        Function.Injective (Module.tensorPiMap (R := R) M Q) :=
-  ⟨fun h _ Q _ _ ↦ h.tensorPiMap_injective Q, fun h ↦ ⟨h⟩⟩
+        Function.Injective (TensorProduct.piRightHom R R M Q) :=
+  ⟨fun h _ Q _ _ ↦ h.piRightHom_injective Q, fun h ↦ ⟨h⟩⟩
 
 /-- Any `R`-linear retract of a Mittag–Leffler `R`-module is Mittag–Leffler. -/
 theorem IsMittagLeffler.of_retract
@@ -92,11 +101,13 @@ theorem IsMittagLeffler.of_retract
     [hM : IsMittagLeffler.{u_i, u_q} R M]
     (i : N →ₗ[R] M) (r : M →ₗ[R] N) (hri : r.comp i = LinearMap.id) :
     IsMittagLeffler.{u_i, u_q} R N where
-  tensorPiMap_injective Q _ _ z₁ z₂ hz := by
+  piRightHom_injective Q _ _ z₁ z₂ hz := by
     have hinj : i.rTensor (∀ j, Q j) z₁ = i.rTensor (∀ j, Q j) z₂ := by
-      apply hM.tensorPiMap_injective Q
-      ext j
-      rw [Module.tensorPiMap_rTensor, Module.tensorPiMap_rTensor, hz]
+      apply hM.piRightHom_injective Q
+      have h1 := LinearMap.congr_fun (TensorProduct.piRightHom_comp_rTensor (M := Q) i) z₁
+      have h2 := LinearMap.congr_fun (TensorProduct.piRightHom_comp_rTensor (M := Q) i) z₂
+      simp only [LinearMap.comp_apply] at h1 h2
+      rw [h1, h2, hz]
     have hret := congrArg (r.rTensor (∀ j, Q j)) hinj
     simpa only [← LinearMap.rTensor_comp_apply, hri, LinearMap.rTensor_id,
       LinearMap.id_apply] using hret
@@ -117,18 +128,17 @@ theorem isMittagLeffler_congr
     IsMittagLeffler.{u_i, u_q} R M ↔ IsMittagLeffler.{u_i, u_q} R N :=
   ⟨fun _ ↦ IsMittagLeffler.of_linearEquiv e.symm, fun _ ↦ IsMittagLeffler.of_linearEquiv e⟩
 
-/-- Every free `R`-module is Mittag–Leffler over `R`. -/
-instance instIsMittagLefflerOfFree
-    {F : Type v} [AddCommMonoid F] [Module R F] [Module.Free R F] :
-    IsMittagLeffler.{u_i, u_q} R F where
-  tensorPiMap_injective Q _ _ := Module.tensorPiMap_injective_of_free (R := R) (F := F) Q
-
 /-- Every projective `R`-module is Mittag–Leffler over `R`. -/
 instance (priority := 100) instIsMittagLefflerOfProjective
     {P : Type v} [AddCommMonoid P] [Module R P] [Module.Projective R P] :
-    IsMittagLeffler.{u_i, u_q} R P := by
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R P›
-  exact IsMittagLeffler.of_retract s (Finsupp.linearCombination R id) hs
+    IsMittagLeffler.{u_i, u_q} R P where
+  piRightHom_injective _ _ _ := TensorProduct.piRightHom_injective R
+
+/-- Every free `R`-module is Mittag–Leffler over `R`. -/
+instance instIsMittagLefflerOfFree
+    {F : Type v} [AddCommMonoid F] [Module R F] [Module.Free R F] :
+    IsMittagLeffler.{u_i, u_q} R F :=
+  inferInstance
 
 /-- Universe lifting preserves `Module.IsMittagLeffler`. -/
 instance instIsMittagLefflerULift
@@ -156,20 +166,17 @@ theorem isMittagLeffler_directSum_iff
   let eR (i : ι) : ((⨁ k, M k) ⊗[R] Q i) ≃ₗ[R] (⨁ k, (M k ⊗[R] Q i)) :=
     TensorProduct.directSumLeft R R M (Q i)
   have hcomp : ∀ (z : (⨁ k, M k) ⊗[R] (∀ i, Q i)) (i : ι) (k : κ),
-      eR i (Module.tensorPiMap (R := R) (⨁ k', M k') Q z i) k =
-        Module.tensorPiMap (R := R) (M k) Q (eL z k) i := by
+      eR i (TensorProduct.piRightHom R R (⨁ k', M k') Q z i) k =
+        TensorProduct.piRightHom R R (M k) Q (eL z k) i := by
     intro z i k
     induction z using TensorProduct.inductionOn with
     | tmul x q =>
       induction x using DirectSum.induction_on with
       | zero => simp [zero_tmul, map_zero]
       | of k₀ m =>
-        change (TensorProduct.directSumLeft R R M (Q i)
-            ((DirectSum.lof R κ M k₀ m) ⊗ₜ[R] q i)) k =
-          Module.tensorPiMap (R := R) (M k) Q
-            ((TensorProduct.directSumLeft R R M (∀ j, Q j)
-              ((DirectSum.lof R κ M k₀ m) ⊗ₜ[R] q)) k) i
-        simp only [TensorProduct.directSumLeft_tmul_lof]
+        dsimp only [eL, eR]
+        simp only [TensorProduct.piRightHom_tmul, ← DirectSum.lof_eq_of R,
+          TensorProduct.directSumLeft_tmul_lof]
         by_cases hk : k₀ = k
         · subst hk; simp
         · have hne : k ≠ k₀ := Ne.symm hk
@@ -184,7 +191,7 @@ theorem isMittagLeffler_directSum_iff
       rw [hx, hy]
   apply eL.injective
   ext k : 1
-  apply (hM k).tensorPiMap_injective Q
+  apply (hM k).piRightHom_injective Q
   ext i
   rw [← hcomp z₁ i k, ← hcomp z₂ i k, hz]
 
@@ -223,14 +230,22 @@ theorem isMittagLeffler_prod_iff
     fun ⟨hM, hN⟩ ↦ ⟨fun {ι} Q _ _ z₁ z₂ hz ↦ ?_⟩⟩
   have hfst : (LinearMap.fst R M N).rTensor (∀ i, Q i) z₁ =
       (LinearMap.fst R M N).rTensor (∀ i, Q i) z₂ := by
-    apply hM.tensorPiMap_injective Q
-    ext i
-    rw [Module.tensorPiMap_rTensor, Module.tensorPiMap_rTensor, hz]
+    apply hM.piRightHom_injective Q
+    have h1 := LinearMap.congr_fun
+      (TensorProduct.piRightHom_comp_rTensor (M := Q) (LinearMap.fst R M N)) z₁
+    have h2 := LinearMap.congr_fun
+      (TensorProduct.piRightHom_comp_rTensor (M := Q) (LinearMap.fst R M N)) z₂
+    simp only [LinearMap.comp_apply] at h1 h2
+    rw [h1, h2, hz]
   have hsnd : (LinearMap.snd R M N).rTensor (∀ i, Q i) z₁ =
       (LinearMap.snd R M N).rTensor (∀ i, Q i) z₂ := by
-    apply hN.tensorPiMap_injective Q
-    ext i
-    rw [Module.tensorPiMap_rTensor, Module.tensorPiMap_rTensor, hz]
+    apply hN.piRightHom_injective Q
+    have h1 := LinearMap.congr_fun
+      (TensorProduct.piRightHom_comp_rTensor (M := Q) (LinearMap.snd R M N)) z₁
+    have h2 := LinearMap.congr_fun
+      (TensorProduct.piRightHom_comp_rTensor (M := Q) (LinearMap.snd R M N)) z₂
+    simp only [LinearMap.comp_apply] at h1 h2
+    rw [h1, h2, hz]
   have hsum_id : (LinearMap.inl R M N).comp (LinearMap.fst R M N) +
       (LinearMap.inr R M N).comp (LinearMap.snd R M N) = LinearMap.id :=
     LinearMap.ext fun ⟨_, _⟩ ↦ by simp
@@ -284,28 +299,30 @@ instance instIsMittagLefflerBaseChange
     {S : Type w} [CommSemiring S] [Algebra R S]
     {M : Type v} [AddCommMonoid M] [Module R M] [hM : IsMittagLeffler.{u_i, u_q} R M] :
     IsMittagLeffler.{u_i, u_q} S (S ⊗[R] M) where
-  tensorPiMap_injective {ι} Q _ _ z₁ z₂ hz := by
+  piRightHom_injective {ι} Q _ _ z₁ z₂ hz := by
     let _ (i : ι) : Module R (Q i) := Module.compHom (Q i) (algebraMap R S)
     have _ (i : ι) : IsScalarTower R S (Q i) :=
       IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
     let eL := baseChangeCancelRightEquiv (R := R) S M (∀ i, Q i)
     let eR (i : ι) := baseChangeCancelRightEquiv (R := R) S M (Q i)
     have hcomm : ∀ (z : (S ⊗[R] M) ⊗[S] (∀ i, Q i)) (i : ι),
-        eR i (Module.tensorPiMap (R := S) (S ⊗[R] M) Q z i) =
-          Module.tensorPiMap (R := R) M Q (eL z) i := by
+        eR i (TensorProduct.piRightHom S S (S ⊗[R] M) Q z i) =
+          TensorProduct.piRightHom R R M Q (eL z) i := by
       intro z i
       induction z using TensorProduct.inductionOn with
       | tmul sm q =>
         induction sm using TensorProduct.inductionOn with
-        | tmul s m => rfl
+        | tmul s m =>
+          simp only [TensorProduct.piRightHom_tmul]
+          rfl
         | add a b ha hb =>
-          simp only [add_tmul, map_add, Module.tensorPiMap_tmul, Pi.add_apply] at ha hb ⊢
+          simp only [add_tmul, map_add, TensorProduct.piRightHom_tmul, Pi.add_apply] at ha hb ⊢
           rw [ha, hb]
       | add x y hx hy =>
         simp only [map_add, Pi.add_apply] at hx hy ⊢
         rw [hx, hy]
     apply eL.injective
-    apply hM.tensorPiMap_injective Q
+    apply hM.piRightHom_injective Q
     ext i
     rw [← hcomm z₁ i, ← hcomm z₂ i, hz]
 
@@ -332,7 +349,7 @@ theorem IsMittagLeffler.of_faithfullyFlat_tensorProduct
     {M : Type v} [AddCommGroup M] [Module R M]
     [Module.Flat S (S ⊗[R] M)] [hML : IsMittagLeffler.{u_i, max u_s u_q} S (S ⊗[R] M)] :
     IsMittagLeffler.{u_i, u_q} R M where
-  tensorPiMap_injective {ι} Q _ _ := by
+  piRightHom_injective {ι} Q _ _ := by
     have _ : Module.Flat R M := Module.Flat.of_flat_tensorProduct R M S
     let Q_S (i : ι) : Type (max u_s u_q) := S ⊗[R] Q i
     let η (i : ι) : Q i →ₗ[R] Q_S i := TensorProduct.mk R S (Q i) 1
@@ -351,24 +368,25 @@ theorem IsMittagLeffler.of_faithfullyFlat_tensorProduct
       (baseChangeCancelRightEquiv (R := R) S M (Q_S i)).trans
         (TensorProduct.leftComm R M S (Q i))
     let Ψ : (M ⊗[R] (∀ i, Q i)) → (∀ i, S ⊗[R] (M ⊗[R] Q i)) := fun z i ↦
-      eR i (Module.tensorPiMap (R := S) (S ⊗[R] M) Q_S (eL (ηPi.lTensor M z)) i)
+      eR i (TensorProduct.piRightHom S S (S ⊗[R] M) Q_S (eL (ηPi.lTensor M z)) i)
     have hΨ_inj : Function.Injective Ψ := fun z₁ z₂ hz ↦ by
       apply hlTensor_inj
       apply eL.injective
-      apply hML.tensorPiMap_injective Q_S
+      apply hML.piRightHom_injective Q_S
       ext i
       exact (eR i).injective (congrFun hz i)
     have hΨ_eq : ∀ z : M ⊗[R] (∀ i, Q i),
-        Ψ z = fun i ↦ (1 : S) ⊗ₜ[R] (Module.tensorPiMap (R := R) M Q z i) := by
+        Ψ z = fun i ↦ (1 : S) ⊗ₜ[R] (TensorProduct.piRightHom R R M Q z i) := by
       intro z
       ext i
       induction z using TensorProduct.inductionOn with
       | tmul m q =>
-        change (TensorProduct.leftComm R M S (Q i))
-            (baseChangeCancelRightEquiv (R := R) S M (Q_S i)
-              (((1 : S) ⊗ₜ[R] m) ⊗ₜ[S] ((1 : S) ⊗ₜ[R] q i))) =
-          (1 : S) ⊗ₜ[R] (m ⊗ₜ[R] q i)
-        rw [baseChangeCancelRightEquiv_tmul, one_smul, TensorProduct.leftComm_tmul]
+        dsimp only [Ψ, eL, eR, ηPi, η]
+        simp only [LinearMap.lTensor_tmul, LinearMap.pi_apply, LinearMap.comp_apply,
+          LinearMap.proj_apply, baseChangeCancelRightEquiv_symm_tmul,
+          TensorProduct.piRightHom_tmul, LinearEquiv.trans_apply, baseChangeCancelRightEquiv_tmul,
+          one_smul]
+        rfl
       | add x y hx hy =>
         dsimp only [Ψ] at hx hy ⊢
         simp only [map_add, Pi.add_apply, tmul_add]
@@ -442,13 +460,13 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
 /-- Coordinate transpose identity on finite free `R`-modules: for any `R`-linear map
 `g : (Fin m →₀ R) →ₗ[R] (Fin n →₀ R)` and `j : Fin n`, the linear combination of dual basis
-functionals `Finsupp.lapply i` weighted by `g (Finsupp.single i 1) j` equals
-`LinearMap.dualMap g (Finsupp.lapply j)`. -/
+functionals `FunLike.evalLinearMap R (Fin m →₀ R) i` weighted by `g (Finsupp.single i 1) j` equals
+`LinearMap.dualMap g (FunLike.evalLinearMap R (Fin n →₀ R) j)`. -/
 private lemma sum_smul_lapply_eq_dualMap {m n : ℕ}
     (g : (Fin m →₀ R) →ₗ[R] (Fin n →₀ R)) (j : Fin n) :
     (∑ i : Fin m, (g (Finsupp.single i 1) j) •
-      (Finsupp.lapply (R := R) i : Module.Dual R (Fin m →₀ R))) =
-      LinearMap.dualMap g (Finsupp.lapply j) := by
+      (FunLike.evalLinearMap R (Fin m →₀ R) i : Module.Dual R (Fin m →₀ R))) =
+      LinearMap.dualMap g (FunLike.evalLinearMap R (Fin n →₀ R) j) := by
   apply Finsupp.lhom_ext'; intro i₀; apply LinearMap.ext_ring
   simp [Finset.sum_apply, LinearMap.dualMap_apply, Finsupp.single_apply]
 
@@ -472,14 +490,15 @@ theorem exists_retract_of_isMittagLeffler
   let RSub (p : ι) : Submodule R (Module.Dual R (Fin P.rank →₀ R)) :=
     LinearMap.range (LinearMap.dualMap p.2.linearMap)
   let Q (p : ι) : Type u := Module.Dual R (Fin P.rank →₀ R) ⧸ RSub p
-  let q (i : Fin P.rank) : ∀ p : ι, Q p := fun p ↦ (RSub p).mkQ (Finsupp.lapply i)
+  let q (i : Fin P.rank) : ∀ p : ι, Q p := fun p ↦
+    (RSub p).mkQ (FunLike.evalLinearMap R (Fin P.rank →₀ R) i)
   have hsum_zero_stage (p : ι) :
       (∑ i : Fin P.rank, (p.2.linearMap (Finsupp.single i 1)) ⊗ₜ[R] q i p) =
         (0 : (Fin p.1.rank →₀ R) ⊗[R] Q p) := by
     let g := p.2.linearMap
     have hexp (i : Fin P.rank) : g (Finsupp.single i 1) =
         ∑ j : Fin p.1.rank, (g (Finsupp.single i 1) j) • Finsupp.single j (1 : R) := by
-      ext j; change g (Finsupp.single i 1) j = Finsupp.lapply (R := R) j _
+      ext j; change g (Finsupp.single i 1) j = FunLike.evalLinearMap R (Fin p.1.rank →₀ R) j _
       rw [map_sum]; simp [Finsupp.single_apply]
     calc
       ∑ i : Fin P.rank, (g (Finsupp.single i 1)) ⊗ₜ[R] q i p
@@ -501,9 +520,9 @@ theorem exists_retract_of_isMittagLeffler
               exact LinearMap.mem_range_self _ _
             rw [hq0, TensorProduct.tmul_zero]
   let z : M ⊗[R] (∀ p : ι, Q p) := ∑ i : Fin P.rank, (P.hom (Finsupp.single i 1)) ⊗ₜ[R] q i
-  have hz_pi : Module.tensorPiMap (R := R) M Q z = 0 := by
+  have hz_pi : TensorProduct.piRightHom R R M Q z = 0 := by
     ext p; rw [Pi.zero_apply]
-    have hz_app : Module.tensorPiMap (R := R) M Q z p =
+    have hz_app : TensorProduct.piRightHom R R M Q z p =
         ∑ i : Fin P.rank, (P.hom (Finsupp.single i 1)) ⊗ₜ[R] q i p := by
       simp [z, map_sum, Finset.sum_apply]
     rw [hz_app]
@@ -514,7 +533,7 @@ theorem exists_retract_of_isMittagLeffler
             rw [map_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [LinearMap.rTensor_tmul, Module.FiniteFreePresentation.hom_comp_linearMap_apply]
       _ = 0 := by rw [hsum_zero_stage p, map_zero]
-  have hz0 : z = 0 := hML.tensorPiMap_injective Q (hz_pi.trans (map_zero _).symm)
+  have hz0 : z = 0 := hML.piRightHom_injective Q (hz_pi.trans (map_zero _).symm)
   have hz_swap : ∑ i : Fin P.rank, q i ⊗ₜ[R] (P.hom (Finsupp.single i 1)) =
       (0 : (∀ p : ι, Q p) ⊗[R] M) := by
     simpa [z, map_sum] using congrArg (TensorProduct.comm R M (∀ p : ι, Q p)) hz0
@@ -539,7 +558,7 @@ theorem exists_retract_of_isMittagLeffler
         ρ.comp (u₀ ≫ v).linearMap = u₀.linearMap := fun W v ↦ by
     let p : ι := ⟨W, u₀ ≫ v⟩
     have hmem_range : ∀ j : Fin P'.rank,
-        LinearMap.dualMap u₀.linearMap (Finsupp.lapply j) ∈
+        LinearMap.dualMap u₀.linearMap (FunLike.evalLinearMap R (Fin P'.rank →₀ R) j) ∈
           LinearMap.range (LinearMap.dualMap (u₀ ≫ v).linearMap) := fun j ↦ by
       have hj0 : (∑ i : Fin P.rank, a i j • q i p) = 0 := by
         simpa [Finset.sum_apply] using congrFun (haq j) p
@@ -552,10 +571,11 @@ theorem exists_retract_of_isMittagLeffler
     let ρ : (Fin W.rank →₀ R) →ₗ[R] (Fin P'.rank →₀ R) :=
       ∑ j : Fin P'.rank, (Finsupp.lsingle j).comp (φ j)
     refine ⟨ρ, LinearMap.ext fun x ↦ ?_⟩
-    ext j; change Finsupp.lapply (R := R) j (ρ ((u₀ ≫ v).linearMap x)) = u₀.linearMap x j
+    ext j
+    change FunLike.evalLinearMap R (Fin P'.rank →₀ R) j (ρ ((u₀ ≫ v).linearMap x)) =
+      u₀.linearMap x j
     simp only [ρ, LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, map_sum,
-      Finsupp.lapply_apply, Finsupp.lsingle_apply, Finsupp.single_apply, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte]
+      FunLike.evalLinearMap_apply, Finsupp.lsingle_apply, Finsupp.single_apply]
     simpa [LinearMap.dualMap_apply] using LinearMap.congr_fun (hφ j) x
   refine ⟨P', u₀, hretract, fun x hx ↦ ?_⟩
   let Z := Module.FiniteFreePresentation.zero R M 1
@@ -715,17 +735,17 @@ private theorem projective_of_seq_fin_finsupp_two_step_retract
       fun m prev ↦
         if heq : n = m + 1 then ⟨t (m + 1) (ι (m + 2)), fun _ ↦ ⟨ι (m + 2), rfl⟩⟩
         else if hnm : n ≤ m then
-          ⟨(ht_surj m prev.1 (prev.2 hnm)).choose,
-            fun _ ↦ (ht_surj m prev.1 (prev.2 hnm)).choose_spec.1⟩
+          ⟨(ht_surj m prev.val (prev.property hnm)).choose,
+            fun _ ↦ (ht_surj m prev.val (prev.property hnm)).choose_spec.1⟩
         else ⟨0, fun h ↦ absurd (Nat.le_of_lt_succ (lt_of_le_of_ne h heq)) hnm⟩
-  let z (n m : ℕ) : L m →ₗ[R] F := (zRec n m).1
+  let z (n m : ℕ) : L m →ₗ[R] F := (zRec n m).val
   have hz_diag (m : ℕ) : z m m = t m (ι (m + 1)) := by
     cases m <;> (dsimp only [z, zRec]; simp)
   have hz_step (n m : ℕ) (hnm : n ≤ m) : t m (z n (m + 1)) = z n m := by
     dsimp only [z, zRec]
     have hne : n ≠ m + 1 := by omega
     simp only [hne, hnm, ↓reduceDIte]
-    exact (ht_surj m (zRec n m).1 ((zRec n m).2 hnm)).choose_spec.2
+    exact (ht_surj m (zRec n m).val ((zRec n m).property hnm)).choose_spec.2
   let u (m : ℕ) : L m →ₗ[R] F := -ι m + ∑ n ∈ Finset.range m, z n m
   have hu_eq (m : ℕ) : t m (u (m + 1)) - u m = ι m := by
     have ht_add : t m (u (m + 1)) =
@@ -910,7 +930,7 @@ theorem Rat.not_projective_int : ¬ Module.Projective ℤ ℚ := by
   have hcoord : c = m * (s ((m : ℚ)⁻¹) q₀) := by
     calc
       c = s (m • ((m : ℚ)⁻¹)) q₀ := by rw [h1_eq]
-      _ = m * (s ((m : ℚ)⁻¹) q₀) := by rw [map_zsmul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      _ = m * (s ((m : ℚ)⁻¹) q₀) := by rw [map_zsmul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   have h1_dvd : (1 : ℤ) = 2 * (s ((m : ℚ)⁻¹) q₀) := by
     apply mul_left_cancel₀ hc
     calc

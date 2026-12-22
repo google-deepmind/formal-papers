@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.Digraph.Branching
 public import TauCeti.Combinatorics.Digraph.ArrowWalk
 public import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
 
@@ -16,10 +15,9 @@ Mathlib's `Digraph` / `SimpleGraph` APIs with `TauCeti`'s arrow-walk (`Digraph.A
 theories:
 
 1. **Converse, diagonal, loopless truncation, and symmetry classes**:
-   order-theoretic and algebraic laws for upstream `Digraph.reverse` (from
-   `CslibFrontier.Foundations.Combinatorics.Digraph.Branching`) and the order automorphism
-   `Digraph.reverseOrderIso`; the diagonal `Digraph.diagDigraph` and loopless truncation
-   `Digraph.loopless`; and Boolean characterizations of `Digraph.IsLoopless`,
+   the arc-reversal involution `Digraph.reverse`, its order-theoretic and algebraic laws, and the
+   order automorphism `Digraph.reverseOrderIso`; the diagonal `Digraph.diagDigraph` and loopless
+   truncation `Digraph.loopless`; and Boolean characterizations of `Digraph.IsLoopless`,
    `Digraph.IsSymmetric`, and `Digraph.IsOriented`, with nontrivial witnesses on `Fin 2`.
 2. **Simple-graph Galois duality and existence of orientations**:
    bidirected `SimpleGraph.toDigraph`, Galois coinsertion `Digraph.gciToDigraphStrict`,
@@ -37,7 +35,7 @@ theories:
    `SimpleGraph.exists_isOrientationOf_outDegree_eq_iff`); and morphisms (`Digraph.Hom`,
    `Digraph.Embedding`, `Digraph.Iso`) with walk transport and degree invariance.
 
-### Boundary regimes (`\label{rem:digraph_loops_and_empty_boundary}`)
+### Boundary regimes
 Both `Digraph.toSimpleGraphInclusive` and `Digraph.toSimpleGraphStrict` annihilate
 `Digraph.diagDigraph V`, so `D.toSimpleGraphInclusive ≤ G ↔ D.loopless ≤ G.toDigraph` bounds
 `D.loopless`, whereas `G.toDigraph ≤ D ↔ G ≤ D.toSimpleGraphStrict` holds unconditionally on looped
@@ -46,7 +44,7 @@ finite degree sums and arc counts vanish cleanly.
 
 ## Main declarations
 
-- `Digraph.reverseOrderIso`, `Digraph.diagDigraph`, `Digraph.loopless`,
+- `Digraph.reverse`, `Digraph.reverseOrderIso`, `Digraph.diagDigraph`, `Digraph.loopless`,
   `Digraph.IsLoopless`, `Digraph.IsSymmetric`, `Digraph.IsOriented`
 - `SimpleGraph.toDigraph`, `Digraph.gciToDigraphStrict`, `Digraph.simpleGraphOrderIso`,
   `Digraph.IsOrientationOf`, `SimpleGraph.exists_isOrientationOf`,
@@ -57,6 +55,12 @@ finite degree sums and arc counts vanish cleanly.
 - `SimpleGraph.exists_isOrientationOf_inDegree_eq_iff`,
   `SimpleGraph.exists_isOrientationOf_outDegree_eq_iff`, `Digraph.Hom`, `Digraph.Embedding`,
   `Digraph.Iso`, `Digraph.Hom.toPrefunctor`, `Digraph.Hom.mapArrowWalk`
+
+## References
+
+* Johan Kok, Susanth C., Sunny Joseph Kalayathankal, *Contemplating on Brush Numbers of
+  Mycielski Jaco Graphs, $\mu(J_n(1)), n \in \Bbb N$*, arXiv:1501.01381 (2015) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -67,10 +71,25 @@ namespace Digraph
 section ConverseAndSymmetry
 variable {V : Type*}
 
+/-- The converse (reversal) of a digraph `D`, obtained by reversing every arc:
+`(u, v)` is an arc in `D.reverse` if and only if `(v, u)` is an arc in `D`. -/
+def reverse (D : Digraph V) : Digraph V where
+  Adj u v := D.Adj v u
+
+/-- Decidability of adjacency in `D.reverse` when `D.Adj` is decidable. -/
+instance (D : Digraph V) [DecidableRel D.Adj] : DecidableRel D.reverse.Adj :=
+  fun u v ↦ inferInstanceAs (Decidable (D.Adj v u))
+
 /-- Definitional unfolding of `Digraph.reverse`. -/
 lemma reverse_def (D : Digraph V) : D.reverse = ⟨fun u v ↦ D.Adj v u⟩ := rfl
 
+/-- Adjacency in `D.reverse` reverses the direction of adjacency in `D`. -/
+@[simp] theorem reverse_adj {D : Digraph V} {u v : V} : D.reverse.Adj u v ↔ D.Adj v u := .rfl
+
 /-- Reversing arcs twice recovers the original digraph. -/
+@[simp] theorem reverse_reverse (D : Digraph V) : D.reverse.reverse = D := rfl
+
+/-- Reversing arcs twice recovers the original digraph (function-level involutivity). -/
 theorem reverse_involutive : Involutive (reverse (V := V)) := reverse_reverse
 
 /-- Arc reversal is injective on digraphs. -/
@@ -245,7 +264,7 @@ theorem isLoopless_iff_inf_diagDigraph_eq_bot {D : Digraph V} :
 
 /-- Induced subdigraphs of a loopless digraph are loopless. -/
 theorem IsLoopless.induce {D : Digraph V} (h : D.IsLoopless) (S : Set V) :
-    (D.induce S).IsLoopless := fun v hv ↦ h v.1 (induce_adj.mp hv)
+    (D.induce S).IsLoopless := fun v hv ↦ h v.val (induce_adj.mp hv)
 
 /-- A digraph is symmetric if reversing any arc yields an arc. -/
 def IsSymmetric (D : Digraph V) : Prop := ∀ ⦃u v : V⦄, D.Adj u v → D.Adj v u
@@ -464,7 +483,7 @@ theorem toSimpleGraphInclusive_le_iff {D : Digraph V} {G : SimpleGraph V} :
 def simpleGraphOrderIso (V : Type*) :
     SimpleGraph V ≃o {D : Digraph V // D.IsLoopless ∧ D.IsSymmetric} where
   toFun G := ⟨G.toDigraph, G.isLoopless_toDigraph, G.isSymmetric_toDigraph⟩
-  invFun D := D.1.toSimpleGraphInclusive
+  invFun D := D.val.toSimpleGraphInclusive
   left_inv G := G.toSimpleGraphInclusive_toDigraph
   right_inv := by
     rintro ⟨D, hloop, hsymm⟩; ext u v
@@ -480,7 +499,7 @@ def simpleGraphOrderIso (V : Type*) :
 `D.1.toSimpleGraphInclusive`. -/
 @[simp] theorem simpleGraphOrderIso_symm_apply
     (D : {D : Digraph V // D.IsLoopless ∧ D.IsSymmetric}) :
-    (simpleGraphOrderIso V).symm D = D.1.toSimpleGraphInclusive := rfl
+    (simpleGraphOrderIso V).symm D = D.val.toSimpleGraphInclusive := rfl
 
 /-- A digraph `D` is an orientation of a simple graph `G` if `D` is asymmetric (`IsOriented`) and
 its inclusive underlying simple graph equals `G`. -/
@@ -595,23 +614,23 @@ variable {V : Type*}
 def ofGraphOrientation {G : SimpleGraph V} (o : (Graph.ofSimpleGraph G).Orientation) :
     Digraph V where
   Adj u v := ∃ h : G.Adj u v,
-    (o.tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = u ∧
-      (o.head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = v
+    (o.tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = u ∧
+      (o.head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = v
 
 /-- Definitional unfolding of `Digraph.ofGraphOrientation`. -/
 lemma ofGraphOrientation_def {G : SimpleGraph V} (o : (Graph.ofSimpleGraph G).Orientation) :
     ofGraphOrientation o =
       ⟨fun u v ↦ ∃ h : G.Adj u v,
-        (o.tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = u ∧
-          (o.head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = v⟩ := rfl
+        (o.tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = u ∧
+          (o.head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = v⟩ := rfl
 
 /-- Adjacency characterization for `Digraph.ofGraphOrientation`. -/
 @[simp, grind =] theorem ofGraphOrientation_adj {G : SimpleGraph V}
     (o : (Graph.ofSimpleGraph G).Orientation) (u v : V) :
     (ofGraphOrientation o).Adj u v ↔
       ∃ h : G.Adj u v,
-        (o.tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = u ∧
-          (o.head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = v := .rfl
+        (o.tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = u ∧
+          (o.head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = v := .rfl
 
 /-- Every multigraph orientation of `Graph.ofSimpleGraph G` defines a digraph orientation of `G`. -/
 theorem isOrientationOf_ofGraphOrientation {G : SimpleGraph V}
@@ -640,14 +659,14 @@ noncomputable def orientationEquivGraphOrientation (G : SimpleGraph V) :
   refine
     { toFun := fun D ↦
         { tail := fun e ↦
-            ⟨if D.1.Adj (Quot.out e.1).1 (Quot.out e.1).2
-              then (Quot.out e.1).1 else (Quot.out e.1).2, Set.mem_univ _⟩
+            ⟨if D.val.Adj (Quot.out e.val).1 (Quot.out e.val).2
+              then (Quot.out e.val).1 else (Quot.out e.val).2, Set.mem_univ _⟩
           head := fun e ↦
-            ⟨if D.1.Adj (Quot.out e.1).1 (Quot.out e.1).2
-              then (Quot.out e.1).2 else (Quot.out e.1).1, Set.mem_univ _⟩
+            ⟨if D.val.Adj (Quot.out e.val).1 (Quot.out e.val).2
+              then (Quot.out e.val).2 else (Quot.out e.val).1, Set.mem_univ _⟩
           isLink := fun e ↦ by
-            have hmk : s((Quot.out e.1).1, (Quot.out e.1).2) = e.1 := Quot.out_eq e.1
-            split_ifs; exacts [⟨hmk.symm, e.2⟩, ⟨hmk.symm.trans Sym2.eq_swap, e.2⟩] }
+            have hmk : s((Quot.out e.val).1, (Quot.out e.val).2) = e.val := Quot.out_eq e.val
+            split_ifs; exacts [⟨hmk.symm, e.property⟩, ⟨hmk.symm.trans Sym2.eq_swap, e.property⟩] }
       invFun := fun o ↦ ⟨ofGraphOrientation o, isOrientationOf_ofGraphOrientation o⟩
       left_inv := ?_
       right_inv := ?_ }
@@ -667,9 +686,10 @@ noncomputable def orientationEquivGraphOrientation (G : SimpleGraph V) :
       · rw [h1, h2]; simp [hD.isOriented.not_adj_symm huv]
   · intro o; apply Graph.Orientation.ext; intro e; apply Subtype.ext
     dsimp only [ofGraphOrientation_adj]
-    have hmk : s((Quot.out e.1).1, (Quot.out e.1).2) = e.1 := Quot.out_eq e.1
-    have hadjG : G.Adj (Quot.out e.1).1 (Quot.out e.1).2 := (G.mem_edgeSet).mp (hmk.symm ▸ e.2)
-    have hedge : (⟨s((Quot.out e.1).1, (Quot.out e.1).2), (G.mem_edgeSet).mpr hadjG⟩ :
+    have hmk : s((Quot.out e.val).1, (Quot.out e.val).2) = e.val := Quot.out_eq e.val
+    have hadjG : G.Adj (Quot.out e.val).1 (Quot.out e.val).2 :=
+      (G.mem_edgeSet).mp (hmk.symm ▸ e.property)
+    have hedge : (⟨s((Quot.out e.val).1, (Quot.out e.val).2), (G.mem_edgeSet).mpr hadjG⟩ :
         (Graph.ofSimpleGraph G).edgeSet) = e := Subtype.ext hmk
     split_ifs with hex
     · rcases hex with ⟨_, htail, _⟩; simpa [hedge] using htail.symm
@@ -687,10 +707,11 @@ noncomputable def orientationEquivGraphOrientation (G : SimpleGraph V) :
 chosen tail and `v` the chosen head of `s(u, v)`. -/
 theorem adj_iff_orientationEquivGraphOrientation_tail_head {G : SimpleGraph V}
     (D : {D : Digraph V // D.IsOrientationOf G}) (u v : V) :
-    D.1.Adj u v ↔
+    D.val.Adj u v ↔
       ∃ h : G.Adj u v,
-        ((orientationEquivGraphOrientation G D).tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = u ∧
-          ((orientationEquivGraphOrientation G D).head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).1 = v := by
+        ((orientationEquivGraphOrientation G D).tail ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val = u ∧
+          ((orientationEquivGraphOrientation G D).head ⟨s(u, v), (G.mem_edgeSet).mpr h⟩).val =
+            v := by
   conv_lhs => rw [← (orientationEquivGraphOrientation G).symm_apply_apply D]
   rfl
 
@@ -978,13 +999,13 @@ theorem inDegree_ofGraphOrientation [Fintype V] {G : SimpleGraph V} [DecidableRe
     (fun u₁ hu₁ u₂ hu₂ heq ↦ by
       rcases (mem_filter.mp hu₁).2 with ⟨_, htail₁, _⟩
       rcases (mem_filter.mp hu₂).2 with ⟨_, htail₂, _⟩
-      exact htail₁.symm.trans ((congrArg (fun e ↦ (o.tail e).1) heq).trans htail₂))
+      exact htail₁.symm.trans ((congrArg (fun e ↦ (o.tail e).val) heq).trans htail₂))
     (fun e he ↦ by
-      have hhead : (o.head e).1 = v := Subtype.ext_iff.mp (mem_filter.mp he).2
-      let u := (o.tail e).1
-      have hlink := (Graph.ofSimpleGraph_isLink G e.1 u (o.head e).1).mp (o.isLink e)
-      have he_eq : e.1 = s(u, v) := hlink.1.trans (by rw [hhead])
-      have hadj : G.Adj u v := (G.mem_edgeSet).mp (he_eq ▸ e.2)
+      have hhead : (o.head e).val = v := Subtype.ext_iff.mp (mem_filter.mp he).2
+      let u := (o.tail e).val
+      have hlink := (Graph.ofSimpleGraph_isLink G e.val u (o.head e).val).mp (o.isLink e)
+      have he_eq : e.val = s(u, v) := hlink.1.trans (by rw [hhead])
+      have hadj : G.Adj u v := (G.mem_edgeSet).mp (he_eq ▸ e.property)
       have hedge : (⟨s(u, v), (G.mem_edgeSet).mpr hadj⟩ : (Graph.ofSimpleGraph G).edgeSet) = e :=
         Subtype.ext he_eq.symm
       exact ⟨u, mem_filter.mpr ⟨mem_univ u, hadj, by simp [hedge, u], by simp [hedge, hhead]⟩,
@@ -1043,7 +1064,7 @@ theorem exists_isOrientationOf_inDegree_eq_iff (G : SimpleGraph V) [DecidableRel
             = (D.induce (S : Set V)).arcCount := hDS.arcCount_eq_card_edgeFinset.symm
         _ = ∑ v : (S : Set V), (D.induce (S : Set V)).inDegree v :=
           (D.induce (S : Set V)).sum_inDegree_eq_arcCount.symm
-        _ ≤ ∑ v : (S : Set V), D.inDegree v.1 := Finset.sum_le_sum fun v _ ↦ by
+        _ ≤ ∑ v : (S : Set V), D.inDegree v.val := Finset.sum_le_sum fun v _ ↦ by
           rw [Digraph.inDegree_def, Digraph.inDegree_def]
           refine (Set.ncard_image_of_injective _ Subtype.val_injective).symm.trans_le ?_
           exact Set.ncard_le_ncard (by rintro _ ⟨u, hu, rfl⟩; exact Digraph.induce_adj.mp hu)
@@ -1055,32 +1076,32 @@ theorem exists_isOrientationOf_inDegree_eq_iff (G : SimpleGraph V) [DecidableRel
     let hV : Fintype (Graph.ofSimpleGraph G).vertexSet :=
       inferInstanceAs (Fintype (Set.univ : Set V))
     have hiff := @Graph.exists_orientation_indegree_eq_iff V (Sym2 V) (Graph.ofSimpleGraph G)
-      hE hV (fun x ↦ d x.1)
-    have h1 : @Finset.sum _ ℕ _ (@Finset.univ _ hV) (fun x ↦ d x.1) = @Fintype.card _ hE :=
+      hE hV (fun x ↦ d x.val)
+    have h1 : @Finset.sum _ ℕ _ (@Finset.univ _ hV) (fun x ↦ d x.val) = @Fintype.card _ hE :=
       ((Equiv.Set.univ V).sum_comp d).trans (hd.trans G.card_edgeSet.symm)
     have h2 : ∀ S' : Finset (Graph.ofSimpleGraph G).vertexSet,
-        #(@Graph.internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S') ≤ ∑ x ∈ S', d x.1 := by
+        #(@Graph.internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S') ≤ ∑ x ∈ S', d x.val := by
       intro S'
       let S : Finset V := S'.map ⟨Subtype.val, Subtype.val_injective⟩
-      have hsumS : ∑ v ∈ S, d v = ∑ x ∈ S', d x.1 := by simp [S]
+      have hsumS : ∑ v ∈ S, d v = ∑ x ∈ S', d x.val := by simp [S]
       rw [← hsumS]; refine le_trans ?_ (hsub S)
       rw [SimpleGraph.edgeFinset_card, ← @Finset.card_univ (G.induce (S : Set V)).edgeSet]
       refine (Finset.card_bij
         (fun (e : (G.induce (S : Set V)).edgeSet) _ ↦
-          (⟨Sym2.map Subtype.val e.1, by
-            rcases e with ⟨e, he⟩; induction e with | h u v =>
+          (⟨Sym2.map Subtype.val e.val, by
+            rcases e with ⟨e, he⟩; induction e with | mk u v =>
               exact (G.mem_edgeSet).mpr ((G.induce (S : Set V)).mem_edgeSet.mp he)⟩ :
             (Graph.ofSimpleGraph G).edgeSet))
         (fun ⟨e, he⟩ _ ↦ by
           rw [@Graph.mem_internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE]
-          induction e with | h u v =>
-            have huv : G.Adj u.1 v.1 := (G.induce (S : Set V)).mem_edgeSet.mp he
-            obtain ⟨u', hu', hu_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.2)
-            obtain ⟨v', hv', hv_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v.2)
-            have hu_val : u'.1 = u.1 := hu_eq
-            have hv_val : v'.1 = v.1 := hv_eq
+          induction e with | mk u v =>
+            have huv : G.Adj u.val v.val := (G.induce (S : Set V)).mem_edgeSet.mp he
+            obtain ⟨u', hu', hu_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.property)
+            obtain ⟨v', hv', hv_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v.property)
+            have hu_val : u'.val = u.val := hu_eq
+            have hv_val : v'.val = v.val := hv_eq
             exact ⟨u', hu', v', hv', by
-              change s(u.1, v.1) = s(u'.1, v'.1) ∧ _; rw [hu_val, hv_val]
+              change s(u.val, v.val) = s(u'.val, v'.val) ∧ _; rw [hu_val, hv_val]
               exact ⟨rfl, (G.mem_edgeSet).mpr huv⟩⟩)
         (fun ⟨e₁, _⟩ _ ⟨e₂, _⟩ _ h ↦
           Subtype.ext (Sym2.map.injective Subtype.val_injective (Subtype.ext_iff.mp h)))
@@ -1088,10 +1109,10 @@ theorem exists_isOrientationOf_inDegree_eq_iff (G : SimpleGraph V) [DecidableRel
           obtain ⟨x, hx, y, hy, hlink⟩ :=
             (@Graph.mem_internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S' e).mp he
           rw [Graph.ofSimpleGraph_isLink] at hlink
-          have hxS : x.1 ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hx)
-          have hyS : y.1 ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hy)
-          have huv : G.Adj x.1 y.1 := (G.mem_edgeSet).mp (hlink.1 ▸ hlink.2)
-          exact ⟨⟨s(⟨x.1, hxS⟩, ⟨y.1, hyS⟩), (G.induce (S : Set V)).mem_edgeSet.mpr huv⟩,
+          have hxS : x.val ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hx)
+          have hyS : y.val ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hy)
+          have huv : G.Adj x.val y.val := (G.mem_edgeSet).mp (hlink.1 ▸ hlink.2)
+          exact ⟨⟨s(⟨x.val, hxS⟩, ⟨y.val, hyS⟩), (G.induce (S : Set V)).mem_edgeSet.mpr huv⟩,
             Finset.mem_univ _, Subtype.ext hlink.1.symm⟩)).symm.le
     obtain ⟨o, ho⟩ := hiff.2 ⟨h1, h2⟩
     refine ⟨Digraph.ofGraphOrientation o, Digraph.isOrientationOf_ofGraphOrientation o, fun v ↦ ?_⟩

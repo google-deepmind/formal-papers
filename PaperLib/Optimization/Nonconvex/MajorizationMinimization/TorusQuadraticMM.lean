@@ -90,6 +90,12 @@ quadratic compression for diagonal-scaling Frobenius least-squares problems:
   `PaperLib.Optimization.torusBenchFin1_signFlip_isMaxOn_and_strict_suboptimal`,
   `PaperLib.Optimization.torusBenchFin2_exact_majorization_and_mmStep`,
   `PaperLib.Optimization.torusBenchFin2_signFlip_globalMax_and_strict_suboptimal`.
+
+## References
+
+* Meng Hua, Chenghong Bian, Haotian Wu, Deniz Gündüz, *Realizing Fully-Connected Layers Over the
+  Air via Reconfigurable Intelligent Surfaces*, arXiv:2505.01170 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

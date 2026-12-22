@@ -68,8 +68,8 @@ namespace NormalMonoRep
 
 /-- Preorder on normal monomorphisms into `X` given by subobject factorization. -/
 instance instPreorder (X : C) : Preorder (NormalMonoRep X) where
-  le x y := ∃ u : (x.1 : C) ⟶ (y.1 : C), u ≫ y.1.arrow = x.1.arrow
-  le_refl x := ⟨𝟙 (x.1 : C), id_comp _⟩
+  le x y := ∃ u : (x.val : C) ⟶ (y.val : C), u ≫ y.val.arrow = x.val.arrow
+  le_refl x := ⟨𝟙 (x.val : C), id_comp _⟩
   le_trans _ _ _ := fun ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩ ↦ ⟨u₁ ≫ u₂, by rw [assoc, hu₂, hu₁]⟩
 
 end NormalMonoRep
@@ -103,9 +103,9 @@ lemma ind {X : C} {motive : NormalSubobject X → Prop}
     (h : ∀ ⦃K : C⦄ (k : K ⟶ X) (hk : IsNormalMono k), motive (mk k hk))
     (x : NormalSubobject X) : motive x :=
   Quotient.ind (fun r ↦
-    have hr : mk r.1.arrow r.2 = toAntisymmetrization (· ≤ ·) r :=
-      Quotient.sound ⟨⟨𝟙 (r.1 : C), id_comp _⟩, ⟨𝟙 (r.1 : C), id_comp _⟩⟩
-    Eq.mp (congrArg motive hr) (h r.1.arrow r.2)) x
+    have hr : mk r.val.arrow r.property = toAntisymmetrization (· ≤ ·) r :=
+      Quotient.sound ⟨⟨𝟙 (r.val : C), id_comp _⟩, ⟨𝟙 (r.val : C), id_comp _⟩⟩
+    Eq.mp (congrArg motive hr) (h r.val.arrow r.property)) x
 
 /-- Binary induction principle for predicates on `NormalSubobject X`. -/
 @[elab_as_elim]
@@ -152,9 +152,10 @@ lemma ofKernel_def {X Y : C} (f : X ⟶ Y) [HasKernel f] :
 
 /-- Canonical order embedding from `NormalSubobject X` into `Subobject X`. -/
 noncomputable def toSubobject {X : C} : NormalSubobject X ↪o Subobject X where
-  toFun := Quotient.lift (fun r : NormalMonoRep X ↦ @Subobject.mk _ _ _ _ r.1.arrow r.2.mono)
+  toFun := Quotient.lift
+      (fun r : NormalMonoRep X ↦ @Subobject.mk _ _ _ _ r.val.arrow r.property.mono)
     (fun r₁ r₂ ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ↦ by
-      have := r₁.2.mono; have := r₂.2.mono
+      have := r₁.property.mono; have := r₂.property.mono
       exact le_antisymm (Subobject.mk_le_mk_of_comm u hu) (Subobject.mk_le_mk_of_comm v hv))
   inj' x y hxy := by
     induction x, y using ind₂ with | h k₁ hk₁ k₂ hk₂ =>
@@ -172,10 +173,12 @@ noncomputable def toSubobject {X : C} : NormalSubobject X ↪o Subobject X where
 /-- Definitional unfolding of `CategoryTheory.NormalSubobject.toSubobject`. -/
 lemma toSubobject_def {X : C} (n : NormalSubobject X) :
     toSubobject n = @Quotient.lift _ _ (AntisymmRel.setoid (NormalMonoRep X) (· ≤ ·))
-      (fun r : NormalMonoRep X ↦ @Subobject.mk _ _ _ _ r.1.arrow r.2.mono)
+      (fun r : NormalMonoRep X ↦ @Subobject.mk _ _ _ _ r.val.arrow r.property.mono)
       (fun r₁ r₂ ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ↦ le_antisymm
-        (@Subobject.mk_le_mk_of_comm _ _ _ _ _ r₁.1.arrow r₂.1.arrow r₁.2.mono r₂.2.mono u hu)
-        (@Subobject.mk_le_mk_of_comm _ _ _ _ _ r₂.1.arrow r₁.1.arrow r₂.2.mono r₁.2.mono v hv)) n :=
+        (@Subobject.mk_le_mk_of_comm _ _ _ _ _ r₁.val.arrow r₂.val.arrow r₁.property.mono
+            r₂.property.mono u hu)
+        (@Subobject.mk_le_mk_of_comm _ _ _ _ _ r₂.val.arrow r₁.val.arrow r₂.property.mono
+            r₁.property.mono v hv)) n :=
   rfl
 
 /-- Evaluation of `NormalSubobject.toSubobject` on `NormalSubobject.mk k hk`. -/
@@ -206,10 +209,10 @@ lemma IsNormalMono.hasCokernel_and_isShortExact [Regular C] (hP : IsProtomodular
   have hke : k ≫ fac.e = 0 := by rw [← cancel_mono fac.m, assoc, fac.fac, nm.w, zero_comp]
   have hk_lim : IsLimit (KernelFork.ofι k hke) := KernelFork.IsLimit.ofι _ _
     (fun x hx ↦ (KernelFork.IsLimit.lift' nm.isLimit x
-      (by rw [← fac.fac, ← assoc, hx, zero_comp])).1)
-    (fun x hx ↦ (KernelFork.IsLimit.lift' nm.isLimit x _).2)
+      (by rw [← fac.fac, ← assoc, hx, zero_comp])).val)
+    (fun x hx ↦ (KernelFork.IsLimit.lift' nm.isLimit x _).property)
     (fun x _ _ hm ↦ Fork.IsLimit.hom_ext nm.isLimit
-      (hm.trans (KernelFork.IsLimit.lift' nm.isLimit x _).2.symm))
+      (hm.trans (KernelFork.IsLimit.lift' nm.isLimit x _).property.symm))
   have hse : IsShortExact k fac.e := (isShortExact_iff _ _).mpr ⟨hke, ⟨hk_lim⟩, inferInstance⟩
   let hc : IsColimit (CokernelCofork.ofπ fac.e hke) := hse.isColimitCokernelCofork hP
   have hcok : HasCokernel k := ⟨⟨⟨_, hc⟩⟩⟩
@@ -227,10 +230,10 @@ lemma IsNormalMono.hasCokernel_and_isShortExact [Regular C] (hP : IsProtomodular
     ⟨⟨RegularEpi.ofArrowIso (Arrow.isoMk (Iso.refl X) eQ ((id_comp _).trans hd₁.symm))
       (IsRegularEpi.getStruct fac.e)⟩⟩
   have hk_cok : IsLimit (KernelFork.ofι k (cokernel.condition k)) := KernelFork.IsLimit.ofι _ _
-    (fun x hx ↦ (KernelFork.IsLimit.lift' hk_lim x (by rw [← hd₂, ← assoc, hx, zero_comp])).1)
-    (fun x _ ↦ (KernelFork.IsLimit.lift' hk_lim x _).2)
+    (fun x hx ↦ (KernelFork.IsLimit.lift' hk_lim x (by rw [← hd₂, ← assoc, hx, zero_comp])).val)
+    (fun x _ ↦ (KernelFork.IsLimit.lift' hk_lim x _).property)
     (fun x _ _ hm ↦ Fork.IsLimit.hom_ext hk_lim
-      (hm.trans (KernelFork.IsLimit.lift' hk_lim x _).2.symm))
+      (hm.trans (KernelFork.IsLimit.lift' hk_lim x _).property.symm))
   exact (isShortExact_iff _ _).mpr ⟨cokernel.condition k, ⟨hk_cok⟩, inferInstance⟩
 
 /-- Canonical order isomorphism `RegQuot X ≃o NormalSubobject X` in a homological category. -/
@@ -238,30 +241,30 @@ noncomputable def regQuotOrderIsoNormalSubobject (hC : IsHomological C) (X : C) 
     RegQuot X ≃o NormalSubobject X := by
   have := hC.hasZeroObject; have := hC.regular; have hP := hC.isProtomodular
   exact
-    { toFun := Quotient.lift (fun x : RegEpiRep X ↦ NormalSubobject.ofKernel x.1.hom)
+    { toFun := Quotient.lift (fun x : RegEpiRep X ↦ NormalSubobject.ofKernel x.val.hom)
         (fun x y ⟨⟨h₁, hh₁⟩, ⟨h₂, hh₂⟩⟩ ↦ le_antisymm
           ((NormalSubobject.mk_le_mk_iff _ _).mpr
-            ⟨kernel.lift y.1.hom (kernel.ι x.1.hom)
+            ⟨kernel.lift y.val.hom (kernel.ι x.val.hom)
               (by rw [← hh₁, ← assoc, kernel.condition, zero_comp]), kernel.lift_ι _ _ _⟩)
           ((NormalSubobject.mk_le_mk_iff _ _).mpr
-            ⟨kernel.lift x.1.hom (kernel.ι y.1.hom)
+            ⟨kernel.lift x.val.hom (kernel.ι y.val.hom)
               (by rw [← hh₂, ← assoc, kernel.condition, zero_comp]), kernel.lift_ι _ _ _⟩))
       invFun := Quotient.lift
         (fun r : NormalMonoRep X ↦
-          let _ := (r.2.hasCokernel_and_isShortExact hP).1
-          let _ := (r.2.hasCokernel_and_isShortExact hP).2.isRegularEpi_f
-          RegQuot.mk (cokernel.π r.1.arrow))
+          let _ := (r.property.hasCokernel_and_isShortExact hP).1
+          let _ := (r.property.hasCokernel_and_isShortExact hP).2.isRegularEpi_f
+          RegQuot.mk (cokernel.π r.val.arrow))
         (fun r₁ r₂ ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ↦ by
-          have := (r₁.2.hasCokernel_and_isShortExact hP).1
-          have := (r₂.2.hasCokernel_and_isShortExact hP).1
-          have := (r₁.2.hasCokernel_and_isShortExact hP).2.isRegularEpi_f
-          have := (r₂.2.hasCokernel_and_isShortExact hP).2.isRegularEpi_f
+          have := (r₁.property.hasCokernel_and_isShortExact hP).1
+          have := (r₂.property.hasCokernel_and_isShortExact hP).1
+          have := (r₁.property.hasCokernel_and_isShortExact hP).2.isRegularEpi_f
+          have := (r₂.property.hasCokernel_and_isShortExact hP).2.isRegularEpi_f
           exact le_antisymm
             ((RegQuot.mk_le_mk_iff _ _).mpr
-              ⟨cokernel.desc r₁.1.arrow (cokernel.π r₂.1.arrow)
+              ⟨cokernel.desc r₁.val.arrow (cokernel.π r₂.val.arrow)
                 (by rw [← hu, assoc, cokernel.condition, comp_zero]), cokernel.π_desc _ _ _⟩)
             ((RegQuot.mk_le_mk_iff _ _).mpr
-              ⟨cokernel.desc r₂.1.arrow (cokernel.π r₁.1.arrow)
+              ⟨cokernel.desc r₂.val.arrow (cokernel.π r₁.val.arrow)
                 (by rw [← hv, assoc, cokernel.condition, comp_zero]), cokernel.π_desc _ _ _⟩))
       left_inv := fun x ↦ by
         induction x using RegQuot.ind with | h q =>
@@ -284,8 +287,8 @@ noncomputable def regQuotOrderIsoNormalSubobject (hC : IsHomological C) (X : C) 
         exact le_antisymm
           ((NormalSubobject.mk_le_mk_iff _ hk).mpr
             ⟨(KernelFork.IsLimit.lift' hse.isLimitKernelFork (kernel.ι (cokernel.π k))
-              (kernel.condition (cokernel.π k))).1,
-              (KernelFork.IsLimit.lift' hse.isLimitKernelFork _ _).2⟩)
+              (kernel.condition (cokernel.π k))).val,
+              (KernelFork.IsLimit.lift' hse.isLimitKernelFork _ _).property⟩)
           ((NormalSubobject.mk_le_mk_iff hk _).mpr
             ⟨kernel.lift (cokernel.π k) k (cokernel.condition k), kernel.lift_ι _ _ _⟩)
       map_rel_iff' := fun {x y} ↦ by
@@ -306,13 +309,13 @@ lemma regQuotOrderIsoNormalSubobject_def [HasFiniteLimits C]
     (hC : IsHomological C) (X : C) (x : RegQuot X) :
     regQuotOrderIsoNormalSubobject hC X x =
       @Quotient.lift _ _ (AntisymmRel.setoid (RegEpiRep X) (· ≤ ·))
-        (fun r : RegEpiRep X ↦ NormalSubobject.ofKernel r.1.hom)
+        (fun r : RegEpiRep X ↦ NormalSubobject.ofKernel r.val.hom)
         (fun r₁ r₂ ⟨⟨h₁, hh₁⟩, ⟨h₂, hh₂⟩⟩ ↦ le_antisymm
           ((NormalSubobject.mk_le_mk_iff _ _).mpr
-            ⟨kernel.lift r₂.1.hom (kernel.ι r₁.1.hom)
+            ⟨kernel.lift r₂.val.hom (kernel.ι r₁.val.hom)
               (by rw [← hh₁, ← assoc, kernel.condition, zero_comp]), kernel.lift_ι _ _ _⟩)
           ((NormalSubobject.mk_le_mk_iff _ _).mpr
-            ⟨kernel.lift r₁.1.hom (kernel.ι r₂.1.hom)
+            ⟨kernel.lift r₁.val.hom (kernel.ι r₂.val.hom)
               (by rw [← hh₂, ← assoc, kernel.condition, zero_comp]), kernel.lift_ι _ _ _⟩)) x := rfl
 
 /-- `regQuotOrderIsoNormalSubobject hC X` sends `[q]` to `NormalSubobject.ofKernel q`. -/
@@ -431,8 +434,8 @@ lemma IsNormalMono.map_of_isEquivalence {C : Type u₁} [Category.{v₁} C]
 
 private lemma normalSubobjectCongr_wd {C : Type u₁} [Category.{v₁} C] [HasZeroMorphisms C]
     {X Y : C} (e : X ≅ Y) (r₁ r₂ : NormalMonoRep X) (h : AntisymmRel (· ≤ ·) r₁ r₂) :
-    NormalSubobject.mk (r₁.1.arrow ≫ e.hom) (r₁.2.comp_iso e) =
-      NormalSubobject.mk (r₂.1.arrow ≫ e.hom) (r₂.2.comp_iso e) := by
+    NormalSubobject.mk (r₁.val.arrow ≫ e.hom) (r₁.property.comp_iso e) =
+      NormalSubobject.mk (r₂.val.arrow ≫ e.hom) (r₂.property.comp_iso e) := by
   obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := h
   exact le_antisymm ((NormalSubobject.mk_le_mk_iff _ _).mpr ⟨u, by rw [← assoc, hu]⟩)
     ((NormalSubobject.mk_le_mk_iff _ _).mpr ⟨v, by rw [← assoc, hv]⟩)
@@ -441,10 +444,11 @@ private lemma normalSubobjectCongr_wd {C : Type u₁} [Category.{v₁} C] [HasZe
 noncomputable def NormalSubobject.orderIsoOfIso {C : Type u₁} [Category.{v₁} C] [HasZeroMorphisms C]
     {X Y : C} (e : X ≅ Y) : NormalSubobject X ≃o NormalSubobject Y where
   toFun := Quotient.lift
-    (fun r : NormalMonoRep X ↦ NormalSubobject.mk (r.1.arrow ≫ e.hom) (r.2.comp_iso e))
+    (fun r : NormalMonoRep X ↦ NormalSubobject.mk (r.val.arrow ≫ e.hom) (r.property.comp_iso e))
     (fun r₁ r₂ h ↦ by exact normalSubobjectCongr_wd e r₁ r₂ h)
   invFun := Quotient.lift
-    (fun s : NormalMonoRep Y ↦ NormalSubobject.mk (s.1.arrow ≫ e.inv) (s.2.comp_iso e.symm))
+    (fun s : NormalMonoRep Y ↦ NormalSubobject.mk (s.val.arrow ≫ e.inv)
+        (s.property.comp_iso e.symm))
     (fun s₁ s₂ h ↦ by exact normalSubobjectCongr_wd e.symm s₁ s₂ h)
   left_inv x := by
     induction x using NormalSubobject.ind with | h k hk =>
@@ -471,7 +475,7 @@ lemma NormalSubobject.orderIsoOfIso_def {C : Type u₁} [Category.{v₁} C] [Has
     {X Y : C} (e : X ≅ Y) (x : NormalSubobject X) :
     NormalSubobject.orderIsoOfIso e x =
       @Quotient.lift _ _ (AntisymmRel.setoid (NormalMonoRep X) (· ≤ ·))
-        (fun r : NormalMonoRep X ↦ NormalSubobject.mk (r.1.arrow ≫ e.hom) (r.2.comp_iso e))
+        (fun r : NormalMonoRep X ↦ NormalSubobject.mk (r.val.arrow ≫ e.hom) (r.property.comp_iso e))
         (fun r₁ r₂ h ↦ by exact normalSubobjectCongr_wd e r₁ r₂ h) x := rfl
 
 /-- `NormalSubobject.orderIsoOfIso e` sends `[k]` to `[k ≫ e.hom]`. -/
@@ -492,8 +496,8 @@ private lemma normalSubobjectEquiv_wd {C : Type u₁} [Category.{v₁} C]
     {D : Type u₂} [Category.{v₂} D] [HasZeroMorphisms C] [HasZeroMorphisms D]
     (F : C ⥤ D) [F.IsEquivalence] (X : C)
     (r₁ r₂ : NormalMonoRep X) (h : AntisymmRel (· ≤ ·) r₁ r₂) :
-    NormalSubobject.mk (F.map r₁.1.arrow) (r₁.2.map_of_isEquivalence F) =
-      NormalSubobject.mk (F.map r₂.1.arrow) (r₂.2.map_of_isEquivalence F) := by
+    NormalSubobject.mk (F.map r₁.val.arrow) (r₁.property.map_of_isEquivalence F) =
+      NormalSubobject.mk (F.map r₂.val.arrow) (r₂.property.map_of_isEquivalence F) := by
   obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := h
   exact le_antisymm ((NormalSubobject.mk_le_mk_iff _ _).mpr ⟨F.map u, by rw [← F.map_comp, hu]⟩)
     ((NormalSubobject.mk_le_mk_iff _ _).mpr ⟨F.map v, by rw [← F.map_comp, hv]⟩)
@@ -502,10 +506,10 @@ private lemma normalSubobjectInvEquiv_wd {C : Type u₁} [Category.{v₁} C]
     {D : Type u₂} [Category.{v₂} D] [HasZeroMorphisms C] [HasZeroMorphisms D]
     (e : C ≌ D) (X : C)
     (s₁ s₂ : NormalMonoRep (e.functor.obj X)) (h : AntisymmRel (· ≤ ·) s₁ s₂) :
-    NormalSubobject.mk (e.inverse.map s₁.1.arrow ≫ e.unitIso.inv.app X)
-        ((s₁.2.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)) =
-      NormalSubobject.mk (e.inverse.map s₂.1.arrow ≫ e.unitIso.inv.app X)
-        ((s₂.2.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)) := by
+    NormalSubobject.mk (e.inverse.map s₁.val.arrow ≫ e.unitIso.inv.app X)
+        ((s₁.property.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)) =
+      NormalSubobject.mk (e.inverse.map s₂.val.arrow ≫ e.unitIso.inv.app X)
+        ((s₂.property.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)) := by
   obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := h
   exact le_antisymm
     ((NormalSubobject.mk_le_mk_iff _ _).mpr
@@ -518,12 +522,12 @@ private lemma normalSubobjectEquiv_right_inv {C : Type u₁} [Category.{v₁} C]
     (e : C ≌ D) (X : C) (y : NormalSubobject (e.functor.obj X)) :
     Quotient.lift
       (fun r : NormalMonoRep X ↦
-        NormalSubobject.mk (e.functor.map r.1.arrow) (r.2.map_of_isEquivalence e.functor))
+        NormalSubobject.mk (e.functor.map r.val.arrow) (r.property.map_of_isEquivalence e.functor))
       (fun r₁ r₂ h ↦ by exact normalSubobjectEquiv_wd e.functor X r₁ r₂ h)
       (Quotient.lift
         (fun s : NormalMonoRep (e.functor.obj X) ↦
-          NormalSubobject.mk (e.inverse.map s.1.arrow ≫ e.unitIso.inv.app X)
-            ((s.2.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)))
+          NormalSubobject.mk (e.inverse.map s.val.arrow ≫ e.unitIso.inv.app X)
+            ((s.property.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)))
         (fun s₁ s₂ h ↦ by exact normalSubobjectInvEquiv_wd e X s₁ s₂ h) y) = y := by
   induction y using NormalSubobject.ind with | h k hk =>
   rename_i K
@@ -550,12 +554,12 @@ noncomputable def NormalSubobject.orderIsoOfEquivalence {C : Type u₁} [Categor
     (e : C ≌ D) (X : C) : NormalSubobject X ≃o NormalSubobject (e.functor.obj X) where
   toFun := Quotient.lift
     (fun r : NormalMonoRep X ↦
-      NormalSubobject.mk (e.functor.map r.1.arrow) (r.2.map_of_isEquivalence e.functor))
+      NormalSubobject.mk (e.functor.map r.val.arrow) (r.property.map_of_isEquivalence e.functor))
     (fun r₁ r₂ h ↦ by exact normalSubobjectEquiv_wd e.functor X r₁ r₂ h)
   invFun := Quotient.lift
     (fun s : NormalMonoRep (e.functor.obj X) ↦
-      NormalSubobject.mk (e.inverse.map s.1.arrow ≫ e.unitIso.inv.app X)
-        ((s.2.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)))
+      NormalSubobject.mk (e.inverse.map s.val.arrow ≫ e.unitIso.inv.app X)
+        ((s.property.map_of_isEquivalence e.inverse).comp_iso (e.unitIso.symm.app X)))
     (fun s₁ s₂ h ↦ by exact normalSubobjectInvEquiv_wd e X s₁ s₂ h)
   left_inv x := by
     induction x using NormalSubobject.ind with | h k hk =>
@@ -578,7 +582,8 @@ lemma NormalSubobject.orderIsoOfEquivalence_def {C : Type u₁} [Category.{v₁}
     NormalSubobject.orderIsoOfEquivalence e X x =
       @Quotient.lift _ _ (AntisymmRel.setoid (NormalMonoRep X) (· ≤ ·))
         (fun r : NormalMonoRep X ↦
-          NormalSubobject.mk (e.functor.map r.1.arrow) (r.2.map_of_isEquivalence e.functor))
+          NormalSubobject.mk (e.functor.map r.val.arrow)
+              (r.property.map_of_isEquivalence e.functor))
         (fun r₁ r₂ h ↦ by exact normalSubobjectEquiv_wd e.functor X r₁ r₂ h) x := rfl
 
 /-- `NormalSubobject.orderIsoOfEquivalence e X` sends `[k]` to `[e.functor.map k]`. -/
@@ -622,18 +627,18 @@ lemma IsNormalMono.pullback_comp {K₁ K₂ X : C}
   have hx₂ {W : C} {x : W ⟶ X} (hx : x ≫ gProd = 0) : x ≫ nm₂.g = 0 := by
     simpa only [gProd, assoc, Limits.prod.lift_snd, zero_comp] using hx =≫ Limits.prod.snd
   have hl₁ {W : C} {x : W ⟶ X} (hx : x ≫ gProd = 0) :
-      (KernelFork.IsLimit.lift' nm₁.isLimit x (hx₁ hx)).1 ≫ k₁ = x :=
-    (KernelFork.IsLimit.lift' nm₁.isLimit x (hx₁ hx)).2
+      (KernelFork.IsLimit.lift' nm₁.isLimit x (hx₁ hx)).val ≫ k₁ = x :=
+    (KernelFork.IsLimit.lift' nm₁.isLimit x (hx₁ hx)).property
   have hl₂ {W : C} {x : W ⟶ X} (hx : x ≫ gProd = 0) :
-      (KernelFork.IsLimit.lift' nm₂.isLimit x (hx₂ hx)).1 ≫ k₂ = x :=
-    (KernelFork.IsLimit.lift' nm₂.isLimit x (hx₂ hx)).2
+      (KernelFork.IsLimit.lift' nm₂.isLimit x (hx₂ hx)).val ≫ k₂ = x :=
+    (KernelFork.IsLimit.lift' nm₂.isLimit x (hx₂ hx)).property
   exact ⟨{
     Z := Limits.prod nm₁.Z nm₂.Z
     g := gProd
     w := hcomm
     isLimit := KernelFork.IsLimit.ofι _ _
-      (fun x hx ↦ pullback.lift (KernelFork.IsLimit.lift' nm₁.isLimit x (hx₁ hx)).1
-        (KernelFork.IsLimit.lift' nm₂.isLimit x (hx₂ hx)).1 ((hl₁ hx).trans (hl₂ hx).symm))
+      (fun x hx ↦ pullback.lift (KernelFork.IsLimit.lift' nm₁.isLimit x (hx₁ hx)).val
+        (KernelFork.IsLimit.lift' nm₂.isLimit x (hx₂ hx)).val ((hl₁ hx).trans (hl₂ hx).symm))
       (fun _ hx ↦ (pullback.lift_fst_assoc _ _ _ _).trans (hl₁ hx))
       (fun _ hx m hm ↦ pullback.hom_ext
         (((cancel_mono k₁).mp ((assoc m _ _).trans (hm.trans (hl₁ hx).symm))).trans
@@ -649,8 +654,8 @@ noncomputable instance instSemilatticeInf (X : C) :
     SemilatticeInf (NormalSubobject X) where
   inf := Quotient.lift₂
     (fun r₁ r₂ : NormalMonoRep X ↦
-      NormalSubobject.mk (pullback.fst r₁.1.arrow r₂.1.arrow ≫ r₁.1.arrow)
-        (r₁.2.pullback_comp r₂.2))
+      NormalSubobject.mk (pullback.fst r₁.val.arrow r₂.val.arrow ≫ r₁.val.arrow)
+        (r₁.property.pullback_comp r₂.property))
     (fun r₁ r₂ s₁ s₂ ⟨⟨u₁, hu₁⟩, ⟨v₁, hv₁⟩⟩ ⟨⟨u₂, hu₂⟩, ⟨v₂, hv₂⟩⟩ ↦ le_antisymm
       ((NormalSubobject.mk_le_mk_iff _ _).mpr
         ⟨pullback.lift (pullback.fst _ _ ≫ u₁) (pullback.snd _ _ ≫ u₂)

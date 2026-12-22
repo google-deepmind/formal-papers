@@ -36,6 +36,11 @@ Hom-Poisson bialgebras, coadjoint matched pairs, and standard Manin triples on
   `LinearMap.isStdHomManinTriple_bialgWitness3`,
   `LinearMap.bialgWitness3_mul_br_ne_zero`: coadjoint matched-pair and standard Manin triple
   instantiations over commutative rings `R` and `ZMod 3`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Transposed Hom-Poisson and Hom-pre-Lie Poisson algebras
+  and bialgebras*, arXiv:2106.03277 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,7 +70,7 @@ theorem coadjDualMulAction_def (Δ : A →ₗ[R] A ⊗[R] A) (a : Module.Dual R 
 @[simp, grind =] theorem apply_coadjDualMulAction (Δ : A →ₗ[R] A ⊗[R] A)
     (a b : Module.Dual R A) (x : A) :
     b (coadjDualMulAction Δ a x) = dualComulMul Δ a b x := by
-  simp only [coadjDualMulAction_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [coadjDualMulAction_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     dualComulMul_apply]
   have h (t : A ⊗[R] A) : b ((TensorProduct.lid R A) (a.rTensor A t)) =
       TensorProduct.dualDistrib R A A (a ⊗ₜ[R] b) t :=
@@ -99,7 +104,7 @@ private lemma map_id_alpha_of_cocomm {Δ : A →ₗ[R] A ⊗[R] A} {α : Module.
   have h1 := LinearMap.congr_fun hα x
   have h2 := LinearMap.congr_fun hc x
   have h3 := LinearMap.congr_fun hc (α x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1 h2 h3 ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1 h2 h3 ⊢
   rw [← h2, ← hcomm (Δ x), h1, h3]
 
 private lemma map_id_alpha_of_skew {δ : A →ₗ[R] A ⊗[R] A} {α : Module.End R A}
@@ -114,11 +119,11 @@ private lemma map_id_alpha_of_skew {δ : A →ₗ[R] A ⊗[R] A} {α : Module.En
   have h1 := LinearMap.congr_fun hα x
   have h2 : -((TensorProduct.comm R A A) (δ x)) = δ x := by
     have h := LinearMap.congr_fun hs x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at h
     rw [h, neg_neg]
   have h3 : -((TensorProduct.comm R A A) (δ (α x))) = δ (α x) := by
     have h := LinearMap.congr_fun hs (α x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at h
     rw [h, neg_neg]
   simp only [LinearMap.comp_apply] at h1 ⊢
   rw [← h2, map_neg, ← hcomm (δ x), h1, h3]
@@ -245,7 +250,7 @@ private lemma isTransposedHomPoissonRep_conj {B V W : Type*} [AddCommGroup B] [M
     IsTransposedHomPoissonRep μ br α (e.conj.toLinearMap ∘ₗ s) (e.conj.toLinearMap ∘ₗ ρ)
       (e.conj β) := by
   refine ⟨⟨fun x y ↦ ?_, fun x ↦ ?_⟩, ⟨fun x y ↦ ?_, fun x ↦ ?_⟩, fun x y ↦ ?_, fun x y ↦ ?_⟩ <;>
-    ext w <;> simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.conj_apply,
+    ext w <;> simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.conj_apply,
       LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, e.symm_apply_apply]
   · rw [h.1.map_mul x y (e.symm w)]
   · rw [h.1.beta_apply x (e.symm w)]
@@ -307,7 +312,7 @@ theorem isTransposedHomPoissonRep_coadjDual_iff [Invertible (2 : R)]
       dualNegTrans (leftAction (dualComulMul δ)) := by ext a φ b; simp [e]
   have hβ : e.conj α = Module.Dual.transpose (Module.Dual.transpose α) := by
     ext φ b
-    simp only [e, LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [e, LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Module.evalEquiv_apply, Module.Dual.transpose_apply]
     change (Module.evalEquiv R A ((Module.evalEquiv R A).symm φ)) (b ∘ₗ α) = φ (b ∘ₗ α)
     rw [LinearEquiv.apply_symm_apply]
@@ -355,7 +360,7 @@ private lemma dualDistrib_tmul_swap_of_cocomm {Δ : A →ₗ[R] A ⊗[R] A}
     TensorProduct.dualDistrib R A A (u ⊗ₜ[R] v) (Δ x) =
       TensorProduct.dualDistrib R A A (v ⊗ₜ[R] u) (Δ x) := by
   have hcx := LinearMap.congr_fun hcocomm x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcx
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcx
   rw [← dualDistrib_comm_right v u (Δ x), hcx]
 
 private lemma mp_assoc_1_iff (μ : A →ₗ[R] A →ₗ[R] A) (Δ : A →ₗ[R] A ⊗[R] A)
@@ -417,14 +422,16 @@ private lemma mp_assoc_2_iff (μ : A →ₗ[R] A →ₗ[R] A) (Δ : A →ₗ[R] 
     rw [hsau, hsau, hterm a b x y, hterm b a x y] at h
     have hid_l : a ∘ₗ LinearMap.id = a := by ext; simp
     have hid_r : b ∘ₗ LinearMap.id = b := by ext; simp
-    simp only [map_zero, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub,
+    simp only [map_zero, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+        map_sub,
       map_add, dualDistrib_comm_right, dualDistrib_map_right, hid_l, hid_r]
     rw [dualDistrib_tmul_swap_of_cocomm hcocomm (b ∘ₗ μ x) (a ∘ₗ α) y, ← sub_eq_zero.mpr h]; abel
   · ext y
     have h := congrArg (TensorProduct.dualDistrib R A A (a ⊗ₜ[R] b)) (hb x y)
     have hid_l : a ∘ₗ LinearMap.id = a := by ext; simp
     have hid_r : b ∘ₗ LinearMap.id = b := by ext; simp
-    simp only [map_zero, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub,
+    simp only [map_zero, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+        map_sub,
       map_add, dualDistrib_comm_right, dualDistrib_map_right, hid_l, hid_r] at h
     simp only [LinearMap.add_apply, dualComulMul_apply, hsA, Module.Dual.transpose_apply]
     rw [hsau, hsau, hterm a b x y, hterm b a x y,
@@ -584,7 +591,7 @@ private lemma mp_lie_2_iff (br : A →ₗ[R] A →ₗ[R] A) (δ : A →ₗ[R] A 
       TensorProduct.dualDistrib R A A (v ⊗ₜ[R] u) (δ x) =
         -TensorProduct.dualDistrib R A A (u ⊗ₜ[R] v) (δ x) := by
     have hx := LinearMap.congr_fun hδ x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at hx
     rw [← dualDistrib_comm_right u v (δ x), hx, map_neg]
   refine ⟨fun hm x y ↦ eq_of_dualDistrib_tmul_eq fun a b ↦ ?_, fun hb x a b ↦ ?_⟩
   · have h := LinearMap.congr_fun (hm x a b) y
@@ -683,7 +690,7 @@ private lemma mp_thp_2_iff (μ br : A →ₗ[R] A →ₗ[R] A) (Δ δ : A →ₗ
       TensorProduct.dualDistrib R A A (v ⊗ₜ[R] u) (δ x) =
         -TensorProduct.dualDistrib R A A (u ⊗ₜ[R] v) (δ x) := by
     have hx := LinearMap.congr_fun hδ x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at hx
     rw [← dualDistrib_comm_right u v (δ x), hx, map_neg]
   have hsB_br (a b : Module.Dual R A) (x y : A) :
       dualNegTrans (leftAction br) (coadjDualMulAction Δ a x) (Module.Dual.transpose α b) y =
@@ -914,7 +921,7 @@ theorem isStdHomManinTriple_coadjBicrossed_iff
           TensorProduct.dualDistrib R A A (u ⊗ₜ[R] v) (Δ (α w)) =
             TensorProduct.dualDistrib R A A (v ⊗ₜ[R] u) (Δ (α w)) := by
         have hcx := LinearMap.congr_fun hC.1 (α w)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcx
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcx
         rw [← dualDistrib_comm_right v u (Δ (α w)), hcx]
       rw [hΔR' a c y, hΔR' b c x, hΔR' b a z, hΔR' c a y, hc a c y, hc b c x, hc a b z]
       simp only [LinearMap.comp_apply]
@@ -936,7 +943,7 @@ theorem isStdHomManinTriple_coadjBicrossed_iff
           TensorProduct.dualDistrib R A A (u ⊗ₜ[R] v) (δ (α w)) =
             -TensorProduct.dualDistrib R A A (v ⊗ₜ[R] u) (δ (α w)) := by
         have hcx := LinearMap.congr_fun hC.2.2.1.1 (α w)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply] at hcx
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply] at hcx
         rw [← dualDistrib_comm_right v u (δ (α w)), hcx, map_neg]
       rw [hδR' a c y, hδR' b c x, hδR' b a z, hδR' c a y, hc a c y, hc a b z]
       simp only [LinearMap.comp_apply]

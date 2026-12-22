@@ -46,6 +46,12 @@ numbers with degree bounds and closed evaluations on `Gr(1, 2) = ℙ¹`.
   `PaperLib.AlgebraicGeometry.grassmannianGW_fin_one_filter_lt_zero`,
   `PaperLib.AlgebraicGeometry.grassmannianGW_one_two`,
   `PaperLib.AlgebraicGeometry.grassmannianGW_one_two_fin_three_eq_one_iff`.
+
+## References
+
+* Nathan Grieve, *About the Bohr-Sommerfeld polytope and the multiplicative
+  $\operatorname{SU}(2)$-eigenvalue problem for the trinion*, arXiv:2506.16681 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,14 +322,14 @@ private theorem hsymmSym_zero_vars_of_pos (R : Type*) [CommRing R] {d : ℕ} (hd
   apply Subtype.ext
   rw [coe_hsymmSym, ZeroMemClass.coe_zero, TauCeti.hsymmInt_natCast, hsymm]
   have hempty : IsEmpty (Sym (Fin 0) d) :=
-    ⟨fun s ↦ Fin.elim0 (Multiset.card_pos_iff_exists_mem.mp (s.2.symm ▸ hd)).choose⟩
+    ⟨fun s ↦ Fin.elim0 (Multiset.card_pos_iff_exists_mem.mp (s.property.symm ▸ hd)).choose⟩
   exact Fintype.sum_empty _
 
 private noncomputable def evalZeroSymRingHom (R : Type*) [CommRing R] (k : ℕ) :
     symmetricSubalgebra (Fin k) (Polynomial R) →+* symmetricSubalgebra (Fin k) R where
-  toFun p := ⟨_root_.MvPolynomial.map (Polynomial.evalRingHom 0) p.1, by
+  toFun p := ⟨_root_.MvPolynomial.map (Polynomial.evalRingHom 0) p.val, by
     rw [mem_symmetricSubalgebra]; intro e
-    rw [← _root_.MvPolynomial.map_rename, ((mem_symmetricSubalgebra p.1).mp p.2) e]⟩
+    rw [← _root_.MvPolynomial.map_rename, ((mem_symmetricSubalgebra p.val).mp p.property) e]⟩
   map_one' := Subtype.ext (by simp)
   map_mul' _ _ := Subtype.ext (by simp)
   map_zero' := Subtype.ext (by simp)
@@ -344,9 +350,9 @@ private theorem evalZeroSymRingHom_quantumParam (R : Type*) [CommRing R] (k : �
 
 private noncomputable def constSymRingHom (R : Type*) [CommRing R] (k : ℕ) :
     symmetricSubalgebra (Fin k) R →+* symmetricSubalgebra (Fin k) (Polynomial R) where
-  toFun a := ⟨_root_.MvPolynomial.map Polynomial.C a.1, by
+  toFun a := ⟨_root_.MvPolynomial.map Polynomial.C a.val, by
     rw [mem_symmetricSubalgebra]; intro e
-    rw [← _root_.MvPolynomial.map_rename, ((mem_symmetricSubalgebra a.1).mp a.2) e]⟩
+    rw [← _root_.MvPolynomial.map_rename, ((mem_symmetricSubalgebra a.val).mp a.property) e]⟩
   map_one' := Subtype.ext (by simp)
   map_mul' _ _ := Subtype.ext (by simp)
   map_zero' := Subtype.ext (by simp)
@@ -366,7 +372,7 @@ private theorem evalZeroSymRingHom_constSymRingHom (R : Type*) [CommRing R] (k :
     evalZeroSymRingHom R k (constSymRingHom R k a) = a := by
   apply Subtype.ext
   change _root_.MvPolynomial.map (Polynomial.evalRingHom 0)
-      (_root_.MvPolynomial.map Polynomial.C a.1) = a.1
+      (_root_.MvPolynomial.map Polynomial.C a.val) = a.val
   have hid : (Polynomial.evalRingHom (0 : R)).comp Polynomial.C = RingHom.id R := by ext r; simp
   rw [_root_.MvPolynomial.map_map, hid, _root_.MvPolynomial.map_id]
 
@@ -521,10 +527,10 @@ private theorem sub_constSymRingHom_evalZero_mem_span_X (R : Type*) [CommRing R]
     rw [_root_.MvPolynomial.algebraMap_eq, _root_.MvPolynomial.map_C, Polynomial.coe_evalRingHom,
       ← Polynomial.coeff_zero_eq_eval_zero, _root_.MvPolynomial.map_C]
   change Ideal.Quotient.mk (quantumSchubertIdeal R k m)
-        (algebraMap (Polynomial R) _ c * schurSym (Polynomial R) k μ.1) -
+        (algebraMap (Polynomial R) _ c * schurSym (Polynomial R) k μ.val) -
       Ideal.Quotient.mk (quantumSchubertIdeal R k m)
         (constSymRingHom R k (evalZeroSymRingHom R k
-          (algebraMap (Polynomial R) _ c * schurSym (Polynomial R) k μ.1))) ∈ Iq
+          (algebraMap (Polynomial R) _ c * schurSym (Polynomial R) k μ.val))) ∈ Iq
   obtain ⟨g, hg⟩ := Polynomial.X_dvd_sub_C (p := c)
   rw [map_mul, map_mul (evalZeroSymRingHom R k), map_mul (constSymRingHom R k), hscalar,
     evalZeroSymRingHom_schurSym, constSymRingHom_schurSym, map_mul, Ideal.Quotient.mk_algebraMap,
@@ -552,11 +558,23 @@ noncomputable def quantumQuotientEquivSchubertRing (R : Type*) [CommRing R] {k m
     (QuantumSchubertRing R k m ⧸
       Ideal.span {algebraMap (Polynomial R) (QuantumSchubertRing R k m) Polynomial.X}) ≃ₐ[R]
       SchubertRing R k m :=
-  have hker : Ideal.span {algebraMap (Polynomial R) (QuantumSchubertRing R k m) Polynomial.X} =
-      RingHom.ker (quantumToClassicalAlgHom R hkm) :=
-    (ker_quantumToClassicalAlgHom R hkm).symm
-  (Ideal.quotientEquivAlgOfEq R hker).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (quantumToClassicalAlgHom_surjective R hkm))
+  let Iq : Ideal (QuantumSchubertRing R k m) :=
+    Ideal.span {algebraMap (Polynomial R) (QuantumSchubertRing R k m) Polynomial.X}
+  let φ : (QuantumSchubertRing R k m ⧸ Iq) →ₐ[R] SchubertRing R k m :=
+    Ideal.Quotient.liftₐ Iq (quantumToClassicalAlgHom R hkm) fun x hx ↦
+      RingHom.mem_ker.mp ((ker_quantumToClassicalAlgHom R hkm).symm ▸ hx)
+  AlgEquiv.ofBijective φ
+    ⟨fun x y hxy ↦ by
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+      obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+      rw [Ideal.Quotient.eq]
+      have hker : a - b ∈ RingHom.ker (quantumToClassicalAlgHom R hkm).toRingHom := by
+        rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+        exact hxy
+      rwa [ker_quantumToClassicalAlgHom R hkm] at hker,
+    fun y ↦ by
+      obtain ⟨x, rfl⟩ := quantumToClassicalAlgHom_surjective R hkm y
+      exact ⟨Ideal.Quotient.mk Iq x, rfl⟩⟩
 
 /-- Evaluates `quantumQuotientEquivSchubertRing R hkm` on a quotient class `Ideal.Quotient.mk _ x`
 as `quantumToClassicalAlgHom R hkm x`. -/
@@ -617,9 +635,9 @@ theorem not_exists_ringHom_quantumSchubertRing_zero_zero (R : Type*) [CommRing R
 private theorem top_le_span_quantumSchubertClass (R : Type*) [CommRing R] {k m : ℕ}
     (hk : 0 < k) (hm : 0 < m) :
     ⊤ ≤ Submodule.span (Polynomial R)
-      (Set.range fun lam : YoungDiagram.BoxDiagram k m ↦ quantumSchubertClass R k m lam.1) := by
+      (Set.range fun lam : YoungDiagram.BoxDiagram k m ↦ quantumSchubertClass R k m lam.val) := by
   set S := Submodule.span (Polynomial R)
-    (Set.range fun lam : YoungDiagram.BoxDiagram k m ↦ quantumSchubertClass R k m lam.1)
+    (Set.range fun lam : YoungDiagram.BoxDiagram k m ↦ quantumSchubertClass R k m lam.val)
   have hmem_col : ∀ (μ : YoungDiagram), μ.colLen 0 ≤ k → quantumSchubertClass R k m μ ∈ S := by
     intro μ hμ
     set n := k + m
@@ -658,7 +676,7 @@ private theorem top_le_span_quantumSchubertClass (R : Type*) [CommRing R] {k m :
       let e₁ : Fin k ≃ T := Equiv.ofBijective
         (fun i ↦ ⟨r i, Finset.mem_image_of_mem r (Finset.mem_univ i)⟩)
         ⟨fun i₁ i₂ h ↦ hinj (congrArg Subtype.val h), fun y ↦ by
-          obtain ⟨i, _, hi⟩ := Finset.mem_image.mp y.2; exact ⟨i, Subtype.ext hi⟩⟩
+          obtain ⟨i, _, hi⟩ := Finset.mem_image.mp y.property; exact ⟨i, Subtype.ext hi⟩⟩
       let e₂ : Fin k ≃ T := Fin.revPerm.trans (T.orderIsoOfFin hTcard).toEquiv
       let σ : Equiv.Perm (Fin k) := e₁.trans e₂.symm
       have hη_σ : ∀ i : Fin k, η (σ i) = r i := fun i ↦ congrArg Subtype.val (e₂.apply_symm_apply _)
@@ -677,7 +695,7 @@ private theorem top_le_span_quantumSchubertClass (R : Type*) [CommRing R] {k m :
       let lam : YoungDiagram.BoxDiagram k m := ⟨ν, YoungDiagram.fitsInBox_iff.mpr ⟨hνcol, hνrow⟩⟩
       let N : Matrix (Fin k) (Fin k) (QuantumSchubertRing R k m) :=
         Matrix.of fun i j ↦
-          quantumSpecialSchubertClass R k m ((lam.1.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))
+          quantumSpecialSchubertClass R k m ((lam.val.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))
       have hperm : M = N.submatrix σ id := by
         ext i j; dsimp only [M, N, lam]
         rw [Matrix.of_apply, Matrix.submatrix_apply, id_eq, Matrix.of_apply, ← hη_σ i,
@@ -688,8 +706,8 @@ private theorem top_le_span_quantumSchubertClass (R : Type*) [CommRing R] {k m :
       set p_scalar : Polynomial R :=
         (Equiv.Perm.sign σ : ℤ) • ∏ i : Fin k, ((-1 : Polynomial R) ^ (k - 1) * Polynomial.X) ^ q i
       have hsmul : (∏ i : Fin k, ζ ^ q i) *
-          (↑↑(Equiv.Perm.sign σ) * quantumSchubertClass R k m lam.1) =
-          p_scalar • quantumSchubertClass R k m lam.1 := by
+          (↑↑(Equiv.Perm.sign σ) * quantumSchubertClass R k m lam.val) =
+          p_scalar • quantumSchubertClass R k m lam.val := by
         rw [Algebra.smul_def, map_zsmul, map_prod]
         simp only [map_pow, map_mul, map_neg, map_one, zsmul_eq_mul]; ring
       rw [hsmul]; exact S.smul_mem p_scalar (Submodule.subset_span ⟨lam, rfl⟩)
@@ -704,11 +722,11 @@ private theorem top_le_span_quantumSchubertClass (R : Type*) [CommRing R] {k m :
     Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
   refine S.sum_mem fun μ _ ↦ ?_
   rw [schurSymBasis_apply, map_smul, Ideal.Quotient.mkₐ_eq_mk, ← quantumSchubertClass_def]
-  exact S.smul_mem _ (hmem_col μ.1 μ.2)
+  exact S.smul_mem _ (hmem_col μ.val μ.property)
 
 private noncomputable def betaMonomialWeight (R : Type*) [CommRing R] {k m : ℕ}
     (lam : YoungDiagram.BoxDiagram k m) (e : Fin k →₀ ℕ) : Polynomial R :=
-  if ∀ j : Fin k, e j % (k + m) = lam.1.betaNumber k j then
+  if ∀ j : Fin k, e j % (k + m) = lam.val.betaNumber k j then
     ∏ j : Fin k, ((-1 : Polynomial R) ^ (k - 1) * Polynomial.X) ^ (e j / (k + m))
   else 0
 
@@ -736,24 +754,24 @@ private theorem extractBetaCoord_sub_X_pow_mul (R : Type*) [CommRing R] {k m : �
     (fun p₁ p₂ h₁ h₂ ↦ by rw [mul_add, map_add, h₁, h₂, add_zero])
   rw [sub_mul, X_pow_eq_monomial, monomial_mul_monomial, one_mul, C_mul_monomial, map_sub,
     extractBetaCoord_monomial, extractBetaCoord_monomial, betaMonomialWeight, betaMonomialWeight]
-  have hmod : (∀ i : Fin k, (Finsupp.single j (k + m) + e) i % (k + m) = lam.1.betaNumber k i) ↔
-      (∀ i : Fin k, e i % (k + m) = lam.1.betaNumber k i) :=
+  have hmod : (∀ i : Fin k, (Finsupp.single j (k + m) + e) i % (k + m) = lam.val.betaNumber k i) ↔
+      (∀ i : Fin k, e i % (k + m) = lam.val.betaNumber k i) :=
     forall_congr' fun i ↦ by
-      rw [Finsupp.add_apply]; rcases eq_or_ne i j with rfl | hne
+      rw [add_apply]; rcases eq_or_ne i j with rfl | hne
       · rw [Finsupp.single_eq_same, Nat.add_comm, Nat.add_mod_right]
       · rw [Finsupp.single_eq_of_ne hne, zero_add]
-  by_cases hcond : ∀ i : Fin k, e i % (k + m) = lam.1.betaNumber k i
+  by_cases hcond : ∀ i : Fin k, e i % (k + m) = lam.val.betaNumber k i
   · rw [ite_eq_left (hmod.mpr hcond), ite_eq_left hcond]
     have hprod : (∏ i : Fin k, ζ ^ ((Finsupp.single j (k + m) + e) i / (k + m))) =
         ζ * ∏ i : Fin k, ζ ^ (e i / (k + m)) := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j),
         ← Finset.mul_prod_erase Finset.univ (fun i ↦ ζ ^ (e i / (k + m))) (Finset.mem_univ j)]
       have hj : (Finsupp.single j (k + m) + e) j / (k + m) = e j / (k + m) + 1 := by
-        rw [Finsupp.add_apply, Finsupp.single_eq_same, Nat.add_comm, Nat.add_div_right _ hn]
+        rw [add_apply, Finsupp.single_eq_same, Nat.add_comm, Nat.add_div_right _ hn]
       have hrest : ∏ i ∈ Finset.univ.erase j, ζ ^ ((Finsupp.single j (k + m) + e) i / (k + m)) =
           ∏ i ∈ Finset.univ.erase j, ζ ^ (e i / (k + m)) :=
         Finset.prod_congr rfl fun i hi ↦ by
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hi), zero_add]
+          rw [add_apply, Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hi), zero_add]
       rw [hj, hrest, pow_succ]; ring
     rw [hprod]; ring
   · rw [ite_eq_right (hmod.not.mpr hcond), ite_eq_right hcond, mul_zero, mul_zero, sub_self]
@@ -822,8 +840,8 @@ private theorem mul_alternant_mem_cyclicPowerIdeal (R : Type*) [CommRing R] {k m
     (by rw [ZeroMemClass.coe_zero, zero_mul]; exact J.zero_mem)
     (fun y₁ y₂ _ _ h₁ h₂ ↦ by rw [AddMemClass.coe_add, add_mul]; exact J.add_mem h₁ h₂)
     (fun a y _ hy ↦ by
-      change (a.1 * y.1) * TauCeti.alternant (Fin k) P δ ∈ J
-      rw [mul_assoc]; exact J.mul_mem_left a.1 hy) hg
+      change (a.val * y.val) * TauCeti.alternant (Fin k) P δ ∈ J
+      rw [mul_assoc]; exact J.mul_mem_left a.val hy) hg
   rcases hy with ⟨d, hlo, hhi, rfl⟩ | rfl
   · rw [hsingle_row d, ← Ideal.Quotient.eq_zero_iff_mem, TauCeti.alternant_def, RingHom.map_det]
     set r := d + (k - 1) - n
@@ -876,30 +894,30 @@ private theorem mul_alternant_mem_cyclicPowerIdeal (R : Type*) [CommRing R] {k m
 private theorem extractBetaCoord_schurSym_mul_alternant (R : Type*) [CommRing R] {k m : ℕ}
     (lam mu : YoungDiagram.BoxDiagram k m) :
     extractBetaCoord R lam
-      ((schurSym (Polynomial R) k mu.1 : MvPolynomial (Fin k) (Polynomial R)) *
+      ((schurSym (Polynomial R) k mu.val : MvPolynomial (Fin k) (Polynomial R)) *
         TauCeti.alternant (Fin k) (Polynomial R) (fun j ↦ k - 1 - (j : ℕ))) =
       if mu = lam then 1 else 0 := by
   classical
   set P := Polynomial R; set n := k + m
-  rw [coe_schurSym, TauCeti.diagramSchurPoly_mul_alternant k mu.1 mu.colLen_zero_le,
+  rw [coe_schurSym, TauCeti.diagramSchurPoly_mul_alternant k mu.val mu.colLen_zero_le,
     TauCeti.alternant_eq_sum, map_sum]
   have hterm : ∀ τ : Equiv.Perm (Fin k),
       extractBetaCoord R lam
         (Equiv.Perm.sign τ •
-          ∏ i : Fin k, (X (τ i) : MvPolynomial (Fin k) P) ^ mu.1.betaNumber k i) =
+          ∏ i : Fin k, (X (τ i) : MvPolynomial (Fin k) P) ^ mu.val.betaNumber k i) =
         if τ = 1 ∧ mu = lam then 1 else 0 := by
     intro τ
     let eτ : Fin k →₀ ℕ :=
-      Finsupp.equivFunOnFinite.symm (fun j : Fin k ↦ mu.1.betaNumber k (τ.symm j))
-    have hprod : (∏ i : Fin k, (X (τ i) : MvPolynomial (Fin k) P) ^ mu.1.betaNumber k i) =
+      Finsupp.equivFunOnFinite.symm (fun j : Fin k ↦ mu.val.betaNumber k (τ.symm j))
+    have hprod : (∏ i : Fin k, (X (τ i) : MvPolynomial (Fin k) P) ^ mu.val.betaNumber k i) =
         monomial eτ 1 := by
-      calc (∏ i : Fin k, (X (τ i) : MvPolynomial (Fin k) P) ^ mu.1.betaNumber k i)
+      calc (∏ i : Fin k, (X (τ i) : MvPolynomial (Fin k) P) ^ mu.val.betaNumber k i)
           = ∏ i : Fin k,
-              (X (τ i) : MvPolynomial (Fin k) P) ^ mu.1.betaNumber k (τ.symm (τ i)) := by
+              (X (τ i) : MvPolynomial (Fin k) P) ^ mu.val.betaNumber k (τ.symm (τ i)) := by
             simp only [Equiv.symm_apply_apply]
-        _ = ∏ j : Fin k, (X j : MvPolynomial (Fin k) P) ^ mu.1.betaNumber k (τ.symm j) :=
+        _ = ∏ j : Fin k, (X j : MvPolynomial (Fin k) P) ^ mu.val.betaNumber k (τ.symm j) :=
             Equiv.prod_comp τ
-              (fun j ↦ (X j : MvPolynomial (Fin k) P) ^ mu.1.betaNumber k (τ.symm j))
+              (fun j ↦ (X j : MvPolynomial (Fin k) P) ^ mu.val.betaNumber k (τ.symm j))
         _ = monomial eτ 1 := by
             rw [monic_monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; rfl
     have hsmul : Equiv.Perm.sign τ • (monomial eτ 1 : MvPolynomial (Fin k) P) =
@@ -907,20 +925,20 @@ private theorem extractBetaCoord_schurSym_mul_alternant (R : Type*) [CommRing R]
       rw [Units.smul_def, smul_monomial, zsmul_one]
     rw [hprod, hsmul, extractBetaCoord_monomial, betaMonomialWeight]
     have hlt : ∀ j : Fin k, eτ j < n := fun j ↦ by
-      change mu.1.betaNumber k (τ.symm j) < k + m
+      change mu.val.betaNumber k (τ.symm j) < k + m
       rw [YoungDiagram.betaNumber_def]; have hle := mu.rowLen_le (τ.symm j); omega
-    have hmod_eq : ∀ j : Fin k, eτ j % n = mu.1.betaNumber k (τ.symm j) := fun j ↦
+    have hmod_eq : ∀ j : Fin k, eτ j % n = mu.val.betaNumber k (τ.symm j) := fun j ↦
       Nat.mod_eq_of_lt (hlt j)
     have hdiv_eq : ∀ j : Fin k, eτ j / n = 0 := fun j ↦ Nat.div_eq_of_lt (hlt j)
-    have hiff : (∀ j : Fin k, eτ j % (k + m) = lam.1.betaNumber k j) ↔
-        (∀ j : Fin k, mu.1.betaNumber k (τ.symm j) = lam.1.betaNumber k j) :=
+    have hiff : (∀ j : Fin k, eτ j % (k + m) = lam.val.betaNumber k j) ↔
+        (∀ j : Fin k, mu.val.betaNumber k (τ.symm j) = lam.val.betaNumber k j) :=
       forall_congr' fun j ↦ by rw [hmod_eq j]
-    by_cases hcond : ∀ j : Fin k, mu.1.betaNumber k (τ.symm j) = lam.1.betaNumber k j
+    by_cases hcond : ∀ j : Fin k, mu.val.betaNumber k (τ.symm j) = lam.val.betaNumber k j
     · have hmono : StrictMono τ.symm := fun a b hab ↦ by
-        have hlt_lam : lam.1.betaNumber k b < lam.1.betaNumber k a :=
-          lam.1.strictAnti_betaNumber k hab
+        have hlt_lam : lam.val.betaNumber k b < lam.val.betaNumber k a :=
+          lam.val.strictAnti_betaNumber k hab
         rw [← hcond a, ← hcond b] at hlt_lam
-        exact (mu.1.strictAnti_betaNumber k).lt_iff_gt.mp hlt_lam
+        exact (mu.val.strictAnti_betaNumber k).lt_iff_gt.mp hlt_lam
       have hτ1 : τ = 1 := by
         let o : Fin k ≃o Fin k := { toEquiv := τ.symm, map_rel_iff' := hmono.le_iff_le }
         have ho : o = OrderIso.refl (Fin k) := Subsingleton.elim _ _
@@ -959,13 +977,13 @@ private noncomputable def quantumBetaCoord (R : Type*) [CommRing R] {k m : ℕ}
 
 private theorem quantumBetaCoord_quantumSchubertClass (R : Type*) [CommRing R] {k m : ℕ}
     (hk : 0 < k) (lam mu : YoungDiagram.BoxDiagram k m) :
-    quantumBetaCoord R hk lam (quantumSchubertClass R k m mu.1) = if mu = lam then 1 else 0 :=
+    quantumBetaCoord R hk lam (quantumSchubertClass R k m mu.val) = if mu = lam then 1 else 0 :=
   extractBetaCoord_schurSym_mul_alternant R lam mu
 
 private theorem linearIndependent_quantumSchubertClass (R : Type*) [CommRing R] {k m : ℕ}
     (hk : 0 < k) :
     LinearIndependent (Polynomial R)
-      (fun lam : YoungDiagram.BoxDiagram k m ↦ quantumSchubertClass R k m lam.1) := by
+      (fun lam : YoungDiagram.BoxDiagram k m ↦ quantumSchubertClass R k m lam.val) := by
   classical
   rw [linearIndependent_iff']
   intro s c hc lam hlam
@@ -989,7 +1007,7 @@ noncomputable def quantumSchubertBasis (R : Type*) [CommRing R] {k m : ℕ}
 /-- Evaluates `quantumSchubertBasis R hk hm` at `lam : YoungDiagram.BoxDiagram k m`. -/
 @[simp] theorem quantumSchubertBasis_apply (R : Type*) [CommRing R] {k m : ℕ}
     (hk : 0 < k) (hm : 0 < m) (lam : YoungDiagram.BoxDiagram k m) :
-    quantumSchubertBasis R hk hm lam = quantumSchubertClass R k m lam.1 :=
+    quantumSchubertBasis R hk hm lam = quantumSchubertClass R k m lam.val :=
   Module.Basis.mk_apply (linearIndependent_quantumSchubertClass R hk)
     (top_le_span_quantumSchubertClass R hk hm) lam
 
@@ -1020,7 +1038,8 @@ private theorem coord_quantumSchubertBasis_eq_quantumBetaCoord (R : Type*) [Comm
   classical
   refine (quantumSchubertBasis R hk hm).ext fun mu ↦ ?_
   rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-    quantumSchubertBasis_apply, quantumBetaCoord_quantumSchubertClass, eq_comm]
+    quantumSchubertBasis_apply, quantumBetaCoord_quantumSchubertClass]
+  exact if_congr eq_comm rfl rfl
 
 private theorem coeff_zero_coord_quantumSchubertBasis (R : Type*) [CommRing R] {k m : ℕ}
     (hk : 0 < k) (hm : 0 < m) (lam : YoungDiagram.BoxDiagram k m)
@@ -1083,8 +1102,8 @@ theorem grassmannianBoxDiagram_def {r n : ℕ} (hrn : r ≤ n) (I : Finset (Fin 
 `(n - r) + p - (I.orderEmbOfFin hI ⟨p, hp⟩).1`. -/
 @[simp, grind =] theorem rowLen_grassmannianBoxDiagram_of_lt {r n : ℕ} (hrn : r ≤ n)
     (I : Finset (Fin n)) (hI : I.card = r) {p : ℕ} (hp : p < r) :
-    (grassmannianBoxDiagram hrn I hI).1.rowLen p =
-      (n - r) + p - (I.orderEmbOfFin hI ⟨p, hp⟩).1 := by
+    (grassmannianBoxDiagram hrn I hI).val.rowLen p =
+      (n - r) + p - (I.orderEmbOfFin hI ⟨p, hp⟩).val := by
   rw [grassmannianBoxDiagram_def, YoungDiagram.BoxDiagram.rowLen_equivPowersetCard_symm_of_lt _ hp]
   set e := finCongr (Nat.add_sub_of_le hrn).symm
   let f : Fin r ↪o Fin (r + (n - r)) :=
@@ -1098,7 +1117,7 @@ theorem grassmannianBoxDiagram_def {r n : ℕ} (hrn : r ≤ n) (I : Finset (Fin 
 /-- For `r ≤ p`, the `p`-th row length of `grassmannianBoxDiagram hrn I hI` vanishes. -/
 @[simp, grind =] theorem rowLen_grassmannianBoxDiagram_of_le {r n : ℕ} (hrn : r ≤ n)
     (I : Finset (Fin n)) (hI : I.card = r) {p : ℕ} (hp : r ≤ p) :
-    (grassmannianBoxDiagram hrn I hI).1.rowLen p = 0 := by
+    (grassmannianBoxDiagram hrn I hI).val.rowLen p = 0 := by
   rw [grassmannianBoxDiagram_def, YoungDiagram.BoxDiagram.rowLen_equivPowersetCard_symm_of_le _ hp]
 
 /-- The Grassmannian genus-zero Gromov–Witten intersection number `⟨σ_{I_0}, …, σ_{I_{s - 1}}⟩_d`
@@ -1109,7 +1128,7 @@ noncomputable def grassmannianGW {s : ℕ} (r n : ℕ) (hr₀ : 0 < r) (hrn : r 
   ((MvPolynomial.quantumSchubertBasis ℤ hr₀ (Nat.sub_pos_of_lt hrn)).coord
     (YoungDiagram.BoxDiagram.boxTop r (n - r))
     (∏ j : Fin s, MvPolynomial.quantumSchubertClass ℤ r (n - r)
-      (grassmannianBoxDiagram hrn.le (I j) (hI j)).1)).coeff d
+      (grassmannianBoxDiagram hrn.le (I j) (hI j)).val)).coeff d
 
 /-- Unfolds `PaperLib.AlgebraicGeometry.grassmannianGW`. -/
 theorem grassmannianGW_def {s : ℕ} (r n : ℕ) (hr₀ : 0 < r) (hrn : r < n)
@@ -1118,7 +1137,7 @@ theorem grassmannianGW_def {s : ℕ} (r n : ℕ) (hr₀ : 0 < r) (hrn : r < n)
       ((MvPolynomial.quantumSchubertBasis ℤ hr₀ (Nat.sub_pos_of_lt hrn)).coord
         (YoungDiagram.BoxDiagram.boxTop r (n - r))
         (∏ j : Fin s, MvPolynomial.quantumSchubertClass ℤ r (n - r)
-          (grassmannianBoxDiagram hrn.le (I j) (hI j)).1)).coeff d := (rfl)
+          (grassmannianBoxDiagram hrn.le (I j) (hI j)).val)).coeff d := (rfl)
 
 /-- Permutation invariance of `grassmannianGW` across its `s` subset insertions. -/
 theorem grassmannianGW_comp_perm {s : ℕ} (r n : ℕ) (hr₀ : 0 < r) (hrn : r < n)
@@ -1127,7 +1146,7 @@ theorem grassmannianGW_comp_perm {s : ℕ} (r n : ℕ) (hr₀ : 0 < r) (hrn : r 
       grassmannianGW r n hr₀ hrn I hI d := by
   rw [grassmannianGW_def, grassmannianGW_def]; congr 3
   exact Equiv.prod_comp σ fun j ↦
-    MvPolynomial.quantumSchubertClass ℤ r (n - r) (grassmannianBoxDiagram hrn.le (I j) (hI j)).1
+    MvPolynomial.quantumSchubertClass ℤ r (n - r) (grassmannianBoxDiagram hrn.le (I j) (hI j)).val
 
 /-- At degree `d = 0`, `grassmannianGW` recovers the classical Schubert top-degree intersection
 number `_root_.MvPolynomial.schubertDegree`. -/
@@ -1136,7 +1155,7 @@ theorem grassmannianGW_zero_eq_schubertDegree {s : ℕ} (r n : ℕ) (hr₀ : 0 <
     grassmannianGW r n hr₀ hrn I hI 0 =
       _root_.MvPolynomial.schubertDegree ℤ r (n - r)
         (∏ j : Fin s, _root_.MvPolynomial.schubertClass ℤ r (n - r)
-          (grassmannianBoxDiagram hrn.le (I j) (hI j)).1) := by
+          (grassmannianBoxDiagram hrn.le (I j) (hI j)).val) := by
   rw [grassmannianGW_def, MvPolynomial.coeff_zero_coord_quantumSchubertBasis ℤ hr₀
     (Nat.sub_pos_of_lt hrn) (YoungDiagram.BoxDiagram.boxTop r (n - r)), map_prod,
     _root_.MvPolynomial.schubertDegree_def]
@@ -1147,27 +1166,27 @@ theorem grassmannianGW_zero_eq_schubertDegree {s : ℕ} (r n : ℕ) (hr₀ : 0 <
 `∑ j, |λ(I_j)| = r * (n - r) + n * d`, the Gromov–Witten invariant vanishes. -/
 theorem grassmannianGW_eq_zero_of_sum_card_ne {s : ℕ} (r n : ℕ) (hr₀ : 0 < r) (hrn : r < n)
     (I : Fin s → Finset (Fin n)) (hI : ∀ j, (I j).card = r) {d : ℕ}
-    (hcard : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card ≠
+    (hcard : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card ≠
       r * (n - r) + n * d) :
     grassmannianGW r n hr₀ hrn I hI d = 0 := by
   rw [grassmannianGW_def, MvPolynomial.coord_quantumSchubertBasis_eq_quantumBetaCoord]
   set m := n - r; have hrm : r + m = n := Nat.add_sub_of_le hrn.le
   set top := YoungDiagram.BoxDiagram.boxTop r m
   let F₀ : _root_.MvPolynomial (Fin r) ℤ :=
-    (∏ j : Fin s, TauCeti.diagramSchurPoly r ℤ (grassmannianBoxDiagram hrn.le (I j) (hI j)).1) *
+    (∏ j : Fin s, TauCeti.diagramSchurPoly r ℤ (grassmannianBoxDiagram hrn.le (I j) (hI j)).val) *
       TauCeti.alternant (Fin r) ℤ (fun i ↦ r - 1 - (i : ℕ))
   have hhom : F₀.IsHomogeneous
-      ((∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card) +
+      ((∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card) +
         ∑ i : Fin r, (r - 1 - (i : ℕ))) :=
     (_root_.MvPolynomial.IsHomogeneous.prod _ _ _ fun j _ ↦
       TauCeti.isHomogeneous_diagramSchurPoly).mul (TauCeti.isHomogeneous_alternant _)
   have hlift : (∏ j : Fin s, MvPolynomial.quantumSchubertClass ℤ r m
-      (grassmannianBoxDiagram hrn.le (I j) (hI j)).1) =
+      (grassmannianBoxDiagram hrn.le (I j) (hI j)).val) =
       Ideal.Quotient.mk (MvPolynomial.quantumSchubertIdeal ℤ r m)
         (∏ j : Fin s, _root_.MvPolynomial.schurSym (Polynomial ℤ) r
-          (grassmannianBoxDiagram hrn.le (I j) (hI j)).1) := by rw [map_prod]; rfl
+          (grassmannianBoxDiagram hrn.le (I j) (hI j)).val) := by rw [map_prod]; rfl
   have hcoe : ((∏ j : Fin s, _root_.MvPolynomial.schurSym (Polynomial ℤ) r
-      (grassmannianBoxDiagram hrn.le (I j) (hI j)).1 :
+      (grassmannianBoxDiagram hrn.le (I j) (hI j)).val :
         _root_.MvPolynomial.symmetricSubalgebra (Fin r) (Polynomial ℤ)) :
           _root_.MvPolynomial (Fin r) (Polynomial ℤ)) *
       TauCeti.alternant (Fin r) (Polynomial ℤ) (fun i ↦ r - 1 - (i : ℕ)) =
@@ -1175,15 +1194,15 @@ theorem grassmannianGW_eq_zero_of_sum_card_ne {s : ℕ} (r n : ℕ) (hr₀ : 0 <
     dsimp only [F₀]; rw [map_mul, map_prod]; congr 1
     · change (Subalgebra.val (_root_.MvPolynomial.symmetricSubalgebra (Fin r) (Polynomial ℤ)))
         (∏ j : Fin s, _root_.MvPolynomial.schurSym (Polynomial ℤ) r
-          (grassmannianBoxDiagram hrn.le (I j) (hI j)).1) = _
+          (grassmannianBoxDiagram hrn.le (I j) (hI j)).val) = _
       rw [map_prod]; refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [Subalgebra.val_apply, _root_.MvPolynomial.coe_schurSym]
       exact (TauCeti.map_diagramSchurPoly (N := r) (R := ℤ) (S := Polynomial ℤ)
-        (μ := (grassmannianBoxDiagram hrn.le (I j) (hI j)).1) Polynomial.C).symm
+        (μ := (grassmannianBoxDiagram hrn.le (I j) (hI j)).val) Polynomial.C).symm
     · rw [TauCeti.alternant_def, TauCeti.alternant_def, RingHom.map_det]; congr 1; ext i j; simp
   rw [hlift]; change (MvPolynomial.extractBetaCoord ℤ top _).coeff d = 0; rw [hcoe]
   suffices hvan : ∀ p : _root_.MvPolynomial (Fin r) ℤ,
-      p.IsHomogeneous ((∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card) +
+      p.IsHomogeneous ((∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card) +
         ∑ i : Fin r, (r - 1 - (i : ℕ))) →
       (MvPolynomial.extractBetaCoord ℤ top (_root_.MvPolynomial.map Polynomial.C p)).coeff d =
         0 from
@@ -1193,7 +1212,7 @@ theorem grassmannianGW_eq_zero_of_sum_card_ne {s : ℕ} (r n : ℕ) (hr₀ : 0 <
   refine Finset.sum_eq_zero fun e he ↦ ?_
   rw [Polynomial.lcoeff_apply]
   have hdeg : ∑ i : Fin r, e i =
-      (∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card) +
+      (∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card) +
         ∑ i : Fin r, (r - 1 - (i : ℕ)) := by
     have hw : (Finsupp.weight 1) e = ∑ i : Fin r, e i := by
       rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun i ↦ zero_smul ℕ ((1 : Fin r → ℕ) i))]
@@ -1206,16 +1225,16 @@ theorem grassmannianGW_eq_zero_of_sum_card_ne {s : ℕ} (r n : ℕ) (hr₀ : 0 <
         (r + m) * (∑ i : Fin r, e i / (r + m)) +
           (r * m + ∑ i : Fin r, (r - 1 - (i : ℕ))) := by
       calc ∑ i : Fin r, e i
-          = ∑ i : Fin r, ((r + m) * (e i / (r + m)) + top.1.betaNumber r i) :=
+          = ∑ i : Fin r, ((r + m) * (e i / (r + m)) + top.val.betaNumber r i) :=
             Finset.sum_congr rfl fun i _ ↦ by
               rw [← hmod i]; exact (Nat.div_add_mod (e i) (r + m)).symm
-        _ = (r + m) * (∑ i : Fin r, e i / (r + m)) + ∑ i : Fin r, top.1.betaNumber r i := by
+        _ = (r + m) * (∑ i : Fin r, e i / (r + m)) + ∑ i : Fin r, top.val.betaNumber r i := by
             rw [Finset.sum_add_distrib, Finset.mul_sum]
         _ = (r + m) * (∑ i : Fin r, e i / (r + m)) +
               (r * m + ∑ i : Fin r, (r - 1 - (i : ℕ))) := by
-            rw [top.1.sum_betaNumber top.colLen_zero_le, YoungDiagram.BoxDiagram.card_boxTop]
+            rw [top.val.sum_betaNumber top.colLen_zero_le, YoungDiagram.BoxDiagram.card_boxTop]
     have hq_ne : ∑ i : Fin r, e i / (r + m) ≠ d := fun hq_eq ↦ by
-      have hcard_eq : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card =
+      have hcard_eq : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card =
           r * m + (r + m) * d := by rw [hq_eq] at hsum_e; omega
       rw [hrm] at hcard_eq; exact hcard hcard_eq
     have hpow : (∏ j : Fin r,
@@ -1234,7 +1253,7 @@ theorem grassmannianGW_eq_zero_of_mul_sub_lt {s : ℕ} (r n : ℕ) (hr₀ : 0 < 
     (hlt : s * r * (n - r) < r * (n - r) + n * d) :
     grassmannianGW r n hr₀ hrn I hI d = 0 := by
   refine grassmannianGW_eq_zero_of_sum_card_ne r n hr₀ hrn I hI ?_
-  have hsum_le : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).1.card ≤
+  have hsum_le : ∑ j : Fin s, (grassmannianBoxDiagram hrn.le (I j) (hI j)).val.card ≤
       s * r * (n - r) :=
     (Finset.sum_le_sum fun j _ ↦
       (Finset.card_le_card (grassmannianBoxDiagram hrn.le (I j) (hI j)).le_boxTop).trans_eq
@@ -1249,7 +1268,7 @@ theorem grassmannianBoxDiagram_filter_lt {r n : ℕ} (hrn : r ≤ n)
       YoungDiagram.BoxDiagram.boxTop r (n - r) := by
   set I₀ := Finset.univ.filter fun x : Fin n ↦ x.val < r
   let emb₀ : Fin r ↪o Fin n :=
-    OrderEmbedding.ofStrictMono (fun i ↦ ⟨i.1, i.isLt.trans_le hrn⟩) (fun _ _ h ↦ h)
+    OrderEmbedding.ofStrictMono (fun i ↦ ⟨i.val, i.isLt.trans_le hrn⟩) (fun _ _ h ↦ h)
   have hemb : I₀.orderEmbOfFin hcard = emb₀ :=
     (Finset.orderEmbOfFin_unique' hcard fun i ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩).symm
@@ -1279,8 +1298,8 @@ private theorem finset_fin_two_eq_of_card_one {S : Finset (Fin 2)} (hS : S.card 
 
 private theorem grassmannianBoxDiagram_one_two_of_eq_zero {S : Finset (Fin 2)} (hS : S.card = 1)
     (h : S = {0}) :
-    (grassmannianBoxDiagram Nat.one_lt_two.le S hS).1 =
-      (YoungDiagram.BoxDiagram.boxTop 1 1).1 := by
+    (grassmannianBoxDiagram Nat.one_lt_two.le S hS).val =
+      (YoungDiagram.BoxDiagram.boxTop 1 1).val := by
   subst h; refine YoungDiagram.rowLen_injective (funext fun p ↦ ?_)
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · rw [rowLen_grassmannianBoxDiagram_of_lt _ _ _ Nat.one_pos,
@@ -1291,7 +1310,7 @@ private theorem grassmannianBoxDiagram_one_two_of_eq_zero {S : Finset (Fin 2)} (
 
 private theorem grassmannianBoxDiagram_one_two_of_eq_one {S : Finset (Fin 2)} (hS : S.card = 1)
     (h : S = {1}) :
-    (grassmannianBoxDiagram Nat.one_lt_two.le S hS).1 = ⊥ := by
+    (grassmannianBoxDiagram Nat.one_lt_two.le S hS).val = ⊥ := by
   subst h; refine YoungDiagram.rowLen_injective (funext fun p ↦ ?_)
   have hbot : (⊥ : YoungDiagram).rowLen p = 0 :=
     Nat.eq_zero_of_not_pos fun h ↦ YoungDiagram.notMem_bot _ (YoungDiagram.mem_iff_lt_rowLen.mpr h)
@@ -1302,9 +1321,9 @@ private theorem grassmannianBoxDiagram_one_two_of_eq_one {S : Finset (Fin 2)} (h
   · exact rowLen_grassmannianBoxDiagram_of_le _ _ _ hp
 
 private theorem quantumSchubertClass_boxTop_one_one_sq :
-    MvPolynomial.quantumSchubertClass ℤ 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).1 ^ 2 =
+    MvPolynomial.quantumSchubertClass ℤ 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).val ^ 2 =
       algebraMap (Polynomial ℤ) (MvPolynomial.QuantumSchubertRing ℤ 1 1) Polynomial.X := by
-  have h1 : MvPolynomial.quantumSchubertClass ℤ 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).1 =
+  have h1 : MvPolynomial.quantumSchubertClass ℤ 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).val =
       MvPolynomial.quantumSpecialSchubertClass ℤ 1 1 1 := by
     rw [MvPolynomial.quantumSchubertClass_eq_det_quantumSpecialSchubertClass ℤ 1 1
       (YoungDiagram.BoxDiagram.boxTop 1 1).colLen_zero_le, Matrix.det_fin_one]; simp
@@ -1337,12 +1356,12 @@ theorem grassmannianGW_one_two {s : ℕ} (I : Fin s → Finset (Fin 2))
   change ((MvPolynomial.quantumSchubertBasis ℤ Nat.one_pos Nat.one_pos).coord
     (YoungDiagram.BoxDiagram.boxTop 1 1)
     (∏ j : Fin s, MvPolynomial.quantumSchubertClass ℤ 1 1
-      (grassmannianBoxDiagram Nat.one_lt_two.le (I j) (hI j)).1)).coeff d = _
-  set σ₁ := MvPolynomial.quantumSchubertClass ℤ 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).1
+      (grassmannianBoxDiagram Nat.one_lt_two.le (I j) (hI j)).val)).coeff d = _
+  set σ₁ := MvPolynomial.quantumSchubertClass ℤ 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).val
   set c := (Finset.univ.filter fun j : Fin s ↦ (0 : Fin 2) ∈ I j).card
   have hfactor : ∀ j : Fin s,
       MvPolynomial.quantumSchubertClass ℤ 1 1
-        (grassmannianBoxDiagram Nat.one_lt_two.le (I j) (hI j)).1 =
+        (grassmannianBoxDiagram Nat.one_lt_two.le (I j) (hI j)).val =
       if (0 : Fin 2) ∈ I j then σ₁ else 1 := fun j ↦ by
     have hj := finset_fin_two_eq_of_card_one (hI j)
     by_cases h0 : (0 : Fin 2) ∈ I j
@@ -1350,12 +1369,12 @@ theorem grassmannianGW_one_two {s : ℕ} (I : Fin s → Finset (Fin 2))
     · rw [ite_eq_right h0] at hj ⊢
       rw [grassmannianBoxDiagram_one_two_of_eq_one (hI j) hj, MvPolynomial.quantumSchubertClass_bot]
   have hprod : (∏ j : Fin s, MvPolynomial.quantumSchubertClass ℤ 1 1
-      (grassmannianBoxDiagram Nat.one_lt_two.le (I j) (hI j)).1) = σ₁ ^ c := by
+      (grassmannianBoxDiagram Nat.one_lt_two.le (I j) (hI j)).val) = σ₁ ^ c := by
     simp_rw [hfactor, Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]; rfl
   rw [hprod]
   let botBox : YoungDiagram.BoxDiagram 1 1 := ⟨⊥, YoungDiagram.fitsInBox_bot 1 1⟩
   have hbot_ne : botBox ≠ YoungDiagram.BoxDiagram.boxTop 1 1 := fun h ↦ by
-    have hr := congrArg (fun x : YoungDiagram.BoxDiagram 1 1 ↦ x.1.rowLen 0) h
+    have hr := congrArg (fun x : YoungDiagram.BoxDiagram 1 1 ↦ x.val.rowLen 0) h
     simp [botBox] at hr
   rcases Nat.mod_two_eq_zero_or_one c with hmod0 | hmod1
   · have hc_even : c = 2 * (c / 2) := by omega

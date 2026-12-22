@@ -37,6 +37,11 @@ function `ω = ArithmeticFunction.cardDistinctFactors`.
 - `ArithmeticFunction.tendsto_sum_Icc_cardDistinctFactors_div_mul_log_log`,
   `ArithmeticFunction.isTheta_sum_Icc_cardDistinctFactors`:
   average-order limit `(∑ n ∈ Icc 1 N, ω n) / (N * log (log N)) → 1` and exact `Θ`-order.
+
+## References
+
+* A. P. Sowa, J. Fransson, *Solving the Bose-Hubbard model in new ways*, arXiv:2106.09324 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

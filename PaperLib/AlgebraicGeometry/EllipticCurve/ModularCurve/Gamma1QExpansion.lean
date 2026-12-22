@@ -7,7 +7,10 @@ public import PaperLib.NumberTheory.Cyclotomic.PowerSeriesRoot
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.LaurentSeries
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 
@@ -197,7 +200,7 @@ private lemma taylor_coeff_eq_of_tendstoLocallyUniformlyOn_poly
     inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
 private lemma prod_fin_one_sub_mul_exp_eq {p : ℕ} (hp : p ≠ 0) (s : ℂ) :
-    ∏ k : Fin p, (1 - s * Complex.exp (2 * Real.pi * Complex.I / p) ^ k.1) = 1 - s ^ p := by
+    ∏ k : Fin p, (1 - s * Complex.exp (2 * Real.pi * Complex.I / p) ^ k.val) = 1 - s ^ p := by
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / p)
   have hζ : IsPrimitiveRoot ζ p := Complex.isPrimitiveRoot_exp p hp
   have hpoly : (Polynomial.X ^ p - 1 : ℂ[X]) =
@@ -243,66 +246,46 @@ private lemma prod_fin_one_sub_mul_exp_eq {p : ℕ} (hp : p ≠ 0) (s : ℂ) :
   · have hev := congr_arg (Polynomial.eval s⁻¹) hpoly
     simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one,
       Polynomial.eval_prod, Polynomial.eval_C] at hev
-    have hprod : ∏ k : Fin p, (1 - s * ζ ^ k.1) = s ^ p * ∏ k ∈ Finset.range p, (s⁻¹ - ζ ^ k) := by
+    have hprod : ∏ k : Fin p, (1 - s * ζ ^ k.val) =
+        s ^ p * ∏ k ∈ Finset.range p, (s⁻¹ - ζ ^ k) := by
       rw [← Fin.prod_univ_eq_prod_range (fun k ↦ s⁻¹ - ζ ^ k),
         show s ^ p = ∏ _k : Fin p, s by simp, ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun k _ ↦ by rw [mul_sub, mul_inv_cancel₀ hs]
     rw [hprod, ← hev, mul_sub, ← mul_pow, mul_inv_cancel₀ hs, one_pow, mul_one]
 
 private lemma prod_fin_one_sub_mul_exp_inv_eq {p : ℕ} (hp : p ≠ 0) (s : ℂ) :
-    ∏ k : Fin p, (1 - s * (Complex.exp (2 * Real.pi * Complex.I / p) ^ k.1)⁻¹) = 1 - s ^ p := by
+    ∏ k : Fin p, (1 - s * (Complex.exp (2 * Real.pi * Complex.I / p) ^ k.val)⁻¹) = 1 - s ^ p := by
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / p)
   have hζp : ζ ^ p = 1 := (Complex.isPrimitiveRoot_exp p hp).pow_eq_one
-  have hbij : ∏ k : Fin p, (1 - s * (ζ ^ k.1)⁻¹) = ∏ k : Fin p, (1 - s * ζ ^ k.1) := by
+  have hbij : ∏ k : Fin p, (1 - s * (ζ ^ k.val)⁻¹) = ∏ k : Fin p, (1 - s * ζ ^ k.val) := by
     refine Finset.prod_bij
-      (fun (k : Fin p) _ ↦ ⟨(p - k.1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩)
+      (fun (k : Fin p) _ ↦ ⟨(p - k.val) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
     · intro a _ b _ hab
-      have hval : (p - a.1) % p = (p - b.1) % p := congr_arg Fin.val hab
-      have ha_lt := a.2; have hb_lt := b.2; apply Fin.ext
-      by_cases ha0 : a.1 = 0 <;> by_cases hb0 : b.1 = 0
+      have hval : (p - a.val) % p = (p - b.val) % p := congr_arg Fin.val hab
+      have ha_lt := a.isLt; have hb_lt := b.isLt; apply Fin.ext
+      by_cases ha0 : a.val = 0 <;> by_cases hb0 : b.val = 0
       · omega
       · rw [ha0, Nat.sub_zero, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hval; omega
       · rw [hb0, Nat.sub_zero, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hval; omega
       · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hval; omega
     · intro k _
-      have hk_lt := k.2
-      refine ⟨⟨(p - k.1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩, Finset.mem_univ _, Fin.ext ?_⟩
-      by_cases hk0 : k.1 = 0
+      have hk_lt := k.isLt
+      refine ⟨⟨(p - k.val) % p, Nat.mod_lt _
+          (Nat.pos_of_ne_zero hp)⟩, Finset.mem_univ _, Fin.ext ?_⟩
+      by_cases hk0 : k.val = 0
       · simp [hk0]
       · dsimp only
-        have h1 : (p - k.1) % p = p - k.1 := Nat.mod_eq_of_lt (by omega)
+        have h1 : (p - k.val) % p = p - k.val := Nat.mod_eq_of_lt (by omega)
         rw [h1, Nat.sub_sub_self (le_of_lt hk_lt), Nat.mod_eq_of_lt hk_lt]
     · intro k _
-      have hk_lt := k.2; congr 2
-      by_cases hk0 : k.1 = 0
+      have hk_lt := k.isLt; congr 2
+      by_cases hk0 : k.val = 0
       · simp [hk0]
       · dsimp only; rw [Nat.mod_eq_of_lt (by omega)]
         apply inv_eq_of_mul_eq_one_right
         rw [← pow_add, Nat.add_sub_of_le (le_of_lt hk_lt), hζp]
   rw [hbij, prod_fin_one_sub_mul_exp_eq hp s]
-
-private lemma multipliable_finset_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℂ)
-    (hf : ∀ i ∈ s, Multipliable (f i)) : Multipliable (fun n : ℕ ↦ ∏ i ∈ s, f i n) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.prod_empty] using (multipliable_one (α := ℂ))
-  | insert a s ha ih =>
-    rw [show (fun n : ℕ ↦ ∏ i ∈ insert a s, f i n) = fun n ↦ f a n * ∏ i ∈ s, f i n by
-      ext n; simp [Finset.prod_insert ha]]
-    exact (hf a (Finset.mem_insert_self a s)).mul (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma finset_prod_tprod {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℂ)
-    (hf : ∀ i ∈ s, Multipliable (f i)) :
-    (∏ i ∈ s, ∏' n : ℕ, f i n) = ∏' n : ℕ, ∏ i ∈ s, f i n := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hm_rest := multipliable_finset_prod s f fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_insert ha, ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi),
-      ← (hf a (Finset.mem_insert_self a s)).tprod_mul hm_rest]
-    exact tprod_congr fun n ↦ (Finset.prod_insert (f := fun i ↦ f i n) ha).symm
 
 /-- Analytic `q`-expansion of the level-`p` Siegel `F`-block `g_{(0, a/p)}(τ)`: it equals a
 nonzero constant times `exp(π i τ / 6)` times a holomorphic infinite product on the open unit disk
@@ -323,7 +306,7 @@ theorem exists_const_mul_siegelF_qSeries {p a : ℕ} (ha1 : 1 ≤ a) (hap : a < 
   have hp0 : p ≠ 0 := by omega
   have hζ : IsPrimitiveRoot ζ p := Complex.isPrimitiveRoot_exp p hp0
   have hζa : Complex.exp (2 * Real.pi * Complex.I * ((a : ℂ) / p)) = ζ ^ a := by
-    rw [← Complex.exp_nat_mul]; congr 1; ring
+    rw [← exp_natCast_mul]; congr 1; ring
   have hζpa : Complex.exp (-(2 * Real.pi * Complex.I * ((a : ℂ) / p))) = ζ ^ (p - a) := by
     rw [Complex.exp_neg, hζa]
     apply inv_eq_of_mul_eq_one_right
@@ -395,9 +378,9 @@ private lemma siegelE_tprod_combine {p a : ℕ} (hp1 : 1 ≤ p) {q : ℂ} (hq : 
   exact (hm1.tprod_mul hm2).symm
 
 private lemma siegelE_prod_eq {p a : ℕ} (ha1 : 1 ≤ a) (ha2 : 2 * a < p) (τ : ℍ) :
-    (∏ k : Fin p, TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k.1 : ℝ) / p] τ) =
+    (∏ k : Fin p, TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k.val : ℝ) / p] τ) =
       ((-1 : ℂ) ^ p *
-        ∏ k : Fin p, Complex.exp (Real.pi * Complex.I * ((k.1 : ℝ) / p) * ((a : ℝ) / p - 1))) *
+        ∏ k : Fin p, Complex.exp (Real.pi * Complex.I * ((k.val : ℝ) / p) * ((a : ℝ) / p - 1))) *
       Complex.exp (p * Real.pi * Complex.I * bernoulliFun 2 ((a : ℝ) / p) * τ) *
       (∏' n : ℕ, (1 - Complex.exp (2 * Real.pi * Complex.I * τ) ^ (p * n + a)) *
         (1 - Complex.exp (2 * Real.pi * Complex.I * τ) ^ (p * n + (p - a)))) := by
@@ -409,20 +392,21 @@ private lemma siegelE_prod_eq {p a : ℕ} (ha1 : 1 ≤ a) (ha2 : 2 * a < p) (τ 
   have hq_lt : ‖q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one τ
   have hq_ne : q ≠ 0 := Complex.exp_ne_zero _
   have hsp : s ^ p = q ^ a := by
-    simp only [s, q, ← Complex.exp_nat_mul]; congr 1; push_cast
+    simp only [s, q, ← exp_natCast_mul]; congr 1; push_cast
     have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp0
     field_simp [hpC]
   have hw : ∀ k : Fin p,
-      Complex.exp (2 * Real.pi * Complex.I * (((a : ℝ) / p : ℝ) * (τ : ℂ) + ((k.1 : ℝ) / p : ℝ))) =
-        s * ζ ^ k.1 := fun k ↦ by
-    simp only [s, ζ, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+      Complex.exp (2 * Real.pi * Complex.I * (((a : ℝ) / p : ℝ) * (τ : ℂ) +
+          ((k.val : ℝ) / p : ℝ))) =
+        s * ζ ^ k.val := fun k ↦ by
+    simp only [s, ζ, ← exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
   have hstep : ∀ k : Fin p,
-      TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k.1 : ℝ) / p] τ =
-        ((-1 : ℂ) * Complex.exp (Real.pi * Complex.I * ((k.1 : ℝ) / p) * ((a : ℝ) / p - 1))) *
+      TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k.val : ℝ) / p] τ =
+        ((-1 : ℂ) * Complex.exp (Real.pi * Complex.I * ((k.val : ℝ) / p) * ((a : ℝ) / p - 1))) *
           Complex.exp (Real.pi * Complex.I * bernoulliFun 2 ((a : ℝ) / p) * τ) *
-          (1 - s * ζ ^ k.1) *
-          (∏' n : ℕ, (1 - q ^ (n + 1) * (s * ζ ^ k.1))) *
-          (∏' n : ℕ, (1 - q ^ (n + 1) * (s⁻¹ * (ζ ^ k.1)⁻¹))) := fun k ↦ by
+          (1 - s * ζ ^ k.val) *
+          (∏' n : ℕ, (1 - q ^ (n + 1) * (s * ζ ^ k.val))) *
+          (∏' n : ℕ, (1 - q ^ (n + 1) * (s⁻¹ * (ζ ^ k.val)⁻¹))) := fun k ↦ by
     rw [TauCeti.ModularForm.siegelFunction_eq_mul_tprod_mul_tprod _ τ.im_pos]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     rw [Complex.exp_neg, hw k, mul_inv]; push_cast; ring
@@ -430,24 +414,26 @@ private lemma siegelE_prod_eq {p a : ℕ} (ha1 : 1 ≤ a) (ha2 : 2 * a < p) (τ 
   have hneg : (∏ _k : Fin p, (-1 : ℂ)) = (-1 : ℂ) ^ p := by simp
   have hexp : ∏ _k : Fin p, Complex.exp (Real.pi * Complex.I * bernoulliFun 2 ((a : ℝ) / p) * τ) =
       Complex.exp (p * Real.pi * Complex.I * bernoulliFun 2 ((a : ℝ) / p) * τ) := by
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Complex.exp_nat_mul]; congr 1; ring
-  have hfac1 : ∏ k : Fin p, (1 - s * ζ ^ k.1) = 1 - q ^ a := by
+    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← exp_natCast_mul]; congr 1; ring
+  have hfac1 : ∏ k : Fin p, (1 - s * ζ ^ k.val) = 1 - q ^ a := by
     rw [prod_fin_one_sub_mul_exp_eq hp0 s, hsp]
-  have hfac2 : ∏ k : Fin p, (∏' n : ℕ, (1 - q ^ (n + 1) * (s * ζ ^ k.1))) =
+  have hfac2 : ∏ k : Fin p, (∏' n : ℕ, (1 - q ^ (n + 1) * (s * ζ ^ k.val))) =
       ∏' n : ℕ, (1 - q ^ (p * (n + 1) + a)) := by
-    rw [finset_prod_tprod Finset.univ _ (fun k _ ↦ TauCeti.multipliable_one_sub_pow_mul hq_lt _)]
+    rw [← Multipliable.tprod_finsetProd
+      (fun k _ ↦ TauCeti.multipliable_one_sub_pow_mul hq_lt _)]
     refine tprod_congr fun n ↦ ?_
-    have hcomm : ∏ k : Fin p, (1 - q ^ (n + 1) * (s * ζ ^ k.1)) =
-        ∏ k : Fin p, (1 - (q ^ (n + 1) * s) * ζ ^ k.1) :=
+    have hcomm : ∏ k : Fin p, (1 - q ^ (n + 1) * (s * ζ ^ k.val)) =
+        ∏ k : Fin p, (1 - (q ^ (n + 1) * s) * ζ ^ k.val) :=
       Finset.prod_congr rfl fun k _ ↦ by ring
     rw [hcomm, prod_fin_one_sub_mul_exp_eq hp0, mul_pow, ← pow_mul, hsp, ← pow_add,
       mul_comm (n + 1) p]
-  have hfac3 : ∏ k : Fin p, (∏' n : ℕ, (1 - q ^ (n + 1) * (s⁻¹ * (ζ ^ k.1)⁻¹))) =
+  have hfac3 : ∏ k : Fin p, (∏' n : ℕ, (1 - q ^ (n + 1) * (s⁻¹ * (ζ ^ k.val)⁻¹))) =
       ∏' n : ℕ, (1 - q ^ (p * n + (p - a))) := by
-    rw [finset_prod_tprod Finset.univ _ (fun k _ ↦ TauCeti.multipliable_one_sub_pow_mul hq_lt _)]
+    rw [← Multipliable.tprod_finsetProd
+      (fun k _ ↦ TauCeti.multipliable_one_sub_pow_mul hq_lt _)]
     refine tprod_congr fun n ↦ ?_
-    have hcomm : ∏ k : Fin p, (1 - q ^ (n + 1) * (s⁻¹ * (ζ ^ k.1)⁻¹)) =
-        ∏ k : Fin p, (1 - (q ^ (n + 1) * s⁻¹) * (ζ ^ k.1)⁻¹) :=
+    have hcomm : ∏ k : Fin p, (1 - q ^ (n + 1) * (s⁻¹ * (ζ ^ k.val)⁻¹)) =
+        ∏ k : Fin p, (1 - (q ^ (n + 1) * s⁻¹) * (ζ ^ k.val)⁻¹) :=
       Finset.prod_congr rfl fun k _ ↦ by ring
     rw [hcomm, prod_fin_one_sub_mul_exp_inv_eq hp0, mul_pow, inv_pow, hsp, ← pow_mul,
       mul_comm (n + 1) p]
@@ -456,7 +442,7 @@ private lemma siegelE_prod_eq {p a : ℕ} (ha1 : 1 ≤ a) (ha2 : 2 * a < p) (τ 
     rw [hexp_eq, pow_add, mul_inv_cancel_right₀ (pow_ne_zero a hq_ne)]
   rw [hneg, hexp, hfac1, hfac2, hfac3]
   set C₀ : ℂ := (-1 : ℂ) ^ p *
-    ∏ k : Fin p, Complex.exp (Real.pi * Complex.I * ((k.1 : ℝ) / p) * ((a : ℝ) / p - 1))
+    ∏ k : Fin p, Complex.exp (Real.pi * Complex.I * ((k.val : ℝ) / p) * ((a : ℝ) / p - 1))
   set E₀ : ℂ := Complex.exp (p * Real.pi * Complex.I * bernoulliFun 2 ((a : ℝ) / p) * τ)
   set P1 : ℂ := ∏' n : ℕ, (1 - q ^ (p * (n + 1) + a))
   set P2 : ℂ := ∏' n : ℕ, (1 - q ^ (p * n + (p - a)))
@@ -473,7 +459,7 @@ theorem exists_const_mul_siegelE_qSeries {p a : ℕ} (ha1 : 1 ≤ a) (ha2 : 2 * 
     ∃ c : ℂ, c ≠ 0 ∧
       (∀ τ : ℍ,
         (∏ k : Fin p,
-            TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k.1 : ℝ) / p] τ) =
+            TauCeti.ModularForm.siegelFunction ![(a : ℝ) / p, (k.val : ℝ) / p] τ) =
           c * Complex.exp (p * Real.pi * Complex.I * bernoulliFun 2 ((a : ℝ) / p) * τ) *
             E (Complex.exp (2 * Real.pi * Complex.I * τ))) ∧
       AnalyticAt ℂ E 0 ∧
@@ -483,7 +469,7 @@ theorem exists_const_mul_siegelE_qSeries {p a : ℕ} (ha1 : 1 ≤ a) (ha2 : 2 * 
   have hp0 : p ≠ 0 := by omega
   have hp1 : 1 ≤ p := by omega
   let c : ℂ := (-1 : ℂ) ^ p *
-    ∏ k : Fin p, Complex.exp (Real.pi * Complex.I * ((k.1 : ℝ) / p) * ((a : ℝ) / p - 1))
+    ∏ k : Fin p, Complex.exp (Real.pi * Complex.I * ((k.val : ℝ) / p) * ((a : ℝ) / p - 1))
   refine ⟨c, mul_ne_zero (pow_ne_zero p (neg_ne_zero.mpr one_ne_zero))
     (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Complex.exp_ne_zero _),
     fun τ ↦ siegelE_prod_eq ha1 ha2 τ, ?_⟩
@@ -612,16 +598,6 @@ private lemma laurentQExpansion_finsetProd {ι : Type*} (s : Finset ι) (f : ι 
         (meromorphicAt_cuspFunction_finsetProd s f fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)),
       ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)]
 
-private lemma single_one_zpow (d : ℤ) :
-    (HahnSeries.single (1 : ℤ) (1 : ℂ) : LaurentSeries ℂ) ^ d = HahnSeries.single d 1 := by
-  cases d with
-  | ofNat n => simp [HahnSeries.single_pow]
-  | negSucc n =>
-    rw [zpow_negSucc, HahnSeries.single_pow, one_pow, nsmul_eq_mul, mul_one]
-    apply inv_eq_of_mul_eq_one_right
-    rw [HahnSeries.single_mul_single, mul_one, Int.negSucc_eq,
-      show ((n + 1 : ℕ) : ℤ) + -(↑n + 1) = 0 by omega, HahnSeries.single_zero_one]
-
 private lemma exists_int_of_T_invariant {p : ℕ}
     {F : TauCeti.RiemannSurface.MeromorphicFunction
       ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient}
@@ -676,37 +652,37 @@ theorem exists_const_laurentQExpansion_siegelEF
         (((∏ a : Fin ((p - 1) / 2),
             (∏ k : Fin p,
               TauCeti.ModularForm.siegelFunction
-                ![(a.1 + 1 : ℝ) / p, (k.1 : ℝ) / p] τ) ^ e a) *
+                ![(a.val + 1 : ℝ) / p, (k.val : ℝ) / p] τ) ^ e a) *
           (∏ a : Fin ((p - 1) / 2),
             TauCeti.ModularForm.siegelFunction
-              ![0, (a.1 + 1 : ℝ) / p] τ ^ f a) : ℂ) : OnePoint ℂ)) :
+              ![0, (a.val + 1 : ℝ) / p] τ ^ f a) : ℂ) : OnePoint ℂ)) :
     ∃ (c : ℂ) (d : ℤ), c ≠ 0 ∧
       Subgroup.CompactifiedQuotient.laurentQExpansion (cuspDatumInftyGamma1 p) F =
         HahnSeries.single d c *
           ((∏ a : Fin ((p - 1) / 2),
-              (((NumberField.Cyclotomic.siegelEIntSeries p (a.1 + 1)).map
+              (((NumberField.Cyclotomic.siegelEIntSeries p (a.val + 1)).map
                 (Int.castRingHom ℂ) : LaurentSeries ℂ) ^ e a)) *
            (∏ a : Fin ((p - 1) / 2),
               ((NumberField.Cyclotomic.siegelFSeries p
-                (Complex.exp (2 * Real.pi * Complex.I / p)) (a.1 + 1) :
+                (Complex.exp (2 * Real.pi * Complex.I / p)) (a.val + 1) :
                   LaurentSeries ℂ) ^ f a))) := by
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / p)
   let E_an : Fin ((p - 1) / 2) → ℂ → ℂ := fun a q ↦
-    ∏' n : ℕ, (1 - q ^ (p * n + (a.1 + 1))) * (1 - q ^ (p * n + (p - (a.1 + 1))))
+    ∏' n : ℕ, (1 - q ^ (p * n + (a.val + 1))) * (1 - q ^ (p * n + (p - (a.val + 1))))
   let F_an : Fin ((p - 1) / 2) → ℂ → ℂ := fun a q ↦
-    ∏' n : ℕ, (1 - ζ ^ (a.1 + 1) * q ^ (n + 1)) * (1 - ζ ^ (p - (a.1 + 1)) * q ^ (n + 1))
+    ∏' n : ℕ, (1 - ζ ^ (a.val + 1) * q ^ (n + 1)) * (1 - ζ ^ (p - (a.val + 1)) * q ^ (n + 1))
   choose cE hcE0 hE_val hE_an hE_ser using fun a : Fin ((p - 1) / 2) ↦
-    exists_const_mul_siegelE_qSeries (p := p) (a := a.1 + 1) (Nat.succ_pos _)
-      (by have := a.2; omega)
+    exists_const_mul_siegelE_qSeries (p := p) (a := a.val + 1) (Nat.succ_pos _)
+      (by have := a.isLt; omega)
   choose cF hcF0 hF_val hF_an hF_ser using fun a : Fin ((p - 1) / 2) ↦
-    exists_const_mul_siegelF_qSeries (p := p) (a := a.1 + 1) (Nat.succ_pos _)
-      (by have := a.2; omega)
+    exists_const_mul_siegelF_qSeries (p := p) (a := a.val + 1) (Nat.succ_pos _)
+      (by have := a.isLt; omega)
   let C : ℂ := (∏ a : Fin ((p - 1) / 2), cE a ^ e a) * (∏ a : Fin ((p - 1) / 2), cF a ^ f a)
   have hC0 : C ≠ 0 := mul_ne_zero
     (Finset.prod_ne_zero_iff.mpr fun a _ ↦ zpow_ne_zero _ (hcE0 a))
     (Finset.prod_ne_zero_iff.mpr fun a _ ↦ zpow_ne_zero _ (hcF0 a))
   let α : ℝ :=
-    (∑ a : Fin ((p - 1) / 2), (e a : ℝ) * (p * bernoulliFun 2 ((a.1 + 1 : ℝ) / p) / 2)) +
+    (∑ a : Fin ((p - 1) / 2), (e a : ℝ) * (p * bernoulliFun 2 ((a.val + 1 : ℝ) / p) / 2)) +
       (∑ a : Fin ((p - 1) / 2), (f a : ℝ) * (1 / 12))
   let G : ℂ → ℂ := fun q ↦
     (∏ a : Fin ((p - 1) / 2), E_an a q ^ e a) * (∏ a : Fin ((p - 1) / 2), F_an a q ^ f a)
@@ -719,19 +695,19 @@ theorem exists_const_laurentQExpansion_siegelEF
       rw [Function.Periodic.qParam, Complex.ofReal_one, div_one]
     have hE' : ∀ a : Fin ((p - 1) / 2),
         (∏ k : Fin p,
-            TauCeti.ModularForm.siegelFunction ![(a.1 + 1 : ℝ) / p, (k.1 : ℝ) / p] τ) =
-          cE a * Complex.exp (p * Real.pi * Complex.I * bernoulliFun 2 ((a.1 + 1 : ℝ) / p) * τ) *
+            TauCeti.ModularForm.siegelFunction ![(a.val + 1 : ℝ) / p, (k.val : ℝ) / p] τ) =
+          cE a * Complex.exp (p * Real.pi * Complex.I * bernoulliFun 2 ((a.val + 1 : ℝ) / p) * τ) *
             E_an a (Function.Periodic.qParam 1 τ) := fun a ↦ by
       simpa only [Nat.cast_add, Nat.cast_one, hqeq] using hE_val a τ
     have hF' : ∀ a : Fin ((p - 1) / 2),
-        TauCeti.ModularForm.siegelFunction ![0, (a.1 + 1 : ℝ) / p] τ =
+        TauCeti.ModularForm.siegelFunction ![0, (a.val + 1 : ℝ) / p] τ =
           cF a * Complex.exp (Real.pi * Complex.I * τ / 6) *
             F_an a (Function.Periodic.qParam 1 τ) := fun a ↦ by
       simpa only [Nat.cast_add, Nat.cast_one, hqeq] using hF_val a τ
-    simp_rw [hE', hF', mul_zpow, Finset.prod_mul_distrib, ← Complex.exp_int_mul, ← Complex.exp_sum]
+    simp_rw [hE', hF', mul_zpow, Finset.prod_mul_distrib, ← exp_intCast_mul, ← Complex.exp_sum]
     have hexp_add :
         Complex.exp (∑ a : Fin ((p - 1) / 2),
-            (e a : ℂ) * (p * Real.pi * Complex.I * bernoulliFun 2 ((a.1 + 1 : ℝ) / p) * τ)) *
+            (e a : ℂ) * (p * Real.pi * Complex.I * bernoulliFun 2 ((a.val + 1 : ℝ) / p) * τ)) *
           Complex.exp (∑ a : Fin ((p - 1) / 2), (f a : ℂ) * (Real.pi * Complex.I * τ / 6)) =
           Complex.exp (2 * Real.pi * Complex.I * α * τ) := by
       rw [← Complex.exp_add]; congr 1
@@ -743,7 +719,7 @@ theorem exists_const_laurentQExpansion_siegelEF
     calc
       _ = ((∏ a, cE a ^ e a) * (∏ a, cF a ^ f a)) *
             (Complex.exp (∑ a,
-                (e a : ℂ) * (p * Real.pi * Complex.I * bernoulliFun 2 ((a.1 + 1 : ℝ) / p) * τ)) *
+                (e a : ℂ) * (p * Real.pi * Complex.I * bernoulliFun 2 ((a.val + 1 : ℝ) / p) * τ)) *
               Complex.exp (∑ a, (f a : ℂ) * (Real.pi * Complex.I * τ / 6))) *
             ((∏ a, E_an a (Function.Periodic.qParam 1 τ) ^ e a) *
               (∏ a, F_an a (Function.Periodic.qParam 1 τ) ^ f a)) := by ring
@@ -788,7 +764,7 @@ theorem exists_const_laurentQExpansion_siegelEF
           (fun z : ℍ ↦ ∏ a : Fin ((p - 1) / 2), F_an a (Function.Periodic.qParam 1 z) ^ f a)) := by
     ext τ; rw [hval τ, hd]
     change _ = C * Function.Periodic.qParam 1 τ ^ d * G (Function.Periodic.qParam 1 τ)
-    congr 2; rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_int_mul]
+    congr 2; rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← exp_intCast_mul]
     congr 1; push_cast; ring
   have hmero_q := meromorphicAt_cuspFunction_zpow
     (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1).meromorphicAt d
@@ -823,7 +799,7 @@ theorem exists_const_laurentQExpansion_siegelEF
     laurentQExpansion_finsetProd Finset.univ _ fun a _ ↦ hmero_F a]
   rw [show HahnSeries.C C * ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ^ d =
       HahnSeries.single d C by
-    rw [HahnSeries.ofPowerSeries_X, single_one_zpow, HahnSeries.C_apply,
+    rw [HahnSeries.ofPowerSeries_X, ← RatFunc.single_zpow d, HahnSeries.C_apply,
       HahnSeries.single_mul_single, zero_add, mul_one]]
   congr 1; congr 1
   · refine Finset.prod_congr rfl fun a _ ↦ ?_
@@ -843,7 +819,7 @@ private lemma linearIndependent_map_of_linearIndependent_laurentSeries
   let W : Submodule K (LaurentSeries K) := Submodule.span K (Set.range v)
   have : FiniteDimensional K W := FiniteDimensional.span_of_finite K (Set.finite_range v)
   let restrict (S : Finset ℤ) : W →ₗ[K] (S → K) :=
-    { toFun := fun x s ↦ x.1.coeff s.1
+    { toFun := fun x s ↦ x.val.coeff s.val
       map_add' := fun _ _ ↦ by ext s; simp
       map_smul' := fun _ _ ↦ by ext s; simp }
   let dims : Set ℕ := Set.range (fun S : Finset ℤ ↦ Module.finrank K (LinearMap.ker (restrict S)))
@@ -855,7 +831,7 @@ private lemma linearIndependent_map_of_linearIndependent_laurentSeries
   have hker_bot : LinearMap.ker (restrict S) = ⊥ := by
     by_contra hne
     obtain ⟨x, hxker, hxne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-    obtain ⟨n, hn⟩ : ∃ n : ℤ, x.1.coeff n ≠ 0 := by
+    obtain ⟨n, hn⟩ : ∃ n : ℤ, x.val.coeff n ≠ 0 := by
       by_contra hall; push Not at hall; exact hxne (Subtype.ext (HahnSeries.ext (funext hall)))
     have hlt : LinearMap.ker (restrict (insert n S)) < LinearMap.ker (restrict S) := by
       refine lt_of_le_of_ne (fun y hy ↦ ?_) (fun heq ↦ ?_)
@@ -867,7 +843,7 @@ private lemma linearIndependent_map_of_linearIndependent_laurentSeries
     have hdim_lt := Submodule.finrank_lt_finrank_of_lt hlt; rw [hS] at hdim_lt
     exact Nat.lt_wfRel.wf.not_lt_min dims (x := _) ⟨insert n S, rfl⟩ hdim_lt
   let T : (Fin k → K) →ₗ[K] (S → K) :=
-    { toFun := fun c s ↦ ∑ i : Fin k, c i * (v i).coeff s.1
+    { toFun := fun c s ↦ ∑ i : Fin k, c i * (v i).coeff s.val
       map_add' := fun _ _ ↦ by ext s; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by ext s; simp [mul_assoc, Finset.mul_sum] }
   have hT_ker : LinearMap.ker T = ⊥ := by
@@ -876,7 +852,8 @@ private lemma linearIndependent_map_of_linearIndependent_laurentSeries
       Submodule.sum_mem W fun i _ ↦ Submodule.smul_mem W _ (Submodule.subset_span ⟨i, rfl⟩)⟩
     have hx_ker : x ∈ LinearMap.ker (restrict S) := by
       rw [LinearMap.mem_ker]; ext s
-      have hcoeff : (∑ i : Fin k, c i • v i).coeff s.1 = ∑ i : Fin k, c i * (v i).coeff s.1 := by
+      have hcoeff : (∑ i : Fin k, c i • v i).coeff s.val =
+          ∑ i : Fin k, c i * (v i).coeff s.val := by
         simp [HahnSeries.coeff_sum, HahnSeries.coeff_smul]
       exact hcoeff.trans (congr_fun hc s)
     rw [hker_bot, Submodule.mem_bot] at hx_ker
@@ -887,12 +864,12 @@ private lemma linearIndependent_map_of_linearIndependent_laurentSeries
   have hMLT_C : (M_L.map φ) * (M_T.map φ) = 1 := by
     rw [← Matrix.map_mul, ← LinearMap.toMatrix'_comp, hLT, LinearMap.toMatrix'_id,
       Matrix.map_one φ (map_zero φ) (map_one φ)]
-  have hMT_entry : ∀ (s : S) (i : Fin k), M_T s i = (v i).coeff s.1 := fun s i ↦ by
+  have hMT_entry : ∀ (s : S) (i : Fin k), M_T s i = (v i).coeff s.val := fun s i ↦ by
     simp [M_T, LinearMap.toMatrix'_apply, T, Pi.single_apply]
   rw [Fintype.linearIndependent_iff]; intro c hc
   have hc_vec : (M_T.map φ).mulVec c = 0 := by
     ext s
-    have hcs := congr_arg (fun f : LaurentSeries ℂ ↦ f.coeff s.1) hc
+    have hcs := congr_arg (fun f : LaurentSeries ℂ ↦ f.coeff s.val) hc
     simp only [HahnSeries.coeff_zero, HahnSeries.coeff_sum, HahnSeries.coeff_smul,
       smul_eq_mul, HahnSeries.coeff_mapRingHom] at hcs
     simpa only [Matrix.mulVec, dotProduct, Matrix.map_apply, hMT_entry, mul_comm,
@@ -938,7 +915,7 @@ private lemma exists_clear_denominators {K : Type*} [Field K] [NumberField K]
   let ιK : NumberField.RingOfIntegers K →+* K := algebraMap (NumberField.RingOfIntegers K) K
   have hex : ∀ x : K, ∃ (r a : NumberField.RingOfIntegers K), r ≠ 0 ∧ ιK r * x = ιK a := fun x ↦ by
     obtain ⟨⟨a, r⟩, hr⟩ := IsLocalization.surj (nonZeroDivisors (NumberField.RingOfIntegers K)) x
-    exact ⟨r.1, a, nonZeroDivisors.ne_zero r.2, by simpa [ιK, mul_comm] using hr⟩
+    exact ⟨r.val, a, nonZeroDivisors.ne_zero r.property, by simpa [ιK, mul_comm] using hr⟩
   choose rA aA hrA0 haA using fun i ↦ hex (cA i)
   choose rB aB hrB0 haB using fun i ↦ hex (cB i)
   refine ⟨(∏ i ∈ s, rA i) * (∏ i ∈ s, rB i),
@@ -966,7 +943,7 @@ private lemma linearIndependent_j_mul_g_of_orbit {p : ℕ}
     (N : ℕ) :
     let jtilde := Subgroup.compactifiedQuotientComap
       (Gamma p).map_sl2zToPSL2R_le_range_psl2zToPSL2R TauCeti.ModularGroup.jMeromorphicFunction
-    LinearIndependent ℂ (fun ab : Fin N × Fin S.card ↦ jtilde ^ ab.1.1 * g ^ ab.2.1) := by
+    LinearIndependent ℂ (fun ab : Fin N × Fin S.card ↦ jtilde ^ ab.1.val * g ^ ab.2.val) := by
   classical
   intro jtilde
   let act : SL(2, ZMod p) → _ := fun σ ↦ MulOpposite.unop (TauCeti.modularFunctionActionZMod p σ)
@@ -974,10 +951,10 @@ private lemma linearIndependent_j_mul_g_of_orbit {p : ℕ}
     TauCeti.unop_modularFunctionActionZMod_compactifiedQuotientComap σ _
   rw [Fintype.linearIndependent_iff]; intro c hc
   let Cpoly : Fin S.card → ℂ[X] :=
-    fun b ↦ ∑ a : Fin N, Polynomial.C (c (a, b)) * Polynomial.X ^ a.1
+    fun b ↦ ∑ a : Fin N, Polynomial.C (c (a, b)) * Polynomial.X ^ a.val
   let H : Polynomial (TauCeti.RiemannSurface.MeromorphicFunction
       ((Gamma p).map sl2zToPSL2R).CompactifiedQuotient) :=
-    ∑ b : Fin S.card, Polynomial.C (Polynomial.aeval jtilde (Cpoly b)) * Polynomial.X ^ b.1
+    ∑ b : Fin S.card, Polynomial.C (Polynomial.aeval jtilde (Cpoly b)) * Polynomial.X ^ b.val
   have hH_eval0 : H.eval g = 0 := by
     simp only [H, Cpoly]
     rw [show Polynomial.eval g _ = _ from map_sum (Polynomial.evalRingHom g) _ _]
@@ -989,7 +966,7 @@ private lemma linearIndependent_j_mul_g_of_orbit {p : ℕ}
     simp only [H, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
       Polynomial.map_X]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    change Polynomial.C (act σ (Polynomial.aeval jtilde (Cpoly b))) * Polynomial.X ^ b.1 = _
+    change Polynomial.C (act σ (Polynomial.aeval jtilde (Cpoly b))) * Polynomial.X ^ b.val = _
     rw [← Polynomial.aeval_algHom_apply, hact_j σ]
   have hH0 : H = 0 := by
     by_contra hne
@@ -1003,27 +980,27 @@ private lemma linearIndependent_j_mul_g_of_orbit {p : ℕ}
     have hdeg_lt : H.natDegree < S.card := by
       refine lt_of_le_of_lt (Polynomial.natDegree_sum_le _ _) ?_
       change Finset.univ.sup (fun b : Fin S.card ↦
-        (Polynomial.C (Polynomial.aeval jtilde (Cpoly b)) * Polynomial.X ^ b.1).natDegree)
+        (Polynomial.C (Polynomial.aeval jtilde (Cpoly b)) * Polynomial.X ^ b.val).natDegree)
           < S.card
       rw [Finset.sup_lt_iff (Finset.card_pos.mpr ⟨g, hg_mem⟩)]
-      exact fun b _ ↦ lt_of_le_of_lt (Polynomial.natDegree_C_mul_X_pow_le _ _) b.2
+      exact fun b _ ↦ lt_of_le_of_lt (Polynomial.natDegree_C_mul_X_pow_le _ _) b.isLt
     have := Polynomial.card_roots' H
     omega
   intro ⟨a, b⟩
   have hCb_eval0 : Polynomial.aeval jtilde (Cpoly b) = 0 := by
-    have hHb := congr_arg (fun q ↦ q.coeff b.1) hH0
+    have hHb := congr_arg (fun q ↦ q.coeff b.val) hH0
     simp only [H, Polynomial.coeff_zero] at hHb
     have hsum : (∑ b' : Fin S.card,
-        Polynomial.C (Polynomial.aeval jtilde (Cpoly b')) * Polynomial.X ^ b'.1).coeff b.1 =
+        Polynomial.C (Polynomial.aeval jtilde (Cpoly b')) * Polynomial.X ^ b'.val).coeff b.val =
         ∑ b' : Fin S.card,
-          (Polynomial.C (Polynomial.aeval jtilde (Cpoly b')) * Polynomial.X ^ b'.1).coeff b.1 :=
-      map_sum (Polynomial.lcoeff _ b.1) _ _
+          (Polynomial.C (Polynomial.aeval jtilde (Cpoly b')) * Polynomial.X ^ b'.val).coeff b.val :=
+      map_sum (Polynomial.lcoeff _ b.val) _ _
     rw [hsum] at hHb
     simp only [Polynomial.coeff_C_mul_X_pow] at hHb
     rw [Finset.sum_eq_single b] at hHb
     · simpa using hHb
     · intro b' _ hb'
-      exact ite_eq_right_iff.mpr fun (h : b.1 = b'.1) ↦ absurd (Fin.ext h.symm) hb'
+      exact ite_eq_right_iff.mpr fun (h : b.val = b'.val) ↦ absurd (Fin.ext h.symm) hb'
     · intro hnot; exact absurd (Finset.mem_univ b) hnot
   have hCb0 : Cpoly b = 0 := by
     by_contra hne
@@ -1031,17 +1008,17 @@ private lemma linearIndependent_j_mul_g_of_orbit {p : ℕ}
     apply Subgroup.compactifiedQuotientComap_injective
       (Gamma p).map_sl2zToPSL2R_le_range_psl2zToPSL2R
     simpa only [Polynomial.aeval_algHom_apply, map_zero, jtilde] using hCb_eval0
-  have hca := congr_arg (fun q : ℂ[X] ↦ q.coeff a.1) hCb0
+  have hca := congr_arg (fun q : ℂ[X] ↦ q.coeff a.val) hCb0
   simp only [Cpoly, Polynomial.coeff_zero] at hca
-  have hsum_a : (∑ a' : Fin N, Polynomial.C (c (a', b)) * Polynomial.X ^ a'.1).coeff a.1 =
-      ∑ a' : Fin N, (Polynomial.C (c (a', b)) * Polynomial.X ^ a'.1).coeff a.1 :=
-    map_sum (Polynomial.lcoeff ℂ a.1) _ _
+  have hsum_a : (∑ a' : Fin N, Polynomial.C (c (a', b)) * Polynomial.X ^ a'.val).coeff a.val =
+      ∑ a' : Fin N, (Polynomial.C (c (a', b)) * Polynomial.X ^ a'.val).coeff a.val :=
+    map_sum (Polynomial.lcoeff ℂ a.val) _ _
   rw [hsum_a] at hca
   simp only [Polynomial.coeff_C_mul_X_pow] at hca
   rw [Finset.sum_eq_single a] at hca
   · simpa using hca
   · intro a' _ ha'
-    exact ite_eq_right_iff.mpr fun (h : a.1 = a'.1) ↦ absurd (Fin.ext h.symm) ha'
+    exact ite_eq_right_iff.mpr fun (h : a.val = a'.val) ↦ absurd (Fin.ext h.symm) ha'
   · intro hnot; exact absurd (Finset.mem_univ a) hnot
 
 private lemma exists_poly_relation_over_j_of_stabilizer_Gamma1 {p : ℕ} [NeZero p]
@@ -1056,9 +1033,9 @@ private lemma exists_poly_relation_over_j_of_stabilizer_Gamma1 {p : ℕ} [NeZero
     ∃ (m N : ℕ) (A B : Fin m → ℂ[X]),
       (∀ b, (A b).natDegree < N ∧ (B b).natDegree < N) ∧
       (∃ b, A b ≠ 0) ∧
-      ((∑ b : Fin m, Polynomial.aeval j₁ (A b) * g ^ b.1) * u =
-        ∑ b : Fin m, Polynomial.aeval j₁ (B b) * g ^ b.1) ∧
-      LinearIndependent ℂ (fun ab : Fin N × Fin m ↦ j₁ ^ ab.1.1 * g ^ ab.2.1) := by
+      ((∑ b : Fin m, Polynomial.aeval j₁ (A b) * g ^ b.val) * u =
+        ∑ b : Fin m, Polynomial.aeval j₁ (B b) * g ^ b.val) ∧
+      LinearIndependent ℂ (fun ab : Fin N × Fin m ↦ j₁ ^ ab.1.val * g ^ ab.2.val) := by
   classical
   intro j₁
   let hle : (Gamma p).map sl2zToPSL2R ≤ (Gamma1 p).map sl2zToPSL2R :=
@@ -1220,38 +1197,38 @@ private lemma exists_poly_relation_over_j_of_stabilizer_Gamma1 {p : ℕ} [NeZero
         (TauCeti.ModularGroup.aeval_jMeromorphicFunction_ne_zero r.denom_ne_zero)]
     simpa only [map_mul, Polynomial.aeval_algHom_apply, jtilde] using congr_arg
       (Subgroup.compactifiedQuotientComap (Gamma p).map_sl2zToPSL2R_le_range_psl2zToPSL2R) hGmul
-  choose numP denP hdenP0 hP_eq using fun b : Fin S.card ↦ hfixed_rat (P'.coeff b.1) fun σ ↦ by
-    have h1 := congr_arg (fun q ↦ q.coeff b.1) (hP'_map σ); rwa [Polynomial.coeff_map] at h1
-  choose numR denR hdenR0 hR_eq using fun b : Fin S.card ↦ hfixed_rat (R.coeff b.1) fun σ ↦ by
-    have h1 := congr_arg (fun q ↦ q.coeff b.1) (hR_map σ); rwa [Polynomial.coeff_map] at h1
+  choose numP denP hdenP0 hP_eq using fun b : Fin S.card ↦ hfixed_rat (P'.coeff b.val) fun σ ↦ by
+    have h1 := congr_arg (fun q ↦ q.coeff b.val) (hP'_map σ); rwa [Polynomial.coeff_map] at h1
+  choose numR denR hdenR0 hR_eq using fun b : Fin S.card ↦ hfixed_rat (R.coeff b.val) fun σ ↦ by
+    have h1 := congr_arg (fun q ↦ q.coeff b.val) (hR_map σ); rwa [Polynomial.coeff_map] at h1
   let Q : ℂ[X] := (∏ b : Fin S.card, denP b) * (∏ b : Fin S.card, denR b)
   let A_poly : Fin S.card → ℂ[X] := fun b ↦
     numP b * (∏ b' ∈ Finset.univ.erase b, denP b') * (∏ b' : Fin S.card, denR b')
   let B_poly : Fin S.card → ℂ[X] := fun b ↦
     numR b * (∏ b' : Fin S.card, denP b') * (∏ b' ∈ Finset.univ.erase b, denR b')
   have hA_eq : ∀ b : Fin S.card,
-      Polynomial.aeval jtilde Q * P'.coeff b.1 = Polynomial.aeval jtilde (A_poly b) := fun b ↦ by
+      Polynomial.aeval jtilde Q * P'.coeff b.val = Polynomial.aeval jtilde (A_poly b) := fun b ↦ by
     simp only [Q, A_poly, map_mul, map_prod]
     rw [← Finset.mul_prod_erase Finset.univ (fun b' ↦ Polynomial.aeval jtilde (denP b'))
       (Finset.mem_univ b)]
-    calc _ = (P'.coeff b.1 * Polynomial.aeval jtilde (denP b)) *
+    calc _ = (P'.coeff b.val * Polynomial.aeval jtilde (denP b)) *
               (∏ b' ∈ Finset.univ.erase b, Polynomial.aeval jtilde (denP b')) *
               (∏ b' : Fin S.card, Polynomial.aeval jtilde (denR b')) := by ring
       _ = _ := by rw [hP_eq b]
   have hB_eq : ∀ b : Fin S.card,
-      Polynomial.aeval jtilde Q * R.coeff b.1 = Polynomial.aeval jtilde (B_poly b) := fun b ↦ by
+      Polynomial.aeval jtilde Q * R.coeff b.val = Polynomial.aeval jtilde (B_poly b) := fun b ↦ by
     simp only [Q, B_poly, map_mul, map_prod]
     rw [← Finset.mul_prod_erase Finset.univ (fun b' ↦ Polynomial.aeval jtilde (denR b'))
       (Finset.mem_univ b)]
-    calc _ = (R.coeff b.1 * Polynomial.aeval jtilde (denR b)) *
+    calc _ = (R.coeff b.val * Polynomial.aeval jtilde (denR b)) *
               (∏ b' : Fin S.card, Polynomial.aeval jtilde (denP b')) *
               (∏ b' ∈ Finset.univ.erase b, Polynomial.aeval jtilde (denR b')) := by ring
       _ = _ := by rw [hR_eq b]
-  have hsumA : ∑ b : Fin S.card, Polynomial.aeval jtilde (A_poly b) * gtilde ^ b.1 =
+  have hsumA : ∑ b : Fin S.card, Polynomial.aeval jtilde (A_poly b) * gtilde ^ b.val =
       Polynomial.aeval jtilde Q * P'.eval gtilde := by
     rw [Polynomial.eval_eq_sum_range' hP'_deg, ← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
     exact Finset.sum_congr rfl fun b _ ↦ by rw [← mul_assoc, hA_eq b]
-  have hsumB : ∑ b : Fin S.card, Polynomial.aeval jtilde (B_poly b) * gtilde ^ b.1 =
+  have hsumB : ∑ b : Fin S.card, Polynomial.aeval jtilde (B_poly b) * gtilde ^ b.val =
       Polynomial.aeval jtilde Q * R.eval gtilde := by
     rw [Polynomial.eval_eq_sum_range' hR_deg, ← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
     exact Finset.sum_congr rfl fun b _ ↦ by rw [← mul_assoc, hB_eq b]
@@ -1275,15 +1252,15 @@ private lemma exists_poly_relation_over_j_of_stabilizer_Gamma1 {p : ℕ} [NeZero
       rw [← hsumA]; exact Finset.sum_eq_zero fun b _ ↦ by rw [hall b, map_zero, zero_mul]
     exact (mul_ne_zero hQj0 hP'_eval) h0
   · apply Subgroup.compactifiedQuotientComap_injective hle
-    change ι₁ ((∑ b : Fin S.card, Polynomial.aeval j₁ (A_poly b) * g ^ b.1) * u) =
-      ι₁ (∑ b : Fin S.card, Polynomial.aeval j₁ (B_poly b) * g ^ b.1)
+    change ι₁ ((∑ b : Fin S.card, Polynomial.aeval j₁ (A_poly b) * g ^ b.val) * u) =
+      ι₁ (∑ b : Fin S.card, Polynomial.aeval j₁ (B_poly b) * g ^ b.val)
     simp only [map_mul, map_sum, map_pow, ← Polynomial.aeval_algHom_apply, hι₁_j]
-    change (∑ b : Fin S.card, Polynomial.aeval jtilde (A_poly b) * gtilde ^ b.1) * utilde =
-      ∑ b : Fin S.card, Polynomial.aeval jtilde (B_poly b) * gtilde ^ b.1
+    change (∑ b : Fin S.card, Polynomial.aeval jtilde (A_poly b) * gtilde ^ b.val) * utilde =
+      ∑ b : Fin S.card, Polynomial.aeval jtilde (B_poly b) * gtilde ^ b.val
     rw [hsumA, hsumB, mul_assoc]
     exact congr_arg (Polynomial.aeval jtilde Q * ·) hR_eval
   · rw [Fintype.linearIndependent_iff]; intro c hc
-    have hE0 : ∑ ab : Fin N × Fin S.card, c ab • (jtilde ^ ab.1.1 * gtilde ^ ab.2.1) = 0 := by
+    have hE0 : ∑ ab : Fin N × Fin S.card, c ab • (jtilde ^ ab.1.val * gtilde ^ ab.2.val) = 0 := by
       simpa only [map_sum, _root_.map_smul, map_mul, map_pow, map_zero, hι₁_j, gtilde] using
         congr_arg ι₁ hc
     have hS_orb : ∀ x ∈ S, ∃ σ : SL(2, ZMod p), act σ gtilde = x := fun x hx ↦ by
@@ -1295,11 +1272,6 @@ private lemma mapRingHom_smul {R S : Type*} [CommRing R] [CommRing S] (f : R →
     (x : LaurentSeries R) :
     HahnSeries.mapRingHom f (r • x) = f r • HahnSeries.mapRingHom f x := by
   ext n; simp only [HahnSeries.coeff_mapRingHom, HahnSeries.coeff_smul, smul_eq_mul, map_mul]
-
-private lemma mapRingHom_single {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (d : ℤ) (r : R) :
-    HahnSeries.mapRingHom f (HahnSeries.single d r) = HahnSeries.single d (f r) := by
-  ext n; simp [HahnSeries.coeff_mapRingHom, HahnSeries.coeff_single]; split_ifs <;> simp
 
 private lemma hahn_smul_mul_assoc {R : Type*} [CommRing R] (r : R) (x y : LaurentSeries R) :
     (r • x) * y = r • (x * y) := by
@@ -1370,26 +1342,28 @@ theorem exists_mul_eq_ringOfIntegers_of_stabilizer_Gamma1
     rw [← RingHom.comp_apply, ← HahnSeries.mapRingHom_comp]; exact hGO
   have hUK_map : HahnSeries.mapRingHom φ UK = UL := by
     rw [show UL = HahnSeries.single d (1 : ℂ) * (U.map φ : LaurentSeries ℂ) from hu,
-      map_mul, mapRingHom_single, map_one, HahnSeries.mapRingHom_apply,
+      map_mul, HahnSeries.mapRingHom_single, map_one, HahnSeries.mapRingHom_apply,
       HahnSeries.map_ofPowerSeries]
-  have hlinIndep_C : LinearIndependent ℂ (fun ab : Fin N × Fin m ↦ J ^ ab.1.1 * G ^ ab.2.1) := by
+  have hlinIndep_C : LinearIndependent ℂ
+      (fun ab : Fin N × Fin m ↦ J ^ ab.1.val * G ^ ab.2.val) := by
     rw [Fintype.linearIndependent_iff]; intro c hc
-    have h1 : Lq (∑ ab : Fin N × Fin m, c ab • (j₁ ^ ab.1.1 * g ^ ab.2.1)) = 0 := by
+    have h1 : Lq (∑ ab : Fin N × Fin m, c ab • (j₁ ^ ab.1.val * g ^ ab.2.val)) = 0 := by
       simpa only [map_sum, laurentQExpansion_smul, map_mul, map_pow, Lq, J, G] using hc
     exact Fintype.linearIndependent_iff.mp hlinIndep_E₁ c
       (Subgroup.CompactifiedQuotient.laurentQExpansion_injective (cuspDatumInftyGamma1 p)
         (h1.trans (map_zero Lq).symm))
   let fam : (Fin N × Fin m) ⊕ (Fin N × Fin m) → LaurentSeries K
-    | Sum.inl ab => JK ^ ab.1.1 * GK ^ ab.2.1 * UK
-    | Sum.inr ab => -(JK ^ ab.1.1 * GK ^ ab.2.1)
+    | Sum.inl ab => JK ^ ab.1.val * GK ^ ab.2.val * UK
+    | Sum.inr ab => -(JK ^ ab.1.val * GK ^ ab.2.val)
   have hdep_C : ¬ LinearIndependent ℂ (fun i ↦ HahnSeries.mapRingHom φ (fam i)) := by
     intro hind
     let coeff : (Fin N × Fin m) ⊕ (Fin N × Fin m) → ℂ
-      | Sum.inl ab => (A_poly ab.2).coeff ab.1.1
-      | Sum.inr ab => (B_poly ab.2).coeff ab.1.1
+      | Sum.inl ab => (A_poly ab.2).coeff ab.1.val
+      | Sum.inr ab => (B_poly ab.2).coeff ab.1.val
     have hpoly_exp : ∀ (P : Fin m → ℂ[X]), (∀ b, (P b).natDegree < N) →
-        Lq (∑ b : Fin m, Polynomial.aeval j₁ (P b) * g ^ b.1) =
-          ∑ ab : Fin N × Fin m, (P ab.2).coeff ab.1.1 • (J ^ ab.1.1 * G ^ ab.2.1) := fun P hP ↦ by
+        Lq (∑ b : Fin m, Polynomial.aeval j₁ (P b) * g ^ b.val) =
+          ∑ ab : Fin N × Fin m, (P ab.2).coeff ab.1.val • (J ^ ab.1.val * G ^ ab.2.val) :=
+              fun P hP ↦ by
       rw [map_sum, Fintype.sum_prod_type_right]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       rw [map_mul, map_pow, Polynomial.aeval_eq_sum_range' (hP b), map_sum,
@@ -1404,8 +1378,9 @@ theorem exists_mul_eq_ringOfIntegers_of_stabilizer_Gamma1
       simp only [coeff, fam, map_mul, map_pow, map_neg, hJK_map, hGK_map, hUK_map, smul_neg,
         Finset.sum_neg_distrib]
       rw [← sub_eq_add_neg, sub_eq_zero]
-      have hlhs : ∑ x : Fin N × Fin m, (A_poly x.2).coeff x.1.1 • (J ^ x.1.1 * G ^ x.2.1 * UL) =
-          (∑ x : Fin N × Fin m, (A_poly x.2).coeff x.1.1 • (J ^ x.1.1 * G ^ x.2.1)) * UL := by
+      have hlhs : ∑ x : Fin N × Fin m, (A_poly x.2).coeff x.1.val •
+          (J ^ x.1.val * G ^ x.2.val * UL) =
+          (∑ x : Fin N × Fin m, (A_poly x.2).coeff x.1.val • (J ^ x.1.val * G ^ x.2.val)) * UL := by
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun x _ ↦ (hahn_smul_mul_assoc _ _ _).symm
       rw [hlhs]; exact hrel_L
@@ -1422,13 +1397,13 @@ theorem exists_mul_eq_ringOfIntegers_of_stabilizer_Gamma1
   rcases hdep_K with ⟨cK, hcK_sum, i₀, hi₀⟩
   let cA : Fin N × Fin m → K := fun ab ↦ cK (Sum.inl ab)
   let cB : Fin N × Fin m → K := fun ab ↦ cK (Sum.inr ab)
-  let AK : LaurentSeries K := ∑ ab : Fin N × Fin m, cA ab • (JK ^ ab.1.1 * GK ^ ab.2.1)
-  let BK : LaurentSeries K := ∑ ab : Fin N × Fin m, cB ab • (JK ^ ab.1.1 * GK ^ ab.2.1)
+  let AK : LaurentSeries K := ∑ ab : Fin N × Fin m, cA ab • (JK ^ ab.1.val * GK ^ ab.2.val)
+  let BK : LaurentSeries K := ∑ ab : Fin N × Fin m, cB ab • (JK ^ ab.1.val * GK ^ ab.2.val)
   have hAK_mul : AK * UK = BK := by
     rw [Fintype.sum_sum_type] at hcK_sum
     simp only [fam, smul_neg, Finset.sum_neg_distrib, ← sub_eq_add_neg, sub_eq_zero] at hcK_sum
     have hlhs : AK * UK =
-        ∑ x : Fin N × Fin m, cK (Sum.inl x) • (JK ^ x.1.1 * GK ^ x.2.1 * UK) := by
+        ∑ x : Fin N × Fin m, cK (Sum.inl x) • (JK ^ x.1.val * GK ^ x.2.val * UK) := by
       simp only [AK, cA, Finset.sum_mul]
       exact Finset.sum_congr rfl fun x _ ↦ hahn_smul_mul_assoc _ _ _
     rw [hlhs]; exact hcK_sum
@@ -1436,9 +1411,9 @@ theorem exists_mul_eq_ringOfIntegers_of_stabilizer_Gamma1
     intro h0
     have hBK0 : BK = 0 := by rw [← hAK_mul, h0, zero_mul]
     have hzero_coeff : ∀ (c : Fin N × Fin m → K),
-        (∑ p : Fin N × Fin m, c p • (JK ^ p.1.1 * GK ^ p.2.1) = 0) → ∀ ab, c ab = 0 :=
+        (∑ p : Fin N × Fin m, c p • (JK ^ p.1.val * GK ^ p.2.val) = 0) → ∀ ab, c ab = 0 :=
           fun c hc ab ↦ by
-      have hmap0 : ∑ p : Fin N × Fin m, φ (c p) • (J ^ p.1.1 * G ^ p.2.1) = 0 := by
+      have hmap0 : ∑ p : Fin N × Fin m, φ (c p) • (J ^ p.1.val * G ^ p.2.val) = 0 := by
         simpa only [map_sum, mapRingHom_smul, map_mul, map_pow, map_zero, hJK_map, hGK_map] using
           congr_arg (HahnSeries.mapRingHom φ) hc
       exact φ.injective (by simpa using Fintype.linearIndependent_iff.mp hlinIndep_C _ hmap0 ab)
@@ -1447,12 +1422,12 @@ theorem exists_mul_eq_ringOfIntegers_of_stabilizer_Gamma1
     · exact hi₀ (hzero_coeff cB hBK0 ab)
   obtain ⟨D, aO, bO, hD0, haO, hbO⟩ := exists_clear_denominators Finset.univ cA cB
   let AO : LaurentSeries (NumberField.RingOfIntegers K) :=
-    (∑ ab : Fin N × Fin m, aO ab • (JO ^ ab.1.1 * GO ^ ab.2.1)) * HahnSeries.single d 1
+    (∑ ab : Fin N × Fin m, aO ab • (JO ^ ab.1.val * GO ^ ab.2.val)) * HahnSeries.single d 1
   let BO : LaurentSeries (NumberField.RingOfIntegers K) :=
-    ∑ ab : Fin N × Fin m, bO ab • (JO ^ ab.1.1 * GO ^ ab.2.1)
+    ∑ ab : Fin N × Fin m, bO ab • (JO ^ ab.1.val * GO ^ ab.2.val)
   have hAO_map : HahnSeries.mapRingHom ιK AO = (ιK D • AK) * HahnSeries.single d (1 : K) := by
-    simp only [AO, AK, map_mul, map_sum, mapRingHom_smul, mapRingHom_single, map_pow, map_one,
-      Finset.smul_sum, smul_smul]
+    simp only [AO, AK, map_mul, map_sum, mapRingHom_smul, HahnSeries.mapRingHom_single, map_pow,
+      map_one, Finset.smul_sum, smul_smul]
     congr 1; refine Finset.sum_congr rfl fun ab _ ↦ ?_
     rw [← haO ab (Finset.mem_univ ab)]
   have hBO_map : HahnSeries.mapRingHom ιK BO = ιK D • BK := by

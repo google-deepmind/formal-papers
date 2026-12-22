@@ -354,7 +354,7 @@ theorem bogovskiiRawCoord_add_left {η : Euclid3 → ℝ} (hηc : Continuous η)
         (h (x + w) * (η (x - s • w) : ℂ) + h (x + s • w) * (η (x - w) : ℂ)) * (w j : ℂ)) := by
       rw [continuous_iff_continuousAt]
       intro s₀
-      have hc := TauCeti.continuousAt_integral_smul_of_continuousOn hμ_int continuous_subtype_val
+      have hc := TauCeti.continuousAt_integral_smul_of_continuousOn hμ_int continuous_subtypeVal
         isOpen_univ (continuous_bogovskii_inner hηc hhc j x).continuousOn
         (x₀ := s₀) (fun _ ↦ mem_univ _)
       refine hc.congr (Eventually.of_forall fun s ↦ ?_)
@@ -479,7 +479,7 @@ private lemma continuous_bogovskiiRawCoord {η : Euclid3 → ℝ} (hηc : Contin
   let G_inner : Euclid3 × ℝ → ℂ := fun p ↦ ∫ w : K_w, (1 : ℝ) • F_w (p, (w : Euclid3))
     ∂(volume.comap Subtype.val)
   have hG_inner : Continuous G_inner := continuous_iff_continuousAt.mpr fun p₀ ↦
-    TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w continuous_subtype_val isOpen_univ
+    TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w continuous_subtypeVal isOpen_univ
       hF_w.continuousOn (x₀ := p₀) (fun _ ↦ mem_univ _)
   let K_s : Set ℝ := Icc (0 : ℝ) 1
   have hK_s_cpt : CompactSpace K_s := isCompact_iff_compactSpace.mp isCompact_Icc
@@ -490,7 +490,7 @@ private lemma continuous_bogovskiiRawCoord {η : Euclid3 → ℝ} (hηc : Contin
   have houter : Continuous (fun x : Euclid3 ↦
       -∫ s : K_s, (1 : ℝ) • F_s (x, (s : ℝ)) ∂(volume.comap Subtype.val)) :=
     (continuous_iff_continuousAt.mpr fun x₀ ↦
-      TauCeti.continuousAt_integral_smul_of_continuousOn hμ_s continuous_subtype_val isOpen_univ
+      TauCeti.continuousAt_integral_smul_of_continuousOn hμ_s continuous_subtypeVal isOpen_univ
         hF_s.continuousOn (x₀ := x₀) (fun _ ↦ mem_univ _)).neg
   have heq : bogovskiiRawCoord η h j = fun x : Euclid3 ↦
       -∫ s : K_s, (1 : ℝ) • F_s (x, (s : ℝ)) ∂(volume.comap Subtype.val) := by
@@ -519,7 +519,7 @@ theorem contDiff_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : ContDiff ℝ �
     ∂(volume.comap Subtype.val)
   have hG_inner : ContDiff ℝ ∞ G_inner := by
     rw [← contDiffOn_univ]
-    exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_w continuous_subtype_val isOpen_univ
+    exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_w continuous_subtypeVal isOpen_univ
       (contDiff_bogovskii_inner hη hh j).contDiffOn (fun _ _ _ ↦ mem_univ _)
   let K_s : Set ℝ := Icc (0 : ℝ) 1
   have hK_s_cpt : CompactSpace K_s := isCompact_iff_compactSpace.mp isCompact_Icc
@@ -531,7 +531,7 @@ theorem contDiff_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : ContDiff ℝ �
       -∫ s : K_s, (1 : ℝ) • F_s (x, (s : ℝ)) ∂(volume.comap Subtype.val)) := by
     refine ContDiff.neg ?_
     rw [← contDiffOn_univ]
-    exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_s continuous_subtype_val isOpen_univ
+    exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_s continuous_subtypeVal isOpen_univ
       hF_s.contDiffOn (fun _ _ _ ↦ mem_univ _)
   have heq : bogovskiiRawCoord η h j = fun x : Euclid3 ↦
       -∫ s : K_s, (1 : ℝ) • F_s (x, (s : ℝ)) ∂(volume.comap Subtype.val) := by
@@ -608,7 +608,7 @@ theorem partialDerivComplex_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : Cont
     ∂(volume.comap Subtype.val)
   have hG_inner : ContDiff ℝ ∞ G_inner := by
     rw [← contDiffOn_univ]
-    exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_w continuous_subtype_val isOpen_univ
+    exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_w continuous_subtypeVal isOpen_univ
       hF_w.contDiffOn (fun _ _ _ ↦ mem_univ _)
   let F_s : Euclid3 × ℝ → ℂ := fun p ↦ ((1 + p.2) ^ 2 : ℂ) * G_inner p
   have hF_s : ContDiff ℝ ∞ F_s :=
@@ -623,11 +623,11 @@ theorem partialDerivComplex_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : Cont
     rw [integral_subtype_comap (f := fun w : Euclid3 ↦ F_w ((y, s), w)) measurableSet_closedBall,
       bogovskii_inner_eq_setIntegral_closedBall hηR hhR j y hs.1]
   let ek : Euclid3 := EuclideanSpace.single k 1
-  have hfd_s := (TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_s continuous_subtype_val
+  have hfd_s := (TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_s continuous_subtypeVal
     isOpen_univ (hF_s.of_le (by simp)).contDiffOn (x₀ := x) (fun _ ↦ mem_univ _)).neg
   have hfd_s_int : Integrable (fun s : K_s ↦
       (1 : ℝ) • fderiv ℝ (fun y : Euclid3 ↦ F_s (y, (s : ℝ))) x) (volume.comap Subtype.val) :=
-    TauCeti.integrable_smul_of_continuousOn hμ_s continuous_subtype_val
+    TauCeti.integrable_smul_of_continuousOn hμ_s continuous_subtypeVal
       (ContDiffOn.fderiv_partial_of_isOpen (m := 0)
         (hF_s.of_le (by simp)).contDiffOn isOpen_univ).continuousOn (fun _ ↦ mem_univ _)
   have hstep1 : partialDerivComplex k (bogovskiiRawCoord η h j) x =
@@ -652,12 +652,12 @@ theorem partialDerivComplex_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : Cont
     let F_ws : Euclid3 × Euclid3 → ℂ := fun q ↦ F_w ((q.1, (s : ℝ)), q.2)
     have hF_ws : ContDiff ℝ ∞ F_ws :=
       hF_w.comp (((contDiff_fst.prodMk contDiff_const).prodMk contDiff_snd))
-    have hfd_w := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_w continuous_subtype_val
+    have hfd_w := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_w continuous_subtypeVal
       isOpen_univ (hF_ws.of_le (by simp)).contDiffOn (x₀ := x) (fun _ ↦ mem_univ _)
     have hfd_w_int : Integrable (fun w : K_w ↦
         (1 : ℝ) • fderiv ℝ (fun y : Euclid3 ↦ F_ws (y, (w : Euclid3))) x)
         (volume.comap Subtype.val) :=
-      TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtype_val
+      TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtypeVal
         (ContDiffOn.fderiv_partial_of_isOpen (m := 0)
           (hF_ws.of_le (by simp)).contDiffOn isOpen_univ).continuousOn (fun _ ↦ mem_univ _)
     rw [(hfd_w.const_mul ((1 + (s : ℝ)) ^ 2 : ℂ)).fderiv, smul_apply, smul_eq_mul]; congr 1
@@ -698,7 +698,7 @@ theorem partialDerivComplex_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : Cont
         (h' (x + (w : Euclid3)) * (η' (x - (s : ℝ) • (w : Euclid3)) : ℂ) +
           h' (x + (s : ℝ) • (w : Euclid3)) * (η' (x - (w : Euclid3)) : ℂ)) *
           (((w : Euclid3) j : ℝ) : ℂ)) (volume.comap Subtype.val) := fun η' h' hη'c hh'c s ↦ by
-    simpa only [one_smul] using TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtype_val
+    simpa only [one_smul] using TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtypeVal
       (continuous_bogovskii_inner hη'c hh'c j x).continuousOn (x := (s : ℝ)) (fun _ ↦ mem_univ _)
   have h_int_s' : ∀ (η' : Euclid3 → ℝ) (h' : Euclid3 → ℂ), Continuous η' → Continuous h' →
       Integrable (fun s : K_s ↦ ((1 + (s : ℝ)) ^ 2 : ℂ) * ∫ w : K_w,
@@ -711,7 +711,7 @@ theorem partialDerivComplex_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : Cont
           h' (x + s • (w : Euclid3)) * (η' (x - (w : Euclid3)) : ℂ)) *
           (((w : Euclid3) j : ℝ) : ℂ)) ∂(volume.comap Subtype.val)) := by
       rw [continuous_iff_continuousAt]
-      exact fun s₀ ↦ TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w continuous_subtype_val
+      exact fun s₀ ↦ TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w continuous_subtypeVal
         isOpen_univ (continuous_bogovskii_inner hη'c hh'c j x).continuousOn
         (x₀ := s₀) (fun _ ↦ mem_univ _)
     have hpc : Continuous (fun s : ℝ ↦ ((1 + s) ^ 2 : ℂ) * ∫ w : K_w,
@@ -720,7 +720,7 @@ theorem partialDerivComplex_bogovskiiRawCoord {η : Euclid3 → ℝ} (hη : Cont
           (((w : Euclid3) j : ℝ) : ℂ) ∂(volume.comap Subtype.val)) :=
       ((continuous_const.add Complex.continuous_ofReal).pow 2).mul
         (by simpa only [one_smul] using hIc)
-    simpa only [one_smul] using TauCeti.integrable_smul_of_continuousOn hμ_s continuous_subtype_val
+    simpa only [one_smul] using TauCeti.integrable_smul_of_continuousOn hμ_s continuous_subtypeVal
       (F := fun p : Unit × ℝ ↦ ((1 + p.2) ^ 2 : ℂ) * ∫ w : K_w,
         (h' (x + (w : Euclid3)) * (η' (x - p.2 • (w : Euclid3)) : ℂ) +
           h' (x + p.2 • (w : Euclid3)) * (η' (x - (w : Euclid3)) : ℂ)) *
@@ -907,11 +907,11 @@ private lemma bogovskii_div_euler_step {η : Euclid3 → ℝ} (hη : ContDiff �
       · simp [G, image_eq_zero_of_notMem_tsupport hm]
   have ha_deriv : ∀ s : ℝ, HasDerivAt a (a' s) s := by
     intro s
-    have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_w continuous_subtype_val
+    have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_w continuous_subtypeVal
       isOpen_univ (hF_cd.of_le (by simp)).contDiffOn (x₀ := s) (fun _ ↦ mem_univ _)
     have hint : Integrable (fun w : K_w ↦ (1 : ℝ) • fderiv ℝ (fun t : ℝ ↦ F (t, (w : Euclid3))) s)
         (volume.comap Subtype.val) :=
-      TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtype_val
+      TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtypeVal
         (ContDiffOn.fderiv_partial_of_isOpen (m := 0)
           (hF_cd.of_le (by simp)).contDiffOn isOpen_univ).continuousOn (fun _ ↦ mem_univ _)
     have h1 := hfd.hasDerivAt
@@ -933,11 +933,11 @@ private lemma bogovskii_div_euler_step {η : Euclid3 → ℝ} (hη : ContDiff �
     simp only [Complex.ofRealCLM_apply, map_neg]; ring
   have hb_deriv : ∀ s : ℝ, HasDerivAt b (b' s) s := by
     intro s
-    have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_w continuous_subtype_val
+    have hfd := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hμ_w continuous_subtypeVal
       isOpen_univ (hG_cd.of_le (by simp)).contDiffOn (x₀ := s) (fun _ ↦ mem_univ _)
     have hint : Integrable (fun w : K_w ↦ (1 : ℝ) • fderiv ℝ (fun t : ℝ ↦ G (t, (w : Euclid3))) s)
         (volume.comap Subtype.val) :=
-      TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtype_val
+      TauCeti.integrable_smul_of_continuousOn hμ_w continuous_subtypeVal
         (ContDiffOn.fderiv_partial_of_isOpen (m := 0)
           (hG_cd.of_le (by simp)).contDiffOn isOpen_univ).continuousOn (fun _ ↦ mem_univ _)
     have h1 := hfd.hasDerivAt
@@ -1054,7 +1054,7 @@ private lemma bogovskii_div_euler_step {η : Euclid3 → ℝ} (hη : ContDiff �
   have h_int_K : ∀ (g : Euclid3 → ℂ), Continuous g →
       Integrable (fun w : K_w ↦ g (w : Euclid3)) (volume.comap Subtype.val) := fun g hg ↦ by
     simpa only [one_smul] using TauCeti.integrable_smul_of_continuousOn hμ_w
-      continuous_subtype_val (F := fun p : Unit × Euclid3 ↦ g p.2)
+      continuous_subtypeVal (F := fun p : Unit × Euclid3 ↦ g p.2)
       (hg.comp continuous_snd).continuousOn (x := ()) (fun _ ↦ mem_univ _)
   have hdh_c : Continuous (fderiv ℝ h) := hh.continuous_fderiv (by simp)
   have hdη_c : Continuous (fderiv ℝ η) := hη.continuous_fderiv (by simp)
@@ -1144,7 +1144,7 @@ theorem divOfGrad_classicalGrad_bogovskiiRaw {η : Euclid3 → ℝ} (hη : ContD
             h' (x + s • (w : Euclid3)) * (η' (x - (w : Euclid3)) : ℂ)) *
             (((w : Euclid3) j : ℝ) : ℂ)) (volume.comap Subtype.val) := fun j η' h' hη'c hh'c s ↦ by
       simpa only [one_smul] using TauCeti.integrable_smul_of_continuousOn hμ_w
-        continuous_subtype_val (continuous_bogovskii_inner hη'c hh'c j x).continuousOn
+        continuous_subtypeVal (continuous_bogovskii_inner hη'c hh'c j x).continuousOn
         (x := s) (fun _ ↦ mem_univ _)
     have h_int_s' : ∀ (j : Fin 3) (η' : Euclid3 → ℝ) (h' : Euclid3 → ℂ),
         Continuous η' → Continuous h' →
@@ -1159,7 +1159,7 @@ theorem divOfGrad_classicalGrad_bogovskiiRaw {η : Euclid3 → ℝ} (hη : ContD
             (((w : Euclid3) j : ℝ) : ℂ)) ∂(volume.comap Subtype.val)) := by
         rw [continuous_iff_continuousAt]
         exact fun s₀ ↦ TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w
-          continuous_subtype_val isOpen_univ (continuous_bogovskii_inner hη'c hh'c j x).continuousOn
+          continuous_subtypeVal isOpen_univ (continuous_bogovskii_inner hη'c hh'c j x).continuousOn
           (x₀ := s₀) (fun _ ↦ mem_univ _)
       exact (((continuous_const.add Complex.continuous_ofReal).pow 2).mul
         (by simpa only [one_smul] using hIc)).continuousOn.integrableOn_Icc
@@ -1293,14 +1293,14 @@ theorem divOfGrad_classicalGrad_bogovskiiRaw {η : Euclid3 → ℝ} (hη : ContD
           (Complex.continuous_ofReal.comp
             (hη.continuous.comp (continuous_const.sub (continuous_fst.smul continuous_snd))))
       simpa only [a, one_smul] using TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w
-        continuous_subtype_val isOpen_univ hFc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
+        continuous_subtypeVal isOpen_univ hFc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
     have hb_c : Continuous b := continuous_iff_continuousAt.mpr fun s₀ ↦ by
       have hGc : Continuous (fun p : ℝ × Euclid3 ↦ h (x + p.1 • p.2) * (η (x - p.2) : ℂ)) :=
         (hh.continuous.comp (continuous_const.add (continuous_fst.smul continuous_snd))).mul
           (Complex.continuous_ofReal.comp
             (hη.continuous.comp (continuous_const.sub continuous_snd)))
       simpa only [b, one_smul] using TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w
-        continuous_subtype_val isOpen_univ hGc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
+        continuous_subtypeVal isOpen_univ hGc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
     have ha'_c : Continuous a' := continuous_iff_continuousAt.mpr fun s₀ ↦ by
       have hc : Continuous (fun p : ℝ × Euclid3 ↦
           -h (x + p.2) * ((fderiv ℝ η (x - p.1 • p.2) p.2 : ℝ) : ℂ)) :=
@@ -1309,7 +1309,7 @@ theorem divOfGrad_classicalGrad_bogovskiiRaw {η : Euclid3 → ℝ} (hη : ContD
             (continuous_const.sub (continuous_fst.smul continuous_snd))).clm_apply
               continuous_snd))
       simpa only [a', one_smul] using TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w
-        continuous_subtype_val isOpen_univ hc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
+        continuous_subtypeVal isOpen_univ hc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
     have hb'_c : Continuous b' := continuous_iff_continuousAt.mpr fun s₀ ↦ by
       have hc : Continuous (fun p : ℝ × Euclid3 ↦
           fderiv ℝ h (x + p.1 • p.2) p.2 * (η (x - p.2) : ℂ)) :=
@@ -1319,7 +1319,7 @@ theorem divOfGrad_classicalGrad_bogovskiiRaw {η : Euclid3 → ℝ} (hη : ContD
           (Complex.continuous_ofReal.comp
             (hη.continuous.comp (continuous_const.sub continuous_snd)))
       simpa only [b', one_smul] using TauCeti.continuousAt_integral_smul_of_continuousOn hμ_w
-        continuous_subtype_val isOpen_univ hc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
+        continuous_subtypeVal isOpen_univ hc.continuousOn (x₀ := s₀) (fun _ ↦ mem_univ _)
     exact ((continuous_const.mul ((continuous_const.add Complex.continuous_ofReal).pow 2)).mul
         (hb_c.sub ha_c)).add
       (((continuous_const.add Complex.continuous_ofReal).pow 3).mul (hb'_c.sub ha'_c))

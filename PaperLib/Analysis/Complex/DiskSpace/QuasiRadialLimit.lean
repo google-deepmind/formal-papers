@@ -15,7 +15,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Measure.AddCircle
@@ -75,6 +75,11 @@ under standard Lean axioms:
   `Complex.DiskHardySpace.norm_rpow_eq_intervalIntegral_neg_pi_pi_radialLimit`,
   `Complex.DiskHardySpace.radialLimit_compUnitCircle_circleChar`,
   `Complex.DiskHardySpace.radialLimit_powerSubOneOfPos_of_ne_zero`
+
+## References
+
+* Iván Jiménez, Dragan Vukotić, *Non-normable spaces of analytic functions*, arXiv:2407.21212
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +121,7 @@ private lemma volume_eq_unitCircleMeasure :
 private lemma circleChar_eq_toCircle (t : AddCircle (1 : ℝ)) :
     circleChar t = (AddCircle.toCircle t : ℂ) := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [circleChar_def, fourier_apply, one_zsmul]
+  rw [circleChar_def, AddCircle.fourier_apply, one_zsmul]
 
 private lemma mul_circleChar_mem_ball {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
     (θ : AddCircle (1 : ℝ)) : (r : ℂ) * circleChar θ ∈ Metric.ball (0 : ℂ) 1 := by
@@ -243,7 +248,7 @@ theorem exists_riesz_sqrt_factorization_pos {p : ℝ} (hp : 0 < p) (f : DiskHard
         have hw : z₀ / (ρ n : ℂ) ∈ ball (0 : ℂ) 1 := by
           rw [mem_ball_zero_iff, norm_div, Complex.norm_real, Real.norm_of_nonneg (hρ_pos n).le]
           exact (div_lt_one (hρ_pos n)).mpr (hρ_mem n).1
-        have hev : Fn.1 ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
+        have hev : Fn.val ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
         rw [coe_toHInftyBanachAlg_apply,
           mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr (hρ_pos n).ne')] at hev
         exact hfz₀ hev
@@ -251,14 +256,14 @@ theorem exists_riesz_sqrt_factorization_pos {p : ℝ} (hp : 0 < p) (f : DiskHard
       have hBn_diff := (isBoundedHolomorphicOn_bcfZeroExtend Bn).1
       have hGn_diff := (isBoundedHolomorphicOn_bcfZeroExtend Gn).1
       have hGn_mean : ∀ r ∈ Ico (0 : ℝ) 1,
-          radialMean p (bcfZeroExtend Gn.1) r ≤ ‖f‖ ^ p := fun r hr ↦ by
+          radialMean p (bcfZeroExtend Gn.val) r ≤ ‖f‖ ^ p := fun r hr ↦ by
         have hae_B := hBn_bl.isInnerElement.ae_tendsto_norm_radial_one
         have hae_G := fatouRadialLimitProperty Gn
         rw [volume_eq_unitCircleMeasure] at hae_B hae_G
         obtain ⟨hs_mem, hs_tend⟩ := tendsto_one_sub_div_add_two hr.2
         set sSeq : ℕ → ℝ := fun k ↦ 1 - (1 - r) / ((k : ℝ) + 2)
         have hae_lim : ∀ᵐ t ∂μ, Tendsto (fun k ↦
-            ‖bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
+            ‖bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
             (𝓝 (‖f ((ρ n : ℂ) * circleChar t)‖ ^ p)) := by
           filter_upwards [hae_B, hae_G] with t htB ⟨LG, htG⟩
           have htG' := (continuous_norm.tendsto LG).comp (htG.comp hs_tend)
@@ -273,20 +278,20 @@ theorem exists_riesz_sqrt_factorization_pos {p : ℝ} (hp : 0 < p) (f : DiskHard
             ((hasRadialBoundaryLimitAt_toHInftyBanachAlg_of_continuousAt hFn_bh hFn_cont).comp
               hs_tend)
           have hprod' : Tendsto (fun k ↦
-              ‖bcfZeroExtend Fn.1 ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+              ‖bcfZeroExtend Fn.val ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
               atTop (𝓝 ‖LG‖) := hprod_lim.congr fun k ↦ by
             have hm : (sSeq k : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 :=
               circleChar_eq_toCircle t ▸
                 mul_circleChar_mem_ball (hr.1.trans (hs_mem k).1.le) (hs_mem k).2 t
             dsimp only [Function.comp_def]
-            rw [← norm_mul, bcfZeroExtend_of_mem Bn.1 hm, bcfZeroExtend_of_mem Gn.1 hm,
-              bcfZeroExtend_of_mem Fn.1 hm, hFn_eq]
+            rw [← norm_mul, bcfZeroExtend_of_mem Bn.val hm, bcfZeroExtend_of_mem Gn.val hm,
+              bcfZeroExtend_of_mem Fn.val hm, hFn_eq]
             rfl
           have hLG_eq : ‖LG‖ = ‖f ((ρ n : ℂ) * circleChar t)‖ := by
             rw [circleChar_eq_toCircle]; exact tendsto_nhds_unique hprod' htF
           simpa [Function.comp_def, ← circleChar_eq_toCircle, hLG_eq] using
             ((Real.continuous_rpow_const hp.le).tendsto ‖LG‖).comp htG'
-        have hdct : Tendsto (fun k ↦ radialMean p (bcfZeroExtend Gn.1) (sSeq k)) atTop
+        have hdct : Tendsto (fun k ↦ radialMean p (bcfZeroExtend Gn.val) (sSeq k)) atTop
             (𝓝 (radialMean p f (ρ n))) := by
           simp only [radialMean_def]
           exact tendsto_integral_of_dominated_convergence (fun _ ↦ ‖Gn‖ ^ p)
@@ -301,23 +306,23 @@ theorem exists_riesz_sqrt_factorization_pos {p : ℝ} (hp : 0 < p) (f : DiskHard
           (radialMean_le_norm_rpow_pos f ⟨(hρ_pos n).le, (hρ_mem n).2⟩)
       obtain ⟨g_sq, hg_sq_diff, hg_sq_eq⟩ := TauCeti.exists_differentiableOn_pow_eq hsc
         isOpen_ball hGn_diff (by
-          rintro ⟨z, hz, hz0⟩; rw [bcfZeroExtend_of_mem Gn.1 hz] at hz0
+          rintro ⟨z, hz, hz0⟩; rw [bcfZeroExtend_of_mem Gn.val hz] at hz0
           exact hGn_nz ⟨z, hz⟩ hz0) (two_ne_zero : (2 : ℕ) ≠ 0)
       have h_mean_sq : ∀ r ∈ Ico (0 : ℝ) 1,
           radialMean (2 * p) g_sq r ≤ ‖f‖ ^ p := fun r hr ↦ by
-        have heq_mean : radialMean (2 * p) g_sq r = radialMean p (bcfZeroExtend Gn.1) r := by
+        have heq_mean : radialMean (2 * p) g_sq r = radialMean p (bcfZeroExtend Gn.val) r := by
           simp only [radialMean_def]; congr 1; funext θ
           rw [← hg_sq_eq (mul_circleChar_mem_ball hr.1 hr.2 θ), norm_pow, ← Real.rpow_natCast,
             ← Real.rpow_mul (_root_.norm_nonneg _), Nat.cast_ofNat]
         rw [heq_mean]; exact hGn_mean r hr
       have h_mean_Bsq : ∀ r ∈ Ico (0 : ℝ) 1,
-          radialMean (2 * p) (fun z ↦ bcfZeroExtend Bn.1 z * g_sq z) r ≤ ‖f‖ ^ p :=
+          radialMean (2 * p) (fun z ↦ bcfZeroExtend Bn.val z * g_sq z) r ≤ ‖f‖ ^ p :=
         fun r hr ↦ by
           refine (integral_mono (integrable_radialSlice_norm_rpow
             (hBn_diff.mul hg_sq_diff).continuousOn (by positivity) hr.1 hr.2)
             (integrable_radialSlice_norm_rpow hg_sq_diff.continuousOn (by positivity) hr.1 hr.2)
             fun θ ↦ ?_).trans (h_mean_sq r hr)
-          change ‖bcfZeroExtend Bn.1 _ * g_sq _‖ ^ (2 * p) ≤ _; rw [norm_mul]
+          change ‖bcfZeroExtend Bn.val _ * g_sq _‖ ^ (2 * p) ≤ _; rw [norm_mul]
           exact Real.rpow_le_rpow (mul_nonneg (_root_.norm_nonneg _) (_root_.norm_nonneg _))
             (mul_le_of_le_one_left (_root_.norm_nonneg _)
               ((norm_bcfZeroExtend_le_norm Bn _).trans hBn_bl.isInnerElement.norm_le_one))
@@ -337,13 +342,13 @@ theorem exists_riesz_sqrt_factorization_pos {p : ℝ} (hp : 0 < p) (f : DiskHard
                     rw [hv _ (mul_circleChar_mem_ball hr.1 hr.2 θ)] :
             radialMean (2 * p) h r = radialMean (2 * p) g r) ▸ hb r hr
       obtain ⟨h₁, hh₁_val, hh₁_norm⟩ :=
-        hmk_h (fun z ↦ bcfZeroExtend Bn.1 z * g_sq z) (hBn_diff.mul hg_sq_diff) h_mean_Bsq
+        hmk_h (fun z ↦ bcfZeroExtend Bn.val z * g_sq z) (hBn_diff.mul hg_sq_diff) h_mean_Bsq
       obtain ⟨h₂, hh₂_val, hh₂_norm⟩ := hmk_h g_sq hg_sq_diff h_mean_sq
       refine ⟨h₁, h₂, hh₁_norm, hh₂_norm, fun z hz ↦ ?_⟩
       rw [hh₁_val z hz, hh₂_val z hz, mul_assoc, ← sq]
-      change f ((ρ n : ℂ) * z) = bcfZeroExtend Bn.1 z * (fun w ↦ g_sq w ^ 2) z
-      rw [hg_sq_eq hz, bcfZeroExtend_of_mem Bn.1 hz, bcfZeroExtend_of_mem Gn.1 hz]
-      have hmul : (Fn.1 ⟨z, hz⟩ : ℂ) = Bn.1 ⟨z, hz⟩ * Gn.1 ⟨z, hz⟩ := by rw [hFn_eq]; rfl
+      change f ((ρ n : ℂ) * z) = bcfZeroExtend Bn.val z * (fun w ↦ g_sq w ^ 2) z
+      rw [hg_sq_eq hz, bcfZeroExtend_of_mem Bn.val hz, bcfZeroExtend_of_mem Gn.val hz]
+      have hmul : (Fn.val ⟨z, hz⟩ : ℂ) = Bn.val ⟨z, hz⟩ * Gn.val ⟨z, hz⟩ := by rw [hFn_eq]; rfl
       rw [← hmul, coe_toHInftyBanachAlg_apply]
     choose h₁ h₂ hh₁_norm hh₂_norm hh_prod using hstep
     have hlb : ∀ H : ℕ → DiskHardySpace (2 * p),
@@ -983,7 +988,7 @@ private lemma exists_boundary_limit_step {p : ℝ} (hp : 0 < p)
   obtain ⟨bv₂, hbv₂_mem, hae₂, hlim₂⟩ := h2p_lim u₂
   let bv : AddCircle (1 : ℝ) → ℂ := fun θ ↦ bv₁ θ * bv₂ θ
   have hbv_mem : MemLp bv (ENNReal.ofReal p) unitCircleMeasure := by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp)]
     dsimp only [bv]
     have haesm : AEStronglyMeasurable (fun θ ↦ bv₁ θ * bv₂ θ) unitCircleMeasure :=
       hbv₁_mem.aestronglyMeasurable.mul hbv₂_mem.aestronglyMeasurable

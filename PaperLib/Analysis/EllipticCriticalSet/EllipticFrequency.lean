@@ -683,16 +683,16 @@ public theorem exists_elliptic_jonesBetaSq_le {d : ℕ} (hd : 2 ≤ d)
       ∑ i ∈ J, (ball z s).indicator (fun _ ↦ r i ^ (d - 2) * ΔM i) (x i)
   by_cases hI_emp : I = ∅
   · let w₀ : Fin (d - (d - 2)) → Euc d :=
-      fun a ↦ EuclideanSpace.basisFun (Fin d) ℝ ⟨a.1, by omega⟩
+      fun a ↦ EuclideanSpace.basisFun (Fin d) ℝ ⟨a.val, by omega⟩
     have hw₀ : Orthonormal ℝ w₀ :=
       (EuclideanSpace.basisFun (Fin d) ℝ).orthonormal.comp
-        (fun a : Fin (d - (d - 2)) ↦ (⟨a.1, by omega⟩ : Fin d))
+        (fun a : Fin (d - (d - 2)) ↦ (⟨a.val, by omega⟩ : Fin d))
         (fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h))
     have hpe0 : planeEnergy (d - 2) x r J z s z w₀ = 0 := by
       rw [planeEnergy_eq, hI_ind, hI_emp, Finset.sum_empty, mul_zero]
     rw [hI_ind, hI_emp, Finset.sum_empty, mul_zero, ← hpe0]
     exact jonesBetaSq_le_planeEnergy hs.le hr hw₀
-  · obtain ⟨i₀, hi₀I⟩ := Finset.nonempty_iff_ne_empty.mpr hI_emp
+  · obtain ⟨i₀, hi₀I⟩ := Finset.ne_empty_iff_nonempty.mp hI_emp
     have hi₀J : i₀ ∈ J := (Finset.mem_filter.mp hi₀I).1
     have hi₀B : x i₀ ∈ ball z s := (Finset.mem_filter.mp hi₀I).2
     let s₁ : ℝ := (2 : ℝ) ^ kL * s
@@ -826,9 +826,9 @@ public theorem exists_elliptic_offPlane_and_freq_close {d : ℕ} (hd : 2 ≤ d)
           (p : Fin (d - 1) → EuclideanSpace ℝ (Fin d)),
           z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) (3 / 2) → 0 < s → s ≤ r_0 →
           (∀ i, p i ∈ ball z s) →
-          (∀ j : Fin (d - 2), ∀ c : Fin j.1 → ℝ,
-            γ * s ≤ ‖(p ⟨j.1 + 1, by omega⟩ - p ⟨0, by omega⟩) -
-              ∑ l : Fin j.1, c l • (p ⟨l.1 + 1, by omega⟩ - p ⟨0, by omega⟩)‖) →
+          (∀ j : Fin (d - 2), ∀ c : Fin j.val → ℝ,
+            γ * s ≤ ‖(p ⟨j.val + 1, by omega⟩ - p ⟨0, by omega⟩) -
+              ∑ l : Fin j.val, c l • (p ⟨l.val + 1, by omega⟩ - p ⟨0, by omega⟩)‖) →
           (∀ i,
             modFreq C_mod (freqErrExp d α) A u (p i)
                 ((2 : ℝ) ^ (ellipticDyadicShift lam + 3) * s) -
@@ -837,7 +837,7 @@ public theorem exists_elliptic_offPlane_and_freq_close {d : ℕ} (hd : 2 ≤ d)
           ∃ w : Fin (d - (d - 2)) → EuclideanSpace ℝ (Fin d),
             Orthonormal ℝ w ∧
             (∀ j : Fin (d - 2),
-              normalProjCLM w (p ⟨j.1 + 1, by omega⟩ - p ⟨0, by omega⟩) = 0) ∧
+              normalProjCLM w (p ⟨j.val + 1, by omega⟩ - p ⟨0, by omega⟩) = 0) ∧
             (∀ y ∈ ellipticCriticalSet u (ball 0 4) ∩ ball z (2 * s),
               ‖normalProjCLM w (y - p ⟨0, by omega⟩)‖ ≤ ε * s) ∧
             (∀ y ∈ ellipticCriticalSet u (ball 0 4) ∩ ball z s,
@@ -899,15 +899,15 @@ public theorem exists_elliptic_offPlane_and_freq_close {d : ℕ} (hd : 2 ≤ d)
           dsimp only [Φinv]
           rw [ellipticCoordInv_apply hA hlam hz4 hs₁_pos.ne',
             ellipticCoordInv_apply hA hlam hz4 hs₁_pos.ne']
-  have hq_ind : ∀ j : Fin (d - 2), ∀ c : Fin j.1 → ℝ,
-      γ_h ≤ ‖(q ⟨j.1 + 1, by omega⟩ - q i0) -
-        ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q i0)‖ := by
+  have hq_ind : ∀ j : Fin (d - 2), ∀ c : Fin j.val → ℝ,
+      γ_h ≤ ‖(q ⟨j.val + 1, by omega⟩ - q i0) -
+        ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q i0)‖ := by
     intro j c
-    let v_q : Euc d := (q ⟨j.1 + 1, by omega⟩ - q i0) -
-      ∑ l : Fin j.1, c l • (q ⟨l.1 + 1, by omega⟩ - q i0)
+    let v_q : Euc d := (q ⟨j.val + 1, by omega⟩ - q i0) -
+      ∑ l : Fin j.val, c l • (q ⟨l.val + 1, by omega⟩ - q i0)
     have hpush : s₁ • ellipticSqrtCLM (A z) v_q =
-        (p ⟨j.1 + 1, by omega⟩ - p i0) -
-          ∑ l : Fin j.1, c l • (p ⟨l.1 + 1, by omega⟩ - p i0) := by
+        (p ⟨j.val + 1, by omega⟩ - p i0) -
+          ∑ l : Fin j.val, c l • (p ⟨l.val + 1, by omega⟩ - p i0) := by
       dsimp only [v_q, q]; rw [map_sub, smul_sub, map_sum, Finset.smul_sum, hpush_sub]
       congr 1; refine Finset.sum_congr rfl fun l _ ↦ ?_; rw [map_smul, smul_comm, hpush_sub]
     have hnorm := hp_ind j c

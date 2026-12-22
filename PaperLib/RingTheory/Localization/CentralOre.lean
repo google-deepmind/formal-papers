@@ -89,7 +89,7 @@ inclusion is contained in `Submonoid.center A`. -/
 theorem map_subringCenter_le_center {A : Type*} [Ring A] (S : Submonoid (Subring.center A)) :
     S.map (Subring.center A).subtype.toMonoidHom ≤ Submonoid.center A := by
   rintro _ ⟨c, _, rfl⟩
-  exact c.2
+  exact c.property
 
 /-- In any monoid `A`, if `s ∈ Submonoid.center A`, then `Submonoid.powers s` is contained in
 `Submonoid.center A`. -/
@@ -157,11 +157,11 @@ def oreSetOfLeCenter {A : Type*} [Monoid A] {S : Submonoid A} (hS : S ≤ Submon
     OreLocalization.OreSet S where
   ore_right_cancel r₁ r₂ s h :=
     ⟨s, by
-      rw [← Submonoid.mem_center_iff.mp (hS s.2) r₁,
-        ← Submonoid.mem_center_iff.mp (hS s.2) r₂, h]⟩
+      rw [← Submonoid.mem_center_iff.mp (hS s.property) r₁,
+        ← Submonoid.mem_center_iff.mp (hS s.property) r₂, h]⟩
   oreNum r _ := r
   oreDenom _ s := s
-  ore_eq r s := (Submonoid.mem_center_iff.mp (hS s.2) r).symm
+  ore_eq r s := (Submonoid.mem_center_iff.mp (hS s.property) r).symm
 
 /-- For the central left Ore structure `OreLocalization.oreSetOfLeCenter`, the Ore numerator
 `oreNum r s` is simply `r`. -/
@@ -199,7 +199,7 @@ element `s : Subring.center A`. -/
 @[instance_reducible]
 def oreSetPowersSubringCenter {A : Type*} [Ring A] (s : Subring.center A) :
     OreLocalization.OreSet (Submonoid.powers (s : A)) :=
-  oreSetOfLeCenter (Submonoid.powers_le_center_of_mem_center s.2)
+  oreSetOfLeCenter (Submonoid.powers_le_center_of_mem_center s.property)
 
 /-- Canonical left `OreLocalization.OreSet` structure on `Subring.centerPrimeComplSubmonoid m` at
 any prime ideal `m` of `Subring.center A`. -/
@@ -224,7 +224,7 @@ theorem exists_polynomial_map_eq_C_mul {A : Type*} [Semiring A] {S : Submonoid A
   · rintro p q ⟨u₁, f₁, hf₁⟩ ⟨u₂, f₂, hf₂⟩
     refine ⟨u₁ * u₂, Polynomial.C (u₂ : A) * f₁ + Polynomial.C (u₁ : A) * f₂, ?_⟩
     have hcomm : (u₁ : A) * (u₂ : A) = (u₂ : A) * (u₁ : A) :=
-      (Submonoid.mem_center_iff.mp (hS u₁.2) (u₂ : A)).symm
+      (Submonoid.mem_center_iff.mp (hS u₁.property) (u₂ : A)).symm
     have hp : Polynomial.C (OreLocalization.numeratorRingHom ((u₁ * u₂ : S) : A)) * p =
         Polynomial.map (OreLocalization.numeratorRingHom (S := S))
           (Polynomial.C (u₂ : A) * f₁) := by
@@ -255,7 +255,7 @@ def submonoidLeRingHom {S₁ S₂ : Submonoid A} [OreLocalization.OreSet S₁]
     [OreLocalization.OreSet S₂] (hS : S₁ ≤ S₂) :
     OreLocalization S₁ A →+* OreLocalization S₂ A :=
   OreLocalization.universalHom (OreLocalization.numeratorRingHom (S := S₂))
-    { toFun := fun s ↦ OreLocalization.numeratorUnit ⟨(s : A), hS s.2⟩
+    { toFun := fun s ↦ OreLocalization.numeratorUnit ⟨(s : A), hS s.property⟩
       map_one' := Units.ext (map_one (OreLocalization.numeratorRingHom (S := S₂)))
       map_mul' := fun x y ↦
         Units.ext (map_mul (OreLocalization.numeratorRingHom (S := S₂)) (x : A) (y : A)) }
@@ -266,7 +266,7 @@ theorem submonoidLeRingHom_def {S₁ S₂ : Submonoid A} [OreLocalization.OreSet
     [OreLocalization.OreSet S₂] (hS : S₁ ≤ S₂) :
     submonoidLeRingHom hS =
       OreLocalization.universalHom (OreLocalization.numeratorRingHom (S := S₂))
-        { toFun := fun s ↦ OreLocalization.numeratorUnit ⟨(s : A), hS s.2⟩
+        { toFun := fun s ↦ OreLocalization.numeratorUnit ⟨(s : A), hS s.property⟩
           map_one' := Units.ext (map_one (OreLocalization.numeratorRingHom (S := S₂)))
           map_mul' := fun x y ↦
             Units.ext (map_mul (OreLocalization.numeratorRingHom (S := S₂)) (x : A) (y : A)) }
@@ -295,10 +295,11 @@ theorem submonoidLeRingHom_comp_numeratorRingHom {S₁ S₂ : Submonoid A} [OreL
 @[simp, grind =]
 theorem submonoidLeRingHom_oreDiv {S₁ S₂ : Submonoid A} [OreLocalization.OreSet S₁]
     [OreLocalization.OreSet S₂] (hS : S₁ ≤ S₂) (r : A) (s : S₁) :
-    submonoidLeRingHom hS (r /ₒ s) = r /ₒ ⟨(s : A), hS s.2⟩ := by
-  change (((OreLocalization.numeratorUnit (R := A) (S := S₂) ⟨(s : A), hS s.2⟩)⁻¹ : Units _) :
+    submonoidLeRingHom hS (r /ₒ s) = r /ₒ ⟨(s : A), hS s.property⟩ := by
+  change (((OreLocalization.numeratorUnit (R := A) (S :=
+    S₂) ⟨(s : A), hS s.property⟩)⁻¹ : Units _) :
       OreLocalization S₂ A) * OreLocalization.numeratorRingHom (S := S₂) r = _
-  change ((1 : A) /ₒ (⟨(s : A), hS s.2⟩ : S₂)) * (r /ₒ (1 : S₂)) = _
+  change ((1 : A) /ₒ (⟨(s : A), hS s.property⟩ : S₂)) * (r /ₒ (1 : S₂)) = _
   rw [OreLocalization.one_div_mul, one_mul]
 
 /-- Uniqueness of `OreLocalization.submonoidLeRingHom` among ring homomorphisms commuting with
@@ -336,8 +337,8 @@ theorem submonoidLeRingHom_injective {S₁ S₂ : Submonoid A} [OreLocalization.
       _ = (q : A) * w * (s₁ : A) := (mul_assoc _ _ _).symm
   rcases OreLocalization.ore_right_cancel (p * v) ((q : A) * w) s₁ hps with ⟨z, hz⟩
   have hr' : (q : A) * ((t : A) * r₂) = (q : A) * (w * r₁) := by
-    have hz_s2 : ((⟨(z : A), hS z.2⟩ : S₂) : A) * ((q : A) * ((t : A) * r₂)) =
-        ((⟨(z : A), hS z.2⟩ : S₂) : A) * ((q : A) * (w * r₁)) := by
+    have hz_s2 : ((⟨(z : A), hS z.property⟩ : S₂) : A) * ((q : A) * ((t : A) * r₂)) =
+        ((⟨(z : A), hS z.property⟩ : S₂) : A) * ((q : A) * (w * r₁)) := by
       calc (z : A) * ((q : A) * ((t : A) * r₂))
           = (z : A) * (((q : A) * (t : A)) * r₂) := by rw [mul_assoc (q : A)]
         _ = (z : A) * ((p * (u : A)) * r₂) := by rw [hpq]
@@ -346,7 +347,7 @@ theorem submonoidLeRingHom_injective {S₁ S₂ : Submonoid A} [OreLocalization.
         _ = ((z : A) * (p * v)) * r₁ := by rw [← mul_assoc (p : A), ← mul_assoc]
         _ = ((z : A) * ((q : A) * w)) * r₁ := by rw [hz]
         _ = (z : A) * ((q : A) * (w * r₁)) := by rw [mul_assoc (z : A), mul_assoc (q : A)]
-    exact hreg ⟨(z : A), hS z.2⟩ _ _ hz_s2
+    exact hreg ⟨(z : A), hS z.property⟩ _ _ hz_s2
   have htr : (t : A) * r₂ = w * r₁ := hreg q _ _ hr'
   exact OreLocalization.oreDiv_eq_iff.mpr ⟨t, w, htr, ht⟩
 
@@ -519,7 +520,7 @@ theorem exists_center_notMem_away_poly_eq_family {ι : Type*} [Finite ι]
         (S := Subring.centerPrimeComplSubmonoid m)) f := by
     intro i
     obtain ⟨u, f, hf⟩ := exists_polynomial_map_eq_C_mul hcent (F i)
-    rcases (Subring.mem_centerPrimeComplSubmonoid_iff m).mp u.2 with ⟨c, hcm, hcu⟩
+    rcases (Subring.mem_centerPrimeComplSubmonoid_iff m).mp u.property with ⟨c, hcm, hcu⟩
     rw [← hcu] at hf
     exact ⟨c, hcm, f, hf⟩
   choose c hc f hf using hex
@@ -678,9 +679,9 @@ to the scalar matrix `n • 1` and a central matrix `M` to its `(0, 0)` entry. -
 def Matrix.intRingEquivSubringCenterFinTwo :
     ℤ ≃+* Subring.center (Matrix (Fin 2) (Fin 2) ℤ) where
   toFun n := ⟨n • 1, Matrix.smul_one_mem_subringCenter_fin_two_int n⟩
-  invFun M := M.1 0 0
+  invFun M := M.val 0 0
   left_inv n := by simp
-  right_inv M := Subtype.ext (Matrix.mem_subringCenter_fin_two_int_iff.mp M.2).symm
+  right_inv M := Subtype.ext (Matrix.mem_subringCenter_fin_two_int_iff.mp M.property).symm
   map_mul' m n := Subtype.ext (by simp [mul_smul])
   map_add' m n := Subtype.ext (add_smul m n (1 : Matrix (Fin 2) (Fin 2) ℤ))
 
@@ -702,7 +703,7 @@ theorem Matrix.coe_intRingEquivSubringCenterFinTwo_apply (n : ℤ) :
 @[simp, grind =]
 theorem Matrix.intRingEquivSubringCenterFinTwo_symm_apply
     (M : Subring.center (Matrix (Fin 2) (Fin 2) ℤ)) :
-    Matrix.intRingEquivSubringCenterFinTwo.symm M = M.1 0 0 :=
+    Matrix.intRingEquivSubringCenterFinTwo.symm M = M.val 0 0 :=
   rfl
 
 /-- The prime ideal `2ℤ · I_2` inside `Subring.center (Matrix (Fin 2) (Fin 2) ℤ)`. -/
@@ -723,13 +724,13 @@ theorem Matrix.twoCenterIdealFinTwoInt_def :
 @[simp, grind =]
 theorem Matrix.mem_twoCenterIdealFinTwoInt_iff
     {M : Subring.center (Matrix (Fin 2) (Fin 2) ℤ)} :
-    M ∈ Matrix.twoCenterIdealFinTwoInt ↔ 2 ∣ M.1 0 0 := by
+    M ∈ Matrix.twoCenterIdealFinTwoInt ↔ 2 ∣ M.val 0 0 := by
   rw [Matrix.twoCenterIdealFinTwoInt, Ideal.mem_span_singleton]
   refine ⟨?_, fun ⟨c, hc⟩ ↦ ⟨Matrix.intRingEquivSubringCenterFinTwo c, ?_⟩⟩
   · rintro ⟨c, hM⟩
     have hsymm := congrArg Matrix.intRingEquivSubringCenterFinTwo.symm hM
     rw [map_mul, RingEquiv.symm_apply_apply] at hsymm
-    exact ⟨c.1 0 0, hsymm⟩
+    exact ⟨c.val 0 0, hsymm⟩
   · apply Matrix.intRingEquivSubringCenterFinTwo.symm.injective
     rw [map_mul, RingEquiv.symm_apply_apply, RingEquiv.symm_apply_apply]
     exact hc
@@ -746,7 +747,7 @@ scoped instance instIsPrimeTwoCenterIdealFinTwoInt :
       (Nat.prime_iff_prime_int.mp Nat.prime_two)
   have hmap : Ideal.map Matrix.intRingEquivSubringCenterFinTwo (Ideal.span ({(2 : ℤ)} : Set ℤ)) =
       Matrix.twoCenterIdealFinTwoInt := by
-    rw [Matrix.twoCenterIdealFinTwoInt, Ideal.map_span, Set.image_singleton]
+    rw [Matrix.twoCenterIdealFinTwoInt, Ideal.map_span, Set.image_singleton]; rfl
   rw [← hmap]
   exact Ideal.map_isPrime_of_equiv Matrix.intRingEquivSubringCenterFinTwo
 
@@ -819,10 +820,10 @@ theorem Matrix.centerPrimeCompl_twoCenterIdeal_le_nonZeroDivisorsLeft_fin_two_in
     Subring.centerPrimeComplSubmonoid Matrix.twoCenterIdealFinTwoInt ≤
       nonZeroDivisorsLeft (Matrix (Fin 2) (Fin 2) ℤ) := by
   rintro _ ⟨c, hcm, rfl⟩
-  have hc0 : c.1 0 0 ≠ 0 := fun h0 ↦
+  have hc0 : c.val 0 0 ≠ 0 := fun h0 ↦
     hcm (Matrix.mem_twoCenterIdealFinTwoInt_iff.mpr ⟨0, by rw [h0, mul_zero]⟩)
   change (c : Matrix (Fin 2) (Fin 2) ℤ) ∈ nonZeroDivisorsLeft (Matrix (Fin 2) (Fin 2) ℤ)
-  rw [Matrix.mem_subringCenter_fin_two_int_iff.mp c.2]
+  rw [Matrix.mem_subringCenter_fin_two_int_iff.mp c.property]
   exact Matrix.smul_one_mem_nonZeroDivisorsLeft_fin_two_int hc0
 
 /-- Every power of `3 • 1` is a left non-zero-divisor in `Matrix (Fin 2) (Fin 2) ℤ`. -/
@@ -892,6 +893,7 @@ theorem OreLocalization.centerAwayToAtPrimeRingHom_threeCenterFinTwoInt_injectiv
   have hsub : (t : Matrix (Fin 2) (Fin 2) ℤ) * (a - b) = 0 := by
     rw [mul_sub, hab, sub_self]
   exact sub_eq_zero.mp
-    (Matrix.centerPrimeCompl_twoCenterIdeal_le_nonZeroDivisorsLeft_fin_two_int t.2 (a - b) hsub)
+    (Matrix.centerPrimeCompl_twoCenterIdeal_le_nonZeroDivisorsLeft_fin_two_int t.property (a -
+      b) hsub)
 
 end MatrixWitnesses

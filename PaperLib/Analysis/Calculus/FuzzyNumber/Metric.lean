@@ -55,6 +55,8 @@ Lipschitz, and specialization properties under standard Lean axioms:
   552–558, doi:10.1016/0022-247X(83)90169-5.
 - P. Diamond and P. Kloeden, *Metric Spaces of Fuzzy Sets: Theory and Applications*, World
   Scientific, 1994, doi:10.1142/2326.
+* Hıfsı Altınok, Damla Yağdıran, *Lacunary statistical convergence of order beta in difference
+  sequences of fuzzy numbers*, arXiv:1509.04529 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

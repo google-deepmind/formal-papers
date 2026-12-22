@@ -68,6 +68,11 @@ three-element integer sumsets `h • A`, and Stöhr's 1955 theorem for `k = 2`.
 * `thm:add-stohr`: `Nat.postageStamp_two`, `Finset.exists_triple_eq_of_isExtremalAddBasis_two`,
   `Finset.isExtremalAddBasis_two_iff_odd`, `Finset.isExtremalAddBasis_two_iff_even`,
   `Finset.even_extremalAddBasis_two_ne`
+
+## References
+
+* Wouter van Doorn, Pietro Monticone, Melvyn B. Nathanson, *Positivity and negativity for
+  $h$-bases for $n$*, arXiv:2610.19470 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,7 +196,7 @@ theorem coe_le_addBasisSpan_iff {h n : ℕ} {A : Finset ℤ} :
     ⟨Finset.mem_range.mpr (Nat.lt_succ_of_lt hB.lt_card_nsmul), hB⟩)⟩
   have hne : ((Finset.range ((h • A).card + 1)).filter
       (fun m ↦ A.IsAddBasisOfOrder h m)).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hE; rw [hE, Finset.max_empty] at hle
     exact not_le_of_gt (WithBot.bot_lt_coe n) hle
   obtain ⟨m, hm⟩ := Finset.max_of_nonempty hne
@@ -467,18 +472,18 @@ theorem triple_basis_structure {h : ℕ} (hh : 1 ≤ h) {a b c : ℤ}
     (mem_nsmul_triple_iff h a b c k).mp
       (hBasis.mem_nsmul (Int.natCast_nonneg k) (Int.ofNat_le.mpr hk))
   have hy_le : y ≤ (h + 1 : ℤ) := by
-    choose s t hst using fun k : Fin (h + 2) ↦ hrep k.1 (Nat.lt_succ_iff.mp k.2)
+    choose s t hst using fun k : Fin (h + 2) ↦ hrep k.val (Nat.lt_succ_iff.mp k.isLt)
     have hmaps : ∀ k ∈ (Finset.univ : Finset (Fin (h + 2))), s k ∈ Finset.range (h + 1) :=
       fun k _ ↦ Finset.mem_range.mpr (by have := (hst k).1; omega)
     obtain ⟨k₁, _, k₂, _, hne, hseq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
       (by simp : (Finset.range (h + 1)).card < (Finset.univ : Finset (Fin (h + 2))).card) hmaps
-    have hbound : ∀ i j : Fin (h + 2), i.1 < j.1 → s i = s j → y ≤ (h + 1 : ℤ) := by
+    have hbound : ∀ i j : Fin (h + 2), i.val < j.val → s i = s j → y ≤ (h + 1 : ℤ) := by
       intro i j hij hsij
-      have hdiff : ((j.1 : ℤ) - (i.1 : ℤ)) = ((t j : ℤ) - (t i : ℤ)) * y := by
+      have hdiff : ((j.val : ℤ) - (i.val : ℤ)) = ((t j : ℤ) - (t i : ℤ)) * y := by
         rw [(hst i).2, (hst j).2, hsij]; ring
       have : (0 : ℤ) < ((t j : ℤ) - (t i : ℤ)) * y := by omega
       have : (1 : ℤ) ≤ (t j : ℤ) - (t i : ℤ) := by nlinarith
-      nlinarith [j.2, i.2]
+      nlinarith [j.isLt, i.isLt]
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt' | hgt'
     · exact hbound k₁ k₂ hlt' hseq
     · exact hbound k₂ k₁ hgt' hseq.symm

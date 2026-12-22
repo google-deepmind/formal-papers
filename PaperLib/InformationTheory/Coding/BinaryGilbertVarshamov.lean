@@ -44,6 +44,11 @@ nonlinear Gilbert packing bound and the non-asymptotic $q$-ary entropy Hamming-b
 * `InformationTheory.exists_binary_gilbert_varshamov_indexed_zmod_two_sixteenth`
 * `InformationTheory.binary_gilbert_varshamov_witness_eight`
 * `InformationTheory.not_exists_binary_gilbert_varshamov_finset_one`
+
+## References
+
+* Reihaneh Malekian, Hao Xing, Arian Maleki, *Is speckle noise more challenging to mitigate than
+  additive noise?*, arXiv:2409.16585 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,7 +287,7 @@ theorem exists_binary_gilbert_varshamov_indexed {α : Type*} [Fintype α] [Zero 
       (∀ j k, j ≠ k → (m : ℝ) / 8 ≤ (hammingDist (ω j) (ω k) : ℝ)) := by
   obtain ⟨Ω', hcard, hwt, hdist⟩ := exists_binary_gilbert_varshamov_finset hα hm
   let e : Fin Ω'.card ≃ Ω' := Ω'.equivFin.symm
-  let ω : Fin Ω'.card → (Fin m → α) := fun j ↦ (e j).1
+  let ω : Fin Ω'.card → (Fin m → α) := fun j ↦ (e j).val
   have hinj : Function.Injective ω := Subtype.val_injective.comp e.injective
   have h2_le_r : (2 : ℝ) ≤ (Ω'.card : ℝ) := by
     have hm8 : (1 : ℝ) ≤ (m : ℝ) / 8 := by
@@ -292,8 +297,8 @@ theorem exists_binary_gilbert_varshamov_indexed {α : Type*} [Fintype α] [Zero 
       simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hm8
     exact hpow.trans hcard
   have h2_le : 2 ≤ Ω'.card := by exact_mod_cast h2_le_r
-  refine ⟨Ω'.card, ω, h2_le, hcard, hinj, fun j ↦ hwt _ (e j).2, fun j k hjk ↦ ?_⟩
-  exact hdist _ (e j).2 _ (e k).2 (fun heq ↦ hjk (hinj heq))
+  refine ⟨Ω'.card, ω, h2_le, hcard, hinj, fun j ↦ hwt _ (e j).property, fun j k hjk ↦ ?_⟩
+  exact hdist _ (e j).property _ (e k).property (fun heq ↦ hjk (hinj heq))
 
 /-- **Indexed binary Gilbert–Varshamov bound at relative distance $1/16$**: weakening of
 `InformationTheory.exists_binary_gilbert_varshamov_indexed` replacing `m / 8` with `m / 16` in the

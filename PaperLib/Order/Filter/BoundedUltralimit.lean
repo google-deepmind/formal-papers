@@ -26,6 +26,11 @@ linear and unital `⋆`-algebra ultralimit operators on `ℓ^∞(ι, E)` and `�
   `lp (fun _ : ι ↦ E) ⊤ →L[𝕜] E` (of operator norm `1` when `E` is nontrivial) and unital
   `⋆`-algebra homomorphism `lp (fun _ : ι ↦ A) ⊤ →⋆ₐ[𝕜] A`, together with order monotonicity and
   positivity on `lp (fun _ : ι ↦ ℝ) ⊤`.
+
+## References
+
+* Emanuele Bottazzi, Mikhail G. Katz, *Infinitesimals via Cauchy sequences: Refining the
+  classical equivalence*, arXiv:2106.00229 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -310,7 +315,7 @@ namespace lp
 /-- Every element `x ∈ lp (fun _ : ι ↦ E) ⊤` has metrically bounded range in `E`. -/
 theorem isBounded_range {ι E : Type*} [NormedAddCommGroup E] (x : lp (fun _ : ι ↦ E) ⊤) :
     Bornology.IsBounded (Set.range x) :=
-  (memℓp_infty_iff_isBounded_range x).mp x.prop
+  (memℓp_infty_iff_isBounded_range x).mp x.memℓp
 
 /-- Every element `x ∈ lp (fun _ : ι ↦ E) ⊤` in a proper normed additive commutative group `E`
 converges along an ultrafilter `U` to `(U : Filter ι).limUnder x`. -/
@@ -337,7 +342,7 @@ noncomputable def ultralimitCLM (𝕜 : Type*) [NormedField 𝕜] {ι E : Type*}
         ((lp.tendsto_limUnder_ultrafilter U x).add
           (lp.tendsto_limUnder_ultrafilter U y)).limUnder_eq
       map_smul' := fun c x ↦ by
-        rw [lp.coeFn_smul, Pi.smul_def, RingHom.id_apply]
+        rw [FunLike.coe_smul, Pi.smul_def, RingHom.id_apply]
         exact ((lp.tendsto_limUnder_ultrafilter U x).const_smul c).limUnder_eq }
     1
     (fun x ↦ by

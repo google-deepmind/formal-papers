@@ -73,6 +73,11 @@ over fields and finite fields:
   `Matrix.eventually_const_trajectory_iff_isNilpotent_or_minpoly_eq`,
   `Matrix.eventually_const_trajectory_iff_of_not_isNilpotent`
 - `Matrix.zero_fin_two_zmod_witness`, `Matrix.cycle_fin_two_zmod_three_witness`
+
+## References
+
+* Siyu Zou, Ting Li, Jiandong Zhu, *Synchronization of High-Dimensional Linear Networks over
+  Finite Fields*, arXiv:2405.07558 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,30 +229,28 @@ end TransitionEdge
 
 section CommSemiring
 
-variable {n K : Type*} [Fintype n] [DecidableEq n] [CommSemiring K]
+variable {n K : Type*} [Fintype n] [CommSemiring K]
 
 /-- Membership of `v : n → K` in the cycle set $\mathbb{C}_A$ of the matrix transition digraph
 $\mathcal{G}_A$. -/
 def InTransitionCycle (A : Matrix n n K) (v : n → K) : Prop :=
-  Dynamics.InTransitionCycle (Matrix.toLin' A) v
+  Dynamics.InTransitionCycle A.mulVecLin v
 
 /-- Definitional expansion of `Matrix.InTransitionCycle`. -/
 theorem inTransitionCycle_def (A : Matrix n n K) (v : n → K) :
-    InTransitionCycle A v = Dynamics.InTransitionCycle (Matrix.toLin' A) v := rfl
+    InTransitionCycle A v = Dynamics.InTransitionCycle A.mulVecLin v := rfl
 
-private lemma toLin'_pow_apply (A : Matrix n n K) (k : ℕ) (v : n → K) :
-    ((Matrix.toLin' A) ^ k) v = (A ^ k) *ᵥ v := by
-  change ((Matrix.toLinAlgEquiv' A ^ k : (n → K) →ₗ[K] n → K)) v = (A ^ k) *ᵥ v
-  rw [← map_pow]
-  exact Matrix.toLin'_apply (A ^ k) v
+private lemma mulVecLin_pow_apply [DecidableEq n] (A : Matrix n n K) (k : ℕ) (v : n → K) :
+    (A.mulVecLin ^ k) v = (A ^ k) *ᵥ v := by
+  rw [← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
 
 /-- A state vector `v : n → K` lies in $\mathbb{C}_A$ if and only if `(A ^ k) *ᵥ v = v` for some
 positive integer `k`. -/
 @[simp, grind =]
-theorem inTransitionCycle_iff_exists_pow_eq (A : Matrix n n K) (v : n → K) :
+theorem inTransitionCycle_iff_exists_pow_eq [DecidableEq n] (A : Matrix n n K) (v : n → K) :
     InTransitionCycle A v ↔ ∃ k : ℕ, 0 < k ∧ (A ^ k) *ᵥ v = v := by
   rw [inTransitionCycle_def, Dynamics.inTransitionCycle_iff_exists_pow_eq]
-  simp_rw [toLin'_pow_apply]
+  simp_rw [mulVecLin_pow_apply]
 
 end CommSemiring
 
@@ -525,46 +528,41 @@ namespace Matrix
 
 section Field
 
-variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+variable {n K : Type*} [Fintype n] [Field K]
 
 /-- The cycle submodule $\mathbb{C}_A$ of a square matrix $A \in M_n(K)$. -/
 noncomputable def cycleSubmodule (A : Matrix n n K) : Submodule K (n → K) :=
-  Module.End.cycleSubmodule (Matrix.toLin' A)
+  Module.End.cycleSubmodule A.mulVecLin
 
 /-- Definitional expansion of `Matrix.cycleSubmodule`. -/
 theorem cycleSubmodule_def (A : Matrix n n K) :
-    cycleSubmodule A = Module.End.cycleSubmodule (Matrix.toLin' A) := rfl
+    cycleSubmodule A = Module.End.cycleSubmodule A.mulVecLin := rfl
 
-private lemma toLin'_pow_mulVec (A : Matrix n n K) (k : ℕ) (v : n → K) :
-    ((Matrix.toLin' A) ^ k) v = (A ^ k) *ᵥ v := by
-  change ((Matrix.toLinAlgEquiv' A ^ k : (n → K) →ₗ[K] n → K)) v = (A ^ k) *ᵥ v
-  rw [← map_pow]
-  exact Matrix.toLin'_apply (A ^ k) v
+private lemma mulVecLin_pow_mulVec [DecidableEq n] (A : Matrix n n K) (k : ℕ) (v : n → K) :
+    (A.mulVecLin ^ k) v = (A ^ k) *ᵥ v := by
+  rw [← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
 
 /-- Characterization of membership in `Matrix.cycleSubmodule A`. -/
 @[simp, grind =]
-theorem mem_cycleSubmodule_iff (A : Matrix n n K) (v : n → K) :
-    v ∈ cycleSubmodule A ↔ v ∈ LinearMap.range (Matrix.toLin' (A ^ Fintype.card n)) := by
-  rw [cycleSubmodule_def, Module.End.mem_cycleSubmodule_iff, Module.finrank_pi]
-  change v ∈ LinearMap.range ((Matrix.toLinAlgEquiv' A ^ Fintype.card n : (n → K) →ₗ[K] n → K)) ↔
-    _
-  rw [← map_pow]
-  rfl
+theorem mem_cycleSubmodule_iff [DecidableEq n] (A : Matrix n n K) (v : n → K) :
+    v ∈ cycleSubmodule A ↔ v ∈ LinearMap.range (A ^ Fintype.card n).mulVecLin := by
+  rw [cycleSubmodule_def, Module.End.mem_cycleSubmodule_iff, Module.finrank_pi,
+    ← Matrix.mulVecLin_pow]
 
 /-- Every trajectory $w(t) = A^t w_0$ enters `Matrix.cycleSubmodule A` in at most
 `Fintype.card n` steps. -/
-theorem pow_card_mem_cycleSubmodule (A : Matrix n n K) (w₀ : n → K) :
+theorem pow_card_mem_cycleSubmodule [DecidableEq n] (A : Matrix n n K) (w₀ : n → K) :
     (A ^ Fintype.card n) *ᵥ w₀ ∈ cycleSubmodule A := by
-  rw [cycleSubmodule_def, ← Module.finrank_pi (R := K) (ι := n), ← toLin'_pow_mulVec]
-  exact Module.End.pow_finrank_mem_cycleSubmodule (Matrix.toLin' A) w₀
+  rw [cycleSubmodule_def, ← Module.finrank_pi (R := K) (ι := n), ← mulVecLin_pow_mulVec]
+  exact Module.End.pow_finrank_mem_cycleSubmodule A.mulVecLin w₀
 
 /-- Every trajectory $w(t) = A^t w_0$ stays in `Matrix.cycleSubmodule A` for all
 `t ≥ Fintype.card n`. -/
-theorem pow_mem_cycleSubmodule_of_le (A : Matrix n n K) (w₀ : n → K) {t : ℕ}
+theorem pow_mem_cycleSubmodule_of_le [DecidableEq n] (A : Matrix n n K) (w₀ : n → K) {t : ℕ}
     (ht : Fintype.card n ≤ t) :
     (A ^ t) *ᵥ w₀ ∈ cycleSubmodule A := by
-  rw [cycleSubmodule_def, ← toLin'_pow_mulVec]
-  exact Module.End.pow_mem_cycleSubmodule_of_le (Matrix.toLin' A) w₀
+  rw [cycleSubmodule_def, ← mulVecLin_pow_mulVec]
+  exact Module.End.pow_mem_cycleSubmodule_of_le A.mulVecLin w₀
     (by simpa [Module.finrank_pi] using ht)
 
 /-- Over any finite field `K`, membership in `Matrix.cycleSubmodule A` coincides with
@@ -572,19 +570,19 @@ theorem pow_mem_cycleSubmodule_of_le (A : Matrix n n K) (w₀ : n → K) {t : �
 theorem mem_cycleSubmodule_iff_inTransitionCycle [Finite K] (A : Matrix n n K) (v : n → K) :
     v ∈ cycleSubmodule A ↔ InTransitionCycle A v := by
   rw [cycleSubmodule_def]
-  exact Module.End.mem_cycleSubmodule_iff_inTransitionCycle (Matrix.toLin' A) v
+  exact Module.End.mem_cycleSubmodule_iff_inTransitionCycle A.mulVecLin v
 
 /-- **Toledo's Cycle-Subspace Dimension Formula for Matrices**: if
 $P_A(\lambda) = \lambda^k f_A(\lambda)$ with $f_A(0) \ne 0$, then
 $\dim_K(\mathbb{C}_A) = \deg(f_A)$ and $k = |n| - \dim_K(\mathbb{C}_A)$. -/
-theorem finrank_cycleSubmodule_eq_natDegree (A : Matrix n n K) {k : ℕ} {fA : K[X]}
-    (hchar : A.charpoly = Polynomial.X ^ k * fA) (hfA0 : fA.eval 0 ≠ 0) :
+theorem finrank_cycleSubmodule_eq_natDegree [DecidableEq n] (A : Matrix n n K)
+    {k : ℕ} {fA : K[X]} (hchar : A.charpoly = Polynomial.X ^ k * fA) (hfA0 : fA.eval 0 ≠ 0) :
     Module.finrank K (cycleSubmodule A) = fA.natDegree ∧
       k = Fintype.card n - Module.finrank K (cycleSubmodule A) := by
   rw [cycleSubmodule_def]
-  simpa [Matrix.charpoly_toLin', Module.finrank_pi] using
-    Module.End.finrank_cycleSubmodule_eq_natDegree (Matrix.toLin' A)
-      (by simpa [Matrix.charpoly_toLin'] using hchar) hfA0
+  simpa [Matrix.charpoly_mulVecLin, Module.finrank_pi] using
+    Module.End.finrank_cycleSubmodule_eq_natDegree A.mulVecLin
+      (by simpa [Matrix.charpoly_mulVecLin] using hchar) hfA0
 
 end Field
 
@@ -792,19 +790,13 @@ section Field
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 
-private lemma toLin'_pow_eq_pow_mulVec (A : Matrix n n K) (t : ℕ) (w : n → K) :
-    ((Matrix.toLin' A) ^ t) w = (A ^ t) *ᵥ w := by
-  change ((Matrix.toLinAlgEquiv' A ^ t : (n → K) →ₗ[K] n → K)) w = (A ^ t) *ᵥ w
-  rw [← map_pow]
-  exact Matrix.toLin'_apply (A ^ t) w
-
-private lemma isNilpotent_toLin'_iff_matrix (A : Matrix n n K) :
-    IsNilpotent (Matrix.toLin' A) ↔ IsNilpotent A := by
+private lemma isNilpotent_mulVecLin_iff_matrix (A : Matrix n n K) :
+    IsNilpotent A.mulVecLin ↔ IsNilpotent A := by
   simp only [IsNilpotent]
   refine exists_congr fun k ↦ ?_
-  change ((Matrix.toLinAlgEquiv' A ^ k : (n → K) →ₗ[K] n → K) = 0) ↔ A ^ k = 0
-  rw [← map_pow]
-  exact (Matrix.toLinAlgEquiv' : Matrix n n K ≃ₐ[K] (n → K) →ₗ[K] n → K).map_eq_zero_iff
+  rw [← Matrix.mulVecLin_pow]
+  exact ⟨fun h ↦ Matrix.mulVecLin_injective (h.trans Matrix.mulVecLin_zero.symm),
+    fun h ↦ h ▸ Matrix.mulVecLin_zero⟩
 
 /-- Three-way characterization of nilpotent matrices $M \in M_n(K)$ over any field `K`:
 1. every trajectory $w(t) = M^t w_0$ terminates at $0$;
@@ -814,16 +806,16 @@ theorem nilpotent_tfae (M : Matrix n n K) : List.TFAE
     [∀ w₀ : n → K, ∃ T : ℕ, ∀ t ≥ T, (M ^ t) *ᵥ w₀ = 0,
      M.charpoly = Polynomial.X ^ Fintype.card n,
      IsNilpotent M] := by
-  simpa [toLin'_pow_eq_pow_mulVec, Matrix.charpoly_toLin', Module.finrank_pi,
-    isNilpotent_toLin'_iff_matrix] using Module.End.nilpotent_tfae (Matrix.toLin' M)
+  simpa [mulVecLin_pow_mulVec, Matrix.charpoly_mulVecLin, Module.finrank_pi,
+    isNilpotent_mulVecLin_iff_matrix] using Module.End.nilpotent_tfae M.mulVecLin
 
 /-- Every trajectory $w(t) = M^t w_0$ terminates at a constant vector if and only if
 $\mu_{K, M}(\lambda) \mid \lambda^{|n|}(\lambda - 1)$. -/
 theorem eventually_const_trajectory_iff_minpoly_dvd (M : Matrix n n K) :
     (∀ w₀ : n → K, ∃ α : n → K, ∃ T : ℕ, ∀ t ≥ T, (M ^ t) *ᵥ w₀ = α) ↔
       minpoly K M ∣ Polynomial.X ^ Fintype.card n * (Polynomial.X - 1) := by
-  simpa [toLin'_pow_eq_pow_mulVec, Matrix.minpoly_toLin', Module.finrank_pi] using
-    Module.End.eventually_const_trajectory_iff_minpoly_dvd (Matrix.toLin' M)
+  simpa [mulVecLin_pow_mulVec, Matrix.minpoly_mulVecLin, Module.finrank_pi] using
+    Module.End.eventually_const_trajectory_iff_minpoly_dvd M.mulVecLin
 
 /-- Every trajectory $w(t) = M^t w_0$ terminates at a constant vector if and only if `M` is
 nilpotent or $\mu_{K, M}(\lambda) = \lambda^s(\lambda - 1)$ for some $s < |n|$. -/
@@ -831,9 +823,9 @@ theorem eventually_const_trajectory_iff_isNilpotent_or_minpoly_eq (M : Matrix n 
     (∀ w₀ : n → K, ∃ α : n → K, ∃ T : ℕ, ∀ t ≥ T, (M ^ t) *ᵥ w₀ = α) ↔
       IsNilpotent M ∨
         ∃ s < Fintype.card n, minpoly K M = Polynomial.X ^ s * (Polynomial.X - 1) := by
-  simpa [toLin'_pow_eq_pow_mulVec, Matrix.minpoly_toLin', Module.finrank_pi,
-    isNilpotent_toLin'_iff_matrix] using
-    Module.End.eventually_const_trajectory_iff_isNilpotent_or_minpoly_eq (Matrix.toLin' M)
+  simpa [mulVecLin_pow_mulVec, Matrix.minpoly_mulVecLin, Module.finrank_pi,
+    isNilpotent_mulVecLin_iff_matrix] using
+    Module.End.eventually_const_trajectory_iff_isNilpotent_or_minpoly_eq M.mulVecLin
 
 /-- When `M` is not nilpotent, every trajectory $w(t) = M^t w_0$ terminates at a constant vector if
 and only if $\mu_{K, M}(\lambda) = \lambda^s(\lambda - 1)$ for some $s \le |n| - 1$. -/
@@ -841,9 +833,9 @@ theorem eventually_const_trajectory_iff_of_not_isNilpotent (M : Matrix n n K)
     (hM : ¬ IsNilpotent M) :
     (∀ w₀ : n → K, ∃ α : n → K, ∃ T : ℕ, ∀ t ≥ T, (M ^ t) *ᵥ w₀ = α) ↔
       ∃ s ≤ Fintype.card n - 1, minpoly K M = Polynomial.X ^ s * (Polynomial.X - 1) := by
-  simpa [toLin'_pow_eq_pow_mulVec, Matrix.minpoly_toLin', Module.finrank_pi] using
-    Module.End.eventually_const_trajectory_iff_of_not_isNilpotent (Matrix.toLin' M)
-      ((isNilpotent_toLin'_iff_matrix M).not.mpr hM)
+  simpa [mulVecLin_pow_mulVec, Matrix.minpoly_mulVecLin, Module.finrank_pi] using
+    Module.End.eventually_const_trajectory_iff_of_not_isNilpotent M.mulVecLin
+      ((isNilpotent_mulVecLin_iff_matrix M).not.mpr hM)
 
 end Field
 

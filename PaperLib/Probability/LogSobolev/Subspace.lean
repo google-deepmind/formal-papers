@@ -67,6 +67,11 @@ orthogonal-matrix splitting coordinates:
   `SubspaceLogSobolevInequality.ae_condDistrib_transpose_mul`,
   `SubspaceLogSobolevInequality.ae_condDistrib_left_given_transpose_mul_right`:
   Euclidean orthogonal matrix splitting corollaries.
+
+## References
+
+* Arne Bouillon, Oliver R. A. Dunbar, *Likelihood-informed dimension reduction across tempered
+  Bayesian posteriors*, arXiv:2605.21717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -490,40 +495,40 @@ theorem SubspaceLogSobolevInequality.ae_condDistrib {E : Type u}
       rw [hx, h0]
       simp
   let e₁ : ↥K ≃ₗᵢ[ℝ] E₁ :=
-    { toFun := fun x ↦ (Φ x.1).fst
+    { toFun := fun x ↦ (Φ x.val).fst
       map_add' := fun x y ↦ by simp
       map_smul' := fun r x ↦ by simp
       invFun := fun y ↦ ⟨Φ.symm (WithLp.toLp 2 (y, 0)), by simp [hK_mem]⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        have h0 : (Φ x.1).snd = 0 := (hK_mem x.1).mp x.2
-        have hpair : WithLp.toLp 2 ((Φ x.1).fst, (0 : E₂)) = Φ x.1 := by
+        have h0 : (Φ x.val).snd = 0 := (hK_mem x.val).mp x.property
+        have hpair : WithLp.toLp 2 ((Φ x.val).fst, (0 : E₂)) = Φ x.val := by
           apply WithLp.ofLp_injective 2
           ext <;> simp [h0]
         simp [hpair]
       right_inv := fun y ↦ by simp
       norm_map' := fun x ↦ by
-        have h0 : (Φ x.1).snd = 0 := (hK_mem x.1).mp x.2
-        change ‖(Φ x.1).fst‖ = ‖x.1‖
-        rw [← Φ.norm_map x.1, WithLp.prod_norm_eq_of_L2, h0, norm_zero, zero_pow two_ne_zero,
+        have h0 : (Φ x.val).snd = 0 := (hK_mem x.val).mp x.property
+        change ‖(Φ x.val).fst‖ = ‖x.val‖
+        rw [← Φ.norm_map x.val, WithLp.prod_norm_eq_of_L2, h0, norm_zero, zero_pow two_ne_zero,
           add_zero, Real.sqrt_sq (norm_nonneg _)] }
   let e₂ : ↥Kᗮ ≃ₗᵢ[ℝ] E₂ :=
-    { toFun := fun x ↦ (Φ x.1).snd
+    { toFun := fun x ↦ (Φ x.val).snd
       map_add' := fun x y ↦ by simp
       map_smul' := fun r x ↦ by simp
       invFun := fun y ↦ ⟨Φ.symm (WithLp.toLp 2 (0, y)), (hKo_mem _).mpr (by simp)⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        have h0 : (Φ x.1).fst = 0 := (hKo_mem x.1).mp x.2
-        have hpair : WithLp.toLp 2 ((0 : E₁), (Φ x.1).snd) = Φ x.1 := by
+        have h0 : (Φ x.val).fst = 0 := (hKo_mem x.val).mp x.property
+        have hpair : WithLp.toLp 2 ((0 : E₁), (Φ x.val).snd) = Φ x.val := by
           apply WithLp.ofLp_injective 2
           ext <;> simp [h0]
         simp [hpair]
       right_inv := fun y ↦ by simp
       norm_map' := fun x ↦ by
-        have h0 : (Φ x.1).fst = 0 := (hKo_mem x.1).mp x.2
-        change ‖(Φ x.1).snd‖ = ‖x.1‖
-        rw [← Φ.norm_map x.1, WithLp.prod_norm_eq_of_L2, h0, norm_zero, zero_pow two_ne_zero,
+        have h0 : (Φ x.val).fst = 0 := (hKo_mem x.val).mp x.property
+        change ‖(Φ x.val).snd‖ = ‖x.val‖
+        rw [← Φ.norm_map x.val, WithLp.prod_norm_eq_of_L2, h0, norm_zero, zero_pow two_ne_zero,
           zero_add, Real.sqrt_sq (norm_nonneg _)] }
   have hK_ortho_closed : IsClosed (Kᗮ : Set E) := K.isClosed_orthogonal
   have : CompleteSpace ↥Kᗮ := hK_ortho_closed.isComplete.completeSpace_coe
@@ -531,7 +536,7 @@ theorem SubspaceLogSobolevInequality.ae_condDistrib {E : Type u}
   have hZ₁_eq : (fun z ↦ (Φ z).fst) = e₁ ∘ (fun z ↦ (K.orthogonalDecomposition z).fst) := by
     ext z
     have h0 : (Φ (Kᗮ.orthogonalProjectionOnto z : E)).fst = 0 :=
-      (hKo_mem _).mp (Kᗮ.orthogonalProjectionOnto z).2
+      (hKo_mem _).mp (Kᗮ.orthogonalProjectionOnto z).property
     have hsum : (K.orthogonalProjectionOnto z : E) + (Kᗮ.orthogonalProjectionOnto z : E) = z := by
       simp
     dsimp [e₁]
@@ -544,7 +549,7 @@ theorem SubspaceLogSobolevInequality.ae_condDistrib {E : Type u}
   have hZ₂_eq : (fun z ↦ (Φ z).snd) = e₂ ∘ (fun z ↦ (K.orthogonalDecomposition z).snd) := by
     ext z
     have h0 : (Φ (K.orthogonalProjectionOnto z : E)).snd = 0 :=
-      (hK_mem _).mp (K.orthogonalProjectionOnto z).2
+      (hK_mem _).mp (K.orthogonalProjectionOnto z).property
     have hsum : (K.orthogonalProjectionOnto z : E) + (Kᗮ.orthogonalProjectionOnto z : E) = z := by
       simp
     dsimp [e₂]

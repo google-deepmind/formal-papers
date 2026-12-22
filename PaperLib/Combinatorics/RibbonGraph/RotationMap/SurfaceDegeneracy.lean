@@ -77,6 +77,11 @@ degeneracy (`SimpleGraph.inducedDegenerateNum`) on finite simple graphs:
   `SimpleGraph.not_surface_d345_bound_singleton_genus_zero`,
   `SimpleGraph.not_printed_d4_bound_top_fin_twelve`,
   `SimpleGraph.not_printed_d5_bound_top_fin_twelve`.
+
+## References
+
+* Alexander Clow, Sean Kim, Ladislav Stacho, *A Note on Large Degenerate Induced Subgraphs in
+  Sparse Graphs*, arXiv:2511.13693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,7 +179,7 @@ private lemma exists_finset_isSubgraphDegenerate_six_aux :
       have hv_not : v ∉ S'.map emb := by
         simp only [Finset.mem_map, not_exists, not_and]
         intro x _ hx
-        exact x.2 hx
+        exact x.property hx
       have hScard : S.card = S'.card + 1 := by
         rw [Finset.card_insert_of_notMem hv_not, Finset.card_map]
       refine ⟨S, by omega, ?_⟩
@@ -194,9 +199,10 @@ private lemma exists_finset_isSubgraphDegenerate_six_aux :
           _ = G.degree v := G.ncard_neighborSet v
           _ ≤ 6 := hdv
       · let f : ↥(S' : Set V') → ↥(S : Set V) := fun y ↦
-          ⟨y.1.1, Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_map_of_mem emb y.2))⟩
+          ⟨y.val.val, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
+              (Finset.mem_map_of_mem emb y.property))⟩
         have hf_inj : Function.Injective f := fun y₁ y₂ heq ↦
-          Subtype.ext (Subtype.ext (congrArg (fun z : ↥(S : Set V) ↦ z.1) heq))
+          Subtype.ext (Subtype.ext (congrArg (fun z : ↥(S : Set V) ↦ z.val) heq))
         let T' : Set ↥(S' : Set V') := f ⁻¹' T
         have hT'fin : T'.Finite := hTfin.preimage hf_inj.injOn
         have hT'ne : T'.Nonempty := by
@@ -215,14 +221,14 @@ private lemma exists_finset_isSubgraphDegenerate_six_aux :
           · rintro ⟨w, ⟨hwT', hadj⟩, rfl⟩
             exact ⟨hwT', hadj⟩
           · rintro ⟨huT, hadj⟩
-            have hune : u.1 ≠ v := fun hueq ↦
+            have hune : u.val ≠ v := fun hueq ↦
               hvT ((Subtype.ext hueq.symm : (⟨v, hvS⟩ : ↥(S : Set V)) = u) ▸ huT)
             obtain ⟨y, hyS', hyu⟩ :=
-              Finset.mem_map.mp (Finset.mem_insert.mp u.2 |>.resolve_left hune)
+              Finset.mem_map.mp (Finset.mem_insert.mp u.property |>.resolve_left hune)
             have hfy : f ⟨y, hyS'⟩ = u := Subtype.ext hyu
             refine ⟨⟨y, hyS'⟩, ⟨by change f ⟨y, hyS'⟩ ∈ T; rwa [hfy], ?_⟩, hfy⟩
-            change G.Adj y₀.1.1 y.1
-            rw [show y.1 = u.1 from hyu]
+            change G.Adj y₀.val.val y.val
+            rw [show y.val = u.val from hyu]
             exact hadj
         rw [← himg, Set.ncard_image_of_injective _ hf_inj]
         exact hy₀deg
@@ -318,8 +324,8 @@ theorem isSubgraphDegenerate_five_of_graphGenus_eq_zero {V : Type*} [Finite V]
           _ = 2 * H.edgeFinset.card := H.sum_degrees_eq_twice_card_edges
       nlinarith
   have hdu : H.degree u ≤ 5 := hu ▸ hmin5
-  refine ⟨u.1, hTfin.mem_toFinset.mp u.2, ?_⟩
-  have hsub : Subtype.val '' (H.neighborSet u) = {w ∈ T | G.Adj u.1 w} := by
+  refine ⟨u.val, hTfin.mem_toFinset.mp u.property, ?_⟩
+  have hsub : Subtype.val '' (H.neighborSet u) = {w ∈ T | G.Adj u.val w} := by
     ext w
     constructor
     · rintro ⟨⟨x, hx⟩, hxu, rfl⟩

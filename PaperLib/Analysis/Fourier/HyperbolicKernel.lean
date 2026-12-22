@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import PaperLib.Analysis.Complex.StripResidue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -29,6 +30,12 @@ integrability, and evaluates their exact Fourier transforms via strip contour sh
   `Fourier.integral_cexp_mul_hyperbolicAltKernel`: exact Fourier integral evaluations.
 * `Fourier.fourier_hyperbolicPoissonKernel`, `Fourier.fourier_hyperbolicAltKernel`: Mathlib
   `𝓕` forms of the Fourier transforms.
+
+## References
+
+* Parameshwar R. Pasnoori, Patrick Azaria, *Interplay between Symmetry Breaking and Interactions
+  in a Symmetry Protected Topological Phase*, arXiv:2506.19771 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -599,8 +606,8 @@ private lemma cexp_mul_hyperbolicPoisson_ne_zero {y ω : ℝ} (hy0 : 0 < y) (hy�
     have hhd : deriv h z₁ ≠ 0 := by
       rw [hderiv_h, Complex.sinh_mul_I, ← Complex.ofReal_sin]
       exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hsin_pos.ne') Complex.I_ne_zero
-    rw [Complex.residue_div_simple_zero (hg_an z₁) (hh_an z₁) hh0 hhd, hderiv_h,
-      Complex.sinh_mul_I, ← Complex.ofReal_sin]
+    rw [TauCeti.Contour.residue_div_of_zero_deriv_ne_zero (hg_an z₁) (hh_an z₁) hh0 hhd,
+      hderiv_h, Complex.sinh_mul_I, ← Complex.ofReal_sin]
     have hg1 : g z₁ = Complex.exp (-(y * ω : ℝ) : ℂ) * (Real.sin y : ℂ) := by
       simp only [g, z₁]
       congr 1
@@ -622,8 +629,8 @@ private lemma cexp_mul_hyperbolicPoisson_ne_zero {y ω : ℝ} (hy0 : 0 < y) (hy�
         Complex.ofReal_neg, neg_mul]
       exact neg_ne_zero.mpr (mul_ne_zero (Complex.ofReal_ne_zero.mpr hsin_pos.ne')
         Complex.I_ne_zero)
-    rw [Complex.residue_div_simple_zero (hg_an z₂) (hh_an z₂) hh0 hhd, hderiv_h,
-      Complex.sinh_mul_I, ← Complex.ofReal_sin, Real.sin_two_pi_sub, Complex.ofReal_neg]
+    rw [TauCeti.Contour.residue_div_of_zero_deriv_ne_zero (hg_an z₂) (hh_an z₂) hh0 hhd,
+      hderiv_h, Complex.sinh_mul_I, ← Complex.ofReal_sin, Real.sin_two_pi_sub, Complex.ofReal_neg]
     have hg2 : g z₂ = Complex.exp (-((2 * Real.pi - y) * ω : ℝ) : ℂ) * (Real.sin y : ℂ) := by
       simp only [g, z₂]
       congr 1

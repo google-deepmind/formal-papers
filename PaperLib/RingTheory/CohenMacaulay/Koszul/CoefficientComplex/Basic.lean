@@ -145,7 +145,7 @@ theorem map_range_koszulModuleDifferential_zero :
     refine TensorProduct.inductionOn z (fun m y ↦ ?_) fun a b ha hb ↦ by
       rw [map_add]
       exact add_mem ha hb
-    simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearMap.rTensor_tmul, TensorProduct.lid_tmul] using
       Submodule.smul_mem_smul (LinearMap.mem_range_self φ m) Submodule.mem_top
   · rw [Submodule.smul_le]

@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms.
   Press, 1991, `doi:10.1017/cbo9780511661976`.
 * M. N. Huxley, *Area, Lattice Points, and Exponential Sums*, Oxford University Press, 1996,
   `doi:10.1093/oso/9780198534662.001.0001`.
+* David Conlon, Jakob Führer, *Non-spherical sets versus lines in Euclidean Ramsey theory*,
+  arXiv:2406.07718 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

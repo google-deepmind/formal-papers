@@ -374,14 +374,14 @@ lemma rvCylinder_measurableSet {π : PermPair 𝒜} (hπ : IsIrreduciblePermPair
     MeasurableSet (rvCylinder π γ) := by
   classical
   let B := (fvPathMat γ π).map (Int.cast : ℤ → ℝ)
-  have hdet : LinearMap.det (Matrix.toLin' B) ≠ 0 := by
-    rw [LinearMap.det_toLin']
+  have hdet : LinearMap.det B.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
     have h1 : B.det = ((fvPathMat γ π).det : ℝ) := by
       simpa [B] using (RingHom.map_det (Int.castRingHom ℝ) (fvPathMat γ π)).symm
     rw [h1, det_fvPathMat hπ hm γ, Int.cast_one]
     exact one_ne_zero
   let e : (𝒜 → ℝ) ≃L[ℝ] (𝒜 → ℝ) :=
-    ((Matrix.toLin' B).equivOfDetNeZero hdet).toContinuousLinearEquiv
+    (B.mulVecLin.equivOfDetNeZero hdet).toContinuousLinearEquiv
   have himg : rvCylinder π γ = e '' {x : 𝒜 → ℝ | IsPosLengthVec x} := rfl
   rw [himg]
   exact (e.toHomeomorph.isOpenMap _ isOpen_posLengthSet).measurableSet
@@ -487,9 +487,9 @@ theorem rvConeMeasure_rvCylinder {π : PermPair 𝒜} (hπ : IsIrreduciblePermPa
     rvConeMeasure 𝒜 (rvCylinder π γ) = ENNReal.ofReal (rvCylWeight π γ) := by
   classical
   let B : Matrix 𝒜 𝒜 ℝ := (fvPathMat γ π).map (Int.cast : ℤ → ℝ)
-  let T : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ) := Matrix.toLin' B
+  let T : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ) := B.mulVecLin
   have hdet : LinearMap.det T = 1 := by
-    rw [LinearMap.det_toLin']
+    rw [Matrix.det_mulVecLin]
     have h1 : B.det = ((fvPathMat γ π).det : ℝ) := by
       simpa [B] using (RingHom.map_det (Int.castRingHom ℝ) (fvPathMat γ π)).symm
     rw [h1, det_fvPathMat hπ hm γ, Int.cast_one]
@@ -503,7 +503,7 @@ theorem rvConeMeasure_rvCylinder {π : PermPair 𝒜} (hπ : IsIrreduciblePermPa
     rw [Measure.map_apply T.continuous_of_finiteDimensional.measurable hs]
     have hpre : T ⁻¹' s = (e.symm : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ)) '' s := by
       ext x
-      simp only [Set.mem_preimage, Set.mem_image, LinearEquiv.coe_coe]
+      simp only [Set.mem_preimage, Set.mem_image, LinearEquiv.coe_toLinearMap]
       constructor
       · intro hx
         refine ⟨T x, hx, ?_⟩
@@ -536,7 +536,7 @@ theorem rvConeMeasure_rvCylinder {π : PermPair 𝒜} (hπ : IsIrreduciblePermPa
   have hsum_eq : ∀ x : 𝒜 → ℝ,
       ietTotalLength (T x) = ∑ β : 𝒜, (fvColSum π γ β : ℝ) * x β := by
     intro x
-    simp only [ietTotalLength_apply, T, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, B,
+    simp only [ietTotalLength_apply, T, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, B,
       Matrix.map_apply]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun β _ ↦ ?_

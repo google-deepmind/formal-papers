@@ -84,6 +84,9 @@ Operator Jensen and reverse operator Jensen inequalities on complex Hilbert spac
 - Jadranka Mićić, Josip Pečarić, and Yuki Seo, *Complementary inequalities to inequalities of
   Jensen and Ando based on the Mond–Pečarić method*, Linear Algebra Appl. 318 (2000), 87–107
   (DOI: 10.1016/s0024-3795(00)00160-9).
+* Seyyed Saeid Hashemi Karouei, Mohammad Sadegh Asgari, Mohsen Shah Hosseini, *On Reversing
+  Operator Choi-Davis-Jensen inequality*, arXiv:2104.02350 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -284,8 +287,8 @@ theorem IsOperatorConvexOn.cfc_adjoint_comp_le {J : Set ℝ} {f : ℝ → ℝ}
               rw [hUU, mul_one]; simp only [mul_assoc]
           _ = (U * X * U) * (U * Y * U) := by simp only [mul_assoc]
       map_add' := fun X Y ↦ by simp only [mul_add, add_mul]
-      commutes' := fun r ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, hUU] }
+      map_smul' := fun r X ↦ by
+        simp only [mul_smul_comm, smul_mul_assoc] }
   have hUDU_sa : IsSelfAdjoint (U * D * U) := by
     rw [IsSelfAdjoint, star_mul, star_mul, hU_sa.star_eq, hD.star_eq, mul_assoc]
   have hsUDU : spectrum ℝ (U * D * U) ⊆ J := by
@@ -641,12 +644,12 @@ theorem cfc_apply_le
       let g : C(I, ℝ) :=
         ⟨fun u ↦ f (m₀ + (u : ℝ) * (M₀ - m₀)),
           (hf.continuousOn.mono hIcc_J).comp_continuous
-            (continuous_const.add (continuous_subtype_val.mul continuous_const)) fun u ↦ by
-            have hu0 : (0 : ℝ) ≤ u := u.2.1
-            have hu1 : (u : ℝ) ≤ 1 := u.2.2
+            (continuous_const.add (continuous_subtypeVal.mul continuous_const)) fun u ↦ by
+            have hu0 : (0 : ℝ) ≤ u := u.property.1
+            have hu1 : (u : ℝ) ≤ 1 := u.property.2
             exact ⟨by nlinarith, by nlinarith⟩⟩
       let ι : C(spectrum ℝ A, I) :=
-        ⟨fun s ↦ ⟨uMap s.1, huMap_mem s.1 (hsub_Icc s.2)⟩,
+        ⟨fun s ↦ ⟨uMap s.val, huMap_mem s.val (hsub_Icc s.property)⟩,
           Continuous.subtype_mk (by dsimp only [uMap]; fun_prop) _⟩
       have htend_spec :
           Tendsto (fun n : ℕ ↦ (bernsteinApproximation n g).comp ι) atTop (𝓝 (g.comp ι)) :=
@@ -660,13 +663,13 @@ theorem cfc_apply_le
       have hcfc_g : cfcHom hA (g.comp ι) = cfc f A := by
         rw [cfc_apply f A hA (hf.continuousOn.mono hspec)]
         refine congr_arg (cfcHom hA) (ContinuousMap.ext fun s ↦ ?_)
-        change f (m₀ + uMap s.1 * (M₀ - m₀)) = f s.1
+        change f (m₀ + uMap s.val * (M₀ - m₀)) = f s.val
         dsimp only [uMap]
         rw [div_mul_cancel₀ _ hMm.ne', add_sub_cancel]
       have hcfc_Bn (n : ℕ) : cfcHom hA ((bernsteinApproximation n g).comp ι) = cfc (B n) A := by
         rw [cfc_apply (B n) A hA (hB_cont n).continuousOn]
         refine congr_arg (cfcHom hA) (ContinuousMap.ext fun s ↦ ?_)
-        change (bernsteinApproximation n g) (ι s) = B n s.1
+        change (bernsteinApproximation n g) (ι s) = B n s.val
         rw [bernsteinApproximation.apply]
         dsimp only [B, p]
         refine Finset.sum_congr rfl fun k _ ↦ ?_

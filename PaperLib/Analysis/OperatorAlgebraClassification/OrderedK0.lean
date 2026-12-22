@@ -80,7 +80,7 @@ lemma exists_toOrderedK0_sub (g : OrderedK0 A) :
     ∃ a b : ProjectionMonoid A, g = toOrderedK0 a - toOrderedK0 b := by
   obtain ⟨⟨a, s⟩, hs⟩ :=
     (AddLocalization.addMonoidOf (⊤ : AddSubmonoid (ProjectionMonoid A))).surj g
-  exact ⟨a, s.1, eq_sub_of_add_eq hs⟩
+  exact ⟨a, s.val, eq_sub_of_add_eq hs⟩
 
 /-- Lift $f : \mathcal{V}(A) \to G$ into an abelian group $G$ uniquely along `toOrderedK0`. -/
 noncomputable def OrderedK0.lift {G : Type*} [AddCommGroup G]
@@ -842,7 +842,7 @@ noncomputable def IsTracialState.k0DimensionState {τ : A →ₚ[ℂ] ℂ} (hτ 
 `k0TraceHom`. -/
 @[simp] lemma IsTracialState.k0DimensionState_toCone {τ : A →ₚ[ℂ] ℂ} (hτ : τ.IsTracialState)
     [Fact (positiveCone A).IsPointed] (g : OrderedK0 A) :
-    (hτ.k0DimensionState).1 (Order.WithCone.toCone (positiveCone A) g) = hτ.k0TraceHom g := rfl
+    (hτ.k0DimensionState).val (Order.WithCone.toCone (positiveCone A) g) = hτ.k0TraceHom g := rfl
 
 /-- Under a faithful positive functional $\tau$, $\mathrm{Re}\,\tau_n(p) = 0$ forces $p = 0$. -/
 theorem IsFaithful.eq_zero_of_matrixTraceSum_re_eq_zero {τ : A →ₚ[ℂ] ℂ} (hf : τ.IsFaithful)

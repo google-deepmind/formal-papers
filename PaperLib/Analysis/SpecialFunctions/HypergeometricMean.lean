@@ -78,6 +78,8 @@ All proved theorems rely exclusively on standard Lean axioms.
 * R. W. Barnard, K. C. Richards, and H. C. Tiedeman, *A survey of some bounds for Gauss'
   hypergeometric function and related bivariate means*, J. Math. Inequal. **4** (2010), no. 1,
   45–52.
+* Zhen-Hang Yang, Jing-Feng Tian, *The second type of power mean bounds for the hypergeometric
+  mean*, arXiv:2610.13699 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,8 +378,7 @@ theorem ordinaryHypergeometric_pos_of_pos_lt (a : ℝ) {b c x : ℝ} (hb : 0 < b
   have hm_pos : 0 < m := lt_min (rpow_pos_of_pos h1mx a) (rpow_pos_of_pos (by positivity) a)
   let w : ℝ → ℝ := fun t ↦ t ^ (b - 1) * (1 - t) ^ (c - b - 1)
   have hw_int : IntervalIntegrable w MeasureTheory.volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hb hcb ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hb hcb
   have hcont_fac : ContinuousOn (fun t : ℝ ↦ (1 - x * t) ^ a) (uIcc 0 1) := by
     rw [uIcc_of_le zero_le_one]
     refine ContinuousOn.rpow_const (continuousOn_const.sub (continuousOn_const.mul continuousOn_id))

@@ -421,8 +421,8 @@ theorem integral_sign_inner_smul_stdGaussian (v : E) :
   have hortho : Orthonormal ℝ (({i₀} : Set (Fin n)).domRestrict fun _ : Fin n ↦ u) := by
     rw [orthonormal_iff_ite]
     intro a b
-    have ha : a.1 = i₀ := a.2
-    have hb : b.1 = i₀ := b.2
+    have ha : a.val = i₀ := a.property
+    have hb : b.val = i₀ := b.property
     have hab : a = b := Subtype.ext (ha.trans hb.symm)
     subst hab
     simp [hu_norm]

@@ -73,6 +73,8 @@ and irreducible real matrices under standard Lean axioms (`propext`, `Classical.
   `ISBN 978-0-89871-321-3`, `doi:10.1137/1.9781611971262`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `ISBN 978-0-521-54823-6`, `doi:10.1017/cbo9781139020411`.
+* Kevin Fung, Johnny Lim, *On the spectrum and energy of digraphs with self-loops*,
+  arXiv:2508.07004 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -376,7 +378,7 @@ private theorem hasAccess_submatrixClass_of_reflTransGen {ι : Type*} [Decidable
     have hacc_xy : HasAccess (submatrixClass A C.carrier) x y := hasAccess_of_pos hpos_xy
     by_cases hux_eq : u = x
     · exact hux_eq ▸ hacc_xy
-    · exact (ih hux_eq).trans (fun a b : C.carrier ↦ hA a.1 b.1) hacc_xy
+    · exact (ih hux_eq).trans (fun a b : C.carrier ↦ hA a.val b.val) hacc_xy
 
 private theorem isIrreducible_submatrixClass_of_nontrivial_scc {ι : Type*}
     {A : Matrix ι ι ℝ} (hA : ∀ i j, 0 ≤ A i j)
@@ -386,13 +388,13 @@ private theorem isIrreducible_submatrixClass_of_nontrivial_scc {ι : Type*}
   let _ : Fintype C.carrier := Fintype.ofFinite C.carrier
   have hsc := Digraph.isStronglyConnected_induce_scc (D := (⟨fun i j ↦ 0 < A i j⟩ : Digraph ι)) C
   rw [isIrreducible_iff_forall_hasAccess (A := submatrixClass A C.carrier)
-    (fun a b : C.carrier ↦ hA a.1 b.1)]
+    (fun a b : C.carrier ↦ hA a.val b.val)]
   intro u v
   by_cases huv : u = v
   · subst huv
     obtain ⟨w, hwu⟩ := exists_ne u
     exact (hasAccess_submatrixClass_of_reflTransGen hA (hsc u w) hwu.symm).trans
-      (fun a b : C.carrier ↦ hA a.1 b.1)
+      (fun a b : C.carrier ↦ hA a.val b.val)
       (hasAccess_submatrixClass_of_reflTransGen hA (hsc w u) hwu)
   · exact hasAccess_submatrixClass_of_reflTransGen hA (hsc u v) huv
 
@@ -445,9 +447,9 @@ private theorem charpoly_geometricSymmetrization_eq_prod_scc [DecidableEq ι]
   rw [hprod]
   refine Finset.prod_congr rfl fun C _ ↦ ?_
   let φ : {v : ι // b v = OrderDual.toDual (e C)} ≃ C.carrier :=
-    { toFun := fun v ↦ ⟨v.1, e.injective (OrderDual.ofDual_inj.mp v.2)⟩
-      invFun := fun v ↦ ⟨v.1, by
-        have hv : D.toSCC v.1 = C := v.2
+    { toFun := fun v ↦ ⟨v.val, e.injective (OrderDual.ofDual_inj.mp v.property)⟩
+      invFun := fun v ↦ ⟨v.val, by
+        have hv : D.toSCC v.val = C := v.property
         simp [b, hv]⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
@@ -455,12 +457,11 @@ private theorem charpoly_geometricSymmetrization_eq_prod_scc [DecidableEq ι]
   change ((S.charmatrix.toSquareBlock b (OrderDual.toDual (e C))).reindex φ φ).det =
     (submatrixClass S C.carrier).charpoly
   rw [Matrix.charpoly]; congr 1; refine Matrix.ext fun u v ↦ ?_
-  simp only [Matrix.reindex_apply, Matrix.toSquareBlock_def, Matrix.submatrix_apply,
-    Matrix.of_apply]
-  change S.charmatrix u.1 v.1 = (submatrixClass S C.carrier).charmatrix u v
+  simp only [Matrix.reindex_apply, Matrix.toSquareBlock_def, Matrix.submatrix_apply]
+  change S.charmatrix u.val v.val = (submatrixClass S C.carrier).charmatrix u v
   by_cases huv : u = v
   · subst huv; simp [Matrix.charmatrix_apply_eq, submatrixClass_apply]
-  · have hne : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
+  · have hne : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
     simp [Matrix.charmatrix_apply_ne _ _ _ hne, Matrix.charmatrix_apply_ne _ _ _ huv,
       submatrixClass_apply]
 
@@ -499,7 +500,7 @@ theorem perronRoot_geometricSymmetrization_le {A : Matrix ι ι ℝ} (hA : ∀ i
       · have hsymm : (submatrixClass A C.carrier).IsSymm := by
           ext x y; rw [Matrix.transpose_apply, Subsingleton.elim x y]
         rw [geometricSymmetrization_eq_self_of_isSymm (A := submatrixClass A C.carrier)
-          (fun x y : C.carrier ↦ hA x.1 y.1) hsymm]
+          (fun x y : C.carrier ↦ hA x.val y.val) hsymm]
       · exact perronRoot_geometricSymmetrization_le_of_isIrreducible
           (isIrreducible_submatrixClass_of_nontrivial_scc hA)
     exact hρS_root.le.trans (hleC.trans (hC_bound.trans
@@ -742,7 +743,7 @@ theorem perronRoot_geometricSymmetrization_lt_finThreeCycleMatrix :
       norm_num [finThreeCycleMatrix, geometricSymmetrization_apply]
   have hρ0 : perronRoot (0 : Matrix (Fin 3) (Fin 3) ℝ) = 0 := by
     rw [perronRoot_def, Matrix.map_zero Complex.ofReal Complex.ofReal_zero,
-      spectrum.spectralRadius_zero, ENNReal.toReal_zero]
+      spectralRadius_zero, ENNReal.toReal_zero]
   have hv : ∀ i : Fin 3, 0 < (fun _ ↦ (1 : ℝ)) i := fun _ ↦ one_pos
   have heig : finThreeCycleMatrix *ᵥ (fun _ : Fin 3 ↦ (1 : ℝ)) = (1 : ℝ) • fun _ ↦ 1 := by
     ext i; fin_cases i <;> norm_num [finThreeCycleMatrix, mulVec, dotProduct, Fin.sum_univ_three]

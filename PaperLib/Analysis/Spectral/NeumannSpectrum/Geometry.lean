@@ -37,6 +37,12 @@ subsets `Ω ⊆ ℝ^n`.
 * `TauCeti.PDE.neumannEigenvalue_le_div_one_sub_of_l2_small`,
   `TauCeti.PDE.neumannEigenvalue_le_div_one_sub_of_linfty`: variational subdomain / hole-removal
   eigenvalue upper bounds `μ_i(Ω') ≤ μ_i(Ω) / (1 - ε)`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -252,31 +258,10 @@ theorem neumannCounting_mapOpen
 theorem isCompactOperator_valueL_mapOpen
     (e : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin n))
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := mapOpen e Ω) (p := 2)) := by
-  have hpre : (Ω : Set (EuclideanSpace ℝ (Fin n))) = e ⁻¹' (mapOpen e Ω : Set _) :=
-    (e.injective.preimage_image _).symm
-  have hpre_symm : (mapOpen e Ω : Set (EuclideanSpace ℝ (Fin n))) = e.symm ⁻¹' (Ω : Set _) :=
-    e.toEquiv.image_eq_preimage_symm _
-  have hmp_symm : MeasurePreserving e.symm (volume.restrict (mapOpen e Ω : Set _))
-      (volume.restrict (Ω : Set _)) := by
-    rw [hpre_symm]; exact e.symm.measurePreserving.restrict_preimage Ω.isOpen.measurableSet
-  let pullL := W1p.compAffineIsometryEquivL (p := 2) e hpre
-  let backL := (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ e.symm
-    hmp_symm).toContinuousLinearMap
-  have hfac : W1p.valueL (mu := volume) (Omega := mapOpen e Ω) (p := 2) =
-      backL.comp ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp pullL) := by
-    ext1 u
-    refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_compMeasurePreserving (W1p.value (pullL u)) hmp_symm,
-      hmp_symm.quasiMeasurePreserving.ae
-        (W1p.value_compAffineIsometryEquivL_ae (p := 2) e hpre u)]
-      with x h1 h2
-    simp only [W1p.valueL_apply, ContinuousLinearMap.comp_apply, backL,
-      LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply]
-    rw [h1, Function.comp_apply, h2, e.apply_symm_apply]
-  rw [hfac]
-  exact (hK.comp_clm pullL).clm_comp backL
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := mapOpen e Ω) (p := 2)) :=
+  W1p.isCompactOperator_value_of_affineIsometryEquiv e.symm
+    (e.toEquiv.image_eq_preimage_symm _) hK
 
 /-- Helper: scalar dilation as a continuous linear map `x ↦ a • x` on `ℝ^n`. -/
 private def smulCLM (a : ℝ) :
@@ -497,8 +482,8 @@ private theorem exists_scaleOpen_backL (a : ℝ) (ha : 0 < a)
     (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     ∃ backL : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) →L[ℝ]
         Lp ℝ 2 (volume.restrict (scaleOpen a ha Ω : Set (EuclideanSpace ℝ (Fin n)))),
-      W1p.valueL (mu := volume) (Omega := scaleOpen a ha Ω) (p := 2) =
-        backL.comp ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp
+      W1p.value (mu := volume) (Omega := scaleOpen a ha Ω) (p := 2) =
+        backL.comp ((W1p.value (mu := volume) (Omega := Ω) (p := 2)).comp
           (scalePullL a ha Ω)) := by
   have hmap := map_restrict_scaleOpen_le a ha Ω
   have hm : AEMeasurable (fun y : EuclideanSpace ℝ (Fin n) ↦ a⁻¹ • y)
@@ -507,7 +492,7 @@ private theorem exists_scaleOpen_backL (a : ℝ) (ha : 0 < a)
   have hmem (f : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))) :
       MemLp (fun y ↦ f (a⁻¹ • y)) 2
         (volume.restrict (scaleOpen a ha Ω : Set (EuclideanSpace ℝ (Fin n)))) := by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     refine (MeasureTheory.eLpNorm_comp_le_of_map_le_smul hm hmap 2).trans_lt ?_
     exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
       ENNReal.ofReal_ne_top) (Lp.eLpNorm_lt_top f)
@@ -536,15 +521,15 @@ private theorem exists_scaleOpen_backL (a : ℝ) (ha : 0 < a)
   filter_upwards [(hmem (W1p.value (scalePullL a ha Ω u))).coeFn_toLp,
     MeasureTheory.ae_comp_of_map_absolutelyContinuous hm
       (Measure.absolutelyContinuous_of_le_smul hmap) (value_scalePullL_ae a ha Ω u)] with y h1 h2
-  simp only [W1p.valueL_apply, ContinuousLinearMap.comp_apply]
+  simp only [ContinuousLinearMap.comp_apply]
   change W1p.value u y = ((hmem (W1p.value (scalePullL a ha Ω u))).toLp _) y
   rw [h1, h2, smul_inv_smul₀ ha.ne']
 
 /-- Positive dilations preserve compactness of the embedding `W^{1,2}(Ω) ↪ L²(Ω)`. -/
 theorem isCompactOperator_valueL_scaleOpen (a : ℝ) (ha : 0 < a)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := scaleOpen a ha Ω) (p := 2)) := by
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := scaleOpen a ha Ω) (p := 2)) := by
   obtain ⟨backL, hfac⟩ := exists_scaleOpen_backL a ha Ω
   rw [hfac]
   exact (hK.comp_clm (scalePullL a ha Ω)).clm_comp backL
@@ -563,7 +548,7 @@ a null set with covering multiplicity `|{i | x ∈ Ω_i}| ≤ h` (`h ≥ 1`) a.e
 theorem neumannCounting_le_sum_of_cover (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {m : ℕ}
     (Ωi : Fin m → Opens (EuclideanSpace ℝ (Fin n)))
-    (hK : ∀ i, IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ωi i) (p := 2)))
+    (hK : ∀ i, IsCompactOperator (W1p.value (mu := volume) (Omega := Ωi i) (p := 2)))
     (hsub : ∀ i, Ωi i ≤ Ω)
     (hcover : volume ((Ω : Set (EuclideanSpace ℝ (Fin n))) \
       ⋃ i : Fin m, (Ωi i : Set (EuclideanSpace ℝ (Fin n)))) = 0)
@@ -582,8 +567,8 @@ theorem neumannCounting_le_sum_of_cover (hn : 1 ≤ n)
         exists_neumann_hilbertBasis hn hne (hK i)
       set Ni := neumannCounting (Ωi i) ((h : ℝ) * lam)
       refine ⟨LinearMap.pi fun j : Fin Ni ↦
-        ((innerSL ℝ (basis j.1)).comp
-          (W1p.valueL (mu := volume) (Omega := Ωi i) (p := 2))).toLinearMap,
+        ((innerSL ℝ (basis j.val)).comp
+          (W1p.value (mu := volume) (Omega := Ωi i) (p := 2))).toLinearMap,
         fun v hv ↦ ?_⟩
       have hge : (h : ℝ) * lam ≤ μ Ni := by
         by_contra hlt
@@ -619,7 +604,7 @@ theorem neumannCounting_le_sum_of_cover (hn : 1 ≤ n)
   have hker_ne : LinearMap.ker Φ ≠ ⊥ := fun hbot ↦ hnot_inj (LinearMap.ker_eq_bot.mp hbot)
   obtain ⟨uW, huW_ker, huW_ne⟩ := (Submodule.ne_bot_iff _).mp hker_ne
   have hΦu : Φ uW = 0 := LinearMap.mem_ker.mp huW_ker
-  let u : W1p volume Ω 2 := uW.1
+  let u : W1p volume Ω 2 := uW.val
   have hu_ne : u ≠ 0 := fun h0 ↦ huW_ne (Subtype.ext h0)
   have hpiece_ineq (i : Fin m) :
       ((h : ℝ) * lam) * ∫ x in (Ωi i : Set _), (W1p.value u x) ^ 2 ≤
@@ -732,7 +717,7 @@ theorem neumannCounting_le_sum_of_cover (hn : 1 ≤ n)
     have hx' : mult x ≤ (h : ℝ) := by
       dsimp only [mult]; rw [hmult_eq_ncard]; exact_mod_cast hx
     exact mul_le_mul_of_nonneg_right hx' (sq_nonneg _)
-  have hneg := hNeg u uW.2 hu_ne
+  have hneg := hNeg u uW.property hu_ne
   simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
     neumannDirichletBilin_self, neumannL2Bilin_self] at hneg
   have hh_pos : (0 : ℝ) < (h : ℝ) := by exact_mod_cast hh
@@ -747,7 +732,7 @@ cover `Ω` up to a null set and each `W^{1,2}(Ω_i) ↪ L²(Ω_i)` is compact, t
 theorem neumannCounting_le_sum_of_pairwiseDisjoint (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {m : ℕ}
     (Ωi : Fin m → Opens (EuclideanSpace ℝ (Fin n)))
-    (hK : ∀ i, IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ωi i) (p := 2)))
+    (hK : ∀ i, IsCompactOperator (W1p.value (mu := volume) (Omega := Ωi i) (p := 2)))
     (hsub : ∀ i, Ωi i ≤ Ω)
     (hdisj : Pairwise fun i j ↦ Disjoint (Ωi i : Set (EuclideanSpace ℝ (Fin n)))
       (Ωi j : Set (EuclideanSpace ℝ (Fin n))))
@@ -780,16 +765,16 @@ theorem neumannEigenvalue_le_div_one_sub_of_l2_small
       neumannDirichletBilin Ω (eigvec k) v =
         neumannEigenvalue Ω k * neumannL2Bilin Ω (eigvec k) v)
     (hsmall : ∑ k : Fin N, ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))) \
-        (Ω' : Set (EuclideanSpace ℝ (Fin n))), (W1p.value (eigvec k.1) x) ^ 2 ≤ ε) :
-    ∀ i : Fin N, neumannEigenvalue Ω' i.1 ≤ neumannEigenvalue Ω i.1 / (1 - ε) := by
+        (Ω' : Set (EuclideanSpace ℝ (Fin n))), (W1p.value (eigvec k.val) x) ^ 2 ≤ ε) :
+    ∀ i : Fin N, neumannEigenvalue Ω' i.val ≤ neumannEigenvalue Ω i.val / (1 - ε) := by
   intro i
-  set k : ℕ := i.1
-  let ψ : Fin (k + 1) → W1p volume Ω' 2 := fun j ↦ W1p.restrictL hsub (eigvec j.1)
+  set k : ℕ := i.val
+  let ψ : Fin (k + 1) → W1p volume Ω' 2 := fun j ↦ W1p.restrictL hsub (eigvec j.val)
   have h1mε : 0 < 1 - ε := sub_pos.mpr hε1
   have hlower (c : Fin (k + 1) → ℝ) :
       (1 - ε) * ∑ j : Fin (k + 1), (c j) ^ 2 ≤
         ‖W1p.value (∑ j : Fin (k + 1), c j • ψ j)‖ ^ 2 := by
-    let u : W1p volume Ω 2 := ∑ j : Fin (k + 1), c j • eigvec j.1
+    let u : W1p volume Ω 2 := ∑ j : Fin (k + 1), c j • eigvec j.val
     have hu' : ∑ j : Fin (k + 1), c j • ψ j = W1p.restrictL hsub u := by
       simp [u, ψ, map_sum, map_smul]
     rw [hu', ← W1p.integral_value_sq_eq_norm_value_sq]
@@ -816,31 +801,31 @@ theorem neumannEigenvalue_le_div_one_sub_of_l2_small
     have hu_norm : ∫ x in (Ω : Set _), (W1p.value u x) ^ 2 = ∑ j : Fin (k + 1), (c j) ^ 2 := by
       rw [W1p.integral_value_sq_eq_norm_value_sq, ← neumannL2Bilin_self]
       exact LinearMap.BilinForm.b_apply_sum_smul_of_b_orthonormal
-        (fun a b ↦ by simpa [Fin.ext_iff] using hortho a.1 b.1) c
+        (fun a b ↦ by simpa [Fin.ext_iff] using hortho a.val b.val) c
     have hdiff_le : ∫ x in (Ω : Set _) \ (Ω' : Set _), (W1p.value u x) ^ 2 ≤
         ε * ∑ j : Fin (k + 1), (c j) ^ 2 := by
       have hu_ae : ∀ᵐ x ∂volume.restrict ((Ω : Set _) \ (Ω' : Set _)),
-          W1p.value u x = ∑ j : Fin (k + 1), c j * W1p.value (eigvec j.1) x := by
+          W1p.value u x = ∑ j : Fin (k + 1), c j * W1p.value (eigvec j.val) x := by
         have h := W1p.value_finsetSum_ae (Finset.univ : Finset (Fin (k + 1)))
-          (fun j ↦ c j • eigvec j.1)
+          (fun j ↦ c j • eigvec j.val)
         filter_upwards [ae_restrict_of_ae_restrict_of_subset Set.sdiff_subset h,
           ae_all_iff.mpr fun j : Fin (k + 1) ↦
             ae_restrict_of_ae_restrict_of_subset Set.sdiff_subset
-              (W1p.value_smul_ae (c j) (eigvec j.1))] with x hsum hsmul
+              (W1p.value_smul_ae (c j) (eigvec j.val))] with x hsum hsmul
         rw [hsum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [hsmul j, Pi.smul_apply, smul_eq_mul]
       have hint_each (j : Fin (k + 1)) :
-          Integrable (fun x ↦ (W1p.value (eigvec j.1) x) ^ 2)
+          Integrable (fun x ↦ (W1p.value (eigvec j.val) x) ^ 2)
             (volume.restrict ((Ω : Set _) \ (Ω' : Set _))) :=
-        ((Lp.memLp (W1p.value (eigvec j.1))).integrable_sq).mono_measure
+        ((Lp.memLp (W1p.value (eigvec j.val))).integrable_sq).mono_measure
           (Measure.restrict_mono Set.sdiff_subset le_rfl)
       have hcs_ae : ∀ᵐ x ∂volume.restrict ((Ω : Set _) \ (Ω' : Set _)),
           (W1p.value u x) ^ 2 ≤ (∑ j : Fin (k + 1), (c j) ^ 2) *
-            ∑ j : Fin (k + 1), (W1p.value (eigvec j.1) x) ^ 2 := by
+            ∑ j : Fin (k + 1), (W1p.value (eigvec j.val) x) ^ 2 := by
         filter_upwards [hu_ae] with x hx
         rw [hx]
-        exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ c (fun j ↦ W1p.value (eigvec j.1) x)
+        exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ c (fun j ↦ W1p.value (eigvec j.val) x)
       have hint_u_diff : Integrable (fun x ↦ (W1p.value u x) ^ 2)
           (volume.restrict ((Ω : Set _) \ (Ω' : Set _))) :=
         ((Lp.memLp (W1p.value u)).integrable_sq).mono_measure
@@ -848,24 +833,24 @@ theorem neumannEigenvalue_le_div_one_sub_of_l2_small
       have hle1 : ∫ x in (Ω : Set _) \ (Ω' : Set _), (W1p.value u x) ^ 2 ≤
           (∑ j : Fin (k + 1), (c j) ^ 2) *
             ∑ j : Fin (k + 1), ∫ x in (Ω : Set _) \ (Ω' : Set _),
-              (W1p.value (eigvec j.1) x) ^ 2 := by
+              (W1p.value (eigvec j.val) x) ^ 2 := by
         rw [← integral_finsetSum Finset.univ fun j _ ↦ hint_each j, ← integral_const_mul]
         exact integral_mono_ae hint_u_diff
           ((integrable_finsetSum Finset.univ fun j _ ↦ hint_each j).const_mul _) hcs_ae
       have hsub_sum : ∑ j : Fin (k + 1), ∫ x in (Ω : Set _) \ (Ω' : Set _),
-            (W1p.value (eigvec j.1) x) ^ 2 ≤
+            (W1p.value (eigvec j.val) x) ^ 2 ≤
           ∑ j : Fin N, ∫ x in (Ω : Set _) \ (Ω' : Set _),
-            (W1p.value (eigvec j.1) x) ^ 2 := by
+            (W1p.value (eigvec j.val) x) ^ 2 := by
         let g : ℕ → ℝ := fun m ↦ ∫ x in (Ω : Set _) \ (Ω' : Set _), (W1p.value (eigvec m) x) ^ 2
-        have hkN : k + 1 ≤ N := i.2
-        change ∑ j : Fin (k + 1), g j.1 ≤ ∑ j : Fin N, g j.1
+        have hkN : k + 1 ≤ N := i.isLt
+        change ∑ j : Fin (k + 1), g j.val ≤ ∑ j : Fin N, g j.val
         rw [Fin.sum_univ_eq_sum_range g (k + 1), Fin.sum_univ_eq_sum_range g N]
         exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hkN)
           fun _ _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
       calc ∫ x in (Ω : Set _) \ (Ω' : Set _), (W1p.value u x) ^ 2
           ≤ (∑ j : Fin (k + 1), (c j) ^ 2) *
               ∑ j : Fin (k + 1), ∫ x in (Ω : Set _) \ (Ω' : Set _),
-                (W1p.value (eigvec j.1) x) ^ 2 := hle1
+                (W1p.value (eigvec j.val) x) ^ 2 := hle1
         _ ≤ (∑ j : Fin (k + 1), (c j) ^ 2) * ε :=
             mul_le_mul_of_nonneg_left (hsub_sum.trans hsmall)
               (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
@@ -874,7 +859,7 @@ theorem neumannEigenvalue_le_div_one_sub_of_l2_small
   have hupper (c : Fin (k + 1) → ℝ) :
       ‖W1p.gradient (∑ j : Fin (k + 1), c j • ψ j)‖ ^ 2 ≤
         neumannEigenvalue Ω k * ∑ j : Fin (k + 1), (c j) ^ 2 := by
-    let u : W1p volume Ω 2 := ∑ j : Fin (k + 1), c j • eigvec j.1
+    let u : W1p volume Ω 2 := ∑ j : Fin (k + 1), c j • eigvec j.val
     have hu' : ∑ j : Fin (k + 1), c j • ψ j = W1p.restrictL hsub u := by
       simp [u, ψ, map_sum, map_smul]
     rw [hu', ← W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
@@ -891,20 +876,20 @@ theorem neumannEigenvalue_le_div_one_sub_of_l2_small
     rw [W1p.integral_norm_gradient_sq_eq_norm_gradient_sq, ← neumannDirichletBilin_self]
     have hdiag := LinearMap.BilinForm.apply_sum_smul_of_b_orthonormal_eigenvecs
       (a := neumannDirichletBilin Ω) (b := neumannL2Bilin Ω) (V := ⊤)
-      (e := fun j : Fin (k + 1) ↦ eigvec j.1)
-      (μ := fun j : Fin (k + 1) ↦ neumannEigenvalue Ω j.1)
-      (fun j ↦ ⟨trivial, fun v _ ↦ heig j.1 v⟩)
-      (fun a b ↦ by simpa [Fin.ext_iff] using hortho a.1 b.1) c
+      (e := fun j : Fin (k + 1) ↦ eigvec j.val)
+      (μ := fun j : Fin (k + 1) ↦ neumannEigenvalue Ω j.val)
+      (fun j ↦ ⟨trivial, fun v _ ↦ heig j.val v⟩)
+      (fun a b ↦ by simpa [Fin.ext_iff] using hortho a.val b.val) c
     rw [hdiag, Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hjle : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
+    have hjle : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
     rw [mul_comm (neumannEigenvalue Ω k)]
     exact mul_le_mul_of_nonneg_left (hmono hjle) (sq_nonneg _)
   have hli : LinearIndependent ℝ ψ := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     have h0 := hlower c
-    rw [hc, ← W1p.valueL_apply, map_zero, norm_zero, zero_pow two_ne_zero] at h0
+    rw [hc, map_zero, norm_zero, zero_pow two_ne_zero] at h0
     have hsum0 : ∑ j : Fin (k + 1), (c j) ^ 2 = 0 :=
       le_antisymm (by nlinarith) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
     intro j
@@ -937,28 +922,28 @@ theorem neumannEigenvalue_le_div_one_sub_of_linfty
       neumannDirichletBilin Ω (eigvec k) v =
         neumannEigenvalue Ω k * neumannL2Bilin Ω (eigvec k) v)
     (hΦ : ∀ k : Fin N, ∀ᵐ x ∂volume.restrict ((Ω : Set (EuclideanSpace ℝ (Fin n))) \
-      (Ω' : Set (EuclideanSpace ℝ (Fin n)))), |W1p.value (eigvec k.1) x| ≤ Φ)
+      (Ω' : Set (EuclideanSpace ℝ (Fin n)))), |W1p.value (eigvec k.val) x| ≤ Φ)
     (hvol : volume.real ((Ω : Set (EuclideanSpace ℝ (Fin n))) \
       (Ω' : Set (EuclideanSpace ℝ (Fin n)))) * Φ ^ 2 * (N : ℝ) ≤ ε) :
-    ∀ i : Fin N, neumannEigenvalue Ω' i.1 ≤ neumannEigenvalue Ω i.1 / (1 - ε) := by
+    ∀ i : Fin N, neumannEigenvalue Ω' i.val ≤ neumannEigenvalue Ω i.val / (1 - ε) := by
   refine neumannEigenvalue_le_div_one_sub_of_l2_small hsub hε1 hmono hortho heig ?_
   let D : Set (EuclideanSpace ℝ (Fin n)) :=
     (Ω : Set (EuclideanSpace ℝ (Fin n))) \ (Ω' : Set (EuclideanSpace ℝ (Fin n)))
   have : IsFiniteMeasure (volume.restrict D) := isFiniteMeasure_restrict.mpr hfin
   have heach (k : Fin N) :
-      ∫ x in D, (W1p.value (eigvec k.1) x) ^ 2 ≤ volume.real D * Φ ^ 2 := by
-    have hint : Integrable (fun x ↦ (W1p.value (eigvec k.1) x) ^ 2) (volume.restrict D) :=
-      ((Lp.memLp (W1p.value (eigvec k.1))).integrable_sq).mono_measure
+      ∫ x in D, (W1p.value (eigvec k.val) x) ^ 2 ≤ volume.real D * Φ ^ 2 := by
+    have hint : Integrable (fun x ↦ (W1p.value (eigvec k.val) x) ^ 2) (volume.restrict D) :=
+      ((Lp.memLp (W1p.value (eigvec k.val))).integrable_sq).mono_measure
         (Measure.restrict_mono Set.sdiff_subset le_rfl)
-    calc ∫ x in D, (W1p.value (eigvec k.1) x) ^ 2
+    calc ∫ x in D, (W1p.value (eigvec k.val) x) ^ 2
         ≤ ∫ _ in D, Φ ^ 2 := by
           refine integral_mono_ae hint (integrable_const _) ?_
           filter_upwards [hΦ k] with x hx
-          have h1 : |W1p.value (eigvec k.1) x| ≤ |Φ| := hx.trans (le_abs_self Φ)
+          have h1 : |W1p.value (eigvec k.val) x| ≤ |Φ| := hx.trans (le_abs_self Φ)
           exact sq_le_sq.mpr h1
       _ = volume.real D * Φ ^ 2 := by
           rw [setIntegral_const (μ := volume) (s := D), smul_eq_mul]
-  calc ∑ k : Fin N, ∫ x in D, (W1p.value (eigvec k.1) x) ^ 2
+  calc ∑ k : Fin N, ∫ x in D, (W1p.value (eigvec k.val) x) ^ 2
       ≤ ∑ _ : Fin N, volume.real D * Φ ^ 2 := Finset.sum_le_sum fun k _ ↦ heach k
     _ = volume.real D * Φ ^ 2 * (N : ℝ) := by
         simp [Finset.sum_const, nsmul_eq_mul, mul_comm]

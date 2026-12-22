@@ -29,18 +29,18 @@ spaces.
 ## Main results
 
 * `PaperLib.NormedSpace.exists_rademacher_section_l1_linfty`: for $1 \le k$ and $1000 k \le N$,
-  there exists $A : \mathrm{Fin}\,N \to \mathrm{Fin}\,k \to \mathbb{R}$ such that for every
+  there exists $A: \mathrm{Fin}\,N \to \mathrm{Fin}\,k \to \mathbb{R}$ such that for every
   $a \in \mathbb{R}^k$,
   1. $\max_i |(A a)_i| \le \sqrt{k} \|a\|_2$, and
   2. $\frac{1}{80} N \|a\|_2 \le \sum_i |(A a)_i|$.
 * `PaperLib.NormedSpace.exists_rademacher_sparse_embedding`: for $1 \le m$, $1 \le s \le N$ with
-  $\binom{N}{s} 641^s e^{-m/25} < 1/2$, there exists $A : \mathrm{Fin}\,m \to \mathrm{Fin}\,N \to
+  $\binom{N}{s} 641^s e^{-m/25} < 1/2$, there exists $A: \mathrm{Fin}\,m \to \mathrm{Fin}\,N \to
   \mathbb{R}$ satisfying $\frac{1}{80}\sqrt{m}\|z\|_2 \le \|A z\|_2 \le 4\sqrt{m}\|z\|_2$ for
   every $s$-sparse vector $z \in \mathbb{R}^N$.
 
 *:
-  * `\label{thm:oi-gb-rademacher-section}`: `exists_rademacher_section_l1_linfty`.
-  * `\label{thm:oi-gb-rademacher-sparse}`: `exists_rademacher_sparse_embedding`.
+  * `exists_rademacher_section_l1_linfty`.
+  * `exists_rademacher_sparse_embedding`.
 
 ## References
 
@@ -719,7 +719,7 @@ private lemma bad_upper_card_le {N k : ℕ} {v : Fin k → ℝ} (hv : ∑ j : Fi
   have hsqrt2 : Real.sqrt 2 ≤ Real.exp (1 / 2 : ℝ) := by
     have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have hsq : (Real.sqrt 2) ^ 2 ≤ (Real.exp (1 / 2 : ℝ)) ^ 2 := by
-      rw [Real.sq_sqrt zero_le_two, ← Real.exp_nat_mul]
+      rw [Real.sq_sqrt zero_le_two, ← Real.exp_natCast_mul]
       norm_num
       exact h2
     nlinarith [Real.sqrt_nonneg 2, Real.exp_pos (1 / 2 : ℝ)]
@@ -735,7 +735,7 @@ private lemma bad_upper_card_le {N k : ℕ} {v : Fin k → ℝ} (hv : ∑ j : Fi
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (Real.sqrt_nonneg 2) hsqrt2 N)
             (by positivity)
       _ = ((2 : ℝ) ^ k) ^ N * Real.exp ((N : ℝ) / 2) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 2
           ring
   rw [hcard]
@@ -800,7 +800,7 @@ private lemma bad_lower_card_le {N k : ℕ} {v : Fin k → ℝ} (hv : ∑ j : Fi
           pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) h1row N
       _ = ((2 : ℝ) ^ k) ^ N * (Real.exp (-(3 / 32 : ℝ))) ^ N := mul_pow _ _ _
       _ = ((2 : ℝ) ^ k) ^ N * Real.exp (-(3 / 32 : ℝ) * (N : ℝ)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 2
           ring
   rw [hcard]
@@ -934,13 +934,13 @@ theorem exists_rademacher_section_l1_linfty {N k : ℕ} (hk1 : 1 ≤ k) (hkN : 1
     have h5_le : (5 : ℝ) ≤ Real.exp 2 := by
       have hpow : (3 / 2 : ℝ) ^ 4 ≤ (Real.exp (1 / 2 : ℝ)) ^ 4 :=
         pow_le_pow_left₀ (by norm_num) hexp_half 4
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       norm_num at hpow
       linarith
     have h641_le : (641 : ℝ) ≤ Real.exp 8 := by
       have hpow : (3 / 2 : ℝ) ^ 16 ≤ (Real.exp (1 / 2 : ℝ)) ^ 16 :=
         pow_le_pow_left₀ (by norm_num) hexp_half 16
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       norm_num at hpow
       linarith
     have hkR : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
@@ -953,7 +953,7 @@ theorem exists_rademacher_section_l1_linfty {N k : ℕ} (hk1 : 1 ≤ k) (hkN : 1
       calc (5 : ℝ) ^ k * Real.exp (-(N : ℝ) / 2)
           ≤ (Real.exp 2) ^ k * Real.exp (-(N : ℝ) / 2) :=
             mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) h5_le k) (Real.exp_pos _).le
-        _ = Real.exp ((k : ℝ) * 2 + -(N : ℝ) / 2) := by rw [← Real.exp_nat_mul, ← Real.exp_add]
+        _ = Real.exp ((k : ℝ) * 2 + -(N : ℝ) / 2) := by rw [← Real.exp_natCast_mul, ← Real.exp_add]
         _ ≤ Real.exp (-2 : ℝ) := Real.exp_le_exp.mpr (by linarith)
         _ < 1 / 4 := hexp_neg2
     have hterm2 : (641 : ℝ) ^ k * Real.exp (-(N : ℝ) / 25) < 1 / 4 := by
@@ -961,7 +961,7 @@ theorem exists_rademacher_section_l1_linfty {N k : ℕ} (hk1 : 1 ≤ k) (hkN : 1
           ≤ (Real.exp 8) ^ k * Real.exp (-(N : ℝ) / 25) :=
             mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) h641_le k)
               (Real.exp_pos _).le
-        _ = Real.exp ((k : ℝ) * 8 + -(N : ℝ) / 25) := by rw [← Real.exp_nat_mul, ← Real.exp_add]
+        _ = Real.exp ((k : ℝ) * 8 + -(N : ℝ) / 25) := by rw [← Real.exp_natCast_mul, ← Real.exp_add]
         _ ≤ Real.exp (-2 : ℝ) := Real.exp_le_exp.mpr (by linarith)
         _ < 1 / 4 := hexp_neg2
     have hcomb : (badAll.card : ℝ) ≤
@@ -1173,27 +1173,27 @@ theorem exists_rademacher_sparse_embedding {N m s : ℕ} (hm : 1 ≤ m)
       ← Finset.sum_subset (Finset.subset_univ T) (fun i _ hi ↦ by simp [emb, hi])]
     rw [← Finset.sum_coe_sort T (fun i ↦ (emb T hT v i) ^ 2)]
     refine Fintype.sum_equiv (T.orderIsoOfFin hT).toEquiv.symm _ _ fun x ↦ ?_
-    simp [emb, x.2]
+    simp [emb, x.property]
   have hemb_rad : ∀ (T : Finset (Fin N)) (hT : T.card = s) (v : EuclideanSpace ℝ (Fin s))
       (σ : Fin N → Bool),
       radInner (emb T hT v) σ =
-        ∑ r : Fin s, rademacherSign (σ (T.orderIsoOfFin hT r).1) * v r := by
+        ∑ r : Fin s, rademacherSign (σ (T.orderIsoOfFin hT r).val) * v r := by
     intro T hT v σ
     dsimp only [radInner]
     rw [← Finset.sum_subset (Finset.subset_univ T) (fun i _ hi ↦ by simp [emb, hi]),
       ← Finset.sum_coe_sort T (fun i ↦ rademacherSign (σ i) * emb T hT v i)]
     refine Fintype.sum_equiv (T.orderIsoOfFin hT).toEquiv.symm _ _ fun x ↦ ?_
-    simp [emb, x.2]
+    simp [emb, x.property]
   let P := (Finset.univ : Finset (Fin N)).powersetCard s
   let bad1 : {T : Finset (Fin N) // T.card = s} → Finset (Fin m → Fin N → Bool) := fun T ↦
     N₁.biUnion fun v ↦ Finset.univ.filter fun A ↦
-      4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.1 T.2 v) (A j)) ^ 2
+      4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.val T.property v) (A j)) ^ 2
   let bad2 : {T : Finset (Fin N) // T.card = s} → Finset (Fin m → Fin N → Bool) := fun T ↦
     N₂.biUnion fun v ↦ Finset.univ.filter fun A ↦
-      ∑ j : Fin m, |radInner (emb T.1 T.2 v) (A j)| < (1 / 40 : ℝ) * (m : ℝ)
+      ∑ j : Fin m, |radInner (emb T.val T.property v) (A j)| < (1 / 40 : ℝ) * (m : ℝ)
   let badAll : Finset (Fin m → Fin N → Bool) :=
-    P.attach.biUnion (fun T ↦ bad1 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩) ∪
-      P.attach.biUnion (fun T ↦ bad2 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩)
+    P.attach.biUnion (fun T ↦ bad1 ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩) ∪
+      P.attach.biUnion (fun T ↦ bad2 ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩)
   have hP_card : (P.attach.card : ℝ) = (N.choose s : ℝ) := by
     simp [P, Finset.card_attach, Finset.card_powersetCard, Fintype.card_fin]
   have hcard_pos : (0 : ℝ) < (Fintype.card (Fin m → Fin N → Bool) : ℝ) := by
@@ -1204,20 +1204,20 @@ theorem exists_rademacher_sparse_embedding {N m s : ℕ} (hm : 1 ≤ m)
     intro T
     have hbi_nat : (bad1 T).card ≤ ∑ v ∈ N₁,
         (Finset.univ.filter fun A : Fin m → Fin N → Bool ↦
-          4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.1 T.2 v) (A j)) ^ 2).card :=
+          4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.val T.property v) (A j)) ^ 2).card :=
       Finset.card_biUnion_le
     have hbi : ((bad1 T).card : ℝ) ≤ ∑ v ∈ N₁,
         ((Finset.univ.filter fun A : Fin m → Fin N → Bool ↦
-          4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.1 T.2 v) (A j)) ^ 2).card : ℝ) := by
+          4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.val T.property v) (A j)) ^ 2).card : ℝ) := by
       exact_mod_cast hbi_nat
     refine hbi.trans ?_
     calc ∑ v ∈ N₁,
           ((Finset.univ.filter fun A : Fin m → Fin N → Bool ↦
-            4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.1 T.2 v) (A j)) ^ 2).card : ℝ)
+            4 * (m : ℝ) < ∑ j : Fin m, (radInner (emb T.val T.property v) (A j)) ^ 2).card : ℝ)
         ≤ ∑ _v ∈ N₁,
             (Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 2) := by
           refine Finset.sum_le_sum fun v hv ↦ bad_upper_card_le ?_
-          rw [hemb_sq T.1 T.2 v, mem_sphere_zero_iff_norm.mp (hN₁_sub hv), one_pow]
+          rw [hemb_sq T.val T.property v, mem_sphere_zero_iff_norm.mp (hN₁_sub hv), one_pow]
       _ = (N₁.card : ℝ) *
             ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 2)) := by
           rw [Finset.sum_const, nsmul_eq_mul]
@@ -1230,16 +1230,18 @@ theorem exists_rademacher_sparse_embedding {N m s : ℕ} (hm : 1 ≤ m)
     intro T
     have hbi : ((bad2 T).card : ℝ) ≤ ∑ v ∈ N₂,
         ((Finset.univ.filter fun A : Fin m → Fin N → Bool ↦
-          ∑ j : Fin m, |radInner (emb T.1 T.2 v) (A j)| < (1 / 40 : ℝ) * (m : ℝ)).card : ℝ) := by
+          ∑ j : Fin m, |radInner (emb T.val T.property v) (A j)| < (1 / 40 : ℝ) * (m : ℝ)).card : ℝ)
+            := by
       exact_mod_cast Finset.card_biUnion_le
     refine hbi.trans ?_
     calc ∑ v ∈ N₂,
           ((Finset.univ.filter fun A : Fin m → Fin N → Bool ↦
-            ∑ j : Fin m, |radInner (emb T.1 T.2 v) (A j)| < (1 / 40 : ℝ) * (m : ℝ)).card : ℝ)
+            ∑ j : Fin m, |radInner (emb T.val T.property v)
+              (A j)| < (1 / 40 : ℝ) * (m : ℝ)).card : ℝ)
         ≤ ∑ _v ∈ N₂,
             (Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 25) := by
           refine Finset.sum_le_sum fun v hv ↦ bad_lower_card_le ?_
-          rw [hemb_sq T.1 T.2 v, mem_sphere_zero_iff_norm.mp (hN₂_sub hv), one_pow]
+          rw [hemb_sq T.val T.property v, mem_sphere_zero_iff_norm.mp (hN₂_sub hv), one_pow]
       _ = (N₂.card : ℝ) *
             ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 25)) := by
           rw [Finset.sum_const, nsmul_eq_mul]
@@ -1248,29 +1250,35 @@ theorem exists_rademacher_sparse_embedding {N m s : ℕ} (hm : 1 ≤ m)
           mul_le_mul_of_nonneg_right hN₂_card' (by positivity)
   have hbad_lt : (badAll.card : ℝ) < (Fintype.card (Fin m → Fin N → Bool) : ℝ) := by
     have h1 : (badAll.card : ℝ) ≤
-        ((P.attach.biUnion fun T ↦ bad1 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) +
-        ((P.attach.biUnion fun T ↦ bad2 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) := by
+        ((P.attach.biUnion fun T ↦ bad1 ⟨T.val,
+          (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) +
+        ((P.attach.biUnion fun T ↦ bad2 ⟨T.val,
+          (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) := by
       exact_mod_cast Finset.card_union_le _ _
-    have h2 : ((P.attach.biUnion fun T ↦ bad1 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) ≤
-        ∑ T ∈ P.attach, ((bad1 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) := by
+    have h2 : ((P.attach.biUnion fun T ↦ bad1 ⟨T.val,
+      (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) ≤
+        ∑ T ∈ P.attach, ((bad1 ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) := by
       exact_mod_cast Finset.card_biUnion_le
-    have h3 : ((P.attach.biUnion fun T ↦ bad2 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) ≤
-        ∑ T ∈ P.attach, ((bad2 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) := by
+    have h3 : ((P.attach.biUnion fun T ↦ bad2 ⟨T.val,
+      (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) ≤
+        ∑ T ∈ P.attach, ((bad2 ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) := by
       exact_mod_cast Finset.card_biUnion_le
-    have hsum1 : ∑ T ∈ P.attach, ((bad1 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) ≤
+    have hsum1 : ∑ T ∈ P.attach, ((bad1 ⟨T.val,
+      (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) ≤
         (N.choose s : ℝ) * ((5 : ℝ) ^ s *
           ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 2))) := by
-      calc ∑ T ∈ P.attach, ((bad1 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ)
+      calc ∑ T ∈ P.attach, ((bad1 ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ)
           ≤ ∑ _T ∈ P.attach, (5 : ℝ) ^ s *
               ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 2)) :=
             Finset.sum_le_sum fun T _ ↦ hbad1_each _
         _ = (N.choose s : ℝ) * ((5 : ℝ) ^ s *
               ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 2))) := by
             rw [Finset.sum_const, nsmul_eq_mul, hP_card]
-    have hsum2 : ∑ T ∈ P.attach, ((bad2 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ) ≤
+    have hsum2 : ∑ T ∈ P.attach, ((bad2 ⟨T.val,
+      (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ) ≤
         (N.choose s : ℝ) * ((641 : ℝ) ^ s *
           ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 25))) := by
-      calc ∑ T ∈ P.attach, ((bad2 ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩).card : ℝ)
+      calc ∑ T ∈ P.attach, ((bad2 ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩).card : ℝ)
           ≤ ∑ _T ∈ P.attach, (641 : ℝ) ^ s *
               ((Fintype.card (Fin m → Fin N → Bool) : ℝ) * Real.exp (-(m : ℝ) / 25)) :=
             Finset.sum_le_sum fun T _ ↦ hbad2_each _
@@ -1321,7 +1329,7 @@ theorem exists_rademacher_sparse_embedding {N m s : ℕ} (hm : 1 ≤ m)
     exact Finset.mem_biUnion.mpr ⟨v, hv, Finset.mem_filter.mpr ⟨Finset.mem_univ A, hlt⟩⟩
   let eT := T.orderIsoOfFin hT
   let Llin : EuclideanSpace ℝ (Fin s) →ₗ[ℝ] EuclideanSpace ℝ (Fin m) :=
-    { toFun := fun a ↦ WithLp.toLp 2 (fun j : Fin m ↦ ∑ r : Fin s, M j (eT r).1 * a r)
+    { toFun := fun a ↦ WithLp.toLp 2 (fun j : Fin m ↦ ∑ r : Fin s, M j (eT r).val * a r)
       map_add' := fun a b ↦ by ext j; simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c a ↦ by ext j; simp [Finset.mul_sum, mul_left_comm] }
   let L : EuclideanSpace ℝ (Fin s) →L[ℝ] EuclideanSpace ℝ (Fin m) := Llin.toContinuousLinearMap
@@ -1369,12 +1377,12 @@ theorem exists_rademacher_sparse_embedding {N m s : ℕ} (hm : 1 ≤ m)
               _ = (4 * (m : ℝ) * ‖a‖) ^ 2 := by ring
     nlinarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ abs_nonneg (L a j),
       show (0 : ℝ) ≤ 4 * (m : ℝ) * ‖a‖ by positivity]
-  let a : EuclideanSpace ℝ (Fin s) := WithLp.toLp 2 (fun r : Fin s ↦ z (eT r).1)
+  let a : EuclideanSpace ℝ (Fin s) := WithLp.toLp 2 (fun r : Fin s ↦ z (eT r).val)
   have hz_eq : emb T hT a = z := by
     funext i
     by_cases hi : i ∈ T
     · simp only [emb, hi, ↓reduceDIte, a]
-      have happly : (eT (eT.symm ⟨i, hi⟩)).1 = i :=
+      have happly : (eT (eT.symm ⟨i, hi⟩)).val = i :=
         congrArg Subtype.val (eT.apply_symm_apply ⟨i, hi⟩)
       exact congrArg z happly
     · simp [emb, hi, hz i hi]

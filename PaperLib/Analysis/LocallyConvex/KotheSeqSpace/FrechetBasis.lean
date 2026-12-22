@@ -30,6 +30,12 @@ as `@[instance_reducible] noncomputable def`s so downstream modules can activate
 - `KotheSeqSpace.hasCanonicalBasisNat`, `KotheSeqSpace.hasCanonicalBasisNat_e`: canonical
   unilateral basis `SequenceSpace.HasCanonicalBasisNat` on $\lambda_p(A, \mathbb{N})$ with unit
   vectors `KotheSeqSpace.single j 1`.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

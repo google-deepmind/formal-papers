@@ -105,7 +105,7 @@ theorem signDiagEquiv_involutive {ι : Type*} (p : ι → ℕ) (x : lp (fun _ : 
 theorem signDiagEquiv_single {ι : Type*} [DecidableEq ι] (p : ι → ℕ) (i : ι) (c : ℂ) :
     signDiagEquiv p (lp.single 2 i c) = ((-1 : ℂ) ^ (p i)) • lp.single 2 i c := by
   ext j
-  rw [signDiagEquiv_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  rw [signDiagEquiv_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hji : j = i
   · subst hji; simp
   · simp [lp.single_apply, hji]
@@ -254,7 +254,7 @@ private lemma integrable_laguerreBesselFun_mul_of_memLp_gammaHalf {α : ℝ} (h�
       (fun ξ : PosHalfLine ↦ (laguerreBesselFun α n ξ.val : ℂ) * g ξ)
       (besselMeasure1DSub α) :=
     ((Complex.continuous_ofReal.comp ((continuous_laguerreBesselFun α n).comp
-      continuous_subtype_val)).aestronglyMeasurable).mul hg_meas
+      continuous_subtypeVal)).aestronglyMeasurable).mul hg_meas
   refine ⟨hmeas_g, ?_⟩
   set C0 : ℝ := (2 : ℝ) ^ ((α - 1) / 2) * Real.sqrt (2 * Real.Gamma r)
   set C1 : ℝ := 2 * ((1 / 2 : ℝ) ^ r / Real.Gamma r)
@@ -342,7 +342,7 @@ theorem integrable_abs_laguerreBesselFun_mul_exp {α : ℝ} (hα : -1 < α) (n :
   let g : PosHalfLine → ℂ := fun ξ ↦ (Real.exp (A * ξ.val) : ℂ)
   have hg_meas : AEStronglyMeasurable g (besselMeasure1DSub α) :=
     (Complex.continuous_ofReal.comp (Real.continuous_exp.comp
-      (continuous_const.mul continuous_subtype_val))).aestronglyMeasurable
+      (continuous_const.mul continuous_subtypeVal))).aestronglyMeasurable
   let G : ℝ → ℂ := fun u ↦ if hu : 0 < u then g ⟨Real.sqrt u, Real.sqrt_pos.mpr hu⟩ else 0
   have hG_meas : AEStronglyMeasurable G μ := by
     have hsm : StronglyMeasurable ((Set.Ioi (0 : ℝ)).indicator
@@ -361,7 +361,7 @@ theorem integrable_abs_laguerreBesselFun_mul_exp {α : ℝ} (hα : -1 < α) (n :
     filter_upwards [TauCeti.Probability.ae_pos_gammaMeasure r (1 / 2)] with u hu0
     have hnorm : ‖G u‖ = Real.exp (A * Real.sqrt u) := by
       simp only [G, g, dite_eq_left hu0, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-    rw [Real.norm_of_nonneg (sq_nonneg _), hnorm, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [Real.norm_of_nonneg (sq_nonneg _), hnorm, ← Real.exp_natCast_mul, ← Real.exp_add]
     refine Real.exp_le_exp.mpr ?_
     have : (Real.sqrt u) ^ 2 = u := Real.sq_sqrt hu0.le
     nlinarith [sq_nonneg (Real.sqrt u / 2 - 2 * A)]
@@ -491,13 +491,13 @@ theorem eq_ae_of_integral_laguerreBesselFun_eq {α : ℝ} (hα : -1 < α)
       nlinarith [sq_nonneg (Real.sqrt u / 2 - 2 * A)]
     calc ‖G u‖ ^ 2 ≤ (M * Real.exp (A * Real.sqrt u)) ^ 2 := hsq1
       _ = M ^ 2 * Real.exp (2 * A * Real.sqrt u) := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 1; congr 1; ring
+          rw [mul_pow, ← Real.exp_natCast_mul]; congr 1; congr 1; ring
       _ ≤ M ^ 2 * Real.exp (4 * A ^ 2 + (1 / 4 : ℝ) * u) :=
           mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hsq2) (sq_nonneg M)
       _ = M ^ 2 * Real.exp (4 * A ^ 2) * Real.exp ((1 / 4 : ℝ) * u) := by
           rw [Real.exp_add]; ring
   have hF_mem : MemLp F 2 μ := by
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
       eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top hF_meas]
     have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
     simp only [h2, one_div]
@@ -629,7 +629,7 @@ theorem eq_ae_of_integral_laguerreBesselFun_eq {α : ℝ} (hα : -1 < α)
     let b := Polynomial.laguerreHilbertBasis ℂ hr hrate
     apply b.repr.injective
     ext m
-    rw [map_zero, lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
     exact hQhalf_orth m
   have hGF_ae : (fun u ↦ G u - F u) =ᵐ[μ] 0 := by
     have h1 := hD_mem.coeFn_toLp
@@ -684,7 +684,7 @@ private lemma memLp_prod_laguerreBessel' {N : ℕ} {α : Fin N → ℝ} (hα : �
       ∏ j : Fin N, (laguerreBesselFun (α j) (n j) (x j).val : ℂ) := by
     refine (Finset.measurable_prod Finset.univ fun j _ ↦ ?_).stronglyMeasurable
     exact (Complex.continuous_ofReal.measurable.comp
-      ((measurable_laguerreBesselFun (α j) (n j)).comp continuous_subtype_val.measurable)).comp
+      ((measurable_laguerreBesselFun (α j) (n j)).comp continuous_subtypeVal.measurable)).comp
       (measurable_pi_apply j)
   rw [memLp_two_iff_integrable_sq_norm hsm.aestronglyMeasurable]
   have hprod : (fun x : Fin N → PosHalfLine ↦
@@ -787,7 +787,7 @@ private theorem eq_ae_of_integral_laguerreBesselFun_pi_eq :
       have hψ_meas : Measurable ψ := Finset.measurable_prod Finset.univ fun j _ ↦
         (Complex.continuous_ofReal.measurable.comp
           ((measurable_laguerreBesselFun (α j.succ) (n' j)).comp
-            continuous_subtype_val.measurable)).comp (measurable_pi_apply j)
+            continuous_subtypeVal.measurable)).comp (measurable_pi_apply j)
       have hψ_lint_lt : ∫⁻ y, ‖ψ y‖ₑ ^ (2 : ℝ) ∂μ' < ∞ := by
         have hlt := hψ_mem.eLpNorm_lt_top
         rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
@@ -802,8 +802,9 @@ private theorem eq_ae_of_integral_laguerreBesselFun_pi_eq :
       have hK_sm : StronglyMeasurable K :=
         ((hψ_meas.comp measurable_snd).stronglyMeasurable.mul hf'_sm).integral_prod_right'
       have hK_mem : MemLp K 2 μ₀ := by
-        rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
-          hK_sm.aestronglyMeasurable]
+        rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+          eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
+            hK_sm.aestronglyMeasurable]
         have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
         simp only [h2, one_div]
         refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
@@ -962,8 +963,8 @@ private theorem eq_ae_of_integral_laguerreBesselFun_pi_eq :
       have hsm_sl : AEStronglyMeasurable (fun y ↦ f' (x₀, y)) μ' :=
         (hf'_sm.comp_measurable (measurable_prodMk_left (x := x₀))).aestronglyMeasurable
       have hgf_mem : MemLp (fun y ↦ f' (x₀, y)) 2 μ' := by
-        rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
-          hsm_sl]
+        rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+          eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top hsm_sl]
         have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
         simp only [h2, one_div]
         exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne

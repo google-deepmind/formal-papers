@@ -28,6 +28,11 @@ reusing `D.inNeighborSet v`, `D.outNeighborSet v`, and `D.toSimpleGraphInclusive
   `Digraph.IsAcyclic.dSeparated_singleton_nonDescendants`
 - `Digraph.colliderDigraph`, `Digraph.colliderTrail`,
   `Digraph.dSeparated_colliderDigraph_empty`, `Digraph.not_dSeparated_colliderDigraph_singleton`
+
+## References
+
+* Carla Ferradini, Victor Gitton, V. Vilasini, *Cyclic quantum causal modelling with a graph
+  separation theorem*, arXiv:2502.04168 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,7 +167,8 @@ theorem IsAcyclic.isSink_induce_insert_nonDescendants {D : Digraph V} (hD : D.Is
 
 private lemma moralGraph_induce_adj_iff {D : Digraph V} {U : Set V} {x y : U} :
     (D.induce U).moralGraph.Adj x y ↔
-      x ≠ y ∧ (D.Adj x.1 y.1 ∨ D.Adj y.1 x.1 ∨ ∃ w : U, D.Adj x.1 w.1 ∧ D.Adj y.1 w.1) := by
+      x ≠ y ∧ (D.Adj x.val y.val ∨ D.Adj y.val x.val ∨
+        ∃ w : U, D.Adj x.val w.val ∧ D.Adj y.val w.val) := by
   simp only [moralGraph_adj, induce_adj]
 
 private lemma toSimpleGraphInclusive_adj_iff {D : Digraph V} {u v : V} :
@@ -621,14 +627,14 @@ private lemma IsAcyclic.exists_moralWalk_avoiding_of_isActiveTrail {D : Digraph 
     {γ : D.toSimpleGraphInclusive.Walk a b} (hγ : D.IsActiveTrail C γ) :
     let U := D.ancestralClosure (A ∪ B ∪ C)
     ∃ (haU : a ∈ U) (hbU : b ∈ U) (w : (D.induce U).moralGraph.Walk ⟨a, haU⟩ ⟨b, hbU⟩),
-      ∀ u ∈ w.support, u.1 ∉ C := by
+      ∀ u ∈ w.support, u.val ∉ C := by
   intro U
   have hvertU : ∀ i ≤ γ.length, γ.getVert i ∈ U :=
     activeWalk_getVert_mem_ancestralClosure ha hb hγ.1
   let uVert : (i : ℕ) → i ≤ γ.length → U := fun i hi ↦ ⟨γ.getVert i, hvertU i hi⟩
   have hrec : ∀ d : ℕ, ∀ i : ℕ, (hi : i ≤ γ.length) → γ.length - i = d → γ.getVert i ∉ C →
       ∃ w : (D.induce U).moralGraph.Walk (uVert i hi) (uVert γ.length le_rfl),
-        ∀ u ∈ w.support, u.1 ∉ C := by
+        ∀ u ∈ w.support, u.val ∉ C := by
     intro d; induction d using Nat.strong_induction_on with
     | ind d ih =>
       intro i hi hd hiC
@@ -644,8 +650,8 @@ private lemma IsAcyclic.exists_moralWalk_avoiding_of_isActiveTrail {D : Digraph 
             D.Adj (γ.getVert (i + 2)) (γ.getVert (i + 1)) := by
           by_contra hnot; exact ((hγ.1.2.2 i hilt2).2 hnot) hi1C
         have hne2 : uVert i hi ≠ uVert (i + 2) (Nat.succ_le_of_lt hilt2) := fun heq ↦ by
-          have hinj := hγ.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hi)
-            (by rw [Set.mem_ofPred_eq]; omega) (congrArg Subtype.val heq)
+          have hinj := hγ.2.getVert_injOn (Set.mem_Iic.mpr hi)
+            (Set.mem_Iic.mpr (Nat.succ_le_of_lt hilt2)) (congrArg Subtype.val heq)
           omega
         have hmadj : (D.induce U).moralGraph.Adj (uVert i hi)
             (uVert (i + 2) (Nat.succ_le_of_lt hilt2)) :=
@@ -679,13 +685,13 @@ private lemma IsAcyclic.exists_moralWalk_avoiding_of_isActiveTrail {D : Digraph 
 
 private noncomputable def expandMoralStep {D : Digraph V} (hD : D.IsAcyclic) {U : Set V}
     {x y : U} (hxy : (D.induce U).moralGraph.Adj x y) :
-    D.toSimpleGraphInclusive.Walk x.1 y.1 := by
+    D.toSimpleGraphInclusive.Walk x.val y.val := by
   classical
-  exact if hskel : D.Adj x.1 y.1 ∨ D.Adj y.1 x.1 then
+  exact if hskel : D.Adj x.val y.val ∨ D.Adj y.val x.val then
     .cons (toSimpleGraphInclusive_adj_iff.mpr
       ⟨fun h ↦ (moralGraph_induce_adj_iff.mp hxy).1 (Subtype.ext h), hskel⟩) .nil
   else
-    have hex : ∃ w : U, D.Adj x.1 w.1 ∧ D.Adj y.1 w.1 :=
+    have hex : ∃ w : U, D.Adj x.val w.val ∧ D.Adj y.val w.val :=
       ((moralGraph_induce_adj_iff.mp hxy).2.resolve_left (fun h ↦ hskel (.inl h))).resolve_left
         (fun h ↦ hskel (.inr h))
     have hz := Classical.choose_spec hex
@@ -694,12 +700,12 @@ private noncomputable def expandMoralStep {D : Digraph V} (hD : D.IsAcyclic) {U 
 
 private lemma isInteriorActive_expandMoralStep {D : Digraph V} (hD : D.IsAcyclic) {U C : Set V}
     {x y : U} (hxy : (D.induce U).moralGraph.Adj x y)
-    (hspouse : ∀ z : U, D.Adj x.1 z.1 → D.Adj y.1 z.1 → z.1 ∈ D.ancestralClosure C) :
+    (hspouse : ∀ z : U, D.Adj x.val z.val → D.Adj y.val z.val → z.val ∈ D.ancestralClosure C) :
     D.IsInteriorActive C (expandMoralStep hD hxy) := by
   classical
   dsimp only [expandMoralStep]; split_ifs with hskel
   · intro k hk; simp only [SimpleGraph.Walk.length_cons, SimpleGraph.Walk.length_nil] at hk; omega
-  · set hex : ∃ w : U, D.Adj x.1 w.1 ∧ D.Adj y.1 w.1 :=
+  · set hex : ∃ w : U, D.Adj x.val w.val ∧ D.Adj y.val w.val :=
       ((moralGraph_induce_adj_iff.mp hxy).2.resolve_left (fun h ↦ hskel (.inl h))).resolve_left
         (fun h ↦ hskel (.inr h))
     have hz := Classical.choose_spec hex
@@ -711,11 +717,11 @@ private lemma isInteriorActive_expandMoralStep {D : Digraph V} (hD : D.IsAcyclic
 private lemma exists_expanded_middle_walk {D : Digraph V} (hD : D.IsAcyclic) {U C : Set V}
     {a b : U} (w : (D.induce U).moralGraph.Walk a b) :
     ∀ d : ℕ, ∀ q p : ℕ, p - q = d → q ≤ p → p ≤ w.length →
-      (∀ j, q < j → j < p → (w.getVert j).1 ∈ D.ancestralClosure C ∧ (w.getVert j).1 ∉ C) →
+      (∀ j, q < j → j < p → (w.getVert j).val ∈ D.ancestralClosure C ∧ (w.getVert j).val ∉ C) →
       (∀ j, q ≤ j → j < p → ∀ z : U,
-        D.Adj (w.getVert j).1 z.1 → D.Adj (w.getVert (j + 1)).1 z.1 →
-          z.1 ∈ D.ancestralClosure C) →
-      ∃ μ : D.toSimpleGraphInclusive.Walk (w.getVert q).1 (w.getVert p).1,
+        D.Adj (w.getVert j).val z.val → D.Adj (w.getVert (j + 1)).val z.val →
+          z.val ∈ D.ancestralClosure C) →
+      ∃ μ : D.toSimpleGraphInclusive.Walk (w.getVert q).val (w.getVert p).val,
         D.IsInteriorActive C μ
   | 0, q, p, hd, hqp, _, _, _ => by
     obtain rfl : q = p := by omega
@@ -727,7 +733,7 @@ private lemma exists_expanded_middle_walk {D : Digraph V} (hD : D.IsAcyclic) {U 
     have hstep : D.IsInteriorActive C step :=
       isInteriorActive_expandMoralStep hD hadj (hspouse q le_rfl hqlt)
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hqlt) with heq | hq1lt
-    · exact ⟨step.copy rfl (congrArg (fun k ↦ (w.getVert k).1) heq), hstep.copy rfl _⟩
+    · exact ⟨step.copy rfl (congrArg (fun k ↦ (w.getVert k).val) heq), hstep.copy rfl _⟩
     · obtain ⟨μ', hμ'⟩ := exists_expanded_middle_walk hD w d (q + 1) p (by omega)
         (le_of_lt hq1lt) hpr (fun j hj₁ hj₂ ↦ hinter j (by omega) hj₂)
         (fun j hj₁ hj₂ ↦ hspouse j (by omega) hj₂)
@@ -756,18 +762,18 @@ theorem IsAcyclic.dSeparated_iff_separates_moralGraph_induce_ancestralClosure {D
   constructor
   · intro hDSep; rw [SimpleGraph.setSeparates_iff]; intro a ha b hb w
     by_contra hnoC; push Not at hnoC
-    have hw_notC : ∀ i ≤ w.length, (w.getVert i).1 ∉ C :=
+    have hw_notC : ∀ i ≤ w.length, (w.getVert i).val ∉ C :=
       fun i _ ↦ hnoC (w.getVert i) (w.getVert_mem_support i)
     classical
-    have hexB : ∃ i : ℕ, i ≤ w.length ∧ D.HasCAvoidingForwardTo C B (w.getVert i).1 :=
+    have hexB : ∃ i : ℕ, i ≤ w.length ∧ D.HasCAvoidingForwardTo C B (w.getVert i).val :=
       ⟨w.length, le_rfl, hasCAvoidingForwardTo_of_eq (congrArg Subtype.val w.getVert_length) hb
         (hnoC b w.end_mem_support)⟩
     let p := Nat.find hexB
     have hp_spec := Nat.find_spec hexB
     have hp_le : p ≤ w.length := hp_spec.1
-    have hp_min : ∀ j < p, ¬ D.HasCAvoidingForwardTo C B (w.getVert j).1 :=
+    have hp_min : ∀ j < p, ¬ D.HasCAvoidingForwardTo C B (w.getVert j).val :=
       fun j hj hB ↦ Nat.find_min hexB hj ⟨le_trans (le_of_lt hj) hp_le, hB⟩
-    have hexA : ∃ k : ℕ, k ≤ p ∧ D.HasCAvoidingForwardTo C A (w.getVert (p - k)).1 :=
+    have hexA : ∃ k : ℕ, k ≤ p ∧ D.HasCAvoidingForwardTo C A (w.getVert (p - k)).val :=
       ⟨p, le_rfl, hasCAvoidingForwardTo_of_eq
         (by rw [Nat.sub_self]; exact congrArg Subtype.val w.getVert_zero) ha
         (hnoC a w.start_mem_support)⟩
@@ -775,18 +781,18 @@ theorem IsAcyclic.dSeparated_iff_separates_moralGraph_induce_ancestralClosure {D
     have hk₀_spec := Nat.find_spec hexA
     let q := p - k₀
     have hq_le : q ≤ p := Nat.sub_le p k₀
-    have hq_max : ∀ j, q < j → j ≤ p → ¬ D.HasCAvoidingForwardTo C A (w.getVert j).1 :=
+    have hq_max : ∀ j, q < j → j ≤ p → ¬ D.HasCAvoidingForwardTo C A (w.getVert j).val :=
       fun j hjq hjp hA ↦ Nat.find_min hexA (by omega : p - j < k₀)
         ⟨Nat.sub_le p j, by simpa [Nat.sub_sub_self hjp] using hA⟩
     have hinter : ∀ j, q < j → j < p →
-        (w.getVert j).1 ∈ D.ancestralClosure C ∧ (w.getVert j).1 ∉ C := fun j hjq hjp ↦
-      ⟨(hD.mem_ancestralClosure_trichotomy (w.getVert j).2).elim id
+        (w.getVert j).val ∈ D.ancestralClosure C ∧ (w.getVert j).val ∉ C := fun j hjq hjp ↦
+      ⟨(hD.mem_ancestralClosure_trichotomy (w.getVert j).property).elim id
         (fun h ↦ h.elim (fun hA ↦ (hq_max j hjq (le_of_lt hjp) hA).elim)
           (fun hB ↦ (hp_min j hjp hB).elim)), hw_notC j (le_trans (le_of_lt hjp) hp_le)⟩
     have hspouse : ∀ j, q ≤ j → j < p → ∀ z : U,
-        D.Adj (w.getVert j).1 z.1 → D.Adj (w.getVert (j + 1)).1 z.1 →
-          z.1 ∈ D.ancestralClosure C := fun j hjq hjp z hjz hj1z ↦
-      (hD.mem_ancestralClosure_trichotomy z.2).elim id fun h ↦ h.elim
+        D.Adj (w.getVert j).val z.val → D.Adj (w.getVert (j + 1)).val z.val →
+          z.val ∈ D.ancestralClosure C := fun j hjq hjp z hjz hj1z ↦
+      (hD.mem_ancestralClosure_trichotomy z.property).elim id fun h ↦ h.elim
         (fun hA ↦ (hq_max (j + 1) (by omega) (by omega)
           (hD.hasCAvoidingForwardTo_step (hw_notC (j + 1) (by omega)) hj1z hA)).elim)
         (fun hB ↦ (hp_min j hjp
@@ -799,7 +805,7 @@ theorem IsAcyclic.dSeparated_iff_separates_moralGraph_induce_ancestralClosure {D
       refine isInteriorActive_append (hD.isInteriorActive_of_isForwardWalk hδA_fwd hδA_noC).reverse
         hμ fun hposA _ ↦ ?_
       rw [SimpleGraph.Walk.length_reverse] at hposA
-      have hstepA : D.Adj (w.getVert q).1 (δA.getVert 1) := by simpa using hδA_fwd 0 hposA
+      have hstepA : D.Adj (w.getVert q).val (δA.getVert 1) := by simpa using hδA_fwd 0 hposA
       rw [SimpleGraph.Walk.length_reverse, SimpleGraph.Walk.getVert_reverse,
         show δA.length - (δA.length - 1) = 1 by omega]
       exact ⟨fun hc ↦ (hD.isOriented.not_adj_symm hstepA hc.1).elim,
@@ -807,7 +813,7 @@ theorem IsAcyclic.dSeparated_iff_separates_moralGraph_induce_ancestralClosure {D
     have hfull_int : D.IsInteriorActive C ((δA.reverse.append μ).append δB) := by
       refine isInteriorActive_append hleft_int
         (hD.isInteriorActive_of_isForwardWalk hδB_fwd hδB_noC) fun _ hposB ↦ ?_
-      have hstepB : D.Adj (w.getVert p).1 (δB.getVert 1) := by simpa using hδB_fwd 0 hposB
+      have hstepB : D.Adj (w.getVert p).val (δB.getVert 1) := by simpa using hδB_fwd 0 hposB
       exact ⟨fun hc ↦ (hD.isOriented.not_adj_symm hstepB hc.2).elim, fun _ ↦ hw_notC p hp_le⟩
     exact hD.dSeparated_iff_forall_not_isActiveWalk.mp hDSep ha' hb' _
       ⟨hδA_noC a' δA.end_mem_support, hδB_noC b' δB.end_mem_support, hfull_int⟩
@@ -948,14 +954,14 @@ theorem IsAcyclic.dSeparated_singleton_nonDescendants {D : Digraph V} (hD : D.Is
       Set.singleton_union]
     exact isAncestral_iff_ancestralClosure_eq.mp (hD.isAncestral_insert_nonDescendants v)
   rw [hU_eq, SimpleGraph.setSeparates_iff]; intro a ha b hb w
-  have ha_val : a.1 = v := Set.mem_singleton_iff.mp ha
+  have ha_val : a.val = v := Set.mem_singleton_iff.mp ha
   cases w with
   | nil =>
-    have hb_nd : a.1 ∈ D.nonDescendants v := hb.1
+    have hb_nd : a.val ∈ D.nonDescendants v := hb.1
     rw [ha_val] at hb_nd; exact (D.notMem_nonDescendants_self v hb_nd).elim
   | @cons _ u _ hadj w' =>
     have hsink := hD.isSink_induce_insert_nonDescendants v
-    have hno_out : ∀ z : ↥(insert v (D.nonDescendants v)), ¬ D.Adj v z.1 :=
+    have hno_out : ∀ z : ↥(insert v (D.nonDescendants v)), ¬ D.Adj v z.val :=
       fun z hvz ↦ hsink.not_adj z (induce_adj.mpr hvz)
     rcases (moralGraph_induce_adj_iff.mp hadj).2 with hvu | huv | ⟨z, hvz, -⟩
     · rw [ha_val] at hvu; exact (hno_out u hvu).elim
@@ -1003,13 +1009,14 @@ theorem isImmorality_colliderDigraph_and_chain_moralGraph_eq :
     rw [isImmorality_iff]; simp only [colliderDigraph_adj]; decide
   refine ⟨himm, hnimm, ?_, ?_⟩
   · rw [ne_eq, moralGraph_eq_toSimpleGraphInclusive_iff, not_not]; exact ⟨0, 2, 1, himm⟩
-  · let D : Digraph (Fin 3) := ⟨fun u v ↦ u.1 + 1 = v.1⟩
+  · let D : Digraph (Fin 3) := ⟨fun u v ↦ u.val + 1 = v.val⟩
     refine ⟨D, fun h ↦ ?_, isAcyclic_iff_exists_linearOrder.mpr
       ⟨inferInstance, fun _ _ h ↦ Fin.lt_def.mpr (by omega)⟩, ?_⟩
     · have hadj : D.Adj 0 1 := rfl; rw [h] at hadj; exact hadj
     · rw [moralGraph_eq_toSimpleGraphInclusive_iff]
       rintro ⟨u, w, v, hne, huw, hvw, -, -⟩
-      exact hne (Fin.ext (by change u.1 + 1 = w.1 at huw; change v.1 + 1 = w.1 at hvw; omega))
+      exact hne (Fin.ext (by
+        change u.val + 1 = w.val at huw; change v.val + 1 = w.val at hvw; omega))
 
 /-- The two-edge skeleton trail $0 \to 2 \leftarrow 1$ in `colliderDigraph`. -/
 def colliderTrail : colliderDigraph.toSimpleGraphInclusive.Walk 0 1 :=
@@ -1044,15 +1051,15 @@ theorem dSeparated_colliderDigraph_empty :
   rw [hanc, SimpleGraph.setSeparates_iff]; intro a ha b hb w
   cases w with
   | nil =>
-    have ha0 : a.1 = 0 := Set.mem_singleton_iff.mp ha
-    have hb1 : a.1 = 1 := Set.mem_singleton_iff.mp hb
+    have ha0 : a.val = 0 := Set.mem_singleton_iff.mp ha
+    have hb1 : a.val = 1 := Set.mem_singleton_iff.mp hb
     omega
   | @cons _ u _ hadj _ =>
     exfalso
     rcases (moralGraph_induce_adj_iff.mp hadj).2 with hau | hua | ⟨z, haz, -⟩
-    · have hu_mem := u.2; simp [hau.2] at hu_mem
-    · have ha_mem := a.2; simp [hua.2] at ha_mem
-    · have hz_mem := z.2; simp [haz.2] at hz_mem
+    · have hu_mem := u.property; simp [hau.2] at hu_mem
+    · have ha_mem := a.property; simp [hua.2] at ha_mem
+    · have hz_mem := z.property; simp [haz.2] at hz_mem
 
 /-- Conditioning on `{2}` destroys d-separation of `{0}` and `{1}` in `colliderDigraph`. -/
 theorem not_dSeparated_colliderDigraph_singleton :

@@ -45,6 +45,11 @@ following Vogel and Lachout (2003, Parts I and II) and Rockafellar and Wets (200
   `VariationalAnalysis.tendstoLowerInProbOn_of_uniform_tendstoInMeasure`,
   `VariationalAnalysis.tendstoLowerInProbOn_real_pos_witness`,
   `VariationalAnalysis.exists_tendstoLowerInProbOn_not_argmin_consistent`.
+
+## References
+
+* Vrishabh Patil, Kara Hoppe, Yonatan Mintz, *Applications of 0-1 Neural Networks in
+  Prescription and Prediction*, arXiv:2402.18851 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,8 +401,8 @@ theorem tendstoLowerInProbOn_of_forall_at {Ω ι X : Type*} [MeasurableSpace Ω]
   intro C hCS hC _ δ hδ
   classical
   have hbdd : BddBelow (Φ '' C) := (hΦ.mono hCS).bddBelow_of_isCompact hC
-  have h_open : ∀ x : C, ∃ V : Set X, IsOpen V ∧ x.1 ∈ V ∧
-      Tendsto (fun i ↦ μ {ω | ∃ u ∈ S ∩ V, Φn i ω u < Φ x.1 - δ}) l (𝓝 0) := by
+  have h_open : ∀ x : C, ∃ V : Set X, IsOpen V ∧ x.val ∈ V ∧
+      Tendsto (fun i ↦ μ {ω | ∃ u ∈ S ∩ V, Φn i ω u < Φ x.val - δ}) l (𝓝 0) := by
     intro ⟨x, hx⟩
     obtain ⟨U, hU, hlim⟩ := hat x (hCS hx) δ hδ
     rw [mem_nhdsWithin] at hU
@@ -408,11 +413,11 @@ theorem tendstoLowerInProbOn_of_forall_at {Ω ι X : Type*} [MeasurableSpace Ω]
   choose V hVo hxV hVlim using h_open
   obtain ⟨t, ht⟩ := hC.elim_finite_subcover V hVo fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxV _⟩
   refine tendsto_measure_zero_of_ae_subset (B := fun i ↦ ⋃ x ∈ t,
-    {ω | ∃ u ∈ S ∩ V x, Φn i ω u < Φ x.1 - δ}) ?_ ?_
+    {ω | ∃ u ∈ S ∩ V x, Φn i ω u < Φ x.val - δ}) ?_ ?_
   · refine Eventually.of_forall fun i ↦ ae_of_all μ fun ω ⟨u, huC, hult⟩ ↦ ?_
     obtain ⟨x, hxt, huV⟩ := mem_iUnion₂.mp (ht huC)
     refine mem_iUnion₂.mpr ⟨x, hxt, u, ⟨hCS huC, huV⟩, ?_⟩
-    have hinf_le : sInf (Φ '' C) ≤ Φ x.1 := csInf_le hbdd (mem_image_of_mem Φ x.2)
+    have hinf_le : sInf (Φ '' C) ≤ Φ x.val := csInf_le hbdd (mem_image_of_mem Φ x.property)
     linarith
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (tendsto_finset_sum_zero fun x _ ↦ hVlim x)

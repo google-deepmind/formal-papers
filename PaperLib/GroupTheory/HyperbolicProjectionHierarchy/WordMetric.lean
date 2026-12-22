@@ -162,7 +162,7 @@ theorem signedWordLength_eq_generators_wordLength {P : Set G} (hP : Subgroup.clo
       refine ⟨cond p.2 (p.1 : G) (p.1 : G)⁻¹ :: l, fun s hs ↦ ?_, by simp [hlw],
         by rw [List.prod_cons, Generators.wordProd_cons, Generators.ofSet_val, hpw]⟩
       rcases List.mem_cons.mp hs with rfl | hs'
-      · cases p.2 <;> [exact Or.inr (Set.inv_mem_inv.mpr p.1.2); exact Or.inl p.1.2]
+      · cases p.2 <;> [exact Or.inr (Set.inv_mem_inv.mpr p.1.property); exact Or.inl p.1.property]
       · exact hl s hs'
   apply le_antisymm
   · obtain ⟨w, hlen, rfl⟩ := (Generators.wordLength_le_iff (Generators.ofSet hP) g).mp le_rfl

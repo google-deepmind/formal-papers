@@ -67,17 +67,17 @@ theorem map_id : map (ContinuousMonoidHom.id A) = ContinuousMonoidHom.id (Pontry
 /-- Functorial topological group isomorphism `PontryaginDual A ≃ₜ* PontryaginDual B` induced by a
 continuous multiplicative equivalence `e : A ≃ₜ* B` via precomposition with `e.symm`. -/
 def congr (e : A ≃ₜ* B) : PontryaginDual A ≃ₜ* PontryaginDual B where
-  toFun := map (e.symm : B →ₜ* A)
-  invFun := map (e : A →ₜ* B)
+  toFun := map e.symm.toContinuousMonoidHom
+  invFun := map e.toContinuousMonoidHom
   left_inv χ := by ext a; simp
   right_inv ψ := by ext b; simp
-  map_mul' χ₁ χ₂ := _root_.map_mul (map (e.symm : B →ₜ* A)) χ₁ χ₂
-  continuous_toFun := (map (e.symm : B →ₜ* A)).continuous
-  continuous_invFun := (map (e : A →ₜ* B)).continuous
+  map_mul' χ₁ χ₂ := _root_.map_mul (map e.symm.toContinuousMonoidHom) χ₁ χ₂
+  continuous_toFun := (map e.symm.toContinuousMonoidHom).continuous
+  continuous_invFun := (map e.toContinuousMonoidHom).continuous
 
 /-- Definitional characterization of `PontryaginDual.congr`. -/
 lemma congr_def (e : A ≃ₜ* B) :
-    (congr e : PontryaginDual A → PontryaginDual B) = map (e.symm : B →ₜ* A) := rfl
+    (congr e : PontryaginDual A → PontryaginDual B) = map e.symm.toContinuousMonoidHom := rfl
 
 @[simp, grind =]
 theorem congr_apply (e : A ≃ₜ* B) (χ : PontryaginDual A) (b : B) : congr e χ b = χ (e.symm b) := rfl
@@ -378,12 +378,12 @@ lemma discretePointwiseEquiv_def (G : Type*) [Group G] [TopologicalSpace G] [Dis
 @[simp, grind =]
 theorem discretePointwiseEquiv_apply {G : Type*} [Group G] [TopologicalSpace G]
     [DiscreteTopology G] (χ : PontryaginDual G) (g : G) :
-    (discretePointwiseEquiv G χ).1 g = χ g := rfl
+    (discretePointwiseEquiv G χ).val g = χ g := rfl
 
 @[simp, grind =]
 theorem discretePointwiseEquiv_symm_apply {G : Type*} [Group G] [TopologicalSpace G]
     [DiscreteTopology G] (χ : TopologicalGroup.PointwiseCharacterGroup G) (g : G) :
-    (discretePointwiseEquiv G).symm χ g = χ.1 g := rfl
+    (discretePointwiseEquiv G).symm χ g = χ.val g := rfl
 
 /-- On any discrete group `G`, `bidualEvalHom G` is surjective onto
 `PontryaginDual (PontryaginDual G)`. -/
@@ -391,13 +391,13 @@ theorem surjective_bidualEvalHom_of_discreteTopology (G : Type*) [Group G] [Topo
     [DiscreteTopology G] : Surjective (bidualEvalHom G) := by
   intro Φ
   let eSymm : TopologicalGroup.PointwiseCharacterGroup G →ₜ* PontryaginDual G :=
-    ((discretePointwiseEquiv G).symm : _ →ₜ* _)
+    (discretePointwiseEquiv G).symm.toContinuousMonoidHom
   let Φ' : TopologicalGroup.PointwiseCharacterGroup (TopologicalGroup.PointwiseCharacterGroup G) :=
     TopologicalGroup.PointwiseCharacterGroup.ofContinuousMonoidHom (Φ.comp eSymm)
   obtain ⟨g, hg⟩ := TopologicalGroup.surjective_evalCharacterHom G Φ'
   refine ⟨g, PontryaginDual.ext fun χ ↦ ?_⟩
   have hχ : χ g = Φ ((discretePointwiseEquiv G).symm (discretePointwiseEquiv G χ)) :=
-    congrArg (fun ψ ↦ ψ.1 (discretePointwiseEquiv G χ)) hg
+    congrArg (fun ψ ↦ ψ.val (discretePointwiseEquiv G χ)) hg
   rwa [ContinuousMulEquiv.symm_apply_apply] at hχ
 
 /-- On any discrete abelian group `G`, `bidualEvalHom G` is injective. -/
@@ -473,11 +473,11 @@ theorem surjective_bidualEvalMonoidHom_of_compactSpace (K : Type*) [CommGroup K]
   let m := I.card
   let eI : Fin m ≃ I := I.equivFin.symm
   let α : K →ₜ* (Fin m → Circle) :=
-    { toFun := fun k i ↦ (eI i).1 k, map_one' := funext fun i ↦ _root_.map_one (eI i).1,
-      map_mul' := fun k₁ k₂ ↦ funext fun i ↦ _root_.map_mul (eI i).1 k₁ k₂,
-      continuous_toFun := continuous_pi fun i ↦ (eI i).1.continuous }
+    { toFun := fun k i ↦ (eI i).val k, map_one' := funext fun i ↦ _root_.map_one (eI i).val,
+      map_mul' := fun k₁ k₂ ↦ funext fun i ↦ _root_.map_mul (eI i).val k₁ k₂,
+      continuous_toFun := continuous_pi fun i ↦ (eI i).val.continuous }
   let H : Subgroup (Fin m → Circle) := α.toMonoidHom.range
-  let y₀ : Fin m → Circle := fun i ↦ Φ (eI i).1
+  let y₀ : Fin m → Circle := fun i ↦ Φ (eI i).val
   have hy₀_not : y₀ ∉ H := fun ⟨k, hk⟩ ↦
     hI_sub (fun χ hχ ↦ by
       have hχeq : ev k χ = Φ χ := by simpa [ev, α, y₀] using congrFun hk (eI.symm ⟨χ, hχ⟩)
@@ -497,19 +497,19 @@ theorem surjective_bidualEvalMonoidHom_of_compactSpace (K : Type*) [CommGroup K]
     rw [hmk1, _root_.map_one]
   let topSub : Subgroup (Fin m → Circle) := ⊤
   obtain ⟨r, hr⟩ := TopologicalGroup.exists_monomial_eq_of_isClosed_subgroup_fin_circle
-    topSub isClosed_univ (ψ.comp ⟨topSub.subtype, continuous_subtype_val⟩)
+    topSub isClosed_univ (ψ.comp ⟨topSub.subtype, continuous_subtypeVal⟩)
   have hψ_eq : ∀ z : Fin m → Circle, ψ z = ∏ i : Fin m, (z i) ^ (r i) := fun z ↦ hr ⟨z, trivial⟩
-  let χ₀ : PontryaginDual K := ∏ i : Fin m, ((eI i).1) ^ (r i)
+  let χ₀ : PontryaginDual K := ∏ i : Fin m, ((eI i).val) ^ (r i)
   have hχ₀_one : χ₀ = 1 := PontryaginDual.ext fun k ↦ by
     let evk : PontryaginDual K →* Circle := bidualEvalMonoidHom K k
     change evk χ₀ = 1
-    rw [show χ₀ = ∏ i : Fin m, ((eI i).1) ^ (r i) from rfl, _root_.map_prod]
-    have hprod : (∏ i : Fin m, evk (((eI i).1) ^ (r i))) = ∏ i : Fin m, (α k i) ^ (r i) :=
-      Finset.prod_congr rfl fun i _ ↦ map_zpow evk (eI i).1 (r i)
+    rw [show χ₀ = ∏ i : Fin m, ((eI i).val) ^ (r i) from rfl, _root_.map_prod]
+    have hprod : (∏ i : Fin m, evk (((eI i).val) ^ (r i))) = ∏ i : Fin m, (α k i) ^ (r i) :=
+      Finset.prod_congr rfl fun i _ ↦ map_zpow evk (eI i).val (r i)
     rw [hprod, ← hψ_eq (α k), hψ_H k]
   have h1 : Φ χ₀ = ∏ i : Fin m, (y₀ i) ^ (r i) := by
-    rw [show χ₀ = ∏ i : Fin m, ((eI i).1) ^ (r i) from rfl, _root_.map_prod]
-    exact Finset.prod_congr rfl fun i _ ↦ map_zpow Φ (eI i).1 (r i)
+    rw [show χ₀ = ∏ i : Fin m, ((eI i).val) ^ (r i) from rfl, _root_.map_prod]
+    exact Finset.prod_congr rfl fun i _ ↦ map_zpow Φ (eI i).val (r i)
   exact hψ_ne ((hψ_eq y₀).trans (h1.symm.trans (by rw [hχ₀_one, _root_.map_one])))
 
 /-- **Compact Pontryagin biduality**: for every compact Hausdorff abelian topological group `K`,
@@ -573,7 +573,7 @@ instance instHasUniqueRootsOfPreconnectedSpace (M : Type*) [Monoid M] [Topologic
       have hP_ne : P ≠ 0 := Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn) 1
       let S : Finset ℂ := P.roots.toFinset.erase 1
       let f : M → ℂ := fun m ↦ (χ m : ℂ)
-      have hf_cont : Continuous f := continuous_subtype_val.comp χ.continuous
+      have hf_cont : Continuous f := continuous_subtypeVal.comp χ.continuous
       have hcov : ∀ m : M, f m = 1 ∨ f m ∈ (S : Set ℂ) := fun m ↦ by
         by_cases hm1 : f m = 1
         · exact Or.inl hm1
@@ -710,28 +710,16 @@ theorem connectedNthRoot_pow {C : Type*} [CommGroup C] [TopologicalSpace C]
   · exact (hn h0).elim
   · exact Classical.choose_spec (exists_pow_eq_of_connectedSpace c hn)
 
-/-- `Additive C` is a divisible `ℤ`-module (`DivisibleBy (Additive C) ℤ`) for every connected
+/-- `Additive C` is a divisible `ℤ`-module (`IsDivisibleBy (Additive C) ℤ`) for every connected
 compact Hausdorff abelian topological group `C`. -/
-@[instance_reducible]
-def divisibleByAdditiveOfConnectedSpace (C : Type*) [CommGroup C] [TopologicalSpace C]
+theorem divisibleByAdditiveOfConnectedSpace (C : Type*) [CommGroup C] [TopologicalSpace C]
     [IsTopologicalGroup C] [CompactSpace C] [T2Space C] [ConnectedSpace C] :
-    DivisibleBy (Additive C) ℤ where
-  div a m :=
-    if m = 0 then 0
-    else if 0 ≤ m then Additive.ofMul (connectedNthRoot (Additive.toMul a) m.natAbs)
-    else -Additive.ofMul (connectedNthRoot (Additive.toMul a) m.natAbs)
-  div_zero a := by simp
-  div_cancel {m} a hm := by
-    have hx := connectedNthRoot_pow (Additive.toMul a) (Int.natAbs_ne_zero.mpr hm)
-    set r := Additive.ofMul (connectedNthRoot (Additive.toMul a) m.natAbs)
-    split_ifs with h0 hnonneg
-    · exact (hm h0).elim
-    · have hm_eq : m = (m.natAbs : ℤ) := (Int.natAbs_of_nonneg hnonneg).symm
-      rw [hm_eq, natCast_zsmul]
-      exact Additive.toMul.injective (by simpa [r, toMul_nsmul] using hx)
-    · have hm_eq : m = -(m.natAbs : ℤ) := by omega
-      rw [smul_neg, hm_eq, neg_smul, neg_neg, natCast_zsmul]
-      exact Additive.toMul.injective (by simpa [r, toMul_nsmul] using hx)
+    IsDivisibleBy (Additive C) ℤ := by
+  have : IsDivisibleBy (Additive C) ℕ :=
+    ⟨fun a {n} hn ↦ by
+      obtain ⟨x, hx⟩ := exists_pow_eq_of_connectedSpace (Additive.toMul a) hn
+      exact ⟨Additive.ofMul x, Additive.toMul.injective (by simpa [toMul_nsmul] using hx)⟩⟩
+  exact inferInstance
 
 /-- **Connectedness vs. divisibility**: a compact Hausdorff abelian topological group `C` is
 connected if and only if every element has an `n`-th root for every `n ≠ 0`. -/

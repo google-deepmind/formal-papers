@@ -62,6 +62,8 @@ of the Bernoulli shift. All results are proved under standard Lean axioms (`prop
 - S. Gao, S. Jackson, E. Krohne, and B. Seward, *Continuous Combinatorics of Abelian Group
   Actions*, Memoirs of the American Mathematical Society **307** (2025), no. 1573,
   `doi:10.1090/memo/1573`, `arXiv:1803.03872`.
+* Su Gao, Ruijun Wang, Tianhao Wang, *Continuous Edge Chromatic Numbers of Abelian Group
+  Actions*, arXiv:2406.02825 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -259,9 +261,9 @@ theorem exists_basis_of_isLinIndepSymm {n : ℕ} {S : Finset (Fin n → ℤ)}
   have hcard : S.card = 2 * Spos.card := by
     rw [hS_union, Finset.card_union_of_disjoint hdisj,
       Finset.card_image_of_injective _ neg_injective, two_mul]
-  let m : ℕ := Spos.card; let e : Fin m → (Fin n → ℤ) := fun i ↦ (Spos.equivFin.symm i).1
+  let m : ℕ := Spos.card; let e : Fin m → (Fin n → ℤ) := fun i ↦ (Spos.equivFin.symm i).val
   have he_inj : Function.Injective e := Subtype.val_injective.comp Spos.equivFin.symm.injective
-  have he_mem_pos : ∀ i : Fin m, e i ∈ Spos := fun i ↦ (Spos.equivFin.symm i).2
+  have he_mem_pos : ∀ i : Fin m, e i ∈ Spos := fun i ↦ (Spos.equivFin.symm i).property
   have he_mem : ∀ i : Fin m, e i ∈ S := fun i ↦ Finset.filter_subset _ S (he_mem_pos i)
   have hS_iff : ∀ s : Fin n → ℤ, s ∈ S ↔ ∃ i : Fin m, s = e i ∨ s = -e i := fun s ↦ by
     refine ⟨fun hs ↦ ?_, by rintro ⟨i, rfl | rfl⟩ <;> [exact he_mem i; exact hSymm _ (he_mem i)]⟩
@@ -270,7 +272,7 @@ theorem exists_basis_of_isLinIndepSymm {n : ℕ} {S : Finset (Fin n → ℤ)}
     · exact ⟨Spos.equivFin ⟨s, hspos⟩, Or.inl <|
         congr_arg Subtype.val (Spos.equivFin.symm_apply_apply ⟨s, hspos⟩).symm⟩
     · exact ⟨Spos.equivFin ⟨t, htpos⟩, Or.inr <|
-        congr_arg (fun z : {x // x ∈ Spos} ↦ -z.1)
+        congr_arg (fun z : {x // x ∈ Spos} ↦ -z.val)
           (Spos.equivFin.symm_apply_apply ⟨t, htpos⟩).symm⟩
   have hhom_inj : Function.Injective (linIndepVecHom e) := by
     rw [injective_iff_map_eq_zero]; intro c hc; ext j; by_contra hcj
@@ -858,7 +860,7 @@ theorem exists_clopen_subgroupLInfPartition {m n : ℕ} [TopologicalSpace A]
   classical
   let B := supBallFinset m (d - 1); let e := B.equivFin.symm
   let cover : Fin B.card → Set (addFreePart A (Fin n → ℤ)) := fun h ↦
-    (freeShift (ι (e h).1) ⁻¹' M) ∩ X
+    (freeShift (ι (e h).val) ⁻¹' M) ∩ X
   let P : Fin B.card → Set (addFreePart A (Fin n → ℤ)) := fun h ↦
     cover h \ ⋃ j ∈ Finset.Iio h, cover j
   have hcover_cl : ∀ h, IsClopen (cover h) := fun h ↦
@@ -875,7 +877,7 @@ theorem exists_clopen_subgroupLInfPartition {m n : ℕ} [TopologicalSpace A]
     have hgB : g ∈ B := mem_supBallFinset_iff.mpr (by omega)
     let h₀ : Fin B.card := e.symm ⟨g, hgB⟩
     have hx_h₀ : x ∈ cover h₀ := ⟨by
-      have heh₀ : (e h₀).1 = g := congr_arg Subtype.val (e.apply_symm_apply ⟨g, hgB⟩)
+      have heh₀ : (e h₀).val = g := congr_arg Subtype.val (e.apply_symm_apply ⟨g, hgB⟩)
       simpa only [mem_preimage, heh₀] using hgxM, hxX⟩
     let idxSet : Finset (Fin B.card) := Finset.univ.filter fun h ↦ x ∈ cover h
     have hS : idxSet.Nonempty := ⟨h₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx_h₀⟩⟩

@@ -1,28 +1,36 @@
 module
 
 public import PaperLib.NumberTheory.FunctionField.LaurentInf
+public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import Mathlib.Algebra.Polynomial.Expand
+public import Mathlib.Algebra.Polynomial.Inductions
 
 /-!
 # Mahler Even-Odd Descent for $t$-adic Diophantine Approximation
 
 Elementary, (under standard Lean axioms) **Mahler Even-Odd Descent Theorem** for polynomial
-Diophantine
-approximation in `LaurentSeries K` under the `LaurentInf` uniformizer convention
+Diophantine approximation in `LaurentSeries K` under the `LaurentInf` uniformizer convention
 ($T = X_{\mathrm{poly}} \mapsto \mathrm{single}(-1)\,1$, $T^{-1} \mapsto \mathrm{single}\,1\,1$).
+
+Built directly on Mathlib's `Polynomial.expand` / `Polynomial.contract` / `Polynomial.divX` and
+TauCeti's `LaurentSeries.expand` / `LaurentSeries.contract`.
 
 ## Main declarations
 
-- `LaurentSeries.evenPartPoly`, `LaurentSeries.oddPartPoly`,
-  `LaurentSeries.eq_expandTwo_evenPart_add_X_mul_oddPart`
-- `LaurentSeries.substSqRingHom`, `LaurentSeries.evenPartLaurent`, `LaurentSeries.oddPartLaurent`,
-  `LaurentSeries.eq_substSq_evenPart_add_X_mul_substSq_oddPart`,
-  `LaurentSeries.evenPartLaurent_substSq_mul`, `LaurentSeries.oddPartLaurent_substSq_mul`,
-  `LaurentSeries.evenPartLaurent_X_mul_substSq_mul`,
-  `LaurentSeries.oddPartLaurent_X_mul_substSq_mul`
+- `LaurentSeries.two_mul_natDegree_contract_two_le`,
+  `LaurentSeries.two_mul_natDegree_contract_two_divX_add_one_le`,
+  `LaurentSeries.eq_expand_two_contract_add_X_mul_contract_divX`
+- `LaurentSeries.expand_toLaurentInf_poly`, `LaurentSeries.contract_two_zero_toLaurentInf_poly`,
+  `LaurentSeries.single_one_mul_contract_two_one_toLaurentInf_poly`
 - `LaurentSeries.IsNonSquareDivisible`, `LaurentSeries.mahler_littlewood_descent`
 - `LaurentSeries.paperfoldingMahlerPoly`,
   `LaurentSeries.isNonSquareDivisible_paperfoldingPoly_zmod`,
   `LaurentSeries.mahler_littlewood_descent_of_mul_sub_one`
+
+## References
+
+* Samuel Garrett, Steven Robertson, *Counterexamples to the $p(t)$-adic Littlewood Conjecture
+  Over Small Finite Fields*, arXiv:2405.14454 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -31,285 +39,115 @@ open scoped Polynomial
 
 namespace LaurentSeries
 
-/-! ### Even-odd decomposition of `Polynomial K` -/
+/-! ### Even-odd decomposition of `Polynomial K` via `Polynomial.contract` -/
 
 section PolyEvenOdd
 
-/-- The even-indexed part $M_0(T) = \sum_j m_{2j} T^j$ of a polynomial $M \in K[T]$. -/
-noncomputable def evenPartPoly {K : Type*} [Semiring K] (M : K[X]) : K[X] :=
-  ∑ j ∈ Finset.range (M.natDegree / 2 + 1), Polynomial.monomial j (M.coeff (2 * j))
-
-lemma evenPartPoly_def {K : Type*} [Semiring K] (M : K[X]) : evenPartPoly M =
-    ∑ j ∈ Finset.range (M.natDegree / 2 + 1), Polynomial.monomial j (M.coeff (2 * j)) := rfl
-
-/-- The odd-indexed part $M_1(T) = \sum_j m_{2j+1} T^j$ of a polynomial $M \in K[T]$. -/
-noncomputable def oddPartPoly {K : Type*} [Semiring K] (M : K[X]) : K[X] :=
-  ∑ j ∈ Finset.range ((M.natDegree + 1) / 2 + 1), Polynomial.monomial j (M.coeff (2 * j + 1))
-
-lemma oddPartPoly_def {K : Type*} [Semiring K] (M : K[X]) : oddPartPoly M =
-    ∑ j ∈ Finset.range ((M.natDegree + 1) / 2 + 1),
-      Polynomial.monomial j (M.coeff (2 * j + 1)) := rfl
-
-@[simp, grind =] theorem coeff_evenPartPoly {K : Type*} [Semiring K] (M : K[X]) (j : ℕ) :
-    (evenPartPoly M).coeff j = M.coeff (2 * j) := by
-  rw [evenPartPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
-    ite_eq_left_iff, not_lt]
-  exact fun _ ↦ (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).symm
-
-@[simp, grind =] theorem coeff_oddPartPoly {K : Type*} [Semiring K] (M : K[X]) (j : ℕ) :
-    (oddPartPoly M).coeff j = M.coeff (2 * j + 1) := by
-  rw [oddPartPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
-    ite_eq_left_iff, not_lt]
-  exact fun _ ↦ (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).symm
-
-@[simp, grind =] theorem evenPartPoly_zero {K : Type*} [Semiring K] :
-    evenPartPoly (0 : K[X]) = 0 := by ext j; simp
-
-@[simp, grind =] theorem oddPartPoly_zero {K : Type*} [Semiring K] :
-    oddPartPoly (0 : K[X]) = 0 := by ext j; simp
-
-@[simp, grind =] theorem evenPartPoly_add {K : Type*} [Semiring K] (M N : K[X]) :
-    evenPartPoly (M + N) = evenPartPoly M + evenPartPoly N := by ext j; simp
-
-@[simp, grind =] theorem oddPartPoly_add {K : Type*} [Semiring K] (M N : K[X]) :
-    oddPartPoly (M + N) = oddPartPoly M + oddPartPoly N := by ext j; simp
-
-@[grind =] theorem evenPartPoly_coeff_zero {K : Type*} [Semiring K] (M : K[X]) :
-    (evenPartPoly M).coeff 0 = M.coeff 0 := by simp
-
-/-- Degree bound $2 \deg(M_0) \le \deg(M)$ for the even part of a polynomial $M$. -/
-theorem two_mul_natDegree_evenPartPoly_le {K : Type*} [Semiring K] (M : K[X]) :
-    2 * (evenPartPoly M).natDegree ≤ M.natDegree := by
-  by_cases h0 : evenPartPoly M = 0
+/-- Degree bound $2 \deg(\mathrm{contract}_2 M) \le \deg(M)$ for the even part of $M$. -/
+theorem two_mul_natDegree_contract_two_le {K : Type*} [CommSemiring K] (M : K[X]) :
+    2 * (Polynomial.contract 2 M).natDegree ≤ M.natDegree := by
+  by_cases h0 : Polynomial.contract 2 M = 0
   · simp [h0]
-  · exact Polynomial.le_natDegree_of_ne_zero (by
-      rw [← coeff_evenPartPoly]; exact Polynomial.leadingCoeff_ne_zero.mpr h0)
+  · refine Polynomial.le_natDegree_of_ne_zero ?_
+    rw [mul_comm, ← Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0)]
+    exact Polynomial.leadingCoeff_ne_zero.mpr h0
 
-/-- Degree bound $2 \deg(M_1) + 1 \le \deg(M)$ whenever the odd part $M_1$ is nonzero. -/
-theorem two_mul_natDegree_oddPartPoly_add_one_le {K : Type*} [Semiring K] {M : K[X]}
-    (h1 : oddPartPoly M ≠ 0) : 2 * (oddPartPoly M).natDegree + 1 ≤ M.natDegree :=
-  Polynomial.le_natDegree_of_ne_zero (by
-    rw [← coeff_oddPartPoly]; exact Polynomial.leadingCoeff_ne_zero.mpr h1)
+/-- Degree bound $2 \deg(\mathrm{contract}_2 (M.\mathrm{divX})) + 1 \le \deg(M)$ whenever the odd
+part is nonzero. -/
+theorem two_mul_natDegree_contract_two_divX_add_one_le {K : Type*} [CommSemiring K] {M : K[X]}
+    (h1 : Polynomial.contract 2 M.divX ≠ 0) :
+    2 * (Polynomial.contract 2 M.divX).natDegree + 1 ≤ M.natDegree := by
+  refine Polynomial.le_natDegree_of_ne_zero ?_
+  rw [mul_comm, ← Polynomial.coeff_divX, ← Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0)]
+  exact Polynomial.leadingCoeff_ne_zero.mpr h1
 
-/-- Even-odd decomposition of a polynomial: $M(T) = M_0(T^2) + T M_1(T^2)$. -/
-theorem eq_expandTwo_evenPart_add_X_mul_oddPart {K : Type*} [CommSemiring K] (M : K[X]) :
-    M = Polynomial.expand K 2 (evenPartPoly M) +
-      Polynomial.X * Polynomial.expand K 2 (oddPartPoly M) := by
+/-- Even-odd decomposition of a polynomial:
+$M(T) = (\mathrm{contract}_2 M)(T^2) + T (\mathrm{contract}_2 (M.\mathrm{divX}))(T^2)$. -/
+theorem eq_expand_two_contract_add_X_mul_contract_divX {K : Type*} [CommSemiring K] (M : K[X]) :
+    M = Polynomial.expand K 2 (Polynomial.contract 2 M) +
+      Polynomial.X * Polynomial.expand K 2 (Polynomial.contract 2 M.divX) := by
   ext n; rw [Polynomial.coeff_add]
   rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
   · rcases k with _ | k
     · rw [add_zero, Polynomial.coeff_X_mul_zero, add_zero, ← mul_zero 2,
-        Polynomial.coeff_expand_mul' (by decide : 0 < 2), coeff_evenPartPoly, mul_zero]
-    · rw [← two_mul, Polynomial.coeff_expand_mul' (by decide : 0 < 2), coeff_evenPartPoly,
-        show 2 * (k + 1) = (2 * k + 1) + 1 by omega, Polynomial.coeff_X_mul,
+        Polynomial.coeff_expand_mul' (by decide : 0 < 2),
+        Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0), zero_mul, mul_zero]
+    · rw [← two_mul, Polynomial.coeff_expand_mul' (by decide : 0 < 2),
+        Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0), mul_comm 2 (k + 1),
+        show (k + 1) * 2 = (2 * k + 1) + 1 by omega, Polynomial.coeff_X_mul,
         Polynomial.coeff_expand (by decide : 0 < 2), ite_eq_right (by omega), add_zero]
   · rw [Polynomial.coeff_expand (by decide : 0 < 2), ite_eq_right (by omega), zero_add,
-      Polynomial.coeff_X_mul, Polynomial.coeff_expand_mul' (by decide : 0 < 2), coeff_oddPartPoly]
+      Polynomial.coeff_X_mul, Polynomial.coeff_expand_mul' (by decide : 0 < 2),
+      Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0), Polynomial.coeff_divX, mul_comm k 2]
 
 end PolyEvenOdd
 
-/-! ### Squaring substitution and even-odd decomposition of `LaurentSeries K` -/
+/-! ### Compatibility of `LaurentSeries.expand` and `LaurentSeries.contract` with `toLaurentInf` -/
 
 section LaurentEvenOdd
 
-/-- The ring endomorphism of `LaurentSeries K` substituting $T \mapsto T^2$ (`n ↦ 2 * n`),
-sending `single (-1) 1 ↦ single (-2) 1` and intertwining `Polynomial.expand K 2`. -/
-noncomputable def substSqRingHom (K : Type*) [NonAssocSemiring K] :
-    LaurentSeries K →+* LaurentSeries K :=
-  HahnSeries.embDomainRingHom (AddMonoidHom.mulLeft (2 : ℤ))
-    (fun _ _ h ↦ by dsimp [AddMonoidHom.mulLeft] at h; omega)
-    (fun _ _ ↦ by dsimp [AddMonoidHom.mulLeft]; omega)
-
-lemma substSqRingHom_def (K : Type*) [NonAssocSemiring K] :
-    substSqRingHom K = HahnSeries.embDomainRingHom (AddMonoidHom.mulLeft (2 : ℤ))
-      (fun _ _ h ↦ by dsimp [AddMonoidHom.mulLeft] at h; omega)
-      (fun _ _ ↦ by dsimp [AddMonoidHom.mulLeft]; omega) := rfl
-
-@[simp, grind =] theorem substSqRingHom_single {K : Type*} [NonAssocSemiring K]
-    (n : ℤ) (c : K) : substSqRingHom K (HahnSeries.single n c) = HahnSeries.single (2 * n) c :=
-  HahnSeries.embDomain_single
-
-@[simp, grind =] theorem substSqRingHom_coeff_two_mul {K : Type*} [NonAssocSemiring K]
-    (x : LaurentSeries K) (n : ℤ) : (substSqRingHom K x).coeff (2 * n) = x.coeff n := by
-  rw [substSqRingHom_def]; exact HahnSeries.embDomain_coeff
-
-/-- Odd-exponent coefficients of `substSqRingHom K x` vanish. -/
-theorem substSqRingHom_coeff_of_not_even {K : Type*} [NonAssocSemiring K]
-    (x : LaurentSeries K) {n : ℤ} (hn : ∀ k : ℤ, 2 * k ≠ n) :
-    (substSqRingHom K x).coeff n = 0 :=
-  HahnSeries.embDomain_of_notMem_range fun ⟨k, hk⟩ ↦ hn k hk
-
-/-- `substSqRingHom` agrees with `Polynomial.expand K 2` under `RatFunc.toLaurentInf`. -/
-theorem substSqRingHom_toLaurentInf_poly {K : Type*} [Field K] (p : K[X]) :
-    substSqRingHom K (RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) p)) =
-      RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (Polynomial.expand K 2 p)) := by
+/-- `LaurentSeries.expand K d` agrees with `Polynomial.expand K d` under
+`RatFunc.toLaurentInf`. -/
+theorem expand_toLaurentInf_poly {K : Type*} [Field K] (d : ℕ+) (p : K[X]) :
+    LaurentSeries.expand K d (RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) p)) =
+      RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (Polynomial.expand K d p)) := by
   ext n; rw [RatFunc.coeff_toLaurentInf_poly]
-  rcases Int.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · rw [show k + k = 2 * k by omega, substSqRingHom_coeff_two_mul, RatFunc.coeff_toLaurentInf_poly]
-    split_ifs <;> try omega
-    · rw [show (-(2 * k)).toNat = 2 * (-k).toNat by omega,
-        Polynomial.coeff_expand_mul' (by decide : 0 < 2)]
+  by_cases hd : ((d : ℕ) : ℤ) ∣ n
+  · obtain ⟨k, rfl⟩ := hd
+    rw [LaurentSeries.coeff_expand_mul, RatFunc.coeff_toLaurentInf_poly]
+    have hdpos : (0 : ℤ) < (d : ℕ) := Int.natCast_pos.mpr d.pos
+    split_ifs with h1 h2
+    · have hk : ((-k).toNat : ℤ) = -k := Int.toNat_of_nonneg (by omega)
+      have htoNat : (-((d : ℤ) * k)).toNat = (d : ℕ) * (-k).toNat :=
+        (Nat.cast_inj (R := ℤ)).mp (by
+          rw [Int.toNat_of_nonneg (by nlinarith), Nat.cast_mul, hk]; ring)
+      rw [htoNat, Polynomial.coeff_expand_mul' d.pos]
+    · exfalso; nlinarith
+    · exfalso; nlinarith
     · rfl
-  · rw [substSqRingHom_coeff_of_not_even _ (fun j ↦ by omega)]
-    split_ifs
-    · rw [Polynomial.coeff_expand (by decide : 0 < 2), ite_eq_right (by omega)]
+  · rw [LaurentSeries.coeff_expand_of_not_dvd _ _ hd]
+    split_ifs with hle
+    · rw [Polynomial.coeff_expand d.pos, ite_eq_right]
+      intro ⟨m, hm⟩
+      have h1 : ((-n).toNat : ℤ) = -n := Int.toNat_of_nonneg (by omega)
+      have h2 : ((-n).toNat : ℤ) = ((d : ℕ) : ℤ) * (m : ℤ) := by exact_mod_cast hm
+      exact hd ⟨-(m : ℤ), by linarith⟩
     · rfl
 
-/-- The even part $x_0$ of a Laurent series $x \in K((T^{-1}))$ (`coeff j = x.coeff (2 * j)`). -/
-noncomputable def evenPartLaurent {K : Type*} [Zero K] (x : LaurentSeries K) : LaurentSeries K where
-  coeff j := x.coeff (2 * j)
-  isPWO_support' := by
-    have hwf : Set.WellFoundedOn {j : ℤ | x.coeff (2 * j) ≠ 0} (fun a b ↦ 2 * a < 2 * b) :=
-      x.isPWO_support.isWF.mapsTo (fun j ↦ 2 * j) (fun _ hj ↦ hj)
-    have heq : (fun a b : ℤ ↦ 2 * a < 2 * b) = (· < ·) :=
-      funext fun _ ↦ funext fun _ ↦ propext (Int.mul_lt_mul_left (by decide))
-    rw [heq] at hwf; exact Set.IsWF.isPWO hwf
+private lemma coeff_contract_two_zero {K : Type*} [Zero K] (x : LaurentSeries K) (j : ℤ) :
+    (LaurentSeries.contract 2 x 0).coeff j = x.coeff (2 * j) := by
+  rw [LaurentSeries.coeff_contract]; congr 1; norm_num
 
-lemma evenPartLaurent_def {K : Type*} [Zero K] (x : LaurentSeries K) (j : ℤ) :
-    (evenPartLaurent x).coeff j = x.coeff (2 * j) := rfl
+private lemma coeff_contract_two_one {K : Type*} [Zero K] (x : LaurentSeries K) (j : ℤ) :
+    (LaurentSeries.contract 2 x 1).coeff j = x.coeff (2 * j + 1) :=
+  LaurentSeries.coeff_contract 2 x 1 j
 
-/-- The odd part $x_1$ of a Laurent series $x \in K((T^{-1}))$ (`coeff j = x.coeff (2 * j - 1)`). -/
-noncomputable def oddPartLaurent {K : Type*} [Zero K] (x : LaurentSeries K) : LaurentSeries K where
-  coeff j := x.coeff (2 * j - 1)
-  isPWO_support' := by
-    have hwf : Set.WellFoundedOn {j : ℤ | x.coeff (2 * j - 1) ≠ 0}
-        (fun a b ↦ 2 * a - 1 < 2 * b - 1) :=
-      x.isPWO_support.isWF.mapsTo (fun j ↦ 2 * j - 1) (fun _ hj ↦ hj)
-    have heq : (fun a b : ℤ ↦ 2 * a - 1 < 2 * b - 1) = (· < ·) :=
-      funext fun _ ↦ funext fun _ ↦ propext ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩
-    rw [heq] at hwf; exact Set.IsWF.isPWO hwf
-
-lemma oddPartLaurent_def {K : Type*} [Zero K] (x : LaurentSeries K) (j : ℤ) :
-    (oddPartLaurent x).coeff j = x.coeff (2 * j - 1) := rfl
-
-@[simp, grind =] theorem coeff_evenPartLaurent {K : Type*} [Zero K] (x : LaurentSeries K)
-    (j : ℤ) : (evenPartLaurent x).coeff j = x.coeff (2 * j) := rfl
-
-@[simp, grind =] theorem coeff_oddPartLaurent {K : Type*} [Zero K] (x : LaurentSeries K)
-    (j : ℤ) : (oddPartLaurent x).coeff j = x.coeff (2 * j - 1) := rfl
-
-@[simp, grind =] theorem evenPartLaurent_zero {K : Type*} [Zero K] :
-    evenPartLaurent (0 : LaurentSeries K) = 0 := by ext j; simp
-
-@[simp, grind =] theorem oddPartLaurent_zero {K : Type*} [Zero K] :
-    oddPartLaurent (0 : LaurentSeries K) = 0 := by ext j; simp
-
-@[simp, grind =] theorem evenPartLaurent_one {K : Type*} [MulZeroOneClass K] :
-    evenPartLaurent (1 : LaurentSeries K) = 1 := by
-  ext j; rw [coeff_evenPartLaurent, HahnSeries.coeff_one, HahnSeries.coeff_one]
-  split_ifs <;> first | rfl | omega
-
-@[simp, grind =] theorem oddPartLaurent_one {K : Type*} [MulZeroOneClass K] :
-    oddPartLaurent (1 : LaurentSeries K) = 0 := by
-  ext j; rw [coeff_oddPartLaurent, HahnSeries.coeff_one, HahnSeries.coeff_zero,
-    ite_eq_right (by omega)]
-
-@[simp, grind =] theorem evenPartLaurent_add {K : Type*} [AddMonoid K] (x y : LaurentSeries K) :
-    evenPartLaurent (x + y) = evenPartLaurent x + evenPartLaurent y := by ext j; simp
-
-@[simp, grind =] theorem oddPartLaurent_add {K : Type*} [AddMonoid K] (x y : LaurentSeries K) :
-    oddPartLaurent (x + y) = oddPartLaurent x + oddPartLaurent y := by ext j; simp
-
-@[simp, grind =] theorem evenPartLaurent_single_neg_one_mul {K : Type*} [NonAssocSemiring K]
-    (x : LaurentSeries K) : evenPartLaurent (HahnSeries.single (-1) 1 * x) =
-      HahnSeries.single (-1) 1 * oddPartLaurent x := by
-  ext j; rw [coeff_evenPartLaurent, HahnSeries.coeff_single_mul, HahnSeries.coeff_single_mul,
-    coeff_oddPartLaurent]; congr 2; omega
-
-@[simp, grind =] theorem oddPartLaurent_single_neg_one_mul {K : Type*} [NonAssocSemiring K]
-    (x : LaurentSeries K) :
-    oddPartLaurent (HahnSeries.single (-1) 1 * x) = evenPartLaurent x := by
-  ext j; rw [coeff_oddPartLaurent, HahnSeries.coeff_single_mul, coeff_evenPartLaurent, one_mul]
-  congr 1; omega
-
-/-- Even-odd decomposition of a Laurent series: $x = x_0(T^2) + T x_1(T^2)$. -/
-theorem eq_substSq_evenPart_add_X_mul_substSq_oddPart {K : Type*} [NonAssocSemiring K]
-    (x : LaurentSeries K) : x = substSqRingHom K (evenPartLaurent x) +
-      HahnSeries.single (-1) 1 * substSqRingHom K (oddPartLaurent x) := by
-  ext n; rw [HahnSeries.coeff_add, HahnSeries.coeff_single_mul]
-  rcases Int.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · rw [show k + k = 2 * k by omega, substSqRingHom_coeff_two_mul, coeff_evenPartLaurent,
-      substSqRingHom_coeff_of_not_even _ (fun j ↦ by omega), mul_zero, add_zero]
-  · rw [substSqRingHom_coeff_of_not_even _ (fun j ↦ by omega), zero_add, one_mul,
-      show 2 * k + 1 - -1 = 2 * (k + 1) by omega, substSqRingHom_coeff_two_mul,
-      coeff_oddPartLaurent]; congr 1; omega
-
-@[simp, grind =] theorem evenPartLaurent_toLaurentInf_poly {K : Type*} [Field K] (p : K[X]) :
-    evenPartLaurent (RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) p)) =
-      RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (evenPartPoly p)) := by
-  ext j; simp only [coeff_evenPartLaurent, RatFunc.coeff_toLaurentInf_poly]
+/-- `LaurentSeries.contract 2 · 0` intertwines `Polynomial.contract 2` under
+`RatFunc.toLaurentInf`. -/
+@[simp, grind =] theorem contract_two_zero_toLaurentInf_poly {K : Type*} [Field K] (p : K[X]) :
+    LaurentSeries.contract 2 (RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) p)) 0 =
+      RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (Polynomial.contract 2 p)) := by
+  ext j
+  simp only [coeff_contract_two_zero, RatFunc.coeff_toLaurentInf_poly]
   split_ifs <;> try omega
-  · rw [coeff_evenPartPoly, show (-(2 * j)).toNat = 2 * (-j).toNat by omega]
+  · rw [Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0),
+      show (-(2 * j)).toNat = (-j).toNat * 2 by omega]
   · rfl
 
-@[simp, grind =] theorem oddPartLaurent_toLaurentInf_poly {K : Type*} [Field K] (p : K[X]) :
-    oddPartLaurent (RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) p)) =
-      RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (oddPartPoly p)) := by
-  ext j; simp only [coeff_oddPartLaurent, RatFunc.coeff_toLaurentInf_poly]
+/-- The shifted odd contraction `single 1 1 * LaurentSeries.contract 2 · 1` intertwines
+`Polynomial.contract 2 ·.divX` under `RatFunc.toLaurentInf`. -/
+@[simp, grind =] theorem single_one_mul_contract_two_one_toLaurentInf_poly {K : Type*} [Field K]
+    (p : K[X]) :
+    HahnSeries.single 1 1 *
+        LaurentSeries.contract 2 (RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) p)) 1 =
+      RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (Polynomial.contract 2 p.divX)) := by
+  ext j
+  simp only [HahnSeries.coeff_single_mul, one_mul, coeff_contract_two_one,
+    RatFunc.coeff_toLaurentInf_poly]
   split_ifs <;> try omega
-  · rw [coeff_oddPartPoly, show (-(2 * j - 1)).toNat = 2 * (-j).toNat + 1 by omega]
+  · rw [Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0), Polynomial.coeff_divX,
+      show (-(2 * (j - 1) + 1)).toNat = (-j).toNat * 2 + 1 by omega]
   · rfl
-
-/-- Coefficient vanishing propagation to `evenPartLaurent`. -/
-theorem evenPartLaurent_coeff_eq_zero_of_le {K : Type*} [Zero K] {R : LaurentSeries K}
-    {L : ℤ} (hR : ∀ j ≤ L, R.coeff j = 0) {i : ℤ} (hi : 2 * i ≤ L) :
-    (evenPartLaurent R).coeff i = 0 := hR (2 * i) hi
-
-/-- Coefficient vanishing propagation to `oddPartLaurent`. -/
-theorem oddPartLaurent_coeff_eq_zero_of_le {K : Type*} [Zero K] {R : LaurentSeries K}
-    {L : ℤ} (hR : ∀ j ≤ L, R.coeff j = 0) {i : ℤ} (hi : 2 * i - 1 ≤ L) :
-    (oddPartLaurent R).coeff i = 0 := hR (2 * i - 1) hi
-
-private lemma coeff_substSq_mul_parity {K : Type*} [NonAssocSemiring K]
-    (x y z : LaurentSeries K) (c : ℤ) (hc : ∀ k, z.coeff k = y.coeff (2 * k - c)) (j : ℤ) :
-    (substSqRingHom K x * y).coeff (2 * j - c) = (x * z).coeff j := by
-  have hmem : ∀ {i}, i ∈ (substSqRingHom K x).support → ∃ k ∈ x.support, 2 * k = i :=
-    fun hi ↦ HahnSeries.support_embDomain_subset (by dsimp only [substSqRingHom] at hi; exact hi)
-  rw [HahnSeries.coeff_mul, HahnSeries.coeff_mul]
-  refine Finset.sum_bij' (fun ij _ ↦ (ij.1 / 2, (ij.2 + c) / 2))
-    (fun kl _ ↦ (2 * kl.1, 2 * kl.2 - c)) (fun ij hij ↦ ?_) (fun kl hkl ↦ ?_)
-    (fun ij hij ↦ ?_) (fun kl _ ↦ ?_) (fun ij hij ↦ ?_)
-  · rw [Finset.mem_antidiagonal] at hij ⊢; obtain ⟨k, hk, h2k⟩ := hmem hij.1
-    refine ⟨by rwa [← h2k, Int.mul_ediv_cancel_left _ (by decide)], ?_, by omega⟩
-    rw [HahnSeries.mem_support, hc, show 2 * ((ij.2 + c) / 2) - c = ij.2 by omega]; exact hij.2.1
-  · simp only [Finset.mem_antidiagonal, HahnSeries.mem_support, hc] at hkl ⊢
-    exact ⟨by rw [substSqRingHom_coeff_two_mul]; exact hkl.1, hkl.2.1, by omega⟩
-  · rw [Finset.mem_antidiagonal] at hij; obtain ⟨_, -, _⟩ := hmem hij.1
-    ext <;> dsimp <;> omega
-  · ext <;> dsimp <;> omega
-  · rw [Finset.mem_antidiagonal] at hij; obtain ⟨k, -, h2k⟩ := hmem hij.1
-    rw [← h2k, substSqRingHom_coeff_two_mul, Int.mul_ediv_cancel_left _ (by decide), hc,
-      show 2 * ((ij.2 + c) / 2) - c = ij.2 by omega]
-
-/-- `evenPartLaurent` pulls out a left factor `substSqRingHom K x`. -/
-@[simp, grind =] theorem evenPartLaurent_substSq_mul {K : Type*} [NonAssocSemiring K]
-    (x y : LaurentSeries K) : evenPartLaurent (substSqRingHom K x * y) = x * evenPartLaurent y := by
-  ext j; simpa using coeff_substSq_mul_parity x y (evenPartLaurent y) 0 (fun _ ↦ by simp) j
-
-/-- `oddPartLaurent` pulls out a left factor `substSqRingHom K x`. -/
-@[simp, grind =] theorem oddPartLaurent_substSq_mul {K : Type*} [NonAssocSemiring K]
-    (x y : LaurentSeries K) : oddPartLaurent (substSqRingHom K x * y) = x * oddPartLaurent y := by
-  ext j; exact coeff_substSq_mul_parity x y (oddPartLaurent y) 1 (fun _ ↦ rfl) j
-
-/-- `evenPartLaurent` applied to `T * substSqRingHom K x * y`. -/
-@[simp, grind =] theorem evenPartLaurent_X_mul_substSq_mul {K : Type*} [Semiring K]
-    (x y : LaurentSeries K) : evenPartLaurent (HahnSeries.single (-1) 1 * substSqRingHom K x * y) =
-      HahnSeries.single (-1) 1 * x * oddPartLaurent y := by
-  rw [mul_assoc, evenPartLaurent_single_neg_one_mul, oddPartLaurent_substSq_mul, mul_assoc]
-
-/-- `oddPartLaurent` applied to `T * substSqRingHom K x * y`. -/
-@[simp, grind =] theorem oddPartLaurent_X_mul_substSq_mul {K : Type*} [Semiring K]
-    (x y : LaurentSeries K) :
-    oddPartLaurent (HahnSeries.single (-1) 1 * substSqRingHom K x * y) = x * evenPartLaurent y := by
-  rw [mul_assoc, oddPartLaurent_single_neg_one_mul, evenPartLaurent_substSq_mul]
-
-@[simp, grind =] theorem evenPartLaurent_substSq {K : Type*} [Semiring K] (x : LaurentSeries K) :
-    evenPartLaurent (substSqRingHom K x) = x := by simpa using evenPartLaurent_substSq_mul x 1
-
-@[simp, grind =] theorem oddPartLaurent_substSq {K : Type*} [Semiring K] (x : LaurentSeries K) :
-    oddPartLaurent (substSqRingHom K x) = 0 := by simpa using oddPartLaurent_substSq_mul x 1
 
 end LaurentEvenOdd
 
@@ -334,9 +172,26 @@ private noncomputable def toLInf (K : Type*) [Field K] : K[X] →+* LaurentSerie
 private lemma toLInf_X {K : Type*} [Field K] :
     toLInf K Polynomial.X = HahnSeries.single (-1) 1 := by simp [toLInf, RatFunc.algebraMap_X]
 
-private lemma substSq_toLInf {K : Type*} [Field K] (p : K[X]) :
-    substSqRingHom K (toLInf K p) = toLInf K (Polynomial.expand K 2 p) :=
-  substSqRingHom_toLaurentInf_poly p
+private lemma expand_two_toLInf {K : Type*} [Field K] (p : K[X]) :
+    LaurentSeries.expand K 2 (toLInf K p) = toLInf K (Polynomial.expand K 2 p) :=
+  expand_toLaurentInf_poly 2 p
+
+private lemma contract_two_zero_single_mul_expand {K : Type*} [CommSemiring K] (c : ℤ)
+    (hc : ¬ (2 : ℤ) ∣ c) (y : LaurentSeries K) :
+    LaurentSeries.contract 2 (HahnSeries.single c 1 * LaurentSeries.expand K 2 y) 0 = 0 := by
+  ext j
+  rw [coeff_contract_two_zero, HahnSeries.coeff_single_mul, one_mul, HahnSeries.coeff_zero]
+  exact LaurentSeries.coeff_expand_of_not_dvd 2 y (by
+    change ¬ (2 : ℤ) ∣ 2 * j - c
+    intro ⟨k, hk⟩; exact hc ⟨j - k, by omega⟩)
+
+private lemma contract_two_zero_single_one_mul_expand_mul {K : Type*} [CommSemiring K]
+    (a R : LaurentSeries K) :
+    LaurentSeries.contract 2 (HahnSeries.single 1 1 * (LaurentSeries.expand K 2 a * R)) 0 =
+      a * LaurentSeries.contract 2 (HahnSeries.single 1 1 * R) 0 := by
+  rw [show HahnSeries.single 1 1 * (LaurentSeries.expand K 2 a * R) =
+      LaurentSeries.expand K 2 a * (HahnSeries.single 1 1 * R) by ring,
+    LaurentSeries.contract_expand_mul]
 
 private lemma coeff_toLInf_mul_eq_zero_of_le {K : Type*} [Field K] (Q : K[X])
     {S : LaurentSeries K} {B : ℤ} (hS : ∀ i : ℤ, i ≤ B → S.coeff i = 0)
@@ -366,99 +221,113 @@ private lemma isCoprime_X_pow_add_one_X_pow {K : Type*} [CommRing K] {m : ℕ}
 private lemma toLInf_pow_even_split {K : Type*} [Field K] (r : ℕ) (M₀ M₁ : K[X]) :
     toLInf K (Polynomial.X ^ (2 * r) *
       (Polynomial.expand K 2 M₀ + Polynomial.X * Polynomial.expand K 2 M₁)) =
-      substSqRingHom K (toLInf K (Polynomial.X ^ r * M₀)) +
-        HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K (Polynomial.X ^ r * M₁)) := by
-  simp only [map_mul, map_add, map_pow, substSq_toLInf, Polynomial.expand_X, ← pow_mul,
+      LaurentSeries.expand K 2 (toLInf K (Polynomial.X ^ r * M₀)) +
+        HahnSeries.single (-1) 1 * LaurentSeries.expand K 2 (toLInf K (Polynomial.X ^ r * M₁)) := by
+  simp only [map_mul, map_add, map_pow, expand_two_toLInf, Polynomial.expand_X, ← pow_mul,
     ← toLInf_X]; ring
 
 private lemma toLInf_pow_odd_split {K : Type*} [Field K] (r : ℕ) (M₀ M₁ : K[X]) :
     toLInf K (Polynomial.X ^ (2 * r + 1) *
       (Polynomial.expand K 2 M₀ + Polynomial.X * Polynomial.expand K 2 M₁)) =
-      substSqRingHom K (toLInf K (Polynomial.X ^ (r + 1) * M₁)) +
-        HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K (Polynomial.X ^ r * M₀)) := by
-  simp only [map_mul, map_add, map_pow, substSq_toLInf, Polynomial.expand_X, pow_succ, pow_mul,
+      LaurentSeries.expand K 2 (toLInf K (Polynomial.X ^ (r + 1) * M₁)) +
+        HahnSeries.single (-1) 1 * LaurentSeries.expand K 2 (toLInf K (Polynomial.X ^ r * M₀)) := by
+  simp only [map_mul, map_add, map_pow, expand_two_toLInf, Polynomial.expand_X, pow_succ, pow_mul,
     ← toLInf_X]; ring
 
 private lemma mahler_split_core {K : Type*} [Field K] {m : ℕ} {G : K[X]} {Ψ : LaurentSeries K}
     (hMahler : toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ =
-      substSqRingHom K Ψ + toLInf K (Polynomial.X * Polynomial.expand K 2 G))
+      LaurentSeries.expand K 2 Ψ + toLInf K (Polynomial.X * Polynomial.expand K 2 G))
     {A B P₀ P₁ Q : K[X]} {S : LaurentSeries K}
-    (hSplit : toLInf K Q = substSqRingHom K (toLInf K A) +
-      HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K B))
+    (hSplit : toLInf K Q = LaurentSeries.expand K 2 (toLInf K A) +
+      HahnSeries.single (-1) 1 * LaurentSeries.expand K 2 (toLInf K B))
     (hEq : toLInf K Q * (toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ) =
-      substSqRingHom K (toLInf K P₀) +
-        HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K P₁) + S) :
+      LaurentSeries.expand K 2 (toLInf K P₀) +
+        HahnSeries.single (-1) 1 * LaurentSeries.expand K 2 (toLInf K P₁) + S) :
     (toLInf K A * Ψ + toLInf K (Polynomial.X * G) * toLInf K B =
-      toLInf K P₀ + evenPartLaurent S) ∧
-    (toLInf K B * Ψ + toLInf K G * toLInf K A = toLInf K P₁ + oddPartLaurent S) := by
+      toLInf K P₀ + LaurentSeries.contract 2 S 0) ∧
+    (toLInf K B * Ψ + toLInf K G * toLInf K A =
+      toLInf K P₁ + LaurentSeries.contract 2 (HahnSeries.single 1 1 * S) 0) := by
   have hsq : (HahnSeries.single (-1) (1 : K) : LaurentSeries K) * HahnSeries.single (-1) 1 =
-      substSqRingHom K (toLInf K Polynomial.X) := by
-    rw [toLInf_X, substSqRingHom_single, HahnSeries.single_mul_single, mul_one]; congr 1
+      LaurentSeries.expand K 2 (toLInf K Polynomial.X) := by
+    rw [toLInf_X, LaurentSeries.expand_single, HahnSeries.single_mul_single, mul_one]; congr 1
   have hL : toLInf K Q * (toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ) =
-      substSqRingHom K (toLInf K A * Ψ + toLInf K (Polynomial.X * G) * toLInf K B) +
+      LaurentSeries.expand K 2 (toLInf K A * Ψ + toLInf K (Polynomial.X * G) * toLInf K B) +
       HahnSeries.single (-1) 1 *
-        substSqRingHom K (toLInf K B * Ψ + toLInf K G * toLInf K A) := by
+        LaurentSeries.expand K 2 (toLInf K B * Ψ + toLInf K G * toLInf K A) := by
     rw [hSplit, hMahler, show toLInf K (Polynomial.X * Polynomial.expand K 2 G) =
-      HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K G) by
-        rw [map_mul, toLInf_X, ← substSq_toLInf]]
-    calc _ = substSqRingHom K (toLInf K A) * substSqRingHom K Ψ +
+      HahnSeries.single (-1) 1 * LaurentSeries.expand K 2 (toLInf K G) by
+        rw [map_mul, toLInf_X, ← expand_two_toLInf]]
+    calc _ = LaurentSeries.expand K 2 (toLInf K A) * LaurentSeries.expand K 2 Ψ +
             (HahnSeries.single (-1) 1 * HahnSeries.single (-1) 1) *
-              (substSqRingHom K (toLInf K B) * substSqRingHom K (toLInf K G)) +
+              (LaurentSeries.expand K 2 (toLInf K B) * LaurentSeries.expand K 2 (toLInf K G)) +
             HahnSeries.single (-1) 1 *
-              (substSqRingHom K (toLInf K B) * substSqRingHom K Ψ +
-                substSqRingHom K (toLInf K G) * substSqRingHom K (toLInf K A)) := by ring
+              (LaurentSeries.expand K 2 (toLInf K B) * LaurentSeries.expand K 2 Ψ +
+                LaurentSeries.expand K 2 (toLInf K G) *
+                  LaurentSeries.expand K 2 (toLInf K A)) := by ring
       _ = _ := by rw [hsq]; simp only [map_add, map_mul]; ring
-  have hE := congrArg evenPartLaurent (hL.symm.trans hEq)
-  have hO := congrArg oddPartLaurent (hL.symm.trans hEq)
-  simp only [evenPartLaurent_add, evenPartLaurent_substSq, evenPartLaurent_single_neg_one_mul,
-    oddPartLaurent_substSq, mul_zero, add_zero, oddPartLaurent_add,
-    oddPartLaurent_single_neg_one_mul, zero_add] at hE hO
+  have hE := congrArg (fun x ↦ LaurentSeries.contract 2 x 0) (hL.symm.trans hEq)
+  have hO := congrArg (fun x ↦ LaurentSeries.contract 2 (HahnSeries.single 1 1 * x) 0)
+    (hL.symm.trans hEq)
+  have h1neg1 : ∀ z : LaurentSeries K,
+      HahnSeries.single 1 (1 : K) * (HahnSeries.single (-1) 1 * z) = z := fun z ↦ by
+    rw [← mul_assoc, HahnSeries.single_mul_single, add_neg_cancel, mul_one,
+      HahnSeries.single_zero_one, one_mul]
+  simp only [mul_add, h1neg1, LaurentSeries.contract_add, LaurentSeries.contract_expand,
+    ↓reduceIte, contract_two_zero_single_mul_expand (-1) (by decide),
+    contract_two_zero_single_mul_expand 1 (by decide), add_zero, zero_add] at hE hO
   exact ⟨hE, hO⟩
 
 private lemma mahler_descent_dvd {K : Type*} [Field K] {m k d : ℕ} (hm : 1 ≤ m) {G : K[X]}
     {Ψ : LaurentSeries K}
     (hMahler : toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ =
-      substSqRingHom K Ψ + toLInf K (Polynomial.X * Polynomial.expand K 2 G))
+      LaurentSeries.expand K 2 Ψ + toLInf K (Polynomial.X * Polynomial.expand K 2 G))
     {M P : K[X]} (hd : M.natDegree = d) {R : LaurentSeries K}
     (hEq : toLInf K (Polynomial.X ^ k * M) * Ψ = toLInf K P + R)
     (hR : ∀ j : ℤ, j ≤ (d : ℤ) + 2 * m → R.coeff j = 0) :
-    (Polynomial.X ^ m + 1) ∣ G * (Polynomial.X * oddPartPoly M ^ 2 - evenPartPoly M ^ 2) := by
-  set M₀ := evenPartPoly M; set M₁ := oddPartPoly M
-  set P₀ := evenPartPoly P; set P₁ := oddPartPoly P
-  set E₀ := toLInf K (Polynomial.X ^ m + 1) * evenPartLaurent R
-  set E₁ := toLInf K (Polynomial.X ^ m + 1) * oddPartLaurent R
+    (Polynomial.X ^ m + 1) ∣
+      G * (Polynomial.X * (Polynomial.contract 2 M.divX) ^ 2 - (Polynomial.contract 2 M) ^ 2) := by
+  set M₀ := Polynomial.contract 2 M; set M₁ := Polynomial.contract 2 M.divX
+  set P₀ := Polynomial.contract 2 P; set P₁ := Polynomial.contract 2 P.divX
+  set E₀ := toLInf K (Polynomial.X ^ m + 1) * LaurentSeries.contract 2 R 0
+  set E₁ := toLInf K (Polynomial.X ^ m + 1) * LaurentSeries.contract 2 (HahnSeries.single 1 1 * R) 0
   have hdeg_Xm1 : (Polynomial.X ^ m + 1 : K[X]).natDegree ≤ m :=
     (Polynomial.natDegree_add_le _ _).trans (by simp)
   have hE₀ : ∀ i : ℤ, i ≤ (d / 2 : ℕ) → E₀.coeff i = 0 := fun i hi ↦
     coeff_toLInf_mul_eq_zero_of_le (Polynomial.X ^ m + 1) (B := (d / 2 : ℕ) + (m : ℤ))
-      (fun _ _ ↦ evenPartLaurent_coeff_eq_zero_of_le hR (by omega)) (by omega)
+      (fun j hj ↦ by
+        rw [coeff_contract_two_zero]
+        exact hR _ (by omega)) (by omega)
   have hE₁ : ∀ i : ℤ, i ≤ ((d + 1) / 2 : ℕ) → E₁.coeff i = 0 := fun i hi ↦
     coeff_toLInf_mul_eq_zero_of_le (Polynomial.X ^ m + 1) (B := ((d + 1) / 2 : ℕ) + (m : ℤ))
-      (fun _ _ ↦ oddPartLaurent_coeff_eq_zero_of_le hR (by omega)) (by omega)
+      (fun j hj ↦ by
+        rw [coeff_contract_two_zero, HahnSeries.coeff_single_mul, one_mul]
+        exact hR _ (by omega)) (by omega)
   have hM₀_deg : M₀.natDegree ≤ d / 2 := by
-    have : 2 * M₀.natDegree ≤ M.natDegree := two_mul_natDegree_evenPartPoly_le M; omega
+    have : 2 * M₀.natDegree ≤ M.natDegree := two_mul_natDegree_contract_two_le M; omega
   have hM₁_deg : M₁.natDegree ≤ d / 2 := by
     by_cases h1 : M₁ = 0
     · simp [h1]
-    · have : 2 * M₁.natDegree + 1 ≤ M.natDegree := two_mul_natDegree_oddPartPoly_add_one_le h1
+    · have : 2 * M₁.natDegree + 1 ≤ M.natDegree :=
+        two_mul_natDegree_contract_two_divX_add_one_le h1
       omega
   have hEq' : toLInf K (Polynomial.X ^ k *
       (Polynomial.expand K 2 M₀ + Polynomial.X * Polynomial.expand K 2 M₁)) *
       (toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ) =
-      substSqRingHom K (toLInf K ((Polynomial.X ^ m + 1) * P₀)) +
-      HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K ((Polynomial.X ^ m + 1) * P₁)) +
-      substSqRingHom K (toLInf K (Polynomial.X ^ m + 1)) * R := by
-    rw [eq_expandTwo_evenPart_add_X_mul_oddPart M,
-      eq_expandTwo_evenPart_add_X_mul_oddPart P] at hEq
+      LaurentSeries.expand K 2 (toLInf K ((Polynomial.X ^ m + 1) * P₀)) +
+      HahnSeries.single (-1) 1 *
+        LaurentSeries.expand K 2 (toLInf K ((Polynomial.X ^ m + 1) * P₁)) +
+      LaurentSeries.expand K 2 (toLInf K (Polynomial.X ^ m + 1)) * R := by
+    rw [eq_expand_two_contract_add_X_mul_contract_divX M,
+      eq_expand_two_contract_add_X_mul_contract_divX P] at hEq
     calc _ = toLInf K (Polynomial.X ^ (2 * m) + 1) * (toLInf K (Polynomial.X ^ k *
           (Polynomial.expand K 2 M₀ +
             Polynomial.X * Polynomial.expand K 2 M₁)) * Ψ) := by ring
       _ = _ := by
           rw [hEq, mul_add, show toLInf K (Polynomial.X ^ (2 * m) + 1) =
-            substSqRingHom K (toLInf K (Polynomial.X ^ m + 1)) by
-              rw [substSq_toLInf]; congr 1
+            LaurentSeries.expand K 2 (toLInf K (Polynomial.X ^ m + 1)) by
+              rw [expand_two_toLInf]; congr 1
               rw [map_add, map_pow, map_one, Polynomial.expand_X, ← pow_mul]]
-          simp only [map_mul, map_add, substSq_toLInf, ← toLInf_X]; ring
+          simp only [map_mul, map_add, expand_two_toLInf, ← toLInf_X]; ring
   have hcanc : ∀ (C D Q₂ : K[X]), C.natDegree ≤ d / 2 → D.natDegree ≤ (d + 1) / 2 →
       toLInf K (Q₂ - (Polynomial.X ^ m + 1) * (C * P₀ - D * P₁)) =
         toLInf K C * E₀ - toLInf K D * E₁ →
@@ -471,7 +340,8 @@ private lemma mahler_descent_dvd {K : Type*} [Field K] {m k d : ℕ} (hm : 1 ≤
   rcases Nat.even_or_odd k with ⟨r, rfl⟩ | ⟨r, rfl⟩
   · rw [show r + r = 2 * r by omega] at hEq'
     obtain ⟨hEven, hOdd⟩ := mahler_split_core hMahler (toLInf_pow_even_split r M₀ M₁) hEq'
-    simp only [evenPartLaurent_substSq_mul, oddPartLaurent_substSq_mul] at hEven hOdd
+    rw [LaurentSeries.contract_expand_mul] at hEven
+    rw [contract_two_zero_single_one_mul_expand_mul] at hOdd
     exact (isCoprime_X_pow_add_one_X_pow hm r).dvd_of_dvd_mul_left (hcanc M₁ M₀ _ hM₁_deg
       (by omega) (by
         have hsub := congrArg₂ (· - ·)
@@ -479,12 +349,13 @@ private lemma mahler_descent_dvd {K : Type*} [Field K] {m k d : ℕ} (hm : 1 ≤
         simp only [map_sub, map_mul, map_add, map_pow, map_one, E₀, E₁] at hsub ⊢
         linear_combination hsub))
   · obtain ⟨hEven, hOdd⟩ := mahler_split_core hMahler (toLInf_pow_odd_split r M₀ M₁) hEq'
-    simp only [evenPartLaurent_substSq_mul, oddPartLaurent_substSq_mul] at hEven hOdd
+    rw [LaurentSeries.contract_expand_mul] at hEven
+    rw [contract_two_zero_single_one_mul_expand_mul] at hOdd
     have hXM₁ : (Polynomial.X * M₁).natDegree ≤ (d + 1) / 2 := by
       by_cases hM1 : M₁ = 0
       · simp [hM1]
       · have h2 : 2 * M₁.natDegree + 1 ≤ M.natDegree :=
-          two_mul_natDegree_oddPartPoly_add_one_le hM1
+          two_mul_natDegree_contract_two_divX_add_one_le hM1
         rw [Polynomial.natDegree_mul Polynomial.X_ne_zero hM1, Polynomial.natDegree_X]; omega
     exact dvd_neg.mp ((isCoprime_X_pow_add_one_X_pow hm (r + 1)).dvd_of_dvd_mul_left
       (hcanc M₀ (Polynomial.X * M₁) (Polynomial.X ^ (r + 1) * (-(G * (Polynomial.X * M₁ ^ 2 -
@@ -505,7 +376,7 @@ theorem mahler_littlewood_descent {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     {Ψ : LaurentSeries K}
     (hMahler :
       RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (Polynomial.X ^ (2 * m) + 1)) * Ψ =
-      substSqRingHom K Ψ +
+      LaurentSeries.expand K 2 Ψ +
         RatFunc.toLaurentInf K
           (algebraMap K[X] (RatFunc K) (Polynomial.X * Polynomial.expand K 2 G)))
     (hns : IsNonSquareDivisible m G) :
@@ -529,7 +400,7 @@ theorem mahler_littlewood_descent {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     intro k M hd hM0; by_contra hcontra; push Not at hcontra
     set R := infFracPart K (toLInf K (Polynomial.X ^ k * M) * Ψ)
     set P := infPolyPart K (toLInf K (Polynomial.X ^ k * M) * Ψ)
-    set P₀ := evenPartPoly P; set P₁ := oddPartPoly P
+    set P₀ := Polynomial.contract 2 P; set P₁ := Polynomial.contract 2 P.divX
     have hEq_PR : toLInf K (Polynomial.X ^ k * M) * Ψ = toLInf K P + R :=
       (toLaurentInf_infPolyPart_add_infFracPart _).symm
     obtain ⟨⟨A, hA⟩, ⟨B, hB⟩⟩ :=
@@ -538,13 +409,15 @@ theorem mahler_littlewood_descent {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
       rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_right (Nat.ne_of_gt hm).symm,
         (AddMonoidAlgebra.coeff_one_zero (M := ℕ)), zero_add]
     have hA0 : A.coeff 0 ≠ 0 := by
-      have h0 : (evenPartPoly M).coeff 0 = (Polynomial.X ^ m + 1 : K[X]).coeff 0 * A.coeff 0 := by
+      have h0 : (Polynomial.contract 2 M).coeff 0 =
+          (Polynomial.X ^ m + 1 : K[X]).coeff 0 * A.coeff 0 := by
         rw [hA, Polynomial.mul_coeff_zero]
-      rw [hXm1_0, one_mul, evenPartPoly_coeff_zero] at h0; exact h0 ▸ hM0
+      rw [hXm1_0, one_mul, Polynomial.coeff_contract (by decide : (2 : ℕ) ≠ 0), zero_mul] at h0
+      exact h0 ▸ hM0
     have hXm1_ne : (Polynomial.X ^ m + 1 : K[X]) ≠ 0 := fun h0 ↦ (one_ne_zero : (1 : K) ≠ 0)
       (by rw [← hXm1_0, h0, Polynomial.coeff_zero])
-    have hM₀_deg := two_mul_natDegree_evenPartPoly_le M
-    have hM₀_eq : (evenPartPoly M).natDegree = m + A.natDegree := by
+    have hM₀_deg := two_mul_natDegree_contract_two_le M
+    have hM₀_eq : (Polynomial.contract 2 M).natDegree = m + A.natDegree := by
       rw [hA, Polynomial.natDegree_mul hXm1_ne (fun h0 ↦ hA0 (by simp [h0])),
         Polynomial.natDegree_add_eq_left_of_natDegree_lt
           (by rw [Polynomial.natDegree_one, Polynomial.natDegree_X_pow]; exact hm),
@@ -552,19 +425,20 @@ theorem mahler_littlewood_descent {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     have hA_lt_d : A.natDegree < d := by omega
     have hEq_split : ∀ N : ℕ, k = N → toLInf K (Polynomial.X ^ N *
         (Polynomial.expand K 2 A + Polynomial.X * Polynomial.expand K 2 B)) *
-          (toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ) = substSqRingHom K (toLInf K P₀) +
-            HahnSeries.single (-1) 1 * substSqRingHom K (toLInf K P₁) + R := fun N hNk ↦ by
+          (toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ) = LaurentSeries.expand K 2 (toLInf K P₀) +
+            HahnSeries.single (-1) 1 * LaurentSeries.expand K 2 (toLInf K P₁) + R :=
+        fun N hNk ↦ by
       have hM_fac : M = (Polynomial.X ^ (2 * m) + 1) *
           (Polynomial.expand K 2 A + Polynomial.X * Polynomial.expand K 2 B) := by
-        rw [eq_expandTwo_evenPart_add_X_mul_oddPart M, hA, hB, map_mul, map_mul,
+        rw [eq_expand_two_contract_add_X_mul_contract_divX M, hA, hB, map_mul, map_mul,
           show Polynomial.expand K 2 (Polynomial.X ^ m + 1) = Polynomial.X ^ (2 * m) + 1 by
             rw [map_add, map_pow, map_one, Polynomial.expand_X, ← pow_mul]]; ring
       rw [show toLInf K (Polynomial.X ^ N *
           (Polynomial.expand K 2 A + Polynomial.X * Polynomial.expand K 2 B)) *
             (toLInf K (Polynomial.X ^ (2 * m) + 1) * Ψ) =
           toLInf K (Polynomial.X ^ k * M) * Ψ by rw [hNk, hM_fac]; simp only [map_mul]; ring,
-        hEq_PR, eq_expandTwo_evenPart_add_X_mul_oddPart P, map_add, map_mul, toLInf_X,
-        ← substSq_toLInf, ← substSq_toLInf]
+        hEq_PR, eq_expand_two_contract_add_X_mul_contract_divX P, map_add, map_mul, toLInf_X,
+        ← expand_two_toLInf, ← expand_two_toLInf]
     have hfinish : ∀ (r : ℕ) (Q : K[X]) (S : LaurentSeries K),
         toLInf K (Polynomial.X ^ r * A) * Ψ = toLInf K Q + S →
         (∀ i : ℤ, i ≤ (A.natDegree : ℤ) + 2 * m → S.coeff i = 0) → False :=
@@ -575,14 +449,17 @@ theorem mahler_littlewood_descent {K : Type*} [Field K] {m : ℕ} (hm : 1 ≤ m)
     rcases Nat.even_or_odd k with ⟨r, hk⟩ | ⟨r, hk⟩
     · obtain ⟨hEven, -⟩ := mahler_split_core hMahler (toLInf_pow_even_split r A B)
         (hEq_split (2 * r) (by omega))
-      exact hfinish r (P₀ - Polynomial.X ^ (r + 1) * G * B) (evenPartLaurent R)
+      exact hfinish r (P₀ - Polynomial.X ^ (r + 1) * G * B) (LaurentSeries.contract 2 R 0)
         (by simp only [map_sub, map_mul, map_pow, pow_succ] at hEven ⊢; linear_combination hEven)
-        fun _ _ ↦ evenPartLaurent_coeff_eq_zero_of_le hcontra (by omega)
+        fun i hi ↦ by rw [coeff_contract_two_zero]; exact hcontra _ (by omega)
     · obtain ⟨-, hOdd⟩ := mahler_split_core hMahler (toLInf_pow_odd_split r A B)
         (hEq_split (2 * r + 1) hk)
-      exact hfinish r (P₁ - Polynomial.X ^ (r + 1) * G * B) (oddPartLaurent R)
+      exact hfinish r (P₁ - Polynomial.X ^ (r + 1) * G * B)
+        (LaurentSeries.contract 2 (HahnSeries.single 1 1 * R) 0)
         (by simp only [map_sub, map_mul, map_pow, pow_succ] at hOdd ⊢; linear_combination hOdd)
-        fun _ _ ↦ oddPartLaurent_coeff_eq_zero_of_le hcontra (by omega)
+        fun i hi ↦ by
+          rw [coeff_contract_two_zero, HahnSeries.coeff_single_mul, one_mul]
+          exact hcontra _ (by omega)
 
 end MahlerDescent
 
@@ -756,7 +633,7 @@ theorem mahler_littlewood_descent_of_mul_sub_one {K : Type*} [Field K] {n : ℕ}
       (Polynomial.X ^ (2 ^ n) - 1)) * Θ)
     (hMahler :
       RatFunc.toLaurentInf K (algebraMap K[X] (RatFunc K) (Polynomial.X ^ (2 ^ n) + 1)) * Ψ =
-      substSqRingHom K Ψ +
+      LaurentSeries.expand K 2 Ψ +
         RatFunc.toLaurentInf K
           (algebraMap K[X] (RatFunc K) (Polynomial.X * Polynomial.expand K 2 G)))
     (hns : IsNonSquareDivisible (2 ^ (n - 1)) G) :

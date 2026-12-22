@@ -5,17 +5,19 @@ public import PaperLib.InformationTheory.KullbackLeibler.ConditionalMutualInform
 
 import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.Probability.Kernel.Disintegration.Unique
-import TauCeti.InformationTheory.KullbackLeibler.ChainRule
+import PaperLib.InformationTheory.KullbackLeibler.ConditionalMutualInfo
+import PaperLib.InformationTheory.KullbackLeibler.SelfMutualInfo
 
 /-!
 # BROJA Partial Information Decomposition and Monotonicity
 
 BROJA partial information decomposition (PID) on standard Borel spaces and finite alphabets in nats
-(`ℝ≥0∞` and `ℝ`): measure-level conditional mutual information (`condMutualInfoMeasure`), marginal
-couplings (`brojaCouplings`), unique/redundant/synergistic information (`brojaUniqueInfo`,
-`brojaRedundantInfoReal`, `brojaSynergisticInfoReal`, and `*RV*` variants), nonnegativity,
-symmetry, the four-way PID decomposition, local-processing and side-information monotonicities,
-measurable equivalence invariance, and concrete `Bool` witnesses.
+(`ℝ≥0∞` and `ℝ`): measure-level conditional mutual information (`condMutualInfoMeasure`, factored
+onto canonical `condMutualInfoRV`), marginal couplings (`brojaCouplings`), unique/redundant/
+synergistic information (`brojaUniqueInfo`, `brojaRedundantInfoReal`, `brojaSynergisticInfoReal`,
+and `*RV*` variants), nonnegativity, symmetry, the four-way PID decomposition, local-processing
+and side-information monotonicities, measurable equivalence invariance, and concrete `Bool`
+witnesses.
 
 ## References
 
@@ -23,6 +25,9 @@ measurable equivalence invariance, and concrete `Bool` witnesses.
   *Entropy* 16(4):2161--2183, 2014.
 * P. K. Banerjee, J. Rauh, and G. Montúfar, "Computing the unique information,"
   *Proc. IEEE Int. Symp. Information Theory (ISIT)*, pp. 41--45, 2018.
+* Barproda Halder, Faisal Hamman, Pasan Dissanayake, Qiuyi Zhang, Ilia Sucholutsky, et al.,
+  *Towards Formalizing Spuriousness of Biased Datasets Using Partial Information Decomposition*,
+  arXiv:2407.00482 (2024) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -76,14 +81,6 @@ private lemma map_compProd_fst_comp {X Y Z : Type*} [MeasurableSpace X] [Measura
   · rw [show Prod.mk x ⁻¹' ((fun q : X × Y ↦ f q.1) ⁻¹' s) = ∅ by ext; simp [hx]]
     simp [hx]
 
-private lemma measurable_mutualInfo_of_kernel {α β γ : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] [MeasurableSpace γ] [StandardBorelSpace β] [StandardBorelSpace γ]
-    (κ : Kernel α (β × γ)) [IsFiniteKernel κ] : Measurable fun a ↦ mutualInfo (κ a) := by
-  have heq : (fun a ↦ mutualInfo (κ a)) =
-      fun a ↦ klDiv (κ a) (Kernel.prod (Kernel.fst κ) (Kernel.snd κ) a) := by
-    ext a; rw [mutualInfo_def, Kernel.prod_apply, Kernel.fst_apply, Kernel.snd_apply]; rfl
-  rw [heq]; exact Kernel.measurable_klDiv κ (Kernel.prod (Kernel.fst κ) (Kernel.snd κ))
-
 private lemma lintegral_mutualInfo_condKernel_congr {Z X V : Type*}
     [MeasurableSpace Z] [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
     [MeasurableSpace V] [StandardBorelSpace V] [Nonempty V]
@@ -91,37 +88,6 @@ private lemma lintegral_mutualInfo_condKernel_congr {Z X V : Type*}
     (∫⁻ z, mutualInfo (ρ₁.condKernel z) ∂ρ₁.fst) =
       ∫⁻ z, mutualInfo (ρ₂.condKernel z) ∂ρ₂.fst := by
   subst h; rfl
-
-private lemma condMutualInfoRV_comp_equiv_cond {Ω α β γ₁ γ₂ : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [StandardBorelSpace α] [Nonempty α]
-    [MeasurableSpace β] [StandardBorelSpace β] [Nonempty β]
-    [MeasurableSpace γ₁] [MeasurableSpace γ₂]
-    {X : Ω → α} {Y : Ω → β} {Z : Ω → γ₁} {P : Measure Ω} [IsProbabilityMeasure P]
-    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hZ : AEMeasurable Z P) (e : γ₁ ≃ᵐ γ₂) :
-    condMutualInfoRV X Y (e ∘ Z) P = condMutualInfoRV X Y Z P := by
-  let ρ1 := P.map fun ω ↦ (Z ω, (X ω, Y ω))
-  let ρ2 := P.map fun ω ↦ (e (Z ω), (X ω, Y ω))
-  have : IsProbabilityMeasure ρ1 := isProb_map (hZ.prodMk (hX.prodMk hY))
-  have : IsProbabilityMeasure ρ2 :=
-    isProb_map ((e.measurable.comp_aemeasurable hZ).prodMk (hX.prodMk hY))
-  have hρ2 : ρ2 = ρ1.map (Prod.map e id) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) (hZ.prodMk (hX.prodMk hY))]; rfl
-  have hfst : ρ2.fst = ρ1.fst.map e := by
-    rw [hρ2, Measure.fst, Measure.fst, Measure.map_map measurable_fst (by fun_prop),
-      Measure.map_map e.measurable measurable_fst]; rfl
-  let κ' := Kernel.comap ρ1.condKernel e.symm e.symm.measurable
-  have hcomp : ρ2 = ρ2.fst ⊗ₘ κ' := by
-    rw [hfst, hρ2]; conv_lhs => rw [← ρ1.disintegrate ρ1.condKernel]
-    ext s hs
-    rw [Measure.map_apply (by fun_prop) hs, Measure.compProd_apply hs,
-      Measure.compProd_apply ((e.measurable.prodMap measurable_id) hs),
-      lintegral_map (Kernel.measurable_kernel_prodMk_left hs) e.measurable]
-    exact lintegral_congr fun z ↦ by rw [Kernel.comap_apply, e.symm_apply_apply]; rfl
-  have hae := eq_condKernel_of_measure_eq_compProd κ' hcomp
-  rw [condMutualInfoRV_def, condMutualInfoRV_def]
-  refine (lintegral_congr_ae (hae.mono fun z hz ↦ congrArg mutualInfo hz.symm)).trans ?_
-  rw [hfst, lintegral_map (measurable_mutualInfo_of_kernel κ') e.measurable]
-  exact lintegral_congr fun z ↦ by rw [Kernel.comap_apply, e.symm_apply_apply]
 
 /-- Shared Markov-extension conditional-independence lemma: for `Q` on `Z × X` and a Markov kernel
 `κ : Kernel Z W`, the coordinates `X` and `W` are conditionally independent given `Z` under
@@ -163,10 +129,10 @@ variable {Y A B : Type*}
   [MeasurableSpace B]
 
 /-- Measure-level conditional mutual information $I_\mu(Y; A \mid B) \in [0, \infty]$ of a finite
-measure $\mu$ on $Y \times A \times B$, defined via kernel disintegration along $B$. -/
+measure $\mu$ on $Y \times A \times B$, defined as the canonical `condMutualInfoRV` on the
+coordinate projections. -/
 def condMutualInfoMeasure (μ : Measure (Y × A × B)) [IsFiniteMeasure μ] : ℝ≥0∞ :=
-  let ρ := μ.map fun p ↦ (p.2.2, (p.1, p.2.1))
-  ∫⁻ b, mutualInfo (ρ.condKernel b) ∂ρ.fst
+  condMutualInfoRV (fun p : Y × A × B ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ
 
 /-- Definitional unfolding of `condMutualInfoMeasure`. -/
 theorem condMutualInfoMeasure_def (μ : Measure (Y × A × B)) [IsFiniteMeasure μ] :
@@ -248,29 +214,9 @@ theorem toReal_condMutualInfoMeasure_eq_condMutualInfoRVReal {Y A B : Type*}
     [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B]
     (μ : Measure (Y × A × B)) [IsProbabilityMeasure μ] :
     (condMutualInfoMeasure μ).toReal =
-      condMutualInfoRVReal (fun p : Y × A × B ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ := by
-  have htoReal : (mutualInfo μ).toReal =
-      (mutualInfo (μ.map fun p : Y × A × B ↦ (p.1, p.2.2))).toReal +
-        (condMutualInfoMeasure μ).toReal := by
-    rw [mutualInfo_eq_add_condMutualInfoMeasure μ,
-      ENNReal.toReal_add (mutualInfo_ne_top_of_fintype _)
-        (condMutualInfoMeasure_ne_top_of_fintype μ)]
-  have h1 := toReal_mutualInfoRV_eq_add_sub_joint (P := μ)
-    (U := fun p : Y × A × B ↦ p.1) (V := fun p : Y × A × B ↦ (p.2.1, p.2.2))
-    measurable_fst.aemeasurable measurable_snd.aemeasurable
-  rw [mutualInfoRV_def, show (μ.map fun p : Y × A × B ↦ (p.1, p.2.1, p.2.2)) = μ from
-    Measure.map_id] at h1
-  have h2 := toReal_mutualInfoRV_eq_add_sub_joint (P := μ)
-    (U := fun p : Y × A × B ↦ p.1) (V := fun p : Y × A × B ↦ p.2.2)
-    measurable_fst.aemeasurable measurable_snd.snd.aemeasurable
-  rw [mutualInfoRV_def] at h2
-  have h3 := condMutualInfoRVReal_eq_joint (P := μ) (U := fun p : Y × A × B ↦ p.1)
-    (V := fun p : Y × A × B ↦ p.2.1) (W := fun p : Y × A × B ↦ p.2.2)
-    measurable_fst.aemeasurable measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable
-  have h4 : shannonEntropyRVReal (fun p : Y × A × B ↦ ((p.1, p.2.1), p.2.2)) μ =
-      shannonEntropyRVReal (fun p : Y × A × B ↦ (p.1, p.2.1, p.2.2)) μ :=
-    shannonEntropyRVReal_comp_equiv MeasurableEquiv.prodAssoc.symm measurable_id.aemeasurable
-  linarith
+      condMutualInfoRVReal (fun p : Y × A × B ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ :=
+  toReal_condMutualInfoRV_eq_condMutualInfoRVReal measurable_fst.aemeasurable
+    measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable
 
 /-- Extended-real finite-alphabet bridge expressing `condMutualInfoMeasure μ` via
 `condMutualInfoRVReal`. -/
@@ -280,9 +226,9 @@ theorem condMutualInfoMeasure_eq_ofReal_condMutualInfoRVReal {Y A B : Type*}
     [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B]
     (μ : Measure (Y × A × B)) [IsProbabilityMeasure μ] :
     condMutualInfoMeasure μ = ENNReal.ofReal
-      (condMutualInfoRVReal (fun p : Y × A × B ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ) := by
-  rw [← toReal_condMutualInfoMeasure_eq_condMutualInfoRVReal μ,
-    ENNReal.ofReal_toReal (condMutualInfoMeasure_ne_top_of_fintype μ)]
+      (condMutualInfoRVReal (fun p : Y × A × B ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ) :=
+  condMutualInfoRV_eq_ofReal_condMutualInfoRVReal measurable_fst.aemeasurable
+    measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable
 
 end FiniteBridge
 
@@ -790,7 +736,7 @@ theorem brojaUniqueInfoRV_eq_zero_of_indepFun {Y : Ω → α} {A : Ω → β} {B
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) (hY.prodMk (hA.prodMk hB))]; rfl
   have h0 : mutualInfo (P.map fun ω ↦ (Y ω, A ω)) = 0 := by
     rw [← mutualInfoRV_def]; exact (mutualInfoRV_eq_zero_iff_indepFun hY hA).2 hind.symm
-  rw [brojaUniqueInfoRV_def, ← le_zero_iff]
+  rw [brojaUniqueInfoRV_def, ← nonpos_iff_eq_zero]
   exact (brojaUniqueInfo_le_mutualInfo_fst _).trans (by rw [hproj, h0])
 
 /-- Duplicate source has zero unique information: $\mathrm{UI}_P(Y : A \setminus A) = 0$. -/
@@ -804,7 +750,7 @@ theorem brojaUniqueInfoRV_self_right {Y : Ω → α} {A : Ω → β} {P : Measur
   have h0 : condMutualInfoRV Y A A P = 0 :=
     condMutualInfoRV_eq_zero_of_indepFun_of_comp (A := Y) (B := A) (N := fun _ : Ω ↦ ())
       hY hA measurable_const.aemeasurable (g := Prod.fst) measurable_fst (indepFun_const_left () _)
-  rw [brojaUniqueInfoRV_def, ← le_zero_iff]; exact hle.trans (le_of_eq h0)
+  rw [brojaUniqueInfoRV_def, ← nonpos_iff_eq_zero]; exact hle.trans (le_of_eq h0)
 
 end Decomposition
 
@@ -968,9 +914,9 @@ theorem brojaUniqueInfoRV_prod_right_le {Y : Ω → α} {A : Ω → β} {B : Ω 
         (fun p ↦ (p.2.2.2, p.2.2.1)) Qext := by
     rw [condMutualInfoMeasure_eq_condMutualInfoRV, condMutualInfoRV_comm measurable_fst.aemeasurable
       measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable]
-    exact (condMutualInfoRV_comp_equiv_cond (Z := fun p : α × β × γ × δ ↦ p.2.2)
-      measurable_snd.fst.aemeasurable measurable_fst.aemeasurable measurable_snd.snd.aemeasurable
-      MeasurableEquiv.prodComm).symm
+    exact (condMutualInfoRV_comp_cond_equiv MeasurableEquiv.prodComm
+      (U := fun p : α × β × γ × δ ↦ p.2.2) measurable_snd.fst.aemeasurable
+      measurable_fst.aemeasurable measurable_snd.snd.aemeasurable).symm
   calc condMutualInfoMeasure Qext
       = condMutualInfoRV (fun p : α × β × γ × δ ↦ p.2.1) (fun p ↦ p.1)
           (fun p ↦ (p.2.2.2, p.2.2.1)) Qext := hQext_cmi
@@ -1058,8 +1004,8 @@ private lemma brojaUniqueInfoRV_comp_equiv_right_le (e : γ ≃ᵐ γ') {Y : Ω 
   rw [condMutualInfoMeasure_congr
     (show Q.map ψ = Q.map fun p : α × β × γ ↦ (p.1, p.2.1, (e ∘ fun p ↦ p.2.2) p) from rfl), hcm,
     condMutualInfoMeasure_eq_condMutualInfoRV]
-  exact condMutualInfoRV_comp_equiv_cond measurable_fst.aemeasurable
-    measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable e
+  exact condMutualInfoRV_comp_cond_equiv e measurable_fst.aemeasurable
+    measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable
 
 omit [StandardBorelSpace γ] [Nonempty γ] in
 /-- Unique information is invariant under measurable equivalences of the target $Y$. -/
@@ -1181,7 +1127,7 @@ theorem exists_bool_brojaSynergisticInfoReal_pos :
       Measure.prod_prod, Measure.prod_prod]
     simp only [uniformBoolMeasure_singleton]
   have hU0 : brojaUniqueInfo P = 0 := by
-    rw [← le_zero_iff]
+    rw [← nonpos_iff_eq_zero]
     exact (brojaUniqueInfo_le_mutualInfo_fst P).trans_eq (by rw [hYA_ind, mutualInfo_prod])
   have hY_unif : P.fst = uniformBoolMeasure := by
     have h1 : (P.map fun p : Bool × Bool × Bool ↦ (p.1, p.2.1)).fst = P.fst := by

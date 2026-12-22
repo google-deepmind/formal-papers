@@ -80,6 +80,8 @@ Euclidean realization of closed polygonal linkages on top of `PaperLib.Geometry.
   Computational Geometry (2003), DOI `10.1007/s00454-003-0006-7`.
 * M. Berger, *Geometry I*, Springer, 1987, ISBN `978-3-540-11658-5`,
   DOI `10.1007/978-3-540-93815-6`.
+* Julian Kern, *Computer-aided solution to the $k$-bonacci pick-up sticks problem*,
+  arXiv:2508.07943 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,11 @@ and $\ell_1$ norms, and entrywise $\ell_0$ support counts for finite matrices, r
   `Matrix.exists_rowLpNorm_one_not_orthogonal_invariant`,
   `Matrix.exists_rank_lt_card_nonzeroRowFinset`, `Matrix.exists_rank_eq_card_nonzeroRowFinset`:
   explicit $2 \times 2$ separation and sharpness witnesses.
+
+## References
+
+* Kaizhao Sun, X. Andy Sun, *A two-level distributed algorithm for nonconvex constrained
+  optimization*, arXiv:1902.07654 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ theorem nonzeroRowFinset_mul_subset {m k n R : Type*} [Fintype m] [Fintype k]
 /-- Over any commutative semiring with the strong rank condition, `A.rank` is at most the number
 of nonzero rows of `A`. -/
 theorem rank_le_card_nonzeroRowFinset {m n R : Type*} [CommSemiring R] [StrongRankCondition R]
-    [Fintype m] [Fintype n] (A : Matrix m n R) : A.rank ≤ A.nonzeroRowFinset.card :=
+    [Fintype m] [Finite n] (A : Matrix m n R) : A.rank ≤ A.nonzeroRowFinset.card :=
   A.rank_le_card_of_support_subset A.nonzeroRowFinset (by rw [coe_nonzeroRowFinset])
 
 end NonzeroRowSupportAlgebra
@@ -959,7 +964,7 @@ theorem exists_rank_lt_card_nonzeroRowFinset :
       ext i j; simp [A, Matrix.vecMulVec_apply]
     rw [houter]; exact rank_vecMulVec_le _ _
   have hpos : 0 < A.rank := by
-    rw [Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin]
     refine Module.finrank_pos_iff_exists_ne_zero.2
       ⟨⟨A *ᵥ fun _ ↦ (1 : ℝ), ⟨fun _ ↦ 1, rfl⟩⟩, fun h0 ↦ ?_⟩
     have h00 := congr_fun (congr_arg Subtype.val h0) 0

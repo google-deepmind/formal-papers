@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Geometry.Manifold.Boundary.Derivative
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.SecondDerivativeTest
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
@@ -814,7 +815,7 @@ theorem linearizedPLaplaceII_nonpos_of_isLocalMax [I.Boundaryless] {p : ℝ} (hp
   rcases eq_or_ne g 0 with hg0 | hg0
   · simp only [hg0, norm_zero, hessian_zero_left, mul_zero, add_zero]
     exact mul_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg le_rfl _)
-      (laplaceBeltrami_nonpos_of_isLocalMax hη hmax)
+      (laplaceBeltrami_nonpos_of_isLocalMax hη BoundarylessManifold.isInteriorPoint hmax)
   · have hgn : 0 < ‖g‖ := norm_pos_iff.mpr hg0
     set ν : TangentSpace I x := ‖g‖⁻¹ • g
     have hν_norm : ‖ν‖ = 1 := by
@@ -836,8 +837,9 @@ theorem linearizedPLaplaceII_nonpos_of_isLocalMax [I.Boundaryless] {p : ℝ} (hp
     exact mul_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg hgn.le _)
       (add_nonpos
         (mul_nonpos_of_nonneg_of_nonpos (by linarith)
-          (hessian_self_nonpos_of_isLocalMax hη hmax ν))
-        (Finset.sum_nonpos fun i _ ↦ hessian_self_nonpos_of_isLocalMax hη hmax _))
+          (hessian_self_nonpos_of_isLocalMax hη BoundarylessManifold.isInteriorPoint hmax ν))
+        (Finset.sum_nonpos fun i _ ↦
+          hessian_self_nonpos_of_isLocalMax hη BoundarylessManifold.isInteriorPoint hmax _))
 
 end PointwisePLaplaceOperators
 
@@ -960,7 +962,7 @@ private lemma integral_rpow_pos_of_continuous_nonneg {p : ℝ} (hp : 0 < p) {f :
   have hae := (integral_eq_zero_iff_of_nonneg (fun x ↦ Real.rpow_nonneg (hnonneg x) p) hint).mp h0
   have hmeas_pos := (isOpen_lt continuous_const hcont).measure_pos
     (TauCeti.riemannianVolume I M) ⟨x₀, hx₀⟩
-  refine hmeas_pos.ne' (measure_mono_null ?_ (ae_iff.mp hae))
+  refine hmeas_pos.ne' (measure_mono_null ?_ (MeasureTheory.ae_iff.mp hae))
   intro y hy hpow
   exact (Real.rpow_pos_of_pos hy p).ne' hpow
 
@@ -1047,7 +1049,7 @@ theorem IsWeakNeumannPLaplaceEigenfunction.exists_neg {p lam : ℝ} {u : M → �
     (hg.1.integrable_signedPower hp)).mp h0
   have hmeas_pos := (isOpen_ne.preimage hcont).measure_pos
     (TauCeti.riemannianVolume I M) ⟨x₀, hx₀⟩
-  refine hmeas_pos.ne' (measure_mono_null ?_ (ae_iff.mp hae))
+  refine hmeas_pos.ne' (measure_mono_null ?_ (MeasureTheory.ae_iff.mp hae))
   intro y hy hsp
   exact hy ((signedPower_eq_zero_iff p (u y)).mp hsp)
 

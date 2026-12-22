@@ -27,6 +27,11 @@ exponential Markov telescoping bounds, and Borel–Cantelli tail decay lemmas su
 - `MeasureTheory.ae_eventually_le_of_integral_exp_le_one`,
   `MeasureTheory.ae_eventually_abs_comp_iterate_le_mul`,
   `MeasureTheory.ae_forall_pos_exists_condExp_lt`
+
+## References
+
+* Fangzhou Cai, *Local weighted topological pressure*, arXiv:2307.08021 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,7 +202,7 @@ lemma condInfoFun_comap_iterate_ae_eq {μ : Measure[m₀] Ω} [IsProbabilityMeas
   filter_upwards [hce] with ω hω
   obtain ⟨A, hA, hωA⟩ := exists_atom_mem_parts P (T^[r] ω)
   have hBmem : T^[r] ⁻¹' A ∈ (P.preimage (T^[r])).parts :=
-    Finpartition.mem_parts_preimage_iff.mpr ⟨Set.nonempty_iff_ne_empty.mp ⟨ω, hωA⟩, A, hA, rfl⟩
+    Finpartition.mem_parts_preimage_iff.mpr ⟨Set.ne_empty_iff_nonempty.mpr ⟨ω, hωA⟩, A, hA, rfl⟩
   rw [condInfoFun_apply_of_mem _ μ hBmem hωA, condInfoFun_apply_of_mem _ μ hA hωA, hω A hA]
 
 private lemma condExp_indicator_ae_pos_of_mem' (μ : Measure[m₀] Ω) [IsFiniteMeasure μ]
@@ -587,7 +592,7 @@ lemma ae_eventually_le_of_integral_exp_le_one {μ : Measure[m₀] Ω}
       rwa [← ENNReal.mul_le_mul_iff_right hpos.ne' ENNReal.ofReal_ne_top,
         ENNReal.mul_inv_cancel hpos.ne' ENNReal.ofReal_ne_top]
     exact hdiv.trans_eq (by
-      rw [← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, ← Real.exp_nat_mul]
+      rw [← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, ← Real.exp_natCast_mul]
       congr 2; ring)
   have hsum : (∑' N : ℕ, μ (s N)) ≠ ⊤ := ne_of_lt ((tsum_le_tsum hs_bound).trans_lt (by
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)

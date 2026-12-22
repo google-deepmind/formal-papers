@@ -47,6 +47,12 @@ The proof combines three steps:
 - `SteinhausMultiplicative.dirichlet_sidon_lower_eventually`: for every $\varepsilon > 0$,
   eventually $\log(\sqrt{x} / \mathrm{Sid}_{\mathrm{Dir}}(\{1, \dots, \lfloor x \rfloor\})) /
   \sqrt{\log x \log\log x} \le 1 / \sqrt{2} + \varepsilon$.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,7 +311,7 @@ private lemma continuous_coe_zpow_circle (k : ℤ) :
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
       (fun z : Circle ↦ (z : ℂ)) ∘ fun z : Circle ↦ z ^ k :=
     funext fun z ↦ (Circle.coe_zpow z k).symm
-  rw [h]; exact continuous_subtype_val.comp (continuous_zpow k)
+  rw [h]; exact continuous_subtypeVal.comp (continuous_zpow k)
 
 private lemma sum_toNat_eq_of_mem_sphere {m n : ℕ} {α : Fin n → ℤ}
     (hα : α ∈ torusAnalyticL1Sphere m n) : ∑ j : Fin n, (α j).toNat = m := by
@@ -410,7 +416,7 @@ private lemma one_add_inv_pow_le_three {m : ℕ} (hm : 1 ≤ m) :
     rw [add_comm]; exact Real.add_one_le_exp _
   calc (1 + 1 / (m : ℝ)) ^ m
       ≤ (Real.exp (1 / (m : ℝ))) ^ m := pow_le_pow_left₀ (by positivity) hadd m
-    _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← Real.exp_natCast_mul]
     _ = Real.exp 1 := by congr 1; exact mul_one_div_cancel hm_pos.ne'
     _ ≤ 3 := (lt_trans Real.exp_one_lt_d9 (by norm_num)).le
 
@@ -428,7 +434,7 @@ private lemma norm_evalTorusPoly_subset_le_two_mul_grid {m n : ℕ} (hm : 1 ≤ 
         dsimp [P]; simp_rw [PontryaginDual.evalTorusPoly_def]
         exact continuous_finsetSum S fun α _ ↦ continuous_const.mul
           (continuous_finsetProd Finset.univ fun j _ ↦
-            (continuous_subtype_val.comp (continuous_apply j)).pow _) }
+            (continuous_subtypeVal.comp (continuous_apply j)).pow _) }
   obtain ⟨z₀, _, hz₀_max⟩ := isCompact_univ.exists_isMaxOn
     (⟨fun _ ↦ 1, Set.mem_univ _⟩ : (Set.univ : Set (Fin n → Circle)).Nonempty)
     f.continuous.norm.continuousOn
@@ -561,7 +567,7 @@ private lemma norm_evalTorusPoly_subset_le_two_mul_grid {m n : ℕ} (hm : 1 ≤ 
         (TauCeti.haarProb Circle) :=
       integrable_of_cont_circle
         (((continuous_coe_zpow_circle (-(k : ℤ))).mul
-          ((Qpoly.continuous.comp (continuous_const.mul continuous_subtype_val)))).norm)
+          ((Qpoly.continuous.comp (continuous_const.mul continuous_subtypeVal)))).norm)
     calc ‖Qpoly.coeff k‖ * (8 : ℝ) ^ k
         = ‖∫ t : Circle, (t : ℂ) ^ (-(k : ℤ)) * Qpoly.eval (8 * (t : ℂ))
             ∂TauCeti.haarProb Circle‖ := by rw [hnorm_lhs, hcoeff_int]
@@ -618,14 +624,14 @@ private lemma le_sidonConstant_subset_sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
   let signVal : Bool → ℝ := fun b ↦ if b then 1 else -1
   let h : Fin R → Fin K → Bool → ℝ := fun r k b ↦
     let q := gridIdx r
-    let monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).1 j)
+    let monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).val j)
     signVal b * (if q.2 = 0 then monom.re else monom.im)
   have hzero : ∀ r k, ∑ b : Bool, h r k b = 0 := fun r k ↦ by
     rw [Fintype.sum_bool]; dsimp [h, signVal]; ring
   have hbound : ∀ r k b, |h r k b| ≤ 1 := fun r k b ↦ by
     dsimp [h]
     let q := gridIdx r
-    let monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).1 j)
+    let monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).val j)
     have hmon_norm : ‖monom‖ = 1 := by
       dsimp [monom]; rw [norm_prod]
       exact Finset.prod_eq_one fun j _ ↦ by rw [norm_zpow, Circle.norm_coe, one_zpow]
@@ -645,11 +651,11 @@ private lemma le_sidonConstant_subset_sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
   have hc_norm : ∀ α ∈ S, ‖c α‖ = 1 := fun α hα ↦ by
     dsimp [c]; rw [dite_eq_left_of_eq_true (eq_true hα), Complex.norm_real]
     cases ω (αEnum.symm ⟨α, hα⟩) <;> simp [signVal]
-  have hc_val : ∀ k : Fin K, c (αEnum k).1 = ((signVal (ω k) : ℝ) : ℂ) := fun k ↦ by
+  have hc_val : ∀ k : Fin K, c (αEnum k).val = ((signVal (ω k) : ℝ) : ℂ) := fun k ↦ by
     dsimp [c]
     split_ifs with hmem
     · simp only [αEnum.symm_apply_apply]
-    · exact absurd (αEnum k).2 hmem
+    · exact absurd (αEnum k).property hmem
   have hS_nn : ∀ α ∈ S, ∀ j : Fin n, 0 ≤ α j :=
     fun α hα ↦ (mem_torusAnalyticL1Sphere.mp (hS hα)).1
   have hgrid : ∀ Q : Fin n → Fin (64 * m),
@@ -658,7 +664,7 @@ private lemma le_sidonConstant_subset_sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
     let z : Fin n → Circle := fun j ↦ gridPt (64 * m) (Q j)
     have heval : PontryaginDual.evalTorusPoly S c (fun j ↦ (z j : ℂ)) =
         ∑ k : Fin K, ((signVal (ω k) : ℝ) : ℂ) *
-          ∏ j : Fin n, (z j : ℂ) ^ ((αEnum k).1 j) := by
+          ∏ j : Fin n, (z j : ℂ) ^ ((αEnum k).val j) := by
       rw [PontryaginDual.evalTorusPoly_circle S hS_nn c z,
         ← Finset.sum_coe_sort S (fun α ↦ c α * ∏ j : Fin n, (z j : ℂ) ^ (α j)),
         ← Equiv.sum_comp αEnum]
@@ -698,10 +704,10 @@ private lemma le_sidonConstant_subset_sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
     refine (ContinuousMap.norm_le _ (by positivity)).2 fun z ↦ ?_
     have hpz : pFun z = PontryaginDual.evalTorusPoly S c (fun j ↦ (z j : ℂ)) := by
       dsimp [pFun]
-      rw [ContinuousMap.coe_sum, Finset.sum_apply,
+      rw [FunLike.coe_sum, Finset.sum_apply,
         PontryaginDual.evalTorusPoly_circle S hS_nn c z]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
-      simp only [ContinuousMap.smul_apply, PontryaginDual.toContinuousMap_apply, χOf,
+      simp only [smul_apply, PontryaginDual.toContinuousMap_apply, χOf,
         PaperLib.PontryaginDual.piChar_apply, PontryaginDual.zpowHom_apply, smul_eq_mul]
       congr 1
       change Circle.coeHom (∏ j : Fin n, z j ^ α j) = _
@@ -1032,10 +1038,10 @@ private lemma sidon_lower_from_smooth_card {x z L A_exp : ℝ}
     obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hα
     rw [mem_torusAnalyticL1Sphere_iff_natAbs]
     refine ⟨fun j ↦ ?_, ?_⟩
-    · rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.1
+    · rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.val
     simp only [truncExpVec_apply]
     rw [← (Finset.mem_filter.mp hn).2, ← sum_primeExpFinsupp_eq_cardFactors n]
-    have hmap : (∑ j : Fin r, (primeExpFinsupp n j.1).natAbs) =
+    have hmap : (∑ j : Fin r, (primeExpFinsupp n j.val).natAbs) =
         ∑ j ∈ Finset.univ.map Fin.valEmbedding, (primeExpFinsupp n j).natAbs :=
       (Finset.sum_map Finset.univ Fin.valEmbedding fun j ↦ (primeExpFinsupp n j).natAbs).symm
     rw [hmap]

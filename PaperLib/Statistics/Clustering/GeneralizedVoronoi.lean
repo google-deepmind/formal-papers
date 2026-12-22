@@ -114,11 +114,11 @@ theorem sum_clusterFiber [Fintype κ] {M : Type*} [AddCommMonoid M] (c : ι → 
 for each cluster label `k : κ`. -/
 theorem sum_clusterFiber_reindex [Fintype κ] {M : Type*} [AddCommMonoid M] (c : ι → κ) (n : κ → ℕ)
     (e : ∀ k, Fin (n k) ≃ {i // i ∈ clusterFiber c k}) (f : ι → M) :
-    ∑ k : κ, ∑ j : Fin (n k), f (e k j).1 = ∑ i : ι, f i := by
+    ∑ k : κ, ∑ j : Fin (n k), f (e k j).val = ∑ i : ι, f i := by
   rw [← sum_clusterFiber c f]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← Finset.sum_attach (clusterFiber c k) f]
-  exact Fintype.sum_equiv (e k) (fun j ↦ f (e k j).1) (fun x ↦ f x.1) fun _ ↦ rfl
+  exact Fintype.sum_equiv (e k) (fun j ↦ f (e k j).val) (fun x ↦ f x.val) fun _ ↦ rfl
 
 /-- Under cluster-fiber equivalences `e k : Fin (n k) ≃ {i // i ∈ clusterFiber c k}`, the cluster
 sizes `n k` sum to `Fintype.card ι`. -/

@@ -31,6 +31,11 @@ tile-intersection-preserving bijection with `{1, 2}`-board tilings of `Finset.Ic
   `Finpartition.card_dominoTilings_stripBoard_filter_vertDomino`,
   `Finpartition.card_dominoTilings_stripBoard_eq_fib`: canonical bijection with `{1, 2}`-board
   tilings of `[n]`, exact tile-sharing equivalence, and Fibonacci count.
+
+## References
+
+* Gaurav Bhatnagar, Archna Kumari, Michael J. Schlosser, *A weighted extension of Fibonacci
+  numbers*, arXiv:2301.08016 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,8 +98,10 @@ theorem IsDomino.isPolyomino {D : Finset (ℤ × ℤ)} (hD : IsDomino D) : IsPol
   by_cases hxy : x = y
   · exact hxy ▸ SimpleGraph.Reachable.refl x
   · apply SimpleGraph.Adj.reachable; rw [polyominoGraph_adj]
-    have hx : x.1 = u ∨ x.1 = v := by simpa only [Finset.mem_insert, Finset.mem_singleton] using x.2
-    have hy : y.1 = u ∨ y.1 = v := by simpa only [Finset.mem_insert, Finset.mem_singleton] using y.2
+    have hx : x.val = u ∨ x.val = v := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using x.property
+    have hy : y.val = u ∨ y.val = v := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using y.property
     rcases hx with hx' | hx' <;> rcases hy with hy' | hy'
     · exact (hxy (Subtype.ext (hx'.trans hy'.symm))).elim
     · rwa [hx', hy']
@@ -515,7 +522,7 @@ theorem mem_parts_dominoStripToBoardTiling {n : ℕ} {P : Finpartition (stripBoa
       I.Nonempty ∧ ∃ D ∈ P.parts, (D.filter fun p ↦ p.1 = 1 ∧ 1 ≤ p.2).image (fun p ↦ p.2.toNat) =
         I := by
   change I ∈ (P.parts.image topRowCols).erase ∅ ↔ _
-  simp only [Finset.mem_erase, Finset.mem_image, Finset.nonempty_iff_ne_empty, topRowCols]
+  simp only [Finset.mem_erase, Finset.mem_image, Finset.ne_empty_iff_nonempty, topRowCols]
 
 /-- Lifting any partition `T` of `Finset.Icc 1 n` to a domino tiling of `stripBoard n`: each
 two-element contiguous pair `{c, c + 1}` lifts to `{horizDomino 1 c, horizDomino 2 c}`, and every
@@ -691,22 +698,22 @@ theorem horizDomino_mem_parts_boardTilingToDominoStrip_iff {n : ℕ}
 def dominoStripEquivBoardTiling (n : ℕ) :
     {P : Finpartition (stripBoard n) // P.IsDominoTiling} ≃
       {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling ({1, 2} : Set ℕ)} where
-  toFun P := ⟨dominoStripToBoardTiling n P.1, isBoardTiling_dominoStripToBoardTiling P.2⟩
-  invFun T := ⟨boardTilingToDominoStrip n T.1, isDominoTiling_boardTilingToDominoStrip n T.1⟩
-  left_inv P := Subtype.ext (boardTilingToDominoStrip_dominoStripToBoardTiling P.2)
-  right_inv T := Subtype.ext (dominoStripToBoardTiling_boardTilingToDominoStrip T.2)
+  toFun P := ⟨dominoStripToBoardTiling n P.val, isBoardTiling_dominoStripToBoardTiling P.property⟩
+  invFun T := ⟨boardTilingToDominoStrip n T.val, isDominoTiling_boardTilingToDominoStrip n T.val⟩
+  left_inv P := Subtype.ext (boardTilingToDominoStrip_dominoStripToBoardTiling P.property)
+  right_inv T := Subtype.ext (dominoStripToBoardTiling_boardTilingToDominoStrip T.property)
 
 @[simp]
 theorem coe_dominoStripEquivBoardTiling_apply {n : ℕ}
     (P : {P : Finpartition (stripBoard n) // P.IsDominoTiling}) :
     (dominoStripEquivBoardTiling n P : Finpartition (Finset.Icc 1 n)) =
-      dominoStripToBoardTiling n P.1 := by rfl
+      dominoStripToBoardTiling n P.val := by rfl
 
 @[simp]
 theorem coe_dominoStripEquivBoardTiling_symm_apply {n : ℕ}
     (T : {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling ({1, 2} : Set ℕ)}) :
     ((dominoStripEquivBoardTiling n).symm T : Finpartition (stripBoard n)) =
-      boardTilingToDominoStrip n T.1 := by rfl
+      boardTilingToDominoStrip n T.val := by rfl
 
 /-- Tile-sharing equivalence: two domino tilings of `stripBoard n` share a domino iff their
 corresponding `{1, 2}`-board tilings of `Finset.Icc 1 n` share a tile. -/
@@ -733,10 +740,10 @@ theorem inter_parts_dominoStripToBoardTiling_nonempty_iff {n : ℕ}
 /-- Subtype form of tile-sharing equivalence for `dominoStripEquivBoardTiling`. -/
 theorem inter_parts_dominoStripEquivBoardTiling_nonempty_iff {n : ℕ}
     (P Q : {P : Finpartition (stripBoard n) // P.IsDominoTiling}) :
-    ((dominoStripEquivBoardTiling n P).1.parts ∩
-      (dominoStripEquivBoardTiling n Q).1.parts).Nonempty ↔
-        (P.1.parts ∩ Q.1.parts).Nonempty :=
-  inter_parts_dominoStripToBoardTiling_nonempty_iff P.2 Q.2
+    ((dominoStripEquivBoardTiling n P).val.parts ∩
+      (dominoStripEquivBoardTiling n Q).val.parts).Nonempty ↔
+        (P.val.parts ∩ Q.val.parts).Nonempty :=
+  inter_parts_dominoStripToBoardTiling_nonempty_iff P.property Q.property
 
 /-- The number of domino tilings of `stripBoard n` equals the number of `{1, 2}`-board tilings of
 `Finset.Icc 1 n`. -/
@@ -794,7 +801,7 @@ instance instNontrivialDominoTilingStripBoardTwo :
   have hT : T₁ = T₂ := by
     simpa only [dominoStripToBoardTiling_boardTilingToDominoStrip hT₁,
       dominoStripToBoardTiling_boardTilingToDominoStrip hT₂] using
-      congrArg (fun X ↦ dominoStripToBoardTiling 2 X.1) hEq
+      congrArg (fun X ↦ dominoStripToBoardTiling 2 X.val) hEq
   have hmem : ({1} : Finset ℕ) ∈ T₁.parts := Finpartition.mem_bot_iff.mpr ⟨1, by decide, rfl⟩
   rw [hT] at hmem
   have : 2 ∈ ({1} : Finset ℕ) := (Finset.mem_singleton.mp hmem) ▸ by decide

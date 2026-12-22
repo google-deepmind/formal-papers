@@ -46,6 +46,11 @@ This module constructs the universe-polymorphic Loday--Ronco connected graded Ho
   `BinaryTree.LodayRonco.antipode_of_corolla`,
   `BinaryTree.LodayRonco.antipode_of_corolla_pow`:
   connected `ℕ`-grading, Takeuchi conilpotency, Hopf algebra structure, and antipode formulas.
+
+## References
+
+* João N. Esteves, *A Quantization of the Loday-Ronco Hopf Algebra*, arXiv:2109.09680 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,6 +131,7 @@ private lemma coeff_apply (t : BinaryTree Unit) (x : LodayRonco R) :
 @[simp, grind =] theorem coeff_of (t s : BinaryTree Unit) :
     coeff (R := R) t (of s) = if s = t then 1 else 0 := by
   rw [coeff_apply, toFinsupp_of, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Coordinate of `of t` at `t` equals `1`. -/
 theorem coeff_of_self (t : BinaryTree Unit) : coeff (R := R) t (of t) = 1 := by simp
@@ -907,7 +913,7 @@ noncomputable instance instCoalgebra : Coalgebra R (LodayRonco R) where
     refine linearMap_ext fun t ↦ ?_
     apply (_root_.TensorProduct.assoc R (LodayRonco R) (LodayRonco R)
       (LodayRonco R)).symm.injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     change LinearMap.rTensor (LodayRonco R) comulLinear (comulLinear (R := R) (of t)) =
       (_root_.TensorProduct.assoc R (LodayRonco R) (LodayRonco R) (LodayRonco R)).symm
         (LinearMap.lTensor (LodayRonco R) comulLinear (comulLinear (R := R) (of t)))
@@ -1041,10 +1047,10 @@ private lemma mulTree_mem_homogeneousSubmodule : ∀ (n : ℕ) (t₁ t₂ : Bina
   | ind n ih =>
     intro t₁ t₂ hn
     cases t₁ using BinaryTree.unitRecOn with
-    | base => simpa using of_mem_homogeneousSubmodule (R := R) t₂
+    | base => simp
     | ind l₁ r₁ =>
       cases t₂ using BinaryTree.unitRecOn with
-      | base => simpa using of_mem_homogeneousSubmodule (R := R) (l₁ △ r₁)
+      | base => simp
       | ind l₂ r₂ =>
         rw [mulTree_node_node]
         have h1 : (l₁ △ r₁).numNodes + l₂.numNodes < n := by
@@ -1096,12 +1102,12 @@ noncomputable instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule R
         have hmem (t : BinaryTree Unit) (ht : t ∈ treesOfNumNodesEq n) :
             of (R := R) t ∈ homogeneousSubmodule R n := by
           rw [← mem_treesOfNumNodesEq.mp ht]; exact of_mem_homogeneousSubmodule t
-        have hsum : u = ∑ t ∈ (treesOfNumNodesEq n).attach, coeff t.1 u.1 •
-            (⟨of t.1, hmem t.1 t.2⟩ : ↥(homogeneousSubmodule R n)) := by
+        have hsum : u = ∑ t ∈ (treesOfNumNodesEq n).attach, coeff t.val u.val •
+            (⟨of t.val, hmem t.val t.property⟩ : ↥(homogeneousSubmodule R n)) := by
           refine Subtype.ext ?_
           rw [Submodule.coe_sum]
-          simpa [Finset.sum_attach (treesOfNumNodesEq n) fun t ↦ coeff t u.1 • of t] using
-            eq_sum_of_mem_homogeneousSubmodule u.2
+          simpa [Finset.sum_attach (treesOfNumNodesEq n) fun t ↦ coeff t u.val • of t] using
+            eq_sum_of_mem_homogeneousSubmodule u.property
         have hdec (t : BinaryTree Unit) (ht : t.numNodes = n) :
             decomposeLinear (R := R) (of t) = DirectSum.lof R ℕ
               (fun k ↦ ↥(homogeneousSubmodule R k)) n
@@ -1110,7 +1116,7 @@ noncomputable instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule R
         rw [hsum, map_sum, map_sum]
         refine Finset.sum_congr rfl fun t _ ↦ ?_
         simp only [LinearMap.comp_apply, map_smul, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
-        exact congrArg (coeff t.1 u.1 • ·) (hdec t.1 (mem_treesOfNumNodesEq.mp t.2))) d
+        exact congrArg (coeff t.val u.val • ·) (hdec t.val (mem_treesOfNumNodesEq.mp t.property))) d
 
 end Graded
 
@@ -1151,7 +1157,7 @@ private lemma mem_sum_antidiagonal_of_tmul {n i j : ℕ} (hij : i + j = n)
     x ⊗ₜ[R] y ∈ ∑ pq ∈ Finset.antidiagonal n,
       LinearMap.range (_root_.TensorProduct.map (homogeneousSubmodule R pq.1).subtype
         (homogeneousSubmodule R pq.2).subtype) :=
-  IsConcreteLE.le_iff.mp (Finset.single_le_sum (a := (i, j)) (f := fun pq : ℕ × ℕ ↦
+  le_iff_mem_imp_mem.mp (Finset.single_le_sum (a := (i, j)) (f := fun pq : ℕ × ℕ ↦
     LinearMap.range (_root_.TensorProduct.map (homogeneousSubmodule R pq.1).subtype
       (homogeneousSubmodule R pq.2).subtype)) (fun _ _ ↦ bot_le)
     (Finset.mem_antidiagonal.mpr hij)) ⟨⟨x, hx⟩ ⊗ₜ[R] ⟨y, hy⟩, rfl⟩
@@ -1187,7 +1193,8 @@ private lemma graftTensor_mem_antidiagonal {a b : ℕ} {u v : LodayRonco R ⊗[R
           simp only [_root_.TensorProduct.map_tmul, Submodule.subtype_apply, graftTensor_tmul]
           have := Finset.mem_antidiagonal.mp hij; have := Finset.mem_antidiagonal.mp hkl
           exact mem_sum_antidiagonal_of_tmul (by omega)
-            (SetLike.GradedMul.mul_mem x₁.2 y₁.2) (graftLin_mem_homogeneousSubmodule x₂.2 y₂.2)
+            (SetLike.GradedMul.mul_mem x₁.property y₁.property)
+                (graftLin_mem_homogeneousSubmodule x₂.property y₂.property)
     exact h2 hv
   exact h1 hu
 

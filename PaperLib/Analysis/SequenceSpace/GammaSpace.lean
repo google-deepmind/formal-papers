@@ -53,6 +53,11 @@ over real or complex scalars `[RCLike 𝕜]`:
   `SequenceSpace.FKPSpace`, `SequenceSpace.memGammaSeq_fkp_of_lp`,
   `SequenceSpace.memGammaSeq_cesaro_of_fkp`, `SequenceSpace.exists_memGammaSeq_fkp_not_lp`,
   `SequenceSpace.memGammaSeq_of_memLInftySeq`, `SequenceSpace.exists_memGammaSeq_not_memLInftySeq`.
+
+## References
+
+* Bikram Das, Atanu Manna, *On the improvements of Hardy and Copson inequalities*,
+  arXiv:2209.02612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +214,7 @@ variable (𝕜 : Type*) [RCLike 𝕜]
 `γ, q : ℕ → ℝ`, realized canonically as a `MatrixDomain` over `lp (fun _ : ℕ ↦ 𝕜) p`. -/
 abbrev GammaSpace (p : ℝ≥0∞) (γ q : ℕ → ℝ) (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) : Type _ :=
   MatrixDomain (gammaMatrix 𝕜 p.toReal γ q) (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq)
-    (lpToSeqLM 𝕜 p)
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
 
 /-- Sequence membership predicate for `Γ_p` (`∑_n γ_n ‖∑_{k ≤ n} q_k a_k‖^p < ∞`). -/
 def MemGammaSeq (p : ℝ) (γ q : ℕ → ℝ) (a : ℕ → 𝕜) : Prop :=
@@ -225,7 +230,8 @@ noncomputable def gammaSpaceToSeqLM (p : ℝ≥0∞) (γ q : ℕ → ℝ)
     (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) :
     GammaSpace 𝕜 p γ q hγ hq →ₗ[𝕜] (ℕ → 𝕜) :=
   matrixDomainToSeqLM (gammaMatrix 𝕜 p.toReal γ q)
-    (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq) (lpToSeqLM 𝕜 p)
+    (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq)
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
 
 /-- Isometric linear equivalence `GammaSpace 𝕜 p γ q hγ hq ≃ₗᵢ[𝕜] lp (fun _ : ℕ ↦ 𝕜) p`
 (`x ↦ G x`). -/
@@ -233,7 +239,8 @@ noncomputable def gammaSpaceEquivLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (γ q : �
     (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) :
     GammaSpace 𝕜 p γ q hγ hq ≃ₗᵢ[𝕜] lp (fun _ : ℕ ↦ 𝕜) p :=
   matrixDomainLinearIsometryEquiv (gammaMatrix 𝕜 p.toReal γ q)
-    (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq) (lpToSeqLM 𝕜 p)
+    (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq)
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
 
 /-- `GammaSpace 𝕜 p γ q hγ hq` is a Banach BK-space for all `1 ≤ p ≤ ∞`. -/
 theorem isBKSpace_gammaSpace (p : ℝ≥0∞) [Fact (1 ≤ p)] (γ q : ℕ → ℝ)
@@ -246,17 +253,18 @@ variable {𝕜}
 theorem gammaSpaceToSeqLM_apply {p : ℝ≥0∞} {γ q : ℕ → ℝ}
     {hγ : ∀ n, 0 < γ n} {hq : ∀ n, 0 < q n} (x : GammaSpace 𝕜 p γ q hγ hq) :
     gammaSpaceToSeqLM 𝕜 p γ q hγ hq x =
-      matrixTransform (gammaInvMatrix 𝕜 p.toReal γ q) (lpToSeqLM 𝕜 p x.toTarget) := by
+      matrixTransform (gammaInvMatrix 𝕜 p.toReal γ q) ⇑x.toTarget := by
   rw [gammaSpaceToSeqLM, matrixDomainToSeqLM_apply,
-    triMatrixInv_gammaMatrix 𝕜 p.toReal hγ hq]
+    triMatrixInv_gammaMatrix 𝕜 p.toReal hγ hq, FunLike.coeLinearMap_apply]
 
 @[simp]
 theorem matrixTransform_gammaSpaceToSeqLM {p : ℝ≥0∞} {γ q : ℕ → ℝ}
     {hγ : ∀ n, 0 < γ n} {hq : ∀ n, 0 < q n} (x : GammaSpace 𝕜 p γ q hγ hq) :
     matrixTransform (gammaMatrix 𝕜 p.toReal γ q) (gammaSpaceToSeqLM 𝕜 p γ q hγ hq x) =
-      lpToSeqLM 𝕜 p x.toTarget :=
+      ⇑x.toTarget :=
   matrixTransform_matrixDomainToSeqLM (gammaMatrix 𝕜 p.toReal γ q)
-    (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq) (lpToSeqLM 𝕜 p) x
+    (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq)
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) x
 
 @[simp]
 theorem gammaSpaceEquivLp_apply {p : ℝ≥0∞} [Fact (1 ≤ p)] {γ q : ℕ → ℝ}
@@ -281,15 +289,14 @@ theorem norm_gammaMatrix_transform_rpow {p : ℝ} (hp0 : p ≠ 0) {γ q : ℕ �
     Real.mul_rpow (Real.rpow_pos_of_pos (hγ n) (1 / p)).le (norm_nonneg _),
     ← Real.rpow_mul (hγ n).le, one_div_mul_cancel hp0, Real.rpow_one]
 
-private lemma range_lpToSeqLM_eq_summable {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) :
-    Set.range (lpToSeqLM 𝕜 p) = {x : ℕ → 𝕜 | Summable fun n ↦ ‖x n‖ ^ p.toReal} := by
+private lemma range_coeLinearMap_lp_eq_summable {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) =
+      {x : ℕ → 𝕜 | Summable fun n ↦ ‖x n‖ ^ p.toReal} := by
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   ext x
-  refine ⟨?_, fun hx ↦ ⟨⟨x, memℓp_gen hx⟩, funext fun n ↦ lpToSeqLM_apply 𝕜 p _ n⟩⟩
+  refine ⟨?_, fun hx ↦ ⟨⟨x, memℓp_gen hx⟩, rfl⟩⟩
   rintro ⟨f, rfl⟩
-  have hfn : lpToSeqLM 𝕜 p f = ⇑f := funext (lpToSeqLM_apply 𝕜 p f)
-  rw [Set.mem_ofPred_eq, hfn]
-  exact (memℓp_gen_iff hp_pos).1 f.2
+  exact (memℓp_gen_iff hp_pos).1 f.memℓp
 
 /-- For finite positive `p`, the sequence range of `gammaSpaceToSeqLM 𝕜 p γ q hγ hq` coincides with
 `{a | MemGammaSeq 𝕜 p.toReal γ q a}`. -/
@@ -297,7 +304,7 @@ theorem range_gammaSpaceToSeqLM {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞
     (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) :
     Set.range (gammaSpaceToSeqLM 𝕜 p γ q hγ hq) = {a : ℕ → 𝕜 | MemGammaSeq 𝕜 p.toReal γ q a} := by
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  rw [gammaSpaceToSeqLM, range_matrixDomainToSeqLM, range_lpToSeqLM_eq_summable hp0 hp]
+  rw [gammaSpaceToSeqLM, range_matrixDomainToSeqLM, range_coeLinearMap_lp_eq_summable hp0 hp]
   ext a
   rw [mem_matrixDomain_iff,
     and_iff_right (((isTriangleMatrix_def _).1
@@ -316,9 +323,8 @@ theorem norm_gammaSpace_rpow_eq_tsum {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p �
   rw [MatrixDomain.norm_def, lp.norm_rpow_eq_tsum hp_pos]
   refine tsum_congr fun n ↦ ?_
   have hcoord : x.toTarget n =
-      matrixTransform (gammaMatrix 𝕜 p.toReal γ q) (gammaSpaceToSeqLM 𝕜 p γ q hγ hq x) n := by
-    have h := congrFun (matrixTransform_gammaSpaceToSeqLM x) n
-    simpa [lpToSeqLM_apply] using h.symm
+      matrixTransform (gammaMatrix 𝕜 p.toReal γ q) (gammaSpaceToSeqLM 𝕜 p γ q hγ hq x) n :=
+    (congrFun (matrixTransform_gammaSpaceToSeqLM x) n).symm
   rw [hcoord, norm_gammaMatrix_transform_rpow hp_pos.ne' hγ]
 
 /-- Norm formula `‖x‖ = (∑' n, γ n * ‖∑ k ≤ n, q k * x_k‖ ^ p.toReal) ^ (1 / p.toReal)` on
@@ -384,18 +390,18 @@ theorem exists_parallelogram_ne_gammaSpace {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
   have he01 : (u0 + u1) + (u0 - u1) = (2 : 𝕜) • u0 := by
     apply MatrixDomain.ext
     ext n
-    simp only [u0, MatrixDomain.toTarget_add, MatrixDomain.toTarget_sub, lp.coeFn_add,
-      lp.coeFn_sub, Pi.add_apply, Pi.sub_apply]
+    simp only [u0, MatrixDomain.toTarget_add, MatrixDomain.toTarget_sub, FunLike.coe_add,
+      FunLike.coe_sub, Pi.add_apply, Pi.sub_apply]
     change (e0 n + e1 n) + (e0 n - e1 n) = ((2 : 𝕜) • e0) n
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, two_mul]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, two_mul]
     ring
   have he01_sub : (u0 + u1) - (u0 - u1) = (2 : 𝕜) • u1 := by
     apply MatrixDomain.ext
     ext n
-    simp only [u1, MatrixDomain.toTarget_add, MatrixDomain.toTarget_sub, lp.coeFn_add,
-      lp.coeFn_sub, Pi.add_apply, Pi.sub_apply]
+    simp only [u1, MatrixDomain.toTarget_add, MatrixDomain.toTarget_sub, FunLike.coe_add,
+      FunLike.coe_sub, Pi.add_apply, Pi.sub_apply]
     change (e0 n + e1 n) - (e0 n - e1 n) = ((2 : 𝕜) • e1) n
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, two_mul]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, two_mul]
     ring
   have hnorm_u0 : ‖u0‖ = 1 := by
     rw [MatrixDomain.norm_def]
@@ -456,7 +462,7 @@ noncomputable def gammaSpaceBasis {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ 
     (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) :
     SchauderBasis 𝕜 (GammaSpace 𝕜 p γ q hγ hq) :=
   matrixDomainSchauderBasis (isTriangleMatrix_gammaMatrix 𝕜 p.toReal hγ hq)
-    (lpToSeqLM 𝕜 p) (lp.unconditionalBasis hp).toSchauderBasis
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) (lp.unconditionalBasis hp).toSchauderBasis
 
 /-- Every basis vector `gammaSpaceBasis` has norm `1`. -/
 theorem norm_gammaSpaceBasis {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (γ q : ℕ → ℝ)
@@ -475,9 +481,9 @@ theorem gammaSpaceToSeqLM_gammaSpaceBasis {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp 
       else if k = n + 1 then (-(((γ n) ^ (-(1 / p.toReal)) / q (n + 1) : ℝ) : 𝕜))
       else 0 := by
   rw [gammaSpaceToSeqLM_apply, gammaSpaceBasis, matrixDomainSchauderBasis_apply]
-  have hsingle : lpToSeqLM 𝕜 p ((lp.unconditionalBasis hp).toSchauderBasis n) = unitSeq n := by
+  have hsingle : ⇑((lp.unconditionalBasis (ι := ℕ) (𝕜 := 𝕜) hp).toSchauderBasis n) = unitSeq n := by
     ext j
-    simp [lpToSeqLM_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
+    simp [lp.single_apply, Pi.single_apply, unitSeq_apply]
   rw [hsingle, matrixTransform_unitSeq]
   dsimp only
   by_cases hkn : k = n
@@ -500,22 +506,13 @@ theorem gammaSpaceBasis_coord {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
   simp only [UnconditionalSchauderBasis.toSchauderBasis_coord, lp.unconditionalBasis_coord,
     lp.evalCLM_apply]
   have h := congrFun (matrixTransform_gammaSpaceToSeqLM x) i
-  rw [lpToSeqLM_apply, matrixTransform_gammaMatrix_apply] at h
+  rw [matrixTransform_gammaMatrix_apply] at h
   exact h.symm
-
-private lemma separableSpace_rcLike : TopologicalSpace.SeparableSpace 𝕜 := by
-  let φ : ℝ × ℝ → 𝕜 := fun z ↦ (z.1 : 𝕜) + (z.2 : 𝕜) * RCLike.I
-  have hcont : Continuous φ :=
-    (RCLike.continuous_ofReal.comp continuous_fst).add
-      ((RCLike.continuous_ofReal.comp continuous_snd).mul continuous_const)
-  have hsurj : Function.Surjective φ := fun z ↦ ⟨(RCLike.re z, RCLike.im z), RCLike.re_add_im z⟩
-  exact hsurj.denseRange.separableSpace hcont
 
 /-- Every `GammaSpace 𝕜 p γ q hγ hq` (`1 ≤ p < ∞`) is separable. -/
 theorem gammaSpace_separable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (γ q : ℕ → ℝ)
     (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) :
     TopologicalSpace.SeparableSpace (GammaSpace 𝕜 p γ q hγ hq) := by
-  have : TopologicalSpace.SeparableSpace 𝕜 := separableSpace_rcLike
   have : TopologicalSpace.SeparableSpace (lp (fun _ : ℕ ↦ 𝕜) p) := lp.separableSpace hp
   let e := gammaSpaceEquivLp 𝕜 p γ q hγ hq
   exact e.symm.surjective.denseRange.separableSpace e.symm.continuous
@@ -648,7 +645,7 @@ theorem exists_memGammaSeq_fkp_not_lp (𝕜 : Type*) [RCLike 𝕜] {p : ℝ} (hp
 /-- Sequence-range form of `ℓ^p ⊊ W_p ⊆ X_p` for `1 < p < ∞`. -/
 theorem range_lp_ssubset_fkp_subset_cesaro (𝕜 : Type*) [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) (hp1 : 1 < p.toReal) :
-    Set.range (lpToSeqLM 𝕜 p) ⊂
+    Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) ⊂
         Set.range (gammaSpaceToSeqLM 𝕜 p (fkpGamma p.toReal) (fun _ ↦ 1) (fkpGamma_pos hp1)
           (fun _ ↦ zero_lt_one)) ∧
       Set.range (gammaSpaceToSeqLM 𝕜 p (fkpGamma p.toReal) (fun _ ↦ 1) (fkpGamma_pos hp1)
@@ -656,7 +653,7 @@ theorem range_lp_ssubset_fkp_subset_cesaro (𝕜 : Type*) [RCLike 𝕜] {p : ℝ
         Set.range (gammaSpaceToSeqLM 𝕜 p (cesaroGamma p.toReal) (fun _ ↦ 1)
           (cesaroGamma_pos p.toReal) (fun _ ↦ zero_lt_one)) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  rw [range_lpToSeqLM_eq_summable hp0 hp,
+  rw [range_coeLinearMap_lp_eq_summable hp0 hp,
     range_gammaSpaceToSeqLM hp0 hp (fkpGamma p.toReal) (fun _ ↦ 1),
     range_gammaSpaceToSeqLM hp0 hp (cesaroGamma p.toReal) (fun _ ↦ 1)]
   refine ⟨⟨fun a ha ↦ memGammaSeq_fkp_of_lp 𝕜 hp1 ha, fun hsub ↦ ?_⟩,

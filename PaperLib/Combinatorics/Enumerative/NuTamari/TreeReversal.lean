@@ -40,6 +40,8 @@ isomorphism `PaperLib.Combinatorics.NuTreeTamari.reverseOrderIso`.
   Trans. Amer. Math. Soc. **369** (2017), no. 7, 5219–5239, doi:10.1090/tran/7004.
 - W. Fang and L.-F. Préville-Ratelle, *The enumeration of generalized Tamari intervals*,
   European J. Combin. **61** (2017), 69–84, doi:10.1016/j.ejc.2016.10.003.
+* Cesar Ceballos, Clément Chenevière, *On linear intervals in the alt $ν$-Tamari lattices*,
+  arXiv:2305.02250 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,16 +55,16 @@ open Finset
 section Helpers
 
 private lemma card_filter_lt_fin {m r : ℕ} (hr : r ≤ m) :
-    (Finset.univ.filter fun u : Fin m ↦ u.1 < r).card = r := by
-  have hid : (Finset.univ.filter fun u : Fin m ↦ u.1 < r) =
+    (Finset.univ.filter fun u : Fin m ↦ u.val < r).card = r := by
+  have hid : (Finset.univ.filter fun u : Fin m ↦ u.val < r) =
       (Finset.range r).attachFin (fun _ ha ↦ lt_of_lt_of_le (Finset.mem_range.mp ha) hr) := by
     ext u; simp
   rw [hid, Finset.card_attachFin, Finset.card_range]
 
 private lemma card_filter_le_fin {m r : ℕ} (hr : r < m) :
-    (Finset.univ.filter fun u : Fin m ↦ u.1 ≤ r).card = r + 1 := by
-  have heq : (Finset.univ.filter fun u : Fin m ↦ u.1 ≤ r) =
-      Finset.univ.filter fun u : Fin m ↦ u.1 < r + 1 := by
+    (Finset.univ.filter fun u : Fin m ↦ u.val ≤ r).card = r + 1 := by
+  have heq : (Finset.univ.filter fun u : Fin m ↦ u.val ≤ r) =
+      Finset.univ.filter fun u : Fin m ↦ u.val < r + 1 := by
     ext u; simp only [mem_filter, mem_univ, true_and]; omega
   rw [heq, card_filter_lt_fin hr]
 
@@ -103,28 +105,29 @@ theorem reversePoint_mem_ferrersFinset_iff {n : ℕ} (ν : Fin (n + 1) → ℕ)
   let m : ℕ := ∑ r : Fin (n + 1), ν r
   let t : Fin (m + 1) := ⟨m - x, by omega⟩
   have hps : TauCeti.prefixSum (m - x + 1) (reverseNuPath ν) = n -
-      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x).card := by
+      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < x).card := by
     have h := prefixSum_reverseNuPath ν t
     change TauCeti.prefixSum (m - x + 1) (reverseNuPath ν) = n -
-      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < m - (m - x)).card at h
+      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < m - (m - x)).card at h
     rwa [show m - (m - x) = x by omega] at h
-  have hcard_le : (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x).card ≤ n :=
+  have hcard_le : (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val +
+      1) ν < x).card ≤ n :=
     (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin n)
   rw [hps]
   have h_le_iff : n - y ≤ n -
-      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x).card ↔
-      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x).card ≤ y := by
+      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < x).card ↔
+      (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < x).card ≤ y := by
     omega
   rw [h_le_iff]
   change (y ≤ n ∧ x ≤ TauCeti.prefixSum (y + 1) ν) ↔ (m - x ≤ m ∧
-    (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x).card ≤ y)
+    (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < x).card ≤ y)
   have hmx : m - x ≤ m := Nat.sub_le _ _
   simp only [hy, true_and, hmx]
   by_cases hyn : y < n
   · constructor
     · intro hxy
-      have hsub : (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x) ⊆
-          Finset.univ.filter fun k : Fin n ↦ k.1 < y := by
+      have hsub : (Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < x) ⊆
+          Finset.univ.filter fun k : Fin n ↦ k.val < y := by
         intro k hk
         simp only [mem_filter, mem_univ, true_and] at hk ⊢
         by_contra hge
@@ -133,8 +136,8 @@ theorem reversePoint_mem_ferrersFinset_iff {n : ℕ} (ν : Fin (n + 1) → ℕ)
       exact (Finset.card_le_card hsub).trans_eq (card_filter_lt_fin hyn.le)
     · intro hcy
       by_contra hlt; push Not at hlt
-      have hsub : (Finset.univ.filter fun k : Fin n ↦ k.1 ≤ y) ⊆
-          Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.1 + 1) ν < x := by
+      have hsub : (Finset.univ.filter fun k : Fin n ↦ k.val ≤ y) ⊆
+          Finset.univ.filter fun k : Fin n ↦ TauCeti.prefixSum (k.val + 1) ν < x := by
         intro k hk
         simp only [mem_filter, mem_univ, true_and] at hk ⊢
         have hmono := prefixSum_mono_nat' ν (Nat.add_le_add_right hk 1)
@@ -388,17 +391,17 @@ theorem row_reverseTree_eq_col {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree 
       refine ⟨p, mem_filter.mpr ⟨hpT, ?_⟩, rfl⟩
       simp only [reversePoint_apply] at hwy
       have hp1 := T.fst_le hpT
-      change p.1 = m - i.1
-      have hi' : i'.1 = i.1 := Fin.val_cast _ _
+      change p.1 = m - i.val
+      have hi' : i'.val = i.val := Fin.val_cast _ _
       omega
     · rintro ⟨p, hp, rfl⟩
       rw [mem_filter] at hp
       refine ⟨⟨p, hp.1, rfl⟩, ?_⟩
       simp only [reversePoint_apply]
-      have hpx : p.1 = m - i.1 := hp.2
-      have hi : i.1 ≤ m := Nat.lt_succ_iff.mp i.isLt
-      have hi' : i'.1 = i.1 := Fin.val_cast _ _
-      change m - p.1 = i'.1
+      have hpx : p.1 = m - i.val := hp.2
+      have hi : i.val ≤ m := Nat.lt_succ_iff.mp i.isLt
+      have hi' : i'.val = i.val := Fin.val_cast _ _
+      change m - p.1 = i'.val
       omega
   have hinj : Set.InjOn (reversePoint m n) (T.colFinset i : Set (ℕ × ℕ)) := by
     intro p hp q hq hpq

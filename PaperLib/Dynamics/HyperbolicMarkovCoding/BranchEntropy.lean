@@ -41,23 +41,24 @@ namespace Dynamics
 section BasicSetsAndCylinders
 variable {ι : Type*}
 /-- Zero-coordinate cylinder atom `{x ∈ Σ_T^+ | x_0 = a}` for a symbol `a : ι`. -/
-def oneSidedAtomSet (T : ι → ι → Prop) (a : ι) : Set (OneSidedMarkovSpace T) := {x | x.1 0 = a}
+def oneSidedAtomSet (T : ι → ι → Prop) (a : ι) : Set (OneSidedMarkovSpace T) := {x | x.val 0 = a}
 
 lemma oneSidedAtomSet_def (T : ι → ι → Prop) (a : ι) :
-    oneSidedAtomSet T a = {x | x.1 0 = a} := rfl
+    oneSidedAtomSet T a = {x | x.val 0 = a} := rfl
 
 @[simp, grind =] lemma mem_oneSidedAtomSet_iff {T : ι → ι → Prop} {a : ι}
-    {x : OneSidedMarkovSpace T} : x ∈ oneSidedAtomSet T a ↔ x.1 0 = a := Iff.rfl
+    {x : OneSidedMarkovSpace T} : x ∈ oneSidedAtomSet T a ↔ x.val 0 = a := Iff.rfl
 
 /-- Finite prefix cylinder `{x ∈ Σ_T^+ | ∀ j : Fin n, x_j = w_j}` determined by a word `w`. -/
 def oneSidedCylinder (T : ι → ι → Prop) {n : ℕ} (w : Fin n → ι) : Set (OneSidedMarkovSpace T) :=
-  {x | ∀ j : Fin n, x.1 j.1 = w j}
+  {x | ∀ j : Fin n, x.val j.val = w j}
 
 lemma oneSidedCylinder_def (T : ι → ι → Prop) {n : ℕ} (w : Fin n → ι) :
-    oneSidedCylinder T w = {x | ∀ j : Fin n, x.1 j.1 = w j} := rfl
+    oneSidedCylinder T w = {x | ∀ j : Fin n, x.val j.val = w j} := rfl
 
 @[simp, grind =] lemma mem_oneSidedCylinder_iff {T : ι → ι → Prop} {n : ℕ} {w : Fin n → ι}
-    {x : OneSidedMarkovSpace T} : x ∈ oneSidedCylinder T w ↔ ∀ j : Fin n, x.1 j.1 = w j := Iff.rfl
+    {x : OneSidedMarkovSpace T} : x ∈ oneSidedCylinder T w ↔ ∀ j : Fin n, x.val j.val = w j :=
+        Iff.rfl
 
 /-- The collection of all finite prefix cylinders in `Dynamics.OneSidedMarkovSpace T`. -/
 def oneSidedCylinders (T : ι → ι → Prop) : Set (Set (OneSidedMarkovSpace T)) :=
@@ -73,12 +74,12 @@ lemma oneSidedCylinders_def (T : ι → ι → Prop) :
 /-- The family of finite prefix cylinders on `Dynamics.OneSidedMarkovSpace T` is a π-system. -/
 theorem isPiSystem_oneSidedCylinders (T : ι → ι → Prop) : IsPiSystem (oneSidedCylinders T) := by
   rintro _ ⟨n₁, w₁, rfl⟩ _ ⟨n₂, w₂, rfl⟩ ⟨x, hx₁, hx₂⟩
-  refine ⟨max n₁ n₂, fun j ↦ x.1 j.1, ?_⟩
+  refine ⟨max n₁ n₂, fun j ↦ x.val j.val, ?_⟩
   ext y; simp only [Set.mem_inter_iff, mem_oneSidedCylinder_iff]
-  refine ⟨fun ⟨hy₁, hy₂⟩ j ↦ if h : j.1 < n₁ then (hy₁ ⟨j.1, h⟩).trans (hx₁ ⟨j.1, h⟩).symm
-      else (hy₂ ⟨j.1, by omega⟩).trans (hx₂ ⟨j.1, by omega⟩).symm,
-    fun hy ↦ ⟨fun j ↦ (hy ⟨j.1, lt_of_lt_of_le j.2 (le_max_left _ _)⟩).trans (hx₁ j),
-      fun j ↦ (hy ⟨j.1, lt_of_lt_of_le j.2 (le_max_right _ _)⟩).trans (hx₂ j)⟩⟩
+  refine ⟨fun ⟨hy₁, hy₂⟩ j ↦ if h : j.val < n₁ then (hy₁ ⟨j.val, h⟩).trans (hx₁ ⟨j.val, h⟩).symm
+      else (hy₂ ⟨j.val, by omega⟩).trans (hx₂ ⟨j.val, by omega⟩).symm,
+    fun hy ↦ ⟨fun j ↦ (hy ⟨j.val, lt_of_lt_of_le j.isLt (le_max_left _ _)⟩).trans (hx₁ j),
+      fun j ↦ (hy ⟨j.val, lt_of_lt_of_le j.isLt (le_max_right _ _)⟩).trans (hx₂ j)⟩⟩
 
 /-- Every zero-coordinate atom set `Dynamics.oneSidedAtomSet T a` is measurable. -/
 theorem measurableSet_oneSidedAtomSet [MeasurableSpace ι] [MeasurableSingletonClass ι]
@@ -88,10 +89,11 @@ theorem measurableSet_oneSidedAtomSet [MeasurableSpace ι] [MeasurableSingletonC
 /-- Every finite prefix cylinder `Dynamics.oneSidedCylinder T w` is measurable. -/
 theorem measurableSet_oneSidedCylinder [MeasurableSpace ι] [MeasurableSingletonClass ι]
     (T : ι → ι → Prop) {n : ℕ} (w : Fin n → ι) : MeasurableSet (oneSidedCylinder T w) := by
-  rw [show oneSidedCylinder T w = ⋂ j : Fin n, (fun x : OneSidedMarkovSpace T ↦ x.1 j.1) ⁻¹' {w j}
+  rw [show oneSidedCylinder T w =
+      ⋂ j : Fin n, (fun x : OneSidedMarkovSpace T ↦ x.val j.val) ⁻¹' {w j}
     by ext x; simp [oneSidedCylinder_def]]
   exact MeasurableSet.iInter fun j ↦
-    (measurableSet_singleton (w j)).preimage (measurable_val_apply_oneSided T j.1)
+    (measurableSet_singleton (w j)).preimage (measurable_val_apply_oneSided T j.val)
 end BasicSetsAndCylinders
 
 section AtomPartitionAndGenerator
@@ -100,19 +102,19 @@ variable {ι : Type*} [Finite ι]
 /-- Zero-coordinate atom partition of `Dynamics.OneSidedMarkovSpace T` into symbol fibers. -/
 noncomputable def oneSidedAtomPartition (T : ι → ι → Prop) :
     Finpartition (Set.univ : Set (OneSidedMarkovSpace T)) :=
-  Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.1 0
+  Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.val 0
 
 lemma oneSidedAtomPartition_def (T : ι → ι → Prop) :
-    oneSidedAtomPartition T = Finpartition.ofFibers (fun x : OneSidedMarkovSpace T ↦ x.1 0) := rfl
+    oneSidedAtomPartition T = Finpartition.ofFibers (fun x : OneSidedMarkovSpace T ↦ x.val 0) := rfl
 
 private lemma preimage_oneSidedAtomPartition_iterate (T : ι → ι → Prop) (j : ℕ) :
     (oneSidedAtomPartition T).preimage ((oneSidedMarkovShift T)^[j]) =
-      Finpartition.ofFibers (fun x : OneSidedMarkovSpace T ↦ x.1 j) := by
+      Finpartition.ofFibers (fun x : OneSidedMarkovSpace T ↦ x.val j) := by
   ext B; simp only [Finpartition.mem_parts_preimage_iff, oneSidedAtomPartition_def,
     Finpartition.mem_ofFibers_parts]
-  refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hx ▸ rfl⟩,
+  refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hx ▸ rfl⟩,
     _, ⟨(oneSidedMarkovShift T)^[j] x, rfl⟩, by rw [← hx]; ext z; simp⟩⟩
-  rintro ⟨hB, -, ⟨_, rfl⟩, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+  rintro ⟨hB, -, ⟨_, rfl⟩, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
   exact ⟨x, by ext z; simp only [Set.mem_preimage, Set.mem_singleton_iff,
     oneSidedMarkovShift_iterate_val_apply, zero_add] at hx ⊢; rw [hx]⟩
 
@@ -139,15 +141,15 @@ theorem generateFrom_oneSidedAtomPartition {T : ι → ι → Prop} :
         Set (Set (OneSidedMarkovSpace T))))
     rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup]; refine iSup_le fun j ↦ ?_
     rw [MeasurableSpace.comap_comp]; rintro _ ⟨S, -, rfl⟩
-    change MeasurableSet[m] ((fun x : OneSidedMarkovSpace T ↦ x.1 j) ⁻¹' S)
-    rw [show (fun x : OneSidedMarkovSpace T ↦ x.1 j) ⁻¹' S =
-      ⋃ a ∈ S, {x : OneSidedMarkovSpace T | x.1 j = a} by ext x; simp]
+    change MeasurableSet[m] ((fun x : OneSidedMarkovSpace T ↦ x.val j) ⁻¹' S)
+    rw [show (fun x : OneSidedMarkovSpace T ↦ x.val j) ⁻¹' S =
+      ⋃ a ∈ S, {x : OneSidedMarkovSpace T | x.val j = a} by ext x; simp]
     refine @MeasurableSet.biUnion _ _ m _ _ S.toFinite.countable fun a _ ↦ ?_
-    by_cases hne : ({x : OneSidedMarkovSpace T | x.1 j = a}).Nonempty
+    by_cases hne : ({x : OneSidedMarkovSpace T | x.val j = a}).Nonempty
     · obtain ⟨x₀, hx₀⟩ := hne
       refine MeasurableSpace.measurableSet_generateFrom (Set.mem_iUnion.mpr ⟨j, ?_⟩)
       rw [preimage_oneSidedAtomPartition_iterate, mem_coe, Finpartition.mem_ofFibers_parts]
-      exact ⟨x₀, by ext z; simp [show x₀.1 j = a from hx₀]⟩
+      exact ⟨x₀, by ext z; simp [show x₀.val j = a from hx₀]⟩
     · exact Set.not_nonempty_iff_eq_empty.mp hne ▸ @MeasurableSet.empty _ m
   · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hB; rw [preimage_oneSidedAtomPartition_iterate] at hj
     exact Finpartition.measurableSet_of_mem_ofFibers (measurable_val_apply_oneSided T j) hj
@@ -185,11 +187,11 @@ theorem generateFrom_oneSidedCylinders {T : ι → ι → Prop} :
   obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hB
   rw [preimage_oneSidedAtomPartition_iterate, mem_coe, Finpartition.mem_ofFibers_parts] at hj
   obtain ⟨x₀, rfl⟩ := hj
-  rw [show (fun x : OneSidedMarkovSpace T ↦ x.1 j) ⁻¹' {x₀.1 j} =
-      ⋃ (w : Fin (j + 1) → ι) (_ : w ⟨j, Nat.lt_succ_self j⟩ = x₀.1 j), oneSidedCylinder T w by
+  rw [show (fun x : OneSidedMarkovSpace T ↦ x.val j) ⁻¹' {x₀.val j} =
+      ⋃ (w : Fin (j + 1) → ι) (_ : w ⟨j, Nat.lt_succ_self j⟩ = x₀.val j), oneSidedCylinder T w by
     ext x; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iUnion,
       mem_oneSidedCylinder_iff]
-    exact ⟨fun hx ↦ ⟨fun k ↦ x.1 k.1, hx, fun _ ↦ rfl⟩,
+    exact ⟨fun hx ↦ ⟨fun k ↦ x.val k.val, hx, fun _ ↦ rfl⟩,
       fun ⟨w, hw, hxw⟩ ↦ (hxw ⟨j, Nat.lt_succ_self j⟩).trans hw⟩]
   exact MeasurableSet.iUnion fun w ↦ MeasurableSet.iUnion fun _ ↦
     MeasurableSpace.measurableSet_generateFrom ⟨j + 1, w, rfl⟩
@@ -201,19 +203,19 @@ section InverseBranchesBasic
 variable {ι : Type*}
 /-- Admissible follower domain `{x ∈ Σ_T^+ | T(a, x_0)}` on which symbol `a` can be prepended. -/
 def oneSidedBranchDomain (T : ι → ι → Prop) (a : ι) : Set (OneSidedMarkovSpace T) :=
-  {x | T a (x.1 0)}
+  {x | T a (x.val 0)}
 
 lemma oneSidedBranchDomain_def (T : ι → ι → Prop) (a : ι) :
-    oneSidedBranchDomain T a = {x | T a (x.1 0)} := rfl
+    oneSidedBranchDomain T a = {x | T a (x.val 0)} := rfl
 
 /-- Totalized inverse branch prepending `a` on `oneSidedBranchDomain T a` and `id` outside it. -/
 noncomputable def oneSidedInverseBranch (T : ι → ι → Prop) (a : ι) (x : OneSidedMarkovSpace T) :
     OneSidedMarkovSpace T := by
-  classical exact if h : T a (x.1 0) then oneSidedMarkovCons a x h else x
+  classical exact if h : T a (x.val 0) then oneSidedMarkovCons a x h else x
 
 lemma oneSidedInverseBranch_def (T : ι → ι → Prop) (a : ι) (x : OneSidedMarkovSpace T) :
     oneSidedInverseBranch T a x =
-      (by classical exact if h : T a (x.1 0) then oneSidedMarkovCons a x h else x) := rfl
+      (by classical exact if h : T a (x.val 0) then oneSidedMarkovCons a x h else x) := rfl
 
 /-- Branch weight `1_{T(a, x_0)} · g(a · x)` attached to a potential weight `g` on symbol `a`. -/
 noncomputable def branchWeight (T : ι → ι → Prop) (g : OneSidedMarkovSpace T → ℝ) (a : ι)
@@ -237,7 +239,7 @@ lemma sftBranchTransferOp_def [Fintype ι] (T : ι → ι → Prop) (g φ : OneS
 
 variable {T : ι → ι → Prop} {g : OneSidedMarkovSpace T → ℝ} {a : ι} {x : OneSidedMarkovSpace T}
 @[simp, grind =] lemma mem_oneSidedBranchDomain_iff :
-    x ∈ oneSidedBranchDomain T a ↔ T a (x.1 0) := Iff.rfl
+    x ∈ oneSidedBranchDomain T a ↔ T a (x.val 0) := Iff.rfl
 
 /-- On `oneSidedBranchDomain T a`, `oneSidedInverseBranch T a` agrees with `oneSidedMarkovCons`. -/
 theorem oneSidedInverseBranch_of_mem (hx : x ∈ oneSidedBranchDomain T a) :
@@ -256,8 +258,8 @@ theorem oneSidedInverseBranch_of_notMem (hx : x ∉ oneSidedBranchDomain T a) :
 
 /-- Prepending `x_0` to `σ_T^+(x)` recovers `x`. -/
 @[simp] theorem oneSidedInverseBranch_oneSidedMarkovShift (x : OneSidedMarkovSpace T) :
-    oneSidedInverseBranch T (x.1 0) (oneSidedMarkovShift T x) = x := by
-  rw [oneSidedInverseBranch_of_mem (x.2 0), oneSidedMarkovCons_oneSidedMarkovShift]
+    oneSidedInverseBranch T (x.val 0) (oneSidedMarkovShift T x) = x := by
+  rw [oneSidedInverseBranch_of_mem (x.property 0), oneSidedMarkovCons_oneSidedMarkovShift]
 
 /-- On `oneSidedAtomSet T a`, `oneSidedInverseBranch T a ∘ oneSidedMarkovShift T = id`. -/
 theorem oneSidedInverseBranch_oneSidedMarkovShift_of_mem (hx : x ∈ oneSidedAtomSet T a) :
@@ -288,10 +290,10 @@ theorem measurable_oneSidedInverseBranch (T : ι → ι → Prop) (a : ι) :
   classical
   refine Measurable.subtype_mk (Measurable.of_eval fun n ↦ ?_)
   have hite {f : OneSidedMarkovSpace T → ι} (hf : Measurable f)
-      (h : ∀ x ∈ oneSidedBranchDomain T a, (oneSidedInverseBranch T a x).1 n = f x) :
-      Measurable fun x : OneSidedMarkovSpace T ↦ (oneSidedInverseBranch T a x).1 n :=
-    (show (fun x ↦ (oneSidedInverseBranch T a x).1 n) = fun x ↦
-      if x ∈ oneSidedBranchDomain T a then f x else x.1 n from funext fun x ↦ by
+      (h : ∀ x ∈ oneSidedBranchDomain T a, (oneSidedInverseBranch T a x).val n = f x) :
+      Measurable fun x : OneSidedMarkovSpace T ↦ (oneSidedInverseBranch T a x).val n :=
+    (show (fun x ↦ (oneSidedInverseBranch T a x).val n) = fun x ↦
+      if x ∈ oneSidedBranchDomain T a then f x else x.val n from funext fun x ↦ by
         by_cases hx : x ∈ oneSidedBranchDomain T a
         · rw [ite_eq_left hx, h x hx]
         · rw [ite_eq_right hx, oneSidedInverseBranch_of_notMem hx]).symm ▸
@@ -423,7 +425,7 @@ theorem branchCondProb_ae_eq_zero_of_notMem_domain [Finite ι] [MeasurableSingle
         show oneSidedAtomSet T a ∩ oneSidedMarkovShift T ⁻¹' (oneSidedBranchDomain T a)ᶜ = ∅ by
           ext y; simp only [Set.mem_inter_iff, mem_oneSidedAtomSet_iff, Set.mem_preimage,
             Set.mem_compl_iff, mem_oneSidedBranchDomain_iff, oneSidedMarkovShift_val_apply,
-            Set.mem_empty_iff_false, iff_false, not_and, not_not]; exact fun hy ↦ hy ▸ y.2 0,
+            Set.mem_empty_iff_false, iff_false, not_and, not_not]; exact fun hy ↦ hy ▸ y.property 0,
         measureReal_empty]
 
 /-- The branch conditional probabilities sum to `1` almost everywhere. -/
@@ -593,15 +595,15 @@ private lemma partitionEntropy_dynamicalRefinement_succ_sub
       ext A; simp only [mem_erase, Finset.mem_image, mem_product, mem_filter, Finset.mem_univ,
         true_and, Prod.exists, oneSidedAtomPartition_def, Finpartition.mem_ofFibers_parts,
         Finpartition.mem_parts_preimage_iff, φ, C]
-      refine ⟨fun ⟨hA, _, _, ⟨⟨x, rfl⟩, ⟨_, B, hB, rfl⟩⟩, h⟩ ↦ ⟨x.1 0, B, ⟨hB, h ▸ hA⟩, h⟩, ?_⟩
-      rintro ⟨a, B, ⟨hB, hne⟩, rfl⟩; obtain ⟨x, hxA, hxB⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      refine ⟨fun ⟨hA, _, _, ⟨⟨x, rfl⟩, ⟨_, B, hB, rfl⟩⟩, h⟩ ↦ ⟨x.val 0, B, ⟨hB, h ▸ hA⟩, h⟩, ?_⟩
+      rintro ⟨a, B, ⟨hB, hne⟩, rfl⟩; obtain ⟨x, hxA, hxB⟩ := Set.ne_empty_iff_nonempty.mp hne
       exact ⟨hne, oneSidedAtomSet T a, σ ⁻¹' B,
         ⟨⟨x, by ext z; simp [oneSidedAtomSet_def, mem_oneSidedAtomSet_iff.mp hxA]⟩,
-          ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hxB⟩, B, hB, rfl⟩⟩, rfl⟩
+          ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hxB⟩, B, hB, rfl⟩⟩, rfl⟩
     have hinj : Set.InjOn φ ↑((Finset.univ ×ˢ Qn.parts).filter fun p ↦ φ p ≠ ∅) := by
       rintro ⟨a₁, B₁⟩ h₁ ⟨a₂, B₂⟩ h₂ h12
       simp only [mem_coe, mem_filter, mem_product, Finset.mem_univ, true_and] at h₁ h₂
-      obtain ⟨x, hx₁⟩ := Set.nonempty_iff_ne_empty.mpr h₁.2; have hx₂ : x ∈ φ (a₂, B₂) := h12 ▸ hx₁
+      obtain ⟨x, hx₁⟩ := Set.ne_empty_iff_nonempty.mp h₁.2; have hx₂ : x ∈ φ (a₂, B₂) := h12 ▸ hx₁
       exact Prod.ext (hx₁.1.symm.trans hx₂.1) (by_contra fun hne ↦
         Set.disjoint_left.mp (Qn.disjoint h₁.1 h₂.1 hne) hx₁.2 hx₂.2)
     have htot : ∑ p ∈ Finset.univ ×ˢ Qn.parts, Real.negMulLog (μ.real (φ p)) =

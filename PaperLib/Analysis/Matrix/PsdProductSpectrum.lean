@@ -65,6 +65,12 @@ nonnegative real eigenvalues bounded above by `‖sqrtSandwich A B‖ ≤ ‖A�
   `Matrix.psdProduct_asymmetric_finTwo_witness`,
   `Matrix.psdProduct_invariantSubspace_sharpness_finTwo`,
   `Matrix.psdProduct_invariantSubspace_finThree_witness`.
+
+## References
+
+* Debojjal Bagchi, Stephen D. Boyles, *Spectral analysis of the logit mapping and implications
+  for stochastic user equilibrium algorithms*, arXiv:2605.21843 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -713,10 +719,10 @@ private lemma basisL2Norm_diag_map_le {W J : Type*} [AddCommGroup W] [Module ℝ
       induction s using Finset.induction_on with
       | empty => simp
       | insert a s ha ih =>
-          rw [Finset.sum_insert ha, map_add, map_add, Finsupp.add_apply, ih, Finset.sum_insert ha]
+          rw [Finset.sum_insert ha, map_add, map_add, add_apply, ih, Finset.sum_insert ha]
     conv_lhs => rw [← b.sum_repr x]
     rw [hsum]
-    simp only [map_smul, hf, smul_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
+    simp only [map_smul, hf, smul_smul, Module.Basis.repr_self, smul_apply, smul_eq_mul]
     rw [Finset.sum_eq_single j (fun c _ hc ↦ by simp [Finsupp.single_eq_of_ne hc.symm])
       (fun h ↦ absurd (Finset.mem_univ j) h), Finsupp.single_eq_same, mul_one, mul_comm]
   refine le_of_sq_le_sq ?_ (mul_nonneg hθ_nn (basisL2Norm_nonneg b x))
@@ -756,7 +762,7 @@ theorem iSup_eigenspace_restrict_roots_eq_top {A B : Matrix ι ι ℝ}
     (hA : A.PosSemidef) (hB : B.PosSemidef)
     {W : Submodule ℝ (EuclideanSpace ℝ ι)} (hW : ∀ x ∈ W, (A * B).toEuclideanLin x ∈ W) :
     ⨆ μ : (A * B).charpoly.roots.toFinset,
-      Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.1 = ⊤ := by
+      Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.val = ⊤ := by
   rw [eq_top_iff]
   intro x _
   have haeval : Polynomial.aeval (LinearMap.restrict (A * B).toEuclideanLin hW)
@@ -777,7 +783,7 @@ noncomputable def adaptedEigenbasisIndex (A B : Matrix ι ι ℝ)
     Type :=
   (μ : (A * B).charpoly.roots.toFinset) ×
     Fin (Module.finrank ℝ
-      (Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.1))
+      (Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.val))
 
 /-- Finite index instance for `Matrix.adaptedEigenbasisIndex`. -/
 noncomputable instance instFintypeAdaptedEigenbasisIndex (A B : Matrix ι ι ℝ)
@@ -785,7 +791,7 @@ noncomputable instance instFintypeAdaptedEigenbasisIndex (A B : Matrix ι ι ℝ
     Fintype (adaptedEigenbasisIndex A B W hW) :=
   inferInstanceAs (Fintype ((μ : (A * B).charpoly.roots.toFinset) ×
     Fin (Module.finrank ℝ
-      (Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.1))))
+      (Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.val))))
 
 /-- Decidable equality instance for `Matrix.adaptedEigenbasisIndex`. -/
 noncomputable instance instDecidableEqAdaptedEigenbasisIndex (A B : Matrix ι ι ℝ)
@@ -793,7 +799,7 @@ noncomputable instance instDecidableEqAdaptedEigenbasisIndex (A B : Matrix ι ι
     DecidableEq (adaptedEigenbasisIndex A B W hW) :=
   inferInstanceAs (DecidableEq ((μ : (A * B).charpoly.roots.toFinset) ×
     Fin (Module.finrank ℝ
-      (Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.1))))
+      (Module.End.eigenspace (LinearMap.restrict (A * B).toEuclideanLin hW) μ.val))))
 
 /-- Constructed real eigenbasis of an `(A * B).toEuclideanLin`-invariant submodule `W`. -/
 noncomputable def adaptedEigenbasis {A B : Matrix ι ι ℝ} (hA : A.PosSemidef) (hB : B.PosSemidef)
@@ -801,21 +807,21 @@ noncomputable def adaptedEigenbasis {A B : Matrix ι ι ℝ} (hA : A.PosSemidef)
     Module.Basis (adaptedEigenbasisIndex A B W hW) ℝ W :=
   let T_W : Module.End ℝ W := LinearMap.restrict (A * B).toEuclideanLin hW
   let hIndep : iSupIndep (fun μ : (A * B).charpoly.roots.toFinset ↦
-      Module.End.eigenspace T_W μ.1) :=
+      Module.End.eigenspace T_W μ.val) :=
     (Module.End.eigenspaces_iSupIndep T_W).comp Subtype.coe_injective
-  let hSup : ⨆ μ : (A * B).charpoly.roots.toFinset, Module.End.eigenspace T_W μ.1 = ⊤ :=
+  let hSup : ⨆ μ : (A * B).charpoly.roots.toFinset, Module.End.eigenspace T_W μ.val = ⊤ :=
     iSup_eigenspace_restrict_roots_eq_top hA hB hW
   let b : ∀ μ : (A * B).charpoly.roots.toFinset,
-      Module.Basis (Fin (Module.finrank ℝ (Module.End.eigenspace T_W μ.1))) ℝ
-        (Module.End.eigenspace T_W μ.1) :=
-    fun μ ↦ Module.finBasis ℝ (Module.End.eigenspace T_W μ.1)
+      Module.Basis (Fin (Module.finrank ℝ (Module.End.eigenspace T_W μ.val))) ℝ
+        (Module.End.eigenspace T_W μ.val) :=
+    fun μ ↦ Module.finBasis ℝ (Module.End.eigenspace T_W μ.val)
   (DFinsupp.basis b).map (hIndep.linearEquiv hSup)
 
 /-- Eigenvalue associated with each index `j` of `Matrix.adaptedEigenbasis`. -/
 noncomputable def adaptedEigenbasisEig (A B : Matrix ι ι ℝ)
     (W : Submodule ℝ (EuclideanSpace ℝ ι)) (hW : ∀ x ∈ W, (A * B).toEuclideanLin x ∈ W)
     (j : adaptedEigenbasisIndex A B W hW) : ℝ :=
-  j.1.1
+  j.1.val
 
 /-- Every vector of `Matrix.adaptedEigenbasis` is an eigenvector of the restricted operator
 `LinearMap.restrict (A * B).toEuclideanLin hW`. -/
@@ -827,9 +833,9 @@ theorem restrict_mul_adaptedEigenbasis {A B : Matrix ι ι ℝ} (hA : A.PosSemid
   rcases j with ⟨μ, k⟩
   let T_W : Module.End ℝ W := LinearMap.restrict (A * B).toEuclideanLin hW
   let b : ∀ ν : (A * B).charpoly.roots.toFinset,
-      Module.Basis (Fin (Module.finrank ℝ (Module.End.eigenspace T_W ν.1))) ℝ
-        (Module.End.eigenspace T_W ν.1) :=
-    fun ν ↦ Module.finBasis ℝ (Module.End.eigenspace T_W ν.1)
+      Module.Basis (Fin (Module.finrank ℝ (Module.End.eigenspace T_W ν.val))) ℝ
+        (Module.End.eigenspace T_W ν.val) :=
+    fun ν ↦ Module.finBasis ℝ (Module.End.eigenspace T_W ν.val)
   have hsingle : DFinsupp.basis b ⟨μ, k⟩ = DFinsupp.single μ (b μ k) := by
     rw [Module.Basis.apply_eq_iff]
     ext ⟨ν, l⟩
@@ -837,14 +843,14 @@ theorem restrict_mul_adaptedEigenbasis {A B : Matrix ι ι ℝ} (hA : A.PosSemid
     · subst h; simp [DFinsupp.basis, Finsupp.single_apply]
     · simp [DFinsupp.basis, h]
   have hvec : adaptedEigenbasis hA hB hW ⟨μ, k⟩ =
-      ((b μ k : Module.End.eigenspace T_W μ.1) : W) := by
+      ((b μ k : Module.End.eigenspace T_W μ.val) : W) := by
     change ((DFinsupp.basis b).map _) ⟨μ, k⟩ = _
     rw [Module.Basis.map_apply, hsingle, iSupIndep.linearEquiv_apply,
       DFinsupp.sumAddHom_single]
     rfl
   change T_W (adaptedEigenbasis hA hB hW ⟨μ, k⟩) = _
   rw [hvec]
-  exact Module.End.mem_eigenspace_iff.mp (b μ k).2
+  exact Module.End.mem_eigenspace_iff.mp (b μ k).property
 
 /-- Every eigenvalue of `Matrix.adaptedEigenbasis` belongs to `spectrum ℝ (A * B)`. -/
 theorem adaptedEigenbasisEig_mem_spectrum {A B : Matrix ι ι ℝ}
@@ -863,22 +869,22 @@ theorem adaptedEigenbasisEig_mem_spectrum {A B : Matrix ι ι ℝ}
   intro hunit
   obtain ⟨U, hU⟩ := hunit.exists_left_inv
   have hmul : (algebraMap ℝ (Matrix ι ι ℝ) (adaptedEigenbasisEig A B W hW j) - A * B) *ᵥ
-      (adaptedEigenbasis hA hB hW j : W).1.ofLp = 0 := by
+      (adaptedEigenbasis hA hB hW j : W).val.ofLp = 0 := by
     have hsub := congrArg WithLp.ofLp heig'
     simp only [toLpLin_apply] at hsub
     rw [Matrix.sub_mulVec, Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec,
       Matrix.one_mulVec, sub_eq_zero]
     exact funext fun i ↦ (congrFun hsub i).symm
-  have hzero : (adaptedEigenbasis hA hB hW j : W).1 = 0 := by
+  have hzero : (adaptedEigenbasis hA hB hW j : W).val = 0 := by
     apply WithLp.ofLp_injective 2
     calc
-      (adaptedEigenbasis hA hB hW j : W).1.ofLp
-        = (1 : Matrix ι ι ℝ) *ᵥ (adaptedEigenbasis hA hB hW j : W).1.ofLp :=
+      (adaptedEigenbasis hA hB hW j : W).val.ofLp
+        = (1 : Matrix ι ι ℝ) *ᵥ (adaptedEigenbasis hA hB hW j : W).val.ofLp :=
             (Matrix.one_mulVec _).symm
       _ = (U * (algebraMap ℝ (Matrix ι ι ℝ) (adaptedEigenbasisEig A B W hW j) - A * B)) *ᵥ
-            (adaptedEigenbasis hA hB hW j : W).1.ofLp := by rw [hU]
+            (adaptedEigenbasis hA hB hW j : W).val.ofLp := by rw [hU]
       _ = U *ᵥ ((algebraMap ℝ (Matrix ι ι ℝ) (adaptedEigenbasisEig A B W hW j) - A * B) *ᵥ
-            (adaptedEigenbasis hA hB hW j : W).1.ofLp) := (Matrix.mulVec_mulVec _ _ _).symm
+            (adaptedEigenbasis hA hB hW j : W).val.ofLp) := (Matrix.mulVec_mulVec _ _ _).symm
       _ = 0 := by rw [hmul, Matrix.mulVec_zero]
   exact hne' hzero
 
@@ -1080,8 +1086,8 @@ theorem exists_adaptedEigenbasisNorm_contraction {A B : Matrix ι ι ℝ}
       (∀ (r : ℝ) (x : W), N_W (r • x) = |r| * N_W x) ∧
       (∀ x : W, N_W x = 0 ↔ x = 0) ∧
       (∀ (s : ℝ), 0 ≤ s → s * (2 + ‖sqrtSandwich A B‖) ≤ 2 →
-        ∀ x : W, N_W ⟨(1 - s) • x.1 - s • (A * B).toEuclideanLin x.1,
-          submodule_invariant_affinePencil hW s x.1 x.2⟩ ≤ (1 - s) * N_W x) := by
+        ∀ x : W, N_W ⟨(1 - s) • x.val - s • (A * B).toEuclideanLin x.val,
+          submodule_invariant_affinePencil hW s x.val x.property⟩ ≤ (1 - s) * N_W x) := by
   obtain ⟨c₁, c₂, hc₁, hc₂, hequiv⟩ := exists_norm_equiv_adaptedEigenbasisNorm hA hB hW
   refine ⟨adaptedEigenbasisNorm hA hB hW, c₁, c₂, hc₁, hc₂, hequiv,
     adaptedEigenbasisNorm_add_le hA hB hW, adaptedEigenbasisNorm_smul hA hB hW,
@@ -1094,7 +1100,7 @@ restricted affine pencil `(1 - s) • 1 - s • (A * B).toEuclideanLin` scales `
 so its Euclidean norm equals `(1 - s) ^ k * ‖v₀‖` whenever `s ≤ 1`. -/
 theorem norm_pow_restrict_affinePencil_eq_of_mulVec_eq_zero
     {A B : Matrix ι ι ℝ} {W : Submodule ℝ (EuclideanSpace ℝ ι)}
-    {v₀ : W} (hv₀ : (A * B).toEuclideanLin v₀.1 = 0) {s : ℝ} (hs : s ≤ 1)
+    {v₀ : W} (hv₀ : (A * B).toEuclideanLin v₀.val = 0) {s : ℝ} (hs : s ≤ 1)
     (hPs : ∀ x ∈ W, ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ ι)) -
       s • (A * B).toEuclideanLin) x ∈ W) (k : ℕ) :
     ‖(LinearMap.restrict ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ ι)) -
@@ -1102,7 +1108,7 @@ theorem norm_pow_restrict_affinePencil_eq_of_mulVec_eq_zero
   have hrestrict : ∀ z : W,
       (((LinearMap.restrict ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ ι)) -
         s • (A * B).toEuclideanLin) hPs) z : W) : EuclideanSpace ℝ ι) =
-      ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ ι)) - s • (A * B).toEuclideanLin) z.1 :=
+      ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ ι)) - s • (A * B).toEuclideanLin) z.val :=
     fun _ ↦ rfl
   have hstep : LinearMap.restrict ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ ι)) -
       s • (A * B).toEuclideanLin) hPs v₀ = (1 - s) • v₀ := by
@@ -1239,11 +1245,11 @@ theorem spectralRadius_restrict_affinePencil_lt_one_sub_of_ker_eq_bot
     have hr_coe : (r : ℝ≥0∞) = ENNReal.ofReal (1 - s) :=
       (ENNReal.ofReal_eq_coe_nnreal h1s_pos.le).symm
     rw [← hr_coe]
-    refine spectrum.spectralRadius_lt_of_forall_lt_of_nonempty hne fun μ hμ ↦ ?_
+    refine spectralRadius_lt_of_forall_lt_of_nonempty hne fun μ hμ ↦ ?_
     rw [hspec_eq] at hμ
     have habs := abs_eigenvalue_restrict_affinePencil_lt_one_sub_of_ker_eq_bot
       hA hB hW hker hs0 hs_bound hPs hμ
-    rw [← NNReal.coe_lt_coe, coe_nnNorm, Real.norm_eq_abs]
+    rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm, Real.norm_eq_abs]
     exact habs
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     have hrad : spectralRadius ℝ P_CLM = 0 := by simp [spectralRadius_eq_of_unital, hne]
@@ -1292,15 +1298,15 @@ private lemma ker_eq_bot_and_pencil_of_eig {n : ℕ} {M : Matrix (Fin n) (Fin n)
           ‖LinearMap.restrict ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ (Fin n))) -
             s • M.toEuclideanLin) hPs x‖ = |1 - 4 * s| * ‖x‖ ∧ |1 - 4 * s| < 1 - s) := by
   refine ⟨eq_bot_iff.mpr fun x hx ↦ ?_, fun s hs0 hs_lt hPs x ↦ ?_⟩
-  · have hval : (M.toEuclideanLin x.1 : EuclideanSpace ℝ (Fin n)) = 0 :=
+  · have hval : (M.toEuclideanLin x.val : EuclideanSpace ℝ (Fin n)) = 0 :=
       congrArg Subtype.val (LinearMap.mem_ker.mp hx)
-    rw [hW_act x.1 x.2] at hval
+    rw [hW_act x.val x.property] at hval
     exact Subtype.ext ((smul_eq_zero.mp hval).resolve_left (by norm_num))
   · have hact : LinearMap.restrict ((1 - s) • (1 : Module.End ℝ (EuclideanSpace ℝ (Fin n))) -
         s • M.toEuclideanLin) hPs x = (1 - 4 * s) • x := by
       ext1; simp only [LinearMap.restrict_apply, LinearMap.sub_apply, LinearMap.smul_apply,
         one_apply_eq_self, SetLike.val_smul]
-      rw [hW_act x.1 x.2, smul_smul]; module
+      rw [hW_act x.val x.property, smul_smul]; module
     rw [hact, norm_smul, Real.norm_eq_abs]
     exact ⟨rfl, abs_lt.mpr ⟨by linarith, by linarith⟩⟩
 

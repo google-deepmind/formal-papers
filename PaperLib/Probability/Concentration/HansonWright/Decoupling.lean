@@ -4,7 +4,9 @@ public import PaperLib.Probability.Concentration.HansonWright.Basic
 
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SubGaussian.Basic
 
@@ -333,12 +335,12 @@ private lemma selector_coupled_eq_decoupled {X : n → Ω → ℝ} {K : ℝ≥0}
         ∫ p : Ω × Ω, Real.exp (4 * t * ∑ i ∈ Λ, ∑ j ∈ Λᶜ, A i j * X i p.1 * X j p.2)
           ∂(P.prod P) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure; let Λ' : Finset n := Λᶜ
-  have hm (S : Finset n) : AEMeasurable (fun ω (i : S) ↦ X i.1 ω) P :=
-    AEMeasurable.of_eval fun i ↦ (hX i.1).aemeasurable
+  have hm (S : Finset n) : AEMeasurable (fun ω (i : S) ↦ X i.val ω) P :=
+    AEMeasurable.of_eval fun i ↦ (hX i.val).aemeasurable
   let φ : (Λ → ℝ) × (Λ' → ℝ) → ℝ :=
-    fun uv ↦ Real.exp (4 * t * ∑ i : Λ, ∑ j : Λ', A i.1 j.1 * uv.1 i * uv.2 j)
-  have hid : IdentDistrib (φ ∘ fun ω ↦ (fun i : Λ ↦ X i.1 ω, fun j : Λ' ↦ X j.1 ω))
-      (φ ∘ fun p : Ω × Ω ↦ (fun i : Λ ↦ X i.1 p.1, fun j : Λ' ↦ X j.1 p.2)) P (P.prod P) :=
+    fun uv ↦ Real.exp (4 * t * ∑ i : Λ, ∑ j : Λ', A i.val j.val * uv.1 i * uv.2 j)
+  have hid : IdentDistrib (φ ∘ fun ω ↦ (fun i : Λ ↦ X i.val ω, fun j : Λ' ↦ X j.val ω))
+      (φ ∘ fun p : Ω × Ω ↦ (fun i : Λ ↦ X i.val p.1, fun j : Λ' ↦ X j.val p.2)) P (P.prod P) :=
     IdentDistrib.comp ⟨(hm Λ).prodMk (hm Λ'),
       ((hm Λ).comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst).prodMk
         ((hm Λ').comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd), by
@@ -346,14 +348,14 @@ private lemma selector_coupled_eq_decoupled {X : n → Ω → ℝ} {K : ℝ≥0}
         fun i ↦ (hX i).aemeasurable).map_prod_eq_prod_map_map (hm Λ) (hm Λ'),
         Measure.map_prod_map_of_aemeasurable _ _ (hm Λ) (hm Λ')]; rfl⟩
       (show Measurable φ by fun_prop)
-  have hsum (u v : n → ℝ) : φ (fun i : Λ ↦ u i.1, fun j : Λ' ↦ v j.1) =
+  have hsum (u v : n → ℝ) : φ (fun i : Λ ↦ u i.val, fun j : Λ' ↦ v j.val) =
       Real.exp (4 * t * ∑ i ∈ Λ, ∑ j ∈ Λᶜ, A i j * u i * v j) := by
-    change Real.exp (4 * t * ∑ i : Λ, ∑ j : Λ', A i.1 j.1 * u i.1 * v j.1) = _
-    congr 2; rw [Finset.sum_coe_sort Λ (fun i ↦ ∑ j : Λ', A i j.1 * u i * v j.1)]
+    change Real.exp (4 * t * ∑ i : Λ, ∑ j : Λ', A i.val j.val * u i.val * v j.val) = _
+    congr 2; rw [Finset.sum_coe_sort Λ (fun i ↦ ∑ j : Λ', A i j.val * u i * v j.val)]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_coe_sort Λ' fun j ↦ A i j * u i * v j
-  rw [show (φ ∘ fun ω ↦ (fun i : Λ ↦ X i.1 ω, fun j : Λ' ↦ X j.1 ω)) = _ from
+  rw [show (φ ∘ fun ω ↦ (fun i : Λ ↦ X i.val ω, fun j : Λ' ↦ X j.val ω)) = _ from
       funext fun ω ↦ hsum (X · ω) (X · ω),
-    show (φ ∘ fun p : Ω × Ω ↦ (fun i : Λ ↦ X i.1 p.1, fun j : Λ' ↦ X j.1 p.2)) = _ from
+    show (φ ∘ fun p : Ω × Ω ↦ (fun i : Λ ↦ X i.val p.1, fun j : Λ' ↦ X j.val p.2)) = _ from
       funext fun p ↦ hsum (X · p.1) (X · p.2)] at hid
   exact ⟨hid.integrable_iff.mpr (decoupled_exp_bound hindep hX A Λ ht).1, hid.integral_eq⟩
 
@@ -472,7 +474,7 @@ private lemma hasTwoSidedSubGammaMGF_add_dependent {Y Z : Ω → ℝ} {v₁ v₂
   have hmem (W : Ω → ℝ) (v : ℝ≥0) (hW : HasTwoSidedSubGammaMGF W v c P) {t : ℝ}
       (hct : ((2 * c : ℝ≥0) : ℝ) * |t| < 1) : MemLp (fun ω ↦ Real.exp (t * W ω)) 2 P := by
     rw [memLp_two_iff_integrable_sq ((hW.right.aemeasurable.const_mul t).exp.aestronglyMeasurable)]
-    simpa [← Real.exp_nat_mul, mul_assoc] using hW.integrable_exp_mul (h2t hct)
+    simpa [← Real.exp_natCast_mul, mul_assoc] using hW.integrable_exp_mul (h2t hct)
   refine ⟨fun t hct ↦ by
       have hmul : Integrable (fun ω ↦ Real.exp (t * Y ω) * Real.exp (t * Z ω)) P :=
         (hmem Y v₁ hY hct).integrable_mul (hmem Z v₂ hZ hct)
@@ -729,7 +731,8 @@ private lemma lintegral_rademacher_le_gaussian_quadForm_fin {k : ℕ} (S : Matri
     if (i : ℕ) < j then gaussianReal 0 1 else TauCeti.Probability.rademacherMeasure
   let ν₂ (i : Fin k) : Measure ℝ :=
     if (i : ℕ) < j + 1 then gaussianReal 0 1 else TauCeti.Probability.rademacherMeasure
-  have hν_eq : (fun i : {i : Fin k // i ≠ r} ↦ ν₁ i.1) = fun i : {i : Fin k // i ≠ r} ↦ ν₂ i.1 := by
+  have hν_eq : (fun i : {i : Fin k // i ≠ r} ↦ ν₁ i.val) =
+      fun i : {i : Fin k // i ≠ r} ↦ ν₂ i.val := by
     funext ⟨i, hi⟩; have hne : (i : ℕ) ≠ j := fun h ↦ hi (Fin.ext h); dsimp only [ν₁, ν₂]
     by_cases hlt : (i : ℕ) < j
     · have hlt' : (i : ℕ) < j + 1 := by omega
@@ -742,39 +745,31 @@ private lemma lintegral_rademacher_le_gaussian_quadForm_fin {k : ℕ} (S : Matri
   have hrewrite (ν : Fin k → Measure ℝ) [∀ i, SigmaFinite (ν i)] :
       ∫⁻ x, F x ∂(Measure.pi ν) =
         ∫⁻ y : {i : Fin k // i ≠ r} → ℝ,
-          ∫⁻ u : ℝ, F ((Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y)) ∂(ν r)
-            ∂(Measure.pi fun i : {i : Fin k // i ≠ r} ↦ ν i.1) := by
+          ∫⁻ u : ℝ, F ((MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y)) ∂(ν r)
+            ∂(Measure.pi fun i : {i : Fin k // i ≠ r} ↦ ν i.val) := by
     have hmp := TauCeti.measurePreserving_piSplitAt ν r
-    have hmeas_symm : Measurable (Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm := by
-      refine measurable_pi_iff.mpr fun i ↦ ?_
-      by_cases hi : i = r
-      · subst hi; simpa [Equiv.piSplitAt_symm_apply] using measurable_fst
-      · have hpi : Measurable fun x : ℝ × ({j : Fin k // j ≠ r} → ℝ) ↦ x.2 ⟨i, hi⟩ :=
-          (measurable_pi_apply (⟨i, hi⟩ : {j : Fin k // j ≠ r})).comp measurable_snd
-        simpa [Equiv.piSplitAt_symm_apply, hi] using hpi
-    have h1 := (hmp.lintegral_comp (f := fun p ↦ F ((Equiv.piSplitAt r _).symm p))
-      (hF_meas.comp hmeas_symm)).symm
-    have h2 : ∀ x, F ((Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm
-        (Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ) x)) = F x := fun x ↦ by
-      rw [Equiv.symm_apply_apply]
-    simp_rw [h2] at h1
+    let e := MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)
+    have h1 : ∫⁻ p, F (e.symm p) ∂((ν r).prod
+        (Measure.pi fun i : {i : Fin k // i ≠ r} ↦ ν i.val)) = ∫⁻ x, F x ∂(Measure.pi ν) := by
+      simpa only [e, MeasurableEquiv.symm_apply_apply] using
+        (hmp.lintegral_comp (f := fun p ↦ F (e.symm p)) (hF_meas.comp e.symm.measurable)).symm
     rw [← h1]
-    exact lintegral_prod_symm (fun p ↦ F ((Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm p))
-      (hF_meas.comp hmeas_symm).aemeasurable
+    exact lintegral_prod_symm (fun p ↦ F (e.symm p))
+      (hF_meas.comp e.symm.measurable).aemeasurable
   change ∫⁻ x, F x ∂(Measure.pi ν₁) ≤ ∫⁻ x, F x ∂(Measure.pi ν₂)
   rw [hrewrite ν₁, hrewrite ν₂, hν_eq, show ν₁ r = TauCeti.Probability.rademacherMeasure by
     simp [ν₁, r], show ν₂ r = gaussianReal 0 1 by simp [ν₂, r]]
   refine lintegral_mono fun y ↦ ?_
-  let z : Fin k → ℝ := (Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (0, y)
+  let z : Fin k → ℝ := (MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (0, y)
   let c : ℝ := ∑ i, ∑ l, S i l * z i * z l
   let a : ℝ := 2 * ∑ i, S r i * z i
   have hS_sym : ∀ i l, S i l = S l i := fun i l ↦ by
     have := congr_fun (congr_fun hS.eq l) i; simpa [Matrix.conjTranspose_apply] using this
   have hquad_lin (u : ℝ) :
-      ∑ i, ∑ l, S i l * (Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y) i *
-          (Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y) l = c + a * u := by
+      ∑ i, ∑ l, S i l * (MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y) i *
+          (MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y) l = c + a * u := by
     have hpt (i : Fin k) :
-        (Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y) i =
+        (MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y) i =
           z i + if i = r then u else 0 := by
       by_cases hi : i = r
       · subst hi; simp [z]
@@ -804,7 +799,7 @@ private lemma lintegral_rademacher_le_gaussian_quadForm_fin {k : ℕ} (S : Matri
       simp only [↓reduceIte, ← Finset.sum_mul]
       congr 1; exact Finset.sum_congr rfl fun i _ ↦ by rw [hS_sym r i]
     rw [h1, h2]; dsimp only [c, a]; ring
-  have hF_eq (u : ℝ) : F ((Equiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y)) =
+  have hF_eq (u : ℝ) : F ((MeasurableEquiv.piSplitAt r (fun _ : Fin k ↦ ℝ)).symm (u, y)) =
       ENNReal.ofReal (Real.exp (t * c)) * ENNReal.ofReal (Real.exp ((t * a) * u)) := by
     dsimp only [F]; rw [hquad_lin u, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
     congr 2; ring

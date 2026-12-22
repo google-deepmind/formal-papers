@@ -54,6 +54,8 @@ parabola degree, fiber-size, and punctured-plane monodromy witnesses:
   Springer, 1999, `doi:10.1007/b62130`.
 * I. R. Shafarevich, *Basic Algebraic Geometry 2: Schemes and Complex Manifolds*, Springer, 1994,
   `doi:10.1007/978-3-642-57956-1`.
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -203,28 +205,28 @@ theorem exists_analyticOnNhd_branches_of_dominant_proj
       simp [MvPolynomial.aeval_def, h0]
   -- Step 2: Establish covering-map structure for the specialized root locus over `U`.
   let m : ℕ := affineProjDegree V κ
-  let F : U → Polynomial ℂ := fun z ↦ M.map (MvPolynomial.eval z.1)
+  let F : U → Polynomial ℂ := fun z ↦ M.map (MvPolynomial.eval z.val)
   have hF_cont : ∀ i ≤ m, Continuous fun z : U ↦ (F z).coeff i := fun i _ ↦
     (continuousOn_univ.1 (analyticOnNhd_map_mvPolynomial_coeff M i).continuousOn).comp
-      continuous_subtype_val
+      continuous_subtypeVal
   have hF_deg : ∀ z : U, (F z).natDegree = m := fun z ↦
-    (hw_spec z.1 (hU_eval_ne z.1 z.2)).2.2.1
+    (hw_spec z.val (hU_eval_ne z.val z.property)).2.2.1
   have hF_sep : ∀ z : U, (F z).Separable := fun z ↦ by
-    obtain ⟨_, hwD_bez, _, hBez_w, _⟩ := hw_spec z.1 (hU_eval_ne z.1 z.2)
+    obtain ⟨_, hwD_bez, _, hBez_w, _⟩ := hw_spec z.val (hU_eval_ne z.val z.property)
     rw [Polynomial.separable_def]
-    refine ⟨Polynomial.C (MvPolynomial.eval z.1 D_bez)⁻¹ * A_bez.map (MvPolynomial.eval z.1),
-      Polynomial.C (MvPolynomial.eval z.1 D_bez)⁻¹ * B_bez.map (MvPolynomial.eval z.1), ?_⟩
-    calc (Polynomial.C (MvPolynomial.eval z.1 D_bez)⁻¹ * A_bez.map (MvPolynomial.eval z.1)) *
+    refine ⟨Polynomial.C (MvPolynomial.eval z.val D_bez)⁻¹ * A_bez.map (MvPolynomial.eval z.val),
+      Polynomial.C (MvPolynomial.eval z.val D_bez)⁻¹ * B_bez.map (MvPolynomial.eval z.val), ?_⟩
+    calc (Polynomial.C (MvPolynomial.eval z.val D_bez)⁻¹ * A_bez.map (MvPolynomial.eval z.val)) *
             F z +
-          (Polynomial.C (MvPolynomial.eval z.1 D_bez)⁻¹ * B_bez.map (MvPolynomial.eval z.1)) *
+          (Polynomial.C (MvPolynomial.eval z.val D_bez)⁻¹ * B_bez.map (MvPolynomial.eval z.val)) *
             (F z).derivative
-        = Polynomial.C (MvPolynomial.eval z.1 D_bez)⁻¹ *
-            (A_bez.map (MvPolynomial.eval z.1) * F z +
-              B_bez.map (MvPolynomial.eval z.1) * (F z).derivative) := by ring
-      _ = Polynomial.C (MvPolynomial.eval z.1 D_bez)⁻¹ *
-            Polynomial.C (MvPolynomial.eval z.1 D_bez) := by rw [hBez_w]
+        = Polynomial.C (MvPolynomial.eval z.val D_bez)⁻¹ *
+            (A_bez.map (MvPolynomial.eval z.val) * F z +
+              B_bez.map (MvPolynomial.eval z.val) * (F z).derivative) := by ring
+      _ = Polynomial.C (MvPolynomial.eval z.val D_bez)⁻¹ *
+            Polynomial.C (MvPolynomial.eval z.val D_bez) := by rw [hBez_w]
       _ = 1 := by rw [← Polynomial.C_mul, inv_mul_cancel₀ hwD_bez, map_one]
-  let covProj : {q : U × ℂ // (F q.1).IsRoot q.2} → U := fun q ↦ q.1.1
+  let covProj : {q : U × ℂ // (F q.1).IsRoot q.2} → U := fun q ↦ q.val.1
   have hcov : IsCoveringMap covProj :=
     TauCeti.Polynomial.isCoveringMap_fst_isRoot hF_cont hF_deg hF_sep
   -- Step 3: Trivialize the cover over `U` and lift `m` analytic root branches `g`.
@@ -235,9 +237,9 @@ theorem exists_analyticOnNhd_branches_of_dominant_proj
   have hcard (z : U) : (F z).roots.toFinset.card = m :=
     (card_roots_toFinset_eq_natDegree_of_separable (hF_sep z)).trans (hF_deg z)
   let e₀ : (F z₀).roots.toFinset ≃ Fin m := (F z₀).roots.toFinset.equivFinOfCardEq (hcard z₀)
-  let root₀ (k : Fin m) : ℂ := (e₀.symm k).1
+  let root₀ (k : Fin m) : ℂ := (e₀.symm k).val
   have hroot₀_isRoot (k : Fin m) : (F z₀).IsRoot (root₀ k) :=
-    (Polynomial.mem_roots (hF_sep z₀).ne_zero).1 (Multiset.mem_toFinset.1 (e₀.symm k).2)
+    (Polynomial.mem_roots (hF_sep z₀).ne_zero).1 (Multiset.mem_toFinset.1 (e₀.symm k).property)
   have hsec_ex (k : Fin m) :=
     htriv.forall_existsUnique_section ⟨(z₀, root₀ k), hroot₀_isRoot k⟩
   let sec (k : Fin m) : C(U, {q : U × ℂ // (F q.1).IsRoot q.2}) := (hsec_ex k).choose
@@ -246,17 +248,17 @@ theorem exists_analyticOnNhd_branches_of_dominant_proj
   have hsec_eval (k : Fin m) : sec k z₀ = ⟨(z₀, root₀ k), hroot₀_isRoot k⟩ :=
     (hsec_ex k).choose_spec.1.2
   let g (k : Fin m) : (Fin d → ℂ) → ℂ := fun z ↦
-    if hz : z ∈ U then (sec k ⟨z, hz⟩).1.2 else 0
+    if hz : z ∈ U then (sec k ⟨z, hz⟩).val.2 else 0
   have hg_cont (k : Fin m) : ContinuousOn (g k) U := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have heq : U.domRestrict (g k) = fun z' : U ↦ (sec k z').1.2 := funext fun z' ↦ by
-      simp [g, z'.2]
+    have heq : U.domRestrict (g k) = fun z' : U ↦ (sec k z').val.2 := funext fun z' ↦ by
+      simp [g, z'.property]
     rw [heq]
-    exact continuous_snd.comp (continuous_subtype_val.comp (sec k).continuous)
+    exact continuous_snd.comp (continuous_subtypeVal.comp (sec k).continuous)
   have hg_root (k : Fin m) (z : Fin d → ℂ) (hz : z ∈ U) :
       (M.map (MvPolynomial.eval z)).IsRoot (g k z) := by
-    have hfst : (sec k ⟨z, hz⟩).1.1 = ⟨z, hz⟩ := hsec_proj k ⟨z, hz⟩
-    have hr := (sec k ⟨z, hz⟩).2
+    have hfst : (sec k ⟨z, hz⟩).val.1 = ⟨z, hz⟩ := hsec_proj k ⟨z, hz⟩
+    have hr := (sec k ⟨z, hz⟩).property
     rw [hfst] at hr
     simpa [g, hz, F] using hr
   have hg_analytic (k : Fin m) : AnalyticOnNhd ℂ (g k) U :=
@@ -278,7 +280,7 @@ theorem exists_analyticOnNhd_branches_of_dominant_proj
       (sec k₂).continuous (hsec_proj k₁) (hsec_proj k₂) hsec_eq_at
     have h0 := congrFun hsec_fun z₀
     rw [hsec_eval k₁, hsec_eval k₂] at h0
-    exact e₀.symm.injective (Subtype.ext (congrArg (fun q ↦ q.1.2) h0))
+    exact e₀.symm.injective (Subtype.ext (congrArg (fun q ↦ q.val.2) h0))
   -- Step 4: Reconstruct the ambient variety branches `G` via `H / D_den` and check analyticity,
   -- coordinate algebraicity, pairwise distinctness, and exact fiber exhaustion.
   have hD_den_analytic : AnalyticOnNhd ℂ (fun z ↦ MvPolynomial.eval z D_den) U :=
@@ -527,12 +529,115 @@ private lemma isIrreducible_parabolaFinTwo :
   rw [← hker]
   exact RingHom.ker_isPrime φ.toRingHom
 
+private lemma not_sq_eq_X0_fractionRing {K₀ : Type*} [Field K₀]
+    [Algebra (MvPolynomial (Fin 1) ℂ) K₀] [IsFractionRing (MvPolynomial (Fin 1) ℂ) K₀]
+    (k : K₀) : k ^ 2 ≠ algebraMap (MvPolynomial (Fin 1) ℂ) K₀ (MvPolynomial.X 0) := by
+  intro heq_K₀
+  let R := MvPolynomial (Fin 1) ℂ
+  obtain ⟨p, q, hq, rfl⟩ := IsFractionRing.div_surjective (A := R) k
+  have hq0 : q ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.1 hq
+  have hqK : algebraMap R K₀ q ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hq
+  have heq_R : p ^ 2 = MvPolynomial.X 0 * q ^ 2 := by
+    apply IsFractionRing.injective R K₀
+    rw [map_pow, map_mul, map_pow]
+    rw [← heq_K₀, div_pow, div_mul_cancel₀ _ (pow_ne_zero 2 hqK)]
+  let e : R →ₐ[ℂ] Polynomial ℂ := MvPolynomial.aeval fun _ ↦ Polynomial.X
+  let eInv : Polynomial ℂ →ₐ[ℂ] R := Polynomial.aeval (MvPolynomial.X 0)
+  have he_inv (r : R) : eInv (e r) = r := by
+    induction r using MvPolynomial.induction_on with
+    | C c =>
+      rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes]
+    | add r₁ r₂ h1 h2 => simp only [map_add, h1, h2]
+    | mul_X r₁ j h1 =>
+      have hj : j = 0 := Subsingleton.elim j 0
+      subst hj
+      dsimp only [e, eInv]
+      rw [map_mul, map_mul, MvPolynomial.aeval_X, Polynomial.aeval_X, h1]
+  have heq_poly := congrArg e heq_R
+  simp only [map_pow, map_mul] at heq_poly
+  have hX0 : e (MvPolynomial.X 0) = Polynomial.X := by
+    dsimp only [e]
+    rw [MvPolynomial.aeval_X]
+  rw [hX0] at heq_poly
+  have hq_poly_ne : e q ≠ 0 := fun h0 ↦ hq0 (by
+    have h := congrArg eInv h0
+    rwa [he_inv, map_zero] at h)
+  have hdeg := congrArg Polynomial.natDegree heq_poly
+  rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_mul (pow_ne_zero 2 hq_poly_ne),
+    Polynomial.natDegree_pow] at hdeg
+  omega
+
+private lemma finrank_eq_two_of_sq_eq_and_adjoin_top
+    {K₀ L : Type*} [Field K₀] [Field L] [Algebra K₀ L]
+    {x₀ : K₀} {x₁ : L}
+    (hx₁_sq : x₁ ^ 2 = algebraMap K₀ L x₀)
+    (hx₁_not_mem : ∀ k : K₀, algebraMap K₀ L k ≠ x₁)
+    (htop : K₀⟮x₁⟯ = ⊤) :
+    Module.finrank K₀ L = 2 := by
+  have hx₁_int : IsIntegral K₀ x₁ := by
+    refine ⟨Polynomial.X ^ 2 - Polynomial.C x₀, Polynomial.monic_X_pow_sub_C x₀ (by decide), ?_⟩
+    simp [hx₁_sq]
+  have hmin_deg : (minpoly K₀ x₁).natDegree = 2 := by
+    have hdvd : minpoly K₀ x₁ ∣ Polynomial.X ^ 2 - Polynomial.C x₀ :=
+      minpoly.dvd K₀ x₁ (by simp [hx₁_sq])
+    have hle : (minpoly K₀ x₁).natDegree ≤ 2 := by
+      calc (minpoly K₀ x₁).natDegree ≤ (Polynomial.X ^ 2 - Polynomial.C x₀).natDegree :=
+            Polynomial.natDegree_le_of_dvd hdvd
+              (Polynomial.monic_X_pow_sub_C x₀ (by decide)).ne_zero
+        _ = 2 := Polynomial.natDegree_X_pow_sub_C x₀
+    have hpos : 1 ≤ (minpoly K₀ x₁).natDegree := minpoly.natDegree_pos hx₁_int
+    have hne1 : (minpoly K₀ x₁).natDegree ≠ 1 := by
+      intro h1
+      have ha := Polynomial.eq_X_add_C_of_natDegree_le_one h1.le
+      have hcoeff1 : (minpoly K₀ x₁).coeff 1 = 1 := by
+        have hlc := minpoly.monic hx₁_int
+        rwa [Polynomial.Monic, Polynomial.leadingCoeff, h1] at hlc
+      have haeval : Polynomial.aeval x₁ (minpoly K₀ x₁) = 0 := minpoly.aeval K₀ x₁
+      rw [ha, hcoeff1] at haeval
+      simp only [Polynomial.C_1, one_mul, map_add, Polynomial.aeval_X, Polynomial.aeval_C,
+        add_eq_zero_iff_eq_neg] at haeval
+      exact hx₁_not_mem (-((minpoly K₀ x₁).coeff 0)) (by simpa [map_neg] using haeval.symm)
+    omega
+  rw [← LinearEquiv.finrank_eq IntermediateField.topEquiv.toLinearEquiv, ← htop,
+    IntermediateField.adjoin.finrank hx₁_int, hmin_deg]
+
+private lemma adjoin_parabola_eq_top
+    {A K₀ L : Type*} [CommRing A] [IsDomain A] [Field K₀] [Field L]
+    [Algebra (MvPolynomial (Fin 1) ℂ) K₀] [Algebra A L] [IsFractionRing A L] [Algebra K₀ L]
+    (π : MvPolynomial (Fin 2) ℂ →+* A) (hπ_surj : Function.Surjective π)
+    (hmapC : ∀ c : ℂ, algebraMap A L (π (MvPolynomial.C c)) =
+      algebraMap K₀ L (algebraMap (MvPolynomial (Fin 1) ℂ) K₀ (MvPolynomial.C c)))
+    (hmap0 : algebraMap A L (π (MvPolynomial.X 0)) =
+      algebraMap K₀ L (algebraMap (MvPolynomial (Fin 1) ℂ) K₀ (MvPolynomial.X 0))) :
+    K₀⟮algebraMap A L (π (MvPolynomial.X 1))⟯ = ⊤ := by
+  let x₁ : L := algebraMap A L (π (MvPolynomial.X 1))
+  rw [eq_top_iff]
+  rintro z -
+  obtain ⟨a, b, _hb, rfl⟩ := IsFractionRing.div_surjective (A := A) z
+  have ha_mem (u : A) : algebraMap A L u ∈ K₀⟮x₁⟯ := by
+    obtain ⟨p, rfl⟩ := hπ_surj u
+    induction p using MvPolynomial.induction_on with
+    | C c =>
+      rw [hmapC c]
+      exact IntermediateField.algebraMap_mem _ _
+    | add p₁ p₂ hp₁ hp₂ =>
+      rw [map_add, map_add]
+      exact IntermediateField.add_mem _ hp₁ hp₂
+    | mul_X p₁ j hp₁ =>
+      rw [map_mul, map_mul]
+      refine IntermediateField.mul_mem _ hp₁ ?_
+      fin_cases j
+      · change algebraMap A L (π (MvPolynomial.X 0)) ∈ K₀⟮x₁⟯
+        rw [hmap0]
+        exact IntermediateField.algebraMap_mem _ _
+      · exact IntermediateField.mem_adjoin_simple_self K₀ x₁
+  exact IntermediateField.div_mem _ (ha_mem a) (ha_mem b)
+
 /-- The parabola `{x : Fin 2 → ℂ | x 1 ^ 2 = x 0}` has generic fiber degree `2` under projection
 to the `0`-th coordinate. -/
 theorem affineProjDegree_parabola_finTwo :
     affineProjDegree {x : Fin 2 → ℂ | x 1 ^ 2 = x 0} (fun _ : Fin 1 ↦ (0 : Fin 2)) = 2 := by
   classical
-  -- Step 1: Verify dominance of the first-coordinate projection and form fraction-field extensions.
   let V : Set (Fin 2 → ℂ) := {x : Fin 2 → ℂ | x 1 ^ 2 = x 0}
   let κ : Fin 1 → Fin 2 := fun _ ↦ 0
   let R := MvPolynomial (Fin 1) ℂ
@@ -566,7 +671,6 @@ theorem affineProjDegree_parabola_finTwo :
     dsimp only [mapKL]
     exact IsLocalization.map_eq _ r
   rw [affineProjDegree_eq_finrank_fractionRing isIrreducible_parabolaFinTwo hinj]
-  -- Step 2: Establish the quadratic relation `x₁ ^ 2 = x₀` and show `x₁ ∉ K₀`.
   let x₀ : K₀ := algebraMap R K₀ (MvPolynomial.X 0)
   let x₁ : L := algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.X 1))
   have hmap0 : algebraMap K₀ L x₀ = algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.X 0)) := by
@@ -582,101 +686,21 @@ theorem affineProjDegree_parabola_finTwo :
       rw [← sub_eq_zero, ← map_pow, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
       exact hmem
     rw [hmap0, ← hq, map_pow]
-  have hx₁_int : IsIntegral K₀ x₁ := by
-    refine ⟨Polynomial.X ^ 2 - Polynomial.C x₀, Polynomial.monic_X_pow_sub_C x₀ (by decide), ?_⟩
-    simp [hx₁_sq]
   have hx₁_not_mem : ∀ k : K₀, algebraMap K₀ L k ≠ x₁ := by
     rintro k hk
-    obtain ⟨p, q, hq, rfl⟩ := IsFractionRing.div_surjective (A := R) k
-    have hq0 : q ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.1 hq
-    have hqK : algebraMap R K₀ q ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hq
-    have hk2 : algebraMap K₀ L ((algebraMap R K₀ p / algebraMap R K₀ q) ^ 2) =
-        algebraMap K₀ L x₀ := by
-      rw [map_pow, hk, hx₁_sq]
-    have heq_K₀ : (algebraMap R K₀ p / algebraMap R K₀ q) ^ 2 = x₀ := mapKL.injective hk2
-    have heq_R : p ^ 2 = MvPolynomial.X 0 * q ^ 2 := by
-      apply IsFractionRing.injective R K₀
-      rw [map_pow, map_mul, map_pow]
-      change algebraMap R K₀ p ^ 2 = x₀ * algebraMap R K₀ q ^ 2
-      rw [← heq_K₀, div_pow, div_mul_cancel₀ _ (pow_ne_zero 2 hqK)]
-    let e : R →ₐ[ℂ] Polynomial ℂ := MvPolynomial.aeval fun _ ↦ Polynomial.X
-    let eInv : Polynomial ℂ →ₐ[ℂ] R := Polynomial.aeval (MvPolynomial.X 0)
-    have he_inv (r : R) : eInv (e r) = r := by
-      induction r using MvPolynomial.induction_on with
-      | C c =>
-        rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes]
-      | add r₁ r₂ h1 h2 => simp only [map_add, h1, h2]
-      | mul_X r₁ j h1 =>
-        have hj : j = 0 := Subsingleton.elim j 0
-        subst hj
-        dsimp only [e, eInv]
-        rw [map_mul, map_mul, MvPolynomial.aeval_X, Polynomial.aeval_X, h1]
-    have heq_poly := congrArg e heq_R
-    simp only [map_pow, map_mul] at heq_poly
-    have hX0 : e (MvPolynomial.X 0) = Polynomial.X := by
-      dsimp only [e]
-      rw [MvPolynomial.aeval_X]
-    rw [hX0] at heq_poly
-    have hq_poly_ne : e q ≠ 0 := fun h0 ↦ hq0 (by
-      have h := congrArg eInv h0
-      rwa [he_inv, map_zero] at h)
-    have hdeg := congrArg Polynomial.natDegree heq_poly
-    rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_mul (pow_ne_zero 2 hq_poly_ne),
-      Polynomial.natDegree_pow] at hdeg
-    omega
-  -- Step 3: Prove `(minpoly K₀ x₁).natDegree = 2` and `K₀⟮x₁⟯ = ⊤`, then conclude `finrank = 2`.
-  have hmin_deg : (minpoly K₀ x₁).natDegree = 2 := by
-    have hdvd : minpoly K₀ x₁ ∣ Polynomial.X ^ 2 - Polynomial.C x₀ :=
-      minpoly.dvd K₀ x₁ (by simp [hx₁_sq])
-    have hle : (minpoly K₀ x₁).natDegree ≤ 2 := by
-      calc (minpoly K₀ x₁).natDegree ≤ (Polynomial.X ^ 2 - Polynomial.C x₀).natDegree :=
-            Polynomial.natDegree_le_of_dvd hdvd
-              (Polynomial.monic_X_pow_sub_C x₀ (by decide)).ne_zero
-        _ = 2 := Polynomial.natDegree_X_pow_sub_C x₀
-    have hpos : 1 ≤ (minpoly K₀ x₁).natDegree := minpoly.natDegree_pos hx₁_int
-    have hne1 : (minpoly K₀ x₁).natDegree ≠ 1 := by
-      intro h1
-      have ha := Polynomial.eq_X_add_C_of_natDegree_le_one h1.le
-      have hcoeff1 : (minpoly K₀ x₁).coeff 1 = 1 := by
-        have hlc := minpoly.monic hx₁_int
-        rwa [Polynomial.Monic, Polynomial.leadingCoeff, h1] at hlc
-      have haeval : Polynomial.aeval x₁ (minpoly K₀ x₁) = 0 := minpoly.aeval K₀ x₁
-      rw [ha, hcoeff1] at haeval
-      simp only [Polynomial.C_1, one_mul, map_add, Polynomial.aeval_X, Polynomial.aeval_C,
-        add_eq_zero_iff_eq_neg] at haeval
-      exact hx₁_not_mem (-((minpoly K₀ x₁).coeff 0)) (by simpa [map_neg] using haeval.symm)
-    omega
-  have htop : K₀⟮x₁⟯ = ⊤ := by
-    rw [eq_top_iff]
-    rintro z -
-    obtain ⟨a, b, _hb, rfl⟩ := IsFractionRing.div_surjective (A := A) z
-    have ha_mem (u : A) : algebraMap A L u ∈ K₀⟮x₁⟯ := by
-      obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective u
-      induction p using MvPolynomial.induction_on with
-      | C c =>
-        have hc : algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.C c)) =
-            algebraMap K₀ L (algebraMap R K₀ (MvPolynomial.C c)) := by
-          rw [hmap_R]
-          congr 1
-          rw [affineProjPullback_def]
-          simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, MvPolynomial.rename_C]
-          rfl
-        rw [hc]
-        exact IntermediateField.algebraMap_mem _ _
-      | add p₁ p₂ hp₁ hp₂ =>
-        rw [map_add, map_add]
-        exact IntermediateField.add_mem _ hp₁ hp₂
-      | mul_X p₁ j hp₁ =>
-        rw [map_mul, map_mul]
-        refine IntermediateField.mul_mem _ hp₁ ?_
-        fin_cases j
-        · change algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.X 0)) ∈ K₀⟮x₁⟯
-          rw [← hmap0]
-          exact IntermediateField.algebraMap_mem _ _
-        · exact IntermediateField.mem_adjoin_simple_self K₀ x₁
-    exact IntermediateField.div_mem _ (ha_mem a) (ha_mem b)
-  rw [← LinearEquiv.finrank_eq IntermediateField.topEquiv.toLinearEquiv, ← htop,
-    IntermediateField.adjoin.finrank hx₁_int, hmin_deg]
+    have hk2 : algebraMap K₀ L (k ^ 2) = algebraMap K₀ L x₀ := by rw [map_pow, hk, hx₁_sq]
+    exact not_sq_eq_X0_fractionRing k (mapKL.injective hk2)
+  have htop : K₀⟮x₁⟯ = ⊤ :=
+    adjoin_parabola_eq_top (A := A) (K₀ := K₀) (L := L) (Ideal.Quotient.mk I)
+      Ideal.Quotient.mk_surjective
+      (fun c ↦ by
+        rw [hmap_R]
+        congr 1
+        rw [affineProjPullback_def]
+        simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, MvPolynomial.rename_C]
+        rfl)
+      hmap0.symm
+  exact finrank_eq_two_of_sq_eq_and_adjoin_top hx₁_sq hx₁_not_mem htop
 
 /-- Every nonzero point `w` has exactly `2` preimages in the parabola `{x | x 1 ^ 2 = x 0}` under
 projection to the `0`-th coordinate. -/
@@ -727,7 +751,7 @@ theorem natCard_fiber_parabola_finTwo_zero :
 /-- There is no continuous square-root branch `f : {z : ℂ | z ≠ 0} → ℂ` on the punctured complex
 plane satisfying `(f z) ^ 2 = z` everywhere. -/
 theorem not_exists_continuous_sq_eq_puncturedPlane :
-    ¬ ∃ f : {z : ℂ // z ≠ 0} → ℂ, Continuous f ∧ ∀ z : {z : ℂ // z ≠ 0}, f z ^ 2 = z.1 := by
+    ¬ ∃ f : {z : ℂ // z ≠ 0} → ℂ, Continuous f ∧ ∀ z : {z : ℂ // z ≠ 0}, f z ^ 2 = z.val := by
   rintro ⟨f, hf_cont, hf_sq⟩
   -- Step 1: Pull `f` back along the unit loop `γ(t) = exp(2πit)` and normalize by `exp(-πit)`.
   let γ : unitInterval → {z : ℂ // z ≠ 0} := fun t ↦
@@ -736,13 +760,13 @@ theorem not_exists_continuous_sq_eq_puncturedPlane :
     f (γ t) * Complex.exp (-(Real.pi * Complex.I * (t : ℝ)))
   have hγ_cont : Continuous γ := Continuous.subtype_mk
     (Complex.continuous_exp.comp
-      (continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtype_val))) _
+      (continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtypeVal))) _
   have hh_cont : Continuous h :=
     (hf_cont.comp hγ_cont).mul (Complex.continuous_exp.comp
-      ((continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtype_val)).neg))
+      ((continuous_const.mul (Complex.continuous_ofReal.comp continuous_subtypeVal)).neg))
   -- Step 2: Show `h t ∈ {1, -1}` for all `t ∈ [0, 1]` while `h 1 = -h 0`.
   have hh_sq (t : unitInterval) : h t ^ 2 = 1 := by
-    simp only [h, mul_pow, hf_sq (γ t), γ, ← Complex.exp_nat_mul]
+    simp only [h, mul_pow, hf_sq (γ t), γ, ← Complex.exp_natCast_mul]
     rw [← Complex.exp_add]
     have hexp : 2 * Real.pi * Complex.I * (t : ℝ) +
         (2 : ℕ) * -(Real.pi * Complex.I * (t : ℝ)) = 0 := by

@@ -6,7 +6,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 
 /-!
 # Motzkin Numbers, Catalan Binomial Sums, and the Motzkin Generating Series
@@ -482,16 +482,16 @@ private theorem coeff_mk_one_mul_subst_catalan_int (n : ℕ) :
       rw [Finset.coe_range, Set.mem_Iio]
       by_contra hge
       exact hk (by rw [hpow_coeff k j (not_lt.mp hge) hj, smul_zero])
-  have hmul_mk_one : ∀ φ : ℤ⟦X⟧,
-      PowerSeries.coeff n ((PowerSeries.mk 1 : ℤ⟦X⟧) * φ) =
-        ∑ j ∈ Finset.range (n + 1), PowerSeries.coeff j φ := by
-    intro φ
+  have hmul_mk_one : ∀ F : ℤ⟦X⟧,
+      PowerSeries.coeff n ((PowerSeries.mk 1 : ℤ⟦X⟧) * F) =
+        ∑ j ∈ Finset.range (n + 1), PowerSeries.coeff j F := by
+    intro F
     rw [PowerSeries.coeff_mul,
       ← Finset.Nat.sum_antidiagonal_swap
-        (f := fun p ↦ PowerSeries.coeff p.1 (PowerSeries.mk 1) * PowerSeries.coeff p.2 φ)]
+        (f := fun p ↦ PowerSeries.coeff p.1 (PowerSeries.mk 1) * PowerSeries.coeff p.2 F)]
     dsimp only [Prod.swap]
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun x y ↦ PowerSeries.coeff y (PowerSeries.mk 1) * PowerSeries.coeff x φ)]
+      (fun x y ↦ PowerSeries.coeff y (PowerSeries.mk 1) * PowerSeries.coeff x F)]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp
   calc

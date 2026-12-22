@@ -68,6 +68,11 @@ theorem and sharpness counterexamples:
 - `TwoSidedIdeal.isSemiprimeRing_matrix_zmod_two_prod_rat`,
   `RingDerivation.exists_isCommutingOn_ideal_not_apply_mem_center_rat_prod_matrix`,
   `RingDerivation.exists_isCommutingOn_ideal_ne_zero_no_central_ideal_matrix_prod`.
+
+## References
+
+* Gurninder Singh Sandhu, Nadeem Ur Rehman, *On derivations and semiprime ideal of rings*,
+  arXiv:2502.17965 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -7,7 +7,6 @@ public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
-import all PaperLib.Geometry.Manifold.Haantjes.Algebra
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -17,7 +16,10 @@ import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -38,6 +40,11 @@ under standard Lean axioms.
   Geometry and Physics* **160**, 103968: Section 2.4, Proposition 2 (`th:HJ`), `eq:Va`, `eq:TVa`.
 * Tempesta, P. and Tondo, G. (2022), *Annali di Matematica Pura ed Applicata* **201**, 57–90:
   Darboux–Haantjes coordinates for symplectic-Haantjes manifolds.
+
+## References
+
+* Ondřej Kubů, Piergiulio Tempesta, *Stäckel and Eisenhart lifts, Haantjes geometry and
+  Gravitation*, arXiv:2509.19950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +160,7 @@ private theorem iSup_decomp_exists {V : Type*} [AddCommGroup V] [Module ℝ V] {
     ∃ f : ι → V, (∀ i, f i ∈ D i) ∧ v = ∑ i, f i := by
   classical
   obtain ⟨g, rfl⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp D v).mp (hTop ▸ trivial)
-  exact ⟨fun i ↦ g i, fun i ↦ (g i).2, by
+  exact ⟨fun i ↦ g i, fun i ↦ (g i).property, by
     rw [DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply, DFinsupp.sum]
     exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
       simp [DFinsupp.notMem_support_iff.mp hi]⟩
@@ -237,18 +244,18 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- Restrict a tangent distribution on `M` to an open subset `U : TopologicalSpace.Opens M`. -/
 def restrictDist (U : TopologicalSpace.Opens M)
     (D : Π x : M, Submodule ℝ (TangentSpace I x)) (x : U) : Submodule ℝ (TangentSpace I x) :=
-  (D x.1).comap (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap
+  (D x.val).comap (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 theorem restrictDist_def (U : TopologicalSpace.Opens M)
     (D : Π x : M, Submodule ℝ (TangentSpace I x)) (x : U) : restrictDist U D x =
-      (D x.1).comap (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap := by rfl
+      (D x.val).comap (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap := by rfl
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 @[simp]
 theorem mem_restrictDist (U : TopologicalSpace.Opens M)
     (D : Π x : M, Submodule ℝ (TangentSpace I x)) (x : U) (v : TangentSpace I x) :
-    v ∈ restrictDist U D x ↔ TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x v ∈ D x.1 := by
+    v ∈ restrictDist U D x ↔ TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x v ∈ D x.val := by
   rw [restrictDist_def, Submodule.mem_comap]; rfl
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
@@ -256,9 +263,9 @@ theorem restrictDist_iSup {ι : Sort*} (U : TopologicalSpace.Opens M)
     (D : ι → Π x : M, Submodule ℝ (TangentSpace I x)) (x : U) :
     restrictDist U (fun y ↦ ⨆ i, D i y) x = ⨆ i, restrictDist U (D i) x := by
   ext v; let e := (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearEquiv
-  have h1 : ∀ S : Submodule ℝ (TangentSpace I x.1),
+  have h1 : ∀ S : Submodule ℝ (TangentSpace I x.val),
       S.comap e.toLinearMap = S.map e.symm.toLinearMap := fun S ↦ by ext w; simp
-  change v ∈ (⨆ i, D i x.1).comap e.toLinearMap ↔ v ∈ ⨆ i, (D i x.1).comap e.toLinearMap
+  change v ∈ (⨆ i, D i x.val).comap e.toLinearMap ↔ v ∈ ⨆ i, (D i x.val).comap e.toLinearMap
   simp_rw [h1, Submodule.map_iSup]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
@@ -266,8 +273,8 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 theorem map_tangentSpaceOpenEquiv_restrictDist (U : TopologicalSpace.Opens M)
     (D : Π x : M, Submodule ℝ (TangentSpace I x)) (x : U) :
     (restrictDist U D x).map (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap =
-      D x.1 := (restrictDist_def U D x).symm ▸ Submodule.map_comap_eq_of_surjective
-  (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).surjective (D x.1)
+      D x.val := (restrictDist_def U D x).symm ▸ Submodule.map_comap_eq_of_surjective
+  (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).surjective (D x.val)
 
 omit [FiniteDimensional ℝ E] in
 private theorem apply_pow_eq_zero_of_mem {K : OperatorField I M} {lam : C^∞⟮I, M; ℝ⟯}
@@ -297,17 +304,6 @@ private theorem clm_isInvertible_of_injective {V W : Type*} [NormedAddCommGroup 
   exact ⟨(LinearEquiv.ofInjectiveOfFinrankEq T.toLinearMap hT hfin).toContinuousLinearEquiv,
     ContinuousLinearMap.ext fun x ↦
       LinearMap.congr_fun (LinearEquiv.coe_ofInjectiveOfFinrankEq T.toLinearMap hT hfin) x⟩
-
-private def openSubtypePartialDiffeomorph (U : TopologicalSpace.Opens M) (hne : Nonempty U) :
-    PartialDiffeomorph I I U M ∞ :=
-  let e := U.openPartialHomeomorphSubtypeCoe hne
-  { e.toPartialEquiv with
-    open_source := e.open_source, open_target := e.open_target
-    contMDiffOn_toFun := by
-      change ContMDiffOn I I ∞ (e : U → M) e.source
-      rw [U.openPartialHomeomorphSubtypeCoe_coe hne]; exact contMDiff_subtype_val.contMDiffOn
-    contMDiffOn_invFun := fun y hy ↦ (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff _ _ _).1
-      (contMDiffWithinAt_id.congr (fun _ hz ↦ e.right_inv hz) (e.right_inv hy)) }
 
 omit [FiniteDimensional ℝ E] in
 private theorem eventually_linearIndependent_of_at {α : Type*} [Finite α]
@@ -442,9 +438,9 @@ private theorem exists_spectralFrame_nhds [T2Space M]
       (X : (i : ι) → Fin (r i) → VectorField I M),
       (∀ i k, ∀ y ∈ U, X i k y ∈ generalizedEigenDist K (lam i) (ρ i) y) ∧
       ∀ (J : Set ι) (y : M), y ∈ W →
-        LinearIndependent ℝ (fun p : (i : {i : ι // i ∈ J}) × Fin (r i.1) ↦ X p.1.1 p.2 y) ∧
-        Submodule.span ℝ (Set.range (fun p : (i : {i : ι // i ∈ J}) × Fin (r i.1) ↦
-          X p.1.1 p.2 y)) = ⨆ i ∈ J, generalizedEigenDist K (lam i) (ρ i) y := by
+        LinearIndependent ℝ (fun p : (i : {i : ι // i ∈ J}) × Fin (r i.val) ↦ X p.1.val p.2 y) ∧
+        Submodule.span ℝ (Set.range (fun p : (i : {i : ι // i ∈ J}) × Fin (r i.val) ↦
+          X p.1.val p.2 y)) = ⨆ i ∈ J, generalizedEigenDist K (lam i) (ρ i) y := by
   classical
   let _ := Fintype.ofFinite ι; let D := fun i x ↦ generalizedEigenDist K (lam i) (ρ i) x
   obtain ⟨P_op, hP_mem, hP_x0⟩ := exists_spectralProjOp hU hDistinct ρ hIndep hTop hx₀
@@ -457,7 +453,8 @@ private theorem exists_spectralFrame_nhds [T2Space M]
   have hX_mem : ∀ i k, ∀ y ∈ U, X i k y ∈ D i y := fun i k y hy ↦ by
     rw [OperatorField.applyVectorField_apply]; exact hP_mem i y hy (s i k y)
   have hX_x0 : ∀ i k, X i k x₀ = (b i k : TangentSpace I x₀) := fun i k ↦ by
-    rw [OperatorField.applyVectorField_apply]; dsimp; rw [hsx₀ i k]; exact hP_x0 i _ (b i k).2
+    rw [OperatorField.applyVectorField_apply]; dsimp; rw [hsx₀ i k]
+    exact hP_x0 i _ (b i k).property
   let idx := Σ i : ι, Fin (r i)
   have hli0 : LinearIndependent ℝ (fun p : idx ↦ X p.1 p.2 x₀) := by
     rw [Fintype.linearIndependent_iff]; intro c hc p
@@ -465,7 +462,7 @@ private theorem exists_spectralFrame_nhds [T2Space M]
       rw [← Fintype.sum_sigma (f := fun q : idx ↦ c q • (b q.1 q.2 : TangentSpace I x₀))]
       exact Eq.trans (Finset.sum_congr rfl fun q _ ↦ by rw [hX_x0 q.1 q.2]) hc
     have hi0 := iSupIndep_sum_eq_zero (hIndep x₀ hx₀)
-      (fun i ↦ Submodule.sum_mem _ fun k _ ↦ (D i x₀).smul_mem _ (b i k).2) hsum_i p.1
+      (fun i ↦ Submodule.sum_mem _ fun k _ ↦ (D i x₀).smul_mem _ (b i k).property) hsum_i p.1
     exact (Fintype.linearIndependent_iff.mp (b p.1).linearIndependent) _
       (Subtype.ext <| by simpa using hi0) p.2
   obtain ⟨W₀, hW₀_open, hx₀W₀, hW₀_li⟩ :=
@@ -474,8 +471,8 @@ private theorem exists_spectralFrame_nhds [T2Space M]
     fun J y hy ↦ ?_⟩
   have hlin_all := hW₀_li y hy.1
   have hlin_J : LinearIndependent ℝ
-      (fun p : (i : {i : ι // i ∈ J}) × Fin (r i.1) ↦ X p.1.1 p.2 y) :=
-    hlin_all.comp (fun (p : (i : {i : ι // i ∈ J}) × Fin (r i.1)) ↦ ⟨p.1.1, p.2⟩) <| by
+      (fun p : (i : {i : ι // i ∈ J}) × Fin (r i.val) ↦ X p.1.val p.2 y) :=
+    hlin_all.comp (fun (p : (i : {i : ι // i ∈ J}) × Fin (r i.val)) ↦ ⟨p.1.val, p.2⟩) <| by
       rintro ⟨⟨i₁, _⟩, k₁⟩ ⟨⟨i₂, _⟩, k₂⟩ heq; dsimp only at heq
       injection heq with h1 h2; subst h1; congr 1; exact eq_of_heq h2
   refine ⟨hlin_J, Submodule.eq_of_le_of_finrank_eq ?_ ?_⟩
@@ -498,11 +495,11 @@ private theorem exists_spectralFrame_nhds [T2Space M]
         have hlt := Finset.sum_lt_sum (fun j _ ↦ hle j) ⟨i, Finset.mem_univ i, hgt⟩
         omega) (hle i)
     rw [finrank_span_eq_card hlin_J, Fintype.card_sigma]
-    have hDJ : iSupIndep (fun i : {i : ι // i ∈ J} ↦ D i.1 y) :=
+    have hDJ : iSupIndep (fun i : {i : ι // i ∈ J} ↦ D i.val y) :=
       (hIndep y hy.2).comp (Subtype.coe_injective : Function.Injective Subtype.val)
-    have hsub : (⨆ i ∈ J, D i y) = ⨆ i : {i : ι // i ∈ J}, D i.1 y := by simp [iSup_subtype]
+    have hsub : (⨆ i ∈ J, D i y) = ⨆ i : {i : ι // i ∈ J}, D i.val y := by simp [iSup_subtype]
     rw [hsub, TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep hDJ]
-    exact Finset.sum_congr rfl fun i _ ↦ (Fintype.card_fin _).trans (hr_eq i.1).symm
+    exact Finset.sum_congr rfl fun i _ ↦ (Fintype.card_fin _).trans (hr_eq i.val).symm
 
 /-- Every partial direct sum `⨆ i ∈ J, D i x` of a Haantjes operator `K` on `U` is involutive. -/
 theorem isInvolutiveDistributionOn_iSup_generalizedEigenDist [T2Space M]
@@ -519,10 +516,10 @@ theorem isInvolutiveDistributionOn_iSup_generalizedEigenDist [T2Space M]
   have hxU : x ∈ U := hOU hxO
   obtain ⟨W₀, hW₀, hxW₀, _, r, X, hX_mem, hFrame⟩ :=
     exists_spectralFrame_nhds hU hDistinct ρ hIndep hTop hxU
-  let idx := (i : {i : ι // i ∈ J}) × Fin (r i.1)
-  let XJ : idx → Π y : M, TangentSpace I y := fun p y ↦ X p.1.1 p.2 y
+  let idx := (i : {i : ι // i ∈ J}) × Fin (r i.val)
+  let XJ : idx → Π y : M, TangentSpace I y := fun p y ↦ X p.1.val p.2 y
   have hXJ_frame : IsDistributionFrameOn I ∞ DJ XJ W₀ :=
-    ⟨fun p ↦ (X p.1.1 p.2).contMDiff.contMDiffOn, fun hy ↦ (hFrame J _ hy).1,
+    ⟨fun p ↦ (X p.1.val p.2).contMDiff.contMDiffOn, fun hy ↦ (hFrame J _ hy).1,
       fun hy ↦ (hFrame J _ hy).2⟩
   obtain ⟨a, ha_diff, ha_eq⟩ := hXJ_frame.exists_mdifferentiableAt_coeff (by simp)
     (hW₀.mem_nhds hxW₀) (hV.mdifferentiableAt (hO.mem_nhds hxO))
@@ -534,33 +531,33 @@ theorem isInvolutiveDistributionOn_iSup_generalizedEigenDist [T2Space M]
   have hsum_mem : _root_.VectorField.mlieBracket I (∑ p : idx, a p • XJ p)
       (∑ q : idx, b q • XJ q) x ∈ DJ x := by
     refine TauCeti.mlieBracket_sum_smul_mem
-      (fun p _ ↦ (X p.1.1 p.2).contMDiff.contMDiffAt.mdifferentiableAt (by simp))
-      (fun p _ ↦ Submodule.mem_iSup_of_mem p.1.1
-        (Submodule.mem_iSup_of_mem p.1.2 (hX_mem p.1.1 p.2 x hxU)))
+      (fun p _ ↦ (X p.1.val p.2).contMDiff.contMDiffAt.mdifferentiableAt (by simp))
+      (fun p _ ↦ Submodule.mem_iSup_of_mem p.1.val
+        (Submodule.mem_iSup_of_mem p.1.property (hX_mem p.1.val p.2 x hxU)))
       (fun p _ q _ ↦ ?_) (fun p _ ↦ ha_diff p) (fun q _ ↦ hb_diff q)
-    have hbr := pow_bracket_eq_zero_of_isHaantjesOperatorOn hU hK (lam p.1.1) (lam q.1.1)
-      (p := ρ p.1.1) (q := ρ q.1.1)
+    have hbr := pow_bracket_eq_zero_of_isHaantjesOperatorOn hU hK (lam p.1.val) (lam q.1.val)
+      (p := ρ p.1.val) (q := ρ q.1.val)
       (fun y hy ↦ (applyVectorField_pow_eq_zero_iff_mem_generalizedEigenDist K _ _ _ _).mpr
-        (hX_mem p.1.1 p.2 y hy))
+        (hX_mem p.1.val p.2 y hy))
       (fun y hy ↦ (applyVectorField_pow_eq_zero_iff_mem_generalizedEigenDist K _ _ _ _).mpr
-        (hX_mem q.1.1 q.2 y hy)) x hxU
+        (hX_mem q.1.val q.2 y hy)) x hxU
     rw [OperatorField.applyVectorField_apply, OperatorField.mul_apply,
       ContinuousLinearMap.comp_apply] at hbr
-    have hbr' : ((((K x).toLinearMap - lam p.1.1 x • LinearMap.id :
-          Module.End ℝ (TangentSpace I x)) ^ (2 * ρ p.1.1)) * (((K x).toLinearMap -
-          lam q.1.1 x • LinearMap.id : Module.End ℝ (TangentSpace I x)) ^ (2 * ρ q.1.1)))
-        (lieBracket (X p.1.1 p.2) (X q.1.1 q.2) x) = 0 :=
+    have hbr' : ((((K x).toLinearMap - lam p.1.val x • LinearMap.id :
+          Module.End ℝ (TangentSpace I x)) ^ (2 * ρ p.1.val)) * (((K x).toLinearMap -
+          lam q.1.val x • LinearMap.id : Module.End ℝ (TangentSpace I x)) ^ (2 * ρ q.1.val)))
+        (lieBracket (X p.1.val p.2) (X q.1.val q.2) x) = 0 :=
       (congrArg (fun T : Module.End ℝ (TangentSpace I x) ↦
-        T (lieBracket (X p.1.1 p.2) (X q.1.1 q.2) x)) (congrArg₂ (· * ·)
-          (pow_sub_scalarOperator_apply_toLinearMap K (lam p.1.1) (2 * ρ p.1.1) x)
-          (pow_sub_scalarOperator_apply_toLinearMap K (lam q.1.1) (2 * ρ q.1.1) x))).symm.trans
+        T (lieBracket (X p.1.val p.2) (X q.1.val q.2) x)) (congrArg₂ (· * ·)
+          (pow_sub_scalarOperator_apply_toLinearMap K (lam p.1.val) (2 * ρ p.1.val) x)
+          (pow_sub_scalarOperator_apply_toLinearMap K (lam q.1.val) (2 * ρ q.1.val) x))).symm.trans
         hbr
     have hmem := mem_sup_of_pow_mul_pow_apply_eq_zero (K x).toLinearMap
       (fun i j hij ↦ hDistinct i j hij x hxU) ρ (hIndep x hxU) (hTop x hxU) hbr'
     rw [lieBracket_apply] at hmem
-    have hle : D p.1.1 x ⊔ D q.1.1 x ≤ DJ x := sup_le
-      (le_iSup_of_le p.1.1 (le_iSup (fun _ : p.1.1 ∈ J ↦ D p.1.1 x) p.1.2))
-      (le_iSup_of_le q.1.1 (le_iSup (fun _ : q.1.1 ∈ J ↦ D q.1.1 x) q.1.2))
+    have hle : D p.1.val x ⊔ D q.1.val x ≤ DJ x := sup_le
+      (le_iSup_of_le p.1.val (le_iSup (fun _ : p.1.val ∈ J ↦ D p.1.val x) p.1.property))
+      (le_iSup_of_le q.1.val (le_iSup (fun _ : q.1.val ∈ J ↦ D q.1.val x) q.1.property))
     exact hle hmem
   have ha' : V =ᶠ[𝓝 x] ∑ p : idx, a p • XJ p := ha_eq.mono fun y hy ↦
     hy.trans (congrFun (Finset.sum_fn Finset.univ (fun p ↦ a p • XJ p)) y).symm
@@ -609,32 +606,13 @@ theorem isInvolutiveDistribution_restrictDist_iff
     IsInvolutiveDistribution I (restrictDist U D) ↔ IsInvolutiveDistributionOn I D (U : Set M) := by
   let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   let _ : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  let _ : IsManifold I (minSmoothness ℝ 2) U := IsManifold.of_le (n := ∞) (by simp)
-  by_cases hne : Nonempty U
-  · let Φ := openSubtypePartialDiffeomorph (I := I) U hne
-    have hΦcoe : (Φ : U → M) = Subtype.val := U.openPartialHomeomorphSubtypeCoe_coe hne
-    have hΦsrc : Φ.source = Set.univ := U.openPartialHomeomorphSubtypeCoe_source hne
-    have hΦtgt : Φ.target = (U : Set M) := U.openPartialHomeomorphSubtypeCoe_target hne
-    constructor
-    · intro hU; have hres := Φ.isInvolutiveDistributionOn (D' := D)
-        (TauCeti.isInvolutiveDistributionOn_univ.mpr hU) (by simp) fun x _ v ↦ by
-          rw [mem_restrictDist, hΦcoe, TauCeti.Manifold.mfderiv_subtype_val,
-            ContinuousLinearEquiv.coe_coe]
-      rwa [hΦtgt] at hres
-    · intro hU; rw [← TauCeti.isInvolutiveDistributionOn_univ, ← hΦsrc]
-      refine Φ.symm.isInvolutiveDistributionOn (D' := restrictDist U D) (hΦtgt ▸ hU) (by simp)
-        fun y hy v ↦ ?_
-      have h1 : (Φ.symm y : M) = y := Φ.right_inv hy
-      have h2 : TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) (Φ.symm y)
-          (mfderiv I I Φ.symm y v) = v := by
-        rw [← ContinuousLinearEquiv.coe_coe, ← TauCeti.Manifold.mfderiv_subtype_val, ← hΦcoe]
-        exact Φ.mfderiv_apply_mfderiv_symm_apply (by simp) hy v
-      rw [mem_restrictDist, h2, h1]
-  · rw [not_nonempty_iff] at hne; constructor <;> intro _
-    · rw [TauCeti.isInvolutiveDistributionOn_iff]; intro O _ hOU _ _ _ _ _ _ x hxO
-      exact False.elim (hne.false ⟨x, hOU hxO⟩)
-    · rw [TauCeti.isInvolutiveDistribution_iff]; intro _ _ _ _ _ _ _ _ x _
-      exact False.elim (hne.false x)
+  have hEq : restrictDist (I := I) U D = fun x : U ↦
+      Submodule.comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap (D x.val) := by
+    funext x
+    rw [restrictDist_def, TauCeti.Manifold.mfderiv_subtype_val]
+    rfl
+  rw [hEq]
+  exact TauCeti.isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff U
 
 /-- Restriction of a partial sum of generalized eigen-distributions to `U` is involutive. -/
 theorem isInvolutiveDistribution_restrictDist_iSup_generalizedEigenDist [T2Space M]
@@ -699,27 +677,27 @@ theorem exists_open_restrictDist_spectral_smooth_involutive [T2Space M]
       generalizedEigenDist K (lam j) (ρ j) y) x v
     simp_rw [restrictDist_iSup] at h1
     exact (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).injective
-      (((Submodule.disjoint_def.mp ((iSupIndep_def.mp (hIndep x.1 (hW₀U x.2))) i)) _
+      (((Submodule.disjoint_def.mp ((iSupIndep_def.mp (hIndep x.val (hW₀U x.property))) i)) _
         hv1 (h1.mp hv2)).trans (map_zero _).symm)
-  · rw [← restrictDist_iSup, restrictDist_def, hTop x.1 (hW₀U x.2)]; ext v; simp
-  · refine ⟨⟨Fintype.card ((i : {i : ι // i ∈ J}) × Fin (r i.1)), ?_⟩,
+  · rw [← restrictDist_iSup, restrictDist_def, hTop x.val (hW₀U x.property)]; ext v; simp
+  · refine ⟨⟨Fintype.card ((i : {i : ι // i ∈ J}) × Fin (r i.val)), ?_⟩,
       isInvolutiveDistribution_restrictDist_iSup_generalizedEigenDist W
         ((isHaantjesOperatorOn_iff _ _).mpr fun X Y x hx ↦
           (isHaantjesOperatorOn_iff _ _).mp hK X Y x (hW₀U hx))
         (fun i j hij x hx ↦ hDistinct i j hij x (hW₀U hx))
         ρ (fun x hx ↦ hIndep x (hW₀U hx)) (fun x hx ↦ hTop x (hW₀U hx)) J⟩
     let DJ := fun y ↦ ⨆ i ∈ J, generalizedEigenDist K (lam i) (ρ i) y
-    let eqv := (Fintype.equivFin ((i : {i : ι // i ∈ J}) × Fin (r i.1))).symm
-    have hXJ_frame : IsDistributionFrameOn I ∞ DJ (fun n y ↦ X (eqv n).1.1 (eqv n).2 y) W₀ :=
-      ⟨fun n ↦ (X (eqv n).1.1 (eqv n).2).contMDiff.contMDiffOn,
+    let eqv := (Fintype.equivFin ((i : {i : ι // i ∈ J}) × Fin (r i.val))).symm
+    have hXJ_frame : IsDistributionFrameOn I ∞ DJ (fun n y ↦ X (eqv n).1.val (eqv n).2 y) W₀ :=
+      ⟨fun n ↦ (X (eqv n).1.val (eqv n).2).contMDiff.contMDiffOn,
         fun hy ↦ (hFrame J _ hy).1.comp eqv eqv.injective, fun {y} hy ↦ by
-        change Submodule.span ℝ (Set.range ((fun p ↦ X p.1.1 p.2 y) ∘ eqv)) = DJ y
+        change Submodule.span ℝ (Set.range ((fun p ↦ X p.1.val p.2 y) ∘ eqv)) = DJ y
         rw [Set.range_comp, eqv.range_eq_univ, Set.image_univ]; exact (hFrame J y hy).2⟩
     have hne : Nonempty W := ⟨⟨x₀, hxW₀⟩⟩
-    let Φ := openSubtypePartialDiffeomorph (I := I) W hne
-    have hΦcoe : (Φ : W → M) = Subtype.val := W.openPartialHomeomorphSubtypeCoe_coe hne
-    have hsrc : Φ.source = Set.univ := W.openPartialHomeomorphSubtypeCoe_source hne
-    have htgt : Φ.target = W₀ := W.openPartialHomeomorphSubtypeCoe_target hne
+    let Φ := PartialDiffeomorph.subtypeVal I ∞ W hne
+    have hΦcoe : (Φ : W → M) = Subtype.val := PartialDiffeomorph.coe_subtypeVal W hne
+    have hsrc : Φ.source = Set.univ := PartialDiffeomorph.subtypeVal_source W hne
+    have htgt : Φ.target = W₀ := PartialDiffeomorph.subtypeVal_target W hne
     have hfr := hXJ_frame.comap_mfderivWithin Φ (by simp)
     have hdom : Φ.source ∩ Φ ⁻¹' W₀ = Set.univ := by
       rw [hsrc, Set.univ_inter, Set.eq_univ_iff_forall]
@@ -731,7 +709,9 @@ theorem exists_open_restrictDist_spectral_smooth_involutive [T2Space M]
     have hmf : mfderivWithin I I Φ Φ.source x =
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap := by
       rw [hsrc, mfderivWithin_univ, hΦcoe, TauCeti.Manifold.mfderiv_subtype_val]
-    have heq := hfr.span_eq hx; rwa [hmf] at heq
+    have heq := hfr.span_eq hx
+    rw [hmf, congrFun hΦcoe x] at heq
+    exact heq
 
 end SpectralInvolutivity
 
@@ -868,12 +848,12 @@ def IsDarbouxHaantjesCoordinates [CompleteSpace E] {ι : Type*} [FiniteDimension
     (V : ι → Submodule ℝ F) : Prop :=
   IsHaantjesCoordinates ℋ chart V ∧
     TauCeti.SmoothForm.mpullback
-        (fun x : (⟨chart.source, chart.open_source⟩ : TopologicalSpace.Opens M) ↦ chart x.1)
-        (chart.contMDiffOn_toFun.comp_contMDiff contMDiff_subtype_val fun x ↦ x.2)
+        (fun x : (⟨chart.source, chart.open_source⟩ : TopologicalSpace.Opens M) ↦ chart x.val)
+        (chart.contMDiffOn_toFun.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property)
         ω₀.constSmooth =
       TauCeti.SmoothForm.mpullback
         (Subtype.val : (⟨chart.source, chart.open_source⟩ : TopologicalSpace.Opens M) → M)
-        contMDiff_subtype_val σ
+        contMDiff_subtypeVal σ
 
 theorem isDarbouxHaantjesCoordinates_def [CompleteSpace E] {ι : Type*} [FiniteDimensional ℝ F]
     (σ : SmoothTwoForm I M) (ℋ : HaantjesAlgebra I M)
@@ -881,12 +861,12 @@ theorem isDarbouxHaantjesCoordinates_def [CompleteSpace E] {ι : Type*} [FiniteD
     (V : ι → Submodule ℝ F) :
     IsDarbouxHaantjesCoordinates σ ℋ chart ω₀ V ↔ IsHaantjesCoordinates ℋ chart V ∧
       TauCeti.SmoothForm.mpullback
-          (fun x : (⟨chart.source, chart.open_source⟩ : TopologicalSpace.Opens M) ↦ chart x.1)
-          (chart.contMDiffOn_toFun.comp_contMDiff contMDiff_subtype_val fun x ↦ x.2)
+          (fun x : (⟨chart.source, chart.open_source⟩ : TopologicalSpace.Opens M) ↦ chart x.val)
+          (chart.contMDiffOn_toFun.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property)
           ω₀.constSmooth =
         TauCeti.SmoothForm.mpullback
           (Subtype.val : (⟨chart.source, chart.open_source⟩ : TopologicalSpace.Opens M) → M)
-          contMDiff_subtype_val σ := by rfl
+          contMDiff_subtypeVal σ := by rfl
 
 theorem isDarbouxHaantjesCoordinates_iff [CompleteSpace E] {ι : Type*} [FiniteDimensional ℝ F]
     (σ : SmoothTwoForm I M) (ℋ : HaantjesAlgebra I M)
@@ -938,11 +918,11 @@ theorem exists_chart_blockDiagonal_of_iSupIndep_involutive
       x₀ ∈ chart.source ∧ chart.source ⊆ (U : Set M) ∧ iSupIndep V ∧ (⨆ a, V a) = ⊤ ∧
       (∀ (x : U), (x : M) ∈ chart.source → ∀ a : Fin v,
         ((D a x).map (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap).map
-          (mvfderiv I chart x.1).toLinearMap = V a) ∧
+          (mvfderiv I chart x.val).toLinearMap = V a) ∧
       ∀ K : OperatorField I M,
         (∀ (x : U) (a : Fin v) (w : TangentSpace I x), w ∈ D a x →
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).symm
-            (K x.1 (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x w)) ∈ D a x) →
+            (K x.val (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x w)) ∈ D a x) →
         IsBlockDiagonalInChart K chart V := by
   classical
   let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
@@ -954,8 +934,10 @@ theorem exists_chart_blockDiagonal_of_iSupIndep_involutive
   have he' : ∀ a, e a ∈ IsManifold.maximalAtlas I ∞ U := fun a ↦ he a
   let de : (a : Fin v) → (y : U) → TangentSpace I y →L[ℝ] E := fun a y ↦ mvfderiv I (I ∘ e a) y
   have hflat' : ∀ (a : Fin v) (y : U), y ∈ (e a).source →
-      Submodule.map (de a y).toLinearMap (Ea a y) = W a := fun a y hy ↦
-    (Submodule.map_mvfderiv_eq_map_mfderiv _ _).trans (hflat a y hy)
+      Submodule.map (de a y).toLinearMap (Ea a y) = W a := fun a y hy ↦ by
+    rw [Submodule.map_mvfderiv, hflat a y hy]
+    ext z
+    exact ⟨fun ⟨w, hw, h⟩ ↦ h ▸ hw, fun hz ↦ ⟨z, hz, rfl⟩⟩
   choose T hT using fun a ↦ (W a).exists_isCompl
   let p : (a : Fin v) → E →L[ℝ] ↥(T a) := fun a ↦
     (LinearMap.linearProjOfIsCompl (W a) (T a).subtype Subtype.val_injective
@@ -1071,26 +1053,26 @@ theorem exists_chart_blockDiagonal_of_iSupIndep_involutive
     rw [PartialDiffeomorph.coe_restrOpen]
     simpa [hloc.localInverse.right_inv hy'.1] using
       (hloc.localInverse_right_inv (hloc.localInverse.symm.map_source hy'.1)).symm
-  obtain ⟨chart, hx₀c, hsub, _, htgt, hsymm⟩ :=
-    PartialDiffeomorph.exists_ambient_of_opens Φ₀ hx₀Φ₀
+  obtain ⟨chart, hsrc, -, hcoe, -⟩ :=
+    PartialDiffeomorph.exists_ambient_of_opens Φ₀ ⟨x₀U⟩
+  have hx₀c : x₀ ∈ chart.source := hsrc ▸ ⟨x₀U, hx₀Φ₀, rfl⟩
+  have hsub : chart.source ⊆ (U : Set M) := by
+    rintro _ hx; rcases hsrc ▸ hx with ⟨y, _, rfl⟩; exact y.property
   have hchart_map : ∀ (x : U), (x : M) ∈ chart.source → ∀ a : Fin v,
       ((D a x).map (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap).map
-        (mvfderiv I chart x.1).toLinearMap = V a := fun x hxc a ↦ by
-    have hxΦ : x ∈ Φ₀.source := (Subtype.ext ((hsymm (chart x.1)
-      (chart.map_source hxc)).symm.trans (chart.left_inv hxc))) ▸
-        Φ₀.map_target (htgt (chart.map_source hxc))
-    have hEq_nhds : Φ₀ =ᶠ[𝓝 x] chart ∘ Subtype.val := by
-      filter_upwards [(chart.open_source.preimage continuous_subtype_val).mem_nhds hxc] with z hz
-      have hzeq : Φ₀.symm (chart z.1) = z := Subtype.ext <|
-        (hsymm (chart z.1) (chart.map_source hz)).symm.trans (chart.left_inv hz)
-      exact (congrArg Φ₀ hzeq).symm.trans (Φ₀.right_inv (htgt (chart.map_source hz)))
+        (mvfderiv I chart x.val).toLinearMap = V a := fun x hxc a ↦ by
+    have hxΦ : x ∈ Φ₀.source := by
+      rcases hsrc ▸ hxc with ⟨y, hy, hyx⟩
+      exact Subtype.ext hyx ▸ hy
+    have hEq_nhds : Φ₀ =ᶠ[𝓝 x] chart ∘ Subtype.val :=
+      Filter.Eventually.of_forall fun z ↦ (hcoe z).symm
     have hEq_fc : (chart ∘ Subtype.val : U → E) =ᶠ[𝓝 x] f :=
       hEq_nhds.symm.trans (Filter.Eventually.mono (Φ₀.open_source.mem_nhds hxΦ) hΦ₀_eq)
     have hcd := (chart.contMDiffOn_toFun.contMDiffAt
       (chart.open_source.mem_nhds hxc)).mdifferentiableAt (by simp)
     have hsd : MDifferentiableAt I I (Subtype.val : U → M) x :=
-      (contMDiff_subtype_val (I := I) (U := U) (n := ∞)).mdifferentiableAt (by simp)
-    have hlin : (mvfderiv I chart x.1).toLinearMap.comp
+      (contMDiff_subtypeVal (I := I) (U := U) (n := ∞)).mdifferentiableAt (by simp)
+    have hlin : (mvfderiv I chart x.val).toLinearMap.comp
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearMap =
         (mvfderiv I f x).toLinearMap := by
       ext1 w; have hm1 := DFunLike.congr_fun hEq_fc.mvfderiv_eq w
@@ -1141,17 +1123,17 @@ private theorem restrictDist_iSup_ne_equiv {β : Type*} [Fintype β]
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 private theorem iSupIndep_restrictDist_equiv {β : Type*} [Fintype β]
     (U : TopologicalSpace.Opens M) (D : β → Π x : M, Submodule ℝ (TangentSpace I x))
-    (eqv : Fin (Fintype.card β) ≃ β) {x : U} (hInd : iSupIndep (fun b ↦ D b x.1)) :
+    (eqv : Fin (Fintype.card β) ≃ β) {x : U} (hInd : iSupIndep (fun b ↦ D b x.val)) :
     iSupIndep (fun a : Fin (Fintype.card β) ↦ restrictDist U (D (eqv a)) x) := by
   rw [iSupIndep_def]; intro a; rw [Submodule.disjoint_def]; intro v hv1 hv2
   rw [mem_restrictDist] at hv1
-  have hle : (⨆ (b) (_ : b ≠ a), D (eqv b) x.1) ≤ ⨆ (c) (_ : c ≠ eqv a), D c x.1 :=
+  have hle : (⨆ (b) (_ : b ≠ a), D (eqv b) x.val) ≤ ⨆ (c) (_ : c ≠ eqv a), D c x.val :=
     iSup₂_le fun b hba ↦ le_iSup_of_le (eqv b)
-      (le_iSup (fun _ : eqv b ≠ eqv a ↦ D (eqv b) x.1) fun h ↦ hba (eqv.injective h))
+      (le_iSup (fun _ : eqv b ≠ eqv a ↦ D (eqv b) x.val) fun h ↦ hba (eqv.injective h))
   have h2 : v ∈ restrictDist U (fun y ↦ ⨆ (b) (_ : b ≠ a), D (eqv b) y) x := by
     simp_rw [restrictDist_iSup]; exact hv2
   have hv2' : TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x v ∈
-      ⨆ (c) (_ : c ≠ eqv a), D c x.1 := hle ((mem_restrictDist U _ x v).mp h2)
+      ⨆ (c) (_ : c ≠ eqv a), D c x.val := hle ((mem_restrictDist U _ x v).mp h2)
   exact (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).injective
     (((Submodule.disjoint_def.mp (iSupIndep_def.mp hInd (eqv a))) _ hv1 hv2').trans
       (map_zero _).symm)
@@ -1176,12 +1158,12 @@ private theorem exists_chart_blockDiagonal_of_finite_involutive
     fun b x ↦ restrictDist U (D (eqv b)) x
   have hCompl_eq := fun a ↦ restrictDist_iSup_ne_equiv U D eqv a
   have hTop_U : ∀ x : U, (⨆ b, D' b x) = ⊤ := fun x ↦ by
-    have hDt : (⨆ c, D c x.1) = ⊤ := hTop x.1 x.2
+    have hDt : (⨆ c, D c x.val) = ⊤ := hTop x.val x.property
     rw [eqv.iSup_comp (g := fun c ↦ restrictDist U (D c) x), ← restrictDist_iSup,
       restrictDist_def, hDt]; ext v; simp
   obtain ⟨chart, W', hx₀c, hcU, hW'_indep, hW'_top, hchart_map, hBD⟩ :=
     exists_chart_blockDiagonal_of_iSupIndep_involutive hx₀ hIx₀ D'
-      (fun x ↦ iSupIndep_restrictDist_equiv U D eqv (hIndep x.1 x.2)) hTop_U
+      (fun x ↦ iSupIndep_restrictDist_equiv U D eqv (hIndep x.val x.property)) hTop_U
       (fun a ↦ hCompl_eq a ▸ hSmooth (eqv a)) (fun a ↦ hCompl_eq a ▸ hInv (eqv a))
   refine ⟨chart, fun b ↦ W' (eqv.symm b), hx₀c, hcU, hW'_indep.comp eqv.symm.injective,
     (eqv.symm.iSup_comp).trans hW'_top, fun x hxc b ↦ ?_, fun K hK x hxc b v hv ↦ ?_⟩
@@ -1192,7 +1174,7 @@ private theorem exists_chart_blockDiagonal_of_finite_involutive
     rwa [hres] at hm
   · refine hBD K (fun xU c w hw ↦ ?_) x hxc (eqv.symm b) v hv
     rw [mem_restrictDist, ContinuousLinearEquiv.apply_symm_apply]
-    exact hK xU.1 xU.2 (eqv c) _ ((mem_restrictDist U _ xU w).mp hw)
+    exact hK xU.val xU.property (eqv c) _ ((mem_restrictDist U _ xU w).mp hw)
 
 /-- **Simultaneous Block-Diagonalization (First Form).** Given pairwise commuting `𝒦` where
 `𝒦 a₀` is Haantjes on open `U` with spectral decomposition, around every interior `x₀ ∈ U`
@@ -1245,7 +1227,7 @@ theorem exists_haantjesCoordinates_of_isAbelian [T2Space M]
     (isHaantjesOperatorOn_iff K₀ U).mpr fun X Y x _ ↦ by
       rw [(isHaantjesOperator_iff K₀).mp (ℋ.isHaantjesOperator hK₀) X Y]; rfl
   obtain ⟨chart, V, hx₀c, hcU, hInd, hT, hmap, hBD⟩ := exists_haantjesChart_of_commute
-    (⟨K₀, hK₀⟩ : ↥ℋ) (fun K₁ K₂ ↦ ℋ.isAbelian_iff.mp hAb K₁.1 K₁.2 K₂.1 K₂.2)
+    (⟨K₀, hK₀⟩ : ↥ℋ) (fun K₁ K₂ ↦ ℋ.isAbelian_iff.mp hAb K₁.val K₁.property K₂.val K₂.property)
     hU hK₀' hDistinct ρ hIndep hTop hx₀ hIx₀
   exact ⟨chart, V, hx₀c, hcU, ⟨⟨hInd, hT⟩, fun K hK ↦ hBD ⟨K, hK⟩⟩, hmap⟩
 
@@ -1382,7 +1364,7 @@ private theorem stdPhaseSpaceChart_mvfderiv (n : ℕ)
       (stdPhaseSpaceChart n) x u =
       (NormedSpace.fromTangentSpace x u :
         EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, stdPhaseSpaceChart_def, mfderiv_id]; rfl
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, stdPhaseSpaceChart_def, mfderiv_id]; rfl
 
 private theorem diagonalOperator_apply_fromTangentSpace {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ E)
@@ -1399,7 +1381,9 @@ theorem isDiagonalCoordinates_phaseSpace (n : ℕ) :
       (phaseSpaceStdBasis n) := by
   intro K hK x _ a v hv
   rw [← (phaseSpaceHaantjesAlgebra n).mem_toSubalgebra] at hK; rcases hK with ⟨lam, rfl⟩
-  have hKeq : ∀ y w, diagonalOperator (phaseSpaceBasis n) (Sum.elim lam lam) y w =
+  have hKeq : ∀ y w,
+      diagonalOperator ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.prod
+        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis) (Sum.elim lam lam) y w =
       diagonalOperator (phaseSpaceStdBasis n) (Sum.elim lam lam) y w := fun _ _ ↦ rfl
   rw [stdPhaseSpaceChart_mvfderiv, Submodule.mem_span_singleton] at hv; rcases hv with ⟨c, hveq⟩
   have hv' : v = (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).symm (c • phaseSpaceStdBasis n a) :=
@@ -1443,7 +1427,9 @@ theorem isDarbouxHaantjesCoordinates_phaseSpace (n : ℕ) :
         (by rw [phaseSpaceBlock_def]; exact Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
   · intro K hK x _ a v hv
     rw [← (phaseSpaceHaantjesAlgebra n).mem_toSubalgebra] at hK; rcases hK with ⟨lam, rfl⟩
-    have hKeq : ∀ y w, diagonalOperator (phaseSpaceBasis n) (Sum.elim lam lam) y w =
+    have hKeq : ∀ y w,
+        diagonalOperator ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.prod
+          (EuclideanSpace.basisFun (Fin n) ℝ).toBasis) (Sum.elim lam lam) y w =
         diagonalOperator (phaseSpaceStdBasis n) (Sum.elim lam lam) y w := fun _ _ ↦ rfl
     rw [stdPhaseSpaceChart_mvfderiv, phaseSpaceBlock_def, Submodule.mem_span_pair] at hv
     rcases hv with ⟨c₁, c₂, hveq⟩

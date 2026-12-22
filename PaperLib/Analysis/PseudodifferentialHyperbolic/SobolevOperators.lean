@@ -1,7 +1,8 @@
 module
 
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Laplacian
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -464,7 +465,8 @@ theorem existsUnique_isSobolevExtension_spatialMul (f : CoordinateSpace n → V 
       SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
       BesselPotentialSpace.toDistr_toLpₗᵢ_zero_symm_apply, Lp.toTemperedDistribution_apply]
     refine integral_congr_ae ?_
-    filter_upwards [F.coeFn_mulLp ENNReal.ofNat_ne_top (u.toLp 2), u.coeFn_toLp 2 volume] with
+    filter_upwards [F.coeFn_mulLp ENNReal.ofNat_ne_top (u.toLp 2),
+      u.coeFn_toLp (p := 2) (by norm_num) volume] with
       x hxF hxu
     rw [hxF, hxu, show (Symbol.ofSpatial f hf).coefficient = fun p ↦ f p.1 from
       funext (Symbol.coefficient_ofSpatial f hf), quantizeSchwartzValue_comp_fst]
@@ -855,7 +857,7 @@ theorem toZeroAtInftyCLM_toBesselPotentialSpaceCLM {s : ℝ} (hs : Module.finran
     toZeroAtInftyCLM hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) = u.toZeroAtInfty := by
   rw [toZeroAtInftyCLM_eq_iff, inclusion_toBesselPotentialSpaceCLM,
     SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-  filter_upwards [u.coeFn_toLp 2 volume] with x hx
+  filter_upwards [u.coeFn_toLp (p := 2) (by norm_num) volume] with x hx
   exact hx
 
 /-- The Sobolev embedding `toZeroAtInftyCLM : H^s(E, F) →L[ℂ] C₀(E, F)` is injective. -/

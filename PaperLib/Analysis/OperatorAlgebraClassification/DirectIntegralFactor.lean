@@ -234,21 +234,21 @@ private lemma sum_norm_cylProj_sq {H : Type*} [NormedAddCommGroup H]
 
 /-- Cylinder set in `CantorSpace` determined by `b : Fin m → Bool`. -/
 def cantorCyl (m : ℕ) (b : Fin m → Bool) : Set CantorSpace :=
-  {x | ∀ i : Fin m, x i.1 = b i}
+  {x | ∀ i : Fin m, x i.val = b i}
 
 theorem mem_cantorCyl {m : ℕ} {b : Fin m → Bool} {x : CantorSpace} :
-    x ∈ cantorCyl m b ↔ ∀ i : Fin m, x i.1 = b i := Iff.rfl
+    x ∈ cantorCyl m b ↔ ∀ i : Fin m, x i.val = b i := Iff.rfl
 
 @[simp] theorem cantorCyl_zero (b : Fin 0 → Bool) : cantorCyl 0 b = Set.univ :=
   Set.eq_univ_iff_forall.mpr fun _ i ↦ Fin.elim0 i
 
 lemma isClopen_cantorCyl (m : ℕ) (b : Fin m → Bool) :
     IsClopen (cantorCyl m b) := by
-  have heq : cantorCyl m b = ⋂ i : Fin m, (fun x : CantorSpace ↦ x i.1) ⁻¹' {b i} := by
+  have heq : cantorCyl m b = ⋂ i : Fin m, (fun x : CantorSpace ↦ x i.val) ⁻¹' {b i} := by
     ext x; simp [cantorCyl]
   rw [heq]
   exact isClopen_iInter_of_finite fun i ↦
-    (isClopen_discrete {b i}).preimage (continuous_apply i.1)
+    (isClopen_discrete {b i}).preimage (continuous_apply i.val)
 
 /-- Canonical representative in `CantorSpace` for the cylinder `cantorCyl m b`. -/
 noncomputable def cylRep {m : ℕ} (b : Fin m → Bool) : CantorSpace :=
@@ -258,7 +258,7 @@ private lemma cylRep_mem_cantorCyl {m : ℕ} (b : Fin m → Bool) :
     cylRep b ∈ cantorCyl m b := fun i ↦ by simp [cylRep, i.isLt]
 
 private noncomputable def cylTrunc (m : ℕ) (x : CantorSpace) : Fin m → Bool :=
-  fun i ↦ x i.1
+  fun i ↦ x i.val
 
 private lemma cylTrunc_snoc (m : ℕ) (x : CantorSpace) :
     cylTrunc (m + 1) x = Fin.snoc (cylTrunc m x) (x m) := by
@@ -298,7 +298,7 @@ private lemma cantor_continuous_uniform_fin {f : CantorSpace → ℝ} (hf : Cont
   obtain ⟨x₀, hx₀S, hx₀⟩ := Set.mem_iUnion₂.mp (hS (Set.mem_univ x))
   have hM_le : M x₀ ≤ S.sup M := Finset.le_sup hx₀S
   have hy₀ : y ∈ cantorCyl (M x₀) (cylTrunc (M x₀) x₀) := fun i ↦ by
-    rw [← hxy i.1 (lt_of_lt_of_le i.isLt hM_le)]
+    rw [← hxy i.val (lt_of_lt_of_le i.isLt hM_le)]
     exact hx₀ i
   have hfx : dist (f x) (f x₀) < ε / 2 := hM x₀ hx₀
   have hfy : dist (f y) (f x₀) < ε / 2 := hM x₀ hy₀
@@ -311,16 +311,16 @@ private lemma cantor_continuous_uniform_fin {f : CantorSpace → ℝ} (hf : Cont
 private noncomputable def finAddCastEquiv (M d : ℕ) :
     (Fin (M + d) → Bool) ≃ (Fin M → Bool) × (Fin d → Bool) where
   toFun c := (fun i ↦ c (Fin.castAdd d i), fun j ↦ c (Fin.natAdd M j))
-  invFun p k := if h : k.1 < M then p.1 ⟨k.1, h⟩ else p.2 ⟨k.1 - M, by omega⟩
+  invFun p k := if h : k.val < M then p.1 ⟨k.val, h⟩ else p.2 ⟨k.val - M, by omega⟩
   left_inv c := by
-    ext k; by_cases h : k.1 < M
+    ext k; by_cases h : k.val < M
     · simp [h, Fin.castAdd]
     · simp only [h, ↓reduceDIte, Fin.natAdd]
       congr 1; ext; dsimp; omega
   right_inv p := by
     ext k
     · simp [Fin.castAdd]
-    · have hk : ¬ (M + k.1 < M) := by omega
+    · have hk : ¬ (M + k.val < M) := by omega
       simp [Fin.natAdd, hk]
 
 private lemma cylProj_norm_sq_refine {H : Type*} [NormedAddCommGroup H]
@@ -350,18 +350,18 @@ private lemma cylProj_norm_sq_refine {H : Type*} [NormedAddCommGroup H]
           have hl : (⟨d, by omega⟩ : Fin (d + 1)) = Fin.last d := rfl
           simp [finAddCastEquiv, hk, hl]
         · intro j
-          by_cases hj : j.1 < M
+          by_cases hj : j.val < M
           · simp [finAddCastEquiv, hj, Fin.snoc_castSucc]
           · rw [Fin.snoc_castSucc]
             dsimp only [finAddCastEquiv, Equiv.coe_fn_symm_mk]
-            have hjcs : (j.castSucc : Fin (M + (d + 1))).1 = j.1 := Fin.val_castSucc j
-            have hj' : ¬ (j.castSucc : Fin (M + (d + 1))).1 < M := by simpa [hjcs] using hj
+            have hjcs : (j.castSucc : Fin (M + (d + 1))).val = j.val := Fin.val_castSucc j
+            have hj' : ¬ (j.castSucc : Fin (M + (d + 1))).val < M := by simpa [hjcs] using hj
             rw [dite_eq_right_of_eq_false (eq_false hj'),
               dite_eq_right_of_eq_false (eq_false hj)]
-            have hj_lt : j.1 < M + d := j.isLt
-            have hlt : j.1 - M < d := by omega
-            have hcs : (⟨(j.castSucc : Fin (M + (d + 1))).1 - M, by rw [hjcs]; omega⟩ :
-                Fin (d + 1)) = Fin.castSucc (⟨j.1 - M, hlt⟩ : Fin d) := by
+            have hj_lt : j.val < M + d := j.isLt
+            have hlt : j.val - M < d := by omega
+            have hcs : (⟨(j.castSucc : Fin (M + (d + 1))).val - M, by rw [hjcs]; omega⟩ :
+                Fin (d + 1)) = Fin.castSucc (⟨j.val - M, hlt⟩ : Fin d) := by
               ext; simp
             rw [hcs, Fin.snoc_castSucc]
       rw [Fintype.sum_equiv e _ (fun p ↦
@@ -704,31 +704,31 @@ lemma cantorMeasure_ac_of_comm {H : Type*} [NormedAddCommGroup H]
   intro S hS
   have hle := cantorMeasure_le_of_comm z hz hcomm Ω a ha S
   rw [hS, mul_zero] at hle
-  exact le_zero_iff.mp hle
+  exact nonpos_iff_eq_zero.mp hle
 
 private def cantorCylSet : Set (Set CantorSpace) :=
   Set.range (fun p : Σ m : ℕ, (Fin m → Bool) ↦ cantorCyl p.1 p.2)
 
 private lemma cantorCyl_inter_of_le {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂)
     (b₁ : Fin m₁ → Bool) (b₂ : Fin m₂ → Bool)
-    (hagree : ∀ i : Fin m₁, b₁ i = b₂ ⟨i.1, lt_of_lt_of_le i.2 hle⟩) :
+    (hagree : ∀ i : Fin m₁, b₁ i = b₂ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩) :
     cantorCyl m₁ b₁ ∩ cantorCyl m₂ b₂ = cantorCyl m₂ b₂ := by
   ext x
   simp only [Set.mem_inter_iff, cantorCyl, Set.mem_ofPred_eq, and_iff_right_iff_imp]
   intro hx i
   rw [hagree i]
-  exact hx ⟨i.1, lt_of_lt_of_le i.2 hle⟩
+  exact hx ⟨i.val, lt_of_lt_of_le i.isLt hle⟩
 
 private lemma isPiSystem_cantorCylSet : IsPiSystem cantorCylSet := by
   rintro _ ⟨⟨m₁, b₁⟩, rfl⟩ _ ⟨⟨m₂, b₂⟩, rfl⟩ ⟨x, hx₁, hx₂⟩
   rcases le_total m₁ m₂ with hle | hle
   · refine ⟨⟨m₂, b₂⟩, ?_⟩
     exact (cantorCyl_inter_of_le hle b₁ b₂ fun i ↦ (hx₁ i).symm.trans
-      (hx₂ ⟨i.1, lt_of_lt_of_le i.2 hle⟩)).symm
+      (hx₂ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩)).symm
   · refine ⟨⟨m₁, b₁⟩, ?_⟩
     rw [Set.inter_comm]
     exact (cantorCyl_inter_of_le hle b₂ b₁ fun i ↦ (hx₂ i).symm.trans
-      (hx₁ ⟨i.1, lt_of_lt_of_le i.2 hle⟩)).symm
+      (hx₁ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩)).symm
 
 private lemma cantor_measurableSpace_eq_generateFrom_cyl :
     (inferInstance : MeasurableSpace CantorSpace) = MeasurableSpace.generateFrom cantorCylSet := by
@@ -746,7 +746,7 @@ private lemma cantor_measurableSpace_eq_generateFrom_cyl :
         rw [isOpen_pi_iff] at hU
         obtain ⟨I, t, ht, hI_sub⟩ := hU x hxU
         let m : ℕ := I.sup (· + 1)
-        refine ⟨⟨m, fun i ↦ x i.1⟩, ?_, fun i ↦ rfl⟩
+        refine ⟨⟨m, fun i ↦ x i.val⟩, ?_, fun i ↦ rfl⟩
         intro y hy
         refine hI_sub fun i hi ↦ ?_
         have him : i < m :=
@@ -949,7 +949,7 @@ lemma cantorMeasure_ac_add {H : Type*} [NormedAddCommGroup H]
   intro S hS
   have hle := cantorMeasure_add_le z hz hcomm u v S
   rw [hu hS, hv hS, mul_zero, add_zero] at hle
-  exact le_zero_iff.mp hle
+  exact nonpos_iff_eq_zero.mp hle
 
 lemma cantorMeasure_ac_smul {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (z : ℕ → H →L[ℂ] H)
@@ -960,7 +960,7 @@ lemma cantorMeasure_ac_smul {H : Type*} [NormedAddCommGroup H]
   intro S hS
   have hle := cantorMeasure_smul_le z hz hcomm c u S
   rw [hu hS, mul_zero] at hle
-  exact le_zero_iff.mp hle
+  exact nonpos_iff_eq_zero.mp hle
 
 /-- Real Radon-Nikodym density of `cantorMeasure z hz hcomm w` with respect to a reference
 Borel measure `μ`. -/

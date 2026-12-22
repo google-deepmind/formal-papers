@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.NormaloidOperator.Hyponormal
 public import PaperLib.Analysis.Spectral.RieszProjection.SimplePole
 
+import Mathlib.Topology.Baire.CompleteMetrizable
+
 /-!
 # Isolated Eigenvalues, Coburn's Weyl Theorem, and Countable-Spectrum Normality
 
@@ -114,7 +116,7 @@ theorem mem_pointSpectrum_of_sub_smul_isHereditarilyNormaloid {E : Type*}
     have hval := LinearPMap.coe_spectralPartOnRange_apply hC y
     have hAy : A ⟨x, LinearPMap.range_rieszProjection_le_domain hC hx⟩ = T x := rfl
     rw [hAy] at hval
-    exact hval ▸ (LinearPMap.spectralPartOnRange hC y).2
+    exact hval ▸ (LinearPMap.spectralPartOnRange hC y).property
   have hsubM : ∀ x ∈ M, (T - μ • (1 : E →L[ℂ] E)) x ∈ M := fun x hx ↦
     M.sub_mem (hTM x hx) (M.smul_mem μ hx)
   have hTM_eq : T.restrict hTM = LinearPMap.spectralPartOnRange hC := by
@@ -292,7 +294,7 @@ theorem IsHyponormal.notMem_spectrum_restrict_orthogonal_ker_sub_of_not_accPt {T
   have hy_ker : (y : H) ∈ M := by
     rw [LinearMap.mem_ker] at hy ⊢
     exact congrArg Subtype.val hy
-  have hy0 : (y : H) = 0 := inner_self_eq_zero (𝕜 := ℂ).mp (y.2 (y : H) hy_ker)
+  have hy0 : (y : H) = 0 := inner_self_eq_zero (𝕜 := ℂ).mp (y.property (y : H) hy_ker)
   exact Subtype.ext hy0
 
 /-- If `T` is hyponormal on a complex Hilbert space and `μ` is not an accumulation point of
@@ -314,7 +316,7 @@ private lemma isOpen_setOf_isUnit_sub_smul {E : Type*} [NormedAddCommGroup E] [N
     exact ⟨fun h ↦ by simpa only [neg_sub] using h.neg,
       fun h ↦ by simpa only [neg_sub] using h.neg⟩
   rw [heq]
-  exact (spectrum.isCompact A).isClosed.isOpen_compl
+  exact (spectrum.isCompact ℂ A).isClosed.isOpen_compl
 
 private lemma isUnit_sub_smul_of_isUnit_restrict_of_isReducing {T : H →L[ℂ] H}
     {M : Submodule ℂ H} [CompleteSpace M] (hM : M.IsReducing (T : Module.End ℂ H)) {z : ℂ}
@@ -421,7 +423,7 @@ private lemma isUnit_restrict_orthogonal_ker_of_isReducing {S : H →L[ℂ] H}
     rw [hr, ← hker_eq]
   let S₂ : S.kerᗮ →L[ℂ] S.kerᗮ := S.restrict hM_red.orthogonal_mapsTo
   refine isUnit_iff_bijective.mpr ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-  · have hsub : ((x - y : S.kerᗮ) : H) ∈ S.kerᗮ := (x - y).2
+  · have hsub : ((x - y : S.kerᗮ) : H) ∈ S.kerᗮ := (x - y).property
     have hker_mem : ((x - y : S.kerᗮ) : H) ∈ S.ker := by
       rw [LinearMap.mem_ker]
       change (S₂ (x - y) : H) = 0
@@ -429,7 +431,7 @@ private lemma isUnit_restrict_orthogonal_ker_of_isReducing {S : H →L[ℂ] H}
     have h0 : ((x - y : S.kerᗮ) : H) = 0 :=
       inner_self_eq_zero (𝕜 := ℂ).mp (hsub _ hker_mem)
     exact sub_eq_zero.mp (Subtype.ext h0)
-  · have hy_range : (y : H) ∈ S.range := hrange_eq.symm ▸ y.2
+  · have hy_range : (y : H) ∈ S.range := hrange_eq.symm ▸ y.property
     obtain ⟨x, hx⟩ := hy_range
     let x₁ : H := S.ker.starProjection x
     let x₂ : S.kerᗮ := ⟨x - x₁, S.ker.sub_starProjection_mem_orthogonal x⟩
@@ -457,7 +459,7 @@ theorem IsHyponormal.mem_isolatedFiniteEigenvalues_iff {T : H →L[ℂ] H} (hT :
       · exact S.kerᗮ.sub_mem (hM_red_T.orthogonal_mapsTo x hx) (S.kerᗮ.smul_mem μ hx)
     have hzero : S.restrict hM_red_S.mapsTo = 0 := by
       ext y
-      exact LinearMap.mem_ker.mp y.2
+      exact LinearMap.mem_ker.mp y.property
     have hrest_eq : S.restrict hM_red_S.orthogonal_mapsTo =
         T.restrict hM_red_T.orthogonal_mapsTo - μ • 1 := by
       ext y; rfl
@@ -508,7 +510,7 @@ theorem IsHyponormal.mem_isolatedFiniteEigenvalues_iff {T : H →L[ℂ] H} (hT :
             (μ - z) • (1 : S.ker →L[ℂ] S.ker) := by
           ext y
           have hy : (T.restrict hM_red_T.mapsTo y : H) = μ • (y : H) :=
-            sub_eq_zero.mp (LinearMap.mem_ker.mp y.2)
+            sub_eq_zero.mp (LinearMap.mem_ker.mp y.property)
           change (T.restrict hM_red_T.mapsTo y : H) - z • (y : H) = (μ - z) • (y : H)
           rw [hy, sub_smul]
         rw [heq1]
@@ -581,8 +583,8 @@ private lemma exists_isolated_of_nonempty_compact_countable {S : Set ℂ}
   have hnhds : ({x} : Set S) ∈ 𝓝 x := mem_interior_iff_mem_nhds.mp hy
   rw [nhds_subtype_eq_comap, mem_comap] at hnhds
   obtain ⟨U, hU_nhds, hU_sub⟩ := hnhds
-  obtain ⟨z, ⟨hz_ne, hz_mem⟩, hzU⟩ := ((accPt_iff_frequently.mp (hall x.1 x.2)).and_eventually
-    hU_nhds).exists
+  obtain ⟨z, ⟨hz_ne, hz_mem⟩, hzU⟩ :=
+    ((accPt_iff_frequently.mp (hall x.val x.property)).and_eventually hU_nhds).exists
   have hzx : (⟨z, hz_mem⟩ : S) = x := Set.mem_singleton_iff.mp (hU_sub hzU)
   exact hz_ne (congrArg Subtype.val hzx)
 
@@ -637,7 +639,7 @@ theorem IsHyponormal.isStarNormal_of_countable_spectrum {H : Type*} [NormedAddCo
     have hsub_spec : spectrum ℂ T₂ ⊆ spectrum ℂ T :=
       spectrum_restrict_subset_of_isReducing hKo_red
     obtain ⟨μ, hμ_spec, hiso⟩ := exists_isolated_of_nonempty_compact_countable
-      (spectrum.nonempty T₂) (spectrum.isCompact T₂) (hc.mono hsub_spec)
+      (spectrum.nonempty T₂) (spectrum.isCompact ℂ T₂) (hc.mono hsub_spec)
     have hp := (hT.restrict hK_red.orthogonal_mapsTo).mem_pointSpectrum_of_not_accPt_spectrum
       hμ_spec hiso
     rw [mem_pointSpectrum_iff] at hp
@@ -649,7 +651,7 @@ theorem IsHyponormal.isStarNormal_of_countable_spectrum {H : Type*} [NormedAddCo
       exact congrArg Subtype.val hy
     have hy_K : (y : H) ∈ K := Submodule.le_topologicalClosure _
       (le_iSup (fun ν : ℂ ↦ (T - ν • (1 : H →L[ℂ] H)).ker) μ hy_ker)
-    exact Subtype.ext (inner_self_eq_zero (𝕜 := ℂ).mp (y.2 (y : H) hy_K))
+    exact Subtype.ext (inner_self_eq_zero (𝕜 := ℂ).mp (y.property (y : H) hy_K))
   have hK_top : K = ⊤ := Submodule.orthogonal_eq_bot_iff.mp hKo_bot
   refine ⟨?_⟩
   rw [Commute, SemiconjBy, star_eq_adjoint]

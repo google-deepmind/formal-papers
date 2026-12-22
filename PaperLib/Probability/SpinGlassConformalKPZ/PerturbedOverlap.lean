@@ -243,7 +243,7 @@ theorem pertExtOverlapLawAt_unitPsdOverlapCone_eq_one {N : ℕ} (hN : 1 ≤ N) (
   let S : Set (Metric.closedBall (0 : EuclideanSpace ℝ (Fin N)) 1) :=
     {v | ‖(v : EuclideanSpace ℝ (Fin N))‖ = 1}
   have hS_meas : MeasurableSet S :=
-    (isClosed_eq (continuous_norm.comp continuous_subtype_val) continuous_const).measurableSet
+    (isClosed_eq (continuous_norm.comp continuous_subtypeVal) continuous_const).measurableSet
   change (∑ σ : Fin (N + m) → Bool,
       ENNReal.ofReal (pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ) •
         Measure.dirac (pertSpinBallVec N (pertExtSpinRestr σ))) S = 1
@@ -364,24 +364,24 @@ lemma integral_pertExtOverlapLawAt_principal {N : ℕ} (hN : 1 ≤ N) (m : ℕ) 
     measurable_pertExtGibbsMeasureAt N m β_eff h (pertScale N) u
   let Ψ' : (Fin r → X) → ℝ := fun v ↦
     Φ (fun p ↦ ⟨⟪(v p.1 : H), (v p.2 : H)⟫_ℝ, by
-      have hu : ‖(v p.1 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.1).2
-      have hw : ‖(v p.2 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.2).2
+      have hu : ‖(v p.1 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.1).property
+      have hw : ‖(v p.2 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.2).property
       exact abs_le.mp ((abs_real_inner_le_norm _ _).trans
         ((mul_le_mul_of_nonneg_left hw (norm_nonneg _)).trans (by linarith)))⟩)
   have hΨ'c : Continuous (fun v : Fin r → X ↦
       (fun p : Fin r × Fin r ↦ (⟨⟪(v p.1 : H), (v p.2 : H)⟫_ℝ, by
-        have hu : ‖(v p.1 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.1).2
-        have hw : ‖(v p.2 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.2).2
+        have hu : ‖(v p.1 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.1).property
+        have hw : ‖(v p.2 : H)‖ ≤ 1 := mem_closedBall_zero_iff.mp (v p.2).property
         exact abs_le.mp ((abs_real_inner_le_norm _ _).trans
           ((mul_le_mul_of_nonneg_left hw (norm_nonneg _)).trans (by linarith)))⟩ :
         Set.Icc (-1 : ℝ) 1))) :=
     continuous_pi fun p ↦ Continuous.subtype_mk
-      (Continuous.inner (continuous_subtype_val.comp (continuous_apply p.1))
-        (continuous_subtype_val.comp (continuous_apply p.2))) _
+      (Continuous.inner (continuous_subtypeVal.comp (continuous_apply p.1))
+        (continuous_subtypeVal.comp (continuous_apply p.2))) _
   have hΨ'm : Measurable Ψ' := hΦm.comp hΨ'c.measurable
-  let prefixProj : (ℕ → X) → (Fin r → X) := fun v i ↦ v i.1
+  let prefixProj : (ℕ → X) → (Fin r → X) := fun v i ↦ v i.val
   have hprojm : Measurable prefixProj :=
-    Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i ↦ measurable_pi_apply i.val
   have hmap_eq :
       (∫ Q, Φ (overlapPrincipal r Q)
           ∂(pertExtOverlapLawAt N m β_eff h u : Measure OverlapArray)) =
@@ -548,13 +548,13 @@ theorem continuous_pertExtOverlapLawAt (N m : ℕ) (β_eff h : ℝ) :
     let Φ : (Fin r × Fin r → Set.Icc (-1 : ℝ) 1) → ℝ :=
       fun A ↦ ∏ j : Fin k, (A (⟨(idx j).1, hlt1 j⟩, ⟨(idx j).2, hlt2 j⟩) : ℝ)
     have hΦc : Continuous Φ := continuous_finsetProd Finset.univ fun j _ ↦
-      continuous_subtype_val.comp (continuous_apply _)
+      continuous_subtypeVal.comp (continuous_apply _)
     have hΦb : ∀ A, |Φ A| ≤ 1 := fun A ↦ by
       rw [abs_prod]
       calc ∏ j : Fin k, |(A (⟨(idx j).1, hlt1 j⟩, ⟨(idx j).2, hlt2 j⟩) : ℝ)|
           ≤ ∏ _j : Fin k, (1 : ℝ) :=
             Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦
-              abs_le.mpr (A (⟨(idx j).1, hlt1 j⟩, ⟨(idx j).2, hlt2 j⟩)).2
+              abs_le.mpr (A (⟨(idx j).1, hlt1 j⟩, ⟨(idx j).2, hlt2 j⟩)).property
         _ = 1 := by simp
     have heval (u : Fin N → ℝ) :
         (∫ Q, (∏ j : Fin k, overlapCoord (idx j).1 (idx j).2 Q)

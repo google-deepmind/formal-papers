@@ -47,6 +47,12 @@ All declarations are proved under standard Lean axioms.
   `MagneticDirichlet.eigenvalue_ge_polya_half`.
 * `MagneticDirichlet.rieszMean_aizenmanLieb`, `MagneticDirichlet.rieszMean_le_excess_weyl`,
   `MagneticDirichlet.countingLt_le_mul_rieszMean`, `MagneticDirichlet.rieszMean_le_of_upper_order`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

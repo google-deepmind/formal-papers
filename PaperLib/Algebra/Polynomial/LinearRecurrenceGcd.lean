@@ -38,6 +38,11 @@ annihilation and degree-bound sharpness witnesses.
   `Polynomial.Int.not_annihilatesSeq_gcd_sharpness`,
   `Polynomial.Rat.not_annihilatesSeq_gcd_sharpness`: concrete `2 ^ n` GCD witness and sharpness
   counterexample showing `P₁.natDegree + P₂.natDegree ≤ N` cannot be dropped.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

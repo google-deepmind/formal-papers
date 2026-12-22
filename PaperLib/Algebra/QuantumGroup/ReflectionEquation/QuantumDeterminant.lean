@@ -63,6 +63,11 @@ reflection matrix representations over the two-dimensional quantum torus.
   `ReflectionEquation.isUnit_ap_quantumTorusRep2`:
   noncommutative $3 \times 3$ and $2 \times 2$ reflection matrix representations over
   `QuantumTorus q` with invertible upper-right entries and minors.
+
+## References
+
+* Dmitry V. Talalaev, *RE-algebras, quasi-determinants and the full Toda system*,
+  arXiv:2406.07434 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ private theorem adj_swap_lt_iff {n : ℕ} (k : ℕ) (hk : k + 1 < n) (p : Fin n 
   let a : Fin n := ⟨k, Nat.lt_of_succ_lt hk⟩
   let b : Fin n := ⟨k + 1, hk⟩
   dsimp only
-  change (Equiv.swap a b i).1 < (Equiv.swap a b j).1 ↔ i.1 < j.1
+  change (Equiv.swap a b i).val < (Equiv.swap a b j).val ↔ i.val < j.val
   simp only [Equiv.swap_apply_def]
   split_ifs <;> simp_all [Fin.ext_iff, Prod.ext_iff, a, b] <;> omega
 
@@ -725,7 +730,7 @@ theorem gpsElement2_def {R₀ A : Type*} [CommRing R₀] [Ring A] [Algebra R₀ 
   rfl
 
 private def qExteriorTopPoly2 (idx : Fin 2 → Fin 2) : NCPoly4 :=
-  match (idx 0).1, (idx 1).1 with
+  match (idx 0).val, (idx 1).val with
   | 0, 1 => [([], LPoly.one)]
   | 1, 0 => [([], LPoly.neg (LPoly.qPow 1))]
   | _, _ => []
@@ -890,7 +895,7 @@ private theorem eval_gpsElement3NormPoly {R₀ A : Type*} [CommRing R₀] [Ring 
   rfl
 
 private def qExteriorTopPoly3 (idx : Fin 3 → Fin 3) : NCPoly9 :=
-  match (idx 0).1, (idx 1).1, (idx 2).1 with
+  match (idx 0).val, (idx 1).val, (idx 2).val with
   | 0, 1, 2 => [([], LPoly.one)]
   | 0, 2, 1 => [([], LPoly.neg (LPoly.qPow 1))]
   | 1, 0, 2 => [([], LPoly.neg (LPoly.qPow 1))]
@@ -1076,7 +1081,7 @@ upper-right entries `L 0 2`, `L 1 2` and `2 × 2` minor `L 0 2 * L 1 1 - q • (
 every unit `q : R₀ˣ`. -/
 noncomputable def quantumTorusRep3 {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
     Matrix (Fin 3) (Fin 3) (QuantumTorus q) :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 2 => QuantumTorus.basis (-1) 0 | 1, 1 => QuantumTorus.basis 2 0
     | 1, 2 => QuantumTorus.basis 0 1
     | 2, 1 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 4)) • QuantumTorus.basis 4 (-1)
@@ -1085,7 +1090,7 @@ noncomputable def quantumTorusRep3 {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
 
 /-- Definitional expansion of `ReflectionEquation.quantumTorusRep3`. -/
 theorem quantumTorusRep3_def {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
-    quantumTorusRep3 q = Matrix.of fun i j ↦ match i.1, j.1 with
+    quantumTorusRep3 q = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 2 => QuantumTorus.basis (-1) 0 | 1, 1 => QuantumTorus.basis 2 0
       | 1, 2 => QuantumTorus.basis 0 1
       | 2, 1 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 4)) • QuantumTorus.basis 4 (-1)
@@ -1095,7 +1100,7 @@ theorem quantumTorusRep3_def {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
 
 @[simp, grind =]
 theorem quantumTorusRep3_apply {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) (i j : Fin 3) :
-    quantumTorusRep3 q i j = match i.1, j.1 with
+    quantumTorusRep3 q i j = match i.val, j.val with
       | 0, 2 => QuantumTorus.basis (-1) 0 | 1, 1 => QuantumTorus.basis 2 0
       | 1, 2 => QuantumTorus.basis 0 1
       | 2, 1 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 4)) • QuantumTorus.basis 4 (-1)
@@ -1236,7 +1241,7 @@ theorem isUnit_schur2_quantumTorusRep3 {R₀ : Type*} [CommRing R₀] (q : R₀�
 upper-right entry `L 0 1` for every unit `q : R₀ˣ`. -/
 noncomputable def quantumTorusRep2 {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
     Matrix (Fin 2) (Fin 2) (QuantumTorus q) :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => QuantumTorus.basis 2 0 | 0, 1 => QuantumTorus.basis 0 1
     | 1, 0 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 4)) • QuantumTorus.basis 4 (-1)
     | 1, 1 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 2)) • QuantumTorus.basis 2 0
@@ -1244,7 +1249,7 @@ noncomputable def quantumTorusRep2 {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
 
 /-- Definitional expansion of `ReflectionEquation.quantumTorusRep2`. -/
 theorem quantumTorusRep2_def {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
-    quantumTorusRep2 q = Matrix.of fun i j ↦ match i.1, j.1 with
+    quantumTorusRep2 q = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => QuantumTorus.basis 2 0 | 0, 1 => QuantumTorus.basis 0 1
       | 1, 0 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 4)) • QuantumTorus.basis 4 (-1)
       | 1, 1 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 2)) • QuantumTorus.basis 2 0
@@ -1253,7 +1258,7 @@ theorem quantumTorusRep2_def {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) :
 
 @[simp, grind =]
 theorem quantumTorusRep2_apply {R₀ : Type*} [CommRing R₀] (q : R₀ˣ) (i j : Fin 2) :
-    quantumTorusRep2 q i j = match i.1, j.1 with
+    quantumTorusRep2 q i j = match i.val, j.val with
       | 0, 0 => QuantumTorus.basis 2 0 | 0, 1 => QuantumTorus.basis 0 1
       | 1, 0 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 4)) • QuantumTorus.basis 4 (-1)
       | 1, 1 => (-(((q⁻¹ : R₀ˣ) : R₀) ^ 2)) • QuantumTorus.basis 2 0

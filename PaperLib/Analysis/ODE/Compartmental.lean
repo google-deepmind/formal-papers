@@ -208,7 +208,7 @@ theorem clampCube_apply {ι : Type*} {l u : ℝ} (hlu : l ≤ u) (x : EuclideanS
 
 /-- The clamped vector `ODE.clampCube hlu x` always lies in `ODE.boxCube ι l u`. -/
 theorem clampCube_mem_boxCube {ι : Type*} {l u : ℝ} (hlu : l ≤ u) (x : EuclideanSpace ℝ ι) :
-    clampCube hlu x ∈ boxCube ι l u := fun i ↦ (Set.projIcc l u hlu (x i)).2
+    clampCube hlu x ∈ boxCube ι l u := fun i ↦ (Set.projIcc l u hlu (x i)).property
 
 /-- `ODE.clampCube hlu` fixes every point of `ODE.boxCube ι l u`. -/
 theorem clampCube_eq_self {ι : Type*} {l u : ℝ} (hlu : l ≤ u) {x : EuclideanSpace ℝ ι}
@@ -418,7 +418,7 @@ private noncomputable def picardIccOp {v : ℝ → E → E} {a b : ℝ} (hab : a
         fun _ _ ↦ mem_univ _).integrableOn_Icc
     have hprim := continuousOn_primitive_interval hI
     rw [uIcc_of_le hab] at hprim
-    exact (continuousOn_const.add hprim).comp_continuous continuous_subtype_val Subtype.prop
+    exact (continuousOn_const.add hprim).comp_continuous continuous_subtypeVal Subtype.prop
 
 private theorem dist_iterate_picardIccOp_le {v : ℝ → E → E} {a b : ℝ} (hab : a ≤ b) {L : ℝ≥0}
     (hv_cont : ∀ x, ContinuousOn (fun t ↦ v t x) (Icc a b))
@@ -438,19 +438,19 @@ private theorem dist_iterate_picardIccOp_le {v : ℝ → E → E} {a b : ℝ} (h
     have hint : ∀ W : C(Icc a b, E),
         IntervalIntegrable (fun s ↦ v s (IccExtend hab W s)) volume a t := fun W ↦
       ((continuousOn_comp hv_uc W.continuous.Icc_extend'.continuousOn fun _ _ ↦ mem_univ _).mono
-        (uIcc_subset_Icc ⟨le_rfl, hab⟩ t.2)).intervalIntegrable
+        (uIcc_subset_Icc ⟨le_rfl, hab⟩ t.property)).intervalIntegrable
     rw [iterate_succ_apply', iterate_succ_apply', dist_eq_norm]
     change ‖picard v a x₀ (IccExtend hab Y) t - picard v a x₀ (IccExtend hab Z) t‖ ≤ _
     rw [picard_apply, picard_apply, add_sub_add_left_eq_sub,
       ← intervalIntegral.integral_sub (hint Y) (hint Z)]
     calc ‖∫ s in a..t, (v s (IccExtend hab Y s) - v s (IccExtend hab Z s))‖
       _ ≤ ∫ s in a..t, (L : ℝ) * (((L : ℝ) * (s - a)) ^ n / n ! * dist y z) := by
-          refine norm_integral_le_of_norm_le t.2.1 (Eventually.of_forall fun s hst ↦ ?_)
+          refine norm_integral_le_of_norm_le t.property.1 (Eventually.of_forall fun s hst ↦ ?_)
             (Continuous.intervalIntegrable (by fun_prop) _ _)
-          have hs' : s ∈ Icc a b := ⟨hst.1.le, hst.2.trans t.2.2⟩
+          have hs' : s ∈ Icc a b := ⟨hst.1.le, hst.2.trans t.property.2⟩
           rw [IccExtend_of_mem hab _ hs', IccExtend_of_mem hab _ hs']
           exact ((hv_lip s hs').norm_sub_le _ _).trans
-            (mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using ih ⟨s, hs'⟩) L.2)
+            (mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using ih ⟨s, hs'⟩) L.val_nonneg)
       _ = ((L : ℝ) * (t - a)) ^ (n + 1) / (n + 1)! * dist y z := by
           have hpull : ∫ s in a..t, (L : ℝ) * (((L : ℝ) * (s - a)) ^ n / n ! * dist y z) =
               (L : ℝ) ^ (n + 1) * dist y z / n ! * ∫ s in a..t, (s - a) ^ n := by
@@ -488,9 +488,9 @@ theorem existsUnique_sol_on_Icc_of_lipschitz [CompleteSpace E]
     rw [Real.coe_toNNReal _ h0, ContinuousMap.dist_le (by positivity)]
     intro t
     refine (dist_iterate_picardIccOp_le hab hv_cont hv_lip x₀ n y z t).trans ?_
-    have h1 : 0 ≤ (L : ℝ) * (t - a) := mul_nonneg L.2 (sub_nonneg.mpr t.2.1)
+    have h1 : 0 ≤ (L : ℝ) * (t - a) := mul_nonneg L.val_nonneg (sub_nonneg.mpr t.property.1)
     have h2 : (L : ℝ) * (t - a) ≤ (L : ℝ) * (b - a) :=
-      mul_le_mul_of_nonneg_left (sub_le_sub_right t.2.2 a) L.2
+      mul_le_mul_of_nonneg_left (sub_le_sub_right t.property.2 a) L.val_nonneg
     gcongr
   obtain ⟨y, hy⟩ : ∃ y, IsFixedPt (picardIccOp hab hv_cont hv_lip x₀) y :=
     ⟨_, hC.isFixedPt_fixedPoint_iterate⟩
@@ -602,7 +602,7 @@ theorem existsUnique_simplex_sol_on_Icc
       ((hv_lip t ht).dist_le_mul _ (clampCube_mem_boxCube hN y) _
         (clampCube_mem_boxCube hN z)).trans <| mul_le_mul_of_nonneg_left
           (by simpa only [NNReal.coe_one, one_mul] using
-            (lipschitzWith_one_clampCube hN).dist_le_mul y z) L.2
+            (lipschitzWith_one_clampCube hN).dist_le_mul y z) L.val_nonneg
   obtain ⟨x, hx_cont, hx_a, hx_dIcc, hx_dIoo, -, -⟩ := existsUnique_sol_on_Icc_of_lipschitz hab
     (fun y ↦ hv_cont (clampCube hN y) (clampCube_mem_boxCube hN y)) hvClamp_lip x₀
   have hx_simplex : ∀ t ∈ Icc a b, x t ∈ massSimplex ι N :=

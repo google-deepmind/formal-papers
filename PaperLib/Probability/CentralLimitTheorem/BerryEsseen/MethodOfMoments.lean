@@ -169,7 +169,9 @@ theorem norm_exp_I_mul_sub_sum_range_le (n : ℕ) (u : ℝ) :
 theorem memLp_id_of_integrable_abs_pow {μ : Measure ℝ} {m : ℕ}
     (hint : Integrable (fun x : ℝ ↦ |x| ^ m) μ) : MemLp (id : ℝ → ℝ) m μ := by
   rcases eq_or_ne m 0 with rfl | hm
-  · simpa using memLp_zero_iff_aestronglyMeasurable.mpr aestronglyMeasurable_id
+  · have : IsFiniteMeasure μ :=
+      (integrable_const_iff.mp (by simpa using hint)).resolve_left one_ne_zero
+    simpa using memLp_zero_iff.mpr ⟨aestronglyMeasurable_id, measure_lt_top μ _⟩
   · have hm_coe : ((m : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr hm
     have htop : ((m : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top m
     refine (memLp_norm_rpow_iff (q := (m : ℝ≥0∞)) aestronglyMeasurable_id hm_coe htop).mp ?_
@@ -539,8 +541,8 @@ theorem tendstoInDistribution_gaussianReal_of_moments
     (hmom : ∀ k : ℕ, Tendsto (fun i ↦ ∫ ω, X i ω ^ k ∂(P i)) l
       (𝓝 (∫ x : ℝ, x ^ k ∂gaussianReal m v))) : TendstoInDistribution X l Z P P' := by
   refine ⟨hX, hZ.aemeasurable, ?_⟩
-  have hlim_eq : (⟨P'.map Z, inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨gaussianReal m v, inferInstance⟩ := ProbabilityMeasure.toMeasure_injective hZ.map_eq
+  have hlim_eq : (P'.map Z).toProbabilityMeasure = ⟨gaussianReal m v, inferInstance⟩ :=
+    ProbabilityMeasure.toMeasure_injective (by simpa using hZ.map_eq)
   rw [hlim_eq]
   exact tendsto_probabilityMeasure_gaussianReal_of_moments m v
     (fun k ↦ (hX_int k).mono fun i hi ↦

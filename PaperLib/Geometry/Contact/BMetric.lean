@@ -44,6 +44,11 @@ and `TauCeti.Manifold.ContMDiffNondegenerateMetric` without proxy structures.
   `standardAlmostContact21`, `standardBMetricBilin21`, `semidirectBMetric3`,
   `not_isBMetric_posDef_standardAlmostContact21`, `isCosymplectic_semidirectBMetric3_zero`,
   `not_isCosymplectic_semidirectBMetric3_id`.
+
+## References
+
+* Marta Teofilova, *Linear Connections on Normal Almost Contact Manifolds with Norden Metric*,
+  arXiv:1104.5342 (2011) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -243,11 +248,11 @@ theorem trace_φ_eq_zero (S : AlmostContactStructure V) : LinearMap.trace ℝ V 
     · change (c.repr (S.φ (c (Sum.inl (k, 1))))) (Sum.inl (k, 1)) = 0
       have hmap : S.φ (c (Sum.inl (k, 1))) = -c (Sum.inl (k, 0)) := by
         rw [hc, hc, hb k]; exact congrArg Subtype.val (S.kerAlmostComplex.apply_apply (b (k, 0)))
-      rw [hmap, map_neg, Finsupp.coe_neg, Pi.neg_apply, c.repr_self]; simp
+      rw [hmap, map_neg, FunLike.coe_neg, Pi.neg_apply, c.repr_self]; simp
   have hright : ∑ u : Unit, c.repr (S.φ (c (Sum.inr u))) (Sum.inr u) = 0 := by
     refine Finset.sum_eq_zero fun u _ ↦ ?_
     have hcu : c (Sum.inr u) = S.ξ := by simp [c, eker, bξ]
-    rw [hcu, S.φ_ξ, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [hcu, S.φ_ξ, map_zero, FunLike.coe_zero, Pi.zero_apply]
   rw [hleft, hright, add_zero]
 
 namespace IsBMetric
@@ -551,7 +556,7 @@ theorem mdifferentiableAt_η_apply {Y : Π x : M, TangentSpace I x} {x : M}
     (hY : MDiffAt (T% Y) x) : MDiffAt (fun y ↦ S.η y (Y y)) x := by
   rw [show (fun y ↦ S.η y (Y y)) = fun y ↦ S.metric y (S.ξ y) (Y y) from
     funext fun y ↦ (S.metric_ξ_apply y (Y y)).symm]
-  exact S.metric.mdifferentiableAt_apply (S.mdifferentiableAt_ξ x) hY
+  exact S.metric.mdifferentiableAt_apply (by simp) (S.mdifferentiableAt_ξ x) hY
 
 /-- The tensor product `η ⊗ η` is a smooth section of the bundle of continuous bilinear forms. -/
 theorem contMDiff_etaTensor :
@@ -567,7 +572,7 @@ theorem contMDiff_etaTensor :
   let _ : NormedSpace ℝ (E →L[ℝ] ℝ) := inferInstance
   let _ : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
   let _ : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
-  have hp := ((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).contDiff.comp_contMDiffAt
+  have hp := ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ)).contDiff.comp_contMDiffAt
     hη).clm_apply hη
   refine hp.congr_of_eventuallyEq ?_
   filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds

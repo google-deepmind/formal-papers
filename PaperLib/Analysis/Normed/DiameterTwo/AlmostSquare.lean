@@ -59,6 +59,8 @@ and canonical sequence-space witnesses.
   DOI `10.1007/978-1-4612-0603-3`.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. W. Weis, *Analysis in Banach Spaces*,
   Springer, 2016, DOI `10.1007/978-3-319-48520-1`.
+* Stefano Ciaci, *Locally almost square Banach lattices*, arXiv:2210.13306 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -430,7 +432,8 @@ theorem not_finiteDimensional_of_isLASQ {E : Type*} [NormedAddCommGroup E] [Norm
   have he_norm_le : ‖e‖ ≤ 1 := mem_closedBall_zero_iff.mp (extremePoints_subset he_ext)
   have hfe_ge : 1 ≤ f e := by
     have h1 : f u = 1 := by simpa [hu_norm] using hf_val
-    linarith [he_max u (mem_closedBall_zero_iff.mpr hu_norm.le)]
+    rw [← h1]
+    exact he_max (mem_closedBall_zero_iff.mpr hu_norm.le)
   have hfe_le : f e ≤ ‖e‖ :=
     (Real.le_norm_self _).trans ((f.le_opNorm e).trans (by rw [hf_norm, one_mul]))
   have he_sphere : e ∈ Metric.sphere (0 : E) 1 := by
@@ -477,7 +480,7 @@ private lemma exists_fin_strongDual_ball_subset_weakSpace {E : Type*} [Seminorme
     Metric.mem_nhds_iff.mp (by simpa [f] using ht_nhds φ)
   by_cases hI : I.Nonempty
   · let δ : ℝ := I.inf' hI r
-    refine ⟨I.card, fun j ↦ (I.equivFin.symm j).1, δ,
+    refine ⟨I.card, fun j ↦ (I.equivFin.symm j).val, δ,
       (Finset.lt_inf'_iff hI).mpr fun φ _ ↦ hr_pos φ, fun x hx ↦ ?_⟩
     rw [Set.mem_preimage, ← hW_eq, Set.mem_preimage]
     refine hpi_sub fun φ hφ ↦ hr_sub φ ?_
@@ -546,7 +549,7 @@ theorem IsWASQ.hasD2P {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [No
     fun n ↦ hball_of n (y - x n) ((le_max_right _ _).trans (le_max_right 1 _))
   have hweak_coord : ∀ j : Fin m, Tendsto (fun n ↦ g j (x n)) atTop (𝓝 0) := fun j ↦ by
     have heval : Continuous (fun w : WeakSpace ℝ E ↦ g j ((toWeakSpace ℝ E).symm w)) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ E).flip (g j)
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (hB := WeakSpace.isWeak) (g j)
     simpa [Function.comp_def] using (heval.tendsto 0).comp hweak
   have hU_of : ∀ (wseq : ℕ → E),
       (∀ j : Fin m, Tendsto (fun n ↦ g j (wseq n)) atTop (𝓝 (g j z₀))) →

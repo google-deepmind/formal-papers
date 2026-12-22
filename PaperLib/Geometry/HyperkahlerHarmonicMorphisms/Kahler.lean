@@ -372,7 +372,7 @@ theorem IsRiemannianHermitian.mextDeriv_fundamentalTwoForm_eq
     (hcov : cov.IsLeviCivitaConnection I)
     {J : SmoothAlmostComplexStructure I M} (hJ : J.IsRiemannianHermitian)
     (x : M) (u v w : TangentSpace I x) :
-    mextDeriv J.fundamentalTwoForm.1 x ![u, v, w] =
+    mextDeriv J.fundamentalTwoForm.val x ![u, v, w] =
       ⟪cov.hom cov J.toEndomorphism x u v, w⟫ +
         ⟪cov.hom cov J.toEndomorphism x v w, u⟫ +
         ⟪cov.hom cov J.toEndomorphism x w u, v⟫ := by
@@ -383,7 +383,7 @@ theorem IsRiemannianHermitian.mextDeriv_fundamentalTwoForm_eq
   have hJm := J.toEndomorphism.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hd := mextDeriv_apply_two (J.fundamentalTwoForm.mdifferentiableAt x) hU hV hW
   have he (A B : Π y : M, TangentSpace I y) :
-      (fun y ↦ J.fundamentalTwoForm.1 y ![A y, B y]) = fun y ↦ ⟪J y (A y), B y⟫ :=
+      (fun y ↦ J.fundamentalTwoForm.val y ![A y, B y]) = fun y ↦ ⟪J y (A y), B y⟫ :=
     funext fun y ↦ (SmoothBundleForm.eval₂_apply J.fundamentalTwoForm y (A y) (B y)).symm.trans
       (hJ.fundamentalTwoForm_eval₂_eq y (A y) (B y))
   rw [he, he, he, ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
@@ -429,8 +429,8 @@ theorem IsRiemannianHermitian.two_mul_inner_hom_eq
     {J : SmoothAlmostComplexStructure I M} (hJ : J.IsRiemannianHermitian)
     (x : M) (u v w : TangentSpace I x) :
     2 * ⟪cov.hom cov J.toEndomorphism x u v, w⟫ =
-      mextDeriv J.fundamentalTwoForm.1 x ![u, v, w] -
-        mextDeriv J.fundamentalTwoForm.1 x ![u, J x v, J x w] - ⟪J x (J.nijenhuis x v w), u⟫ := by
+      mextDeriv J.fundamentalTwoForm.val x ![u, v, w] -
+        mextDeriv J.fundamentalTwoForm.val x ![u, J x v, J x w] - ⟪J x (J.nijenhuis x v w), u⟫ := by
   have hd1 := hJ.mextDeriv_fundamentalTwoForm_eq hcov x u v w
   have hd2 := hJ.mextDeriv_fundamentalTwoForm_eq hcov x u (J x v) (J x w)
   have hN := J.nijenhuis_eq_covariant hcov.torsion x v w
@@ -460,8 +460,8 @@ theorem IsRiemannianHermitian.two_mul_inner_leviCivita_hom_eq
     {J : SmoothAlmostComplexStructure I M} (hJ : J.IsRiemannianHermitian)
     (x : M) (u v w : TangentSpace I x) :
     2 * ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x u v, w⟫ =
-      mextDeriv J.fundamentalTwoForm.1 x ![u, v, w] -
-        mextDeriv J.fundamentalTwoForm.1 x ![u, J x v, J x w] - ⟪J x (J.nijenhuis x v w), u⟫ :=
+      mextDeriv J.fundamentalTwoForm.val x ![u, v, w] -
+        mextDeriv J.fundamentalTwoForm.val x ![u, J x v, J x w] - ⟪J x (J.nijenhuis x v w), u⟫ :=
   hJ.two_mul_inner_hom_eq (isLeviCivitaConnection_leviCivitaConnection I) x u v w
 
 /-- **Real-manifold Kähler equivalence**: a Riemannian-Hermitian structure `J` is Kähler (`∇ J = 0`)
@@ -483,8 +483,8 @@ theorem IsRiemannianHermitian.isKahlerStructure_iff_isClosed_and_nijenhuis_eq_ze
     refine ⟨hJ, fun x u v ↦ ext_inner_right ℝ fun w ↦ ?_⟩
     have hid := hJ.two_mul_inner_leviCivita_hom_eq x u v w
     rw [(SmoothForm.isClosed_def _).mp hclosed, hN] at hid
-    simp only [Pi.zero_apply, ContinuousAlternatingMap.coe_zero, zero_apply,
-      (J.toEndomorphism x).map_zero, inner_zero_left, sub_zero] at hid ⊢
+    simp only [Pi.zero_apply, zero_apply, (J.toEndomorphism x).map_zero, inner_zero_left,
+      sub_zero] at hid ⊢
     linarith
 
 /-- Unconditional Kähler equivalence: `J.IsKahlerStructure ↔ J.IsRiemannianHermitian ∧

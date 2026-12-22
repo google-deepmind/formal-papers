@@ -24,7 +24,7 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 For a real inner product space `E` and a finite index set `J`, the *oblique manifold*
 `Optimization.obliqueManifold E J` is the subset of the Hilbert direct sum `WithLp 2 (J → E)`
-consisting of families `X` of unit vectors (`∀ j : J, ‖X.ofLp j‖ = 1`). When
+consisting of families `X` of unit vectors (`∀ j: J, ‖X.ofLp j‖ = 1`). When
 `E = EuclideanSpace ℝ I` with `I` finite, `Matrix.obliqueAmbientEquiv I J` identifies
 `Matrix I J ℝ` linearly with `WithLp 2 (J → EuclideanSpace ℝ I)` so that the ambient inner product
 is the Frobenius inner product `(Aᵀ * B).trace` and membership in the oblique manifold is the
@@ -64,29 +64,35 @@ Hessian of smoothly extended ambient functions.
 
 ## Source correspondence
 
-- `\label{subsec:opt_riem_oblique}`: oblique manifold geometry and extrinsic calculus (Absil,
+- oblique manifold geometry and extrinsic calculus (Absil,
   Mahony, and Sepulchre, *Optimization Algorithms on Matrix Manifolds*, Princeton University Press,
   2008, §3.3; Boumal, *An Introduction to Optimization on Smooth Manifolds*, Cambridge University
   Press, 2023, §7.4).
-- `\label{def:opt_oblique_manifold}`: `Optimization.columnNormSq`,
+- `Optimization.columnNormSq`,
   `Optimization.columnNormSqDeriv`, `Optimization.obliqueManifold`, `Optimization.obliqueModel`,
   `Optimization.obliqueRoundMetric`, `Optimization.obliqueTangentSubmodule`,
   `Optimization.obliqueTangentEquiv`, `Optimization.obliqueTangentProj`, `Matrix.ddiag`,
   `Matrix.IsOblique`, `Matrix.toObliqueAmbient`, `Matrix.ofObliqueAmbient`,
   `Matrix.obliqueAmbientEquiv`.
-- `\label{thm:opt_oblique_submanifold}`: `Optimization.mem_obliqueManifold_iff`,
+- `Optimization.mem_obliqueManifold_iff`,
   `Optimization.isCompact_obliqueManifold`, `Optimization.nonempty_obliqueManifold_iff`,
   `Optimization.contMDiff_coe_obliqueManifold`, `Optimization.range_mfderiv_coe_obliqueManifold`,
   `Optimization.injective_mfderiv_coe_obliqueManifold`,
   `Optimization.inner_tangentSpace_obliqueManifold`,
   `Optimization.norm_tangentSpace_obliqueManifold`.
-- `\label{thm:opt_oblique_grad_hess}`:
+-
   `Optimization.mvfderiv_coe_mgradient_comp_coe_obliqueManifold`,
   `Optimization.mgradient_comp_coe_obliqueManifold_eq_zero_iff`,
   `Optimization.hessian_comp_coe_obliqueManifold`,
   `Optimization.hessian_comp_coe_obliqueManifold_self`,
   `Matrix.ofObliqueAmbient_obliqueTangentProj`,
   `Optimization.exists_obliqueManifold_fin_two_witness`.
+
+## References
+
+* Can Yaras, Peng Wang, Zhihui Zhu, Laura Balzano, Qing Qu, *Neural Collapse with Normalized
+  Features: A Geometric Analysis over the Riemannian Manifold*, arXiv:2209.09211 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,7 +350,7 @@ variable {E J} in
 theorem range_mfderiv_coe_obliqueManifold [FiniteDimensional ℝ E] (X : obliqueManifold E J) :
     (mfderiv (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E))
       ((↑) : obliqueManifold E J → WithLp 2 (J → E)) X).range =
-      (columnNormSqDeriv E J X.1).ker :=
+      (columnNormSqDeriv E J X.val).ker :=
   TauCeti.range_mfderiv_coe_levelSet (fun Y _ ↦ hasStrictFDerivAt_columnNormSq E J Y)
     (fun _ _ ↦ ContinuousLinearMap.isFredholm_of_finiteDimensional _)
     (fun _ hY ↦ columnNormSqDeriv_surjective (mem_obliqueManifold_iff.1 hY))
@@ -367,7 +373,8 @@ theorem injective_mvfderiv_coe_obliqueManifold [FiniteDimensional ℝ E] (X : ob
       ((↑) : obliqueManifold E J → WithLp 2 (J → E)) X) := by
   intro v w hvw
   apply injective_mfderiv_coe_obliqueManifold X
-  rwa [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, hvw]
 
 /-- Analytic Riemannian metric on `Optimization.obliqueManifold E J` induced by the ambient
 Hilbert direct sum `WithLp 2 (J → E)`. -/
@@ -412,26 +419,26 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {J : Type
 space at `X : obliqueManifold E J`, acting columnwise by
 `j ↦ Z.ofLp j - ⟪X.1.ofLp j, Z.ofLp j⟫_ℝ • X.1.ofLp j`. -/
 def obliqueTangentProj (X : obliqueManifold E J) (Z : WithLp 2 (J → E)) : WithLp 2 (J → E) :=
-  WithLp.toLp 2 fun j ↦ Z.ofLp j - ⟪X.1.ofLp j, Z.ofLp j⟫_ℝ • X.1.ofLp j
+  WithLp.toLp 2 fun j ↦ Z.ofLp j - ⟪X.val.ofLp j, Z.ofLp j⟫_ℝ • X.val.ofLp j
 
 theorem obliqueTangentProj_def (X : obliqueManifold E J) (Z : WithLp 2 (J → E)) :
     obliqueTangentProj X Z =
-      WithLp.toLp 2 fun j ↦ Z.ofLp j - ⟪X.1.ofLp j, Z.ofLp j⟫_ℝ • X.1.ofLp j := by
+      WithLp.toLp 2 fun j ↦ Z.ofLp j - ⟪X.val.ofLp j, Z.ofLp j⟫_ℝ • X.val.ofLp j := by
   rw [obliqueTangentProj]
 
 @[simp]
 theorem ofLp_obliqueTangentProj (X : obliqueManifold E J) (Z : WithLp 2 (J → E)) (j : J) :
-    (obliqueTangentProj X Z).ofLp j = Z.ofLp j - ⟪X.1.ofLp j, Z.ofLp j⟫_ℝ • X.1.ofLp j := by
+    (obliqueTangentProj X Z).ofLp j = Z.ofLp j - ⟪X.val.ofLp j, Z.ofLp j⟫_ℝ • X.val.ofLp j := by
   rw [obliqueTangentProj, WithLp.ofLp_toLp]
 
 /-- Extrinsic tangent subspace `{U : WithLp 2 (J → E) | ∀ j, ⟪X.1.ofLp j, U.ofLp j⟫_ℝ = 0}` at
 `X : obliqueManifold E J`. -/
 def obliqueTangentSubmodule (X : obliqueManifold E J) : Submodule ℝ (WithLp 2 (J → E)) :=
-  (columnNormSqDeriv E J X.1).ker
+  (columnNormSqDeriv E J X.val).ker
 
 @[simp]
 theorem mem_obliqueTangentSubmodule_iff {X : obliqueManifold E J} {U : WithLp 2 (J → E)} :
-    U ∈ obliqueTangentSubmodule X ↔ ∀ j : J, ⟪X.1.ofLp j, U.ofLp j⟫_ℝ = 0 := by
+    U ∈ obliqueTangentSubmodule X ↔ ∀ j : J, ⟪X.val.ofLp j, U.ofLp j⟫_ℝ = 0 := by
   rw [obliqueTangentSubmodule, LinearMap.mem_ker, funext_iff]
   simp [columnNormSqDeriv_apply]
 
@@ -440,8 +447,8 @@ theorem obliqueTangentProj_mem (X : obliqueManifold E J) (Z : WithLp 2 (J → E)
     obliqueTangentProj X Z ∈ obliqueTangentSubmodule X := by
   rw [mem_obliqueTangentSubmodule_iff]
   intro j
-  have hnorm : ⟪X.1.ofLp j, X.1.ofLp j⟫_ℝ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_ofLp_of_mem_obliqueManifold X.2 j, one_pow]
+  have hnorm : ⟪X.val.ofLp j, X.val.ofLp j⟫_ℝ = 1 := by
+    rw [real_inner_self_eq_norm_sq, norm_ofLp_of_mem_obliqueManifold X.property j, one_pow]
   rw [ofLp_obliqueTangentProj, inner_sub_right, real_inner_smul_right, hnorm]
   ring
 
@@ -498,13 +505,13 @@ private theorem range_mvfderiv_coe_obliqueManifold (X : obliqueManifold E J) :
   simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, obliqueTangentSubmodule,
     ← range_mfderiv_coe_obliqueManifold X]
   refine exists_congr fun v ↦ ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   rfl
 
 /-- Every tangent vector to `obliqueManifold E J` is columnwise orthogonal to `X`. -/
 theorem inner_ofLp_mvfderiv_coe_obliqueManifold (X : obliqueManifold E J)
     (v : TangentSpace (obliqueModel E J) X) (j : J) :
-    ⟪X.1.ofLp j, (mvfderiv (obliqueModel E J) ιOB X v).ofLp j⟫_ℝ = 0 := by
+    ⟪X.val.ofLp j, (mvfderiv (obliqueModel E J) ιOB X v).ofLp j⟫_ℝ = 0 := by
   have hmem : mvfderiv (obliqueModel E J) ιOB X v ∈ obliqueTangentSubmodule X := by
     rw [← range_mvfderiv_coe_obliqueManifold X]
     exact LinearMap.mem_range_self _ v
@@ -530,16 +537,16 @@ theorem coe_obliqueTangentEquiv_apply (X : obliqueManifold E J)
 
 theorem mvfderiv_coe_obliqueTangentEquiv_symm (X : obliqueManifold E J)
     (U : ↥(obliqueTangentSubmodule X)) :
-    mvfderiv (obliqueModel E J) ιOB X ((obliqueTangentEquiv X).symm U) = U.1 := by
+    mvfderiv (obliqueModel E J) ιOB X ((obliqueTangentEquiv X).symm U) = U.val := by
   rw [← coe_obliqueTangentEquiv_apply, LinearIsometryEquiv.apply_symm_apply]
 
 /-- Differential of the ambient linear functional `Y ↦ ⟪A, Y.1⟫_ℝ` on `obliqueManifold E J`. -/
 theorem mvfderiv_inner_coe_obliqueManifold (A : WithLp 2 (J → E)) (X : obliqueManifold E J)
     (v : TangentSpace (obliqueModel E J) X) :
-    mvfderiv (obliqueModel E J) (fun Y : obliqueManifold E J ↦ ⟪A, Y.1⟫_ℝ) X v =
+    mvfderiv (obliqueModel E J) (fun Y : obliqueManifold E J ↦ ⟪A, Y.val⟫_ℝ) X v =
       ⟪A, mvfderiv (obliqueModel E J) ιOB X v⟫_ℝ := by
-  have h : (fun Y : obliqueManifold E J ↦ ⟪A, Y.1⟫_ℝ) = innerSL ℝ A ∘ ιOB :=
-    funext fun Y ↦ (innerSL_apply_apply ℝ A Y.1).symm
+  have h : (fun Y : obliqueManifold E J ↦ ⟪A, Y.val⟫_ℝ) = innerSL ℝ A ∘ ιOB :=
+    funext fun Y ↦ (innerSL_apply_apply ℝ A Y.val).symm
   rw [h, (innerSL ℝ A).mvfderiv_comp_apply
     ((contMDiff_coe_obliqueManifold E J (r := 1) X).mdifferentiableAt one_ne_zero),
     innerSL_apply_apply]
@@ -549,14 +556,14 @@ theorem mvfderiv_coe_mgradient_inner_coe_obliqueManifold (A : WithLp 2 (J → E)
     (X : obliqueManifold E J) :
     mvfderiv (obliqueModel E J) ιOB X
       (TauCeti.Manifold.mgradient (obliqueModel E J)
-        (fun Y : obliqueManifold E J ↦ ⟪A, Y.1⟫_ℝ) X) =
+        (fun Y : obliqueManifold E J ↦ ⟪A, Y.val⟫_ℝ) X) =
       obliqueTangentProj X A := by
   let u : TangentSpace (obliqueModel E J) X :=
     (obliqueTangentEquiv X).symm ⟨obliqueTangentProj X A, obliqueTangentProj_mem X A⟩
   have hu : mvfderiv (obliqueModel E J) ιOB X u = obliqueTangentProj X A :=
     mvfderiv_coe_obliqueTangentEquiv_symm X _
   have hgrad : TauCeti.Manifold.mgradient (obliqueModel E J)
-      (fun Y : obliqueManifold E J ↦ ⟪A, Y.1⟫_ℝ) X = u := by
+      (fun Y : obliqueManifold E J ↦ ⟪A, Y.val⟫_ℝ) X = u := by
     refine (TauCeti.Manifold.eq_mgradient_iff.2 fun v ↦ ?_).symm
     have hv : mvfderiv (obliqueModel E J) ιOB X v ∈ obliqueTangentSubmodule X :=
       mem_obliqueTangentSubmodule_iff.2 (inner_ofLp_mvfderiv_coe_obliqueManifold X v)
@@ -568,14 +575,14 @@ theorem mvfderiv_coe_mgradient_inner_coe_obliqueManifold (A : WithLp 2 (J → E)
 `F : WithLp 2 (J → E) → ℝ` differentiable at `X.1`, the Riemannian gradient of `F ∘ (↑)` at `X`,
 read in `WithLp 2 (J → E)`, is `obliqueTangentProj X (gradient F X.1)`. -/
 theorem mvfderiv_coe_mgradient_comp_coe_obliqueManifold
-    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : DifferentiableAt ℝ F X.1) :
+    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : DifferentiableAt ℝ F X.val) :
     mvfderiv (obliqueModel E J) ιOB X
       (TauCeti.Manifold.mgradient (obliqueModel E J) (F ∘ ιOB) X) =
-      obliqueTangentProj X (gradient F X.1) := by
+      obliqueTangentProj X (gradient F X.val) := by
   let u : TangentSpace (obliqueModel E J) X :=
     (obliqueTangentEquiv X).symm
-      ⟨obliqueTangentProj X (gradient F X.1), obliqueTangentProj_mem X (gradient F X.1)⟩
-  have hu : mvfderiv (obliqueModel E J) ιOB X u = obliqueTangentProj X (gradient F X.1) :=
+      ⟨obliqueTangentProj X (gradient F X.val), obliqueTangentProj_mem X (gradient F X.val)⟩
+  have hu : mvfderiv (obliqueModel E J) ιOB X u = obliqueTangentProj X (gradient F X.val) :=
     mvfderiv_coe_obliqueTangentEquiv_symm X _
   have hι : MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E)) ιOB X :=
     (contMDiff_coe_obliqueManifold E J (r := 1) X).mdifferentiableAt one_ne_zero
@@ -583,8 +590,8 @@ theorem mvfderiv_coe_mgradient_comp_coe_obliqueManifold
     refine (TauCeti.Manifold.eq_mgradient_iff.2 fun v ↦ ?_).symm
     have hv : mvfderiv (obliqueModel E J) ιOB X v ∈ obliqueTangentSubmodule X :=
       mem_obliqueTangentSubmodule_iff.2 (inner_ofLp_mvfderiv_coe_obliqueManifold X v)
-    have hdual : ⟪gradient F X.1, mvfderiv (obliqueModel E J) ιOB X v⟫_ℝ =
-        fderiv ℝ F X.1 (mvfderiv (obliqueModel E J) ιOB X v) := by
+    have hdual : ⟪gradient F X.val, mvfderiv (obliqueModel E J) ιOB X v⟫_ℝ =
+        fderiv ℝ F X.val (mvfderiv (obliqueModel E J) ιOB X v) := by
       rw [gradient, InnerProductSpace.toDual_symm_apply]
     rw [inner_tangentSpace_obliqueManifold, hu, inner_obliqueTangentProj_of_mem _ hv,
       TauCeti.mvfderiv_comp_apply_of_differentiableAt hF hι v, ← hdual]
@@ -593,9 +600,9 @@ theorem mvfderiv_coe_mgradient_comp_coe_obliqueManifold
 /-- First-order Riemannian criticality on `Optimization.obliqueManifold E J` is equivalent to
 vanishing of `obliqueTangentProj X (gradient F X.1)`. -/
 theorem mgradient_comp_coe_obliqueManifold_eq_zero_iff
-    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : DifferentiableAt ℝ F X.1) :
+    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : DifferentiableAt ℝ F X.val) :
     TauCeti.Manifold.mgradient (obliqueModel E J) (F ∘ ιOB) X = 0 ↔
-      obliqueTangentProj X (gradient F X.1) = 0 := by
+      obliqueTangentProj X (gradient F X.val) = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← mvfderiv_coe_mgradient_comp_coe_obliqueManifold hF, h, map_zero]
   · apply injective_mvfderiv_coe_obliqueManifold X
@@ -604,10 +611,10 @@ theorem mgradient_comp_coe_obliqueManifold_eq_zero_iff
 private def heightObliqueField (A : WithLp 2 (J → E)) (X : obliqueManifold E J) :
     TangentSpace (obliqueModel E J) X :=
   TauCeti.Manifold.mgradient (obliqueModel E J)
-    (fun Y : obliqueManifold E J ↦ ⟪A, Y.1⟫_ℝ) X
+    (fun Y : obliqueManifold E J ↦ ⟪A, Y.val⟫_ℝ) X
 
 private theorem contMDiff_heightOblique (A : WithLp 2 (J → E)) :
-    ContMDiff (obliqueModel E J) 𝓘(ℝ) ω (fun Y : obliqueManifold E J ↦ ⟪A, Y.1⟫_ℝ) :=
+    ContMDiff (obliqueModel E J) 𝓘(ℝ) ω (fun Y : obliqueManifold E J ↦ ⟪A, Y.val⟫_ℝ) :=
   (innerSL ℝ A).contDiff.contMDiff.comp (contMDiff_coe_obliqueManifold E J)
 
 private theorem contMDiff_heightObliqueField (A : WithLp 2 (J → E)) :
@@ -654,12 +661,12 @@ private theorem mvfderiv_mvfderiv_coe_heightObliqueField (B : WithLp 2 (J → E)
     mvfderiv (obliqueModel E J)
       (fun Y ↦ mvfderiv (obliqueModel E J) ιOB Y (heightObliqueField B Y)) X v =
       WithLp.toLp 2 fun j ↦
-        -(⟪(mvfderiv (obliqueModel E J) ιOB X v).ofLp j, B.ofLp j⟫_ℝ • X.1.ofLp j +
-          ⟪X.1.ofLp j, B.ofLp j⟫_ℝ • (mvfderiv (obliqueModel E J) ιOB X v).ofLp j) := by
+        -(⟪(mvfderiv (obliqueModel E J) ιOB X v).ofLp j, B.ofLp j⟫_ℝ • X.val.ofLp j +
+          ⟪X.val.ofLp j, B.ofLp j⟫_ℝ • (mvfderiv (obliqueModel E J) ιOB X v).ofLp j) := by
   classical
   have heq : (fun Y ↦ mvfderiv (obliqueModel E J) ιOB Y (heightObliqueField B Y)) =
       fun Y : obliqueManifold E J ↦
-        B - ∑ j : J, ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j) := by
+        B - ∑ j : J, ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j) := by
     funext Y
     rw [heightObliqueField, mvfderiv_coe_mgradient_inner_coe_obliqueManifold]
     ext j'
@@ -668,25 +675,25 @@ private theorem mvfderiv_mvfderiv_coe_heightObliqueField (B : WithLp 2 (J → E)
   have hι : MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E)) ιOB X :=
     (contMDiff_coe_obliqueManifold E J (r := 1) X).mdifferentiableAt one_ne_zero
   have hcol : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, E)
-      (fun Y : obliqueManifold E J ↦ Y.1.ofLp j) X := fun j ↦
+      (fun Y : obliqueManifold E J ↦ Y.val.ofLp j) X := fun j ↦
     (evalColCLM E J j).mdifferentiableAt.comp X hι
   have hsc : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ)
-      (fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ) X := fun j ↦
+      (fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ) X := fun j ↦
     (innerSL ℝ (B.ofLp j)).mdifferentiableAt.comp X (hcol j)
   have hvec : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E))
-      (fun Y : obliqueManifold E J ↦ embedColCLM E J j (Y.1.ofLp j)) X := fun j ↦
+      (fun Y : obliqueManifold E J ↦ embedColCLM E J j (Y.val.ofLp j)) X := fun j ↦
     (embedColCLM E J j).mdifferentiableAt.comp X (hcol j)
   have hterm : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E))
       (fun Y : obliqueManifold E J ↦
-        ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j)) X :=
+        ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j)) X :=
     fun j ↦ (hsc j).smul (hvec j)
   have hsum : MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E))
       (fun Y : obliqueManifold E J ↦
-        ∑ j : J, ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j)) X := by
+        ∑ j : J, ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j)) X := by
     have hfun : (fun Y : obliqueManifold E J ↦
-        ∑ j : J, ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j)) =
+        ∑ j : J, ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j)) =
         ∑ j : J, fun Y : obliqueManifold E J ↦
-          ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j) := by
+          ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j) := by
       ext Y j'
       simp [ofLp_sum_withLp]
     rw [hfun]
@@ -698,32 +705,32 @@ private theorem mvfderiv_mvfderiv_coe_heightObliqueField (B : WithLp 2 (J → E)
   rw [WithLp.ofLp_neg, Pi.neg_apply, ofLp_sum_withLp, WithLp.ofLp_toLp]
   change -∑ j : J, (mvfderiv (obliqueModel E J)
       (fun Y : obliqueManifold E J ↦
-        ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j)) X v).ofLp j' =
-    -(⟪(mvfderiv (obliqueModel E J) ιOB X v).ofLp j', B.ofLp j'⟫_ℝ • X.1.ofLp j' +
-      ⟪X.1.ofLp j', B.ofLp j'⟫_ℝ • (mvfderiv (obliqueModel E J) ιOB X v).ofLp j')
+        ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j)) X v).ofLp j' =
+    -(⟪(mvfderiv (obliqueModel E J) ιOB X v).ofLp j', B.ofLp j'⟫_ℝ • X.val.ofLp j' +
+      ⟪X.val.ofLp j', B.ofLp j'⟫_ℝ • (mvfderiv (obliqueModel E J) ιOB X v).ofLp j')
   congr 1
   have hmv_col : ∀ j : J, mvfderiv (obliqueModel E J)
-      (fun Y : obliqueManifold E J ↦ Y.1.ofLp j) X v =
+      (fun Y : obliqueManifold E J ↦ Y.val.ofLp j) X v =
         (mvfderiv (obliqueModel E J) ιOB X v).ofLp j := fun j ↦
     (evalColCLM E J j).mvfderiv_comp_apply hι v
   have hmv_sc : ∀ j : J, mvfderiv (obliqueModel E J)
-      (fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ) X v =
+      (fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ) X v =
         ⟪B.ofLp j, (mvfderiv (obliqueModel E J) ιOB X v).ofLp j⟫_ℝ := fun j ↦ by
     have h1 := (innerSL ℝ (B.ofLp j)).mvfderiv_comp_apply (hcol j) v
     rw [hmv_col j, innerSL_apply_apply] at h1
     exact h1
   have hmv_vec : ∀ j : J, mvfderiv (obliqueModel E J)
-      (fun Y : obliqueManifold E J ↦ embedColCLM E J j (Y.1.ofLp j)) X v =
+      (fun Y : obliqueManifold E J ↦ embedColCLM E J j (Y.val.ofLp j)) X v =
         embedColCLM E J j ((mvfderiv (obliqueModel E J) ιOB X v).ofLp j) := fun j ↦ by
     have h1 := (embedColCLM E J j).mvfderiv_comp_apply (hcol j) v
     rw [hmv_col j] at h1
     exact h1
   have hstep : ∀ j : J, (mvfderiv (obliqueModel E J)
-      (fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j))
+      (fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j))
       X v).ofLp j' =
       (⟪(mvfderiv (obliqueModel E J) ιOB X v).ofLp j, B.ofLp j⟫_ℝ •
-          (embedColCLM E J j (X.1.ofLp j)).ofLp j' +
-        ⟪X.1.ofLp j, B.ofLp j⟫_ℝ •
+          (embedColCLM E J j (X.val.ofLp j)).ofLp j' +
+        ⟪X.val.ofLp j, B.ofLp j⟫_ℝ •
           (embedColCLM E J j ((mvfderiv (obliqueModel E J) ιOB X v).ofLp j)).ofLp j') := by
     intro j
     rw [mvfderiv_fun_smul (hsc j) (hvec j)]
@@ -741,7 +748,8 @@ private theorem leviCivitaConnection_heightObliqueField_of_mem
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [(CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection
         (I := obliqueModel E J)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_obliqueManifold E J (r := 2) X) inner_tangentSpace_obliqueManifold
+      (contMDiff_coe_obliqueManifold E J (r := 2) X)
+      (Filter.Eventually.of_forall inner_tangentSpace_obliqueManifold)
       (mdifferentiableAt_heightObliqueField A X) (mdifferentiableAt_heightObliqueField B X),
     mvfderiv_mvfderiv_coe_heightObliqueField, PiLp.inner_apply, inner_zero_left]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
@@ -756,15 +764,15 @@ with ambient images `U₁ = mvfderiv _ (↑) X v₁` and `U₂ = mvfderiv _ (↑
 columnwise radial curvature term
 `∑ j, ⟪(U₁).ofLp j, (U₂).ofLp j⟫_ℝ * ⟪(∇F X.1).ofLp j, X.1.ofLp j⟫_ℝ`. -/
 theorem hessian_comp_coe_obliqueManifold
-    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : ContDiffAt ℝ 2 F X.1)
+    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : ContDiffAt ℝ 2 F X.val)
     (v₁ v₂ : TangentSpace (obliqueModel E J) X) :
     TauCeti.Manifold.hessian (obliqueModel E J) (F ∘ ιOB) X v₁ v₂ =
-      fderiv ℝ (fderiv ℝ F) X.1
+      fderiv ℝ (fderiv ℝ F) X.val
         (mvfderiv (obliqueModel E J) ιOB X v₁) (mvfderiv (obliqueModel E J) ιOB X v₂) -
       ∑ j : J,
         ⟪(mvfderiv (obliqueModel E J) ιOB X v₁).ofLp j,
           (mvfderiv (obliqueModel E J) ιOB X v₂).ofLp j⟫_ℝ *
-        ⟪(gradient F X.1).ofLp j, X.1.ofLp j⟫_ℝ := by
+        ⟪(gradient F X.val).ofLp j, X.val.ofLp j⟫_ℝ := by
   classical
   set A : WithLp 2 (J → E) := mvfderiv (obliqueModel E J) ιOB X v₁
   set B : WithLp 2 (J → E) := mvfderiv (obliqueModel E J) ιOB X v₂
@@ -780,62 +788,65 @@ theorem hessian_comp_coe_obliqueManifold
   have hhess := TauCeti.Manifold.hessian_apply_eq_mvfderiv_sub X hf
     (heightObliqueField A) (heightObliqueField B) (mdifferentiableAt_heightObliqueField B X)
   rw [leviCivitaConnection_heightObliqueField_of_mem hBmem A, map_zero, sub_zero, hA, hB] at hhess
-  have hF_ev : ∀ᶠ y in 𝓝 X.1, DifferentiableAt ℝ F y :=
+  have hF_ev : ∀ᶠ y in 𝓝 X.val, DifferentiableAt ℝ F y :=
     (hF.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp)
   have hev : (fun Y ↦ mvfderiv (obliqueModel E J) (F ∘ ιOB) Y (heightObliqueField B Y)) =ᶠ[𝓝 X]
       fun Y : obliqueManifold E J ↦
-        fderiv ℝ F Y.1 B -
-          ∑ j : J, ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.1 (embedColCLM E J j (Y.1.ofLp j)) := by
+        fderiv ℝ F Y.val B -
+          ∑ j : J, ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.val (embedColCLM E J j
+              (Y.val.ofLp j)) := by
     filter_upwards [(hι_md X).continuousAt.tendsto.eventually hF_ev] with Y hY
     rw [TauCeti.mvfderiv_comp_apply_of_differentiableAt hY (hι_md Y) (heightObliqueField B Y),
       heightObliqueField, mvfderiv_coe_mgradient_inner_coe_obliqueManifold]
     have hlin : obliqueTangentProj Y B =
-        B - ∑ j : J, ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ • embedColCLM E J j (Y.1.ofLp j) := by
+        B - ∑ j : J, ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ • embedColCLM E J j (Y.val.ofLp j) := by
       ext j'
       simp [ofLp_obliqueTangentProj, ofLp_sum_withLp, ofLp_embedColCLM, Pi.single_apply]
     rw [hlin, map_sub, map_sum]
     simp [map_smul, smul_eq_mul]
-  have hDF_diff : DifferentiableAt ℝ (fderiv ℝ F) X.1 :=
+  have hDF_diff : DifferentiableAt ℝ (fderiv ℝ F) X.val :=
     (hF.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have hDF_md : MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E) →L[ℝ] ℝ)
-      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.1) X :=
+      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.val) X :=
     hDF_diff.mdifferentiableAt.comp X (hι_md X)
   have hcol_md : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, E)
-      (fun Y : obliqueManifold E J ↦ Y.1.ofLp j) X := fun j ↦
+      (fun Y : obliqueManifold E J ↦ Y.val.ofLp j) X := fun j ↦
     (evalColCLM E J j).mdifferentiableAt.comp X (hι_md X)
   have hsc_md : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ)
-      (fun Y : obliqueManifold E J ↦ ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ) X := fun j ↦ by
-    have hfn : (fun Y : obliqueManifold E J ↦ ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ) =
-        fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ :=
+      (fun Y : obliqueManifold E J ↦ ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ) X := fun j ↦ by
+    have hfn : (fun Y : obliqueManifold E J ↦ ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ) =
+        fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ :=
       funext fun Y ↦ real_inner_comm _ _
     rw [hfn]
     exact (innerSL ℝ (B.ofLp j)).mdifferentiableAt.comp X (hcol_md j)
   have hemb_md : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ, WithLp 2 (J → E))
-      (fun Y : obliqueManifold E J ↦ embedColCLM E J j (Y.1.ofLp j)) X := fun j ↦
+      (fun Y : obliqueManifold E J ↦ embedColCLM E J j (Y.val.ofLp j)) X := fun j ↦
     (embedColCLM E J j).mdifferentiableAt.comp X (hcol_md j)
   have hDFj_md : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ)
-      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.1 (embedColCLM E J j (Y.1.ofLp j))) X :=
+      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.val (embedColCLM E J j (Y.val.ofLp j))) X :=
     fun j ↦ hDF_md.clm_apply (hemb_md j)
   have hmul_md : ∀ j : J, MDifferentiableAt (obliqueModel E J) 𝓘(ℝ)
       (fun Y : obliqueManifold E J ↦
-        ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.1 (embedColCLM E J j (Y.1.ofLp j))) X :=
+        ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.val (embedColCLM E J j (Y.val.ofLp j))) X :=
     fun j ↦ (hsc_md j).mul (hDFj_md j)
   have hsum_md : MDifferentiableAt (obliqueModel E J) 𝓘(ℝ)
       (fun Y : obliqueManifold E J ↦
-        ∑ j : J, ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.1 (embedColCLM E J j (Y.1.ofLp j))) X := by
+        ∑ j : J, ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.val (embedColCLM E J j
+            (Y.val.ofLp j))) X := by
     have hfun : (fun Y : obliqueManifold E J ↦
-        ∑ j : J, ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.1 (embedColCLM E J j (Y.1.ofLp j))) =
+        ∑ j : J, ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.val (embedColCLM E J j (Y.val.ofLp j))) =
         ∑ j : J, fun Y : obliqueManifold E J ↦
-          ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.1 (embedColCLM E J j (Y.1.ofLp j)) := by
+          ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ * fderiv ℝ F Y.val (embedColCLM E J j (Y.val.ofLp j)) := by
       ext Y
       simp
     rw [hfun]
     exact (HasMFDerivAt.sum fun j _ ↦ (hmul_md j).hasMFDerivAt).mdifferentiableAt
   have hDFB_md : MDifferentiableAt (obliqueModel E J) 𝓘(ℝ)
-      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.1 B) X :=
+      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.val B) X :=
     hDF_md.clm_apply mdifferentiableAt_const
-  have hDF_comp : mvfderiv (obliqueModel E J) (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.1) X v₁ =
-      fderiv ℝ (fderiv ℝ F) X.1 A :=
+  have hDF_comp : mvfderiv (obliqueModel E J)
+      (fun Y : obliqueManifold E J ↦ fderiv ℝ F Y.val) X v₁ =
+      fderiv ℝ (fderiv ℝ F) X.val A :=
     TauCeti.mvfderiv_comp_apply_of_differentiableAt hDF_diff (hι_md X) v₁
   rw [hhess, hev.mvfderiv_eq, mvfderiv_fun_sub hDFB_md hsum_md,
     sub_apply, TauCeti.mvfderiv_clm_apply_const hDF_md B v₁, hDF_comp,
@@ -847,22 +858,22 @@ theorem hessian_comp_coe_obliqueManifold
   simp only [add_apply, smul_apply, smul_eq_mul]
   rw [mem_obliqueTangentSubmodule_iff.1 hBmem j, zero_mul, zero_add]
   have hsc_val : mvfderiv (obliqueModel E J)
-      (fun Y : obliqueManifold E J ↦ ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ) X v₁ =
+      (fun Y : obliqueManifold E J ↦ ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ) X v₁ =
         ⟪A.ofLp j, B.ofLp j⟫_ℝ := by
-    have hfn : (fun Y : obliqueManifold E J ↦ ⟪Y.1.ofLp j, B.ofLp j⟫_ℝ) =
-        fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.1.ofLp j⟫_ℝ :=
+    have hfn : (fun Y : obliqueManifold E J ↦ ⟪Y.val.ofLp j, B.ofLp j⟫_ℝ) =
+        fun Y : obliqueManifold E J ↦ ⟪B.ofLp j, Y.val.ofLp j⟫_ℝ :=
       funext fun Y ↦ real_inner_comm _ _
     rw [hfn]
     have h1 := (innerSL ℝ (B.ofLp j)).mvfderiv_comp_apply (hcol_md j) v₁
     have h2 : mvfderiv (obliqueModel E J)
-        (fun Y : obliqueManifold E J ↦ Y.1.ofLp j) X v₁ = A.ofLp j :=
+        (fun Y : obliqueManifold E J ↦ Y.val.ofLp j) X v₁ = A.ofLp j :=
       (evalColCLM E J j).mvfderiv_comp_apply (hι_md X) v₁
     rw [h2, innerSL_apply_apply, real_inner_comm] at h1
     exact h1
-  have hgrad_val : fderiv ℝ F X.1 (embedColCLM E J j (X.1.ofLp j)) =
-      ⟪(gradient F X.1).ofLp j, X.1.ofLp j⟫_ℝ := by
-    have hdual : ⟪gradient F X.1, embedColCLM E J j (X.1.ofLp j)⟫_ℝ =
-        fderiv ℝ F X.1 (embedColCLM E J j (X.1.ofLp j)) := by
+  have hgrad_val : fderiv ℝ F X.val (embedColCLM E J j (X.val.ofLp j)) =
+      ⟪(gradient F X.val).ofLp j, X.val.ofLp j⟫_ℝ := by
+    have hdual : ⟪gradient F X.val, embedColCLM E J j (X.val.ofLp j)⟫_ℝ =
+        fderiv ℝ F X.val (embedColCLM E J j (X.val.ofLp j)) := by
       rw [gradient, InnerProductSpace.toDual_symm_apply]
     rw [← hdual, PiLp.inner_apply, Fintype.sum_eq_single j fun x hxj ↦ ?_]
     · simp [ofLp_embedColCLM]
@@ -871,13 +882,13 @@ theorem hessian_comp_coe_obliqueManifold
 
 /-- Quadratic-form specialization of `Optimization.hessian_comp_coe_obliqueManifold`. -/
 theorem hessian_comp_coe_obliqueManifold_self
-    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : ContDiffAt ℝ 2 F X.1)
+    {F : WithLp 2 (J → E) → ℝ} {X : obliqueManifold E J} (hF : ContDiffAt ℝ 2 F X.val)
     (v : TangentSpace (obliqueModel E J) X) :
     TauCeti.Manifold.hessian (obliqueModel E J) (F ∘ ιOB) X v v =
-      fderiv ℝ (fderiv ℝ F) X.1
+      fderiv ℝ (fderiv ℝ F) X.val
         (mvfderiv (obliqueModel E J) ιOB X v) (mvfderiv (obliqueModel E J) ιOB X v) -
       ∑ j : J, ‖(mvfderiv (obliqueModel E J) ιOB X v).ofLp j‖ ^ 2 *
-        ⟪(gradient F X.1).ofLp j, X.1.ofLp j⟫_ℝ := by
+        ⟪(gradient F X.val).ofLp j, X.val.ofLp j⟫_ℝ := by
   rw [hessian_comp_coe_obliqueManifold hF v v]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1026,12 +1037,12 @@ theorem toObliqueAmbient_mem_obliqueManifold_iff [Fintype I] {Z : Matrix I J ℝ
 theorem ofObliqueAmbient_obliqueTangentProj [Fintype I] [Fintype J] [DecidableEq J]
     (X : Optimization.obliqueManifold (EuclideanSpace ℝ I) J) (G : Matrix I J ℝ) :
     ofObliqueAmbient (Optimization.obliqueTangentProj X (toObliqueAmbient G)) =
-      G - ofObliqueAmbient X.1 * ddiag ((ofObliqueAmbient X.1)ᵀ * G) := by
+      G - ofObliqueAmbient X.val * ddiag ((ofObliqueAmbient X.val)ᵀ * G) := by
   ext i j
   rw [ofObliqueAmbient_apply, Optimization.ofLp_obliqueTangentProj]
   change (toObliqueAmbient G).ofLp j i -
-      ⟪X.1.ofLp j, (toObliqueAmbient G).ofLp j⟫_ℝ * X.1.ofLp j i =
-    (G - ofObliqueAmbient X.1 * ddiag ((ofObliqueAmbient X.1)ᵀ * G)) i j
+      ⟪X.val.ofLp j, (toObliqueAmbient G).ofLp j⟫_ℝ * X.val.ofLp j i =
+    (G - ofObliqueAmbient X.val * ddiag ((ofObliqueAmbient X.val)ᵀ * G)) i j
   rw [ofLp_toObliqueAmbient, Matrix.frameCol_apply, Matrix.sub_apply,
     Matrix.mul_apply, Fintype.sum_eq_single j (fun k hkj ↦ by simp [ddiag, hkj])]
   simp only [ddiag_apply_self, ofObliqueAmbient_apply, Matrix.mul_apply,
@@ -1040,7 +1051,7 @@ theorem ofObliqueAmbient_obliqueTangentProj [Fintype I] [Fintype J] [DecidableEq
   congr 1
   rw [mul_comm]
   congr 1
-  exact Finset.sum_congr rfl fun i' _ ↦ mul_comm (G i' j) (X.1.ofLp j i')
+  exact Finset.sum_congr rfl fun i' _ ↦ mul_comm (G i' j) (X.val.ofLp j i')
 
 end ObliqueMatrixBridge
 

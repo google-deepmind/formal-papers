@@ -36,6 +36,11 @@ cut-decomposition lifting lemmas used in the proof of the sharp upper bound
   `SimpleGraph.three_mul_powerDomNumber_eq_natCard_of_iso_completeBipartiteGraph_three`,
   `SimpleGraph.three_mul_powerDomNumber_of_natCard_le_six`: extremal equality for the
   Zhao–Kang–Chang family and `K_{3,3}`, and the base case `3 ≤ |V(G)| ≤ 6`.
+
+## References
+
+* Beth Bjorkman, Esther Conrad, *Introduction to Robust Power Domination*, arXiv:2305.13430
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ theorem zeroForcingClosure_induce_subset {G : SimpleGraph V} {K C : Set V}
     (hC : G.zeroForcingStep C = C) (hbdry : ∀ u ∈ K, ∀ w : V, w ∉ K → G.Adj u w → w ∈ C)
     {B_K : Set K} (hB : Subtype.val '' B_K ⊆ C) :
     Subtype.val '' (G.induce K).zeroForcingClosure B_K ⊆ C := by
-  have hiter : ∀ n : ℕ, ∀ x : K, x ∈ ((G.induce K).zeroForcingStep)^[n] B_K → x.1 ∈ C := by
+  have hiter : ∀ n : ℕ, ∀ x : K, x ∈ ((G.induce K).zeroForcingStep)^[n] B_K → x.val ∈ C := by
     intro n
     induction n with
     | zero =>
@@ -160,7 +165,7 @@ theorem zeroForcingClosure_induce_subset {G : SimpleGraph V} {K C : Set V}
           have hwA : (⟨w, hwK⟩ : K) ∉ ((G.induce K).zeroForcingStep)^[n] B_K :=
             fun hmem ↦ hwC (ih ⟨w, hwK⟩ hmem)
           exact hwy (congrArg Subtype.val (huniq ⟨w, hwK⟩ huw hwA))
-        · exact hbdry u.1 u.2 w hwK huw
+        · exact hbdry u.val u.property w hwK huw
   rintro _ ⟨x, hx, rfl⟩
   rw [mem_zeroForcingClosure] at hx
   obtain ⟨n, hn⟩ := hx
@@ -307,7 +312,7 @@ theorem isZKCGraph_of_iso_zkcGraph {G : SimpleGraph V} {H : SimpleGraph W} {tri 
     (hH : H.Connected) (e : G ≃g zkcGraph H tri) : G.IsZKCGraph := by
   let U : Set V := Set.range fun w : W ↦ e.symm (w, 0)
   let eU : G.induce U ≃g H :=
-    { toFun := fun u ↦ (e u.1).1
+    { toFun := fun u ↦ (e u.val).1
       invFun := fun w ↦ ⟨e.symm (w, 0), w, rfl⟩
       left_inv := by
         rintro ⟨v, w, rfl⟩
@@ -410,7 +415,7 @@ theorem isPowerDominatingSet_union_of_cut [Finite V] {G : SimpleGraph V}
       rw [mem_setClosedNeighborSet] at hx ⊢
       rcases hx with hx | ⟨y, hy, hyx⟩
       · exact Or.inl (Or.inr hx)
-      · exact Or.inr ⟨y.1, Or.inr hy, hyx⟩
+      · exact Or.inr ⟨y.val, Or.inr hy, hyx⟩
     have hlift := zeroForcingClosure_induce_subset hCstep hbdry hBK
     have hKpds := (isZeroForcingSet_iff _ _).mp
       ((isPowerDominatingSet_iff_isZeroForcingSet _ _).mp (hparts K hKℱ))
@@ -565,42 +570,42 @@ theorem exists_small_large_components (G : SimpleGraph V) (A : Set V) :
   let Kof : H.ConnectedComponent → Set V := fun c ↦ Subtype.val '' c.supp
   have hKof_sub : ∀ c : H.ConnectedComponent, Kof c ⊆ Aᶜ := by
     rintro c _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hKof_ne : ∀ c : H.ConnectedComponent, (Kof c).Nonempty := by
     intro c
     obtain ⟨x, hx⟩ := c.nonempty_supp
-    exact ⟨x.1, x, hx, rfl⟩
+    exact ⟨x.val, x, hx, rfl⟩
   have hKof_conn : ∀ c : H.ConnectedComponent, (G.induce (Kof c)).Connected := by
     intro c
     obtain ⟨x₀, hx₀⟩ := c.nonempty_supp
-    refine @Connected.mk _ _ (fun a b ↦ ?_) ⟨⟨x₀.1, x₀, hx₀, rfl⟩⟩
-    obtain ⟨⟨x, hxA⟩, hxc, hxa⟩ := a.2
-    obtain ⟨⟨y, hyA⟩, hyc, hyb⟩ := b.2
+    refine @Connected.mk _ _ (fun a b ↦ ?_) ⟨⟨x₀.val, x₀, hx₀, rfl⟩⟩
+    obtain ⟨⟨x, hxA⟩, hxc, hxa⟩ := a.property
+    obtain ⟨⟨y, hyA⟩, hyc, hyb⟩ := b.property
     have hreach : H.Reachable ⟨x, hxA⟩ ⟨y, hyA⟩ :=
       ConnectedComponent.exact (hxc.trans hyc.symm)
     obtain ⟨p⟩ := hreach
-    have hp : ∀ v ∈ p.support, v.1 ∈ Kof c := by
+    have hp : ∀ v ∈ p.support, v.val ∈ Kof c := by
       intro v hv
       refine ⟨v, ?_, rfl⟩
       have hrv : H.Reachable ⟨x, hxA⟩ v := ⟨p.takeUntil v hv⟩
       exact (ConnectedComponent.sound hrv).symm.trans hxc
     have liftWalk : ∀ {u v : ↥Aᶜ} (q : H.Walk u v),
-        (∀ z ∈ q.support, z.1 ∈ Kof c) →
-        ∀ (hu : u.1 ∈ Kof c) (hv : v.1 ∈ Kof c),
-        (G.induce (Kof c)).Reachable ⟨u.1, hu⟩ ⟨v.1, hv⟩ := by
+        (∀ z ∈ q.support, z.val ∈ Kof c) →
+        ∀ (hu : u.val ∈ Kof c) (hv : v.val ∈ Kof c),
+        (G.induce (Kof c)).Reachable ⟨u.val, hu⟩ ⟨v.val, hv⟩ := by
       intro u v q
       induction q with
       | nil => intro _ hu hv; exact Reachable.refl _
       | @cons u w v huw q' ih =>
         intro hq hu hv
-        have hw : w.1 ∈ Kof c := hq w (by simp)
-        have h1 : (G.induce (Kof c)).Adj ⟨u.1, hu⟩ ⟨w.1, hw⟩ := huw
+        have hw : w.val ∈ Kof c := hq w (by simp)
+        have h1 : (G.induce (Kof c)).Adj ⟨u.val, hu⟩ ⟨w.val, hw⟩ := huw
         exact h1.reachable.trans (ih (fun z hz ↦ hq z (by simp [hz])) hw hv)
-    change x = a.1 at hxa
-    change y = b.1 at hyb
-    have ha_eq : (⟨x, hxa ▸ a.2⟩ : Kof c) = a := Subtype.ext hxa
-    have hb_eq : (⟨y, hyb ▸ b.2⟩ : Kof c) = b := Subtype.ext hyb
-    have hres := liftWalk p hp (hxa ▸ a.2) (hyb ▸ b.2)
+    change x = a.val at hxa
+    change y = b.val at hyb
+    have ha_eq : (⟨x, hxa ▸ a.property⟩ : Kof c) = a := Subtype.ext hxa
+    have hb_eq : (⟨y, hyb ▸ b.property⟩ : Kof c) = b := Subtype.ext hyb
+    have hres := liftWalk p hp (hxa ▸ a.property) (hyb ▸ b.property)
     simpa [ha_eq, hb_eq] using hres
   have hKof_closed : ∀ c : H.ConnectedComponent, ∀ u ∈ Kof c, ∀ w ∉ A, G.Adj u w → w ∈ Kof c := by
     rintro c _ ⟨x, hxc, rfl⟩ w hwA hxw

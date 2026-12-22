@@ -48,6 +48,12 @@ cardinality at most $(18 R / \varepsilon)^{k(N + T + 1)}$.
   rank-at-most-$k$ matrices in a Frobenius ball of radius $R$.
 - `Matrix.lowRank_frobenius_net_witness`: non-degenerate witness for $2 \times 2$ matrices of
   rank at most $1$ and Frobenius norm at most $2$.
+
+## References
+
+* Phevos Paschalidis, Constantinos Daskalakis, Devavrat Shah, *Causal Inference for Sequential
+  Settings under Interference and Latent Confounding*, arXiv:2607.14940 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,18 +317,18 @@ theorem sum_sq_outer_le_of_right_orthogonal {m n ι : Type*} [Fintype m] [Fintyp
 
 private lemma sum_fin_dite_eq_sum_finset {n : Type*} {k : ℕ} (S : Finset n) (hk : S.card ≤ k)
     (e : Fin S.card ≃ S) (f : n → ℝ) :
-    ∑ j : Fin k, (if hj : j.1 < S.card then f (e ⟨j.1, hj⟩).1 else 0) = ∑ t ∈ S, f t := by
-  have h1 : ∑ j : Fin k, (if hj : j.1 < S.card then f (e ⟨j.1, hj⟩).1 else 0) =
-      ∑ a : Fin S.card, f (e a).1 := by
+    ∑ j : Fin k, (if hj : j.val < S.card then f (e ⟨j.val, hj⟩).val else 0) = ∑ t ∈ S, f t := by
+  have h1 : ∑ j : Fin k, (if hj : j.val < S.card then f (e ⟨j.val, hj⟩).val else 0) =
+      ∑ a : Fin S.card, f (e a).val := by
     let emb : Fin S.card ↪ Fin k := Fin.castLEEmb hk
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
     · rw [Finset.sum_map]
       exact Finset.sum_congr rfl fun a _ ↦ by simp [emb, Fin.eta]
     · intro j _ hj
-      have hnot : ¬ j.1 < S.card := fun hlt ↦ hj <| Finset.mem_map.mpr
-        ⟨⟨j.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+      have hnot : ¬ j.val < S.card := fun hlt ↦ hj <| Finset.mem_map.mpr
+        ⟨⟨j.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
       simp [dite_eq_right hnot]
-  rw [h1, Fintype.sum_equiv e (fun a ↦ f (e a).1) (fun x : S ↦ f x.1) (fun _ ↦ rfl),
+  rw [h1, Fintype.sum_equiv e (fun a ↦ f (e a).val) (fun x : S ↦ f x.val) (fun _ ↦ rfl),
     Finset.sum_coe_sort]
 
 /-- **Rank-`k` orthogonal factorization of a real matrix.** Every real matrix `A : Matrix m n ℝ`
@@ -375,21 +381,22 @@ theorem exists_lowRank_orthogonal_factorization {m n : Type*} [Fintype m] [Finty
     omega
   let e : Fin S_nz.card ≃ S_nz := S_nz.equivFin.symm
   let s : EuclideanSpace ℝ (Fin k) := WithLp.toLp 2 fun j : Fin k ↦
-    if hj : j.1 < S_nz.card then Real.sqrt (lam (e ⟨j.1, hj⟩).1) else 0
+    if hj : j.val < S_nz.card then Real.sqrt (lam (e ⟨j.val, hj⟩).val) else 0
   let u : Fin k → EuclideanSpace ℝ m := fun j ↦
-    if hj : j.1 < S_nz.card then (Real.sqrt (lam (e ⟨j.1, hj⟩).1))⁻¹ • y (e ⟨j.1, hj⟩).1 else 0
+    if hj : j.val < S_nz.card then (Real.sqrt (lam (e ⟨j.val, hj⟩).val))⁻¹ • y
+        (e ⟨j.val, hj⟩).val else 0
   let w : Fin k → EuclideanSpace ℝ n := fun j ↦
-    if hj : j.1 < S_nz.card then v (e ⟨j.1, hj⟩).1 else 0
-  have hlam_pos : ∀ (j : Fin k) (hj : j.1 < S_nz.card), 0 < lam (e ⟨j.1, hj⟩).1 := fun j hj ↦
-    lt_of_le_of_ne (hlam_nn _) (Ne.symm (Finset.mem_filter.mp (e ⟨j.1, hj⟩).2).2)
-  have he_ne : ∀ {j₁ j₂ : Fin k} (h₁ : j₁.1 < S_nz.card) (h₂ : j₂.1 < S_nz.card),
-      j₁ ≠ j₂ → (e ⟨j₁.1, h₁⟩).1 ≠ (e ⟨j₂.1, h₂⟩).1 := fun h₁ h₂ hj heq ↦
+    if hj : j.val < S_nz.card then v (e ⟨j.val, hj⟩).val else 0
+  have hlam_pos : ∀ (j : Fin k) (hj : j.val < S_nz.card), 0 < lam (e ⟨j.val, hj⟩).val := fun j hj ↦
+    lt_of_le_of_ne (hlam_nn _) (Ne.symm (Finset.mem_filter.mp (e ⟨j.val, hj⟩).property).2)
+  have he_ne : ∀ {j₁ j₂ : Fin k} (h₁ : j₁.val < S_nz.card) (h₂ : j₂.val < S_nz.card),
+      j₁ ≠ j₂ → (e ⟨j₁.val, h₁⟩).val ≠ (e ⟨j₂.val, h₂⟩).val := fun h₁ h₂ hj heq ↦
     hj (Fin.ext (congrArg (Fin.val : Fin S_nz.card → ℕ) (e.injective (Subtype.ext heq))))
   refine ⟨s, u, w, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro j; dsimp [s]; split_ifs; exacts [Real.sqrt_nonneg _, le_rfl]
   · have hsum_s : ∑ j : Fin k, (s j) ^ 2 = ∑ t ∈ S_nz, lam t := by
       calc ∑ j : Fin k, (s j) ^ 2
-          = ∑ j : Fin k, if hj : j.1 < S_nz.card then lam (e ⟨j.1, hj⟩).1 else 0 :=
+          = ∑ j : Fin k, if hj : j.val < S_nz.card then lam (e ⟨j.val, hj⟩).val else 0 :=
             Finset.sum_congr rfl fun j _ ↦ by
               dsimp [s]; split_ifs with hj
               · exact Real.sq_sqrt (hlam_nn _)
@@ -406,9 +413,9 @@ theorem exists_lowRank_orthogonal_factorization {m n : Type*} [Fintype m] [Finty
       exact Finset.sum_comm
     exact hsum_s.trans (hsum_all.trans htr)
   · intro j; dsimp [u]; split_ifs with hj
-    · have hsq : Real.sqrt (lam (e ⟨j.1, hj⟩).1) > 0 := Real.sqrt_pos.mpr (hlam_pos j hj)
+    · have hsq : Real.sqrt (lam (e ⟨j.val, hj⟩).val) > 0 := Real.sqrt_pos.mpr (hlam_pos j hj)
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hsq),
-        show ‖y (e ⟨j.1, hj⟩).1‖ = Real.sqrt (lam (e ⟨j.1, hj⟩).1) by
+        show ‖y (e ⟨j.val, hj⟩).val‖ = Real.sqrt (lam (e ⟨j.val, hj⟩).val) by
           rw [← Real.sqrt_sq (norm_nonneg _), hy_norm_sq], inv_mul_cancel₀ hsq.ne']
     · simp
   · intro j₁ j₂ hj; dsimp [u]; split_ifs with h₁ h₂
@@ -447,11 +454,11 @@ theorem exists_lowRank_orthogonal_factorization {m n : Type*} [Fintype m] [Finty
     rw [hbasis, hnz]
     symm
     calc ∑ j : Fin k, s j * u j i * w j t
-        = ∑ j : Fin k, if hj : j.1 < S_nz.card then
-            y (e ⟨j.1, hj⟩).1 i * v (e ⟨j.1, hj⟩).1 t else 0 :=
+        = ∑ j : Fin k, if hj : j.val < S_nz.card then
+            y (e ⟨j.val, hj⟩).val i * v (e ⟨j.val, hj⟩).val t else 0 :=
           Finset.sum_congr rfl fun j _ ↦ by
             dsimp [s, u, w]; split_ifs with hj
-            · have hsq : Real.sqrt (lam (e ⟨j.1, hj⟩).1) ≠ 0 :=
+            · have hsq : Real.sqrt (lam (e ⟨j.val, hj⟩).val) ≠ 0 :=
                 (Real.sqrt_pos.mpr (hlam_pos j hj)).ne'
               simp only [PiLp.smul_apply, smul_eq_mul]; field_simp [hsq]
             · simp

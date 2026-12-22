@@ -39,6 +39,12 @@ specialization, and infinite-dimensional `ℓ²(ℕ, ℝ)` witnesses under stand
   `Summable (fun i ↦ (lam₁ i / lam₂ i - 1) ^ 2)`.
 * `ProbabilityTheory.exists_hilbertGaussian_measureEquiv_l2Nat`,
   `ProbabilityTheory.exists_hilbertGaussian_mutuallySingular_l2Nat`: `ℓ²(ℕ, ℝ)` witnesses.
+
+## References
+
+* Alessia Caponera, Vinicius Ferreira, Emilio Porcu, *Functional Gaussian Fields on Hyperspheres
+  with their Equivalent Gaussian Measures*, arXiv:2511.23008 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -149,7 +155,7 @@ private lemma infinitePi_gaussianReal_measureEquiv_of_countable {ι : Type*} [Co
     have hmap (g : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (g i)] :
         (Measure.infinitePi (fun n : ℕ ↦ g (e n))).map φ = Measure.infinitePi g := by
       refine Measure.eq_infinitePi g fun s t ht ↦ ?_
-      rw [Measure.map_apply φ.measurable (MeasurableSet.pi (Set.to_countable _) fun i _ ↦ ht i)]
+      rw [Measure.map_apply φ.measurable (MeasurableSet.pi (Set.to_countable _) ht)]
       have hpre : φ ⁻¹' Set.pi (s : Set ι) t =
           Set.pi (s.preimage e e.injective.injOn : Set ℕ) (fun n ↦ t (e n)) := by
         ext x; simp only [φ, MeasurableEquiv.coe_piCongrLeft, Set.mem_preimage, Set.mem_pi,
@@ -158,7 +164,7 @@ private lemma infinitePi_gaussianReal_measureEquiv_of_countable {ι : Type*} [Co
         · have h1 := h (e n) hn; rwa [Equiv.piCongrLeft_apply_apply] at h1
         · have h1 := h (e.symm i) (by simpa using hi)
           rw [← e.apply_symm_apply i, Equiv.piCongrLeft_apply_apply]; exact h1
-      rw [hpre, Measure.infinitePi_pi _ fun n _ ↦ ht (e n)]
+      rw [hpre, Measure.infinitePi_pi _ fun n hn ↦ ht (e n) (Finset.mem_preimage.1 hn)]
       exact Finset.prod_bij (fun n _ ↦ e n) (fun n hn ↦ Finset.mem_preimage.1 hn)
         (fun _ _ _ _ h ↦ e.injective h)
         (fun i hi ↦ ⟨e.symm i, Finset.mem_preimage.2 (by simpa using hi), e.apply_symm_apply i⟩)
@@ -175,27 +181,28 @@ private lemma integral_cexp_finiteSum_infinitePi_gaussian {s : Type*} (σ : s �
         ∂(Measure.infinitePi fun i : s ↦ gaussianReal 0 (σ i)) =
       Complex.exp (-((∑ i ∈ F, (σ i : ℝ) * ⟪t, v i⟫_ℝ ^ 2 : ℝ) : ℂ) / 2) := by
   let P : Measure (s → ℝ) := Measure.infinitePi fun i : s ↦ gaussianReal 0 (σ i)
-  let g : {x // x ∈ F} → ℝ → ℂ := fun i u ↦ Complex.exp (((⟪t, v i.1⟫_ℝ * u : ℝ) : ℂ) * Complex.I)
+  let g : {x // x ∈ F} → ℝ → ℂ := fun i u ↦ Complex.exp (((⟪t, v i.val⟫_ℝ * u : ℝ) : ℂ) * Complex.I)
   have hg_meas : ∀ i : {x // x ∈ F}, Measurable (g i) := fun _ ↦ by dsimp [g]; fun_prop
-  have hind : iIndepFun (fun (i : {x // x ∈ F}) (ω : s → ℝ) ↦ g i (ω i.1)) P :=
+  have hind : iIndepFun (fun (i : {x // x ∈ F}) (ω : s → ℝ) ↦ g i (ω i.val)) P :=
     ((TauCeti.Probability.iIndepFun_eval_infinitePi
       (fun i : s ↦ gaussianReal 0 (σ i))).precomp Subtype.val_injective).comp g hg_meas
   have hpt (ω : s → ℝ) : Complex.exp ((⟪t, ∑ i ∈ F, ω i • v i⟫_ℝ : ℂ) * Complex.I) =
-      ∏ i : {x // x ∈ F}, g i (ω i.1) := by
+      ∏ i : {x // x ∈ F}, g i (ω i.val) := by
     simp only [g, inner_sum, inner_smul_right]
     rw [Complex.ofReal_sum, Finset.sum_mul,
       ← Finset.sum_attach F (fun i ↦ ((ω i * ⟪t, v i⟫_ℝ : ℝ) : ℂ) * Complex.I), Complex.exp_sum]
     exact Finset.prod_congr rfl fun _ _ ↦ by push_cast; ring_nf
   simp_rw [hpt]
   have hpi := hind.integral_fun_prod_eq_prod_integral fun i ↦
-    ((hg_meas i).comp (measurable_pi_apply i.1)).aestronglyMeasurable
+    ((hg_meas i).comp (measurable_pi_apply i.val)).aestronglyMeasurable
   rw [hpi]
-  have hfac (i : {x // x ∈ F}) : ∫ ω, g i (ω i.1) ∂P =
-      Complex.exp (-(((σ i.1 : ℝ) * ⟪t, v i.1⟫_ℝ ^ 2 : ℝ) : ℂ) / 2) := by
-    have hcf : ∫ ω, g i (ω i.1) ∂P = charFun (P.map (fun ω : s → ℝ ↦ ω i.1)) ⟪t, v i.1⟫_ℝ := by
-      rw [charFun_apply_real, integral_map (measurable_pi_apply i.1).aemeasurable (by fun_prop)]
+  have hfac (i : {x // x ∈ F}) : ∫ ω, g i (ω i.val) ∂P =
+      Complex.exp (-(((σ i.val : ℝ) * ⟪t, v i.val⟫_ℝ ^ 2 : ℝ) : ℂ) / 2) := by
+    have hcf : ∫ ω, g i (ω i.val) ∂P = charFun (P.map (fun ω : s →
+        ℝ ↦ ω i.val)) ⟪t, v i.val⟫_ℝ := by
+      rw [charFun_apply_real, integral_map (measurable_pi_apply i.val).aemeasurable (by fun_prop)]
       exact integral_congr_ae (ae_of_all _ fun _ ↦ by simp [g, Complex.ofReal_mul])
-    rw [hcf, Measure.infinitePi_map_eval _ i.1, charFun_gaussianReal]; congr 1; push_cast; ring
+    rw [hcf, Measure.infinitePi_map_eval _ i.val, charFun_gaussianReal]; congr 1; push_cast; ring
   simp_rw [hfac, ← Complex.exp_sum]; congr 1
   rw [Finset.sum_coe_sort F (fun j ↦ -(((σ j : ℝ) * ⟪t, v j⟫_ℝ ^ 2 : ℝ) : ℂ) / 2),
     ← Finset.sum_div, Finset.sum_neg_distrib, Complex.ofReal_sum]
@@ -506,34 +513,34 @@ private def exists_simultaneous_diag_step (C₁ S₂ : H →L[ℝ] H)
   let V := EuclideanSpace ℝ (Fin N)
   have hC₁_s (x y : H) : ⟪C₁ x, y⟫_ℝ = ⟪x, C₁ y⟫_ℝ := hC₁_symm x y
   let L : V →ₗ[ℝ] H :=
-    { toFun := fun x ↦ ∑ r : Fin N, x.ofLp r • b r.1
+    { toFun := fun x ↦ ∑ r : Fin N, x.ofLp r • b r.val
       map_add' := fun x y ↦ (Finset.sum_congr rfl fun r _ ↦
-        add_smul (x.ofLp r) (y.ofLp r) (b r.1)).trans Finset.sum_add_distrib
+        add_smul (x.ofLp r) (y.ofLp r) (b r.val)).trans Finset.sum_add_distrib
       map_smul' := fun c x ↦ by
         rw [RingHom.id_apply, Finset.smul_sum]
-        exact Finset.sum_congr rfl fun r _ ↦ (smul_smul c (x.ofLp r) (b r.1)).symm }
-  have hL_apply (x : V) : L x = ∑ r : Fin N, x.ofLp r • b r.1 := rfl
+        exact Finset.sum_congr rfl fun r _ ↦ (smul_smul c (x.ofLp r) (b r.val)).symm }
+  have hL_apply (x : V) : L x = ∑ r : Fin N, x.ofLp r • b r.val := rfl
   let ι_N : V →L[ℝ] H := ((S₂ : H →ₗ[ℝ] H).comp L).toContinuousLinearMap
   have hι_inj : ∀ x : V, ι_N x = 0 → x = 0 := fun x hx ↦ by
     have hLx : L x = 0 := (Submodule.eq_bot_iff _).1 hS₂_ker (L x) (LinearMap.mem_ker.2 hx)
-    ext r; have hr := congrArg (fun z : H ↦ ⟪b r.1, z⟫_ℝ) hLx
+    ext r; have hr := congrArg (fun z : H ↦ ⟪b r.val, z⟫_ℝ) hLx
     rw [hL_apply, inner_sum, inner_zero_right, Finset.sum_eq_single r (fun s _ hsr ↦ by
         rw [inner_smul_right, b.orthonormal.2 (Fin.val_ne_of_ne hsr.symm), mul_zero])
         (fun hr' ↦ (hr' (Finset.mem_univ r)).elim),
-      inner_smul_right, real_inner_self_eq_norm_sq, b.orthonormal.1 r.1] at hr
+      inner_smul_right, real_inner_self_eq_norm_sq, b.orthonormal.1 r.val] at hr
     simp only [one_pow, mul_one, PiLp.zero_apply] at hr ⊢; exact hr
   let G₁ : V →L[ℝ] V :=
-    { toFun := fun x ↦ WithLp.toLp 2 fun s : Fin N ↦ ⟪C₁ (L x), b s.1⟫_ℝ
+    { toFun := fun x ↦ WithLp.toLp 2 fun s : Fin N ↦ ⟪C₁ (L x), b s.val⟫_ℝ
       map_add' := fun x y ↦ by ext s; simp [map_add, inner_add_left]; rfl
       map_smul' := fun c x ↦ by ext s; simp [map_smul, inner_smul_left]; rfl }
   let G₂ : V →L[ℝ] V :=
-    { toFun := fun x ↦ WithLp.toLp 2 fun s : Fin N ↦ ⟪ι_N x, S₂ (b s.1)⟫_ℝ
+    { toFun := fun x ↦ WithLp.toLp 2 fun s : Fin N ↦ ⟪ι_N x, S₂ (b s.val)⟫_ℝ
       map_add' := fun x y ↦ by ext s; simp [map_add, inner_add_left]; rfl
       map_smul' := fun c x ↦ by ext s; simp [map_smul, inner_smul_left]; rfl }
   have hG₁_inner (x y : V) : ⟪G₁ x, y⟫_ℝ = ⟪C₁ (L x), L y⟫_ℝ := by
     rw [PiLp.inner_apply]; simp [G₁, hL_apply y, inner_sum, inner_smul_right]
   have hG₂_inner (x y : V) : ⟪G₂ x, y⟫_ℝ = ⟪ι_N x, ι_N y⟫_ℝ := by
-    have hιy : ι_N y = ∑ s : Fin N, y.ofLp s • S₂ (b s.1) := by
+    have hιy : ι_N y = ∑ s : Fin N, y.ofLp s • S₂ (b s.val) := by
       change S₂ (L y) = _; rw [hL_apply, map_sum]; simp [map_smul]
     rw [PiLp.inner_apply]; simp [G₂, hιy, inner_sum, inner_smul_right]
   have hG₂_pos : G₂.IsPositive := (ContinuousLinearMap.isPositive_iff G₂).2
@@ -1191,7 +1198,7 @@ private lemma isGaussian_mutuallySingular_of_not_hilbertSchmidt {μ₁ μ₂ : M
           _ ≤ ((4 : ℝ)⁻¹) ^ k := by
               have h4le : (4 : ℝ) ≤ Real.exp 3 := by linarith [Real.add_one_le_exp (3 : ℝ)]
               rw [inv_pow, Real.exp_neg, show (3 : ℝ) * (k : ℝ) = (k : ℝ) * 3 by ring,
-                Real.exp_nat_mul]
+                exp_natCast_mul]
               exact inv_anti₀ (by positivity) (pow_le_pow_left₀ (by norm_num) h4le k)
       · refine hBC fun k ↦ ?_; push Not at hM_ex
         obtain ⟨N, r₀, hgt⟩ := hM_ex (4 * (4 ^ k) ^ 4)

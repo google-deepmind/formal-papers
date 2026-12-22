@@ -59,6 +59,11 @@ idempotents.
   `CStarAlgebra.witness_diagOneZero_diagOneHalf_sharpness`,
   `CStarAlgebra.witness_obliqueIdempotentFinTwo_kaplansky`,
   `ContinuousLinearMap.witness_finTwoDiag_reducedMinModulus`.
+
+## References
+
+* Shanwen Hu, Yifeng Xue, *Completeness of $n$--tuple of projections in $C^*$--algebras*,
+  arXiv:1210.4670 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -96,7 +101,7 @@ private lemma not_accPt_zero_spectrum_iff {A : Type*} [CStarAlgebra A] [PartialO
       rcases hgap y hyS with rfl | hle
       · exact hy0 rfl
       · linarith
-    · have hcl : IsClosed (spectrum ℝ a) := (spectrum.isCompact a).isClosed
+    · have hcl : IsClosed (spectrum ℝ a) := (spectrum.isCompact ℝ a).isClosed
       obtain ⟨y, ⟨hyC, hyS⟩, _⟩ := hacc (spectrum ℝ a)ᶜ (hcl.isOpen_compl.mem_nhds h0)
       exact hyC hyS
 
@@ -199,7 +204,7 @@ theorem reducedMinModulus_eq_minimumModulus_ker_orthogonal (C : H →L[ℂ] H) :
   · rintro ⟨x, ⟨hxK, hx1⟩, rfl⟩
     exact ⟨⟨x, hxK⟩, by simpa [Metric.mem_sphere, dist_zero_right] using hx1, rfl⟩
   · rintro ⟨x, hx1, rfl⟩
-    exact ⟨x.1, ⟨x.2, by simpa [Metric.mem_sphere, dist_zero_right] using hx1⟩, rfl⟩
+    exact ⟨x.val, ⟨x.property, by simpa [Metric.mem_sphere, dist_zero_right] using hx1⟩, rfl⟩
 
 private lemma ker_orthogonal_ne_bot_of_ne_zero {C : H →L[ℂ] H} (hC : C ≠ 0) : C.kerᗮ ≠ ⊥ := by
   intro hbot
@@ -222,7 +227,7 @@ theorem le_reducedMinModulus_iff {C : H →L[ℂ] H} (hC : C ≠ 0) {c : ℝ} :
     Submodule.nontrivial_iff_ne_bot.mpr (ker_orthogonal_ne_bot_of_ne_zero hC)
   rw [reducedMinModulus_eq_minimumModulus_ker_orthogonal,
     PaperLib.ContinuousLinearMap.le_minimumModulus_iff (C.comp C.kerᗮ.subtypeL)]
-  exact ⟨fun h x hx ↦ h ⟨x, hx⟩, fun h x ↦ h x.1 x.2⟩
+  exact ⟨fun h x hx ↦ h ⟨x, hx⟩, fun h x ↦ h x.val x.property⟩
 
 /-- For any nonzero bounded operator `C : H →L[ℂ] H`, the nonzero real spectrum
 `spectrum ℝ C.modulus \ {0}` of `|C|` is nonempty. -/
@@ -296,7 +301,7 @@ private lemma spectrum_modulus_sdiff_zero_eq {C : H →L[ℂ] H}
       have hAx : At (T x) = x := by simpa using DFunLike.congr_fun hAT x
       have hdecomp : (t : ℂ) • v0 = x - (Bt ⟨v1, hv1⟩ : H) := by
         rw [← hAx, ← hsum, map_add, hAt_ker v0 hv0, hAt_K ⟨v1, hv1⟩]; abel
-      have htv0_K : (t : ℂ) • v0 ∈ K := hdecomp ▸ K.sub_mem hx (Bt ⟨v1, hv1⟩).2
+      have htv0_K : (t : ℂ) • v0 ∈ K := hdecomp ▸ K.sub_mem hx (Bt ⟨v1, hv1⟩).property
       have hv0_K : v0 ∈ K := by
         have hmem := K.smul_mem (t : ℂ)⁻¹ htv0_K
         rwa [inv_smul_smul₀ (Complex.ofReal_ne_zero.mpr ht)] at hmem
@@ -381,7 +386,7 @@ theorem reducedMinModulus_eq_sInf_spectrum_modulus {C : H →L[ℂ] H} (hC : C �
   have hPK_inj : Function.Injective P_K := (injective_iff_map_eq_zero P_K).mpr fun x hx ↦ by
     have hxker : (x : H) ∈ P.ker := LinearMap.mem_ker.mpr (congrArg Subtype.val hx)
     rw [C.ker_modulus] at hxker
-    have hbot : (x : H) ∈ C.ker ⊓ K := ⟨hxker, x.2⟩
+    have hbot : (x : H) ∈ C.ker ⊓ K := ⟨hxker, x.property⟩
     rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hbot
     exact Subtype.ext hbot
   rw [spectrum_modulus_sdiff_zero_eq hinv]
@@ -465,7 +470,7 @@ theorem reducedMinModulus_pos_iff_zero_isolated {C : H →L[ℂ] H} (hC : C ≠ 
     by_cases h0 : (0 : ℝ) ∈ spectrum ℝ C.modulus
     · obtain ⟨δ, hδ, hgap⟩ := h h0
       exact hδ.trans_le (le_csInf hne fun t ht ↦ (hgap t ht.1).resolve_left ht.2)
-    · have hcl : IsClosed (spectrum ℝ C.modulus) := (spectrum.isCompact C.modulus).isClosed
+    · have hcl : IsClosed (spectrum ℝ C.modulus) := (spectrum.isCompact ℝ C.modulus).isClosed
       obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (hcl.isOpen_compl.mem_nhds h0)
       refine hδ.trans_le (le_csInf hne fun t ht ↦ ?_)
       by_contra! hlt
@@ -650,7 +655,7 @@ theorem spectralLowerBound_pos_iff {a : A} (ha : 0 ≤ a) :
       · rw [Subsingleton.elim a 0, spectralLowerBound_zero]
         exact bot_lt_top
       · have h0 : (0 : ℝ) ∉ spectrum ℝ a := spectrum.zero_notMem ℝ hu
-        have hcl : IsClosed (spectrum ℝ a) := (spectrum.isCompact a).isClosed
+        have hcl : IsClosed (spectrum ℝ a) := (spectrum.isCompact ℝ a).isClosed
         obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (hcl.isOpen_compl.mem_nhds h0)
         refine (ENNReal.ofReal_pos.mpr hδ).trans_le ?_
         rw [spectralLowerBound_def]
@@ -767,7 +772,7 @@ private lemma continuousOn_moorePenrose_of_spectralLowerBound_pos {b : A} (hb : 
     · exact (spectralLowerBound_pos_iff hb).mp hpos (by simpa [spectrum.mem_iff] using h0) h0
     · rcases subsingleton_or_nontrivial A with _ | _
       · exact ⟨1, zero_lt_one, fun t ht ↦ by simp [Subsingleton.elim b 0] at ht⟩
-      · have hcl : IsClosed (spectrum ℝ b) := (spectrum.isCompact b).isClosed
+      · have hcl : IsClosed (spectrum ℝ b) := (spectrum.isCompact ℝ b).isClosed
         obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (hcl.isOpen_compl.mem_nhds h0)
         refine ⟨δ, hδ, fun t ht ↦ Or.inr ?_⟩
         by_contra! hlt

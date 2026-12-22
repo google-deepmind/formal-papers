@@ -53,6 +53,11 @@ arrow-deconcatenation operator `tailArrow` showing `arrowIdealPow k Q q = arrowI
   identification `arrowIdealPow k Q q = arrowIdeal k Q ^ q` for finite quivers.
 * `Quiver.CompletedPathAlgebra.arrowIdeal_oneLoop_witness`: concrete `[Nontrivial]` non-vacuity
   and closure witness on `TauCeti.Quiver.OneLoop`.
+
+## References
+
+* Wen Chang, QuanYu Tang, *Obstructions to Jacobi-Finiteness of Quivers with Potentials*,
+  arXiv:2609.11200 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,10 +86,10 @@ def arrowIdealPow (q : ℕ) : Ideal (CompletedPathAlgebra k Q) where
     rw [coeff_mul]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     dsimp only
-    have hj : j.1 ≤ x.2.2.length := Nat.lt_succ_iff.mp j.2
-    have hlen : (x.2.2.splitRight j.1 hj).2.1.length = x.2.2.length - j.1 :=
-      _root_.Quiver.Path.length_splitRight_fst x.2.2 j.1 hj
-    rw [hf ⟨x.1, (x.2.2.splitRight j.1 hj).1, (x.2.2.splitRight j.1 hj).2.1⟩
+    have hj : j.val ≤ x.2.2.length := Nat.lt_succ_iff.mp j.isLt
+    have hlen : (x.2.2.splitRight j.val hj).2.1.length = x.2.2.length - j.val :=
+      _root_.Quiver.Path.length_splitRight_fst x.2.2 j.val hj
+    rw [hf ⟨x.1, (x.2.2.splitRight j.val hj).1, (x.2.2.splitRight j.val hj).2.1⟩
       (by dsimp only; omega), mul_zero]
 
 variable {k Q}
@@ -112,10 +117,10 @@ instance arrowIdealPow.instIsTwoSided (q : ℕ) : (arrowIdealPow k Q q).IsTwoSid
     rw [coeff_mul]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     dsimp only
-    have hj : j.1 ≤ x.2.2.length := Nat.lt_succ_iff.mp j.2
-    have hlen : (x.2.2.splitRight j.1 hj).2.2.length = j.1 :=
-      _root_.Quiver.Path.length_splitRight_snd x.2.2 j.1 hj
-    rw [hf ⟨(x.2.2.splitRight j.1 hj).1, x.2.1, (x.2.2.splitRight j.1 hj).2.2⟩
+    have hj : j.val ≤ x.2.2.length := Nat.lt_succ_iff.mp j.isLt
+    have hlen : (x.2.2.splitRight j.val hj).2.2.length = j.val :=
+      _root_.Quiver.Path.length_splitRight_snd x.2.2 j.val hj
+    rw [hf ⟨(x.2.2.splitRight j.val hj).1, x.2.1, (x.2.2.splitRight j.val hj).2.2⟩
       (by dsimp only; omega), zero_mul]
 
 /-- The zeroth filtration ideal `arrowIdealPow k Q 0` is the whole algebra `⊤`. -/
@@ -144,15 +149,15 @@ theorem mul_mem_arrowIdealPow {p q : ℕ} {f g : CompletedPathAlgebra k Q}
   rw [coeff_mul]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   dsimp only
-  have hj : j.1 ≤ x.2.2.length := Nat.lt_succ_iff.mp j.2
-  have hlenR : (x.2.2.splitRight j.1 hj).2.2.length = j.1 :=
-    _root_.Quiver.Path.length_splitRight_snd x.2.2 j.1 hj
-  have hlenL : (x.2.2.splitRight j.1 hj).2.1.length = x.2.2.length - j.1 :=
-    _root_.Quiver.Path.length_splitRight_fst x.2.2 j.1 hj
-  by_cases hjp : j.1 < p
-  · rw [hf ⟨(x.2.2.splitRight j.1 hj).1, x.2.1, (x.2.2.splitRight j.1 hj).2.2⟩
+  have hj : j.val ≤ x.2.2.length := Nat.lt_succ_iff.mp j.isLt
+  have hlenR : (x.2.2.splitRight j.val hj).2.2.length = j.val :=
+    _root_.Quiver.Path.length_splitRight_snd x.2.2 j.val hj
+  have hlenL : (x.2.2.splitRight j.val hj).2.1.length = x.2.2.length - j.val :=
+    _root_.Quiver.Path.length_splitRight_fst x.2.2 j.val hj
+  by_cases hjp : j.val < p
+  · rw [hf ⟨(x.2.2.splitRight j.val hj).1, x.2.1, (x.2.2.splitRight j.val hj).2.2⟩
       (by dsimp only; omega), zero_mul]
-  · rw [hg ⟨x.1, (x.2.2.splitRight j.1 hj).1, (x.2.2.splitRight j.1 hj).2.1⟩
+  · rw [hg ⟨x.1, (x.2.2.splitRight j.val hj).1, (x.2.2.splitRight j.val hj).2.1⟩
       (by dsimp only; omega), mul_zero]
 
 /-- Ideal-level multiplicativity:
@@ -406,15 +411,15 @@ theorem exists_coeff_ne_zero_of_mAdicOrder_eq_natCast {f : CompletedPathAlgebra 
 of `f`. -/
 theorem mAdicOrder_eq_iInf_of_ne_zero {f : CompletedPathAlgebra k Q} (hf : f ≠ 0) :
     mAdicOrder f =
-      ⨅ x : {x : TauCeti.Quiver.TotalPath Q // coeff x f ≠ 0}, (x.1.2.2.length : ℕ∞) := by
+      ⨅ x : {x : TauCeti.Quiver.TotalPath Q // coeff x f ≠ 0}, (x.val.2.2.length : ℕ∞) := by
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (mAdicOrder_ne_top_iff.mpr hf)
   have hm : mAdicOrder f = n := hn.symm
   obtain ⟨x₀, hx₀len, hx₀ne⟩ := exists_coeff_ne_zero_of_mAdicOrder_eq_natCast hm
   refine le_antisymm ?_ ?_
   · refine le_iInf fun x ↦ ?_
-    exact mAdicOrder_le_length_of_coeff_ne_zero x.2
+    exact mAdicOrder_le_length_of_coeff_ne_zero x.property
   · exact (iInf_le
-      (fun x : {x : TauCeti.Quiver.TotalPath Q // coeff x f ≠ 0} ↦ (x.1.2.2.length : ℕ∞))
+      (fun x : {x : TauCeti.Quiver.TotalPath Q // coeff x f ≠ 0} ↦ (x.val.2.2.length : ℕ∞))
       ⟨x₀, hx₀ne⟩).trans_eq (by rw [hx₀len, hm])
 
 /-- Negation preserves `mAdicOrder`. -/
@@ -770,10 +775,11 @@ theorem trivialCoeff_surjective : Function.Surjective (trivialCoeff k Q) := by
 
 variable (k Q) in
 /-- The kernel of `trivialCoeff k Q` is `arrowIdeal k Q`. -/
-theorem ker_trivialCoeff : RingHom.ker (trivialCoeff k Q) = arrowIdeal k Q := by
+theorem ker_trivialCoeff :
+    RingHom.ker (trivialCoeff k Q : CompletedPathAlgebra k Q →+* (Q → k)) = arrowIdeal k Q := by
   ext f
   rw [RingHom.mem_ker, mem_arrowIdeal_iff_nil, funext_iff]
-  simp only [trivialCoeff_apply, Pi.zero_apply]
+  simp only [RingHom.coe_coe, trivialCoeff_apply, Pi.zero_apply]
 
 end Semiring
 
@@ -842,15 +848,15 @@ theorem isUnit_one_add_of_mem_arrowIdeal {R : Type w} [Ring R] {g : CompletedPat
     rw [coeff_one, coeff_mul]
     set M := x.2.2.length + 1
     have hcongr : ∀ j : Fin (x.2.2.length + 1),
-        let s := x.2.2.splitRight j.1 (Nat.lt_succ_iff.mp j.2)
+        let s := x.2.2.splitRight j.val (Nat.lt_succ_iff.mp j.isLt)
         coeff ⟨s.1, x.2.1, s.2.2⟩ (1 + g) * coeff ⟨x.1, s.1, s.2.1⟩ (geomSeriesInv g) =
           coeff ⟨s.1, x.2.1, s.2.2⟩ (1 + g) *
             coeff ⟨x.1, s.1, s.2.1⟩ (∑ n ∈ Finset.range M, (-g) ^ n) := by
       intro j
       dsimp only
-      have hj : j.1 ≤ x.2.2.length := Nat.lt_succ_iff.mp j.2
-      have hlen : (x.2.2.splitRight j.1 hj).2.1.length = x.2.2.length - j.1 :=
-        _root_.Quiver.Path.length_splitRight_fst x.2.2 j.1 hj
+      have hj : j.val ≤ x.2.2.length := Nat.lt_succ_iff.mp j.isLt
+      have hlen : (x.2.2.splitRight j.val hj).2.1.length = x.2.2.length - j.val :=
+        _root_.Quiver.Path.length_splitRight_fst x.2.2 j.val hj
       rw [coeff_geomSeriesInv_eq_coeff_sum hg _ M (by dsimp only; omega)]
     rw [Finset.sum_congr rfl fun j _ ↦ hcongr j, ← coeff_mul, one_add_mul_geomSum, coeff_sub]
     have hpow : (-g) ^ M ∈ arrowIdealPow R Q M := by
@@ -860,15 +866,15 @@ theorem isUnit_one_add_of_mem_arrowIdeal {R : Type w} [Ring R] {g : CompletedPat
     rw [coeff_one, coeff_mul]
     set M := x.2.2.length + 1
     have hcongr : ∀ j : Fin (x.2.2.length + 1),
-        let s := x.2.2.splitRight j.1 (Nat.lt_succ_iff.mp j.2)
+        let s := x.2.2.splitRight j.val (Nat.lt_succ_iff.mp j.isLt)
         coeff ⟨s.1, x.2.1, s.2.2⟩ (geomSeriesInv g) * coeff ⟨x.1, s.1, s.2.1⟩ (1 + g) =
           coeff ⟨s.1, x.2.1, s.2.2⟩ (∑ n ∈ Finset.range M, (-g) ^ n) *
             coeff ⟨x.1, s.1, s.2.1⟩ (1 + g) := by
       intro j
       dsimp only
-      have hj : j.1 ≤ x.2.2.length := Nat.lt_succ_iff.mp j.2
-      have hlen : (x.2.2.splitRight j.1 hj).2.2.length = j.1 :=
-        _root_.Quiver.Path.length_splitRight_snd x.2.2 j.1 hj
+      have hj : j.val ≤ x.2.2.length := Nat.lt_succ_iff.mp j.isLt
+      have hlen : (x.2.2.splitRight j.val hj).2.2.length = j.val :=
+        _root_.Quiver.Path.length_splitRight_snd x.2.2 j.val hj
       rw [coeff_geomSeriesInv_eq_coeff_sum hg _ M (by dsimp only; omega)]
     rw [Finset.sum_congr rfl fun j _ ↦ hcongr j, ← coeff_mul, geomSum_mul_one_add, coeff_sub]
     have hpow : (-g) ^ M ∈ arrowIdealPow R Q M := by
@@ -1026,8 +1032,8 @@ private theorem coeff_ofArrow_mul_cons_eq_term {s m t : Q} (q : _root_.Quiver.Pa
     rfl
   · intro j _ hjn1
     dsimp only
-    have hj : j.1 ≤ (q.cons e).length := Nat.lt_succ_iff.mp j.2
-    have hjne1 : j.1 ≠ 1 := fun he ↦ hjn1 (Fin.ext he)
+    have hj : j.val ≤ (q.cons e).length := Nat.lt_succ_iff.mp j.isLt
+    have hjne1 : j.val ≠ 1 := fun he ↦ hjn1 (Fin.ext he)
     rw [ofArrow_eq_ofPath, ofPath_eq_single, coeff_single_of_ne, zero_mul]
     intro h
     have hlenj := congrArg (fun z : TauCeti.Quiver.TotalPath Q ↦ z.2.2.length) h

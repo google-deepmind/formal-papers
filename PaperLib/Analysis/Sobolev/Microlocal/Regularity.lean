@@ -54,6 +54,11 @@ Cone separation geometry (`Distribution.IsOpenCone.smul_mem`, `Distribution.IsOp
   `Distribution.isMicrolocallySobolevAt_ofFun_schwartz`:
   global-to-local and microlocal cutoff stability via Peetre–Young and rapid decay for all `s : ℝ`,
   plus Schwartz regularity.
+
+## References
+
+* Akira Lee, Shinya Moritoh, *Pandey-Upadhyay's wavelet transform and microlocal Sobolev
+  singularities of functions*, arXiv:2502.14832 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,7 +288,7 @@ private theorem lintegral_weighted_fourier_lconvolution_sq_lt_top {E : Type*}
     (continuous_one_add_norm_sq_rpow (s / 2)).measurable.ennreal_ofReal.aemeasurable.mul
       hh_aesm.eNorm
   have hA_int : (∫⁻ u : E, A u) < ⊤ := by
-    have hsch := ψ.integrable_one_add_norm_sq_rpow_mul_norm (ν := volume) (|s| / 2)
+    have hsch := ψ.integrable_one_add_norm_sq_rpow_mul_norm (μ := volume) (|s| / 2)
     have heq : (fun u : E ↦ A u) = fun u ↦ ‖(1 + ‖u‖ ^ 2) ^ (|s| / 2) * ‖ψ u‖‖ₑ := by
       ext u
       dsimp only [A]

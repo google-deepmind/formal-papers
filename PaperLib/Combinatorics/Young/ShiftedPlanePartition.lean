@@ -42,16 +42,16 @@ namespace ShiftedYoungDiagram
 `{μ : YoungDiagram // μ.IsStrictPartition}`. -/
 def equivStrictPartition : ShiftedYoungDiagram ≃ {μ : YoungDiagram // μ.IsStrictPartition} where
   toFun S := ⟨S.shape, S.isStrictPartition⟩
-  invFun μ := ⟨μ.1, μ.2⟩
+  invFun μ := ⟨μ.val, μ.property⟩
   left_inv S := by cases S; rfl
   right_inv μ := by cases μ; rfl
 
 @[simp, grind =] theorem coe_equivStrictPartition_apply (S : ShiftedYoungDiagram) :
-    (equivStrictPartition S).1 = S.shape := (rfl)
+    (equivStrictPartition S).val = S.shape := (rfl)
 
 @[simp, grind =] theorem equivStrictPartition_symm_shape
     (μ : {μ : YoungDiagram // μ.IsStrictPartition}) :
-    (equivStrictPartition.symm μ).shape = μ.1 := (rfl)
+    (equivStrictPartition.symm μ).shape = μ.val := (rfl)
 
 /-- Embedding `(i, k) ↦ (i, i + k)` shifting each row `i` rightward by `i` columns. -/
 def shiftCellEmb : (ℕ × ℕ) ↪ (ℕ × ℕ) :=
@@ -149,7 +149,7 @@ theorem rowLen_pos_iff_lt_numRows {S : ShiftedYoungDiagram} {i : ℕ} :
     0 < S.rowLen i ↔ i < S.numRows := by rw [← diag_mem_iff_rowLen_pos, diag_mem_iff_lt_numRows]
 
 theorem rowLen_eq_zero_of_numRows_le {S : ShiftedYoungDiagram} {i : ℕ} (hi : S.numRows ≤ i) :
-    S.rowLen i = 0 := YoungDiagram.rowLen_eq_zero_of_colLen_le hi
+    S.rowLen i = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hi
 
 theorem rowLen_strictAnti {S : ShiftedYoungDiagram} {i₁ i₂ : ℕ} (hi : i₁ < i₂)
     (hpos : 0 < S.rowLen i₁) : S.rowLen i₂ < S.rowLen i₁ :=
@@ -586,7 +586,7 @@ theorem infinite_isBounded_one : Infinite {P : ColumnStrictShiftedPP // P.IsBoun
   Infinite.of_injective
     (fun m : ℕ ↦ ⟨onesRow m, fun i j ↦ by dsimp [onesRow]; split_ifs <;> omega⟩)
     fun m₁ m₂ h ↦ by
-      have hr := congrArg (fun x : {P : ColumnStrictShiftedPP // P.IsBounded 1} ↦ x.1.rowLen 0) h
+      have hr := congrArg (fun x : {P : ColumnStrictShiftedPP // P.IsBounded 1} ↦ x.val.rowLen 0) h
       dsimp at hr; rw [onesRow_rowLen_zero, onesRow_rowLen_zero] at hr; omega
 
 end ColumnStrictShiftedPP
@@ -629,27 +629,27 @@ theorem cell_lt_of_rowLen_zero_le {m : ℕ} {P : ColumnStrictShiftedPP} (hm : P.
 /-- Equivalence between `BoundedCSSPP m n` and valid `Fin m → Fin m → Fin (n + 1)` tables. -/
 def equivTable (m n : ℕ) :
     BoundedCSSPP m n ≃ {g : Fin m → Fin m → Fin (n + 1) // IsCSSPPTable m n g} where
-  toFun P := ⟨fun i j ↦ ⟨P.1.entry i.val j.val, Nat.lt_succ_of_le (P.2.2 i.val j.val)⟩,
-    ⟨fun i j hji ↦ P.1.zeros fun hm ↦ by have := (ShiftedYoungDiagram.mem_iff.mp hm).1; omega,
+  toFun P := ⟨fun i j ↦ ⟨P.val.entry i.val j.val, Nat.lt_succ_of_le (P.property.2 i.val j.val)⟩,
+    ⟨fun i j hji ↦ P.val.zeros fun hm ↦ by have := (ShiftedYoungDiagram.mem_iff.mp hm).1; omega,
      fun i j₁ j₂ hij₁ hj₁₂ hpos ↦ by
        have hm₂ := ColumnStrictShiftedPP.entry_pos_iff.mp hpos
-       exact ⟨P.1.row_weak hij₁ hj₁₂.le hm₂,
-         P.1.entry_pos (P.1.shape.up_left_mem le_rfl hij₁ hj₁₂.le hm₂)⟩,
+       exact ⟨P.val.row_weak hij₁ hj₁₂.le hm₂,
+         P.val.entry_pos (P.val.shape.up_left_mem le_rfl hij₁ hj₁₂.le hm₂)⟩,
      fun i₁ i₂ j hi₁₂ _ hpos ↦
-       P.1.col_strict hi₁₂ (ColumnStrictShiftedPP.entry_pos_iff.mp hpos)⟩⟩
+       P.val.col_strict hi₁₂ (ColumnStrictShiftedPP.entry_pos_iff.mp hpos)⟩⟩
   invFun g :=
     let rowSet (i : Fin m) : Finset (Fin m) :=
-      Finset.univ.filter fun j : Fin m ↦ i.val ≤ j.val ∧ 0 < (g.1 i j).val
+      Finset.univ.filter fun j : Fin m ↦ i.val ≤ j.val ∧ 0 < (g.val i j).val
     have hpref : ∀ i j₁ j₂ : Fin m, i.val ≤ j₁.val → j₁.val ≤ j₂.val →
         j₂ ∈ rowSet i → j₁ ∈ rowSet i := fun i j₁ j₂ hij₁ hj₁₂ hj₂ ↦ by
       rcases Finset.mem_filter.mp hj₂ with ⟨_, _, hpos₂⟩
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij₁, ?_⟩
       exact (eq_or_lt_of_le hj₁₂).elim (fun h ↦ Fin.ext h ▸ hpos₂)
-        fun hlt ↦ (g.2.2.1 i j₁ j₂ hij₁ hlt hpos₂).2
+        fun hlt ↦ (g.property.2.1 i j₁ j₂ hij₁ hlt hpos₂).2
     have hmem_iff : ∀ i j : Fin m, i.val ≤ j.val →
-        (0 < (g.1 i j).val ↔ j.val < i.val + (rowSet i).card) := fun i j hij ↦ by
+        (0 < (g.val i j).val ↔ j.val < i.val + (rowSet i).card) := fun i j hij ↦ by
       have hcard : (rowSet i).card =
-          ((Finset.Ico i.val m).filter fun k ↦ ∃ hk : k < m, 0 < (g.1 i ⟨k, hk⟩).val).card :=
+          ((Finset.Ico i.val m).filter fun k ↦ ∃ hk : k < m, 0 < (g.val i ⟨k, hk⟩).val).card :=
         Finset.card_bij (fun x _ ↦ x.val)
           (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hx).2.1,
             x.isLt⟩, x.isLt, (Finset.mem_filter.mp hx).2.2⟩)
@@ -660,7 +660,7 @@ def equivTable (m n : ℕ) :
               (Finset.mem_Ico.mp hk_ico).1, hpos⟩, rfl⟩
       refine ⟨fun hpos ↦ ?_, fun hlt ↦ ?_⟩
       · have hsub : Finset.Ico i.val (j.val + 1) ⊆
-            (Finset.Ico i.val m).filter fun k ↦ ∃ hk : k < m, 0 < (g.1 i ⟨k, hk⟩).val :=
+            (Finset.Ico i.val m).filter fun k ↦ ∃ hk : k < m, 0 < (g.val i ⟨k, hk⟩).val :=
           fun k hk ↦ by
           rcases Finset.mem_Ico.mp hk with ⟨hik, hkj⟩
           have hk_m : k < m := (Nat.lt_succ_iff.mp hkj).trans_lt j.isLt
@@ -689,14 +689,14 @@ def equivTable (m n : ℕ) :
         rcases Finset.mem_filter.mp hx with ⟨_, hi₂x, hpos⟩
         have hi₁x : i₁.val < x.val := (show i₁.val < i₂.val from hi₁₂).trans_le hi₂x
         exact Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₁x.le,
-          hpos.trans (g.2.2.2 i₁ i₂ x hi₁₂ hi₁x.le hpos)⟩,
+          hpos.trans (g.property.2.2 i₁ i₂ x hi₁₂ hi₁x.le hpos)⟩,
           Finset.notMem_singleton.mpr (Fin.ne_of_gt hi₁x)⟩
       have hi₁_mem : i₁ ∈ rowSet i₁ := by
         obtain ⟨x, hx⟩ := Finset.card_pos.mp hpos₂
         rcases Finset.mem_filter.mp hx with ⟨_, hi₂x, hpos⟩
         have hi₁x : i₁.val ≤ x.val := (show i₁.val < i₂.val from hi₁₂).le.trans hi₂x
         exact hpref i₁ i₁ x le_rfl hi₁x (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₁x,
-          hpos.trans (g.2.2.2 i₁ i₂ x hi₁₂ hi₁x hpos)⟩)
+          hpos.trans (g.property.2.2 i₁ i₂ x hi₁₂ hi₁x hpos)⟩)
       have := Finset.card_sdiff_add_card_eq_card (Finset.singleton_subset_iff.mpr hi₁_mem)
       rw [Finset.card_singleton] at this; omega
     have hanti : Antitone (fun i : Fin m ↦ (rowSet i).card) := fun i₁ i₂ hi₁₂ ↦ by
@@ -707,11 +707,12 @@ def equivTable (m n : ℕ) :
         rcases Finset.mem_filter.mp hx with ⟨_, hi₂x, hp⟩
         have hi₁x : i₁.val ≤ x.val := (show i₁.val < i₂.val from hlt).le.trans hi₂x
         have hx₁ : x ∈ rowSet i₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₁x,
-          hp.trans (g.2.2.2 i₁ i₂ x hlt hi₁x hp)⟩
+          hp.trans (g.property.2.2 i₁ i₂ x hlt hi₁x hp)⟩
         have := Finset.card_pos.mpr ⟨x, hx₁⟩; omega
       · exact (hstrict i₁ i₂ hlt hpos).le
     let S := ShiftedYoungDiagram.ofRowLensFin (fun i : Fin m ↦ (rowSet i).card) hanti hstrict
-    have hmS : ∀ i j : ℕ, (i, j) ∈ S ↔ ∃ hi : i < m, ∃ hj : j < m, 0 < (g.1 ⟨i, hi⟩ ⟨j, hj⟩).val :=
+    have hmS : ∀ i j : ℕ, (i, j) ∈ S ↔
+        ∃ hi : i < m, ∃ hj : j < m, 0 < (g.val ⟨i, hi⟩ ⟨j, hj⟩).val :=
       fun i j ↦ by
         rw [ShiftedYoungDiagram.mem_iff_lt_add_rowLen]
         by_cases hi : i < m
@@ -732,12 +733,12 @@ def equivTable (m n : ℕ) :
             have hj : j < m := hj_lt.trans_le hmax
             exact ⟨hi, hj, (hmem_iff ⟨i, hi⟩ ⟨j, hj⟩ hij).mpr hj_lt⟩
           · have hij : i ≤ j := by
-              by_contra hlt; rw [g.2.1 ⟨i, hi⟩ ⟨j, hj⟩ (not_le.mp hlt)] at hpos; omega
+              by_contra hlt; rw [g.property.1 ⟨i, hi⟩ ⟨j, hj⟩ (not_le.mp hlt)] at hpos; omega
             exact ⟨hij, (hmem_iff ⟨i, hi⟩ ⟨j, hj⟩ hij).mp hpos⟩
         · rw [ShiftedYoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ _ (not_lt.mp hi)]
           exact ⟨fun ⟨_, hj_lt⟩ ↦ by omega, fun ⟨hi', _, _⟩ ↦ absurd hi' hi⟩
     ⟨{ shape := S
-       entry := fun i j ↦ if hi : i < m then if hj : j < m then (g.1 ⟨i, hi⟩ ⟨j, hj⟩).val else 0
+       entry := fun i j ↦ if hi : i < m then if hj : j < m then (g.val ⟨i, hi⟩ ⟨j, hj⟩).val else 0
          else 0
        entry_pos' := fun i j hm ↦ by
          rcases (hmS i j).mp hm with ⟨hi, hj, hpos⟩
@@ -746,13 +747,13 @@ def equivTable (m n : ℕ) :
          rcases (hmS i j₂).mp hm₂ with ⟨hi, hj₂, hpos₂⟩
          have hj₁ : j₁ < m := hj₁₂.trans hj₂
          rw [dite_eq_left hi, dite_eq_left hj₂, dite_eq_left hi, dite_eq_left hj₁]
-         exact (g.2.2.1 ⟨i, hi⟩ ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ hij₁ hj₁₂ hpos₂).1
+         exact (g.property.2.1 ⟨i, hi⟩ ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ hij₁ hj₁₂ hpos₂).1
        col_strict' := fun i₁ i₂ j hi₁₂ hm₂ ↦ by
          rcases (hmS i₂ j).mp hm₂ with ⟨hi₂, hj, hpos₂⟩
          have hi₁ : i₁ < m := hi₁₂.trans hi₂
          have hi₁j : i₁ ≤ j := hi₁₂.le.trans (ShiftedYoungDiagram.mem_iff.mp hm₂).1
          rw [dite_eq_left hi₂, dite_eq_left hj, dite_eq_left hi₁, dite_eq_left hj]
-         exact g.2.2.2 ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ ⟨j, hj⟩ hi₁₂ hi₁j hpos₂
+         exact g.property.2.2 ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ ⟨j, hj⟩ hi₁₂ hi₁j hpos₂
        zeros' := fun i j hm ↦ by
          by_cases hi : i < m
          · rw [dite_eq_left hi]
@@ -770,19 +771,19 @@ def equivTable (m n : ℕ) :
           exact (Finset.card_le_univ _).trans_eq (Fintype.card_fin m),
       ColumnStrictShiftedPP.isBounded_iff.mpr fun i j ↦ by
         dsimp only; split_ifs with hi hj
-        · exact Nat.lt_succ_iff.mp (g.1 ⟨i, hi⟩ ⟨j, hj⟩).isLt
+        · exact Nat.lt_succ_iff.mp (g.val ⟨i, hi⟩ ⟨j, hj⟩).isLt
         · exact Nat.zero_le n
         · exact Nat.zero_le n⟩⟩
   left_inv P := Subtype.ext <| ColumnStrictShiftedPP.ext_entry fun i j ↦ by
     dsimp only; split_ifs with hi hj
     · rfl
-    · symm; exact P.1.zeros fun hm ↦ hj (cell_lt_of_rowLen_zero_le P.2.1 hm).2
-    · symm; exact P.1.zeros fun hm ↦ hi (cell_lt_of_rowLen_zero_le P.2.1 hm).1
+    · symm; exact P.val.zeros fun hm ↦ hj (cell_lt_of_rowLen_zero_le P.property.1 hm).2
+    · symm; exact P.val.zeros fun hm ↦ hi (cell_lt_of_rowLen_zero_le P.property.1 hm).1
   right_inv g := Subtype.ext <| funext fun i ↦ funext fun j ↦ Fin.ext <| by
     dsimp only; rw [dite_eq_left i.isLt, dite_eq_left j.isLt]
 
 @[simp] theorem equivTable_apply_val {m n : ℕ} (P : BoundedCSSPP m n) (i j : Fin m) :
-    ((equivTable m n P).1 i j).val = P.1.entry i.val j.val := (rfl)
+    ((equivTable m n P).val i j).val = P.val.entry i.val j.val := (rfl)
 
 /-- Decidable equality on `BoundedCSSPP m n`. -/
 instance instDecidableEq (m n : ℕ) : DecidableEq (BoundedCSSPP m n) :=
@@ -803,9 +804,10 @@ namespace BoundedClassCSSPP
 /-- Embedding of `BoundedClassCSSPP n k` into `BoundedCSSPP (n - k).toNat n`. -/
 def equivBoundedCSSPPSub (n : ℕ) (k : ℤ) :
     BoundedClassCSSPP n k ≃
-      {Q : BoundedCSSPP (n - k).toNat n // Q.1.IsClassCSSPP k} where
-  toFun P := ⟨⟨P.1, P.1.rowLen_zero_le_of_isClassCSSPP_of_isBounded P.2.2 P.2.1, P.2.1⟩, P.2.2⟩
-  invFun Q := ⟨Q.1.1, Q.1.2.2, Q.2⟩
+      {Q : BoundedCSSPP (n - k).toNat n // Q.val.IsClassCSSPP k} where
+  toFun P := ⟨⟨P.val, P.val.rowLen_zero_le_of_isClassCSSPP_of_isBounded P.property.2 P.property.1,
+      P.property.1⟩, P.property.2⟩
+  invFun Q := ⟨Q.val.val, Q.val.property.2, Q.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Subtype.ext rfl)
 
@@ -1110,30 +1112,30 @@ instance instDecidableIsRSSPPTable (n : ℕ) (g : Fin n → Fin n → Fin (n + 1
 /-- Equivalence between `BoundedRSSPP n` and valid `Fin n → Fin n → Fin (n + 1)` tables. -/
 def equivTable (n : ℕ) :
     BoundedRSSPP n ≃ {g : Fin n → Fin n → Fin (n + 1) // IsRSSPPTable n g} where
-  toFun L := ⟨fun i j ↦ ⟨L.1.entry i.val j.val, Nat.lt_succ_of_le (L.2 i.val j.val)⟩,
-    ⟨fun i j hji ↦ L.1.zeros fun hm ↦ by have := (ShiftedYoungDiagram.mem_iff.mp hm).1; omega,
+  toFun L := ⟨fun i j ↦ ⟨L.val.entry i.val j.val, Nat.lt_succ_of_le (L.property i.val j.val)⟩,
+    ⟨fun i j hji ↦ L.val.zeros fun hm ↦ by have := (ShiftedYoungDiagram.mem_iff.mp hm).1; omega,
      fun i j₁ j₂ hij₁ hj₁₂ hpos ↦
-       L.1.row_strict hij₁ hj₁₂ (RowStrictShiftedPP.entry_pos_iff.mp hpos),
+       L.val.row_strict hij₁ hj₁₂ (RowStrictShiftedPP.entry_pos_iff.mp hpos),
      fun i₁ i₂ j hi₁₂ _ hpos ↦
-       L.1.col_weak hi₁₂.le (RowStrictShiftedPP.entry_pos_iff.mp hpos)⟩⟩
-  invFun g := ⟨RowStrictShiftedPP.ofTableAux g.1 g.2.1 g.2.2.1 g.2.2.2,
+       L.val.col_weak hi₁₂.le (RowStrictShiftedPP.entry_pos_iff.mp hpos)⟩⟩
+  invFun g := ⟨RowStrictShiftedPP.ofTableAux g.val g.property.1 g.property.2.1 g.property.2.2,
     RowStrictShiftedPP.isBounded_iff.mpr fun i j ↦ by
       dsimp only [RowStrictShiftedPP.ofTableAux]; split_ifs with hi hj
-      · exact Nat.lt_succ_iff.mp (g.1 ⟨i, hi⟩ ⟨j, hj⟩).isLt
+      · exact Nat.lt_succ_iff.mp (g.val ⟨i, hi⟩ ⟨j, hj⟩).isLt
       · exact Nat.zero_le n
       · exact Nat.zero_le n⟩
   left_inv L := Subtype.ext <| RowStrictShiftedPP.ext_entry fun i j ↦ by
     dsimp only [RowStrictShiftedPP.ofTableAux]; split_ifs with hi hj
     · rfl
-    · symm; exact L.1.zeros fun hm ↦ hj (L.1.cell_lt_of_isBounded L.2 hm).2
-    · symm; exact L.1.zeros fun hm ↦ hi (L.1.cell_lt_of_isBounded L.2 hm).1
+    · symm; exact L.val.zeros fun hm ↦ hj (L.val.cell_lt_of_isBounded L.property hm).2
+    · symm; exact L.val.zeros fun hm ↦ hi (L.val.cell_lt_of_isBounded L.property hm).1
   right_inv g := Subtype.ext <| funext fun i ↦ funext fun j ↦ Fin.ext <| by
     dsimp only [RowStrictShiftedPP.ofTableAux]; rw [dite_eq_left i.isLt, dite_eq_left j.isLt]
 
 @[simp] theorem equivTable_symm_entry {n : ℕ}
     (g : {g : Fin n → Fin n → Fin (n + 1) // IsRSSPPTable n g}) (i j : ℕ) :
-    ((equivTable n).symm g).1.entry i j =
-      if hi : i < n then if hj : j < n then (g.1 ⟨i, hi⟩ ⟨j, hj⟩).val else 0 else 0 := (rfl)
+    ((equivTable n).symm g).val.entry i j =
+      if hi : i < n then if hj : j < n then (g.val ⟨i, hi⟩ ⟨j, hj⟩).val else 0 else 0 := (rfl)
 
 /-- Decidable equality on `BoundedRSSPP n`. -/
 instance instDecidableEq (n : ℕ) : DecidableEq (BoundedRSSPP n) :=

@@ -43,6 +43,8 @@ metric completeness via finiteness of closed balls and divergence of all injecti
   der mathematischen Wissenschaften 358, Springer, 2021.
 - X. Huang, M. Keller, J. Masamune, R. K. Wojciechowski, *A note on self-adjoint extensions of the
   Laplacian on weighted graphs*, J. Funct. Anal. 265 (2013), 1556–1578.
+* Anqi Dong, Amirhossein Taghvaei, Tryphon T. Georgiou, *Lasso formulation of the shortest path
+  problem*, arXiv:2005.09152 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -638,7 +640,7 @@ private lemma completeSpace_of_forall_closedBall_finite {G : SimpleGraph V} [G.L
       rw [WeightedMetric.dist_eq, weightedDist_symm hw.symm] at hlt
       exact hlt.le⟩
   obtain ⟨z, hz_inf⟩ := Finite.exists_infinite_fiber f
-  refine ⟨G.toWeightedMetric w hG hw z.1, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
+  refine ⟨G.toWeightedMetric w hG hw z.val, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨K, hK⟩ := Metric.cauchySeq_iff.mp hu ε hε
   have h_unbdd : ∃ k ≥ K, f k = z := by
     by_contra! hle
@@ -649,7 +651,7 @@ private lemma completeSpace_of_forall_closedBall_finite {G : SimpleGraph V} [G.L
     exact (Set.infinite_coe_iff.mp hz_inf) ((Finset.finite_toSet _).subset hsub)
   obtain ⟨k, hk, hfk⟩ := h_unbdd
   refine ⟨K, fun n hn ↦ ?_⟩
-  have huz : u (N + k) = G.toWeightedMetric w hG hw z.1 :=
+  have huz : u (N + k) = G.toWeightedMetric w hG hw z.val :=
     WeightedMetric.ext (congrArg Subtype.val hfk)
   rw [← huz]
   exact hK n hn (N + k) (hk.trans (Nat.le_add_left k N))
@@ -695,7 +697,7 @@ private lemma forall_closedBall_finite_of_forall_ray_not_summable {G : SimpleGra
     have hdiff_inf : (Ext p \ {v}).Infinite := hp_inf.sdiff (Set.finite_singleton v)
     have hsub : Ext p \ {v} ⊆
         ⋃ u : G.neighborFinset v,
-          Ext (p.concat ((G.mem_neighborFinset v u.1).mp u.2)) := by
+          Ext (p.concat ((G.mem_neighborFinset v u.val).mp u.property)) := by
       rintro y ⟨⟨q, hq_path, hq_le⟩, hyv⟩
       cases q with
       | nil => exact absurd rfl hyv
@@ -709,29 +711,29 @@ private lemma forall_closedBall_finite_of_forall_ray_not_summable {G : SimpleGra
           exact hq_le
     have hunion_inf :
         (⋃ u : G.neighborFinset v,
-          Ext (p.concat ((G.mem_neighborFinset v u.1).mp u.2))).Infinite :=
+          Ext (p.concat ((G.mem_neighborFinset v u.val).mp u.property))).Infinite :=
       hdiff_inf.mono hsub
     obtain ⟨u, hu_inf⟩ : ∃ u : G.neighborFinset v,
-        (Ext (p.concat ((G.mem_neighborFinset v u.1).mp u.2))).Infinite := by
+        (Ext (p.concat ((G.mem_neighborFinset v u.val).mp u.property))).Infinite := by
       by_contra! hall
       exact hunion_inf (Set.finite_iUnion hall)
-    have hadj : G.Adj v u.1 := (G.mem_neighborFinset v u.1).mp u.2
+    have hadj : G.Adj v u.val := (G.mem_neighborFinset v u.val).mp u.property
     obtain ⟨_, q', hq'_path, _⟩ := hu_inf.nonempty
-    exact ⟨u.1, hadj, isPath_of_append_left hq'_path, hu_inf⟩
+    exact ⟨u.val, hadj, isPath_of_append_left hq'_path, hu_inf⟩
   let State := {s : Σ v : V, G.Walk x₀ v // s.2.IsPath ∧ (Ext s.2).Infinite}
-  let nextVert (s : State) : V := (hstep s.1.2 s.2.1 s.2.2).choose
-  let nextAdj (s : State) : G.Adj s.1.1 (nextVert s) :=
-    (hstep s.1.2 s.2.1 s.2.2).choose_spec.choose
+  let nextVert (s : State) : V := (hstep s.val.2 s.property.1 s.property.2).choose
+  let nextAdj (s : State) : G.Adj s.val.1 (nextVert s) :=
+    (hstep s.val.2 s.property.1 s.property.2).choose_spec.choose
   let next (s : State) : State :=
-    ⟨⟨nextVert s, s.1.2.concat (nextAdj s)⟩,
-      (hstep s.1.2 s.2.1 s.2.2).choose_spec.choose_spec⟩
+    ⟨⟨nextVert s, s.val.2.concat (nextAdj s)⟩,
+      (hstep s.val.2 s.property.1 s.property.2).choose_spec.choose_spec⟩
   let seq : ℕ → State :=
     Nat.rec ⟨⟨x₀, Walk.nil⟩, Walk.IsPath.nil, hbase⟩ fun _ s ↦ next s
-  let γ : ℕ → V := fun n ↦ (seq n).1.1
+  let γ : ℕ → V := fun n ↦ (seq n).val.1
   have hsupport_step : ∀ n : ℕ,
-      (seq (n + 1)).1.2.support = (seq n).1.2.support ++ [γ (n + 1)] := fun n ↦
-    Walk.support_concat (seq n).1.2 (nextAdj (seq n))
-  have hmem_support : ∀ {m n : ℕ}, m ≤ n → γ m ∈ (seq n).1.2.support := by
+      (seq (n + 1)).val.2.support = (seq n).val.2.support ++ [γ (n + 1)] := fun n ↦
+    Walk.support_concat (seq n).val.2 (nextAdj (seq n))
+  have hmem_support : ∀ {m n : ℕ}, m ≤ n → γ m ∈ (seq n).val.2.support := by
     intro m n hmn
     induction n with
     | zero =>
@@ -743,8 +745,8 @@ private lemma forall_closedBall_finite_of_forall_ray_not_summable {G : SimpleGra
       · exact Walk.end_mem_support _
       · rw [hsupport_step n]
         exact List.mem_append_left _ (ih (Nat.lt_succ_iff.mp hlt))
-  have hnot_mem_support : ∀ n : ℕ, γ (n + 1) ∉ (seq n).1.2.support := fun n ↦ by
-    have hnd : (seq (n + 1)).1.2.support.Nodup := (seq (n + 1)).2.1.support_nodup
+  have hnot_mem_support : ∀ n : ℕ, γ (n + 1) ∉ (seq n).val.2.support := fun n ↦ by
+    have hnd : (seq (n + 1)).val.2.support.Nodup := (seq (n + 1)).property.1.support_nodup
     rw [hsupport_step n, List.nodup_append] at hnd
     intro hmem
     exact hnd.2.2 (γ (n + 1)) hmem (γ (n + 1)) (List.mem_singleton_self _) rfl
@@ -757,17 +759,17 @@ private lemma forall_closedBall_finite_of_forall_ray_not_summable {G : SimpleGra
     ⟨fun _ _ hij ↦ lt_trichotomy _ _ |>.elim (fun h ↦ absurd hij (hlt_ne h))
       (fun h ↦ h.elim id fun h ↦ absurd hij.symm (hlt_ne h)), fun n ↦ nextAdj (seq n)⟩
   have hsum_eq : ∀ n : ℕ,
-      (∑ k ∈ Finset.range n, w (γ k) (γ (k + 1))) = (seq n).1.2.weight w := by
+      (∑ k ∈ Finset.range n, w (γ k) (γ (k + 1))) = (seq n).val.2.weight w := by
     intro n
     induction n with
     | zero => simp [seq]
     | succ n ih =>
       rw [Finset.sum_range_succ, ih]
-      exact (Walk.weight_concat w (seq n).1.2 (nextAdj (seq n))).symm
+      exact (Walk.weight_concat w (seq n).val.2 (nextAdj (seq n))).symm
   have hsum_le : ∀ n : ℕ,
       (∑ k ∈ Finset.range n, w (γ k) (γ (k + 1))) ≤ R + 1 := fun n ↦ by
     rw [hsum_eq n]
-    obtain ⟨_, q, _, hq_le⟩ := (seq n).2.2.nonempty
+    obtain ⟨_, q, _, hq_le⟩ := (seq n).property.2.nonempty
     rw [Walk.weight_append] at hq_le
     linarith [q.weight_nonneg fun _ _ h ↦ hw.nonneg h]
   exact hray γ hγ_ray (summable_of_sum_range_le (fun n ↦ hw.nonneg (hγ_ray.adj n)) hsum_le)
@@ -815,9 +817,9 @@ private lemma finite_nodup_lists_in_set {B : Set V} (hB : B.Finite) :
     {l : List V | l.Nodup ∧ ∀ z ∈ l, z ∈ B}.Finite := by
   classical
   let _ : Fintype B := hB.fintype
-  refine (Set.finite_range fun l : {l : List B // l.Nodup} ↦ l.1.map Subtype.val).subset ?_
+  refine (Set.finite_range fun l : {l : List B // l.Nodup} ↦ l.val.map Subtype.val).subset ?_
   rintro l ⟨hnd, hsub⟩
-  refine ⟨⟨l.attach.map fun p ↦ ⟨p.1, hsub p.1 p.2⟩, ?_⟩, by simp [List.map_map]⟩
+  refine ⟨⟨l.attach.map fun p ↦ ⟨p.val, hsub p.val p.property⟩, ?_⟩, by simp [List.map_map]⟩
   refine (List.nodup_map_iff_inj_on (List.nodup_attach.mpr hnd)).mpr fun a _ b _ h ↦ ?_
   exact Subtype.ext (congrArg (Subtype.val : B → V) h)
 

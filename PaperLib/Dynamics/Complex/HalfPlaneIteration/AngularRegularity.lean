@@ -34,6 +34,8 @@ second-order angular regularity class `C_A^2(τ)` has finite shift.
 - C. Pommerenke, *On the iteration of analytic functions in a halfplane, I*, J. London Math. Soc.
   (1979).
 - M. Abate, *Iteration Theory of Holomorphic Maps on Taut Manifolds*, Mediterranean Press, 1989.
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

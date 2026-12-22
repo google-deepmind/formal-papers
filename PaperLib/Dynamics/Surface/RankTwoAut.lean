@@ -6,7 +6,13 @@ public import TauCeti.GroupTheory.ProperPower
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic
-import TauCeti.GroupTheory.FreeGroup.Nielsen
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
+import TauCeti.GroupTheory.FreeGroup.Nielsen.RankOne
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Reduction
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Theorem
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple.Examples
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -47,17 +53,74 @@ def cornerWordTwo : FreeGroup (Fin 2) := (of 0)⁻¹ * (of 1)⁻¹ * of 0 * of 1
 /-- Definitional expansion of `FreeGroup.cornerWordTwo`. -/
 theorem cornerWordTwo_def : cornerWordTwo = (of 0)⁻¹ * (of 1)⁻¹ * of 0 * of 1 := rfl
 
-open scoped commutatorElement in
 /-- `FreeGroup.cornerWordTwo` is not a proper power in `FreeGroup (Fin 2)`. -/
-theorem not_isProperPower_cornerWordTwo : ¬ Group.IsProperPower cornerWordTwo := by
-  have hmap : TauCeti.FreeGroup.generatorInversion ⁅of (0 : Fin 2), of 1⁆ = cornerWordTwo := by
-    simp [commutatorElement_def, cornerWordTwo_def, mul_assoc]
-  rw [← hmap, MulEquiv.isProperPower_map_iff]
-  exact FreeGroup.not_isProperPower_commutator (by decide : (0 : Fin 2) ≠ 1)
+theorem not_isProperPower_cornerWordTwo : ¬ TauCeti.IsProperPower cornerWordTwo := by
+  rw [TauCeti.isProperPower_iff]
+  rintro ⟨y, n, hn, hyn⟩
+  have hcw : cornerWordTwo = FreeGroup.mk [(0, false), (1, false), (0, true), (1, true)] := by
+    simp [cornerWordTwo_def, FreeGroup.of, FreeGroup.inv_mk, FreeGroup.mul_mk, FreeGroup.invRev]
+  have hcw_word :
+      FreeGroup.toWord cornerWordTwo = [(0, false), (1, false), (0, true), (1, true)] := by
+    rw [hcw, FreeGroup.toWord_mk]; rfl
+  have hcw_norm : FreeGroup.norm cornerWordTwo = 4 := by
+    change (FreeGroup.toWord cornerWordTwo).length = 4
+    rw [hcw_word]; rfl
+  have hy1 : y ≠ 1 := by
+    rintro rfl
+    have h1 : FreeGroup.toWord cornerWordTwo = [] := by rw [hyn, one_pow]; rfl
+    rw [hcw_word] at h1
+    simp at h1
+  have hrpos : 0 < (FreeGroup.reduceCyclically (FreeGroup.toWord y)).length :=
+    FreeGroup.length_reduceCyclically_toWord_pos_iff.mpr hy1
+  have hpow : 4 = 2 * (FreeGroup.reduceCyclically.conjugator (FreeGroup.toWord y)).length +
+      n * (FreeGroup.reduceCyclically (FreeGroup.toWord y)).length := by
+    rw [← hcw_norm, hyn, FreeGroup.norm_pow_eq y (by omega)]
+  have hylen : (FreeGroup.toWord y).length ≤ 3 := by
+    have h2 := FreeGroup.two_mul_length_conjugator_add_length_reduceCyclically (FreeGroup.toWord y)
+    have : 2 * (FreeGroup.reduceCyclically (FreeGroup.toWord y)).length ≤
+        n * (FreeGroup.reduceCyclically (FreeGroup.toWord y)).length :=
+      Nat.mul_le_mul_right _ hn
+    omega
+  have hhom : ∀ (f : FreeGroup (Fin 2) →* Multiplicative ℤ),
+      f cornerWordTwo = 1 → Multiplicative.toAdd (f y) = 0 := by
+    intro f hfc
+    have hfn : f (y ^ n) = 1 := hyn ▸ hfc
+    rw [map_pow] at hfn
+    have hmul : (n : ℤ) * Multiplicative.toAdd (f y) = 0 := by
+      have := congrArg Multiplicative.toAdd hfn
+      simpa [toAdd_pow] using this
+    exact (mul_eq_zero.mp hmul).resolve_left (by omega)
+  have htot : Multiplicative.toAdd
+      (lift (fun _ : Fin 2 ↦ Multiplicative.ofAdd (1 : ℤ)) y) = 0 :=
+    hhom _ (by simp [cornerWordTwo_def])
+  have hexp0 : Multiplicative.toAdd
+      (lift (fun j : Fin 2 ↦ if j = 0 then Multiplicative.ofAdd (1 : ℤ) else 1) y) = 0 :=
+    hhom _ (by simp [cornerWordTwo_def])
+  have hfin2 : ∀ x : Fin 2, x = 0 ∨ x = 1 := fun ⟨x, hx⟩ ↦ by
+    cases x with
+    | zero => exact Or.inl rfl
+    | succ x =>
+      cases x with
+      | zero => exact Or.inr rfl
+      | succ _ => omega
+  have hmk : FreeGroup.mk (FreeGroup.toWord y) = y := FreeGroup.mk_toWord
+  rcases hword : FreeGroup.toWord y with _ | ⟨⟨a, sa⟩, _ | ⟨⟨b, sb⟩, _ | ⟨⟨c, sc⟩, _ | _⟩⟩⟩
+  · exact hy1 (by rw [← hmk, hword]; rfl)
+  · rw [← hmk, hword] at htot
+    cases sa <;> simp [FreeGroup.lift_mk] at htot
+  · have hyeq : y = FreeGroup.mk [(a, sa), (b, sb)] := by rw [← hmk, hword]
+    rw [hyeq] at htot hexp0
+    rcases hfin2 a with rfl | rfl <;> rcases hfin2 b with rfl | rfl <;>
+      cases sa <;> cases sb <;>
+      simp [FreeGroup.lift_mk] at htot hexp0 <;>
+      exact hy1 (by rw [hyeq, ← FreeGroup.toWord_inj, FreeGroup.toWord_mk]; rfl)
+  · rw [← hmk, hword] at htot
+    cases sa <;> cases sb <;> cases sc <;> simp [FreeGroup.lift_mk] at htot
+  · simp [hword] at hylen; omega
 
 /-- The corner commutator word $c_0$ in `FreeGroup (Fin 2)` is nontrivial. -/
 theorem cornerWordTwo_ne_one : cornerWordTwo ≠ 1 :=
-  Group.ne_one_of_not_isProperPower not_isProperPower_cornerWordTwo
+  TauCeti.ne_one_of_not_isProperPower not_isProperPower_cornerWordTwo
 
 /-- The centralizer of `FreeGroup.cornerWordTwo` in `FreeGroup (Fin 2)` is generated by $c_0$. -/
 theorem centralizer_cornerWordTwo : Subgroup.centralizer ({cornerWordTwo} : Set (FreeGroup (Fin 2)))
@@ -230,17 +293,17 @@ theorem conj_mem_specialAutTwo (u : FreeGroup (Fin 2)) : MulAut.conj u ∈ speci
 /-- Restricted abelianization homomorphism $\mathrm{ab}_+ : \mathrm{SAut}(F_2) \to
 \mathrm{SL}_2(\mathbb{Z})$. -/
 def specialAutTwoToSL : specialAutTwo →* Matrix.SpecialLinearGroup (Fin 2) ℤ where
-  toFun φ := ⟨abMatrixTwo φ.1, mem_specialAutTwo_iff.mp φ.2⟩
+  toFun φ := ⟨abMatrixTwo φ.val, mem_specialAutTwo_iff.mp φ.property⟩
   map_one' := Subtype.ext abMatrixTwo_one
-  map_mul' φ ψ := Subtype.ext (abMatrixTwo_mul φ.1 ψ.1)
+  map_mul' φ ψ := Subtype.ext (abMatrixTwo_mul φ.val ψ.val)
 
 /-- Definitional formula for `FreeGroup.specialAutTwoToSL`. -/
 theorem specialAutTwoToSL_def (φ : specialAutTwo) :
-    specialAutTwoToSL φ = ⟨abMatrixTwo φ.1, mem_specialAutTwo_iff.mp φ.2⟩ := rfl
+    specialAutTwoToSL φ = ⟨abMatrixTwo φ.val, mem_specialAutTwo_iff.mp φ.property⟩ := rfl
 
 /-- Underlying $2 \times 2$ integer matrix of `FreeGroup.specialAutTwoToSL φ`. -/
 @[simp, grind =] theorem coe_specialAutTwoToSL (φ : specialAutTwo) :
-    (specialAutTwoToSL φ : Matrix (Fin 2) (Fin 2) ℤ) = abMatrixTwo φ.1 := rfl
+    (specialAutTwoToSL φ : Matrix (Fin 2) (Fin 2) ℤ) = abMatrixTwo φ.val := rfl
 
 end Abelianization
 

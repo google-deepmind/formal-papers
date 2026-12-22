@@ -57,6 +57,11 @@ primover numbers, and overpseudoprimes (Castillo–García-Pulgarín–Shevelev�
   `PaperLib.Nat.not_eulerJacobiProbablePrime_341_two`, `PaperLib.Nat.not_isPrimover_341_two`,
   `PaperLib.Nat.fermatPsp_91_three`, `PaperLib.Nat.not_eulerJacobiProbablePrime_91_three`,
   `PaperLib.Nat.not_isPrimover_91_three`.
+
+## References
+
+* Tejas R. Rao, *Effective Primality Test for $p2^n+1$, $p$ prime, $n>1$*, arXiv:1811.06070
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.Polynomial.BernsteinFactors.EntireLimit
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Iterated Euler Asymptotics for Ultraflat Polynomial Sequences
@@ -20,6 +20,11 @@ every entire limit via `Complex.eq_exp_I_mul_of_unimodular_real_of_exp_type`.
 ## Main declarations
 
 - `Polynomial.tendsto_circleSupNorm_iterate_eulerDerivation_sub_norm_deriv_pow`.
+
+## References
+
+* Tamás Erdélyi, *The sequence of partial sums of a unimodular power series is not ultraflat*,
+  arXiv:2504.19336 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,7 +343,7 @@ theorem tendsto_circleSupNorm_iterate_eulerDerivation_sub_norm_deriv_pow {P : �
     have hbw := (norm_eval_le_max_one_norm_pow_mul_circleSupNorm (hdeg (φ k))
       (Complex.exp (Complex.I * ((t k : ℂ) + ζ / (Nat.cast (φ k) : ℂ))))).trans
       (mul_le_mul_of_nonneg_left (hsup_le k) (by positivity))
-    rw [max_eq_right hw1, hw_norm k ζ, ← Real.exp_nat_mul,
+    rw [max_eq_right hw1, hw_norm k ζ, ← Real.exp_natCast_mul,
       mul_div_cancel₀ (-ζ.im) hφ_pos.ne'] at hbw
     linarith
   have hb : TauCeti.IsLocallyBoundedOn G Set.univ := by

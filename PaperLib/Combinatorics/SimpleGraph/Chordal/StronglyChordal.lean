@@ -58,6 +58,11 @@ Farber 1984, *SIAM J. Algebraic Discrete Methods* 5, 363–374; Brandstädt–Le
 - `SimpleGraph.bipartiteSplit`, `SimpleGraph.sunGraphThree`,
   `SimpleGraph.isChordal_sunGraphThree`, `SimpleGraph.not_isStronglyChordal_sunGraphThree`,
   `SimpleGraph.isStronglyChordal_diamond`
+
+## References
+
+* Ákos Dúcz, Anna Gujgiczer, *Domination and packing in graphs*, arXiv:2602.18402 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,10 +134,10 @@ theorem Walk.IsCycle.hasOddChord_iff_odd_dist {u : V} {c : G.Walk u u}
     · rw [htlast, c.getVert_length] at heq
       rcases Sym2.eq_iff.mp heq with ⟨hti, huj⟩ | ⟨htj, hui⟩
       · have h1 : i = t := hc.getVert_injOn' (by simp; omega) (by simp; omega) hti.symm
-        have h2 : j = 0 := hc.getVert_injOn' (by simp; omega) (by simp)
+        have h2 : j = 0 := hc.getVert_injOn' (by simp; omega) (by simp; omega)
           (huj.symm.trans c.getVert_zero.symm)
         omega
-      · have h1 : i = 0 := hc.getVert_injOn' (by simp; omega) (by simp)
+      · have h1 : i = 0 := hc.getVert_injOn' (by simp; omega) (by simp; omega)
           (hui.symm.trans c.getVert_zero.symm)
         have h2 : j = t := hc.getVert_injOn' (by simp; omega) (by simp; omega) htj.symm
         omega
@@ -156,7 +161,7 @@ private lemma Embedding.hasOddChord_map_iff (f : G ↪g H) {u v : V} {p : G.Walk
   refine exists_congr fun i ↦ exists_congr fun j ↦ and_congr_right fun _ ↦
     and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr f.map_adj_iff (not_congr ?_)
   refine ⟨fun ⟨e, he, heq⟩ ↦ ?_, fun h ↦ ⟨s(p.getVert i, p.getVert j), h, rfl⟩⟩
-  induction e with | h a b =>
+  induction e with | mk a b =>
   have hab : s(a, b) = s(p.getVert i, p.getVert j) := Sym2.map.injective f.injective heq
   exact hab ▸ he
 
@@ -228,7 +233,7 @@ theorem isStronglyChordal_top : (⊤ : SimpleGraph V).IsStronglyChordal := by
   refine ⟨isChordal_top, fun u c hc heven hlen ↦ ?_⟩
   rw [hc.hasOddChord_iff_odd_dist heven]
   have hne : c.getVert 0 ≠ c.getVert 3 := fun heq ↦ by
-    have := hc.getVert_injOn' (by simp) (by simp; omega) heq
+    have := hc.getVert_injOn' (by simp; omega) (by simp; omega) heq
     omega
   exact ⟨0, 3, by omega, by omega, ⟨1, rfl⟩, by omega, by omega, (top_adj _ _).2 hne⟩
 
@@ -387,19 +392,19 @@ theorem isStrongElimination_iff_forall_induce_isSimpleVertex {n : ℕ} {σ : Fin
         (G.induce {v : V | i ≤ σ.symm v}).IsSimpleVertex ⟨σ i, (σ.symm_apply_apply i).ge⟩ := by
   rw [isStrongElimination_iff]
   have mem_ind {S : Set V} {a b : S} :
-      b ∈ (G.induce S).closedNeighborSet a ↔ b.1 ∈ G.closedNeighborSet a.1 := by
+      b ∈ (G.induce S).closedNeighborSet a ↔ b.val ∈ G.closedNeighborSet a.val := by
     simp [mem_closedNeighborSet, Subtype.ext_iff]
   refine ⟨fun h i ↦ ?_, fun h i j k hij hik hj hk ↦ ?_⟩
   · rw [isSimpleVertex_iff]
     intro a b ha hb
     rw [mem_ind] at ha hb
-    have hj : σ (σ.symm a.1) ∈ G.closedNeighborSet (σ i) := by simpa using ha
-    have hk : σ (σ.symm b.1) ∈ G.closedNeighborSet (σ i) := by simpa using hb
-    rcases h a.2 b.2 hj hk with hjk | hkj
+    have hj : σ (σ.symm a.val) ∈ G.closedNeighborSet (σ i) := by simpa using ha
+    have hk : σ (σ.symm b.val) ∈ G.closedNeighborSet (σ i) := by simpa using hb
+    rcases h a.property b.property hj hk with hjk | hkj
     · left; intro z hz; rw [mem_ind] at hz ⊢
-      simpa using hjk (σ.symm z.1) z.2 (by simpa using hz)
+      simpa using hjk (σ.symm z.val) z.property (by simpa using hz)
     · right; intro z hz; rw [mem_ind] at hz ⊢
-      simpa using hkj (σ.symm z.1) z.2 (by simpa using hz)
+      simpa using hkj (σ.symm z.val) z.property (by simpa using hz)
   · let v₀ : {v : V | i ≤ σ.symm v} := ⟨σ i, (σ.symm_apply_apply i).ge⟩
     let x : {v : V | i ≤ σ.symm v} := ⟨σ j, by simpa using hij⟩
     let y : {v : V | i ≤ σ.symm v} := ⟨σ k, by simpa using hik⟩
@@ -452,10 +457,10 @@ theorem IsStrongElimination.isStronglyChordal {n : ℕ} {σ : Fin n ≃ V}
   let L := c.length
   have hL_pos : 0 < L := by omega
   obtain ⟨r₀, -, hr₀_min⟩ :=
-    (Finset.univ : Finset (Fin L)).exists_min_image (fun r : Fin L ↦ σ.symm (c.getVert r.1))
+    (Finset.univ : Finset (Fin L)).exists_min_image (fun r : Fin L ↦ σ.symm (c.getVert r.val))
       ⟨⟨0, hL_pos⟩, Finset.mem_univ _⟩
-  let i₀ : Fin n := σ.symm (c.getVert r₀.1)
-  have hσ_i₀ : σ i₀ = c.getVert r₀.1 := σ.apply_symm_apply _
+  let i₀ : Fin n := σ.symm (c.getVert r₀.val)
+  have hσ_i₀ : σ i₀ = c.getVert r₀.val := σ.apply_symm_apply _
   have hi₀_le (t : ℕ) (ht : t < L) : i₀ ≤ σ.symm (c.getVert t) :=
     hr₀_min ⟨t, ht⟩ (Finset.mem_univ _)
   have mod_adj (t : ℕ) : G.Adj (c.getVert (t % L)) (c.getVert ((t + 1) % L)) := by
@@ -471,26 +476,26 @@ theorem IsStrongElimination.isStronglyChordal {n : ℕ} {σ : Fin n ≃ V}
         rw [← Nat.mod_add_mod, Nat.mod_eq_of_lt (by omega : t % L + 1 < L)]
       rw [hmod]
       exact c.adj_getVert_succ ht_lt
-  let p_m2 : ℕ := (r₀.1 + L - 2) % L
-  let p_m1 : ℕ := (r₀.1 + L - 1) % L
-  let p_p1 : ℕ := (r₀.1 + 1) % L
-  let p_p2 : ℕ := (r₀.1 + 2) % L
-  have hadj_0_m1 : G.Adj (c.getVert r₀.1) (c.getVert p_m1) := by
-    have h := (mod_adj (r₀.1 + L - 1)).symm
-    have hmod0 : ((r₀.1 + L - 1) + 1) % L = r₀.1 := by
+  let p_m2 : ℕ := (r₀.val + L - 2) % L
+  let p_m1 : ℕ := (r₀.val + L - 1) % L
+  let p_p1 : ℕ := (r₀.val + 1) % L
+  let p_p2 : ℕ := (r₀.val + 2) % L
+  have hadj_0_m1 : G.Adj (c.getVert r₀.val) (c.getVert p_m1) := by
+    have h := (mod_adj (r₀.val + L - 1)).symm
+    have hmod0 : ((r₀.val + L - 1) + 1) % L = r₀.val := by
       have hr := r₀.isLt
-      rw [show r₀.1 + L - 1 + 1 = L + r₀.1 by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hr]
+      rw [show r₀.val + L - 1 + 1 = L + r₀.val by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hr]
     rwa [hmod0] at h
-  have hadj_0_p1 : G.Adj (c.getVert r₀.1) (c.getVert p_p1) := by
+  have hadj_0_p1 : G.Adj (c.getVert r₀.val) (c.getVert p_p1) := by
     have hr := r₀.isLt
-    simpa [p_p1, Nat.mod_eq_of_lt hr] using mod_adj r₀.1
+    simpa [p_p1, Nat.mod_eq_of_lt hr] using mod_adj r₀.val
   have hadj_m1_m2 : G.Adj (c.getVert p_m1) (c.getVert p_m2) := by
-    have h := (mod_adj (r₀.1 + L - 2)).symm
-    have hmod1 : ((r₀.1 + L - 2) + 1) % L = p_m1 := by
+    have h := (mod_adj (r₀.val + L - 2)).symm
+    have hmod1 : ((r₀.val + L - 2) + 1) % L = p_m1 := by
       dsimp only [p_m1]; congr 1; omega
     rwa [hmod1] at h
   have hadj_p1_p2 : G.Adj (c.getVert p_p1) (c.getVert p_p2) := by
-    have h := mod_adj (r₀.1 + 1)
+    have h := mod_adj (r₀.val + 1)
     simpa [p_p1, p_p2, Nat.add_assoc] using h
   let j_m1 := σ.symm (c.getVert p_m1)
   let j_p1 := σ.symm (c.getVert p_p1)
@@ -530,19 +535,19 @@ theorem IsStrongElimination.isStronglyChordal {n : ℕ} {σ : Fin n ≃ V}
   · have hmem := hsub1 (σ.symm (c.getVert p_m2)) (hi₀_le p_m2 (Nat.mod_lt _ hL_pos))
       (by simp [mem_closedNeighborSet, hadj_m1_m2])
     simp only [Equiv.apply_symm_apply] at hmem
-    have heq3 : ((r₀.1 + L - 2) + 3) % L = p_p1 := by
+    have heq3 : ((r₀.val + L - 2) + 3) % L = p_p1 := by
       have hr := r₀.isLt; dsimp only [p_p1]
-      rw [show r₀.1 + L - 2 + 3 = L + (r₀.1 + 1) by omega, Nat.add_mod_left]
-    exact finish_step3 (r₀.1 + L - 2) (by simpa [p_m2, heq3] using hmem)
+      rw [show r₀.val + L - 2 + 3 = L + (r₀.val + 1) by omega, Nat.add_mod_left]
+    exact finish_step3 (r₀.val + L - 2) (by simpa [p_m2, heq3] using hmem)
   · have hmem := hsub2 (σ.symm (c.getVert p_p2)) (hi₀_le p_p2 (Nat.mod_lt _ hL_pos))
       (by simp [mem_closedNeighborSet, hadj_p1_p2])
     simp only [Equiv.apply_symm_apply] at hmem
     have hmem_symm : c.getVert p_m1 ∈ G.closedNeighborSet (c.getVert p_p2) :=
       ((G.mem_closedNeighborSet _ _).mp hmem).imp Eq.symm Adj.symm
-    have heq3 : ((r₀.1 + L - 1) + 3) % L = p_p2 := by
+    have heq3 : ((r₀.val + L - 1) + 3) % L = p_p2 := by
       have hr := r₀.isLt; dsimp only [p_p2]
-      rw [show r₀.1 + L - 1 + 3 = L + (r₀.1 + 2) by omega, Nat.add_mod_left]
-    exact finish_step3 (r₀.1 + L - 1) (by simpa [p_m1, heq3] using hmem_symm)
+      rw [show r₀.val + L - 1 + 3 = L + (r₀.val + 2) by omega, Nat.add_mod_left]
+    exact finish_step3 (r₀.val + L - 1) (by simpa [p_m1, heq3] using hmem_symm)
 
 end SimpleVertexAndStrongElimination
 
@@ -635,7 +640,7 @@ private lemma false_of_pinned_closedNeighborCycle (hG : G.IsChordal) {m : ℕ} (
     have hstep : i_b + 1 = 0 := by
       ext; simp [i_b, Fin.val_add, show m - 1 + 1 = m by omega]
     exact hstep ▸ (TauCeti.cycleGraph_adj_add_one (by omega) i_b).symm
-  have not_adj_of_dist {s t : Fin m} (h1 : (s - t).1 ≠ 1) (h2 : (t - s).1 ≠ 1) :
+  have not_adj_of_dist {s t : Fin m} (h1 : (s - t).val ≠ 1) (h2 : (t - s).val ≠ 1) :
       ¬ (cycleGraph m).Adj s t := by
     rw [cycleGraph_adj']; tauto
   have hfa_inl : ∃ a : V, f i_a = .inl a := by
@@ -832,7 +837,7 @@ private lemma isChordalBipartite_closedNeighborBipartite (hG : G.IsStronglyChord
   rw [isChordalBipartite_iff_forall_isEmpty_cycleGraph_embedding]
   refine ⟨hbip.isBipartite, fun m hm ↦ ⟨fun f ↦ ?_⟩⟩
   have : NeZero m := ⟨by omega⟩
-  have h1_val : (1 : Fin m).1 = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < m)]
+  have h1_val : (1 : Fin m).val = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < m)]
   let transIso (r : Fin m) : cycleGraph m ≃g cycleGraph m :=
     { toEquiv :=
         { toFun := fun i ↦ r + i, invFun := fun i ↦ -r + i
@@ -925,30 +930,30 @@ private lemma isChordalBipartite_closedNeighborBipartite (hG : G.IsStronglyChord
     let ap : Fin (d + 3) := c₀.getVert p
     let aq : Fin (d + 3) := c₀.getVert q
     have mod2_vert (t : ℕ) (ht : t < d + 3) :
-        (c₀.getVert t).1 % 2 = (d + 3 - t) % 2 := by
+        (c₀.getVert t).val % 2 = (d + 3 - t) % 2 := by
       obtain ⟨k, hk⟩ := hm_even
-      have hv : (c₀.getVert t).1 = (d + 3 - t) % (d + 3) :=
+      have hv : (c₀.getVert t).val = (d + 3 - t) % (d + 3) :=
         congrArg Fin.val (cycleGraph.getVert_cycle (n := d) (by omega))
       rw [hv]
       by_cases ht0 : t = 0
       · subst ht0; rw [Nat.sub_zero, Nat.mod_self]; omega
       · rw [Nat.mod_eq_of_lt (a := d + 3 - t) (b := d + 3) (by omega)]
-    have hpar_a : ap.1 % 2 ≠ aq.1 % 2 := by
+    have hpar_a : ap.val % 2 ≠ aq.val % 2 := by
       obtain ⟨k, hk⟩ := hm_even
       have hmp := mod2_vert p hp
       have hmq := mod2_vert q hq
-      change (c₀.getVert p).1 % 2 ≠ (c₀.getVert q).1 % 2
+      change (c₀.getVert p).val % 2 ≠ (c₀.getVert q).val % 2
       rw [hmp, hmq]; omega
     have hopp_B : Sum.isLeft (f ap) ≠ Sum.isLeft (f aq) := by
-      have hp_par := hparity ap.1 ap.isLt
-      have hq_par := hparity aq.1 aq.isLt
-      change Sum.isLeft (f ⟨ap.1, ap.isLt⟩) ≠ Sum.isLeft (f ⟨aq.1, aq.isLt⟩)
+      have hp_par := hparity ap.val ap.isLt
+      have hq_par := hparity aq.val aq.isLt
+      change Sum.isLeft (f ⟨ap.val, ap.isLt⟩) ≠ Sum.isLeft (f ⟨aq.val, aq.isLt⟩)
       rw [hp_par, hq_par]
-      by_cases hev_p : ap.1 % 2 = 0
-      · have hod_q : aq.1 % 2 ≠ 0 := by omega
+      by_cases hev_p : ap.val % 2 = 0
+      · have hod_q : aq.val % 2 ≠ 0 := by omega
         simp only [hev_p, hod_q, ↓reduceIte]
         cases Sum.isLeft (f 0) <;> simp
-      · have hev_q : aq.1 % 2 = 0 := by omega
+      · have hev_q : aq.val % 2 = 0 := by omega
         simp only [hev_p, hev_q, ↓reduceIte]
         cases Sum.isLeft (f 0) <;> simp
     have hcp : c.getVert p = gHom ap := by simp [c, ap]
@@ -1048,13 +1053,13 @@ private lemma exists_isStrongElimination_aux :
     let eOpt : Option U ≃ W :=
       { toFun := fun o ↦ o.elim v₀ Subtype.val
         invFun := fun w ↦ if hw : w = v₀ then none else some ⟨w, hw⟩
-        left_inv := fun | none => by simp | some u => by simp [show u.1 ≠ v₀ from u.2]
+        left_inv := fun | none => by simp | some u => by simp [show u.val ≠ v₀ from u.property]
         right_inv := fun w ↦ by by_cases hw : w = v₀ <;> simp [hw] }
     let σ : Fin (m + 1) ≃ W := (finSuccEquiv m).trans ((Equiv.optionCongr τ).trans eOpt)
     have hσ0 : σ 0 = v₀ := by simp [σ, eOpt]
-    have hσs (r : Fin m) : σ r.succ = (τ r).1 := by simp [σ, eOpt]
+    have hσs (r : Fin m) : σ r.succ = (τ r).val := by simp [σ, eOpt]
     have mem_ind {a b : U} :
-        b ∈ (H.induce U).closedNeighborSet a ↔ b.1 ∈ H.closedNeighborSet a.1 := by
+        b ∈ (H.induce U).closedNeighborSet a ↔ b.val ∈ H.closedNeighborSet a.val := by
       simp [mem_closedNeighborSet, Subtype.ext_iff]
     refine ⟨σ, isStrongElimination_iff.mpr fun i j k hij hik hj hk ↦ ?_⟩
     cases i using Fin.cases with
@@ -1196,7 +1201,7 @@ theorem IsStronglyChordal.subsetDominationNumber_eq_subsetPackingNumber [Fintype
   refine le_antisymm ?_ (G.subsetPackingNumber_le_subsetDominationNumber X)
   obtain ⟨σ, hσ⟩ := hG.exists_isStrongElimination
   obtain ⟨f, hf⟩ := exists_max_closedNeighbor_of_isStrongElimination hσ
-  let idxSum (P : Finset V) : ℕ := ∑ v ∈ P, (σ.symm v).1
+  let idxSum (P : Finset V) : ℕ := ∑ v ∈ P, (σ.symm v).val
   let Wset : Set ℕ := {s | ∃ P : Finset V,
     G.IsSubsetTwoPacking X (P : Set V) ∧ P.card = G.subsetPackingNumber X ∧ idxSum P = s}
   obtain ⟨P₀, hP₀, hP₀_card⟩ := G.exists_isSubsetTwoPacking_card_eq_subsetPackingNumber X
@@ -1284,11 +1289,11 @@ theorem IsStronglyChordal.subsetDominationNumber_eq_subsetPackingNumber [Fintype
   have hP'_card : P'.card = G.subsetPackingNumber X := by
     rw [Finset.card_insert_of_notMem hw_not_erase, Finset.card_erase_add_one hzP, hP_card]
   have hle_sum := hP_min P' ⟨hP'_subX, hP'_pack⟩ hP'_card
-  have hsum_P : idxSum P = (σ.symm z).1 + ∑ v ∈ P.erase z, (σ.symm v).1 :=
+  have hsum_P : idxSum P = (σ.symm z).val + ∑ v ∈ P.erase z, (σ.symm v).val :=
     (Finset.add_sum_erase _ _ hzP).symm
-  have hsum_P' : idxSum P' = iw.1 + ∑ v ∈ P.erase z, (σ.symm v).1 :=
+  have hsum_P' : idxSum P' = iw.val + ∑ v ∈ P.erase z, (σ.symm v).val :=
     Finset.sum_insert hw_not_erase
-  have hlt_val : iw.1 < (σ.symm z).1 := hiw_lt_iz
+  have hlt_val : iw.val < (σ.symm z).val := hiw_lt_iz
   omega
 
 /-- **Farber's Domination–Packing Theorem**: every finite strongly chordal simple graph `G` has

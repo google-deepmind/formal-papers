@@ -24,7 +24,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Continuous-Time Opial Convergence and Inertial Energy Inequalities
@@ -82,6 +85,12 @@ All declarations are proved under standard Lean axioms.
 - `Optimization.not_exists_tendsto_inertial_boundary_a_eq_one`
 - `Optimization.not_exists_tendsto_diff_ineq_boundary_alpha_eq_zero`
 - `Optimization.opial_tendsto_exp_neg_smul`
+
+## References
+
+* Konstantin Sonntag, Sebastian Peitz, *Fast Multiobjective Gradient Methods with Nesterov
+  Acceleration via Inertial Gradient-like Systems*, arXiv:2207.12707 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

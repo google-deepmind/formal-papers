@@ -32,6 +32,11 @@ rotations about two skew lines generate all of $E^+(\mathbb{R}^3)$.
   `EuclideanGeometry.areSkewLines_xAxis_shiftedYAxis`,
   `EuclideanGeometry.not_areSkewLines_xAxis_yAxis`,
   `EuclideanGeometry.exists_areSkewLines_and_not_areSkewLines`.
+
+## References
+
+* Panna Gehér, Arsenii Sagdeev, Géza Tóth, *Canonical theorems in geometric Ramsey theory*,
+  arXiv:2404.11454 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ theorem isLine3D_iff {l : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 3))} :
 /-- Every 3D affine line is nonempty. -/
 theorem IsLine3D.nonempty {l : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 3))} (hl : IsLine3D l) :
     (l : Set (EuclideanSpace ℝ (Fin 3))).Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, Ne, AffineSubspace.coe_eq_bot_iff]
+  rw [← Set.ne_empty_iff_nonempty, Ne, AffineSubspace.coe_eq_bot_iff]
   intro hbot; rw [isLine3D_iff, hbot, AffineSubspace.direction_bot, finrank_bot] at hl; omega
 
 /-- If $l$ is a 3D affine line and $u \in l.\mathrm{direction}$ is nonzero, then
@@ -1263,9 +1268,8 @@ private lemma norm_sq_rodriguesVec_sub_of_orth
 private lemma pow_addRight_eq (n : ℕ) (hn : (0 : ℝ) < n) (v : EuclideanSpace ℝ (Fin 3)) :
     (IsometryEquiv.addRight ((n : ℝ)⁻¹ • v)) ^ n = IsometryEquiv.addRight v := by
   have h1 := map_pow (translationEquiv 3) (Multiplicative.ofAdd ((n : ℝ)⁻¹ • v)) n
-  rw [← show Multiplicative.ofAdd (n • ((n : ℝ)⁻¹ • v)) =
-    Multiplicative.ofAdd ((n : ℝ)⁻¹ • v) ^ n by simp [ofAdd_nsmul]] at h1
-  have hcoe := congrArg (fun x : translationSubgroup 3 ↦ x.1) h1
+  rw [← ofAdd_nsmul] at h1
+  have hcoe := congrArg (fun x : translationSubgroup 3 ↦ x.val) h1
   rw [translationEquiv_apply_coe, Subgroup.coe_pow, translationEquiv_apply_coe] at hcoe
   simpa [show n • ((n : ℝ)⁻¹ • v) = v by
     rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ hn.ne', one_smul]] using hcoe.symm

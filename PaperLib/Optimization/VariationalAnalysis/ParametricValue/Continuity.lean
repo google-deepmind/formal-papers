@@ -61,6 +61,8 @@ parametric value functions `PaperLib.VariationalAnalysis.supFg`,
   Springer, 2006, doi:10.1007/978-3-662-03961-8.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   doi:10.1017/cbo9780511804441.
+* Assalé Adjé, *A Parametric Optimization Point-Of-View of Comparison Functions*,
+  arXiv:2408.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -410,7 +412,7 @@ theorem lowerSemicontinuous_infFg_of_compact_inter {E : Type*} [TopologicalSpace
       intro n
       have h_inf := hC_eq (v n) sStar (hv_gt n) (le_ciSup hv_bdd n) hsStar_le_sup
       have hne_n : ({x : E | v n ≤ g x} ∩ C sStar).Nonempty := by
-        rw [nonempty_iff_ne_empty]
+        rw [← ne_empty_iff_nonempty]
         intro hemp; rw [hemp, image_empty, sInf_empty] at h_inf
         exact (not_lt_of_ge (h_inf ▸ hv_le_c n)) hc_lt_top
       have hK_n : IsCompact ({x : E | v n ≤ g x} ∩ C sStar) :=

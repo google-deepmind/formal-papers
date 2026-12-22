@@ -13,10 +13,10 @@ excluded explicitly):
 
 1. **Forward and backward arc sets and counts** (`Digraph.forwardArcSet`, `Digraph.backwardArcSet`,
    `Digraph.forwardArcCount`, `Digraph.backwardArcCount`):
-   given a vertex map `σ : V → α` into an ordered codomain `[LT α]`, the sets and `Set.ncard`
+   given a vertex map `σ: V → α` into an ordered codomain `[LT α]`, the sets and `Set.ncard`
    cardinalities of arcs `(u, v)` satisfying `σ u < σ v` and `σ v < σ u`, with finite
    `Finset.filter` expressions, `⊥`/converse/loopless-truncation laws, and equivariance under
-   `Digraph.mapEquiv` (including `@[simp]` specializations to permutations `π : Equiv.Perm V`).
+   `Digraph.mapEquiv` (including `@[simp]` specializations to permutations `π: Equiv.Perm V`).
 2. **Disjointness and loopless arc-partition identities**:
    disjointness `Digraph.forwardArcSet_disjoint_backwardArcSet` for any `[Preorder α]`, exact
    partition of `D.loopless.arcSet` (`Digraph.forwardArcSet_union_backwardArcSet_eq_loopless`) and
@@ -42,16 +42,16 @@ excluded explicitly):
 5. **Non-vacuity and sharpness witnesses on `Fin 3` and `Fin 1`**:
    exact evaluation showing the directed 3-cycle `0 → 1 → 2 → 0` has `feedbackArcNumber = 1` and
    `maxForwardArcCount = 2`, the directed 2-arc path `0 → 1 → 2` has `feedbackArcNumber = 0` and
-   `maxForwardArcCount = 2`, and `(⊤ : Digraph (Fin 1))` demonstrates that `D.IsLoopless` cannot
+   `maxForwardArcCount = 2`, and `(⊤: Digraph (Fin 1))` demonstrates that `D.IsLoopless` cannot
    be omitted from Harary's ordering theorem.
 
-### Boundary regimes (`\label{rem:digraph_feedback_boundary}`)
+### Boundary regimes
 All set-level forward/backward definitions, `Digraph.IsFeedbackArcSet`, and
 `Digraph.IsLoopless.isFeedbackArcSet_backwardArcSet` hold on arbitrary (possibly empty or infinite)
-vertex types `V : Type*`. On empty vertex types (`IsEmpty V`), `Fintype.card V = 0`, `D = ⊥`, and
+vertex types `V: Type*`. On empty vertex types (`IsEmpty V`), `Fintype.card V = 0`, `D = ⊥`, and
 `D.feedbackArcNumber = D.maxForwardArcCount = D.arcCount = 0`. On digraphs with self-loops, every
 feedback arc set must contain all self-loops `(v, v)`, whereas `D.backwardArcSet σ` never contains
-self-loops; hence `D.IsLoopless` is sharp in Harary's theorem (witnessed on `⊤ : Digraph (Fin 1)`
+self-loops; hence `D.IsLoopless` is sharp in Harary's theorem (witnessed on `⊤: Digraph (Fin 1)`
 where `feedbackArcNumber = 1` while `backwardArcCount σ = 0` for every bijection).
 
 ## Main declarations
@@ -85,6 +85,11 @@ where `feedbackArcNumber = 1` while `backwardArcCount σ = 0` for every bijectio
 - `Digraph.feedbackArcNumber_cycle_fin_three`, `Digraph.maxForwardArcCount_cycle_fin_three`,
   `Digraph.feedbackArcNumber_path_fin_three`, `Digraph.maxForwardArcCount_path_fin_three`,
   `Digraph.exists_fin_three_feedback_arc_witnesses`
+
+## References
+
+* Harvey Diamond, Mark Kon, Louise Raphael, *Asymptotics of the Minimal Feedback Arc Set in
+  Erd\H{o}s-R\'{e}nyi Graphs*, arXiv:2401.04187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

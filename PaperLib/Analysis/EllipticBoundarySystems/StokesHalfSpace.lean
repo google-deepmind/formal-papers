@@ -163,8 +163,9 @@ private lemma stepA_visc_bound {ι : Type*} [Fintype ι]
     have h3 : |∫ x in H, ⟪shearGrad (a x.snd) (W1p.gradient z x),
         WithLp.toLp 2 ((0 : ℝ), (W1p.gradient w x).fst • δ x.snd)⟫_ℝ| ≤
         L * (1 + M) * ‖W1p.gradient w‖ * ‖W1p.gradient z‖ := by
-      simpa only [real_inner_comm, add_zero] using
-        abs_integral_shearGrad_err_left_le ha_cont hM0 hM hδ_cont hL0 hδ_bd 0 w z
+      have h3' := abs_integral_shearGrad_err_left_le ha_cont hM0 hM hδ_cont hL0 hδ_bd 0 w z
+      refine le_trans (le_of_eq (congrArg abs ?_)) h3'
+      exact integral_congr_ae (.of_forall fun x => by dsimp only; rw [real_inner_comm, add_zero])
     have htri : ∀ a₁ a₂ a₃ : ℝ, |a₁ - a₂ - a₃| ≤ |a₁| + |a₂| + |a₃| := fun a₁ a₂ a₃ => by
       calc |a₁ - a₂ - a₃| ≤ |a₁ - a₂| + |a₃| := abs_sub _ _
         _ ≤ |a₁| + |a₂| + |a₃| := add_le_add (abs_sub _ _) le_rfl
@@ -244,19 +245,8 @@ private lemma w1p_gradient_add_sum_smul {ι : Type*} [Fintype ι]
     (u' : ι → W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2) :
     W1p.gradient (u₀ + ∑ i : ι, c i • u' i) =
       W1p.gradient u₀ + ∑ i : ι, c i • W1p.gradient (u' i) := by
-  let gL := W1p.gradientL (mu := (volume : Measure (WithLp 2 (ℝ × E))))
-    (Omega := normalHalfSpace (E := E) 0) (p := 2)
-  have hg : ∀ u, W1p.gradient u = gL u := fun u => (W1p.gradientL_apply u).symm
-  rw [hg, hg, gL.map_add]
-  refine congrArg (gL u₀ + ·) ?_
-  classical
-  have hsum : ∀ s : Finset ι,
-      gL (∑ i ∈ s, c i • u' i) = ∑ i ∈ s, c i • W1p.gradient (u' i) := fun s => by
-    induction s using Finset.induction_on with
-    | empty => simp only [Finset.sum_empty]; exact gL.map_zero
-    | insert j s hjs ih =>
-      rw [Finset.sum_insert hjs, Finset.sum_insert hjs, gL.map_add, gL.map_smul, ih, hg]
-  exact hsum Finset.univ
+  rw [map_add, map_sum]
+  exact congrArg (W1p.gradient u₀ + ·) (Finset.sum_congr rfl fun i _ => map_smul _ _ _)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma shearDiv_add_sum_eq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
@@ -397,9 +387,9 @@ private lemma stepA_bogovskii_data [Nontrivial E] {ι : Type*} [Fintype ι]
   let u₀ : W1p (volume : Measure (WithLp 2 (ℝ × E))) H 2 :=
     (φt₀ : W1p volume H 2) + ∑ i : ι, ⟪a₀, b i⟫_ℝ • (φt' i : W1p volume H 2)
   have hu₀ : u₀ ∈ w1p0Submodule (volume : Measure (WithLp 2 (ℝ × E))) H 2 :=
-    (w1p0Submodule volume H 2).toSubmodule.add_mem φt₀.2
+    (w1p0Submodule volume H 2).toSubmodule.add_mem φt₀.property
       ((w1p0Submodule volume H 2).toSubmodule.sum_mem fun i _ =>
-        (w1p0Submodule volume H 2).toSubmodule.smul_mem _ (φt' i).2)
+        (w1p0Submodule volume H 2).toSubmodule.smul_mem _ (φt' i).property)
   have hlin_grad := w1p_gradient_add_sum_smul (φt₀ : W1p volume H 2) (fun i => ⟪a₀, b i⟫_ℝ)
     (fun i => (φt' i : W1p volume H 2))
   exact ⟨⟨u₀, hu₀⟩, φt', stepA_bogovskii_core b ha_cont hM hosc τ h (lpTangentialDiffQuot τ h p)
@@ -423,8 +413,8 @@ private lemma stepA_rhs_bound {ι : Type*} [Fintype ι] {τ : E} (hτ : ‖τ‖
       ‖W1p.value (-tangDQ τ (-h) (z : W1p volume H 2))‖ ≤
         ‖W1p.gradient (z : W1p volume H 2)‖ := fun z => by
     have hneg : W1p.value (-tangDQ τ (-h) (z : W1p volume H 2)) =
-        -W1p.value (tangDQ τ (-h) (z : W1p volume H 2)) := by
-      rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+        -W1p.value (tangDQ τ (-h) (z : W1p volume H 2)) :=
+      map_neg W1p.value _
     rw [hneg, norm_neg]
     have hle := W1p0.norm_value_differenceQuotient_le (mu := volume) (Omega := H) (p := 2)
       ENNReal.ofNat_ne_top (w := WithLp.toLp 2 ((0 : ℝ), τ)) (t := -h)
@@ -503,9 +493,9 @@ private lemma stokes_halfSpace_pressure_diffQuot_bound [Nontrivial E]
     ∑ i : ι, ‖W1p.gradient (φ' i : W1p volume H 2)‖ ^ 2)
   let v₀ := -tangDQ τ (-h) (φ₀ : W1p volume H 2)
   let v' : ι → W1p volume H 2 := fun i => -tangDQ τ (-h) (φ' i : W1p volume H 2)
-  have hv₀_mem : v₀ ∈ w1p0Submodule volume H 2 := neg_tangDQ_mem_w1p0 τ (-h) φ₀.2
+  have hv₀_mem : v₀ ∈ w1p0Submodule volume H 2 := neg_tangDQ_mem_w1p0 τ (-h) φ₀.property
   have hv'_mem : ∀ i, v' i ∈ w1p0Submodule volume H 2 := fun i =>
-    neg_tangDQ_mem_w1p0 τ (-h) (φ' i).2
+    neg_tangDQ_mem_w1p0 τ (-h) (φ' i).property
   have htr_zero : ∀ G z : W1p volume H 2, z ∈ w1p0Submodule volume H 2 →
       ∫ y : E, W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 G y *
         W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 z y = 0 := fun G z hz => by
@@ -679,8 +669,8 @@ private lemma stepB_rhs_bound {ι : Type*} [Fintype ι]
   let H : Opens (WithLp 2 (ℝ × E)) := normalHalfSpace (E := E) 0
   have hv_val : ∀ z : W1p volume H 2,
       ‖W1p.value (-tangDQ τ (-h) z)‖ ≤ 2 * ‖W1p.gradient z‖ := fun z => by
-    have hneg : W1p.value (-tangDQ τ (-h) z) = -W1p.value (tangDQ τ (-h) z) := by
-      rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+    have hneg : W1p.value (-tangDQ τ (-h) z) = -W1p.value (tangDQ τ (-h) z) :=
+      map_neg W1p.value _
     rw [hneg, norm_neg]
     calc ‖W1p.value (tangDQ τ (-h) z)‖ ≤ 2 * ‖τ‖ * ‖W1p.gradient z‖ :=
           norm_value_tangential_differenceQuotient_le τ (-h) z
@@ -840,9 +830,10 @@ private lemma stepB_visc_lower_bound {ι : Type*} [Fintype ι]
     have he2 : ∫ x in H, ⟪shearGrad (a x.snd) (W1p.gradient z x),
         WithLp.toLp 2 ((0 : ℝ), (W1p.gradient (tangDQ τ h z) x).fst • δ x.snd)⟫_ℝ ≤
         L * (1 + M) * ‖W1p.gradient (tangDQ τ h z)‖ * ‖W1p.gradient z‖ := by
-      simpa only [real_inner_comm, add_zero] using (abs_le.1
-        (abs_integral_shearGrad_err_left_le ha_cont hM0 hM hδ_cont hL0 hδ_bd 0
-          (tangDQ τ h z) z)).2
+      have he2' := (abs_le.1 (abs_integral_shearGrad_err_left_le ha_cont hM0 hM hδ_cont hL0 hδ_bd 0
+        (tangDQ τ h z) z)).2
+      refine le_trans (le_of_eq ?_) he2'
+      exact integral_congr_ae (.of_forall fun x => by dsimp only; rw [real_inner_comm, add_zero])
     dsimp only [δ] at he1 he2
     linarith only [he1, he2]
   have htot := add_le_add (herr u₀) (Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => herr (u' i))

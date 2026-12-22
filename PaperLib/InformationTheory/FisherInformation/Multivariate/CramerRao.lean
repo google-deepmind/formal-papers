@@ -45,6 +45,11 @@ two-parameter witnesses on `Fin 2 → ℝ` and `Bool × Bool`:
   `InformationTheory.exists_posSemidef_not_posDef_fisherMatrix_fin2`,
   `InformationTheory.exists_cramerRao_equality_fin2`: two-parameter witnesses on `Fin 2 → ℝ` and
   `Bool × Bool`.
+
+## References
+
+* Orikumhi Igbafe, Jeongwan Kang, Henk Wymeersch, Sunwoo Kim, *Location-aware Beam Alignment for
+  mmWave Communications*, arXiv:1907.02197 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

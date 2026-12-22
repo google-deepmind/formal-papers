@@ -4,6 +4,7 @@ public import PaperLib.Analysis.PotentialTheory.BalayageSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Lattice
 
+import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.NNReal
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
@@ -31,6 +32,11 @@ balayage measures, together with harmonicity on open subsets, following Bliedtne
   `PaperLib.MeasureTheory.IsBalayageHarmonicOn.add`,
   `PaperLib.MeasureTheory.IsBalayageHarmonicOn.smul`,
   `PaperLib.MeasureTheory.IsBalayageHarmonicOn.mono`.
+
+## References
+
+* Wolfhard Hansen, *Compactness of integral operators and uniform integrability on measure
+  spaces*, arXiv:2201.09080 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter Function MeasureTheory Set TopologicalSpace CompactlySupportedContinuousMap
@@ -71,7 +77,7 @@ private lemma coneDiff_add {C : Set (X → ℝ≥0∞)} (hadd : ∀ {u v}, u ∈
     ∃ w₁ ∈ C, ∃ w₂ ∈ C, ∀ x, (f + g) x = (w₁ x).toReal - (w₂ x).toReal := by
   rcases hf with ⟨u₁, hu₁, u₂, hu₂, hf_eq⟩; rcases hg with ⟨v₁, hv₁, v₂, hv₂, hg_eq⟩
   refine ⟨u₁ + v₁, hadd hu₁ hv₁, u₂ + v₂, hadd hu₂ hv₂, fun x ↦ ?_⟩
-  simp only [ContinuousMap.add_apply, hf_eq x, hg_eq x, Pi.add_apply,
+  simp only [_root_.add_apply, hf_eq x, hg_eq x, Pi.add_apply,
     ENNReal.toReal_add (hfin hu₁ x).ne (hfin hv₁ x).ne,
     ENNReal.toReal_add (hfin hu₂ x).ne (hfin hv₂ x).ne]; ring
 
@@ -83,7 +89,7 @@ private lemma coneDiff_smul {C : Set (X → ℝ≥0∞)} (hsmul : ∀ (c : ℝ�
       ∃ w₁ ∈ C, ∃ w₂ ∈ C, ∀ x, (d • g) x = (w₁ x).toReal - (w₂ x).toReal := by
     intro d hd u₁ u₂ hu₁ hu₂ g hg; let d₀ : ℝ≥0 := ⟨d, hd⟩
     refine ⟨d₀ • u₁, hsmul d₀ hu₁, d₀ • u₂, hsmul d₀ hu₂, fun x ↦ ?_⟩
-    simp only [ContinuousMap.smul_apply, smul_eq_mul, hg x, Pi.smul_apply, ENNReal.smul_def,
+    simp only [_root_.smul_apply, smul_eq_mul, hg x, Pi.smul_apply, ENNReal.smul_def,
       ENNReal.toReal_mul, ENNReal.coe_toReal]
     change d * ((u₁ x).toReal - (u₂ x).toReal) = d * (u₁ x).toReal - d * (u₂ x).toReal; ring
   rcases hf with ⟨u₁, hu₁, u₂, hu₂, hf_eq⟩; rcases le_or_gt 0 c with hc | hc
@@ -276,9 +282,9 @@ theorem closure_restrict_continuousPotentialDiffs_eq_top {L : Set X} (hL : IsCom
     fun v x y ↦ by
       let v' : X → ℝ := fun z ↦ if hz : z ∈ L then v ⟨z, hz⟩ else 0
       obtain ⟨f, hf, hfx, hfy⟩ :=
-        separatesPointsStrongly_continuousPotentialDiffs (W := W) v' x.1 y.1
-      exact ⟨f.restrict L, ⟨f, hf, rfl⟩, by simpa [v', x.2] using hfx,
-        by simpa [v', y.2] using hfy⟩
+        separatesPointsStrongly_continuousPotentialDiffs (W := W) v' x.val y.val
+      exact ⟨f.restrict L, ⟨f, hf, rfl⟩, by simpa [v', x.property] using hfx,
+        by simpa [v', y.property] using hfy⟩
 
 /-- Compact uniform density of $\mathcal{P}(X) - \mathcal{P}(X)$ in $\mathcal{C}(L, \mathbb{R})$. -/
 theorem exists_mem_continuousPotentialDiffs_approx_on_isCompact {L : Set X} (hL : IsCompact L)
@@ -375,20 +381,20 @@ private lemma coneElemToContinuousMap_mem {u : X → ℝ≥0∞} (hu : u ∈ fin
 
 private noncomputable def coneDiffFunctionalFun (A : Set X) (x : X)
     (f : coneDiffSubmodule (W := W)) : ℝ :=
-  (reduite W f.2.choose A x).toReal - (reduite W f.2.choose_spec.2.choose A x).toReal
+  (reduite W f.property.choose A x).toReal - (reduite W f.property.choose_spec.2.choose A x).toReal
 
 private lemma coneDiffFunctionalFun_eq {A : Set X} {x : X} {f : coneDiffSubmodule (W := W)}
     {u₁ u₂ : X → ℝ≥0∞} (hu₁ : u₁ ∈ finiteContinuousCone W) (hu₂ : u₂ ∈ finiteContinuousCone W)
     (hf : ∀ z, (f : C(X, ℝ)) z = (u₁ z).toReal - (u₂ z).toReal) :
     coneDiffFunctionalFun A x f = (reduite W u₁ A x).toReal - (reduite W u₂ A x).toReal := by
-  let w₁ := f.2.choose; have hw₁ := f.2.choose_spec.1
-  let w₂ := f.2.choose_spec.2.choose; have hw₂ := f.2.choose_spec.2.choose_spec.1
+  let w₁ := f.property.choose; have hw₁ := f.property.choose_spec.1
+  let w₂ := f.property.choose_spec.2.choose; have hw₂ := f.property.choose_spec.2.choose_spec.1
   have hsum_eq : u₁ + w₂ = w₁ + u₂ := funext fun z ↦
     (ENNReal.toReal_eq_toReal_iff' ((add_mem_finiteContinuousCone hu₁ hw₂).2.2 z).ne
       ((add_mem_finiteContinuousCone hw₁ hu₂).2.2 z).ne).mp (by
         simp only [Pi.add_apply, ENNReal.toReal_add (hu₁.2.2 z).ne (hw₂.2.2 z).ne,
           ENNReal.toReal_add (hw₁.2.2 z).ne (hu₂.2.2 z).ne]
-        linarith [hf z, f.2.choose_spec.2.choose_spec.2 z])
+        linarith [hf z, f.property.choose_spec.2.choose_spec.2 z])
   have hred := congr_arg (fun g ↦ (reduite W g A x).toReal) hsum_eq
   rw [toReal_reduite_add_of_mem_finiteContinuousCone hu₁ hw₂ A x,
     toReal_reduite_add_of_mem_finiteContinuousCone hw₁ hu₂ A x] at hred
@@ -398,11 +404,11 @@ private noncomputable def coneDiffLinearMap (A : Set X) (x : X) :
     coneDiffSubmodule (W := W) →ₗ[ℝ] ℝ where
   toFun := coneDiffFunctionalFun A x
   map_add' f g := by
-    rcases f.2 with ⟨u₁, hu₁, u₂, hu₂, hf⟩; rcases g.2 with ⟨v₁, hv₁, v₂, hv₂, hg⟩
+    rcases f.property with ⟨u₁, hu₁, u₂, hu₂, hf⟩; rcases g.property with ⟨v₁, hv₁, v₂, hv₂, hg⟩
     rw [coneDiffFunctionalFun_eq hu₁ hu₂ hf, coneDiffFunctionalFun_eq hv₁ hv₂ hg,
       coneDiffFunctionalFun_eq (add_mem_finiteContinuousCone hu₁ hv₁)
         (add_mem_finiteContinuousCone hu₂ hv₂) fun z ↦ by
-          simp only [Submodule.coe_add, ContinuousMap.add_apply, hf z, hg z, Pi.add_apply,
+          simp only [Submodule.coe_add, _root_.add_apply, hf z, hg z, Pi.add_apply,
             ENNReal.toReal_add (hu₁.2.2 z).ne (hv₁.2.2 z).ne,
             ENNReal.toReal_add (hu₂.2.2 z).ne (hv₂.2.2 z).ne]; ring,
       toReal_reduite_add_of_mem_finiteContinuousCone hu₁ hv₁ A x,
@@ -410,10 +416,10 @@ private noncomputable def coneDiffLinearMap (A : Set X) (x : X) :
   map_smul' c f := by
     have hnn : ∀ {d : ℝ} (_ : 0 ≤ d) (g : coneDiffSubmodule (W := W)),
         coneDiffFunctionalFun A x (d • g) = d * coneDiffFunctionalFun A x g := fun {d} hd g ↦ by
-      rcases g.2 with ⟨u₁, hu₁, u₂, hu₂, hg⟩; let d₀ : ℝ≥0 := ⟨d, hd⟩
+      rcases g.property with ⟨u₁, hu₁, u₂, hu₂, hg⟩; let d₀ : ℝ≥0 := ⟨d, hd⟩
       rw [coneDiffFunctionalFun_eq hu₁ hu₂ hg, coneDiffFunctionalFun_eq
         (smul_mem_finiteContinuousCone d₀ hu₁) (smul_mem_finiteContinuousCone d₀ hu₂) fun z ↦ by
-          simp only [SetLike.val_smul, ContinuousMap.smul_apply, smul_eq_mul, hg z, Pi.smul_apply,
+          simp only [SetLike.val_smul, _root_.smul_apply, smul_eq_mul, hg z, Pi.smul_apply,
             ENNReal.smul_def, ENNReal.toReal_mul, ENNReal.coe_toReal]
           change d * ((u₁ z).toReal - (u₂ z).toReal) = d * (u₁ z).toReal - d * (u₂ z).toReal; ring,
         IsBalayageSpace.reduite_smul, IsBalayageSpace.reduite_smul]
@@ -424,7 +430,7 @@ private noncomputable def coneDiffLinearMap (A : Set X) (x : X) :
     · exact hnn hc f
     · have hneg : ∀ g : coneDiffSubmodule (W := W),
           coneDiffFunctionalFun A x (-g) = -coneDiffFunctionalFun A x g := fun g ↦ by
-        rcases g.2 with ⟨u₁, hu₁, u₂, hu₂, hg⟩
+        rcases g.property with ⟨u₁, hu₁, u₂, hu₂, hg⟩
         rw [coneDiffFunctionalFun_eq hu₁ hu₂ hg, coneDiffFunctionalFun_eq hu₂ hu₁
           fun z ↦ by simp [hg z, neg_sub]]; ring
       have hcf : c • f = -((-c) • f) := Subtype.ext (ContinuousMap.ext fun z ↦ by
@@ -433,7 +439,7 @@ private noncomputable def coneDiffLinearMap (A : Set X) (x : X) :
 
 private lemma coneDiffLinearMap_nonneg {A : Set X} {x : X} {f : coneDiffSubmodule (W := W)}
     (hf_nonneg : ∀ z, 0 ≤ (f : C(X, ℝ)) z) : 0 ≤ coneDiffLinearMap A x f := by
-  rcases f.2 with ⟨u₁, hu₁, u₂, hu₂, hf⟩
+  rcases f.property with ⟨u₁, hu₁, u₂, hu₂, hf⟩
   change 0 ≤ coneDiffFunctionalFun A x f; rw [coneDiffFunctionalFun_eq hu₁ hu₂ hf, sub_nonneg]
   exact (ENNReal.toReal_le_toReal (reduite_ne_top_of_mem_finiteContinuousCone hu₂ A x)
     (reduite_ne_top_of_mem_finiteContinuousCone hu₁ A x)).mpr
@@ -467,22 +473,22 @@ private lemma exists_continuousPotential_dominating_cc (φ : C_c(X, ℝ)) :
 private lemma exists_positive_extension_on_extendedSpace (A : Set X) (x : X) :
     ∃ I : extendedSpace (W := W) →ₗ[ℝ] ℝ,
       (∀ (f : coneDiffSubmodule (W := W)),
-        I ⟨f.1, Submodule.mem_sup_right f.2⟩ = coneDiffLinearMap A x f) ∧
+        I ⟨f.val, Submodule.mem_sup_right f.property⟩ = coneDiffLinearMap A x f) ∧
       (∀ (y : extendedSpace (W := W)), (∀ z, 0 ≤ (y : C(X, ℝ)) z) → 0 ≤ I y) := by
   let E := extendedSpace (W := W)
   let s : PointedCone ℝ E :=
     { carrier := {y : E | ∀ z, 0 ≤ (y : C(X, ℝ)) z}, zero_mem' := fun _ ↦ le_rfl,
-      smul_mem' := fun c _ hy z ↦ mul_nonneg c.2 (hy z),
+      smul_mem' := fun c _ hy z ↦ mul_nonneg c.val_nonneg (hy z),
       add_mem' := fun hy₁ hy₂ z ↦ add_nonneg (hy₁ z) (hy₂ z) }
   let fPMap : E →ₗ.[ℝ] ℝ :=
     { domain := (coneDiffSubmodule (W := W)).comap E.subtype
       toFun :=
-        { toFun := fun y ↦ coneDiffLinearMap A x ⟨(y : E).1, y.2⟩
+        { toFun := fun y ↦ coneDiffLinearMap A x ⟨(y : E).val, y.property⟩
           map_add' := fun y₁ y₂ ↦
-            (coneDiffLinearMap A x).map_add ⟨(y₁ : E).1, y₁.2⟩ ⟨(y₂ : E).1, y₂.2⟩
-          map_smul' := fun c y ↦ (coneDiffLinearMap A x).map_smul c ⟨(y : E).1, y.2⟩ } }
+            (coneDiffLinearMap A x).map_add ⟨(y₁ : E).val, y₁.property⟩ ⟨(y₂ : E).val, y₂.property⟩
+          map_smul' := fun c y ↦ (coneDiffLinearMap A x).map_smul c ⟨(y : E).val, y.property⟩ } }
   have h_dense : ∀ y : E, ∃ w : fPMap.domain, (w : E) + y ∈ s := fun y ↦ by
-    rcases Submodule.mem_sup.mp y.2 with ⟨_, ⟨φ, rfl⟩, g, hg, hy_eq⟩
+    rcases Submodule.mem_sup.mp y.property with ⟨_, ⟨φ, rfl⟩, g, hg, hy_eq⟩
     obtain ⟨p, hp, hdom⟩ := exists_continuousPotential_dominating_cc (W := W) φ
     have hpWc : p ∈ finiteContinuousCone W := ⟨hp.mem, hp.continuous, hp.lt_top⟩
     let h := coneElemToContinuousMap hpWc - g
@@ -495,7 +501,8 @@ private lemma exists_positive_extension_on_extendedSpace (A : Set X) (x : X) :
     rw [hz_eq]; linarith [neg_abs_le (φ z), hdom z]
   obtain ⟨I, hI_ext, hI_nonneg⟩ := riesz_extension s fPMap
     (fun _ hy ↦ coneDiffLinearMap_nonneg hy) h_dense
-  exact ⟨I, fun f ↦ hI_ext ⟨⟨f.1, Submodule.mem_sup_right f.2⟩, f.2⟩, fun y hy ↦ hI_nonneg y hy⟩
+  exact ⟨I, fun f ↦ hI_ext ⟨⟨f.val, Submodule.mem_sup_right f.property⟩, f.property⟩,
+    fun y hy ↦ hI_nonneg y hy⟩
 
 private noncomputable def balayageExtFunctional (A : Set X) (x : X) :
     extendedSpace (W := W) →ₗ[ℝ] ℝ :=

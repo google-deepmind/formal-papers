@@ -61,6 +61,11 @@ such that `∀ t, LipschitzWith K (f t)` for some $K \in \mathbb{R}_{\ge 0}$ and
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Umberto Casti, Sandro Zampieri, *Anti-windup design for internal model online constrained
+  optimization*, arXiv:2505.07384 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

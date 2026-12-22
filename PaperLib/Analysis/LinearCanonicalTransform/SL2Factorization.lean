@@ -87,7 +87,7 @@ theorem lowerShear_apply_zero_one (κ : ℝ) : (lowerShear κ) 0 1 = 0 := by
 
 @[simp, grind =]
 theorem lowerShear_apply_one_zero (κ : ℝ) : (lowerShear κ) 1 0 = κ := by
-  simp [lowerShear_def, transvection_coe]
+  simp [lowerShear_def]
 
 @[simp, grind =]
 theorem lowerShear_apply_one_one (κ : ℝ) : (lowerShear κ) 1 1 = 1 := by
@@ -546,7 +546,7 @@ theorem rowAngle_canonicalParam_of_mem_Ioc {κ η θ : ℝ} (hθ : θ ∈ Set.Io
     rw [← Complex.ofReal_cos, ← Complex.ofReal_sin]
     push_cast
     ring
-  rw [hrewrite, Complex.arg_real_mul _ (Real.exp_pos η), Complex.arg_cos_add_sin_mul_I hθ]
+  rw [hrewrite, Complex.arg_ofReal_mul (Real.exp_pos η), Complex.arg_cos_add_sin_mul_I hθ]
 
 /-- **Uniqueness of the smooth canonical parameterization (up to `2π`-periodicity of `θ`)**:
 if `canonicalParam κ₁ η₁ θ₁ = canonicalParam κ₂ η₂ θ₂`, then `κ₁ = κ₂`, `η₁ = η₂`, and

@@ -252,33 +252,33 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
     (hLp p).mono_exponent (by exact_mod_cast hQ)
   -- Upper-triangular coordinate map for row `u` (off-diagonal entries `a ≠ u`).
   let idxOf (a : {a : Fin N // a ≠ u}) : BUpIdx N :=
-    if h : a.1 ≤ u then ⟨(a.1, u), h⟩ else ⟨(u, a.1), le_of_not_ge h⟩
+    if h : a.val ≤ u then ⟨(a.val, u), h⟩ else ⟨(u, a.val), le_of_not_ge h⟩
   have hidx_inj : Function.Injective idxOf := by
     intro a b hab
     dsimp only [idxOf] at hab
-    by_cases ha : a.1 ≤ u <;> by_cases hb : b.1 ≤ u
+    by_cases ha : a.val ≤ u <;> by_cases hb : b.val ≤ u
     · simp only [ha, hb, ↓reduceDIte, Subtype.mk.injEq, Prod.mk.injEq] at hab
       exact Subtype.ext hab.1
     · simp only [ha, hb, ↓reduceDIte, Subtype.mk.injEq, Prod.mk.injEq] at hab
-      exact absurd hab.1 a.2
+      exact absurd hab.1 a.property
     · simp only [ha, hb, ↓reduceDIte, Subtype.mk.injEq, Prod.mk.injEq] at hab
-      exact absurd hab.2 a.2
+      exact absurd hab.2 a.property
     · simp only [ha, hb, ↓reduceDIte, Subtype.mk.injEq, Prod.mk.injEq] at hab
       exact Subtype.ext hab.2
   let ξ (a : {a : Fin N // a ≠ u}) (y : BUpIdx N → ℂ) : ℂ :=
-    if h : a.1 ≤ u then y ⟨(a.1, u), h⟩ else star (y ⟨(u, a.1), le_of_not_ge h⟩)
+    if h : a.val ≤ u then y ⟨(a.val, u), h⟩ else star (y ⟨(u, a.val), le_of_not_ge h⟩)
   have hξ_entry (a : {a : Fin N // a ≠ u}) (x y : BUpIdx N → ℂ) :
-      hermMatrixOfUpper (mergeRow u x y) a.1 u = ξ a y := by
+      hermMatrixOfUpper (mergeRow u x y) a.val u = ξ a y := by
     rw [hermMatrixOfUpper_def]
-    by_cases ha : a.1 ≤ u
-    · have hmem : (⟨(a.1, u), ha⟩ : BUpIdx N) ∈ rowSet u := by simp [rowSet_def]
-      simp [ξ, ha, a.2, mergeRow_def, hmem]
-    · have hmem : (⟨(u, a.1), le_of_not_ge ha⟩ : BUpIdx N) ∈ rowSet u := by simp [rowSet_def]
+    by_cases ha : a.val ≤ u
+    · have hmem : (⟨(a.val, u), ha⟩ : BUpIdx N) ∈ rowSet u := by simp [rowSet_def]
+      simp [ξ, ha, a.property, mergeRow_def, hmem]
+    · have hmem : (⟨(u, a.val), le_of_not_ge ha⟩ : BUpIdx N) ∈ rowSet u := by simp [rowSet_def]
       simp [ξ, ha, mergeRow_def, hmem]
   have hξ_star (a : {a : Fin N // a ≠ u}) (x y : BUpIdx N → ℂ) :
-      hermMatrixOfUpper (mergeRow u x y) u a.1 = star (ξ a y) := by
+      hermMatrixOfUpper (mergeRow u x y) u a.val = star (ξ a y) := by
     rw [← hξ_entry a x y]
-    simpa using ((isHermitian_hermMatrixOfUpper (mergeRow u x y)).apply u a.1).symm
+    simpa using ((isHermitian_hermMatrixOfUpper (mergeRow u x y)).apply u a.val).symm
   have hdiag_u (x y : BUpIdx N → ℂ) :
       hermMatrixOfUpper (mergeRow u x y) u u = ((y ⟨(u, u), le_rfl⟩).re : ℂ) := by
     rw [hermMatrixOfUpper_def]
@@ -287,14 +287,14 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
   have hindep_all : iIndepFun (fun p : BUpIdx N ↦ fun y : BUpIdx N → ℂ ↦ y p) ν :=
     iIndepFun_pi (X := fun _ ↦ (id : ℂ → ℂ)) fun _ ↦ aemeasurable_id
   have hindep_ξ : iIndepFun ξ ν := by
-    have heq : ξ = fun a ↦ (fun w : ℂ ↦ if a.1 ≤ u then w else star w) ∘
+    have heq : ξ = fun a ↦ (fun w : ℂ ↦ if a.val ≤ u then w else star w) ∘
         fun y : BUpIdx N → ℂ ↦ y (idxOf a) := by
       funext a y
       dsimp only [ξ, idxOf, Function.comp_apply]
       split_ifs <;> rfl
     rw [heq]
     refine (hindep_all.precomp hidx_inj).comp
-      (g := fun a (w : ℂ) ↦ if a.1 ≤ u then w else star w) (fun a ↦ ?_)
+      (g := fun a (w : ℂ) ↦ if a.val ≤ u then w else star w) (fun a ↦ ?_)
     split_ifs
     · exact measurable_id
     · exact Complex.continuous_conj.measurable
@@ -319,7 +319,7 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
         (by rw [hmp.map_eq]; exact hint4.aestronglyMeasurable)).symm
       rw [hmp.map_eq] at h1
       exact h1.le.trans hbd4
-    by_cases ha : a.1 ≤ u
+    by_cases ha : a.val ≤ u
     · have hξeq : ξ a = fun y ↦ y (idxOf a) := funext fun y ↦ by simp [ξ, idxOf, ha]
       rw [hξeq]; exact ⟨hraw_Lp, hraw_mean, hraw_pow⟩
     · have hξeq : ξ a = fun y ↦ star (y (idxOf a)) := funext fun y ↦ by simp [ξ, idxOf, ha]
@@ -343,10 +343,11 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
     have hsq_Lp : MemLp (fun y ↦ (‖ξ a y‖ ^ 2 : ℝ)) ((2 * q : ℕ) : ℝ≥0∞) ν := by
       have hξ_meas : AEStronglyMeasurable (ξ a) ν :=
         (by dsimp only [ξ]; split_ifs <;> fun_prop : Measurable (ξ a)).aestronglyMeasurable
-      rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+      rw [MemLp, inhmgELpNorm_eq_eLpNorm (by exact_mod_cast (by omega : 1 ≤ 2 * q)),
+        eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
         (by exact_mod_cast (by omega : 2 * q ≠ 0)) (ENNReal.natCast_ne_top _)
         hsq_int.aestronglyMeasurable]
-      have h4 : eLpNorm (ξ a) ((4 * q : ℕ) : ℝ≥0∞) ν < ∞ := hLp4
+      have h4 : eLpNorm (ξ a) ((4 * q : ℕ) : ℝ≥0∞) ν < ∞ := hLp4.eLpNorm_lt_top
       rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
         (by exact_mod_cast (by omega : 4 * q ≠ 0)) (ENNReal.natCast_ne_top _) hξ_meas] at h4
       convert h4 using 1
@@ -474,9 +475,9 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
         Kbase * B ^ (2 * q) +
           ((fluctGoodEvent z B)ᶜ.indicator (fun _ ↦ Kbase * (1 + z.im⁻¹) ^ (2 * q)) x) := by
     let G (a b : Fin N) : ℂ := bMinRes (hermMatrixOfUpper x) (insert u T) z a b
-    let coef (a : {a : Fin N // a ≠ u}) : ℂ := if a.1 ∉ T then G a.1 a.1 else 0
+    let coef (a : {a : Fin N // a ≠ u}) : ℂ := if a.val ∉ T then G a.val a.val else 0
     let Bmat : Matrix {a : Fin N // a ≠ u} {a : Fin N // a ≠ u} ℂ :=
-      Matrix.of fun a b ↦ if a.1 ∉ T ∧ b.1 ∉ T then G a.1 b.1 else 0
+      Matrix.of fun a b ↦ if a.val ∉ T ∧ b.val ∉ T then G a.val b.val else 0
     have hraw_eq (y : BUpIdx N → ℂ) :
         -(bMinRes (hermMatrixOfUpper (mergeRow u x y)) T z u u)⁻¹ =
           z - ((y ⟨(u, u), le_rfl⟩).re : ℂ) +
@@ -503,19 +504,19 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
           rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a)]
           congr 1
           dsimp only [coef, Bmat, Matrix.of_apply]
-          by_cases haT : a.1 ∈ T
+          by_cases haT : a.val ∈ T
           · simp [haT]
           · simp only [haT, not_false_eq_true, and_self, ↓reduceIte]
             have hst : star (ξ a y) * ξ a y = ((‖ξ a y‖ ^ 2 : ℝ) : ℂ) := by
               rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-            calc G a.1 a.1 * ((‖ξ a y‖ ^ 2 : ℝ) : ℂ)
-                = G a.1 a.1 * (star (ξ a y) * ξ a y) := by rw [hst]
-              _ = star (ξ a y) * G a.1 a.1 * ξ a y := by ring
+            calc G a.val a.val * ((‖ξ a y‖ ^ 2 : ℝ) : ℂ)
+                = G a.val a.val * (star (ξ a y) * ξ a y) := by rw [hst]
+              _ = star (ξ a y) * G a.val a.val * ξ a y := by ring
         rw [← Finset.sum_add_distrib]
         simp_rw [hdiag_off]
         have hfilt : ∀ f : Fin N → ℂ,
             ∑ a ∈ Finset.univ.filter (fun w : Fin N ↦ w ∉ insert u T), f a =
-              ∑ a : {a : Fin N // a ≠ u}, if a.1 ∉ T then f a.1 else 0 := by
+              ∑ a : {a : Fin N // a ≠ u}, if a.val ∉ T then f a.val else 0 := by
           intro f
           rw [← Finset.sum_filter]
           refine Finset.sum_bij
@@ -524,17 +525,17 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
             (fun a ha ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
               fun h ↦ (Finset.mem_filter.mp ha).2 (Finset.mem_insert_of_mem h)⟩)
             (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun b hb ↦ ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-              simp [b.2, (Finset.mem_filter.mp hb).2]⟩, rfl⟩)
+            (fun b hb ↦ ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+              simp [b.property, (Finset.mem_filter.mp hb).2]⟩, rfl⟩)
             (fun _ _ ↦ rfl)
         rw [hfilt]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [hfilt]
-        by_cases haT : a.1 ∈ T
+        by_cases haT : a.val ∈ T
         · simp [Bmat, haT]
         · simp only [haT, not_false_eq_true, ↓reduceIte]
           refine Finset.sum_congr rfl fun b _ ↦ ?_
-          by_cases hbT : b.1 ∈ T
+          by_cases hbT : b.val ∈ T
           · simp [Bmat, haT, hbT]
           · simp [Bmat, haT, hbT, hξ_star a x y, hξ_entry b x y]
       simp_rw [hGeq]
@@ -724,30 +725,30 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
       have hR_ge1 : (1 : ℝ) ≤ ‖z‖ + 1 := by linarith [norm_nonneg z]
       have hcoef_le (a : {a : Fin N // a ≠ u}) : ‖coef a‖ ≤ 5 := by
         dsimp only [coef]
-        by_cases haT : a.1 ∈ T
+        by_cases haT : a.val ∈ T
         · simp [haT]
         · simp only [haT, not_false_eq_true, ↓reduceIte]
-          have ha' : a.1 ∉ insert u T := by simp [a.2, haT]
-          have hd := hmb.1 a.1 ha'
+          have ha' : a.val ∉ insert u T := by simp [a.property, haT]
+          have hd := hmb.1 a.val ha'
           have hm := norm_resolventTransform_semicircleReal_zero_one_le_four_div hz
           have hcard_r : ((insert u T).card : ℝ) / (2 * q + 1 : ℕ) ≤ 1 := by
             rw [div_le_one (by positivity)]
             exact_mod_cast (Finset.card_insert_le u T).trans (Nat.add_le_add_right hT_card 1)
-          have hd' : ‖G a.1 a.1 - resolventTransform (semicircleReal 0 1) z‖ ≤ 1 := by
+          have hd' : ‖G a.val a.val - resolventTransform (semicircleReal 0 1) z‖ ≤ 1 := by
             refine hd.trans ?_
             rw [div_le_iff₀ (by positivity)]
             linarith
           have hm' : ‖resolventTransform (semicircleReal 0 1) z‖ ≤ 4 :=
             hm.trans (div_le_self (by norm_num) hR_ge1)
-          have htri := norm_sub_norm_le (G a.1 a.1) (resolventTransform (semicircleReal 0 1) z)
+          have htri := norm_sub_norm_le (G a.val a.val) (resolventTransform (semicircleReal 0 1) z)
           linarith
       have hBmat_le (a b : {a : Fin N // a ≠ u}) (hab : a ≠ b) : ‖Bmat a b‖ ≤ 2 * B := by
         dsimp only [Bmat, Matrix.of_apply]
-        by_cases hT : a.1 ∉ T ∧ b.1 ∉ T
+        by_cases hT : a.val ∉ T ∧ b.val ∉ T
         · simp only [hT]
-          have ha' : a.1 ∉ insert u T := by simp [a.2, hT.1]
-          have hb' : b.1 ∉ insert u T := by simp [b.2, hT.2]
-          have ho := hmb.2.2 a.1 b.1 ha' hb' (fun h ↦ hab (Subtype.ext h))
+          have ha' : a.val ∉ insert u T := by simp [a.property, hT.1]
+          have hb' : b.val ∉ insert u T := by simp [b.property, hT.2]
+          have ho := hmb.2.2 a.val b.val ha' hb' (fun h ↦ hab (Subtype.ext h))
           have hcard_r : ((insert u T).card : ℝ) / (2 * q + 1 : ℕ) ≤ 1 := by
             rw [div_le_one (by positivity)]
             exact_mod_cast (Finset.card_insert_le u T).trans (Nat.add_le_add_right hT_card 1)
@@ -830,7 +831,7 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
               ≤ ∑ _a : {a : Fin N // a ≠ u}, (1 + z.im⁻¹) ^ 2 :=
                 Finset.sum_le_sum fun a _ ↦ by
                   dsimp only [coef]
-                  by_cases haT : a.1 ∈ T
+                  by_cases haT : a.val ∈ T
                   · simp only [haT, not_true_eq_false, ↓reduceIte, norm_zero, zero_pow two_ne_zero]
                     positivity
                   · simp only [haT, not_false_eq_true, ↓reduceIte]
@@ -861,7 +862,7 @@ private lemma integral_norm_base_mergeRow_le {N q Q : ℕ} (hN : 1 ≤ N) (hq : 
                   ∑ _b ∈ Finset.univ.erase a, (1 + z.im⁻¹) ^ 2 :=
                 Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ by
                   dsimp only [Bmat, Matrix.of_apply]
-                  by_cases hT : a.1 ∉ T ∧ b.1 ∉ T
+                  by_cases hT : a.val ∉ T ∧ b.val ∉ T
                   · simp only [hT]
                     exact pow_le_pow_left₀ (norm_nonneg _) (hG_le _ _) 2
                   · simp only [hT, ↓reduceIte, norm_zero, zero_pow two_ne_zero]

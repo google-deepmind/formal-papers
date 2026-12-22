@@ -8,6 +8,7 @@ module
 public import PaperLib.Topology.Baire.CategoryQuantifier
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Topology.Baire.KuratowskiUlam
 
 /-!
@@ -76,6 +77,8 @@ all unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `
   no. 1, 565--578, doi:10.2307/44154014.
 - M. Balcerzak and S. Głąb, *Ideals without Darboux property*, Acta Math. Hungar. **126** (2010),
   241--252, doi:10.1007/s10474-009-9039-y.
+* Marek Balcerzak, Michał Popławski, *Extending Theorems of Boros and Menzer*, arXiv:2603.25609
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

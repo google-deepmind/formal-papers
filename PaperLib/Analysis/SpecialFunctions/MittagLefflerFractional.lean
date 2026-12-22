@@ -36,6 +36,11 @@ function $E_{\alpha, \beta}^\gamma(z)$. All results are proved under standard Le
   counterparts: Caputo derivatives and double-root ODEs.
 - `Complex.exists_norm_mittagLeffler_one_re_nonpos_bound`: uniform left half-plane bound for
   $E_{1, \beta}(w)$ ($\beta \in \mathbb{R}$, $\mathrm{Re}(w) \le 0$).
+
+## References
+
+* Tareq Alodat, Quoc T. Le Gia, *Evolution of time-fractional stochastic hyperbolic diffusion
+  equations on the unit sphere*, arXiv:2412.05817 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped Real Topology

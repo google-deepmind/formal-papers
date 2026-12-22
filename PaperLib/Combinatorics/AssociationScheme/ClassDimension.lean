@@ -49,6 +49,11 @@ class dimension of 2-relation fiber-partition schemes:
 * `AssociationScheme.fiberPartitionRel`, `AssociationScheme.classDim_fiberPartitionRel`,
   `AssociationScheme.isSymmRelAssociationScheme_fiberPartitionRel`,
   `AssociationScheme.matrixClassDim_completeSchemeAdj`.
+
+## References
+
+* Maximiliano Vazquez, *Default-Distance Entropy and Metric Dimension in Finite Geometries*,
+  arXiv:2608.27788 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -925,7 +930,7 @@ private lemma not_reachable_fiberGraph {f : X → ι} {s x : X}
     | @cons _ w _ hadj _ =>
       exfalso
       change u.1 ≠ w.1 at hadj
-      have hw : w.1 = f s := w.2.2.symm.trans (hall w.2.1)
+      have hw : w.1 = f s := w.2.property.symm.trans (hall w.2.val)
       exact hadj (hu.trans hw.symm)
   intro hr
   exact hsx ((Equiv.sigmaFiberEquiv f).symm.injective (hstep hr rfl))
@@ -1004,7 +1009,7 @@ theorem isClassResolving_fiberPartitionRel_iff_completeMultipartiteGraph
     have h1' : f s ≠ f (e u) ↔ f s ≠ f (e v) := by
       change (e.symm s).1 ≠ u.1 ↔ (e.symm s).1 ≠ v.1 at h1
       have hs' : (e.symm s).1 = f s := rfl
-      rw [hs', u.2.2.symm, v.2.2.symm] at h1
+      rw [hs', u.2.property.symm, v.2.property.symm] at h1
       exact h1
     have hi : i = 0 ∨ i = 1 ∨ i = 2 := by fin_cases i <;> simp
     rcases hi with rfl | rfl | rfl
@@ -1025,12 +1030,12 @@ theorem isClassResolving_fiberPartitionRel_iff (f : X → ι) (S : Set X) :
         {i : ι | ∃ x : X, f x = i ∧ ∀ y : X, f y = i → y ∉ S}.Subsingleton := by
   let e := Equiv.sigmaFiberEquiv f
   have hmem : ∀ (i : ι) (v : {x : X // f x = i}),
-      (⟨i, v⟩ : Σ k, {x : X // f x = k}) ∈ e.symm '' S ↔ v.1 ∈ S := fun i v ↦ by
-    refine ⟨fun ⟨z, hz, hze⟩ ↦ ?_, fun hv ↦ ⟨v.1, hv, ?_⟩⟩
-    · have : z = v.1 := by simpa [e] using congrArg e hze
+      (⟨i, v⟩ : Σ k, {x : X // f x = k}) ∈ e.symm '' S ↔ v.val ∈ S := fun i v ↦ by
+    refine ⟨fun ⟨z, hz, hze⟩ ↦ ?_, fun hv ↦ ⟨v.val, hv, ?_⟩⟩
+    · have : z = v.val := by simpa [e] using congrArg e hze
       exact this ▸ hz
     · ext
-      · simp [e, v.2]
+      · simp [e, v.property]
       · simp [e]
   rw [isClassResolving_fiberPartitionRel_iff_completeMultipartiteGraph,
     SimpleGraph.isMetricGenerator_completeMultipartiteGraph_iff]
@@ -1040,18 +1045,18 @@ theorem isClassResolving_fiberPartitionRel_iff (f : X → ι) (S : Set X) :
     have hb : (⟨i, ⟨y, hy.1⟩⟩ : Σ k, {z : X // f z = k}) ∉ e.symm '' S :=
       mt (hmem i ⟨y, hy.1⟩).mp hy.2
     exact congrArg Subtype.val (h ha hb)
-  · have ha' : a.1 ∉ S := fun hS ↦ ha ((hmem i a).mpr hS)
-    have hb' : b.1 ∉ S := fun hS ↦ hb ((hmem i b).mpr hS)
-    exact Subtype.ext (h ⟨a.2, ha'⟩ ⟨b.2, hb'⟩)
+  · have ha' : a.val ∉ S := fun hS ↦ ha ((hmem i a).mpr hS)
+    have hb' : b.val ∉ S := fun hS ↦ hb ((hmem i b).mpr hS)
+    exact Subtype.ext (h ⟨a.property, ha'⟩ ⟨b.property, hb'⟩)
   · refine ⟨fun h i hi j hj ↦ ?_, fun h i hi j hj ↦ ?_⟩
     · obtain ⟨x, hfx, hx⟩ := hi
       obtain ⟨y, hfy, hy⟩ := hj
-      refine h ⟨⟨⟨x, hfx⟩⟩, fun v hv ↦ hx v.1 v.2 ((hmem i v).mp hv)⟩
-        ⟨⟨⟨y, hfy⟩⟩, fun v hv ↦ hy v.1 v.2 ((hmem j v).mp hv)⟩
+      refine h ⟨⟨⟨x, hfx⟩⟩, fun v hv ↦ hx v.val v.property ((hmem i v).mp hv)⟩
+        ⟨⟨⟨y, hfy⟩⟩, fun v hv ↦ hy v.val v.property ((hmem j v).mp hv)⟩
     · obtain ⟨a⟩ := hi.1
       obtain ⟨b⟩ := hj.1
-      exact h ⟨a.1, a.2, fun y hy hyS ↦ hi.2 ⟨y, hy⟩ ((hmem i ⟨y, hy⟩).mpr hyS)⟩
-        ⟨b.1, b.2, fun y hy hyS ↦ hj.2 ⟨y, hy⟩ ((hmem j ⟨y, hy⟩).mpr hyS)⟩
+      exact h ⟨a.val, a.property, fun y hy hyS ↦ hi.2 ⟨y, hy⟩ ((hmem i ⟨y, hy⟩).mpr hyS)⟩
+        ⟨b.val, b.property, fun y hy hyS ↦ hj.2 ⟨y, hy⟩ ((hmem j ⟨y, hy⟩).mpr hyS)⟩
 
 /-- Equality between `classDim (fiberPartitionRel f)` and the metric dimension of the fiber
 complete multipartite graph. -/

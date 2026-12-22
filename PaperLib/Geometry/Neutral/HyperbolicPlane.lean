@@ -339,18 +339,18 @@ theorem hasRulerPostulate_hyperboloidPlaneLines :
   have hpv : lorentzForm (p : ℝ × E₂) v = 0 := lorentzForm_left_lorentzCross _ _
   have hv_tan : v ∈ tangent p := by rw [mem_tangent]; rw [lorentzForm_apply] at hpv; linarith
   have hvp : lorentzForm v p = 0 := by rw [lorentzForm_comm, hpv]
-  let f : hyperboloidGeodesic n → ℝ := fun x ↦ Real.arsinh (lorentzForm (x.1 : ℝ × E₂) v)
-  have hdecomp (x : hyperboloidGeodesic n) : x.1 = perpGeodesicPoint p ⟨v, hv_tan⟩ hvv (f x) := by
+  let f : hyperboloidGeodesic n → ℝ := fun x ↦ Real.arsinh (lorentzForm (x.val : ℝ × E₂) v)
+  have hdecomp (x : hyperboloidGeodesic n) : x.val = perpGeodesicPoint p ⟨v, hv_tan⟩ hvv (f x) := by
     apply Subtype.ext; rw [coe_perpGeodesicPoint]
-    have hd := decompose_lorentz_frame hpp hnn hpn (x.1 : ℝ × E₂)
-    rw [mem_hyperboloidGeodesic.mp x.2, zero_smul, add_zero] at hd
-    change (x.1 : ℝ × E₂) =
-      (-lorentzForm (x.1 : ℝ × E₂) p) • (p : ℝ × E₂) + lorentzForm (x.1 : ℝ × E₂) v • v at hd
-    have hcosh_x : -lorentzForm (x.1 : ℝ × E₂) p = Real.cosh (f x) := by
-      have hx_self := lorentzForm_self_eq_neg_one x.1; conv_lhs at hx_self => rw [hd]
+    have hd := decompose_lorentz_frame hpp hnn hpn (x.val : ℝ × E₂)
+    rw [mem_hyperboloidGeodesic.mp x.property, zero_smul, add_zero] at hd
+    change (x.val : ℝ × E₂) =
+      (-lorentzForm (x.val : ℝ × E₂) p) • (p : ℝ × E₂) + lorentzForm (x.val : ℝ × E₂) v • v at hd
+    have hcosh_x : -lorentzForm (x.val : ℝ × E₂) p = Real.cosh (f x) := by
+      have hx_self := lorentzForm_self_eq_neg_one x.val; conv_lhs at hx_self => rw [hd]
       simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hpp, hvv, hpv, hvp]
         at hx_self
-      exact (sq_eq_sq₀ (by linarith [one_le_neg_lorentzForm x.1 p]) (Real.cosh_pos (f x)).le).mp
+      exact (sq_eq_sq₀ (by linarith [one_le_neg_lorentzForm x.val p]) (Real.cosh_pos (f x)).le).mp
         (by dsimp only [f]; rw [Real.cosh_arsinh, Real.sq_sqrt (by positivity)]; linarith)
     rw [hd, hcosh_x]; dsimp only [f]; rw [Real.sinh_arsinh]
   refine ⟨f, isDistanceFunction_hyperboloidDist.isRulerFor_of_surjective (fun t ↦ ?_) fun x y ↦ ?_⟩
@@ -533,8 +533,8 @@ theorem isHalfPlanePairFor_hyperboloidGeodesic (n : ℝ × E₂) :
     have hα : 0 < α := ha; have hβ : 0 < β := neg_pos.mpr hb
     set w : ℝ × E₂ := β • (a : ℝ × E₂) + α • (b : ℝ × E₂)
     have hw_cone : w ∈ futureCone E₂ := by
-      have ha_c := mem_futureCone.mp (hyperboloid_subset_futureCone a.2)
-      have hb_c := mem_futureCone.mp (hyperboloid_subset_futureCone b.2)
+      have ha_c := mem_futureCone.mp (hyperboloid_subset_futureCone a.property)
+      have hb_c := mem_futureCone.mp (hyperboloid_subset_futureCone b.property)
       rw [mem_futureCone]
       simp only [w, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
       have htri := (norm_add_le (β • (a : ℝ × E₂).2) (α • (b : ℝ × E₂).2)).trans_eq (by
@@ -592,7 +592,7 @@ private lemma lorentzForm_rayUnit_self {a b : H₂} (hab : a ≠ b) :
     lorentzForm_tangentProjection_self_eq_sinh_sq]; field_simp [(sinh_dist_pos hab).ne']
 
 private lemma rayUnit_mem_tangent {a b : H₂} : rayUnit a b ∈ tangent a :=
-  Submodule.smul_mem _ _ (tangentProjection a b).2
+  Submodule.smul_mem _ _ (tangentProjection a b).property
 
 private lemma lorentzForm_self_rayUnit (a b : H₂) : lorentzForm (a : ℝ × E₂) (rayUnit a b) = 0 :=
   lorentzForm_eq_zero_of_mem_tangent a rayUnit_mem_tangent
@@ -616,7 +616,8 @@ private lemma tangentProjection_eq_ray_frame {a b c : H₂} (hab : a ≠ b) :
   have hd := decompose_lorentz_frame (lorentzForm_self_eq_neg_one a) (lorentzForm_rayUnit_self hab)
     (lorentzForm_self_rayUnit a b) (tangentProjection a c : ℝ × E₂)
   have htp_a : lorentzForm (tangentProjection a c : ℝ × E₂) a = 0 := by
-    rw [lorentzForm_comm]; exact lorentzForm_eq_zero_of_mem_tangent a (tangentProjection a c).2
+    rw [lorentzForm_comm]; exact lorentzForm_eq_zero_of_mem_tangent a
+        (tangentProjection a c).property
   have htp_u : lorentzForm (tangentProjection a c : ℝ × E₂) (rayUnit a b) =
       Real.sinh (hyperboloidDist a c) * Real.cos (hyperboloidPlaneAngle b a c) := by
     rcases eq_or_ne a c with rfl | hac

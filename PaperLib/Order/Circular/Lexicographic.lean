@@ -663,13 +663,13 @@ lemma unitFiberLinearOrder_toLT (A : Type*) [LinearOrder A] (u : Unit) :
 lemma unitFiberLinearOrder_le_iff {A : Type*} [LinearOrder A] {u : Unit}
     {x y : Subtype (fun _ ↦ () = u : A → Prop)} :
     @LE.le (Subtype (fun _ ↦ () = u : A → Prop)) (unitFiberLinearOrder A u).toLE x y ↔
-      x.1 ≤ y.1 := Iff.rfl
+      x.val ≤ y.val := Iff.rfl
 
 /-- Strict comparison in `unitFiberLinearOrder` reduces to strict comparison in $A$. -/
 lemma unitFiberLinearOrder_lt_iff {A : Type*} [LinearOrder A] {u : Unit}
     {x y : Subtype (fun _ ↦ () = u : A → Prop)} :
     @LT.lt (Subtype (fun _ ↦ () = u : A → Prop)) (unitFiberLinearOrder A u).toLT x y ↔
-      x.1 < y.1 := Iff.rfl
+      x.val < y.val := Iff.rfl
 
 /-- When $\sigma : A \to \mathrm{Unit}$ is the unique map to a one-point type and $A$ is linearly
 ordered, `lexCyclicOrder` equals `linearToCyclicRel`. -/
@@ -695,21 +695,21 @@ attribute [local instance] decidableBtwFin
 @[instance_reducible]
 def prodFstFiberLinearOrder (α β : Type*) [LinearOrder β] (c : α) :
     LinearOrder {x : α × β // x.1 = c} :=
-  LinearOrder.lift' (fun u : {x : α × β // x.1 = c} ↦ u.1.2)
-    (fun u v huv ↦ Subtype.ext (Prod.ext (u.2.trans v.2.symm) huv))
+  LinearOrder.lift' (fun u : {x : α × β // x.1 = c} ↦ u.val.2)
+    (fun u v huv ↦ Subtype.ext (Prod.ext (u.property.trans v.property.symm) huv))
 
 /-- Definitional formula for `prodFstFiberLinearOrder`. -/
 lemma prodFstFiberLinearOrder_def (α β : Type*) [LinearOrder β] (c : α) :
     prodFstFiberLinearOrder α β c =
-      LinearOrder.lift' (fun u : {x : α × β // x.1 = c} ↦ u.1.2)
-        (fun u v huv ↦ Subtype.ext (Prod.ext (u.2.trans v.2.symm) huv)) := rfl
+      LinearOrder.lift' (fun u : {x : α × β // x.1 = c} ↦ u.val.2)
+        (fun u v huv ↦ Subtype.ext (Prod.ext (u.property.trans v.property.symm) huv)) := rfl
 
 /-- Non-strict comparison in `prodFstFiberLinearOrder` reduces to comparing second coordinates in
 $\beta$. -/
 @[simp, grind =]
 lemma prodFstFiberLinearOrder_le_iff {α β : Type*} [LinearOrder β] {c : α}
     {u v : {x : α × β // x.1 = c}} :
-    @LE.le {x : α × β // x.1 = c} (prodFstFiberLinearOrder α β c).toLE u v ↔ u.1.2 ≤ v.1.2 :=
+    @LE.le {x : α × β // x.1 = c} (prodFstFiberLinearOrder α β c).toLE u v ↔ u.val.2 ≤ v.val.2 :=
   Iff.rfl
 
 /-- Positive witness for `fiberLE` on the two-point fiber over `0 : Fin 3` of

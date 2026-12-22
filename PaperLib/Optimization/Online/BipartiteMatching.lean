@@ -11,6 +11,11 @@ Deterministic tie-broken selection (`PaperLib.Optimization.Online.chooseBest`), 
 measurability (`PaperLib.Optimization.Online.IsDiscreteMeasurable`), `SimpleGraph` bipartite
 matching bridges, and adversarial expected competitive-ratio interfaces
 (`PaperLib.Optimization.Online.obmCompetitiveRatio`) under standard Lean axioms.
+
+## References
+
+* Vijay V. Vazirani, *Towards a Practical, Budget-Oblivious Algorithm for the Adwords Problem
+  under Small Bids*, arXiv:2107.10777 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,10 +195,10 @@ theorem IsDiscreteMeasurable.const {α : Type*} (c : α) :
 /-- Post-composing a discrete-measurable map into a finite type `α` preserves measurability. -/
 theorem IsDiscreteMeasurable.comp {α β : Type*} [Finite α] (f : α → β) {g : Ω → α}
     (hg : IsDiscreteMeasurable g) : IsDiscreteMeasurable (f ∘ g) := fun b ↦ by
-  rw [show {ω : Ω | (f ∘ g) ω = b} = ⋃ a : {a : α // f a = b}, {ω : Ω | g ω = a.1} by
+  rw [show {ω : Ω | (f ∘ g) ω = b} = ⋃ a : {a : α // f a = b}, {ω : Ω | g ω = a.val} by
     ext ω; simp only [Function.comp_apply, Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists]
     exact ⟨fun h ↦ ⟨g ω, h, rfl⟩, fun ⟨_, hfa, hga⟩ ↦ hga ▸ hfa⟩]
-  exact MeasurableSet.iUnion fun a ↦ hg a.1
+  exact MeasurableSet.iUnion fun a ↦ hg a.val
 
 /-- Pairing two discrete-measurable maps into a product produces a discrete-measurable map. -/
 theorem IsDiscreteMeasurable.prodMk {α β : Type*} {g₁ : Ω → α} {g₂ : Ω → β}

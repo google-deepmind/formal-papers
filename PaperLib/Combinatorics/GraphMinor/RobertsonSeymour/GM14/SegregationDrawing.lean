@@ -34,11 +34,11 @@ union is a drawing of `G`. -/
 theorem exists_glued_drawing {G : Graph α β} {S_seg : Set (Society α β)}
     (hseg : IsGraphSegregation G S_seg) {ν : α → S} (hinj : InjOn ν V(G))
     (Γs : ∀ S₀ ∈ S_seg, GraphDrawing S₀.G S)
-    (hν : ∀ S₀ (h : S₀ ∈ S_seg), ∀ v : V(S₀.G), ((Γs S₀ h).iso.vertexEquiv v).1 = ν v.1)
+    (hν : ∀ S₀ (h : S₀ ∈ S_seg), ∀ v : V(S₀.G), ((Γs S₀ h).iso.vertexEquiv v).val = ν v.val)
     (hmeet : ∀ S₁ (h₁ : S₁ ∈ S_seg), ∀ S₂ (h₂ : S₂ ∈ S_seg), S₁ ≠ S₂ →
       (Γs S₁ h₁).drawing.U ∩ (Γs S₂ h₂).drawing.U ⊆ ν '' (V(S₁.G) ∩ V(S₂.G))) :
     ∃ Γ : GraphDrawing G S, Γ.drawing.U = ⋃ (S₀) (h : S₀ ∈ S_seg), (Γs S₀ h).drawing.U ∧
-      (∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1) ∧
+      (∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val) ∧
       ∀ S₀ (h : S₀ ∈ S_seg), ∀ e ∈ E(S₀.G),
         graphDrawingEdgeSet Γ e = graphDrawingEdgeSet (Γs S₀ h) e := by
   classical
@@ -60,7 +60,7 @@ theorem exists_glued_drawing {G : Graph α β} {S_seg : Set (Society α β)}
     simp
   have key : ∀ T : Set (Society α β), T.Finite → T ⊆ S_seg → ∃ Γ : GraphDrawing (part T) S,
       Γ.drawing.U = (⋃ S₀ ∈ T, Us S₀) ∧
-      (∀ v : V(part T), (Γ.iso.vertexEquiv v).1 = ν v.1) ∧
+      (∀ v : V(part T), (Γ.iso.vertexEquiv v).val = ν v.val) ∧
       ∀ S₀ ∈ T, ∀ e ∈ E(S₀.G), graphDrawingEdgeSet Γ e = Es S₀ e := by
     intro T hT
     induction T, hT using Set.Finite.induction_on with
@@ -134,10 +134,10 @@ theorem exists_glued_drawing {G : Graph α β} {S_seg : Set (Society α β)}
     iUnion₂_congr hUs
   have : ∀ G' : Graph α β, G' = G → ∀ Γ : GraphDrawing G' S,
       Γ.drawing.U = (⋃ S₀ ∈ S_seg, Us S₀) →
-      (∀ v : V(G'), (Γ.iso.vertexEquiv v).1 = ν v.1) →
+      (∀ v : V(G'), (Γ.iso.vertexEquiv v).val = ν v.val) →
       (∀ S₀ ∈ S_seg, ∀ e ∈ E(S₀.G), graphDrawingEdgeSet Γ e = Es S₀ e) →
       ∃ Γ : GraphDrawing G S, Γ.drawing.U = (⋃ (S₀) (h : S₀ ∈ S_seg), (Γs S₀ h).drawing.U) ∧
-        (∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1) ∧
+        (∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val) ∧
         ∀ S₀ (h : S₀ ∈ S_seg), ∀ e ∈ E(S₀.G),
           graphDrawingEdgeSet Γ e = graphDrawingEdgeSet (Γs S₀ h) e := by
     rintro _ rfl Γ h₁ h₂ h₃

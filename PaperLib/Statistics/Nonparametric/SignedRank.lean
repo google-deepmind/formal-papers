@@ -83,6 +83,11 @@ binomial law $\mathrm{Bin}(n, 1/2)$ under coordinate independence and marginal s
   `ProbabilityTheory.exists_fin_three_rademacher_signedRank_null_witness`: concrete `Fin 3`
   deterministic and stochastic witnesses for distinct magnitudes, ties with zeros, and exact null
   laws.
+
+## References
+
+* Mark J. Meyer, *Sign and signed rank tests for paired functions*, arXiv:2509.24170 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem sampleRank_eq_of_injective {n : ℕ} {x : Fin n → ℝ} (hx : Function.
 theorem sampleRank_eq_sort_symm_of_injective {n : ℕ} {x : Fin n → ℝ}
     (hx : Function.Injective x) (i : Fin n) :
     sampleRank x i = ((Tuple.sort x).symm i : ℝ) + 1 := by
-  rw [sampleRank_eq_of_injective hx i, Tuple.val_sort_symm_apply hx i]
+  rw [sampleRank_eq_of_injective hx i, Tuple.val_sort_symm_apply (fun _ h ↦ hx h)]
 
 /-- For every coordinate `i : Fin n`, `x ↦ sampleRank x i` is Borel measurable on `Fin n → ℝ`. -/
 theorem measurable_sampleRank {n : ℕ} (i : Fin n) :
@@ -714,7 +719,8 @@ theorem variance_id_wilcoxonNullLaw (n : ℕ) :
       (measurePreserving_eval (fun _ : Fin n ↦ TauCeti.Probability.rademacherMeasure) k).hasLaw
     rw [hk.variance_eq, TauCeti.Probability.variance_id_rademacherMeasure]
   rw [← hlaw.variance_eq, hg,
-    TauCeti.Probability.variance_weighted_coordinate_sum _ hmem hindep]
+    TauCeti.Probability.variance_weighted_coordinate_sum _ (fun k _ ↦ hmem k)
+      (hindep.set_pairwise _)]
   simp_rw [hvar_coord, mul_one, mul_pow]
   rw [← Finset.mul_sum, sum_fin_nat_add_one_sq n]; ring
 
@@ -741,7 +747,8 @@ theorem variance_id_wilcoxonPlusNullLaw (n : ℕ) :
     rw [hk.variance_eq, TauCeti.Probability.variance_id_bernoulliMeasure]
     dsimp [pHalf]; norm_num
   rw [← hlaw.variance_eq,
-    TauCeti.Probability.variance_weighted_coordinate_sum _ hmem hindep]
+    TauCeti.Probability.variance_weighted_coordinate_sum _ (fun k _ ↦ hmem k)
+      (hindep.set_pairwise _)]
   simp_rw [hvar_coord, ← Finset.sum_mul, sum_fin_nat_add_one_sq n]; ring
 
 end NullLaws

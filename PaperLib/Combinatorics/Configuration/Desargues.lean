@@ -34,6 +34,11 @@ order and point/line counts, the determinant criterion for collinearity, equival
   `Configuration.ofField.desargues_mkPoint`: Desargues' theorem in `PG₂(K)` over an arbitrary
   field `K`, together with `Configuration.ofField.desargues_witness_of_two_ne_zero`,
   `Configuration.ofField.desargues_witness_rat`, and `Configuration.ofField.isTriangle_stdBasis`.
+
+## References
+
+* Patrick J. Browne, Steven T. Dougherty, Padraig Ó Catháin, *Segre's theorem on ovals in
+  Desarguesian projective planes*, arXiv:2301.05171 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

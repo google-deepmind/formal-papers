@@ -46,6 +46,11 @@ in arbitrary (not necessarily abelian) groups:
   `Sequenceable.isTWeakSubsetSequenceable_singleton`,
   `Sequenceable.isTWeakSubsetSequenceable_pair`,
   `Sequenceable.not_isAddTWeakSubsetSequenceable_pair_zero`.
+
+## References
+
+* Simone Costa, *Weak multiset sequenceability and weak BHR conjecture*, arXiv:2403.06781 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,13 +71,13 @@ variable {G H : Type*}
 `prefixSum a k.succ = prefixSum a k.castSucc + a k`. -/]
 def prefixProd [MulOneClass G] {n : ℕ} (a : Fin n → G) (i : Fin (n + 1)) : G :=
   Nat.rec (motive := fun k ↦ k < n + 1 → G) (fun _ ↦ 1)
-    (fun k ih hk ↦ ih (Nat.lt_of_succ_lt hk) * a ⟨k, Nat.lt_of_succ_lt_succ hk⟩) i.1 i.2
+    (fun k ih hk ↦ ih (Nat.lt_of_succ_lt hk) * a ⟨k, Nat.lt_of_succ_lt_succ hk⟩) i.val i.isLt
 
 @[to_additive]
 lemma prefixProd_def [MulOneClass G] {n : ℕ} (a : Fin n → G) (i : Fin (n + 1)) :
     prefixProd a i =
       Nat.rec (motive := fun k ↦ k < n + 1 → G) (fun _ ↦ 1)
-        (fun k ih hk ↦ ih (Nat.lt_of_succ_lt hk) * a ⟨k, Nat.lt_of_succ_lt_succ hk⟩) i.1 i.2 :=
+        (fun k ih hk ↦ ih (Nat.lt_of_succ_lt hk) * a ⟨k, Nat.lt_of_succ_lt_succ hk⟩) i.val i.isLt :=
   rfl
 
 @[to_additive (attr := simp, grind =)]
@@ -123,7 +128,7 @@ theorem prefixProd_comp_hom [Monoid G] [Monoid H] (f : G →* H) {n : ℕ} (a : 
 theorem prefixProd_castLE [MulOneClass G] {n m : ℕ} (hle : m ≤ n) (a : Fin n → G)
     (i : Fin (m + 1)) :
     prefixProd (a ∘ Fin.castLE hle) i =
-      prefixProd a ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hle)⟩ := by
+      prefixProd a ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hle)⟩ := by
   rcases i with ⟨k, hk⟩
   induction k with
   | zero => rfl
@@ -158,7 +163,7 @@ theorem prefixProd_last_eq_list_prod [Monoid G] :
 theorem prefixProd_append_left [MulOneClass G] {m k : ℕ} (a : Fin m → G) (b : Fin k → G)
     (i : Fin (m + 1)) :
     prefixProd (Fin.append a b)
-        ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.add_le_add_right (Nat.le_add_right m k) 1)⟩ =
+        ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.add_le_add_right (Nat.le_add_right m k) 1)⟩ =
       prefixProd a i := by
   rcases i with ⟨r, hr⟩
   induction r with
@@ -174,7 +179,7 @@ theorem prefixProd_append_left [MulOneClass G] {m k : ℕ} (a : Fin m → G) (b 
 `prefixSum a (Fin.last m) + prefixSum b r`. -/]
 theorem prefixProd_append_right [Monoid G] {m k : ℕ} (a : Fin m → G) (b : Fin k → G)
     (j : Fin (k + 1)) :
-    prefixProd (Fin.append a b) ⟨m + j.1, by omega⟩ =
+    prefixProd (Fin.append a b) ⟨m + j.val, by omega⟩ =
       prefixProd a (Fin.last m) * prefixProd b j := by
   rcases j with ⟨r, hr⟩
   induction r with
@@ -223,7 +228,7 @@ theorem prefixProd_snoc_last [MulOneClass G] {m : ℕ} (a : Fin m → G) (x : G)
 theorem prefixProd_inv_mul_eq_list_prod [Group G] {n : ℕ} (a : Fin n → G)
     {i j : Fin (n + 1)} (hij : i ≤ j) :
     (prefixProd a i)⁻¹ * prefixProd a j =
-      (List.ofFn fun r : Fin (j.1 - i.1) ↦ a ⟨i.1 + r.1, by omega⟩).prod := by
+      (List.ofFn fun r : Fin (j.val - i.val) ↦ a ⟨i.val + r.val, by omega⟩).prod := by
   rcases i with ⟨i, hi⟩
   rcases j with ⟨j, hj⟩
   change i ≤ j at hij
@@ -239,8 +244,8 @@ theorem prefixProd_inv_mul_eq_list_prod [Group G] {n : ℕ} (a : Fin n → G)
       rw [this, prefixProd_mk_succ]
     rw [hstep, ← mul_assoc, ih hlt (Nat.le_add_right i d)]
     have hlist :
-        (List.ofFn fun r : Fin (i + (d + 1) - i) ↦ a ⟨i + r.1, by omega⟩) =
-          (List.ofFn fun r : Fin (i + d - i) ↦ a ⟨i + r.1, by omega⟩).concat
+        (List.ofFn fun r : Fin (i + (d + 1) - i) ↦ a ⟨i + r.val, by omega⟩) =
+          (List.ofFn fun r : Fin (i + d - i) ↦ a ⟨i + r.val, by omega⟩).concat
             (a ⟨i + d, by omega⟩) := by
       rw [List.concat_eq_append]
       apply List.ext_getElem
@@ -294,17 +299,17 @@ variable {G H : Type*}
 (`HasTWeakPartialSum t a`) if `prefixSum a i ≠ prefixSum a j` whenever `i < j` and
 `j.1 - i.1 ≤ t`. -/]
 def HasTWeakPartialProd [MulOneClass G] (t : ℕ) {n : ℕ} (a : Fin n → G) : Prop :=
-  ∀ i j : Fin (n + 1), i < j → j.1 - i.1 ≤ t → prefixProd a i ≠ prefixProd a j
+  ∀ i j : Fin (n + 1), i < j → j.val - i.val ≤ t → prefixProd a i ≠ prefixProd a j
 
 @[to_additive]
 lemma hasTWeakPartialProd_def [MulOneClass G] (t : ℕ) {n : ℕ} (a : Fin n → G) :
     HasTWeakPartialProd t a =
-      (∀ i j : Fin (n + 1), i < j → j.1 - i.1 ≤ t → prefixProd a i ≠ prefixProd a j) := by rfl
+      (∀ i j : Fin (n + 1), i < j → j.val - i.val ≤ t → prefixProd a i ≠ prefixProd a j) := by rfl
 
 @[to_additive (attr := simp, grind =)]
 lemma hasTWeakPartialProd_iff [MulOneClass G] (t : ℕ) {n : ℕ} (a : Fin n → G) :
     HasTWeakPartialProd t a ↔
-      ∀ i j : Fin (n + 1), i < j → j.1 - i.1 ≤ t → prefixProd a i ≠ prefixProd a j := by
+      ∀ i j : Fin (n + 1), i < j → j.val - i.val ≤ t → prefixProd a i ≠ prefixProd a j := by
   exact Iff.rfl
 
 /-- Every finite sequence has $0$-weakly distinct partial products. -/
@@ -312,7 +317,7 @@ lemma hasTWeakPartialProd_iff [MulOneClass G] (t : ℕ) {n : ℕ} (a : Fin n →
 theorem hasTWeakPartialProd_zero [MulOneClass G] {n : ℕ} (a : Fin n → G) :
     HasTWeakPartialProd 0 a := by
   intro i j hij hle
-  have hlt : i.1 < j.1 := hij
+  have hlt : i.val < j.val := hij
   omega
 
 /-- Monotonicity of `HasTWeakPartialProd` in `t`. -/
@@ -433,7 +438,7 @@ theorem isTWeakSubsetSequencing_of_isSubsetSequencing [Group G] {A : Set G} {n t
   · have hj_lt : j' < n := Nat.lt_of_succ_lt_succ hj
     have hj' : j' + 1 < n := by
       have : j' + 1 ≤ t := by
-        change (⟨j' + 1, hj⟩ : Fin (n + 1)).1 - (⟨0, hi⟩ : Fin (n + 1)).1 ≤ t at hle
+        change (⟨j' + 1, hj⟩ : Fin (n + 1)).val - (⟨0, hi⟩ : Fin (n + 1)).val ≤ t at hle
         omega
       omega
     rw [prefixProd_mk_zero] at hEq

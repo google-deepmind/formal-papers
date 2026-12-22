@@ -93,6 +93,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   University Press, 2002, Section C2.2.
 * S. Mac Lane and I. Moerdijk, *Sheaves in Geometry and Logic: A First Introduction to Topos
   Theory*, Springer-Verlag, 1992, Chapter III and Appendix, §4.
+* Michel Viana Smykalla, Hugo Luiz Mariano, *Relating forcing relations*, arXiv:2605.26896
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -155,12 +157,12 @@ theorem HasBeilinsonProperty.of_arrows {F : C ⥤ D} {K : GrothendieckTopology D
   intro X I _ c f
   obtain ⟨ι, E, g, hmap, hcov⟩ := H X c f
   let ι' := {p : (E : C) × (F.obj E ⟶ X) // ∀ i : I, ∃ h : p.1 ⟶ c i, F.map h = p.2 ≫ f i}
-  refine ⟨ι', fun p ↦ p.1.1, fun p ↦ p.1.2, fun i p ↦ p.2 i, ?_⟩
+  refine ⟨ι', fun p ↦ p.val.1, fun p ↦ p.val.2, fun i p ↦ p.property i, ?_⟩
   refine K.superset_covering ?_ hcov
   rw [Sieve.ofArrows, Sieve.generate_le_iff]
   rintro Y u ⟨j⟩
   let p : ι' := ⟨⟨E j, g j⟩, fun i ↦ hmap i j⟩
-  exact Sieve.ofArrows_mk (fun q : ι' ↦ F.obj q.1.1) (fun q : ι' ↦ q.1.2) p
+  exact Sieve.ofArrows_mk (fun q : ι' ↦ F.obj q.val.1) (fun q : ι' ↦ q.val.2) p
 
 /-- Every functor satisfying `F.HasBeilinsonProperty K` is `K`-cover-dense (`F.IsCoverDense K`),
 obtained from the empty finite family (`I = Empty`). -/
@@ -352,7 +354,8 @@ theorem hasBeilinsonProperty_dense {i : P → Q} (hi : Monotone i)
     hi.functor.HasBeilinsonProperty (GrothendieckTopology.dense : GrothendieckTopology Q) := by
   refine Functor.HasBeilinsonProperty.of_arrows.{u₁} fun b I _ c f ↦ ?_
   let eSet := {e : P // i e ≤ b ∧ ∀ k : I, e ≤ c k}
-  refine ⟨eSet, fun e ↦ e.1, fun e ↦ homOfLE e.2.1, fun k e ↦ ⟨homOfLE (e.2.2 k), rfl⟩, ?_⟩
+  refine ⟨eSet, fun e ↦ e.val, fun e ↦ homOfLE e.property.1, fun k e ↦ ⟨homOfLE
+      (e.property.2 k), rfl⟩, ?_⟩
   rw [GrothendieckTopology.dense_covering]
   intro q hqb
   have hex : ∃ e₀ : P, i e₀ ≤ q ∧ ∀ k : I, e₀ ≤ c k := by
@@ -364,8 +367,9 @@ theorem hasBeilinsonProperty_dense {i : P → Q} (hi : Monotone i)
     exact ⟨e, heq, fun k ↦ by simpa using hec (eqv k)⟩
   obtain ⟨e₀, he₀q, he₀c⟩ := hex
   let e : eSet := ⟨e₀, he₀q.trans hqb.le, he₀c⟩
-  refine ⟨i e.1, homOfLE he₀q, ?_⟩
-  exact Sieve.ofArrows_mk (fun x : eSet ↦ hi.functor.obj x.1) (fun x : eSet ↦ homOfLE x.2.1) e
+  refine ⟨i e.val, homOfLE he₀q, ?_⟩
+  exact Sieve.ofArrows_mk (fun x : eSet ↦ hi.functor.obj x.val)
+      (fun x : eSet ↦ homOfLE x.property.1) e
 
 /-- Under a dense compatibility-reflecting monotone map `i : P → Q`, the topology induced on `P`
 from `GrothendieckTopology.dense` on `Q` coincides with `GrothendieckTopology.dense` on `P`. -/

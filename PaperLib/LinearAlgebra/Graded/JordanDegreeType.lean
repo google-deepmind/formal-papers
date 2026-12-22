@@ -41,6 +41,11 @@ endomorphisms on internally graded modules and vector spaces:
   `Module.End.jordanDegreeType_conj`, `Module.End.jordanDegreeType_eq_of_graded_equiv`,
   `Module.End.witnessGradingA`, `Module.End.witnessGradingB`, `Module.End.witnessEndA`,
   `Module.End.witnessEndB`, `Module.End.witnessPreJordan`.
+
+## References
+
+* Pedro Macias Marques, Rosa M. Miró-Roig, Josep Pérez, *Jordan type of full Perazzo algebras*,
+  arXiv:2506.23904 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -213,7 +218,7 @@ theorem PreJordanChainBasis.count_partition_parts_succ [DivisionRing K] [AddComm
 theorem PreJordanChainBasis.jordanPartition_eq [Field K] [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] {f : End K V} {ι : Type*} [Fintype ι]
     (c : f.PreJordanChainBasis ι) (hf : IsNilpotent f) : f.jordanPartition hf = c.partition := by
-  apply Nat.Partition.ext; apply Nat.Partition.parts_eq_of_count_succ; intro k
+  apply Nat.Partition.ext; apply Nat.Partition.parts_eq_iff_count_succ.mpr; intro k
   rw [count_jordanPartition_parts_succ, c.count_partition_parts_succ]
 
 end PreJordanDivisionRingAndField
@@ -257,23 +262,16 @@ section AddMonoidDegree
 
 variable [AddMonoid γ] {𝒜 : γ → Submodule K V} {deg : ι → γ} {d : γ}
 
-private theorem isHomogeneous_pow (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (k : ℕ) :
-    TauCeti.LinearMap.IsHomogeneous (f ^ k) 𝒜 𝒜 (k • d) := by
-  induction k with
-  | zero =>
-    rw [pow_zero, zero_nsmul, Module.End.one_eq_id]; exact TauCeti.LinearMap.isHomogeneous_id 𝒜
-  | succ k ih => rw [pow_succ', mul_eq_comp, succ_nsmul]; exact hf.comp ih
-
 /-- Every vector along a chain of a homogeneous pre-Jordan chain basis has degree
 `deg i + k • d`. -/
 theorem PreJordanChainBasis.pow_apply_head_mem {c : f.PreJordanChainBasis ι}
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
     (i : ι) (k : ℕ) : (f ^ k) (c.head i) ∈ 𝒜 (deg i + k • d) :=
-  (isHomogeneous_pow hf k).map_mem (hc i)
+  (hf.pow k).map_mem (hc i)
 
 /-- Every vector along a chain of a homogeneous Jordan-chain basis has degree `deg i + k • d`. -/
 theorem JordanChainBasis.pow_apply_head_mem {c : f.JordanChainBasis ι}
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
     (i : ι) (k : ℕ) : (f ^ k) (c.head i) ∈ 𝒜 (deg i + k • d) :=
   c.toPreJordanChainBasis.pow_apply_head_mem hf hc i k
 
@@ -282,7 +280,7 @@ section Decomposition
 variable [DecidableEq γ] [DirectSum.Decomposition 𝒜]
 
 private theorem fiber_span_eq_piece (c : f.PreJordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
     span K (c.basis '' {p : Σ i, Fin (c.len i) | deg p.1 + (p.2 : ℕ) • d = g}) = 𝒜 g := by
   classical
   let w : (Σ i, Fin (c.len i)) → γ := fun p ↦ deg p.1 + (p.2 : ℕ) • d
@@ -305,25 +303,26 @@ private theorem fiber_span_eq_piece (c : f.PreJordanChainBasis ι)
         if h = g then (DirectSum.decompose ℬ x h : V) else 0 :=
     Finset.sum_congr rfl fun h _ ↦ by
       by_cases hhg : h = g
-      · subst hhg; simp [DirectSum.decompose_of_mem_same 𝒜 (hℬle h (DirectSum.decompose ℬ x h).2)]
+      · subst hhg; simp [DirectSum.decompose_of_mem_same 𝒜 (hℬle h
+          (DirectSum.decompose ℬ x h).property)]
       · simp only [hhg, ↓reduceIte]
-        exact DirectSum.decompose_of_mem_ne 𝒜 (hℬle h (DirectSum.decompose ℬ x h).2) hhg
+        exact DirectSum.decompose_of_mem_ne 𝒜 (hℬle h (DirectSum.decompose ℬ x h).property) hhg
   rw [hcoe, hsum', Finset.sum_ite_eq']
-  split_ifs; exacts [(DirectSum.decompose ℬ x g).2, zero_mem _]
+  split_ifs; exacts [(DirectSum.decompose ℬ x g).property, zero_mem _]
 
 /-- For a homogeneous pre-Jordan chain basis, the beads of total degree `g` form a `K`-basis of
 `𝒜 g`. -/
 noncomputable def PreJordanChainBasis.pieceBasis (c : f.PreJordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
     Basis {p : Σ i, Fin (c.len i) // deg p.1 + (p.2 : ℕ) • d = g} K (𝒜 g) :=
   let v : {p : Σ i, Fin (c.len i) // deg p.1 + (p.2 : ℕ) • d = g} → 𝒜 g := fun p ↦
-    ⟨c.basis p.1, by
-      rw [c.basis_apply]; convert c.pow_apply_head_mem hf hc p.1.1 p.1.2; exact p.2.symm⟩
+    ⟨c.basis p.val, by
+      rw [c.basis_apply]; convert c.pow_apply_head_mem hf hc p.val.1 p.val.2; exact p.property.symm⟩
   have hli : LinearIndependent K v :=
     (c.basis.linearIndependent.comp Subtype.val Subtype.coe_injective).of_comp (𝒜 g).subtype
   have hspan : ⊤ ≤ span K (Set.range v) := fun x _ ↦ by
     have hx : (x : V) ∈ span K (c.basis '' {p | deg p.1 + (p.2 : ℕ) • d = g}) := by
-      rw [fiber_span_eq_piece c hf hc g]; exact x.2
+      rw [fiber_span_eq_piece c hf hc g]; exact x.property
     have hrange : (𝒜 g).subtype '' Set.range v = c.basis '' {p | deg p.1 + (p.2 : ℕ) • d = g} := by
       ext y; exact ⟨by rintro ⟨_, ⟨⟨p, hp⟩, rfl⟩, rfl⟩; exact ⟨p, hp, rfl⟩,
         by rintro ⟨p, hp, rfl⟩; exact ⟨v ⟨p, hp⟩, ⟨⟨p, hp⟩, rfl⟩, rfl⟩⟩
@@ -332,35 +331,35 @@ noncomputable def PreJordanChainBasis.pieceBasis (c : f.PreJordanChainBasis ι)
   .mk hli hspan
 
 @[simp] theorem PreJordanChainBasis.pieceBasis_apply (c : f.PreJordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ)
     (p : {p : Σ i, Fin (c.len i) // deg p.1 + (p.2 : ℕ) • d = g}) :
-    (c.pieceBasis hf hc g p : V) = c.basis p.1 := by simp only [pieceBasis, Basis.mk_apply]
+    (c.pieceBasis hf hc g p : V) = c.basis p.val := by simp only [pieceBasis, Basis.mk_apply]
 
 /-- For a homogeneous Jordan-chain basis, the beads of total degree `g` form a `K`-basis of
 `𝒜 g`. -/
 @[expose] noncomputable def JordanChainBasis.pieceBasis (c : f.JordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
     Basis {p : Σ i, Fin (c.len i) // deg p.1 + (p.2 : ℕ) • d = g} K (𝒜 g) :=
   c.toPreJordanChainBasis.pieceBasis hf hc g
 
 @[simp] theorem JordanChainBasis.pieceBasis_apply (c : f.JordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg) (g : γ)
     (p : {p : Σ i, Fin (c.len i) // deg p.1 + (p.2 : ℕ) • d = g}) :
-    (c.pieceBasis hf hc g p : V) = c.basis p.1 := by
+    (c.pieceBasis hf hc g p : V) = c.basis p.val := by
   dsimp only [JordanChainBasis.pieceBasis]
   refine (PreJordanChainBasis.pieceBasis_apply c.toPreJordanChainBasis hf hc g p).trans ?_
   rw [PreJordanChainBasis.basis_apply, JordanChainBasis.toPreJordanChainBasis_head, c.basis_apply]
 
 /-- Dimension of `𝒜 g` in terms of the beads of a homogeneous pre-Jordan chain basis. -/
 theorem PreJordanChainBasis.finrank_piece [StrongRankCondition K] [Fintype ι]
-    (c : f.PreJordanChainBasis ι) (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    (c : f.PreJordanChainBasis ι) (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
     finrank K (𝒜 g) = #{p : Σ i, Fin (c.len i) | deg p.1 + (p.2 : ℕ) • d = g} := by
   rw [finrank_eq_card_basis (c.pieceBasis hf hc g), Fintype.card_subtype]
 
 /-- Dimension of `𝒜 g` in terms of the beads of a homogeneous Jordan-chain basis. -/
 theorem JordanChainBasis.finrank_piece [StrongRankCondition K] [Fintype ι]
-    (c : f.JordanChainBasis ι) (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    (c : f.JordanChainBasis ι) (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hc : c.IsHomogeneous 𝒜 deg) (g : γ) :
     finrank K (𝒜 g) = #{p : Σ i, Fin (c.len i) | deg p.1 + (p.2 : ℕ) • d = g} :=
   c.toPreJordanChainBasis.finrank_piece hf hc g
@@ -377,7 +376,7 @@ variable [StrongRankCondition K] [Fintype ι] {𝒜 : ℕ → Submodule K V}
 /-- For a degree-`1` homogeneous pre-Jordan chain basis on an `ℕ`-graded module, `finrank K (𝒜 g)`
 counts the chains passing through degree `g`. -/
 theorem PreJordanChainBasis.finrank_piece_nat_one (c : f.PreJordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 1) (hc : c.IsHomogeneous 𝒜 deg) (g : ℕ) :
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 1) (hc : c.IsHomogeneous 𝒜 deg) (g : ℕ) :
     finrank K (𝒜 g) = #{i : ι | deg i ≤ g ∧ g < deg i + c.len i} := by
   rw [c.finrank_piece hf hc g, ← Fintype.card_subtype, ← Fintype.card_subtype]
   exact Fintype.card_congr
@@ -393,7 +392,7 @@ theorem PreJordanChainBasis.finrank_piece_nat_one (c : f.PreJordanChainBasis ι)
 /-- For a degree-`1` homogeneous Jordan-chain basis on an `ℕ`-graded module, `finrank K (𝒜 g)`
 counts the chains passing through degree `g`. -/
 theorem JordanChainBasis.finrank_piece_nat_one (c : f.JordanChainBasis ι)
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 1) (hc : c.IsHomogeneous 𝒜 deg) (g : ℕ) :
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 1) (hc : c.IsHomogeneous 𝒜 deg) (g : ℕ) :
     finrank K (𝒜 g) = #{i : ι | deg i ≤ g ∧ g < deg i + c.len i} :=
   c.toPreJordanChainBasis.finrank_piece_nat_one hf hc g
 
@@ -436,7 +435,7 @@ private theorem triangular_linearIndependent_and_span [Finite ι] (c : f.PreJord
       rintro _ ⟨p, hp, rfl⟩; have hne : p ≠ p₀ := fun heq ↦ by rw [heq] at hp; omega
       change c.basis.repr (c.basis p) p₀ = 0
       rw [c.basis.repr_self, Finsupp.single_eq_of_ne hne.symm]
-    rw [Finsupp.add_apply, hzero, add_zero]
+    rw [add_apply, hzero, add_zero]
     simp only [B0, Basis.repr_self, Finsupp.single_apply, eq_comm]
   constructor
   · rw [Fintype.linearIndependent_iff]; intro a ha; by_contra! hne; obtain ⟨p₀, hp₀⟩ := hne
@@ -445,13 +444,13 @@ private theorem triangular_linearIndependent_and_span [Finite ι] (c : f.PreJord
       ⟨p₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp₀⟩⟩
     have haq : a q ≠ 0 := (Finset.mem_filter.mp hqS).2
     have hsum := congrArg (fun v ↦ c.basis.repr v q) ha
-    rw [map_sum, map_zero, Finsupp.coe_zero, Pi.zero_apply, Finset.sum_apply'] at hsum
+    rw [map_sum, map_zero, FunLike.coe_zero, Pi.zero_apply, sum_apply] at hsum
     have hterm : ∀ p ∈ Finset.univ, c.basis.repr (a p • B1 p) q = if p = q then a q else 0 := by
       intro p _; by_cases hp : a p = 0
-      · simp only [hp, zero_smul, map_zero, Finsupp.zero_apply]
+      · simp only [hp, zero_smul, map_zero, zero_apply]
         split_ifs with hpq <;> [exact absurd (hpq ▸ hp) haq; rfl]
       · have hle := hqmin p (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
-        rw [map_smul, Finsupp.smul_apply, smul_eq_mul, hcoord p.1 p.2 q hle]
+        rw [map_smul, smul_apply, smul_eq_mul, hcoord p.1 p.2 q hle]
         split_ifs with hpq <;> [subst hpq; skip] <;> simp
     rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq'] at hsum
     simp only [Finset.mem_univ, ↓reduceIte] at hsum; exact haq hsum
@@ -586,14 +585,14 @@ variable {γ : Type*} [DecidableEq γ] [AddCancelCommMonoid γ] {𝒜 : γ → S
   [DirectSum.Decomposition 𝒜] {deg : ι → γ} {d : γ}
 
 private theorem exists_homogeneous_upgraded_heads [Finite ι]
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (c : f.PreJordanChainBasis ι)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (c : f.PreJordanChainBasis ι)
     (hc : c.IsHomogeneous 𝒜 deg) :
     ∃ h : ι → V, (∀ r, (f ^ c.len r) (h r) = 0) ∧ (∀ r, h r ∈ 𝒜 (deg r)) ∧
       (∀ r, h r - c.head r ∈ span K (strictTailSet f c.len c.head (c.len r))) := by
   refine exists_upgraded_heads_mem c (fun i ↦ 𝒜 (deg i)) hc fun L h hhom i hi u₀ hu₀ hu₀L ↦
     ⟨TauCeti.homogeneousComponent 𝒜 (deg i) u₀, TauCeti.homogeneousComponent_mem 𝒜 (deg i) u₀,
       ?_, ?_⟩
-  · have hfL := isHomogeneous_pow hf L
+  · have hfL := hf.pow L
     have hshift := DirectSum.map_decompose_shift 𝒜 𝒜 (f ^ L).toAddMonoidHom
       (· + L • d) (add_left_injective (L • d)) (fun _ _ hz ↦ hfL.map_mem hz) (deg i) u₀
     simp only [LinearMap.toAddMonoidHom_coe, ← TauCeti.homogeneousComponent_apply] at hshift
@@ -603,7 +602,7 @@ private theorem exists_homogeneous_upgraded_heads [Finite ι]
       (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact add_mem hx hy)
       (fun a _ _ hx ↦ by rw [map_smul]; exact smul_mem _ _ hx) hu₀
     rintro _ ⟨s, t, hs, ht, rfl⟩
-    have hmem : (f ^ t) (h s) ∈ 𝒜 (deg s + t • d) := (isHomogeneous_pow hf t).map_mem (hhom s)
+    have hmem : (f ^ t) (h s) ∈ 𝒜 (deg s + t • d) := (hf.pow t).map_mem (hhom s)
     by_cases hdeg : deg s + t • d = deg i
     · rw [TauCeti.homogeneousComponent_apply_of_mem 𝒜 (hdeg ▸ hmem)]
       exact subset_span ⟨s, t, hs, ht, rfl⟩
@@ -613,7 +612,7 @@ private theorem exists_homogeneous_upgraded_heads [Finite ι]
 degree monoid `γ`, every homogeneous finite pre-Jordan chain basis upgrades to a genuine homogeneous
 `JordanChainBasis` with the same chain lengths and head degrees. -/
 noncomputable def PreJordanChainBasis.IsHomogeneous.toJordanChainBasis [Fintype ι]
-    {c : f.PreJordanChainBasis ι} (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    {c : f.PreJordanChainBasis ι} (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hc : c.IsHomogeneous 𝒜 deg) : f.JordanChainBasis ι :=
   let h := (exists_homogeneous_upgraded_heads hf c hc).choose
   let hh := (exists_homogeneous_upgraded_heads hf c hc).choose_spec
@@ -622,13 +621,13 @@ noncomputable def PreJordanChainBasis.IsHomogeneous.toJordanChainBasis [Fintype 
     linearIndependent := hli.1, span_eq_top := hli.2 }
 
 @[simp] theorem PreJordanChainBasis.IsHomogeneous.toJordanChainBasis_len [Fintype ι]
-    {hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d} {c : f.PreJordanChainBasis ι}
+    {hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d} {c : f.PreJordanChainBasis ι}
     (hc : c.IsHomogeneous 𝒜 deg) : (hc.toJordanChainBasis hf).len = c.len := by
   simp only [toJordanChainBasis]
 
 /-- The upgraded Jordan-chain basis retains homogeneity with the same head-degree map `deg`. -/
 theorem PreJordanChainBasis.IsHomogeneous.isHomogeneous_toJordanChainBasis [Fintype ι]
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) {c : f.PreJordanChainBasis ι}
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) {c : f.PreJordanChainBasis ι}
     (hc : c.IsHomogeneous 𝒜 deg) : (hc.toJordanChainBasis hf).IsHomogeneous 𝒜 deg :=
   (exists_homogeneous_upgraded_heads hf c hc).choose_spec.2.1
 
@@ -696,12 +695,12 @@ variable [Semiring K] [StrongRankCondition K] [AddCommMonoid V] [Module K V]
 /-- **Graded image dimension formula**: for a homogeneous Jordan-chain basis `c`, the rank of
 `(𝒜 g).map (f ^ k)` counts the beads in degree `g` surviving `k` further applications of `f`. -/
 theorem JordanChainBasis.finrank_piece_map_pow [AddMonoid γ] {ι : Type*} [Fintype ι]
-    (c : f.JordanChainBasis ι) {deg : ι → γ} (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    (c : f.JordanChainBasis ι) {deg : ι → γ} (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hc : c.IsHomogeneous 𝒜 deg) (g : γ) (k : ℕ) :
     finrank K ((𝒜 g).map (f ^ k)) =
       #{p : Σ i, Fin (c.len i) | deg p.1 + (p.2 : ℕ) • d = g ∧ (p.2 : ℕ) + k < c.len p.1} := by
   let S := {p : Σ i, Fin (c.len i) // deg p.1 + (p.2 : ℕ) • d = g ∧ (p.2 : ℕ) + k < c.len p.1}
-  let φ : S → Σ i, Fin (c.len i) := fun p ↦ ⟨p.1.1, ⟨(p.1.2 : ℕ) + k, p.2.2⟩⟩
+  let φ : S → Σ i, Fin (c.len i) := fun p ↦ ⟨p.val.1, ⟨(p.val.2 : ℕ) + k, p.property.2⟩⟩
   have hφinj : Function.Injective φ := fun ⟨⟨i, j⟩, hj⟩ ⟨⟨i', j'⟩, hj'⟩ h ↦ by
     obtain rfl : i = i' := congrArg Sigma.fst h
     have hval : (j : ℕ) + k = (j' : ℕ) + k := by
@@ -717,15 +716,15 @@ theorem JordanChainBasis.finrank_piece_map_pow [AddMonoid γ] {ι : Type*} [Fint
       · exact subset_span ⟨⟨p, hp, hpk⟩, by simp [φ, c.basis_apply]⟩
       · rw [pow_map_zero_of_le (not_lt.mp hpk) (c.pow_len_apply_head p.1)]; exact zero_mem _
     · rw [span_le]; rintro _ ⟨p, rfl⟩
-      refine subset_span ⟨(f ^ (p.1.2 : ℕ)) (c.head p.1.1),
-        ⟨⟨p.1.1, ⟨p.1.2, p.1.2.isLt⟩⟩, p.2.1,
+      refine subset_span ⟨(f ^ (p.val.2 : ℕ)) (c.head p.val.1),
+        ⟨⟨p.val.1, ⟨p.val.2, p.val.2.isLt⟩⟩, p.property.1,
           (PreJordanChainBasis.basis_apply c.toPreJordanChainBasis _).trans rfl⟩, ?_⟩
       dsimp only [Function.comp_apply, φ]
       rw [← mul_apply_eq_comp, ← pow_add, add_comm, c.basis_apply]
   rw [hspan, finrank_span_eq_card (c.basis.linearIndependent.comp φ hφinj), Fintype.card_subtype]
 
 private theorem JordanChainBasis.finrank_piece_map_pow_sub [AddMonoid γ] {ι : Type*} [Fintype ι]
-    (c : f.JordanChainBasis ι) {deg : ι → γ} (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    (c : f.JordanChainBasis ι) {deg : ι → γ} (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hc : c.IsHomogeneous 𝒜 deg) (h : γ) (m : ℕ) :
     finrank K ((𝒜 h).map (f ^ m)) - finrank K ((𝒜 h).map (f ^ (m + 1))) =
       #{i : ι | m + 1 ≤ c.len i ∧ deg i + (c.len i - (m + 1)) • d = h} := by
@@ -758,7 +757,7 @@ private theorem JordanChainBasis.finrank_piece_map_pow_sub [AddMonoid γ] {ι : 
 `c.degreeType deg` is determined by `finrank K ((𝒜 h).map (f ^ m))`. -/
 theorem JordanChainBasis.count_degreeType_eq_of_add_eq [AddCancelCommMonoid γ] {ι : Type*}
     [Fintype ι] (c : f.JordanChainBasis ι) {deg : ι → γ}
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
     (k : ℕ) {g g' : γ} (hg : g' + d = g) :
     (c.degreeType deg).count (k + 1, g) =
       (finrank K ((𝒜 g).map (f ^ k)) - finrank K ((𝒜 g).map (f ^ (k + 1)))) -
@@ -789,7 +788,7 @@ multiplicity of `(k + 1, g)` in `c.degreeType deg` equals
 `finrank K ((𝒜 g).map (f ^ k)) - finrank K ((𝒜 g).map (f ^ (k + 1)))`. -/
 theorem JordanChainBasis.count_degreeType_eq_of_forall_add_ne [AddCancelCommMonoid γ] {ι : Type*}
     [Fintype ι] (c : f.JordanChainBasis ι) {deg : ι → γ}
-    (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
+    (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hc : c.IsHomogeneous 𝒜 deg)
     (k : ℕ) {g : γ} (hg : ∀ g', g' + d ≠ g) :
     (c.degreeType deg).count (k + 1, g) =
       finrank K ((𝒜 g).map (f ^ k)) - finrank K ((𝒜 g).map (f ^ (k + 1))) := by
@@ -806,7 +805,7 @@ theorem JordanChainBasis.count_degreeType_eq_of_forall_add_ne [AddCancelCommMono
 exact same `degreeType` multiset. -/
 theorem JordanChainBasis.degreeType_eq_of_isHomogeneous [AddCancelCommMonoid γ] {ι₁ ι₂ : Type*}
     [Fintype ι₁] [Fintype ι₂] (c₁ : f.JordanChainBasis ι₁) (c₂ : f.JordanChainBasis ι₂)
-    {deg₁ : ι₁ → γ} {deg₂ : ι₂ → γ} (hf : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    {deg₁ : ι₁ → γ} {deg₂ : ι₂ → γ} (hf : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hc₁ : c₁.IsHomogeneous 𝒜 deg₁) (hc₂ : c₂.IsHomogeneous 𝒜 deg₂) :
     c₁.degreeType deg₁ = c₂.degreeType deg₂ := by
   classical
@@ -885,7 +884,7 @@ section FiniteDimGraded
 variable [FiniteDimensional K V] {γ : Type*} [DecidableEq γ] [AddCancelCommMonoid γ]
 
 private theorem homogeneous_invariant_complement {f : End K V} {𝒜 : γ → Submodule K V}
-    [DirectSum.Decomposition 𝒜] {d : γ} (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    [DirectSum.Decomposition 𝒜] {d : γ} (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     {m : ℕ} {Z : Submodule K V} (hZ : ∀ x ∈ Z, f x ∈ Z)
     (hZhom : ∀ x ∈ Z, ∀ g : γ, (DirectSum.decompose 𝒜 x g : V) ∈ Z)
     (hfm : ∀ x ∈ Z, (f ^ m) x = 0) {v : V} {g₀ : γ} (hvZ : v ∈ Z) (hvg : v ∈ 𝒜 g₀)
@@ -897,7 +896,7 @@ private theorem homogeneous_invariant_complement {f : End K V} {𝒜 : γ → Su
       span K (Set.range fun i : Fin m ↦ (f ^ (i : ℕ)) v) ⊔ Z' = Z ∧
       finrank K Z' + m = finrank K Z := by
   have hy_mem : (f ^ (m - 1)) v ∈ 𝒜 (g₀ + (m - 1) • d) :=
-    (isHomogeneous_pow hf_hom (m - 1)).map_mem hvg
+    (hf_hom.pow (m - 1)).map_mem hvg
   let y : 𝒜 (g₀ + (m - 1) • d) := ⟨(f ^ (m - 1)) v, hy_mem⟩
   obtain ⟨φ₀, hφ₀⟩ : ∃ φ₀ : Dual K (𝒜 (g₀ + (m - 1) • d)), φ₀ y ≠ 0 := by
     simpa using (Module.forall_dual_apply_eq_zero_iff K y).not.2
@@ -938,9 +937,9 @@ private theorem homogeneous_invariant_complement {f : End K V} {𝒜 : γ → Su
   · intro x hx g; rw [Submodule.mem_inf, LinearMap.mem_ker] at hx ⊢
     refine ⟨hZhom x hx.1 g, funext fun j ↦ ?_⟩
     simp only [hΦ, LinearMap.pi_apply, LinearMap.comp_apply, Pi.zero_apply]; rw [hcomp_eq]
-    have hfj := isHomogeneous_pow hf_hom (j : ℕ)
+    have hfj := hf_hom.pow (j : ℕ)
     have hmem : (f ^ (j : ℕ)) (DirectSum.decompose 𝒜 x g : V) ∈ 𝒜 (g + (j : ℕ) • d) :=
-      hfj.map_mem (DirectSum.decompose 𝒜 x g).2
+      hfj.map_mem (DirectSum.decompose 𝒜 x g).property
     by_cases hdeg : g + (j : ℕ) • d = g₀ + (m - 1) • d
     · have hshift := DirectSum.map_decompose_shift 𝒜 𝒜 (f ^ (j : ℕ)).toAddMonoidHom
         (· + (j : ℕ) • d) (add_left_injective ((j : ℕ) • d)) (fun _ _ hz ↦ hfj.map_mem hz) g x
@@ -956,7 +955,7 @@ private theorem homogeneous_invariant_complement {f : End K V} {𝒜 : γ → Su
       rw [h0, map_zero]
 
 private theorem exists_homogeneousJordanChains {f : End K V} {𝒜 : γ → Submodule K V}
-    [DirectSum.Decomposition 𝒜] {d : γ} (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    [DirectSum.Decomposition 𝒜] {d : γ} (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f) (Z : Submodule K V) (hZ : ∀ x ∈ Z, f x ∈ Z)
     (hZhom : ∀ x ∈ Z, ∀ g : γ, (DirectSum.decompose 𝒜 x g : V) ∈ Z) :
     ∃ (ι : Type) (_ : Finite ι), Nonempty (HomogeneousJordanChains f 𝒜 Z ι) := by
@@ -973,7 +972,7 @@ private theorem exists_homogeneousJordanChains {f : End K V} {𝒜 : γ → Subm
       rw [Set.range_eq_empty, span_empty, eq_comm, eq_bot_iff]
       intro x hx; simpa [h0] using hfm x hx
     · obtain ⟨x₀, hx₀Z, hx₀⟩ : ∃ x ∈ Z, (f ^ (m - 1)) x ≠ 0 := by
-        simpa [IsConcreteLE.not_le_iff_exists] using Nat.find_min hex (show m - 1 < m by omega)
+        simpa [not_le_iff_exists_mem_notMem] using Nat.find_min hex (show m - 1 < m by omega)
       have hdecomp : ∃ g₀ ∈ (DirectSum.decompose 𝒜 x₀).support,
           (f ^ (m - 1)) (DirectSum.decompose 𝒜 x₀ g₀ : V) ≠ 0 := by
         by_contra! hall; apply hx₀
@@ -981,16 +980,16 @@ private theorem exists_homogeneousJordanChains {f : End K V} {𝒜 : γ → Subm
       obtain ⟨g₀, _, hvne⟩ := hdecomp
       let v : V := (DirectSum.decompose 𝒜 x₀ g₀ : V)
       obtain ⟨hu, Z', hZ', hZ'hom, hdisj, hsup, hdim⟩ := homogeneous_invariant_complement hf_hom
-        hZ hZhom hfm (hZhom x₀ hx₀Z g₀) (DirectSum.decompose 𝒜 x₀ g₀).2 hvne
+        hZ hZhom hfm (hZhom x₀ hx₀Z g₀) (DirectSum.decompose 𝒜 x₀ g₀).property hvne
       obtain ⟨ι, _, ⟨c⟩⟩ := ih _ (by omega) Z' hZ' hZ'hom rfl
       obtain ⟨ι', _, ⟨c'⟩⟩ := exists_homogeneousJordanChains_sup hpos (hfm v (hZhom x₀ hx₀Z g₀))
-        (DirectSum.decompose 𝒜 x₀ g₀).2 hu c hdisj
+        (DirectSum.decompose 𝒜 x₀ g₀).property hu c hdisj
       exact ⟨ι', inferInstance, ⟨{ c' with span_eq := c'.span_eq.trans hsup }⟩⟩
 
 /-- Every homogeneous nilpotent endomorphism of a finite-dimensional graded vector space admits a
 homogeneous Jordan-chain basis. -/
 theorem exists_homogeneous_jordanChainBasis {𝒜 : γ → Submodule K V} [DirectSum.Decomposition 𝒜]
-    {d : γ} {f : End K V} (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    {d : γ} {f : End K V} (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f) :
     ∃ (ι : Type) (_ : Fintype ι) (c : f.JordanChainBasis ι) (deg : ι → γ),
       c.IsHomogeneous 𝒜 deg := by
@@ -1002,7 +1001,7 @@ theorem exists_homogeneous_jordanChainBasis {𝒜 : γ → Submodule K V} [Direc
 /-- The Jordan degree type of a homogeneous nilpotent endomorphism `f` of degree `d` on `(V, 𝒜)`:
 the multiset of pairs `(length, head degree)` of any homogeneous Jordan-chain basis of `f`. -/
 noncomputable def jordanDegreeType (𝒜 : γ → Submodule K V) [DirectSum.Decomposition 𝒜]
-    {d : γ} (f : End K V) (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    {d : γ} (f : End K V) (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f) : Multiset (ℕ × γ) :=
   let h := exists_homogeneous_jordanChainBasis (𝒜 := 𝒜) hf_hom hf_nil
   let _ : Fintype h.choose := h.choose_spec.choose
@@ -1011,7 +1010,7 @@ noncomputable def jordanDegreeType (𝒜 : γ → Submodule K V) [DirectSum.Deco
 /-- Any homogeneous Jordan-chain basis computes `Module.End.jordanDegreeType`. -/
 theorem JordanChainBasis.jordanDegreeType_eq {𝒜 : γ → Submodule K V} [DirectSum.Decomposition 𝒜]
     {d : γ} {f : End K V} {ι : Type*} [Fintype ι] (c : f.JordanChainBasis ι) {deg : ι → γ}
-    (hc : c.IsHomogeneous 𝒜 deg) (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    (hc : c.IsHomogeneous 𝒜 deg) (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f) : jordanDegreeType 𝒜 f hf_hom hf_nil = c.degreeType deg := by
   let h := exists_homogeneous_jordanChainBasis (𝒜 := 𝒜) hf_hom hf_nil
   let _ : Fintype h.choose := h.choose_spec.choose
@@ -1022,7 +1021,7 @@ theorem JordanChainBasis.jordanDegreeType_eq {𝒜 : γ → Submodule K V} [Dire
 theorem PreJordanChainBasis.jordanDegreeType_eq {𝒜 : γ → Submodule K V}
     [DirectSum.Decomposition 𝒜] {d : γ} {f : End K V} {ι : Type*} [Fintype ι]
     (c : f.PreJordanChainBasis ι) {deg : ι → γ} (hc : c.IsHomogeneous 𝒜 deg)
-    (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f) :
+    (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f) :
     jordanDegreeType 𝒜 f hf_hom hf_nil = c.degreeType deg := by
   let c' := hc.toJordanChainBasis hf_hom
   rw [c'.jordanDegreeType_eq (hc.isHomogeneous_toJordanChainBasis hf_hom) hf_hom hf_nil]
@@ -1031,7 +1030,7 @@ theorem PreJordanChainBasis.jordanDegreeType_eq {𝒜 : γ → Submodule K V}
 /-- When `g' + d = g`, the multiplicity of `(k + 1, g)` in `jordanDegreeType` is given by
 `finrank K ((𝒜 h).map (f ^ m))`. -/
 theorem count_jordanDegreeType_of_add_eq (𝒜 : γ → Submodule K V) [DirectSum.Decomposition 𝒜]
-    {d : γ} (f : End K V) (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    {d : γ} (f : End K V) (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f) (k : ℕ) {g g' : γ} (hg : g' + d = g) :
     (jordanDegreeType 𝒜 f hf_hom hf_nil).count (k + 1, g) =
       (finrank K ((𝒜 g).map (f ^ k)) - finrank K ((𝒜 g).map (f ^ (k + 1)))) -
@@ -1043,7 +1042,7 @@ theorem count_jordanDegreeType_of_add_eq (𝒜 : γ → Submodule K V) [DirectSu
 `jordanDegreeType` equals `finrank K ((𝒜 g).map (f ^ k)) - finrank K ((𝒜 g).map (f ^ (k + 1)))`. -/
 theorem count_jordanDegreeType_of_forall_add_ne (𝒜 : γ → Submodule K V)
     [DirectSum.Decomposition 𝒜] {d : γ} (f : End K V)
-    (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f)
+    (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f)
     (k : ℕ) {g : γ} (hg : ∀ g', g' + d ≠ g) :
     (jordanDegreeType 𝒜 f hf_hom hf_nil).count (k + 1, g) =
       finrank K ((𝒜 g).map (f ^ k)) - finrank K ((𝒜 g).map (f ^ (k + 1))) := by
@@ -1053,7 +1052,7 @@ theorem count_jordanDegreeType_of_forall_add_ne (𝒜 : γ → Submodule K V)
 
 /-- No pair `(0, g)` occurs in `jordanDegreeType`. -/
 @[simp] theorem count_jordanDegreeType_zero_fst (𝒜 : γ → Submodule K V) [DirectSum.Decomposition 𝒜]
-    {d : γ} (f : End K V) (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    {d : γ} (f : End K V) (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f) (g : γ) : (jordanDegreeType 𝒜 f hf_hom hf_nil).count (0, g) = 0 := by
   obtain ⟨ι, _, c, deg, hc⟩ := exists_homogeneous_jordanChainBasis (𝒜 := 𝒜) hf_hom hf_nil
   rw [c.jordanDegreeType_eq hc hf_hom hf_nil, c.count_degreeType]; simp [(c.len_pos _).ne']
@@ -1061,7 +1060,7 @@ theorem count_jordanDegreeType_of_forall_add_ne (𝒜 : γ → Submodule K V)
 /-- Forgetting head degrees recovers the parts of `Module.End.jordanPartition`. -/
 theorem map_fst_jordanDegreeType_eq_jordanPartition_parts (𝒜 : γ → Submodule K V)
     [DirectSum.Decomposition 𝒜] {d : γ} (f : End K V)
-    (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f) :
+    (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f) :
     (jordanDegreeType 𝒜 f hf_hom hf_nil).map Prod.fst = (f.jordanPartition hf_nil).parts := by
   obtain ⟨ι, _, c, deg, hc⟩ := exists_homogeneous_jordanChainBasis (𝒜 := 𝒜) hf_hom hf_nil
   rw [c.jordanDegreeType_eq hc hf_hom hf_nil, c.map_fst_degreeType, c.jordanPartition_eq hf_nil]
@@ -1069,7 +1068,7 @@ theorem map_fst_jordanDegreeType_eq_jordanPartition_parts (𝒜 : γ → Submodu
 /-- Dimension of the degree-`g` piece recovered from `jordanDegreeType`. -/
 theorem finrank_piece_eq_sum_jordanDegreeType (𝒜 : γ → Submodule K V)
     [DirectSum.Decomposition 𝒜] {d : γ} (f : End K V)
-    (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f) (g : γ) :
+    (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f) (g : γ) :
     finrank K (𝒜 g) = ((jordanDegreeType 𝒜 f hf_hom hf_nil).map
       fun p ↦ #{j : Fin p.1 | p.2 + (j : ℕ) • d = g}).sum := by
   obtain ⟨ι, _, c, deg, hc⟩ := exists_homogeneous_jordanChainBasis (𝒜 := 𝒜) hf_hom hf_nil
@@ -1082,7 +1081,7 @@ theorem finrank_piece_eq_sum_jordanDegreeType (𝒜 : γ → Submodule K V)
 degree-`1` endomorphisms. -/
 theorem finrank_piece_nat_one_eq_card_jordanDegreeType (𝒜 : ℕ → Submodule K V)
     [DirectSum.Decomposition 𝒜] (f : End K V)
-    (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 1) (hf_nil : IsNilpotent f) (g : ℕ) :
+    (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 1) (hf_nil : IsNilpotent f) (g : ℕ) :
     finrank K (𝒜 g) =
       ((jordanDegreeType 𝒜 f hf_hom hf_nil).filter fun p ↦ p.2 ≤ g ∧ g < p.2 + p.1).card := by
   obtain ⟨ι, _, c, deg, hc⟩ := exists_homogeneous_jordanChainBasis (𝒜 := 𝒜) hf_hom hf_nil
@@ -1099,9 +1098,9 @@ variable {γ V' : Type*} [DecidableEq γ] [AddCancelCommMonoid γ] [AddCommGroup
   {𝒜' : γ → Submodule K V'} [DirectSum.Decomposition 𝒜']
 
 private theorem isHomogeneous_symm_zero_of_isHomogeneous_zero (e : V ≃ₗ[K] V')
-    (he : TauCeti.LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0) :
-    TauCeti.LinearMap.IsHomogeneous e.symm.toLinearMap 𝒜' 𝒜 0 := by
-  rw [TauCeti.LinearMap.isHomogeneous_def]; intro g y hy
+    (he : LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0) :
+    LinearMap.IsHomogeneous e.symm.toLinearMap 𝒜' 𝒜 0 := by
+  rw [LinearMap.isHomogeneous_def]; intro g y hy
   have hmap := DirectSum.map_decompose_shift 𝒜 𝒜' e.toLinearMap.toAddMonoidHom
     (· + 0) (fun a b hab ↦ by simpa using hab) (fun _ _ hx ↦ he.map_mem hx) g (e.symm y)
   have hhy : y ∈ 𝒜' (g + 0) := by rwa [add_zero]
@@ -1109,24 +1108,26 @@ private theorem isHomogeneous_symm_zero_of_isHomogeneous_zero (e : V ≃ₗ[K] V
     LinearEquiv.apply_symm_apply, DirectSum.decompose_of_mem_same 𝒜' hhy] at hmap
   have heq : (DirectSum.decompose 𝒜 (e.symm y) g : V) = e.symm y :=
     e.injective (hmap.trans (e.apply_symm_apply y).symm)
-  change e.symm y ∈ 𝒜 (g + 0); rw [add_zero, ← heq]; exact (DirectSum.decompose 𝒜 (e.symm y) g).2
+  change e.symm y ∈ 𝒜 (g + 0)
+  rw [add_zero, ← heq]
+  exact (DirectSum.decompose 𝒜 (e.symm y) g).property
 
 /-- Conjugating a degree-`d` homogeneous endomorphism by a degree-`0` homogeneous linear
 equivalence yields a degree-`d` homogeneous endomorphism. -/
 theorem isHomogeneous_conj (e : V ≃ₗ[K] V')
-    (he : TauCeti.LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0)
-    {d : γ} {f : End K V} (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) :
-    TauCeti.LinearMap.IsHomogeneous (e.conj f) 𝒜' 𝒜' d :=
+    (he : LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0)
+    {d : γ} {f : End K V} (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d) :
+    LinearMap.IsHomogeneous (e.conj f) 𝒜' 𝒜' d :=
   by simpa [LinearEquiv.conj_apply, zero_add, add_zero] using
     (he.comp hf_hom).comp (isHomogeneous_symm_zero_of_isHomogeneous_zero e he)
 
 /-- Conjugating a homogeneous nilpotent endomorphism by a degree-`0` homogeneous linear equivalence
 preserves `Module.End.jordanDegreeType`. -/
 theorem jordanDegreeType_conj [FiniteDimensional K V] [FiniteDimensional K V']
-    (e : V ≃ₗ[K] V') (he : TauCeti.LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0)
-    {d : γ} {f : End K V} (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d)
+    (e : V ≃ₗ[K] V') (he : LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0)
+    {d : γ} {f : End K V} (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d)
     (hf_nil : IsNilpotent f)
-    (hconj_hom : TauCeti.LinearMap.IsHomogeneous (e.conj f) 𝒜' 𝒜' d :=
+    (hconj_hom : LinearMap.IsHomogeneous (e.conj f) 𝒜' 𝒜' d :=
       isHomogeneous_conj e he hf_hom)
     (hconj_nil : IsNilpotent (e.conj f) :=
       (IsNilpotent.map_iff e.conjRingEquiv.injective).mpr (by simpa using hf_nil)) :
@@ -1153,12 +1154,12 @@ equivalence intertwining `f` and `f'`. -/
 theorem jordanDegreeType_eq_of_graded_equiv [FiniteDimensional K V] [FiniteDimensional K V']
     (e : V ≃ₗ[K] V') (he : ∀ g, (𝒜 g).map e.toLinearMap = 𝒜' g)
     {d : γ} {f : End K V} {f' : End K V'}
-    (hf_hom : TauCeti.LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f)
-    (hf'_hom : TauCeti.LinearMap.IsHomogeneous f' 𝒜' 𝒜' d) (hf'_nil : IsNilpotent f')
+    (hf_hom : LinearMap.IsHomogeneous f 𝒜 𝒜 d) (hf_nil : IsNilpotent f)
+    (hf'_hom : LinearMap.IsHomogeneous f' 𝒜' 𝒜' d) (hf'_nil : IsNilpotent f')
     (hinter : ∀ x, e (f x) = f' (e x)) :
     jordanDegreeType 𝒜' f' hf'_hom hf'_nil = jordanDegreeType 𝒜 f hf_hom hf_nil := by
-  have he_hom : TauCeti.LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0 :=
-    TauCeti.LinearMap.isHomogeneous_def.mpr fun g _ hx ↦ by
+  have he_hom : LinearMap.IsHomogeneous e.toLinearMap 𝒜 𝒜' 0 :=
+    LinearMap.isHomogeneous_def.mpr fun g _ hx ↦ by
       rw [add_zero, ← he g]; exact Submodule.mem_map_of_mem hx
   have hconj : e.conj f = f' := by
     ext y; rw [LinearEquiv.conj_apply_apply, hinter, e.apply_symm_apply]
@@ -1174,7 +1175,7 @@ section Witnesses
 
 /-- Weight-indexed coordinate grading on `Fin 3 → ℚ`. -/
 @[expose] noncomputable def witnessGrading (w : Fin 3 → ℕ) : ℕ → Submodule ℚ (Fin 3 → ℚ) :=
-  fun n ↦ span ℚ (Set.range fun i : {i : Fin 3 // w i = n} ↦ Pi.single i.1 (1 : ℚ))
+  fun n ↦ span ℚ (Set.range fun i : {i : Fin 3 // w i = n} ↦ Pi.single i.val (1 : ℚ))
 
 /-- Any weight-indexed coordinate grading on `Fin 3 → ℚ` is an internal direct sum. -/
 theorem witnessGrading_isInternal (w : Fin 3 → ℕ) : DirectSum.IsInternal (witnessGrading w) := by
@@ -1244,15 +1245,15 @@ private theorem isHomogeneous_witness (f : End ℚ (Fin 3 → ℚ)) (w : Fin 3 �
     (hf0 : f (Pi.single 0 1) ∈ witnessGrading w (w 0 + 1))
     (hf1 : f (Pi.single 1 1) ∈ witnessGrading w (w 1 + 1))
     (hf2 : f (Pi.single 2 1) ∈ witnessGrading w (w 2 + 1)) :
-    TauCeti.LinearMap.IsHomogeneous f (witnessGrading w) (witnessGrading w) 1 := by
-  rw [TauCeti.LinearMap.isHomogeneous_def]; intro n x hx
+    LinearMap.IsHomogeneous f (witnessGrading w) (witnessGrading w) 1 := by
+  rw [LinearMap.isHomogeneous_def]; intro n x hx
   refine Submodule.span_induction ?_ (by rw [map_zero]; exact zero_mem _)
     (fun _ _ _ _ h1 h2 ↦ by rw [map_add]; exact add_mem h1 h2)
     (fun _ _ _ h1 ↦ by rw [map_smul]; exact smul_mem _ _ h1) hx
   rintro _ ⟨⟨i, rfl⟩, rfl⟩; fin_cases i; exacts [hf0, hf1, hf2]
 
 private theorem isHomogeneous_witnessEndA_of {w : Fin 3 → ℕ} (h01 : w 0 + 1 = w 1) :
-    TauCeti.LinearMap.IsHomogeneous witnessEndA (witnessGrading w) (witnessGrading w) 1 :=
+    LinearMap.IsHomogeneous witnessEndA (witnessGrading w) (witnessGrading w) 1 :=
   isHomogeneous_witness witnessEndA w
     (by rw [show witnessEndA (Pi.single 0 1) = Pi.single 1 1 by ext j; fin_cases j <;> simp, h01]
         exact mem_witnessGrading w 1)
@@ -1261,17 +1262,17 @@ private theorem isHomogeneous_witnessEndA_of {w : Fin 3 → ℕ} (h01 : w 0 + 1 
 
 /-- `witnessEndA` is homogeneous of degree `1` with respect to `witnessGradingA`. -/
 theorem isHomogeneous_witnessEndA :
-    TauCeti.LinearMap.IsHomogeneous witnessEndA witnessGradingA witnessGradingA 1 :=
+    LinearMap.IsHomogeneous witnessEndA witnessGradingA witnessGradingA 1 :=
   isHomogeneous_witnessEndA_of rfl
 
 /-- `witnessEndA` is also homogeneous of degree `1` with respect to `witnessGradingPre`. -/
 theorem isHomogeneous_witnessEndA_pre :
-    TauCeti.LinearMap.IsHomogeneous witnessEndA witnessGradingPre witnessGradingPre 1 :=
+    LinearMap.IsHomogeneous witnessEndA witnessGradingPre witnessGradingPre 1 :=
   isHomogeneous_witnessEndA_of rfl
 
 /-- `witnessEndB` is homogeneous of degree `1` with respect to `witnessGradingB`. -/
 theorem isHomogeneous_witnessEndB :
-    TauCeti.LinearMap.IsHomogeneous witnessEndB witnessGradingB witnessGradingB 1 :=
+    LinearMap.IsHomogeneous witnessEndB witnessGradingB witnessGradingB 1 :=
   isHomogeneous_witness witnessEndB ![0, 1, 2]
     (by rw [show witnessEndB (Pi.single 0 1) = 0 by ext j; fin_cases j <;> simp]; exact zero_mem _)
     (by rw [show witnessEndB (Pi.single 1 1) = Pi.single 2 1 by ext j; fin_cases j <;> simp]

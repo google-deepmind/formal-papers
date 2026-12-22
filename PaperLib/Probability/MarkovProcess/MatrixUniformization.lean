@@ -5,6 +5,7 @@ public import PaperLib.Probability.Decision.MarkovDecisionProcess.AverageCost
 public import PaperLib.Probability.InteractingParticleSystem.JumpGenerator
 public import PaperLib.Probability.MarkovProcess.IntertwiningDuality
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Matrix.Normed
@@ -563,27 +564,6 @@ theorem IsMarkovGenerator.isMatrixTransitionSemigroup_exp_smul {Q : Matrix S S �
   rw [ProbabilityTheory.isMatrixTransitionSemigroup_iff]
   exact ⟨by simp, fun s t ↦ by simpa [NNReal.coe_add] using exp_add_smul Q (s : ℝ) (t : ℝ),
     fun t ↦ isStochasticMatrix_exp_smul hQ t.coe_nonneg⟩
-
-/-- If `π ᵥ* Q = 0`, then `π ᵥ* NormedSpace.exp (t • Q) = π` for all `t : ℝ`. -/
-theorem vecMul_exp_smul_eq_self_of_vecMul_eq_zero {Q : Matrix S S ℝ} {π : S → ℝ}
-    (hπ : π ᵥ* Q = 0) (t : ℝ) : π ᵥ* NormedSpace.exp (t • Q) = π := by
-  have hpow (n : ℕ) : π ᵥ* (uniformizedChain Q 1 ^ n) = π := Nat.rec (by simp) (fun _ ih ↦ by
-    rw [pow_succ, ← vecMul_vecMul, ih]
-    exact (isStationaryMeasure_uniformizedChain_iff Q one_ne_zero π).mpr hπ) n
-  let act : Matrix S S ℝ →+ (S → ℝ) := ⟨⟨fun A ↦ π ᵥ* A, vecMul_zero π⟩, fun A B ↦ vecMul_add A B π⟩
-  have hcont : Continuous act := continuous_pi fun j ↦
-    continuous_finsetSum _ fun i _ ↦ continuous_const.mul (continuous_apply_apply i j)
-  have hconst : HasSum (fun n : ℕ ↦ (Real.exp (-t) * (t ^ n / (n.factorial : ℝ))) • π)
-      (π ᵥ* NormedSpace.exp (t • Q)) := by
-    refine ((hasSum_exp_smul_uniformizedChain Q one_ne_zero t).map act hcont).congr_fun fun n ↦ ?_
-    change _ = π ᵥ* ((Real.exp (-(1 * t)) * ((1 * t) ^ n / (n.factorial : ℝ))) •
-      uniformizedChain Q 1 ^ n)
-    rw [vecMul_smul, hpow n, one_mul]
-  have hscalar : HasSum (fun n : ℕ ↦ Real.exp (-t) * (t ^ n / (n.factorial : ℝ))) 1 := by
-    have h := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) t).mul_left (Real.exp (-t))
-    rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add, neg_add_cancel, Real.exp_zero] at h
-    exact h.congr_fun fun n ↦ by simp only [smul_eq_mul]; ring
-  exact hconst.unique (by simpa [one_smul] using hscalar.smul_const π)
 
 /-- Every row of `NormedSpace.exp (t • Q)` (`0 ≤ t`) has `L¹` sum equal to `1`. -/
 theorem sum_abs_exp_smul_row {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator) {t : ℝ} (ht : 0 ≤ t)

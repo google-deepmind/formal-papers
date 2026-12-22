@@ -39,6 +39,12 @@ It establishes:
 - `Bool.instPreWajsbergAlgebra`, `Bool.instImplicativeOrthomodularAlgebra`,
   `Bool.instMetaWajsbergAlgebra`, `IOMNotPreW`, `MetaWNotPreW`: canonical two-element Boolean
   witnesses and finite separation models.
+
+## References
+
+* Lavinia Corina Ciungu (2024), Implicative-orthomodular lattices, arXiv:2401.12845 —
+  originating paper whose preliminary framework, axiom labels, m-BE packaging, and separation
+  witnesses were extracted into these three modules without citation.
 -/
 
 @[expose] public section

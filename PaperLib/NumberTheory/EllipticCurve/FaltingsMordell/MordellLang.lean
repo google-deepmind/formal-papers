@@ -309,15 +309,15 @@ theorem faltings_abelianSubvariety {K : Type u} [Field K] [NumberField K]
     exact ⟨s, Finset.mem_filter.mpr ⟨hmax.prop, hmax⟩, hle⟩
   let m : ℕ := Fintype.card S_W
   let eFin : Fin m ≃ S_W := (Fintype.equivFin S_W).symm
-  have hex_idx : ∀ s : S_W, ∃ j : Fin m₀, W₀ j = s.1 := fun s ↦ by
-    have hsF : s.1 ∈ F := (Finset.mem_filter.mp s.2).1
+  have hex_idx : ∀ s : S_W, ∃ j : Fin m₀, W₀ j = s.val := fun s ↦ by
+    have hsF : s.val ∈ F := (Finset.mem_filter.mp s.property).1
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hsF
     exact ⟨j, hj⟩
   let idx : Fin m → Fin m₀ := fun i ↦ Classical.choose (hex_idx (eFin i))
   let x' : Fin m → (RationalPoints AΩ) := fun i ↦ x₀ (idx i)
   let B' : Fin m → AΩ.toScheme.IdealSheafData := fun i ↦ B₀ (idx i)
   let W : Fin m → Set AΩ.toScheme := fun i ↦ W₀ (idx i)
-  have hW_eq_eFin : ∀ i : Fin m, W i = (eFin i).1 :=
+  have hW_eq_eFin : ∀ i : Fin m, W i = (eFin i).val :=
     fun i ↦ Classical.choose_spec (hex_idx (eFin i))
   have hW_closed : ∀ i : Fin m, IsClosed (W i) :=
     fun i ↦ (translateSubscheme AΩ (x' i) (B' i)).support.isClosed
@@ -325,10 +325,10 @@ theorem faltings_abelianSubvariety {K : Type u} [Field K] [NumberField K]
     fun i ↦ (hprops₀ (idx i)).2.2.1.isIrreducible_support_translateSubscheme (x' i)
   have hW_antichain : ∀ i j : Fin m, W i ⊆ W j → i = j := by
     intro i j hij
-    have hmax_i : Maximal (· ∈ F) (eFin i).1 := (Finset.mem_filter.mp (eFin i).2).2
-    have hjF : (eFin j).1 ∈ F := (Finset.mem_filter.mp (eFin j).2).1
+    have hmax_i : Maximal (· ∈ F) (eFin i).val := (Finset.mem_filter.mp (eFin i).property).2
+    have hjF : (eFin j).val ∈ F := (Finset.mem_filter.mp (eFin j).property).1
     rw [hW_eq_eFin i, hW_eq_eFin j] at hij
-    have hji : (eFin j).1 ⊆ (eFin i).1 := hmax_i.le_of_ge hjF hij
+    have hji : (eFin j).val ⊆ (eFin i).val := hmax_i.le_of_ge hjF hij
     exact eFin.injective (Subtype.ext (Set.Subset.antisymm hij hji))
   have hW_union : (⋃ i : Fin m, W i) = ⋃ j : Fin m₀, W₀ j := by
     apply Set.Subset.antisymm
@@ -728,14 +728,14 @@ theorem faltings_abelianSubvariety_of_finite {K : Type u} [Field K]
   classical
   let s := hfin.toFinset
   let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
-  let x : Fin (Fintype.card s) → (RationalPoints A) := fun i ↦ (e i).1
+  let x : Fin (Fintype.card s) → (RationalPoints A) := fun i ↦ (e i).val
   have hset : RationalPointsIn A X = ⋃ i, {x i} := by
     ext y
     simp only [Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun hy ↦ ⟨e.symm ⟨y, hfin.mem_toFinset.mpr hy⟩, by simp [x]⟩,
-      fun ⟨i, hy⟩ ↦ hy ▸ hfin.mem_toFinset.mp (e i).2⟩
+      fun ⟨i, hy⟩ ↦ hy ▸ hfin.mem_toFinset.mp (e i).property⟩
   refine ⟨Fintype.card s, x, fun _ ↦ zeroSubscheme A, fun i ↦ ?_, ?_, ?_⟩
-  · have hxi : x i ∈ RationalPointsIn A X := hfin.mem_toFinset.mp (e i).2
+  · have hxi : x i ∈ RationalPointsIn A X := hfin.mem_toFinset.mp (e i).property
     refine ⟨hxi, isAbelianSubvariety_zeroSubscheme A, ?_⟩
     rw [translateSubscheme_zeroSubscheme]
     exact mem_rationalPointsIn_iff.mp hxi
@@ -831,21 +831,21 @@ theorem mordellLang_charZero_of_finite {Ω : Type u} [Field Ω]
   classical
   let s := hfin.toFinset
   let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
-  let x : Fin (Fintype.card s) → (RationalPoints A) := fun i ↦ (e i).1
+  let x : Fin (Fintype.card s) → (RationalPoints A) := fun i ↦ (e i).val
   have hset : RationalPointsIn A X ∩ (Γ : Set (RationalPoints A)) = ⋃ i, {x i} := by
     ext y
     simp only [Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun hy ↦ ⟨e.symm ⟨y, hfin.mem_toFinset.mpr hy⟩, by simp [x]⟩,
-      fun ⟨i, hy⟩ ↦ hy ▸ hfin.mem_toFinset.mp (e i).2⟩
+      fun ⟨i, hy⟩ ↦ hy ▸ hfin.mem_toFinset.mp (e i).property⟩
   refine ⟨Fintype.card s, x, fun _ ↦ zeroSubscheme A, fun i ↦ ?_, ?_, ?_⟩
-  · have hxi := hfin.mem_toFinset.mp (e i).2
+  · have hxi := hfin.mem_toFinset.mp (e i).property
     refine ⟨hxi.1, hxi.2, isAbelianSubvariety_zeroSubscheme A, ?_⟩
     rw [translateSubscheme_zeroSubscheme]; exact mem_rationalPointsIn_iff.mp hxi.1
   · ext y
     simp only [Set.mem_iUnion, rationalPointsIn_translateSubscheme_zeroSubscheme, Set.mem_inter_iff,
       Set.mem_singleton_iff]
     refine ⟨fun hy ↦ ⟨e.symm ⟨y, hfin.mem_toFinset.mpr hy⟩, by simp [x], hy.2⟩, ?_⟩
-    rintro ⟨i, rfl, _⟩; exact hfin.mem_toFinset.mp (e i).2
+    rintro ⟨i, rfl, _⟩; exact hfin.mem_toFinset.mp (e i).property
   · rw [hset, zariskiClosure_iUnion]; simp only [zariskiClosure_singleton]
 
 /-- Base case (under standard Lean axioms) (`m = 0`) of `mordellLang_charZero` for the empty closed
@@ -1012,10 +1012,10 @@ theorem exists_algClosed_proper_subscheme_infinite_torsion :
       exact Nat.cast_ne_zero.mpr hNpos.ne'
     have hinjN : Function.Injective
         (fun x : AddSubgroup.torsionBy W'.toAffine.Point (N : ℤ) ↦
-          (⟨x.1, by
+          (⟨x.val, by
             rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
             refine ⟨N, hNpos, ?_⟩
-            have hx : (N : ℤ) • x.1 = 0 := x.2
+            have hx : (N : ℤ) • x.val = 0 := x.property
             rwa [natCast_zsmul] at hx⟩ : AddCommGroup.torsion W'.toAffine.Point)) :=
       fun x y h ↦ Subtype.ext
         (congrArg (Subtype.val : AddCommGroup.torsion W'.toAffine.Point → _) h)
@@ -1030,7 +1030,7 @@ theorem exists_algClosed_proper_subscheme_infinite_torsion :
       (@WeierstrassCurve.toAbelianVarietyBaseChangeIso ℚ _ W hW Ω _ _)).symm.trans
       (toAbelianVarietyRationalPointsAddEquiv W')
   let f : AddCommGroup.torsion W'.toAffine.Point →(RationalPoints  (E.prod E)) :=
-    fun x ↦ RationalPoints.map j (e.symm x.1)
+    fun x ↦ RationalPoints.map j (e.symm x.val)
   have hf_inj : Function.Injective f := fun x y hxy ↦
     Subtype.ext (e.symm.injective (hinj hxy))
   refine ⟨E, (Hom.toSchemeHom j).ker, hdim, rfl, hne, hnotcf, ?_⟩
@@ -1038,9 +1038,9 @@ theorem exists_algClosed_proper_subscheme_infinite_torsion :
   rintro _ ⟨x, rfl⟩
   refine ⟨?_, ?_⟩
   · rw [rationalPointsIn_ker_eq_range_map j]
-    exact ⟨e.symm x.1, rfl⟩
+    exact ⟨e.symm x.val, rfl⟩
   · obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp
-      ((AddCommGroup.mem_torsion x.1).mp x.2)
+      ((AddCommGroup.mem_torsion x.val).mp x.property)
     exact (AddCommGroup.mem_torsion _).mpr <| isOfFinAddOrder_iff_nsmul_eq_zero.mpr
       ⟨n, hn, by rw [← map_nsmul, ← map_nsmul, hnx, map_zero, map_zero]⟩
 

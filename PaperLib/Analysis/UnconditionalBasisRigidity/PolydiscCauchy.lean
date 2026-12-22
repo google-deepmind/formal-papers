@@ -38,17 +38,17 @@ private lemma unitCircle_eq_exp (t : ℝ) :
     HardyMaximal.unitCircle t = Complex.exp (2 * Real.pi * Complex.I * (t : ℂ)) := rfl
 
 private lemma fourier_one_coe_eq_unitCircle (t : ℝ) :
-    fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)) = HardyMaximal.unitCircle t := by
-  rw [fourier_coe_apply, unitCircle_eq_exp]
+    AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)) = HardyMaximal.unitCircle t := by
+  rw [AddCircle.fourier_coe_apply, unitCircle_eq_exp]
   congr 1; push_cast; ring
 
 private lemma norm_fourier_one (θ : AddCircle (1 : ℝ)) :
-    ‖fourier (T := 1) (1 : ℤ) θ‖ = 1 := by
-  rw [fourier_apply, Circle.norm_coe]
+    ‖AddCircle.fourier (T := 1) (1 : ℤ) θ‖ = 1 := by
+  rw [AddCircle.fourier_apply, Circle.norm_coe]
 
 private lemma fourier_one_ne_zero (θ : AddCircle (1 : ℝ)) :
-    fourier (T := 1) (1 : ℤ) θ ≠ 0 := by
-  rw [fourier_apply]; exact Circle.coe_ne_zero _
+    AddCircle.fourier (T := 1) (1 : ℤ) θ ≠ 0 := by
+  rw [AddCircle.fourier_apply]; exact Circle.coe_ne_zero _
 
 theorem norm_rpow_inv_rpow {p : ℝ} {d : ℕ} [Fact (0 < p)] (f : PolydiscHardy p d) :
     (‖f‖ ^ p) ^ (1 / p) = ‖f‖ := by
@@ -103,27 +103,27 @@ theorem cauchy_integral_1D {s R : ℝ} (hs0 : 0 < s) (hsR : s < R) {f : ℂ → 
 /-- The $d$-dimensional Cauchy kernel
 $\prod_{i=1}^d \frac{s e^{2\pi i \theta_i}}{s e^{2\pi i \theta_i} - z_i}$. -/
 def cauchyKernel {d : ℕ} (s : ℝ) (z : Fin d → ℂ) (θ : Fin d → AddCircle (1 : ℝ)) : ℂ :=
-  ∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i)) /
-    ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i) - z i)
+  ∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i)) /
+    ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i) - z i)
 
 theorem cauchyKernel_def {d : ℕ} (s : ℝ) (z : Fin d → ℂ) (θ : Fin d → AddCircle (1 : ℝ)) :
     cauchyKernel s z θ =
-      ∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i)) /
-        ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i) - z i) := by rfl
+      ∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i)) /
+        ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i) - z i) := by rfl
 
 private lemma norm_s_mul_fourier_sub_ge {s : ℝ} (hs : 0 ≤ s) (θ : AddCircle (1 : ℝ)) (w : ℂ) :
-    s - ‖w‖ ≤ ‖(s : ℂ) * fourier (T := 1) (1 : ℤ) θ - w‖ := by
-  have h1 : ‖(s : ℂ) * fourier (T := 1) (1 : ℤ) θ‖ = s := by
+    s - ‖w‖ ≤ ‖(s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) θ - w‖ := by
+  have h1 : ‖(s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) θ‖ = s := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hs,
       norm_fourier_one, mul_one]
-  calc s - ‖w‖ = ‖(s : ℂ) * fourier (T := 1) (1 : ℤ) θ‖ - ‖w‖ := by rw [h1]
-    _ ≤ ‖(s : ℂ) * fourier (T := 1) (1 : ℤ) θ - w‖ := norm_sub_norm_le _ _
+  calc s - ‖w‖ = ‖(s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) θ‖ - ‖w‖ := by rw [h1]
+    _ ≤ ‖(s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) θ - w‖ := norm_sub_norm_le _ _
 
 private lemma s_mul_fourier_sub_ne_zero {s : ℝ} {w : ℂ} (hw : ‖w‖ < s)
     (θ : AddCircle (1 : ℝ)) :
-    (s : ℂ) * fourier (T := 1) (1 : ℤ) θ - w ≠ 0 := by
+    (s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) θ - w ≠ 0 := by
   have hs0 : 0 ≤ s := (_root_.norm_nonneg w).trans hw.le
-  have hpos : 0 < ‖(s : ℂ) * fourier (T := 1) (1 : ℤ) θ - w‖ :=
+  have hpos : 0 < ‖(s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) θ - w‖ :=
     (sub_pos.mpr hw).trans_le (norm_s_mul_fourier_sub_ge hs0 θ w)
   exact norm_pos_iff.mp hpos
 
@@ -133,14 +133,14 @@ theorem continuous_cauchyKernel_torus {d : ℕ} {s : ℝ} {z : Fin d → ℂ}
   simp_rw [cauchyKernel_def]
   refine continuous_finsetProd _ fun i _ ↦ ?_
   have hnum : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
-      (s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i) :=
-    continuous_const.mul ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))
+      (s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i) :=
+    continuous_const.mul ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))
   exact hnum.div (hnum.sub continuous_const) fun θ ↦ s_mul_fourier_sub_ne_zero (hz i) (θ i)
 
 private lemma polydiscRadialPoint_cons {d : ℕ} (r : Fin (d + 1) → ℝ)
     (a : AddCircle (1 : ℝ)) (θ' : Fin d → AddCircle (1 : ℝ)) :
     polydiscRadialPoint r (Fin.cons a θ') =
-      Fin.cons ((r 0 : ℂ) * fourier (T := 1) (1 : ℤ) a)
+      Fin.cons ((r 0 : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) a)
         (polydiscRadialPoint (fun j : Fin d ↦ r j.succ) θ') := by
   ext i
   refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [polydiscRadialPoint_apply]
@@ -227,7 +227,7 @@ theorem cauchy_integral_polydisc {d : ℕ} {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
 
 private lemma hasFDerivAt_cauchyFactor {d : ℕ} (s : ℝ) (θ : Fin d → AddCircle (1 : ℝ))
     (i : Fin d) {z : Fin d → ℂ} (hzi : ‖z i‖ < s) :
-    let w : Fin d → ℂ := fun j ↦ (s : ℂ) * fourier (T := 1) (1 : ℤ) (θ j)
+    let w : Fin d → ℂ := fun j ↦ (s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ j)
     HasFDerivAt (fun x : Fin d → ℂ ↦ w i / (w i - x i))
       ((w i / (w i - z i) ^ 2) • ContinuousLinearMap.proj (R := ℂ) i) z := by
   intro w
@@ -273,7 +273,7 @@ theorem differentiableOn_cauchyIntegral {d : ℕ} {s : ℝ} (hs0 : 0 < s)
   have hball_lt : ∀ z ∈ Metric.ball z₀ ε, ∀ i : Fin d, ‖z i‖ < s := fun z hz i ↦ by
     linarith [hball_sub z hz i, hε_def]
   have hden_ge : ∀ z ∈ Metric.ball z₀ ε, ∀ (θ : Fin d → AddCircle (1 : ℝ)) (i : Fin d),
-      ε ≤ ‖(s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i) - z i‖ := fun z hz θ i ↦ by
+      ε ≤ ‖(s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i) - z i‖ := fun z hz θ i ↦ by
     have h1 := norm_s_mul_fourier_sub_ge hs0.le (θ i) (z i)
     linarith [hball_sub z hz i, hε_def]
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
@@ -283,7 +283,7 @@ theorem differentiableOn_cauchyIntegral {d : ℕ} {s : ℝ} (hs0 : 0 < s)
     have hnorm : ‖g 0‖ ≤ Mg := by simpa [Metric.mem_closedBall, dist_zero_right] using h0
     exact (_root_.norm_nonneg _).trans hnorm
   let w : (Fin d → AddCircle (1 : ℝ)) → Fin d → ℂ := fun θ i ↦
-    (s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i)
+    (s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i)
   let F : (Fin d → ℂ) → (Fin d → AddCircle (1 : ℝ)) → ℂ := fun z θ ↦ cauchyKernel s z θ * g θ
   let F' : (Fin d → ℂ) → (Fin d → AddCircle (1 : ℝ)) → ((Fin d → ℂ) →L[ℂ] ℂ) := fun z θ ↦
     (g θ) • ∑ i : Fin d,
@@ -301,7 +301,8 @@ theorem differentiableOn_cauchyIntegral {d : ℕ} {s : ℝ} (hs0 : 0 < s)
     refine Finset.sum_congr rfl fun i _ ↦ by ring
   have hF'_cont : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦ F' z₀ θ := by
     have hw_cont : ∀ j : Fin d, Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦ w θ j := fun j ↦
-      continuous_const.mul ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply j))
+      continuous_const.mul
+        ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply j))
     refine hg.smul (continuous_finsetSum _ fun i _ ↦ ?_)
     have hcoef : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
         (∏ j ∈ Finset.univ.erase i, w θ j / (w θ j - z₀ j)) *
@@ -412,19 +413,20 @@ theorem norm_dilate_le {p : ℝ} {d : ℕ} [Fact (0 < p)] (f : PolydiscHardy p d
       ⟨⟨0, fun _ ↦ ⟨le_rfl, zero_lt_one⟩⟩⟩
     rw [norm_rpow_eq_iSup]
     refine ciSup_le fun r ↦ ?_
-    have hrew : polydiscRadialMean p (dilate f hρ) r.1 =
-        polydiscRadialMean p f (fun i ↦ ρ * r.1 i) := by
+    have hrew : polydiscRadialMean p (dilate f hρ) r.val =
+        polydiscRadialMean p f (fun i ↦ ρ * r.val i) := by
       rw [polydiscRadialMean_def, polydiscRadialMean_def]
       refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
       dsimp only
-      rw [dilate_apply_of_mem f hρ (polydiscRadialPoint_mem_unitPolydisc r.2 θ)]
-      have hpt : (fun i : Fin d ↦ (ρ : ℂ) * polydiscRadialPoint r.1 θ i) =
-          polydiscRadialPoint (fun i ↦ ρ * r.1 i) θ := by
+      rw [dilate_apply_of_mem f hρ (polydiscRadialPoint_mem_unitPolydisc r.property θ)]
+      have hpt : (fun i : Fin d ↦ (ρ : ℂ) * polydiscRadialPoint r.val θ i) =
+          polydiscRadialPoint (fun i ↦ ρ * r.val i) θ := by
         ext i; simp [polydiscRadialPoint_apply, mul_assoc]
       rw [hpt]
     rw [hrew]
     exact polydiscRadialMean_le_norm_rpow f fun i ↦
-      ⟨mul_nonneg hρ.1 (r.2 i).1, by nlinarith [(r.2 i).1, (r.2 i).2, hρ.1, hρ.2]⟩
+      ⟨mul_nonneg hρ.1 (r.property i).1,
+        by nlinarith [(r.property i).1, (r.property i).2, hρ.1, hρ.2]⟩
   calc ‖dilate f hρ‖ = (‖dilate f hρ‖ ^ p) ^ (1 / p) := (norm_rpow_inv_rpow _).symm
     _ ≤ (‖f‖ ^ p) ^ (1 / p) :=
         Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) p) hrpow (by positivity)
@@ -433,12 +435,12 @@ theorem norm_dilate_le {p : ℝ} {d : ℕ} [Fact (0 < p)] (f : PolydiscHardy p d
 /-- The Cauchy-formula Taylor coefficient of `f` at multi-index `α` evaluated on the torus of
 radius `s`. -/
 def taylorCoeffFun {d : ℕ} (s : ℝ) (α : Fin d → ℕ) (f : (Fin d → ℂ) → ℂ) : ℂ :=
-  ∫ θ, (∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+  ∫ θ, (∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
     f (polydiscRadialPoint (fun _ ↦ s) θ) ∂(polydiscTorusMeasure d)
 
 theorem taylorCoeffFun_def {d : ℕ} (s : ℝ) (α : Fin d → ℕ) (f : (Fin d → ℂ) → ℂ) :
     taylorCoeffFun s α f =
-      ∫ θ, (∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+      ∫ θ, (∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
         f (polydiscRadialPoint (fun _ ↦ s) θ) ∂(polydiscTorusMeasure d) := by rfl
 
 /-- The `N`-box Taylor polynomial of `f` computed from the radius-`s` torus integral. -/
@@ -544,7 +546,7 @@ theorem norm_sub_taylorPoly_le {d : ℕ} {ρ s : ℝ} (hρ0 : 0 ≤ ρ) (hρs : 
   have hz_lt : ∀ i, ‖z i‖ < s := fun i ↦ (hz i).trans_lt hρs
   rw [← cauchy_integral_polydisc hs0 hs1 hf hz_lt]
   let w : (Fin d → AddCircle (1 : ℝ)) → Fin d → ℂ := fun θ i ↦
-    (s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i)
+    (s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i)
   let B : (Fin d → AddCircle (1 : ℝ)) → ℂ := fun θ ↦
     ∏ i : Fin d, ∑ k ∈ Finset.range N, (z i * (w θ i)⁻¹) ^ k
   have hB_eq : ∀ θ, B θ =
@@ -574,7 +576,7 @@ theorem norm_sub_taylorPoly_le {d : ℕ} {ρ s : ℝ} (hρ0 : 0 ≤ ρ) (hρs : 
           ∏ i : Fin d, (w θ i)⁻¹ ^ α i :=
         continuous_finsetProd _ fun i _ ↦
           ((continuous_const.mul
-            ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+            ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
             fun θ ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr hs0.ne')
               (fourier_one_ne_zero _)).pow (α i)
       exact (hcw.mul continuous_const).mul hcont_f
@@ -583,7 +585,7 @@ theorem norm_sub_taylorPoly_le {d : ℕ} {ρ s : ℝ} (hρ0 : 0 ≤ ρ) (hρs : 
     refine continuous_finsetProd _ fun i _ ↦ continuous_finsetSum _ fun k _ ↦ ?_
     exact (continuous_const.mul
       ((continuous_const.mul
-        ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+        ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
         fun θ ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr hs0.ne')
           (fourier_one_ne_zero _))).pow k
   have hint_c : Integrable
@@ -702,21 +704,21 @@ theorem tendsto_ofEntire_taylorPoly_dilate {p : ℝ} {d : ℕ} [Fact (0 < p)] (h
       refine ciSup_le fun r ↦ ?_
       rw [polydiscRadialMean_def]
       have hpt : ∀ θ : Fin d → AddCircle (1 : ℝ),
-          ‖(g N - dilate f hρ) (polydiscRadialPoint r.1 θ)‖ ^ p ≤ (C * (ρ / s) ^ N) ^ p := by
+          ‖(g N - dilate f hρ) (polydiscRadialPoint r.val θ)‖ ^ p ≤ (C * (ρ / s) ^ N) ^ p := by
         intro θ
-        have hmem := polydiscRadialPoint_mem_unitPolydisc r.2 θ
+        have hmem := polydiscRadialPoint_mem_unitPolydisc r.property θ
         rw [sub_apply, ofEntire_apply_of_mem _ _ _ _ _ hmem, dilate_apply_of_mem f hρ hmem,
           _root_.norm_sub_rev]
-        have hbd : ∀ i, ‖(ρ : ℂ) * polydiscRadialPoint r.1 θ i‖ ≤ ρ := fun i ↦ by
+        have hbd : ∀ i, ‖(ρ : ℂ) * polydiscRadialPoint r.val θ i‖ ≤ ρ := fun i ↦ by
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ0,
-            norm_polydiscRadialPoint_apply, abs_of_nonneg (r.2 i).1]
-          nlinarith [(r.2 i).2]
+            norm_polydiscRadialPoint_apply, abs_of_nonneg (r.property i).1]
+          nlinarith [(r.property i).2]
         exact Real.rpow_le_rpow (_root_.norm_nonneg _) (hC N _ hbd) hp.le
-      calc ∫ θ, ‖(g N - dilate f hρ) (polydiscRadialPoint r.1 θ)‖ ^ p ∂(polydiscTorusMeasure d)
+      calc ∫ θ, ‖(g N - dilate f hρ) (polydiscRadialPoint r.val θ)‖ ^ p ∂(polydiscTorusMeasure d)
           ≤ ∫ _θ, (C * (ρ / s) ^ N) ^ p ∂(polydiscTorusMeasure d) :=
             integral_mono (integrable_of_continuous_polydiscTorus
               (((g N - dilate f hρ).continuousOn.comp_continuous (continuous_polydiscRadialPoint _)
-                (polydiscRadialPoint_mem_unitPolydisc r.2)).norm.rpow_const
+                (polydiscRadialPoint_mem_unitPolydisc r.property)).norm.rpow_const
                 fun _ ↦ Or.inr hp.le))
               (integrable_const _) hpt
         _ = (C * (ρ / s) ^ N) ^ p := by rw [integral_const, probReal_univ, one_smul]
@@ -909,21 +911,21 @@ private lemma norm_taylorCoeffFun_le {p : ℝ} {d : ℕ} [Fact (0 < p)] (hp2 : p
     f.continuousOn.comp_continuous (continuous_polydiscRadialPoint _)
       (polydiscRadialPoint_mem_unitPolydisc fun _ ↦ ⟨hs0.le, hs1⟩)
   have hcont_w : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
-      ∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i :=
+      ∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i :=
     continuous_finsetProd _ fun i _ ↦
       ((continuous_const.mul
-        ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+        ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
         fun θ ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr hs0.ne')
           (fourier_one_ne_zero _)).pow (α i)
   have hpt : ∀ θ : Fin d → AddCircle (1 : ℝ),
-      ‖(∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+      ‖(∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
           f (polydiscRadialPoint (fun _ ↦ s) θ)‖ ≤
         (s⁻¹ ^ ∑ i : Fin d, α i) * (((1 + s) / (1 - s)) ^ d) ^ (1 / p) * ‖f‖ := fun θ ↦ by
     rw [norm_mul, norm_prod]
-    have hprod : (∏ i : Fin d, ‖((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖) =
+    have hprod : (∏ i : Fin d, ‖((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖) =
         s⁻¹ ^ ∑ i : Fin d, α i := by
       have hfac : ∀ i ∈ (Finset.univ : Finset (Fin d)),
-          ‖((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖ = s⁻¹ ^ α i := fun i _ ↦ by
+          ‖((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖ = s⁻¹ ^ α i := fun i _ ↦ by
         rw [norm_pow, norm_inv, norm_mul, Complex.norm_real, Real.norm_eq_abs,
           abs_of_nonneg hs0.le, norm_fourier_one, mul_one]
       rw [Finset.prod_congr rfl hfac, Finset.prod_pow_eq_pow_sum]
@@ -931,9 +933,9 @@ private lemma norm_taylorCoeffFun_le {p : ℝ} {d : ℕ} [Fact (0 < p)] (hp2 : p
     refine mul_le_mul_of_nonneg_left (norm_apply_le_of_le hp2 f hs0.le hs1 fun i ↦ ?_)
       (pow_nonneg (inv_nonneg.mpr hs0.le) _)
     rw [norm_polydiscRadialPoint_apply, abs_of_nonneg hs0.le]
-  calc ‖∫ θ, (∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+  calc ‖∫ θ, (∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
           f (polydiscRadialPoint (fun _ ↦ s) θ) ∂(polydiscTorusMeasure d)‖
-      ≤ ∫ θ, ‖(∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+      ≤ ∫ θ, ‖(∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
           f (polydiscRadialPoint (fun _ ↦ s) θ)‖ ∂(polydiscTorusMeasure d) :=
         norm_integral_le_integral_norm _
     _ ≤ ∫ _θ, ((s⁻¹ ^ ∑ i : Fin d, α i) * (((1 + s) / (1 - s)) ^ d) ^ (1 / p) * ‖f‖)
@@ -950,13 +952,13 @@ def taylorCoeff (p : ℝ) (d : ℕ) [Fact (0 < p)] (hp2 : p ≤ 2) (α : Fin d �
   toFun := fun f ↦ taylorCoeffFun (1 / 2) α f
   map_add' := fun f g ↦ by
     have hcont : ∀ h : PolydiscHardy p d, Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
-        (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+        (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
           h (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ) := fun h ↦ by
       refine (continuous_finsetProd _ fun i _ ↦ ?_).mul
         (h.continuousOn.comp_continuous (continuous_polydiscRadialPoint _)
           (polydiscRadialPoint_mem_unitPolydisc fun _ ↦ ⟨by norm_num, by norm_num⟩))
       exact ((continuous_const.mul
-        ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+        ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
         fun θ ↦ mul_ne_zero (by norm_num) (fourier_one_ne_zero _)).pow (α i)
     simp only [taylorCoeffFun_def, add_apply, mul_add]
     exact integral_add (integrable_of_continuous_polydiscTorus (hcont f))
@@ -964,10 +966,10 @@ def taylorCoeff (p : ℝ) (d : ℕ) [Fact (0 < p)] (hp2 : p ≤ 2) (α : Fin d �
   map_smul' := fun c f ↦ by
     simp only [RingHom.id_apply, smul_eq_mul, taylorCoeffFun_def, smul_apply]
     have hrew : (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-          (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+          (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
             (c * f (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ))) =
         fun θ ↦ c * ((∏ i : Fin d,
-            (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
           f (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ)) := funext fun _ ↦ by ring
     rw [hrew, integral_const_mul]
   cont := by
@@ -983,22 +985,22 @@ def taylorCoeff (p : ℝ) (d : ℕ) [Fact (0 < p)] (hp2 : p ≤ 2) (α : Fin d �
     have hsub : taylorCoeffFun (1 / 2) α f - taylorCoeffFun (1 / 2) α f₀ =
         -taylorCoeffFun (1 / 2) α (f₀ - f) := by
       have hcont : ∀ h : PolydiscHardy p d, Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
-          (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+          (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
             h (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ) := fun h ↦ by
         refine (continuous_finsetProd _ fun i _ ↦ ?_).mul
           (h.continuousOn.comp_continuous (continuous_polydiscRadialPoint _)
             (polydiscRadialPoint_mem_unitPolydisc fun _ ↦ ⟨by norm_num, by norm_num⟩))
         exact ((continuous_const.mul
-          ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+          ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
           fun θ ↦ mul_ne_zero (by norm_num) (fourier_one_ne_zero _)).pow (α i)
       rw [taylorCoeffFun_def, taylorCoeffFun_def, taylorCoeffFun_def]
       have hdiff : (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-            (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               (⇑f₀ - ⇑f) (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ)) =
           fun θ ↦
-            (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               f₀ (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ) -
-            (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, (((1 / 2 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               f (polydiscRadialPoint (fun _ ↦ (1 / 2 : ℝ)) θ) := by
         ext θ; simp only [Pi.sub_apply, mul_sub]
       rw [hdiff, integral_sub (integrable_of_continuous_polydiscTorus (hcont f₀))
@@ -1021,7 +1023,7 @@ private lemma integral_unitCircle_zpow (n : ℤ) :
     have hrew : (fun t : ℝ ↦ (HardyMaximal.unitCircle t) ^ n) =
         fun t : ℝ ↦ Complex.exp ((2 * Real.pi * Complex.I * (n : ℂ)) * (t : ℂ)) := by
       ext t
-      rw [unitCircle_eq_exp, ← Complex.exp_int_mul]
+      rw [unitCircle_eq_exp, ← Complex.exp_intCast_mul]
       congr 1; ring
     rw [hrew]
     have hc : (2 * Real.pi * Complex.I * (n : ℂ)) ≠ 0 :=
@@ -1068,11 +1070,12 @@ theorem taylorCoeffFun_monomial {d : ℕ} {s : ℝ} (hs0 : 0 < s) (α β : Fin d
     taylorCoeffFun s α (fun z ↦ ∏ i : Fin d, z i ^ β i) = if α = β then 1 else 0 := by
   rw [taylorCoeffFun_def]
   have hrew : (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-        (∏ i : Fin d, ((s : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+        (∏ i : Fin d, ((s : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
           ∏ i : Fin d, polydiscRadialPoint (fun _ ↦ s) θ i ^ β i) =
       fun θ ↦ ∏ i : Fin d,
         (((s : ℂ)⁻¹ ^ α i * (s : ℂ) ^ β i) *
-          ((fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i * (fourier (T := 1) (1 : ℤ) (θ i)) ^ β i)) := by
+          ((AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i *
+            (AddCircle.fourier (T := 1) (1 : ℤ) (θ i)) ^ β i)) := by
     ext θ; rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [polydiscRadialPoint_apply, mul_inv, mul_pow, mul_pow]
@@ -1080,24 +1083,25 @@ theorem taylorCoeffFun_monomial {d : ℕ} {s : ℝ} (hs0 : 0 < s) (α β : Fin d
   rw [hrew]
   have hcont : ∀ i : Fin d, Continuous fun u : AddCircle (1 : ℝ) ↦
       ((s : ℂ)⁻¹ ^ α i * (s : ℂ) ^ β i) *
-        ((fourier (T := 1) (1 : ℤ) u)⁻¹ ^ α i * (fourier (T := 1) (1 : ℤ) u) ^ β i) := fun i ↦
+        ((AddCircle.fourier (T := 1) (1 : ℤ) u)⁻¹ ^ α i *
+          (AddCircle.fourier (T := 1) (1 : ℤ) u) ^ β i) := fun i ↦
     continuous_const.mul
-      ((((fourier (T := 1) (1 : ℤ)).continuous.inv₀ fourier_one_ne_zero).pow (α i)).mul
-        ((fourier (T := 1) (1 : ℤ)).continuous.pow (β i)))
+      ((((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.inv₀ fourier_one_ne_zero).pow (α i)).mul
+        ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.pow (β i)))
   rw [integral_polydiscTorusMeasure_prod _ hcont]
   have hfac : ∀ i : Fin d,
       (∫ t in (0 : ℝ)..1, ((s : ℂ)⁻¹ ^ α i * (s : ℂ) ^ β i) *
-          ((fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))⁻¹ ^ α i *
-            (fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) ^ β i)) =
+          ((AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))⁻¹ ^ α i *
+            (AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) ^ β i)) =
         if α i = β i then 1 else 0 := fun i ↦ by
     rw [intervalIntegral.integral_const_mul]
     have hu : (∫ t in (0 : ℝ)..1,
-          ((fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))⁻¹ ^ α i *
-            (fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) ^ β i)) =
+          ((AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))⁻¹ ^ α i *
+            (AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) ^ β i)) =
         if (β i : ℤ) - (α i : ℤ) = 0 then 1 else 0 := by
       have hzpow : (fun t : ℝ ↦
-            (fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))⁻¹ ^ α i *
-              (fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) ^ β i) =
+            (AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))⁻¹ ^ α i *
+              (AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) ^ β i) =
           fun t : ℝ ↦ (HardyMaximal.unitCircle t) ^ ((β i : ℤ) - (α i : ℤ)) := by
         ext t
         rw [fourier_one_coe_eq_unitCircle]
@@ -1136,15 +1140,15 @@ theorem taylorCoeffFun_radius_indep {d : ℕ} {s₁ s₂ : ℝ}
       simp_rw [taylorPoly_def, Finset.mul_sum]
       have hint : ∀ β ∈ Fintype.piFinset (fun _ : Fin d ↦ Finset.range N),
           Integrable (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-            (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               (taylorCoeffFun s β f * ∏ i : Fin d, polydiscRadialPoint (fun _ ↦ r) θ i ^ β i))
             (polydiscTorusMeasure d) := fun β _ ↦ by
         refine integrable_of_continuous_polydiscTorus ?_
         have hcw : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
-            ∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i :=
+            ∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i :=
           continuous_finsetProd _ fun i _ ↦
             ((continuous_const.mul
-              ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+              ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
               fun θ ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr hr0.ne')
                 (fourier_one_ne_zero _)).pow (α i)
         have hcp : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
@@ -1154,15 +1158,15 @@ theorem taylorCoeffFun_radius_indep {d : ℕ} {s₁ s₂ : ℝ}
         exact hcw.mul (continuous_const.mul hcp)
       rw [integral_finsetSum _ hint]
       have hterm : ∀ β ∈ Fintype.piFinset (fun _ : Fin d ↦ Finset.range N),
-          (∫ θ, (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+          (∫ θ, (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               (taylorCoeffFun s β f * ∏ i : Fin d, polydiscRadialPoint (fun _ ↦ r) θ i ^ β i)
               ∂(polydiscTorusMeasure d)) =
             if α = β then taylorCoeffFun s β f else 0 := fun β _ ↦ by
         have hpull : (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-              (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+              (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
                 (taylorCoeffFun s β f * ∏ i : Fin d, polydiscRadialPoint (fun _ ↦ r) θ i ^ β i)) =
             fun θ ↦ taylorCoeffFun s β f *
-              ((∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+              ((∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
                 ∏ i : Fin d, polydiscRadialPoint (fun _ ↦ r) θ i ^ β i) :=
           funext fun _ ↦ by ring
         rw [hpull, integral_const_mul]
@@ -1184,10 +1188,10 @@ theorem taylorCoeffFun_radius_indep {d : ℕ} {s₁ s₂ : ℝ}
       refine squeeze_zero (fun _ ↦ _root_.norm_nonneg _) (fun N ↦ ?_) hzero
       rw [taylorCoeffFun_def, taylorCoeffFun_def]
       have hcw : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
-          ∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i :=
+          ∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i :=
         continuous_finsetProd _ fun i _ ↦
           ((continuous_const.mul
-            ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
+            ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))).inv₀
             fun θ ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr hr0.ne')
               (fourier_one_ne_zero _)).pow (α i)
       have hcf : Continuous fun θ : Fin d → AddCircle (1 : ℝ) ↦
@@ -1199,28 +1203,29 @@ theorem taylorCoeffFun_radius_indep {d : ℕ} {s₁ s₂ : ℝ}
         (differentiable_taylorPoly s N f).continuous.comp (continuous_polydiscRadialPoint _)
       have hint_f : Integrable
           (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-            (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               f (polydiscRadialPoint (fun _ ↦ r) θ))
           (polydiscTorusMeasure d) :=
         integrable_of_continuous_polydiscTorus (hcw.mul hcf)
       have hint_p : Integrable
           (fun θ : Fin d → AddCircle (1 : ℝ) ↦
-            (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               taylorPoly s N f (polydiscRadialPoint (fun _ ↦ r) θ))
           (polydiscTorusMeasure d) :=
         integrable_of_continuous_polydiscTorus (hcw.mul hcp)
       rw [← integral_sub hint_f hint_p]
       have hpt : ∀ θ : Fin d → AddCircle (1 : ℝ),
-          ‖(∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+          ‖(∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               f (polydiscRadialPoint (fun _ ↦ r) θ) -
-            (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               taylorPoly s N f (polydiscRadialPoint (fun _ ↦ r) θ)‖ ≤
             (r⁻¹ ^ ∑ i : Fin d, α i) * (C * (r / s) ^ N) := fun θ ↦ by
         rw [← mul_sub, norm_mul, norm_prod]
-        have hprod : (∏ i : Fin d, ‖((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖) =
+        have hprod : (∏ i : Fin d, ‖((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖) =
             r⁻¹ ^ ∑ i : Fin d, α i := by
           have hfac : ∀ i ∈ (Finset.univ : Finset (Fin d)),
-              ‖((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖ = r⁻¹ ^ α i := fun i _ ↦ by
+              ‖((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i‖ = r⁻¹ ^ α i :=
+            fun i _ ↦ by
             rw [norm_pow, norm_inv, norm_mul, Complex.norm_real, Real.norm_eq_abs,
               abs_of_nonneg hr0.le, norm_fourier_one, mul_one]
           rw [Finset.prod_congr rfl hfac, Finset.prod_pow_eq_pow_sum]
@@ -1228,14 +1233,14 @@ theorem taylorCoeffFun_radius_indep {d : ℕ} {s₁ s₂ : ℝ}
         exact mul_le_mul_of_nonneg_left (hC N _ fun i ↦ by
           rw [norm_polydiscRadialPoint_apply, abs_of_nonneg hr0.le])
           (pow_nonneg (inv_nonneg.mpr hr0.le) _)
-      calc ‖∫ θ, ((∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+      calc ‖∫ θ, ((∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               f (polydiscRadialPoint (fun _ ↦ r) θ) -
-            (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               taylorPoly s N f (polydiscRadialPoint (fun _ ↦ r) θ))
             ∂(polydiscTorusMeasure d)‖
-          ≤ ∫ θ, ‖(∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+          ≤ ∫ θ, ‖(∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               f (polydiscRadialPoint (fun _ ↦ r) θ) -
-            (∏ i : Fin d, ((r : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
+            (∏ i : Fin d, ((r : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))⁻¹ ^ α i) *
               taylorPoly s N f (polydiscRadialPoint (fun _ ↦ r) θ)‖
             ∂(polydiscTorusMeasure d) := norm_integral_le_integral_norm _
         _ ≤ ∫ _θ, ((r⁻¹ ^ ∑ i : Fin d, α i) * (C * (r / s) ^ N)) ∂(polydiscTorusMeasure d) :=
@@ -1289,7 +1294,7 @@ theorem taylorCoeff_dilate {p : ℝ} {d : ℕ} [Fact (0 < p)] (hp2 : p ≤ 2) (�
   rw [← mul_pow]
   congr 1
   have hρC : (ρ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hρ0.ne'
-  have hfC : fourier (T := 1) (1 : ℤ) (θ i) ≠ 0 := fourier_one_ne_zero _
+  have hfC : AddCircle.fourier (T := 1) (1 : ℤ) (θ i) ≠ 0 := fourier_one_ne_zero _
   push_cast
   field_simp [hρC, hfC]
 

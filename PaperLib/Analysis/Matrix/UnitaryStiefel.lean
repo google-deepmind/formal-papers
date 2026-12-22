@@ -43,6 +43,11 @@ scalar fields `𝕜 ∈ {ℝ, ℂ}`:
   `Matrix.IsUnitaryCols.mul_conjTranspose_eq_colProj`,
   `Matrix.IsUnitaryCols.matrixFrobNorm_sub_mul_conjTranspose_mul_sq_add`,
   `Matrix.matrixFrobNorm_sub_mul_conjTranspose_mul_eq`.
+
+## References
+
+* Ren-Cang Li, *Approximations of extremal eigenspace and orthonormal polar factor*,
+  arXiv:2601.04479 (source licensed under CC BY 4.0).
 -/
 
 public section

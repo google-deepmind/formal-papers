@@ -25,6 +25,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.Cusps.Codimension
 import TauCeti.NumberTheory.ModularForms.Order.AtCusp
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -93,6 +94,11 @@ $q$-expansion determinant independence and basis-completion utilities.
   completion.
 - `CuspForm.finrank_Gamma0_three_six_le`, `CuspForm.finrank_Gamma0_fourteen_six_le`: concrete
   non-vacuity benchmarks (`dim S_6(Γ₀(3)) ≤ 1` and `dim S_6(Γ₀(14)) ≤ 8`).
+
+## References
+
+* Ebénézer Ntienjem, *Evaluation of Convolution Sums entailing mixed Divisor Functions for a
+  Class of Levels*, arXiv:1903.06019 (2019) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -342,7 +348,7 @@ private lemma gamma0CuspCount_mul {a b : ℕ} (hab : a.Coprime b) :
   simp only [gamma0CuspCount]
   rw [hab.divisors_mul, Finset.sum_map]
   change ∑ p ∈ (a.divisors ×ˢ b.divisors).attach,
-      Nat.totient (Nat.gcd (p.1.1 * p.1.2) (a * b / (p.1.1 * p.1.2))) = _
+      Nat.totient (Nat.gcd (p.val.1 * p.val.2) (a * b / (p.val.1 * p.val.2))) = _
   rw [Finset.sum_attach (a.divisors ×ˢ b.divisors)
     (fun p : ℕ × ℕ ↦ Nat.totient (Nat.gcd (p.1 * p.2) (a * b / (p.1 * p.2)))),
     Finset.sum_product, Finset.sum_mul_sum]
@@ -556,7 +562,7 @@ theorem finrank_Gamma0_add_cusps_le_of_finrank_pos (N : ℕ) [NeZero N] (k : ℕ
   let d := Module.finrank ℂ (CuspForm 𝒢 k)
   let T : CuspForm 𝒢 k →ₗ[ℂ] Fin (d - 1) → ℂ :=
     LinearMap.pi fun i ↦ qExpansionCoeffₗ one_pos (TauCeti.one_mem_strictPeriods_Gamma0_map N)
-      k (i.1 + 1)
+      k (i.val + 1)
   have hlt : Module.finrank ℂ (Fin (d - 1) → ℂ) < Module.finrank ℂ (CuspForm 𝒢 k) := by
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
     exact Nat.sub_lt hpos zero_lt_one
@@ -693,7 +699,7 @@ private lemma finsum_ellipticDefect_Gamma0 (N : ℕ) [NeZero N] :
   have hE_fin : Δ.ellipticOrbits.Finite := (TauCeti.isCofinite_Gamma0 N).finite_ellipticOrbits
   have hsplit : Δ.ellipticOrbits = E2 ∪ E3 := by
     ext q
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h z =>
       rw [Subgroup.quotientMk_mem_ellipticOrbits_iff, mem_freeLocus, ← Subgroup.card_eq_one]
       simp only [Set.mem_union, Set.mem_ofPred_eq, cardStabilizerOnOrbit_mk, E2, E3]
@@ -863,7 +869,7 @@ private lemma cuspDatum_width_eq_cuspTranslationOrbitWidth (N : ℕ) [NeZero N] 
     TauCeti.UpperHalfPlane.sl2zToPSL2R_T_zpow] at hm
   have hw_eq_m : (w : ℝ) = (m : ℤ) * D.width :=
     Matrix.ProjectiveSpecialLinearGroup.upperRightHom_injective hm
-  obtain ⟨a, ha, ha_gen⟩ := D.generator.2
+  obtain ⟨a, ha, ha_gen⟩ := D.generator.property
   have hgen_conj : sl2zToPSL2R (γ⁻¹ * a * γ) =
       Matrix.ProjectiveSpecialLinearGroup.upperRightHom D.width := by
     have hsc := D.scaling_mul_generator_mul_inv
@@ -950,7 +956,7 @@ private lemma sum_eq_card_imp_forall_eq_one {ι : Type*} (s : Finset ι) (g : ι
 private lemma extremal_cuspForm_order {N : ℕ} [NeZero N] {k : ℕ} {M j : ℕ} (hj : j < M + 1)
     (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k)
     (hfΦ : LinearMap.pi (fun i : Fin (M + 1) ↦ CuspForm.qExpansionCoeffₗ one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma0_map N) (k : ℤ) (i.1 + 1)) f =
+      (TauCeti.one_mem_strictPeriods_Gamma0_map N) (k : ℤ) (i.val + 1)) f =
         Pi.single ⟨j, hj⟩ 1) :
     f ≠ 0 ∧
       orderAtCuspTranslationOrbit f
@@ -1115,7 +1121,7 @@ theorem finrank_Gamma0_add_cusps_le_of_genus_pos (N : ℕ) [NeZero N] (k : ℕ)
     omega
   let Φ : CuspForm 𝒢 k →ₗ[ℂ] Fin (M + 1) → ℂ :=
     LinearMap.pi fun i ↦ qExpansionCoeffₗ one_pos (TauCeti.one_mem_strictPeriods_Gamma0_map N)
-      k (i.1 + 1)
+      k (i.val + 1)
   let infty : CuspTranslationOrbit 𝒢 := ⟦(QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)⟧
   have hcard_c : (Finset.univ : Finset (CuspTranslationOrbit 𝒢)).card = ε := by
     rw [Finset.card_univ, ← Nat.card_eq_fintype_card]
@@ -1281,7 +1287,7 @@ theorem finrank_Gamma0_add_cusps_le_of_genus_pos (N : ℕ) [NeZero N] (k : ℕ)
       (MeromorphicFunction.finitePart_ofMeromorphic_eventuallyEq hQFun_mero x)
   have hQ_interior : ∀ p : orbitRel.Quotient Δ ℍ,
       Q (Subgroup.CompactifiedQuotient.ofQuotient p) ≠ ∞ := fun p ↦ by
-    induction p using Quotient.inductionOn' with
+    induction p using Quotient.inductionOn with
     | h z =>
       rw [← MeromorphicFunction.order_nonneg_iff, hQ_order_eq]
       have hcomp := Subgroup.CompactifiedQuotient.meromorphicOrderAt_comp_ofQuotient_mk QFun z
@@ -1348,7 +1354,7 @@ theorem finrank_Gamma0_add_cusps_le_of_genus_pos (N : ℕ) [NeZero N] (k : ℕ)
       (by rw [hQ_cusp_infty]; exact WithTop.coe_lt_coe.mpr (by omega))
   have hQ_ne_const : ∃ x x' : Δ.CompactifiedQuotient, Q x ≠ Q x' :=
     ⟨Subgroup.CompactifiedQuotient.ofCusp C_infty,
-      Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk'' I),
+      Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk'' UpperHalfPlane.I),
       by rw [hQ_infty_eq]; exact (hQ_interior _).symm⟩
   let Φ_Q : FiniteHolomorphicMap Δ.CompactifiedQuotient (OnePoint ℂ) :=
     FiniteHolomorphicMap.ofMDifferentiable Q.mdifferentiable hQ_ne_const
@@ -1366,7 +1372,7 @@ theorem finrank_Gamma0_add_cusps_le_of_genus_pos (N : ℕ) [NeZero N] (k : ℕ)
       localMultiplicity Φ_Q (Subgroup.CompactifiedQuotient.ofCusp C_infty) = 1 := by
     have hcomap : MeromorphicFunction.comap Φ_Q Φ_Q.holomorphic Φ_Q.nonconstant
         MeromorphicFunction.coordinate = Q := by
-      ext x; simp [MeromorphicFunction.comap_apply, MeromorphicFunction.coordinate_apply, Φ_Q]
+      ext x; simp [Φ_Q]
     have hord_comap := MeromorphicFunction.meromorphicOrderAt_finitePart_comap
       Φ_Q Φ_Q.holomorphic Φ_Q.nonconstant MeromorphicFunction.coordinate
       (Subgroup.CompactifiedQuotient.ofCusp C_infty)
@@ -1462,8 +1468,7 @@ theorem finrank_Gamma0_three_six_le :
   have h := finrank_Gamma0_le 3 6
   have hidx : (Gamma0 3).index = 4 := Gamma0_prime_index 3 (by decide)
   have hcusp : ∑ d ∈ (3 : ℕ).divisors, Nat.totient (Nat.gcd d (3 / d)) = 2 := by decide
-  rw [hidx, hcusp] at h
-  omega
+  rw [hidx, hcusp] at h; omega
 
 /-- Genus-`1` non-vacuity check: `dim S_6(Γ₀(14)) ≤ 8`. -/
 theorem finrank_Gamma0_fourteen_six_le :
@@ -1475,12 +1480,10 @@ theorem finrank_Gamma0_fourteen_six_le :
   have hcusp : ∑ d ∈ (14 : ℕ).divisors, Nat.totient (Nat.gcd d (14 / d)) = 4 := by decide
   have hν₂ : Nat.card {q : orbitRel.Quotient ((Gamma0 14).map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit q = 2} = 0 := by
-    rw [card_orderTwoElliptic_Gamma0, Nat.card_eq_fintype_card]
-    decide
+    rw [card_orderTwoElliptic_Gamma0, Nat.card_eq_fintype_card]; decide
   have hν₃ : Nat.card {q : orbitRel.Quotient ((Gamma0 14).map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit q = 3} = 0 := by
-    rw [card_orderThreeElliptic_Gamma0, Nat.card_eq_fintype_card]
-    decide
+    rw [card_orderThreeElliptic_Gamma0, Nat.card_eq_fintype_card]; decide
   have h := finrank_Gamma0_add_cusps_le_of_genus_pos 14 6
     (by rw [hidx]; decide) (by rw [hidx, hcusp]; norm_num)
     (by rw [hidx, hcusp, hν₂, hν₃])

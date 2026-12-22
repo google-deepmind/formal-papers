@@ -40,6 +40,12 @@ Explicit large-argument Hankel asymptotic expansion for the Bessel function of t
 * `PaperLib.Real.nemesCoeff_eq_hankelCoeff`, `PaperLib.Real.besselJ_eq_hankelCoeff_nemesRemainder`,
   `PaperLib.Real.besselJ_eq_nemes_expansion`.
 * `PaperLib.Real.besselJWeightedSup_one_le_olenkoBound_one`.
+
+## References
+
+* S. Yakubovich, *Upper bounds and asymptotic expansion for Macdonald's function and the
+  summability of the Kontorovich-Lebedev integrals*, arXiv:2211.03435 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section

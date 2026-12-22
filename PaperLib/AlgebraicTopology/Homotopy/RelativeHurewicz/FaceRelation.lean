@@ -4,6 +4,8 @@ public import PaperLib.AlgebraicTopology.Homotopy.RelativeHurewicz.CapMap
 public import PaperLib.AlgebraicTopology.Homotopy.RelativePairConcat
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Relative
 
+import PaperLib.AlgebraicTopology.Homotopy.Basic
+
 /-!
 # Alternating Relative Face-Sum Cancellation and Ring-Level Relative Hurewicz Injectivity
 
@@ -249,12 +251,12 @@ private lemma squareTopLeft_homotopicRel_squareBotRight :
     toFun := fun τs ↦
       (⟨(1 - (τs.1 : ℝ)) * ((squareTopLeft τs.2).1 : ℝ) +
           (τs.1 : ℝ) * ((squareBotRight τs.2).1 : ℝ),
-        convex_Icc 0 1 (squareTopLeft τs.2).1.2 (squareBotRight τs.2).1.2
-          (by unit_interval) τs.1.2.1 (sub_add_cancel 1 (τs.1 : ℝ))⟩,
+        convex_Icc 0 1 (squareTopLeft τs.2).1.property (squareBotRight τs.2).1.property
+          (by unit_interval) τs.1.property.1 (sub_add_cancel 1 (τs.1 : ℝ))⟩,
        ⟨(1 - (τs.1 : ℝ)) * ((squareTopLeft τs.2).2 : ℝ) +
           (τs.1 : ℝ) * ((squareBotRight τs.2).2 : ℝ),
-        convex_Icc 0 1 (squareTopLeft τs.2).2.2 (squareBotRight τs.2).2.2
-          (by unit_interval) τs.1.2.1 (sub_add_cancel 1 (τs.1 : ℝ))⟩)
+        convex_Icc 0 1 (squareTopLeft τs.2).2.property (squareBotRight τs.2).2.property
+          (by unit_interval) τs.1.property.1 (sub_add_cancel 1 (τs.1 : ℝ))⟩)
     continuous_toFun := by fun_prop
     map_zero_left := fun s ↦ by ext <;> simp
     map_one_left := fun s ↦ by ext <;> simp
@@ -372,7 +374,7 @@ private lemma sum_relFaceTerm_eq_zero_aux {Y : TopCat.{u}} {B : Set Y} [SimplyCo
   | succ k ih =>
     by_cases hk : k < d + 1
     swap
-    · exact ih c hc fun j hj ↦ absurd j.2 (by omega)
+    · exact ih c hc fun j hj ↦ absurd j.isLt (by omega)
     let K : Fin (d + 1) := ⟨k, hk⟩
     have hc₁ := hc.comp_capMapI K.succ
     have hc₂ := hc₁.comp_reflectMapI K.succ.succ
@@ -405,7 +407,7 @@ the alternating sum `∑ j, relFaceTerm b c j` vanishes in
 theorem sum_relFaceTerm_eq_zero {Y : TopCat.{u}} {B : Set Y} [SimplyConnectedSpace B]
     (b : B) {d : ℕ} {c : SingularCube Y (d + 3)} (hc : FacesBoundaryIn B c) :
     ∑ j, relFaceTerm b c j = 0 :=
-  sum_relFaceTerm_eq_zero_aux b (d + 1) c hc fun j hj ↦ absurd j.2 (by omega)
+  sum_relFaceTerm_eq_zero_aux b (d + 1) c hc fun j hj ↦ absurd j.isLt (by omega)
 
 /-- Descent of `relCubeClass b ∘ D.endCube` to relative cubical homology over any commutative ring
 `R` equipped with a ring isomorphism `toInt : R ≃+* ℤ`. -/
@@ -430,7 +432,7 @@ theorem exists_relHomologyClassHom_ring {Y : TopCat.{u}} {B : Set Y}
       rw [LinearMap.comp_apply, NormalizedCubicalChain.map_ofCube,
         NormalizedCubicalChain.desc_ofCube, LinearMap.zero_apply]
       have hsub : range ((TopPair.ofSubset B).map.hom.comp c) ⊆ B := by
-        rintro _ ⟨z, rfl⟩; exact (c z).2
+        rintro _ ⟨z, rfl⟩; exact (c z).property
       rw [relCubeClass_of_range_subset b hsub, ← one_eq_default, ofMul_one]
   let relHom : ((TopPair.ofSubset B).cubicalChainComplex R).X (n + 2) →ₗ[R] M_grp :=
     TopPair.cubicalChainComplexXDesc R g_chain hg_map
@@ -469,7 +471,6 @@ theorem exists_relHomologyClassHom_ring {Y : TopCat.{u}} {B : Set Y}
           Additive.ofMul (relCubeClass b (SingularCube.face j 1 (D.endCube c))) := by
       dsimp [u_diff]
       rw [map_sub, hrelHom_cube, hrelHom_cube]
-      rfl
     have hsmul_chain (s : R) (w : ((TopPair.ofSubset B).cubicalChainComplex R).X (n + 2)) :
         relHom (@HSMul.hSMul R _ _
           (@instHSMul R _
@@ -539,7 +540,7 @@ theorem injective_hurewicz_ring_aux {Y : TopCat.{u}} {B : Set Y}
   have hB : IsPathConnected B := isPathConnected_iff_pathConnectedSpace.2 inferInstance
   obtain ⟨D⟩ := nonempty_subspaceCubeDeformation_of_relHomotopyGroup (n := (n + 2 : ℕ)) h₀
     fun k hk a ↦ (subsingleton_iff_of_joined (N := Fin k)
-      (X := ⟨TopPair.ofSubset B, b⟩) (hB.joinedIn _ b.2 _ a.2).joined_subtype).1
+      (X := ⟨TopPair.ofSubset B, b⟩) (hB.joinedIn _ b.property _ a.property).joined_subtype).1
         (h k (by
           have hk' : k + 1 < n + 2 := by exact_mod_cast hk
           omega))
@@ -573,7 +574,7 @@ theorem injective_hurewicz_ring_aux {Y : TopCat.{u}} {B : Set Y}
       obtain ⟨p, rfl⟩ := mk_surjective q
       let c_p : SingularCube (TopPair.ofSubset B).fst (n + 2) :=
         (p : C(I × (I^(Fin (n + 1))), (TopPair.ofSubset B).fst)).comp
-          (cubeSplitHomeomorph (n + 1) : C(_, _))
+          (cubeSplitHomeomorph (n + 1)).toContinuousMap
       have hc_p : MapsTo c_p (Cube.boundary (Fin (n + 2))) (range (TopPair.ofSubset B).map) :=
         RelGenLoop.mapsTo_comp_cubeSplitHomeomorph p
       have hc_pB : MapsTo c_p (Cube.boundary (Fin (n + 2))) B :=
@@ -607,12 +608,12 @@ theorem injective_hurewicz_ring_aux {Y : TopCat.{u}} {B : Set Y}
         have h_end_B : MapsTo (hD_range.endCube c_p) (Cube.boundary (Fin (n + 2))) B := by
           intro z hz; rw [h_end_apply z, H.eq_fst 1 hz]; exact hc_pB hz
         rw [relCubeClass_of_mapsTo b h_end_B]
-        have hprod_eq : toProdCube c_p = p.1 := by
+        have hprod_eq : toProdCube c_p = p.val := by
           ext ⟨s, t⟩
-          change p.1 ((cubeSplitHomeomorph (n + 1))
-            ((cubeSplitHomeomorph (n + 1)).symm (s, t))) = p.1 (s, t)
+          change p.val ((cubeSplitHomeomorph (n + 1))
+            ((cubeSplitHomeomorph (n + 1)).symm (s, t))) = p.val (s, t)
           rw [Homeomorph.apply_symm_apply]
-        have hhom_prod : (toProdCube (hD_range.endCube c_p)).HomotopicWith p.1
+        have hhom_prod : (toProdCube (hD_range.endCube c_p)).HomotopicWith p.val
             (fun f ↦ MapsTo f (Cube.prodBoundary (Fin (n + 1))) B) := by
           refine ⟨{
             toFun := fun τst ↦

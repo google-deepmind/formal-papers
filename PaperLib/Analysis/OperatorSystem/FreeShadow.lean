@@ -35,6 +35,11 @@ This module defines coordinate free spectrahedral shadows (spectrahedrops) on
   `OperatorSystemOrder.mem_freeDualShadowSet_iff_exists_psd_block`:
   shadow operator-system predicate, dual-shadow construction, level-one inner duality, and block PSD
   characterization.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,7 +290,7 @@ def ProperCone.closedShadowCone {d e r : ℕ}
           (ProperCone.spectrahedralCone MN hMN : Set _) := by
       rw [ProperCone.coe_spectrahedralCone MN hMN]; rfl
     rw [hS] at hx ⊢
-    rcases eq_or_lt_of_le c.2 with hc0 | hc_pos
+    rcases eq_or_lt_of_le c.val_nonneg with hc0 | hc_pos
     · have hc0' : (c : ℝ) = 0 := hc0.symm
       change (c : ℝ) • x ∈ _
       rw [hc0', zero_smul]
@@ -295,10 +300,10 @@ def ProperCone.closedShadowCone {d e r : ℕ}
       intro ε hε
       obtain ⟨x₁, ⟨ab₁, hab₁, rfl⟩, hx₁⟩ := hx (ε / (c : ℝ)) (div_pos hε hc_pos)
       refine ⟨OperatorSystemOrder.euclidProjCLM d e ((c : ℝ) • ab₁),
-        ⟨(c : ℝ) • ab₁, (ProperCone.spectrahedralCone MN hMN).smul_mem hab₁ c.2, rfl⟩, ?_⟩
+        ⟨(c : ℝ) • ab₁, (ProperCone.spectrahedralCone MN hMN).smul_mem hab₁ c.val_nonneg, rfl⟩, ?_⟩
       change dist ((c : ℝ) • x)
           (OperatorSystemOrder.euclidProjCLM d e ((c : ℝ) • ab₁)) < ε
-      rw [map_smul, dist_smul₀, Real.norm_of_nonneg c.2]
+      rw [map_smul, dist_smul₀, Real.norm_of_nonneg c.val_nonneg]
       exact (mul_lt_mul_of_pos_left hx₁ hc_pos).trans_eq (mul_div_cancel₀ ε hc_pos.ne')
   isClosed' := isClosed_closure
 
@@ -336,7 +341,7 @@ def ProperCone.freeDualShadowCone {d e r : ℕ}
     rw [OperatorSystemOrder.mem_freeDualShadowSet_iff_zeroPad_mem MN hMN hRegMN] at hA ⊢
     change OperatorSystemOrder.coordZeroPadCLM d e s ((c : ℝ) • A) ∈ _
     rw [map_smul]
-    exact ((OperatorSystemOrder.freeNumericalRange MN hMN hRegMN).cone s).smul_mem hA c.2
+    exact ((OperatorSystemOrder.freeNumericalRange MN hMN hRegMN).cone s).smul_mem hA c.val_nonneg
   isClosed' := by
     have heq : Matrix.freeDualShadowSet MN s =
         (OperatorSystemOrder.coordZeroPadCLM d e s) ⁻¹'

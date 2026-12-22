@@ -63,6 +63,11 @@ vertex-minimum theorem, and exact Hausdorff distance between compact real interv
 - `Metric.hausdorffDist_Icc`, `Metric.hausdorffDist_Icc_of_subset`,
   `Optimization.isEdgeConcaveOn_bilinear_fin_two`, `Optimization.not_concaveOn_bilinear_fin_two`,
   `Optimization.not_isEdgeConcaveOn_sq_fin_two`, `Optimization.hausdorffDist_Icc_witness`.
+
+## References
+
+* Krishan Kumar, Ishan Bajaj, *A Cubic Underestimator for Deterministic Global Optimization*,
+  arXiv:2610.33836 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -752,7 +757,7 @@ theorem IsEdgeConcaveOn.exists_vertex_le {l u : Fin n → ℝ}
     {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ closedBox l u) :
     ∃ v ∈ closedBox l u, (∀ i, v i = l i ∨ v i = u i) ∧ g v ≤ g y := by
   have hprefix : ∀ k : ℕ, k ≤ n →
-      ∃ v ∈ closedBox l u, (∀ j : Fin n, j.1 < k → (v j = l j ∨ v j = u j)) ∧ g v ≤ g y := by
+      ∃ v ∈ closedBox l u, (∀ j : Fin n, j.val < k → (v j = l j ∨ v j = u j)) ∧ g v ≤ g y := by
     intro k hk; induction k with
     | zero => exact ⟨y, hy, fun j hj ↦ absurd hj (Nat.not_lt_zero _), le_rfl⟩
     | succ k ih =>

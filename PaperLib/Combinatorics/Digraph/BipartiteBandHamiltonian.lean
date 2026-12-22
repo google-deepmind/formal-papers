@@ -41,6 +41,11 @@ All results are proved purely under standard Lean axioms (`propext`, `Classical.
 - `Digraph.bipartiteBandFive_decomp`
 - `Digraph.completeBipartiteMinusMatching_hamiltonian_decomp`,
   `Digraph.completeBipartiteMinusMatching_hasDirectedCycleFactorization`
+
+## References
+
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

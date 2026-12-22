@@ -148,7 +148,7 @@ theorem rowLen_removeRimHook {μ : YoungDiagram} {x : ℕ × ℕ} (hx : x ∈ μ
     · omega
     · omega
     · omega
-    · exact (rowLen_eq_zero_of_colLen_le hi').symm
+    · exact (rowLen_eq_zero_iff.mpr hi').symm
 
 private theorem removeRimHookRowLen_le_rowLen (μ : YoungDiagram) (x : ℕ × ℕ) (i : ℕ) :
     μ.removeRimHookRowLen x i ≤ μ.rowLen i := by
@@ -408,23 +408,23 @@ theorem rimHookTopLeftCell_removeRimHook {μ : YoungDiagram} {x : ℕ × ℕ} (h
 diagram `μ` and the rim-hook subdiagrams `{ν : YoungDiagram // μ.IsRimHook ν}`, pairing `x ∈ μ`
 with `μ.removeRimHook x` and `ν` with `rimHookTopLeftCell`. -/
 def cellsEquivRimHook (μ : YoungDiagram) : μ.cells ≃ {ν : YoungDiagram // μ.IsRimHook ν} where
-  toFun x := ⟨μ.removeRimHook x.1, isRimHook_removeRimHook ((mem_cells _).mp x.2)⟩
-  invFun ν := rimHookTopLeftCell ν.2
-  left_inv x := Subtype.ext (rimHookTopLeftCell_removeRimHook ((mem_cells _).mp x.2))
-  right_inv ν := Subtype.ext (removeRimHook_rimHookTopLeftCell ν.2)
+  toFun x := ⟨μ.removeRimHook x.val, isRimHook_removeRimHook ((mem_cells _).mp x.property)⟩
+  invFun ν := rimHookTopLeftCell ν.property
+  left_inv x := Subtype.ext (rimHookTopLeftCell_removeRimHook ((mem_cells _).mp x.property))
+  right_inv ν := Subtype.ext (removeRimHook_rimHookTopLeftCell ν.property)
 
 /-- Forward evaluation of `YoungDiagram.cellsEquivRimHook`: sending `x ∈ μ.cells` yields the
 rim-hook subdiagram `μ.removeRimHook x.1`. -/
 @[simp, grind =]
 theorem cellsEquivRimHook_apply (μ : YoungDiagram) (x : μ.cells) :
-    (μ.cellsEquivRimHook x : YoungDiagram) = μ.removeRimHook x.1 :=
+    (μ.cellsEquivRimHook x : YoungDiagram) = μ.removeRimHook x.val :=
   (rfl)
 
 /-- Inverse evaluation of `YoungDiagram.cellsEquivRimHook`: sending a rim-hook subdiagram `ν`
 recovers its top-left hook cell `rimHookTopLeftCell ν.2`. -/
 @[simp, grind =]
 theorem cellsEquivRimHook_symm_apply (μ : YoungDiagram) (ν : {ν : YoungDiagram // μ.IsRimHook ν}) :
-    μ.cellsEquivRimHook.symm ν = rimHookTopLeftCell ν.2 :=
+    μ.cellsEquivRimHook.symm ν = rimHookTopLeftCell ν.property :=
   (rfl)
 
 /-! ### Finite enumeration of rim-hook subdiagrams and size-filtered bijection -/
@@ -440,15 +440,15 @@ theorem injOn_removeRimHook (μ : YoungDiagram) :
 `μ.cells.attach` along the injective map `x ↦ μ.removeRimHook x.1`. -/
 def rimHookSubdiagrams (μ : YoungDiagram) : Finset YoungDiagram :=
   μ.cells.attach.map
-    ⟨fun x ↦ μ.removeRimHook x.1,
-      fun x y hxy ↦ Subtype.ext (μ.injOn_removeRimHook x.2 y.2 hxy)⟩
+    ⟨fun x ↦ μ.removeRimHook x.val,
+      fun x y hxy ↦ Subtype.ext (μ.injOn_removeRimHook x.property y.property hxy)⟩
 
 /-- Explicit `Finset.map` formula for `YoungDiagram.rimHookSubdiagrams`. -/
 theorem rimHookSubdiagrams_def (μ : YoungDiagram) :
     μ.rimHookSubdiagrams =
       μ.cells.attach.map
-        ⟨fun x ↦ μ.removeRimHook x.1,
-          fun x y hxy ↦ Subtype.ext (μ.injOn_removeRimHook x.2 y.2 hxy)⟩ :=
+        ⟨fun x ↦ μ.removeRimHook x.val,
+          fun x y hxy ↦ Subtype.ext (μ.injOn_removeRimHook x.property y.property hxy)⟩ :=
   (rfl)
 
 /-- Under `DecidableEq YoungDiagram`, `μ.rimHookSubdiagrams` coincides with
@@ -471,7 +471,7 @@ theorem mem_rimHookSubdiagrams {μ ν : YoungDiagram} :
   refine ⟨?_, fun h ↦ ⟨rimHookTopLeftCell h, Finset.mem_attach _ _,
     removeRimHook_rimHookTopLeftCell h⟩⟩
   rintro ⟨x, -, rfl⟩
-  exact isRimHook_removeRimHook ((mem_cells _).mp x.2)
+  exact isRimHook_removeRimHook ((mem_cells _).mp x.property)
 
 /-- Every Young diagram `μ` has `μ.card` rim-hook subdiagrams. -/
 @[simp, grind =]
@@ -485,31 +485,32 @@ def cellsHookLengthEquivRimHook (μ : YoungDiagram) (q : ℕ) :
     {x ∈ μ.cells | μ.hookLength x = q} ≃
       {ν ∈ μ.rimHookSubdiagrams | ν.card + q = μ.card} where
   toFun x :=
-    ⟨μ.removeRimHook x.1, by
-      obtain ⟨hx, hq⟩ := Finset.mem_filter.mp x.2
+    ⟨μ.removeRimHook x.val, by
+      obtain ⟨hx, hq⟩ := Finset.mem_filter.mp x.property
       have hcard := card_removeRimHook_add_hookLength ((mem_cells _).mp hx)
       exact Finset.mem_filter.mpr ⟨mem_rimHookSubdiagrams.mpr
         (isRimHook_removeRimHook ((mem_cells _).mp hx)), by omega⟩⟩
   invFun ν :=
-    let hrim : μ.IsRimHook ν.1 := mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp ν.2).1
-    ⟨(rimHookTopLeftCell hrim).1, by
-      refine Finset.mem_filter.mpr ⟨(rimHookTopLeftCell hrim).2, ?_⟩
+    let hrim : μ.IsRimHook ν.val := mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp ν.property).1
+    ⟨(rimHookTopLeftCell hrim).val, by
+      refine Finset.mem_filter.mpr ⟨(rimHookTopLeftCell hrim).property, ?_⟩
       have hcard := card_removeRimHook_add_hookLength
-        ((mem_cells _).mp (rimHookTopLeftCell hrim).2)
+        ((mem_cells _).mp (rimHookTopLeftCell hrim).property)
       rw [removeRimHook_rimHookTopLeftCell hrim] at hcard
-      have hνq := (Finset.mem_filter.mp ν.2).2
+      have hνq := (Finset.mem_filter.mp ν.property).2
       omega⟩
   left_inv x := Subtype.ext
-    (rimHookTopLeftCell_removeRimHook ((mem_cells _).mp (Finset.mem_filter.mp x.2).1))
+    (rimHookTopLeftCell_removeRimHook ((mem_cells _).mp (Finset.mem_filter.mp x.property).1))
   right_inv ν := Subtype.ext
-    (removeRimHook_rimHookTopLeftCell (mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp ν.2).1))
+    (removeRimHook_rimHookTopLeftCell (mem_rimHookSubdiagrams.mp
+      (Finset.mem_filter.mp ν.property).1))
 
 /-- Forward evaluation of `YoungDiagram.cellsHookLengthEquivRimHook`: sending a cell `x` of hook
 length `q` yields the rim-hook subdiagram `μ.removeRimHook x.1`. -/
 @[simp, grind =]
 theorem cellsHookLengthEquivRimHook_apply (μ : YoungDiagram) (q : ℕ)
     (x : {x ∈ μ.cells | μ.hookLength x = q}) :
-    (μ.cellsHookLengthEquivRimHook q x : YoungDiagram) = μ.removeRimHook x.1 :=
+    (μ.cellsHookLengthEquivRimHook q x : YoungDiagram) = μ.removeRimHook x.val :=
   (rfl)
 
 /-- Inverse evaluation of `YoungDiagram.cellsHookLengthEquivRimHook`: sending a rim-hook subdiagram
@@ -518,7 +519,8 @@ theorem cellsHookLengthEquivRimHook_apply (μ : YoungDiagram) (q : ℕ)
 theorem cellsHookLengthEquivRimHook_symm_apply (μ : YoungDiagram) (q : ℕ)
     (ν : {ν ∈ μ.rimHookSubdiagrams | ν.card + q = μ.card}) :
     ((μ.cellsHookLengthEquivRimHook q).symm ν : ℕ × ℕ) =
-      (rimHookTopLeftCell (mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp ν.2).1) : ℕ × ℕ) :=
+      (rimHookTopLeftCell (mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp ν.property).1) : ℕ × ℕ)
+        :=
   (rfl)
 
 /-- **Hook-length multiplicity equals rim-hook multiplicity.** For every `q : ℕ`, the number of
@@ -592,7 +594,7 @@ theorem isRimHook_singletonSecondRow_one_bot :
       · omega
       · omega
       · omega
-      · exact rowLen_eq_zero_of_colLen_le (by omega)
+      · exact rowLen_eq_zero_iff.mpr (by omega)
   exact hrem ▸ isRimHook_removeRimHook h00
 
 /-- Negative rim-hook witness on a nonempty strict subdiagram: `(1) < (2, 1)`, yet `(2, 1) / (1)`
@@ -609,12 +611,12 @@ theorem not_isRimHook_singletonSecondRow_one_indiscrete_one :
   have hcolν : ν.colLen 0 ≤ 1 := colLen_ofPartition_indiscrete_le_one 1
   have hrowν0 : ν.rowLen 0 = 1 := by
     rw [← card_eq_rowLen_of_colLen_le_one hcolν, card_ofPartition]
-  have hrowν1 : ν.rowLen 1 = 0 := rowLen_eq_zero_of_colLen_le hcolν
+  have hrowν1 : ν.rowLen 1 = 0 := rowLen_eq_zero_iff.mpr hcolν
   have hle : ν ≤ μ := by
     refine le_of_forall_rowLen_le fun i ↦ ?_
     rcases i with _ | i
     · omega
-    · rw [rowLen_eq_zero_of_colLen_le (hcolν.trans (by omega : 1 ≤ i + 1))]
+    · rw [rowLen_eq_zero_iff.mpr (hcolν.trans (by omega : 1 ≤ i + 1))]
       exact Nat.zero_le _
   refine ⟨lt_of_le_of_ne hle (fun hEq ↦ by have := congrArg (fun d ↦ d.rowLen 0) hEq; omega),
     fun hrim ↦ ?_⟩

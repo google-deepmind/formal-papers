@@ -30,6 +30,11 @@ finiteness hypotheses unless explicitly stated).
   `M.CyclicFlat`, the dual closure formula `Matroid.cyclicCore_eq_compl_dual_closure`, and the
   Sims–Welsh–Brylawski order isomorphism `Matroid.CyclicFlat.dualOrderIso :
   M.CyclicFlat ≃o (M✶.CyclicFlat)ᵒᵈ`.
+
+## References
+
+* Xiaowei Huang, Jingquan Luo, Lvzhou Li, *Quantum Speedup and Limitations on Matroid Property
+  Problems*, arXiv:2111.12900 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,11 +58,11 @@ lemma IsFlat.biInter {ι : Type*} {s : Set ι} {Fs : ι → Set α}
     (hs : ∀ i ∈ s, M.IsFlat (Fs i)) : M.IsFlat (M.E ∩ ⋂ i ∈ s, Fs i) := by
   rcases s.eq_empty_or_nonempty with rfl | hne
   · simp
-  · have hEq : M.E ∩ (⋂ i ∈ s, Fs i) = ⋂ i : s, Fs i.1 := Set.ext fun e ↦ by
+  · have hEq : M.E ∩ (⋂ i ∈ s, Fs i) = ⋂ i : s, Fs i.val := Set.ext fun e ↦ by
       simp only [mem_inter_iff, mem_iInter, Subtype.forall, and_iff_right_iff_imp]
       exact fun h ↦ (hs hne.some hne.some_mem).subset_ground (h hne.some hne.some_mem)
     have : Nonempty s := hne.coe_sort
-    exact hEq ▸ IsFlat.iInter fun i : s ↦ hs i.1 i.2
+    exact hEq ▸ IsFlat.iInter fun i : s ↦ hs i.val i.property
 
 end IsFlatAux
 
@@ -154,7 +159,7 @@ lemma ofClosure_mono (M : Matroid α) : Monotone (ofClosure M) :=
 `M.subtypeClosure.Closeds` of `M`'s closure operator on `Set.Iic M.E`. -/
 def orderIsoCloseds (M : Matroid α) : M.Flat ≃o M.subtypeClosure.Closeds where
   toFun F := ⟨⟨F, F.subset_ground⟩, isClosed_iff_isFlat.mpr F.isFlat⟩
-  invFun F := ⟨F.1.1, isClosed_iff_isFlat.mp F.2⟩
+  invFun F := ⟨F.val.val, isClosed_iff_isFlat.mp F.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl

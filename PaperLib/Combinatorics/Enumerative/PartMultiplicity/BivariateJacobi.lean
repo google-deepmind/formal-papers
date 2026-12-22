@@ -45,6 +45,10 @@ expansions for MacMahon's formal part-multiplicity series `PaperLib.Nat.Partitio
   $\overline{P}(X) \sum_{r \in \mathbb{Z}} z^{2 r} X^{r^2} =
   \sum_{k \ge 0} C_k(X) (z + z^{-1})^{2 k}$, and concrete non-vacuity witness.
 
+## References
+
+* Ken Ono, Ajit Singh, *Remarks on MacMahon's q-series*, arXiv:2402.08783 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +240,7 @@ private lemma coeff_T_add_T_neg_pow (m : ℕ) :
     simp only [pow_zero, Nat.cast_zero, ← LaurentPolynomial.T_zero, LaurentPolynomial.T_apply,
       ↓reduceIte, true_and]
     intro r hr
-    simp [hr.ne]
+    simp [hr.ne']
   | succ m ih =>
     have hexp : ∀ r : ℤ, (z1 ^ (m + 1)).coeff r =
         (z1 ^ m).coeff (r - 1) + (z1 ^ m).coeff (r + 1) := fun r ↦ by

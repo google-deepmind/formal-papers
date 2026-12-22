@@ -8,8 +8,7 @@ public import PaperLib.Probability.Decision.TotalVariationAmbiguity
 public import PaperLib.Probability.Decision.RiskEnvelope.Basic
 public import PaperLib.Probability.Decision.RiskEnvelope.Duality
 
-import TauCeti.Analysis.Convex.EffectiveDomain
-
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 /-!
 # Canonical Risk-Envelope Generators: CVaR, EVaR, and Total Variation
 
@@ -63,6 +62,9 @@ perspective attainment and infimum duality).
   doi:10.1137/1.9780898718751.
 * S. Zhu and M. Fukushima, *Worst-Case Conditional Value-at-Risk with Application to Robust
   Portfolio Management*, Oper. Res. **57** (2009), no. 5, 1155–1168, doi:10.1287/opre.1080.0684.
+* Yue Yu, Zhenyu Gao, Sarah H. Q. Li, Qinshuang Wei, John-Paul Clarke, et al., *Alpha-Fair
+  Routing in Urban Air Mobility with Risk-Aware Constraints*, arXiv:2310.00135 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1037,10 +1039,10 @@ theorem coe_riskMeasure_evarGenerator_eq_iInf_pos {p : ι → ℝ} (hp : IsProbD
     (hp_pos : ∀ i, 0 < p i) {α : ℝ} (hα : α ∈ Set.Ioo (0 : ℝ) 1) (η : ι → ℝ) :
     ((riskMeasure (evarGenerator p α) η : ℝ) : EReal) =
       ⨅ lam : {lam : ℝ // 0 < lam},
-        ((lam.1 * Real.log ((1 - α)⁻¹ * ∑ i, p i * Real.exp (η i / lam.1)) : ℝ) : EReal) := by
+        ((lam.val * Real.log ((1 - α)⁻¹ * ∑ i, p i * Real.exp (η i / lam.val)) : ℝ) : EReal) := by
   have : Nonempty ι := hp.nonempty
   refine le_antisymm (le_iInf fun lam ↦ EReal.coe_le_coe_iff.mpr
-    (riskMeasure_evarGenerator_le hp hp_pos hα η lam.2)) ?_
+    (riskMeasure_evarGenerator_le hp hp_pos hα η lam.property)) ?_
   obtain ⟨lam, hlam_nn, hatt⟩ := exists_closedPerspective_attainment_evarGenerator hp hp_pos hα η
   rcases hlam_nn.eq_or_lt with rfl | hlam_pos
   · rw [hatt, closedPerspective_zero, recessionFun_fenchelConjugate_evarGenerator hp hp_pos hα η]

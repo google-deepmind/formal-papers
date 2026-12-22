@@ -611,7 +611,7 @@ noncomputable def deleteEdgeMap {G : SimpleGraph V} [Finite V] (M : RotationMap 
     eι.symm.permCongr (ρ₂.subtypePerm hρ₂_range)
   have hρsub_eq : ∀ d, ι (ρsub d) = ρ₂ (ι d) := by
     intro d
-    change (eι (eι.symm ⟨ρ₂ (eι d).1, (hρ₂_range _).mpr (eι d).2⟩)).1 = ρ₂ (ι d)
+    change (eι (eι.symm ⟨ρ₂ (eι d).val, (hρ₂_range _).mpr (eι d).property⟩)).val = ρ₂ (ι d)
     simp [eι]
   have hρ₁_fst : ∀ d : G.Dart, (ρ₁ d).fst = d.fst := by
     intro d
@@ -688,7 +688,7 @@ lemma extendPerm_deleteEdgeMap_rot {G : SimpleGraph V} [Finite V] [DecidableEq V
     have hsub : ∀ y : Set.range (deleteEdgeDartIncl (G := G) a b),
         deleteEdgeDartIncl (G := G) a b
           ((Equiv.ofInjective (deleteEdgeDartIncl (G := G) a b)
-            (deleteEdgeDartIncl_injective (G := G) a b)).symm y) = y.1 := fun y ↦
+            (deleteEdgeDartIncl_injective (G := G) a b)).symm y) = y.val := fun y ↦
       congrArg Subtype.val ((Equiv.ofInjective _ _).apply_symm_apply y)
     rw [hsub]
     dsimp only [Equiv.Perm.subtypePerm_apply]

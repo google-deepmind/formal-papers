@@ -62,6 +62,11 @@ between sequential rank-one and batch matrix updates:
   `ProbabilityTheory.isCovarianceKernel_gpBatchCov`.
 * `ProbabilityTheory.gpCondCov_self_pos_of_pos`, `ProbabilityTheory.gpCond_linearKernel_witness`,
   `ProbabilityTheory.gpSeq_eq_gpBatch_twoPoint_witness`.
+
+## References
+
+* Jared Culbertson, Kirk Sturtz, *Bayesian machine learning via category theory*,
+  arXiv:1312.1445 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -185,7 +190,7 @@ private lemma posSemidef_gpBlockMat {K : T → T → ℝ} (hK : IsCovarianceKern
     (x : T) {τ : ℝ} (hτ : 0 ≤ τ) (I : Finset T) : (gpBlockMat K x τ I).PosSemidef := by
   classical
   let J : Finset T := insert x I
-  let g : I ⊕ Unit → J := Sum.elim (fun i ↦ ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+  let g : I ⊕ Unit → J := Sum.elim (fun i ↦ ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
     (fun _ ↦ ⟨x, Finset.mem_insert_self x I⟩)
   let N : Matrix (I ⊕ Unit) (I ⊕ Unit) ℝ := Matrix.fromBlocks 0 0 0 (Matrix.of fun _ _ : Unit ↦ τ)
   have hN : N.PosSemidef := by
@@ -348,7 +353,7 @@ private lemma gp_noisy_proj_law [DecidableEq T] (m : T → ℝ) {K : T → T →
       (((EuclideanSpace.restrict₂ hIJ).continuous.measurable.comp measurable_fst).prodMk
         (unitEuclidEquiv.symm.measurable.comp measurable_snd))
   let A : Matrix (I ⊕ Unit) J ℝ := Matrix.of fun a j ↦ match a with
-    | Sum.inl i => if j = ⟨i.1, hIJ i.2⟩ then 1 else 0
+    | Sum.inl i => if j = ⟨i.val, hIJ i.property⟩ then 1 else 0
     | Sum.inr () => if j = ⟨x, hxJ⟩ then 1 else 0
   have hAw : ∀ w : EuclideanSpace ℝ J, Matrix.toEuclideanLin A w =
       EuclideanSpace.sumEquivProd.symm

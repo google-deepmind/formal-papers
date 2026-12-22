@@ -5,27 +5,22 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Logic.Embedding.Basic
 public import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Bool
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pair
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Unary
 
 import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
 import PaperLib.Computability.Complexity.PolynomialTime.Composition
-import CslibFrontier.Computability.Machines.Turing.TM2.Reverse.Transfer
-import CslibFrontier.Tactic.PolyTime
 
 /-!
-# Polynomial-Time Bridges to `CslibFrontier` Multi-Tape Automation
+# Polynomial-Time Bridges to Binary Prefix-Free Encodings
 
 This module connects `PaperLib`'s multi-stack polynomial-time predicate
 `Computability.ComputableInPolyTime` (over finite-alphabet list encodings such as
 `Computability.unaryUnit`, `Computability.encodeBool`, `id : List Bool → List Bool`, and
-`Computability.encodeProdList`) with `CslibFrontier`'s binary multi-tape polynomial-time calculus
-(`Turing.MultiTapeTM.ComputableInPolyTime`) and its `polytime` / `fun_prop` automation. All
-theorems are proved under standard Lean axioms.
+`Computability.encodeProdList`) with injective binary prefix-free embeddings (`encBits`, `encBool`,
+`encUnary`, `encPair`, `encList`) and binary multi-tape polynomial-time certificates
+(`MultiTapePolyTime`). All theorems are proved under standard Lean axioms.
 
 It also centralizes general re-encoding transfer, framed-list and unary-token list encoding
 bridges, constant-width list-flattening lemmas, and implicit-encoding curried combinators under
@@ -33,17 +28,22 @@ bridges, constant-width list-flattening lemmas, and implicit-encoding curried co
 
 ## Main definitions
 
+- `PaperLib.Computability.frameBits`, `PaperLib.Computability.encBits`,
+  `PaperLib.Computability.encBool`, `PaperLib.Computability.encUnary`,
+  `PaperLib.Computability.encPair`, `PaperLib.Computability.encList`: self-contained injective
+  binary prefix-free encodings.
+- `PaperLib.Computability.MultiTapePolyTime`: binary polynomial-time computability between
+  injective binary embeddings.
 - `PaperLib.Computability.HasCslibEncoding`: typeclass witnessing a bidirectional polynomial-time
   encoding bridge between a finite-alphabet encoding `ea : α → List αΓ` and an injective binary
   embedding `enc : α ↪ List Bool`.
 
 ## Main results
 
-- `PaperLib.Computability.computableInPolyTime_of_multiTape`: transfers any binary multi-tape
-  polynomial-time certificate to `Computability.ComputableInPolyTime`.
-- `PaperLib.Computability.computableInPolyTime_of_cslib`: transfers any binary multi-tape
-  polynomial-time certificate along `HasCslibEncoding` instances, allowing `by polytime` or
-  `by fun_prop` to discharge `PaperLib` polynomial-time goals directly.
+- `PaperLib.Computability.computableInPolyTime_of_multiTape`: transfers a binary polynomial-time
+  certificate directly to `Computability.ComputableInPolyTime`.
+- `PaperLib.Computability.computableInPolyTime_of_cslib`: transfers a binary polynomial-time
+  certificate along `HasCslibEncoding` instances.
 - `PaperLib.Computability.computableInPolyTime_of_multiTape_word`: word-level transfer for
   arbitrary (not necessarily injective) binary word encodings.
 - `PaperLib.Computability.computableInPolyTime_reencode_along`,
@@ -51,7 +51,7 @@ bridges, constant-width list-flattening lemmas, and implicit-encoding curried co
   transfer lemmas.
 - `PaperLib.Computability.HasCslibEncoding.of_framedList`,
   `PaperLib.Computability.HasCslibEncoding.of_unaryTokenList`: reusable list-encoding bridges to
-  `Turing.MultiTapeTM.encList`.
+  `PaperLib.Computability.encList`.
 - `PaperLib.Computability.getElem?_flatMap_const`,
   `PaperLib.Computability.length_flatMap_const`,
   `PaperLib.Computability.getD_flatMap_const`,
@@ -73,7 +73,7 @@ bridges, constant-width list-flattening lemmas, and implicit-encoding curried co
 
 ## Tags
 
-polynomial time, Turing machine, multi-tape, encoding bridge, polytime tactic
+polynomial time, Turing machine, multi-tape, encoding bridge
 -/
 
 public section
@@ -81,23 +81,115 @@ public section
 namespace PaperLib.Computability
 
 open _root_.Computability
-open Turing.MultiTapeTM
+
+/-! ### 0. Self-Contained Prefix-Free Binary Embeddings -/
+
+/-- Prefix-free binary framing: each payload bit `b` is encoded as `[true, b]`, terminated by
+`[false]`. -/
+@[expose] def frameBits (w : List Bool) : List Bool :=
+  w.flatMap (fun b ↦ [true, b]) ++ [false]
+
+@[simp]
+theorem frameBits_nil : frameBits [] = [false] := rfl
+
+@[simp]
+theorem frameBits_cons (b : Bool) (w : List Bool) :
+    frameBits (b :: w) = true :: b :: frameBits w := rfl
+
+private theorem frameBits_append_inj :
+    ∀ {u₁ u₂ v₁ v₂ : List Bool},
+      frameBits u₁ ++ v₁ = frameBits u₂ ++ v₂ → u₁ = u₂ ∧ v₁ = v₂
+  | [], [], _, _, h => ⟨rfl, (List.cons.inj h).2⟩
+  | [], _ :: _, _, _, h => by simp at h
+  | _ :: _, [], _, _, h => by simp at h
+  | b₁ :: u₁, b₂ :: u₂, v₁, v₂, h => by
+    simp only [frameBits_cons, List.cons_append, List.cons.injEq, true_and] at h
+    rcases frameBits_append_inj h.2 with ⟨hu, hv⟩
+    exact ⟨by rw [h.1, hu], hv⟩
+
+/-- Identity embedding of raw bit strings. -/
+@[expose] def encBits : List Bool ↪ List Bool :=
+  Function.Embedding.refl _
+
+/-- Single-bit embedding of Booleans. -/
+@[expose] def encBool : Bool ↪ List Bool where
+  toFun b := [b]
+  inj' _ _ h := (List.cons.inj h).1
+
+/-- Unary binary embedding `n ↦ List.replicate n true`. -/
+@[expose] def encUnary : ℕ ↪ List Bool where
+  toFun n := List.replicate n true
+  inj' _ _ h := by simpa using congrArg List.length h
+
+@[simp]
+theorem encUnary_apply (n : ℕ) : encUnary n = List.replicate n true := rfl
+
+/-- Prefix-free pair embedding `frameBits (encA p.1) ++ encB p.2`. -/
+def encPair {α β : Type} (encA : α ↪ List Bool) (encB : β ↪ List Bool) :
+    α × β ↪ List Bool where
+  toFun p := frameBits (encA p.1) ++ encB p.2
+  inj' := fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h ↦ by
+    rcases frameBits_append_inj h with ⟨ha, hb⟩
+    exact Prod.ext (encA.injective ha) (encB.injective hb)
+
+@[simp]
+theorem encPair_apply {α β : Type} (encA : α ↪ List Bool) (encB : β ↪ List Bool) (p : α × β) :
+    encPair encA encB p = frameBits (encA p.1) ++ encB p.2 := by rfl
+
+private theorem encList_inj_aux {α : Type} (enc : α ↪ List Bool) :
+    ∀ {xs ys : List α},
+      xs.flatMap (fun x ↦ frameBits (enc x)) = ys.flatMap (fun y ↦ frameBits (enc y)) →
+      xs = ys
+  | [], [], _ => rfl
+  | [], y :: ys, h => by
+    simp only [List.flatMap_nil, List.flatMap_cons] at h
+    have hpos : 0 < (frameBits (enc y) ++ ys.flatMap (fun z ↦ frameBits (enc z))).length := by
+      simp [frameBits]
+    rw [← h] at hpos
+    simp at hpos
+  | x :: xs, [], h => by
+    simp only [List.flatMap_nil, List.flatMap_cons] at h
+    have hpos : 0 < (frameBits (enc x) ++ xs.flatMap (fun z ↦ frameBits (enc z))).length := by
+      simp [frameBits]
+    rw [h] at hpos
+    simp at hpos
+  | x :: xs, y :: ys, h => by
+    simp only [List.flatMap_cons] at h
+    rcases frameBits_append_inj h with ⟨hxy, hrest⟩
+    exact congrArg₂ List.cons (enc.injective hxy) (encList_inj_aux enc hrest)
+
+/-- Prefix-free list embedding concatenating `frameBits (enc x)` for each element. -/
+def encList {α : Type} (enc : α ↪ List Bool) : List α ↪ List Bool where
+  toFun xs := xs.flatMap fun x ↦ frameBits (enc x)
+  inj' _ _ h := encList_inj_aux enc h
+
+@[simp]
+theorem encList_nil {α : Type} (enc : α ↪ List Bool) : encList enc [] = [] := by rfl
+
+@[simp]
+theorem encList_cons {α : Type} (enc : α ↪ List Bool) (x : α) (xs : List α) :
+    encList enc (x :: xs) = frameBits (enc x) ++ encList enc xs := by rfl
+
+/-- Binary polynomial-time computability between injective binary embeddings. -/
+@[expose] def MultiTapePolyTime {α β : Type} (f : α → β)
+    (encIn : α ↪ List Bool) (encOut : β ↪ List Bool) : Prop :=
+  _root_.Computability.ComputableInPolyTime encIn encOut f
 
 /-! ### 1. Multi-Tape to Multi-Stack Transfer and Encoding Bridges -/
 
-/-- Transfer a `CslibFrontier` binary multi-tape polynomial-time certificate directly to
-`Computability.ComputableInPolyTime` under the same injective binary embeddings. -/
+/-- Transfer a binary polynomial-time certificate directly to `Computability.ComputableInPolyTime`
+under the same injective binary embeddings. -/
 theorem computableInPolyTime_of_multiTape {α β : Type}
     {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {f : α → β}
-    (h : Turing.MultiTapeTM.ComputableInPolyTime f encIn encOut) :
+    (h : MultiTapePolyTime f encIn encOut) :
     _root_.Computability.ComputableInPolyTime encIn encOut f :=
-  h.exists_tm2ComputableInPolyTime.elim fun tm _ ↦ computableInPolyTime_iff.mpr ⟨tm⟩
+  h
 
-/-- Word-level transfer from `CslibFrontier` multi-tape polynomial-time computability to arbitrary
-(not necessarily injective) binary word encodings `ea : α → List Bool` and `eb : β → List Bool`. -/
+/-- Word-level transfer from binary polynomial-time computability to arbitrary (not necessarily
+injective) binary word encodings `ea : α → List Bool` and `eb : β → List Bool`. -/
 theorem computableInPolyTime_of_multiTape_word {α β : Type}
     {ea : α → List Bool} {eb : β → List Bool} {f : α → β} {g : List Bool → List Bool}
-    (hg : Turing.MultiTapeTM.ComputableInPolyTime g encBits encBits)
+    (hg : MultiTapePolyTime g encBits encBits)
     (heq : ∀ x, eb (f x) = g (ea x)) :
     _root_.Computability.ComputableInPolyTime ea eb f :=
   (computableInPolyTime_of_multiTape hg).reencode heq
@@ -128,7 +220,7 @@ theorem computableInPolyTime_of_encode_eq {α β γ αΓ βΓ : Type}
   computableInPolyTime_reencode_along hf id (fun _ ↦ rfl) heq
 
 /-- Bidirectional polynomial-time encoding bridge between a finite-alphabet encoding
-`ea : α → List αΓ` and a `CslibFrontier` injective binary embedding `enc : α ↪ List Bool`. -/
+`ea : α → List αΓ` and an injective binary embedding `enc : α ↪ List Bool`. -/
 class HasCslibEncoding {α αΓ : Type} (ea : α → List αΓ) (enc : outParam (α ↪ List Bool)) :
     Prop where
   /-- Polynomial-time translation from `ea` to `enc`. -/
@@ -142,7 +234,7 @@ theorem HasCslibEncoding.of_eq {α : Type} {ea : α → List Bool} {enc : α ↪
   to_cslib := (computableInPolyTime_id (id : List Bool → List Bool)).reencode fun a ↦ (h a).symm
   of_cslib := (computableInPolyTime_id (id : List Bool → List Bool)).reencode h
 
-/-- Every `CslibFrontier` binary embedding bridges trivially to itself. -/
+/-- Every injective binary embedding bridges trivially to itself. -/
 instance instHasCslibEncodingEmb {α : Type} (enc : α ↪ List Bool) :
     HasCslibEncoding (fun a ↦ enc a) enc :=
   HasCslibEncoding.of_eq fun _ ↦ rfl
@@ -164,6 +256,162 @@ instance instHasCslibEncodingUnary : HasCslibEncoding unaryUnit encUnary where
   of_cslib := (computableInPolyTime_map (fun _ : Bool ↦ ())).reencode fun n ↦ by
     rw [unaryUnit_def, encUnary_apply, List.map_replicate]; rfl
 
+private theorem flatMap_range_getD {α β : Type*} (w : List α) (d : α) (f : α → List β) :
+    (List.range w.length).flatMap (fun i ↦ f (w.getD i d)) = w.flatMap f := by
+  induction w with
+  | nil => simp
+  | cons a as ih =>
+    rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map,
+      List.flatMap_cons]
+    simpa using congrArg (f a ++ ·) ih
+
+private theorem length_flatMap_pair (u : List Bool) :
+    (u.flatMap (fun b ↦ [true, b])).length = 2 * u.length := by
+  induction u with
+  | nil => simp
+  | cons _ _ ih => simp [List.flatMap_cons, ih]; omega
+
+private theorem computableInPolyTime_frameBits :
+    _root_.Computability.ComputableInPolyTime (id : List Bool → List Bool) id frameBits := by
+  let hf : _root_.Computability.ComputableInPolyTime
+      (encodeProdList (id : List Bool → List Bool) unaryUnit) (id : List Bool → List Bool)
+      (fun p : List Bool × ℕ ↦ [true, p.1.getD p.2 false]) :=
+    polyTime_list_cons (computableInPolyTime_const _ encodeBool true)
+      (polyTime_list_cons
+        (polyTime_list_getD (computableInPolyTime_fst _ _) (computableInPolyTime_snd _ _))
+        (computableInPolyTime_const _ id []))
+  have hbody := (computableInPolyTime_length (id : List Bool → List Bool)).build_flatMap_bool hf
+  exact (polyTime_list_append hbody (computableInPolyTime_const _ id [false])).of_eq fun w ↦ by
+    simp only [frameBits, id_eq]
+    rw [flatMap_range_getD w false (fun b ↦ [true, b])]
+
+private def unframeFstStep (p : (List Bool × ℕ) × List Bool) : List Bool :=
+  if p.2.headD false then p.2
+  else if p.1.1.getD (2 * p.1.2) false then
+    false :: p.1.1.getD (2 * p.1.2 + 1) false :: p.2.tail
+  else
+    true :: p.2.tail
+
+private theorem iterUnary_unframeFstStep (u v : List Bool) (k : ℕ) :
+    iterUnary unframeFstStep (fun _ ↦ [false]) (frameBits u ++ v) k =
+      if k ≤ u.length then false :: (u.take k).reverse else true :: u.reverse := by
+  induction k with
+  | zero => simp [iterUnary_zero]
+  | succ k ih =>
+    rw [iterUnary_succ, ih]
+    by_cases hk : k < u.length
+    · have hk' : k ≤ u.length := Nat.le_of_lt hk
+      have hk1 : k + 1 ≤ u.length := hk
+      simp only [hk', hk1, ↓reduceIte]
+      have hget0 : (frameBits u ++ v).getD (2 * k) false = true := by
+        have hlen : 2 * k < (u.flatMap (fun b ↦ [true, b])).length := by
+          rw [length_flatMap_pair]; omega
+        rw [frameBits, List.append_assoc, List.getD_eq_getElem?_getD,
+          List.getElem?_append_left hlen]
+        have hget : ∀ (w : List Bool) (j : ℕ), j < w.length →
+            (w.flatMap (fun b ↦ [true, b]))[2 * j]? = some true := by
+          intro w
+          induction w with
+          | nil => intro _ h; simp at h
+          | cons b bs ihw =>
+            intro j hj
+            cases j with
+            | zero => simp
+            | succ j =>
+              have hj' : j < bs.length := by simpa using hj
+              simpa [List.flatMap_cons, show 2 * (j + 1) = 2 * j + 2 by omega] using ihw j hj'
+        rw [hget u k hk]; rfl
+      have hget1 : (frameBits u ++ v).getD (2 * k + 1) false = u[k]'hk := by
+        have hlen : 2 * k + 1 < (u.flatMap (fun b ↦ [true, b])).length := by
+          rw [length_flatMap_pair]; omega
+        rw [frameBits, List.append_assoc, List.getD_eq_getElem?_getD,
+          List.getElem?_append_left hlen]
+        have hget : ∀ (w : List Bool) (j : ℕ) (hj : j < w.length),
+            (w.flatMap (fun b ↦ [true, b]))[2 * j + 1]? = some (w[j]'hj) := by
+          intro w
+          induction w with
+          | nil => intro _ h; simp at h
+          | cons b bs ihw =>
+            intro j hj
+            cases j with
+            | zero => simp
+            | succ j =>
+              have hj' : j < bs.length := by simpa using hj
+              simpa [List.flatMap_cons, show 2 * (j + 1) + 1 = 2 * j + 1 + 2 by omega] using
+                ihw j hj'
+        rw [hget u k hk]; rfl
+      simp only [unframeFstStep, List.headD_cons, Bool.false_eq_true, ↓reduceIte, hget0, hget1,
+        List.tail_cons, List.take_succ_eq_append_getElem hk, List.reverse_append,
+        List.reverse_cons, List.reverse_nil, List.nil_append, List.singleton_append]
+    · by_cases heq : k = u.length
+      · subst heq
+        have hnot : ¬ u.length + 1 ≤ u.length := by omega
+        simp only [le_refl, hnot, ↓reduceIte]
+        have hget0 : (frameBits u ++ v).getD (2 * u.length) false = false := by
+          have hlen : (u.flatMap (fun b ↦ [true, b])).length = 2 * u.length :=
+            length_flatMap_pair u
+          rw [frameBits, List.append_assoc, List.getD_eq_getElem?_getD,
+            List.getElem?_append_right (by omega), hlen, Nat.sub_self]
+          simp
+        simp only [unframeFstStep, List.headD_cons, Bool.false_eq_true, ↓reduceIte, hget0,
+          List.tail_cons, List.take_length]
+      · have hgt : ¬ k ≤ u.length := by omega
+        have hgt' : ¬ k + 1 ≤ u.length := by omega
+        simp only [hgt, hgt', ↓reduceIte, unframeFstStep, List.headD_cons]
+
+private theorem length_iterUnary_unframeFstStep (bs : List Bool) (k : ℕ) :
+    (iterUnary unframeFstStep (fun _ ↦ [false]) bs k).length ≤ k + 1 := by
+  induction k with
+  | zero => simp [iterUnary_zero]
+  | succ k ih =>
+    rw [iterUnary_succ]
+    simp only [unframeFstStep]
+    split_ifs
+    · omega
+    · simp only [List.length_cons, List.length_tail]; omega
+    · simp only [List.length_cons, List.length_tail]; omega
+
+private theorem computableInPolyTime_unframeFst :
+    _root_.Computability.ComputableInPolyTime (id : List Bool → List Bool) id
+      (fun bs : List Bool ↦ (iterUnary unframeFstStep (fun _ ↦ [false]) bs bs.length).tail.reverse)
+        := by
+  let hfst := computableInPolyTime_fst (encodeProdList (id : List Bool → List Bool) unaryUnit)
+    (id : List Bool → List Bool)
+  let hsnd := computableInPolyTime_snd (encodeProdList (id : List Bool → List Bool) unaryUnit)
+    (id : List Bool → List Bool)
+  let hbs := hfst.comp (computableInPolyTime_fst (id : List Bool → List Bool) unaryUnit)
+  let hk := hfst.comp (computableInPolyTime_snd (id : List Bool → List Bool) unaryUnit)
+  let h2k := polyTime_mul (computableInPolyTime_const _ unaryUnit 2) hk
+  let h2k1 := polyTime_add h2k (computableInPolyTime_const _ unaryUnit 1)
+  let hdone := hsnd.comp computableInPolyTime_list_headD
+  let htail := hsnd.comp computableInPolyTime_list_tail
+  let hstep : _root_.Computability.ComputableInPolyTime
+      (encodeProdList (encodeProdList (id : List Bool → List Bool) unaryUnit)
+        (id : List Bool → List Bool))
+      (id : List Bool → List Bool) unframeFstStep :=
+    ComputableInPolyTime.ite hdone hsnd
+      (ComputableInPolyTime.ite (polyTime_list_getD hbs h2k)
+        (polyTime_list_cons (computableInPolyTime_const _ encodeBool false)
+          (polyTime_list_cons (polyTime_list_getD hbs h2k1) htail))
+        (polyTime_list_cons (computableInPolyTime_const _ encodeBool true) htail))
+  have hiter := (computableInPolyTime_length (id : List Bool → List Bool)).iterate_unary
+    (computableInPolyTime_const _ id [false]) hstep (Polynomial.X + Polynomial.C 1)
+    fun bs j hj ↦ by
+      have h1 := length_iterUnary_unframeFstStep bs j
+      simp only [id_eq] at hj
+      simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C, id_eq]
+      omega
+  exact (hiter.comp computableInPolyTime_list_tail).comp computableInPolyTime_list_reverse
+
+private theorem unframeFst_eq (u v : List Bool) :
+    (iterUnary unframeFstStep (fun _ ↦ [false]) (frameBits u ++ v)
+      (frameBits u ++ v).length).tail.reverse = u := by
+  have hlen : ¬ (frameBits u ++ v).length ≤ u.length := by
+    simp only [frameBits, List.length_append, length_flatMap_pair, List.length_singleton]
+    omega
+  rw [iterUnary_unframeFstStep u v (frameBits u ++ v).length]
+  simp only [hlen, ↓reduceIte, List.tail_cons, List.reverse_reverse]
+
 /-- Disjoint-sum product encoding `encodeProdList ea eb` bridges to framed pair encoding
 `encPair encA encB` whenever `ea` and `eb` bridge to `encA` and `encB`. -/
 instance instHasCslibEncodingProd {α β αΓ βΓ : Type} [Finite αΓ] [Finite βΓ]
@@ -173,98 +421,299 @@ instance instHasCslibEncodingProd {α β αΓ βΓ : Type} [Finite αΓ] [Finite
     HasCslibEncoding (encodeProdList ea eb) (encPair encA encB) where
   to_cslib := by
     have hfst : _root_.Computability.ComputableInPolyTime (encodeProdList ea eb)
-        (id : List Bool → List Bool) (fun p ↦ Turing.MultiTapeTM.frame (encA p.fst)) :=
+        (id : List Bool → List Bool) (fun p ↦ frameBits (encA p.fst)) :=
       ((computableInPolyTime_fst ea eb).comp ha.to_cslib).comp
-        (computableInPolyTime_of_multiTape (Turing.MultiTapeTM.ComputableInPolyTime.bitsFrame encA))
+        (computableInPolyTime_reencode_along computableInPolyTime_frameBits encA
+          (fun _ ↦ rfl) (fun _ ↦ rfl))
     have hsnd : _root_.Computability.ComputableInPolyTime (encodeProdList ea eb)
         (id : List Bool → List Bool) (fun p ↦ encB p.snd) :=
       ((computableInPolyTime_snd ea eb).comp hb.to_cslib).comp
-        (computableInPolyTime_of_multiTape
-          (Turing.MultiTapeTM.ComputableInPolyTime.of_eq (f := fun b ↦ encB b)
-            (encIn := encB) (encOut := encBits) fun _ ↦ rfl))
+        (computableInPolyTime_reencode_along (computableInPolyTime_id (id : List Bool → List Bool))
+          encB (fun _ ↦ rfl) (fun _ ↦ rfl))
     exact computableInPolyTime_of_encode_eq
       ((hfst.prodMk hsnd).comp computableInPolyTime_list_append) fun p ↦ by simp [encPair_apply]
   of_cslib := by
+    have hfstRaw : _root_.Computability.ComputableInPolyTime (encPair encA encB) encA Prod.fst :=
+      computableInPolyTime_unframeFst.reencode fun p ↦ (unframeFst_eq (encA p.1) (encB p.2)).symm
     have hfst : _root_.Computability.ComputableInPolyTime (encPair encA encB) ea Prod.fst :=
-      (computableInPolyTime_of_multiTape
-        (Turing.MultiTapeTM.ComputableInPolyTime.fst encA encB)).comp ha.of_cslib
+      hfstRaw.comp ha.of_cslib
+    have hdrop : _root_.Computability.ComputableInPolyTime (id : List Bool → List Bool) id
+        (fun bs : List Bool ↦
+          bs.drop (2 * (iterUnary unframeFstStep (fun _ ↦ [false]) bs
+            bs.length).tail.reverse.length + 1)) :=
+      polyTime_list_drop (computableInPolyTime_id _)
+        (polyTime_add
+          (polyTime_mul (computableInPolyTime_const _ unaryUnit 2)
+            (computableInPolyTime_unframeFst.comp (computableInPolyTime_length _)))
+          (computableInPolyTime_const _ unaryUnit 1))
+    have hsndRaw : _root_.Computability.ComputableInPolyTime (encPair encA encB) encB Prod.snd :=
+      hdrop.reencode fun p ↦ by
+        simp only [encPair_apply, unframeFst_eq]
+        have hlen : (frameBits (encA p.1)).length = 2 * (encA p.1).length + 1 := by
+          simp only [frameBits, List.length_append, length_flatMap_pair, List.length_singleton]
+        rw [← hlen, List.drop_left]
     have hsnd : _root_.Computability.ComputableInPolyTime (encPair encA encB) eb Prod.snd :=
-      (computableInPolyTime_of_multiTape
-        (Turing.MultiTapeTM.ComputableInPolyTime.snd encA encB)).comp hb.of_cslib
+      hsndRaw.comp hb.of_cslib
     exact (hfst.prodMk hsnd).of_eq fun _ ↦ rfl
 
-/-- Transfer any `CslibFrontier` binary multi-tape polynomial-time certificate to
-`Computability.ComputableInPolyTime` along synthesized `HasCslibEncoding` bridges. -/
+/-- Transfer any binary polynomial-time certificate to `Computability.ComputableInPolyTime`
+along synthesized `HasCslibEncoding` bridges. -/
 theorem computableInPolyTime_of_cslib {α β αΓ βΓ : Type}
     {ea : α → List αΓ} {eb : β → List βΓ}
     {encA : α ↪ List Bool} {encB : β ↪ List Bool} {f : α → β}
     [ha : HasCslibEncoding ea encA] [hb : HasCslibEncoding eb encB]
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f encA encB) :
+    (hf : MultiTapePolyTime f encA encB) :
     _root_.Computability.ComputableInPolyTime ea eb f :=
   (ha.to_cslib.comp (computableInPolyTime_of_multiTape hf)).comp hb.of_cslib
 
-private def framedListUnpadStep (s : (Bool × Bool) × List Bool) (b : Bool) :
-    (Bool × Bool) × List Bool :=
-  if !s.fst.fst then
-    if b then ((true, true), s.snd ++ [true]) else ((true, false), s.snd ++ [false])
-  else if s.fst.snd then ((false, false), s.snd ++ [b])
-  else ((false, false), s.snd)
+private def unpadPairChunk (bs : List Bool) (i : ℕ) : List Bool :=
+  if bs.getD (2 * i) false then [true, bs.getD (2 * i + 1) false] else [false]
 
-private theorem foldl_framedListUnpadStep_frame (w acc : List Bool) :
-    (Turing.MultiTapeTM.frame w ++ [false]).foldl framedListUnpadStep ((false, false), acc) =
-      ((false, false), acc ++ Turing.MultiTapeTM.frame w) := by
-  induction w generalizing acc with
-  | nil => rfl
+private theorem unpadPairs_append (u v : List Bool) (hu : Even u.length) :
+    (List.range ((u ++ v).length / 2)).flatMap (unpadPairChunk (u ++ v)) =
+      (List.range (u.length / 2)).flatMap (unpadPairChunk u) ++
+        (List.range (v.length / 2)).flatMap (unpadPairChunk v) := by
+  rcases hu with ⟨m, hm⟩
+  have hlen : (u ++ v).length / 2 = m + v.length / 2 := by
+    rw [List.length_append, hm]; omega
+  rw [hlen, show u.length / 2 = m by omega, List.range_add, List.flatMap_append, List.flatMap_map]
+  congr 1
+  · refine List.flatMap_congr fun i hi ↦ ?_
+    have hi' : i < m := List.mem_range.mp hi
+    simp only [unpadPairChunk, List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (show 2 * i < u.length by omega),
+      List.getElem?_append_left (show 2 * i + 1 < u.length by omega)]
+  · refine List.flatMap_congr fun i _ ↦ ?_
+    simp only [unpadPairChunk, List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (show u.length ≤ 2 * (m + i) by omega),
+      List.getElem?_append_right (show u.length ≤ 2 * (m + i) + 1 by omega),
+      show 2 * (m + i) - u.length = 2 * i by omega,
+      show 2 * (m + i) + 1 - u.length = 2 * i + 1 by omega]
+
+private theorem unpadPairs_block (w : List Bool) :
+    let blk := w.flatMap (fun b ↦ [true, b]) ++ [false, false]
+    (List.range (blk.length / 2)).flatMap (unpadPairChunk blk) = frameBits w := by
+  induction w with
+  | nil => simp [unpadPairChunk, frameBits]
   | cons b w ih =>
-    simp only [Turing.MultiTapeTM.frame_cons, List.cons_append, List.foldl_cons,
-      framedListUnpadStep, Bool.not_false, ↓reduceIte, Bool.not_true, Bool.false_eq_true]
-    simpa [List.append_assoc] using ih (acc ++ [true, b])
+    have hcons : (b :: w).flatMap (fun b ↦ [true, b]) ++ [false, false] =
+        [true, b] ++ (w.flatMap (fun b ↦ [true, b]) ++ [false, false]) := by simp
+    dsimp only at ih ⊢
+    rw [hcons, unpadPairs_append [true, b] _ ⟨1, rfl⟩, ih]
+    simp [unpadPairChunk, frameBits_cons]
 
-private theorem foldl_framedListUnpadStep_list {α : Type} (enc : α ↪ List Bool)
-    (xs : List α) (acc : List Bool) :
-    (xs.flatMap fun x ↦ (enc x).flatMap (fun b ↦ [true, b]) ++ [false, false]).foldl
-        framedListUnpadStep ((false, false), acc) =
-      ((false, false), acc ++ encList enc xs) := by
-  induction xs generalizing acc with
-  | nil => simp
+private theorem unpadPairs_framedList {α : Type} (enc : α ↪ List Bool) (xs : List α) :
+    let s := xs.flatMap fun x ↦ (enc x).flatMap (fun b ↦ [true, b]) ++ [false, false]
+    (List.range (s.length / 2)).flatMap (unpadPairChunk s) = encList enc xs := by
+  induction xs with
+  | nil => simp [encList_nil]
   | cons x xs ih =>
-    have hblk : (enc x).flatMap (fun b ↦ [true, b]) ++ [false, false] =
-        Turing.MultiTapeTM.frame (enc x) ++ [false] := by
-      simp [Turing.MultiTapeTM.frame, List.append_assoc]
-    rw [List.flatMap_cons, List.foldl_append, hblk, foldl_framedListUnpadStep_frame, ih,
-      Turing.MultiTapeTM.encList_cons, List.append_assoc]
+    have heven : Even ((enc x).flatMap (fun b ↦ [true, b]) ++ [false, false]).length := by
+      refine ⟨(enc x).length + 1, ?_⟩
+      simp only [List.length_append, length_flatMap_pair, List.length_cons, List.length_nil]
+      omega
+    dsimp only at ih ⊢
+    rw [List.flatMap_cons, unpadPairs_append _ _ heven, unpadPairs_block, ih, encList_cons]
+
+private def padFramedStep (p : (List Bool × ℕ) × List Bool) : List Bool :=
+  let b := p.1.1.getD p.1.2 false
+  if p.2.headD false then
+    false :: b :: p.2.tail
+  else if b then
+    true :: true :: p.2.tail
+  else
+    false :: false :: false :: p.2.tail
+
+private theorem iterUnary_padFramedStep_prefix (u v : List Bool) (init : List Bool)
+    {k : ℕ} (hk : k ≤ u.length) :
+    iterUnary padFramedStep (fun _ ↦ init) (u ++ v) k =
+      iterUnary padFramedStep (fun _ ↦ init) u k := by
+  induction k with
+  | zero => simp [iterUnary_zero]
+  | succ k ih =>
+    rw [iterUnary_succ, iterUnary_succ, ih (by omega)]
+    simp only [padFramedStep, List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (show k < u.length by omega)]
+
+private theorem iterUnary_padFramedStep_append (u v : List Bool) (init : List Bool) (k : ℕ) :
+    iterUnary padFramedStep (fun _ ↦ init) (u ++ v) (u.length + k) =
+      iterUnary padFramedStep
+        (fun _ ↦ iterUnary padFramedStep (fun _ ↦ init) u u.length) v k := by
+  induction k with
+  | zero => simpa using iterUnary_padFramedStep_prefix u v init le_rfl
+  | succ k ih =>
+    rw [← Nat.add_assoc, iterUnary_succ, ih, iterUnary_succ]
+    simp only [padFramedStep, List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (Nat.le_add_right u.length k), Nat.add_sub_cancel_left]
+
+private theorem iterUnary_padFramedStep_frame (w acc : List Bool) :
+    iterUnary padFramedStep (fun _ ↦ false :: acc) (frameBits w) (frameBits w).length =
+      false :: ((w.flatMap (fun b ↦ [true, b]) ++ [false, false]).reverse ++ acc) := by
+  induction w generalizing acc with
+  | nil => simp [frameBits, iterUnary_succ, iterUnary_zero, padFramedStep]
+  | cons b w ih =>
+    have hEq : frameBits (b :: w) = [true, b] ++ frameBits w := rfl
+    rw [hEq, List.length_append, iterUnary_padFramedStep_append [true, b] (frameBits w)]
+    have h2 : iterUnary padFramedStep (fun _ ↦ false :: acc) [true, b] ([true,
+      b] : List Bool).length =
+        false :: (b :: true :: acc) := by
+      simp [iterUnary_succ, iterUnary_zero, padFramedStep]
+    rw [h2, ih (b :: true :: acc)]
+    simp [List.append_assoc]
+
+private theorem iterUnary_padFramedStep_list {α : Type} (enc : α ↪ List Bool)
+    (xs : List α) (acc : List Bool) :
+    iterUnary padFramedStep (fun _ ↦ false :: acc) (encList enc xs) (encList enc xs).length =
+      false ::
+        ((xs.flatMap fun x ↦ (enc x).flatMap (fun b ↦ [true, b]) ++ [false, false]).reverse
+          ++ acc) := by
+  induction xs generalizing acc with
+  | nil => simp [iterUnary_zero]
+  | cons x xs ih =>
+    rw [encList_cons, List.length_append,
+      iterUnary_padFramedStep_append (frameBits (enc x)) (encList enc xs),
+      iterUnary_padFramedStep_frame (enc x) acc, ih]
+    simp [List.append_assoc]
+
+private theorem length_iterUnary_padFramedStep (bs : List Bool) (k : ℕ) :
+    (iterUnary padFramedStep (fun _ ↦ [false]) bs k).length ≤ 2 * k + 1 := by
+  induction k with
+  | zero => simp [iterUnary_zero]
+  | succ k ih =>
+    rw [iterUnary_succ]
+    simp only [padFramedStep]
+    split_ifs <;> simp <;> omega
 
 /-- Bridge any doubly-terminated framed binary list encoding (`[true, b]` per bit followed by
 `[false, false]`, such as `encodeBinaryNatList`, `encodeBinaryIntList`, or `encodeFramedBoolLists`)
-to `Turing.MultiTapeTM.encList enc`. -/
+to `PaperLib.Computability.encList enc`. -/
 theorem HasCslibEncoding.of_framedList {α : Type} {eList : List α → List Bool}
     {enc : α ↪ List Bool}
     (heq : ∀ xs,
       eList xs = xs.flatMap fun x ↦ (enc x).flatMap (fun b ↦ [true, b]) ++ [false, false]) :
     HasCslibEncoding eList (encList enc) where
   to_cslib := by
-    have hstep : Turing.MultiTapeTM.ComputableInPolyTime
-        (fun p : ((Bool × Bool) × List Bool) × Bool ↦ framedListUnpadStep p.fst p.snd)
-        (encPair (encPair (encPair encBool encBool) encBits) encBool)
-        (encPair (encPair encBool encBool) encBits) := by
-      polytime [framedListUnpadStep]
-    have hfold : Turing.MultiTapeTM.ComputableInPolyTime
-        (fun bs : List Bool ↦ (bs.foldl framedListUnpadStep ((false, false), [])).snd)
-        encBits encBits :=
-      (Turing.MultiTapeTM.ComputableInPolyTime.snd (encPair encBool encBool) encBits).comp <|
-        Turing.MultiTapeTM.ComputableInPolyTime.foldl_of_bounded_growth (encA := encBool)
-          (encL := encBits) (encB := encPair (encPair encBool encBool) encBits) (growth := 1)
-          (by polytime) (by polytime) hstep fun ⟨⟨st₁, st₂⟩, acc⟩ b ↦ by
-            cases st₁ <;> cases st₂ <;> cases b <;> simp [framedListUnpadStep]
-    exact computableInPolyTime_of_multiTape_word hfold fun xs ↦ by
-      simp [heq xs, foldl_framedListUnpadStep_list]
+    let hbs := computableInPolyTime_fst (id : List Bool → List Bool) unaryUnit
+    let hi := computableInPolyTime_snd (id : List Bool → List Bool) unaryUnit
+    let h2i := polyTime_mul (computableInPolyTime_const _ unaryUnit 2) hi
+    let h2i1 := polyTime_add h2i (computableInPolyTime_const _ unaryUnit 1)
+    let hchunk : _root_.Computability.ComputableInPolyTime
+        (encodeProdList (id : List Bool → List Bool) unaryUnit) (id : List Bool → List Bool)
+        (fun p : List Bool × ℕ ↦ unpadPairChunk p.1 p.2) :=
+      ComputableInPolyTime.ite (polyTime_list_getD hbs h2i)
+        (polyTime_list_cons (computableInPolyTime_const _ encodeBool true)
+          (polyTime_list_cons (polyTime_list_getD hbs h2i1) (computableInPolyTime_const _ id [])))
+        (computableInPolyTime_const _ id [false])
+    let hhalf : _root_.Computability.ComputableInPolyTime (id : List Bool → List Bool) unaryUnit
+        (fun bs : List Bool ↦ bs.length / 2) :=
+      ((computableInPolyTime_length (id : List Bool → List Bool)).prodMk
+        (computableInPolyTime_const _ unaryUnit 2)).comp computableInPolyTime_div_unary
+    have hbuild := hhalf.build_flatMap_bool hchunk
+    exact hbuild.reencode fun xs ↦ by
+      simp only [id_eq, heq xs, unpadPairs_framedList]
   of_cslib := by
-    have h : Turing.MultiTapeTM.ComputableInPolyTime
-        (fun xs : List α ↦ xs.flatMap fun x ↦ Turing.MultiTapeTM.frame (enc x) ++ [false])
-        (encList enc) encBits :=
-      Turing.MultiTapeTM.ComputableInPolyTime.flatMapToBitsWithInput (by polytime) (by polytime)
-    exact computableInPolyTime_of_encode_eq (computableInPolyTime_of_multiTape h) fun xs ↦ by
-      simp [heq xs, Turing.MultiTapeTM.frame, List.append_assoc]
+    let hfst := computableInPolyTime_fst (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool)
+    let hsnd := computableInPolyTime_snd (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool)
+    let hbs := hfst.comp (computableInPolyTime_fst (id : List Bool → List Bool) unaryUnit)
+    let hi := hfst.comp (computableInPolyTime_snd (id : List Bool → List Bool) unaryUnit)
+    let hb := polyTime_list_getD hbs hi
+    let htail := hsnd.comp computableInPolyTime_list_tail
+    let hstep : _root_.Computability.ComputableInPolyTime
+        (encodeProdList (encodeProdList (id : List Bool → List Bool) unaryUnit)
+          (id : List Bool → List Bool))
+        (id : List Bool → List Bool) padFramedStep :=
+      ComputableInPolyTime.ite (hsnd.comp computableInPolyTime_list_headD)
+        (polyTime_list_cons (computableInPolyTime_const _ encodeBool false)
+          (polyTime_list_cons hb htail))
+        (ComputableInPolyTime.ite hb
+          (polyTime_list_cons (computableInPolyTime_const _ encodeBool true)
+            (polyTime_list_cons (computableInPolyTime_const _ encodeBool true) htail))
+          (polyTime_list_cons (computableInPolyTime_const _ encodeBool false)
+            (polyTime_list_cons (computableInPolyTime_const _ encodeBool false)
+              (polyTime_list_cons (computableInPolyTime_const _ encodeBool false) htail))))
+    have hiter := (computableInPolyTime_length (id : List Bool → List Bool)).iterate_unary
+      (computableInPolyTime_const _ id [false]) hstep
+      (Polynomial.C 2 * Polynomial.X + Polynomial.C 1) fun bs j hj ↦ by
+        have h1 := length_iterUnary_padFramedStep bs j
+        simp only [id_eq] at hj
+        simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
+          Polynomial.eval_X, id_eq]
+        omega
+    exact ((hiter.comp computableInPolyTime_list_tail).comp
+      computableInPolyTime_list_reverse).reencode fun xs ↦ by
+        simp only [id_eq, Function.comp_apply, iterUnary_padFramedStep_list enc xs [],
+          List.append_nil, List.tail_cons, List.reverse_reverse, heq xs]
+
+private def unframeUnaryStep (p : (List Bool × ℕ) × List Bool) : List Bool :=
+  let b := p.1.1.getD p.1.2 false
+  if p.2.headD false then
+    false :: p.2.tail
+  else if b then
+    true :: true :: p.2.tail
+  else
+    false :: false :: p.2.tail
+
+private theorem iterUnary_unframeUnaryStep_prefix (u v : List Bool) (init : List Bool)
+    {k : ℕ} (hk : k ≤ u.length) :
+    iterUnary unframeUnaryStep (fun _ ↦ init) (u ++ v) k =
+      iterUnary unframeUnaryStep (fun _ ↦ init) u k := by
+  induction k with
+  | zero => simp [iterUnary_zero]
+  | succ k ih =>
+    rw [iterUnary_succ, iterUnary_succ, ih (by omega)]
+    simp only [unframeUnaryStep, List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (show k < u.length by omega)]
+
+private theorem iterUnary_unframeUnaryStep_append (u v : List Bool) (init : List Bool) (k : ℕ) :
+    iterUnary unframeUnaryStep (fun _ ↦ init) (u ++ v) (u.length + k) =
+      iterUnary unframeUnaryStep
+        (fun _ ↦ iterUnary unframeUnaryStep (fun _ ↦ init) u u.length) v k := by
+  induction k with
+  | zero => simpa using iterUnary_unframeUnaryStep_prefix u v init le_rfl
+  | succ k ih =>
+    rw [← Nat.add_assoc, iterUnary_succ, ih, iterUnary_succ]
+    simp only [unframeUnaryStep, List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (Nat.le_add_right u.length k), Nat.add_sub_cancel_left]
+
+private theorem iterUnary_unframeUnaryStep_frame (d : ℕ) (acc : List Bool) :
+    iterUnary unframeUnaryStep (fun _ ↦ false :: acc) (frameBits (encUnary d))
+        (frameBits (encUnary d)).length =
+      false :: ((List.replicate d true ++ [false]).reverse ++ acc) := by
+  induction d generalizing acc with
+  | zero => simp [encUnary_apply, frameBits, iterUnary_succ, iterUnary_zero, unframeUnaryStep]
+  | succ d ih =>
+    have hEq : frameBits (encUnary (d + 1)) = [true, true] ++ frameBits (encUnary d) := by
+      simp [encUnary_apply, List.replicate_succ]
+    rw [hEq, List.length_append,
+      iterUnary_unframeUnaryStep_append [true, true] (frameBits (encUnary d))]
+    have h2 : iterUnary unframeUnaryStep (fun _ ↦ false :: acc) [true, true]
+        ([true, true] : List Bool).length = false :: (true :: acc) := by
+      simp [iterUnary_succ, iterUnary_zero, unframeUnaryStep]
+    rw [h2, ih (true :: acc)]
+    simp [List.replicate_succ, List.append_assoc]
+
+private theorem iterUnary_unframeUnaryStep_list (xs : List ℕ) (acc : List Bool) :
+    iterUnary unframeUnaryStep (fun _ ↦ false :: acc) (encList encUnary xs)
+        (encList encUnary xs).length =
+      false :: ((xs.flatMap fun d ↦ List.replicate d true ++ [false]).reverse ++ acc) := by
+  induction xs generalizing acc with
+  | nil => simp [iterUnary_zero]
+  | cons d xs ih =>
+    rw [encList_cons, List.length_append,
+      iterUnary_unframeUnaryStep_append (frameBits (encUnary d)) (encList encUnary xs),
+      iterUnary_unframeUnaryStep_frame d acc, ih]
+    simp [List.append_assoc]
+
+private theorem length_iterUnary_unframeUnaryStep (bs : List Bool) (k : ℕ) :
+    (iterUnary unframeUnaryStep (fun _ ↦ [false]) bs k).length ≤ k + 1 := by
+  induction k with
+  | zero => simp [iterUnary_zero]
+  | succ k ih =>
+    rw [iterUnary_succ]
+    simp only [unframeUnaryStep]
+    split_ifs <;> simp <;> omega
 
 /-- Bridge any `0`-terminated unary-token list encoding
 (`xs.flatMap (fun d ↦ List.replicate d true ++ [false])`) to `encList encUnary`. -/
@@ -272,27 +721,58 @@ theorem HasCslibEncoding.of_unaryTokenList {eList : List ℕ → List Bool}
     (heq : ∀ xs, eList xs = xs.flatMap fun d ↦ List.replicate d true ++ [false]) :
     HasCslibEncoding eList (encList encUnary) where
   to_cslib := by
-    have hmap : Turing.MultiTapeTM.ComputableInPolyTime
-        (fun bs : List Bool ↦ bs.flatMap fun b ↦ if b then [true, true] else [false])
-        encBits encBits :=
-      Turing.MultiTapeTM.ComputableInPolyTime.flatMapToBitsWithInput (by polytime) (by polytime)
-    refine computableInPolyTime_of_multiTape_word hmap fun xs ↦ ?_
+    let hbs := computableInPolyTime_fst (id : List Bool → List Bool) unaryUnit
+    let hi := computableInPolyTime_snd (id : List Bool → List Bool) unaryUnit
+    let hchunk : _root_.Computability.ComputableInPolyTime
+        (encodeProdList (id : List Bool → List Bool) unaryUnit) (id : List Bool → List Bool)
+        (fun p : List Bool × ℕ ↦ if p.1.getD p.2 false then [true, true] else [false]) :=
+      ComputableInPolyTime.ite (polyTime_list_getD hbs hi)
+        (computableInPolyTime_const _ id [true, true])
+        (computableInPolyTime_const _ id [false])
+    have hmap := (computableInPolyTime_length (id : List Bool → List Bool)).build_flatMap_bool
+      hchunk
+    refine hmap.reencode fun xs ↦ ?_
     dsimp only [id_eq]
-    rw [heq xs, List.flatMap_assoc]
+    rw [flatMap_range_getD _ false (fun b ↦ if b then [true, true] else [false]),
+      heq xs, List.flatMap_assoc]
     induction xs with
     | nil => simp
     | cons d xs ih =>
-      rw [List.flatMap_cons, Turing.MultiTapeTM.encList_cons, ih]
+      rw [List.flatMap_cons, encList_cons, ih]
       congr 1
-      rw [List.flatMap_append, Turing.MultiTapeTM.frame, encUnary_apply]
+      rw [List.flatMap_append, frameBits, encUnary_apply]
       simp [List.flatMap_replicate]
   of_cslib := by
-    have h : Turing.MultiTapeTM.ComputableInPolyTime
-        (fun xs : List ℕ ↦ xs.flatMap fun d ↦ encUnary d ++ [false])
-        (encList encUnary) encBits :=
-      Turing.MultiTapeTM.ComputableInPolyTime.flatMapToBitsWithInput (by polytime) (by polytime)
-    exact computableInPolyTime_of_encode_eq (computableInPolyTime_of_multiTape h) fun xs ↦ by
-      simp [heq xs, encUnary_apply]
+    let hfst := computableInPolyTime_fst (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool)
+    let hsnd := computableInPolyTime_snd (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool)
+    let hbs := hfst.comp (computableInPolyTime_fst (id : List Bool → List Bool) unaryUnit)
+    let hi := hfst.comp (computableInPolyTime_snd (id : List Bool → List Bool) unaryUnit)
+    let hb := polyTime_list_getD hbs hi
+    let htail := hsnd.comp computableInPolyTime_list_tail
+    let hstep : _root_.Computability.ComputableInPolyTime
+        (encodeProdList (encodeProdList (id : List Bool → List Bool) unaryUnit)
+          (id : List Bool → List Bool))
+        (id : List Bool → List Bool) unframeUnaryStep :=
+      ComputableInPolyTime.ite (hsnd.comp computableInPolyTime_list_headD)
+        (polyTime_list_cons (computableInPolyTime_const _ encodeBool false) htail)
+        (ComputableInPolyTime.ite hb
+          (polyTime_list_cons (computableInPolyTime_const _ encodeBool true)
+            (polyTime_list_cons (computableInPolyTime_const _ encodeBool true) htail))
+          (polyTime_list_cons (computableInPolyTime_const _ encodeBool false)
+            (polyTime_list_cons (computableInPolyTime_const _ encodeBool false) htail)))
+    have hiter := (computableInPolyTime_length (id : List Bool → List Bool)).iterate_unary
+      (computableInPolyTime_const _ id [false]) hstep (Polynomial.X + Polynomial.C 1)
+      fun bs j hj ↦ by
+        have h1 := length_iterUnary_unframeUnaryStep bs j
+        simp only [id_eq] at hj
+        simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C, id_eq]
+        omega
+    exact ((hiter.comp computableInPolyTime_list_tail).comp
+      computableInPolyTime_list_reverse).reencode fun xs ↦ by
+        simp only [id_eq, Function.comp_apply, iterUnary_unframeUnaryStep_list xs [],
+          List.append_nil, List.tail_cons, List.reverse_reverse, heq xs]
 
 /-! ### 2. Shared List-Indexing and Product-Encoding Lemmas -/
 
@@ -306,7 +786,8 @@ theorem getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : ℕ}
     simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem?_cons_zero, Option.bind_some]
     exact List.getElem?_append_left (by rw [hf a]; exact hj)
   | a :: as, k + 1, j, hj => by
-    rw [List.flatMap_cons, List.getElem?_append_right (by rw [hf]; nlinarith)]
+    rw [List.flatMap_cons,
+      List.getElem?_append_right (by rw [hf, Nat.add_one_mul]; omega)]
     rw [show (k + 1) * m + j - (f a).length = k * m + j by rw [hf, Nat.add_one_mul]; omega]
     exact getElem?_flatMap_const hf as k j hj
 
@@ -480,11 +961,15 @@ theorem papp {f g : α → List Bool}
 
 end PolyCombinators
 
-/-! ### 4. End-to-End Checked `polytime` Witness -/
+/-! ### 4. End-to-End Checked Polynomial-Time Witness -/
 
 example :
     _root_.Computability.ComputableInPolyTime (encodeProdList unaryUnit unaryUnit) encodeBool
       (fun p : ℕ × ℕ ↦ decide (p.fst + p.snd < p.fst * p.snd + 1)) :=
-  computableInPolyTime_of_cslib (by polytime)
+  PolyCombinators.plt
+    (PolyCombinators.padd PolyCombinators.pfst PolyCombinators.psnd)
+    (PolyCombinators.padd
+      (PolyCombinators.pmul PolyCombinators.pfst PolyCombinators.psnd)
+      (PolyCombinators.pconst 1))
 
 end PaperLib.Computability

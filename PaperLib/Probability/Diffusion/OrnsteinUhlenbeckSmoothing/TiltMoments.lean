@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -42,6 +44,11 @@ all-order norm and identity integrability under $P_{v, s}$ for $s > 0$.
   representation for $P = \mu.\mathrm{withDensity}(\mathrm{ENNReal.ofReal} \circ p)$.
 - `PaperLib.ProbabilityTheory.expQuadLinearTilt_tilted_eq`,
   `PaperLib.ProbabilityTheory.expQuadLinearTilt_tilted_eq_of_pos`: tilt semigroup closure.
+
+## References
+
+* Curtis McDonald, *Technical Note on Relating Scores of Tilted Distributions*, arXiv:2604.27196
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,7 +303,7 @@ theorem expQuadLinearTilt_withDensity_ofReal {μ : Measure E} {p : E → ℝ}
   rw [expQuadLinearTilt_def,
     TauCeti.tilted_withDensity hp_meas.ennreal_ofReal
       (measurable_expQuadLinearWeight v s).aemeasurable,
-    TauCeti.Probability.integral_withDensity_ofReal hp_meas hp_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hp_meas hp_nn]
   refine withDensity_congr_ae ?_
   filter_upwards [hp_nn] with x hx
   simp only [smul_eq_mul]
@@ -320,7 +327,7 @@ theorem integral_expQuadLinearTilt_withDensity_ofReal {F : Type*} [NormedAddComm
     (hp_meas.mul (continuous_exp.comp
       (continuous_expQuadLinearWeight v s)).measurable.aemeasurable).div_const _
   rw [expQuadLinearTilt_withDensity_ofReal hp_meas hp_nn v s,
-    TauCeti.Probability.integral_withDensity_ofReal hmeas hnn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hmeas hnn]
 
 /-- Tilt semigroup closure specialized to any finite measure `P` with strictly positive first
 quadratic tilt parameter `0 < s₁`. -/

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.StirlingRightHalf
+public import PaperLib.NumberTheory.LFunctions.RiemannSiegel
 public import Mathlib.NumberTheory.LSeries.HardyZ
 
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
@@ -15,8 +16,8 @@ This module establishes the order-3 (5th-Bernoulli-polynomial) Euler–Maclaurin
 for `riemannZeta s` on the open right half-plane `0 < s.re` (`s ≠ 1`), together with an explicit
 error bound and two evaluation corollaries:
 1. `norm_riemannZeta_sub_zetaEM3_le`: explicit remainder bound for `riemannZeta s - zetaEM3 N s`.
-2. `hardyZ_eq_re_exp_theta_mul_zeta`: exact phase identity
-   `hardyZ t = (exp (riemannSiegelTheta t * I) * riemannZeta (1 / 2 + t * I)).re`.
+2. `abs_hardyZ_sub_em3_le`: approximation bound for `hardyZ t` using `zetaEM3` and an approximate
+   phase `θ` against `RiemannSiegel.theta t`.
 3. `re_riemannZeta_ge_of_em3_interval`: monotonicity-based lower bound for
    `(riemannZeta (σ + t * I)).re` uniformly on an interval `σ ∈ [σ₀, σ₁]`.
 -/
@@ -815,64 +816,49 @@ theorem norm_riemannZeta_sub_zetaEM3_le {N : ℕ} (hN : 1 ≤ N) {s : ℂ} (hre 
   rw [← hrhs_eq]
   exact mul_le_mul_of_nonneg_left htsum_bd (by positivity)
 
-/-- Exact phase identity relating `hardyZ`, `riemannSiegelTheta`, and `riemannZeta`. -/
-theorem hardyZ_eq_re_exp_theta_mul_zeta (t : ℝ) :
-    hardyZ t =
-      (Complex.exp ((riemannSiegelTheta t : ℂ) * I) * riemannZeta (1 / 2 + t * I)).re := by
-  have hs0 : (1 : ℂ) / 2 + t * I ≠ 0 := by
-    intro h
-    have : ((1 : ℂ) / 2 + t * I).re = 0 := by rw [h]; simp
-    simp at this
-  have hL : completedRiemannZeta (1 / 2 + t * I) =
-      Complex.Gammaℝ (1 / 2 + t * I) * riemannZeta (1 / 2 + t * I) := by
-    have hdef := riemannZeta_def_of_ne_zero hs0
-    have hg : Complex.Gammaℝ (1 / 2 + t * I) ≠ 0 := Gammaℝ_ne_zero_of_re_pos (by simp)
-    rw [hdef, mul_div_cancel₀ _ hg]
-  have hC : (hardyZ t : ℂ) =
-      Complex.exp ((riemannSiegelTheta t : ℂ) * I) * riemannZeta (1 / 2 + t * I) := by
-    rw [ofReal_hardyZ, hL, exp_riemannSiegelTheta_mul_I, div_mul_eq_mul_div]
-  have hre := congrArg Complex.re hC
-  simpa using hre
-
 /-- Approximation of `hardyZ t` by the order-3 Euler–Maclaurin sum `zetaEM3 N (1 / 2 + t * I)`
 with an arbitrary approximate phase `θ`. -/
 theorem abs_hardyZ_sub_em3_le {N : ℕ} (hN : 1 ≤ N) (t θ : ℝ) :
     |hardyZ t - (Complex.exp ((θ : ℂ) * I) * zetaEM3 N (1 / 2 + t * I)).re| ≤
-      |riemannSiegelTheta t - θ| * ‖zetaEM3 N (1 / 2 + t * I)‖ +
+      |RiemannSiegel.theta t - θ| * ‖zetaEM3 N (1 / 2 + t * I)‖ +
         (‖(1 / 2 : ℂ) + t * I‖ * ‖(3 / 2 : ℂ) + t * I‖ * ‖(5 / 2 : ℂ) + t * I‖ *
           ‖(7 / 2 : ℂ) + t * I‖ * ‖(9 / 2 : ℂ) + t * I‖) /
           (18000 * (N : ℝ) ^ (9 / 2 : ℝ)) := by
   set s : ℂ := 1 / 2 + t * I
+  set ϑ : ℝ := RiemannSiegel.theta t
   have hs_re : s.re = 1 / 2 := by simp [s]
   have hs_ne : s ≠ 1 := by
     intro h
     have : s.re = 1 := by rw [h]; simp
     linarith
+  have hZ : hardyZ t = (Complex.exp ((ϑ : ℂ) * I) * riemannZeta s).re := by
+    have h := congrArg Complex.re (RiemannSiegel.exp_I_theta_mul_riemannZeta t)
+    rw [mul_comm I (RiemannSiegel.theta t : ℂ)] at h
+    simpa [s, ϑ] using h.symm
   have hdiff : hardyZ t - (Complex.exp ((θ : ℂ) * I) * zetaEM3 N s).re =
-      (Complex.exp ((riemannSiegelTheta t : ℂ) * I) * (riemannZeta s - zetaEM3 N s)).re +
-      ((Complex.exp ((riemannSiegelTheta t : ℂ) * I) - Complex.exp ((θ : ℂ) * I)) *
+      (Complex.exp ((ϑ : ℂ) * I) * (riemannZeta s - zetaEM3 N s)).re +
+      ((Complex.exp ((ϑ : ℂ) * I) - Complex.exp ((θ : ℂ) * I)) *
         zetaEM3 N s).re := by
-    rw [hardyZ_eq_re_exp_theta_mul_zeta]
+    rw [hZ]
     simp only [mul_sub, sub_mul, Complex.sub_re]
     ring
   rw [hdiff]
-  have h1 : |(Complex.exp ((riemannSiegelTheta t : ℂ) * I) * (riemannZeta s - zetaEM3 N s)).re| ≤
+  have h1 : |(Complex.exp ((ϑ : ℂ) * I) * (riemannZeta s - zetaEM3 N s)).re| ≤
       ‖riemannZeta s - zetaEM3 N s‖ := by
     refine (Complex.abs_re_le_norm _).trans ?_
     rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-  have h2 : |((Complex.exp ((riemannSiegelTheta t : ℂ) * I) - Complex.exp ((θ : ℂ) * I)) *
-      zetaEM3 N s).re| ≤ |riemannSiegelTheta t - θ| * ‖zetaEM3 N s‖ := by
+  have h2 : |((Complex.exp ((ϑ : ℂ) * I) - Complex.exp ((θ : ℂ) * I)) *
+      zetaEM3 N s).re| ≤ |ϑ - θ| * ‖zetaEM3 N s‖ := by
     refine (Complex.abs_re_le_norm _).trans ?_
     rw [norm_mul]
-    have hexp_lip : ‖Complex.exp ((riemannSiegelTheta t : ℂ) * I) - Complex.exp ((θ : ℂ) * I)‖ ≤
-        |riemannSiegelTheta t - θ| := by
-      have hsub : Complex.exp ((riemannSiegelTheta t : ℂ) * I) - Complex.exp ((θ : ℂ) * I) =
+    have hexp_lip : ‖Complex.exp ((ϑ : ℂ) * I) - Complex.exp ((θ : ℂ) * I)‖ ≤ |ϑ - θ| := by
+      have hsub : Complex.exp ((ϑ : ℂ) * I) - Complex.exp ((θ : ℂ) * I) =
           Complex.exp ((θ : ℂ) * I) *
-            (Complex.exp (((riemannSiegelTheta t - θ : ℝ) : ℂ) * I) - 1) := by
+            (Complex.exp (((ϑ - θ : ℝ) : ℂ) * I) - 1) := by
         rw [mul_sub, mul_one, ← Complex.exp_add]
         congr 2; simp only [Complex.ofReal_sub]; ring
       rw [hsub, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-      set x : ℝ := riemannSiegelTheta t - θ
+      set x : ℝ := ϑ - θ
       have hftc : (∫ u in (0 : ℝ)..x, I * Complex.exp ((u : ℂ) * I)) =
           Complex.exp ((x : ℂ) * I) - 1 := by
         have hd : ∀ u ∈ Set.uIcc (0 : ℝ) x,
@@ -902,8 +888,8 @@ theorem abs_hardyZ_sub_em3_le {N : ℕ} (hN : 1 ≤ N) (t θ : ℝ) :
   have hexp92 : (1 / 2 + 4 : ℝ) = (9 / 2 : ℝ) := by norm_num
   rw [hdenom, hexp92] at hem
   linarith [abs_add_le
-    (Complex.exp ((riemannSiegelTheta t : ℂ) * I) * (riemannZeta s - zetaEM3 N s)).re
-    ((Complex.exp ((riemannSiegelTheta t : ℂ) * I) - Complex.exp ((θ : ℂ) * I)) *
+    (Complex.exp ((ϑ : ℂ) * I) * (riemannZeta s - zetaEM3 N s)).re
+    ((Complex.exp ((ϑ : ℂ) * I) - Complex.exp ((θ : ℂ) * I)) *
       zetaEM3 N s).re]
 
 private lemma norm_ofReal_add_mul_I_le {a b t : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :

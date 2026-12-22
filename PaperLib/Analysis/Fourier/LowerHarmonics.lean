@@ -45,11 +45,17 @@ All results are proved under standard Lean axioms.
   `FourierSeries.not_isOrthogonalToLowerHarmonics_cos_nat_mul_two_pi`,
   `FourierSeries.isOrthogonalToLowerHarmonics_cos_nat_mul_two_pi_iff`: exact frequency-cutoff
   benchmarks on `[0, 2π]`.
+
+## References
+
+* Yunlong Yang, Yanwen Zhao, Jianbo Fang, Yanlong Zhang, *On length-preserving and
+  area-preserving inverse curvature flow of planar curves with singularities*, arXiv:2404.11872
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open MeasureTheory AddCircle Set Complex intervalIntegral TauCeti
+open MeasureTheory Set Complex intervalIntegral TauCeti
 open scoped ContDiff Real Interval
 
 namespace FourierSeries
@@ -62,8 +68,9 @@ variable {T : ℝ} [Fact (0 < T)]
 
 private theorem mul_sq_fourierCoeff_le_frequency_sq
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) {N : ℕ}
-    (hlow : ∀ n : ℤ, n.natAbs < N → fourierCoeff f n = 0) (n : ℤ) :
-    (N : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2 ≤ (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2 := by
+    (hlow : ∀ n : ℤ, n.natAbs < N → AddCircle.fourierCoeff f n = 0) (n : ℤ) :
+    (N : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2 ≤
+      (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2 := by
   by_cases hn : n.natAbs < N
   · simp [hlow n hn]
   · have hle : (N : ℤ) ≤ n.natAbs := by exact_mod_cast le_of_not_gt hn
@@ -75,42 +82,44 @@ vanishing Fourier coefficients at all frequencies `|n| < N` and summable spectra
 `∑' n, n² ‖f̂(n)‖²`, then `N² ∫ ‖f‖² ≤ ∑' n, n² ‖f̂(n)‖²`. -/
 theorem mul_integral_norm_sq_le_tsum_frequency_sq_fourierCoeff
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) {N : ℕ}
-    (hlow : ∀ n : ℤ, n.natAbs < N → fourierCoeff f n = 0)
-    (henergy : Summable (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2)) :
+    (hlow : ∀ n : ℤ, n.natAbs < N → AddCircle.fourierCoeff f n = 0)
+    (henergy : Summable (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2)) :
     (N : ℝ) ^ 2 * (∫ t, ‖f t‖ ^ 2 ∂AddCircle.haarAddCircle) ≤
-      ∑' n : ℤ, (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2 := by
-  rw [← tsum_sq_fourierCoeff f, ← tsum_mul_left]
-  exact ((hasSum_sq_fourierCoeff f).summable.mul_left _).tsum_le_tsum
+      ∑' n : ℤ, (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2 := by
+  rw [← AddCircle.tsum_sq_fourierCoeff f, ← tsum_mul_left]
+  exact ((AddCircle.hasSum_sq_fourierCoeff f).summable.mul_left _).tsum_le_tsum
     (mul_sq_fourierCoeff_le_frequency_sq f hlow) henergy
 
 private theorem fourierCoeff_harmonics_order (a b : ℂ) (N : ℕ) (n : ℤ) :
-    fourierCoeff (a • fourierLp 2 (N : ℤ) + b • fourierLp 2 (-(N : ℤ)) :
-        Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) n =
+    AddCircle.fourierCoeff
+        (a • AddCircle.fourierLp 2 (N : ℤ) + b • AddCircle.fourierLp 2 (-(N : ℤ)) :
+          Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) n =
       (if n = (N : ℤ) then a else 0) + (if n = -(N : ℤ) then b else 0) := by
   classical
-  rw [← fourierBasis_repr, HilbertBasis.repr_apply_apply, coe_fourierBasis]
+  rw [← AddCircle.fourierBasis_repr, HilbertBasis.repr_apply_apply, AddCircle.coe_fourierBasis]
   simp [inner_add_right, inner_smul_right,
-    orthonormal_iff_ite.mp (orthonormal_fourier (T := T)), mul_ite]
+    orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := T)), mul_ite]
 
 private theorem exists_harmonics_of_fourierCoeff_eq_zero
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) {N : ℕ}
-    (h : ∀ n : ℤ, n ≠ (N : ℤ) → n ≠ -(N : ℤ) → fourierCoeff f n = 0) :
-    ∃ a b : ℂ, f = a • fourierLp 2 (N : ℤ) + b • fourierLp 2 (-(N : ℤ)) := by
+    (h : ∀ n : ℤ, n ≠ (N : ℤ) → n ≠ -(N : ℤ) → AddCircle.fourierCoeff f n = 0) :
+    ∃ a b : ℂ, f = a • AddCircle.fourierLp 2 (N : ℤ) + b • AddCircle.fourierLp 2 (-(N : ℤ)) := by
   rcases eq_or_ne N 0 with rfl | hN0
   · have hs := hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ℤ)
       (s := ({0} : Finset ℤ))
-      (f := fun n ↦ fourierCoeff f n • fourierLp (T := T) 2 n) fun n hn ↦ by
+      (f := fun n ↦ AddCircle.fourierCoeff f n • AddCircle.fourierLp (T := T) 2 n) fun n hn ↦ by
         simp only [Finset.mem_singleton] at hn
-        simp [h n hn (by simpa using hn)]
-    exact ⟨fourierCoeff f 0, 0, by simpa using (hasSum_fourier_series_L2 f).unique hs⟩
+        simp [h n (by simpa using hn) (by simpa using hn)]
+    exact ⟨AddCircle.fourierCoeff f 0, 0,
+      by simpa using (AddCircle.hasSum_fourier_series_L2 f).unique hs⟩
   · have hne : (N : ℤ) ≠ -(N : ℤ) := by omega
     have hs := hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ℤ)
       (s := ({(N : ℤ), -(N : ℤ)} : Finset ℤ))
-      (f := fun n ↦ fourierCoeff f n • fourierLp (T := T) 2 n) fun n hn ↦ by
+      (f := fun n ↦ AddCircle.fourierCoeff f n • AddCircle.fourierLp (T := T) 2 n) fun n hn ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
         simp [h n hn.1 hn.2]
-    refine ⟨fourierCoeff f (N : ℤ), fourierCoeff f (-(N : ℤ)), ?_⟩
-    have huniq := (hasSum_fourier_series_L2 f).unique hs
+    refine ⟨AddCircle.fourierCoeff f (N : ℤ), AddCircle.fourierCoeff f (-(N : ℤ)), ?_⟩
+    have huniq := (AddCircle.hasSum_fourier_series_L2 f).unique hs
     rwa [Finset.sum_pair hne] at huniq
 
 /-- **Equality in the higher-order circle spectral gap.** Under vanishing of lower Fourier modes
@@ -118,11 +127,11 @@ private theorem exists_harmonics_of_fourierCoeff_eq_zero
 only if `f` lies in the span of `fourierLp 2 N` and `fourierLp 2 (-N)`. -/
 theorem mul_integral_norm_sq_eq_tsum_frequency_sq_fourierCoeff_iff
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) {N : ℕ}
-    (hlow : ∀ n : ℤ, n.natAbs < N → fourierCoeff f n = 0)
-    (henergy : Summable (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2)) :
+    (hlow : ∀ n : ℤ, n.natAbs < N → AddCircle.fourierCoeff f n = 0)
+    (henergy : Summable (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2)) :
     ((N : ℝ) ^ 2 * (∫ t, ‖f t‖ ^ 2 ∂AddCircle.haarAddCircle) =
-        ∑' n : ℤ, (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2) ↔
-      ∃ a b : ℂ, f = a • fourierLp 2 (N : ℤ) + b • fourierLp 2 (-(N : ℤ)) := by
+        ∑' n : ℤ, (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2) ↔
+      ∃ a b : ℂ, f = a • AddCircle.fourierLp 2 (N : ℤ) + b • AddCircle.fourierLp 2 (-(N : ℤ)) := by
   constructor
   · intro heq
     refine exists_harmonics_of_fourierCoeff_eq_zero f fun n hn₁ hn₂ ↦ ?_
@@ -138,20 +147,22 @@ theorem mul_integral_norm_sq_eq_tsum_frequency_sq_fourierCoeff_iff
       have hltZ : (N : ℤ) < n.natAbs := by exact_mod_cast hgt
       have hsqZ : (N : ℤ) ^ 2 < n ^ 2 := by rcases Int.natAbs_eq n with h | h <;> nlinarith
       exact_mod_cast hsqZ
-    have hstrict : (N : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2 < (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2 :=
+    have hstrict : (N : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2 <
+        (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2 :=
       mul_lt_mul_of_pos_right hn2 (sq_pos_of_pos (norm_pos_iff.mpr hc))
-    have hlt := ((hasSum_sq_fourierCoeff f).summable.mul_left ((N : ℝ) ^ 2)).tsum_lt_tsum
+    have hlt := ((AddCircle.hasSum_sq_fourierCoeff f).summable.mul_left ((N : ℝ) ^ 2)).tsum_lt_tsum
       (mul_sq_fourierCoeff_le_frequency_sq f hlow) hstrict henergy
-    rw [tsum_mul_left, tsum_sq_fourierCoeff, heq] at hlt
+    rw [tsum_mul_left, AddCircle.tsum_sq_fourierCoeff, heq] at hlt
     exact lt_irrefl _ hlt
   · rintro ⟨a, b, hf⟩
-    rw [← tsum_sq_fourierCoeff f, ← tsum_mul_left]
+    rw [← AddCircle.tsum_sq_fourierCoeff f, ← tsum_mul_left]
     refine tsum_congr fun n ↦ ?_
     by_cases hn₁ : n = (N : ℤ)
     · simp [hn₁]
     by_cases hn₂ : n = -(N : ℤ)
     · simp [hn₂]
-    have hc : fourierCoeff f n = 0 := by rw [hf, fourierCoeff_harmonics_order]; simp [hn₁, hn₂]
+    have hc : AddCircle.fourierCoeff f n = 0 := by
+      rw [hf, fourierCoeff_harmonics_order]; simp [hn₁, hn₂]
     simp [hc]
 
 /-- If an `L²` function on `AddCircle T` has vanishing Fourier modes for `|n| < N`, summable
@@ -159,11 +170,11 @@ spectral energy, and attains equality `N² ∫ ‖f‖² = ∑' n, n² ‖f̂(n)
 coefficient outside `{N, -N}` vanishes. -/
 theorem fourierCoeff_eq_zero_of_mul_integral_norm_sq_eq_tsum_frequency_sq
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) {N : ℕ}
-    (hlow : ∀ n : ℤ, n.natAbs < N → fourierCoeff f n = 0)
-    (henergy : Summable (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2))
+    (hlow : ∀ n : ℤ, n.natAbs < N → AddCircle.fourierCoeff f n = 0)
+    (henergy : Summable (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2))
     (heq : (N : ℝ) ^ 2 * (∫ t, ‖f t‖ ^ 2 ∂AddCircle.haarAddCircle) =
-      ∑' n : ℤ, (n : ℝ) ^ 2 * ‖fourierCoeff f n‖ ^ 2)
-    {n : ℤ} (hn₁ : n ≠ (N : ℤ)) (hn₂ : n ≠ -(N : ℤ)) : fourierCoeff f n = 0 := by
+      ∑' n : ℤ, (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff f n‖ ^ 2)
+    {n : ℤ} (hn₁ : n ≠ (N : ℤ)) (hn₂ : n ≠ -(N : ℤ)) : AddCircle.fourierCoeff f n = 0 := by
   obtain ⟨a, b, hf⟩ :=
     (mul_integral_norm_sq_eq_tsum_frequency_sq_fourierCoeff_iff f hlow henergy).1 heq
   rw [hf, fourierCoeff_harmonics_order]
@@ -453,19 +464,19 @@ end LowerHarmonics
 section FourierCoeffBridge
 
 private theorem fourier_natCast_coe_apply {T : ℝ} (N : ℕ) (t : ℝ) :
-    fourier (N : ℤ) (t : AddCircle T) =
+    AddCircle.fourier (N : ℤ) (t : AddCircle T) =
       Real.cos (2 * π * N * t / T) + Real.sin (2 * π * N * t / T) * I := by
   have harg : 2 * (π : ℂ) * I * ((N : ℤ) : ℂ) * t / (T : ℂ) =
       ((2 * π * N * t / T : ℝ) : ℂ) * I := by push_cast; ring
-  rw [fourier_coe_apply, harg, Complex.exp_mul_I]
+  rw [AddCircle.fourier_coe_apply, harg, Complex.exp_mul_I]
   simp
 
 private theorem fourier_neg_natCast_coe_apply {T : ℝ} (N : ℕ) (t : ℝ) :
-    fourier (-(N : ℤ)) (t : AddCircle T) =
+    AddCircle.fourier (-(N : ℤ)) (t : AddCircle T) =
       Real.cos (2 * π * N * t / T) - Real.sin (2 * π * N * t / T) * I := by
   have harg : 2 * (π : ℂ) * I * ((-(N : ℤ) : ℤ) : ℂ) * t / (T : ℂ) =
       ((-(2 * π * N * t / T) : ℝ) : ℂ) * I := by push_cast; ring
-  rw [fourier_coe_apply, harg, Complex.exp_mul_I]
+  rw [AddCircle.fourier_coe_apply, harg, Complex.exp_mul_I]
   simp [sub_eq_add_neg]
 
 /-- **Bridge between `IsOrthogonalToLowerHarmonics` and `fourierCoeffOn`.** An
@@ -474,13 +485,13 @@ harmonics of order `< N` if and only if `fourierCoeffOn hab g n = 0` whenever `n
 theorem isOrthogonalToLowerHarmonics_iff_fourierCoeffOn_eq_zero {a b : ℝ} (hab : a < b)
     {N : ℕ} {g : ℝ → ℂ} (hgi : IntervalIntegrable g volume a b) :
     IsOrthogonalToLowerHarmonics a b N g ↔
-      ∀ n : ℤ, n.natAbs < N → fourierCoeffOn hab g n = 0 := by
+      ∀ n : ℤ, n.natAbs < N → AddCircle.fourierCoeffOn hab g n = 0 := by
   have hba_inv : (1 / (b - a) : ℝ) ≠ 0 := one_div_ne_zero (sub_pos.2 hab).ne'
   have hdecomp (k : ℕ) :
-      (∫ x in a..b, fourier (k : ℤ) (x : AddCircle (b - a)) • g x) =
+      (∫ x in a..b, AddCircle.fourier (k : ℤ) (x : AddCircle (b - a)) • g x) =
         (∫ x in a..b, Real.cos (2 * π * k * x / (b - a)) • g x) +
           I * (∫ x in a..b, Real.sin (2 * π * k * x / (b - a)) • g x) ∧
-      (∫ x in a..b, fourier (-(k : ℤ)) (x : AddCircle (b - a)) • g x) =
+      (∫ x in a..b, AddCircle.fourier (-(k : ℤ)) (x : AddCircle (b - a)) • g x) =
         (∫ x in a..b, Real.cos (2 * π * k * x / (b - a)) • g x) -
           I * (∫ x in a..b, Real.sin (2 * π * k * x / (b - a)) • g x) := by
     have hcos_i : IntervalIntegrable
@@ -490,7 +501,7 @@ theorem isOrthogonalToLowerHarmonics_iff_fourierCoeffOn_eq_zero {a b : ℝ} (hab
         (fun x ↦ I * (Real.sin (2 * π * k * x / (b - a)) • g x)) volume a b :=
       (hgi.continuousOn_smul (by fun_prop)).const_mul I
     refine ⟨?_, ?_⟩
-    · have hpt (x : ℝ) : fourier (k : ℤ) (x : AddCircle (b - a)) • g x =
+    · have hpt (x : ℝ) : AddCircle.fourier (k : ℤ) (x : AddCircle (b - a)) • g x =
           Real.cos (2 * π * k * x / (b - a)) • g x +
             I * (Real.sin (2 * π * k * x / (b - a)) • g x) := by
         rw [fourier_natCast_coe_apply]
@@ -498,7 +509,7 @@ theorem isOrthogonalToLowerHarmonics_iff_fourierCoeffOn_eq_zero {a b : ℝ} (hab
         ring
       simp_rw [hpt]
       rw [intervalIntegral.integral_add hcos_i hsin_i, intervalIntegral.integral_const_mul]
-    · have hpt (x : ℝ) : fourier (-(k : ℤ)) (x : AddCircle (b - a)) • g x =
+    · have hpt (x : ℝ) : AddCircle.fourier (-(k : ℤ)) (x : AddCircle (b - a)) • g x =
           Real.cos (2 * π * k * x / (b - a)) • g x -
             I * (Real.sin (2 * π * k * x / (b - a)) • g x) := by
         rw [fourier_neg_natCast_coe_apply]
@@ -511,19 +522,19 @@ theorem isOrthogonalToLowerHarmonics_iff_fourierCoeffOn_eq_zero {a b : ℝ} (hab
   · intro horth n hn
     obtain ⟨hpos, hneg⟩ := hdecomp n.natAbs
     obtain ⟨hc, hs⟩ := horth n.natAbs hn
-    rw [fourierCoeffOn_eq_integral]
+    rw [AddCircle.fourierCoeffOn_eq_integral]
     rcases Int.natAbs_eq n with h_eq | h_eq
     · rw [h_eq, hneg, hc, hs]; simp
     · rw [h_eq, neg_neg, hpos, hc, hs]; simp
   · intro hlow k hk
     obtain ⟨hpos, hneg⟩ := hdecomp k
-    have hc_pos : ∫ x in a..b, fourier (k : ℤ) (x : AddCircle (b - a)) • g x = 0 := by
+    have hc_pos : ∫ x in a..b, AddCircle.fourier (k : ℤ) (x : AddCircle (b - a)) • g x = 0 := by
       have h0 := hlow (-(k : ℤ)) (by simpa using hk)
-      rw [fourierCoeffOn_eq_integral, neg_neg, smul_eq_zero] at h0
+      rw [AddCircle.fourierCoeffOn_eq_integral, neg_neg, smul_eq_zero] at h0
       exact h0.resolve_left hba_inv
-    have hc_neg : ∫ x in a..b, fourier (-(k : ℤ)) (x : AddCircle (b - a)) • g x = 0 := by
+    have hc_neg : ∫ x in a..b, AddCircle.fourier (-(k : ℤ)) (x : AddCircle (b - a)) • g x = 0 := by
       have h0 := hlow (k : ℤ) (by simpa using hk)
-      rw [fourierCoeffOn_eq_integral, smul_eq_zero] at h0
+      rw [AddCircle.fourierCoeffOn_eq_integral, smul_eq_zero] at h0
       exact h0.resolve_left hba_inv
     rw [hpos] at hc_pos
     rw [hneg] at hc_neg

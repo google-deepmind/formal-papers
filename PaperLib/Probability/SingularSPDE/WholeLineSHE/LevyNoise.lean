@@ -48,17 +48,17 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {ℱ : Filtra
 `lineWalshPredictableSubspace`. -/
 theorem walshMulBddL2_Ioi_mem_predictable [IsProbabilityMeasure μ] (s : ℝ)
     (v : lineWalshPredictableSubspace μ ℱ T) :
-    walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1 ∈
+    walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val ∈
       lineWalshPredictableSubspace μ ℱ T := by
   have hpred := isLinePredictableWalshIntegrand_restrict_Ioi s
     (isLinePredictableWalshIntegrand_curry_coe v)
-  have heq : walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1 = hpred.memLp.toLp _ := by
+  have heq : walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val = hpred.memLp.toLp _ := by
     refine Lp.ext ?_
-    filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+    filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
       hpred.memLp.coeFn_toLp] with p h1 h2
     rw [h1, h2]
-    change (if s < p.1.1 then (1 : ℝ) else 0) * (v.1 : (ℝ × ℝ) × Ω → ℝ) p =
-      if s < p.1.1 then (v.1 : (ℝ × ℝ) × Ω → ℝ) p else 0
+    change (if s < p.1.1 then (1 : ℝ) else 0) * (v.val : (ℝ × ℝ) × Ω → ℝ) p =
+      if s < p.1.1 then (v.val : (ℝ × ℝ) × Ω → ℝ) p else 0
     by_cases hp : s < p.1.1 <;> simp [hp]
   rw [heq]; exact hpred.choose_spec
 
@@ -67,10 +67,10 @@ theorem setIntegral_walsh_Ioi_sq [IsProbabilityMeasure μ] {W : (ℝ × ℝ → 
     {J : (ℝ × ℝ → Ω → ℝ) → Ω → ℝ} (hJ : IsLineWalshIntegralFor μ ℱ T W J) {s : ℝ} (hs : 0 ≤ s)
     {A : Set Ω} (hA : MeasurableSet[ℱ s] A) (v : lineWalshPredictableSubspace μ ℱ T) :
     ∫ om in A,
-        (hJ.toLpIsometry ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+        (hJ.toLpIsometry ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
           walshMulBddL2_Ioi_mem_predictable s v⟩) om ^ 2 ∂μ =
       ∫ p : (ℝ × ℝ) × Ω,
-        (by classical exact if s < p.1.1 ∧ p.2 ∈ A then (v.1 : (ℝ × ℝ) × Ω → ℝ) p ^ 2 else 0)
+        (by classical exact if s < p.1.1 ∧ p.2 ∈ A then (v.val : (ℝ × ℝ) × Ω → ℝ) p ^ 2 else 0)
         ∂(posHalfLineSpaceTimeMeasure.prod μ) := by
   classical
   let Y : Ω → ℝ := A.indicator fun _ ↦ (1 : ℝ)
@@ -82,21 +82,21 @@ theorem setIntegral_walsh_Ioi_sq [IsProbabilityMeasure μ] {W : (ℝ × ℝ → 
     (isLinePredictableWalshIntegrand_curry_coe v)
   have hpredY := isLinePredictableWalshIntegrand_mul_future_bounded hs hYm hYinf
     (isLinePredictableWalshIntegrand_curry_coe v)
-  have hv1 : (⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+  have hv1 : (⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
       walshMulBddL2_Ioi_mem_predictable s v⟩ : lineWalshPredictableSubspace μ ℱ T) =
       ⟨hpred1.memLp.toLp _, hpred1.choose_spec⟩ := by
     refine Subtype.ext (Lp.ext ?_)
-    filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+    filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
       hpred1.memLp.coeFn_toLp] with p h1 h2
     rw [h1, h2]
-    change (if s < p.1.1 then (1 : ℝ) else 0) * (v.1 : (ℝ × ℝ) × Ω → ℝ) p =
-      if s < p.1.1 then (v.1 : (ℝ × ℝ) × Ω → ℝ) p else 0
+    change (if s < p.1.1 then (1 : ℝ) else 0) * (v.val : (ℝ × ℝ) × Ω → ℝ) p =
+      if s < p.1.1 then (v.val : (ℝ × ℝ) × Ω → ℝ) p else 0
     by_cases hp : s < p.1.1 <;> simp [hp]
   rw [← integral_indicator (ℱ.le s A hA)]
   have hae : A.indicator (fun om ↦ (hJ.toLpIsometry ⟨walshMulBddL2
-        (memLp_top_Ioi_spaceTime (μ := μ) s) v.1,
+        (memLp_top_Ioi_spaceTime (μ := μ) s) v.val,
         walshMulBddL2_Ioi_mem_predictable s v⟩) om ^ 2) =ᵐ[μ]
-      fun om ↦ (J (fun z om ↦ if s < z.1 then Y om * Function.curry (v.1 : (ℝ × ℝ) × Ω → ℝ) z om
+      fun om ↦ (J (fun z om ↦ if s < z.1 then Y om * Function.curry (v.val : (ℝ × ℝ) × Ω → ℝ) z om
         else 0) om) ^ 2 := by
     rw [hv1]
     filter_upwards [hJ.toLpIsometry_coeFn_ae hpred1.memLp hpred1.choose_spec,
@@ -179,11 +179,11 @@ theorem orthoGen_mem_predictable (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
         (h := trunc n) (htr_cont n) (Mh := (n : ℝ)) (htr_bd n) (A := fun _ ↦ lam) hlamF_lp
       obtain ⟨m, hm⟩ := Metric.tendsto_atTop.mp htend (ε ^ 2 / 4) (by positivity)
       specialize hm m le_rfl
-      let t : Fin (m + 2) → ℝ := fun k ↦ g.a + (k.1 : ℝ) * (g.b - g.a) / (m + 1 : ℝ)
-      let x : Fin (m + 2) → ℝ := fun j ↦ -R + (j.1 : ℝ) * (2 * R) / (m + 1 : ℝ)
+      let t : Fin (m + 2) → ℝ := fun k ↦ g.a + (k.val : ℝ) * (g.b - g.a) / (m + 1 : ℝ)
+      let x : Fin (m + 2) → ℝ := fun j ↦ -R + (j.val : ℝ) * (2 * R) / (m + 1 : ℝ)
       have ht_mem : ∀ k : Fin (m + 1), t k.castSucc ∈ Ioc (0 : ℝ) T := fun k ↦
-        ⟨lt_of_lt_of_le g.ha (grid_pt_ge_start hab.le m k.1),
-          (grid_pt_le_end hab.le k.2.le).trans g.hb⟩
+        ⟨lt_of_lt_of_le g.ha (grid_pt_ge_start hab.le m k.val),
+          (grid_pt_le_end hab.le k.isLt.le).trans g.hb⟩
       let cellFn : Fin (m + 1) → Fin (m + 1) → (ℝ × ℝ) × Ω → ℝ := fun k j p ↦
         if p.1.1 ∈ Ioc (t k.castSucc) (t k.succ) ∧ p.1.2 ∈ Ioc (x j.castSucc) (x j.succ)
         then trunc n (Z p.2 ⟨t k.castSucc, ht_mem k⟩ (x j.castSucc)) *
@@ -192,7 +192,7 @@ theorem orthoGen_mem_predictable (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
           ∃ hc : MemLp (cellFn k j) 2 (ν.prod μ), hc.toLp (cellFn k j) ∈ P := fun k j ↦ by
         obtain ⟨U, hUm, hUae⟩ := hZ.adapted ⟨t k.castSucc, ht_mem k⟩ (x j.castSucc)
         let W : Ω → ℝ := fun om ↦ lam * trunc n (U om) * g.Y om
-        have htk_ge : g.a ≤ t k.castSucc := grid_pt_ge_start hab.le m k.1
+        have htk_ge : g.a ≤ t k.castSucc := grid_pt_ge_start hab.le m k.val
         have hWm : Measurable[ℱ (t k.castSucc)] W :=
           (measurable_const.mul ((htr_cont n).measurable.comp hUm)).mul
             (g.hYm.mono (ℱ.mono htk_ge) le_rfl)
@@ -206,11 +206,11 @@ theorem orthoGen_mem_predictable (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
           hφ_lp.indicator measurableSet_Ioc.nullMeasurableSet
         have htk_le : t k.castSucc ≤ t k.succ := by
           dsimp only [t, Fin.val_succ, Fin.val_castSucc]
-          have hle : (k.1 : ℝ) ≤ ((k.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.1
+          have hle : (k.val : ℝ) ≤ ((k.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.val
           linarith [div_le_div_of_nonneg_right
             (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hab.le))
             (show (0 : ℝ) ≤ m + 1 by positivity)]
-        have htk_T : t k.succ ≤ T := (grid_pt_le_end hab.le k.2).trans g.hb
+        have htk_T : t k.succ ≤ T := (grid_pt_le_end hab.le k.isLt).trans g.hb
         have hpred := isLinePredictableWalshIntegrand_of_rect (ht_mem k).1.le htk_le htk_T
           hψj_lp hWm hWinf
         have hae : (fun p : (ℝ × ℝ) × Ω ↦
@@ -432,7 +432,8 @@ theorem condCharFun_of_martingale_and_sq_sub [IsProbabilityMeasure μ]
     rw [h1, h2]; simp only [f, levyComplexExp_apply, ← Complex.exp_add]
     congr 1; push_cast; ring
   have hYmG : StronglyMeasurable[𝒢 s] Y :=
-    (hYm.mono (ℱ.le_ambientNullAugmentation μ (s : ℝ)) le_rfl).stronglyMeasurable
+    (hYm.mono ((Filtration.ambientNullAugmentation μ).le_closure ℱ (s : ℝ))
+      le_rfl).stronglyMeasurable
   have hint_e : Integrable
       (fun om ↦ Complex.exp (Complex.I * ((θ * (B t om - B s om) : ℝ) : ℂ))) μ :=
     Integrable.of_bound
@@ -594,7 +595,7 @@ private lemma step_condCharFun_of_rect_condCharFun
           · exact (ihb (by omega) hlt).trans (hmono ⟨b, by omega⟩)
           · have heq : a = b + 1 := by omega
             subst heq; exact le_rfl
-      intro i j hij; exact hstep i.1 j.1 i.2 j.2 hij
+      intro i j hij; exact hstep i.val j.val i.isLt j.isLt hij
     have ht_last_ge : s ≤ t (Fin.last n).castSucc := by
       rw [← ht0]; exact ht_mono_all (Fin.zero_le _)
     have hS_init_supp : ∀ z : ℝ × ℝ, t (Fin.last n).castSucc < z.1 → S_init z = 0 := by
@@ -681,7 +682,7 @@ private lemma master_condCharFun_of_rect_condCharFun [IsProbabilityMeasure μ]
   have hδ_pos : 0 < δ := lt_min (lt_min (by positivity) zero_lt_one) (by positivity)
   obtain ⟨b, m, φ, hs_lt_b, hφ_lp, happrox⟩ :=
     exists_time_step_approx_L2 hs hψ hsupp (show 0 < δ ^ 2 by positivity)
-  let t : Fin (m + 2) → ℝ := fun k ↦ s + (k.1 : ℝ) * (b - s) / (m + 1 : ℝ)
+  let t : Fin (m + 2) → ℝ := fun k ↦ s + (k.val : ℝ) * (b - s) / (m + 1 : ℝ)
   let S : ℝ × ℝ → ℝ := fun z ↦
     ∑ k : Fin (m + 1), if z.1 ∈ Ioc (t k.castSucc) (t k.succ) then φ k z.2 else 0
   have hS_lp : MemLp S 2 ν :=
@@ -698,7 +699,7 @@ private lemma master_condCharFun_of_rect_condCharFun [IsProbabilityMeasure μ]
     step_condCharFun_of_rect_condCharFun hW_map_zero hW_add hcausal hrect_cf
       (m + 1) s hs t (by simp [t]) (fun k ↦ by
       dsimp only [t, Fin.val_succ, Fin.val_castSucc]
-      have hle : (k.1 : ℝ) ≤ ((k.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.1
+      have hle : (k.val : ℝ) ≤ ((k.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.val
       linarith [div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hs_lt_b.le))
         (show (0 : ℝ) ≤ m + 1 by positivity)]) φ hφ_lp Y CY hYm hYbd
@@ -905,39 +906,40 @@ theorem whiteNoise_and_indep_of_rect_condCharFun [IsProbabilityMeasure μ]
     simp only [Complex.ofReal_zero, mul_zero, zero_mul, zero_sub, NNReal.coe_mk]
     congr 1; push_cast; ring
   -- Step 4: Joint Gaussianity via isGaussian_of_map_eq_gaussianReal + future independence
-  refine ⟨⟨⟨fun I ↦ ⟨(Measurable.of_eval fun i : I ↦ hWm i.1).aemeasurable, ?_⟩⟩,
+  refine ⟨⟨⟨fun I ↦ ⟨(Measurable.of_eval fun i : I ↦ hWm i.val).aemeasurable, ?_⟩⟩,
       hW_map_zero, hW_add, hW_smul, hW_int0, hW_mul⟩, ?_⟩
   · refine isGaussian_of_map_eq_gaussianReal fun L ↦ ?_
-    let I_lp : Finset I := Finset.univ.filter fun i : I ↦ MemLp i.1 2 ν
-    let ψL : ℝ × ℝ → ℝ := fun z ↦ ∑ i ∈ I_lp, L (Pi.single i 1) * i.1 z
+    let I_lp : Finset I := Finset.univ.filter fun i : I ↦ MemLp i.val 2 ν
+    let ψL : ℝ × ℝ → ℝ := fun z ↦ ∑ i ∈ I_lp, L (Pi.single i 1) * i.val z
     obtain ⟨hψL_lp, hψL_sum⟩ := whiteNoise_finset_sum hW_map_zero hW_add I_lp
-      (fun i : I ↦ L (Pi.single i 1) • i.1)
+      (fun i : I ↦ L (Pi.single i 1) • i.val)
       fun i hi ↦ ((Finset.mem_filter.mp hi).2).const_smul _
-    have hψL_eq : ψL = fun z ↦ ∑ i ∈ I_lp, (L (Pi.single i 1) • i.1) z := by
+    have hψL_eq : ψL = fun z ↦ ∑ i ∈ I_lp, (L (Pi.single i 1) • i.val) z := by
       ext z; simp [ψL]
     have hL_ae : (fun om ↦ L (I.restrict (W · om))) =ᵐ[μ] W ψL := by
-      have hdecomp : ∀ om, L (I.restrict (W · om)) = ∑ i ∈ I_lp, L (Pi.single i 1) * W i.1 om := by
+      have hdecomp : ∀ om, L (I.restrict (W · om)) =
+          ∑ i ∈ I_lp, L (Pi.single i 1) * W i.val om := by
         intro om
-        have hx : I.restrict (W · om) = ∑ i : I, W i.1 om • Pi.single i (1 : ℝ) := by
+        have hx : I.restrict (W · om) = ∑ i : I, W i.val om • Pi.single i (1 : ℝ) := by
           ext j; simp [Finset.sum_apply, Pi.single_apply]
         rw [hx, map_sum]
-        have hsum_eq : ∑ i : I, L (W i.1 om • Pi.single i (1 : ℝ)) =
-            ∑ i ∈ I_lp, L (W i.1 om • Pi.single i (1 : ℝ)) := by
+        have hsum_eq : ∑ i : I, L (W i.val om • Pi.single i (1 : ℝ)) =
+            ∑ i ∈ I_lp, L (W i.val om • Pi.single i (1 : ℝ)) := by
           symm; refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_
-          have hnot : ¬ MemLp i.1 2 ν := fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-          rw [hW_zero_nonLp i.1 hnot, Pi.zero_apply, zero_smul, map_zero]
+          have hnot : ¬ MemLp i.val 2 ν := fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+          rw [hW_zero_nonLp i.val hnot, Pi.zero_apply, zero_smul, map_zero]
         rw [hsum_eq]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_smul, smul_eq_mul, mul_comm]
       have hsm_all : ∀ᵐ om ∂μ, ∀ i ∈ I_lp,
-          W (L (Pi.single i 1) • i.1) om = L (Pi.single i 1) * W i.1 om :=
+          W (L (Pi.single i 1) • i.val) om = L (Pi.single i 1) * W i.val om :=
         (Filter.eventually_all_finset I_lp).mpr fun i hi ↦
-          hW_smul _ i.1 (Finset.mem_filter.mp hi).2
+          hW_smul _ i.val (Finset.mem_filter.mp hi).2
       filter_upwards [hψL_sum, hsm_all] with om h1 h2
       rw [hdecomp om, hψL_eq, h1]
       exact Finset.sum_congr rfl fun i hi ↦ (h2 i hi).symm
     have hres_m : Measurable (fun om : Ω ↦ I.restrict (W · om)) :=
-      Measurable.of_eval fun i : I ↦ hWm i.1
+      Measurable.of_eval fun i : I ↦ hWm i.val
     refine ⟨0, NNReal.mk (∫ z, ψL z ^ 2 ∂ν) (integral_nonneg fun _ ↦ sq_nonneg _), ?_⟩
     rw [Measure.map_map L.continuous.measurable hres_m]
     exact (Measure.map_congr hL_ae).trans (hgauss_1d ψL (hψL_eq ▸ hψL_lp))

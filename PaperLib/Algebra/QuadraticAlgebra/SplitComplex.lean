@@ -48,6 +48,12 @@ rings in which $2 = 0$, bridging to `TauCeti.Algebra.QuadraticAlgebra.Split`,
 - `SplitComplex.splitComplex_int_witness`, `SplitComplex.splitComplex_rat_witness`,
   `SplitComplex.splitComplex_zmod_two_witness`: concrete nontrivial witnesses over `ℤ`, `ℚ`,
   and `ZMod 2`.
+
+## References
+
+* Ognian Kassabov, Velichka Milousheva, *Minimal Timelike Surfaces in the Lorentz-Minkowski
+  3-space and Their Canonical Parameters*, arXiv:2310.10129 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -373,7 +379,7 @@ unit $1$ composed with the coordinate transposition `RingEquiv.prodComm`. -/
 theorem toNullCoordsAlgEquiv_eq_trans_prodComm :
     (toNullCoordsAlgEquiv (R := R)) =
       (QuadraticAlgebra.algEquivProdOfSq (1 : Rˣ) (by simp)).trans
-        (AlgEquiv.ofRingEquiv (f := RingEquiv.prodComm) fun _ ↦ rfl) :=
+        (AlgEquiv.ofCommutes (e := RingEquiv.prodComm) fun _ ↦ rfl) :=
   AlgEquiv.ext fun z ↦ by
     simp only [toNullCoordsAlgEquiv_apply, AlgEquiv.trans_apply,
       QuadraticAlgebra.algEquivProdOfSq_apply, Units.val_one, one_mul]
@@ -643,10 +649,10 @@ multiplicatively isomorphic to $R^\times$ via $u \mapsto u.\mathrm{re} + u.\math
 inverse `SplitComplex.hyperbolicParam`. -/
 def unitaryMulEquivUnits : unitary (SplitComplex R) ≃* Rˣ where
   toFun u :=
-    { val := u.1.re + u.1.im
-      inv := u.1.re - u.1.im
-      val_inv := by rw [mul_comm]; exact (mem_unitary_iff u.1).mp u.2
-      inv_val := (mem_unitary_iff u.1).mp u.2 }
+    { val := u.val.re + u.val.im
+      inv := u.val.re - u.val.im
+      val_inv := by rw [mul_comm]; exact (mem_unitary_iff u.val).mp u.property
+      inv_val := (mem_unitary_iff u.val).mp u.property }
   invFun v := ⟨hyperbolicParam v, hyperbolicParam_mem_unitary v⟩
   left_inv u := by
     apply Subtype.ext; apply toNullCoordsAlgEquiv.injective
@@ -658,21 +664,21 @@ def unitaryMulEquivUnits : unitary (SplitComplex R) ≃* Rˣ where
   map_mul' u w := by
     apply Units.ext
     simpa [toNullCoordsAlgHom_apply] using
-      congrArg Prod.snd (map_mul (toNullCoordsAlgHom (R := R)) u.1 w.1)
+      congrArg Prod.snd (map_mul (toNullCoordsAlgHom (R := R)) u.val w.val)
 
 /-- Underlying scalar formula for `SplitComplex.unitaryMulEquivUnits`. -/
 lemma unitaryMulEquivUnits_def (u : unitary (SplitComplex R)) :
-    (unitaryMulEquivUnits u : R) = u.1.re + u.1.im := rfl
+    (unitaryMulEquivUnits u : R) = u.val.re + u.val.im := rfl
 
 /-- Underlying scalar value of `SplitComplex.unitaryMulEquivUnits u`. -/
 @[simp, grind =]
 lemma val_unitaryMulEquivUnits (u : unitary (SplitComplex R)) :
-    (unitaryMulEquivUnits u : R) = u.1.re + u.1.im := rfl
+    (unitaryMulEquivUnits u : R) = u.val.re + u.val.im := rfl
 
 /-- Underlying scalar value of `(SplitComplex.unitaryMulEquivUnits u)⁻¹`. -/
 @[simp, grind =]
 lemma val_inv_unitaryMulEquivUnits (u : unitary (SplitComplex R)) :
-    (((unitaryMulEquivUnits u)⁻¹ : Rˣ) : R) = u.1.re - u.1.im := rfl
+    (((unitaryMulEquivUnits u)⁻¹ : Rˣ) : R) = u.val.re - u.val.im := rfl
 
 /-- Underlying split-complex element of `SplitComplex.unitaryMulEquivUnits.symm v`. -/
 @[simp, grind =]

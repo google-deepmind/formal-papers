@@ -33,6 +33,11 @@ distributions, and concrete Gaussian and Rademacher witnesses.
   `ProbabilityTheory.cdf_zeroBiasMeasure_rademacher_ne`,
   `ProbabilityTheory.exists_cdf_zeroBiasMeasure_ne`: Gaussian fixed-point and Rademacher
   non-fixed-point CDF witnesses.
+
+## References
+
+* Sudheesh Kattumannil, *A new goodness of fit test for normal distribution based on Stein's
+  characterization*, arXiv:2001.07932 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

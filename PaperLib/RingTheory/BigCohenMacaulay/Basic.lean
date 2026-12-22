@@ -16,7 +16,7 @@ import TauCeti.RingTheory.RegularLocalRing.Free
 Let `(R, 𝔪)` be a commutative local ring and `M` an arbitrary (not necessarily finitely generated)
 `R`-module. Because scalar multiplication by `r ∈ 𝔪` annihilates the residue module `R ⧸ 𝔪`, the
 homological `Ext`-based depth `IsLocalRing.depth` shifts unconditionally along any `M`-regular
-element `r ∈ 𝔪` (`IsLocalRing.depth_quotSMulTop_add_one_eq_depth`) and, by induction, along any
+element `r ∈ 𝔪` (`IsLocalRing.depth_quotSMulTop_succ_eq_depth`) and, by induction, along any
 weakly `M`-regular sequence in `𝔪`
 (`RingTheory.Sequence.IsWeaklyRegular.depth_quot_ofList_smul_add_length`) without any Noetherian or
 finite-generation assumption.
@@ -46,10 +46,9 @@ depth-zero Noetherian local ring
 ## Main declarations
 
 * `IsLocalRing.ext_comp_smul_id_eq_zero_of_mem_maximalIdeal`,
-  `IsLocalRing.depth_quotSMulTop_add_one_eq_depth`,
-  `RingTheory.Sequence.IsWeaklyRegular.depth_quot_ofList_smul_add_length`,
-  `RingTheory.Sequence.IsRegular.depth_quot_ofList_smul_add_length`: unrestricted homological depth
-  shift for arbitrary modules over arbitrary commutative local rings.
+  `RingTheory.Sequence.IsWeaklyRegular.depth_quot_ofList_smul_add_length`: unrestricted homological
+  depth shift along weakly regular sequences for arbitrary modules over arbitrary commutative local
+  rings.
 * `Module.IsBigCohenMacaulay.maximalIdeal_mem_associatedPrimes_quot_ofList_smul`,
   `Module.IsBigCohenMacaulay.depth_quot_ofList_smul_eq_zero`,
   `Module.IsBigCohenMacaulay.depth_eq_length`, `Module.IsBigCohenMacaulay.hasMaximalDepth`,
@@ -112,21 +111,6 @@ theorem ext_comp_smul_id_eq_zero_of_mem_maximalIdeal {r : R} (hr : r ∈ maximal
   rw [CategoryTheory.Abelian.Ext.mk₀_smul, CategoryTheory.Abelian.Ext.comp_smul]
   exact CategoryTheory.Abelian.Ext.smul_eq_zero_of_mem_annihilator_left hmem _
 
-/-- **Unrestricted single-element homological depth shift.** Over any commutative local ring
-`(R, 𝔪)` and any `R`-module `M` (not assumed finitely generated, and `R` not assumed Noetherian),
-quotienting `M` by an `M`-regular element `r ∈ 𝔪` lowers `IsLocalRing.depth` by `1` in `ℕ∞`. -/
-theorem depth_quotSMulTop_add_one_eq_depth {r : R} (reg : IsSMulRegular M r)
-    (hr : r ∈ maximalIdeal R) :
-    depth (ModuleCat.of R (QuotSMulTop r M)) + 1 = depth (ModuleCat.of R M) := by
-  refine le_antisymm ?_ (depth_le_depth_quotSMulTop_succ reg)
-  have h := ModuleCat.depth_trd_add_one_le_fst_of_comp_mk₀_eq_zero
-    (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R)))
-    (IsSMulRegular.smulShortComplex_shortExact (M := ModuleCat.of R M) reg)
-    (fun n e ↦ by
-      rw [ModuleCat.smulShortComplex_f_eq_smul_id]
-      exact ext_comp_smul_id_eq_zero_of_mem_maximalIdeal hr n e)
-  exact h
-
 end ArbitraryModuleDepthShift
 
 end IsLocalRing
@@ -158,14 +142,7 @@ theorem IsWeaklyRegular.depth_quot_ofList_smul_add_length {x : List R}
     rw [IsLocalRing.depth_eq_of_linearEquiv
         (Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner M r rs),
       List.length_cons, Nat.cast_add, Nat.cast_one, ← add_assoc, ih hrs_reg hrs_mem,
-      IsLocalRing.depth_quotSMulTop_add_one_eq_depth hr_reg hr_mem]
-
-/-- Over any commutative local ring, quotienting an arbitrary `R`-module `M` by an `M`-regular
-sequence `x : List R` shifts `IsLocalRing.depth` by `x.length` in `ℕ∞`. -/
-theorem IsRegular.depth_quot_ofList_smul_add_length {x : List R} (hreg : IsRegular M x) :
-    IsLocalRing.depth (ModuleCat.of R (M ⧸ (Ideal.ofList x • (⊤ : Submodule R M)))) + x.length =
-      IsLocalRing.depth (ModuleCat.of R M) :=
-  hreg.toIsWeaklyRegular.depth_quot_ofList_smul_add_length fun _ hr ↦ hreg.mem_maximalIdeal hr
+      IsLocalRing.depth_quotSMulTop_succ_eq_depth hr_reg hr_mem]
 
 end DepthShift
 
@@ -207,7 +184,8 @@ theorem IsBigCohenMacaulay.depth_quot_ofList_smul_eq_zero [Small.{v} R] {x : Lis
     (h : IsBigCohenMacaulay R M x) :
     IsLocalRing.depth (ModuleCat.of R (M ⧸ (Ideal.ofList x • (⊤ : Submodule R M)))) = 0 := by
   have : IsNoetherianRing R := h.isNoetherianRing
-  exact IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.mpr
+  exact (Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+    (IsNoetherian.noetherian _)).mpr
     h.maximalIdeal_mem_associatedPrimes_quot_ofList_smul
 
 /-- Every big Cohen–Macaulay `R`-module `M` with respect to `x : List R` has homological depth
@@ -215,7 +193,8 @@ equal to `x.length`. -/
 theorem IsBigCohenMacaulay.depth_eq_length [Small.{v} R] {x : List R}
     (h : IsBigCohenMacaulay R M x) :
     IsLocalRing.depth (ModuleCat.of R M) = x.length := by
-  rw [← h.isRegular.depth_quot_ofList_smul_add_length, h.depth_quot_ofList_smul_eq_zero, zero_add]
+  rw [← IsLocalRing.depth_add_length_eq_depth_of_isRegular x h.isRegular,
+    h.depth_quot_ofList_smul_eq_zero, zero_add]
 
 /-- **Maximal depth of big Cohen–Macaulay modules.** Every (possibly infinitely generated) big
 Cohen–Macaulay `R`-module `M` has maximal depth `depth M = ringKrullDim R`. -/

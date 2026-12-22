@@ -120,11 +120,11 @@ private lemma isSymm_transpose_mul_mul {n m : Type*} [Fintype m] (M : Matrix m n
   rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hS.eq,
     Matrix.mul_assoc]
 
-private lemma posSemidef_mul_mul_transpose {n m : Type*} [Finite n] [Fintype m] (M : Matrix n m ℝ)
+private lemma posSemidef_mul_mul_transpose {n m : Type*} [Fintype m] (M : Matrix n m ℝ)
     {S : Matrix m m ℝ} (hS : S.PosSemidef) : (M * S * Mᵀ).PosSemidef := by
   simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hS.mul_mul_conjTranspose_same M
 
-private lemma posSemidef_transpose_mul_mul {n m : Type*} [Finite n] [Fintype m] (M : Matrix m n ℝ)
+private lemma posSemidef_transpose_mul_mul {n m : Type*} [Fintype m] (M : Matrix m n ℝ)
     {S : Matrix m m ℝ} (hS : S.PosSemidef) : (Mᵀ * S * M).PosSemidef := by
   simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hS.conjTranspose_mul_mul_same M
 
@@ -208,7 +208,7 @@ theorem isSymm_sensoControlNoiseHessian (C : ι → Matrix nx nu ℝ) {Zx Ze : M
 
 /-- Positive semidefiniteness of `sensoControlNoiseHessian C Zx Ze` whenever `Zx` and `Ze` are
 positive semidefinite. -/
-theorem posSemidef_sensoControlNoiseHessian [Finite nu] (C : ι → Matrix nx nu ℝ)
+theorem posSemidef_sensoControlNoiseHessian (C : ι → Matrix nx nu ℝ)
     {Zx Ze : Matrix nx nx ℝ} (hZx : Zx.PosSemidef) (hZe : Ze.PosSemidef) :
     (sensoControlNoiseHessian C Zx Ze).PosSemidef := by
   rw [sensoControlNoiseHessian_def]
@@ -256,7 +256,7 @@ theorem isSymm_sensoStateNoiseCov (D : ι → Matrix ny nx ℝ) {Pe Pxhat : Matr
 /-- Positive semidefiniteness of `sensoStateNoiseCov D Pe Pxhat Pxe` whenever the total state
 second-moment matrix $P^e + P^{\hat{x}} + P^{\hat{x} e} + (P^{\hat{x} e})^\top$ is positive
 semidefinite. -/
-theorem posSemidef_sensoStateNoiseCov [Finite ny] (D : ι → Matrix ny nx ℝ)
+theorem posSemidef_sensoStateNoiseCov (D : ι → Matrix ny nx ℝ)
     {Pe Pxhat Pxe : Matrix nx nx ℝ} (hPx : (Pe + Pxhat + Pxe + Pxeᵀ).PosSemidef) :
     (sensoStateNoiseCov D Pe Pxhat Pxe).PosSemidef := by
   rw [sensoStateNoiseCov_def]

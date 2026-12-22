@@ -36,6 +36,11 @@ selection `PaperLib.RiemannSum.measurableSelectionLimit f hM`.
   `PaperLib.RiemannSum.norm_measurableSelectionLimit_le`,
   `PaperLib.RiemannSum.integrableOn_measurableSelectionLimit`,
   `PaperLib.RiemannSum.norm_integral_piecewiseApprox_sub_limit_le`
+
+## References
+
+* Denys Slobodianiuk, *The set of limits of Riemann integral sums of a multifunction and Banach
+  space geometry*, arXiv:2308.03178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

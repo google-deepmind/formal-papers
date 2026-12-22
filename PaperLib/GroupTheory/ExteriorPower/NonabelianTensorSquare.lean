@@ -2,22 +2,23 @@ module
 
 public import PaperLib.GroupTheory.GroupAction.CrossedModule.Basic
 public import PaperLib.GroupTheory.ExteriorPower.MillerIsomorphism
+public import PaperLib.GroupTheory.ExteriorPower.NonabelianTensor
+public import PaperLib.GroupTheory.ExteriorPower.NonabelianExterior
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-
-import Mathlib.Data.ZMod.Basic
 
 /-!
 # The Non-Abelian Tensor Square of a Group
 
 This module constructs the **Brown–Loday–Johnson–Robertson non-abelian tensor square**
-$G \otimes G$ of an arbitrary group $G$, obtained from `NonabelianExteriorSquare` by omitting the
-diagonal relators $g \otimes g = 1$:
+$G \otimes G$ of an arbitrary group $G$ as the conjugation specialization
+`Group.NonabelianTensorProduct (MulAut.conj (G := G)) (MulAut.conj (G := G))`, and connects it to
+the exterior square $G \wedge G$ via `Subgroup.NonabelianExterior`:
 
 1. **Crossed-bilinear maps and universal presentation** (`IsCrossedBilinear`,
    `NonabelianTensorSquare`, `NonabelianTensorSquare.tprod`, `NonabelianTensorSquare.lift`,
-   `NonabelianTensorSquare.liftEquiv`): universal group presentation
-   $\mathrm{FreeGroup}(G \times G) / N_{\otimes}(G)$, functoriality `map`/`mapEquiv`,
-   conjugation automorphisms `conjAut`, and commutator homomorphism
+   `NonabelianTensorSquare.liftEquiv`): specialization of `Group.IsNonabelianTensorMap` and
+   `Group.NonabelianTensorProduct` to the self-conjugation compatible action pair, functoriality
+   `map`/`mapEquiv`, conjugation automorphisms `conjAut`, and commutator homomorphism
    $\kappa_G : G \otimes G \to_* G$ with image $[G, G]$.
 2. **Crossed-module structure, swap involution, and Brown–Johnson–Robertson calculus**:
    $\kappa_G : G \otimes G \to_* G$ is a crossed module with $J_2(G) := \ker(\kappa_G) \le
@@ -29,13 +30,16 @@ diagonal relators $g \otimes g = 1$:
    commuting-power multiplicativity $(x^m) \otimes (y^n) = (x \otimes y)^{mn}$ hold
    unconditionally.
 3. **Diagonal subgroup $\nabla(G)$, exterior quotient, finiteness, and commutative equivalence**:
-   $\nabla(G) := \langle g \otimes g \mid g \in G \rangle \le Z(G \otimes G)$ satisfies
-   $(G \otimes G) / \nabla(G) \simeq_* G \wedge G$; if $N \trianglelefteq G$ satisfies
-   $n \otimes g = 1$ for all $n \in N, g \in G$ then $G \otimes G \to (G/N) \otimes (G/N)$ is an
-   isomorphism; for perfect $G$, $\nabla(G) = 1$, $G \otimes G \simeq_* G \wedge G$, and
-   $\kappa_G$ is a universal central extension; for finite $G$, $G \otimes G$ is finite of order
+   $\nabla(G) := \langle g \otimes g \mid g \in G \rangle \le Z(G \otimes G)$ bridges to
+   `(⊤ : Subgroup G).nablaSubgroup ⊤` (`topTopTensorMulEquiv`, `nablaSubgroup_eq_map_top`,
+   `quotientNablaEquivTopTop`) and satisfies $(G \otimes G) / \nabla(G) \simeq_* G \wedge G$; if
+   $N \trianglelefteq G$ satisfies $n \otimes g = 1$ for all $n \in N, g \in G$ then
+   $G \otimes G \to (G/N) \otimes (G/N)$ is an isomorphism; for perfect $G$, $\nabla(G) = 1$,
+   $G \otimes G \simeq_* G \wedge G$, and $\kappa_G$ is a universal central extension; for finite
+   $G$, $G \otimes G$ is finite (`Group.NonabelianTensorProduct.instFinite`) of order
    $|G \wedge G| \cdot |\nabla(G)|$; and for commutative $G$, $G \otimes G$ is commutative and
-   isomorphic to $G_{\mathrm{add}} \otimes_{\mathbb{Z}} G_{\mathrm{add}}$.
+   isomorphic to $G_{\mathrm{add}} \otimes_{\mathbb{Z}} G_{\mathrm{add}}$ via
+   `Group.NonabelianTensorProduct.trivialMulEquivTensorProduct`.
 
 ## Main declarations
 
@@ -53,7 +57,9 @@ diagonal relators $g \otimes g = 1$:
   `NonabelianTensorSquare.tprod_commutatorHom_eq_commutatorElement`,
   `NonabelianTensorSquare.tprod_self_mem_commutator_eq_one`,
   `NonabelianTensorSquare.tprod_zpow_zpow_of_commute`.
-- `NonabelianTensorSquare.nablaSubgroup`,
+- `NonabelianTensorSquare.nablaSubgroup`, `NonabelianTensorSquare.topTopTensorMulEquiv`,
+  `NonabelianTensorSquare.nablaSubgroup_eq_map_top`,
+  `NonabelianTensorSquare.quotientNablaEquivTopTop`,
   `NonabelianTensorSquare.quotientNablaEquivExteriorSquare`,
   `NonabelianTensorSquare.ker_map_quotientMk_of_forall_tprod_eq_one`,
   `NonabelianTensorSquare.nablaSubgroup_eq_bot_of_isPerfect`,
@@ -62,6 +68,11 @@ diagonal relators $g \otimes g = 1$:
   `NonabelianTensorSquare.natCard_eq_mul_nablaSubgroup`,
   `NonabelianTensorSquare.mulEquivTensorProduct`,
   `NonabelianTensorSquare.addEquivTensorProduct`.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *On the tensor degree of finite groups*, arXiv:1303.1364
+  (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -80,10 +91,11 @@ variable {G Q : Type*} [Group G] [Group Q]
 /-- A binary map $f : G \to G \to Q$ from a group $G$ into a group $Q$ is *crossed-bilinear* if it
 satisfies the conjugated left and right derivation identities
 $f(g_1 g_2, h) = f(g_1 g_2 g_1^{-1}, g_1 h g_1^{-1})\, f(g_1, h)$ and
-$f(g, h_1 h_2) = f(g, h_1)\, f(h_1 g h_1^{-1}, h_1 h_2 h_1^{-1})$. -/
+$f(g, h_1 h_2) = f(g, h_1)\, f(h_1 g h_1^{-1}, h_1 h_2 h_1^{-1})$.
+This is the specialization of `Group.IsNonabelianTensorMap` to self-conjugation. -/
+@[expose]
 def IsCrossedBilinear (f : G → G → Q) : Prop :=
-  (∀ g₁ g₂ h, f (g₁ * g₂) h = f (g₁ * g₂ * g₁⁻¹) (g₁ * h * g₁⁻¹) * f g₁ h) ∧
-    (∀ g h₁ h₂, f g (h₁ * h₂) = f g h₁ * f (h₁ * g * h₁⁻¹) (h₁ * h₂ * h₁⁻¹))
+  Group.IsNonabelianTensorMap (MulAut.conj (G := G)) (MulAut.conj (G := G)) f
 
 /-- Definitional equality for `IsCrossedBilinear`. -/
 lemma isCrossedBilinear_def (f : G → G → Q) :
@@ -109,43 +121,33 @@ theorem IsCrossedAlternating.isCrossedBilinear {f : G → G → Q} (hf : IsCross
 theorem IsCrossedBilinear.map_mul_left {f : G → G → Q} (hf : IsCrossedBilinear f)
     (g₁ g₂ h : G) :
     f (g₁ * g₂) h = f (g₁ * g₂ * g₁⁻¹) (g₁ * h * g₁⁻¹) * f g₁ h :=
-  hf.1 g₁ g₂ h
+  Group.IsNonabelianTensorMap.map_mul_left hf g₁ g₂ h
 
 /-- Right conjugated-derivation law for a crossed-bilinear map $f : G \to G \to Q$. -/
 theorem IsCrossedBilinear.map_mul_right {f : G → G → Q} (hf : IsCrossedBilinear f)
     (g h₁ h₂ : G) :
     f g (h₁ * h₂) = f g h₁ * f (h₁ * g * h₁⁻¹) (h₁ * h₂ * h₁⁻¹) :=
-  hf.2 g h₁ h₂
+  Group.IsNonabelianTensorMap.map_mul_right hf g h₁ h₂
 
 /-- A crossed-bilinear map evaluates to $1$ when its first argument is $1$. -/
 theorem IsCrossedBilinear.map_one_left {f : G → G → Q} (hf : IsCrossedBilinear f) (h : G) :
-    f 1 h = 1 := by
-  have h1 := hf.map_mul_left 1 1 h
-  simp only [mul_one, inv_one, one_mul] at h1
-  exact left_eq_mul.mp h1
+    f 1 h = 1 :=
+  Group.IsNonabelianTensorMap.map_one_left hf h
 
 /-- A crossed-bilinear map evaluates to $1$ when its second argument is $1$. -/
 theorem IsCrossedBilinear.map_one_right {f : G → G → Q} (hf : IsCrossedBilinear f) (g : G) :
-    f g 1 = 1 := by
-  have h1 := hf.map_mul_right g 1 1
-  simp only [mul_one, inv_one, one_mul] at h1
-  exact left_eq_mul.mp h1
+    f g 1 = 1 :=
+  Group.IsNonabelianTensorMap.map_one_right hf g
 
 /-- Left-inverse rule $f(g^{-1}, h) = f(g, g^{-1} h g)^{-1}$ for a crossed-bilinear map. -/
 theorem IsCrossedBilinear.map_inv_left {f : G → G → Q} (hf : IsCrossedBilinear f) (g h : G) :
     f g⁻¹ h = (f g (g⁻¹ * h * g))⁻¹ := by
-  have h1 := hf.map_mul_left g g⁻¹ (g⁻¹ * h * g)
-  have hconj : g * (g⁻¹ * h * g) * g⁻¹ = h := by group
-  rw [mul_inv_cancel, hf.map_one_left, one_mul, hconj] at h1
-  exact eq_inv_of_mul_eq_one_left h1.symm
+  simpa [MulAut.conj_apply] using Group.IsNonabelianTensorMap.map_inv_left hf g h
 
 /-- Right-inverse rule $f(g, h^{-1}) = f(h^{-1} g h, h)^{-1}$ for a crossed-bilinear map. -/
 theorem IsCrossedBilinear.map_inv_right {f : G → G → Q} (hf : IsCrossedBilinear f) (g h : G) :
     f g h⁻¹ = (f (h⁻¹ * g * h) h)⁻¹ := by
-  have h1 := hf.map_mul_right (h⁻¹ * g * h) h h⁻¹
-  have hconj : h * (h⁻¹ * g * h) * h⁻¹ = g := by group
-  rw [mul_inv_cancel, hf.map_one_right, one_mul, hconj] at h1
-  exact eq_inv_of_mul_eq_one_right h1.symm
+  simpa [MulAut.conj_apply] using Group.IsNonabelianTensorMap.map_inv_right hf g h
 
 end CrossedBilinear
 
@@ -155,12 +157,7 @@ section Presentation
 tensor square $G \otimes G$: left and right crossed-derivation relators. -/
 @[expose]
 def nonabelianTensorRelSet (G : Type*) [Group G] : Set (FreeGroup (G × G)) :=
-  {x | ∃ g₁ g₂ h : G,
-      x = FreeGroup.of (g₁ * g₂, h) *
-        (FreeGroup.of (g₁ * g₂ * g₁⁻¹, g₁ * h * g₁⁻¹) * FreeGroup.of (g₁, h))⁻¹} ∪
-    {x | ∃ g h₁ h₂ : G,
-      x = FreeGroup.of (g, h₁ * h₂) *
-        (FreeGroup.of (g, h₁) * FreeGroup.of (h₁ * g * h₁⁻¹, h₁ * h₂ * h₁⁻¹))⁻¹}
+  Group.nonabelianTensorRelSet (MulAut.conj (G := G)) (MulAut.conj (G := G))
 
 /-- Definitional equality for `nonabelianTensorRelSet`. -/
 lemma nonabelianTensorRelSet_def (G : Type*) [Group G] :
@@ -189,7 +186,7 @@ theorem mem_nonabelianTensorRelSet_iff {G : Type*} [Group G] {x : FreeGroup (G �
 `nonabelianTensorRelSet G`. -/
 @[expose]
 def nonabelianTensorRelSubgroup (G : Type*) [Group G] : Subgroup (FreeGroup (G × G)) :=
-  Subgroup.normalClosure (nonabelianTensorRelSet G)
+  Group.nonabelianTensorRelSubgroup (MulAut.conj (G := G)) (MulAut.conj (G := G))
 
 /-- Definitional equality for `nonabelianTensorRelSubgroup`. -/
 lemma nonabelianTensorRelSubgroup_def (G : Type*) [Group G] :
@@ -199,15 +196,12 @@ lemma nonabelianTensorRelSubgroup_def (G : Type*) [Group G] :
 /-- Normality of `nonabelianTensorRelSubgroup G` in $\mathrm{FreeGroup}(G \times G)$. -/
 instance NonabelianTensorSquare.instNormalRelSubgroup (G : Type*) [Group G] :
     (nonabelianTensorRelSubgroup G).Normal :=
-  Subgroup.normalClosure_normal
+  Group.instNormalNonabelianTensorRelSubgroup _ _
 
 /-- The **Brown–Loday–Johnson–Robertson non-abelian tensor square** $G \otimes G$ of a group $G$,
-constructed as the quotient of $\mathrm{FreeGroup}(G \times G)$ by the normal closure of the
-crossed-bilinearity relations. -/
-@[expose]
-def NonabelianTensorSquare (G : Type*) [Group G] : Type _ :=
-  FreeGroup (G × G) ⧸ nonabelianTensorRelSubgroup G
-deriving Group
+defined as the specialization of `Group.NonabelianTensorProduct` to self-conjugation. -/
+abbrev NonabelianTensorSquare (G : Type*) [Group G] : Type _ :=
+  Group.NonabelianTensorProduct (MulAut.conj (G := G)) (MulAut.conj (G := G))
 
 end Presentation
 
@@ -222,12 +216,14 @@ variable {G Q : Type*} [Group G] [Group Q]
 
 /-- The canonical quotient group homomorphism $\mathrm{FreeGroup}(G \times G) \to_* G \otimes G$.
 -/
+@[expose]
 def mkHom : FreeGroup (G × G) →* NonabelianTensorSquare G :=
-  QuotientGroup.mk' (nonabelianTensorRelSubgroup G)
+  Group.NonabelianTensorProduct.mkHom (MulAut.conj (G := G)) (MulAut.conj (G := G))
 
 /-- Pure tensor generator $g \otimes h \in G \otimes G$ associated to $g, h \in G$. -/
+@[expose]
 def tprod (g h : G) : NonabelianTensorSquare G :=
-  QuotientGroup.mk (s := nonabelianTensorRelSubgroup G) (FreeGroup.of (g, h))
+  Group.NonabelianTensorProduct.tprod (MulAut.conj (G := G)) (MulAut.conj (G := G)) g h
 
 @[simp, grind =]
 theorem mkHom_of (g h : G) : mkHom (FreeGroup.of (g, h)) = tprod g h := by
@@ -236,104 +232,76 @@ theorem mkHom_of (g h : G) : mkHom (FreeGroup.of (g, h)) = tprod g h := by
 /-- Left crossed-derivation identity $(g_1 g_2) \otimes h =
 (g_1 g_2 g_1^{-1} \otimes g_1 h g_1^{-1})\, (g_1 \otimes h)$ in $G \otimes G$. -/
 theorem tprod_mul_left (g₁ g₂ h : G) :
-    tprod (g₁ * g₂) h = tprod (g₁ * g₂ * g₁⁻¹) (g₁ * h * g₁⁻¹) * tprod g₁ h := by
-  apply mul_inv_eq_one.mp
-  change QuotientGroup.mk (s := nonabelianTensorRelSubgroup G)
-    (FreeGroup.of (g₁ * g₂, h) *
-      (FreeGroup.of (g₁ * g₂ * g₁⁻¹, g₁ * h * g₁⁻¹) * FreeGroup.of (g₁, h))⁻¹) = 1
-  exact (QuotientGroup.eq_one_iff _).mpr
-    (Subgroup.subset_normalClosure (Or.inl ⟨g₁, g₂, h, rfl⟩))
+    tprod (g₁ * g₂) h = tprod (g₁ * g₂ * g₁⁻¹) (g₁ * h * g₁⁻¹) * tprod g₁ h :=
+  Group.NonabelianTensorProduct.tprod_mul_left g₁ g₂ h
 
 /-- Right crossed-derivation identity $g \otimes (h_1 h_2) =
 (g \otimes h_1)\, (h_1 g h_1^{-1} \otimes h_1 h_2 h_1^{-1})$ in $G \otimes G$. -/
 theorem tprod_mul_right (g h₁ h₂ : G) :
-    tprod g (h₁ * h₂) = tprod g h₁ * tprod (h₁ * g * h₁⁻¹) (h₁ * h₂ * h₁⁻¹) := by
-  apply mul_inv_eq_one.mp
-  change QuotientGroup.mk (s := nonabelianTensorRelSubgroup G)
-    (FreeGroup.of (g, h₁ * h₂) *
-      (FreeGroup.of (g, h₁) * FreeGroup.of (h₁ * g * h₁⁻¹, h₁ * h₂ * h₁⁻¹))⁻¹) = 1
-  exact (QuotientGroup.eq_one_iff _).mpr
-    (Subgroup.subset_normalClosure (Or.inr ⟨g, h₁, h₂, rfl⟩))
+    tprod g (h₁ * h₂) = tprod g h₁ * tprod (h₁ * g * h₁⁻¹) (h₁ * h₂ * h₁⁻¹) :=
+  Group.NonabelianTensorProduct.tprod_mul_right g h₁ h₂
 
 /-- The canonical pairing `tprod : G → G → NonabelianTensorSquare G` is crossed-bilinear. -/
 theorem isCrossedBilinear_tprod : IsCrossedBilinear (tprod (G := G)) :=
-  ⟨tprod_mul_left, tprod_mul_right⟩
+  Group.NonabelianTensorProduct.isNonabelianTensorMap_tprod
 
 @[simp, grind =]
 theorem tprod_one_left (h : G) : tprod (1 : G) h = 1 :=
-  isCrossedBilinear_tprod.map_one_left h
+  Group.NonabelianTensorProduct.tprod_one_left h
 
 @[simp, grind =]
 theorem tprod_one_right (g : G) : tprod g (1 : G) = 1 :=
-  isCrossedBilinear_tprod.map_one_right g
+  Group.NonabelianTensorProduct.tprod_one_right g
 
 /-- Left-inverse expansion $g^{-1} \otimes h = (g \otimes g^{-1} h g)^{-1}$ in $G \otimes G$. -/
-theorem tprod_inv_left (g h : G) : tprod g⁻¹ h = (tprod g (g⁻¹ * h * g))⁻¹ :=
-  isCrossedBilinear_tprod.map_inv_left g h
+theorem tprod_inv_left (g h : G) : tprod g⁻¹ h = (tprod g (g⁻¹ * h * g))⁻¹ := by
+  have ht := Group.NonabelianTensorProduct.tprod_inv_left
+    (φ := MulAut.conj (G := G)) (ψ := MulAut.conj (G := G)) g h
+  rw [MulAut.conj_apply, inv_inv] at ht
+  exact ht
 
 /-- Right-inverse expansion $g \otimes h^{-1} = (h^{-1} g h \otimes h)^{-1}$ in $G \otimes G$. -/
-theorem tprod_inv_right (g h : G) : tprod g h⁻¹ = (tprod (h⁻¹ * g * h) h)⁻¹ :=
-  isCrossedBilinear_tprod.map_inv_right g h
-
-private theorem relSubgroup_le_ker_lift {f : G → G → Q} (hf : IsCrossedBilinear f) :
-    nonabelianTensorRelSubgroup G ≤ (FreeGroup.lift (fun p : G × G ↦ f p.1 p.2)).ker := by
-  apply Subgroup.normalClosure_le_normal
-  rintro x (⟨g₁, g₂, h, rfl⟩ | ⟨g, h₁, h₂, rfl⟩)
-  · change FreeGroup.lift (fun p : G × G ↦ f p.1 p.2) _ = 1
-    simp only [map_mul, map_inv, FreeGroup.lift_apply_of]
-    exact mul_inv_eq_one.mpr (hf.map_mul_left g₁ g₂ h)
-  · change FreeGroup.lift (fun p : G × G ↦ f p.1 p.2) _ = 1
-    simp only [map_mul, map_inv, FreeGroup.lift_apply_of]
-    exact mul_inv_eq_one.mpr (hf.map_mul_right g h₁ h₂)
+theorem tprod_inv_right (g h : G) : tprod g h⁻¹ = (tprod (h⁻¹ * g * h) h)⁻¹ := by
+  have ht := Group.NonabelianTensorProduct.tprod_inv_right
+    (φ := MulAut.conj (G := G)) (ψ := MulAut.conj (G := G)) g h
+  rw [MulAut.conj_apply, inv_inv] at ht
+  exact ht
 
 /-- Universal property of the non-abelian tensor square: any crossed-bilinear map
 $f : G \to G \to Q$ descends to a group homomorphism $(G \otimes G) \to_* Q$. -/
+@[expose]
 def lift (f : G → G → Q) (hf : IsCrossedBilinear f) : NonabelianTensorSquare G →* Q :=
-  QuotientGroup.lift (nonabelianTensorRelSubgroup G)
-    (FreeGroup.lift (fun p : G × G ↦ f p.1 p.2)) (relSubgroup_le_ker_lift hf)
+  Group.NonabelianTensorProduct.lift f hf
 
 @[simp, grind =]
 theorem lift_tprod (f : G → G → Q) (hf : IsCrossedBilinear f) (g h : G) :
-    lift f hf (tprod g h) = f g h := by
-  change QuotientGroup.lift (nonabelianTensorRelSubgroup G)
-    (FreeGroup.lift (fun p : G × G ↦ f p.1 p.2)) (relSubgroup_le_ker_lift hf)
-    (QuotientGroup.mk (FreeGroup.of (g, h))) = f g h
-  rw [QuotientGroup.lift_mk, FreeGroup.lift_apply_of]
+    lift f hf (tprod g h) = f g h :=
+  Group.NonabelianTensorProduct.lift_tprod f hf g h
 
 /-- Two group homomorphisms out of $G \otimes G$ are equal if they agree on all generators
 $g_1 \otimes g_2$. -/
 @[ext]
 theorem hom_ext {Φ Ψ : NonabelianTensorSquare G →* Q}
-    (h : ∀ g₁ g₂ : G, Φ (tprod g₁ g₂) = Ψ (tprod g₁ g₂)) : Φ = Ψ := by
-  ext x
-  refine QuotientGroup.induction_on x fun z ↦ ?_
-  exact DFunLike.congr_fun
-    (FreeGroup.ext_hom (Φ.comp mkHom) (Ψ.comp mkHom) fun p ↦ h p.1 p.2) z
+    (h : ∀ g₁ g₂ : G, Φ (tprod g₁ g₂) = Ψ (tprod g₁ g₂)) : Φ = Ψ :=
+  Group.NonabelianTensorProduct.hom_ext h
 
 /-- Group homomorphisms out of $G \otimes G$ agree iff they agree on all generators. -/
 theorem hom_eq_iff {Φ Ψ : NonabelianTensorSquare G →* Q} :
     Φ = Ψ ↔ ∀ g₁ g₂ : G, Φ (tprod g₁ g₂) = Ψ (tprod g₁ g₂) :=
-  ⟨fun h g₁ g₂ ↦ by rw [h], hom_ext⟩
+  Group.NonabelianTensorProduct.hom_eq_iff
 
 /-- Uniqueness in the universal property of $G \otimes G$. -/
 theorem lift_unique {f : G → G → Q} (hf : IsCrossedBilinear f)
     {Φ : NonabelianTensorSquare G →* Q} (hΦ : ∀ g h : G, Φ (tprod g h) = f g h) :
     Φ = lift f hf :=
-  hom_ext fun g h ↦ by rw [hΦ, lift_tprod]
-
-private theorem isCrossedBilinear_comp_tprod (Φ : NonabelianTensorSquare G →* Q) :
-    IsCrossedBilinear (fun g h : G ↦ Φ (tprod g h)) :=
-  ⟨fun g₁ g₂ h ↦ by dsimp only; rw [tprod_mul_left, map_mul],
-    fun g h₁ h₂ ↦ by dsimp only; rw [tprod_mul_right, map_mul]⟩
+  Group.NonabelianTensorProduct.lift_unique hf hΦ
 
 /-- Equivalence between group homomorphisms $(G \otimes G) \to_* Q$ and crossed-bilinear maps
 $G \to G \to Q$. -/
+@[expose]
 def liftEquiv :
-    (NonabelianTensorSquare G →* Q) ≃ {f : G → G → Q // IsCrossedBilinear f} where
-  toFun Φ := ⟨fun g h ↦ Φ (tprod g h), isCrossedBilinear_comp_tprod Φ⟩
-  invFun f := lift f.1 f.2
-  left_inv Φ := (lift_unique (isCrossedBilinear_comp_tprod Φ) fun _ _ ↦ rfl).symm
-  right_inv f := Subtype.ext <| funext₂ fun g h ↦ lift_tprod f.1 f.2 g h
+    (NonabelianTensorSquare G →* Q) ≃ {f : G → G → Q // IsCrossedBilinear f} :=
+  Group.NonabelianTensorProduct.liftEquiv
 
 @[simp, grind =]
 theorem liftEquiv_apply_coe (Φ : NonabelianTensorSquare G →* Q) (g h : G) :
@@ -341,7 +309,7 @@ theorem liftEquiv_apply_coe (Φ : NonabelianTensorSquare G →* Q) (g h : G) :
 
 @[simp, grind =]
 theorem liftEquiv_symm_apply (f : {f : G → G → Q // IsCrossedBilinear f}) :
-    liftEquiv.symm f = lift f.1 f.2 := by rfl
+    liftEquiv.symm f = lift f.val f.property := by rfl
 
 end Universal
 
@@ -349,22 +317,19 @@ section Functoriality
 
 variable {G H K : Type*} [Group G] [Group H] [Group K]
 
-private theorem isCrossedBilinear_tprod_comp (φ : G →* H) :
-    IsCrossedBilinear (fun g h : G ↦ tprod (φ g) (φ h)) := by
-  refine ⟨fun g₁ g₂ h ↦ ?_, fun g h₁ h₂ ↦ ?_⟩
-  · dsimp only; rw [map_mul, tprod_mul_left]; simp only [map_mul, map_inv]
-  · dsimp only; rw [map_mul, tprod_mul_right]; simp only [map_mul, map_inv]
-
 /-- Functorial group homomorphism $(G \otimes G) \to_* (H \otimes H)$ induced by a group
 homomorphism $\varphi : G \to_* H$, sending $g \otimes h \mapsto \varphi(g) \otimes \varphi(h)$.
 -/
+@[expose]
 def map (φ : G →* H) : NonabelianTensorSquare G →* NonabelianTensorSquare H :=
-  lift (fun g h ↦ tprod (φ g) (φ h)) (isCrossedBilinear_tprod_comp φ)
+  Group.NonabelianTensorProduct.map φ φ
+    (fun _ _ ↦ by simp [MulAut.conj_apply])
+    (fun _ _ ↦ by simp [MulAut.conj_apply])
 
 @[simp, grind =]
 theorem map_tprod (φ : G →* H) (g h : G) :
     map φ (tprod g h) = tprod (φ g) (φ h) :=
-  lift_tprod _ _ g h
+  Group.NonabelianTensorProduct.map_tprod _ _ _ _ g h
 
 @[simp]
 theorem map_id :
@@ -385,20 +350,11 @@ theorem map_comp_apply (ψ : H →* K) (φ : G →* H) (x : NonabelianTensorSqua
 $G \otimes G \to_* H \otimes H$. -/
 theorem map_surjective {φ : G →* H} (hφ : Function.Surjective φ) :
     Function.Surjective (map φ) := by
-  rw [← MonoidHom.range_eq_top, eq_top_iff]
-  rintro y -
-  refine QuotientGroup.induction_on y fun z ↦ ?_
-  change mkHom z ∈ (map φ).range
-  refine FreeGroup.induction_on z ?_ ?_ ?_ ?_
-  · rw [map_one]; exact (map φ).range.one_mem
-  · rintro ⟨h₁, h₂⟩
-    obtain ⟨g₁, rfl⟩ := hφ h₁
-    obtain ⟨g₂, rfl⟩ := hφ h₂
-    exact ⟨tprod g₁ g₂, map_tprod φ g₁ g₂⟩
-  · rintro ⟨h₁, h₂⟩ ih
-    rw [map_inv]; exact (map φ).range.inv_mem ih
-  · intro z₁ z₂ ih₁ ih₂
-    rw [map_mul]; exact (map φ).range.mul_mem ih₁ ih₂
+  rw [← MonoidHom.range_eq_top]
+  refine Group.NonabelianTensorProduct.eq_top_of_forall_tprod_mem fun h₁ h₂ ↦ ?_
+  obtain ⟨g₁, rfl⟩ := hφ h₁
+  obtain ⟨g₂, rfl⟩ := hφ h₂
+  exact ⟨tprod g₁ g₂, map_tprod φ g₁ g₂⟩
 
 /-- Group isomorphism $(G \otimes G) \simeq_* (H \otimes H)$ induced by $e : G \simeq_* H$. -/
 def mapEquiv (e : G ≃* H) : NonabelianTensorSquare G ≃* NonabelianTensorSquare H :=
@@ -426,16 +382,15 @@ theorem mapEquiv_trans (e₁ : G ≃* H) (e₂ : H ≃* K) :
 
 /-- Left conjugation action of $G$ on $G \otimes G$ as a group homomorphism
 $G \to_* \mathrm{MulAut}(G \otimes G)$. -/
-def conjAut : G →* MulAut (NonabelianTensorSquare G) where
-  toFun x := mapEquiv (MulAut.conj x)
-  map_one' := by rw [map_one, MulAut.one_def, mapEquiv_refl, ← MulAut.one_def]
-  map_mul' x y := by rw [map_mul, MulAut.mul_def, MulAut.mul_def, mapEquiv_trans]
+@[expose]
+def conjAut : G →* MulAut (NonabelianTensorSquare G) :=
+  Group.NonabelianTensorProduct.actionLeft (MulAut.conj (G := G)) (MulAut.conj (G := G))
 
 /-- Action of `conjAut x` on a pure generator $g \otimes h$. -/
 @[simp, grind =]
 theorem conjAut_apply_tprod (x g h : G) :
-    conjAut x (tprod g h) = tprod (x * g * x⁻¹) (x * h * x⁻¹) := by
-  simp [conjAut, MulAut.conj_apply]
+    conjAut x (tprod g h) = tprod (x * g * x⁻¹) (x * h * x⁻¹) :=
+  Group.NonabelianTensorProduct.actionLeft_tprod x g h
 
 end Functoriality
 
@@ -445,13 +400,16 @@ variable {G H : Type*} [Group G] [Group H]
 
 /-- The canonical commutator homomorphism $\kappa_G : (G \otimes G) \to_* G$ sending each
 generator $g \otimes h$ to $[g, h] = g h g^{-1} h^{-1}$. -/
+@[expose]
 def commutatorHom : NonabelianTensorSquare G →* G :=
-  lift (fun g h ↦ ⁅g, h⁆) isCrossedAlternating_commutator.isCrossedBilinear
+  Group.NonabelianTensorProduct.boundaryLeft (MulAut.conj (G := G)) (MulAut.conj (G := G))
 
 @[simp, grind =]
 theorem commutatorHom_tprod (g h : G) :
-    commutatorHom (tprod g h) = ⁅g, h⁆ :=
-  lift_tprod _ _ g h
+    commutatorHom (tprod g h) = ⁅g, h⁆ := by
+  rw [commutatorHom, tprod, Group.NonabelianTensorProduct.boundaryLeft_tprod, MulAut.conj_apply,
+    commutatorElement_def]
+  group
 
 /-- Naturality of `commutatorHom` with respect to any homomorphism $\varphi : G \to_* H$. -/
 theorem map_comp_commutatorHom (φ : G →* H) :
@@ -462,17 +420,17 @@ theorem map_comp_commutatorHom (φ : G →* H) :
 theorem range_commutatorHom : (commutatorHom (G := G)).range = commutator G := by
   apply le_antisymm
   · rintro _ ⟨x, rfl⟩
-    refine QuotientGroup.induction_on x fun z ↦ ?_
-    change commutatorHom (mkHom z) ∈ commutator G
-    refine FreeGroup.induction_on z ?_ ?_ ?_ ?_
-    · rw [map_one, map_one]; exact (commutator G).one_mem
-    · rintro ⟨g, h⟩
-      rw [mkHom_of, commutatorHom_tprod, _root_.commutator_def]
+    refine Group.NonabelianTensorProduct.induction_on
+      (P := fun x ↦ commutatorHom x ∈ commutator G) x ?_ ?_ ?_ ?_
+    · rw [map_one]; exact (commutator G).one_mem
+    · intro g h
+      change commutatorHom (tprod g h) ∈ commutator G
+      rw [commutatorHom_tprod, _root_.commutator_def]
       exact Subgroup.commutator_mem_commutator (Subgroup.mem_top g) (Subgroup.mem_top h)
-    · rintro ⟨g, h⟩ ih
-      rw [map_inv, map_inv]; exact (commutator G).inv_mem ih
-    · intro z₁ z₂ ih₁ ih₂
-      rw [map_mul, map_mul]; exact (commutator G).mul_mem ih₁ ih₂
+    · intro g h ih
+      rw [map_inv]; exact (commutator G).inv_mem ih
+    · intro x₁ x₂ ih₁ ih₂
+      rw [map_mul]; exact (commutator G).mul_mem ih₁ ih₂
   · rw [_root_.commutator_def, Subgroup.commutator_le]
     rintro g₁ - g₂ -
     exact ⟨tprod g₁ g₂, commutatorHom_tprod g₁ g₂⟩
@@ -510,67 +468,59 @@ theorem smul_tprod (g x y : G) :
 
 /-- `commutatorHom : NonabelianTensorSquare G →* G` is a precrossed module under conjugation. -/
 instance instIsPrecrossedModuleCommutatorHom : IsPrecrossedModule (commutatorHom (G := G)) where
-  bdy_smul g t := DFunLike.congr_fun (hom_ext fun x y ↦ by
-    change commutatorHom (conjAut g (tprod x y)) = g * commutatorHom (tprod x y) * g⁻¹
-    rw [conjAut_apply_tprod, commutatorHom_tprod, commutatorHom_tprod,
-      conjugate_commutatorElement] :
-    commutatorHom.comp (conjAut g).toMonoidHom = (MulAut.conj g).toMonoidHom.comp commutatorHom) t
-
-private lemma tprod_mul_left_smul (g₁ g₂ h : G) :
-    tprod (g₁ * g₂) h = (g₁ • tprod g₂ h) * tprod g₁ h := by rw [tprod_mul_left, smul_tprod]
-
-private lemma tprod_mul_right_smul (g h₁ h₂ : G) :
-    tprod g (h₁ * h₂) = tprod g h₁ * (h₁ • tprod g h₂) := by rw [tprod_mul_right, smul_tprod]
+  bdy_smul g t := Group.NonabelianTensorProduct.boundaryLeft_actionLeft g t
 
 /-- Double-conjugation identity in $G \otimes G$:
 $((x y) \cdot (a \otimes b))(x \otimes y) = (x \otimes y)((y x) \cdot (a \otimes b))$. -/
 theorem smul_tprod_mul_tprod_eq (x y a b : G) :
     ((x * y) • tprod a b) * tprod x y = tprod x y * ((y * x) • tprod a b) := by
+  have h1 : x • tprod a (y * b) = (x • tprod a y) * ((x * y) • tprod a b) := by
+    rw [tprod_mul_right, smul_mul', ← smul_tprod y a b, smul_smul]
+  have h2 : tprod (x * a) y = (x • tprod a y) * tprod x y := by
+    rw [tprod_mul_left, smul_tprod]
+  have h3 : tprod (x * a) b = (x • tprod a b) * tprod x b := by
+    rw [tprod_mul_left, smul_tprod]
+  have h4 : tprod x (y * b) = tprod x y * (y • tprod x b) := by
+    rw [tprod_mul_right, smul_tprod]
+  have h5 : tprod (x * a) (y * b) = tprod (x * a) y * (y • tprod (x * a) b) := by
+    rw [tprod_mul_right, smul_tprod]
   refine mul_left_cancel (a := x • tprod a y) (mul_right_cancel (b := y • tprod x b) ?_)
   calc (x • tprod a y) * (((x * y) • tprod a b) * tprod x y) * (y • tprod x b)
-      = ((x • tprod a y) * (x • y • tprod a b)) * (tprod x y * (y • tprod x b)) := by
-        rw [mul_smul]; group
-    _ = (x • tprod a (y * b)) * tprod x (y * b) := by
-        rw [← smul_mul', ← tprod_mul_right_smul a y b, ← tprod_mul_right_smul x y b]
-    _ = tprod (x * a) y * (y • tprod (x * a) b) := by
-        rw [← tprod_mul_left_smul x a (y * b), tprod_mul_right_smul (x * a) y b]
+      = ((x • tprod a y) * ((x * y) • tprod a b)) * (tprod x y * (y • tprod x b)) := by group
+    _ = (x • tprod a (y * b)) * tprod x (y * b) := by rw [← h1, ← h4]
+    _ = (x • tprod a (y * b)) * tprod x (y * b) := rfl
+    _ = tprod (x * a) (y * b) := by rw [tprod_mul_left, smul_tprod]
     _ = ((x • tprod a y) * tprod x y) * (((y * x) • tprod a b) * (y • tprod x b)) := by
-        rw [tprod_mul_left_smul x a y, tprod_mul_left_smul x a b, smul_mul', smul_smul]
+        rw [h5, h2, h3, smul_mul', smul_smul]
     _ = (x • tprod a y) * (tprod x y * ((y * x) • tprod a b)) * (y • tprod x b) := by group
-
-private lemma peiffer_tprod_tprod (x y u v : G) :
-    commutatorHom (tprod x y) • tprod u v = tprod x y * tprod u v * (tprod x y)⁻¹ := by
-  have h1 := smul_tprod_mul_tprod_eq x y ((y * x)⁻¹ * u * (y * x)) ((y * x)⁻¹ * v * (y * x))
-  have ht : tprod ((y * x)⁻¹ * u * (y * x)) ((y * x)⁻¹ * v * (y * x)) =
-      (y * x)⁻¹ • tprod u v := by rw [smul_tprod, inv_inv]
-  have hcomm : (x * y) * (y * x)⁻¹ = commutatorHom (tprod x y) := by
-    rw [commutatorHom_tprod, commutatorElement_def]; group
-  rw [ht, smul_inv_smul, smul_smul, hcomm] at h1
-  exact eq_mul_inv_of_mul_eq h1
 
 /-- Brown–Loday theorem: `commutatorHom : NonabelianTensorSquare G →* G` is a crossed module. -/
 instance instIsCrossedModuleCommutatorHom : IsCrossedModule (commutatorHom (G := G)) where
-  peiffer t s := DFunLike.congr_fun (DFunLike.congr_fun
-    (hom_ext fun x y ↦ MulEquiv.ext fun w ↦ DFunLike.congr_fun
-      (hom_ext (G := G) fun u v ↦ peiffer_tprod_tprod x y u v :
-        (conjAut (commutatorHom (tprod x y))).toMonoidHom =
-          (MulAut.conj (tprod x y)).toMonoidHom) w :
-      conjAut.comp (commutatorHom (G := G)) = MulAut.conj (G := NonabelianTensorSquare G)) t) s
+  peiffer t s := Group.NonabelianTensorProduct.peiffer_actionLeft_boundaryLeft t s
 
 /-- The kernel $J_2(G) = \ker(\kappa_G)$ is central in $G \otimes G$. -/
 theorem ker_commutatorHom_le_center :
     (commutatorHom (G := G)).ker ≤ Subgroup.center (NonabelianTensorSquare G) :=
-  IsCrossedModule.ker_le_center
+  Group.NonabelianTensorProduct.ker_boundaryLeft_le_center
 
 /-- Canonical isomorphism $\pi_1(\kappa_G) \simeq_* G^{\mathrm{ab}}$. -/
 def piOneCommutatorHomMulEquiv :
     IsPrecrossedModule.PiOne (commutatorHom (G := G)) ≃* Group.Abelianization G :=
   QuotientGroup.quotientMulEquivOfEq (range_commutatorHom (G := G))
 
+@[simp, grind =]
+theorem piOneCommutatorHomMulEquiv_mk (g : G) :
+    piOneCommutatorHomMulEquiv (G := G)
+        (QuotientGroup.mk (s := (commutatorHom (G := G)).range) g) =
+      Group.Abelianization.of g := by
+  dsimp only [piOneCommutatorHomMulEquiv]
+  exact QuotientGroup.quotientMulEquivOfEq_mk (range_commutatorHom (G := G)) g
+
 private lemma isCrossedBilinear_swap :
     IsCrossedBilinear (fun g h : G ↦ (tprod h g)⁻¹) :=
-  ⟨fun g₁ g₂ h ↦ by dsimp only; rw [tprod_mul_right, mul_inv_rev],
-   fun g h₁ h₂ ↦ by dsimp only; rw [tprod_mul_left, mul_inv_rev]⟩
+  isCrossedBilinear_iff.mpr
+    ⟨fun g₁ g₂ h ↦ by rw [tprod_mul_right, mul_inv_rev],
+     fun g h₁ h₂ ↦ by rw [tprod_mul_left, mul_inv_rev]⟩
 
 /-- The involutive swap automorphism $\sigma : G \otimes G \xrightarrow{\sim} G \otimes G$
 sending $g \otimes h \mapsto (h \otimes g)^{-1}$. -/
@@ -583,15 +533,15 @@ def swapAut : NonabelianTensorSquare G ≃* NonabelianTensorSquare G :=
       change (φ.comp φ) x = x
       have hid : φ.comp φ = MonoidHom.id (NonabelianTensorSquare G) := by
         ext g h
-        dsimp only [MonoidHom.comp_apply, MonoidHom.id_apply, φ]
-        rw [lift_tprod, map_inv, lift_tprod, inv_inv]
+        dsimp only [φ]
+        rw [MonoidHom.comp_apply, MonoidHom.id_apply, lift_tprod, map_inv, lift_tprod, inv_inv]
       exact DFunLike.congr_fun hid x
     right_inv := fun x ↦ by
       change (φ.comp φ) x = x
       have hid : φ.comp φ = MonoidHom.id (NonabelianTensorSquare G) := by
         ext g h
-        dsimp only [MonoidHom.comp_apply, MonoidHom.id_apply, φ]
-        rw [lift_tprod, map_inv, lift_tprod, inv_inv]
+        dsimp only [φ]
+        rw [MonoidHom.comp_apply, MonoidHom.id_apply, lift_tprod, map_inv, lift_tprod, inv_inv]
       exact DFunLike.congr_fun hid x }
 
 @[simp, grind =]
@@ -621,70 +571,37 @@ theorem tprod_inv_right_smul (x h : G) : h • tprod x h⁻¹ = (tprod x h)⁻¹
 /-- BJR commutator-left rule: $[x, h] \otimes y = (x \otimes h)(y \cdot (x \otimes h)^{-1})$. -/
 theorem tprod_commutatorElement_left (x h y : G) :
     tprod ⁅x, h⁆ y = tprod x h * (y • (tprod x h)⁻¹) := by
-  have hA : tprod x (y * h) = tprod x y * (y • tprod x h) := tprod_mul_right_smul x y h
-  have hB : tprod x (y * h) = tprod x h * tprod (h * x * h⁻¹) y := by
-    have hyh : y * h = h * (h⁻¹ * y * h) := by group
-    rw [hyh, tprod_mul_right_smul, smul_tprod]
-    have hconj : h * (h⁻¹ * y * h) * h⁻¹ = y := by group
-    rw [hconj]
-  have hAB := hB.symm.trans hA
-  have hsolve : tprod x h * (y • (tprod x h)⁻¹) =
-      (tprod x h * (tprod (h * x * h⁻¹) y)⁻¹ * (tprod x h)⁻¹) * tprod x y := by
-    rw [smul_inv']
-    symm
-    apply eq_of_mul_inv_eq_one
-    calc (tprod x h * (tprod (h * x * h⁻¹) y)⁻¹ * (tprod x h)⁻¹) * tprod x y *
-          (tprod x h * (y • tprod x h)⁻¹)⁻¹
-        = (tprod x h * (tprod (h * x * h⁻¹) y)⁻¹ * (tprod x h)⁻¹) * tprod x y *
-            (y • tprod x h) * (tprod x h)⁻¹ := by group
-      _ = tprod x h * (tprod (h * x * h⁻¹) y)⁻¹ * (tprod x h)⁻¹ * (tprod x h *
-            tprod (h * x * h⁻¹) y) * (tprod x h)⁻¹ := by rw [hAB]; group
-      _ = 1 := by group
-  have hpeiff : tprod x h * (tprod (h * x * h⁻¹) y)⁻¹ * (tprod x h)⁻¹ =
-      x • tprod (h * x⁻¹ * h⁻¹) y := by
-    have hp := IsCrossedModule.peiffer (bdy := commutatorHom)
-      (tprod x h) (tprod (h * x * h⁻¹) y)⁻¹
-    rw [commutatorHom_tprod] at hp
-    have hinv : (tprod (h * x * h⁻¹) y)⁻¹ =
-        (h * x * h⁻¹) • tprod (h * x⁻¹ * h⁻¹) y := by
-      have hi := tprod_inv_left_smul (h * x * h⁻¹) y
-      have hheq : (h * x * h⁻¹)⁻¹ = h * x⁻¹ * h⁻¹ := by group
-      rw [hheq] at hi
-      exact hi.symm
-    rw [← hp, hinv, smul_smul]
-    have hmul : ⁅x, h⁆ * (h * x * h⁻¹) = x := by rw [commutatorElement_def]; group
-    rw [hmul]
-  rw [hsolve, hpeiff, ← tprod_mul_left_smul]
-  have hcomm : x * (h * x⁻¹ * h⁻¹) = ⁅x, h⁆ := by rw [commutatorElement_def]; group
-  rw [hcomm]
+  have hb := Group.NonabelianTensorProduct.tprod_boundaryLeft
+    (φ := MulAut.conj (G := G)) (ψ := MulAut.conj (G := G)) (tprod x h) y
+  have hbd : Group.NonabelianTensorProduct.boundaryLeft
+      (MulAut.conj (G := G)) (MulAut.conj (G := G)) (tprod x h) = ⁅x, h⁆ :=
+    commutatorHom_tprod x h
+  have hact : Group.NonabelianTensorProduct.actionRight
+      (MulAut.conj (G := G)) (MulAut.conj (G := G)) y (tprod x h) = y • tprod x h := by
+    change Group.NonabelianTensorProduct.actionRight
+      (MulAut.conj (G := G)) (MulAut.conj (G := G)) y
+      (Group.NonabelianTensorProduct.tprod (MulAut.conj (G := G)) (MulAut.conj (G := G)) x h) =
+      y • tprod x h
+    rw [Group.NonabelianTensorProduct.actionRight_tprod, MulAut.conj_apply]
+    exact (smul_tprod y x h).symm
+  rw [hbd, hact] at hb
+  change tprod ⁅x, h⁆ y = tprod x h * (y • tprod x h)⁻¹ at hb
+  rw [hb, smul_inv']
 
 /-- BJR commutator-right rule: $y \otimes [x, h] = (y \cdot (x \otimes h))(x \otimes h)^{-1}$. -/
 theorem tprod_commutatorElement_right (y x h : G) :
     tprod y ⁅x, h⁆ = (y • tprod x h) * (tprod x h)⁻¹ := by
-  have hA : tprod (y * x) h = (y • tprod x h) * tprod y h := tprod_mul_left_smul y x h
-  have hB : tprod (y * x) h = tprod y (x * h * x⁻¹) * tprod x h := by
-    have hyx : y * x = x * (x⁻¹ * y * x) := by group
-    rw [hyx, tprod_mul_left_smul, smul_tprod]
-    have hconj : x * (x⁻¹ * y * x) * x⁻¹ = y := by group
-    rw [hconj]
-  have hAB := hB.symm.trans hA
-  have hsolve : (y • tprod x h) * (tprod x h)⁻¹ =
-      tprod y (x * h * x⁻¹) * (tprod x h * (tprod y h)⁻¹ * (tprod x h)⁻¹) := by
-    calc (y • tprod x h) * (tprod x h)⁻¹
-        = ((y • tprod x h) * tprod y h) * (tprod y h)⁻¹ * (tprod x h)⁻¹ := by group
-      _ = (tprod y (x * h * x⁻¹) * tprod x h) * (tprod y h)⁻¹ * (tprod x h)⁻¹ := by rw [hAB]
-      _ = tprod y (x * h * x⁻¹) * (tprod x h * (tprod y h)⁻¹ * (tprod x h)⁻¹) := by group
-  have hpeiff : tprod x h * (tprod y h)⁻¹ * (tprod x h)⁻¹ =
-      (x * h * x⁻¹) • tprod y h⁻¹ := by
-    have hp := IsCrossedModule.peiffer (bdy := commutatorHom) (tprod x h) (tprod y h)⁻¹
-    rw [commutatorHom_tprod] at hp
-    have hinv : (tprod y h)⁻¹ = h • tprod y h⁻¹ := (tprod_inv_right_smul y h).symm
-    rw [← hp, hinv, smul_smul]
-    have hmul : ⁅x, h⁆ * h = x * h * x⁻¹ := by rw [commutatorElement_def]; group
-    rw [hmul]
-  rw [hsolve, hpeiff, ← tprod_mul_right_smul]
-  have hcomm : (x * h * x⁻¹) * h⁻¹ = ⁅x, h⁆ := by rw [commutatorElement_def]
-  rw [hcomm]
+  have hb := Group.NonabelianTensorProduct.tprod_boundaryRight
+    (φ := MulAut.conj (G := G)) (ψ := MulAut.conj (G := G)) y (tprod x h)
+  have hbd : Group.NonabelianTensorProduct.boundaryRight
+      (MulAut.conj (G := G)) (MulAut.conj (G := G)) (tprod x h) = ⁅x, h⁆ := by
+    rw [tprod, Group.NonabelianTensorProduct.boundaryRight_tprod, MulAut.conj_apply,
+      commutatorElement_def]
+  have hact : Group.NonabelianTensorProduct.actionLeft
+      (MulAut.conj (G := G)) (MulAut.conj (G := G)) y (tprod x h) = y • tprod x h :=
+    conjAut_apply_tprod y x h
+  rw [hbd, hact] at hb
+  exact hb
 
 /-- Diagonal elements $x \otimes x$ are invariant under the conjugation action of $G$. -/
 theorem smul_tprod_self (y x : G) : y • tprod x x = tprod x x := by
@@ -712,19 +629,23 @@ theorem tprod_commutatorHom_eq_commutatorElement (u v : NonabelianTensorSquare G
   have step1 : ∀ (x h : G) (v : NonabelianTensorSquare G),
       tprod (commutatorHom (tprod x h)) (commutatorHom v) = ⁅tprod x h, v⁆ := by
     intro x h v
-    refine QuotientGroup.induction_on v fun z ↦ ?_
-    change tprod (commutatorHom (tprod x h)) (commutatorHom (mkHom z)) = ⁅tprod x h, mkHom z⁆
-    refine FreeGroup.induction_on z ?_ ?_ ?_ ?_
+    refine Group.NonabelianTensorProduct.induction_on
+      (P := fun w ↦ tprod (commutatorHom (tprod x h)) (commutatorHom w) = ⁅tprod x h, w⁆)
+      v ?_ ?_ ?_ ?_
     · simp
-    · rintro ⟨y, k⟩
-      rw [mkHom_of, commutatorHom_tprod, commutatorHom_tprod, commutatorElement_tprod_tprod]
-    · rintro ⟨y, k⟩ _
-      rw [map_inv, map_inv, commutatorHom_tprod]
+    · intro y k
+      change tprod (commutatorHom (tprod x h)) (commutatorHom (tprod y k)) =
+        ⁅tprod x h, tprod y k⁆
+      rw [commutatorHom_tprod, commutatorHom_tprod, commutatorElement_tprod_tprod]
+    · intro y k _
+      change tprod (commutatorHom (tprod x h)) (commutatorHom (tprod y k)⁻¹) =
+        ⁅tprod x h, (tprod y k)⁻¹⁆
+      rw [map_inv, commutatorHom_tprod]
       have hp2 := IsCrossedModule.peiffer (bdy := commutatorHom) (tprod x h) (tprod y k)⁻¹
       rw [commutatorHom_tprod] at hp2
       have hc : ⁅tprod x h, (tprod y k)⁻¹⁆ = (⁅x, h⁆ • (tprod y k)⁻¹) * tprod y k := by
         rw [commutatorElement_def, inv_inv, ← hp2]
-      rw [mkHom_of, commutatorHom_tprod, hc]
+      rw [commutatorHom_tprod, hc]
       calc tprod ⁅x, h⁆ ⁅y, k⁆⁻¹
           = (tprod (⁅y, k⁆⁻¹ * ⁅x, h⁆ * ⁅y, k⁆) ⁅y, k⁆)⁻¹ := tprod_inv_right ⁅x, h⁆ ⁅y, k⁆
         _ = (((⁅y, k⁆⁻¹ * ⁅x, h⁆ * ⁅y, k⁆) • tprod y k) * (tprod y k)⁻¹)⁻¹ := by
@@ -746,26 +667,25 @@ theorem tprod_commutatorHom_eq_commutatorElement (u v : NonabelianTensorSquare G
         _ = (⁅x, h⁆ • tprod y k)⁻¹ * tprod y k := by group
         _ = (⁅x, h⁆ • (tprod y k)⁻¹) * tprod y k := by rw [smul_inv']
     · intro z₁ z₂ ih₁ ih₂
-      rw [map_mul, map_mul, tprod_mul_right]
-      have hright : tprod (commutatorHom (mkHom z₁) * commutatorHom (tprod x h) *
-            (commutatorHom (mkHom z₁))⁻¹) (commutatorHom (mkHom z₁) * commutatorHom (mkHom z₂) *
-            (commutatorHom (mkHom z₁))⁻¹) =
-          commutatorHom (mkHom z₁) • tprod (commutatorHom (tprod x h))
-            (commutatorHom (mkHom z₂)) := by
+      rw [map_mul, tprod_mul_right]
+      have hright : tprod (commutatorHom z₁ * commutatorHom (tprod x h) *
+            (commutatorHom z₁)⁻¹) (commutatorHom z₁ * commutatorHom z₂ *
+            (commutatorHom z₁)⁻¹) =
+          commutatorHom z₁ • tprod (commutatorHom (tprod x h)) (commutatorHom z₂) := by
         rw [smul_tprod]
       rw [hright, ih₁, ih₂]
-      have hp := IsCrossedModule.peiffer (bdy := commutatorHom) (mkHom z₁) ⁅tprod x h, mkHom z₂⁆
+      have hp := IsCrossedModule.peiffer (bdy := commutatorHom) z₁ ⁅tprod x h, z₂⁆
       rw [hp]
       simp only [commutatorElement_def]
       group
-  refine QuotientGroup.induction_on u fun z ↦ ?_
-  change tprod (commutatorHom (mkHom z)) (commutatorHom v) = ⁅mkHom z, v⁆
-  refine FreeGroup.induction_on z ?_ ?_ ?_ ?_
+  refine Group.NonabelianTensorProduct.induction_on
+    (P := fun w ↦ tprod (commutatorHom w) (commutatorHom v) = ⁅w, v⁆) u ?_ ?_ ?_ ?_
   · simp
-  · rintro ⟨x, h⟩
+  · intro x h
     exact step1 x h v
-  · rintro ⟨x, h⟩ _
-    rw [map_inv, map_inv]
+  · intro x h _
+    change tprod (commutatorHom (tprod x h)⁻¹) (commutatorHom v) = ⁅(tprod x h)⁻¹, v⁆
+    rw [map_inv]
     have hx := step1 x h v
     rw [tprod_inv_left]
     have hpe : (commutatorHom (tprod x h))⁻¹ • ⁅tprod x h, v⁆⁻¹ =
@@ -787,14 +707,14 @@ theorem tprod_commutatorHom_eq_commutatorElement (u v : NonabelianTensorSquare G
       _ = (tprod x h)⁻¹ * ⁅tprod x h, v⁆⁻¹ * tprod x h := hpe
       _ = ⁅(tprod x h)⁻¹, v⁆ := by simp only [commutatorElement_def]; group
   · intro z₁ z₂ ih₁ ih₂
-    rw [map_mul, map_mul, tprod_mul_left]
-    have hleft : tprod (commutatorHom (mkHom z₁) * commutatorHom (mkHom z₂) *
-          (commutatorHom (mkHom z₁))⁻¹) (commutatorHom (mkHom z₁) * commutatorHom v *
-          (commutatorHom (mkHom z₁))⁻¹) =
-        commutatorHom (mkHom z₁) • tprod (commutatorHom (mkHom z₂)) (commutatorHom v) := by
+    rw [map_mul, tprod_mul_left]
+    have hleft : tprod (commutatorHom z₁ * commutatorHom z₂ *
+          (commutatorHom z₁)⁻¹) (commutatorHom z₁ * commutatorHom v *
+          (commutatorHom z₁)⁻¹) =
+        commutatorHom z₁ • tprod (commutatorHom z₂) (commutatorHom v) := by
       rw [smul_tprod]
     rw [hleft, ih₂, ih₁]
-    have hp := IsCrossedModule.peiffer (bdy := commutatorHom) (mkHom z₁) ⁅mkHom z₂, v⁆
+    have hp := IsCrossedModule.peiffer (bdy := commutatorHom) z₁ ⁅z₂, v⁆
     rw [hp]
     simp only [commutatorElement_def]
     group
@@ -906,6 +826,205 @@ theorem nablaSubgroup_le_center {G : Type*} [Group G] :
 instance instNormalNablaSubgroup (G : Type*) [Group G] : (nablaSubgroup G).Normal :=
   Subgroup.normal_of_le_center nablaSubgroup_le_center
 
+private def topTopTensorFwd (G : Type*) [Group G] :
+    Group.NonabelianTensorProduct
+        ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤) →*
+      NonabelianTensorSquare G :=
+  Group.NonabelianTensorProduct.map Subgroup.topEquiv.toMonoidHom
+    Subgroup.topEquiv.toMonoidHom
+    (fun h k ↦ by
+      simp only [MulEquiv.coe_toMonoidHom, Subgroup.topEquiv_apply,
+        Subgroup.coe_conjActionOn_apply, MulAut.conj_apply])
+    (fun k h ↦ by
+      simp only [MulEquiv.coe_toMonoidHom, Subgroup.topEquiv_apply,
+        Subgroup.coe_conjActionOn_apply, MulAut.conj_apply])
+
+private def topTopTensorBwd (G : Type*) [Group G] :
+    NonabelianTensorSquare G →*
+      Group.NonabelianTensorProduct
+        ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤) :=
+  Group.NonabelianTensorProduct.map Subgroup.topEquiv.symm.toMonoidHom
+    Subgroup.topEquiv.symm.toMonoidHom
+    (fun g h ↦ Subtype.ext (by simp [MulAut.conj_apply]))
+    (fun h g ↦ Subtype.ext (by simp [MulAut.conj_apply]))
+
+/-- Canonical group isomorphism between the subgroup tensor product
+`((⊤ : Subgroup G).conjActionOn ⊤) ⊗ ((⊤ : Subgroup G).conjActionOn ⊤)` and
+`NonabelianTensorSquare G`, induced by `Subgroup.topEquiv`. -/
+def topTopTensorMulEquiv (G : Type*) [Group G] :
+    Group.NonabelianTensorProduct
+        ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤) ≃*
+      NonabelianTensorSquare G where
+  toFun := topTopTensorFwd G
+  invFun := topTopTensorBwd G
+  map_mul' := (topTopTensorFwd G).map_mul
+  left_inv x := by
+    have h : (topTopTensorBwd G).comp (topTopTensorFwd G) = MonoidHom.id _ :=
+      Group.NonabelianTensorProduct.hom_ext fun h k ↦ by
+        simp only [MonoidHom.comp_apply, MonoidHom.id_apply, topTopTensorFwd, topTopTensorBwd,
+          Group.NonabelianTensorProduct.map_tprod, MulEquiv.coe_toMonoidHom,
+          MulEquiv.symm_apply_apply]
+    exact DFunLike.congr_fun h x
+  right_inv y := by
+    have h : (topTopTensorFwd G).comp (topTopTensorBwd G) = MonoidHom.id _ :=
+      Group.NonabelianTensorProduct.hom_ext fun g h ↦ by
+        simp only [MonoidHom.comp_apply, MonoidHom.id_apply, topTopTensorFwd, topTopTensorBwd,
+          Group.NonabelianTensorProduct.map_tprod, MulEquiv.coe_toMonoidHom,
+          MulEquiv.apply_symm_apply]
+    exact DFunLike.congr_fun h y
+
+@[simp, grind =]
+theorem topTopTensorMulEquiv_tprod {G : Type*} [Group G] (h k : ↥(⊤ : Subgroup G)) :
+    topTopTensorMulEquiv G
+        (Group.NonabelianTensorProduct.tprod
+          ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤) h k) =
+      tprod (h : G) (k : G) := by
+  change topTopTensorFwd G
+    (Group.NonabelianTensorProduct.tprod
+      ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤) h k) =
+    tprod (h : G) (k : G)
+  dsimp only [topTopTensorFwd]
+  rw [Group.NonabelianTensorProduct.map_tprod]
+  rfl
+
+@[simp, grind =]
+theorem topTopTensorMulEquiv_symm_tprod {G : Type*} [Group G] (g h : G) :
+    (topTopTensorMulEquiv G).symm (tprod g h) =
+      Group.NonabelianTensorProduct.tprod
+        ((⊤ : Subgroup G).conjActionOn ⊤) ((⊤ : Subgroup G).conjActionOn ⊤)
+        ⟨g, Subgroup.mem_top g⟩ ⟨h, Subgroup.mem_top h⟩ := by
+  change topTopTensorBwd G (tprod g h) = _
+  dsimp only [topTopTensorBwd, tprod]
+  rw [Group.NonabelianTensorProduct.map_tprod]
+  rfl
+
+/-- Bridge identifying `NonabelianTensorSquare.nablaSubgroup G` with the image of
+`(⊤ : Subgroup G).nablaSubgroup ⊤` under `topTopTensorMulEquiv G`. -/
+theorem nablaSubgroup_eq_map_top (G : Type*) [Group G] :
+    nablaSubgroup G =
+      ((⊤ : Subgroup G).nablaSubgroup ⊤).map (topTopTensorMulEquiv G).toMonoidHom := by
+  rw [nablaSubgroup_def, Subgroup.nablaSubgroup_def, MonoidHom.map_closure]
+  congr 1
+  ext t
+  simp only [Set.mem_image, Set.mem_ofPred_eq, MulEquiv.coe_toMonoidHom]
+  constructor
+  · rintro ⟨g, rfl⟩
+    refine ⟨_, ⟨g, ⟨Subgroup.mem_top g, Subgroup.mem_top g⟩, rfl⟩, ?_⟩
+    exact topTopTensorMulEquiv_tprod (⟨g, Subgroup.mem_top g⟩ : ↥(⊤ : Subgroup G))
+      ⟨g, Subgroup.mem_top g⟩
+  · rintro ⟨s, ⟨x, _, rfl⟩, rfl⟩
+    exact ⟨x, topTopTensorMulEquiv_tprod
+      (⟨x, Subgroup.mem_top x⟩ : ↥(⊤ : Subgroup G)) ⟨x, Subgroup.mem_top x⟩⟩
+
+private lemma isCrossedBilinear_topTopWedge (G : Type*) [Group G] :
+    IsCrossedBilinear (fun g h : G ↦
+      Subgroup.NonabelianExterior.wedge
+        (⟨g, Subgroup.mem_top g⟩ : ↥(⊤ : Subgroup G)) ⟨h, Subgroup.mem_top h⟩) := by
+  refine isCrossedBilinear_iff.mpr ⟨fun g₁ g₂ h ↦ ?_, fun g h₁ h₂ ↦ ?_⟩
+  · have hl := Subgroup.NonabelianExterior.wedge_mul_left
+      (⟨g₁, Subgroup.mem_top g₁⟩ : ↥(⊤ : Subgroup G))
+      ⟨g₂, Subgroup.mem_top g₂⟩ ⟨h, Subgroup.mem_top h⟩
+    have e₀ : (⟨g₁ * g₂, Subgroup.mem_top _⟩ : ↥(⊤ : Subgroup G)) =
+        ⟨g₁, Subgroup.mem_top g₁⟩ * ⟨g₂, Subgroup.mem_top g₂⟩ := rfl
+    have e₁ : (⟨g₁ * g₂ * g₁⁻¹, Subgroup.mem_top _⟩ : ↥(⊤ : Subgroup G)) =
+        ⟨g₁, Subgroup.mem_top g₁⟩ * ⟨g₂, Subgroup.mem_top g₂⟩ *
+          (⟨g₁, Subgroup.mem_top g₁⟩)⁻¹ := rfl
+    have e₂ : (⟨g₁ * h * g₁⁻¹, Subgroup.mem_top _⟩ : ↥(⊤ : Subgroup G)) =
+        (⊤ : Subgroup G).conjActionOn ⊤ ⟨g₁, Subgroup.mem_top g₁⟩
+          ⟨h, Subgroup.mem_top h⟩ :=
+      Subtype.ext (Subgroup.coe_conjActionOn_apply
+        (⟨g₁, Subgroup.mem_top g₁⟩ : ↥(⊤ : Subgroup G)) ⟨h, Subgroup.mem_top h⟩).symm
+    rw [e₀, e₁, e₂]
+    exact hl
+  · have hr := Subgroup.NonabelianExterior.wedge_mul_right
+      (⟨g, Subgroup.mem_top g⟩ : ↥(⊤ : Subgroup G))
+      ⟨h₁, Subgroup.mem_top h₁⟩ ⟨h₂, Subgroup.mem_top h₂⟩
+    have e₀ : (⟨h₁ * h₂, Subgroup.mem_top _⟩ : ↥(⊤ : Subgroup G)) =
+        ⟨h₁, Subgroup.mem_top h₁⟩ * ⟨h₂, Subgroup.mem_top h₂⟩ := rfl
+    have e₁ : (⟨h₁ * g * h₁⁻¹, Subgroup.mem_top _⟩ : ↥(⊤ : Subgroup G)) =
+        (⊤ : Subgroup G).conjActionOn ⊤ ⟨h₁, Subgroup.mem_top h₁⟩
+          ⟨g, Subgroup.mem_top g⟩ :=
+      Subtype.ext (Subgroup.coe_conjActionOn_apply
+        (⟨h₁, Subgroup.mem_top h₁⟩ : ↥(⊤ : Subgroup G)) ⟨g, Subgroup.mem_top g⟩).symm
+    have e₂ : (⟨h₁ * h₂ * h₁⁻¹, Subgroup.mem_top _⟩ : ↥(⊤ : Subgroup G)) =
+        ⟨h₁, Subgroup.mem_top h₁⟩ * ⟨h₂, Subgroup.mem_top h₂⟩ *
+          (⟨h₁, Subgroup.mem_top h₁⟩)⁻¹ := rfl
+    rw [e₀, e₁, e₂]
+    exact hr
+
+private def quotientNablaTopTopLiftFwd (G : Type*) [Group G] :
+    NonabelianTensorSquare G →* (⊤ : Subgroup G).NonabelianExterior ⊤ :=
+  lift (fun g h : G ↦ Subgroup.NonabelianExterior.wedge
+      (⟨g, Subgroup.mem_top g⟩ : ↥(⊤ : Subgroup G)) ⟨h, Subgroup.mem_top h⟩)
+    (isCrossedBilinear_topTopWedge G)
+
+private def quotientNablaTopTopFwd (G : Type*) [Group G] :
+    NonabelianTensorSquare G ⧸ nablaSubgroup G →* (⊤ : Subgroup G).NonabelianExterior ⊤ :=
+  QuotientGroup.lift (nablaSubgroup G) (quotientNablaTopTopLiftFwd G) (by
+    rw [nablaSubgroup_def, Subgroup.closure_le]
+    rintro _ ⟨g, rfl⟩
+    simp only [SetLike.mem_coe, MonoidHom.mem_ker, quotientNablaTopTopLiftFwd, lift_tprod]
+    exact Subgroup.NonabelianExterior.wedge_self_of_mem_inf g
+      ⟨Subgroup.mem_top g, Subgroup.mem_top g⟩)
+
+private def quotientNablaTopTopBwd (G : Type*) [Group G] :
+    (⊤ : Subgroup G).NonabelianExterior ⊤ →* NonabelianTensorSquare G ⧸ nablaSubgroup G :=
+  Subgroup.NonabelianExterior.lift
+    (fun (h k : ↥(⊤ : Subgroup G)) ↦
+      QuotientGroup.mk (s := nablaSubgroup G) (tprod (h : G) (k : G)))
+    (Group.isNonabelianTensorMap_iff.mpr
+      ⟨fun h₁ h₂ k ↦ by
+        rw [Subgroup.coe_mul, tprod_mul_left, QuotientGroup.mk_mul]
+        simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Subgroup.coe_conjActionOn_apply],
+       fun h k₁ k₂ ↦ by
+        rw [Subgroup.coe_mul, tprod_mul_right, QuotientGroup.mk_mul]
+        simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Subgroup.coe_conjActionOn_apply]⟩)
+    (fun x _ ↦ (QuotientGroup.eq_one_iff _).mpr (tprod_self_mem_nablaSubgroup x))
+
+/-- Canonical isomorphism `(G ⊗ G) / ∇(G) ≃* (⊤ : Subgroup G).NonabelianExterior ⊤`. -/
+def quotientNablaEquivTopTop (G : Type*) [Group G] :
+    NonabelianTensorSquare G ⧸ nablaSubgroup G ≃* (⊤ : Subgroup G).NonabelianExterior ⊤ where
+  toFun := quotientNablaTopTopFwd G
+  invFun := quotientNablaTopTopBwd G
+  map_mul' := (quotientNablaTopTopFwd G).map_mul
+  left_inv q := by
+    have hcomp : ((quotientNablaTopTopBwd G).comp (quotientNablaTopTopFwd G)).comp
+        (QuotientGroup.mk' (nablaSubgroup G)) =
+        QuotientGroup.mk' (nablaSubgroup G) := by
+      refine hom_ext fun g h ↦ ?_
+      simp only [MonoidHom.comp_apply, QuotientGroup.coe_mk']
+      dsimp only [quotientNablaTopTopFwd]
+      rw [QuotientGroup.lift_mk]
+      dsimp only [quotientNablaTopTopLiftFwd]
+      rw [lift_tprod]
+      dsimp only [quotientNablaTopTopBwd]
+      rw [Subgroup.NonabelianExterior.lift_wedge]
+    obtain ⟨t, rfl⟩ := QuotientGroup.mk'_surjective (nablaSubgroup G) q
+    exact DFunLike.congr_fun hcomp t
+  right_inv q := by
+    have hcomp : (quotientNablaTopTopFwd G).comp (quotientNablaTopTopBwd G) =
+        MonoidHom.id ((⊤ : Subgroup G).NonabelianExterior ⊤) := by
+      refine Subgroup.NonabelianExterior.hom_ext fun h k ↦ ?_
+      simp only [MonoidHom.comp_apply, MonoidHom.id_apply]
+      dsimp only [quotientNablaTopTopBwd]
+      rw [Subgroup.NonabelianExterior.lift_wedge]
+      dsimp only [quotientNablaTopTopFwd]
+      rw [QuotientGroup.lift_mk]
+      dsimp only [quotientNablaTopTopLiftFwd]
+      rw [lift_tprod]
+    exact DFunLike.congr_fun hcomp q
+
+@[simp, grind =]
+theorem quotientNablaEquivTopTop_mk_tprod (G : Type*) [Group G] (g h : G) :
+    quotientNablaEquivTopTop G (QuotientGroup.mk (s := nablaSubgroup G) (tprod g h)) =
+      Subgroup.NonabelianExterior.wedge
+        (⟨g, Subgroup.mem_top g⟩ : ↥(⊤ : Subgroup G)) ⟨h, Subgroup.mem_top h⟩ := by
+  change quotientNablaTopTopFwd G (QuotientGroup.mk (s := nablaSubgroup G) (tprod g h)) = _
+  dsimp only [quotientNablaTopTopFwd]
+  rw [QuotientGroup.lift_mk]
+  dsimp only [quotientNablaTopTopLiftFwd]
+  rw [lift_tprod]
+
 /-- Canonical quotient homomorphism $G \otimes G \to_* G \wedge G$ sending $g \otimes h \mapsto
 $g \wedge h$. -/
 def toExteriorSquare {G : Type*} [Group G] :
@@ -968,11 +1087,18 @@ theorem ker_toExteriorSquare {G : Type*} [Group G] :
     rw [SetLike.mem_coe, MonoidHom.mem_ker, toExteriorSquare_tprod,
       NonabelianExteriorSquare.wedge_self]
 
-/-- Canonical isomorphism $(G \otimes G) / \nabla(G) \simeq_* G \wedge G$. -/
-noncomputable def quotientNablaEquivExteriorSquare (G : Type*) [Group G] :
+/-- Canonical isomorphism $(G \otimes G) / \nabla(G) \simeq_* G \wedge G$, factored through
+`(⊤ : Subgroup G).NonabelianExterior ⊤` via `quotientNablaEquivTopTop` and
+`Subgroup.NonabelianExterior.topTopMulEquiv`. -/
+def quotientNablaEquivExteriorSquare (G : Type*) [Group G] :
     NonabelianTensorSquare G ⧸ nablaSubgroup G ≃* NonabelianExteriorSquare G :=
-  (QuotientGroup.quotientMulEquivOfEq ker_toExteriorSquare.symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective toExteriorSquare toExteriorSquare_surjective)
+  (quotientNablaEquivTopTop G).trans Subgroup.NonabelianExterior.topTopMulEquiv
+
+@[simp, grind =]
+theorem quotientNablaEquivExteriorSquare_mk_tprod (G : Type*) [Group G] (g h : G) :
+    quotientNablaEquivExteriorSquare G (QuotientGroup.mk (s := nablaSubgroup G) (tprod g h)) =
+      NonabelianExteriorSquare.wedge g h := by
+  simp [quotientNablaEquivExteriorSquare]
 
 /-- Quotient descent criterion (Ellis, Proposition 16): if $N \trianglelefteq G$ satisfies
 $n \otimes g = 1$ for all $n \in N$ and $g \in G$, then `map (QuotientGroup.mk' N)` has trivial
@@ -1005,7 +1131,7 @@ theorem ker_map_quotientMk_of_forall_tprod_eq_one {G : Type*} [Group G] (N : Sub
   have hsec : ∀ q : G ⧸ N, QuotientGroup.mk' N (sec q) = q := Function.surjInv_eq hsurj
   let f : (G ⧸ N) → (G ⧸ N) → NonabelianTensorSquare G := fun q₁ q₂ ↦ tprod (sec q₁) (sec q₂)
   have hf_cb : IsCrossedBilinear f := by
-    refine ⟨fun q₁ q₂ q ↦ ?_, fun q q₁ q₂ ↦ ?_⟩
+    refine isCrossedBilinear_iff.mpr ⟨fun q₁ q₂ q ↦ ?_, fun q q₁ q₂ ↦ ?_⟩
     · dsimp only [f]
       rw [show tprod (sec (q₁ * q₂)) (sec q) = tprod (sec q₁ * sec q₂) (sec q) from
         hwell (by simp only [map_mul, hsec]) rfl, tprod_mul_left]
@@ -1045,6 +1171,12 @@ noncomputable def toExteriorSquareEquivOfIsPerfect (G : Type*) [Group G] [Group.
       (ker_toExteriorSquare.trans (nablaSubgroup_eq_bot_of_isPerfect G)),
      toExteriorSquare_surjective⟩
 
+@[simp, grind =]
+theorem toExteriorSquareEquivOfIsPerfect_tprod (G : Type*) [Group G] [Group.IsPerfect G]
+    (g h : G) :
+    toExteriorSquareEquivOfIsPerfect G (tprod g h) = NonabelianExteriorSquare.wedge g h :=
+  toExteriorSquare_tprod g h
+
 /-- For every perfect group $G$, $\kappa_G : G \otimes G \to_* G$ is a universal central
 extension of $G$. -/
 theorem isUniversalCentralExtension_commutatorHom {G : Type u} [Group G] [Group.IsPerfect G] :
@@ -1073,80 +1205,10 @@ theorem isUniversalCentralExtension_commutatorHom {G : Type u} [Group G] [Group.
     have ht := DFunLike.congr_fun hcomp (e t)
     simpa using ht
 
-private lemma finite_nablaSubgroup (G : Type*) [Group G] [Finite G] :
-    Finite (nablaSubgroup G) := by
-  classical
-  rcases nonempty_fintype G with ⟨_⟩
-  by_cases hcard : Nat.card G = 1
-  · have : Subsingleton G := Finite.card_le_one_iff_subsingleton.mp hcard.le
-    have hbot : nablaSubgroup G = ⊥ := by
-      rw [eq_bot_iff, nablaSubgroup_def, Subgroup.closure_le]
-      rintro _ ⟨g, rfl⟩
-      rw [Subsingleton.elim g 1, tprod_one_left]
-      exact Subgroup.one_mem _
-    rw [hbot]
-    exact inferInstance
-  · have hpos : 0 < Nat.card G := Nat.card_pos
-    have hgt : 1 < Nat.card G := lt_of_le_of_ne hpos (Ne.symm hcard)
-    have : NeZero (Nat.card G) := ⟨hpos.ne'⟩
-    have : Fact (1 < Nat.card G) := ⟨hgt⟩
-    let _instComm : CommGroup (nablaSubgroup G) :=
-      Subgroup.commGroupOfLeCenter nablaSubgroup_le_center
-    let powHom (x : nablaSubgroup G) (hx : x ^ (Nat.card G) = 1) :
-        Multiplicative (ZMod (Nat.card G)) →* nablaSubgroup G :=
-      { toFun k := x ^ (Multiplicative.toAdd k).val
-        map_one' := by simp
-        map_mul' a b := by
-          simp only [toAdd_mul, ZMod.val_add]
-          have hdiv := Nat.div_add_mod ((Multiplicative.toAdd a).val + (Multiplicative.toAdd b).val)
-            (Nat.card G)
-          have hmod : x ^ (((Multiplicative.toAdd a).val + (Multiplicative.toAdd b).val) %
-              Nat.card G) =
-              x ^ ((Multiplicative.toAdd a).val + (Multiplicative.toAdd b).val) := by
-            conv_rhs => rw [← hdiv, pow_add, pow_mul, hx, one_pow, one_mul]
-          rw [hmod, pow_add] }
-    let φ : (G → Multiplicative (ZMod (Nat.card G))) →* nablaSubgroup G :=
-      { toFun f := ∏ g : G, powHom ⟨tprod g g, tprod_self_mem_nablaSubgroup g⟩ (by
-          ext1
-          push_cast
-          have hp := tprod_pow_pow_of_commute (Commute.refl g) (Nat.card G) 1
-          have hpow : g ^ Nat.card G = 1 := by
-            rw [Nat.card_eq_fintype_card]; exact pow_card_eq_one
-          rw [hpow, pow_one, tprod_one_left, mul_one] at hp
-          exact hp.symm) (f g)
-        map_one' := by simp
-        map_mul' f₁ f₂ := by
-          simp only [Pi.mul_apply, map_mul, Finset.prod_mul_distrib] }
-    have hsurj : Function.Surjective φ := by
-      rw [← MonoidHom.range_eq_top, eq_top_iff]
-      rintro ⟨x, hx⟩ -
-      have hx_eq : ∀ g : G, (⟨tprod g g, tprod_self_mem_nablaSubgroup g⟩ : nablaSubgroup G) ∈
-          φ.range := by
-        intro g
-        refine ⟨fun y ↦ if y = g then Multiplicative.ofAdd 1 else 1, ?_⟩
-        simp only [φ, MonoidHom.coe_mk, OneHom.coe_mk]
-        rw [Finset.prod_eq_single g]
-        · simp [powHom, ZMod.val_one]
-        · intro y _ hy
-          simp [hy]
-        · intro hg
-          exact absurd (Finset.mem_univ g) hg
-      have hsub : nablaSubgroup G ≤ φ.range.map (nablaSubgroup G).subtype := by
-        conv_lhs => rw [nablaSubgroup_def]
-        rw [Subgroup.closure_le]
-        rintro _ ⟨g, rfl⟩
-        exact ⟨⟨tprod g g, tprod_self_mem_nablaSubgroup g⟩, hx_eq g, rfl⟩
-      rcases hsub hx with ⟨y, hy, hyval⟩
-      exact (Subtype.ext hyval : y = ⟨x, hx⟩) ▸ hy
-    exact Finite.of_surjective φ hsurj
-
-/-- If $G$ is finite, then its non-abelian tensor square $G \otimes G$ is finite. -/
-instance instFinite (G : Type*) [Group G] [Finite G] : Finite (NonabelianTensorSquare G) := by
-  have : Finite (nablaSubgroup G) := finite_nablaSubgroup G
-  have : Finite (NonabelianTensorSquare G ⧸ nablaSubgroup G) :=
-    Finite.of_equiv _ (quotientNablaEquivExteriorSquare G).symm.toEquiv
-  exact (Subgroup.finite_iff_finite_and_finiteIndex (nablaSubgroup G)).mpr
-    ⟨inferInstance, Subgroup.finiteIndex_iff_finite_quotient.mpr inferInstance⟩
+/-- If $G$ is finite, then its non-abelian tensor square $G \otimes G$ is finite, by
+specialization of `Group.NonabelianTensorProduct.instFinite`. -/
+instance instFinite (G : Type*) [Group G] [Finite G] : Finite (NonabelianTensorSquare G) :=
+  Group.NonabelianTensorProduct.instFinite
 
 /-- Cardinality relation $|G \otimes G| = |G \wedge G| \cdot |\nabla(G)|$ for any group $G$
 (in the sense of `Nat.card`). -/
@@ -1158,134 +1220,95 @@ theorem natCard_eq_mul_nablaSubgroup (G : Type*) [Group G] :
     exact Nat.card_congr (quotientNablaEquivExteriorSquare G).toEquiv
   rw [← (nablaSubgroup G).card_mul_index, hcard, mul_comm]
 
-private lemma commute_tprod_tprod_of_commGroup {G : Type*} [CommGroup G] (g₁ h₁ g₂ h₂ : G) :
-    Commute (tprod g₁ h₁) (tprod g₂ h₂) := by
-  have hdouble :
-      tprod g₂ h₁ * (tprod g₁ h₁ * tprod g₂ h₂) * tprod g₁ h₂ =
-        tprod g₂ h₁ * (tprod g₂ h₂ * tprod g₁ h₁) * tprod g₁ h₂ := by
-    calc tprod g₂ h₁ * (tprod g₁ h₁ * tprod g₂ h₂) * tprod g₁ h₂
-        = (tprod g₂ h₁ * tprod g₁ h₁) * (tprod g₂ h₂ * tprod g₁ h₂) := by group
-      _ = tprod (g₁ * g₂) h₁ * tprod (g₁ * g₂) h₂ := by
-          rw [← tprod_mul_left_of_commute (Commute.all g₂ g₁) (Commute.all g₂ h₁),
-            ← tprod_mul_left_of_commute (Commute.all g₂ g₁) (Commute.all g₂ h₂), mul_comm g₂ g₁]
-      _ = tprod (g₁ * g₂) (h₁ * h₂) :=
-          (tprod_mul_right_of_commute (Commute.all h₁ h₂) (Commute.all (g₁ * g₂) h₁)).symm
-      _ = tprod g₂ (h₁ * h₂) * tprod g₁ (h₁ * h₂) := by
-          rw [mul_comm g₁ g₂, tprod_mul_left_of_commute (Commute.all g₂ g₁)
-            (Commute.all g₂ (h₁ * h₂))]
-      _ = (tprod g₂ h₁ * tprod g₂ h₂) * (tprod g₁ h₁ * tprod g₁ h₂) := by
-          rw [tprod_mul_right_of_commute (Commute.all h₁ h₂) (Commute.all g₂ h₁),
-            tprod_mul_right_of_commute (Commute.all h₁ h₂) (Commute.all g₁ h₁)]
-      _ = tprod g₂ h₁ * (tprod g₂ h₂ * tprod g₁ h₁) * tprod g₁ h₂ := by group
-  exact mul_left_cancel (mul_right_cancel hdouble)
+private def commToTriv (G : Type*) [CommGroup G] :
+    NonabelianTensorSquare G →*
+      Group.NonabelianTensorProduct (1 : G →* MulAut G) (1 : G →* MulAut G) :=
+  let hconj : MulAut.conj (G := G) = 1 := by
+    ext x y
+    simp [MulAut.conj_apply]
+  Group.NonabelianTensorProduct.map (MonoidHom.id G) (MonoidHom.id G)
+    (fun _ _ ↦ by rw [hconj]; rfl) (fun _ _ ↦ by rw [hconj]; rfl)
 
-private lemma mul_comm_of_commGroup {G : Type*} [CommGroup G]
-    (x y : NonabelianTensorSquare G) : x * y = y * x := by
-  suffices h : Commute x y from h.eq
-  have hx_gen : ∀ (g₁ h₁ : G) (u : NonabelianTensorSquare G), Commute (tprod g₁ h₁) u := by
-    intro g₁ h₁ u
-    refine QuotientGroup.induction_on u fun z ↦ ?_
-    change Commute (tprod g₁ h₁) (mkHom z)
-    refine FreeGroup.induction_on z ?_ ?_ ?_ ?_
-    · rw [map_one]; exact Commute.one_right _
-    · rintro ⟨g₂, h₂⟩; exact commute_tprod_tprod_of_commGroup g₁ h₁ g₂ h₂
-    · rintro ⟨g₂, h₂⟩ ih; rw [map_inv]; exact ih.inv_right
-    · intro z₁ z₂ ih₁ ih₂; rw [map_mul]; exact ih₁.mul_right ih₂
-  refine QuotientGroup.induction_on x fun z ↦ ?_
-  change Commute (mkHom z) y
-  refine FreeGroup.induction_on z ?_ ?_ ?_ ?_
-  · rw [map_one]; exact Commute.one_left _
-  · rintro ⟨g₁, h₁⟩; exact hx_gen g₁ h₁ y
-  · rintro ⟨g₁, h₁⟩ ih; rw [map_inv]; exact ih.inv_left
-  · intro z₁ z₂ ih₁ ih₂; rw [map_mul]; exact ih₁.mul_left ih₂
+private def commTrivMulEquiv (G : Type*) [CommGroup G] :
+    NonabelianTensorSquare G ≃*
+      Group.NonabelianTensorProduct (1 : G →* MulAut G) (1 : G →* MulAut G) :=
+  let hconj : MulAut.conj (G := G) = 1 := by
+    ext x y
+    simp [MulAut.conj_apply]
+  let fromTriv :
+      Group.NonabelianTensorProduct (1 : G →* MulAut G) (1 : G →* MulAut G) →*
+        NonabelianTensorSquare G :=
+    Group.NonabelianTensorProduct.map (MonoidHom.id G) (MonoidHom.id G)
+      (fun _ _ ↦ by rw [hconj]; rfl) (fun _ _ ↦ by rw [hconj]; rfl)
+  { toFun := commToTriv G
+    invFun := fromTriv
+    map_mul' := (commToTriv G).map_mul
+    left_inv x := by
+      have h : fromTriv.comp (commToTriv G) = MonoidHom.id _ :=
+        Group.NonabelianTensorProduct.hom_ext fun g h ↦ by
+          simp only [MonoidHom.comp_apply, MonoidHom.id_apply, commToTriv, fromTriv,
+            Group.NonabelianTensorProduct.map_tprod]
+      exact DFunLike.congr_fun h x
+    right_inv y := by
+      have h : (commToTriv G).comp fromTriv = MonoidHom.id _ :=
+        Group.NonabelianTensorProduct.hom_ext fun g h ↦ by
+          simp only [MonoidHom.comp_apply, MonoidHom.id_apply, commToTriv, fromTriv,
+            Group.NonabelianTensorProduct.map_tprod]
+      exact DFunLike.congr_fun h y }
 
-private lemma isCrossedBilinear_ofAdd_tmul (G : Type*) [CommGroup G] :
-    IsCrossedBilinear
-      (fun g h : G ↦ Multiplicative.ofAdd (Additive.ofMul g ⊗ₜ[ℤ] Additive.ofMul h)) :=
-  ⟨fun g₁ g₂ h ↦ by
-    simp only [mul_inv_cancel_comm, ← ofAdd_add, ← TensorProduct.add_tmul, ofMul_mul, add_comm],
-   fun g h₁ h₂ ↦ by
-    simp only [mul_inv_cancel_comm, ← ofAdd_add, ← TensorProduct.tmul_add, ofMul_mul]⟩
-
-private noncomputable def tensorToHom (G : Type*) [CommGroup G] :
-    NonabelianTensorSquare G →* Multiplicative (Additive G ⊗[ℤ] Additive G) :=
-  lift (fun g h ↦ Multiplicative.ofAdd (Additive.ofMul g ⊗ₜ[ℤ] Additive.ofMul h))
-    (isCrossedBilinear_ofAdd_tmul G)
-
-private lemma tensorToHom_tprod (G : Type*) [CommGroup G] (g h : G) :
-    tensorToHom G (tprod g h) =
-      Multiplicative.ofAdd (Additive.ofMul g ⊗ₜ[ℤ] Additive.ofMul h) :=
-  lift_tprod _ (isCrossedBilinear_ofAdd_tmul G) g h
-
-private noncomputable def tensorInvBundle (G : Type*) [CommGroup G] :
-    { f : Multiplicative (Additive G ⊗[ℤ] Additive G) →* NonabelianTensorSquare G //
-      ∀ x z : Additive G, f (Multiplicative.ofAdd (x ⊗ₜ[ℤ] z)) = tprod x.toMul z.toMul } :=
-  let _ : CommGroup (NonabelianTensorSquare G) :=
-    { (inferInstance : Group (NonabelianTensorSquare G)) with
-      mul_comm := mul_comm_of_commGroup }
-  let row (x : Additive G) : Additive G →+ Additive (NonabelianTensorSquare G) :=
-    { toFun y := Additive.ofMul (tprod x.toMul y.toMul)
-      map_zero' := by simp
-      map_add' y₁ y₂ := by
-        simp only [← ofMul_mul]
-        congr 1
-        exact tprod_mul_right_of_commute (Commute.all _ _) (Commute.all _ _) }
-  let colHom : Additive G →+ (Additive G →ₗ[ℤ] Additive (NonabelianTensorSquare G)) :=
-    AddMonoidHom.mk' (fun x ↦ (row x).toIntLinearMap) fun x₁ x₂ ↦ LinearMap.ext fun y ↦ by
-      change Additive.ofMul (tprod (x₁.toMul * x₂.toMul) y.toMul) =
-        Additive.ofMul (tprod x₁.toMul y.toMul) + Additive.ofMul (tprod x₂.toMul y.toMul)
-      rw [← ofMul_mul]
-      congr 1
-      exact tprod_mul_left_of_commute (Commute.all _ _) (Commute.all _ _)
-  let invLin : (Additive G ⊗[ℤ] Additive G) →ₗ[ℤ] Additive (NonabelianTensorSquare G) :=
-    TensorProduct.lift colHom.toIntLinearMap
-  ⟨invLin.toAddMonoidHom.toMultiplicativeLeft, fun x z ↦ by
-    change Additive.toMul (invLin (x ⊗ₜ[ℤ] z)) = tprod x.toMul z.toMul
-    exact congrArg Additive.toMul
-      (TensorProduct.lift.tmul (f' := colHom.toIntLinearMap) x z)⟩
+private lemma commTrivMulEquiv_tprod (G : Type*) [CommGroup G] (g h : G) :
+    commTrivMulEquiv G (tprod g h) =
+      Group.NonabelianTensorProduct.tprod (1 : G →* MulAut G) (1 : G →* MulAut G) g h := by
+  change commToTriv G (tprod g h) = _
+  dsimp only [commToTriv, tprod]
+  rw [Group.NonabelianTensorProduct.map_tprod]
+  rfl
 
 /-- For any commutative group $G$, $G \otimes G$ is canonically isomorphic to
-$\mathrm{Multiplicative}(G_{\mathrm{add}} \otimes_{\mathbb{Z}} G_{\mathrm{add}})$. -/
+$\mathrm{Multiplicative}(G_{\mathrm{add}} \otimes_{\mathbb{Z}} G_{\mathrm{add}})$, factored
+through `Group.NonabelianTensorProduct.trivialMulEquivTensorProduct`. -/
 noncomputable def mulEquivTensorProduct (G : Type*) [CommGroup G] :
     NonabelianTensorSquare G ≃* Multiplicative (Additive G ⊗[ℤ] Additive G) :=
-  let toFun := tensorToHom G
-  let invBundle := tensorInvBundle G
-  let invFun := invBundle.1
-  { toFun := toFun
-    invFun := invFun
-    map_mul' := toFun.map_mul
-    left_inv x := by
-      have hid : invFun.comp toFun = MonoidHom.id (NonabelianTensorSquare G) := by
-        ext g h
-        simp only [MonoidHom.comp_apply, MonoidHom.id_apply, toFun, tensorToHom_tprod]
-        exact invBundle.2 (Additive.ofMul g) (Additive.ofMul h)
-      exact DFunLike.congr_fun hid x
-    right_inv y := by
-      let compAdd : (Additive G ⊗[ℤ] Additive G) →+ (Additive G ⊗[ℤ] Additive G) :=
-        { toFun z := (toFun (invFun (Multiplicative.ofAdd z))).toAdd
-          map_zero' := by simp
-          map_add' z₁ z₂ := by rw [ofAdd_add, map_mul, map_mul, toAdd_mul] }
-      have hid : compAdd = AddMonoidHom.id (Additive G ⊗[ℤ] Additive G) := by
-        apply AddMonoidHom.toIntLinearMap_injective
-        apply TensorProduct.ext'
-        intro x z
-        change (toFun (invFun (Multiplicative.ofAdd (x ⊗ₜ[ℤ] z)))).toAdd = x ⊗ₜ[ℤ] z
-        rw [invBundle.2 x z]
-        simp only [toFun, tensorToHom_tprod, toAdd_ofAdd]
-        rfl
-      exact Multiplicative.toAdd.injective (DFunLike.congr_fun hid y.toAdd) }
+  let eAb : Additive (Group.Abelianization G) ≃ₗ[ℤ] Additive G :=
+    (Group.Abelianization.equivOfComm (H := G)).symm.toAdditive.toIntLinearEquiv
+  let eTens :
+      Multiplicative
+          (Additive (Group.Abelianization G) ⊗[ℤ] Additive (Group.Abelianization G)) ≃*
+        Multiplicative (Additive G ⊗[ℤ] Additive G) :=
+    (TensorProduct.congr eAb eAb).toAddEquiv.toMultiplicative
+  ((commTrivMulEquiv G).trans Group.NonabelianTensorProduct.trivialMulEquivTensorProduct).trans
+    eTens
+
+@[simp, grind =]
+theorem mulEquivTensorProduct_tprod (G : Type*) [CommGroup G] (g h : G) :
+    mulEquivTensorProduct G (tprod g h) =
+      Multiplicative.ofAdd (Additive.ofMul g ⊗ₜ[ℤ] Additive.ofMul h) := by
+  dsimp only [mulEquivTensorProduct, MulEquiv.trans_apply]
+  rw [commTrivMulEquiv_tprod,
+    Group.NonabelianTensorProduct.trivialMulEquivTensorProduct_apply_tprod]
+  change Multiplicative.ofAdd
+      (TensorProduct.congr
+        ((Group.Abelianization.equivOfComm (H := G)).symm.toAdditive.toIntLinearEquiv)
+        ((Group.Abelianization.equivOfComm (H := G)).symm.toAdditive.toIntLinearEquiv)
+        (Additive.ofMul (Group.Abelianization.of g) ⊗ₜ[ℤ]
+          Additive.ofMul (Group.Abelianization.of h))) =
+    Multiplicative.ofAdd (Additive.ofMul g ⊗ₜ[ℤ] Additive.ofMul h)
+  rw [TensorProduct.congr_tmul]
+  rfl
 
 /-- Additive formulation of `mulEquivTensorProduct` for commutative groups:
 $(G \otimes G)_{\mathrm{add}} \simeq_+ G_{\mathrm{add}} \otimes_{\mathbb{Z}} G_{\mathrm{add}}$.
 -/
 noncomputable def addEquivTensorProduct (G : Type*) [CommGroup G] :
     Additive (NonabelianTensorSquare G) ≃+ (Additive G ⊗[ℤ] Additive G) :=
-  let e := mulEquivTensorProduct G
-  { toFun x := (e x.toMul).toAdd
-    invFun y := Additive.ofMul (e.symm (Multiplicative.ofAdd y))
-    left_inv x := by simp
-    right_inv y := by simp
-    map_add' x₁ x₂ := by simp }
+  (mulEquivTensorProduct G).toAdditiveLeft
+
+@[simp, grind =]
+theorem addEquivTensorProduct_ofMul_tprod (G : Type*) [CommGroup G] (g h : G) :
+    addEquivTensorProduct G (Additive.ofMul (tprod g h)) =
+      Additive.ofMul g ⊗ₜ[ℤ] Additive.ofMul h := by
+  change Multiplicative.toAdd (mulEquivTensorProduct G (tprod g h)) = _
+  rw [mulEquivTensorProduct_tprod, toAdd_ofAdd]
 
 end NablaAndExterior
 

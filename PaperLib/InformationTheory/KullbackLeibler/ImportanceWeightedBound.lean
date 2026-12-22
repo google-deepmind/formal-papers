@@ -47,6 +47,12 @@ non-vacuity witnesses on `Bool` under `uniformBoolMeasure`.
   `InformationTheory.iwaeBound_one_lt_two_uniformBoolMeasure`,
   `InformationTheory.iwaeBound_two_lt_log_integral_uniformBoolMeasure`: strict-gap witnesses on
   `Bool`.
+
+## References
+
+* Ari Pakman, Amin Nejatbakhsh, Dar Gilboa, Abdullah Makkeh, Luca Mazzucato, et al., *Estimating
+  the Unique Information of Continuous Variables*, arXiv:2102.00218 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

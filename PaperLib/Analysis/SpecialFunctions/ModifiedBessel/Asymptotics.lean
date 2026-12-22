@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import Mathlib.Analysis.Calculus.MeanValue

@@ -116,7 +116,7 @@ and `0` when `k = 0`). -/
 noncomputable def combineOdd (k : ℕ) (p : (Fin (2 * k) → ℝ) × ℝ) : Fin (2 * k + 1) → ℝ :=
   fun i ↦
     if k = 0 then 0
-    else if hi : i.1 < 2 * k then p.1 ⟨i.1, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2
+    else if hi : i.val < 2 * k then p.1 ⟨i.val, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2
     else -p.2
 
 @[simp]
@@ -124,8 +124,8 @@ lemma combineOdd_zero (p : (Fin (2 * 0) → ℝ) × ℝ) (i : Fin 1) :
     combineOdd 0 p i = 0 := by simp [combineOdd]
 
 lemma combineOdd_lt {k : ℕ} (hk : 1 ≤ k) (p : (Fin (2 * k) → ℝ) × ℝ) {i : Fin (2 * k + 1)}
-    (hi : i.1 < 2 * k) :
-    combineOdd k p i = p.1 ⟨i.1, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2 := by
+    (hi : i.val < 2 * k) :
+    combineOdd k p i = p.1 ⟨i.val, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2 := by
   have hk0 : k ≠ 0 := by omega
   simp [combineOdd, hk0, hi]
 
@@ -155,17 +155,17 @@ lemma combineOddCLM_apply (k : ℕ) (p : (Fin (2 * k) → ℝ) × ℝ) :
 for `i < k`, `z i = zL i + (2 * k)⁻¹ * v`; for `k ≤ i`, `z i = zR (i - k) - (2 * k)⁻¹ * v`. -/
 noncomputable def combineEven (k : ℕ) (p : ((Fin k → ℝ) × (Fin k → ℝ)) × ℝ) : Fin (2 * k) → ℝ :=
   fun i ↦
-    if hi : i.1 < k then p.1.1 ⟨i.1, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2
-    else p.1.2 ⟨i.1 - k, by omega⟩ - ((2 * k : ℝ)⁻¹) * p.2
+    if hi : i.val < k then p.1.1 ⟨i.val, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2
+    else p.1.2 ⟨i.val - k, by omega⟩ - ((2 * k : ℝ)⁻¹) * p.2
 
 lemma combineEven_lt {k : ℕ} (p : ((Fin k → ℝ) × (Fin k → ℝ)) × ℝ) {i : Fin (2 * k)}
-    (hi : i.1 < k) :
-    combineEven k p i = p.1.1 ⟨i.1, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2 := by
+    (hi : i.val < k) :
+    combineEven k p i = p.1.1 ⟨i.val, hi⟩ + ((2 * k : ℝ)⁻¹) * p.2 := by
   simp [combineEven, hi]
 
 lemma combineEven_ge {k : ℕ} (p : ((Fin k → ℝ) × (Fin k → ℝ)) × ℝ) {i : Fin (2 * k)}
-    (hi : ¬ i.1 < k) :
-    combineEven k p i = p.1.2 ⟨i.1 - k, by omega⟩ - ((2 * k : ℝ)⁻¹) * p.2 := by
+    (hi : ¬ i.val < k) :
+    combineEven k p i = p.1.2 ⟨i.val - k, by omega⟩ - ((2 * k : ℝ)⁻¹) * p.2 := by
   simp [combineEven, hi]
 
 /-- Continuous linear map version of `combineEven k`. -/
@@ -318,23 +318,23 @@ theorem map_combineOdd_gaussBridge {k : ℕ} (hk : 1 ≤ k) :
     charFunDual_gaussBridge (by omega : 1 ≤ 2 * k + 1), ← Complex.exp_add]
   congr 1
   set a : Fin (2 * k + 1) → ℝ := fun i ↦ L (Pi.single i 1)
-  set aI : Fin (2 * k) → ℝ := fun i ↦ a ⟨i.1, by omega⟩
+  set aI : Fin (2 * k) → ℝ := fun i ↦ a ⟨i.val, by omega⟩
   set aLast : ℝ := a ⟨2 * k, by omega⟩
   have hl (i : Fin (2 * k)) :
       ((L.comp (combineOddCLM k)).comp (ContinuousLinearMap.inl ℝ (Fin (2 * k) → ℝ) ℝ))
         (Pi.single i 1) = aI i := by
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.inl_apply, combineOddCLM_apply]
-    have heq : combineOdd k (Pi.single i (1 : ℝ), 0) = Pi.single ⟨i.1, by omega⟩ (1 : ℝ) := by
+    have heq : combineOdd k (Pi.single i (1 : ℝ), 0) = Pi.single ⟨i.val, by omega⟩ (1 : ℝ) := by
       ext j
-      by_cases hj : j.1 < 2 * k
+      by_cases hj : j.val < 2 * k
       · rw [combineOdd_lt hk _ hj, mul_zero, add_zero]
         simp only [Pi.single_apply, Fin.ext_iff]
-      · have hjlast : j = ⟨2 * k, by omega⟩ := Fin.ext (show j.1 = 2 * k by have := j.isLt; omega)
+      · have hjlast : j = ⟨2 * k, by omega⟩ := Fin.ext (show j.val = 2 * k by have := j.isLt; omega)
         rw [hjlast, combineOdd_last hk]
         simp only [neg_zero, Pi.single_apply, Fin.ext_iff]
         split_ifs with h
-        · exfalso; have : 2 * k = i.1 := h; omega
+        · exfalso; have : 2 * k = i.val := h; omega
         · rfl
     rw [heq]
   have hr : ((L.comp (combineOddCLM k)).comp (ContinuousLinearMap.inr ℝ (Fin (2 * k) → ℝ) ℝ)) 1 =
@@ -398,16 +398,17 @@ theorem map_combineEven_gaussBridge {k : ℕ} (hk : 1 ≤ k) :
     ← Complex.exp_add, ← Complex.exp_add]
   congr 1
   set a : Fin (2 * k) → ℝ := fun i ↦ L (Pi.single i 1)
-  set aL : Fin k → ℝ := fun i ↦ a ⟨i.1, by omega⟩
-  set aR : Fin k → ℝ := fun i ↦ a ⟨k + i.1, by omega⟩
+  set aL : Fin k → ℝ := fun i ↦ a ⟨i.val, by omega⟩
+  set aR : Fin k → ℝ := fun i ↦ a ⟨k + i.val, by omega⟩
   have hll (i : Fin k) :
       (((L.comp (combineEvenCLM k)).comp
         (ContinuousLinearMap.inl ℝ ((Fin k → ℝ) × (Fin k → ℝ)) ℝ)).comp
         (ContinuousLinearMap.inl ℝ (Fin k → ℝ) (Fin k → ℝ))) (Pi.single i 1) = aL i := by
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, combineEvenCLM_apply]
-    have heq : combineEven k ((Pi.single i (1 : ℝ), 0), 0) = Pi.single ⟨i.1, by omega⟩ (1 : ℝ) := by
+    have heq : combineEven k ((Pi.single i (1 : ℝ), 0), 0) =
+        Pi.single ⟨i.val, by omega⟩ (1 : ℝ) := by
       ext j
-      by_cases hj : j.1 < k
+      by_cases hj : j.val < k
       · rw [combineEven_lt _ hj, mul_zero, add_zero]
         simp only [Pi.single_apply, Fin.ext_iff]
       · rw [combineEven_ge _ hj, mul_zero, sub_zero]
@@ -423,9 +424,9 @@ theorem map_combineEven_gaussBridge {k : ℕ} (hk : 1 ≤ k) :
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
       ContinuousLinearMap.inr_apply, combineEvenCLM_apply]
     have heq : combineEven k ((0, Pi.single i (1 : ℝ)), 0) =
-        Pi.single ⟨k + i.1, by omega⟩ (1 : ℝ) := by
+        Pi.single ⟨k + i.val, by omega⟩ (1 : ℝ) := by
       ext j
-      by_cases hj : j.1 < k
+      by_cases hj : j.val < k
       · rw [combineEven_lt _ hj, mul_zero, add_zero]
         simp only [Pi.zero_apply, Pi.single_apply, Fin.ext_iff]
         split_ifs with h
@@ -446,38 +447,38 @@ theorem map_combineEven_gaussBridge {k : ℕ} (hk : 1 ≤ k) :
       ContinuousLinearMap.inr_apply, combineEvenCLM_apply, strongDual_apply_fin]
     have hsplit : ∀ f : Fin (2 * k) → ℝ,
         ∑ j : Fin (2 * k), f j =
-          (∑ i : Fin k, f ⟨i.1, by omega⟩) + (∑ i : Fin k, f ⟨k + i.1, by omega⟩) := by
+          (∑ i : Fin k, f ⟨i.val, by omega⟩) + (∑ i : Fin k, f ⟨k + i.val, by omega⟩) := by
       intro f
       have h1 := Fin.sum_univ_add (a := k) (b := k) (f := fun j : Fin (k + k) ↦
-        f ⟨j.1, by omega⟩)
-      have hlhs : ∑ j : Fin (2 * k), f j = ∑ j : Fin (k + k), f ⟨j.1, by omega⟩ :=
+        f ⟨j.val, by omega⟩)
+      have hlhs : ∑ j : Fin (2 * k), f j = ∑ j : Fin (k + k), f ⟨j.val, by omega⟩ :=
         Fintype.sum_equiv (finCongr (by omega)) _ _ fun _ ↦ rfl
       rw [hlhs, h1]
       congr 1
     rw [hsplit]
-    have hL : ∑ i : Fin k, combineEven k ((0, 0), 1) ⟨i.1, by omega⟩ * aL i =
+    have hL : ∑ i : Fin k, combineEven k ((0, 0), 1) ⟨i.val, by omega⟩ * aL i =
         (2 * (k : ℝ))⁻¹ * ∑ i : Fin k, aL i := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [combineEven_lt _ i.isLt]
       simp [aL]
-    have hR : ∑ i : Fin k, combineEven k ((0, 0), 1) ⟨k + i.1, by omega⟩ * aR i =
+    have hR : ∑ i : Fin k, combineEven k ((0, 0), 1) ⟨k + i.val, by omega⟩ * aR i =
         -((2 * (k : ℝ))⁻¹ * ∑ i : Fin k, aR i) := by
       rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hge : ¬ (⟨k + i.1, by omega⟩ : Fin (2 * k)).1 < k := by dsimp; omega
+      have hge : ¬ (⟨k + i.val, by omega⟩ : Fin (2 * k)).val < k := by dsimp; omega
       rw [combineEven_ge _ hge]
       simp [aR]
-    change (∑ i : Fin k, combineEven k ((0, 0), 1) ⟨i.1, by omega⟩ * aL i) +
-        (∑ i : Fin k, combineEven k ((0, 0), 1) ⟨k + i.1, by omega⟩ * aR i) = _
+    change (∑ i : Fin k, combineEven k ((0, 0), 1) ⟨i.val, by omega⟩ * aL i) +
+        (∑ i : Fin k, combineEven k ((0, 0), 1) ⟨k + i.val, by omega⟩ * aR i) = _
     rw [hL, hR]; ring
   simp_rw [hll, hlr, hr]
   have hsplit_sum (f : Fin (2 * k) → ℝ) :
       ∑ j : Fin (2 * k), f j =
-        (∑ i : Fin k, f ⟨i.1, by omega⟩) + (∑ i : Fin k, f ⟨k + i.1, by omega⟩) := by
+        (∑ i : Fin k, f ⟨i.val, by omega⟩) + (∑ i : Fin k, f ⟨k + i.val, by omega⟩) := by
     have h1 := Fin.sum_univ_add (a := k) (b := k) (f := fun j : Fin (k + k) ↦
-      f ⟨j.1, by omega⟩)
-    have hlhs : ∑ j : Fin (2 * k), f j = ∑ j : Fin (k + k), f ⟨j.1, by omega⟩ :=
+      f ⟨j.val, by omega⟩)
+    have hlhs : ∑ j : Fin (2 * k), f j = ∑ j : Fin (k + k), f ⟨j.val, by omega⟩ :=
       Fintype.sum_equiv (finCongr (by omega)) _ _ fun _ ↦ rfl
     rw [hlhs, h1]
     congr 1
@@ -683,7 +684,7 @@ theorem lintegral_exp_sq_div_card_of_abs_le {ν : Measure ℝ} [IsProbabilityMea
           Finset.prod_le_prod fun _ _ ↦ lintegral_exp_mul_le_of_abs_le hB hsupp hmean (c * g)
       _ = ENNReal.ofReal (Real.exp (B ^ 2 * α * g ^ 2)) := by
           rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-            ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
+            ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
           congr 2
           rw [mul_pow, hc2]
           field_simp [hm_pos.ne']

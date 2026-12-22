@@ -27,6 +27,11 @@ idempotent intervals `[a, b]`.
   `ProbabilityTheory.IsTConorm.eq_max_of_not_same_interval`,
   `ProbabilityTheory.tconormRestrict`, `ProbabilityTheory.tnormRestrict`: ordinal-sum splitting
   and restrictions onto `Set.Icc a b`.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,33 +473,35 @@ theorem IsTConorm.eq_max_of_not_same_interval {L : ℝ≥0∞ → ℝ≥0∞ →
 /-- Restriction of a t-conorm `L` to `Set.Icc a b` between idempotents `a, b ∈ idempotentSet L`. -/
 def tconormRestrict {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L) {a b : ℝ≥0∞}
     (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) (u v : Set.Icc a b) : Set.Icc a b :=
-  ⟨L u.1 v.1, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
-      (hL.mono u.2.1 v.2.1),
-    (hL.mono u.2.2 v.2.2).trans_eq (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp hb))⟩
+  ⟨L u.val v.val, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
+      (hL.mono u.property.1 v.property.1),
+    (hL.mono u.property.2 v.property.2).trans_eq (isIdempotentElem_iff.mp
+        (mem_idempotentSet_iff.mp hb))⟩
 
 theorem tconormRestrict_def {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L) {a b : ℝ≥0∞}
     (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) (u v : Set.Icc a b) :
     tconormRestrict hL ha hb u v =
-      ⟨L u.1 v.1, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
-          (hL.mono u.2.1 v.2.1),
-        (hL.mono u.2.2 v.2.2).trans_eq (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp hb))⟩ :=
+      ⟨L u.val v.val, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
+          (hL.mono u.property.1 v.property.1),
+        (hL.mono u.property.2 v.property.2).trans_eq (isIdempotentElem_iff.mp
+            (mem_idempotentSet_iff.mp hb))⟩ :=
   by rw [tconormRestrict]
 
 @[simp, grind =]
 theorem coe_tconormRestrict {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L)
     {a b : ℝ≥0∞} (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) (u v : Set.Icc a b) :
-    ((tconormRestrict hL ha hb u v : Set.Icc a b) : ℝ≥0∞) = L u.1 v.1 := by
+    ((tconormRestrict hL ha hb u v : Set.Icc a b) : ℝ≥0∞) = L u.val v.val := by
   rw [tconormRestrict_def]
 
 theorem tconormRestrict_comm {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L) {a b : ℝ≥0∞}
     (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) (u v : Set.Icc a b) :
-    tconormRestrict hL ha hb u v = tconormRestrict hL ha hb v u := Subtype.ext (hL.comm u.1 v.1)
+    tconormRestrict hL ha hb u v = tconormRestrict hL ha hb v u := Subtype.ext (hL.comm u.val v.val)
 
 theorem tconormRestrict_assoc {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L) {a b : ℝ≥0∞}
     (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) (u v w : Set.Icc a b) :
     tconormRestrict hL ha hb (tconormRestrict hL ha hb u v) w =
       tconormRestrict hL ha hb u (tconormRestrict hL ha hb v w) :=
-  Subtype.ext (hL.assoc u.1 v.1 w.1)
+  Subtype.ext (hL.assoc u.val v.val w.val)
 
 theorem tconormRestrict_mono {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L) {a b : ℝ≥0∞}
     (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) {u u' v v' : Set.Icc a b}
@@ -507,16 +514,16 @@ theorem continuous_tconormRestrict {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞
     (ha : a ∈ idempotentSet L) (hb : b ∈ idempotentSet L) :
     Continuous (Function.uncurry (tconormRestrict hL ha hb)) :=
   Continuous.subtype_mk
-    (hc.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd))) _
+    (hc.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd))) _
 
 theorem tconormRestrict_bot_left {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L)
     (hc : Continuous (Function.uncurry L)) {a b : ℝ≥0∞} (ha : a ∈ idempotentSet L)
     (hb : b ∈ idempotentSet L) (hab : a ≤ b) (u : Set.Icc a b) :
     tconormRestrict hL ha hb ⟨a, le_rfl, hab⟩ u = u := by
   apply Subtype.ext
-  rw [coe_tconormRestrict, hL.eq_max_of_le_idempotent_le hc ha (Or.inl ⟨le_rfl, u.2.1⟩),
-    max_eq_right u.2.1]
+  rw [coe_tconormRestrict, hL.eq_max_of_le_idempotent_le hc ha (Or.inl ⟨le_rfl, u.property.1⟩),
+    max_eq_right u.property.1]
 
 theorem tconormRestrict_bot_right {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L)
     (hc : Continuous (Function.uncurry L)) {a b : ℝ≥0∞} (ha : a ∈ idempotentSet L)
@@ -529,8 +536,8 @@ theorem tconormRestrict_top_left {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} 
     (hb : b ∈ idempotentSet L) (hab : a ≤ b) (u : Set.Icc a b) :
     tconormRestrict hL ha hb ⟨b, hab, le_rfl⟩ u = ⟨b, hab, le_rfl⟩ := by
   apply Subtype.ext
-  rw [coe_tconormRestrict, hL.eq_max_of_le_idempotent_le hc hb (Or.inr ⟨u.2.2, le_rfl⟩),
-    max_eq_left u.2.2]
+  rw [coe_tconormRestrict, hL.eq_max_of_le_idempotent_le hc hb (Or.inr ⟨u.property.2, le_rfl⟩),
+    max_eq_left u.property.2]
 
 theorem tconormRestrict_top_right {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞} (hL : IsTConorm L)
     (hc : Continuous (Function.uncurry L)) {a b : ℝ≥0∞} (ha : a ∈ idempotentSet L)
@@ -541,22 +548,22 @@ theorem tconormRestrict_top_right {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
 /-- Restriction of a t-norm `T` to `Set.Icc a b` between idempotents `a, b ∈ idempotentSet T`. -/
 def tnormRestrict {T : I → I → I} (hT : IsTNorm T) {a b : I}
     (ha : a ∈ idempotentSet T) (hb : b ∈ idempotentSet T) (u v : Set.Icc a b) : Set.Icc a b :=
-  ⟨T u.1 v.1, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
-      (hT.toIsTNormPreOp.mono u.2.1 v.2.1),
-    (hT.toIsTNormPreOp.mono u.2.2 v.2.2).trans_eq
+  ⟨T u.val v.val, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
+      (hT.toIsTNormPreOp.mono u.property.1 v.property.1),
+    (hT.toIsTNormPreOp.mono u.property.2 v.property.2).trans_eq
       (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp hb))⟩
 
 theorem tnormRestrict_def {T : I → I → I} (hT : IsTNorm T) {a b : I}
     (ha : a ∈ idempotentSet T) (hb : b ∈ idempotentSet T) (u v : Set.Icc a b) :
     tnormRestrict hT ha hb u v =
-      ⟨T u.1 v.1, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
-          (hT.toIsTNormPreOp.mono u.2.1 v.2.1),
-        (hT.toIsTNormPreOp.mono u.2.2 v.2.2).trans_eq
+      ⟨T u.val v.val, (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp ha)).symm.le.trans
+          (hT.toIsTNormPreOp.mono u.property.1 v.property.1),
+        (hT.toIsTNormPreOp.mono u.property.2 v.property.2).trans_eq
           (isIdempotentElem_iff.mp (mem_idempotentSet_iff.mp hb))⟩ := by rw [tnormRestrict]
 
 @[simp, grind =]
 theorem coe_tnormRestrict {T : I → I → I} (hT : IsTNorm T) {a b : I}
     (ha : a ∈ idempotentSet T) (hb : b ∈ idempotentSet T) (u v : Set.Icc a b) :
-    ((tnormRestrict hT ha hb u v : Set.Icc a b) : I) = T u.1 v.1 := by rw [tnormRestrict_def]
+    ((tnormRestrict hT ha hb u v : Set.Icc a b) : I) = T u.val v.val := by rw [tnormRestrict_def]
 
 end ProbabilityTheory

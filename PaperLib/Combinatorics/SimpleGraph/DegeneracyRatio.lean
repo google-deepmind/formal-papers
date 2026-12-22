@@ -69,6 +69,11 @@ canonical open conjectures of Clow--Kim--Stacho (`SimpleGraph.TwoDegenerateInduc
   `SimpleGraph.girthInducedForestRatioConjectureFor_three`,
   `SimpleGraph.card_sub_card_edgeFinset_div_eq_inducedDegenerateNum_disjointUnion_cycleGraph`,
   `SimpleGraph.not_girthInducedForestRatio_lt_div`.
+
+## References
+
+* Alexander Clow, Sean Kim, Ladislav Stacho, *A Note on Large Degenerate Induced Subgraphs in
+  Sparse Graphs*, arXiv:2511.13693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,28 +211,29 @@ private lemma sum_min_one_div_degree_add_one_le_fin {n : ℕ} (G : SimpleGraph (
     refine IsSubgraphDegenerate.card_le_inducedDegenerateNum fun U hUfin hUne ↦ ?_
     let T : Finset (Fin n) := hUfin.toFinset.image Subtype.val
     obtain ⟨u, hu⟩ := hUne
-    have hTne : T.Nonempty := ⟨u.1, Finset.mem_image.mpr ⟨u, hUfin.mem_toFinset.mpr hu, rfl⟩⟩
+    have hTne : T.Nonempty := ⟨u.val, Finset.mem_image.mpr ⟨u, hUfin.mem_toFinset.mpr hu, rfl⟩⟩
     obtain ⟨v₀, hv₀T, hv₀max⟩ := Finset.exists_max_image T (fun v ↦ σ v) hTne
     obtain ⟨u₀, hu₀U, rfl⟩ := Finset.mem_image.mp hv₀T
     refine ⟨u₀, hUfin.mem_toFinset.mp hu₀U, ?_⟩
     have hsub : Subtype.val '' {w ∈ U | (G.induce (S σ : Set (Fin n))).Adj u₀ w} ⊆
-        (((S σ).filter fun w ↦ σ w < σ u₀.1 ∧ G.Adj w u₀.1 : Finset (Fin n)) : Set (Fin n)) := by
+        (((S σ).filter fun w ↦ σ w < σ u₀.val ∧
+            G.Adj w u₀.val : Finset (Fin n)) : Set (Fin n)) := by
       rintro w ⟨w', ⟨hw'U, hadj⟩, rfl⟩
-      have hw'T : w'.1 ∈ T := Finset.mem_image.mpr ⟨w', hUfin.mem_toFinset.mpr hw'U, rfl⟩
-      have hadj' : G.Adj w'.1 u₀.1 := (hadj : G.Adj u₀.1 w'.1).symm
+      have hw'T : w'.val ∈ T := Finset.mem_image.mpr ⟨w', hUfin.mem_toFinset.mpr hw'U, rfl⟩
+      have hadj' : G.Adj w'.val u₀.val := (hadj : G.Adj u₀.val w'.val).symm
       exact Finset.mem_coe.mpr (Finset.mem_filter.mpr
-        ⟨w'.2, lt_of_le_of_ne (hv₀max w'.1 hw'T) (σ.injective.ne hadj'.ne), hadj'⟩)
-    have hcard_le : ((S σ).filter fun w ↦ σ w < σ u₀.1 ∧ G.Adj w u₀.1).card ≤ d := by
-      refine (Finset.card_le_card fun w hw ↦ ?_).trans (Finset.mem_filter.mp u₀.2).2
+        ⟨w'.property, lt_of_le_of_ne (hv₀max w'.val hw'T) (σ.injective.ne hadj'.ne), hadj'⟩)
+    have hcard_le : ((S σ).filter fun w ↦ σ w < σ u₀.val ∧ G.Adj w u₀.val).card ≤ d := by
+      refine (Finset.card_le_card fun w hw ↦ ?_).trans (Finset.mem_filter.mp u₀.property).2
       have hwf := Finset.mem_filter.mp hw
       exact Finset.mem_filter.mpr
-        ⟨Finset.mem_insert_of_mem ((G.mem_neighborFinset u₀.1 w).mpr hwf.2.2.symm), hwf.2.1⟩
+        ⟨Finset.mem_insert_of_mem ((G.mem_neighborFinset u₀.val w).mpr hwf.2.2.symm), hwf.2.1⟩
     calc {w ∈ U | (G.induce (S σ : Set (Fin n))).Adj u₀ w}.ncard
         = (Subtype.val '' {w ∈ U | (G.induce (S σ : Set (Fin n))).Adj u₀ w}).ncard :=
           (Set.ncard_image_of_injective _ Subtype.val_injective).symm
-      _ ≤ (((S σ).filter fun w ↦ σ w < σ u₀.1 ∧ G.Adj w u₀.1 : Finset (Fin n)) :
+      _ ≤ (((S σ).filter fun w ↦ σ w < σ u₀.val ∧ G.Adj w u₀.val : Finset (Fin n)) :
             Set (Fin n)).ncard := Set.ncard_le_ncard hsub (Finset.finite_toSet _)
-      _ = ((S σ).filter fun w ↦ σ w < σ u₀.1 ∧ G.Adj w u₀.1).card := Set.ncard_coe_finset _
+      _ = ((S σ).filter fun w ↦ σ w < σ u₀.val ∧ G.Adj w u₀.val).card := Set.ncard_coe_finset _
       _ ≤ d := hcard_le
   let N : ℝ := (Fintype.card (Equiv.Perm (Fin n)) : ℝ)
   have hNpos : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
@@ -530,9 +536,9 @@ theorem inducedDegenerateNum_disjointUnion {ι : Type*} [Fintype ι] {W : ι →
     refine Finset.sum_le_sum fun i _ ↦ ?_
     let emb : (G i).induce (fiber i : Set (W i)) ↪g
         (SimpleGraph.disjointUnion G).induce (S : Set (Σ j, W j)) :=
-      { toFun := fun u ↦ ⟨⟨i, u.1⟩, Finset.mem_preimage.mp u.2⟩
+      { toFun := fun u ↦ ⟨⟨i, u.val⟩, Finset.mem_preimage.mp u.property⟩
         inj' := fun u v h ↦ Subtype.ext (sigma_mk_injective (congrArg Subtype.val h))
-        map_rel_iff' := fun {u v} ↦ SimpleGraph.disjointUnion_adj_mk_mk G i u.1 v.1 }
+        map_rel_iff' := fun {u v} ↦ SimpleGraph.disjointUnion_adj_mk_mk G i u.val v.val }
     exact (hS.of_embedding emb).card_le_inducedDegenerateNum
   · choose f hf using fun i : ι ↦ (G i).exists_finset_isSubgraphDegenerate_induce_card_eq d
     let S : Finset (Σ i, W i) := Finset.univ.sigma f
@@ -710,15 +716,16 @@ theorem feedbackVertexNum_cycleGraph {k : ℕ} (hk : 3 ≤ k) :
   have : NeZero k := ⟨by omega⟩
   have hfvs : (cycleGraph k).IsFeedbackVertexSet ({(0 : Fin k)} : Set (Fin k)) := by
     rw [isFeedbackVertexSet_iff]
-    refine isAcyclic_of_forall_adj_le_eq (fun v : ({(0 : Fin k)}ᶜ : Set (Fin k)) ↦ v.1.val) ?_
+    refine isAcyclic_of_forall_adj_le_eq (fun v : ({(0 : Fin k)}ᶜ : Set (Fin k)) ↦ v.val.val) ?_
     have hstep : ∀ {v u : ({(0 : Fin k)}ᶜ : Set (Fin k))},
-        (cycleGraph k).Adj v.1 u.1 → u.1.val ≤ v.1.val → v.1 = u.1 + 1 := fun {v u} hadj hle ↦ by
+        (cycleGraph k).Adj v.val u.val → u.val.val ≤ v.val.val → v.val = u.val + 1 :=
+            fun {v u} hadj hle ↦ by
       rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with huv | hvu
       · exfalso
-        have hval : u.1.val = (v.1.val + 1) % k := by
+        have hval : u.val.val = (v.val.val + 1) % k := by
           rw [huv, Fin.val_add, Fin.val_one_of_two_le (by omega : 2 ≤ k)]
-        rcases eq_or_lt_of_le (by omega : v.1.val + 1 ≤ k) with heq | hlt'
-        · rw [heq, Nat.mod_self] at hval; exact u.2 (Fin.ext hval)
+        rcases eq_or_lt_of_le (by omega : v.val.val + 1 ≤ k) with heq | hlt'
+        · rw [heq, Nat.mod_self] at hval; exact u.property (Fin.ext hval)
         · rw [Nat.mod_eq_of_lt hlt'] at hval; omega
       · exact hvu
     intro v u w hvu hvw hleu hlew
@@ -778,27 +785,27 @@ private lemma cycle_component_fvs_of_degree_le_two {V : Type*} [Fintype V] [Deci
     let V0 := ↥(({⟨a, List.mem_toFinset.mpr c.start_mem_support⟩}ᶜ :
       Set (c.support.toFinset : Set V)))
     let idx : V0 → ℕ := fun x ↦
-      Classical.choose (c.mem_support_iff_exists_getVert.mp (List.mem_toFinset.mp x.1.2))
-    have hidx : ∀ x : V0, c.getVert (idx x) = x.1.1 ∧ 1 ≤ idx x ∧ idx x < c.length := fun x ↦ by
+      Classical.choose (c.mem_support_iff_exists_getVert.mp (List.mem_toFinset.mp x.val.property))
+    have hidx : ∀ x : V0, c.getVert (idx x) = x.val.val ∧ 1 ≤ idx x ∧ idx x < c.length := fun x ↦ by
       have hs := Classical.choose_spec
-        (c.mem_support_iff_exists_getVert.mp (List.mem_toFinset.mp x.1.2))
-      have hne : x.1.1 ≠ a := fun h ↦ x.2 (Subtype.ext h)
+        (c.mem_support_iff_exists_getVert.mp (List.mem_toFinset.mp x.val.property))
+      have hne : x.val.val ≠ a := fun h ↦ x.property (Subtype.ext h)
       have hne_end : idx x ≠ 0 ∧ idx x ≠ c.length := by
         simpa [hs.1, hne] using (hc.getVert_endpoint_iff hs.2).not
       exact ⟨hs.1, Nat.one_le_iff_ne_zero.mpr hne_end.1, lt_of_le_of_ne hs.2 hne_end.2⟩
     refine isAcyclic_of_forall_adj_le_eq idx fun x y z hxy hxz hy hz ↦ ?_
-    have hprev : ∀ {w : V0}, G.Adj x.1.1 w.1.1 → idx w ≤ idx x →
-        w.1.1 = c.getVert (idx x - 1) := fun {w} hxw hle ↦ by
+    have hprev : ∀ {w : V0}, G.Adj x.val.val w.val.val → idx w ≤ idx x →
+        w.val.val = c.getVert (idx x - 1) := fun {w} hxw hle ↦ by
       obtain ⟨hx_v, hx1, hxlt⟩ := hidx x
       obtain ⟨hw_v, hw1, hwlt⟩ := hidx w
-      have hwmem : w.1.1 ∈ c.toSubgraph.neighborSet (c.getVert (idx x)) := by
-        rw [hx_v, hnbr_eq x.1.1 (List.mem_toFinset.mp x.1.2)]; exact hxw
+      have hwmem : w.val.val ∈ c.toSubgraph.neighborSet (c.getVert (idx x)) := by
+        rw [hx_v, hnbr_eq x.val.val (List.mem_toFinset.mp x.val.property)]; exact hxw
       rw [hc.neighborSet_toSubgraph_internal (by omega) hxlt] at hwmem
       rcases hwmem with h1 | h2
       · exact h1
       · exfalso
         have hne_len : idx x + 1 ≠ c.length := fun hlen ↦
-          w.2 (Subtype.ext (h2.trans ((congrArg c.getVert hlen).trans c.getVert_length)))
+          w.property (Subtype.ext (h2.trans ((congrArg c.getVert hlen).trans c.getVert_length)))
         have hinj := hc.getVert_injOn (by simp; omega) (by simp; omega)
           (hw_v.trans h2)
         omega
@@ -812,14 +819,14 @@ private lemma card_edgeFinset_compClosed {V : Type*} [Fintype V] [DecidableEq V]
   have hcomp : ∑ v ∈ Sᶜ, G.degree v = ∑ v : (Sᶜ : Set V), (G.induce (Sᶜ : Set V)).degree v := by
     refine Finset.sum_bij (fun v hv ↦ (⟨v, Finset.mem_compl.mp hv⟩ : (Sᶜ : Set V)))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun v _ ↦ ⟨v.1, Finset.mem_compl.mpr v.2, rfl⟩) fun v hv ↦ ?_
+      (fun v _ ↦ ⟨v.val, Finset.mem_compl.mpr v.property, rfl⟩) fun v hv ↦ ?_
     rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
     refine Finset.card_bij
       (fun w hw ↦ ⟨w, hS.compl (Finset.mem_compl.mp hv) ((mem_neighborFinset G v w).mp hw)⟩)
       (fun w hw ↦ (mem_neighborFinset (G.induce (Sᶜ : Set V)) _ _).mpr
         ((mem_neighborFinset G v w).mp hw))
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun w hw ↦ ⟨w.1, (mem_neighborFinset G v w.1).mpr
+      (fun w hw ↦ ⟨w.val, (mem_neighborFinset G v w.val).mpr
         ((mem_neighborFinset (G.induce (Sᶜ : Set V)) ⟨v, Finset.mem_compl.mp hv⟩ w).mp hw),
         Subtype.ext rfl⟩)
   rw [← G.sum_degrees_eq_twice_card_edges, hsum, hcomp,
@@ -836,7 +843,7 @@ private lemma card_edgeFinset_eq_degree_add_induce_ne {V : Type*} [Fintype V] [D
     obtain ⟨e', _, rfl⟩ := Finset.mem_map.mp he2
     have hmem : v ∈ emb e' := (mem_incidenceFinset.mp he1).2
     rcases Sym2.mem_map.mp hmem with ⟨x, _, hxv⟩
-    exact x.2 hxv
+    exact x.property hxv
   have heq : G.edgeFinset =
       G.incidenceFinset v ∪ (G.induce {x : V | x ≠ v}).edgeFinset.map emb := by
     ext e
@@ -889,7 +896,7 @@ private lemma three_mul_toNat_fvs_le_card_edgeFinset_aux :
             { toFun := fun ⟨x, hx⟩ ↦
                 ⟨⟨x, fun hxv ↦ hx (hxv ▸ Set.mem_insert v _)⟩,
                   fun hxT' ↦ hx (Set.mem_insert_of_mem v ⟨_, hxT', rfl⟩)⟩
-              inj' := fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h)
+              inj' := fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.val.val) h)
               map_rel_iff' := by intro _ _; rfl }
           exact (isFeedbackVertexSet_iff.mp hT').comap emb.toHom emb.injective
         have hTenc : T.encard ≤ 1 + T'.encard := calc
@@ -1217,7 +1224,7 @@ theorem inducedDegenerateNum_one_subdivideEdge_completeGraph_fin_four :
   · let S : Finset (Fin 4 ⊕ Unit) := {Sum.inl 0, Sum.inl 1, Sum.inl 2}
     have hSacyc : (K4'.induce (S : Set (Fin 4 ⊕ Unit))).IsAcyclic := by
       refine isAcyclic_of_forall_adj_le_eq (fun v : (S : Set (Fin 4 ⊕ Unit)) ↦
-        match v.1 with | Sum.inl 0 => (0 : ℕ) | Sum.inl 2 => 1 | _ => 2) ?_
+        match v.val with | Sum.inl 0 => (0 : ℕ) | Sum.inl 2 => 1 | _ => 2) ?_
       rintro ⟨u, hu⟩ ⟨v, hv⟩ ⟨w, hw⟩ huv huw hvle hwle
       rw [induce_adj] at huv huw
       dsimp only [K4'] at huv huw hvle hwle

@@ -37,6 +37,11 @@ topologically planar, and Kuratowski-planar.
   `SimpleGraph.binaryTreeGraph_isTopologicallyPlanar`,
   `SimpleGraph.binaryTreeGraph_isKuratowskiPlanar`: concrete infinite locally finite planar tree
   witnesses.
+
+## References
+
+* Florian Lehner, *A note on classes of subgraphs of locally finite graphs*, arXiv:2205.12824
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,18 +83,18 @@ private noncomputable def polarPath (r : ℕ) (θ₁ θ₂ : ℝ) :
   continuous_toFun := by
     unfold polarPt
     refine Continuous.mul ?_ ?_
-    · exact Complex.continuous_ofReal.comp (continuous_const.add continuous_subtype_val)
+    · exact Complex.continuous_ofReal.comp (continuous_const.add continuous_subtypeVal)
     · refine Complex.continuous_exp.comp (Continuous.mul ?_ continuous_const)
       exact Complex.continuous_ofReal.comp
-        (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-          (continuous_subtype_val.mul continuous_const))
+        (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+          (continuous_subtypeVal.mul continuous_const))
   source' := by simp [polarPt]
   target' := by simp [polarPt]
 
 private lemma norm_polarPath (r : ℕ) (θ₁ θ₂ : ℝ) (t : unitInterval) :
     ‖polarPath r θ₁ θ₂ t‖ = (r : ℝ) + (t : ℝ) := by
   apply norm_polarPt
-  have ht : 0 ≤ (t : ℝ) := t.2.1
+  have ht : 0 ≤ (t : ℝ) := t.property.1
   positivity
 
 private lemma polarPath_injective (r : ℕ) (θ₁ θ₂ : ℝ) : Injective (polarPath r θ₁ θ₂) := by
@@ -105,9 +110,9 @@ section RootedTree
 variable {V : Type*} {T : SimpleGraph V}
 
 private lemma tree_path_length_eq_dist (hT : T.IsTree) {r₀ v : V} (p : T.Path r₀ v) :
-    p.1.length = T.dist r₀ v := by
+    p.val.length = T.dist r₀ v := by
   classical
-  refine le_antisymm ?_ (dist_le p.1)
+  refine le_antisymm ?_ (dist_le p.val)
   obtain ⟨q, hq⟩ := hT.connected.exists_walk_length_eq_dist r₀ v
   have hpq : p = q.toPath := (hT.isAcyclic.subsingleton_path r₀ v).elim p q.toPath
   rw [hpq, ← hq]
@@ -118,44 +123,44 @@ private lemma tree_adj_dist (hT : T.IsTree) (r₀ : V) {u v : V} (huv : T.Adj u 
   classical
   let pu : T.Path r₀ u := (hT.connected r₀ u).some.toPath
   let pv : T.Path r₀ v := (hT.connected r₀ v).some.toPath
-  have hdu : pu.1.length = T.dist r₀ u := tree_path_length_eq_dist hT pu
-  have hdv : pv.1.length = T.dist r₀ v := tree_path_length_eq_dist hT pv
-  by_cases hmem : u ∈ pv.1.support
+  have hdu : pu.val.length = T.dist r₀ u := tree_path_length_eq_dist hT pu
+  have hdv : pv.val.length = T.dist r₀ v := tree_path_length_eq_dist hT pv
+  by_cases hmem : u ∈ pv.val.support
   · left
-    have hcat := hT.isAcyclic.path_concat pu.2 pv.2 huv hmem
+    have hcat := hT.isAcyclic.path_concat pu.property pv.property huv hmem
     rw [← hdv, ← hdu, hcat, Walk.length_concat]
   · right
-    have hvmem : v ∈ pu.1.support :=
-      hT.isAcyclic.mem_support_of_ne_mem_support_of_adj_of_isPath pu.2 pv.2 huv hmem
-    have hcat := hT.isAcyclic.path_concat pv.2 pu.2 huv.symm hvmem
+    have hvmem : v ∈ pu.val.support :=
+      hT.isAcyclic.mem_support_of_ne_mem_support_of_adj_of_isPath pu.property pv.property huv hmem
+    have hcat := hT.isAcyclic.path_concat pv.property pu.property huv.symm hvmem
     rw [← hdu, ← hdv, hcat, Walk.length_concat]
 
 private lemma tree_existsUnique_parent (hT : T.IsTree) (r₀ : V) {v : V} (hv : v ≠ r₀) :
     ∃! u : V, T.Adj u v ∧ T.dist r₀ u + 1 = T.dist r₀ v := by
   classical
   let pv : T.Path r₀ v := (hT.connected r₀ v).some.toPath
-  have hnotnil : ¬ pv.1.Nil := Walk.not_nil_of_ne hv.symm
-  let u₀ : V := pv.1.penultimate
-  have hadj₀ : T.Adj u₀ v := pv.1.adj_penultimate hnotnil
-  have hmem₀ : u₀ ∈ pv.1.support := Walk.getVert_mem_support pv.1 _
+  have hnotnil : ¬ pv.val.Nil := Walk.not_nil_of_ne hv.symm
+  let u₀ : V := pv.val.penultimate
+  have hadj₀ : T.Adj u₀ v := pv.val.adj_penultimate hnotnil
+  have hmem₀ : u₀ ∈ pv.val.support := Walk.getVert_mem_support pv.val _
   have hdist₀ : T.dist r₀ u₀ + 1 = T.dist r₀ v := by
     let pu₀ : T.Path r₀ u₀ := (hT.connected r₀ u₀).some.toPath
-    have hcat := hT.isAcyclic.path_concat pu₀.2 pv.2 hadj₀ hmem₀
+    have hcat := hT.isAcyclic.path_concat pu₀.property pv.property hadj₀ hmem₀
     rw [← tree_path_length_eq_dist hT pu₀, ← tree_path_length_eq_dist hT pv, hcat,
       Walk.length_concat]
   refine ⟨u₀, ⟨hadj₀, hdist₀⟩, ?_⟩
   rintro u ⟨hadj, hdist⟩
   let pu : T.Path r₀ u := (hT.connected r₀ u).some.toPath
-  have hmem : u ∈ pv.1.support := by
+  have hmem : u ∈ pv.val.support := by
     by_contra hnot
-    have hvmem : v ∈ pu.1.support :=
-      hT.isAcyclic.mem_support_of_ne_mem_support_of_adj_of_isPath pu.2 pv.2 hadj hnot
-    have hcat := hT.isAcyclic.path_concat pv.2 pu.2 hadj.symm hvmem
+    have hvmem : v ∈ pu.val.support :=
+      hT.isAcyclic.mem_support_of_ne_mem_support_of_adj_of_isPath pu.property pv.property hadj hnot
+    have hcat := hT.isAcyclic.path_concat pv.property pu.property hadj.symm hvmem
     have hdu : T.dist r₀ u = T.dist r₀ v + 1 := by
       rw [← tree_path_length_eq_dist hT pu, ← tree_path_length_eq_dist hT pv, hcat,
         Walk.length_concat]
     omega
-  exact hT.isAcyclic.eq_penultimate_of_adj_end pv.2 hadj.symm hmem
+  exact hT.isAcyclic.eq_penultimate_of_adj_end pv.property hadj.symm hmem
 
 private lemma tree_level_finite (hT : T.IsTree) (hlf : ∀ v : V, (T.neighborSet v).Finite)
     (r₀ : V) : ∀ d : ℕ, {v : V | T.dist r₀ v = d}.Finite := by
@@ -553,14 +558,14 @@ private lemma tree_isLocallyFinitePlanarDrawing (hT : T.IsTree)
         rcases tree_adj_dist hT r₀ huv with hv | hu
         · have hnorm : ‖treeArc hT hlf r₀ huv t‖ = (T.dist r₀ u : ℝ) + (t : ℝ) := by
             rw [treeArc_apply_of_child hT hlf r₀ huv hv, norm_polarPath]
-          have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1
+          have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1
           have hnat : T.dist r₀ u ≤ N := by
             exact_mod_cast (by linarith : (T.dist r₀ u : ℝ) ≤ (N : ℝ))
           omega
         · have hnorm :
               ‖treeArc hT hlf r₀ huv t‖ = (T.dist r₀ v : ℝ) + (unitInterval.symm t : ℝ) := by
             rw [treeArc_apply_of_parent hT hlf r₀ huv hu, norm_polarPath]
-          have ht0 : (0 : ℝ) ≤ (unitInterval.symm t : ℝ) := (unitInterval.symm t).2.1
+          have ht0 : (0 : ℝ) ≤ (unitInterval.symm t : ℝ) := (unitInterval.symm t).property.1
           have hnat : T.dist r₀ v ≤ N := by
             exact_mod_cast (by linarith : (T.dist r₀ v : ℝ) ≤ (N : ℝ))
           omega

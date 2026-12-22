@@ -52,6 +52,12 @@ low-dimensional skeleton reductions, and concrete positive and negative witnesse
   `PreAbstractSimplicialComplex.vietorisRipsBetti_pair_zero_one_at_one_and_persistent`,
   `PreAbstractSimplicialComplex.vietorisRipsBetti_triple_zero_one_three_one_at_one`: concrete
   positive and negative Vietoris–Rips witnesses on `ℝ`.
+
+## References
+
+* Megan Johnson, Jae-Hun Jung, *Instability of the Betti Sequence for Persistent Homology and a
+  Stabilized Version of the Betti Sequence*, arXiv:2109.09218 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -534,7 +540,7 @@ private noncomputable def zmodTwoHomologyZeroEquiv (K : PreAbstractSimplicialCom
           (LinearMap.range Smod.moduleCatToCycles) =
         LinearMap.range (K.zmodTwoBoundary 0) := by
     ext y
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       exact ⟨x, rfl⟩
@@ -592,7 +598,7 @@ theorem vietorisRipsPersistentBetti_zero_eq (S : Finset V) {a b : ℝ} (ha : 0 �
   have hsurj0 : Function.Surjective (Simplex.mapOfLE hKL (k := 0)) := by
     intro σ
     obtain ⟨x, hx⟩ := Finset.card_eq_one.mp σ.card_eq
-    have hσL : σ.1 ∈ L := σ.mem
+    have hσL : σ.val ∈ L := σ.mem
     rw [mem_vietorisRipsSubcomplex_iff] at hσL
     have hxS : x ∈ S := hσL.2.1 (hx ▸ Finset.mem_singleton_self x)
     have hxK : ({x} : Finset V) ∈ K := by
@@ -652,7 +658,7 @@ theorem isEmpty_simplex_succ_vietorisRipsSubcomplex (S : Finset V) (k : ℕ) {τ
     (hsep : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → τ < dist x y) :
     IsEmpty ((vietorisRipsSubcomplex S τ).Simplex (k + 1)) := by
   refine ⟨fun σ ↦ ?_⟩
-  have hgt : 1 < σ.1.card := by
+  have hgt : 1 < σ.val.card := by
     rw [σ.card_eq]
     omega
   obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp hgt
@@ -676,7 +682,7 @@ theorem isEmpty_simplex_two_vietorisRipsSubcomplex (S : Finset V) {τ : ℝ}
       τ < dist x y ∨ τ < dist x z ∨ τ < dist y z) :
     IsEmpty ((vietorisRipsSubcomplex S τ).Simplex 2) := by
   refine ⟨fun σ ↦ ?_⟩
-  have hgt : 2 < σ.1.card := by
+  have hgt : 2 < σ.val.card := by
     rw [σ.card_eq]
     omega
   obtain ⟨x, hx, y, hy, z, hz, hxy, hxz, hyz⟩ := Finset.two_lt_card.mp hgt
@@ -716,7 +722,7 @@ section RealWitnesses
 /-- Helper: when every `1`-simplex of `K` equals `e` and `u : K.Simplex 0` satisfies `u.1 ⊆ e.1`,
 `K.zmodTwoBoundary 0` is injective and its kernel is `⊥`. -/
 private lemma ker_zmodTwoBoundary_zero_eq_bot_of_unique (K : PreAbstractSimplicialComplex ℝ)
-    (e : K.Simplex 1) (he : ∀ σ : K.Simplex 1, σ = e) (u : K.Simplex 0) (hu : u.1 ⊆ e.1) :
+    (e : K.Simplex 1) (he : ∀ σ : K.Simplex 1, σ = e) (u : K.Simplex 0) (hu : u.val ⊆ e.val) :
     LinearMap.ker (K.zmodTwoBoundary 0) = ⊥ := by
   rw [eq_bot_iff]
   intro x hx
@@ -727,7 +733,7 @@ private lemma ker_zmodTwoBoundary_zero_eq_bot_of_unique (K : PreAbstractSimplici
   rw [hx_eq, map_smul, zmodTwoBoundary_single, one_smul] at hx
   have hval : x e • K.zmodTwoBoundaryCell e u = 0 := by
     have := congrArg (fun f : K.ZModTwoChain 0 ↦ f u) hx
-    simpa only [Finsupp.smul_apply, Finsupp.coe_zero, Pi.zero_apply] using this
+    simpa only [smul_apply, FunLike.coe_zero, Pi.zero_apply] using this
   rw [K.zmodTwoBoundaryCell_apply_of_subset hu, smul_eq_mul, mul_one] at hval
   rw [hx_eq, hval, zero_smul, Submodule.mem_bot]
 
@@ -752,7 +758,7 @@ private noncomputable def equivPairZeroOneSimplexZero {τ : ℝ} (hτ : 0 ≤ τ
     singleton_mem_vietorisRipsSubcomplex hτ
       (Finset.mem_insert_of_mem (Finset.mem_singleton_self 1))
   exact
-    { toFun := fun σ ↦ if (0 : ℝ) ∈ σ.1 then 0 else 1
+    { toFun := fun σ ↦ if (0 : ℝ) ∈ σ.val then 0 else 1
       invFun := fun i ↦ if i = 0 then ⟨{0}, h0K, Finset.card_singleton 0⟩
         else ⟨{1}, h1K, Finset.card_singleton 1⟩
       left_inv := fun σ ↦ by
@@ -760,10 +766,10 @@ private noncomputable def equivPairZeroOneSimplexZero {τ : ℝ} (hτ : 0 ≤ τ
         have hxS := (mem_vietorisRipsSubcomplex_iff.mp σ.mem).2.1 (hx ▸ Finset.mem_singleton_self x)
         simp only [Finset.mem_insert, Finset.mem_singleton] at hxS
         rcases hxS with rfl | rfl
-        · have hmem : (0 : ℝ) ∈ σ.1 := hx ▸ Finset.mem_singleton_self 0
+        · have hmem : (0 : ℝ) ∈ σ.val := hx ▸ Finset.mem_singleton_self 0
           simp only [hmem, ↓reduceIte]
           exact Subtype.ext hx.symm
-        · have hmem : (0 : ℝ) ∉ σ.1 := by
+        · have hmem : (0 : ℝ) ∉ σ.val := by
             rw [hx, Finset.mem_singleton]
             norm_num
           simp only [hmem, ↓reduceIte]
@@ -955,7 +961,7 @@ theorem vietorisRipsBetti_triple_zero_one_three_one_at_one :
     rcases hxS with rfl | rfl | rfl
     · exact Finset.mem_insert_self 0 {1}
     · exact Finset.mem_insert_of_mem (Finset.mem_singleton_self 1)
-    · have hgt1 : 1 < σ.1.card := by rw [σ.card_eq]; omega
+    · have hgt1 : 1 < σ.val.card := by rw [σ.card_eq]; omega
       obtain ⟨y, hy, hy3⟩ := Finset.exists_mem_ne hgt1 3
       have hyS := hmem.2.1 hy
       have hdist := hmem.2.2.2 y hy 3 hx

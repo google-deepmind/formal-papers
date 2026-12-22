@@ -34,11 +34,15 @@ complete boundaryless smooth Riemannian `n`-manifolds (`n ≥ 2`) with `Ric ≥ 
 * **Global gradient estimate and Liouville rigidity**:
   `RiemannianGeometry.pLaplace_moser_gradient_global`,
   `RiemannianGeometry.pLaplace_moser_const_of_nonneg_ricci`.
-* **Concrete `[Nontrivial]` witness**:
-  `RiemannianGeometry.pLaplace_moser_gradient_ball_euclideanSpace_fin2_witness`.
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -54,7 +58,7 @@ section Constants
 /-- Single-step Nash–Moser iteration constant
 `max 1 ((3 * pLaplaceMoserC5 n p α₀ * (α₀ + p / 2 + 1) + 256 * pLaplaceMoserC4 p) /`
 `pLaplaceMoserC3 p α₀)`. -/
-def pLaplaceMoserC9 (n : ℕ) (p α₀ : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserC9 (n : ℕ) (p α₀ : ℝ) : ℝ :=
   max 1
     ((3 * pLaplaceMoserC5 n p α₀ * (α₀ + p / 2 + 1) + 256 * pLaplaceMoserC4 p) /
       pLaplaceMoserC3 p α₀)
@@ -76,7 +80,7 @@ theorem pLaplaceMoserC9_pos (n : ℕ) (p α₀ : ℝ) : 0 < pLaplaceMoserC9 n p 
 /-- Cumulative Nash–Moser product constant
 `pLaplaceMoserC9 n p α₀ ^ (ν / 4) * Real.exp (2 * ν) * 4 ^ (ν ^ 2 / 4)`, where
 `ν = (saloffCosteDim n : ℝ)`. -/
-def pLaplaceMoserC10 (n : ℕ) (p α₀ : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserC10 (n : ℕ) (p α₀ : ℝ) : ℝ :=
   pLaplaceMoserC9 n p α₀ ^ ((saloffCosteDim n : ℝ) / 4) *
     Real.exp (2 * (saloffCosteDim n : ℝ)) *
     (4 : ℝ) ^ ((saloffCosteDim n : ℝ) ^ 2 / 4)
@@ -99,7 +103,7 @@ theorem pLaplaceMoserC10_pos (n : ℕ) (p α₀ : ℝ) : 0 < pLaplaceMoserC10 n 
 
 /-- Full local and global Nash–Moser gradient estimate constant
 `pLaplaceMoserC10 n p α₀ * pLaplaceMoserC8 n p α₀ β * pLaplaceMoserBaseCoeff n p β C₁ ^ 2`. -/
-def pLaplaceMoserC11 (n : ℕ) (p α₀ β C₁ : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserC11 (n : ℕ) (p α₀ β C₁ : ℝ) : ℝ :=
   pLaplaceMoserC10 n p α₀ * pLaplaceMoserC8 n p α₀ β * pLaplaceMoserBaseCoeff n p β C₁ ^ 2
 
 theorem pLaplaceMoserC11_def (n : ℕ) (p α₀ β C₁ : ℝ) :
@@ -898,13 +902,13 @@ section Witness
 local notation "E₂" => EuclideanSpace ℝ (Fin 2)
 local notation "I₂" => 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
 
-/-- Concrete `[Nontrivial]` non-vacuity witness for `pLaplace_moser_gradient_ball` on
+/- Concrete `[Nontrivial]` non-vacuity witness for `pLaplace_moser_gradient_ball` on
 `EuclideanSpace ℝ (Fin 2)` at the sharp endpoint `α₀ = 3 / 2` with `p = 2`, `β = 1 / 2`, `C₁ = 0`,
 `κ = 0`, `o = 0`, `R = 1`, and quadratic potential `w y = ‖y‖ ^ 2`, which has an interior critical
 point `mgradient I₂ w 0 = 0`, a point `x₁ ∈ ball 0 (1 / 2)` with `0 < ‖mgradient I₂ w x₁‖ ^ 2`,
 and satisfies `‖mgradient I₂ w x‖ ^ 2 ≤ pLaplaceMoserC11 2 2 (3 / 2) (1 / 2) 0` on
 `ball 0 (1 / 2)`. -/
-theorem pLaplace_moser_gradient_ball_euclideanSpace_fin2_witness :
+example :
     let _ : IsContinuousRiemannianBundle E₂ (fun x : E₂ ↦ TangentSpace I₂ x) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₂) (n := ∞)
     ∃ (w : E₂ → ℝ) (x₁ : E₂),

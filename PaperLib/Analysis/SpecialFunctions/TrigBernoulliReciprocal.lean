@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Reciprocal Squared-Sine Bernoulli Expansion
@@ -44,6 +45,11 @@ as used in Schwinger one-loop computations and constant-map Gromov--Witten contr
 - `Real.not_summable_trigBernoulliReciprocal_two_pi`,
   `Real.not_summable_trigBernoulliReciprocal_of_two_pi_le`: boundary and exterior divergence at
   `|x| ≥ 2π`.
+
+## References
+
+* Sergei Alexandrov, Albrecht Klemm, Boris Pioline, *Large Order Enumerative Geometry, Black
+  Holes and Black Rings*, arXiv:2605.19552 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,9 +86,7 @@ theorem trigBernoulliReciprocalCoeff_one : trigBernoulliReciprocalCoeff 1 = 1 / 
 /-- Value `trigBernoulliReciprocalCoeff 2 = 1 / 240`. -/
 @[simp]
 theorem trigBernoulliReciprocalCoeff_two : trigBernoulliReciprocalCoeff 2 = 1 / 240 := by
-  have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
-  simp [trigBernoulliReciprocalCoeff_def, hb4]
+  simp [trigBernoulliReciprocalCoeff_def, bernoulli_four]
   norm_num
 
 private lemma factorial_two_mul_eq {g : ℕ} (hg : 1 ≤ g) :
@@ -131,7 +135,7 @@ theorem trigBernoulliReciprocalCoeff_pos {g : ℕ} (hg : 1 ≤ g) :
   have hg1 : (1 : ℝ) ≤ (g : ℝ) := by exact_mod_cast hg
   have h2g1 : 0 < 2 * (g : ℝ) - 1 := by linarith
   have hz : 0 < (riemannZeta ((2 * g : ℕ) : ℝ)).re :=
-    riemannZeta_re_pos_of_one_lt (by push_cast; linarith)
+    zero_lt_one.trans (TauCeti.one_lt_riemannZeta_re (by push_cast; linarith))
   have hden : 0 < (2 : ℝ) ^ (2 * g - 1) * π ^ (2 * g) := by positivity [pi_pos]
   positivity
 

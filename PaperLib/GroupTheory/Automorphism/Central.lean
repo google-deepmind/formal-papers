@@ -7,8 +7,9 @@ public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import PaperLib.GroupTheory.PGroup.Extraspecial
 import PaperLib.GroupTheory.PGroup.Frattini
 import Mathlib.GroupTheory.FiniteAbelian.Basic
-import TauCeti.GroupTheory.Commutator
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.Commutator.Basic
+import Mathlib.GroupTheory.Complement
+import Mathlib.GroupTheory.NoncommCoprod
 
 /-! # Central Automorphisms, Stability Subgroups, Miller Groups, and Direct Products
 Formalization of `MulAut.centralAutSubgroup`, Zassenhaus's `MulAut.stabilitySubgroup`, Miller groups
@@ -28,7 +29,13 @@ Bidwell–Curran–McCaughan theorem, and concrete witnesses.
 `Group.HasNoCommonDirectFactor`, `MonoidHom.IsNormalEndo.fitting_decomposition`,
 `MonoidHom.IsNormalEndo.ker_pow_card_add_eq`, `MulAut.prodFstAut`, `MulAut.prodSndAut`, and
 witnesses on `DihedralGroup 4`, `Multiplicative (ZMod 2)`, and
-`Multiplicative (ZMod 3) × Perm 3`. -/
+`Multiplicative (ZMod 3) × Perm 3`.
+
+## References
+
+* Rahul Dattatraya Kitture, Manoj K. Yadav, *Note on Caranti's Method of Construction of Miller
+  groups*, arXiv:1607.02247 (2016) (source licensed under CC0 1.0).
+-/
 public section
 open scoped commutatorElement IsMulCommutative
 universe u v
@@ -182,37 +189,20 @@ theorem isDirectFactor_def (H : Subgroup G) :
 /-- Every internal direct factor of `G` is normal in `G`. -/
 theorem IsDirectFactor.normal {H : Subgroup G} (hH : H.IsDirectFactor) : H.Normal :=
   hH.choose_spec.1
-private lemma exists_mul_eq_of_commute {H K : Subgroup G}
-    (hcomm : ∀ h ∈ H, ∀ k ∈ K, Commute h k) {x : G} (hx : x ∈ H ⊔ K) :
-    ∃ h ∈ H, ∃ k ∈ K, h * k = x := by
-  rw [Subgroup.sup_eq_closure] at hx
-  refine Subgroup.closure_induction ?_ ⟨1, H.one_mem, 1, K.one_mem, mul_one 1⟩ ?_ ?_ hx
-  · rintro y (hyH | hyK); exacts [⟨y, hyH, 1, K.one_mem, mul_one y⟩,
-      ⟨1, H.one_mem, y, hyK, one_mul y⟩]
-  · rintro _ _ _ _ ⟨h₁, hh₁, k₁, hk₁, rfl⟩ ⟨h₂, hh₂, k₂, hk₂, rfl⟩
-    exact ⟨h₁ * h₂, H.mul_mem hh₁ hh₂, k₁ * k₂, K.mul_mem hk₁ hk₂, by
-      simp only [mul_assoc]; rw [← mul_assoc h₂, (hcomm h₂ hh₂ k₁ hk₁).eq, mul_assoc]⟩
-  · rintro _ _ ⟨h, hh, k, hk, rfl⟩
-    exact ⟨h⁻¹, H.inv_mem hh, k⁻¹, K.inv_mem hk, by rw [mul_inv_rev, (hcomm h hh k hk).inv_inv.eq]⟩
 /-- Internal direct-product isomorphism `H × K ≃* G` from normal disjoint spanning subgroups. -/
 noncomputable def prodMulEquivOfNormalDisjoint {H K : Subgroup G} [H.Normal] [K.Normal]
     (hdisj : Disjoint H K) (hsup : H ⊔ K = ⊤) : H × K ≃* G :=
-  have hcomm : ∀ h ∈ H, ∀ k ∈ K, Commute h k := fun _ hh _ hk ↦
-    (commutator_eq_bot_iff_le_centralizer.mp (commutator_eq_bot_of_disjoint hdisj) hh _ hk).symm
-  let φ : H × K →* G := ⟨⟨fun p ↦ p.1.1 * p.2.1, mul_one 1⟩, fun p q ↦ by
-    dsimp only [Prod.fst_mul, Prod.snd_mul, coe_mul]; simp only [mul_assoc]
-    rw [← mul_assoc q.1.1, (hcomm q.1.1 q.1.2 p.2.1 p.2.2).eq, mul_assoc]⟩
-  MulEquiv.ofBijective φ
-    ⟨(MonoidHom.ker_eq_bot_iff φ).mp (eq_bot_iff.mpr fun ⟨⟨h, hh⟩, ⟨k, hk⟩⟩ hmem ↦ by
-      have heq : h * k = 1 := MonoidHom.mem_ker.mp hmem
-      have hinf : h ∈ H ⊓ K := ⟨hh, mul_eq_one_iff_eq_inv.mp heq ▸ K.inv_mem hk⟩
-      rw [hdisj.eq_bot, mem_bot] at hinf
-      exact mem_bot.mpr (Prod.ext (Subtype.ext hinf) (Subtype.ext (by simpa [hinf] using heq)))),
-    fun g ↦ by obtain ⟨h, hh, k, hk, rfl⟩ := exists_mul_eq_of_commute hcomm (hsup ▸ mem_top g)
-               exact ⟨(⟨h, hh⟩, ⟨k, hk⟩), rfl⟩⟩
+  MulEquiv.ofBijective
+    (H.subtype.noncommCoprod K.subtype fun h k ↦
+      commute_of_normal_of_disjoint H K ‹_› ‹_› hdisj h k h.property k.property) <| by
+    have hHK : H.IsComplement' K :=
+      isComplement'_of_disjoint_and_mul_eq_univ hdisj (by rw [← mul_normal, hsup]; rfl)
+    convert (isComplement_iff_bijective H K).mp hHK using 1
+    ext ⟨h, k⟩
+    exact MonoidHom.noncommCoprod_apply H.subtype K.subtype _ (h, k)
 @[simp] theorem prodMulEquivOfNormalDisjoint_apply {H K : Subgroup G} [H.Normal] [K.Normal]
     (hdisj : Disjoint H K) (hsup : H ⊔ K = ⊤) (p : H × K) :
-    prodMulEquivOfNormalDisjoint hdisj hsup p = p.1.1 * p.2.1 := by rfl
+    prodMulEquivOfNormalDisjoint hdisj hsup p = p.1.val * p.2.val := by rfl
 /-- If `H.IsDirectFactor`, then `G` decomposes internally as `G ≃* H × K`. -/
 theorem IsDirectFactor.exists_mulEquiv_prod {H : Subgroup G} (hH : H.IsDirectFactor) :
     ∃ K : Subgroup G, H.Normal ∧ K.Normal ∧ Disjoint H K ∧ H ⊔ K = ⊤ ∧ Nonempty (G ≃* H × K) :=
@@ -245,12 +235,12 @@ theorem isDirectFactor_comap_inl_and_inr {A B : Type*} [Group A] [Group B] (e : 
       rw [← map_mul]; apply e.injective; rw [e.apply_symm_apply]; ext <;> simp]
     exact mul_mem_sup ⟨(e x).1, (e.apply_symm_apply _).symm⟩ ⟨(e x).2, (e.apply_symm_apply _).symm⟩
   let eA : H ≃* A :=
-    { toFun := fun x ↦ (e x.1).1, invFun := fun a ↦ ⟨e.symm (a, 1), ⟨a, by simp⟩⟩
+    { toFun := fun x ↦ (e x.val).1, invFun := fun a ↦ ⟨e.symm (a, 1), ⟨a, by simp⟩⟩
       left_inv := fun ⟨x, ⟨a, ha⟩⟩ ↦ Subtype.ext <| e.injective <| by
         have : e x = (a, 1) := ha.symm; simp [this]
       right_inv := fun _ ↦ by simp, map_mul' := fun _ _ ↦ by simp }
   let eB : K ≃* B :=
-    { toFun := fun x ↦ (e x.1).2, invFun := fun b ↦ ⟨e.symm (1, b), ⟨b, by simp⟩⟩
+    { toFun := fun x ↦ (e x.val).2, invFun := fun b ↦ ⟨e.symm (1, b), ⟨b, by simp⟩⟩
       left_inv := fun ⟨x, ⟨b, hb⟩⟩ ↦ Subtype.ext <| e.injective <| by
         have : e x = (1, b) := hb.symm; simp [this]
       right_inv := fun _ ↦ by simp, map_mul' := fun _ _ ↦ by simp }
@@ -323,13 +313,13 @@ private lemma isCyclic_of_natCard_top_ohm_one_le {p : ℕ} [Fact p.Prime] {A : T
       rw [ha_eq i] at hdvd; have := Nat.le_of_dvd (pow_pos hp.pos _) hdvd
       have := Nat.pow_lt_pow_right hp.one_lt (Nat.sub_lt (ha1 i) Nat.one_pos); omega
     let g : (ι → Fin p) → ↥((⊤ : Subgroup A).ohm p 1) := fun c ↦
-      ⟨e.symm (fun i ↦ (x i) ^ (c i).1), Subgroup.mem_top_ohm_iff_pow_eq_one.mpr <| by
-        rw [pow_one, ← map_pow, show (fun i ↦ (x i) ^ (c i).1) ^ p = 1 from
+      ⟨e.symm (fun i ↦ (x i) ^ (c i).val), Subgroup.mem_top_ohm_iff_pow_eq_one.mpr <| by
+        rw [pow_one, ← map_pow, show (fun i ↦ (x i) ^ (c i).val) ^ p = 1 from
           funext fun i ↦ by rw [Pi.pow_apply, pow_right_comm, hx_pow i, one_pow]; rfl, map_one]⟩
     have hg_inj : Function.Injective g := fun c₁ c₂ hc ↦ funext fun i ↦ by
       have hmod := pow_eq_pow_iff_modEq.mp (congrFun (e.symm.injective (congrArg Subtype.val hc)) i)
-      rw [Nat.ModEq, orderOf_eq_prime (hx_pow i) (hx_ne i), Nat.mod_eq_of_lt (c₁ i).2,
-        Nat.mod_eq_of_lt (c₂ i).2] at hmod; exact Fin.ext hmod
+      rw [Nat.ModEq, orderOf_eq_prime (hx_pow i) (hx_ne i), Nat.mod_eq_of_lt (c₁ i).isLt,
+        Nat.mod_eq_of_lt (c₂ i).isLt] at hmod; exact Fin.ext hmod
     by_contra hgt; have hlt := Nat.pow_lt_pow_right hp.one_lt (by omega : 1 < Fintype.card ι)
     have hcard_le : p ^ Fintype.card ι ≤ p := by simpa [Nat.card_fun, Nat.card_eq_fintype_card]
       using (Nat.card_le_card_of_injective g hg_inj).trans hle
@@ -535,8 +525,8 @@ theorem IsMillerGroup.not_isCyclic_center {G : Type*} [Group G] [Finite G]
   · let A := Multiplicative (BaerAdd G)
     have hPA : IsPGroup p A := fun x ↦ let ⟨k, hk⟩ := hP (Multiplicative.toAdd x).val
       ⟨k, Multiplicative.toAdd.injective (congrArg BaerAdd.mk hk)⟩
-    have hx_pow (x : ↥((⊤ : Subgroup A).ohm p 1)) : (Multiplicative.toAdd x.1).val ^ p = 1 := by
-      have hx1 := Subgroup.mem_top_ohm_iff_pow_eq_one.mp x.2; rw [pow_one] at hx1
+    have hx_pow (x : ↥((⊤ : Subgroup A).ohm p 1)) : (Multiplicative.toAdd x.val).val ^ p = 1 := by
+      have hx1 := Subgroup.mem_top_ohm_iff_pow_eq_one.mp x.property; rw [pow_one] at hx1
       exact congrArg BaerAdd.val (congrArg Multiplicative.toAdd hx1)
     let ι : ↥((⊤ : Subgroup A).ohm p 1) →
         ↥(powMonoidHom p : Subgroup.center G →* Subgroup.center G).ker := fun x ↦
@@ -544,7 +534,7 @@ theorem IsMillerGroup.not_isCyclic_center {G : Type*} [Group G] [Finite G]
         rw [MonoidHom.mem_ker, powMonoidHom_apply]; exact Subtype.ext (hx_pow x))⟩
     have hι_inj : Function.Injective ι := fun _ _ hxy ↦ Subtype.ext (Multiplicative.toAdd.injective
       (congrArg BaerAdd.mk (congrArg (fun z : ↥(powMonoidHom p : Subgroup.center G →*
-        Subgroup.center G).ker ↦ (z.1 : G)) hxy)))
+        Subgroup.center G).ker ↦ (z.val : G)) hxy)))
     have : IsCyclic A := isCyclic_of_natCard_top_ohm_one_le hPA ((Nat.card_le_card_of_injective ι
       hι_inj).trans (by rw [IsCyclic.card_powMonoidHom_ker]; exact Nat.gcd_le_right _ hp.pos))
     obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := A)
@@ -683,8 +673,9 @@ theorem IsMillerGroup.not_isCyclic_frattini {G : Type*} [Group G] [Finite G]
         Subtype.ext <| by simpa [pow_one] using Subgroup.mem_top_ohm_iff_pow_eq_one.mp hx)))
   have hnot_le : ¬ (Subgroup.center G).ohm p 1 ≤ frattini G := fun hle ↦ by
     let incl : ↥((⊤ : Subgroup (Subgroup.center G)).ohm p 1) →* frattini G :=
-      { toFun := fun x ↦ ⟨(x.1 : G), hle (Subgroup.mem_ohm_of_pow_eq_one x.1.2 <| congrArg
-          Subtype.val (Subgroup.mem_top_ohm_iff_pow_eq_one.mp x.2))⟩
+      { toFun := fun x ↦ ⟨(x.val : G), hle
+          (Subgroup.mem_ohm_of_pow_eq_one x.val.property <| congrArg
+          Subtype.val (Subgroup.mem_top_ohm_iff_pow_eq_one.mp x.property))⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective incl := fun _ _ hxy ↦
       Subtype.ext (Subtype.ext (congrArg (fun z : frattini G ↦ (z : G)) hxy))
@@ -725,8 +716,8 @@ private noncomputable def zmodProdMonoidHomEquiv {ι : Type*} [Fintype ι] [Deci
     rw [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow, ← Pi.mulSingle_pow, ← ofAdd_nsmul,
       nsmul_one, ZMod.natCast_self, ofAdd_zero, Pi.mulSingle_one, map_one]⟩
   invFun g :=
-    { toFun := fun x ↦ ∏ i : ι, zmodPowerHom (n i) (g i).1
-        (by rw [← powMonoidHom_apply (n i)]; exact MonoidHom.mem_ker.mp (g i).2) (x i)
+    { toFun := fun x ↦ ∏ i : ι, zmodPowerHom (n i) (g i).val
+        (by rw [← powMonoidHom_apply (n i)]; exact MonoidHom.mem_ker.mp (g i).property) (x i)
       map_one' := by simp, map_mul' := fun x y ↦ by simp [Finset.prod_mul_distrib] }
   left_inv f := MonoidHom.ext fun x ↦ by
     conv_rhs => rw [← Finset.univ_prod_mulSingle x, map_prod]
@@ -737,8 +728,8 @@ private noncomputable def zmodProdMonoidHomEquiv {ι : Type*} [Fintype ι] [Deci
     conv_lhs => rw [hxi, map_pow, zmodPowerHom_ofAdd_one]
     conv_rhs => rw [hxi, Pi.mulSingle_pow, map_pow]
   right_inv g := funext fun i ↦ Subtype.ext <| by
-    change (∏ j : ι, zmodPowerHom (n j) (g j).1 _ (Pi.mulSingle
-      (M := fun k ↦ Multiplicative (ZMod (n k))) i (Multiplicative.ofAdd 1) j)) = (g i).1
+    change (∏ j : ι, zmodPowerHom (n j) (g j).val _ (Pi.mulSingle
+      (M := fun k ↦ Multiplicative (ZMod (n k))) i (Multiplicative.ofAdd 1) j)) = (g i).val
     rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [Pi.mulSingle_eq_of_ne hj])
       (fun hi ↦ absurd (Finset.mem_univ i) hi), Pi.mulSingle_eq_same, zmodPowerHom_ofAdd_one]
 private lemma natCard_monoidHom_le_of_isCyclic {Q C : Type*} [CommGroup Q] [Finite Q]
@@ -835,7 +826,7 @@ private def mulCenterHom {G : Type*} [Group G] (f : G →* Subgroup.center G) : 
   toFun g := g * (f g : G)
   map_one' := by simp
   map_mul' x y := by
-    have hc := (Subgroup.mem_center_iff.mp (f x).2 y).symm
+    have hc := (Subgroup.mem_center_iff.mp (f x).property y).symm
     rw [map_mul, Subgroup.coe_mul]; simp only [mul_assoc]
     rw [← mul_assoc y (f x : G), ← hc, mul_assoc]
 private def centralAutOfHom {G : Type*} [Group G]
@@ -845,11 +836,13 @@ private def centralAutOfHom {G : Type*} [Group G]
   left_inv g := by
     dsimp only; rw [show ((g * (f (g : G ⧸ Subgroup.center G) : G) : G) :
       G ⧸ Subgroup.center G) = g from by rw [QuotientGroup.mk_mul,
-        (QuotientGroup.eq_one_iff _).mpr (f _).2, mul_one], mul_assoc, mul_inv_cancel, mul_one]
+        (QuotientGroup.eq_one_iff _).mpr
+            (f _).property, mul_one], mul_assoc, mul_inv_cancel, mul_one]
   right_inv g := by
     dsimp only; rw [show ((g * ((f (g : G ⧸ Subgroup.center G) : G))⁻¹ : G) :
       G ⧸ Subgroup.center G) = g from by rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv,
-        (QuotientGroup.eq_one_iff _).mpr (f _).2, inv_one, mul_one], mul_assoc, inv_mul_cancel,
+        (QuotientGroup.eq_one_iff _).mpr
+            (f _).property, inv_one, mul_one], mul_assoc, inv_mul_cancel,
       mul_one]
   map_mul' := (mulCenterHom (f.comp (QuotientGroup.mk' (Subgroup.center G)))).map_mul
 private lemma centralAutOfHom_mem {G : Type*} [Group G]
@@ -857,12 +850,12 @@ private lemma centralAutOfHom_mem {G : Type*} [Group G]
     centralAutOfHom f ∈ centralAutSubgroup G := by
   rw [mem_centralAutSubgroup_iff]; intro g
   change g⁻¹ * (g * (f (g : G ⧸ Subgroup.center G) : G)) ∈ Subgroup.center G
-  rw [inv_mul_cancel_left]; exact (f _).2
+  rw [inv_mul_cancel_left]; exact (f _).property
 private lemma centralAutOfHom_injective {G : Type*} [Group G] :
     Function.Injective (fun f : (G ⧸ Subgroup.center G) →* Subgroup.center G ↦
       (⟨centralAutOfHom f, centralAutOfHom_mem f⟩ : centralAutSubgroup G)) := fun f₁ f₂ h ↦ by
   apply MonoidHom.ext; intro q; obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  have hg := congrArg (fun φ : centralAutSubgroup G ↦ φ.1 g) h
+  have hg := congrArg (fun φ : centralAutSubgroup G ↦ φ.val g) h
   change g * (f₁ (g : G ⧸ Subgroup.center G) : G) =
     g * (f₂ (g : G ⧸ Subgroup.center G) : G) at hg; exact Subtype.ext (mul_left_cancel hg)
 /-- **Curran–McCaughan theorem (sufficient direction)**: if `center G = commutator G` and
@@ -1039,7 +1032,7 @@ theorem center_eq_commutator_and_isCyclic_of_centralAutSubgroup_eq_innerAut {G :
     have hφ_inj : Function.Injective (mulCenterHom f') := by
       rw [injective_iff_map_eq_one]; intro g hg; change g * (f' g : G) = 1 at hg
       have hgZ : g ∈ Subgroup.center G :=
-        (eq_inv_of_mul_eq_one_left hg) ▸ (Subgroup.center G).inv_mem (f' g).2
+        (eq_inv_of_mul_eq_one_left hg) ▸ (Subgroup.center G).inv_mem (f' g).property
       obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp (hz₀ ⟨g, hgZ⟩)
       have hg' : (⟨g, hgZ⟩ : Subgroup.center G) = z₀ ^ t := ht.symm
       have hfg : f' g = z₀ ^ (t * (c' : ℤ)) := by
@@ -1057,10 +1050,12 @@ theorem center_eq_commutator_and_isCyclic_of_centralAutSubgroup_eq_innerAut {G :
       MulEquiv.ofBijective (mulCenterHom f') (Finite.injective_iff_bijective.mp hφ_inj)
     have hφ_cent : φ ∈ centralAutSubgroup G := by
       rw [mem_centralAutSubgroup_iff]; intro g
-      change g⁻¹ * (g * (f' g : G)) ∈ Subgroup.center G; rw [inv_mul_cancel_left]; exact (f' g).2
+      change g⁻¹ * (g * (f' g : G)) ∈ Subgroup.center G; rw [inv_mul_cancel_left]; exact
+          (f' g).property
     obtain ⟨x, hx⟩ := (mem_innerAut_iff).mp (heq ▸ hφ_cent)
     have hfix : φ (z₁ : G) = z₁ := by
-      rw [← hx, conj_apply]; exact (Subgroup.mem_center_iff.mp z₁.2 x).symm ▸ by simp [mul_assoc]
+      rw [← hx, conj_apply]; exact
+          (Subgroup.mem_center_iff.mp z₁.property x).symm ▸ by simp [mul_assoc]
     exact hz₁ (Subtype.ext (mul_left_cancel (a := (z₁ : G)) (by
       change φ (z₁ : G) = (z₁ : G) * 1; rw [hfix, mul_one])))
 /-- **Curran–McCaughan theorem (odd-prime equivalence)**: for a finite odd-prime `p`-group `G`,
@@ -1342,11 +1337,13 @@ private lemma bidwell_core (hNC : Group.HasNoCommonDirectFactor A B) (Φ : MulAu
   let βRestr : (fA ^ N).ker →* (fB ^ N).ker :=
     { toFun := fun ⟨a, ha⟩ ↦ ⟨β' a, by
         change (fB ^ N) (β' a) = 1; rw [← hinter_A_pow N a, show (fA ^ N) a = 1 from ha, map_one]⟩
-      map_one' := Subtype.ext (map_one β'), map_mul' := fun x y ↦ Subtype.ext (map_mul β' x.1 y.1) }
+      map_one' := Subtype.ext (map_one β'), map_mul' :=
+          fun x y ↦ Subtype.ext (map_mul β' x.val y.val) }
   let γRestr : (fB ^ N).ker →* (fA ^ N).ker :=
     { toFun := fun ⟨b, hb⟩ ↦ ⟨γ b, by
         change (fA ^ N) (γ b) = 1; rw [← hinter_B_pow N b, show (fB ^ N) b = 1 from hb, map_one]⟩
-      map_one' := Subtype.ext (map_one γ), map_mul' := fun x y ↦ Subtype.ext (map_mul γ x.1 y.1) }
+      map_one' := Subtype.ext (map_one γ), map_mul' :=
+          fun x y ↦ Subtype.ext (map_mul γ x.val y.val) }
   have hβ_inj : Function.Injective βRestr := (MonoidHom.ker_eq_bot_iff βRestr).mp <|
     (Subgroup.eq_bot_iff_forall _).mpr fun ⟨a, ha⟩ hm ↦ Subtype.ext <| hhA_inj a ha <| by
       have h1 : β' a = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hm)

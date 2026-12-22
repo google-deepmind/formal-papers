@@ -37,6 +37,12 @@ Sobolev intersection `H^∞(ℝⁿ, V)` with smooth `C^∞` embedding.
   and operator-norm continuity and differentiability of `t ↦ sobolevMap s (a t)`.
 - `PseudodifferentialHyperbolic.MemSmoothSobolev`: `H^∞(ℝⁿ, V)` predicate (`∀ s, MemSobolev s 2`)
   with smooth `C^∞(ℝⁿ, V)` representation `MemSmoothSobolev.exists_contDiff_infty_ae_eq`.
+
+## References
+
+* Claudia Garetto, Bolys Sabitbek, *$C^\infty$ well-posedness of higher order hyperbolic
+  pseudo-differential equations with multiplicities*, arXiv:2405.04927 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -407,9 +413,10 @@ theorem norm_sobolevMap_le_of_bound_of_isSpatialConst (s : ℝ) {m M₀ : ℝ} (
   set g : CoordinateSpace n → V := fun ζ ↦
     (((1 + ‖ζ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 φ ζ
   have hf_meas : AEStronglyMeasurable f volume :=
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (s - m) _ 2).aestronglyMeasurable
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (s - m) _ 2
+      two_ne_zero).aestronglyMeasurable
   have hg_lt : eLpNorm g 2 volume ≠ ⊤ :=
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s φ 2).eLpNorm_lt_top.ne
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s φ 2 two_ne_zero).eLpNorm_lt_top.ne
   have hmono : eLpNorm f 2 volume ≤ eLpNorm (C • g) 2 volume := by
     refine eLpNorm_mono hf_meas fun ζ ↦ ?_
     simp only [f, g, Pi.smul_apply,
@@ -549,8 +556,7 @@ theorem toDistr_japaneseBracketCLM_zero (s : ℝ) (u : H^{s}(CoordinateSpace n, 
       have hφ : SchwartzMap.postcompCLM (𝕜 := ℂ) (ContinuousLinearMap.id ℂ V) φ = φ := by
         ext x; simp
       rw [← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM, hφ, ContinuousLinearMap.id_apply]
-    simpa [hpost] using isSobolevExtension_inclusion_comp (by linarith : s - 0 ≤ s)
-      (Symbol.isSobolevExtension_postcomp_const s (ContinuousLinearMap.id ℂ V))
+    simp
   have heq := eq_of_isSobolevExtension (isSobolevExtension_japaneseBracketCLM s 0) hL
   have hu := congrArg (fun L ↦ (L u).toDistr) heq
   simpa using hu

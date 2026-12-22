@@ -30,6 +30,11 @@ isomorphisms.
   `SimpleGraph.GraphBowditchBoundary.polishSpace`,
   `SimpleGraph.GraphBowditchBoundary.isEmbedding_inr`
 - `SimpleGraph.Iso.graphBowditchBoundaryHomeomorph`
+
+## References
+
+* Chris Karpinski, *Hyperfiniteness of boundary actions of relatively hyperbolic groups*,
+  arXiv:2212.00236 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,8 +58,8 @@ private noncomputable def konigBranch (f : ℕ → ℕ → V)
     ⟨(h.choose, Set.univ ∩ {n | f n 0 = h.choose}), h.choose_spec⟩
   | i + 1 =>
     let prev := konigBranch f hstep i
-    let h := hstep (i + 1) prev.1.2 prev.2
-    ⟨(h.choose, prev.1.2 ∩ {n | f n (i + 1) = h.choose}), h.choose_spec⟩
+    let h := hstep (i + 1) prev.val.2 prev.property
+    ⟨(h.choose, prev.val.2 ∩ {n | f n (i + 1) = h.choose}), h.choose_spec⟩
 
 private lemma getVert_mem_pathCutFinset_of_close {hconn : K.Connected} {hfine : K.IsFine}
     {v x : V} {p : K.Walk v x} (hp : p.IsGeodesic) {ρ : ℕ → V} (hρ : K.IsCombGeodesicRay ρ)
@@ -69,7 +74,7 @@ private lemma getVert_mem_pathCutFinset_of_close {hconn : K.Connected} {hfine : 
   let p_mid : K.Walk (p.getVert k) (p.getVert t) :=
     ((p.drop k).take (t - k)).copy rfl (by rw [Walk.drop_getVert, Nat.add_sub_of_le (by omega)])
   let W_tail : K.Walk (p.getVert k) (ρ t) := p_mid.append α
-  let q_tail : K.Walk (p.getVert k) (ρ t) := W_tail.toPath.1
+  let q_tail : K.Walk (p.getVert k) (ρ t) := W_tail.toPath.val
   have hdisj : ∀ w ∈ q_tail.support.tail, w ∉ p_pre.support := fun w hw hw_pre ↦ by
     have hw_W : w ∈ W_tail.support :=
       Walk.support_toPath_subset_support W_tail (List.mem_of_mem_tail hw)
@@ -82,7 +87,7 @@ private lemma getVert_mem_pathCutFinset_of_close {hconn : K.Connected} {hfine : 
       have hd := hp.dist_getVert (Nat.zero_le j) (by omega)
       rw [Walk.getVert_zero, Nat.sub_zero, hget, hj_eq] at hd; omega
     have hw_ne_pk : w ≠ p.getVert k := fun heq ↦ by
-      have hnd := W_tail.toPath.2.support_nodup
+      have hnd := W_tail.toPath.property.support_nodup
       let rec go : ∀ {a b : V} (q : K.Walk a b), q.support.Nodup → w ∈ q.support.tail → w ≠ a
         | _, _, .nil, _, hmem => by simp at hmem
         | a, _, .cons _ r, hnd', hmem => fun heq' ↦ by
@@ -113,7 +118,7 @@ private lemma getVert_mem_pathCutFinset_of_close {hconn : K.Connected} {hfine : 
   let q : K.Walk v (ρ t) := p_pre.append q_tail
   have hq_path : q.IsPath :=
     isPath_append_of_disjoint_tail (Walk.isPath_of_isSubwalk (p.isSubwalk_take k) hp.isPath)
-      W_tail.toPath.2 hdisj
+      W_tail.toPath.property hdisj
   have hq_len : q.length ≤ k + 4 * δ + 2 := by
     have h1 : q_tail.length ≤ W_tail.length := Walk.length_bypass_le_length W_tail
     have hpre_l : p_pre.length ≤ k := by rw [Walk.take_length]; exact min_le_left _ _
@@ -333,8 +338,8 @@ private lemma tendsto_inr_of_extGromovProduct_tendsto_top {hrips : K.IsRipsHyper
     exact hS (((hslice_fin i).biUnion fun w _ ↦ hall w).subset fun n hn ↦
       Set.mem_iUnion₂.mpr ⟨g n i, ⟨n, rfl⟩, hn, rfl⟩)
   let B := konigBranch g hstep
-  let γ : ℕ → V := fun i ↦ (B i).1.1; let S : ℕ → Set ℕ := fun i ↦ (B i).1.2
-  have hS_inf : ∀ i, (S i).Infinite := fun i ↦ (B i).2
+  let γ : ℕ → V := fun i ↦ (B i).val.1; let S : ℕ → Set ℕ := fun i ↦ (B i).val.2
+  have hS_inf : ∀ i, (S i).Infinite := fun i ↦ (B i).property
   have hS_sub : ∀ {i j : ℕ}, i ≤ j → S j ⊆ S i := fun {i j} hij ↦ by
     induction hij with
     | refl => exact Subset.rfl
@@ -435,9 +440,10 @@ private lemma exists_mem_support_of_dist_ge {hrips : K.IsRipsHyperbolicWith δ}
   · exact ⟨u, hu₃, hdu⟩
 
 private lemma first_dart_of_toPath_ne {a b : V} [DecidableEq V] (hne : a ≠ b) (W : K.Walk a b) :
-    ∃ hpos : 0 < W.toPath.1.length, W.toPath.1.getVert 1 ≠ a ∧
-      ⟨(a, W.toPath.1.getVert 1), by simpa using W.toPath.1.adj_getVert_succ hpos⟩ ∈ W.darts := by
-  let q := W.toPath.1
+    ∃ hpos : 0 < W.toPath.val.length, W.toPath.val.getVert 1 ≠ a ∧
+      ⟨(a, W.toPath.val.getVert 1),
+        by simpa using W.toPath.val.adj_getVert_succ hpos⟩ ∈ W.darts := by
+  let q := W.toPath.val
   have hq_pos : 0 < q.length := by
     cases hq : q with | nil => exact (hne rfl).elim | cons _ _ => simp
   have hne1 : q.getVert 1 ≠ a := fun heq ↦ by
@@ -447,7 +453,7 @@ private lemma first_dart_of_toPath_ne {a b : V} [DecidableEq V] (hne : a ≠ b) 
       rw [← q.getVert_eq_support_getElem hq_pos]
     have h0_lt : 0 < q.support.length := by rw [Walk.length_support]; omega
     have h1_lt : 1 < q.support.length := by rw [Walk.length_support]; omega
-    have := (List.nodup_iff_injective_getElem.mp W.toPath.2.support_nodup)
+    have := (List.nodup_iff_injective_getElem.mp W.toPath.property.support_nodup)
       (a₁ := ⟨0, h0_lt⟩) (a₂ := ⟨1, h1_lt⟩) (by simpa [h0, h1] using heq.symm)
     simp at this
   have hdart := Walk.darts_toPath_subset_darts W (by
@@ -519,14 +525,14 @@ private lemma exists_bowditchBasicSet_subset_of_inl_mem {hrips : K.IsRipsHyperbo
             have := hrips.connected.dist_triangle (u := u) (v := v) (w := x)
             rw [SimpleGraph.dist_comm (u := u) (v := v)] at this; omega
           let W : K.Walk u v := σ_u.append σ_v.reverse
-          have hW_len : W.toPath.1.length ≤ 3 * R₀ + 4 * δ + 4 := by
-            have h1 : W.toPath.1.length ≤ W.length := Walk.length_bypass_le_length W
+          have hW_len : W.toPath.val.length ≤ 3 * R₀ + 4 * δ + 4 := by
+            have h1 : W.toPath.val.length ≤ W.length := Walk.length_bypass_le_length W
             rw [Walk.length_append, Walk.length_reverse, hσu, hσv] at h1; omega
           obtain ⟨_, hw_ne, hdart_W⟩ := first_dart_of_toPath_ne huv W
-          have hw_P : W.toPath.1.getVert 1 ∈ P :=
-            support_subset_pathCutFinset hrips.connected hfine W.toPath.2.reverse
+          have hw_P : W.toPath.val.getVert 1 ∈ P :=
+            support_subset_pathCutFinset hrips.connected hfine W.toPath.property.reverse
               (by rw [Walk.length_reverse]; exact hW_len) _
-              (Walk.support_reverse _ ▸ List.mem_reverse.mpr (W.toPath.1.getVert_mem_support 1))
+              (Walk.support_reverse _ ▸ List.mem_reverse.mpr (W.toPath.val.getVert_mem_support 1))
           simp only [W, Walk.darts_append, List.mem_append] at hdart_W
           rcases hdart_W with hd₁ | hd₂
           · exact hav_u _ (Finset.mem_erase.mpr ⟨hw_ne, Finset.mem_union_left _ hw_P⟩)
@@ -554,8 +560,8 @@ private lemma exists_bowditchBasicSet_subset_of_inl_mem {hrips : K.IsRipsHyperbo
           let W₁ : K.Walk u w₀' := σ_u.takeUntil w₀' hw₀'
           let W₃ : K.Walk w₀ v := (σ_v.take R₀).reverse
           let W : K.Walk u v := W₁.append (β.append W₃)
-          have hW_len : W.toPath.1.length ≤ 3 * R₀ + 4 * δ + 4 := by
-            have h1 : W.toPath.1.length ≤ W.length := Walk.length_bypass_le_length W
+          have hW_len : W.toPath.val.length ≤ 3 * R₀ + 4 * δ + 4 := by
+            have h1 : W.toPath.val.length ≤ W.length := Walk.length_bypass_le_length W
             have hW₁ : W₁.length ≤ R₀ + d + δ := by
               rw [hσu.subwalk (σ_u.isSubwalk_takeUntil hw₀')]; exact hdu_w₀'
             have hW₃ : W₃.length ≤ R₀ := by
@@ -564,10 +570,10 @@ private lemma exists_bowditchBasicSet_subset_of_inl_mem {hrips : K.IsRipsHyperbo
               simp only [W, Walk.length_append]
             dsimp only [d, R₀] at hW₁ ⊢; omega
           obtain ⟨_, hw_ne, hdart_W⟩ := first_dart_of_toPath_ne huv W
-          have hw_P : W.toPath.1.getVert 1 ∈ P :=
-            support_subset_pathCutFinset hrips.connected hfine W.toPath.2.reverse
+          have hw_P : W.toPath.val.getVert 1 ∈ P :=
+            support_subset_pathCutFinset hrips.connected hfine W.toPath.property.reverse
               (by rw [Walk.length_reverse]; exact hW_len) _
-              (Walk.support_reverse _ ▸ List.mem_reverse.mpr (W.toPath.1.getVert_mem_support 1))
+              (Walk.support_reverse _ ▸ List.mem_reverse.mpr (W.toPath.val.getVert_mem_support 1))
           simp only [W, Walk.darts_append, List.mem_append] at hdart_W
           rcases hdart_W with hd₁ | hd₂ | hd₃
           · exact hav_u _ (Finset.mem_erase.mpr ⟨hw_ne, Finset.mem_union_left _ hw_P⟩)
@@ -669,8 +675,8 @@ private lemma exists_bowditchBasicSet_subset_of_inl_mem {hrips : K.IsRipsHyperbo
         let W₁ : K.Walk u w₀' := p₂.takeUntil w₀' hw₀'
         let W₃ : K.Walk (γ₁ R₀) v := ((hγ₁_ray.walk 0 R₀).copy hγ₁0 (by rw [Nat.zero_add])).reverse
         let W : K.Walk u v := W₁.append (β.append W₃)
-        have hW_len : W.toPath.1.length ≤ 3 * R₀ + 4 * δ + 4 := by
-          have h1 : W.toPath.1.length ≤ W.length := Walk.length_bypass_le_length W
+        have hW_len : W.toPath.val.length ≤ 3 * R₀ + 4 * δ + 4 := by
+          have h1 : W.toPath.val.length ≤ W.length := Walk.length_bypass_le_length W
           have hW₁ : W₁.length ≤ R₀ + d + 2 * δ := by
             rw [hp₂.subwalk (p₂.isSubwalk_takeUntil hw₀')]; exact hdu_w₀'
           have hW₃ : W₃.length = R₀ := by simp [W₃]
@@ -678,10 +684,10 @@ private lemma exists_bowditchBasicSet_subset_of_inl_mem {hrips : K.IsRipsHyperbo
             simp only [W, Walk.length_append]
           omega
         obtain ⟨_, hw_ne, hdart_W⟩ := first_dart_of_toPath_ne huv W
-        have hw_P : W.toPath.1.getVert 1 ∈ P :=
-          support_subset_pathCutFinset hrips.connected hfine W.toPath.2.reverse
+        have hw_P : W.toPath.val.getVert 1 ∈ P :=
+          support_subset_pathCutFinset hrips.connected hfine W.toPath.property.reverse
             (by rw [Walk.length_reverse]; exact hW_len) _
-            (Walk.support_reverse _ ▸ List.mem_reverse.mpr (W.toPath.1.getVert_mem_support 1))
+            (Walk.support_reverse _ ▸ List.mem_reverse.mpr (W.toPath.val.getVert_mem_support 1))
         simp only [W, Walk.darts_append, List.mem_append] at hdart_W
         rcases hdart_W with hd₁ | hd₂ | hd₃
         · have hw_p₂ := (p₂.isSubwalk_takeUntil hw₀').support_subset
@@ -807,11 +813,13 @@ private lemma tendsto_inl_of_injective_first_step {hrips : K.IsRipsHyperbolicWit
                   (by rw [Walk.drop_length] at hj_le; omega)
                 rw [Walk.getVert_zero, Nat.sub_zero, hget, hj_eq, SimpleGraph.dist_self] at hd
                 omega
-          let q : K.Walk u a := Walk.cons hadj_uw W_rest.toPath.1
+          let q : K.Walk u a := Walk.cons hadj_uw W_rest.toPath.val
           have hq_path : q.IsPath := (Walk.cons_isPath_iff hadj_uw _).mpr
-            ⟨W_rest.toPath.2, fun huq ↦ hu_not_rest (Walk.support_toPath_subset_support _ huq)⟩
+            ⟨W_rest.toPath.property,
+              fun huq ↦ hu_not_rest (Walk.support_toPath_subset_support _ huq)⟩
           have hq_len : q.length ≤ 2 * R + 4 * δ + 4 := by
-            have htp : W_rest.toPath.1.length ≤ W_rest.length := Walk.length_bypass_le_length W_rest
+            have htp : W_rest.toPath.val.length ≤ W_rest.length :=
+              Walk.length_bypass_le_length W_rest
             have hσt : σ_tail.length ≤ R := by
               simp only [σ_tail, Walk.length_copy, Walk.drop_length]
               have hσl : σ.length = K.dist u x₁ := hσ
@@ -823,7 +831,7 @@ private lemma tendsto_inl_of_injective_first_step {hrips : K.IsRipsHyperbolicWit
               rcases hlen_case with ⟨rfl, h1⟩ | ⟨_, h2⟩ <;> omega
             have hW_eq : W_rest.length = σ_tail.length + (β.length + τ_tail.length) := by
               simp only [W_rest, Walk.length_append]
-            have hq_eq : q.length = W_rest.toPath.1.length + 1 := Walk.length_cons _ _
+            have hq_eq : q.length = W_rest.toPath.val.length + 1 := Walk.length_cons _ _
             omega
           exact ⟨a, q, ha_A, hadj_ua, hq_path, hq_len, by simp [q]⟩
       rcases (z n).eq_inl_or_eq_inr with ⟨x, hx⟩ | ⟨ζ, hζ⟩
@@ -1044,14 +1052,15 @@ theorem BowditchCompactification.seqCompactSpace (hrips : K.IsRipsHyperbolicWith
         (let h := hex_next 0 ∅
          ⟨(h.choose, {g h.choose (k + 1)}), h.choose_spec.1, Finset.mem_singleton_self _⟩)
         (fun _ prev ↦
-          let h := hex_next prev.1.1 prev.1.2
-          ⟨(h.choose, insert (g h.choose (k + 1)) prev.1.2),
+          let h := hex_next prev.val.1 prev.val.2
+          ⟨(h.choose, insert (g h.choose (k + 1)) prev.val.2),
             h.choose_spec.1, Finset.mem_insert_self _ _⟩)
-      let φ : ℕ → ℕ := fun m ↦ (recBuild m).1.1
-      have hφ_mem : ∀ m, φ m ∈ T := fun m ↦ (recBuild m).2.1
+      let φ : ℕ → ℕ := fun m ↦ (recBuild m).val.1
+      have hφ_mem : ∀ m, φ m ∈ T := fun m ↦ (recBuild m).property.1
       have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun m ↦
-        (hex_next (recBuild m).1.1 (recBuild m).1.2).choose_spec.2.1
-      have hsub_fin : ∀ {i j : ℕ}, i ≤ j → (recBuild i).1.2 ⊆ (recBuild j).1.2 := fun {i j} hij ↦ by
+        (hex_next (recBuild m).val.1 (recBuild m).val.2).choose_spec.2.1
+      have hsub_fin : ∀ {i j : ℕ}, i ≤ j → (recBuild i).val.2 ⊆ (recBuild j).val.2 :=
+        fun {i j} hij ↦ by
         induction hij with
         | refl => exact Subset.rfl
         | @step m _ ih => exact ih.trans (Finset.subset_insert _ _)
@@ -1059,22 +1068,22 @@ theorem BowditchCompactification.seqCompactSpace (hrips : K.IsRipsHyperbolicWith
         intro i j heq
         rcases lt_trichotomy i j with hij | rfl | hji
         · exfalso
-          have hmem_i : g (φ i) (k + 1) ∈ (recBuild (j - 1)).1.2 :=
-            hsub_fin (by omega : i ≤ j - 1) (recBuild i).2.2
-          have hnot : g (φ j) (k + 1) ∉ (recBuild (j - 1)).1.2 := by
+          have hmem_i : g (φ i) (k + 1) ∈ (recBuild (j - 1)).val.2 :=
+            hsub_fin (by omega : i ≤ j - 1) (recBuild i).property.2
+          have hnot : g (φ j) (k + 1) ∉ (recBuild (j - 1)).val.2 := by
             obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
             simpa only [Nat.add_sub_cancel] using
-              (hex_next (recBuild j').1.1 (recBuild j').1.2).choose_spec.2.2
+              (hex_next (recBuild j').val.1 (recBuild j').val.2).choose_spec.2.2
           change g (φ i) (k + 1) = g (φ j) (k + 1) at heq
           exact hnot (heq ▸ hmem_i)
         · rfl
         · exfalso
-          have hmem_j : g (φ j) (k + 1) ∈ (recBuild (i - 1)).1.2 :=
-            hsub_fin (by omega : j ≤ i - 1) (recBuild j).2.2
-          have hnot : g (φ i) (k + 1) ∉ (recBuild (i - 1)).1.2 := by
+          have hmem_j : g (φ j) (k + 1) ∈ (recBuild (i - 1)).val.2 :=
+            hsub_fin (by omega : j ≤ i - 1) (recBuild j).property.2
+          have hnot : g (φ i) (k + 1) ∉ (recBuild (i - 1)).val.2 := by
             obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
             simpa only [Nat.add_sub_cancel] using
-              (hex_next (recBuild i').1.1 (recBuild i').1.2).choose_spec.2.2
+              (hex_next (recBuild i').val.1 (recBuild i').val.2).choose_spec.2.2
           change g (φ i) (k + 1) = g (φ j) (k + 1) at heq
           exact hnot (heq.symm ▸ hmem_j)
       refine ⟨inl hrips o u, Set.mem_univ _, φ, hφ_mono,
@@ -1110,14 +1119,15 @@ theorem BowditchCompactification.seqCompactSpace (hrips : K.IsRipsHyperbolicWith
       Nat.rec
         ⟨(o, Set.univ), Set.infinite_univ, fun n _ ↦ ⟨by simp, hg0 n⟩⟩
         (fun k prev ↦
-          let h := step k prev.1.2 prev.2.1 (fun n hn ↦ (prev.2.2 n hn).1)
-            ⟨prev.1.1, fun n hn ↦ (prev.2.2 n hn).2⟩
-          ⟨(h.choose, prev.1.2 ∩ {n | ((k + 1 : ℕ) : ℕ∞) ≤ L n ∧ g n (k + 1) = h.choose}),
+          let h := step k prev.val.2 prev.property.1 (fun n hn ↦ (prev.property.2 n hn).1)
+            ⟨prev.val.1, fun n hn ↦ (prev.property.2 n hn).2⟩
+          ⟨(h.choose, prev.val.2 ∩ {n | ((k + 1 : ℕ) : ℕ∞) ≤ L n ∧ g n (k + 1) = h.choose}),
             h.choose_spec, fun _ hn ↦ hn.2⟩)
-    let γ : ℕ → V := fun k ↦ (chain k).1.1
-    let S : ℕ → Set ℕ := fun k ↦ (chain k).1.2
-    have hS_inf : ∀ k, (S k).Infinite := fun k ↦ (chain k).2.1
-    have hS_prop : ∀ k n, n ∈ S k → (k : ℕ∞) ≤ L n ∧ g n k = γ k := fun k n hn ↦ (chain k).2.2 n hn
+    let γ : ℕ → V := fun k ↦ (chain k).val.1
+    let S : ℕ → Set ℕ := fun k ↦ (chain k).val.2
+    have hS_inf : ∀ k, (S k).Infinite := fun k ↦ (chain k).property.1
+    have hS_prop : ∀ k n, n ∈ S k → (k : ℕ∞) ≤ L n ∧ g n k = γ k :=
+      fun k n hn ↦ (chain k).property.2 n hn
     have hS_sub : ∀ {i j : ℕ}, i ≤ j → S j ⊆ S i := fun {i j} hij ↦ by
       induction hij with
       | refl => exact Subset.rfl
@@ -1373,20 +1383,20 @@ noncomputable def Iso.graphBowditchBoundaryHomeomorph {W : Type*} {L : SimpleGra
     {δ₁ δ₂ : ℕ} (φ : K ≃g L) (hrips₁ : K.IsRipsHyperbolicWith δ₁)
     (hrips₂ : L.IsRipsHyperbolicWith δ₂) (o₁ : V) (o₂ : W) :
     GraphBowditchBoundary hrips₁ o₁ ≃ₜ GraphBowditchBoundary hrips₂ o₂ where
-  toFun z := ⟨φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂ z.1,
-    graphBowditchBoundary_map_mem φ hrips₁ hrips₂ o₁ o₂ z.2⟩
-  invFun w := ⟨φ.symm.bowditchCompactificationHomeomorph hrips₂ hrips₁ o₂ o₁ w.1,
-    graphBowditchBoundary_map_mem φ.symm hrips₂ hrips₁ o₂ o₁ w.2⟩
+  toFun z := ⟨φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂ z.val,
+    graphBowditchBoundary_map_mem φ hrips₁ hrips₂ o₁ o₂ z.property⟩
+  invFun w := ⟨φ.symm.bowditchCompactificationHomeomorph hrips₂ hrips₁ o₂ o₁ w.val,
+    graphBowditchBoundary_map_mem φ.symm hrips₂ hrips₁ o₂ o₁ w.property⟩
   left_inv z := Subtype.ext
-    ((φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂).symm_apply_apply z.1)
+    ((φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂).symm_apply_apply z.val)
   right_inv w := Subtype.ext
-    ((φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂).apply_symm_apply w.1)
+    ((φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂).apply_symm_apply w.val)
   continuous_toFun :=
     ((φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂).continuous.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
     ((φ.bowditchCompactificationHomeomorph hrips₁ hrips₂ o₁ o₂).symm.continuous.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
 
 @[simp]
 theorem Iso.graphBowditchBoundaryHomeomorph_inr {W : Type*} {L : SimpleGraph W}

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.Join
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 
 /-!
 # Delta Points, Daugavet Points, and Diametral Diameter-Two Properties
@@ -24,7 +25,7 @@ real linear-isometric invariance, and sharpness witnesses.
 * `PaperLib.NormedSpace.deltaSet`, `PaperLib.NormedSpace.IsDeltaPoint`,
   `PaperLib.NormedSpace.IsDaugavetPoint`, `PaperLib.NormedSpace.HasConvexDLD2P`,
   `PaperLib.NormedSpace.HasDLD2P`, `PaperLib.NormedSpace.HasDD2P`,
-  `PaperLib.NormedSpace.HasSSD2P`, `PaperLib.NormedSpace.weakSpaceRCLikeLinearEquiv`.
+  `PaperLib.NormedSpace.HasSSD2P`.
 
 ## Main results
 
@@ -53,6 +54,8 @@ real linear-isometric invariance, and sharpness witnesses.
   DOI `10.1007/978-1-4612-5200-9`.
 * R. E. Megginson, *An Introduction to Banach Space Theory*, Springer, 1998,
   DOI `10.1007/978-1-4612-0603-3`.
+* Han Ju Lee, Hyung-Joon Tag, *Diameter two properties in some vector-valued function spaces*,
+  arXiv:2103.04012 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -462,6 +465,7 @@ theorem hasDLD2P_iff_forall_isDeltaPoint :
 point. -/
 theorem hasDaugavetProperty_iff_forall_isDaugavetPoint :
     HasDaugavetProperty E ↔ ∀ x ∈ Metric.sphere (0 : E) 1, IsDaugavetPoint x := by
+  rw [hasDaugavetProperty_iff]
   constructor
   · intro h x hx
     refine ⟨hx, fun ε hε z hz ↦ ?_⟩
@@ -629,7 +633,7 @@ private lemma exists_fin_strongDual_ball_subset_aux {U : Set (WeakSpace ℝ E)} 
   obtain ⟨I, t, ht_nhds, hpi_sub⟩ := hW_nhds
   choose r hr_pos hr_sub using fun φ ↦ Metric.mem_nhds_iff.mp (by simpa [f] using ht_nhds φ)
   by_cases hI : I.Nonempty
-  · refine ⟨I.card, fun j ↦ (I.equivFin.symm j).1, I.inf' hI r,
+  · refine ⟨I.card, fun j ↦ (I.equivFin.symm j).val, I.inf' hI r,
       (Finset.lt_inf'_iff hI).mpr fun φ _ ↦ hr_pos φ, fun x hx ↦ ?_⟩
     rw [Set.mem_preimage, ← hW_eq, Set.mem_preimage]
     refine hpi_sub fun φ hφ ↦ hr_sub φ ?_
@@ -1094,56 +1098,8 @@ end ProdTop
 
 section RCLikeBridges
 
-variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
-
-/-- The canonical `ℝ`-linear homeomorphism `WeakSpace ℝ E ≃L[ℝ] WeakSpace 𝕜 E` identifying the
-real and `𝕜`-weak topologies on an `RCLike` seminormed space. -/
-@[expose] noncomputable def weakSpaceRCLikeLinearEquiv :
-    WeakSpace ℝ E ≃L[ℝ] WeakSpace 𝕜 E where
-  toLinearEquiv := (toWeakSpace ℝ E).symm ≪≫ₗ (toWeakSpace 𝕜 E).restrictScalars ℝ
-  continuous_toFun := by
-    change Continuous fun u : WeakSpace ℝ E ↦ toWeakSpace 𝕜 E ((toWeakSpace ℝ E).symm u)
-    refine WeakBilin.continuous_of_continuous_eval (topDualPairing 𝕜 E).flip fun f ↦ ?_
-    let fr : StrongDual ℝ E := RCLike.reCLM.comp (f.restrictScalars ℝ)
-    let fi : StrongDual ℝ E := RCLike.imCLM.comp (f.restrictScalars ℝ)
-    have hre := (RCLike.continuous_ofReal (K := 𝕜)).comp
-      (WeakBilin.eval_continuous (topDualPairing ℝ E).flip fr)
-    have him : Continuous fun u : WeakSpace ℝ E ↦
-        ((fi ((toWeakSpace ℝ E).symm u) : ℝ) : 𝕜) * (RCLike.I : 𝕜) :=
-      ((RCLike.continuous_ofReal (K := 𝕜)).comp
-        (WeakBilin.eval_continuous (topDualPairing ℝ E).flip fi)).mul continuous_const
-    have heq : (fun u : WeakSpace ℝ E ↦
-          ((topDualPairing 𝕜 E).flip (toWeakSpace 𝕜 E ((toWeakSpace ℝ E).symm u))) f) =
-        fun u ↦ ((fr ((toWeakSpace ℝ E).symm u) : ℝ) : 𝕜) +
-          ((fi ((toWeakSpace ℝ E).symm u) : ℝ) : 𝕜) * (RCLike.I : 𝕜) := by
-      ext u; exact (RCLike.re_add_im (f ((toWeakSpace ℝ E).symm u))).symm
-    exact heq ▸ hre.add him
-  continuous_invFun := by
-    change Continuous fun u : WeakSpace 𝕜 E ↦ toWeakSpace ℝ E ((toWeakSpace 𝕜 E).symm u)
-    refine WeakBilin.continuous_of_continuous_eval (topDualPairing ℝ E).flip fun f ↦ ?_
-    let fc : StrongDual 𝕜 E := StrongDual.extendRCLike f
-    have heq : (fun u : WeakSpace 𝕜 E ↦
-          ((topDualPairing ℝ E).flip (toWeakSpace ℝ E ((toWeakSpace 𝕜 E).symm u))) f) =
-        fun u ↦ RCLike.re (fc ((toWeakSpace 𝕜 E).symm u)) := by
-      ext u; change f ((toWeakSpace 𝕜 E).symm u) = RCLike.re (fc ((toWeakSpace 𝕜 E).symm u))
-      simp [fc]
-    exact heq ▸ RCLike.continuous_re.comp
-      (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip fc)
-
-variable {𝕜 E}
-
-/-- Applying `PaperLib.NormedSpace.weakSpaceRCLikeLinearEquiv` to `toWeakSpace ℝ E x` gives
-`toWeakSpace 𝕜 E x`. -/
-@[simp]
-theorem weakSpaceRCLikeLinearEquiv_apply (x : E) :
-    weakSpaceRCLikeLinearEquiv 𝕜 E (toWeakSpace ℝ E x) = toWeakSpace 𝕜 E x := rfl
-
-/-- Applying the inverse of `PaperLib.NormedSpace.weakSpaceRCLikeLinearEquiv` to
-`toWeakSpace 𝕜 E x` gives `toWeakSpace ℝ E x`. -/
-@[simp]
-theorem weakSpaceRCLikeLinearEquiv_symm_apply (x : E) :
-    (weakSpaceRCLikeLinearEquiv 𝕜 E).symm (toWeakSpace 𝕜 E x) = toWeakSpace ℝ E x := rfl
 
 /-- Description of a real slice via the `RCLike` extension `StrongDual.extendRCLike`. -/
 theorem slice_extendRCLike (f : StrongDual ℝ E) (α : ℝ) :
@@ -1195,9 +1151,17 @@ theorem hasD2P_iff_rclike :
       ∀ U : Set (WeakSpace 𝕜 E), IsOpen U →
         ((toWeakSpace 𝕜 E) ⁻¹' U ∩ Metric.closedBall (0 : E) 1).Nonempty →
           Metric.diam ((toWeakSpace 𝕜 E) ⁻¹' U ∩ Metric.closedBall (0 : E) 1) = 2 := by
-  let e := weakSpaceRCLikeLinearEquiv 𝕜 E
-  exact ⟨fun h U hU hne ↦ h (e ⁻¹' U) (hU.preimage e.continuous) hne,
-    fun h V hV hne ↦ h (e.symm ⁻¹' V) (hV.preimage e.symm.continuous) hne⟩
+  let e := WeakSpace.restrictScalars (𝕜 := 𝕜) (E := E)
+  have hpre₁ (U : Set (WeakSpace 𝕜 E)) :
+      (toWeakSpace ℝ E) ⁻¹' (e.symm ⁻¹' U) = (toWeakSpace 𝕜 E) ⁻¹' U := by
+    ext x; simp [e]
+  have hpre₂ (V : Set (WeakSpace ℝ E)) :
+      (toWeakSpace 𝕜 E) ⁻¹' (e ⁻¹' V) = (toWeakSpace ℝ E) ⁻¹' V := by
+    ext x; simp [e]
+  exact ⟨fun h U hU hne ↦
+      hpre₁ U ▸ h (e.symm ⁻¹' U) (hU.preimage e.symm.continuous) ((hpre₁ U).symm ▸ hne),
+    fun h V hV hne ↦
+      hpre₂ V ▸ h (e ⁻¹' V) (hV.preimage e.continuous) ((hpre₂ V).symm ▸ hne)⟩
 
 /-- `HasSD2P E` characterized directly in terms of `StrongDual 𝕜 E`. -/
 theorem hasSD2P_iff_rclike :
@@ -1225,6 +1189,7 @@ theorem hasDaugavetProperty_iff_rclike :
         f ∈ Metric.sphere (0 : StrongDual 𝕜 E) 1 → ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε →
           ∃ y ∈ { u : E | ‖u‖ ≤ 1 ∧ 1 - α < RCLike.re (f u) }, 2 - ε ≤ ‖x - y‖ := by
   let e := StrongDual.extendRCLikeₗᵢ (𝕜 := 𝕜) (F := E)
+  rw [hasDaugavetProperty_iff]
   exact ⟨fun h x hx f hf α hα ε hε ↦
       let ⟨y, hy, hd⟩ := h x hx (e.symm f) (extendRCLike_symm_sphere hf) α hα ε hε
       ⟨y, (slice_extendRCLike_symm f α).subset hy, hd⟩,
@@ -1239,9 +1204,17 @@ theorem hasDD2P_iff_rclike :
         ∀ x ∈ (toWeakSpace 𝕜 E) ⁻¹' U ∩ Metric.sphere (0 : E) 1,
           ∀ ε : ℝ, 0 < ε →
             ∃ y ∈ (toWeakSpace 𝕜 E) ⁻¹' U ∩ Metric.closedBall (0 : E) 1, 2 - ε ≤ ‖x - y‖ := by
-  let e := weakSpaceRCLikeLinearEquiv 𝕜 E
-  exact ⟨fun h U hU x hx ε hε ↦ h (e ⁻¹' U) (hU.preimage e.continuous) x hx ε hε,
-    fun h V hV x hx ε hε ↦ h (e.symm ⁻¹' V) (hV.preimage e.symm.continuous) x hx ε hε⟩
+  let e := WeakSpace.restrictScalars (𝕜 := 𝕜) (E := E)
+  have hpre₁ (U : Set (WeakSpace 𝕜 E)) :
+      (toWeakSpace ℝ E) ⁻¹' (e.symm ⁻¹' U) = (toWeakSpace 𝕜 E) ⁻¹' U := by
+    ext x; simp [e]
+  have hpre₂ (V : Set (WeakSpace ℝ E)) :
+      (toWeakSpace 𝕜 E) ⁻¹' (e ⁻¹' V) = (toWeakSpace ℝ E) ⁻¹' V := by
+    ext x; simp [e]
+  exact ⟨fun h U hU x hx ε hε ↦
+      hpre₁ U ▸ h (e.symm ⁻¹' U) (hU.preimage e.symm.continuous) x ((hpre₁ U).symm ▸ hx) ε hε,
+    fun h V hV x hx ε hε ↦
+      hpre₂ V ▸ h (e ⁻¹' V) (hV.preimage e.continuous) x ((hpre₂ V).symm ▸ hx) ε hε⟩
 
 /-- `HasDLD2P E` characterized directly in terms of `StrongDual 𝕜 E`. -/
 theorem hasDLD2P_iff_rclike :

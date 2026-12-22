@@ -42,6 +42,11 @@ Foundational $q$-congruence framework over polynomial rings and rational functio
   `PaperLib.QAnalogue.cyclotomic_dvd_polyQBinom_two_mul_sub_one`,
   `PaperLib.QAnalogue.qModEq_polyQBinom_two_mul_sub_one_cyclotomic`,
   `PaperLib.QAnalogue.sum_alternating_pow_qBinom_sub`
+
+## References
+
+* Ji-Cai Liu, *On the divisibility of $q$-trinomial coefficients*, arXiv:2106.13613 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 public section

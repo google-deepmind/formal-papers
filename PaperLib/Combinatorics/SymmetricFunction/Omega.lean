@@ -4,31 +4,39 @@ public import PaperLib.Combinatorics.SymmetricFunction.Bases
 public import PaperLib.Combinatorics.SymmetricFunction.SkewSchur
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.Algebra.HopfAlgebra.Antipode
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
-
-import TauCeti.RepresentationTheory.Symmetric.Specht.ConjugateTable
 
 /-!
 # The Fundamental Involution, Forgotten Symmetric Functions, and the Hopf Antipode
 
 Over a commutative ring `R`, `SymmetricFunction R` is freely generated both by `e₁, e₂, …`
 (`SymmetricFunction.esymmAlgEquiv`) and by `h₁, h₂, …` (`SymmetricFunction.hsymmAlgEquiv`).
-Building on the fundamental involution `ω` and Hopf algebra structure from `TauCeti`, this module
-develops the forgotten symmetric functions, Hall isometry, dual Kostka and skew conjugation
-identities, and explicit Hopf antipode formulas across all classical bases.
+Complementing the fundamental involution `ω`, forgotten symmetric functions, Hall inner product,
+and Hopf algebra structure in `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.*` and
+`TauCeti.Algebra.HopfAlgebra.Antipode`, this module develops:
+
+- uniqueness characterizations of `ω` and forgotten-basis coordinate and dual Kostka identities;
+- Hall adjointness and `ω`-conjugation for `PaperLib`'s `stableSkewSchur`;
+- bialgebra compatibility (`SymmetricFunction.omegaBialgEquiv`), the graded sign automorphism
+  (`SymmetricFunction.degreeSignAlgEquiv`), the factorization `S = σ_± ∘ ω`, and explicit Hopf
+  antipode formulas across the classical partition bases.
 
 ## Main declarations
 
-- `stableForgotten`, `stableOmega_stablePsumPart`
-- `stableHallInner_stableOmega`, `SymmetricFunction.hallInner_omega`, `stableForgottenBasis`,
-  `stableHallInner_stableEsymmPart_stableForgotten`
-- `stableEsymmPart_eq_sum_kostkaNumber_smul_stableSchur`,
+- `SymmetricFunction.omega_def`, `SymmetricFunction.algHom_eq_omega_iff`, `stableForgotten_zero`
+- `stableHallInner_stableOmega_left`, `stableForgottenBasis_repr_apply`,
+  `stableHallInner_stableEsymmPart_left`,
   `stableSchur_eq_sum_kostkaNumber_smul_stableForgotten`,
-  `stableHallInner_stableSkewSchur_left`, `stableOmega_stableSkewSchur`,
-  `SymmetricFunction.omega_of_stableSkewSchur`
+  `stableForgottenBasis_repr_stableSchur`
+- `stableHallInner_stableSkewSchur_left`, `stableHallInner_stableSkewSchur_right`,
+  `SymmetricFunction.hallInner_of_stableSkewSchur_left`,
+  `SymmetricFunction.omega_of_stableSkewSchur`, `stableOmega_stableSkewSchur`
 - `SymmetricFunction.omegaBialgEquiv`, `SymmetricFunction.degreeSignAlgEquiv`,
-  `SymmetricFunction.antipodeAlgEquiv`, `SymmetricFunction.antipode_of_stableSchur`
+  `SymmetricFunction.antipode_eq_degreeSignAlgEquiv_omega`,
+  `SymmetricFunction.antipodeAlgEquiv_eq_omega_trans_degreeSignAlgEquiv`,
+  `SymmetricFunction.antipode_of_stableSchur`, `SymmetricFunction.antipode_of_stableSkewSchur`
 -/
 
 public section
@@ -43,7 +51,7 @@ namespace SymmetricFunction
 section Omega
 variable (R : Type*) [CommRing R]
 
-/-- Definition of `omega` as `(esymmAlgEquiv R).symm.trans (hsymmAlgEquiv R)`. -/
+/-- Characterization of `omega` as `(esymmAlgEquiv R).symm.trans (hsymmAlgEquiv R)`. -/
 theorem omega_def : omega R = (esymmAlgEquiv R).symm.trans (hsymmAlgEquiv R) :=
   AlgEquiv.ext fun x ↦ by
     obtain ⟨p, rfl⟩ := (esymmAlgEquiv R).surjective x
@@ -58,23 +66,6 @@ theorem algHom_eq_omega_iff {φ : SymmetricFunction R →ₐ[R] SymmetricFunctio
       DirectSum.of _ (r + 1) (stableHsymm R (r + 1)) :=
   ⟨fun h r ↦ by rw [h]; exact omega_of_stableEsymm R (r + 1),
     fun h ↦ algHom_ext fun r ↦ (h r).trans (omega_of_stableEsymm R (r + 1)).symm⟩
-
-/-- Composing `omega` with itself as an `AlgHom` gives `AlgHom.id`. -/
-theorem comp_omega :
-    (omega R).toAlgHom.comp (omega R).toAlgHom = AlgHom.id R (SymmetricFunction R) :=
-  AlgHom.ext (omega_omega R)
-
-/-- For every $\mu \vdash n$, $\omega(e_\mu) = h_\mu$ in $\Lambda_R$. -/
-@[simp, grind =] theorem omega_of_stableEsymmPart {n : ℕ} (μ : n.Partition) :
-    omega R (DirectSum.of _ n (stableEsymmPart R μ)) = DirectSum.of _ n (stableHsymmPart R μ) := by
-  rw [of_stableEsymmPart, of_stableHsymmPart, map_multiset_prod, Multiset.map_map]
-  exact congrArg Multiset.prod (Multiset.map_congr rfl fun k _ ↦ omega_of_stableEsymm R k)
-
-/-- For every $\mu \vdash n$, $\omega(h_\mu) = e_\mu$ in $\Lambda_R$. -/
-@[simp, grind =] theorem omega_of_stableHsymmPart {n : ℕ} (μ : n.Partition) :
-    omega R (DirectSum.of _ n (stableHsymmPart R μ)) = DirectSum.of _ n (stableEsymmPart R μ) := by
-  rw [of_stableHsymmPart, of_stableEsymmPart, map_multiset_prod, Multiset.map_map]
-  exact congrArg Multiset.prod (Multiset.map_congr rfl fun k _ ↦ omega_of_stableHsymm R k)
 end Omega
 end SymmetricFunction
 
@@ -86,187 +77,43 @@ theorem stableOmega_apply_eq_omega_of (n : ℕ) (f : stableSymmetricSubmodule R 
     stableOmega R n f = SymmetricFunction.omega R (DirectSum.of _ n f) n := by
   rw [SymmetricFunction.omega_of, DirectSum.of_eq_same]
 
-/-- Evaluating `omega R x` in degree $n$ applies `stableOmega R n` to `x n`. -/
-@[grind =] theorem SymmetricFunction.omega_apply_degree (x : SymmetricFunction R) (n : ℕ) :
-    SymmetricFunction.omega R x n = stableOmega R n (x n) :=
-  SymmetricFunction.omega_apply R x n
-
-/-- For every $\mu \vdash n$, $\omega_n(e_\mu) = h_\mu$ in $\Lambda_R^n$. -/
-@[simp, grind =] theorem stableOmega_stableEsymmPart {n : ℕ} (μ : n.Partition) :
-    stableOmega R n (stableEsymmPart R μ) = stableHsymmPart R μ := by
-  rw [stableOmega_apply_eq_omega_of, SymmetricFunction.omega_of_stableEsymmPart,
-    DirectSum.of_eq_same]
-
-/-- For every $\mu \vdash n$, $\omega_n(h_\mu) = e_\mu$ in $\Lambda_R^n$. -/
-@[simp, grind =] theorem stableOmega_stableHsymmPart {n : ℕ} (μ : n.Partition) :
-    stableOmega R n (stableHsymmPart R μ) = stableEsymmPart R μ := by
-  rw [stableOmega_apply_eq_omega_of, SymmetricFunction.omega_of_stableHsymmPart,
-    DirectSum.of_eq_same]
-
-variable (R) in
-/-- **The forgotten symmetric function** $f_\mu := \omega_n(m_\mu) \in \Lambda_R^n$. -/
-noncomputable def stableForgotten {n : ℕ} (μ : n.Partition) : stableSymmetricSubmodule R n :=
-  stableOmega R n (stableMsymm R μ)
-
-variable (R) in
-/-- Explicit definition of `stableForgotten` as `stableOmega R n (stableMsymm R μ)`. -/
-theorem stableForgotten_def {n : ℕ} (μ : n.Partition) :
-    stableForgotten R μ = stableOmega R n (stableMsymm R μ) := (rfl)
-
-/-- Applying $\omega_n$ to $m_\mu$ yields the forgotten symmetric function $f_\mu$. -/
-@[simp, grind =] theorem stableOmega_stableMsymm {n : ℕ} (μ : n.Partition) :
-    stableOmega R n (stableMsymm R μ) = stableForgotten R μ := (rfl)
-
-/-- Applying $\omega_n$ to the forgotten symmetric function $f_\mu$ recovers $m_\mu$. -/
-@[simp, grind =] theorem stableOmega_stableForgotten {n : ℕ} (μ : n.Partition) :
-    stableOmega R n (stableForgotten R μ) = stableMsymm R μ := by
-  rw [stableForgotten_def, stableOmega_stableOmega]
-
 /-- In degree $0$, the forgotten symmetric function $f_{\emptyset}$ equals $1$. -/
 @[simp, grind =] theorem stableForgotten_zero (μ : (0 : ℕ).Partition) :
     stableForgotten R μ = stableSymmetricOne R := by
-  rw [stableForgotten_def, stableMsymm_zero, stableOmega_stableSymmetricOne]
-
-/-- For every $\mu \vdash n$, $\omega(m_\mu) = f_\mu$ in $\Lambda_R$. -/
-@[simp, grind =] theorem SymmetricFunction.omega_of_stableMsymm {n : ℕ} (μ : n.Partition) :
-    SymmetricFunction.omega R (DirectSum.of _ n (stableMsymm R μ)) =
-      DirectSum.of _ n (stableForgotten R μ) := by
-  rw [SymmetricFunction.omega_of, stableOmega_stableMsymm]
-
-/-- For every $\mu \vdash n$, $\omega(f_\mu) = m_\mu$ in $\Lambda_R$. -/
-@[simp, grind =] theorem SymmetricFunction.omega_of_stableForgotten {n : ℕ} (μ : n.Partition) :
-    SymmetricFunction.omega R (DirectSum.of _ n (stableForgotten R μ)) =
-      DirectSum.of _ n (stableMsymm R μ) := by
-  rw [SymmetricFunction.omega_of, stableOmega_stableForgotten]
+  rw [← stableOmega_stableMsymm, stableMsymm_zero, stableOmega_stableSymmetricOne]
 end StableOmegaAndForgotten
 
-/-! ### Action of `ω` on power-sum symmetric functions -/
-
-section SchurAndPowerSum
-variable {R : Type*} [CommRing R]
-
-private theorem zsmul_eq_intCast_smul {n : ℕ} (c : ℤ) (v : stableSymmetricSubmodule R n) :
-    c • v = (c : R) • v :=
-  stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp [← Int.cast_smul_eq_zsmul R])
-
-/-- **Action of $\omega_n$ on power sums**: $\omega_n(p_\mu) = (-1)^{n - \ell(\mu)} p_\mu$. -/
-@[simp, grind =] theorem stableOmega_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    stableOmega R n (stablePsumPartBases R μ) =
-      (-1 : R) ^ (n - μ.parts.card) • stablePsumPartBases R μ := by
-  rw [stablePsumPart_eq_sum_spechtCharValue_smul_stableSchur R μ, map_sum, Finset.smul_sum]
-  simp only [zsmul_eq_intCast_smul, map_smul, stableOmega_stableSchur]
-  have hinv : Function.Involutive (_root_.Nat.Partition.conjugate (n := n)) :=
-    _root_.Nat.Partition.conjugate_conjugate
-  have hle : μ.parts.card ≤ n := μ.card_parts_le
-  have hpow : (-1 : R) ^ (n + μ.parts.card) = (-1 : R) ^ (n - μ.parts.card) := by
-    rw [show n + μ.parts.card = n - μ.parts.card + 2 * μ.parts.card by omega,
-      pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
-  refine (Fintype.sum_equiv (hinv.toPerm _) _ _ fun lam ↦ ?_).symm
-  rw [Function.Involutive.coe_toPerm, spechtCharValue_conjugate,
-    _root_.Nat.Partition.conjugate_conjugate, smul_smul]
-  congr 1; push_cast; rw [hpow]
-
-/-- Graded action of $\omega$ on $p_\mu$: $\omega(p_\mu) = (-1)^{n - \ell(\mu)} p_\mu$. -/
-@[simp, grind =] theorem SymmetricFunction.omega_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    SymmetricFunction.omega R (DirectSum.of _ n (stablePsumPartBases R μ)) =
-      (-1 : R) ^ (n - μ.parts.card) •
-        (DirectSum.of _ n (stablePsumPartBases R μ) : SymmetricFunction R) := by
-  rw [SymmetricFunction.omega_of, stableOmega_stablePsumPart, DirectSum.of_smul]
-end SchurAndPowerSum
-
-/-! ### Hall isometry, forgotten basis duality, dual Kostka rules, and skew conjugation -/
+/-! ### Hall adjointness, forgotten basis coordinates, dual Kostka rules, and skew conjugation -/
 
 section ForgottenDuality
 variable {R : Type*} [CommRing R] {n : ℕ}
-
-/-- **Isometry of `stableOmega`**: $\langle \omega_n(f), \omega_n(g) \rangle_n = \langle f, g
-\rangle_n$ for all $f, g \in \Lambda_R^n$. -/
-@[simp, grind =] theorem stableHallInner_stableOmega (f g : stableSymmetricSubmodule R n) :
-    stableHallInner R n (stableOmega R n f) (stableOmega R n g) = stableHallInner R n f g := by
-  rw [stableHallInner_apply, stableHallInner_apply]
-  simp only [stableSchurBasis_repr_stableOmega]
-  have hinv : Function.Involutive (_root_.Nat.Partition.conjugate (n := n)) :=
-    _root_.Nat.Partition.conjugate_conjugate
-  exact Fintype.sum_equiv (hinv.toPerm _) _ _ fun _ ↦ rfl
 
 /-- Self-adjointness of `stableOmega` with respect to `stableHallInner`. -/
 theorem stableHallInner_stableOmega_left (f g : stableSymmetricSubmodule R n) :
     stableHallInner R n (stableOmega R n f) g = stableHallInner R n f (stableOmega R n g) := by
   conv_lhs => rw [← stableOmega_stableOmega R n g]
-  exact stableHallInner_stableOmega f (stableOmega R n g)
-
-/-- **Isometry of `SymmetricFunction.omega`**: $\langle \omega(x), \omega(y) \rangle =
-\langle x, y \rangle$ for all $x, y \in \Lambda_R$. -/
-@[simp, grind =] theorem SymmetricFunction.hallInner_omega (x y : SymmetricFunction R) :
-    SymmetricFunction.hallInner R (SymmetricFunction.omega R x) (SymmetricFunction.omega R y) =
-      SymmetricFunction.hallInner R x y := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of m f =>
-    rw [SymmetricFunction.omega_of, SymmetricFunction.hallInner_of_left,
-      SymmetricFunction.omega_apply, stableHallInner_stableOmega,
-      SymmetricFunction.hallInner_of_left]
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
-
-variable (R) in
-/-- **The forgotten basis of degree $n$**: $(f_\mu)_{\mu \vdash n}$ on $\Lambda_R^n$. -/
-noncomputable def stableForgottenBasis (n : ℕ) :
-    Module.Basis n.Partition R (stableSymmetricSubmodule R n) :=
-  (stableMsymmBasis R n).map (stableOmega R n)
-
-variable (R) in
-/-- Definitional expansion of `stableForgottenBasis`. -/
-theorem stableForgottenBasis_def (n : ℕ) :
-    stableForgottenBasis R n = (stableMsymmBasis R n).map (stableOmega R n) := (rfl)
-
-/-- The $\mu$-th vector of `stableForgottenBasis R n` is `stableForgotten R μ`. -/
-@[simp, grind =] theorem stableForgottenBasis_apply (μ : n.Partition) :
-    stableForgottenBasis R n μ = stableForgotten R μ := by
-  rw [stableForgottenBasis_def, Module.Basis.map_apply, stableMsymmBasis_apply,
-    stableOmega_stableMsymm]
+  exact stableHallInner_stableOmega R f (stableOmega R n g)
 
 /-- Coordinates of `stableForgotten R μ` in `stableForgottenBasis R n`. -/
 @[simp, grind =] theorem stableForgottenBasis_repr_stableForgotten (μ : n.Partition) :
     (stableForgottenBasis R n).repr (stableForgotten R μ) = Finsupp.single μ 1 := by
-  rw [← stableForgottenBasis_apply, Module.Basis.repr_self]
+  rw [← stableForgottenBasis_apply R, Module.Basis.repr_self]
 
 /-- Coordinates in `stableForgottenBasis` agree with `stableMsymmBasis` after `stableOmega`. -/
 theorem stableForgottenBasis_repr_apply (f : stableSymmetricSubmodule R n) (μ : n.Partition) :
     (stableForgottenBasis R n).repr f μ = (stableMsymmBasis R n).repr (stableOmega R n f) μ := by
-  rw [stableForgottenBasis_def, Module.Basis.map_repr, LinearEquiv.trans_apply, stableOmega_symm]
+  have hb : stableForgottenBasis R n = (stableMsymmBasis R n).map (stableOmega R n) :=
+    Module.Basis.eq_of_apply_eq fun ν ↦ by
+      rw [stableForgottenBasis_apply, Module.Basis.map_apply, stableMsymmBasis_apply,
+        stableOmega_stableMsymm]
+  rw [hb, Module.Basis.map_repr, LinearEquiv.trans_apply, stableOmega_symm]
 
 /-- Pairing $e_\lambda$ on the left extracts the $\lambda$-coordinate in `stableForgottenBasis`. -/
 @[simp, grind =] theorem stableHallInner_stableEsymmPart_left (lam : n.Partition)
     (f : stableSymmetricSubmodule R n) :
     stableHallInner R n (stableEsymmPart R lam) f = (stableForgottenBasis R n).repr f lam := by
-  rw [← stableOmega_stableHsymmPart lam, stableHallInner_stableOmega_left,
+  rw [← stableOmega_stableHsymmPart R lam, stableHallInner_stableOmega_left,
     stableHallInner_stableHsymmPart_left, stableForgottenBasis_repr_apply]
-
-/-- **Elementary–forgotten Hall duality**: $\langle e_\lambda, f_\mu \rangle_n =
-\delta_{\lambda,\mu}$ for all $\lambda, \mu \vdash n$. -/
-theorem stableHallInner_stableEsymmPart_stableForgotten (lam mu : n.Partition) :
-    stableHallInner R n (stableEsymmPart R lam) (stableForgotten R mu) =
-      if lam = mu then 1 else 0 := by
-  rw [← stableOmega_stableHsymmPart, ← stableOmega_stableMsymm, stableHallInner_stableOmega,
-    stableHallInner_stableHsymmPart_stableMsymm]
-
-/-- **Stable dual Young rule**: $e_\nu = \sum_{\lambda \vdash n} K_{\lambda',\nu} s_\lambda$ in
-$\Lambda_R^n$. -/
-theorem stableEsymmPart_eq_sum_kostkaNumber_smul_stableSchur (ν : n.Partition) :
-    stableEsymmPart R ν =
-      ∑ lam : n.Partition, (kostkaNumber lam.conjugate ν : R) • stableSchur R lam := by
-  rw [← stableOmega_stableHsymmPart, stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur, map_sum]
-  simp only [map_smul, stableOmega_stableSchur]
-  have hinv : Function.Involutive (_root_.Nat.Partition.conjugate (n := n)) :=
-    _root_.Nat.Partition.conjugate_conjugate
-  exact Fintype.sum_equiv (hinv.toPerm _) _ _ fun μ ↦ by
-    rw [Function.Involutive.coe_toPerm, _root_.Nat.Partition.conjugate_conjugate]
-
-/-- The Schur-basis $\lambda$-coordinate of $e_\nu$ is the Kostka number $K_{\lambda',\nu}$. -/
-@[simp, grind =] theorem stableSchurBasis_repr_stableEsymmPart (ν lam : n.Partition) :
-    (stableSchurBasis R n).repr (stableEsymmPart R ν) lam = (kostkaNumber lam.conjugate ν : R) := by
-  rw [← stableOmega_stableHsymmPart, stableSchurBasis_repr_stableOmega,
-    stableSchurBasis_repr_stableHsymmPart]
 
 /-- **Stable dual Kostka expansion**: $s_\lambda = \sum_{\nu \vdash n} K_{\lambda',\nu} f_\nu$ in
 $\Lambda_R^n$. -/
@@ -293,8 +140,8 @@ theorem stableHallInner_stableSkewSchur_left {inner outer : YoungDiagram} (h : i
             DirectSum.of (fun m ↦ stableSymmetricSubmodule R m)
               (outer.card - inner.card) f : SymmetricFunction R)) outer.card) := by
   let d := outer.card
-  rw [stableHallInner_eq_hallInner (Nat.sub_le outer.card inner.card),
-    stableHallInner_eq_hallInner (le_rfl : d ≤ d)]
+  rw [← hallInner_stableSymmetricProj (Nat.sub_le outer.card inner.card),
+    ← hallInner_stableSymmetricProj (le_rfl : d ≤ d)]
   have hskew : stableSymmetricProj R (outer.card - inner.card) d (stableSkewSchur R inner outer) =
       ⟨skewSchurPoly d R inner outer,
         skewSchurPoly_mem_symmetricHomogeneousSubmodule d R inner outer⟩ :=
@@ -349,22 +196,12 @@ theorem SymmetricFunction.hallInner_of_stableSkewSchur_left {inner outer : Young
     have hle : inner.card ≤ outer.card :=
       Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr h)
     obtain rfl | hne := eq_or_ne m (outer.card - inner.card)
-    · rw [SymmetricFunction.hallInner_of_same, SymmetricFunction.hallInner_of_left,
+    · rw [SymmetricFunction.hallInner_of_of, SymmetricFunction.hallInner_of_left,
         stableHallInner_stableSkewSchur_left h g]
     · have hne' : outer.card ≠ inner.card + m := by omega
-      rw [SymmetricFunction.hallInner_of_ne (Ne.symm hne), DirectSum.of_mul_of,
-        SymmetricFunction.hallInner_of_ne hne']
+      rw [SymmetricFunction.hallInner_of_of_of_ne (Ne.symm hne), DirectSum.of_mul_of,
+        SymmetricFunction.hallInner_of_of_of_ne hne']
   | add y₁ y₂ hy₁ hy₂ => rw [map_add, mul_add, map_add, hy₁, hy₂]
-
-private theorem omega_of_stableSchur_shapePartition (μ : YoungDiagram) :
-    SymmetricFunction.omega R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) =
-      DirectSum.of _ μ.transpose.card (stableSchur R (shapePartition μ.transpose)) := by
-  rw [SymmetricFunction.omega_of_stableSchur]
-  refine SymmetricFunction.ext_specialization fun d ↦ ?_
-  rw [SymmetricFunction.specialization_of, SymmetricFunction.specialization_of,
-    coe_stableSymmetricProj_stableSchur, coe_stableSymmetricProj_stableSchur,
-    schurPoly_eq_rename, schurPoly_fin_shapePartition, YoungDiagram.ofPartition_conjugate,
-    ofPartition_shapePartition, rename_diagramSchurPoly]
 
 /-- **Skew Schur conjugation in $\Lambda_R$**: $\omega(s_{\mathrm{outer}/\mathrm{inner}}) =
 s_{\mathrm{outer}'/\mathrm{inner}'}$ for all Young diagrams `inner` and `outer`. -/
@@ -378,10 +215,11 @@ s_{\mathrm{outer}'/\mathrm{inner}'}$ for all Young diagrams `inner` and `outer`.
     rw [← sub_eq_zero]
     refine (SymmetricFunction.nondegenerate_hallInner (R := R)).1 _ fun z ↦ ?_
     rw [map_sub, LinearMap.sub_apply, sub_eq_zero]
-    conv_lhs => rw [← SymmetricFunction.omega_omega R z, SymmetricFunction.hallInner_omega,
+    conv_lhs => rw [← SymmetricFunction.omega_omega R z, SymmetricFunction.hallInner_omega_omega,
       SymmetricFunction.hallInner_of_stableSkewSchur_left h,
-      ← SymmetricFunction.hallInner_omega, omega_of_stableSchur_shapePartition, map_mul,
-      omega_of_stableSchur_shapePartition, SymmetricFunction.omega_omega,
+      ← SymmetricFunction.hallInner_omega_omega,
+      SymmetricFunction.omega_of_stableSchur_shapePartition, map_mul,
+      SymmetricFunction.omega_of_stableSchur_shapePartition, SymmetricFunction.omega_omega,
       ← SymmetricFunction.hallInner_of_stableSkewSchur_left ht]
   · have ht : ¬ inner.transpose ≤ outer.transpose := mt YoungDiagram.transpose_le_iff.mp h
     rw [SymmetricFunction.of_stableSkewSchur_eq_zero_of_not_le h,
@@ -399,7 +237,7 @@ theorem stableOmega_stableSkewSchur (inner outer : YoungDiagram) :
         stableSkewSchur R inner.transpose outer.transpose := by
   have h := congrArg (fun x : SymmetricFunction R ↦ x (outer.card - inner.card))
     (SymmetricFunction.omega_of_stableSkewSchur (R := R) inner outer)
-  rw [SymmetricFunction.omega_apply_degree, DirectSum.of_eq_same] at h
+  rw [SymmetricFunction.omega_apply, DirectSum.of_eq_same] at h
   exact h.trans (of_apply_eq_cast
     (congrArg₂ (· - ·) outer.card_transpose inner.card_transpose) _)
 end ForgottenDuality
@@ -545,93 +383,45 @@ theorem degreeSignAlgEquiv_omega (x : SymmetricFunction R) :
   | of n f => rw [omega_of, degreeSignAlgEquiv_of, degreeSignAlgEquiv_of, map_smul, omega_of]
   | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
 
-variable (R) in
-/-- **The Hopf antipode equivalence** $S := \sigma_{\pm} \circ \omega$ on $\Lambda_R$. -/
-noncomputable def antipodeAlgEquiv : SymmetricFunction R ≃ₐ[R] SymmetricFunction R :=
-  (omega R).trans (degreeSignAlgEquiv R)
+/-- On `SymmetricFunction R`, the Hopf antipode acts as $\sigma_{\pm} \circ \omega$. -/
+theorem antipode_eq_degreeSignAlgEquiv_omega (x : SymmetricFunction R) :
+    HopfAlgebra.antipode R x = degreeSignAlgEquiv R (omega R x) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of n f => rw [antipode_of, omega_of, degreeSignAlgEquiv_of]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
 variable (R) in
-/-- Definitional expansion of `TauCeti.SymmetricFunction.antipodeAlgEquiv`. -/
-theorem antipodeAlgEquiv_def : antipodeAlgEquiv R = (omega R).trans (degreeSignAlgEquiv R) := (rfl)
-
-/-- Applying `antipodeAlgEquiv R` evaluates `degreeSignAlgEquiv R (omega R x)`. -/
-theorem antipodeAlgEquiv_apply (x : SymmetricFunction R) :
-    antipodeAlgEquiv R x = degreeSignAlgEquiv R (omega R x) := (rfl)
-
-/-- Action of `antipodeAlgEquiv R` on a homogeneous element `DirectSum.of _ n f`. -/
-theorem antipodeAlgEquiv_of (n : ℕ) (f : stableSymmetricSubmodule R n) :
-    antipodeAlgEquiv R (DirectSum.of _ n f) =
-      (-1 : R) ^ n • (DirectSum.of _ n (stableOmega R n f) : SymmetricFunction R) := by
-  rw [antipodeAlgEquiv_apply, omega_of, degreeSignAlgEquiv_of]
-
-@[simp, grind =] theorem antipodeAlgEquiv_antipodeAlgEquiv (x : SymmetricFunction R) :
-    antipodeAlgEquiv R (antipodeAlgEquiv R x) = x := by
-  rw [antipodeAlgEquiv_apply, antipodeAlgEquiv_apply, degreeSignAlgEquiv_omega,
-    degreeSignAlgEquiv_apply_degreeSignAlgEquiv, omega_omega]
-
-@[simp, grind =] theorem antipodeAlgEquiv_symm : (antipodeAlgEquiv R).symm = antipodeAlgEquiv R :=
-  AlgEquiv.ext fun x ↦ (antipodeAlgEquiv R).injective (by simp)
-
-private theorem antipodeAlgEquiv_of_stableEsymm_eq_mul (n : ℕ) :
-    antipodeAlgEquiv R (DirectSum.of _ n (stableEsymm R n)) =
-      (-1 : SymmetricFunction R) ^ n * DirectSum.of _ n (stableHsymm R n) := by
-  rw [antipodeAlgEquiv_apply, omega_of_stableEsymm, degreeSignAlgEquiv_of, Algebra.smul_def,
-    map_pow, map_neg, map_one]
-
-/-- `HopfAlgebra.antipode R` on `SymmetricFunction R` agrees with `antipodeAlgEquiv R`. -/
-theorem antipode_eq_antipodeAlgEquiv (x : SymmetricFunction R) :
-    HopfAlgebra.antipode R x = antipodeAlgEquiv R x := by
-  have h : HopfAlgebra.antipodeAlgHom R (SymmetricFunction R) = (antipodeAlgEquiv R).toAlgHom :=
-    algHom_ext fun r ↦ by
-      rw [HopfAlgebra.antipodeAlgHom_apply, AlgEquiv.coe_toAlgHom,
-        antipodeAlgEquiv_of_stableEsymm_eq_mul]
-      exact antipode_of_stableEsymm R (r + 1)
-  exact DFunLike.congr_fun h x
-
-/-- The Hopf antipode on `SymmetricFunction R` is multiplicative. -/
-theorem antipode_mul_apply (x y : SymmetricFunction R) :
-    HopfAlgebra.antipode R (x * y) = HopfAlgebra.antipode R x * HopfAlgebra.antipode R y := by
-  simp only [antipode_eq_antipodeAlgEquiv, map_mul]
-
-/-- **Involutivity of the Hopf antipode**: $S(S(x)) = x$ for every $x \in \Lambda_R$. -/
-@[grind =] theorem antipode_antipode (x : SymmetricFunction R) :
-    HopfAlgebra.antipode R (HopfAlgebra.antipode R x) = x := by
-  simp only [antipode_eq_antipodeAlgEquiv, antipodeAlgEquiv_antipodeAlgEquiv]
-
-/-- **Homogeneous action of the Hopf antipode**: $S(f) = (-1)^n \omega_n(f)$. -/
-theorem antipode_of (n : ℕ) (f : stableSymmetricSubmodule R n) :
-    HopfAlgebra.antipode R (DirectSum.of _ n f : SymmetricFunction R) =
-      DirectSum.of _ n ((-1 : R) ^ n • stableOmega R n f) := by
-  rw [antipode_eq_antipodeAlgEquiv, antipodeAlgEquiv_of, DirectSum.of_smul]
-
-/-- Scalar-multiple form of `antipode_of`: $S(\iota_n(f)) = (-1)^n \iota_n(\omega_n(f))$. -/
-theorem antipode_of_eq_smul (n : ℕ) (f : stableSymmetricSubmodule R n) :
-    HopfAlgebra.antipode R (DirectSum.of _ n f : SymmetricFunction R) =
-      (-1 : R) ^ n • (DirectSum.of _ n (stableOmega R n f) : SymmetricFunction R) := by
-  rw [antipode_eq_antipodeAlgEquiv, antipodeAlgEquiv_of]
+/-- On `SymmetricFunction R`, the commutative Hopf antipode equivalence
+`TauCeti.HopfAlgebra.antipodeAlgEquiv` factors as $\sigma_{\pm} \circ \omega$. -/
+theorem antipodeAlgEquiv_eq_omega_trans_degreeSignAlgEquiv :
+    TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R) =
+      (omega R).trans (degreeSignAlgEquiv R) :=
+  AlgEquiv.ext fun x ↦ by
+    rw [TauCeti.HopfAlgebra.antipodeAlgEquiv_apply, AlgEquiv.trans_apply,
+      antipode_eq_degreeSignAlgEquiv_omega]
 
 @[simp, grind =] theorem antipode_apply_degree (x : SymmetricFunction R) (n : ℕ) :
     HopfAlgebra.antipode R x n = (-1 : R) ^ n • stableOmega R n (x n) := by
-  rw [antipode_eq_antipodeAlgEquiv, antipodeAlgEquiv_apply, degreeSignAlgEquiv_apply_degree,
-    omega_apply_degree]
+  rw [antipode_eq_degreeSignAlgEquiv_omega, degreeSignAlgEquiv_apply_degree, omega_apply]
 
 @[simp, grind =] theorem antipode_of_stableEsymmPart {n : ℕ} (μ : n.Partition) :
     HopfAlgebra.antipode R (DirectSum.of _ n (stableEsymmPart R μ) : SymmetricFunction R) =
       (-1 : R) ^ n • (DirectSum.of _ n (stableHsymmPart R μ) : SymmetricFunction R) := by
-  rw [antipode_of_eq_smul, stableOmega_stableEsymmPart]
+  rw [antipode_of, omega_of_stableEsymmPart]
 
 @[simp, grind =] theorem antipode_of_stableHsymmPart {n : ℕ} (μ : n.Partition) :
     HopfAlgebra.antipode R (DirectSum.of _ n (stableHsymmPart R μ) : SymmetricFunction R) =
       (-1 : R) ^ n • (DirectSum.of _ n (stableEsymmPart R μ) : SymmetricFunction R) := by
-  rw [antipode_of_eq_smul, stableOmega_stableHsymmPart]
+  rw [antipode_of, omega_of_stableHsymmPart]
 
 /-- **Antipode on power-sum partition products**: $S(p_\mu) = (-1)^{\ell(\mu)} p_\mu$. -/
 @[simp, grind =] theorem antipode_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    HopfAlgebra.antipode R (DirectSum.of _ n (stablePsumPartBases R μ) : SymmetricFunction R) =
+    HopfAlgebra.antipode R (DirectSum.of _ n (stablePsumPart R μ) : SymmetricFunction R) =
       (-1 : R) ^ μ.parts.card •
-        (DirectSum.of _ n (stablePsumPartBases R μ) : SymmetricFunction R) := by
+        (DirectSum.of _ n (stablePsumPart R μ) : SymmetricFunction R) := by
   have hle : μ.parts.card ≤ n := μ.card_parts_le
-  rw [antipode_of_eq_smul, stableOmega_stablePsumPart, DirectSum.of_smul, smul_smul, ← pow_add,
+  rw [antipode_of, omega_of, stableOmega_stablePsumPart, DirectSum.of_smul, smul_smul, ← pow_add,
     show n + (n - μ.parts.card) = μ.parts.card + 2 * (n - μ.parts.card) by omega, pow_add, pow_mul,
     neg_one_sq, one_pow, mul_one]
 
@@ -639,7 +429,7 @@ theorem antipode_of_eq_smul (n : ℕ) (f : stableSymmetricSubmodule R n) :
 @[simp, grind =] theorem antipode_of_stableSchur {n : ℕ} (lam : n.Partition) :
     HopfAlgebra.antipode R (DirectSum.of _ n (stableSchur R lam) : SymmetricFunction R) =
       (-1 : R) ^ n • (DirectSum.of _ n (stableSchur R lam.conjugate) : SymmetricFunction R) := by
-  rw [antipode_of_eq_smul, stableOmega_stableSchur]
+  rw [antipode_of, omega_of_stableSchur]
 
 /-- **Antipode on skew Schur functions**: $S(s_{\mathrm{outer}/\mathrm{inner}}) =
 (-1)^{|\mathrm{outer}| - |\mathrm{inner}|} s_{\mathrm{outer}'/\mathrm{inner}'}$. -/
@@ -650,31 +440,13 @@ theorem antipode_of_eq_smul (n : ℕ) (f : stableSymmetricSubmodule R n) :
       (-1 : R) ^ (outer.card - inner.card) •
         (DirectSum.of _ (outer.transpose.card - inner.transpose.card)
           (stableSkewSchur R inner.transpose outer.transpose) : SymmetricFunction R) := by
-  rw [antipode_eq_antipodeAlgEquiv, antipodeAlgEquiv_apply, omega_of_stableSkewSchur,
-    degreeSignAlgEquiv_of]
-  exact congrArg (· • _) (congrArg ((-1 : R) ^ ·)
-    (congrArg₂ (· - ·) outer.card_transpose inner.card_transpose))
+  rw [antipode_of, omega_of_stableSkewSchur]
 end HopfAntipode
 end SymmetricFunction
 
 /-! ### Non-vacuity, fixed-point, and separation witnesses -/
 
 section Witnesses
-private theorem conjugate_ones_eq_indiscrete (n : ℕ) :
-    (Nat.Partition.ones n).conjugate = _root_.Nat.Partition.indiscrete n := by
-  have hschur : stableSchur ℤ (Nat.Partition.ones n).conjugate =
-      stableSchur ℤ (_root_.Nat.Partition.indiscrete n) := by
-    rw [← stableOmega_stableSchur,
-      show stableSchur ℤ (Nat.Partition.ones n) = stableEsymm ℤ n from
-        stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp),
-      stableOmega_stableEsymm]
-    exact stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp)
-  have hrepr := congrArg
-    (fun f ↦ (stableSchurBasis ℤ n).repr f (_root_.Nat.Partition.indiscrete n)) hschur
-  simp only [← stableSchurBasis_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_self,
-    ↓reduceIte] at hrepr
-  by_contra hne; simp [hne] at hrepr
-
 /-- The hook partition $(2, 1)$ is self-conjugate, so `stableOmega R 3` fixes $s_{(2, 1)}$. -/
 theorem stableOmega_stableSchur_singletonSecondRow_one (R : Type*) [CommRing R] :
     stableOmega R 3 (stableSchur R (Nat.Partition.singletonSecondRow 1)) =
@@ -694,9 +466,7 @@ theorem stableOmega_stableSchur_singletonSecondRow_one (R : Type*) [CommRing R] 
 theorem stableOmega_stableSchur_indiscrete_two_ne (R : Type*) [CommRing R] [Nontrivial R] :
     stableOmega R 2 (stableSchur R (_root_.Nat.Partition.indiscrete 2)) ≠
       stableSchur R (_root_.Nat.Partition.indiscrete 2) := by
-  have hconj : (_root_.Nat.Partition.indiscrete 2).conjugate = Nat.Partition.ones 2 := by
-    rw [← conjugate_ones_eq_indiscrete 2, _root_.Nat.Partition.conjugate_conjugate]
-  rw [stableOmega_stableSchur, hconj,
+  rw [stableOmega_stableSchur, Nat.Partition.conjugate_indiscrete,
     show stableSchur R (Nat.Partition.ones 2) = stableEsymm R 2 from
       stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp),
     show stableSchur R (_root_.Nat.Partition.indiscrete 2) = stableHsymm R 2 from
@@ -738,9 +508,8 @@ private theorem stableForgotten_ones_two_eq (R : Type*) [CommRing R] :
     stableForgotten R (Nat.Partition.ones 2) = stableHsymm R 2 := by
   have hs := stableSchur_eq_sum_kostkaNumber_smul_stableForgotten (R := R)
     (_root_.Nat.Partition.indiscrete 2)
-  have hconj : (_root_.Nat.Partition.indiscrete 2).conjugate = Nat.Partition.ones 2 := by
-    rw [← conjugate_ones_eq_indiscrete 2, _root_.Nat.Partition.conjugate_conjugate]
-  rw [hconj, univ_partition_two, Finset.sum_pair indiscrete_two_ne_ones_two,
+  rw [Nat.Partition.conjugate_indiscrete, univ_partition_two,
+    Finset.sum_pair indiscrete_two_ne_ones_two,
     kostka_ones_two_indiscrete_two, kostkaNumber_self, Nat.cast_zero, zero_smul, zero_add,
     Nat.cast_one, one_smul,
     show stableSchur R (_root_.Nat.Partition.indiscrete 2) = stableHsymm R 2 from
@@ -783,11 +552,9 @@ theorem stableForgotten_indiscrete_two (R : Type*) [CommRing R] :
         stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp),
       show stableHsymm ℤ 2 = stableSchur ℤ (_root_.Nat.Partition.indiscrete 2) from
         stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp)] at hdeg
-    simp only [DirectSum.add_apply, DirectSum.of_eq_same, map_add, Finsupp.add_apply,
+    simp only [DirectSum.add_apply, DirectSum.of_eq_same, map_add, _root_.add_apply,
       stableSchurBasis_repr_stableHsymmPart, ← stableSchurBasis_apply, Module.Basis.repr_self,
-      Finsupp.single_apply, eq_self, ↓reduceIte,
-      ite_eq_right_iff.mpr fun h : Nat.Partition.ones 2 = _ ↦
-        absurd h.symm indiscrete_two_ne_ones_two, zero_add] at hdeg
+      Finsupp.single_apply, eq_self, indiscrete_two_ne_ones_two, ↓reduceIte, zero_add] at hdeg
     exact Int.ofNat.inj hdeg.symm
   have hm11 : stableMsymm R (Nat.Partition.ones 2) = stableEsymm R 2 := by
     rw [← stableOmega_stableForgotten, stableForgotten_ones_two_eq, stableOmega_stableHsymm]

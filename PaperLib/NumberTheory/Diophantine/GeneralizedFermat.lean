@@ -82,6 +82,8 @@ $\mathbb{Z}$:
   (Vol. I: DOI `10.1007/978-0-387-49923-9`).
 - J. H. Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Graduate Texts in Mathematics
   **106**, Springer, 2009, DOI `10.1007/978-0-387-09494-6`.
+* Katerina Santicola, *Reverse Engineered Diophantine Equations over $\mathbb{Q}$*,
+  arXiv:2208.05145 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

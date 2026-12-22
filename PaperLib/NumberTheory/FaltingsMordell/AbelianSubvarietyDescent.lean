@@ -7,7 +7,13 @@ public import PaperLib.AlgebraicGeometry.AbelianVariety.AbelianSubvariety
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -260,23 +266,23 @@ theorem comap_pullback_fst_le_iff {I J : X.IdealSheafData} :
       I ≤ J := by
   refine ⟨fun h ↦ ?_, fun h ↦ comap_mono _ h⟩
   intro U
-  have hU : IsAffineOpen U.1 := U.2
-  let _ : Algebra k Γ(X, U.1) := affineSectionsAlg f U.1
+  have hU : IsAffineOpen U.val := U.property
+  let _ : Algebra k Γ(X, U.val) := affineSectionsAlg f U.val
   have hchart : (I.comap (pullback.fst f (specAlgMap k L))).comap
         (affineChartPullbackHom (L := L) f hU) ≤
       (J.comap (pullback.fst f (specAlgMap k L))).comap
         (affineChartPullbackHom (L := L) f hU) :=
     comap_mono (affineChartPullbackHom (L := L) f hU) h
   rw [← comap_comp, ← comap_comp, affineChartPullbackHom_fst, comap_comp, comap_comp] at hchart
-  have hle := (specIdealEquiv (.of (Γ(X, U.1) ⊗[k] L))).monotone hchart
+  have hle := (specIdealEquiv (.of (Γ(X, U.val) ⊗[k] L))).monotone hchart
   rw [comap_spec_map_eq_specIdealEquiv, comap_spec_map_eq_specIdealEquiv] at hle
-  have hI : specIdealEquiv (.of Γ(X, U.1)) (I.comap hU.fromSpec) = I.ideal U := by
+  have hI : specIdealEquiv (.of Γ(X, U.val)) (I.comap hU.fromSpec) = I.ideal U := by
     rw [comap_fromSpec_eq_ofIdealTop]
     change (equivOfIsAffine (ofIdealTop ((I.ideal U).map (Scheme.ΓSpecIso _).inv.hom))).map
       (Scheme.ΓSpecIso _).hom.hom = _
     rw [← equivOfIsAffine_symm_apply, equivOfIsAffine.apply_symm_apply, Ideal.map_map,
       ← CommRingCat.hom_comp, Iso.inv_hom_id, CommRingCat.hom_id, Ideal.map_id]
-  have hJ : specIdealEquiv (.of Γ(X, U.1)) (J.comap hU.fromSpec) = J.ideal U := by
+  have hJ : specIdealEquiv (.of Γ(X, U.val)) (J.comap hU.fromSpec) = J.ideal U := by
     rw [comap_fromSpec_eq_ofIdealTop]
     change (equivOfIsAffine (ofIdealTop ((J.ideal U).map (Scheme.ΓSpecIso _).inv.hom))).map
       (Scheme.ΓSpecIso _).hom.hom = _
@@ -383,9 +389,9 @@ theorem comap_map_pullback_fst_of_galois_invariant [IsGalois k L]
   let 𝒰 : (pullback f (specAlgMap k L)).OpenCover :=
     Scheme.Cover.mkOfCovers (J := X.affineOpens)
       (fun U ↦
-        let _ : Algebra k Γ(X, U.1) := affineSectionsAlg f U.1
-        Spec (.of (Γ(X, U.1) ⊗[k] L)))
-      (fun U ↦ affineChartPullbackHom (L := L) f (show IsAffineOpen U.1 from U.2))
+        let _ : Algebra k Γ(X, U.val) := affineSectionsAlg f U.val
+        Spec (.of (Γ(X, U.val) ⊗[k] L)))
+      (fun U ↦ affineChartPullbackHom (L := L) f (show IsAffineOpen U.val from U.property))
       (fun z ↦ by
         obtain ⟨U, hUaff, hUz, -⟩ :=
           exists_isAffineOpen_mem_and_subset (U := ⊤) (x := p z) (TopologicalSpace.Opens.mem_top _)
@@ -394,21 +400,22 @@ theorem comap_map_pullback_fst_of_galois_invariant [IsGalois k L]
         obtain ⟨w, hw⟩ := hz'
         exact ⟨⟨U, hUaff⟩, w, hw⟩)
       (fun U ↦
-        instIsOpenImmersionAffineChartPullbackHom (L := L) f (show IsAffineOpen U.1 from U.2))
+        instIsOpenImmersionAffineChartPullbackHom (L :=
+            L) f (show IsAffineOpen U.val from U.property))
   refine ext_of_comap_openCover 𝒰 fun (U : X.affineOpens) ↦ ?_
-  have hU : IsAffineOpen U.1 := U.2
-  let _ : Algebra k Γ(X, U.1) := affineSectionsAlg f U.1
+  have hU : IsAffineOpen U.val := U.property
+  let _ : Algebra k Γ(X, U.val) := affineSectionsAlg f U.val
   have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
   change ((J.map p).comap p).comap (affineChartPullbackHom (L := L) f hU) =
     J.comap (affineChartPullbackHom (L := L) f hU)
   rw [← comap_comp, affineChartPullbackHom_fst, comap_comp,
     comap_map_of_isPullback_open (isPullback_affineChartPullbackHom (L := L) f hU) J]
-  apply (specIdealEquiv (.of (Γ(X, U.1) ⊗[k] L))).injective
+  apply (specIdealEquiv (.of (Γ(X, U.val) ⊗[k] L))).injective
   rw [comap_spec_map_eq_specIdealEquiv, map_spec_map_eq_specIdealEquiv]
   refine ideal_map_comap_eq_of_galois_invariant (k := k) (L := L) _ fun σ ↦ ?_
-  let ψ : CommRingCat.of (Γ(X, U.1) ⊗[k] L) ⟶ CommRingCat.of (Γ(X, U.1) ⊗[k] L) :=
+  let ψ : CommRingCat.of (Γ(X, U.val) ⊗[k] L) ⟶ CommRingCat.of (Γ(X, U.val) ⊗[k] L) :=
     CommRingCat.ofHom
-      (Algebra.TensorProduct.congr (AlgEquiv.refl : Γ(X, U.1) ≃ₐ[k] Γ(X, U.1)) σ).toRingHom
+      (Algebra.TensorProduct.congr (AlgEquiv.refl : Γ(X, U.val) ≃ₐ[k] Γ(X, U.val)) σ).toRingHom
   have hinv_eq :
       (J.comap (affineChartPullbackHom (L := L) f hU)).comap (Spec.map ψ) =
         J.comap (affineChartPullbackHom (L := L) f hU) := by
@@ -418,10 +425,10 @@ theorem comap_map_pullback_fst_of_galois_invariant [IsGalois k L]
         affineChartPullbackHom (L := L) f hU ≫ (baseChangeFieldAut f σ.symm).hom := by
       simpa only [ψ, AlgEquiv.symm_symm] using heq
     rw [hψ, comap_comp, hJ σ.symm]
-  have hspec := congrArg (specIdealEquiv (.of (Γ(X, U.1) ⊗[k] L))) hinv_eq
+  have hspec := congrArg (specIdealEquiv (.of (Γ(X, U.val) ⊗[k] L))) hinv_eq
   rw [comap_spec_map_eq_specIdealEquiv] at hspec
   have hbij : Function.Bijective ψ.hom :=
-    (Algebra.TensorProduct.congr (AlgEquiv.refl : Γ(X, U.1) ≃ₐ[k] Γ(X, U.1)) σ).bijective
+    (Algebra.TensorProduct.congr (AlgEquiv.refl : Γ(X, U.val) ≃ₐ[k] Γ(X, U.val)) σ).bijective
   have hc := congrArg (Ideal.comap ψ.hom) hspec
   rw [Ideal.comap_map_of_bijective _ hbij] at hc
   exact hc.symm

@@ -72,7 +72,7 @@ def algebraicClosureUnitsToSUnit (S : Finset (Place k F)) :
     (algebraicClosure k F)ˣ →* ffSUnitSubgroup S where
   toFun c :=
     ⟨Units.map (algebraicClosure k F).val.toMonoidHom c, fun P _ ↦
-      P.ord_eq_zero_of_isAlgebraic (mem_algebraicClosure_iff.mp c.1.2)⟩
+      P.ord_eq_zero_of_isAlgebraic (mem_algebraicClosure_iff.mp c.val.property)⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
 
@@ -98,7 +98,7 @@ theorem coe_constUnitsToSUnit (S : Finset (Place k F)) (c : kˣ) :
 theorem constUnitsToSUnit_injective (S : Finset (Place k F)) :
     Function.Injective (constUnitsToSUnit S) := fun c₁ c₂ h ↦
   Units.ext <| (algebraMap k F).injective <| by
-    simpa using congrArg (fun x : ffSUnitSubgroup S ↦ (x.1 : F)) h
+    simpa using congrArg (fun x : ffSUnitSubgroup S ↦ (x.val : F)) h
 
 /-- Additive `ℤ`-linear valuation map `Additive (ffSUnitSubgroup S) →ₗ[ℤ] (S → ℤ)` sending an
 `S`-unit `u` to the tuple `(P ↦ ord_P(u))` on `S`. -/
@@ -106,47 +106,47 @@ theorem constUnitsToSUnit_injective (S : Finset (Place k F)) :
 def sUnitOrdLinearMap (S : Finset (Place k F)) :
     Additive (ffSUnitSubgroup S) →ₗ[ℤ] (S → ℤ) :=
   AddMonoidHom.toIntLinearMap
-    { toFun := fun a P ↦ P.1.ord ((Additive.toMul a).1 : F)
-      map_zero' := funext fun P ↦ P.1.ord_one
+    { toFun := fun a P ↦ P.val.ord ((Additive.toMul a).val : F)
+      map_zero' := funext fun P ↦ P.val.ord_one
       map_add' := fun a b ↦ funext fun P ↦ by
-        change P.1.ord (((Additive.toMul a).1 : F) * ((Additive.toMul b).1 : F)) = _
-        exact P.1.ord_mul (Additive.toMul a).1.ne_zero (Additive.toMul b).1.ne_zero }
+        change P.val.ord (((Additive.toMul a).val : F) * ((Additive.toMul b).val : F)) = _
+        exact P.val.ord_mul (Additive.toMul a).val.ne_zero (Additive.toMul b).val.ne_zero }
 
 @[simp]
 theorem sUnitOrdLinearMap_apply (S : Finset (Place k F)) (a : Additive (ffSUnitSubgroup S))
     (P : S) :
-    sUnitOrdLinearMap S a P = P.1.ord ((Additive.toMul a).1 : F) := rfl
+    sUnitOrdLinearMap S a P = P.val.ord ((Additive.toMul a).val : F) := rfl
 
 /-- Multiplicative valuation homomorphism `ffSUnitSubgroup S →* Multiplicative (S → ℤ)` sending an
 `S`-unit `u` to `(P ↦ ord_P(u))`. -/
 @[expose]
 def sUnitOrdHom (S : Finset (Place k F)) :
     ffSUnitSubgroup S →* Multiplicative (S → ℤ) where
-  toFun u := Multiplicative.ofAdd fun P : S ↦ P.1.ord ((u : Fˣ) : F)
-  map_one' := Multiplicative.toAdd.injective <| funext fun P ↦ P.1.ord_one
+  toFun u := Multiplicative.ofAdd fun P : S ↦ P.val.ord ((u : Fˣ) : F)
+  map_one' := Multiplicative.toAdd.injective <| funext fun P ↦ P.val.ord_one
   map_mul' u v := Multiplicative.toAdd.injective <| funext fun P ↦
-    P.1.ord_mul u.1.ne_zero v.1.ne_zero
+    P.val.ord_mul u.val.ne_zero v.val.ne_zero
 
 @[simp]
 theorem sUnitOrdHom_apply (S : Finset (Place k F)) (u : ffSUnitSubgroup S) (P : S) :
-    Multiplicative.toAdd (sUnitOrdHom S u) P = P.1.ord ((u : Fˣ) : F) := rfl
+    Multiplicative.toAdd (sUnitOrdHom S u) P = P.val.ord ((u : Fˣ) : F) := rfl
 
 theorem mem_ker_sUnitOrdLinearMap_iff {S : Finset (Place k F)}
     {a : Additive (ffSUnitSubgroup S)} :
     a ∈ LinearMap.ker (sUnitOrdLinearMap S) ↔
-      ∀ P : Place k F, P.ord ((Additive.toMul a).1 : F) = 0 := by
-  refine ⟨fun ha P ↦ ?_, fun h ↦ funext fun P ↦ h P.1⟩
+      ∀ P : Place k F, P.ord ((Additive.toMul a).val : F) = 0 := by
+  refine ⟨fun ha P ↦ ?_, fun h ↦ funext fun P ↦ h P.val⟩
   by_cases hPS : P ∈ S
   · exact congrFun ha ⟨P, hPS⟩
-  · exact (Additive.toMul a).2 P hPS
+  · exact (Additive.toMul a).property P hPS
 
 theorem mem_ker_sUnitOrdHom_iff {S : Finset (Place k F)} {u : ffSUnitSubgroup S} :
     u ∈ (sUnitOrdHom S).ker ↔ ∀ P : Place k F, P.ord ((u : Fˣ) : F) = 0 := by
   rw [MonoidHom.mem_ker]
-  refine ⟨fun hu P ↦ ?_, fun h ↦ Multiplicative.toAdd.injective <| funext fun P ↦ h P.1⟩
+  refine ⟨fun hu P ↦ ?_, fun h ↦ Multiplicative.toAdd.injective <| funext fun P ↦ h P.val⟩
   by_cases hPS : P ∈ S
   · exact congrFun (congrArg Multiplicative.toAdd hu) ⟨P, hPS⟩
-  · exact u.2 P hPS
+  · exact u.property P hPS
 
 theorem mem_ker_sUnitOrdHom_iff_mem_algebraicClosure (hF : IsFunctionField k F)
     {S : Finset (Place k F)} {u : ffSUnitSubgroup S} :
@@ -164,7 +164,7 @@ theorem mem_ker_sUnitOrdHom_iff_exists_algebraMap (hF : IsFunctionField k F)
     ← Divisor.principal_eq_zero_iff_mem_algebraicClosure hF,
     Divisor.principal_eq_zero_iff hF hex]
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c, congrArg Units.val hc⟩⟩
-  have hc0 : c ≠ 0 := fun h0 ↦ u.1.ne_zero (by simpa [h0] using hc.symm)
+  have hc0 : c ≠ 0 := fun h0 ↦ u.val.ne_zero (by simpa [h0] using hc.symm)
   exact ⟨Units.mk0 c hc0, Units.ext hc⟩
 
 /-- Canonical multiplicative isomorphism identifying `(sUnitOrdHom S).ker` with the units of the
@@ -175,11 +175,11 @@ def kerSUnitOrdHomEquivAlgebraicClosureUnits (hF : IsFunctionField k F)
     (sUnitOrdHom S).ker ≃* (algebraicClosure k F)ˣ where
   toFun u :=
     Units.mk0
-      ⟨((u.1 : Fˣ) : F), (mem_ker_sUnitOrdHom_iff_mem_algebraicClosure hF).mp u.2⟩
-      (fun h ↦ u.1.1.ne_zero (congrArg Subtype.val h))
+      ⟨((u.val : Fˣ) : F), (mem_ker_sUnitOrdHom_iff_mem_algebraicClosure hF).mp u.property⟩
+      (fun h ↦ u.val.val.ne_zero (congrArg Subtype.val h))
   invFun c :=
     ⟨algebraicClosureUnitsToSUnit S c,
-      (mem_ker_sUnitOrdHom_iff_mem_algebraicClosure hF).mpr c.1.2⟩
+      (mem_ker_sUnitOrdHom_iff_mem_algebraicClosure hF).mpr c.val.property⟩
   left_inv _ := Subtype.ext (Subtype.ext (Units.ext rfl))
   right_inv _ := Units.ext (Subtype.ext rfl)
   map_mul' _ _ := Units.ext (Subtype.ext rfl)
@@ -188,7 +188,7 @@ def kerSUnitOrdHomEquivAlgebraicClosureUnits (hF : IsFunctionField k F)
 theorem coe_kerSUnitOrdHomEquivAlgebraicClosureUnits (hF : IsFunctionField k F)
     (S : Finset (Place k F)) (u : (sUnitOrdHom S).ker) :
     ((kerSUnitOrdHomEquivAlgebraicClosureUnits hF S u : algebraicClosure k F) : F) =
-      ((u.1 : Fˣ) : F) := rfl
+      ((u.val : Fˣ) : F) := rfl
 
 @[simp]
 theorem coe_kerSUnitOrdHomEquivAlgebraicClosureUnits_symm (hF : IsFunctionField k F)
@@ -212,7 +212,7 @@ theorem algebraMap_algebraicClosureUnitsEquivUnits (hex : IsIntegrallyClosedIn k
     algebraMap k F (algebraicClosureUnitsEquivUnits hex c : k) =
       ((c : algebraicClosure k F) : F) := by
   let x : (⊥ : IntermediateField k F) :=
-    IntermediateField.equivOfEq (algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mpr hex) c.1
+    IntermediateField.equivOfEq (algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mpr hex) c.val
   have hx := (IntermediateField.botEquiv k F).symm_apply_apply x
   rw [IntermediateField.botEquiv_symm] at hx
   exact congrArg Subtype.val hx
@@ -237,7 +237,7 @@ def kerSUnitOrdHomEquivUnits (hF : IsFunctionField k F) (hex : IsIntegrallyClose
 @[simp]
 theorem algebraMap_kerSUnitOrdHomEquivUnits (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (S : Finset (Place k F)) (u : (sUnitOrdHom S).ker) :
-    algebraMap k F (kerSUnitOrdHomEquivUnits hF hex S u : k) = ((u.1 : Fˣ) : F) := by
+    algebraMap k F (kerSUnitOrdHomEquivUnits hF hex S u : k) = ((u.val : Fˣ) : F) := by
   simp [kerSUnitOrdHomEquivUnits]
 
 @[simp]
@@ -255,7 +255,7 @@ theorem torsion_le_ker_sUnitOrdHom (S : Finset (Place k F)) :
   rw [mem_ker_sUnitOrdHom_iff]
   intro P
   have hpow : ((u : Fˣ) : F) ^ n = 1 := by
-    simpa using congrArg (fun x : ffSUnitSubgroup S ↦ (x.1 : F)) hn_pow
+    simpa using congrArg (fun x : ffSUnitSubgroup S ↦ (x.val : F)) hn_pow
   have hord := congrArg P.ord hpow
   rw [P.ord_pow, P.ord_one] at hord
   exact (mul_eq_zero.mp hord).resolve_left (Int.natCast_ne_zero.mpr hn_pos.ne')
@@ -275,8 +275,8 @@ theorem finite_ker_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
   have _ : Finite (sUnitOrdHom S).ker := finite_ker_sUnitOrdHom hF S
   refine Finite.of_injective
     (fun x : LinearMap.ker (sUnitOrdLinearMap S) ↦
-      (⟨Additive.toMul x.1,
-        mem_ker_sUnitOrdHom_iff.mpr (mem_ker_sUnitOrdLinearMap_iff.mp x.2)⟩ :
+      (⟨Additive.toMul x.val,
+        mem_ker_sUnitOrdHom_iff.mpr (mem_ker_sUnitOrdLinearMap_iff.mp x.property)⟩ :
         (sUnitOrdHom S).ker))
     fun x y hxy ↦ Subtype.ext (Additive.toMul.injective (congrArg Subtype.val hxy))
 
@@ -305,7 +305,7 @@ def torsionSUnitEquivAlgebraicClosureUnits [Finite k] (hF : IsFunctionField k F)
 theorem coe_torsionSUnitEquivAlgebraicClosureUnits [Finite k] (hF : IsFunctionField k F)
     (S : Finset (Place k F)) (u : CommGroup.torsion (ffSUnitSubgroup S)) :
     ((torsionSUnitEquivAlgebraicClosureUnits hF S u : algebraicClosure k F) : F) =
-      ((u.1 : Fˣ) : F) := rfl
+      ((u.val : Fˣ) : F) := rfl
 
 @[simp]
 theorem coe_torsionSUnitEquivAlgebraicClosureUnits_symm [Finite k] (hF : IsFunctionField k F)
@@ -326,7 +326,7 @@ def torsionSUnitEquivUnits [Finite k] (hF : IsFunctionField k F) (hex : IsIntegr
 theorem algebraMap_torsionSUnitEquivUnits [Finite k] (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (S : Finset (Place k F))
     (u : CommGroup.torsion (ffSUnitSubgroup S)) :
-    algebraMap k F (torsionSUnitEquivUnits hF hex S u : k) = ((u.1 : Fˣ) : F) := by
+    algebraMap k F (torsionSUnitEquivUnits hF hex S u : k) = ((u.val : Fˣ) : F) := by
   simp [torsionSUnitEquivUnits]
 
 @[simp]
@@ -366,7 +366,7 @@ theorem finrank_range_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
   classical
   let φ := sUnitOrdLinearMap S
   let degMap : (S → ℤ) →ₗ[ℤ] ℤ :=
-    { toFun := fun v ↦ ∑ P : S, (P.1.degree : ℤ) * v P
+    { toFun := fun v ↦ ∑ P : S, (P.val.degree : ℤ) * v P
       map_add' := fun u v ↦ by simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c v ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -375,20 +375,20 @@ theorem finrank_range_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
   have hrange_le : LinearMap.range φ ≤ H₀ := by
     rintro _ ⟨a, rfl⟩
     rw [LinearMap.mem_ker]
-    change ∑ P : S, (P.1.degree : ℤ) * P.1.ord ((Additive.toMul a).1 : F) = 0
-    have hdeg0 := Divisor.degree_principal hF (Additive.toMul a).1
+    change ∑ P : S, (P.val.degree : ℤ) * P.val.ord ((Additive.toMul a).val : F) = 0
+    have hdeg0 := Divisor.degree_principal hF (Additive.toMul a).val
     rw [Divisor.degree_eq_sum_support] at hdeg0
-    have hsub : (Divisor.principal hF (Additive.toMul a).1).support ⊆ S := fun P hP ↦ by
+    have hsub : (Divisor.principal hF (Additive.toMul a).val).support ⊆ S := fun P hP ↦ by
       rw [WeilDivisor.mem_support_iff, Divisor.coeff_principal] at hP
-      by_contra hnot; exact hP ((Additive.toMul a).2 P hnot)
-    rw [Finset.sum_coe_sort S (fun P ↦ (P.degree : ℤ) * P.ord ((Additive.toMul a).1 : F)),
-      Finset.sum_congr rfl fun P _ ↦ show (P.degree : ℤ) * P.ord ((Additive.toMul a).1 : F) =
-        (Divisor.principal hF (Additive.toMul a).1) P * (P.degree : ℤ) by
-          change _ = (Divisor.principal hF (Additive.toMul a).1).coeff P * _
+      by_contra hnot; exact hP ((Additive.toMul a).property P hnot)
+    rw [Finset.sum_coe_sort S (fun P ↦ (P.degree : ℤ) * P.ord ((Additive.toMul a).val : F)),
+      Finset.sum_congr rfl fun P _ ↦ show (P.degree : ℤ) * P.ord ((Additive.toMul a).val : F) =
+        (Divisor.principal hF (Additive.toMul a).val) P * (P.degree : ℤ) by
+          change _ = (Divisor.principal hF (Additive.toMul a).val).coeff P * _
           rw [Divisor.coeff_principal, mul_comm],
       ← Finset.sum_subset hsub fun P _ hPnot ↦ by
         rw [WeilDivisor.mem_support_iff, not_not] at hPnot
-        change (Divisor.principal hF (Additive.toMul a).1).coeff P * (P.degree : ℤ) = 0
+        change (Divisor.principal hF (Additive.toMul a).val).coeff P * (P.degree : ℤ) = 0
         rw [hPnot, zero_mul]]
     exact hdeg0
   let h : ℕ := Nat.card (Divisor.degreeClass hF).ker
@@ -397,11 +397,11 @@ theorem finrank_range_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
   let scaleH : H₀ →ₗ[ℤ] (S → ℤ) := (h : ℤ) • H₀.subtype
   have hsmul_le : LinearMap.range scaleH ≤ LinearMap.range φ := by
     rintro _ ⟨⟨v, hv⟩, rfl⟩
-    let D : Divisor k F := ∑ P : S, v P • WeilDivisor.ofPoint P.1
+    let D : Divisor k F := ∑ P : S, v P • WeilDivisor.ofPoint P.val
     have hDdeg : Divisor.degree D = 0 := by
       rw [map_sum]
-      calc ∑ P : S, Divisor.degree (v P • WeilDivisor.ofPoint P.1)
-          = ∑ P : S, (P.1.degree : ℤ) * v P := Finset.sum_congr rfl fun P _ ↦ by
+      calc ∑ P : S, Divisor.degree (v P • WeilDivisor.ofPoint P.val)
+          = ∑ P : S, (P.val.degree : ℤ) * v P := Finset.sum_congr rfl fun P _ ↦ by
               rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, mul_comm]
         _ = 0 := hv
     have hcls_mem : (Place.orderSystem hF).divisorClass D ∈ (Divisor.degreeClass hF).ker := by
@@ -416,13 +416,13 @@ theorem finrank_range_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
       have hrewrite : D =
           ∑ P ∈ S, (if hP : P ∈ S then v ⟨P, hP⟩ else 0) • WeilDivisor.ofPoint P := by
         rw [← Finset.sum_coe_sort S]
-        exact Finset.sum_congr rfl fun P _ ↦ by simp [P.2]
+        exact Finset.sum_congr rfl fun P _ ↦ by simp [P.property]
       rw [hrewrite, coeff_finset_sum_zsmul_ofPoint]; dsimp only; split_ifs <;> rfl
     have haS : a ∈ ffSUnitSubgroup S := fun Q hQS ↦ by
       rw [← Divisor.coeff_principal hF, ha, WeilDivisor.coeff_nsmul, hDcoeff Q]; simp [hQS]
     refine ⟨Additive.ofMul ⟨a, haS⟩, funext fun P ↦ ?_⟩
-    change P.1.ord (a : F) = (h : ℤ) * v P
-    rw [← Divisor.coeff_principal hF, ha, WeilDivisor.coeff_nsmul, hDcoeff P.1]; simp [P.2]
+    change P.val.ord (a : F) = (h : ℤ) * v P
+    rw [← Divisor.coeff_principal hF, ha, WeilDivisor.coeff_nsmul, hDcoeff P.val]; simp [P.property]
   have hrank_H0_eq : Module.rank ℤ (LinearMap.range φ) = Module.rank ℤ H₀ := by
     refine le_antisymm (Submodule.rank_mono hrange_le) ?_
     have hinj : Function.Injective scaleH := fun x y hxy ↦
@@ -446,10 +446,10 @@ theorem finrank_range_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
       ((Submodule.rank_mono (LinearMap.range_comp_le_range degMap constMap)).trans_eq hrank_const)
       ?_
     let g : LinearMap.range constMap →ₗ[ℤ] LinearMap.range degLift :=
-      { toFun := fun z ↦ ⟨constMap (z.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ)),
-          ⟨Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.1 ⟨P₀, hP₀⟩), by
-            change constMap (∑ P : S, (P.1.degree : ℤ) *
-              Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.1 ⟨P₀, hP₀⟩) P) = _
+      { toFun := fun z ↦ ⟨constMap (z.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ)),
+          ⟨Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.val ⟨P₀, hP₀⟩), by
+            change constMap (∑ P : S, (P.val.degree : ℤ) *
+              Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.val ⟨P₀, hP₀⟩) P) = _
             congr 1; rw [Finset.sum_eq_single ⟨P₀, hP₀⟩]
             · simp [mul_comm]
             · intro P _ hne; simp [Pi.single_eq_of_ne hne]
@@ -458,8 +458,8 @@ theorem finrank_range_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
         map_smul' := fun c x ↦ Subtype.ext <| funext fun _ ↦ mul_assoc _ _ _ }
     have hP₀_pos : 0 < P₀.degree := P₀.one_le_degree_of_isFunctionField hF
     have hginj : Function.Injective g := fun x y hxy ↦ by
-      obtain ⟨a, ha⟩ := x.2; obtain ⟨b, hb⟩ := y.2
-      have hab : x.1 ⟨P₀, hP₀⟩ = y.1 ⟨P₀, hP₀⟩ :=
+      obtain ⟨a, ha⟩ := x.property; obtain ⟨b, hb⟩ := y.property
+      have hab : x.val ⟨P₀, hP₀⟩ = y.val ⟨P₀, hP₀⟩ :=
         mul_right_cancel₀ (Int.natCast_ne_zero.mpr hP₀_pos.ne')
           (congrFun (congrArg Subtype.val hxy) ⟨P₀, hP₀⟩)
       refine Subtype.ext ?_; rw [← ha, ← hb]; funext _; simpa [constMap, ← ha, ← hb] using hab
@@ -493,14 +493,14 @@ theorem dirichletSUnitTheorem [Finite k] (hF : IsFunctionField k F)
   have _ : Module.Free ℤ (LinearMap.range φ) := Module.free_of_finite_type_torsion_free'
   let b : Module.Basis (Fin (S.card - 1)) ℤ (LinearMap.range φ) :=
     Module.finBasisOfFinrankEq ℤ (LinearMap.range φ) (finrank_range_sUnitOrdLinearMap hF hS)
-  let lift : Fin (S.card - 1) → Additive (ffSUnitSubgroup S) := fun i ↦ (b i).2.choose
-  have hlift (i : Fin (S.card - 1)) : φ (lift i) = (b i).1 := (b i).2.choose_spec
+  let lift : Fin (S.card - 1) → Additive (ffSUnitSubgroup S) := fun i ↦ (b i).property.choose
+  have hlift (i : Fin (S.card - 1)) : φ (lift i) = (b i).val := (b i).property.choose_spec
   let sec : (Fin (S.card - 1) → ℤ) →ₗ[ℤ] Additive (ffSUnitSubgroup S) :=
     Fintype.linearCombination ℤ lift
-  have hφ_sec (v : Fin (S.card - 1) → ℤ) : φ (sec v) = (b.equivFun.symm v).1 := by
+  have hφ_sec (v : Fin (S.card - 1) → ℤ) : φ (sec v) = (b.equivFun.symm v).val := by
     change φ (∑ i : Fin (S.card - 1), v i • lift i) = _
     rw [map_sum, show ∑ i : Fin (S.card - 1), φ (v i • lift i) =
-      ∑ i : Fin (S.card - 1), v i • (b i).1 from
+      ∑ i : Fin (S.card - 1), v i • (b i).val from
       Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, hlift i]]
     simp [Module.Basis.equivFun_symm_apply b v]
   let coord : Additive (ffSUnitSubgroup S) →ₗ[ℤ] (Fin (S.card - 1) → ℤ) :=
@@ -516,7 +516,7 @@ theorem dirichletSUnitTheorem [Finite k] (hF : IsFunctionField k F)
     rw [congrArg Subtype.val h1, sub_self]
   let eAdd : Additive (ffSUnitSubgroup S) ≃+ LinearMap.ker φ × (Fin (S.card - 1) → ℤ) :=
     { toFun := fun a ↦ (⟨a - sec (coord a), hsub_ker a⟩, coord a)
-      invFun := fun p ↦ p.1.1 + sec p.2
+      invFun := fun p ↦ p.1.val + sec p.2
       left_inv := fun a ↦ sub_add_cancel a (sec (coord a))
       right_inv := fun ⟨⟨k₀, hk₀⟩, v⟩ ↦ by
         have hck : coord k₀ = 0 := by
@@ -532,28 +532,28 @@ theorem dirichletSUnitTheorem [Finite k] (hF : IsFunctionField k F)
   let mulSplit : ffSUnitSubgroup S ≃*
       (sUnitOrdHom S).ker × Multiplicative (Fin (S.card - 1) → ℤ) :=
     { toFun := fun u ↦
-        (⟨Additive.toMul (eAdd (Additive.ofMul u)).1.1,
+        (⟨Additive.toMul (eAdd (Additive.ofMul u)).1.val,
             mem_ker_sUnitOrdHom_iff.mpr
-              (mem_ker_sUnitOrdLinearMap_iff.mp (eAdd (Additive.ofMul u)).1.2)⟩,
+              (mem_ker_sUnitOrdLinearMap_iff.mp (eAdd (Additive.ofMul u)).1.property)⟩,
           Multiplicative.ofAdd (eAdd (Additive.ofMul u)).2)
       invFun := fun p ↦
         Additive.toMul (eAdd.symm
-          (⟨Additive.ofMul p.1.1,
-              mem_ker_sUnitOrdLinearMap_iff.mpr (mem_ker_sUnitOrdHom_iff.mp p.1.2)⟩,
+          (⟨Additive.ofMul p.1.val,
+              mem_ker_sUnitOrdLinearMap_iff.mpr (mem_ker_sUnitOrdHom_iff.mp p.1.property)⟩,
             Multiplicative.toAdd p.2))
       left_inv := fun u ↦ by simp
       right_inv := fun ⟨k₀, v⟩ ↦ Prod.ext
         (Subtype.ext (by
-          change Additive.toMul (eAdd (eAdd.symm _)).1.1 = k₀.1
+          change Additive.toMul (eAdd (eAdd.symm _)).1.val = k₀.val
           rw [eAdd.apply_symm_apply]; rfl))
         (by
           change Multiplicative.ofAdd (eAdd (eAdd.symm _)).2 = v
           rw [eAdd.apply_symm_apply]; rfl)
       map_mul' := fun u₁ u₂ ↦ Prod.ext
         (Subtype.ext (by
-          change Additive.toMul (eAdd (Additive.ofMul (u₁ * u₂))).1.1 =
-            Additive.toMul (eAdd (Additive.ofMul u₁)).1.1 *
-              Additive.toMul (eAdd (Additive.ofMul u₂)).1.1
+          change Additive.toMul (eAdd (Additive.ofMul (u₁ * u₂))).1.val =
+            Additive.toMul (eAdd (Additive.ofMul u₁)).1.val *
+              Additive.toMul (eAdd (Additive.ofMul u₂)).1.val
           rw [ofMul_mul, map_add]; rfl))
         (by
           change Multiplicative.ofAdd (eAdd (Additive.ofMul (u₁ * u₂))).2 =
@@ -581,7 +581,8 @@ theorem fg_ffSUnitSubgroup [Finite k] (hF : IsFunctionField k F) (S : Finset (Pl
     have hker : (sUnitOrdHom (∅ : Finset (Place k F))).ker = ⊤ := by
       ext u
       simp only [MonoidHom.mem_ker, Subgroup.mem_top, iff_true]
-      exact Multiplicative.toAdd.injective <| funext fun P ↦ (Finset.notMem_empty P.1 P.2).elim
+      exact Multiplicative.toAdd.injective <| funext fun P ↦
+          (Finset.notMem_empty P.val P.property).elim
     have _ : Finite (ffSUnitSubgroup (∅ : Finset (Place k F))) :=
       Finite.of_equiv _
         ((Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr hker.symm)).symm.toEquiv)
@@ -623,10 +624,10 @@ def holomorphyRingUnitsEquivFFSUnitSubgroup (S : Finset (Place k F)) :
   toFun u :=
     ⟨Units.map (holomorphyRing (S : Set (Place k F))ᶜ).val.toMonoidHom u, fun P hP ↦ by
       have h1 : 0 ≤ P.ord ((u : holomorphyRing (S : Set (Place k F))ᶜ) : F) :=
-        P.mem_integers_iff_ord_nonneg.mp ((mem_holomorphyRing_iff.mp u.1.2) P hP)
+        P.mem_integers_iff_ord_nonneg.mp ((mem_holomorphyRing_iff.mp u.val.property) P hP)
       have h2 : 0 ≤ P.ord (((u⁻¹ : (holomorphyRing (S : Set (Place k F))ᶜ)ˣ) :
           holomorphyRing (S : Set (Place k F))ᶜ) : F) :=
-        P.mem_integers_iff_ord_nonneg.mp ((mem_holomorphyRing_iff.mp u⁻¹.1.2) P hP)
+        P.mem_integers_iff_ord_nonneg.mp ((mem_holomorphyRing_iff.mp u⁻¹.val.property) P hP)
       have hmul : (((u : holomorphyRing (S : Set (Place k F))ᶜ) : F)) *
           (((u⁻¹ : (holomorphyRing (S : Set (Place k F))ᶜ)ˣ) :
             holomorphyRing (S : Set (Place k F))ᶜ) : F) = 1 := by
@@ -635,13 +636,13 @@ def holomorphyRingUnitsEquivFFSUnitSubgroup (S : Finset (Place k F)) :
       change P.ord ((u : holomorphyRing (S : Set (Place k F))ᶜ) : F) = 0
       omega⟩
   invFun u :=
-    { val := ⟨(u.1 : F), mem_holomorphyRing_iff.mpr fun P hP ↦
-        P.mem_integers_iff_ord_nonneg.mpr (u.2 P hP).ge⟩
-      inv := ⟨((u.1⁻¹ : Fˣ) : F), mem_holomorphyRing_iff.mpr fun P hP ↦
+    { val := ⟨(u.val : F), mem_holomorphyRing_iff.mpr fun P hP ↦
+        P.mem_integers_iff_ord_nonneg.mpr (u.property P hP).ge⟩
+      inv := ⟨((u.val⁻¹ : Fˣ) : F), mem_holomorphyRing_iff.mpr fun P hP ↦
         P.mem_integers_iff_ord_nonneg.mpr
-          (by rw [Units.val_inv_eq_inv_val, P.ord_inv, u.2 P hP, neg_zero])⟩
-      val_inv := Subtype.ext u.1.val_inv
-      inv_val := Subtype.ext u.1.inv_val }
+          (by rw [Units.val_inv_eq_inv_val, P.ord_inv, u.property P hP, neg_zero])⟩
+      val_inv := Subtype.ext u.val.val_inv
+      inv_val := Subtype.ext u.val.inv_val }
   left_inv _ := Units.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext (Units.ext rfl)
   map_mul' _ _ := Subtype.ext (Units.ext rfl)
@@ -787,7 +788,7 @@ def ffSUnitSubgroupSingletonEquivUnits (hF : IsFunctionField k F)
   let hker : (sUnitOrdHom ({P₀} : Finset (Place k F))).ker = ⊤ := by
     ext u
     simp only [Subgroup.mem_top, iff_true, mem_ker_sUnitOrdHom_iff_mem_algebraicClosure hF]
-    exact (mem_ffSUnitSubgroup_singleton_iff_mem_algebraicClosure hF P₀).mp u.2
+    exact (mem_ffSUnitSubgroup_singleton_iff_mem_algebraicClosure hF P₀).mp u.property
   (Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr hker.symm)).trans
     (kerSUnitOrdHomEquivUnits hF hex {P₀})
 
@@ -969,7 +970,7 @@ def fundamentalSUnitMulEquiv [Finite k] (hF : IsFunctionField k F)
           w₁.ord_eq_zero_of_isAlgebraic (isAlgebraic_algebraMap (r.1 : k)), zero_add,
           w₁.ord_zpow, hord, mul_comm]
       have hord_eq : w₁.ord ((f p : Fˣ) : F) = w₁.ord ((f q : Fˣ) : F) :=
-        congrArg (fun x : ffSUnitSubgroup S ↦ w₁.ord (x.1 : F)) hpq
+        congrArg (fun x : ffSUnitSubgroup S ↦ w₁.ord (x.val : F)) hpq
       rw [hord_f p, hord_f q] at hord_eq
       have hm' : p.2 = q.2 := Multiplicative.toAdd.injective
         (mul_left_cancel₀ (neg_ne_zero.mpr hRpos.ne') hord_eq)
@@ -978,26 +979,27 @@ def fundamentalSUnitMulEquiv [Finite k] (hF : IsFunctionField k F)
         rw [hm'] at hpq
         exact mul_right_cancel hpq
       exact Prod.ext (constUnitsToSUnit_injective S hc_eq) hm'
-    · obtain ⟨d, hd⟩ := twoPlaceRegulator_dvd_ord_of_mem_ffSUnitSubgroup_pair hF hne hdeg u.2
+    · obtain ⟨d, hd⟩ := twoPlaceRegulator_dvd_ord_of_mem_ffSUnitSubgroup_pair hF hne hdeg u.property
       let m : ℤ := -d
       let v : ffSUnitSubgroup S := u * ((⟨ε, hε⟩ : ffSUnitSubgroup S) ^ m)⁻¹
       have hv1 : w₁.ord ((v : Fˣ) : F) = 0 := by
-        have hv_val : ((v : Fˣ) : F) = (u.1 : F) * ((ε : F) ^ m)⁻¹ := by simp [v]
-        rw [hv_val, w₁.ord_mul u.1.ne_zero (inv_ne_zero (zpow_ne_zero _ ε.ne_zero)),
+        have hv_val : ((v : Fˣ) : F) = (u.val : F) * ((ε : F) ^ m)⁻¹ := by simp [v]
+        rw [hv_val, w₁.ord_mul u.val.ne_zero (inv_ne_zero (zpow_ne_zero _ ε.ne_zero)),
           w₁.ord_inv, w₁.ord_zpow, hd, hord]
         simp only [m]
         ring
       have hv2 : w₂.ord ((v : Fˣ) : F) = 0 := by
-        rw [ord_snd_eq_neg_ord_fst_of_mem_ffSUnitSubgroup_pair hF hne hdeg v.2, hv1, neg_zero]
+        rw [ord_snd_eq_neg_ord_fst_of_mem_ffSUnitSubgroup_pair hF hne hdeg v.property, hv1,
+            neg_zero]
       have hv_ker : v ∈ (sUnitOrdHom S).ker := mem_ker_sUnitOrdHom_iff.mpr fun P ↦ by
         by_cases hP1 : P = w₁
         · exact hP1 ▸ hv1
         · by_cases hP2 : P = w₂
           · exact hP2 ▸ hv2
-          · exact v.2 P (by simp [S, hP1, hP2])
+          · exact v.property P (by simp [S, hP1, hP2])
       obtain ⟨c, hc⟩ := (mem_ker_sUnitOrdHom_iff_exists_algebraMap hF hex).mp hv_ker
       refine ⟨(c, Multiplicative.ofAdd m), Subtype.ext ?_⟩
-      change Units.map (algebraMap k F).toMonoidHom c * ε ^ m = u.1
+      change Units.map (algebraMap k F).toMonoidHom c * ε ^ m = u.val
       rw [hc]
       simp [v]
   exact MulEquiv.ofBijective f hbij

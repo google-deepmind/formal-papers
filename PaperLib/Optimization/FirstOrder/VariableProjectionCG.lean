@@ -53,6 +53,12 @@ gradient updates paired with Zhou's summable-tolerance nonmonotone Armijo backtr
   `Optimization.tendsto_unique_min_of_strictConvex`.
 - **Witnesses**: `Optimization.varProjPR_quadratic_witness`,
   `Optimization.varProjPR_unbounded_sublevel_neg_witness`.
+
+## References
+
+* Jack Michael Solomon, Rosemary Renaut, Matthias Chung, *Fast $\ell_1$-Regularized EEG Source
+  Localization Using Variable Projection*, arXiv:2502.20304 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

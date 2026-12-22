@@ -55,6 +55,8 @@ paths. All results are proved under standard Lean axioms (`propext`, `Classical.
 * G. R. Shorack and J. A. Wellner, *Empirical Processes with Applications to Statistics*, Classics
   in Applied Mathematics 59, SIAM, Philadelphia, 2009, Chapter 3
   (DOI: `10.1137/1.9780898719017`).
+* Eugenio Clerico, Hamish E Flynn, Patrick Rebeschini, *Uniform mean estimation for monotonic
+  processes*, arXiv:2502.01244 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.ProbabilityTheory

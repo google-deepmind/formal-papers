@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.LinearPMap
 
 import Mathlib.Analysis.InnerProductSpace.Dual
@@ -70,6 +71,9 @@ linear map `T : E →ₗ.[𝕜] F` between normed spaces over `𝕜 ∈ {ℝ, �
 
 * T. Kato, *Perturbation Theory for Linear Operators*, 2nd ed., Springer (1976), Chapter III, §5.5.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Chapter 13.
+* Tadashi Matsumoto, T. J. Sullivan, *Images of Gaussian and other stochastic processes under
+  closed, densely-defined, unbounded linear operators*, arXiv:2305.03594 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +114,7 @@ theorem dualAdjointGraph_fst_eq_zero_snd {T : E →ₗ.[𝕜] F} (hT : Dense (T.
     {p : StrongDual 𝕜 F × StrongDual 𝕜 E} (hp : p ∈ dualAdjointGraph T) (hp1 : p.1 = 0) :
     p.2 = 0 := by
   refine ContinuousLinearMap.coeFn_injective ?_
-  refine hT.denseRange_val.equalizer p.2.continuous continuous_zero (funext fun x ↦ ?_)
+  refine hT.denseRange_subtypeVal.equalizer p.2.continuous continuous_zero (funext fun x ↦ ?_)
   have hx' := (mem_dualAdjointGraph_iff T p).mp hp x
   simp only [hp1] at hx'
   exact hx'.symm
@@ -184,7 +188,7 @@ theorem dualAdjoint_antitone {T S : E →ₗ.[𝕜] F} (hT : Dense (T.domain : S
   refine _root_.LinearPMap.le_of_le_graph ?_
   rw [dualAdjoint_graph, dualAdjoint_graph]
   intro p hp x
-  have hx := (mem_dualAdjointGraph_iff S p).mp hp ⟨(x : E), hTS.1 x.2⟩
+  have hx := (mem_dualAdjointGraph_iff S p).mp hp ⟨(x : E), hTS.1 x.property⟩
   rwa [← hTS.2 rfl] at hx
 
 /-- Kernel membership characterization for `PaperLib.LinearPMap.dualAdjoint`: `ψ ∈ ker T'` iff `ψ`
@@ -267,7 +271,7 @@ theorem IsClosable.dualAdjoint_closure {T : E →ₗ.[𝕜] F} (hTc : T.IsClosab
   refine _root_.LinearPMap.eq_of_eq_graph ?_
   rw [dualAdjoint_graph, dualAdjoint_graph]
   refine le_antisymm (fun p hp x ↦ ?_) fun p hp ↦ ?_
-  · have hx := (mem_dualAdjointGraph_iff T.closure p).mp hp ⟨(x : E), T.le_closure.1 x.2⟩
+  · have hx := (mem_dualAdjointGraph_iff T.closure p).mp hp ⟨(x : E), T.le_closure.1 x.property⟩
     rwa [← T.le_closure.2 rfl] at hx
   · let Φ : E × F → 𝕜 := fun q ↦ p.1 q.2 - p.2 q.1
     have hΦ : Continuous Φ :=
@@ -298,13 +302,13 @@ theorem mem_dualAdjoint_domain_iff_continuous (T : E →ₗ.[𝕜] F) (hT : Dens
     have heq : ⇑((ψ : F →ₗ[𝕜] 𝕜).comp T.toFun) = η ∘ T.domain.subtype :=
       funext fun x ↦ hη x
     rw [heq]
-    exact η.continuous.comp continuous_subtype_val
+    exact η.continuous.comp continuous_subtypeVal
   · intro hcont
     let f : StrongDual 𝕜 T.domain := ⟨(ψ : F →ₗ[𝕜] 𝕜).comp T.toFun, hcont⟩
     refine ⟨f.extend T.domain.subtypeL, fun x ↦ ?_⟩
-    have hdense : DenseRange T.domain.subtypeL := hT.denseRange_val
+    have hdense : DenseRange T.domain.subtypeL := hT.denseRange_subtypeVal
     have hind : IsUniformInducing T.domain.subtypeL :=
-      isUniformEmbedding_subtype_val.isUniformInducing
+      isUniformEmbedding_subtypeVal.isUniformInducing
     exact (ContinuousLinearMap.extend_eq f hdense hind x).symm
 
 /-- A functional `ψ : StrongDual 𝕜 F` belongs to the domain of `dualAdjoint T hT` if and only if
@@ -429,7 +433,7 @@ noncomputable def dyadicWeightDomain : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2
     have hsmul : (fun n ↦ (2 : ℝ) ^ n * (c • x) n) =
         c • fun n ↦ (2 : ℝ) ^ n * x n := by
       ext n
-      simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       ring
     change Memℓp (fun n ↦ (2 : ℝ) ^ n * (c • x) n) 1
     rw [hsmul]
@@ -452,7 +456,7 @@ theorem mem_dyadicWeightDomain_iff (x : lp (fun _ : ℕ ↦ ℝ) 2) :
 noncomputable def dyadicWeightOp : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : ℕ ↦ ℝ) 1 where
   domain := dyadicWeightDomain
   toFun :=
-    { toFun := fun x ↦ ⟨fun n ↦ (2 : ℝ) ^ n * (x : lp (fun _ : ℕ ↦ ℝ) 2) n, x.2⟩
+    { toFun := fun x ↦ ⟨fun n ↦ (2 : ℝ) ^ n * (x : lp (fun _ : ℕ ↦ ℝ) 2) n, x.property⟩
       map_add' := fun x y ↦ by
         ext n
         change (2 : ℝ) ^ n * (x + y : lp (fun _ : ℕ ↦ ℝ) 2) n =
@@ -463,7 +467,7 @@ noncomputable def dyadicWeightOp : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (f
         ext n
         change (2 : ℝ) ^ n * (c • (x : lp (fun _ : ℕ ↦ ℝ) 2)) n =
           c * ((2 : ℝ) ^ n * (x : lp (fun _ : ℕ ↦ ℝ) 2) n)
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         ring }
 
 /-- Domain of `PaperLib.LinearPMap.dyadicWeightOp`. -/
@@ -545,7 +549,7 @@ theorem not_dense_dualAdjoint_dyadicWeightOp_domain :
     have hxn_mem : xn ∈ dyadicWeightOp.domain := single_mem_dyadicWeightOp_domain n 1
     have hTx : dyadicWeightOp ⟨xn, hxn_mem⟩ = ((2 : ℝ) ^ n) • e n := by
       ext k
-      rw [dyadicWeightOp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [dyadicWeightOp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       by_cases hkn : k = n
       · subst hkn
         simp [xn, e, lp.single_apply]

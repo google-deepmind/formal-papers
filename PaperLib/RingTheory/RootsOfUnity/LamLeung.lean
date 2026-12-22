@@ -59,6 +59,11 @@ extending the prime-power and minimal-length results of
 - `IsPrimitiveRoot.sum_pow_six_five_eq_zero`, `rootsOfUnity.sum_ne_zero_fifteen_seven`,
   `rootsOfUnity.sum_ne_zero_thirtyFive_six`: explicit composite vanishing witness at $n = 6$ and
   Frobenius-gap nonvanishing witnesses at $n = 15$ and $n = 35$.
+
+## References
+
+* Ronan Egan, Pádraig Ó Catháin, *On complete morphisms of Butson Hadamard matrices*,
+  arXiv:2610.28394 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -69,6 +69,11 @@ identification on rooted forests for antimagic labelings of trees and forests.
   `SimpleGraph.IsRootedForest.inducedWeight_pullbackIdentifyRoots_of_mem_roots`,
   `SimpleGraph.IsRootedForest.inducedWeight_pullbackIdentifyRoots_of_isLeaf_mem_roots`,
   `IsRootedForest.inducedWeight_pullbackIdentifyRoots_of_isLeaf_mem_roots_eq_parentEdge`.
+
+## References
+
+* Johnny Sierra, Daphne Der-Fen Liu, Jessica Toy, *Antimagic Labelings of Forests*,
+  arXiv:2307.16836 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,13 +157,13 @@ theorem IsTree.parentEdge_injective (hT : T.IsTree) (o : V) {v₁ v₂ : V} (hv�
 
 /-- The set of outgoing edges from `v` to its children in `(T, o)`. -/
 def IsTree.outEdgeSet (hT : T.IsTree) (o v : V) : Set T.edgeSet :=
-  {e : T.edgeSet | ∃ c : V, hT.IsChild o v c ∧ e.1 = s(v, c)}
+  {e : T.edgeSet | ∃ c : V, hT.IsChild o v c ∧ e.val = s(v, c)}
 
 lemma IsTree.outEdgeSet_def (hT : T.IsTree) (o v : V) :
-    hT.outEdgeSet o v = {e : T.edgeSet | ∃ c : V, hT.IsChild o v c ∧ e.1 = s(v, c)} := rfl
+    hT.outEdgeSet o v = {e : T.edgeSet | ∃ c : V, hT.IsChild o v c ∧ e.val = s(v, c)} := rfl
 
 @[simp, grind =] lemma IsTree.mem_outEdgeSet_iff (hT : T.IsTree) {o v : V} {e : T.edgeSet} :
-    e ∈ hT.outEdgeSet o v ↔ ∃ c : V, hT.IsChild o v c ∧ e.1 = s(v, c) := Iff.rfl
+    e ∈ hT.outEdgeSet o v ↔ ∃ c : V, hT.IsChild o v c ∧ e.val = s(v, c) := Iff.rfl
 
 /-- The `Finset` of outgoing edges from `v` in a finite-edge rooted tree `(T, o)`. -/
 noncomputable def IsTree.outEdgeFinset (hT : T.IsTree) [Finite T.edgeSet] (o v : V) :
@@ -193,10 +198,11 @@ noncomputable def IsTree.outEdgeSetEquivChildren (hT : T.IsTree) (o v : V) :
     hT.outEdgeSet o v ≃ hT.children o v := by
   refine (Equiv.ofBijective
     (fun c : hT.children o v ↦
-      (⟨⟨s(v, c.1), T.mem_edgeSet.mpr c.2.adj⟩, ⟨c.1, c.2, rfl⟩⟩ : hT.outEdgeSet o v))
+      (⟨⟨s(v, c.val), T.mem_edgeSet.mpr c.property.adj⟩, ⟨c.val, c.property, rfl⟩⟩ : hT.outEdgeSet
+          o v))
     ⟨?_, ?_⟩).symm
   · intro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ h
-    rcases Sym2.eq_iff.mp (congrArg (fun x : hT.outEdgeSet o v ↦ x.1.1) h) with
+    rcases Sym2.eq_iff.mp (congrArg (fun x : hT.outEdgeSet o v ↦ x.val.val) h) with
       ⟨_, h12⟩ | ⟨h1, _⟩
     · exact Subtype.ext h12
     · exact absurd h1 hc₂.ne
@@ -204,7 +210,7 @@ noncomputable def IsTree.outEdgeSetEquivChildren (hT : T.IsTree) (o v : V) :
 
 @[simp] lemma IsTree.outEdgeSetEquivChildren_symm_apply_coe (hT : T.IsTree) (o v : V)
     (c : hT.children o v) :
-    (((hT.outEdgeSetEquivChildren o v).symm c).1 : Sym2 V) = s(v, c.1) := rfl
+    (((hT.outEdgeSetEquivChildren o v).symm c).val : Sym2 V) = s(v, c.val) := rfl
 
 /-- The outgoing degree of `v` equals `(hT.children o v).ncard`. -/
 theorem IsTree.outDegree_eq_ncard_children (hT : T.IsTree) (o v : V) :
@@ -264,7 +270,7 @@ theorem IsTree.iUnion_outEdgeSet_eq_univ (hT : T.IsTree) (o : V) :
 /-- Canonical bijection between `T.edgeSet` and the sigma-type of outgoing edge sets. -/
 noncomputable def IsTree.edgeEquivSigmaOutEdgeSet (hT : T.IsTree) (o : V) :
     T.edgeSet ≃ Σ v : V, hT.outEdgeSet o v := by
-  refine (Equiv.ofBijective (fun p : Σ v : V, hT.outEdgeSet o v ↦ p.2.1) ⟨?_, ?_⟩).symm
+  refine (Equiv.ofBijective (fun p : Σ v : V, hT.outEdgeSet o v ↦ p.2.val) ⟨?_, ?_⟩).symm
   · rintro ⟨u, e₁, he₁⟩ ⟨v, _, he₂⟩ h; dsimp only at h; subst h
     by_cases huv : u = v
     · subst huv; rfl
@@ -277,7 +283,7 @@ noncomputable def IsTree.edgeEquivSigmaOutEdgeSet (hT : T.IsTree) (o : V) :
 
 @[simp] lemma IsTree.edgeEquivSigmaOutEdgeSet_symm_apply (hT : T.IsTree) (o : V)
     (p : Σ v : V, hT.outEdgeSet o v) :
-    (hT.edgeEquivSigmaOutEdgeSet o).symm p = p.2.1 := rfl
+    (hT.edgeEquivSigmaOutEdgeSet o).symm p = p.2.val := rfl
 
 /-- On a `[Fintype V]` tree, the sum of `hT.outDegree o v` over all vertices equals
 `T.edgeSet.ncard`. -/
@@ -307,9 +313,9 @@ theorem IsTree.inducedWeight_root_eq_sum_outEdgeFinset {M : Type*} [AddCommMonoi
   rw [inducedWeight_def]; congr 1; ext e
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, IsTree.mem_outEdgeFinset_iff,
     IsTree.mem_outEdgeSet_iff]
-  refine ⟨fun he ↦ ?_, fun ⟨c, _, he⟩ ↦ ⟨e.2, he ▸ Sym2.mem_mk_left o c⟩⟩
+  refine ⟨fun he ↦ ?_, fun ⟨c, _, he⟩ ↦ ⟨e.property, he ▸ Sym2.mem_mk_left o c⟩⟩
   obtain ⟨c, hc⟩ := Sym2.mem_iff_exists.mp he.2
-  exact ⟨c, ⟨T.mem_edgeSet.mp (hc ▸ e.2), hT.isAncestor_root o c⟩, hc⟩
+  exact ⟨c, ⟨T.mem_edgeSet.mp (hc ▸ e.property), hT.isAncestor_root o c⟩, hc⟩
 
 /-- At any non-root vertex `v ≠ o`, `T.inducedWeight f v` decomposes into `f (hT.parentEdge o hv)`
 plus the sum of `f` over `hT.outEdgeFinset o v`. -/
@@ -324,21 +330,21 @@ theorem IsTree.inducedWeight_ne_root_eq_parentEdge_add_sum_outEdgeFinset {M : Ty
     · exact (hT.isChild_treeParent hv).ne hpv
     · have hl1 := hc.vertexLength_eq; have hl2 := hT.vertexLength_treeParent_add_one hv
       rw [hpc] at hl2; omega
-  have hins : (Set.toFinite {e : T.edgeSet | e.1 ∈ T.incidenceSet v}).toFinset =
+  have hins : (Set.toFinite {e : T.edgeSet | e.val ∈ T.incidenceSet v}).toFinset =
       insert (hT.parentEdge o hv) (hT.outEdgeFinset o v) := by
     ext e
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
       IsTree.mem_outEdgeFinset_iff, IsTree.mem_outEdgeSet_iff]
     refine ⟨fun he ↦ ?_, fun h ↦ ?_⟩
     · obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-      rcases (hT.adj_iff_isChild_or_isChild (o := o)).mp (T.mem_edgeSet.mp (hw ▸ e.2)) with
+      rcases (hT.adj_iff_isChild_or_isChild (o := o)).mp (T.mem_edgeSet.mp (hw ▸ e.property)) with
         hvc | hwv
       · exact Or.inr ⟨w, hvc, hw⟩
       · exact Or.inl (Subtype.ext (hw.trans (by
           rw [IsTree.parentEdge_coe, (hT.treeParent_eq_iff hv).mpr hwv, Sym2.eq_swap])))
     · rcases h with rfl | ⟨c, _, he⟩
-      · exact ⟨(hT.parentEdge o hv).2, Sym2.mem_mk_right _ v⟩
-      · exact ⟨e.2, he ▸ Sym2.mem_mk_left v c⟩
+      · exact ⟨(hT.parentEdge o hv).property, Sym2.mem_mk_right _ v⟩
+      · exact ⟨e.property, he ▸ Sym2.mem_mk_left v c⟩
   rw [inducedWeight_def, hins, Finset.sum_insert (f := (f : T.edgeSet → M)) hnotMem]
 
 /-- A bijective edge labeling `f : T.EdgeLabeling ℕ` of a rooted tree `(T, o)` is a **zero-sum
@@ -410,10 +416,10 @@ private lemma exists_bijOn_of_ncard_eq {α : Type*} {s : Set α} {t : Set ℕ}
   have _ : Finite t := ht.to_subtype
   let eqv : s ≃ t := (Finite.equivFinOfCardEq (Nat.card_coe_set_eq s)).trans
     (Finite.equivFinOfCardEq ((Nat.card_coe_set_eq t).trans hcard.symm)).symm
-  let g : α → ℕ := fun a ↦ if ha : a ∈ s then (eqv ⟨a, ha⟩).1 else 0
-  refine ⟨g, fun a ha ↦ by simp only [g, ha, ↓reduceDIte]; exact (eqv ⟨a, ha⟩).2,
+  let g : α → ℕ := fun a ↦ if ha : a ∈ s then (eqv ⟨a, ha⟩).val else 0
+  refine ⟨g, fun a ha ↦ by simp only [g, ha, ↓reduceDIte]; exact (eqv ⟨a, ha⟩).property,
     fun a₁ ha₁ a₂ ha₂ heq ↦ ?_,
-    fun x hx ↦ ⟨(eqv.symm ⟨x, hx⟩).1, (eqv.symm ⟨x, hx⟩).2, by simp [g]⟩⟩
+    fun x hx ↦ ⟨(eqv.symm ⟨x, hx⟩).val, (eqv.symm ⟨x, hx⟩).property, by simp [g]⟩⟩
   simp only [g, ha₁, ha₂, ↓reduceDIte] at heq
   exact congrArg Subtype.val (eqv.injective (Subtype.ext heq))
 
@@ -450,7 +456,7 @@ private lemma exists_bijOn_pin_subset {α : Type*} {s E₀ : Set α} {t B₀ : S
 
 private lemma exists_bijOn_sigma_of_partition_pin_subset {V E : Type*} [Finite V] [Finite E]
     (outSet : V → Set E) (eqv : E ≃ Σ v : V, outSet v)
-    (heqv_symm : ∀ p : Σ v : V, outSet v, eqv.symm p = p.2.1) (D : V → Finset ℕ)
+    (heqv_symm : ∀ p : Σ v : V, outSet v, eqv.symm p = p.2.val) (D : V → Finset ℕ)
     (hdisj : ((Set.toFinite {v : V | 1 ≤ (outSet v).ncard}).toFinset : Set V).PairwiseDisjoint D)
     (hbiUnion : ((Set.toFinite {v : V | 1 ≤ (outSet v).ncard}).toFinset).biUnion D =
       Finset.Icc 1 (Set.univ : Set E).ncard)
@@ -490,7 +496,7 @@ private lemma exists_bijOn_sigma_of_partition_pin_subset {V E : Type*} [Finite V
   have he_mem : ∀ e : E, e ∈ outSet (eqv e).1 := fun e ↦ by
     let p := eqv e
     have hval : (p.2 : E) = e := (heqv_symm p).symm.trans (Equiv.symm_apply_apply eqv e)
-    have hp2 : (p.2 : E) ∈ outSet p.1 := p.2.2
+    have hp2 : (p.2 : E) ∈ outSet p.1 := p.2.property
     rwa [hval] at hp2
   refine ⟨f, ⟨fun e _ ↦ ?_, fun e₁ _ e₂ _ hfeq ↦ ?_, fun x hx ↦ ?_⟩, hf_img, hf_pin⟩
   · let v := (eqv e).1
@@ -638,15 +644,15 @@ private lemma IsRootedForest.adj_iff_forestParent (hF : F.IsRootedForest roots) 
 
 /-- The set of outgoing edges from `v` to its children in a rooted forest `(F, roots)`. -/
 def IsRootedForest.outEdgeSet (hF : F.IsRootedForest roots) (v : V) : Set F.edgeSet :=
-  {e : F.edgeSet | ∃ c : V, c ∉ roots ∧ hF.forestParent c = v ∧ e.1 = s(v, c)}
+  {e : F.edgeSet | ∃ c : V, c ∉ roots ∧ hF.forestParent c = v ∧ e.val = s(v, c)}
 
 lemma IsRootedForest.outEdgeSet_def (hF : F.IsRootedForest roots) (v : V) :
     hF.outEdgeSet v =
-      {e : F.edgeSet | ∃ c : V, c ∉ roots ∧ hF.forestParent c = v ∧ e.1 = s(v, c)} := rfl
+      {e : F.edgeSet | ∃ c : V, c ∉ roots ∧ hF.forestParent c = v ∧ e.val = s(v, c)} := rfl
 
 @[simp, grind =] lemma IsRootedForest.mem_outEdgeSet_iff (hF : F.IsRootedForest roots)
     {v : V} {e : F.edgeSet} :
-    e ∈ hF.outEdgeSet v ↔ ∃ c : V, c ∉ roots ∧ hF.forestParent c = v ∧ e.1 = s(v, c) := Iff.rfl
+    e ∈ hF.outEdgeSet v ↔ ∃ c : V, c ∉ roots ∧ hF.forestParent c = v ∧ e.val = s(v, c) := Iff.rfl
 
 /-- The `Finset` of outgoing edges from `v` in a finite-edge rooted forest `(F, roots)`. -/
 noncomputable def IsRootedForest.outEdgeFinset (hF : F.IsRootedForest roots) [Finite F.edgeSet]
@@ -681,12 +687,12 @@ private noncomputable def IsRootedForest.outEdgeSetEquivChildren (hF : F.IsRoote
     (v : V) : hF.outEdgeSet v ≃ {c : V // c ∉ roots ∧ hF.forestParent c = v} := by
   refine (Equiv.ofBijective
     (fun c : {c : V // c ∉ roots ∧ hF.forestParent c = v} ↦
-      (⟨⟨s(v, c.1), F.mem_edgeSet.mpr (by
-        have hadj := (hF.adj_forestParent_of_notMem_roots c.2.1).symm
-        rwa [c.2.2] at hadj)⟩, ⟨c.1, c.2.1, c.2.2, rfl⟩⟩ : hF.outEdgeSet v))
+      (⟨⟨s(v, c.val), F.mem_edgeSet.mpr (by
+        have hadj := (hF.adj_forestParent_of_notMem_roots c.property.1).symm
+        rwa [c.property.2] at hadj)⟩, ⟨c.val, c.property.1, c.property.2, rfl⟩⟩ : hF.outEdgeSet v))
     ⟨?_, ?_⟩).symm
   · intro ⟨c₁, hc₁, hp₁⟩ ⟨c₂, hc₂, hp₂⟩ h
-    rcases Sym2.eq_iff.mp (congrArg (fun x : hF.outEdgeSet v ↦ x.1.1) h) with
+    rcases Sym2.eq_iff.mp (congrArg (fun x : hF.outEdgeSet v ↦ x.val.val) h) with
       ⟨_, h12⟩ | ⟨h1, _⟩
     · exact Subtype.ext h12
     · have hadj := hF.adj_forestParent_of_notMem_roots hc₂
@@ -750,7 +756,7 @@ theorem IsRootedForest.iUnion_outEdgeSet_eq_univ (hF : F.IsRootedForest roots) :
 /-- Canonical bijection between `F.edgeSet` and the sigma-type of forest outgoing edge sets. -/
 noncomputable def IsRootedForest.edgeEquivSigmaOutEdgeSet (hF : F.IsRootedForest roots) :
     F.edgeSet ≃ Σ v : V, hF.outEdgeSet v := by
-  refine (Equiv.ofBijective (fun p : Σ v : V, hF.outEdgeSet v ↦ p.2.1) ⟨?_, ?_⟩).symm
+  refine (Equiv.ofBijective (fun p : Σ v : V, hF.outEdgeSet v ↦ p.2.val) ⟨?_, ?_⟩).symm
   · rintro ⟨u, e₁, he₁⟩ ⟨v, _, he₂⟩ h; dsimp only at h; subst h
     by_cases huv : u = v
     · subst huv; rfl
@@ -763,7 +769,7 @@ noncomputable def IsRootedForest.edgeEquivSigmaOutEdgeSet (hF : F.IsRootedForest
 
 @[simp] lemma IsRootedForest.edgeEquivSigmaOutEdgeSet_symm_apply (hF : F.IsRootedForest roots)
     (p : Σ v : V, hF.outEdgeSet v) :
-    hF.edgeEquivSigmaOutEdgeSet.symm p = p.2.1 := rfl
+    hF.edgeEquivSigmaOutEdgeSet.symm p = p.2.val := rfl
 
 /-- On a finite rooted forest, the sum of `hF.outDegree v` over `{v | 1 ≤ hF.outDegree v}` equals
 `F.edgeSet.ncard`. -/
@@ -790,9 +796,10 @@ theorem IsRootedForest.inducedWeight_of_mem_roots_eq_sum_outEdgeFinset {M : Type
   rw [inducedWeight_def]; congr 1; ext e
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, IsRootedForest.mem_outEdgeFinset_iff,
     IsRootedForest.mem_outEdgeSet_iff]
-  refine ⟨fun he ↦ ?_, fun ⟨c, _, _, he⟩ ↦ ⟨e.2, he ▸ Sym2.mem_mk_left r c⟩⟩
+  refine ⟨fun he ↦ ?_, fun ⟨c, _, _, he⟩ ↦ ⟨e.property, he ▸ Sym2.mem_mk_left r c⟩⟩
   obtain ⟨c, hc⟩ := Sym2.mem_iff_exists.mp he.2
-  rcases hF.adj_iff_forestParent.mp (F.mem_edgeSet.mp (hc ▸ e.2)) with ⟨hr', _⟩ | ⟨hc_not, hp⟩
+  rcases hF.adj_iff_forestParent.mp (F.mem_edgeSet.mp
+      (hc ▸ e.property)) with ⟨hr', _⟩ | ⟨hc_not, hp⟩
   · exact absurd hr hr'
   · exact ⟨c, hc_not, hp, hc⟩
 
@@ -812,20 +819,21 @@ theorem IsRootedForest.inducedWeight_of_notMem_roots_eq_parentEdge_add_sum_outEd
       have hd2 := hF.dist_forestParent_add_one hc
       have hroot := hF.rootOf_eq_of_adj (hF.adj_forestParent_of_notMem_roots hv)
       rw [hpc] at hd1 hroot; rw [hp, ← hroot] at hd2; omega
-  have hins : (Set.toFinite {e : F.edgeSet | e.1 ∈ F.incidenceSet v}).toFinset =
+  have hins : (Set.toFinite {e : F.edgeSet | e.val ∈ F.incidenceSet v}).toFinset =
       insert (hF.parentEdge hv) (hF.outEdgeFinset v) := by
     ext e
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
       IsRootedForest.mem_outEdgeFinset_iff, IsRootedForest.mem_outEdgeSet_iff]
     refine ⟨fun he ↦ ?_, fun h ↦ ?_⟩
     · obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-      rcases hF.adj_iff_forestParent.mp (F.mem_edgeSet.mp (hw ▸ e.2)) with ⟨_, hp⟩ | ⟨hw_not, hp⟩
+      rcases hF.adj_iff_forestParent.mp (F.mem_edgeSet.mp
+          (hw ▸ e.property)) with ⟨_, hp⟩ | ⟨hw_not, hp⟩
       · exact Or.inl (Subtype.ext
           (hw.trans (by rw [IsRootedForest.parentEdge_coe, hp, Sym2.eq_swap])))
       · exact Or.inr ⟨w, hw_not, hp, hw⟩
     · rcases h with rfl | ⟨c, _, _, he⟩
-      · exact ⟨(hF.parentEdge hv).2, Sym2.mem_mk_right _ v⟩
-      · exact ⟨e.2, he ▸ Sym2.mem_mk_left v c⟩
+      · exact ⟨(hF.parentEdge hv).property, Sym2.mem_mk_right _ v⟩
+      · exact ⟨e.property, he ▸ Sym2.mem_mk_left v c⟩
   rw [inducedWeight_def, hins, Finset.sum_insert (f := (f : F.edgeSet → M)) hnotMem]
 
 /-- A bijective edge labeling `f : F.EdgeLabeling ℕ` of a rooted forest `(F, roots)` is a
@@ -922,8 +930,8 @@ theorem IsRootedForest.exists_bijectiveEdgeLabeling_of_partition [Finite V]
     let f : F.EdgeLabeling ℕ := fun _ ↦ 0
     refine ⟨f, isBijectiveEdgeLabeling_iff.mpr ⟨fun e _ ↦ ?_, fun e _ ↦ ?_, fun x hx ↦ ?_⟩,
       fun v ↦ isEmptyElim v⟩
-    · exact Sym2.ind (fun u _ ↦ isEmptyElim u) e.1
-    · exact Sym2.ind (fun u _ ↦ isEmptyElim u) e.1
+    · exact Sym2.ind (fun u _ ↦ isEmptyElim u) e.val
+    · exact Sym2.ind (fun u _ ↦ isEmptyElim u) e.val
     · rw [h0] at hx; simp at hx
 
 end RootedForestLabeling
@@ -1159,7 +1167,7 @@ noncomputable def IsRootedForest.identifyRootsEdgeEquiv (hF : F.IsRootedForest r
 @[simp] lemma IsRootedForest.identifyRootsEdgeEquiv_apply_coe (hF : F.IsRootedForest roots)
     (e : F.edgeSet) :
     (hF.identifyRootsEdgeEquiv e : Sym2 (IdentifyRootsVertex roots)) =
-      e.1.map (identifyRootsMk roots) := rfl
+      e.val.map (identifyRootsMk roots) := rfl
 
 /-- `hF.identifyRoots.edgeSet` is finite whenever `F.edgeSet` is finite. -/
 instance instFiniteIdentifyRootsEdgeSet [Finite F.edgeSet] (hF : F.IsRootedForest roots) :
@@ -1406,7 +1414,7 @@ theorem IsRootedForest.inducedWeight_pullbackIdentifyRoots_of_notMem_roots {M : 
   refine Finset.sum_bij (fun e _ ↦ hF.identifyRootsEdgeEquiv e) (fun e he ↦ ?_)
     (fun _ _ _ _ h ↦ hF.identifyRootsEdgeEquiv.injective h) (fun e' he' ↦ ?_) (fun _ _ ↦ rfl)
   · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he ⊢
-    refine ⟨(hF.identifyRootsEdgeEquiv e).2, ?_⟩
+    refine ⟨(hF.identifyRootsEdgeEquiv e).property, ?_⟩
     rw [hF.identifyRootsEdgeEquiv_apply_coe]
     exact Sym2.mem_map.mpr ⟨u, he.2, rfl⟩
   · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he'
@@ -1415,7 +1423,7 @@ theorem IsRootedForest.inducedWeight_pullbackIdentifyRoots_of_notMem_roots {M : 
     have hmap := hF.identifyRootsEdgeEquiv_apply_coe (hF.identifyRootsEdgeEquiv.symm e')
     rw [hF.identifyRootsEdgeEquiv.apply_symm_apply] at hmap
     obtain ⟨w, hw, hwu⟩ := Sym2.mem_map.mp (hmap ▸ he'.2)
-    exact ⟨(hF.identifyRootsEdgeEquiv.symm e').2,
+    exact ⟨(hF.identifyRootsEdgeEquiv.symm e').property,
       (eq_identifyRootsMk_iff_of_notMem_roots hu).mp hwu ▸ hw⟩
 
 /-- At any root `r ∈ roots`, `F.inducedWeight (hF.pullbackIdentifyRoots f) r` equals the sum of
@@ -1442,7 +1450,7 @@ theorem IsRootedForest.inducedWeight_pullbackIdentifyRoots_of_isLeaf_mem_roots {
   have hsing : hF.outEdgeFinset r = {⟨s(r, w'), F.mem_edgeSet.mpr hadj⟩} := by
     ext e; simp only [hF.mem_outEdgeFinset_iff, hF.mem_outEdgeSet_iff, Finset.mem_singleton]
     refine ⟨fun ⟨c, _, _, he⟩ ↦ ?_, fun h ↦ ⟨w', hw', hp, congrArg Subtype.val h⟩⟩
-    have hcw : c = w' := hl.eq_of_adj (F.mem_edgeSet.mp (he ▸ e.2)) hadj
+    have hcw : c = w' := hl.eq_of_adj (F.mem_edgeSet.mp (he ▸ e.property)) hadj
     exact Subtype.ext (he.trans (by rw [hcw]))
   rw [hsing, Finset.sum_singleton]
 

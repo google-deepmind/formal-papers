@@ -66,6 +66,12 @@ single-crossing stochastic dominance order:
   `MeasureTheory.isSymmetricSmoothingDensity_unitTentKernel`,
   `MeasureTheory.isSymmetricSmoothingDensity_wideBoxKernel`,
   `MeasureTheory.cmAbsSmooth_unitTentKernel_le_wideBoxKernel`.
+
+## References
+
+* Jan Harold Alcantara, Chieu Thanh Nguyen, Takayuki Okuno, Akiko Takeda, Jein-Shan Chen,
+  *Unified Smoothing Approach for Best Hyperparameter Selection Problem Using a Bilevel
+  Optimization Strategy*, arXiv:2110.12630 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -66,6 +66,11 @@ cases, and sharpness counterexamples proved under standard Lean axioms:
 - `Matrix.exists_fin_two_not_crouzeix_bound_of_lt_two`, `Matrix.not_exists_crouzeix_const_lt_two`,
   `Matrix.not_exists_spectrum_spectral_const`,
   `Matrix.not_exists_real_numericalRange_spectral_const`.
+
+## References
+
+* Mohamed Amine Aouichaoui, Ryan O'Loughlin, *Sharp spectral constants for scaled $q$-numerical
+  ranges*, arXiv:2608.09866 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -118,7 +123,8 @@ theorem holoCalc_eq_evalOnOpen
   obtain ⟨C, hC, hCU, hnull⟩ := exists_isSpectralCycle_spectrum hU hTU
   have hCin : C.IsIn (U \ spectrum ℂ A) := Cycle.isIn_iff.mpr fun z hz ↦
     ⟨Cycle.isIn_iff.mp hCU hz, spectrum.notMem_iff.mpr
-      ((A.mem_resolventSet_toPMap_top_iff z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz))⟩
+      ((A.mem_continuousResolventSet_toPMap_top_iff z).mp
+        (Cycle.isIn_iff.mp hC.isIn_resolventSet hz))⟩
   rw [holoCalc_eq_rieszIntegral hU hf hC hCU hnull, LinearPMap.rieszIntegral_def,
     A.evalOnOpen_def,
     TauCeti.holomorphicCalculusOn_eq_integral A ⟨U, hU⟩ hTU
@@ -127,7 +133,8 @@ theorem holoCalc_eq_evalOnOpen
   refine Cycle.integral_congr fun s hs ↦ ?_
   have hsU : s ∈ U := (Cycle.isIn_iff.mp hCU) hs
   have hsR : s ∈ _root_.resolventSet ℂ A :=
-    (A.mem_resolventSet_toPMap_top_iff s).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
+    (A.mem_continuousResolventSet_toPMap_top_iff s).mp
+      (Cycle.isIn_iff.mp hC.isIn_resolventSet hs)
   have hext : TauCeti.HolomorphicFunctions.extend
       (TauCeti.HolomorphicFunctions.of ⟨U, hU⟩ f hf) s = f s := by
     simpa [TauCeti.HolomorphicFunctions.of_apply] using

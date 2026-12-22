@@ -16,10 +16,12 @@ import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Abelian.Projective.Ext
+import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 import PaperLib.RingTheory.RegularLocalRing.Syzygy
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.Algebra.Homology.Ext.LeftDerived
+import TauCeti.Algebra.Homology.Ext.Projective.Resolution
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -86,7 +88,7 @@ private lemma isSMulRegular_of_projective {f : A} (hf : IsSMulRegular A f)
   have h2 : s x = s y := by
     ext i
     have hi := congrArg (fun g : X →₀ A ↦ g i) h1
-    simpa [Finsupp.smul_apply] using hf hi
+    simpa [smul_apply] using hf hi
   rw [← hs x, ← hs y, h2]
 
 /-- The submodule `f • ⊤` of an `A`-module `X`. -/
@@ -466,11 +468,11 @@ private lemma exists_snake_lift (f : A) (hf : IsSMulRegular A f)
       ((ModuleCat.restrictScalars.{w} (Ideal.Quotient.mk (Ideal.span {f}))).obj M))
     (z : resZ₁ f P) :
     ∃ p : P.complex.X 1 × P.complex.X 0,
-      (Submodule.Quotient.mk p.1 : ModQuot f (P.complex.X 1)) = z.1 ∧
+      (Submodule.Quotient.mk p.1 : ModQuot f (P.complex.X 1)) = z.val ∧
       f • p.2 = (P.complex.d 1 0).hom p.1 := by
-  obtain ⟨y, hy⟩ := Submodule.mkQ_surjective (spanSmulTop f (P.complex.X 1)) z.1
-  have hy' : (Submodule.Quotient.mk y : ModQuot f (P.complex.X 1)) = z.1 := hy
-  obtain ⟨x, hx, _⟩ := exists_unique_smul_d1 f hf P y (hy'.symm ▸ z.2)
+  obtain ⟨y, hy⟩ := Submodule.mkQ_surjective (spanSmulTop f (P.complex.X 1)) z.val
+  have hy' : (Submodule.Quotient.mk y : ModQuot f (P.complex.X 1)) = z.val := hy
+  obtain ⟨x, hx, _⟩ := exists_unique_smul_d1 f hf P y (hy'.symm ▸ z.property)
   exact ⟨(y, x), hy', hx⟩
 
 /-- The connecting map `π : Z₁ →ₗ[B] M` identifying `Z₁ / B₁ = H₁(C_•) ≅ M`. -/
@@ -503,7 +505,7 @@ private noncomputable def resSnake (f : A) (hf : IsSMulRegular A f)
       have hwd := resSnake_wellDefined f hf P p2.1 (a • p1.1) p2.2 (a • p1.2)
         (by
           rw [h2.1]
-          change (Ideal.Quotient.mk (Ideal.span {f}) a) • z.1 = Submodule.Quotient.mk (a • p1.1)
+          change (Ideal.Quotient.mk (Ideal.span {f}) a) • z.val = Submodule.Quotient.mk (a • p1.1)
           rw [← h1.1, modQuot_smul_mk])
         h2.2 (by rw [smul_comm, h1.2, map_smul])
       exact hwd.trans (map_smul (resAugA f P) a p1.2) }
@@ -603,7 +605,7 @@ private abbrev ses₂ (f : A) {M : ModuleCat.{w} (A ⧸ Ideal.span {f})}
   ShortComplex.mk
     (ModuleCat.ofHom (resZ₁ f P).subtype)
     (ModuleCat.ofHom ((resD f P 0).hom.rangeRestrict))
-    (ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext x.2))
+    (ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext x.property))
 
 omit [Small.{w} A] in
 private lemma ses₂_shortExact (f : A) {M : ModuleCat.{w} (A ⧸ Ideal.span {f})}
@@ -612,7 +614,7 @@ private lemma ses₂_shortExact (f : A) {M : ModuleCat.{w} (A ⧸ Ideal.span {f}
     (ses₂ f P).ShortExact :=
   { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mpr fun x ↦
       ⟨fun hx ↦ ⟨⟨x, congrArg Subtype.val hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ by
-        rw [← hy]; exact Subtype.ext y.2⟩
+        rw [← hy]; exact Subtype.ext y.property⟩
     mono_f := (ModuleCat.mono_iff_injective _).mpr Subtype.val_injective
     epi_g := (ModuleCat.epi_iff_surjective _).mpr fun ⟨_, ⟨x, hx⟩⟩ ↦ ⟨x, Subtype.ext hx⟩ }
 
@@ -949,7 +951,7 @@ theorem eisenbudOperator_mapExactFunctor_restrictScalars
   let ψ₁ : P.complex.X 1 ⟶ RφA.obj (P'.complex.X 1) := Projective.factorThru d1ToKer d1'ToKer
   have hψ₁ : ∀ u : P.complex.X 1,
       (P'.complex.d 1 0).hom (ψ₁ u) = (ψ₀ ((P.complex.d 1 0).hom u) : P'.complex.X 0) := fun u ↦ by
-    have h := congrArg (fun g : P.complex.X 1 ⟶ ModuleCat.of A kerAug' ↦ (g u).1)
+    have h := congrArg (fun g : P.complex.X 1 ⟶ ModuleCat.of A kerAug' ↦ (g u).val)
       (Projective.factorThru_comp d1ToKer d1'ToKer)
     exact h
   let psiBar0 : resObj f P 0 ⟶ RφB.obj (resObj (φA f) P' 0) :=
@@ -1203,7 +1205,7 @@ theorem projectiveDimension_ne_top_of_quotient_regularSequence
             rw [List.take_add_one, List.getElem?_eq_getElem hk_lt, Option.toList_some]
           rw [← h1]
           have hsplit : rs = rs.take (k + 1) ++ rs.drop (k + 1) := (List.take_append_drop _ _).symm
-          have hw := hrs.1
+          have hw := hrs.toIsWeaklyRegular
           rw [hsplit] at hw
           exact (RingTheory.Sequence.isWeaklyRegular_append_iff S _ _).mp hw |>.1
         exact (RingTheory.Sequence.IsWeaklyRegular.isLeftRegular_mk_ofList htake).isSMulRegular
@@ -1212,7 +1214,7 @@ theorem projectiveDimension_ne_top_of_quotient_regularSequence
           (List.getElem_cons_eraseIdx_perm hk_lt).symm.trans
             (List.perm_append_singleton f (rs.eraseIdx k)).symm
         exact (RingTheory.Sequence.IsWeaklyRegular.isLeftRegular_mk_ofList
-          (IsLocalRing.isRegular_of_perm hrs hperm).1).isSMulRegular
+          (IsLocalRing.isRegular_of_perm hrs hperm).toIsWeaklyRegular).isSMulRegular
       let φA : Rk →+* Sk := Ideal.Quotient.factor (ofList_take_le_ofList_eraseIdx rs hk_lt)
       have hφAf : φA fk = fk' := rfl
       let Bk := Rk ⧸ Ideal.span {fk}

@@ -60,6 +60,11 @@ convergent divisor-sum Lambert series identities:
 ## Formalization notes
 
 None.
+
+## References
+
+* Masato Kobayashi, *Applications of Ramanujan's work on Eisenstein series*, arXiv:2304.13978
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -745,7 +750,7 @@ private lemma summable_norm_lambert_prod {f : ℕ → ℕ → 𝕜} {s : ℕ}
     (hf : ∀ k m : ℕ, ‖f k m‖ ≤ (k : ℝ) ^ s) {q : 𝕜} (hq : ‖q‖ < 1) :
     Summable fun p : ℕ+ × ℕ+ ↦ ‖f p.1 p.2 * q ^ ((p.1 : ℕ) * p.2)‖ := by
   have hsigma : Summable fun c : (n : ℕ+) × (n : ℕ).divisorsAntidiagonal ↦
-      ‖f c.2.1.1 c.2.1.2 * q ^ (c.2.1.1 * c.2.1.2)‖ := by
+      ‖f c.2.val.1 c.2.val.2 * q ^ (c.2.val.1 * c.2.val.2)‖ := by
     rw [summable_sigma_of_nonneg fun _ ↦ norm_nonneg _]
     refine ⟨fun n ↦ (hasSum_fintype _).summable, ?_⟩
     simp only [tsum_fintype, Finset.univ_eq_attach]
@@ -839,7 +844,7 @@ theorem hasSum_lambert_sigma {q : 𝕜} (hq : ‖q‖ < 1) (s : ℕ) :
   have hf : ∀ k m : ℕ, ‖(k : 𝕜) ^ s‖ ≤ (k : ℝ) ^ s := fun k _ ↦ norm_natCast_pow_le k s
   have hlhs : ∀ k : ℕ+, HasSum (fun m : ℕ+ ↦ (k : 𝕜) ^ s * q ^ ((k : ℕ) * (m : ℕ)))
       ((k : 𝕜) ^ s * q ^ (k : ℕ) / (1 - q ^ (k : ℕ))) := fun k ↦ by
-    have hr := norm_pow_lt_one_pos hq k.2
+    have hr := norm_pow_lt_one_pos hq k.property
     rw [mul_div_assoc]
     exact ((hasSum_pnat_geom_mul hr).mul_left ((k : 𝕜) ^ s)).congr_fun fun m ↦ by
       rw [← pow_mul]
@@ -874,7 +879,7 @@ theorem hasSum_lambert_altSigma {q : 𝕜} (hq : ‖q‖ < 1) (s : ℕ) :
   have hlhs : ∀ k : ℕ+, HasSum
       (fun m : ℕ+ ↦ (-1 : 𝕜) ^ ((k : ℕ) - 1) * (k : 𝕜) ^ s * q ^ ((k : ℕ) * (m : ℕ)))
       ((-1 : 𝕜) ^ ((k : ℕ) - 1) * (k : 𝕜) ^ s * q ^ (k : ℕ) / (1 - q ^ (k : ℕ))) := fun k ↦ by
-    have hr := norm_pow_lt_one_pos hq k.2
+    have hr := norm_pow_lt_one_pos hq k.property
     rw [mul_div_assoc]
     exact ((hasSum_pnat_geom_mul hr).mul_left
       ((-1 : 𝕜) ^ ((k : ℕ) - 1) * (k : 𝕜) ^ s)).congr_fun fun m ↦ by
@@ -905,7 +910,7 @@ theorem hasSum_lambert_oddSignSigma {q : 𝕜} (hq : ‖q‖ < 1) (s : ℕ) :
   have hlhs : ∀ k : ℕ+, HasSum
       (fun m : ℕ+ ↦ (-1 : 𝕜) ^ ((m : ℕ) - 1) * (k : 𝕜) ^ s * q ^ ((k : ℕ) * (m : ℕ)))
       ((k : 𝕜) ^ s * q ^ (k : ℕ) / (1 + q ^ (k : ℕ))) := fun k ↦ by
-    have hr := norm_pow_lt_one_pos hq k.2
+    have hr := norm_pow_lt_one_pos hq k.property
     rw [mul_div_assoc]
     exact ((hasSum_pnat_neg_geom_mul hr).mul_left ((k : 𝕜) ^ s)).congr_fun fun m ↦ by
       rw [← pow_mul, ← mul_assoc, mul_comm ((k : 𝕜) ^ s)]

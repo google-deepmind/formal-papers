@@ -47,6 +47,11 @@ under relative entropy) of `Y.map Real.exp` onto the Birkhoff polytope `doublySt
 * `Matrix.contDiff_sinkhorn`, `Matrix.sinkhornFDerivZeroCLM`, `Matrix.sinkhornFDerivZeroCLM_apply`,
   `Matrix.hasFDerivAt_sinkhorn_zero`: real-analyticity (`ContDiff ℝ ⊤`) of `Matrix.sinkhorn`
   via the gauge-fixed implicit function theorem, and its Fréchet derivative at `0`.
+
+## References
+
+* Michela Lapenna, Rita Fioresi, Bahman Gharesifard, *Sinkhorn doubly stochastic attention rank
+  decay analysis*, arXiv:2604.07925 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Matrix

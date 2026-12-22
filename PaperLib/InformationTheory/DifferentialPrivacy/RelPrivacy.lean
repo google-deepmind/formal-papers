@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.InformationTheory.DifferentialPrivacy.Defs
+public import PaperLib.InformationTheory.DifferentialPrivacy.Indistinguishability
 public import PaperLib.InformationTheory.DifferentialPrivacy.LaplaceMechanism
 
 import PaperLib.Statistics.HighDimensional.MetricFano
@@ -13,18 +14,19 @@ import PaperLib.Statistics.HighDimensional.MetricFano
 /-!
 # Relation-Indexed Differential Privacy, Group Privacy, and Differentially Private Fano Bounds
 
-Generalizes differential privacy to arbitrary binary adjacency relations `Adj : D → D → Prop`,
+Generalizes differential privacy to arbitrary binary adjacency relations `Adj : D → D → Prop`
+(factoring `InformationTheory.IsRelDifferentiallyPrivate` onto `InformationTheory.IsRelApproxDP`),
 develops $k$-step and distance-indexed group privacy along `AdjChain`, proves the
 Acharya--Sun--Zhang $(\varepsilon, \delta)$-differentially private Fano multiple-testing and
-combined classical/DP semimetric minimax lower bounds, and provides positive (`Fin 3` / `Bool`)
-and group-privacy sharpness witnesses. All results are proved unconditionally under standard Lean
-axioms.
+combined classical/DP semimetric minimax lower bounds, and provides sharpness witnesses for
+Laplace sensitivity and $k$-step group privacy. All results are proved unconditionally under
+standard Lean axioms.
 
 ## Main definitions
 
 * `InformationTheory.IsRelDifferentiallyPrivate`: $(\varepsilon, \delta)$-differential privacy of
   a randomized mechanism $M : D \to \mathrm{Measure}\,Y$ with respect to an arbitrary binary
-  relation `Adj : D → D → Prop`.
+  relation `Adj : D → D → Prop`, defined as `InformationTheory.IsRelApproxDP Adj M ε δ`.
 
 ## Main results
 
@@ -50,11 +52,10 @@ axioms.
   `InformationTheory.dp_fano_minimaxRisk_erisk_lower_bound`: Acharya--Sun--Zhang
   $(\varepsilon, \delta)$-DP Fano testing and combined classical/DP semimetric minimax lower
   bounds.
-* `InformationTheory.exists_isRelDifferentiallyPrivate_and_dp_fano_witness`,
-  `InformationTheory.not_isRelDifferentiallyPrivate_laplaceScalar_half`,
+* `InformationTheory.not_isRelDifferentiallyPrivate_laplaceScalar_half`,
   `InformationTheory.not_isApproxIndistinguishable_adjChain_sharp`,
-  `InformationTheory.not_isApproxIndistinguishable_adjChain_delta_sharp`: positive three-hypothesis
-  Fano witness and sharpness counterexamples for Laplace sensitivity and $k$-step group privacy.
+  `InformationTheory.not_isApproxIndistinguishable_adjChain_delta_sharp`: sharpness
+  counterexamples for Laplace sensitivity and $k$-step group privacy.
 
 ## References
 
@@ -69,6 +70,8 @@ axioms.
 * Y. Polyanskiy and Y. Wu, *Information Theory: From Coding to Learning*, Cambridge University
   Press, Cambridge, 2025, `doi:10.1017/9781108966351`, ISBN `978-1-108-83290-8`,
   `Zbl 1561.94001`.
+* T. Tony Cai, Abhinav Chakraborty, Yichen Wang, *Optimal Differentially Private Ranking from
+  Pairwise Comparisons*, arXiv:2507.09388 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -95,7 +98,7 @@ variable {D Y : Type*} [MeasurableSpace Y]
 wrt $\mathrm{Adj}$ if $M(x) \approx_{\varepsilon, \delta} M(x')$ whenever $\mathrm{Adj}(x, x')$. -/
 @[expose] def IsRelDifferentiallyPrivate (Adj : D → D → Prop) (M : D → Measure Y) (ε δ : ℝ) :
     Prop :=
-  ∀ ⦃x x' : D⦄, Adj x x' → IsApproxIndistinguishable ε δ (M x) (M x')
+  IsRelApproxDP Adj M ε δ
 
 /-- Unfolding formula for `InformationTheory.IsRelDifferentiallyPrivate`. -/
 lemma isRelDifferentiallyPrivate_def (Adj : D → D → Prop) (M : D → Measure Y) (ε δ : ℝ) :
@@ -112,31 +115,31 @@ lemma isRelDifferentiallyPrivate_iff (Adj : D → D → Prop) (M : D → Measure
 lemma IsRelDifferentiallyPrivate.mono {Adj : D → D → Prop} {M : D → Measure Y}
     {ε₁ ε₂ δ₁ δ₂ : ℝ} (h : IsRelDifferentiallyPrivate Adj M ε₁ δ₁)
     (hε : ε₁ ≤ ε₂) (hδ : δ₁ ≤ δ₂) : IsRelDifferentiallyPrivate Adj M ε₂ δ₂ :=
-  fun _ _ hAdj ↦ (h hAdj).mono hε hδ
+  IsRelApproxDP.mono h hε hδ
 
 /-- Antitonicity in the adjacency relation: weakening $\mathrm{Adj}$ preserves privacy. -/
 lemma IsRelDifferentiallyPrivate.mono_rel {Adj₁ Adj₂ : D → D → Prop} {M : D → Measure Y}
     {ε δ : ℝ} (h : IsRelDifferentiallyPrivate Adj₂ M ε δ)
     (hrel : ∀ ⦃x x' : D⦄, Adj₁ x x' → Adj₂ x x') : IsRelDifferentiallyPrivate Adj₁ M ε δ :=
-  fun _ _ hAdj ↦ h (hrel hAdj)
+  IsRelApproxDP.anti_rel h hrel
 
 /-- Any constant finite-measure mechanism is $(0, 0)$-private wrt every $\mathrm{Adj}$. -/
 lemma isRelDifferentiallyPrivate_const (Adj : D → D → Prop) (P : Measure Y) [IsFiniteMeasure P] :
     IsRelDifferentiallyPrivate Adj (fun _ ↦ P) 0 0 :=
-  fun _ _ _ ↦ isApproxIndistinguishable_zero_zero_refl P
+  isRelApproxDP_const Adj P
 
 /-- Any constant finite-measure mechanism is $(\varepsilon, \delta)$-private when
 $\varepsilon, \delta \ge 0$. -/
 lemma isRelDifferentiallyPrivate_const_of_nonneg (Adj : D → D → Prop) (P : Measure Y)
     [IsFiniteMeasure P] {ε δ : ℝ} (hε : 0 ≤ ε) (hδ : 0 ≤ δ) :
     IsRelDifferentiallyPrivate Adj (fun _ ↦ P) ε δ :=
-  (isRelDifferentiallyPrivate_const Adj P).mono hε hδ
+  isRelApproxDP_const_of_nonneg Adj P hε hδ
 
 /-- Measurable post-processing invariance for relation-indexed differential privacy. -/
 theorem IsRelDifferentiallyPrivate.map {Y' : Type*} [MeasurableSpace Y'] {Adj : D → D → Prop}
     {M : D → Measure Y} {ε δ : ℝ} (h : IsRelDifferentiallyPrivate Adj M ε δ) {f : Y → Y'}
     (hf : Measurable f) : IsRelDifferentiallyPrivate Adj (fun x ↦ (M x).map f) ε δ :=
-  fun _ _ hAdj ↦ (h hAdj).map hf
+  IsRelApproxDP.map h hf
 
 /-- Probability mixtures preserve $(\varepsilon, \delta)$-differential privacy when finite. -/
 theorem IsRelDifferentiallyPrivate.bind {S : Type*} [MeasurableSpace S] {ν : Measure S}
@@ -160,8 +163,8 @@ end CoreAPI
 `IsRelDifferentiallyPrivate AdjacentDatasets`. -/
 theorem isDifferentiallyPrivate_iff_isRelDifferentiallyPrivate {Z Y : Type*} [MeasurableSpace Y]
     {n : ℕ} (A : (Fin n → Z) → Measure Y) (ε δ : ℝ) :
-    IsDifferentiallyPrivate A ε δ ↔ IsRelDifferentiallyPrivate AdjacentDatasets A ε δ := by
-  rw [isDifferentiallyPrivate_iff, isRelDifferentiallyPrivate_iff]
+    IsDifferentiallyPrivate A ε δ ↔ IsRelDifferentiallyPrivate AdjacentDatasets A ε δ :=
+  isDifferentiallyPrivate_iff_isRelApproxDP A ε δ
 
 section LaplaceMechanisms
 
@@ -812,11 +815,11 @@ private lemma bernoulliBoolMeasure_real_bool {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p 
   simp [bernoulliBoolMeasure, Measure.real, ENNReal.toReal_ofReal hp0,
     ENNReal.toReal_ofReal (sub_nonneg.mpr hp1)]
 
-/-- Positive witness on `Fin 3` and `Bool`: constructs three distinct Bernoulli distributions on
-`Bool`, a non-constant $(\log 2, 1/1000)$-private Markov kernel $M : \mathrm{Bool} \leadsto
-\mathrm{Fin}\,3$ under `(· ≠ ·)`, and certifies via `dp_fano_testing_lower_bound` and
-`dp_fano_minimaxRisk_lower_bound` testing and minimax risk lower bounds of $0.448$ and $0.224$. -/
-theorem exists_isRelDifferentiallyPrivate_and_dp_fano_witness :
+-- Positive non-vacuity witness on `Fin 3` and `Bool`: constructs three distinct Bernoulli
+-- distributions on `Bool`, a non-constant `(log 2, 1/1000)`-private Markov kernel
+-- `M : Bool ↝ Fin 3` under `(· ≠ ·)`, and certifies via `dp_fano_testing_lower_bound` and
+-- `dp_fano_minimaxRisk_lower_bound` testing and minimax risk lower bounds of `0.448` and `0.224`.
+private theorem exists_isRelDifferentiallyPrivate_and_dp_fano_witness :
     ∃ (P : Fin 3 → Measure Bool) (M : Kernel Bool (Fin 3)),
       (∀ i, IsProbabilityMeasure (P i)) ∧ IsMarkovKernel M ∧ M true ≠ M false ∧
       IsRelDifferentiallyPrivate (· ≠ ·) M (Real.log 2) (1 / 1000) ∧
@@ -988,26 +991,27 @@ $(0, \delta')$-indistinguishability between $0$ and $k$ for all $\delta' < k \de
 theorem not_isApproxIndistinguishable_adjChain_delta_sharp {k : ℕ} {δ : ℝ}
     (hδ : 0 ≤ δ) (hkδ : (k : ℝ) * δ ≤ 1) :
     ∃ M : Fin (k + 1) → Measure Bool,
-      let Adj : Fin (k + 1) → Fin (k + 1) → Prop := fun i j ↦ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
+      let Adj : Fin (k + 1) → Fin (k + 1) → Prop := fun i j ↦ i.val + 1 = j.val ∨ j.val + 1 = i.val
       (∀ i, IsProbabilityMeasure (M i)) ∧ IsRelDifferentiallyPrivate Adj M 0 δ ∧
       AdjChain Adj k ⟨0, Nat.zero_lt_succ k⟩ ⟨k, Nat.lt_succ_self k⟩ ∧
       ∀ δ' < (k : ℝ) * δ, ¬ IsApproxIndistinguishable 0 δ'
         (M ⟨0, Nat.zero_lt_succ k⟩) (M ⟨k, Nat.lt_succ_self k⟩) := by
-  let M : Fin (k + 1) → Measure Bool := fun i ↦ bernoulliBoolMeasure ((i.1 : ℝ) * δ)
-  let Adj : Fin (k + 1) → Fin (k + 1) → Prop := fun i j ↦ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
-  have hmem : ∀ i : Fin (k + 1), 0 ≤ (i.1 : ℝ) * δ ∧ (i.1 : ℝ) * δ ≤ 1 := fun i ↦
-    ⟨mul_nonneg (Nat.cast_nonneg i.1) hδ,
-      (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.lt_succ_iff.mp i.2) hδ).trans hkδ⟩
+  let M : Fin (k + 1) → Measure Bool := fun i ↦ bernoulliBoolMeasure ((i.val : ℝ) * δ)
+  let Adj : Fin (k + 1) → Fin (k + 1) → Prop := fun i j ↦ i.val + 1 = j.val ∨ j.val + 1 = i.val
+  have hmem : ∀ i : Fin (k + 1), 0 ≤ (i.val : ℝ) * δ ∧ (i.val : ℝ) * δ ≤ 1 := fun i ↦
+    ⟨mul_nonneg (Nat.cast_nonneg i.val) hδ,
+      (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.lt_succ_iff.mp i.isLt) hδ).trans hkδ⟩
   have hM_prob : ∀ i, IsProbabilityMeasure (M i) :=
     fun i ↦ isProbabilityMeasure_bernoulliBoolMeasure (hmem i).1 (hmem i).2
   have hDP : IsRelDifferentiallyPrivate Adj M 0 δ := fun i j hadj ↦ by
     have _ := hM_prob i; have _ := hM_prob j
-    have hdiff : |(i.1 : ℝ) * δ - (j.1 : ℝ) * δ| = δ := by
+    have hdiff : |(i.val : ℝ) * δ - (j.val : ℝ) * δ| = δ := by
       rcases hadj with h | h
-      · have hj : (j.1 : ℝ) = (i.1 : ℝ) + 1 := by exact_mod_cast h.symm
-        rw [hj, show (i.1 : ℝ) * δ - ((i.1 : ℝ) + 1) * δ = -δ by ring, abs_neg, abs_of_nonneg hδ]
-      · have hi : (i.1 : ℝ) = (j.1 : ℝ) + 1 := by exact_mod_cast h.symm
-        rw [hi, show ((j.1 : ℝ) + 1) * δ - (j.1 : ℝ) * δ = δ by ring, abs_of_nonneg hδ]
+      · have hj : (j.val : ℝ) = (i.val : ℝ) + 1 := by exact_mod_cast h.symm
+        rw [hj, show (i.val : ℝ) * δ - ((i.val : ℝ) + 1) * δ =
+            -δ by ring, abs_neg, abs_of_nonneg hδ]
+      · have hi : (i.val : ℝ) = (j.val : ℝ) + 1 := by exact_mod_cast h.symm
+        rw [hi, show ((j.val : ℝ) + 1) * δ - (j.val : ℝ) * δ = δ by ring, abs_of_nonneg hδ]
     rw [isApproxIndistinguishable_iff_forall]; intro E _
     rw [approxIndistinguishableReal_iff, Real.exp_zero, one_mul, one_mul]
     by_cases ht : true ∈ E <;> by_cases hf : false ∈ E

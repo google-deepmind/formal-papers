@@ -91,14 +91,14 @@ theorem rightCosetMul_mk (R : Subgroup G) (g x : G) :
 @[simp]
 theorem rightCosetMul_one (R : Subgroup G) : rightCosetMul R (1 : G) = id := by
   funext q
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h x => simp [rightCosetMul_mk]
 
 /-- Composition of right translations on $R \backslash G$. -/
 theorem rightCosetMul_mul (R : Subgroup G) (g₁ g₂ : G)
     (q : Quotient (QuotientGroup.rightRel R)) :
     rightCosetMul R g₂ (rightCosetMul R g₁ q) = rightCosetMul R (g₁ * g₂) q := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h x => simp [rightCosetMul_mk, mul_assoc]
 
 end RightCoset
@@ -130,7 +130,7 @@ theorem isOpenQuotientMap_rightCosetMk [IsTopologicalGroup G] (R : Subgroup G) :
   rw [isOpen_coinduced]
   have hpre : (Quotient.mk' (s := QuotientGroup.rightRel R) :
       G → Quotient (QuotientGroup.rightRel R)) ⁻¹'
-      (Quotient.mk'' '' U) = ⋃ r : R, (Homeomorph.mulLeft r.1) '' U := by
+      (Quotient.mk'' '' U) = ⋃ r : R, (Homeomorph.mulLeft r.val) '' U := by
     ext g
     simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, Homeomorph.coe_mulLeft]
     refine ⟨fun ⟨u, hu, hgu⟩ ↦ ?_, fun ⟨r, u, hu, hru⟩ ↦ ?_⟩
@@ -138,9 +138,9 @@ theorem isOpenQuotientMap_rightCosetMk [IsTopologicalGroup G] (R : Subgroup G) :
         u, hu, inv_mul_cancel_right g u⟩
     · refine ⟨u, hu, Quotient.sound' (QuotientGroup.rightRel_apply.mpr ?_)⟩
       rw [← hru, mul_inv_cancel_right]
-      exact r.2
+      exact r.property
   rw [hpre]
-  exact isOpen_iUnion fun r ↦ (Homeomorph.mulLeft r.1).isOpenMap U hU
+  exact isOpen_iUnion fun r ↦ (Homeomorph.mulLeft r.val).isOpenMap U hU
 
 /-- A Borel measure $\nu$ on $R \backslash G$ is a **right-invariant quotient measure** if it is
 nonzero, finite on compact sets, and invariant under right translation by every $g \in G$. -/
@@ -224,10 +224,10 @@ theorem rightTranslate_mem_compactEquivSmoothSubmodule [IsTopologicalGroup G]
 def compactEquivSmoothRightLinearEquiv [IsTopologicalGroup G] (R : Subgroup G)
     (χ : R →* ℂ) (g₀ : G) :
     compactEquivSmoothSubmodule R χ ≃ₗ[ℂ] compactEquivSmoothSubmodule R χ where
-  toFun f := ⟨fun g ↦ f.1 (g * g₀), rightTranslate_mem_compactEquivSmoothSubmodule f.2 g₀⟩
+  toFun f := ⟨fun g ↦ f.val (g * g₀), rightTranslate_mem_compactEquivSmoothSubmodule f.property g₀⟩
   invFun f :=
-    ⟨fun g ↦ f.1 (g * g₀⁻¹),
-      rightTranslate_mem_compactEquivSmoothSubmodule f.2 g₀⁻¹⟩
+    ⟨fun g ↦ f.val (g * g₀⁻¹),
+      rightTranslate_mem_compactEquivSmoothSubmodule f.property g₀⁻¹⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
   left_inv f := Subtype.ext <| funext fun g ↦ by simp [mul_assoc]
@@ -254,28 +254,28 @@ $R \backslash G$ for $f_1, f_2 \in C_c^\infty(R \backslash G, \chi)$ when $\chi$
 noncomputable def quotientInnerIntegrand {R : Subgroup G} {χ : R →* ℂ} (hχ : IsUnitaryChar χ)
     (f₁ f₂ : compactEquivSmoothSubmodule R χ) :
     Quotient (QuotientGroup.rightRel R) → ℂ :=
-  Quotient.lift (fun g ↦ conj (f₁.1 g) * f₂.1 g) fun a b hab ↦ by
+  Quotient.lift (fun g ↦ conj (f₁.val g) * f₂.val g) fun a b hab ↦ by
     change QuotientGroup.rightRel R a b at hab
     rw [QuotientGroup.rightRel_apply] at hab
     let r : R := ⟨b * a⁻¹, hab⟩
     have hb : b = (r : G) * a := by simp [r]
-    rw [hb, f₁.2.2.1 r a, f₂.2.2.1 r a, map_mul]
-    calc conj (f₁.1 a) * f₂.1 a = 1 * (conj (f₁.1 a) * f₂.1 a) := (one_mul _).symm
-      _ = (conj (χ r) * χ r) * (conj (f₁.1 a) * f₂.1 a) := by rw [hχ.conj_mul_self r]
-      _ = conj (χ r) * conj (f₁.1 a) * (χ r * f₂.1 a) := by ring
+    rw [hb, f₁.property.2.1 r a, f₂.property.2.1 r a, map_mul]
+    calc conj (f₁.val a) * f₂.val a = 1 * (conj (f₁.val a) * f₂.val a) := (one_mul _).symm
+      _ = (conj (χ r) * χ r) * (conj (f₁.val a) * f₂.val a) := by rw [hχ.conj_mul_self r]
+      _ = conj (χ r) * conj (f₁.val a) * (χ r * f₂.val a) := by ring
 
 /-- Evaluation of `quotientInnerIntegrand` on the coset of $g \in G$ equals
 $\overline{f_1(g)} f_2(g)$. -/
 @[simp, grind =]
 theorem quotientInnerIntegrand_mk {R : Subgroup G} {χ : R →* ℂ} (hχ : IsUnitaryChar χ)
     (f₁ f₂ : compactEquivSmoothSubmodule R χ) (g : G) :
-    quotientInnerIntegrand hχ f₁ f₂ (Quotient.mk'' g) = conj (f₁.1 g) * f₂.1 g := rfl
+    quotientInnerIntegrand hχ f₁ f₂ (Quotient.mk'' g) = conj (f₁.val g) * f₂.val g := rfl
 
 /-- For a unitary character $\chi$, `quotientInnerIntegrand` is continuous on $R \backslash G$. -/
 theorem continuous_quotientInnerIntegrand {R : Subgroup G} {χ : R →* ℂ}
     (hχ : IsUnitaryChar χ) (f₁ f₂ : compactEquivSmoothSubmodule R χ) :
     Continuous (quotientInnerIntegrand hχ f₁ f₂) :=
-  ((continuous_star.comp f₁.2.1.continuous).mul f₂.2.1.continuous).quotient_lift _
+  ((continuous_star.comp f₁.property.1.continuous).mul f₂.property.1.continuous).quotient_lift _
 
 /-- When $R \backslash G$ is Hausdorff, `quotientInnerIntegrand` has compact support on
 $R \backslash G$. -/
@@ -283,13 +283,13 @@ theorem hasCompactSupport_quotientInnerIntegrand {R : Subgroup G} {χ : R →* �
     (hχ : IsUnitaryChar χ) [T2Space (Quotient (QuotientGroup.rightRel R))]
     (f₁ f₂ : compactEquivSmoothSubmodule R χ) :
     HasCompactSupport (quotientInnerIntegrand hχ f₁ f₂) := by
-  obtain ⟨C, hC, hs⟩ := f₁.2.2.2
+  obtain ⟨C, hC, hs⟩ := f₁.property.2.2
   have hK : IsCompact (Quotient.mk'' '' C : Set (Quotient (QuotientGroup.rightRel R))) :=
     hC.image continuous_quotient_mk'
   refine HasCompactSupport.of_support_subset_isCompact hK fun q hq ↦ ?_
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h g =>
-    have hfg : f₁.1 g ≠ 0 := by
+    have hfg : f₁.val g ≠ 0 := by
       intro h0
       apply hq
       simp [quotientInnerIntegrand_mk, h0]
@@ -327,12 +327,12 @@ noncomputable def unitaryIndPreCore {R : Subgroup G} {χ : R →* ℂ} (hχ : Is
     rw [← integral_conj]
     congr 1
     funext q
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h g => simp [quotientInnerIntegrand_mk, mul_comm]
   re_inner_nonneg f := by
     rw [← integral_re (integrable_quotientInnerIntegrand hχ f f)]
     refine integral_nonneg fun q ↦ ?_
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h g =>
       rw [quotientInnerIntegrand_mk, mul_comm, Complex.mul_conj]
       exact Complex.normSq_nonneg _
@@ -340,7 +340,7 @@ noncomputable def unitaryIndPreCore {R : Subgroup G} {χ : R →* ℂ} (hχ : Is
     have hfun : ∀ q, quotientInnerIntegrand hχ (f₁ + f₂) f₃ q =
         quotientInnerIntegrand hχ f₁ f₃ q +
           quotientInnerIntegrand hχ f₂ f₃ q := fun q ↦ by
-      induction q using Quotient.inductionOn' with
+      induction q using Quotient.inductionOn with
       | h g => simp [quotientInnerIntegrand_mk, add_mul]
     simp_rw [hfun]
     exact integral_add (integrable_quotientInnerIntegrand hχ f₁ f₃)
@@ -348,7 +348,7 @@ noncomputable def unitaryIndPreCore {R : Subgroup G} {χ : R →* ℂ} (hχ : Is
   smul_left f₁ f₂ c := by
     have hfun : ∀ q, quotientInnerIntegrand hχ (c • f₁) f₂ q =
         conj c * quotientInnerIntegrand hχ f₁ f₂ q := fun q ↦ by
-      induction q using Quotient.inductionOn' with
+      induction q using Quotient.inductionOn with
       | h g => simp [quotientInnerIntegrand_mk, mul_assoc]
     simp_rw [hfun]
     exact integral_const_mul _ _
@@ -524,7 +524,7 @@ noncomputable def unitaryIndPreRightIso [IsTopologicalGroup G]
               (compactEquivSmoothRightLinearEquiv R χ g₀ f) q).re) =
             (fun q ↦ (quotientInnerIntegrand hχ f f q).re) ∘ rightCosetMul R g₀ := by
           funext q
-          induction q using Quotient.inductionOn' with
+          induction q using Quotient.inductionOn with
           | h g => simp [quotientInnerIntegrand_mk, rightCosetMul_mk]
         rw [hcomp]
         have hmeas : MeasurableEmbedding (rightCosetMul R g₀) :=
@@ -663,13 +663,13 @@ theorem unitaryIndRep_isUnitarilyEquiv_of_dense_isometry [IsTopologicalGroup G]
     (hD₁_dense : Dense (unitaryIndOfSmooth hχ₁ ν₁ '' (D₁ : Set _)))
     (hD₂_dense : Dense (unitaryIndOfSmooth hχ₂ ν₂ '' (D₂ : Set _)))
     (hD₁_inv : ∀ (g : G) (f : D₁),
-      compactEquivSmoothRightLinearEquiv R₁ χ₁ g f.1 ∈ D₁)
+      compactEquivSmoothRightLinearEquiv R₁ χ₁ g f.val ∈ D₁)
     (U₀ : D₁ ≃ₗ[ℂ] D₂)
     (hU₀_norm : ∀ f : D₁,
-      ‖unitaryIndOfSmooth hχ₂ ν₂ (U₀ f).1‖ = ‖unitaryIndOfSmooth hχ₁ ν₁ f.1‖)
+      ‖unitaryIndOfSmooth hχ₂ ν₂ (U₀ f).val‖ = ‖unitaryIndOfSmooth hχ₁ ν₁ f.val‖)
     (hU₀_equiv : ∀ (g : G) (f : D₁),
-      (U₀ ⟨compactEquivSmoothRightLinearEquiv R₁ χ₁ g f.1, hD₁_inv g f⟩).1 =
-        compactEquivSmoothRightLinearEquiv R₂ χ₂ g (U₀ f).1) :
+      (U₀ ⟨compactEquivSmoothRightLinearEquiv R₁ χ₁ g f.val, hD₁_inv g f⟩).val =
+        compactEquivSmoothRightLinearEquiv R₂ χ₂ g (U₀ f).val) :
     (unitaryIndRep hχ₁ hν₁).IsUnitarilyEquiv (unitaryIndRep hχ₂ hν₂) := by
   let V₁ := UnitaryIndSpace R₁ χ₁ hχ₁ ν₁
   let V₂ := UnitaryIndSpace R₂ χ₂ hχ₂ ν₂
@@ -689,12 +689,12 @@ theorem unitaryIndRep_isUnitarilyEquiv_of_dense_isometry [IsTopologicalGroup G]
   rintro _ ⟨f, rfl⟩
   change U (unitaryIndRep hχ₁ hν₁ g (e₁ f)) = unitaryIndRep hχ₂ hν₂ g (U (e₁ f))
   rw [hU_eq,
-    show e₁ f = unitaryIndOfSmooth hχ₁ ν₁ f.1 from rfl,
-    show e₂ (U₀ f) = unitaryIndOfSmooth hχ₂ ν₂ (U₀ f).1 from rfl,
+    show e₁ f = unitaryIndOfSmooth hχ₁ ν₁ f.val from rfl,
+    show e₂ (U₀ f) = unitaryIndOfSmooth hχ₂ ν₂ (U₀ f).val from rfl,
     unitaryIndRep_apply_smooth, unitaryIndRep_apply_smooth]
-  let fg : D₁ := ⟨compactEquivSmoothRightLinearEquiv R₁ χ₁ g f.1, hD₁_inv g f⟩
+  let fg : D₁ := ⟨compactEquivSmoothRightLinearEquiv R₁ χ₁ g f.val, hD₁_inv g f⟩
   change U (e₁ fg) =
-    unitaryIndOfSmooth hχ₂ ν₂ (compactEquivSmoothRightLinearEquiv R₂ χ₂ g (U₀ f).1)
+    unitaryIndOfSmooth hχ₂ ν₂ (compactEquivSmoothRightLinearEquiv R₂ χ₂ g (U₀ f).val)
   rw [hU_eq]
   exact congrArg (unitaryIndOfSmooth hχ₂ ν₂) (hU₀_equiv g f)
 
@@ -718,12 +718,12 @@ theorem unitaryIndRep_isUnitarilyEquiv_of_smul [IsTopologicalGroup G]
   have hα_norm : ‖α‖ = (Real.sqrt (c : ℝ))⁻¹ := by simp [α]
   let U₀ : (⊤ : Submodule ℂ (compactEquivSmoothSubmodule R χ)) ≃ₗ[ℂ]
       (⊤ : Submodule ℂ (compactEquivSmoothSubmodule R χ)) :=
-    { toFun := fun f ↦ ⟨α • f.1, True.intro⟩
-      invFun := fun f ↦ ⟨α⁻¹ • f.1, True.intro⟩
+    { toFun := fun f ↦ ⟨α • f.val, True.intro⟩
+      invFun := fun f ↦ ⟨α⁻¹ • f.val, True.intro⟩
       map_add' := fun _ _ ↦ Subtype.ext (smul_add α _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (smul_comm _ _ _)
-      left_inv := fun f ↦ Subtype.ext (inv_smul_smul₀ hα_ne f.1)
-      right_inv := fun f ↦ Subtype.ext (smul_inv_smul₀ hα_ne f.1) }
+      left_inv := fun f ↦ Subtype.ext (inv_smul_smul₀ hα_ne f.val)
+      right_inv := fun f ↦ Subtype.ext (smul_inv_smul₀ hα_ne f.val) }
   have hd₁ : Dense (unitaryIndOfSmooth hχ ν₁ ''
       ((⊤ : Submodule ℂ (compactEquivSmoothSubmodule R χ)) : Set _)) := by
     have hrange : unitaryIndOfSmooth hχ ν₁ ''
@@ -744,15 +744,15 @@ theorem unitaryIndRep_isUnitarilyEquiv_of_smul [IsTopologicalGroup G]
     exact UniformSpace.Completion.denseRange_coe
   refine unitaryIndRep_isUnitarilyEquiv_of_dense_isometry hχ hχ hν₁ hν₂ ⊤ ⊤ hd₁ hd₂
     (fun _ _ ↦ True.intro) U₀ (fun f ↦ ?_) (fun g f ↦ Subtype.ext <| funext fun x ↦ rfl)
-  have hsq : ‖unitaryIndOfSmooth hχ ν₂ (U₀ f).1‖ ^ 2 = ‖unitaryIndOfSmooth hχ ν₁ f.1‖ ^ 2 := by
-    change ‖unitaryIndOfSmooth hχ ν₂ (α • f.1)‖ ^ 2 = ‖unitaryIndOfSmooth hχ ν₁ f.1‖ ^ 2
+  have hsq : ‖unitaryIndOfSmooth hχ ν₂ (U₀ f).val‖ ^ 2 = ‖unitaryIndOfSmooth hχ ν₁ f.val‖ ^ 2 := by
+    change ‖unitaryIndOfSmooth hχ ν₂ (α • f.val)‖ ^ 2 = ‖unitaryIndOfSmooth hχ ν₁ f.val‖ ^ 2
     rw [map_smul, norm_smul, mul_pow, hα_norm, inv_pow, Real.sq_sqrt hc_pos.le,
       norm_sq_unitaryIndOfSmooth, norm_sq_unitaryIndOfSmooth, hsmul,
       integral_smul_measure, ENNReal.coe_toReal, smul_eq_mul, ← mul_assoc,
       inv_mul_cancel₀ hc_pos.ne', one_mul]
-  nlinarith [norm_nonneg (unitaryIndOfSmooth hχ ν₂ (U₀ f).1),
-    norm_nonneg (unitaryIndOfSmooth hχ ν₁ f.1),
-    sq_nonneg (‖unitaryIndOfSmooth hχ ν₂ (U₀ f).1‖ - ‖unitaryIndOfSmooth hχ ν₁ f.1‖)]
+  nlinarith [norm_nonneg (unitaryIndOfSmooth hχ ν₂ (U₀ f).val),
+    norm_nonneg (unitaryIndOfSmooth hχ ν₁ f.val),
+    sq_nonneg (‖unitaryIndOfSmooth hχ ν₂ (U₀ f).val‖ - ‖unitaryIndOfSmooth hχ ν₁ f.val‖)]
 
 end HilbertCompletion
 

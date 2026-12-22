@@ -63,6 +63,11 @@ lemma under Martin's Axiom, and the monotone-sequence sandwiching lemma under $\
   `Cardinal.exists_uncountable_monotone_sandwiched_pos`
 - `Set.almostContained_even_univ`, `Set.not_almostContained_univ_even`,
   `Set.isPseudoIntersection_univ_empty`, `Set.not_isTower_zero`
+
+## References
+
+* Florent P. Baudier, Christian Rosendal, *Abstract embeddability ranks*, arXiv:2305.13505
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,21 +274,21 @@ theorem exists_tower_le_continuum :
   let μ : Ordinal.{0} := κ.ord
   have hstop : ∃ α : Ordinal.{0}, α < μ ∧ towerBuild α = none := by
     by_contra! hsome
-    have hget : ∀ x : μ.ToType, ∃ S : Set ℕ, towerBuild x.toOrd.1 = some S := fun x ↦
-      Option.ne_none_iff_exists'.mp (hsome x.toOrd.1 x.toOrd.2)
+    have hget : ∀ x : μ.ToType, ∃ S : Set ℕ, towerBuild x.toOrd.val = some S := fun x ↦
+      Option.ne_none_iff_exists'.mp (hsome x.toOrd.val x.toOrd.property)
     choose g hg using hget
     have hg_inj : Function.Injective g := fun x y hxy ↦ by
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · obtain ⟨D, hD, _, hsub, hdiff⟩ := towerBuild_spec (hg y)
-        have hmem : g x ∈ {T : Set ℕ | ∃ β < y.toOrd.1, towerBuild β = some T} :=
-          ⟨x.toOrd.1, Ordinal.ToType.mk.symm.strictMono hlt, hg x⟩
+        have hmem : g x ∈ {T : Set ℕ | ∃ β < y.toOrd.val, towerBuild β = some T} :=
+          ⟨x.toOrd.val, Ordinal.ToType.mk.symm.strictMono hlt, hg x⟩
         have hDA : Set.AlmostContained D (g y) :=
           (hD.2 (g x) hmem).mono_right (by rw [hxy])
         exact hdiff (Set.almostContained_iff.mp hDA)
       · obtain ⟨D, hD, _, hsub, hdiff⟩ := towerBuild_spec (hg x)
-        have hmem : g y ∈ {T : Set ℕ | ∃ β < x.toOrd.1, towerBuild β = some T} :=
-          ⟨y.toOrd.1, Ordinal.ToType.mk.symm.strictMono hgt, hg y⟩
+        have hmem : g y ∈ {T : Set ℕ | ∃ β < x.toOrd.val, towerBuild β = some T} :=
+          ⟨y.toOrd.val, Ordinal.ToType.mk.symm.strictMono hgt, hg y⟩
         have hDA : Set.AlmostContained D (g x) :=
           (hD.2 (g y) hmem).mono_right (by rw [← hxy])
         exact hdiff (Set.almostContained_iff.mp hDA)
@@ -301,14 +306,14 @@ theorem exists_tower_le_continuum :
   have hα₀_card : α₀.card ≤ 𝔠 := by
     rw [← Order.lt_succ_iff]
     exact lt_ord.mp hα₀_lt
-  have hprev_some : ∀ i : Set.Iio α₀, ∃ S : Set ℕ, towerBuild i.1 = some S := fun i ↦
-    Option.ne_none_iff_exists'.mp fun hnone ↦ hα₀_min i.1 hnone i.2
+  have hprev_some : ∀ i : Set.Iio α₀, ∃ S : Set ℕ, towerBuild i.val = some S := fun i ↦
+    Option.ne_none_iff_exists'.mp fun hnone ↦ hα₀_min i.val hnone i.property
   choose A hA using hprev_some
   refine ⟨α₀, A, hα₀_card, fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩
   · obtain ⟨_, -, hinf, -, -⟩ := towerBuild_spec (hA i)
     exact hinf
   · obtain ⟨D, hD, _, hsub, _⟩ := towerBuild_spec (hA j)
-    have hmem : A i ∈ {T : Set ℕ | ∃ β < j.1, towerBuild β = some T} := ⟨i.1, hij, hA i⟩
+    have hmem : A i ∈ {T : Set ℕ | ∃ β < j.val, towerBuild β = some T} := ⟨i.val, hij, hA i⟩
     exact (hD.2 (A i) hmem).mono_left hsub
   · rintro ⟨D, hD⟩
     have hEq : towerBuild α₀ = none := hα₀_none
@@ -478,7 +483,7 @@ theorem towerNumber_le_boundingNumber : towerNumber ≤ boundingNumber := by
   have hα_card : α.card < towerNumber := by simpa [α] using hlt
   have hmk : #α.ToType = #F := by simp [α]
   obtain ⟨e₀⟩ := Cardinal.eq.mp hmk
-  let f : Set.Iio α → ℕ → ℕ := fun ξ ↦ (e₀ (Ordinal.ToType.mk ξ)).1
+  let f : Set.Iio α → ℕ → ℕ := fun ξ ↦ (e₀ (Ordinal.ToType.mk ξ)).val
   have hf_surj : ∀ h ∈ F, ∃ ξ : Set.Iio α, f ξ = h := fun h hh ↦ by
     refine ⟨Ordinal.ToType.mk.symm (e₀.symm ⟨h, hh⟩), ?_⟩
     simp [f]
@@ -491,16 +496,16 @@ theorem towerNumber_le_boundingNumber : towerNumber ≤ boundingNumber := by
     monotone_nat_of_le_succ fun n ↦ le_max_left _ _
   classical
   let step : ∀ ξ : Set.Iio α, (∀ η : Set.Iio α, η < ξ → Set ℕ) → Set ℕ := fun ξ rec ↦
-    let A_prev : Set.Iio ξ.1 → Set ℕ := fun η ↦
-      rec ⟨η.1, Set.mem_Iio.mpr (η.2.trans ξ.2)⟩ (Subtype.mk_lt_mk.mpr η.2)
+    let A_prev : Set.Iio ξ.val → Set ℕ := fun η ↦
+      rec ⟨η.val, Set.mem_Iio.mpr (η.property.trans ξ.property)⟩ (Subtype.mk_lt_mk.mpr η.property)
     if h : (∀ η, (A_prev η).Infinite) ∧
         (∀ η₁ η₂, η₁ < η₂ → Set.AlmostContained (A_prev η₂) (A_prev η₁)) then
       let B : Set ℕ :=
         (exists_pseudoIntersection_of_lt_towerNumber
-          ((Ordinal.card_le_card ξ.2.le).trans_lt hα_card) A_prev h.1 h.2).choose
+          ((Ordinal.card_le_card ξ.property.le).trans_lt hα_card) A_prev h.1 h.2).choose
       have hB : Set.IsPseudoIntersection B (Set.range A_prev) :=
         (exists_pseudoIntersection_of_lt_towerNumber
-          ((Ordinal.card_le_card ξ.2.le).trans_lt hα_card) A_prev h.1 h.2).choose_spec
+          ((Ordinal.card_le_card ξ.property.le).trans_lt hα_card) A_prev h.1 h.2).choose_spec
       let a : ℕ → ℕ := Nat.rec (hB.1.exists_gt 0).choose fun _ prev ↦
         (hB.1.exists_gt (max prev (f' ξ prev))).choose
       Set.range a
@@ -515,19 +520,20 @@ theorem towerNumber_le_boundingNumber : towerNumber ≤ boundingNumber := by
     | h ξ ih =>
       have hA_eq : A ξ = step ξ (fun η _ ↦ A η) := hw.fix_eq step ξ
       dsimp only [step] at hA_eq
-      let A_prev : Set.Iio ξ.1 → Set ℕ := fun η ↦
-        A ⟨η.1, Set.mem_Iio.mpr (η.2.trans ξ.2)⟩
+      let A_prev : Set.Iio ξ.val → Set ℕ := fun η ↦
+        A ⟨η.val, Set.mem_Iio.mpr (η.property.trans ξ.property)⟩
       have hcond : (∀ η, (A_prev η).Infinite) ∧
           (∀ η₁ η₂, η₁ < η₂ → Set.AlmostContained (A_prev η₂) (A_prev η₁)) :=
-        ⟨fun η ↦ (ih ⟨η.1, Set.mem_Iio.mpr (η.2.trans ξ.2)⟩ (Subtype.mk_lt_mk.mpr η.2)).1,
-         fun η₁ η₂ hη ↦ (ih ⟨η₂.1, Set.mem_Iio.mpr (η₂.2.trans ξ.2)⟩
-           (Subtype.mk_lt_mk.mpr η₂.2)).2.1
-             ⟨η₁.1, Set.mem_Iio.mpr (η₁.2.trans ξ.2)⟩ (Subtype.mk_lt_mk.mpr hη)⟩
+        ⟨fun η ↦ (ih ⟨η.val, Set.mem_Iio.mpr (η.property.trans ξ.property)⟩
+            (Subtype.mk_lt_mk.mpr η.property)).1,
+         fun η₁ η₂ hη ↦ (ih ⟨η₂.val, Set.mem_Iio.mpr (η₂.property.trans ξ.property)⟩
+           (Subtype.mk_lt_mk.mpr η₂.property)).2.1
+             ⟨η₁.val, Set.mem_Iio.mpr (η₁.property.trans ξ.property)⟩ (Subtype.mk_lt_mk.mpr hη)⟩
       split_ifs at hA_eq with hnot
       swap
       · exact absurd hcond hnot
       let hex := exists_pseudoIntersection_of_lt_towerNumber
-        ((Ordinal.card_le_card ξ.2.le).trans_lt hα_card) A_prev hcond.1 hcond.2
+        ((Ordinal.card_le_card ξ.property.le).trans_lt hα_card) A_prev hcond.1 hcond.2
       let B : Set ℕ := hex.choose
       have hB : Set.IsPseudoIntersection B (Set.range A_prev) := hex.choose_spec
       let a : ℕ → ℕ := Nat.rec (hB.1.exists_gt 0).choose fun _ prev ↦
@@ -542,7 +548,7 @@ theorem towerNumber_le_boundingNumber : towerNumber ≤ boundingNumber := by
       have ha_mono : StrictMono a := strictMono_nat_of_lt_succ fun n ↦ (ha_step n).1
       rw [hA_eq]
       refine ⟨Set.infinite_range_of_injective ha_mono.injective, fun η hη ↦ ?_, ?_⟩
-      · refine (hB.2 (A_prev ⟨η.1, hη⟩) ⟨⟨η.1, hη⟩, rfl⟩).mono_left ?_
+      · refine (hB.2 (A_prev ⟨η.val, hη⟩) ⟨⟨η.val, hη⟩, rfl⟩).mono_left ?_
         rintro _ ⟨n, rfl⟩
         exact ha_mem n
       · rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩ hmn

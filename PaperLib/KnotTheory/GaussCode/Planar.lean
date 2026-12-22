@@ -42,6 +42,12 @@ alternating non-planar witness `gaussNagyFiveCrossing`.
   `BasedUnorientedGaussCode.IsPlanar`, `BasedUnorientedGaussCode.IsPlanar.isEven`,
   `UnorientedGaussCode.IsPlanar`, `UnorientedGaussCode.IsEven`,
   `UnorientedGaussCode.IsPlanar.isEven`.
+* `PaperLib.KnotTheory.GaussCode`: `isPlanar_of_visitFaceSurjection`.
+
+## References
+
+* Bo Chen, Jinbo Geng, Zerui Wu, *Reachability under arc crossing changes*, arXiv:2608.07319
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,6 +188,45 @@ theorem isPlanar_of_visitFaceColoring {D : BasedOrientedGaussCode n} (hn : 0 < n
       right_inv := hrep }
   rw [Nat.card_congr hequiv, Nat.card_fin]
 end PlanarityCriterion
+end TauCeti.BasedOrientedGaussCode
+
+namespace PaperLib.KnotTheory.GaussCode
+open TauCeti.BasedOrientedGaussCode
+/-- Any `visitFacePerm`-invariant surjection onto a finite type of cardinality at least `n + 2`
+certifies `BasedOrientedGaussCode.IsPlanar` when `0 < n`. -/
+theorem isPlanar_of_visitFaceSurjection {n : ℕ} {D : BasedOrientedGaussCode n} (hn : 0 < n)
+    {R : Type*} [Finite R] (hR : n + 2 ≤ Nat.card R)
+    (lab : Fin (2 * n) × Bool → R) (hstep : ∀ p, lab (D.visitFacePerm p) = lab p)
+    (hsurj : Function.Surjective lab) : D.IsPlanar := by
+  rw [D.isPlanar_iff_faceCount_eq hn]
+  have hle : D.toOrientedPDCode.toPDCode.faceCount ≤ n + 2 := by
+    have hconn := D.isConnected_toPermutationTriple_toOrientedPDCode hn
+    have hsub : Subsingleton D.toOrientedPDCode.toPDCode.toPermutationTriple.MonodromyOrbit := by
+      refine ⟨fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ ?_⟩
+      obtain ⟨_, ⟨h⟩⟩ := PermutationTriple.isConnected_iff.mp hconn
+      exact Quotient.sound (h y x)
+    have hne : Nonempty D.toOrientedPDCode.toPDCode.toPermutationTriple.MonodromyOrbit :=
+      ⟨Quotient.mk _ ⟨0, by omega⟩⟩
+    have hcard : Nat.card D.toOrientedPDCode.toPDCode.toPermutationTriple.MonodromyOrbit = 1 :=
+      Nat.card_unique
+    have hle' := D.toOrientedPDCode.toPDCode.faceCount_le
+    rwa [hcard, mul_one] at hle'
+  have hge : Nat.card R ≤ D.toOrientedPDCode.toPDCode.faceCount := by
+    classical
+    rw [faceCount_eq_orbitCount_visitFace, orbitCount_def]
+    let f : Quotient (SameCycle.setoid D.visitFacePerm) → R :=
+      Quotient.lift lab fun _ _ h ↦ h.apply_eq_of_apply_eq hstep
+    have hf : Function.Surjective f := fun r ↦
+      let ⟨p, hp⟩ := hsurj r
+      ⟨Quotient.mk _ p, hp⟩
+    let : Fintype R := Fintype.ofFinite R
+    let : Fintype (Quotient (SameCycle.setoid D.visitFacePerm)) := Fintype.ofFinite _
+    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+    exact Fintype.card_le_of_surjective f hf
+  omega
+end PaperLib.KnotTheory.GaussCode
+
+namespace TauCeti.BasedOrientedGaussCode
 /-! ### Part 2: Single-Crossing and Subset Strand Switching -/
 section StrandSwitching
 variable {n : ℕ}
@@ -1169,8 +1214,8 @@ private lemma exists_checkerboard_ribbonGraph {X : Type*} [Fintype X] [Decidable
       have h := hf_face' y; rwa [← Perm.mul_apply, hprod, Perm.mul_apply] at h
     have hf_other {w : X} (hwx : w ≠ x) (hwα : w ≠ α x) (hwa : α w ≠ w) : f (α w) = f w + 1 := by
       have h := hf_act' w ((swap_mul_involutive_ne_self_iff hα x w).mpr ⟨hwa, hwx, hwα⟩)
-      rwa [show α' w = α w from Equiv.swap_apply_of_ne_of_ne (fun h ↦ hwα (by rw [← h, hα w]))
-        (fun h ↦ hwx (α.injective h))] at h
+      rwa [show α' w = α w from (Perm.mul_apply _ _ _).trans <| Equiv.swap_apply_of_ne_of_ne
+        (fun h ↦ hwα (by rw [← h, hα w])) (fun h ↦ hwx (α.injective h))] at h
     have hfx : f (α x) = f x + 1 := by
       let C : Finset X := Finset.univ.filter (fun w ↦ ρ.SameCycle x w)
       have hsum_zero : ∑ w ∈ C, (f w - f (α w)) = 0 := by

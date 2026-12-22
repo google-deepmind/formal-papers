@@ -50,6 +50,11 @@ polar-coordinate decomposition $\mathbf{H}_n \setminus \{1\} \simeq \mathbf{S}_{
   `HeisenbergGroupN.eKoranyiMixedLpNorm_mul_le`, `HeisenbergGroupN.MemKoranyiMixedLp.mul`,
   `HeisenbergGroupN.koranyiMixedLpNorm_mul_le`,
   `HeisenbergGroupN.abs_integral_mul_le_koranyiMixedLpNorm_mul`.
+
+## References
+
+* Zhongci Hang, Xiang Li, Dunyan Yan, *Mixed radial-angular bounds for Hardy-type operators on
+  Heisenberg groups*, arXiv:2304.11792 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,7 +72,7 @@ private lemma map_subtypeVal_comap_compl_one (n : ℕ) :
     Measure.map (Subtype.val : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) →
         HeisenbergGroupN n)
       ((volume : Measure (HeisenbergGroupN n)).comap Subtype.val) = volume := by
-  rw [map_comap_subtype_coe (measurableSet_singleton _).compl, restrict_compl_singleton]
+  rw [map_comap_subtypeVal (measurableSet_singleton _).compl, restrict_compl_singleton]
 
 private noncomputable def polarProdToAmbient (n : ℕ) :
     Metric.sphere (1 : HeisenbergGroupN n) 1 × Set.Ioi (0 : ℝ) → HeisenbergGroupN n :=
@@ -79,7 +84,7 @@ private lemma polarProdToAmbient_eq_comp (n : ℕ) :
 private lemma measurableEmbedding_polarProdToAmbient (n : ℕ) :
     MeasurableEmbedding (polarProdToAmbient n) := by
   rw [polarProdToAmbient_eq_comp]
-  exact (MeasurableEmbedding.subtype_coe (measurableSet_singleton _).compl).comp
+  exact (MeasurableEmbedding.subtypeVal (measurableSet_singleton _).compl).comp
     (measurableEquivKoranyiSphereProd n).symm.measurableEmbedding
 
 private lemma measurePreserving_polarProdToAmbient (n : ℕ) :
@@ -95,7 +100,7 @@ private lemma measurePreserving_polarProdToAmbient (n : ℕ) :
       (Subtype.val : ({(1 : HeisenbergGroupN n)}ᶜ : Set (HeisenbergGroupN n)) →
         HeisenbergGroupN n)
       ((volume : Measure (HeisenbergGroupN n)).comap Subtype.val) volume :=
-    ⟨measurable_subtype_coe, map_subtypeVal_comap_compl_one n⟩
+    ⟨measurable_subtypeVal, map_subtypeVal_comap_compl_one n⟩
   exact h2.comp h1
 
 /-- The **Korányi polar pullback** of `f : HeisenbergGroupN n → ε` to
@@ -474,10 +479,12 @@ theorem koranyiMixedLpNorm_same {E : Type*} [NormedAddCommGroup E]
     koranyiMixedLpNorm f p p = lpNorm f p (volume : Measure (HeisenbergGroupN n)) := by
   rw [koranyiMixedLpNorm_def, lpNorm, eKoranyiMixedLpNorm_same hf p]
 
-theorem memKoranyiMixedLp_same_iff {f : HeisenbergGroupN n → ε} {p : ℝ≥0∞} :
+/-- Diagonal membership characterization for nonzero exponents:
+`MemKoranyiMixedLp f p p ↔ MemLp f p volume`. -/
+theorem memKoranyiMixedLp_same_iff {f : HeisenbergGroupN n → ε} {p : ℝ≥0∞} (hp : p ≠ 0) :
     MemKoranyiMixedLp f p p ↔ MemLp f p (volume : Measure (HeisenbergGroupN n)) := by
-  rw [memKoranyiMixedLp_def, memMixedLp_same_iff, memLp_iff, memLp_iff,
-    eLpNorm_koranyiPolarPullback]
+  rw [memKoranyiMixedLp_def, memMixedLp_same_iff hp, memLp_iff_eLpNorm_of_ne_zero hp,
+    memLp_iff_eLpNorm_of_ne_zero hp, eLpNorm_koranyiPolarPullback]
 
 end IntegralAndDiagonal
 
@@ -487,23 +494,23 @@ variable {n : ℕ}
 
 private noncomputable def mulIoiHomeomorph (r : ℝ) (hr : 0 < r) :
     Set.Ioi (0 : ℝ) ≃ₜ Set.Ioi (0 : ℝ) where
-  toFun s := ⟨r * (s : ℝ), mul_pos hr s.2⟩
-  invFun t := ⟨r⁻¹ * (t : ℝ), mul_pos (inv_pos.mpr hr) t.2⟩
+  toFun s := ⟨r * (s : ℝ), mul_pos hr s.property⟩
+  invFun t := ⟨r⁻¹ * (t : ℝ), mul_pos (inv_pos.mpr hr) t.property⟩
   left_inv s := Subtype.ext <| by dsimp; rw [← mul_assoc, inv_mul_cancel₀ hr.ne', one_mul]
   right_inv t := Subtype.ext <| by dsimp; rw [← mul_assoc, mul_inv_cancel₀ hr.ne', one_mul]
-  continuous_toFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
 
 private lemma volumeIoiPow_apply_eq_setLIntegral (k : ℕ) {U : Set (Set.Ioi (0 : ℝ))}
     (hU : MeasurableSet U) :
     Measure.volumeIoiPow k U =
       ∫⁻ s in (Subtype.val '' U), (1 : ℝ≥0∞) * ENNReal.ofReal (s ^ (k : ℝ)) := by
   have hS : MeasurableSet (Subtype.val '' U) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioi).measurableSet_image.mpr hU
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioi).measurableSet_image.mpr hU
   let h_ind : ℝ → ℝ≥0∞ := fun s ↦ if hs : 0 < s then U.indicator 1 ⟨s, hs⟩ else 0
   have h_eq : U.indicator 1 = fun s : Set.Ioi (0 : ℝ) ↦ h_ind (s : ℝ) := by
     ext s
-    have hs : (0 : ℝ) < s := s.2
+    have hs : (0 : ℝ) < s := s.property
     simp [h_ind, hs]
   rw [← lintegral_indicator_one hU, h_eq, TauCeti.lintegral_volumeIoiPow k h_ind,
     ← lintegral_indicator hS]
@@ -535,7 +542,7 @@ private lemma map_mulIoiHomeomorph_volumeIoiPow (k : ℕ) {r : ℝ} (hr : 0 < r)
   let e := mulIoiHomeomorph r hr
   have he_meas : Measurable e := e.continuous.measurable
   have hT : MeasurableSet (Subtype.val '' (e ⁻¹' U)) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioi).measurableSet_image.mpr (he_meas hU)
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioi).measurableSet_image.mpr (he_meas hU)
   have hST : ∀ s : ℝ, s ∈ Subtype.val '' (e ⁻¹' U) ↔ r * s ∈ Subtype.val '' U := fun s ↦ by
     constructor
     · rintro ⟨⟨s', hs'⟩, hs_mem, rfl⟩; exact ⟨e ⟨s', hs'⟩, hs_mem, rfl⟩
@@ -641,7 +648,7 @@ theorem eKoranyiMixedLpNorm_comp_koranyiNorm {n : ℕ} {ε : Type*} [Topological
         koranyiPolarPullback (fun η : HeisenbergGroupN n ↦ φ (koranyiNorm η)) (ω, r)) =
         fun _ ↦ φ (r : ℝ) := by
       ext ω
-      rw [koranyiPolarPullback_apply, koranyiNorm_dilation, abs_of_pos r.2,
+      rw [koranyiPolarPullback_apply, koranyiNorm_dilation, abs_of_pos r.property,
         koranyiNorm_coe_sphere, mul_one]
     rw [hfun, eLpNorm_const (φ (r : ℝ)) hpBar (koranyiSurfaceMeasure_ne_zero n),
       one_div, ENNReal.toReal_inv, mul_comm]
@@ -692,7 +699,7 @@ private lemma koranyiPolarPullback_koranyiPolarTensor {n : ℕ} {𝕜 E : Type*}
         v (p.2 : ℝ) • u p.1 := by
   ext ⟨ω, r⟩
   simp [koranyiPolarPullback_apply, koranyiPolarTensor_apply, koranyiNorm_dilation,
-    abs_of_pos r.2, koranyiDirection_dilation_of_pos r.2]
+    abs_of_pos r.property, koranyiDirection_dilation_of_pos r.property]
 
 theorem eKoranyiMixedLpNorm_koranyiPolarTensor {n : ℕ} {𝕜 E : Type*} [NormedDivisionRing 𝕜]
     [NormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -764,9 +771,9 @@ theorem eKoranyiMixedLpNorm_mono_exponent_right {f : HeisenbergGroupN n → ε}
       eLpNorm (fun t ↦ (koranyiSurfaceMeasure n Set.univ) ^ ((pBar2⁻¹).toReal - (pBar1⁻¹).toReal) *
         eLpNorm (fun ω ↦ koranyiPolarPullback f (ω, t)) pBar1 (koranyiSurfaceMeasure n)) p
         (Measure.volumeIoiPow (2 * n + 1)) := by
-    refine eLpNorm_mono_eNorm_ae (hpb.eLpNorm_prod_left (q := pBar2)) ?_
+    refine eLpNorm_mono_eNorm_ae (hpb.eLpNorm_prod_left (p := pBar2)) ?_
     simpa only [eNorm_eq_self] using hsec
-  exact h_eLp_le.trans_eq (eLpNorm_const_mul_ennreal (hpb.eLpNorm_prod_left (q := pBar1)))
+  exact h_eLp_le.trans_eq (eLpNorm_const_mul_ennreal (hpb.eLpNorm_prod_left (p := pBar1)))
 
 /-- Real-valued angular exponent embedding for `koranyiMixedLpNorm`. -/
 theorem koranyiMixedLpNorm_le_of_le_exponent_right {f : HeisenbergGroupN n → ε}
@@ -832,7 +839,7 @@ private lemma koranyiPolarPullback_koranyiSphericalMean (f : HeisenbergGroupN n 
         ∫ ω : Metric.sphere (1 : HeisenbergGroupN n) 1,
           koranyiPolarPullback f (ω, p.2) ∂koranyiSurfaceMeasure n := by
   rw [koranyiPolarPullback_apply, koranyiSphericalMean_def, koranyiNorm_dilation,
-    abs_of_pos p.2.2, koranyiNorm_coe_sphere, mul_one]
+    abs_of_pos p.2.property, koranyiNorm_coe_sphere, mul_one]
   rfl
 
 theorem aestronglyMeasurable_koranyiSphericalMean {f : HeisenbergGroupN n → E}
@@ -911,7 +918,7 @@ theorem eKoranyiMixedLpNorm_koranyiSphericalMean_le {f : HeisenbergGroupN n → 
       _ = eLpNorm (fun ω ↦ koranyiPolarPullback f (ω, r)) pBar (koranyiSurfaceMeasure n) := by
           rw [hfin, one_mul]
   rw [eKoranyiMixedLpNorm_def, eKoranyiMixedLpNorm_def, eMixedLpNorm_def, eMixedLpNorm_def]
-  exact eLpNorm_mono_eNorm_ae (hm_pb.eLpNorm_prod_left (q := pBar)) hsec
+  exact eLpNorm_mono_eNorm_ae (hm_pb.eLpNorm_prod_left (p := pBar)) hsec
 
 theorem koranyiMixedLpNorm_koranyiSphericalMean_le {f : HeisenbergGroupN n → E}
     {p pBar : ℝ≥0∞} (hf : MemKoranyiMixedLp f p pBar) (hpBar : 1 ≤ pBar) :
@@ -964,7 +971,7 @@ theorem MemKoranyiMixedLp.integrable_mul {𝕜 : Type*} [NormedRing 𝕜]
     {f g : HeisenbergGroupN n → 𝕜}
     (hf : MemKoranyiMixedLp f p pBar) (hg : MemKoranyiMixedLp g p' pBar') :
     Integrable (fun η ↦ f η * g η) (volume : Measure (HeisenbergGroupN n)) :=
-  memLp_one_iff_integrable.mp (memKoranyiMixedLp_same_iff.mp (hf.mul hg))
+  memLp_one_iff_integrable.mp ((memKoranyiMixedLp_same_iff one_ne_zero).mp (hf.mul hg))
 
 /-- **Anisotropic Hölder pairing inequality** on $\mathbf{H}_n$. -/
 theorem abs_integral_mul_le_koranyiMixedLpNorm_mul
@@ -1010,7 +1017,7 @@ theorem memKoranyiMixedLp_radial_of_memLp {v : ℝ → ℝ} {p pBar : ℝ≥0∞
   rw [memKoranyiMixedLp_iff]
   refine ⟨hrad_meas, ?_⟩
   rw [eKoranyiMixedLpNorm_comp_koranyiNorm
-    (hv_meas.comp measurable_subtype_coe).aestronglyMeasurable p hpBar0]
+    (hv_meas.comp measurable_subtypeVal).aestronglyMeasurable p hpBar0]
   have hconst_lt : (koranyiSurfaceMeasure n Set.univ) ^ (pBar⁻¹).toReal < ∞ :=
     ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
       (measure_ne_top (koranyiSurfaceMeasure n) Set.univ)
@@ -1044,7 +1051,7 @@ theorem MemKoranyiMixedLp.integrableOn_ball {E : Type*} [NormedAddCommGroup E]
     have hv_meas : Measurable v := measurable_const.indicator measurableSet_Iio
     have hv_mem : MemLp (fun r : Set.Ioi (0 : ℝ) ↦ v (r : ℝ)) p'
         (Measure.volumeIoiPow (2 * n + 1)) := by
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_ne_zero hp'0]
       have hset : (fun r : Set.Ioi (0 : ℝ) ↦ v (r : ℝ)) =
           (Set.Iio ⟨R, hR⟩).indicator fun _ ↦ (1 : ℝ) := by
         ext r
@@ -1076,8 +1083,9 @@ theorem MemKoranyiMixedLp.integrableOn_compl_ball_koranyiNorm_neg
       (Measure.volumeIoiPow (2 * n + 1)) := by
     have hv_oi : AEStronglyMeasurable (fun r : Set.Ioi (0 : ℝ) ↦ v (r : ℝ))
         (Measure.volumeIoiPow (2 * n + 1)) :=
-      (hv_meas.comp measurable_subtype_coe).aestronglyMeasurable
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp'0 hp'top hv_oi]
+      (hv_meas.comp measurable_subtypeVal).aestronglyMeasurable
+    rw [memLp_iff_eLpNorm_of_ne_zero hp'0,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp'0 hp'top hv_oi]
     have hp'_pos : 0 < p'.toReal := ENNReal.toReal_pos hp'0 hp'top
     refine ENNReal.rpow_lt_top_of_nonneg (one_div_pos.mpr hp'_pos).le ?_
     rw [TauCeti.lintegral_volumeIoiPow (2 * n + 1) fun r : ℝ ↦ ‖v r‖ₑ ^ p'.toReal]
@@ -1123,14 +1131,13 @@ theorem MemKoranyiMixedLp.ae_integrable_koranyiSurface {E : Type*} [NormedAddCom
       Integrable (fun ω : Metric.sphere (1 : HeisenbergGroupN n) 1 ↦
         f (dilation r (ω : HeisenbergGroupN n))) (koranyiSurfaceMeasure n) := by
   have hf1 : MemKoranyiMixedLp f p 1 := hf.mono_exponent_right hpBar
-  have hpb := aestronglyMeasurable_koranyiPolarPullback_iff.mpr hf1.aestronglyMeasurable
   have hfin : ∀ᵐ r : Set.Ioi (0 : ℝ) ∂Measure.volumeIoiPow (2 * n + 1),
       eLpNorm (fun ω : Metric.sphere (1 : HeisenbergGroupN n) 1 ↦
         f (dilation (r : ℝ) (ω : HeisenbergGroupN n))) 1 (koranyiSurfaceMeasure n) < ∞ :=
     TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 hf1.eKoranyiMixedLpNorm_ne_top
   refine (TauCeti.ae_volumeIoiPow_iff (2 * n + 1) _).mp ?_
-  filter_upwards [hfin, hpb.prodMk_right] with r hr _
-  exact memLp_one_iff_integrable.mp hr
+  filter_upwards [hfin] with r hr
+  exact memLp_one_iff_integrable.mp ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr hr)
 
 end LocalAndOuterIntegrability
 

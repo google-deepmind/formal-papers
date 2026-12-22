@@ -54,6 +54,11 @@ Simons–Verona–Verona normal-cone criterion for type `(FPV)`, and nontrivial 
   `MonotoneOperator.exists_nontrivial_not_isDualMonotone`,
   `MonotoneOperator.not_isMaximalDualMonotone_dualNormalCone_ball`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Radu Ioan Bot, *Failure of Rockafellar's Sum Conjecture via an Explicit Non-(FPV) Operator*,
+  arXiv:2609.13906 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

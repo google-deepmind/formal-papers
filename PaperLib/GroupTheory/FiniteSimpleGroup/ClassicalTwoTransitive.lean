@@ -77,7 +77,7 @@ theorem isMultiplyPretransitive_two_projectivization
 
 private def embFinThreeProj {β : Type*} {x y z : β} (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
     Fin 3 ↪ β where
-  toFun i := match i.1 with | 0 => x | 1 => y | _ => z
+  toFun i := match i.val with | 0 => x | 1 => y | _ => z
   inj' i j hij := by
     fin_cases i <;> fin_cases j
     · rfl
@@ -214,7 +214,7 @@ private lemma pow_char_eq_one_of_mem_lineStab {m p : ℕ} {F : Type*} [Field F] 
     rw [hpow p w, CharP.cast_eq_zero F p, zero_smul, add_zero]
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
   have hj := congrFun (hp_smul (Pi.single j 1)) i
-  change (A ^ p).1.mulVec (Pi.single j 1) i = (Pi.single j (1 : F) : Fin m → F) i at hj
+  change (A ^ p).val.mulVec (Pi.single j 1) i = (Pi.single j (1 : F) : Fin m → F) i at hj
   rw [Matrix.mulVec_single_one, Matrix.col_apply] at hj
   simpa only [Matrix.SpecialLinearGroup.coe_one, Matrix.one_apply, Pi.single_apply,
     eq_comm] using hj
@@ -292,18 +292,18 @@ theorem not_isMultiplyPretransitive_three_of_card_eq
   let T₀ : Subgroup H := T.subgroupOf H
   have hT₀_norm : T₀.Normal := by
     refine ⟨fun t ht h ↦ ?_⟩
-    change (h * t * h⁻¹).1 ∈ T
-    obtain ⟨g_SL, hg_SL⟩ := QuotientGroup.mk_surjective h.1
+    change (h * t * h⁻¹).val ∈ T
+    obtain ⟨g_SL, hg_SL⟩ := QuotientGroup.mk_surjective h.val
     have hgp : g_SL • p₀ = p₀ := by
-      have hh := MulAction.mem_stabilizer_iff.mp h.2
+      have hh := MulAction.mem_stabilizer_iff.mp h.property
       rwa [← hg_SL, smul_proj_mk] at hh
-    have hconj : MulAut.conj h.1 • T = T := by
+    have hconj : MulAut.conj h.val • T = T := by
       rw [← hg_SL, ← PSL.iwasawaT_map_conj, ← Matrix.SpecialLinearGroup.lineStab_smul,
         ← PSL.smul_submodule, hgp]
     rw [← hconj]
-    exact ⟨t.1, ht, rfl⟩
+    exact ⟨t.val, ht, rfl⟩
   have hT₀_p : IsPGroup p T₀ := fun t ↦ by
-    obtain ⟨A, hA, hAt⟩ := t.2
+    obtain ⟨A, hA, hAt⟩ := t.property
     have hA' : A ∈ Matrix.SpecialLinearGroup.lineStab (Submodule.span F {e₀}) := by
       simpa only [p₀, Projectivization.submodule_mk] using
         (show A ∈ Matrix.SpecialLinearGroup.lineStab p₀.submodule from hA)
@@ -311,7 +311,7 @@ theorem not_isMultiplyPretransitive_three_of_card_eq
     refine ⟨1, ?_⟩
     rw [pow_one]
     apply Subtype.ext; apply Subtype.ext
-    change (H.subtype t.1) ^ p = 1
+    change (H.subtype t.val) ^ p = 1
     rw [← hAt, ← map_pow, hAp, map_one]
   have hT₀_ne : T₀ ≠ ⊥ := by
     let A₀ : Matrix.SpecialLinearGroup (Fin m) F := Matrix.SpecialLinearGroup.transvection hij 1
@@ -346,20 +346,20 @@ theorem not_isMultiplyPretransitive_three_of_card_eq
         Nat.card (MulAction.orbit T₀ ω) = Nat.card (MulAction.orbit T₀ ω₀) := fun ω ↦ by
       obtain ⟨h, rfl⟩ := htrH ω₀ ω
       refine Nat.card_congr
-        { toFun := fun x ↦ ⟨(h⁻¹ : G) • x.1, by
-            obtain ⟨t, ht⟩ := x.2
-            have hmem' : h⁻¹ * t.1 * h ∈ T₀ := by
-              simpa only [inv_inv] using hT₀_norm.conj_mem t.1 t.2 h⁻¹
-            refine ⟨⟨h⁻¹ * t.1 * h, hmem'⟩, ?_⟩
-            change ((h⁻¹ : G) * t.1.1 * (h : G)) • ω₀ = (h⁻¹ : G) • x.1
-            rw [mul_smul, mul_smul, show t.1.1 • ((h : G) • ω₀) = x.1 from ht]⟩
-          invFun := fun y ↦ ⟨(h : G) • y.1, by
-            obtain ⟨t, ht⟩ := y.2
-            refine ⟨⟨h * t.1 * h⁻¹, hT₀_norm.conj_mem t.1 t.2 h⟩, ?_⟩
-            change ((h : G) * t.1.1 * (h⁻¹ : G)) • ((h : G) • ω₀) = (h : G) • y.1
-            rw [mul_smul, mul_smul, inv_smul_smul, show t.1.1 • ω₀ = y.1 from ht]⟩
-          left_inv := fun x ↦ Subtype.ext (smul_inv_smul (h : G) x.1)
-          right_inv := fun y ↦ Subtype.ext (inv_smul_smul (h : G) y.1) }
+        { toFun := fun x ↦ ⟨(h⁻¹ : G) • x.val, by
+            obtain ⟨t, ht⟩ := x.property
+            have hmem' : h⁻¹ * t.val * h ∈ T₀ := by
+              simpa only [inv_inv] using hT₀_norm.conj_mem t.val t.property h⁻¹
+            refine ⟨⟨h⁻¹ * t.val * h, hmem'⟩, ?_⟩
+            change ((h⁻¹ : G) * t.val.val * (h : G)) • ω₀ = (h⁻¹ : G) • x.val
+            rw [mul_smul, mul_smul, show t.val.val • ((h : G) • ω₀) = x.val from ht]⟩
+          invFun := fun y ↦ ⟨(h : G) • y.val, by
+            obtain ⟨t, ht⟩ := y.property
+            refine ⟨⟨h * t.val * h⁻¹, hT₀_norm.conj_mem t.val t.property h⟩, ?_⟩
+            change ((h : G) * t.val.val * (h⁻¹ : G)) • ((h : G) • ω₀) = (h : G) • y.val
+            rw [mul_smul, mul_smul, inv_smul_smul, show t.val.val • ω₀ = y.val from ht]⟩
+          left_inv := fun x ↦ Subtype.ext (smul_inv_smul (h : G) x.val)
+          right_inv := fun y ↦ Subtype.ext (inv_smul_smul (h : G) y.val) }
     set r := Nat.card (MulAction.orbit T₀ ω₀)
     have hrdvd_Ω : r ∣ Nat.card Ω := by
       have hpart := Fintype.card_congr
@@ -382,7 +382,7 @@ theorem not_isMultiplyPretransitive_three_of_card_eq
         ← Nat.card_eq_fintype_card (α := T₀), hk] at hos
       exact ⟨_, hos.symm⟩
     have hr1 : r = 1 := Nat.eq_one_of_dvd_coprimes (hcop.pow_right k) hrdvd_Ω hrdvd_pk
-    have htriv : ∀ (t : T₀) (ω : Ω), (t.1.1 : G) • ω = ω := fun t ω ↦ by
+    have htriv : ∀ (t : T₀) (ω : Ω), (t.val.val : G) • ω = ω := fun t ω ↦ by
       have hc : Fintype.card (MulAction.orbit T₀ ω) ≤ 1 := by
         rw [← Nat.card_eq_fintype_card, horb_eq ω, hr1]
       have : Subsingleton (MulAction.orbit T₀ ω) := Fintype.card_le_one_iff_subsingleton.mp hc
@@ -390,7 +390,7 @@ theorem not_isMultiplyPretransitive_three_of_card_eq
         (Subsingleton.elim (⟨t • ω, ⟨t, rfl⟩⟩ : MulAction.orbit T₀ ω)
           ⟨ω, MulAction.mem_orbit_self ω⟩)
     refine hT₀_ne (eq_bot_iff.mpr fun t ht ↦ Subgroup.mem_bot.mpr ?_)
-    have hg1 : (t.1 : G) = 1 :=
+    have hg1 : (t.val : G) = 1 :=
       eq_of_smul_eq_smul fun ω ↦ (htriv ⟨t, ht⟩ ω).trans (one_smul G ω).symm
     exact Subtype.ext hg1
   have h3P : MulAction.IsMultiplyPretransitive G P 3 :=
@@ -475,7 +475,7 @@ theorem coe_sympTransv {m : ℕ} {K : Type*} [CommRing K] (v : (Fin m ⊕ Fin m)
 /-- Action of `sympTransv v` on vectors via `Matrix.mulVec`. -/
 @[simp, grind =]
 theorem sympTransv_mulVec {m : ℕ} {K : Type*} [CommRing K] (v u : (Fin m ⊕ Fin m) → K) :
-    (sympTransv v).1.mulVec u = u + stdSympForm m K v u • v :=
+    (sympTransv v).val.mulVec u = u + stdSympForm m K v u • v :=
   transvMat_mulVec v u
 
 /-- In characteristic $2$, every symplectic transvection `sympTransv v` is an involution. -/
@@ -484,9 +484,9 @@ theorem sympTransv_mul_self {m : ℕ} {K : Type*} [CommRing K] [CharP K 2]
     (v : (Fin m ⊕ Fin m) → K) :
     sympTransv v * sympTransv v = 1 := by
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-  have hj := congrFun (show (sympTransv v * sympTransv v).1.mulVec (Pi.single j 1) =
+  have hj := congrFun (show (sympTransv v * sympTransv v).val.mulVec (Pi.single j 1) =
       Pi.single j 1 by
-    change ((sympTransv v).1 * (sympTransv v).1).mulVec (Pi.single j 1) = Pi.single j 1
+    change ((sympTransv v).val * (sympTransv v).val).mulVec (Pi.single j 1) = Pi.single j 1
     rw [← Matrix.mulVec_mulVec, sympTransv_mulVec, sympTransv_mulVec, stdSympForm_add_right,
       stdSympForm_smul_right, stdSympForm_self, mul_zero, add_zero, add_assoc, ← add_smul]
     have h2 : stdSympForm m K v (Pi.single j 1) + stdSympForm m K v (Pi.single j 1) = 0 := by
@@ -499,20 +499,20 @@ theorem sympTransv_mul_self {m : ℕ} {K : Type*} [CommRing K] [CharP K 2]
 `g * sympTransv v * g⁻¹ = sympTransv (g.mulVec v)`. -/
 theorem conj_sympTransv {m : ℕ} {K : Type*} [CommRing K]
     (g : Matrix.symplecticGroup (Fin m) K) (v : (Fin m ⊕ Fin m) → K) :
-    g * sympTransv v * g⁻¹ = sympTransv (g.1.mulVec v) := by
-  have hmul_inv : ∀ u : (Fin m ⊕ Fin m) → K, g.1.mulVec ((g⁻¹).1.mulVec u) = u := fun u ↦ by
+    g * sympTransv v * g⁻¹ = sympTransv (g.val.mulVec v) := by
+  have hmul_inv : ∀ u : (Fin m ⊕ Fin m) → K, g.val.mulVec ((g⁻¹).val.mulVec u) = u := fun u ↦ by
     rw [Matrix.mulVec_mulVec]
-    have h1 : g.1 * (g⁻¹).1 = 1 := congrArg Subtype.val (mul_inv_cancel g)
+    have h1 : g.val * (g⁻¹).val = 1 := congrArg Subtype.val (mul_inv_cancel g)
     rw [h1, Matrix.one_mulVec]
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-  have hj : (g * sympTransv v * g⁻¹).1.mulVec (Pi.single j 1) =
-      (sympTransv (g.1.mulVec v)).1.mulVec (Pi.single j 1) := by
-    change (g.1 * (sympTransv v).1 * (g⁻¹).1).mulVec (Pi.single j 1) = _
+  have hj : (g * sympTransv v * g⁻¹).val.mulVec (Pi.single j 1) =
+      (sympTransv (g.val.mulVec v)).val.mulVec (Pi.single j 1) := by
+    change (g.val * (sympTransv v).val * (g⁻¹).val).mulVec (Pi.single j 1) = _
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, sympTransv_mulVec,
       Matrix.mulVec_add, Matrix.mulVec_smul, hmul_inv, sympTransv_mulVec]
-    have hform : stdSympForm m K v ((g⁻¹).1.mulVec (Pi.single j 1)) =
-        stdSympForm m K (g.1.mulVec v) (Pi.single j 1) := by
-      rw [← stdSympForm_mulVec g v ((g⁻¹).1.mulVec (Pi.single j 1)), hmul_inv]
+    have hform : stdSympForm m K v ((g⁻¹).val.mulVec (Pi.single j 1)) =
+        stdSympForm m K (g.val.mulVec v) (Pi.single j 1) := by
+      rw [← stdSympForm_mulVec g v ((g⁻¹).val.mulVec (Pi.single j 1)), hmul_inv]
     rw [hform]
   have hji := congrFun hj i
   rwa [Matrix.mulVec_single_one, Matrix.col_apply, Matrix.mulVec_single_one,
@@ -526,7 +526,7 @@ theorem sympTransv_eq_one_iff {m : ℕ} {K : Type*} [CommRing K] [NoZeroDivisors
   refine ⟨fun h ↦ ?_, fun hv ↦ ?_⟩
   · ext i
     let u : (Fin m ⊕ Fin m) → K := (-Matrix.J (Fin m) K).mulVec (Pi.single i 1)
-    have hu : (sympTransv v).1.mulVec u = u := by
+    have hu : (sympTransv v).val.mulVec u = u := by
       rw [congrArg Subtype.val h]; exact Matrix.one_mulVec u
     rw [sympTransv_mulVec, add_eq_left] at hu
     have hform : stdSympForm m K v u = v i := by
@@ -562,21 +562,22 @@ theorem not_isMultiplyPretransitive_four_of_card_eq
   let C : Set S := {s : S | ∃ g : S, g * t * g⁻¹ = s}
   have hC_le : Nat.card C ≤ 2 ^ (2 * m) - 1 := by
     let ψ : C → {v : (Fin m ⊕ Fin m) → ZMod 2 // v ≠ 0} := fun s ↦
-      ⟨(eS s.2.choose).1.mulVec e₀, fun h0 ↦ he₀ <| by
-        have hinv : ((eS s.2.choose)⁻¹).1.mulVec ((eS s.2.choose).1.mulVec e₀) = e₀ := by
+      ⟨(eS s.property.choose).val.mulVec e₀, fun h0 ↦ he₀ <| by
+        have hinv : ((eS s.property.choose)⁻¹).val.mulVec
+            ((eS s.property.choose).val.mulVec e₀) = e₀ := by
           rw [Matrix.mulVec_mulVec,
-            show ((eS s.2.choose)⁻¹).1 * (eS s.2.choose).1 = 1 from
-              congrArg Subtype.val (inv_mul_cancel (eS s.2.choose)),
+            show ((eS s.property.choose)⁻¹).val * (eS s.property.choose).val = 1 from
+              congrArg Subtype.val (inv_mul_cancel (eS s.property.choose)),
             Matrix.one_mulVec]
         rw [h0, Matrix.mulVec_zero] at hinv
         exact hinv.symm⟩
     have hψ_inj : Function.Injective ψ := fun s₁ s₂ hEq ↦ by
-      have hsymp : ∀ s : C, sympTransv (ψ s).1 = eS s.1 := fun s ↦ by
-        rw [← conj_sympTransv (eS s.2.choose) e₀]
-        change eS s.2.choose * t₀ * (eS s.2.choose)⁻¹ = eS s.1
-        have hs := congrArg eS s.2.choose_spec
+      have hsymp : ∀ s : C, sympTransv (ψ s).val = eS s.val := fun s ↦ by
+        rw [← conj_sympTransv (eS s.property.choose) e₀]
+        change eS s.property.choose * t₀ * (eS s.property.choose)⁻¹ = eS s.val
+        have hs := congrArg eS s.property.choose_spec
         simpa [t, map_mul, map_inv] using hs
-      have heS : eS s₁.1 = eS s₂.1 := by
+      have heS : eS s₁.val = eS s₂.val := by
         rw [← hsymp s₁, ← hsymp s₂, congrArg Subtype.val hEq]
       exact Subtype.ext (eS.injective heS)
     have hcard_nz : Nat.card {v : (Fin m ⊕ Fin m) → ZMod 2 // v ≠ 0} = 2 ^ (2 * m) - 1 := by

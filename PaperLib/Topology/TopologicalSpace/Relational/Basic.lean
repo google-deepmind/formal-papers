@@ -38,6 +38,11 @@ nontrivial separation and connectedness witnesses.
   concrete 3-state absorbing and branching transition systems on `Fin 3`, alongside indiscrete and
   discrete `Bool` relational spaces witnessing sharpness of the separation and connectedness
   implications.
+
+## References
+
+* Lourival Lima, Jorge Vielma, *Goldbach and Alexandroff Shake Hands*, arXiv:2610.25573 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -764,8 +769,8 @@ theorem wr0Space_iff : WR0Space X ↔ singletonClosureCore X = ∅ :=
 
 /-- A topological space fails `TopologicalSpace.WR0Space` if and only if
 `TopologicalSpace.singletonClosureCore X` is nonempty. -/
-theorem not_wr0Space_iff : ¬ WR0Space X ↔ (singletonClosureCore X).Nonempty := by
-  rw [wr0Space_iff, nonempty_iff_ne_empty]
+theorem not_wr0Space_iff : ¬ WR0Space X ↔ (singletonClosureCore X).Nonempty :=
+  wr0Space_iff.not.trans ne_empty_iff_nonempty
 
 end SingletonClosureCore
 

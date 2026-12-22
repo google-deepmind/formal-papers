@@ -46,6 +46,12 @@ analysis on fixed and moving spatial domains, proved entirely under standard Lea
   `PDE.Backstepping.integral_sq_volterra_upper_add_scalar_le`,
   `PDE.Backstepping.integral_sq_double_volterra_lower_le`: `L²` norm bounds for lower, upper,
   scalar-augmented, and iterated Volterra integral operators.
+
+## References
+
+* Shumon Koga, Miroslav Krstic, *State Estimation of the Stefan PDE: A Tutorial on Design and
+  Applications to Polar Ice and Batteries*, arXiv:2111.11617 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

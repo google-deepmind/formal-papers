@@ -48,6 +48,11 @@ complete graphs, `pathGraph 3`, and `cycleGraph 4`.
 - **Exact evaluations & witnesses**: `SimpleGraph.strength_top`,
   `SimpleGraph.strength_top_of_card_le_one`, `SimpleGraph.strength_cycleGraph_four`,
   `SimpleGraph.strength_pathGraph_three`, `SimpleGraph.strength_witnesses`.
+
+## References
+
+* Melissa A. Huggan, M. E. Messinger, Dylan Pearson, *A note on the strength of a hypercube*,
+  arXiv:2507.21908 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,14 +160,14 @@ theorem isVertexOrdering_of_fintype_equiv [Fintype V] (e : V ≃ Fin (Fintype.ca
 noncomputable def IsVertexOrdering.toEquiv [Finite V] {f : V → ℕ}
     (hf : IsVertexOrdering V f) : V ≃ Fin (Nat.card V) where
   toFun v := ⟨f v - 1, by have := hf.one_le v; have := hf.le_card v; omega⟩
-  invFun i := (hf.exists_eq (Nat.succ_le_succ (Nat.zero_le i.1)) i.isLt).choose
+  invFun i := (hf.exists_eq (Nat.succ_le_succ (Nat.zero_le i.val)) i.isLt).choose
   left_inv v := by
     have hspec := (hf.exists_eq
       (Nat.succ_le_succ (Nat.zero_le (f v - 1)))
       (by have := hf.one_le v; have := hf.le_card v; omega)).choose_spec.1
     exact hf.injective (by rw [hspec]; exact Nat.sub_add_cancel (hf.one_le v))
   right_inv i := by
-    have hspec := (hf.exists_eq (Nat.succ_le_succ (Nat.zero_le i.1)) i.isLt).choose_spec.1
+    have hspec := (hf.exists_eq (Nat.succ_le_succ (Nat.zero_le i.val)) i.isLt).choose_spec.1
     exact Fin.ext (by dsimp only; rw [hspec]; omega)
 
 /-- Every finite type admits at least one vertex ordering. -/

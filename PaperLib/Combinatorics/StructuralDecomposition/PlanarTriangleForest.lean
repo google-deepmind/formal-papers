@@ -84,6 +84,12 @@ Tutte 1956, Harary–Nash-Williams 1965, Thomassen 1983, and Thomas–Yu 1994) a
 * `SimpleGraph.IsWagnerPlanar.exists_partition_isTriangleForest_general`,
   `SimpleGraph.IsTopologicallyPlanar.exists_partition_isTriangleForest`,
   `SimpleGraph.IsWagnerPlanar.exists_partition_isTriangleForest_of_isMinor`
+
+## References
+
+* Marc Distel, Kevin Hendrey, Nikolai Karol, David R. Wood, Jung Hon Yip, *Treewidth 2 in the
+  Planar Graph Product Structure Theorem*, arXiv:2411.00343 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -181,46 +187,46 @@ private lemma isTriangleForest_induce_fiber_of_rado {V : Type*} {G : SimpleGraph
     (hg : ∀ (S : Finset V) (x : S), (g S x = true ↔ x ∈ V₁S S))
     {χ : V → Bool}
     (hχ : ∀ S : Finset V, ∃ (T : Finset V) (hST : S ⊆ T),
-      ∀ x : S, χ x.1 = g T (Set.inclusion hST x))
+      ∀ x : S, χ x.val = g T (Set.inclusion hST x))
     (b : Bool) :
     (G.induce {v : V | χ v = b}).IsTriangleForest := by
   classical
   apply isTriangleForest_of_forall_finite_induce
   intro A
-  let S : Finset V := A.image (fun x ↦ x.1)
+  let S : Finset V := A.image (fun x ↦ x.val)
   obtain ⟨T, hST, hagree⟩ := hχ S
-  have memS : ∀ x : A, x.1.1 ∈ S := fun x ↦ Finset.mem_image_of_mem (fun y ↦ y.1) x.2
+  have memS : ∀ x : A, x.val.val ∈ S := fun x ↦ Finset.mem_image_of_mem (fun y ↦ y.val) x.property
   cases b with
   | true =>
-    have hmem₁ : ∀ x : A, (⟨x.1.1, hST (memS x)⟩ : T) ∈ V₁S T := by
+    have hmem₁ : ∀ x : A, (⟨x.val.val, hST (memS x)⟩ : T) ∈ V₁S T := by
       intro x
       rw [← hg T]
-      exact (hagree ⟨x.1.1, memS x⟩).symm.trans x.1.2
+      exact (hagree ⟨x.val.val, memS x⟩).symm.trans x.val.property
     let f : ((G.induce {v : V | χ v = true}).induce (A : Set {v : V | χ v = true})) →g
         ((G.induce (T : Set V)).induce (V₁S T)) :=
-      { toFun := fun x ↦ ⟨⟨x.1.1, hST (memS x)⟩, hmem₁ x⟩
+      { toFun := fun x ↦ ⟨⟨x.val.val, hST (memS x)⟩, hmem₁ x⟩
         map_rel' := fun hadj ↦ hadj }
     have hinj : Function.Injective f := fun x y hxy ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1.1) hxy))
+      Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val.val) hxy))
     exact (Copy.mk f hinj).isTriangleForest (h₁ T)
   | false =>
-    have hmem₂ : ∀ x : A, (⟨x.1.1, hST (memS x)⟩ : T) ∈ V₂S T := by
+    have hmem₂ : ∀ x : A, (⟨x.val.val, hST (memS x)⟩ : T) ∈ V₂S T := by
       intro x
-      have hfalse : g T ⟨x.1.1, hST (memS x)⟩ = false :=
-        (hagree ⟨x.1.1, memS x⟩).symm.trans x.1.2
-      have hnot₁ : (⟨x.1.1, hST (memS x)⟩ : T) ∉ V₁S T := by
+      have hfalse : g T ⟨x.val.val, hST (memS x)⟩ = false :=
+        (hagree ⟨x.val.val, memS x⟩).symm.trans x.val.property
+      have hnot₁ : (⟨x.val.val, hST (memS x)⟩ : T) ∉ V₁S T := by
         rw [← hg T, hfalse]
         decide
-      have hunivx : (⟨x.1.1, hST (memS x)⟩ : T) ∈ V₁S T ∪ V₂S T := by
+      have hunivx : (⟨x.val.val, hST (memS x)⟩ : T) ∈ V₁S T ∪ V₂S T := by
         rw [huniv T]
         trivial
       exact hunivx.resolve_left hnot₁
     let f : ((G.induce {v : V | χ v = false}).induce (A : Set {v : V | χ v = false})) →g
         ((G.induce (T : Set V)).induce (V₂S T)) :=
-      { toFun := fun x ↦ ⟨⟨x.1.1, hST (memS x)⟩, hmem₂ x⟩
+      { toFun := fun x ↦ ⟨⟨x.val.val, hST (memS x)⟩, hmem₂ x⟩
         map_rel' := fun hadj ↦ hadj }
     have hinj : Function.Injective f := fun x y hxy ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1.1) hxy))
+      Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val.val) hxy))
     exact (Copy.mk f hinj).isTriangleForest (h₂ T)
 
 /-- **Compactness for binary triangle-forest partitions**: if every finite induced subgraph of `G`
@@ -279,9 +285,9 @@ theorem IsBipartite.exists_partition_isTriangleForest {V : Type*} {G : SimpleGra
     simp only [Fin.val_zero, Fin.val_one]
     omega
   · refine IsTriangleForest.mono (H := ⊥) (fun x y hadj ↦ ?_) isAcyclic_bot.isTriangleForest
-    exact c.valid hadj (x.2.trans y.2.symm)
+    exact c.valid hadj (x.property.trans y.property.symm)
   · refine IsTriangleForest.mono (H := ⊥) (fun x y hadj ↦ ?_) isAcyclic_bot.isTriangleForest
-    exact c.valid hadj (x.2.trans y.2.symm)
+    exact c.valid hadj (x.property.trans y.property.symm)
 
 /-- A Wagner-planar graph need not be a single triangle-forest: the complete graph $K_4$ on
 `Fin 4` contains the $4$-cycle `0 - 1 - 2 - 3 - 0` and is therefore not a triangle-forest. -/
@@ -319,19 +325,19 @@ theorem exists_partition_isTriangleForest_completeGraph_fin6 :
     simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true, V₁, V₂]
     omega
   · refine isTriangleForest_of_card_le_three _ ?_
-    let f : V₁ → Fin 3 := fun x ↦ ⟨x.1.val, x.2⟩
+    let f : V₁ → Fin 3 := fun x ↦ ⟨x.val.val, x.property⟩
     have hinj : Function.Injective f := fun x y h ↦ by
       have hval : (f x).val = (f y).val := congrArg Fin.val h
       exact Subtype.ext (Fin.ext hval)
     simpa using Nat.card_le_card_of_injective f hinj
   · refine isTriangleForest_of_card_le_three _ ?_
-    let f : V₂ → Fin 3 := fun x ↦ ⟨x.1.val - 3, by have := x.1.isLt; omega⟩
+    let f : V₂ → Fin 3 := fun x ↦ ⟨x.val.val - 3, by have := x.val.isLt; omega⟩
     have hinj : Function.Injective f := by
       intro x y h
       apply Subtype.ext
       apply Fin.ext
-      have hx : 3 ≤ x.1.val := x.2
-      have hy : 3 ≤ y.1.val := y.2
+      have hx : 3 ≤ x.val.val := x.property
+      have hy : 3 ≤ y.val.val := y.property
       have hval : (f x).val = (f y).val := congrArg Fin.val h
       dsimp [f] at hval
       omega

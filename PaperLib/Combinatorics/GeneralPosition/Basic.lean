@@ -90,6 +90,11 @@ variants (total, outer, and dual general position sets) on simple graphs:
   `SimpleGraph.not_isDualGeneralPositionSet_cycleGraph_five_singleton`,
   `SimpleGraph.totalGeneralPositionNumber_completeGraph_fin_four`,
   `SimpleGraph.generalPositionNumber_pathGraph_four`.
+
+## References
+
+* Jing Tian, Sandi Klavžar, *Variety of general position problems in graphs*, arXiv:2402.17338
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -962,13 +967,13 @@ private lemma exists_isBlock_superset_of_not_isCutVertex {B : Set V}
     · obtain ⟨C₀, hC₀⟩ := hcne
       obtain ⟨⟨v₀, hv₀⟩⟩ := (hcP hC₀).1.nonempty
       refine (connected_iff (G.induce (⋃₀ c))).mpr ⟨fun a b ↦ ?_, ⟨⟨v₀, C₀, hC₀, hv₀⟩⟩⟩
-      obtain ⟨C₁, hC₁, haC₁⟩ := a.2
-      obtain ⟨C₂, hC₂, hbC₂⟩ := b.2
+      obtain ⟨C₁, hC₁, haC₁⟩ := a.property
+      obtain ⟨C₂, hC₂, hbC₂⟩ := b.property
       obtain ⟨C, hCc, hC₁C, hC₂C⟩ : ∃ C ∈ c, C₁ ⊆ C ∧ C₂ ⊆ C := by
         rcases hchain.total hC₁ hC₂ with h | h
         · exact ⟨C₂, hC₂, h, Set.Subset.rfl⟩
         · exact ⟨C₁, hC₁, Set.Subset.rfl, h⟩
-      have hreach := (hcP hCc).1.preconnected ⟨a.1, hC₁C haC₁⟩ ⟨b.1, hC₂C hbC₂⟩
+      have hreach := (hcP hCc).1.preconnected ⟨a.val, hC₁C haC₁⟩ ⟨b.val, hC₂C hbC₂⟩
       exact ⟨(hreach.some).map (G.induceHomOfLE (Set.subset_sUnion_of_mem hCc)).toHom⟩
     · apply not_isCutVertex_induce_of_exists_walk
       intro x hx a ha b hb hax hbx

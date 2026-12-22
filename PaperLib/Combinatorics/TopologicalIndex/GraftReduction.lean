@@ -32,6 +32,12 @@ alternating greedy trees under crossing kernels `SimpleGraph.IsCrossingKernel`:
 
 - `SimpleGraph.leaf_partition_of_graft_struct`
 - `SimpleGraph.exists_graft_reduced_tree`
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

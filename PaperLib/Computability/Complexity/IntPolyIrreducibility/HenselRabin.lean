@@ -3,6 +3,7 @@ module
 public import PaperLib.Computability.Complexity.IntPolyIrreducibility.Cert
 public import PaperLib.Computability.Complexity.IntPolyIrreducibility.Soundness
 public import Mathlib.Algebra.Polynomial.CoeffList
+public import Mathlib.Algebra.Squarefree.Basic
 
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Extension
@@ -409,7 +410,7 @@ theorem exists_good_prime {cs : List ℤ} (h2 : 2 ≤ cs.length) (hlast : cs.get
       simp only [Fin.addCases_left]
       split_ifs with h1
       · rw [coeff_derivative, Int.natAbs_mul, ← Nat.cast_succ, Int.natAbs_natCast, mul_comm]
-        by_cases hle : i.1 - j₁.1 + 1 ≤ d
+        by_cases hle : i.val - j₁.val + 1 ≤ d
         · exact Nat.mul_le_mul hle (hcoeff_lt _).le
         · rw [coeff_eq_zero_of_natDegree_lt (by omega), Int.natAbs_zero, mul_zero]
           exact Nat.zero_le _
@@ -764,7 +765,7 @@ private lemma exists_rabin_witness {p : ℕ} [Fact p.Prime] {hk : List ℤ}
       have hprev_deg : ∀ i ≥ l, prevBar.coeff i = 0 := by
         by_cases hm0 : m = 0
         · simp only [prevBar, prevList, hm0, ↓reduceIte, ofCoeffList_X, Polynomial.map_X]
-          intro i hi; rw [coeff_X]; simp [show 1 ≠ i by omega]
+          intro i hi; rw [coeff_X]; simp [show i ≠ 1 by omega]
         · simp only [prevBar, prevList, hm0, ↓reduceIte]; exact (hpow0 (m - 1) (by omega)).2
       have h1_deg : ∀ i ≥ l, (1 : (ZMod p)[X]).coeff i = 0 := fun i hi ↦ by
         simp [coeff_one, show i ≠ 0 by omega]
@@ -830,7 +831,7 @@ private lemma exists_rabin_witness {p : ℕ} [Fact p.Prime] {hk : List ℤ}
       have hcop_gm : IsCoprime hBar (gmBar - X) :=
         hIrr.coprime_iff_not_dvd.mpr hnot_dvd
       have hgmX_deg : ∀ i ≥ l, (gmBar - X).coeff i = 0 := fun i hi ↦ by
-        rw [coeff_sub, hps_fin i hi, coeff_X]; simp [show 1 ≠ i by omega]
+        rw [coeff_sub, hps_fin i hi, coeff_X]; simp [show i ≠ 1 by omega]
       obtain ⟨amBar, bmBar, hab_eq, ham_deg, hbm_deg⟩ :=
         exists_bezout_deg_lt hmon hl hcop_gm hgmX_deg
       set amList := liftPoly p l amBar
@@ -980,7 +981,7 @@ private lemma hensel_lift_iter {P : ℤ[X]} {p d l : ℕ} [Fact p.Prime]
       have hmul : C (p : ℤ) * r1 = P - h1 * q1 := by
         ext i
         rw [coeff_C_mul, show r1.coeff i = (lcoeff ℤ i) r1 from rfl, map_sum]
-        simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+        simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
         split_ifs with hi
         · exact Int.mul_ediv_cancel' (hdvd_p i)
         · rw [mul_zero]; exact (notMem_support_iff.mp hi).symm
@@ -1110,7 +1111,7 @@ private lemma hensel_lift_iter {P : ℤ[X]} {p d l : ℕ} [Fact p.Prime]
     have herr_eq : C (p : ℤ) * errDiv = err := by
       ext i
       rw [coeff_C_mul, show errDiv.coeff i = (lcoeff ℤ i) errDiv from rfl, map_sum]
-      simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+      simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
       split_ifs with hi
       · exact Int.mul_ediv_cancel' (hdvd_err i)
       · rw [mul_zero]; exact (notMem_support_iff.mp hi).symm

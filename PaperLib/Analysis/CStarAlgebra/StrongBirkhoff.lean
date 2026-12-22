@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.InnerProductSpace.Basic
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Strong Birkhoff--James Orthogonality and the Stampfli--Magajna--Bhatia--Šemrl Theorem
@@ -60,6 +61,12 @@ Birkhoff--James orthogonality collapse to `Aᴴ * B = 0`.
   rank-one characterization on `Matrix n n ℂ`.
 * `Matrix.exists_isStrongBirkhoffOrthogonal_and_not_symm_fin_two`: explicit asymmetry witness on
   `Matrix (Fin 2) (Fin 2) ℂ`.
+
+## References
+
+* Bojan Kuzma, Srdjan Stefanović, *Additive preservers of mutual strong Birkhoff-James
+  orthogonality on finite-dimensional $C^\ast$-algebras*, arXiv:2605.08096 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -461,7 +468,7 @@ theorem isStrongBirkhoffOrthogonal_mul_unitary_right_iff (v w : unitary A) {a b 
       calc
         (b * (w : A)) * (star (w : A) * c * (v : A))
             = b * ((w : A) * star (w : A)) * c * (v : A) := by simp only [mul_assoc]
-        _ = (b * c) * (v : A) := by rw [Unitary.mul_star_self_of_mem w.2, mul_one]
+        _ = (b * c) * (v : A) := by rw [Unitary.mul_star_self_of_mem w.property, mul_one]
     rwa [hmul, ← add_mul, CStarRing.norm_mul_coe_unitary, CStarRing.norm_mul_coe_unitary] at hc
   · have hc := h ((w : A) * c * star (v : A))
     have hmul : (a + b * ((w : A) * c * star (v : A))) * (v : A) =
@@ -471,7 +478,7 @@ theorem isStrongBirkhoffOrthogonal_mul_unitary_right_iff (v w : unitary A) {a b 
       calc
         b * ((w : A) * c * star (v : A)) * (v : A)
             = (b * (w : A)) * c * (star (v : A) * (v : A)) := by simp only [mul_assoc]
-        _ = (b * (w : A)) * c := by rw [Unitary.star_mul_self_of_mem v.2, mul_one]
+        _ = (b * (w : A)) * c := by rw [Unitary.star_mul_self_of_mem v.property, mul_one]
     rwa [CStarRing.norm_mul_coe_unitary, ← hmul, CStarRing.norm_mul_coe_unitary]
 
 /-- Simultaneous left and right multiplication by unitaries preserves and reflects strong
@@ -1025,7 +1032,7 @@ theorem isStrongBirkhoffOrthogonal_iff_conjTranspose_mul_eq_zero_of_rank_eq_one
     exact hA_ne (norm_eq_zero.mp (hAx_norm.symm.trans h0))
   let w₀ : LinearMap.range A.mulVecLin := ⟨A *ᵥ x.ofLp, ⟨x.ofLp, rfl⟩⟩
   have hw₀_ne : w₀ ≠ 0 := fun h ↦ hv_ne (congrArg Subtype.val h)
-  have hspan := (finrank_eq_one_iff_of_ne_zero' w₀ hw₀_ne).mp hA
+  have hspan := (finrank_eq_one_iff_of_ne_zero' w₀ hw₀_ne).mp (A.finrank_range_mulVecLin.trans hA)
   have hBA_zero : Bᴴ * A = 0 := by
     ext i j
     have hcol : ((Bᴴ * A) *ᵥ Pi.single j 1) i = 0 := by
@@ -1046,35 +1053,6 @@ theorem isMutualStrongBirkhoffOrthogonal_iff_conjTranspose_mul_eq_zero_of_rank_e
     CStarAlgebra.IsMutualStrongBirkhoffOrthogonal A B ↔ Aᴴ * B = 0 :=
   ⟨fun h ↦ (isStrongBirkhoffOrthogonal_iff_conjTranspose_mul_eq_zero_of_rank_eq_one hA).mp h.1,
     isMutualStrongBirkhoffOrthogonal_of_conjTranspose_mul_eq_zero⟩
-
-/-- Entrywise complex conjugation `M.map (starRingEnd ℂ)` preserves the $\ell^2$-operator norm on
-`Matrix n n ℂ`. -/
-@[simp]
-theorem l2_opNorm_map_star (M : Matrix n n ℂ) : ‖M.map (starRingEnd ℂ)‖ = ‖M‖ := by
-  change ‖M.map star‖ = ‖M‖
-  have hle : ∀ N : Matrix n n ℂ, ‖N.map star‖ ≤ ‖N‖ := by
-    intro N
-    let TN := toEuclideanCLM (n := n) (𝕜 := ℂ) N
-    let TNs := toEuclideanCLM (n := n) (𝕜 := ℂ) (N.map star)
-    rw [cstar_norm_def, cstar_norm_def]
-    refine TNs.opNorm_le_bound (norm_nonneg TN) fun x ↦ ?_
-    let x' : EuclideanSpace ℂ n := WithLp.toLp 2 (star x.ofLp)
-    have hx'_norm : ‖x'‖ = ‖x‖ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
-        EuclideanSpace.norm_sq_eq]
-      simp [x']
-    have hTx : ‖TNs x‖ = ‖TN x'‖ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
-        EuclideanSpace.norm_sq_eq]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hcoord : (TNs x).ofLp i = star ((TN x').ofLp i) := by
-        simp [TNs, TN, x', mulVec, dotProduct]
-      rw [hcoord, norm_star]
-    rw [hTx, ← hx'_norm]
-    exact TN.le_opNorm x'
-  refine le_antisymm (hle M) ?_
-  have h2 := hle (M.map star)
-  rwa [map_map, star_involutive.comp_self, map_id] at h2
 
 /-- Entrywise complex conjugation `M.map (starRingEnd ℂ)` preserves and reflects strong
 Birkhoff--James orthogonality on `Matrix n n ℂ`. -/

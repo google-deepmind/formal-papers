@@ -33,6 +33,12 @@ $\mathrm{symmetricErfRatio}(u, v) = (\mathrm{erf}(u + v) + \mathrm{erf}(u - v)) 
   contraction off $v = 0$, and asymptotic limits.
 * `Real.symmetricErfRatio_one_zero`, `Real.symmetricErfRatio_one_one_lt_one`,
   `Real.integral_erf_zero_one`: concrete non-tautology and evaluation witnesses.
+
+## References
+
+* Matteo Colangeli, Antonio Di Francesco, Lamberto Rondoni, *Finite reservoirs and
+  irreversibility corrections to Hamiltonian systems statistics*, arXiv:2305.14922 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

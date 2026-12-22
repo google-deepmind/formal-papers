@@ -49,6 +49,11 @@ This module develops the homological algebra of $\mathbb{N}$-indexed augmented c
   `AlgebraicTopology.sharpness_vanish_zero`,
   `AlgebraicTopology.zeroAugSubmodule`, `AlgebraicTopology.zeroAugComplex`,
   `AlgebraicTopology.sharpness_augSurj_zero`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -612,7 +617,7 @@ theorem sphereSubmodule_of_lt {n i : ℕ} (h : n < i) : sphereSubmodule n i = �
 theorem nontrivial_sphereSubmodule_of_le {n i : ℕ} (h : i ≤ n) :
     Nontrivial (sphereSubmodule n i) := by
   refine ⟨⟨⟨(1, 0), by simp [h]⟩, ⟨(0, 0), by simp [h]⟩, fun heq ↦ ?_⟩⟩
-  have h10 : (1 : ZMod 2) = 0 := congrArg (fun z : sphereSubmodule n i ↦ z.1.1) heq
+  have h10 : (1 : ZMod 2) = 0 := congrArg (fun z : sphereSubmodule n i ↦ z.val.1) heq
   exact one_ne_zero h10
 
 /-- When `n < i`, the degree-`i` cellular chain space of `Sⁿ` is a subsingleton. -/
@@ -627,27 +632,27 @@ having two antipodal `i`-cells in each degree `0 ≤ i ≤ n` with boundary
 def sphereCellularComplex (n : ℕ) :
     ZModTwoAugComplex (fun i ↦ ↥(sphereSubmodule n i)) where
   d i :=
-    { toFun := fun x ↦ ⟨(x.1.1 + x.1.2, x.1.1 + x.1.2), by
+    { toFun := fun x ↦ ⟨(x.val.1 + x.val.2, x.val.1 + x.val.2), by
         by_cases hi : i ≤ n
         · simp [hi]
-        · have hx : x.1 = (0, 0) := (Submodule.mem_bot (R := ZMod 2)).mp
-            (by simpa [show n < i + 1 by omega] using x.2)
-          have hbot : (x.1.1 + x.1.2, x.1.1 + x.1.2) = (0, 0) := by simp [hx]
+        · have hx : x.val = (0, 0) := (Submodule.mem_bot (R := ZMod 2)).mp
+            (by simpa [show n < i + 1 by omega] using x.property)
+          have hbot : (x.val.1 + x.val.2, x.val.1 + x.val.2) = (0, 0) := by simp [hx]
           simpa [show n < i by omega] using hbot⟩
       map_add' := fun x y ↦ Subtype.ext (Prod.ext (add_add_add_comm _ _ _ _)
         (add_add_add_comm _ _ _ _))
       map_smul' := fun c x ↦ Subtype.ext (by ext <;> simp [mul_add]) }
   aug :=
-    { toFun := fun x ↦ x.1.1 + x.1.2
+    { toFun := fun x ↦ x.val.1 + x.val.2
       map_add' := fun x y ↦ add_add_add_comm _ _ _ _
       map_smul' := fun c x ↦ by simp [mul_add] }
   inv i :=
-    { toFun := fun x ↦ ⟨(x.1.2, x.1.1), by
+    { toFun := fun x ↦ ⟨(x.val.2, x.val.1), by
         by_cases hi : i ≤ n
         · simp [hi]
-        · have hx : x.1 = (0, 0) := (Submodule.mem_bot (R := ZMod 2)).mp
-            (by simpa [show n < i by omega] using x.2)
-          have hbot : (x.1.2, x.1.1) = (0, 0) := by simp [hx]
+        · have hx : x.val = (0, 0) := (Submodule.mem_bot (R := ZMod 2)).mp
+            (by simpa [show n < i by omega] using x.property)
+          have hbot : (x.val.2, x.val.1) = (0, 0) := by simp [hx]
           simpa [show n < i by omega] using hbot⟩
       map_add' := fun x y ↦ Subtype.ext (by ext <;> simp)
       map_smul' := fun c x ↦ Subtype.ext (by ext <;> simp) }
@@ -678,21 +683,21 @@ def sphereCellularComplex (n : ℕ) :
 /-- Evaluation of the differential on `sphereCellularComplex n`. -/
 @[simp]
 theorem sphereCellularComplex_d_apply (n i : ℕ) (x : sphereSubmodule n (i + 1)) :
-    ((sphereCellularComplex n).d i x).1 = (x.1.1 + x.1.2, x.1.1 + x.1.2) := rfl
+    ((sphereCellularComplex n).d i x).val = (x.val.1 + x.val.2, x.val.1 + x.val.2) := rfl
 
 /-- Evaluation of the augmentation on `sphereCellularComplex n`. -/
 @[simp]
 theorem sphereCellularComplex_aug_apply (n : ℕ) (x : sphereSubmodule n 0) :
-    (sphereCellularComplex n).aug x = x.1.1 + x.1.2 := rfl
+    (sphereCellularComplex n).aug x = x.val.1 + x.val.2 := rfl
 
 /-- Evaluation of the involution on `sphereCellularComplex n`. -/
 @[simp]
 theorem sphereCellularComplex_inv_apply (n i : ℕ) (x : sphereSubmodule n i) :
-    ((sphereCellularComplex n).inv i x).1 = (x.1.2, x.1.1) := rfl
+    ((sphereCellularComplex n).inv i x).val = (x.val.2, x.val.1) := rfl
 
 /-- Evaluation of the norm operator on `sphereCellularComplex n`. -/
 theorem sphereCellularComplex_normOp_apply (n i : ℕ) (x : sphereSubmodule n i) :
-    ((sphereCellularComplex n).normOp i x).1 = (x.1.1 + x.1.2, x.1.2 + x.1.1) := rfl
+    ((sphereCellularComplex n).normOp i x).val = (x.val.1 + x.val.2, x.val.2 + x.val.1) := rfl
 
 /-- The augmentation of `sphereCellularComplex n` is surjective for every `n`. -/
 theorem range_aug_sphereCellularComplex (n : ℕ) :
@@ -723,7 +728,7 @@ theorem ker_d_sphereCellularComplex_of_lt {n k : ℕ} (hk : k + 1 < n) :
   apply le_antisymm
   · intro ⟨⟨a, b⟩, _⟩ hx
     rw [LinearMap.mem_ker] at hx
-    have hsum : a + b = 0 := congrArg (fun z : sphereSubmodule n k ↦ z.1.1) hx
+    have hsum : a + b = 0 := congrArg (fun z : sphereSubmodule n k ↦ z.val.1) hx
     have hab : a = b := zmod2_add_eq_zero_iff.mp hsum
     refine ⟨⟨(a, 0), by simp [show k + 2 ≤ n by omega]⟩, Subtype.ext ?_⟩
     simp [hab]
@@ -737,7 +742,7 @@ theorem ker_normOp_sphereCellularComplex_of_le {n i : ℕ} (hi : i ≤ n) :
       LinearMap.range ((sphereCellularComplex n).normOp i) := by
   rw [ZModTwoAugComplex.ker_normOp_eq_range_iff]
   intro ⟨⟨a, b⟩, _⟩ hy
-  have hsum : a + b = 0 := congrArg (fun z : sphereSubmodule n i ↦ z.1.1) hy
+  have hsum : a + b = 0 := congrArg (fun z : sphereSubmodule n i ↦ z.val.1) hy
   have hab : a = b := zmod2_add_eq_zero_iff.mp hsum
   refine ⟨⟨(a, 0), by simp [hi]⟩, Subtype.ext ?_⟩
   simp [hab]
@@ -812,7 +817,7 @@ private lemma pointSubmodule_succ_subsingleton (i : ℕ) : Subsingleton (pointSu
 def pointCellularComplex : ZModTwoAugComplex (fun i ↦ ↥(pointSubmodule i)) where
   d _ := 0
   aug :=
-    { toFun := fun x ↦ x.1
+    { toFun := fun x ↦ x.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   inv _ := LinearMap.id
@@ -824,7 +829,7 @@ def pointCellularComplex : ZModTwoAugComplex (fun i ↦ ↥(pointSubmodule i)) w
 
 /-- Evaluation of the augmentation on `pointCellularComplex`. -/
 theorem pointCellularComplex_aug_apply (x : pointSubmodule 0) :
-    pointCellularComplex.aug x = x.1 := rfl
+    pointCellularComplex.aug x = x.val := rfl
 
 /-- Evaluation of the norm operator on `pointCellularComplex` (identically `0`). -/
 @[simp]
@@ -929,36 +934,36 @@ theorem nontrivial_intervalSubmodule_zero_one :
     Nontrivial (intervalSubmodule 0) ∧ Nontrivial (intervalSubmodule 1) := by
   refine ⟨⟨⟨⟨(1, 0), trivial⟩, ⟨(0, 0), trivial⟩, fun h ↦ ?_⟩⟩,
     ⟨⟨⟨(1, 1), by simp⟩, ⟨(0, 0), by simp⟩, fun h ↦ ?_⟩⟩⟩
-  · exact one_ne_zero (congrArg (fun z : intervalSubmodule 0 ↦ z.1.1) h)
-  · exact one_ne_zero (congrArg (fun z : intervalSubmodule 1 ↦ z.1.1) h)
+  · exact one_ne_zero (congrArg (fun z : intervalSubmodule 0 ↦ z.val.1) h)
+  · exact one_ne_zero (congrArg (fun z : intervalSubmodule 1 ↦ z.val.1) h)
 
 /-- The cellular `ZMod 2`-augmented chain complex of the reflected interval `[-1, 1]`, whose
 involution swaps the two endpoints in degree `0` and fixes the `1`-cell in degree `1`. -/
 def intervalCellularComplex : ZModTwoAugComplex (fun i ↦ ↥(intervalSubmodule i)) where
   d i := match i with
     | 0 =>
-      { toFun := fun x ↦ ⟨x.1, trivial⟩
+      { toFun := fun x ↦ ⟨x.val, trivial⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     | _ + 1 => 0
   aug :=
-    { toFun := fun x ↦ x.1.1 + x.1.2
+    { toFun := fun x ↦ x.val.1 + x.val.2
       map_add' := fun _ _ ↦ add_add_add_comm _ _ _ _
       map_smul' := fun c x ↦ by
-        change c * x.1.1 + c * x.1.2 = c * (x.1.1 + x.1.2)
+        change c * x.val.1 + c * x.val.2 = c * (x.val.1 + x.val.2)
         rw [mul_add] }
   inv i :=
-    { toFun := fun x ↦ ⟨(x.1.2, x.1.1), by
+    { toFun := fun x ↦ ⟨(x.val.2, x.val.1), by
         cases i with
         | zero => simp
         | succ j =>
           cases j with
           | zero =>
-            have hx : x.1.1 = x.1.2 := (mem_intervalSubmodule_one x.1).mp x.2
+            have hx : x.val.1 = x.val.2 := (mem_intervalSubmodule_one x.val).mp x.property
             simp [hx.symm]
           | succ m =>
-            have hx : x.1 = (0, 0) :=
-              (Submodule.mem_bot (R := ZMod 2)).mp (by simpa using x.2)
+            have hx : x.val = (0, 0) :=
+              (Submodule.mem_bot (R := ZMod 2)).mp (by simpa using x.property)
             simp [hx]⟩
       map_add' := fun _ _ ↦ Subtype.ext (by ext <;> simp)
       map_smul' := fun _ _ ↦ Subtype.ext (by ext <;> simp) }
@@ -973,8 +978,8 @@ def intervalCellularComplex : ZModTwoAugComplex (fun i ↦ ↥(intervalSubmodule
   aug_comp_d := by
     apply LinearMap.ext
     intro x
-    have hx : x.1.1 = x.1.2 := (mem_intervalSubmodule_one x.1).mp x.2
-    change x.1.1 + x.1.2 = 0
+    have hx : x.val.1 = x.val.2 := (mem_intervalSubmodule_one x.val).mp x.property
+    change x.val.1 + x.val.2 = 0
     rw [hx, zmod2_add_self]
   d_comp_inv i := by
     cases i with
@@ -982,7 +987,7 @@ def intervalCellularComplex : ZModTwoAugComplex (fun i ↦ ↥(intervalSubmodule
       apply LinearMap.ext
       intro x
       apply Subtype.ext
-      change (x.1.2, x.1.1) = (x.1.2, x.1.1)
+      change (x.val.2, x.val.1) = (x.val.2, x.val.1)
       rfl
     | succ m =>
       rw [LinearMap.zero_comp, LinearMap.comp_zero]
@@ -994,25 +999,25 @@ def intervalCellularComplex : ZModTwoAugComplex (fun i ↦ ↥(intervalSubmodule
   aug_comp_inv := by
     apply LinearMap.ext
     intro x
-    change x.1.2 + x.1.1 = x.1.1 + x.1.2
+    change x.val.2 + x.val.1 = x.val.1 + x.val.2
     rw [add_comm]
 
 /-- Evaluation of the degree-`0` differential on `intervalCellularComplex`. -/
 theorem intervalCellularComplex_d_zero_apply (x : intervalSubmodule 1) :
-    (intervalCellularComplex.d 0 x).1 = x.1 := rfl
+    (intervalCellularComplex.d 0 x).val = x.val := rfl
 
 /-- Evaluation of the augmentation on `intervalCellularComplex`. -/
 theorem intervalCellularComplex_aug_apply (x : intervalSubmodule 0) :
-    intervalCellularComplex.aug x = x.1.1 + x.1.2 := rfl
+    intervalCellularComplex.aug x = x.val.1 + x.val.2 := rfl
 
 /-- Evaluation of the involution on `intervalCellularComplex`. -/
 @[simp]
 theorem intervalCellularComplex_inv_apply (i : ℕ) (x : intervalSubmodule i) :
-    (intervalCellularComplex.inv i x).1 = (x.1.2, x.1.1) := rfl
+    (intervalCellularComplex.inv i x).val = (x.val.2, x.val.1) := rfl
 
 /-- Evaluation of the norm operator on `intervalCellularComplex`. -/
 theorem intervalCellularComplex_normOp_apply (i : ℕ) (x : intervalSubmodule i) :
-    (intervalCellularComplex.normOp i x).1 = (x.1.1 + x.1.2, x.1.2 + x.1.1) := rfl
+    (intervalCellularComplex.normOp i x).val = (x.val.1 + x.val.2, x.val.2 + x.val.1) := rfl
 
 /-- Equivariant augmentation-preserving chain map from cellular `S²` to `intervalCellularComplex`
 induced by the projection `(x, y, z) ↦ z` onto `[-1, 1]`. -/
@@ -1020,11 +1025,11 @@ def sphereTwoToIntervalHom :
     ZModTwoAugComplexHom (sphereCellularComplex 2) intervalCellularComplex where
   f i := match i with
     | 0 =>
-      { toFun := fun x ↦ ⟨x.1, trivial⟩
+      { toFun := fun x ↦ ⟨x.val, trivial⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     | 1 =>
-      { toFun := fun x ↦ ⟨(x.1.1 + x.1.2, x.1.1 + x.1.2), by simp⟩
+      { toFun := fun x ↦ ⟨(x.val.1 + x.val.2, x.val.1 + x.val.2), by simp⟩
         map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (add_add_add_comm _ _ _ _)
           (add_add_add_comm _ _ _ _))
         map_smul' := fun _ _ ↦ Subtype.ext (by ext <;> simp [mul_add]) }
@@ -1042,7 +1047,7 @@ def sphereTwoToIntervalHom :
         intro x
         apply Subtype.ext
         change (0 : ZMod 2 × ZMod 2) =
-          ((x.1.1 + x.1.2) + (x.1.1 + x.1.2), (x.1.1 + x.1.2) + (x.1.1 + x.1.2))
+          ((x.val.1 + x.val.2) + (x.val.1 + x.val.2), (x.val.1 + x.val.2) + (x.val.1 + x.val.2))
         rw [zmod2_add_self]
         rfl
       | succ k =>
@@ -1068,7 +1073,7 @@ def sphereTwoToIntervalHom :
         apply LinearMap.ext
         intro x
         apply Subtype.ext
-        change (x.1.1 + x.1.2, x.1.1 + x.1.2) = (x.1.2 + x.1.1, x.1.2 + x.1.1)
+        change (x.val.1 + x.val.2, x.val.1 + x.val.2) = (x.val.2 + x.val.1, x.val.2 + x.val.1)
         simp [add_comm]
       | succ k =>
         apply LinearMap.ext
@@ -1101,7 +1106,7 @@ theorem sharpness_normExact_fixedCell_one :
       infer_instance
   · rw [ZModTwoAugComplex.ker_normOp_eq_range_iff]
     intro ⟨⟨a, b⟩, _⟩ hy
-    have hsum : a + b = 0 := congrArg (fun z : intervalSubmodule 0 ↦ z.1.1) hy
+    have hsum : a + b = 0 := congrArg (fun z : intervalSubmodule 0 ↦ z.val.1) hy
     have hab : a = b := zmod2_add_eq_zero_iff.mp hsum
     refine ⟨⟨(a, 0), trivial⟩, Subtype.ext ?_⟩
     rw [intervalCellularComplex_normOp_apply]
@@ -1115,9 +1120,9 @@ theorem sharpness_normExact_fixedCell_one :
       simp [zmod2_add_self]
     rw [h] at hmem
     rcases hmem with ⟨z, hz⟩
-    have hz_eq : z.1.1 = z.1.2 := (mem_intervalSubmodule_one z.1).mp z.2
+    have hz_eq : z.val.1 = z.val.2 := (mem_intervalSubmodule_one z.val).mp z.property
     have hz_val : (1 : ZMod 2) = 0 := by
-      have hfst := congrArg (fun w : intervalSubmodule 1 ↦ w.1.1) hz
+      have hfst := congrArg (fun w : intervalSubmodule 1 ↦ w.val.1) hz
       simpa [hz_eq, zmod2_add_self] using hfst.symm
     exact one_ne_zero hz_val
 
@@ -1147,10 +1152,10 @@ theorem sharpness_sourceExact_one :
     ext <;> simp [zmod2_add_self]
   rw [h] at hmem
   rcases hmem with ⟨z, hz⟩
-  have hz0 : z.1 = (0, 0) :=
-    (Submodule.mem_bot (R := ZMod 2)).mp (by simpa using z.2)
+  have hz0 : z.val = (0, 0) :=
+    (Submodule.mem_bot (R := ZMod 2)).mp (by simpa using z.property)
   have h10 : (1 : ZMod 2) = 0 := by
-    have hfst := congrArg (fun w : sphereSubmodule 1 1 ↦ w.1.1) hz
+    have hfst := congrArg (fun w : sphereSubmodule 1 1 ↦ w.val.1) hz
     simpa [hz0] using hfst.symm
   exact one_ne_zero h10
 
@@ -1177,10 +1182,10 @@ theorem sharpness_augExact_zero :
     simp [zmod2_add_self]
   rw [h] at hmem
   rcases hmem with ⟨z, hz⟩
-  have hz0 : z.1 = (0, 0) :=
-    (Submodule.mem_bot (R := ZMod 2)).mp (by simpa using z.2)
+  have hz0 : z.val = (0, 0) :=
+    (Submodule.mem_bot (R := ZMod 2)).mp (by simpa using z.property)
   have h10 : (1 : ZMod 2) = 0 := by
-    have hfst := congrArg (fun w : sphereSubmodule 0 0 ↦ w.1.1) hz
+    have hfst := congrArg (fun w : sphereSubmodule 0 0 ↦ w.val.1) hz
     simpa [hz0] using hfst.symm
   exact one_ne_zero h10
 
@@ -1236,7 +1241,7 @@ involution `id`, satisfying `ker aug = range (d 0)` while failing `range aug = �
 def zeroAugComplex : ZModTwoAugComplex (fun i ↦ ↥(zeroAugSubmodule i)) where
   d i := match i with
     | 0 =>
-      { toFun := fun x ↦ ⟨x.1, trivial⟩
+      { toFun := fun x ↦ ⟨x.val, trivial⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     | _ + 1 => 0
@@ -1284,7 +1289,7 @@ theorem sharpness_augSurj_zero :
     exact one_ne_zero hx.symm
   · apply le_antisymm
     · intro x _
-      refine ⟨⟨x.1, trivial⟩, rfl⟩
+      refine ⟨⟨x.val, trivial⟩, rfl⟩
     · rintro _ ⟨x, rfl⟩
       rw [LinearMap.mem_ker]
       rfl

@@ -1,59 +1,46 @@
 module
 
-public import PaperLib.Probability.Coupling.MonotoneCoupling
-public import TauCeti.MeasureTheory.OptimalTransport.Coupling
+public import PaperLib.Probability.Coupling.PolishStrassen
 public import TauCeti.Probability.Process.MarkovChain
 
 import PaperLib.MeasureTheory.Constructions.SuslinProbability
-import PaperLib.Topology.Order.Nachbin
-import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Measure.Portmanteau
-import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.OptimalTransport.Compactness
-import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
-import TauCeti.MeasureTheory.OptimalTransport.Existence.Basic
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
-# Polish-Space Monotone Couplings, Strassen's Theorem, and Monotone Markov Kernels
+# Polish-Space Monotone Couplings, Weak-Limit Closure, and Monotone Markov Kernels
 
-First-order stochastic dominance and monotone couplings on preordered and partially ordered Polish
-Borel spaces `(S, ≤)` with `OrderClosedTopology S`: order-graph measurability, `[0, 1]`-test
-measure domination, Strassen's maximal order coupling and `upperSetDiscrepancy` identities,
+Extensions of Strassen's monotone coupling theory on preordered and partially ordered Polish Borel
+spaces `(S, ≤)` with `OrderClosedTopology S`: `[0, 1]`-test measure domination,
 Kamae–Krengel–O'Brien weak-limit closure, partial-order antisymmetry, composition-product and
 Markov-chain path-law monotonicity, Machida–Shibakov's bivariate Markov coupling kernel, and
-non-Dirac witnesses on `ℝ`.
+non-Dirac witnesses on `ℝ` for `upperSetDiscrepancy`.
 
 ## Main declarations
 
-* `ProbabilityTheory.orderGraph`, `ProbabilityTheory.isClosed_orderGraph`,
-  `ProbabilityTheory.measurableSet_orderGraph`,
-  `ProbabilityTheory.lowerSemicontinuous_indicator_compl_orderGraph`.
 * `ProbabilityTheory.measure_le_of_forall_integral_le_continuous_Icc`,
   `ProbabilityTheory.le_of_tendsto_finiteMeasure_of_le`,
   `ProbabilityTheory.le_of_tendsto_finiteMeasure_of_le_const`.
-* `ProbabilityTheory.upperSetDiscrepancy`,
-  `ProbabilityTheory.upperSetDiscrepancy_eq_sSup_isClosed_isUpperSet`,
-  `ProbabilityTheory.upperSetDiscrepancy_eq_sSup_isOpen_isUpperSet`,
-  `ProbabilityTheory.upperSetDiscrepancy_eq_sSup_isClosed_isLowerSet`,
-  `ProbabilityTheory.measureReal_orderGraph_le_one_sub_upperSetDiscrepancy`,
-  `ProbabilityTheory.exists_max_order_coupling_polish`,
-  `ProbabilityTheory.exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish`,
-  `ProbabilityTheory.isStochasticallyDominated_iff_forall_isClosed_isUpperSet`,
-  `ProbabilityTheory.isStochasticallyDominated_iff_forall_isOpen_isUpperSet`.
-* `ProbabilityTheory.IsStochasticallyDominated.antisymm_polish`,
-  `ProbabilityTheory.eq_of_forall_measure_isClosed_isUpperSet_eq`,
-  `ProbabilityTheory.isStochasticallyDominated_of_tendsto_probabilityMeasure`,
-  `ProbabilityTheory.isStochasticallyDominated_of_tendsto_finiteMeasure`.
+* `ProbabilityTheory.isStochasticallyDominated_of_tendsto_probabilityMeasure`,
+  `ProbabilityTheory.isStochasticallyDominated_of_tendsto_finiteMeasure`,
+  `ProbabilityTheory.IsStochasticallyDominated.antisymm_polish`,
+  `ProbabilityTheory.eq_of_forall_measure_isClosed_isUpperSet_eq`.
 * `ProbabilityTheory.IsStochasticallyMonotoneKernel.compProd_measure`,
   `ProbabilityTheory.IsStochasticallyMonotoneKernel.markovChainKernel`,
   `ProbabilityTheory.IsStochasticallyMonotoneKernel.markovChainLaw`.
 * `ProbabilityTheory.exists_markovKernel_isCoupling_absorbing_orderGraph`,
   `ProbabilityTheory.exists_nonDirac_max_order_coupling_real`,
   `ProbabilityTheory.exists_upperSetDiscrepancy_pos_real`.
+
+## References
+
+* Takashi Kamihigashi, John Stachurski, *A Unified Stability Theory for Classical and Monotone
+  Markov Chains*, arXiv:2410.00472 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,37 +49,6 @@ open Filter MeasureTheory Set TauCeti Topology
 open scoped BoundedContinuousFunction ENNReal NNReal ProbabilityTheory
 
 namespace ProbabilityTheory
-
-/-! ### Order-Graph Measurability and Directed Indicator Cost -/
-
-section OrderGraph
-
-/-- The order graph `{(x, y) : S × S | x ≤ y}` of a relation `≤` on `S`. -/
-def orderGraph (S : Type*) [LE S] : Set (S × S) := {p : S × S | p.1 ≤ p.2}
-
-/-- Definitional unfolding of `orderGraph`. -/
-theorem orderGraph_def (S : Type*) [LE S] : orderGraph S = {p : S × S | p.1 ≤ p.2} := by rfl
-
-@[simp, grind =]
-theorem mem_orderGraph_iff {S : Type*} [LE S] {p : S × S} : p ∈ orderGraph S ↔ p.1 ≤ p.2 := by rfl
-
-/-- In a preordered topological space with an order-closed topology, `orderGraph S` is closed. -/
-theorem isClosed_orderGraph {S : Type*} [TopologicalSpace S] [Preorder S] [OrderClosedTopology S] :
-    IsClosed (orderGraph S) := isClosed_le_prod
-
-/-- In a second-countable preordered space with measurable opens and a closed order relation,
-`orderGraph S` is measurable in the product `σ`-algebra. -/
-theorem measurableSet_orderGraph {S : Type*} [TopologicalSpace S] [Preorder S]
-    [OrderClosedTopology S] [MeasurableSpace S] [OpensMeasurableSpace S]
-    [SecondCountableTopology S] : MeasurableSet (orderGraph S) := isClosed_orderGraph.measurableSet
-
-/-- The directed order-violation cost `c(x, y) = 1_{x ≰ y}` is lower semicontinuous. -/
-theorem lowerSemicontinuous_indicator_compl_orderGraph {S : Type*} [TopologicalSpace S]
-    [Preorder S] [OrderClosedTopology S] :
-    LowerSemicontinuous ((orderGraph S)ᶜ.indicator (1 : S × S → ℝ≥0∞)) :=
-  isClosed_orderGraph.isOpen_compl.lowerSemicontinuous_indicator (zero_le (a := (1 : ℝ≥0∞)))
-
-end OrderGraph
 
 /-! ### Measure Domination via Continuous `[0, 1]` Test Functions -/
 section MeasureDomination
@@ -158,356 +114,6 @@ theorem le_of_tendsto_finiteMeasure_of_le_const {S : Type*}
 
 end MeasureDomination
 
-/-! ### Strassen's Maximal Order Coupling Theorem on Polish Spaces -/
-section StrassenPolish
-
-/-- The **upper-set discrepancy** between two measures `μ` and `ν`: the supremum of
-`μ.real I - ν.real I` over all measurable upper sets `I`. -/
-noncomputable def upperSetDiscrepancy {S : Type*} [MeasurableSpace S] [Preorder S]
-    (μ ν : Measure S) : ℝ :=
-  sSup {r : ℝ | ∃ I : Set S, MeasurableSet I ∧ IsUpperSet I ∧ r = μ.real I - ν.real I}
-
-/-- Definitional unfolding of `upperSetDiscrepancy`. -/
-theorem upperSetDiscrepancy_def {S : Type*} [MeasurableSpace S] [Preorder S]
-    (μ ν : Measure S) : upperSetDiscrepancy μ ν =
-      sSup {r : ℝ | ∃ I : Set S, MeasurableSet I ∧ IsUpperSet I ∧ r = μ.real I - ν.real I} := by rfl
-
-section UpperSetDiscrepancyBasic
-variable {S : Type*} [MeasurableSpace S] [Preorder S]
-
-private lemma bddAbove_upperSetDiscrepancy_set (μ ν : Measure S) [IsFiniteMeasure μ] :
-    BddAbove {r : ℝ | ∃ I : Set S, MeasurableSet I ∧ IsUpperSet I ∧ r = μ.real I - ν.real I} := by
-  refine ⟨μ.real univ, ?_⟩; rintro _ ⟨I, -, -, rfl⟩
-  linarith [measureReal_mono (μ := μ) (subset_univ I), measureReal_nonneg (μ := ν) (s := I)]
-
-/-- Every measurable upper set `I` satisfies `μ.real I - ν.real I ≤ upperSetDiscrepancy μ ν` when
-`μ` is finite. -/
-theorem measureReal_sub_le_upperSetDiscrepancy {μ ν : Measure S} [IsFiniteMeasure μ]
-    {I : Set S} (hI_meas : MeasurableSet I) (hI_upper : IsUpperSet I) :
-    μ.real I - ν.real I ≤ upperSetDiscrepancy μ ν :=
-  le_csSup (bddAbove_upperSetDiscrepancy_set μ ν) ⟨I, hI_meas, hI_upper, rfl⟩
-
-/-- The upper-set discrepancy is nonnegative for any finite measure `μ`. -/
-theorem upperSetDiscrepancy_nonneg (μ ν : Measure S) [IsFiniteMeasure μ] :
-    0 ≤ upperSetDiscrepancy μ ν := by
-  simpa using measureReal_sub_le_upperSetDiscrepancy (μ := μ) (ν := ν) .empty isUpperSet_empty
-
-/-- For a probability measure `μ`, the upper-set discrepancy is at most `1`. -/
-theorem upperSetDiscrepancy_le_one (μ ν : Measure S) [IsProbabilityMeasure μ] :
-    upperSetDiscrepancy μ ν ≤ 1 := by
-  refine csSup_le ⟨0, ∅, .empty, isUpperSet_empty, by simp⟩ ?_; rintro _ ⟨I, -, -, rfl⟩
-  linarith [probReal_univ (μ := μ) ▸ measureReal_mono (μ := μ) (subset_univ I),
-    measureReal_nonneg (μ := ν) (s := I)]
-
-/-- Universal upper bound on the order-graph mass of any coupling of two probability measures. -/
-theorem measureReal_orderGraph_le_one_sub_upperSetDiscrepancy {μ ν : Measure S}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {σ : Measure (S × S)} (hσ : IsCoupling σ μ ν) (hG : MeasurableSet (orderGraph S)) :
-    σ.real (orderGraph S) ≤ 1 - upperSetDiscrepancy μ ν := by
-  classical
-  let _ : IsProbabilityMeasure σ := hσ.isProbabilityMeasure
-  suffices h : upperSetDiscrepancy μ ν ≤ σ.real (orderGraph S)ᶜ by
-    linarith [probReal_compl_eq_one_sub (μ := σ) hG]
-  refine csSup_le ⟨0, ∅, .empty, isUpperSet_empty, by simp⟩ ?_; rintro _ ⟨I, hI_meas, hI_upper, rfl⟩
-  have hsub : I ×ˢ (univ : Set S) ⊆ (univ ×ˢ I) ∪ (orderGraph S)ᶜ := fun p hp ↦
-    if hle : p.1 ≤ p.2 then .inl ⟨mem_univ p.1, hI_upper hle hp.1⟩ else .inr hle
-  have hle_enn : μ I ≤ ν I + σ (orderGraph S)ᶜ := by
-    rw [← hσ.measure_prod_univ hI_meas, ← hσ.measure_univ_prod hI_meas]
-    exact (measure_mono hsub).trans (measure_union_le _ _)
-  have h := ENNReal.toReal_mono
-    (ENNReal.add_ne_top.2 ⟨measure_ne_top ν I, measure_ne_top σ _⟩) hle_enn
-  rw [ENNReal.toReal_add (measure_ne_top ν I) (measure_ne_top σ _), ← measureReal_def,
-    ← measureReal_def, ← measureReal_def] at h; linarith
-
-end UpperSetDiscrepancyBasic
-
-private lemma measureReal_add_compl {S : Type*} [MeasurableSpace S] {μ : Measure S}
-    [IsFiniteMeasure μ] {A : Set S} (hA : MeasurableSet A) :
-    μ.real A + μ.real Aᶜ = μ.real univ := by
-  have h := congrArg ENNReal.toReal (measure_add_measure_compl (μ := μ) hA)
-  rwa [ENNReal.toReal_add (measure_ne_top μ A) (measure_ne_top μ Aᶜ)] at h
-
-private lemma measureReal_sdiff_compact_bound {S : Type*} [MeasurableSpace S] {μ : Measure S}
-    [IsFiniteMeasure μ] {A K : Set S} (hKA : K ⊆ A) {ε : ℝ} (hε : 0 < ε)
-    (hdiff : μ (A \ K) < ENNReal.ofReal ε) : μ.real A ≤ μ.real K + ε := by
-  have h1 : μ A ≤ μ K + ENNReal.ofReal ε := by
-    calc μ A = μ (K ∪ (A \ K)) := by rw [union_sdiff_cancel hKA]
-      _ ≤ μ K + μ (A \ K) := measure_union_le _ _
-      _ ≤ μ K + ENNReal.ofReal ε := add_le_add_right hdiff.le _
-  have h2 := ENNReal.toReal_mono
-    (ENNReal.add_ne_top.2 ⟨measure_ne_top μ K, ENNReal.ofReal_ne_top⟩) h1
-  rwa [ENNReal.toReal_add (measure_ne_top μ K) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hε.le] at h2
-
-private lemma integrableOn_measureReal_superlevel {S : Type*} [MeasurableSpace S] (ρ : Measure S)
-    [IsProbabilityMeasure ρ] (w : S → ℝ) :
-    IntegrableOn (fun t : ℝ ↦ ρ.real {x | t ≤ w x}) (Ioc 0 1) volume :=
-  Integrable.of_bound
-    (Antitone.measurable fun _ _ hst ↦
-      measure_mono fun _ hx ↦ hst.trans hx).ennreal_toReal.aestronglyMeasurable
-    1 (.of_forall fun _ ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg, ← probReal_univ (μ := ρ)]
-      exact measureReal_mono (subset_univ _))
-
-private lemma upperSetDiscrepancy_eq_zero_of_isStochasticallyDominated {S : Type*}
-    [MeasurableSpace S] [Preorder S] {μ ν : Measure S} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hdom : IsStochasticallyDominated μ ν) : upperSetDiscrepancy μ ν = 0 :=
-  le_antisymm (csSup_le ⟨0, ∅, MeasurableSet.empty, isUpperSet_empty, by simp⟩
-    fun _ ⟨I, hI, hUp, hr⟩ ↦ hr ▸ by
-      have hle : μ.real I ≤ ν.real I :=
-        ENNReal.toReal_mono (measure_ne_top ν I) (hdom.measure_upperSet_le hI hUp)
-      linarith)
-    (upperSetDiscrepancy_nonneg μ ν)
-
-private lemma isStochasticallyDominated_of_upperSetDiscrepancy_nonpos {S : Type*}
-    [MeasurableSpace S] [Preorder S] {μ ν : Measure S} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hmass : μ Set.univ = ν Set.univ) (hdisc : upperSetDiscrepancy μ ν ≤ 0) :
-    IsStochasticallyDominated μ ν := by
-  rw [isStochasticallyDominated_iff]
-  refine ⟨hmass, fun I hI_meas hI_upper ↦ ?_⟩
-  have hreal : μ.real I ≤ ν.real I := by
-    linarith [measureReal_sub_le_upperSetDiscrepancy (μ := μ) (ν := ν) hI_meas hI_upper]
-  exact (ENNReal.toReal_le_toReal (measure_ne_top μ I) (measure_ne_top ν I)).1 hreal
-
-section PolishStrassenCore
-variable {S : Type*} [TopologicalSpace S] [PolishSpace S] [MeasurableSpace S] [BorelSpace S]
-  [Preorder S] [OrderClosedTopology S]
-
-/-- `upperSetDiscrepancy μ ν` equals the supremum over closed upper sets. -/
-theorem upperSetDiscrepancy_eq_sSup_isClosed_isUpperSet (μ ν : Measure S)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    upperSetDiscrepancy μ ν =
-      sSup {r : ℝ | ∃ C : Set S, IsClosed C ∧ IsUpperSet C ∧ r = μ.real C - ν.real C} := by
-  have hbdd :
-      BddAbove {r : ℝ | ∃ C : Set S, IsClosed C ∧ IsUpperSet C ∧ r = μ.real C - ν.real C} := by
-    refine ⟨μ.real univ, ?_⟩; rintro _ ⟨C, -, -, rfl⟩
-    linarith [measureReal_mono (μ := μ) (subset_univ C), measureReal_nonneg (μ := ν) (s := C)]
-  refine le_antisymm ?_ (csSup_le ⟨0, ∅, isClosed_empty, isUpperSet_empty, by simp⟩
-    fun _ ⟨C, hC, hUp, hr⟩ ↦ hr ▸ measureReal_sub_le_upperSetDiscrepancy hC.measurableSet hUp)
-  refine csSup_le ⟨0, ∅, .empty, isUpperSet_empty, by simp⟩ ?_
-  rintro _ ⟨I, hI_meas, hI_upper, rfl⟩; refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨K, hKI, hK_comp, -, hdiff⟩ :=
-    hI_meas.exists_isCompact_isClosed_sdiff_lt (measure_ne_top μ I) (ENNReal.ofReal_pos.2 hε).ne'
-  have hmem := le_csSup hbdd ⟨upperClosure K, hK_comp.isClosed_upperClosure, UpperSet.upper _, rfl⟩
-  linarith [measureReal_sdiff_compact_bound hKI hε hdiff,
-    measureReal_mono (μ := μ) (subset_upperClosure (s := K)),
-    measureReal_mono (μ := ν) (upperClosure_min hKI hI_upper)]
-
-/-- `upperSetDiscrepancy μ ν` equals the supremum over closed lower sets when `μ univ = ν univ`. -/
-theorem upperSetDiscrepancy_eq_sSup_isClosed_isLowerSet (μ ν : Measure S)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hmass : μ Set.univ = ν Set.univ) :
-    upperSetDiscrepancy μ ν =
-      sSup {r : ℝ | ∃ D : Set S, IsClosed D ∧ IsLowerSet D ∧ r = ν.real D - μ.real D} := by
-  have hmass_real : μ.real univ = ν.real univ := congrArg ENNReal.toReal hmass
-  have hbdd :
-      BddAbove {r : ℝ | ∃ D : Set S, IsClosed D ∧ IsLowerSet D ∧ r = ν.real D - μ.real D} := by
-    refine ⟨ν.real univ, ?_⟩; rintro _ ⟨D, -, -, rfl⟩
-    linarith [measureReal_mono (μ := ν) (subset_univ D), measureReal_nonneg (μ := μ) (s := D)]
-  refine le_antisymm ?_ ?_
-  · refine csSup_le ⟨0, ∅, .empty, isUpperSet_empty, by simp⟩ ?_
-    rintro _ ⟨I, hI_meas, hI_upper, rfl⟩; refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    obtain ⟨K, hKIc, hK_comp, -, hdiff⟩ := hI_meas.compl.exists_isCompact_isClosed_sdiff_lt
-      (measure_ne_top ν Iᶜ) (ENNReal.ofReal_pos.2 hε).ne'
-    have hmem := le_csSup hbdd
-      ⟨lowerClosure K, hK_comp.isClosed_lowerClosure, LowerSet.lower _, rfl⟩
-    linarith [measureReal_sdiff_compact_bound hKIc hε hdiff,
-      measureReal_mono (μ := ν) (subset_lowerClosure (s := K)),
-      measureReal_mono (μ := μ) (lowerClosure_min hKIc hI_upper.compl),
-      measureReal_add_compl (μ := μ) hI_meas, measureReal_add_compl (μ := ν) hI_meas]
-  · refine csSup_le ⟨0, ∅, isClosed_empty, isLowerSet_empty, by simp⟩ ?_
-    rintro _ ⟨D, hD_cl, hD_low, rfl⟩
-    linarith [measureReal_sub_le_upperSetDiscrepancy (μ := μ) (ν := ν)
-      hD_cl.isOpen_compl.measurableSet hD_low.compl,
-      measureReal_add_compl (μ := μ) hD_cl.measurableSet,
-      measureReal_add_compl (μ := ν) hD_cl.measurableSet]
-
-/-- `upperSetDiscrepancy μ ν` equals the supremum over open upper sets when `μ univ = ν univ`. -/
-theorem upperSetDiscrepancy_eq_sSup_isOpen_isUpperSet (μ ν : Measure S)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hmass : μ Set.univ = ν Set.univ) :
-    upperSetDiscrepancy μ ν =
-      sSup {r : ℝ | ∃ U : Set S, IsOpen U ∧ IsUpperSet U ∧ r = μ.real U - ν.real U} := by
-  have hmass_real : μ.real univ = ν.real univ := congrArg ENNReal.toReal hmass
-  rw [upperSetDiscrepancy_eq_sSup_isClosed_isLowerSet μ ν hmass]
-  congr 1; ext r; constructor
-  · rintro ⟨D, hD_cl, hD_low, rfl⟩
-    exact ⟨Dᶜ, hD_cl.isOpen_compl, hD_low.compl, by
-      linarith [measureReal_add_compl (μ := μ) hD_cl.measurableSet,
-        measureReal_add_compl (μ := ν) hD_cl.measurableSet]⟩
-  · rintro ⟨U, hU_op, hU_up, rfl⟩
-    exact ⟨Uᶜ, hU_op.isClosed_compl, hU_up.compl, by
-      linarith [measureReal_add_compl (μ := μ) hU_op.measurableSet,
-        measureReal_add_compl (μ := ν) hU_op.measurableSet]⟩
-
-private lemma kantorovichDualValue_le_upperSetDiscrepancy (μ ν : Measure S)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (φ ψ : S →ᵇ ℝ)
-    (hfeas : DualFeasible
-      (fun z : S × S ↦ (((orderGraph S)ᶜ.indicator (1 : S × S → ℝ≥0∞) z : ℝ≥0∞) : EReal)) φ ψ) :
-    kantorovichDualValue μ ν φ ψ ≤ upperSetDiscrepancy μ ν := by
-  have : Nonempty S := nonempty_of_isProbabilityMeasure μ
-  have hfeas_le : ∀ x y : S, x ≤ y → φ x + ψ y ≤ 0 := fun x y hxy ↦ by
-    have h := hfeas.ofReal_add_le x y
-    rwa [indicator_of_notMem (notMem_compl_iff.2 hxy), nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at h
-  have hfeas_all : ∀ x y : S, φ x + ψ y ≤ 1 := fun x y ↦ by
-    have h1 : (orderGraph S)ᶜ.indicator (1 : S × S → ℝ≥0∞) (x, y) ≤ 1 := by
-      by_cases hxy : (x, y) ∈ (orderGraph S)ᶜ <;> simp [hxy]
-    exact ENNReal.ofReal_le_one.1 ((hfeas.ofReal_add_le x y).trans h1)
-  have hψ_bdd : BddBelow (range fun y ↦ -ψ y) := by
-    obtain ⟨C, hC⟩ := ψ.isBounded_range.subset_closedBall 0
-    refine ⟨-C, fun _ ⟨y, hy⟩ ↦ hy ▸ ?_⟩
-    linarith [(abs_le.1 (Real.norm_eq_abs (ψ y) ▸ mem_closedBall_zero_iff.1 (hC ⟨y, rfl⟩))).2]
-  set b : ℝ := sInf (range fun y ↦ -ψ y)
-  have hb_le : ∀ y : S, b ≤ -ψ y := fun y ↦ csInf_le hψ_bdd ⟨y, rfl⟩
-  have hφ_le_b1 : ∀ x : S, φ x ≤ b + 1 := fun x ↦ by
-    linarith [show φ x - 1 ≤ b from le_csInf (range_nonempty _)
-      fun _ ⟨y, hy⟩ ↦ hy ▸ by linarith [hfeas_all x y]]
-  let u : S → ℝ := fun x ↦ max (φ x) b - b
-  let v : S → ℝ := fun y ↦ min (-ψ y) (b + 1) - b
-  have hu_cont : Continuous u := (φ.continuous.max continuous_const).sub continuous_const
-  have hv_cont : Continuous v := (ψ.continuous.neg.min continuous_const).sub continuous_const
-  have hu_nn : ∀ x, 0 ≤ u x := fun _ ↦ sub_nonneg.2 (le_max_right _ _)
-  have hu_le1 : ∀ x, u x ≤ 1 := fun x ↦ by
-    dsimp only [u]; linarith [max_le (hφ_le_b1 x) (by linarith : b ≤ b + 1)]
-  have hv_nn : ∀ y, 0 ≤ v y := fun y ↦ sub_nonneg.2 (le_min (hb_le y) (by linarith))
-  have hv_le1 : ∀ y, v y ≤ 1 := fun y ↦ by dsimp only [v]; linarith [min_le_right (-ψ y) (b + 1)]
-  have huv_le : ∀ x y : S, x ≤ y → u x ≤ v y := fun x y hxy ↦ by
-    dsimp only [u, v]; linarith [le_min (max_le (by linarith [hfeas_le x y hxy]) (hb_le y))
-      (max_le (hφ_le_b1 x) (by linarith))]
-  have hu_int : Integrable u μ := Integrable.of_bound hu_cont.aestronglyMeasurable 1
-    (.of_forall fun x ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (hu_nn x)]; exact hu_le1 x)
-  have hv_int : Integrable v ν := Integrable.of_bound hv_cont.aestronglyMeasurable 1
-    (.of_forall fun y ↦ by rw [Real.norm_eq_abs, abs_of_nonneg (hv_nn y)]; exact hv_le1 y)
-  have hdual_le_uv : kantorovichDualValue μ ν φ ψ ≤ ∫ x, u x ∂μ - ∫ y, v y ∂ν := by
-    rw [kantorovichDualValue_def]
-    have h1 : ∫ x, φ x ∂μ ≤ ∫ x, (u x + b) ∂μ :=
-      integral_mono (φ.integrable μ) (hu_int.add (integrable_const b))
-        fun x ↦ by dsimp only [u]; linarith [le_max_left (φ x) b]
-    have h2 : ∫ y, ψ y ∂ν ≤ ∫ y, (-(v y + b)) ∂ν :=
-      integral_mono (ψ.integrable ν) (hv_int.add (integrable_const b)).neg
-        fun y ↦ by dsimp only [v]; linarith [min_le_left (-ψ y) (b + 1)]
-    rw [integral_add hu_int (integrable_const b), integral_const, probReal_univ, smul_eq_mul,
-      one_mul] at h1
-    rw [integral_neg, integral_add hv_int (integrable_const b), integral_const, probReal_univ,
-      smul_eq_mul, one_mul] at h2; linarith
-  refine hdual_le_uv.trans (le_of_forall_pos_le_add fun ε hε ↦ ?_)
-  obtain ⟨K, -, hK_comp, -, hK_diff⟩ := MeasurableSet.univ.exists_isCompact_isClosed_sdiff_lt
-    (measure_ne_top μ univ) (ENNReal.ofReal_pos.2 hε).ne'
-  have hKc_le : μ.real Kᶜ ≤ ε := by
-    have h2 := ENNReal.toReal_mono ENNReal.ofReal_ne_top
-      (show μ Kᶜ ≤ ENNReal.ofReal ε by simpa [compl_eq_univ_sdiff] using hK_diff.le)
-    rwa [ENNReal.toReal_ofReal hε.le] at h2
-  have hpoint : ∀ t ∈ Ioc (0 : ℝ) 1,
-      μ.real {x | t ≤ u x} ≤ ν.real {y | t ≤ v y} + (upperSetDiscrepancy μ ν + ε) := fun t _ ↦ by
-    let C : Set S := upperClosure (K ∩ {x : S | t ≤ u x})
-    have hC_cl : IsClosed C :=
-      (hK_comp.inter_right (isClosed_le continuous_const hu_cont)).isClosed_upperClosure
-    have hC_sub : C ⊆ {y : S | t ≤ v y} := fun y hy ↦ by
-      obtain ⟨x, ⟨-, htx⟩, hxy⟩ := mem_upperClosure.1 hy; exact htx.trans (huv_le x y hxy)
-    have hsub : {x | t ≤ u x} ⊆ (K ∩ {x | t ≤ u x}) ∪ Kᶜ := fun x hx ↦ by
-      by_cases hxK : x ∈ K; exacts [.inl ⟨hxK, hx⟩, .inr hxK]
-    linarith [(measureReal_mono (μ := μ) hsub).trans (measureReal_union_le _ _),
-      measureReal_mono (μ := μ) (subset_upperClosure (s := K ∩ {x : S | t ≤ u x})),
-      measureReal_sub_le_upperSetDiscrepancy (μ := μ) (ν := ν) hC_cl.measurableSet
-        (UpperSet.upper _), measureReal_mono (μ := ν) hC_sub]
-  have hint_const : IntegrableOn (fun _ : ℝ ↦ upperSetDiscrepancy μ ν + ε) (Ioc 0 1) volume :=
-    integrableOn_const (by simp)
-  have hint_le : ∫ t in Ioc (0 : ℝ) 1, μ.real {x | t ≤ u x} ≤
-      ∫ t in Ioc (0 : ℝ) 1, (ν.real {y | t ≤ v y} + (upperSetDiscrepancy μ ν + ε)) :=
-    setIntegral_mono_on (integrableOn_measureReal_superlevel μ u)
-      ((integrableOn_measureReal_superlevel ν v).add hint_const) measurableSet_Ioc hpoint
-  rw [integral_add (integrableOn_measureReal_superlevel ν v) hint_const, setIntegral_const,
-    Real.volume_real_Ioc_of_le zero_le_one, sub_zero, smul_eq_mul, one_mul,
-    ← hu_int.integral_eq_integral_Ioc_meas_le (.of_forall hu_nn) (.of_forall hu_le1),
-    ← hv_int.integral_eq_integral_Ioc_meas_le (.of_forall hv_nn) (.of_forall hv_le1)] at hint_le
-  linarith
-
-/-- **Strassen's maximal order coupling theorem on Polish spaces.**
-For any two Borel probability measures `μ, ν` on a preordered Polish space `S` with an
-order-closed topology, there exists a coupling `π` of `μ` and `ν` maximizing `π.real (orderGraph S)`
-and attaining `1 - upperSetDiscrepancy μ ν`. -/
-theorem exists_max_order_coupling_polish (μ ν : Measure S)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
-    ∃ π : Measure (S × S), IsCoupling π μ ν ∧
-      π.real (orderGraph S) = 1 - upperSetDiscrepancy μ ν ∧
-      ∀ σ : Measure (S × S), IsCoupling σ μ ν → σ.real (orderGraph S) ≤ π.real (orderGraph S) := by
-  let c : S × S → ℝ≥0∞ := (orderGraph S)ᶜ.indicator (1 : S × S → ℝ≥0∞)
-  have hc_lsc : LowerSemicontinuous c := lowerSemicontinuous_indicator_compl_orderGraph
-  obtain ⟨π, hπ_opt⟩ := exists_isOptimalCoupling μ ν hc_lsc
-  have hπ_cpl : IsCoupling π μ ν := hπ_opt.toIsCoupling
-  let _ : IsProbabilityMeasure π := hπ_cpl.isProbabilityMeasure
-  have hcost_le : transportCost c μ ν ≤ ENNReal.ofReal (upperSetDiscrepancy μ ν) :=
-    (isLUB_ofReal_kantorovichDualValue_boundedContinuous_of_lowerSemicontinuous
-      (μ := μ) (ν := ν) hc_lsc).2 fun _ ⟨φ, ψ, hfeas, hr⟩ ↦
-        hr ▸ ENNReal.ofReal_le_ofReal (kantorovichDualValue_le_upperSetDiscrepancy μ ν φ ψ hfeas)
-  have hπ_compl_le : π.real (orderGraph S)ᶜ ≤ upperSetDiscrepancy μ ν := by
-    have h1 : π (orderGraph S)ᶜ = transportCost c μ ν := by
-      simpa only [c, lintegral_indicator_one measurableSet_orderGraph.compl] using
-        hπ_opt.lintegral_eq
-    have h3 := ENNReal.toReal_mono ENNReal.ofReal_ne_top (h1 ▸ hcost_le)
-    rwa [ENNReal.toReal_ofReal (upperSetDiscrepancy_nonneg μ ν)] at h3
-  have hπ_eq : π.real (orderGraph S) = 1 - upperSetDiscrepancy μ ν := le_antisymm
-    (measureReal_orderGraph_le_one_sub_upperSetDiscrepancy hπ_cpl measurableSet_orderGraph)
-    (by linarith [probReal_compl_eq_one_sub (μ := π) measurableSet_orderGraph])
-  exact ⟨π, hπ_cpl, hπ_eq, fun σ hσ ↦
-    hπ_eq ▸ measureReal_orderGraph_le_one_sub_upperSetDiscrepancy hσ measurableSet_orderGraph⟩
-
-/-- **Strassen / Kamae–Krengel–O'Brien monotone coupling theorem on Polish spaces.** -/
-theorem exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish'
-    {μ ν : Measure S} [IsFiniteMeasure μ] :
-    (∃ π : Measure (S × S), IsMonotoneCoupling π μ ν) ↔ IsStochasticallyDominated μ ν := by
-  refine ⟨fun ⟨_, hπ⟩ ↦ hπ.isStochasticallyDominated, fun hdom ↦ ?_⟩
-  set m : ℝ≥0∞ := μ univ; have hm_top : m ≠ ⊤ := measure_ne_top μ univ
-  rcases eq_or_ne m 0 with hm0 | hm0
-  · rw [Measure.measure_univ_eq_zero.1 hm0,
-      Measure.measure_univ_eq_zero.1 (hdom.measure_univ_eq.symm.trans hm0)]
-    exact ⟨0, isMonotoneCoupling_zero⟩
-  · let μ₀ : Measure S := m⁻¹ • μ; let ν₀ : Measure S := m⁻¹ • ν
-    have hinv : m⁻¹ * m = 1 := ENNReal.inv_mul_cancel hm0 hm_top
-    let _ : IsProbabilityMeasure μ₀ := ⟨by simpa only [μ₀, smul_apply, smul_eq_mul] using hinv⟩
-    let _ : IsProbabilityMeasure ν₀ :=
-      ⟨by simpa only [ν₀, smul_apply, smul_eq_mul, ← hdom.measure_univ_eq] using hinv⟩
-    have hdisc_zero := upperSetDiscrepancy_eq_zero_of_isStochasticallyDominated (hdom.smul m⁻¹)
-    obtain ⟨π₀, hπ₀_cpl, hπ₀_eq, -⟩ := exists_max_order_coupling_polish μ₀ ν₀
-    let _ : IsProbabilityMeasure π₀ := hπ₀_cpl.isProbabilityMeasure
-    have hπ₀_mono : IsMonotoneCoupling π₀ μ₀ ν₀ := by
-      rw [isMonotoneCoupling_iff]; refine ⟨hπ₀_cpl, ?_⟩; rw [ae_iff]
-      have hcompl_real : π₀.real (orderGraph S)ᶜ = 0 := by
-        rw [probReal_compl_eq_one_sub measurableSet_orderGraph, hπ₀_eq, hdisc_zero]; ring
-      exact (ENNReal.toReal_eq_zero_iff _).1 hcompl_real |>.resolve_right (measure_ne_top π₀ _)
-    exact ⟨m • π₀, by simpa only [μ₀, ν₀, smul_smul, ENNReal.mul_inv_cancel hm0 hm_top,
-      one_smul] using hπ₀_mono.smul m⟩
-
-/-- On a preordered Polish Borel space with an order-closed topology, first-order stochastic
-dominance for finite measures is completely determined by closed upper sets. -/
-theorem isStochasticallyDominated_iff_forall_isClosed_isUpperSet
-    {μ ν : Measure S} [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    IsStochasticallyDominated μ ν ↔
-      μ Set.univ = ν Set.univ ∧ ∀ C : Set S, IsClosed C → IsUpperSet C → μ C ≤ ν C := by
-  refine ⟨fun h ↦ ⟨h.measure_univ_eq, fun _ hC hUp ↦
-    h.measure_upperSet_le hC.measurableSet hUp⟩, fun ⟨hmass, hcl⟩ ↦
-    isStochasticallyDominated_of_upperSetDiscrepancy_nonpos hmass ?_⟩
-  rw [upperSetDiscrepancy_eq_sSup_isClosed_isUpperSet]
-  refine csSup_le ⟨0, ∅, isClosed_empty, isUpperSet_empty, by simp⟩ fun _ ⟨C, hC, hUp, hr⟩ ↦ hr ▸ ?_
-  have hle : μ.real C ≤ ν.real C := ENNReal.toReal_mono (measure_ne_top ν C) (hcl C hC hUp)
-  linarith
-
-/-- On a preordered Polish Borel space with an order-closed topology, first-order stochastic
-dominance for finite measures is completely determined by open upper sets. -/
-theorem isStochasticallyDominated_iff_forall_isOpen_isUpperSet
-    {μ ν : Measure S} [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    IsStochasticallyDominated μ ν ↔
-      μ Set.univ = ν Set.univ ∧ ∀ U : Set S, IsOpen U → IsUpperSet U → μ U ≤ ν U := by
-  refine ⟨fun h ↦ ⟨h.measure_univ_eq, fun _ hU hUp ↦
-    h.measure_upperSet_le hU.measurableSet hUp⟩, fun ⟨hmass, hop⟩ ↦
-    isStochasticallyDominated_of_upperSetDiscrepancy_nonpos hmass ?_⟩
-  rw [upperSetDiscrepancy_eq_sSup_isOpen_isUpperSet μ ν hmass]
-  refine csSup_le ⟨0, ∅, isOpen_empty, isUpperSet_empty, by simp⟩ fun _ ⟨U, hU, hUp, hr⟩ ↦ hr ▸ ?_
-  have hle : μ.real U ≤ ν.real U := ENNReal.toReal_mono (measure_ne_top ν U) (hop U hU hUp)
-  linarith
-
-end PolishStrassenCore
-end StrassenPolish
-
 /-! ### Partial-Order Antisymmetry and Weak-Limit Closure -/
 
 section AntisymmetryAndWeakLimits
@@ -525,7 +131,7 @@ theorem isStochasticallyDominated_of_tendsto_probabilityMeasure
     IsStochasticallyDominated (μ : Measure S) (ν : Measure S) := by
   have hπ_ex : ∀ n, ∃ π : ProbabilityMeasure (S × S),
       IsMonotoneCoupling (π : Measure (S × S)) (μs n : Measure S) (νs n : Measure S) := fun n ↦
-    let ⟨π, hπ⟩ := exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish'.2 (hdom n)
+    let ⟨π, hπ⟩ := exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish.2 (hdom n)
     ⟨⟨π, hπ.isCoupling.isProbabilityMeasure⟩, hπ⟩
   choose πs hπs using hπ_ex
   obtain ⟨_, π, _, _, hπ_tend, hπ_cpl⟩ :=
@@ -536,9 +142,11 @@ theorem isStochasticallyDominated_of_tendsto_probabilityMeasure
   refine IsMonotoneCoupling.isStochasticallyDominated (isMonotoneCoupling_iff.2 ⟨hπ_cpl, ?_⟩)
   rw [ae_iff]
   have hlim := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hπ_tend
-    isClosed_orderGraph.isOpen_compl
-  have hzero : ∀ n, (πs n : Measure (S × S)) (orderGraph S)ᶜ = 0 := fun n ↦ ae_iff.1 (hπs n).ae_le
-  simp only [hzero, liminf_const] at hlim; exact nonpos_iff_eq_zero.1 hlim
+    isClosed_le_prod.isOpen_compl
+  have hzero : ∀ n, (πs n : Measure (S × S)) {p : S × S | p.1 ≤ p.2}ᶜ = 0 := fun n ↦
+    ae_iff.1 (hπs n).ae_le
+  simp only [hzero, liminf_const] at hlim
+  exact nonpos_iff_eq_zero.1 hlim
 
 /-- **Kamae–Krengel–O'Brien weak-limit closure (finite measures).** -/
 theorem isStochasticallyDominated_of_tendsto_finiteMeasure
@@ -593,7 +201,7 @@ Polish spaces.** -/
 theorem IsStochasticallyDominated.antisymm_polish {μ ν : Measure S}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h₁ : IsStochasticallyDominated μ ν) (h₂ : IsStochasticallyDominated ν μ) : μ = ν := by
-  obtain ⟨π, hπ⟩ := exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish'.2 h₁
+  obtain ⟨π, hπ⟩ := exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish.2 h₁
   let _ : IsFiniteMeasure π := hπ.isCoupling.isFiniteMeasure
   have hK_ex : ∀ m : ℕ, ∃ K : Set S, IsCompact K ∧ ν Kᶜ < ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ := fun m ↦ by
     obtain ⟨K, -, hK_comp, -, hdiff⟩ := MeasurableSet.univ.exists_isCompact_isClosed_sdiff_lt
@@ -641,14 +249,14 @@ theorem IsStochasticallyDominated.antisymm_polish {μ ν : Measure S}
     (hK_union_ae.and (ae_all_iff.2 fun m ↦ (ae_ball_iff hB_count).2 (hC_ae m)))
   have hdiag_ae : ∀ᵐ p ∂π, p.1 = p.2 := by
     filter_upwards [hall_ae] with p ⟨hle, hpK, hC⟩; by_contra hne
-    obtain ⟨V, W, hV_op, _, hp2V, hp1W, hVW⟩ := orderClosedTopology_iff_nhds_disjoint.1
-      inferInstance (fun hge ↦ hne (le_antisymm hle hge))
+    obtain ⟨V, W, hV_op, _, hp2V, hp1W, hVW⟩ := isOpen_prod_iff.1
+      isClosed_le_prod.isOpen_compl p.2 p.1 (fun hge ↦ hne (le_antisymm hle hge))
     obtain ⟨U₀, ⟨hU₀_nhds, hU₀_cl⟩, hU₀V⟩ := (closed_nhds_basis p.2).mem_iff.1 (hV_op.mem_nhds hp2V)
     obtain ⟨U, hUB, hp2U, hUU₀⟩ := hB_basis.mem_nhds_iff.1 hU₀_nhds
     obtain ⟨m, hp2Km⟩ := mem_iUnion.1 hpK
     obtain ⟨z, ⟨-, hzclU⟩, hzp1⟩ := mem_upperClosure.1
       (hC m U hUB (subset_upperClosure ⟨hp2Km, subset_closure hp2U⟩))
-    exact hVW z (((hU₀_cl.closure_subset_iff.2 hUU₀).trans hU₀V) hzclU) p.1 hp1W hzp1
+    exact hVW (mk_mem_prod (((hU₀_cl.closure_subset_iff.2 hUU₀).trans hU₀V) hzclU) hp1W) hzp1
   rw [← hπ.isCoupling.fst_eq, ← hπ.isCoupling.snd_eq, Measure.fst, Measure.snd]
   exact Measure.map_congr hdiag_ae
 
@@ -695,11 +303,11 @@ private lemma isStochasticallyDominated_markovChainLaw_prefix {E : Type*} [Measu
     [Preorder E] {κ : Kernel E E} [IsMarkovKernel κ] (hκ : IsStochasticallyMonotoneKernel κ)
     {μ ν : Measure E} [SFinite μ] [SFinite ν] (hμν : IsStochasticallyDominated μ ν) (n : ℕ) :
     IsStochasticallyDominated
-      ((TauCeti.Probability.markovChainLaw μ κ).map fun x (i : Fin (n + 1)) ↦ x i.1)
-      ((TauCeti.Probability.markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1) := by
+      ((TauCeti.Probability.markovChainLaw μ κ).map fun x (i : Fin (n + 1)) ↦ x i.val)
+      ((TauCeti.Probability.markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val) := by
   induction n with
   | zero =>
-    have hc : (fun (x : ℕ → E) (i : Fin 1) ↦ x i.1) =
+    have hc : (fun (x : ℕ → E) (i : Fin 1) ↦ x i.val) =
         (fun (a : E) (_ : Fin 1) ↦ a) ∘ (fun x : ℕ → E ↦ x 0) :=
       funext fun _ ↦ funext fun i ↦ by simp [Fin.fin_one_eq_zero i]
     have hm : Measurable (fun (a : E) (_ : Fin 1) ↦ a) := measurable_pi_iff.2 fun _ ↦ measurable_id
@@ -714,15 +322,15 @@ private lemma isStochasticallyDominated_markovChainLaw_prefix {E : Type*} [Measu
       isStochasticallyMonotoneKernel_iff.2 fun _ _ hw ↦ by
         rw [Kernel.comap_apply, Kernel.comap_apply]
         exact hκ.isStochasticallyDominated (hw (Fin.last n))
-    have hprod : Measurable (fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) := by
+    have hprod : Measurable (fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) := by
       fun_prop
     have hsnoc :
         Measurable (fun p : (Fin (n + 1) → E) × E ↦ (Fin.snoc p.1 p.2 : Fin (n + 2) → E)) :=
       measurable_pi_iff.2 fun i ↦ Fin.lastCases (by simp only [Fin.snoc_last]; fun_prop)
         (fun _ ↦ by simp only [Fin.snoc_castSucc]; fun_prop) i
-    have hc : (fun (x : ℕ → E) (i : Fin (n + 2)) ↦ x i.1) =
+    have hc : (fun (x : ℕ → E) (i : Fin (n + 2)) ↦ x i.val) =
         (fun p : (Fin (n + 1) → E) × E ↦ Fin.snoc p.1 p.2) ∘
-          (fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) :=
+          (fun x : ℕ → E ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) :=
       funext fun _ ↦ funext fun i ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) i
     rw [hc, ← Measure.map_map hsnoc hprod, ← Measure.map_map hsnoc hprod,
       TauCeti.Probability.markovChainLaw_map_prefix_succ_eq_compProd,
@@ -755,8 +363,9 @@ private lemma isStochasticallyDominated_markovChainLaw_of_isFiniteMeasure {κ : 
     _ ≤ P K + P (C \ K) := measure_union_le _ _
     _ ≤ P K + ε := add_le_add_right hdiff.le _
   refine hPC.trans (add_le_add_left ?_ _)
-  let pref : ∀ n : ℕ, (ℕ → S) → (Fin (n + 1) → S) := fun n x i ↦ x i.1
-  have hpref_cont : ∀ n, Continuous (pref n) := fun _ ↦ continuous_pi fun i ↦ continuous_apply i.1
+  let pref : ∀ n : ℕ, (ℕ → S) → (Fin (n + 1) → S) := fun n x i ↦ x i.val
+  have hpref_cont : ∀ n, Continuous (pref n) :=
+    fun _ ↦ continuous_pi fun i ↦ continuous_apply i.val
   let U_fin : ∀ n : ℕ, Set (Fin (n + 1) → S) := fun n ↦ upperClosure (pref n '' K)
   have hU_cl : ∀ n, IsClosed (U_fin n) := fun n ↦
     (hK_comp.image (hpref_cont n)).isClosed_upperClosure
@@ -764,12 +373,12 @@ private lemma isStochasticallyDominated_markovChainLaw_of_isFiniteMeasure {κ : 
   have hA_anti : Antitone A := fun m n hmn x hx ↦ by
     obtain ⟨_, ⟨y, hyK, rfl⟩, hwx⟩ := mem_upperClosure.1 hx
     exact mem_upperClosure.2 ⟨pref m y, ⟨y, hyK, rfl⟩, fun i ↦
-      hwx ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.add_le_add_right hmn 1)⟩⟩
+      hwx ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.add_le_add_right hmn 1)⟩⟩
   have hInter_sub : (⋂ n : ℕ, A n) ⊆ C := fun x hx ↦ by
-    let F : ℕ → Set (ℕ → S) := fun n ↦ K ∩ {y : ℕ → S | ∀ i : Fin (n + 1), y i.1 ≤ x i.1}
+    let F : ℕ → Set (ℕ → S) := fun n ↦ K ∩ {y : ℕ → S | ∀ i : Fin (n + 1), y i.val ≤ x i.val}
     have hF_cl : ∀ n, IsClosed (F n) := fun n ↦ hK_comp.isClosed.inter (by
       simp only [ofPred_forall]
-      exact isClosed_iInter fun i ↦ isClosed_le (continuous_apply i.1) continuous_const)
+      exact isClosed_iInter fun i ↦ isClosed_le (continuous_apply i.val) continuous_const)
     obtain ⟨y, hy⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
       F (fun _ _ ⟨hyK, hyle⟩ ↦ ⟨hyK, fun i ↦ hyle i.castSucc⟩)
       (fun n ↦ let ⟨_, ⟨y, hyK, rfl⟩, hwx⟩ := mem_upperClosure.1 (mem_iInter.1 hx n); ⟨y, hyK, hwx⟩)
@@ -818,17 +427,20 @@ variable {S : Type*} [TopologicalSpace S] [PolishSpace S] [MeasurableSpace S] [B
 private lemma isClosed_orderGraph_eq_one :
     IsClosed {π : ProbabilityMeasure (S × S) | (π : Measure (S × S)) (orderGraph S) = 1} := by
   let _ : PseudoMetricSpace (S × S) := TopologicalSpace.pseudoMetrizableSpacePseudoMetric (S × S)
-  let c : S × S → ℝ≥0∞ := (orderGraph S)ᶜ.indicator (1 : S × S → ℝ≥0∞)
   have heq : {π : ProbabilityMeasure (S × S) | (π : Measure (S × S)) (orderGraph S) = 1} =
-      {π : ProbabilityMeasure (S × S) | ∫⁻ z, c z ∂(π : Measure (S × S)) ≤ 0} := by
-    ext π; simp only [mem_ofPred_eq, c, lintegral_indicator_one measurableSet_orderGraph.compl,
-      nonpos_iff_eq_zero]
-    have hsum := measure_add_measure_compl (μ := (π : Measure (S × S))) measurableSet_orderGraph
+      {π : ProbabilityMeasure (S × S) |
+        ∫⁻ z, orderOffGraphCost S z ∂(π : Measure (S × S)) ≤ 0} := by
+    ext π
+    simp only [mem_ofPred_eq, orderGraph_def,
+      lintegral_orderOffGraphCost _ isClosed_le_prod.measurableSet, nonpos_iff_eq_zero]
+    have hsum :=
+      measure_add_measure_compl (μ := (π : Measure (S × S))) isClosed_le_prod.measurableSet
     rw [measure_univ] at hsum
     exact ⟨fun h1 ↦ (ENNReal.add_right_inj ENNReal.one_ne_top).1
         (by simpa only [h1, add_zero] using hsum), fun h0 ↦ by simpa only [h0, add_zero] using hsum⟩
-  rw [heq]; exact isClosed_setOfPred_lintegral_le_probabilityMeasure
-    lowerSemicontinuous_indicator_compl_orderGraph 0
+  rw [heq]
+  exact isClosed_setOfPred_lintegral_le_probabilityMeasure
+    (lowerSemicontinuous_orderOffGraphCost S) 0
 
 private lemma isClosed_exists_monotoneCoupling_mem_closed
     {F : Set (ProbabilityMeasure (S × S))} (hF : IsClosed F) :
@@ -870,12 +482,13 @@ theorem exists_markovKernel_isCoupling_absorbing_orderGraph (κ : Kernel S S) [I
       isClosed_singleton]
   have hΓ_ne : ∀ p : S × S, (Γ p).Nonempty := fun p ↦ by
     dsimp only [Γ]; split_ifs with hle
-    · obtain ⟨π, hπ⟩ := exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish'.2
+    · obtain ⟨π, hπ⟩ := exists_isMonotoneCoupling_iff_isStochasticallyDominated_polish.2
         (hκ.isStochasticallyDominated hle)
       refine ⟨⟨π, hπ.isCoupling.isProbabilityMeasure⟩, hπ.isCoupling, ?_⟩
       have hsum := measure_add_measure_compl (μ := π) measurableSet_orderGraph
       have : IsProbabilityMeasure π := hπ.isCoupling.isProbabilityMeasure
-      rwa [measure_univ, show π (orderGraph S)ᶜ = 0 from ae_iff.1 hπ.ae_le, add_zero] at hsum
+      rwa [measure_univ, show π (orderGraph S)ᶜ = 0 from orderGraph_def S ▸ ae_iff.1 hπ.ae_le,
+        add_zero] at hsum
     · exact ⟨(μp p).prod (νp p), mem_singleton _⟩
   have hΓ_meas : ∀ U : Set (ProbabilityMeasure (S × S)), IsOpen U →
       MeasurableSet {p : S × S | (Γ p ∩ U).Nonempty} := fun U hU ↦ by
@@ -917,7 +530,7 @@ theorem exists_markovKernel_isCoupling_absorbing_orderGraph (κ : Kernel S S) [I
           (orderGraph S)ᶜ ∩ (fun p : S × S ↦ (μp p).prod (νp p)) ⁻¹' U := by ext p; simp
       rw [heq2]; exact measurableSet_orderGraph.compl.inter (hprod_meas hU.measurableSet)
   obtain ⟨f, hf_meas, hf_mem⟩ := exists_measurable_forall_mem (M := Γ) hΓ_closed hΓ_ne hΓ_meas
-  refine ⟨⟨fun p ↦ (f p : Measure (S × S)), hf_meas.subtype_val⟩, ⟨fun p ↦ (f p).2⟩,
+  refine ⟨⟨fun p ↦ (f p : Measure (S × S)), hf_meas.subtypeVal⟩, ⟨fun p ↦ (f p).property⟩,
     fun p ↦ ?_, fun p hle ↦ ?_⟩
   · have hm := hf_mem p; dsimp only [Γ] at hm; split_ifs at hm; · exact hm.1
     change IsCoupling ((f p : ProbabilityMeasure (S × S)) : Measure (S × S)) (κ p.1) (κ p.2)

@@ -6,10 +6,12 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.Basic.Real.Sign
+public import PaperLib.Analysis.Convex.LpStrongConvex
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -19,33 +21,37 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Monoid
 
 /-!
-# Strong Convexity and Approximate Bregman Symmetry of $\ell_r$ Norms
+# Kindermann Bregman Symmetry and $\mathbb{R}^\iota$ Extensions of $\ell_r$ Strong Convexity
 
-This module establishes the scalar and finite-dimensional $\ell_r$ ($1 < r \le 2$) strong
-convexity and Bregman divergence inequalities used across optimization, information geometry,
-and Banach space local theory:
+This module extends `PaperLib.Analysis.Convex.LpStrongConvex` with Kindermann's scalar and
+separable approximate Bregman symmetry inequalities and $\mathbb{R}^\iota$ coordinate-space
+wrappers (`Convex.lpVecNorm`, `Convex.lpHalfNormSq`, `Convex.lpHalfNormSqGrad`), factoring the
+norm carrier, differentiability, and Ball–Carlen–Lieb strong convexity onto `Convex.lpNorm`,
+`Convex.lpSqPotential`, `Convex.lpSqGrad`, `Convex.strongConvex_lpSqPotential`, and
+`Convex.ballCarlenLieb_piLp`:
 
 1. **Scalar $\ell_r$ power potential and Kindermann approximate Bregman symmetry**:
    $\varphi_r(x) = |x|^r / r$, its continuous odd derivative $\varphi_r'$, its Bregman divergence
    $D_{\varphi_r}(a, b)$, and Kindermann's bound
    $D_{\varphi_r}(b, a) \le \frac{2}{r - 1} D_{\varphi_r}(a, b)$ (`Convex.lpPowerBregman_symm_le`).
-2. **Ball–Carlen–Lieb 2-point inequality**:
-   both the scalar inequality (`Convex.ballCarlenLieb_real`) and its finite-dimensional $\ell_r$
-   and `PiLp` extensions (`Convex.ballCarlenLieb_lp`, `Convex.ballCarlenLieb_piLp`).
-3. **Differentiability and strong convexity of $G_r(v) = \|v\|_r^2 / 2$**:
-   Fr\'echet differentiability of `lpVecNorm r` away from zero and of `lpHalfNormSq r` everywhere,
-   dual-norm pairing characterizations, the quadratic Bregman lower bound
-   `Convex.lpHalfNormSq_bregman_ge` via smooth $\varepsilon$-regularization, and Mathlib
-   `StrongConvexOn` on `PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ)` and `(ι → ℝ)`.
-4. **Separable $\ell_r$ Bregman symmetry and witnesses**:
-   coordinate-sum Bregman divergence `Convex.lpPowerSumBregman`, its symmetry bound
-   `Convex.lpPowerSum_bregman_symm_le`, and non-degenerate `Fin 2` witnesses at `r = 3 / 2`.
+2. **Coordinate-space $\ell_r$ wrappers on `ι → ℝ`**:
+   `Convex.lpVecNorm`, `Convex.lpVecNormGrad`, `Convex.lpHalfNormSq`, and
+   `Convex.lpHalfNormSqGrad`, factored onto `Convex.lpNorm` and `Convex.lpSqPotential` with
+   dual-norm and `PiLp` bridges, Fr\'echet differentiability (`Convex.hasFDerivAt_lpVecNorm`,
+   `Convex.hasFDerivAt_lpHalfNormSq`), the quadratic Bregman lower bound
+   `Convex.lpHalfNormSq_bregman_ge` via `Convex.strongConvex_lpSqPotential`,
+   `Convex.strongConvexOn_lpHalfNormSq`, and `Convex.ballCarlenLieb_lp` via
+   `Convex.ballCarlenLieb_piLp` (re-exporting `Convex.strongConvexOn_piLp_half_norm_sq`,
+   `Convex.strongConvexOn_piLp_half_norm_sq_of_ennreal`, `Convex.ballCarlenLieb_real`, and
+   `Convex.ballCarlenLieb_piLp` from `PaperLib.Analysis.Convex.LpStrongConvex`).
+3. **Separable $\ell_r$ Bregman symmetry**:
+   coordinate-sum Bregman divergence `Convex.lpPowerSumBregman` and its symmetry bound
+   `Convex.lpPowerSum_bregman_symm_le`.
 
 ## References
 
@@ -55,6 +61,8 @@ and Banach space local theory:
   matrices*, J. Mach. Learn. Res. 13 (2012), 1865–1890.
 * S. Kindermann, *Convex Tikhonov regularization in Banach spaces: New results on convergence
   rates*, J. Inverse Ill-Posed Probl. 27 (2019), no. 2, 193–211.
+* Jack J. Mayo, *Minimax-Optimal Small-Loss Bounds for Online Linear Optimisation on $\ell_p$
+  Balls*, arXiv:2610.36097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +70,7 @@ public section
 noncomputable section
 
 open Filter Finset Real Set Topology
-open scoped BigOperators ENNReal
+open scoped BigOperators ENNReal InnerProductSpace
 
 namespace Convex
 
@@ -447,24 +455,78 @@ section VectorLpNorm
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The finite-dimensional $\ell_r$ norm `‖v‖_r = (∑ i, |v i| ^ r) ^ (1 / r)` on `ι → ℝ`. -/
-def lpVecNorm (r : ℝ) (v : ι → ℝ) : ℝ := (∑ i : ι, |v i| ^ r) ^ (1 / r)
+private def toEuclid (v : ι → ℝ) : EuclideanSpace ℝ (Fin (Fintype.card ι)) :=
+  WithLp.toLp 2 (v ∘ (Fintype.equivFin ι).symm)
 
-/-- Function-level unfolding of `Convex.lpVecNorm`. -/
-theorem lpVecNorm_def (r : ℝ) :
-    lpVecNorm (ι := ι) r = fun v ↦ (∑ i : ι, |v i| ^ r) ^ (1 / r) := by rfl
+private lemma toEuclid_apply (v : ι → ℝ) (i : ι) :
+    toEuclid v (Fintype.equivFin ι i) = v i := by
+  simp [toEuclid]
+
+private lemma toEuclid_zero : toEuclid (0 : ι → ℝ) = 0 := by
+  ext j; simp [toEuclid]
+
+private lemma toEuclid_neg (v : ι → ℝ) : toEuclid (-v) = -toEuclid v := by
+  ext j; simp [toEuclid]
+
+private lemma toEuclid_add (u v : ι → ℝ) : toEuclid (u + v) = toEuclid u + toEuclid v := by
+  ext j; simp [toEuclid]
+
+private lemma toEuclid_sub (u v : ι → ℝ) : toEuclid (u - v) = toEuclid u - toEuclid v := by
+  ext j; simp [toEuclid]
+
+private lemma toEuclid_smul (c : ℝ) (v : ι → ℝ) : toEuclid (c • v) = c • toEuclid v := by
+  ext j; simp [toEuclid]
+
+private lemma toEuclid_eq_zero_iff (v : ι → ℝ) : toEuclid v = 0 ↔ v = 0 := by
+  refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ by subst h; exact toEuclid_zero⟩
+  have hj := congrArg (fun z : EuclideanSpace ℝ (Fin (Fintype.card ι)) ↦
+    z (Fintype.equivFin ι i)) h
+  simpa [toEuclid_apply] using hj
+
+private def toEuclidCLM : (ι → ℝ) →L[ℝ] EuclideanSpace ℝ (Fin (Fintype.card ι)) where
+  toFun := toEuclid
+  map_add' := toEuclid_add
+  map_smul' := toEuclid_smul
+  cont := (PiLp.continuous_toLp 2 _).comp
+    (continuous_pi fun j ↦ continuous_apply ((Fintype.equivFin ι).symm j))
+
+private lemma toEuclidCLM_apply (v : ι → ℝ) : toEuclidCLM v = toEuclid v := rfl
+
+/-- The finite-dimensional $\ell_r$ norm `‖v‖_r = (∑ i, |v i| ^ r) ^ (1 / r)` on `ι → ℝ`,
+factored onto `Convex.lpNorm` for `0 < r`. -/
+def lpVecNorm (r : ℝ) (v : ι → ℝ) : ℝ :=
+  if 0 < r then lpNorm (ENNReal.ofReal r) (toEuclid v)
+  else (∑ i : ι, |v i| ^ r) ^ (1 / r)
+
+private lemma lpVecNorm_of_pos {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
+    lpVecNorm r v = lpNorm (ENNReal.ofReal r) (toEuclid v) :=
+  ite_eq_left_iff.mpr fun h ↦ absurd hr h
 
 /-- Pointwise defining formula of `Convex.lpVecNorm`. -/
 theorem lpVecNorm_apply (r : ℝ) (v : ι → ℝ) :
-    lpVecNorm r v = (∑ i : ι, |v i| ^ r) ^ (1 / r) := by rfl
+    lpVecNorm r v = (∑ i : ι, |v i| ^ r) ^ (1 / r) := by
+  by_cases hr : 0 < r
+  · rw [lpVecNorm_of_pos hr, lpNorm_ofReal_eq_sum hr]
+    congr 1
+    exact (Fintype.equivFin ι).symm.sum_comp fun i ↦ |v i| ^ r
+  · exact ite_eq_right_iff.mpr fun h ↦ absurd h hr
+
+/-- Function-level unfolding of `Convex.lpVecNorm`. -/
+theorem lpVecNorm_def (r : ℝ) :
+    lpVecNorm (ι := ι) r = fun v ↦ (∑ i : ι, |v i| ^ r) ^ (1 / r) :=
+  funext (lpVecNorm_apply r)
 
 @[simp]
 theorem lpVecNorm_zero {r : ℝ} (hr : r ≠ 0) : lpVecNorm r (0 : ι → ℝ) = 0 := by
   simp [lpVecNorm_apply, hr]
 
 /-- Nonnegativity of `Convex.lpVecNorm`. -/
-theorem lpVecNorm_nonneg (r : ℝ) (v : ι → ℝ) : 0 ≤ lpVecNorm r v :=
-  rpow_nonneg (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r) _
+theorem lpVecNorm_nonneg (r : ℝ) (v : ι → ℝ) : 0 ≤ lpVecNorm r v := by
+  by_cases hr : 0 < r
+  · rw [lpVecNorm_of_pos hr]
+    exact lpNorm_nonneg _ _
+  · rw [lpVecNorm_apply]
+    exact rpow_nonneg (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r) _
 
 /-- `r`-th power of `Convex.lpVecNorm`: `lpVecNorm r v ^ r = ∑ i, |v i| ^ r` for `r ≠ 0`. -/
 theorem lpVecNorm_rpow {r : ℝ} (hr : r ≠ 0) (v : ι → ℝ) :
@@ -475,12 +537,7 @@ theorem lpVecNorm_rpow {r : ℝ} (hr : r ≠ 0) (v : ι → ℝ) :
 /-- Definiteness of `Convex.lpVecNorm` for `0 < r`: `lpVecNorm r v = 0 ↔ v = 0`. -/
 theorem lpVecNorm_eq_zero_iff {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
     lpVecNorm r v = 0 ↔ v = 0 := by
-  refine ⟨fun hv ↦ ?_, by rintro rfl; exact lpVecNorm_zero hr.ne'⟩
-  have hsum : ∑ i : ι, |v i| ^ r = 0 := by rw [← lpVecNorm_rpow hr.ne' v, hv, zero_rpow hr.ne']
-  ext i
-  exact abs_eq_zero.mp ((rpow_eq_zero (abs_nonneg (v i)) hr.ne').mp
-    ((sum_eq_zero_iff_of_nonneg fun j _ ↦ rpow_nonneg (abs_nonneg (v j)) r).mp hsum i
-      (mem_univ i)))
+  rw [lpVecNorm_of_pos hr, lpNorm_eq_zero_iff, toEuclid_eq_zero_iff]
 
 /-- Positivity of `Convex.lpVecNorm` for `0 < r`: `0 < lpVecNorm r v ↔ v ≠ 0`. -/
 theorem lpVecNorm_pos_iff {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
@@ -490,7 +547,9 @@ theorem lpVecNorm_pos_iff {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
 
 /-- Evenness of `Convex.lpVecNorm`. -/
 theorem lpVecNorm_neg (r : ℝ) (v : ι → ℝ) : lpVecNorm r (-v) = lpVecNorm r v := by
-  simp [lpVecNorm_apply, abs_neg]
+  by_cases hr : 0 < r
+  · simp [lpVecNorm_of_pos hr, toEuclid_neg]
+  · simp [lpVecNorm_apply, abs_neg]
 
 /-- Positive homogeneity of `Convex.lpVecNorm` for `0 < r`. -/
 theorem lpVecNorm_smul {r : ℝ} (hr : 0 < r) (c : ℝ) (v : ι → ℝ) :
@@ -507,10 +566,8 @@ theorem lpVecNorm_smul {r : ℝ} (hr : 0 < r) (c : ℝ) (v : ι → ℝ) :
 /-- Coordinatewise bound `|v i| ≤ lpVecNorm r v` for `0 < r`. -/
 theorem abs_le_lpVecNorm {r : ℝ} (hr : 0 < r) (v : ι → ℝ) (i : ι) :
     |v i| ≤ lpVecNorm r v := by
-  have h := rpow_le_rpow (rpow_nonneg (abs_nonneg (v i)) r)
-    (single_le_sum (fun j _ ↦ rpow_nonneg (abs_nonneg (v j)) r) (mem_univ i))
-    (one_div_nonneg.mpr hr.le)
-  rwa [← rpow_mul (abs_nonneg (v i)), mul_one_div_cancel hr.ne', rpow_one] at h
+  rw [lpVecNorm_of_pos hr, ← toEuclid_apply v i]
+  exact abs_apply_le_lpNorm (ENNReal.ofReal_pos.mpr hr) (toEuclid v) (Fintype.equivFin ι i)
 
 /-- Sup-norm bound `‖v‖ ≤ lpVecNorm r v` on `ι → ℝ` for `0 < r`. -/
 theorem norm_le_lpVecNorm {r : ℝ} (hr : 0 < r) (v : ι → ℝ) : ‖v‖ ≤ lpVecNorm r v :=
@@ -519,7 +576,11 @@ theorem norm_le_lpVecNorm {r : ℝ} (hr : 0 < r) (v : ι → ℝ) : ‖v‖ ≤ 
 /-- Triangle inequality (Minkowski) for `Convex.lpVecNorm` when `1 ≤ r`. -/
 theorem lpVecNorm_add_le {r : ℝ} (hr : 1 ≤ r) (u v : ι → ℝ) :
     lpVecNorm r (u + v) ≤ lpVecNorm r u + lpVecNorm r v := by
-  simpa [lpVecNorm_apply] using Real.Lp_add_le (univ : Finset ι) u v hr
+  have hrpos : 0 < r := zero_lt_one.trans_le hr
+  have hq : 1 ≤ ENNReal.ofReal r := by
+    simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hr
+  rw [lpVecNorm_of_pos hrpos, lpVecNorm_of_pos hrpos, lpVecNorm_of_pos hrpos, toEuclid_add]
+  exact lpNorm_add_le hq (toEuclid u) (toEuclid v)
 
 /-- Canonical bridge between `Convex.lpVecNorm` and `PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ)`:
 `lpVecNorm r (WithLp.ofLp v) = ‖v‖` for `0 < r`. -/
@@ -662,16 +723,27 @@ theorem lpVecNorm_eq_dual {r s : ℝ} (hrs : r.HolderConjugate s) (v : ι → �
     exact (sum_mul_le_lpVecNorm_mul_lpVecNorm hrs w v).trans
       (by simpa using mul_le_mul_of_nonneg_right hw (lpVecNorm_nonneg r v))
 
-/-- Squared-half $\ell_r$ potential `G_r(v) = ‖v‖_r ^ 2 / 2`. -/
-def lpHalfNormSq (r : ℝ) (v : ι → ℝ) : ℝ := lpVecNorm r v ^ 2 / 2
+/-- Squared-half $\ell_r$ potential `G_r(v) = ‖v‖_r ^ 2 / 2`, factored onto
+`Convex.lpSqPotential` for `0 < r`. -/
+def lpHalfNormSq (r : ℝ) (v : ι → ℝ) : ℝ :=
+  if 0 < r then lpSqPotential r 0 (toEuclid v) else lpVecNorm r v ^ 2 / 2
 
-/-- Function-level unfolding of `Convex.lpHalfNormSq`. -/
-theorem lpHalfNormSq_def (r : ℝ) :
-    lpHalfNormSq (ι := ι) r = fun v ↦ lpVecNorm r v ^ 2 / 2 := by rfl
+private lemma lpHalfNormSq_of_pos {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
+    lpHalfNormSq r v = lpSqPotential r 0 (toEuclid v) :=
+  ite_eq_left_iff.mpr fun h ↦ absurd hr h
 
 /-- Pointwise defining formula of `Convex.lpHalfNormSq`. -/
 theorem lpHalfNormSq_apply (r : ℝ) (v : ι → ℝ) :
-    lpHalfNormSq r v = lpVecNorm r v ^ 2 / 2 := by rfl
+    lpHalfNormSq r v = lpVecNorm r v ^ 2 / 2 := by
+  by_cases hr : 0 < r
+  · rw [lpHalfNormSq_of_pos hr, lpSqPotential_def, sub_zero, ← lpVecNorm_of_pos hr]
+    ring
+  · exact ite_eq_right_iff.mpr fun h ↦ absurd h hr
+
+/-- Function-level unfolding of `Convex.lpHalfNormSq`. -/
+theorem lpHalfNormSq_def (r : ℝ) :
+    lpHalfNormSq (ι := ι) r = fun v ↦ lpVecNorm r v ^ 2 / 2 :=
+  funext (lpHalfNormSq_apply r)
 
 @[simp]
 theorem lpHalfNormSq_zero {r : ℝ} (hr : r ≠ 0) : lpHalfNormSq r (0 : ι → ℝ) = 0 := by
@@ -717,6 +789,26 @@ theorem lpHalfNormSqGrad_eq_rpow_mul {r : ℝ} (hr : 0 < r) (v : ι → ℝ) (i 
   rw [lpHalfNormSqGrad_apply, lpVecNormGrad_apply, ← mul_div_assoc, mul_comm (lpVecNorm r v),
     mul_div_assoc, hpow, mul_comm]
 
+private lemma abs_rpow_sub_two_mul_self (r t : ℝ) : |t| ^ (r - 2) * t = lpPowerDeriv r t := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [lpPowerDeriv_of_neg ht, abs_of_neg ht,
+      show (-t) ^ (r - 2) * t = -((-t) ^ (r - 2) * (-t)) by ring,
+      ← rpow_add_one (neg_pos.mpr ht).ne', show r - 2 + 1 = r - 1 by ring]
+  · simp
+  · rw [lpPowerDeriv_of_pos ht, abs_of_pos ht, ← rpow_add_one ht.ne',
+      show r - 2 + 1 = r - 1 by ring]
+
+private lemma lpHalfNormSqGrad_eq_lpSqGrad {r : ℝ} (hr : 0 < r) (v : ι → ℝ) (i : ι) :
+    lpHalfNormSqGrad r v i = lpSqGrad r 0 (toEuclid v) (Fintype.equivFin ι i) := by
+  rw [lpHalfNormSqGrad_eq_rpow_mul hr, lpSqGrad_apply, sub_zero, ← lpVecNorm_of_pos hr,
+    toEuclid_apply, mul_assoc, abs_rpow_sub_two_mul_self]
+
+private lemma inner_lpSqGrad_toEuclid {r : ℝ} (hr : 0 < r) (v h : ι → ℝ) :
+    ⟪lpSqGrad r 0 (toEuclid v), toEuclid h⟫_ℝ = ∑ i : ι, lpHalfNormSqGrad r v i * h i := by
+  rw [PiLp.inner_apply, ← (Fintype.equivFin ι).sum_comp]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [Real.inner_apply, toEuclid_apply, ← lpHalfNormSqGrad_eq_lpSqGrad hr, mul_comm]
+
 /-- Euler identity `∑ i, lpHalfNormSqGrad r v i * v i = lpVecNorm r v ^ 2` for `0 < r`. -/
 theorem inner_lpHalfNormSqGrad_self {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
     ∑ i : ι, lpHalfNormSqGrad r v i * v i = lpVecNorm r v ^ 2 := by
@@ -725,54 +817,25 @@ theorem inner_lpHalfNormSqGrad_self {r : ℝ} (hr : 0 < r) (v : ι → ℝ) :
           rw [mul_sum]; refine sum_congr rfl fun i _ ↦ ?_; rw [lpHalfNormSqGrad_apply, mul_assoc]
     _ = lpVecNorm r v ^ 2 := by rw [inner_lpVecNormGrad_self hr v, sq]
 
-/-- Global Fr\'echet differentiability of `Convex.lpHalfNormSq r` on `ι → ℝ` for `1 < r`. -/
+/-- Global Fr\'echet differentiability of `Convex.lpHalfNormSq r` on `ι → ℝ` for `1 < r`,
+factored onto `Convex.hasGradientAt_lpSqPotential`. -/
 theorem hasFDerivAt_lpHalfNormSq {r : ℝ} (hr : 1 < r) (v : ι → ℝ) :
     HasFDerivAt (lpHalfNormSq r)
       (∑ i : ι, lpHalfNormSqGrad r v i •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) v := by
   have hrpos : 0 < r := zero_lt_one.trans hr
-  by_cases hv : v = 0
-  · subst hv
-    simp only [lpHalfNormSqGrad_zero, zero_smul, sum_const_zero]
-    have hbound : ∀ w : ι → ℝ, ‖lpHalfNormSq r w‖ ≤
-        ((Fintype.card ι : ℝ) ^ (2 / r) / 2) * ‖w‖ ^ 2 := fun w ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (lpHalfNormSq_nonneg r w), lpHalfNormSq_apply,
-        lpVecNorm_apply, ← rpow_natCast, Nat.cast_ofNat,
-        ← rpow_mul (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r)]
-      have hsum : ∑ i : ι, |w i| ^ r ≤ (Fintype.card ι : ℝ) * ‖w‖ ^ r :=
-        (sum_le_sum fun i _ ↦
-          rpow_le_rpow (abs_nonneg _) (norm_le_pi_norm w i) hrpos.le).trans_eq
-          (by rw [sum_const, card_univ, nsmul_eq_mul])
-      have hpow := rpow_le_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r) hsum
-        (div_nonneg zero_le_two hrpos.le)
-      rw [mul_rpow (Nat.cast_nonneg _) (rpow_nonneg (norm_nonneg w) r),
-        ← rpow_mul (norm_nonneg w), mul_div_assoc', mul_div_cancel_left₀ _ hrpos.ne',
-        rpow_two] at hpow
-      rw [show 1 / r * (2 : ℝ) = 2 / r by ring]
-      linarith
-    have ho : lpHalfNormSq r =O[𝓝 (0 : ι → ℝ)] fun w : ι → ℝ ↦ ‖w - 0‖ ^ 2 := by
-      refine Asymptotics.IsBigO.of_bound ((Fintype.card ι : ℝ) ^ (2 / r) / 2) ?_
-      filter_upwards with w
-      rw [sub_zero]
-      conv_rhs => rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      exact hbound w
-    simpa [lpHalfNormSq_zero hrpos.ne'] using ho.hasFDerivAt (by norm_num : (1 : ℕ) < 2)
-  · have hsq := ((hasFDerivAt_lpVecNorm hr hv).pow 2).const_mul (1 / 2 : ℝ)
-    have heq : (fun w : ι → ℝ ↦ (1 / 2 : ℝ) * lpVecNorm r w ^ 2) = lpHalfNormSq r := by
-      ext w
-      rw [lpHalfNormSq_apply, one_div_mul_eq_div]
-    have hderiv_eq : (1 / 2 : ℝ) • (((2 : ℕ) • lpVecNorm r v ^ (2 - 1)) •
-        ∑ i : ι, lpVecNormGrad r v i •
-          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) =
-        ∑ i : ι, lpHalfNormSqGrad r v i •
-          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i := by
-      rw [nsmul_eq_mul, Nat.cast_ofNat, smul_smul, smul_sum]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [smul_smul, lpHalfNormSqGrad_apply]
-      congr 1
-      simp only [Nat.reduceSub, pow_one]
-      ring
-    rwa [heq, hderiv_eq] at hsq
+  have hfun : lpHalfNormSq (ι := ι) r = fun w ↦ lpSqPotential r 0 (toEuclidCLM w) := by
+    ext w
+    exact lpHalfNormSq_of_pos hrpos w
+  rw [hfun]
+  have hgrad := (hasGradientAt_lpSqPotential hr 0 (toEuclid v)).hasFDerivAt
+  have hcomp := hgrad.comp v (toEuclidCLM (ι := ι)).hasFDerivAt
+  refine hcomp.congr_fderiv ?_
+  ext h
+  simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.toDual_apply_apply,
+    toEuclidCLM_apply, FunLike.coe_sum, Finset.sum_apply,
+    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul]
+  exact inner_lpSqGrad_toEuclid hrpos v h
 
 /-- Global Fr\'echet differentiability of `Convex.lpHalfNormSq r` on `ι → ℝ` for `1 < r`. -/
 theorem differentiable_lpHalfNormSq {r : ℝ} (hr : 1 < r) :
@@ -787,313 +850,31 @@ section StrongConvexity
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem holder_eps_lower_bound {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2)
-    {ε : ℝ} (hε : 0 < ε) (u z : ι → ℝ) :
-    lpVecNorm r z ^ 2 ≤
-      (∑ i : ι, (u i ^ 2 + ε) ^ (r / 2)) ^ (2 / r - 1) *
-        ∑ i : ι, (u i ^ 2 + ε) ^ (r / 2 - 1) * z i ^ 2 := by
-  have hrpos : 0 < r := zero_lt_one.trans hr1
-  have ha_pos : ∀ i : ι, 0 < u i ^ 2 + ε := fun i ↦ add_pos_of_nonneg_of_pos (sq_nonneg _) hε
-  rcases hr2.eq_or_lt with rfl | hrlt
-  · simp only [div_self (two_ne_zero : (2 : ℝ) ≠ 0), sub_self, rpow_zero, one_mul]
-    rw [lpVecNorm_apply, ← rpow_natCast, Nat.cast_ofNat,
-      ← rpow_mul (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) 2)]
-    simp only [one_div, inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0), rpow_one]
-    exact sum_le_sum fun i _ ↦ by rw [rpow_two, sq_abs]
-  · set p : ℝ := 2 / r
-    set q : ℝ := 2 / (2 - r)
-    have hp1 : 1 < p := (one_lt_div hrpos).mpr hrlt
-    have hpq : p.HolderConjugate q := by
-      rw [Real.holderConjugate_iff]
-      refine ⟨hp1, ?_⟩
-      simp only [p, q, inv_div]
-      field_simp
-      ring
-    set A : ι → ℝ := fun i ↦ (z i ^ 2 * (u i ^ 2 + ε) ^ (r / 2 - 1)) ^ (r / 2)
-    set B : ι → ℝ := fun i ↦ ((u i ^ 2 + ε) ^ (r / 2)) ^ ((2 - r) / 2)
-    have hAB : ∀ i : ι, A i * B i = |z i| ^ r := fun i ↦ by
-      have ha := ha_pos i
-      dsimp [A, B]
-      rw [mul_rpow (sq_nonneg _) (rpow_nonneg ha.le _), ← rpow_mul ha.le, ← rpow_mul ha.le,
-        mul_assoc, ← rpow_add ha,
-        show (r / 2 - 1) * (r / 2) + r / 2 * ((2 - r) / 2) = 0 by ring, rpow_zero, mul_one,
-        ← sq_abs, ← rpow_two, ← rpow_mul (abs_nonneg _), mul_div_cancel₀ _ two_ne_zero]
-    have hAp : ∀ i : ι, A i ^ p = z i ^ 2 * (u i ^ 2 + ε) ^ (r / 2 - 1) := fun i ↦ by
-      rw [← rpow_mul (mul_nonneg (sq_nonneg _) (rpow_nonneg (ha_pos i).le _)),
-        show r / 2 * p = 1 by dsimp [p]; field_simp [hrpos.ne'], rpow_one]
-    have hBq : ∀ i : ι, B i ^ q = (u i ^ 2 + ε) ^ (r / 2) := fun i ↦ by
-      rw [← rpow_mul (rpow_nonneg (ha_pos i).le _),
-        show (2 - r) / 2 * q = 1 by dsimp [q]; field_simp [sub_ne_zero.mpr hrlt.ne'], rpow_one]
-    have hhold := Real.inner_le_Lp_mul_Lq_of_nonneg (univ : Finset ι) hpq
-      (fun i _ ↦ show 0 ≤ A i from
-        rpow_nonneg (mul_nonneg (sq_nonneg _) (rpow_nonneg (ha_pos i).le _)) _)
-      (fun i _ ↦ show 0 ≤ B i from rpow_nonneg (rpow_nonneg (ha_pos i).le _) _)
-    simp_rw [hAB, hAp, hBq] at hhold
-    have hpow := rpow_le_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r) hhold
-      (div_nonneg zero_le_two hrpos.le)
-    have hS_nn : 0 ≤ ∑ i : ι, (u i ^ 2 + ε) ^ (r / 2) :=
-      sum_nonneg fun i _ ↦ rpow_nonneg (ha_pos i).le _
-    have hZ_nn : 0 ≤ ∑ i : ι, z i ^ 2 * (u i ^ 2 + ε) ^ (r / 2 - 1) :=
-      sum_nonneg fun i _ ↦ mul_nonneg (sq_nonneg _) (rpow_nonneg (ha_pos i).le _)
-    rw [mul_rpow (rpow_nonneg hZ_nn _) (rpow_nonneg hS_nn _), ← rpow_mul hZ_nn, ← rpow_mul hS_nn,
-      show 1 / p * (2 / r) = 1 by dsimp [p]; field_simp [hrpos.ne'],
-      show 1 / q * (2 / r) = 2 / r - 1 by
-        dsimp [q]; field_simp [hrpos.ne', sub_ne_zero.mpr hrlt.ne'],
-      rpow_one] at hpow
-    have hlhs : lpVecNorm r z ^ 2 = (∑ i : ι, |z i| ^ r) ^ (2 / r) := by
-      rw [lpVecNorm_apply, ← rpow_natCast, Nat.cast_ofNat,
-        ← rpow_mul (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r)]
-      congr 1; ring
-    rw [hlhs]
-    refine hpow.trans_eq ?_
-    rw [mul_comm]; congr 1; exact sum_congr rfl fun i _ ↦ mul_comm _ _
-
-private theorem eps_bregman_ge [Nonempty ι] {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2)
-    {ε : ℝ} (hε : 0 < ε) (v v' : ι → ℝ) :
-    ((r - 1) / 2) * lpVecNorm r (v' - v) ^ 2 ≤
-      (∑ i : ι, (v' i ^ 2 + ε) ^ (r / 2)) ^ (2 / r) / 2 -
-        (∑ i : ι, (v i ^ 2 + ε) ^ (r / 2)) ^ (2 / r) / 2 -
-        (∑ i : ι, (v i ^ 2 + ε) ^ (r / 2)) ^ (2 / r - 1) *
-          ∑ i : ι, (v i ^ 2 + ε) ^ (r / 2 - 1) * v i * (v' i - v i) := by
-  have hrpos : 0 < r := zero_lt_one.trans hr1
-  have hr0 : r ≠ 0 := hrpos.ne'
-  set z : ι → ℝ := v' - v
-  let u : ℝ → ι → ℝ := fun t i ↦ v i + t * z i
-  let a : ℝ → ι → ℝ := fun t i ↦ u t i ^ 2 + ε
-  let S : ℝ → ℝ := fun t ↦ ∑ i : ι, a t i ^ (r / 2)
-  let g : ℝ → ℝ := fun t ↦ S t ^ (2 / r) / 2
-  let D : ℝ → ℝ := fun t ↦ ∑ i : ι, a t i ^ (r / 2 - 1) * u t i * z i
-  let g₁ : ℝ → ℝ := fun t ↦ S t ^ (2 / r - 1) * D t
-  let g₂ : ℝ → ℝ := fun t ↦
-    (2 - r) * S t ^ (2 / r - 2) * D t ^ 2 +
-      S t ^ (2 / r - 1) * ∑ i : ι, a t i ^ (r / 2 - 2) * ((r - 1) * u t i ^ 2 + ε) * z i ^ 2
-  have ha_pos : ∀ t i, 0 < a t i := fun t i ↦ add_pos_of_nonneg_of_pos (sq_nonneg _) hε
-  have hS_pos : ∀ t, 0 < S t := fun t ↦
-    sum_pos (fun i _ ↦ rpow_pos_of_pos (ha_pos t i) _) univ_nonempty
-  have hu_deriv : ∀ t i, HasDerivAt (fun s ↦ u s i) (z i) t := fun t i ↦ by
-    simpa only [zero_add] using (hasDerivAt_const t (v i)).fun_add (hasDerivAt_mul_const (z i))
-  have ha_deriv : ∀ t i, HasDerivAt (fun s ↦ a s i) (2 * u t i * z i) t := fun t i ↦ by
-    simpa only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, add_zero, mul_assoc] using
-      ((hu_deriv t i).fun_pow 2).fun_add (hasDerivAt_const t ε)
-  have hS_deriv : ∀ t, HasDerivAt S (r * D t) t := fun t ↦ by
-    have hterm : ∀ i : ι, HasDerivAt (fun s ↦ a s i ^ (r / 2))
-        (r * (a t i ^ (r / 2 - 1) * u t i * z i)) t := fun i ↦ by
-      convert (ha_deriv t i).rpow_const (p := r / 2) (Or.inl (ha_pos t i).ne') using 1; ring
-    simpa only [S, D, mul_sum] using HasDerivAt.fun_sum (u := univ) fun i _ ↦ hterm i
-  have hg_deriv : ∀ t, HasDerivAt g (g₁ t) t := fun t ↦ by
-    convert ((hS_deriv t).rpow_const (p := 2 / r) (Or.inl (hS_pos t).ne')).div_const 2 using 1
-    dsimp [g₁]; field_simp [hr0]
-  have hD_deriv : ∀ t,
-      HasDerivAt D (∑ i : ι, a t i ^ (r / 2 - 2) * ((r - 1) * u t i ^ 2 + ε) * z i ^ 2) t :=
-    fun t ↦ by
-      have hterm : ∀ i : ι, HasDerivAt (fun s ↦ a s i ^ (r / 2 - 1) * u s i * z i)
-          (a t i ^ (r / 2 - 2) * ((r - 1) * u t i ^ 2 + ε) * z i ^ 2) t := fun i ↦ by
-        have hp := (ha_deriv t i).rpow_const (p := r / 2 - 1) (Or.inl (ha_pos t i).ne')
-        convert (hp.fun_mul (hu_deriv t i)).mul_const (z i) using 1
-        have ha1 : a t i ^ (r / 2 - 1) = a t i ^ (r / 2 - 2) * a t i := by
-          rw [← rpow_add_one (ha_pos t i).ne']; congr 1; ring
-        rw [show (r / 2 - 1 - 1 : ℝ) = r / 2 - 2 by ring, ha1]
-        dsimp [a]; ring
-      simpa only [D] using HasDerivAt.fun_sum (u := univ) fun i _ ↦ hterm i
-  have hg₁_deriv : ∀ t, HasDerivAt g₁ (g₂ t) t := fun t ↦ by
-    have hp := (hS_deriv t).rpow_const (p := 2 / r - 1) (Or.inl (hS_pos t).ne')
-    convert hp.fun_mul (hD_deriv t) using 1
-    dsimp [g₂]
-    rw [show (2 / r - 1 - 1 : ℝ) = 2 / r - 2 by ring,
-      show r * D t * (2 / r - 1) = (2 - r) * D t by field_simp [hr0]]
-    ring
-  set c : ℝ := (r - 1) * lpVecNorm r z ^ 2
-  have hg₂_ge : ∀ t, c ≤ g₂ t := fun t ↦ by
-    have ht1 : 0 ≤ (2 - r) * S t ^ (2 / r - 2) * D t ^ 2 :=
-      mul_nonneg (mul_nonneg (sub_nonneg.mpr hr2) (rpow_nonneg (hS_pos t).le _)) (sq_nonneg _)
-    have ht2 : (r - 1) * ∑ i : ι, a t i ^ (r / 2 - 1) * z i ^ 2 ≤
-        ∑ i : ι, a t i ^ (r / 2 - 2) * ((r - 1) * u t i ^ 2 + ε) * z i ^ 2 := by
-      rw [mul_sum]
-      refine sum_le_sum fun i _ ↦ ?_
-      have ha1 : a t i ^ (r / 2 - 1) = a t i ^ (r / 2 - 2) * a t i := by
-        rw [← rpow_add_one (ha_pos t i).ne']; congr 1; ring
-      have hineq : (r - 1) * a t i ≤ (r - 1) * u t i ^ 2 + ε := by
-        dsimp [a]; nlinarith [hε, sub_le_iff_le_add.mpr (by linarith : r ≤ 1 + 1)]
-      calc (r - 1) * (a t i ^ (r / 2 - 1) * z i ^ 2)
-          = a t i ^ (r / 2 - 2) * ((r - 1) * a t i) * z i ^ 2 := by rw [ha1]; ring
-        _ ≤ a t i ^ (r / 2 - 2) * ((r - 1) * u t i ^ 2 + ε) * z i ^ 2 := by gcongr
-    have hhold := holder_eps_lower_bound hr1 hr2 hε (u t) z
-    have hmul := mul_le_mul_of_nonneg_left ht2 (rpow_nonneg (hS_pos t).le (2 / r - 1))
-    have hcomb : c ≤ S t ^ (2 / r - 1) * ((r - 1) * ∑ i : ι, a t i ^ (r / 2 - 1) * z i ^ 2) := by
-      calc c = (r - 1) * lpVecNorm r z ^ 2 := rfl
-        _ ≤ (r - 1) * (S t ^ (2 / r - 1) * ∑ i : ι, a t i ^ (r / 2 - 1) * z i ^ 2) :=
-            mul_le_mul_of_nonneg_left hhold (sub_pos.mpr hr1).le
-        _ = _ := by ring
-    exact hcomb.trans (hmul.trans (le_add_of_nonneg_left ht1))
-  let h₁ : ℝ → ℝ := fun t ↦ g₁ t - g₁ 0 - c * t
-  have hh₁_deriv : ∀ t, HasDerivAt h₁ (g₂ t - c) t := fun t ↦ by
-    simpa only [sub_zero] using ((hg₁_deriv t).sub_const (g₁ 0)).fun_sub (hasDerivAt_const_mul c)
-  have hh₁_mono : Monotone h₁ := monotone_of_deriv_nonneg
-    (fun t ↦ (hh₁_deriv t).differentiableAt)
-    fun t ↦ by rw [(hh₁_deriv t).deriv]; exact sub_nonneg.mpr (hg₂_ge t)
-  let h₀ : ℝ → ℝ := fun t ↦ g t - g 0 - g₁ 0 * t - (c / 2) * t ^ 2
-  have hh₀_deriv : ∀ t, HasDerivAt h₀ (h₁ t) t := fun t ↦ by
-    have hd := (((hg_deriv t).sub_const (g 0)).fun_sub (hasDerivAt_const_mul (g₁ 0))).fun_sub
-      ((hasDerivAt_pow 2 t).const_mul (c / 2))
-    convert hd using 1
-    dsimp [h₁]; ring
-  have hh₀_mono : MonotoneOn h₀ (Icc 0 1) :=
-    monotoneOn_of_deriv_nonneg (convex_Icc (0 : ℝ) 1)
-      (fun t _ ↦ (hh₀_deriv t).continuousAt.continuousWithinAt)
-      (fun t _ ↦ (hh₀_deriv t).differentiableAt.differentiableWithinAt)
-      fun t ht ↦ by
-        rw [(hh₀_deriv t).deriv, show (0 : ℝ) = h₁ 0 by simp [h₁]]
-        exact hh₁_mono (interior_subset ht).1
-  have h1 := hh₀_mono (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one) zero_le_one
-  have hu0 : ∀ i, u 0 i = v i := fun i ↦ by simp [u]
-  have hu1 : ∀ i, u 1 i = v' i := fun i ↦ by simp [u, z]
-  have hz : ∀ i, z i = v' i - v i := fun _ ↦ rfl
-  dsimp [h₀, g, g₁, S, D, a, c] at h1
-  simp only [sub_self, mul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_one,
-    one_pow, hu0, hu1, hz] at h1
-  linarith
-
-private theorem tendsto_eps_pow {r : ℝ} (hr : 0 < r) (x : ℝ) :
-    Tendsto (fun ε : ℝ ↦ (x ^ 2 + ε) ^ (r / 2)) (𝓝[>] 0) (𝓝 (|x| ^ r)) := by
-  have hc : ContinuousAt (fun ε : ℝ ↦ (x ^ 2 + ε) ^ (r / 2)) 0 :=
-    (continuousAt_const.add continuousAt_id).rpow_const (Or.inr (div_nonneg hr.le zero_le_two))
-  have ht := hc.tendsto.mono_left (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
-  have h0 : (x ^ 2 + (0 : ℝ)) ^ (r / 2) = |x| ^ r := by
-    rw [add_zero, ← sq_abs, ← rpow_two, ← rpow_mul (abs_nonneg _), mul_div_cancel₀ _ two_ne_zero]
-  rwa [h0] at ht
-
-private theorem tendsto_eps_half_norm_sq {r : ℝ} (hr : 0 < r) (w : ι → ℝ) :
-    Tendsto (fun ε : ℝ ↦ (∑ i : ι, (w i ^ 2 + ε) ^ (r / 2)) ^ (2 / r) / 2)
-      (𝓝[>] 0) (𝓝 (lpHalfNormSq r w)) := by
-  have hsum := tendsto_finsetSum (univ : Finset ι) fun i _ ↦ tendsto_eps_pow hr (w i)
-  have houter : ContinuousAt (fun s : ℝ ↦ s ^ (2 / r) / 2) (∑ i : ι, |w i| ^ r) :=
-    (continuousAt_id.rpow_const (Or.inr (div_nonneg zero_le_two hr.le))).div_const 2
-  have hpow := houter.tendsto.comp hsum
-  have heq : (∑ i : ι, |w i| ^ r) ^ (2 / r) / 2 = lpHalfNormSq r w := by
-    rw [lpHalfNormSq_apply, lpVecNorm_apply, ← rpow_natCast, Nat.cast_ofNat,
-      ← rpow_mul (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) r)]
-    congr 2; ring
-  rwa [heq] at hpow
-
-private theorem tendsto_eps_grad_pairing {r : ℝ} (hr : 1 < r) (v v' : ι → ℝ) :
-    Tendsto
-      (fun ε : ℝ ↦ (∑ i : ι, (v i ^ 2 + ε) ^ (r / 2)) ^ (2 / r - 1) *
-        ∑ i : ι, (v i ^ 2 + ε) ^ (r / 2 - 1) * v i * (v' i - v i))
-      (𝓝[>] 0) (𝓝 (∑ i : ι, lpHalfNormSqGrad r v i * (v' i - v i))) := by
-  have hrpos : 0 < r := zero_lt_one.trans hr
-  by_cases hv : v = 0
-  · subst hv
-    simp only [lpHalfNormSqGrad_zero, zero_mul, sum_const_zero, Pi.zero_apply, mul_zero]
-    exact tendsto_const_nhds
-  · have hS0_pos : 0 < ∑ i : ι, |v i| ^ r := by
-      rw [← lpVecNorm_rpow hrpos.ne' v]
-      exact rpow_pos_of_pos ((lpVecNorm_pos_iff hrpos v).mpr hv) r
-    have hsum := tendsto_finsetSum (univ : Finset ι) fun i _ ↦ tendsto_eps_pow hrpos (v i)
-    have hS : Tendsto (fun ε : ℝ ↦ (∑ i : ι, (v i ^ 2 + ε) ^ (r / 2)) ^ (2 / r - 1)) (𝓝[>] 0)
-        (𝓝 (lpVecNorm r v ^ (2 - r))) := by
-      have hc : ContinuousAt (fun s : ℝ ↦ s ^ (2 / r - 1)) (∑ i : ι, |v i| ^ r) :=
-        continuousAt_id.rpow_const (Or.inl hS0_pos.ne')
-      have hcomp := hc.tendsto.comp hsum
-      have heq : (∑ i : ι, |v i| ^ r) ^ (2 / r - 1) = lpVecNorm r v ^ (2 - r) := by
-        rw [← lpVecNorm_rpow hrpos.ne' v, ← rpow_mul (lpVecNorm_nonneg r v)]
-        congr 1; field_simp [hrpos.ne']
-      rwa [heq] at hcomp
-    have hDterm : ∀ i : ι,
-        Tendsto (fun ε : ℝ ↦ (v i ^ 2 + ε) ^ (r / 2 - 1) * v i * (v' i - v i)) (𝓝[>] 0)
-          (𝓝 (lpPowerDeriv r (v i) * (v' i - v i))) := fun i ↦ by
-      by_cases hvi : v i = 0
-      · simp only [hvi, mul_zero, zero_mul, lpPowerDeriv_zero]
-        exact tendsto_const_nhds
-      · have hc : ContinuousAt (fun ε : ℝ ↦ (v i ^ 2 + ε) ^ (r / 2 - 1) * v i * (v' i - v i))
-            0 := (((continuousAt_const.add continuousAt_id).rpow_const
-          (Or.inl (by change v i ^ 2 + 0 ≠ 0; rw [add_zero]; exact pow_ne_zero 2 hvi))).mul_const
-            _).mul_const _
-        have h0 : (v i ^ 2 + (0 : ℝ)) ^ (r / 2 - 1) * v i = lpPowerDeriv r (v i) := by
-          rw [add_zero, ← sq_abs, ← rpow_two, ← rpow_mul (abs_nonneg _),
-            show (2 : ℝ) * (r / 2 - 1) = (r - 1) - 1 by ring]
-          rcases lt_or_gt_of_ne hvi with hlt | hgt
-          · rw [lpPowerDeriv_of_neg hlt, abs_of_neg hlt,
-              show (-v i) ^ ((r - 1) - 1) * v i = -((-v i) ^ ((r - 1) - 1) * (-v i)) by ring,
-              ← rpow_add_one (neg_pos.mpr hlt).ne', sub_add_cancel]
-          · rw [lpPowerDeriv_of_pos hgt, abs_of_pos hgt, ← rpow_add_one hgt.ne', sub_add_cancel]
-        have ht := hc.tendsto.mono_left (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
-        simpa only [h0] using ht
-    have hprod := hS.mul (tendsto_finsetSum (univ : Finset ι) fun i _ ↦ hDterm i)
-    have heq : lpVecNorm r v ^ (2 - r) * ∑ i : ι, lpPowerDeriv r (v i) * (v' i - v i) =
-        ∑ i : ι, lpHalfNormSqGrad r v i * (v' i - v i) := by
-      rw [mul_sum]
-      exact sum_congr rfl fun i _ ↦ by rw [lpHalfNormSqGrad_eq_rpow_mul hrpos, mul_assoc]
-    rwa [heq] at hprod
-
-/-- **Strong convexity Bregman lower bound for `G_r(v) = ‖v‖_r ^ 2 / 2`** ($1 < r \le 2$):
+/-- **Strong convexity Bregman lower bound for `G_r(v) = ‖v‖_r ^ 2 / 2`** ($1 < r \le 2$),
+factored onto `Convex.strongConvex_lpSqPotential`:
 `((r - 1) / 2) * lpVecNorm r (v' - v) ^ 2 ≤
 lpHalfNormSq r v' - lpHalfNormSq r v - ∑ i, lpHalfNormSqGrad r v i * (v' i - v i)`. -/
 theorem lpHalfNormSq_bregman_ge {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2) (v v' : ι → ℝ) :
     ((r - 1) / 2) * lpVecNorm r (v' - v) ^ 2 ≤
       lpHalfNormSq r v' - lpHalfNormSq r v - ∑ i : ι, lpHalfNormSqGrad r v i * (v' i - v i) := by
-  by_cases hι : Nonempty ι
-  · have hrpos : 0 < r := zero_lt_one.trans hr1
-    have hlim := ((tendsto_eps_half_norm_sq hrpos v').sub (tendsto_eps_half_norm_sq hrpos v)).sub
-      (tendsto_eps_grad_pairing hr1 v v')
-    refine ge_of_tendsto hlim ?_
-    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    exact eps_bregman_ge hr1 hr2 hε v v'
-  · have : IsEmpty ι := not_nonempty_iff.mp hι
-    have hv : v' = v := funext fun i ↦ IsEmpty.elim ‹_› i
-    subst hv
-    simp [lpVecNorm_zero (zero_lt_one.trans hr1).ne']
+  have hrpos : 0 < r := zero_lt_one.trans hr1
+  have hsc := strongConvex_lpSqPotential hr1 hr2 (toEuclid v) (toEuclid v') 0
+  rw [← toEuclid_sub, ← lpVecNorm_of_pos hrpos, ← lpHalfNormSq_of_pos hrpos v',
+    ← lpHalfNormSq_of_pos hrpos v, inner_lpSqGrad_toEuclid hrpos v (v' - v)] at hsc
+  simpa only [Pi.sub_apply] using hsc
 
 /-- Convex-combination strong convexity inequality for `Convex.lpHalfNormSq r` on `ι → ℝ`
-($1 < r \le 2$). -/
+($1 < r \le 2$), factored onto `Convex.lpSqPotential_convex_comb_le`. -/
 theorem lpHalfNormSq_strongConvex_ineq {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2) {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) (u v : ι → ℝ) :
     lpHalfNormSq r (a • u + b • v) ≤
       a * lpHalfNormSq r u + b * lpHalfNormSq r v -
         a * b * ((r - 1) / 2) * lpVecNorm r (u - v) ^ 2 := by
   have hrpos : 0 < r := zero_lt_one.trans hr1
-  set w : ι → ℝ := a • u + b • v
-  have hw : ∀ i, w i = a * u i + b * v i := fun _ ↦ rfl
-  have hwu : u - w = b • (u - v) := by
-    ext i; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hw]
-    calc u i - (a * u i + b * v i) = (a + b) * u i - (a * u i + b * v i) := by rw [hab, one_mul]
-      _ = b * (u i - v i) := by ring
-  have hwv : v - w = (-a) • (u - v) := by
-    ext i; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hw]
-    calc v i - (a * u i + b * v i) = (a + b) * v i - (a * u i + b * v i) := by rw [hab, one_mul]
-      _ = -a * (u i - v i) := by ring
-  have h1 := mul_le_mul_of_nonneg_left (lpHalfNormSq_bregman_ge hr1 hr2 w u) ha
-  have h2 := mul_le_mul_of_nonneg_left (lpHalfNormSq_bregman_ge hr1 hr2 w v) hb
-  rw [hwu, lpVecNorm_smul hrpos, abs_of_nonneg hb, mul_pow] at h1
-  rw [hwv, lpVecNorm_smul hrpos, abs_neg, abs_of_nonneg ha, mul_pow] at h2
-  have hlin : a * (∑ i : ι, lpHalfNormSqGrad r w i * (u i - w i)) +
-      b * (∑ i : ι, lpHalfNormSqGrad r w i * (v i - w i)) = 0 := by
-    rw [mul_sum, mul_sum, ← sum_add_distrib]
-    refine sum_eq_zero fun i _ ↦ ?_
-    have hcoord : a * (u i - w i) + b * (v i - w i) = 0 := by
-      rw [hw]
-      calc a * (u i - (a * u i + b * v i)) + b * (v i - (a * u i + b * v i))
-          = (1 - (a + b)) * (a * u i + b * v i) := by ring
-        _ = 0 := by rw [hab, sub_self, zero_mul]
-    calc a * (lpHalfNormSqGrad r w i * (u i - w i)) +
-          b * (lpHalfNormSqGrad r w i * (v i - w i))
-        = lpHalfNormSqGrad r w i * (a * (u i - w i) + b * (v i - w i)) := by ring
-      _ = 0 := by rw [hcoord, mul_zero]
-  have hsum := add_le_add h1 h2
-  have hlhs : a * (((r - 1) / 2) * (b ^ 2 * lpVecNorm r (u - v) ^ 2)) +
-      b * (((r - 1) / 2) * (a ^ 2 * lpVecNorm r (u - v) ^ 2)) =
-      a * b * ((r - 1) / 2) * lpVecNorm r (u - v) ^ 2 := by
-    calc _ = (a + b) * (a * b * ((r - 1) / 2) * lpVecNorm r (u - v) ^ 2) := by ring
-      _ = _ := by rw [hab, one_mul]
-  have hrhs : a * (lpHalfNormSq r u - lpHalfNormSq r w -
-        ∑ i : ι, lpHalfNormSqGrad r w i * (u i - w i)) +
-      b * (lpHalfNormSq r v - lpHalfNormSq r w -
-        ∑ i : ι, lpHalfNormSqGrad r w i * (v i - w i)) =
-      a * lpHalfNormSq r u + b * lpHalfNormSq r v - lpHalfNormSq r w := by
-    calc _ = a * lpHalfNormSq r u + b * lpHalfNormSq r v - (a + b) * lpHalfNormSq r w -
-        (a * (∑ i : ι, lpHalfNormSqGrad r w i * (u i - w i)) +
-          b * (∑ i : ι, lpHalfNormSqGrad r w i * (v i - w i))) := by ring
-      _ = _ := by rw [hab, one_mul, hlin, sub_zero]
-  rw [hlhs, hrhs] at hsum
+  have hcc := lpSqPotential_convex_comb_le hr1 hr2 0 (toEuclid u) (toEuclid v) ha hb hab
+  rw [← toEuclid_smul, ← toEuclid_smul, ← toEuclid_add, ← toEuclid_sub,
+    ← lpHalfNormSq_of_pos hrpos, ← lpHalfNormSq_of_pos hrpos u, ← lpHalfNormSq_of_pos hrpos v,
+    ← lpVecNorm_of_pos hrpos] at hcc
   linarith
 
 /-- `Convex.lpHalfNormSq r` is `(r - 1)`-strongly convex on `ι → ℝ` (with respect to the
@@ -1109,157 +890,23 @@ theorem strongConvexOn_lpHalfNormSq {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2) :
   simp only [smul_eq_mul]
   linarith
 
-/-- **Strong convexity of $v \mapsto \|v\|_r^2 / 2$ on `PiLp (ENNReal.ofReal r)`**
-for `1 < r ≤ 2`. -/
-theorem strongConvexOn_piLp_half_norm_sq {r : ℝ} [Fact (1 ≤ ENNReal.ofReal r)]
-    (hr1 : 1 < r) (hr2 : r ≤ 2) :
-    StrongConvexOn Set.univ (r - 1)
-      (fun v : PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ) ↦ ‖v‖ ^ 2 / 2) := by
-  have hrpos : 0 < r := zero_lt_one.trans hr1
-  refine ⟨convex_univ, fun u _ v _ a b ha hb hab ↦ ?_⟩
-  have hineq := lpHalfNormSq_strongConvex_ineq hr1 hr2 ha hb hab (WithLp.ofLp u) (WithLp.ofLp v)
-  have hcomb : WithLp.ofLp (a • u + b • v) = a • WithLp.ofLp u + b • WithLp.ofLp v := rfl
-  have hsub : WithLp.ofLp (u - v) = WithLp.ofLp u - WithLp.ofLp v := rfl
-  rw [← hcomb, lpHalfNormSq_ofLp_eq hrpos, lpHalfNormSq_ofLp_eq hrpos,
-    lpHalfNormSq_ofLp_eq hrpos, ← hsub, lpVecNorm_ofLp_eq_norm hrpos] at hineq
-  simpa only [smul_eq_mul, mul_assoc] using hineq
-
-/-- `ENNReal`-indexed version of `Convex.strongConvexOn_piLp_half_norm_sq` for `1 < p ≤ 2`. -/
-theorem strongConvexOn_piLp_half_norm_sq_of_ennreal {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp1 : 1 < p) (hp2 : p ≤ 2) :
-    StrongConvexOn Set.univ (p.toReal - 1)
-      (fun v : PiLp p (fun _ : ι ↦ ℝ) ↦ ‖v‖ ^ 2 / 2) := by
-  have hp_top : p ≠ ∞ := (lt_of_le_of_lt hp2 (by norm_num : (2 : ℝ≥0∞) < ∞)).ne
-  have hp_ofReal : ENNReal.ofReal p.toReal = p := ENNReal.ofReal_toReal hp_top
-  have hr1 : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp1
-  have hr2 : p.toReal ≤ 2 := by simpa using ENNReal.toReal_mono (by norm_num) hp2
-  have haux : ∀ (q : ℝ≥0∞) [Fact (1 ≤ q)], q = ENNReal.ofReal p.toReal →
-      StrongConvexOn Set.univ (p.toReal - 1)
-        (fun v : PiLp q (fun _ : ι ↦ ℝ) ↦ ‖v‖ ^ 2 / 2) := by
-    rintro q hq rfl
-    exact strongConvexOn_piLp_half_norm_sq hr1 hr2
-  exact haux p hp_ofReal.symm
-
-/-- **Scalar Ball–Carlen–Lieb 2-point inequality** (1994): for `1 < r ≤ 2` and `a, b : ℝ`,
-`(((a + b) / 2) ^ 2 + (r - 1) * ((a - b) / 2) ^ 2) ^ (r / 2) ≤ (|a| ^ r + |b| ^ r) / 2`. -/
-theorem ballCarlenLieb_real {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2) (a b : ℝ) :
-    (((a + b) / 2) ^ 2 + (r - 1) * ((a - b) / 2) ^ 2) ^ (r / 2) ≤
-      (|a| ^ r + |b| ^ r) / 2 := by
-  have hrpos : 0 < r := zero_lt_one.trans hr1
-  set u : Fin 2 → ℝ := ![a, b]
-  set v : Fin 2 → ℝ := ![b, a]
-  have hineq := lpHalfNormSq_strongConvex_ineq hr1 hr2 (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) u v
-  have hpair : ∀ x y : ℝ, lpVecNorm r ![x, y] ^ 2 = (|x| ^ r + |y| ^ r) ^ (2 / r) := fun x y ↦ by
-    rw [lpVecNorm_apply, Fin.sum_univ_two, ← rpow_natCast, Nat.cast_ofNat,
-      ← rpow_mul (by positivity), show (1 / r) * (2 : ℝ) = 2 / r by ring]
-    simp
-  have hsame : ∀ x : ℝ, lpVecNorm r ![x, x] ^ 2 = (2 : ℝ) ^ (2 / r) * x ^ 2 := fun x ↦ by
-    rw [hpair, show |x| ^ r + |x| ^ r = 2 * |x| ^ r by ring,
-      mul_rpow zero_le_two (rpow_nonneg (abs_nonneg _) r), ← rpow_mul (abs_nonneg _),
-      mul_div_cancel₀ _ hrpos.ne', rpow_two, sq_abs]
-  have hw : (1 / 2 : ℝ) • u + (1 / 2 : ℝ) • v = ![(a + b) / 2, (a + b) / 2] := by
-    ext i; fin_cases i <;> simp [u, v] <;> ring
-  have hsub : u - v = ![a - b, -(a - b)] := by
-    ext i; fin_cases i <;> simp [u, v]
-  rw [lpHalfNormSq_apply, lpHalfNormSq_apply, lpHalfNormSq_apply, hw, hsame, hpair,
-    show v = ![b, a] from rfl, hpair, add_comm (|b| ^ r), hsub, hpair, abs_neg,
-    show |a - b| ^ r + |a - b| ^ r = 2 * |a - b| ^ r by ring,
-    mul_rpow zero_le_two (rpow_nonneg (abs_nonneg _) r), ← rpow_mul (abs_nonneg _),
-    mul_div_cancel₀ _ hrpos.ne', rpow_two, sq_abs] at hineq
-  have hquad : (2 : ℝ) ^ (2 / r) * (((a + b) / 2) ^ 2 + (r - 1) * ((a - b) / 2) ^ 2) ≤
-      (|a| ^ r + |b| ^ r) ^ (2 / r) := by linarith
-  have hpow := rpow_le_rpow (mul_nonneg (rpow_nonneg zero_le_two _) (by positivity)) hquad
-    (div_nonneg hrpos.le zero_le_two)
-  rw [mul_rpow (rpow_nonneg zero_le_two _) (by positivity), ← rpow_mul zero_le_two,
-    ← rpow_mul (by positivity), show (2 / r) * (r / 2) = 1 by field_simp [hrpos.ne'],
-    rpow_one, rpow_one] at hpow
-  linarith
-
-/-- **Finite-dimensional $\ell_r$ Ball–Carlen–Lieb 2-point inequality** ($1 < r \le 2$). -/
+/-- **Finite-dimensional $\ell_r$ Ball–Carlen–Lieb 2-point inequality** ($1 < r \le 2$),
+factored onto `Convex.ballCarlenLieb_piLp`. -/
 theorem ballCarlenLieb_lp {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2) (u v : ι → ℝ) :
     (lpVecNorm r ((1 / 2 : ℝ) • (u + v)) ^ 2 +
         (r - 1) * lpVecNorm r ((1 / 2 : ℝ) • (u - v)) ^ 2) ^ (r / 2) ≤
       (lpVecNorm r u ^ r + lpVecNorm r v ^ r) / 2 := by
   have hrpos : 0 < r := zero_lt_one.trans hr1
-  set q : ℝ := r / 2
-  have hq0 : 0 < q := div_pos hrpos zero_lt_two
-  have hq1 : q ≤ 1 := div_le_one_of_le₀ hr2 zero_le_two
-  set x : ι → ℝ := fun i ↦ ((u i + v i) / 2) ^ 2
-  set y : ι → ℝ := fun i ↦ (r - 1) * ((u i - v i) / 2) ^ 2
-  have hx_nn : ∀ i, 0 ≤ x i := fun i ↦ sq_nonneg _
-  have hy_nn : ∀ i, 0 ≤ y i := fun i ↦ mul_nonneg (sub_pos.mpr hr1).le (sq_nonneg _)
-  set X : ℝ := lpVecNorm r ((1 / 2 : ℝ) • (u + v)) ^ 2
-  set Y : ℝ := (r - 1) * lpVecNorm r ((1 / 2 : ℝ) • (u - v)) ^ 2
-  have hXq : X ^ q = ∑ i : ι, x i ^ q := by
-    dsimp [X, q]
-    rw [← rpow_natCast, Nat.cast_ofNat, ← rpow_mul (lpVecNorm_nonneg _ _),
-      show (2 : ℝ) * (r / 2) = r by ring, lpVecNorm_rpow hrpos.ne']
-    refine sum_congr rfl fun i _ ↦ ?_
-    dsimp [x]
-    rw [← sq_abs, ← rpow_two, ← rpow_mul (abs_nonneg _), show (2 : ℝ) * q = r by dsimp [q]; ring]
-    simp [div_eq_inv_mul]
-  have hYq : Y ^ q = ∑ i : ι, y i ^ q := by
-    dsimp [Y, q]
-    rw [mul_rpow (sub_pos.mpr hr1).le (sq_nonneg _), ← rpow_natCast, Nat.cast_ofNat,
-      ← rpow_mul (lpVecNorm_nonneg _ _), show (2 : ℝ) * (r / 2) = r by ring,
-      lpVecNorm_rpow hrpos.ne',
-      mul_sum]
-    refine sum_congr rfl fun i _ ↦ ?_
-    dsimp [y]
-    rw [mul_rpow (sub_pos.mpr hr1).le (sq_nonneg _), ← sq_abs, ← rpow_two,
-      ← rpow_mul (abs_nonneg _), show (2 : ℝ) * q = r by dsimp [q]; ring]
-    simp [div_eq_inv_mul]
-  have hrev : (X + Y) ^ q ≤ ∑ i : ι, (x i + y i) ^ q := by
-    by_cases hX : X = 0
-    · rw [hX, zero_add, hYq]
-      exact sum_le_sum fun i _ ↦ rpow_le_rpow (hy_nn i) (le_add_of_nonneg_left (hx_nn i)) hq0.le
-    by_cases hY : Y = 0
-    · rw [hY, add_zero, hXq]
-      exact sum_le_sum fun i _ ↦ rpow_le_rpow (hx_nn i) (le_add_of_nonneg_right (hy_nn i)) hq0.le
-    have hXpos : 0 < X := lt_of_le_of_ne (sq_nonneg _) (Ne.symm hX)
-    have hYpos : 0 < Y :=
-      lt_of_le_of_ne (mul_nonneg (sub_pos.mpr hr1).le (sq_nonneg _)) (Ne.symm hY)
-    have hXYpos : 0 < X + Y := add_pos hXpos hYpos
-    have hconc := Real.concaveOn_rpow hq0.le hq1
-    have hsum_le : ∀ i : ι, X / (X + Y) * (x i / X) ^ q + Y / (X + Y) * (y i / Y) ^ q ≤
-        ((x i + y i) / (X + Y)) ^ q := fun i ↦ by
-      have hcomb := hconc.2 (mem_Ici.mpr (div_nonneg (hx_nn i) hXpos.le))
-        (mem_Ici.mpr (div_nonneg (hy_nn i) hYpos.le))
-        (div_nonneg hXpos.le hXYpos.le) (div_nonneg hYpos.le hXYpos.le)
-        (by field_simp [hXYpos.ne'])
-      have hid : X / (X + Y) * (x i / X) + Y / (X + Y) * (y i / Y) = (x i + y i) / (X + Y) := by
-        field_simp [hXpos.ne', hYpos.ne', hXYpos.ne']
-      simpa only [smul_eq_mul, hid] using hcomb
-    have hsum_all := sum_le_sum fun i (_ : i ∈ (univ : Finset ι)) ↦ hsum_le i
-    rw [sum_add_distrib, ← mul_sum, ← mul_sum,
-      show (∑ i : ι, (x i / X) ^ q) = 1 by
-        simp_rw [div_rpow (hx_nn _) hXpos.le, ← sum_div, ← hXq,
-          div_self (rpow_pos_of_pos hXpos q).ne'],
-      show (∑ i : ι, (y i / Y) ^ q) = 1 by
-        simp_rw [div_rpow (hy_nn _) hYpos.le, ← sum_div, ← hYq,
-          div_self (rpow_pos_of_pos hYpos q).ne'],
-      mul_one, mul_one, ← add_div, div_self hXYpos.ne'] at hsum_all
-    simp_rw [div_rpow (add_nonneg (hx_nn _) (hy_nn _)) hXYpos.le, ← sum_div] at hsum_all
-    rwa [one_le_div (rpow_pos_of_pos hXYpos q)] at hsum_all
-  have hpoint : ∑ i : ι, (x i + y i) ^ q ≤ (lpVecNorm r u ^ r + lpVecNorm r v ^ r) / 2 := by
-    rw [lpVecNorm_rpow hrpos.ne' u, lpVecNorm_rpow hrpos.ne' v, ← sum_add_distrib, sum_div]
-    exact sum_le_sum fun i _ ↦ ballCarlenLieb_real hr1 hr2 (u i) (v i)
-  exact hrev.trans hpoint
-
-/-- **`PiLp` Ball–Carlen–Lieb 2-point inequality** ($1 < r \le 2$). -/
-theorem ballCarlenLieb_piLp {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2)
-    (u v : PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ)) :
-    (‖(1 / 2 : ℝ) • (u + v)‖ ^ 2 + (r - 1) * ‖(1 / 2 : ℝ) • (u - v)‖ ^ 2) ^ (r / 2) ≤
-      (‖u‖ ^ r + ‖v‖ ^ r) / 2 := by
-  have hrpos : 0 < r := zero_lt_one.trans hr1
-  have hb := ballCarlenLieb_lp hr1 hr2 (WithLp.ofLp u) (WithLp.ofLp v)
-  have hadd : WithLp.ofLp ((1 / 2 : ℝ) • (u + v)) =
-      (1 / 2 : ℝ) • (WithLp.ofLp u + WithLp.ofLp v) := rfl
-  have hsub : WithLp.ofLp ((1 / 2 : ℝ) • (u - v)) =
-      (1 / 2 : ℝ) • (WithLp.ofLp u - WithLp.ofLp v) := rfl
-  rwa [← hadd, ← hsub, lpVecNorm_ofLp_eq_norm hrpos, lpVecNorm_ofLp_eq_norm hrpos,
-    lpVecNorm_ofLp_eq_norm hrpos, lpVecNorm_ofLp_eq_norm hrpos] at hb
+  have hb := ballCarlenLieb_piLp hr1 hr2
+    (WithLp.toLp (ENNReal.ofReal r) u) (WithLp.toLp (ENNReal.ofReal r) v)
+  have hadd : (1 / 2 : ℝ) • (WithLp.toLp (ENNReal.ofReal r) u +
+      WithLp.toLp (ENNReal.ofReal r) v) =
+      WithLp.toLp (ENNReal.ofReal r) ((1 / 2 : ℝ) • (u + v)) := rfl
+  have hsub : (1 / 2 : ℝ) • (WithLp.toLp (ENNReal.ofReal r) u -
+      WithLp.toLp (ENNReal.ofReal r) v) =
+      WithLp.toLp (ENNReal.ofReal r) ((1 / 2 : ℝ) • (u - v)) := rfl
+  rwa [hadd, hsub, norm_toLp_eq_lpVecNorm hrpos, norm_toLp_eq_lpVecNorm hrpos,
+    norm_toLp_eq_lpVecNorm hrpos, norm_toLp_eq_lpVecNorm hrpos] at hb
 
 end StrongConvexity
 
@@ -1334,7 +981,7 @@ private theorem sixteen_rpow_three_halves : (16 : ℝ) ^ (3 / 2 : ℝ) = 64 := b
 
 /-- Non-degenerate scalar Ball–Carlen–Lieb witness at `r = 3 / 2`, `a = 16`, `b = 4`,
 verifying strict inequality `118 ^ (3 / 4) < 36`. -/
-theorem ballCarlenLieb_real_witness :
+private theorem ballCarlenLieb_real_witness :
     let r : ℝ := 3 / 2
     let a : ℝ := 16
     let b : ℝ := 4
@@ -1355,7 +1002,7 @@ theorem ballCarlenLieb_real_witness :
 
 /-- Non-degenerate `Fin 2` witness for `Convex.lpHalfNormSq_bregman_ge` at `r = 3 / 2`,
 `v = ![4, 0]`, `v' = ![0, 4]`. -/
-theorem lpHalfNormSq_bregman_ge_witness :
+private theorem lpHalfNormSq_bregman_ge_witness :
     let r : ℝ := 3 / 2
     let v : Fin 2 → ℝ := ![4, 0]
     let v' : Fin 2 → ℝ := ![0, 4]
@@ -1377,7 +1024,7 @@ theorem lpHalfNormSq_bregman_ge_witness :
 /-- Non-degenerate asymmetric `Fin 2` witness for `Convex.lpPowerSum_bregman_symm_le` at
 `r = 3 / 2`, `u = ![0, 0]`, `v = ![1, 4]`, showing `D(v, u) = 6 > 3 = D(u, v)` while
 `D(v, u) ≤ 4 * D(u, v) = 12`. -/
-theorem lpPowerSum_bregman_symm_le_witness :
+private theorem lpPowerSum_bregman_symm_le_witness :
     let r : ℝ := 3 / 2
     let u : Fin 2 → ℝ := ![0, 0]
     let v : Fin 2 → ℝ := ![1, 4]

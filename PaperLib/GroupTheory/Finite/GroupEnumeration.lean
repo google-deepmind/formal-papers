@@ -42,6 +42,11 @@ conjecture `Group.EnumerationSurjectiveConjecture` asserting that every positive
   `Group.enumerationSurjectiveConjecture_iff`, `Group.exists_numGroups_eq_one`,
   `Group.exists_numGroups_eq_two`: the open conjecture that every positive integer is the number of
   isomorphism classes of groups of some finite order, together with base-case witnesses.
+
+## References
+
+* Shihan Kanungo, *Classifying Groups of Certain Orders*, arXiv:2606.25230 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

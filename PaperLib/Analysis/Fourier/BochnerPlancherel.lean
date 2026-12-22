@@ -230,7 +230,8 @@ theorem eLpNorm_unitaryDilate_two {g : E → H} (hg : AEStronglyMeasurable g vol
 /-- The unitary $L^2$ dilation preserves `MemLp _ 2 volume`. -/
 theorem MemLp.unitaryDilate {g : E → H} (hg : MemLp g 2 volume) {c : ℝ} (hc : c ≠ 0) :
     MemLp (fun x : E ↦ (|c| ^ ((Module.finrank ℝ E : ℝ) / 2) : ℝ) • g (c • x)) 2 volume := by
-  rw [memLp_iff, eLpNorm_unitaryDilate_two hg.aestronglyMeasurable hc]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_unitaryDilate_two hg.aestronglyMeasurable hc]
   exact hg.eLpNorm_lt_top
 
 end DilationReal
@@ -441,7 +442,7 @@ theorem eLpNorm_bochnerFourier_two_eq {f : E → H} (hf : Integrable f) (hf₂ :
 /-- The angular-frequency Bochner–Fourier transform of an `L¹ ∩ L²` function belongs to `L²`. -/
 theorem memLp_bochnerFourier_two {f : E → H} (hf : Integrable f) (hf₂ : MemLp f 2) :
     MemLp (bochnerFourier f) 2 volume := by
-  rw [memLp_iff, hf.eLpNorm_bochnerFourier_two_eq hf₂]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), hf.eLpNorm_bochnerFourier_two_eq hf₂]
   exact hf₂.eLpNorm_lt_top
 
 /-- **Plancherel Integral Identity** on `L¹(E; H) ∩ L²(E; H)`:
@@ -569,12 +570,12 @@ private theorem bochnerPlancherelEquiv_reflection_schwartz (φ : SchwartzMap E H
       (dilateLinearIsometryEquiv E H (-1) (by norm_num)
         (bochnerPlancherelEquiv E H (φ.toLp 2))) = φ.toLp 2 := by
   have hφ_int : Integrable (φ : E → H) := φ.integrable
-  have hφ₂ : MemLp (φ : E → H) 2 := φ.memLp 2 volume
+  have hφ₂ : MemLp (φ : E → H) 2 := φ.memLp 2 (by norm_num) volume
   let Fφ : SchwartzMap E H := 𝓕 φ
   have hFφ_int : Integrable (Fφ : E → H) := Fφ.integrable
-  have hFφ₂ : MemLp (Fφ : E → H) 2 := Fφ.memLp 2 volume
+  have hFφ₂ : MemLp (Fφ : E → H) 2 := Fφ.memLp 2 (by norm_num) volume
   have htoLp : φ.toLp 2 = hφ₂.toLp (φ : E → H) :=
-    Lp.ext_iff.mpr ((φ.coeFn_toLp 2 volume).trans hφ₂.coeFn_toLp.symm)
+    Lp.ext_iff.mpr ((φ.coeFn_toLp (p := 2) (by norm_num) volume).trans hφ₂.coeFn_toLp.symm)
   let ψ : E → H := fun ξ ↦ bochnerFourier (φ : E → H) (-ξ)
   have hψ_eq : ψ = fun ξ ↦
       ((2 * Real.pi) ^ (-(Module.finrank ℝ E : ℝ) / 2) : ℝ) •
@@ -689,9 +690,10 @@ theorem existsUnique_linearIsometry_bochnerFourier :
     (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f
     (isClosed_eq U.continuous (bochnerPlancherelEquiv E H).continuous) ?_
   intro φ
+  rw [SchwartzMap.toLpCLM_apply, SchwartzMap.toLp_of_ne_zero _ (by norm_num)]
   apply Lp.ext_iff.mpr
-  have h1 := hU (φ : E → H) φ.integrable (φ.memLp 2 volume)
-  have h2 := φ.integrable.coeFn_bochnerPlancherelEquiv_toLp (φ.memLp 2 volume)
+  have h1 := hU (φ : E → H) φ.integrable (φ.memLp 2 (by norm_num) volume)
+  have h2 := φ.integrable.coeFn_bochnerPlancherelEquiv_toLp (φ.memLp 2 (by norm_num) volume)
   exact h1.trans h2.symm
 
 variable (H) in
@@ -811,7 +813,7 @@ theorem Lp.exists_nonzero_fixed_point_bochnerPlancherelEquiv_real [Nontrivial H]
         (integrable_exp_neg_mul_sq zero_lt_one).mul_const _
       refine h1.congr (.of_forall fun x ↦ ?_)
       dsimp only [f]
-      rw [norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), mul_pow, ← Real.exp_nat_mul]
+      rw [norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _), mul_pow, ← exp_natCast_mul]
       congr 2
       ring
     exact (memLp_two_iff_integrable_sq_norm hf_int.aestronglyMeasurable).mpr hsq

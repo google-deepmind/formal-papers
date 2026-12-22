@@ -49,6 +49,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Number Theory and Its Applications, World Scientific, 2015, `doi:10.1142/9634`.
 - G. E. Andrews, R. Askey, and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   `doi:10.1017/cbo9781107325937`.
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

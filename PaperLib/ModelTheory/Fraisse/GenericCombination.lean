@@ -235,12 +235,12 @@ private theorem factor_tuple_injective {X : Type*} {n : ℕ} (x : Fin n → X) :
   classical
   let s : Finset X := Finset.univ.image x
   let e : Fin s.card ≃ s := s.equivFin.symm
-  let a : Fin s.card → X := fun j => (e j).1
+  let a : Fin s.card → X := fun j => (e j).val
   let p : Fin n → Fin s.card :=
     fun i => e.symm ⟨x i, Finset.mem_image_of_mem x (Finset.mem_univ i)⟩
   refine ⟨s.card, p, a, ?_, ?_, ?_⟩
   · intro j
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e j).2
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e j).property
     refine ⟨i, ?_⟩
     dsimp [p]
     apply e.injective
@@ -473,8 +473,8 @@ private theorem nonempty_equiv_of_backAndForth
   let State := Σ k : ℕ, { p : (Fin k → M) × (Fin k → N) // P p.1 p.2 }
   let Extends (s t : State) : Prop :=
     ∃ hle : s.1 ≤ t.1,
-      (∀ i : Fin s.1, t.2.1.1 (Fin.castLE hle i) = s.2.1.1 i) ∧
-      (∀ i : Fin s.1, t.2.1.2 (Fin.castLE hle i) = s.2.1.2 i)
+      (∀ i : Fin s.1, t.2.val.1 (Fin.castLE hle i) = s.2.val.1 i) ∧
+      (∀ i : Fin s.1, t.2.val.2 (Fin.castLE hle i) = s.2.val.2 i)
   have hExt_refl : ∀ s : State, Extends s s := fun _ => ⟨le_rfl, fun _ => rfl, fun _ => rfl⟩
   have hExt_trans : ∀ {s t u : State}, Extends s t → Extends t u → Extends s u := by
     rintro _ _ _ ⟨h₁, ha₁, hb₁⟩ ⟨h₂, ha₂, hb₂⟩
@@ -482,7 +482,7 @@ private theorem nonempty_equiv_of_backAndForth
       fun i => (ha₂ (Fin.castLE h₁ i)).trans (ha₁ i),
       fun i => (hb₂ (Fin.castLE h₁ i)).trans (hb₁ i)⟩
   have hstepForth : ∀ (s : State) (m : M),
-      ∃ t : State, m ∈ Set.range t.2.1.1 ∧ Extends s t := by
+      ∃ t : State, m ∈ Set.range t.2.val.1 ∧ Extends s t := by
     intro ⟨k, ⟨⟨a, b⟩, hp⟩⟩ m
     by_cases hmem : m ∈ Set.range a
     · exact ⟨⟨k, ⟨⟨a, b⟩, hp⟩⟩, hmem, hExt_refl _⟩
@@ -493,7 +493,7 @@ private theorem nonempty_equiv_of_backAndForth
           fun i => by change Fin.snoc (α := fun _ => M) a m i.castSucc = a i; simp,
           fun i => by change Fin.snoc (α := fun _ => N) b n i.castSucc = b i; simp⟩⟩
   have hstepBack : ∀ (s : State) (x : N),
-      ∃ t : State, x ∈ Set.range t.2.1.2 ∧ Extends s t := by
+      ∃ t : State, x ∈ Set.range t.2.val.2 ∧ Extends s t := by
     intro ⟨k, ⟨⟨a, b⟩, hp⟩⟩ x
     by_cases hmem : x ∈ Set.range b
     · exact ⟨⟨k, ⟨⟨a, b⟩, hp⟩⟩, hmem, hExt_refl _⟩
@@ -516,57 +516,57 @@ private theorem nonempty_equiv_of_backAndForth
     induction hpq with
     | refl => exact hExt_refl (chain p)
     | @step q _ ih => exact hExt_trans ih (hstep_ext q (chain q))
-  have hcovM : ∀ m : M, ∃ n : ℕ, m ∈ Set.range (chain n).2.1.1 := by
+  have hcovM : ∀ m : M, ∃ n : ℕ, m ∈ Set.range (chain n).2.val.1 := by
     intro m
     obtain ⟨n, rfl⟩ := henumM m
     let s₁ := (hstepForth (chain n) (enumM n)).choose
     obtain ⟨i, hi⟩ := (hstepForth (chain n) (enumM n)).choose_spec.1
     obtain ⟨hle, ha, _⟩ := (hstepBack s₁ (enumN n)).choose_spec.2
     exact ⟨n + 1, Fin.castLE hle i, (ha i).trans hi⟩
-  have hcovN : ∀ x : N, ∃ n : ℕ, x ∈ Set.range (chain n).2.1.2 := by
+  have hcovN : ∀ x : N, ∃ n : ℕ, x ∈ Set.range (chain n).2.val.2 := by
     intro x
     obtain ⟨n, rfl⟩ := henumN x
     exact ⟨n + 1, (hstepBack (hstepForth (chain n) (enumM n)).choose (enumN n)).choose_spec.1⟩
   have hcoh_le : ∀ {p q : ℕ}, p ≤ q → ∀ (i : Fin (chain p).1) (j : Fin (chain q).1),
-      (chain p).2.1.1 i = (chain q).2.1.1 j → (chain p).2.1.2 i = (chain q).2.1.2 j := by
+      (chain p).2.val.1 i = (chain q).2.val.1 j → (chain p).2.val.2 i = (chain q).2.val.2 j := by
     intro p q hpq i j hij
     obtain ⟨hle, ha, hb⟩ := hchain_ext hpq
-    have hq_inj : Function.Injective (chain q).2.1.1 := (hP (chain q).2.2).1
+    have hq_inj : Function.Injective (chain q).2.val.1 := (hP (chain q).2.property).1
     have hidx : Fin.castLE hle i = j := hq_inj ((ha i).trans hij)
     rw [← hb i, hidx]
   have hcoh : ∀ (p q : ℕ) (i : Fin (chain p).1) (j : Fin (chain q).1),
-      (chain p).2.1.1 i = (chain q).2.1.1 j → (chain p).2.1.2 i = (chain q).2.1.2 j := by
+      (chain p).2.val.1 i = (chain q).2.val.1 j → (chain p).2.val.2 i = (chain q).2.val.2 j := by
     intro p q i j hij
     rcases le_total p q with hpq | hqp
     · exact hcoh_le hpq i j hij
     · exact (hcoh_le hqp j i hij.symm).symm
   have hcoh_inv_le : ∀ {p q : ℕ}, p ≤ q → ∀ (i : Fin (chain p).1) (j : Fin (chain q).1),
-      (chain p).2.1.2 i = (chain q).2.1.2 j → (chain p).2.1.1 i = (chain q).2.1.1 j := by
+      (chain p).2.val.2 i = (chain q).2.val.2 j → (chain p).2.val.1 i = (chain q).2.val.1 j := by
     intro p q hpq i j hij
     obtain ⟨hle, ha, hb⟩ := hchain_ext hpq
-    have hq_inj : Function.Injective (chain q).2.1.2 := (hP (chain q).2.2).2.1
+    have hq_inj : Function.Injective (chain q).2.val.2 := (hP (chain q).2.property).2.1
     have hidx : Fin.castLE hle i = j := hq_inj ((hb i).trans hij)
     rw [← ha i, hidx]
   have hcoh_inv : ∀ (p q : ℕ) (i : Fin (chain p).1) (j : Fin (chain q).1),
-      (chain p).2.1.2 i = (chain q).2.1.2 j → (chain p).2.1.1 i = (chain q).2.1.1 j := by
+      (chain p).2.val.2 i = (chain q).2.val.2 j → (chain p).2.val.1 i = (chain q).2.val.1 j := by
     intro p q i j hij
     rcases le_total p q with hpq | hqp
     · exact hcoh_inv_le hpq i j hij
     · exact (hcoh_inv_le hqp j i hij.symm).symm
   let toFun : M → N := fun m =>
-    (chain (hcovM m).choose).2.1.2 (hcovM m).choose_spec.choose
+    (chain (hcovM m).choose).2.val.2 (hcovM m).choose_spec.choose
   let invFun : N → M := fun x =>
-    (chain (hcovN x).choose).2.1.1 (hcovN x).choose_spec.choose
+    (chain (hcovN x).choose).2.val.1 (hcovN x).choose_spec.choose
   have htoFun_eq : ∀ (n : ℕ) (i : Fin (chain n).1),
-      toFun ((chain n).2.1.1 i) = (chain n).2.1.2 i := by
+      toFun ((chain n).2.val.1 i) = (chain n).2.val.2 i := by
     intro n i
-    let m := (chain n).2.1.1 i
+    let m := (chain n).2.val.1 i
     exact hcoh (hcovM m).choose n (hcovM m).choose_spec.choose i
       (hcovM m).choose_spec.choose_spec
   have hinvFun_eq : ∀ (n : ℕ) (i : Fin (chain n).1),
-      invFun ((chain n).2.1.2 i) = (chain n).2.1.1 i := by
+      invFun ((chain n).2.val.2 i) = (chain n).2.val.1 i := by
     intro n i
-    let x := (chain n).2.1.2 i
+    let x := (chain n).2.val.2 i
     exact hcoh_inv (hcovN x).choose n (hcovN x).choose_spec.choose i
       (hcovN x).choose_spec.choose_spec
   have hbound : ∀ {r : ℕ} (f : Fin r → ℕ), ∃ N₀ : ℕ, ∀ c : Fin r, f c ≤ N₀ := by
@@ -592,19 +592,19 @@ private theorem nonempty_equiv_of_backAndForth
     map_fun' := fun f => isEmptyElim f
     map_rel' := fun {r} R xs => by
       obtain ⟨N₀, hN₀⟩ := hbound (fun c : Fin r => (hcovM (xs c)).choose)
-      have hxs : ∀ c : Fin r, ∃ i : Fin (chain N₀).1, (chain N₀).2.1.1 i = xs c := by
+      have hxs : ∀ c : Fin r, ∃ i : Fin (chain N₀).1, (chain N₀).2.val.1 i = xs c := by
         intro c
         obtain ⟨hle, ha, _⟩ := hchain_ext (hN₀ c)
         exact ⟨Fin.castLE hle (hcovM (xs c)).choose_spec.choose,
           (ha _).trans (hcovM (xs c)).choose_spec.choose_spec⟩
       let idx : Fin r → Fin (chain N₀).1 := fun c => (hxs c).choose
-      have hxs_eq : (chain N₀).2.1.1 ∘ idx = xs := funext fun c => (hxs c).choose_spec
-      have hto_eq : toFun ∘ xs = (chain N₀).2.1.2 ∘ idx := funext fun c => by
-        change toFun (xs c) = (chain N₀).2.1.2 (idx c)
+      have hxs_eq : (chain N₀).2.val.1 ∘ idx = xs := funext fun c => (hxs c).choose_spec
+      have hto_eq : toFun ∘ xs = (chain N₀).2.val.2 ∘ idx := funext fun c => by
+        change toFun (xs c) = (chain N₀).2.val.2 (idx c)
         rw [← (hxs c).choose_spec]
         exact htoFun_eq N₀ (idx c)
       rw [hto_eq, ← hxs_eq]
-      exact (hP (chain N₀).2.2).2.2 R idx
+      exact (hP (chain N₀).2.property).2.2 R idx
   }⟩
 
 private theorem snoc_injective {X : Type*} {k : ℕ} {a : Fin k → X} {m : X}
@@ -851,10 +851,10 @@ example :
     let sB : Finset ℕ := Finset.univ.image b
     let A : Set ℕ := (sA : Set ℕ)
     let B : Set ℕ := (sB : Set ℕ)
-    have hmemA : ∀ x : A, ∃ i : Fin k, a i = x.1 :=
-      fun x => Finset.mem_image.mp x.2 |>.imp fun _ h => h.2
-    have hmemB : ∀ y : B, ∃ i : Fin k, b i = y.1 :=
-      fun y => Finset.mem_image.mp y.2 |>.imp fun _ h => h.2
+    have hmemA : ∀ x : A, ∃ i : Fin k, a i = x.val :=
+      fun x => Finset.mem_image.mp x.property |>.imp fun _ h => h.2
+    have hmemB : ∀ y : B, ∃ i : Fin k, b i = y.val :=
+      fun y => Finset.mem_image.mp y.property |>.imp fun _ h => h.2
     let eFinFun : A → B :=
       fun x => ⟨b (hmemA x).choose, Finset.mem_image_of_mem b (Finset.mem_univ _)⟩
     let eFinInv : B → A :=
@@ -865,11 +865,11 @@ example :
         left_inv := fun x => Subtype.ext <| by
           have h1 : (hmemB (eFinFun x)).choose = (hmemA x).choose :=
             hb (hmemB (eFinFun x)).choose_spec
-          change a (hmemB (eFinFun x)).choose = x.1; rw [h1]; exact (hmemA x).choose_spec
+          change a (hmemB (eFinFun x)).choose = x.val; rw [h1]; exact (hmemA x).choose_spec
         right_inv := fun y => Subtype.ext <| by
           have h1 : (hmemA (eFinInv y)).choose = (hmemB y).choose :=
             ha (hmemA (eFinInv y)).choose_spec
-          change b (hmemA (eFinInv y)).choose = y.1; rw [h1]; exact (hmemB y).choose_spec }
+          change b (hmemA (eFinInv y)).choose = y.val; rw [h1]; exact (hmemB y).choose_spec }
     have : Infinite (Aᶜ : Set ℕ) := sA.finite_toSet.infinite_compl.to_subtype
     have : Infinite (Bᶜ : Set ℕ) := sB.finite_toSet.infinite_compl.to_subtype
     let eCompl : (Aᶜ : Set ℕ) ≃ (Bᶜ : Set ℕ) :=
@@ -885,7 +885,7 @@ example :
     change σ (a i) = b i
     dsimp [σ]
     rw [_root_.Equiv.Set.sumCompl_symm_apply_of_mem hai]
-    change (eFin ⟨a i, hai⟩).1 = b i
+    change (eFin ⟨a i, hai⟩).val = b i
     exact congrArg b (ha (hmemA ⟨a i, hai⟩).choose_spec)
   · intro k a _
     ext x

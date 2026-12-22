@@ -9,14 +9,17 @@ public import PaperLib.Geometry.Lorentzian.Basic
 public import PaperLib.Geometry.PseudoRiemannian.CurveBitension
 public import PaperLib.Geometry.PseudoRiemannian.Geodesic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Lp.ProdLp
+import Mathlib.Geometry.Manifold.VectorField.Pullback
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.LocalIsometry
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Tangent
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Closed, Periodic, and Weakly Closed Geodesics on Pseudo-Riemannian Manifolds
@@ -39,6 +42,11 @@ pushforwards, and concrete base-case sharpness models.
 * `IsPseudoLocalIsometry` and its geodesic, causal, signature, and deck-pushforward theorems.
 * `TauCeti.Manifold.minkowskiPlaneMetric`, `TauCeti.Manifold.flatLorentzTorus2Metric`,
   `TauCeti.Manifold.circleRiemannianNondegenerateMetric`, and their witness theorems.
+
+## References
+
+* Souheib Allout, Abderrahmane Belkacem, Abdelghani Zeghib, *On closed geodesics in Lorentz
+  manifolds*, arXiv:2307.16810 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,32 +70,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- A curve `γ : ℝ → M` is a *closed pseudo-Riemannian geodesic on `s`* if `γ` is a geodesic on
 `s` with matching base point and nonzero velocity at two distinct parameters `t₁, t₂ ∈ s`. -/
 def IsClosedPseudoGeodesicOn (γ : ℝ → M) (s : Set ℝ) : Prop :=
-  g.IsPseudoGeodesicCurveOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s,
+  g.leviCivitaConnection.IsGeodesicOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s,
     t₁ ≠ t₂ ∧ γ t₁ = γ t₂ ∧ curveVelocityWithin I γ s t₂ ≠ 0 ∧
       curveVelocityWithin I γ s t₁ = curveVelocityWithin I γ s t₂
 
 theorem isClosedPseudoGeodesicOn_def (γ : ℝ → M) (s : Set ℝ) :
-    g.IsClosedPseudoGeodesicOn γ s = (g.IsPseudoGeodesicCurveOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s,
+    g.IsClosedPseudoGeodesicOn γ s = (g.leviCivitaConnection.IsGeodesicOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s,
       t₁ ≠ t₂ ∧ γ t₁ = γ t₂ ∧ curveVelocityWithin I γ s t₂ ≠ 0 ∧
         curveVelocityWithin I γ s t₁ = curveVelocityWithin I γ s t₂) := rfl
 
 @[simp, grind =] theorem isClosedPseudoGeodesicOn_iff {γ : ℝ → M} {s : Set ℝ} :
-    g.IsClosedPseudoGeodesicOn γ s ↔ g.IsPseudoGeodesicCurveOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s,
+    g.IsClosedPseudoGeodesicOn γ s ↔ g.leviCivitaConnection.IsGeodesicOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s,
       t₁ ≠ t₂ ∧ γ t₁ = γ t₂ ∧ curveVelocityWithin I γ s t₂ ≠ 0 ∧
         curveVelocityWithin I γ s t₁ = curveVelocityWithin I γ s t₂ := Iff.rfl
 
 /-- An all-time curve `γ : ℝ → M` is a *periodic pseudo-Riemannian geodesic of period `T`* if
 `0 < T`, `γ` is an all-time geodesic, `γ` is `T`-periodic, and `γ` has nonzero velocity at `0`. -/
 def IsPeriodicPseudoGeodesic (γ : ℝ → M) (T : ℝ) : Prop :=
-  0 < T ∧ g.IsPseudoGeodesicCurve γ ∧ Periodic γ T ∧ curveVelocity I γ 0 ≠ 0
+  0 < T ∧ g.leviCivitaConnection.IsGeodesicOn γ univ ∧ Periodic γ T ∧ curveVelocity I γ 0 ≠ 0
 
 theorem isPeriodicPseudoGeodesic_def (γ : ℝ → M) (T : ℝ) :
     g.IsPeriodicPseudoGeodesic γ T =
-      (0 < T ∧ g.IsPseudoGeodesicCurve γ ∧ Periodic γ T ∧ curveVelocity I γ 0 ≠ 0) := rfl
+      (0 < T ∧ g.leviCivitaConnection.IsGeodesicOn γ univ ∧
+        Periodic γ T ∧ curveVelocity I γ 0 ≠ 0) := rfl
 
 @[simp, grind =] theorem isPeriodicPseudoGeodesic_iff {γ : ℝ → M} {T : ℝ} :
     g.IsPeriodicPseudoGeodesic γ T ↔
-      0 < T ∧ g.IsPseudoGeodesicCurve γ ∧ Periodic γ T ∧ curveVelocity I γ 0 ≠ 0 := Iff.rfl
+      0 < T ∧ g.leviCivitaConnection.IsGeodesicOn γ univ ∧
+        Periodic γ T ∧ curveVelocity I γ 0 ≠ 0 := Iff.rfl
 
 /-- An all-time curve `γ : ℝ → M` is a *closed pseudo-Riemannian geodesic* if it is a periodic
 pseudo-Riemannian geodesic of some positive period `T > 0`. -/
@@ -180,19 +190,19 @@ theorem hasClosedPseudoGeodesic_iff_spacelike_or_timelike_or_null :
 geodesic on `s` and there exist `t₁, t₂ ∈ s` (`t₁ ≠ t₂`) and `μ ≠ 1` with `γ t₁ = γ t₂`,
 `γ' t₂ ≠ 0`, and `γ' t₁ = μ • γ' t₂`. -/
 def IsWeaklyClosedPseudoGeodesicOn (γ : ℝ → M) (s : Set ℝ) : Prop :=
-  g.IsPseudoGeodesicCurveOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s, ∃ μ : ℝ,
+  g.leviCivitaConnection.IsGeodesicOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s, ∃ μ : ℝ,
     t₁ ≠ t₂ ∧ μ ≠ 1 ∧ γ t₁ = γ t₂ ∧ curveVelocityWithin I γ s t₂ ≠ 0 ∧
       curveVelocityWithin I γ s t₁ = μ • curveVelocityWithin I γ s t₂
 
 theorem isWeaklyClosedPseudoGeodesicOn_def (γ : ℝ → M) (s : Set ℝ) :
     g.IsWeaklyClosedPseudoGeodesicOn γ s =
-      (g.IsPseudoGeodesicCurveOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s, ∃ μ : ℝ,
+      (g.leviCivitaConnection.IsGeodesicOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s, ∃ μ : ℝ,
         t₁ ≠ t₂ ∧ μ ≠ 1 ∧ γ t₁ = γ t₂ ∧ curveVelocityWithin I γ s t₂ ≠ 0 ∧
           curveVelocityWithin I γ s t₁ = μ • curveVelocityWithin I γ s t₂) := rfl
 
 @[simp, grind =] theorem isWeaklyClosedPseudoGeodesicOn_iff {γ : ℝ → M} {s : Set ℝ} :
     g.IsWeaklyClosedPseudoGeodesicOn γ s ↔
-      g.IsPseudoGeodesicCurveOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s, ∃ μ : ℝ,
+      g.leviCivitaConnection.IsGeodesicOn γ s ∧ ∃ t₁ ∈ s, ∃ t₂ ∈ s, ∃ μ : ℝ,
         t₁ ≠ t₂ ∧ μ ≠ 1 ∧ γ t₁ = γ t₂ ∧ curveVelocityWithin I γ s t₂ ≠ 0 ∧
           curveVelocityWithin I γ s t₁ = μ • curveVelocityWithin I γ s t₂ := Iff.rfl
 
@@ -283,7 +293,7 @@ private theorem isPseudoGeodesicCurveOnFrom_of_curveFrom {γ : ℝ → M} {p : M
     (hJ : IsOpen J) (h0 : (0 : ℝ) ∈ J) : g.IsPseudoGeodesicCurveOnFrom γ J p v := by
   have hv_eq : curveVelocityWithin I γ J 0 = curveVelocityWithin I γ univ 0 := by
     rw [curveVelocityWithin_of_mem_nhds (hJ.mem_nhds h0), curveVelocityWithin_univ]
-  exact ⟨hγ.isPseudoGeodesicCurveOn.mono hJ.uniqueDiffOn (subset_univ _), h0,
+  exact ⟨hγ.isGeodesicOn.mono hJ.uniqueDiffOn (subset_univ _), h0,
     (congrArg (Bundle.TotalSpace.mk' E (γ 0)) hv_eq).trans hγ.initial_eq⟩
 
 /-- A periodic pseudo-Riemannian geodesic has `T`-periodic `curveVelocity`. -/
@@ -302,13 +312,10 @@ theorem IsPeriodicPseudoGeodesic.curveVelocity_add_period {γ : ℝ → M} {T : 
 theorem IsPeriodicPseudoGeodesic.isClosedPseudoGeodesicOn_univ {γ : ℝ → M} {T : ℝ}
     (h : g.IsPeriodicPseudoGeodesic γ T) : g.IsClosedPseudoGeodesicOn γ univ := by
   have hvel := h.curveVelocity_add_period 0; rw [zero_add] at hvel
-  have hv0 : (curveVelocityWithin I γ univ 0 : E) = (curveVelocity I γ 0 : E) := by
-    rw [curveVelocityWithin_univ]
-  have hvT : (curveVelocityWithin I γ univ T : E) = (curveVelocity I γ T : E) := by
-    rw [curveVelocityWithin_univ]
-  refine ⟨h.2.1, 0, mem_univ 0, T, mem_univ T, h.1.ne, (by simpa using (h.2.2.1 0).symm), ?_,
-    hv0.trans (hvel.symm.trans hvT.symm)⟩
-  rw [curveVelocityWithin_univ]; exact fun h0 ↦ h.2.2.2 (hvel.symm.trans h0)
+  refine ⟨h.2.1, 0, trivial, T, trivial, h.1.ne, (by simpa using (h.2.2.1 0).symm), ?_, ?_⟩
+  · rw [curveVelocityWithin_univ]; exact fun h0 ↦ h.2.2.2 (hvel.symm.trans h0)
+  · exact (show (curveVelocityWithin I γ univ 0 : E) = _ by rw [curveVelocityWithin_univ]).trans
+      (hvel.symm.trans (by rw [curveVelocityWithin_univ]))
 
 /-- `HasWeaklyClosedPseudoGeodesic` is equivalent to admitting a weakly closed geodesic on some
 open order-connected subset `s ⊆ ℝ`. -/
@@ -323,15 +330,13 @@ theorem hasWeaklyClosedPseudoGeodesic_iff_exists_isOpen_ordConnected
   set a := min t₁ t₂ - δ; set b := max t₁ t₂ + δ
   have ht₁' : t₁ ∈ Ioo a b := ⟨by linarith [min_le_left t₁ t₂], by linarith [le_max_left t₁ t₂]⟩
   have ht₂' : t₂ ∈ Ioo a b := ⟨by linarith [min_le_right t₁ t₂], by linarith [le_max_right t₁ t₂]⟩
-  have hv_eq₁ : curveVelocityWithin I γ (Ioo a b) t₁ = curveVelocityWithin I γ s t₁ := by
-    rw [curveVelocityWithin_of_mem_nhds (isOpen_Ioo.mem_nhds ht₁'),
-      curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht₁)]
-  have hv_eq₂ : curveVelocityWithin I γ (Ioo a b) t₂ = curveVelocityWithin I γ s t₂ := by
-    rw [curveVelocityWithin_of_mem_nhds (isOpen_Ioo.mem_nhds ht₂'),
-      curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht₂)]
+  have hv_eq {t} (ht : t ∈ s) (ht' : t ∈ Ioo a b) :
+      curveVelocityWithin I γ (Ioo a b) t = curveVelocityWithin I γ s t := by
+    rw [curveVelocityWithin_of_mem_nhds (isOpen_Ioo.mem_nhds ht'),
+      curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht)]
   exact ⟨a, b, by linarith [min_le_max (a := t₁) (b := t₂)],
     γ, hgeo.mono (uniqueDiffOn_Ioo a b) hsub, t₁, ht₁', t₂, ht₂', μ, hne, hμ, hpt,
-    by rwa [hv_eq₂], by rw [hv_eq₁, hv_eq₂]; exact hmul⟩
+    by rwa [hv_eq ht₂ ht₂'], by rw [hv_eq ht₁ ht₁', hv_eq ht₂ ht₂']; exact hmul⟩
 
 end PeriodicityHelpers
 
@@ -343,28 +348,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 
 private theorem eqOn_Ioo_of_curveVelocity_eq {a b t₀ : ℝ} {γ₁ γ₂ : ℝ → M} (ht₀ : t₀ ∈ Ioo a b)
-    (h₁ : g.IsPseudoGeodesicCurveOn γ₁ (Ioo a b)) (h₂ : g.IsPseudoGeodesicCurveOn γ₂ (Ioo a b))
+    (h₁ : g.leviCivitaConnection.IsGeodesicOn γ₁ (Ioo a b))
+    (h₂ : g.leviCivitaConnection.IsGeodesicOn γ₂ (Ioo a b))
     (hpt : γ₁ t₀ = γ₂ t₀) (hvel : (curveVelocity I γ₁ t₀ : E) = (curveVelocity I γ₂ t₀ : E)) :
     EqOn γ₁ γ₂ (Ioo a b) := fun τ hτ ↦ by
-  have hf₁ := h₁.isPseudoGeodesicCurveOnFrom_comp_add_const ht₀
-  have hf₂' := h₂.isPseudoGeodesicCurveOnFrom_comp_add_const ht₀
+  have hf₁ := isPseudoGeodesicCurveOnFrom_comp_add_const h₁ ht₀
+  have hf₂' := isPseudoGeodesicCurveOnFrom_comp_add_const h₂ ht₀
   simpa [Function.comp_apply, sub_add_cancel] using hf₁.eqOn_of_inter
-    ⟨hf₂'.isPseudoGeodesicCurveOn, hf₂'.zero_mem,
+    ⟨hf₂'.isGeodesicOn, hf₂'.zero_mem,
       hf₂'.initial_eq.trans (Bundle.TotalSpace.ext hpt.symm (heq_of_eq hvel.symm))⟩
     (show τ - t₀ ∈ Ioo (max (a - t₀) (a - t₀)) (min (b - t₀) (b - t₀)) by
       simp only [max_self, min_self]; exact ⟨by linarith [hτ.1], by linarith [hτ.2]⟩)
 
 private theorem exists_periodic_of_Ioo {a t₁ t₂ b : ℝ} {γ : ℝ → M}
-    (ha : a < t₁) (ht : t₁ < t₂) (hb : t₂ < b) (hγ : g.IsPseudoGeodesicCurveOn γ (Ioo a b))
+    (ha : a < t₁) (ht : t₁ < t₂) (hb : t₂ < b)
+    (hγ : g.leviCivitaConnection.IsGeodesicOn γ (Ioo a b))
     (hpt : γ t₁ = γ t₂) (hv₂ : curveVelocity I γ t₂ ≠ 0)
     (hvel : (curveVelocity I γ t₁ : E) = (curveVelocity I γ t₂ : E)) :
     ∃ γ_per : ℝ → M, g.IsPeriodicPseudoGeodesic γ_per (t₂ - t₁) ∧
       γ_per 0 = γ t₁ ∧ (curveVelocity I γ_per 0 : E) = (curveVelocity I γ t₁ : E) := by
   let T : ℝ := t₂ - t₁; have hT : 0 < T := sub_pos.mpr ht
   have ht₁_mem : t₁ ∈ Ioo a b := ⟨ha, ht.trans hb⟩
-  have hfrom₁ := hγ.isPseudoGeodesicCurveOnFrom_comp_add_const ht₁_mem
-  have hfrom₂' := hγ.isPseudoGeodesicCurveOnFrom_comp_add_const ⟨ha.trans ht, hb⟩
-  have hoverlap := hfrom₁.eqOn_of_inter ⟨hfrom₂'.isPseudoGeodesicCurveOn, hfrom₂'.zero_mem,
+  have hfrom₁ := isPseudoGeodesicCurveOnFrom_comp_add_const hγ ht₁_mem
+  have hfrom₂' := isPseudoGeodesicCurveOnFrom_comp_add_const hγ ⟨ha.trans ht, hb⟩
+  have hoverlap := hfrom₁.eqOn_of_inter ⟨hfrom₂'.isGeodesicOn, hfrom₂'.zero_mem,
     hfrom₂'.initial_eq.trans (Bundle.TotalSpace.ext hpt.symm (heq_of_eq hvel.symm))⟩
   let δ : ℝ := min (t₁ - a) T; have hδ : 0 < δ := lt_min (sub_pos.mpr ha) hT
   let γ_per : ℝ → M := fun t ↦ γ (t₁ + Int.fract (t / T) * T)
@@ -406,19 +413,14 @@ private theorem exists_periodic_of_Ioo {a t₁ t₂ b : ℝ} {γ : ℝ → M}
     exact ((hγ.comp_affine 1 cr hJr_open.uniqueDiffOn hmapsr).contMDiffOn.contMDiffAt
       (hJr_open.mem_nhds hrJr)).congr_of_eventuallyEq
         (eventuallyEq_of_mem (hJr_open.mem_nhds hrJr) heqJr)
-  have hgeo_per : g.IsPseudoGeodesicCurve γ_per := by
-    rw [isPseudoGeodesicCurve_def, g.isPseudoGeodesicCurveOn_iff_chart uniqueDiffOn_univ]
+  have hgeo_per : g.leviCivitaConnection.IsGeodesicOn γ_per univ := by
+    rw [CovariantDerivative.isGeodesicOn_iff_chart uniqueDiffOn_univ]
     refine ⟨hsm_all.contMDiffOn, fun r _ ↦ ?_⟩
     obtain ⟨cr, Jr, hJr_open, hrJr, hmapsr, heqJr⟩ := hlocal r
-    have hJr_geo := hγ.comp_affine 1 cr hJr_open.uniqueDiffOn hmapsr
-    have hperJr : g.IsPseudoGeodesicCurveOn γ_per Jr :=
-      ⟨hJr_open.uniqueDiffOn, hsm_all.contMDiffOn, fun u hu ↦ by
-        have htu := curveTensionWithin_congr (I := I) (cov := g.leviCivitaConnection)
-          (eventuallyEq_of_mem self_mem_nhdsWithin fun w hw ↦ heqJr hw) (heqJr hu)
-        rw [curveTensionWithin_def, curveTensionWithin_def,
-          hJr_geo.accelerationWithin_eq_zero u hu, map_zero] at htu
-        exact htu⟩
-    have hcr := ((g.isPseudoGeodesicCurveOn_iff_chart hJr_open.uniqueDiffOn).mp hperJr).2 r hrJr
+    have hperJr : g.leviCivitaConnection.IsGeodesicOn γ_per Jr :=
+      (hγ.comp_affine 1 cr hJr_open.uniqueDiffOn hmapsr).congr heqJr
+    have hcr :=
+      ((CovariantDerivative.isGeodesicOn_iff_chart hJr_open.uniqueDiffOn).mp hperJr).2 r hrJr
     have hd1 : derivWithin (extChartAt I (γ_per r) ∘ γ_per) Jr =ᶠ[𝓝 r]
         derivWithin (extChartAt I (γ_per r) ∘ γ_per) univ := by
       filter_upwards [hJr_open.mem_nhds hrJr] with u hu
@@ -449,7 +451,8 @@ theorem exists_isPeriodicPseudoGeodesic_of_isClosedPseudoGeodesicOn
   obtain ⟨hgeo, t₁, ht₁, t₂, ht₂, hne, hpt, hv₂, hmul⟩ := h
   obtain ⟨δ, _, hsub⟩ := exists_Ioo_collar hs hconn.ordConnected ht₁ ht₂
   set a := min t₁ t₂ - δ; set b := max t₁ t₂ + δ
-  have hgeo_ab : g.IsPseudoGeodesicCurveOn γ (Ioo a b) := hgeo.mono (uniqueDiffOn_Ioo a b) hsub
+  have hgeo_ab : g.leviCivitaConnection.IsGeodesicOn γ (Ioo a b) :=
+    hgeo.mono (uniqueDiffOn_Ioo a b) hsub
   have hv₁_eq := curveVelocityWithin_of_mem_nhds (I := I) (γ := γ) (hs.mem_nhds ht₁)
   have hv₂_eq := curveVelocityWithin_of_mem_nhds (I := I) (γ := γ) (hs.mem_nhds ht₂)
   have hv₂' : curveVelocity I γ t₂ ≠ 0 := by rwa [← hv₂_eq]
@@ -461,13 +464,15 @@ theorem exists_isPeriodicPseudoGeodesic_of_isClosedPseudoGeodesicOn
       hgeo_ab hpt hv₂' hmul'
     refine ⟨γ_per, t₂ - t₁, hper, fun t ht ↦ ?_⟩
     rw [apply_eq_of_eq g h0_pt h0_vel h0_vel, ← hv₁_eq]
-    exact hgeo.apply_curveVelocityWithin_eq_of_isPreconnected hconn ht₁ ht
+    exact hgeo.apply_curveVelocityWithin_self_eq
+      g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible hconn ht₁ ht
   · obtain ⟨γ_per, hper, h0_pt, h0_vel⟩ := exists_periodic_of_Ioo
       (by linarith [min_le_right t₁ t₂]) hgt (by linarith [le_max_left t₁ t₂])
       hgeo_ab hpt.symm (fun h0 ↦ hv₂' (hmul'.symm.trans h0)) hmul'.symm
     refine ⟨γ_per, t₁ - t₂, hper, fun t ht ↦ ?_⟩
     rw [apply_eq_of_eq g h0_pt h0_vel h0_vel, ← hv₂_eq]
-    exact hgeo.apply_curveVelocityWithin_eq_of_isPreconnected hconn ht₂ ht
+    exact hgeo.apply_curveVelocityWithin_self_eq
+      g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible hconn ht₂ ht
 
 /-- `(M, g)` admits a closed geodesic iff it admits `IsClosedPseudoGeodesicOn` on some open
 preconnected subset `s ⊆ ℝ`. -/
@@ -488,7 +493,7 @@ theorem hasClosedPseudoGeodesic_iff_exists_isClosedPseudoGeodesicOn
 velocity vanishes at some `t₀ ∈ s` is constant on `s` and has zero velocity everywhere on `s`. -/
 theorem eq_const_of_curveVelocityWithin_eq_zero
     {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s) (hord : s.OrdConnected)
-    (hγ : g.IsPseudoGeodesicCurveOn γ s) {t₀ : ℝ} (ht₀ : t₀ ∈ s)
+    (hγ : g.leviCivitaConnection.IsGeodesicOn γ s) {t₀ : ℝ} (ht₀ : t₀ ∈ s)
     (hv₀ : curveVelocityWithin I γ s t₀ = 0) :
     (∀ t ∈ s, γ t = γ t₀) ∧ ∀ t ∈ s, curveVelocityWithin I γ s t = 0 := by
   have hconst : ∀ t ∈ s, γ t = γ t₀ := fun t ht ↦ by
@@ -501,7 +506,9 @@ theorem eq_const_of_curveVelocityWithin_eq_zero
     exact eqOn_Ioo_of_curveVelocity_eq
       ⟨by linarith [min_le_left t₀ t], by linarith [le_max_left t₀ t]⟩
       (hγ.mono (uniqueDiffOn_Ioo a b) hsub)
-      (g.isPseudoGeodesicCurveOn_const (uniqueDiffOn_Ioo a b) (γ t₀)) rfl (hv₀'.trans hc0.symm)
+      (CovariantDerivative.isGeodesicOn_const g.leviCivitaConnection
+        (uniqueDiffOn_Ioo a b) (γ t₀))
+      rfl (hv₀'.trans hc0.symm)
       ⟨by linarith [min_le_right t₀ t], by linarith [le_max_right t₀ t]⟩
   refine ⟨hconst, fun t ht ↦ ?_⟩
   rw [curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht)]
@@ -512,7 +519,7 @@ theorem eq_const_of_curveVelocityWithin_eq_zero
 
 private theorem not_neg_ge_neg_one_of_velocity_eq_smul
     {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s) (hord : s.OrdConnected)
-    (hγ : g.IsPseudoGeodesicCurveOn γ s) {t₁ t₂ μ : ℝ}
+    (hγ : g.leviCivitaConnection.IsGeodesicOn γ s) {t₁ t₂ μ : ℝ}
     (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s) (hpt : γ t₁ = γ t₂)
     (hv₂ : curveVelocityWithin I γ s t₂ ≠ 0)
     (hmul : curveVelocityWithin I γ s t₁ = μ • curveVelocityWithin I γ s t₂)
@@ -533,7 +540,7 @@ private theorem not_neg_ge_neg_one_of_velocity_eq_smul
       nlinarith [mul_nonneg (show 0 ≤ 1 + μ by linarith)
         (show 0 ≤ t₁ - min t₁ t₂ + δ by linarith [min_le_left t₁ t₂]),
         mul_pos (show 0 < -μ by linarith) (show 0 < τ - (min t₁ t₂ - δ) by linarith [hτ.1])]
-  have hγJ : g.IsPseudoGeodesicCurveOn γ J := hγ.mono (uniqueDiffOn_Ioo a b) hsub
+  have hγJ : g.leviCivitaConnection.IsGeodesicOn γ J := hγ.mono (uniqueDiffOn_Ioo a b) hsub
   have hψ_t₁ : μ * t₁ + c = t₂ := by dsimp [c]; ring
   have hv₁_eq := curveVelocityWithin_of_mem_nhds (I := I) (γ := γ) (hs.mem_nhds ht₁)
   have hv₂_eq := curveVelocityWithin_of_mem_nhds (I := I) (γ := γ) (hs.mem_nhds ht₂)
@@ -564,7 +571,7 @@ private theorem not_neg_ge_neg_one_of_velocity_eq_smul
 order-connected set `s ⊆ ℝ` satisfies `γ t₁ = γ t₂` and `γ' t₁ = μ • γ' t₂` with `γ' t₂ ≠ 0`,
 then `0 < μ`. -/
 theorem pos_of_velocity_eq_smul {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s) (hord : s.OrdConnected)
-    (hγ : g.IsPseudoGeodesicCurveOn γ s) {t₁ t₂ μ : ℝ} (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s)
+    (hγ : g.leviCivitaConnection.IsGeodesicOn γ s) {t₁ t₂ μ : ℝ} (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s)
     (hpt : γ t₁ = γ t₂) (hv₂ : curveVelocityWithin I γ s t₂ ≠ 0)
     (hmul : curveVelocityWithin I γ s t₁ = μ • curveVelocityWithin I γ s t₂) : 0 < μ := by
   by_contra hnot_pos
@@ -601,11 +608,13 @@ open order-connected set `s ⊆ ℝ` is null (`g(γ', γ') = 0`) at every parame
 theorem IsWeaklyClosedPseudoGeodesicOn.isNullAt {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s)
     (hord : s.OrdConnected) (h : g.IsWeaklyClosedPseudoGeodesicOn γ s) {t : ℝ} (ht : t ∈ s) :
     g.IsNullAt (γ t) (curveVelocityWithin I γ s t) := by
-  obtain ⟨t₁, ht₁, t₂, ht₂, μ, hμ_pos, hμ1, _, hpt, _, hmul⟩ := h.exists_pos_multiplier hs hord
-  rw [isNullAt_iff, ← h.1.apply_curveVelocityWithin_eq_of_isPreconnected hord.isPreconnected ht₂ ht]
+  obtain ⟨t₁, ht₁, t₂, ht₂, μ, hμ_pos, hμ1, _, hpt, hv₂, hmul⟩ := h.exists_pos_multiplier hs hord
+  have hmc := g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible
+  rw [isNullAt_iff, ← h.1.apply_curveVelocityWithin_self_eq hmc hord.isPreconnected ht₂ ht]
+  refine ⟨?_, fun ht0 ↦ hv₂ ((eq_const_of_curveVelocityWithin_eq_zero hs hord h.1 ht ht0).2 t₂ ht₂)⟩
   let c := g (γ t₂) (curveVelocityWithin I γ s t₂) (curveVelocityWithin I γ s t₂)
   have hc_eq : g (γ t₁) (curveVelocityWithin I γ s t₁) (curveVelocityWithin I γ s t₁) = c :=
-    h.1.apply_curveVelocityWithin_eq_of_isPreconnected hord.isPreconnected ht₁ ht₂
+    h.1.apply_curveVelocityWithin_self_eq hmc hord.isPreconnected ht₁ ht₂
   have hc_mul : g (γ t₁) (curveVelocityWithin I γ s t₁) (curveVelocityWithin I γ s t₁) =
       μ * (μ * c) := by
     rw [apply_eq_of_eq g hpt hmul hmul]; simp only [map_smul, smul_apply, smul_eq_mul]; rfl
@@ -621,7 +630,7 @@ set `s ⊆ ℝ` satisfies `γ t₁ = γ t₂`, `γ' t₂ ≠ 0`, and `γ' t₁ =
 then `g.pseudoGeodesicInterval (γ t₂) (γ' t₂) ≠ univ`. -/
 theorem pseudoGeodesicInterval_ne_univ_of_velocity_eq_smul
     {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s) (hord : s.OrdConnected)
-    (hγ : g.IsPseudoGeodesicCurveOn γ s) {t₁ t₂ μ : ℝ}
+    (hγ : g.leviCivitaConnection.IsGeodesicOn γ s) {t₁ t₂ μ : ℝ}
     (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s) (hμ1 : μ ≠ 1) (hpt : γ t₁ = γ t₂)
     (hv₂ : curveVelocityWithin I γ s t₂ ≠ 0)
     (hmul : curveVelocityWithin I γ s t₁ = μ • curveVelocityWithin I γ s t₂) :
@@ -637,15 +646,15 @@ theorem pseudoGeodesicInterval_ne_univ_of_velocity_eq_smul
     ⟨by dsimp [Δ, a]; linarith [min_le_left t₁ t₂], by dsimp [Δ, b]; linarith [le_max_left t₁ t₂]⟩
   have hv₂_eq := curveVelocityWithin_of_mem_nhds (I := I) (γ := γ) (hs.mem_nhds ht₂)
   have hv₁_eq := curveVelocityWithin_of_mem_nhds (I := I) (γ := γ) (hs.mem_nhds ht₁)
-  have hγ_shift :=
-    (hγ.mono (uniqueDiffOn_Ioo a b) hsub).isPseudoGeodesicCurveOnFrom_comp_add_const ht₂_ab
+  have hγ_shift := isPseudoGeodesicCurveOnFrom_comp_add_const
+    (hγ.mono (uniqueDiffOn_Ioo a b) hsub) ht₂_ab
   have h0_mem : (0 : ℝ) ∈ Ioo (a - t₂) (b - t₂) :=
     ⟨by linarith [ht₂_ab.1], by linarith [ht₂_ab.2]⟩
   have hmax_restr := isPseudoGeodesicCurveOnFrom_of_curveFrom hmax isOpen_Ioo h0_mem
   have hev_Δ : γ_max =ᶠ[𝓝 Δ] (γ ∘ fun r ↦ 1 * r + t₂) :=
     eventuallyEq_of_mem (isOpen_Ioo.mem_nhds hΔ_mem) fun r hr ↦ by
       simpa only [Function.comp_apply, one_mul] using hmax_restr.eqOn_of_inter
-        ⟨hγ_shift.isPseudoGeodesicCurveOn, hγ_shift.zero_mem,
+        ⟨hγ_shift.isGeodesicOn, hγ_shift.zero_mem,
           hγ_shift.initial_eq.trans (by rw [hv₂_eq])⟩
         (by simp only [max_self, min_self]; exact hr)
   have hmax0_pt : γ_max 0 = γ t₂ := (Bundle.TotalSpace.ext_iff.mp hmax.initial_eq).1
@@ -669,7 +678,7 @@ theorem pseudoGeodesicInterval_ne_univ_of_velocity_eq_smul
     ⟨by dsimp [R]; linarith [neg_abs_le r_star], by dsimp [R]; linarith [le_abs_self r_star]⟩
   have hmd_max : ∀ r : ℝ, MDifferentiableAt 𝓘(ℝ, ℝ) I γ_max r := fun r ↦ by
     rw [← mdifferentiableWithinAt_univ]
-    exact hmax.isPseudoGeodesicCurveOn.mdifferentiableOn r (mem_univ r)
+    exact hmax.isGeodesicOn.mdifferentiableOn r (mem_univ r)
   have hσ₁_vel0 : (curveVelocity I (γ_max ∘ fun r ↦ 1 * r + Δ) 0 : E) =
       μ • (curveVelocity I γ_max 0 : E) := by
     have hc := curveVelocity_comp_affine I 1 Δ 0 (hmd_max (1 * 0 + Δ)); rw [one_smul] at hc
@@ -679,15 +688,15 @@ theorem pseudoGeodesicInterval_ne_univ_of_velocity_eq_smul
     (curveVelocity_comp_affine I μ 0 0 (hmd_max (μ * 0 + 0))).trans
       (congrArg (μ • ·) (congrArg (fun r ↦ (curveVelocity I γ_max r : E)) (by ring)))
   have heq_σ := eqOn_Ioo_of_curveVelocity_eq (⟨by linarith, by linarith⟩ : (0 : ℝ) ∈ Ioo (-R) R)
-    (hmax.isPseudoGeodesicCurveOn.comp_affine 1 Δ (uniqueDiffOn_Ioo _ _) (mapsTo_univ _ _))
-    (hmax.isPseudoGeodesicCurveOn.comp_affine μ 0 (uniqueDiffOn_Ioo _ _) (mapsTo_univ _ _))
+    (hmax.isGeodesicOn.comp_affine 1 Δ (uniqueDiffOn_Ioo _ _) (mapsTo_univ _ _))
+    (hmax.isGeodesicOn.comp_affine μ 0 (uniqueDiffOn_Ioo _ _) (mapsTo_univ _ _))
     (by simp [hmaxΔ_pt]) (hσ₁_vel0.trans hσ₂_vel0.symm)
   have hv0 := curveVelocity_eq_zero_of_eqOn_comp_affine I isOpen_Ioo hrR hμ1.symm heq_σ
     (by dsimp [r_star]; field_simp [sub_ne_zero.mpr hμ1]; ring) (hmd_max _)
   have hv_zero : curveVelocityWithin I γ_max univ (μ * r_star + 0) = 0 := by
     rwa [curveVelocityWithin_univ]
   have hconst_max := (eq_const_of_curveVelocityWithin_eq_zero isOpen_univ ordConnected_univ
-    hmax.isPseudoGeodesicCurveOn (mem_univ _) hv_zero).2 0 (mem_univ 0)
+    hmax.isGeodesicOn (mem_univ _) hv_zero).2 0 (mem_univ 0)
   rw [curveVelocityWithin_univ] at hconst_max
   exact hv₂ (hmax0_vel.symm.trans hconst_max)
 
@@ -701,7 +710,7 @@ theorem HasWeaklyClosedPseudoGeodesic.not_isLightlikeGeodesicComplete
   obtain ⟨hgeo, t₁, ht₁, t₂, ht₂, μ, _, hμ1, hpt, hv₂, hmul⟩ := hγ
   exact pseudoGeodesicInterval_ne_univ_of_velocity_eq_smul isOpen_Ioo ordConnected_Ioo hgeo
     ht₁ ht₂ hμ1 hpt hv₂ hmul
-    (hcomplete (γ t₂) _ ((isNullAt_iff _ _ _).mp (hnull_all t₂ ht₂)))
+    (hcomplete (γ t₂) _ ((isNullAt_iff _ _ _).mp (hnull_all t₂ ht₂)).1)
 
 /-- **Geodesic incompleteness**: any smooth pseudo-Riemannian manifold admitting a weakly closed
 geodesic is geodesically incomplete. -/
@@ -747,18 +756,14 @@ namespace IsPseudoLocalIsometry
 variable {g₁ : ContMDiffNondegenerateMetric (I := I₁) (M := M₁)}
   {g₂ : ContMDiffNondegenerateMetric (I := I₂) (M := M₂)} {π : M₁ → M₂}
 
-/-- Every `IsPseudoLocalIsometry` is a `TauCeti` `IsLocalIsometry`. -/
-theorem isLocalIsometry (hπ : g₁.IsPseudoLocalIsometry g₂ π) : g₁.IsLocalIsometry g₂ π :=
-  ⟨hπ.1.contMDiff, fun x ↦ (hπ.1 x).isInvertible_mfderiv (by simp), hπ.2⟩
-
 /-- The differential of a pseudo-Riemannian local isometry is injective everywhere. -/
 theorem injective_mfderiv (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x : M₁) :
-    Injective (mfderiv I₁ I₂ π x) := (hπ.isLocalIsometry.isInvertible_mfderiv x).injective
+    Injective (mfderiv I₁ I₂ π x) := ((hπ.1 x).isInvertible_mfderiv (by simp)).injective
 
 /-- A pseudo-Riemannian local isometry preserves spacelike tangent vectors. -/
 theorem isSpacelikeAt_mfderiv_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x : M₁)
     (v : TangentSpace I₁ x) : g₂.IsSpacelikeAt (π x) (mfderiv I₁ I₂ π x v) ↔ g₁.IsSpacelikeAt x v :=
-  by rw [isSpacelikeAt_iff, isSpacelikeAt_iff, hπ.2]
+  by rw [isSpacelikeAt_iff, isSpacelikeAt_iff, hπ.2, map_eq_zero_iff _ (hπ.injective_mfderiv x)]
 
 /-- A pseudo-Riemannian local isometry preserves timelike tangent vectors. -/
 theorem isTimelikeAt_mfderiv_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x : M₁)
@@ -768,7 +773,7 @@ theorem isTimelikeAt_mfderiv_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x :
 /-- A pseudo-Riemannian local isometry preserves null tangent vectors. -/
 theorem isNullAt_mfderiv_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x : M₁)
     (v : TangentSpace I₁ x) : g₂.IsNullAt (π x) (mfderiv I₁ I₂ π x v) ↔ g₁.IsNullAt x v :=
-  by rw [isNullAt_iff, isNullAt_iff, hπ.2]
+  by rw [isNullAt_iff, isNullAt_iff, hπ.2, map_ne_zero_iff _ (hπ.injective_mfderiv x)]
 
 /-- A pseudo-Riemannian local isometry preserves the pointwise inertia signature `(p, q)`. -/
 theorem signature_eq (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x : M₁) :
@@ -779,6 +784,29 @@ theorem signature_eq (hπ : g₁.IsPseudoLocalIsometry g₂ π) (x : M₁) :
     ⟨{ toLinearEquiv := e.toLinearEquiv, map_app' := fun v ↦ hπ.2 x v v }⟩
   exact Prod.ext (by rw [signature_fst, signature_fst]; exact hequiv.sigPos_eq.symm)
     (by rw [signature_snd, signature_snd]; exact hequiv.sigNeg_eq.symm)
+
+private theorem eq_of_apply_eq (y : M₂) {u v : TangentSpace I₂ y}
+    (h : ∀ w, g₂ y u w = g₂ y v w) : u = v :=
+  sub_eq_zero.mp ((g₂.nondegenerate y).1 _ fun w ↦ by
+    simpa only [ContinuousLinearMap.toBilinForm_apply, map_sub, LinearMap.sub_apply] using
+      sub_eq_zero.mpr (h w))
+
+private theorem exists_mdiffAt_vf (y : M₂) (w : TangentSpace I₂ y) :
+    ∃ Z : (z : M₂) → TangentSpace I₂ z,
+      MDifferentiableAt I₂ I₂.tangent (fun z ↦ Bundle.TotalSpace.mk' E₂ z (Z z)) y ∧ Z y = w := by
+  let e := trivializationAt E₂ (TangentSpace I₂) y
+  have hy : y ∈ e.baseSet := mem_baseSet_trivializationAt E₂ (TangentSpace I₂) y
+  refine ⟨fun z ↦ e.symmL ℝ z (e ⟨y, w⟩).2,
+    ((e.contMDiffOn_section_symmL (n := 1) Subset.rfl contMDiffOn_const).contMDiffAt
+      (e.open_baseSet.mem_nhds hy)).mdifferentiableAt (by simp), ?_⟩
+  dsimp only; rw [e.symmL_apply hy]; exact e.symm_apply_apply_mk hy w
+
+private theorem mfderiv_apply_mpullback (hπ : g₁.IsPseudoLocalIsometry g₂ π)
+    (Y : (y : M₂) → TangentSpace I₂ y) (x : M₁) :
+    mfderiv I₁ I₂ π x (VectorField.mpullback I₁ I₂ π Y x) = Y (π x) := by
+  obtain ⟨A, hA⟩ := (hπ.1 x).isInvertible_mfderiv (by simp)
+  rw [VectorField.mpullback_apply, ← hA, ContinuousLinearMap.inverse_equiv]
+  exact A.apply_symm_apply _
 
 private theorem mfderiv_comp_deck (hπ : g₁.IsPseudoLocalIsometry g₂ π)
     {δ : M₁ → M₁} (hδ_deck : π ∘ δ = π) {x : M₁} (hδ_diff : MDifferentiableAt I₁ I₁ δ x)
@@ -806,37 +834,110 @@ namespace IsPseudoLocalIsometry
 variable {g₁ : ContMDiffNondegenerateMetric (I := I₁) (M := M₁)}
   {g₂ : ContMDiffNondegenerateMetric (I := I₂) (M := M₂)} {π : M₁ → M₂}
 
+private theorem mfderiv_leviCivita_mpullback (hπ : g₁.IsPseudoLocalIsometry g₂ π)
+    {Y : (y : M₂) → TangentSpace I₂ y} {x : M₁}
+    (hY : MDifferentiableAt I₂ I₂.tangent (fun y ↦ Bundle.TotalSpace.mk' E₂ y (Y y)) (π x))
+    (v : TangentSpace I₁ x) :
+    mfderiv I₁ I₂ π x (g₁.leviCivitaConnection (VectorField.mpullback I₁ I₂ π Y) x v) =
+      g₂.leviCivitaConnection Y (π x) (mfderiv I₁ I₂ π x v) := by
+  have hinv := fun y ↦ (hπ.1 y).isInvertible_mfderiv (by simp)
+  obtain ⟨X, hX, hXv⟩ := exists_mdiffAt_vf (π x) (mfderiv I₁ I₂ π x v)
+  have hXpull : VectorField.mpullback I₁ I₂ π X x = v :=
+    hπ.injective_mfderiv x ((hπ.mfderiv_apply_mpullback X x).trans hXv)
+  refine eq_of_apply_eq (g₂ := g₂) (π x) fun w ↦ ?_
+  obtain ⟨Z, hZ, hZw⟩ := exists_mdiffAt_vf (π x) w
+  have h1 := g₁.two_apply_leviCivitaConnection_eq_koszul
+    (hX.mpullback_vectorField hπ.1.contMDiff.contMDiffAt (hinv x) (by simp))
+    (hY.mpullback_vectorField hπ.1.contMDiff.contMDiffAt (hinv x) (by simp))
+    (hZ.mpullback_vectorField hπ.1.contMDiff.contMDiffAt (hinv x) (by simp))
+  have h2 := g₂.two_apply_leviCivitaConnection_eq_koszul hX hY hZ
+  have hk := koszulBilinear_mpullback (hπ.1.contMDiff.of_le (by simp)).contMDiffAt hinv
+    (fun y u₁ u₂ ↦ (hπ.2 y u₁ u₂).symm)
+    (fun _ _ hV hW ↦ g₂.mdifferentiableAt_apply (by simp) hV hW) hX hY hZ
+  rw [koszul_apply, ← koszulBilinear_apply] at h1 h2
+  rw [hXv, hZw] at h2
+  rw [hXpull, ← hπ.2 x, hπ.mfderiv_apply_mpullback Z x, hZw] at h1
+  linarith [h1, h2, hk]
+
+private theorem accelerationWithin_comp_eq_zero_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π)
+    {γ : ℝ → M₁} {s : Set ℝ} {t : ℝ} (hs : UniqueDiffOn ℝ s)
+    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I₁ 2 γ s) (ht : t ∈ s) :
+    g₂.leviCivitaConnection.accelerationWithin (π ∘ γ) s t = 0 ↔
+      g₁.leviCivitaConnection.accelerationWithin γ s t = 0 := by
+  have hπd : MDifferentiableAt I₁ I₂ π (γ t) := hπ.1.contMDiff.mdifferentiableAt (by simp)
+  have hγt : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I₁ γ s t := (hγ t ht).mdifferentiableWithinAt (by simp)
+  have hπγ := hπd.comp_mdifferentiableWithinAt t hγt
+  have hmap : ∀ r ∈ s, curveVelocityWithin I₂ (π ∘ γ) s r =
+      mfderiv I₁ I₂ π (γ r) (curveVelocityWithin I₁ γ s r) := fun r hr ↦
+    curveVelocityWithin_map (hπ.1.contMDiff.mdifferentiableAt (by simp)) (hs r hr)
+      ((hγ r hr).mdifferentiableWithinAt (by simp))
+  let V := curveVelocityWithin I₁ γ s
+  have hV : DifferentiableWithinAt ℝ (sectionCoord (F := E₁) ℝ γ V (γ t)) s t :=
+    differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ ht
+      (mem_baseSet_trivializationAt _ _ _)
+  have hV' := hπ.1.contMDiff.contMDiffAt.differentiableWithinAt_sectionCoord_mfderiv
+    (by simp) hγt hV
+  have hacc : g₂.leviCivitaConnection.accelerationWithin (π ∘ γ) s t =
+      mfderiv I₁ I₂ π (γ t) (g₁.leviCivitaConnection.accelerationWithin γ s t) := by
+    rw [CovariantDerivative.accelerationWithin_def, CovariantDerivative.accelerationWithin_def,
+      CovariantDerivative.alongCurveWithin_congr _ _ _
+        (eventually_of_mem self_mem_nhdsWithin hmap) (hmap t ht)]
+    refine eq_of_apply_eq (g₂ := g₂) (π (γ t)) fun w ↦ ?_
+    obtain ⟨Z, hZ, hZw⟩ := exists_mdiffAt_vf (π (γ t)) w
+    have hZp := hZ.mpullback_vectorField hπ.1.contMDiff.contMDiffAt
+      ((hπ.1 _).isInvertible_mfderiv (by simp)) (by simp)
+    have hd := congrArg (fun f ↦ derivWithin f s t) (funext fun r ↦
+      show g₂ ((π ∘ γ) r) (mfderiv I₁ I₂ π (γ r) (V r)) (Z ((π ∘ γ) r)) =
+          g₁ (γ r) (V r) (VectorField.mpullback I₁ I₂ π Z (γ r)) by
+        rw [comp_apply, ← hπ.mfderiv_apply_mpullback Z (γ r), hπ.2])
+    have hmc₁ := g₁.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible
+    have hmc₂ := g₂.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible
+    rw [hmc₂.derivWithin_apply_alongCurveWithin hπγ hV' (differentiableWithinAt_sectionCoord (π ∘ γ)
+        _ (hZ.comp_mdifferentiableWithinAt t hπγ) (mem_baseSet_trivializationAt _ _ _)),
+      hmc₁.derivWithin_apply_alongCurveWithin hγt hV (differentiableWithinAt_sectionCoord γ _
+        (hZp.comp_mdifferentiableWithinAt t hγt) (mem_baseSet_trivializationAt _ _ _))] at hd
+    dsimp only [comp_apply] at hd
+    have hZac : mfderiv I₁ I₂ π (γ t) (g₁.leviCivitaConnection.alongCurveWithin γ
+          (fun r ↦ VectorField.mpullback I₁ I₂ π Z (γ r)) s t) =
+        g₂.leviCivitaConnection.alongCurveWithin (π ∘ γ) (fun r ↦ Z (π (γ r))) s t := by
+      rw [CovariantDerivative.alongCurveWithin_pullback_curveVelocityWithin _ γ _ (hs t ht) hγt hZp,
+        hπ.mfderiv_leviCivita_mpullback hZ, ← curveVelocityWithin_map hπd (hs t ht) hγt]
+      exact (CovariantDerivative.alongCurveWithin_pullback_curveVelocityWithin _ (π ∘ γ) Z
+        (hs t ht) hπγ hZ).symm
+    rw [hZw, ← hπ.2 (γ t) (g₁.leviCivitaConnection.alongCurveWithin γ V s t),
+      hπ.mfderiv_apply_mpullback Z (γ t), hZw, ← hπ.2 (γ t) (V t), hZac] at hd
+    linarith
+  rw [hacc, map_eq_zero_iff _ (hπ.injective_mfderiv (γ t))]
+
 /-- A pseudo-Riemannian local isometry carries geodesics on `s` to geodesics on `s`. -/
 theorem isPseudoGeodesicCurveOn_comp (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.IsPseudoGeodesicCurveOn γ s) :
-    g₂.IsPseudoGeodesicCurveOn (π ∘ γ) s :=
+    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ s) :
+    g₂.leviCivitaConnection.IsGeodesicOn (π ∘ γ) s :=
   ⟨hγ.uniqueDiffOn, (hπ.1.contMDiff.of_le (by simp)).comp_contMDiffOn hγ.contMDiffOn, fun r hr ↦
-    (hπ.isLocalIsometry.accelerationWithin_comp_eq_zero_iff
-      g₁.isLeviCivitaConnection_leviCivitaConnection
-      g₂.isLeviCivitaConnection_leviCivitaConnection
-      hγ.uniqueDiffOn hγ.contMDiffOn hr).mpr (hγ.accelerationWithin_eq_zero r hr)⟩
+    (hπ.accelerationWithin_comp_eq_zero_iff hγ.uniqueDiffOn hγ.contMDiffOn hr).mpr
+      (hγ.accelerationWithin_eq_zero r hr)⟩
 
 /-- For any `C²` curve `γ` on `s`, `π ∘ γ` is a `g₂`-geodesic on `s` iff `γ` is a `g₁`-geodesic on
 `s`. -/
 theorem isPseudoGeodesicCurveOn_comp_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π)
     {γ : ℝ → M₁} {s : Set ℝ} (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I₁ 2 γ s) :
-    g₂.IsPseudoGeodesicCurveOn (π ∘ γ) s ↔ g₁.IsPseudoGeodesicCurveOn γ s :=
+    g₂.leviCivitaConnection.IsGeodesicOn (π ∘ γ) s ↔ g₁.leviCivitaConnection.IsGeodesicOn γ s :=
   ⟨fun h ↦ ⟨h.uniqueDiffOn, hγ, fun r hr ↦
-    (hπ.isLocalIsometry.accelerationWithin_comp_eq_zero_iff
-      g₁.isLeviCivitaConnection_leviCivitaConnection
-      g₂.isLeviCivitaConnection_leviCivitaConnection
-      h.uniqueDiffOn hγ hr).mp (h.accelerationWithin_eq_zero r hr)⟩,
+    (hπ.accelerationWithin_comp_eq_zero_iff h.uniqueDiffOn hγ hr).mp
+      (h.accelerationWithin_eq_zero r hr)⟩,
     hπ.isPseudoGeodesicCurveOn_comp⟩
 
 /-- All-time specialization of `isPseudoGeodesicCurveOn_comp`. -/
 theorem isPseudoGeodesicCurve_comp (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} (hγ : g₁.IsPseudoGeodesicCurve γ) : g₂.IsPseudoGeodesicCurve (π ∘ γ) :=
+    {γ : ℝ → M₁} (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ univ) :
+    g₂.leviCivitaConnection.IsGeodesicOn (π ∘ γ) univ :=
   hπ.isPseudoGeodesicCurveOn_comp hγ
 
 /-- All-time specialization of `isPseudoGeodesicCurveOn_comp_iff`. -/
 theorem isPseudoGeodesicCurve_comp_iff (hπ : g₁.IsPseudoLocalIsometry g₂ π)
     {γ : ℝ → M₁} (hγ : ContMDiff 𝓘(ℝ, ℝ) I₁ 2 γ) :
-    g₂.IsPseudoGeodesicCurve (π ∘ γ) ↔ g₁.IsPseudoGeodesicCurve γ :=
+    g₂.leviCivitaConnection.IsGeodesicOn (π ∘ γ) univ ↔
+      g₁.leviCivitaConnection.IsGeodesicOn γ univ :=
   hπ.isPseudoGeodesicCurveOn_comp_iff hγ.contMDiffOn
 
 /-- A pseudo-Riemannian local isometry carries initial-value geodesics on `s` from `(p, v)` to
@@ -845,20 +946,20 @@ theorem isPseudoGeodesicCurveOnFrom_comp (hπ : g₁.IsPseudoLocalIsometry g₂ 
     {γ : ℝ → M₁} {s : Set ℝ} {p : M₁} {v : TangentSpace I₁ p}
     (hγ : g₁.IsPseudoGeodesicCurveOnFrom γ s p v) :
     g₂.IsPseudoGeodesicCurveOnFrom (π ∘ γ) s (π p) (mfderiv I₁ I₂ π p v) := by
-  refine ⟨hπ.isPseudoGeodesicCurveOn_comp hγ.isPseudoGeodesicCurveOn, hγ.zero_mem, ?_⟩
+  refine ⟨hπ.isPseudoGeodesicCurveOn_comp hγ.isGeodesicOn, hγ.zero_mem, ?_⟩
   have hpt : γ 0 = p := (Bundle.TotalSpace.ext_iff.mp hγ.initial_eq).1
   have hvel : (curveVelocityWithin I₁ γ s 0 : E₁) = (v : E₁) :=
     eq_of_heq (Bundle.TotalSpace.ext_iff.mp hγ.initial_eq).2
   have hmap := curveVelocityWithin_map (hπ.1.contMDiff.mdifferentiableAt (by simp))
-    (hγ.isPseudoGeodesicCurveOn.uniqueDiffOn 0 hγ.zero_mem)
-    (hγ.isPseudoGeodesicCurveOn.mdifferentiableOn 0 hγ.zero_mem)
+    (hγ.isGeodesicOn.uniqueDiffOn 0 hγ.zero_mem)
+    (hγ.isGeodesicOn.mdifferentiableOn 0 hγ.zero_mem)
   refine Bundle.TotalSpace.ext (by simp [hpt]) (heq_of_eq ?_)
   rw [hmap]; subst hpt; have hv_eq : curveVelocityWithin I₁ γ s 0 = v := hvel; rw [hv_eq]
 
 /-- Pushing forward an all-time geodesic `γ` with `0 < T`, `γ' 0 ≠ 0`, and `Periodic (π ∘ γ) T`
 yields a `T`-periodic geodesic downstairs. -/
 theorem isPeriodicPseudoGeodesic_comp_of_periodic (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} {T : ℝ} (hT : 0 < T) (hγ : g₁.IsPseudoGeodesicCurve γ)
+    {γ : ℝ → M₁} {T : ℝ} (hT : 0 < T) (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ univ)
     (hper : Periodic (π ∘ γ) T) (hv₀ : curveVelocity I₁ γ 0 ≠ 0) :
     g₂.IsPeriodicPseudoGeodesic (π ∘ γ) T := by
   refine ⟨hT, hπ.isPseudoGeodesicCurve_comp hγ, hper, ?_⟩
@@ -881,41 +982,37 @@ theorem isClosedPseudoGeodesic_comp (hπ : g₁.IsPseudoLocalIsometry g₂ π)
 /-- Covering pushforward of a closed geodesic on `s` when `π (γ t₁) = π (γ t₂)` and
 `dπ (γ' t₁) = dπ (γ' t₂)`. -/
 theorem isClosedPseudoGeodesicOn_comp_of_mfderiv_eq (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.IsPseudoGeodesicCurveOn γ s)
+    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ s)
     {t₁ t₂ : ℝ} (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s) (hne : t₁ ≠ t₂)
     (hpt : π (γ t₁) = π (γ t₂)) (hv₂ : curveVelocityWithin I₁ γ s t₂ ≠ 0)
     (hmf : (mfderiv I₁ I₂ π (γ t₁) (curveVelocityWithin I₁ γ s t₁) : E₂) =
       (mfderiv I₁ I₂ π (γ t₂) (curveVelocityWithin I₁ γ s t₂) : E₂)) :
     g₂.IsClosedPseudoGeodesicOn (π ∘ γ) s := by
-  have hm₁ := curveVelocityWithin_map (hπ.1.contMDiff.mdifferentiableAt (by simp))
-    (hγ.uniqueDiffOn t₁ ht₁) (hγ.mdifferentiableOn t₁ ht₁)
-  have hm₂ := curveVelocityWithin_map (hπ.1.contMDiff.mdifferentiableAt (by simp))
-    (hγ.uniqueDiffOn t₂ ht₂) (hγ.mdifferentiableOn t₂ ht₂)
+  have hm (r) (hr : r ∈ s) := curveVelocityWithin_map
+    (hπ.1.contMDiff.mdifferentiableAt (by simp)) (hγ.uniqueDiffOn r hr) (hγ.mdifferentiableOn r hr)
   exact ⟨hπ.isPseudoGeodesicCurveOn_comp hγ, t₁, ht₁, t₂, ht₂, hne, hpt,
-    by rw [hm₂]; exact (map_ne_zero_iff _ (hπ.injective_mfderiv (γ t₂))).mpr hv₂,
-    hm₁.trans (hmf.trans hm₂.symm)⟩
+    by rw [hm t₂ ht₂]; exact (map_ne_zero_iff _ (hπ.injective_mfderiv (γ t₂))).mpr hv₂,
+    (hm t₁ ht₁).trans (hmf.trans (hm t₂ ht₂).symm)⟩
 
 /-- Covering pushforward of a weakly closed geodesic on `s` when `π (γ t₁) = π (γ t₂)` and
 `dπ (γ' t₁) = μ • dπ (γ' t₂)` (`μ ≠ 1`). -/
 theorem isWeaklyClosedPseudoGeodesicOn_comp_of_mfderiv_eq (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.IsPseudoGeodesicCurveOn γ s)
+    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ s)
     {t₁ t₂ μ : ℝ} (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s) (hne : t₁ ≠ t₂) (hμ1 : μ ≠ 1)
     (hpt : π (γ t₁) = π (γ t₂)) (hv₂ : curveVelocityWithin I₁ γ s t₂ ≠ 0)
     (hmf : (mfderiv I₁ I₂ π (γ t₁) (curveVelocityWithin I₁ γ s t₁) : E₂) =
       μ • (mfderiv I₁ I₂ π (γ t₂) (curveVelocityWithin I₁ γ s t₂) : E₂)) :
     g₂.IsWeaklyClosedPseudoGeodesicOn (π ∘ γ) s := by
-  have hm₁ := curveVelocityWithin_map (hπ.1.contMDiff.mdifferentiableAt (by simp))
-    (hγ.uniqueDiffOn t₁ ht₁) (hγ.mdifferentiableOn t₁ ht₁)
-  have hm₂ := curveVelocityWithin_map (hπ.1.contMDiff.mdifferentiableAt (by simp))
-    (hγ.uniqueDiffOn t₂ ht₂) (hγ.mdifferentiableOn t₂ ht₂)
+  have hm (r) (hr : r ∈ s) := curveVelocityWithin_map
+    (hπ.1.contMDiff.mdifferentiableAt (by simp)) (hγ.uniqueDiffOn r hr) (hγ.mdifferentiableOn r hr)
   exact ⟨hπ.isPseudoGeodesicCurveOn_comp hγ, t₁, ht₁, t₂, ht₂, μ, hne, hμ1, hpt,
-    by rw [hm₂]; exact (map_ne_zero_iff _ (hπ.injective_mfderiv (γ t₂))).mpr hv₂,
-    hm₁.trans (hmf.trans (congrArg (μ • ·) hm₂.symm))⟩
+    by rw [hm t₂ ht₂]; exact (map_ne_zero_iff _ (hπ.injective_mfderiv (γ t₂))).mpr hv₂,
+    (hm t₁ ht₁).trans (hmf.trans (congrArg (μ • ·) (hm t₂ ht₂).symm))⟩
 
 /-- Deck-transformation pushforward for closed geodesics (`π ∘ δ = π`, `γ t₁ = δ (γ t₂)`,
 `γ' t₁ = dδ (γ' t₂)`). -/
 theorem isClosedPseudoGeodesicOn_comp_of_deck (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.IsPseudoGeodesicCurveOn γ s)
+    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ s)
     {δ : M₁ → M₁} (hδ_deck : π ∘ δ = π) {t₁ t₂ : ℝ} (hδ_diff : MDifferentiableAt I₁ I₁ δ (γ t₂))
     (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s) (hne : t₁ ≠ t₂) (hpt : γ t₁ = δ (γ t₂))
     (hv₂ : curveVelocityWithin I₁ γ s t₂ ≠ 0)
@@ -930,22 +1027,18 @@ theorem isClosedPseudoGeodesicOn_comp_of_deck (hπ : g₁.IsPseudoLocalIsometry 
 /-- Deck-transformation pushforward for weakly closed geodesics (`π ∘ δ = π`, `γ t₁ = δ (γ t₂)`,
 `γ' t₁ = μ • dδ (γ' t₂)`, `μ ≠ 1`). -/
 theorem isWeaklyClosedPseudoGeodesicOn_comp_of_deck (hπ : g₁.IsPseudoLocalIsometry g₂ π)
-    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.IsPseudoGeodesicCurveOn γ s)
+    {γ : ℝ → M₁} {s : Set ℝ} (hγ : g₁.leviCivitaConnection.IsGeodesicOn γ s)
     {δ : M₁ → M₁} (hδ_deck : π ∘ δ = π) {t₁ t₂ μ : ℝ} (hδ_diff : MDifferentiableAt I₁ I₁ δ (γ t₂))
     (ht₁ : t₁ ∈ s) (ht₂ : t₂ ∈ s) (hne : t₁ ≠ t₂) (hμ1 : μ ≠ 1) (hpt : γ t₁ = δ (γ t₂))
     (hv₂ : curveVelocityWithin I₁ γ s t₂ ≠ 0)
     (hvel : (curveVelocityWithin I₁ γ s t₁ : E₁) =
       μ • (mfderiv I₁ I₁ δ (γ t₂) (curveVelocityWithin I₁ γ s t₂) : E₁)) :
-    g₂.IsWeaklyClosedPseudoGeodesicOn (π ∘ γ) s := by
-  refine hπ.isWeaklyClosedPseudoGeodesicOn_comp_of_mfderiv_eq hγ ht₁ ht₂ hne hμ1
-    (by rw [hpt]; exact congrFun hδ_deck (γ t₂)) hv₂ ?_
-  have hcast := congrArg₂ (fun (x : M₁) (v : E₁) ↦ (mfderiv I₁ I₂ π x v : E₂)) hpt hvel
-  have hlin : (mfderiv I₁ I₂ π (δ (γ t₂))
-      (μ • mfderiv I₁ I₁ δ (γ t₂) (curveVelocityWithin I₁ γ s t₂)) : E₂) =
-      μ • (mfderiv I₁ I₂ π (δ (γ t₂))
-        (mfderiv I₁ I₁ δ (γ t₂) (curveVelocityWithin I₁ γ s t₂)) : E₂) :=
-    (mfderiv I₁ I₂ π (δ (γ t₂))).map_smul μ _
-  exact hcast.trans (hlin.trans (congrArg (μ • ·) (hπ.mfderiv_comp_deck hδ_deck hδ_diff _)))
+    g₂.IsWeaklyClosedPseudoGeodesicOn (π ∘ γ) s :=
+  hπ.isWeaklyClosedPseudoGeodesicOn_comp_of_mfderiv_eq hγ ht₁ ht₂ hne hμ1
+    (by rw [hpt]; exact congrFun hδ_deck (γ t₂)) hv₂ <|
+    (congrArg₂ (fun (x : M₁) (v : E₁) ↦ (mfderiv I₁ I₂ π x v : E₂)) hpt hvel).trans
+      (((mfderiv I₁ I₂ π (δ (γ t₂))).map_smul μ _).trans
+        (congrArg (μ • ·) (hπ.mfderiv_comp_deck hδ_deck hδ_diff _)))
 
 end IsPseudoLocalIsometry
 end LocalIsometryGeodesic
@@ -1060,29 +1153,23 @@ def minkowskiPlaneMetric : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ × �
       rwa [trivializationAt_model_space_apply] at h
 
 theorem minkowskiPlaneMetric_def (x : ℝ × ℝ) (u v : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) :
-    minkowskiPlaneMetric x u v =
-      (u : ℝ × ℝ).1 * (v : ℝ × ℝ).1 - (u : ℝ × ℝ).2 * (v : ℝ × ℝ).2 :=
+    minkowskiPlaneMetric x u v = (u : ℝ × ℝ).1 * (v : ℝ × ℝ).1 - (u : ℝ × ℝ).2 * (v : ℝ × ℝ).2 :=
   minkowskiPlaneBilin_apply u v
 
-@[simp, grind =] theorem minkowskiPlaneMetric_apply (x : ℝ × ℝ)
-    (u v : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) : minkowskiPlaneMetric x u v =
-      (u : ℝ × ℝ).1 * (v : ℝ × ℝ).1 - (u : ℝ × ℝ).2 * (v : ℝ × ℝ).2 :=
+@[simp, grind =] theorem minkowskiPlaneMetric_apply (x : ℝ × ℝ) (u v : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) :
+    minkowskiPlaneMetric x u v = (u : ℝ × ℝ).1 * (v : ℝ × ℝ).1 - (u : ℝ × ℝ).2 * (v : ℝ × ℝ).2 :=
   minkowskiPlaneBilin_apply u v
 
 private theorem isPseudoLocalIsometry_ofLp_minkowskiPlane :
-    IsPseudoLocalIsometry
-      (constNondegenerateMetric minkowskiPlaneBilinL2 isSymm_minkowskiPlaneBilinL2
-        nondegenerate_minkowskiPlaneBilinL2)
+    IsPseudoLocalIsometry (constNondegenerateMetric minkowskiPlaneBilinL2
+      isSymm_minkowskiPlaneBilinL2 nondegenerate_minkowskiPlaneBilinL2)
       minkowskiPlaneMetric (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ) := by
   let e := WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ
   refine ⟨e.toDiffeomorph.isLocalDiffeomorph, fun x u v ↦ ?_⟩
   have hmf : mfderiv 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) 𝓘(ℝ, ℝ × ℝ) e x = e.toContinuousLinearMap := by
     rw [mfderiv_eq_fderiv]; exact e.fderiv
-  have hu : (mfderiv 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) 𝓘(ℝ, ℝ × ℝ) e x u : ℝ × ℝ) = u.ofLp :=
-    DFunLike.congr_fun hmf u
-  have hv : (mfderiv 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) 𝓘(ℝ, ℝ × ℝ) e x v : ℝ × ℝ) = v.ofLp :=
-    DFunLike.congr_fun hmf v
-  exact (ContMDiffNondegenerateMetric.apply_eq_of_eq minkowskiPlaneMetric rfl hu hv).trans
+  exact (ContMDiffNondegenerateMetric.apply_eq_of_eq minkowskiPlaneMetric rfl
+    (DFunLike.congr_fun hmf u) (DFunLike.congr_fun hmf v)).trans
     ((minkowskiPlaneMetric_apply (e x) u.ofLp v.ofLp).trans
       ((minkowskiPlaneBilin_apply u.ofLp v.ofLp).symm.trans
         (constNondegenerateMetric_apply minkowskiPlaneBilinL2 isSymm_minkowskiPlaneBilinL2
@@ -1102,7 +1189,7 @@ theorem minkowskiPlaneMetric_isPseudoGeodesicCurveFrom_affine (p v : ℝ × ℝ)
     rw [mfderiv_eq_fderiv]; exact e.fderiv
   have hmf : (mfderiv 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) 𝓘(ℝ, ℝ × ℝ) e (e.symm p) (e.symm v) : ℝ × ℝ) = v :=
     (DFunLike.congr_fun hf (e.symm v)).trans (e.apply_symm_apply v)
-  have hgeo := hpush.isPseudoGeodesicCurveOn; rw [hfun] at hgeo
+  have hgeo := hpush.isGeodesicOn; rw [hfun] at hgeo
   have hinit := hpush.initial_eq; rw [hfun] at hinit
   exact ⟨hgeo, mem_univ 0,
     hinit.trans (Bundle.TotalSpace.ext (e.apply_symm_apply p) (heq_of_eq hmf))⟩
@@ -1143,7 +1230,7 @@ theorem not_hasClosedPseudoGeodesic_minkowskiPlaneMetric :
   have hγT : γ T = γ 0 + T • v := ContMDiffNondegenerateMetric.eqOn_Ioo_of_curveVelocity_eq
     (⟨by linarith, by linarith⟩ : (0 : ℝ) ∈ Ioo (-1) (T + 1))
     (hgeo.mono (uniqueDiffOn_Ioo _ _) (subset_univ _))
-    (hline.isPseudoGeodesicCurveOn.mono (uniqueDiffOn_Ioo _ _) (subset_univ _))
+    (hline.isGeodesicOn.mono (uniqueDiffOn_Ioo _ _) (subset_univ _))
     (by simp) h0_vel.symm ⟨by linarith, by linarith⟩
   have hper0 : γ T = γ 0 := by simpa using hper 0
   rw [hper0, eq_comm, add_eq_left] at hγT
@@ -1188,15 +1275,13 @@ def flatLorentzTorus2Metric :
         addCircle_symmL_trivializationAt a.2 hz₂, tangentSpaceProdEquiv_apply] at hp
       exact Prod.ext (congrArg Prod.fst hp) (congrArg Prod.snd hp)
 
-theorem flatLorentzTorus2Metric_def
-    (z : AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) (u v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
-    flatLorentzTorus2Metric z u v =
+theorem flatLorentzTorus2Metric_def (z : AddCircle (1 : ℝ) × AddCircle (1 : ℝ))
+    (u v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) : flatLorentzTorus2Metric z u v =
       (u : ℝ × ℝ).1 * (v : ℝ × ℝ).1 - (u : ℝ × ℝ).2 * (v : ℝ × ℝ).2 :=
   minkowskiPlaneBilin_apply u v
 
-@[simp, grind =] theorem flatLorentzTorus2Metric_apply
-    (z : AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) (u v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
-    flatLorentzTorus2Metric z u v =
+@[simp, grind =] theorem flatLorentzTorus2Metric_apply (z : AddCircle (1 : ℝ) × AddCircle (1 : ℝ))
+    (u v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) : flatLorentzTorus2Metric z u v =
       (u : ℝ × ℝ).1 * (v : ℝ × ℝ).1 - (u : ℝ × ℝ).2 * (v : ℝ × ℝ).2 :=
   minkowskiPlaneBilin_apply u v
 
@@ -1206,12 +1291,8 @@ theorem isPseudoLocalIsometry_prodMap_coe_flatLorentzTorus2Metric :
     IsPseudoLocalIsometry minkowskiPlaneMetric flatLorentzTorus2Metric
       (Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) ((↑) : ℝ → AddCircle (1 : ℝ))) :=
   ⟨AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞, fun x u v ↦ by
-    let π₂ := Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) ((↑) : ℝ → AddCircle (1 : ℝ))
-    have hu : (mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) π₂ x u : ℝ × ℝ) = u :=
-      DFunLike.congr_fun (AddCircle.mfderiv_prodMap_coe 1 1 x) u
-    have hv : (mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) π₂ x v : ℝ × ℝ) = v :=
-      DFunLike.congr_fun (AddCircle.mfderiv_prodMap_coe 1 1 x) v
-    rw [flatLorentzTorus2Metric_apply, minkowskiPlaneMetric_apply, hu, hv]⟩
+    have h := DFunLike.congr_fun (AddCircle.mfderiv_prodMap_coe 1 1 x)
+    rw [flatLorentzTorus2Metric_apply, minkowskiPlaneMetric_apply, h u, h v]; rfl⟩
 
 /-- `flatLorentzTorus2Metric` is a Lorentzian metric of signature `(1, 1)`. -/
 theorem isLorentzianMetric_flatLorentzTorus2Metric :
@@ -1254,10 +1335,10 @@ private theorem isPeriodicPseudoGeodesic_torusLine {a b : ℤ} (hab : (a, b) ≠
   have hvel0 : (curveVelocity (𝓘(ℝ).prod 𝓘(ℝ)) γ 0 : ℝ × ℝ) = v := by
     rw [← curveVelocityWithin_univ, curveVelocityWithin_map
       (hLI.1.contMDiff.mdifferentiableAt (by simp)) uniqueDiffWithinAt_univ
-      (hup.isPseudoGeodesicCurveOn.mdifferentiableOn 0 (mem_univ 0)),
+      (hup.isGeodesicOn.mdifferentiableOn 0 (mem_univ 0)),
       curveVelocityWithin_univ, hup_vel]
     exact DFunLike.congr_fun (AddCircle.mfderiv_prodMap_coe 1 1 _) v
-  exact ⟨hLI.isPeriodicPseudoGeodesic_comp_of_periodic zero_lt_one hup.isPseudoGeodesicCurveOn
+  exact ⟨hLI.isPeriodicPseudoGeodesic_comp_of_periodic zero_lt_one hup.isGeodesicOn
     hper (by rw [hup_vel]; exact hv_ne), hvel0⟩
 
 /-- The flat Lorentzian `2`-torus admits a spacelike closed geodesic (slope `(1, 0)`). -/
@@ -1276,7 +1357,8 @@ theorem hasTimelikeClosedPseudoGeodesic_flatLorentzTorus2Metric :
 theorem hasNullClosedPseudoGeodesic_flatLorentzTorus2Metric :
     flatLorentzTorus2Metric.HasNullClosedPseudoGeodesic := by
   obtain ⟨hper, hvel⟩ := isPeriodicPseudoGeodesic_torusLine (a := 1) (b := 1) (by decide)
-  refine ⟨_, ⟨1, hper⟩, ?_⟩; rw [isNullAt_iff, flatLorentzTorus2Metric_apply, hvel]; norm_num
+  refine ⟨_, ⟨1, hper⟩, (isNullAt_iff _ _ _).mpr ⟨?_, hper.2.2.2⟩⟩
+  rw [flatLorentzTorus2Metric_apply, hvel]; norm_num
 
 /-- The flat Lorentzian `2`-torus admits no weakly closed geodesics (by completeness). -/
 theorem not_hasWeaklyClosedPseudoGeodesic_flatLorentzTorus2Metric :
@@ -1320,27 +1402,24 @@ def circleRiemannianNondegenerateMetric :
         addCircle_symmL_trivializationAt a hx]
       rfl
 
-theorem circleRiemannianNondegenerateMetric_def
-    (x : AddCircle (1 : ℝ)) (u v : TangentSpace 𝓘(ℝ) x) :
+theorem circleRiemannianNondegenerateMetric_def (x : AddCircle (1 : ℝ))
+    (u v : TangentSpace 𝓘(ℝ) x) :
     circleRiemannianNondegenerateMetric x u v = @HMul.hMul ℝ ℝ ℝ inferInstance u v :=
   realMulBilin_apply u v
 
-@[simp, grind =] theorem circleRiemannianNondegenerateMetric_apply
-    (x : AddCircle (1 : ℝ)) (u v : TangentSpace 𝓘(ℝ) x) :
+@[simp, grind =] theorem circleRiemannianNondegenerateMetric_apply (x : AddCircle (1 : ℝ))
+    (u v : TangentSpace 𝓘(ℝ) x) :
     circleRiemannianNondegenerateMetric x u v = @HMul.hMul ℝ ℝ ℝ inferInstance u v :=
   realMulBilin_apply u v
 
 private theorem isPseudoLocalIsometry_coe_circle :
-    IsPseudoLocalIsometry
-      (constNondegenerateMetric realMulBilin isSymm_realMulBilin nondegenerate_realMulBilin)
-      circleRiemannianNondegenerateMetric ((↑) : ℝ → AddCircle (1 : ℝ)) :=
-  ⟨AddCircle.isLocalDiffeomorph_coe 1 ∞, fun x u v ↦ by
-    have hu : (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ) ((↑) : ℝ → AddCircle (1 : ℝ)) x u : ℝ) = u :=
-      DFunLike.congr_fun (AddCircle.mfderiv_coe 1 x) u
-    have hv : (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ) ((↑) : ℝ → AddCircle (1 : ℝ)) x v : ℝ) = v :=
-      DFunLike.congr_fun (AddCircle.mfderiv_coe 1 x) v
-    exact (ContMDiffNondegenerateMetric.apply_eq_of_eq
-      circleRiemannianNondegenerateMetric rfl hu hv).trans
+    IsPseudoLocalIsometry (constNondegenerateMetric realMulBilin isSymm_realMulBilin
+      nondegenerate_realMulBilin) circleRiemannianNondegenerateMetric
+      ((↑) : ℝ → AddCircle (1 : ℝ)) :=
+  ⟨AddCircle.isLocalDiffeomorph_coe 1 ∞, fun x u v ↦
+    (ContMDiffNondegenerateMetric.apply_eq_of_eq circleRiemannianNondegenerateMetric rfl
+      (DFunLike.congr_fun (AddCircle.mfderiv_coe 1 x) u)
+      (DFunLike.congr_fun (AddCircle.mfderiv_coe 1 x) v)).trans
       ((circleRiemannianNondegenerateMetric_apply (x : AddCircle (1 : ℝ)) u v).trans
         (constNondegenerateMetric_apply realMulBilin isSymm_realMulBilin
           nondegenerate_realMulBilin x u v).symm)⟩
@@ -1371,12 +1450,12 @@ theorem hasSpacelikeClosedPseudoGeodesic_circleRiemannianNondegenerateMetric :
   let γ : ℝ → AddCircle (1 : ℝ) :=
     ((↑) : ℝ → AddCircle (1 : ℝ)) ∘ fun t ↦ (0 : ℝ) + t • (1 : ℝ)
   have hper_geo := isPseudoLocalIsometry_coe_circle.isPeriodicPseudoGeodesic_comp_of_periodic
-    zero_lt_one hup.isPseudoGeodesicCurveOn (fun t ↦ by dsimp [γ]; simp)
+    zero_lt_one hup.isGeodesicOn (fun t ↦ by dsimp [γ]; simp)
     (by rw [hup_vel]; exact (one_ne_zero : (1 : ℝ) ≠ 0))
   have hvel0 : (curveVelocity 𝓘(ℝ) γ 0 : ℝ) = (1 : ℝ) := by
     rw [← curveVelocityWithin_univ, curveVelocityWithin_map
       (isPseudoLocalIsometry_coe_circle.1.contMDiff.mdifferentiableAt (by simp))
-      uniqueDiffWithinAt_univ (hup.isPseudoGeodesicCurveOn.mdifferentiableOn 0 (mem_univ 0)),
+      uniqueDiffWithinAt_univ (hup.isGeodesicOn.mdifferentiableOn 0 (mem_univ 0)),
       curveVelocityWithin_univ, hup_vel]
     exact DFunLike.congr_fun (AddCircle.mfderiv_coe 1 _) (1 : ℝ)
   refine ⟨γ, ⟨(1 : ℝ), hper_geo⟩, ?_⟩
@@ -1394,7 +1473,7 @@ theorem not_hasNullClosedPseudoGeodesic_circleRiemannianNondegenerateMetric :
     ¬ circleRiemannianNondegenerateMetric.HasNullClosedPseudoGeodesic := by
   rintro ⟨γ, ⟨_, _, _, _, hv0⟩, hnu⟩
   rw [isNullAt_iff, circleRiemannianNondegenerateMetric_apply] at hnu
-  exact hv0 (mul_self_eq_zero.mp hnu)
+  exact hv0 (mul_self_eq_zero.mp hnu.1)
 
 /-- **Base-case witness 3**: the compact connected Riemannian circle `(AddCircle 1, dθ²)` has
 signature `(1, 0)`, admits a spacelike closed geodesic, and admits neither timelike nor null

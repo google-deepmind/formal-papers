@@ -34,6 +34,12 @@ $Q(x) = 1 - \Phi(x)$ and Mills' ratio $R(x) = Q(x) / \phi(x)$:
   `ProbabilityTheory.not_one_div_four_mul_exp_le_gaussianQ_one_tenth`: Gordon–Birnbaum tail lower
   bound, rational-exponential lower bounds for $x \ge 2$, active witness at $x = 2$, and
   threshold-sharpness counterexample at $x = 1 / 10 > 0$.
+
+## References
+
+* Christoph Aistleitner, Lorenz Frühwirth, Joscha Prochno, *Diophantine conditions in the law of
+  the iterated logarithm for lacunary systems*, arXiv:2310.20257 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

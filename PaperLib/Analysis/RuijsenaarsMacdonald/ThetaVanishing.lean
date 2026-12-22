@@ -31,6 +31,12 @@ duality theorem.
   $[z]_k = \prod_{m=0}^{k-1} f(z + m\delta)$, with `thetaShiftFac_def`, `thetaShiftFac_zero`,
   `thetaShiftFac_one`, `thetaShiftFac_succ`, `thetaShiftFac_succ'`, and
   `thetaShiftFac_ne_zero_iff`.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,18 +231,18 @@ private lemma eq_zero_of_quasiPeriodic_negWeight (τ : ℍ) {H : ℂ → ℂ}
     simpa [hR] using (hH2 0).symm
   let Fcircle : C(AddCircle (2 : ℝ), ℂ) :=
     ⟨AddCircle.liftIoc 2 0 hR, AddCircle.liftIoc_zero_continuous hR_per hR_cont.continuousOn⟩
-  have hcoeff : fourierCoeff Fcircle = 0 := by
+  have hcoeff : AddCircle.fourierCoeff Fcircle = 0 := by
     ext m
-    change fourierCoeff (AddCircle.liftIoc (2 : ℝ) 0 hR) m = 0
-    rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral]
+    change AddCircle.fourierCoeff (AddCircle.liftIoc (2 : ℝ) 0 hR) m = 0
+    rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral]
     have hcoeff_eq : ((1 / ((0 + (2 : ℝ)) - 0) : ℝ) •
         ∫ x in (0 : ℝ)..0 + 2,
-          fourier (-m) (x : AddCircle ((0 + (2 : ℝ)) - 0)) • hR x) = a m := by
+          AddCircle.fourier (-m) (x : AddCircle ((0 + (2 : ℝ)) - 0)) • hR x) = a m := by
       simp only [zero_add, sub_zero, smul_eq_mul, Complex.real_smul, Complex.ofReal_div,
         Complex.ofReal_one, Complex.ofReal_ofNat]
       congr 1
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       have hexp : Complex.exp (2 * π * Complex.I * ((-m : ℤ) : ℂ) * (x : ℂ) / 2) =
           Complex.exp (-π * Complex.I * (m : ℂ) * (x : ℂ)) := by
         congr 1; push_cast; ring
@@ -244,7 +250,7 @@ private lemma eq_zero_of_quasiPeriodic_negWeight (τ : ℍ) {H : ℂ → ℂ}
       rw [hdiv, hexp, mul_comm]
     rw [hcoeff_eq, ha_zero m]
   have hFcircle_zero : ∀ x : ℝ, x ∈ Set.Ioc (0 : ℝ) 2 → H (x : ℂ) = 0 := fun x hx ↦ by
-    have hs := has_pointwise_sum_fourier_series_of_summable
+    have hs := AddCircle.hasSum_fourier_series_apply_of_summable
       (by rw [hcoeff]; exact summable_zero) (x : AddCircle (2 : ℝ))
     simp only [hcoeff, Pi.zero_apply, zero_smul] at hs
     have hval : Fcircle (x : AddCircle (2 : ℝ)) = 0 := hs.unique hasSum_zero
@@ -468,7 +474,7 @@ theorem eq_zero_of_quasiPeriodic_of_vanishes (τ : ℍ) {d : ℕ} {F : ℂ → �
         rw [hexp]; ring
       simp only [G, hfac, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
         Fintype.card_fin]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp' : ((d + 1 : ℕ) : ℂ) * (-2 * π * Complex.I * w) =
           -2 * π * Complex.I * ((d : ℂ) + 1) * w := by push_cast; ring
       rw [hexp']; ring

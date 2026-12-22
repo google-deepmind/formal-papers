@@ -34,6 +34,11 @@ its asymptotic recurrence `ψ(z + n) - ψ(z) = ∑_{k=0}^{n-1} (z + k)⁻¹` and
   `z ↦ Real.Gamma (z + 1 / 2) / (√z * Real.Gamma z)` on `(0, ∞)`.
 * `Real.strictMonoOn_halfStudentNormConst`: strict monotonicity of the half-Student normalizing
   constant in the degrees-of-freedom parameter `ν > 0`.
+
+## References
+
+* Z. Derbazi, *Stochastic Ordering under Weaker Likelihood-Ratio Shape Conditions*,
+  arXiv:2605.11973 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

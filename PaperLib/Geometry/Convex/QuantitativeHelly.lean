@@ -54,6 +54,11 @@ This module formalizes quantitative and fractional Helly theorems in Euclidean s
 - `Convex.quantitative_helly_volume_witness_finTwo`: non-vacuity witness on unit cubes in `ℝ^2`.
 - `Convex.not_quantitative_helly_volume_two_mul_sub_one`: sharpness witness showing `2 * d - 1`
   fails for quantitative Helly volume.
+
+## References
+
+* Nóra Frankl, Attila Jung, István Tomon, *The Quantitative Fractional Helly theorem*,
+  arXiv:2402.12268 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -598,12 +603,13 @@ private lemma quantitative_helly_volume_compact_interior {d : ℕ} (hd : 1 ≤ d
   obtain ⟨g, hg_mem, hg_surj⟩ :
       ∃ g : Fin (2 * d) → Fin m, (∀ a, g a ∈ S) ∧ ∀ j ∈ S, ∃ a, g a = j := by
     let eS := S.equivFin
-    refine ⟨fun a ↦ if h : a.1 < S.card then (eS.symm ⟨a.1, h⟩).1 else hS_ne.choose,
+    refine ⟨fun a ↦ if h : a.val < S.card then (eS.symm ⟨a.val, h⟩).val else hS_ne.choose,
       fun a ↦ ?_, fun j hj ↦ ?_⟩
     · dsimp only; split_ifs with h
-      · exact (eS.symm ⟨a.1, h⟩).2
+      · exact (eS.symm ⟨a.val, h⟩).property
       · exact hS_ne.choose_spec
-    · exact ⟨⟨(eS ⟨j, hj⟩).1, lt_of_lt_of_le (eS ⟨j, hj⟩).2 hS_card⟩, by simp [(eS ⟨j, hj⟩).2]⟩
+    · exact ⟨⟨(eS ⟨j, hj⟩).val, lt_of_lt_of_le
+        (eS ⟨j, hj⟩).isLt hS_card⟩, by simp [(eS ⟨j, hj⟩).isLt]⟩
   set W : Set (EuclideanSpace ℝ (Fin d)) := ⋂ j ∈ S, K' (φ j)
   have hW_eq_image : W = e '' (⋂ a : Fin (2 * d), K (φ (g a))) := by
     ext y; simp only [W, K', mem_iInter, mem_image]
@@ -822,13 +828,13 @@ theorem quantitative_helly_volume {d : ℕ} (hd : 1 ≤ d) {ι : Type*} [Finite 
         · simp
         · let eJ := J.equivFin
           let g : Fin (2 * d) → ι :=
-            fun j ↦ if h : j.1 < J.card then (eJ.symm ⟨j.1, h⟩).1 else hJne.choose
+            fun j ↦ if h : j.val < J.card then (eJ.symm ⟨j.val, h⟩).val else hJne.choose
           refine (nonempty_of_measure_ne_zero (lt_of_lt_of_le zero_lt_one (hK_sub g)).ne').mono
             fun x hx ↦ mem_iInter₂.2 fun i hi ↦ ?_
-          have hgj : g ⟨(eJ ⟨i, hi⟩).1, lt_of_lt_of_le (eJ ⟨i, hi⟩).2
-              (hJcard.trans (by omega))⟩ = i := by simp [g, (eJ ⟨i, hi⟩).2]
-          exact hgj ▸ mem_iInter.1 hx ⟨(eJ ⟨i, hi⟩).1,
-            lt_of_lt_of_le (eJ ⟨i, hi⟩).2 (hJcard.trans (by omega))⟩
+          have hgj : g ⟨(eJ ⟨i, hi⟩).val, lt_of_lt_of_le (eJ ⟨i, hi⟩).isLt
+              (hJcard.trans (by omega))⟩ = i := by simp [g, (eJ ⟨i, hi⟩).isLt]
+          exact hgj ▸ mem_iInter.1 hx ⟨(eJ ⟨i, hi⟩).val,
+            lt_of_lt_of_le (eJ ⟨i, hi⟩).isLt (hJcard.trans (by omega))⟩
   obtain ⟨x₀, hx₀⟩ := hK_nonempty_inter
   set K_eps : ℕ → ι → Set (EuclideanSpace ℝ (Fin d)) :=
     fun k i ↦ K i + closedBall (0 : EuclideanSpace ℝ (Fin d)) ((k + 1 : ℝ)⁻¹)
@@ -915,7 +921,7 @@ theorem quantitative_helly_volume_finset {d : ℕ} (hd : 1 ≤ d)
       volume (⋂₀ (ℱ : Set (Set (EuclideanSpace ℝ (Fin d))))) := by
   have : Nonempty ℱ := ⟨⟨hne.choose, hne.choose_spec⟩⟩
   have h := quantitative_helly_volume hd (F := fun K : ℱ ↦ (K : Set (EuclideanSpace ℝ (Fin d))))
-    (fun K ↦ hconv K.1 K.2) hsub
+    (fun K ↦ hconv K.val K.property) hsub
   rwa [show (⋂ K : ℱ, (K : Set (EuclideanSpace ℝ (Fin d)))) = ⋂₀ (ℱ : Set _) by ext x; simp] at h
 end QuantitativeHellyVolume
 /-! ### Classical fractional Helly theorem (Katchalski–Liu) -/
@@ -934,11 +940,11 @@ private lemma exists_lex_min_of_isCompact {d : ℕ} {S : Set (EuclideanSpace ℝ
     ∃ x ∈ S, ∀ y ∈ S, toLexEuclid x ≤ toLexEuclid y := by
   suffices h : ∀ (k : ℕ) (hk : k ≤ d),
       ∃ c : Fin k → ℝ,
-        ({x ∈ S | ∀ i : Fin k, x ⟨i.1, lt_of_lt_of_le i.2 hk⟩ = c i}).Nonempty ∧
+        ({x ∈ S | ∀ i : Fin k, x ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ = c i}).Nonempty ∧
         ∀ y ∈ S,
-          (∃ i : Fin k, (∀ j : Fin k, j < i → c j = y ⟨j.1, lt_of_lt_of_le j.2 hk⟩) ∧
-            c i < y ⟨i.1, lt_of_lt_of_le i.2 hk⟩) ∨
-          (∀ i : Fin k, c i = y ⟨i.1, lt_of_lt_of_le i.2 hk⟩) by
+          (∃ i : Fin k, (∀ j : Fin k, j < i → c j = y ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) ∧
+            c i < y ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) ∨
+          (∀ i : Fin k, c i = y ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) by
     obtain ⟨c, ⟨x, hxS, hxc⟩, hmin⟩ := h d le_rfl
     refine ⟨x, hxS, fun y hy ↦ ?_⟩
     rcases hmin y hy with ⟨i, hprev, hlt⟩ | heq
@@ -952,10 +958,10 @@ private lemma exists_lex_min_of_isCompact {d : ℕ} {S : Set (EuclideanSpace ℝ
   | succ k ih =>
     obtain ⟨c, hTne, hTmin⟩ := ih (Nat.le_of_succ_le hk)
     set T : Set (EuclideanSpace ℝ (Fin d)) :=
-      {x ∈ S | ∀ i : Fin k, x ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_of_succ_le hk)⟩ = c i}
+      {x ∈ S | ∀ i : Fin k, x ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_of_succ_le hk)⟩ = c i}
     have hTcomp : IsCompact T := hcomp.inter_right <| by
       have hclosed : IsClosed (⋂ i : Fin k, {x : EuclideanSpace ℝ (Fin d) |
-          x ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_of_succ_le hk)⟩ = c i}) :=
+          x ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_of_succ_le hk)⟩ = c i}) :=
         isClosed_iInter fun i ↦ isClosed_eq (EuclideanSpace.proj _).continuous continuous_const
       simpa [Set.iInter_ofPred] using hclosed
     let kFin : Fin d := ⟨k, hk⟩
@@ -967,18 +973,18 @@ private lemma exists_lex_min_of_isCompact {d : ℕ} {S : Set (EuclideanSpace ℝ
       simp only [c', Fin.snoc_castSucc, Fin.val_castSucc]; exact hx₀T.2 j
     · rcases hTmin y hy with ⟨i, hprev, hlt⟩ | heq
       · refine Or.inl ⟨i.castSucc, fun j hj ↦ ?_, ?_⟩
-        · have hj_lt : j.1 < k := lt_trans (Fin.lt_def.1 hj) i.2
-          rw [show j = (⟨j.1, hj_lt⟩ : Fin k).castSucc from Fin.ext rfl]
+        · have hj_lt : j.val < k := lt_trans (Fin.lt_def.1 hj) i.isLt
+          rw [show j = (⟨j.val, hj_lt⟩ : Fin k).castSucc from Fin.ext rfl]
           simp only [c', Fin.snoc_castSucc, Fin.val_castSucc]
-          exact hprev ⟨j.1, hj_lt⟩ (Fin.lt_def.2 (Fin.lt_def.1 hj))
+          exact hprev ⟨j.val, hj_lt⟩ (Fin.lt_def.2 (Fin.lt_def.1 hj))
         · simp only [c', Fin.snoc_castSucc, Fin.val_castSucc]; exact hlt
       · rcases (hx₀_min ⟨hy, fun i ↦ (heq i).symm⟩).eq_or_lt with hEq | hLt
         · refine Or.inr fun i ↦ Fin.lastCases (by simpa [c', kFin] using hEq) (fun j ↦ ?_) i
           simp only [c', Fin.snoc_castSucc, Fin.val_castSucc]; exact heq j
         · refine Or.inl ⟨Fin.last k, fun j hj ↦ ?_, by simpa [c', kFin] using hLt⟩
-          have hj_lt : j.1 < k := Fin.lt_def.1 hj
-          rw [show j = (⟨j.1, hj_lt⟩ : Fin k).castSucc from Fin.ext rfl]
-          simp only [c', Fin.snoc_castSucc, Fin.val_castSucc]; exact heq ⟨j.1, hj_lt⟩
+          have hj_lt : j.val < k := Fin.lt_def.1 hj
+          rw [show j = (⟨j.val, hj_lt⟩ : Fin k).castSucc from Fin.ext rfl]
+          simp only [c', Fin.snoc_castSucc, Fin.val_castSucc]; exact heq ⟨j.val, hj_lt⟩
 
 private lemma convex_lex_lt {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) :
     Convex ℝ {y : EuclideanSpace ℝ (Fin d) | toLexEuclid y < toLexEuclid x} := by
@@ -1047,9 +1053,9 @@ theorem fractional_helly {d n : ℕ} (hn : d + 1 ≤ n) {α : ℝ} (hα : 0 < α
     rw [Finset.card_powersetCard, Nat.choose_one_right] at hle
     have hchoose : (n.choose 1 : ℝ) = n := by simp
     rw [hchoose] at hgood; simpa using hgood.trans (by exact_mod_cast hle : (𝒢.card : ℝ) ≤ S.card)
-  choose pt hpt using fun I : 𝒢 ↦ (Finset.mem_filter.1 I.2).2
+  choose pt hpt using fun I : 𝒢 ↦ (Finset.mem_filter.1 I.property).2
   let P : Fin n → Set (EuclideanSpace ℝ (Fin d)) :=
-    fun i ↦ convexHull ℝ (pt '' {I : 𝒢 | i ∈ I.1})
+    fun i ↦ convexHull ℝ (pt '' {I : 𝒢 | i ∈ I.val})
   have hP_sub : ∀ i, P i ⊆ F i := fun i ↦
     convexHull_min (by rintro _ ⟨I, hI, rfl⟩; exact mem_iInter₂.1 (hpt I) i hI) (hconv i)
   have hP_comp : ∀ i, IsCompact (P i) := fun i ↦ ((Set.toFinite _).image pt).isCompact_convexHull ℝ
@@ -1059,25 +1065,26 @@ theorem fractional_helly {d n : ℕ} (hn : d + 1 ≤ n) {α : ℝ} (hα : 0 < α
       (inter_eq_right.2 (biInter_subset_of_mem hi₀)).symm]
     exact (hP_comp i₀).inter_right (isClosed_biInter fun i _ ↦ (hP_comp i).isClosed)
   have hex_J : ∀ I : 𝒢, ∃ J ∈ ((Finset.univ : Finset (Fin n)).powersetCard d),
-      J ⊆ I.1 ∧ ∃ x ∈ ⋂ i ∈ I.1, P i, ∀ y ∈ ⋂ i ∈ J, P i, toLexEuclid x ≤ toLexEuclid y := by
+      J ⊆ I.val ∧ ∃ x ∈ ⋂ i ∈ I.val, P i, ∀ y ∈ ⋂ i ∈ J, P i, toLexEuclid x ≤ toLexEuclid y := by
     intro I
-    have hI_card : I.1.card = d + 1 := (Finset.mem_powersetCard.1 (Finset.mem_filter.1 I.2).1).2
-    have hPI_ne : (⋂ i ∈ I.1, P i).Nonempty :=
+    have hI_card : I.val.card = d + 1 :=
+        (Finset.mem_powersetCard.1 (Finset.mem_filter.1 I.property).1).2
+    have hPI_ne : (⋂ i ∈ I.val, P i).Nonempty :=
       ⟨pt I, mem_iInter₂.2 fun i hi ↦ subset_convexHull ℝ _ ⟨I, hi, rfl⟩⟩
     obtain ⟨x, hxI, hx_min⟩ :=
       exists_lex_min_of_isCompact hPI_ne (hinter_comp (Finset.card_pos.1 (by omega)))
     by_contra hno; push Not at hno
-    let G : Option I.1 → Set (EuclideanSpace ℝ (Fin d)) := fun o ↦ match o with
-      | none => {y : EuclideanSpace ℝ (Fin d) | toLexEuclid y < toLexEuclid x} | some i => P i.1
-    have hG_conv : ∀ o ∈ (Finset.univ : Finset (Option I.1)), Convex ℝ (G o) := by
+    let G : Option I.val → Set (EuclideanSpace ℝ (Fin d)) := fun o ↦ match o with
+      | none => {y : EuclideanSpace ℝ (Fin d) | toLexEuclid y < toLexEuclid x} | some i => P i.val
+    have hG_conv : ∀ o ∈ (Finset.univ : Finset (Option I.val)), Convex ℝ (G o) := by
       rintro (_ | i) _; exacts [convex_lex_lt x, convex_convexHull ℝ _]
     have hG_card : finrank ℝ (EuclideanSpace ℝ (Fin d)) + 1 ≤
-        (Finset.univ : Finset (Option I.1)).card := by simp [hI_card]
-    have hG_inter : ∀ K ⊆ (Finset.univ : Finset (Option I.1)),
+        (Finset.univ : Finset (Option I.val)).card := by simp [hI_card]
+    have hG_inter : ∀ K ⊆ (Finset.univ : Finset (Option I.val)),
         K.card = finrank ℝ (EuclideanSpace ℝ (Fin d)) + 1 → (⋂ o ∈ K, G o).Nonempty := by
       intro K _ hKcard; rw [finrank_euclideanSpace_fin] at hKcard
       obtain ⟨o₀, -, ho₀⟩ := Finset.exists_mem_notMem_of_card_lt_card
-        (show K.card < (Finset.univ : Finset (Option I.1)).card by simp [hKcard, hI_card])
+        (show K.card < (Finset.univ : Finset (Option I.val)).card by simp [hKcard, hI_card])
       have hKsub : K ⊆ Finset.univ.erase o₀ :=
         fun o ho ↦ Finset.mem_erase.2 ⟨fun h ↦ ho₀ (h ▸ ho), Finset.mem_univ o⟩
       refine Set.Nonempty.mono (biInter_mono hKsub fun _ _ ↦ Subset.rfl) ?_
@@ -1086,18 +1093,18 @@ theorem fractional_helly {d n : ℕ} (hn : d + 1 ≤ n) {α : ℝ} (hα : 0 < α
         refine ⟨x, mem_iInter₂.2 ?_⟩
         rintro (_ | i) ho
         · exact absurd rfl (Finset.mem_erase.1 ho).1
-        · exact mem_iInter₂.1 hxI i.1 i.2
+        · exact mem_iInter₂.1 hxI i.val i.property
       | some i₀ =>
-        set J : Finset (Fin n) := I.1.erase i₀.1
-        have hJ_card : J.card = d := by rw [Finset.card_erase_of_mem i₀.2, hI_card]; omega
+        set J : Finset (Fin n) := I.val.erase i₀.val
+        have hJ_card : J.card = d := by rw [Finset.card_erase_of_mem i₀.property, hI_card]; omega
         obtain ⟨y, hyJ, hy_lt⟩ := hno J (Finset.mem_powersetCard.2 ⟨Finset.subset_univ J, hJ_card⟩)
-          (Finset.erase_subset i₀.1 I.1) x hxI
+          (Finset.erase_subset i₀.val I.val) x hxI
         refine ⟨y, mem_iInter₂.2 ?_⟩
         rintro (_ | i) ho
         · exact hy_lt
-        · have hi_ne : i.1 ≠ i₀.1 := fun h ↦
+        · have hi_ne : i.val ≠ i₀.val := fun h ↦
             (Finset.mem_erase.1 ho).1 (congrArg some (Subtype.ext h))
-          exact mem_iInter₂.1 hyJ i.1 (Finset.mem_erase.2 ⟨hi_ne, i.2⟩)
+          exact mem_iInter₂.1 hyJ i.val (Finset.mem_erase.2 ⟨hi_ne, i.property⟩)
     obtain ⟨z, hz⟩ := Convex.helly_theorem hG_card hG_conv hG_inter
     exact not_lt_of_ge (hx_min z (mem_iInter₂.2 fun i hi ↦
       mem_iInter₂.1 hz (some ⟨i, hi⟩) (Finset.mem_univ _)))
@@ -1145,25 +1152,26 @@ theorem fractional_helly {d n : ℕ} (hn : d + 1 ≤ n) {α : ℝ} (hα : 0 < α
   rw [hψ_I₀] at hm₀_min
   have hm₀_J₀ : m₀ ∈ ⋂ i ∈ J₀, P i :=
     biInter_mono (hψ_I₀ ▸ hψ_sub I₀) (fun _ _ ↦ Subset.rfl) hm₀_I₀
-  have hm₀_all_fib : ∀ I ∈ fib, m₀ ∈ ⋂ i ∈ I.1, P i := fun I hI ↦ by
+  have hm₀_all_fib : ∀ I ∈ fib, m₀ ∈ ⋂ i ∈ I.val, P i := fun I hI ↦ by
     have hψ_I : ψ I = J₀ := (Finset.mem_filter.1 hI).2
     obtain ⟨x, hxI, hx_min⟩ := hψ_min I
     rw [hψ_I] at hx_min
     have hxeq : x = m₀ := toLexEuclid_injective (le_antisymm (hx_min m₀ hm₀_J₀)
       (hm₀_min x (biInter_mono (hψ_I ▸ hψ_sub I) (fun _ _ ↦ Subset.rfl) hxI)))
     exact hxeq ▸ hxI
-  set S : Finset (Fin n) := fib.biUnion (fun I ↦ I.1)
+  set S : Finset (Fin n) := fib.biUnion (fun I ↦ I.val)
   have hcard_fib_le_S : fib.card ≤ S.card := by
-    have hinj : ∀ I ∈ fib, ∃ k ∈ S \ J₀, I.1 = insert k J₀ := fun I hI ↦ by
+    have hinj : ∀ I ∈ fib, ∃ k ∈ S \ J₀, I.val = insert k J₀ := fun I hI ↦ by
       have hψ_I : ψ I = J₀ := (Finset.mem_filter.1 hI).2
       have hJ₀_card : J₀.card = d := (Finset.mem_powersetCard.1 hJ₀_mem).2
-      have hI_card : I.1.card = d + 1 := (Finset.mem_powersetCard.1 (Finset.mem_filter.1 I.2).1).2
+      have hI_card : I.val.card = d + 1 :=
+          (Finset.mem_powersetCard.1 (Finset.mem_filter.1 I.property).1).2
       obtain ⟨k, hkI, hkJ₀⟩ :=
-        Finset.exists_mem_notMem_of_card_lt_card (by omega : J₀.card < I.1.card)
+        Finset.exists_mem_notMem_of_card_lt_card (by omega : J₀.card < I.val.card)
       refine ⟨k, Finset.mem_sdiff.2 ⟨Finset.mem_biUnion.2 ⟨I, hI, hkI⟩, hkJ₀⟩, ?_⟩
       exact (Finset.eq_of_subset_of_card_le (Finset.insert_subset hkI (hψ_I ▸ hψ_sub I))
         (by rw [Finset.card_insert_of_notMem hkJ₀, hJ₀_card, hI_card])).symm
-    choose k hk_mem hk_eq using fun (I : fib) ↦ hinj I.1 I.2
+    choose k hk_mem hk_eq using fun (I : fib) ↦ hinj I.val I.property
     have h_inj : Function.Injective (fun I : fib ↦ (⟨k I, hk_mem I⟩ : {x // x ∈ S \ J₀})) := by
       intro I₁ I₂ h; have hkeq : k I₁ = k I₂ := congrArg Subtype.val h
       exact Subtype.ext (Subtype.ext (by rw [hk_eq I₁, hk_eq I₂, hkeq]))
@@ -1312,7 +1320,7 @@ theorem fractional_helly_diameter_two_mul {d : ℕ} (hd : 1 ≤ d) {α : ℝ} (h
     let z : EuclideanSpace ℝ (Fin (2 * d - 1)) := WithLp.toLp 2 (fun t : Fin (2 * d - 1) ↦
       match eIdx t with
       | Sum.inl k => x k
-      | Sum.inr m => y (eRest.symm m).1)
+      | Sum.inr m => y (eRest.symm m).val)
     have hxz : xMap z = x := by ext k; simp [xMap, z]
     have hyz : yAff z = y := by
       ext k; rw [hyAff_apply]

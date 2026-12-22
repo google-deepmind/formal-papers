@@ -86,6 +86,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Mathematics, vol. 5, Springer, 2003, `doi:10.1007/978-1-4757-3714-1`.
 - David Eisenbud, *Commutative Algebra with a View Toward Algebraic Geometry*, Graduate Texts in
   Mathematics, vol. 150, Springer-Verlag, New York, 1995, `doi:10.1007/978-1-4612-5350-1`.
+* Lucas Colucci, Mathuzalem Ferreira de Lima, Kaique Matias de Andrade Roberto, *Marshall
+  Quotients of the Rings $\mathbb Z/n\mathbb Z$*, arXiv:2608.22435 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

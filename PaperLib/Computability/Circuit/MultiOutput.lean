@@ -80,6 +80,8 @@ index types and arbitrary Boolean algebras (under standard Lean axioms):
   doi:10.1007/978-3-642-24508-4, ISBN 978-3-642-24507-7.
 - S. Arora and B. Barak, *Computational Complexity: A Modern Approach*, Cambridge University Press,
   2009, ISBN 978-0-521-42426-4.
+* Keller Blackwell, Mary Wootters, *A Note on the Permuted Puzzles Toy Conjecture*,
+  arXiv:2108.07885 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

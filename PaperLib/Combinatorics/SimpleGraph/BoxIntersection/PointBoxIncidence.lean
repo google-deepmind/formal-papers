@@ -36,6 +36,8 @@ on `cycleGraph 4` under standard Lean axioms.
   Series B (1986), doi:10.1016/0095-8956(86)90061-4.
 * L. S. Chandran, M. C. Francis, and N. Sivadasan, *Boxicity and maximum degree*, Journal of
   Combinatorial Theory, Series B (2007), doi:10.1016/j.jctb.2007.08.002.
+* Clément Dallard, Vadim Lozin, Martin Milanič, Kenny Štorgel, Viktor Zamaraev, *Functionality
+  of box intersection graphs*, arXiv:2301.09493 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,19 +152,19 @@ axis-parallel boxes, and cross-edges record point–box containment. -/
 @[expose] def IsPointBoxIncidenceGraph {V : Type*} (G : SimpleGraph V) : Prop :=
   ∃ (P B : Set V), Disjoint P B ∧ P ∪ B = Set.univ ∧ G.IsBipartiteWith P B ∧
     ∃ (pt : P → _root_.EuclideanSpace ℝ (Fin 2)) (bx : B → AxisBox 2),
-      ∀ (p : P) (b : B), G.Adj p.1 b.1 ↔ pt p ∈ (bx b).toSet
+      ∀ (p : P) (b : B), G.Adj p.val b.val ↔ pt p ∈ (bx b).toSet
 
 lemma isPointBoxIncidenceGraph_def {V : Type*} (G : SimpleGraph V) :
     IsPointBoxIncidenceGraph G ↔
       ∃ (P B : Set V), Disjoint P B ∧ P ∪ B = Set.univ ∧ G.IsBipartiteWith P B ∧
         ∃ (pt : P → _root_.EuclideanSpace ℝ (Fin 2)) (bx : B → AxisBox 2),
-          ∀ (p : P) (b : B), G.Adj p.1 b.1 ↔ pt p ∈ (bx b).toSet := Iff.rfl
+          ∀ (p : P) (b : B), G.Adj p.val b.val ↔ pt p ∈ (bx b).toSet := Iff.rfl
 
 @[grind =] lemma isPointBoxIncidenceGraph_iff {V : Type*} {G : SimpleGraph V} :
     IsPointBoxIncidenceGraph G ↔
       ∃ (P B : Set V), Disjoint P B ∧ P ∪ B = Set.univ ∧ G.IsBipartiteWith P B ∧
         ∃ (pt : P → _root_.EuclideanSpace ℝ (Fin 2)) (bx : B → AxisBox 2),
-          ∀ (p : P) (b : B), G.Adj p.1 b.1 ↔ pt p ∈ (bx b).toSet := Iff.rfl
+          ∀ (p : P) (b : B), G.Adj p.val b.val ↔ pt p ∈ (bx b).toSet := Iff.rfl
 
 /-- Every `pointBoxIncidenceGraph pt bx` satisfies `IsPointBoxIncidenceGraph`. -/
 theorem isPointBoxIncidenceGraph_pointBoxIncidenceGraph {P B : Type*}
@@ -174,8 +176,8 @@ theorem isPointBoxIncidenceGraph_pointBoxIncidenceGraph {P B : Type*}
   refine ⟨Set.range Sum.inl, Set.range Sum.inr, Set.isCompl_range_inl_range_inr.disjoint,
     Set.isCompl_range_inl_range_inr.sup_eq_top, isBipartiteWith_pointBoxIncidenceGraph pt bx,
     fun p ↦ pt (eP.symm p), fun b ↦ bx (eB.symm b), fun p b ↦ ?_⟩
-  have hp : Sum.inl (eP.symm p) = p.1 := congrArg Subtype.val (eP.apply_symm_apply p)
-  have hb : Sum.inr (eB.symm b) = b.1 := congrArg Subtype.val (eB.apply_symm_apply b)
+  have hp : Sum.inl (eP.symm p) = p.val := congrArg Subtype.val (eP.apply_symm_apply p)
+  have hb : Sum.inr (eB.symm b) = b.val := congrArg Subtype.val (eB.apply_symm_apply b)
   rw [← hp, ← hb, pointBoxIncidenceGraph_adj_inl_inr]
 
 /-- Every point–box incidence graph is bipartite. -/
@@ -198,8 +200,8 @@ theorem IsPointBoxIncidenceGraph.of_embedding {V W : Type*} {G : SimpleGraph V}
   refine ⟨f ⁻¹' P, f ⁻¹' B, hdisj.preimage f,
     by rw [← Set.preimage_union, huniv, Set.preimage_univ],
     ⟨hdisj.preimage f, fun u v huv ↦ hbip.mem_of_adj (f.map_adj_iff.mpr huv)⟩,
-    fun p ↦ pt ⟨f p.1, p.2⟩, fun b ↦ bx ⟨f b.1, b.2⟩, fun p b ↦ ?_⟩
-  rw [← f.map_adj_iff, hadj ⟨f p.1, p.2⟩ ⟨f b.1, b.2⟩]
+    fun p ↦ pt ⟨f p.val, p.property⟩, fun b ↦ bx ⟨f b.val, b.property⟩, fun p b ↦ ?_⟩
+  rw [← f.map_adj_iff, hadj ⟨f p.val, p.property⟩ ⟨f b.val, b.property⟩]
 
 /-- Induced subgraphs of point–box incidence graphs are point–box incidence graphs. -/
 theorem IsPointBoxIncidenceGraph.induce {V : Type*} {G : SimpleGraph V}

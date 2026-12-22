@@ -161,7 +161,7 @@ private lemma exists_mem_span_sup_of_disjoint_simple {R : Type u} [Ring R] [IsSe
       (hK₀N.trans hNI₀)
   obtain ⟨L, hKL⟩ := exists_isCompl K₀
   let g : R →ₗ[R] R := M.subtype ∘ₗ φ.toLinearMap ∘ₗ K₀.projectionOnto L hKL
-  refine ⟨g 1, (φ (K₀.projectionOnto L hKL 1)).2, sup_le ?_ ?_⟩
+  refine ⟨g 1, (φ (K₀.projectionOnto L hKL 1)).property, sup_le ?_ ?_⟩
   · rw [Ideal.span_singleton_le_iff_mem]
     have htop : (1 : R) ∈ K₀ ⊔ L := hKL.sup_eq_top ▸ Submodule.mem_top
     rcases Submodule.mem_sup.mp htop with ⟨k₁, hk₁, l₁, hl₁, hkl₁⟩
@@ -180,7 +180,7 @@ private lemma exists_mem_span_sup_of_disjoint_simple {R : Type u} [Ring R] [IsSe
       _ = x := by rw [hkl₁', one_mul]
   · intro m hm
     let k : K₀ := φ.symm ⟨m, hm⟩
-    obtain ⟨s, hs, hsk⟩ := hK₀N k.2
+    obtain ⟨s, hs, hsk⟩ := hK₀N k.property
     have hkx : (k : R) * x = 0 := by
       have hsk' : (s : R) = (k : R) := hsk
       rw [← hsk']

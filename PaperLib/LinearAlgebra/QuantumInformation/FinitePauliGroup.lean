@@ -58,6 +58,12 @@ see `PaperLib.LinearAlgebra.QuantumInformation.MultiQubitPauli`.
   two-qubit Pauli group $P_2 = U \circ V$ of order $64$, its intersection
   $P_2^{(L)} \cap P_2^{(R)} = \{\pm I_4, \pm i I_4\}$, its $6$-generator presentations (including
   $i(I \otimes Y)$), and the scalar/diagonal characterization of its commutant.
+
+## References
+
+* Fabio Bagarello, Yanga Bavuma, Francesco G. Russo, *On the Pauli group on 2-qubits in
+  dynamical systems with pseudofermions*, arXiv:2308.05185 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -630,7 +636,7 @@ theorem mem_center_pauliGroupOne_iff (U : ↥pauliGroupOne) :
   rw [Subgroup.mem_center_iff]
   constructor
   · intro hU
-    obtain ⟨k, x, z, hk⟩ := mem_pauliGroupOne_iff.mp U.2
+    obtain ⟨k, x, z, hk⟩ := mem_pauliGroupOne_iff.mp U.property
     have hX := congrArg (fun g : ↥pauliGroupOne ↦ ((g : Matrix.unitaryGroup (Fin 2) ℂ) :
       Matrix (Fin 2) (Fin 2) ℂ)) (hU ⟨pauliXU, pauliXU_mem_pauliGroupOne⟩)
     have hZ := congrArg (fun g : ↥pauliGroupOne ↦ ((g : Matrix.unitaryGroup (Fin 2) ℂ) :
@@ -651,7 +657,7 @@ theorem mem_center_pauliGroupOne_iff (U : ↥pauliGroupOne) :
       exact absurd (eq_zero_of_eq_neg h01')
         (mul_ne_zero (pauliPhase_ne_zero k) Complex.I_ne_zero)
   · rintro ⟨k, hk⟩ g
-    obtain ⟨m, x, z, hm⟩ := mem_pauliGroupOne_iff.mp g.2
+    obtain ⟨m, x, z, hm⟩ := mem_pauliGroupOne_iff.mp g.property
     apply Subtype.ext
     rw [Subgroup.coe_mul, Subgroup.coe_mul, hk, hm]
     apply Subtype.ext
@@ -669,7 +675,7 @@ theorem natCard_center_pauliGroupOne : Nat.card ↥(Subgroup.center ↥pauliGrou
       ⟨fun a b hab ↦ pauliPhase_injective <| by
           simpa [pauliOneMat_def] using congrFun (congrFun
             (congrArg (fun x : ↥(Subgroup.center ↥pauliGroupOne) ↦
-              ((x.1.1 : Matrix.unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ)) hab) 0) 0,
+              ((x.val.val : Matrix.unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ)) hab) 0) 0,
        fun ⟨U, hU⟩ ↦ let ⟨k, hk⟩ := (mem_center_pauliGroupOne_iff U).mp hU
           ⟨k, Subtype.ext (Subtype.ext hk.symm)⟩⟩
   rw [← Nat.card_congr e, Nat.card_zmod]
@@ -753,37 +759,37 @@ lemma coe_kroneckerReindexSL (A B : Matrix (Fin 2) (Fin 2) ℂ) (hA : A.det ^ 2 
 /-- Canonical embedding $P_1 \hookrightarrow \mathrm{SL}_4(\mathbb{C})$ sending
 $U \mapsto U \otimes I_2$. -/
 noncomputable def leftPauliOneHom : ↥pauliGroupOne →* SL(4, ℂ) where
-  toFun U := kroneckerReindexSL (U.1 : Matrix (Fin 2) (Fin 2) ℂ) 1
-    (det_sq_eq_one_of_mem_pauliGroupOne U.2) (by rw [Matrix.det_one, one_pow])
+  toFun U := kroneckerReindexSL (U.val : Matrix (Fin 2) (Fin 2) ℂ) 1
+    (det_sq_eq_one_of_mem_pauliGroupOne U.property) (by rw [Matrix.det_one, one_pow])
   map_one' := Subtype.ext <| by
     change PaperLib.Matrix.kroneckerReindex (1 : Matrix (Fin 2) (Fin 2) ℂ) 1 = 1
     exact PaperLib.Matrix.kroneckerReindex_one_one
   map_mul' U V := Subtype.ext <| by
-    change PaperLib.Matrix.kroneckerReindex ((U.1 : Matrix (Fin 2) (Fin 2) ℂ) *
-        (V.1 : Matrix (Fin 2) (Fin 2) ℂ)) 1 =
-      PaperLib.Matrix.kroneckerReindex (U.1 : Matrix (Fin 2) (Fin 2) ℂ) 1 *
-        PaperLib.Matrix.kroneckerReindex (V.1 : Matrix (Fin 2) (Fin 2) ℂ) 1
+    change PaperLib.Matrix.kroneckerReindex ((U.val : Matrix (Fin 2) (Fin 2) ℂ) *
+        (V.val : Matrix (Fin 2) (Fin 2) ℂ)) 1 =
+      PaperLib.Matrix.kroneckerReindex (U.val : Matrix (Fin 2) (Fin 2) ℂ) 1 *
+        PaperLib.Matrix.kroneckerReindex (V.val : Matrix (Fin 2) (Fin 2) ℂ) 1
     rw [← PaperLib.Matrix.kroneckerReindex_mul, mul_one]
 
 /-- Canonical embedding $P_1 \hookrightarrow \mathrm{SL}_4(\mathbb{C})$ sending
 $V \mapsto I_2 \otimes V$. -/
 noncomputable def rightPauliOneHom : ↥pauliGroupOne →* SL(4, ℂ) where
-  toFun V := kroneckerReindexSL 1 (V.1 : Matrix (Fin 2) (Fin 2) ℂ)
-    (by rw [Matrix.det_one, one_pow]) (det_sq_eq_one_of_mem_pauliGroupOne V.2)
+  toFun V := kroneckerReindexSL 1 (V.val : Matrix (Fin 2) (Fin 2) ℂ)
+    (by rw [Matrix.det_one, one_pow]) (det_sq_eq_one_of_mem_pauliGroupOne V.property)
   map_one' := Subtype.ext <| by
     change PaperLib.Matrix.kroneckerReindex (1 : Matrix (Fin 2) (Fin 2) ℂ) 1 = 1
     exact PaperLib.Matrix.kroneckerReindex_one_one
   map_mul' U V := Subtype.ext <| by
     change PaperLib.Matrix.kroneckerReindex 1
-      ((U.1 : Matrix (Fin 2) (Fin 2) ℂ) * (V.1 : Matrix (Fin 2) (Fin 2) ℂ)) =
-      PaperLib.Matrix.kroneckerReindex 1 (U.1 : Matrix (Fin 2) (Fin 2) ℂ) *
-        PaperLib.Matrix.kroneckerReindex 1 (V.1 : Matrix (Fin 2) (Fin 2) ℂ)
+      ((U.val : Matrix (Fin 2) (Fin 2) ℂ) * (V.val : Matrix (Fin 2) (Fin 2) ℂ)) =
+      PaperLib.Matrix.kroneckerReindex 1 (U.val : Matrix (Fin 2) (Fin 2) ℂ) *
+        PaperLib.Matrix.kroneckerReindex 1 (V.val : Matrix (Fin 2) (Fin 2) ℂ)
     rw [← PaperLib.Matrix.kroneckerReindex_mul, one_mul]
 
 @[simp]
 lemma coe_leftPauliOneHom (U : ↥pauliGroupOne) :
     (leftPauliOneHom U : Matrix (Fin 4) (Fin 4) ℂ) =
-      PaperLib.Matrix.kroneckerReindex (U.1 : Matrix (Fin 2) (Fin 2) ℂ)
+      PaperLib.Matrix.kroneckerReindex (U.val : Matrix (Fin 2) (Fin 2) ℂ)
         (1 : Matrix (Fin 2) (Fin 2) ℂ) :=
   rfl
 
@@ -791,7 +797,7 @@ lemma coe_leftPauliOneHom (U : ↥pauliGroupOne) :
 lemma coe_rightPauliOneHom (V : ↥pauliGroupOne) :
     (rightPauliOneHom V : Matrix (Fin 4) (Fin 4) ℂ) =
       PaperLib.Matrix.kroneckerReindex (1 : Matrix (Fin 2) (Fin 2) ℂ)
-        (V.1 : Matrix (Fin 2) (Fin 2) ℂ) :=
+        (V.val : Matrix (Fin 2) (Fin 2) ℂ) :=
   rfl
 
 /-- `leftPauliOneHom` is injective. -/
@@ -873,8 +879,8 @@ $M, N \in P_1$. -/
 theorem mem_pauliGroupTwo_iff {g : SL(4, ℂ)} :
     g ∈ pauliGroupTwo ↔ ∃ U V : ↥pauliGroupOne,
       (g : Matrix (Fin 4) (Fin 4) ℂ) =
-        PaperLib.Matrix.kroneckerReindex (U.1 : Matrix (Fin 2) (Fin 2) ℂ)
-          (V.1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+        PaperLib.Matrix.kroneckerReindex (U.val : Matrix (Fin 2) (Fin 2) ℂ)
+          (V.val : Matrix (Fin 2) (Fin 2) ℂ) := by
   constructor
   · intro hg
     have hgmul : (g : SL(4, ℂ)) ∈
@@ -899,8 +905,8 @@ lemma mem_unitaryGroup_of_mem_pauliGroupTwo {g : SL(4, ℂ)} (hg : g ∈ pauliGr
   obtain ⟨U, V, hUV⟩ := mem_pauliGroupTwo_iff.mp hg
   rw [Matrix.mem_unitaryGroup_iff, hUV, Matrix.star_eq_conjTranspose,
     Matrix.conjTranspose_kroneckerReindex, ← PaperLib.Matrix.kroneckerReindex_mul]
-  have h1 := U.1.2
-  have h2 := V.1.2
+  have h1 := U.val.property
+  have h2 := V.val.property
   rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose] at h1 h2
   rw [h1, h2, PaperLib.Matrix.kroneckerReindex_one_one]
 
@@ -909,32 +915,33 @@ private lemma inf_pauliGroupTwo_eq_scalar {g : SL(4, ℂ)}
     ∃ k : ZMod 4, g = leftPauliOneHom ⟨pauliOneUnitary k false false,
       pauliOneUnitary_mem_pauliGroupOne k false false⟩ := by
   rcases hg with ⟨⟨U, hU⟩, ⟨V, hV⟩⟩
-  have heq : PaperLib.Matrix.kroneckerReindex (U.1 : Matrix (Fin 2) (Fin 2) ℂ)
+  have heq : PaperLib.Matrix.kroneckerReindex (U.val : Matrix (Fin 2) (Fin 2) ℂ)
         (1 : Matrix (Fin 2) (Fin 2) ℂ) =
       PaperLib.Matrix.kroneckerReindex (1 : Matrix (Fin 2) (Fin 2) ℂ)
-        (V.1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+        (V.val : Matrix (Fin 2) (Fin 2) ℂ) := by
     have h := congrArg (fun x : SL(4, ℂ) ↦ (x : Matrix (Fin 4) (Fin 4) ℂ)) (hU.trans hV.symm)
     simpa only [coe_leftPauliOneHom, coe_rightPauliOneHom] using h
-  have h02 : (U.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0 := by
+  have h02 : (U.val : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0 := by
     have h := congrFun (congrFun heq (finProdFinEquiv ((0 : Fin 2), (0 : Fin 2))))
       (finProdFinEquiv ((1 : Fin 2), (0 : Fin 2)))
     rw [PaperLib.Matrix.kroneckerReindex_apply_finProdFinEquiv,
       PaperLib.Matrix.kroneckerReindex_apply_finProdFinEquiv] at h
     simpa [Matrix.one_apply] using h
-  have h00 : (U.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (V.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
+  have h00 : (U.val : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (V.val : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
     have h := congrFun (congrFun heq (finProdFinEquiv ((0 : Fin 2), (0 : Fin 2))))
       (finProdFinEquiv ((0 : Fin 2), (0 : Fin 2)))
     rw [PaperLib.Matrix.kroneckerReindex_apply_finProdFinEquiv,
       PaperLib.Matrix.kroneckerReindex_apply_finProdFinEquiv] at h
     simpa [Matrix.one_apply] using h
-  have h22 : (U.1 : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = (V.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
+  have h22 : (U.val : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = (V.val : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
     have h := congrFun (congrFun heq (finProdFinEquiv ((1 : Fin 2), (0 : Fin 2))))
       (finProdFinEquiv ((1 : Fin 2), (0 : Fin 2)))
     rw [PaperLib.Matrix.kroneckerReindex_apply_finProdFinEquiv,
       PaperLib.Matrix.kroneckerReindex_apply_finProdFinEquiv] at h
     simpa [Matrix.one_apply] using h
-  obtain ⟨k, x, z, hUx⟩ := mem_pauliGroupOne_iff.mp U.2
-  have hU_entry : ∀ i j : Fin 2, (U.1 : Matrix (Fin 2) (Fin 2) ℂ) i j = pauliOneMat k x z i j := by
+  obtain ⟨k, x, z, hUx⟩ := mem_pauliGroupOne_iff.mp U.property
+  have hU_entry : ∀ i j : Fin 2, (U.val : Matrix (Fin 2) (Fin 2) ℂ) i j =
+      pauliOneMat k x z i j := by
     intro i j; rw [hUx, coe_pauliOneUnitary]
   have hxz : x = false ∧ z = false := by
     cases x <;> cases z
@@ -1010,7 +1017,7 @@ theorem natCard_pauliGroupTwo_inf :
         (mem_pauliGroupTwoLeft_inf_pauliGroupTwoRight_iff _).mpr ⟨k, rfl⟩⟩)
       ⟨fun a b hab ↦ pauliPhase_injective <| by
           have h := congrFun (congrFun (congrArg
-            (fun x : ↥(pauliGroupTwoLeft ⊓ pauliGroupTwoRight) ↦ (x.1 : Matrix (Fin 4) (Fin 4) ℂ))
+            (fun x : ↥(pauliGroupTwoLeft ⊓ pauliGroupTwoRight) ↦ (x.val : Matrix (Fin 4) (Fin 4) ℂ))
             hab) (finProdFinEquiv ((0 : Fin 2), (0 : Fin 2))))
             (finProdFinEquiv ((0 : Fin 2), (0 : Fin 2)))
           simpa [coe_leftPauliOneHom, pauliOneMat_def,
@@ -1038,7 +1045,7 @@ theorem natCard_pauliGroupTwo : Nat.card ↥pauliGroupTwo = 64 := by
       ↥(pauliGroupTwoLeft.subgroupOf pauliGroupTwo ⊓
           pauliGroupTwoRight.subgroupOf pauliGroupTwo) ≃
         ↥(pauliGroupTwoLeft ⊓ pauliGroupTwoRight) :=
-    { toFun := fun ⟨x, hxL, hxR⟩ ↦ ⟨x.1, hxL, hxR⟩
+    { toFun := fun ⟨x, hxL, hxR⟩ ↦ ⟨x.val, hxL, hxR⟩
       invFun := fun ⟨x, hxL, hxR⟩ ↦ ⟨⟨x, le_pauliGroupTwo_left hxL⟩, hxL, hxR⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }

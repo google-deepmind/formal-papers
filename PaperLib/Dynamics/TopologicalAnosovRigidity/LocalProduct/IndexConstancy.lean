@@ -239,7 +239,7 @@ theorem hasUniformLocalProductSplit_linearHyperbolicModel (r u : ℕ) :
   rw [mem_localProductLocus_iff, hasLocalProductAt_iff]
   let φ := (Homeomorph.Set.univ
     (EuclideanSpace ℝ (Fin r) × EuclideanSpace ℝ (Fin u))).trans (Homeomorph.subRight x)
-  have hφ : ∀ z, φ z = (z.1.1 - x.1, z.1.2 - x.2) := fun _ ↦ rfl
+  have hφ : ∀ z, φ z = (z.val.1 - x.1, z.val.2 - x.2) := fun _ ↦ rfl
   refine ⟨Set.univ, isOpen_univ, Set.mem_univ x, φ, by rw [hφ]; simp, fun z w ↦ ?_,
     fun q _ η hη ↦ ⟨η / 2, half_pos hη, fun z hz w hw ↦ ?_⟩⟩
   · rw [hφ z, hφ w, mem_stableSet_linearHyperbolicModel_iff,
@@ -248,7 +248,7 @@ theorem hasUniformLocalProductSplit_linearHyperbolicModel (r u : ℕ) :
   · rw [hφ z, hφ w, mem_localStableSet_linearHyperbolicModel_iff hη.le,
       mem_localUnstableSet_linearHyperbolicModel_iff hη.le]
     rw [Metric.mem_ball] at hz hw
-    have hzw : dist z.1 w.1 < η := by linarith [dist_triangle_right z.1 w.1 q]
+    have hzw : dist z.val w.val < η := by linarith [dist_triangle_right z.val w.val q]
     rw [Prod.dist_eq] at hzw
     exact ⟨fun h2 ↦ ⟨sub_left_injective h2, (le_max_left _ _).trans hzw.le⟩,
       fun h1 ↦ ⟨sub_left_injective h1, (le_max_right _ _).trans hzw.le⟩⟩
@@ -267,13 +267,15 @@ private lemma hasLocalProductAt_of_homeomorph_compactSpace {M N : Type*}
   let V : Set N := e.symm ⁻¹' U
   have hexV : e x ∈ V := by change e.symm (e x) ∈ U; simpa only [e.symm_apply_apply] using hxU
   let eSub : ↥V ≃ₜ ↥U :=
-    { toFun := fun z ↦ ⟨e.symm z.1, z.2⟩
-      invFun := fun z ↦ ⟨e z.1, by change e.symm (e z.1) ∈ U; rw [e.symm_apply_apply]; exact z.2⟩
-      left_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-      continuous_toFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk fun z ↦ z.2
-      continuous_invFun := (e.continuous.comp continuous_subtype_val).subtype_mk fun z ↦ by
-        change e.symm (e z.1) ∈ U; rw [e.symm_apply_apply]; exact z.2 }
+    { toFun := fun z ↦ ⟨e.symm z.val, z.property⟩
+      invFun := fun z ↦ ⟨e z.val, by
+        change e.symm (e z.val) ∈ U; rw [e.symm_apply_apply]; exact z.property⟩
+      left_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+      continuous_toFun :=
+        (e.symm.continuous.comp continuous_subtypeVal).subtype_mk fun z ↦ z.property
+      continuous_invFun := (e.continuous.comp continuous_subtypeVal).subtype_mk fun z ↦ by
+        change e.symm (e z.val) ∈ U; rw [e.symm_apply_apply]; exact z.property }
   have huc_e := CompactSpace.uniformContinuous_of_continuous e.continuous
   have huc_symm := CompactSpace.uniformContinuous_of_continuous e.symm.continuous
   have hsc : ∀ (m : ℤ) (y : N), e ((f ^ m) (e.symm y)) = (g ^ m) y := fun m y ↦ by
@@ -306,10 +308,10 @@ private lemma hasLocalProductAt_of_homeomorph_compactSpace {M N : Type*}
     refine ⟨δ, hδ_pos, fun z hz w hw ↦ ⟨fun h2 ↦ mem_localStableSet_iff.mpr fun n ↦ ?_,
       fun h1 ↦ mem_localUnstableSet_iff.mpr fun n ↦ ?_⟩⟩
     · have hls := mem_localStableSet_iff.mp ((hδ₁ (eSub z) (hδ hz) (eSub w) (hδ hw)).1 h2) n
-      rw [← hsc (n : ℤ) z.1, ← hsc (n : ℤ) w.1]
+      rw [← hsc (n : ℤ) z.val, ← hsc (n : ℤ) w.val]
       exact (hα (lt_of_le_of_lt hls (half_lt_self hα_pos))).le
     · have hlu := mem_localUnstableSet_iff.mp ((hδ₁ (eSub z) (hδ hz) (eSub w) (hδ hw)).2 h1) n
-      rw [← hsc (-(n : ℤ)) z.1, ← hsc (-(n : ℤ)) w.1]
+      rw [← hsc (-(n : ℤ)) z.val, ← hsc (-(n : ℤ)) w.val]
       exact (hα (lt_of_le_of_lt hlu (half_lt_self hα_pos))).le
 
 /-- Between compact pseudometric spaces, pointwise local product structure of split `(r, u)` is
@@ -474,17 +476,18 @@ private lemma le_of_hasLocalProductAt_both {M : Type*} [PseudoMetricSpace M]
     (hopen₂.isOpen_range.preimage hs₁_cont).isOpenEmbedding_subtypeVal
   let e₂ : Set.range h₂ ≃ₜ EuclideanSpace ℝ (Fin r₂) × EuclideanSpace ℝ (Fin u₂) :=
     hopen₂.isEmbedding.toHomeomorph.symm
-  let s₁Sub : ↥W → Set.range h₂ := fun w ↦ ⟨s₁ w.1, w.2⟩
+  let s₁Sub : ↥W → Set.range h₂ := fun w ↦ ⟨s₁ w.val, w.property⟩
   have hs₁Sub_cont : Continuous s₁Sub :=
-    (hs₁_cont.comp continuous_subtype_val).subtype_mk fun w ↦ w.2
+    (hs₁_cont.comp continuous_subtypeVal).subtype_mk fun w ↦ w.property
   have hs₁_sub : Topology.IsEmbedding s₁Sub :=
-    Topology.IsEmbedding.of_comp hs₁Sub_cont continuous_subtype_val
+    Topology.IsEmbedding.of_comp hs₁Sub_cont continuous_subtypeVal
       ((hopen₁.isEmbedding.comp hι₁_emb).comp hg₁_open.isEmbedding)
   have hsnd0 : ∀ v : ↥W, (e₂ (s₁Sub v)).2 = 0 := fun v ↦ by
-    have hv1 : s₁ v.1 ∈ h₁ '' (Set.univ ×ˢ {(0 : EuclideanSpace ℝ (Fin u₁))}) :=
-      ⟨(v.1, 0), ⟨Set.mem_univ _, rfl⟩, rfl⟩
+    have hv1 : s₁ v.val ∈ h₁ '' (Set.univ ×ˢ {(0 : EuclideanSpace ℝ (Fin u₁))}) :=
+      ⟨(v.val, 0), ⟨Set.mem_univ _, rfl⟩, rfl⟩
     rw [(hslices₁ 0 0).1, hh₁0, ← hh₂0] at hv1
-    have hv2 : s₁ v.1 ∈ localStableSet f (c / 2) (h₂ (0, 0)) ∩ Set.range h₂ := ⟨hv1.1, v.2⟩
+    have hv2 : s₁ v.val ∈ localStableSet f (c / 2) (h₂ (0, 0)) ∩ Set.range h₂ :=
+      ⟨hv1.1, v.property⟩
     rw [← (hslices₂ 0 0).1] at hv2
     obtain ⟨⟨a', b'⟩, ⟨-, hb'⟩, ha'eq⟩ := hv2
     simp only [Set.mem_singleton_iff] at hb'
@@ -567,15 +570,15 @@ theorem IsTwoSidedExpansive.hasUniformLocalProduct_iff_localProductSingularSet_e
   intro η hη
   have hclopen := isClopen_localProductIndexLocus_of_regular_univ ⟨c, hfc⟩ hreg
   have hex_r : ∀ r : Fin (n + 1), ∃ δ > 0,
-      (∀ x ∈ localProductIndexLocus n r.1 f, ∀ y ∈ localProductIndexLocus n r.1 f,
+      (∀ x ∈ localProductIndexLocus n r.val f, ∀ y ∈ localProductIndexLocus n r.val f,
         dist x y < δ → (localStableSet f η x ∩ localUnstableSet f η y).Nonempty) ∧
-      ∀ x ∈ localProductIndexLocus n r.1 f, ∀ y ∈ (localProductIndexLocus n r.1 f)ᶜ,
+      ∀ x ∈ localProductIndexLocus n r.val f, ∀ y ∈ (localProductIndexLocus n r.val f)ᶜ,
         δ ≤ dist x y := fun r ↦ by
-    have hK : IsCompact (localProductIndexLocus n r.1 f) := (hclopen r.1).1.isCompact
+    have hK : IsCompact (localProductIndexLocus n r.val f) := (hclopen r.val).1.isCompact
     obtain ⟨δ₁, hδ₁_pos, hcc⟩ := exists_canonicalCoordinates_on_subset_of_localProductLocus hfc hK
       (fun _ hx ↦ hx.2) hη
     obtain ⟨δ₂, hδ₂_pos, hsep⟩ := exists_pos_dist_of_disjoint_isCompact hK
-      (hclopen r.1).2.isClosed_compl disjoint_compl_right
+      (hclopen r.val).2.isClosed_compl disjoint_compl_right
     exact ⟨min δ₁ δ₂, lt_min hδ₁_pos hδ₂_pos, fun x hx y hy hxy ↦
       hcc x hx y hy (hxy.trans_le (min_le_left δ₁ δ₂)), fun x hx y hy ↦
       (min_le_right δ₁ δ₂).trans (hsep x hx y hy)⟩
@@ -586,8 +589,8 @@ theorem IsTwoSidedExpansive.hasUniformLocalProduct_iff_localProductSingularSet_e
   obtain ⟨r, hr_le, hxr⟩ := mem_localProductRegularLocus_iff.mp hx_reg
   let rFin : Fin (n + 1) := ⟨r, Nat.lt_succ_of_le hr_le⟩
   have hδ_le : δ ≤ δ_fn rFin := Finset.inf'_le δ_fn (Finset.mem_univ rFin)
-  have hx_mem : x ∈ localProductIndexLocus n rFin.1 f := ⟨hr_le, hxr⟩
-  have hy_mem : y ∈ localProductIndexLocus n rFin.1 f := by
+  have hx_mem : x ∈ localProductIndexLocus n rFin.val f := ⟨hr_le, hxr⟩
+  have hy_mem : y ∈ localProductIndexLocus n rFin.val f := by
     by_contra hy_not; linarith [hδ_sep rFin x hx_mem y hy_not]
   exact hδ_cc rFin x hx_mem y hy_mem (hxy.trans_le hδ_le)
 
@@ -634,9 +637,9 @@ theorem not_hasUniformLocalProductSplit_zero_left {M : Type*} [MetricSpace M] [C
   rw [isLocalProductChart_iff] at hh₁
   let e₀ : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun _ ↦ (1 : ℝ)
   have he₀_ne : e₀ ≠ 0 := fun h0 ↦ one_ne_zero (congrFun (congrArg WithLp.ofLp h0) ⟨0, hn⟩)
-  let pPt : Fin (K + 1) → M := fun i ↦ hz₁ (0, (i.1 : ℝ) • e₀)
+  let pPt : Fin (K + 1) → M := fun i ↦ hz₁ (0, (i.val : ℝ) • e₀)
   have hpPt_inj : Function.Injective pPt := fun i j hij ↦ by
-    have hsub : ((i.1 : ℝ) - (j.1 : ℝ)) • e₀ = 0 := by
+    have hsub : ((i.val : ℝ) - (j.val : ℝ)) • e₀ = 0 := by
       rw [sub_smul, sub_eq_zero]; exact (Prod.mk.inj (hh₁.1.injective hij)).2
     rcases smul_eq_zero.mp hsub with hscalar | he0
     · exact Fin.ext (Nat.cast_injective (sub_eq_zero.mp hscalar))

@@ -33,7 +33,8 @@ the foundation for `PaperLib.Combinatorics.MatroidHodge.LorentzianSymbol`:
 
 ## Main declarations
 
-- `MvPolynomial.finsuppOfFun`, `MvPolynomial.finsuppIic`, `MvPolynomial.HasDegBound`.
+- `MvPolynomial.finsuppOfFun`, `MvPolynomial.finsuppIic`, `MvPolynomial.HasDegBound`,
+  `MvPolynomial.HasDegBound.mul`, `MvPolynomial.hasDegBound_finset_prod`.
 - `MvPolynomial.isLorentzian_two_iff_hasLorentzianSignature`,
   `MvPolynomial.isLorentzian_of_tendsto_coeff`.
 - `MvPolynomial.substLinear`, `MvPolynomial.substLinear_def`, `MvPolynomial.substLinear_X`,
@@ -41,7 +42,13 @@ the foundation for `PaperLib.Combinatorics.MatroidHodge.LorentzianSymbol`:
   `MvPolynomial.IsLorentzian.substLinear`.
 - `MvPolynomial.PolarizeIdx`, `MvPolynomial.polarize`, `MvPolynomial.coeff_polarize`,
   `MvPolynomial.hasDegBound_one_polarize`, `MvPolynomial.IsHomogeneous.polarize`,
-  `MvPolynomial.rename_sigmaFst_polarize`, `MvPolynomial.IsLorentzian.polarize`.
+  `MvPolynomial.rename_sigmaFst_polarize`, `MvPolynomial.IsLorentzian.polarize`,
+  `MvPolynomial.product_polarization_preserves_lorentzian`.
+
+## References
+
+* Weiqi Jiang, *Discrete Concavity of Token-Graph Spectral Radii via Lorentzian Semigroups*,
+  arXiv:2609.25037 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +146,7 @@ theorem HasDegBound.pderiv_update {I R : Type*} [CommSemiring R] [DecidableEq I]
   have hmem : m + Finsupp.single i 1 ∈ f.support :=
     mem_support_iff.mpr fun h0 ↦ hm (by rw [h0, zero_mul])
   have hle : (m + Finsupp.single i 1 : I →₀ ℕ) j ≤ κ j := hf _ hmem j
-  rw [Finsupp.add_apply] at hle
+  rw [add_apply] at hle
   by_cases hji : j = i
   · subst hji; rw [Finsupp.single_eq_same] at hle; rw [Function.update_self]
     exact Nat.le_sub_one_of_lt hle
@@ -168,8 +175,44 @@ theorem HasDegBound.iterPDeriv {I R : Type*} [CommSemiring R] {κ : I → ℕ} {
   obtain ⟨n, hn, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
   rw [iterPDeriv_monomial, coeff_monomial] at hne
   split_ifs at hne with hsub
-  · rw [← hsub, Finsupp.tsub_apply]; exact (Nat.sub_le _ _).trans (hf n hn j)
+  · rw [hsub, Finsupp.tsub_apply]; exact (Nat.sub_le _ _).trans (hf n hn j)
   · exact False.elim (hne rfl)
+
+/-- Coordinatewise degree bounds add under polynomial multiplication. -/
+theorem HasDegBound.mul {I R : Type*} [CommSemiring R] {κ₁ κ₂ : I → ℕ}
+    {f g : MvPolynomial I R} (hf : HasDegBound κ₁ f) (hg : HasDegBound κ₂ g) :
+    HasDegBound (κ₁ + κ₂) (f * g) := by
+  classical
+  rw [hasDegBound_iff] at hf hg ⊢
+  intro m hm i
+  rw [mem_support_iff, coeff_mul] at hm
+  obtain ⟨⟨m₁, m₂⟩, hmem, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
+  have hm₁ : m₁ ∈ f.support := mem_support_iff.mpr fun h0 ↦ hne (by rw [h0, zero_mul])
+  have hm₂ : m₂ ∈ g.support := mem_support_iff.mpr fun h0 ↦ hne (by rw [h0, mul_zero])
+  rw [← (Finset.mem_antidiagonal.mp hmem), add_apply, Pi.add_apply]
+  exact Nat.add_le_add (hf m₁ hm₁ i) (hg m₂ hm₂ i)
+
+/-- Coordinatewise degree bounds sum over finite products of multivariate polynomials. -/
+theorem hasDegBound_finset_prod {ι I R : Type*} [CommSemiring R] (s : Finset ι)
+    (κ : ι → I → ℕ) (f : ι → MvPolynomial I R)
+    (h : ∀ j ∈ s, HasDegBound (κ j) (f j)) :
+    HasDegBound (fun i ↦ ∑ j ∈ s, κ j i) (∏ j ∈ s, f j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.prod_empty, hasDegBound_iff]
+    intro m hm i
+    rw [one_def, mem_support_iff, coeff_monomial] at hm
+    split_ifs at hm with h0
+    · subst h0; simp
+    · exact False.elim (hm rfl)
+  | insert a t hat ih =>
+    rw [Finset.prod_insert hat]
+    have hsum : (fun i ↦ ∑ j ∈ insert a t, κ j i) = κ a + fun i ↦ ∑ j ∈ t, κ j i := by
+      ext i; simp [Finset.sum_insert hat]
+    rw [hsum]
+    exact (h a (Finset.mem_insert_self a t)).mul
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
 end FinsuppBoxAndDegBound
 
@@ -227,7 +270,7 @@ theorem isLorentzian_two_iff_hasLorentzianSignature {I : Type*} [Fintype I]
       (((Finsupp.single p 1 : I →₀ ℕ) q : ℝ) + 1) := fun p q ↦ by
     change scalarHessian f p q = _
     rw [scalarHessian_apply, constantCoeff_eq, coeff_pderiv, coeff_pderiv, zero_add,
-      Finsupp.zero_apply, Nat.cast_zero, zero_add, mul_one]
+      zero_apply, Nat.cast_zero, zero_add, mul_one]
   have hH_nn : ∀ p q : I, 0 ≤ H p q := fun p q ↦
     hH_entry p q ▸ mul_nonneg (hnn _) (by positivity)
   have hH_pos : ∀ p q : I, 0 < H p q ↔ Finsupp.single p 1 + Finsupp.single q 1 ∈ f.support :=
@@ -358,11 +401,11 @@ private lemma coeff_iterPDeriv_eq {I R : Type*} [CommSemiring R] (α : I →₀ 
   conv_lhs => rw [g.as_sum, map_sum, coeff_sum]
   simp_rw [iterPDeriv_monomial, coeff_monomial]
   have hvanish : ∀ n : I →₀ ℕ, n ≠ m + α →
-      (if n - α = m then g.coeff n * (α.prod fun i k ↦ ((n i).descFactorial k : R)) else 0) = 0 :=
+      (if m = n - α then g.coeff n * (α.prod fun i k ↦ ((n i).descFactorial k : R)) else 0) = 0 :=
     fun n hne ↦ by
       split_ifs with hsub
       · have hnotle : ¬ α ≤ n := fun hle ↦
-          hne ((tsub_add_cancel_of_le hle).symm.trans (by rw [hsub]))
+          hne ((tsub_add_cancel_of_le hle).symm.trans (by rw [← hsub]))
         have hex : ∃ i, n i < α i := by
           by_contra hall; push Not at hall; exact hnotle hall
         obtain ⟨i, hlt⟩ := hex
@@ -512,20 +555,20 @@ theorem IsHomogeneous.substLinear {I J R : Type*} [CommSemiring R] [Fintype J] (
   simpa [one_mul] using
     hf.aeval _ fun i ↦ IsHomogeneous.sum _ _ _ fun j _ ↦ isHomogeneous_C_mul_X (A i j) j
 
-private lemma substLinear_eq_rename_scaleVars_blowUpVars {I J : Type*} [Fintype I] [Fintype J]
+private lemma substLinear_eq_rename_rescale_blowUpVars {I J : Type*} [Fintype I] [Fintype J]
     (A : I → J → ℝ) (f : MvPolynomial I ℝ) :
     MvPolynomial.substLinear A f =
       MvPolynomial.rename (Prod.snd : I × J → J)
-        (MvPolynomial.scaleVars (fun p : I × J ↦ A p.1 p.2)
+        (MvPolynomial.rescale (fun p : I × J ↦ A p.1 p.2)
           (MvPolynomial.blowUpVars (Prod.fst : I × J → I) f)) := by
   classical
   have h : MvPolynomial.substLinear A =
       (MvPolynomial.rename (Prod.snd : I × J → J)).comp
-        ((MvPolynomial.scaleVars fun p : I × J ↦ A p.1 p.2).comp
+        ((MvPolynomial.rescale fun p : I × J ↦ A p.1 p.2).comp
           (MvPolynomial.blowUpVars (Prod.fst : I × J → I))) := by
     refine algHom_ext fun i ↦ ?_
     simp only [AlgHom.coe_comp, Function.comp_apply, substLinear_X, blowUpVars_X, map_sum,
-      scaleVars_X, map_mul, rename_C, rename_X]
+      rescale_X, map_mul, rename_C, rename_X]
     rw [Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     symm
@@ -540,9 +583,9 @@ theorem IsLorentzian.substLinear {I J : Type*} [Fintype I] [Fintype J] {A : I �
     (hA : ∀ i j, 0 ≤ A i j) {d : ℕ} {f : MvPolynomial I ℝ} (hf : f.IsLorentzian d) :
     (MvPolynomial.substLinear A f).IsLorentzian d := by
   have h1 := hf.blowUpVars (Prod.fst : I × J → I)
-  have h2 := h1.scaleVars (fun p ↦ hA p.1 p.2)
+  have h2 := h1.rescale (fun p ↦ hA p.1 p.2)
   have h3 := h2.rename (Prod.snd : I × J → J)
-  rw [← substLinear_eq_rename_scaleVars_blowUpVars] at h3
+  rw [← substLinear_eq_rename_rescale_blowUpVars] at h3
   exact h3
 
 end SubstLinear
@@ -572,10 +615,11 @@ noncomputable def polarize {I K : Type*} [Field K] [Fintype I] (κ : I → ℕ) 
         monomial m (f.coeff (m.mapDomain Sigma.fst) /
           ∏ i : I, ((κ i).choose ((m.mapDomain Sigma.fst) i) : K))
     map_add' := fun f g ↦ by
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_div, map_add,
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, add_div, map_add,
         Finset.sum_add_distrib]
     map_smul' := fun c f ↦ by
-      simp only [coeff_smul, smul_eq_mul, mul_div_assoc, Finset.smul_sum, RingHom.id_apply]
+      simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_div_assoc, Finset.smul_sum,
+        RingHom.id_apply]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [← smul_eq_mul, ← smul_monomial] }
 
@@ -598,7 +642,7 @@ theorem coeff_polarize {I K : Type*} [Field K] [Fintype I] (κ : I → ℕ)
   rw [polarize_def, coeff_sum]; simp_rw [coeff_monomial]
   by_cases hm : (m : PolarizeIdx κ → ℕ) ≤ fun _ ↦ 1
   · have hmem : m ∈ finsuppIic (fun _ : PolarizeIdx κ ↦ 1) := mem_finsuppIic.mpr hm
-    rw [Finset.sum_eq_single m (fun b _ hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hne)
+    rw [Finset.sum_eq_single m (fun b _ hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne)
       (fun h ↦ absurd hmem h)]
     simp [hm]
   · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun h ↦ by
@@ -655,7 +699,7 @@ lemma mapDomain_sigmaFst_apply {I : Type*} {κ : I → ℕ}
   let T : Finset (PolarizeIdx κ) := m.support ∪ Finset.univ.map emb
   have hsub : m.support ⊆ T := Finset.subset_union_left
   rw [Finsupp.mapDomain, Finsupp.sum_of_support_subset m hsub _ (fun _ _ ↦ Finsupp.single_zero _),
-    Finset.sum_apply']
+    sum_apply]
   have hfib : (∑ w ∈ T, (Finsupp.single w.1 (m w) : I →₀ ℕ) i) =
       ∑ w ∈ T.filter (fun w : PolarizeIdx κ ↦ w.1 = i), m w := by
     rw [Finset.sum_filter]
@@ -737,13 +781,14 @@ theorem rename_sigmaFst_polarize {I K : Type*} [Field K] [CharZero K] [Fintype I
   rw [polarize_def, map_sum, coeff_sum]
   simp_rw [rename_monomial, coeff_monomial]
   have hsum : (∑ x ∈ finsuppIic (fun _ : PolarizeIdx κ ↦ 1),
-      if x.mapDomain Sigma.fst = α then
+      if α = x.mapDomain Sigma.fst then
         f.coeff (x.mapDomain Sigma.fst) / ∏ i : I, ((κ i).choose ((x.mapDomain Sigma.fst) i) : K)
       else 0) =
       ∑ _x ∈ (finsuppIic (fun _ : PolarizeIdx κ ↦ 1)).filter (fun x ↦ x.mapDomain Sigma.fst = α),
         (f.coeff α / ∏ i : I, ((κ i).choose (α i) : K)) := by
     rw [Finset.sum_filter]
-    exact Finset.sum_congr rfl fun x _ ↦ by split_ifs with h <;> [rw [h]; rfl]
+    exact Finset.sum_congr rfl fun x _ ↦ by
+      simp only [eq_comm (a := α)]; split_ifs with h <;> [rw [h]; rfl]
   rw [hsum, Finset.sum_const, nsmul_eq_mul]
   by_cases hα : α ∈ f.support
   · have hle : (α : I → ℕ) ≤ κ := (hasDegBound_iff.mp hb) α hα
@@ -785,19 +830,13 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
     simp_rw [coeff_monomial, smul_monomial, smul_eq_mul, mul_one]
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    by_cases h1 : α₀ = m.mapDomain Sigma.fst
-    · have h2 : m.mapDomain Sigma.fst = α₀ := h1.symm
-      rw [ite_eq_left_iff.mpr (fun h ↦ absurd h1 h),
-        ite_eq_left_iff.mpr (fun h ↦ absurd h2 h), h2, inv_eq_one_div]
-    · have h2 : m.mapDomain Sigma.fst ≠ α₀ := fun h ↦ h1 h.symm
-      rw [ite_eq_right_iff.mpr (fun h ↦ absurd h h1),
-        ite_eq_right_iff.mpr (fun h ↦ absurd h h2), zero_div, monomial_zero]
+    by_cases h : m.mapDomain Sigma.fst = α₀ <;> simp [h]
   change eval x (polarize κ (monomial α₀ (1 : ℝ))) ≤ eval y (monomial α₀ 1)
   rw [hpol_eq, smul_eq_C_mul, map_mul, eval_C, map_sum]
   by_cases hui : u = i
   · subst hui
     have hα_single : α₀ = Finsupp.single u 2 := by
-      ext v; simp only [α₀, Finsupp.add_apply, Finsupp.single_apply]; split_ifs <;> omega
+      ext v; simp only [α₀, add_apply, Finsupp.single_apply]; split_ifs <;> omega
     have hκ2 : 2 ≤ κ u := by simpa [hα_single] using hle_κ u
     have hprod_choose : (∏ v : I, ((κ v).choose (α₀ v) : ℝ)) =
         (κ u : ℝ) * ((κ u : ℝ) - 1) / 2 := by
@@ -823,9 +862,9 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
         have hw_ne : (⟨u, p.1⟩ : PolarizeIdx κ) ≠ ⟨u, p.2⟩ :=
           fun h ↦ hne (eq_of_heq (Sigma.mk.inj h).2)
         refine Finset.mem_filter.mpr ⟨mem_finsuppIic.mpr fun w ↦ ?_, ?_⟩
-        · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
-          by_cases h1 : (⟨u, p.1⟩ : PolarizeIdx κ) = w
-          · subst h1; simp [hw_ne.symm]
+        · simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
+          by_cases h1 : w = ⟨u, p.1⟩
+          · subst h1; simp [hw_ne]
           · simp [h1]; split_ifs <;> omega
         · rw [Finsupp.mapDomain_add, Finsupp.mapDomain_single, Finsupp.mapDomain_single]
       · have hlt1 := (Finset.mem_filter.mp hp₁).2
@@ -836,7 +875,7 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
         have hne12 : (⟨u, p₁.1⟩ : PolarizeIdx κ) ≠ ⟨u, p₁.2⟩ := hw12.symm
         have hr1 : (Finsupp.single (⟨u, p₁.1⟩ : PolarizeIdx κ) 1 +
             Finsupp.single (⟨u, p₁.2⟩ : PolarizeIdx κ) 1 : PolarizeIdx κ →₀ ℕ) w₁ = 1 := by
-          rw [Finsupp.add_apply]
+          rw [add_apply]
           have h1 : (Finsupp.single (⟨u, p₁.1⟩ : PolarizeIdx κ) 1) w₁ = 1 := by
             change (Finsupp.single (⟨u, p₁.1⟩ : PolarizeIdx κ) 1) ⟨u, p₁.1⟩ = 1
             exact Finsupp.single_eq_same
@@ -846,7 +885,7 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
           rw [h1, h2]
         have hr2 : (Finsupp.single (⟨u, p₁.1⟩ : PolarizeIdx κ) 1 +
             Finsupp.single (⟨u, p₁.2⟩ : PolarizeIdx κ) 1 : PolarizeIdx κ →₀ ℕ) w₂ = 1 := by
-          rw [Finsupp.add_apply]
+          rw [add_apply]
           have h1 : (Finsupp.single (⟨u, p₁.1⟩ : PolarizeIdx κ) 1) w₂ = 0 := by
             change (Finsupp.single (⟨u, p₁.1⟩ : PolarizeIdx κ) 1) ⟨u, p₁.2⟩ = 0
             exact Finsupp.single_eq_of_ne hne12.symm
@@ -859,13 +898,13 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
           by_contra hno; push Not at hno
           have ha : w₁ ≠ ⟨u, p₂.1⟩ := fun h ↦ hno.1 (eq_of_heq (Sigma.mk.inj h).2)
           have hb : w₁ ≠ ⟨u, p₂.2⟩ := fun h ↦ hno.2 (eq_of_heq (Sigma.mk.inj h).2)
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne ha, Finsupp.single_eq_of_ne hb] at hr1
+          rw [add_apply, Finsupp.single_eq_of_ne ha, Finsupp.single_eq_of_ne hb] at hr1
           omega
         have hc2 : p₁.2 = p₂.1 ∨ p₁.2 = p₂.2 := by
           by_contra hno; push Not at hno
           have ha : w₂ ≠ ⟨u, p₂.1⟩ := fun h ↦ hno.1 (eq_of_heq (Sigma.mk.inj h).2)
           have hb : w₂ ≠ ⟨u, p₂.2⟩ := fun h ↦ hno.2 (eq_of_heq (Sigma.mk.inj h).2)
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne ha, Finsupp.single_eq_of_ne hb] at hr2
+          rw [add_apply, Finsupp.single_eq_of_ne ha, Finsupp.single_eq_of_ne hb] at hr2
           omega
         ext <;> [skip; skip]
         · rcases hc1 with h1 | h1 <;> rcases hc2 with h2 | h2 <;> omega
@@ -897,18 +936,17 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
           have hmemT : s ∈ T ↔ s = r₁ ∨ s = r₂ := by rw [hT_eq]; simp
           simp only [T, Finset.mem_filter, Finset.mem_univ, true_and] at hmemT
           have hs_le : m ⟨v, s⟩ ≤ 1 := hle1 ⟨v, s⟩
-          simp only [Finsupp.add_apply, Finsupp.single_apply]
-          have h1 : (⟨v, r₁⟩ : PolarizeIdx κ) = ⟨v, s⟩ ↔ r₁ = s :=
+          simp only [add_apply, Finsupp.single_apply]
+          have h1 : (⟨v, s⟩ : PolarizeIdx κ) = ⟨v, r₁⟩ ↔ s = r₁ :=
             ⟨fun h ↦ eq_of_heq (Sigma.mk.inj h).2, fun h ↦ by subst h; rfl⟩
-          have h2 : (⟨v, r₂⟩ : PolarizeIdx κ) = ⟨v, s⟩ ↔ r₂ = s :=
+          have h2 : (⟨v, s⟩ : PolarizeIdx κ) = ⟨v, r₂⟩ ↔ s = r₂ :=
             ⟨fun h ↦ eq_of_heq (Sigma.mk.inj h).2, fun h ↦ by subst h; rfl⟩
           simp only [h1, h2]
-          by_cases hs1 : r₁ = s
-          · subst hs1; simp [hr12.ne', hmemT.mpr (Or.inl rfl)]
-          · by_cases hs2 : r₂ = s
+          by_cases hs1 : s = r₁
+          · subst hs1; simp [hr12.ne, hmemT.mpr (Or.inl rfl)]
+          · by_cases hs2 : s = r₂
             · subst hs2; simp [hs1, hmemT.mpr (Or.inr rfl)]
-            · have hnot : m ⟨v, s⟩ ≠ 1 := fun h ↦
-                (hmemT.mp h).elim (fun e ↦ hs1 e.symm) (fun e ↦ hs2 e.symm)
+            · have hnot : m ⟨v, s⟩ ≠ 1 := fun h ↦ (hmemT.mp h).elim hs1 hs2
               simp [hs1, hs2]; omega
         · have hsum0 : ∑ t : Fin (κ v), m ⟨v, t⟩ = 0 := by
             rw [← mapDomain_sigmaFst_apply, hm_map, hα_single, Finsupp.single_eq_of_ne hvu]
@@ -918,7 +956,7 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
           have hn1 : (⟨v, s⟩ : PolarizeIdx κ) ≠ ⟨u, r₁⟩ := fun h ↦ hvu (Sigma.mk.inj h).1
           have hn2 : (⟨v, s⟩ : PolarizeIdx κ) ≠ ⟨u, r₂⟩ := fun h ↦ hvu (Sigma.mk.inj h).1
           dsimp only
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hn1, Finsupp.single_eq_of_ne hn2,
+          rw [add_apply, Finsupp.single_eq_of_ne hn1, Finsupp.single_eq_of_ne hn2,
             add_zero, hm0]
       · rw [← mul_one (1 : ℝ), ← monomial_mul_monomial, map_mul, ← X, ← X, eval_X, eval_X]
     have hpair_id : 2 * ∑ p ∈ P, x ⟨u, p.1⟩ * x ⟨u, p.2⟩ =
@@ -989,10 +1027,10 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
   · have hiu : i ≠ u := fun h ↦ hui h.symm
     have hκi : 1 ≤ κ i := by
       have hi_le : α₀ i ≤ κ i := hle_κ i
-      simp only [α₀, Finsupp.add_apply, Finsupp.single_eq_same] at hi_le; omega
+      simp only [α₀, add_apply, Finsupp.single_eq_same] at hi_le; omega
     have hκu : 1 ≤ κ u := by
       have hu_le : α₀ u ≤ κ u := hle_κ u
-      simp only [α₀, Finsupp.add_apply, Finsupp.single_eq_same] at hu_le; omega
+      simp only [α₀, add_apply, Finsupp.single_eq_same] at hu_le; omega
     have hprod_choose :
         (∏ v : I, ((κ v).choose (α₀ v) : ℝ)) = (κ i : ℝ) * (κ u : ℝ) := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
@@ -1004,16 +1042,16 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
           have hvi' := (Finset.mem_erase.mp hvi).1
           rw [show α₀ v = 0 by
             change (Finsupp.single i 1 + Finsupp.single u 1 : I →₀ ℕ) v = 0
-            rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hvi',
+            rw [add_apply, Finsupp.single_eq_of_ne hvi',
               Finsupp.single_eq_of_ne hvu, add_zero],
             Nat.choose_zero_right, Nat.cast_one]
       rw [hrest, mul_one]
       have hi_val : α₀ i = 1 := by
         change (Finsupp.single i 1 + Finsupp.single u 1 : I →₀ ℕ) i = 1
-        rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hiu, add_zero]
+        rw [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hiu, add_zero]
       have hu_val : α₀ u = 1 := by
         change (Finsupp.single i 1 + Finsupp.single u 1 : I →₀ ℕ) u = 1
-        rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hui, Finsupp.single_eq_same, zero_add]
+        rw [add_apply, Finsupp.single_eq_of_ne hui, Finsupp.single_eq_same, zero_add]
       rw [hi_val, hu_val, Nat.choose_one_right, Nat.choose_one_right]
     have hS_sum : (∑ m ∈ S, eval x (monomial m (1 : ℝ))) =
         (∑ r : Fin (κ i), x ⟨i, r⟩) * (∑ s : Fin (κ u), x ⟨u, s⟩) := by
@@ -1025,9 +1063,9 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
       · have hw_ne : (⟨i, p.1⟩ : PolarizeIdx κ) ≠ ⟨u, p.2⟩ :=
           fun h ↦ hui (Sigma.mk.inj h).1.symm
         refine Finset.mem_filter.mpr ⟨mem_finsuppIic.mpr fun w ↦ ?_, ?_⟩
-        · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
-          by_cases h1 : (⟨i, p.1⟩ : PolarizeIdx κ) = w
-          · subst h1; simp [hw_ne.symm]
+        · simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
+          by_cases h1 : w = ⟨i, p.1⟩
+          · subst h1; simp [hw_ne]
           · simp [h1]; split_ifs <;> omega
         · rw [Finsupp.mapDomain_add, Finsupp.mapDomain_single, Finsupp.mapDomain_single]
       · have hr : p₁.1 = p₂.1 := by
@@ -1039,7 +1077,7 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
             fun h ↦ hne (eq_of_heq (Sigma.mk.inj h).2)
           have hw3 : (⟨i, p₁.1⟩ : PolarizeIdx κ) ≠ ⟨u, p₂.2⟩ :=
             fun h ↦ hiu (Sigma.mk.inj h).1
-          rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.single_eq_same,
+          rw [add_apply, add_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne hw1, Finsupp.single_eq_of_ne hw2,
             Finsupp.single_eq_of_ne hw3] at hval
           omega
@@ -1052,7 +1090,7 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
             fun h ↦ hui (Sigma.mk.inj h).1
           have hw3 : (⟨u, p₁.2⟩ : PolarizeIdx κ) ≠ ⟨u, p₂.2⟩ :=
             fun h ↦ hne (eq_of_heq (Sigma.mk.inj h).2)
-          rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.single_eq_of_ne hw1,
+          rw [add_apply, add_apply, Finsupp.single_eq_of_ne hw1,
             Finsupp.single_eq_same, Finsupp.single_eq_of_ne hw2,
             Finsupp.single_eq_of_ne hw3] at hval
           omega
@@ -1061,22 +1099,22 @@ private lemma eval_polarize_deg_two_le {I : Type*} [Fintype I] (κ : I → ℕ) 
         have hsum_i : ∑ r : Fin (κ i), m ⟨i, r⟩ = 1 := by
           rw [← mapDomain_sigmaFst_apply, hm_map]
           change (Finsupp.single i 1 + Finsupp.single u 1 : I →₀ ℕ) i = 1
-          rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hiu, add_zero]
+          rw [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hiu, add_zero]
         have hsum_u : ∑ s : Fin (κ u), m ⟨u, s⟩ = 1 := by
           rw [← mapDomain_sigmaFst_apply, hm_map]
           change (Finsupp.single i 1 + Finsupp.single u 1 : I →₀ ℕ) u = 1
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hui, Finsupp.single_eq_same, zero_add]
+          rw [add_apply, Finsupp.single_eq_of_ne hui, Finsupp.single_eq_same, zero_add]
         obtain ⟨r, _, hr_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by omega : ∑ r, m ⟨i, r⟩ ≠ 0)
         obtain ⟨s, _, hs_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by omega : ∑ s, m ⟨u, s⟩ ≠ 0)
         refine ⟨(r, s), by simp, ?_⟩
         have hle_m : Finsupp.single (⟨i, r⟩ : PolarizeIdx κ) 1 + Finsupp.single ⟨u, s⟩ 1 ≤ m :=
           fun w ↦ by
-            simp only [Finsupp.add_apply, Finsupp.single_apply]
+            simp only [add_apply, Finsupp.single_apply]
             have hw_ne : (⟨i, r⟩ : PolarizeIdx κ) ≠ ⟨u, s⟩ :=
               fun h ↦ hui (Sigma.mk.inj h).1.symm
-            by_cases h1 : (⟨i, r⟩ : PolarizeIdx κ) = w
-            · subst h1; simp only [↓reduceIte, hw_ne.symm]; omega
-            · by_cases h2 : (⟨u, s⟩ : PolarizeIdx κ) = w
+            by_cases h1 : w = ⟨i, r⟩
+            · subst h1; simp only [↓reduceIte, hw_ne]; omega
+            · by_cases h2 : w = ⟨u, s⟩
               · subst h2; simp only [h1, ↓reduceIte]; omega
               · simp [h1, h2]
         have hm_deg : m.degree = 2 := by
@@ -1131,10 +1169,10 @@ private lemma isMConvex_polarize_support {I : Type*} [Fintype I] (κ : I → ℕ
     classical
     have hw₁₂ : w₁ ≠ w₂ := fun h ↦ by subst h; omega
     have hav : a v ≤ 1 := ha1 v
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-    by_cases hv1 : w₁ = v
-    · subst hv1; simp [hw₁₂.symm, haw₁]
-    · by_cases hv2 : w₂ = v
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+    by_cases hv1 : v = w₁
+    · subst hv1; simp [hw₁₂, haw₁]
+    · by_cases hv2 : v = w₂
       · subst hv2; simp [hv1, haw₂]
       · simp [hv1, hv2, hav]
   by_cases hfib : ∃ r₂ : Fin (κ w₁.1), a ⟨w₁.1, r₂⟩ < b ⟨w₁.1, r₂⟩
@@ -1265,7 +1303,7 @@ private lemma pderiv_polarize_eq {I : Type*} [Fintype I] [DecidableEq I] (κ : I
   have hι_inj : Function.Injective ι := polarizeErase_injective κ w
   have hι_surj : ∀ v, v ≠ w → ∃ u, ι u = v := fun v hvw ↦ polarizeErase_surjective_ne κ w v hvw
   ext m
-  rw [coeff_pderiv, coeff_polarize, coeff_smul, smul_eq_mul]
+  rw [coeff_pderiv, coeff_polarize, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   have hadd_le1 : ((m + Finsupp.single w 1 : PolarizeIdx κ →₀ ℕ) : PolarizeIdx κ → ℕ) ≤
       (fun _ ↦ 1) ↔ ((m : PolarizeIdx κ → ℕ) ≤ fun _ ↦ 1) ∧ m w = 0 := by
     constructor
@@ -1275,7 +1313,7 @@ private lemma pderiv_polarize_eq {I : Type*} [Fintype I] [DecidableEq I] (κ : I
     · rintro ⟨hle, hmw0⟩ v
       by_cases hvw : v = w
       · subst hvw; simp [hmw0]
-      · rw [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne hvw, add_zero]
+      · rw [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne hvw, add_zero]
         exact hle v
   by_cases hcond : ((m : PolarizeIdx κ → ℕ) ≤ fun _ ↦ 1) ∧ m w = 0
   · obtain ⟨hm_le1, hmw0⟩ := hcond
@@ -1317,9 +1355,9 @@ private lemma pderiv_polarize_eq {I : Type*} [Fintype I] [DecidableEq I] (κ : I
             ∏ i ∈ Finset.univ.erase i₀, ((κ' i).choose (α i) : ℝ) :=
         Finset.prod_congr rfl fun i hi ↦ by
           have hne : i ≠ i₀ := Finset.ne_of_mem_erase hi
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero]
+          rw [add_apply, Finsupp.single_eq_of_ne hne, add_zero]
           simp [κ', hne]
-      rw [hrest, Finsupp.add_apply, Finsupp.single_eq_same,
+      rw [hrest, add_apply, Finsupp.single_eq_same,
         show κ' i₀ = κ i₀ - 1 by simp [κ']]
       have habs : (κ i₀).choose (α i₀ + 1) * (α i₀ + 1) = κ i₀ * (κ i₀ - 1).choose (α i₀) := by
         have h1 : (κ i₀ - 1 + 1).choose (α i₀ + 1) * (α i₀ + 1) =
@@ -1341,7 +1379,7 @@ private lemma pderiv_polarize_eq {I : Type*} [Fintype I] [DecidableEq I] (κ : I
         by_cases hi : i = i₀
         · subst hi; simp; omega
         · have hle_i := hα_le i
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hi, add_zero]
+          rw [add_apply, Finsupp.single_eq_of_ne hi, add_zero]
           simp only [κ', Function.update_of_ne hi] at hle_i; exact hle_i)).ne'
     have hp2_ne : (∏ i : I, ((κ' i).choose (α i) : ℝ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun i _ ↦ Nat.cast_ne_zero.mpr (Nat.choose_pos (hα_le i)).ne'
@@ -1371,14 +1409,14 @@ private lemma pderiv_polarize_eq {I : Type*} [Fintype I] [DecidableEq I] (κ : I
     refine Finset.sum_eq_zero fun n hn ↦ ?_
     rw [rename_monomial, coeff_monomial]
     refine ite_eq_right_iff.mpr fun hnm ↦ False.elim (hcond ⟨?_, ?_⟩)
-    · rw [← hnm]; intro v
+    · rw [hnm]; intro v
       by_cases hv : v ∈ Set.range ι
       · obtain ⟨u, rfl⟩ := hv
         change (Finsupp.mapDomain ι n) (ι u) ≤ (fun _ ↦ 1) (ι u)
         rw [Finsupp.mapDomain_apply_of_injective hι_inj]
         exact mem_finsuppIic.mp hn u
       · rw [Finsupp.mapDomain_of_notMem_range _ _ hv]; exact Nat.zero_le _
-    · rw [← hnm]
+    · rw [hnm]
       exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨u, hu⟩ ↦ hι_ne_w u hu
 
 /-- **Brändén–Huh Polarization Preservation Theorem**: if $f \in \mathbb{R}[x_i : i \in I]$ is
@@ -1429,7 +1467,25 @@ theorem IsLorentzian.polarize {I : Type*} [Fintype I] (κ : I → ℕ) {d : ℕ}
         ih (Function.update κ w.1 (κ w.1 - 1)) (hf.pderiv w.1) (hb.pderiv_update w.1)
       exact (hpol_pd.rename _).smul_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
 
+/-- **Product and Polarization Preservation of Lorentzian Polynomials**: for Lorentzian polynomials
+$f, g \in \mathbb{R}[x_i : i \in I]$ of degrees $d_1, d_2$ with coordinatewise degree bounds
+$\kappa_1, \kappa_2$, the product $f g$ is Lorentzian of degree $d_1 + d_2$ with degree bound
+$\kappa_1 + \kappa_2$, and its polarization $\Pi_{\kappa_1 + \kappa_2}(f g)$ is a multiaffine
+Lorentzian polynomial of degree $d_1 + d_2$ collapsing back to $f g$ under `Sigma.fst`. -/
+theorem product_polarization_preserves_lorentzian {I : Type*} [Fintype I]
+    {d₁ d₂ : ℕ} {κ₁ κ₂ : I → ℕ} {f g : MvPolynomial I ℝ}
+    (hf : f.IsLorentzian d₁) (hg : g.IsLorentzian d₂)
+    (hb₁ : HasDegBound κ₁ f) (hb₂ : HasDegBound κ₂ g) :
+    (f * g).IsLorentzian (d₁ + d₂) ∧
+      HasDegBound (κ₁ + κ₂) (f * g) ∧
+      (polarize (κ₁ + κ₂) (f * g)).IsLorentzian (d₁ + d₂) ∧
+      HasDegBound (fun _ ↦ 1) (polarize (κ₁ + κ₂) (f * g)) ∧
+      rename Sigma.fst (polarize (κ₁ + κ₂) (f * g)) = f * g :=
+  have hprod_lor := hf.mul hg
+  have hprod_deg := hb₁.mul hb₂
+  ⟨hprod_lor, hprod_deg, hprod_lor.polarize (κ₁ + κ₂) hprod_deg,
+    hasDegBound_one_polarize (κ₁ + κ₂) (f * g), rename_sigmaFst_polarize hprod_deg⟩
+
 end Polarization
 
 end MvPolynomial
-

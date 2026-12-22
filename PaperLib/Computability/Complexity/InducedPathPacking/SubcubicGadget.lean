@@ -24,6 +24,11 @@ proves polynomial-time computability of the vertex count, target, and encoded gr
 - `Computability.computableInPolyTime_coreNumVerts`,
   `Computability.computableInPolyTime_coreTargetK`,
   `Computability.computableInPolyTime_encodeCoreGraph`
+
+## References
+
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *Geodesic packing in graphs*, arXiv:2210.15325
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ private def coreAdj (I : ExactThreeCoverInstance) (u v : ℕ) : Bool :=
 
 /-- The subcubic bipartite twin-free gadget graph associated with `I`. -/
 def coreGraph (I : ExactThreeCoverInstance) : SimpleGraph (Fin (coreNumVerts I)) where
-  Adj u v := u ≠ v ∧ coreAdj I u.1 v.1 = true
+  Adj u v := u ≠ v ∧ coreAdj I u.val v.val = true
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, (Bool.or_comm (coreDirEdge I _ _) _).trans h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -168,17 +173,17 @@ private def elemTwoOut (d k : ℕ) : ℕ × ℕ :=
   if d = 3 then if k = 6 then (0, 3) else if k = 7 then (1, 4) else if k = 8 then (2, 5) else (3, 4)
   else if k = 3 then (2, 4) else if k = 6 then (5, 7) else (8, 10)
 
-private lemma elemTwoOut_spec : ∀ d : Fin 4, ∀ k : Fin 11, 1 ≤ d.1 →
-    isElemColor1 d.1 k.1 = true → (d.1 = 3 ∨ k.1 ≠ 1) →
-    let p := elemTwoOut d.1 k.1
+private lemma elemTwoOut_spec : ∀ d : Fin 4, ∀ k : Fin 11, 1 ≤ d.val →
+    isElemColor1 d.val k.val = true → (d.val = 3 ∨ k.val ≠ 1) →
+    let p := elemTwoOut d.val k.val
     p.1 < 11 ∧ p.2 < 11 ∧ p.1 ≠ p.2 ∧
-      elemIntDirBool d.1 k.1 p.1 = true ∧ elemIntDirBool d.1 k.1 p.2 = true := by decide
+      elemIntDirBool d.val k.val p.1 = true ∧ elemIntDirBool d.val k.val p.2 = true := by decide
 
 private def tripIntNbrs (k : ℕ) : List ℕ :=
   (List.range 6).filter fun j ↦ tripIntDirBool k j || tripIntDirBool j k
 
 private lemma tripIntNbrs_len : ∀ k : Fin 6,
-    (tripIntNbrs k.1).length ≤ (if k.1 < 3 then 2 else 3) := by decide
+    (tripIntNbrs k.val).length ≤ (if k.val < 3 then 2 else 3) := by decide
 
 private def elemHasExt (d k : ℕ) : Bool :=
   (decide (d = 3) && (decide (k = 6) || decide (k = 7) || decide (k = 8))) ||
@@ -187,54 +192,56 @@ private def elemHasExt (d k : ℕ) : Bool :=
 private def elemIntNbrs (d k : ℕ) : List ℕ :=
   (List.range 11).filter fun j ↦ elemIntDirBool d k j || elemIntDirBool d j k
 
-private lemma elemIntNbrs_len : ∀ d : Fin 4, ∀ k : Fin 11, 1 ≤ d.1 →
-    (elemIntNbrs d.1 k.1).length + (if elemHasExt d.1 k.1 then 1 else 0) ≤ 3 := by decide
+private lemma elemIntNbrs_len : ∀ d : Fin 4, ∀ k : Fin 11, 1 ≤ d.val →
+    (elemIntNbrs d.val k.val).length + (if elemHasExt d.val k.val then 1 else 0) ≤ 3 := by decide
 
-private lemma elemHasExt_pOff : ∀ d : Fin 4, ∀ t : Fin 3, 1 ≤ d.1 → t.1 < d.1 →
-    elemHasExt d.1 (pOff d.1 t.1) = true := by decide
+private lemma elemHasExt_pOff : ∀ d : Fin 4, ∀ t : Fin 3, 1 ≤ d.val → t.val < d.val →
+    elemHasExt d.val (pOff d.val t.val) = true := by decide
 
-private lemma tripIntDirBool_props : ∀ k₁ k₂ : Fin 6, tripIntDirBool k₁.1 k₂.1 = true →
-    4 ≤ k₁.1 ∧ k₂.1 < 4 := by decide
+private lemma tripIntDirBool_props : ∀ k₁ k₂ : Fin 6, tripIntDirBool k₁.val k₂.val = true →
+    4 ≤ k₁.val ∧ k₂.val < 4 := by decide
 
-private lemma tripIntDirBool_two : ∀ k : Fin 6, 4 ≤ k.1 →
-    ∃ a b : Fin 6, a ≠ b ∧ tripIntDirBool k.1 a.1 = true ∧ tripIntDirBool k.1 b.1 = true := by
+private lemma tripIntDirBool_two : ∀ k : Fin 6, 4 ≤ k.val →
+    ∃ a b : Fin 6, a ≠ b ∧ tripIntDirBool k.val a.val = true ∧
+        tripIntDirBool k.val b.val = true := by
   decide
 
-private lemma elemIntDirBool_props : ∀ d : Fin 4, ∀ k₁ k₂ : Fin 11, 1 ≤ d.1 →
-    elemIntDirBool d.1 k₁.1 k₂.1 = true →
-    isElemColor1 d.1 k₁.1 = true ∧ isElemColor1 d.1 k₂.1 = false := by decide
+private lemma elemIntDirBool_props : ∀ d : Fin 4, ∀ k₁ k₂ : Fin 11, 1 ≤ d.val →
+    elemIntDirBool d.val k₁.val k₂.val = true →
+    isElemColor1 d.val k₁.val = true ∧ isElemColor1 d.val k₂.val = false := by decide
 
 private lemma elemIntDirBool_one_zero :
-    ∀ d : Fin 4, 1 ≤ d.1 → d.1 ≠ 3 → elemIntDirBool d.1 1 0 = true := by decide
+    ∀ d : Fin 4, 1 ≤ d.val → d.val ≠ 3 → elemIntDirBool d.val 1 0 = true := by decide
 
 private lemma off_bounds : ∀ d : Fin 4, ∀ t : Fin 3,
-    lOff d.1 t.1 < 11 ∧ pOff d.1 t.1 < 11 ∧ xOff d.1 t.1 < 11 := by decide
+    lOff d.val t.val < 11 ∧ pOff d.val t.val < 11 ∧ xOff d.val t.val < 11 := by decide
 
 private lemma off_distinct : ∀ d : Fin 4, ∀ t : Fin 3,
-    lOff d.1 t.1 ≠ pOff d.1 t.1 ∧ lOff d.1 t.1 ≠ xOff d.1 t.1 ∧
-      pOff d.1 t.1 ≠ xOff d.1 t.1 := by decide
+    lOff d.val t.val ≠ pOff d.val t.val ∧ lOff d.val t.val ≠ xOff d.val t.val ∧
+      pOff d.val t.val ≠ xOff d.val t.val := by decide
 
-private lemma lOff_ne_other : ∀ d : Fin 4, ∀ t₁ t₂ : Fin 3, t₁.1 < d.1 → t₂.1 < d.1 →
-    t₁ ≠ t₂ → lOff d.1 t₁.1 ≠ lOff d.1 t₂.1 ∧ lOff d.1 t₁.1 ≠ pOff d.1 t₂.1 ∧
-      lOff d.1 t₁.1 ≠ xOff d.1 t₂.1 := by decide
+private lemma lOff_ne_other : ∀ d : Fin 4, ∀ t₁ t₂ : Fin 3, t₁.val < d.val → t₂.val < d.val →
+    t₁ ≠ t₂ → lOff d.val t₁.val ≠ lOff d.val t₂.val ∧ lOff d.val t₁.val ≠ pOff d.val t₂.val ∧
+      lOff d.val t₁.val ≠ xOff d.val t₂.val := by decide
 
-private lemma off_color : ∀ d : Fin 4, ∀ t : Fin 3, 1 ≤ d.1 → t.1 < d.1 →
-    isElemColor1 d.1 (lOff d.1 t.1) = false ∧ isElemColor1 d.1 (pOff d.1 t.1) = true := by decide
+private lemma off_color : ∀ d : Fin 4, ∀ t : Fin 3, 1 ≤ d.val → t.val < d.val →
+    isElemColor1 d.val (lOff d.val t.val) = false ∧
+        isElemColor1 d.val (pOff d.val t.val) = true := by decide
 
-private lemma pOff_inj : ∀ d : Fin 4, ∀ t₁ t₂ : Fin 3, t₁.1 < d.1 → t₂.1 < d.1 →
-    pOff d.1 t₁.1 = pOff d.1 t₂.1 → t₁ = t₂ := by decide
+private lemma pOff_inj : ∀ d : Fin 4, ∀ t₁ t₂ : Fin 3, t₁.val < d.val → t₂.val < d.val →
+    pOff d.val t₁.val = pOff d.val t₂.val → t₁ = t₂ := by decide
 
 private lemma elemIntDirBool_lOff : ∀ d : Fin 4, ∀ t : Fin 3, ∀ k : Fin 11,
-    1 ≤ d.1 → t.1 < d.1 → elemIntDirBool d.1 k.1 (lOff d.1 t.1) = true →
-    k.1 = pOff d.1 t.1 := by decide
+    1 ≤ d.val → t.val < d.val → elemIntDirBool d.val k.val (lOff d.val t.val) = true →
+    k.val = pOff d.val t.val := by decide
 
 private lemma elemIntDirBool_pOff : ∀ d : Fin 4, ∀ t : Fin 3, ∀ k : Fin 11,
-    1 ≤ d.1 → t.1 < d.1 → elemIntDirBool d.1 (pOff d.1 t.1) k.1 = true →
-    k.1 = lOff d.1 t.1 ∨ (2 ≤ d.1 ∧ k.1 = xOff d.1 t.1) := by decide
+    1 ≤ d.val → t.val < d.val → elemIntDirBool d.val (pOff d.val t.val) k.val = true →
+    k.val = lOff d.val t.val ∨ (2 ≤ d.val ∧ k.val = xOff d.val t.val) := by decide
 
-private lemma lOff_pOff_adj : ∀ d : Fin 4, ∀ t : Fin 3, 1 ≤ d.1 → t.1 < d.1 →
-    (elemIntDirBool d.1 (lOff d.1 t.1) (pOff d.1 t.1) ||
-     elemIntDirBool d.1 (pOff d.1 t.1) (lOff d.1 t.1)) = true := by decide
+private lemma lOff_pOff_adj : ∀ d : Fin 4, ∀ t : Fin 3, 1 ≤ d.val → t.val < d.val →
+    (elemIntDirBool d.val (lOff d.val t.val) (pOff d.val t.val) ||
+     elemIntDirBool d.val (pOff d.val t.val) (lOff d.val t.val)) = true := by decide
 
 private lemma elem_div_mod (I : ExactThreeCoverInstance) (e o : ℕ) (ho : o < 11) :
     let b := 6 * coreM I; let v := b + 11 * e + o
@@ -318,7 +325,7 @@ private lemma coreDirEdge_color {I : ExactThreeCoverInstance} (hI : CoreX3C I) {
     simp only [isColor1, hvb, ↓reduceIte, decide_eq_false_iff_not]; dsimp [uVert] at hv; omega
 
 private lemma coreGraph_adj_iff {I : ExactThreeCoverInstance} (hI : CoreX3C I)
-    {u v : Fin (coreNumVerts I)} : (coreGraph I).Adj u v ↔ coreAdj I u.1 v.1 = true := by
+    {u v : Fin (coreNumVerts I)} : (coreGraph I).Adj u v ↔ coreAdj I u.val v.val = true := by
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun heq ↦ ?_, h⟩⟩
   subst heq; simp only [coreAdj, Bool.or_self] at h
   have hc := coreDirEdge_color hI h; rw [hc.2.2.1] at hc; exact Bool.noConfusion hc.2.2.2
@@ -326,7 +333,7 @@ private lemma coreGraph_adj_iff {I : ExactThreeCoverInstance} (hI : CoreX3C I)
 /-- `coreGraph I` is bipartite whenever `CoreX3C I`. -/
 theorem coreGraph_isBipartite {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
     (coreGraph I).IsBipartite :=
-  ⟨SimpleGraph.Coloring.mk (fun v ↦ ⟨if isColor1 I v.1 then 1 else 0, by split_ifs <;> decide⟩)
+  ⟨SimpleGraph.Coloring.mk (fun v ↦ ⟨if isColor1 I v.val then 1 else 0, by split_ifs <;> decide⟩)
     fun {u v} hadj ↦ by
       rw [coreGraph_adj_iff hI, coreAdj, Bool.or_eq_true] at hadj
       rcases hadj with h | h <;> have hc := coreDirEdge_color hI h <;>
@@ -346,11 +353,11 @@ private lemma coreDirEdge_two_nbrs {I : ExactThreeCoverInstance} (hI : CoreX3C I
   by_cases hub : u < 6 * coreM I
   · simp only [isColor1, hub, ↓reduceIte, decide_eq_true_eq] at hc
     obtain ⟨a, b, hne, ha, hb⟩ := tripIntDirBool_two ⟨u % 6, Nat.mod_lt _ (by decide)⟩ hc
-    have mkT : ∀ c : Fin 6, tripIntDirBool (u % 6) c.1 = true →
-        coreDirEdge I u (6 * (u / 6) + c.1) = true := fun c hc' ↦ by
-      simp [coreDirEdge, dirEdgeTriple, hub, show 6 * (u / 6) + c.1 < 6 * coreM I by omega,
-        show (6 * (u / 6) + c.1) / 6 = u / 6 by omega,
-        show (6 * (u / 6) + c.1) % 6 = c.1 by omega, hc']
+    have mkT : ∀ c : Fin 6, tripIntDirBool (u % 6) c.val = true →
+        coreDirEdge I u (6 * (u / 6) + c.val) = true := fun c hc' ↦ by
+      simp [coreDirEdge, dirEdgeTriple, hub, show 6 * (u / 6) + c.val < 6 * coreM I by omega,
+        show (6 * (u / 6) + c.val) / 6 = u / 6 by omega,
+        show (6 * (u / 6) + c.val) % 6 = c.val by omega, hc']
     exact ⟨_, _, fun h ↦ hne (Fin.ext (by omega)), mkT a ha, mkT b hb⟩
   · have hbu : 6 * coreM I ≤ u := by omega
     have he_lt : (u - 6 * coreM I) / 11 < coreN I := by dsimp only [coreNumVerts] at hu; omega
@@ -384,10 +391,10 @@ theorem coreGraph_hasNoAdjacentTrueTwins {I : ExactThreeCoverInstance} (hI : Cor
   apply SimpleGraph.hasNoAdjacentTrueTwins_of_isBipartite_of_forall_adj_exists_nontrivial
     (coreGraph_isBipartite hI)
   intro u v hadj; rw [coreGraph_adj_iff hI, coreAdj, Bool.or_eq_true] at hadj
-  have pick : ∀ {x y : Fin (coreNumVerts I)}, coreDirEdge I x.1 y.1 = true →
+  have pick : ∀ {x y : Fin (coreNumVerts I)}, coreDirEdge I x.val y.val = true →
       ∃ w, (coreGraph I).Adj x w ∧ w ≠ y := fun {x y} hxy ↦ by
-    obtain ⟨w₁, w₂, hne, h1, h2⟩ := coreDirEdge_two_nbrs hI x.2 (coreDirEdge_color hI hxy).2.2.1
-    by_cases hw : w₁ = y.1
+    obtain ⟨w₁, w₂, hne, h1, h2⟩ := coreDirEdge_two_nbrs hI x.isLt (coreDirEdge_color hI hxy).2.2.1
+    by_cases hw : w₁ = y.val
     · exact ⟨⟨w₂, (coreDirEdge_color hI h2).2.1⟩,
         (coreGraph_adj_iff hI).mpr (by simp [coreAdj, h2]),
         fun h ↦ hne (hw.trans (congrArg Fin.val h).symm)⟩
@@ -400,10 +407,10 @@ theorem coreGraph_maxDeg_le {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
     (⟨coreNumVerts I, coreGraph I⟩ : SimpleGraph.FinGraph) ∈ maxDegLeFinGraphLanguage 3 := by
   classical
   rw [mem_maxDegLeFinGraphLanguage_iff]; intro v; dsimp only; let G := coreGraph I
-  by_cases hvb : v.1 < 6 * coreM I
+  by_cases hvb : v.val < 6 * coreM I
   · let S_int := (G.neighborFinset v).filter fun u ↦
-      (dirEdgeTriple I u.1 v.1 || dirEdgeTriple I v.1 u.1) = true
-    let S_ext := (G.neighborFinset v).filter fun u ↦ dirEdgeElemExt I u.1 v.1 = true
+      (dirEdgeTriple I u.val v.val || dirEdgeTriple I v.val u.val) = true
+    let S_ext := (G.neighborFinset v).filter fun u ↦ dirEdgeElemExt I u.val v.val = true
     have hunion : G.neighborFinset v = S_int ∪ S_ext := by
       ext u; refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
       · have hadj := (coreGraph_adj_iff hI).mp ((G.mem_neighborFinset v u).mp hu)
@@ -417,31 +424,31 @@ theorem coreGraph_maxDeg_le {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
         · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hu, he⟩)
       · rcases Finset.mem_union.mp hu with h | h <;> exact (Finset.mem_filter.mp h).1
     have hsub : S_int.image Fin.val ⊆
-        ((tripIntNbrs (v.1 % 6)).map (6 * (v.1 / 6) + ·)).toFinset := by
+        ((tripIntNbrs (v.val % 6)).map (6 * (v.val / 6) + ·)).toFinset := by
       intro x hx; obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
       have ht := (Finset.mem_filter.mp hu).2
       simp only [dirEdgeTriple, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at ht
-      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨u.1 % 6, List.mem_filter.mpr
+      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨u.val % 6, List.mem_filter.mpr
         ⟨List.mem_range.mpr (Nat.mod_lt _ (by decide)), ?_⟩, by rcases ht with h | h <;> omega⟩)
       rcases ht with h | h <;> simp [h.2]
-    have hlen := tripIntNbrs_len ⟨v.1 % 6, Nat.mod_lt _ (by decide)⟩; dsimp only at hlen
-    have hcard_int : S_int.card ≤ (if v.1 % 6 < 3 then 2 else 3) :=
+    have hlen := tripIntNbrs_len ⟨v.val % 6, Nat.mod_lt _ (by decide)⟩; dsimp only at hlen
+    have hcard_int : S_int.card ≤ (if v.val % 6 < 3 then 2 else 3) :=
       (Finset.card_image_of_injective _ Fin.val_injective).symm.trans_le
         ((Finset.card_le_card hsub).trans ((List.toFinset_card_le _).trans (by simpa using hlen)))
-    have hcard_ext : S_ext.card ≤ (if v.1 % 6 < 3 then 1 else 0) := by
-      by_cases h3 : v.1 % 6 < 3
+    have hcard_ext : S_ext.card ≤ (if v.val % 6 < 3 then 1 else 0) := by
+      by_cases h3 : v.val % 6 < 3
       · simp only [h3, ↓reduceIte]
         refine Finset.card_le_one.mpr fun u₁ hu₁ u₂ hu₂ ↦ ?_
         obtain ⟨_, hu₁v, t₁, ht₁, hv₁, _, _, ho₁⟩ :=
           dirEdgeElemExt_spec hI (Finset.mem_filter.mp hu₁).2
         obtain ⟨_, hu₂v, t₂, ht₂, hv₂, _, _, ho₂⟩ :=
           dirEdgeElemExt_spec hI (Finset.mem_filter.mp hu₂).2
-        have hel₁ : (u₁.1 - 6 * coreM I) / 11 < coreN I := by dsimp [coreNumVerts] at hu₁v; omega
-        have hel₂ : (u₂.1 - 6 * coreM I) / 11 < coreN I := by dsimp [coreNumVerts] at hu₂v; omega
+        have hel₁ : (u₁.val - 6 * coreM I) / 11 < coreN I := by dsimp [coreNumVerts] at hu₁v; omega
+        have hel₂ : (u₂.val - 6 * coreM I) / 11 < coreN I := by dsimp [coreNumVerts] at hu₂v; omega
         obtain ⟨_, _⟩ := occJ_lt_and_occR_lt hI hel₁ ht₁
         obtain ⟨_, _⟩ := occJ_lt_and_occR_lt hI hel₂ ht₂
-        have heqv : uVert I ((u₁.1 - 6 * coreM I) / 11) t₁ =
-            uVert I ((u₂.1 - 6 * coreM I) / 11) t₂ := hv₁.symm.trans hv₂
+        have heqv : uVert I ((u₁.val - 6 * coreM I) / 11) t₁ =
+            uVert I ((u₂.val - 6 * coreM I) / 11) t₂ := hv₁.symm.trans hv₂
         dsimp only [uVert] at heqv
         obtain ⟨heq, rfl⟩ := occ_inj hI hel₁ hel₂ ht₁ ht₂ (by omega) (by omega)
         rw [← heq] at ho₂; exact Fin.ext (by omega)
@@ -452,10 +459,11 @@ theorem coreGraph_maxDeg_le {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
         dsimp only [uVert] at hv; omega
     exact (hunion ▸ Finset.card_union_le S_int S_ext).trans
       (by split_ifs at hcard_int hcard_ext <;> omega)
-  · let b := 6 * coreM I; let e := (v.1 - b) / 11; let k := (v.1 - b) % 11; let base := b + 11 * e
+  · let b := 6 * coreM I; let e := (v.val - b) / 11; let k := (v.val - b) % 11; let base :=
+      b + 11 * e
     let S_int := (G.neighborFinset v).filter fun u ↦
-      (dirEdgeElemInt I u.1 v.1 || dirEdgeElemInt I v.1 u.1) = true
-    let S_ext := (G.neighborFinset v).filter fun u ↦ dirEdgeElemExt I v.1 u.1 = true
+      (dirEdgeElemInt I u.val v.val || dirEdgeElemInt I v.val u.val) = true
+    let S_ext := (G.neighborFinset v).filter fun u ↦ dirEdgeElemExt I v.val u.val = true
     have hunion : G.neighborFinset v = S_int ∪ S_ext := by
       ext u; refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
       · have hadj := (coreGraph_adj_iff hI).mp ((G.mem_neighborFinset v u).mp hu)
@@ -474,7 +482,7 @@ theorem coreGraph_maxDeg_le {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
       intro x hx; obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
       have hi := (Finset.mem_filter.mp hu).2
       simp only [dirEdgeElemInt, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hi
-      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨(u.1 - b) % 11, List.mem_filter.mpr
+      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨(u.val - b) % 11, List.mem_filter.mpr
         ⟨List.mem_range.mpr (Nat.mod_lt _ (by decide)), ?_⟩, by
           rcases hi with h | h <;> dsimp only [base, e, b] at h ⊢ <;> omega⟩)
       rcases hi with h | h <;> dsimp only [e, k, b] at h ⊢
@@ -492,8 +500,8 @@ theorem coreGraph_maxDeg_le {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
         obtain ⟨_, _, t₂, ht₂, hu₂v, _, _, ho₂⟩ :=
           dirEdgeElemExt_spec hI (Finset.mem_filter.mp hu₂).2
         change t₁ < degE I e at ht₁; change t₂ < degE I e at ht₂
-        change (v.1 - b) % 11 = pOff (degE I e) t₁ at ho₁
-        change (v.1 - b) % 11 = pOff (degE I e) t₂ at ho₂
+        change (v.val - b) % 11 = pOff (degE I e) t₁ at ho₁
+        change (v.val - b) % 11 = pOff (degE I e) t₂ at ho₂
         have hd := degE_pos_le_three I e
         have ht_eq : t₁ = t₂ := congrArg Fin.val (pOff_inj ⟨degE I e, by omega⟩
           ⟨t₁, by omega⟩ ⟨t₂, by omega⟩ ht₁ ht₂ (ho₁.symm.trans ho₂))
@@ -502,7 +510,7 @@ theorem coreGraph_maxDeg_le {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
           Finset.eq_empty_iff_forall_notMem]
         intro u hu
         obtain ⟨_, _, t, ht, _, _, _, ho⟩ := dirEdgeElemExt_spec hI (Finset.mem_filter.mp hu).2
-        change t < degE I e at ht; change (v.1 - b) % 11 = pOff (degE I e) t at ho
+        change t < degE I e at ht; change (v.val - b) % 11 = pOff (degE I e) t at ho
         have hd := degE_pos_le_three I e
         have hok := elemHasExt_pOff ⟨degE I e, by omega⟩ ⟨t, by omega⟩ hd.1 ht
         dsimp only at hok; rw [← ho] at hok; exact hext hok
@@ -642,9 +650,9 @@ private def elemOffTripleOk (d t o : ℕ) : Bool :=
 
 private lemma elemOffTripleOk_eq_true :
     ∀ d : Fin 4, ∀ t : Fin 3, ∀ o : Fin 11,
-      !(decide (1 ≤ d.1) && decide (t.1 < d.1) &&
-          decide (o.1 ≠ lOff d.1 t.1) && decide (o.1 ≠ pOff d.1 t.1)) ||
-        elemOffTripleOk d.1 t.1 o.1 = true := by decide
+      !(decide (1 ≤ d.val) && decide (t.val < d.val) &&
+          decide (o.val ≠ lOff d.val t.val) && decide (o.val ≠ pOff d.val t.val)) ||
+        elemOffTripleOk d.val t.val o.val = true := by decide
 
 private lemma elemOffTriple_spec {d t o : ℕ} (hd1 : 1 ≤ d) (hd : d ≤ 3) (ht : t < d)
     (ho : o < 11) (hol : o ≠ lOff d t) (hop : o ≠ pOff d t) :
@@ -666,9 +674,9 @@ private def tripOffTriple (inC : Bool) (r : ℕ) : ℕ × ℕ × ℕ :=
   else if r = 0 ∨ r = 1 ∨ r = 4 then (0, 4, 1) else (3, 5, 2)
 
 private lemma tripOffTriple_spec :
-    ∀ (inC : Bool) (r : Fin 6), (inC = true → 3 ≤ r.1) →
-      let p := tripOffTriple inC r.1
-      (r.1 = p.1 ∨ r.1 = p.2.1 ∨ r.1 = p.2.2) ∧ p.1 < 6 ∧ p.2.1 < 6 ∧ p.2.2 < 6 ∧
+    ∀ (inC : Bool) (r : Fin 6), (inC = true → 3 ≤ r.val) →
+      let p := tripOffTriple inC r.val
+      (r.val = p.1 ∨ r.val = p.2.1 ∨ r.val = p.2.2) ∧ p.1 < 6 ∧ p.2.1 < 6 ∧ p.2.2 < 6 ∧
       (inC = true → 3 ≤ p.1 ∧ 3 ≤ p.2.1 ∧ 3 ≤ p.2.2) ∧
       (tripIntDirBool p.1 p.2.1 || tripIntDirBool p.2.1 p.1) = true ∧
       (tripIntDirBool p.2.1 p.2.2 || tripIntDirBool p.2.2 p.2.1) = true ∧
@@ -839,11 +847,11 @@ theorem coreGraph_pack_forward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
         rcases hvmem with h | h | h <;> [left; (right; left); (right; right)] <;>
           dsimp only [B] <;> rw [← h] <;> exact hvdiv
   let mkV : Fin nV → Σ u w : Fin nV, (coreGraph I).Walk u w := fun v ↦
-    mkCoreP3 hI (tripleOf v.1) (let h := hvalid v.1 v.2; ⟨h.2.1, h.2.2.1, h.2.2.2.1,
+    mkCoreP3 hI (tripleOf v.val) (let h := hvalid v.val v.isLt; ⟨h.2.1, h.2.2.1, h.2.2.2.1,
       h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩)
   let ℱ := Finset.univ.image mkV
   have hmkV_eq : ∀ v w : Fin nV, w ∈ (mkV v).2.2.support → mkV w = mkV v := fun v w hw ↦ by
-    have hv := hvalid v.1 v.2; dsimp only [mkV, mkCoreP3] at hw
+    have hv := hvalid v.val v.isLt; dsimp only [mkV, mkCoreP3] at hw
     simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
       List.mem_cons, List.not_mem_nil, or_false, Fin.ext_iff] at hw
     apply mkCoreP3_congr
@@ -865,7 +873,7 @@ theorem coreGraph_pack_forward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
     dsimp only [mkV, mkCoreP3]
     simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
       List.mem_cons, List.not_mem_nil, or_false]
-    rcases (hvalid v.1 v.2).1 with h | h | h <;> [left; (right; left); (right; right)] <;>
+    rcases (hvalid v.val v.isLt).1 with h | h | h <;> [left; (right; left); (right; right)] <;>
       exact Fin.ext h
   have hsum := sum_support_card_of_packing hℱ
   rw [hbi, Finset.card_univ, Fintype.card_fin] at hsum
@@ -876,12 +884,12 @@ theorem coreGraph_pack_forward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
   exact (show ℱ.card = coreTargetK I by omega) ▸ SimpleGraph.card_le_inducedP3PackingNum hℱ
 
 private lemma block_filter_card {n b k m : ℕ} (hk : 0 < k) (hb : b + k * (m + 1) ≤ n) :
-    (Finset.univ.filter fun v : Fin n ↦ b ≤ v.1 ∧ (v.1 - b) / k = m).card = k :=
-  calc _ = (Finset.range k).card := Finset.card_bij (fun v _ ↦ (v.1 - b) % k)
+    (Finset.univ.filter fun v : Fin n ↦ b ≤ v.val ∧ (v.val - b) / k = m).card = k :=
+  calc _ = (Finset.range k).card := Finset.card_bij (fun v _ ↦ (v.val - b) % k)
         (fun _ _ ↦ Finset.mem_range.mpr (Nat.mod_lt _ hk))
         (fun v₁ hv₁ v₂ hv₂ heq ↦ by
           have h1 := (Finset.mem_filter.mp hv₁).2; have h2 := (Finset.mem_filter.mp hv₂).2
-          have d1 := Nat.div_add_mod (v₁.1 - b) k; have d2 := Nat.div_add_mod (v₂.1 - b) k
+          have d1 := Nat.div_add_mod (v₁.val - b) k; have d2 := Nat.div_add_mod (v₂.val - b) k
           rw [h1.2, heq] at d1; rw [h2.2] at d2; exact Fin.ext (by omega))
         (fun r hr ↦ let hr' := Finset.mem_range.mp hr
           ⟨⟨b + k * m + r, by rw [Nat.mul_add_one] at hb; omega⟩,
@@ -895,12 +903,12 @@ private lemma block_filter_card {n b k m : ℕ} (hk : 0 < k) (hb : b + k * (m + 
 private lemma lVert_unique_nbr {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e t : ℕ}
     (he : e < coreN I) (ht : t < degE I e) {w : Fin (coreNumVerts I)}
     (hadj : (coreGraph I).Adj ⟨lVert I e t, (lVert_spec he ht).2.1⟩ w) :
-    w.1 = pVert I e t := by
+    w.val = pVert I e t := by
   have hdm := lVert_spec he ht; have hdeg := degE_pos_le_three I e
   have hoc := off_color ⟨degE I e, by omega⟩ ⟨t, by omega⟩ hdeg.1 ht; dsimp only at hoc
   have hcol : isColor1 I (lVert I e t) = false := by
     simp [isColor1, show ¬ lVert I e t < 6 * coreM I by omega, hdm.2.2.1, hdm.2.2.2, hoc.1]
-  have hdir : coreDirEdge I w.1 (lVert I e t) = true := by
+  have hdir : coreDirEdge I w.val (lVert I e t) = true := by
     rw [coreGraph_adj_iff hI, coreAdj, Bool.or_eq_true] at hadj
     exact hadj.resolve_left fun h ↦
       Bool.noConfusion ((coreDirEdge_color hI h).2.2.1.symm.trans hcol)
@@ -910,7 +918,7 @@ private lemma lVert_unique_nbr {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e
     rcases hi with ⟨⟨⟨⟨⟨hbw, _⟩, _⟩, _⟩, hblk⟩, hc⟩
     rw [hdm.2.2.1] at hblk; rw [hblk, hdm.2.2.2] at hc
     have hk := elemIntDirBool_lOff ⟨degE I e, by omega⟩ ⟨t, by omega⟩
-      ⟨(w.1 - 6 * coreM I) % 11, Nat.mod_lt _ (by decide)⟩ hdeg.1 ht hc
+      ⟨(w.val - 6 * coreM I) % 11, Nat.mod_lt _ (by decide)⟩ hdeg.1 ht hc
     dsimp only at hk; dsimp only [pVert]; omega
   · exfalso; obtain ⟨_, _, _, _, hv, _⟩ := dirEdgeElemExt_spec hI hext
     dsimp [uVert] at hv; omega
@@ -918,12 +926,12 @@ private lemma lVert_unique_nbr {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e
 private lemma pVert_nbrs {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e t : ℕ}
     (he : e < coreN I) (ht : t < degE I e) {w : Fin (coreNumVerts I)}
     (hadj : (coreGraph I).Adj ⟨pVert I e t, (pVert_spec he ht).2.1⟩ w) :
-    w.1 = lVert I e t ∨ w.1 = uVert I e t ∨ (2 ≤ degE I e ∧ w.1 = xVert I e t) := by
+    w.val = lVert I e t ∨ w.val = uVert I e t ∨ (2 ≤ degE I e ∧ w.val = xVert I e t) := by
   have hdm := pVert_spec he ht; have hdeg := degE_pos_le_three I e
   have hoc := off_color ⟨degE I e, by omega⟩ ⟨t, by omega⟩ hdeg.1 ht; dsimp only at hoc
   have hcol : isColor1 I (pVert I e t) = true := by
     simp [isColor1, show ¬ pVert I e t < 6 * coreM I by omega, hdm.2.2.1, hdm.2.2.2, hoc.2]
-  have hdir : coreDirEdge I (pVert I e t) w.1 = true := by
+  have hdir : coreDirEdge I (pVert I e t) w.val = true := by
     rw [coreGraph_adj_iff hI, coreAdj, Bool.or_eq_true] at hadj
     exact hadj.elim id fun h ↦
       absurd ((coreDirEdge_color hI h).2.2.2.symm.trans hcol) Bool.noConfusion
@@ -933,7 +941,7 @@ private lemma pVert_nbrs {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e t : �
     rcases hi with ⟨⟨⟨⟨⟨_, _⟩, hbw⟩, _⟩, hblk⟩, hc⟩
     rw [hdm.2.2.1] at hc hblk; rw [hdm.2.2.2] at hc
     have hpc := elemIntDirBool_pOff ⟨degE I e, by omega⟩ ⟨t, by omega⟩
-      ⟨(w.1 - 6 * coreM I) % 11, Nat.mod_lt _ (by decide)⟩ hdeg.1 ht hc
+      ⟨(w.val - 6 * coreM I) % 11, Nat.mod_lt _ (by decide)⟩ hdeg.1 ht hc
     dsimp only at hpc
     rcases hpc with hk | ⟨hd2, hk⟩
     · exact Or.inl (by dsimp [lVert]; omega)
@@ -946,10 +954,10 @@ private lemma pVert_nbrs {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e t : �
 
 private lemma elem_boundary {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e : ℕ}
     (_he : e < coreN I) {x y : Fin (coreNumVerts I)}
-    (hx : 6 * coreM I ≤ x.1 ∧ (x.1 - 6 * coreM I) / 11 = e)
-    (hy : ¬ (6 * coreM I ≤ y.1 ∧ (y.1 - 6 * coreM I) / 11 = e))
+    (hx : 6 * coreM I ≤ x.val ∧ (x.val - 6 * coreM I) / 11 = e)
+    (hy : ¬ (6 * coreM I ≤ y.val ∧ (y.val - 6 * coreM I) / 11 = e))
     (hadj : (coreGraph I).Adj x y) :
-    ∃ t < degE I e, x.1 = pVert I e t ∧ y.1 = uVert I e t := by
+    ∃ t < degE I e, x.val = pVert I e t ∧ y.val = uVert I e t := by
   rw [coreGraph_adj_iff hI, coreAdj, Bool.or_eq_true] at hadj
   rcases hadj with hdir | hdir <;> simp only [coreDirEdge, Bool.or_eq_true] at hdir
   · rcases hdir with (htr | hi) | hext
@@ -964,9 +972,9 @@ private lemma elem_boundary {I : ExactThreeCoverInstance} (hI : CoreX3C I) {e : 
 
 private lemma triple_boundary {I : ExactThreeCoverInstance} (hI : CoreX3C I) {j : ℕ}
     (_hj : j < coreM I) {x y : Fin (coreNumVerts I)}
-    (hx : x.1 < 6 * coreM I ∧ x.1 / 6 = j) (hy : ¬ (y.1 < 6 * coreM I ∧ y.1 / 6 = j))
+    (hx : x.val < 6 * coreM I ∧ x.val / 6 = j) (hy : ¬ (y.val < 6 * coreM I ∧ y.val / 6 = j))
     (hadj : (coreGraph I).Adj x y) :
-    ∃ e < coreN I, ∃ t < degE I e, occJ I e t = j ∧ x.1 = uVert I e t ∧ y.1 = pVert I e t := by
+    ∃ e < coreN I, ∃ t < degE I e, occJ I e t = j ∧ x.val = uVert I e t ∧ y.val = pVert I e t := by
   rw [coreGraph_adj_iff hI, coreAdj, Bool.or_eq_true] at hadj
   rcases hadj with hdir | hdir <;> simp only [coreDirEdge, Bool.or_eq_true] at hdir
   · exfalso; rcases hdir with (htr | hi) | hext
@@ -977,7 +985,7 @@ private lemma triple_boundary {I : ExactThreeCoverInstance} (hI : CoreX3C I) {j 
     · exfalso; simp only [dirEdgeTriple, Bool.and_eq_true, decide_eq_true_eq] at htr; omega
     · exfalso; simp only [dirEdgeElemInt, Bool.and_eq_true, decide_eq_true_eq] at hi; omega
     · obtain ⟨_, hy', t, ht, hx_eq, _, _, ho⟩ := dirEdgeElemExt_spec hI hext
-      let e := (y.1 - 6 * coreM I) / 11
+      let e := (y.val - 6 * coreM I) / 11
       have he : e < coreN I := by dsimp only [e, coreNumVerts] at hy' ⊢; omega
       exact ⟨e, he, t, ht, by dsimp [e, uVert] at hx_eq ⊢; omega, hx_eq,
         by dsimp only [pVert, e]; omega⟩
@@ -1145,14 +1153,15 @@ theorem coreGraph_pack_backward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
       · exact hv_eq _ (congrArg Fin.val h') hneO.2.1
       · exact hv_eq _ (congrArg Fin.val h') hneO.2.2
   have hex_unique_pull : ∀ e (he : e < coreN I),
-      ∃! t : Fin (degE I e), uFin e t.1 he t.2 ∈ (owner (lFin e t.1 he t.2)).2.2.support := by
+      ∃! t : Fin (degE I e), uFin e t.val he t.isLt ∈ (owner
+          (lFin e t.val he t.isLt)).2.2.support := by
     intro e he
     let S_E : Finset (Fin nV) :=
-      Finset.univ.filter fun v ↦ 6 * coreM I ≤ v.1 ∧ (v.1 - 6 * coreM I) / 11 = e
+      Finset.univ.filter fun v ↦ 6 * coreM I ≤ v.val ∧ (v.val - 6 * coreM I) / 11 = e
     have hSE_card : S_E.card = 11 :=
       block_filter_card (by decide) (by dsimp [nV, coreNumVerts]; omega)
     let B_E : Finset (Σ u w : Fin nV, G.Walk u w) :=
-      (Finset.univ : Finset (Fin (degE I e))).image fun t ↦ owner (lFin e t.1 he t.2)
+      (Finset.univ : Finset (Fin (degE I e))).image fun t ↦ owner (lFin e t.val he t.isLt)
     have hdvd := boundary_sealing_dvd_three hℱ S_E B_E
       (Finset.image_subset_iff.mpr fun t _ ↦ (hown _).1) owner hown
       (fun p hp x hx y hy hxp _ hadj ↦ by
@@ -1162,9 +1171,9 @@ theorem coreGraph_pack_backward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
           (by rw [show x = pFin e t he ht from Fin.ext hxp_eq, (hL_pull e he t ht).1])
         exact heq_o ▸ Finset.mem_image.mpr ⟨⟨t, ht⟩, Finset.mem_univ _, rfl⟩)
     let pulls (t : Fin (degE I e)) :=
-      uFin e t.1 he t.2 ∈ (owner (lFin e t.1 he t.2)).2.2.support
+      uFin e t.val he t.isLt ∈ (owner (lFin e t.val he t.isLt)).2.2.support
     let PullE := (Finset.univ : Finset (Fin (degE I e))).filter pulls
-    let part (t : Fin (degE I e)) := S_E ∩ (owner (lFin e t.1 he t.2)).2.2.support.toFinset
+    let part (t : Fin (degE I e)) := S_E ∩ (owner (lFin e t.val he t.isLt)).2.2.support.toFinset
     have hinter_eq : S_E ∩ B_E.biUnion (fun p ↦ p.2.2.support.toFinset) =
         Finset.univ.biUnion part := by ext z; simp [B_E, part]
     have hpart_disj : ((Finset.univ : Finset (Fin (degE I e))) : Set _).PairwiseDisjoint part :=
@@ -1172,41 +1181,41 @@ theorem coreGraph_pack_backward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
         dsimp only [Function.onFun]; rw [Finset.disjoint_left]; intro w hw₁ hw₂
         rw [Finset.mem_inter, List.mem_toFinset] at hw₁ hw₂
         exact ((SimpleGraph.isInducedP3Packing_def _ _).mp hℱ).2 (hown _).1 (hown _).1
-          (fun heq ↦ hne (Fin.ext (hL_inj he t₁.2 t₂.2 heq))) w hw₁.2 hw₂.2
+          (fun heq ↦ hne (Fin.ext (hL_inj he t₁.isLt t₂.isLt heq))) w hw₁.2 hw₂.2
     have hpart_card : ∀ t : Fin (degE I e), (part t).card = if pulls t then 2 else 3 := fun t ↦ by
       have hd := degE_pos_le_three I e
-      have hdl : lFin e t.1 he t.2 ∈ S_E := Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (lVert_spec he t.2).1, (lVert_spec he t.2).2.2.1⟩
-      have hdp : pFin e t.1 he t.2 ∈ S_E := Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (pVert_spec he t.2).1, (pVert_spec he t.2).2.2.1⟩
-      have hdx : xFin e t.1 he t.2 ∈ S_E := Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (xVert_spec he t.2).1, (xVert_spec he t.2).2.2.1⟩
-      have huS : uFin e t.1 he t.2 ∉ S_E := fun h ↦ by
-        have hmem := (Finset.mem_filter.mp h).2.1; have hult := uVert_lt hI he t.2
+      have hdl : lFin e t.val he t.isLt ∈ S_E := Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (lVert_spec he t.isLt).1, (lVert_spec he t.isLt).2.2.1⟩
+      have hdp : pFin e t.val he t.isLt ∈ S_E := Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (pVert_spec he t.isLt).1, (pVert_spec he t.isLt).2.2.1⟩
+      have hdx : xFin e t.val he t.isLt ∈ S_E := Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (xVert_spec he t.isLt).1, (xVert_spec he t.isLt).2.2.1⟩
+      have huS : uFin e t.val he t.isLt ∉ S_E := fun h ↦ by
+        have hmem := (Finset.mem_filter.mp h).2.1; have hult := uVert_lt hI he t.isLt
         simp only [uFin] at hmem; omega
       by_cases hpul : pulls t
       · simp only [hpul, ↓reduceIte]
-        have heq : part t = {lFin e t.1 he t.2, pFin e t.1 he t.2} := by
-          dsimp only [part]; rw [hpull_fin he t.2 hpul]; ext z
+        have heq : part t = {lFin e t.val he t.isLt, pFin e t.val he t.isLt} := by
+          dsimp only [part]; rw [hpull_fin he t.isLt hpul]; ext z
           simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton]
           exact ⟨fun ⟨hzS, h⟩ ↦ h.elim Or.inl
               (fun h' ↦ h'.elim Or.inr fun hu ↦ absurd (hu ▸ hzS) huS),
             fun h ↦ ⟨h.elim (· ▸ hdl) (· ▸ hdp), h.elim Or.inl (Or.inr ∘ Or.inl)⟩⟩
-        have hdist := (off_distinct ⟨degE I e, by omega⟩ ⟨t.1, by omega⟩).1
+        have hdist := (off_distinct ⟨degE I e, by omega⟩ ⟨t.val, by omega⟩).1
         dsimp only at hdist
         rw [heq, Finset.card_pair fun h ↦ hdist (by
           have := congrArg Fin.val h; dsimp [lFin, pFin, lVert, pVert] at this; omega)]
       · simp only [hpul, ↓reduceIte]
-        have hfin : (owner (lFin e t.1 he t.2)).2.2.support.toFinset =
-            {lFin e t.1 he t.2, pFin e t.1 he t.2, xFin e t.1 he t.2} :=
-          (hL_pull e he t.1 t.2).2.elim (fun h ↦ absurd h.1 hpul) fun h ↦ h.2.2
-        have heq : part t = (owner (lFin e t.1 he t.2)).2.2.support.toFinset := by
+        have hfin : (owner (lFin e t.val he t.isLt)).2.2.support.toFinset =
+            {lFin e t.val he t.isLt, pFin e t.val he t.isLt, xFin e t.val he t.isLt} :=
+          (hL_pull e he t.val t.isLt).2.elim (fun h ↦ absurd h.1 hpul) fun h ↦ h.2.2
+        have heq : part t = (owner (lFin e t.val he t.isLt)).2.2.support.toFinset := by
           refine Finset.inter_eq_right.mpr ?_
           rw [hfin]; intro z hz
           simp only [Finset.mem_insert, Finset.mem_singleton] at hz
           rcases hz with rfl | rfl | rfl <;> assumption
         have ho := ((SimpleGraph.isInducedP3Packing_def _ _).mp hℱ).1 _
-          (hown (lFin e t.1 he t.2)).1
+          (hown (lFin e t.val he t.isLt)).1
         rw [heq, List.toFinset_card_of_nodup ho.1.isPath.support_nodup,
           SimpleGraph.Walk.length_support, ho.2]
     let interE := S_E ∩ B_E.biUnion (fun p ↦ p.2.2.support.toFinset)
@@ -1231,26 +1240,26 @@ theorem coreGraph_pack_backward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
       Finset.mem_singleton.mp (ht₀ ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩)⟩
   let pullE (e : ℕ) (he : e < coreN I) := Classical.choose (hex_unique_pull e he)
   have hpullE : ∀ {e} (he : e < coreN I),
-      uFin e (pullE e he).1 he (pullE e he).2 ∈
-        (owner (lFin e (pullE e he).1 he (pullE e he).2)).2.2.support ∧
-      ∀ t : Fin (degE I e), uFin e t.1 he t.2 ∈ (owner (lFin e t.1 he t.2)).2.2.support →
+      uFin e (pullE e he).val he (pullE e he).isLt ∈
+        (owner (lFin e (pullE e he).val he (pullE e he).isLt)).2.2.support ∧
+      ∀ t : Fin (degE I e), uFin e t.val he t.isLt ∈ (owner (lFin e t.val he t.isLt)).2.2.support →
         t = pullE e he := fun he ↦ Classical.choose_spec (hex_unique_pull _ he)
   let C : Finset ℕ := (Finset.range (coreM I)).filter fun j ↦
-    ∃ e : Fin (coreN I), occJ I e.1 (pullE e.1 e.2).1 = j
+    ∃ e : Fin (coreN I), occJ I e.val (pullE e.val e.isLt).val = j
   refine (core_exactCover_iff hI).mpr
     ⟨C, fun j hj ↦ Finset.mem_range.mp (Finset.mem_filter.mp hj).1,
-      fun e he ↦ ⟨(pullE e he).1, ⟨(pullE e he).2, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
-        (occJ_lt_and_occR_lt hI he (pullE e he).2).1, ⟨⟨e, he⟩, rfl⟩⟩⟩, fun t' ⟨ht', ht'C⟩ ↦ ?_⟩⟩
+      fun e he ↦ ⟨(pullE e he).val, ⟨(pullE e he).isLt, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
+        (occJ_lt_and_occR_lt hI he (pullE e he).isLt).1, ⟨⟨e, he⟩, rfl⟩⟩⟩, fun t' ⟨ht', ht'C⟩ ↦ ?_⟩⟩
   let j := occJ I e t'; have hj : j < coreM I := (occJ_lt_and_occR_lt hI he ht').1
   obtain ⟨e₀, he₀_eq⟩ := (Finset.mem_filter.mp ht'C).2
-  let S_j : Finset (Fin nV) := Finset.univ.filter fun v ↦ v.1 < 6 * coreM I ∧ v.1 / 6 = j
+  let S_j : Finset (Fin nV) := Finset.univ.filter fun v ↦ v.val < 6 * coreM I ∧ v.val / 6 = j
   have hSj_card : S_j.card = 6 := by
-    have heq : S_j = Finset.univ.filter fun v : Fin nV ↦ 0 ≤ v.1 ∧ (v.1 - 0) / 6 = j := by
+    have heq : S_j = Finset.univ.filter fun v : Fin nV ↦ 0 ≤ v.val ∧ (v.val - 0) / 6 = j := by
       ext v; simp [S_j]; omega
     rw [heq]; exact block_filter_card (by decide) (by dsimp [nV, coreNumVerts]; omega)
   let B_j : Finset (Σ u w : Fin nV, G.Walk u w) :=
-    ℱ.filter fun p ↦ ∃ e₁ : Fin (coreN I), occJ I e₁.1 (pullE e₁.1 e₁.2).1 = j ∧
-      p = owner (lFin e₁.1 (pullE e₁.1 e₁.2).1 e₁.2 (pullE e₁.1 e₁.2).2)
+    ℱ.filter fun p ↦ ∃ e₁ : Fin (coreN I), occJ I e₁.val (pullE e₁.val e₁.isLt).val = j ∧
+      p = owner (lFin e₁.val (pullE e₁.val e₁.isLt).val e₁.isLt (pullE e₁.val e₁.isLt).isLt)
   have hdvd := boundary_sealing_dvd_three hℱ S_j B_j (Finset.filter_subset _ _) owner hown
     (fun p hp x hx y hy hxp hyp hadj ↦ by
       obtain ⟨e₁, he₁, t₁, ht₁, hJ₁, hxu, hypv⟩ := triple_boundary hI hj
@@ -1259,40 +1268,41 @@ theorem coreGraph_pack_backward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
       have hpeq : p = owner (lFin e₁ t₁ he₁ ht₁) := by
         rw [← (hown y).2.2 p hp hyp, show y = pFin e₁ t₁ he₁ ht₁ from Fin.ext hypv,
           (hL_pull e₁ he₁ t₁ ht₁).1]
-      have ht₁_val : t₁ = (pullE e₁ he₁).1 := congrArg Fin.val ((hpullE he₁).2 ⟨t₁, ht₁⟩
+      have ht₁_val : t₁ = (pullE e₁ he₁).val := congrArg Fin.val ((hpullE he₁).2 ⟨t₁, ht₁⟩
         (by rw [← hpeq, show uFin e₁ t₁ he₁ ht₁ = x from Fin.ext hxu.symm]; exact hxp))
       refine Finset.mem_filter.mpr ⟨hp, ⟨e₁, he₁⟩, ht₁_val ▸ hJ₁, ?_⟩
       rw [hpeq]; congr 1; exact Fin.ext (by dsimp [lFin]; rw [ht₁_val]))
   let U_j : Finset (Fin nV) :=
-    (Finset.univ : Finset (Fin 3)).image fun r ↦ ⟨6 * j + r.1, by dsimp [nV, coreNumVerts]; omega⟩
+    (Finset.univ : Finset (Fin 3)).image fun r ↦ ⟨6 * j + r.val, by dsimp [nV, coreNumVerts]; omega⟩
   let inter_j := S_j ∩ B_j.biUnion (fun p ↦ p.2.2.support.toFinset)
   have hsubU : inter_j ⊆ U_j := fun z hz ↦ by
     obtain ⟨hzS, hzB⟩ := Finset.mem_inter.mp hz
-    have hzlt : z.1 < 6 * coreM I := (Finset.mem_filter.mp hzS).2.1
+    have hzlt : z.val < 6 * coreM I := (Finset.mem_filter.mp hzS).2.1
     obtain ⟨p, hpB, hzp⟩ := Finset.mem_biUnion.mp hzB
     obtain ⟨_, e₁, hJ₁, rfl⟩ := Finset.mem_filter.mp hpB
-    rw [hpull_fin e₁.2 (pullE e₁.1 e₁.2).2 (hpullE e₁.2).1, Finset.mem_insert,
+    rw [hpull_fin e₁.isLt (pullE e₁.val e₁.isLt).isLt (hpullE e₁.isLt).1, Finset.mem_insert,
       Finset.mem_insert, Finset.mem_singleton] at hzp
-    have hl := (lVert_spec e₁.2 (pullE e₁.1 e₁.2).2).1
-    have hp := (pVert_spec e₁.2 (pullE e₁.1 e₁.2).2).1
+    have hl := (lVert_spec e₁.isLt (pullE e₁.val e₁.isLt).isLt).1
+    have hp := (pVert_spec e₁.isLt (pullE e₁.val e₁.isLt).isLt).1
     rcases hzp with h | h | h
     · exact absurd hzlt (by have := congrArg Fin.val h; dsimp [lFin] at this; omega)
     · exact absurd hzlt (by have := congrArg Fin.val h; dsimp [pFin] at this; omega)
-    · refine Finset.mem_image.mpr ⟨⟨occR I e₁.1 (pullE e₁.1 e₁.2).1,
-        (occJ_lt_and_occR_lt hI e₁.2 (pullE e₁.1 e₁.2).2).2⟩, Finset.mem_univ _, Fin.ext (by
+    · refine Finset.mem_image.mpr ⟨⟨occR I e₁.val (pullE e₁.val e₁.isLt).val,
+        (occJ_lt_and_occR_lt hI e₁.isLt
+            (pullE e₁.val e₁.isLt).isLt).2⟩, Finset.mem_univ _, Fin.ext (by
           have hv := congrArg Fin.val h
           dsimp [uFin, uVert] at hv ⊢; rw [hJ₁] at hv; exact hv.symm)⟩
   have hne_inter : inter_j.Nonempty := by
-    let t₀ := pullE e₀.1 e₀.2
-    have hu0 : uVert I e₀.1 t₀.1 < 6 * coreM I ∧ uVert I e₀.1 t₀.1 / 6 = j := by
-      have := (occJ_lt_and_occR_lt hI e₀.2 t₀.2).2
-      have hlu := uVert_lt hI e₀.2 t₀.2
+    let t₀ := pullE e₀.val e₀.isLt
+    have hu0 : uVert I e₀.val t₀.val < 6 * coreM I ∧ uVert I e₀.val t₀.val / 6 = j := by
+      have := (occJ_lt_and_occR_lt hI e₀.isLt t₀.isLt).2
+      have hlu := uVert_lt hI e₀.isLt t₀.isLt
       dsimp only [uVert, t₀] at *; rw [he₀_eq] at hlu ⊢; exact ⟨hlu, by omega⟩
-    exact ⟨uFin e₀.1 t₀.1 e₀.2 t₀.2, Finset.mem_inter.mpr
+    exact ⟨uFin e₀.val t₀.val e₀.isLt t₀.isLt, Finset.mem_inter.mpr
       ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu0⟩,
-       Finset.mem_biUnion.mpr ⟨owner (lFin e₀.1 t₀.1 e₀.2 t₀.2),
+       Finset.mem_biUnion.mpr ⟨owner (lFin e₀.val t₀.val e₀.isLt t₀.isLt),
          Finset.mem_filter.mpr ⟨(hown _).1, e₀, he₀_eq, rfl⟩,
-         List.mem_toFinset.mpr (hpullE e₀.2).1⟩⟩⟩
+         List.mem_toFinset.mpr (hpullE e₀.isLt).1⟩⟩⟩
   have hU_card : U_j.card ≤ 3 :=
     Finset.card_image_le.trans (by rw [Finset.card_univ, Fintype.card_fin])
   have hinter_pos : 0 < inter_j.card := Finset.card_pos.mpr hne_inter
@@ -1303,18 +1313,19 @@ theorem coreGraph_pack_backward {I : ExactThreeCoverInstance} (hI : CoreX3C I)
     ⟨⟨occR I e t', (occJ_lt_and_occR_lt hI he ht').2⟩, Finset.mem_univ _, Fin.ext rfl⟩
   rw [← heqU, Finset.mem_inter, Finset.mem_biUnion] at hu_mem
   obtain ⟨p, hpB, hup⟩ := hu_mem.2; obtain ⟨_, e₁, hJ₁, rfl⟩ := Finset.mem_filter.mp hpB
-  rw [hpull_fin e₁.2 (pullE e₁.1 e₁.2).2 (hpullE e₁.2).1, Finset.mem_insert,
+  rw [hpull_fin e₁.isLt (pullE e₁.val e₁.isLt).isLt (hpullE e₁.isLt).1, Finset.mem_insert,
     Finset.mem_insert, Finset.mem_singleton] at hup
   have hu_lt := uVert_lt hI he ht'
-  have hl_ge := (lVert_spec e₁.2 (pullE e₁.1 e₁.2).2).1
-  have hp_ge := (pVert_spec e₁.2 (pullE e₁.1 e₁.2).2).1
+  have hl_ge := (lVert_spec e₁.isLt (pullE e₁.val e₁.isLt).isLt).1
+  have hp_ge := (pVert_spec e₁.isLt (pullE e₁.val e₁.isLt).isLt).1
   rcases hup with h | h | h
   · exfalso; have hv := congrArg Fin.val h; dsimp [uFin, lFin] at hv; omega
   · exfalso; have hv := congrArg Fin.val h; dsimp [uFin, pFin] at hv; omega
   · have hv := congrArg Fin.val h; dsimp [uFin, uVert] at hv; dsimp only [j] at hJ₁
     have hR₁ := (occJ_lt_and_occR_lt hI he ht').2
-    have hR₂ := (occJ_lt_and_occR_lt hI e₁.2 (pullE e₁.1 e₁.2).2).2
-    obtain ⟨he_eq, ht_eq⟩ := occ_inj hI he e₁.2 ht' (pullE e₁.1 e₁.2).2 (by omega) (by omega)
+    have hR₂ := (occJ_lt_and_occR_lt hI e₁.isLt (pullE e₁.val e₁.isLt).isLt).2
+    obtain ⟨he_eq, ht_eq⟩ :=
+        occ_inj hI he e₁.isLt ht' (pullE e₁.val e₁.isLt).isLt (by omega) (by omega)
     subst he_eq; exact ht_eq
 
 

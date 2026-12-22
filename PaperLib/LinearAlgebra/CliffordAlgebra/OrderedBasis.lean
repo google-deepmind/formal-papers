@@ -42,6 +42,11 @@ results are proved using only standard Lean axioms.
   its determinant.
 * `CliffordAlgebra.equivOfIsometry_subspaceMap`: intertwining of `equivOfIsometry` with
   `subspaceMap` under a compatible invariant subspace restriction.
+
+## References
+
+* Nikita Arskyi, Oksana Bezushchak, *When Is a Bogolyubov Automorphism Inner?*, arXiv:2602.03993
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ theorem subspaceAlgebra_eq_adjoin (f : QuadraticForm R M) (W : Submodule R M) :
     subspaceMap_ι]
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨w.1, w.2, rfl⟩
+    exact ⟨w.val, w.property, rfl⟩
   · rintro ⟨w, hw, rfl⟩
     exact ⟨⟨w, hw⟩, rfl⟩
 
@@ -253,7 +258,7 @@ private theorem exteriorAlgebra_repr_eq_zero_of_mem_exteriorPower {I : Type*} [L
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   rw [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
     smul_eq_mul]
-  have hne : (s : Finset I) ≠ t := fun h ↦ ht (by rw [← h, s.2])
+  have hne : t ≠ (s : Finset I) := fun h ↦ ht (by rw [h, s.property])
   simp [hne]
 
 private theorem exteriorAlgebra_repr_eq_zero_of_mem_filtration {I : Type*} [LinearOrder I]
@@ -283,10 +288,12 @@ private theorem exteriorAlgebra_repr_equivExterior_orderedProd [Invertible (2 : 
     have hex1 : equivExterior f 1 = 1 := by
       rw [equivExterior, changeFormEquiv_apply, changeForm_one]
     rw [orderedProd_empty, hex1, ← h1, Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   · have hdiff := exteriorAlgebra_repr_eq_zero_of_mem_filtration b
       (equivExterior_orderedProd_sub_mem_filtration f b s) (t := t) (by omega)
-    rw [map_sub, Finsupp.sub_apply, sub_eq_zero] at hdiff
+    rw [map_sub, sub_apply, sub_eq_zero] at hdiff
     rw [hdiff, Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
 
 /-- When `2` is invertible, the ordered products `orderedProd f b` attached to a basis `b`
 of `M` are linearly independent in `CliffordAlgebra f`. -/
@@ -344,7 +351,7 @@ private theorem filtration_le_span_orderedProd [Invertible (2 : R)] (f : Quadrat
       eq_sum_repr_exteriorPower b hy₁'
     let z : CliffordAlgebra f := ∑ s ∈ c.support, c s • orderedProd f b (s : Finset I)
     have hzS : z ∈ S :=
-      Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨s.1, rfl⟩)
+      Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨s.val, rfl⟩)
     have hdiff_ext : equivExterior f (x - z) =
         y₀ - ∑ s ∈ c.support,
           c s • (equivExterior f (orderedProd f b (s : Finset I)) -
@@ -355,7 +362,7 @@ private theorem filtration_le_span_orderedProd [Invertible (2 : R)] (f : Quadrat
     have hdiff_mem : equivExterior f (x - z) ∈ filtration (0 : QuadraticForm R M) k := by
       rw [hdiff_ext]
       refine Submodule.sub_mem _ hy₀ (Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ ?_)
-      have hcard : (s : Finset I).card = k + 1 := s.2
+      have hcard : (s : Finset I).card = k + 1 := s.property
       have hsub := equivExterior_orderedProd_sub_mem_filtration f b (s : Finset I)
       rwa [hcard, Nat.add_sub_cancel] at hsub
     have hxz : x - z ∈ filtration f k := by

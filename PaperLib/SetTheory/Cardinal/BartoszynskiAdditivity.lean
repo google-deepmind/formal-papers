@@ -70,6 +70,8 @@ $\mathrm{add}(\mathcal{N}) \le \mathfrak{b}$:
   1995, Theorem 2.1.9.
 - Michael Hrušák, *Combinatorics of filters and ideals*, Contemp. Math. **533**, Amer. Math. Soc.,
   2011, p. 38.
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

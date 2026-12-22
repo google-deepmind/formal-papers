@@ -55,6 +55,11 @@ for Heilbronn's $k$-gon problem on `EuclideanSpace ℝ (Fin 2)` in Lean with sta
   `EuclideanGeometry.heilbronnRect_le_of_gridOptimality`,
   `EuclideanGeometry.HeilbronnGridOptimalityConjecture.heilbronnRect_le_half_k_div`,
   `EuclideanGeometry.HeilbronnGridOptimalityConjecture.heilbronnSquare_le_half_k_div`.
+
+## References
+
+* Rishikesh Gajjala, Jayanth Ravi, *Improved upper bounds for the Heilbronn's Problem for
+  $k$-gons*, arXiv:2405.12945 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +135,7 @@ private lemma exists_piece_card_ge {m n' n : ℕ} (hn' : 1 ≤ n') (hm_lt : m * 
         Finset.card_le_card hQsub
       _ ≤ ∑ j : Fin m, (Q.filter (fun p ↦ p ∈ S j)).card := Finset.card_biUnion_le
       _ ≤ ∑ _j : Fin m, (n' - 1) := Finset.sum_le_sum fun j _ ↦ hle j
-      _ = m * (n' - 1) := by simp [Finset.sum_const, Fintype.card_fin, smul_eq_mul]
+      _ = m * (n' - 1) := by simp [Finset.sum_const, Fintype.card_fin]
     omega
   obtain ⟨j, hj_card⟩ := hex
   obtain ⟨Q', hQ'sub, hQ'card⟩ := Finset.exists_subset_card_eq hj_card
@@ -558,7 +563,7 @@ theorem heilbronnGrid_minHullArea_eq_zero_of_le {k α h : ℕ} (hk : 3 ≤ k) (h
     intro p hp
     obtain ⟨i, j, rfl⟩ := hT_mem p hp
     rw [mem_heilbronnGrid_iff]
-    refine ⟨i.1, i.2, j.1, j.2, ?_⟩
+    refine ⟨i.val, i.isLt, j.val, j.isLt, ?_⟩
     congr 1 <;> dsimp [dx, dy] <;> ring
   have hT_pow : T ∈ (heilbronnGrid α h d).powersetCard k :=
     Finset.mem_powersetCard.mpr ⟨hT_sub, hT_card⟩

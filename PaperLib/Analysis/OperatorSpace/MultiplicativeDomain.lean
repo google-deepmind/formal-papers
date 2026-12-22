@@ -2,9 +2,11 @@ module
 
 public import PaperLib.Analysis.CStarAlgebra.Stinespring
 public import PaperLib.Analysis.OperatorSpace.OperatorSystem
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 
 import PaperLib.Analysis.CStarAlgebra.PureState
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Multiplicative Domains of C⋆-Valued Completely Positive Maps and Scalar-Matrix Rigidity
@@ -25,14 +27,15 @@ decomposition theorem:
    C⋆-subalgebras (`eq_on_cstarClosure_of_subset_cstarMultiplicativeDomain`), and bridge to
    `starMultiplicativeDomain` when `B = (H →L[ℂ] H)`.
 2. For finite matrix C⋆-algebras `CStarMatrix n n A`, we construct the scalar matrix embedding
-   `CStarMatrix.scalarStarAlgHom` ($z \mapsto z \otimes 1_A$), matrix-unit placements
+   `CStarMatrix.scalarStarAlgHom` ($z \mapsto z \otimes 1_A$) and matrix-unit placements
    `CStarMatrix.singleEntry` ($E_{ij} \otimes a$) with exact C⋆-norm isometry and continuity, and
-   entrywise matrix amplifications `CStarMatrix.amplifyCP` ($\mathrm{id}_{M_n} \otimes \psi$). We
-   prove the **Scalar-Matrix Multiplicative-Domain Decomposition Theorem**
+   use TauCeti's entrywise matrix amplification `CompletelyPositiveMap.mapCStarMatrix`
+   ($\mathrm{id}_{M_n} \otimes \psi$). We prove the **Scalar-Matrix Multiplicative-Domain
+   Decomposition Theorem**
    (`CStarMatrix.existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain`): for nonempty
    finite `n`, any unital completely positive map `Ψ : CStarMatrix n n A →CP CStarMatrix n n B`
    whose multiplicative domain contains $M_n(\mathbb{C}) \otimes 1_A$ and that maps
-   $z \otimes 1_A \mapsto z \otimes 1_B$ factors uniquely as `Ψ = amplifyCP n ψ` for a unital
+   $z \otimes 1_A \mapsto z \otimes 1_B$ factors uniquely as `Ψ = ψ.mapCStarMatrix n` for a unital
    completely positive map `ψ : A →CP B`.
 3. Concrete `Fin 2` positive and negative witnesses via diagonal pinching on $M_2(\mathbb{C})$ and
    its $2 \times 2$ amplification on $M_2(M_2(\mathbb{C}))$, alongside sharpness counterexamples
@@ -54,15 +57,22 @@ decomposition theorem:
   `CompletelyPositiveMap.cstarMultiplicativeDomain_eq_starMultiplicativeDomain`: norm closedness,
   $\star$-projection criterion, C⋆-closure rigidity, and Hilbert-space bridge.
 - `CStarMatrix.scalarStarAlgHom`, `CStarMatrix.singleEntry`, `CStarMatrix.norm_singleEntry`,
-  `CStarMatrix.continuous_singleEntry`, `CStarMatrix.amplifyCP`: scalar matrix $\star$-embedding,
-  matrix-unit tensor placement, and entrywise CP amplification.
+  `CStarMatrix.continuous_singleEntry`, `CStarMatrix.mapCStarMatrix_one`,
+  `CStarMatrix.mapCStarMatrix_scalarStarAlgHom`: scalar matrix $\star$-embedding, matrix-unit
+  tensor placement, and unital/scalar-intertwining properties of
+  `CompletelyPositiveMap.mapCStarMatrix`.
 - `CStarMatrix.existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain`: unique UCP
   tensor-product decomposition $\Psi = \mathrm{id}_{M_n} \otimes \psi$ from scalar-matrix
   multiplicative-domain containment.
 - `CStarMatrix.diagPinchFinTwo`,
   `CStarMatrix.exists_proper_cstarMultiplicativeDomain_fin_two`,
-  `CStarMatrix.exists_amplifyCP_decomposition_proper_md_fin_two`,
-  `CStarMatrix.not_exists_amplifyCP_diagPinchFinTwo`: positive and negative `Fin 2` witnesses.
+  `CStarMatrix.exists_mapCStarMatrix_decomposition_proper_md_fin_two`,
+  `CStarMatrix.not_exists_mapCStarMatrix_diagPinchFinTwo`: positive and negative `Fin 2` witnesses.
+
+## References
+
+* James Tian, *UCP Extension in Dimension Three*, arXiv:2609.38539 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +94,8 @@ private def universalGNSComp (Φ : A →CP B) :
   toLinearMap := (CStarAlgebra.unitalGelfandNaimarkRep B).toAlgHom.toLinearMap.comp Φ.toLinearMap
   map_cstarMatrix_nonneg' k M hM := by
     have heq :
-        M.map ((CStarAlgebra.unitalGelfandNaimarkRep B).toAlgHom.toLinearMap.comp Φ.toLinearMap) =
+        M.map ((CStarAlgebra.unitalGelfandNaimarkRep B).toAlgHom.toLinearMap.comp
+            Φ.toLinearMap).toFun =
           CStarMatrix.mapₙₐ (CStarAlgebra.unitalGelfandNaimarkRep B).toNonUnitalStarAlgHom
             (M.map Φ) := by
       ext i j; rfl
@@ -102,7 +113,7 @@ private lemma universalGNSComp_one (Φ : A →CP B) (h1 : Φ 1 = 1) :
 
 /-- Every completely positive map between unital C⋆-algebras preserves `star`. -/
 theorem cstar_map_star (Φ : A →CP B) (a : A) : Φ (star a) = star (Φ a) :=
-  Φ.toLinearMap.map_star_of_cstarMatrix_fin_two (Φ.map_cstarMatrix_nonneg' 2) a
+  (Φ.isNPositive 2).map_star two_pos a
 
 /-- **Choi's left bimodule identity** for a unital completely positive map `Φ : A →CP B` between
 unital complex C⋆-algebras: if `Φ (star a * a) = star (Φ a) * Φ a`, then `Φ (b * a) = Φ b * Φ a`
@@ -249,25 +260,25 @@ theorem mem_cstarMultiplicativeDomain_iff_forall_map_mul (Φ : A →CP B) (h1 : 
 domain `Φ.cstarMultiplicativeDomain h1` yields a unital $\star$-algebra homomorphism into `B`. -/
 def cstarMultiplicativeDomainStarAlgHom (Φ : A →CP B) (h1 : Φ 1 = 1) :
     Φ.cstarMultiplicativeDomain h1 →⋆ₐ[ℂ] B where
-  toFun x := Φ x.1
+  toFun x := Φ x.val
   map_one' := h1
-  map_mul' x y := Φ.map_mul_of_mem_cstarMultiplicativeDomain_left h1 x.2 y.1
+  map_mul' x y := Φ.map_mul_of_mem_cstarMultiplicativeDomain_left h1 x.property y.val
   map_zero' := map_zero Φ
-  map_add' x y := map_add Φ x.1 y.1
+  map_add' x y := map_add Φ x.val y.val
   commutes' c := by
     change Φ (algebraMap ℂ A c) = algebraMap ℂ B c
     rw [Algebra.algebraMap_eq_smul_one, map_smul, h1, Algebra.algebraMap_eq_smul_one]
-  map_star' x := cstar_map_star Φ x.1
+  map_star' x := cstar_map_star Φ x.val
 
 /-- Underlying function formula for `CompletelyPositiveMap.cstarMultiplicativeDomainStarAlgHom`. -/
 theorem cstarMultiplicativeDomainStarAlgHom_def (Φ : A →CP B) (h1 : Φ 1 = 1) :
     (Φ.cstarMultiplicativeDomainStarAlgHom h1 : Φ.cstarMultiplicativeDomain h1 → B) =
-      fun x ↦ Φ x.1 := rfl
+      fun x ↦ Φ x.val := rfl
 
 /-- Evaluation of `cstarMultiplicativeDomainStarAlgHom` at `x` equals `Φ x.1`. -/
 @[simp, grind =] theorem cstarMultiplicativeDomainStarAlgHom_apply (Φ : A →CP B) (h1 : Φ 1 = 1)
     (x : Φ.cstarMultiplicativeDomain h1) :
-    Φ.cstarMultiplicativeDomainStarAlgHom h1 x = Φ x.1 := rfl
+    Φ.cstarMultiplicativeDomainStarAlgHom h1 x = Φ x.val := rfl
 
 /-- The left multiplicative domain `Φ.cstarLeftMultiplicativeDomain h1` is norm-closed in `A`. -/
 theorem isClosed_cstarLeftMultiplicativeDomain (Φ : A →CP B) (h1 : Φ 1 = 1) :
@@ -312,9 +323,11 @@ theorem eq_on_topologicalClosure_adjoin_of_subset_cstarMultiplicativeDomain (Φ 
         rw [Algebra.algebraMap_eq_smul_one, map_smul, h1, map_smul, map_one]⟩
       star_mem' := fun {x} hx ↦ ⟨StarMemClass.star_mem hx.1, by
         rw [cstar_map_star Φ x, hx.2, map_star]⟩ }
+  have hπ_cont : Continuous π :=
+    π.toNonUnitalStarAlgHom.toContinuousLinearMap.continuous.congr fun x ↦
+      congrFun (NonUnitalStarAlgHom.coe_toContinuousLinearMap π.toNonUnitalStarAlgHom) x
   have hE_closed : IsClosed (E : Set A) :=
-    (Φ.isClosed_cstarMultiplicativeDomain h1).inter
-      (isClosed_eq Φ.continuous π.toNonUnitalStarAlgHom.toContinuousLinearMap.continuous)
+    (Φ.isClosed_cstarMultiplicativeDomain h1).inter (isClosed_eq Φ.continuous hπ_cont)
   have hME : M ⊆ E := fun x hx ↦ ⟨hM hx, hπ x hx⟩
   exact (StarSubalgebra.topologicalClosure_minimal (StarAlgebra.adjoin_le hME) hE_closed ha).2
 
@@ -569,57 +582,26 @@ end SingleEntry
 
 /-! ### Entrywise matrix amplification of completely positive maps -/
 
-section AmplifyCP
+section MapCStarMatrix
 
-/-- Matrix amplification $\mathrm{id}_{M_n} \otimes \psi : M_n(A) \to M_n(B)$ of a completely
-positive map $\psi : A \to B$ between (possibly non-unital) C⋆-algebras, sending $M$ to
-`M.map ψ`. -/
-def amplifyCP (n : Type*) [Fintype n] {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (ψ : A →CP B) : CStarMatrix n n A →CP CStarMatrix n n B where
-  toLinearMap := mapₗ ψ.toLinearMap
-  map_cstarMatrix_nonneg' k M hM := by
-    rw [← blockNonUnitalStarAlgEquiv_nonneg_iff]
-    have hflat : blockNonUnitalStarAlgEquiv (M.map (mapₗ ψ.toLinearMap)) =
-        (blockNonUnitalStarAlgEquiv M).map ψ := by
-      ext ⟨p, i⟩ ⟨q, j⟩; rfl
-    rw [hflat]
-    exact ψ.map_cstarMatrix_nonneg (blockNonUnitalStarAlgEquiv M)
-      ((blockNonUnitalStarAlgEquiv_nonneg_iff M).mpr hM)
-
-/-- Underlying linear map formula for `CStarMatrix.amplifyCP`. -/
-theorem amplifyCP_def (n : Type*) [Fintype n] {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (ψ : A →CP B) :
-    (amplifyCP n ψ).toLinearMap = mapₗ ψ.toLinearMap := rfl
-
-/-- Evaluation of `CStarMatrix.amplifyCP` on a matrix $M \in M_n(A)$ yields `M.map ψ`. -/
-@[simp, grind =] theorem amplifyCP_apply {n : Type*} [Fintype n] {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (ψ : A →CP B) (M : CStarMatrix n n A) :
-    amplifyCP n ψ M = M.map ψ := rfl
-
-/-- When $\psi : A \to B$ is unital (`ψ 1 = 1`), its matrix amplification `amplifyCP n ψ` is
-unital (`amplifyCP n ψ 1 = 1`). -/
-theorem amplifyCP_one (n : Type*) [Fintype n] [DecidableEq n] {A B : Type*}
+/-- When $\psi : A \to B$ is unital (`ψ 1 = 1`), its matrix amplification `ψ.mapCStarMatrix n` is
+unital (`ψ.mapCStarMatrix n 1 = 1`). -/
+theorem mapCStarMatrix_one (n : Type*) [Fintype n] [DecidableEq n] {A B : Type*}
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (ψ : A →CP B) (hψ1 : ψ 1 = 1) :
-    amplifyCP n ψ 1 = 1 := by
+    ψ.mapCStarMatrix n 1 = 1 := by
   ext i j
-  change ψ (if i = j then (1 : A) else 0) = if i = j then (1 : B) else 0
-  by_cases hij : i = j <;> simp [hij, hψ1]
+  rw [CompletelyPositiveMap.mapCStarMatrix_apply, map_apply]
+  by_cases hij : i = j <;> simp [one_apply, hij, hψ1]
 
-/-- When $\psi : A \to B$ is unital (`ψ 1 = 1`), `amplifyCP n ψ` intertwines the scalar matrix
+/-- When $\psi : A \to B$ is unital (`ψ 1 = 1`), `ψ.mapCStarMatrix n` intertwines the scalar matrix
 embeddings: $(\mathrm{id}_{M_n} \otimes \psi)(z \otimes 1_A) = z \otimes 1_B$. -/
-theorem amplifyCP_scalarStarAlgHom {n : Type*} [Fintype n] [DecidableEq n] {A B : Type*}
+theorem mapCStarMatrix_scalarStarAlgHom {n : Type*} [Fintype n] [DecidableEq n] {A B : Type*}
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (ψ : A →CP B) (hψ1 : ψ 1 = 1) (z : CStarMatrix n n ℂ) :
-    amplifyCP n ψ (scalarStarAlgHom n A z) = scalarStarAlgHom n B z := by
+    ψ.mapCStarMatrix n (scalarStarAlgHom n A z) = scalarStarAlgHom n B z := by
   ext i j
   simp [Algebra.algebraMap_eq_smul_one, hψ1]
 
@@ -640,17 +622,18 @@ theorem scalarStarAlgHom_mem_cstarMultiplicativeDomain_of_map_eq {n A B : Type*}
   · rw [← map_star, ← map_mul, hscal (z * star z), hscal z, map_mul, map_star]
 
 /-- For any unital completely positive map `ψ : A →CP B` (`ψ 1 = 1`), every scalar matrix
-`scalarStarAlgHom n A z` lies in the multiplicative domain of `amplifyCP n ψ`. -/
-theorem scalarStarAlgHom_mem_cstarMultiplicativeDomain_amplifyCP {n A B : Type*}
+`scalarStarAlgHom n A z` lies in the multiplicative domain of `ψ.mapCStarMatrix n`. -/
+theorem scalarStarAlgHom_mem_cstarMultiplicativeDomain_mapCStarMatrix {n A B : Type*}
     [Fintype n] [DecidableEq n]
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (ψ : A →CP B) (hψ1 : ψ 1 = 1) (z : CStarMatrix n n ℂ) :
-    scalarStarAlgHom n A z ∈ (amplifyCP n ψ).cstarMultiplicativeDomain (amplifyCP_one n ψ hψ1) :=
-  scalarStarAlgHom_mem_cstarMultiplicativeDomain_of_map_eq (amplifyCP n ψ)
-    (amplifyCP_one n ψ hψ1) (amplifyCP_scalarStarAlgHom ψ hψ1) z
+    scalarStarAlgHom n A z ∈
+      (ψ.mapCStarMatrix n).cstarMultiplicativeDomain (mapCStarMatrix_one n ψ hψ1) :=
+  scalarStarAlgHom_mem_cstarMultiplicativeDomain_of_map_eq (ψ.mapCStarMatrix n)
+    (mapCStarMatrix_one n ψ hψ1) (mapCStarMatrix_scalarStarAlgHom ψ hψ1) z
 
-end AmplifyCP
+end MapCStarMatrix
 
 /-! ### Scalar-Matrix Multiplicative-Domain Decomposition Theorem -/
 
@@ -661,7 +644,7 @@ and let `Ψ : CStarMatrix n n A →CP CStarMatrix n n B` be a unital completely 
 (`Ψ 1 = 1`) between matrix C⋆-algebras over unital complex C⋆-algebras `A` and `B`. If every
 scalar matrix $z \otimes 1_A$ (`scalarStarAlgHom n A z`) lies in `Ψ.cstarMultiplicativeDomain hΨ1`
 and satisfies `Ψ (scalarStarAlgHom n A z) = scalarStarAlgHom n B z`, then there exists a unique
-unital completely positive map `ψ : A →CP B` such that `ψ 1 = 1` and `Ψ = amplifyCP n ψ`. -/
+unital completely positive map `ψ : A →CP B` such that `ψ 1 = 1` and `Ψ = ψ.mapCStarMatrix n`. -/
 theorem existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain
     {n A B : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
@@ -669,7 +652,7 @@ theorem existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain
     (Ψ : CStarMatrix n n A →CP CStarMatrix n n B) (hΨ1 : Ψ 1 = 1)
     (hmd : ∀ z : CStarMatrix n n ℂ, scalarStarAlgHom n A z ∈ Ψ.cstarMultiplicativeDomain hΨ1)
     (hscal : ∀ z : CStarMatrix n n ℂ, Ψ (scalarStarAlgHom n A z) = scalarStarAlgHom n B z) :
-    ∃! ψ : A →CP B, ψ 1 = 1 ∧ Ψ = amplifyCP n ψ := by
+    ∃! ψ : A →CP B, ψ 1 = 1 ∧ Ψ = ψ.mapCStarMatrix n := by
   obtain ⟨i₀⟩ := ‹Nonempty n›
   let ψ₀ : A →ₗ[ℂ] B :=
     { toFun := fun a ↦ Ψ (singleEntry i₀ i₀ a) i₀ i₀
@@ -715,7 +698,7 @@ theorem existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain
     intro x
     let x' : Fin k → CStarMatrix n n B := fun p ↦ singleEntry i₀ i₀ (x p)
     have hquad := nonneg_iff_forall_sum_nonneg.mp hΨX x'
-    have hdiag := nonneg_diag_of_nonneg hquad i₀
+    have hdiag := diag_nonneg_of_nonneg hquad i₀
     have heq :
         (∑ p : Fin k, ∑ q : Fin k,
           star (x' p) * (((star R * R).map (singleEntry i₀ i₀)).map Ψ) p q * x' q) i₀ i₀ =
@@ -734,8 +717,10 @@ theorem existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain
     change Ψ (singleEntry i₀ i₀ 1) i₀ i₀ = 1
     rw [← scalarStarAlgHom_stdBasis_eq_singleEntry_one, hscal (stdBasis i₀ i₀)]
     simp
-  have hΨ_eq : Ψ = amplifyCP n ψ :=
-    DFunLike.ext Ψ (amplifyCP n ψ) fun M ↦ hΨ_map M
+  have hΨ_eq : Ψ = ψ.mapCStarMatrix n :=
+    DFunLike.ext Ψ (ψ.mapCStarMatrix n) fun M ↦ by
+      rw [CompletelyPositiveMap.mapCStarMatrix_apply]
+      exact hΨ_map M
   refine ⟨ψ, ⟨hψ1, hΨ_eq⟩, fun ψ' ⟨_, hΨ'⟩ ↦ DFunLike.ext ψ' ψ fun a ↦ ?_⟩
   have happ := CStarMatrix.ext_iff.mpr
     (DFunLike.congr_fun (hΨ'.symm.trans hΨ_eq) (singleEntry i₀ i₀ a)) i₀ i₀
@@ -750,7 +735,7 @@ theorem existsUnique_ucp_of_map_scalarStarAlgHom_eq
     [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (Ψ : CStarMatrix n n A →CP CStarMatrix n n B) (hΨ1 : Ψ 1 = 1)
     (hscal : ∀ z : CStarMatrix n n ℂ, Ψ (scalarStarAlgHom n A z) = scalarStarAlgHom n B z) :
-    ∃! ψ : A →CP B, ψ 1 = 1 ∧ Ψ = amplifyCP n ψ :=
+    ∃! ψ : A →CP B, ψ 1 = 1 ∧ Ψ = ψ.mapCStarMatrix n :=
   existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain Ψ hΨ1
     (scalarStarAlgHom_mem_cstarMultiplicativeDomain_of_map_eq Ψ hΨ1 hscal) hscal
 
@@ -861,11 +846,12 @@ theorem exists_proper_cstarMultiplicativeDomain_fin_two :
       (htop.symm ▸ trivial)⟩
 
 /-- Positive `Fin 2` witness for the scalar-matrix multiplicative-domain decomposition on the
-nontrivial noncommutative algebra $M_2(M_2(\mathbb{C}))$: `Ψ = amplifyCP (Fin 2) diagPinchFinTwo`
-satisfies all hypotheses of `existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain` with
-unique UCP factor `diagPinchFinTwo`, while `Ψ` itself is not multiplicative
+nontrivial noncommutative algebra $M_2(M_2(\mathbb{C}))$:
+`Ψ = diagPinchFinTwo.mapCStarMatrix (Fin 2)` satisfies all hypotheses of
+`existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain` with unique UCP factor
+`diagPinchFinTwo`, while `Ψ` itself is not multiplicative
 (`Ψ.cstarMultiplicativeDomain _ ≠ ⊤`). -/
-theorem exists_amplifyCP_decomposition_proper_md_fin_two :
+theorem exists_mapCStarMatrix_decomposition_proper_md_fin_two :
     let A := CStarMatrix (Fin 2) (Fin 2) ℂ
     ∃ (Ψ : CStarMatrix (Fin 2) (Fin 2) A →CP CStarMatrix (Fin 2) (Fin 2) A) (hΨ1 : Ψ 1 = 1),
       Nontrivial A ∧
@@ -873,58 +859,64 @@ theorem exists_amplifyCP_decomposition_proper_md_fin_two :
         scalarStarAlgHom (Fin 2) A z ∈ Ψ.cstarMultiplicativeDomain hΨ1) ∧
       (∀ z : CStarMatrix (Fin 2) (Fin 2) ℂ,
         Ψ (scalarStarAlgHom (Fin 2) A z) = scalarStarAlgHom (Fin 2) A z) ∧
-      (∃! ψ : A →CP A, ψ 1 = 1 ∧ Ψ = amplifyCP (Fin 2) ψ) ∧
+      (∃! ψ : A →CP A, ψ 1 = 1 ∧ Ψ = ψ.mapCStarMatrix (Fin 2)) ∧
       Ψ.cstarMultiplicativeDomain hΨ1 ≠ ⊤ := by
   intro A
-  let Ψ := amplifyCP (Fin 2) diagPinchFinTwo
-  have hΨ1 : Ψ 1 = 1 := amplifyCP_one (Fin 2) diagPinchFinTwo diagPinchFinTwo_one
-  have hmd := scalarStarAlgHom_mem_cstarMultiplicativeDomain_amplifyCP
+  let Ψ := diagPinchFinTwo.mapCStarMatrix (Fin 2)
+  have hΨ1 : Ψ 1 = 1 := mapCStarMatrix_one (Fin 2) diagPinchFinTwo diagPinchFinTwo_one
+  have hmd := scalarStarAlgHom_mem_cstarMultiplicativeDomain_mapCStarMatrix
     (n := Fin 2) diagPinchFinTwo diagPinchFinTwo_one
-  have hscal := amplifyCP_scalarStarAlgHom (n := Fin 2) diagPinchFinTwo diagPinchFinTwo_one
+  have hscal := mapCStarMatrix_scalarStarAlgHom (n := Fin 2) diagPinchFinTwo diagPinchFinTwo_one
   refine ⟨Ψ, hΨ1, inferInstance, hmd, hscal,
     existsUnique_ucp_of_scalarMatrix_mem_cstarMultiplicativeDomain Ψ hΨ1 hmd hscal, fun htop ↦ ?_⟩
   let X : CStarMatrix (Fin 2) (Fin 2) A := singleEntry 0 0 (stdBasis 0 1)
   have hmem : X ∈ Ψ.cstarMultiplicativeDomain hΨ1 := htop.symm ▸ trivial
   rw [CompletelyPositiveMap.mem_cstarMultiplicativeDomain_iff] at hmem
-  have hΨX : Ψ X = singleEntry 0 0 (diagPinchFinTwo (stdBasis 0 1)) :=
-    map_singleEntry 0 0 (stdBasis 0 1) (map_zero diagPinchFinTwo)
+  have hΨX : Ψ X = singleEntry 0 0 (diagPinchFinTwo (stdBasis 0 1)) := by
+    rw [CompletelyPositiveMap.mapCStarMatrix_apply]
+    exact map_singleEntry 0 0 (stdBasis 0 1) (map_zero diagPinchFinTwo)
   have h1 : diagPinchFinTwo (star (stdBasis 0 1) * stdBasis 0 1) =
       star (diagPinchFinTwo (stdBasis 0 1)) * diagPinchFinTwo (stdBasis 0 1) := by
     have h00 := CStarMatrix.ext_iff.mpr hmem.1 0 0
     rw [hΨX] at h00
-    simp only [Ψ, X, amplifyCP_apply, map_apply, star_singleEntry, singleEntry_mul_singleEntry,
-      ↓reduceIte, singleEntry_apply, and_self] at h00
+    simp only [Ψ, X, CompletelyPositiveMap.mapCStarMatrix_apply, map_apply, star_singleEntry,
+      singleEntry_mul_singleEntry, ↓reduceIte, singleEntry_apply, and_self] at h00
     exact h00
   have h2 : diagPinchFinTwo (stdBasis 0 1 * star (stdBasis 0 1)) =
       diagPinchFinTwo (stdBasis 0 1) * star (diagPinchFinTwo (stdBasis 0 1)) := by
     have h00 := CStarMatrix.ext_iff.mpr hmem.2 0 0
     rw [hΨX] at h00
-    simp only [Ψ, X, amplifyCP_apply, map_apply, star_singleEntry, singleEntry_mul_singleEntry,
-      ↓reduceIte, singleEntry_apply, and_self] at h00
+    simp only [Ψ, X, CompletelyPositiveMap.mapCStarMatrix_apply, map_apply, star_singleEntry,
+      singleEntry_mul_singleEntry, ↓reduceIte, singleEntry_apply, and_self] at h00
     exact h00
   exact stdBasis_zero_one_not_mem_cstarMultiplicativeDomain_diagPinchFinTwo ⟨h1, h2⟩
 
 /-- Negative `Fin 2` witness (sharpness of scalar-matrix multiplicative-domain containment):
 `diagPinchFinTwo` is unital completely positive on `CStarMatrix (Fin 2) (Fin 2) ℂ` (`A = B = ℂ`),
 yet does not contain `scalarStarAlgHom (Fin 2) ℂ (stdBasis 0 1)` in its multiplicative domain and
-cannot be written as `amplifyCP (Fin 2) ψ` for any `ψ : ℂ →CP ℂ`. -/
-theorem not_exists_amplifyCP_diagPinchFinTwo :
-    ¬ ∃ ψ : ℂ →CP ℂ, diagPinchFinTwo = amplifyCP (Fin 2) ψ := by
+cannot be written as `ψ.mapCStarMatrix (Fin 2)` for any `ψ : ℂ →CP ℂ`. -/
+theorem not_exists_mapCStarMatrix_diagPinchFinTwo :
+    ¬ ∃ ψ : ℂ →CP ℂ, diagPinchFinTwo = ψ.mapCStarMatrix (Fin 2) := by
   rintro ⟨ψ, hψ⟩
-  have h00 : diagPinchFinTwo (stdBasis 0 0) 0 0 = amplifyCP (Fin 2) ψ (stdBasis 0 0) 0 0 :=
+  have h00 : diagPinchFinTwo (stdBasis 0 0) 0 0 =
+      ψ.mapCStarMatrix (Fin 2) (stdBasis 0 0) 0 0 :=
     CStarMatrix.ext_iff.mpr (DFunLike.congr_fun hψ (stdBasis 0 0)) 0 0
-  have h01 : diagPinchFinTwo (stdBasis 0 1) 0 1 = amplifyCP (Fin 2) ψ (stdBasis 0 1) 0 1 :=
+  have h01 : diagPinchFinTwo (stdBasis 0 1) 0 1 =
+      ψ.mapCStarMatrix (Fin 2) (stdBasis 0 1) 0 1 :=
     CStarMatrix.ext_iff.mpr (DFunLike.congr_fun hψ (stdBasis 0 1)) 0 1
-  simp only [diagPinchFinTwo_apply, ↓reduceIte, stdBasis_apply, and_self, amplifyCP_apply,
-    map_apply, Fin.zero_eq_one_iff, Nat.succ_succ_ne_one] at h00 h01
+  simp only [diagPinchFinTwo_apply, ↓reduceIte, stdBasis_apply, and_self,
+    CompletelyPositiveMap.mapCStarMatrix_apply, map_apply, Fin.zero_eq_one_iff,
+    Nat.succ_succ_ne_one] at h00 h01
   exact one_ne_zero (h00.trans h01.symm)
 
 /-- Negative `Fin 0` witness (sharpness of `[Nonempty n]` for uniqueness): on the empty index type
 `Fin 0`, distinct unital completely positive maps `ψ₁ ≠ ψ₂` on the nontrivial C⋆-algebra `ℂ × ℂ`
-have identical `Fin 0` matrix amplifications `amplifyCP (Fin 0) ψ₁ = amplifyCP (Fin 0) ψ₂`. -/
-theorem not_unique_amplifyCP_fin_zero :
+have identical `Fin 0` matrix amplifications
+`ψ₁.mapCStarMatrix (Fin 0) = ψ₂.mapCStarMatrix (Fin 0)`. -/
+theorem not_unique_mapCStarMatrix_fin_zero :
     ∃ ψ₁ ψ₂ : (ℂ × ℂ) →CP (ℂ × ℂ),
-      ψ₁ 1 = 1 ∧ ψ₂ 1 = 1 ∧ ψ₁ ≠ ψ₂ ∧ amplifyCP (Fin 0) ψ₁ = amplifyCP (Fin 0) ψ₂ := by
+      ψ₁ 1 = 1 ∧ ψ₂ 1 = 1 ∧ ψ₁ ≠ ψ₂ ∧
+        ψ₁.mapCStarMatrix (Fin 0) = ψ₂.mapCStarMatrix (Fin 0) := by
   let π₁ : (ℂ × ℂ) →⋆ₐ[ℂ] (ℂ × ℂ) := StarAlgHom.id ℂ (ℂ × ℂ)
   let π₂ : (ℂ × ℂ) →⋆ₐ[ℂ] (ℂ × ℂ) :=
     { toFun := Prod.swap
@@ -935,9 +927,9 @@ theorem not_unique_amplifyCP_fin_zero :
       commutes' := fun _ ↦ rfl
       map_star' := fun _ ↦ rfl }
   let ψ₁ : (ℂ × ℂ) →CP (ℂ × ℂ) :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π₁.toNonUnitalStarAlgHom
+    CompletelyPositiveMap.ofClass π₁.toNonUnitalStarAlgHom
   let ψ₂ : (ℂ × ℂ) →CP (ℂ × ℂ) :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π₂.toNonUnitalStarAlgHom
+    CompletelyPositiveMap.ofClass π₂.toNonUnitalStarAlgHom
   have hne : ψ₁ ≠ ψ₂ := fun h ↦ by
     have happ := congrArg Prod.fst (DFunLike.congr_fun h (1, 0))
     exact one_ne_zero happ

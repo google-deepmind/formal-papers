@@ -70,6 +70,11 @@ approximation schemes:
   contraction-perturbation convergence lemma.
 * `ProbabilityTheory.chung_rate_harmonic_bigO`, `ProbabilityTheory.chung_rate_harmonic_littleO`,
   `ProbabilityTheory.chung_rate_subharmonic_bigO`: Chung's polynomial convergence-rate bounds.
+
+## References
+
+* Gugan Thoppe, Vivek S. Borkar, *A Concentration Bound for Stochastic Approximation via
+  Alekseev's Formula*, arXiv:1506.08657 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -715,14 +715,14 @@ private noncomputable def socleEvalMap {R S ω : Type*} [CommRing R] [IsLocalRin
     (hπ : Function.Surjective (algebraMap R S)) :
     Submodule.torsionBySet S (TauCeti.MatlisDual R ω S) (IsLocalRing.maximalIdeal S) →ₗ[R]
       Submodule.torsionBySet R ω (IsLocalRing.maximalIdeal R) where
-  toFun φ := ⟨TauCeti.MatlisDual.equivLinearMap R ω S φ.1 1, by
+  toFun φ := ⟨TauCeti.MatlisDual.equivLinearMap R ω S φ.val 1, by
     rw [Submodule.mem_torsionBySet_iff]
     rintro ⟨r, hr⟩
     have hrS : algebraMap R S r ∈ IsLocalRing.maximalIdeal S := by
       rw [← Ideal.mem_comap, comap_maximalIdeal_eq_of_surjective hπ]; exact hr
-    have h0 := (Submodule.mem_torsionBySet_iff _ _).mp φ.2 ⟨algebraMap R S r, hrS⟩
-    have hsmul : TauCeti.MatlisDual.equivLinearMap R ω S (algebraMap R S r • φ.1) 1 =
-        r • TauCeti.MatlisDual.equivLinearMap R ω S φ.1 1 := by
+    have h0 := (Submodule.mem_torsionBySet_iff _ _).mp φ.property ⟨algebraMap R S r, hrS⟩
+    have hsmul : TauCeti.MatlisDual.equivLinearMap R ω S (algebraMap R S r • φ.val) 1 =
+        r • TauCeti.MatlisDual.equivLinearMap R ω S φ.val 1 := by
       rw [IsScalarTower.algebraMap_smul, map_smul, LinearMap.smul_apply]
     rw [← hsmul, h0, map_zero, LinearMap.zero_apply]⟩
   map_add' _ _ := Subtype.ext (by simp)
@@ -732,7 +732,7 @@ private theorem coe_socleEvalMap {R S ω : Type*} [CommRing R] [IsLocalRing R]
     [CommRing S] [IsLocalRing S] [Algebra R S] [AddCommGroup ω] [Module R ω]
     (hπ : Function.Surjective (algebraMap R S))
     (φ : Submodule.torsionBySet S (TauCeti.MatlisDual R ω S) (IsLocalRing.maximalIdeal S)) :
-    (socleEvalMap hπ φ : ω) = TauCeti.MatlisDual.equivLinearMap R ω S φ.1 1 := by
+    (socleEvalMap hπ φ : ω) = TauCeti.MatlisDual.equivLinearMap R ω S φ.val 1 := by
   simp [socleEvalMap]
 
 private noncomputable def socleEvalEquivOfSurjective {R S ω : Type*} [CommRing R] [IsLocalRing R]
@@ -744,25 +744,25 @@ private noncomputable def socleEvalEquivOfSurjective {R S ω : Type*} [CommRing 
     ⟨fun φ ψ h ↦ Subtype.ext <| TauCeti.MatlisDual.ext fun s ↦ by
       obtain ⟨r, rfl⟩ := hπ s
       have hr1 : algebraMap R S r = r • (1 : S) := by rw [Algebra.smul_def, mul_one]
-      have h1 : TauCeti.MatlisDual.equivLinearMap R ω S φ.1 1 =
-          TauCeti.MatlisDual.equivLinearMap R ω S ψ.1 1 := by
+      have h1 : TauCeti.MatlisDual.equivLinearMap R ω S φ.val 1 =
+          TauCeti.MatlisDual.equivLinearMap R ω S ψ.val 1 := by
         simpa only [coe_socleEvalMap] using congrArg Subtype.val h
       rw [hr1, map_smul, map_smul, h1],
      fun u ↦ by
       have hker : LinearMap.ker (Algebra.linearMap R S) ≤
-          LinearMap.ker (LinearMap.toSpanSingleton R ω u.1) := fun r hr ↦ by
+          LinearMap.ker (LinearMap.toSpanSingleton R ω u.val) := fun r hr ↦ by
         rw [LinearMap.mem_ker] at hr ⊢
         have hrM : r ∈ IsLocalRing.maximalIdeal R := by
           rw [← comap_maximalIdeal_eq_of_surjective hπ, Ideal.mem_comap]
           exact hr.symm ▸ (IsLocalRing.maximalIdeal S).zero_mem
-        exact (Submodule.mem_torsionBySet_iff _ _).mp u.2 ⟨r, hrM⟩
+        exact (Submodule.mem_torsionBySet_iff _ _).mp u.property ⟨r, hrM⟩
       let φQ := (LinearMap.ker (Algebra.linearMap R S)).liftQ
-        (LinearMap.toSpanSingleton R ω u.1) hker
+        (LinearMap.toSpanSingleton R ω u.val) hker
       let eS := (Algebra.linearMap R S).quotKerEquivOfSurjective hπ
       let φ : TauCeti.MatlisDual R ω S :=
         (TauCeti.MatlisDual.equivLinearMap R ω S).symm (φQ ∘ₗ eS.symm.toLinearMap)
       have hφ_apply (r : R) :
-          TauCeti.MatlisDual.equivLinearMap R ω S φ (algebraMap R S r) = r • u.1 := by
+          TauCeti.MatlisDual.equivLinearMap R ω S φ (algebraMap R S r) = r • u.val := by
         simp only [φ, LinearEquiv.apply_symm_apply, LinearMap.comp_apply]
         exact congrArg φQ (eS.symm_apply_eq.mpr rfl :
           eS.symm (algebraMap R S r) = Submodule.Quotient.mk r)
@@ -775,7 +775,7 @@ private noncomputable def socleEvalEquivOfSurjective {R S ω : Type*} [CommRing 
         obtain ⟨r', rfl⟩ := hπ s
         have hr : r ∈ IsLocalRing.maximalIdeal R := by
           rwa [← comap_maximalIdeal_eq_of_surjective hπ, Ideal.mem_comap]
-        have hu0 : r • u.1 = 0 := (Submodule.mem_torsionBySet_iff _ _).mp u.2 ⟨r, hr⟩
+        have hu0 : r • u.val = 0 := (Submodule.mem_torsionBySet_iff _ _).mp u.property ⟨r, hr⟩
         rw [TauCeti.MatlisDual.smul_apply, op_smul_eq_mul, ← map_mul, hφ_apply (r' * r),
           mul_smul, hu0, smul_zero, map_zero, LinearMap.zero_apply]
       refine ⟨⟨φ, hφ_soc⟩, Subtype.ext ?_⟩

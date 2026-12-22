@@ -188,7 +188,7 @@ theorem isPreconnected_compl_closedDisc {S : Type*} [TopologicalSpace S] [Charte
     [IsManifold 𝓘(ℂ) 1 S] [T2Space S] [ConnectedSpace S] {p : S} (d : CoordDisc S p)
     {r : ℝ} (hr0 : 0 < r) (hr2 : r < 2) :
     IsPreconnected ((d.closedDisc r)ᶜ : Set S) := by
-  have hunion : ⋃ s : Ioo r 2, (d.disc s.1)ᶜ = (d.closedDisc r)ᶜ := Set.ext fun x ↦ by
+  have hunion : ⋃ s : Ioo r 2, (d.disc s.val)ᶜ = (d.closedDisc r)ᶜ := Set.ext fun x ↦ by
     simp only [mem_iUnion, mem_compl_iff, Subtype.exists, exists_prop]
     refine ⟨fun ⟨s, hs, hxs⟩ hx ↦ hxs (image_mono (closedBall_subset_ball hs.1) hx), fun hx ↦ ?_⟩
     by_cases hxs : x ∈ d.chart.source

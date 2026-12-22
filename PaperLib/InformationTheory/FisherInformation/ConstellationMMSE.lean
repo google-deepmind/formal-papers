@@ -34,6 +34,12 @@ MMSE in the SNR `γ` via heat-kernel semigroup convolution and Fubini's theorem.
 * `InformationTheory.convolution_complexAWGNKernelDensity`,
   `InformationTheory.antitoneOn_constellationAWGNMMSE`: Chapman–Kolmogorov semigroup identity for
   `complexAWGNKernelDensity` and antitonicity of `constellationAWGNMMSE x` on `Set.Ioi 0`.
+
+## References
+
+* Subin Shin, Jaehoon Lee, Seok-Hwan Park, Jeonghun Park, *Fronthaul Compression for Uplink
+  Cloud-RAN with Finite-Alphabet Inputs: A Reverse Mercury/Waterfilling Approach*,
+  arXiv:2609.21265 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

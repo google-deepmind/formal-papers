@@ -44,6 +44,12 @@ under simple periodic loading:
   `DuhemHysteresis.continuous_poincareMap`, `DuhemHysteresis.poincare_mono_of_le`,
   `DuhemHysteresis.poincare_anti_of_le`, `DuhemHysteresis.poincare_eq_of_eq_step`: continuity,
   monotonicity, and stabilization of Poincaré iterates.
+
+## References
+
+* M. A. Vasquez-Beltran, B. Jayawardhana, R. Peletier, *Modeling and analysis of Duhem
+  hysteresis operators with butterfly loops*, arXiv:2107.10101 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -59,6 +59,11 @@ diffeomorphisms on `UnitAddCircle` ($\mathbb{S} = \mathbb{R}/\mathbb{Z}$):
   rotations*, Publ. Math. IHÉS 49 (1979), Ch. VII.1.4.
 - A. Katok and B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*,
   Cambridge University Press, 1995, Theorem 12.7.1.
+
+## References
+
+* Philipp Kunde, *There is no complete numerical invariant for smooth conjugacy of circle
+  diffeomorphisms*, arXiv:2209.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -575,7 +580,7 @@ theorem isQuasiInvariantUnder_haarAddCircle_of_contDiff_one {F : ℝ → ℝ}
       ENNReal.ofReal (deriv F x_max) • AddCircle.haarAddCircle :=
     AddCircle.map_haarAddCircle_le_of_lift_of_leftInverse (T := (1 : ℝ)) (φ := f) (F := F)
       (F' := deriv F) (fun x ↦ (hdiff x).hasDerivAt) hFL.map_add_one
-      hsem_symm hderiv (fun x ↦ (h_bounds x).2) hleft
+      hsem_symm (fun x ↦ (h_bounds x).2) hleft
   have hf_meas : Measurable f := hf_eq ▸ f_homeo.continuous.measurable
   have hle_map' : AddCircle.haarAddCircle ≤
       ENNReal.ofReal (deriv F x_max) • AddCircle.haarAddCircle.map f := by

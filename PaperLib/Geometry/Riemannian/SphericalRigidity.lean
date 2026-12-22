@@ -638,16 +638,16 @@ private theorem lift_spherical_covering_to_radius {M : Type*} [TopologicalSpace 
   let _ : Fintype Γ := Fintype.ofFinite Γ
   have hcancel : IsCancelSMul Γ (TauCeti.WithMetric gS) := by
     refine ⟨fun γ₁ γ₂ z hz ↦ ?_⟩
-    obtain ⟨g₁, hg₁, hγ₁⟩ := Subgroup.mem_map.mp γ₁.2
-    obtain ⟨g₂, hg₂, hγ₂⟩ := Subgroup.mem_map.mp γ₂.2
+    obtain ⟨g₁, hg₁, hγ₁⟩ := Subgroup.mem_map.mp γ₁.property
+    obtain ⟨g₂, hg₂, hγ₂⟩ := Subgroup.mem_map.mp γ₂.property
     have hz' : (⟨g₁, hg₁⟩ : Γ₀) • z.ofWithMetric = (⟨g₂, hg₂⟩ : Γ₀) • z.ofWithMetric := by
-      have hval : (γ₁.1 z).ofWithMetric = (γ₂.1 z).ofWithMetric :=
+      have hval : (γ₁.val z).ofWithMetric = (γ₂.val z).ofWithMetric :=
         congrArg TauCeti.WithMetric.ofWithMetric hz
       rw [← hγ₁, ← hγ₂,
         ofWithMetric_isomWithMetricSphereRoundMetricOfRadiusHom_apply,
         ofWithMetric_isomWithMetricSphereRoundMetricOfRadiusHom_apply] at hval
       exact hval
-    have hg : g₁ = g₂ := congrArg (fun a : Γ₀ ↦ a.1)
+    have hg : g₁ = g₂ := congrArg (fun a : Γ₀ ↦ a.val)
       (hcancel₀.right_cancel (⟨g₁, hg₁⟩ : Γ₀) ⟨g₂, hg₂⟩ z.ofWithMetric hz')
     exact Subtype.ext (by rw [← hγ₁, ← hγ₂, hg])
   have hcov : IsCoveringMap

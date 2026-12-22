@@ -59,6 +59,11 @@ every bounded scale `(0, R]`, from which `O(ε)` asymptotics follow for both the
   `{x ∈ ball x₀ r | ε < infDist x (∂ ball x₀ r)} = ball x₀ (r - ε)`, exact unit-ball collar volume
   `(1 - (1 - ε) ^ d) |B(0, 1)|`, and linear lower bound `c * ε ≤ ...` witnessing sharpness of the
   `O(ε)` rate.
+
+## References
+
+* Timon Ruben Weinmann, *The Coherent State Transform and an Application to the Hyperbolic
+  Laplacian*, arXiv:2406.16657 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

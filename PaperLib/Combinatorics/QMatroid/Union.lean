@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Combinatorics.QMatroid.Basic
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
-public import TauCeti.LinearAlgebra.Submodule.Prod
+public import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+public import TauCeti.LinearAlgebra.Submodule.Prod.Index
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -39,6 +40,11 @@ witnesses over `ZMod 2`.
   `QMatroid.Equiv.directSum`, `QMatroid.IsEquiv.directSum`,
   `QMatroid.trivial_directSum_trivial`, `QMatroid.free_directSum_free`.
 - `QMatroid.directSum_rk_ge_of_le`, `QMatroid.isIndep_directSum_of_le`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,8 +502,8 @@ private lemma map_subtype_fst_eq_map_inl {E₁ E₂ : Type*}
     V.map (Submodule.fst F E₁ E₂).subtype =
       (V.map (Submodule.fstEquiv F E₁ E₂).toLinearMap).map (LinearMap.inl F E₁ E₂) := by
   rw [← Submodule.map_comp]; ext ⟨x, y⟩
-  simp only [Submodule.mem_map, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.fstEquiv_apply,
-    LinearMap.inl_apply, Submodule.coe_subtype]
+  simp only [Submodule.mem_map, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.fstEquiv_apply, LinearMap.inl_apply, Submodule.coe_subtype]
   constructor <;>
     · rintro ⟨⟨⟨a, b⟩, hab⟩, hmem, heq⟩
       have hb : b = 0 := Submodule.mem_fst_iff.mp hab; subst hb; exact ⟨⟨⟨a, 0⟩, hab⟩, hmem, heq⟩
@@ -508,8 +514,8 @@ private lemma map_subtype_snd_eq_map_inr {E₁ E₂ : Type*}
     V.map (Submodule.snd F E₁ E₂).subtype =
       (V.map (Submodule.sndEquiv F E₁ E₂).toLinearMap).map (LinearMap.inr F E₁ E₂) := by
   rw [← Submodule.map_comp]; ext ⟨x, y⟩
-  simp only [Submodule.mem_map, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.sndEquiv_apply,
-    LinearMap.inr_apply, Submodule.coe_subtype]
+  simp only [Submodule.mem_map, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.sndEquiv_apply, LinearMap.inr_apply, Submodule.coe_subtype]
   constructor <;>
     · rintro ⟨⟨⟨a, b⟩, hab⟩, hmem, heq⟩
       have ha : a = 0 := Submodule.mem_snd_iff.mp hab; subst ha; exact ⟨⟨⟨0, b⟩, hab⟩, hmem, heq⟩
@@ -571,8 +577,8 @@ variable {F E₁ E₂ E₁' E₂' : Type*} [DivisionRing F]
 private lemma finrank_submodule_prod (V₁ : Submodule F E₁) (V₂ : Submodule F E₂) :
     Module.finrank F ↥(V₁.prod V₂) = Module.finrank F V₁ + Module.finrank F V₂ := by
   let e : ↥(V₁.prod V₂) ≃ₗ[F] V₁ × V₂ :=
-    { toFun := fun x ↦ (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
-      invFun := fun p ↦ ⟨(p.1.1, p.2.1), ⟨p.1.2, p.2.2⟩⟩
+    { toFun := fun x ↦ (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+      invFun := fun p ↦ ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl }
   exact e.finrank_eq.trans (Module.finrank_prod (R := F))
@@ -654,7 +660,7 @@ def directSumContractFstEquiv (M₁ : QMatroid F E₁) (M₂ : QMatroid F E₂) 
           (⊤ : Submodule F E₁).prod (U.map e.toLinearMap) := by
         ext ⟨x₁, x₂⟩
         simp only [Submodule.mem_comap, Submodule.mem_prod, Submodule.mem_top, true_and,
-          Submodule.mem_map, LinearEquiv.coe_coe]
+          Submodule.mem_map, LinearEquiv.coe_toLinearMap]
         refine ⟨fun hx ↦ ⟨_, hx, rfl⟩, fun ⟨q, hqU, hqeq⟩ ↦ ?_⟩
         have hq : q = (Submodule.fst F E₁ E₂).mkQ (x₁, x₂) := e.injective hqeq
         rwa [← hq]
@@ -687,7 +693,7 @@ def directSumContractSndEquiv (M₁ : QMatroid F E₁) (M₂ : QMatroid F E₂) 
       have hcomap : U.comap (Submodule.snd F E₁ E₂).mkQ = (U.map e.toLinearMap).prod ⊤ := by
         ext ⟨x₁, x₂⟩
         simp only [Submodule.mem_comap, Submodule.mem_prod, Submodule.mem_top, and_true,
-          Submodule.mem_map, LinearEquiv.coe_coe]
+          Submodule.mem_map, LinearEquiv.coe_toLinearMap]
         refine ⟨fun hx ↦ ⟨_, hx, rfl⟩, fun ⟨q, hqU, hqeq⟩ ↦ ?_⟩
         have hq : q = (Submodule.snd F E₁ E₂).mkQ (x₁, x₂) := e.injective hqeq
         rwa [← hq]
@@ -770,7 +776,7 @@ private lemma map_prodCongr_fst {A₁ B₁ A₂ B₂ : Type*}
     (e₁ : A₁ ≃ₗ[F] A₂) (e₂ : B₁ ≃ₗ[F] B₂) (X : Submodule F (A₁ × B₁)) :
     (X.map (e₁.prodCongr e₂).toLinearMap).map (LinearMap.fst F A₂ B₂) =
       (X.map (LinearMap.fst F A₁ B₁)).map e₁.toLinearMap := by
-  ext y; simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearEquiv.prodCongr_apply,
+  ext y; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.prodCongr_apply,
     LinearMap.fst_apply]
   refine ⟨fun ⟨_, ⟨⟨a, b⟩, hX, heq⟩, hfst⟩ ↦ ⟨a, ⟨(a, b), hX, rfl⟩,
     (congrArg Prod.fst heq).trans hfst⟩, ?_⟩
@@ -783,7 +789,7 @@ private lemma map_prodCongr_snd {A₁ B₁ A₂ B₂ : Type*}
     (e₁ : A₁ ≃ₗ[F] A₂) (e₂ : B₁ ≃ₗ[F] B₂) (X : Submodule F (A₁ × B₁)) :
     (X.map (e₁.prodCongr e₂).toLinearMap).map (LinearMap.snd F A₂ B₂) =
       (X.map (LinearMap.snd F A₁ B₁)).map e₂.toLinearMap := by
-  ext z; simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearEquiv.prodCongr_apply,
+  ext z; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.prodCongr_apply,
     LinearMap.snd_apply]
   refine ⟨fun ⟨_, ⟨⟨a, b⟩, hX, heq⟩, hsnd⟩ ↦ ⟨b, ⟨(a, b), hX, rfl⟩,
     (congrArg Prod.snd heq).trans hsnd⟩, ?_⟩

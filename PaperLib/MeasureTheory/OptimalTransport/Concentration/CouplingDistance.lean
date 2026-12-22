@@ -28,6 +28,11 @@ distance to `MetricMeasure.FullProbMMSpace` and `MetricMeasure.MMClass`.
 - `MetricMeasure.MMClass.obsEDist`, `MetricMeasure.MMClass.obsDist`,
   `MetricMeasure.MMClass.obsDist_le_boxDist`, `MetricMeasure.MMClass.obsDist_ofProbMeasure_eq`,
   `MetricMeasure.MMClass.obsDist_ofProbMeasure_le`: quotient observable distance on $\mathcal{X}$.
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ theorem obsEDist_le_boxEDist (X Y : FullProbMMSpace) :
         refine le_trans ?_ (le_max_left _ _)
         simp only [setDistortion_def, hSne, ↓reduceIte]
         exact le_iSup₂ (f := fun (p : S) (q : S) ↦
-          ENNReal.ofReal |dist p.1.1 q.1.1 - dist p.1.2 q.1.2|) ⟨Φ s, hs⟩ ⟨Φ t, ht⟩
+          ENNReal.ofReal |dist p.val.1 q.val.1 - dist p.val.2 q.val.2|) ⟨Φ s, hs⟩ ⟨Φ t, ht⟩
       refine max_le ?_ ?_
       · rw [edist_dist, edist_dist, ← ENNReal.ofReal_sub _ dist_nonneg]
         exact (ENNReal.ofReal_le_ofReal (le_abs_self _)).trans hdis

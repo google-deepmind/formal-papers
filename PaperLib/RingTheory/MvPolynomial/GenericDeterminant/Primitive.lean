@@ -5,14 +5,14 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
-# Multivariate Gauss's Lemma, Disjoint-Variable Coprimality, and Localization Divisibility
+# Multivariate Gauss's Lemma and Disjoint-Variable Coprimality
 
-This module establishes multivariate Gauss lemmas for primitive polynomials, relative primality
-criteria for polynomials in disjoint variables, and divisibility equivalences in localizations on
-canonical `Mathlib` and `PaperLib` types (`MvPolynomial`, `IsRelPrime`, `IsLocalization`,
-`Localization`):
+This module establishes multivariate Gauss lemmas for primitive polynomials and relative primality
+criteria for polynomials in disjoint variables on canonical `Mathlib`, `TauCeti`, and `PaperLib`
+types (`MvPolynomial`, `IsRelPrime`, `Localization`):
 
 1. **Multivariate Gauss's lemma**:
    - Along any injective homomorphism `φ : R →+* S` into a commutative semiring without zero
@@ -35,13 +35,7 @@ canonical `Mathlib` and `PaperLib` types (`MvPolynomial`, `IsRelPrime`, `IsLocal
      `MvPolynomial.IsPrimitive.isRelPrime_of_disjoint_degreeOf`), and inside a decomposition monoid
      their product divides any common multiple (`MvPolynomial.IsPrimitive.mul_dvd_of_disjoint_vars`,
      `MvPolynomial.IsPrimitive.mul_dvd_of_disjoint_degreeOf`).
-3. **Localization divisibility**:
-   - In any localization `S` of a commutative semiring `R` at a submonoid `M`, divisibility
-     `algebraMap R S a ∣ algebraMap R S b` holds iff `a ∣ m * b` for some `m ∈ M`
-     (`IsLocalization.algebraMap_dvd_algebraMap_iff`,
-     `IsLocalization.Away.algebraMap_dvd_algebraMap_iff`,
-     `Localization.algebraMap_dvd_algebraMap_iff`).
-4. **Positive and sharpness witnesses**:
+3. **Positive and sharpness witnesses**:
    - Concrete witnesses over `ℤ` and `Localization.Away (2 : ℤ)` demonstrating disjoint-variable
      relative primality (`MvPolynomial.isRelPrime_X_zero_X_one_int`), sharpness of primitivity
      (`MvPolynomial.exists_not_isRelPrime_not_isPrimitive_int`,
@@ -49,7 +43,8 @@ canonical `Mathlib` and `PaperLib` types (`MvPolynomial`, `IsRelPrime`, `IsLocal
      `MvPolynomial.exists_irreducible_map_not_irreducible_not_isPrimitive_int`), sharpness of
      variable disjointness (`MvPolynomial.exists_not_isRelPrime_shared_var_int`), and strict
      enlargement of divisibility upon localization
-     (`Localization.exists_dvd_localization_not_dvd_int`).
+     (`Localization.exists_dvd_localization_not_dvd_int`, proved via upstream
+     `IsLocalization.Away.algebraMap_dvd_algebraMap_iff`).
 
 ## Main declarations
 
@@ -66,15 +61,17 @@ canonical `Mathlib` and `PaperLib` types (`MvPolynomial`, `IsRelPrime`, `IsLocal
   `PaperLib.MvPolynomial.IsPrimitive.isRelPrime_of_disjoint_degreeOf`,
   `PaperLib.MvPolynomial.IsPrimitive.mul_dvd_of_disjoint_vars`,
   `PaperLib.MvPolynomial.IsPrimitive.mul_dvd_of_disjoint_degreeOf`.
-- `PaperLib.IsLocalization.algebraMap_dvd_algebraMap_iff`,
-  `PaperLib.IsLocalization.Away.algebraMap_dvd_algebraMap_iff`,
-  `PaperLib.Localization.algebraMap_dvd_algebraMap_iff`.
 - `PaperLib.MvPolynomial.isRelPrime_X_zero_X_one_int`,
   `PaperLib.MvPolynomial.exists_not_isRelPrime_not_isPrimitive_int`,
   `PaperLib.MvPolynomial.exists_not_isRelPrime_shared_var_int`,
   `PaperLib.MvPolynomial.exists_not_dvd_of_fraction_map_dvd_not_isPrimitive_int`,
   `PaperLib.MvPolynomial.exists_irreducible_map_not_irreducible_not_isPrimitive_int`,
   `PaperLib.Localization.exists_dvd_localization_not_dvd_int`.
+
+## References
+
+* Darij Grinberg, *A double Sylvester determinant*, arXiv:1901.11109 (2019) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -184,7 +181,7 @@ private lemma exists_ne_zero_C_mul_eq_map {K : Type*} [Field K] [Algebra R K]
   refine ⟨c, r', hc0, ?_⟩
   ext m
   rw [coeff_map, coeff_C_mul]
-  simp only [r', coeff_sum, coeff_monomial, Finset.sum_ite_eq']
+  simp only [r', coeff_sum, coeff_monomial, Finset.sum_ite_eq]
   by_cases hm : m ∈ r.support
   · simp only [hm, ↓reduceIte]
     have hmul : c = den m * ∏ k ∈ r.support.erase m, den k :=
@@ -390,46 +387,7 @@ end DisjointVars
 
 end MvPolynomial
 
-/-! ### 3. Localization divisibility -/
-
-namespace IsLocalization
-
-open _root_.IsLocalization
-
-/-- In any localization `S` of a commutative semiring `R` at a submonoid `M`,
-`algebraMap R S a ∣ algebraMap R S b` if and only if `a ∣ m * b` for some `m ∈ M`. -/
-theorem algebraMap_dvd_algebraMap_iff {R : Type*} [CommSemiring R] (M : Submonoid R)
-    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization M S] {a b : R} :
-    algebraMap R S a ∣ algebraMap R S b ↔ ∃ m ∈ M, a ∣ m * b :=
-  (toLocalizationMap M S).map_dvd_map
-
-/-- In a localization `S` of a commutative semiring `R` away from `x`,
-`algebraMap R S a ∣ algebraMap R S b` if and only if `a ∣ x ^ n * b` for some `n : ℕ`. -/
-theorem Away.algebraMap_dvd_algebraMap_iff {R : Type*} [CommSemiring R] (x : R)
-    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.Away x S] {a b : R} :
-    algebraMap R S a ∣ algebraMap R S b ↔ ∃ n : ℕ, a ∣ x ^ n * b := by
-  rw [PaperLib.IsLocalization.algebraMap_dvd_algebraMap_iff (Submonoid.powers x) S]
-  constructor
-  · rintro ⟨m, ⟨n, rfl⟩, hm⟩
-    exact ⟨n, hm⟩
-  · rintro ⟨n, hn⟩
-    exact ⟨x ^ n, ⟨n, rfl⟩, hn⟩
-
-end IsLocalization
-
-namespace Localization
-
-/-- In `Localization M` of a commutative semiring `R` at a submonoid `M`,
-`algebraMap R (Localization M) a ∣ algebraMap R (Localization M) b` if and only if `a ∣ m * b` for
-some `m ∈ M`. -/
-theorem algebraMap_dvd_algebraMap_iff {R : Type*} [CommSemiring R] (M : Submonoid R)
-    {a b : R} :
-    algebraMap R (Localization M) a ∣ algebraMap R (Localization M) b ↔ ∃ m ∈ M, a ∣ m * b :=
-  PaperLib.IsLocalization.algebraMap_dvd_algebraMap_iff M (Localization M)
-
-end Localization
-
-/-! ### 4. Positive and sharpness witnesses -/
+/-! ### 3. Positive and sharpness witnesses -/
 
 namespace MvPolynomial
 
@@ -546,8 +504,8 @@ theorem exists_dvd_localization_not_dvd_int :
     algebraMap ℤ (Localization.Away (2 : ℤ)) 2 ∣
       algebraMap ℤ (Localization.Away (2 : ℤ)) 1 ∧ ¬ ((2 : ℤ) ∣ 1) := by
   refine ⟨?_, by omega⟩
-  rw [PaperLib.Localization.algebraMap_dvd_algebraMap_iff (Submonoid.powers (2 : ℤ))]
-  exact ⟨2, Submonoid.mem_powers 2, dvd_mul_right 2 1⟩
+  rw [IsLocalization.Away.algebraMap_dvd_algebraMap_iff (2 : ℤ)]
+  exact ⟨1, by simp⟩
 
 end Localization
 

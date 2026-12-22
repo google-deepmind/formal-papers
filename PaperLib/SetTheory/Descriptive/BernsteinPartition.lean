@@ -54,6 +54,11 @@ open set of a perfect completely metrizable space (and in every nontrivial inter
 - `Descriptive.exists_two_disjoint_isBernsteinSet_sdiff_not_isBernsteinSet`,
   `Descriptive.exists_not_isMeagre_inter_Ioo_not_isBernsteinSet`:
   sharpness witnesses on `ℝ`.
+
+## References
+
+* Ol'ga Sipacheva, *The Covering Dimension of the Sorgenfrey Plane*, arXiv:2110.08867 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,9 +79,9 @@ private lemma exists_surjective_cantor_prod_uncountableClosed {X : Type u} [Topo
   let UC := {F : Set X // IsClosed F ∧ ¬ F.Countable}
   let Γ := Cardinal.continuum.{u}.ord.ToType
   have hUC_le : #UC ≤ 𝔠 := by
-    let g : UC → {F : Set X | IsClosed F} := fun F ↦ ⟨F.1, F.2.1⟩
+    let g : UC → {F : Set X | IsClosed F} := fun F ↦ ⟨F.val, F.property.1⟩
     have hg : Function.Injective g :=
-      fun _ _ h ↦ Subtype.ext (congrArg (fun p : {F : Set X | IsClosed F} ↦ p.1) h)
+      fun _ _ h ↦ Subtype.ext (congrArg (fun p : {F : Set X | IsClosed F} ↦ p.val) h)
     exact (Cardinal.mk_le_of_injective hg).trans (card_isClosed_le_continuum X)
   have hCantor : #(ULift.{u} (ℕ → Bool)) = 𝔠 := by
     rw [Cardinal.mk_uLift, Cardinal.mk_arrow, Cardinal.mk_bool, Cardinal.mk_nat]
@@ -99,15 +104,17 @@ private lemma bernsteinPartitionStep_exists {X : Type u} [TopologicalSpace X] [P
       (ℕ → Bool) × {F : Set X // IsClosed F ∧ ¬ F.Countable})
     (γ : Cardinal.continuum.{u}.ord.ToType)
     (prev : ∀ δ : Cardinal.continuum.{u}.ord.ToType, δ < γ → X) :
-    ∃ x, x ∈ (φ γ).2.1 \
-        range (fun δ : {δ : Cardinal.continuum.{u}.ord.ToType // δ < γ} ↦ prev δ.1 δ.2) := by
-  let F : Set X := (φ γ).2.1
-  have hF : #F = 𝔠 := card_eq_continuum_of_isClosed_not_countable (φ γ).2.2.1 (φ γ).2.2.2
+    ∃ x, x ∈ (φ γ).2.val \
+        range (fun δ : {δ : Cardinal.continuum.{u}.ord.ToType // δ < γ} ↦
+          prev δ.val δ.property) := by
+  let F : Set X := (φ γ).2.val
+  have hF : #F = 𝔠 :=
+      card_eq_continuum_of_isClosed_not_countable (φ γ).2.property.1 (φ γ).2.property.2
   let ι := {δ : Cardinal.continuum.{u}.ord.ToType // δ < γ}
   have hι : #ι < 𝔠 :=
     (Cardinal.mk_Iio_lt γ (by rw [Cardinal.mk_ord_toType, Ordinal.type_toType])).trans_eq
       (Cardinal.mk_ord_toType _)
-  let U : Set X := range (fun δ : ι ↦ prev δ.1 δ.2)
+  let U : Set X := range (fun δ : ι ↦ prev δ.val δ.property)
   have hU : #U < 𝔠 := Cardinal.mk_range_le.trans_lt hι
   by_contra hnone
   have hsub : F ⊆ U := fun x hxF ↦ by_contra fun hxU ↦ hnone ⟨x, hxF, hxU⟩
@@ -128,11 +135,11 @@ theorem exists_continuum_pairwiseDisjoint_isBernsteinSet (X : Type u) [Topologic
     have hseq_eq (γ : Cardinal.continuum.{u}.ord.ToType) :
         seq γ = step γ (fun δ _ ↦ seq δ) :=
       WellFoundedLT.fix_eq step γ
-    have hseq_mem (γ : Cardinal.continuum.{u}.ord.ToType) : seq γ ∈ (φ γ).2.1 := by
+    have hseq_mem (γ : Cardinal.continuum.{u}.ord.ToType) : seq γ ∈ (φ γ).2.val := by
       rw [hseq_eq]
       exact (bernsteinPartitionStep_exists φ γ (fun δ _ ↦ seq δ)).choose_spec.1
     have hseq_not_prev (γ : Cardinal.continuum.{u}.ord.ToType) :
-        seq γ ∉ range (fun δ : {δ : Cardinal.continuum.{u}.ord.ToType // δ < γ} ↦ seq δ.1) := by
+        seq γ ∉ range (fun δ : {δ : Cardinal.continuum.{u}.ord.ToType // δ < γ} ↦ seq δ.val) := by
       rw [hseq_eq]
       exact (bernsteinPartitionStep_exists φ γ (fun δ _ ↦ seq δ)).choose_spec.2
     have hseq_inj : Function.Injective seq := by
@@ -150,12 +157,12 @@ theorem exists_continuum_pairwiseDisjoint_isBernsteinSet (X : Type u) [Topologic
     refine ⟨B, hdisj, fun ω F hF hnc ↦ ⟨?_, ?_⟩⟩
     · obtain ⟨γ, hγ⟩ := hφ (ω, ⟨F, hF, hnc⟩)
       have hω : (φ γ).1 = ω := congrArg Prod.fst hγ
-      have hFγ : (φ γ).2.1 = F := congrArg Subtype.val (congrArg Prod.snd hγ)
+      have hFγ : (φ γ).2.val = F := congrArg Subtype.val (congrArg Prod.snd hγ)
       exact ⟨seq γ, hFγ ▸ hseq_mem γ, γ, hω, rfl⟩
     · obtain ⟨ω', hω'⟩ := exists_ne ω
       obtain ⟨γ, hγ⟩ := hφ (ω', ⟨F, hF, hnc⟩)
       have hω : (φ γ).1 = ω' := congrArg Prod.fst hγ
-      have hFγ : (φ γ).2.1 = F := congrArg Subtype.val (congrArg Prod.snd hγ)
+      have hFγ : (φ γ).2.val = F := congrArg Subtype.val (congrArg Prod.snd hγ)
       have hnot : seq γ ∉ B ω :=
         Set.disjoint_left.mp (hdisj hω') ⟨γ, hω, rfl⟩
       exact ⟨seq γ, hFγ ▸ hseq_mem γ, hnot⟩
@@ -169,11 +176,11 @@ theorem exists_fin_pairwiseDisjoint_isBernsteinSet (X : Type u) [TopologicalSpac
     (n : ℕ) :
     ∃ B : Fin n → Set X, Pairwise (Disjoint on B) ∧ ∀ i, IsBernsteinSet (B i) := by
   obtain ⟨A, hA_disj, hA_bern⟩ := exists_continuum_pairwiseDisjoint_isBernsteinSet X
-  let emb : Fin n → (ℕ → Bool) := fun i k ↦ decide (k = i.1)
+  let emb : Fin n → (ℕ → Bool) := fun i k ↦ decide (k = i.val)
   have hemb : Function.Injective emb := by
     intro i j hij
     by_contra hne
-    have h := congrFun hij i.1
+    have h := congrFun hij i.val
     simp [emb, Fin.val_eq_val, hne] at h
   exact ⟨fun i ↦ A (emb i), fun i j hij ↦ hA_disj (hemb.ne hij), fun i ↦ hA_bern (emb i)⟩
 
@@ -256,9 +263,9 @@ private lemma perfectSpace_of_isOpen {X : Type u} [TopologicalSpace X] [PerfectS
   refine ⟨preperfect_iff_nhds.mpr fun x _ W hW ↦ ?_⟩
   rcases mem_nhds_iff.mp hW with ⟨V, hVW, hVo, hxV⟩
   rcases isOpen_induced_iff.mp hVo with ⟨V', hV'o, rfl⟩
-  have hacc : AccPt x.1 (𝓟 U) := hU.preperfect x.1 x.2
+  have hacc : AccPt x.val (𝓟 U) := hU.preperfect x.val x.property
   rw [accPt_iff_nhds] at hacc
-  obtain ⟨y, ⟨hyV', hyU⟩, hyx⟩ := hacc (V' ∩ U) ((hV'o.inter hU).mem_nhds ⟨hxV, x.2⟩)
+  obtain ⟨y, ⟨hyV', hyU⟩, hyx⟩ := hacc (V' ∩ U) ((hV'o.inter hU).mem_nhds ⟨hxV, x.property⟩)
   refine ⟨⟨y, hyU⟩, ⟨hVW hyV'.1, trivial⟩, fun h ↦ hyx (congrArg Subtype.val h)⟩
 
 /-- **Kuratowski's category theorem for Bernstein sets**: in any perfect completely metrizable
@@ -272,15 +279,15 @@ theorem IsBernsteinSet.not_isMeagre_inter_isOpen {X : Type u} [TopologicalSpace 
   let _ : PerfectSpace U := perfectSpace_of_isOpen hU
   let _ : Nonempty U := hne.to_subtype
   have hmeagreU : IsMeagre ((Subtype.val : U → X) ⁻¹' (B ∩ U)) :=
-    IsMeagre.preimage_of_isOpenMap continuous_subtype_val hU.isOpenMap_subtype_val hmeagre
+    IsMeagre.preimage_of_isOpenMap continuous_subtypeVal hU.isOpenMap_subtypeVal hmeagre
   let R : ℕ → Set (Fin 1 → U) :=
     fun _ ↦ Function.eval (0 : Fin 1) ⁻¹' ((Subtype.val : U → X) ⁻¹' (B ∩ U))
   have hR_meagre : ∀ n, IsMeagre (R n) := fun _ ↦
     IsMeagre.preimage_of_isOpenMap (continuous_apply (0 : Fin 1)) (isOpenMap_eval (0 : Fin 1))
       hmeagreU
   obtain ⟨f, hf_cont, hf_inj, hf_avoid⟩ := TauCeti.mycielski (fun _ ↦ 1) R hR_meagre
-  let g : (ℕ → Bool) → X := fun ω ↦ (f ω).1
-  have hg_cont : Continuous g := continuous_subtype_val.comp hf_cont
+  let g : (ℕ → Bool) → X := fun ω ↦ (f ω).val
+  have hg_cont : Continuous g := continuous_subtypeVal.comp hf_cont
   have hg_inj : Injective g := fun ω₁ ω₂ h ↦ hf_inj (Subtype.ext h)
   have hK_compact : IsCompact (range g) := isCompact_range hg_cont
   have hK_closed : IsClosed (range g) := hK_compact.isClosed
@@ -295,7 +302,7 @@ theorem IsBernsteinSet.not_isMeagre_inter_isOpen {X : Type u} [TopologicalSpace 
       Cardinal.lift_aleph0, Cardinal.two_power_aleph0] at hle
     exact hle.not_gt Cardinal.aleph0_lt_continuum
   obtain ⟨x, ⟨ω, rfl⟩, hxB⟩ := hB.inter_nonempty hK_closed hK_nc
-  exact hf_avoid 0 (fun _ ↦ ω) (fun _ _ _ ↦ Subsingleton.elim _ _) ⟨hxB, (f ω).2⟩
+  exact hf_avoid 0 (fun _ ↦ ω) (fun _ _ _ ↦ Subsingleton.elim _ _) ⟨hxB, (f ω).property⟩
 
 /-- In any nonempty perfect completely metrizable space `X`, every Bernstein set is nonmeager. -/
 theorem IsBernsteinSet.not_isMeagre_of_isCompletelyMetrizableSpace {X : Type u} [TopologicalSpace X]

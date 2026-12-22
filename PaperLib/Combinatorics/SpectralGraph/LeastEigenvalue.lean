@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.SpectralGraph.MultipartiteSpectrum
 public import PaperLib.Combinatorics.SpectralGraph.SpectralSDP
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Least Adjacency Eigenvalue, Complete Bipartite Equality, and Cut Bounds
@@ -76,6 +77,11 @@ This module develops the theory of the least real adjacency eigenvalue
   `SimpleGraph.exists_cut_leastAdjEigenvalue_sq_le`.
 - Concrete witnesses on `(⊥ : SimpleGraph (Fin 1)) ⊕g completeMultipartiteGraphFin ![1, 2]` and
   `completeGraph (Fin 3)`.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Proving a conjecture concerning chromatic number, size and least
+  eigenvalue*, arXiv:2608.03271 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -349,7 +355,7 @@ private lemma card_filter_adjEigenvalues_iso_lt_zero {V W : Type*} [Fintype V] [
 private lemma isBipartite_bot_sum_completeMultipartiteGraphFin (t : ℕ) {r : ℕ} (p : Fin r → ℕ)
     (hr : r ≤ 2) :
     ((⊥ : SimpleGraph (Fin t)) ⊕g completeMultipartiteGraphFin p).IsBipartite := by
-  refine ⟨Coloring.mk (Sum.elim (fun _ ↦ (0 : Fin 2)) (fun v ↦ ⟨v.1.1, by omega⟩)) ?_⟩
+  refine ⟨Coloring.mk (Sum.elim (fun _ ↦ (0 : Fin 2)) (fun v ↦ ⟨v.1.val, by omega⟩)) ?_⟩
   rintro (u | u) (v | v) huv
   · simp at huv
   · exact False.elim (not_adj_sum_inl_inr u v huv)
@@ -399,7 +405,7 @@ private lemma leastAdjEigenvalue_sq_eq_of_iso_bot_sum_completeBipartite {V : Typ
   have hj_nonpos : ∀ j : Fin (Fintype.card W), j ≠ j₀ → H.adjEigenvalues j ≤ 0 := by
     intro j hj
     by_contra! hpos
-    have hj_pos_val : 0 < j.1 := Nat.pos_of_ne_zero fun h0 ↦ hj (Fin.ext h0)
+    have hj_pos_val : 0 < j.val := Nat.pos_of_ne_zero fun h0 ↦ hj (Fin.ext h0)
     have hj0_pos : 0 < H.adjEigenvalues j₀ :=
       lt_of_lt_of_le hpos (H.adjEigenvalues_antitone (Fin.zero_le j))
     have hsub : {j₀, j} ⊆ Finset.univ.filter fun i ↦ 0 < H.adjEigenvalues i := by
@@ -412,9 +418,9 @@ private lemma leastAdjEigenvalue_sq_eq_of_iso_bot_sum_completeBipartite {V : Typ
   have hj_nonneg : ∀ j : Fin (Fintype.card W), j ≠ jₙ → 0 ≤ H.adjEigenvalues j := by
     intro j hj
     by_contra! hneg
-    have hj_lt_val : j.1 < Fintype.card W - 1 := by
+    have hj_lt_val : j.val < Fintype.card W - 1 := by
       have hlt := j.isLt
-      have hne_val : j.1 ≠ Fintype.card W - 1 := fun hval ↦ hj (Fin.ext hval)
+      have hne_val : j.val ≠ Fintype.card W - 1 := fun hval ↦ hj (Fin.ext hval)
       omega
     have hjₙ_neg : H.adjEigenvalues jₙ < 0 :=
       lt_of_le_of_lt (H.adjEigenvalues_antitone hj_lt_val.le) hneg
@@ -767,12 +773,12 @@ private def witnessOneTwoIso :
       ((⊥ : SimpleGraph (Fin 1)) ⊕g completeBipartiteGraph (Fin 1) (Fin 2)) where
   toFun
     | Sum.inl x => Sum.inl x
-    | Sum.inr ⟨⟨0, _⟩, j⟩ => Sum.inr (Sum.inl ⟨j.1, j.isLt⟩)
-    | Sum.inr ⟨⟨1, _⟩, j⟩ => Sum.inr (Sum.inr ⟨j.1, j.isLt⟩)
+    | Sum.inr ⟨⟨0, _⟩, j⟩ => Sum.inr (Sum.inl ⟨j.val, j.isLt⟩)
+    | Sum.inr ⟨⟨1, _⟩, j⟩ => Sum.inr (Sum.inr ⟨j.val, j.isLt⟩)
   invFun
     | Sum.inl x => Sum.inl x
-    | Sum.inr (Sum.inl j) => Sum.inr ⟨⟨0, by decide⟩, ⟨j.1, by simp⟩⟩
-    | Sum.inr (Sum.inr j) => Sum.inr ⟨⟨1, by decide⟩, ⟨j.1, by simp; omega⟩⟩
+    | Sum.inr (Sum.inl j) => Sum.inr ⟨⟨0, by decide⟩, ⟨j.val, by simp⟩⟩
+    | Sum.inr (Sum.inr j) => Sum.inr ⟨⟨1, by decide⟩, ⟨j.val, by simp; omega⟩⟩
   left_inv := by
     rintro (x | ⟨i, j⟩)
     · rfl

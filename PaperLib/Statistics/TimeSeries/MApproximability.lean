@@ -2,10 +2,10 @@ module
 
 public import PaperLib.Dynamics.Birkhoff.BochnerErgodic
 public import PaperLib.Statistics.TimeSeries.FunctionalDependence
-public import PaperLib.Topology.LocallyCompactGroupLie.HilbertSchmidt
 public import TauCeti.Analysis.Normed.Operator.Nuclear
 public import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt
 
+import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Function.Holder
@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -55,6 +55,11 @@ $\sqrt{\sup}$ integrability inequality.
 - `ProbabilityTheory.exists_isLpMApproximable_hilbert_witness`: infinite-dimensional stationary
   causal linear process witness in $\ell^2(\mathbb{N}, \mathbb{R})$ satisfying
   $L^4$-$m$-approximability with non-degenerate variance.
+
+## References
+
+* Siegfried Hörmann, Thomas Kuenzer, Gregory Rice, *Estimating the conditional distribution in
+  functional regression problems*, arXiv:2105.01412 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -548,14 +553,6 @@ theorem tendsto_empiricalCovariance_causalFunProcess {E H : Type*} [MeasurableSp
 
 /-! ### Hilbert–Schmidt empirical covariance convergence rate under $L^4$-$m$-approximability -/
 
-private lemma hilbertSchmidtEnergy_rankOne {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] (b : HilbertBasis ι ℝ H) (v u : H) :
-    (rankOne ℝ v u).hilbertSchmidtEnergy b = ‖v‖ₑ ^ 2 * ‖u‖ₑ ^ 2 := by
-  rw [ContinuousLinearMap.hilbertSchmidtEnergy_def]
-  simp_rw [fun i : ι ↦ show ‖rankOne ℝ v u (b i)‖ₑ ^ 2 = ‖v‖ₑ ^ 2 * ‖⟪b i, u⟫_ℝ‖ₑ ^ 2 by
-    rw [rankOne_apply, real_inner_comm u (b i), eNorm_smul, mul_pow, mul_comm]]
-  rw [ENNReal.tsum_mul_left, b.tsum_enorm_sq_inner u]
-
 /-- Rank-one outer product `v ⊗ u` viewed in the Hilbert–Schmidt operator Banach space
 `((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier`. -/
 noncomputable def rankOneHS {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -564,7 +561,7 @@ noncomputable def rankOneHS {H : Type*} [NormedAddCommGroup H] [InnerProductSpac
   ⟨rankOne ℝ v u, by
     obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℝ H
     rw [TauCeti.OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff _ b,
-      hilbertSchmidtEnergy_rankOne]
+      ContinuousLinearMap.hilbertSchmidtEnergy_rankOne]
     exact ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (ENNReal.pow_ne_top eNorm_ne_top)⟩
 
 /-- Definitional equality for `rankOneHS`. -/
@@ -586,7 +583,7 @@ lemma norm_rankOneHS {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℝ H
   rw [TauCeti.OperatorGauge.Carrier.norm_def, TauCeti.OperatorIdealFamily.operatorGauge_apply,
     TauCeti.OperatorIdealFamily.gauge_hilbertSchmidt _ b, toContinuousLinearMap_rankOneHS,
-    hilbertSchmidtEnergy_rankOne, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ContinuousLinearMap.hilbertSchmidtEnergy_rankOne, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
     ENNReal.sq_rpow_one_half, ENNReal.sq_rpow_one_half, ← ofReal_norm, ← ofReal_norm,
     ← ENNReal.ofReal_mul (norm_nonneg _), ENNReal.toReal_ofReal (by positivity)]
 
@@ -603,15 +600,6 @@ private lemma continuous_rankOneHS_self {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] : Continuous (fun x : H ↦ rankOneHS x x) :=
   continuous_of_bilin_norm_mul rankOneHS rankOneHS_sub_rankOneHS norm_rankOneHS
 
-private lemma carrier_isHilbertSchmidt {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H]
-    (T : ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier) :
-    T.toContinuousLinearMap.IsHilbertSchmidt := by
-  obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℝ H
-  rw [ContinuousLinearMap.isHilbertSchmidt_iff_hilbertSchmidtEnergy_ne_top _ b,
-    ← TauCeti.OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff _ b]
-  exact T.mem_finiteSubmodule
-
 private lemma carrier_norm_eq_hilbertSchmidtNorm {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H]
     (T : ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier) :
@@ -619,65 +607,70 @@ private lemma carrier_norm_eq_hilbertSchmidtNorm {H : Type*} [NormedAddCommGroup
   rw [TauCeti.OperatorGauge.Carrier.norm_def, TauCeti.OperatorIdealFamily.operatorGauge_apply,
     TauCeti.OperatorIdealFamily.toReal_gauge_hilbertSchmidt]
 
+private noncomputable def hsBasis (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] :
+    HilbertBasis (exists_hilbertBasis ℝ H).choose ℝ H :=
+  (exists_hilbertBasis ℝ H).choose_spec.choose
+
+private noncomputable def hsToCol (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] :
+    ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier →ₗᵢ[ℝ]
+      lp (fun _ : (exists_hilbertBasis ℝ H).choose ↦ H) 2 where
+  toFun T :=
+    ⟨fun i ↦ T.toContinuousLinearMap (hsBasis H i),
+      (ContinuousLinearMap.hilbertSchmidtEnergy_ne_top_iff_memℓp _ (hsBasis H)).mp
+        ((TauCeti.OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff _ (hsBasis H)).mp
+          T.mem_finiteSubmodule)⟩
+  map_add' S T := by
+    ext i; simp [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_add]
+  map_smul' c T := by
+    ext i; simp [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul]
+  norm_map' T := by
+    have hT : Memℓp (fun i ↦ T.toContinuousLinearMap (hsBasis H i)) 2 :=
+      (ContinuousLinearMap.hilbertSchmidtEnergy_ne_top_iff_memℓp _ (hsBasis H)).mp
+        ((TauCeti.OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff _ (hsBasis H)).mp
+          T.mem_finiteSubmodule)
+    have h := (hsBasis H).hilbertSchmidtNorm_columnOperator ⟨_, hT⟩
+    rw [(hsBasis H).columnOperator_mk T.toContinuousLinearMap hT,
+      ← carrier_norm_eq_hilbertSchmidtNorm] at h
+    exact h.symm
+
 private noncomputable def hsInnerL (H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] :
     ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier →L[ℝ]
       ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier →L[ℝ] ℝ :=
   LinearMap.mkContinuous₂
     { toFun S :=
-        { toFun T :=
-            PaperLib.ContinuousLinearMap.hilbertSchmidtInner
-              S.toContinuousLinearMap T.toContinuousLinearMap
-          map_add' T₁ T₂ := PaperLib.ContinuousLinearMap.hilbertSchmidtInner_add_right
-            (carrier_isHilbertSchmidt S) (carrier_isHilbertSchmidt T₁)
-            (carrier_isHilbertSchmidt T₂)
-          map_smul' c T := by
-            simp only [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul,
-              PaperLib.ContinuousLinearMap.hilbertSchmidtInner_smul_right,
-              RingHom.id_apply, smul_eq_mul] }
-      map_add' S₁ S₂ := by
-        ext T; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply,
-          TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_add]
-        exact PaperLib.ContinuousLinearMap.hilbertSchmidtInner_add_left
-          (carrier_isHilbertSchmidt S₁)
-          (carrier_isHilbertSchmidt S₂) (carrier_isHilbertSchmidt T)
-      map_smul' c S := by
-        ext T; simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply,
-          TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul,
-          PaperLib.ContinuousLinearMap.hilbertSchmidtInner_smul_left,
-          starRingEnd_apply, star_trivial, RingHom.id_apply, smul_eq_mul] }
+        { toFun T := ⟪hsToCol H S, hsToCol H T⟫_ℝ
+          map_add' T₁ T₂ := by simp [inner_add_right]
+          map_smul' c T := by simp [inner_smul_right] }
+      map_add' S₁ S₂ := by ext T; simp [inner_add_left]
+      map_smul' c S := by ext T; simp [inner_smul_left] }
     1 fun S T ↦ by
-      rw [one_mul]; simpa only [LinearMap.coe_mk, AddHom.coe_mk, Real.norm_eq_abs,
-        ← carrier_norm_eq_hilbertSchmidtNorm] using
-        ContinuousLinearMap.norm_hilbertSchmidtInner_le
-          (carrier_isHilbertSchmidt S) (carrier_isHilbertSchmidt T)
+      rw [one_mul]
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk, Real.norm_eq_abs, LinearIsometry.norm_map] using
+        abs_real_inner_le_norm (hsToCol H S) (hsToCol H T)
 
 private lemma hsInnerL_comm {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H]
     (S T : ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier) :
     hsInnerL H S T = hsInnerL H T S := by
-  simpa only [hsInnerL, LinearMap.mkContinuous₂_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    starRingEnd_apply, star_trivial] using
-    (ContinuousLinearMap.hilbertSchmidtInner_conj_symm
-      S.toContinuousLinearMap T.toContinuousLinearMap).symm
+  change ⟪hsToCol H S, hsToCol H T⟫_ℝ = ⟪hsToCol H T, hsToCol H S⟫_ℝ
+  exact real_inner_comm (hsToCol H T) (hsToCol H S)
 
 private lemma hsInnerL_self {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H]
     (S : ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier) :
     hsInnerL H S S = ‖S‖ ^ 2 := by
-  change PaperLib.ContinuousLinearMap.hilbertSchmidtInner
-    S.toContinuousLinearMap S.toContinuousLinearMap = ‖S‖ ^ 2
-  rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
-    carrier_norm_eq_hilbertSchmidtNorm]; simp
+  change ⟪hsToCol H S, hsToCol H S⟫_ℝ = ‖S‖ ^ 2
+  rw [real_inner_self_eq_norm_sq, LinearIsometry.norm_map]
 
 private lemma norm_hsInnerL_le {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H]
     (S T : ((TauCeti.OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H H).Carrier) :
     |hsInnerL H S T| ≤ ‖S‖ * ‖T‖ := by
-  simpa only [hsInnerL, LinearMap.mkContinuous₂_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    Real.norm_eq_abs, ← carrier_norm_eq_hilbertSchmidtNorm] using
-    ContinuousLinearMap.norm_hilbertSchmidtInner_le
-      (carrier_isHilbertSchmidt S) (carrier_isHilbertSchmidt T)
+  change |⟪hsToCol H S, hsToCol H T⟫_ℝ| ≤ ‖S‖ * ‖T‖
+  simpa only [LinearIsometry.norm_map] using abs_real_inner_le_norm (hsToCol H S) (hsToCol H T)
 
 private lemma holderTriple_four_four_two : ENNReal.HolderTriple 4 4 2 where
   inv_add_inv_eq_inv := by
@@ -725,6 +718,7 @@ private lemma centered_rankOneHS_eLpNorm_le {E H : Type*} [MeasurableSpace E]
       rw [eLpNorm_norm _ hX0_aem]; exact hX4.eLpNorm_lt_top
     have hmul : eLpNorm (fun ω ↦ ‖causalFunProcess f 0 ω‖ * ‖causalFunProcess f 0 ω‖) 2 P < ∞ :=
       hb.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hX4_norm) hX4_norm)
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     refine (eLpNorm_mono_ae hY0_aem (Eventually.of_forall fun ω ↦ ?_)).trans_lt hmul
     simp only [Y₀, norm_rankOneHS,
       Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)), le_rfl]
@@ -1359,9 +1353,10 @@ theorem exists_isLpMApproximable_hilbert_witness :
   have hdiff_bound : ∀ (m : ℕ) (z : (ℤ → Fin 2) × (ℤ → Fin 2)),
       ‖causalFunProcess ar1CausalFun 0 z.1 - coupledApprox ar1CausalFun m 0 z‖ ≤
         4 * (2 : ℝ)⁻¹ ^ m := fun m z ↦ by
-    let diff : H := causalFunProcess ar1CausalFun 0 z.1 - coupledApprox ar1CausalFun m 0 z
+    let diff : lp (fun _ : ℕ ↦ ℝ) 2 :=
+      causalFunProcess ar1CausalFun 0 z.1 - coupledApprox ar1CausalFun m 0 z
     have hterm : ∀ j : ℕ, ‖diff j‖ ≤ if j < m then 0 else 2 * (2 : ℝ)⁻¹ ^ j := fun j ↦ by
-      simp only [diff, lp.coeFn_sub, Pi.sub_apply, causalFunProcess_apply, coupledApprox_apply,
+      simp only [diff, FunLike.coe_sub, Pi.sub_apply, causalFunProcess_apply, coupledApprox_apply,
         ar1CausalFun_apply]
       split_ifs with hj
       · simp
@@ -1441,7 +1436,7 @@ theorem exists_isLpMApproximable_hilbert_witness :
   have hnonconst : ∃ ω₁ ω₂ : ℤ → Fin 2,
       causalFunProcess ar1CausalFun 0 ω₁ ≠ causalFunProcess ar1CausalFun 0 ω₂ := by
     refine ⟨fun _ ↦ 0, fun _ ↦ 1, fun h ↦ ?_⟩
-    have h0 := congrArg (fun y : H ↦ y 0) h
+    have h0 := congrArg (fun y : lp (fun _ : ℕ ↦ ℝ) 2 ↦ y 0) h
     simp [causalFunProcess_apply, ar1CausalFun_apply, rademacherFinTwo] at h0; norm_num at h0
   exact ⟨Fin 2, inferInstance, MeasureTheory.uniformFinTwoMeasure, inferInstance,
     H, inferInstance, inferInstance, inferInstance, instMS, instBS, instSC,

@@ -24,7 +24,6 @@ self-adjoint / skew-adjoint simple-pole multiplicity theorems for closed operato
 * **Discrete spectrum**: `LinearPMap.HasCompactResolvent.exists_eigenvector_of_mem_spectrum`,
   `LinearPMap.HasCompactResolvent.mem_spectrum_iff_exists_eigenvector`,
   `LinearPMap.HasCompactResolvent.finite_spectrum_norm_le`,
-  `LinearPMap.HasCompactResolvent.countable_spectrum`,
   `LinearPMap.HasCompactResolvent.not_accPt_spectrum`,
   `LinearPMap.HasCompactResolvent.isIsolatedSpectralPoint_of_mem_spectrum`,
   `LinearPMap.HasCompactResolvent.finiteDimensional_range_pointRieszProjection`,
@@ -41,10 +40,16 @@ self-adjoint / skew-adjoint simple-pole multiplicity theorems for closed operato
   `LinearPMap.meromorphicOn_resolvent_of_adjoint_eq_neg_of_hasCompactResolvent`.
 * **Witnesses**: `LinearPMap.diagSuccOp`, `LinearPMap.hasCompactResolvent_diagSuccOp`,
   `LinearPMap.isSelfAdjoint_diagSuccOp_one`, `LinearPMap.adjoint_diagSuccOp_I`,
-  `LinearPMap.spectrum_diagSuccOp`, `LinearPMap.not_finiteDimensional_lp_nat_complex`,
-  `LinearPMap.diagSuccOp_witness`, `LinearPMap.hasCompactResolvent_jordanTwoOp`,
-  `LinearPMap.jordanInfOp`, `LinearPMap.hasCompactResolvent_jordanInfOp`,
-  `LinearPMap.one_mem_spectrum_jordanInfOp`, `LinearPMap.not_isSimpleSpectralPole_jordanInfOp_one`.
+  `LinearPMap.spectrum_diagSuccOp`, `LinearPMap.diagSuccOp_witness`,
+  `LinearPMap.hasCompactResolvent_jordanTwoOp`, `LinearPMap.jordanInfOp`,
+  `LinearPMap.hasCompactResolvent_jordanInfOp`, `LinearPMap.one_mem_spectrum_jordanInfOp`,
+  `LinearPMap.not_isSimpleSpectralPole_jordanInfOp_one`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, William Artiles Roqueta, *Optimal Polynomial Stabilization of
+  the Linearized Periodic Whitham--Boussinesq System*, arXiv:2608.25226 (2026) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ theorem isResolventAt_of_embedding {ι : D →L[𝕜] E} {A : E →ₗ.[𝕜] E}
     change z • ι (e.symm y) - A ⟨ι (e.symm y), hdom.ge ⟨e.symm y, rfl⟩⟩ = y
     rw [hA (e.symm y), ← he (e.symm y), e.apply_symm_apply]
   apply_smul_sub x := by
-    obtain ⟨d, hd⟩ := hdom.le x.2
+    obtain ⟨d, hd⟩ := hdom.le x.property
     have hxd : x = ⟨ι d, hdom.ge ⟨d, rfl⟩⟩ := Subtype.ext hd.symm
     change ι (e.symm (z • (x : E) - A x)) = (x : E)
     rw [hxd, hA d, ← he d, e.symm_apply_apply]
@@ -88,8 +93,8 @@ theorem mem_resolventSet_of_embedding {ι : D →L[𝕜] E} {A : E →ₗ.[𝕜]
     (hdom : A.domain = LinearMap.range ι.toLinearMap) {A_D : D →L[𝕜] E}
     (hA : ∀ d : D, A ⟨ι d, hdom.ge ⟨d, rfl⟩⟩ = A_D d)
     {z : 𝕜} (e : D ≃L[𝕜] E) (he : ∀ d : D, e d = z • ι d - A_D d) :
-    z ∈ A.resolventSet :=
-  (isResolventAt_of_embedding hdom hA e he).mem_resolventSet
+    z ∈ A.continuousResolventSet :=
+  (isResolventAt_of_embedding hdom hA e he).mem_continuousResolventSet
 
 /-- Explicit formula `A.resolvent z = ι ∘L e.symm` under the embedding criterion. -/
 theorem resolvent_eq_of_embedding {ι : D →L[𝕜] E} {A : E →ₗ.[𝕜] E}
@@ -119,11 +124,12 @@ section BoundedPerturbation
 variable {𝕜 E : Type*} [CommRing 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
   [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
 
-/-- **Resolvent comparison under bounded perturbations.** For `lam ∈ A.resolventSet` and
-`mu ∈ (B +ᵥ A).resolventSet`,
+/-- **Resolvent comparison under bounded perturbations.** For `lam ∈ A.continuousResolventSet` and
+`mu ∈ (B +ᵥ A).continuousResolventSet`,
 `R(mu, B +ᵥ A) = R(lam, A) ∘L (1 + ((lam - mu) • 1 + B) ∘L R(mu, B +ᵥ A))`. -/
 theorem resolvent_vadd_eq_resolvent_comp {A : E →ₗ.[𝕜] E} (B : E →L[𝕜] E) {lam mu : 𝕜}
-    (hl : lam ∈ A.resolventSet) (hm : mu ∈ (B.toLinearMap +ᵥ A).resolventSet) :
+    (hl : lam ∈ A.continuousResolventSet)
+    (hm : mu ∈ (B.toLinearMap +ᵥ A).continuousResolventSet) :
     (B.toLinearMap +ᵥ A).resolvent mu =
       A.resolvent lam ∘L
         (1 + ((lam - mu) • (1 : E →L[𝕜] E) + B) ∘L (B.toLinearMap +ᵥ A).resolvent mu) := by
@@ -140,10 +146,10 @@ theorem resolvent_vadd_eq_resolvent_comp {A : E →ₗ.[𝕜] E} (B : E →L[�
     one_apply_eq_self, _root_.smul_apply] using hres.symm
 
 /-- **Perturbation stability of `HasCompactResolvent`.** If `A` has compact resolvent,
-`B : E →L[𝕜] E` is bounded, and `(B +ᵥ A).resolventSet` is nonempty, then `B +ᵥ A` has compact
-resolvent. -/
+`B : E →L[𝕜] E` is bounded, and `(B +ᵥ A).continuousResolventSet` is nonempty, then `B +ᵥ A` has
+compact resolvent. -/
 theorem HasCompactResolvent.vadd {A : E →ₗ.[𝕜] E} (hA : A.HasCompactResolvent) (B : E →L[𝕜] E)
-    (hne : (B.toLinearMap +ᵥ A).resolventSet.Nonempty) :
+    (hne : (B.toLinearMap +ᵥ A).continuousResolventSet.Nonempty) :
     (B.toLinearMap +ᵥ A).HasCompactResolvent := by
   obtain ⟨lam, hl, hc⟩ := hasCompactResolvent_def.mp hA
   obtain ⟨mu, hm⟩ := hne
@@ -166,7 +172,7 @@ eigenvalue. -/
 theorem HasCompactResolvent.exists_eigenvector_of_mem_spectrum (hcomp : A.HasCompactResolvent)
     {w : 𝕜} (hw : w ∈ A.spectrum) :
     ∃ x : A.domain, (x : E) ≠ 0 ∧ A x = w • (x : E) := by
-  obtain ⟨z₀, hz₀⟩ := hcomp.nonempty_resolventSet
+  obtain ⟨z₀, hz₀⟩ := hcomp.nonempty_continuousResolventSet
   have hne : z₀ - w ≠ 0 := sub_ne_zero.mpr fun h ↦ (mem_spectrum_iff A w).mp hw (h ▸ hz₀)
   set μ : 𝕜 := (z₀ - w)⁻¹
   have hμ0 : μ ≠ 0 := inv_ne_zero hne
@@ -199,13 +205,11 @@ theorem HasCompactResolvent.mem_spectrum_iff_exists_eigenvector (hcomp : A.HasCo
     (mem_spectrum_iff A w).mpr fun hw ↦
       hx0 (congrArg Subtype.val (eq_zero_of_apply_eq_smul hw x hAx))⟩
 
-variable [CompleteSpace 𝕜]
-
 /-- For any operator with compact resolvent on a Banach space and any `R : ℝ`, the set of
 spectral points of norm at most `R` is finite. -/
 theorem HasCompactResolvent.finite_spectrum_norm_le (hcomp : A.HasCompactResolvent) (R : ℝ) :
     {w ∈ A.spectrum | ‖w‖ ≤ R}.Finite := by
-  obtain ⟨z₀, hz₀⟩ := hcomp.nonempty_resolventSet
+  obtain ⟨z₀, hz₀⟩ := hcomp.nonempty_continuousResolventSet
   have hR0 : 0 < ‖z₀‖ + max R 0 + 1 := by positivity
   set ε : ℝ := (‖z₀‖ + max R 0 + 1)⁻¹
   set S : Set 𝕜 := {μ : 𝕜 | μ ∈ _root_.spectrum 𝕜 (A.resolvent z₀) ∧ ε ≤ ‖μ‖}
@@ -230,14 +234,6 @@ theorem HasCompactResolvent.finite_spectrum_norm_le (hcomp : A.HasCompactResolve
     have h2 : z₀ - (φ w₂)⁻¹ = w₂ := by simp [φ]
     rw [← h1, ← h2, heq]
   exact Set.Finite.of_finite_image (hS.subset (image_subset_iff.mpr hmaps)) hinj
-
-/-- The spectrum of an operator with compact resolvent on a Banach space is countable. -/
-theorem HasCompactResolvent.countable_spectrum (hcomp : A.HasCompactResolvent) :
-    A.spectrum.Countable := by
-  have hsub : A.spectrum ⊆ ⋃ n : ℕ, {w ∈ A.spectrum | ‖w‖ ≤ (n : ℝ)} := fun w hw ↦
-    let ⟨n, hn⟩ := exists_nat_ge ‖w‖; mem_iUnion.mpr ⟨n, hw, hn⟩
-  exact (Set.countable_iUnion fun n : ℕ ↦
-    (hcomp.finite_spectrum_norm_le (n : ℝ)).countable).mono hsub
 
 /-- The spectrum of an operator with compact resolvent on a Banach space has no accumulation
 points. -/
@@ -274,7 +270,7 @@ private theorem pointRieszProjection_eq_zero_of_notMem_spectrum
 private theorem ker_smul_sub_eq_bot_of_notMem_spectrum
     {A : E →ₗ.[ℂ] E} {w : ℂ} (hw : w ∉ A.spectrum) :
     LinearMap.ker (w • A.domain.subtype - A.toFun) = ⊥ := by
-  have hres : w ∈ A.resolventSet := not_not.mp ((mem_spectrum_iff A w).not.mp hw)
+  have hres : w ∈ A.continuousResolventSet := not_not.mp ((mem_spectrum_iff A w).not.mp hw)
   rw [eq_bot_iff]
   intro x hx
   rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
@@ -321,7 +317,7 @@ theorem HasCompactResolvent.finiteDimensional_range_pointRieszProjection
     rw [pointRieszProjection_eq_rieszProjection hiso hC]
     let M := LinearMap.range (A.rieszProjection C).toLinearMap
     have hMclosed : _root_.IsClosed (M : Set E) := isClosed_range_rieszProjection hC
-    obtain ⟨z₀, hz₀⟩ := hcomp.nonempty_resolventSet
+    obtain ⟨z₀, hz₀⟩ := hcomp.nonempty_continuousResolventSet
     let L : M →L[ℂ] E := z₀ • M.subtypeL - M.subtypeL ∘L spectralPartOnRange hC
     let T : M →L[ℂ] E := (A.resolvent z₀).comp L
     have hT_comp : IsCompactOperator (T : M → E) :=
@@ -329,9 +325,9 @@ theorem HasCompactResolvent.finiteDimensional_range_pointRieszProjection
     have hT_id : ∀ y : M, T y = (y : E) := fun y ↦ by
       change A.resolvent z₀ (z₀ • (y : E) - (spectralPartOnRange hC y : E)) = (y : E)
       rw [coe_spectralPartOnRange_apply]
-      exact resolvent_smul_sub_apply hz₀ ⟨(y : E), range_rieszProjection_le_domain hC y.2⟩
+      exact resolvent_smul_sub_apply hz₀ ⟨(y : E), range_rieszProjection_le_domain hC y.property⟩
     have hid : IsCompactOperator (_root_.id : M → M) := by
-      have hcod := hT_comp.codRestrict (fun y : M ↦ hT_id y ▸ y.2) hMclosed
+      have hcod := hT_comp.codRestrict (fun y : M ↦ hT_id y ▸ y.property) hMclosed
       convert hcod using 1
       ext y
       exact (hT_id y).symm
@@ -377,7 +373,7 @@ theorem mem_range_pointRieszProjection_of_smul_sub_mem {A : E →ₗ.[ℂ] E} {s
     change P ((x : E) - P (x : E)) = 0
     rw [P.map_sub, rieszProjection_apply_idem hC, sub_self]
   have hy_dom : (x : E) - P (x : E) ∈ A.domain :=
-    A.domain.sub_mem x.2 (rieszProjection_mem_domain hC.isIn_resolventSet (x : E))
+    A.domain.sub_mem x.property (rieszProjection_mem_domain hC.isIn_resolventSet (x : E))
   let y : (spectralPartOnKer hC.isIn_resolventSet).domain :=
     ⟨⟨(x : E) - P (x : E), hy_ker⟩, (mem_spectralPartOnKer_domain hC.isIn_resolventSet).2 hy_dom⟩
   have hPsub : P (s₀ • (x : E) - A x) = s₀ • (x : E) - A x := by
@@ -398,7 +394,7 @@ theorem mem_range_pointRieszProjection_of_smul_sub_mem {A : E →ₗ.[ℂ] E} {s
       rw [← neg_zero, ← hdiff]
       abel
     rw [hrearr, smul_sub]
-  have hs₀N : s₀ ∈ (spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+  have hs₀N : s₀ ∈ (spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
     by_contra hnot
     have hspec : s₀ ∈ (spectralPartOnKer hC.isIn_resolventSet).spectrum :=
       (mem_spectrum_iff _ _).mpr hnot
@@ -479,8 +475,8 @@ theorem _root_.IsSelfAdjoint.isSimpleSpectralPole_of_hasCompactResolvent
   simp only [one_smul, ContinuousLinearMap.coe_coe]
   rw [Submodule.coe_inner, Submodule.coe_inner, coe_spectralPartOnRange_apply,
     coe_spectralPartOnRange_apply]
-  exact hA.isFormalAdjoint ⟨(u : H), range_rieszProjection_le_domain hC u.2⟩
-    ⟨(v : H), range_rieszProjection_le_domain hC v.2⟩
+  exact hA.isFormalAdjoint ⟨(u : H), range_rieszProjection_le_domain hC u.property⟩
+    ⟨(v : H), range_rieszProjection_le_domain hC v.property⟩
 
 /-- **Simple-pole and imaginary-axis theorem for skew-adjoint operators with compact resolvent.**
 If `A.adjoint = -A` and `A` has compact resolvent on a complex Hilbert space, then every
@@ -490,7 +486,7 @@ theorem isSimpleSpectralPole_of_adjoint_eq_neg_of_hasCompactResolvent
     A.IsSimpleSpectralPole w ∧ w.re = 0 := by
   have hdense : Dense (A.domain : Set H) := dense_domain_of_adjoint_eq_neg hA
   have hskew : ∀ x y : A.domain, ⟪A x, (y : H)⟫_ℂ = -⟪(x : H), A y⟫_ℂ := fun x y ↦ by
-    have hy : (y : H) ∈ A.adjoint.domain := by rw [hA, LinearPMap.neg_domain]; exact y.2
+    have hy : (y : H) ∈ A.adjoint.domain := by rw [hA, LinearPMap.neg_domain]; exact y.property
     have hfad := adjoint_isFormalAdjoint (T := A) hdense ⟨(y : H), hy⟩ x
     have hadj_y : A.adjoint ⟨(y : H), hy⟩ = -A y :=
       (hA.le.2 (x := ⟨(y : H), hy⟩) (y := y) rfl).trans (LinearPMap.neg_apply A y)
@@ -503,8 +499,9 @@ theorem isSimpleSpectralPole_of_adjoint_eq_neg_of_hasCompactResolvent
     simp only [LinearMap.smul_apply, ContinuousLinearMap.coe_coe]
     rw [Submodule.coe_inner, Submodule.coe_inner, SetLike.val_smul, SetLike.val_smul,
       coe_spectralPartOnRange_apply, coe_spectralPartOnRange_apply, inner_smul_left,
-      inner_smul_right, Complex.conj_I, hskew ⟨(u : H), range_rieszProjection_le_domain hC u.2⟩
-        ⟨(v : H), range_rieszProjection_le_domain hC v.2⟩]
+      inner_smul_right, Complex.conj_I, hskew ⟨(u : H), range_rieszProjection_le_domain hC
+          u.property⟩
+        ⟨(v : H), range_rieszProjection_le_domain hC v.property⟩]
     ring
   refine ⟨hsp, ?_⟩
   obtain ⟨x, hx0, hAx⟩ := hcomp.exists_eigenvector_of_mem_spectrum hw
@@ -711,7 +708,7 @@ theorem isSelfAdjoint_diagSuccOp_one : IsSelfAdjoint (diagSuccOp 1) := by
     simp only [lp.diagonalCLM_apply, invSuccLinfty_apply, RCLike.inner_apply, map_mul, map_inv₀,
       Complex.conj_natCast]
     ring
-  have h0 : (0 : ℂ) ∈ (diagSuccOp 1).resolventSet :=
+  have h0 : (0 : ℂ) ∈ (diagSuccOp 1).continuousResolventSet :=
     mem_resolventSet_of_embedding rfl (A_D := (1 : ℂ) • ContinuousLinearMap.id ℂ _)
       (lpDiagInvOp_apply invSuccLinfty invSuccLinfty_ne_zero 1) (z := 0)
       (ContinuousLinearEquiv.neg ℂ) fun d ↦ by
@@ -727,7 +724,7 @@ theorem isSelfAdjoint_diagSuccOp_one : IsSelfAdjoint (diagSuccOp 1) := by
       intro z; obtain ⟨x, rfl⟩ := hsurj z
       rw [inner_sub_left, ← hsym u x, hu, adjoint_isFormalAdjoint hdense ⟨y, hy⟩ x, sub_self]
     have huy : (u : lp (fun _ : ℕ ↦ ℂ) 2) - y = 0 := (inner_self_eq_zero (𝕜 := ℂ)).mp (horth _)
-    rw [← sub_eq_zero.mp huy]; exact u.2
+    rw [← sub_eq_zero.mp huy]; exact u.property
   rw [LinearPMap.isSelfAdjoint_def]
   exact (eq_of_le_of_domain_eq hle (le_antisymm hle.1 hdom)).symm
 
@@ -763,7 +760,7 @@ theorem spectrum_diagSuccOp {α : ℂ} (hα : α ≠ 0) :
     have hcoord : ∃ n : ℕ, (x : lp (fun _ : ℕ ↦ ℂ) 2) n ≠ 0 := by
       by_contra h; push Not at h; exact hx0 (lp.ext (funext h))
     obtain ⟨n, hn⟩ := hcoord
-    obtain ⟨d, hd⟩ := x.2
+    obtain ⟨d, hd⟩ := x.property
     have hxd : x = ⟨lp.diagonalCLM (p := 2) invSuccLinfty d, ⟨d, rfl⟩⟩ := Subtype.ext hd.symm
     rw [hxd, diagSuccOp_apply] at hAx
     have hd' : lp.diagonalCLM (p := 2) invSuccLinfty d = (x : lp (fun _ : ℕ ↦ ℂ) 2) := hd
@@ -781,14 +778,6 @@ theorem spectrum_diagSuccOp {α : ℂ} (hα : α ≠ 0) :
     · intro h0; simpa [lp.single_apply] using congrArg (fun z : lp (fun _ : ℕ ↦ ℂ) 2 ↦ z n) h0
     · rw [diagSuccOp_single, mul_one, ← lp.single_smul, smul_eq_mul, mul_one]
 
-/-- `lp (fun _ : ℕ ↦ ℂ) 2` is infinite-dimensional. -/
-theorem not_finiteDimensional_lp_nat_complex : ¬ FiniteDimensional ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := by
-  intro hfin
-  have hli := lp.linearIndependent_single_one (ι := ℕ) (𝕜 := ℂ) (p := 2)
-  have hrank : Cardinal.aleph0 ≤ Module.rank ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := by
-    simpa only [Cardinal.mk_nat, Cardinal.lift_id] using hli.cardinal_lift_le_rank
-  exact not_le_of_gt (Module.rank_lt_aleph0_iff.mpr hfin) hrank
-
 /-- **Infinite-dimensional positive witness.** On `lp (fun _ : ℕ ↦ ℂ) 2`, both `diagSuccOp 1`
 (self-adjoint) and `diagSuccOp Complex.I` (skew-adjoint) have compact resolvent, empty spectral
 accumulation set, and simple poles throughout their spectra. -/
@@ -804,7 +793,7 @@ theorem diagSuccOp_witness :
         (diagSuccOp Complex.I).IsSimpleSpectralPole w ∧ w.re = 0) := by
   have h1 := hasCompactResolvent_diagSuccOp (α := 1) one_ne_zero
   have hI := hasCompactResolvent_diagSuccOp (α := Complex.I) I_ne_zero
-  exact ⟨not_finiteDimensional_lp_nat_complex, isSelfAdjoint_diagSuccOp_one, h1,
+  exact ⟨lp.not_finite, isSelfAdjoint_diagSuccOp_one, h1,
     fun z ↦ h1.not_accPt_spectrum z,
     fun _ hw ↦ isSelfAdjoint_diagSuccOp_one.isSimpleSpectralPole_of_hasCompactResolvent h1 hw,
     adjoint_diagSuccOp_I, hI, fun z ↦ hI.not_accPt_spectrum z,
@@ -822,7 +811,7 @@ theorem hasCompactResolvent_jordanTwoOp :
   have h0 : (0 : ℂ) ∈ A.spectrum := (not_isSimpleSpectralPole_jordanTwoOp_zero).1.mem_spectrum
   have h1 : (1 : ℂ) ∉ A.spectrum := by
     rw [spectrum_jordanTwoOp, mem_singleton_iff]; exact one_ne_zero
-  have hres1 : (1 : ℂ) ∈ A.resolventSet := not_not.mp ((mem_spectrum_iff A 1).not.mp h1)
+  have hres1 : (1 : ℂ) ∈ A.continuousResolventSet := not_not.mp ((mem_spectrum_iff A 1).not.mp h1)
   exact ⟨HasCompactResolvent.of_isCompactOperator_resolvent hres1
     (isCompactOperator_of_locallyCompactSpace_dom (A.resolvent 1)),
     h0, (not_isSimpleSpectralPole_jordanTwoOp_zero).2⟩
@@ -897,7 +886,7 @@ theorem jordanInfOp_single_one :
     ⟨lp.single 2 1 1, jordanInfOp_single_mem_domain 1 1⟩ = _
   rw [LinearPMap.vadd_apply, lpDiagInvOp_single, invRepeatOneLinfty_apply]
   simp only [le_refl, ↓reduceIte, inv_one, mul_one]; ext m
-  simp only [lp.coeFn_add, Pi.add_apply, ContinuousLinearMap.coe_coe, jordanShiftPerturb_apply,
+  simp only [FunLike.coe_add, Pi.add_apply, ContinuousLinearMap.coe_coe, jordanShiftPerturb_apply,
     lp.single_apply]
   rcases eq_or_ne m 0 with rfl | hm
   · simp
@@ -912,12 +901,12 @@ theorem hasCompactResolvent_jordanInfOp : jordanInfOp.HasCompactResolvent := by
   have hU_apply (y : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
       U y n = if n = 0 then -y 0 + y 1 else -y n := by
     simp only [U, _root_.add_apply, _root_.neg_apply, ContinuousLinearMap.id_apply,
-      lp.coeFn_add, lp.coeFn_neg, Pi.add_apply, Pi.neg_apply, jordanShiftPerturb_apply]
+      jordanShiftPerturb_apply]
     rcases eq_or_ne n 0 with rfl | hn
     · simp only [↓reduceIte]
     · simp [hn]
-  have hres0 : (0 : ℂ) ∈ jordanInfOp.resolventSet := by
-    refine IsResolventAt.mem_resolventSet (R := ι.comp U)
+  have hres0 : (0 : ℂ) ∈ jordanInfOp.continuousResolventSet := by
+    refine IsResolventAt.mem_continuousResolventSet (R := ι.comp U)
       ⟨fun y ↦ ⟨U y, rfl⟩, fun y ↦ ?_, fun x ↦ ?_⟩
     · change (0 : ℂ) • ι (U y) - (jordanShiftPerturb.toLinearMap +ᵥ
         lpDiagInvOp invRepeatOneLinfty invRepeatOneLinfty_ne_zero 1) ⟨ι (U y), ⟨U y, rfl⟩⟩ = y
@@ -926,7 +915,7 @@ theorem hasCompactResolvent_jordanInfOp : jordanInfOp.HasCompactResolvent := by
       ext n; rcases eq_or_ne n 0 with rfl | hn
       · simp [ι, lp.diagonalCLM_apply, invRepeatOneLinfty_apply, jordanShiftPerturb_apply, hU_apply]
       · simp [jordanShiftPerturb_apply, hU_apply, hn]
-    · obtain ⟨d, hd⟩ := x.2
+    · obtain ⟨d, hd⟩ := x.property
       have hxd : x = ⟨ι d, ⟨d, rfl⟩⟩ := Subtype.ext hd.symm
       change ι (U ((0 : ℂ) • (x : lp (fun _ : ℕ ↦ ℂ) 2) - jordanInfOp x)) =
         (x : lp (fun _ : ℕ ↦ ℂ) 2)

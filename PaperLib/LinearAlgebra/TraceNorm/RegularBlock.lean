@@ -71,6 +71,11 @@ all-ones matrices (C. Adiga and B. R. Rakshith, *Opuscula Math.* 38 (2018), 5–
   `Matrix.roots_charpoly_fromBlocks_zero_allOnes_fin_two`,
   `Matrix.charpoly_fromBlocks_one_allOnes_fin_two`,
   `Matrix.exists_hasConstRowSum_not_constColSum_fin_two`
+
+## References
+
+* B. R. Rakshith, Kinkar Chandra Das, B. J. Manjunatha, *On Energy of Graphs with Self-Loops*,
+  arXiv:2405.15547 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -455,17 +460,17 @@ theorem IsStarNormal.isStarNormal_restrict_onesOrthogonal_of_hasConstRowSum [Dec
   have hg_adj : LinearMap.adjoint f = g := by
     symm
     refine (LinearMap.eq_adjoint_iff g f).mpr fun x y ↦ ?_
-    change ⟪toEuclideanLin Mᴴ x.1, y.1⟫_𝕜 = ⟪x.1, toEuclideanLin M y.1⟫_𝕜
+    change ⟪toEuclideanLin Mᴴ x.val, y.val⟫_𝕜 = ⟪x.val, toEuclideanLin M y.val⟫_𝕜
     rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left]
   have hcomm : g ∘ₗ f = f ∘ₗ g := by
     ext x
-    change (toEuclideanLin Mᴴ (toEuclideanLin M x.1)).ofLp _ =
-      (toEuclideanLin M (toEuclideanLin Mᴴ x.1)).ofLp _
+    change (toEuclideanLin Mᴴ (toEuclideanLin M x.val)).ofLp _ =
+      (toEuclideanLin M (toEuclideanLin Mᴴ x.val)).ofLp _
     have hMM : Mᴴ * M = M * Mᴴ := star_comm_self' M
     have hlin : (toEuclideanLin Mᴴ) ∘ₗ (toEuclideanLin M) =
         (toEuclideanLin M) ∘ₗ (toEuclideanLin Mᴴ) := by
       rw [toEuclideanLin_eq_toLin_orthonormal, ← toLin_mul, ← toLin_mul, hMM]
-    exact congrFun (congrArg WithLp.ofLp (LinearMap.congr_fun hlin x.1)) _
+    exact congrFun (congrArg WithLp.ofLp (LinearMap.congr_fun hlin x.val)) _
   exact ⟨by
     change LinearMap.adjoint f ∘ₗ f = f ∘ₗ LinearMap.adjoint f
     rw [hg_adj, hcomm]⟩
@@ -509,7 +514,7 @@ private def unitSumSubtypeNeEquiv {ι : Type*} [DecidableEq ι] (i₀ : ι) :
     Unit ⊕ {i : ι // i ≠ i₀} ≃ ι where
   toFun
     | Sum.inl () => i₀
-    | Sum.inr x => x.1
+    | Sum.inr x => x.val
   invFun i := if h : i = i₀ then Sum.inl () else Sum.inr ⟨i, h⟩
   left_inv
     | Sum.inl () => by simp

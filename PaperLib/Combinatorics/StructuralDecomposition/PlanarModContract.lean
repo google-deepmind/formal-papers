@@ -155,7 +155,7 @@ private lemma lift_walk_to_contractGraph {G : SimpleGraph V} {B : Set V} {a b : 
     (p : G.Walk a b) (hp : ∀ z ∈ p.support, z ∉ B) :
     ∃ q : (contractGraph G B).Walk (some ⟨a, hp a p.start_mem_support⟩)
         (some ⟨b, hp b p.end_mem_support⟩),
-      ∀ w ∈ q.support, ∃ x : {z : V // z ∉ B}, w = some x ∧ x.1 ∈ p.support := by
+      ∀ w ∈ q.support, ∃ x : {z : V // z ∉ B}, w = some x ∧ x.val ∈ p.support := by
   induction p with
   | nil =>
     exact ⟨Walk.nil, fun w hw ↦
@@ -178,8 +178,8 @@ private lemma lift_walk_to_modContractGraph {G : SimpleGraph V} {B : Set V} {a_t
     ∃ q : (modContractGraph G B a_t S_R).Walk (.out ⟨a, hp a p.start_mem_support⟩)
         (.out ⟨b, hp b p.end_mem_support⟩),
       (p.IsPath → q.IsPath) ∧
-      (∀ w ∈ q.support, ∃ x : {z : V // z ∉ B}, w = .out x ∧ x.1 ∈ p.support) ∧
-      (∀ x : {z : V // z ∉ B}, ModVertex.out x ∈ q.support ↔ x.1 ∈ p.support) := by
+      (∀ w ∈ q.support, ∃ x : {z : V // z ∉ B}, w = .out x ∧ x.val ∈ p.support) ∧
+      (∀ x : {z : V // z ∉ B}, ModVertex.out x ∈ q.support ↔ x.val ∈ p.support) := by
   induction p with
   | nil =>
     refine ⟨Walk.nil, fun _ ↦ Walk.IsPath.nil, fun w hw ↦
@@ -208,10 +208,10 @@ private lemma lift_walk_to_modContractGraph {G : SimpleGraph V} {B : Set V} {a_t
 private lemma project_contractGraph_walk {G : SimpleGraph V} {B : Set V}
     {a b : {w : V // w ∉ B}} (q : (contractGraph G B).Walk (some a) (some b))
     (hnone : none ∉ q.support) :
-    ∃ p : G.Walk a.1 b.1,
+    ∃ p : G.Walk a.val b.val,
       (q.IsPath → p.IsPath) ∧
       (∀ z ∈ p.support, z ∉ B) ∧
-      (∀ x : {w : V // w ∉ B}, x.1 ∈ p.support ↔ some x ∈ q.support) := by
+      (∀ x : {w : V // w ∉ B}, x.val ∈ p.support ↔ some x ∈ q.support) := by
   generalize hu : (some a : Option {w : V // w ∉ B}) = u at q hnone
   generalize hv : (some b : Option {w : V // w ∉ B}) = v at q hnone
   induction q generalizing a b with
@@ -219,7 +219,7 @@ private lemma project_contractGraph_walk {G : SimpleGraph V} {B : Set V}
     have hab : a = b := Option.some.inj (hu.trans hv.symm)
     subst hab
     refine ⟨Walk.nil, fun _ ↦ Walk.IsPath.nil,
-      fun z hz ↦ (List.mem_singleton.mp hz) ▸ a.2, fun x ↦ ?_⟩
+      fun z hz ↦ (List.mem_singleton.mp hz) ▸ a.property, fun x ↦ ?_⟩
     simp only [Walk.support_nil, List.mem_singleton, ← hu, Option.some.injEq, Subtype.ext_iff]
   | @cons u₁ u₂ v₀ hadj q' ih =>
     subst hu
@@ -233,14 +233,14 @@ private lemma project_contractGraph_walk {G : SimpleGraph V} {B : Set V}
       have hnone' : none ∉ q'.support := fun hm ↦
         hnone (by rw [Walk.support_cons, List.mem_cons]; exact Or.inr hm)
       obtain ⟨p', hp'path, hp'B, hp'iff⟩ := ih rfl hv hnone'
-      have hadjG : G.Adj a.1 a₂.1 := hadj
+      have hadjG : G.Adj a.val a₂.val := hadj
       refine ⟨Walk.cons hadjG p', fun hqpath ↦ ?_, fun z hz ↦ ?_, fun x ↦ ?_⟩
       · obtain ⟨hq'path, ha_not⟩ := (Walk.cons_isPath_iff hadj q').mp hqpath
         refine (Walk.cons_isPath_iff hadjG p').mpr ⟨hp'path hq'path, fun hm ↦ ?_⟩
         exact ha_not ((hp'iff a).mp hm)
       · rw [Walk.support_cons, List.mem_cons] at hz
         rcases hz with rfl | hz'
-        · exact a.2
+        · exact a.property
         · exact hp'B z hz'
       · rw [Walk.support_cons, Walk.support_cons, List.mem_cons, List.mem_cons, hp'iff]
         simp only [Option.some.injEq, Subtype.ext_iff]
@@ -249,10 +249,10 @@ private lemma project_modContractGraph_walk {G : SimpleGraph V} {B : Set V} {a_t
     {a b : {w : V // w ∉ B}}
     (q : (modContractGraph G B a_t S_R).Walk (.out a) (.out b))
     (hat : .atPt ∉ q.support) (hzL : .zL ∉ q.support) (hstar : .star ∉ q.support) :
-    ∃ p : G.Walk a.1 b.1,
+    ∃ p : G.Walk a.val b.val,
       (q.IsPath → p.IsPath) ∧
       (∀ z ∈ p.support, z ∉ B) ∧
-      (∀ x : {w : V // w ∉ B}, x.1 ∈ p.support ↔ ModVertex.out x ∈ q.support) := by
+      (∀ x : {w : V // w ∉ B}, x.val ∈ p.support ↔ ModVertex.out x ∈ q.support) := by
   generalize hu : (ModVertex.out a : ModVertex V B) = u at q hat hzL hstar
   generalize hv : (ModVertex.out b : ModVertex V B) = v at q hat hzL hstar
   induction q generalizing a b with
@@ -260,7 +260,7 @@ private lemma project_modContractGraph_walk {G : SimpleGraph V} {B : Set V} {a_t
     have hab : a = b := ModVertex.out.inj (hu.trans hv.symm)
     subst hab
     refine ⟨Walk.nil, fun _ ↦ Walk.IsPath.nil,
-      fun z hz ↦ (List.mem_singleton.mp hz) ▸ a.2, fun x ↦ ?_⟩
+      fun z hz ↦ (List.mem_singleton.mp hz) ▸ a.property, fun x ↦ ?_⟩
     simp only [Walk.support_nil, List.mem_singleton, ← hu, ModVertex.out.injEq, Subtype.ext_iff]
   | @cons u₁ u₂ v₀ hadj q' ih =>
     subst hu
@@ -280,14 +280,14 @@ private lemma project_modContractGraph_walk {G : SimpleGraph V} {B : Set V} {a_t
       have hstar' : .star ∉ q'.support := fun hm ↦
         hstar (by rw [Walk.support_cons, List.mem_cons]; exact Or.inr hm)
       obtain ⟨p', hp'path, hp'B, hp'iff⟩ := ih rfl hv hat' hzL' hstar'
-      have hadjG : G.Adj a.1 a₂.1 := hadj
+      have hadjG : G.Adj a.val a₂.val := hadj
       refine ⟨Walk.cons hadjG p', fun hqpath ↦ ?_, fun z hz ↦ ?_, fun x ↦ ?_⟩
       · obtain ⟨hq'path, ha_not⟩ := (Walk.cons_isPath_iff hadj q').mp hqpath
         refine (Walk.cons_isPath_iff hadjG p').mpr ⟨hp'path hq'path, fun hm ↦ ?_⟩
         exact ha_not ((hp'iff a).mp hm)
       · rw [Walk.support_cons, List.mem_cons] at hz
         rcases hz with rfl | hz'
-        · exact a.2
+        · exact a.property
         · exact hp'B z hz'
       · rw [Walk.support_cons, Walk.support_cons, List.mem_cons, List.mem_cons, hp'iff]
         simp only [ModVertex.out.injEq, Subtype.ext_iff]
@@ -308,7 +308,7 @@ theorem card_contractGraph_lt [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     Nat.card (Option {w : V // w ∉ s.B}) < Nat.card V := by
   let f : Option {w : V // w ∉ s.B} → ({w : V | w ≠ v} : Set V)
     | none => ⟨s.aT, s.hav⟩
-    | some x => ⟨x.1, fun hEq ↦ x.2 (by rw [hEq]; exact s.v_mem_B)⟩
+    | some x => ⟨x.val, fun hEq ↦ x.property (by rw [hEq]; exact s.v_mem_B)⟩
   have hf : Function.Injective f := by
     intro a b hEq
     cases a with
@@ -316,15 +316,15 @@ theorem card_contractGraph_lt [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       cases b with
       | none => rfl
       | some y =>
-        have hv : s.aT = y.1 := congrArg Subtype.val hEq
-        exact (y.2 (hv ▸ s.aT_mem_B)).elim
+        have hv : s.aT = y.val := congrArg Subtype.val hEq
+        exact (y.property (hv ▸ s.aT_mem_B)).elim
     | some x =>
       cases b with
       | none =>
-        have hv : x.1 = s.aT := congrArg Subtype.val hEq
-        exact (x.2 (hv.symm ▸ s.aT_mem_B)).elim
+        have hv : x.val = s.aT := congrArg Subtype.val hEq
+        exact (x.property (hv.symm ▸ s.aT_mem_B)).elim
       | some y =>
-        have hv : (f (some x)).1 = (f (some y)).1 := congrArg Subtype.val hEq
+        have hv : (f (some x)).val = (f (some y)).val := congrArg Subtype.val hEq
         exact congrArg some (Subtype.ext hv)
   have hle : Nat.card (Option {w : V // w ∉ s.B}) ≤ Nat.card ({w : V | w ≠ v} : Set V) :=
     Nat.card_le_card_of_injective f hf
@@ -356,15 +356,15 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     diskCollapse_outerCycle hG.outer s.hB_circ.outer s.h_out s.hC_eq hCout_len s.hCin_ne
       s.hCout_out s.hCin_in
   let u' : {w : V // w ∉ s.B} := ⟨u, s.u_notMem_B⟩
-  have hmem_C' : ∀ x : {w : V // w ∉ s.B}, some x ∈ C' ↔ x.1 ∈ s.cOut := fun x ↦ by
+  have hmem_C' : ∀ x : {w : V // w ∉ s.B}, some x ∈ C' ↔ x.val ∈ s.cOut := fun x ↦ by
     rw [hC'_eq, List.mem_append, List.mem_singleton, List.mem_map]
     constructor
     · rintro (⟨⟨w, hw⟩, -, hEq⟩ | hEq)
-      · have : w = x.1 := congrArg Subtype.val (Option.some.inj hEq)
+      · have : w = x.val := congrArg Subtype.val (Option.some.inj hEq)
         exact this ▸ hw
       · cases hEq
     · intro hx
-      exact Or.inl ⟨⟨x.1, hx⟩, List.mem_attach _ _, rfl⟩
+      exact Or.inl ⟨⟨x.val, hx⟩, List.mem_attach _ _, rfl⟩
   have hnone_C' : (none : Option {w : V // w ∉ s.B}) ∈ C' := by rw [hC'_eq]; simp
   have hu'_adj_none : (contractGraph G s.B).Adj (some u') none :=
     ⟨v, s.v_mem_B, s.adj_u_v hG⟩
@@ -375,7 +375,7 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       cases z with
       | none => exact Reachable.refl _
       | some x =>
-        obtain ⟨p, hpB⟩ := s.hB_out_reach x.1 x.2
+        obtain ⟨p, hpB⟩ := s.hB_out_reach x.val x.property
         obtain ⟨q, -⟩ := lift_walk_to_contractGraph p.reverse
           (fun w hw ↦ hpB w (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
         exact ⟨q.concat hu'_adj_none⟩
@@ -396,7 +396,7 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       cases y with
       | none => exact (hy rfl).elim
       | some y₀ =>
-        obtain ⟨p, hpB⟩ := s.hB_out_reach y₀.1 y₀.2
+        obtain ⟨p, hpB⟩ := s.hB_out_reach y₀.val y₀.property
         obtain ⟨q, hq⟩ := lift_walk_to_contractGraph p.reverse
           (fun w hw ↦ hpB w (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
         exact ⟨q, fun hm ↦ by obtain ⟨z, hz, -⟩ := hq none hm; cases hz⟩
@@ -405,12 +405,12 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       cases y with
       | none => exact ⟨Walk.nil, fun hm ↦ by simp at hm⟩
       | some y₀ =>
-        by_cases hyC : y₀.1 ∈ s.cOut
+        by_cases hyC : y₀.val ∈ s.cOut
         · exact exists_walk_on_cycle_avoiding houter.cycle ((hmem_C' y₀).mpr hyC) hnone_C'
             hy (by simp)
-        · have hyx : y₀.1 ≠ x₀.1 := fun hEq ↦ hy (congrArg some (Subtype.ext hEq))
+        · have hyx : y₀.val ≠ x₀.val := fun hEq ↦ hy (congrArg some (Subtype.ext hEq))
           obtain ⟨w, hwC, hwx, p, hpB, hpx⟩ :=
-            s.exists_walk_to_cOut_avoiding hG y₀.2 hyC hyx
+            s.exists_walk_to_cOut_avoiding hG y₀.property hyC hyx
           obtain ⟨q1, hq1⟩ := lift_walk_to_contractGraph p hpB
           let w' : {z : V // z ∉ s.B} := ⟨w, s.hCout_out w hwC⟩
           have hw'ne : some w' ≠ some x₀ :=
@@ -420,7 +420,7 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
           refine ⟨q1.append q2, fun hm ↦ ?_⟩
           rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
           · obtain ⟨z, hzEq, hzp⟩ := hq1 _ h1
-            have : x₀.1 = z.1 := congrArg Subtype.val (Option.some.inj hzEq)
+            have : x₀.val = z.val := congrArg Subtype.val (Option.some.inj hzEq)
             exact hpx (this ▸ hzp)
           · exact hq2 h2
   have hno2 : ∀ a b z : Option {w : V // w ∉ s.B}, z ≠ a → z ≠ b →
@@ -434,21 +434,21 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     · cases z with
       | none => exact (hzC' hnone_C').elim
       | some z₀ =>
-        have hzCout : z₀.1 ∉ s.cOut := fun hm ↦ hzC' ((hmem_C' z₀).mpr hm)
+        have hzCout : z₀.val ∉ s.cOut := fun hm ↦ hzC' ((hmem_C' z₀).mpr hm)
         cases a with
         | none =>
           cases b with
           | none =>
-            obtain ⟨p, hpB⟩ := s.hB_out_reach z₀.1 z₀.2
+            obtain ⟨p, hpB⟩ := s.hB_out_reach z₀.val z₀.property
             obtain ⟨q, hq⟩ := lift_walk_to_contractGraph p.reverse
               (fun w hw ↦ hpB w (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
             have hq_none : none ∉ q.support := fun hm ↦ by
               obtain ⟨t, ht, -⟩ := hq none hm; cases ht
             exact ⟨some u', (hmem_C' u').mpr s.u_mem_cOut, by simp, by simp, q, hq_none, hq_none⟩
           | some b₀ =>
-            have hzb' : z₀.1 ≠ b₀.1 := fun hEq ↦ hzb (congrArg some (Subtype.ext hEq))
+            have hzb' : z₀.val ≠ b₀.val := fun hEq ↦ hzb (congrArg some (Subtype.ext hEq))
             obtain ⟨w, hwC, hwb, p, hpB, hpb⟩ :=
-              s.exists_walk_to_cOut_avoiding hG z₀.2 hzCout hzb'
+              s.exists_walk_to_cOut_avoiding hG z₀.property hzCout hzb'
             obtain ⟨q, hq⟩ := lift_walk_to_contractGraph p hpB
             let w' : {t : V // t ∉ s.B} := ⟨w, s.hCout_out w hwC⟩
             refine ⟨some w', (hmem_C' w').mpr hwC, by simp,
@@ -460,9 +460,9 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         | some a₀ =>
           cases b with
           | none =>
-            have hza' : z₀.1 ≠ a₀.1 := fun hEq ↦ hza (congrArg some (Subtype.ext hEq))
+            have hza' : z₀.val ≠ a₀.val := fun hEq ↦ hza (congrArg some (Subtype.ext hEq))
             obtain ⟨w, hwC, hwa, p, hpB, hpa⟩ :=
-              s.exists_walk_to_cOut_avoiding hG z₀.2 hzCout hza'
+              s.exists_walk_to_cOut_avoiding hG z₀.property hzCout hza'
             obtain ⟨q, hq⟩ := lift_walk_to_contractGraph p hpB
             let w' : {t : V // t ∉ s.B} := ⟨w, s.hCout_out w hwC⟩
             refine ⟨some w', (hmem_C' w').mpr hwC,
@@ -472,10 +472,11 @@ theorem contractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
                 exact hpa ((congrArg Subtype.val (Option.some.inj htEq)) ▸ htp)),
               (fun hm ↦ by obtain ⟨t, ht, -⟩ := hq none hm; cases ht)⟩
           | some b₀ =>
-            have hza' : z₀.1 ≠ a₀.1 := fun hEq ↦ hza (congrArg some (Subtype.ext hEq))
-            have hzb' : z₀.1 ≠ b₀.1 := fun hEq ↦ hzb (congrArg some (Subtype.ext hEq))
-            obtain ⟨w, hwC, hwa, hwb, p, hpa, hpb⟩ := hG.noInnerTwoCut a₀.1 b₀.1 z₀.1 hza' hzb'
-            rcases walk_prefix_before_set p z₀.2 with
+            have hza' : z₀.val ≠ a₀.val := fun hEq ↦ hza (congrArg some (Subtype.ext hEq))
+            have hzb' : z₀.val ≠ b₀.val := fun hEq ↦ hzb (congrArg some (Subtype.ext hEq))
+            obtain ⟨w, hwC, hwa, hwb, p, hpa, hpb⟩ :=
+                hG.noInnerTwoCut a₀.val b₀.val z₀.val hza' hzb'
+            rcases walk_prefix_before_set p z₀.property with
                 hallB | ⟨x, y, hxB, hyB, hxy, q0, hq0B, hq0sub⟩
             · have hwB : w ∉ s.B := hallB w p.end_mem_support
               have hwCout : w ∈ s.cOut := by
@@ -550,21 +551,21 @@ theorem contractGraph_lift_path {G : SimpleGraph V} {ν : V → ℂ}
       r ∈ s.pBot.support ∧ r ∈ s.B ∧ r ≠ v ∧
       P.IsPath ∧
       (∀ z ∈ P.support, z ≠ r → z ∉ s.B) ∧
-      (∀ x : {w : V // w ∉ s.B}, x.1 ∈ P.support ↔ some x ∈ Q.support) := by
+      (∀ x : {w : V // w ∉ s.B}, x.val ∈ P.support ↔ some x ∈ Q.support) := by
   obtain ⟨c, hadj, Qpre, hQpre_path, hnone_pre, hsupp_eq, hedges_eq⟩ :=
     walk_init_last_edge Q hQ (by simp)
   cases c with
   | none => exact (hnone_pre Qpre.end_mem_support).elim
   | some x₀ =>
-    have hx₀_ne_u : x₀.1 ≠ u := fun hEq ↦ by
+    have hx₀_ne_u : x₀.val ≠ u := fun hEq ↦ by
       apply hnoE
       rw [hedges_eq, List.mem_append, List.mem_singleton]
       right
       have : x₀ = ⟨u, s.u_notMem_B⟩ := Subtype.ext hEq
       rw [this]
     obtain ⟨r, hrB, hxr⟩ := hadj
-    have hrv : r ≠ v := fun hEq ↦ hx₀_ne_u (s.hv_out_adj x₀.1 x₀.2 (hEq ▸ hxr))
-    have hr_pBot : r ∈ s.pBot.support := s.adj_out_mem_pBot hG x₀.1 x₀.2 r hrB hxr
+    have hrv : r ≠ v := fun hEq ↦ hx₀_ne_u (s.hv_out_adj x₀.val x₀.property (hEq ▸ hxr))
+    have hr_pBot : r ∈ s.pBot.support := s.adj_out_mem_pBot hG x₀.val x₀.property r hrB hxr
     obtain ⟨Ppre, hPpre_path, hPpre_B, hPpre_iff⟩ := project_contractGraph_walk Qpre hnone_pre
     have hPpre_p : Ppre.IsPath := hPpre_path hQpre_path
     let P : G.Walk u r := Ppre.concat hxr
@@ -582,7 +583,7 @@ theorem contractGraph_lift_path {G : SimpleGraph V} {ν : V → ℂ}
       constructor
       · rintro (h1 | h2)
         · exact Or.inl h1
-        · exact (x.2 (h2 ▸ hrB)).elim
+        · exact (x.property (h2 ▸ hrB)).elim
       · rintro (h1 | h2)
         · exact Or.inl h1
         · cases h2
@@ -635,15 +636,15 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
   let ulast : V := s.cOut.getLast s.hCout_ne
   have hulast_B : ulast ∉ s.B := s.hCout_out ulast (List.getLast_mem s.hCout_ne)
   let ulast' : {w : V // w ∉ s.B} := ⟨ulast, hulast_B⟩
-  have hmem_C' : ∀ x : {w : V // w ∉ s.B}, ModVertex.out x ∈ C' ↔ x.1 ∈ s.cOut := fun x ↦ by
+  have hmem_C' : ∀ x : {w : V // w ∉ s.B}, ModVertex.out x ∈ C' ↔ x.val ∈ s.cOut := fun x ↦ by
     rw [hC'_eq, List.mem_append, List.mem_map]
     constructor
     · rintro (⟨⟨w, hw⟩, -, hEq⟩ | h2)
-      · have : w = x.1 := congrArg Subtype.val (ModVertex.out.inj hEq)
+      · have : w = x.val := congrArg Subtype.val (ModVertex.out.inj hEq)
         exact this ▸ hw
       · simp at h2
     · intro hx
-      exact Or.inl ⟨⟨x.1, hx⟩, List.mem_attach _ _, rfl⟩
+      exact Or.inl ⟨⟨x.val, hx⟩, List.mem_attach _ _, rfl⟩
   have hat_C' : (ModVertex.atPt : ModVertex V s.B) ∈ C' := by rw [hC'_eq]; simp
   have hzL_C' : (ModVertex.zL : ModVertex V s.B) ∈ C' := by rw [hC'_eq]; simp
   have hstar_C' : (ModVertex.star : ModVertex V s.B) ∈ C' := by rw [hC'_eq]; simp
@@ -652,7 +653,7 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
   have hreach_star_out : ∀ y₀ : {w : V // w ∉ s.B},
       ∃ p : M.Walk (.out y₀) .star, .atPt ∉ p.support ∧ .zL ∉ p.support := by
     intro y₀
-    obtain ⟨p, hpB⟩ := s.hB_out_reach y₀.1 y₀.2
+    obtain ⟨p, hpB⟩ := s.hB_out_reach y₀.val y₀.property
     obtain ⟨q, -, hqsub, -⟩ := lift_walk_to_modContractGraph (a_t := s.aT)
       (S_R := s.B \ {s.aT}) p.reverse
       (fun w hw ↦ hpB w (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
@@ -707,9 +708,9 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       | atPt => exact ⟨Walk.nil, by simp⟩
       | zL => exact ⟨Walk.cons modContractGraph_adj_atPt_zL.symm Walk.nil, by simp⟩
       | out y₀ =>
-        obtain ⟨p1, hp1⟩ := s.hB_out_reach y₀.1 y₀.2
+        obtain ⟨p1, hp1⟩ := s.hB_out_reach y₀.val y₀.property
         obtain ⟨p2, hp2⟩ := s.hB_out_reach ulast hulast_B
-        let p : G.Walk y₀.1 ulast := p1.reverse.append p2
+        let p : G.Walk y₀.val ulast := p1.reverse.append p2
         have hpB : ∀ z ∈ p.support, z ∉ s.B := fun z hz ↦ by
           rcases (Walk.mem_support_append_iff _ _).mp hz with h1 | h2
           · exact hp1 z (by rwa [Walk.support_reverse, List.mem_reverse] at h1)
@@ -728,12 +729,12 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       | atPt => exact ⟨Walk.cons modContractGraph_adj_atPt_star Walk.nil, by simp⟩
       | zL => exact ⟨Walk.cons modContractGraph_adj_zL_star Walk.nil, by simp⟩
       | out y₀ =>
-        by_cases hyC : y₀.1 ∈ s.cOut
+        by_cases hyC : y₀.val ∈ s.cOut
         · exact exists_walk_on_cycle_avoiding houter.cycle ((hmem_C' y₀).mpr hyC) hstar_C'
             hy (by simp)
-        · have hyx : y₀.1 ≠ x₀.1 := fun hEq ↦ hy (congrArg ModVertex.out (Subtype.ext hEq))
+        · have hyx : y₀.val ≠ x₀.val := fun hEq ↦ hy (congrArg ModVertex.out (Subtype.ext hEq))
           obtain ⟨w, hwC, hwx, p, hpB, hpx⟩ :=
-            s.exists_walk_to_cOut_avoiding hG y₀.2 hyC hyx
+            s.exists_walk_to_cOut_avoiding hG y₀.property hyC hyx
           obtain ⟨q1, -, hq1sub, -⟩ := lift_walk_to_modContractGraph (a_t := s.aT)
             (S_R := s.B \ {s.aT}) p hpB
           let w' : {z : V // z ∉ s.B} := ⟨w, s.hCout_out w hwC⟩
@@ -759,15 +760,15 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       | zL => exact (hzC' hzL_C').elim
       | star => exact (hzC' hstar_C').elim
       | out z₀ =>
-        have hzCout : z₀.1 ∉ s.cOut := fun hm ↦ hzC' ((hmem_C' z₀).mpr hm)
+        have hzCout : z₀.val ∉ s.cOut := fun hm ↦ hzC' ((hmem_C' z₀).mpr hm)
         have hlift_avoid_one : ∀ (c : ModVertex V s.B) (b₀ : {t : V // t ∉ s.B}),
             (∀ t : {t : V // t ∉ s.B}, c ≠ .out t) →
-            z₀.1 ≠ b₀.1 →
+            z₀.val ≠ b₀.val →
             ∃ w ∈ C', w ≠ c ∧ w ≠ .out b₀ ∧
               ∃ p : M.Walk (.out z₀) w, c ∉ p.support ∧ .out b₀ ∉ p.support := by
           intro c b₀ hc hzb'
           obtain ⟨w, hwC, hwb, p, hpB, hpb⟩ :=
-            s.exists_walk_to_cOut_avoiding hG z₀.2 hzCout hzb'
+            s.exists_walk_to_cOut_avoiding hG z₀.property hzCout hzb'
           obtain ⟨q, -, hqsub, -⟩ := lift_walk_to_modContractGraph (a_t := s.aT)
             (S_R := s.B \ {s.aT}) p hpB
           let w' : {t : V // t ∉ s.B} := ⟨w, s.hCout_out w hwC⟩
@@ -783,7 +784,7 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
             ∃ w ∈ C', w ≠ a' ∧ w ≠ b' ∧
               ∃ p : M.Walk (.out z₀) w, a' ∉ p.support ∧ b' ∉ p.support := by
           intro a' b' ha' hb'
-          obtain ⟨p, hpB⟩ := s.hB_out_reach z₀.1 z₀.2
+          obtain ⟨p, hpB⟩ := s.hB_out_reach z₀.val z₀.property
           obtain ⟨q, -, hqsub, -⟩ := lift_walk_to_modContractGraph (a_t := s.aT)
             (S_R := s.B \ {s.aT}) p.reverse
             (fun w hw ↦ hpB w (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
@@ -794,10 +795,11 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         | out a₀ =>
           cases b with
           | out b₀ =>
-            have hza' : z₀.1 ≠ a₀.1 := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
-            have hzb' : z₀.1 ≠ b₀.1 := fun hEq ↦ hzb (congrArg ModVertex.out (Subtype.ext hEq))
-            obtain ⟨w, hwC, hwa, hwb, p, hpa, hpb⟩ := hG.noInnerTwoCut a₀.1 b₀.1 z₀.1 hza' hzb'
-            rcases walk_prefix_before_set p z₀.2 with
+            have hza' : z₀.val ≠ a₀.val := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
+            have hzb' : z₀.val ≠ b₀.val := fun hEq ↦ hzb (congrArg ModVertex.out (Subtype.ext hEq))
+            obtain ⟨w, hwC, hwa, hwb, p, hpa, hpb⟩ :=
+                hG.noInnerTwoCut a₀.val b₀.val z₀.val hza' hzb'
+            rcases walk_prefix_before_set p z₀.property with
                 hallB | ⟨x, y, hxB, hyB, hxy, q0, hq0B, hq0sub⟩
             · have hwB : w ∉ s.B := hallB w p.end_mem_support
               have hwCout : w ∈ s.cOut := by
@@ -849,15 +851,15 @@ theorem modContractGraph_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
                       exact hpb (hq0sub _ ((congrArg Subtype.val (ModVertex.out.inj htEq)) ▸ htp))
                     · cases h2)⟩
           | atPt =>
-            have hza' : z₀.1 ≠ a₀.1 := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
+            have hza' : z₀.val ≠ a₀.val := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
             obtain ⟨w, hw, h1, h2, p, hp1, hp2⟩ := hlift_avoid_one .atPt a₀ (by simp) hza'
             exact ⟨w, hw, h2, h1, p, hp2, hp1⟩
           | zL =>
-            have hza' : z₀.1 ≠ a₀.1 := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
+            have hza' : z₀.val ≠ a₀.val := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
             obtain ⟨w, hw, h1, h2, p, hp1, hp2⟩ := hlift_avoid_one .zL a₀ (by simp) hza'
             exact ⟨w, hw, h2, h1, p, hp2, hp1⟩
           | star =>
-            have hza' : z₀.1 ≠ a₀.1 := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
+            have hza' : z₀.val ≠ a₀.val := fun hEq ↦ hza (congrArg ModVertex.out (Subtype.ext hEq))
             obtain ⟨w, hw, h1, h2, p, hp1, hp2⟩ := hlift_avoid_one .star a₀ (by simp) hza'
             exact ⟨w, hw, h2, h1, p, hp2, hp1⟩
         | atPt =>
@@ -920,7 +922,7 @@ private lemma lift_modPath_to_atPt {G : SimpleGraph V} {ν : V → ℂ}
     ∃ P : G.Walk u s.aT,
       P.IsPath ∧
       (∀ z ∈ P.support, z ≠ s.aT → z ∉ s.B) ∧
-      (∀ x : {w : V // w ∉ s.B}, x.1 ∈ P.support ↔ ModVertex.out x ∈ Q1.support) := by
+      (∀ x : {w : V // w ∉ s.B}, x.val ∈ P.support ↔ ModVertex.out x ∈ Q1.support) := by
   obtain ⟨c, hadj, Qpre, hQpre_path, hat_pre, hsupp_eq, -⟩ :=
     walk_init_last_edge Q1 hQ1 (by simp)
   have hzL_pre : .zL ∉ Qpre.support := fun hm ↦
@@ -932,7 +934,7 @@ private lemma lift_modPath_to_atPt {G : SimpleGraph V} {ν : V → ℂ}
   | zL => exact (hzL_pre Qpre.end_mem_support).elim
   | star => exact (hstar_pre Qpre.end_mem_support).elim
   | out x₀ =>
-    have hxat : G.Adj x₀.1 s.aT := hadj
+    have hxat : G.Adj x₀.val s.aT := hadj
     obtain ⟨Ppre, hPpre_path, hPpre_B, hPpre_iff⟩ :=
       project_modContractGraph_walk Qpre hat_pre hzL_pre hstar_pre
     have hPpre_p : Ppre.IsPath := hPpre_path hQpre_path
@@ -950,7 +952,7 @@ private lemma lift_modPath_to_atPt {G : SimpleGraph V} {ν : V → ℂ}
       constructor
       · rintro (h1 | h2)
         · exact Or.inl h1
-        · exact (x.2 (h2 ▸ s.aT_mem_B)).elim
+        · exact (x.property (h2 ▸ s.aT_mem_B)).elim
       · rintro (h1 | h2)
         · exact Or.inl h1
         · cases h2
@@ -968,7 +970,7 @@ theorem modContractGraph_lift_via_zL {G : SimpleGraph V} {ν : V → ℂ}
     ∃ P : G.Walk u s.aT,
       P.IsPath ∧
       (∀ z ∈ P.support, z ≠ s.aT → z ∉ s.B) ∧
-      (∀ x : {w : V // w ∉ s.B}, x.1 ∈ P.support ↔ ModVertex.out x ∈ Q.support) := by
+      (∀ x : {w : V // w ∉ s.B}, x.val ∈ P.support ↔ ModVertex.out x ∈ Q.support) := by
   classical
   let QpreZ := Q.takeUntil .zL hzL
   let QsufZ := Q.dropUntil .zL hzL
@@ -1037,7 +1039,7 @@ theorem modContractGraph_lift_via_atPt {G : SimpleGraph V} {ν : V → ℂ}
     ∃ P : G.Walk u s.aT,
       P.IsPath ∧
       (∀ z ∈ P.support, z ≠ s.aT → z ∉ s.B) ∧
-      (∀ x : {w : V // w ∉ s.B}, x.1 ∈ P.support ↔ ModVertex.out x ∈ Q.support) := by
+      (∀ x : {w : V // w ∉ s.B}, x.val ∈ P.support ↔ ModVertex.out x ∈ Q.support) := by
   classical
   let Q1 := Q.takeUntil .atPt hat
   let Q2 := Q.dropUntil .atPt hat
@@ -1087,12 +1089,12 @@ theorem modContractGraph_lift_via_atPt {G : SimpleGraph V} {ν : V → ℂ}
           obtain ⟨r, hrSR, hy2r⟩ := hlast
           have hrB : r ∈ s.B := hrSR.1
           have hrat : r ≠ s.aT := hrSR.2
-          have hr_pBot : r ∈ s.pBot.support := s.adj_out_mem_pBot hG y2.1 y2.2 r hrB hy2r
-          have hat_y1 : G.Adj s.aT y1.1 := hfirst
+          have hr_pBot : r ∈ s.pBot.support := s.adj_out_mem_pBot hG y2.val y2.property r hrB hy2r
+          have hat_y1 : G.Adj s.aT y1.val := hfirst
           obtain ⟨P2mid, hP2mid_p, hP2mid_B, hP2mid_iff⟩ :=
             project_modContractGraph_walk Q2mid hat_mid hzL_mid hstar_mid
           have hP2mid_path : P2mid.IsPath := hP2mid_p hQ2mid_path
-          let P2_1 : G.Walk y1.1 r := P2mid.concat hy2r
+          let P2_1 : G.Walk y1.val r := P2mid.concat hy2r
           have hP2_1_path : P2_1.IsPath := by
             rw [Walk.isPath_def, Walk.support_concat, List.nodup_append]
             refine ⟨hP2mid_path.support_nodup, List.nodup_singleton _, fun z hz b0 hb0 hEq ↦ ?_⟩
@@ -1205,7 +1207,7 @@ theorem modContractGraph_lift_avoiding_atPt_zL {G : SimpleGraph V} {ν : V → �
       r ∈ s.pBot.support ∧ r ∈ s.B ∧ r ≠ s.aT ∧ r ≠ v ∧
       P.IsPath ∧
       (∀ z ∈ P.support, z ≠ r → z ∉ s.B) ∧
-      (∀ x : {w : V // w ∉ s.B}, x.1 ∈ P.support ↔ ModVertex.out x ∈ Q.support) := by
+      (∀ x : {w : V // w ∉ s.B}, x.val ∈ P.support ↔ ModVertex.out x ∈ Q.support) := by
   obtain ⟨c, hadj, Qpre, hQpre_path, hstar_pre, hsupp_eq, hedges_eq⟩ :=
     walk_init_last_edge Q hQ (by simp)
   have hat_pre : .atPt ∉ Qpre.support := fun hm ↦
@@ -1217,7 +1219,7 @@ theorem modContractGraph_lift_avoiding_atPt_zL {G : SimpleGraph V} {ν : V → �
   | zL => exact (hzL_pre Qpre.end_mem_support).elim
   | star => exact (hstar_pre Qpre.end_mem_support).elim
   | out x₀ =>
-    have hx₀_ne_u : x₀.1 ≠ u := fun hEq ↦ by
+    have hx₀_ne_u : x₀.val ≠ u := fun hEq ↦ by
       apply hnoE
       rw [hedges_eq, List.mem_append, List.mem_singleton]
       right
@@ -1226,8 +1228,8 @@ theorem modContractGraph_lift_avoiding_atPt_zL {G : SimpleGraph V} {ν : V → �
     obtain ⟨r, hrSR, hxr⟩ := hadj
     have hrB : r ∈ s.B := hrSR.1
     have hrat : r ≠ s.aT := hrSR.2
-    have hrv : r ≠ v := fun hEq ↦ hx₀_ne_u (s.hv_out_adj x₀.1 x₀.2 (hEq ▸ hxr))
-    have hr_pBot : r ∈ s.pBot.support := s.adj_out_mem_pBot hG x₀.1 x₀.2 r hrB hxr
+    have hrv : r ≠ v := fun hEq ↦ hx₀_ne_u (s.hv_out_adj x₀.val x₀.property (hEq ▸ hxr))
+    have hr_pBot : r ∈ s.pBot.support := s.adj_out_mem_pBot hG x₀.val x₀.property r hrB hxr
     obtain ⟨Ppre, hPpre_p, hPpre_B, hPpre_iff⟩ :=
       project_modContractGraph_walk Qpre hat_pre hzL_pre hstar_pre
     have hPpre_path : Ppre.IsPath := hPpre_p hQpre_path
@@ -1245,7 +1247,7 @@ theorem modContractGraph_lift_avoiding_atPt_zL {G : SimpleGraph V} {ν : V → �
       constructor
       · rintro (h1 | h2)
         · exact Or.inl h1
-        · exact (x.2 (h2 ▸ hrB)).elim
+        · exact (x.property (h2 ▸ hrB)).elim
       · rintro (h1 | h2)
         · exact Or.inl h1
         · cases h2
@@ -1260,7 +1262,7 @@ theorem modContractGraph_embed_to_atPt {G : SimpleGraph V} {ν : V → ℂ}
     ∃ Q : (modContractGraph G s.B s.aT (s.B \ {s.aT})).Walk (.out ⟨u, s.u_notMem_B⟩) .star,
       Q.IsPath ∧ .zL ∉ Q.support ∧
       s(ModVertex.out ⟨u, s.u_notMem_B⟩, (ModVertex.star : ModVertex V s.B)) ∉ Q.edges ∧
-      (∀ x : {w : V // w ∉ s.B}, ModVertex.out x ∈ Q.support ↔ x.1 ∈ P.support) := by
+      (∀ x : {w : V // w ∉ s.B}, ModVertex.out x ∈ Q.support ↔ x.val ∈ P.support) := by
   have hu_ne_at : u ≠ s.aT := fun hEq ↦ s.u_notMem_B (Eq.mpr (congrArg (· ∈ s.B) hEq) s.aT_mem_B)
   obtain ⟨x₀, hxat, Ppre, hPpre_path, hat_pre, hsupp_eq, -⟩ :=
     walk_init_last_edge P hP hu_ne_at
@@ -1319,7 +1321,7 @@ theorem modContractGraph_embed_to_atPt {G : SimpleGraph V} {ν : V → ℂ}
       · cases h3
     · rintro (h1 | h2)
       · exact Or.inl (Or.inl h1)
-      · exact (x.2 (h2 ▸ s.aT_mem_B)).elim
+      · exact (x.property (h2 ▸ s.aT_mem_B)).elim
 
 end ModContractCircuit
 

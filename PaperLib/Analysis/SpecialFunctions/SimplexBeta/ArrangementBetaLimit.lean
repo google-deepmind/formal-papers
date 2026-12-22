@@ -35,6 +35,11 @@ Euler's Beta integral via dominated convergence.
   $\det(B^{\mathbb{R}}(z, a)) / \Pi(z, a)$ for $n \ge 2$, `StrictMono z`, and $a_k > 2$.
 * `Real.det_arrangementBetaEntry_eq`: unconditional evaluation of
   $\det(B^{\mathbb{R}}(z, a))$ for $n \ge 2$, `StrictMono z`, and $a_k > 2$.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +78,7 @@ private lemma real_betaIntegral_eq_gamma {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
 private lemma det_arrangementBetaEntry_div_pairProd_two {z : Fin 2 → ℝ} (hz : StrictMono z)
     {a : Fin 2 → ℝ} (ha : ∀ k, 2 < a k) :
     (Matrix.of fun j l : Fin 1 ↦
-        arrangementBetaEntry z a j ⟨l.1, by omega⟩).det / arrangementPairProd z a =
+        arrangementBetaEntry z a j ⟨l.val, by omega⟩).det / arrangementPairProd z a =
       (∏ k : Fin 2, Real.Gamma (a k + 1)) / Real.Gamma ((∑ k : Fin 2, a k) + 1) := by
   have ha1 : ∀ k, 1 < a k := fun k ↦ by linarith [ha k]
   have hα : ∀ k : Fin 2, -1 < ((a k : ℂ)).re := fun k ↦ by
@@ -84,7 +89,7 @@ private lemma det_arrangementBetaEntry_div_pairProd_two {z : Fin 2 → ℝ} (hz 
   have hmat : (Matrix.of fun j l : Fin 1 ↦
         Complex.regArrangementBetaEntry z (fun k ↦ (a k : ℂ)) 1 1 j l.castSucc).det =
       ((Matrix.of fun j l : Fin 1 ↦
-        arrangementBetaEntry z a j ⟨l.1, by omega⟩).det : ℂ) := by
+        arrangementBetaEntry z a j ⟨l.val, by omega⟩).det : ℂ) := by
     simp only [Matrix.det_unique, Matrix.of_apply, Fin.default_eq_zero, Fin.castSucc_zero]
     exact Complex.regArrangementBetaEntry_ofReal_eq hz ha1 0 0
   have hsum_pos : 0 < (∑ k : Fin 2, a k) + 1 := by
@@ -147,7 +152,7 @@ private lemma strictMono_snoc_nat_add (m N : ℕ) :
     obtain ⟨j₀, rfl⟩ := Fin.exists_castSucc_eq.mpr hjk.ne
     simp only [Fin.snoc_castSucc, Fin.snoc_last]
     have hj_le : (j₀ : ℝ) ≤ m + 1 := by
-      have : j₀.1 ≤ m + 1 := by omega
+      have : j₀.val ≤ m + 1 := by omega
       exact_mod_cast this
     have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
     linarith
@@ -229,7 +234,7 @@ private lemma tendsto_pairProd_snoc_div (m : ℕ) (a : Fin (m + 3) → ℝ) :
       positivity
     have hr : ∀ k : Fin (m + 2), L k < R N := fun k ↦ by
       have hk : (k : ℝ) ≤ m + 1 := by
-        have : k.1 ≤ m + 1 := by omega
+        have : k.val ≤ m + 1 := by omega
         exact_mod_cast this
       have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
       dsimp only [L, R]
@@ -283,13 +288,13 @@ private lemma tendsto_row_castSucc_entry (m : ℕ) {a : Fin (m + 3) → ℝ} (ha
       Filter.atTop (nhds (arrangementBetaEntry L a₀ j₀ l₀)) := by
   intro L a₀ aLast R
   let zR : ℕ → Fin (m + 3) → ℝ := fun N ↦ Fin.snoc L (R N)
-  let jL : Fin (m + 2) := ⟨j₀.1, by omega⟩
-  let jR : Fin (m + 2) := ⟨j₀.1 + 1, by omega⟩
+  let jL : Fin (m + 2) := ⟨j₀.val, by omega⟩
+  let jR : Fin (m + 2) := ⟨j₀.val + 1, by omega⟩
   have ha0 : ∀ k, 0 < a k := fun k ↦ by linarith [ha k]
   have ha₀1 : ∀ k, 1 < a₀ k := fun k ↦ by linarith [ha k.castSucc]
   have hjLR : L jL ≤ L jR := by
     dsimp only [L, jL, jR]
-    exact_mod_cast Nat.le_succ j₀.1
+    exact_mod_cast Nat.le_succ j₀.val
   have hrew : ∀ N : ℕ, (R N)⁻¹ ^ aLast *
         arrangementBetaEntry (zR N) a j₀.castSucc l₀.castSucc =
       a₀ l₀ * ∫ t in L jL..L jR,
@@ -301,17 +306,17 @@ private lemma tendsto_row_castSucc_entry (m : ℕ) {a : Fin (m + 3) → ℝ} (ha
       fun k ↦ Fin.snoc_castSucc (α := fun _ ↦ ℝ) (R N) L k
     have hsnoc_last : zR N (Fin.last (m + 2)) = R N :=
       Fin.snoc_last (α := fun _ ↦ ℝ) (R N) L
-    have hlim0 : zR N ⟨j₀.1, by omega⟩ = L jL := hsnoc_cast jL
-    have hlim1 : zR N ⟨j₀.1 + 1, by omega⟩ = L jR := hsnoc_cast jR
+    have hlim0 : zR N ⟨j₀.val, by omega⟩ = L jL := hsnoc_cast jL
+    have hlim1 : zR N ⟨j₀.val + 1, by omega⟩ = L jR := hsnoc_cast jR
     have hl_eq : zR N l₀.castSucc = L l₀ := hsnoc_cast l₀
-    change (R N)⁻¹ ^ aLast * (a₀ l₀ * ∫ t in zR N ⟨j₀.1, by omega⟩..zR N ⟨j₀.1 + 1, by omega⟩,
+    change (R N)⁻¹ ^ aLast * (a₀ l₀ * ∫ t in zR N ⟨j₀.val, by omega⟩..zR N ⟨j₀.val + 1, by omega⟩,
       arrangementMasterFn (zR N) a t / (t - zR N l₀.castSucc)) = _
     rw [hlim0, hlim1, hl_eq, mul_left_comm, ← intervalIntegral.integral_const_mul]
     congr 1
     refine intervalIntegral.integral_congr_Ioo_of_le hjLR fun t ht ↦ ?_
     have ht_le : t ≤ m + 1 := by
       have hR_le : L jR ≤ m + 1 := by
-        dsimp only [L, jR]; exact_mod_cast show j₀.1 + 1 ≤ m + 1 by omega
+        dsimp only [L, jR]; exact_mod_cast show j₀.val + 1 ≤ m + 1 by omega
       linarith [ht.2]
     have ht_lt_R : t < R N := by
       have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
@@ -366,7 +371,7 @@ private lemma tendsto_row_castSucc_entry (m : ℕ) {a : Fin (m + 3) → ℝ} (ha
       linarith [ht.1]
     have ht_le : t ≤ m + 1 := by
       have hR_le : L jR ≤ m + 1 := by
-        dsimp only [L, jR]; exact_mod_cast show j₀.1 + 1 ≤ m + 1 by omega
+        dsimp only [L, jR]; exact_mod_cast show j₀.val + 1 ≤ m + 1 by omega
       linarith [ht.2]
     have hR_pos : 0 < R N := by dsimp only [R]; positivity
     have h1t_nonneg : 0 ≤ 1 - t / R N := by
@@ -432,12 +437,12 @@ private lemma tendsto_row_last_entry (m : ℕ) {a : Fin (m + 3) → ℝ} (ha : �
       Fin.snoc_castSucc (α := fun _ ↦ ℝ) (R N) L
     have hsnoc_last : z (Fin.last (m + 2)) = R N :=
       Fin.snoc_last (α := fun _ ↦ ℝ) (R N) L
-    have hlim0 : z ⟨(Fin.last (m + 1)).1, by omega⟩ = L (Fin.last (m + 1)) :=
+    have hlim0 : z ⟨(Fin.last (m + 1)).val, by omega⟩ = L (Fin.last (m + 1)) :=
       hsnoc_cast (Fin.last (m + 1))
-    have hlim1 : z ⟨(Fin.last (m + 1)).1 + 1, by omega⟩ = R N := hsnoc_last
+    have hlim1 : z ⟨(Fin.last (m + 1)).val + 1, by omega⟩ = R N := hsnoc_last
     have hl_eq : z l₀.castSucc = L l₀ := hsnoc_cast l₀
-    change (R N)⁻¹ ^ (S + aLast) * (a₀ l₀ * ∫ t in z ⟨(Fin.last (m + 1)).1, by omega⟩..
-        z ⟨(Fin.last (m + 1)).1 + 1, by omega⟩,
+    change (R N)⁻¹ ^ (S + aLast) * (a₀ l₀ * ∫ t in z ⟨(Fin.last (m + 1)).val, by omega⟩..
+        z ⟨(Fin.last (m + 1)).val + 1, by omega⟩,
       arrangementMasterFn z a t / (t - z l₀.castSucc)) = _
     rw [hlim0, hlim1, hl_eq]
     have hcomp := intervalIntegral.smul_integral_comp_add_mul
@@ -641,7 +646,7 @@ private lemma det_updateCol_add_erase {m : ℕ} (M : Matrix (Fin (m + 1)) (Fin (
 private lemma det_arrangementBetaEntry_div_pairProd_aux (m : ℕ) :
     ∀ {z : Fin (m + 2) → ℝ}, StrictMono z → ∀ {a : Fin (m + 2) → ℝ}, (∀ k, 2 < a k) →
       (Matrix.of fun j l : Fin (m + 1) ↦
-          arrangementBetaEntry z a j ⟨l.1, by omega⟩).det / arrangementPairProd z a =
+          arrangementBetaEntry z a j ⟨l.val, by omega⟩).det / arrangementPairProd z a =
         (∏ k : Fin (m + 2), Real.Gamma (a k + 1)) / Real.Gamma ((∑ k : Fin (m + 2), a k) + 1) := by
   induction m with
   | zero =>
@@ -663,10 +668,10 @@ private lemma det_arrangementBetaEntry_div_pairProd_aux (m : ℕ) :
       Finset.sum_pos (fun k _ ↦ by linarith [ha₀ k]) ⟨0, Finset.mem_univ _⟩
     have hzR_mono : ∀ N : ℕ, StrictMono (zR N) := fun N ↦ strictMono_snoc_nat_add m N
     let Q : ℝ := (Matrix.of fun j l : Fin (m + 2) ↦
-        arrangementBetaEntry z a j ⟨l.1, by omega⟩).det / arrangementPairProd z a
+        arrangementBetaEntry z a j ⟨l.val, by omega⟩).det / arrangementPairProd z a
     have hQ_eq : ∀ N : ℕ,
         (Matrix.of fun j l : Fin (m + 2) ↦
-            arrangementBetaEntry (zR N) a j ⟨l.1, by omega⟩).det /
+            arrangementBetaEntry (zR N) a j ⟨l.val, by omega⟩).det /
             arrangementPairProd (zR N) a = Q := fun N ↦
       det_arrangementBetaEntry_div_pairProd_eq (hzR_mono N) hz ha
     let rowScale : ℕ → Fin (m + 2) → ℝ := fun N j ↦
@@ -704,7 +709,7 @@ private lemma det_arrangementBetaEntry_div_pairProd_aux (m : ℕ) :
         (arrangementPairProd_pos (hzR_mono N) a).ne'
       change _ * M₀.det = _
       have hM0_eq : M₀.det = (Matrix.of fun j l : Fin (m + 2) ↦
-          arrangementBetaEntry (zR N) a j ⟨l.1, by omega⟩).det := rfl
+          arrangementBetaEntry (zR N) a j ⟨l.val, by omega⟩).det := rfl
       rw [hM0_eq]
       field_simp [hpair_ne]
     let beta_lim : ℝ := Real.Gamma S * Real.Gamma (aLast + 1) / Real.Gamma (S + aLast + 1)
@@ -712,16 +717,16 @@ private lemma det_arrangementBetaEntry_div_pairProd_aux (m : ℕ) :
       Matrix.of fun j l ↦
         if h : j = Fin.last (m + 1) then a₀ l * beta_lim
         else arrangementBetaEntry L a₀
-          ⟨j.1, by have := j.2; have : j.1 ≠ m + 1 := fun e ↦ h (Fin.ext e); omega⟩ l
+          ⟨j.val, by have := j.isLt; have : j.val ≠ m + 1 := fun e ↦ h (Fin.ext e); omega⟩ l
     have hlim_entries : ∀ j l : Fin (m + 2),
         Filter.Tendsto (fun N : ℕ ↦ M_scaled N j l) Filter.atTop (nhds (L_mat j l)) := by
       intro j l
       by_cases hj : j = Fin.last (m + 1)
       · subst hj
         simpa [M_scaled, rowScale, L_mat] using tendsto_row_last_entry m ha l
-      · have hj_lt : j.1 < m + 1 := by
-          have := j.2; have : j.1 ≠ m + 1 := fun e ↦ hj (Fin.ext e); omega
-        let j₀ : Fin (m + 1) := ⟨j.1, hj_lt⟩
+      · have hj_lt : j.val < m + 1 := by
+          have := j.isLt; have : j.val ≠ m + 1 := fun e ↦ hj (Fin.ext e); omega
+        let j₀ : Fin (m + 1) := ⟨j.val, hj_lt⟩
         have hj₀_eq : j = j₀.castSucc := Fin.ext rfl
         have hgoal : (fun N : ℕ ↦ M_scaled N j l) =
             fun N : ℕ ↦ (R N)⁻¹ ^ aLast *
@@ -790,7 +795,7 @@ private lemma det_arrangementBetaEntry_div_pairProd_aux (m : ℕ) :
         ((∏ k : Fin (m + 2), Real.Gamma (a₀ k + 1)) / Real.Gamma (S + 1)) *
           arrangementPairProd L a₀ := by
       have hsub : L_mat'.submatrix Fin.castSucc Fin.castSucc =
-          Matrix.of fun j l : Fin (m + 1) ↦ arrangementBetaEntry L a₀ j ⟨l.1, by omega⟩ := by
+          Matrix.of fun j l : Fin (m + 1) ↦ arrangementBetaEntry L a₀ j ⟨l.val, by omega⟩ := by
         ext j l
         have hj_ne : j.castSucc ≠ Fin.last (m + 1) := (Fin.castSucc_lt_last j).ne
         have hl_ne : l.castSucc ≠ Fin.last (m + 1) := (Fin.castSucc_lt_last l).ne
@@ -799,7 +804,7 @@ private lemma det_arrangementBetaEntry_div_pairProd_aux (m : ℕ) :
         dsimp only [Matrix.of_apply]
         split_ifs with h
         · exact absurd h hj_ne
-        · exact congrArg (fun x ↦ arrangementBetaEntry L a₀ x ⟨l.1, by omega⟩) (Fin.ext rfl)
+        · exact congrArg (fun x ↦ arrangementBetaEntry L a₀ x ⟨l.val, by omega⟩) (Fin.ext rfl)
       rw [hsub]
       have hih := ih hL_mono ha₀
       have hpair_ne : arrangementPairProd L a₀ ≠ 0 := (arrangementPairProd_pos hL_mono a₀).ne'
@@ -832,7 +837,7 @@ $\det(B^{\mathbb{R}}(z, a)) / \Pi(z, a) =
 theorem det_arrangementBetaEntry_div_pairProd_eq_gamma {n : ℕ} (hn : 2 ≤ n)
     {z : Fin n → ℝ} (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry z a j ⟨l.1, by omega⟩).det /
+        arrangementBetaEntry z a j ⟨l.val, by omega⟩).det /
         arrangementPairProd z a =
       (∏ k : Fin n, Real.Gamma (a k + 1)) / Real.Gamma ((∑ k : Fin n, a k) + 1) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
@@ -845,7 +850,7 @@ $\det(B^{\mathbb{R}}(z, a)) =
 theorem det_arrangementBetaEntry_eq {n : ℕ} (hn : 2 ≤ n)
     {z : Fin n → ℝ} (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry z a j ⟨l.1, by omega⟩).det =
+        arrangementBetaEntry z a j ⟨l.val, by omega⟩).det =
       ((∏ k : Fin n, Real.Gamma (a k + 1)) / Real.Gamma ((∑ k : Fin n, a k) + 1)) *
         arrangementPairProd z a := by
   have hdiv := det_arrangementBetaEntry_div_pairProd_eq_gamma hn hz ha

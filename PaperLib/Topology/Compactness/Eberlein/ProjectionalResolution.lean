@@ -3,6 +3,7 @@ module
 public import PaperLib.Topology.Compactness.Eberlein.NormOneProjection
 public import Mathlib.SetTheory.Cardinal.Ordinal
 
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 
 /-!
@@ -28,10 +29,16 @@ along $\beta < \alpha$ at every limit ordinal $\alpha \le \mu$.
 
 ## Source correspondence
 
-- `\label{thm:pri-wcg-banach}`: `WeakSpace.exists_pri_of_wcg`.
-- `\label{prop:pri-fin-two-witness}`: `WeakSpace.finTwo_closedBall_exists_pri`.
+- `WeakSpace.exists_pri_of_wcg`.
+- `WeakSpace.finTwo_closedBall_exists_pri`.
 - Literature: D. Amir and J. Lindenstrauss, *The structure of weakly compact sets in Banach
   spaces*, Ann. of Math. (2) **88** (1968), 35–46.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +87,7 @@ private lemma pri_succ_step {E : Type u}
       (add_le_add hDβ_lam (by simpa using Cardinal.one_le_aleph0.trans hlam))).trans_eq
       (Cardinal.add_eq_self hlam)
   let normDual : E → StrongDual ℝ E := fun a ↦ Classical.choose (exists_dual_vector'' ℝ a)
-  let B₀ : Set (StrongDual ℝ E) := Set.range fun d : ↥Dβ ↦ (normDual d.1).comp Pβ
+  let B₀ : Set (StrongDual ℝ E) := Set.range fun d : ↥Dβ ↦ (normDual d.val).comp Pβ
   have hB₀ : #B₀ ≤ lam := Cardinal.mk_range_le.trans hDβ_lam
   obtain ⟨P', hP'P', hP'norm, hA₀sub, hB₀fix, hP'K, D', hD'sub, hD'dense, hD'card⟩ :=
     exists_norm_one_proj_of_isCompact hK hspan hlam hA₀ hB₀
@@ -135,7 +142,7 @@ private lemma pri_limit_step {E : Type u}
       (Pβ β).comp (Pβ γ) = Pβ γ ∧ (Pβ γ).comp (Pβ β) = Pβ γ)
     (hDsub : ∀ β, Dβ β ⊆ Set.range (Pβ β))
     (hDdense : ∀ β, Set.range (Pβ β) ⊆ closure (Dβ β))
-    (hDcard : ∀ β, #(Dβ β) ≤ max Cardinal.aleph0 β.1.card) :
+    (hDcard : ∀ β, #(Dβ β) ≤ max Cardinal.aleph0 β.val.card) :
     ∃ P' : E →L[ℝ] E,
       P'.comp P' = P' ∧ ‖P'‖ ≤ 1 ∧ P' '' K ⊆ K ∧
       (∀ β : Set.Iio α, P'.comp (Pβ β) = Pβ β ∧ (Pβ β).comp P' = Pβ β) ∧
@@ -184,7 +191,7 @@ private lemma pri_limit_step {E : Type u}
     have heq_dual : ∀ φ : StrongDual ℝ E, φ (Pβ γ y) = φ (Pβ γ x) := fun φ ↦ by
       let ψ : WeakSpace ℝ E → ℝ := fun u ↦ φ (Pβ γ ((toWeakSpace ℝ E).symm u))
       have hψ_cont : Continuous ψ :=
-        WeakBilin.eval_continuous (topDualPairing ℝ E).flip (φ.comp (Pβ γ))
+        LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (φ.comp (Pβ γ))
       have hev : (ψ ∘ g) =ᶠ[Filter.atTop] fun _ ↦ φ (Pβ γ x) := by
         filter_upwards [Filter.eventually_ge_atTop γ] with β hγβ
         have hcomp := DFunLike.congr_fun (hcomm β γ hγβ).2 x
@@ -218,7 +225,7 @@ private lemma pri_limit_step {E : Type u}
     refine (Cardinal.mk_iUnion_le _).trans ((mul_le_mul' ?_ (ciSup_le' fun i ↦ ?_)).trans_eq
       (Cardinal.mul_eq_self (le_max_left _ _)))
     · rw [Cardinal.mk_toType]; exact le_max_right _ _
-    · exact (hDcard i.toOrd).trans (max_le_max_left _ (Ordinal.card_le_card i.toOrd.2.le))
+    · exact (hDcard i.toOrd).trans (max_le_max_left _ (Ordinal.card_le_card i.toOrd.property.le))
   refine ⟨P', hP'P', hP'norm, hP'K, fun β ↦ ⟨?_, ?_⟩, hD'sub, hD'dense, hD'card⟩
   · ext u
     obtain ⟨v, hv⟩ := show Pβ β u ∈ Set.range P' from hP'range.symm ▸
@@ -284,9 +291,9 @@ theorem exists_pri_of_wcg {E : Type u}
       (∀ α, P α '' K ⊆ K) ∧
       (∀ {α β}, β ≤ α → (P α).comp (P β) = P β ∧ (P β).comp (P α) = P β) ∧
       (∀ α, D α ⊆ Set.range (P α) ∧ Set.range (P α) ⊆ closure (D α) ∧
-        #(D α) ≤ max Cardinal.aleph0 α.1.card) ∧
-      (∀ (α : {α : Ordinal.{u} // α ≤ κ.ord}), Order.IsSuccLimit α.1 →
-        ∀ x : E, Tendsto (fun β : Set.Iio α.1 ↦ P ⟨β.1, β.2.le.trans α.2⟩ x)
+        #(D α) ≤ max Cardinal.aleph0 α.val.card) ∧
+      (∀ (α : {α : Ordinal.{u} // α ≤ κ.ord}), Order.IsSuccLimit α.val →
+        ∀ x : E, Tendsto (fun β : Set.Iio α.val ↦ P ⟨β.val, β.property.le.trans α.property⟩ x)
           atTop (𝓝 (P α x))) := by
   classical
   let μ : Ordinal.{u} := κ.ord
@@ -326,18 +333,20 @@ theorem exists_pri_of_wcg {E : Type u}
           · obtain ⟨β, hβ⟩ := Set.mem_range.mp hsucc; exact (hs ⟨β, hβ.symm⟩).elim
           · exact hlim
         if hgood :
-            (∀ γ : Set.Iio α, ‖(rec γ.1 γ.2).1‖ ≤ 1) ∧
-            (∀ γ : Set.Iio α, (rec γ.1 γ.2).1 '' K ⊆ K) ∧
+            (∀ γ : Set.Iio α, ‖(rec γ.val γ.property).1‖ ≤ 1) ∧
+            (∀ γ : Set.Iio α, (rec γ.val γ.property).1 '' K ⊆ K) ∧
             (∀ γ δ : Set.Iio α, δ ≤ γ →
-              (rec γ.1 γ.2).1.comp (rec δ.1 δ.2).1 = (rec δ.1 δ.2).1 ∧
-              (rec δ.1 δ.2).1.comp (rec γ.1 γ.2).1 = (rec δ.1 δ.2).1) ∧
-            (∀ γ : Set.Iio α, (rec γ.1 γ.2).2 ⊆ Set.range (rec γ.1 γ.2).1) ∧
-            (∀ γ : Set.Iio α, Set.range (rec γ.1 γ.2).1 ⊆ closure (rec γ.1 γ.2).2) ∧
-            (∀ γ : Set.Iio α, #(rec γ.1 γ.2).2 ≤ max Cardinal.aleph0 γ.1.card) then
+              (rec γ.val γ.property).1.comp (rec δ.val δ.property).1 = (rec δ.val δ.property).1 ∧
+              (rec δ.val δ.property).1.comp (rec γ.val γ.property).1 = (rec δ.val δ.property).1) ∧
+            (∀ γ : Set.Iio α, (rec γ.val γ.property).2 ⊆ Set.range (rec γ.val γ.property).1) ∧
+            (∀ γ : Set.Iio α,
+              Set.range (rec γ.val γ.property).1 ⊆ closure (rec γ.val γ.property).2) ∧
+            (∀ γ : Set.Iio α, #(rec γ.val γ.property).2 ≤ max Cardinal.aleph0 γ.val.card) then
           let hstep := pri_limit_step hK hspan hlim
-            (fun γ : Set.Iio α ↦ (rec γ.1 γ.2).1) (fun γ : Set.Iio α ↦ (rec γ.1 γ.2).2)
+            (fun γ : Set.Iio α ↦ (rec γ.val γ.property).1)
+            (fun γ : Set.Iio α ↦ (rec γ.val γ.property).2)
             hgood.1 hgood.2.1 hgood.2.2.1 hgood.2.2.2.1 hgood.2.2.2.2.1 hgood.2.2.2.2.2
-          (Classical.choose hstep, ⋃ γ : Set.Iio α, (rec γ.1 γ.2).2)
+          (Classical.choose hstep, ⋃ γ : Set.Iio α, (rec γ.val γ.property).2)
         else (0, {(0 : E)})
     else (0, {(0 : E)})
   let seq : Ordinal.{u} → RawState := wellFounded_lt.fix nxt
@@ -347,7 +356,7 @@ theorem exists_pri_of_wcg {E : Type u}
       #(seq α).2 ≤ max Cardinal.aleph0 α.card ∧
       (∀ γ ≤ α, (seq α).1.comp (seq γ).1 = (seq γ).1 ∧ (seq γ).1.comp (seq α).1 = (seq γ).1) ∧
       (Order.IsSuccLimit α →
-        Set.range (seq α).1 ⊆ closure (⋃ γ : Set.Iio α, Set.range (seq γ.1).1)) ∧
+        Set.range (seq α).1 ⊆ closure (⋃ γ : Set.Iio α, Set.range (seq γ.val).1)) ∧
       (∀ (β : Ordinal.{u}) (hβ : β < μ), α = Order.succ β →
         x (Ordinal.ToType.mk ⟨β, hβ⟩) ∈ Set.range (seq α).1) := by
     intro α hα
@@ -359,7 +368,7 @@ theorem exists_pri_of_wcg {E : Type u}
         (∀ γ ≤ α, (seq α).1.comp (seq γ).1 = (seq γ).1 ∧
           (seq γ).1.comp (seq α).1 = (seq γ).1) ∧
         (Order.IsSuccLimit α →
-          Set.range (seq α).1 ⊆ closure (⋃ γ : Set.Iio α, Set.range (seq γ.1).1)) ∧
+          Set.range (seq α).1 ⊆ closure (⋃ γ : Set.Iio α, Set.range (seq γ.val).1)) ∧
         (∀ (β : Ordinal.{u}) (hβ : β < μ), α = Order.succ β →
           x (Ordinal.ToType.mk ⟨β, hβ⟩) ∈ Set.range (seq α).1))
       α (fun α ih hα ↦ ?_) hα
@@ -417,40 +426,42 @@ theorem exists_pri_of_wcg {E : Type u}
           · obtain ⟨β, hβ⟩ := Set.mem_range.mp hsucc; exact (hs ⟨β, hβ.symm⟩).elim
           · exact hlim
         have hgood :
-            (∀ γ : Set.Iio α, ‖(seq γ.1).1‖ ≤ 1) ∧
-            (∀ γ : Set.Iio α, (seq γ.1).1 '' K ⊆ K) ∧
+            (∀ γ : Set.Iio α, ‖(seq γ.val).1‖ ≤ 1) ∧
+            (∀ γ : Set.Iio α, (seq γ.val).1 '' K ⊆ K) ∧
             (∀ γ δ : Set.Iio α, δ ≤ γ →
-              (seq γ.1).1.comp (seq δ.1).1 = (seq δ.1).1 ∧
-              (seq δ.1).1.comp (seq γ.1).1 = (seq δ.1).1) ∧
-            (∀ γ : Set.Iio α, (seq γ.1).2 ⊆ Set.range (seq γ.1).1) ∧
-            (∀ γ : Set.Iio α, Set.range (seq γ.1).1 ⊆ closure (seq γ.1).2) ∧
-            (∀ γ : Set.Iio α, #(seq γ.1).2 ≤ max Cardinal.aleph0 γ.1.card) :=
-          ⟨fun γ ↦ (ih γ.1 γ.2 (γ.2.le.trans hα)).1,
-           fun γ ↦ (ih γ.1 γ.2 (γ.2.le.trans hα)).2.2.1,
-           fun γ δ hδγ ↦ (ih γ.1 γ.2 (γ.2.le.trans hα)).2.2.2.2.2.2.1 δ.1 hδγ,
-           fun γ ↦ (ih γ.1 γ.2 (γ.2.le.trans hα)).2.2.2.1,
-           fun γ ↦ (ih γ.1 γ.2 (γ.2.le.trans hα)).2.2.2.2.1,
-           fun γ ↦ (ih γ.1 γ.2 (γ.2.le.trans hα)).2.2.2.2.2.1⟩
+              (seq γ.val).1.comp (seq δ.val).1 = (seq δ.val).1 ∧
+              (seq δ.val).1.comp (seq γ.val).1 = (seq δ.val).1) ∧
+            (∀ γ : Set.Iio α, (seq γ.val).2 ⊆ Set.range (seq γ.val).1) ∧
+            (∀ γ : Set.Iio α, Set.range (seq γ.val).1 ⊆ closure (seq γ.val).2) ∧
+            (∀ γ : Set.Iio α, #(seq γ.val).2 ≤ max Cardinal.aleph0 γ.val.card) :=
+          ⟨fun γ ↦ (ih γ.val γ.property (γ.property.le.trans hα)).1,
+           fun γ ↦ (ih γ.val γ.property (γ.property.le.trans hα)).2.2.1,
+           fun γ δ hδγ ↦ (ih γ.val γ.property (γ.property.le.trans hα)).2.2.2.2.2.2.1 δ.val hδγ,
+           fun γ ↦ (ih γ.val γ.property (γ.property.le.trans hα)).2.2.2.1,
+           fun γ ↦ (ih γ.val γ.property (γ.property.le.trans hα)).2.2.2.2.1,
+           fun γ ↦ (ih γ.val γ.property (γ.property.le.trans hα)).2.2.2.2.2.1⟩
         rw [dite_eq_left hgood]
         let hstep := pri_limit_step hK hspan hlim
-          (fun γ : Set.Iio α ↦ (seq γ.1).1) (fun γ : Set.Iio α ↦ (seq γ.1).2)
+          (fun γ : Set.Iio α ↦ (seq γ.val).1) (fun γ : Set.Iio α ↦ (seq γ.val).2)
           hgood.1 hgood.2.1 hgood.2.2.1 hgood.2.2.2.1 hgood.2.2.2.2.1 hgood.2.2.2.2.2
         have hsp := Classical.choose_spec hstep
         refine ⟨hsp.2.1, hsp.1, hsp.2.2.1, hsp.2.2.2.2.1, hsp.2.2.2.2.2.1, hsp.2.2.2.2.2.2,
           fun γ hγ ↦ ?_, fun _ ↦ hsp.2.2.2.2.2.1.trans (closure_mono (Set.iUnion_subset fun γ ↦
             (hgood.2.2.2.1 γ).trans
-              (Set.subset_iUnion (fun δ : Set.Iio α ↦ Set.range (seq δ.1).1) γ))),
+              (Set.subset_iUnion (fun δ : Set.Iio α ↦ Set.range (seq δ.val).1) γ))),
           fun β _ h ↦ (hs ⟨β, h⟩).elim⟩
         rcases eq_or_lt_of_le hγ with rfl | hγα
         · rw [hseq]; dsimp only [nxt]
           rw [dite_eq_left hα, dite_eq_right h0, dite_eq_right hs, dite_eq_left hgood]
           exact ⟨hsp.1, hsp.1⟩
         · exact hsp.2.2.2.1 ⟨γ, hγα⟩
-  let P : {α : Ordinal.{u} // α ≤ μ} → (E →L[ℝ] E) := fun α ↦ (seq α.1).1
-  let D : {α : Ordinal.{u} // α ≤ μ} → Set E := fun α ↦ (seq α.1).2
-  refine ⟨P, D, ?_, ?_, fun α ↦ (hinv α.1 α.2).1, fun α ↦ (hinv α.1 α.2).2.1,
-    fun α ↦ (hinv α.1 α.2).2.2.1, fun {α β} hβα ↦ (hinv α.1 α.2).2.2.2.2.2.2.1 β.1 hβα,
-    fun α ↦ ⟨(hinv α.1 α.2).2.2.2.1, (hinv α.1 α.2).2.2.2.2.1, (hinv α.1 α.2).2.2.2.2.2.1⟩,
+  let P : {α : Ordinal.{u} // α ≤ μ} → (E →L[ℝ] E) := fun α ↦ (seq α.val).1
+  let D : {α : Ordinal.{u} // α ≤ μ} → Set E := fun α ↦ (seq α.val).2
+  refine ⟨P, D, ?_, ?_, fun α ↦ (hinv α.val α.property).1, fun α ↦ (hinv α.val α.property).2.1,
+    fun α ↦ (hinv α.val α.property).2.2.1,
+    fun {α β} hβα ↦ (hinv α.val α.property).2.2.2.2.2.2.1 β.val hβα,
+    fun α ↦ ⟨(hinv α.val α.property).2.2.2.1, (hinv α.val α.property).2.2.2.2.1,
+      (hinv α.val α.property).2.2.2.2.2.1⟩,
     fun α hα_lim u ↦ ?_⟩
   · change (seq 0).1 = 0
     rw [show seq 0 = nxt 0 (fun γ _ ↦ seq γ) from WellFounded.fix_eq wellFounded_lt nxt 0]
@@ -459,13 +470,13 @@ theorem exists_pri_of_wcg {E : Type u}
   · have hS_sub : S ⊆ Set.range (P ⟨μ, le_rfl⟩) := by
       rw [← hx_range]
       rintro _ ⟨i, rfl⟩
-      have hsucc_lt : Order.succ i.toOrd.1 < μ := hμ_lim.succ_lt i.toOrd.2
-      have hx_mem : x i ∈ Set.range (P ⟨Order.succ i.toOrd.1, hsucc_lt.le⟩) := by
+      have hsucc_lt : Order.succ i.toOrd.val < μ := hμ_lim.succ_lt i.toOrd.property
+      have hx_mem : x i ∈ Set.range (P ⟨Order.succ i.toOrd.val, hsucc_lt.le⟩) := by
         simpa [P, Ordinal.ToType.mk.apply_symm_apply] using
-          (hinv _ hsucc_lt.le).2.2.2.2.2.2.2.2 i.toOrd.1 i.toOrd.2 rfl
+          (hinv _ hsucc_lt.le).2.2.2.2.2.2.2.2 i.toOrd.val i.toOrd.property rfl
       obtain ⟨v, hv⟩ := hx_mem
-      have hcomp := (hinv μ le_rfl).2.2.2.2.2.2.1 (Order.succ i.toOrd.1) hsucc_lt.le
-      exact ⟨P ⟨Order.succ i.toOrd.1, hsucc_lt.le⟩ v,
+      have hcomp := (hinv μ le_rfl).2.2.2.2.2.2.1 (Order.succ i.toOrd.val) hsucc_lt.le
+      exact ⟨P ⟨Order.succ i.toOrd.val, hsucc_lt.le⟩ v,
         (DFunLike.congr_fun hcomp.1 v).trans hv⟩
     have huniv : Set.range (P ⟨μ, le_rfl⟩) = Set.univ := eq_univ_iff_forall.mpr fun y ↦
       closure_minimal hS_sub (isClosed_range_of_idempotent (hinv μ le_rfl).2.1)
@@ -475,11 +486,12 @@ theorem exists_pri_of_wcg {E : Type u}
     have hv' := DFunLike.congr_fun (hinv μ le_rfl).2.1 v
     change P ⟨μ, le_rfl⟩ (P ⟨μ, le_rfl⟩ v) = P ⟨μ, le_rfl⟩ v at hv'
     rw [hv] at hv'; exact hv'
-  · exact pri_tendsto_of_isSuccLimit hα_lim (fun β : Set.Iio α.1 ↦ P ⟨β.1, β.2.le.trans α.2⟩)
-      (P α) (fun β ↦ (hinv β.1 (β.2.le.trans α.2)).1)
-      (fun β γ hγβ ↦ ((hinv β.1 (β.2.le.trans α.2)).2.2.2.2.2.2.1 γ.1 hγβ).1)
-      (fun β ↦ ((hinv α.1 α.2).2.2.2.2.2.2.1 β.1 β.2.le).2)
-      ((hinv α.1 α.2).2.2.2.2.2.2.2.1 hα_lim) u
+  · exact pri_tendsto_of_isSuccLimit hα_lim
+      (fun β : Set.Iio α.val ↦ P ⟨β.val, β.property.le.trans α.property⟩)
+      (P α) (fun β ↦ (hinv β.val (β.property.le.trans α.property)).1)
+      (fun β γ hγβ ↦ ((hinv β.val (β.property.le.trans α.property)).2.2.2.2.2.2.1 γ.val hγβ).1)
+      (fun β ↦ ((hinv α.val α.property).2.2.2.2.2.2.1 β.val β.property.le).2)
+      ((hinv α.val α.property).2.2.2.2.2.2.2.1 hα_lim) u
 
 /-- Finite-dimensional PRI witness on `Fin 2 → ℝ`: the closed unit ball admits an uncountable
 cardinal $\kappa > \aleph_0$, a norm-dense subset $S$ with $\#S \le \kappa$, and a transfinite

@@ -68,6 +68,11 @@ over finite fields of characteristic $2$:
   `FiniteField.Williams.roots_X_pow_three_add_X_add_C_card_eq_one_iff`: Williams's cubic root
   classification over even-degree binary finite fields, plus `Nat.card` variants and witnesses on
   `GaloisField 2 2` and `GaloisField 2 4`.
+
+## References
+
+* Lijing Zheng, Haibin Kan, Yanjun Li, Jie Peng, Deng Tang, *Constructing new APN functions
+  through relative trace functions*, arXiv:2101.11535 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -532,7 +537,9 @@ theorem bhk_isCube_add_sq_of_div_mem (K : Type*) {E : Type*} [Field K] [Finite K
   · let h : E := x + x ^ q
     have h_pow_q : h ^ q = h := by
       dsimp only [h]
-      rw [add_pow_natCard, TauCeti.FiniteField.pow_natCard_pow_natCard x, add_comm]
+      rw [add_pow_natCard,
+        TauCeti.FiniteField.pow_natCard_pow_natCard
+          (Algebra.IsQuadraticExtension.finrank_eq_two K E).le x, add_comm]
     have hh_sq : h + h ^ 2 = c + c ^ q := by
       dsimp only [h, c]
       rw [CharTwo.add_sq, add_pow_natCard, ← pow_mul, ← pow_mul, mul_comm 2 q]
@@ -942,7 +949,9 @@ private lemma card_roots_eq_one_of_trace_ne_zero {F : Type*} [Field F] [Finite F
           ring
   have hr₂_q : (algebraMap F E ω ^ 2 * u + (algebraMap F E ω ^ 2 * u)⁻¹) ^ Nat.card F =
       algebraMap F E ω * u + (algebraMap F E ω * u)⁻¹ := by
-    rw [← hr₁_q, TauCeti.FiniteField.pow_natCard_pow_natCard]
+    rw [← hr₁_q,
+      TauCeti.FiniteField.pow_natCard_pow_natCard
+        (Algebra.IsQuadraticExtension.finrank_eq_two F E).le]
   have huniq : ∀ x : F, (X ^ 3 + X + C a : F[X]).IsRoot x → x = x₀ := by
     intro x hx
     have hmap_root : (X ^ 3 + X + C (algebraMap F E a) : E[X]).IsRoot (algebraMap F E x) := by

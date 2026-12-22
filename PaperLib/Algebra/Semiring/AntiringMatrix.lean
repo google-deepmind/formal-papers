@@ -48,6 +48,11 @@ matrices over arbitrary (not necessarily commutative) entire zero-sum-free semir
   `Matrix (Fin 3) (Fin 3) ℕ` and `Matrix (Fin 3) (Fin 3) BoolSemifield` together with
   counterexamples on `BoolSemifield × BoolSemifield` (without `NoZeroDivisors`) and `ZMod 2`
   (without `IsZeroSumFree`).
+
+## References
+
+* David Dolžan, *The unitary Cayley graph of a semiring*, arXiv:2311.08018 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 /-! ### Zero-sum-free matrices and finite left-cancellative collapse -/

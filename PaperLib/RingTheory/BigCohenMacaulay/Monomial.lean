@@ -732,7 +732,8 @@ theorem ideal_depth_le (R : Type u) (S : Type v) [CommRing R] [Ring S] [Algebra 
       ext x
       simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply, f, g,
         Algebra.linearMap_apply, Algebra.IsLinearlySplit.retraction_algebraMap,
-        LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, ModuleCat.hom_id, LinearMap.id_apply]⟩
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, ModuleCat.hom_id,
+            LinearMap.id_apply]⟩
   exact moduleCat_depth_le_of_isSplitMono
     (ModuleCat.of R (Shrink.{v} (R ⧸ I))) (ModuleCat.ofHom f)
 

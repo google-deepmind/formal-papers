@@ -168,7 +168,7 @@ noncomputable def leavittIncidenceHom (E : Type v) [Quiver.{w} E] [Finite E]
   { toFun f b :=
       @dite M (_root_.Quiver.IsRegularVertex b) (Classical.propDecidable _)
         (fun hb ↦ f ⟨b, hb⟩) (fun _ ↦ 1) *
-        (∏ a : {a : E // _root_.Quiver.IsRegularVertex a}, f a ^ Nat.card (a.1 ⟶ b))⁻¹
+        (∏ a : {a : E // _root_.Quiver.IsRegularVertex a}, f a ^ Nat.card (a.val ⟶ b))⁻¹
     map_one' := by
       ext b
       by_cases hb : _root_.Quiver.IsRegularVertex b
@@ -190,10 +190,10 @@ theorem leavittIncidenceHom_apply (E : Type v) [Quiver.{w} E] [Finite E]
     leavittIncidenceHom E M f b =
       @dite M (_root_.Quiver.IsRegularVertex b) (Classical.propDecidable _)
         (fun hb ↦ f ⟨b, hb⟩) (fun _ ↦ 1) *
-        (∏ a : {a : E // _root_.Quiver.IsRegularVertex a}, f a ^ Nat.card (a.1 ⟶ b))⁻¹ := by
+        (∏ a : {a : E // _root_.Quiver.IsRegularVertex a}, f a ^ Nat.card (a.val ⟶ b))⁻¹ := by
   change _ *
     (@Finset.prod {a : E // _root_.Quiver.IsRegularVertex a} _ _
-      (@Finset.univ _ (Fintype.ofFinite _)) (fun a ↦ f a ^ Nat.card (a.1 ⟶ b)))⁻¹ = _
+      (@Finset.univ _ (Fintype.ofFinite _)) (fun a ↦ f a ^ Nat.card (a.val ⟶ b)))⁻¹ = _
   congr 2
   exact Finset.prod_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦ rfl
 
@@ -441,7 +441,7 @@ theorem not_exists_abc_k1_exact_zmod_four_oneLoop :
       ((1 : LaurentPolynomial (ZMod 4)) +
         LaurentPolynomial.C (2 : ZMod 4) * LaurentPolynomial.T 1).coeff 1 at hcoeff
   rw [LaurentPolynomial.C_apply, ite_eq_right one_ne_zero, AddMonoidAlgebra.coeff_add,
-    Finsupp.add_apply, h1, h2t, zero_add] at hcoeff
+    add_apply, h1, h2t, zero_add] at hcoeff
   exact (by decide : (0 : ZMod 4) ≠ 2) hcoeff
 
 end PaperLib.Algebra.KTheory

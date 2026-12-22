@@ -60,7 +60,7 @@ theorem range_sphereDegree_of_finrank_eq_one (hE : Module.finrank ℝ E = 1) :
   obtain ⟨p₀, hp₀⟩ := NormedSpace.sphere_nonempty (E := E) (x := 0) (r := 1) |>.mpr zero_le_one
   let p : sphere (0 : E) 1 := ⟨p₀, hp₀⟩
   have hpair (y : sphere (0 : E) 1) : y = p ∨ y = -p := by
-    rcases (TauCeti.sphere_eq_pair_of_finrank_eq_one hE p.2).subset y.2 with hy | hy
+    rcases (TauCeti.sphere_eq_pair_of_finrank_eq_one hE p.property).subset y.property with hy | hy
     · exact Or.inl (Subtype.ext hy)
     · exact Or.inr (Subtype.ext (Set.mem_singleton_iff.mp hy))
   refine Set.Subset.antisymm ?_ ?_
@@ -372,27 +372,27 @@ private lemma exists_pointed_homotopic_euclideanSpace_succ {m : ℕ}
   have hrot : ∃ R : ℝ → F ≃ₗᵢ[ℝ] F, Continuous (fun q : ℝ × F ↦ R q.1 q.2) ∧
       (∀ x, R 0 x = x) ∧ R 1 (p : F) = (N : F) := by
     by_cases hpN : (p : F) = -(N : F)
-    · obtain ⟨r, hr_det, hr_neg⟩ := TauCeti.exists_det_eq_one_apply_eq_neg (F := F)
+    · obtain ⟨r, hr_det, hr_neg⟩ := TauCeti.exists_det_eq_one_apply_eq_neg (𝕜 := ℝ) (E := F)
         (by rw [finrank_euclideanSpace_fin]; omega) (-(N : F))
       obtain ⟨R, hR_diff, hR0, hR1⟩ := r.exists_contDiff_path_of_det_eq_one hr_det
       refine ⟨R, hR_diff.continuous, hR0, ?_⟩
       rw [hpN, hR1, hr_neg, neg_neg]
     · obtain ⟨R, hR_diff, hR0, hR1, -⟩ := TauCeti.exists_contDiff_path_apply_eq
-        (mem_sphere_zero_iff_norm.mp p.2) (mem_sphere_zero_iff_norm.mp N.2) hpN
+        (mem_sphere_zero_iff_norm.mp p.property) (mem_sphere_zero_iff_norm.mp N.property) hpN
       exact ⟨R, hR_diff.continuous, hR0, hR1⟩
   obtain ⟨R, hR_cont, hR0, hR1⟩ := hrot
   let f₀ : C(sphere (0 : F) 1, sphere (0 : F) 1) :=
     ⟨fun x ↦ ⟨R 1 (f x : F), mem_sphere_zero_iff_norm.mpr
-      (((R 1).norm_map _).trans (mem_sphere_zero_iff_norm.mp (f x).2))⟩,
+      (((R 1).norm_map _).trans (mem_sphere_zero_iff_norm.mp (f x).property))⟩,
       (hR_cont.comp (continuous_const.prodMk
-        (continuous_subtype_val.comp f.continuous))).subtype_mk _⟩
+        (continuous_subtypeVal.comp f.continuous))).subtype_mk _⟩
   have hf₀N : f₀ N = N := Subtype.ext hR1
   have hH_cont : Continuous (fun z : I × sphere (0 : F) 1 ↦ R (z.1 : ℝ) (f z.2 : F)) :=
-    hR_cont.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp (f.continuous.comp continuous_snd)))
+    hR_cont.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp (f.continuous.comp continuous_snd)))
   refine ⟨f₀, hf₀N, ⟨{
     toFun z := ⟨R (z.1 : ℝ) (f z.2 : F), mem_sphere_zero_iff_norm.mpr
-      (((R (z.1 : ℝ)).norm_map _).trans (mem_sphere_zero_iff_norm.mp (f z.2).2))⟩
+      (((R (z.1 : ℝ)).norm_map _).trans (mem_sphere_zero_iff_norm.mp (f z.2).property))⟩
     continuous_toFun := hH_cont.subtype_mk _
     map_zero_left x := Subtype.ext (hR0 (f x : F))
     map_one_left x := Subtype.ext (by simp [f₀]) }⟩⟩

@@ -12,7 +12,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Topology.Compactness.Compact
 import TauCeti.Data.EReal.Operations
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.MeasureTheory.Constructions.PiLp
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Fenchel–Legendre Rate Functions and the Gärtner–Ellis Upper Bound
@@ -57,6 +58,11 @@ quadratic ball-tail decay, or finite-everywhere CGF bounds), and continuous push
   `ProbabilityTheory.fenchelLegendre_zero_ne_zero_of_neg`,
   `ProbabilityTheory.fenchelLegendre_norm_eq_zero_of_norm_le_one`,
   `ProbabilityTheory.not_pos_fenchelLegendre_norm_at_single_one`.
+
+## References
+
+* Wouter Jongeneel, Daniel Kuhn, Mengmeng Li, *A Large Deviations Perspective on Policy Gradient
+  Algorithms*, arXiv:2311.07411 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -733,7 +739,7 @@ theorem limsup_scaledGaussian_finOne_isClosed_le
           ENNReal.ofReal (‖x‖ ^ 2 / 2)) '' F)) : EReal) := by
   intro μ
   let hm : Measurable (EuclideanSpace.single (0 : Fin 1) : ℝ → EuclideanSpace ℝ (Fin 1)) :=
-    EuclideanSpace.measurable_single (0 : Fin 1)
+    PiLp.measurable_single (0 : Fin 1)
   have : ∀ n, IsProbabilityMeasure (μ n) := fun _ ↦
     (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr inferInstance
   let Ψ : EuclideanSpace ℝ (Fin 1) → ℝ := fun lam ↦ (1 / 2 : ℝ) * ‖lam‖ ^ 2

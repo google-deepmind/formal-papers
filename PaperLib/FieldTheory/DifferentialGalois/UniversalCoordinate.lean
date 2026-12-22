@@ -540,12 +540,12 @@ noncomputable def diffAlgHomEquivFundamentalMatrix
       IsDifferentialAlgHom (univSystemDerivation D_F A) D_R φ} ≃
     {Z : Matrix.GeneralLinearGroup (Fin n) R //
       D_R.IsFundamentalMatrix (A.map (algebraMap F R)) Z} where
-  toFun φ := ⟨fundamentalMatrixOfAlgHom φ.1,
-    (isDifferentialAlgHom_iff_isFundamentalMatrix h_ext A φ.1).mp φ.2⟩
-  invFun Z := ⟨coordRingLift F Z.1,
-    (isDifferentialAlgHom_iff_isFundamentalMatrix h_ext A (coordRingLift F Z.1)).mpr <| by
-      have hZeq : fundamentalMatrixOfAlgHom (coordRingLift F Z.1) = Z.1 := by ext i j; simp
-      rw [hZeq]; exact Z.2⟩
+  toFun φ := ⟨fundamentalMatrixOfAlgHom φ.val,
+    (isDifferentialAlgHom_iff_isFundamentalMatrix h_ext A φ.val).mp φ.property⟩
+  invFun Z := ⟨coordRingLift F Z.val,
+    (isDifferentialAlgHom_iff_isFundamentalMatrix h_ext A (coordRingLift F Z.val)).mpr <| by
+      have hZeq : fundamentalMatrixOfAlgHom (coordRingLift F Z.val) = Z.val := by ext i j; simp
+      rw [hZeq]; exact Z.property⟩
   left_inv φ := Subtype.ext <| TauCeti.GeneralLinear.algHom_ext_away F n <|
     MvPolynomial.algHom_ext fun ⟨i, j⟩ ↦ by
       simp only [AlgHom.comp_apply, coordRingLift_coordinateRingMap, MvPolynomial.aeval_X,
@@ -559,8 +559,8 @@ noncomputable def diffAlgHomEquivFundamentalMatrix
     (A : Matrix (Fin n) (Fin n) F)
     (φ : {φ : TauCeti.GeneralLinear.CoordinateRing F n →ₐ[F] R //
       IsDifferentialAlgHom (univSystemDerivation D_F A) D_R φ}) :
-    ((diffAlgHomEquivFundamentalMatrix h_ext A φ).1 : Matrix (Fin n) (Fin n) R) =
-      (univFundamentalMatrix F n : Matrix (Fin n) (Fin n) _).map φ.1 := rfl
+    ((diffAlgHomEquivFundamentalMatrix h_ext A φ).val : Matrix (Fin n) (Fin n) R) =
+      (univFundamentalMatrix F n : Matrix (Fin n) (Fin n) _).map φ.val := rfl
 
 /-- Inverse evaluation of `diffAlgHomEquivFundamentalMatrix h_ext A` recovers `coordRingLift F`. -/
 @[simp, grind =] theorem diffAlgHomEquivFundamentalMatrix_symm_apply_coe
@@ -569,7 +569,7 @@ noncomputable def diffAlgHomEquivFundamentalMatrix
     (A : Matrix (Fin n) (Fin n) F)
     (Z : {Z : Matrix.GeneralLinearGroup (Fin n) R //
       D_R.IsFundamentalMatrix (A.map (algebraMap F R)) Z}) :
-    ((diffAlgHomEquivFundamentalMatrix h_ext A).symm Z).1 = coordRingLift F Z.1 := rfl
+    ((diffAlgHomEquivFundamentalMatrix h_ext A).symm Z).val = coordRingLift F Z.val := rfl
 
 end UnivCoordinate
 
@@ -598,7 +598,7 @@ def toBaseConstantSubfield {D_F : Derivation k F F} {D_R : Derivation k R R}
   leibniz' := D_R.leibniz
   map_smul' c x := by
     change D_R ((c : F) • x) = (c : F) • D_R x
-    rw [Algebra.smul_def, D_R.leibniz, h_ext, mem_constantSubfield_iff.mp c.2, map_zero,
+    rw [Algebra.smul_def, D_R.leibniz, h_ext, mem_constantSubfield_iff.mp c.property, map_zero,
       smul_zero, add_zero, smul_eq_mul, ← Algebra.smul_def]
 
 /-- Evaluating `toBaseConstantSubfield h_ext` agrees with `D_R`. -/

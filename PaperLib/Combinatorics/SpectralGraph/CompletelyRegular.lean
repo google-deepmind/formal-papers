@@ -66,6 +66,12 @@ two-valued eigenvector characterizations
 - `SimpleGraph.top_fin_four_singleton_isCompletelyRegularCode`,
   `SimpleGraph.top_fin_four_pair_isCompletelyRegularCode`,
   `SimpleGraph.top_fin_four_valency_eigenvector_sharpness`
+
+## References
+
+* E. A. Bespalov, I. Yu. Mogilnykh, K. V. Vorob'ev, *$L_{\infty}$ norm minimization for
+  nowhere-zero integer eigenvectors of the block graphs of Steiner triple systems and Johnson
+  graphs*, arXiv:2304.00922 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -292,16 +298,16 @@ structure IsCompletelyRegularCode [Fintype V] (G : SimpleGraph V) (C : Set V) (�
   /-- Covering radius `ρ` is attained by some vertex. -/
   exists_codeDist_eq : ∃ x : V, G.codeDist C x = (ρ : ℕ∞)
   /-- Intra-shell neighbor count in `C_i`. -/
-  alpha_spec : ∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.1 →
-    (G.neighborSet x ∩ G.codeShell C i.1).ncard = α i
+  alpha_spec : ∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.val →
+    (G.neighborSet x ∩ G.codeShell C i.val).ncard = α i
   /-- Forward-shell neighbor count in `C_{i+1}`. -/
-  beta_spec : ∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.1 →
-    (G.neighborSet x ∩ G.codeShell C (i.1 + 1)).ncard = β i
+  beta_spec : ∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.val →
+    (G.neighborSet x ∩ G.codeShell C (i.val + 1)).ncard = β i
   /-- Backward-shell neighbor count (`0` at `i = 0`, otherwise in `C_{i-1}`). -/
   gamma_zero : γ 0 = 0
   /-- Backward-shell neighbor count in `C_{i-1}` for `0 < i`. -/
-  gamma_spec : ∀ (i : Fin (ρ + 1)), 0 < i.1 → ∀ ⦃x : V⦄, x ∈ G.codeShell C i.1 →
-    (G.neighborSet x ∩ G.codeShell C (i.1 - 1)).ncard = γ i
+  gamma_spec : ∀ (i : Fin (ρ + 1)), 0 < i.val → ∀ ⦃x : V⦄, x ∈ G.codeShell C i.val →
+    (G.neighborSet x ∩ G.codeShell C (i.val - 1)).ncard = γ i
 
 /-- Characterization of `SimpleGraph.IsCompletelyRegularCode`. -/
 theorem isCompletelyRegularCode_iff [Fintype V] (G : SimpleGraph V) (C : Set V) (ρ : ℕ)
@@ -310,14 +316,15 @@ theorem isCompletelyRegularCode_iff [Fintype V] (G : SimpleGraph V) (C : Set V) 
       C.Nonempty ∧
       (∀ x : V, G.codeDist C x ≤ (ρ : ℕ∞)) ∧
       (∃ x : V, G.codeDist C x = (ρ : ℕ∞)) ∧
-      (∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.1 →
-        (G.neighborSet x ∩ G.codeShell C i.1).ncard = α i) ∧
-      (∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.1 →
-        (G.neighborSet x ∩ G.codeShell C (i.1 + 1)).ncard = β i) ∧
+      (∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.val →
+        (G.neighborSet x ∩ G.codeShell C i.val).ncard = α i) ∧
+      (∀ (i : Fin (ρ + 1)) ⦃x : V⦄, x ∈ G.codeShell C i.val →
+        (G.neighborSet x ∩ G.codeShell C (i.val + 1)).ncard = β i) ∧
       γ 0 = 0 ∧
-      (∀ (i : Fin (ρ + 1)), 0 < i.1 → ∀ ⦃x : V⦄, x ∈ G.codeShell C i.1 →
-        (G.neighborSet x ∩ G.codeShell C (i.1 - 1)).ncard = γ i) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩,
+      (∀ (i : Fin (ρ + 1)), 0 < i.val → ∀ ⦃x : V⦄, x ∈ G.codeShell C i.val →
+        (G.neighborSet x ∩ G.codeShell C (i.val - 1)).ncard = γ i) :=
+  ⟨fun h ↦ ⟨h.nonempty, h.codeDist_le, h.exists_codeDist_eq, h.alpha_spec, h.beta_spec,
+      h.gamma_zero, h.gamma_spec⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7⟩⟩
 
 namespace IsCompletelyRegularCode
@@ -358,9 +365,9 @@ theorem coveringRadius_eq [Fintype V] {G : SimpleGraph V} {C : Set V} {ρ : ℕ}
 /-- In a connected graph, every shell `0..ρ` of a completely regular code is nonempty. -/
 theorem codeShell_nonempty [Fintype V] {G : SimpleGraph V} (hG : G.Connected) {C : Set V} {ρ : ℕ}
     {α β γ : Fin (ρ + 1) → ℕ} (hC : G.IsCompletelyRegularCode C ρ α β γ) (i : Fin (ρ + 1)) :
-    (G.codeShell C i.1).Nonempty :=
+    (G.codeShell C i.val).Nonempty :=
   codeShell_nonempty_of_le_coveringRadius hG hC.nonempty
-    (by rw [hC.coveringRadius_eq]; exact Nat.lt_succ_iff.mp i.2)
+    (by rw [hC.coveringRadius_eq]; exact Nat.lt_succ_iff.mp i.isLt)
 
 /-- For a completely regular code in a `k`-regular graph, `α i + β i + γ i = k` for every `i ≤ ρ`.
 -/
@@ -371,8 +378,9 @@ theorem alpha_add_beta_add_gamma_eq [Fintype V] {G : SimpleGraph V} {C : Set V} 
   classical
   obtain ⟨x, hx⟩ := hC.codeShell_nonempty hG i
   have hpart : G.neighborSet x =
-      (G.neighborSet x ∩ G.codeShell C (i.1 - 1)) ∪
-        ((G.neighborSet x ∩ G.codeShell C i.1) ∪ (G.neighborSet x ∩ G.codeShell C (i.1 + 1))) := by
+      (G.neighborSet x ∩ G.codeShell C (i.val - 1)) ∪
+        ((G.neighborSet x ∩ G.codeShell C i.val) ∪ (G.neighborSet x ∩ G.codeShell C (i.val +
+            1))) := by
     ext y
     simp only [Set.mem_union, Set.mem_inter_iff, mem_codeShell]
     refine ⟨fun hy ↦ ?_, by rintro (⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩) <;> exact h⟩
@@ -380,15 +388,15 @@ theorem alpha_add_beta_add_gamma_eq [Fintype V] {G : SimpleGraph V} {C : Set V} 
     have hyx : G.codeDist C y ≤ G.codeDist C x + 1 := codeDist_le_add_one_of_adj hy.symm
     have hne : G.codeDist C y ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top ρ) (hC.codeDist_le y)
     obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hne
-    have hx' : G.codeDist C x = (i.1 : ℕ∞) := hx
+    have hx' : G.codeDist C x = (i.val : ℕ∞) := hx
     rw [hx', ← hm] at hxy hyx
-    have hm1 : i.1 ≤ m + 1 := by exact_mod_cast hxy
-    have hm2 : m ≤ i.1 + 1 := by exact_mod_cast hyx
-    rcases (by omega : m = i.1 - 1 ∨ m = i.1 ∨ m = i.1 + 1) with rfl | rfl | rfl
+    have hm1 : i.val ≤ m + 1 := by exact_mod_cast hxy
+    have hm2 : m ≤ i.val + 1 := by exact_mod_cast hyx
+    rcases (by omega : m = i.val - 1 ∨ m = i.val ∨ m = i.val + 1) with rfl | rfl | rfl
     · exact Or.inl ⟨hy, hm.symm⟩
     · exact Or.inr (Or.inl ⟨hy, hm.symm⟩)
     · exact Or.inr (Or.inr ⟨hy, hm.symm⟩)
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · have hi_eq : i = 0 := Fin.ext hi0
     subst hi_eq
     have hemp_sub : ∀ y ∈ G.neighborSet x ∩ G.codeShell C 0,
@@ -412,27 +420,27 @@ theorem alpha_add_beta_add_gamma_eq [Fintype V] {G : SimpleGraph V} {C : Set V} 
     have h1' : (G.neighborSet x ∩ G.codeShell C 1).ncard = β 0 := hC.beta_spec 0 hx
     rw [h0', h1'] at hncard
     rw [hC.gamma_zero, add_zero, hncard]
-  · have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero hi0
-    have hd1 : Disjoint (G.neighborSet x ∩ G.codeShell C i.1)
-        (G.neighborSet x ∩ G.codeShell C (i.1 + 1)) :=
+  · have hi_pos : 0 < i.val := Nat.pos_of_ne_zero hi0
+    have hd1 : Disjoint (G.neighborSet x ∩ G.codeShell C i.val)
+        (G.neighborSet x ∩ G.codeShell C (i.val + 1)) :=
       Set.disjoint_left.mpr fun y h1 h2 ↦ by
-        have e1 : G.codeDist C y = (i.1 : ℕ∞) := h1.2
-        have e2 : G.codeDist C y = ((i.1 + 1 : ℕ) : ℕ∞) := h2.2
+        have e1 : G.codeDist C y = (i.val : ℕ∞) := h1.2
+        have e2 : G.codeDist C y = ((i.val + 1 : ℕ) : ℕ∞) := h2.2
         rw [e1] at e2
-        have : i.1 = i.1 + 1 := by exact_mod_cast e2
+        have : i.val = i.val + 1 := by exact_mod_cast e2
         omega
-    have hd2 : Disjoint (G.neighborSet x ∩ G.codeShell C (i.1 - 1))
-        ((G.neighborSet x ∩ G.codeShell C i.1) ∪ (G.neighborSet x ∩ G.codeShell C (i.1 + 1))) :=
+    have hd2 : Disjoint (G.neighborSet x ∩ G.codeShell C (i.val - 1))
+        ((G.neighborSet x ∩ G.codeShell C i.val) ∪ (G.neighborSet x ∩ G.codeShell C (i.val + 1))) :=
       Set.disjoint_left.mpr fun y h0 h12 ↦ by
-        have e0 : G.codeDist C y = ((i.1 - 1 : ℕ) : ℕ∞) := h0.2
+        have e0 : G.codeDist C y = ((i.val - 1 : ℕ) : ℕ∞) := h0.2
         rcases h12 with h1 | h2
-        · have e1 : G.codeDist C y = (i.1 : ℕ∞) := h1.2
+        · have e1 : G.codeDist C y = (i.val : ℕ∞) := h1.2
           rw [e0] at e1
-          have : i.1 - 1 = i.1 := by exact_mod_cast e1
+          have : i.val - 1 = i.val := by exact_mod_cast e1
           omega
-        · have e2 : G.codeDist C y = ((i.1 + 1 : ℕ) : ℕ∞) := h2.2
+        · have e2 : G.codeDist C y = ((i.val + 1 : ℕ) : ℕ∞) := h2.2
           rw [e0] at e2
-          have : i.1 - 1 = i.1 + 1 := by exact_mod_cast e2
+          have : i.val - 1 = i.val + 1 := by exact_mod_cast e2
           omega
     have hnc := Set.ncard_union_eq hd2 (Set.toFinite _) (Set.toFinite _)
     have hnc1 := Set.ncard_union_eq hd1 (Set.toFinite _) (Set.toFinite _)
@@ -446,25 +454,25 @@ parameters `(α, β, γ)`. -/
 def intersectionMatrix {ρ : ℕ} (α β γ : Fin (ρ + 1) → ℕ) :
     Matrix (Fin (ρ + 1)) (Fin (ρ + 1)) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = j.1 then (α i : ℝ)
-    else if i.1 + 1 = j.1 then (β i : ℝ)
-    else if j.1 + 1 = i.1 then (γ i : ℝ)
+    if i.val = j.val then (α i : ℝ)
+    else if i.val + 1 = j.val then (β i : ℝ)
+    else if j.val + 1 = i.val then (γ i : ℝ)
     else 0
 
 /-- Definitional unfolding of `intersectionMatrix`. -/
 theorem intersectionMatrix_def {ρ : ℕ} (α β γ : Fin (ρ + 1) → ℕ) :
     intersectionMatrix α β γ = Matrix.of fun i j ↦
-      if i.1 = j.1 then (α i : ℝ)
-      else if i.1 + 1 = j.1 then (β i : ℝ)
-      else if j.1 + 1 = i.1 then (γ i : ℝ)
+      if i.val = j.val then (α i : ℝ)
+      else if i.val + 1 = j.val then (β i : ℝ)
+      else if j.val + 1 = i.val then (γ i : ℝ)
       else 0 := rfl
 
 @[simp, grind =]
 theorem intersectionMatrix_apply {ρ : ℕ} (α β γ : Fin (ρ + 1) → ℕ) (i j : Fin (ρ + 1)) :
     intersectionMatrix α β γ i j =
-      if i.1 = j.1 then (α i : ℝ)
-      else if i.1 + 1 = j.1 then (β i : ℝ)
-      else if j.1 + 1 = i.1 then (γ i : ℝ)
+      if i.val = j.val then (α i : ℝ)
+      else if i.val + 1 = j.val then (β i : ℝ)
+      else if j.val + 1 = i.val then (γ i : ℝ)
       else 0 := rfl
 
 /-- The shell partition `π x = ⟨(G.codeDist C x).toNat, _⟩ : Fin (ρ + 1)` associated to a
@@ -482,17 +490,17 @@ noncomputable def shellMap [Fintype V] {G : SimpleGraph V} {C : Set V} {ρ : ℕ
 private lemma shellMap_eq_iff [Fintype V] {G : SimpleGraph V} {C : Set V} {ρ : ℕ}
     {α β γ : Fin (ρ + 1) → ℕ} (hC : G.IsCompletelyRegularCode C ρ α β γ)
     (x : V) (j : Fin (ρ + 1)) :
-    hC.shellMap x = j ↔ x ∈ G.codeShell C j.1 := by
+    hC.shellMap x = j ↔ x ∈ G.codeShell C j.val := by
   have hne : G.codeDist C x ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top ρ) (hC.codeDist_le x)
   rw [Fin.ext_iff]
   constructor
   · intro h
-    change (G.codeDist C x).toNat = j.1 at h
-    change G.codeDist C x = (j.1 : ℕ∞)
+    change (G.codeDist C x).toNat = j.val at h
+    change G.codeDist C x = (j.val : ℕ∞)
     rw [← ENat.natCast_toNat hne, h]
   · intro h
-    have hx : G.codeDist C x = (j.1 : ℕ∞) := h
-    change (G.codeDist C x).toNat = j.1
+    have hx : G.codeDist C x = (j.val : ℕ∞) := h
+    change (G.codeDist C x).toNat = j.val
     rw [hx, ENat.toNat_natCast]
 
 /-- In a connected graph, `hC.shellMap : V → Fin (ρ + 1)` is surjective. -/
@@ -512,18 +520,18 @@ theorem isEquitablePartition [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj
   classical
   intro x b
   set i := hC.shellMap x
-  have hxi : x ∈ G.codeShell C i.1 := (hC.shellMap_eq_iff x i).mp rfl
+  have hxi : x ∈ G.codeShell C i.val := (hC.shellMap_eq_iff x i).mp rfl
   have hsum_card :
       ∑ y ∈ Finset.univ.filter (fun y : V ↦ hC.shellMap y = b), G.adjMatrix ℝ x y =
-        ((G.neighborSet x ∩ G.codeShell C b.1).ncard : ℝ) := by
+        ((G.neighborSet x ∩ G.codeShell C b.val).ncard : ℝ) := by
     have hsum_ite : ∀ y : V, (if hC.shellMap y = b then G.adjMatrix ℝ x y else 0) =
-        if y ∈ G.neighborSet x ∩ G.codeShell C b.1 then (1 : ℝ) else 0 := by
+        if y ∈ G.neighborSet x ∩ G.codeShell C b.val then (1 : ℝ) else 0 := by
       intro y
       by_cases hy1 : G.Adj x y <;> by_cases hy2 : hC.shellMap y = b
       · have hy1' : y ∈ G.neighborSet x := hy1
-        have hy2' : y ∈ G.codeShell C b.1 := (hC.shellMap_eq_iff y b).mp hy2
+        have hy2' : y ∈ G.codeShell C b.val := (hC.shellMap_eq_iff y b).mp hy2
         simp [adjMatrix_apply, hy1, hy1', hy2, hy2']
-      · have hy2' : y ∉ G.codeShell C b.1 := fun h ↦ hy2 ((hC.shellMap_eq_iff y b).mpr h)
+      · have hy2' : y ∉ G.codeShell C b.val := fun h ↦ hy2 ((hC.shellMap_eq_iff y b).mpr h)
         simp [hy2, hy2']
       · have hy1' : y ∉ G.neighborSet x := hy1
         simp [adjMatrix_apply, hy1, hy1', hy2]
@@ -534,32 +542,32 @@ theorem isEquitablePartition [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj
     ext y
     simp
   rw [hsum_card, intersectionMatrix_apply]
-  by_cases heq : i.1 = b.1
+  by_cases heq : i.val = b.val
   · have hb : b = i := Fin.ext heq.symm
     subst hb
     simp [hC.alpha_spec i hxi]
-  · by_cases hsucc : i.1 + 1 = b.1
+  · by_cases hsucc : i.val + 1 = b.val
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h heq),
         ite_eq_left_iff.mpr (fun h ↦ absurd hsucc h), ← hsucc, hC.beta_spec i hxi]
-    · by_cases hpred : b.1 + 1 = i.1
-      · have hi_pos : 0 < i.1 := by omega
-        have hb_eq : b.1 = i.1 - 1 := by omega
+    · by_cases hpred : b.val + 1 = i.val
+      · have hi_pos : 0 < i.val := by omega
+        have hb_eq : b.val = i.val - 1 := by omega
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h heq),
           ite_eq_right_iff.mpr (fun h ↦ absurd h hsucc),
           ite_eq_left_iff.mpr (fun h ↦ absurd hpred h), hb_eq, hC.gamma_spec i hi_pos hxi]
       · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h heq),
           ite_eq_right_iff.mpr (fun h ↦ absurd h hsucc),
           ite_eq_right_iff.mpr (fun h ↦ absurd h hpred)]
-        have hemp : G.neighborSet x ∩ G.codeShell C b.1 = ∅ := by
+        have hemp : G.neighborSet x ∩ G.codeShell C b.val = ∅ := by
           ext y
           simp only [Set.mem_inter_iff, mem_codeShell, Set.mem_empty_iff_false, iff_false, not_and]
           intro hy hyb
           have h1 : G.codeDist C x ≤ G.codeDist C y + 1 := codeDist_le_add_one_of_adj hy
           have h2 : G.codeDist C y ≤ G.codeDist C x + 1 := codeDist_le_add_one_of_adj hy.symm
-          have hx' : G.codeDist C x = (i.1 : ℕ∞) := hxi
+          have hx' : G.codeDist C x = (i.val : ℕ∞) := hxi
           rw [hx', hyb] at h1 h2
-          have h1' : i.1 ≤ b.1 + 1 := by exact_mod_cast h1
-          have h2' : b.1 ≤ i.1 + 1 := by exact_mod_cast h2
+          have h1' : i.val ≤ b.val + 1 := by exact_mod_cast h1
+          have h2' : b.val ≤ i.val + 1 := by exact_mod_cast h2
           omega
         rw [hemp, Set.ncard_empty, Nat.cast_zero]
 

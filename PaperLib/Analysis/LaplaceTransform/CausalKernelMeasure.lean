@@ -38,6 +38,12 @@ analysis:
   `MeasureTheory.CausalKernelMeasure.laplace_mul`,
   `MeasureTheory.CausalKernelMeasure.tvNorm_le_of_nonneg`,
   `MeasureTheory.CausalKernelMeasure.dirac_ofDensity_witness`
+
+## References
+
+* Soura Sana, Bankim C. Mandal, *Dirichlet-Neumann Waveform Relaxation Algorithm for Time
+  Fractional Diffusion Equation in Heterogeneous Media*, arXiv:2301.12909 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

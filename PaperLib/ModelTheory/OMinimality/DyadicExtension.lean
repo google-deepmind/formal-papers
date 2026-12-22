@@ -101,7 +101,8 @@ theorem hasSameDyadicCut_iff {R₁ R₂ : Type*} [Field R₁] [LinearOrder R₁]
       a₁ ∈ A₁ ∧ a₁ ∉ E ∧ a₂ ∈ A₂ ∧
       (∀ c : E, (c : R₁) ∈ A₁ → (c : R₁) < a₁ → ι c < a₂) ∧
       (∀ c : E, (c : R₁) ∈ A₁ → a₁ < (c : R₁) → a₂ < ι c) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.mem_left, h.notMem_subfield, h.mem_right, h.cut_gt, h.cut_lt⟩, fun ⟨h1, h2, h3, h4,
+      h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 section MonomialDominance
 
@@ -129,8 +130,8 @@ theorem HasSameDyadicCut.lt_two_zpow_neg_mul (hA₁ : IsDyadicSubgroup R₁ A₁
       exact (div_le_one hc_pos).mpr hlt.le
     obtain ⟨z, _, _, hqz⟩ := hA₁.eq_two_zpow_of_zpow_le_zpow hq_A₁ (by omega) hq_lo hq_hi
     have ha₁_eq : a₁ = (2 : R₁) ^ z * (c : R₁) := (div_eq_iff hc_pos.ne').mp hqz
-    exact hcut.notMem_subfield (ha₁_eq ▸ E.mul_mem (E.zpow_mem h2E z) c.2)
-  let c' : E := ⟨(2 : R₁) ^ (-(K : ℤ)) * (c : R₁), E.mul_mem (E.zpow_mem h2E _) c.2⟩
+    exact hcut.notMem_subfield (ha₁_eq ▸ E.mul_mem (E.zpow_mem h2E z) c.property)
+  let c' : E := ⟨(2 : R₁) ^ (-(K : ℤ)) * (c : R₁), E.mul_mem (E.zpow_mem h2E _) c.property⟩
   have hc'_A₁ : (c' : R₁) ∈ A₁ := hA₁.mul_mem (hA₁.zpow_two_mem _) hc
   have h2 : a₂ < ι c' := hcut.cut_lt c' hc'_A₁ h1
   have hιc' : ι c' = (2 : R₂) ^ (-(K : ℤ)) * ι c := by
@@ -157,8 +158,8 @@ theorem HasSameDyadicCut.two_zpow_mul_lt (hA₁ : IsDyadicSubgroup R₁ A₁)
     have hq_hi : q ≤ (2 : R₁) ^ (K : ℤ) := (div_le_iff₀ hc_pos).mpr hle
     obtain ⟨z, _, _, hqz⟩ := hA₁.eq_two_zpow_of_zpow_le_zpow hq_A₁ (by omega) hq_lo hq_hi
     have ha₁_eq : a₁ = (2 : R₁) ^ z * (c : R₁) := (div_eq_iff hc_pos.ne').mp hqz
-    exact hcut.notMem_subfield (ha₁_eq ▸ E.mul_mem (E.zpow_mem h2E z) c.2)
-  let c' : E := ⟨(2 : R₁) ^ (K : ℤ) * (c : R₁), E.mul_mem (E.zpow_mem h2E _) c.2⟩
+    exact hcut.notMem_subfield (ha₁_eq ▸ E.mul_mem (E.zpow_mem h2E z) c.property)
+  let c' : E := ⟨(2 : R₁) ^ (K : ℤ) * (c : R₁), E.mul_mem (E.zpow_mem h2E _) c.property⟩
   have hc'_A₁ : (c' : R₁) ∈ A₁ := hA₁.mul_mem (hA₁.zpow_two_mem _) hc
   have h2 : ι c' < a₂ := hcut.cut_gt c' hc'_A₁ h1
   have hιc' : ι c' = (2 : R₂) ^ (K : ℤ) * ι c := by
@@ -190,7 +191,7 @@ theorem HasSameDyadicCut.monomial_dominance_dichotomy (hA₁ : IsDyadicSubgroup 
   have hdiv_posE : (0 : E) < c₁ / c₂ := div_pos hc₁_pos hc₂_pos
   obtain ⟨y, ⟨hy_posE, hyr⟩, -⟩ := existsUnique_pos_pow_eq_of_isRealClosed hdiv_posE hr1
   have hy_pos : (0 : R₁) < (y : R₁) := hy_posE
-  let e : E := ⟨dyadicFloor R₁ A₁ y.1, (isDyadicClosedSubfield_iff.mp hE) y.2 hy_pos⟩
+  let e : E := ⟨dyadicFloor R₁ A₁ y.val, (isDyadicClosedSubfield_iff.mp hE) y.property hy_pos⟩
   have he_A₁ : (e : R₁) ∈ A₁ := hA₁.dyadicFloor_mem hy_pos
   have he_pos : 0 < (e : R₁) := hA₁.pos he_A₁
   have hey : e ≤ y := hA₁.dyadicFloor_le hy_pos
@@ -212,7 +213,7 @@ theorem HasSameDyadicCut.monomial_dominance_dichotomy (hA₁ : IsDyadicSubgroup 
     rwa [hyr, map_div₀, map_pow, map_mul, map_ofNat] at h1
   have ha₁_pos : 0 < a₁ := hA₁.pos hcut.mem_left
   have ha₂_pos : 0 < a₂ := hA₂.pos hcut.mem_right
-  have ha₁_ne_e : a₁ ≠ (e : R₁) := fun h ↦ hcut.notMem_subfield (h ▸ e.2)
+  have ha₁_ne_e : a₁ ≠ (e : R₁) := fun h ↦ hcut.notMem_subfield (h ▸ e.property)
   rcases lt_or_gt_of_ne ha₁_ne_e with ha₁_lt | he_lt
   · obtain ⟨hb₁, hb₂⟩ := hcut.lt_two_zpow_neg_mul hA₁ he_A₁ ha₁_lt K
     right
@@ -342,8 +343,8 @@ theorem HasSameDyadicCut.sign_eval_eq_and_dyadicFloor_mem (hA₁ : IsDyadicSubgr
           fun h0 ↦ (Polynomial.mem_support_iff.mp hi) (Subtype.ext h0)
         have habs_E : |(P.coeff i : R₁)| ∈ E := by
           rcases le_or_gt 0 (P.coeff i : R₁) with hnn | hneg
-          · rw [abs_of_nonneg hnn]; exact (P.coeff i).2
-          · rw [abs_of_neg hneg]; exact neg_mem (P.coeff i).2
+          · rw [abs_of_nonneg hnn]; exact (P.coeff i).property
+          · rw [abs_of_neg hneg]; exact neg_mem (P.coeff i).property
         ⟨dyadicFloor R₁ A₁ |(P.coeff i : R₁)|,
           (isDyadicClosedSubfield_iff.mp hE) habs_E (abs_pos.mpr hci0)⟩
       else 1
@@ -559,7 +560,7 @@ theorem HasSameDyadicCut.sign_eval_eq_and_dyadicFloor_mem (hA₁ : IsDyadicSubgr
       hA₁.eq_two_zpow_of_zpow_le_zpow hratio_A₁ (by omega) hratio_lo hratio_hi
     have h2E : (2 : R₁) ∈ E := by
       rw [← one_add_one_eq_two]; exact E.add_mem E.one_mem E.one_mem
-    refine ⟨⟨(2 : R₁) ^ w * (d j₀ : R₁), E.mul_mem (E.zpow_mem h2E w) (d j₀).2⟩,
+    refine ⟨⟨(2 : R₁) ^ w * (d j₀ : R₁), E.mul_mem (E.zpow_mem h2E w) (d j₀).property⟩,
       (j₀ : ℤ), hA₁.mul_mem (hA₁.zpow_two_mem w) (hd_spec j₀ hj₀S).1, ?_⟩
     have hfl_eq : fl = (2 : R₁) ^ w * ((d j₀ : R₁) * a₁ ^ j₀) :=
       (div_eq_iff hd₁_pos.ne').mp hratio_eq
@@ -602,13 +603,13 @@ private lemma eval_mem_subfield_adjoin {R₁ : Type*} [Field R₁] (E : Subfield
     exact add_mem hp hq
   | monomial k c =>
     rw [Polynomial.map_monomial, Polynomial.eval_monomial]
-    exact mul_mem (Subfield.subset_closure (Or.inl c.2))
+    exact mul_mem (Subfield.subset_closure (Or.inl c.property))
       (pow_mem (Subfield.subset_closure (Or.inr rfl)) k)
 
 private noncomputable def subfieldAdjoinFun {R₁ R₂ : Type*} [Field R₁] [LinearOrder R₁]
     [IsStrictOrderedRing R₁] [Field R₂] (E : Subfield R₁) (ι : E →+* R₂) (x₁ : R₁) (x₂ : R₂)
     (u : Subfield.closure ((E : Set R₁) ∪ {x₁})) : R₂ :=
-  let h := exists_pos_denom_subfield_adjoin E x₁ u.2
+  let h := exists_pos_denom_subfield_adjoin E x₁ u.property
   (h.choose.map ι).eval x₂ / (h.choose_spec.choose.map ι).eval x₂
 
 private lemma subfieldAdjoinFun_spec {R₁ R₂ : Type*} [Field R₁] [LinearOrder R₁]
@@ -618,11 +619,11 @@ private lemma subfieldAdjoinFun_spec {R₁ R₂ : Type*} [Field R₁] [LinearOrd
       SignType.sign ((P.map E.subtype).eval x₁) = SignType.sign ((P.map ι).eval x₂))
     (u : Subfield.closure ((E : Set R₁) ∪ {x₁})) {P Q : E[X]}
     (hQ : 0 < (Q.map E.subtype).eval x₁)
-    (hu : (P.map E.subtype).eval x₁ / (Q.map E.subtype).eval x₁ = u.1) :
+    (hu : (P.map E.subtype).eval x₁ / (Q.map E.subtype).eval x₁ = u.val) :
     subfieldAdjoinFun E ι x₁ x₂ u = (P.map ι).eval x₂ / (Q.map ι).eval x₂ := by
   have hpos {S : E[X]} (hS : 0 < (S.map E.subtype).eval x₁) : 0 < (S.map ι).eval x₂ :=
     sign_eq_one_iff.mp ((hsign S).symm.trans (sign_eq_one_iff.mpr hS))
-  let h := exists_pos_denom_subfield_adjoin E x₁ u.2
+  let h := exists_pos_denom_subfield_adjoin E x₁ u.property
   have hQ₀ : 0 < (h.choose_spec.choose.map E.subtype).eval x₁ := h.choose_spec.choose_spec.1
   have heq₁ := (div_eq_div_iff hQ₀.ne' hQ.ne').mp (h.choose_spec.choose_spec.2.trans hu.symm)
   change (h.choose.map ι).eval x₂ / (h.choose_spec.choose.map ι).eval x₂ = _
@@ -650,28 +651,28 @@ noncomputable def subfieldAdjoinRingHomOfSignEq {R₁ R₂ : Type*}
     have h1 : (0 : R₁) < ((1 : E[X]).map E.subtype).eval x₁ := by simp
     simpa using subfieldAdjoinFun_spec hsign 0 h1 (P := 0) (Q := 1) (by simp)
   map_mul' u v := by
-    obtain ⟨Pu, Qu, hQu, hPu⟩ := exists_pos_denom_subfield_adjoin E x₁ u.2
-    obtain ⟨Pv, Qv, hQv, hPv⟩ := exists_pos_denom_subfield_adjoin E x₁ v.2
+    obtain ⟨Pu, Qu, hQu, hPu⟩ := exists_pos_denom_subfield_adjoin E x₁ u.property
+    obtain ⟨Pv, Qv, hQv, hPv⟩ := exists_pos_denom_subfield_adjoin E x₁ v.property
     have hQ : 0 < ((Qu * Qv).map E.subtype).eval x₁ := by
       simpa [Polynomial.map_mul] using mul_pos hQu hQv
     have huv : ((Pu * Pv).map E.subtype).eval x₁ / ((Qu * Qv).map E.subtype).eval x₁ =
-        (u * v).1 := by
-      change _ = u.1 * v.1
+        (u * v).val := by
+      change _ = u.val * v.val
       simp only [Polynomial.map_mul, Polynomial.eval_mul, ← div_mul_div_comm, hPu, hPv]
     rw [subfieldAdjoinFun_spec hsign (u * v) hQ huv,
       subfieldAdjoinFun_spec hsign u hQu hPu,
       subfieldAdjoinFun_spec hsign v hQv hPv]
     simp [Polynomial.map_mul, div_mul_div_comm]
   map_add' u v := by
-    obtain ⟨Pu, Qu, hQu, hPu⟩ := exists_pos_denom_subfield_adjoin E x₁ u.2
-    obtain ⟨Pv, Qv, hQv, hPv⟩ := exists_pos_denom_subfield_adjoin E x₁ v.2
+    obtain ⟨Pu, Qu, hQu, hPu⟩ := exists_pos_denom_subfield_adjoin E x₁ u.property
+    obtain ⟨Pv, Qv, hQv, hPv⟩ := exists_pos_denom_subfield_adjoin E x₁ v.property
     have hpos {S : E[X]} (hS : 0 < (S.map E.subtype).eval x₁) : 0 < (S.map ι).eval x₂ :=
       sign_eq_one_iff.mp ((hsign S).symm.trans (sign_eq_one_iff.mpr hS))
     have hQ : 0 < ((Qu * Qv).map E.subtype).eval x₁ := by
       simpa [Polynomial.map_mul] using mul_pos hQu hQv
     have huv : ((Pu * Qv + Qu * Pv).map E.subtype).eval x₁ /
-        ((Qu * Qv).map E.subtype).eval x₁ = (u + v).1 := by
-      change _ = u.1 + v.1
+        ((Qu * Qv).map E.subtype).eval x₁ = (u + v).val := by
+      change _ = u.val + v.val
       rw [← hPu, ← hPv, div_add_div _ _ hQu.ne' hQv.ne']
       simp [Polynomial.map_add, Polynomial.map_mul]
     rw [subfieldAdjoinFun_spec hsign (u + v) hQ huv,
@@ -692,7 +693,7 @@ theorem subfieldAdjoinRingHomOfSignEq_strictMono {R₁ R₂ : Type*}
     (Subfield.closure ((E : Set R₁) ∪ {x₁})).toSubring.toIsStrictOrderedRing
   refine ((monotone_iff_map_nonneg _).mpr fun u hu ↦ ?_).strictMono_of_injective
     (subfieldAdjoinRingHomOfSignEq E ι x₁ x₂ hsign).injective
-  obtain ⟨P, Q, hQ, hPQ⟩ := exists_pos_denom_subfield_adjoin E x₁ u.2
+  obtain ⟨P, Q, hQ, hPQ⟩ := exists_pos_denom_subfield_adjoin E x₁ u.property
   have hQ₂ : 0 < (Q.map ι).eval x₂ :=
     sign_eq_one_iff.mp ((hsign Q).symm.trans (sign_eq_one_iff.mpr hQ))
   have hP₁ : 0 ≤ (P.map E.subtype).eval x₁ := by
@@ -713,11 +714,11 @@ theorem subfieldAdjoinRingHomOfSignEq_extends {R₁ R₂ : Type*}
       SignType.sign ((P.map E.subtype).eval x₁) = SignType.sign ((P.map ι).eval x₂))
     (e : E) :
     subfieldAdjoinRingHomOfSignEq E ι x₁ x₂ hsign
-      ⟨(e : R₁), Subfield.subset_closure (Or.inl e.2)⟩ = ι e := by
+      ⟨(e : R₁), Subfield.subset_closure (Or.inl e.property)⟩ = ι e := by
   change subfieldAdjoinFun E ι x₁ x₂ _ = ι e
   have h1 : (0 : R₁) < ((1 : E[X]).map E.subtype).eval x₁ := by simp
   simpa using subfieldAdjoinFun_spec hsign
-    ⟨(e : R₁), Subfield.subset_closure (Or.inl e.2)⟩ h1
+    ⟨(e : R₁), Subfield.subset_closure (Or.inl e.property)⟩ h1
     (P := Polynomial.C e) (Q := 1) (by simp)
 
 /-- `subfieldAdjoinRingHomOfSignEq` maps the adjoined generator `x₁` to `x₂`. -/
@@ -751,7 +752,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
       (∃ g ∈ A₁, a₁ = (2 : R₁) ^ r * g ^ m) → (∃ g ∈ A₂, a₂ = (2 : R₂) ^ r * g ^ m)) :
     ∃ (E' : Subfield R₁) (_ : IsRealClosed E') (ι' : E' →+* R₂) (hle : E ≤ E'),
       a₁ ∈ E' ∧ IsDyadicClosedSubfield R₁ A₁ E' ∧ StrictMono ι' ∧
-      (∀ e : E, ι' ⟨e.1, hle e.2⟩ = ι e) ∧
+      (∀ e : E, ι' ⟨e.val, hle e.property⟩ = ι e) ∧
       (∀ a : E', (a : R₁) ∈ A₁ → ι' a ∈ A₂) := by
   have hsign : ∀ P : E[X],
       SignType.sign ((P.map E.subtype).eval a₁) = SignType.sign ((P.map ι).eval a₂) :=
@@ -760,9 +761,9 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
   let ι₁ : F →+* R₂ := subfieldAdjoinRingHomOfSignEq E ι a₁ a₂ hsign
   have hι₁_mono : StrictMono ι₁ := subfieldAdjoinRingHomOfSignEq_strictMono hsign
   have hF_rep : ∀ u : F, 0 < (u : R₁) →
-      ∃ (c : E) (z : ℤ), (c : R₁) ∈ A₁ ∧ dyadicFloor R₁ A₁ u.1 = (c : R₁) * a₁ ^ z := by
+      ∃ (c : E) (z : ℤ), (c : R₁) ∈ A₁ ∧ dyadicFloor R₁ A₁ u.val = (c : R₁) * a₁ ^ z := by
     intro u hu_pos
-    obtain ⟨P, Q, hQ_pos, hPQ⟩ := exists_pos_denom_subfield_adjoin E a₁ u.2
+    obtain ⟨P, Q, hQ_pos, hPQ⟩ := exists_pos_denom_subfield_adjoin E a₁ u.property
     have hP_pos : 0 < (P.map E.subtype).eval a₁ := by
       have : 0 < (P.map E.subtype).eval a₁ / (Q.map E.subtype).eval a₁ := hPQ ▸ hu_pos
       exact (div_pos_iff.mp this).resolve_right (fun h ↦ absurd h.2 (not_lt_of_ge hQ_pos.le)) |>.1
@@ -778,7 +779,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
     let wQ : R₁ := dyadicFloor R₁ A₁ ((Q.map E.subtype).eval a₁)
     have hwP_pos : 0 < wP := hA₁.pos (hA₁.dyadicFloor_mem hP_pos)
     have hwQ_pos : 0 < wQ := hA₁.pos (hA₁.dyadicFloor_mem hQ_pos)
-    have hlo_u : (1 / 2 : R₁) * (wP / wQ) < u.1 := by
+    have hlo_u : (1 / 2 : R₁) * (wP / wQ) < u.val := by
       rw [← hPQ]
       have h1 : wP ≤ (P.map E.subtype).eval a₁ := hA₁.dyadicFloor_le hP_pos
       have h2 : (Q.map E.subtype).eval a₁ < 2 * wQ := hA₁.lt_two_mul_dyadicFloor hQ_pos
@@ -786,7 +787,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
         _ < wP / (Q.map E.subtype).eval a₁ := div_lt_div_of_pos_left hwP_pos hQ_pos h2
         _ ≤ (P.map E.subtype).eval a₁ / (Q.map E.subtype).eval a₁ :=
             div_le_div_of_nonneg_right h1 hQ_pos.le
-    have hhi_u : u.1 < 2 * (wP / wQ) := by
+    have hhi_u : u.val < 2 * (wP / wQ) := by
       rw [← hPQ]
       have h1 : (P.map E.subtype).eval a₁ < 2 * wP := hA₁.lt_two_mul_dyadicFloor hP_pos
       have h2 : wQ ≤ (Q.map E.subtype).eval a₁ := hA₁.dyadicFloor_le hQ_pos
@@ -794,10 +795,10 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
           ≤ (P.map E.subtype).eval a₁ / wQ := div_le_div_of_nonneg_left hP_pos.le hwQ_pos h2
         _ < (2 * wP) / wQ := div_lt_div_of_pos_right h1 hwQ_pos
         _ = 2 * (wP / wQ) := by ring
-    let fl : R₁ := dyadicFloor R₁ A₁ u.1
+    let fl : R₁ := dyadicFloor R₁ A₁ u.val
     have hfl_A₁ : fl ∈ A₁ := hA₁.dyadicFloor_mem hu_pos
-    have hfl_le : fl ≤ u.1 := hA₁.dyadicFloor_le hu_pos
-    have hfl_gt : u.1 < 2 * fl := hA₁.lt_two_mul_dyadicFloor hu_pos
+    have hfl_le : fl ≤ u.val := hA₁.dyadicFloor_le hu_pos
+    have hfl_gt : u.val < 2 * fl := hA₁.lt_two_mul_dyadicFloor hu_pos
     have hwPQ_A₁ : wP / wQ ∈ A₁ :=
       hA₁.div_mem (hA₁.dyadicFloor_mem hP_pos) (hA₁.dyadicFloor_mem hQ_pos)
     have hwPQ_pos : 0 < wP / wQ := div_pos hwP_pos hwQ_pos
@@ -814,7 +815,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
     have h2E : (2 : R₁) ∈ E := by
       rw [← one_add_one_eq_two]; exact E.add_mem E.one_mem E.one_mem
     refine ⟨⟨(2 : R₁) ^ k * ((cP : R₁) / (cQ : R₁)),
-        E.mul_mem (E.zpow_mem h2E k) (E.div_mem cP.2 cQ.2)⟩,
+        E.mul_mem (E.zpow_mem h2E k) (E.div_mem cP.property cQ.property)⟩,
       zP - zQ, hA₁.mul_mem (hA₁.zpow_two_mem k) (hA₁.div_mem hcP_A₁ hcQ_A₁), ?_⟩
     change fl = _
     rw [hfl_eq, show wP = (cP : R₁) * a₁ ^ zP from hflP,
@@ -824,7 +825,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
     isDyadicClosedSubfield_iff.mpr fun u hu hu_pos ↦ by
       obtain ⟨c, z, _, hfl⟩ := hF_rep ⟨u, hu⟩ hu_pos
       rw [hfl]
-      exact F.mul_mem (Subfield.subset_closure (Or.inl c.2))
+      exact F.mul_mem (Subfield.subset_closure (Or.inl c.property))
         (F.zpow_mem (Subfield.subset_closure (Or.inr rfl)) z)
   have hF_div : ∀ (a : F) (m : ℕ), (a : R₁) ∈ A₁ → 1 ≤ m →
       (∃ b ∈ A₁, (a : R₁) = b ^ m) → (∃ b ∈ A₂, ι₁ a = b ^ m) := by
@@ -860,7 +861,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
     have hb_comb_A₁ : b₁ * ((d : R₁) * g₁ ^ z)⁻¹ ∈ A₁ :=
       hA₁.mul_mem hb₁ (hA₁.inv_mem (hA₁.mul_mem hd_A₁ (hA₁.zpow_mem hg₁_A₁ z)))
     obtain ⟨q, hq⟩ := hA₁.dvd_of_two_zpow_eq_pow hm hb_comb_A₁ hpow_two
-    have ha_F : a = ⟨(c : R₁), Subfield.subset_closure (Or.inl c.2)⟩ *
+    have ha_F : a = ⟨(c : R₁), Subfield.subset_closure (Or.inl c.property)⟩ *
         (⟨a₁, Subfield.subset_closure (Or.inr rfl)⟩ : F) ^ z := Subtype.ext ha_eq
     have hι₁_a : ι₁ a = ι c * a₂ ^ z := by
       rw [ha_F, map_mul, map_zpow₀,
@@ -890,7 +891,7 @@ theorem IsDyadicSubgroup.extend_by_dyadic_element {R₁ R₂ : Type*}
   have hrc_E' : IsRealClosed E'I.toSubfield := inferInstanceAs (IsRealClosed E'I)
   refine ⟨E'I.toSubfield, hrc_E', ι', hE_le, ha₁_mem,
     hA₁.isDyadicClosedSubfield_algebraicClosure hF_closed, hι'_mono, fun e ↦ ?_, hι'_mem⟩
-  exact (hι'_ext ⟨e.1, Subfield.subset_closure (Or.inl e.2)⟩).trans
+  exact (hι'_ext ⟨e.val, Subfield.subset_closure (Or.inl e.property)⟩).trans
     (subfieldAdjoinRingHomOfSignEq_extends hsign e)
 
 private lemma rcf_monic_irreducible_quadratics {K : Type*} [Field K] [IsRealClosed K]
@@ -1032,12 +1033,12 @@ theorem IsDyadicSubgroup.extend_by_field_cut {R₁ R₂ : Type*}
     (hcut : ∀ e : E, ((e : R₁) < x₁ → ι e < x₂) ∧ (x₁ < (e : R₁) → x₂ < ι e)) :
     ∃ (E' : Subfield R₁) (_ : IsRealClosed E') (ι' : E' →+* R₂) (hle : E ≤ E'),
       x₁ ∈ E' ∧ IsDyadicClosedSubfield R₁ A₁ E' ∧ StrictMono ι' ∧
-      (∀ e : E, ι' ⟨e.1, hle e.2⟩ = ι e) ∧
+      (∀ e : E, ι' ⟨e.val, hle e.property⟩ = ι e) ∧
       (∀ a : E', (a : R₁) ∈ A₁ → ι' a ∈ A₂) := by
   have _ : IsStrictOrderedRing E := E.toSubring.toIsStrictOrderedRing
   have hsign : ∀ P : E[X],
       SignType.sign ((P.map E.subtype).eval x₁) = SignType.sign ((P.map ι).eval x₂) :=
-    rcf_sign_eval_eq_of_cut E.subtype (fun _ _ h ↦ h) ι hι hcut (fun e h ↦ hx₁ (h ▸ e.2))
+    rcf_sign_eval_eq_of_cut E.subtype (fun _ _ h ↦ h) ι hι hcut (fun e h ↦ hx₁ (h ▸ e.property))
   let F : Subfield R₁ := Subfield.closure ((E : Set R₁) ∪ {x₁})
   let ι₁ : F →+* R₂ := subfieldAdjoinRingHomOfSignEq E ι x₁ x₂ hsign
   have hι₁_mono : StrictMono ι₁ := subfieldAdjoinRingHomOfSignEq_strictMono hsign
@@ -1061,14 +1062,14 @@ theorem IsDyadicSubgroup.extend_by_field_cut {R₁ R₂ : Type*}
     isDyadicClosedSubfield_iff.mpr fun _ _ hy_pos ↦ hE_le (hAE_sub (hA₁.dyadicFloor_mem hy_pos))
   have hg_ext : ∀ x : F, g (algebraMap F E'I x) = ι₁ x :=
     IsRealClosure.liftRingHom_algebraMap (R := E'I) ι₁ hf_sq
-  have hι'_ext : ∀ e : E, ι' ⟨e.1, hE_le e.2⟩ = ι e := fun e ↦
-    (hg_ext ⟨e.1, Subfield.subset_closure (Or.inl e.2)⟩).trans
+  have hι'_ext : ∀ e : E, ι' ⟨e.val, hE_le e.property⟩ = ι e := fun e ↦
+    (hg_ext ⟨e.val, Subfield.subset_closure (Or.inl e.property)⟩).trans
       (subfieldAdjoinRingHomOfSignEq_extends hsign e)
   refine ⟨E'I.toSubfield, inferInstanceAs (IsRealClosed E'I), ι', hE_le, hx₁_mem, hE'_closed,
     hι'_mono, hι'_ext, fun a ha ↦ ?_⟩
-  have haE : a.1 ∈ E := hAE_sub ha
-  have heq : a = ⟨a.1, hE_le haE⟩ := rfl
-  rw [heq, hι'_ext ⟨a.1, haE⟩]
-  exact hmem ⟨a.1, haE⟩ ha
+  have haE : a.val ∈ E := hAE_sub ha
+  have heq : a = ⟨a.val, hE_le haE⟩ := rfl
+  rw [heq, hι'_ext ⟨a.val, haE⟩]
+  exact hmem ⟨a.val, haE⟩ ha
 
 end PaperLib.ModelTheory.OMinimality

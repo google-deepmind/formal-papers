@@ -4,18 +4,15 @@ public import PaperLib.RingTheory.LaurentSeries.Units
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Binomial
-public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WellKnown
-public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Univariate Residues, Iterated Laurent Series, and Parshin Constant-Term Theory
 
 Theory of constant terms and Cauchy residues on `R⸨X⸩` and `IteratedLaurentRing R n =
-R((x₁))⋯((xₙ))`: coordinate invariance, univariate polynomial Laurent units, preconnected-spectrum
-lifting, iterated constant terms/residues with explicit order-dependence examples, Parshin
-admissibility `IsAdmissibleMvPoly` (with `ZMod 6` counterexample), and binomial/Parshin cell
-identities.
+R((x₁))⋯((xₙ))`: univariate polynomial Laurent units, preconnected-spectrum lifting, iterated
+constant terms/residues with explicit order-dependence examples, Parshin admissibility
+`IsAdmissibleMvPoly` (with `ZMod 6` counterexample), and binomial/Parshin cell identities.
 -/
 
 @[expose] public section
@@ -216,29 +213,7 @@ instance instPreconnectedSpacePrimeSpectrum [PreconnectedSpace (PrimeSpectrum R)
   obtain ⟨e, he, rfl⟩ := PrimeSpectrum.isClopen_iff.mp hs
   rcases isIdempotentElem_eq_zero_or_one he with rfl | rfl <;> simp
 end PolynomialUnits
-end LaurentSeries
 
-namespace MvPolynomial
-/-- Coordinate invariance of polynomial constant terms under linear substitutions. -/
-theorem constantCoeff_linearSubst {σ R : Type*} [Fintype σ] [CommSemiring R]
-    (M : Matrix σ σ R) (f : MvPolynomial σ R) :
-    constantCoeff (linearSubst M f) = constantCoeff f := by
-  induction f using MvPolynomial.induction_on with
-  | C _ => simp [linearSubst_eq_aeval] | add _ _ hp hq => simp [hp, hq]
-  | mul_X _ _ hp => simp [linearSubst_X, hp]
-end MvPolynomial
-namespace MvPowerSeries
-/-- Coordinate invariance of power-series constant terms under zero-constant substitutions. -/
-theorem constantCoeff_subst_of_zero {σ τ R : Type*} [Finite σ] [CommRing R]
-    {a : σ → MvPowerSeries τ R} (ha₀ : ∀ i, (a i).constantCoeff = 0) (f : MvPowerSeries σ R) :
-    constantCoeff (subst a f) = constantCoeff f := by
-  have ha : HasSubst a := hasSubst_of_constantCoeff_zero ha₀
-  have h0 := constantCoeff_subst_eq_zero ha ha₀
-    (show constantCoeff (f - C f.constantCoeff) = 0 by simp)
-  rw [subst_sub ha, subst_C, RingHom.map_sub, sub_eq_zero] at h0; simpa [constantCoeff_C] using h0
-end MvPowerSeries
-
-namespace LaurentSeries
 section IteratedLaurent
 
 section ExplicitBase
@@ -462,8 +437,8 @@ theorem iteratedCoeff_mvPolynomialToIteratedLaurent {n : ℕ} (f : MvPolynomial 
   | monomial e r =>
     rw [mvPolynomialToIteratedLaurent_monomial, iteratedCoeff_iteratedMonomial,
       MvPolynomial.coeff_monomial]
-    simp [show ((fun i ↦ (e i : ℤ)) = (fun i ↦ (d i : ℤ))) ↔ e = d from
-      ⟨fun h ↦ Finsupp.ext fun i ↦ Int.ofNat.inj (congrFun h i), fun h ↦ by subst h; rfl⟩]
+    simp [show ((fun i ↦ (e i : ℤ)) = (fun i ↦ (d i : ℤ))) ↔ d = e from
+      ⟨fun h ↦ Finsupp.ext fun i ↦ Int.ofNat.inj (congrFun h.symm i), fun h ↦ by subst h; rfl⟩]
   | add p q hp hq =>
     rw [map_add, map_add, show (p + q).coeff d = p.coeff d + q.coeff d from rfl, hp, hq]
 

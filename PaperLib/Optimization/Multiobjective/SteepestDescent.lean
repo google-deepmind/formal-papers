@@ -66,6 +66,12 @@ Fliege–Svaiter / Désidéri Multiple Gradient Descent Algorithm, MGDA) on real
 - `Multiobjective.steepestDescentDir_eq_zero_witness`,
   `Multiobjective.steepestDescentDir_ne_zero_witness`,
   `Multiobjective.steepestDescentDir_scaling_distortion_witness`.
+
+## References
+
+* Junaid Akhter, Paul David Fährmann, Konstantin Sonntag, Sebastian Peitz, Daniel Schwietert,
+  *Common pitfalls to avoid while using multiobjective optimization in machine learning*,
+  arXiv:2405.01480 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

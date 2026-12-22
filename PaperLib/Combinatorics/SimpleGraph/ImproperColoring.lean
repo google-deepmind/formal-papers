@@ -132,13 +132,13 @@ theorem isImproperColoring_iff_ncard_le [Finite V] {G : SimpleGraph V} {d : ℕ}
 
 private lemma degree_induce_colorClass_eq_ncard [Fintype V] [DecidableEq α] (G : SimpleGraph V)
     [DecidableRel G.Adj] (c : V → α) {a : α} (u : {v : V | c v = a}) :
-    (G.induce {v : V | c v = a}).degree u = (G.monoNeighborSet c u.1).ncard := by
+    (G.induce {v : V | c v = a}).degree u = (G.monoNeighborSet c u.val).ncard := by
   have himg : Subtype.val '' (G.induce {v : V | c v = a}).neighborSet u =
-      G.monoNeighborSet c u.1 := by
+      G.monoNeighborSet c u.val := by
     ext w; simp only [Set.mem_image, mem_neighborSet, induce_adj, Subtype.exists, Set.mem_ofPred_eq,
       mem_monoNeighborSet_iff]
-    exact ⟨fun ⟨_, hw, hadj, rfl⟩ ↦ ⟨hadj, hw.trans u.2.symm⟩,
-      fun ⟨hadj, hcw⟩ ↦ ⟨w, hcw.trans u.2, hadj, rfl⟩⟩
+    exact ⟨fun ⟨_, hw, hadj, rfl⟩ ↦ ⟨hadj, hw.trans u.property.symm⟩,
+      fun ⟨hadj, hcw⟩ ↦ ⟨w, hcw.trans u.property, hadj, rfl⟩⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective,
     ← (G.induce {v : V | c v = a}).card_neighborFinset_eq_degree u, ← Set.ncard_coe_finset,
     coe_neighborFinset]
@@ -150,7 +150,7 @@ theorem isImproperColoring_iff_forall_maxDegree_induce_le [Fintype V] [Decidable
   rw [isImproperColoring_iff_ncard_le]
   refine ⟨fun h a ↦ (G.induce {v : V | c v = a}).maxDegree_le_of_forall_degree_le d fun u ↦ ?_,
     fun h v ↦ ?_⟩
-  · rw [degree_induce_colorClass_eq_ncard]; exact h u.1
+  · rw [degree_induce_colorClass_eq_ncard]; exact h u.val
   · have hu := ((G.induce {x : V | c x = c v}).degree_le_maxDegree ⟨v, rfl⟩).trans (h (c v))
     rwa [degree_induce_colorClass_eq_ncard] at hu
 
@@ -188,7 +188,7 @@ theorem isImproperColoring_zero_iff {G : SimpleGraph V} {c : V → α} :
 /-- Canonical equivalence between `0`-improper colorings and proper colorings `G.Coloring α`. -/
 def improperColoringZeroEquivColoring (G : SimpleGraph V) (α : Type*) :
     {c : V → α // G.IsImproperColoring 0 c} ≃ G.Coloring α where
-  toFun c := Coloring.mk c.1 fun {_ _} hadj ↦ isImproperColoring_zero_iff.mp c.2 hadj
+  toFun c := Coloring.mk c.val fun {_ _} hadj ↦ isImproperColoring_zero_iff.mp c.property hadj
   invFun c := ⟨c, isImproperColoring_zero_iff.mpr fun {_ _} hadj ↦ c.valid hadj⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := RelHom.ext fun _ ↦ rfl
@@ -196,7 +196,7 @@ def improperColoringZeroEquivColoring (G : SimpleGraph V) (α : Type*) :
 /-- Forward vertex evaluation of `SimpleGraph.improperColoringZeroEquivColoring`. -/
 @[simp, grind =] theorem improperColoringZeroEquivColoring_apply (G : SimpleGraph V) (α : Type*)
     (c : {c : V → α // G.IsImproperColoring 0 c}) (v : V) :
-    improperColoringZeroEquivColoring G α c v = c.1 v := rfl
+    improperColoringZeroEquivColoring G α c v = c.val v := rfl
 
 /-- Inverse vertex evaluation of `SimpleGraph.improperColoringZeroEquivColoring`. -/
 @[simp, grind =] theorem improperColoringZeroEquivColoring_symm_apply (G : SimpleGraph V)
@@ -235,7 +235,7 @@ theorem IsImproperListColoring.mono_list {G : SimpleGraph V} {d : ℕ} {L₁ L�
 /-- On finite `V`, `{c : V → γ // G.IsImproperListColoring d L c}` is finite. -/
 instance instFiniteSubtypeIsImproperListColoring [Finite V] (G : SimpleGraph V) (d : ℕ)
     (L : V → Finset γ) : Finite {c : V → γ // G.IsImproperListColoring d L c} :=
-  Finite.of_injective (fun c v ↦ (⟨c.1 v, c.2.1 v⟩ : {x : γ // x ∈ L v}))
+  Finite.of_injective (fun c v ↦ (⟨c.val v, c.property.1 v⟩ : {x : γ // x ∈ L v}))
     fun _ _ heq ↦ Subtype.ext (funext fun v ↦ congrArg Subtype.val (congrFun heq v))
 
 /-- The *`d`-improper chromatic counting function* `G.improperChromCount d k` ($P^d(G, k)$). -/
@@ -267,8 +267,8 @@ theorem improperChromCount_zero_left (G : SimpleGraph V) (k : ℕ) :
 /-- Graph isomorphisms preserve `improperChromCount`. -/
 theorem Iso.improperChromCount_eq {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
     (d k : ℕ) : G.improperChromCount d k = G'.improperChromCount d k :=
-  Nat.card_congr ⟨fun c ↦ ⟨c.1 ∘ φ.symm, φ.symm.isImproperColoring_comp_iff.mpr c.2⟩,
-    fun c' ↦ ⟨c'.1 ∘ φ, φ.isImproperColoring_comp_iff.mpr c'.2⟩,
+  Nat.card_congr ⟨fun c ↦ ⟨c.val ∘ φ.symm, φ.symm.isImproperColoring_comp_iff.mpr c.property⟩,
+    fun c' ↦ ⟨c'.val ∘ φ, φ.isImproperColoring_comp_iff.mpr c'.property⟩,
     fun _ ↦ Subtype.ext (funext fun _ ↦ by simp), fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)⟩
 
 /-- The *`d`-improper list-coloring count* `G.improperListColoringCount d L` ($P^d(G, L)$). -/
@@ -283,7 +283,7 @@ private lemma improperListColoringCount_of_forall [Fintype V] {G : SimpleGraph V
     (h : ∀ c : V → γ, G.IsImproperColoring d c) (L : V → Finset γ) :
     G.improperListColoringCount d L = ∏ v : V, #(L v) := by
   have heq : {c : V → γ // G.IsImproperListColoring d L c} ≃ (∀ v : V, {x : γ // x ∈ L v}) :=
-    ⟨fun c v ↦ ⟨c.1 v, c.2.1 v⟩, fun f ↦ ⟨fun v ↦ (f v).1, fun v ↦ (f v).2, h _⟩,
+    ⟨fun c v ↦ ⟨c.val v, c.property.1 v⟩, fun f ↦ ⟨fun v ↦ (f v).val, fun v ↦ (f v).property, h _⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [improperListColoringCount_def, Nat.card_congr heq, Nat.card_pi]
   exact Finset.prod_congr rfl fun _ _ ↦ by rw [Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -299,17 +299,19 @@ theorem improperListColoringCount_eq_improperChromCount_of_const (G : SimpleGrap
     let ψ : {x : γ // x ∈ L v₀} ≃ Fin k := (L v₀).equivFinOfCardEq (hcard v₀)
     have hmem : ∀ {c : V → γ} (hc : ∀ v, c v ∈ L v) (v : V), c v ∈ L v₀ :=
       fun hc v ↦ hconst v v₀ ▸ hc v
-    have hmem' : ∀ (a : {x : γ // x ∈ L v₀}) (v : V), a.1 ∈ L v := fun a v ↦ hconst v₀ v ▸ a.2
+    have hmem' : ∀ (a : {x : γ // x ∈ L v₀}) (v : V), a.val ∈ L v :=
+        fun a v ↦ hconst v₀ v ▸ a.property
     refine Nat.card_congr
-      ⟨fun c ↦ ⟨fun v ↦ ψ ⟨c.1 v, hmem c.2.1 v⟩, fun v ↦ ?_⟩,
-        fun c' ↦ ⟨fun v ↦ (ψ.symm (c'.1 v)).1, fun v ↦ hmem' (ψ.symm (c'.1 v)) v, fun v ↦ ?_⟩,
+      ⟨fun c ↦ ⟨fun v ↦ ψ ⟨c.val v, hmem c.property.1 v⟩, fun v ↦ ?_⟩,
+        fun c' ↦ ⟨fun v ↦ (ψ.symm (c'.val v)).val, fun v ↦ hmem' (ψ.symm (c'.val v)) v, fun v ↦ ?_⟩,
         fun _ ↦ Subtype.ext (funext fun _ ↦ by simp), fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)⟩
-    · have hset : G.monoNeighborSet (fun w ↦ ψ ⟨c.1 w, hmem c.2.1 w⟩) v =
-          G.monoNeighborSet c.1 v := by ext w; simp [ψ.injective.eq_iff, Subtype.ext_iff]
-      rw [hset]; exact c.2.2 v
-    · have hset : G.monoNeighborSet (fun w ↦ (ψ.symm (c'.1 w)).1) v = G.monoNeighborSet c'.1 v := by
+    · have hset : G.monoNeighborSet (fun w ↦ ψ ⟨c.val w, hmem c.property.1 w⟩) v =
+          G.monoNeighborSet c.val v := by ext w; simp [ψ.injective.eq_iff, Subtype.ext_iff]
+      rw [hset]; exact c.property.2 v
+    · have hset : G.monoNeighborSet (fun w ↦ (ψ.symm (c'.val w)).val) v =
+        G.monoNeighborSet c'.val v := by
         ext w; simp [Subtype.ext_iff.symm, ψ.symm.injective.eq_iff]
-      rw [hset]; exact c'.2 v
+      rw [hset]; exact c'.property v
   · rw [not_nonempty_iff] at hV
     exact Nat.card_congr ⟨fun _ ↦ ⟨isEmptyElim, isEmptyElim⟩,
       fun _ ↦ ⟨isEmptyElim, isEmptyElim, isEmptyElim⟩,
@@ -325,8 +327,8 @@ theorem exists_nat_improperListColoringCount_eq [Finite V] (G : SimpleGraph V) (
   let U : Finset γ := Finset.univ.biUnion L
   have hmemU : ∀ {x : γ} (v : V), x ∈ L v → x ∈ U :=
     fun v hx ↦ Finset.mem_biUnion.mpr ⟨v, Finset.mem_univ v, hx⟩
-  let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (U.equivFin ⟨x, hx⟩).1 else 0
-  have hf_eq : ∀ {x : γ} (hx : x ∈ U), f x = (U.equivFin ⟨x, hx⟩).1 := fun hx ↦ by simp [f, hx]
+  let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (U.equivFin ⟨x, hx⟩).val else 0
+  have hf_eq : ∀ {x : γ} (hx : x ∈ U), f x = (U.equivFin ⟨x, hx⟩).val := fun hx ↦ by simp [f, hx]
   have hfU : Set.InjOn f U := fun _ hx _ hy hxy ↦ by
     rw [hf_eq (Finset.mem_coe.mp hx), hf_eq (Finset.mem_coe.mp hy)] at hxy
     exact Subtype.ext_iff.mp (U.equivFin.injective (Fin.ext hxy))
@@ -337,14 +339,15 @@ theorem exists_nat_improperListColoringCount_eq [Finite V] (G : SimpleGraph V) (
   refine ⟨L', fun v ↦ Finset.card_image_of_injOn (hfU.mono fun _ hx ↦ hmemU v hx), ?_⟩
   let F : {c : V → γ // G.IsImproperListColoring d L c} →
       {c' : V → ℕ // G.IsImproperListColoring d L' c'} :=
-    fun c ↦ ⟨f ∘ c.1, fun v ↦ Finset.mem_image_of_mem f (c.2.1 v),
-      fun v ↦ by rw [hmono c.2.1 v]; exact c.2.2 v⟩
+    fun c ↦ ⟨f ∘ c.val, fun v ↦ Finset.mem_image_of_mem f (c.property.1 v),
+      fun v ↦ by rw [hmono c.property.1 v]; exact c.property.2 v⟩
   refine (Nat.card_congr (Equiv.ofBijective F ⟨fun c₁ c₂ h ↦ Subtype.ext (funext fun v ↦
-    hfU (hmemU v (c₁.2.1 v)) (hmemU v (c₂.2.1 v)) (congrFun (congrArg Subtype.val h) v)), ?_⟩)).symm
+    hfU (hmemU v (c₁.property.1 v)) (hmemU v (c₂.property.1 v)) (congrFun
+        (congrArg Subtype.val h) v)), ?_⟩)).symm
   intro c'
-  choose g hg hfg using fun v ↦ Finset.mem_image.mp (c'.2.1 v)
-  have hfc : f ∘ g = c'.1 := funext hfg
-  exact ⟨⟨g, hg, fun v ↦ by rw [← hmono hg v, hfc]; exact c'.2.2 v⟩, Subtype.ext hfc⟩
+  choose g hg hfg using fun v ↦ Finset.mem_image.mp (c'.property.1 v)
+  have hfc : f ∘ g = c'.val := funext hfg
+  exact ⟨⟨g, hg, fun v ↦ by rw [← hmono hg v, hfc]; exact c'.property.2 v⟩, Subtype.ext hfc⟩
 
 /-- The *`d`-improper list-chromatic counting function* `G.improperListChromFunc d k`
 ($P_\ell^d(G, k)$): minimum of `G.improperListColoringCount d L` over `k`-uniform `ℕ`-lists `L`. -/
@@ -456,11 +459,11 @@ theorem exists_isImproperListColoring_of_maxDegree_lt [Fintype V] {G : SimpleGra
     let ⟨a, ha⟩ := Finset.card_pos.mp (hk.trans (hL v)); ⟨⟨a, ha⟩⟩
   let Sel := ∀ v : V, {x : γ // x ∈ L v}
   have : Nonempty Sel := ⟨fun v ↦ Classical.choice (hne v)⟩
-  let Φ : Sel → ℕ := fun s ↦ ∑ u : V, #((G.neighborFinset u).filter fun w ↦ (s w).1 = (s u).1)
+  let Φ : Sel → ℕ := fun s ↦ ∑ u : V, #((G.neighborFinset u).filter fun w ↦ (s w).val = (s u).val)
   obtain ⟨s₀, hs₀⟩ := Nat.sInf_mem (Set.range_nonempty Φ)
   have hmin : ∀ s : Sel, Φ s₀ ≤ Φ s := fun s ↦ hs₀ ▸ Nat.sInf_le ⟨s, rfl⟩
-  let c : V → γ := fun v ↦ (s₀ v).1
-  refine ⟨c, fun v ↦ (s₀ v).2, isImproperColoring_iff_ncard_le.mpr fun v ↦ ?_⟩
+  let c : V → γ := fun v ↦ (s₀ v).val
+  refine ⟨c, fun v ↦ (s₀ v).property, isImproperColoring_iff_ncard_le.mpr fun v ↦ ?_⟩
   have hset : G.monoNeighborSet c v =
       (((G.neighborFinset v).filter fun w ↦ c w = c v : Finset V) : Set V) := by
     ext w; simp [mem_neighborFinset]
@@ -468,17 +471,17 @@ theorem exists_isImproperListColoring_of_maxDegree_lt [Fintype V] {G : SimpleGra
   have hle_a : ∀ a ∈ L v, d + 1 ≤ #((G.neighborFinset v).filter fun w ↦ c w = a) := fun a ha ↦ by
     let s' : Sel := Function.update s₀ v ⟨a, ha⟩
     have hR : (∑ u ∈ Finset.univ.erase v,
-          #(((G.neighborFinset u).erase v).filter fun w ↦ (s' w).1 = (s' u).1)) =
+          #(((G.neighborFinset u).erase v).filter fun w ↦ (s' w).val = (s' u).val)) =
         ∑ u ∈ Finset.univ.erase v,
           #(((G.neighborFinset u).erase v).filter fun w ↦ c w = c u) :=
       Finset.sum_congr rfl fun u hu ↦ congrArg Finset.card (Finset.filter_congr fun w hw ↦ by
         simp [s', c, (Finset.mem_erase.mp hu).1, (Finset.mem_erase.mp hw).1])
-    have hv' : ((G.neighborFinset v).filter fun w ↦ (s' w).1 = (s' v).1) =
+    have hv' : ((G.neighborFinset v).filter fun w ↦ (s' w).val = (s' v).val) =
         (G.neighborFinset v).filter fun w ↦ c w = a := Finset.filter_congr fun w hw ↦ by
       simp [s', c, (G.ne_of_adj ((G.mem_neighborFinset v w).mp hw)).symm]
     have hle : (∑ u : V, #((G.neighborFinset u).filter fun w ↦ c w = c u)) ≤
-        ∑ u : V, #((G.neighborFinset u).filter fun w ↦ (s' w).1 = (s' u).1) := hmin s'
-    rw [orderedMonoSum_split G c v, orderedMonoSum_split G (fun w ↦ (s' w).1) v, hR, hv'] at hle
+        ∑ u : V, #((G.neighborFinset u).filter fun w ↦ (s' w).val = (s' u).val) := hmin s'
+    rw [orderedMonoSum_split G c v, orderedMonoSum_split G (fun w ↦ (s' w).val) v, hR, hv'] at hle
     omega
   have hdisj : (L v : Set γ).PairwiseDisjoint
       fun a ↦ (G.neighborFinset v).filter fun w ↦ c w = a :=
@@ -618,7 +621,7 @@ theorem coe_mem_improperObstructionHypergraph_edgeSet_iff {G : SimpleGraph V} [D
       exact induce_adj.mp ((H.mem_neighborFinset u ⟨w, hw⟩).mp (heq ▸ hmem))
     · refine congrArg Finset.card (Finset.Subset.antisymm hsub fun w hw ↦ ?_)
       exact (H.mem_neighborFinset u w).mpr (induce_adj.mpr
-        (hall w.1 w.2 (Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hw).1)))
+        (hall w.val w.property (Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hw).1)))
   rw [mem_improperObstructionHypergraph_edgeSet_iff, Set.ncard_coe_finset]
   refine ⟨fun ⟨_, hs, v, hv, hstar⟩ ↦ ⟨hs, le_antisymm
       (H.maxDegree_le_of_forall_degree_le (d + 1) fun u ↦ ?_)
@@ -628,7 +631,7 @@ theorem coe_mem_improperObstructionHypergraph_edgeSet_iff {G : SimpleGraph V} [D
   · have : Nonempty (s : Set V) :=
       let ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < #s); ⟨⟨v, hv⟩⟩
     obtain ⟨u, hu⟩ := H.exists_maximal_degree_vertex
-    exact ⟨s.finite_toSet, hs, u.1, u.2, (hdeg_iff hs u).mp (hu.symm.trans hmax)⟩
+    exact ⟨s.finite_toSet, hs, u.val, u.property, (hdeg_iff hs u).mp (hu.symm.trans hmax)⟩
 
 /-- On finite `V`, `(G.improperObstructionHypergraph d).size` counts `(d + 2)`-subsets of `V`
 inducing a subgraph of maximum degree `d + 1`. -/
@@ -784,15 +787,15 @@ theorem improperObstructionHypergraph_zero_eq_toUniformHypergraph [Fintype V] [D
   · induction h with
     | refl => exact .refl
     | @tail x y _ hadj ih =>
-      obtain ⟨e, he, hx, hy⟩ := hadj
+      obtain ⟨_, e, he, hx, hy⟩ := hadj
       obtain ⟨a, b, hab, rfl⟩ := mem_improperObstructionHypergraph_zero_iff.mp he
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
         first | exact ih | exact ih.tail hab | exact ih.tail hab.symm
   · induction h with
     | refl => exact .refl
     | @tail x y _ hadj ih =>
-      exact ih.tail ⟨{x, y}, mem_improperObstructionHypergraph_zero_iff.mpr ⟨x, y, hadj, rfl⟩,
-        by simp, by simp⟩
+      exact ih.tail ⟨hadj.ne, {x, y},
+        mem_improperObstructionHypergraph_zero_iff.mpr ⟨x, y, hadj, rfl⟩, by simp, by simp⟩
 
 /-- `(G.improperObstructionHypergraph 0).IsConnected ↔ G.Connected`. -/
 @[simp] theorem isConnected_improperObstructionHypergraph_zero_iff {G : SimpleGraph V} :

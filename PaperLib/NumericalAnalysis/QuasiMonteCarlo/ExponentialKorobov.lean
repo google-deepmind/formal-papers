@@ -56,6 +56,12 @@ norms `korobovInvSqrtWeight a b ω h`, identifying its approximation numbers wit
   `QMC.singularValue_korobovToL2`, `QMC.tendsto_korobovInvSqrtWeight_cofinite`,
   `QMC.isCompactOperator_korobovToL2`, `QMC.singularValue_korobovToL2_pos`,
   `QMC.korobovToL2_singularValue_zero_witness`, `QMC.korobovToL2_singularValue_one_witness`.
+
+## References
+
+* Onyekachi Emenike, Fred J. Hickernell, Peter Kritzer, *A unified treatment of tractability for
+  approximation problems defined on Hilbert spaces*, arXiv:2310.17777 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

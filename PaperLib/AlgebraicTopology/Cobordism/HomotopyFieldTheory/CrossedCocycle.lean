@@ -66,6 +66,8 @@ $S_3$ witnesses, and defines surface handle commutator holonomies
   129 (1990), no. 2, 393–429, DOI: `10.1007/BF02096988`.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
   DOI: `10.1017/CBO9781139644136`.
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

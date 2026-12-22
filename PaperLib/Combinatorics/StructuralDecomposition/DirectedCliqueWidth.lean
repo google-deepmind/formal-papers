@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Combinatorics.Digraph.Basic
+public import Mathlib.Combinatorics.Digraph.Orientation
 public import PaperLib.Combinatorics.GraphMinor.Treewidth
 public import PaperLib.Combinatorics.StructuralDecomposition.CliqueWidth
 
@@ -15,8 +16,8 @@ This module develops Courcelle and Olariu's directed clique-width theory on `Dig
 standard Lean axioms:
 
 1. **Loopless digraphs, isomorphisms, and underlying simple graphs**: `PaperLib.Digraph.IsLoopless`,
-   `PaperLib.Digraph.DigraphIso`, `PaperLib.Digraph.ofSimpleGraph`, and
-   `PaperLib.Digraph.underlyingSimpleGraph`.
+   `PaperLib.Digraph.DigraphIso`, `PaperLib.Digraph.ofSimpleGraph`, and Mathlib's
+   `Digraph.toSimpleGraphInclusive`.
 2. **Directed `k`-expressions and directed clique-width**: `PaperLib.Digraph.DirCwExpr`,
    `PaperLib.Digraph.HasDirectedCliqueWidth`, and `PaperLib.Digraph.directedCliqueWidth`, together
    with monotonicity, isomorphism invariance, finite upper bounds `directedCliqueWidth D ≤ card V`
@@ -33,8 +34,7 @@ standard Lean axioms:
 
 * `PaperLib.Digraph.IsLoopless`: looplessness predicate `∀ v, ¬ D.Adj v v` on `Digraph V`.
 * `PaperLib.Digraph.DigraphIso`: bundled isomorphism of digraphs.
-* `PaperLib.Digraph.ofSimpleGraph`, `PaperLib.Digraph.underlyingSimpleGraph`: canonical symmetric
-  digraph of a simple graph and underlying simple graph of a digraph.
+* `PaperLib.Digraph.ofSimpleGraph`: canonical symmetric digraph of a simple graph.
 * `PaperLib.Digraph.DirCwExpr`: algebraic `k`-expressions for loopless directed graphs.
 * `PaperLib.Digraph.HasDirectedCliqueWidth`, `PaperLib.Digraph.directedCliqueWidth`: directed
   clique-width predicates and invariant on `Digraph V`.
@@ -63,6 +63,9 @@ standard Lean axioms:
 * B. Courcelle and J. Engelfriet, *Graph Structure and Monadic Second-Order Logic: A
   Language-Theoretical Approach*, Encyclopedia of Mathematics and its Applications, vol. 138,
   Cambridge University Press, 2012, ISBN `978-0-521-89833-1`.
+* Antonio Lauerbach, Konstanty Junosza-Szaniawski, Marie Diana Sieper, Alexander Wolff, *The
+  Parameterized Complexity of Coloring Mixed Graphs*, arXiv:2604.15274 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -101,19 +104,15 @@ def ofSimpleGraph (G : SimpleGraph V) : Digraph V where
 theorem isLoopless_ofSimpleGraph (G : SimpleGraph V) : IsLoopless (ofSimpleGraph G) :=
   fun v ↦ G.loopless.irrefl v
 
-/-- Underlying undirected simple graph of a digraph `D`, with an edge between distinct vertices
-joined by an arc in either direction. -/
-def underlyingSimpleGraph (D : Digraph V) : SimpleGraph V := SimpleGraph.fromRel D.Adj
-
-/-- Adjacency in `underlyingSimpleGraph D`. -/
-theorem underlyingSimpleGraph_adj {D : Digraph V} {u v : V} :
-    (underlyingSimpleGraph D).Adj u v ↔ u ≠ v ∧ (D.Adj u v ∨ D.Adj v u) :=
+/-- Adjacency in `D.toSimpleGraphInclusive`. -/
+theorem toSimpleGraphInclusive_adj {D : Digraph V} {u v : V} :
+    D.toSimpleGraphInclusive.Adj u v ↔ u ≠ v ∧ (D.Adj u v ∨ D.Adj v u) :=
   SimpleGraph.fromRel_adj _ _ _
 
 /-- Recovering `G` as the underlying simple graph of `ofSimpleGraph G`. -/
-@[simp] theorem underlyingSimpleGraph_ofSimpleGraph (G : SimpleGraph V) :
-    underlyingSimpleGraph (ofSimpleGraph G) = G := by
-  ext u v; simp only [underlyingSimpleGraph_adj, ofSimpleGraph_adj]
+@[simp] theorem toSimpleGraphInclusive_ofSimpleGraph (G : SimpleGraph V) :
+    (ofSimpleGraph G).toSimpleGraphInclusive = G := by
+  ext u v; simp only [toSimpleGraphInclusive_adj, ofSimpleGraph_adj]
   exact ⟨fun ⟨_, h⟩ ↦ h.elim id (fun hvu ↦ G.adj_symm hvu), fun h ↦ ⟨G.ne_of_adj h, Or.inl h⟩⟩
 
 /-- Bundled isomorphism between digraphs `D₁` and `D₂`. -/
@@ -150,10 +149,10 @@ theorem isLoopless_iff {D₁ : Digraph V} {D₂ : Digraph W} (e : DigraphIso D�
 
 /-- Induced isomorphism on underlying simple graphs. -/
 def toSimpleGraphIso {D₁ : Digraph V} {D₂ : Digraph W} (e : DigraphIso D₁ D₂) :
-    underlyingSimpleGraph D₁ ≃g underlyingSimpleGraph D₂ where
+    D₁.toSimpleGraphInclusive ≃g D₂.toSimpleGraphInclusive where
   toEquiv := e.toEquiv
   map_rel_iff' {x y} := by
-    simp only [underlyingSimpleGraph_adj, e.toEquiv.injective.ne_iff, e.map_adj_iff]
+    simp only [toSimpleGraphInclusive_adj, e.toEquiv.injective.ne_iff, e.map_adj_iff]
 
 end DigraphIso
 
@@ -503,7 +502,7 @@ private theorem Constructible.relabelDisjointList {L : Type*} [DecidableEq L] {W
 private theorem Constructible.arcList {L : Type*} [DecidableEq L] {W : Type*} :
     ∀ (pairs : List {p : L × L // p.1 ≠ p.2}) {R : W → W → Prop} {lbl : W → L},
       Constructible R lbl →
-      Constructible (fun u v ↦ R u v ∨ ∃ p ∈ pairs, lbl u = p.1.1 ∧ lbl v = p.1.2) lbl
+      Constructible (fun u v ↦ R u v ∨ ∃ p ∈ pairs, lbl u = p.val.1 ∧ lbl v = p.val.2) lbl
   | [], _, _, h => by simpa using h
   | ⟨(s, d), hne⟩ :: rest, _, _, h =>
       (Constructible.arcList rest (h.arc hne)).congr (Equiv.refl W)
@@ -733,7 +732,7 @@ theorem hasDirectedCliqueWidth_ofSimpleGraph_of_hasCliqueWidth {V : Type*} {G : 
 
 private theorem exists_cwIso_of_dirCwExpr {k : ℕ} :
     ∀ e : DirCwExpr k,
-      ∃ (c : SimpleGraph.CwExpr k) (iso : c.graph ≃g underlyingSimpleGraph e.digraph),
+      ∃ (c : SimpleGraph.CwExpr k) (iso : c.graph ≃g e.digraph.toSimpleGraphInclusive),
         ∀ x, c.label x = e.label (iso.toEquiv x)
   | .empty => ⟨.empty, { toEquiv := Equiv.refl Empty, map_rel_iff' := fun {x} ↦ x.elim },
       fun x ↦ x.elim⟩
@@ -741,7 +740,7 @@ private theorem exists_cwIso_of_dirCwExpr {k : ℕ} :
       toEquiv := Equiv.refl Unit
       map_rel_iff' := fun {x y} ↦ by
         cases x; cases y
-        exact iff_of_false ((underlyingSimpleGraph _).loopless.irrefl ())
+        exact iff_of_false ((Digraph.toSimpleGraphInclusive _).loopless.irrefl ())
           ((SimpleGraph.CwExpr.vertex l).graph.loopless.irrefl ()) }, fun _ ↦ rfl⟩
   | .union e₁ e₂ => by
       obtain ⟨c₁, i₁, hl₁⟩ := exists_cwIso_of_dirCwExpr e₁
@@ -749,24 +748,24 @@ private theorem exists_cwIso_of_dirCwExpr {k : ℕ} :
       refine ⟨.union c₁ c₂, {
         toEquiv := i₁.toEquiv.sumCongr i₂.toEquiv
         map_rel_iff' := fun {a b} ↦ ?_ }, fun a ↦ ?_⟩
-      · rw [SimpleGraph.CwExpr.graph_union, underlyingSimpleGraph_adj, DirCwExpr.digraph_union]
+      · rw [SimpleGraph.CwExpr.graph_union, toSimpleGraphInclusive_adj, DirCwExpr.digraph_union]
         rcases a with x₁ | x₂ <;> rcases b with y₁ | y₂
-        · simpa [underlyingSimpleGraph_adj] using i₁.map_rel_iff (a := x₁) (b := y₁)
+        · simpa [toSimpleGraphInclusive_adj] using i₁.map_rel_iff (a := x₁) (b := y₁)
         · simp
         · simp
-        · simpa [underlyingSimpleGraph_adj] using i₂.map_rel_iff (a := x₂) (b := y₂)
+        · simpa [toSimpleGraphInclusive_adj] using i₂.map_rel_iff (a := x₂) (b := y₂)
       · rcases a with x₁ | x₂; exacts [hl₁ x₁, hl₂ x₂]
   | .arc s d hne e => by
       obtain ⟨c, iso, hlbl⟩ := exists_cwIso_of_dirCwExpr e
       refine ⟨.join s d hne c, { toEquiv := iso.toEquiv, map_rel_iff' := fun {x y} ↦ ?_ },
         fun x ↦ ?_⟩
-      · rw [SimpleGraph.CwExpr.graph_join_adj, hlbl x, hlbl y, underlyingSimpleGraph_adj,
+      · rw [SimpleGraph.CwExpr.graph_join_adj, hlbl x, hlbl y, toSimpleGraphInclusive_adj,
           DirCwExpr.digraph_arc_adj, DirCwExpr.digraph_arc_adj]
         have heq : c.graph.Adj x y ↔
             iso.toEquiv x ≠ iso.toEquiv y ∧
               (e.digraph.Adj (iso.toEquiv x) (iso.toEquiv y) ∨
                 e.digraph.Adj (iso.toEquiv y) (iso.toEquiv x)) :=
-          iso.map_rel_iff.symm.trans underlyingSimpleGraph_adj
+          iso.map_rel_iff.symm.trans toSimpleGraphInclusive_adj
         rw [heq]
         refine ⟨?_, ?_⟩
         · rintro ⟨hne_xy, (h1 | ⟨hx, hy⟩) | (h2 | ⟨hy, hx⟩)⟩
@@ -794,18 +793,18 @@ private theorem exists_cwIso_of_dirCwExpr {k : ℕ} :
 
 /-- The underlying simple graph of a digraph of directed clique-width at most `k` has clique-width
 at most `k`. -/
-theorem HasDirectedCliqueWidth.hasCliqueWidth_underlyingSimpleGraph {V : Type*} {D : Digraph V}
-    {k : ℕ} (h : HasDirectedCliqueWidth D k) : (underlyingSimpleGraph D).HasCliqueWidth k := by
+theorem HasDirectedCliqueWidth.hasCliqueWidth_toSimpleGraphInclusive {V : Type*} {D : Digraph V}
+    {k : ℕ} (h : HasDirectedCliqueWidth D k) : D.toSimpleGraphInclusive.HasCliqueWidth k := by
   obtain ⟨e, ⟨iso⟩⟩ := h
   obtain ⟨c, iso₀, _⟩ := exists_cwIso_of_dirCwExpr e
   exact ⟨c, ⟨iso₀.trans iso.toSimpleGraphIso⟩⟩
 
-/-- For every finite loopless digraph `D`, `(underlyingSimpleGraph D).cliqueWidth ≤
+/-- For every finite loopless digraph `D`, `D.toSimpleGraphInclusive.cliqueWidth ≤
 directedCliqueWidth D`. -/
-theorem IsLoopless.cliqueWidth_underlyingSimpleGraph_le {V : Type*} [Finite V] {D : Digraph V}
-    (hD : IsLoopless D) : (underlyingSimpleGraph D).cliqueWidth ≤ directedCliqueWidth D :=
+theorem IsLoopless.cliqueWidth_toSimpleGraphInclusive_le {V : Type*} [Finite V] {D : Digraph V}
+    (hD : IsLoopless D) : D.toSimpleGraphInclusive.cliqueWidth ≤ directedCliqueWidth D :=
   SimpleGraph.cliqueWidth_le_iff.mpr
-    hD.hasDirectedCliqueWidth_directedCliqueWidth.hasCliqueWidth_underlyingSimpleGraph
+    hD.hasDirectedCliqueWidth_directedCliqueWidth.hasCliqueWidth_toSimpleGraphInclusive
 
 /-- The directed clique-width of `ofSimpleGraph G` equals `G.cliqueWidth`. -/
 theorem directedCliqueWidth_ofSimpleGraph {V : Type*} [Finite V] (G : SimpleGraph V) :
@@ -813,7 +812,7 @@ theorem directedCliqueWidth_ofSimpleGraph {V : Type*} [Finite V] (G : SimpleGrap
   apply le_antisymm
   · rw [(isLoopless_ofSimpleGraph G).directedCliqueWidth_le_iff]
     exact hasDirectedCliqueWidth_ofSimpleGraph_of_hasCliqueWidth G.hasCliqueWidth_cliqueWidth
-  · simpa using (isLoopless_ofSimpleGraph G).cliqueWidth_underlyingSimpleGraph_le
+  · simpa using (isLoopless_ofSimpleGraph G).cliqueWidth_toSimpleGraphInclusive_le
 
 /-! ### Non-degenerate two-vertex single-arc benchmark -/
 
@@ -830,9 +829,9 @@ theorem isLoopless_singleArcDigraph : IsLoopless singleArcDigraph := by
 theorem not_hasDirectedCliqueWidth_singleArcDigraph_one :
     ¬ HasDirectedCliqueWidth singleArcDigraph 1 := by
   intro h
-  have hcw := h.hasCliqueWidth_underlyingSimpleGraph
-  have hadj : (underlyingSimpleGraph singleArcDigraph).Adj 0 1 := by
-    rw [underlyingSimpleGraph_adj]
+  have hcw := h.hasCliqueWidth_toSimpleGraphInclusive
+  have hadj : singleArcDigraph.toSimpleGraphInclusive.Adj 0 1 := by
+    rw [toSimpleGraphInclusive_adj]
     exact ⟨by decide, Or.inl ⟨rfl, rfl⟩⟩
   obtain ⟨e, ⟨iso⟩⟩ := hcw
   have hbot : ∀ e₀ : SimpleGraph.CwExpr 1, e₀.graph = ⊥ := by
@@ -1054,7 +1053,7 @@ private theorem constructible_of_treeDecomposition.{u}
     (hbwd : ∀ u v : V,
       D.Adj v u ↔ bwd (mkProf (decide (D.Adj u v)) (decide (D.Adj v u))) = true)
     {m k : ℕ} (hm : 0 < m) (T : SimpleGraph (Fin m)) (X : Fin m → Set V)
-    (hTD : (underlyingSimpleGraph D).IsTreeDecomposition T X)
+    (hTD : D.toSimpleGraphInclusive.IsTreeDecomposition T X)
     (hbags : ∀ t : Fin m, (X t).Finite ∧ (X t).ncard ≤ k + 1) :
     HasDirectedCliqueWidth D (Fintype.card (Option (Fin (k + 1) → P))) := by
   classical
@@ -1092,19 +1091,20 @@ private theorem constructible_of_treeDecomposition.{u}
     intro v t ht
     obtain ⟨w⟩ := hTD.preconnected_fiber v ⟨top v, htop_mem v⟩ ⟨t, ht⟩
     suffices ∀ (a b : {s : Fin m | v ∈ X s}) (q : (T.induce {s | v ∈ X s}).Walk a b),
-        tAnc hTD.isTree r₀ (top v) a.1 → tAnc hTD.isTree r₀ (top v) b.1 from
+        tAnc hTD.isTree r₀ (top v) a.val → tAnc hTD.isTree r₀ (top v) b.val from
       this _ _ w (tAnc_refl hTD.isTree r₀ (top v))
     intro a b q; induction q with
     | nil => exact id
     | @cons x y _ hadj _ ih =>
       intro hx; apply ih
-      rcases tParent_eq_or_symm_of_adj hTD.isTree r₀ (show T.Adj x.1 y.1 from hadj) with hxy | hyx
+      rcases tParent_eq_or_symm_of_adj hTD.isTree r₀
+          (show T.Adj x.val y.val from hadj) with hxy | hyx
       · rcases tAnc_total hTD.isTree hx ⟨1, hxy⟩ with hty | hyt
         · exact hty
-        · by_cases heq : y.1 = top v
+        · by_cases heq : y.val = top v
           · exact heq ▸ tAnc_refl hTD.isTree r₀ (top v)
           · exact absurd (uDepth_lt_of_tAnc_ne hTD.isTree hyt heq)
-              (not_lt_of_ge (htop_min v y.1 y.2))
+              (not_lt_of_ge (htop_min v y.val y.property))
       · exact tAnc_trans hTD.isTree hx ⟨1, hyx⟩
   have hbag_convex : ∀ {v : V} {a b : Fin m},
       tAnc hTD.isTree r₀ (top v) a → tAnc hTD.isTree r₀ a b → v ∈ X b → v ∈ X a := by
@@ -1237,7 +1237,7 @@ private theorem constructible_of_treeDecomposition.{u}
   let SubPred (t : Fin m) (w : V) : Prop := tAnc hTD.isTree r₀ t (top w)
   have hSubV_step : ∀ (B : ℕ) (t : Fin m), m - uDepth hTD.isTree r₀ t ≤ B →
       Constructible (L := LType) (W := {w : V // SubPred t w})
-        (fun x y ↦ D.Adj x.1 y.1) (fun x ↦ some (profile t x.1)) := by
+        (fun x y ↦ D.Adj x.val y.val) (fun x ↦ some (profile t x.val)) := by
     intro B; induction B with
     | zero => intro t _; have := uDepth_lt hTD.isTree r₀ t; omega
     | succ B ih =>
@@ -1245,7 +1245,7 @@ private theorem constructible_of_treeDecomposition.{u}
       have hmerge_children : ∀ (cs : List (Fin m)),
           cs.Nodup → (∀ s ∈ cs, s ∈ children t) →
           Constructible (L := LType) (W := {w : V // ∃ s ∈ cs, SubPred s w})
-            (fun x y ↦ D.Adj x.1 y.1) (fun x ↦ some (profile t x.1)) := by
+            (fun x y ↦ D.Adj x.val y.val) (fun x ↦ some (profile t x.val)) := by
         intro cs hnd hsub; induction cs with
         | nil =>
           have _ : IsEmpty {w : V // ∃ s ∈ ([] : List (Fin m)), SubPred s w} :=
@@ -1260,7 +1260,7 @@ private theorem constructible_of_treeDecomposition.{u}
           have hcr := ih_cs hnd.2 (fun s' hs' ↦ hsub s' (List.mem_cons_of_mem _ hs'))
           let keep : Fin (k + 1) → Bool := fun c ↦ decide (∃ u ∈ X t, u ∈ X s ∧ col u = c)
           have hcs_m : Constructible (L := LType) (W := {w : V // SubPred s w})
-              (fun x y ↦ D.Adj x.1 y.1) (fun x ↦ some (profile t x.1)) := by
+              (fun x y ↦ D.Adj x.val y.val) (fun x ↦ some (profile t x.val)) := by
             refine (hmask_coords keep (List.finRange (k + 1)) hcs).congr
               (Equiv.refl _) (fun _ _ ↦ Iff.rfl) (fun x ↦ ?_)
             congr 1; funext c
@@ -1274,56 +1274,56 @@ private theorem constructible_of_treeDecomposition.{u}
               by_cases hex_t : ∃ u ∈ X t, col u = c
               · obtain ⟨u, hut, rfl⟩ := hex_t
                 have hus : u ∉ X s := fun hus ↦ hkeep (decide_eq_true ⟨u, hut, hus, rfl⟩)
-                have hnotU : ¬ (underlyingSimpleGraph D).Adj u x.1 := fun hadjU ↦ by
+                have hnotU : ¬ D.toSimpleGraphInclusive.Adj u x.val := fun hadjU ↦ by
                   obtain ⟨t₁, hu₁, hw₁⟩ := hTD.exists_bag_of_adj hadjU
                   exact hus (hbag_convex
                     (tAnc_trans hTD.isTree (htop_anc u t hut) ⟨1, hps⟩)
-                    (tAnc_trans hTD.isTree x.2 (htop_anc _ t₁ hw₁)) hu₁)
-                have hn1 : ¬ D.Adj u x.1 := fun h1 ↦
-                  hnotU (underlyingSimpleGraph_adj.mpr ⟨hD.ne_of_adj h1, Or.inl h1⟩)
-                have hn2 : ¬ D.Adj x.1 u := fun h2 ↦
-                  hnotU (underlyingSimpleGraph_adj.mpr ⟨(hD.ne_of_adj h2).symm, Or.inr h2⟩)
+                    (tAnc_trans hTD.isTree x.property (htop_anc _ t₁ hw₁)) hu₁)
+                have hn1 : ¬ D.Adj u x.val := fun h1 ↦
+                  hnotU (toSimpleGraphInclusive_adj.mpr ⟨hD.ne_of_adj h1, Or.inl h1⟩)
+                have hn2 : ¬ D.Adj x.val u := fun h2 ↦
+                  hnotU (toSimpleGraphInclusive_adj.mpr ⟨(hD.ne_of_adj h2).symm, Or.inr h2⟩)
                 rw [profile_spec hut, decide_eq_false hn1, decide_eq_false hn2, hzero]
               · simp only [profile, hex_t, ↓reduceDIte]
           let eqSplit : ({w : V // SubPred s w} ⊕ {w : V // ∃ s' ∈ rest, SubPred s' w}) ≃
               {w : V // ∃ s' ∈ s :: rest, SubPred s' w} :=
             { toFun
-                | .inl x => ⟨x.1, s, List.mem_cons_self, x.2⟩
-                | .inr y => ⟨y.1, y.2.choose,
-                    List.mem_cons_of_mem s y.2.choose_spec.1, y.2.choose_spec.2⟩
+                | .inl x => ⟨x.val, s, List.mem_cons_self, x.property⟩
+                | .inr y => ⟨y.val, y.property.choose,
+                    List.mem_cons_of_mem s y.property.choose_spec.1, y.property.choose_spec.2⟩
               invFun := fun z ↦
-                if hz : SubPred s z.1 then .inl ⟨z.1, hz⟩
-                else .inr ⟨z.1, by
-                  obtain ⟨s', hs', hanc⟩ := z.2
+                if hz : SubPred s z.val then .inl ⟨z.val, hz⟩
+                else .inr ⟨z.val, by
+                  obtain ⟨s', hs', hanc⟩ := z.property
                   rcases List.mem_cons.mp hs' with rfl | hrest
                   · exact (hz hanc).elim
                   · exact ⟨s', hrest, hanc⟩⟩
               left_inv
-                | .inl x => by simp only [x.2, ↓reduceDIte]
+                | .inl x => by simp only [x.property, ↓reduceDIte]
                 | .inr y => by
-                  obtain ⟨s', hs', hanc'⟩ := y.2
-                  have hnot : ¬ SubPred s y.1 := fun hs_anc ↦
+                  obtain ⟨s', hs', hanc'⟩ := y.property
+                  have hnot : ¬ SubPred s y.val := fun hs_anc ↦
                     hnd.1 (hchild_disj hs_mem (hsub s' (List.mem_cons_of_mem _ hs'))
                       hs_anc hanc' ▸ hs')
                   simp only [hnot, ↓reduceDIte]
               right_inv := fun z ↦ by
-                by_cases hz : SubPred s z.1 <;> simp only [hz, ↓reduceDIte] }
+                by_cases hz : SubPred s z.val <;> simp only [hz, ↓reduceDIte] }
           refine (hcs_m.sum hcr).congr eqSplit (fun a b ↦ ?_) (fun a ↦ ?_)
           · rcases a with x₁ | y₁ <;> rcases b with x₂ | y₂
             · exact Iff.rfl
             · simp only [sumRel, eqSplit, false_iff]
-              obtain ⟨s', hs', hanc'⟩ := y₂.2; intro hadj_c
+              obtain ⟨s', hs', hanc'⟩ := y₂.property; intro hadj_c
               obtain ⟨t₁, hx₁, hy₁⟩ := hTD.exists_bag_of_adj
-                (underlyingSimpleGraph_adj.mpr ⟨hD.ne_of_adj hadj_c, Or.inl hadj_c⟩)
+                (toSimpleGraphInclusive_adj.mpr ⟨hD.ne_of_adj hadj_c, Or.inl hadj_c⟩)
               exact hnd.1 (hchild_disj hs_mem (hsub s' (List.mem_cons_of_mem _ hs'))
-                (tAnc_trans hTD.isTree x₁.2 (htop_anc _ t₁ hx₁))
+                (tAnc_trans hTD.isTree x₁.property (htop_anc _ t₁ hx₁))
                 (tAnc_trans hTD.isTree hanc' (htop_anc _ t₁ hy₁)) ▸ hs')
             · simp only [sumRel, eqSplit, false_iff]
-              obtain ⟨s', hs', hanc'⟩ := y₁.2; intro hadj_c
+              obtain ⟨s', hs', hanc'⟩ := y₁.property; intro hadj_c
               obtain ⟨t₁, hy₁, hx₁⟩ := hTD.exists_bag_of_adj
-                (underlyingSimpleGraph_adj.mpr ⟨hD.ne_of_adj hadj_c, Or.inl hadj_c⟩)
+                (toSimpleGraphInclusive_adj.mpr ⟨hD.ne_of_adj hadj_c, Or.inl hadj_c⟩)
               exact hnd.1 (hchild_disj hs_mem (hsub s' (List.mem_cons_of_mem _ hs'))
-                (tAnc_trans hTD.isTree x₂.2 (htop_anc _ t₁ hx₁))
+                (tAnc_trans hTD.isTree x₂.property (htop_anc _ t₁ hx₁))
                 (tAnc_trans hTD.isTree hanc' (htop_anc _ t₁ hy₁)) ▸ hs')
             · exact Iff.rfl
           · rcases a with _ | _ <;> rfl
@@ -1332,7 +1332,7 @@ private theorem constructible_of_treeDecomposition.{u}
       have hadd_new : ∀ (vs : List V), vs.Nodup → (∀ v ∈ vs, top v = t) →
           Constructible (L := LType)
             (W := {w : V // (∃ s ∈ children t, SubPred s w) ∨ w ∈ vs})
-            (fun x y ↦ D.Adj x.1 y.1) (fun x ↦ some (profile t x.1)) := by
+            (fun x y ↦ D.Adj x.val y.val) (fun x ↦ some (profile t x.val)) := by
         intro vs hnd_vs htop_vs; induction vs with
         | nil =>
           exact hBase.congr (Equiv.subtypeEquivRight fun _ ↦ by simp)
@@ -1359,18 +1359,19 @@ private theorem constructible_of_treeDecomposition.{u}
           let eqStep : ({w : V // (∃ s ∈ children t, SubPred s w) ∨ w ∈ rest} ⊕ Unit) ≃
               {w : V // (∃ s ∈ children t, SubPred s w) ∨ w ∈ v :: rest} :=
             { toFun
-                | .inl x => ⟨x.1, x.2.imp id (List.mem_cons_of_mem v)⟩
+                | .inl x => ⟨x.val, x.property.imp id (List.mem_cons_of_mem v)⟩
                 | .inr () => ⟨v, Or.inr List.mem_cons_self⟩
               invFun := fun z ↦
-                if hzv : z.1 = v then .inr ()
-                else .inl ⟨z.1, z.2.imp id (fun hm ↦ (List.mem_cons.mp hm).resolve_left hzv)⟩
+                if hzv : z.val = v then .inr ()
+                else .inl ⟨z.val, z.property.imp id (fun hm ↦
+                    (List.mem_cons.mp hm).resolve_left hzv)⟩
               left_inv
                 | .inl x => by
-                  have hne : x.1 ≠ v := fun heq ↦ hv_not (heq ▸ x.2)
+                  have hne : x.val ≠ v := fun heq ↦ hv_not (heq ▸ x.property)
                   simp only [hne, ↓reduceDIte]
                 | .inr () => by simp only [↓reduceDIte]
               right_inv := fun z ↦ by
-                by_cases hzv : z.1 = v
+                by_cases hzv : z.val = v
                 · simp only [hzv, ↓reduceDIte]; ext; exact hzv.symm
                 · simp only [hzv, ↓reduceDIte] }
           refine hConn.congr eqStep (fun a b ↦ ?_) (fun a ↦ ?_)
@@ -1385,27 +1386,29 @@ private theorem constructible_of_treeDecomposition.{u}
               simp only [sumRel, eqStep, Sum.elim_inl, Sum.elim_inr, false_or, outPairs, inPairs,
                 List.mem_append, List.mem_map, Finset.mem_toList, Finset.mem_filter,
                 Finset.mem_univ, true_and]
-              refine ⟨?_, fun hadj_xv ↦ ⟨⟨(some (profile t x.1), none), by simp⟩,
-                Or.inr ⟨profile t x.1, by rw [profile_spec hv_bag]; exact (hbwd v x.1).mp hadj_xv,
+              refine ⟨?_, fun hadj_xv ↦ ⟨⟨(some (profile t x.val), none), by simp⟩,
+                Or.inr ⟨profile t x.val,
+                  by rw [profile_spec hv_bag]; exact (hbwd v x.val).mp hadj_xv,
                   rfl⟩, rfl, rfl⟩⟩
               rintro ⟨pair, (⟨p, _, rfl⟩ | ⟨p, hp_bwd, rfl⟩), h1, _⟩
               · cases h1
               · injection h1 with hpeq; rw [← hpeq, profile_spec hv_bag] at hp_bwd
-                exact (hbwd v x.1).mpr hp_bwd
+                exact (hbwd v x.val).mpr hp_bwd
             · cases u₁
               simp only [sumRel, eqStep, Sum.elim_inl, Sum.elim_inr, false_or, outPairs, inPairs,
                 List.mem_append, List.mem_map, Finset.mem_toList, Finset.mem_filter,
                 Finset.mem_univ, true_and]
-              refine ⟨?_, fun hadj_vy ↦ ⟨⟨(none, some (profile t y.1)), by simp⟩,
-                Or.inl ⟨profile t y.1, by rw [profile_spec hv_bag]; exact (hfwd v y.1).mp hadj_vy,
+              refine ⟨?_, fun hadj_vy ↦ ⟨⟨(none, some (profile t y.val)), by simp⟩,
+                Or.inl ⟨profile t y.val,
+                  by rw [profile_spec hv_bag]; exact (hfwd v y.val).mp hadj_vy,
                   rfl⟩, rfl, rfl⟩⟩
               rintro ⟨pair, (⟨p, hp_fwd, rfl⟩ | ⟨p, _, rfl⟩), h1, h2⟩
               · injection h2 with hpeq; rw [← hpeq, profile_spec hv_bag] at hp_fwd
-                exact (hfwd v y.1).mpr hp_fwd
+                exact (hfwd v y.val).mpr hp_fwd
               · cases h1
             · cases u₁; cases u₂
               simp only [sumRel, eqStep, Equiv.coe_fn_mk, Sum.elim_inr, false_or, hD v, iff_false]
-              rintro ⟨pair, _, h1, h2⟩; exact pair.2 (h1.symm.trans h2)
+              rintro ⟨pair, _, h1, h2⟩; exact pair.property (h1.symm.trans h2)
           · rcases a with x | ⟨⟩ <;> simp [eqStep]
       have hAll := hadd_new newVs (Finset.nodup_toList _)
         (fun v hv ↦ (Finset.mem_filter.mp (Finset.mem_toList.mp hv)).2)
@@ -1425,7 +1428,7 @@ underlying simple graph has treewidth at most `k` admits a directed `(4 ^ (k + 1
 `HasDirectedCliqueWidth D (4 ^ (k + 1) + 1)`. -/
 theorem IsLoopless.hasDirectedCliqueWidth_of_hasTreewidthLe {V : Type*} [Finite V]
     {D : Digraph V} (hD : IsLoopless D) {k : ℕ}
-    (htw : (underlyingSimpleGraph D).HasTreewidthLe k) :
+    (htw : D.toSimpleGraphInclusive.HasTreewidthLe k) :
     HasDirectedCliqueWidth D (4 ^ (k + 1) + 1) := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
@@ -1443,12 +1446,12 @@ theorem IsLoopless.hasDirectedCliqueWidth_of_hasTreewidthLe {V : Type*} [Finite 
   rwa [hcard] at hcw
 
 /-- **Courcelle–Olariu Directed Clique-Width Theorem**: for every finite loopless digraph `D`,
-`directedCliqueWidth D ≤ 4 ^ ((underlyingSimpleGraph D).treewidth + 1) + 1`. -/
+`directedCliqueWidth D ≤ 4 ^ (D.toSimpleGraphInclusive.treewidth + 1) + 1`. -/
 theorem IsLoopless.directedCliqueWidth_le_four_pow_treewidth_add_one {V : Type*} [Finite V]
     {D : Digraph V} (hD : IsLoopless D) :
-    directedCliqueWidth D ≤ 4 ^ ((underlyingSimpleGraph D).treewidth + 1) + 1 :=
+    directedCliqueWidth D ≤ 4 ^ (D.toSimpleGraphInclusive.treewidth + 1) + 1 :=
   (hD.directedCliqueWidth_le_iff).mpr
-    (hD.hasDirectedCliqueWidth_of_hasTreewidthLe (underlyingSimpleGraph D).hasTreewidthLe_treewidth)
+    (hD.hasDirectedCliqueWidth_of_hasTreewidthLe D.toSimpleGraphInclusive.hasTreewidthLe_treewidth)
 
 /-- **Courcelle–Olariu Undirected Clique-Width Theorem**: for every finite simple graph `G`,
 `G.cliqueWidth ≤ 2 ^ (G.treewidth + 1) + 1`. -/
@@ -1463,8 +1466,8 @@ theorem cliqueWidth_le_two_pow_treewidth_add_one {V : Type*} [Finite V] (G : Sim
     exact ⟨.empty, ⟨{
       toEquiv := ⟨fun x : Empty ↦ x.elim, isEmptyElim, fun x ↦ x.elim, isEmptyElim⟩
       map_rel_iff' := fun {x} ↦ x.elim }⟩⟩
-  have hTD' : (underlyingSimpleGraph (ofSimpleGraph G)).IsTreeDecomposition T X := by
-    rwa [underlyingSimpleGraph_ofSimpleGraph]
+  have hTD' : (ofSimpleGraph G).toSimpleGraphInclusive.IsTreeDecomposition T X := by
+    rwa [toSimpleGraphInclusive_ofSimpleGraph]
   have hDir := constructible_of_treeDecomposition (P := Bool)
     false (fun a _ ↦ a) id id rfl (ofSimpleGraph G) (isLoopless_ofSimpleGraph G)
     (fun u v ↦ by rw [ofSimpleGraph_adj]; exact decide_eq_true_iff.symm)
@@ -1474,8 +1477,8 @@ theorem cliqueWidth_le_two_pow_treewidth_add_one {V : Type*} [Finite V] (G : Sim
     hm T X hTD' hbags
   have hcard : Fintype.card (Option (Fin (k + 1) → Bool)) = 2 ^ (k + 1) + 1 := by
     simp [Fintype.card_option]
-  have hCw := hDir.hasCliqueWidth_underlyingSimpleGraph
-  rw [underlyingSimpleGraph_ofSimpleGraph, hcard] at hCw
+  have hCw := hDir.hasCliqueWidth_toSimpleGraphInclusive
+  rw [toSimpleGraphInclusive_ofSimpleGraph, hcard] at hCw
   exact SimpleGraph.cliqueWidth_le_iff.mpr hCw
 
 end CourcelleOlariu

@@ -45,6 +45,8 @@ with locally stationary power-law Gaussian processes under standard Lean axioms.
   ISBN 0-387-90731-9.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Translations of Mathematical Monographs, Vol. 148, Amer. Math. Soc., 1996, ISBN 0-8218-0423-5.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,14 +117,14 @@ private lemma hasGaussianLaw_eval_fintype {Ω ι : Type*} [MeasurableSpace Ω] {
   have := Fintype.ofFinite ι
   let e : (↥(Finset.univ : Finset ι) → ℝ) ≃L[ℝ] (ι → ℝ) :=
     { toFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
-      invFun := fun f i ↦ f i.1
+      invFun := fun f i ↦ f i.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       continuous_toFun := continuous_pi fun i ↦
         continuous_apply (⟨i, Finset.mem_univ i⟩ : ↥(Finset.univ : Finset ι))
-      continuous_invFun := continuous_pi fun i ↦ continuous_apply i.1 }
+      continuous_invFun := continuous_pi fun i ↦ continuous_apply i.val }
   exact (hW.hasGaussianLaw Finset.univ).map_equiv_fun e
 
 private lemma map_toLp_eq_multivariateGaussian_zero {Ω ι : Type*} [MeasurableSpace Ω]
@@ -621,7 +623,7 @@ theorem piterbarg_collar_tail_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       have hi_le : ((i : ℝ) + 1) ≤ (N₀ : ℝ) := by exact_mod_cast Nat.succ_le_of_lt i.isLt
       have hmul_le : ((i : ℝ) + 1) * (Δ / N₀) ≤ Δ :=
         (mul_le_mul_of_nonneg_right hi_le hstep_nn).trans_eq (mul_div_cancel₀ Δ hN₀_real_pos.ne')
-      exact ⟨by linarith [hx.1, mul_nonneg (Nat.cast_nonneg i.1) hstep_nn], by linarith [hx.2]⟩
+      exact ⟨by linarith [hx.1, mul_nonneg (Nat.cast_nonneg i.val) hstep_nn], by linarith [hx.2]⟩
     have hsub_Ik :
         P.real {ω | v_k k ≤ sSup ((Y · ω) '' Set.Icc (d k) (d k + Δ))} ≤
           ∑ i : Fin N₀, P.real {ω | v_k k ≤ sSup ((Y · ω) '' I i)} := by
@@ -640,7 +642,7 @@ theorem piterbarg_collar_tail_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     have hsub_i : ∀ i : Fin N₀, P.real {ω | v_k k ≤ sSup ((Y · ω) '' I i)} ≤
         K_short * gaussianQ (v_k k) := fun i ↦ by
       have ha_mem : d k + (i : ℝ) * (Δ / N₀) ∈ Set.Icc 0 (2 * δ) :=
-        ⟨hdk.1.1.trans (by linarith [mul_nonneg (Nat.cast_nonneg i.1) hstep_nn]),
+        ⟨hdk.1.1.trans (by linarith [mul_nonneg (Nat.cast_nonneg i.val) hstep_nn]),
           (hsub_dk i ⟨le_rfl, by linarith [div_pos hΔ_pos hN₀_real_pos]⟩).2.trans hdk.2.2⟩
       have hb_mem : d k + ((i : ℝ) + 1) * (Δ / N₀) ∈ Set.Icc 0 (2 * δ) :=
         ⟨hdk.1.1.trans (by linarith [mul_nonneg (by positivity : (0 : ℝ) ≤ (i : ℝ) + 1) hstep_nn]),

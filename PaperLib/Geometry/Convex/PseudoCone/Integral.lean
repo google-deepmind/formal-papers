@@ -6,7 +6,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
@@ -52,6 +55,11 @@ $\Omega_C$:
   `Convex.euclideanHausdorffMeasure_innerFrontier_truncatedQuadrantFinTwo`,
   `Convex.lintegral_omegaCone_truncatedQuadrantFinTwo`,
   `Convex.integral_omegaCone_truncatedQuadrantFinTwo`.
+
+## References
+
+* Rolf Schneider, *A weighted Minkowski theorem for pseudo-cones*, arXiv:2310.19562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,7 +72,7 @@ namespace Convex
 /-! ### Private analytic and geometric helpers -/
 
 private lemma ne_zero_of_mem_unit_sphere {E : Type*} [NormedAddCommGroup E]
-    (u : Metric.sphere (0 : E) 1) : u.1 ≠ 0 := fun h0 ↦ by
+    (u : Metric.sphere (0 : E) 1) : u.val ≠ 0 := fun h0 ↦ by
   have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1
 
 private lemma smul_mem_interior_cone {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -126,7 +134,8 @@ private lemma normDet_radial_tangent {W E : Type*}
         (WithLp.linearEquiv 2 ℝ (ℝ × U)).toLinearMap
       norm_map' := fun p ↦ by
         rcases p with ⟨⟨t, v⟩⟩
-        have hvu : ⟪u, (v : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2
+        have hvu : ⟪u, (v : E)⟫ = 0 :=
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property
         rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
         change ‖t • u + (v : E)‖ ^ 2 = ‖WithLp.toLp 2 (t, v)‖ ^ 2
         rw [@norm_add_sq_real, inner_smul_left, hvu, mul_zero, mul_zero, add_zero, norm_smul, hu,
@@ -136,7 +145,7 @@ private lemma normDet_radial_tangent {W E : Type*}
     have h2 : (ρ • (P.toLinearMap ∘ₗ A.normalGraphL.toLinearMap)) v = ρ • (A v • u + (v : E)) := by
       simp only [P, LinearMap.smul_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
         A.coe_normalGraphL, LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply,
-        Submodule.coe_subtype, LinearEquiv.coe_coe]
+        Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
       have hfst : ((WithLp.linearEquiv 2 ℝ (ℝ × U)) (TauCeti.normalGraphEmbedding A v)).1 = A v :=
         TauCeti.normalGraphEmbedding_fst A v
       have hsnd : ((WithLp.linearEquiv 2 ℝ (ℝ × U)) (TauCeti.normalGraphEmbedding A v)).2 = v :=
@@ -175,10 +184,10 @@ private lemma lipschitzWith_stereoInvFunAux_comp_coe {E : Type*} [NormedAddCommG
   refine LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_
   rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
   set p₁ : E := stereoInvFunAux v (w₁ : E); set p₂ : E := stereoInvFunAux v (w₂ : E)
-  have hn₁ : ‖p₁‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₁.2)
-  have hn₂ : ‖p₂‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₂.2)
-  have hw₁v : ⟪(w₁ : E), v⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₁.2
-  have hvw₂ : ⟪v, (w₂ : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w₂.2
+  have hn₁ : ‖p₁‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₁.property)
+  have hn₂ : ‖p₂‖ = 1 := mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv w₂.property)
+  have hw₁v : ⟪(w₁ : E), v⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w₁.property
+  have hvw₂ : ⟪v, (w₂ : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w₂.property
   set a₁ : ℝ := ‖(w₁ : E)‖ ^ 2 + 4; set a₂ : ℝ := ‖(w₂ : E)‖ ^ 2 + 4
   have ha₁ : 0 < a₁ := by positivity
   have ha₂ : 0 < a₂ := by positivity
@@ -215,17 +224,17 @@ theorem isLeast_inv_pseudoRadialFun_coneWulffShape {C : ProperCone ℝ E}
     (hω_sub : ω ⊆ omegaDualCone C) {h : Metric.sphere (0 : E) 1 → ℝ}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    IsLeast ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v.1, u.1⟫| / h u) '' ω)
-      (pseudoRadialFun (coneWulffShape C ω h) v.1)⁻¹ := by
-  have hvC : v.1 ∈ C := interior_subset hv; have hv0 : v.1 ≠ 0 := ne_zero_of_mem_unit_sphere v
-  have hset : {r : ℝ | 0 < r ∧ r • v.1 ∈ coneWulffShape C ω h} =
-      {r : ℝ | r • v.1 ∈ coneWulffShape C ω h} := by
+    IsLeast ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v.val, u.val⟫| / h u) '' ω)
+      (pseudoRadialFun (coneWulffShape C ω h) v.val)⁻¹ := by
+  have hvC : v.val ∈ C := interior_subset hv; have hv0 : v.val ≠ 0 := ne_zero_of_mem_unit_sphere v
+  have hset : {r : ℝ | 0 < r ∧ r • v.val ∈ coneWulffShape C ω h} =
+      {r : ℝ | r • v.val ∈ coneWulffShape C ω h} := by
     ext r; simp only [mem_ofPred_eq]; refine ⟨fun h ↦ h.2, fun hr ↦ ⟨?_, hr⟩⟩
     obtain ⟨u₀, hu₀⟩ := hω_ne
-    have h1 : r * ⟪v.1, u₀.1⟫ ≤ -h u₀ := by
+    have h1 : r * ⟪v.val, u₀.val⟫ ≤ -h u₀ := by
       have := (mem_coneWulffShape.mp hr).2 u₀ hu₀; rwa [real_inner_smul_left] at this
-    have hvu : ⟪v.1, u₀.1⟫ < 0 := by
-      rw [real_inner_comm]; exact (interior_polarCone_iff C u₀.1).mp (hω_sub hu₀) v.1 hvC hv0
+    have hvu : ⟪v.val, u₀.val⟫ < 0 := by
+      rw [real_inner_comm]; exact (interior_polarCone_iff C u₀.val).mp (hω_sub hu₀) v.val hvC hv0
     nlinarith [hh_pos u₀ hu₀]
   rw [pseudoRadialFun_def, hset]
   exact isLeast_div_of_coneWulffShape hω_ne hω_cpt hω_sub hh_cont hh_pos hvC hv0
@@ -237,8 +246,8 @@ theorem inv_pseudoRadialFun_coneWulffShape {C : ProperCone ℝ E}
     (hω_sub : ω ⊆ omegaDualCone C) {h : Metric.sphere (0 : E) 1 → ℝ}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    (pseudoRadialFun (coneWulffShape C ω h) v.1)⁻¹ =
-      sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v.1, u.1⟫| / h u) '' ω) :=
+    (pseudoRadialFun (coneWulffShape C ω h) v.val)⁻¹ =
+      sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v.val, u.val⟫| / h u) '' ω) :=
   (isLeast_inv_pseudoRadialFun_coneWulffShape hω_ne hω_cpt hω_sub hh_cont hh_pos hv).csInf_eq.symm
 
 end WulffRadialDuality
@@ -260,17 +269,17 @@ theorem pseudoRadialMap_image_omegaCone_eq_innerFrontier {C : ProperCone ℝ E} 
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le),
       inv_mul_cancel₀ hnorm_pos.ne']⟩
   have hv_om : v ∈ omegaCone C := smul_mem_interior_cone (inv_pos.mpr hnorm_pos) hy.2
-  have hv_dom : v.1 ∈ radialConeDomain C K := interior_cone_subset_radialConeDomain hK hv_om
-  have hny_v : ‖y‖ • v.1 = y := smul_inv_smul₀ hnorm_pos.ne' y
-  have hle : pseudoRadialFun K v.1 ≤ ‖y‖ :=
+  have hv_dom : v.val ∈ radialConeDomain C K := interior_cone_subset_radialConeDomain hK hv_om
+  have hny_v : ‖y‖ • v.val = y := smul_inv_smul₀ hnorm_pos.ne' y
+  have hle : pseudoRadialFun K v.val ≤ ‖y‖ :=
     (smul_mem_iff_pseudoRadialFun_le hK.isPseudoCone hv_dom hnorm_pos).mp (hny_v.symm ▸ hyK)
-  have hge : ‖y‖ ≤ pseudoRadialFun K v.1 := by
+  have hge : ‖y‖ ≤ pseudoRadialFun K v.val := by
     by_contra hlt; push Not at hlt
     obtain ⟨_, hr_mem, _⟩ := exists_smul_eq_pseudoRadialFun hK.isPseudoCone hv_dom
     exact hy.1.2 <| interior_maximal
       (by rintro _ ⟨z, hz, rfl⟩; exact hK.add_mem_of_mem_cone hr_mem (interior_subset hz))
       ((Homeomorph.addLeft _).isOpenMap _ isOpen_interior)
-      ⟨(‖y‖ - pseudoRadialFun K v.1) • v.1, smul_mem_interior_cone (sub_pos.mpr hlt) hv_om, by
+      ⟨(‖y‖ - pseudoRadialFun K v.val) • v.val, smul_mem_interior_cone (sub_pos.mpr hlt) hv_om, by
         dsimp only [Homeomorph.coe_addLeft]; rw [← add_smul, add_sub_cancel, hny_v]⟩
   exact ⟨v, hv_om, by rw [pseudoRadialMap_def, le_antisymm hle hge, hny_v]⟩
 
@@ -279,23 +288,23 @@ variable [FiniteDimensional ℝ E]
 /-- On `omegaCone C`, the inner product `⟪v.1, (radialGaussMapPC K v).1⟫` is strictly negative. -/
 theorem inner_radialGaussMapPC_neg {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K)
     {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    ⟪v.1, (radialGaussMapPC K v).1⟫ < 0 :=
-  (interior_polarCone_iff (polarCone C) v.1).mp (by rw [polarCone_polarCone]; exact hv)
-    (radialGaussMapPC K v).1 ((isPseudoOuterNormal_radialGaussMapPC hK hv).mem_polarCone hK)
+    ⟪v.val, (radialGaussMapPC K v).val⟫ < 0 :=
+  (interior_polarCone_iff (polarCone C) v.val).mp (by rw [polarCone_polarCone]; exact hv)
+    (radialGaussMapPC K v).val ((isPseudoOuterNormal_radialGaussMapPC hK hv).mem_polarCone hK)
     (ne_zero_of_mem_unit_sphere (radialGaussMapPC K v))
 
 /-- On `omegaCone C`, `|⟪v.1, (radialGaussMapPC K v).1⟫|` is strictly positive. -/
 theorem abs_inner_radialGaussMapPC_pos {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K)
     {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    0 < |⟪v.1, (radialGaussMapPC K v).1⟫| :=
+    0 < |⟪v.val, (radialGaussMapPC K v).val⟫| :=
   abs_pos.mpr (inner_radialGaussMapPC_neg hK hv).ne
 
 /-- On `omegaCone C`, `absPseudoSupportFun K (radialGaussMapPC K v).1 =
 pseudoRadialFun K v.1 * |⟪v.1, (radialGaussMapPC K v).1⟫|`. -/
 theorem absPseudoSupportFun_radialGaussMapPC_eq {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    absPseudoSupportFun K (radialGaussMapPC K v).1 =
-      pseudoRadialFun K v.1 * |⟪v.1, (radialGaussMapPC K v).1⟫| := by
+    absPseudoSupportFun K (radialGaussMapPC K v).val =
+      pseudoRadialFun K v.val * |⟪v.val, (radialGaussMapPC K v).val⟫| := by
   have hnor := isPseudoOuterNormal_radialGaussMapPC hK hv
   rw [absPseudoSupportFun_def, ← hnor.eq_pseudoSupportFun hK, pseudoRadialMap_def,
     real_inner_smul_left, ← mul_neg, abs_of_neg (inner_radialGaussMapPC_neg hK hv)]
@@ -303,7 +312,7 @@ theorem absPseudoSupportFun_radialGaussMapPC_eq {C : ProperCone ℝ E} {K : Set 
 /-- On `omegaCone C`, `absPseudoSupportFun K (radialGaussMapPC K v).1` is strictly positive. -/
 theorem absPseudoSupportFun_radialGaussMapPC_pos {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    0 < absPseudoSupportFun K (radialGaussMapPC K v).1 := by
+    0 < absPseudoSupportFun K (radialGaussMapPC K v).val := by
   rw [absPseudoSupportFun_radialGaussMapPC_eq hK hv]
   exact mul_pos (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv)).1 (abs_inner_radialGaussMapPC_pos hK hv)
@@ -318,15 +327,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 private lemma radialDensity_eq_absSupport {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) / |⟪v.1, (radialGaussMapPC K v).1⟫| =
-      pseudoRadialFun K v.1 ^ finrank ℝ E / absPseudoSupportFun K (radialGaussMapPC K v).1 := by
+    pseudoRadialFun K v.val ^ (finrank ℝ E - 1) / |⟪v.val, (radialGaussMapPC K v).val⟫| =
+      pseudoRadialFun K v.val ^ finrank ℝ E / absPseudoSupportFun K (radialGaussMapPC K v).val := by
   have : Nontrivial E := nontrivial_of_isPseudoCone hK.isPseudoCone
   have hdim1 : 1 ≤ finrank ℝ E := Module.finrank_pos
-  have hρ : 0 < pseudoRadialFun K v.1 := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
+  have hρ : 0 < pseudoRadialFun K v.val := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv)).1
-  have habs : 0 < |⟪v.1, (radialGaussMapPC K v).1⟫| := abs_inner_radialGaussMapPC_pos hK hv
-  have hpow : pseudoRadialFun K v.1 ^ finrank ℝ E =
-      pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) * pseudoRadialFun K v.1 := by
+  have habs : 0 < |⟪v.val, (radialGaussMapPC K v).val⟫| := abs_inner_radialGaussMapPC_pos hK hv
+  have hpow : pseudoRadialFun K v.val ^ finrank ℝ E =
+      pseudoRadialFun K v.val ^ (finrank ℝ E - 1) * pseudoRadialFun K v.val := by
     conv_lhs => rw [← Nat.sub_add_cancel hdim1, pow_succ]
   rw [absPseudoSupportFun_radialGaussMapPC_eq hK hv, hpow]; field_simp [hρ.ne', habs.ne']
 
@@ -339,8 +348,8 @@ private lemma measurableEmbedding_domRestrict_pseudoRadialMap [MeasurableSpace E
 private lemma ae_toSphere_differentiableAt_inv_pseudoRadialFun [MeasurableSpace E] [BorelSpace E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) :
     ∀ᵐ v : Metric.sphere (0 : E) 1 ∂(volume : Measure E).toSphere,
-      v.1 ∈ interior (C : Set E) →
-        DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.1 :=
+      v.val ∈ interior (C : Set E) →
+        DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.val :=
   ae_toSphere_differentiableAt_of_concaveOn_homogeneous (μ := (volume : Measure E)) (p := 1)
     isOpen_interior (fun _ hx _ ht ↦ smul_mem_interior_cone ht hx)
     ((concaveOn_inv_pseudoRadialFun hK.isPseudoCone).subset
@@ -349,21 +358,21 @@ private lemma ae_toSphere_differentiableAt_inv_pseudoRadialFun [MeasurableSpace 
 
 private lemma fderiv_inv_pseudoRadialFun_eq {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C)
-    (hd : DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.1) (w : E) :
-    fderiv ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.1 w =
-      -((pseudoRadialFun K v.1)⁻¹ *
-        ⟪w, (-⟪v.1, (radialGaussMapPC K v).1⟫)⁻¹ • (radialGaussMapPC K v).1⟫) := by
-  let g : E → ℝ := fun x ↦ (pseudoRadialFun K x)⁻¹; set ρ : ℝ := pseudoRadialFun K v.1
+    (hd : DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.val) (w : E) :
+    fderiv ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.val w =
+      -((pseudoRadialFun K v.val)⁻¹ *
+        ⟪w, (-⟪v.val, (radialGaussMapPC K v).val⟫)⁻¹ • (radialGaussMapPC K v).val⟫) := by
+  let g : E → ℝ := fun x ↦ (pseudoRadialFun K x)⁻¹; set ρ : ℝ := pseudoRadialFun K v.val
   have hρ_pos : 0 < ρ := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv)).1
   set x₀ : E := pseudoRadialMap K v
   have hx₀_int : x₀ ∈ interior (C : Set E) := smul_mem_interior_cone hρ_pos hv
   have hg_hom : ∀ x ∈ interior (C : Set E), ∀ t : ℝ, 0 < t → g (t • x) = t * g x :=
     fun x _ t ht ↦ by dsimp [g]; rw [pseudoRadialFun_smul_pos ht, mul_inv, inv_inv]
-  have hhas_x₀ : HasFDerivAt g (fderiv ℝ g v.1) x₀ := by
+  have hhas_x₀ : HasFDerivAt g (fderiv ℝ g v.val) x₀ := by
     let S : E →L[ℝ] E := ρ⁻¹ • ContinuousLinearMap.id ℝ E
-    have hSx₀ : S x₀ = v.1 := inv_smul_smul₀ hρ_pos.ne' v.1
-    have hhd : HasFDerivAt g (fderiv ℝ g v.1) (S x₀) := by rw [hSx₀]; exact hd.hasFDerivAt
+    have hSx₀ : S x₀ = v.val := inv_smul_smul₀ hρ_pos.ne' v.val
+    have hhd : HasFDerivAt g (fderiv ℝ g v.val) (S x₀) := by rw [hSx₀]; exact hd.hasFDerivAt
     refine (((hhd.comp x₀ S.hasFDerivAt).const_mul ρ).congr_fderiv <| by
         ext z; simp [S, smul_eq_mul, mul_inv_cancel_left₀ hρ_pos.ne']).congr_of_eventuallyEq ?_
     filter_upwards [isOpen_interior.mem_nhds hx₀_int] with y hy
@@ -371,7 +380,7 @@ private lemma fderiv_inv_pseudoRadialFun_eq {C : ProperCone ℝ E} {K : Set E}
     change g (ρ • (ρ⁻¹ • y)) = ρ * g (S y) at hmul
     rwa [smul_inv_smul₀ hρ_pos.ne'] at hmul
   have hdiff_x₀ : DifferentiableAt ℝ g x₀ := hhas_x₀.differentiableAt
-  have hfderiv_eq : fderiv ℝ g x₀ = fderiv ℝ g v.1 := hhas_x₀.fderiv
+  have hfderiv_eq : fderiv ℝ g x₀ = fderiv ℝ g v.val := hhas_x₀.fderiv
   set L : E →L[ℝ] ℝ := fderiv ℝ g x₀
   have gx₀_eq : g x₀ = 1 := by
     dsimp [g, x₀]
@@ -387,10 +396,10 @@ private lemma fderiv_inv_pseudoRadialFun_eq {C : ProperCone ℝ E} {K : Set E}
         (by simpa using (hasDerivAt_id (1 : ℝ)).smul_const x₀)).unique hconst
   set α : Metric.sphere (0 : E) 1 := radialGaussMapPC K v
   have hα := isPseudoOuterNormal_radialGaussMapPC hK hv
-  have hx₀α : ⟪x₀, α.1⟫ < 0 := by
-    rw [show x₀ = ρ • v.1 from rfl, real_inner_smul_left]
+  have hx₀α : ⟪x₀, α.val⟫ < 0 := by
+    rw [show x₀ = ρ • v.val from rfl, real_inner_smul_left]
     exact mul_neg_of_pos_of_neg hρ_pos (inner_radialGaussMapPC_neg hK hv)
-  have hinner : ⟪w, (-⟪x₀, α.1⟫)⁻¹ • α.1⟫ = -L w := by
+  have hinner : ⟪w, (-⟪x₀, α.val⟫)⁻¹ • α.val⟫ = -L w := by
     refine inner_inv_smul_eq_neg_of_fderiv L hLx₀ hx₀α (fun z hz_pos ↦ ?_) w
     have hmap : HasFDerivAt (fun t : ℝ ↦ x₀ + t • z) ((1 : ℝ →L[ℝ] ℝ).smulRight z) 0 :=
       ((hasFDerivAt_id 0).smul_const z).const_add x₀
@@ -412,23 +421,23 @@ private lemma fderiv_inv_pseudoRadialFun_eq {C : ProperCone ℝ E} {K : Set E}
           ((inv_lt_inv₀ zero_lt_one hrad_pos).mp (by simpa [g] using hg_gt)).le
     rw [add_sub_cancel_left, real_inner_smul_left] at hle
     exact nonpos_of_mul_nonpos_right hle ht_pos
-  have hneg_eq : (-⟪x₀, α.1⟫)⁻¹ = ρ⁻¹ * (-⟪v.1, α.1⟫)⁻¹ := by
-    rw [show x₀ = ρ • v.1 from rfl, real_inner_smul_left, ← mul_neg, mul_inv]
-  rw [← hfderiv_eq, show L w = -⟪w, (-⟪x₀, α.1⟫)⁻¹ • α.1⟫ by linarith,
+  have hneg_eq : (-⟪x₀, α.val⟫)⁻¹ = ρ⁻¹ * (-⟪v.val, α.val⟫)⁻¹ := by
+    rw [show x₀ = ρ • v.val from rfl, real_inner_smul_left, ← mul_neg, mul_inv]
+  rw [← hfderiv_eq, show L w = -⟪w, (-⟪x₀, α.val⟫)⁻¹ • α.val⟫ by linarith,
     hneg_eq, mul_smul, real_inner_smul_right]
 
 private lemma norm_fderiv_inv_pseudoRadialFun_eq {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C)
-    (hd : DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.1) :
-    ‖fderiv ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.1‖ =
-      (pseudoRadialFun K v.1 * |⟪v.1, (radialGaussMapPC K v).1⟫|)⁻¹ := by
-  set ρ : ℝ := pseudoRadialFun K v.1
+    (hd : DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.val) :
+    ‖fderiv ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.val‖ =
+      (pseudoRadialFun K v.val * |⟪v.val, (radialGaussMapPC K v).val⟫|)⁻¹ := by
+  set ρ : ℝ := pseudoRadialFun K v.val
   have hρ_pos : 0 < ρ := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv)).1
   set α : Metric.sphere (0 : E) 1 := radialGaussMapPC K v
-  have hvα : ⟪v.1, α.1⟫ < 0 := inner_radialGaussMapPC_neg hK hv
-  let u : E := -(ρ⁻¹ • ((-⟪v.1, α.1⟫)⁻¹ • α.1))
-  have hclm : fderiv ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.1 = innerSL ℝ u := by
+  have hvα : ⟪v.val, α.val⟫ < 0 := inner_radialGaussMapPC_neg hK hv
+  let u : E := -(ρ⁻¹ • ((-⟪v.val, α.val⟫)⁻¹ • α.val))
+  have hclm : fderiv ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) v.val = innerSL ℝ u := by
     ext w; rw [fderiv_inv_pseudoRadialFun_eq hK hv hd w, innerSL_apply_apply]
     dsimp [u]; rw [inner_neg_left, real_inner_smul_left, real_inner_comm]
   rw [hclm, innerSL_apply_norm]; dsimp [u]
@@ -440,102 +449,105 @@ private lemma aemeasurable_radialDensity [MeasurableSpace E] [BorelSpace E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) :
     AEMeasurable
       (fun v : Metric.sphere (0 : E) 1 ↦
-        ENNReal.ofReal (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) /
-          |⟪v.1, (radialGaussMapPC K v).1⟫|))
+        ENNReal.ofReal (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) /
+          |⟪v.val, (radialGaussMapPC K v).val⟫|))
       ((volume : Measure E).toSphere.restrict (omegaCone C)) := by
   have : Nontrivial E := nontrivial_of_isPseudoCone hK.isPseudoCone
   have hdim1 : 1 ≤ finrank ℝ E := Module.finrank_pos
   let g : E → ℝ := fun x ↦ (pseudoRadialFun K x)⁻¹
   refine (((((continuousOn_pseudoRadialFun_omegaCone hK).aemeasurable
       (isOpen_omegaCone C).measurableSet).pow_const (finrank ℝ E)).mul
-      (((measurable_fderiv ℝ g).comp measurable_subtype_coe).norm).aemeasurable).ennreal_ofReal)
+      (((measurable_fderiv ℝ g).comp measurable_subtypeVal).norm).aemeasurable).ennreal_ofReal)
     |>.congr ?_
   rw [Filter.EventuallyEq, ae_restrict_iff' (isOpen_omegaCone C).measurableSet]
   filter_upwards [ae_toSphere_differentiableAt_inv_pseudoRadialFun hK] with v hdv hv_om
-  have hρ_pos : 0 < pseudoRadialFun K v.1 := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
+  have hρ_pos : 0 < pseudoRadialFun K v.val := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv_om)).1
-  have habs_pos : 0 < |⟪v.1, (radialGaussMapPC K v).1⟫| := abs_inner_radialGaussMapPC_pos hK hv_om
-  have hpow : pseudoRadialFun K v.1 ^ finrank ℝ E =
-      pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) * pseudoRadialFun K v.1 := by
+  have habs_pos : 0 < |⟪v.val, (radialGaussMapPC K v).val⟫| :=
+    abs_inner_radialGaussMapPC_pos hK hv_om
+  have hpow : pseudoRadialFun K v.val ^ finrank ℝ E =
+      pseudoRadialFun K v.val ^ (finrank ℝ E - 1) * pseudoRadialFun K v.val := by
     conv_lhs => rw [← Nat.sub_add_cancel hdim1, pow_succ]
-  congr 1; change pseudoRadialFun K v.1 ^ finrank ℝ E * ‖fderiv ℝ g v.1‖ = _
+  congr 1; change pseudoRadialFun K v.val ^ finrank ℝ E * ‖fderiv ℝ g v.val‖ = _
   rw [norm_fderiv_inv_pseudoRadialFun_eq hK hv_om (hdv hv_om), hpow]
   field_simp [hρ_pos.ne', habs_pos.ne']
 
 private lemma differentiableAt_and_normDet_chart {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v₀ : E} (hv₀ : ‖v₀‖ = 1) (hdim2 : 2 ≤ finrank ℝ E)
     {w : (ℝ ∙ v₀)ᗮ}
-    (hv_om : (⟨stereoInvFunAux v₀ (w : E), stereoInvFunAux_mem hv₀ w.2⟩ :
+    (hv_om : (⟨stereoInvFunAux v₀ (w : E), stereoInvFunAux_mem hv₀ w.property⟩ :
       Metric.sphere (0 : E) 1) ∈ omegaCone C)
     (hd : DifferentiableAt ℝ (fun x ↦ (pseudoRadialFun K x)⁻¹) (stereoInvFunAux v₀ (w : E))) :
     let ψ : (ℝ ∙ v₀)ᗮ → E := stereoInvFunAux v₀ ∘ ((↑) : (ℝ ∙ v₀)ᗮ → E)
-    let ψS : (ℝ ∙ v₀)ᗮ → Metric.sphere (0 : E) 1 := fun y ↦ ⟨ψ y, stereoInvFunAux_mem hv₀ y.2⟩
+    let ψS : (ℝ ∙ v₀)ᗮ → Metric.sphere (0 : E) 1 :=
+      fun y ↦ ⟨ψ y, stereoInvFunAux_mem hv₀ y.property⟩
     let φ : (ℝ ∙ v₀)ᗮ → E := fun y ↦ pseudoRadialMap K (ψS y)
     DifferentiableAt ℝ φ w ∧
       (fderiv ℝ φ w).normDet =
         pseudoRadialFun K (ψ w) ^ (finrank ℝ E - 1) /
-          |⟪ψ w, (radialGaussMapPC K (ψS w)).1⟫| * (fderiv ℝ ψ w).normDet ∧
+          |⟪ψ w, (radialGaussMapPC K (ψS w)).val⟫| * (fderiv ℝ ψ w).normDet ∧
       Injective (fderiv ℝ φ w) := by
   let W := (ℝ ∙ v₀)ᗮ; let ψ : W → E := stereoInvFunAux v₀ ∘ ((↑) : W → E)
-  let ψS : W → Metric.sphere (0 : E) 1 := fun y ↦ ⟨ψ y, stereoInvFunAux_mem hv₀ y.2⟩
+  let ψS : W → Metric.sphere (0 : E) 1 := fun y ↦ ⟨ψ y, stereoInvFunAux_mem hv₀ y.property⟩
   let φ : W → E := fun y ↦ pseudoRadialMap K (ψS y)
   let g : E → ℝ := fun x ↦ (pseudoRadialFun K x)⁻¹
   have hW_dim : finrank ℝ W = finrank ℝ E - 1 := finrank_orthogonal_span_eq_sub_one hv₀
   have hψ_diff : Differentiable ℝ ψ :=
     (contDiff_stereoInvFunAux.comp (ℝ ∙ v₀)ᗮ.subtypeL.contDiff).differentiable one_ne_zero
   have hψ_norm : ∀ y : W, ‖ψ y‖ = 1 := fun y ↦
-    mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv₀ y.2)
+    mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv₀ y.property)
   have hψ_orth : ∀ ξ : W, ⟪ψ w, fderiv ℝ ψ w ξ⟫ = 0 := fun ξ ↦
     IsLocalExtr.inner_fderiv_eq_zero
       (Or.inl (Eventually.of_forall fun y ↦ by dsimp only; rw [hψ_norm w, hψ_norm y])) ξ
-  set v : Metric.sphere (0 : E) 1 := ψS w; set ρ : ℝ := pseudoRadialFun K v.1
+  set v : Metric.sphere (0 : E) 1 := ψS w; set ρ : ℝ := pseudoRadialFun K v.val
   have hρ_pos : 0 < ρ := (exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv_om)).1
   set T : W →L[ℝ] E := fderiv ℝ ψ w
   have hφ_has : HasFDerivAt φ
-      ((g v.1)⁻¹ • T + ((-(g v.1 ^ 2)⁻¹) • ((fderiv ℝ g v.1).comp T)).smulRight v.1) w := by
+      ((g v.val)⁻¹ • T + ((-(g v.val ^ 2)⁻¹) • ((fderiv ℝ g v.val).comp T)).smulRight v.val) w := by
     rw [show φ = fun y ↦ (g (ψ y))⁻¹ • ψ y from funext fun y ↦ by
       dsimp [φ, g, ψS]; rw [pseudoRadialMap_def, inv_inv]]
     exact ((hasDerivAt_inv (inv_ne_zero hρ_pos.ne')).comp_hasFDerivAt w
       (HasFDerivAt.comp w (f := ψ) (g := g) hd.hasFDerivAt (hψ_diff w).hasFDerivAt)).smul
       (hψ_diff w).hasFDerivAt
   set α : Metric.sphere (0 : E) 1 := radialGaussMapPC K v
-  have hvα : ⟪v.1, α.1⟫ < 0 := inner_radialGaussMapPC_neg hK hv_om
-  have habs_pos : 0 < |⟪v.1, α.1⟫| := abs_inner_radialGaussMapPC_pos hK hv_om
-  let nvec : E := (-⟪v.1, α.1⟫)⁻¹ • α.1; let grad : E := ρ • (nvec + v.1)
-  have hnvec_v : ⟪nvec, v.1⟫ = -1 := by
+  have hvα : ⟪v.val, α.val⟫ < 0 := inner_radialGaussMapPC_neg hK hv_om
+  have habs_pos : 0 < |⟪v.val, α.val⟫| := abs_inner_radialGaussMapPC_pos hK hv_om
+  let nvec : E := (-⟪v.val, α.val⟫)⁻¹ • α.val; let grad : E := ρ • (nvec + v.val)
+  have hnvec_v : ⟪nvec, v.val⟫ = -1 := by
     dsimp [nvec]; rw [real_inner_smul_left, real_inner_comm]
-    have hne : ⟪α.1, v.1⟫ ≠ 0 := by rw [real_inner_comm]; exact hvα.ne
+    have hne : ⟪α.val, v.val⟫ ≠ 0 := by rw [real_inner_comm]; exact hvα.ne
     field_simp [hne]
-  have hgrad_v : ⟪grad, v.1⟫ = 0 := by
+  have hgrad_v : ⟪grad, v.val⟫ = 0 := by
     dsimp [grad]; rw [real_inner_smul_left, inner_add_left, hnvec_v, real_inner_self_eq_norm_sq,
       norm_eq_of_mem_sphere v]; ring
   have hφ_lin : (fderiv ℝ φ w : W →ₗ[ℝ] E) =
-      LinearMap.smulRight ((innerSL ℝ grad).toLinearMap.comp (T : W →ₗ[ℝ] E)) v.1 +
+      LinearMap.smulRight ((innerSL ℝ grad).toLinearMap.comp (T : W →ₗ[ℝ] E)) v.val +
         ρ • (T : W →ₗ[ℝ] E) := by
     rw [hφ_has.fderiv]; apply LinearMap.ext; intro ξ
-    change (g v.1)⁻¹ • T ξ + (-(g v.1 ^ 2)⁻¹ * fderiv ℝ g v.1 (T ξ)) • v.1 =
-      ⟪grad, T ξ⟫ • v.1 + ρ • T ξ
-    have hfd : fderiv ℝ g v.1 (T ξ) = -(ρ⁻¹ * ⟪T ξ, nvec⟫) :=
+    change (g v.val)⁻¹ • T ξ + (-(g v.val ^ 2)⁻¹ * fderiv ℝ g v.val (T ξ)) • v.val =
+      ⟪grad, T ξ⟫ • v.val + ρ • T ξ
+    have hfd : fderiv ℝ g v.val (T ξ) = -(ρ⁻¹ * ⟪T ξ, nvec⟫) :=
       fderiv_inv_pseudoRadialFun_eq hK hv_om hd (T ξ)
-    have hcoeff : -(g v.1 ^ 2)⁻¹ * fderiv ℝ g v.1 (T ξ) = ⟪grad, T ξ⟫ := by
-      have hgv_sq : (g v.1 ^ 2)⁻¹ = ρ ^ 2 := by dsimp [g]; rw [inv_pow, inv_inv]
+    have hcoeff : -(g v.val ^ 2)⁻¹ * fderiv ℝ g v.val (T ξ) = ⟪grad, T ξ⟫ := by
+      have hgv_sq : (g v.val ^ 2)⁻¹ = ρ ^ 2 := by dsimp [g]; rw [inv_pow, inv_inv]
       have hgrad_T : ⟪grad, T ξ⟫ = ρ * ⟪T ξ, nvec⟫ := by
         dsimp [grad]
         rw [real_inner_smul_left, inner_add_left, hψ_orth ξ, add_zero, real_inner_comm]
       rw [hfd, hgv_sq, hgrad_T]; field_simp [hρ_pos.ne']
-    rw [hcoeff, show (g v.1)⁻¹ = ρ from inv_inv ρ, add_comm]
-  have hsqrt_eq : Real.sqrt (ρ ^ 2 + ‖grad‖ ^ 2) = ρ / |⟪v.1, α.1⟫| := by
-    have hnvec_norm : ‖nvec‖ = |⟪v.1, α.1⟫|⁻¹ := by
+    rw [hcoeff, show (g v.val)⁻¹ = ρ from inv_inv ρ, add_comm]
+  have hsqrt_eq : Real.sqrt (ρ ^ 2 + ‖grad‖ ^ 2) = ρ / |⟪v.val, α.val⟫| := by
+    have hnvec_norm : ‖nvec‖ = |⟪v.val, α.val⟫|⁻¹ := by
       dsimp [nvec]; rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (neg_pos.mpr hvα).le),
         norm_eq_of_mem_sphere α, mul_one, abs_of_neg hvα]
-    have hgrad_sq : ‖grad‖ ^ 2 = ρ ^ 2 * (|⟪v.1, α.1⟫|⁻¹ ^ 2 - 1) := by
+    have hgrad_sq : ‖grad‖ ^ 2 = ρ ^ 2 * (|⟪v.val, α.val⟫|⁻¹ ^ 2 - 1) := by
       dsimp [grad]; rw [norm_smul, Real.norm_of_nonneg hρ_pos.le, mul_pow, @norm_add_sq_real,
         hnvec_norm, hnvec_v, norm_eq_of_mem_sphere v]; ring
-    rw [hgrad_sq, show ρ ^ 2 + ρ ^ 2 * (|⟪v.1, α.1⟫|⁻¹ ^ 2 - 1) = (ρ / |⟪v.1, α.1⟫|) ^ 2 by
+    rw [hgrad_sq, show ρ ^ 2 + ρ ^ 2 * (|⟪v.val, α.val⟫|⁻¹ ^ 2 - 1) = (ρ / |⟪v.val, α.val⟫|) ^ 2 by
       field_simp [habs_pos.ne']; ring, Real.sqrt_sq (div_nonneg hρ_pos.le habs_pos.le)]
-  have hnormDet : (fderiv ℝ φ w).normDet = ρ ^ (finrank ℝ E - 1) / |⟪v.1, α.1⟫| * T.normDet := by
-    have h1 := normDet_radial_tangent (u := v.1) (g := grad) (hψ_norm w) hgrad_v hρ_pos
+  have hnormDet :
+      (fderiv ℝ φ w).normDet = ρ ^ (finrank ℝ E - 1) / |⟪v.val, α.val⟫| * T.normDet := by
+    have h1 := normDet_radial_tangent (u := v.val) (g := grad) (hψ_norm w) hgrad_v hρ_pos
       (T : W →ₗ[ℝ] E) hψ_orth (by omega) (by omega)
     rw [show (fderiv ℝ φ w).normDet =
         ρ ^ (finrank ℝ W - 1) * Real.sqrt (ρ ^ 2 + ‖grad‖ ^ 2) * T.normDet by
@@ -554,14 +566,15 @@ private lemma euclideanHausdorffMeasure_chart_image_null [MeasurableSpace E] [Bo
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) {v₀ : E} (hv₀ : ‖v₀‖ = 1)
     {N : Set (ℝ ∙ v₀)ᗮ}
     (hN_sub : N ⊆ (fun w : (ℝ ∙ v₀)ᗮ ↦
-      (⟨stereoInvFunAux v₀ (w : E), stereoInvFunAux_mem hv₀ w.2⟩ : Metric.sphere (0 : E) 1)) ⁻¹'
-        omegaCone C)
+      (⟨stereoInvFunAux v₀ (w : E), stereoInvFunAux_mem hv₀ w.property⟩ :
+        Metric.sphere (0 : E) 1)) ⁻¹' omegaCone C)
     (hN_vol : volume N = 0) :
     μHE[finrank ℝ E - 1]
       ((fun w : (ℝ ∙ v₀)ᗮ ↦
-        pseudoRadialMap K ⟨stereoInvFunAux v₀ (w : E), stereoInvFunAux_mem hv₀ w.2⟩) '' N) = 0 := by
+        pseudoRadialMap K
+          ⟨stereoInvFunAux v₀ (w : E), stereoInvFunAux_mem hv₀ w.property⟩) '' N) = 0 := by
   let W := (ℝ ∙ v₀)ᗮ; let ψ : W → E := stereoInvFunAux v₀ ∘ ((↑) : W → E)
-  let ψS : W → Metric.sphere (0 : E) 1 := fun w ↦ ⟨ψ w, stereoInvFunAux_mem hv₀ w.2⟩
+  let ψS : W → Metric.sphere (0 : E) 1 := fun w ↦ ⟨ψ w, stereoInvFunAux_mem hv₀ w.property⟩
   let φ : W → E := fun w ↦ pseudoRadialMap K (ψS w)
   let g : E → ℝ := fun x ↦ (pseudoRadialFun K x)⁻¹
   have hW_dim : finrank ℝ W = finrank ℝ E - 1 := finrank_orthogonal_span_eq_sub_one hv₀
@@ -602,7 +615,7 @@ private lemma euclideanHausdorffMeasure_chart_image_null [MeasurableSpace E] [Bo
       rw [hφ_eq u, hφ_eq v]; module
     rw [dist_eq_norm, hφ_sub]; refine (norm_add_le _ _).trans ?_
     rw [norm_smul, Real.norm_eq_abs,
-      show ‖ψ u‖ = 1 from mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv₀ u.2), mul_one,
+      show ‖ψ u‖ = 1 from mem_sphere_zero_iff_norm.mp (stereoInvFunAux_mem hv₀ u.property), mul_one,
       inv_sub_inv hgu_pos.ne' hgv_pos.ne', abs_div, abs_of_pos (mul_pos hgu_pos hgv_pos),
       norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hgv_pos.le)]
     calc |g (ψ v) - g (ψ u)| / (g (ψ u) * g (ψ v)) + (g (ψ v))⁻¹ * ‖ψ u - ψ v‖
@@ -613,7 +626,7 @@ private lemma euclideanHausdorffMeasure_chart_image_null [MeasurableSpace E] [Bo
       _ ≤ ((Mnn ^ 2 * Lg + Mnn : ℝ≥0) : ℝ) * dist u v :=
           mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using hψ_lip.dist_le_mul u v)
             (NNReal.coe_nonneg _)
-  choose U hU_open hU_mem L hL using fun w : (ψS ⁻¹' omegaCone C) ↦ hloc w.1 w.2
+  choose U hU_open hU_mem L hL using fun w : (ψS ⁻¹' omegaCone C) ↦ hloc w.val w.property
   obtain ⟨T, hT_cnt, hT_union⟩ := TopologicalSpace.isOpen_iUnion_countable U hU_open
   have himg_sub : φ '' N ⊆ ⋃ w ∈ T, φ '' (N ∩ U w) := by
     rw [← image_iUnion₂]; refine image_mono fun x hx ↦ ?_
@@ -631,12 +644,12 @@ private lemma euclideanHausdorffMeasure_pseudoRadialMap_image_chart
     [MeasurableSpace E] [BorelSpace E] {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) (hdim2 : 2 ≤ finrank ℝ E) {v₀ : E} (hv₀ : ‖v₀‖ = 1)
     {s : Set (Metric.sphere (0 : E) 1)} (hs_sub : s ⊆ omegaCone C) (hs_meas : MeasurableSet s)
-    (hvs : ∀ u ∈ s, u.1 ≠ v₀) :
+    (hvs : ∀ u ∈ s, u.val ≠ v₀) :
     μHE[finrank ℝ E - 1] (pseudoRadialMap K '' s) =
-      ∫⁻ v in s, ENNReal.ofReal (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) /
-        |⟪v.1, (radialGaussMapPC K v).1⟫|) ∂(volume : Measure E).toSphere := by
+      ∫⁻ v in s, ENNReal.ofReal (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) /
+        |⟪v.val, (radialGaussMapPC K v).val⟫|) ∂(volume : Measure E).toSphere := by
   let W := (ℝ ∙ v₀)ᗮ; let ψ : W → E := stereoInvFunAux v₀ ∘ ((↑) : W → E)
-  let ψS : W → Metric.sphere (0 : E) 1 := fun w ↦ ⟨ψ w, stereoInvFunAux_mem hv₀ w.2⟩
+  let ψS : W → Metric.sphere (0 : E) 1 := fun w ↦ ⟨ψ w, stereoInvFunAux_mem hv₀ w.property⟩
   let φ : W → E := fun w ↦ pseudoRadialMap K (ψS w)
   let g : E → ℝ := fun x ↦ (pseudoRadialFun K x)⁻¹
   have hW_dim : finrank ℝ W = finrank ℝ E - 1 := finrank_orthogonal_span_eq_sub_one hv₀
@@ -648,7 +661,7 @@ private lemma euclideanHausdorffMeasure_pseudoRadialMap_image_chart
   set t : Set W := ψS ⁻¹' s
   have ht_meas : MeasurableSet t := hs_meas.preimage (hψ_diff.continuous.subtype_mk _).measurable
   have hψS_img : ψS '' t = s := image_preimage_eq_of_subset fun u hu ↦
-    ⟨stereoToFun v₀ u.1, Subtype.ext (congrArg Subtype.val (stereo_left_inv hv₀ (hvs u hu)))⟩
+    ⟨stereoToFun v₀ u.val, Subtype.ext (congrArg Subtype.val (stereo_left_inv hv₀ (hvs u hu)))⟩
   have hφ_img : φ '' t = pseudoRadialMap K '' s := by
     rw [show φ = pseudoRadialMap K ∘ ψS from rfl, image_comp, hψS_img]
   have hψ_img_coe : ψ '' t = ((↑) : Metric.sphere (0 : E) 1 → E) '' s := by
@@ -662,9 +675,9 @@ private lemma euclideanHausdorffMeasure_pseudoRadialMap_image_chart
     ht_meas.inter ((measurableSet_of_differentiableAt ℝ g).preimage hψ_diff.continuous.measurable)
   have ht_sdiff_vol : volume (t \ G) = 0 := by
     set N : Set (Metric.sphere (0 : E) 1) :=
-      {u | u.1 ∈ interior (C : Set E) ∧ ¬ DifferentiableAt ℝ g u.1}
+      {u | u.val ∈ interior (C : Set E) ∧ ¬ DifferentiableAt ℝ g u.val}
     have hN_haus : μHE[finrank ℝ E - 1] (((↑) : Metric.sphere (0 : E) 1 → E) '' N) = 0 := by
-      rw [← (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).comap_apply,
+      rw [← (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).comap_apply,
         ← TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure]
       simpa [N, ae_iff, not_imp] using ae_toSphere_differentiableAt_inv_pseudoRadialFun hK
     have hB_int_zero : ∫⁻ w in t \ G, ENNReal.ofReal (fderiv ℝ ψ w).normDet = 0 := by
@@ -700,19 +713,19 @@ private lemma euclideanHausdorffMeasure_pseudoRadialMap_image_chart
   let D : E → ℝ≥0∞ := fun x ↦
     if hx : x ∈ Metric.sphere (0 : E) 1 then
       ENNReal.ofReal (pseudoRadialFun K x ^ (finrank ℝ E - 1) /
-        |⟪x, (radialGaussMapPC K ⟨x, hx⟩).1⟫|) else 0
+        |⟪x, (radialGaussMapPC K ⟨x, hx⟩).val⟫|) else 0
   have harea_ψ := hψ_lip.lintegral_image_eq_lintegral_normDet_fderiv_mul ht_meas hψ_inj.injOn D
   rw [hW_dim, hψ_img_coe] at harea_ψ
   have hRHS_eq :
       ∫⁻ y in ((↑) : Metric.sphere (0 : E) 1 → E) '' s, D y ∂μHE[finrank ℝ E - 1] =
-        ∫⁻ v in s, ENNReal.ofReal (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) /
-          |⟪v.1, (radialGaussMapPC K v).1⟫|) ∂(volume : Measure E).toSphere := by
+        ∫⁻ v in s, ENNReal.ofReal (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) /
+          |⟪v.val, (radialGaussMapPC K v).val⟫|) ∂(volume : Measure E).toSphere := by
     have hemb : MeasurableEmbedding ((↑) : Metric.sphere (0 : E) 1 → E) :=
-      MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet
+      MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
     have hmeas_rest :
         (μHE[finrank ℝ E - 1] : Measure E).restrict (((↑) : Metric.sphere (0 : E) 1 → E) '' s) =
           ((volume : Measure E).toSphere.restrict s).map ((↑) : Metric.sphere (0 : E) 1 → E) := by
-      rw [← Measure.restrict_restrict_of_subset (by rintro _ ⟨u, _, rfl⟩; exact u.2),
+      rw [← Measure.restrict_restrict_of_subset (by rintro _ ⟨u, _, rfl⟩; exact u.property),
         TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := E)]
       ext A hA
       rw [Measure.restrict_apply hA, Measure.map_apply hemb.measurable hA,
@@ -720,15 +733,15 @@ private lemma euclideanHausdorffMeasure_pseudoRadialMap_image_chart
         Measure.restrict_apply (hA.preimage hemb.measurable)]
       congr 1; ext u; simp
     rw [hmeas_rest, hemb.lintegral_map]
-    exact setLIntegral_congr_fun hs_meas fun u _ ↦ by simp only [D, u.2, ↓reduceDIte]
+    exact setLIntegral_congr_fun hs_meas fun u _ ↦ by simp only [D, u.property, ↓reduceDIte]
   have hGt_ae : (G : Set W) =ᵐ[volume] t :=
     (ae_eq_set.mpr ⟨ht_sdiff_vol, by rw [sdiff_eq_empty.mpr inter_subset_left, measure_empty]⟩).symm
   rw [hLHS_eq, ← hRHS_eq, harea_ψ, ← setLIntegral_congr hGt_ae]
   refine setLIntegral_congr_fun hG_meas fun w hw ↦ ?_
   have hJ := (differentiableAt_and_normDet_chart hK hv₀ hdim2 (hs_sub hw.1) hw.2).2.1
-  have hmem : ψ w ∈ Metric.sphere (0 : E) 1 := stereoInvFunAux_mem hv₀ w.2
+  have hmem : ψ w ∈ Metric.sphere (0 : E) 1 := stereoInvFunAux_mem hv₀ w.property
   have hD_val : D (ψ w) = ENNReal.ofReal (pseudoRadialFun K (ψ w) ^ (finrank ℝ E - 1) /
-      |⟪ψ w, (radialGaussMapPC K (ψS w)).1⟫|) := by
+      |⟪ψ w, (radialGaussMapPC K (ψS w)).val⟫|) := by
     simp only [D, hmem, ↓reduceDIte]; rfl
   rw [hJ, hD_val, mul_comm (pseudoRadialFun K (ψ w) ^ (finrank ℝ E - 1) / _),
     ENNReal.ofReal_mul (fderiv ℝ ψ w).normDet_nonneg]
@@ -740,8 +753,8 @@ theorem euclideanHausdorffMeasure_pseudoRadialMap_image [MeasurableSpace E] [Bor
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K)
     {s : Set (Metric.sphere (0 : E) 1)} (hs_sub : s ⊆ omegaCone C) (hs_meas : MeasurableSet s) :
     μHE[finrank ℝ E - 1] (pseudoRadialMap K '' s) =
-      ∫⁻ v in s, ENNReal.ofReal (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) /
-        |⟪v.1, (radialGaussMapPC K v).1⟫|) ∂(volume : Measure E).toSphere := by
+      ∫⁻ v in s, ENNReal.ofReal (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) /
+        |⟪v.val, (radialGaussMapPC K v).val⟫|) ∂(volume : Measure E).toSphere := by
   have : Nontrivial E := nontrivial_of_isPseudoCone hK.isPseudoCone
   have hdim1 : 1 ≤ finrank ℝ E := Module.finrank_pos
   have he := measurableEmbedding_domRestrict_pseudoRadialMap hK
@@ -750,25 +763,26 @@ theorem euclideanHausdorffMeasure_pseudoRadialMap_image [MeasurableSpace E] [Bor
     have hpre : ((omegaCone C).domRestrict (pseudoRadialMap K)) ''
         (((↑) : ↥(omegaCone C) → Metric.sphere (0 : E) 1) ⁻¹' t) = pseudoRadialMap K '' t := by
       ext y; exact ⟨fun ⟨⟨u, _⟩, hu, h⟩ ↦ ⟨u, hu, h⟩, fun ⟨u, hu, h⟩ ↦ ⟨⟨u, ht_sub hu⟩, hu, h⟩⟩
-    rw [← hpre]; exact he.measurableSet_image.mpr (ht_meas.preimage measurable_subtype_coe)
+    rw [← hpre]; exact he.measurableSet_image.mpr (ht_meas.preimage measurable_subtypeVal)
   rcases eq_or_lt_of_le hdim1 with hdim_eq | hdim_gt
   · have hsub0 : finrank ℝ E - 1 = 0 := by omega
     rw [hsub0, Measure.euclideanHausdorffMeasure_zero, TauCeti.hausdorffMeasure_zero_eq_count]
     have hone : ∀ v ∈ s,
-        ENNReal.ofReal (pseudoRadialFun K v.1 ^ 0 / |⟪v.1, (radialGaussMapPC K v).1⟫|) = 1 := by
+        ENNReal.ofReal
+          (pseudoRadialFun K v.val ^ 0 / |⟪v.val, (radialGaussMapPC K v).val⟫|) = 1 := by
       intro v _
-      obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' v.1
-        (ne_zero_of_mem_unit_sphere v)).mp hdim_eq.symm (radialGaussMapPC K v).1
+      obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' v.val
+        (ne_zero_of_mem_unit_sphere v)).mp hdim_eq.symm (radialGaussMapPC K v).val
       have hc_abs : |c| = 1 := by
         have hnorm := congrArg norm hc
         rwa [norm_smul, Real.norm_eq_abs, norm_eq_of_mem_sphere v, mul_one,
           norm_eq_of_mem_sphere (radialGaussMapPC K v)] at hnorm
-      have hinner : |⟪v.1, (radialGaussMapPC K v).1⟫| = 1 := by
+      have hinner : |⟪v.val, (radialGaussMapPC K v).val⟫| = 1 := by
         rw [← hc, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere v,
           one_pow, mul_one, hc_abs]
       simp [hinner]
     have hs_emb : MeasurableEmbedding ((↑) : Metric.sphere (0 : E) 1 → E) :=
-      MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet
+      MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
     rw [setLIntegral_congr_fun hs_meas hone, setLIntegral_one,
       TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure, hsub0,
       Measure.euclideanHausdorffMeasure_zero, TauCeti.hausdorffMeasure_zero_eq_count,
@@ -781,8 +795,8 @@ theorem euclideanHausdorffMeasure_pseudoRadialMap_image [MeasurableSpace E] [Bor
     have hv₀_neg : v₀ ≠ -v₀ := fun h ↦ by
       have h2 := congrArg (‖· + v₀‖) h
       simp only [neg_add_cancel, norm_zero, ← two_smul ℝ v₀, norm_smul, hv₀] at h2; norm_num at h2
-    set p : Set (Metric.sphere (0 : E) 1) := {u | u.1 = v₀}
-    have hp_meas : MeasurableSet p := measurableSet_eq_fun measurable_subtype_coe measurable_const
+    set p : Set (Metric.sphere (0 : E) 1) := {u | u.val = v₀}
+    have hp_meas : MeasurableSet p := measurableSet_eq_fun measurable_subtypeVal measurable_const
     have hdisj_s : Disjoint (s ∩ p) (s \ p) :=
       disjoint_sdiff_self_right.mono_left inter_subset_right
     have hinj_om : InjOn (pseudoRadialMap K) (omegaCone C) :=
@@ -810,16 +824,16 @@ theorem restrict_euclideanHausdorffMeasure_innerFrontier_eq_map
       Measure.map ((omegaCone C).domRestrict (pseudoRadialMap K))
         (Measure.comap (↑)
           (((volume : Measure E).toSphere).withDensity fun v ↦
-            ENNReal.ofReal (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) /
-              |⟪v.1, (radialGaussMapPC K v).1⟫|))) := by
+            ENNReal.ofReal (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) /
+              |⟪v.val, (radialGaussMapPC K v).val⟫|))) := by
   have he := measurableEmbedding_domRestrict_pseudoRadialMap hK
-  have hc := MeasurableEmbedding.subtype_coe (isOpen_omegaCone C).measurableSet
+  have hc := MeasurableEmbedding.subtypeVal (isOpen_omegaCone C).measurableSet
   ext A hA
   set s : Set (Metric.sphere (0 : E) 1) :=
     ((↑) : ↥(omegaCone C) → Metric.sphere (0 : E) 1) ''
       ((omegaCone C).domRestrict (pseudoRadialMap K) ⁻¹' A)
   have hs_meas : MeasurableSet s := hc.measurableSet_image.mpr (he.measurable hA)
-  have hs_sub : s ⊆ omegaCone C := by rintro _ ⟨u, _, rfl⟩; exact u.2
+  have hs_sub : s ⊆ omegaCone C := by rintro _ ⟨u, _, rfl⟩; exact u.property
   have himg : pseudoRadialMap K '' s = A ∩ innerFrontier C K := by
     rw [← pseudoRadialMap_image_omegaCone_eq_innerFrontier hK]
     ext y; constructor
@@ -839,14 +853,14 @@ theorem lintegral_innerFrontier_eq_lintegral_omegaCone [MeasurableSpace E] [Bore
     ∫⁻ y in innerFrontier C K, F y ∂μHE[finrank ℝ E - 1] =
       ∫⁻ v in omegaCone C,
         F (pseudoRadialMap K v) *
-          ENNReal.ofReal (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) /
-            |⟪v.1, (radialGaussMapPC K v).1⟫|)
+          ENNReal.ofReal (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) /
+            |⟪v.val, (radialGaussMapPC K v).val⟫|)
         ∂(volume : Measure E).toSphere := by
   have he := measurableEmbedding_domRestrict_pseudoRadialMap hK
-  have hc := MeasurableEmbedding.subtype_coe (isOpen_omegaCone C).measurableSet
+  have hc := MeasurableEmbedding.subtypeVal (isOpen_omegaCone C).measurableSet
   rw [restrict_euclideanHausdorffMeasure_innerFrontier_eq_map hK, he.lintegral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := F)]
-  rw [← hc.lintegral_map, map_comap_subtype_coe (isOpen_omegaCone C).measurableSet,
+  rw [← hc.lintegral_map, map_comap_subtypeVal (isOpen_omegaCone C).measurableSet,
     setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
       (aemeasurable_radialDensity hK) _ (isOpen_omegaCone C).measurableSet
       (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -862,8 +876,8 @@ theorem lintegral_innerFrontier_eq_lintegral_omegaCone_absSupport [MeasurableSpa
     ∫⁻ y in innerFrontier C K, F y ∂μHE[finrank ℝ E - 1] =
       ∫⁻ v in omegaCone C,
         F (pseudoRadialMap K v) *
-          ENNReal.ofReal (pseudoRadialFun K v.1 ^ finrank ℝ E /
-            absPseudoSupportFun K (radialGaussMapPC K v).1)
+          ENNReal.ofReal (pseudoRadialFun K v.val ^ finrank ℝ E /
+            absPseudoSupportFun K (radialGaussMapPC K v).val)
         ∂(volume : Measure E).toSphere := by
   rw [lintegral_innerFrontier_eq_lintegral_omegaCone hK F]
   exact setLIntegral_congr_fun (isOpen_omegaCone C).measurableSet fun v hv ↦ by
@@ -876,21 +890,21 @@ theorem integrableOn_innerFrontier_iff_integrableOn_omegaCone [MeasurableSpace E
       IntegrableOn
         (fun v : Metric.sphere (0 : E) 1 ↦
           F (pseudoRadialMap K v) *
-            (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) / |⟪v.1, (radialGaussMapPC K v).1⟫|))
+            (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) / |⟪v.val, (radialGaussMapPC K v).val⟫|))
         (omegaCone C) (volume : Measure E).toSphere := by
   have he := measurableEmbedding_domRestrict_pseudoRadialMap hK
-  have hc := MeasurableEmbedding.subtype_coe (isOpen_omegaCone C).measurableSet
+  have hc := MeasurableEmbedding.subtypeVal (isOpen_omegaCone C).measurableSet
   rw [IntegrableOn, restrict_euclideanHausdorffMeasure_innerFrontier_eq_map hK,
     he.integrable_map_iff]
   simp only [domRestrict_eq, ← Function.comp_assoc]
-  rw [← hc.integrable_map_iff, map_comap_subtype_coe (isOpen_omegaCone C).measurableSet,
+  rw [← hc.integrable_map_iff, map_comap_subtypeVal (isOpen_omegaCone C).measurableSet,
     restrict_withDensity (isOpen_omegaCone C).measurableSet,
     integrable_withDensity_iff_integrable_smul₀' (aemeasurable_radialDensity hK)
       (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   refine integrable_congr <| (ae_restrict_iff' (isOpen_omegaCone C).measurableSet).mpr <|
     Eventually.of_forall fun v _ ↦ by
       simp only [Function.comp_apply, smul_eq_mul, mul_comm, ENNReal.toReal_ofReal
-        (div_nonneg (pow_nonneg (pseudoRadialFun_nonneg K v.1) _) (abs_nonneg _))]
+        (div_nonneg (pow_nonneg (pseudoRadialFun_nonneg K v.val) _) (abs_nonneg _))]
 
 /-- **Integrability equivalence on `innerFrontier C K`** (support-function form). -/
 theorem integrableOn_innerFrontier_iff_integrableOn_omegaCone_absSupport
@@ -900,8 +914,8 @@ theorem integrableOn_innerFrontier_iff_integrableOn_omegaCone_absSupport
       IntegrableOn
         (fun v : Metric.sphere (0 : E) 1 ↦
           F (pseudoRadialMap K v) *
-            (pseudoRadialFun K v.1 ^ finrank ℝ E /
-              absPseudoSupportFun K (radialGaussMapPC K v).1))
+            (pseudoRadialFun K v.val ^ finrank ℝ E /
+              absPseudoSupportFun K (radialGaussMapPC K v).val))
         (omegaCone C) (volume : Measure E).toSphere := by
   rw [integrableOn_innerFrontier_iff_integrableOn_omegaCone hK F]
   exact integrable_congr <| (ae_restrict_iff' (isOpen_omegaCone C).measurableSet).mpr <|
@@ -916,18 +930,18 @@ theorem integral_innerFrontier_eq_integral_omegaCone [MeasurableSpace E] [BorelS
     ∫ y in innerFrontier C K, F y ∂μHE[finrank ℝ E - 1] =
       ∫ v in omegaCone C,
         F (pseudoRadialMap K v) *
-          (pseudoRadialFun K v.1 ^ (finrank ℝ E - 1) / |⟪v.1, (radialGaussMapPC K v).1⟫|)
+          (pseudoRadialFun K v.val ^ (finrank ℝ E - 1) / |⟪v.val, (radialGaussMapPC K v).val⟫|)
         ∂(volume : Measure E).toSphere := by
   have he := measurableEmbedding_domRestrict_pseudoRadialMap hK
-  have hc := MeasurableEmbedding.subtype_coe (isOpen_omegaCone C).measurableSet
+  have hc := MeasurableEmbedding.subtypeVal (isOpen_omegaCone C).measurableSet
   rw [restrict_euclideanHausdorffMeasure_innerFrontier_eq_map hK, he.integral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := F)]
-  rw [← hc.integral_map, map_comap_subtype_coe (isOpen_omegaCone C).measurableSet,
+  rw [← hc.integral_map, map_comap_subtypeVal (isOpen_omegaCone C).measurableSet,
     setIntegral_withDensity_eq_setIntegral_toReal_smul₀ (aemeasurable_radialDensity hK)
       (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _ (isOpen_omegaCone C).measurableSet]
   exact setIntegral_congr_fun (isOpen_omegaCone C).measurableSet fun v _ ↦ by
     simp only [Function.comp_apply, smul_eq_mul, mul_comm, ENNReal.toReal_ofReal
-      (div_nonneg (pow_nonneg (pseudoRadialFun_nonneg K v.1) _) (abs_nonneg _))]
+      (div_nonneg (pow_nonneg (pseudoRadialFun_nonneg K v.val) _) (abs_nonneg _))]
 
 /-- **Radial integral transformation formula (Bochner `integral`, support-function form)**:
 $$\int_{\partial_i K} F(y)\,d\mathcal{H}^{n-1}(y)
@@ -938,8 +952,8 @@ theorem integral_innerFrontier_eq_integral_omegaCone_absSupport [MeasurableSpace
     ∫ y in innerFrontier C K, F y ∂μHE[finrank ℝ E - 1] =
       ∫ v in omegaCone C,
         F (pseudoRadialMap K v) *
-          (pseudoRadialFun K v.1 ^ finrank ℝ E /
-            absPseudoSupportFun K (radialGaussMapPC K v).1)
+          (pseudoRadialFun K v.val ^ finrank ℝ E /
+            absPseudoSupportFun K (radialGaussMapPC K v).val)
         ∂(volume : Measure E).toSphere := by
   rw [integral_innerFrontier_eq_integral_omegaCone hK F]
   exact setIntegral_congr_fun (isOpen_omegaCone C).measurableSet fun v hv ↦ by
@@ -1010,7 +1024,7 @@ theorem pseudoRadialFun_diagWulffFinTwo_posDiag :
         rw [mem_sphere_zero_iff_norm, show (EuclideanSpace.equiv (Fin 2) ℝ).symm
             ![(Real.sqrt 2)⁻¹, (Real.sqrt 2)⁻¹] = vecFinTwo (Real.sqrt 2)⁻¹ (Real.sqrt 2)⁻¹
           from rfl, norm_vecFinTwo, inv_pow, Real.sq_sqrt zero_le_two]; norm_num⟩
-    pseudoRadialFun diagWulffFinTwo v.1 = 1 := by
+    pseudoRadialFun diagWulffFinTwo v.val = 1 := by
   intro v
   have hv_om : v ∈ omegaCone nonnegQuadrantFinTwo := by
     rw [mem_omegaCone, mem_interior_nonnegQuadrantFinTwo_iff]
@@ -1020,7 +1034,7 @@ theorem pseudoRadialFun_diagWulffFinTwo_posDiag :
     (Set.singleton_subset_iff.mpr mem_omegaDualCone_negDiagUnitFinTwo)
     continuousOn_const (fun _ _ ↦ zero_lt_one) hv_om
   rw [← diagWulffFinTwo_def, image_singleton, csInf_singleton, div_one] at hinv
-  have hinner : ⟪v.1, negDiagUnitFinTwo.1⟫ = -1 := by
+  have hinner : ⟪v.val, negDiagUnitFinTwo.val⟫ = -1 := by
     rw [PiLp.inner_apply, Fin.sum_univ_two]
     change (-(Real.sqrt 2)⁻¹) * (Real.sqrt 2)⁻¹ + (-(Real.sqrt 2)⁻¹) * (Real.sqrt 2)⁻¹ = -1
     rw [neg_mul, ← sq, inv_pow, Real.sq_sqrt zero_le_two]; norm_num
@@ -1063,9 +1077,9 @@ theorem euclideanHausdorffMeasure_innerFrontier_truncatedQuadrantFinTwo :
 of `1` over `omegaCone nonnegQuadrantFinTwo` equals `ENNReal.ofReal (Real.sqrt 2)`. -/
 theorem lintegral_omegaCone_truncatedQuadrantFinTwo :
     ∫⁻ v in omegaCone nonnegQuadrantFinTwo,
-      ENNReal.ofReal (pseudoRadialFun truncatedQuadrantFinTwo v.1 ^
+      ENNReal.ofReal (pseudoRadialFun truncatedQuadrantFinTwo v.val ^
         (finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1) /
-        |⟪v.1, (radialGaussMapPC truncatedQuadrantFinTwo v).1⟫|)
+        |⟪v.val, (radialGaussMapPC truncatedQuadrantFinTwo v).val⟫|)
       ∂(volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere = ENNReal.ofReal (Real.sqrt 2) := by
   have h := lintegral_innerFrontier_eq_lintegral_omegaCone isCPseudoCone_truncatedQuadrantFinTwo 1
   simp only [Pi.one_apply, one_mul, setLIntegral_one] at h
@@ -1075,9 +1089,9 @@ theorem lintegral_omegaCone_truncatedQuadrantFinTwo :
 integral of `1` over `omegaCone nonnegQuadrantFinTwo` equals `Real.sqrt 2`. -/
 theorem integral_omegaCone_truncatedQuadrantFinTwo :
     ∫ v in omegaCone nonnegQuadrantFinTwo,
-      pseudoRadialFun truncatedQuadrantFinTwo v.1 ^
+      pseudoRadialFun truncatedQuadrantFinTwo v.val ^
         (finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1) /
-        |⟪v.1, (radialGaussMapPC truncatedQuadrantFinTwo v).1⟫|
+        |⟪v.val, (radialGaussMapPC truncatedQuadrantFinTwo v).val⟫|
       ∂(volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere = Real.sqrt 2 := by
   have h := integral_innerFrontier_eq_integral_omegaCone isCPseudoCone_truncatedQuadrantFinTwo
     (fun _ ↦ (1 : ℝ))

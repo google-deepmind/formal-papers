@@ -25,6 +25,8 @@ proved strictly under standard Lean axioms on top of
 
 * S. Ball, G. Gamboa, and M. Lavrauw, *On additive MDS codes over small fields*,
   Adv. Math. Commun. **17**(4) (2023), 828–844.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,7 +145,7 @@ private theorem bgl_scalar_arc_bound {F I : Type*} [Field F] [Finite F] [Fintype
     (hli : ∀ t : Finset I, t.card = k → ∀ c : I → F,
       (∑ i ∈ t, c i • vvec i = 0) → ∀ i ∈ t, c i = 0)
     (d : Fin (k - 3) → I) (hd_inj : Function.Injective d)
-    (hd_val : ∀ m : Fin (k - 3), vvec (d m) = Pi.single ⟨m.1 + 3, by omega⟩ 1) :
+    (hd_val : ∀ m : Fin (k - 3), vvec (d m) = Pi.single ⟨m.val + 3, by omega⟩ 1) :
     Fintype.card I ≤ Nat.card F + k - 1 ∧
       (Odd (Nat.card F) → Fintype.card I ≤ Nat.card F + k - 2) := by
   classical
@@ -154,85 +156,86 @@ private theorem bgl_scalar_arc_bound {F I : Type*} [Field F] [Finite F] [Fintype
   have hcard_J : Fintype.card J = Fintype.card I - (k - 3) := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe, hD_card]
   let proj3 : (Fin k → F) →ₗ[F] (Fin 3 → F) :=
-    { toFun := fun x m ↦ x ⟨m.1, by omega⟩
+    { toFun := fun x m ↦ x ⟨m.val, by omega⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hproj3_ker : ∀ x : Fin k → F, proj3 x = 0 →
-      x = ∑ m : Fin (k - 3), x ⟨m.1 + 3, by omega⟩ • Pi.single ⟨m.1 + 3, by omega⟩ 1 :=
+      x = ∑ m : Fin (k - 3), x ⟨m.val + 3, by omega⟩ • Pi.single ⟨m.val + 3, by omega⟩ 1 :=
     fun x hx ↦ by
       ext j; rw [Finset.sum_apply]
-      by_cases hj3 : j.1 < 3
-      · have hxj : x j = 0 := congr_fun hx ⟨j.1, hj3⟩
+      by_cases hj3 : j.val < 3
+      · have hxj : x j = 0 := congr_fun hx ⟨j.val, hj3⟩
         rw [hxj, Finset.sum_eq_zero]
         intro m _
-        have hne : j ≠ ⟨m.1 + 3, by omega⟩ := fun h ↦ by
+        have hne : j ≠ ⟨m.val + 3, by omega⟩ := fun h ↦ by
           have := congr_arg Fin.val h; dsimp only at this; omega
         simp [Pi.single_eq_of_ne hne]
-      · let m0 : Fin (k - 3) := ⟨j.1 - 3, by omega⟩
+      · let m0 : Fin (k - 3) := ⟨j.val - 3, by omega⟩
         rw [Finset.sum_eq_single m0]
-        · have hm0 : (⟨m0.1 + 3, by omega⟩ : Fin k) = j := Fin.ext (by simp [m0]; omega)
+        · have hm0 : (⟨m0.val + 3, by omega⟩ : Fin k) = j := Fin.ext (by simp [m0]; omega)
           simp [hm0]
         · intro m _ hne
-          have hjne : j ≠ ⟨m.1 + 3, by omega⟩ := fun h ↦ hne (Fin.ext (by
+          have hjne : j ≠ ⟨m.val + 3, by omega⟩ := fun h ↦ hne (Fin.ext (by
             have := congr_arg Fin.val h; dsimp only [m0] at this ⊢; omega))
           simp [Pi.single_eq_of_ne hjne]
         · intro h; exact (h (Finset.mem_univ m0)).elim
   have hu_triple_li : ∀ (j₁ j₂ j₃ : J), j₁ ≠ j₂ → j₁ ≠ j₃ → j₂ ≠ j₃ →
-      LinearIndependent F ![proj3 (vvec j₁.1), proj3 (vvec j₂.1), proj3 (vvec j₃.1)] :=
+      LinearIndependent F ![proj3 (vvec j₁.val), proj3 (vvec j₂.val), proj3 (vvec j₃.val)] :=
     fun j₁ j₂ j₃ h12 h13 h23 ↦ by
       rw [Fintype.linearIndependent_iff]; intro a ha
-      set z := a 0 • vvec j₁.1 + a 1 • vvec j₂.1 + a 2 • vvec j₃.1
+      set z := a 0 • vvec j₁.val + a 1 • vvec j₂.val + a 2 • vvec j₃.val
       have hz_eq := hproj3_ker z
         (by simpa [z, map_add, map_smul, Fin.sum_univ_three, add_assoc] using ha)
-      let t : Finset I := insert j₁.1 (insert j₂.1 (insert j₃.1 D))
-      have h12' : j₂.1 ≠ j₁.1 := (Subtype.coe_ne_coe.mpr h12).symm
-      have h13' : j₃.1 ≠ j₁.1 := (Subtype.coe_ne_coe.mpr h13).symm
-      have h23' : j₃.1 ≠ j₂.1 := (Subtype.coe_ne_coe.mpr h23).symm
-      have h1_not : j₁.1 ∉ insert j₂.1 (insert j₃.1 D) := by
-        simp [h12'.symm, h13'.symm, j₁.2]
-      have h2_not : j₂.1 ∉ insert j₃.1 D := by simp [h23'.symm, j₂.2]
+      let t : Finset I := insert j₁.val (insert j₂.val (insert j₃.val D))
+      have h12' : j₂.val ≠ j₁.val := (Subtype.coe_ne_coe.mpr h12).symm
+      have h13' : j₃.val ≠ j₁.val := (Subtype.coe_ne_coe.mpr h13).symm
+      have h23' : j₃.val ≠ j₂.val := (Subtype.coe_ne_coe.mpr h23).symm
+      have h1_not : j₁.val ∉ insert j₂.val (insert j₃.val D) := by
+        simp [h12'.symm, h13'.symm, j₁.property]
+      have h2_not : j₂.val ∉ insert j₃.val D := by simp [h23'.symm, j₂.property]
       have ht_card : t.card = k := by
         rw [Finset.card_insert_of_notMem h1_not, Finset.card_insert_of_notMem h2_not,
-          Finset.card_insert_of_notMem j₃.2, hD_card]; omega
+          Finset.card_insert_of_notMem j₃.property, hD_card]; omega
       let c : I → F := fun i ↦
-        if i = j₁.1 then a 0
-        else if i = j₂.1 then a 1
-        else if i = j₃.1 then a 2
-        else if h : ∃ m : Fin (k - 3), d m = i then -(z ⟨h.choose.1 + 3, by omega⟩)
+        if i = j₁.val then a 0
+        else if i = j₂.val then a 1
+        else if i = j₃.val then a 2
+        else if h : ∃ m : Fin (k - 3), d m = i then -(z ⟨h.choose.val + 3, by omega⟩)
         else 0
       have hc_sum : ∑ i ∈ t, c i • vvec i = 0 := by
-        rw [Finset.sum_insert h1_not, Finset.sum_insert h2_not, Finset.sum_insert j₃.2]
+        rw [Finset.sum_insert h1_not, Finset.sum_insert h2_not, Finset.sum_insert j₃.property]
         have hD_sum : ∑ i ∈ D, c i • vvec i = -z := by
           rw [Finset.sum_image (fun _ _ _ _ h ↦ hd_inj h)]
           have hcong : ∑ m : Fin (k - 3), c (d m) • vvec (d m) =
-              -(∑ m : Fin (k - 3), z ⟨m.1 + 3, by omega⟩ • Pi.single ⟨m.1 + 3, by omega⟩ 1) := by
+              -(∑ m : Fin (k - 3), z ⟨m.val + 3, by omega⟩ • Pi.single ⟨m.val +
+                  3, by omega⟩ 1) := by
             rw [← Finset.sum_neg_distrib]
             refine Finset.sum_congr rfl fun m _ ↦ ?_
             have him : d m ∈ D := Finset.mem_image_of_mem _ (Finset.mem_univ m)
             have hex : ∃ m', d m' = d m := ⟨m, rfl⟩
-            have hne1 : d m ≠ j₁.1 := fun h ↦ j₁.2 (h ▸ him)
-            have hne2 : d m ≠ j₂.1 := fun h ↦ j₂.2 (h ▸ him)
-            have hne3 : d m ≠ j₃.1 := fun h ↦ j₃.2 (h ▸ him)
+            have hne1 : d m ≠ j₁.val := fun h ↦ j₁.property (h ▸ him)
+            have hne2 : d m ≠ j₂.val := fun h ↦ j₂.property (h ▸ him)
+            have hne3 : d m ≠ j₃.val := fun h ↦ j₃.property (h ▸ him)
             simp only [c, ite_eq_right hne1, ite_eq_right hne2, ite_eq_right hne3,
               dite_eq_left hex, hd_inj hex.choose_spec, hd_val, neg_smul]
           rw [hcong, ← hz_eq]
-        have hc1 : c j₁.1 = a 0 := ite_eq_left rfl
-        have hc2 : c j₂.1 = a 1 := by simp [c, h12']
-        have hc3 : c j₃.1 = a 2 := by simp [c, h13', h23']
+        have hc1 : c j₁.val = a 0 := ite_eq_left rfl
+        have hc2 : c j₂.val = a 1 := by simp [c, h12']
+        have hc3 : c j₃.val = a 2 := by simp [c, h13', h23']
         rw [hc1, hc2, hc3, hD_sum]; simp only [z]; abel
       have hall := hli t ht_card c hc_sum
-      have ha0 : a 0 = 0 := by simpa [c] using hall j₁.1 (Finset.mem_insert_self _ _)
+      have ha0 : a 0 = 0 := by simpa [c] using hall j₁.val (Finset.mem_insert_self _ _)
       have ha1 : a 1 = 0 := by
         simpa [c, h12'] using
-          hall j₂.1 (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+          hall j₂.val (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
       have ha2 : a 2 = 0 := by
         simpa [c, h13', h23'] using
-          hall j₃.1
+          hall j₃.val
             (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))
       intro m; fin_cases m <;> assumption
   have hq2 : 2 ≤ Nat.card F := Finite.one_lt_card
   by_cases hJ3 : 3 ≤ Fintype.card J
-  · have hu_ne0 : ∀ j : J, proj3 (vvec j.1) ≠ 0 := fun j ↦ by
+  · have hu_ne0 : ∀ j : J, proj3 (vvec j.val) ≠ 0 := fun j ↦ by
       obtain ⟨t, ht_sub, ht_card⟩ := Finset.exists_superset_card_eq
         (s := ({j} : Finset J)) (by simp : ({j} : Finset J).card ≤ 3) hJ3
       have hcard2 : (t.erase j).card = 2 := by
@@ -245,7 +248,7 @@ private theorem bgl_scalar_arc_bound {F I : Type*} [Field F] [Finite F] [Fintype
           h.symm
       exact (hu_triple_li j j₂ j₃ h12 h13 h23).ne_zero 0
     let p : J → Projectivization F (Fin 3 → F) := fun j ↦
-      Projectivization.mk F (proj3 (vvec j.1)) (hu_ne0 j)
+      Projectivization.mk F (proj3 (vvec j.val)) (hu_ne0 j)
     have hp_inj : Function.Injective p := fun j₁ j₂ h12 ↦ by
       by_contra hne
       obtain ⟨t, ht_sub, ht_card⟩ := Finset.exists_superset_card_eq
@@ -304,9 +307,9 @@ private theorem bgl_proj_ratio {F E V ι : Type*} [Field F] [Field E] [Algebra F
     (TEquiv : {r : ι // r ∉ S₀} → Fin k → (π (s (Fin.last k)) ≃ₗ[F] π (s (Fin.last k))))
     (hTEquiv : ∀ r j w, TEquiv r j w = T r j w)
     (hT_mem : ∀ (r : {r : ι // r ∉ S₀}) (w : π (s (Fin.last k))),
-      Φ (fun j ↦ T r j w) ∈ π r.1)
+      Φ (fun j ↦ T r j w) ∈ π r.val)
     (hT_repr : ∀ (r : {r : ι // r ∉ S₀}) (v : V),
-      v ∈ π r.1 → ∃ w : π (s (Fin.last k)), Φ.symm v = fun j ↦ T r j w)
+      v ∈ π r.val → ∃ w : π (s (Fin.last k)), Φ.symm v = fun j ↦ T r j w)
     (a b : Fin k) (hab : a ≠ b) :
     ∃ ψ : E →ₐ[F] Module.End F (π (s (Fin.last k))),
       ∀ r : {r : ι // r ∉ S₀}, T r a * (TEquiv r b).symm.toLinearMap ∈ Set.range ψ := by
@@ -360,7 +363,7 @@ private theorem bgl_proj_ratio {F E V ι : Type*} [Field F] [Field E] [Algebra F
     (by simp [A, Fin.castSucc_injective k |>.eq_iff, hs_inj.eq_iff])
     (by simp [A, Fin.castSucc_injective k |>.eq_iff, hs_inj.eq_iff])
     (by simp [A, hs_inj.eq_iff, Fin.castSucc_ne_last])
-    ?_ ?_ ?_ (fun r : R ↦ r.1) (fun r h ↦ r.2 (hAS₀ h))
+    ?_ ?_ ?_ (fun r : R ↦ r.val) (fun r h ↦ r.property (hAS₀ h))
     (fun r ↦ T r a * (TEquiv r b).symm.toLinearMap) ?_
   · ext ⟨u, w⟩; simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.inl_apply]
     exact ⟨fun ⟨v, hv, hqv⟩ ↦ ⟨Φ.symm v a, by
@@ -383,7 +386,7 @@ private theorem bgl_proj_ratio {F E V ι : Type*} [Field F] [Field E] [Algebra F
         have h2 : Φ.symm v b = w := congr_arg Prod.snd hqv
         exact Prod.ext
           (((hΦ_mem_diag v).mp hv a).trans ((hΦ_mem_diag v).mp hv b).symm ▸ h1) h2⟩,
-      fun ⟨x, hx⟩ ↦ ⟨(x : V), x.2, by simpa [q, ← hΦ_diag x] using hx⟩⟩
+      fun ⟨x, hx⟩ ↦ ⟨(x : V), x.property, by simpa [q, ← hΦ_diag x] using hx⟩⟩
   · intro r; ext ⟨u, w⟩
     simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.prod_apply, Function.prod_apply,
       LinearMap.id_apply]
@@ -393,7 +396,7 @@ private theorem bgl_proj_ratio {F E V ι : Type*} [Field F] [Field E] [Algebra F
       have h1 : Φ.symm v a = u := congr_arg Prod.fst hqv
       have h2 : Φ.symm v b = w := congr_arg Prod.snd hqv
       have h3 : (T r a * (TEquiv r b).symm.toLinearMap) (T r b x) = T r a x := by
-        rw [mul_apply_eq_comp, LinearEquiv.coe_coe,
+        rw [mul_apply_eq_comp, LinearEquiv.coe_toLinearMap,
           ← hTEquiv r b x, (TEquiv r b).symm_apply_apply]
       exact Prod.ext (h3.trans (congr_fun hx a ▸ h1)) (congr_fun hx b ▸ h2)
     · rintro ⟨y, hy⟩
@@ -421,9 +424,9 @@ private theorem bgl_proj_shift {F E V ι : Type*} [Field F] [Field E] [Algebra F
     (T : {r : ι // r ∉ S₀} → Fin k → Module.End F (π (s (Fin.last k))))
     (hT_zero : ∀ r : {r : ι // r ∉ S₀}, T r k0 = 1)
     (hT_mem : ∀ (r : {r : ι // r ∉ S₀}) (w : π (s (Fin.last k))),
-      Φ (fun j ↦ T r j w) ∈ π r.1)
+      Φ (fun j ↦ T r j w) ∈ π r.val)
     (hT_repr : ∀ (r : {r : ι // r ∉ S₀}) (v : V),
-      v ∈ π r.1 → ∃ w : π (s (Fin.last k)), Φ.symm v = fun j ↦ T r j w)
+      v ∈ π r.val → ∃ w : π (s (Fin.last k)), Φ.symm v = fun j ↦ T r j w)
     (TSubOneEquiv : {r : ι // r ∉ S₀} → ∀ (j : Fin k), j ≠ k0 →
       (π (s (Fin.last k)) ≃ₗ[F] π (s (Fin.last k))))
     (hTSubOne : ∀ r j hj w, TSubOneEquiv r j hj w = (T r j - 1) w)
@@ -490,7 +493,7 @@ private theorem bgl_proj_shift {F E V ι : Type*} [Field F] [Field E] [Algebra F
       rw [hdecomp]
       refine Submodule.add_mem _
         (Submodule.mem_iSup_of_mem (s (Fin.last k))
-          (Submodule.mem_iSup_of_mem (Finset.mem_insert_self _ _) wv.2))
+          (Submodule.mem_iSup_of_mem (Finset.mem_insert_self _ _) wv.property))
         (Submodule.sum_mem _ fun l hl ↦ Submodule.mem_iSup_of_mem (s l.castSucc)
           (Submodule.mem_iSup_of_mem (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hl))
             (hΦ_single_mem l _)))
@@ -514,7 +517,7 @@ private theorem bgl_proj_shift {F E V ι : Type*} [Field F] [Field E] [Algebra F
     (by simp [A, B, hs_inj.eq_iff, Fin.castSucc_ne_last, Fin.castSucc_injective k |>.eq_iff])
     (by simp [A, B, hs_inj.eq_iff, Fin.castSucc_ne_last, Fin.castSucc_injective k |>.eq_iff])
     (by simp [A, B, hs_inj.eq_iff, Fin.castSucc_ne_last, Fin.castSucc_injective k |>.eq_iff])
-    ?_ ?_ ?_ (fun r : R ↦ r.1) (fun r h ↦ r.2 (hAS₀ h))
+    ?_ ?_ ?_ (fun r : R ↦ r.val) (fun r h ↦ r.property (hAS₀ h))
     (fun r ↦ (T r a - 1) * (TSubOneEquiv r b hb).symm.toLinearMap) ?_
   · ext ⟨u, w⟩; simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.inl_apply]
     exact ⟨fun ⟨v, hv, hqv⟩ ↦ ⟨Φ.symm v a, by
@@ -559,7 +562,7 @@ private theorem bgl_proj_shift {F E V ι : Type*} [Field F] [Field E] [Algebra F
         simpa [hT_zero] using congr_arg₂ (· - ·) (congr_fun hx b) (congr_fun hx k0)
       have h3 : ((T r a - 1) * (TSubOneEquiv r b hb).symm.toLinearMap) ((T r b - 1) x) =
           (T r a - 1) x := by
-        rw [mul_apply_eq_comp, LinearEquiv.coe_coe,
+        rw [mul_apply_eq_comp, LinearEquiv.coe_toLinearMap,
           ← hTSubOne r b hb x, (TSubOneEquiv r b hb).symm_apply_apply]
       have hfst : Φ.symm v a - Φ.symm v k0 = u := congr_arg Prod.fst hqv
       have hsnd : Φ.symm v b - Φ.symm v k0 = w := congr_arg Prod.snd hqv
@@ -597,9 +600,9 @@ private theorem bgl_spread_of_algHom {F E V ι : Type*} [Field F] [Field E] [Alg
     (T : {r : ι // r ∉ S₀} → Fin k → Module.End F (π (s (Fin.last k))))
     (hT_zero : ∀ r : {r : ι // r ∉ S₀}, T r k0 = 1)
     (hT_mem : ∀ (r : {r : ι // r ∉ S₀}) (w : π (s (Fin.last k))),
-      Φ (fun j ↦ T r j w) ∈ π r.1)
+      Φ (fun j ↦ T r j w) ∈ π r.val)
     (hT_repr : ∀ (r : {r : ι // r ∉ S₀}) (v : V),
-      v ∈ π r.1 → ∃ w : π (s (Fin.last k)), Φ.symm v = fun j ↦ T r j w)
+      v ∈ π r.val → ∃ w : π (s (Fin.last k)), Φ.symm v = fun j ↦ T r j w)
     (ψ : E →ₐ[F] Module.End F (π (s (Fin.last k))))
     (hψ : ∀ (r : {r : ι // r ∉ S₀}) (j : Fin k), T r j ∈ Set.range ψ) :
     ∃ S : Set (Submodule F V), IsDesarguesianSpread E k S ∧ Set.range π ⊆ S := by
@@ -637,7 +640,7 @@ private theorem bgl_spread_of_algHom {F E V ι : Type*} [Field F] [Field E] [Alg
       · rintro ⟨_, ⟨α, rfl⟩, rfl⟩
         have h1 : (fun _ : Fin k ↦ eW (α * 1)) = fun _ ↦ eW α := by simp
         change Φ (fun _ ↦ eW (α * 1)) ∈ W
-        rw [h1, hΦ_diag]; exact (eW α).2
+        rw [h1, hΦ_diag]; exact (eW α).property
       · intro hv
         refine ⟨eW.symm ⟨v, hv⟩ • (fun _ ↦ 1), ⟨eW.symm ⟨v, hv⟩, rfl⟩, ?_⟩
         change Φ (fun _ ↦ eW (eW.symm ⟨v, hv⟩ * 1)) = v
@@ -681,7 +684,7 @@ private theorem bgl_spread_of_algHom {F E V ι : Type*} [Field F] [Field E] [Alg
       have h1 : (fun j ↦ eW (β * α j)) = fun j ↦ T r j (eW β) := funext fun j ↦ by
         change ψ (β * α j) w₀ = T r j (ψ β w₀)
         rw [mul_comm, map_mul, mul_apply_eq_comp, hα j]
-      change Φ (fun j ↦ eW (β * α j)) ∈ π r.1; rw [h1]; exact hT_mem r (eW β)
+      change Φ (fun j ↦ eW (β * α j)) ∈ π r.val; rw [h1]; exact hT_mem r (eW β)
     · intro hv; obtain ⟨w, hw⟩ := hT_repr r v hv
       let β : E := eW.symm w
       refine ⟨β • α, ⟨β, rfl⟩, ?_⟩
@@ -721,7 +724,7 @@ private theorem bgl_coord_pair {F E W R : Type*} [Field F] [Field E] [Algebra F 
   obtain ⟨ψ₄, hψ₄⟩ := hproj_shift
   have hmul_inv : ∀ r : R, (TbEquiv r).symm.toLinearMap * Tb r = 1 := fun r ↦
     LinearMap.ext fun w ↦ by
-      rw [mul_apply_eq_comp, LinearEquiv.coe_coe,
+      rw [mul_apply_eq_comp, LinearEquiv.coe_toLinearMap,
         ← hTbEquiv r w, (TbEquiv r).symm_apply_apply, one_apply_eq_self]
   have hiff : ∀ r : R, bglIsScalar (Ta r) ↔ bglIsScalar (Tb r) := fun r ↦ by
     constructor
@@ -731,7 +734,7 @@ private theorem bgl_coord_pair {F E W R : Type*} [Field F] [Field E] [Algebra F 
       have hβ0 : β ≠ 0 := fun h ↦ hnsb ⟨0, by rw [← hβ, h, map_zero, zero_smul]⟩
       have hinv_eq : (TbEquiv r).symm.toLinearMap = ψb β⁻¹ := LinearMap.ext fun w ↦ by
         apply (TbEquiv r).injective
-        rw [LinearEquiv.coe_coe, (TbEquiv r).apply_symm_apply, hTbEquiv]
+        rw [LinearEquiv.coe_toLinearMap, (TbEquiv r).apply_symm_apply, hTbEquiv]
         rw [← hβ, ← mul_apply_eq_comp, ← map_mul,
           mul_inv_cancel₀ hβ0, map_one, one_apply_eq_self]
       have hmem_both : Ta r * (TbEquiv r).symm.toLinearMap ∈ Set.range ψb := by
@@ -759,7 +762,7 @@ private theorem bgl_coord_pair {F E W R : Type*} [Field F] [Field E] [Algebra F 
       have hinv_eq : (TbEquiv r).symm.toLinearMap = c⁻¹ • (1 : Module.End F W) :=
         LinearMap.ext fun w ↦ by
           apply (TbEquiv r).injective
-          rw [LinearEquiv.coe_coe, (TbEquiv r).apply_symm_apply, hTbEquiv]
+          rw [LinearEquiv.coe_toLinearMap, (TbEquiv r).apply_symm_apply, hTbEquiv]
           rw [hc, LinearMap.smul_apply, LinearMap.smul_apply, one_apply_eq_self,
             smul_smul, mul_inv_cancel₀ hc0, one_smul, one_apply_eq_self]
       obtain ⟨α, hα⟩ := hψa r
@@ -797,14 +800,14 @@ private theorem bgl_coord_pair {F E W R : Type*} [Field F] [Field E] [Algebra F 
       (TbEquiv r).symm.toLinearMap = ψb β⁻¹ := fun r β hβ hβ0 ↦
     LinearMap.ext fun w ↦ by
       apply (TbEquiv r).injective
-      rw [LinearEquiv.coe_coe, (TbEquiv r).apply_symm_apply, hTbEquiv]
+      rw [LinearEquiv.coe_toLinearMap, (TbEquiv r).apply_symm_apply, hTbEquiv]
       rw [← hβ, ← mul_apply_eq_comp, ← map_mul,
         mul_inv_cancel₀ hβ0, map_one, one_apply_eq_self]
   have hinv_bm : ∀ (r : R) (β : E), ψb β = Tb r → β - 1 ≠ 0 →
       (TbSubOneEquiv r).symm.toLinearMap = ψb (β - 1)⁻¹ := fun r β hβ hβ0 ↦
     LinearMap.ext fun w ↦ by
       apply (TbSubOneEquiv r).injective
-      rw [LinearEquiv.coe_coe, (TbSubOneEquiv r).apply_symm_apply, hTbSubOne]
+      rw [LinearEquiv.coe_toLinearMap, (TbSubOneEquiv r).apply_symm_apply, hTbSubOne]
       rw [← hβ, ← map_one ψb, ← map_sub,
         ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel₀ hβ0, map_one, one_apply_eq_self]
   have hβ₁0 : β₁ ≠ 0 := fun h ↦ hB₁ns ⟨0, by simp [h]⟩
@@ -843,9 +846,9 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
   have : FiniteDimensional F V := Module.finite_of_finrank_pos (by omega)
   have : FiniteDimensional F E := Module.finite_of_finrank_pos (by omega)
   let eS : Fin (k + 1) ≃ S₀ := (Fintype.equivFinOfCardEq (by simp [hS₀])).symm
-  let s : Fin (k + 1) → ι := fun j ↦ (eS j).1
+  let s : Fin (k + 1) → ι := fun j ↦ (eS j).val
   have hs_inj : Function.Injective s := fun a b h ↦ eS.injective (Subtype.ext h)
-  have hs_mem : ∀ j : Fin (k + 1), s j ∈ S₀ := fun j ↦ (eS j).2
+  have hs_mem : ∀ j : Fin (k + 1), s j ∈ S₀ := fun j ↦ (eS j).property
   have hs_range : ∀ i ∈ S₀, ∃ j : Fin (k + 1), s j = i := fun i hi ↦
     ⟨eS.symm ⟨i, hi⟩, congr_arg Subtype.val (eS.apply_symm_apply ⟨i, hi⟩)⟩
   let W := π (s (Fin.last k))
@@ -871,7 +874,7 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
     have hv_mem : ∀ i ∈ sk, v i ∈ π i := fun i hi ↦ by
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
       rw [hv_eq j]
-      exact (f j).2
+      exact (f j).property
     have hv_sum : ∑ i ∈ sk, v i = 0 := by
       rw [Finset.sum_image (fun a _ b _ h ↦ Fin.castSucc_injective k (hs_inj h))]
       convert hf using 1
@@ -910,10 +913,10 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
         rw [hw_sum]
         refine Submodule.sum_mem _ fun l hl ↦ Submodule.mem_iSup_of_mem (s l.castSucc) ?_
         rw [Finset.erase_insert hnot_in]
-        exact Submodule.mem_iSup_of_mem (Finset.mem_image_of_mem _ hl) (e₀.symm (w : V) l).2
+        exact Submodule.mem_iSup_of_mem (Finset.mem_image_of_mem _ hl) (e₀.symm (w : V) l).property
       exact Subtype.ext (Submodule.disjoint_def.mp
         (bgl_disjoint_iSup_of_pseudoArc hπ hsj_card (Finset.mem_insert_self _ _))
-          (w : V) w.2 hw_mem)
+          (w : V) w.property hw_mem)
   let pEquiv (j : Fin k) : W ≃ₗ[F] π (s j.castSucc) := LinearEquiv.ofBijective (p j)
     ⟨hp_inj j, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (hW.trans (hdim _).symm)).mp (hp_inj j)⟩
@@ -926,7 +929,7 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
     · intro l _ hlj; simp [Pi.single_eq_of_ne hlj]
     · intro h; exact (h (Finset.mem_univ j)).elim
   have hΦ_single_mem : ∀ (j : Fin k) (w : W), Φ (Pi.single j w) ∈ π (s j.castSucc) :=
-    fun j w ↦ by rw [hΦ_single]; exact (pEquiv j w).2
+    fun j w ↦ by rw [hΦ_single]; exact (pEquiv j w).property
   have hΦ_coord : ∀ (j : Fin k) (v : V), v ∈ π (s j.castSucc) ↔ ∀ l ≠ j, Φ.symm v l = 0 :=
     fun j v ↦ ⟨fun hv l hlj ↦ by
       have hv_eq : Φ (Pi.single j ((pEquiv j).symm ⟨v, hv⟩)) = v := by
@@ -940,7 +943,7 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
         · subst hlj; simp
         · simp [Pi.single_eq_of_ne hlj, hv l hlj]
       have : v = Φ (Pi.single j (Φ.symm v j)) := by rw [← hsym, Φ.apply_symm_apply]
-      rw [this, hΦ_single]; exact (pEquiv j _).2⟩
+      rw [this, hΦ_single]; exact (pEquiv j _).property⟩
   let k0 : Fin k := ⟨0, by omega⟩
   have hΦ_mem_diag : ∀ v : V, v ∈ W ↔ ∀ j : Fin k, Φ.symm v j = Φ.symm v k0 := fun v ↦
     ⟨fun hv j ↦ by
@@ -950,27 +953,27 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
     fun hv ↦ by
       have hsym : Φ.symm v = fun _ ↦ Φ.symm v k0 := funext hv
       have : v = (Φ.symm v k0 : V) := by rw [← hΦ_diag, ← hsym, Φ.apply_symm_apply]
-      rw [this]; exact (Φ.symm v k0).2⟩
+      rw [this]; exact (Φ.symm v k0).property⟩
   let R := {r : ι // r ∉ S₀}
   have hq_inj : ∀ (r : R) (j : Fin k),
-      Function.Injective (fun v : π r.1 ↦ Φ.symm (v : V) j) := fun r j v₁ v₂ h12 ↦ by
+      Function.Injective (fun v : π r.val ↦ Φ.symm (v : V) j) := fun r j v₁ v₂ h12 ↦ by
     dsimp only at h12
-    have hv : Φ.symm ((v₁ - v₂ : π r.1) : V) j = 0 := by
+    have hv : Φ.symm ((v₁ - v₂ : π r.val) : V) j = 0 := by
       change Φ.symm ((v₁ : V) - (v₂ : V)) j = 0; rw [map_sub, Pi.sub_apply, h12, sub_self]
-    let sr : Finset ι := insert r.1 ((Finset.univ.erase j).image (fun l : Fin k ↦ s l.castSucc))
-    have hnot_in : r.1 ∉ (Finset.univ.erase j).image (fun l : Fin k ↦ s l.castSucc) := by
+    let sr : Finset ι := insert r.val ((Finset.univ.erase j).image (fun l : Fin k ↦ s l.castSucc))
+    have hnot_in : r.val ∉ (Finset.univ.erase j).image (fun l : Fin k ↦ s l.castSucc) := by
       intro h
       obtain ⟨l, _, hl⟩ := Finset.mem_image.mp h
-      exact r.2 (hl ▸ hs_mem l.castSucc)
+      exact r.property (hl ▸ hs_mem l.castSucc)
     have hsr_card : sr.card = k := by
       rw [Finset.card_insert_of_notMem hnot_in,
         Finset.card_image_of_injective _ (fun a b h ↦ Fin.castSucc_injective k (hs_inj h)),
         Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]; omega
-    have hmem : ((v₁ - v₂ : π r.1) : V) ∈ ⨆ i ∈ sr.erase r.1, π i := by
-      have hdecomp : ((v₁ - v₂ : π r.1) : V) =
-          ∑ l ∈ Finset.univ.erase j, Φ (Pi.single l (Φ.symm ((v₁ - v₂ : π r.1) : V) l)) := by
-        have h1 : Φ.symm ((v₁ - v₂ : π r.1) : V) =
-            ∑ l : Fin k, Pi.single l (Φ.symm ((v₁ - v₂ : π r.1) : V) l) := by
+    have hmem : ((v₁ - v₂ : π r.val) : V) ∈ ⨆ i ∈ sr.erase r.val, π i := by
+      have hdecomp : ((v₁ - v₂ : π r.val) : V) =
+          ∑ l ∈ Finset.univ.erase j, Φ (Pi.single l (Φ.symm ((v₁ - v₂ : π r.val) : V) l)) := by
+        have h1 : Φ.symm ((v₁ - v₂ : π r.val) : V) =
+            ∑ l : Fin k, Pi.single l (Φ.symm ((v₁ - v₂ : π r.val) : V) l) := by
           ext m; simp [Finset.sum_apply, Pi.single_apply]
         have h2 := congr_arg Φ h1
         rw [Φ.apply_symm_apply, map_sum, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j),
@@ -981,41 +984,42 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
       exact Submodule.mem_iSup_of_mem (Finset.mem_image_of_mem _ hl) (hΦ_single_mem l _)
     exact sub_eq_zero.mp (Subtype.ext (Submodule.disjoint_def.mp
       (bgl_disjoint_iSup_of_pseudoArc hπ hsr_card (Finset.mem_insert_self _ _))
-      ((v₁ - v₂ : π r.1) : V) (v₁ - v₂).2 hmem))
-  let q₀Equiv (r : R) : π r.1 ≃ₗ[F] W :=
-    let q₀_lin : π r.1 →ₗ[F] W := (LinearMap.proj k0).comp (Φ.symm.toLinearMap.comp (π r.1).subtype)
+      ((v₁ - v₂ : π r.val) : V) (v₁ - v₂).property hmem))
+  let q₀Equiv (r : R) : π r.val ≃ₗ[F] W :=
+    let q₀_lin : π r.val →ₗ[F] W :=
+        (LinearMap.proj k0).comp (Φ.symm.toLinearMap.comp (π r.val).subtype)
     LinearEquiv.ofBijective q₀_lin
       ⟨hq_inj r k0, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-        ((hdim r.1).trans hW.symm)).mp (hq_inj r k0)⟩
+        ((hdim r.val).trans hW.symm)).mp (hq_inj r k0)⟩
   let T (r : R) (j : Fin k) : Module.End F W :=
     (LinearMap.proj j).comp
-      (Φ.symm.toLinearMap.comp ((π r.1).subtype.comp (q₀Equiv r).symm.toLinearMap))
+      (Φ.symm.toLinearMap.comp ((π r.val).subtype.comp (q₀Equiv r).symm.toLinearMap))
   have hT_zero : ∀ r : R, T r k0 = 1 := fun r ↦ LinearMap.ext fun w ↦
     (q₀Equiv r).apply_symm_apply w
-  have hT_mem : ∀ (r : R) (w : W), Φ (fun j ↦ T r j w) ∈ π r.1 := fun r w ↦ by
-    have : (fun j ↦ T r j w) = Φ.symm (((q₀Equiv r).symm w : π r.1) : V) := rfl
-    rw [this, Φ.apply_symm_apply]; exact ((q₀Equiv r).symm w).2
-  have hT_repr : ∀ (r : R) (v : V), v ∈ π r.1 → ∃ w : W, Φ.symm v = fun j ↦ T r j w :=
+  have hT_mem : ∀ (r : R) (w : W), Φ (fun j ↦ T r j w) ∈ π r.val := fun r w ↦ by
+    have : (fun j ↦ T r j w) = Φ.symm (((q₀Equiv r).symm w : π r.val) : V) := rfl
+    rw [this, Φ.apply_symm_apply]; exact ((q₀Equiv r).symm w).property
+  have hT_repr : ∀ (r : R) (v : V), v ∈ π r.val → ∃ w : W, Φ.symm v = fun j ↦ T r j w :=
     fun r v hv ↦ ⟨q₀Equiv r ⟨v, hv⟩, funext fun j ↦ by
-      change Φ.symm v j = Φ.symm (((q₀Equiv r).symm (q₀Equiv r ⟨v, hv⟩) : π r.1) : V) j
+      change Φ.symm v j = Φ.symm (((q₀Equiv r).symm (q₀Equiv r ⟨v, hv⟩) : π r.val) : V) j
       rw [(q₀Equiv r).symm_apply_apply]⟩
   have hT_inj : ∀ (r : R) (j : Fin k), Function.Injective (T r j) := fun r j w₁ w₂ h ↦
     (q₀Equiv r).symm.injective (hq_inj r j h)
   let TEquiv (r : R) (j : Fin k) : W ≃ₗ[F] W := LinearEquiv.ofBijective (T r j)
     ⟨hT_inj r j, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp (hT_inj r j)⟩
-  have hT_diff_zero : ∀ (r : R) (i₂ : ι) (hi₂ : i₂ ≠ r.1)
+  have hT_diff_zero : ∀ (r : R) (i₂ : ι) (hi₂ : i₂ ≠ r.val)
       (hi₂_not : i₂ ∉ Finset.univ.image (fun l : Fin k ↦ s l.castSucc))
       (j : Fin k) (hj : j ≠ k0) (w : W) (f₂ : Fin k → W)
       (hf₂_mem : Φ f₂ ∈ π i₂) (hf₂_0 : f₂ k0 = w) (hf₂_j : f₂ j = T r j w), w = 0 :=
     fun r i₂ hi₂ hi₂_not j hj w f₂ hf₂_mem hf₂_0 hf₂_j ↦ by
       let B : Finset (Fin k) := (Finset.univ.erase k0).erase j
-      let s' : Finset ι := insert r.1 (insert i₂ (B.image (fun l : Fin k ↦ s l.castSucc)))
+      let s' : Finset ι := insert r.val (insert i₂ (B.image (fun l : Fin k ↦ s l.castSucc)))
       have hnot1 : i₂ ∉ B.image (fun l : Fin k ↦ s l.castSucc) := fun h ↦ by
         obtain ⟨l, _, rfl⟩ := Finset.mem_image.mp h
         exact hi₂_not (Finset.mem_image_of_mem _ (Finset.mem_univ l))
-      have hnot2 : r.1 ∉ insert i₂ (B.image (fun l : Fin k ↦ s l.castSucc)) := by
+      have hnot2 : r.val ∉ insert i₂ (B.image (fun l : Fin k ↦ s l.castSucc)) := by
         simp only [Finset.mem_insert, Finset.mem_image, not_or, not_exists, not_and]
-        exact ⟨hi₂.symm, fun l _ hl ↦ r.2 (hl ▸ hs_mem _)⟩
+        exact ⟨hi₂.symm, fun l _ hl ↦ r.property (hl ▸ hs_mem _)⟩
       have hs'_card : s'.card = k := by
         rw [Finset.card_insert_of_notMem hnot2, Finset.card_insert_of_notMem hnot1,
           Finset.card_image_of_injective _ (fun a b h ↦ Fin.castSucc_injective k (hs_inj h)),
@@ -1034,7 +1038,7 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
         have hsub : f_diff = (fun l ↦ T r l w) - f₂ := rfl
         rw [hsub, map_sub] at h2
         exact h2
-      have hmem : Φ (fun l ↦ T r l w) ∈ ⨆ i ∈ s'.erase r.1, π i := by
+      have hmem : Φ (fun l ↦ T r l w) ∈ ⨆ i ∈ s'.erase r.val, π i := by
         rw [eq_add_of_sub_eq' hdecomp, Finset.erase_insert hnot2]
         refine Submodule.add_mem _
           (Submodule.mem_iSup_of_mem i₂
@@ -1049,18 +1053,18 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
   have hT_sub_one_inj : ∀ (r : R) (j : Fin k), j ≠ k0 →
       Function.Injective (T r j - (1 : Module.End F W)) := fun r j hj ↦
     (injective_iff_map_eq_zero _).mpr fun w hw ↦
-      hT_diff_zero r (s (Fin.last k)) (fun h ↦ r.2 (h ▸ hs_mem _))
+      hT_diff_zero r (s (Fin.last k)) (fun h ↦ r.property (h ▸ hs_mem _))
         (by simp [hs_inj.eq_iff, Fin.castSucc_ne_last]) j hj w (fun _ ↦ w)
-        (by rw [hΦ_diag]; exact w.2) rfl (sub_eq_zero.mp hw).symm
+        (by rw [hΦ_diag]; exact w.property) rfl (sub_eq_zero.mp hw).symm
   let TSubOneEquiv (r : R) (j : Fin k) (hj : j ≠ k0) : W ≃ₗ[F] W :=
     LinearEquiv.ofBijective (T r j - 1)
       ⟨hT_sub_one_inj r j hj,
         (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp (hT_sub_one_inj r j hj)⟩
   have hT_ne_of_ne : ∀ (r₁ r₂ : R), r₁ ≠ r₂ → ∀ (j : Fin k), j ≠ k0 → T r₁ j ≠ T r₂ j :=
     fun r₁ r₂ hne j hj heq ↦ hw₀ <|
-      hT_diff_zero r₁ r₂.1 (fun h ↦ hne (Subtype.ext h.symm))
+      hT_diff_zero r₁ r₂.val (fun h ↦ hne (Subtype.ext h.symm))
         (by simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-            intro l hl; exact r₂.2 (hl ▸ hs_mem _))
+            intro l hl; exact r₂.property (hl ▸ hs_mem _))
         j hj w₀ (fun l ↦ T r₂ l w₀) (hT_mem r₂ w₀) (by simp [hT_zero]) (by simp [heq])
   have hproj_ratio : ∀ (a b : Fin k), a ≠ b →
       ∃ ψ : E →ₐ[F] Module.End F W,
@@ -1073,7 +1077,7 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
     refine ⟨ψ, fun r ↦ ?_⟩
     have hinv1 : (TEquiv r k0).symm.toLinearMap = 1 := LinearMap.ext fun w ↦ by
       apply (TEquiv r k0).injective
-      rw [LinearEquiv.coe_coe, (TEquiv r k0).apply_symm_apply]
+      rw [LinearEquiv.coe_toLinearMap, (TEquiv r k0).apply_symm_apply]
       change w = T r k0 w
       rw [hT_zero, one_apply_eq_self]
     simpa [hinv1] using hψ r
@@ -1145,46 +1149,47 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
         have hra_j := (hpair_ja.1 ra).not.mpr hra
         by_contra hr_j; exact hne_r (hpair_ja.2 r ra hr_j hra_j)
   obtain ⟨rstar, hrstar⟩ := hex_rstar
-  let I := {i : ι // i ≠ rstar.1}
+  let I := {i : ι // i ≠ rstar.val}
   have hcard_I : Fintype.card I = Fintype.card ι - 1 := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
   let coeff (r : R) (hr : r ≠ rstar) (j : Fin k) : F := (hrstar r hr j).choose
   have hcoeff : ∀ (r : R) (hr : r ≠ rstar) (j : Fin k),
       T r j = coeff r hr j • (1 : Module.End F W) := fun r hr j ↦ (hrstar r hr j).choose_spec
   let vvec : I → (Fin k → F) := fun i ↦
-    if h : i.1 ∈ S₀ then
-      Fin.lastCases (fun _ ↦ (1 : F)) (fun m ↦ Pi.single m 1) (eS.symm ⟨i.1, h⟩)
-    else fun j ↦ coeff ⟨i.1, h⟩ (fun heq ↦ i.2 (congr_arg Subtype.val heq)) j
-  have hvvec_mem : ∀ (i : I) (c : F), Φ (fun j ↦ (c * vvec i j) • w₀) ∈ π i.1 := fun i c ↦ by
-    by_cases h : i.1 ∈ S₀
+    if h : i.val ∈ S₀ then
+      Fin.lastCases (fun _ ↦ (1 : F)) (fun m ↦ Pi.single m 1) (eS.symm ⟨i.val, h⟩)
+    else fun j ↦ coeff ⟨i.val, h⟩ (fun heq ↦ i.property (congr_arg Subtype.val heq)) j
+  have hvvec_mem : ∀ (i : I) (c : F), Φ (fun j ↦ (c * vvec i j) • w₀) ∈ π i.val := fun i c ↦ by
+    by_cases h : i.val ∈ S₀
     · simp only [vvec, dite_eq_left h]
-      set idx := eS.symm ⟨i.1, h⟩
-      rw [← show s idx = i.1 from congr_arg Subtype.val (eS.apply_symm_apply ⟨i.1, h⟩)]
+      set idx := eS.symm ⟨i.val, h⟩
+      rw [← show s idx = i.val from congr_arg Subtype.val (eS.apply_symm_apply ⟨i.val, h⟩)]
       refine Fin.lastCases ?_ (fun m ↦ ?_) idx
-      · simp only [Fin.lastCases_last, mul_one, hΦ_diag]; exact Submodule.smul_mem _ c w₀.2
+      · simp only [Fin.lastCases_last, mul_one, hΦ_diag]; exact Submodule.smul_mem _ c w₀.property
       · simp only [Fin.lastCases_castSucc]
         have h1 : (fun j ↦ (c * (Pi.single m (1 : F) : Fin k → F) j) • w₀) =
             Pi.single m (c • w₀) := funext fun j ↦ by
           by_cases hjm : j = m
           · subst hjm; simp
           · simp [Pi.single_eq_of_ne hjm]
-        rw [h1, hΦ_single]; exact (pEquiv m _).2
+        rw [h1, hΦ_single]; exact (pEquiv m _).property
     · simp only [vvec, dite_eq_right h]
-      have h1 : (fun j ↦ (c * coeff ⟨i.1, h⟩ (fun heq ↦ i.2 (congr_arg Subtype.val heq)) j) • w₀) =
-          fun j ↦ T ⟨i.1, h⟩ j (c • w₀) := funext fun j ↦ by
-        rw [hcoeff ⟨i.1, h⟩ (fun heq ↦ i.2 (congr_arg Subtype.val heq)) j,
+      have h1 : (fun j ↦ (c * coeff ⟨i.val, h⟩ (fun heq ↦ i.property
+          (congr_arg Subtype.val heq)) j) • w₀) =
+          fun j ↦ T ⟨i.val, h⟩ j (c • w₀) := funext fun j ↦ by
+        rw [hcoeff ⟨i.val, h⟩ (fun heq ↦ i.property (congr_arg Subtype.val heq)) j,
           LinearMap.smul_apply, one_apply_eq_self, smul_smul, mul_comm]
-      rw [h1]; exact hT_mem ⟨i.1, h⟩ (c • w₀)
+      rw [h1]; exact hT_mem ⟨i.val, h⟩ (c • w₀)
   have hvvec_ne : ∀ i : I, vvec i ≠ 0 := fun i h0 ↦ by
-    by_cases h : i.1 ∈ S₀
+    by_cases h : i.val ∈ S₀
     · simp only [vvec, dite_eq_left h] at h0
       refine Fin.lastCases
         (fun h' ↦ (one_ne_zero : (1 : F) ≠ 0) (by simpa using congr_fun h' k0))
         (fun m h' ↦ (one_ne_zero : (1 : F) ≠ 0) (by simpa using congr_fun h' m))
-        (eS.symm ⟨i.1, h⟩) h0
+        (eS.symm ⟨i.val, h⟩) h0
     · simp only [vvec, dite_eq_right h] at h0
-      have hTk := hcoeff ⟨i.1, h⟩ (fun heq ↦ i.2 (congr_arg Subtype.val heq)) k0
-      have hk0 : coeff ⟨i.1, h⟩ (fun heq ↦ i.2 (congr_arg Subtype.val heq)) k0 = 0 :=
+      have hTk := hcoeff ⟨i.val, h⟩ (fun heq ↦ i.property (congr_arg Subtype.val heq)) k0
+      have hk0 : coeff ⟨i.val, h⟩ (fun heq ↦ i.property (congr_arg Subtype.val heq)) k0 = 0 :=
         congr_fun h0 k0
       rw [hT_zero, hk0, zero_smul] at hTk
       exact hw₀ (LinearMap.congr_fun hTk w₀)
@@ -1194,16 +1199,16 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
     have hts_card : ts.card = k := by
       rw [Finset.card_image_of_injective _ Subtype.val_injective, ht]
     let u : ι → V := fun x ↦
-      if hx : ∃ i : I, i.1 = x then Φ (fun j ↦ (c hx.choose * vvec hx.choose j) • w₀) else 0
+      if hx : ∃ i : I, i.val = x then Φ (fun j ↦ (c hx.choose * vvec hx.choose j) • w₀) else 0
     have hu_mem : ∀ x ∈ ts, u x ∈ π x := fun x hx ↦ by
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-      have hex : ∃ i' : I, i'.1 = i.1 := ⟨i, rfl⟩
+      have hex : ∃ i' : I, i'.val = i.val := ⟨i, rfl⟩
       simp only [u, dite_eq_left hex, Subtype.ext hex.choose_spec]; exact hvvec_mem i (c i)
     have hu_sum : ∑ x ∈ ts, u x = 0 := by
       rw [Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
-      have hcong : ∑ i ∈ t, u i.1 = ∑ i ∈ t, Φ (fun j ↦ (c i * vvec i j) • w₀) :=
+      have hcong : ∑ i ∈ t, u i.val = ∑ i ∈ t, Φ (fun j ↦ (c i * vvec i j) • w₀) :=
         Finset.sum_congr rfl fun i _ ↦ by
-          have hex : ∃ i' : I, i'.1 = i.1 := ⟨i, rfl⟩
+          have hex : ∃ i' : I, i'.val = i.val := ⟨i, rfl⟩
           simp only [u, dite_eq_left hex, Subtype.ext hex.choose_spec]
       rw [hcong, ← map_sum]
       have hvec0 : (∑ i ∈ t, fun j ↦ (c i * vvec i j) • w₀) = 0 := funext fun j ↦ by
@@ -1215,20 +1220,22 @@ theorem card_le_of_not_subsetDesarguesianSpread_line_pseudoArc
       rw [hvec0, map_zero]
     have hall := bgl_sum_eq_zero_of_pseudoArc hπ hts_card hu_mem hu_sum
     intro i hi
-    have hui := hall i.1 (Finset.mem_image_of_mem _ hi)
-    have hex : ∃ i' : I, i'.1 = i.1 := ⟨i, rfl⟩
+    have hui := hall i.val (Finset.mem_image_of_mem _ hi)
+    have hex : ∃ i' : I, i'.val = i.val := ⟨i, rfl⟩
     simp only [u, dite_eq_left hex, Subtype.ext hex.choose_spec] at hui
     have hfun := Φ.injective (hui.trans (map_zero Φ).symm)
     by_contra hci; apply hvvec_ne i; ext j
     exact (mul_eq_zero.mp ((smul_eq_zero.mp (congr_fun hfun j)).resolve_right hw₀)).resolve_left hci
-  let d : Fin (k - 3) → I := fun m ↦ ⟨s ⟨m.1 + 3, by omega⟩, fun h ↦ rstar.2 (h ▸ hs_mem _)⟩
+  let d : Fin (k - 3) → I :=
+      fun m ↦ ⟨s ⟨m.val + 3, by omega⟩, fun h ↦ rstar.property (h ▸ hs_mem _)⟩
   have hd_inj : Function.Injective d := fun a b h ↦ Fin.ext (by
     have := congr_arg Fin.val (hs_inj (congr_arg (Subtype.val : I → ι) h))
     dsimp only at this; omega)
-  have hd_val : ∀ m : Fin (k - 3), vvec (d m) = Pi.single ⟨m.1 + 3, by omega⟩ 1 := fun m ↦ by
-    have hmem : s ⟨m.1 + 3, by omega⟩ ∈ S₀ := hs_mem _
+  have hd_val : ∀ m : Fin (k - 3), vvec (d m) = Pi.single ⟨m.val + 3, by omega⟩ 1 := fun m ↦ by
+    have hmem : s ⟨m.val + 3, by omega⟩ ∈ S₀ := hs_mem _
     simp only [d, vvec, dite_eq_left hmem]
-    have hidx : eS.symm ⟨s ⟨m.1 + 3, by omega⟩, hmem⟩ = (⟨m.1 + 3, by omega⟩ : Fin k).castSucc :=
+    have hidx : eS.symm ⟨s ⟨m.val + 3, by omega⟩, hmem⟩ =
+        (⟨m.val + 3, by omega⟩ : Fin k).castSucc :=
       eS.injective (by simp [s])
     rw [hidx, Fin.lastCases_castSucc]
   have ⟨h1, h2⟩ := bgl_scalar_arc_bound hk vvec hvvec_li d hd_inj hd_val

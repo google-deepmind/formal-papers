@@ -47,6 +47,8 @@ reusing `SimpleGraph.corona`, `SimpleGraph.wheelGraph`, `SimpleGraph.IsLeaf`,
   Discrete Mathematics **21** (2007), 47--56, DOI:10.1137/050624029.
 - G. Chartrand and P. Zhang, *Chromatic Graph Theory*, Chapman and Hall/CRC (2008),
   DOI:10.1201/9780429438868.
+* Manju S Nair, Aparna Lakshmanan S, S Arumugam, *Sudoku Number of Corona of Graphs*,
+  arXiv:2402.08933 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,7 +8,8 @@ module
 public import PaperLib.Analysis.Matrix.StiefelCanonicalGrad
 
 import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 
 /-!
 # Thin QR Factorization and QR Retraction Bounds on the Real Stiefel Manifold
@@ -60,6 +61,8 @@ All results in this module are proved unconditionally under standard Lean axioms
   `doi:10.1137/1.9780898719574`.
 * N. Boumal, *An Introduction to Optimization on Smooth Manifolds*, Cambridge University Press,
   2023, `doi:10.1017/9781009166164`.
+* Hieu Vu, Toan Tran, Man-Chung Yue, Viet Anh Nguyen, *Distributionally Robust Fair Principal
+  Components via Geodesic Descents*, arXiv:2202.03071 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -75,15 +78,6 @@ namespace Matrix
 /-! ### 1. Thin QR factorization on real rectangular matrices -/
 
 section ThinQR
-
-private lemma real_frobenius_inner_eq_trace {n r : Type*} [Fintype n] [Fintype r]
-    (A B : Matrix n r ℝ) : ⟪A, B⟫ = (Aᵀ * B).trace := by
-  simpa [conjTranspose_eq_transpose_of_trivial] using
-    frobenius_inner_eq_trace_conjTranspose_mul A B
-
-private lemma frobenius_norm_sq_eq_trace {n r : Type*} [Fintype n] [Fintype r]
-    (A : Matrix n r ℝ) : ‖A‖ ^ 2 = (Aᵀ * A).trace := by
-  rw [← real_inner_self_eq_norm_sq, real_frobenius_inner_eq_trace]
 
 private lemma inner_toLp_col_eq {n : Type*} [Fintype n] (u v : n → ℝ) :
     ⟪(WithLp.toLp 2 u : EuclideanSpace ℝ n), (WithLp.toLp 2 v : EuclideanSpace ℝ n)⟫ =
@@ -505,8 +499,13 @@ theorem norm_one_sub_stiefelQRR_add_le {n r : Type*} [Fintype n] [Fintype r] [Li
   have hquad : E + Eᵀ + Eᵀ * E = Δᵀ * Δ := stiefelQRR_sub_one_sq_identity hX hΔ
   have htr : 2 * E.trace + ‖E‖ ^ 2 = ‖Δ‖ ^ 2 := by
     have hcongr := congrArg Matrix.trace hquad
-    rw [trace_add, trace_add, trace_transpose, ← frobenius_norm_sq_eq_trace E,
-      ← frobenius_norm_sq_eq_trace Δ] at hcongr
+    have hE : (Eᵀ * E).trace = ‖E‖ ^ 2 := by
+      rw [Matrix.trace_mul_comm, ← conjTranspose_eq_transpose_of_trivial]
+      exact (frobenius_norm_sq_eq_trace E).symm
+    have hΔ' : (Δᵀ * Δ).trace = ‖Δ‖ ^ 2 := by
+      rw [Matrix.trace_mul_comm, ← conjTranspose_eq_transpose_of_trivial]
+      exact (frobenius_norm_sq_eq_trace Δ).symm
+    rw [trace_add, trace_add, trace_transpose, hE, hΔ'] at hcongr
     linarith
   have htr_nn : 0 ≤ E.trace := by
     rw [trace]
@@ -534,7 +533,7 @@ private lemma norm_le_norm_add_transpose_of_upper {r : Type*} [Fintype r] [Linea
     {E : Matrix r r ℝ} (hE : ∀ i j : r, j < i → E i j = 0) :
     ‖E‖ ≤ ‖E + Eᵀ‖ := by
   have hinner : 0 ≤ ⟪E, Eᵀ⟫ := by
-    rw [real_frobenius_inner_eq_trace, trace]
+    rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial, trace]
     simp_rw [Matrix.diag_apply]
     refine Finset.sum_nonneg fun i _ ↦ ?_
     rw [Matrix.mul_apply]
@@ -770,15 +769,19 @@ theorem stiefelQR_witness_fin3_fin2 :
       rw [← dist_eq_norm, ← dist_eq_norm]
       exact pow_le_pow_left₀ dist_nonneg hdist_le 2
     have hQR_dist : ‖(X + Δ) - stiefelQR (X + Δ)‖ ^ 2 = 113 / 256 := by
-      rw [hQR_eq, hadd_eq, frobenius_norm_sq_eq_trace]
-      simp [witnessA, witnessQ, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two,
-        Fin.sum_univ_three, Function.swap]
-      norm_num
+      rw [hQR_eq, hadd_eq]
+      trans ((witnessA - witnessQ) * (witnessA - witnessQ)ᴴ).trace
+      · exact frobenius_norm_sq_eq_trace _
+      · simp [witnessA, witnessQ, conjTranspose_eq_transpose_of_trivial, Matrix.trace,
+          Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_three, Function.swap]
+        norm_num
     have hY_dist : ‖(X + Δ) - Y‖ ^ 2 = 88829 / 216320 := by
-      rw [hadd_eq, frobenius_norm_sq_eq_trace]
-      simp [witnessA, Y, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_three,
-        Function.swap]
-      norm_num
+      rw [hadd_eq]
+      trans ((witnessA - Y) * (witnessA - Y)ᴴ).trace
+      · exact frobenius_norm_sq_eq_trace _
+      · simp [witnessA, Y, conjTranspose_eq_transpose_of_trivial, Matrix.trace, Matrix.mul_apply,
+          Fin.sum_univ_two, Fin.sum_univ_three, Function.swap]
+        norm_num
     linarith
   exact ⟨hX, hX_nonzero, hΔ_ne, hΔ, hQR_mem, hne_polar, hasStiefelRetractionBounds_qr,
     isStiefelRetraction_qr⟩

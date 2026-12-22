@@ -42,6 +42,11 @@ checkerboard copula `C.checkerboardApprox m` interpolates `C` at all `(m + 1)²`
 * `ProbabilityTheory.Copula.abs_checkerboardApprox_sub_le`,
   `ProbabilityTheory.Copula.tendstoUniformly_checkerboardApprox`: quantitative `2 / m` error bound
   and uniform convergence on `unitInterval × unitInterval`.
+
+## References
+
+* Damjana Kokol Bukovšek, Blaž Mojškerc, Nik Stopar, *Random discrete copulas*, arXiv:2603.13953
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

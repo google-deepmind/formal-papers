@@ -3,7 +3,7 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.HighMomentLDI
 public import PaperLib.Probability.RandomMatrixUniversality.IsotropicSemicircleStability
 
-import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Measurability, Independence, and High-Moment LDI Bounds for Wigner Resolvents
@@ -53,37 +53,22 @@ theorem iso_upperPair_of_lt {i j : Fin N} (h : j < i) : isoUPair i j = ⟨(j, i)
 theorem isHermitian_apply_eq_upperPair {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     (i j : Fin N) :
     A i j =
-      if i ≤ j then A (isoUPair i j).1.1 (isoUPair i j).1.2
-      else star (A (isoUPair i j).1.1 (isoUPair i j).1.2) := by
+      if i ≤ j then A (isoUPair i j).val.1 (isoUPair i j).val.2
+      else star (A (isoUPair i j).val.1 (isoUPair i j).val.2) := by
   by_cases h : i ≤ j
   · simp [h, iso_upperPair_of_le h]
   · have hlt : j < i := not_le.mp h
     simp only [h, ↓reduceIte, iso_upperPair_of_lt hlt]
     exact (hA.apply i j).symm
 
-/-- Measurability of the `(i, j)`-entry of the matrix inverse on `(n → n → ℂ)`. -/
-theorem measurable_matrix_inv_apply {n : Type*} [Fintype n] [DecidableEq n] (i j : n) :
-    Measurable fun M : n → n → ℂ ↦ (Matrix.of M)⁻¹ i j := by
-  have hof : Continuous (Matrix.of : (n → n → ℂ) → Matrix n n ℂ) := continuous_id
-  have hdet : Measurable fun M : n → n → ℂ ↦ (Matrix.of M).det :=
-    (hof.matrix_det).measurable
-  have hadj : Measurable fun M : n → n → ℂ ↦ (Matrix.of M).adjugate i j :=
-    ((continuous_apply j).comp ((continuous_apply i).comp hof.matrix_adjugate)).measurable
-  have heq : (fun M : n → n → ℂ ↦ (Matrix.of M)⁻¹ i j) =
-      fun M ↦ ((Matrix.of M).det)⁻¹ * (Matrix.of M).adjugate i j := by
-    ext M
-    rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
-  rw [heq]
-  exact hdet.inv.mul hadj
-
 /-- Upper-triangular indices with both endpoints outside `T`. -/
 def upperDisjointSet (T : Finset (Fin N)) : Finset (IsoUIdx N) :=
-  Finset.univ.filter fun p ↦ p.1.1 ∉ T ∧ p.1.2 ∉ T
+  Finset.univ.filter fun p ↦ p.val.1 ∉ T ∧ p.val.2 ∉ T
 
 /-- Upper-triangular indices connecting `i` to vertices outside `insert i T`. -/
 def upperRowSet (T : Finset (Fin N)) (i : Fin N) : Finset (IsoUIdx N) :=
   Finset.univ.filter fun p ↦
-    (p.1.1 = i ∧ p.1.2 ∉ insert i T) ∨ (p.1.2 = i ∧ p.1.1 ∉ insert i T)
+    (p.val.1 = i ∧ p.val.2 ∉ insert i T) ∨ (p.val.2 = i ∧ p.val.1 ∉ insert i T)
 
 theorem upperPair_mem_upperDisjointSet {T : Finset (Fin N)} {i j : Fin N}
     (hi : i ∉ T) (hj : j ∉ T) : isoUPair i j ∈ upperDisjointSet T := by
@@ -116,8 +101,10 @@ def minorResolventOfUpper (T : Finset (Fin N)) (z : ℂ)
   if hi : i ∉ T then
     if hj : j ∉ T then
       (Matrix.of fun (a b : {x : Fin N // x ∉ T}) ↦
-        (if a.1 ≤ b.1 then u ⟨isoUPair a.1 b.1, upperPair_mem_upperDisjointSet a.2 b.2⟩
-          else star (u ⟨isoUPair a.1 b.1, upperPair_mem_upperDisjointSet a.2 b.2⟩)) -
+        (if a.val ≤ b.val then u ⟨isoUPair a.val b.val, upperPair_mem_upperDisjointSet a.property
+            b.property⟩
+          else star (u ⟨isoUPair a.val b.val, upperPair_mem_upperDisjointSet a.property
+              b.property⟩)) -
         if a = b then z else 0)⁻¹ ⟨i, hi⟩ ⟨j, hj⟩
     else 0
   else 0
@@ -129,9 +116,11 @@ theorem measurable_minorResolventOfUpper (T : Finset (Fin N)) (z : ℂ) :
   by_cases hi : i ∉ T
   · by_cases hj : j ∉ T
     · simp only [hi, hj]
-      refine (measurable_matrix_inv_apply (n := {x : Fin N // x ∉ T})
+      refine ((Matrix.measurable_iff.mp
+        (TauCeti.measurable_matrix_inv (m := {x : Fin N // x ∉ T}) (𝕜 := ℂ)))
         ⟨i, hi⟩ ⟨j, hj⟩).comp ?_
-      refine Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ ?_
+      rw [Matrix.measurable_iff]
+      intro a b
       refine Measurable.sub ?_ measurable_const
       split_ifs
       · exact measurable_pi_apply _
@@ -145,7 +134,7 @@ theorem minorResolvent_eq_minorResolventOfUpper {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) (T : Finset (Fin N)) (z : ℂ) :
     (fun i j ↦ minorResolvent A T z i j) =
       minorResolventOfUpper T z
-        (fun p : {p : IsoUIdx N // p ∈ upperDisjointSet T} ↦ A p.1.1.1 p.1.1.2) := by
+        (fun p : {p : IsoUIdx N // p ∈ upperDisjointSet T} ↦ A p.val.val.1 p.val.val.2) := by
   ext i j
   dsimp only [minorResolventOfUpper]
   by_cases hi : i ∉ T
@@ -153,14 +142,14 @@ theorem minorResolvent_eq_minorResolventOfUpper {A : Matrix (Fin N) (Fin N) ℂ}
     · simp only [hi, hj, minorResolvent_apply_of_notMem A T z hi hj]
       have hmat : minorSubmatrix A T - z • 1 =
           Matrix.of fun (a b : {x : Fin N // x ∉ T}) ↦
-            (if a.1 ≤ b.1 then A (isoUPair a.1 b.1).1.1 (isoUPair a.1 b.1).1.2
-              else star (A (isoUPair a.1 b.1).1.1 (isoUPair a.1 b.1).1.2)) -
+            (if a.val ≤ b.val then A (isoUPair a.val b.val).val.1 (isoUPair a.val b.val).val.2
+              else star (A (isoUPair a.val b.val).val.1 (isoUPair a.val b.val).val.2)) -
             if a = b then z else 0 := by
         ext a b
         simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
           mul_ite, mul_one, mul_zero, Matrix.of_apply, minorSubmatrix_apply]
         congr 1
-        exact isHermitian_apply_eq_upperPair hA a.1 b.1
+        exact isHermitian_apply_eq_upperPair hA a.val b.val
       rw [hmat]; rfl
     · push Not at hj
       simp [hi, hj, minorResolvent_apply_of_mem_right A T z i hj]
@@ -178,40 +167,40 @@ theorem measurable_minorResolvent_of_wigner (hW : IsAsymptoticWignerMatrix H P c
     Measurable fun ω i j ↦ minorResolvent (H ω) T z i j := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
   have heq : (fun ω i j ↦ minorResolvent (H ω) T z i j) =
-      fun ω ↦ minorResolventOfUpper T z (fun p ↦ H ω p.1.1.1 p.1.1.2) :=
+      fun ω ↦ minorResolventOfUpper T z (fun p ↦ H ω p.val.val.1 p.val.val.2) :=
     funext fun ω ↦ minorResolvent_eq_minorResolventOfUpper (hW.isHermitian ω) T z
   rw [heq]
   exact (measurable_minorResolventOfUpper T z).comp
-    (Measurable.of_eval fun p ↦ hWd.2.2.2.2.1 p.1.1.1 p.1.1.2)
+    (Measurable.of_eval fun p ↦ hWd.2.2.2.2.1 p.val.val.1 p.val.val.2)
 
 /-- Mutual independence of the diagonal entries `H_{ii}` (`i : Fin N`). -/
 theorem iIndepFun_diag_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) :
     iIndepFun (fun (i : Fin N) (ω : Ω) ↦ H ω i i) P := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
   have hinj : Function.Injective (fun i : Fin N ↦ (⟨(i, i), le_rfl⟩ : IsoUIdx N)) := by
-    intro a b h; exact congr_arg (fun p : IsoUIdx N ↦ p.1.1) h
+    intro a b h; exact congr_arg (fun p : IsoUIdx N ↦ p.val.1) h
   exact hWd.2.2.2.2.2.1.precomp hinj
 
 /-- Mutual independence of entries `H ω a.1 i` across `a ∉ insert i T`. -/
 theorem iIndepFun_col_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃)
     (T : Finset (Fin N)) (i : Fin N) :
-    iIndepFun (fun (a : {x : Fin N // x ∉ insert i T}) (ω : Ω) ↦ H ω a.1 i) P := by
+    iIndepFun (fun (a : {x : Fin N // x ∉ insert i T}) (ω : Ω) ↦ H ω a.val i) P := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
-  let g : {x : Fin N // x ∉ insert i T} → IsoUIdx N := fun a ↦ isoUPair a.1 i
+  let g : {x : Fin N // x ∉ insert i T} → IsoUIdx N := fun a ↦ isoUPair a.val i
   have hinj : Function.Injective g := by
     intro a b hab
-    have ha : a.1 ≠ i := fun h ↦ a.2 (Finset.mem_insert.mpr (Or.inl h))
-    have hb : b.1 ≠ i := fun h ↦ b.2 (Finset.mem_insert.mpr (Or.inl h))
+    have ha : a.val ≠ i := fun h ↦ a.property (Finset.mem_insert.mpr (Or.inl h))
+    have hb : b.val ≠ i := fun h ↦ b.property (Finset.mem_insert.mpr (Or.inl h))
     apply Subtype.ext
     dsimp [g, isoUPair] at hab
     split_ifs at hab with h1 h2 h2
-    · exact congr_arg (fun p : IsoUIdx N ↦ p.1.1) hab
-    · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hab) ha
-    · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hab).symm hb
-    · exact congr_arg (fun p : IsoUIdx N ↦ p.1.2) hab
+    · exact congr_arg (fun p : IsoUIdx N ↦ p.val.1) hab
+    · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hab) ha
+    · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hab).symm hb
+    · exact congr_arg (fun p : IsoUIdx N ↦ p.val.2) hab
   have hbase := hWd.2.2.2.2.2.1.precomp hinj
   let φ : {x : Fin N // x ∉ insert i T} → ℂ → ℂ :=
-    fun a x ↦ if a.1 ≤ i then x else star x
+    fun a x ↦ if a.val ≤ i then x else star x
   have hφ : ∀ a, Measurable (φ a) := fun a ↦ by
     dsimp [φ]; split_ifs
     · exact measurable_id
@@ -219,25 +208,25 @@ theorem iIndepFun_col_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c�
   have hcomp := hbase.comp φ hφ
   refine hcomp.congr fun a ↦ Eventually.of_forall fun ω ↦ ?_
   dsimp [φ, g]
-  have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.1 i
+  have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.val i
   split_ifs at h ⊢ <;> exact h.symm
 
 /-- Independence of column `a ↦ H ω a.1 i` (`a ∉ insert i T`) from `G^{(insert i T)}(z)`. -/
 theorem indepFun_col_minorResolvent_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃)
     (T : Finset (Fin N)) (i : Fin N) (z : ℂ) :
-    IndepFun (fun ω (a : {x : Fin N // x ∉ insert i T}) ↦ H ω a.1 i)
+    IndepFun (fun ω (a : {x : Fin N // x ∉ insert i T}) ↦ H ω a.val i)
       (fun ω r s ↦ minorResolvent (H ω) (insert i T) z r s) P := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
   have hind := hWd.2.2.2.2.2.1.indepFun_finset (upperRowSet T i) (upperDisjointSet (insert i T))
-    (disjoint_upperRowSet_upperDisjointSet T i) (fun p ↦ hWd.2.2.2.2.1 p.1.1 p.1.2)
+    (disjoint_upperRowSet_upperDisjointSet T i) (fun p ↦ hWd.2.2.2.2.1 p.val.1 p.val.2)
   let fL : ({p : IsoUIdx N // p ∈ upperRowSet T i} → ℂ) →
       ({x : Fin N // x ∉ insert i T} → ℂ) := fun u a ↦
-    if h : a.1 ≤ i then u ⟨isoUPair a.1 i, by
-      have ha : a.1 ≠ i ∧ a.1 ∉ T := by simpa [Finset.mem_insert, not_or] using a.2
+    if h : a.val ≤ i then u ⟨isoUPair a.val i, by
+      have ha : a.val ≠ i ∧ a.val ∉ T := by simpa [Finset.mem_insert, not_or] using a.property
       rw [iso_upperPair_of_le h]
       simp [upperRowSet, ha.1, ha.2]⟩
-    else star (u ⟨isoUPair a.1 i, by
-      have ha : a.1 ≠ i ∧ a.1 ∉ T := by simpa [Finset.mem_insert, not_or] using a.2
+    else star (u ⟨isoUPair a.val i, by
+      have ha : a.val ≠ i ∧ a.val ∉ T := by simpa [Finset.mem_insert, not_or] using a.property
       rw [iso_upperPair_of_lt (not_le.mp h)]
       simp [upperRowSet, ha.1, ha.2]⟩)
   have hfL : Measurable fL := by
@@ -247,14 +236,14 @@ theorem indepFun_col_minorResolvent_of_wigner (hW : IsAsymptoticWignerMatrix H P
     · exact Complex.continuous_conj.measurable.comp (measurable_pi_apply _)
   have hcomp := hind.comp hfL (measurable_minorResolventOfUpper (insert i T) z)
   have heqL :
-      (fL ∘ fun ω (p : {p : IsoUIdx N // p ∈ upperRowSet T i}) ↦ H ω p.1.1.1 p.1.1.2) =
-        fun ω (a : {x : Fin N // x ∉ insert i T}) ↦ H ω a.1 i := by
+      (fL ∘ fun ω (p : {p : IsoUIdx N // p ∈ upperRowSet T i}) ↦ H ω p.val.val.1 p.val.val.2) =
+        fun ω (a : {x : Fin N // x ∉ insert i T}) ↦ H ω a.val i := by
     ext ω a; dsimp [fL]
-    have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.1 i
+    have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.val i
     split_ifs at h ⊢ <;> exact h.symm
   have heqR : (minorResolventOfUpper (insert i T) z ∘
       fun ω (p : {p : IsoUIdx N // p ∈ upperDisjointSet (insert i T)}) ↦
-        H ω p.1.1.1 p.1.1.2) =
+        H ω p.val.val.1 p.val.val.2) =
       fun ω r s ↦ minorResolvent (H ω) (insert i T) z r s :=
     funext fun ω ↦
       (minorResolvent_eq_minorResolventOfUpper (hW.isHermitian ω) (insert i T) z).symm
@@ -265,15 +254,15 @@ over `a, b ∉ insert j (insert i T)`. -/
 theorem iIndepFun_two_cols_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃)
     (T : Finset (Fin N)) {i j : Fin N} (hij : i ≠ j) :
     iIndepFun (Sum.elim
-      (fun (a : {x : Fin N // x ∉ insert j (insert i T)}) (ω : Ω) ↦ H ω a.1 i)
-      (fun (b : {x : Fin N // x ∉ insert j (insert i T)}) (ω : Ω) ↦ H ω b.1 j)) P := by
+      (fun (a : {x : Fin N // x ∉ insert j (insert i T)}) (ω : Ω) ↦ H ω a.val i)
+      (fun (b : {x : Fin N // x ∉ insert j (insert i T)}) (ω : Ω) ↦ H ω b.val j)) P := by
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
   let U := insert j (insert i T)
   let g : {x : Fin N // x ∉ U} ⊕ {x : Fin N // x ∉ U} → IsoUIdx N :=
-    Sum.elim (fun a ↦ isoUPair a.1 i) (fun b ↦ isoUPair b.1 j)
-  have hne (x : {x : Fin N // x ∉ U}) : x.1 ≠ i ∧ x.1 ≠ j :=
-    ⟨fun h ↦ x.2 (Finset.mem_insert_of_mem (Finset.mem_insert.mpr (Or.inl h))),
-      fun h ↦ x.2 (Finset.mem_insert.mpr (Or.inl h))⟩
+    Sum.elim (fun a ↦ isoUPair a.val i) (fun b ↦ isoUPair b.val j)
+  have hne (x : {x : Fin N // x ∉ U}) : x.val ≠ i ∧ x.val ≠ j :=
+    ⟨fun h ↦ x.property (Finset.mem_insert_of_mem (Finset.mem_insert.mpr (Or.inl h))),
+      fun h ↦ x.property (Finset.mem_insert.mpr (Or.inl h))⟩
   have hinj : Function.Injective g := by
     intro s₁ s₂ hs
     cases s₁ with
@@ -282,35 +271,35 @@ theorem iIndepFun_two_cols_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c�
       | inl b =>
         congr 1; apply Subtype.ext
         dsimp [g, isoUPair] at hs; split_ifs at hs
-        · exact congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs
-        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs) (hne a).1
-        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs).symm (hne b).1
-        · exact congr_arg (fun p : IsoUIdx N ↦ p.1.2) hs
+        · exact congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs
+        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs) (hne a).1
+        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs).symm (hne b).1
+        · exact congr_arg (fun p : IsoUIdx N ↦ p.val.2) hs
       | inr b =>
         exfalso; dsimp [g, isoUPair] at hs; split_ifs at hs
-        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.1.2) hs)
-        · exact (hne a).2 (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs)
-        · exact (hne b).1 (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs).symm
-        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs)
+        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.val.2) hs)
+        · exact (hne a).2 (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs)
+        · exact (hne b).1 (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs).symm
+        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs)
     | inr a =>
       cases s₂ with
       | inl b =>
         exfalso; dsimp [g, isoUPair] at hs; split_ifs at hs
-        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.1.2) hs).symm
-        · exact (hne a).1 (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs)
-        · exact (hne b).2 (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs).symm
-        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs).symm
+        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.val.2) hs).symm
+        · exact (hne a).1 (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs)
+        · exact (hne b).2 (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs).symm
+        · exact hij (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs).symm
       | inr b =>
         congr 1; apply Subtype.ext
         dsimp [g, isoUPair] at hs; split_ifs at hs
-        · exact congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs
-        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs) (hne a).2
-        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.1.1) hs).symm (hne b).2
-        · exact congr_arg (fun p : IsoUIdx N ↦ p.1.2) hs
+        · exact congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs
+        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs) (hne a).2
+        · exact absurd (congr_arg (fun p : IsoUIdx N ↦ p.val.1) hs).symm (hne b).2
+        · exact congr_arg (fun p : IsoUIdx N ↦ p.val.2) hs
   have hbase := hWd.2.2.2.2.2.1.precomp hinj
   let φ : {x : Fin N // x ∉ U} ⊕ {x : Fin N // x ∉ U} → ℂ → ℂ :=
-    Sum.elim (fun a x ↦ if a.1 ≤ i then x else star x)
-      (fun b x ↦ if b.1 ≤ j then x else star x)
+    Sum.elim (fun a x ↦ if a.val ≤ i then x else star x)
+      (fun b x ↦ if b.val ≤ j then x else star x)
   have hφ : ∀ s, Measurable (φ s) := fun s ↦ by
     cases s <;>
       (dsimp [φ]; split_ifs <;>
@@ -319,11 +308,11 @@ theorem iIndepFun_two_cols_of_wigner (hW : IsAsymptoticWignerMatrix H P c₁ c�
   cases s with
   | inl a =>
     dsimp [φ, g]
-    have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.1 i
+    have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.val i
     split_ifs at h ⊢ <;> exact h.symm
   | inr b =>
     dsimp [φ, g]
-    have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) b.1 j
+    have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) b.val j
     split_ifs at h ⊢ <;> exact h.symm
 
 /-- Independence of columns `a ↦ H ω a.1 i`, `b ↦ H ω b.1 j` from
@@ -334,7 +323,7 @@ theorem indepFun_two_cols_minorResolvent_of_wigner
     let U := insert j (insert i T)
     IndepFun
       (fun ω (s : {x : Fin N // x ∉ U} ⊕ {x : Fin N // x ∉ U}) ↦
-        Sum.elim (fun a ω' ↦ H ω' a.1 i) (fun b ω' ↦ H ω' b.1 j) s ω)
+        Sum.elim (fun a ω' ↦ H ω' a.val i) (fun b ω' ↦ H ω' b.val j) s ω)
       (fun ω r s ↦ minorResolvent (H ω) U z r s) P := by
   intro U
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
@@ -350,28 +339,28 @@ theorem indepFun_two_cols_minorResolvent_of_wigner
       exact (disjoint_upperRowSet_upperDisjointSet (insert j T) i).mono_right hsub
     · exact disjoint_upperRowSet_upperDisjointSet (insert i T) j
   have hind := hWd.2.2.2.2.2.1.indepFun_finset A (upperDisjointSet U) hdisj
-    (fun p ↦ hWd.2.2.2.2.1 p.1.1 p.1.2)
-  have hmemL (a : {x : Fin N // x ∉ U}) : isoUPair a.1 i ∈ A := by
+    (fun p ↦ hWd.2.2.2.2.1 p.val.1 p.val.2)
+  have hmemL (a : {x : Fin N // x ∉ U}) : isoUPair a.val i ∈ A := by
     refine Finset.mem_union_left _ ?_
-    have ha : a.1 ≠ j ∧ a.1 ≠ i ∧ a.1 ∉ T := by
-      simpa [U, Finset.mem_insert, not_or] using a.2
-    by_cases h : a.1 ≤ i
+    have ha : a.val ≠ j ∧ a.val ≠ i ∧ a.val ∉ T := by
+      simpa [U, Finset.mem_insert, not_or] using a.property
+    by_cases h : a.val ≤ i
     · rw [iso_upperPair_of_le h]; simp [upperRowSet, ha.1, ha.2.1, ha.2.2]
     · rw [iso_upperPair_of_lt (not_le.mp h)]; simp [upperRowSet, ha.1, ha.2.1, ha.2.2]
-  have hmemR (b : {x : Fin N // x ∉ U}) : isoUPair b.1 j ∈ A := by
+  have hmemR (b : {x : Fin N // x ∉ U}) : isoUPair b.val j ∈ A := by
     refine Finset.mem_union_right _ ?_
-    have hb : b.1 ≠ j ∧ b.1 ≠ i ∧ b.1 ∉ T := by
-      simpa [U, Finset.mem_insert, not_or] using b.2
-    by_cases h : b.1 ≤ j
+    have hb : b.val ≠ j ∧ b.val ≠ i ∧ b.val ∉ T := by
+      simpa [U, Finset.mem_insert, not_or] using b.property
+    by_cases h : b.val ≤ j
     · rw [iso_upperPair_of_le h]; simp [upperRowSet, hb.1, hb.2.1, hb.2.2]
     · rw [iso_upperPair_of_lt (not_le.mp h)]; simp [upperRowSet, hb.1, hb.2.1, hb.2.2]
   let fL : ({p : IsoUIdx N // p ∈ A} → ℂ) →
       ({x : Fin N // x ∉ U} ⊕ {x : Fin N // x ∉ U} → ℂ) := fun u s ↦
     match s with
-    | Sum.inl a => if a.1 ≤ i then u ⟨isoUPair a.1 i, hmemL a⟩
-        else star (u ⟨isoUPair a.1 i, hmemL a⟩)
-    | Sum.inr b => if b.1 ≤ j then u ⟨isoUPair b.1 j, hmemR b⟩
-        else star (u ⟨isoUPair b.1 j, hmemR b⟩)
+    | Sum.inl a => if a.val ≤ i then u ⟨isoUPair a.val i, hmemL a⟩
+        else star (u ⟨isoUPair a.val i, hmemL a⟩)
+    | Sum.inr b => if b.val ≤ j then u ⟨isoUPair b.val j, hmemR b⟩
+        else star (u ⟨isoUPair b.val j, hmemR b⟩)
   have hfL : Measurable fL := by
     refine Measurable.of_eval fun s ↦ ?_
     cases s <;>
@@ -379,17 +368,17 @@ theorem indepFun_two_cols_minorResolvent_of_wigner
         [exact measurable_pi_apply _;
          exact Complex.continuous_conj.measurable.comp (measurable_pi_apply _)])
   have hcomp := hind.comp hfL (measurable_minorResolventOfUpper U z)
-  have heqL : (fL ∘ fun ω (p : {p : IsoUIdx N // p ∈ A}) ↦ H ω p.1.1.1 p.1.1.2) =
-      fun ω s ↦ Sum.elim (fun a ω' ↦ H ω' a.1 i) (fun b ω' ↦ H ω' b.1 j) s ω := by
+  have heqL : (fL ∘ fun ω (p : {p : IsoUIdx N // p ∈ A}) ↦ H ω p.val.val.1 p.val.val.2) =
+      fun ω s ↦ Sum.elim (fun a ω' ↦ H ω' a.val i) (fun b ω' ↦ H ω' b.val j) s ω := by
     ext ω s; cases s with
     | inl a =>
-      dsimp [fL]; have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.1 i
+      dsimp [fL]; have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) a.val i
       split_ifs at h ⊢ <;> exact h.symm
     | inr b =>
-      dsimp [fL]; have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) b.1 j
+      dsimp [fL]; have h := isHermitian_apply_eq_upperPair (hW.isHermitian ω) b.val j
       split_ifs at h ⊢ <;> exact h.symm
   have heqR : (minorResolventOfUpper U z ∘
-      fun ω (p : {p : IsoUIdx N // p ∈ upperDisjointSet U}) ↦ H ω p.1.1.1 p.1.1.2) =
+      fun ω (p : {p : IsoUIdx N // p ∈ upperDisjointSet U}) ↦ H ω p.val.val.1 p.val.val.2) =
       fun ω r s ↦ minorResolvent (H ω) U z r s :=
     funext fun ω ↦ (minorResolvent_eq_minorResolventOfUpper (hW.isHermitian ω) U z).symm
   rwa [heqL, heqR] at hcomp
@@ -769,22 +758,22 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
   have hc₂ : 0 ≤ c₂ := le_trans hWd.1.le hWd.2.1
   let U := insert i T
   let ι := {x : Fin N // x ∉ U}
-  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i
+  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.val i
   let Y : ι → Ω → ℂ := fun a ω ↦
-    ((‖X a ω‖ ^ 2 - (N : ℝ) * wignerEntryVar H P i a.1 : ℝ) : ℂ)
-  let aVec : Ω → ι → ℂ := fun ω a ↦ (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.1 a.1
+    ((‖X a ω‖ ^ 2 - (N : ℝ) * wignerEntryVar H P i a.val : ℝ) : ℂ)
+  let aVec : Ω → ι → ℂ := fun ω a ↦ (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.val a.val
   let Bmat : Ω → Matrix ι ι ℂ :=
-    fun ω a b ↦ (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.1 b.1
+    fun ω a b ↦ (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.val b.val
   have hindX : iIndepFun X P :=
     (iIndepFun_col_of_wigner hW T i).comp (fun _ x ↦ ((Real.sqrt N : ℝ) : ℂ) * x)
       (fun _ ↦ measurable_const.mul measurable_id)
   have hmeasX : ∀ a : ι, Measurable (X a) := fun a ↦
-    measurable_const.mul (hWd.2.2.2.2.1 a.1 i)
+    measurable_const.mul (hWd.2.2.2.2.1 a.val i)
   have hmeanX : ∀ a : ι, ∫ ω, X a ω ∂P = 0 := fun a ↦ by
-    dsimp [X]; rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.1 i, mul_zero]
+    dsimp [X]; rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.val i, mul_zero]
   have hindY : iIndepFun Y P := by
     refine hindX.comp
-      (fun a x ↦ ((‖x‖ ^ 2 - (N : ℝ) * wignerEntryVar H P i a.1 : ℝ) : ℂ))
+      (fun a x ↦ ((‖x‖ ^ 2 - (N : ℝ) * wignerEntryVar H P i a.val : ℝ) : ℂ))
       fun a ↦ Complex.continuous_ofReal.measurable.comp
         ((continuous_norm.pow 2).measurable.sub measurable_const)
   have hmeasY : ∀ a : ι, Measurable (Y a) := fun a ↦
@@ -793,58 +782,58 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
   have hmeanY : ∀ a : ι, ∫ ω, Y a ω ∂P = 0 := fun a ↦ by
     dsimp [Y]
     rw [integral_complex_ofReal]
-    have hsq (ω : Ω) : ‖X a ω‖ ^ 2 = (N : ℝ) * ‖H ω a.1 i‖ ^ 2 := by
+    have hsq (ω : Ω) : ‖X a ω‖ ^ 2 = (N : ℝ) * ‖H ω a.val i‖ ^ 2 := by
       simp only [X, norm_mul, Complex.norm_real, Real.norm_of_nonneg hsqrt_pos.le, mul_pow,
         Real.sq_sqrt hN_pos.le]
     have hint1 : Integrable (fun ω ↦ ‖X a ω‖ ^ 2) P :=
-      ((hLp a.1).mono_exponent (by norm_cast; omega)).integrable_norm_pow (by positivity)
+      ((hLp a.val).mono_exponent (by norm_cast; omega)).integrable_norm_pow (by positivity)
     rw [integral_sub hint1 (integrable_const _), integral_const]
     simp only [smul_eq_mul, Measure.real, measure_univ, ENNReal.toReal_one, one_mul]
     simp_rw [hsq, integral_const_mul]
-    have hvar : ∫ ω, ‖H ω a.1 i‖ ^ 2 ∂P = wignerEntryVar H P i a.1 :=
-      wignerEntryVar_symm hW a.1 i
+    have hvar : ∫ ω, ‖H ω a.val i‖ ^ 2 ∂P = wignerEntryVar H P i a.val :=
+      wignerEntryVar_symm hW a.val i
     rw [hvar, sub_self, Complex.ofReal_zero]
   have hcolInd := indepFun_col_minorResolvent_of_wigner hW T i z
   have hmeasG := measurable_minorResolvent_of_wigner hW U z
   have hmeasA : Measurable aVec :=
     Measurable.of_eval fun a ↦
       measurable_const.mul
-        ((measurable_pi_apply a.1).comp ((measurable_pi_apply a.1).comp hmeasG))
+        ((measurable_pi_apply a.val).comp ((measurable_pi_apply a.val).comp hmeasG))
   have hmeasB : Measurable Bmat :=
     Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦
       measurable_const.mul
-        ((measurable_pi_apply b.1).comp ((measurable_pi_apply a.1).comp hmeasG))
+        ((measurable_pi_apply b.val).comp ((measurable_pi_apply a.val).comp hmeasG))
   have hXA : IndepFun (fun ω a ↦ Y a ω) aVec P := by
     let φY : (ι → ℂ) → (ι → ℂ) := fun v a ↦
       ((‖((Real.sqrt N : ℝ) : ℂ) * v a‖ ^ 2 -
-        (N : ℝ) * wignerEntryVar H P i a.1 : ℝ) : ℂ)
-    let φA : (Fin N → Fin N → ℂ) → (ι → ℂ) := fun M a ↦ (N : ℂ)⁻¹ * M a.1 a.1
+        (N : ℝ) * wignerEntryVar H P i a.val : ℝ) : ℂ)
+    let φA : (Fin N → Fin N → ℂ) → (ι → ℂ) := fun M a ↦ (N : ℂ)⁻¹ * M a.val a.val
     have hφY : Measurable φY := Measurable.of_eval fun a ↦
       Complex.continuous_ofReal.measurable.comp
         (((measurable_const.mul (measurable_pi_apply a)).norm.pow_const 2).sub measurable_const)
     have hφA : Measurable φA := Measurable.of_eval fun a ↦
-      measurable_const.mul ((measurable_pi_apply a.1).comp (measurable_pi_apply a.1))
+      measurable_const.mul ((measurable_pi_apply a.val).comp (measurable_pi_apply a.val))
     exact hcolInd.comp hφY hφA
   have hXB : IndepFun (fun ω a ↦ X a ω) Bmat P := by
     let φX : (ι → ℂ) → (ι → ℂ) := fun v a ↦ ((Real.sqrt N : ℝ) : ℂ) * v a
     let φB : (Fin N → Fin N → ℂ) → Matrix ι ι ℂ :=
-      fun M a b ↦ (N : ℂ)⁻¹ * M a.1 b.1
+      fun M a b ↦ (N : ℂ)⁻¹ * M a.val b.val
     have hφX : Measurable φX :=
       Measurable.of_eval fun a ↦ measurable_const.mul (measurable_pi_apply a)
     have hφB : Measurable φB := Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦
-      measurable_const.mul ((measurable_pi_apply b.1).comp (measurable_pi_apply a.1))
+      measurable_const.mul ((measurable_pi_apply b.val).comp (measurable_pi_apply a.val))
     exact hcolInd.comp hφX hφB
   have hY_le (a : ι) (ω : Ω) : ‖Y a ω‖ ≤ ‖X a ω‖ ^ 2 + c₂ := by
     simp only [Y, Complex.norm_real, Real.norm_eq_abs]
-    have hv_nn : 0 ≤ (N : ℝ) * wignerEntryVar H P i a.1 :=
-      mul_nonneg hN_pos.le (wignerEntryVar_nonneg H P i a.1)
-    have hv_le : (N : ℝ) * wignerEntryVar H P i a.1 ≤ c₂ := by
-      have h := mul_le_mul_of_nonneg_left (hWd.2.2.2.2.2.2.2.2.2.2 i a.1) hN_pos.le
+    have hv_nn : 0 ≤ (N : ℝ) * wignerEntryVar H P i a.val :=
+      mul_nonneg hN_pos.le (wignerEntryVar_nonneg H P i a.val)
+    have hv_le : (N : ℝ) * wignerEntryVar H P i a.val ≤ c₂ := by
+      have h := mul_le_mul_of_nonneg_left (hWd.2.2.2.2.2.2.2.2.2.2 i a.val) hN_pos.le
       rwa [mul_div_cancel₀ _ hN_pos.ne'] at h
     rw [abs_le]; constructor <;> linarith [sq_nonneg ‖X a ω‖]
   have hLpY (a : ι) : MemLp (Y a) ((2 * p : ℕ) : ℝ≥0∞) P := by
     have hX2 : MemLp (fun ω ↦ ‖X a ω‖ ^ 2) ((2 * p : ℕ) : ℝ≥0∞) P := by
-      have hdiv := (hLp a.1).norm_rpow_div (2 : ℝ≥0∞)
+      have hdiv := (hLp a.val).norm_rpow_div (q := 2) (Or.inr (by norm_num)) ENNReal.ofNat_ne_top
       have hexp : ((4 * p : ℕ) : ℝ≥0∞) / 2 = ((2 * p : ℕ) : ℝ≥0∞) := by
         rw [show (4 * p : ℕ) = (2 * p) * 2 by ring, Nat.cast_mul, Nat.cast_ofNat,
           div_eq_mul_inv, mul_assoc,
@@ -874,7 +863,7 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
         · rw [max_eq_left hle, ← pow_mul]; exact le_add_of_nonneg_right (pow_nonneg hc₂ m)
       exact h1.trans (h3.trans (mul_le_mul_of_nonneg_left h4 (by positivity)))
     have hintX : Integrable (fun ω ↦ ‖X a ω‖ ^ (2 * m)) P :=
-      ((hLp a.1).mono_exponent (by norm_cast; omega)).integrable_norm_pow (by positivity)
+      ((hLp a.val).mono_exponent (by norm_cast; omega)).integrable_norm_pow (by positivity)
     have hintY : Integrable (fun ω ↦ ‖Y a ω‖ ^ m) P :=
       ((hLpY a).mono_exponent (by exact_mod_cast hm2p)).integrable_norm_pow (by positivity)
     calc ∫ ω, ‖Y a ω‖ ^ m ∂P
@@ -885,7 +874,7 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
           simp
       _ ≤ (2 : ℝ) ^ m * (K ^ (2 * m) + c₂ ^ m) :=
           mul_le_mul_of_nonneg_left
-            (add_le_add (hmom a.1 (2 * m) (by omega) (by omega)) le_rfl) (by positivity)
+            (add_le_add (hmom a.val (2 * m) (by omega) (by omega)) le_rfl) (by positivity)
       _ ≤ (2 : ℝ) ^ m * ((K ^ 2 + c₂) ^ m + (K ^ 2 + c₂) ^ m) := by
           refine mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) (by positivity)
           · rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) (by linarith) m
@@ -900,18 +889,18 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
   have hdiag_bd := measureReal_norm_sum_mul_gt_le_of_indepFun hindY hmeasY hmeanY hmeasA hXA
     p hp hLpY (by positivity : 0 ≤ 4 * (K ^ 2 + c₂)) (half_pos ht) hmomY
   have hoff_bd := measureReal_norm_offDiagQuadForm_gt_le_of_indepFun hindX hmeasX hmeanX
-    hmeasB hXB p hp (fun a ↦ hLp a.1) (by linarith) (half_pos ht) (fun a ↦ hmom a.1)
+    hmeasB hXB p hp (fun a ↦ hLp a.val) (by linarith) (half_pos ht) (fun a ↦ hmom a.val)
   have hdecomp (ω : Ω) :
       diagFluct H P T z i ω =
         (∑ a : ι, aVec ω a * Y a ω) + offDiagQuadForm (Bmat ω) X ω := by
     have hsplit_main :
         (∑ a : Fin N, ∑ b : Fin N, H ω i a * minorResolvent (H ω) U z a b * H ω b i) =
-          (∑ a : ι, H ω i a.1 * minorResolvent (H ω) U z a.1 a.1 * H ω a.1 i) +
+          (∑ a : ι, H ω i a.val * minorResolvent (H ω) U z a.val a.val * H ω a.val i) +
             offDiagQuadForm (Bmat ω) X ω := by
       have h1 :
           (∑ a : Fin N, ∑ b : Fin N, H ω i a * minorResolvent (H ω) U z a b * H ω b i) =
             ∑ a : ι, ∑ b : ι,
-              H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 i := by
+              H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val i := by
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin N ↦ a ∉ U)]
         have h0 : ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ ¬ a ∉ U),
             ∑ b : Fin N, H ω i a * minorResolvent (H ω) U z a b * H ω b i = 0 :=
@@ -919,38 +908,38 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
             rw [minorResolvent_apply_of_mem_left (H ω) U z
               (not_not.mp (Finset.mem_filter.mp ha).2) b]; ring
         rw [h0, add_zero]
-        refine (Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-          (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+        refine (Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+          (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
           (fun a _ ↦ ?_)).symm
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun b : Fin N ↦ b ∉ U)]
         have h0b : ∑ b ∈ Finset.univ.filter (fun b : Fin N ↦ ¬ b ∉ U),
-            H ω i a.1 * minorResolvent (H ω) U z a.1 b * H ω b i = 0 :=
+            H ω i a.val * minorResolvent (H ω) U z a.val b * H ω b i = 0 :=
           Finset.sum_eq_zero fun b hb ↦ by
-            rw [minorResolvent_apply_of_mem_right (H ω) U z a.1
+            rw [minorResolvent_apply_of_mem_right (H ω) U z a.val
               (not_not.mp (Finset.mem_filter.mp hb).2)]; ring
         rw [h0b, add_zero]
-        exact Finset.sum_bij (fun (b : ι) _ ↦ b.1)
-          (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩)
+        exact Finset.sum_bij (fun (b : ι) _ ↦ b.val)
+          (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)
       rw [h1, offDiagQuadForm_def]
       have hsplit_inner (a : ι) :
-          ∑ b : ι, H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 i =
-            H ω i a.1 * minorResolvent (H ω) U z a.1 a.1 * H ω a.1 i +
+          ∑ b : ι, H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val i =
+            H ω i a.val * minorResolvent (H ω) U z a.val a.val * H ω a.val i +
               ∑ b ∈ Finset.univ.erase a,
                 star (X a ω) * Bmat ω a b * X b ω := by
         rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a)]
         congr 1
         refine Finset.sum_congr rfl fun b _ ↦ ?_
         dsimp [X, Bmat]
-        have hconj : starRingEnd ℂ (((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i) =
-            ((Real.sqrt N : ℝ) : ℂ) * H ω i a.1 := by
+        have hconj : starRingEnd ℂ (((Real.sqrt N : ℝ) : ℂ) * H ω a.val i) =
+            ((Real.sqrt N : ℝ) : ℂ) * H ω i a.val := by
           rw [map_mul, Complex.conj_ofReal]
           congr 1
-          exact (hW.isHermitian ω).apply i a.1
+          exact (hW.isHermitian ω).apply i a.val
         rw [hconj]
         have hcancel :
             ((Real.sqrt N : ℝ) : ℂ) * (N : ℂ)⁻¹ * ((Real.sqrt N : ℝ) : ℂ) = 1 := by
@@ -961,17 +950,19 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
                 ring
             _ = (N : ℂ) * (N : ℂ)⁻¹ := by rw [this]
             _ = 1 := mul_inv_cancel₀ hN_ne
-        calc H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 i
-            = 1 * (H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 i) := (one_mul _).symm
+        calc H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val i
+            = 1 * (H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val i) :=
+                (one_mul _).symm
           _ = (((Real.sqrt N : ℝ) : ℂ) * (N : ℂ)⁻¹ * ((Real.sqrt N : ℝ) : ℂ)) *
-                (H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 i) := by rw [hcancel]
-          _ = ((Real.sqrt N : ℝ) : ℂ) * H ω i a.1 *
-                ((N : ℂ)⁻¹ * minorResolvent (H ω) U z a.1 b.1) *
-                (((Real.sqrt N : ℝ) : ℂ) * H ω b.1 i) := by ring
+                (H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val i) := by
+                    rw [hcancel]
+          _ = ((Real.sqrt N : ℝ) : ℂ) * H ω i a.val *
+                ((N : ℂ)⁻¹ * minorResolvent (H ω) U z a.val b.val) *
+                (((Real.sqrt N : ℝ) : ℂ) * H ω b.val i) := by ring
       simp_rw [hsplit_inner, Finset.sum_add_distrib]
     have hvar_sum :
         ∑ a : Fin N, (wignerEntryVar H P i a : ℂ) * minorResolvent (H ω) U z a a =
-          ∑ a : ι, (wignerEntryVar H P i a.1 : ℂ) * minorResolvent (H ω) U z a.1 a.1 := by
+          ∑ a : ι, (wignerEntryVar H P i a.val : ℂ) * minorResolvent (H ω) U z a.val a.val := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin N ↦ a ∉ U)]
       have h0 : ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ ¬ a ∉ U),
           (wignerEntryVar H P i a : ℂ) * minorResolvent (H ω) U z a a = 0 :=
@@ -979,38 +970,38 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
           rw [minorResolvent_apply_of_mem_left (H ω) U z
             (not_not.mp (Finset.mem_filter.mp ha).2) a, mul_zero]
       rw [h0, add_zero]
-      exact (Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-        (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+      exact (Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+        (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)).symm
     rw [diagFluct, hsplit_main, hvar_sum]
     have hdiag_eq :
-        (∑ a : ι, H ω i a.1 * minorResolvent (H ω) U z a.1 a.1 * H ω a.1 i) -
-          ∑ a : ι, (wignerEntryVar H P i a.1 : ℂ) * minorResolvent (H ω) U z a.1 a.1 =
+        (∑ a : ι, H ω i a.val * minorResolvent (H ω) U z a.val a.val * H ω a.val i) -
+          ∑ a : ι, (wignerEntryVar H P i a.val : ℂ) * minorResolvent (H ω) U z a.val a.val =
           ∑ a : ι, aVec ω a * Y a ω := by
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       dsimp [aVec, Y, X]
-      have hhh : H ω i a.1 * H ω a.1 i = ((‖H ω a.1 i‖ ^ 2 : ℝ) : ℂ) := by
-        rw [show H ω i a.1 = starRingEnd ℂ (H ω a.1 i) from
-          ((hW.isHermitian ω).apply i a.1).symm, Complex.conj_mul']
+      have hhh : H ω i a.val * H ω a.val i = ((‖H ω a.val i‖ ^ 2 : ℝ) : ℂ) := by
+        rw [show H ω i a.val = starRingEnd ℂ (H ω a.val i) from
+          ((hW.isHermitian ω).apply i a.val).symm, Complex.conj_mul']
         push_cast; rfl
-      have hsq : ((‖((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i‖ ^ 2 : ℝ) : ℂ) =
-          (N : ℂ) * ((‖H ω a.1 i‖ ^ 2 : ℝ) : ℂ) := by
+      have hsq : ((‖((Real.sqrt N : ℝ) : ℂ) * H ω a.val i‖ ^ 2 : ℝ) : ℂ) =
+          (N : ℂ) * ((‖H ω a.val i‖ ^ 2 : ℝ) : ℂ) := by
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hsqrt_pos.le, mul_pow,
           Real.sq_sqrt hN_pos.le]
         push_cast; rfl
       rw [Complex.ofReal_sub, hsq, Complex.ofReal_mul, Complex.ofReal_natCast]
-      calc H ω i a.1 * minorResolvent (H ω) U z a.1 a.1 * H ω a.1 i -
-              (wignerEntryVar H P i a.1 : ℂ) * minorResolvent (H ω) U z a.1 a.1
-          = (H ω i a.1 * H ω a.1 i - (wignerEntryVar H P i a.1 : ℂ)) *
-              minorResolvent (H ω) U z a.1 a.1 := by ring
-        _ = (((‖H ω a.1 i‖ ^ 2 : ℝ) : ℂ) - (wignerEntryVar H P i a.1 : ℂ)) *
-              minorResolvent (H ω) U z a.1 a.1 := by rw [hhh]
-        _ = (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.1 a.1 *
-              ((N : ℂ) * ((‖H ω a.1 i‖ ^ 2 : ℝ) : ℂ) -
-                (N : ℂ) * (wignerEntryVar H P i a.1 : ℂ)) := by
+      calc H ω i a.val * minorResolvent (H ω) U z a.val a.val * H ω a.val i -
+              (wignerEntryVar H P i a.val : ℂ) * minorResolvent (H ω) U z a.val a.val
+          = (H ω i a.val * H ω a.val i - (wignerEntryVar H P i a.val : ℂ)) *
+              minorResolvent (H ω) U z a.val a.val := by ring
+        _ = (((‖H ω a.val i‖ ^ 2 : ℝ) : ℂ) - (wignerEntryVar H P i a.val : ℂ)) *
+              minorResolvent (H ω) U z a.val a.val := by rw [hhh]
+        _ = (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.val a.val *
+              ((N : ℂ) * ((‖H ω a.val i‖ ^ 2 : ℝ) : ℂ) -
+                (N : ℂ) * (wignerEntryVar H P i a.val : ℂ)) := by
             field_simp [hN_ne]
     linear_combination hdiag_eq
   have hnorm_le (ω : Ω) :
@@ -1026,7 +1017,7 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
             ∑ a : Fin N, ∑ b : Fin N, ‖minorResolvent (H ω) U z a b‖ ^ 2 := by
         have hsum_full :
             ∑ a : Fin N, ∑ b : Fin N, ‖minorResolvent (H ω) U z a b‖ ^ 2 =
-              ∑ a : ι, ∑ b : ι, ‖minorResolvent (H ω) U z a.1 b.1‖ ^ 2 := by
+              ∑ a : ι, ∑ b : ι, ‖minorResolvent (H ω) U z a.val b.val‖ ^ 2 := by
           rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin N ↦ a ∉ U)]
           have h0 : ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ ¬ a ∉ U),
               ∑ b : Fin N, ‖minorResolvent (H ω) U z a b‖ ^ 2 = 0 :=
@@ -1034,20 +1025,20 @@ theorem measureReal_norm_diagFluct_gt_le (hW : IsAsymptoticWignerMatrix H P c₁
               rw [minorResolvent_apply_of_mem_left (H ω) U z
                 (not_not.mp (Finset.mem_filter.mp ha).2) b, norm_zero, sq, mul_zero]
           rw [h0, add_zero]
-          refine (Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-            (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+          refine (Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+            (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
             (fun a _ ↦ ?_)).symm
           rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun b : Fin N ↦ b ∉ U)]
           have h0b : ∑ b ∈ Finset.univ.filter (fun b : Fin N ↦ ¬ b ∉ U),
-              ‖minorResolvent (H ω) U z a.1 b‖ ^ 2 = 0 :=
+              ‖minorResolvent (H ω) U z a.val b‖ ^ 2 = 0 :=
             Finset.sum_eq_zero fun b hb ↦ by
-              rw [minorResolvent_apply_of_mem_right (H ω) U z a.1
+              rw [minorResolvent_apply_of_mem_right (H ω) U z a.val
                 (not_not.mp (Finset.mem_filter.mp hb).2), norm_zero, sq, mul_zero]
           rw [h0b, add_zero]
-          exact Finset.sum_bij (fun (b : ι) _ ↦ b.1)
-            (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩)
+          exact Finset.sum_bij (fun (b : ι) _ ↦ b.val)
+            (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
             (fun _ _ ↦ rfl)
@@ -1109,10 +1100,10 @@ theorem measureReal_norm_offDiagBilinear_gt_le (hW : IsAsymptoticWignerMatrix H 
   have hsqrt_pos : 0 < Real.sqrt N := Real.sqrt_pos.mpr hN_pos
   let U := insert j (insert i T)
   let ι := {x : Fin N // x ∉ U}
-  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i
-  let Y : ι → Ω → ℂ := fun b ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω b.1 j
+  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.val i
+  let Y : ι → Ω → ℂ := fun b ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω b.val j
   let B : Ω → ι → ι → ℂ :=
-    fun ω a b ↦ (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.1 b.1
+    fun ω a b ↦ (N : ℂ)⁻¹ * minorResolvent (H ω) U z a.val b.val
   have hindXY : iIndepFun (Sum.elim X Y) P := by
     refine ((iIndepFun_two_cols_of_wigner hW T hij).comp
       (fun _ x ↦ ((Real.sqrt N : ℝ) : ℂ) * x)
@@ -1120,36 +1111,36 @@ theorem measureReal_norm_offDiagBilinear_gt_le (hW : IsAsymptoticWignerMatrix H 
       fun s ↦ Eventually.of_forall fun ω ↦ ?_
     cases s <;> rfl
   have hmeasX : ∀ a : ι, Measurable (X a) := fun a ↦
-    measurable_const.mul (hWd.2.2.2.2.1 a.1 i)
+    measurable_const.mul (hWd.2.2.2.2.1 a.val i)
   have hmeasY : ∀ b : ι, Measurable (Y b) := fun b ↦
-    measurable_const.mul (hWd.2.2.2.2.1 b.1 j)
+    measurable_const.mul (hWd.2.2.2.2.1 b.val j)
   have hmeanX : ∀ a : ι, ∫ ω, X a ω ∂P = 0 := fun a ↦ by
-    dsimp [X]; rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.1 i, mul_zero]
+    dsimp [X]; rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.val i, mul_zero]
   have hmeanY : ∀ b : ι, ∫ ω, Y b ω ∂P = 0 := fun b ↦ by
-    dsimp [Y]; rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 b.1 j, mul_zero]
+    dsimp [Y]; rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 b.val j, mul_zero]
   have hmeasG := measurable_minorResolvent_of_wigner hW U z
   have hmeasB : Measurable B :=
     Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦
       measurable_const.mul
-        ((measurable_pi_apply b.1).comp ((measurable_pi_apply a.1).comp hmeasG))
+        ((measurable_pi_apply b.val).comp ((measurable_pi_apply a.val).comp hmeasG))
   have hXYB : IndepFun (fun ω s ↦ Sum.elim X Y s ω) B P := by
     let φL : (ι ⊕ ι → ℂ) → (ι ⊕ ι → ℂ) :=
       fun v s ↦ ((Real.sqrt N : ℝ) : ℂ) * v s
     let φR : (Fin N → Fin N → ℂ) → (ι → ι → ℂ) :=
-      fun M a b ↦ (N : ℂ)⁻¹ * M a.1 b.1
+      fun M a b ↦ (N : ℂ)⁻¹ * M a.val b.val
     have hφL : Measurable φL :=
       Measurable.of_eval fun s ↦ measurable_const.mul (measurable_pi_apply s)
     have hφR : Measurable φR := Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦
-      measurable_const.mul ((measurable_pi_apply b.1).comp (measurable_pi_apply a.1))
+      measurable_const.mul ((measurable_pi_apply b.val).comp (measurable_pi_apply a.val))
     have hcomp := (indepFun_two_cols_minorResolvent_of_wigner hW T z).comp hφL hφR
     have heqL : (φL ∘ fun ω (s : ι ⊕ ι) ↦
-        Sum.elim (fun a ω' ↦ H ω' a.1 i) (fun b ω' ↦ H ω' b.1 j) s ω) =
+        Sum.elim (fun a ω' ↦ H ω' a.val i) (fun b ω' ↦ H ω' b.val j) s ω) =
         fun ω s ↦ Sum.elim X Y s ω := by
       ext ω s; cases s <;> rfl
     rwa [heqL] at hcomp
   have hbd := measureReal_norm_bilinearForm_gt_le_of_indepFun hindXY hmeasX hmeasY hmeanX hmeanY
-    hmeasB hXYB p hp (fun a ↦ hLpI a.1) (fun b ↦ hLpJ b.1) hK ht
-    (fun a ↦ hmomI a.1) (fun b ↦ hmomJ b.1)
+    hmeasB hXYB p hp (fun a ↦ hLpI a.val) (fun b ↦ hLpJ b.val) hK ht
+    (fun a ↦ hmomI a.val) (fun b ↦ hmomJ b.val)
   have heq_set :
       {ω | t * Real.sqrt ((minorResolvent (H ω) U z).trace.im / ((N : ℝ) ^ 2 * z.im)) <
           ‖offDiagBilinear H T z i j ω‖} =
@@ -1166,29 +1157,29 @@ theorem measureReal_norm_offDiagBilinear_gt_le (hW : IsAsymptoticWignerMatrix H 
           rw [minorResolvent_apply_of_mem_left (H ω) U z
             (not_not.mp (Finset.mem_filter.mp ha).2) b]; ring
       rw [h0, add_zero]
-      refine (Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-        (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+      refine (Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+        (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
         (fun a _ ↦ ?_)).symm
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun b : Fin N ↦ b ∉ U)]
       have h0b : ∑ b ∈ Finset.univ.filter (fun b : Fin N ↦ ¬ b ∉ U),
-          H ω i a.1 * minorResolvent (H ω) U z a.1 b * H ω b j = 0 :=
+          H ω i a.val * minorResolvent (H ω) U z a.val b * H ω b j = 0 :=
         Finset.sum_eq_zero fun b hb ↦ by
-          rw [minorResolvent_apply_of_mem_right (H ω) U z a.1
+          rw [minorResolvent_apply_of_mem_right (H ω) U z a.val
             (not_not.mp (Finset.mem_filter.mp hb).2)]; ring
       rw [h0b, add_zero]
-      refine Finset.sum_bij (fun (b : ι) _ ↦ b.1)
-        (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩)
+      refine Finset.sum_bij (fun (b : ι) _ ↦ b.val)
+        (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
         (fun b _ ↦ ?_)
       dsimp [X, Y, B]
-      have hconj : starRingEnd ℂ (((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i) =
-          ((Real.sqrt N : ℝ) : ℂ) * H ω i a.1 := by
+      have hconj : starRingEnd ℂ (((Real.sqrt N : ℝ) : ℂ) * H ω a.val i) =
+          ((Real.sqrt N : ℝ) : ℂ) * H ω i a.val := by
         rw [map_mul, Complex.conj_ofReal]
         congr 1
-        exact (hW.isHermitian ω).apply i a.1
+        exact (hW.isHermitian ω).apply i a.val
       rw [hconj]
       have hcancel :
           ((Real.sqrt N : ℝ) : ℂ) * (N : ℂ)⁻¹ * ((Real.sqrt N : ℝ) : ℂ) = 1 := by
@@ -1199,18 +1190,18 @@ theorem measureReal_norm_offDiagBilinear_gt_le (hW : IsAsymptoticWignerMatrix H 
               ring
           _ = (N : ℂ) * (N : ℂ)⁻¹ := by rw [this]
           _ = 1 := mul_inv_cancel₀ hN_ne
-      calc ((Real.sqrt N : ℝ) : ℂ) * H ω i a.1 *
-              ((N : ℂ)⁻¹ * minorResolvent (H ω) U z a.1 b.1) *
-              (((Real.sqrt N : ℝ) : ℂ) * H ω b.1 j)
+      calc ((Real.sqrt N : ℝ) : ℂ) * H ω i a.val *
+              ((N : ℂ)⁻¹ * minorResolvent (H ω) U z a.val b.val) *
+              (((Real.sqrt N : ℝ) : ℂ) * H ω b.val j)
           = (((Real.sqrt N : ℝ) : ℂ) * (N : ℂ)⁻¹ * ((Real.sqrt N : ℝ) : ℂ)) *
-              (H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 j) := by ring
-        _ = H ω i a.1 * minorResolvent (H ω) U z a.1 b.1 * H ω b.1 j := by
+              (H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val j) := by ring
+        _ = H ω i a.val * minorResolvent (H ω) U z a.val b.val * H ω b.val j := by
             rw [hcancel, one_mul]
     have hfrob : ∑ a : ι, ∑ b : ι, ‖B ω a b‖ ^ 2 =
         (minorResolvent (H ω) U z).trace.im / ((N : ℝ) ^ 2 * z.im) := by
       have hsum_full :
           ∑ a : Fin N, ∑ b : Fin N, ‖minorResolvent (H ω) U z a b‖ ^ 2 =
-            ∑ a : ι, ∑ b : ι, ‖minorResolvent (H ω) U z a.1 b.1‖ ^ 2 := by
+            ∑ a : ι, ∑ b : ι, ‖minorResolvent (H ω) U z a.val b.val‖ ^ 2 := by
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin N ↦ a ∉ U)]
         have h0 : ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ ¬ a ∉ U),
             ∑ b : Fin N, ‖minorResolvent (H ω) U z a b‖ ^ 2 = 0 :=
@@ -1218,20 +1209,20 @@ theorem measureReal_norm_offDiagBilinear_gt_le (hW : IsAsymptoticWignerMatrix H 
             rw [minorResolvent_apply_of_mem_left (H ω) U z
               (not_not.mp (Finset.mem_filter.mp ha).2) b, norm_zero, sq, mul_zero]
         rw [h0, add_zero]
-        refine (Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-          (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+        refine (Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+          (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
           (fun a _ ↦ ?_)).symm
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun b : Fin N ↦ b ∉ U)]
         have h0b : ∑ b ∈ Finset.univ.filter (fun b : Fin N ↦ ¬ b ∉ U),
-            ‖minorResolvent (H ω) U z a.1 b‖ ^ 2 = 0 :=
+            ‖minorResolvent (H ω) U z a.val b‖ ^ 2 = 0 :=
           Finset.sum_eq_zero fun b hb ↦ by
-            rw [minorResolvent_apply_of_mem_right (H ω) U z a.1
+            rw [minorResolvent_apply_of_mem_right (H ω) U z a.val
               (not_not.mp (Finset.mem_filter.mp hb).2), norm_zero, sq, mul_zero]
         rw [h0b, add_zero]
-        exact Finset.sum_bij (fun (b : ι) _ ↦ b.1)
-          (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩)
+        exact Finset.sum_bij (fun (b : ι) _ ↦ b.val)
+          (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)

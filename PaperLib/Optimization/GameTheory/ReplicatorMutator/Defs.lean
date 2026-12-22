@@ -52,6 +52,11 @@ finite player set `ι` with finite action sets `A i`:
   `GameTheory.isMixedNashEquilibrium_of_isRMDEquilibrium_zero_interior`,
   `GameTheory.isRMDEquilibrium_zero_of_isMixedNashEquilibrium`: rest-point predicate, interiority,
   zero-mutation Nash correspondence, and concrete `Fin 2` witnesses.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,9 +236,10 @@ theorem isOpen_jointSimplexInterior_subtype {ι : Type*} [Finite ι] (A : ι →
   have heq : {x : ↥(JointSimplex A) | (x : ∀ i, A i → ℝ) ∈ JointSimplexInterior A} =
       ((↑) : ↥(JointSimplex A) → ∀ i, A i → ℝ) ⁻¹' {x | ∀ i h, 0 < x i h} := by
     ext x
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, mem_jointSimplexInterior_iff, and_iff_right x.2]
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, mem_jointSimplexInterior_iff, and_iff_right
+        x.property]
   rw [heq]
-  exact (isOpen_forall_pos A).preimage continuous_subtype_val
+  exact (isOpen_forall_pos A).preimage continuous_subtypeVal
 
 /-- The uniform distribution profile assigning weight $|A_i|^{-1}$ to each pure action $h \in A_i$
 of player $i$. -/
@@ -504,7 +510,7 @@ theorem expectedPayoffFitness_ofStdSimplex {ι : Type*} [Fintype ι] [DecidableE
   ext j b
   by_cases hji : j = i
   · subst hji
-    simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply, eq_comm]
+    simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply]
   · simp [hji]
 
 /-- Continuity of `expectedPayoffFitness u` on $\prod_{i \in \iota} \mathbb{R}^{A_i}$. -/
@@ -870,7 +876,7 @@ theorem not_isRMDEquilibrium_single_zero_uniform_matchingPennies {M : Fin 2 → 
       (ofStdSimplex (fun _ : Fin 2 ↦ Convexity.StdSimplex.single (0 : Fin 2))) := by
   intro heq
   have h0 := heq.rmdField_apply_eq_zero 0 1
-  have hne : (0 : Fin 2) ≠ 1 := by decide
+  have hne : (1 : Fin 2) ≠ 0 := by decide
   simp only [rmdField_apply, ofStdSimplex_apply, Convexity.StdSimplex.weights_single,
     Finsupp.single_apply, hne, ↓reduceIte, zero_mul, sub_zero, zero_add,
     uniformJointSimplex_apply, Fintype.card_fin, Nat.cast_ofNat] at h0

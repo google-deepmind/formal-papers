@@ -10,7 +10,10 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 
 /-!
@@ -299,14 +302,14 @@ theorem card_derangementInvariantFinsets_sq_le_choose {α : Type*} [Fintype α] 
       have hcard_β : Fintype.card β = n - r := by
         rw [Fintype.card_subtype_compl, Fintype.card_coe, hn]
       let σ' : Equiv.Perm β :=
-        { toFun := fun z ↦ ⟨σ z.1, fun hmem ↦ z.2 ((hO_iff z.1).mpr hmem)⟩
-          invFun := fun z ↦ ⟨σ⁻¹ z.1, fun hmem ↦ z.2 (by
-            have := (hO_iff (σ⁻¹ z.1)).mp hmem
+        { toFun := fun z ↦ ⟨σ z.val, fun hmem ↦ z.property ((hO_iff z.val).mpr hmem)⟩
+          invFun := fun z ↦ ⟨σ⁻¹ z.val, fun hmem ↦ z.property (by
+            have := (hO_iff (σ⁻¹ z.val)).mp hmem
             simpa using this)⟩
-          left_inv := fun z ↦ Subtype.ext (σ.symm_apply_apply z.1)
-          right_inv := fun z ↦ Subtype.ext (σ.apply_symm_apply z.1) }
+          left_inv := fun z ↦ Subtype.ext (σ.symm_apply_apply z.val)
+          right_inv := fun z ↦ Subtype.ext (σ.apply_symm_apply z.val) }
       have hσ' : σ' ∈ derangements β := fun z hz ↦
-        hσ z.1 (congrArg Subtype.val hz)
+        hσ z.val (congrArg Subtype.val hz)
       set S := Finset.univ.filter fun A : Finset α ↦ A.card = k ∧ A.map σ.toEmbedding = A
       set S₀ := S.filter fun A ↦ _root_.Disjoint O A
       set S₁ := S.filter fun A ↦ O ⊆ A
@@ -324,13 +327,13 @@ theorem card_derangementInvariantFinsets_sq_le_choose {α : Type*} [Fintype α] 
       have hS₀_le : S₀.card ≤ (Finset.univ.filter fun B : Finset β ↦
           B.card = k ∧ B.map σ'.toEmbedding = B).card := by
         refine Finset.card_le_card_of_injOn
-          (fun A ↦ Finset.univ.filter fun z : β ↦ z.1 ∈ A)
+          (fun A ↦ Finset.univ.filter fun z : β ↦ z.val ∈ A)
           (fun A hA ↦ ?_) (fun A₁ hA₁ A₂ hA₂ heq ↦ ?_)
         · simp only [Finset.mem_coe, S₀, S, Finset.mem_filter, Finset.mem_univ, true_and] at hA ⊢
           rcases hA with ⟨⟨hAc, hAmap⟩, hdisj⟩
           have hsub : A ⊆ Finset.univ.filter (· ∉ O) := fun x hx ↦
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.disjoint_right.mp hdisj hx⟩
-          have hmap_back : (Finset.univ.filter fun z : β ↦ z.1 ∈ A).map
+          have hmap_back : (Finset.univ.filter fun z : β ↦ z.val ∈ A).map
               (Function.Embedding.subtype _) = A := by
             ext x
             simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -344,12 +347,12 @@ theorem card_derangementInvariantFinsets_sq_le_choose {α : Type*} [Fintype α] 
             simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
             constructor
             · rintro ⟨w, hw, rfl⟩
-              change σ w.1 ∈ A
+              change σ w.val ∈ A
               rw [← hAmap]; exact Finset.mem_map_of_mem _ hw
             · intro hz
               refine ⟨σ'.symm z, ?_, σ'.apply_symm_apply z⟩
-              change σ⁻¹ z.1 ∈ A
-              have hmem : σ (σ⁻¹ z.1) ∈ A := by simpa using hz
+              change σ⁻¹ z.val ∈ A
+              have hmem : σ (σ⁻¹ z.val) ∈ A := by simpa using hz
               rw [← hAmap] at hmem
               rcases Finset.mem_map.mp hmem with ⟨u, hu, hu_eq⟩
               rwa [← σ.injective hu_eq]
@@ -377,11 +380,11 @@ theorem card_derangementInvariantFinsets_sq_le_choose {α : Type*} [Fintype α] 
       · have hS₁_le : S₁.card ≤ (Finset.univ.filter fun B : Finset β ↦
             B.card = k - r ∧ B.map σ'.toEmbedding = B).card := by
           refine Finset.card_le_card_of_injOn
-            (fun A ↦ Finset.univ.filter fun z : β ↦ z.1 ∈ A)
+            (fun A ↦ Finset.univ.filter fun z : β ↦ z.val ∈ A)
             (fun A hA ↦ ?_) (fun A₁ hA₁ A₂ hA₂ heq ↦ ?_)
           · simp only [Finset.mem_coe, S₁, S, Finset.mem_filter, Finset.mem_univ, true_and] at hA ⊢
             rcases hA with ⟨⟨hAc, hAmap⟩, hsubO⟩
-            have hmap_back : (Finset.univ.filter fun z : β ↦ z.1 ∈ A).map
+            have hmap_back : (Finset.univ.filter fun z : β ↦ z.val ∈ A).map
                 (Function.Embedding.subtype _) = A \ O := by
               ext x
               simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -396,12 +399,12 @@ theorem card_derangementInvariantFinsets_sq_le_choose {α : Type*} [Fintype α] 
               simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
               constructor
               · rintro ⟨w, hw, rfl⟩
-                change σ w.1 ∈ A
+                change σ w.val ∈ A
                 rw [← hAmap]; exact Finset.mem_map_of_mem _ hw
               · intro hz
                 refine ⟨σ'.symm z, ?_, σ'.apply_symm_apply z⟩
-                change σ⁻¹ z.1 ∈ A
-                have hmem : σ (σ⁻¹ z.1) ∈ A := by simpa using hz
+                change σ⁻¹ z.val ∈ A
+                have hmem : σ (σ⁻¹ z.val) ∈ A := by simpa using hz
                 rw [← hAmap] at hmem
                 rcases Finset.mem_map.mp hmem with ⟨u, hu, hu_eq⟩
                 rwa [← σ.injective hu_eq]
@@ -822,7 +825,7 @@ theorem pow_div_three_le_factorial (m : ℕ) :
     Finset.single_le_sum (f := fun i ↦ (m : ℝ) ^ i / (i.factorial : ℝ))
       (fun _ _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self m))
   have hexp_lt : Real.exp (m : ℝ) ≤ (3 : ℝ) ^ m := by
-    rw [← mul_one (m : ℝ), Real.exp_nat_mul]
+    rw [← mul_one (m : ℝ), Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le m
   have hfac_pos : (0 : ℝ) < (m.factorial : ℝ) := by positivity
   have hdiv_le : (m : ℝ) ^ m / (m.factorial : ℝ) ≤ (3 : ℝ) ^ m :=

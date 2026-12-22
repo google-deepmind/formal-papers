@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.Digraph.Arborescence
 public import PaperLib.Combinatorics.Digraph.DirectedPathCycle
 public import PaperLib.Combinatorics.Digraph.OutForest
 public import PaperLib.Combinatorics.Digraph.RootedForest
@@ -9,8 +8,7 @@ public import PaperLib.Combinatorics.Digraph.RootedForest
 # Spanning In-Arborescences and Unique Directed Paths
 
 This module develops spanning in-arborescences (oriented spanning trees directed toward a root `r`,
-using upstream `Digraph.IsInArborescence` from
-`CslibFrontier.Foundations.Combinatorics.Digraph.Arborescence`) and their counting and
+`Digraph.IsInArborescence`) and their counting and
 path-uniqueness theory for directed graphs (`Digraph V`, permitting self-loops unless excluded
 explicitly), building on `PaperLib.Combinatorics.Digraph.OutForest`,
 `PaperLib.Combinatorics.Digraph.RootedForest`, and
@@ -64,6 +62,69 @@ namespace Digraph
 
 section InArborescence
 variable {V W : Type*}
+
+/-- `T` is a **spanning in-arborescence rooted at `r`**, an oriented spanning tree with every arc
+directed towards `r`: the root has no outgoing arc, every other vertex has exactly one outgoing
+arc, and every vertex reaches `r` along arcs. -/
+structure IsInArborescence (T : Digraph V) (r : V) : Prop where
+  /-- The root has no outgoing arc. -/
+  not_adj_root : ∀ w, ¬ T.Adj r w
+  /-- Every vertex other than the root has exactly one outgoing arc. -/
+  existsUnique_adj : ∀ v, v ≠ r → ∃! w, T.Adj v w
+  /-- Every vertex reaches the root along arcs. -/
+  reachable : ∀ v, ReflTransGen T.Adj v r
+
+/-- The digraph of a parent function `p`: the arcs `v → p v` for `v ≠ r`. -/
+@[expose] def parentDigraph (r : V) (p : V → V) : Digraph V where
+  Adj v w := v ≠ r ∧ p v = w
+
+instance [DecidableEq V] (r : V) (p : V → V) : DecidableRel (parentDigraph r p).Adj :=
+  fun v w ↦ inferInstanceAs (Decidable (v ≠ r ∧ p v = w))
+
+@[simp]
+theorem parentDigraph_adj {r : V} {p : V → V} {v w : V} :
+    (parentDigraph r p).Adj v w ↔ v ≠ r ∧ p v = w := Iff.rfl
+
+/-- If iterating `p` leads from `v` to `r`, then `v` reaches `r` in `parentDigraph r p`. -/
+theorem reflTransGen_parentDigraph_of_iterate_eq {r : V} {p : V → V} {n : ℕ} {v : V}
+    (h : p^[n] v = r) : ReflTransGen (parentDigraph r p).Adj v r := by
+  induction n generalizing v with
+  | zero => simp only [iterate_zero, id_eq] at h; subst h; exact .refl
+  | succ k ih =>
+    by_cases hv : v = r
+    · subst hv; exact .refl
+    · exact .head ⟨hv, rfl⟩ (ih (by simpa [iterate_succ_apply] using h))
+
+/-- If `v` reaches `r` in `parentDigraph r p`, then iterating `p` leads from `v` to `r`. -/
+theorem exists_iterate_eq_of_reflTransGen_parentDigraph {r : V} {p : V → V} {v : V}
+    (h : ReflTransGen (parentDigraph r p).Adj v r) : ∃ n, p^[n] v = r := by
+  induction h using ReflTransGen.head_induction_on with
+  | refl => exact ⟨0, rfl⟩
+  | head hab _ ih =>
+    obtain ⟨n, hn⟩ := ih
+    exact ⟨n + 1, by rw [iterate_succ_apply, hab.2, hn]⟩
+
+/-- The digraph of a parent function is a spanning in-arborescence rooted at `r` iff iterating
+the parent function leads from every vertex to `r`. -/
+theorem isInArborescence_parentDigraph_iff {r : V} {p : V → V} :
+    (parentDigraph r p).IsInArborescence r ↔ ∀ v, ∃ n, p^[n] v = r :=
+  ⟨fun h v ↦ exists_iterate_eq_of_reflTransGen_parentDigraph (h.reachable v),
+    fun h ↦ ⟨fun _ hw ↦ hw.1 rfl, fun v hv ↦ ⟨p v, ⟨hv, rfl⟩, fun _ hw ↦ hw.2.symm⟩,
+      fun v ↦ let ⟨_, hn⟩ := h v; reflTransGen_parentDigraph_of_iterate_eq hn⟩⟩
+
+/-- Every spanning in-arborescence rooted at `r` is the digraph of a parent function fixing `r`. -/
+theorem IsInArborescence.exists_parentDigraph_eq {T : Digraph V} {r : V}
+    (hT : T.IsInArborescence r) : ∃ p : V → V, p r = r ∧ parentDigraph r p = T := by
+  classical
+  let p : V → V := fun v ↦ if hv : v = r then r else (hT.existsUnique_adj v hv).choose
+  have hp : ∀ v (hv : v ≠ r), T.Adj v (p v) := fun v hv ↦ by
+    simp only [p, dite_eq_right hv]
+    exact (hT.existsUnique_adj v hv).choose_spec.1
+  refine ⟨p, by simp [p], ?_⟩
+  ext v w
+  exact ⟨fun ⟨hv, hw⟩ ↦ hw ▸ hp v hv, fun hvw ↦
+    have hv : v ≠ r := fun h ↦ hT.not_adj_root w (h ▸ hvw)
+    ⟨hv, (hT.existsUnique_adj v hv).unique (hp v hv) hvw⟩⟩
 
 /-- Every vertex reaches the root `r` along directed arcs of an in-arborescence `T`. -/
 theorem IsInArborescence.reflTransGen {T : Digraph V} {r : V} (h : T.IsInArborescence r)
@@ -145,13 +206,13 @@ private noncomputable def arrowWalkReverseEquiv (D : Digraph V) (u v : V) :
     TauCeti.ArrowWalk D.AdjHom u v ≃ TauCeti.ArrowWalk D.reverse.AdjHom v u :=
   let rev : {l : List V // l.IsChain D.Adj ∧ l.head? = some u ∧ l.getLast? = some v} ≃
       {l : List V // l.IsChain D.reverse.Adj ∧ l.head? = some v ∧ l.getLast? = some u} :=
-    { toFun := fun l ↦ ⟨l.1.reverse, List.isChain_reverse.mpr l.2.1,
-        by rw [List.head?_reverse, l.2.2.2], by rw [List.getLast?_reverse, l.2.2.1]⟩
-      invFun := fun l ↦ ⟨l.1.reverse,
-        List.isChain_reverse.mpr (l.2.1.imp fun _ _ h ↦ reverse_adj.mp h),
-        by rw [List.head?_reverse, l.2.2.2], by rw [List.getLast?_reverse, l.2.2.1]⟩
-      left_inv := fun l ↦ Subtype.ext l.1.reverse_reverse
-      right_inv := fun l ↦ Subtype.ext l.1.reverse_reverse }
+    { toFun := fun l ↦ ⟨l.val.reverse, List.isChain_reverse.mpr l.property.1,
+        by rw [List.head?_reverse, l.property.2.2], by rw [List.getLast?_reverse, l.property.2.1]⟩
+      invFun := fun l ↦ ⟨l.val.reverse,
+        List.isChain_reverse.mpr (l.property.1.imp fun _ _ h ↦ reverse_adj.mp h),
+        by rw [List.head?_reverse, l.property.2.2], by rw [List.getLast?_reverse, l.property.2.1]⟩
+      left_inv := fun l ↦ Subtype.ext l.val.reverse_reverse
+      right_inv := fun l ↦ Subtype.ext l.val.reverse_reverse }
   (arrowWalkEquiv D u v).trans (rev.trans (arrowWalkEquiv D.reverse v u).symm)
 
 /-- Characterization of `Digraph.IsInArborescence` via existence and uniqueness of directed walks
@@ -333,26 +394,28 @@ theorem isInArborescence_iff_isAcyclic_and_unique_path {T : Digraph V} {r : V} :
   have hbij (hacyc : T.IsAcyclic) (u : V) :
       TauCeti.ArrowWalk T.AdjHom u r ≃ {P : List V // T.IsDirectedPathFromTo P u r} :=
     (arrowWalkEquiv T u r).trans
-      { toFun := fun l ↦ ⟨l.1, by
+      { toFun := fun l ↦ ⟨l.val, by
           have hnd : ((arrowWalkEquiv T u r).symm l).vertices.Nodup :=
             (TauCeti.ArrowWalk.isPath_def ((arrowWalkEquiv T u r).symm l)).mp
               (hacyc.isPath_arrowWalk ((arrowWalkEquiv T u r).symm l))
           rw [vertices_arrowWalkEquiv_symm_apply] at hnd
-          exact ⟨⟨fun h ↦ by have hl := l.2.2.1; simp [h] at hl, hnd, l.2.1⟩, l.2.2.1, l.2.2.2⟩⟩
-        invFun := fun P ↦ ⟨P.1, P.2.1.isChain, P.2.2.1, P.2.2.2⟩
+          exact ⟨⟨fun h ↦ by
+            have hl := l.property.2.1
+            simp [h] at hl, hnd, l.property.1⟩, l.property.2.1, l.property.2.2⟩⟩
+        invFun := fun P ↦ ⟨P.val, P.property.1.isChain, P.property.2.1, P.property.2.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   refine ⟨fun h ↦ ⟨h.isAcyclic, fun u ↦ ?_⟩,
     fun ⟨hacyc, huniq⟩ ↦ isInArborescence_iff.mpr fun u ↦ ?_⟩
   · obtain ⟨p, -, hp⟩ := isInArborescence_iff.mp h u
     let e := hbij h.isAcyclic u
-    exact ⟨(e p).1, (e p).2, fun P hP ↦
+    exact ⟨(e p).val, (e p).property, fun P hP ↦
       congrArg Subtype.val
         ((e.apply_symm_apply ⟨P, hP⟩).symm.trans (congrArg e (hp (e.symm ⟨P, hP⟩) trivial)))⟩
   · obtain ⟨P, hP, hPu⟩ := huniq u
     let e := hbij hacyc u
     refine ⟨e.symm ⟨P, hP⟩, trivial, fun q _ ↦ e.injective (Subtype.ext ?_)⟩
-    simpa only [Equiv.apply_symm_apply] using hPu (e q).1 (e q).2
+    simpa only [Equiv.apply_symm_apply] using hPu (e q).val (e q).property
 
 /-- The root of a finite in-arborescence has outdegree `0`. -/
 theorem IsInArborescence.outDegree_root [Fintype V] {T : Digraph V} {r : V}
@@ -662,9 +725,9 @@ theorem isBalanced_of_forall_spanningInArborescenceCount_eq_one [Fintype V] {D :
     rw [isBalanced_iff]
     intro v
     have hfwd : ∀ x : D'.inNeighborSet v,
-        ∃ y : D'.outNeighborSet v, (P v x.1).tail.head? = some y.1 ∧
-          D'.IsDirectedPathFromTo ((P v x.1).tail ++ [v]) y.1 v ∧
-          ((P v x.1).tail ++ [v]).dropLast.getLast? = some x.1 := by
+        ∃ y : D'.outNeighborSet v, (P v x.val).tail.head? = some y.val ∧
+          D'.IsDirectedPathFromTo ((P v x.val).tail ++ [v]) y.val v ∧
+          ((P v x.val).tail ++ [v]).dropLast.getLast? = some x.val := by
       rintro ⟨x, hxv : D'.Adj x v⟩
       have hvx : v ≠ x := (hloop.ne_of_adj hxv).symm
       rcases hPvx : P v x with _ | ⟨a, rest⟩
@@ -697,8 +760,8 @@ theorem isBalanced_of_forall_spanningInArborescenceCount_eq_one [Fintype V] {D :
         · simpa only [List.tail_cons] using hpath_yx.append_tail hpath_xv hdisj
         · rw [List.tail_cons, List.dropLast_concat, hlast_tail]
     have hbwd : ∀ y : D'.outNeighborSet v,
-        ∃ x : D'.inNeighborSet v, (P y.1 v).dropLast.getLast? = some x.1 ∧
-          D'.IsDirectedPathFromTo (v :: (P y.1 v).dropLast) v x.1 := by
+        ∃ x : D'.inNeighborSet v, (P y.val v).dropLast.getLast? = some x.val ∧
+          D'.IsDirectedPathFromTo (v :: (P y.val v).dropLast) v x.val := by
       rintro ⟨y, hvy : D'.Adj v y⟩
       have hy_ne_v : y ≠ v := (hloop.ne_of_adj hvy).symm
       have hQ := hP y v
@@ -738,31 +801,31 @@ theorem isBalanced_of_forall_spanningInArborescenceCount_eq_one [Fintype V] {D :
         invFun := fun y ↦ (hbwd y).choose
         left_inv := fun x ↦ Subtype.ext <| by
           obtain ⟨-, hpath, hdl⟩ := (hfwd x).choose_spec
-          have hEq := hP_eq ((hfwd x).choose).1 v _ hpath
-          have hEq_dl : ((P ((hfwd x).choose).1 v).dropLast.getLast?) =
-              ((P v x.1).tail ++ [v]).dropLast.getLast? :=
+          have hEq := hP_eq ((hfwd x).choose).val v _ hpath
+          have hEq_dl : ((P ((hfwd x).choose).val v).dropLast.getLast?) =
+              ((P v x.val).tail ++ [v]).dropLast.getLast? :=
             congrArg (fun L : List V ↦ L.dropLast.getLast?) hEq.symm
           have h1 := (hbwd (hfwd x).choose).choose_spec.1
           exact Option.some.inj (h1.symm.trans (hEq_dl.trans hdl))
         right_inv := fun y ↦ Subtype.ext <| by
           obtain ⟨-, hpath⟩ := (hbwd y).choose_spec
-          have hEq := hP_eq v ((hbwd y).choose).1 _ hpath
-          have hEq_tail : (P v ((hbwd y).choose).1).tail.head? =
-              (v :: (P y.1 v).dropLast).tail.head? :=
+          have hEq := hP_eq v ((hbwd y).choose).val _ hpath
+          have hEq_tail : (P v ((hbwd y).choose).val).tail.head? =
+              (v :: (P y.val v).dropLast).tail.head? :=
             congrArg (fun L : List V ↦ L.tail.head?) hEq.symm
           have h1 := (hfwd (hbwd y).choose).choose_spec.1
-          have hdl_head : (P y.1 v).dropLast.head? = some y.1 := by
-            have hQ := hP y.1 v
-            have hlast : (P y.1 v).getLast hQ.1.ne_nil = v :=
+          have hdl_head : (P y.val v).dropLast.head? = some y.val := by
+            have hQ := hP y.val v
+            have hlast : (P y.val v).getLast hQ.1.ne_nil = v :=
               Option.some.inj ((List.getLast?_eq_some_getLast hQ.1.ne_nil).symm.trans hQ.2.2)
-            have hsp : (P y.1 v).dropLast ++ [v] = P y.1 v := by
+            have hsp : (P y.val v).dropLast ++ [v] = P y.val v := by
               have hsp0 := List.dropLast_append_getLast hQ.1.ne_nil
               rwa [hlast] at hsp0
-            have hdl_ne : (P y.1 v).dropLast ≠ [] := fun hnil ↦ by
+            have hdl_ne : (P y.val v).dropLast ≠ [] := fun hnil ↦ by
               rw [hnil, List.nil_append] at hsp
               have hhead := hQ.2.1
               rw [← hsp] at hhead
-              exact (hloop.ne_of_adj y.2).symm (Option.some.inj hhead.symm)
+              exact (hloop.ne_of_adj y.property).symm (Option.some.inj hhead.symm)
             have h2 := hQ.2.1
             rwa [← hsp, List.head?_append_of_ne_nil _ hdl_ne] at h2
           exact Option.some.inj

@@ -30,6 +30,12 @@ eigenvalue of `A`, then `F` admits a fixed point.
 - `FixedPoint.exists_witness_krasnoselskiiZabreiko`,
   `FixedPoint.exists_counterexample_krasnoselskiiZabreiko_eigenvalue_one`: positive realization and
   sharpness counterexample showing that `1` not being an eigenvalue of `A` cannot be omitted.
+
+## References
+
+* Alberto Cabada, Nikolay D. Dimitrov, Jagan Mohan Jonnalagadda, *Green's Functions and
+  Existence of Solutions of Nonlinear Fractional Implicit Difference Equations with Dirichlet
+  Boundary Conditions*, arXiv:2212.08851 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -466,7 +466,7 @@ private theorem exists_smooth_addHom_of_vanish_derived
   have : T2Space G := I.t2Space_of_lieGroup ∞
   let ν : SmoothForm I G ℝ 1 := leftInvariantOneForm (I := I) α
   have hνL : ν.IsLeftInvariant := isLeftInvariant_leftInvariantOneForm (I := I) α
-  have hclosed : mextDeriv ν.1 = 0 := by
+  have hclosed : mextDeriv ν.val = 0 := by
     funext g; ext v
     obtain ⟨X, hX⟩ := exists_mulInvariantVectorField_eq (v 0)
     obtain ⟨Y, hY⟩ := exists_mulInvariantVectorField_eq (v 1)
@@ -474,7 +474,7 @@ private theorem exists_smooth_addHom_of_vanish_derived
       ext i; fin_cases i <;> simp [hX, hY]
     rw [hv, hνL.mextDeriv_one_mulInvariantVectorField g X Y]
     simp only [ν, leftInvariantOneForm_one, hα X Y, neg_zero, Pi.zero_apply,
-      ContinuousAlternatingMap.coe_zero]
+      FunLike.coe_zero]
   obtain ⟨ψ, hψs, hdψ⟩ := exists_mextDeriv_eq_of_simplyConnectedSpace (I := I) (r := ⊤)
     (by simp) ν.isSmoothForm hclosed
   let f₀ : G → ℝ := fun g ↦ ψ g 0
@@ -485,7 +485,7 @@ private theorem exists_smooth_addHom_of_vanish_derived
   have hf1 : f 1 = 0 := sub_self _
   have hmf (g : G) (v : TangentSpace I g) :
       mfderiv I 𝓘(ℝ) f g v = α (mfderiv I I (g⁻¹ * ·) g v) := by
-    have hd : mextDeriv (RoughForm.ofFunction I f₀) g ![v] = ν.1 g ![v] := by rw [← hψeq, hdψ]
+    have hd : mextDeriv (RoughForm.ofFunction I f₀) g ![v] = ν.val g ![v] := by rw [← hψeq, hdψ]
     rw [mextDeriv_ofFunction_apply, leftInvariantOneForm_apply] at hd
     have h := HasMFDerivAt.sub (hf₀.mdifferentiable (by simp) g).hasMFDerivAt
       (hasMFDerivAt_const (I := I) (I' := 𝓘(ℝ)) (c := f₀ 1) (x := g))
@@ -651,10 +651,12 @@ private theorem exists_center_splitting_map_and_section
           Submodule.projectionOnto_apply_left hcompl]
         exact congrFun (eZ.apply_symm_apply v) i
       let Llin : ℝ →L[ℝ] ℝ := ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (v i)
-      have hdsub := (h2.hasFDerivAt.sub (Llin.hasFDerivAt (x := t))).hasDerivAt
+      have hF : HasFDerivAt
+          (fun s : ℝ ↦ f i (mulInvariantExp (I := I) (G := G) (s • vG)) - Llin s)
+          (Lexp - Llin) t :=
+        (h2.sub (Llin.hasMFDerivAt (x := t))).hasFDerivAt
+      have hdsub := hF.hasDerivAt
       have hval_sub : (Lexp - Llin) 1 = 0 := by simp [Llin, hval]
-      change HasDerivAt (fun s : ℝ ↦ f i (mulInvariantExp (I := I) (G := G) (s • vG)) -
-        Llin s) ((Lexp - Llin) 1) t at hdsub
       simpa only [Llin, ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul,
         hval_sub] using hdsub
     have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hγ_deriv t).differentiableAt)
@@ -746,7 +748,7 @@ private theorem kernel_center_bot_of_splitting
       rw [mulInvariantVectorField_one] at hval
       have h0 : (bZ.coord i) (Submodule.projectionOnto Zsub Dsub hcompl (ιK X)) = 0 :=
         hval.symm.trans (hderiv.unique hzero)
-      simpa only [Module.Basis.coord_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply] using h0
+      simpa only [Module.Basis.coord_apply, map_zero, FunLike.coe_zero, Pi.zero_apply] using h0
     exact (Submodule.ker_projectionOnto hcompl).le hproj0
   have hdim_sum : Module.finrank ℝ (LeftInvariantDerivation 𝓘(ℝ, EK) K) +
       Module.finrank ℝ (Fin dZ → ℝ) = Module.finrank ℝ (LeftInvariantDerivation I G) := by
@@ -894,7 +896,7 @@ theorem simplyConnected_biInvariant_splitting
           _ = g * (h * (σE (ΦE g))⁻¹) * (σE (ΦE h))⁻¹ := by group
           _ = (g * (σE (ΦE g))⁻¹) * (h * (σE (ΦE h))⁻¹) := by rw [← hcomm]; group
       continuous_toFun := hr_cont.prodMk (continuous_ofAdd.comp hΦE_sm.continuous)
-      continuous_invFun := (continuous_subtype_val.comp continuous_fst).mul
+      continuous_invFun := (continuous_subtypeVal.comp continuous_fst).mul
         (hσE_sm.continuous.comp (continuous_toAdd.comp continuous_snd)) }
   let dK := EmbeddedLieSubgroupData.ofIsClosed (I := I) hK_closed
   let EK := (lieSubalgebraOfSubgroup (I := I) K).toSubmodule
@@ -950,7 +952,7 @@ private theorem discreteTopology_snd_projection_of_compact
     exact ⟨⟨(h, z'), ⟨hγ, ⟨Set.mem_univ h, z, Metric.ball_subset_closedBall hball,
       by rw [← hzz, ofAdd_toAdd]⟩⟩, hzz⟩, hz0⟩
   rw [hpre]
-  exact (Metric.isOpen_ball.sdiff hS_sdiff_closed).preimage continuous_subtype_val
+  exact (Metric.isOpen_ball.sdiff hS_sdiff_closed).preimage continuous_subtypeVal
 
 private theorem lattice_descent_isZLattice
     {H : Type uH} [Group H] [TopologicalSpace H] [CompactSpace H] [T2Space H]
@@ -987,7 +989,7 @@ private theorem lattice_descent_isZLattice
         exact ⟨fun ⟨u, hu, hEq⟩ ↦ hEq ▸ hu, fun hz ↦ ⟨⟨z, Submodule.subset_span hz⟩, hz, rfl⟩⟩
       rw [hset]
     have hw_mem : (w : Z) ∈ (Submodule.span ℝ (ΛW : Set W₀)).map W₀.subtype := by
-      rw [hmap]; exact w.2
+      rw [hmap]; exact w.property
     obtain ⟨u, hu, huw⟩ := hw_mem; exact (Subtype.ext huw) ▸ hu
   have hΓW_le : ΓW ≤ ΛW := fun w hw ↦
     (⟨(1, Multiplicative.ofAdd (w : Z)), (hΓW w).mp hw, rfl⟩ : (w : Z) ∈ Λ₀)
@@ -1135,15 +1137,15 @@ theorem compact_prod_vector_quotient_of_discrete_central
   have : Γ'.Normal := Subgroup.normal_of_le_center hΓ'_cent
   have : DiscreteTopology Γ' := by
     have hιHW_cont : Continuous ιHW := continuous_fst.prodMk
-      (continuous_ofAdd.comp (continuous_subtype_val.comp (continuous_toAdd.comp continuous_snd)))
+      (continuous_ofAdd.comp (continuous_subtypeVal.comp (continuous_toAdd.comp continuous_snd)))
     have hιHW_inj : Function.Injective ιHW := fun ⟨h₁, w₁⟩ ⟨h₂, w₂⟩ hEq ↦ by
       have h1 : h₁ = h₂ := by simpa [ιHW] using congrArg Prod.fst hEq
       have h2 : ((Multiplicative.toAdd w₁ : W) : Z) = (Multiplicative.toAdd w₂ : W) := by
         simpa [ιHW] using congrArg (fun p : H × Multiplicative Z ↦ Multiplicative.toAdd p.2) hEq
       exact Prod.ext h1 (Multiplicative.toAdd.injective (Subtype.ext h2))
     exact DiscreteTopology.of_continuous_injective
-      (f := fun x : Γ' ↦ (⟨ιHW x.1, x.2⟩ : Γ))
-      ((hιHW_cont.comp continuous_subtype_val).subtype_mk _)
+      (f := fun x : Γ' ↦ (⟨ιHW x.val, x.property⟩ : Γ))
+      ((hιHW_cont.comp continuous_subtypeVal).subtype_mk _)
       (fun _ _ hxy ↦ Subtype.ext (hιHW_inj (congrArg Subtype.val hxy)))
   let K := (H × Multiplicative W) ⧸ Γ'
   have : CompactSpace K :=

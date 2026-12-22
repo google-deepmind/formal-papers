@@ -44,6 +44,11 @@ completely through the extremum stack:
   `Dynamics.preisachOperator_eq_preisachStackEval`,
   `Dynamics.preisachOperator_grid_eq_preisachStackEval`,
   `Dynamics.preisachOperator_trajectory_eq_preisachStackEval`: Mayergoyz's wiping-out theorem.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

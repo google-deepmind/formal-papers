@@ -42,6 +42,12 @@ improvement witnesses.
 * `Optimization.extraProgress_bound_lt_of_pos` and
   `Optimization.exists_strict_extraProgress_recurrence`: strict rate improvement whenever at least
   one extra-progress increment is positive, together with a concrete strictly positive trajectory.
+
+## References
+
+* Gábor Braun, Jannis Halbey, Sebastian Pokutta, Zev Woodstock, *Flexible block-iterative
+  analysis for the Frank-Wolfe algorithm*, arXiv:2409.06931 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

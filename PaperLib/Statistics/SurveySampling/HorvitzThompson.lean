@@ -48,6 +48,11 @@ estimation under uniform subset sampling, and root-scale Jensen and delta-method
   `ProbabilityTheory.taylorMeanApprox_sqrt`, `ProbabilityTheory.deriv_sqrt_sq_mul`.
 * `ProbabilityTheory.exists_uniformSubsetMeasure_fin3_witness`,
   `ProbabilityTheory.exists_nonuniform_horvitzThompson_witness`.
+
+## References
+
+* Lorenzo Lazzarino, Katherine J. Pearce, Nathaniel Pritchard, *Blind error estimation for CUR
+  approximation*, arXiv:2609.23810 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

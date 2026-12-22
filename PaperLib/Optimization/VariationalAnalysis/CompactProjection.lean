@@ -7,23 +7,25 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import PaperLib.Optimization.GameTheory.VariationalInequality
+public import PaperLib.Optimization.VariationalAnalysis.NearestPoint
 
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 
 /-!
 # Measurable Metric Projections onto Compact Sets
 
-This module develops single-valued nearest-point maps and Borel-measurable metric projections onto
-compact (not necessarily convex) subsets of metric, normed, and real inner product spaces. All
-results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
-`Quot.sound`):
+This module develops Borel-measurable metric projections onto compact (not necessarily convex)
+subsets of metric, normed, and real inner product spaces, consolidating single-valued nearest-point
+maps onto `VariationalAnalysis.IsMetricProj`. All results are proved unconditionally under standard
+Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 1. **Nearest-point maps on pseudometric, seminormed, and metric spaces**: `IsNearestPointMap`
-   characterizes maps `χ : E → E` sending every `x` to a distance minimizer in `D`, with pointwise
-   distance and norm optimality (`IsNearestPointMap.dist_le`, `IsNearestPointMap.norm_sub_le`),
-   exact attainment of `Metric.infDist x D` (`IsNearestPointMap.dist_eq_infDist`), and metric-space
-   fixed-point, idempotence, and range identities (`IsNearestPointMap.apply_eq_self`,
-   `IsNearestPointMap.idem`, `IsNearestPointMap.range_eq`).
+   (consolidated onto `VariationalAnalysis.IsMetricProj`) characterizes maps `χ : E → E` sending
+   every `x` to a distance minimizer in `D`, with pointwise distance and norm optimality
+   (`IsNearestPointMap.dist_le`, `IsNearestPointMap.norm_sub_le`), exact attainment of
+   `Metric.infDist x D` (`IsNearestPointMap.dist_eq_infDist`), and metric-space fixed-point,
+   idempotence, and range identities (`IsNearestPointMap.apply_eq_self`, `IsNearestPointMap.idem`,
+   `IsNearestPointMap.range_eq`).
 2. **Borel-measurable metric projections onto compact sets**: `IsMeasurableProjectionOn` combines
    measurability with `IsNearestPointMap`, and `metricProjection D : E → E` provides a canonical
    proof-argument-free projection operator that is unconditionally measurable for every `D : Set E`
@@ -47,14 +49,17 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
 
 ## Main definitions
 
-* `CompactProjection.IsNearestPointMap`: nearest-point map predicate on a pseudometric space.
+* `CompactProjection.IsNearestPointMap`: nearest-point map predicate on a pseudometric space
+  (defined as `VariationalAnalysis.IsMetricProj`).
 * `CompactProjection.IsMeasurableProjectionOn`: measurable nearest-point projection predicate.
 * `CompactProjection.metricProjection`: canonical totalized Borel-measurable metric projection.
 * `CompactProjection.twoPointSet`: symmetric two-point nonconvex benchmark `{-1, 1} ⊆ ℝ`.
 
 ## Main results
 
-- `CompactProjection.IsNearestPointMap.mem`, `CompactProjection.IsNearestPointMap.isMinOn`,
+- `CompactProjection.isNearestPointMap_eq_isMetricProj`,
+  `CompactProjection.isNearestPointMap_iff_isMetricProj`,
+  `CompactProjection.IsNearestPointMap.mem`, `CompactProjection.IsNearestPointMap.isMinOn`,
   `CompactProjection.IsNearestPointMap.dist_le`,
   `CompactProjection.IsNearestPointMap.dist_eq_infDist`,
   `CompactProjection.IsNearestPointMap.norm_sub_le`,
@@ -101,6 +106,9 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
 * J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms I:
   Fundamentals*, Grundlehren der mathematischen Wissenschaften **305**, Springer, Berlin, 1993,
   doi:10.1007/978-3-662-02796-7, ISBN 978-3-540-56850-6.
+* Kwok Pui Choi, Enzio Hai Hong Kam, Tze Leung Lai, Xin T. Tong, Weng Kee Wong, *Exploration
+  Enhancement of Nature-Inspired Swarm-based Optimization Algorithms*, arXiv:2103.11113 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -120,46 +128,61 @@ section NearestPointPseudoMetric
 
 variable {E : Type*} [PseudoMetricSpace E]
 
-/-- A map `χ : E → E` on a pseudometric space `E` is a nearest-point map onto `D : Set E` if for
-every `x : E`, `χ x ∈ D` and `y ↦ dist y x` attains its minimum on `D` at `χ x`. -/
+/-- A map `χ : E → E` on a pseudometric space `E` is a nearest-point map onto `D : Set E` if
+it is a single-valued metric projection selector onto `D` (`VariationalAnalysis.IsMetricProj`). -/
 @[expose]
 def IsNearestPointMap (D : Set E) (χ : E → E) : Prop :=
-  ∀ x, χ x ∈ D ∧ IsMinOn (fun y ↦ dist y x) D (χ x)
+  VariationalAnalysis.IsMetricProj D χ
 
-/-- Definitional unfolding of `CompactProjection.IsNearestPointMap`. -/
-theorem isNearestPointMap_def (D : Set E) (χ : E → E) :
-    IsNearestPointMap D χ = (∀ x, χ x ∈ D ∧ IsMinOn (fun y ↦ dist y x) D (χ x)) :=
+/-- Definitional equality identifying `CompactProjection.IsNearestPointMap` with
+`VariationalAnalysis.IsMetricProj`. -/
+theorem isNearestPointMap_eq_isMetricProj (D : Set E) (χ : E → E) :
+    IsNearestPointMap D χ = VariationalAnalysis.IsMetricProj D χ :=
   rfl
+
+/-- Logical equivalence identifying `CompactProjection.IsNearestPointMap` with
+`VariationalAnalysis.IsMetricProj`. -/
+theorem isNearestPointMap_iff_isMetricProj {D : Set E} {χ : E → E} :
+    IsNearestPointMap D χ ↔ VariationalAnalysis.IsMetricProj D χ :=
+  Iff.rfl
 
 /-- Logical equivalence unfolding `CompactProjection.IsNearestPointMap`. -/
 @[grind =]
 theorem isNearestPointMap_iff {D : Set E} {χ : E → E} :
-    IsNearestPointMap D χ ↔ ∀ x, χ x ∈ D ∧ IsMinOn (fun y ↦ dist y x) D (χ x) :=
-  Iff.rfl
+    IsNearestPointMap D χ ↔ ∀ x, χ x ∈ D ∧ IsMinOn (fun y ↦ dist y x) D (χ x) := by
+  refine ⟨fun h x ↦ ⟨h.apply_mem x, isMinOn_iff.mpr fun y hy ↦ ?_⟩,
+    fun h x ↦ ⟨(h x).1, fun z hz ↦ ?_⟩⟩
+  · simpa only [dist_comm] using h.dist_le x hy
+  · simpa only [dist_comm] using isMinOn_iff.mp (h x).2 z hz
+
+/-- Definitional unfolding of `CompactProjection.IsNearestPointMap`. -/
+theorem isNearestPointMap_def (D : Set E) (χ : E → E) :
+    IsNearestPointMap D χ = (∀ x, χ x ∈ D ∧ IsMinOn (fun y ↦ dist y x) D (χ x)) :=
+  propext isNearestPointMap_iff
 
 /-- Any nearest-point map `χ` onto `D` maps every `x : E` into `D`. -/
 theorem IsNearestPointMap.mem {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ) (x : E) :
     χ x ∈ D :=
-  (h x).1
+  VariationalAnalysis.IsMetricProj.apply_mem h x
 
 /-- For any nearest-point map `χ` onto `D` and `x : E`, `y ↦ dist y x` attains its minimum on `D`
 at `χ x`. -/
 theorem IsNearestPointMap.isMinOn {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ) (x : E) :
     IsMinOn (fun y ↦ dist y x) D (χ x) :=
-  (h x).2
+  isMinOn_iff.mpr fun _ hy ↦ by
+    simpa only [dist_comm] using VariationalAnalysis.IsMetricProj.dist_le h x hy
 
 /-- Pointwise distance optimality of a nearest-point map: for every `x : E` and `y ∈ D`,
 `dist (χ x) x ≤ dist y x`. -/
 theorem IsNearestPointMap.dist_le {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ) (x : E)
-    {y : E} (hy : y ∈ D) : dist (χ x) x ≤ dist y x :=
-  (h x).2 hy
+    {y : E} (hy : y ∈ D) : dist (χ x) x ≤ dist y x := by
+  simpa only [dist_comm] using VariationalAnalysis.IsMetricProj.dist_le h x hy
 
 /-- Every nearest-point map onto `D` attains the infimum set distance `Metric.infDist x D` at every
 `x : E`. -/
 theorem IsNearestPointMap.dist_eq_infDist {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ)
     (x : E) : dist (χ x) x = Metric.infDist x D := by
-  refine le_antisymm ?_ (dist_comm x (χ x) ▸ Metric.infDist_le_dist_of_mem (h.mem x))
-  exact (Metric.le_infDist ⟨χ x, h.mem x⟩).2 fun y hy ↦ dist_comm y x ▸ h.dist_le x hy
+  simpa only [dist_comm] using VariationalAnalysis.IsMetricProj.dist_eq_infDist h x
 
 /-- On a nonempty space `E`, any subset `D` admitting a nearest-point map is nonempty. -/
 theorem IsNearestPointMap.nonempty [Nonempty E] {D : Set E} {χ : E → E}
@@ -192,12 +215,12 @@ variable {E : Type*} [MetricSpace E]
 /-- On a metric space, any nearest-point map onto `D` fixes every point `x ∈ D`. -/
 theorem IsNearestPointMap.apply_eq_self {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ)
     {x : E} (hx : x ∈ D) : χ x = x :=
-  dist_le_zero.mp ((h.dist_le x hx).trans_eq (dist_self x))
+  VariationalAnalysis.IsMetricProj.apply_eq_self_of_mem h hx
 
 /-- Every nearest-point map onto `D` in a metric space is idempotent: `χ (χ x) = χ x`. -/
 theorem IsNearestPointMap.idem {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ) (x : E) :
     χ (χ x) = χ x :=
-  h.apply_eq_self (h.mem x)
+  VariationalAnalysis.IsMetricProj.idempotent h x
 
 /-- The range of any nearest-point map onto `D` in a metric space equals `D`. -/
 theorem IsNearestPointMap.range_eq {D : Set E} {χ : E → E} (h : IsNearestPointMap D χ) :
@@ -291,17 +314,17 @@ theorem exists_isMeasurableProjectionOn_of_isCompact {D : Set E} (hD : IsCompact
     (hne : D.Nonempty) : ∃ χ : E → E, IsMeasurableProjectionOn D χ := by
   have : CompactSpace ↥D := isCompact_iff_compactSpace.mp hD
   have : Nonempty ↥D := hne.to_subtype
-  let F : E → ↥D → ℝ := fun z y ↦ dist y.1 z
+  let F : E → ↥D → ℝ := fun z y ↦ dist y.val z
   have hF_cont : Continuous (Function.uncurry F) :=
-    (continuous_subtype_val.comp continuous_snd).dist continuous_fst
+    (continuous_subtypeVal.comp continuous_snd).dist continuous_fst
   have hmin (z : E) : ∃ y : ↥D, IsMinOn (F z) Set.univ y := by
-    have hFz : Continuous (F z) := continuous_subtype_val.dist continuous_const
+    have hFz : Continuous (F z) := continuous_subtypeVal.dist continuous_const
     obtain ⟨y, -, hy⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hFz.continuousOn
     exact ⟨y, hy⟩
   obtain ⟨T, hT_meas, hT_min⟩ := hF_cont.exists_measurable_isMinOn hmin
-  refine ⟨fun x ↦ (T x).1, measurable_subtype_coe.comp hT_meas, fun x ↦ ⟨(T x).2, ?_⟩⟩
+  refine ⟨fun x ↦ (T x).val, measurable_subtypeVal.comp hT_meas, fun x ↦ ⟨(T x).property, ?_⟩⟩
   intro y hy
-  exact hT_min x (Set.mem_univ (⟨y, hy⟩ : ↥D))
+  simpa only [F, dist_comm] using isMinOn_iff.mp (hT_min x) ⟨y, hy⟩ (Set.mem_univ _)
 
 /-- For any nonempty compact subset `D` of a Borel metric space `E`, `metricProjection D` is a
 Borel-measurable metric projection onto `D`. -/
@@ -384,20 +407,12 @@ subset `D` coincides pointwise with `GameTheory.hilbertProjection D hne hcomp hc
 theorem IsNearestPointMap.eq_hilbertProjection {D : Set E} {χ : E → E}
     (h : IsNearestPointMap D χ) (hne : D.Nonempty) (hcomp : IsComplete D) (hconv : Convex ℝ D)
     (x : E) : χ x = GameTheory.hilbertProjection D hne hcomp hconv x := by
-  set p := χ x
-  set q := GameTheory.hilbertProjection D hne hcomp hconv x
-  have hp : p ∈ D := h.mem x
-  have hq : q ∈ D := GameTheory.hilbertProjection_mem D hne hcomp hconv x
-  have hnorm : ‖x - p‖ ≤ ‖x - q‖ := by
-    rw [norm_sub_rev x p, norm_sub_rev x q]
-    exact h.norm_sub_le x hq
-  have hsq : ‖x - p‖ ^ 2 ≤ ‖x - q‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-  have hvi : inner ℝ (x - q) (p - q) ≤ 0 :=
-    GameTheory.inner_hilbertProjection_le_zero hne hcomp hconv x hp
-  have hexp : ‖x - p‖ ^ 2 = ‖x - q‖ ^ 2 - 2 * inner ℝ (x - q) (p - q) + ‖p - q‖ ^ 2 := by
-    rw [show x - p = (x - q) - (p - q) by abel, norm_sub_sq_real]
-  have hpq0 : ‖p - q‖ = 0 := by nlinarith [norm_nonneg (p - q), sq_nonneg ‖p - q‖]
-  exact sub_eq_zero.mp (norm_eq_zero.mp hpq0)
+  have hq : GameTheory.hilbertProjection D hne hcomp hconv x ∈
+      VariationalAnalysis.nearestPts D x :=
+    (VariationalAnalysis.mem_nearestPts_iff_inner_le_zero_of_convex hconv).2
+      ⟨GameTheory.hilbertProjection_mem D hne hcomp hconv x,
+        fun _ hz ↦ GameTheory.inner_hilbertProjection_le_zero hne hcomp hconv x hz⟩
+  exact VariationalAnalysis.subsingleton_nearestPts_of_convex hconv x (h x) hq
 
 end HilbertNearestPoint
 
@@ -434,11 +449,8 @@ theorem norm_metricProjection_sub_sq_le_inner {D : Set E} (hD : IsCompact D) (hn
 /-- Global `1`-Lipschitz continuity (non-expansiveness) of `metricProjection D` onto a nonempty
 compact convex subset `D` of a Borel real inner product space. -/
 theorem lipschitzWith_one_metricProjection {D : Set E} (hD : IsCompact D) (hne : D.Nonempty)
-    (hconv : Convex ℝ D) : LipschitzWith 1 (metricProjection D) := by
-  have heq : metricProjection D = GameTheory.hilbertProjection D hne hD.isComplete hconv :=
-    funext (metricProjection_eq_hilbertProjection hD hne hconv)
-  rw [heq]
-  exact GameTheory.lipschitzWith_one_hilbertProjection D hne hD.isComplete hconv
+    (hconv : Convex ℝ D) : LipschitzWith 1 (metricProjection D) :=
+  (isNearestPointMap_metricProjection hD hne).lipschitzWith_one_of_convex hconv
 
 /-- Continuity of `metricProjection D` onto a nonempty compact convex subset `D` of a Borel real
 inner product space. -/
@@ -488,31 +500,21 @@ theorem not_convex_twoPointSet : ¬ Convex ℝ twoPointSet := by
     hconv (by simp) (by simp) (by norm_num) (by norm_num) (by norm_num)
   norm_num [mem_twoPointSet_iff] at hmid
 
-private lemma metricProjection_twoPointSet_eq_of_mul_pos {x y : ℝ} (hy : y ∈ twoPointSet)
-    (hxy : 0 < y * x) : metricProjection twoPointSet x = y := by
-  have hle : ‖metricProjection twoPointSet x - x‖ ≤ ‖y - x‖ :=
-    norm_sub_metricProjection_le isCompact_twoPointSet twoPointSet_nonempty x hy
-  have hsq : (metricProjection twoPointSet x - x) ^ 2 ≤ (y - x) ^ 2 := by
-    rw [Real.norm_eq_abs, Real.norm_eq_abs] at hle
-    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hle 2
-  have hmem := mem_twoPointSet_iff.mp
-    (metricProjection_mem isCompact_twoPointSet twoPointSet_nonempty x)
-  have hneg_eq : ∀ {a b : ℝ}, (a = -1 ∨ a = 1) → (b = -1 ∨ b = 1) → a ≠ b → a = -b := by
-    rintro a b (rfl | rfl) (rfl | rfl) hab <;> simp at hab ⊢
-  by_contra hne
-  have hopp := hneg_eq hmem (mem_twoPointSet_iff.mp hy) hne
-  rw [hopp] at hsq
-  linarith
-
 /-- On the positive half-line `0 < x`, `metricProjection twoPointSet x = 1`. -/
 theorem metricProjection_twoPointSet_of_pos {x : ℝ} (hx : 0 < x) :
-    metricProjection twoPointSet x = 1 :=
-  metricProjection_twoPointSet_eq_of_mul_pos (by simp) (by linarith)
+    metricProjection twoPointSet x = 1 := by
+  have hmem : metricProjection twoPointSet x ∈
+      VariationalAnalysis.nearestPts ({-1, 1} : Set ℝ) x :=
+    (isNearestPointMap_metricProjection isCompact_twoPointSet twoPointSet_nonempty) x
+  rwa [VariationalAnalysis.nearestPts_pair_neg_one_one_of_pos hx, Set.mem_singleton_iff] at hmem
 
 /-- On the negative half-line `x < 0`, `metricProjection twoPointSet x = -1`. -/
 theorem metricProjection_twoPointSet_of_neg {x : ℝ} (hx : x < 0) :
-    metricProjection twoPointSet x = -1 :=
-  metricProjection_twoPointSet_eq_of_mul_pos (by simp) (by linarith)
+    metricProjection twoPointSet x = -1 := by
+  have hmem : metricProjection twoPointSet x ∈
+      VariationalAnalysis.nearestPts ({-1, 1} : Set ℝ) x :=
+    (isNearestPointMap_metricProjection isCompact_twoPointSet twoPointSet_nonempty) x
+  rwa [VariationalAnalysis.nearestPts_pair_neg_one_one_of_neg hx, Set.mem_singleton_iff] at hmem
 
 private lemma eq_of_continuous_metricProjection_twoPointSet_seq {u : ℕ → ℝ} {c : ℝ}
     (hcont : Continuous (metricProjection twoPointSet))

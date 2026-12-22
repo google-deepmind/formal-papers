@@ -436,28 +436,29 @@ theorem finrank_derivedSeries_one (a : Fin 3 → ℝ) :
   let ι := {i : Fin 3 // a i ≠ 0}
   classical
   have hcoord (f : ι → ℝ) (j : Fin 3) :
-      (∑ i : ι, f i • b i.1).toEuclidean j = if hj : a j ≠ 0 then f ⟨j, hj⟩ else 0 := by
+      (∑ i : ι, f i • b i.val).toEuclidean j = if hj : a j ≠ 0 then f ⟨j, hj⟩ else 0 := by
     rw [toEuclidean_sum_smul]
     split_ifs with hj
     · rw [Finset.sum_eq_single ⟨j, hj⟩]
       · simp
-      · intro i _ hne; have hji : j ≠ i.1 := fun h ↦ hne (Subtype.ext h.symm); simp [hji]
+      · intro i _ hne; have hji : j ≠ i.val := fun h ↦ hne (Subtype.ext h.symm); simp [hji]
       · intro h; exact absurd (Finset.mem_univ _) h
     · exact Finset.sum_eq_zero fun i _ ↦ by
-        have hji : j ≠ i.1 := fun h ↦ hj (h ▸ i.2); simp [hji]
+        have hji : j ≠ i.val := fun h ↦ hj (h ▸ i.property); simp [hji]
   let e : derivedSeries ℝ M 1 ≃ₗ[ℝ] (ι → ℝ) :=
-    { toFun := fun x i ↦ x.1.toEuclidean i.1
+    { toFun := fun x i ↦ x.val.toEuclidean i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun f ↦ ⟨∑ i : ι, f i • b i.1, by
+      invFun := fun f ↦ ⟨∑ i : ι, f i • b i.val, by
         rw [mem_derivedSeries_one_iff]; intro j hj; simp [hcoord, hj]⟩
       left_inv := fun x ↦ by
-        ext j; change (∑ i : ι, x.1.toEuclidean i.1 • b i.1).toEuclidean j = x.1.toEuclidean j
+        ext j; change (∑ i : ι, x.val.toEuclidean i.val • b i.val).toEuclidean j =
+          x.val.toEuclidean j
         rw [hcoord]; split_ifs with hj
         · rfl
-        · exact ((mem_derivedSeries_one_iff a x.1).mp x.2 j (not_not.mp hj)).symm
+        · exact ((mem_derivedSeries_one_iff a x.val).mp x.property j (not_not.mp hj)).symm
       right_inv := fun f ↦ by
-        ext ⟨j, hj⟩; change (∑ i : ι, f i • b i.1).toEuclidean j = f ⟨j, hj⟩; simp [hcoord, hj] }
+        ext ⟨j, hj⟩; change (∑ i : ι, f i • b i.val).toEuclidean j = f ⟨j, hj⟩; simp [hcoord, hj] }
   rw [e.finrank_eq, Module.finrank_pi, Nat.card_eq_fintype_card]
 
 end Invariants
@@ -633,14 +634,14 @@ theorem nonempty_lieEquiv_stdBianchiCoeffs (a : Fin 3 → ℝ) :
 private theorem finrank_derivedSeries_one_eq_of_lieEquiv {L₁ L₂ : Type*}
     [LieRing L₁] [LieAlgebra ℝ L₁] [LieRing L₂] [LieAlgebra ℝ L₂] (e : L₁ ≃ₗ⁅ℝ⁆ L₂) :
     Module.finrank ℝ (derivedSeries ℝ L₁ 1) = Module.finrank ℝ (derivedSeries ℝ L₂ 1) :=
-  ({ toFun := fun x ↦ ⟨e x.1,
-       (LieIdeal.derivedSeries_map_le (f := e.toLieHom) 1) (LieIdeal.mem_map x.2)⟩
-     invFun := fun y ↦ ⟨e.symm y.1,
-       (LieIdeal.derivedSeries_map_le (f := e.symm.toLieHom) 1) (LieIdeal.mem_map y.2)⟩
-     left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-     right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-     map_add' := fun x y ↦ Subtype.ext (e.map_add x.1 y.1)
-     map_smul' := fun c x ↦ Subtype.ext (e.map_smul c x.1) } :
+  ({ toFun := fun x ↦ ⟨e x.val,
+       (LieIdeal.derivedSeries_map_le (f := e.toLieHom) 1) (LieIdeal.mem_map x.property)⟩
+     invFun := fun y ↦ ⟨e.symm y.val,
+       (LieIdeal.derivedSeries_map_le (f := e.symm.toLieHom) 1) (LieIdeal.mem_map y.property)⟩
+     left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+     right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+     map_add' := fun x y ↦ Subtype.ext (e.map_add x.val y.val)
+     map_smul' := fun c x ↦ Subtype.ext (e.map_smul c x.val) } :
     derivedSeries ℝ L₁ 1 ≃ₗ[ℝ] derivedSeries ℝ L₂ 1).finrank_eq
 
 private theorem finrank_derivedSeries_one_stdBianchi (t : UnimodularBianchiType) :

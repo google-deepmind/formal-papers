@@ -203,12 +203,12 @@ private lemma norm_realOperator_apply_le {S : StronglyContinuousSemigroup X}
 when `S` is uniformly bounded (`HasGrowthBound 0 M`) and `0 ∈ ρ(A)`. -/
 theorem norm_resolvent_real_le_div_one_add {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) {s : ℝ} (hs : 0 < s) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) {s : ℝ} (hs : 0 < s) :
     ‖LinearPMap.resolvent (S.complexGenerator hS) (s : ℂ)‖ ≤
       2 * ((1 + M) * ‖LinearPMap.resolvent (S.complexGenerator hS) 0‖ + M) / (1 + s) := by
   set A := S.complexGenerator hS
   have hs_re : (0 : ℝ) < (s : ℂ).re := by simpa using hs
-  have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+  have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
   have hhy : ‖A.resolvent (s : ℂ)‖ ≤ M / s := by
     simpa using S.norm_resolvent_complexGenerator_le hS hb hs_re
   have hM0 : 0 < M := zero_lt_one.trans_le hb.one_le
@@ -241,7 +241,7 @@ private lemma aestronglyMeasurable_rpow_smul_resolvent_add {S : StronglyContinuo
   refine ContinuousOn.aestronglyMeasurable (fun s hs ↦ ?_) measurableSet_Ioi
   have hs0 : 0 < s := mem_Ioi.mp hs
   have hs_re : (0 : ℝ) < ((s + ε : ℝ) : ℂ).re := by simpa using add_pos_of_pos_of_nonneg hs0 hε
-  have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+  have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
   exact ((ContinuousAt.rpow continuousAt_id continuousAt_const (Or.inl hs0.ne')).smul
     (ContinuousAt.comp (f := fun u : ℝ ↦ ((u + ε : ℝ) : ℂ))
       (LinearPMap.analyticOnNhd_resolvent _ _ hs_mem).continuousAt
@@ -252,7 +252,8 @@ private lemma aestronglyMeasurable_rpow_smul_resolvent_add {S : StronglyContinuo
 `0 < θ < 1`, `S` is uniformly bounded, and `0 ∈ ρ(A)`. -/
 theorem integrableOn_rpow_neg_smul_resolvent {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
     IntegrableOn
       (fun s : ℝ ↦ (s ^ (-θ) : ℝ) • LinearPMap.resolvent (S.complexGenerator hS) (s : ℂ))
       (Ioi 0) := by
@@ -285,8 +286,8 @@ theorem balakrishnanInv_def (S : StronglyContinuousSemigroup X) (hS : S.IsComple
 `(balakrishnanInv S hS θ) x = (sin (π θ) / π) • ∫ s in Ioi 0, s ^ (-θ) • R(s, A) x`. -/
 theorem balakrishnanInv_apply {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1)
-    (x : X) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (x : X) :
     S.balakrishnanInv hS θ x =
       (Real.sin (Real.pi * θ) / Real.pi) •
         ∫ s in Ioi (0 : ℝ),
@@ -297,7 +298,7 @@ theorem balakrishnanInv_apply {S : StronglyContinuousSemigroup X} (hS : S.IsComp
 
 omit [CompleteSpace X] in
 private lemma resolvent_zero_pos_of_ne_zero {S : StronglyContinuousSemigroup X}
-    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {z : X} (hz0 : z ≠ 0) : 0 < ‖LinearPMap.resolvent (S.complexGenerator hS) 0 z‖ := by
   set A := S.complexGenerator hS
   refine norm_pos_iff.mpr fun hRz ↦ hz0 ?_
@@ -311,8 +312,8 @@ semigroup `S` with `S.HasGrowthBound 0 M`, `0 ∈ ρ(A)`, and every `y ∈ X`,
 `‖(-A)^{-θ} y‖ ≤ (1 + 2 * M) * ‖R(0, A) y‖ ^ θ * ‖y‖ ^ (1 - θ)`. -/
 theorem norm_balakrishnanInv_apply_le {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1)
-    (y : X) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (y : X) :
     ‖S.balakrishnanInv hS θ y‖ ≤
       (1 + 2 * M) * ‖LinearPMap.resolvent (S.complexGenerator hS) 0 y‖ ^ θ * ‖y‖ ^ (1 - θ) := by
   set A := S.complexGenerator hS
@@ -342,7 +343,7 @@ theorem norm_balakrishnanInv_apply_le {S : StronglyContinuousSemigroup X} (hS : 
     · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
       have hs0 : 0 < s := hs.1
       have hs_re : (0 : ℝ) < (s : ℂ).re := by simpa using hs0
-      have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+      have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
       have hhy : ‖A.resolvent (s : ℂ)‖ ≤ M / s := by
         simpa using S.norm_resolvent_complexGenerator_le hS hb hs_re
       have hcomm := congrArg (· y) (LinearPMap.resolvent_comm h0 hs_mem)
@@ -676,7 +677,7 @@ private lemma damped_laplace_conv {S : StronglyContinuousSemigroup X}
 
 private lemma tendsto_damped_balakrishnan {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     Tendsto (fun ε : ℝ ↦ (Real.sin (Real.pi * r) / Real.pi) •
       ∫ s in Ioi (0 : ℝ),
@@ -702,7 +703,7 @@ private lemma tendsto_damped_balakrishnan {S : StronglyContinuousSemigroup X}
     exact (mul_le_mul_of_nonneg_left hres (Real.rpow_nonneg hs0.le _)).trans_eq (by ring)
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
     have hs_re : (0 : ℝ) < (s : ℂ).re := by simpa using mem_Ioi.mp hs
-    have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+    have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
     have hcont : ContinuousAt (fun ε : ℝ ↦ A.resolvent ((s + ε : ℝ) : ℂ)) 0 :=
       ContinuousAt.comp (g := A.resolvent)
         ((show ((s + (0 : ℝ) : ℝ) : ℂ) = (s : ℂ) by simp) ▸
@@ -747,7 +748,8 @@ complex-linear semigroup `S` with `0 ∈ ρ(A)` satisfies
 `balakrishnanInv S hS θ ∘L balakrishnanInv S hS (1 - θ) = R(0, A)`. -/
 theorem balakrishnanInv_comp_sub_one {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
     S.balakrishnanInv hS θ ∘L S.balakrishnanInv hS (1 - θ) =
       LinearPMap.resolvent (S.complexGenerator hS) 0 := by
   set A := S.complexGenerator hS
@@ -784,7 +786,7 @@ theorem balakrishnanInv_comp_sub_one {S : StronglyContinuousSemigroup X} (hS : S
 `balakrishnanInv S hS u ∘L balakrishnanInv S hS v = balakrishnanInv S hS (u + v)`. -/
 theorem balakrishnanInv_comp_add {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {u v : ℝ} (hu0 : 0 < u) (hv0 : 0 < v) (huv : u + v < 1) :
     S.balakrishnanInv hS u ∘L S.balakrishnanInv hS v = S.balakrishnanInv hS (u + v) := by
   have hu1 : u < 1 := by linarith
@@ -812,8 +814,8 @@ theorem balakrishnanInv_comp_add {S : StronglyContinuousSemigroup X} (hS : S.IsC
 /-- `R(z, A)` commutes with `balakrishnanInv S hS θ` for every `z ∈ ρ(A)` and `0 < θ < 1`. -/
 theorem resolvent_balakrishnanInv_comm {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet)
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
     LinearPMap.resolvent (S.complexGenerator hS) z ∘L S.balakrishnanInv hS θ =
       S.balakrishnanInv hS θ ∘L LinearPMap.resolvent (S.complexGenerator hS) z := by
@@ -830,7 +832,7 @@ theorem resolvent_balakrishnanInv_comm {S : StronglyContinuousSemigroup X}
   rw [← RzR.integral_comp_comm hint]
   refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
   have hs_re : (0 : ℝ) < (s : ℂ).re := by simpa using mem_Ioi.mp hs
-  have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+  have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
   change A.resolvent z ((s ^ (-θ) : ℝ) • A.resolvent (s : ℂ) x) = _
   rw [← Complex.coe_smul, ← Complex.coe_smul, map_smul]
   exact congrArg (((s ^ (-θ) : ℝ) : ℂ) • ·) (congrArg (· x) (LinearPMap.resolvent_comm hz hs_mem))
@@ -838,7 +840,7 @@ theorem resolvent_balakrishnanInv_comm {S : StronglyContinuousSemigroup X}
 /-- `S(t)` commutes with `balakrishnanInv S hS θ` for every `t : ℝ` and `0 < θ < 1`. -/
 theorem realOperator_balakrishnanInv_comm {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (t : ℝ) (x : X) :
     S.realOperator t (S.balakrishnanInv hS θ x) =
       S.balakrishnanInv hS θ (S.realOperator t x) := by
@@ -851,7 +853,7 @@ theorem realOperator_balakrishnanInv_comm {S : StronglyContinuousSemigroup X}
   rw [← (S.realOperator t).integral_comp_comm hint]
   refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
   have hs_re : (0 : ℝ) < (s : ℂ).re := by simpa using mem_Ioi.mp hs
-  have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+  have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
   change S.realOperator t ((s ^ (-θ) : ℝ) • A.resolvent (s : ℂ) x) = _
   rw [map_smul, S.realOperator_resolvent_comm hS hs_mem t x]
 
@@ -881,7 +883,7 @@ private lemma expNegOne_hasGrowthBound :
 damped scalar semigroup `S(t) = e^{-t} I` on `ℂ`. -/
 theorem expNegOne_resolvent_nonneg_eq (s : ℝ) (hs : 0 ≤ s) :
     (s : ℂ) ∈ (((StronglyContinuousSemigroup.id ℂ).expShift 1).complexGenerator
-        expNegOne_isComplexLinear).resolventSet ∧
+        expNegOne_isComplexLinear).continuousResolventSet ∧
       LinearPMap.resolvent
           (((StronglyContinuousSemigroup.id ℂ).expShift 1).complexGenerator
             expNegOne_isComplexLinear) (s : ℂ) =
@@ -890,7 +892,7 @@ theorem expNegOne_resolvent_nonneg_eq (s : ℝ) (hs : 0 ≤ s) :
   have hb1 : S.HasGrowthBound (-1) 1 := by
     simpa using (StronglyContinuousSemigroup.id_hasGrowthBound (X := ℂ)).expShift (lambda := 1)
   have hre : (-1 : ℝ) < (s : ℂ).re := by simp; linarith
-  refine ⟨S.mem_resolventSet_complexGenerator expNegOne_isComplexLinear hb1 hre,
+  refine ⟨S.mem_continuousResolventSet_complexGenerator expNegOne_isComplexLinear hb1 hre,
     ContinuousLinearMap.ext fun x ↦ ?_⟩
   rw [S.resolvent_complexGenerator_apply expNegOne_isComplexLinear hb1 hre x,
     smul_apply, ContinuousLinearMap.id_apply]

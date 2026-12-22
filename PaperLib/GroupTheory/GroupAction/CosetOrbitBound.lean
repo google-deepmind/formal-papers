@@ -89,6 +89,12 @@ This module develops the group-action combinatorics of fixed points in a normali
   `MulAction.exists_normalizing_coset_orbit_bound_sharp_fin_four`,
   `MulAction.exists_nonNormalizing_coset_exceeding_orbit_bound_fin_four`: non-vacuity, sharp
   attainment, and hypothesis-sharpness witnesses on `Equiv.Perm (Fin 4)`.
+
+## References
+
+* IGOR DOLINKA, D. G. FITZGERALD, JAMES D. MITCHELL, *Semirigidity and the enumeration of
+  nilpotent semigroups of index three*, arXiv:2411.00466 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -233,32 +239,32 @@ the transporter fiber `{l : L // ((l : G) * g) • z = z}` with `MulAction.stabi
 def cosetTransporterEquivStabilizer (L : Subgroup G) (g : G) (z : α) (l₀ : L)
     (hl₀ : ((l₀ : G) * g) • z = z) :
     {l : L // ((l : G) * g) • z = z} ≃ stabilizer L z where
-  toFun l := ⟨l.1 * l₀⁻¹, by
-    change (((l.1 * l₀⁻¹ : L) : G)) • z = z
+  toFun l := ⟨l.val * l₀⁻¹, by
+    change (((l.val * l₀⁻¹ : L) : G)) • z = z
     have hinv : (l₀⁻¹ : G) • z = g • z := by
       calc
         (l₀⁻¹ : G) • z = (l₀⁻¹ : G) • (((l₀ : G) * g) • z) := by rw [hl₀]
         _ = (l₀⁻¹ : G) • ((l₀ : G) • (g • z)) := by rw [mul_smul]
         _ = g • z := inv_smul_smul (l₀ : G) (g • z)
     calc
-      (((l.1 * l₀⁻¹ : L) : G)) • z = (l.1 : G) • ((l₀⁻¹ : G) • z) := by
+      (((l.val * l₀⁻¹ : L) : G)) • z = (l.val : G) • ((l₀⁻¹ : G) • z) := by
         simp [Subgroup.coe_mul, mul_smul]
-      _ = (l.1 : G) • (g • z) := by rw [hinv]
-      _ = ((l.1 : G) * g) • z := (mul_smul _ _ _).symm
-      _ = z := l.2⟩
+      _ = (l.val : G) • (g • z) := by rw [hinv]
+      _ = ((l.val : G) * g) • z := (mul_smul _ _ _).symm
+      _ = z := l.property⟩
   invFun s := ⟨(s : L) * l₀, by
     calc
       ((((s : L) * l₀ : L) : G) * g) • z = ((s : L) : G) • (((l₀ : G) * g) • z) := by
         simp [Subgroup.coe_mul, mul_smul]
       _ = ((s : L) : G) • z := by rw [hl₀]
-      _ = z := s.2⟩
+      _ = z := s.property⟩
   left_inv l := by ext; simp
   right_inv s := by ext; simp
 
 @[simp, grind =]
 theorem cosetTransporterEquivStabilizer_apply_coe (L : Subgroup G) (g : G) (z : α) (l₀ : L)
     (hl₀ : ((l₀ : G) * g) • z = z) (l : {l : L // ((l : G) * g) • z = z}) :
-    ((cosetTransporterEquivStabilizer L g z l₀ hl₀ l : stabilizer L z) : L) = l.1 * l₀⁻¹ := by
+    ((cosetTransporterEquivStabilizer L g z l₀ hl₀ l : stabilizer L z) : L) = l.val * l₀⁻¹ := by
   rfl
 
 @[simp, grind =]
@@ -279,7 +285,7 @@ private noncomputable def sigmaCosetTransporterOrbitEquivSubgroup {L : Subgroup 
     (hg : g ∈ Subgroup.normalizer (L : Set G)) {z₀ : α} (hz₀ : z₀ ∈ cosetFixedSet L g) :
     (Σ z : orbit L z₀, {l : L // ((l : G) * g) • (z : α) = z}) ≃ L :=
   let hmem : ∀ z : orbit L z₀, (z : α) ∈ cosetFixedSet L g := fun z ↦
-    mem_cosetFixedSet_of_mem_orbit hg z.2 hz₀
+    mem_cosetFixedSet_of_mem_orbit hg z.property hz₀
   let e₁ : (Σ z : orbit L z₀, {l : L // ((l : G) * g) • (z : α) = z}) ≃
       (Σ z : orbit L z₀, stabilizer L (z : α)) :=
     Equiv.sigmaCongrRight fun z ↦
@@ -287,7 +293,7 @@ private noncomputable def sigmaCosetTransporterOrbitEquivSubgroup {L : Subgroup 
         ⟨(hmem z).choose, (hmem z).choose_spec.1⟩ (hmem z).choose_spec.2
   let e₂ : (Σ z : orbit L z₀, stabilizer L (z : α)) ≃
       (Σ _ : orbit L z₀, stabilizer L z₀) :=
-    Equiv.sigmaCongrRight fun z ↦ (stabilizerEquivStabilizerOfOrbitRel z.2).toEquiv
+    Equiv.sigmaCongrRight fun z ↦ (stabilizerEquivStabilizerOfOrbitRel z.property).toEquiv
   (e₁.trans e₂).trans ((Equiv.sigmaEquivProd _ _).trans (orbitProdStabilizerEquivGroup L z₀))
 
 /-- On a `g`-invariant `L`-orbit `orbit L z₀` (for `g ∈ Subgroup.normalizer (L : Set G)` and
@@ -316,29 +322,29 @@ theorem card_cosetIncidence_orbit_eq_zero {L : Subgroup G} {g : G}
     Nat.card {p : L × orbit L z₀ // ((p.1 : G) * g) • (p.2 : α) = p.2} = 0 := by
   have : IsEmpty {p : L × orbit L z₀ // ((p.1 : G) * g) • (p.2 : α) = p.2} := by
     refine ⟨fun ⟨⟨l, z⟩, hfix⟩ ↦ hz₀ ?_⟩
-    have hz : (z : α) ∈ cosetFixedSet L g := ⟨l.1, l.2, hfix⟩
-    exact (mem_cosetFixedSet_iff_of_orbitRel hg z.2).mp hz
+    have hz : (z : α) ∈ cosetFixedSet L g := ⟨l.val, l.property, hfix⟩
+    exact (mem_cosetFixedSet_iff_of_orbitRel hg z.property).mp hz
   exact Nat.card_of_isEmpty
 
 private noncomputable def cosetFixedSetEquivSigmaOrbits {L : Subgroup G} {g : G}
     (hg : g ∈ Subgroup.normalizer (L : Set G)) :
     ↥(cosetFixedSet L g : Set α) ≃
       Σ ω : ↥(Quotient.mk (orbitRel L α) '' cosetFixedSet L g),
-        orbit L (ω.1 : orbitRel.Quotient L α).out where
+        orbit L (ω.val : orbitRel.Quotient L α).out where
   toFun z :=
-    let p := selfEquivSigmaOrbits L α z.1
+    let p := selfEquivSigmaOrbits L α z.val
     ⟨⟨p.1, by
-        have hrel : orbitRel L α z.1 p.1.out := p.2.2
+        have hrel : orbitRel L α z.val p.1.out := p.2.property
         rw [mem_image_orbitRel_cosetFixedSet_iff_out hg]
-        exact (mem_cosetFixedSet_iff_of_orbitRel hg hrel).mp z.2⟩, p.2⟩
+        exact (mem_cosetFixedSet_iff_of_orbitRel hg hrel).mp z.property⟩, p.2⟩
   invFun p :=
-    ⟨(selfEquivSigmaOrbits L α).symm ⟨p.1.1, p.2⟩, by
-      have hout : p.1.1.out ∈ cosetFixedSet L g :=
-        (mem_image_orbitRel_cosetFixedSet_iff_out hg p.1.1).mp p.1.2
-      exact mem_cosetFixedSet_of_mem_orbit hg p.2.2 hout⟩
+    ⟨(selfEquivSigmaOrbits L α).symm ⟨p.1.val, p.2⟩, by
+      have hout : p.1.val.out ∈ cosetFixedSet L g :=
+        (mem_image_orbitRel_cosetFixedSet_iff_out hg p.1.val).mp p.1.property
+      exact mem_cosetFixedSet_of_mem_orbit hg p.2.property hout⟩
   left_inv z := by
     ext
-    exact (selfEquivSigmaOrbits L α).symm_apply_apply z.1
+    exact (selfEquivSigmaOrbits L α).symm_apply_apply z.val
   right_inv p := by
     rcases p with ⟨⟨ω, hω⟩, z⟩
     have h := (selfEquivSigmaOrbits L α).apply_symm_apply ⟨ω, z⟩
@@ -358,25 +364,25 @@ noncomputable def sigmaFixedByCosetEquivOrbitsProd {L : Subgroup G} {g : G}
           (Equiv.subtypeProdEquivSigmaSubtype
             (fun (l : L) (z : α) ↦ ((l : G) * g) • z = z)).symm
     _ ≃ Σ z : ↥(cosetFixedSet L g : Set α), {l : L // ((l : G) * g) • (z : α) = z} :=
-          { toFun := fun ⟨⟨l, z⟩, hfix⟩ ↦ ⟨⟨z, ⟨l.1, l.2, hfix⟩⟩, ⟨l, hfix⟩⟩
+          { toFun := fun ⟨⟨l, z⟩, hfix⟩ ↦ ⟨⟨z, ⟨l.val, l.property, hfix⟩⟩, ⟨l, hfix⟩⟩
             invFun := fun ⟨⟨z, _⟩, ⟨l, hfix⟩⟩ ↦ ⟨⟨l, z⟩, hfix⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
     _ ≃ Σ p : (Σ ω : ↥(Quotient.mk (orbitRel L α) '' cosetFixedSet L g),
-            orbit L (ω.1 : orbitRel.Quotient L α).out),
+            orbit L (ω.val : orbitRel.Quotient L α).out),
           {l : L // ((l : G) * g) • (p.2 : α) = p.2} :=
           (cosetFixedSetEquivSigmaOrbits (α := α) hg).sigmaCongrLeft'
     _ ≃ Σ ω : ↥(Quotient.mk (orbitRel L α) '' cosetFixedSet L g),
-          Σ z : orbit L (ω.1 : orbitRel.Quotient L α).out,
+          Σ z : orbit L (ω.val : orbitRel.Quotient L α).out,
             {l : L // ((l : G) * g) • (z : α) = z} :=
           Equiv.sigmaAssoc
             (fun (ω : ↥(Quotient.mk (orbitRel L α) '' cosetFixedSet L g))
-              (z : orbit L (ω.1 : orbitRel.Quotient L α).out) ↦
+              (z : orbit L (ω.val : orbitRel.Quotient L α).out) ↦
                 {l : L // ((l : G) * g) • (z : α) = z})
     _ ≃ Σ _ : ↥(Quotient.mk (orbitRel L α) '' cosetFixedSet L g), L :=
           Equiv.sigmaCongrRight fun ω ↦
             sigmaCosetTransporterOrbitEquivSubgroup hg
-              ((mem_image_orbitRel_cosetFixedSet_iff_out hg ω.1).mp ω.2)
+              ((mem_image_orbitRel_cosetFixedSet_iff_out hg ω.val).mp ω.property)
     _ ≃ ↥(Quotient.mk (orbitRel L α) '' cosetFixedSet L g) × L :=
           Equiv.sigmaEquivProd _ _
 
@@ -432,7 +438,7 @@ theorem card_image_orbitRel_cosetFixedSet_le {L : Subgroup G} {g : G} [Finite L]
     rw [← sum_card_fixedBy_coset_eq_card_orbits_mul_card_subgroup hg]
     calc
       (∑ l : L, Nat.card (fixedBy α ((l : G) * g)))
-          ≤ ∑ _l : L, b := Finset.sum_le_sum fun l _ ↦ hb l.1 l.2
+          ≤ ∑ _l : L, b := Finset.sum_le_sum fun l _ ↦ hb l.val l.property
       _ = Fintype.card L * b := by simp
       _ = b * Nat.card L := by rw [Nat.card_eq_fintype_card, mul_comm]
   exact Nat.le_of_mul_le_mul_right hsum Nat.card_pos

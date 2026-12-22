@@ -49,6 +49,11 @@ supporting the Ljunggren–Tzanakis cyclic cubic Thue equation $x^3 - 3 x y^2 - 
 - `NumberTheory.TzanakisCubic.exists_orbit_even_rep`,
   `NumberTheory.TzanakisCubic.t2_mul_yz_eq_one_add_t2_inv`: $T$-orbit square reduction and
   Siegel's quadratic unit relation.
+
+## References
+
+* Jialai She, *Nonexistence of Consecutive Powerful Triplets Around Cubes with Prime-Square
+  Factors*, arXiv:2507.16828 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,7 +392,7 @@ lemma t1Unit_mul_t2Unit_mul_t3Unit : t1Unit * t2Unit * t3Unit = 1 := by ext <;> 
 /-- Galois automorphism `tau` induced on the unit group `TzanakisCubicIntˣ`. -/
 @[expose] def tauUnit : TzanakisCubicIntˣ →* TzanakisCubicIntˣ := Units.map tau.toMonoidHom
 
-lemma tauUnit_val (u : TzanakisCubicIntˣ) : (tauUnit u : TzanakisCubicInt) = tau u.1 := rfl
+lemma tauUnit_val (u : TzanakisCubicIntˣ) : (tauUnit u : TzanakisCubicInt) = tau u.val := rfl
 
 /-- `tauUnit` sends `t1Unit` to `t2Unit`. -/
 lemma tauUnit_t1Unit : tauUnit t1Unit = t2Unit := by ext <;> decide
@@ -400,12 +405,12 @@ lemma tauUnit_t3Unit : tauUnit t3Unit = t1Unit := by ext <;> decide
 
 /-- Every integer power product $t_1^a t_2^b$ has cubic norm $1$. -/
 lemma cubicNorm_tPow (a b : ℤ) :
-    cubicNorm (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).1 = 1 := by
-  have hhom : ∀ u : TzanakisCubicIntˣ, cubicNorm u.1 = 1 → ∀ k : ℤ,
-      cubicNorm (u ^ k : TzanakisCubicIntˣ).1 = 1 := by
+    cubicNorm (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).val = 1 := by
+  have hhom : ∀ u : TzanakisCubicIntˣ, cubicNorm u.val = 1 → ∀ k : ℤ,
+      cubicNorm (u ^ k : TzanakisCubicIntˣ).val = 1 := by
     intro u hu k
     have hmap : Units.map cubicNormHom u = 1 := by ext; simpa [cubicNormHom] using hu
-    exact congrArg (fun z : ℤˣ ↦ z.1)
+    exact congrArg (fun z : ℤˣ ↦ z.val)
       (show Units.map cubicNormHom (u ^ k) = 1 from by rw [map_zpow, hmap, one_zpow])
   rw [Units.val_mul, cubicNorm_mul, hhom t1Unit cubicNorm_t1Elem a,
     hhom t2Unit cubicNorm_t2Elem b, mul_one]
@@ -525,8 +530,8 @@ lemma sigma_prod_eq_norm (x : TzanakisCubicInt) :
   simp only [map_mul, map_intCast] at h; exact h
 
 private lemma ringHom_units_zpow {A B : Type*} [Semiring A] [DivisionRing B]
-    (φ : A →+* B) (u : Aˣ) (k : ℤ) : φ ((u ^ k : Aˣ).1) = (φ u.1) ^ k := by
-  have hu : (Units.map φ.toMonoidHom u : Bˣ).1 = φ u.1 := rfl
+    (φ : A →+* B) (u : Aˣ) (k : ℤ) : φ ((u ^ k : Aˣ).val) = (φ u.val) ^ k := by
+  have hu : (Units.map φ.toMonoidHom u : Bˣ).val = φ u.val := rfl
   rw [← hu, ← Units.val_zpow_eq_zpow_val, ← map_zpow (Units.map φ.toMonoidHom) u k]; rfl
 
 /-! ### Step 1: Fundamental units `⟨-1, t₁, t₂⟩` -/
@@ -591,7 +596,7 @@ private lemma log_abs_t_bounds :
 lemma t_zpow_eq_one_iff {a b : ℤ} :
     t1Unit ^ a * t2Unit ^ b = 1 ↔ a = 0 ∧ b = 0 := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; simp⟩
-  have hval : (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).1 = 1 := by rw [h]; rfl
+  have hval : (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).val = 1 := by rw [h]; rfl
   have hs1 := congrArg sigma1 hval
   have hs2 := congrArg sigma2 hval
   rw [Units.val_mul, map_mul, map_one, ringHom_units_zpow, ringHom_units_zpow,
@@ -650,22 +655,22 @@ private lemma smallUnitCands_exhaustive :
 
 private lemma mem_smallUnitCands_repr {x : TzanakisCubicInt} (hx : x ∈ smallUnitCands) :
     ∃ (s a b : ℤ), (s = 1 ∨ s = -1) ∧
-      x = s • (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).1 := by
+      x = s • (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).val := by
   have hmem : ∀ w ∈ smallUnitCands,
-      w = (1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).1 ∨
-      w = (-1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).1 := by
+      w = (1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (-1 : ℤ) * t2Unit ^ (0 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (0 : ℤ) * t2Unit ^ (-1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).val ∨
+      w = (-1 : ℤ) • (t1Unit ^ (1 : ℤ) * t2Unit ^ (1 : ℤ) : TzanakisCubicIntˣ).val := by
     decide
   rcases hmem x hx with h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · exact ⟨1, 0, 0, Or.inl rfl, h⟩
@@ -686,7 +691,7 @@ private lemma mem_smallUnitCands_repr {x : TzanakisCubicInt} (hx : x ∈ smallUn
 /-- **Unit group classification of $\mathbb{Z}[t]/(t^3 - 3 t - 1)$**: every element of cubic
 norm $1$ is uniquely of the form $t_1^a t_2^b$ with $a, b \in \mathbb{Z}$. -/
 theorem exists_unit_repr_of_cubicNorm_eq_one {u : TzanakisCubicInt} (hu : cubicNorm u = 1) :
-    ∃ a b : ℤ, u = (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).1 := by
+    ∃ a b : ℤ, u = (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).val := by
   obtain ⟨hL1, hL2, hL3, hLsum⟩ := log_abs_t_bounds
   have hdet :
       Real.log |t1Real| * Real.log |t3Real| - Real.log |t2Real| * Real.log |t2Real| ≠ 0 := by
@@ -694,7 +699,7 @@ theorem exists_unit_repr_of_cubicNorm_eq_one {u : TzanakisCubicInt} (hu : cubicN
   obtain ⟨hs1_ne, hs2_ne, _⟩ := sigma_ne_zero_of_norm_pm_one (Or.inl hu)
   obtain ⟨m, n, r₁, r₂, hr₁, hr₂, heq1, heq2⟩ :=
     solve_two_by_two_round (b₁ := Real.log |sigma1 u|) (b₂ := Real.log |sigma2 u|) hdet
-  let v : TzanakisCubicInt := u * (t1Unit ^ m * t2Unit ^ n : TzanakisCubicIntˣ).1
+  let v : TzanakisCubicInt := u * (t1Unit ^ m * t2Unit ^ n : TzanakisCubicIntˣ).val
   have hv_norm : cubicNorm v = 1 := by
     have ht := cubicNorm_tPow m n
     rw [Units.val_mul] at ht
@@ -796,10 +801,10 @@ theorem exists_unit_repr_of_cubicNorm_eq_one {u : TzanakisCubicInt} (hu : cubicN
   subst hs1
   rw [one_smul] at hvpq
   refine ⟨p - m, q - n, ?_⟩
-  have hinv : (t1Unit ^ m * t2Unit ^ n : TzanakisCubicIntˣ).1 *
-      ((t1Unit ^ m * t2Unit ^ n)⁻¹ : TzanakisCubicIntˣ).1 = 1 := by
+  have hinv : (t1Unit ^ m * t2Unit ^ n : TzanakisCubicIntˣ).val *
+      ((t1Unit ^ m * t2Unit ^ n)⁻¹ : TzanakisCubicIntˣ).val = 1 := by
     rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  have hu_eq : u = v * ((t1Unit ^ m * t2Unit ^ n)⁻¹ : TzanakisCubicIntˣ).1 := by
+  have hu_eq : u = v * ((t1Unit ^ m * t2Unit ^ n)⁻¹ : TzanakisCubicIntˣ).val := by
     dsimp [v]; rw [← Units.val_mul, mul_assoc, hinv, mul_one]
   rw [hu_eq, hvpq, ← Units.val_mul]
   congr 1; rw [mul_inv, zpow_sub, zpow_sub]; ac_rfl
@@ -811,9 +816,9 @@ private lemma t_orbit_identity (x y : ℤ) :
   ext <;> simp [t1Elem, t2Elem] <;> ring
 
 private lemma siegel_identity (x y : ℤ) :
-    (t1Unit⁻¹ : TzanakisCubicIntˣ).1 * ⟨x, -y, 0⟩ + tau ⟨x, -y, 0⟩ +
+    (t1Unit⁻¹ : TzanakisCubicIntˣ).val * ⟨x, -y, 0⟩ + tau ⟨x, -y, 0⟩ +
       t2Elem * tau (tau ⟨x, -y, 0⟩) = 0 := by
-  have ht1_inv : (t1Unit⁻¹ : TzanakisCubicIntˣ).1 = ⟨-3, 0, 1⟩ := by ext <;> decide
+  have ht1_inv : (t1Unit⁻¹ : TzanakisCubicIntˣ).val = ⟨-3, 0, 1⟩ := by ext <;> decide
   rw [ht1_inv]; ext <;> simp [t2Elem, t1Elem] <;> ring
 
 private lemma zpow_neg_of_odd {r : ℝ} (hr : r < 0) {k : ℤ} (hk : Odd k) : r ^ k < 0 := by
@@ -827,35 +832,35 @@ private lemma zpow_pos_of_even {r : ℝ} (hr : r ≠ 0) {k : ℤ} (hk : Even k) 
   exact sq_pos_of_ne_zero (zpow_ne_zero c hr)
 
 private lemma not_even_odd_of_sol {x y a b : ℤ}
-    (hu : (⟨x, -y, 0⟩ : TzanakisCubicInt) = (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).1)
+    (hu : (⟨x, -y, 0⟩ : TzanakisCubicInt) = (t1Unit ^ a * t2Unit ^ b : TzanakisCubicIntˣ).val)
     (ha : Even a) (hb : Odd b) : False := by
   have hs := congrArg sigma1 (siegel_identity x y)
   simp only [map_add, map_mul, map_zero, hu, Units.val_mul] at hs
-  have ht1_inv : sigma1 (t1Unit⁻¹ : TzanakisCubicIntˣ).1 = t1Real⁻¹ := by
-    have h1 := congrArg sigma1 (show (t1Unit⁻¹ : TzanakisCubicIntˣ).1 * t1Elem = 1 from
+  have ht1_inv : sigma1 (t1Unit⁻¹ : TzanakisCubicIntˣ).val = t1Real⁻¹ := by
+    have h1 := congrArg sigma1 (show (t1Unit⁻¹ : TzanakisCubicIntˣ).val * t1Elem = 1 from
       by rw [← t1Unit_val, ← Units.val_mul, inv_mul_cancel, Units.val_one])
     rw [map_mul, map_one, sigma1_t1Elem] at h1; exact eq_inv_of_mul_eq_one_left h1
   have ht1_pos : 0 < t1Real := by linarith [t1Real_lo]
   have ht2_neg : t2Real < 0 := by linarith [t2Real_bounds.2]
   have ht3_neg : t3Real < 0 := by linarith [t3Real_bounds.2]
-  have h1 : sigma1 (t1Unit⁻¹ : TzanakisCubicIntˣ).1 *
-      (sigma1 (t1Unit ^ a : TzanakisCubicIntˣ).1 *
-        sigma1 (t2Unit ^ b : TzanakisCubicIntˣ).1) < 0 := by
+  have h1 : sigma1 (t1Unit⁻¹ : TzanakisCubicIntˣ).val *
+      (sigma1 (t1Unit ^ a : TzanakisCubicIntˣ).val *
+        sigma1 (t2Unit ^ b : TzanakisCubicIntˣ).val) < 0 := by
     rw [ht1_inv, ringHom_units_zpow, ringHom_units_zpow, t1Unit_val, t2Unit_val,
       sigma1_t1Elem, sigma1_t2Elem]
     exact mul_neg_of_pos_of_neg (inv_pos.mpr ht1_pos)
       (mul_neg_of_pos_of_neg (zpow_pos ht1_pos a) (zpow_neg_of_odd ht2_neg hb))
-  have h2 : sigma1 (tau (t1Unit ^ a : TzanakisCubicIntˣ).1) *
-      sigma1 (tau (t2Unit ^ b : TzanakisCubicIntˣ).1) < 0 := by
-    change sigma2 (t1Unit ^ a : TzanakisCubicIntˣ).1 *
-      sigma2 (t2Unit ^ b : TzanakisCubicIntˣ).1 < 0
+  have h2 : sigma1 (tau (t1Unit ^ a : TzanakisCubicIntˣ).val) *
+      sigma1 (tau (t2Unit ^ b : TzanakisCubicIntˣ).val) < 0 := by
+    change sigma2 (t1Unit ^ a : TzanakisCubicIntˣ).val *
+      sigma2 (t2Unit ^ b : TzanakisCubicIntˣ).val < 0
     rw [ringHom_units_zpow, ringHom_units_zpow, t1Unit_val, t2Unit_val,
       sigma2_t1Elem, sigma2_t2Elem]
     exact mul_neg_of_pos_of_neg (zpow_pos_of_even ht2_neg.ne ha) (zpow_neg_of_odd ht3_neg hb)
-  have h3 : sigma1 t2Elem * (sigma1 (tau (tau (t1Unit ^ a : TzanakisCubicIntˣ).1)) *
-      sigma1 (tau (tau (t2Unit ^ b : TzanakisCubicIntˣ).1))) < 0 := by
-    change sigma1 t2Elem * (sigma3 (t1Unit ^ a : TzanakisCubicIntˣ).1 *
-      sigma3 (t2Unit ^ b : TzanakisCubicIntˣ).1) < 0
+  have h3 : sigma1 t2Elem * (sigma1 (tau (tau (t1Unit ^ a : TzanakisCubicIntˣ).val)) *
+      sigma1 (tau (tau (t2Unit ^ b : TzanakisCubicIntˣ).val))) < 0 := by
+    change sigma1 t2Elem * (sigma3 (t1Unit ^ a : TzanakisCubicIntˣ).val *
+      sigma3 (t2Unit ^ b : TzanakisCubicIntˣ).val) < 0
     rw [sigma1_t2Elem, ringHom_units_zpow, ringHom_units_zpow, t1Unit_val, t2Unit_val,
       sigma3_t1Elem, sigma3_t2Elem]
     exact mul_neg_of_neg_of_pos ht2_neg
@@ -869,15 +874,15 @@ theorem exists_orbit_even_rep {x y : ℤ} (h : x ^ 3 - 3 * x * y ^ 2 - y ^ 3 = 1
     ∃ x₀ y₀ c d : ℤ,
       ((x = x₀ ∧ y = y₀) ∨ (x = y₀ ∧ y = -x₀ - y₀) ∨ (x = -x₀ - y₀ ∧ y = x₀)) ∧
       (⟨x₀, -y₀, 0⟩ : TzanakisCubicInt) =
-        ((t1Unit ^ c * t2Unit ^ d : TzanakisCubicIntˣ) ^ 2).1 := by
+        ((t1Unit ^ c * t2Unit ^ d : TzanakisCubicIntˣ) ^ 2).val := by
   have hnorm : cubicNorm ⟨x, -y, 0⟩ = 1 := by rw [cubicNorm_mk_zero]; exact h
   obtain ⟨a, b, hab⟩ := exists_unit_repr_of_cubicNorm_eq_one hnorm
   have hstep : ∀ u₁ u₂ p q : ℤ,
-      (⟨u₁, -u₂, 0⟩ : TzanakisCubicInt) = (t1Unit ^ p * t2Unit ^ q : TzanakisCubicIntˣ).1 →
+      (⟨u₁, -u₂, 0⟩ : TzanakisCubicInt) = (t1Unit ^ p * t2Unit ^ q : TzanakisCubicIntˣ).val →
       (⟨-u₁ - u₂, -u₁, 0⟩ : TzanakisCubicInt) =
-        (t1Unit ^ (1 - p + q) * t2Unit ^ (1 - p) : TzanakisCubicIntˣ).1 := by
+        (t1Unit ^ (1 - p + q) * t2Unit ^ (1 - p) : TzanakisCubicIntˣ).val := by
     intro u₁ u₂ p q hu
-    have htau2 : ∀ w : TzanakisCubicIntˣ, tau (tau w.1) = (tauUnit (tauUnit w)).1 := fun _ ↦ rfl
+    have htau2 : ∀ w : TzanakisCubicIntˣ, tau (tau w.val) = (tauUnit (tauUnit w)).val := fun _ ↦ rfl
     have ht3 : t3Unit = t1Unit⁻¹ * t2Unit⁻¹ := by
       have hm := t1Unit_mul_t2Unit_mul_t3Unit
       calc t3Unit = (t1Unit * t2Unit)⁻¹ * ((t1Unit * t2Unit) * t3Unit) := by group
@@ -906,7 +911,7 @@ theorem exists_orbit_even_rep {x y : ℤ} (h : x ^ 3 - 3 * x * y ^ 2 - y ^ 3 = 1
     have h2 := hstep (-x - y) x (1 - a + b) (1 - a) h1
     have h2' : (⟨y, -(-x - y), 0⟩ : TzanakisCubicInt) =
         (t1Unit ^ (1 - (1 - a + b) + (1 - a)) * t2Unit ^ (1 - (1 - a + b)) :
-          TzanakisCubicIntˣ).1 := by
+          TzanakisCubicIntˣ).val := by
       simpa [show -(-x - y) - x = y by ring] using h2
     have h2a : Even (1 - (1 - a + b) + (1 - a)) := by
       rcases hb with ⟨l, rfl⟩; exact ⟨-l, by ring⟩
@@ -919,62 +924,62 @@ theorem exists_orbit_even_rep {x y : ℤ} (h : x ^ 3 - 3 * x * y ^ 2 - y ^ 3 = 1
 $Y := \tau^2(X_1) X_1^{-1}$ and $Z := \tau(X_1) X_1^{-1}$ satisfy
 $Y^2 + t_2^{-1} Z^2 = 1 + t_2^{-1}$, $Y = Z \tau(Z)$, and $Y Z = X_1^{-3}$. -/
 theorem t2_mul_yz_eq_one_add_t2_inv {x₀ y₀ : ℤ} (X₁ : TzanakisCubicIntˣ)
-    (hX₁ : (X₁.1) ^ 2 = ⟨x₀, -y₀, 0⟩) (hnorm : cubicNorm X₁.1 = 1) :
+    (hX₁ : (X₁.val) ^ 2 = ⟨x₀, -y₀, 0⟩) (hnorm : cubicNorm X₁.val = 1) :
     let Y := tauUnit (tauUnit X₁) * X₁⁻¹
     let Z := tauUnit X₁ * X₁⁻¹
-    Y.1 ^ 2 + (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * Z.1 ^ 2 =
-      1 + (t2Unit⁻¹ : TzanakisCubicIntˣ).1 ∧
+    Y.val ^ 2 + (t2Unit⁻¹ : TzanakisCubicIntˣ).val * Z.val ^ 2 =
+      1 + (t2Unit⁻¹ : TzanakisCubicIntˣ).val ∧
     Y = Z * tauUnit Z ∧
     Y * Z = X₁⁻¹ ^ 3 := by
   intro Y Z
-  have hinvX : X₁.1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 = 1 := by
+  have hinvX : X₁.val * (X₁⁻¹ : TzanakisCubicIntˣ).val = 1 := by
     rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  have h1 : Y.1 ^ 2 + (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * Z.1 ^ 2 =
-      1 + (t2Unit⁻¹ : TzanakisCubicIntˣ).1 := by
+  have h1 : Y.val ^ 2 + (t2Unit⁻¹ : TzanakisCubicIntˣ).val * Z.val ^ 2 =
+      1 + (t2Unit⁻¹ : TzanakisCubicIntˣ).val := by
     have hs := siegel_identity x₀ y₀
     rw [← hX₁] at hs
     have hs' := congrArg
-      (fun w ↦ (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 2 * w) hs
+      (fun w ↦ (t2Unit⁻¹ : TzanakisCubicIntˣ).val * (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 2 * w) hs
     simp only [mul_zero, mul_add] at hs'
     have ht3 : t3Unit = t2Unit⁻¹ * t1Unit⁻¹ := by
       have hm := t1Unit_mul_t2Unit_mul_t3Unit
       calc t3Unit = (t1Unit * t2Unit)⁻¹ * ((t1Unit * t2Unit) * t3Unit) := by group
         _ = t2Unit⁻¹ * t1Unit⁻¹ := by rw [hm]; group
-    have hA : (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 2 *
-        ((t1Unit⁻¹ : TzanakisCubicIntˣ).1 * X₁.1 ^ 2) = (t3Unit : TzanakisCubicIntˣ).1 := by
+    have hA : (t2Unit⁻¹ : TzanakisCubicIntˣ).val * (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 2 *
+        ((t1Unit⁻¹ : TzanakisCubicIntˣ).val * X₁.val ^ 2) = (t3Unit : TzanakisCubicIntˣ).val := by
       rw [ht3, Units.val_mul]
-      linear_combination (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * (t1Unit⁻¹ : TzanakisCubicIntˣ).1 *
-        ((X₁⁻¹ : TzanakisCubicIntˣ).1 * X₁.1 + 1) * hinvX
-    have hB : (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 2 *
-        tau (X₁.1 ^ 2) = (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * Z.1 ^ 2 := by
-      have hz : Z.1 = tau X₁.1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 := rfl
+      linear_combination (t2Unit⁻¹ : TzanakisCubicIntˣ).val * (t1Unit⁻¹ : TzanakisCubicIntˣ).val *
+        ((X₁⁻¹ : TzanakisCubicIntˣ).val * X₁.val + 1) * hinvX
+    have hB : (t2Unit⁻¹ : TzanakisCubicIntˣ).val * (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 2 *
+        tau (X₁.val ^ 2) = (t2Unit⁻¹ : TzanakisCubicIntˣ).val * Z.val ^ 2 := by
+      have hz : Z.val = tau X₁.val * (X₁⁻¹ : TzanakisCubicIntˣ).val := rfl
       rw [hz, map_pow]; ring
-    have hC : (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 2 *
-        (t2Elem * tau (tau (X₁.1 ^ 2))) = Y.1 ^ 2 := by
-      have hy : Y.1 = tau (tau X₁.1) * (X₁⁻¹ : TzanakisCubicIntˣ).1 := rfl
-      have ht2i : (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * t2Elem = 1 := by
+    have hC : (t2Unit⁻¹ : TzanakisCubicIntˣ).val * (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 2 *
+        (t2Elem * tau (tau (X₁.val ^ 2))) = Y.val ^ 2 := by
+      have hy : Y.val = tau (tau X₁.val) * (X₁⁻¹ : TzanakisCubicIntˣ).val := rfl
+      have ht2i : (t2Unit⁻¹ : TzanakisCubicIntˣ).val * t2Elem = 1 := by
         rw [← t2Unit_val, ← Units.val_mul, inv_mul_cancel, Units.val_one]
       rw [hy, map_pow, map_pow]
-      linear_combination (tau (tau X₁.1) * (X₁⁻¹ : TzanakisCubicIntˣ).1) ^ 2 * ht2i
-    have hadd : (1 : TzanakisCubicInt) + (t2Unit⁻¹ : TzanakisCubicIntˣ).1 =
-        -(t3Unit : TzanakisCubicIntˣ).1 := by ext <;> decide
+      linear_combination (tau (tau X₁.val) * (X₁⁻¹ : TzanakisCubicIntˣ).val) ^ 2 * ht2i
+    have hadd : (1 : TzanakisCubicInt) + (t2Unit⁻¹ : TzanakisCubicIntˣ).val =
+        -(t3Unit : TzanakisCubicIntˣ).val := by ext <;> decide
     rw [hA, hB, hC] at hs'
     linear_combination hs' - hadd
   refine ⟨h1, ?_, ?_⟩
   · apply Units.ext
     dsimp [Y, Z]
     simp only [Units.val_mul, map_mul, map_inv]
-    have hinv_t : (tauUnit X₁).1 * ((tauUnit X₁)⁻¹ : TzanakisCubicIntˣ).1 = 1 := by
+    have hinv_t : (tauUnit X₁).val * ((tauUnit X₁)⁻¹ : TzanakisCubicIntˣ).val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    linear_combination -(tauUnit (tauUnit X₁)).1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 * hinv_t
+    linear_combination -(tauUnit (tauUnit X₁)).val * (X₁⁻¹ : TzanakisCubicIntˣ).val * hinv_t
   · apply Units.ext
     dsimp [Y, Z]
-    have hm := mul_tau_mul_tau_tau X₁.1
+    have hm := mul_tau_mul_tau_tau X₁.val
     rw [hnorm, Int.cast_one] at hm
-    change tau (tau X₁.1) * (X₁⁻¹ : TzanakisCubicIntˣ).1 *
-        (tau X₁.1 * (X₁⁻¹ : TzanakisCubicIntˣ).1) = (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 3
-    linear_combination (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 3 * hm -
-      tau (tau X₁.1) * tau X₁.1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 2 * hinvX
+    change tau (tau X₁.val) * (X₁⁻¹ : TzanakisCubicIntˣ).val *
+        (tau X₁.val * (X₁⁻¹ : TzanakisCubicIntˣ).val) = (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 3
+    linear_combination (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 3 * hm -
+      tau (tau X₁.val) * tau X₁.val * (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 2 * hinvX
 
 end TzanakisCubic
 

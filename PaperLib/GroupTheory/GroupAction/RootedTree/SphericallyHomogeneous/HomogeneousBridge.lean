@@ -40,6 +40,8 @@ canonical abstract branch-group class `PaperLib.Group.IsBranchGroup`.
   Vol. 3, Elsevier (2003), DOI: `10.1016/s1570-7954(03)80078-5`.
 - V. Nekrashevych, *Self-Similar Groups*, AMS Mathematical Surveys and Monographs 117 (2005),
   DOI: `10.1090/surv/117`.
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,11 +59,11 @@ namespace SeqTreeWord
 def toHomogeneousVertex (m : ℕ → ℕ) :
     SeqTreeWord (fun n ↦ Fin (m n)) ≃ HomogeneousTree.Vertex m where
   toFun w :=
-    ⟨List.ofFn (fun i : Fin w.1 ↦ (w.2 i).1), fun i hi ↦ by
+    ⟨List.ofFn (fun i : Fin w.1 ↦ (w.2 i).val), fun i hi ↦ by
       simp only [List.length_ofFn] at hi
       rw [List.getElem_ofFn]
-      exact (w.2 ⟨i, hi⟩).2⟩
-  invFun v := ⟨v.1.length, fun i ↦ ⟨v.1[i.1], v.2 i.1 i.2⟩⟩
+      exact (w.2 ⟨i, hi⟩).isLt⟩
+  invFun v := ⟨v.val.length, fun i ↦ ⟨v.val[i.val], v.property i.val i.isLt⟩⟩
   left_inv w := _root_.SeqTreeWord.ext List.length_ofFn fun i hi ↦ Fin.ext <| by
     simp only [List.getElem_ofFn]
   right_inv v := HomogeneousTree.Vertex.ext <| List.ext_getElem (by simp) fun i _ _ ↦ by simp
@@ -69,25 +71,25 @@ def toHomogeneousVertex (m : ℕ → ℕ) :
 /-- Underlying list of `PaperLib.SeqTreeWord.toHomogeneousVertex m w`. -/
 @[simp]
 theorem toHomogeneousVertex_apply_val (m : ℕ → ℕ) (w : SeqTreeWord (fun n ↦ Fin (m n))) :
-    (toHomogeneousVertex m w).1 = List.ofFn (fun i : Fin w.1 ↦ (w.2 i).1) := by rfl
+    (toHomogeneousVertex m w).val = List.ofFn (fun i : Fin w.1 ↦ (w.2 i).val) := by rfl
 
 /-- `PaperLib.SeqTreeWord.toHomogeneousVertex` preserves word lengths. -/
 theorem length_toHomogeneousVertex (m : ℕ → ℕ) (w : SeqTreeWord (fun n ↦ Fin (m n))) :
-    (toHomogeneousVertex m w).1.length = w.1 := by simp
+    (toHomogeneousVertex m w).val.length = w.1 := by simp
 
 /-- `PaperLib.SeqTreeWord.toHomogeneousVertex` preserves and reflects prefixes. -/
 theorem isPrefix_toHomogeneousVertex_iff (m : ℕ → ℕ)
     {u v : SeqTreeWord (fun n ↦ Fin (m n))} :
-    (toHomogeneousVertex m u).1 <+: (toHomogeneousVertex m v).1 ↔ u ≤_pref v := by
+    (toHomogeneousVertex m u).val <+: (toHomogeneousVertex m v).val ↔ u ≤_pref v := by
   refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨hle, h⟩ ↦ ?_⟩
   · have hlen := congrArg List.length ht
     simp only [toHomogeneousVertex_apply_val, List.length_append, List.length_ofFn] at hlen
     refine ⟨by omega, fun i ↦ Fin.ext ?_⟩
-    have hi := congrArg (fun l ↦ l[i.1]?) ht
+    have hi := congrArg (fun l ↦ l[i.val]?) ht
     rw [List.getElem?_append_left (by simp), List.getElem?_eq_getElem (by simp),
       List.getElem?_eq_getElem (by simp; omega)] at hi
     simpa [List.getElem_ofFn] using hi
-  · refine ⟨List.ofFn (fun j : Fin (v.1 - u.1) ↦ (v.2 ⟨u.1 + j.1, by omega⟩).1),
+  · refine ⟨List.ofFn (fun j : Fin (v.1 - u.1) ↦ (v.2 ⟨u.1 + j.val, by omega⟩).val),
       List.ext_getElem (by simp; omega) fun i hi₁ hi₂ ↦ ?_⟩
     simp only [toHomogeneousVertex_apply_val] at hi₁ hi₂ ⊢
     simp only [List.length_append, List.length_ofFn] at hi₁ hi₂
@@ -96,13 +98,13 @@ theorem isPrefix_toHomogeneousVertex_iff (m : ℕ → ℕ)
       exact congrArg Fin.val (h ⟨i, hiu⟩)
     · rw [List.getElem_append_right (by simpa using Nat.le_of_not_lt hiu),
         List.getElem_ofFn, List.getElem_ofFn]
-      exact congrArg (fun k ↦ (v.2 k).1) <|
+      exact congrArg (fun k ↦ (v.2 k).val) <|
         Fin.ext (by simp only [List.length_ofFn]; exact Nat.add_sub_cancel' (Nat.le_of_not_lt hiu))
 
 /-- Inverse of `PaperLib.SeqTreeWord.toHomogeneousVertex` preserves and reflects prefixes. -/
 @[simp]
 theorem isPrefix_toHomogeneousVertex_symm_iff (m : ℕ → ℕ) {u v : HomogeneousTree.Vertex m} :
-    (toHomogeneousVertex m).symm u ≤_pref (toHomogeneousVertex m).symm v ↔ u.1 <+: v.1 := by
+    (toHomogeneousVertex m).symm u ≤_pref (toHomogeneousVertex m).symm v ↔ u.val <+: v.val := by
   rw [← isPrefix_toHomogeneousVertex_iff m, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 end SeqTreeWord
@@ -119,7 +121,7 @@ def toHomogeneousLevelVertex (m : ℕ → ℕ) (n : ℕ) :
 @[simp]
 theorem toHomogeneousLevelVertex_val (m : ℕ → ℕ) (n : ℕ)
     (v : LevelWord (fun k ↦ Fin (m k)) n) :
-    (toHomogeneousLevelVertex m n v).1 = SeqTreeWord.toHomogeneousVertex m ⟨n, v⟩ :=
+    (toHomogeneousLevelVertex m n v).val = SeqTreeWord.toHomogeneousVertex m ⟨n, v⟩ :=
   HomogeneousTree.Vertex.ext (HomogeneousTree.levelVertexEquivPiFin_symm_apply_val m n v)
 
 end LevelWord
@@ -216,7 +218,7 @@ variable (X : ℕ → Type*) [∀ n, Finite (X n)]
 
 /-- Canonical bijection `SeqTreeWord X ≃ PaperLib.HomogeneousTree.Vertex (fun n ↦ Nat.card (X n))`
 induced by `Finite.equivFin`. -/
-noncomputable def vertexFinEquiv :
+@[expose] noncomputable def vertexFinEquiv :
     SeqTreeWord X ≃ HomogeneousTree.Vertex (fun n ↦ Nat.card (X n)) :=
   (_root_.SeqTreeWord.relabelEquiv fun n ↦ Finite.equivFin (X n)).trans
     (SeqTreeWord.toHomogeneousVertex fun n ↦ Nat.card (X n))
@@ -226,25 +228,25 @@ noncomputable def vertexFinEquiv :
 induced by `Finite.equivFin`. -/
 noncomputable def levelVertexFinEquiv (n : ℕ) :
     LevelWord X n ≃ HomogeneousTree.LevelVertex (fun k ↦ Nat.card (X k)) n :=
-  (Equiv.piCongrRight fun i : Fin n ↦ Finite.equivFin (X i.1)).trans
+  (Equiv.piCongrRight fun i : Fin n ↦ Finite.equivFin (X i.val)).trans
     (LevelWord.toHomogeneousLevelVertex (fun k ↦ Nat.card (X k)) n)
 
 /-- Underlying vertex of `PaperLib.SeqTreeAut.levelVertexFinEquiv X n v`. -/
 @[simp]
 theorem levelVertexFinEquiv_val (n : ℕ) (v : LevelWord X n) :
-    (levelVertexFinEquiv X n v).1 = vertexFinEquiv X ⟨n, v⟩ :=
+    (levelVertexFinEquiv X n v).val = vertexFinEquiv X ⟨n, v⟩ :=
   LevelWord.toHomogeneousLevelVertex_val (fun k ↦ Nat.card (X k)) n _
 
 /-- `PaperLib.SeqTreeAut.vertexFinEquiv` preserves and reflects prefixes. -/
 theorem isPrefix_vertexFinEquiv_iff {u v : SeqTreeWord X} :
-    (vertexFinEquiv X u).1 <+: (vertexFinEquiv X v).1 ↔ u ≤_pref v := by
+    (vertexFinEquiv X u).val <+: (vertexFinEquiv X v).val ↔ u ≤_pref v := by
   simp only [vertexFinEquiv, Equiv.trans_apply, SeqTreeWord.isPrefix_toHomogeneousVertex_iff,
     _root_.SeqTreeWord.relabelEquiv_isPrefix_iff]
 
 /-- Canonical group isomorphism
 `SeqTreeAut X ≃* PaperLib.HomogeneousTree.Aut (fun n ↦ Nat.card (X n))` over levelwise finite
 alphabets. -/
-noncomputable def toHomogeneousAutEquiv :
+@[expose] noncomputable def toHomogeneousAutEquiv :
     SeqTreeAut X ≃* HomogeneousTree.Aut (fun n ↦ Nat.card (X n)) :=
   (relabelMulEquiv fun n ↦ Finite.equivFin (X n)).trans
     (toHomogeneousAutFinEquiv fun n ↦ Nat.card (X n))
@@ -318,7 +320,7 @@ theorem subgroupOf_rigidVertexStabilizer_eq (G : Subgroup (SeqTreeAut X)) {n : �
   · obtain ⟨w, rfl⟩ := (vertexFinEquiv X).surjective u
     rw [isPrefix_vertexFinEquiv_iff] at hu
     simp [hfix w hu]
-  · have hu' : ¬ (vertexFinEquiv X ⟨n, v⟩).1 <+: (vertexFinEquiv X u).1 := by
+  · have hu' : ¬ (vertexFinEquiv X ⟨n, v⟩).val <+: (vertexFinEquiv X u).val := by
       rwa [isPrefix_vertexFinEquiv_iff]
     have h := hfix (vertexFinEquiv X u) hu'
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype,

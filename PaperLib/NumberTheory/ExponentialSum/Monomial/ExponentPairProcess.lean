@@ -60,6 +60,11 @@ witnesses under standard Lean axioms:
   `CircleMethod.isFiniteJetExponentPair_two_sevenths_four_sevenths`,
   `CircleMethod.isFiniteJetExponentPair_one_ninth_thirteen_eighteenths`:
   explicit finite-jet exponent-pair witnesses.
+
+## References
+
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

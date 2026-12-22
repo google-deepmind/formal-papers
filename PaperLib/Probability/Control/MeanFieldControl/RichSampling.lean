@@ -65,26 +65,26 @@ arbitrarily prescribed Borel laws on standard Borel spaces:
 
 ## Source correspondence
 
-- `\label{sec:mfc-rich-sampling}`, `\label{rem:independ}`: rich-space sampling overview and
+-: rich-space sampling overview and
   countable independent sampling from prescribed Borel laws.
-- `\label{def:mfc-rich-sigma-algebra}`: `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra`,
+- `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra`,
   `PaperLib.ProbabilityTheory.isRichSubSigmaAlgebra_def`,
   `PaperLib.ProbabilityTheory.isRichSubSigmaAlgebra_iff`,
   `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra.le`,
   `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra.exists_law`,
   `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra.isProbabilityMeasure`,
   `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra.exists_uniform_Icc`.
-- `\label{thm:mfc-countable-indep-sampling}`:
+-
   `PaperLib.ProbabilityTheory.exists_measurable_map_volume_Icc_eq`,
   `PaperLib.ProbabilityTheory.exists_iIndepFun_uniform_Icc`,
   `PaperLib.ProbabilityTheory.exists_iIndepFun_of_map_eq_volume_Icc`,
   `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra.exists_iIndepFun`.
-- `\label{cor:mfc-rademacher-witness}`:
+-
   `PaperLib.ProbabilityTheory.integral_rademacherSign_uniformBool`,
   `PaperLib.ProbabilityTheory.integral_rademacherSign_comp_snd_prod`,
   `PaperLib.ProbabilityTheory.indepFun_fst_snd_rademacherSign`,
   `PaperLib.ProbabilityTheory.IsRichSubSigmaAlgebra.exists_rademacher`.
-- `\label{prop:mfc-rich-counterexample}`:
+-
   `PaperLib.ProbabilityTheory.isRichSubSigmaAlgebra_volume_Icc`,
   `PaperLib.ProbabilityTheory.not_isRichSubSigmaAlgebra_dirac`,
   `PaperLib.ProbabilityTheory.not_exists_indepFun_rademacher_of_eq_id`.

@@ -46,6 +46,11 @@ exponential frame theorem on bounded domains in $\mathbb{R}^d$ (`EuclideanSpace 
   `MeasureTheory.hasCoveringRadiusLe_zLattice_range`.
 * `InnerProductSpace.IsBesselFamily.expBasisLp_mono`,
   `InnerProductSpace.IsHilbertFrame.expBasisLp_mono`.
+
+## References
+
+* Benjamin Aaron Bailey, *Sampling and Recovery of Multidimensional Bandlimited Functions via
+  Frames*, arXiv:1009.2043 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

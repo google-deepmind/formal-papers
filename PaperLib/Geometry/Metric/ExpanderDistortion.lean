@@ -49,6 +49,11 @@ distortion lower bound across all finite cardinalities $N \ge 2$ under standard 
     `Metric.cycleGraph_four_hilbert_distortion_lower_bound`,
     `Metric.exists_cycleGraph_four_l2_distortion_sqrt_two`,
     `Metric.top_fin_three_poincare_witness`
+
+## References
+
+* Vishesh Jain, Duan Tu, *On graphically local versions of metric embeddings*, arXiv:2608.15779
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -526,8 +531,8 @@ section LinialLondonRabinovich
 private def finLeafExtend {n N : ℕ} (G : SimpleGraph (Fin n)) (hn1 : 1 ≤ n) :
     SimpleGraph (Fin N) where
   Adj x y :=
-    (∃ (hx : x.1 < n) (hy : y.1 < n), G.Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩) ∨
-      (x.1 = 0 ∧ n ≤ y.1) ∨ (y.1 = 0 ∧ n ≤ x.1)
+    (∃ (hx : x.val < n) (hy : y.val < n), G.Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩) ∨
+      (x.val = 0 ∧ n ≤ y.val) ∨ (y.val = 0 ∧ n ≤ x.val)
   symm := ⟨fun _ _ h ↦ by
     rcases h with ⟨hx, hy, hadj⟩ | ⟨hx0, hyn⟩ | ⟨hy0, hxn⟩
     · exact Or.inl ⟨hy, hx, hadj.symm⟩
@@ -543,7 +548,7 @@ private def finLeafExtend_hom {n N : ℕ} (G : SimpleGraph (Fin n)) (hn1 : 1 ≤
     (hnN : n ≤ N) :
     G →g finLeafExtend (N := N) G hn1 where
   toFun := Fin.castLE hnN
-  map_rel' {u v} hadj := Or.inl ⟨u.2, v.2, hadj⟩
+  map_rel' {u v} hadj := Or.inl ⟨u.isLt, v.isLt, hadj⟩
 
 private lemma finLeafExtend_connected {n N : ℕ} {G : SimpleGraph (Fin n)} (hG : G.Connected)
     (hn1 : 1 ≤ n) (hnN : n ≤ N) :
@@ -552,11 +557,11 @@ private lemma finLeafExtend_connected {n N : ℕ} {G : SimpleGraph (Fin n)} (hG 
   let φ : G →g G' := finLeafExtend_hom G hn1 hnN
   let u₀ : Fin n := ⟨0, hn1⟩
   have hreach0 : ∀ x : Fin N, G'.Reachable (φ u₀) x := fun x ↦ by
-    by_cases hx : x.1 < n
-    · have hEq : φ ⟨x.1, hx⟩ = x := Fin.ext rfl
+    by_cases hx : x.val < n
+    · have hEq : φ ⟨x.val, hx⟩ = x := Fin.ext rfl
       rw [← hEq]
-      exact (hG u₀ ⟨x.1, hx⟩).map φ
-    · have hxn : n ≤ x.1 := Nat.le_of_not_lt hx
+      exact (hG u₀ ⟨x.val, hx⟩).map φ
+    · have hxn : n ≤ x.val := Nat.le_of_not_lt hx
       have hadj : G'.Adj (φ u₀) x := Or.inr (Or.inl ⟨rfl, hxn⟩)
       exact hadj.reachable
   exact
@@ -570,26 +575,26 @@ private lemma finLeafExtend_isometry {n N : ℕ} {G : SimpleGraph (Fin n)} (hG :
       (Fin.castLE hnN) := by
   let G' := finLeafExtend G hn1 (N := N)
   let φ : G →g G' := finLeafExtend_hom G hn1 hnN
-  let π : Fin N → Fin n := fun x ↦ if hx : x.1 < n then ⟨x.1, hx⟩ else ⟨0, hn1⟩
-  have hπ_lt : ∀ (x : Fin N) (hx : x.1 < n), π x = ⟨x.1, hx⟩ := fun x hx ↦ by
+  let π : Fin N → Fin n := fun x ↦ if hx : x.val < n then ⟨x.val, hx⟩ else ⟨0, hn1⟩
+  have hπ_lt : ∀ (x : Fin N) (hx : x.val < n), π x = ⟨x.val, hx⟩ := fun x hx ↦ by
     dsimp only [π]
     split_ifs
     rfl
-  have hπ_ge : ∀ (x : Fin N), n ≤ x.1 → π x = ⟨0, hn1⟩ := fun x hge ↦ by
+  have hπ_ge : ∀ (x : Fin N), n ≤ x.val → π x = ⟨0, hn1⟩ := fun x hge ↦ by
     dsimp only [π]
     split_ifs with hlt
     · omega
     · rfl
-  have hπφ : ∀ u : Fin n, π (φ u) = u := fun u ↦ (hπ_lt (φ u) u.2).trans (Fin.ext rfl)
+  have hπφ : ∀ u : Fin n, π (φ u) = u := fun u ↦ (hπ_lt (φ u) u.isLt).trans (Fin.ext rfl)
   have hπ : ∀ ⦃x y : Fin N⦄, G'.Adj x y → π x = π y ∨ G.Adj (π x) (π y) := by
     rintro x y (⟨hx, hy, hadj⟩ | ⟨hx0, hyn⟩ | ⟨hy0, hxn⟩)
     · right
       rwa [hπ_lt x hx, hπ_lt y hy]
     · left
-      have hx_lt : x.1 < n := by omega
+      have hx_lt : x.val < n := by omega
       exact (hπ_lt x hx_lt).trans ((Fin.ext hx0).trans (hπ_ge y hyn).symm)
     · left
-      have hy_lt : y.1 < n := by omega
+      have hy_lt : y.val < n := by omega
       exact (hπ_ge x hxn).trans ((Fin.ext hy0).symm.trans (hπ_lt y hy_lt).symm)
   exact hG.isometry_of_hom_retract (finLeafExtend_connected hG hn1 hnN) φ hπφ hπ
 
@@ -691,7 +696,7 @@ theorem linial_london_rabinovich_hilbert_distortion_lower_bound :
       _ = (1 / (4 * Real.log ((d : ℝ) + 1))) * Real.log (n : ℝ) := by ring
       _ ≤ D := hlog_n_bd
   · let instMN : MetricSpace (Fin N) :=
-      MetricSpace.induced (fun i : Fin N ↦ (i.1 : ℝ))
+      MetricSpace.induced (fun i : Fin N ↦ (i.val : ℝ))
         (fun _ _ h ↦ Fin.ext (Nat.cast_injective h)) inferInstance
     refine ⟨instMN, ?_⟩
     intro E _ _ D f hf

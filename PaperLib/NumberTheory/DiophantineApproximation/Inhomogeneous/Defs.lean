@@ -1,6 +1,8 @@
 module
 
 public import PaperLib.NumberTheory.Analytic.FareyArcs.Defs
+public import PaperLib.NumberTheory.DiophantineApproximation.Metric.Inhomogeneous
+public import PaperLib.NumberTheory.DiophantineApproximation.Metric.TorusLinearForm
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
@@ -27,6 +29,7 @@ under standard Lean axioms for systems of $m$ real affine forms in $n$ integer v
 - `DiophantineApproximation.inhomWellApproxPairs`,
   `DiophantineApproximation.inhomWellApproxMat`,
   `DiophantineApproximation.inhomWellApproxVec`,
+  `DiophantineApproximation.mem_inhomWellApproxMat_iff_mem_inhomApproximableSet`,
   `DiophantineApproximation.IsDivergentApproxRate`,
   `DiophantineApproximation.IsConvergentApproxRate`, `DiophantineApproximation.kurzweilSet`:
   inhomogeneously $\psi$-approximable sets, rate classes, and Kurzweil's universal covering set.
@@ -35,9 +38,14 @@ under standard Lean axioms for systems of $m$ real affine forms in $n$ integer v
   `DiophantineApproximation.notMem_badlyApproxAffine_iff`,
   `DiophantineApproximation.mem_badlyApproxMat_zero_iff`: badly approximable systems of affine
   forms and explicit quantifier characterizations.
+
+## References
+
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function MeasureTheory Measure Metric Set
 open scoped ENNReal NNReal Topology Matrix.Norms.Elementwise
@@ -48,13 +56,13 @@ namespace DiophantineApproximation
 
 /-- Compatibility Borel-space instance on `Matrix (Fin m) (Fin n) ℝ` for the topology induced by
 `Matrix.Norms.Elementwise`. -/
-scoped instance instBorelSpaceMatrixElementwise (m n : ℕ) :
+@[expose] scoped instance instBorelSpaceMatrixElementwise (m n : ℕ) :
     @BorelSpace (Matrix (Fin m) (Fin n) ℝ)
       PseudoEMetricSpace.toUniformSpace.toTopologicalSpace inferInstance :=
   inferInstanceAs (BorelSpace (Fin m → Fin n → ℝ))
 
 /-- The coordinatewise half-open unit cube $[0, 1)^m \subseteq \mathbb{R}^m$. -/
-def unitCubeVec (m : ℕ) : Set (Fin m → ℝ) := Set.univ.pi fun _ ↦ Set.Ico (0 : ℝ) 1
+@[expose] def unitCubeVec (m : ℕ) : Set (Fin m → ℝ) := unitCube (Fin m)
 
 /-- Definitional equality for `DiophantineApproximation.unitCubeVec`. -/
 theorem unitCubeVec_def (m : ℕ) : unitCubeVec m = Set.univ.pi fun _ ↦ Set.Ico (0 : ℝ) 1 := by rfl
@@ -62,7 +70,7 @@ theorem unitCubeVec_def (m : ℕ) : unitCubeVec m = Set.univ.pi fun _ ↦ Set.Ic
 /-- Membership characterization for `DiophantineApproximation.unitCubeVec`: every coordinate
 belongs to $[0, 1)$. -/
 @[simp, grind =] theorem mem_unitCubeVec {m : ℕ} {γ : Fin m → ℝ} :
-    γ ∈ unitCubeVec m ↔ ∀ i, γ i ∈ Set.Ico (0 : ℝ) 1 := by simp [unitCubeVec]
+    γ ∈ unitCubeVec m ↔ ∀ i, γ i ∈ Set.Ico (0 : ℝ) 1 := by simp [unitCubeVec_def]
 
 /-- The zero vector belongs to `DiophantineApproximation.unitCubeVec m`. -/
 theorem zero_mem_unitCubeVec (m : ℕ) : (0 : Fin m → ℝ) ∈ unitCubeVec m := by
@@ -70,14 +78,14 @@ theorem zero_mem_unitCubeVec (m : ℕ) : (0 : Fin m → ℝ) ∈ unitCubeVec m :
 
 /-- Borel measurability of `DiophantineApproximation.unitCubeVec m`. -/
 @[measurability] theorem measurableSet_unitCubeVec (m : ℕ) : MeasurableSet (unitCubeVec m) :=
-  MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico
+  measurableSet_unitCube
 
 /-- The $m$-dimensional Lebesgue volume of `DiophantineApproximation.unitCubeVec m` equals $1$. -/
-@[simp] theorem volume_unitCubeVec (m : ℕ) : volume (unitCubeVec m) = 1 := by
-  rw [unitCubeVec, volume_pi, Measure.pi_pi]; simp [Real.volume_Ico]
+@[simp] theorem volume_unitCubeVec (m : ℕ) : volume (unitCubeVec m) = 1 :=
+  volume_unitCube (Fin m)
 
 /-- The entrywise half-open unit cube $[0, 1)^{m \times n}$ of real $m \times n$ matrices. -/
-def unitCubeMat (m n : ℕ) : Set (Matrix (Fin m) (Fin n) ℝ) := (Set.Ico (0 : ℝ) 1).matrix
+@[expose] def unitCubeMat (m n : ℕ) : Set (Matrix (Fin m) (Fin n) ℝ) := (Set.Ico (0 : ℝ) 1).matrix
 
 /-- Definitional equality for `DiophantineApproximation.unitCubeMat`. -/
 theorem unitCubeMat_def (m n : ℕ) : unitCubeMat m n = (Set.Ico (0 : ℝ) 1).matrix := by rfl
@@ -111,7 +119,8 @@ $1$. -/
 
 /-- Uncurrying linear isometry equivalence identifying `Matrix (Fin m) (Fin n) ℝ` (equipped with
 the elementwise supremum norm) with `(Fin m × Fin n) → ℝ`. -/
-noncomputable def matEquivPi (m n : ℕ) : Matrix (Fin m) (Fin n) ℝ ≃ₗᵢ[ℝ] (Fin m × Fin n → ℝ) where
+@[expose] noncomputable def matEquivPi (m n : ℕ) :
+    Matrix (Fin m) (Fin n) ℝ ≃ₗᵢ[ℝ] (Fin m × Fin n → ℝ) where
   toFun A p := A p.1 p.2
   invFun f := Matrix.of fun i j ↦ f (i, j)
   left_inv _ := rfl
@@ -154,7 +163,7 @@ theorem hausdorffMeasure_matrix_real (m n : ℕ) :
 
 /-- Canonical linear isometry equivalence identifying $1 \times 1$ real matrices with
 $\mathbb{R}$. -/
-noncomputable def mat11Equiv : Matrix (Fin 1) (Fin 1) ℝ ≃ₗᵢ[ℝ] ℝ where
+@[expose] noncomputable def mat11Equiv : Matrix (Fin 1) (Fin 1) ℝ ≃ₗᵢ[ℝ] ℝ where
   toFun A := A 0 0
   invFun x := Matrix.of fun _ _ ↦ x
   left_inv A := by ext i j; fin_cases i; fin_cases j; rfl
@@ -179,7 +188,7 @@ theorem volume_preserving_mat11Equiv : MeasurePreserving mat11Equiv volume volum
     rw [hpre, mat11Equiv.symm.isometry.hausdorffMeasure_image (Or.inr mat11Equiv.symm.surjective)]
 
 /-- Canonical linear isometry equivalence identifying `Fin 1 → ℝ` with $\mathbb{R}$. -/
-noncomputable def vec1Equiv : (Fin 1 → ℝ) ≃ₗᵢ[ℝ] ℝ where
+@[expose] noncomputable def vec1Equiv : (Fin 1 → ℝ) ≃ₗᵢ[ℝ] ℝ where
   toFun v := v 0
   invFun x _ := x
   left_inv v := by ext i; fin_cases i; rfl
@@ -201,48 +210,38 @@ theorem volume_preserving_vec1Equiv : MeasurePreserving vec1Equiv volume volume 
 
 /-- Supremum norm $\|\bm{q}\| = \max_j |q_j| \in \mathbb{N}$ of an integer vector
 $\bm{q} \in \mathbb{Z}^n$. -/
-def intVecSupNorm {n : ℕ} (q : Fin n → ℤ) : ℕ := Finset.univ.sup fun j ↦ (q j).natAbs
+@[expose] def intVecSupNorm {n : ℕ} (q : Fin n → ℤ) : ℕ := Int.supNorm q
 
 theorem intVecSupNorm_def {n : ℕ} (q : Fin n → ℤ) :
     intVecSupNorm q = Finset.univ.sup fun j ↦ (q j).natAbs := by rfl
 
 theorem natAbs_le_intVecSupNorm {n : ℕ} (q : Fin n → ℤ) (j : Fin n) :
-    (q j).natAbs ≤ intVecSupNorm q :=
-  Finset.le_sup (f := fun k : Fin n ↦ (q k).natAbs) (Finset.mem_univ j)
+    (q j).natAbs ≤ intVecSupNorm q := Int.natAbs_le_supNorm q j
 
 theorem intVecSupNorm_le_iff {n : ℕ} {q : Fin n → ℤ} {N : ℕ} :
     intVecSupNorm q ≤ N ↔ ∀ j : Fin n, (q j).natAbs ≤ N := by
-  simp [intVecSupNorm, Finset.sup_le_iff]
+  simp [intVecSupNorm, Int.supNorm_def, Finset.sup_le_iff]
 
-@[simp, grind =] theorem intVecSupNorm_zero {n : ℕ} : intVecSupNorm (0 : Fin n → ℤ) = 0 := by
-  simp [intVecSupNorm]
+@[simp, grind =] theorem intVecSupNorm_zero {n : ℕ} : intVecSupNorm (0 : Fin n → ℤ) = 0 :=
+  Int.supNorm_zero
 
 @[simp, grind =] theorem intVecSupNorm_eq_zero_iff {n : ℕ} {q : Fin n → ℤ} :
-    intVecSupNorm q = 0 ↔ q = 0 := by rw [← Nat.le_zero, intVecSupNorm_le_iff, funext_iff]; simp
+    intVecSupNorm q = 0 ↔ q = 0 := Int.supNorm_eq_zero_iff
 
-theorem intVecSupNorm_pos_iff {n : ℕ} {q : Fin n → ℤ} : 1 ≤ intVecSupNorm q ↔ q ≠ 0 := by
-  rw [Nat.one_le_iff_ne_zero, not_iff_not, intVecSupNorm_eq_zero_iff]
+theorem intVecSupNorm_pos_iff {n : ℕ} {q : Fin n → ℤ} : 1 ≤ intVecSupNorm q ↔ q ≠ 0 :=
+  ⟨fun h hq ↦ by rw [hq, intVecSupNorm_zero] at h; omega, Int.supNorm_pos_of_ne_zero⟩
 
 theorem exists_natAbs_eq_intVecSupNorm {n : ℕ} {q : Fin n → ℤ} (hq : q ≠ 0) :
     ∃ j : Fin n, (q j).natAbs = intVecSupNorm q := by
   obtain ⟨j₀, _⟩ := Function.ne_iff.mp hq
-  obtain ⟨j, _, hj⟩ := Finset.exists_mem_eq_sup Finset.univ ⟨j₀, Finset.mem_univ j₀⟩
-    (fun k : Fin n ↦ (q k).natAbs)
-  exact ⟨j, hj.symm⟩
+  have : Nonempty (Fin n) := ⟨j₀⟩
+  exact Int.exists_natAbs_eq_supNorm q
 
 @[simp, grind =] theorem intVecSupNorm_neg {n : ℕ} (q : Fin n → ℤ) :
-    intVecSupNorm (-q) = intVecSupNorm q := by simp [intVecSupNorm]
+    intVecSupNorm (-q) = intVecSupNorm q := Int.supNorm_neg q
 
 theorem intVecSupNorm_zsmul {n : ℕ} (k : ℤ) (q : Fin n → ℤ) :
-    intVecSupNorm (k • q) = k.natAbs * intVecSupNorm q := by
-  apply le_antisymm
-  · rw [intVecSupNorm_le_iff]; intro j; rw [Pi.smul_apply, zsmul_eq_mul, Int.natAbs_mul]
-    exact Nat.mul_le_mul_left _ (natAbs_le_intVecSupNorm q j)
-  · rcases eq_or_ne q 0 with rfl | hq
-    · simp
-    · obtain ⟨j, hj⟩ := exists_natAbs_eq_intVecSupNorm hq
-      rw [← hj, ← Int.natAbs_mul]
-      simpa [Pi.smul_apply, zsmul_eq_mul] using natAbs_le_intVecSupNorm (k • q) j
+    intVecSupNorm (k • q) = k.natAbs * intVecSupNorm q := Int.supNorm_smul k q
 
 theorem intVecSupNorm_add_le {n : ℕ} (q₁ q₂ : Fin n → ℤ) :
     intVecSupNorm (q₁ + q₂) ≤ intVecSupNorm q₁ + intVecSupNorm q₂ := by
@@ -255,7 +254,7 @@ theorem intVecSupNorm_sub_le {n : ℕ} (q₁ q₂ : Fin n → ℤ) :
   simpa [sub_eq_add_neg] using intVecSupNorm_add_le q₁ (-q₂)
 
 /-- The finite supremum-norm ball $\{\bm{q} \in \mathbb{Z}^n : \|\bm{q}\| \le N\}$. -/
-def intVecSupBallFinset (n N : ℕ) : Finset (Fin n → ℤ) :=
+@[expose] def intVecSupBallFinset (n N : ℕ) : Finset (Fin n → ℤ) :=
   Fintype.piFinset fun _ : Fin n ↦ Finset.Icc (-(N : ℤ)) (N : ℤ)
 
 @[simp, grind =] theorem mem_intVecSupBallFinset {n N : ℕ} {q : Fin n → ℤ} :
@@ -274,60 +273,23 @@ theorem finite_intVecSupNorm_eq (n t : ℕ) : {q : Fin n → ℤ | intVecSupNorm
   (finite_intVecSupNorm_le n t).subset fun _ hq ↦ hq.le
 
 /-- The finite supremum-norm shell $\{\bm{q} \in \mathbb{Z}^n : \|\bm{q}\| = t\}$. -/
-def intVecSupShellFinset (n t : ℕ) : Finset (Fin n → ℤ) :=
-  (intVecSupBallFinset n t).filter fun q ↦ intVecSupNorm q = t
+@[expose] noncomputable def intVecSupShellFinset (n t : ℕ) : Finset (Fin n → ℤ) :=
+  Int.shellFinset (Fin n) t
 
 @[simp, grind =] theorem mem_intVecSupShellFinset {n t : ℕ} {q : Fin n → ℤ} :
-    q ∈ intVecSupShellFinset n t ↔ intVecSupNorm q = t := by
-  simp only [intVecSupShellFinset, Finset.mem_filter, mem_intVecSupBallFinset,
-    and_iff_right_iff_imp]
-  exact le_of_eq
-
-private lemma pow_sub_pow_le_mul {n : ℕ} {a b : ℝ} (hb : 0 ≤ b) (hab : b ≤ a) :
-    a ^ n - b ^ n ≤ (n : ℝ) * (a - b) * a ^ (n - 1) := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    cases k with
-    | zero => simp
-    | succ m =>
-      have ha : 0 ≤ a := hb.trans hab
-      have ih' : a ^ (m + 1) - b ^ (m + 1) ≤ ((m + 1 : ℕ) : ℝ) * (a - b) * a ^ m := by
-        simpa using ih
-      calc a ^ (m + 2) - b ^ (m + 2)
-          = (a - b) * a ^ (m + 1) + b * (a ^ (m + 1) - b ^ (m + 1)) := by ring
-        _ ≤ (a - b) * a ^ (m + 1) + a * (((m + 1 : ℕ) : ℝ) * (a - b) * a ^ m) := by
-            gcongr; exact sub_nonneg.mpr (pow_le_pow_left₀ hb hab (m + 1))
-        _ = ((m + 2 : ℕ) : ℝ) * (a - b) * a ^ (m + 2 - 1) := by push_cast; ring
+    q ∈ intVecSupShellFinset n t ↔ intVecSupNorm q = t :=
+  Int.mem_shellFinset
 
 /-- Shell cardinality bound $|\{\bm{q} \in \mathbb{Z}^n : \|\bm{q}\| = t\}| \le 2n (3t)^{n-1}$
 for $t \ge 1$. -/
 theorem card_intVecSupShellFinset_le (n : ℕ) {t : ℕ} (ht : 1 ≤ t) :
     ((intVecSupShellFinset n t).card : ℝ) ≤
       2 * (n : ℝ) * (3 : ℝ) ^ (n - 1) * (t : ℝ) ^ (n - 1) := by
-  have hsub : intVecSupBallFinset n (t - 1) ⊆ intVecSupBallFinset n t := fun q hq ↦ by
-    rw [mem_intVecSupBallFinset] at hq ⊢; omega
-  have hsdiff : intVecSupShellFinset n t =
-      intVecSupBallFinset n t \ intVecSupBallFinset n (t - 1) := by
-    ext q; simp only [mem_intVecSupShellFinset, Finset.mem_sdiff, mem_intVecSupBallFinset]; omega
-  have hcard : (intVecSupShellFinset n t).card = (2 * t + 1) ^ n - (2 * t - 1) ^ n := by
-    rw [hsdiff, Finset.card_sdiff_of_subset hsub, card_intVecSupBallFinset,
-      card_intVecSupBallFinset, show 2 * (t - 1) + 1 = 2 * t - 1 by omega]
-  have hle_pow : (2 * t - 1) ^ n ≤ (2 * t + 1) ^ n := Nat.pow_le_pow_left (by omega) n
-  have hcast : ((intVecSupShellFinset n t).card : ℝ) =
-      (2 * (t : ℝ) + 1) ^ n - (2 * (t : ℝ) - 1) ^ n := by
-    rw [hcard, Nat.cast_sub hle_pow]
-    have h2t : ((2 * t - 1 : ℕ) : ℝ) = 2 * (t : ℝ) - 1 := by
-      rw [Nat.cast_sub (by omega)]; push_cast; rfl
-    push_cast [h2t]; rfl
-  have htR : (1 : ℝ) ≤ t := by exact_mod_cast ht
-  calc ((intVecSupShellFinset n t).card : ℝ)
-      = (2 * (t : ℝ) + 1) ^ n - (2 * (t : ℝ) - 1) ^ n := hcast
-    _ ≤ (n : ℝ) * ((2 * (t : ℝ) + 1) - (2 * (t : ℝ) - 1)) *
-          (2 * (t : ℝ) + 1) ^ (n - 1) := pow_sub_pow_le_mul (by linarith) (by linarith)
-    _ ≤ (n : ℝ) * 2 * (3 * (t : ℝ)) ^ (n - 1) := by
-        rw [show (2 * (t : ℝ) + 1) - (2 * (t : ℝ) - 1) = 2 by ring]; gcongr; linarith
-    _ = 2 * (n : ℝ) * (3 : ℝ) ^ (n - 1) * (t : ℝ) ^ (n - 1) := by rw [mul_pow]; ring
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hemp : intVecSupShellFinset 0 t = ∅ := Finset.eq_empty_of_forall_notMem fun q hq ↦ by
+      rw [mem_intVecSupShellFinset, Subsingleton.elim q 0, intVecSupNorm_zero] at hq; omega
+    simp [hemp]
+  · exact_mod_cast Int.card_shellFinset_le hn ht
 
 /-- Characterization of infinite subsets of $\mathbb{Z}^n$ via unboundedness of
 `DiophantineApproximation.intVecSupNorm`. -/
@@ -341,7 +303,7 @@ theorem infinite_intVec_iff_forall_exists_gt {n : ℕ} {P : (Fin n → ℤ) → 
 
 /-- Torus supremum distance $\langle \bm{y} \rangle = \max_{i} \|y_i\|_{\mathbb{Z}}$ from
 $\bm{y} \in \mathbb{R}^m$ to the integer lattice $\mathbb{Z}^m$ (equal to $0$ when $m = 0$). -/
-noncomputable def distIntVec {m : ℕ} (y : Fin m → ℝ) : ℝ :=
+@[expose] noncomputable def distIntVec {m : ℕ} (y : Fin m → ℝ) : ℝ :=
   NNReal.toReal (Finset.univ.sup (α := ℝ≥0) fun i : Fin m ↦ (Real.distInt (y i)).toNNReal)
 
 theorem distIntVec_def {m : ℕ} (y : Fin m → ℝ) :
@@ -458,7 +420,7 @@ private lemma continuous_finset_sup_nnreal {X ι : Type*} [TopologicalSpace X]
 /-- The affine residual $A\bm{q} - \bm{\gamma} \in \mathbb{R}^m$ of a matrix
 $A \in \mathbb{R}^{m \times n}$, shift $\bm{\gamma} \in \mathbb{R}^m$, and integer vector
 $\bm{q} \in \mathbb{Z}^n$. -/
-def affineResidual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (γ : Fin m → ℝ)
+@[expose] def affineResidual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (γ : Fin m → ℝ)
     (q : Fin n → ℤ) : Fin m → ℝ := A.mulVec (fun j ↦ (q j : ℝ)) - γ
 
 theorem affineResidual_def {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (γ : Fin m → ℝ)
@@ -497,7 +459,7 @@ theorem affineResidual_zero_zsmul {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (
 
 /-- Horizontal block padding `(v | B)` placing `v : Matrix (Fin m) (Fin 1) ℝ` as column `0` and
 `B : Matrix (Fin m) (Fin (n - 1)) ℝ` in the remaining columns of `Matrix (Fin m) (Fin n) ℝ`. -/
-def padFirstColSing {m n : ℕ} (v : Matrix (Fin m) (Fin 1) ℝ)
+@[expose] def padFirstColSing {m n : ℕ} (v : Matrix (Fin m) (Fin 1) ℝ)
     (B : Matrix (Fin m) (Fin (n - 1)) ℝ) : Matrix (Fin m) (Fin n) ℝ :=
   Matrix.of fun i j ↦ if hj : j.val = 0 then v i 0 else B i ⟨j.val - 1, by omega⟩
 
@@ -526,7 +488,7 @@ theorem padFirstColSing_mem_unitCubeMat {m n : ℕ} {v : Matrix (Fin m) (Fin 1) 
 
 /-- The set $W_{m,n}(\psi)$ of inhomogeneously $\psi$-approximable pairs
 $(A, \bm{\gamma}) \in [0, 1)^{m \times n} \times [0, 1)^m$. -/
-def inhomWellApproxPairs (m n : ℕ) (ψ : ℕ → ℝ) :
+@[expose] def inhomWellApproxPairs (m n : ℕ) (ψ : ℕ → ℝ) :
     Set (Matrix (Fin m) (Fin n) ℝ × (Fin m → ℝ)) :=
   {p | p.1 ∈ unitCubeMat m n ∧ p.2 ∈ unitCubeVec m ∧
     {q : Fin n → ℤ | distIntVec (affineResidual p.1 p.2 q) < ψ (intVecSupNorm q)}.Infinite}
@@ -546,7 +508,8 @@ theorem inhomWellApproxPairs_def (m n : ℕ) (ψ : ℕ → ℝ) :
 
 /-- Matrix fiber $W_{m,n}^{\bm{\gamma}}(\psi) = \{A \in [0, 1)^{m \times n} :
 (A, \bm{\gamma}) \in W_{m,n}(\psi)\}$. -/
-def inhomWellApproxMat (m n : ℕ) (γ : Fin m → ℝ) (ψ : ℕ → ℝ) : Set (Matrix (Fin m) (Fin n) ℝ) :=
+@[expose] def inhomWellApproxMat (m n : ℕ) (γ : Fin m → ℝ) (ψ : ℕ → ℝ) :
+    Set (Matrix (Fin m) (Fin n) ℝ) :=
   {A | (A, γ) ∈ inhomWellApproxPairs m n ψ}
 
 theorem inhomWellApproxMat_def (m n : ℕ) (γ : Fin m → ℝ) (ψ : ℕ → ℝ) :
@@ -558,7 +521,8 @@ theorem inhomWellApproxMat_def (m n : ℕ) (γ : Fin m → ℝ) (ψ : ℕ → �
 
 /-- Shift fiber $W_{m,n,A}(\psi) = \{\bm{\gamma} \in [0, 1)^m :
 (A, \bm{\gamma}) \in W_{m,n}(\psi)\}$. -/
-def inhomWellApproxVec (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℝ) (ψ : ℕ → ℝ) : Set (Fin m → ℝ) :=
+@[expose] def inhomWellApproxVec (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℝ) (ψ : ℕ → ℝ) :
+    Set (Fin m → ℝ) :=
   {γ | (A, γ) ∈ inhomWellApproxPairs m n ψ}
 
 theorem inhomWellApproxVec_def (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℝ) (ψ : ℕ → ℝ) :
@@ -587,6 +551,62 @@ theorem mem_inhomWellApproxPairs_iff_ne_zero {m n : ℕ} {ψ : ℕ → ℝ}
           distIntVec (affineResidual A γ q) < ψ (intVecSupNorm q)}.Infinite := by
   rw [mem_inhomWellApproxPairs, infinite_affineResidual_lt_iff_ne_zero]
 
+/-- Equivalence identifying the matrix fiber `DiophantineApproximation.inhomWellApproxMat m n γ ψ`
+(for `m ≥ 1` and `γ ∈ unitCube (Fin m)`) with the canonical transposed target-set `limsup`
+`DiophantineApproximation.inhomApproximableSet n m γ ψ`. -/
+theorem mem_inhomWellApproxMat_iff_mem_inhomApproximableSet {m n : ℕ} (hm : 1 ≤ m)
+    {γ : Fin m → ℝ} (hγ : γ ∈ unitCube (Fin m)) {ψ : ℕ → ℝ}
+    {A : Matrix (Fin m) (Fin n) ℝ} :
+    A ∈ inhomWellApproxMat m n γ ψ ↔
+      (fun p : Fin n × Fin m ↦ A p.2 p.1) ∈ inhomApproximableSet n m γ ψ := by
+  let x : Fin n × Fin m → ℝ := fun p ↦ A p.2 p.1
+  have hA : A ∈ unitCubeMat m n ↔ x ∈ unitCube (Fin n × Fin m) := by
+    simp only [mem_unitCubeMat, mem_unitCube, Prod.forall, x]
+    exact ⟨fun h i j ↦ h j i, fun h j i ↦ h i j⟩
+  have hres : ∀ q : Fin n → ℤ,
+      distIntVec (affineResidual A γ q) < ψ (intVecSupNorm q) ↔
+        ∃ p : Fin m → ℤ, ∀ j : Fin m,
+          |realLinearForm q x j - (p j : ℝ) - γ j| < ψ (Int.supNorm q) := fun q ↦ by
+    rw [distIntVec_lt_iff hm]
+    have hcoord : ∀ j : Fin m,
+        Real.distInt (affineResidual A γ q j) < ψ (Int.supNorm q) ↔
+          ∃ pk : ℤ, |realLinearForm q x j - (pk : ℝ) - γ j| < ψ (Int.supNorm q) := fun j ↦ by
+      have heq : ∀ pk : ℤ,
+          realLinearForm q x j - (pk : ℝ) - γ j = affineResidual A γ q j - (pk : ℝ) := fun pk ↦ by
+        simp only [realLinearForm_apply, affineResidual_apply, x]
+        rw [Finset.sum_congr rfl fun i _ ↦ mul_comm (q i : ℝ) (A j i)]; ring
+      simp_rw [heq]
+      refine ⟨fun h ↦ ⟨round (affineResidual A γ q j),
+          (Real.distInt_def (affineResidual A γ q j)) ▸ h⟩,
+        fun ⟨pk, hpk⟩ ↦ (Real.distInt_le_abs_sub_int _ pk).trans_lt hpk⟩
+    simp only [intVecSupNorm, hcoord]
+    exact ⟨Classical.skolem.mp, fun ⟨p, hp⟩ j ↦ ⟨p j, hp j⟩⟩
+  rw [mem_inhomWellApproxMat, mem_inhomWellApproxPairs_iff_ne_zero, hA,
+    show γ ∈ unitCubeVec m ↔ True from iff_true_intro hγ, true_and,
+    inhomApproximableSet_eq_shellLimsup, ProbabilityTheory.mem_shellLimsup]
+  constructor
+  · rintro ⟨hx, hinf⟩ K
+    let B : Finset (Fin n → ℤ) := (Finset.range (K + 1)).biUnion (Int.shellFinset (Fin n))
+    obtain ⟨q, ⟨_, hq⟩, hqnot⟩ := (hinf.sdiff B.finite_toSet).nonempty
+    have hgt : K + 1 ≤ Int.supNorm q := by
+      by_contra hlt
+      exact hqnot (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr
+        ⟨Int.supNorm q, Finset.mem_range.mpr (by omega), Int.mem_shellFinset.mpr rfl⟩))
+    exact ⟨Int.supNorm q, hgt, q, Int.mem_shellFinset.mpr rfl,
+      mem_inhomLinearFormSet.mpr ⟨hx, (hres q).mp hq⟩⟩
+  · intro h
+    obtain ⟨_, _, _, _, hmem0⟩ := h 0
+    obtain ⟨hx, -⟩ := mem_inhomLinearFormSet.mp hmem0
+    refine ⟨hx, fun hfin ↦ ?_⟩
+    let M : ℕ := hfin.toFinset.sup intVecSupNorm
+    obtain ⟨k, hk, q, hqsh, hmemq⟩ := h M
+    obtain ⟨-, hqp⟩ := mem_inhomLinearFormSet.mp hmemq
+    have hsup : Int.supNorm q = k := Int.mem_shellFinset.mp hqsh
+    have hq0 : q ≠ 0 := fun h0 ↦ by rw [h0, Int.supNorm_zero] at hsup; omega
+    have hle := Finset.le_sup (f := intVecSupNorm) (hfin.mem_toFinset.mpr ⟨hq0, (hres q).mpr hqp⟩)
+    change Int.supNorm q ≤ M at hle
+    omega
+
 @[measurability] theorem measurableSet_inhomWellApproxPairs (m n : ℕ) (ψ : ℕ → ℝ) :
     MeasurableSet (inhomWellApproxPairs m n ψ) := by
   have heq : inhomWellApproxPairs m n ψ =
@@ -614,7 +634,7 @@ theorem mem_inhomWellApproxPairs_iff_ne_zero {m n : ℕ} {ψ : ℕ → ℝ}
 /-- Divergent Khintchine–Groshev approximation rate class $\mathcal{D}_{m,n}$: $\psi$ is
 nonnegative and non-increasing on $\mathbb{N}_+$ with
 $\sum_{q=1}^\infty q^{n-1} \psi(q)^m = \infty$. -/
-def IsDivergentApproxRate (m n : ℕ) (ψ : ℕ → ℝ) : Prop :=
+@[expose] def IsDivergentApproxRate (m n : ℕ) (ψ : ℕ → ℝ) : Prop :=
   (∀ q, 1 ≤ q → 0 ≤ ψ q) ∧
     (∀ ⦃q₁ q₂⦄, 1 ≤ q₁ → q₁ ≤ q₂ → ψ q₂ ≤ ψ q₁) ∧
     ¬ Summable (fun q : ℕ ↦ if 1 ≤ q then (q : ℝ) ^ (n - 1) * (ψ q) ^ m else 0)
@@ -628,7 +648,7 @@ theorem isDivergentApproxRate_def (m n : ℕ) (ψ : ℕ → ℝ) :
 /-- Convergent Khintchine–Groshev approximation rate class $\mathcal{C}_{m,n}$: $\psi$ is
 nonnegative and non-increasing on $\mathbb{N}_+$ with
 $\sum_{q=1}^\infty q^{n-1} \psi(q)^m < \infty$. -/
-def IsConvergentApproxRate (m n : ℕ) (ψ : ℕ → ℝ) : Prop :=
+@[expose] def IsConvergentApproxRate (m n : ℕ) (ψ : ℕ → ℝ) : Prop :=
   (∀ q, 1 ≤ q → 0 ≤ ψ q) ∧
     (∀ ⦃q₁ q₂⦄, 1 ≤ q₁ → q₁ ≤ q₂ → ψ q₂ ≤ ψ q₁) ∧
     Summable (fun q : ℕ ↦ if 1 ≤ q then (q : ℝ) ^ (n - 1) * (ψ q) ^ m else 0)
@@ -667,7 +687,7 @@ theorem not_summable_approxRate_iff_tsum_eq_top {m n : ℕ} {ψ : ℕ → ℝ}
 
 /-- Kurzweil's universal covering matrix set
 $V_{m,n}(\psi) = \{A \in [0, 1)^{m \times n} : \mu_m(W_{m,n,A}(\psi)) = 1\}$. -/
-def kurzweilSet (m n : ℕ) (ψ : ℕ → ℝ) : Set (Matrix (Fin m) (Fin n) ℝ) :=
+@[expose] def kurzweilSet (m n : ℕ) (ψ : ℕ → ℝ) : Set (Matrix (Fin m) (Fin n) ℝ) :=
   {A ∈ unitCubeMat m n | volume (inhomWellApproxVec m n A ψ) = 1}
 
 theorem kurzweilSet_def (m n : ℕ) (ψ : ℕ → ℝ) :
@@ -680,7 +700,7 @@ theorem mem_kurzweilSet {m n : ℕ} {ψ : ℕ → ℝ} {A : Matrix (Fin m) (Fin 
 
 /-- The set $\mathbf{Bad}(m, n)$ of badly approximable systems of $m$ affine forms in $n$
 variables, defined via the `ℝ≥0∞` limit inferior along $\|\bm{q}\| \to \infty$. -/
-def badlyApproxAffine (m n : ℕ) : Set (Matrix (Fin m) (Fin n) ℝ × (Fin m → ℝ)) :=
+@[expose] def badlyApproxAffine (m n : ℕ) : Set (Matrix (Fin m) (Fin n) ℝ × (Fin m → ℝ)) :=
   {p | p.1 ∈ unitCubeMat m n ∧ p.2 ∈ unitCubeVec m ∧
     0 < Filter.liminf
       (fun q : Fin n → ℤ ↦
@@ -696,7 +716,7 @@ theorem badlyApproxAffine_def (m n : ℕ) :
           (Filter.comap intVecSupNorm Filter.atTop)} := by rfl
 
 /-- Matrix fiber $\mathbf{Bad}^{\bm{\gamma}}(m, n)$ of badly approximable affine systems. -/
-def badlyApproxMat (m n : ℕ) (γ : Fin m → ℝ) : Set (Matrix (Fin m) (Fin n) ℝ) :=
+@[expose] def badlyApproxMat (m n : ℕ) (γ : Fin m → ℝ) : Set (Matrix (Fin m) (Fin n) ℝ) :=
   {A | (A, γ) ∈ badlyApproxAffine m n}
 
 theorem badlyApproxMat_def (m n : ℕ) (γ : Fin m → ℝ) :
@@ -707,7 +727,7 @@ theorem mem_badlyApproxMat {m n : ℕ} {γ : Fin m → ℝ} {A : Matrix (Fin m) 
     A ∈ badlyApproxMat m n γ ↔ (A, γ) ∈ badlyApproxAffine m n := by rfl
 
 /-- Shift fiber $\mathbf{Bad}_A(m, n)$ of badly approximable affine systems. -/
-def badlyApproxVec (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℝ) : Set (Fin m → ℝ) :=
+@[expose] def badlyApproxVec (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℝ) : Set (Fin m → ℝ) :=
   {γ | (A, γ) ∈ badlyApproxAffine m n}
 
 theorem badlyApproxVec_def (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℝ) :

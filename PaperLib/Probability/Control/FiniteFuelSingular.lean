@@ -878,7 +878,8 @@ theorem lintegral_iSup_sq_lt_top {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have hmeas_sup : AEMeasurable
       (fun ω ↦ ⨆ t ≤ T, ENNReal.ofReal (exponentialMartingale 1 W t ω)) P :=
     aemeasurable_iSup_le_ofReal
-      (fun t ↦ ((hW.martingale_exponentialMartingale 1).1 t).mono (ℱ.le t) |>.aemeasurable)
+      (fun t ↦ ((hW.martingale_exponentialMartingale 1).stronglyAdapted t).mono
+        (ℱ.le t) |>.aemeasurable)
       (hcont.mono fun ω hω t ht ↦ by
         simp_rw [exponentialMartingale_def]
         exact (((hω t ht).const_mul _).sub

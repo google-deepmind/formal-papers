@@ -67,6 +67,11 @@ theory of chambered `W`-sets and their Coxeter hyperplane geometry:
 * `CoxeterSystem.regularChamberedSet`, `CoxeterSystem.cosetChamberedSet`,
   `CoxeterSystem.titsConeChamberedSet`: canonical regular, parabolic coset, and Tits-cone
   chambered sets.
+
+## References
+
+* Matthew Dyer, Christophe Hohlweg, Susanna Fishel, Alice Mark, *Shi arrangements and low
+  elements in Coxeter groups*, arXiv:2303.16569 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,21 +429,22 @@ theorem one_mem_posRootGroupSet {α : B →₀ ℝ} (hα : α ∈ cs.posGeometri
 /-- Length characterization of `cs.posRootGroupSet α.1` for a positive geometric root `α`:
 `w ∈ cs.posRootGroupSet α.1` if and only if `cs.length w < cs.length (s_α * w)`. -/
 theorem mem_posRootGroupSet_iff_length_lt (α : cs.posGeometricRoots) (w : W) :
-    w ∈ cs.posRootGroupSet α.1 ↔ cs.length w < cs.length ((cs.reflectionOfPosRoot α).1 * w) := by
-  rw [cs.mem_posRootGroupSet_iff_notMem_rootInversions α.2,
+    w ∈ cs.posRootGroupSet α.val ↔
+        cs.length w < cs.length ((cs.reflectionOfPosRoot α).val * w) := by
+  rw [cs.mem_posRootGroupSet_iff_notMem_rootInversions α.property,
     ← cs.mem_leftInversions_reflectionOfPosRoot_iff w α, mem_leftInversions, IsLeftInversion,
     not_and, not_lt]
-  have ht : cs.IsReflection (cs.reflectionOfPosRoot α).1 := (cs.reflectionOfPosRoot α).2
+  have ht : cs.IsReflection (cs.reflectionOfPosRoot α).val := (cs.reflectionOfPosRoot α).property
   refine ⟨fun h ↦ lt_of_le_of_ne (h ht) (ht.length_mul_right_ne w).symm, fun h _ ↦ h.le⟩
 
 /-- Length characterization of `cs.posRootGroupSet (-α.1)` for a positive geometric root `α`:
 `w ∈ cs.posRootGroupSet (-α.1)` if and only if `cs.length (s_α * w) < cs.length w`. -/
 theorem mem_posRootGroupSet_neg_iff_length_lt (α : cs.posGeometricRoots) (w : W) :
-    w ∈ cs.posRootGroupSet (-α.1) ↔
-      cs.length ((cs.reflectionOfPosRoot α).1 * w) < cs.length w := by
-  rw [cs.mem_posRootGroupSet_neg_iff_mem_rootInversions α.2,
+    w ∈ cs.posRootGroupSet (-α.val) ↔
+      cs.length ((cs.reflectionOfPosRoot α).val * w) < cs.length w := by
+  rw [cs.mem_posRootGroupSet_neg_iff_mem_rootInversions α.property,
     ← cs.mem_leftInversions_reflectionOfPosRoot_iff w α, mem_leftInversions, IsLeftInversion]
-  exact and_iff_right (cs.reflectionOfPosRoot α).2
+  exact and_iff_right (cs.reflectionOfPosRoot α).property
 
 /-- Equivariance of `cs.posRootGroupSet` under `cs.geometricRepresentation`. -/
 theorem posRootGroupSet_geometricRepresentation (w : W) (α : B →₀ ℝ) :
@@ -521,16 +527,18 @@ theorem smul_rootHyperplane (w : W) (α : B →₀ ℝ) :
 
 /-- Length-comparison union formula for `S.posHalfSpace α.1` when `α : cs.posGeometricRoots`. -/
 theorem posHalfSpace_eq_iUnion_length_lt (α : cs.posGeometricRoots) :
-    S.posHalfSpace α.1 =
-      ⋃ w ∈ {w : W | cs.length w < cs.length ((cs.reflectionOfPosRoot α).1 * w)}, S.chamber w := by
+    S.posHalfSpace α.val =
+      ⋃ w ∈ {w : W | cs.length w < cs.length
+          ((cs.reflectionOfPosRoot α).val * w)}, S.chamber w := by
   rw [posHalfSpace_def, chamberUnion_def]
   simp_rw [cs.mem_posRootGroupSet_iff_length_lt α]
   rfl
 
 /-- Length-comparison union formula for `S.negHalfSpace α.1` when `α : cs.posGeometricRoots`. -/
 theorem negHalfSpace_eq_iUnion_length_gt (α : cs.posGeometricRoots) :
-    S.negHalfSpace α.1 =
-      ⋃ w ∈ {w : W | cs.length ((cs.reflectionOfPosRoot α).1 * w) < cs.length w}, S.chamber w := by
+    S.negHalfSpace α.val =
+      ⋃ w ∈ {w : W | cs.length
+          ((cs.reflectionOfPosRoot α).val * w) < cs.length w}, S.chamber w := by
   rw [negHalfSpace_def, posHalfSpace_def, chamberUnion_def]
   simp_rw [cs.mem_posRootGroupSet_neg_iff_length_lt α]
   rfl
@@ -538,9 +546,9 @@ theorem negHalfSpace_eq_iUnion_length_gt (α : cs.posGeometricRoots) :
 /-- For every positive geometric root `α`, the fundamental chamber `S.fundamental` is contained in
 `S.posHalfSpace α.1`. -/
 theorem fundamental_subset_posHalfSpace (α : cs.posGeometricRoots) :
-    S.fundamental ⊆ S.posHalfSpace α.1 := by
+    S.fundamental ⊆ S.posHalfSpace α.val := by
   rw [← S.chamber_one, ← S.chamberUnion_singleton, posHalfSpace_def]
-  exact S.chamberUnion_mono (Set.singleton_subset_iff.mpr (cs.one_mem_posRootGroupSet α.2))
+  exact S.chamberUnion_mono (Set.singleton_subset_iff.mpr (cs.one_mem_posRootGroupSet α.property))
 
 private lemma exists_step_of_not_zero_of_pos {P : ℕ → Prop} :
     ∀ n : ℕ, ¬ P 0 → P n → ∃ k < n, ¬ P k ∧ P (k + 1)
@@ -552,8 +560,8 @@ private lemma exists_step_of_not_zero_of_pos {P : ℕ → Prop} :
     · exact ⟨n, Nat.lt_succ_self n, hpn, hn⟩
 
 private lemma fixedPoints_subset_iUnion_inter (α : cs.posGeometricRoots) :
-    {a : U | (cs.reflectionOfPosRoot α).1 • a = a} ⊆
-      ⋃ w : W, S.chamber w ∩ S.chamber ((cs.reflectionOfPosRoot α).1 * w) := by
+    {a : U | (cs.reflectionOfPosRoot α).val • a = a} ⊆
+      ⋃ w : W, S.chamber w ∩ S.chamber ((cs.reflectionOfPosRoot α).val * w) := by
   intro a ha
   rw [Set.mem_ofPred_eq] at ha
   obtain ⟨w, c, hc, rfl⟩ := S.exists_orbit_rep a
@@ -562,22 +570,22 @@ private lemma fixedPoints_subset_iUnion_inter (α : cs.posGeometricRoots) :
   exact Set.mem_smul_set.mpr ⟨w • c, Set.smul_mem_smul_set hc, ha⟩
 
 private lemma iUnion_inter_subset_rootHyperplane (α : cs.posGeometricRoots) :
-    (⋃ w : W, S.chamber w ∩ S.chamber ((cs.reflectionOfPosRoot α).1 * w)) ⊆
-      S.rootHyperplane α.1 := by
-  set t := (cs.reflectionOfPosRoot α).1
-  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot α).2
+    (⋃ w : W, S.chamber w ∩ S.chamber ((cs.reflectionOfPosRoot α).val * w)) ⊆
+      S.rootHyperplane α.val := by
+  set t := (cs.reflectionOfPosRoot α).val
+  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot α).property
   intro a ha
   obtain ⟨w, haw, hatw⟩ := Set.mem_iUnion.mp ha
-  have htw_eq : (cs.reflectionOfPosRoot α).1 * (t * w) = w := by
+  have htw_eq : (cs.reflectionOfPosRoot α).val * (t * w) = w := by
     change t * (t * w) = w
     rw [← mul_assoc, ht.mul_self, one_mul]
   rcases lt_or_gt_of_ne (ht.length_mul_right_ne w) with hlt | hlt
-  · have hlt' : cs.length (t * w) < cs.length ((cs.reflectionOfPosRoot α).1 * (t * w)) := by
+  · have hlt' : cs.length (t * w) < cs.length ((cs.reflectionOfPosRoot α).val * (t * w)) := by
       simpa only [htw_eq] using hlt
     exact ⟨S.mem_posHalfSpace.mpr
         ⟨t * w, (cs.mem_posRootGroupSet_iff_length_lt α (t * w)).mpr hlt', hatw⟩,
       S.mem_negHalfSpace.mpr ⟨w, (cs.mem_posRootGroupSet_neg_iff_length_lt α w).mpr hlt, haw⟩⟩
-  · have hlt' : cs.length ((cs.reflectionOfPosRoot α).1 * (t * w)) < cs.length (t * w) := by
+  · have hlt' : cs.length ((cs.reflectionOfPosRoot α).val * (t * w)) < cs.length (t * w) := by
       simpa only [htw_eq] using hlt
     exact ⟨S.mem_posHalfSpace.mpr ⟨w, (cs.mem_posRootGroupSet_iff_length_lt α w).mpr hlt, haw⟩,
       S.mem_negHalfSpace.mpr
@@ -586,10 +594,10 @@ private lemma iUnion_inter_subset_rootHyperplane (α : cs.posGeometricRoots) :
 /-- The reflection hyperplane `S.rootHyperplane α.1` coincides with the fixed-point set of the
 reflection `(cs.reflectionOfPosRoot α).1` acting on `U`. -/
 theorem rootHyperplane_eq_fixedPoints (α : cs.posGeometricRoots) :
-    S.rootHyperplane α.1 = {a : U | (cs.reflectionOfPosRoot α).1 • a = a} := by
-  set t := (cs.reflectionOfPosRoot α).1
-  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot α).2
-  have h3 : S.rootHyperplane α.1 ⊆ {a : U | t • a = a} := by
+    S.rootHyperplane α.val = {a : U | (cs.reflectionOfPosRoot α).val • a = a} := by
+  set t := (cs.reflectionOfPosRoot α).val
+  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot α).property
+  have h3 : S.rootHyperplane α.val ⊆ {a : U | t • a = a} := by
     rintro a ⟨hapos, haneg⟩
     rw [Set.mem_ofPred_eq]
     obtain ⟨x, hx, hax⟩ := S.mem_posHalfSpace.mp hapos
@@ -645,7 +653,8 @@ theorem rootHyperplane_eq_fixedPoints (α : cs.posGeometricRoots) :
 /-- The reflection hyperplane `S.rootHyperplane α.1` equals the union of
 `S.chamber w ∩ S.chamber (s_α * w)` over all `w : W`. -/
 theorem rootHyperplane_eq_iUnion_inter (α : cs.posGeometricRoots) :
-    S.rootHyperplane α.1 = ⋃ w : W, S.chamber w ∩ S.chamber ((cs.reflectionOfPosRoot α).1 * w) :=
+    S.rootHyperplane α.val =
+        ⋃ w : W, S.chamber w ∩ S.chamber ((cs.reflectionOfPosRoot α).val * w) :=
   Set.Subset.antisymm
     (S.rootHyperplane_eq_fixedPoints α ▸ fixedPoints_subset_iUnion_inter S α)
     (iUnion_inter_subset_rootHyperplane S α)
@@ -701,14 +710,14 @@ theorem rootHyperplane_injOn_posGeometricRoots (hS : S.IsWalled) {α β : B →�
   rcases cs.pos_or_neg_of_mem_geometricRoots hβ'_root with hpos | hneg
   · set β' : cs.posGeometricRoots :=
       ⟨cs.geometricRepresentation w⁻¹ β, cs.mem_posGeometricRoots.mpr ⟨hβ'_root, hpos⟩⟩
-    have hfix : (cs.reflectionOfPosRoot β').1 • c = c := by
-      have hc' : c ∈ S.rootHyperplane β'.1 := hc_mem_β'
+    have hfix : (cs.reflectionOfPosRoot β').val • c = c := by
+      have hc' : c ∈ S.rootHyperplane β'.val := hc_mem_β'
       rwa [S.rootHyperplane_eq_fixedPoints β', Set.mem_ofPred_eq] at hc'
-    have hmem : (cs.reflectionOfPosRoot β').1 ∈ cs.parabolic {i} := by
+    have hmem : (cs.reflectionOfPosRoot β').val ∈ cs.parabolic {i} := by
       rwa [← hstab, MulAction.mem_stabilizer_iff]
     rcases (mem_parabolic_singleton_iff cs).mp hmem with h1 | hs
     · exfalso
-      obtain ⟨u, j, huj⟩ := (cs.reflectionOfPosRoot β').2
+      obtain ⟨u, j, huj⟩ := (cs.reflectionOfPosRoot β').property
       have hsj1 : cs.simple j = 1 := by
         calc
           cs.simple j = u⁻¹ * (u * cs.simple j * u⁻¹) * u := by group
@@ -726,14 +735,14 @@ theorem rootHyperplane_injOn_posGeometricRoots (hS : S.IsWalled) {α β : B →�
   · set β' : cs.posGeometricRoots :=
       ⟨-cs.geometricRepresentation w⁻¹ β,
         cs.mem_posGeometricRoots.mpr ⟨cs.neg_mem_geometricRoots_iff.mpr hβ'_root, neg_pos.mpr hneg⟩⟩
-    have hfix : (cs.reflectionOfPosRoot β').1 • c = c := by
-      have hc' : c ∈ S.rootHyperplane β'.1 := by simpa [β'] using hc_mem_β'
+    have hfix : (cs.reflectionOfPosRoot β').val • c = c := by
+      have hc' : c ∈ S.rootHyperplane β'.val := by simpa [β'] using hc_mem_β'
       rwa [S.rootHyperplane_eq_fixedPoints β', Set.mem_ofPred_eq] at hc'
-    have hmem : (cs.reflectionOfPosRoot β').1 ∈ cs.parabolic {i} := by
+    have hmem : (cs.reflectionOfPosRoot β').val ∈ cs.parabolic {i} := by
       rwa [← hstab, MulAction.mem_stabilizer_iff]
     rcases (mem_parabolic_singleton_iff cs).mp hmem with h1 | hs
     · exfalso
-      obtain ⟨u, j, huj⟩ := (cs.reflectionOfPosRoot β').2
+      obtain ⟨u, j, huj⟩ := (cs.reflectionOfPosRoot β').property
       have hsj1 : cs.simple j = 1 := by
         calc
           cs.simple j = u⁻¹ * (u * cs.simple j * u⁻¹) * u := by group
@@ -1228,7 +1237,7 @@ def cosetChamberedSet (cs : CoxeterSystem M W) (J : Set B) :
     ChamberedSet cs (W ⧸ cs.parabolic J) where
   fundamental := {(QuotientGroup.mk 1 : W ⧸ cs.parabolic J)}
   exists_orbit_rep a := by
-    induction a using Quotient.inductionOn' with
+    induction a using Quotient.inductionOn with
     | h w =>
       refine ⟨w, QuotientGroup.mk 1, Set.mem_singleton _, ?_⟩
       change w • (QuotientGroup.mk 1 : W ⧸ cs.parabolic J) = QuotientGroup.mk w
@@ -1269,22 +1278,22 @@ theorem cosetChamberedSet_isSolid_iff (cs : CoxeterSystem M W) (J : Set B) :
 /-- The contragredient `W`-action on the Tits cone `cs.titsCone`. -/
 noncomputable instance instMulActionTitsCone (cs : CoxeterSystem M W) :
     MulAction W cs.titsCone where
-  smul w φ := ⟨cs.dualRepresentation w φ.1, cs.dualRepresentation_mem_titsCone φ.2⟩
+  smul w φ := ⟨cs.dualRepresentation w φ.val, cs.dualRepresentation_mem_titsCone φ.property⟩
   one_smul φ := Subtype.ext (by
-    change cs.dualRepresentation 1 φ.1 = φ.1
+    change cs.dualRepresentation 1 φ.val = φ.val
     rw [map_one, one_apply_eq_self])
   mul_smul u v φ := Subtype.ext (by
-    change cs.dualRepresentation (u * v) φ.1 =
-      cs.dualRepresentation u (cs.dualRepresentation v φ.1)
+    change cs.dualRepresentation (u * v) φ.val =
+      cs.dualRepresentation u (cs.dualRepresentation v φ.val)
     rw [map_mul, mul_apply_eq_comp])
 
 @[simp]
 theorem coe_smul_titsCone (cs : CoxeterSystem M W) (w : W) (φ : cs.titsCone) :
-    ((w • φ : cs.titsCone) : Module.Dual ℝ (B →₀ ℝ)) = cs.dualRepresentation w φ.1 :=
+    ((w • φ : cs.titsCone) : Module.Dual ℝ (B →₀ ℝ)) = cs.dualRepresentation w φ.val :=
   (rfl)
 
 private lemma stabilizer_titsCone_eq_dualStabilizer (cs : CoxeterSystem M W) (φ : cs.titsCone) :
-    MulAction.stabilizer W φ = cs.dualStabilizer φ.1 := by
+    MulAction.stabilizer W φ = cs.dualStabilizer φ.val := by
   ext w
   rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, cs.coe_smul_titsCone,
     cs.mem_dualStabilizer_iff]
@@ -1293,28 +1302,28 @@ private lemma stabilizer_titsCone_eq_dualStabilizer (cs : CoxeterSystem M W) (φ
 chamber `{x : cs.titsCone | x.1 ∈ cs.fundamentalChamber}`, forming a chambered `W`-set. -/
 noncomputable def titsConeChamberedSet (cs : CoxeterSystem M W) :
     ChamberedSet cs cs.titsCone where
-  fundamental := {x : cs.titsCone | x.1 ∈ cs.fundamentalChamber}
+  fundamental := {x : cs.titsCone | x.val ∈ cs.fundamentalChamber}
   exists_orbit_rep a := by
-    obtain ⟨w, hwa⟩ := cs.mem_titsCone.mp a.2
+    obtain ⟨w, hwa⟩ := cs.mem_titsCone.mp a.property
     rw [cs.mem_chamber_iff] at hwa
-    have hfund : cs.dualRepresentation w⁻¹ a.1 ∈ cs.fundamentalChamber := by
+    have hfund : cs.dualRepresentation w⁻¹ a.val ∈ cs.fundamentalChamber := by
       rw [cs.mem_fundamentalChamber]
       intro i
       simpa using hwa i
-    refine ⟨w, ⟨cs.dualRepresentation w⁻¹ a.1, cs.fundamentalChamber_subset_titsCone hfund⟩,
+    refine ⟨w, ⟨cs.dualRepresentation w⁻¹ a.val, cs.fundamentalChamber_subset_titsCone hfund⟩,
       hfund, Subtype.ext ?_⟩
-    change cs.dualRepresentation w (cs.dualRepresentation w⁻¹ a.1) = a.1
+    change cs.dualRepresentation w (cs.dualRepresentation w⁻¹ a.val) = a.val
     simp [← mul_apply_eq_comp, ← map_mul]
   orbit_rep_unique c₁ c₂ hc₁ hc₂ w hw := by
-    have hact : cs.dualRepresentation w c₁.1 = c₂.1 := congrArg Subtype.val hw
+    have hact : cs.dualRepresentation w c₁.val = c₂.val := congrArg Subtype.val hw
     exact Subtype.ext (cs.eq_and_mem_parabolic_of_dualRepresentation_eq hc₁ hc₂ hact).1.symm
   stabilizer_eq_parabolic c hc := by
-    refine ⟨cs.wallStabilizerSet c.1, ?_⟩
+    refine ⟨cs.wallStabilizerSet c.val, ?_⟩
     rw [stabilizer_titsCone_eq_dualStabilizer, cs.dualStabilizer_eq_parabolic hc]
 
 @[simp]
 theorem titsConeChamberedSet_fundamental (cs : CoxeterSystem M W) :
-    (cs.titsConeChamberedSet).fundamental = {x : cs.titsCone | x.1 ∈ cs.fundamentalChamber} :=
+    (cs.titsConeChamberedSet).fundamental = {x : cs.titsCone | x.val ∈ cs.fundamentalChamber} :=
   (rfl)
 
 /-- Every subset `J : Set B` is facetal for `cs.titsConeChamberedSet`. -/
@@ -1359,7 +1368,7 @@ theorem exists_chamberedSet_witnesses_permCoxeterSystem :
   refine ⟨inferInstance, cs.titsConeChamberedSet_isSolid, cs.titsConeChamberedSet_isWalled, ?_, ?_,
     (cs.regularChamberedSet).isConvex_univ, ?_⟩
   · rw [cs.cosetChamberedSet_isSolid_iff]
-    exact Set.singleton_ne_empty 0
+    exact (Set.singleton_nonempty 0).ne_empty
   · intro hwal
     have h10 : ({1} : Set (Fin 2)) = {0} :=
       (cs.cosetChamberedSet_isFacetal_iff {0} {1}).mp (hwal 1)

@@ -31,6 +31,9 @@ packing and a maximal alternating discovery list of `P_3` components, under stan
 ## References
 
 * J. Akiyama, D. Avis, and H. Era, *On a {1, 2}-factor of a graph* (1980).
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -595,7 +598,7 @@ theorem hasGFFactor_one_two_of_forall_indep_le_two_mul {V : Type u} [Fintype V]
     have hvU : v ∈ uncovered H := show ndeg H v = 0 by change ¬ 1 ≤ ndeg H v at h0; omega
     rw [hU] at hvU; exact hvU
   · have hU_pos : 0 < (uncovered H).ncard :=
-      (Set.ncard_pos (Set.toFinite _)).mpr (Set.nonempty_iff_ne_empty.mpr hU)
+      (Set.ncard_pos (Set.toFinite _)).mpr (Set.ne_empty_iff_nonempty.mp hU)
     let Q : ℕ → Prop := fun n ↦ ∃ L : AltList G H, L.cs.length = n
     obtain ⟨L, hLlen⟩ : Q (Nat.findGreatest Q (Fintype.card V)) :=
       Nat.findGreatest_spec (Nat.zero_le _) ⟨AltList.empty G H, rfl⟩

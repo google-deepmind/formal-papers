@@ -23,6 +23,11 @@ Real-valued even subspace `AddCircle.EvenCircleSobolev s` of `TauCeti.CircleSobo
 * `inclusion`, `multiplierCLM`, `secondDeriv`, `fourthDeriv`, `shiftBiharmonicEquiv`
 * Continuous representatives `toRealContinuousMap`, `toRealContinuousMapAlgHom`, integral
   formulas on `[-π, π]`, `ContDiff` / `iteratedDeriv` bridges, and concrete witnesses.
+
+## References
+
+* Ryan P. Creedon, *Existence of All Wilton Ripples of the Kawahara Equation*, arXiv:2411.13508
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,9 +288,10 @@ private theorem memℓp_weight_mul_realCoeff (a : EvenCircleSobolev s) :
 def toℓ2ₗ : EvenCircleSobolev s →ₗ[ℝ] lp (fun _ : ℤ ↦ ℝ) 2 where
   toFun a := ⟨fun n ↦ weight s n * a.realCoeff n, memℓp_weight_mul_realCoeff a⟩
   map_add' a b := lp.ext <| funext fun n ↦ by
-    simp only [lp.coeFn_add, Pi.add_apply, realCoeff_add]; ring
+    simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, realCoeff_add]; ring
   map_smul' r a := lp.ext <| funext fun n ↦ by
-    simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul, realCoeff_smul]; ring
+    simp only [FunLike.coe_smul, Pi.smul_apply, lp.coe_mk, RingHom.id_apply, smul_eq_mul,
+      realCoeff_smul]; ring
 
 @[simp] theorem toℓ2ₗ_apply (a : EvenCircleSobolev s) (n : ℤ) :
     toℓ2ₗ a n = weight s n * a.realCoeff n := (rfl)
@@ -379,8 +385,8 @@ def toCircleSobolevCLM : EvenCircleSobolev s →L[ℝ] CircleSobolev s ℂ :=
 def toEvenRealSubmodule : EvenCircleSobolev s ≃ₗᵢ[ℝ] evenRealSubmodule s where
   toFun a := ⟨a.toCircleSobolev, a.isEvenReal_toCircleSobolev⟩
   invFun a :=
-    let h := (mem_evenRealSubmodule_iff _).1 a.2
-    ⟨a.1, h.im_coeff_eq_zero, h.coeff_neg⟩
+    let h := (mem_evenRealSubmodule_iff _).1 a.property
+    ⟨a.val, h.im_coeff_eq_zero, h.coeff_neg⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
   norm_map' a := norm_toCircleSobolev a
 
@@ -557,7 +563,7 @@ theorem norm_sq_cosMode (s : ℝ) (k : ℕ) :
   rw [← (hasSum_norm_sq (cosMode s k)).tsum_eq]
   rcases eq_or_ne k 0 with rfl | hk
   · simp only [↓reduceIte, realCoeff_cosMode_zero]
-    rw [tsum_eq_single (0 : ℤ) fun n hn ↦ by simp [hn]]; simp [weight_zero_right]
+    rw [tsum_eq_single (0 : ℤ) fun n hn ↦ by simp [hn]]; simp
   · simp only [hk, ↓reduceIte]
     have hkne : (k : ℤ) ≠ -(k : ℤ) := by omega
     rw [tsum_eq_sum (s := {(k : ℤ), -(k : ℤ)}) fun n hn ↦ by
@@ -762,19 +768,19 @@ private lemma toℓ2ₗ_cosCoeff_smul_cosMode (s : ℝ) (a : EvenCircleSobolev s
         lp.single 2 (-(k : ℤ)) (toℓ2ₗ a (-(k : ℤ)))) +
         (if k = 0 then -lp.single 2 0 (toℓ2ₗ a 0) else 0) := by
   refine lp.ext <| funext fun n ↦ ?_
-  simp only [lp.coeFn_add, Pi.add_apply, toℓ2ₗ_apply, realCoeff_smul,
+  simp only [FunLike.coe_add, Pi.add_apply, toℓ2ₗ_apply, realCoeff_smul,
     realCoeff_cosMode, lp.coeFn_single, Pi.single_apply]
   rcases eq_or_ne k 0 with rfl | hk
   · rcases eq_or_ne n 0 with rfl | hn
-    · simp only [↓reduceIte, cosCoeffCLM_zero, Nat.cast_zero, neg_zero, lp.coeFn_neg,
+    · simp only [↓reduceIte, cosCoeffCLM_zero, Nat.cast_zero, neg_zero, FunLike.coe_neg,
         Pi.neg_apply, lp.coeFn_single, Pi.single_apply]; ring
     · simp [hn]
   · simp only [hk, ↓reduceIte, cosCoeffCLM_of_pos s (Nat.pos_of_ne_zero hk)]
     rcases eq_or_ne n (k : ℤ) with rfl | h1
     · have hne : (k : ℤ) ≠ -(k : ℤ) := by omega
-      simp only [↓reduceIte, hne, lp.coeFn_zero, Pi.zero_apply, add_zero]; ring
+      simp only [↓reduceIte, hne, FunLike.coe_zero, Pi.zero_apply, add_zero]; ring
     · rcases eq_or_ne n (-(k : ℤ)) with rfl | h2
-      · simp only [↓reduceIte, h1, lp.coeFn_zero, Pi.zero_apply, add_zero, realCoeff_neg_arg,
+      · simp only [↓reduceIte, h1, FunLike.coe_zero, Pi.zero_apply, add_zero, realCoeff_neg_arg,
           weight_neg_right]; ring
       · simp [h1, h2]
 
@@ -1037,18 +1043,20 @@ def shiftBiharmonicEquiv (β : ℝ) (hβ : 0 < β) (s : ℝ) :
         calc (1 + |(n : ℝ)|) ^ 4 ≤ 8 * (1 + (n : ℝ) ^ 4) := one_add_abs_pow_four_le n
           _ = (8 / min 1 β) * (min 1 β * (1 + (n : ℝ) ^ 4)) := by field_simp [hm.ne']
           _ ≤ (8 / min 1 β) * (1 + β * (n : ℝ) ^ 4) := by gcongr
-  ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun a ↦ ext_realCoeff fun n ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun b ↦ ext_realCoeff fun n ↦ by
       have hpi : 2 * π ≠ 0 := Real.two_pi_pos.ne'
       have hpos : 1 + β * (n : ℝ) ^ 4 ≠ 0 := by positivity
-      simp only [fwd, inv, add_apply, smul_apply, realCoeff_add, realCoeff_inclusion,
-        realCoeff_smul, realCoeff_fourthDeriv, realCoeff_multiplierCLM]
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, fwd, inv, add_apply,
+        smul_apply, realCoeff_add, realCoeff_inclusion, realCoeff_smul, realCoeff_fourthDeriv,
+        realCoeff_multiplierCLM]
       rw [show 2 * π * (n : ℝ) / (2 * π) = (n : ℝ) by field_simp]; field_simp [hpos])
-    (fun b ↦ ext_realCoeff fun n ↦ by
+    (ContinuousLinearMap.ext fun a ↦ ext_realCoeff fun n ↦ by
       have hpi : 2 * π ≠ 0 := Real.two_pi_pos.ne'
       have hpos : 1 + β * (n : ℝ) ^ 4 ≠ 0 := by positivity
-      simp only [fwd, inv, add_apply, smul_apply, realCoeff_add, realCoeff_inclusion,
-        realCoeff_smul, realCoeff_fourthDeriv, realCoeff_multiplierCLM]
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, fwd, inv, add_apply,
+        smul_apply, realCoeff_add, realCoeff_inclusion, realCoeff_smul, realCoeff_fourthDeriv,
+        realCoeff_multiplierCLM]
       rw [show 2 * π * (n : ℝ) / (2 * π) = (n : ℝ) by field_simp]; field_simp [hpos])
 
 theorem shiftBiharmonicEquiv_apply (β : ℝ) (hβ : 0 < β) (s : ℝ)
@@ -1162,7 +1170,7 @@ theorem norm_toRealContinuousMap_le (hs : 1 / 2 < s) (a : EvenCircleSobolev s) :
       toRealContinuousMap T hs.out a * toRealContinuousMap T hs.out b := by
   ext x
   rw [toRealContinuousMap_apply, toCircleSobolev_mul, CircleSobolev.toContinuousMap_mul,
-    ContinuousMap.mul_apply, ContinuousMap.mul_apply,
+    mul_apply, mul_apply,
     ← a.ofReal_toRealContinuousMap T hs.out x, ← b.ofReal_toRealContinuousMap T hs.out x,
     ← Complex.ofReal_mul, Complex.ofReal_re]
 
@@ -1183,8 +1191,8 @@ theorem toRealContinuousMap_cosMode (hs : 1 / 2 < s) (k : ℕ) (x : ℝ) :
   rw [toRealContinuousMap_apply,
     show (cosMode s k).toCircleSobolev =
       (1 / 2 : ℂ) • single (k : ℤ) 1 + (1 / 2 : ℂ) • single (-(k : ℤ)) 1 from rfl]
-  simp only [map_add, map_smul, CircleSobolev.toContinuousMap_single, ContinuousMap.add_apply,
-    ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [map_add, map_smul, CircleSobolev.toContinuousMap_single, add_apply,
+    smul_apply, smul_eq_mul]
   have hre : (fourier (T := 2 * π) (k : ℤ) (x : AddCircle (2 * π))).re =
       Real.cos ((k : ℝ) * x) := by
     have hpi : (2 * (π : ℂ)) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
@@ -1195,7 +1203,7 @@ theorem toRealContinuousMap_cosMode (hs : 1 / 2 < s) (k : ℕ) (x : ℝ) :
   have hre_neg : (fourier (T := 2 * π) (-(k : ℤ)) (x : AddCircle (2 * π))).re =
       Real.cos ((k : ℝ) * x) := by rw [fourier_neg, Complex.conj_re, hre]
   have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
-  simp only [ContinuousMap.mul_apply, ContinuousMap.const_apply, mul_one, hhalf,
+  simp only [mul_apply, ContinuousMap.const_apply, mul_one, hhalf,
     ← Complex.real_smul, Complex.add_re, Complex.smul_re, hre, hre_neg]
   ring
 
@@ -1409,7 +1417,7 @@ theorem EvenCircleSobolev.cosMode_one_sq :
   refine EvenCircleSobolev.toRealContinuousMap_injective (2 * π) (by norm_num) ?_
   ext x; obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
   simp only [EvenCircleSobolev.toRealContinuousMap_mul, map_add, map_smul,
-    ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul,
+    mul_apply, add_apply, smul_apply, smul_eq_mul,
     EvenCircleSobolev.toRealContinuousMap_cosMode, sq, Nat.cast_one, Nat.cast_zero,
     Nat.cast_ofNat, zero_mul, Real.cos_zero, mul_one, one_mul, Real.cos_two_mul]
   ring

@@ -63,6 +63,8 @@ Develops quantitative asymptotic and pointwise bounds for classical Jacobi polyn
 
 * G. Szegő, *Orthogonal Polynomials*, 4th ed., American Mathematical Society, 1975.
 * P. Nevai, *Orthogonal Polynomials*, Mem. Amer. Math. Soc. **18** (1979), no. 213.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

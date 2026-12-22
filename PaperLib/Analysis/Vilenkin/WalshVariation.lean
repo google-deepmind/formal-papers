@@ -28,6 +28,11 @@ exact dyadic block summation formula and Cesàro asymptotic `1 / (2 * log 2)` fo
   two-sided bounds relating Walsh--Dirichlet Lebesgue constants and `binaryVariation`.
 - `Vilenkin.sum_range_two_pow_binaryVariation`, `Vilenkin.sum_Icc_two_pow_binaryVariation`,
   `Vilenkin.tendsto_cesaro_binaryVariation`: Fine's dyadic block sums and Cesàro asymptotic.
+
+## References
+
+* George Tephnadze, *A note on the strong convergence of two-dimensional Walsh-Fourier series*,
+  arXiv:1410.7634 (2014) (source licensed under CC-PDDC).
 -/
 
 public section

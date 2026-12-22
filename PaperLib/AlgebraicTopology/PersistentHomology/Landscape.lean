@@ -53,6 +53,9 @@ an exact two-parameter sharpness witness on `Fin 2 → ℝ`.
   Journal of Machine Learning Research 16, 77–102, 2015, doi:10.5555/2789272.2789275.
 - Magnus Bakke Botnan and Michael Lesnick, *An introduction to multiparameter persistence*,
   EMS Series of Congress Reports, 2023, doi:10.4171/ecr/19/4, arXiv:2203.14289.
+* Jiaxing He, Bingzhe Hou, Tieru Wu, Yue Xin, *Mix-GENEO: A Flexible Filtration for
+  Multiparameter Persistent Homology Detects Digital Images*, arXiv:2401.04332 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

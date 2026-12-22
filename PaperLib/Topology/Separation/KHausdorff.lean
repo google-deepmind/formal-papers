@@ -85,6 +85,11 @@ $\mathrm{KC}$ and $\mathrm{US}$ separation axioms:
   `TopologicalSpace.exists_nontrivial_weakHausdorff_kc_not_k1Hausdorff`,
   `TopologicalSpace.exists_nontrivial_uK2Hausdorff_not_kc`,
   `TopologicalSpace.compact_t2_Iic_omega_one`.
+
+## References
+
+* Steven Clontz, *Non-Hausdorff $T_1$ Properties*, arXiv:2312.08328 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ end TopologicalSpace
 /-- Every closed subset of $X$ is $k_1$-closed. -/
 theorem IsClosed.isK1Closed {X : Type*} [TopologicalSpace X] {S : Set X} (hS : IsClosed S) :
     TopologicalSpace.IsK1Closed S :=
-  fun _ _ ↦ hS.preimage continuous_subtype_val
+  fun _ _ ↦ hS.preimage continuous_subtypeVal
 
 namespace TopologicalSpace
 
@@ -134,8 +139,8 @@ theorem IsK1Closed.preimage {X Y : Type*} [TopologicalSpace X] [TopologicalSpace
     (hS : IsK1Closed S) {f : X → Y} (hf : Continuous f) : IsK1Closed (f ⁻¹' S) := by
   intro K hK
   have hcl : IsClosed ((Subtype.val : (f '' K : Set Y) → Y) ⁻¹' S) := hS (hK.image hf)
-  let g : K → (f '' K : Set Y) := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
-  have hg : Continuous g := (hf.comp continuous_subtype_val).subtype_mk _
+  let g : K → (f '' K : Set Y) := fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
+  have hg : Continuous g := (hf.comp continuous_subtypeVal).subtype_mk _
   exact hcl.preimage hg
 
 /-- A topological space $X$ is *$k_1$-Hausdorff* if every compact subset of $X$ is Hausdorff in
@@ -165,10 +170,10 @@ theorem k1HausdorffSpace_iff_isK1Closed_diagonal :
     let K : Set X := (Prod.fst '' M) ∪ (Prod.snd '' M)
     have hK : IsCompact K := (hM.image continuous_fst).union (hM.image continuous_snd)
     have hKT2 : T2Space K := hX.t2Space_of_isCompact hK
-    let p₁ : M → K := fun z ↦ ⟨z.1.1, Or.inl ⟨z.1, z.2, rfl⟩⟩
-    let p₂ : M → K := fun z ↦ ⟨z.1.2, Or.inr ⟨z.1, z.2, rfl⟩⟩
-    have hp₁ : Continuous p₁ := (continuous_fst.comp continuous_subtype_val).subtype_mk _
-    have hp₂ : Continuous p₂ := (continuous_snd.comp continuous_subtype_val).subtype_mk _
+    let p₁ : M → K := fun z ↦ ⟨z.val.1, Or.inl ⟨z.val, z.property, rfl⟩⟩
+    let p₂ : M → K := fun z ↦ ⟨z.val.2, Or.inr ⟨z.val, z.property, rfl⟩⟩
+    have hp₁ : Continuous p₁ := (continuous_fst.comp continuous_subtypeVal).subtype_mk _
+    have hp₂ : Continuous p₂ := (continuous_snd.comp continuous_subtypeVal).subtype_mk _
     have heq : (Subtype.val : M → X × X) ⁻¹' Set.diagonal X = {z : M | p₁ z = p₂ z} := by
       ext z
       simp [p₁, p₂, Set.mem_diagonal_iff, Subtype.ext_iff]
@@ -217,8 +222,8 @@ theorem K1HausdorffSpace.of_continuous_injective {Y : Type*} [TopologicalSpace Y
   t2Space_of_isCompact K hK := by
     have hT2img : T2Space (f '' K : Set Y) :=
       K1HausdorffSpace.t2Space_of_isCompact (hK.image hf_cont)
-    let g : K → (f '' K : Set Y) := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
-    have hg_cont : Continuous g := (hf_cont.comp continuous_subtype_val).subtype_mk _
+    let g : K → (f '' K : Set Y) := fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
+    have hg_cont : Continuous g := (hf_cont.comp continuous_subtypeVal).subtype_mk _
     have hg_inj : Function.Injective g := fun x₁ x₂ h ↦
       Subtype.ext (hf_inj (congrArg Subtype.val h))
     exact T2Space.of_injective_continuous hg_inj hg_cont
@@ -314,9 +319,9 @@ instance instIsAnticompactSpaceWithTopologyCocountableTopology (α : Type*) :
     by_contra hKinf
     have hK_inf : K.Infinite := hKinf
     let f : ℕ ↪ K := hK_inf.natEmbedding
-    let C : Set (WithTopology α (cocountableTopology α)) := Set.range fun n : ℕ ↦ (f n).1
+    let C : Set (WithTopology α (cocountableTopology α)) := Set.range fun n : ℕ ↦ (f n).val
     have hC_count : C.Countable := Set.countable_range _
-    let U : ℕ → Set (WithTopology α (cocountableTopology α)) := fun n ↦ (C \ {(f n).1})ᶜ
+    let U : ℕ → Set (WithTopology α (cocountableTopology α)) := fun n ↦ (C \ {(f n).val})ᶜ
     have hUo : ∀ n : ℕ, IsOpen (U n) := fun n ↦ by
       rw [WithTopology.isOpen_iff, isOpen_cocountableTopology_iff]
       refine Or.inr ?_
@@ -331,8 +336,8 @@ instance instIsAnticompactSpaceWithTopologyCocountableTopology (α : Type*) :
     let m : ℕ := t.sup id + 1
     have hm_not : m ∉ t := fun hm ↦
       (Nat.lt_succ_self (t.sup id)).not_ge (Finset.le_sup (f := id) hm)
-    obtain ⟨n, hnt, hmn⟩ := Set.mem_iUnion₂.mp (ht (f m).2)
-    have hne : (f m).1 ≠ (f n).1 := fun heq ↦
+    obtain ⟨n, hnt, hmn⟩ := Set.mem_iUnion₂.mp (ht (f m).property)
+    have hne : (f m).val ≠ (f n).val := fun heq ↦
       hm_not ((f.injective (Subtype.ext heq)) ▸ hnt)
     exact hmn ⟨⟨m, rfl⟩, hne⟩
 
@@ -651,7 +656,7 @@ theorem KCSpace.onePoint_kcSpace_of_compactlyCoherentSpace [CompactlyCoherentSpa
         ext x
         simp
       change IsClosed ((Subtype.val : K → X) ⁻¹' (((↑) : X → OnePoint X) ⁻¹' C))
-      exact htrace ▸ hcl_inter.preimage continuous_subtype_val
+      exact htrace ▸ hcl_inter.preimage continuous_subtypeVal
     · rw [OnePoint.isClosed_iff_of_notMem hinf]
       have hCsub : C ⊆ Set.range ((↑) : X → OnePoint X) := fun z hz ↦ by
         by_contra hznot

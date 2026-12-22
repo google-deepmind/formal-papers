@@ -43,6 +43,12 @@ Effros-measurable epigraphs.
   `MeasureTheory.isERealNormalIntegrand_of_continuous_of_measurable`,
   `MeasureTheory.IsERealNormalIntegrand.sub_const`,
   `MeasureTheory.IsERealNormalIntegrand.measurable_sub_measurable`.
+
+## References
+
+* Pedro Pérez-Aros, Manuel Torres-Valdebenito, Emilio Vilches, *Galerkin-like Method for
+  Integro-Differential Inclusions with applications to Volterra Sweeping processes*,
+  arXiv:2306.07821 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

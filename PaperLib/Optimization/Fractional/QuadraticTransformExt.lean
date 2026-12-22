@@ -50,12 +50,17 @@ unconstrained Hermitian positive definite quadratic maximization over `RCLike` s
   `PaperLib.Optimization.FractionalProgramming.quadTransformSum_le_sum_div`,
   `PaperLib.Optimization.FractionalProgramming.quadTransformSum_eq_sum_div_iff`,
   `PaperLib.Optimization.FractionalProgramming.isGreatest_range_quadTransformSum`,
-  `PaperLib.Optimization.FractionalProgramming.concaveOn_quadTransformSum`.
+  `PaperLib.Optimization.FractionalProgramming.concaveOn_quadTransformSum`,
+  `PaperLib.Optimization.FractionalProgramming.quadTransformTerm_real_sqrt`,
+  `PaperLib.Optimization.FractionalProgramming.quadTransformSum_real_sqrt`.
 * **Lagrangian dual transform extensions for log-ratio sums**:
   `PaperLib.Optimization.lagrangianDualLogTerm_zero_left`,
-  `PaperLib.Optimization.lagrangianDualLogTerm_div`,
+  `PaperLib.Optimization.lagrangianDualLogTerm_sub_log_eq_of_add_pos`,
   `PaperLib.Optimization.lagrangianDualLogTerm_sub_log_eq`,
+  `PaperLib.Optimization.lagrangianDualLogTerm_div`,
+  `PaperLib.Optimization.lagrangianDualLogTerm_le_log_of_add_pos`,
   `PaperLib.Optimization.lagrangianDualLogTerm_le_log_of_neg_one_lt`,
+  `PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff_of_add_pos`,
   `PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff_of_neg_one_lt`,
   `PaperLib.Optimization.isGreatest_Ioi_lagrangianDualLogTerm`,
   `PaperLib.Optimization.isGreatest_Ici_lagrangianDualLogTerm`,
@@ -63,6 +68,7 @@ unconstrained Hermitian positive definite quadratic maximization over `RCLike` s
   `PaperLib.Optimization.FractionalProgramming.logSinrDualObj`,
   `PaperLib.Optimization.FractionalProgramming.logSinrDualObj_def`,
   `PaperLib.Optimization.FractionalProgramming.logSinrDualObj_le_sum_log`,
+  `PaperLib.Optimization.FractionalProgramming.logSinrDualObj_eq_sum_log_iff_of_nonneg`,
   `PaperLib.Optimization.FractionalProgramming.logSinrDualObj_eq_sum_log_iff`,
   `PaperLib.Optimization.FractionalProgramming.isGreatest_logSinrDualObj`.
 * **Unconstrained Hermitian positive definite quadratic maximization**:
@@ -74,6 +80,12 @@ unconstrained Hermitian positive definite quadratic maximization over `RCLike` s
   `PaperLib.Matrix.hermQuadLinearCLM_eq_zero_iff`,
   `PaperLib.Matrix.hasFDerivAt_two_re_dot_sub_hermQuadForm`,
   `PaperLib.Matrix.hasFDerivAt_zero_iff_eq_inv_mulVec`.
+
+## References
+
+* Hussein A. Ammar, Raviraj Adve, Shahram Shahbazpanahi, Gary Boudreau, Kothapalli Srinivas,
+  *Resource Allocation and Scheduling in Non-coherent User-centric Cell-free MIMO*,
+  arXiv:2102.02968 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,6 +328,25 @@ theorem concaveOn_quadTransformSum {ι : Type*} (s : Finset ι) {w : ι → ℝ}
 
 end QuadraticTransform
 
+/-- Specializing `PaperLib.Optimization.FractionalProgramming.quadTransformTerm` to
+`a = Real.sqrt r` over `ℝ` recovers `PaperLib.Optimization.quadTransformTerm r b y`. -/
+theorem quadTransformTerm_real_sqrt (r b y : ℝ) :
+    quadTransformTerm (Real.sqrt r) b y = PaperLib.Optimization.quadTransformTerm r b y := by
+  rw [quadTransformTerm_def, PaperLib.Optimization.quadTransformTerm_apply]
+  simp only [star_trivial, RCLike.re_to_real, Real.norm_eq_abs, sq_abs]
+  ring
+
+/-- Unit-weighted specialization of
+`PaperLib.Optimization.FractionalProgramming.quadTransformSum` to real square roots recovers
+`PaperLib.Optimization.quadTransformObj`. -/
+theorem quadTransformSum_real_sqrt {ι E : Type*} (s : Finset ι) (A B : ι → E → ℝ)
+    (x : E) (y : ι → ℝ) :
+    quadTransformSum s (fun _ ↦ 1) (fun i ↦ Real.sqrt (A i x)) (fun i ↦ B i x) y =
+      PaperLib.Optimization.quadTransformObj s A B x y := by
+  rw [quadTransformSum_def, PaperLib.Optimization.quadTransformObj_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [one_mul, quadTransformTerm_real_sqrt]
+
 end PaperLib.Optimization.FractionalProgramming
 
 /-! ### 2. Lagrangian dual transform for sum-of-log-ratios -/
@@ -329,15 +360,14 @@ theorem lagrangianDualLogTerm_zero_left (B γ : ℝ) :
     lagrangianDualLogTerm 0 B γ = Real.log (1 + γ) - γ := by
   simp
 
-/-- Exact logarithmic difference identity for `PaperLib.Optimization.lagrangianDualLogTerm` when
-`0 ≤ S`, `0 < B`, and `-1 < γ`:
+/-- Exact logarithmic difference identity for `PaperLib.Optimization.lagrangianDualLogTerm` under
+`0 < S + B`, `0 < B`, and `-1 < γ`:
 `lagrangianDualLogTerm S B γ - Real.log (1 + S / B) = Real.log u - (u - 1)` where
 `u = (1 + γ) * B / (S + B)`. -/
-theorem lagrangianDualLogTerm_sub_log_eq {S B γ : ℝ} (hS : 0 ≤ S) (hB : 0 < B)
+theorem lagrangianDualLogTerm_sub_log_eq_of_add_pos {S B γ : ℝ} (hSB : 0 < S + B) (hB : 0 < B)
     (hγ : -1 < γ) :
     lagrangianDualLogTerm S B γ - Real.log (1 + S / B) =
       Real.log ((1 + γ) * B / (S + B)) - ((1 + γ) * B / (S + B) - 1) := by
-  have hSB : 0 < S + B := by linarith
   have h1γ : 0 < 1 + γ := by linarith
   have h1S : 1 + S / B = (S + B) / B := by
     field_simp
@@ -350,35 +380,50 @@ theorem lagrangianDualLogTerm_sub_log_eq {S B γ : ℝ} (hS : 0 ≤ S) (hB : 0 <
     ring
   linarith
 
+/-- Exact logarithmic difference identity for `PaperLib.Optimization.lagrangianDualLogTerm` when
+`0 ≤ S`, `0 < B`, and `-1 < γ`:
+`lagrangianDualLogTerm S B γ - Real.log (1 + S / B) = Real.log u - (u - 1)` where
+`u = (1 + γ) * B / (S + B)`. -/
+theorem lagrangianDualLogTerm_sub_log_eq {S B γ : ℝ} (hS : 0 ≤ S) (hB : 0 < B)
+    (hγ : -1 < γ) :
+    lagrangianDualLogTerm S B γ - Real.log (1 + S / B) =
+      Real.log ((1 + γ) * B / (S + B)) - ((1 + γ) * B / (S + B) - 1) :=
+  lagrangianDualLogTerm_sub_log_eq_of_add_pos (by linarith) hB hγ
+
 /-- Evaluating `PaperLib.Optimization.lagrangianDualLogTerm` at `γ = S / B` recovers
 `Real.log (1 + S / B)` when `0 ≤ S` and `0 < B`. -/
 theorem lagrangianDualLogTerm_div {S B : ℝ} (hS : 0 ≤ S) (hB : 0 < B) :
     lagrangianDualLogTerm S B (S / B) = Real.log (1 + S / B) :=
   (lagrangianDualLogTerm_eq_log_iff hS hB (div_nonneg hS hB.le)).2 rfl
 
+/-- Upper bound for `PaperLib.Optimization.lagrangianDualLogTerm` under `0 < S + B`, `0 < B`, and
+`-1 < γ`: `lagrangianDualLogTerm S B γ ≤ Real.log (1 + S / B)`. -/
+theorem lagrangianDualLogTerm_le_log_of_add_pos {S B γ : ℝ} (hSB : 0 < S + B) (hB : 0 < B)
+    (hγ : -1 < γ) :
+    lagrangianDualLogTerm S B γ ≤ Real.log (1 + S / B) := by
+  have h1γ : 0 < 1 + γ := by linarith
+  have hu : 0 < (1 + γ) * B / (S + B) := div_pos (mul_pos h1γ hB) hSB
+  rw [← sub_nonpos, lagrangianDualLogTerm_sub_log_eq_of_add_pos hSB hB hγ, sub_nonpos]
+  exact Real.log_le_sub_one_of_pos hu
+
 /-- Upper bound extending `PaperLib.Optimization.lagrangianDualLogTerm_le_log` to `-1 < γ`: for
 `0 ≤ S`, `0 < B`, and `-1 < γ`, `lagrangianDualLogTerm S B γ ≤ Real.log (1 + S / B)`. -/
 theorem lagrangianDualLogTerm_le_log_of_neg_one_lt {S B γ : ℝ} (hS : 0 ≤ S) (hB : 0 < B)
     (hγ : -1 < γ) :
-    lagrangianDualLogTerm S B γ ≤ Real.log (1 + S / B) := by
-  have hSB : 0 < S + B := by linarith
-  have h1γ : 0 < 1 + γ := by linarith
-  have hu : 0 < (1 + γ) * B / (S + B) := div_pos (mul_pos h1γ hB) hSB
-  rw [← sub_nonpos, lagrangianDualLogTerm_sub_log_eq hS hB hγ, sub_nonpos]
-  exact Real.log_le_sub_one_of_pos hu
+    lagrangianDualLogTerm S B γ ≤ Real.log (1 + S / B) :=
+  lagrangianDualLogTerm_le_log_of_add_pos (by linarith) hB hγ
 
-/-- Unique attainment characterization extending
-`PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff` to `-1 < γ`: for `0 ≤ S`, `0 < B`, and
-`-1 < γ`, `lagrangianDualLogTerm S B γ = Real.log (1 + S / B)` if and only if `γ = S / B`. -/
-theorem lagrangianDualLogTerm_eq_log_iff_of_neg_one_lt {S B γ : ℝ} (hS : 0 ≤ S) (hB : 0 < B)
+/-- Unique attainment characterization for `PaperLib.Optimization.lagrangianDualLogTerm` under
+`0 < S + B`, `0 < B`, and `-1 < γ`: `lagrangianDualLogTerm S B γ = Real.log (1 + S / B)` if and
+only if `γ = S / B`. -/
+theorem lagrangianDualLogTerm_eq_log_iff_of_add_pos {S B γ : ℝ} (hSB : 0 < S + B) (hB : 0 < B)
     (hγ : -1 < γ) :
     lagrangianDualLogTerm S B γ = Real.log (1 + S / B) ↔ γ = S / B := by
   constructor
   · intro heq
-    have hSB : 0 < S + B := by linarith
     have h1γ : 0 < 1 + γ := by linarith
     have hu : 0 < (1 + γ) * B / (S + B) := by positivity
-    have hsub := lagrangianDualLogTerm_sub_log_eq hS hB hγ
+    have hsub := lagrangianDualLogTerm_sub_log_eq_of_add_pos hSB hB hγ
     rw [heq, sub_self, eq_comm, sub_eq_zero] at hsub
     have hu1 : (1 + γ) * B / (S + B) = 1 := by
       by_contra hne
@@ -387,7 +432,20 @@ theorem lagrangianDualLogTerm_eq_log_iff_of_neg_one_lt {S B γ : ℝ} (hS : 0 �
     have hmul : γ * B = S := by linarith
     exact (eq_div_iff hB.ne').2 hmul
   · rintro rfl
-    exact lagrangianDualLogTerm_div hS hB
+    have hsub := lagrangianDualLogTerm_sub_log_eq_of_add_pos hSB hB hγ
+    have hu1 : (1 + S / B) * B / (S + B) = 1 := by
+      field_simp [hB.ne', hSB.ne']
+      ring
+    rw [hu1, Real.log_one, sub_self, sub_zero] at hsub
+    exact sub_eq_zero.1 hsub
+
+/-- Unique attainment characterization extending
+`PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff` to `-1 < γ`: for `0 ≤ S`, `0 < B`, and
+`-1 < γ`, `lagrangianDualLogTerm S B γ = Real.log (1 + S / B)` if and only if `γ = S / B`. -/
+theorem lagrangianDualLogTerm_eq_log_iff_of_neg_one_lt {S B γ : ℝ} (hS : 0 ≤ S) (hB : 0 < B)
+    (hγ : -1 < γ) :
+    lagrangianDualLogTerm S B γ = Real.log (1 + S / B) ↔ γ = S / B :=
+  lagrangianDualLogTerm_eq_log_iff_of_add_pos (by linarith) hB hγ
 
 /-- Greatest-element characterization on `Set.Ioi (-1 : ℝ)` for
 `PaperLib.Optimization.lagrangianDualLogTerm`. -/
@@ -459,6 +517,28 @@ theorem logSinrDualObj_le_sum_log {ι : Type*} (s : Finset ι) {δ S B γ : ι �
         (hS i hi) (hB i hi) (hγ i hi))
       (hδ i hi)
 
+/-- Equality characterization on `s` for
+`PaperLib.Optimization.FractionalProgramming.logSinrDualObj` under nonnegative weights `0 ≤ δ i`:
+equality holds if and only if `γ i = S i / B i` on every positive-weight coordinate `i ∈ s`. -/
+theorem logSinrDualObj_eq_sum_log_iff_of_nonneg {ι : Type*} (s : Finset ι) {δ S B γ : ι → ℝ}
+    (hδ : ∀ i ∈ s, 0 ≤ δ i) (hS : ∀ i ∈ s, 0 ≤ S i) (hB : ∀ i ∈ s, 0 < B i)
+    (hγ : ∀ i ∈ s, -1 < γ i) :
+    logSinrDualObj s δ S B γ = ∑ i ∈ s, δ i * Real.log (1 + S i / B i) ↔
+      ∀ i ∈ s, 0 < δ i → γ i = S i / B i := by
+  rw [logSinrDualObj_def, Finset.sum_eq_sum_iff_of_le (fun i hi ↦
+    mul_le_mul_of_nonneg_left
+      (PaperLib.Optimization.lagrangianDualLogTerm_le_log_of_neg_one_lt
+        (hS i hi) (hB i hi) (hγ i hi))
+      (hδ i hi))]
+  refine ⟨fun h i hi hδi ↦ ?_, fun h i hi ↦ ?_⟩
+  · have hterm := h i hi
+    rw [mul_eq_mul_left_iff] at hterm
+    exact (PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff_of_neg_one_lt
+      (hS i hi) (hB i hi) (hγ i hi)).1 (hterm.resolve_right hδi.ne')
+  · rcases eq_or_lt_of_le (hδ i hi) with h0 | hpos
+    · simp [← h0]
+    · rw [h i hi hpos, PaperLib.Optimization.lagrangianDualLogTerm_div (hS i hi) (hB i hi)]
+
 /-- Unique attainment on `s` for `PaperLib.Optimization.FractionalProgramming.logSinrDualObj` when
 `0 < δ i`, `0 ≤ S i`, `0 < B i`, and `-1 < γ i` for all `i ∈ s`. -/
 theorem logSinrDualObj_eq_sum_log_iff {ι : Type*} (s : Finset ι) {δ S B γ : ι → ℝ}
@@ -466,17 +546,8 @@ theorem logSinrDualObj_eq_sum_log_iff {ι : Type*} (s : Finset ι) {δ S B γ : 
     (hγ : ∀ i ∈ s, -1 < γ i) :
     logSinrDualObj s δ S B γ = ∑ i ∈ s, δ i * Real.log (1 + S i / B i) ↔
       ∀ i ∈ s, γ i = S i / B i := by
-  rw [logSinrDualObj_def, Finset.sum_eq_sum_iff_of_le (fun i hi ↦
-    mul_le_mul_of_nonneg_left
-      (PaperLib.Optimization.lagrangianDualLogTerm_le_log_of_neg_one_lt
-        (hS i hi) (hB i hi) (hγ i hi))
-      (hδ i hi).le)]
-  refine ⟨fun h i hi ↦ ?_, fun h i hi ↦ ?_⟩
-  · have hterm := h i hi
-    rw [mul_eq_mul_left_iff] at hterm
-    exact (PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff_of_neg_one_lt
-      (hS i hi) (hB i hi) (hγ i hi)).1 (hterm.resolve_right (hδ i hi).ne')
-  · rw [h i hi, PaperLib.Optimization.lagrangianDualLogTerm_div (hS i hi) (hB i hi)]
+  rw [logSinrDualObj_eq_sum_log_iff_of_nonneg s (fun i hi ↦ (hδ i hi).le) hS hB hγ]
+  exact ⟨fun h i hi ↦ h i hi (hδ i hi), fun h i hi _ ↦ h i hi⟩
 
 /-- Greatest-element characterization of
 `PaperLib.Optimization.FractionalProgramming.logSinrDualObj` over `{γ | ∀ i ∈ s, 0 ≤ γ i}`. -/

@@ -10,6 +10,8 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
+import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
+import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -104,8 +106,8 @@ theorem scalarMulL2_toLp_schwartz {a : CoordinateSpace d → ℂ} (ha : a.HasTem
     (hbd : ∃ C, ∀ x, ‖a x‖ ≤ C) (u : 𝓢(CoordinateSpace d, ℂ)) :
     scalarMulL2 a ha.1.continuous hbd (u.toLp 2) = (SchwartzMap.smulLeftCLM ℂ a u).toLp 2 := by
   rw [scalarMulL2_eq_iff]
-  filter_upwards [u.coeFn_toLp 2 volume,
-    (SchwartzMap.smulLeftCLM ℂ a u).coeFn_toLp 2 volume] with x hu hau
+  filter_upwards [u.coeFn_toLp (p := 2) (by norm_num) volume,
+    (SchwartzMap.smulLeftCLM ℂ a u).coeFn_toLp (p := 2) (by norm_num) volume] with x hu hau
   rw [hu, hau, SchwartzMap.smulLeftCLM_apply_apply ha, smul_eq_mul]
 
 /-- The Hilbert-space adjoint of `scalarMulL2 a` is `scalarMulL2 (star ∘ a)`. -/
@@ -192,68 +194,6 @@ section IntegerMultiplier
 
 variable {d : ℕ}
 
-/-- Pointwise identity for the squared weighted Fourier integrand. -/
-private lemma norm_besselWeight_smul_sq (r : ℝ) (u : 𝓢(CoordinateSpace d, ℂ))
-    (ξ : CoordinateSpace d) :
-    ‖(((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ) • 𝓕 u ξ‖ ^ 2 =
-      (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 u ξ‖ ^ 2 := by
-  rw [norm_smul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (by positivity),
-    ← Real.rpow_natCast ((1 + ‖ξ‖ ^ 2) ^ (r / 2)) 2, ← Real.rpow_mul (by positivity)]
-  congr 2
-  ring
-
-/-- The squared `H^r` norm of a Schwartz function is the weighted Fourier integral
-`∫ ξ, (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 u ξ‖ ^ 2`. -/
-theorem norm_sq_toBesselPotentialSpaceCLM_eq (r : ℝ) (u : 𝓢(CoordinateSpace d, ℂ)) :
-    ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 u‖ ^ 2 =
-      ∫ ξ : CoordinateSpace d, (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 u ξ‖ ^ 2 := by
-  have hm := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier r u 2
-  rw [SchwartzMap.norm_toBesselPotentialSpaceCLM, ← Lp.norm_toLp _ hm, MemLp.norm_toLp_sq hm]
-  exact integral_congr_ae (.of_forall fun ξ ↦ norm_besselWeight_smul_sq r u ξ)
-
-/-- Sum of squared inner products with the coordinate basis vectors equals `‖ξ‖ ^ 2`. -/
-private lemma sum_sq_inner_single_eq_norm_sq (ξ : CoordinateSpace d) :
-    ∑ j : Fin d, ⟪ξ, single j (1 : ℝ)⟫ ^ 2 = ‖ξ‖ ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [EuclideanSpace.inner_single_right, one_mul, Real.norm_eq_abs, sq_abs]
-  simp
-
-/-- Exact Bessel-potential recurrence:
-`‖u‖_{H^{r+1}}² = ‖u‖_{H^r}² + (2π)⁻² ∑_j ‖∂_{e_j} u‖_{H^r}²` on Schwartz functions. -/
-private lemma norm_sq_toBesselPotentialSpaceCLM_add_one (r : ℝ) (u : 𝓢(CoordinateSpace d, ℂ)) :
-    ‖SchwartzMap.toBesselPotentialSpaceCLM (r + 1) 2 u‖ ^ 2 =
-      ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 u‖ ^ 2 +
-        ((2 * π) ^ 2)⁻¹ * ∑ j : Fin d,
-          ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 (∂_{single j (1 : ℝ)} u)‖ ^ 2 := by
-  rw [norm_sq_toBesselPotentialSpaceCLM_eq, norm_sq_toBesselPotentialSpaceCLM_eq]
-  simp_rw [norm_sq_toBesselPotentialSpaceCLM_eq]
-  have hint : ∀ v : 𝓢(CoordinateSpace d, ℂ),
-      Integrable (fun ξ : CoordinateSpace d ↦ (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 v ξ‖ ^ 2) := fun v ↦
-    ((SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier r v 2).norm.integrable_sq).congr
-      (.of_forall fun ξ ↦ norm_besselWeight_smul_sq r v ξ)
-  rw [← integral_finsetSum Finset.univ (fun j _ ↦ hint (∂_{single j (1 : ℝ)} u)),
-    ← integral_const_mul,
-    ← integral_add (hint u) ((integrable_finsetSum _ fun j _ ↦ hint _).const_mul _)]
-  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-  have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
-  dsimp only
-  rw [Real.rpow_add hpos, Real.rpow_one]
-  have hsum : ∑ j : Fin d, (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 (∂_{single j (1 : ℝ)} u) ξ‖ ^ 2 =
-      (2 * π) ^ 2 * ((1 + ‖ξ‖ ^ 2) ^ r * ‖ξ‖ ^ 2 * ‖𝓕 u ξ‖ ^ 2) := by
-    have hterm : ∀ j : Fin d,
-        (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 (∂_{single j (1 : ℝ)} u) ξ‖ ^ 2 =
-          (2 * π) ^ 2 * (1 + ‖ξ‖ ^ 2) ^ r * ‖𝓕 u ξ‖ ^ 2 * ⟪ξ, single j (1 : ℝ)⟫ ^ 2 := fun j ↦ by
-      rw [SchwartzMap.fourier_lineDerivOp_apply, norm_smul, mul_pow,
-        norm_mul, norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_real,
-        Real.norm_of_nonneg pi_pos.le, Complex.norm_I, mul_one, Complex.norm_real,
-        Real.norm_eq_abs, mul_pow, sq_abs]
-      ring
-    simp_rw [hterm, ← Finset.mul_sum, sum_sq_inner_single_eq_norm_sq]
-    ring
-  rw [hsum, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
-  ring
-
 /-- Uniform integer-order smooth spatial multiplier estimate on Schwartz functions:
 `‖a • u‖_{H^k} ≤ (2 + d) ^ k * M * ‖u‖_{H^k}` whenever `‖D^j a‖_∞ ≤ M` for all `j ≤ k`. -/
 private lemma norm_toBesselPotentialSpaceCLM_smulLeft_nat_le :
@@ -266,16 +206,24 @@ private lemma norm_toBesselPotentialSpaceCLM_smulLeft_nat_le :
       ← BesselPotentialSpace.norm_toLp_eq, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
       SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
     refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-    filter_upwards [(SchwartzMap.smulLeftCLM ℂ a u).coeFn_toLp 2 volume,
-      u.coeFn_toLp 2 volume] with x hau hu
+    filter_upwards [(SchwartzMap.smulLeftCLM ℂ a u).coeFn_toLp (p := 2) (by norm_num) volume,
+      u.coeFn_toLp (p := 2) (by norm_num) volume] with x hau hu
     rw [hau, hu, SchwartzMap.smulLeftCLM_apply_apply ha, norm_smul]
     exact mul_le_mul_of_nonneg_right (by simpa using hbd 0 le_rfl x) (norm_nonneg _)
   | k + 1, a, ha, M, hM, hbd, u => by
     have hCk : 0 ≤ (2 + (d : ℝ)) ^ k * M := by positivity
     have hCsucc : 0 ≤ (2 + (d : ℝ)) ^ (k + 1) * M := by positivity
+    have hrec (v : 𝓢(CoordinateSpace d, ℂ)) :
+        ‖SchwartzMap.toBesselPotentialSpaceCLM ((k : ℝ) + 1) 2 v‖ ^ 2 =
+          ‖SchwartzMap.toBesselPotentialSpaceCLM (k : ℝ) 2 v‖ ^ 2 +
+            ((2 * π) ^ 2)⁻¹ * ∑ j : Fin d,
+              ‖SchwartzMap.toBesselPotentialSpaceCLM (k : ℝ) 2 (∂_{single j (1 : ℝ)} v)‖ ^ 2 := by
+      simpa only [EuclideanSpace.basisFun_apply, inv_pow] using
+        SchwartzMap.norm_toBesselPotentialSpaceCLM_add_one_sq (EuclideanSpace.basisFun (Fin d) ℝ)
+          (k : ℝ) v
     rw [Nat.cast_succ]
     refine le_of_sq_le_sq ?_ (mul_nonneg hCsucc (norm_nonneg _))
-    rw [norm_sq_toBesselPotentialSpaceCLM_add_one]
+    rw [hrec]
     have h0 : ‖SchwartzMap.toBesselPotentialSpaceCLM (k : ℝ) 2
         (SchwartzMap.smulLeftCLM ℂ a u)‖ ^ 2 ≤
         ((2 + (d : ℝ)) ^ k * M) ^ 2 * ‖SchwartzMap.toBesselPotentialSpaceCLM (k : ℝ) 2 u‖ ^ 2 := by
@@ -290,7 +238,7 @@ private lemma norm_toBesselPotentialSpaceCLM_smulLeft_nat_le :
             (‖SchwartzMap.toBesselPotentialSpaceCLM (k : ℝ) 2 u‖ ^ 2 +
               ‖SchwartzMap.toBesselPotentialSpaceCLM (k : ℝ) 2
                 (∂_{single j (1 : ℝ)} u)‖ ^ 2) := fun j ↦ by
-      rw [SchwartzMap.lineDerivOp_smulLeftCLM ha, map_add]
+      rw [SchwartzMap.lineDerivOp_smulLeftCLM u ha, map_add]
       have hda_bd : ∀ i ≤ k, ∀ x,
           ‖iteratedFDeriv ℝ i (fun y ↦ fderiv ℝ a y (single j (1 : ℝ))) x‖ ≤ M := fun i hi x ↦ by
         refine (ha.1.norm_iteratedFDeriv_fderiv_apply_le (by simp) (single j (1 : ℝ)) x).trans ?_
@@ -367,7 +315,7 @@ private lemma norm_toBesselPotentialSpaceCLM_smulLeft_nat_le :
       _ ≤ ((2 + (d : ℝ)) ^ (k + 1) * M) ^ 2 * (S₀ + ((2 * π) ^ 2)⁻¹ * S₁) := hcomb
       _ = ((2 + (d : ℝ)) ^ (k + 1) * M *
             ‖SchwartzMap.toBesselPotentialSpaceCLM ((k : ℝ) + 1) 2 u‖) ^ 2 := by
-          conv_rhs => rw [mul_pow, norm_sq_toBesselPotentialSpaceCLM_add_one]
+          conv_rhs => rw [mul_pow, hrec]
 
 /-- Integer-order bounded spatial multiplier `H^k(ℝ^d, ℂ) →L[ℂ] H^k(ℝ^d, ℂ)`. -/
 private def spatialMulNatCLM (k : ℕ) {a : CoordinateSpace d → ℂ} (ha : a.HasTemperateGrowth)
@@ -522,9 +470,9 @@ private lemma fourier_conjLp_ae_eq (f : Lp ℂ 2 (volume : Measure (CoordinateSp
         (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap).toLp 2 := by
       refine Lp.ext ?_
       filter_upwards [Complex.conjCLE.toContinuousLinearMap.coeFn_compLp (φ.toLp 2),
-        φ.coeFn_toLp 2 volume,
-        (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap).coeFn_toLp 2 volume] with
-        x h1 h2 h3
+        φ.coeFn_toLp (p := 2) (by norm_num) volume,
+        (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap).coeFn_toLp (p := 2) (by norm_num)
+          volume] with x h1 h2 h3
       rw [h3]
       change ((Complex.conjCLE.toContinuousLinearMap.compLp (φ.toLp 2) :
         Lp ℂ 2 (volume : Measure (CoordinateSpace d))) : CoordinateSpace d → ℂ) x =
@@ -540,11 +488,12 @@ private lemma fourier_conjLp_ae_eq (f : Lp ℂ 2 (volume : Measure (CoordinateSp
       refine Lp.ext ?_
       have hneg : (negLp ((𝓕 φ).toLp 2) : CoordinateSpace d → ℂ) =ᵐ[volume] fun ξ ↦ 𝓕 φ (-ξ) := by
         filter_upwards [Lp.coeFn_compMeasurePreserving ((𝓕 φ).toLp 2) negMeas,
-          negMeas.quasiMeasurePreserving.ae ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h1 h2
+          negMeas.quasiMeasurePreserving.ae ((𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume)] with
+          ξ h1 h2
         simpa [negLp, Function.comp_apply] using h1.trans h2
       filter_upwards [Complex.conjCLE.toContinuousLinearMap.coeFn_compLp (negLp (𝓕 (φ.toLp 2))),
-        hneg, (𝓕 (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)).coeFn_toLp 2 volume] with
-        ξ h1 h2 h3
+        hneg, (𝓕 (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)).coeFn_toLp (p := 2)
+          (by norm_num) volume] with ξ h1 h2 h3
       have hfour_eq : 𝓕 (φ.toLp 2) = (𝓕 φ).toLp 2 := SchwartzMap.toLp_fourier_eq φ
       rw [h3]
       have hT2_xi : (T₂ (φ.toLp 2) : CoordinateSpace d → ℂ) ξ =
@@ -664,7 +613,7 @@ private lemma continuous_complexBesselWeight (s : ℂ) :
 private lemma memLp_complexBesselWeight_mul_fourier (ψ : 𝓢(CoordinateSpace d, ℂ)) (s : ℂ) :
     MemLp (fun ξ : CoordinateSpace d ↦
       Complex.exp ((s / 2) * (Real.log (1 + ‖ξ‖ ^ 2) : ℂ)) * 𝓕 ψ ξ) 2 volume := by
-  have hm := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s.re ψ 2
+  have hm := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s.re ψ 2 (by norm_num)
   refine hm.of_le ((continuous_complexBesselWeight s).mul (𝓕 ψ).continuous).aestronglyMeasurable
     (.of_forall fun ξ ↦ ?_)
   have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
@@ -696,7 +645,8 @@ private lemma norm_complexBesselLp_eq (ψ : 𝓢(CoordinateSpace d, ℂ)) (s : �
   congr 1
   refine eLpNorm_congr_norm_ae
     ((continuous_complexBesselWeight s).mul (𝓕 ψ).continuous).aestronglyMeasurable
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s.re ψ 2).aestronglyMeasurable
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s.re ψ 2
+      (by norm_num)).aestronglyMeasurable
     (.of_forall fun ξ ↦ ?_)
   have hpos : (0 : ℝ) < 1 + ‖ξ‖ ^ 2 := by positivity
   rw [norm_mul, Complex.norm_exp, norm_smul, Complex.norm_real,
@@ -722,7 +672,7 @@ private lemma complexBesselLp_ofReal (ψ : 𝓢(CoordinateSpace d, ℂ)) (r : �
   refine Lp.ext ?_
   filter_upwards [(memLp_complexBesselWeight_mul_fourier ψ (r : ℂ)).coeFn_toLp,
     (SchwartzMap.smulLeftCLM ℂ (fun x : CoordinateSpace d ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ))
-      (𝓕 ψ)).coeFn_toLp 2 volume] with ξ h1 h2
+      (𝓕 ψ)).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2
   dsimp only [complexBesselFourierLp]
   rw [h1, h2, SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_besselWeight r), smul_eq_mul]
   congr 1
@@ -741,7 +691,7 @@ private lemma differentiable_complexBesselLp (ψ : 𝓢(CoordinateSpace d, ℂ))
   have hmd : MemLp (fun ξ : CoordinateSpace d ↦
       ((Real.log (1 + ‖ξ‖ ^ 2) / 2 : ℝ) : ℂ) *
         Complex.exp ((s₀ / 2) * (Real.log (1 + ‖ξ‖ ^ 2) : ℂ)) * 𝓕 ψ ξ) 2 volume := by
-    have hm := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (s₀.re + 2) ψ 2
+    have hm := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (s₀.re + 2) ψ 2 (by norm_num)
     have hcont : Continuous (fun ξ : CoordinateSpace d ↦
         ((Real.log (1 + ‖ξ‖ ^ 2) / 2 : ℝ) : ℂ) *
           Complex.exp ((s₀ / 2) * (Real.log (1 + ‖ξ‖ ^ 2) : ℂ)) * 𝓕 ψ ξ) :=
@@ -773,7 +723,8 @@ private lemma differentiable_complexBesselLp (ψ : 𝓢(CoordinateSpace d, ℂ))
     let g₆ : CoordinateSpace d → ℂ :=
       fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s₀.re + 6) / 2) : ℝ) : ℂ) • 𝓕 ψ ξ
     have hdom : MemLp ((‖h‖ ^ 2 : ℝ) • g₆) 2 volume :=
-      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (s₀.re + 6) ψ 2).const_smul (‖h‖ ^ 2)
+      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (s₀.re + 6) ψ 2
+        (by norm_num)).const_smul (‖h‖ ^ 2)
     have hnorm_dom : ‖hdom.toLp _‖ = C * ‖h‖ ^ 2 := by
       rw [Lp.norm_toLp, eLpNorm_const_smul, ENNReal.toReal_mul,
         Real.eNorm_eq_ofReal (sq_nonneg _), ENNReal.toReal_ofReal (sq_nonneg _),
@@ -857,19 +808,6 @@ private lemma differentiable_complexBesselLp (ψ : 𝓢(CoordinateSpace d, ℂ))
   calc C * ‖h‖ ^ 2 = (C * ‖h‖) * ‖h‖ := by ring
     _ ≤ c * ‖h‖ := mul_le_mul_of_nonneg_right hCh (norm_nonneg h)
 
-/-- Helper: injectivity of `Lp → 𝓢'`. -/
-private lemma lp_eq_of_toTemperedDistribution_eq
-    {f g : Lp ℂ 2 (volume : Measure (CoordinateSpace d))}
-    (h : (f : 𝓢'(CoordinateSpace d, ℂ)) = (g : 𝓢'(CoordinateSpace d, ℂ))) : f = g := by
-  have htoD : ∀ z : Lp ℂ 2 (volume : Measure (CoordinateSpace d)),
-      ((toLpₗᵢ (CoordinateSpace d) ℂ 0 2).symm z).toDistr = (z : 𝓢'(CoordinateSpace d, ℂ)) :=
-    fun z ↦ by
-      have hb := ((toLpₗᵢ (CoordinateSpace d) ℂ 0 2).symm z).bessel_toDistr_eq_toLp
-      rwa [TemperedDistribution.besselPotential_zero, ContinuousLinearMap.id_apply,
-        ← BesselPotentialSpace.toLpₗᵢ_apply, LinearIsometryEquiv.apply_symm_apply] at hb
-  exact (toLpₗᵢ (CoordinateSpace d) ℂ 0 2).symm.injective
-    (BesselPotentialSpace.ext (by rw [htoD, htoD, h]))
-
 /-- Helper: Fourier transform of the `L²` inclusion of `v ∈ H^r` (`0 ≤ r`). -/
 private lemma fourier_inclusion_toLp_ae_eq {r : ℝ} (hr : 0 ≤ r)
     (v : H^{r}(CoordinateSpace d, ℂ)) :
@@ -888,7 +826,8 @@ private lemma fourier_inclusion_toLp_ae_eq {r : ℝ} (hr : 0 ≤ r)
         exact mul_le_of_le_one_left (norm_nonneg _)
           (Real.rpow_le_one_of_one_le_of_nonpos (le_add_of_nonneg_right (sq_nonneg _))
             (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hr) zero_le_two)))
-  have hLp : 𝓕 (inclusion hr v).toLp = hm.toLp _ := lp_eq_of_toTemperedDistribution_eq <| by
+  have hLp : 𝓕 (inclusion hr v).toLp = hm.toLp _ := Lp.toTemperedDistribution_injective <| by
+    dsimp only
     have hinc_bess : ((inclusion hr v).toLp : 𝓢'(CoordinateSpace d, ℂ)) = v.toDistr := by
       rw [← (inclusion hr v).bessel_toDistr_eq_toLp, TemperedDistribution.besselPotential_zero,
         ContinuousLinearMap.id_apply, BesselPotentialSpace.toDistr_inclusion]
@@ -1155,8 +1094,9 @@ theorem norm_toBesselPotentialSpaceCLM_smulLeft_le {r : ℝ} (hr : 0 ≤ r)
             integral_congr_ae (by
               filter_upwards [(SchwartzMap.fourierMultiplierCLM ℂ
                   (fun ξ : CoordinateSpace d ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) ψ).coeFn_toLp
-                  2 volume,
-                (SchwartzMap.smulLeftCLM ℂ a u).coeFn_toLp 2 volume] with x h1 h2
+                  (p := 2) (by norm_num) volume,
+                (SchwartzMap.smulLeftCLM ℂ a u).coeFn_toLp (p := 2) (by norm_num) volume] with
+                x h1 h2
               rw [h1, h2])
         _ = ∫ x, ψ x * vS x := by
             have heven : (fun ξ : CoordinateSpace d ↦ (((1 + ‖-ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) =
@@ -1173,17 +1113,18 @@ theorem norm_toBesselPotentialSpaceCLM_smulLeft_le {r : ℝ} (hr : 0 ≤ r)
         rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
         rfl)).trans
         (integral_ofReal (𝕜 := ℂ))
-    rw [hsq, ← MemLp.norm_toLp_sq (vS.memLp 2 volume)]
-    rfl
+    rw [hsq, ← MemLp.norm_toLp_sq (vS.memLp 2 (by norm_num) volume),
+      ← SchwartzMap.toLp_of_ne_zero vS (by norm_num)]
   have hnorm_vS : ‖vS.toLp 2‖ =
       ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 (SchwartzMap.smulLeftCLM ℂ a u)‖ := by
     rw [← BesselPotentialSpace.norm_toLp_eq, SchwartzMap.toLp_toBesselPotentialSpaceCLM]
   have hnorm_ψ : ‖ψ.toLp 2‖ = ‖vS.toLp 2‖ := by
     have h : ψ.toLp 2 = conjLp (vS.toLp 2) := by
       refine Lp.ext ?_
-      filter_upwards [ψ.coeFn_toLp 2 volume, coeFn_conjLp (vS.toLp 2),
-        vS.coeFn_toLp 2 volume] with x h1 h2 h3
-      simp [ψ, h1, h2, h3]
+      filter_upwards [ψ.coeFn_toLp (p := 2) (by norm_num) volume, coeFn_conjLp (vS.toLp 2),
+        vS.coeFn_toLp (p := 2) (by norm_num) volume] with x h1 h2 h3
+      rw [h1, h2, h3]
+      rfl
     rw [h, norm_conjLp]
   have hnorm_w : ‖w.toLp 2‖ = ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 u‖ := by
     rw [← BesselPotentialSpace.norm_toLp_eq, SchwartzMap.toLp_toBesselPotentialSpaceCLM]
@@ -1240,17 +1181,6 @@ theorem norm_spatialMulCLM_le {r : ℝ} (hr : 0 ≤ r) {a : CoordinateSpace d �
       rw [spatialMulCLM_toBesselPotentialSpaceCLM, hL_eq]; rfl
   rwa [hEq]
 
-/-- Continuous linear map `u ↦ u.toDistr` from `H^r` into `𝓢'`. -/
-private def besselToDistrCLM (r : ℝ) :
-    H^{r}(CoordinateSpace d, ℂ) →L[ℂ] 𝓢'(CoordinateSpace d, ℂ) :=
-  (TemperedDistribution.besselPotential (CoordinateSpace d) ℂ (-r)).comp
-    ((Lp.toTemperedDistributionCLM ℂ (volume : Measure (CoordinateSpace d)) 2).comp
-      (toLpₗᵢ (CoordinateSpace d) ℂ r 2).toLinearIsometry.toContinuousLinearMap)
-
-private lemma besselToDistrCLM_apply (r : ℝ) (u : H^{r}(CoordinateSpace d, ℂ)) :
-    besselToDistrCLM r u = u.toDistr := by
-  simp [besselToDistrCLM]
-
 /-- On tempered distributions, `spatialMulCLM` acts as `TemperedDistribution.smulLeftCLM ℂ a`. -/
 @[simp]
 theorem toDistr_spatialMulCLM {r : ℝ} (hr : 0 ≤ r) {a : CoordinateSpace d → ℂ}
@@ -1259,15 +1189,16 @@ theorem toDistr_spatialMulCLM {r : ℝ} (hr : 0 ≤ r) {a : CoordinateSpace d �
     (u : H^{r}(CoordinateSpace d, ℂ)) :
     (spatialMulCLM hr ha hbd u).toDistr = TemperedDistribution.smulLeftCLM ℂ a u.toDistr := by
   let L₁ : H^{r}(CoordinateSpace d, ℂ) →L[ℂ] 𝓢'(CoordinateSpace d, ℂ) :=
-    (besselToDistrCLM r).comp (spatialMulCLM hr ha hbd)
+    (BesselPotentialSpace.toDistrCLM (CoordinateSpace d) ℂ r 2).comp (spatialMulCLM hr ha hbd)
   let L₂ : H^{r}(CoordinateSpace d, ℂ) →L[ℂ] 𝓢'(CoordinateSpace d, ℂ) :=
-    (TemperedDistribution.smulLeftCLM ℂ a).comp (besselToDistrCLM r)
+    (TemperedDistribution.smulLeftCLM ℂ a).comp
+      (BesselPotentialSpace.toDistrCLM (CoordinateSpace d) ℂ r 2)
   have hEq : L₁ = L₂ :=
     BesselPotentialSpace.continuousLinearMap_ext (p := 2) ENNReal.ofNat_ne_top fun ψ ↦ by
-      simp only [L₁, L₂, ContinuousLinearMap.comp_apply, besselToDistrCLM_apply,
+      simp only [L₁, L₂, ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistrCLM_apply,
         spatialMulCLM_toBesselPotentialSpaceCLM, SchwartzMap.toDistr_toBesselPotentialSpaceCLM]
       exact (TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq ψ).symm
-  simpa [L₁, L₂, besselToDistrCLM_apply] using congrArg (fun T ↦ T u) hEq
+  simpa [L₁, L₂, BesselPotentialSpace.toDistrCLM_apply] using congrArg (fun T ↦ T u) hEq
 
 /-- `spatialMulCLM` commutes with Sobolev inclusions `H^{r₂} ↪ H^{r₁}` (`0 ≤ r₁ ≤ r₂`). -/
 theorem inclusion_spatialMulCLM {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (h : r₁ ≤ r₂)

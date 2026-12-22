@@ -32,6 +32,11 @@ D_\infty(w))$.
 - `NumberField.ArakelovDivisor.degree`, `NumberField.ArakelovDivisor.norm`,
   `NumberField.ArakelovDivisor.absNorm_fractionalIdeal_mul_norm`: Arakelov degree homomorphism,
   exponential norm, monotonicity, surjectivity, and the ideal-norm cancellation identity.
+
+## References
+
+* Alain Connes, Caterina Consani, *Riemann-Roch for the ring $\mathbb Z$*, arXiv:2306.00456
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ theorem fractionalIdeal_eq_finprod (D : ArakelovDivisor K) :
   have hneg : (D.finPart.prod fun q n ↦ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) ^ (-n)) =
       (-D.finPart).prod fun q n ↦ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) ^ n :=
     (Finsupp.prod_neg_index (fun _ ↦ zpow_zero _)).symm
-  rw [hcoe, hneg, FractionalIdeal.count_finsuppProd, Finsupp.neg_apply]
+  rw [hcoe, hneg, FractionalIdeal.count_finsuppProd, neg_apply]
 
 /-- The purely finite Arakelov divisor attached to an invertible fractional ideal $I$, with
 finite part $\mathfrak{p} \mapsto -\mathrm{ord}_{\mathfrak{p}}(I)$ and zero archimedean part,

@@ -13,7 +13,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
@@ -369,40 +372,40 @@ theorem formDomainSubmodule_antitone {D₁ D₂ : Set V} (hD : D₁ ⊆ D₂) :
 noncomputable def graphH1ToL2 : G.GraphH1 →L[ℝ] G.GraphL2 :=
   (PiLp.continuousLinearEquiv 2 ℝ _).symm.toContinuousLinearMap.comp
     (ContinuousLinearMap.pi fun e ↦
-      TauCeti.W1p.valueL.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e))
+      TauCeti.W1p.value.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e))
 
 lemma graphH1ToL2_def :
     G.graphH1ToL2 =
       (PiLp.continuousLinearEquiv 2 ℝ _).symm.toContinuousLinearMap.comp
         (ContinuousLinearMap.pi fun e ↦
-          TauCeti.W1p.valueL.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e)) := rfl
+          TauCeti.W1p.value.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e)) := rfl
 
 @[simp, grind =]
 lemma graphH1ToL2_apply {G : MetricGraph V BEdge Empty} (u : G.GraphH1) (e : BEdge) :
     G.graphH1ToL2 u e = TauCeti.W1p.value (u e) := by
   simp only [graphH1ToL2_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply,
-    ContinuousLinearEquiv.coe_coe, PiLp.continuousLinearEquiv_symm_apply, PiLp.proj_apply]
-  exact TauCeti.W1p.valueL_apply (u e)
+    ContinuousLinearEquiv.coe_coe, PiLp.continuousLinearEquiv_symm_apply]
+  rfl
 
 /-- Continuous linear weak-derivative projection $\bigoplus_e H^1(0, \ell_e) \to
 L^2(\Gamma; \mathbb{R})$. -/
 noncomputable def graphH1ToDerivL2 : G.GraphH1 →L[ℝ] G.GraphL2 :=
   (PiLp.continuousLinearEquiv 2 ℝ _).symm.toContinuousLinearMap.comp
     (ContinuousLinearMap.pi fun e ↦
-      TauCeti.W1p.gradientL.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e))
+      TauCeti.W1p.gradient.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e))
 
 lemma graphH1ToDerivL2_def :
     G.graphH1ToDerivL2 =
       (PiLp.continuousLinearEquiv 2 ℝ _).symm.toContinuousLinearMap.comp
         (ContinuousLinearMap.pi fun e ↦
-          TauCeti.W1p.gradientL.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e)) := rfl
+          TauCeti.W1p.gradient.comp (PiLp.proj (p := 2) (𝕜 := ℝ) (β := G.EdgeH1) e)) := rfl
 
 @[simp, grind =]
 lemma graphH1ToDerivL2_apply {G : MetricGraph V BEdge Empty} (u : G.GraphH1) (e : BEdge) :
     G.graphH1ToDerivL2 u e = TauCeti.W1p.gradient (u e) := by
   simp only [graphH1ToDerivL2_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply,
-    ContinuousLinearEquiv.coe_coe, PiLp.continuousLinearEquiv_symm_apply, PiLp.proj_apply]
-  exact TauCeti.W1p.gradientL_apply (u e)
+    ContinuousLinearEquiv.coe_coe, PiLp.continuousLinearEquiv_symm_apply]
+  rfl
 
 end EdgeH1AndFormDomain
 
@@ -451,8 +454,8 @@ lemma toL2_def :
 
 @[simp, grind =]
 lemma toL2_apply (u : G.FormDomain D) (e : BEdge) :
-    toL2 u e = TauCeti.W1p.value (u.1 e) :=
-  G.graphH1ToL2_apply u.1 e
+    toL2 u e = TauCeti.W1p.value (u.val e) :=
+  G.graphH1ToL2_apply u.val e
 
 /-- Continuous linear weak-derivative map $\mathcal{Q}_D(\Gamma) \to L^2(\Gamma; \mathbb{R})$. -/
 noncomputable def toDerivL2 : G.FormDomain D →L[ℝ] G.GraphL2 :=
@@ -464,8 +467,8 @@ lemma toDerivL2_def :
 
 @[simp, grind =]
 lemma toDerivL2_apply (u : G.FormDomain D) (e : BEdge) :
-    toDerivL2 u e = TauCeti.W1p.gradient (u.1 e) :=
-  G.graphH1ToDerivL2_apply u.1 e
+    toDerivL2 u e = TauCeti.W1p.gradient (u.val e) :=
+  G.graphH1ToDerivL2_apply u.val e
 
 /-- Continuous linear map from `G.FormDomain D` to `C([0, G.edgeLen e], ℝ)`. -/
 noncomputable def edgeRepMap (e : BEdge) :
@@ -482,7 +485,7 @@ lemma edgeRepMap_def (e : BEdge) :
 
 @[simp, grind =]
 lemma edgeRepMap_apply (u : G.FormDomain D) (e : BEdge) :
-    edgeRepMap e u = G.edgeH1RepMap e (u.1 e) := rfl
+    edgeRepMap e u = G.edgeH1RepMap e (u.val e) := rfl
 
 /-- Continuous edge representative on `ℝ` (clamped outside `[0, G.edgeLen e]`) of
 `u : G.FormDomain D` along bounded edge `e`. -/
@@ -525,7 +528,7 @@ lemma edgeRep_smul (c : ℝ) (u : G.FormDomain D) (e : BEdge) (x : ℝ) :
 theorem toL2_ae_eq_edgeRep (u : G.FormDomain D) (e : BEdge) :
     (toL2 u e : ℝ → ℝ) =ᵐ[volume.restrict (Ioo 0 (G.edgeLen e))] edgeRep u e := by
   rw [toL2_apply]
-  exact TauCeti.W1p.value_ae_eq_intervalRepresentativeL (G.edgeLen_pos e) (u.1 e)
+  exact TauCeti.W1p.value_ae_eq_intervalRepresentativeL (G.edgeLen_pos e) (u.val e)
 
 /-- Fundamental theorem of calculus along bounded edge `e` for `u : G.FormDomain D`:
 for all `x, y ∈ [0, G.edgeLen e]`,
@@ -534,7 +537,7 @@ theorem edgeRep_sub_eq_intervalIntegral (u : G.FormDomain D) (e : BEdge)
     {x y : ℝ} (hx : x ∈ Icc 0 (G.edgeLen e)) (hy : y ∈ Icc 0 (G.edgeLen e)) :
     edgeRep u e x - edgeRep u e y = ∫ t in y..x, (toDerivL2 u e) t := by
   have h := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub (G.edgeLen_pos e)
-    (u.1 e) ⟨y, hy⟩ ⟨x, hx⟩
+    (u.val e) ⟨y, hy⟩ ⟨x, hx⟩
   simpa [edgeRep_def, edgeRepMap_apply, edgeH1RepMap_def, projIcc_of_mem (G.edgeLen_nonneg e) hx,
     projIcc_of_mem (G.edgeLen_nonneg e) hy, toDerivL2_apply] using h.symm
 
@@ -557,10 +560,10 @@ lemma vertexValL_apply (v : V) (u : G.FormDomain D) : vertexValL v u = vertexVal
 /-- Along any incident half-edge `h : G.IncidHalfEdge v`, `vertexVal u v` equals the half-edge
 trace `G.halfEdgeTraceL h u.1`. -/
 theorem vertexVal_eq_halfEdgeTraceL (u : G.FormDomain D) {v : V} (h : G.IncidHalfEdge v) :
-    vertexVal u v = G.halfEdgeTraceL h u.1 := by
+    vertexVal u v = G.halfEdgeTraceL h u.val := by
   have hne : Nonempty (G.IncidHalfEdge v) := ⟨h⟩
   rw [vertexVal_def, vertexValL, dite_eq_left_of_eq_true (eq_true hne)]
-  exact (mem_formDomainSubmodule_iff.mp u.2).1 v (Classical.choice hne) h
+  exact (mem_formDomainSubmodule_iff.mp u.property).1 v (Classical.choice hne) h
 
 /-- At the source endpoint of edge `e`, `edgeRep u e 0 = vertexVal u (G.src e)`. -/
 @[simp, grind =]
@@ -582,7 +585,7 @@ theorem vertexVal_eq_zero_of_mem (u : G.FormDomain D) {v : V} (hv : v ∈ D) :
     vertexVal u v = 0 := by
   rw [vertexVal_def, vertexValL]
   split_ifs with hne
-  · exact (mem_formDomainSubmodule_iff.mp u.2).2 v hv (Classical.choice hne)
+  · exact (mem_formDomainSubmodule_iff.mp u.property).2 v hv (Classical.choice hne)
   · rfl
 
 /-- Global point-carrier representative $u : G.\mathrm{Point} \to \mathbb{R}$ assembled from
@@ -687,8 +690,8 @@ theorem edgeRep_sq_le_young (u : G.FormDomain D) (e : BEdge) {η : ℝ} (hη : 0
               ((ae_restrict_mem measurableSet_Ioo).mono fun _ ht ↦ hymin (Ioo_subset_Icc_self ht))
   have hdiff : (edgeRep u e x) ^ 2 - (edgeRep u e y) ^ 2 =
       2 * ∫ t in y..x, edgeRep u e t * (toDerivL2 u e) t := by
-    have hac := TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL hlen (u.1 e)
-    have hderiv := TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hlen (u.1 e)
+    have hac := TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL hlen (u.val e)
+    have hderiv := TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hlen (u.val e)
     have hsub_uIcc : uIcc y x ⊆ uIcc 0 (G.edgeLen e) :=
       uIcc_subset_uIcc (by rwa [uIcc_of_le hlen.le]) (by rwa [uIcc_of_le hlen.le])
     have hac_sub : AbsolutelyContinuousOnInterval (edgeRep u e) y x := hac.mono hsub_uIcc
@@ -775,13 +778,13 @@ variable {V BEdge : Type*} [Fintype BEdge] {G : MetricGraph V BEdge Empty} {D : 
 `‖u‖ ^ 2 = ‖toL2 u‖ ^ 2 + ‖toDerivL2 u‖ ^ 2`. -/
 theorem norm_sq_eq_add (u : G.FormDomain D) :
     ‖u‖ ^ 2 = ‖toL2 u‖ ^ 2 + ‖toDerivL2 u‖ ^ 2 :=
-  norm_sq_graphH1_eq_add u.1
+  norm_sq_graphH1_eq_add u.val
 
 /-- Exact Hilbert inner-product identity on `G.FormDomain D`:
 `⟪u, w⟫_ℝ = ⟪toL2 u, toL2 w⟫_ℝ + ⟪toDerivL2 u, toDerivL2 w⟫_ℝ`. -/
 theorem inner_eq_add (u w : G.FormDomain D) :
     ⟪u, w⟫_ℝ = ⟪toL2 u, toL2 w⟫_ℝ + ⟪toDerivL2 u, toDerivL2 w⟫_ℝ :=
-  inner_graphH1_eq_add u.1 w.1
+  inner_graphH1_eq_add u.val w.val
 
 lemma norm_toL2_le (u : G.FormDomain D) : ‖toL2 u‖ ≤ ‖u‖ :=
   le_of_sq_le_sq (by rw [norm_sq_eq_add]; linarith [sq_nonneg ‖toDerivL2 u‖]) (norm_nonneg u)
@@ -828,7 +831,7 @@ lemma supNorm_le_iff {u : G.FormDomain D} {C : ℝ} (hC : 0 ≤ C) :
     split_ifs with hne
     · refine Finset.sup'_le hne _ fun e _ ↦ (ContinuousMap.norm_le _ hC).mpr fun t ↦ ?_
       rw [Real.norm_eq_abs]
-      simpa [edgeRep_def, projIcc_of_mem (G.edgeLen_nonneg e) t.2] using h e t.1 t.2
+      simpa [edgeRep_def, projIcc_of_mem (G.edgeLen_nonneg e) t.property] using h e t.val t.property
     · exact hC
 
 @[simp, grind =]
@@ -1001,16 +1004,16 @@ theorem exists_subseq_weak_and_uniform_tendsto {u : ℕ → G.FormDomain D} {R :
         rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, abs_abs]
         have hd : ‖toDerivL2 (u (ψ n)) e‖ ≤ R :=
           (PiLp.norm_apply_le _ e).trans ((norm_toDerivL2_le _).trans (hu (ψ n)))
-        have hmor := (abs_edgeRep_sub_le (u (ψ n)) e s.2 t.2).trans
+        have hmor := (abs_edgeRep_sub_le (u (ψ n)) e s.property t.property).trans
           (mul_le_mul_of_nonneg_left hd (Real.sqrt_nonneg _))
-        simpa only [edgeRep_def, projIcc_of_mem (G.edgeLen_nonneg e) s.2,
-          projIcc_of_mem (G.edgeLen_nonneg e) t.2, Subtype.coe_eta] using hmor
+        simpa only [edgeRep_def, projIcc_of_mem (G.edgeLen_nonneg e) s.property,
+          projIcc_of_mem (G.edgeLen_nonneg e) t.property, Subtype.coe_eta] using hmor
     refine ArzelaAscoli.isCompact_closure_range_of_equicontinuous hequi fun t ↦
       ⟨Icc (-(Real.sqrt (G.maxInvEdgeLen + 1) * R)) (Real.sqrt (G.maxInvEdgeLen + 1) * R),
         isCompact_Icc, fun n ↦ ?_⟩
     rw [mem_Icc, ← abs_le]
-    simpa only [edgeRep_def, projIcc_of_mem (G.edgeLen_nonneg e) t.2, Subtype.coe_eta] using
-      (abs_edgeRep_le_supNorm (u (ψ n)) e t.2).trans
+    simpa only [edgeRep_def, projIcc_of_mem (G.edgeLen_nonneg e) t.property, Subtype.coe_eta] using
+      (abs_edgeRep_le_supNorm (u (ψ n)) e t.property).trans
         ((supNorm_le_mul_norm (u (ψ n))).trans
           (mul_le_mul_of_nonneg_left (hu (ψ n)) (Real.sqrt_nonneg _)))
   obtain ⟨g, -, τ, hτ_mono, hg_lim⟩ := (isCompact_univ_pi hcomp_cpt).tendsto_subseq
@@ -1126,7 +1129,8 @@ noncomputable def ofEdgeW1p0 (e : BEdge)
   refine ⟨PiLp.single 2 e (w : G.EdgeH1 e), ?_⟩
   have htr (v : V) (h : G.IncidHalfEdge v) :
       G.halfEdgeTraceL h (PiLp.single 2 e (w : G.EdgeH1 e)) = 0 := by
-    have htrace0 := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule (G.edgeLen_pos e) w.2
+    have htrace0 :=
+        TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule (G.edgeLen_pos e) w.property
     rw [TauCeti.W1p.intervalTraceL_apply] at htrace0
     cases h with
     | outEdge e' _ =>
@@ -1167,7 +1171,7 @@ theorem denseRange_toL2 : DenseRange (toL2 (G := G) (D := D)) := by
       rwa [he] at h0
     · intro e' _ hne
       have hv : toL2 (ofEdgeW1p0 (G := G) (D := D) e w) e' = 0 := by
-        rw [toL2_apply]; simp [ofEdgeW1p0, hne, ← TauCeti.W1p.valueL_apply]
+        rw [toL2_apply]; simp [ofEdgeW1p0, hne]
       rw [hv, inner_zero_left]
     · exact fun h ↦ (h (Finset.mem_univ e)).elim
   have hmem : f e ∈ (LinearMap.range

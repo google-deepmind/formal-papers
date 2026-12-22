@@ -55,6 +55,11 @@ $\mathbb{P}_E(V)$ for a field extension $E / F$ and an $E$-vector space $V$ with
 * `Projectivization.sigmaMulLinearMap`, `Projectivization.isScatteredLinearSet_graph_sigmaMul`
 * `Projectivization.frobeniusMulLinearMap`,
   `Projectivization.isScatteredLinearSet_graph_frobeniusMul`
+
+## References
+
+* Alessandro Neri, Paolo Santonastaso, Ferdinando Zullo, *The geometry of one-weight codes in
+  the sum-rank metric*, arXiv:2112.04989 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,7 +149,7 @@ theorem isScatteredLinearSet_map_linearEquiv_iff (e : V ≃ₗ[E] W) {U : Submod
   have hcomp : (U.map (e.restrictScalars F).toLinearMap).map
       (e.symm.restrictScalars F).toLinearMap = U := by
     ext v
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply]
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
     exact ⟨fun ⟨_, ⟨v', hv', rfl⟩, hv⟩ ↦ by rwa [← hv, e.symm_apply_apply],
       fun hv ↦ ⟨e v, ⟨v, hv, rfl⟩, e.symm_apply_apply v⟩⟩
   rwa [hcomp] at h'

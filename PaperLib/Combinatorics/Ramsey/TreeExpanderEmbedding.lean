@@ -31,6 +31,10 @@ bounded-degree vertex-resilient universal Ramsey hosts, proved entirely under st
   (1987), no. 1, 71–76. DOI: `10.1007/BF02579295`.
 * P. Hall, *On representatives of subsets*, J. London Math. Soc. **10** (1935), no. 1, 26–30.
   DOI: `10.1112/jlms/s1-10.37.26`.
+* Nemanja Draganić, Marc Kaufmann, David Munhá Correia, Kalina Petrova, Raphael Steiner,
+  *Size‐Ramsey Numbers of Structurally Sparse Graphs* (`arXiv:2307.12028v1` header:
+  *\vspace{-0.85 cm} Size-Ramsey numbers of structurally sparse graphs*)*, arXiv:2307.12028
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.SimpleGraph
@@ -238,7 +242,7 @@ private lemma friedman_pippenger_aux {V : Type*} [Fintype V] [DecidableEq V] [No
       · intro X hX
         by_cases hXe : X = ∅
         · subst hXe; simp
-        · have hXpos : 1 ≤ X.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hXe)
+        · have hXpos : 1 ≤ X.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hXe)
           have himg : (Finset.univ.image (fun _ : U ↦ v₀)).card ≤ 1 := by
             calc (Finset.univ.image (fun _ : U ↦ v₀)).card ≤ Finset.univ.card :=
                   Finset.card_image_le
@@ -936,7 +940,7 @@ theorem exists_boundedDegree_bipartite_biexpander (C₀ a₁ a₂ : ℕ)
     by_cases hve : validPairs = ∅
     · rw [hve, Finset.biUnion_empty, Finset.card_empty]
       exact Fintype.card_pos_iff.mpr ⟨fun _ ↦ ⟨0, hN₂⟩⟩
-    · have hv_ne : validPairs.Nonempty := Finset.nonempty_iff_ne_empty.mpr hve
+    · have hv_ne : validPairs.Nonempty := Finset.ne_empty_iff_nonempty.mp hve
       have hmul_lt : 2 ^ (N₁ + N₂) * (∑ p ∈ validPairs, (badFor p).card) <
           validPairs.card * Fintype.card Ω := by
         rw [Finset.mul_sum]
@@ -1048,7 +1052,7 @@ theorem exists_hall_defect_matching {L R : Type*} [Fintype L] [Finite R]
     intro S
     by_cases hSe : S = ∅
     · subst hSe; simp
-    · obtain ⟨u₀, hu₀⟩ := Finset.nonempty_iff_ne_empty.mpr hSe
+    · obtain ⟨u₀, hu₀⟩ := Finset.ne_empty_iff_nonempty.mp hSe
       let imgR : Finset R := Finset.univ.filter fun v : R ↦ ∃ u ∈ S, E u v
       have hcard_eq : (Finset.univ.filter fun y : R ⊕ Fin d ↦ ∃ u ∈ S, E' u y).card =
           imgR.card + d := by

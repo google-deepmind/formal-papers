@@ -132,7 +132,7 @@ private lemma sum_sq_fin_cauchy_schwarz {k : ℕ} (x : Fin k → ℝ) :
   simpa [mul_comm] using h
 
 private lemma sum_fin_two_support {k : ℕ} (hk : 2 ≤ k) (f : Fin k → ℝ)
-    (hf : ∀ i : Fin k, i.1 ≠ 0 → i.1 ≠ 1 → f i = 0) :
+    (hf : ∀ i : Fin k, i.val ≠ 0 → i.val ≠ 1 → f i = 0) :
     ∑ i : Fin k, f i = f ⟨0, by omega⟩ + f ⟨1, by omega⟩ := by
   have h1mem : (⟨1, by omega⟩ : Fin k) ∈ Finset.univ.erase ⟨0, by omega⟩ := by simp [Fin.ext_iff]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ ⟨0, by omega⟩),
@@ -151,7 +151,7 @@ theorem posDef_equicorrMatrix_iff {k : ℕ} (hk : 2 ≤ k) (ρ : ℝ) :
     linarith
   constructor
   · intro hpos
-    let e01 : Fin k → ℝ := fun i ↦ if i.1 = 0 then 1 else if i.1 = 1 then -1 else 0
+    let e01 : Fin k → ℝ := fun i ↦ if i.val = 0 then 1 else if i.val = 1 then -1 else 0
     have he01_ne : e01 ≠ 0 := fun h0 ↦ by simpa [e01] using congrFun h0 ⟨0, by omega⟩
     have hq1 : 0 < quadForm (equicorrMatrix k ρ) e01 := quadForm_pos_of_posDef hpos he01_ne
     rw [quadForm_equicorrMatrix] at hq1
@@ -362,20 +362,20 @@ theorem equicorrSeq_pos {k : ℕ} {ρ : ℝ} (h1 : ρ < 1) (h2 : 0 < 1 + ((k : �
 entries in every row. -/
 noncomputable def equicorrInvLowerChol (k : ℕ) (ρ : ℝ) : Matrix (Fin k) (Fin k) ℝ :=
   Matrix.of fun i j ↦
-    if j.1 = i.1 then
-      Real.sqrt (equicorrSeq ρ ((i.1 : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (i.1 : ℤ)))
-    else if j.1 < i.1 then
-      -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.1 : ℤ) - 1) * equicorrSeq ρ (i.1 : ℤ))
+    if j.val = i.val then
+      Real.sqrt (equicorrSeq ρ ((i.val : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (i.val : ℤ)))
+    else if j.val < i.val then
+      -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.val : ℤ) - 1) * equicorrSeq ρ (i.val : ℤ))
     else
       0
 
 /-- Definitional equation for `PaperLib.OrthantQuadraticProgram.equicorrInvLowerChol`. -/
 theorem equicorrInvLowerChol_def (k : ℕ) (ρ : ℝ) :
     equicorrInvLowerChol k ρ = Matrix.of fun i j ↦
-      if j.1 = i.1 then
-        Real.sqrt (equicorrSeq ρ ((i.1 : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (i.1 : ℤ)))
-      else if j.1 < i.1 then
-        -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.1 : ℤ) - 1) * equicorrSeq ρ (i.1 : ℤ))
+      if j.val = i.val then
+        Real.sqrt (equicorrSeq ρ ((i.val : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (i.val : ℤ)))
+      else if j.val < i.val then
+        -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.val : ℤ) - 1) * equicorrSeq ρ (i.val : ℤ))
       else
         0 := by
   rfl
@@ -383,22 +383,22 @@ theorem equicorrInvLowerChol_def (k : ℕ) (ρ : ℝ) :
 /-- `equicorrInvLowerChol k ρ` is lower triangular: entries above the diagonal vanish. -/
 theorem equicorrInvLowerChol_apply_of_lt (k : ℕ) (ρ : ℝ) {i j : Fin k} (hij : i < j) :
     equicorrInvLowerChol k ρ i j = 0 := by
-  have hne : j.1 ≠ i.1 := Nat.ne_of_gt hij
-  have hnotlt : ¬ j.1 < i.1 := Nat.not_lt_of_gt hij
+  have hne : j.val ≠ i.val := Nat.ne_of_gt hij
+  have hnotlt : ¬ j.val < i.val := Nat.not_lt_of_gt hij
   simp only [equicorrInvLowerChol, of_apply, hne, hnotlt, ↓reduceIte]
 
 /-- Diagonal entry formula for `equicorrInvLowerChol k ρ`. -/
 theorem equicorrInvLowerChol_apply_diag (k : ℕ) (ρ : ℝ) (i : Fin k) :
     equicorrInvLowerChol k ρ i i =
-      Real.sqrt (equicorrSeq ρ ((i.1 : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (i.1 : ℤ))) := by
+      Real.sqrt (equicorrSeq ρ ((i.val : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (i.val : ℤ))) := by
   simp only [equicorrInvLowerChol, of_apply, ↓reduceIte]
 
 /-- Strictly below-diagonal entry formula for `equicorrInvLowerChol k ρ`. -/
 theorem equicorrInvLowerChol_apply_of_gt (k : ℕ) (ρ : ℝ) {i j : Fin k} (hji : j < i) :
     equicorrInvLowerChol k ρ i j =
-      -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.1 : ℤ) - 1) * equicorrSeq ρ (i.1 : ℤ)) := by
-  have hne : j.1 ≠ i.1 := Nat.ne_of_lt hji
-  have hlt : j.1 < i.1 := hji
+      -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.val : ℤ) - 1) * equicorrSeq ρ (i.val : ℤ)) := by
+  have hne : j.val ≠ i.val := Nat.ne_of_lt hji
+  have hlt : j.val < i.val := hji
   simp only [equicorrInvLowerChol, of_apply, hne, hlt, ↓reduceIte]
 
 /-- Every diagonal entry of `equicorrInvLowerChol k ρ` is strictly positive in the
@@ -407,8 +407,8 @@ theorem equicorrInvLowerChol_diag_pos {k : ℕ} {ρ : ℝ} (h1 : ρ < 1)
     (h2 : 0 < 1 + ((k : ℝ) - 1) * ρ) (i : Fin k) :
     0 < equicorrInvLowerChol k ρ i i := by
   rw [equicorrInvLowerChol_apply_diag]
-  have hp1 : 0 < equicorrSeq ρ ((i.1 : ℤ) - 1) := equicorrSeq_pos h1 h2 (by omega) (by omega)
-  have hp2 : 0 < equicorrSeq ρ (i.1 : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
+  have hp1 : 0 < equicorrSeq ρ ((i.val : ℤ) - 1) := equicorrSeq_pos h1 h2 (by omega) (by omega)
+  have hp2 : 0 < equicorrSeq ρ (i.val : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
   exact Real.sqrt_pos.mpr (div_pos hp1 (mul_pos (by linarith) hp2))
 
 /-- All entries strictly below the diagonal in row `i` of `equicorrInvLowerChol k ρ` are equal. -/
@@ -419,15 +419,15 @@ theorem equicorrInvLowerChol_below_diag_const (k : ℕ) (ρ : ℝ) {i j₁ j₂ 
 
 private lemma equicorr_telescope_sum {k : ℕ} {ρ : ℝ} (h1 : ρ < 1)
     (h2 : 0 < 1 + ((k : ℝ) - 1) * ρ) (v : Fin k) :
-    ∑ m ∈ Finset.Ico (v.1 + 1) k,
+    ∑ m ∈ Finset.Ico (v.val + 1) k,
         ρ ^ 2 / ((1 - ρ) * equicorrSeq ρ ((m : ℤ) - 1) * equicorrSeq ρ (m : ℤ)) =
-      (ρ / (1 - ρ)) * (1 / equicorrSeq ρ (v.1 : ℤ) - 1 / equicorrSeq ρ ((k : ℤ) - 1)) := by
+      (ρ / (1 - ρ)) * (1 / equicorrSeq ρ (v.val : ℤ) - 1 / equicorrSeq ρ ((k : ℤ) - 1)) := by
   have h1ρ : 1 - ρ ≠ 0 := by linarith
-  have hterm : ∀ m ∈ Finset.Ico (v.1 + 1) k,
+  have hterm : ∀ m ∈ Finset.Ico (v.val + 1) k,
       ρ ^ 2 / ((1 - ρ) * equicorrSeq ρ ((m : ℤ) - 1) * equicorrSeq ρ (m : ℤ)) =
         (ρ / (1 - ρ)) * (1 / equicorrSeq ρ ((m : ℤ) - 1) - 1 / equicorrSeq ρ (m : ℤ)) := by
     intro m hm
-    have : v.1 + 1 ≤ m := (Finset.mem_Ico.mp hm).1
+    have : v.val + 1 ≤ m := (Finset.mem_Ico.mp hm).1
     have hm2 : m < k := (Finset.mem_Ico.mp hm).2
     have hp1 : 0 < equicorrSeq ρ ((m : ℤ) - 1) := equicorrSeq_pos h1 h2 (by omega) (by omega)
     have hp2 : 0 < equicorrSeq ρ (m : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
@@ -439,11 +439,11 @@ private lemma equicorr_telescope_sum {k : ℕ} {ρ : ℝ} (h1 : ρ < 1)
     linear_combination -ρ * hdiff
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
   congr 1
-  have hle : v.1 + 1 ≤ k := Nat.succ_le_of_lt v.2
-  have htele : ∀ n : ℕ, v.1 + 1 ≤ n →
-      ∑ m ∈ Finset.Ico (v.1 + 1) n,
+  have hle : v.val + 1 ≤ k := Nat.succ_le_of_lt v.isLt
+  have htele : ∀ n : ℕ, v.val + 1 ≤ n →
+      ∑ m ∈ Finset.Ico (v.val + 1) n,
         (1 / equicorrSeq ρ ((m : ℤ) - 1) - 1 / equicorrSeq ρ (m : ℤ)) =
-      1 / equicorrSeq ρ (v.1 : ℤ) - 1 / equicorrSeq ρ ((n : ℤ) - 1) := by
+      1 / equicorrSeq ρ (v.val : ℤ) - 1 / equicorrSeq ρ ((n : ℤ) - 1) := by
     intro n hn
     induction n, hn using Nat.le_induction with
     | base =>
@@ -471,7 +471,7 @@ theorem transpose_mul_self_equicorrInvLowerChol {k : ℕ} {ρ : ℝ} (h1 : ρ < 
     have hsplit :
         ∑ m : Fin k, (equicorrInvLowerChol k ρ)ᵀ u m * equicorrInvLowerChol k ρ m v =
           equicorrInvLowerChol k ρ v u * equicorrInvLowerChol k ρ v v +
-          ∑ m ∈ Finset.Ico (v.1 + 1) k,
+          ∑ m ∈ Finset.Ico (v.val + 1) k,
             ρ ^ 2 / ((1 - ρ) * equicorrSeq ρ ((m : ℤ) - 1) * equicorrSeq ρ (m : ℤ)) := by
       have hsub : ∑ m : Fin k, equicorrInvLowerChol k ρ m u * equicorrInvLowerChol k ρ m v =
           ∑ m ∈ Finset.univ.filter (fun m : Fin k ↦ v ≤ m),
@@ -484,20 +484,20 @@ theorem transpose_mul_self_equicorrInvLowerChol {k : ℕ} {ρ : ℝ} (h1 : ρ < 
       have hv_mem : v ∈ Finset.univ.filter (fun m : Fin k ↦ v ≤ m) := by simp
       rw [← Finset.add_sum_erase _ _ hv_mem]
       congr 1
-      refine Finset.sum_bij (fun (m : Fin k) _ ↦ m.1) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun (m : Fin k) _ ↦ m.val) ?_ ?_ ?_ ?_
       · intro m hm
         have hmne : m ≠ v := (Finset.mem_erase.mp hm).1
         have hmle : v ≤ m := (Finset.mem_filter.mp (Finset.mem_erase.mp hm).2).2
-        have hlt : v.1 < m.1 := lt_of_le_of_ne hmle (fun h ↦ hmne (Fin.ext h.symm))
-        exact Finset.mem_Ico.mpr ⟨Nat.succ_le_of_lt hlt, m.2⟩
+        have hlt : v.val < m.val := lt_of_le_of_ne hmle (fun h ↦ hmne (Fin.ext h.symm))
+        exact Finset.mem_Ico.mpr ⟨Nat.succ_le_of_lt hlt, m.isLt⟩
       · intro m₁ _ m₂ _ h; exact Fin.ext h
       · intro n hn
-        have hn1 : v.1 + 1 ≤ n := (Finset.mem_Ico.mp hn).1
+        have hn1 : v.val + 1 ≤ n := (Finset.mem_Ico.mp hn).1
         have hn2 : n < k := (Finset.mem_Ico.mp hn).2
         refine ⟨⟨n, hn2⟩, ?_, rfl⟩
         rw [Finset.mem_erase, Finset.mem_filter]
         refine ⟨fun h ↦ ?_, Finset.mem_univ _, Nat.le_of_succ_le hn1⟩
-        have hv : n = v.1 := congrArg Fin.val h
+        have hv : n = v.val := congrArg Fin.val h
         omega
       · intro m hm
         have hmne : m ≠ v := (Finset.mem_erase.mp hm).1
@@ -505,17 +505,17 @@ theorem transpose_mul_self_equicorrInvLowerChol {k : ℕ} {ρ : ℝ} (h1 : ρ < 
         have hvlt : v < m := lt_of_le_of_ne hmle hmne.symm
         have hult : u < m := lt_of_le_of_lt huv hvlt
         rw [equicorrInvLowerChol_apply_of_gt k ρ hult, equicorrInvLowerChol_apply_of_gt k ρ hvlt]
-        have hp1 : 0 < equicorrSeq ρ ((m.1 : ℤ) - 1) :=
+        have hp1 : 0 < equicorrSeq ρ ((m.val : ℤ) - 1) :=
           equicorrSeq_pos h1 h2 (by omega) (by omega)
-        have hp2 : 0 < equicorrSeq ρ (m.1 : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
-        have hprod : 0 ≤ (1 - ρ) * equicorrSeq ρ ((m.1 : ℤ) - 1) * equicorrSeq ρ (m.1 : ℤ) :=
+        have hp2 : 0 < equicorrSeq ρ (m.val : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
+        have hprod : 0 ≤ (1 - ρ) * equicorrSeq ρ ((m.val : ℤ) - 1) * equicorrSeq ρ (m.val : ℤ) :=
           mul_nonneg (mul_nonneg h1ρ_pos.le hp1.le) hp2.le
         rw [div_mul_div_comm, Real.mul_self_sqrt hprod]
         ring
     rw [hsplit, equicorr_telescope_sum h1 h2 v]
-    have hp_vm1 : 0 < equicorrSeq ρ ((v.1 : ℤ) - 1) :=
+    have hp_vm1 : 0 < equicorrSeq ρ ((v.val : ℤ) - 1) :=
       equicorrSeq_pos h1 h2 (by omega) (by omega)
-    have hp_v : 0 < equicorrSeq ρ (v.1 : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
+    have hp_v : 0 < equicorrSeq ρ (v.val : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
     have hp_k : equicorrSeq ρ ((k : ℤ) - 1) = 1 + ((k : ℝ) - 1) * ρ := by simp [equicorrSeq]
     rw [hp_k]
     rcases eq_or_lt_of_le huv with rfl | hlt
@@ -523,9 +523,9 @@ theorem transpose_mul_self_equicorrInvLowerChol {k : ℕ} {ρ : ℝ} (h1 : ρ < 
         Real.mul_self_sqrt (div_nonneg hp_vm1.le (mul_nonneg h1ρ_pos.le hp_v.le)),
         Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply_eq]
       simp only [of_apply, smul_eq_mul, mul_one]
-      have hp_v_ne : equicorrSeq ρ (u.1 : ℤ) ≠ 0 := hp_v.ne'
+      have hp_v_ne : equicorrSeq ρ (u.val : ℤ) ≠ 0 := hp_v.ne'
       have : 1 + ((k : ℝ) - 1) * ρ ≠ 0 := h2.ne'
-      have hrel : equicorrSeq ρ ((u.1 : ℤ) - 1) = equicorrSeq ρ (u.1 : ℤ) - ρ := by
+      have hrel : equicorrSeq ρ ((u.val : ℤ) - 1) = equicorrSeq ρ (u.val : ℤ) - ρ := by
         simp only [equicorrSeq, Int.cast_sub, Int.cast_natCast, Int.cast_one]; ring
       rw [hrel]
       field_simp
@@ -535,21 +535,21 @@ theorem transpose_mul_self_equicorrInvLowerChol {k : ℕ} {ρ : ℝ} (h1 : ρ < 
       rw [Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply_ne hne]
       simp only [of_apply, smul_eq_mul, mul_zero, mul_one, zero_sub]
       have hterm_prod :
-          -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((v.1 : ℤ) - 1) * equicorrSeq ρ (v.1 : ℤ)) *
-            Real.sqrt (equicorrSeq ρ ((v.1 : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (v.1 : ℤ))) =
-          -ρ / ((1 - ρ) * equicorrSeq ρ (v.1 : ℤ)) := by
+          -ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((v.val : ℤ) - 1) * equicorrSeq ρ (v.val : ℤ)) *
+            Real.sqrt (equicorrSeq ρ ((v.val : ℤ) - 1) / ((1 - ρ) * equicorrSeq ρ (v.val : ℤ))) =
+          -ρ / ((1 - ρ) * equicorrSeq ρ (v.val : ℤ)) := by
         rw [Real.sqrt_mul (mul_nonneg h1ρ_pos.le hp_vm1.le),
           Real.sqrt_mul h1ρ_pos.le, Real.sqrt_div hp_vm1.le, Real.sqrt_mul h1ρ_pos.le]
         have hs1 : Real.sqrt (1 - ρ) ≠ 0 := (Real.sqrt_pos.mpr h1ρ_pos).ne'
-        have hs2 : Real.sqrt (equicorrSeq ρ ((v.1 : ℤ) - 1)) ≠ 0 := (Real.sqrt_pos.mpr hp_vm1).ne'
-        have hs3 : Real.sqrt (equicorrSeq ρ (v.1 : ℤ)) ≠ 0 := (Real.sqrt_pos.mpr hp_v).ne'
+        have hs2 : Real.sqrt (equicorrSeq ρ ((v.val : ℤ) - 1)) ≠ 0 := (Real.sqrt_pos.mpr hp_vm1).ne'
+        have hs3 : Real.sqrt (equicorrSeq ρ (v.val : ℤ)) ≠ 0 := (Real.sqrt_pos.mpr hp_v).ne'
         have hsq1 : Real.sqrt (1 - ρ) ^ 2 = 1 - ρ := Real.sq_sqrt h1ρ_pos.le
-        have hsq3 : Real.sqrt (equicorrSeq ρ (v.1 : ℤ)) ^ 2 = equicorrSeq ρ (v.1 : ℤ) :=
+        have hsq3 : Real.sqrt (equicorrSeq ρ (v.val : ℤ)) ^ 2 = equicorrSeq ρ (v.val : ℤ) :=
           Real.sq_sqrt hp_v.le
         field_simp
         rw [hsq1, hsq3]
       rw [hterm_prod]
-      have hp_v_ne : equicorrSeq ρ (v.1 : ℤ) ≠ 0 := hp_v.ne'
+      have hp_v_ne : equicorrSeq ρ (v.val : ℤ) ≠ 0 := hp_v.ne'
       have : 1 + ((k : ℝ) - 1) * ρ ≠ 0 := h2.ne'
       field_simp
       ring
@@ -568,20 +568,21 @@ theorem transpose_mul_self_equicorrInvLowerChol {k : ℕ} {ρ : ℝ} (h1 : ρ < 
     exact hkey v u hvu
 
 private lemma card_filter_lt_fin {k : ℕ} (i : Fin k) :
-    (Finset.univ.filter (fun j : Fin k ↦ j < i)).card = i.1 := by
-  have hbij : (Finset.univ.filter (fun j : Fin k ↦ j < i)).card = (Finset.range i.1).card := by
-    refine Finset.card_bij (fun (j : Fin k) _ ↦ j.1)
+    (Finset.univ.filter (fun j : Fin k ↦ j < i)).card = i.val := by
+  have hbij : (Finset.univ.filter (fun j : Fin k ↦ j < i)).card = (Finset.range i.val).card := by
+    refine Finset.card_bij (fun (j : Fin k) _ ↦ j.val)
       (fun _ hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
       (fun _ _ _ _ h ↦ Fin.ext h) (fun n hn ↦ ?_)
-    have hn' : n < i.1 := Finset.mem_range.mp hn
-    exact ⟨⟨n, lt_trans hn' i.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hn'⟩, rfl⟩
+    have hn' : n < i.val := Finset.mem_range.mp hn
+    exact ⟨⟨n, lt_trans hn' i.isLt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hn'⟩, rfl⟩
   rw [hbij, Finset.card_range]
 
 private lemma equicorrInvLowerChol_row_sum (k : ℕ) (ρ : ℝ) (i : Fin k) :
     (equicorrInvLowerChol k ρ *ᵥ (fun _ ↦ 1)) i =
       equicorrInvLowerChol k ρ i i +
-        (i.1 : ℝ) *
-          (-ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.1 : ℤ) - 1) * equicorrSeq ρ (i.1 : ℤ))) := by
+        (i.val : ℝ) *
+          (-ρ / Real.sqrt ((1 - ρ) * equicorrSeq ρ ((i.val : ℤ) -
+              1) * equicorrSeq ρ (i.val : ℤ))) := by
   simp only [mulVec, dotProduct, mul_one]
   have hsub : ∑ j : Fin k, equicorrInvLowerChol k ρ i j =
       ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j ≤ i), equicorrInvLowerChol k ρ i j :=
@@ -604,17 +605,17 @@ private lemma equicorrInvLowerChol_row_sum (k : ℕ) (ρ : ℝ) (i : Fin k) :
 theorem equicorrInvLowerChol_mulVec_ones {k : ℕ} {ρ : ℝ} (h1 : ρ < 1)
     (h2 : 0 < 1 + ((k : ℝ) - 1) * ρ) (i : Fin k) :
     (equicorrInvLowerChol k ρ *ᵥ (fun _ ↦ 1)) i =
-      Real.sqrt ((1 - ρ) / (equicorrSeq ρ ((i.1 : ℤ) - 1) * equicorrSeq ρ (i.1 : ℤ))) := by
+      Real.sqrt ((1 - ρ) / (equicorrSeq ρ ((i.val : ℤ) - 1) * equicorrSeq ρ (i.val : ℤ))) := by
   have h1ρ_pos : 0 < 1 - ρ := by linarith
-  have hp1 : 0 < equicorrSeq ρ ((i.1 : ℤ) - 1) := equicorrSeq_pos h1 h2 (by omega) (by omega)
-  have hp2 : 0 < equicorrSeq ρ (i.1 : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
+  have hp1 : 0 < equicorrSeq ρ ((i.val : ℤ) - 1) := equicorrSeq_pos h1 h2 (by omega) (by omega)
+  have hp2 : 0 < equicorrSeq ρ (i.val : ℤ) := equicorrSeq_pos h1 h2 (by omega) (by omega)
   rw [equicorrInvLowerChol_row_sum, equicorrInvLowerChol_apply_diag,
     Real.sqrt_div hp1.le, Real.sqrt_mul h1ρ_pos.le,
     Real.sqrt_mul (mul_nonneg h1ρ_pos.le hp1.le), Real.sqrt_mul h1ρ_pos.le,
     Real.sqrt_div h1ρ_pos.le, Real.sqrt_mul hp1.le]
   have hs1 : Real.sqrt (1 - ρ) ≠ 0 := (Real.sqrt_pos.mpr h1ρ_pos).ne'
-  have hs2 : Real.sqrt (equicorrSeq ρ ((i.1 : ℤ) - 1)) ≠ 0 := (Real.sqrt_pos.mpr hp1).ne'
-  have hs3 : Real.sqrt (equicorrSeq ρ (i.1 : ℤ)) ≠ 0 := (Real.sqrt_pos.mpr hp2).ne'
+  have hs2 : Real.sqrt (equicorrSeq ρ ((i.val : ℤ) - 1)) ≠ 0 := (Real.sqrt_pos.mpr hp1).ne'
+  have hs3 : Real.sqrt (equicorrSeq ρ (i.val : ℤ)) ≠ 0 := (Real.sqrt_pos.mpr hp2).ne'
   field_simp
   rw [Real.sq_sqrt h1ρ_pos.le, Real.sq_sqrt hp1.le]
   simp only [equicorrSeq, Int.cast_sub, Int.cast_natCast, Int.cast_one]
@@ -625,11 +626,12 @@ diagonal and below-diagonal entries: `(C *ᵥ 1) i = C i i + i * C i 0` (for `i 
 theorem equicorrInvLowerChol_mulVec_ones_eq_add (k : ℕ) (ρ : ℝ) (i : Fin k) :
     (equicorrInvLowerChol k ρ *ᵥ (fun _ ↦ 1)) i =
       equicorrInvLowerChol k ρ i i +
-        if h : 0 < i.1 then (i.1 : ℝ) * equicorrInvLowerChol k ρ i ⟨0, lt_trans h i.2⟩ else 0 := by
+        if h : 0 < i.val then
+            (i.val : ℝ) * equicorrInvLowerChol k ρ i ⟨0, lt_trans h i.isLt⟩ else 0 := by
   rw [equicorrInvLowerChol_row_sum]
   split_ifs with hi0
-  · rw [equicorrInvLowerChol_apply_of_gt k ρ (j := ⟨0, lt_trans hi0 i.2⟩) hi0]
-  · have hi : i.1 = 0 := by omega
+  · rw [equicorrInvLowerChol_apply_of_gt k ρ (j := ⟨0, lt_trans hi0 i.isLt⟩) hi0]
+  · have hi : i.val = 0 := by omega
     simp [hi]
 
 /-- Every row sum `(equicorrInvLowerChol k ρ *ᵥ 1) i` is strictly positive in the positive-definite
@@ -842,10 +844,10 @@ theorem orthantQPMinimizer_and_activeSet_corrMatrix2_of_le {ρ s : ℝ} (hlo : -
   have hsub1 : (corrMatrix2 ρ).submatrix (↑· : ({0} : Finset (Fin 2)) → Fin 2)
       (↑· : ({0} : Finset (Fin 2)) → Fin 2) = 1 := by
     ext x y
-    have hxy : x = y := Subtype.ext ((Finset.mem_singleton.mp x.2).trans
-      (Finset.mem_singleton.mp y.2).symm)
+    have hxy : x = y := Subtype.ext ((Finset.mem_singleton.mp x.property).trans
+      (Finset.mem_singleton.mp y.property).symm)
     subst hxy; simp [corrMatrix2_apply]
-  have hj_eq_one : ∀ j : ↥({0} : Finset (Fin 2))ᶜ, j.1 = 1 := by
+  have hj_eq_one : ∀ j : ↥({0} : Finset (Fin 2))ᶜ, j.val = 1 := by
     rintro ⟨v, hv⟩
     have hjne : v ≠ 0 := by simpa using Finset.mem_compl.mp hv
     fin_cases v
@@ -854,11 +856,11 @@ theorem orthantQPMinimizer_and_activeSet_corrMatrix2_of_le {ρ s : ℝ} (hlo : -
   have hcert := eq_orthantQPMinimizer_and_activeSet_of_block (posDef_corrMatrix2 hlo hhi)
     (a := ![1, s]) (x := ![1, ρ]) {0}
     (fun i hi ↦ by rw [Finset.mem_singleton.mp hi]; rfl)
-    (fun i ↦ by rw [hsub1, inv_one, one_mulVec]; simp [Finset.mem_singleton.mp i.2])
+    (fun i ↦ by rw [hsub1, inv_one, one_mulVec]; simp [Finset.mem_singleton.mp i.property])
     (fun j ↦ by
       rw [hsub1, inv_one, one_mulVec]
-      change (![1, ρ] : Fin 2 → ℝ) j.1 =
-        ∑ i : ({0} : Finset (Fin 2)), corrMatrix2 ρ j.1 i.1 * (![1, s] : Fin 2 → ℝ) i.1
+      change (![1, ρ] : Fin 2 → ℝ) j.val =
+        ∑ i : ({0} : Finset (Fin 2)), corrMatrix2 ρ j.val i.val * (![1, s] : Fin 2 → ℝ) i.val
       rw [Finset.univ_unique (α := ({0} : Finset (Fin 2))), Finset.sum_singleton]
       simp [hj_eq_one j, corrMatrix2_apply])
     (fun j ↦ by simpa [hj_eq_one j] using hsρ)

@@ -76,8 +76,9 @@ private def induceSubsetIso {V : Type*} (G : SimpleGraph V) {T : Finset V}
     (S' : Finset (T : Set V)) :
     (G.induce (T : Set V)).induce (S' : Set (T : Set V)) ≃g
       G.induce ((S'.map (Function.Embedding.subtype _)) : Set V) where
-  toFun x := ⟨x.1.1, mem_map_subtype_iff.mpr ⟨x.1.2, x.2⟩⟩
-  invFun y := ⟨⟨y.1, (mem_map_subtype_iff.mp y.2).1⟩, (mem_map_subtype_iff.mp y.2).2⟩
+  toFun x := ⟨x.val.val, mem_map_subtype_iff.mpr ⟨x.val.property, x.property⟩⟩
+  invFun y := ⟨⟨y.val, (mem_map_subtype_iff.mp y.property).1⟩,
+    (mem_map_subtype_iff.mp y.property).2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := fun {_ _} ↦ Iff.rfl
@@ -210,11 +211,11 @@ private theorem inducedSubgraphCount_induce_eq_card_filter (H : SimpleGraph U) (
     refine ⟨by rw [Finset.card_map, hS'.1], ?_, ⟨φ.trans (induceSubsetIso G S')⟩⟩
     intro x hx
     obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-    exact y.2
+    exact y.property
   · intro S hS
     simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and] at hS
     let S' : Finset (T : Set V) := S.attach.map
-      ⟨fun x ↦ ⟨x.1, hS.2.1 x.2⟩, fun _ _ hxy ↦ Subtype.ext (Subtype.mk.inj hxy)⟩
+      ⟨fun x ↦ ⟨x.val, hS.2.1 x.property⟩, fun _ _ hxy ↦ Subtype.ext (Subtype.mk.inj hxy)⟩
     have hmap : S'.map (Function.Embedding.subtype _) = S := by
       ext x
       simp only [S', Finset.mem_map, Finset.mem_attach, Function.Embedding.coe_subtype,
@@ -733,7 +734,7 @@ private lemma inducedSubgraphCount_top_fin_two_pathGraph_three :
         toEquiv := e
         map_rel_iff' := fun {a b} ↦ by
           refine ⟨fun h heq ↦ SimpleGraph.ne_of_adj _ h (congrArg e heq), fun hne ↦ ?_⟩
-          exact hadj (e a).1 (e a).2 (e b).1 (e b).2
+          exact hadj (e a).val (e a).property (e b).val (e b).property
             (fun heq ↦ hne (e.injective (Subtype.ext heq)))
       }⟩
   rw [Finset.filter_congr hiff]

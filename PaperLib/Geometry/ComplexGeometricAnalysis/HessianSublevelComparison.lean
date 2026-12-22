@@ -45,6 +45,11 @@ compact Kähler manifold $(M, \sigma)$ of complex dimension $n$:
 * `TauCeti.eq_const_of_wedgePowerRatio_perturbedForm_eq`
 * `TauCeti.eq_of_wedgePowerRatio_perturbedForm_eq_of_sSup_eq_zero`
 * `OnePoint.fubiniStudy_sublevel_comparison_witness`
+
+## References
+
+* Bin Guo, Duong H. Phong, Freid Tong, *Stability estimates for the complex Monge-Amp\`ere and
+  Hessian equations*, arXiv:2106.03913 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

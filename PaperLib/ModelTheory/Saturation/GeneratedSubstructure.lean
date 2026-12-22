@@ -109,11 +109,11 @@ theorem mem_closure_range_iff_exists_term {I : Type*} (a : I → M) {x : M} :
   rw [Substructure.mem_closure_iff_exists_term]
   constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨t.relabel (fun s ↦ Classical.choose s.2), ?_⟩
+    refine ⟨t.relabel (fun s ↦ Classical.choose s.property), ?_⟩
     rw [Term.realize_relabel]
     congr 1
     ext s
-    exact Classical.choose_spec s.2
+    exact Classical.choose_spec s.property
   · rintro ⟨t, rfl⟩
     refine ⟨t.relabel (rangeFactorization a), ?_⟩
     rw [Term.realize_relabel]
@@ -144,16 +144,16 @@ $t \in L.\mathrm{Term}\;I$ with $t^M(a) = x$ at $b$. -/
 noncomputable def QFEquivalentOnTuples.closureRangeMap {I : Type*} (a : I → M) (b : I → N)
     (x : Substructure.closure L (range a)) :
     Substructure.closure L (range b) :=
-  let t : L.Term I := Classical.choose ((mem_closure_range_iff_exists_term a).mp x.2)
+  let t : L.Term I := Classical.choose ((mem_closure_range_iff_exists_term a).mp x.property)
   ⟨t.realize b, (mem_closure_range_iff_exists_term b).mpr ⟨t, rfl⟩⟩
 
 /-- Definitional equality for `QFEquivalentOnTuples.closureRangeMap`. -/
 theorem QFEquivalentOnTuples.closureRangeMap_def {I : Type*} (a : I → M) (b : I → N)
     (x : Substructure.closure L (range a)) :
     QFEquivalentOnTuples.closureRangeMap a b x =
-      ⟨(Classical.choose ((mem_closure_range_iff_exists_term a).mp x.2)).realize b,
+      ⟨(Classical.choose ((mem_closure_range_iff_exists_term a).mp x.property)).realize b,
         (mem_closure_range_iff_exists_term b).mpr
-          ⟨Classical.choose ((mem_closure_range_iff_exists_term a).mp x.2), rfl⟩⟩ :=
+          ⟨Classical.choose ((mem_closure_range_iff_exists_term a).mp x.property), rfl⟩⟩ :=
   rfl
 
 /-- `FirstOrder.Language.QFEquivalentOnTuples.closureRangeMap` from a tuple $a$ to itself is the
@@ -162,7 +162,7 @@ identity on $\langle \mathrm{range}(a) \rangle_M$. -/
 theorem QFEquivalentOnTuples.closureRangeMap_self {I : Type*} (a : I → M)
     (x : Substructure.closure L (range a)) :
     QFEquivalentOnTuples.closureRangeMap a a x = x :=
-  Subtype.ext (Classical.choose_spec ((mem_closure_range_iff_exists_term a).mp x.2))
+  Subtype.ext (Classical.choose_spec ((mem_closure_range_iff_exists_term a).mp x.property))
 
 /-- Under quantifier-free equivalence $(M, a) \equiv_0 (N, b)$,
 `FirstOrder.Language.QFEquivalentOnTuples.closureRangeMap` sends any element
@@ -170,11 +170,11 @@ $x \in \langle \mathrm{range}(a) \rangle_M$ represented by $t^M(a) = x$ to $t^N(
 of the choice of representing term $t$. -/
 theorem QFEquivalentOnTuples.closureRangeMap_apply_term {I : Type*} {a : I → M} {b : I → N}
     (h : L.QFEquivalentOnTuples a b) (x : Substructure.closure L (range a)) (t : L.Term I)
-    (ht : t.realize a = x.1) :
+    (ht : t.realize a = x.val) :
     (QFEquivalentOnTuples.closureRangeMap a b x : N) = t.realize b := by
-  have hspec : (Classical.choose ((mem_closure_range_iff_exists_term a).mp x.2)).realize a =
+  have hspec : (Classical.choose ((mem_closure_range_iff_exists_term a).mp x.property)).realize a =
       t.realize a :=
-    (Classical.choose_spec ((mem_closure_range_iff_exists_term a).mp x.2)).trans ht.symm
+    (Classical.choose_spec ((mem_closure_range_iff_exists_term a).mp x.property)).trans ht.symm
   exact (h.term_realize_eq_iff _ t).mp hspec
 
 private lemma substructure_coe_funMap_apply {P : Type*} [L.Structure P]
@@ -196,20 +196,20 @@ noncomputable def QFEquivalentOnTuples.closureRangeEquiv {I : Type*} {a : I → 
   toFun := QFEquivalentOnTuples.closureRangeMap a b
   invFun := QFEquivalentOnTuples.closureRangeMap b a
   left_inv x := by
-    obtain ⟨t, ht⟩ := (mem_closure_range_iff_exists_term a).mp x.2
+    obtain ⟨t, ht⟩ := (mem_closure_range_iff_exists_term a).mp x.property
     apply Subtype.ext
     rw [h.symm.closureRangeMap_apply_term (QFEquivalentOnTuples.closureRangeMap a b x) t
       (h.closureRangeMap_apply_term x t ht).symm, ht]
   right_inv y := by
-    obtain ⟨t, ht⟩ := (mem_closure_range_iff_exists_term b).mp y.2
+    obtain ⟨t, ht⟩ := (mem_closure_range_iff_exists_term b).mp y.property
     apply Subtype.ext
     rw [h.closureRangeMap_apply_term (QFEquivalentOnTuples.closureRangeMap b a y) t
       (h.symm.closureRangeMap_apply_term y t ht).symm, ht]
   map_fun' {n} f xs := by
-    choose ts hts using fun i : Fin n ↦ (mem_closure_range_iff_exists_term a).mp (xs i).2
+    choose ts hts using fun i : Fin n ↦ (mem_closure_range_iff_exists_term a).mp (xs i).property
     apply Subtype.ext
     have hfun :
-        (Term.func f ts).realize a = (funMap f xs : Substructure.closure L (range a)).1 := by
+        (Term.func f ts).realize a = (funMap f xs : Substructure.closure L (range a)).val := by
       rw [substructure_coe_funMap_apply]
       simp only [Term.realize, hts]
     rw [h.closureRangeMap_apply_term (funMap f xs) (Term.func f ts) hfun,
@@ -219,7 +219,7 @@ noncomputable def QFEquivalentOnTuples.closureRangeEquiv {I : Type*} {a : I → 
     ext i
     exact (h.closureRangeMap_apply_term (xs i) (ts i) (hts i)).symm
   map_rel' {n} R xs := by
-    choose ts hts using fun i : Fin n ↦ (mem_closure_range_iff_exists_term a).mp (xs i).2
+    choose ts hts using fun i : Fin n ↦ (mem_closure_range_iff_exists_term a).mp (xs i).property
     have h1 : (fun i ↦ (QFEquivalentOnTuples.closureRangeMap a b (xs i) : N)) =
         (fun i ↦ (ts i).realize b) := by
       ext i
@@ -249,7 +249,7 @@ theorem QFEquivalentOnTuples.closureRangeEquiv_symm_apply {I : Type*} {a : I →
 any term $t \in L.\mathrm{Term}\;I$ to $t^N(b)$. -/
 theorem QFEquivalentOnTuples.closureRangeEquiv_apply_term {I : Type*} {a : I → M} {b : I → N}
     (h : L.QFEquivalentOnTuples a b) (x : Substructure.closure L (range a)) (t : L.Term I)
-    (ht : t.realize a = x.1) :
+    (ht : t.realize a = x.val) :
     (h.closureRangeEquiv x : N) = t.realize b :=
   h.closureRangeMap_apply_term x t ht
 
@@ -257,7 +257,7 @@ theorem QFEquivalentOnTuples.closureRangeEquiv_apply_term {I : Type*} {a : I →
 $t^N(b)$ of any term $t \in L.\mathrm{Term}\;I$ to $t^M(a)$. -/
 theorem QFEquivalentOnTuples.closureRangeEquiv_symm_apply_term {I : Type*} {a : I → M} {b : I → N}
     (h : L.QFEquivalentOnTuples a b) (y : Substructure.closure L (range b)) (t : L.Term I)
-    (ht : t.realize b = y.1) :
+    (ht : t.realize b = y.val) :
     (h.closureRangeEquiv.symm y : M) = t.realize a :=
   h.symm.closureRangeMap_apply_term y t ht
 
@@ -287,7 +287,7 @@ def Substructure.equivOfSurjective {J : Type*} {a : J → M}
     (ha : Function.Surjective a) :
     M ≃[L] Substructure.closure L (range a) where
   toFun x := ⟨x, Substructure.subset_closure (ha x)⟩
-  invFun x := x.1
+  invFun x := x.val
   left_inv _ := rfl
   right_inv _ := rfl
   map_fun' _ _ := rfl
@@ -306,7 +306,7 @@ coercion to $M$. -/
 @[simp, grind =]
 theorem Substructure.equivOfSurjective_symm_apply {J : Type*} {a : J → M}
     (ha : Function.Surjective a) (x : Substructure.closure L (range a)) :
-    (Substructure.equivOfSurjective (L := L) ha).symm x = x.1 :=
+    (Substructure.equivOfSurjective (L := L) ha).symm x = x.val :=
   rfl
 
 /-- If $a, b : J \to M$ satisfy $(M, a) \equiv_0 (M, b)$ and are both surjective onto $M$, then
@@ -372,7 +372,7 @@ theorem BoundedFormula.IsQF.mapFreeVar {α β : Type*} (g : α → β) {n : ℕ}
 
 private theorem realize_restrictFreeVar_formula {α β : Type*} [DecidableEq α]
     (φ : L.Formula α) (f : ↥(BoundedFormula.freeVarFinset φ) → β)
-    {w : β → M} {v : α → M} (h : ∀ x, w (f x) = v x.1) :
+    {w : β → M} {v : α → M} (h : ∀ x, w (f x) = v x.val) :
     Formula.Realize (BoundedFormula.restrictFreeVar φ f) w ↔ φ.Realize v := by
   simpa [Formula.Realize] using
     BoundedFormula.realize_restrictFreeVar (φ := φ) (f := f) (v := w) (xs := default) v h
@@ -390,7 +390,7 @@ theorem exists_isQF_formula_of_forall_fin {I : Type*}
   let s : Finset I := BoundedFormula.freeVarFinset φ
   let e : ↥s ≃ Fin s.card := s.equivFin
   obtain ⟨ψ₀, hψ₀, hiff⟩ := hQE s.card (BoundedFormula.restrictFreeVar φ e)
-  let g : Fin s.card → I := fun k ↦ (e.symm k).1
+  let g : Fin s.card → I := fun k ↦ (e.symm k).val
   refine ⟨ψ₀.mapFreeVar g, hψ₀.mapFreeVar g, fun v ↦ ?_⟩
   rw [Formula.Realize, Formula.Realize, BoundedFormula.realize_mapFreeVar]
   exact (realize_restrictFreeVar_formula φ e (w := v ∘ g) (v := v)
@@ -451,12 +451,12 @@ theorem isLambdaHomogeneous_aleph0_iff_isUltrahomogeneous :
     have hab : L.QFEquivalentOnTuples a (f ∘ aS) :=
       (QFEquivalentOnTuples.of_embedding S.subtype aS).trans
         (QFEquivalentOnTuples.of_embedding f aS).symm
-    obtain ⟨g, hg⟩ := h (Cardinal.lt_aleph0_of_finite _) a (f ∘ aS) hab
+    obtain ⟨g, hg⟩ := h (mk_lt_aleph0 _) a (f ∘ aS) hab
     refine ⟨g, ?_⟩
     ext x
     have hx : (x : M) ∈ Substructure.closure L (range a) := by
       rw [hrange, hs]
-      exact x.2
+      exact x.property
     obtain ⟨t, ht⟩ := (mem_closure_range_iff_exists_term a).mp hx
     have htx : t.realize aS = x := Subtype.ext ((HomClass.realize_term S.subtype).symm.trans ht)
     rw [← htx, Embedding.comp_apply,
@@ -464,7 +464,7 @@ theorem isLambdaHomogeneous_aleph0_iff_isUltrahomogeneous :
       ← HomClass.realize_term g.toEmbedding]
     exact congr_arg (fun v ↦ t.realize v) hg.symm
   · intro h I hI a b hab
-    have : Finite I := Cardinal.lt_aleph0_iff_finite.mp hI
+    have : Finite I := mk_lt_aleph0_iff.mp hI
     let S : L.Substructure M := Substructure.closure L (range a)
     have hS : S.FG := Substructure.fg_closure (finite_range a)
     let f : S ↪[L] M :=

@@ -1,14 +1,15 @@
 module
 
 public import PaperLib.LinearAlgebra.Matrix.MMatrix
-public import PaperLib.Optimization.Complementarity.Basic
+public import PaperLib.Optimization.Complementarity.ColumnAdequate
 
 /-!
 # Column Representative Matrices and Extended Horizontal Linear Complementarity
 
 This module develops the inverse-nonnegativity characterization of nonsingular M-matrices,
-column-sufficient and nondegenerate matrices, coordinatewise minimum complementarity equivalences,
-horizontal and extended horizontal linear complementarity problems
+column-sufficient (`Matrix.IsColumnSufficient`, factored onto `Matrix.IsColSufficient`) and
+nondegenerate (`Matrix.IsNondegenerate`) matrices, coordinatewise minimum complementarity
+equivalences, horizontal and extended horizontal linear complementarity problems
 (`Complementarity.IsHorizontalLCPSolution` and `Complementarity.IsEHLCPSolution`), and the
 Sznajder–Gowda theory of column representative matrices (`Complementarity.columnRepresentative`,
 `Complementarity.IsColumnRepresentative`) and the column `W`, column `W₀`, and column `ND`-`W`
@@ -61,9 +62,14 @@ properties:
   `isEHLCPSolution_def`, `isEHLCPSolution_iff`, `ehlcpSolSet`, `ehlcpSolSet_def`,
   `mem_ehlcpSolSet`, `isEHLCPSolution_zero_iff_isHorizontalLCPSolution`,
   `isEHLCPSolution_one_left_iff_isLCPSolution`, `IsEHLCPSolution.inf_eq_zero_forall`.
+
+## References
+
+* Punit Kumar Yadav, K. Palpandi, *On Column sufficiency and Extended Horizontal Linear
+  Complementarity Problem*, arXiv:2504.20377 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter
 open scoped BigOperators Matrix Topology
@@ -80,28 +86,29 @@ private lemma nonneg_of_mulVec_nonneg_of_isZMatrix_of_isPMatrix {ι : Type*} [Fi
   push Not at hneg
   let s : Finset ι := Finset.univ.filter fun i ↦ y i < 0
   have hs : s.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, hneg⟩⟩
-  let u : s → ℝ := fun j ↦ -y j.1
-  have hu_pos : ∀ j : s, 0 < u j := fun j ↦ neg_pos.mpr (Finset.mem_filter.mp j.2).2
+  let u : s → ℝ := fun j ↦ -y j.val
+  have hu_pos : ∀ j : s, 0 < u j := fun j ↦ neg_pos.mpr (Finset.mem_filter.mp j.property).2
   have hu_ne : u ≠ 0 := by
     obtain ⟨j₀, hj₀⟩ := hs
     exact Function.ne_iff.mpr ⟨⟨j₀, hj₀⟩, (hu_pos ⟨j₀, hj₀⟩).ne'⟩
   let As : Matrix s s ℝ := A.submatrix Subtype.val Subtype.val
   obtain ⟨k, hk⟩ := (hP.submatrix_injective Subtype.val_injective).exists_mul_mulVec_pos hu_ne
   have hAsu_pos : 0 < (As *ᵥ u) k := pos_of_mul_pos_right hk (hu_pos k).le
-  have hsplit : (A *ᵥ y) k.1 =
-      (∑ j ∈ s, A k.1 j * y j) + ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ y j < 0), A k.1 j * y j := by
+  have hsplit : (A *ᵥ y) k.val =
+      (∑ j ∈ s, A k.val j * y j) +
+          ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ y j < 0), A k.val j * y j := by
     simp only [mulVec, dotProduct]
     exact (Finset.sum_filter_add_sum_filter_not Finset.univ (fun j ↦ y j < 0) _).symm
-  have hsum_s : ∑ j ∈ s, A k.1 j * y j = -(As *ᵥ u) k := by
+  have hsum_s : ∑ j ∈ s, A k.val j * y j = -(As *ᵥ u) k := by
     simp only [As, u, mulVec, dotProduct, submatrix_apply, mul_neg, Finset.sum_neg_distrib]
-    rw [Finset.sum_coe_sort s (fun j ↦ A k.1 j * y j), neg_neg]
-  have hsum_compl : ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ y j < 0), A k.1 j * y j ≤ 0 := by
+    rw [Finset.sum_coe_sort s (fun j ↦ A k.val j * y j), neg_neg]
+  have hsum_compl : ∑ j ∈ Finset.univ.filter (fun j ↦ ¬ y j < 0), A k.val j * y j ≤ 0 := by
     refine Finset.sum_nonpos fun j hj ↦ ?_
     have hyj : 0 ≤ y j := not_lt.mp (Finset.mem_filter.mp hj).2
-    have hkj : k.1 ≠ j := fun h ↦
-      (Finset.mem_filter.mp hj).2 (h ▸ (Finset.mem_filter.mp k.2).2)
+    have hkj : k.val ≠ j := fun h ↦
+      (Finset.mem_filter.mp hj).2 (h ▸ (Finset.mem_filter.mp k.property).2)
     exact mul_nonpos_of_nonpos_of_nonneg (hZ.offDiag_nonpos hkj) hyj
-  linarith [hy k.1]
+  linarith [hy k.val]
 
 /-- **Inverse-nonnegativity characterization of nonsingular M-matrices**: a real square matrix `A`
 is a nonsingular M-matrix if and only if `A` is an invertible Z-matrix whose inverse `A⁻¹` is
@@ -179,20 +186,26 @@ theorem IsNonsingularMMatrix.inv_mulVec_pos {ι : Type*} [Fintype ι] [Decidable
     (isNonsingularMMatrix_iff_isZMatrix_and_inv_nonneg.mp hA).2.2 hx i
 
 /-- A real square matrix `C` is **column-sufficient** (Cottle–Pang–Stone 1992) if Hadamard
-nonpositivity `x * (C *ᵥ x) ≤ 0` forces `x * (C *ᵥ x) = 0`. -/
+nonpositivity `x * (C *ᵥ x) ≤ 0` forces `x * (C *ᵥ x) = 0`. Factored onto
+`Matrix.IsColSufficient`. -/
+@[expose]
 def IsColumnSufficient {ι : Type*} [Fintype ι] (C : Matrix ι ι ℝ) : Prop :=
-  ∀ x : ι → ℝ, x * (C *ᵥ x) ≤ 0 → x * (C *ᵥ x) = 0
+  C.IsColSufficient
 
 /-- Definitional expansion of `Matrix.IsColumnSufficient`. -/
 theorem isColumnSufficient_def {ι : Type*} [Fintype ι] (C : Matrix ι ι ℝ) :
-    C.IsColumnSufficient ↔ ∀ x : ι → ℝ, x * (C *ᵥ x) ≤ 0 → x * (C *ᵥ x) = 0 := Iff.rfl
+    C.IsColumnSufficient ↔ ∀ x : ι → ℝ, x * (C *ᵥ x) ≤ 0 → x * (C *ᵥ x) = 0 := by
+  rw [IsColumnSufficient, isColSufficient_iff]
+  exact ⟨fun h x hle ↦ funext (h x hle), fun h x hle i ↦ congrFun (h x hle) i⟩
 
 /-- Logical equivalence unfolding `Matrix.IsColumnSufficient`. -/
 @[simp, grind =] theorem isColumnSufficient_iff {ι : Type*} [Fintype ι] {C : Matrix ι ι ℝ} :
-    C.IsColumnSufficient ↔ ∀ x : ι → ℝ, x * (C *ᵥ x) ≤ 0 → x * (C *ᵥ x) = 0 := Iff.rfl
+    C.IsColumnSufficient ↔ ∀ x : ι → ℝ, x * (C *ᵥ x) ≤ 0 → x * (C *ᵥ x) = 0 :=
+  isColumnSufficient_def C
 
 /-- A real square matrix `C` is **nondegenerate** in the complementarity sense if
 `x * (C *ᵥ x) = 0` implies `x = 0`. -/
+@[expose]
 def IsNondegenerate {ι : Type*} [Fintype ι] (C : Matrix ι ι ℝ) : Prop :=
   ∀ x : ι → ℝ, x * (C *ᵥ x) = 0 → x = 0
 
@@ -209,21 +222,21 @@ P-matrix if and only if `C` is both column-sufficient and nondegenerate. -/
 theorem isPMatrix_iff_isColumnSufficient_and_isNondegenerate {ι : Type*} [Fintype ι]
     [DecidableEq ι] {C : Matrix ι ι ℝ} :
     C.IsPMatrix ↔ C.IsColumnSufficient ∧ C.IsNondegenerate := by
-  rw [isPMatrix_iff_forall_exists_mul_mulVec_pos]
-  refine ⟨fun hfp ↦ ⟨fun x hle ↦ ?_, fun x heq ↦ ?_⟩, fun ⟨hcs, hnd⟩ x hx ↦ ?_⟩
-  · by_cases hx : x = 0
-    · simp [hx]
-    · obtain ⟨i, hi⟩ := hfp x hx; exact absurd hi (not_lt_of_ge (hle i))
+  refine ⟨fun hC ↦ ⟨hC.isColSufficient, fun x heq ↦ ?_⟩, fun ⟨hcs, hnd⟩ ↦ ?_⟩
   · by_contra hx
-    obtain ⟨i, hi⟩ := hfp x hx
+    obtain ⟨i, hi⟩ := hC.exists_mul_mulVec_pos hx
     have h0 : x i * (C *ᵥ x) i = 0 := congrFun heq i
     linarith
-  · by_contra hno; push Not at hno; exact hx (hnd x (hcs x hno))
+  · rw [isPMatrix_iff_forall_exists_mul_mulVec_pos]
+    intro x hx
+    by_contra hno
+    push Not at hno
+    exact hx (hnd x (isColumnSufficient_iff.mp hcs x hno))
 
 /-- Every real P-matrix is column-sufficient. -/
 theorem IsPMatrix.isColumnSufficient {ι : Type*} [Fintype ι] [DecidableEq ι] {C : Matrix ι ι ℝ}
     (hC : C.IsPMatrix) : C.IsColumnSufficient :=
-  (isPMatrix_iff_isColumnSufficient_and_isNondegenerate.mp hC).1
+  hC.isColSufficient
 
 /-- Every real P-matrix is nondegenerate. -/
 theorem IsPMatrix.isNondegenerate {ι : Type*} [Fintype ι] [DecidableEq ι] {C : Matrix ι ι ℝ}
@@ -237,6 +250,7 @@ theorem exists_isColumnSufficient_not_isNondegenerate_fin_two :
       C.IsColumnSufficient ∧ ¬ C.IsNondegenerate ∧ ¬ C.IsPMatrix := by
   let C : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![![(1 : ℝ), 1], ![1, 1]]
   have hcs : C.IsColumnSufficient := by
+    rw [isColumnSufficient_iff]
     intro x hle
     have h0 : x 0 * (x 0 + x 1) ≤ 0 := by
       simpa [C, mulVec, dotProduct, Fin.sum_univ_two] using hle 0
@@ -266,7 +280,7 @@ theorem exists_isNondegenerate_not_isColumnSufficient_fin_two :
   have hnot_cs : ¬ C.IsColumnSufficient := fun hcs ↦ by
     let x : Fin 2 → ℝ := ![1, 0]
     have hle : x * (C *ᵥ x) ≤ 0 := fun i ↦ by fin_cases i <;> simp [C, x, neg_mulVec, one_mulVec]
-    have h0 : (x * (C *ᵥ x)) 0 = 0 := congrFun (hcs x hle) 0
+    have h0 : (x * (C *ᵥ x)) 0 = 0 := congrFun (isColumnSufficient_iff.mp hcs x hle) 0
     simp [C, x, neg_mulVec, one_mulVec] at h0
   exact ⟨C, hnd, hnot_cs, fun hP ↦ hnot_cs hP.isColumnSufficient⟩
 
@@ -326,6 +340,7 @@ theorem inf_eq_zero_iff_nonneg_and_inner_eq_zero {ι : Type*} [Fintype ι]
 
 /-- A pair `(x, y)` solves the **horizontal linear complementarity problem** `HLCP(C₀, C₁, q)` if
 `C₀ *ᵥ x - C₁ *ᵥ y = q` and `x ⊓ y = 0`. -/
+@[expose]
 def IsHorizontalLCPSolution {ι : Type*} [Fintype ι] (C₀ C₁ : Matrix ι ι ℝ) (q x y : ι → ℝ) : Prop :=
   C₀ *ᵥ x - C₁ *ᵥ y = q ∧ x ⊓ y = 0
 
@@ -341,6 +356,7 @@ theorem isHorizontalLCPSolution_def {ι : Type*} [Fintype ι] (C₀ C₁ : Matri
 
 /-- A matrix pair `(C₀, C₁)` is **X-column-sufficient** (Mangasarian–Pang 1995) if
 `C₀ *ᵥ x₀ - C₁ *ᵥ x₁ = 0` and `x₀ * x₁ ≤ 0` imply `x₀ * x₁ = 0`. -/
+@[expose]
 def IsXColumnSufficient {ι : Type*} [Fintype ι] (C₀ C₁ : Matrix ι ι ℝ) : Prop :=
   ∀ x₀ x₁ : ι → ℝ, C₀ *ᵥ x₀ - C₁ *ᵥ x₁ = 0 → x₀ * x₁ ≤ 0 → x₀ * x₁ = 0
 
@@ -368,6 +384,7 @@ theorem isXColumnSufficient_one_left_iff {ι : Type*} [Fintype ι] [DecidableEq 
 
 /-- The **column representative matrix** of a tuple `C : Fin (k + 1) → Matrix ι ι ℝ` selected by
 `σ : ι → Fin (k + 1)`, whose `j`-th column is the `j`-th column of `C (σ j)`. -/
+@[expose]
 def columnRepresentative {k : ℕ} {ι : Type*} (C : Fin (k + 1) → Matrix ι ι ℝ)
     (σ : ι → Fin (k + 1)) : Matrix ι ι ℝ := Matrix.of fun r j ↦ C (σ j) r j
 
@@ -382,6 +399,7 @@ theorem columnRepresentative_def {k : ℕ} {ι : Type*} (C : Fin (k + 1) → Mat
 
 /-- A matrix `R : Matrix ι ι ℝ` is a **column representative** of `C : Fin (k + 1) → Matrix ι ι ℝ`
 if every column `j : ι` of `R` coincides with the `j`-th column of `C i` for some `i`. -/
+@[expose]
 def IsColumnRepresentative {k : ℕ} {ι : Type*} (C : Fin (k + 1) → Matrix ι ι ℝ)
     (R : Matrix ι ι ℝ) : Prop := ∀ j : ι, ∃ i : Fin (k + 1), ∀ r : ι, R r j = C i r j
 
@@ -483,6 +501,7 @@ theorem det_sum_mul_diagonal_eq_sum_columnRepresentative {k : ℕ} {ι : Type*} 
 /-- A tuple `C : Fin (k + 1) → Matrix ι ι ℝ` has the **column `W`-property** (Sznajder–Gowda 1995)
 if either every column representative of `C` has strictly positive determinant or every column
 representative of `C` has strictly negative determinant. -/
+@[expose]
 def HasColumnW {k : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (C : Fin (k + 1) → Matrix ι ι ℝ) : Prop :=
   (∀ R, IsColumnRepresentative C R → 0 < R.det) ∨
@@ -503,6 +522,7 @@ theorem hasColumnW_def {k : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- A tuple `C : Fin (k + 1) → Matrix ι ι ℝ` has the **column `W₀`-property** (Sznajder–Gowda
 1995) if all column representatives have nonnegative determinant with at least one strictly
 positive, or all have nonpositive determinant with at least one strictly negative. -/
+@[expose]
 def HasColumnW0 {k : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (C : Fin (k + 1) → Matrix ι ι ℝ) : Prop :=
   ((∀ R, IsColumnRepresentative C R → 0 ≤ R.det) ∧ (∃ R, IsColumnRepresentative C R ∧ 0 < R.det)) ∨
@@ -527,6 +547,7 @@ theorem hasColumnW0_def {k : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- A tuple `C : Fin (k + 1) → Matrix ι ι ℝ` has the **column `ND`-`W` property**
 (Sznajder–Gowda 1995) if `C 0 *ᵥ x 0 = ∑ i : Fin k, C i.succ *ᵥ x i.succ` with pairwise orthogonal
 supports `x i * x j = 0` (`i < j`) implies `x = 0`. -/
+@[expose]
 def HasColumnNDW {k : ℕ} {ι : Type*} [Fintype ι] (C : Fin (k + 1) → Matrix ι ι ℝ) : Prop :=
   ∀ x : Fin (k + 1) → ι → ℝ, C 0 *ᵥ x 0 = (∑ i : Fin k, C i.succ *ᵥ x i.succ) →
     (∀ i j : Fin (k + 1), i < j → x i * x j = 0) → x = 0
@@ -881,6 +902,7 @@ theorem hasColumnW_iff_hasColumnW0_and_hasColumnNDW {k : ℕ} {ι : Type*} [Fint
 problem** `EHLCP(C, d, q)` (Sznajder–Gowda 1995) if
 `C 0 *ᵥ x 0 = q + ∑ i : Fin (m + 1), C i.succ *ᵥ x i.succ`, `x 0 ⊓ x 1 = 0`, and
 `(d j - x j.castSucc.succ) ⊓ x j.succ.succ = 0` for all `j : Fin m`. -/
+@[expose]
 def IsEHLCPSolution {m : ℕ} {ι : Type*} [Fintype ι] (C : Fin (m + 2) → Matrix ι ι ℝ)
     (d : Fin m → ι → ℝ) (q : ι → ℝ) (x : Fin (m + 2) → ι → ℝ) : Prop :=
   C 0 *ᵥ x 0 = q + (∑ i : Fin (m + 1), C i.succ *ᵥ x i.succ) ∧ x 0 ⊓ x 1 = 0 ∧
@@ -899,6 +921,7 @@ theorem isEHLCPSolution_def {m : ℕ} {ι : Type*} [Fintype ι] (C : Fin (m + 2)
       x 0 ⊓ x 1 = 0 ∧ ∀ j : Fin m, (d j - x j.castSucc.succ) ⊓ x j.succ.succ = 0 := Iff.rfl
 
 /-- The solution set `{x | IsEHLCPSolution C d q x}` of `EHLCP(C, d, q)`. -/
+@[expose]
 def ehlcpSolSet {m : ℕ} {ι : Type*} [Fintype ι] (C : Fin (m + 2) → Matrix ι ι ℝ)
     (d : Fin m → ι → ℝ) (q : ι → ℝ) : Set (Fin (m + 2) → ι → ℝ) := {x | IsEHLCPSolution C d q x}
 

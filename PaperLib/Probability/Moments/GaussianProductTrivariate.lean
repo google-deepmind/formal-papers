@@ -11,7 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Strong Three-Dimensional Gaussian Product Inequality

@@ -81,6 +81,11 @@ symmetric bilinear Lyapunov forms for hyperbolic return-map linearizations:
 - `PaperLib.Dynamics.blockTriangularLyapunov_increment`,
   `PaperLib.Dynamics.twoTimescaleLyapunov_increment`: block-triangular and slow-fast perturbed
   return-map forms.
+
+## References
+
+* Clara Cufí-Cabré, Jaume Llibre, *Limit cycles of linear vector fields on $(\mathbb{S}^2)^m
+  \times \mathbb{R}^n$*, arXiv:2207.07006 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

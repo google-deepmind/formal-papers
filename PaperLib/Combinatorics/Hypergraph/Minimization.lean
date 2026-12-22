@@ -42,6 +42,9 @@ All results in this module are proved unconditionally under standard Lean axioms
   North-Holland, Amsterdam, 1989, ISBN 0-444-87489-5.
 - T. Eiter and G. Gottlob, *Identifying the minimal transversals of a hypergraph and related
   problems*, SIAM Journal on Computing 24 (1995), 1278–1304, doi:10.1137/S0097539793250299.
+* Thomas Bläsius, Tobias Friedrich, Martin Schirneck, *The Complexity of Dependency Detection
+  and Discovery in Relational Databases*, arXiv:2103.13331 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

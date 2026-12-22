@@ -44,7 +44,7 @@ section TorsionElliptic
 private lemma exists_first_dart {Γ : SerreGraph} {a b : Γ.V} (q : Γ.Path a b)
     (hq : 0 < q.length) :
     ∃ (c : Γ.V) (f : Quiver.Hom a c) (r : Γ.Path c b),
-      q = f.toPath.comp r ∧ (SerreGraph.Path.darts Γ q).head? = some f.1 ∧
+      q = f.toPath.comp r ∧ (SerreGraph.Path.darts Γ q).head? = some f.val ∧
         q.length = r.length + 1 := by
   induction q with
   | nil => simp at hq
@@ -88,7 +88,7 @@ theorem isElliptic_of_pow_eq_one {G : Type*} [Group G] (T : GTree G) {g : G} {n 
         simp only [Quiver.Path.length_nil] at hplen
         omega
       | @cons b _ q e' =>
-        have he_eq : e = e'.1 := by
+        have he_eq : e = e'.val := by
           simp only [SerreGraph.Path.darts_cons,
             List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _),
             List.getLast?_singleton, Option.mem_some_iff] at he
@@ -96,16 +96,16 @@ theorem isElliptic_of_pow_eq_one {G : Type*} [Group G] (T : GTree G) {g : G} {n 
         subst he_eq
         cases q with
         | nil =>
-          have hf_eq : f = e'.1 := by
+          have hf_eq : f = e'.val := by
             simp only [SerreGraph.Path.darts_cons, SerreGraph.Path.darts_nil, List.nil_append,
               List.head?_cons, Option.mem_some_iff] at hf
             exact hf.symm
           subst hf_eq
-          exact T.smul_ne_rev g e'.1 hback
+          exact T.smul_ne_rev g e'.val hback
         | @cons c b q' k =>
           obtain ⟨y, f', r, hq_eq, hq_head, hq_len⟩ :=
             exists_first_dart (q'.cons k) (by simp)
-          have hf_eq : f = f'.1 := by
+          have hf_eq : f = f'.val := by
             have hne : SerreGraph.Path.darts T.toSerreGraph (q'.cons k) ≠ [] := by
               intro hnil
               rw [hnil] at hq_head
@@ -118,12 +118,12 @@ theorem isElliptic_of_pow_eq_one {G : Type*} [Group G] (T : GTree G) {g : G} {n 
             rw [hq_eq] at hq_red
             exact hq_red.of_comp_right _
           have hgy : g • y = b := by
-            have h1 : T.tgt f'.1 = y := f'.2.2
-            have h2 : T.src e'.1 = b := e'.2.1
-            calc g • y = g • T.tgt f'.1 := by rw [h1]
-              _ = T.tgt (g • f'.1) := (T.tgt_smul g f'.1).symm
-              _ = T.tgt (T.rev e'.1) := by rw [hback]
-              _ = T.src e'.1 := T.tgt_rev e'.1
+            have h1 : T.tgt f'.val = y := f'.property.2
+            have h2 : T.src e'.val = b := e'.property.1
+            calc g • y = g • T.tgt f'.val := by rw [h1]
+              _ = T.tgt (g • f'.val) := (T.tgt_smul g f'.val).symm
+              _ = T.tgt (T.rev e'.val) := by rw [hback]
+              _ = T.src e'.val := T.tgt_rev e'.val
               _ = b := h2
           have hdist_y : T.dist y (g • y) = r.length := by
             rw [hgy]
@@ -236,8 +236,8 @@ private noncomputable def leftMulAut {L : Type*} [Field L] (σ : PlaneAut L) :
   equivE := Equiv.sumCongr (MulAction.toPerm σ) (MulAction.toPerm σ)
   map_src e := by
     cases e with
-    | inl q => exact Quotient.inductionOn' q fun _ ↦ rfl
-    | inr q => exact Quotient.inductionOn' q fun _ ↦ rfl
+    | inl q => exact Quotient.inductionOn q fun _ ↦ rfl
+    | inr q => exact Quotient.inductionOn q fun _ ↦ rfl
   map_rev e := by cases e <;> rfl
 
 private lemma bassSerreGraph_connected (L : Type*) [Field L] [CharZero L] :
@@ -319,9 +319,9 @@ private lemma bassSerreGraph_connected (L : Type*) [Field L] [CharZero L] :
     exact hg
   intro w
   cases w with
-  | inl q => exact Quotient.inductionOn' q fun g ↦ hleft g
+  | inl q => exact Quotient.inductionOn q fun g ↦ hleft g
   | inr q =>
-    refine Quotient.inductionOn' q fun g ↦ ?_
+    refine Quotient.inductionOn q fun g ↦ ?_
     obtain ⟨p⟩ := hleft g
     let va : (bassSerreGraph L).V :=
       Sum.inl (g : PlaneAut L ⧸ affineSubgroup (Fin 2) L)
@@ -356,7 +356,7 @@ private lemma reduced_path_to_altWord {L : Type*} [Field L] {u v : (bassSerreGra
   | nil => simp at hne
   | @cons b v q e₂ ih =>
     intro e he
-    have he_eq : e = e₂.1 := by
+    have he_eq : e = e₂.val := by
       simp only [SerreGraph.Path.darts_cons,
         List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _),
         List.getLast?_singleton, Option.some.injEq] at he
@@ -364,34 +364,34 @@ private lemma reduced_path_to_altWord {L : Type*} [Field L] {u v : (bassSerreGra
     subst he_eq
     cases q with
     | nil =>
-      cases he₂ : e₂.1 with
+      cases he₂ : e₂.val with
       | inl q₂ =>
         obtain ⟨g₂, rfl⟩ := Quotient.exists_rep q₂
         have hu : u = Sum.inl (g₂ : PlaneAut L ⧸ affineSubgroup (Fin 2) L) := by
-          rw [← e₂.2.1, he₂]; rfl
+          rw [← e₂.property.1, he₂]; rfl
         refine ⟨g₂, g₂, ?_, rfl, Or.inl ⟨rfl, rfl⟩⟩
         rw [hu]; rfl
       | inr q₂ =>
         obtain ⟨g₂, rfl⟩ := Quotient.exists_rep q₂
         have hu : u = Sum.inr (g₂ : PlaneAut L ⧸ jonquieresSubgroup L) := by
-          rw [← e₂.2.1, he₂]; rfl
+          rw [← e₂.property.1, he₂]; rfl
         refine ⟨g₂, g₂, ?_, rfl, Or.inl ⟨rfl, rfl⟩⟩
         rw [hu]; rfl
     | @cons a b q' e₁ =>
       have hp' := (SerreGraph.Path.isReduced_cons_cons (bassSerreGraph L) q' e₁ e₂).mp hp
       have hlast₁ : (SerreGraph.Path.darts (bassSerreGraph L) (q'.cons e₁)).getLast? =
-          some e₁.1 := by
+          some e₁.val := by
         simp [SerreGraph.Path.darts_cons]
       obtain ⟨g₀, g₁, hu, he₁_rep, hword₁⟩ := ih hp'.1 (by simp) hlast₁
-      have hnorev : e₂.1 ≠ (bassSerreGraph L).rev e₁.1 := hp'.2
-      have hmid : (bassSerreGraph L).tgt e₁.1 = (bassSerreGraph L).src e₂.1 :=
-        e₁.2.2.trans e₂.2.1.symm
-      cases he₁ : e₁.1 with
+      have hnorev : e₂.val ≠ (bassSerreGraph L).rev e₁.val := hp'.2
+      have hmid : (bassSerreGraph L).tgt e₁.val = (bassSerreGraph L).src e₂.val :=
+        e₁.property.2.trans e₂.property.1.symm
+      cases he₁ : e₁.val with
       | inl q₁ =>
         rw [he₁] at he₁_rep hnorev hmid hword₁
         dsimp only [dartRep] at he₁_rep
         dsimp only at hword₁
-        cases he₂ : e₂.1 with
+        cases he₂ : e₂.val with
         | inl q₂ =>
           rw [he₂] at hmid
           cases hmid
@@ -418,7 +418,7 @@ private lemma reduced_path_to_altWord {L : Type*} [Field L] {u v : (bassSerreGra
         rw [he₁] at he₁_rep hnorev hmid hword₁
         dsimp only [dartRep] at he₁_rep
         dsimp only at hword₁
-        cases he₂ : e₂.1 with
+        cases he₂ : e₂.val with
         | inr q₂ =>
           rw [he₂] at hmid
           cases hmid
@@ -450,26 +450,26 @@ private lemma bassSerreGraph_isAcyclic (L : Type*) [Field L] :
   | nil => rfl
   | @cons b _ q e' =>
     exfalso
-    have hlast : (SerreGraph.Path.darts (bassSerreGraph L) (q.cons e')).getLast? = some e'.1 := by
+    have hlast : (SerreGraph.Path.darts (bassSerreGraph L) (q.cons e')).getLast? = some e'.val := by
       simp [SerreGraph.Path.darts_cons]
     obtain ⟨g₀, g₁, hu, he_rep, hword⟩ := reduced_path_to_altWord (q.cons e') hp (by simp) hlast
     rcases hword with ⟨-, hlen⟩ | hword
     · cases q with
       | nil =>
-        have hst : (bassSerreGraph L).src e'.1 = (bassSerreGraph L).tgt e'.1 :=
-          e'.2.1.trans e'.2.2.symm
-        cases he' : e'.1 <;> rw [he'] at hst <;> cases hst
+        have hst : (bassSerreGraph L).src e'.val = (bassSerreGraph L).tgt e'.val :=
+          e'.property.1.trans e'.property.2.symm
+        cases he' : e'.val <;> rw [he'] at hst <;> cases hst
       | cons _ _ =>
         simp only [Quiver.Path.length_cons] at hlen
         omega
-    · cases he' : e'.1 with
+    · cases he' : e'.val with
       | inl q₁ =>
         rw [he'] at he_rep hword
         dsimp only [dartRep] at he_rep
         dsimp only at hword
         obtain ⟨w, hw⟩ := hword
         have hu_eq : u = Sum.inr (g₁ : PlaneAut L ⧸ jonquieresSubgroup L) := by
-          rw [← e'.2.2, he', ← he_rep]; rfl
+          rw [← e'.property.2, he', ← he_rep]; rfl
         rw [hu_eq] at hu
         have hJ : g₀⁻¹ * g₁ ∈ jonquieresSubgroup L := QuotientGroup.eq.mp hu
         exact AltWord.eval_not_mem_jonquieres w (hw ▸ hJ)
@@ -479,7 +479,7 @@ private lemma bassSerreGraph_isAcyclic (L : Type*) [Field L] :
         dsimp only at hword
         obtain ⟨w, hw⟩ := hword
         have hu_eq : u = Sum.inl (g₁ : PlaneAut L ⧸ affineSubgroup (Fin 2) L) := by
-          rw [← e'.2.2, he', ← he_rep]; rfl
+          rw [← e'.property.2, he', ← he_rep]; rfl
         rw [hu_eq] at hu
         have hA : g₀⁻¹ * g₁ ∈ affineSubgroup (Fin 2) L := QuotientGroup.eq.mp hu
         exact AltWord.eval_not_mem_affine w (hw ▸ hA)
@@ -546,12 +546,11 @@ theorem totalDegree_coeffMap (g : L ≃ₐ[K] L) (p : MvPolynomial (Fin 2) L) :
 
 /-- Conjugation of `σ : PlaneAut L` by coefficientwise action of `g : L ≃ₐ[K] L`. -/
 noncomputable def conjByGal (g : L ≃ₐ[K] L) (σ : PlaneAut L) : PlaneAut L :=
-  { toRingEquiv := ((coeffMap g).symm.trans σ.toRingEquiv).trans (coeffMap g)
-    commutes' := fun a ↦ by
-      change coeffMap g (σ ((coeffMap g).symm (C a))) = C a
-      rw [coeffMap_symm_C]
-      have hcomm : σ (C (g.symm a)) = C (g.symm a) := σ.commutes (g.symm a)
-      rw [hcomm, coeffMap_C, AlgEquiv.apply_symm_apply] }
+  AlgEquiv.ofCommutes (((coeffMap g).symm.trans σ.toRingEquiv).trans (coeffMap g)) fun a ↦ by
+    change coeffMap g (σ ((coeffMap g).symm (C a))) = C a
+    rw [coeffMap_symm_C]
+    have hcomm : σ (C (g.symm a)) = C (g.symm a) := σ.commutes (g.symm a)
+    rw [hcomm, coeffMap_C, AlgEquiv.apply_symm_apply]
 
 @[simp]
 theorem conjByGal_apply (g : L ≃ₐ[K] L) (σ : PlaneAut L) (p : MvPolynomial (Fin 2) L) :
@@ -667,7 +666,7 @@ noncomputable def semidirectCosetEquiv {H : Subgroup (PlaneAut L)}
         conjByGal x⁻¹.right (τ₁⁻¹ * τ₂) := by
       rw [hmul, hinv]; group
     rw [heq]; exact hconj
-  left_inv q := Quotient.inductionOn' q fun τ ↦ by
+  left_inv q := Quotient.inductionOn q fun τ ↦ by
     change ((x⁻¹.left * conjByGal x⁻¹.right (x.left * conjByGal x.right τ) : PlaneAut L) :
       PlaneAut L ⧸ H) = (τ : PlaneAut L ⧸ H)
     congr 1
@@ -679,7 +678,7 @@ noncomputable def semidirectCosetEquiv {H : Subgroup (PlaneAut L)}
     rw [← (galAutAction K L x.right⁻¹).map_mul, inv_mul_cancel_left]
     change (galAutAction K L x.right⁻¹ * galAutAction K L x.right) τ = τ
     rw [← map_mul, inv_mul_cancel, map_one]; rfl
-  right_inv q := Quotient.inductionOn' q fun τ ↦ by
+  right_inv q := Quotient.inductionOn q fun τ ↦ by
     change ((x.left * conjByGal x.right (x⁻¹.left * conjByGal x⁻¹.right τ) : PlaneAut L) :
       PlaneAut L ⧸ H) = (τ : PlaneAut L ⧸ H)
     congr 1
@@ -711,8 +710,8 @@ noncomputable def bassSerreTree [CharZero L] :
             (semidirectCosetEquiv (fun g _ h ↦ conjByGal_mem_inter g h) x)
           map_src := fun e ↦ by
             cases e with
-            | inl q => exact Quotient.inductionOn' q fun _ ↦ rfl
-            | inr q => exact Quotient.inductionOn' q fun _ ↦ rfl
+            | inl q => exact Quotient.inductionOn q fun _ ↦ rfl
+            | inr q => exact Quotient.inductionOn q fun _ ↦ rfl
           map_rev := fun e ↦ by cases e <;> rfl }
       map_one' := by
         have hone : ∀ τ : PlaneAut L, (1 : PlaneAut L) * conjByGal (1 : L ≃ₐ[K] L) τ = τ :=
@@ -723,14 +722,14 @@ noncomputable def bassSerreTree [CharZero L] :
         · intro v
           cases v with
           | inl q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inl (QuotientGroup.mk
               ((1 : PlaneAut L) * conjByGal (1 : L ≃ₐ[K] L) τ) :
                 PlaneAut L ⧸ affineSubgroup (Fin 2) L) =
               Sum.inl (QuotientGroup.mk τ : PlaneAut L ⧸ affineSubgroup (Fin 2) L)
             rw [hone]
           | inr q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inr (QuotientGroup.mk
               ((1 : PlaneAut L) * conjByGal (1 : L ≃ₐ[K] L) τ) :
                 PlaneAut L ⧸ jonquieresSubgroup L) =
@@ -739,14 +738,14 @@ noncomputable def bassSerreTree [CharZero L] :
         · intro e
           cases e with
           | inl q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inl (QuotientGroup.mk
               ((1 : PlaneAut L) * conjByGal (1 : L ≃ₐ[K] L) τ) :
                 PlaneAut L ⧸ interSubgroup L) =
               Sum.inl (QuotientGroup.mk τ : PlaneAut L ⧸ interSubgroup L)
             rw [hone]
           | inr q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inr (QuotientGroup.mk
               ((1 : PlaneAut L) * conjByGal (1 : L ≃ₐ[K] L) τ) :
                 PlaneAut L ⧸ interSubgroup L) =
@@ -764,7 +763,7 @@ noncomputable def bassSerreTree [CharZero L] :
         · intro v
           cases v with
           | inl q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inl (QuotientGroup.mk
               ((x * y).left * conjByGal (x * y).right τ) :
                 PlaneAut L ⧸ affineSubgroup (Fin 2) L) =
@@ -773,7 +772,7 @@ noncomputable def bassSerreTree [CharZero L] :
                 PlaneAut L ⧸ affineSubgroup (Fin 2) L)
             rw [hmul]
           | inr q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inr (QuotientGroup.mk
               ((x * y).left * conjByGal (x * y).right τ) :
                 PlaneAut L ⧸ jonquieresSubgroup L) =
@@ -784,7 +783,7 @@ noncomputable def bassSerreTree [CharZero L] :
         · intro e
           cases e with
           | inl q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inl (QuotientGroup.mk
               ((x * y).left * conjByGal (x * y).right τ) :
                 PlaneAut L ⧸ interSubgroup L) =
@@ -793,7 +792,7 @@ noncomputable def bassSerreTree [CharZero L] :
                 PlaneAut L ⧸ interSubgroup L)
             rw [hmul]
           | inr q =>
-            refine Quotient.inductionOn' q fun τ ↦ ?_
+            refine Quotient.inductionOn q fun τ ↦ ?_
             change Sum.inr (QuotientGroup.mk
               ((x * y).left * conjByGal (x * y).right τ) :
                 PlaneAut L ⧸ interSubgroup L) =

@@ -75,6 +75,12 @@ of perturbed full-rank matrices `A + U * Vᴴ` (and real/trivial-star transpose 
   `Matrix.woodbury_pinv_fin_three_two_complex_witness`,
   `Matrix.woodbury_pinv_fin_two_three_real_witness`,
   `Matrix.woodbury_pinv_rank_deficient_sharpness_witness`.
+
+## References
+
+* Stefan Güttel, Yuji Nakatsukasa, Marcus Webb, Alban Bloor Riley, *A
+  Sherman--Morrison--Woodbury approach to solving least squares problems with low-rank updates*,
+  arXiv:2406.15120 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -679,8 +685,9 @@ theorem rank_pinv_add_mul_conjTranspose_sub_le
     ((A + U * Vᴴ).pinv - A.pinv).rank ≤ 2 * Fintype.card r := by
   classical
   calc ((A + U * Vᴴ).pinv - A.pinv).rank
-      ≤ ((Aᴴ * A)⁻¹ * woodburyPinvFactorX A U V).rank :=
-        Submodule.finrank_mono (range_pinv_add_mul_conjTranspose_sub_le hA hB)
+      ≤ ((Aᴴ * A)⁻¹ * woodburyPinvFactorX A U V).rank := by
+        rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin]
+        exact Submodule.finrank_mono (range_pinv_add_mul_conjTranspose_sub_le hA hB)
     _ ≤ Fintype.card (r ⊕ r) := ((Aᴴ * A)⁻¹ * woodburyPinvFactorX A U V).rank_le_card_width
     _ = 2 * Fintype.card r := by rw [Fintype.card_sum, two_mul]
 
@@ -1082,7 +1089,8 @@ theorem woodbury_pinv_fin_three_two_real_witness :
         ext i
         fin_cases i <;>
           simp [hBpinv, hApinv, A, Matrix.vecHead, Matrix.vecTail, Function.swap] <;> ring
-      rw [Matrix.rank, hrange, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+      rw [← finrank_range_mulVecLin, hrange, finrank_top, Module.finrank_fintype_fun_eq_card,
+        Fintype.card_fin]
   exact ⟨hArank, hBrank, hM, hBpinv, hDiffRank, by simpa using hDiffRank⟩
 
 open scoped ComplexOrder in
@@ -1276,7 +1284,7 @@ theorem woodbury_pinv_rank_deficient_sharpness_witness :
         (by simpa using (Matrix.of ![![(0 : ℝ)], ![1], ![0]]).rank_le_card_width)
     · rw [Nat.one_le_iff_ne_zero]
       intro h0
-      rw [Matrix.rank, Submodule.finrank_eq_zero] at h0
+      rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero] at h0
       have hvec : B *ᵥ ![0, 1] ∈ LinearMap.range B.mulVecLin := ⟨![0, 1], rfl⟩
       rw [h0, Submodule.mem_bot] at hvec
       have h1 := congrFun hvec 1

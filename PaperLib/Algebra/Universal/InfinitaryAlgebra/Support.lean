@@ -57,6 +57,11 @@ free algebras.
   `PaperLib.UniversalAlgebra.varietyRank_magma`,
   `PaperLib.UniversalAlgebra.essentialRank_countableInfinitary_setNat_op`,
   `PaperLib.UniversalAlgebra.varietyRank_countableInfinitary`.
+
+## References
+
+* Walter D. Neumann, *Non-isomorphism of categories of algebras*, arXiv:1808.06242 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -248,10 +253,11 @@ private lemma lift_essentialRank_le_conj.{w₁, w₂, w₃, w₄}
     (fun α ↦ dF (g (fun k₁ ↦ dF.symm (α (dK k₁)))))
   have hA₁ : dK ⁻¹' A₂ ∈ opSupport g := (mem_opSupport_conj_iff dK dF g).mp hA₂
   have hequiv : ↥(dK ⁻¹' A₂) ≃ ↥A₂ :=
-    { toFun := fun x ↦ ⟨dK x.1, x.2⟩
-      invFun := fun y ↦ ⟨dK.symm y.1, by simp only [Set.mem_preimage, dK.apply_symm_apply, y.2]⟩
-      left_inv := fun x ↦ Subtype.ext (dK.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (dK.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨dK x.val, x.property⟩
+      invFun := fun y ↦ ⟨dK.symm y.val, by simp only [Set.mem_preimage, dK.apply_symm_apply,
+          y.property]⟩
+      left_inv := fun x ↦ Subtype.ext (dK.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (dK.apply_symm_apply y.val) }
   calc Cardinal.lift.{w₂} (essentialRank g)
     _ ≤ Cardinal.lift.{w₂} #↥(dK ⁻¹' A₂) :=
         Cardinal.lift_le.mpr (essentialRank_le_of_mem_opSupport hA₁)
@@ -888,7 +894,7 @@ iterated binary addition on `ℕ` attains every positive finite essential rank, 
       rw [Term.evalOp_apply, Term.evalOp_apply, magmaPrefixTerm_eval_zero m] at heq
       have hpos := magmaPrefixTerm_eval_indicator_pos hk; omega
     have hinj : Function.Injective
-        (fun i : Fin (m + 1) ↦ (⟨i.1, hsub i.1 (Nat.lt_succ_iff.mp i.2)⟩ : ↥S)) :=
+        (fun i : Fin (m + 1) ↦ (⟨i.val, hsub i.val (Nat.lt_succ_iff.mp i.isLt)⟩ : ↥S)) :=
       fun _ _ h ↦ Fin.ext (congrArg Subtype.val h)
     simpa only [Cardinal.mk_fin] using Cardinal.mk_le_of_injective hinj
 

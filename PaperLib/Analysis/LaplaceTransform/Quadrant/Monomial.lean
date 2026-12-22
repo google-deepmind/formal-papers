@@ -29,6 +29,11 @@ polynomials $r^{2 j} \sin(2 j \varphi)$ and $r^{2 j + 2} \sin(2 j \varphi)$.
   `laplacian_quadrantHarmonicPoly`, `quadrantLaplace_quadrantHarmonicPoly`,
   `quadrantLaplace_quadrantBiharmonicPoly`: polar Chebyshev representations, harmonicity, and
   closed-form rational quadrant Laplace transforms
+
+## References
+
+* Shehu Maitama, Weidong Zhao, *New Laplace-type integral transform for solving steady
+  heat-transfer problem*, arXiv:1905.06157 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -584,7 +589,7 @@ theorem quadrantHarmonicPoly_polar (j : ℕ) (r φ : ℝ) :
   have harg : ((2 * j : ℕ) : ℂ) * ((φ : ℂ) * Complex.I) =
       (((2 * (j : ℝ)) * φ : ℝ) : ℂ) * Complex.I := by
     push_cast; ring
-  rw [h1, mul_pow, Complex.cos_add_sin_I, ← Complex.exp_nat_mul, harg, ← Complex.ofReal_pow,
+  rw [h1, mul_pow, Complex.cos_add_sin_I, ← Complex.exp_natCast_mul, harg, ← Complex.ofReal_pow,
     Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
 
 /-- Chebyshev polynomial representation of `quadrantHarmonicPoly` for $j \ge 1$:

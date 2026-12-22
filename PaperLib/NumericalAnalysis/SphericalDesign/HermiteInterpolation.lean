@@ -44,6 +44,11 @@ function $g(t) = f(2 - 2t)$ on $[-1, 1)$ under standard Lean axioms:
 * `Quadrature.hermiteInterp_le_of_completelyMonotoneOn`,
   `Quadrature.hermiteInterp_lt_of_strict`,
   `Quadrature.hermiteInterp_eval_one_lt_of_strict`
+
+## References
+
+* Sergiy Borodachov, *Min-Max Polarization for Certain Classes of Sharp Configurations on the
+  Sphere*, arXiv:2203.13756 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ theorem exists_hermiteInterp_finset {S : Finset ℝ} (hS : S.Nonempty) (v dv : �
   let Cod := (S → ℝ) × (S → ℝ)
   let Φ : degreeLT ℝ N →ₗ[ℝ] Cod :=
     { toFun := fun p ↦
-        (fun t ↦ p.1.eval t.1, fun t ↦ (derivative p.1).eval t.1)
+        (fun t ↦ p.val.eval t.val, fun t ↦ (derivative p.val).eval t.val)
       map_add' := fun p q ↦ Prod.ext (funext fun t ↦ by simp; rfl)
         (funext fun t ↦ by simp; rfl)
       map_smul' := fun c p ↦ Prod.ext
@@ -152,7 +157,7 @@ theorem exists_hermiteInterp_finset {S : Finset ℝ} (hS : S.Nonempty) (v dv : �
     omega
   have hsurj : Function.Surjective Φ :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfinrank).mp hinj
-  obtain ⟨⟨p, hp⟩, hp_eq⟩ := hsurj (fun t ↦ v t.1, fun t ↦ dv t.1)
+  obtain ⟨⟨p, hp⟩, hp_eq⟩ := hsurj (fun t ↦ v t.val, fun t ↦ dv t.val)
   have hcard_pos : 1 ≤ S.card := hS.card_pos
   refine ⟨p, ?_, fun t ht ↦ congrFun (congrArg Prod.fst hp_eq) ⟨t, ht⟩,
     fun t ht ↦ congrFun (congrArg Prod.snd hp_eq) ⟨t, ht⟩⟩

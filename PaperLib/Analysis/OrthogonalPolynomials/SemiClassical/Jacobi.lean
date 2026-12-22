@@ -40,6 +40,12 @@ differentiation operators, the `c + 1` triple-product recursion, and sharpness w
   `Polynomial.semiclassicalJacobi_cholesky_witness`,
   `Polynomial.not_integrableOn_semiclassicalJacobiWeight_left`,
   `Polynomial.not_integrableOn_semiclassicalJacobiWeight_pole`: positive and boundary witnesses.
+
+## References
+
+* Ioannis P. A. Papadopoulos, Timon S. Gutleb, Richard M. Slevinsky, Sheehan Olver, *Building
+  hierarchies of semiclassical Jacobi polynomials for spectral methods in annuli*,
+  arXiv:2310.07541 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +105,7 @@ private lemma intervalIntegrable_semiclassicalJacobiWeight_mul {t a b : ℝ} (ht
     IntervalIntegrable (fun x : ℝ ↦ f x * semiclassicalJacobiWeight t a b c x) volume 0 1 := by
   have hbeta : IntervalIntegrable (fun x : ℝ ↦ x ^ a * (1 - x) ^ b) volume 0 1 := by
     simpa only [add_sub_cancel_right] using TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
-      (a := a + 1) (b := b + 1) (by linarith) (by linarith) (u := 0) (v := 1) (by simp) (by simp)
+      (a := a + 1) (b := b + 1) (by linarith) (by linarith) (u := 0) (v := 1)
   have hcont : ContinuousOn (fun x : ℝ ↦ f x * (t - x) ^ c) (uIcc (0 : ℝ) 1) := by
     rw [Set.uIcc_of_le zero_le_one]; exact hf.mul (continuousOn_sub_rpow_Icc ht c)
   exact (hbeta.mul_continuousOn hcont).congr_uIoo fun x _ ↦ by
@@ -846,10 +852,10 @@ private lemma poly_step_ae_eq {t : ℝ} (a b c : ℝ) (ma mb mc : ℕ) :
 
 private lemma matrix_connection_eq_op {t : ℝ} (ht : 1 < t) (a b c : ℝ) (ma mb mc : ℕ) (N : ℕ) :
     (Matrix.of fun p q : Fin N ↦ semiclassicalConnectionMatrix false false false t
-      (a + ma) (b + mb) (c + mc) a b c p.1 q.1) =
+      (a + ma) (b + mb) (c + mc) a b c p.val q.val) =
     Matrix.of fun p q : Fin N ↦ opConnectionMatrix (semiclassicalJacobiMeasure t a b c)
       (semiclassicalJacobiPoly t a b c) (semiclassicalJacobiPoly t (a + ma) (b + mb) (c + mc))
-      (fun x ↦ x ^ (ma : ℝ) * (1 - x) ^ (mb : ℝ) * (t - x) ^ (mc : ℝ)) p.1 q.1 := by
+      (fun x ↦ x ^ (ma : ℝ) * (1 - x) ^ (mb : ℝ) * (t - x) ^ (mc : ℝ)) p.val q.val := by
   ext p q; simp only [Matrix.of_apply, semiclassicalConnectionMatrix_eq_opConnectionMatrix ht,
     add_sub_cancel_left]
 
@@ -896,9 +902,9 @@ theorem semiclassicalConnectionMatrix_eq_zero_of_add_lt {t a b : ℝ} (ht : 1 < 
 theorem semiclassicalConnectionMatrix_cholesky_matrix {t a b : ℝ} (ht : 1 < t)
     (ha : -1 < a) (hb : -1 < b) (c : ℝ) (ma mb mc : ℕ) {N : ℕ} (i j : Fin N) :
     let R : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun p q ↦
-      semiclassicalConnectionMatrix false false false t (a + ma) (b + mb) (c + mc) a b c p.1 q.1
+      semiclassicalConnectionMatrix false false false t (a + ma) (b + mb) (c + mc) a b c p.val q.val
     (Rᵀ * R) i j = opJacobiPoly (semiclassicalJacobiMeasure t a b c)
-      (semiclassicalJacobiPoly t a b c) (X ^ ma * (1 - X) ^ mb * (C t - X) ^ mc) i.1 j.1 := by
+      (semiclassicalJacobiPoly t a b c) (X ^ ma * (1 - X) ^ mb * (C t - X) ^ mc) i.val j.val := by
   intro R; obtain ⟨hm, hnn⟩ := aem_nonneg_step_weight ht a b c ma mb mc
   rw [show R = _ from matrix_connection_eq_op ht a b c ma mb mc N]
   exact opConnectionMatrix_cholesky_poly_eq hm hnn
@@ -924,12 +930,12 @@ theorem semiclassicalConnectionMatrix_mul_jacobiMatrix_eq {t a b : ℝ} (ht : 1 
 
 /-- Finite-block Cholesky Jacobi similarity `(R_N X_N R_N⁻¹)_{i,j} = X'_{i,j}` for `j + 1 < N`. -/
 theorem semiclassicalConnectionMatrix_similarity_matrix {t a b : ℝ} (ht : 1 < t)
-    (ha : -1 < a) (hb : -1 < b) (c : ℝ) (ma mb mc : ℕ) {N : ℕ} (i j : Fin N) (hj : j.1 + 1 < N) :
+    (ha : -1 < a) (hb : -1 < b) (c : ℝ) (ma mb mc : ℕ) {N : ℕ} (i j : Fin N) (hj : j.val + 1 < N) :
     let R : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun p q ↦
-      semiclassicalConnectionMatrix false false false t (a + ma) (b + mb) (c + mc) a b c p.1 q.1
+      semiclassicalConnectionMatrix false false false t (a + ma) (b + mb) (c + mc) a b c p.val q.val
     let XN : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun p q ↦ semiclassicalJacobiMatrix t a b c p.1 q.1
-    (R * XN * R⁻¹) i j = semiclassicalJacobiMatrix t (a + ma) (b + mb) (c + mc) i.1 j.1 := by
+      Matrix.of fun p q ↦ semiclassicalJacobiMatrix t a b c p.val q.val
+    (R * XN * R⁻¹) i j = semiclassicalJacobiMatrix t (a + ma) (b + mb) (c + mc) i.val j.val := by
   intro R XN; obtain ⟨hm, hnn⟩ := aem_nonneg_step_weight ht a b c ma mb mc
   rw [show R = _ from matrix_connection_eq_op ht a b c ma mb mc N]
   have h := opConnectionMatrix_similarity_matrix hm hnn
@@ -985,27 +991,28 @@ theorem sub_X_mul_semiclassicalJacobiPoly_add_two {t a b : ℝ} (ht : 1 < t) (ha
 
 theorem semiclassicalQRMatrix_mul_connectionMatrix_matrix {t a b : ℝ} (ht : 1 < t)
     (ha : -1 < a) (hb : -1 < b) (c : ℝ) {N : ℕ} (i j : Fin N) :
-    let QN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun p q ↦ semiclassicalQRMatrix t a b c p.1 q.1
+    let QN : Matrix (Fin N) (Fin N) ℝ :=
+        Matrix.of fun p q ↦ semiclassicalQRMatrix t a b c p.val q.val
     let RN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun p q ↦
-      semiclassicalConnectionMatrix false false false t a b (c + 2) a b c p.1 q.1
+      semiclassicalConnectionMatrix false false false t a b (c + 2) a b c p.val q.val
     let XN : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun p q ↦ semiclassicalJacobiMatrix t a b c p.1 q.1
+      Matrix.of fun p q ↦ semiclassicalJacobiMatrix t a b c p.val q.val
     (QN * RN) i j = (t • (1 : Matrix (Fin N) (Fin N) ℝ) - XN) i j := by
   intro QN RN XN; obtain ⟨hm, hnn, _, hμ⟩ := qr_step_hypotheses ht a b c
   have hRN : RN = Matrix.of fun p q : Fin N ↦
       opConnectionMatrix (semiclassicalJacobiMeasure t a b c) (semiclassicalJacobiPoly t a b c)
         (semiclassicalJacobiPoly t a b (c + 2))
-        (fun x ↦ x ^ (0 : ℝ) * (1 - x) ^ (0 : ℝ) * (t - x) ^ (2 : ℝ)) p.1 q.1 := by
+        (fun x ↦ x ^ (0 : ℝ) * (1 - x) ^ (0 : ℝ) * (t - x) ^ (2 : ℝ)) p.val q.val := by
     ext p q; simp only [RN, Matrix.of_apply,
       semiclassicalConnectionMatrix_eq_opConnectionMatrix ht, sub_self, show c + 2 - c = 2 by ring]
   have hqr := opQRMatrix_mul_opConnectionMatrix_matrix hm hnn
     (isPosOrthonormalOn_semiclassicalJacobiPoly ht ha hb c)
     (hμ ▸ isPosOrthonormalOn_semiclassicalJacobiPoly ht ha hb (c + 2)) (s := C t - X) i j
   have haev := aeval_opJacobiMatrix_apply_of_natDegree_le_one
-    (isPosOrthonormalOn_semiclassicalJacobiPoly ht ha hb c) (natDegree_C_sub_X t).le i.2 j.2
+    (isPosOrthonormalOn_semiclassicalJacobiPoly ht ha hb c) (natDegree_C_sub_X t).le i.isLt j.isLt
   rw [show QN = Matrix.of fun p q : Fin N ↦ opQRMatrix (semiclassicalJacobiMeasure t a b c)
       (semiclassicalJacobiPoly t a b c) (semiclassicalJacobiPoly t a b (c + 2))
-      (C t - X) p.1 q.1 from rfl, hRN, hqr, ← haev]
+      (C t - X) p.val q.val from rfl, hRN, hqr, ← haev]
   change (Polynomial.aeval XN (C t - X)) i j = (t • (1 : Matrix (Fin N) (Fin N) ℝ) - XN) i j
   simp [Algebra.algebraMap_eq_smul_one]
 
@@ -1049,7 +1056,7 @@ theorem semiclassicalJacobiMatrix_add_two_eq_qr_conj {t a b : ℝ} (ht : 1 < t)
 @[expose] def semiclassicalQRChain (t a b c : ℝ) (N : ℕ) : (p : ℕ) → Matrix (Fin (N + p)) (Fin N) ℝ
   | 0 => 1
   | p + 1 => (Matrix.of fun (i : Fin (N + p + 1)) (j : Fin (N + p)) ↦
-      semiclassicalQRMatrix t a b c i.1 j.1) * semiclassicalQRChain t a b (c + 2) N p
+      semiclassicalQRMatrix t a b c i.val j.val) * semiclassicalQRChain t a b (c + 2) N p
 
 @[simp, grind =] theorem semiclassicalQRChain_zero (t a b c : ℝ) (N : ℕ) :
     semiclassicalQRChain t a b c N 0 = 1 := rfl
@@ -1057,34 +1064,34 @@ theorem semiclassicalJacobiMatrix_add_two_eq_qr_conj {t a b : ℝ} (ht : 1 < t)
 @[simp, grind =] theorem semiclassicalQRChain_succ (t a b c : ℝ) (N p : ℕ) :
     semiclassicalQRChain t a b c N (p + 1) =
       (Matrix.of fun (i : Fin (N + p + 1)) (j : Fin (N + p)) ↦
-        semiclassicalQRMatrix t a b c i.1 j.1) * semiclassicalQRChain t a b (c + 2) N p := rfl
+        semiclassicalQRMatrix t a b c i.val j.val) * semiclassicalQRChain t a b (c + 2) N p := rfl
 
 /-- Iterated `p`-step QR synthesis identity:
 `(t - x)^p ∑_{j < N} f_j Q_j^{t,(a,b,c+2p)}(x) = ∑_{i < N+p} (Q_chain *ᵥ f)_i Q_i^{t,(a,b,c)}(x)`.
 -/
 theorem semiclassicalQRChain_synthesis {t a b : ℝ} (ht : 1 < t) (ha : -1 < a) (hb : -1 < b)
     (c : ℝ) (N p : ℕ) (f : Fin N → ℝ) (x : ℝ) :
-    (t - x) ^ p * ∑ j : Fin N, f j * (semiclassicalJacobiPoly t a b (c + 2 * p) j.1).eval x =
+    (t - x) ^ p * ∑ j : Fin N, f j * (semiclassicalJacobiPoly t a b (c + 2 * p) j.val).eval x =
       ∑ i : Fin (N + p), (semiclassicalQRChain t a b c N p *ᵥ f) i *
-        (semiclassicalJacobiPoly t a b c i.1).eval x := by
+        (semiclassicalJacobiPoly t a b c i.val).eval x := by
   induction p generalizing c with
   | zero => simp [Matrix.one_mulVec]
   | succ p ih =>
     have hmul : (t - x) ^ (p + 1) *
-        ∑ j : Fin N, f j * (semiclassicalJacobiPoly t a b (c + 2 * ↑(p + 1)) j.1).eval x =
+        ∑ j : Fin N, f j * (semiclassicalJacobiPoly t a b (c + 2 * ↑(p + 1)) j.val).eval x =
         (t - x) * ((t - x) ^ p *
-          ∑ j : Fin N, f j * (semiclassicalJacobiPoly t a b ((c + 2) + 2 * p) j.1).eval x) := by
+          ∑ j : Fin N, f j * (semiclassicalJacobiPoly t a b ((c + 2) + 2 * p) j.val).eval x) := by
       push_cast; rw [show c + 2 * ((p : ℝ) + 1) = c + 2 + 2 * p by ring, pow_succ']; ring
     rw [hmul, ih (c + 2), semiclassicalQRChain_succ, ← Matrix.mulVec_mulVec, Finset.mul_sum]
     set g := semiclassicalQRChain t a b (c + 2) N p *ᵥ f
     have hstep : ∀ k : Fin (N + p),
-        (t - x) * (g k * (semiclassicalJacobiPoly t a b (c + 2) k.1).eval x) =
-          ∑ i : Fin (N + p + 1), g k * semiclassicalQRMatrix t a b c i.1 k.1 *
-            (semiclassicalJacobiPoly t a b c i.1).eval x := fun k ↦ by
-      have hk := congrArg (eval x) (sub_X_mul_semiclassicalJacobiPoly_add_two ht ha hb c k.1)
+        (t - x) * (g k * (semiclassicalJacobiPoly t a b (c + 2) k.val).eval x) =
+          ∑ i : Fin (N + p + 1), g k * semiclassicalQRMatrix t a b c i.val k.val *
+            (semiclassicalJacobiPoly t a b c i.val).eval x := fun k ↦ by
+      have hk := congrArg (eval x) (sub_X_mul_semiclassicalJacobiPoly_add_two ht ha hb c k.val)
       simp only [eval_mul, eval_sub, eval_C, eval_X, eval_finsetSum] at hk
       rw [mul_left_comm, hk, Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun i ↦
-        g k * semiclassicalQRMatrix t a b c i k.1 * (semiclassicalJacobiPoly t a b c i).eval x)]
+        g k * semiclassicalQRMatrix t a b c i k.val * (semiclassicalJacobiPoly t a b c i).eval x)]
       refine (Finset.sum_subset (Finset.range_mono (by omega)) fun i _ hin ↦ ?_).trans
         (Finset.sum_congr rfl fun _ _ ↦ by ring)
       rw [semiclassicalQRMatrix_eq_zero_of_succ_lt ht ha hb c
@@ -1250,7 +1257,7 @@ theorem semiclassicalDiffMatrix_triple_eq_zero {t a b : ℝ} (ht : 1 < t) (ha : 
     (by simp; linarith) (by simp; linarith) (by simpa using hkn)
 
 private lemma sum_fin_eq_sum_range_of_lt {N : ℕ} (k : ℕ) (hk : k < N) (f : ℕ → ℝ)
-    (hf : ∀ m, k < m → f m = 0) : ∑ m : Fin N, f m.1 = ∑ m ∈ Finset.range (k + 1), f m := by
+    (hf : ∀ m, k < m → f m = 0) : ∑ m : Fin N, f m.val = ∑ m ∈ Finset.range (k + 1), f m := by
   rw [Fin.sum_univ_eq_sum_range f]
   refine (Finset.sum_subset (Finset.range_mono (by omega)) fun m _ hm ↦ ?_).symm
   exact hf m (by have := Finset.mem_range.not.mp hm; omega)
@@ -1260,14 +1267,14 @@ every `N × N` leading block (`eq:diff1`). -/
 theorem semiclassicalDiffMatrix_succ_c_matrix {t a b : ℝ} (ht : 1 < t) (ha : -1 < a) (hb : -1 < b)
     (c : ℝ) (N : ℕ) :
     let D2N : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun i j ↦ semiclassicalDiffMatrix false false false t a b (c + 1) i.1 j.1
+      Matrix.of fun i j ↦ semiclassicalDiffMatrix false false false t a b (c + 1) i.val j.val
     let R2N : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i j ↦
       semiclassicalConnectionMatrix false false false t
-        (a + 1) (b + 1) (c + 2) (a + 1) (b + 1) (c + 1) i.1 j.1
+        (a + 1) (b + 1) (c + 2) (a + 1) (b + 1) (c + 1) i.val j.val
     let D1N : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun i j ↦ semiclassicalDiffMatrix false false false t a b c i.1 j.1
+      Matrix.of fun i j ↦ semiclassicalDiffMatrix false false false t a b c i.val j.val
     let R1N : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i j ↦
-      semiclassicalConnectionMatrix false false false t a b (c + 1) a b c i.1 j.1
+      semiclassicalConnectionMatrix false false false t a b (c + 1) a b c i.val j.val
     D2N = R2N * D1N * R1N⁻¹ := by
   intro D2N R2N D1N R1N
   have hDet : R1N.det ≠ 0 := by
@@ -1275,34 +1282,35 @@ theorem semiclassicalDiffMatrix_succ_c_matrix {t a b : ℝ} (ht : 1 < t) (ha : -
       semiclassicalConnectionMatrix_eq_zero_of_lt ht (by linarith) (by linarith) ha hb
         (Fin.lt_def.mp hij)]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦
-      (semiclassicalConnectionMatrix_diag_pos ht (by linarith) (by linarith) ha hb i.1).ne'
+      (semiclassicalConnectionMatrix_diag_pos ht (by linarith) (by linarith) ha hb i.val).ne'
   have hmul : D2N * R1N = R2N * D1N := by
     ext i j; rw [Matrix.mul_apply, Matrix.mul_apply]
     simp only [D2N, R2N, D1N, R1N, Matrix.of_apply]
-    rw [sum_fin_eq_sum_range_of_lt j.1 j.2 (fun k ↦
-          semiclassicalDiffMatrix false false false t a b (c + 1) i.1 k *
-            semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.1)
+    rw [sum_fin_eq_sum_range_of_lt j.val j.isLt (fun k ↦
+          semiclassicalDiffMatrix false false false t a b (c + 1) i.val k *
+            semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.val)
         (fun k hk ↦ by
           rw [semiclassicalConnectionMatrix_eq_zero_of_lt ht ha hb ha hb hk, mul_zero]),
-      sum_fin_eq_sum_range_of_lt j.1 j.2 (fun l ↦
+      sum_fin_eq_sum_range_of_lt j.val j.isLt (fun l ↦
           semiclassicalConnectionMatrix false false false t
-              (a + 1) (b + 1) (c + 2) (a + 1) (b + 1) (c + 1) i.1 l *
-            semiclassicalDiffMatrix false false false t a b c l j.1)
+              (a + 1) (b + 1) (c + 2) (a + 1) (b + 1) (c + 1) i.val l *
+            semiclassicalDiffMatrix false false false t a b c l j.val)
         (fun l hl ↦ by
           rw [semiclassicalDiffMatrix_unweighted_eq_zero ht ha hb c (by omega), mul_zero])]
     have hconn := congrArg Polynomial.derivative (semiclassicalJacobiPoly_eq_sum_connection
-      (α := a) (β := b) (γ := c + 1) (a := a) (b := b) ht ha hb c j.1)
+      (α := a) (β := b) (γ := c + 1) (a := a) (b := b) ht ha hb c j.val)
     rw [derivative_sum] at hconn
-    have hD1 : (semiclassicalJacobiPoly t a b c j.1).derivative =
-        ∑ l ∈ Finset.range (j.1 + 1), C (semiclassicalDiffMatrix false false false t a b c l j.1) *
+    have hD1 : (semiclassicalJacobiPoly t a b c j.val).derivative =
+        ∑ l ∈ Finset.range (j.val +
+            1), C (semiclassicalDiffMatrix false false false t a b c l j.val) *
           semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 1) l := by
       simpa [semiclassicalDiffPoly_false_false_false] using semiclassicalDiffPoly_eq_sum
-        false false false ht c (by simp; linarith) (by simp; linarith) j.1
-    have hD2 : ∀ k ∈ Finset.range (j.1 + 1),
-        (C (semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.1) *
+        false false false ht c (by simp; linarith) (by simp; linarith) j.val
+    have hD2 : ∀ k ∈ Finset.range (j.val + 1),
+        (C (semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.val) *
             semiclassicalJacobiPoly t a b (c + 1) k).derivative =
           ∑ m ∈ Finset.range (k + 1),
-            C (semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.1 *
+            C (semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.val *
                 semiclassicalDiffMatrix false false false t a b (c + 1) m k) *
               semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) m := fun k _ ↦ by
       have hd := semiclassicalDiffPoly_eq_sum false false false ht (a := a) (b := b) (c + 1)
@@ -1315,35 +1323,35 @@ theorem semiclassicalDiffMatrix_succ_c_matrix {t a b : ℝ} (ht : 1 < t) (ha : -
     let μ2 := semiclassicalJacobiMeasure t (a + 1) (b + 1) (c + 2)
     have hQ2 := isPosOrthonormalOn_semiclassicalJacobiPoly ht (by linarith : -1 < a + 1)
       (by linarith : -1 < b + 1) (c + 2)
-    have hinner := congrArg (polyInner μ2 (semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) i.1))
+    have hinner := congrArg (polyInner μ2 (semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) i.val))
       hconn
     rw [polyInner_sum_right hQ2.hasFiniteMoments,
       polyInner_sum_right hQ2.hasFiniteMoments] at hinner
-    have hL' : ∀ l ∈ Finset.range (j.1 + 1),
-        polyInner μ2 (semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) i.1)
-            (C (semiclassicalDiffMatrix false false false t a b c l j.1) *
+    have hL' : ∀ l ∈ Finset.range (j.val + 1),
+        polyInner μ2 (semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) i.val)
+            (C (semiclassicalDiffMatrix false false false t a b c l j.val) *
               semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 1) l) =
           semiclassicalConnectionMatrix false false false t
-              (a + 1) (b + 1) (c + 2) (a + 1) (b + 1) (c + 1) i.1 l *
-            semiclassicalDiffMatrix false false false t a b c l j.1 := fun l _ ↦ by
+              (a + 1) (b + 1) (c + 2) (a + 1) (b + 1) (c + 1) i.val l *
+            semiclassicalDiffMatrix false false false t a b c l j.val := fun l _ ↦ by
       rw [polyInner_C_mul_right, polyInner_def, integral_semiclassicalJacobiMeasure ht.le,
         semiclassicalConnectionMatrix_def]; simp only [Bool.false_eq_true, ↓reduceIte, mul_comm]
-    have hR' : ∀ k ∈ Finset.range (j.1 + 1),
-        polyInner μ2 (semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) i.1)
+    have hR' : ∀ k ∈ Finset.range (j.val + 1),
+        polyInner μ2 (semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) i.val)
             (∑ m ∈ Finset.range (k + 1),
-              C (semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.1 *
+              C (semiclassicalConnectionMatrix false false false t a b (c + 1) a b c k j.val *
                   semiclassicalDiffMatrix false false false t a b (c + 1) m k) *
                 semiclassicalJacobiPoly t (a + 1) (b + 1) (c + 2) m) =
-          semiclassicalDiffMatrix false false false t a b (c + 1) i.1 k *
+          semiclassicalDiffMatrix false false false t a b (c + 1) i.val k *
             semiclassicalConnectionMatrix false false false
-              t a b (c + 1) a b c k j.1 := fun k _ ↦ by
+              t a b (c + 1) a b c k j.val := fun k _ ↦ by
       rw [polyInner_sum_right hQ2.hasFiniteMoments]
       simp_rw [polyInner_C_mul_right, hQ2.polyInner_eq]
-      by_cases hik : i.1 ∈ Finset.range (k + 1)
-      · rw [Finset.sum_eq_single i.1 (fun _ _ hm ↦ by simp [hm.symm]) (fun h ↦ absurd hik h)]
+      by_cases hik : i.val ∈ Finset.range (k + 1)
+      · rw [Finset.sum_eq_single i.val (fun _ _ hm ↦ by simp [hm.symm]) (fun h ↦ absurd hik h)]
         simp [mul_comm]
       · rw [Finset.sum_eq_zero (fun m hm ↦ by
-          have hne : m ≠ i.1 := fun h ↦ hik (h ▸ hm); simp [hne.symm])]
+          have hne : m ≠ i.val := fun h ↦ hik (h ▸ hm); simp [hne.symm])]
         rw [semiclassicalDiffMatrix_unweighted_eq_zero ht ha hb (c + 1)
           (by have := Finset.mem_range.not.mp hik; omega), zero_mul]
     rw [Finset.sum_congr rfl hL', Finset.sum_congr rfl hR'] at hinner; exact hinner.symm
@@ -1419,9 +1427,9 @@ theorem semiclassicalJacobiPoly_legendre_witness {t : ℝ} (ht : 1 < t) :
 /-- Positive `c = 1` Cholesky witness (`a = b = 0, c = 1, t = 2`): `Rᵀ R = 2 I - X` is `PosDef`. -/
 theorem semiclassicalJacobi_cholesky_witness (N : ℕ) :
     let R : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i j ↦
-      semiclassicalConnectionMatrix false false false 2 0 0 1 0 0 0 i.1 j.1
+      semiclassicalConnectionMatrix false false false 2 0 0 1 0 0 0 i.val j.val
     let XN : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun i j ↦ semiclassicalJacobiMatrix 2 0 0 0 i.1 j.1
+      Matrix.of fun i j ↦ semiclassicalJacobiMatrix 2 0 0 0 i.val j.val
     (Rᵀ * R).PosDef ∧ Rᵀ * R = (2 : ℝ) • (1 : Matrix (Fin N) (Fin N) ℝ) - XN := by
   intro R XN
   have hDet : R.det ≠ 0 := by
@@ -1430,7 +1438,7 @@ theorem semiclassicalJacobi_cholesky_witness (N : ℕ) :
         (by norm_num) (by norm_num) (Fin.lt_def.mp hij)]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦
       (semiclassicalConnectionMatrix_diag_pos (by norm_num) (by norm_num) (by norm_num)
-        (by norm_num) (by norm_num) i.1).ne'
+        (by norm_num) (by norm_num) i.val).ne'
   refine ⟨Matrix.PosDef.of_dotProduct_mulVec_pos
       (by ext a b; simp [Matrix.conjTranspose_apply, Matrix.mul_apply, mul_comm]) fun x hx ↦ ?_, ?_⟩
   · have hUnit : IsUnit R := by rw [Matrix.isUnit_iff_isUnit_det]; exact Ne.isUnit hDet
@@ -1448,7 +1456,7 @@ theorem semiclassicalJacobi_cholesky_witness (N : ℕ) :
     have haev := aeval_opJacobiMatrix_apply_of_natDegree_le_one
       (isPosOrthonormalOn_semiclassicalJacobiPoly (by norm_num : (1 : ℝ) < 2)
         (by norm_num : (-1 : ℝ) < 0) (by norm_num : (-1 : ℝ) < 0) 0)
-      ((natDegree_sub_le (C (2 : ℝ)) X).trans (by simp)) i.2 j.2
+      ((natDegree_sub_le (C (2 : ℝ)) X).trans (by simp)) i.isLt j.isLt
     rw [hc, ← haev]
     change (Polynomial.aeval XN (C (2 : ℝ) - X)) i j =
       ((2 : ℝ) • (1 : Matrix (Fin N) (Fin N) ℝ) - XN) i j

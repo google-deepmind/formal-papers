@@ -162,7 +162,7 @@ theorem orePsi_surjective (q : Matrix I I Kˣ) (i : I) {N : ℕ}
       rw [hmul]; exact R.mul_mem ihx ihy
   have hle : oreAlgebra q i N ≤ R := (oreAlgebra_le_iff q i N).mpr ⟨hL, hZ⟩
   intro f
-  rcases hle f.2 with ⟨u, hu⟩
+  rcases hle f.property with ⟨u, hu⟩
   exact ⟨u, Subtype.ext hu⟩
 
 /-- Multiplicative counit `oreAlgebra q i N →ₐ[K] K` given by `f ↦ counit (f e_0 0)`. -/
@@ -171,48 +171,49 @@ noncomputable def oreCounit (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     oreAlgebra q i N →ₐ[K] K := by
   have hNpos : 0 < N := by have := two_le_of_quantumTruncOrder_eq_coe hN; omega
   have hmult : ∀ f ∈ oreAlgebra q i N, ∀ v : Fin N → coinvSubalg q i,
-      counit (valMatrix q) (f v ⟨0, hNpos⟩).1 =
-        counit (valMatrix q) (f (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).1 *
-          counit (valMatrix q) (v ⟨0, hNpos⟩).1 := by
+      counit (valMatrix q) (f v ⟨0, hNpos⟩).val =
+        counit (valMatrix q) (f (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).val *
+          counit (valMatrix q) (v ⟨0, hNpos⟩).val := by
     intro f hf
     refine Algebra.adjoin_induction
       (p := fun f _ ↦ ∀ v : Fin N → coinvSubalg q i,
-        counit (valMatrix q) (f v ⟨0, hNpos⟩).1 =
-          counit (valMatrix q) (f (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).1 *
-            counit (valMatrix q) (v ⟨0, hNpos⟩).1) ?_ ?_ ?_ ?_ hf
+        counit (valMatrix q) (f v ⟨0, hNpos⟩).val =
+          counit (valMatrix q) (f (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).val *
+            counit (valMatrix q) (v ⟨0, hNpos⟩).val) ?_ ?_ ?_ ?_ hf
     · rintro _ (⟨a, rfl⟩ | rfl) v
       · simp only [oreMulLeft_apply, Subalgebra.coe_mul, oreBasisVec_apply_self, mul_one, map_mul]
       · have hzero : ∀ w : Fin N → coinvSubalg q i,
-            counit (valMatrix q) (oreZ q i N w ⟨0, hNpos⟩).1 = 0 := fun w ↦ by
-          change counit (valMatrix q) (nicholsSkewDeriv (valMatrix q) i (w ⟨0, hNpos⟩).1 + 0) = 0
-          rw [add_zero, counit_nicholsSkewDeriv_eq_rightSkewDeriv, (w ⟨0, hNpos⟩).2, map_zero]
+            counit (valMatrix q) (oreZ q i N w ⟨0, hNpos⟩).val = 0 := fun w ↦ by
+          change counit (valMatrix q) (nicholsSkewDeriv (valMatrix q) i (w ⟨0, hNpos⟩).val + 0) = 0
+          rw [add_zero, counit_nicholsSkewDeriv_eq_rightSkewDeriv,
+              (w ⟨0, hNpos⟩).property, map_zero]
         rw [hzero v, hzero, zero_mul]
     · intro c v
-      change counit (valMatrix q) (c • (v ⟨0, hNpos⟩).1) =
+      change counit (valMatrix q) (c • (v ⟨0, hNpos⟩).val) =
         counit (valMatrix q) (c • (1 : NicholsAlgebra (valMatrix q))) *
-          counit (valMatrix q) (v ⟨0, hNpos⟩).1
+          counit (valMatrix q) (v ⟨0, hNpos⟩).val
       rw [map_smul, map_smul, map_one, smul_eq_mul, smul_eq_mul, mul_one]
     · intro f g _ _ ihf ihg v
       simp only [LinearMap.add_apply, Pi.add_apply, Subalgebra.coe_add, map_add, ihf v, ihg v,
         add_mul]
     · intro f g _ _ ihf ihg v
-      have h1 : counit (valMatrix q) ((f * g) v ⟨0, hNpos⟩).1 =
-          counit (valMatrix q) (f (g v) ⟨0, hNpos⟩).1 := rfl
-      have h2 : counit (valMatrix q) ((f * g) (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).1 =
-          counit (valMatrix q) (f (g (oreBasisVec q i N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).1 := rfl
+      have h1 : counit (valMatrix q) ((f * g) v ⟨0, hNpos⟩).val =
+          counit (valMatrix q) (f (g v) ⟨0, hNpos⟩).val := rfl
+      have h2 : counit (valMatrix q) ((f * g) (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).val =
+          counit (valMatrix q) (f (g (oreBasisVec q i N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).val := rfl
       rw [h1, h2, ihf (g v), ihg v, ihf (g (oreBasisVec q i N ⟨0, hNpos⟩)), mul_assoc]
   exact
-    { toFun := fun f ↦ counit (valMatrix q) (f.1 (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).1
+    { toFun := fun f ↦ counit (valMatrix q) (f.val (oreBasisVec q i N ⟨0, hNpos⟩) ⟨0, hNpos⟩).val
       map_one' := by simp
       map_mul' := fun f g ↦ by
-        have hm := hmult f.1 f.2 (g.1 (oreBasisVec q i N ⟨0, hNpos⟩))
+        have hm := hmult f.val f.property (g.val (oreBasisVec q i N ⟨0, hNpos⟩))
         exact hm
       map_zero' := by simp
       map_add' := fun f g ↦ by simp [map_add]
       commutes' := fun c ↦ by
         change counit (valMatrix q)
           (((algebraMap K (Module.End K (Fin N → coinvSubalg q i)) c)
-            (oreBasisVec q i N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).1 = c
+            (oreBasisVec q i N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).val = c
         simp [Algebra.algebraMap_eq_smul_one] }
 
 theorem oreCounit_orePsi (q : Matrix I I Kˣ) (i : I) {N : ℕ}
@@ -230,14 +231,14 @@ theorem oreCounit_orePsi (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     by_cases hai : a = i
     · subst hai
       change counit (valMatrix q)
-        ((orePsiEnd q a N (FreeAlgebra.ι K a) (oreBasisVec q a N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).1 = 0
+        ((orePsiEnd q a N (FreeAlgebra.ι K a) (oreBasisVec q a N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).val = 0
       rw [orePsiEnd_ι_self]
       change counit (valMatrix q)
-        (nicholsSkewDeriv (valMatrix q) a (oreBasisVec q a N ⟨0, hNpos⟩ ⟨0, hNpos⟩).1 + 0) = 0
+        (nicholsSkewDeriv (valMatrix q) a (oreBasisVec q a N ⟨0, hNpos⟩ ⟨0, hNpos⟩).val + 0) = 0
       rw [add_zero, counit_nicholsSkewDeriv_eq_rightSkewDeriv,
-        (oreBasisVec q a N ⟨0, hNpos⟩ ⟨0, hNpos⟩).2, map_zero]
+        (oreBasisVec q a N ⟨0, hNpos⟩ ⟨0, hNpos⟩).property, map_zero]
     · change counit (valMatrix q)
-        ((orePsiEnd q i N (FreeAlgebra.ι K a) (oreBasisVec q i N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).1 = 0
+        ((orePsiEnd q i N (FreeAlgebra.ι K a) (oreBasisVec q i N ⟨0, hNpos⟩)) ⟨0, hNpos⟩).val = 0
       rw [orePsiEnd_ι_of_ne q hai N]
       simp only [oreMulLeft_apply, oreBasisVec_apply_self, mul_one]
       have hmem := nicholsRootVector_mem_nicholsMultiDegSubmodule (valMatrix q) i a
@@ -246,8 +247,8 @@ theorem oreCounit_orePsi (q : Matrix I I Kˣ) (i : I) {N : ℕ}
           rootStringLen (valMatrix q) i a • Finsupp.single i 1 + Finsupp.single a 1 ≠ 0 := by
         intro h0
         have ha := congrArg (fun f : I →₀ ℕ ↦ f a) h0
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_same,
-          Finsupp.zero_apply] at ha
+        simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_eq_same,
+          zero_apply] at ha
         omega
       rw [← (mem_nicholsMultiDegSubmodule_iff (valMatrix q)).mp hmem]
       exact counit_nicholsMultiDegProj_of_ne_zero (valMatrix q) hd_ne _
@@ -295,48 +296,48 @@ noncomputable def coinvInvTwistOp (q : Matrix I I Kˣ) (i k : I) :
       (iterAlgHom (coinvInvRowTwist q i i) (rootStringLen (valMatrix q) i k))
 
 theorem coinvTwistOp_self_apply (q : Matrix I I Kˣ) (i : I) (a : coinvSubalg q i) :
-    (coinvTwistOp q i i a).1 = nicholsInvRowTwist q i a.1 := by
+    (coinvTwistOp q i i a).val = nicholsInvRowTwist q i a.val := by
   classical
   simp [coinvTwistOp]
 
 theorem coinvInvTwistOp_self_apply (q : Matrix I I Kˣ) (i : I) (a : coinvSubalg q i) :
-    (coinvInvTwistOp q i i a).1 = nicholsRowTwist (valMatrix q) i a.1 := by
+    (coinvInvTwistOp q i i a).val = nicholsRowTwist (valMatrix q) i a.val := by
   classical
   simp [coinvInvTwistOp]
 
 theorem coinvTwistOp_ne_apply (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) (a : coinvSubalg q i) :
-    (coinvTwistOp q i k a).1 =
+    (coinvTwistOp q i k a).val =
       (nicholsRowTwist (valMatrix q) i)^[rootStringLen (valMatrix q) i k]
-        (nicholsRowTwist (valMatrix q) k a.1) := by
+        (nicholsRowTwist (valMatrix q) k a.val) := by
   classical
   have hiter : ∀ m (b : coinvSubalg q i),
-      (iterAlgHom (coinvRowTwist q i i) m b).1 =
-        (nicholsRowTwist (valMatrix q) i)^[m] b.1 := by
+      (iterAlgHom (coinvRowTwist q i i) m b).val =
+        (nicholsRowTwist (valMatrix q) i)^[m] b.val := by
     intro m
     induction m with
     | zero => intro b; rfl
     | succ m ih =>
       intro b
-      change nicholsRowTwist (valMatrix q) i (iterAlgHom (coinvRowTwist q i i) m b).1 = _
+      change nicholsRowTwist (valMatrix q) i (iterAlgHom (coinvRowTwist q i i) m b).val = _
       rw [ih b, Function.iterate_succ_apply']
   simp only [coinvTwistOp, hki, ↓reduceIte, AlgHom.comp_apply]
   exact hiter (rootStringLen (valMatrix q) i k) (coinvRowTwist q i k a)
 
 theorem coinvInvTwistOp_ne_apply (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i)
     (a : coinvSubalg q i) :
-    (coinvInvTwistOp q i k a).1 =
+    (coinvInvTwistOp q i k a).val =
       nicholsInvRowTwist q k
-        ((nicholsInvRowTwist q i)^[rootStringLen (valMatrix q) i k] a.1) := by
+        ((nicholsInvRowTwist q i)^[rootStringLen (valMatrix q) i k] a.val) := by
   classical
   have hiter : ∀ m (b : coinvSubalg q i),
-      (iterAlgHom (coinvInvRowTwist q i i) m b).1 =
-        (nicholsInvRowTwist q i)^[m] b.1 := by
+      (iterAlgHom (coinvInvRowTwist q i i) m b).val =
+        (nicholsInvRowTwist q i)^[m] b.val := by
     intro m
     induction m with
     | zero => intro b; rfl
     | succ m ih =>
       intro b
-      change nicholsInvRowTwist q i (iterAlgHom (coinvInvRowTwist q i i) m b).1 = _
+      change nicholsInvRowTwist q i (iterAlgHom (coinvInvRowTwist q i i) m b).val = _
       rw [ih b, Function.iterate_succ_apply']
   simp only [coinvInvTwistOp, hki, ↓reduceIte, AlgHom.comp_apply]
   change nicholsInvRowTwist q k _ = _
@@ -385,13 +386,13 @@ theorem coinvTwistOp_colTwist_comm (q : Matrix I I Kˣ) (i k : I) (a : coinvSuba
   by_cases hki : k = i
   · subst hki
     rw [coinvTwistOp_self_apply]
-    change nicholsInvRowTwist q k (nicholsColTwist (valMatrix q) k a.1) =
-      nicholsColTwist (valMatrix q) k (coinvTwistOp q k k a).1
+    change nicholsInvRowTwist q k (nicholsColTwist (valMatrix q) k a.val) =
+      nicholsColTwist (valMatrix q) k (coinvTwistOp q k k a).val
     rw [coinvTwistOp_self_apply, nicholsInvRowTwist_colTwist_comm]
   · rw [coinvTwistOp_ne_apply q hki]
     change (nicholsRowTwist (valMatrix q) i)^[rootStringLen (valMatrix q) i k]
-      (nicholsRowTwist (valMatrix q) k (nicholsColTwist (valMatrix q) i a.1)) =
-      nicholsColTwist (valMatrix q) i (coinvTwistOp q i k a).1
+      (nicholsRowTwist (valMatrix q) k (nicholsColTwist (valMatrix q) i a.val)) =
+      nicholsColTwist (valMatrix q) i (coinvTwistOp q i k a).val
     rw [coinvTwistOp_ne_apply q hki, nicholsRowTwist_colTwist_comm]
     have hcomm : ∀ m x,
         (nicholsRowTwist (valMatrix q) i)^[m] (nicholsColTwist (valMatrix q) i x) =
@@ -419,13 +420,13 @@ theorem coinvSkewDeriv_invTwistOp (q : Matrix I I Kˣ) (i k : I) (a : coinvSubal
   apply Subtype.ext
   by_cases hki : k = i
   · subst hki
-    change nicholsSkewDeriv (valMatrix q) k (coinvInvTwistOp q k k a).1 =
-      (reflMatrix q k k k : K) • (coinvInvTwistOp q k k (coinvSkewDeriv q k a)).1
+    change nicholsSkewDeriv (valMatrix q) k (coinvInvTwistOp q k k a).val =
+      (reflMatrix q k k k : K) • (coinvInvTwistOp q k k (coinvSkewDeriv q k a)).val
     rw [coinvInvTwistOp_self_apply, coinvInvTwistOp_self_apply, reflMatrix_self_self,
       nicholsSkewDeriv_rowTwist]
     rfl
-  · change nicholsSkewDeriv (valMatrix q) i (coinvInvTwistOp q i k a).1 =
-      (reflMatrix q i k i : K) • (coinvInvTwistOp q i k (coinvSkewDeriv q i a)).1
+  · change nicholsSkewDeriv (valMatrix q) i (coinvInvTwistOp q i k a).val =
+      (reflMatrix q i k i : K) • (coinvInvTwistOp q i k (coinvSkewDeriv q i a)).val
     rw [coinvInvTwistOp_ne_apply q hki, coinvInvTwistOp_ne_apply q hki,
       nicholsSkewDeriv_invRowTwist]
     have hiter : ∀ m x,
@@ -498,7 +499,7 @@ theorem mk_bicharTwistHom_eq_coinvTwistOp (q : Matrix I I Kˣ) {i k : I} (hki : 
     (u : FreeAlgebra K I) (ha : mk (valMatrix q) u ∈ coinvSubalg q i) :
     mk (valMatrix q) (bicharTwistHom (valMatrix q)
         (rootStringLen (valMatrix q) i k • Finsupp.single i 1 + Finsupp.single k 1) u) =
-      (coinvTwistOp q i k ⟨mk (valMatrix q) u, ha⟩).1 := by
+      (coinvTwistOp q i k ⟨mk (valMatrix q) u, ha⟩).val := by
   classical
   rw [coinvTwistOp_ne_apply q hki]
   let d := rootStringLen (valMatrix q) i k • Finsupp.single i 1 + Finsupp.single k 1

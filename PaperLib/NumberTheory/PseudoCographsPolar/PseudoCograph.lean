@@ -3,13 +3,17 @@ module
 public import PaperLib.NumberTheory.PseudoCographsPolar.Cograph
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Combinatorics.SimpleGraph.Circulant
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
+
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Pseudo-Cographs, Five-Vertex Obstruction, and Vertex-Transitive Rigidity
 
 This module develops the structural and symmetry theory of pseudo-cographs (simple graphs becoming
 cographs after deleting at most one vertex) and vertex-transitive simple graphs on arbitrary vertex
-types:
+types (using `SimpleGraph.IsVertexTransitive` from `TauCeti.Combinatorics.SimpleGraph.Transitive`):
 
 * **Equivalent piercing characterizations and permanence** (`SimpleGraph.IsPseudoCograph`,
   `SimpleGraph.tfae_isPseudoCograph`): equivalence of subsingleton-deletion cograph reduction,
@@ -23,8 +27,7 @@ types:
 * **Unique five-vertex obstruction** (`SimpleGraph.not_cycleGraph_five_isPseudoCograph`,
   `SimpleGraph.not_isPseudoCograph_iff_nonempty_iso_cycleGraph_five`): on a five-vertex type, a
   simple graph fails to be a pseudo-cograph if and only if it is isomorphic to `cycleGraph 5`.
-* **Vertex-transitive rigidity** (`SimpleGraph.IsVertexTransitive`,
-  `SimpleGraph.IsVertexTransitive.isPseudoCograph_iff_isCograph`,
+* **Vertex-transitive rigidity** (`SimpleGraph.IsVertexTransitive.isPseudoCograph_iff_isCograph`,
   `SimpleGraph.mulCayley_isPseudoCograph_iff_isCograph`,
   `SimpleGraph.addCayley_isPseudoCograph_iff_isCograph`,
   `SimpleGraph.circulantGraph_isPseudoCograph_iff_isCograph`): every vertex-transitive
@@ -35,8 +38,6 @@ types:
 
 * `SimpleGraph.IsPseudoCograph`, `SimpleGraph.isPseudoCograph_def`,
   `SimpleGraph.isPseudoCograph_iff`: pseudo-cographs via deletion of a subsingleton vertex set.
-* `SimpleGraph.IsVertexTransitive`, `SimpleGraph.isVertexTransitive_def`,
-  `SimpleGraph.isVertexTransitive_iff`: vertex-transitive simple graphs via graph automorphisms.
 * `SimpleGraph.isPseudoCograph_iff_isCograph_or_exists`,
   `SimpleGraph.isPseudoCograph_iff_isEmpty_or_exists`,
   `SimpleGraph.isPseudoCograph_iff_isCograph_or_exists_piercing`,
@@ -63,7 +64,6 @@ types:
   `SimpleGraph.addCayley_isPseudoCograph_iff_isCograph`,
   `SimpleGraph.circulantGraph_isVertexTransitive`,
   `SimpleGraph.circulantGraph_isPseudoCograph_iff_isCograph`,
-  `SimpleGraph.cycleGraph_four_isVertexTransitive`,
   `SimpleGraph.not_pathGraph_four_isVertexTransitive`,
   `SimpleGraph.exists_isVertexTransitive_fin_four`,
   `SimpleGraph.exists_not_isVertexTransitive_fin_four`: vertex-transitive rigidity, Cayley and
@@ -74,7 +74,7 @@ types:
 
 namespace SimpleGraph
 
-/-! ### 1. Definitions of Pseudo-Cographs and Vertex-Transitive Graphs -/
+/-! ### 1. Definition of Pseudo-Cographs -/
 
 section Defs
 
@@ -93,20 +93,6 @@ theorem isPseudoCograph_def (G : SimpleGraph V) :
 @[grind =]
 theorem isPseudoCograph_iff :
     G.IsPseudoCograph ↔ ∃ s : Set V, s.Subsingleton ∧ (G.induce sᶜ).IsCograph := Iff.rfl
-
-/-- A simple graph `G` on `V` is *vertex-transitive* if for every pair of vertices `u, v : V`
-there exists a graph automorphism `φ : G ≃g G` sending `u` to `v`. -/
-def IsVertexTransitive (G : SimpleGraph V) : Prop :=
-  ∀ u v : V, ∃ φ : G ≃g G, φ u = v
-
-/-- Definitional equality for `SimpleGraph.IsVertexTransitive`. -/
-theorem isVertexTransitive_def (G : SimpleGraph V) :
-    G.IsVertexTransitive = ∀ u v : V, ∃ φ : G ≃g G, φ u = v := rfl
-
-/-- Logical characterization of `SimpleGraph.IsVertexTransitive`. -/
-@[simp, grind =]
-theorem isVertexTransitive_iff :
-    G.IsVertexTransitive ↔ ∀ u v : V, ∃ φ : G ≃g G, φ u = v := Iff.rfl
 
 end Defs
 
@@ -229,8 +215,8 @@ pseudo-cograph. -/
 @[simp]
 theorem isPseudoCograph_compl : Gᶜ.IsPseudoCograph ↔ G.IsPseudoCograph := by
   refine ⟨fun ⟨s, hs, hc⟩ ↦ ⟨s, hs, ?_⟩, fun ⟨s, hs, hc⟩ ↦ ⟨s, hs, ?_⟩⟩
-  · rwa [← isCograph_compl, compl_induce]
-  · rwa [← compl_induce, isCograph_compl]
+  · rwa [induce_compl, isCograph_compl] at hc
+  · rwa [induce_compl, isCograph_compl]
 
 /-- Being a pseudo-cograph is hereditary along graph embeddings. -/
 theorem IsPseudoCograph.comap (f : H ↪g G) (hG : G.IsPseudoCograph) : H.IsPseudoCograph := by
@@ -625,6 +611,7 @@ theorem IsVertexTransitive.isPseudoCograph_iff_isCograph (hvt : G.IsVertexTransi
   · by_contra hnot
     rw [not_isCograph_iff_exists_isInducedP4] at hnot
     obtain ⟨a₀, b₀, c₀, d₀, hp₀⟩ := hnot
+    rw [isVertexTransitive_iff] at hvt
     have hcov : ∀ w : V, w = a₀ ∨ w = b₀ ∨ w = c₀ ∨ w = d₀ := fun w ↦ by
       obtain ⟨φ, hφ⟩ := hvt v₀ w
       have hp_inv : G.IsInducedP4 (φ.symm a₀) (φ.symm b₀) (φ.symm c₀) (φ.symm d₀) :=
@@ -656,10 +643,11 @@ translations. -/
 @[to_additive /-- Every additive Cayley graph `addCayley s` over an additive group `M` is
 vertex-transitive via left translations. -/]
 theorem mulCayley_isVertexTransitive {M : Type*} [Group M] (s : Set M) :
-    (mulCayley s).IsVertexTransitive := fun u v ↦
-  ⟨{ toEquiv := Equiv.mulLeft (v * u⁻¹)
-     map_rel_iff' := by simp },
-   by simp⟩
+    (mulCayley s).IsVertexTransitive :=
+  isVertexTransitive_iff.mpr fun u v ↦
+    ⟨{ toEquiv := Equiv.mulLeft (v * u⁻¹)
+       map_rel_iff' := by simp },
+     by simp⟩
 
 /-- A multiplicative Cayley graph `mulCayley s` over a group `M` is a pseudo-cograph if and only if
 it is a cograph. -/
@@ -672,21 +660,17 @@ theorem mulCayley_isPseudoCograph_iff_isCograph {M : Type*} [Group M] (s : Set M
 /-- Every circulant graph `circulantGraph s` over an additive group `A` is vertex-transitive via
 right translations. -/
 theorem circulantGraph_isVertexTransitive {A : Type*} [AddGroup A] (s : Set A) :
-    (circulantGraph s).IsVertexTransitive := fun u v ↦
-  ⟨{ toEquiv := Equiv.addRight (-u + v)
-     map_rel_iff' := circulantGraph_adj_translate },
-   add_neg_cancel_left u v⟩
+    (circulantGraph s).IsVertexTransitive :=
+  isVertexTransitive_iff.mpr fun u v ↦
+    ⟨{ toEquiv := Equiv.addRight (-u + v)
+       map_rel_iff' := circulantGraph_adj_translate },
+     add_neg_cancel_left u v⟩
 
 /-- A circulant graph `circulantGraph s` over an additive group `A` is a pseudo-cograph if and only
 if it is a cograph. -/
 theorem circulantGraph_isPseudoCograph_iff_isCograph {A : Type*} [AddGroup A] (s : Set A) :
     (circulantGraph s).IsPseudoCograph ↔ (circulantGraph s).IsCograph :=
   (circulantGraph_isVertexTransitive s).isPseudoCograph_iff_isCograph
-
-/-- The four-cycle `cycleGraph 4` is vertex-transitive. -/
-theorem cycleGraph_four_isVertexTransitive : (cycleGraph 4).IsVertexTransitive := by
-  rw [cycleGraph_eq_circulantGraph 3]
-  exact circulantGraph_isVertexTransitive {1}
 
 /-- The four-vertex path `pathGraph 4` is not vertex-transitive. -/
 theorem not_pathGraph_four_isVertexTransitive : ¬ (pathGraph 4).IsVertexTransitive := fun hvt ↦
@@ -696,7 +680,7 @@ theorem not_pathGraph_four_isVertexTransitive : ¬ (pathGraph 4).IsVertexTransit
 non-edges and is vertex-transitive. -/
 theorem exists_isVertexTransitive_fin_four :
     ∃ G : SimpleGraph (Fin 4), G ≠ ⊥ ∧ G ≠ ⊤ ∧ G.IsVertexTransitive := by
-  refine ⟨cycleGraph 4, ?_, ?_, cycleGraph_four_isVertexTransitive⟩
+  refine ⟨cycleGraph 4, ?_, ?_, TauCeti.isVertexTransitive_cycleGraph 4⟩
   · intro h
     have hadj : (cycleGraph 4).Adj 0 1 := by decide
     rw [h] at hadj; exact hadj

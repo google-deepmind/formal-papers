@@ -32,6 +32,12 @@ weakly compact convex sets of probability measures.
   `exists_isKakutaniFixedPtOn_probabilityMeasure_of_upperHemicontinuousOn`,
   `exists_isFixedPt_probabilityMeasure`: set-valued Kakutani–Fan–Glicksberg and single-valued
   Tychonoff fixed-point theorems on `MeasureTheory.ProbabilityMeasure`.
+
+## References
+
+* Eduardo Garibaldi, Irene Inoquio-Renteria, *A Ruelle–Perron–Frobenius theorem for expanding
+  circle maps with an indifferent fixed point*, arXiv:2111.12882 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +108,7 @@ theorem continuous_toWeakDualBCF {Ω : Type*} [MeasurableSpace Ω] [TopologicalS
     [OpensMeasurableSpace Ω] :
     Continuous (ProbabilityMeasure.toWeakDualBCF (Ω := Ω)) :=
   WeakDual.continuous_of_continuous_eval fun f ↦
-    ProbabilityMeasure.continuous_integral_boundedContinuousFunction f
+    ProbabilityMeasure.continuous_integral f
 
 /-- On any Borel space $\Omega$ satisfying `HasOuterApproxClosed` (in particular, on
 every pseudometrizable or Polish space), `MeasureTheory.ProbabilityMeasure.toWeakDualBCF` is
@@ -126,7 +132,7 @@ lemma convex_image_toWeakDualBCF_of_convex_toMeasure {Ω : Type*} [MeasurableSpa
   rintro _ ⟨μ₁, hμ₁, rfl⟩ _ ⟨μ₂, hμ₂, rfl⟩ a b ha hb hab
   let a' : ℝ≥0 := ⟨a, ha⟩
   let b' : ℝ≥0 := ⟨b, hb⟩
-  have hab' : a' + b' = 1 := Subtype.ext hab
+  have hab' : a' + b' = 1 := NNReal.eq hab
   have hmem : a' • (μ₁ : Measure Ω) + b' • (μ₂ : Measure Ω) ∈
       ((↑) : ProbabilityMeasure Ω → Measure Ω) '' S :=
     hS ⟨μ₁, hμ₁, rfl⟩ ⟨μ₂, hμ₂, rfl⟩ zero_le zero_le hab'

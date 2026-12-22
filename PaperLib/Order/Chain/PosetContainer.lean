@@ -78,6 +78,8 @@ standard Lean axioms:
 - Konrad Engel, *Sperner Theory*, Cambridge University Press, 1997.
 - Richard P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge Studies in
   Advanced Mathematics 49, Cambridge University Press, 2012, ISBN 978-1-107-60262-5.
+* Cosmin Pohoata, Dmitriy Zakharov, *On the number of high-dimensional partitions*,
+  arXiv:2112.02436 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -310,7 +312,7 @@ variable {P : Type*} [PartialOrder P]
 omit [PartialOrder P] in
 private noncomputable def elemRank (B : Finset P) (v : P) : ℕ := by
   classical
-  exact if hv : v ∈ B then (Fintype.equivFin ↥B ⟨v, hv⟩).1 else 0
+  exact if hv : v ∈ B then (Fintype.equivFin ↥B ⟨v, hv⟩).val else 0
 
 omit [PartialOrder P] in
 private lemma elemRank_lt_succ (B : Finset P) (v : P) : elemRank B v < #B + 1 := by

@@ -2,10 +2,10 @@ module
 
 public import PaperLib.Combinatorics.Hypergraph.CodegreeTuran
 
-import CslibFrontier.Tactic.FinsetCard
-import CslibFrontier.Tactic.LinarithCast
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
+import Mathlib.Tactic.Rify
+import Mathlib.Tactic.Zify
 import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
@@ -56,6 +56,41 @@ open scoped Topology
 
 namespace TauCeti.UniformHypergraph
 
+local macro "cast_linarith" : tactic => `(tactic| (try push_cast at *; linarith))
+local macro "cast_linarith" "only"? "[" xs:term,* "]" : tactic => do
+  let mut rr : Array (Lean.TSyntax `tactic) := #[]
+  let mut zr : Array (Lean.TSyntax `tactic) := #[]
+  for x in xs.getElems do
+    rr := rr.push (← `(tactic| (
+      have h_r := $x
+      try have h_r2 := (Nat.cast_le (α := ℝ)).mpr (Nat.succ_le_of_lt h_r)
+      try have h_r3 := (Nat.cast_le (α := ℝ)).mpr h_r
+      try have h_r4 := congrArg (Nat.cast (R := ℝ)) h_r
+      try rify at h_r
+      try push_cast at *)))
+    zr := zr.push (← `(tactic| (have h_z := $x; try zify at h_z; try push_cast at h_z)))
+  `(tactic| first
+    | (try (first | apply (Nat.cast_le (α := ℝ)).mp | apply (Nat.cast_lt (α := ℝ)).mp | skip)
+       try push_cast; $rr;*; linarith)
+    | (try push_cast; $zr;*; linarith))
+local macro "cast_nlinarith" : tactic => `(tactic| (try push_cast at *; nlinarith))
+local macro "cast_nlinarith" "only"? "[" xs:term,* "]" : tactic => do
+  let mut rr : Array (Lean.TSyntax `tactic) := #[]
+  let mut zr : Array (Lean.TSyntax `tactic) := #[]
+  for x in xs.getElems do
+    rr := rr.push (← `(tactic| (
+      have h_r := $x
+      try have h_r2 := (Nat.cast_le (α := ℝ)).mpr (Nat.succ_le_of_lt h_r)
+      try have h_r3 := (Nat.cast_le (α := ℝ)).mpr h_r
+      try have h_r4 := congrArg (Nat.cast (R := ℝ)) h_r
+      try rify at h_r
+      try push_cast at *)))
+    zr := zr.push (← `(tactic| (have h_z := $x; try zify at h_z; try push_cast at h_z)))
+  `(tactic| first
+    | (try (first | apply (Nat.cast_le (α := ℝ)).mp | apply (Nat.cast_lt (α := ℝ)).mp | skip)
+       try push_cast; $rr;*; nlinarith)
+    | (try push_cast; $zr;*; nlinarith))
+
 /-! ### Induced subtype restriction and hypergeometric sampling -/
 
 section Sampling
@@ -93,7 +128,7 @@ private lemma mem_restrictToFinset_edges_iff {r : ℕ} {V : Type*} [DecidableEq 
     refine ⟨e.image Subtype.val, ⟨he, ?_⟩, ?_⟩
     · intro v hv
       rcases mem_image.mp hv with ⟨x, _, rfl⟩
-      exact x.2
+      exact x.property
     · ext x
       simp [mem_subtype, Subtype.val_injective.eq_iff]
 
@@ -108,7 +143,7 @@ private lemma codegree_restrictToFinset {r : ℕ} {V : Type*} [DecidableEq V]
       image_subset_image hSe⟩
     intro v hv
     rcases mem_image.mp hv with ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   · rcases mem_filter.mp hf with ⟨hfI, hSf⟩
     rcases mem_induce_edges_iff.mp hfI with ⟨hfH, hfU⟩
     refine ⟨f.subtype (· ∈ U), mem_filter.mpr ⟨?_, ?_⟩, subtype_image_val_eq hfU⟩
@@ -120,25 +155,36 @@ private lemma codegree_restrictToFinset {r : ℕ} {V : Type*} [DecidableEq V]
 
 private lemma card_sdiff_eq_sub {α : Type*} [DecidableEq α] {A B : Finset α} {a b : ℕ}
     (h : B ⊆ A) (ha : #A = a) (hb : #B = b) : #(A \ B) = a - b := by
-  finset_card
+  rw [Finset.card_sdiff, Finset.inter_eq_left.mpr h, ha, hb]
 
 private lemma card_union_eq_of_disjoint_sub {α : Type*} [DecidableEq α] {A B : Finset α}
     {m b : ℕ} (h : Disjoint A B) (ha : #A = m - b) (hb : #B = b) (hbm : b ≤ m) :
     #(A ∪ B) = m := by
-  finset_card
+  rw [Finset.card_union_of_disjoint h, ha, hb]; omega
 
 private lemma card_union_of_subset_univ_sdiff {α : Type*} [Fintype α] [DecidableEq α]
     {e U : Finset α} {n : ℕ} (hU : U ⊆ univ \ e) (hUc : #U = n - #e) (he : #e ≤ n) :
     #(e ∪ U) = n := by
-  finset_card
+  have hd : Disjoint e U :=
+    Finset.disjoint_left.mpr fun x hx hxU ↦ (Finset.mem_sdiff.mp (hU hxU)).2 hx
+  rw [Finset.card_union_of_disjoint hd, hUc]; omega
 
 private lemma card_inter_add_card_inter_sdiff {α : Type*} [DecidableEq α] {X W A : Finset α}
     (hXW : X ⊆ W) : #(X ∩ A) + #(X ∩ (W \ A)) = #X := by
-  finset_card
+  rw [← Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun x hx1 hx2 ↦
+    (Finset.mem_sdiff.mp (Finset.mem_inter.mp hx2).2).2 (Finset.mem_inter.mp hx1).2)]
+  congr 1; ext x; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
+  exact ⟨fun h ↦ h.elim (·.1) (·.1), fun hx ↦
+    if hA : x ∈ A then Or.inl ⟨hx, hA⟩ else Or.inr ⟨hx, hXW hx, hA⟩⟩
 
 private lemma card_inter_univ_sdiff_ge {α : Type*} [Fintype α] [DecidableEq α] {N e : Finset α}
     {d : ℕ} (hd : d ≤ #N) : d - #e ≤ #(N ∩ (univ \ e)) := by
-  finset_card
+  have hsub : N \ e ⊆ N ∩ (univ \ e) := fun x hx ↦ Finset.mem_inter.mpr
+    ⟨(Finset.mem_sdiff.mp hx).1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
+      (Finset.mem_sdiff.mp hx).2⟩⟩
+  have h1 := Finset.card_le_card hsub
+  have h2 := Finset.le_card_sdiff e N
+  omega
 
 private lemma sum_choose_inter_powersetCard {α : Type*} [DecidableEq α] (W B : Finset α)
     {m t : ℕ} (htm : t ≤ m) :
@@ -1167,7 +1213,7 @@ section GraphTuran
 
 private def activeSimpleGraph {V : Type*} [DecidableEq V] (H : UniformHypergraph 2 V) :
     SimpleGraph ↥H.activeVertices where
-  Adj u v := u ≠ v ∧ ({u.1, v.1} : Finset V) ∈ H.edges
+  Adj u v := u ≠ v ∧ ({u.val, v.val} : Finset V) ∈ H.edges
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa [pair_comm] using h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -1175,49 +1221,52 @@ private lemma activeSimpleGraph_cliqueFree {V : Type*} [DecidableEq V]
     {H : UniformHypergraph 2 V} {s : ℕ} (hnot : ¬ (complete 2 (Fin s)).Embeds H) :
     (activeSimpleGraph H).CliqueFree s := by
   intro K ⟨hclique, hKcard⟩
-  refine hnot (embeds_iff.mpr ⟨fun i ↦ ((K.equivFinOfCardEq hKcard).symm i).1.1,
+  refine hnot (embeds_iff.mpr ⟨fun i ↦ ((K.equivFinOfCardEq hKcard).symm i).val.val,
     isEmbed_iff.mpr ⟨fun i j hEq ↦ ?_, isHom_iff.mpr fun e he ↦ ?_⟩⟩)
   · exact (K.equivFinOfCardEq hKcard).symm.injective (Subtype.ext (Subtype.ext hEq))
   · rcases card_eq_two.mp ((complete 2 (Fin s)).edge_card e he) with ⟨i, j, hij, rfl⟩
     let u := (K.equivFinOfCardEq hKcard).symm i
     let v := (K.equivFinOfCardEq hKcard).symm j
-    have huv : u.1 ≠ v.1 := fun hEq ↦
+    have huv : u.val ≠ v.val := fun hEq ↦
       hij ((K.equivFinOfCardEq hKcard).symm.injective (Subtype.ext hEq))
     have himg : ({i, j} : Finset (Fin s)).image
-        (fun t ↦ ((K.equivFinOfCardEq hKcard).symm t).1.1) = {u.1.1, v.1.1} := by
+        (fun t ↦ ((K.equivFinOfCardEq hKcard).symm t).val.val) = {u.val.val, v.val.val} := by
       ext x; simp [u, v]
     rw [himg]
-    exact (hclique u.2 v.2 huv).2
+    exact (hclique u.property v.property huv).2
 
 private lemma minPosCodegree_le_activeSimpleGraph_degree {V : Type*} [DecidableEq V]
     (H : UniformHypergraph 2 V) (v : ↥H.activeVertices)
     [Fintype ((activeSimpleGraph H).neighborSet v)] :
     H.minPosCodegree ≤ (activeSimpleGraph H).degree v := by
-  rcases mem_activeVertices_iff.mp v.2 with ⟨e, he, hv_mem⟩
-  have hpos : 1 ≤ H.codegree {v.1} := by
+  rcases mem_activeVertices_iff.mp v.property with ⟨e, he, hv_mem⟩
+  have hpos : 1 ≤ H.codegree {v.val} := by
     rw [codegree_def]
     exact card_pos.mpr ⟨e, mem_filter.mpr ⟨he, singleton_subset_iff.mpr hv_mem⟩⟩
-  have hmin : H.minPosCodegree ≤ #(H.neighborhood {v.1}) := by
-    rw [H.card_neighborhood_eq_codegree (by omega) (card_singleton v.1)]
-    exact H.minPosCodegree_le_codegree (card_singleton v.1) hpos
+  have hmin : H.minPosCodegree ≤ #(H.neighborhood {v.val}) := by
+    rw [H.card_neighborhood_eq_codegree (by omega) (card_singleton v.val)]
+    exact H.minPosCodegree_le_codegree (card_singleton v.val) hpos
   refine hmin.trans ?_
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   refine card_le_card_of_injOn (fun w ↦ if hw : w ∈ H.activeVertices then ⟨w, hw⟩ else v) ?_ ?_
   · intro w hw
-    have hmem := (H.mem_neighborhood_iff_insert (by omega) (card_singleton v.1)).mp (mem_coe.mp hw)
+    have hmem := (H.mem_neighborhood_iff_insert (by omega) (card_singleton v.val)).mp
+      (mem_coe.mp hw)
     have hw_act : w ∈ H.activeVertices :=
-      mem_activeVertices_iff.mpr ⟨insert w {v.1}, hmem.2, mem_insert_self w {v.1}⟩
+      mem_activeVertices_iff.mpr ⟨insert w {v.val}, hmem.2, mem_insert_self w {v.val}⟩
     simp only [hw_act, ↓reduceDIte, Finset.mem_coe]
     rw [SimpleGraph.mem_neighborFinset]
     refine ⟨fun hEq ↦ hmem.1 (mem_singleton.mpr (congrArg Subtype.val hEq).symm), ?_⟩
     simpa [pair_comm] using hmem.2
   · intro w₁ hw₁ w₂ hw₂ hEq
-    have h1 := (H.mem_neighborhood_iff_insert (by omega) (card_singleton v.1)).mp (mem_coe.mp hw₁)
-    have h2 := (H.mem_neighborhood_iff_insert (by omega) (card_singleton v.1)).mp (mem_coe.mp hw₂)
+    have h1 := (H.mem_neighborhood_iff_insert (by omega) (card_singleton v.val)).mp
+      (mem_coe.mp hw₁)
+    have h2 := (H.mem_neighborhood_iff_insert (by omega) (card_singleton v.val)).mp
+      (mem_coe.mp hw₂)
     have hw₁_act : w₁ ∈ H.activeVertices :=
-      mem_activeVertices_iff.mpr ⟨insert w₁ {v.1}, h1.2, mem_insert_self w₁ {v.1}⟩
+      mem_activeVertices_iff.mpr ⟨insert w₁ {v.val}, h1.2, mem_insert_self w₁ {v.val}⟩
     have hw₂_act : w₂ ∈ H.activeVertices :=
-      mem_activeVertices_iff.mpr ⟨insert w₂ {v.1}, h2.2, mem_insert_self w₂ {v.1}⟩
+      mem_activeVertices_iff.mpr ⟨insert w₂ {v.val}, h2.2, mem_insert_self w₂ {v.val}⟩
     simp only [hw₁_act, hw₂_act, ↓reduceDIte] at hEq
     exact congrArg Subtype.val hEq
 
@@ -1307,7 +1356,10 @@ theorem singleMinPosCodegreeTuranDensity_complete_two {r : ℕ} (hr : 1 ≤ r) :
               have hq : y₁.val / r = y₂.val / r := hEq
               rw [← Nat.div_add_mod y₁.val r, ← Nat.div_add_mod y₂.val r, hq, hm1, hm2]
           _ = n / r + 1 := card_range _
-      clear hn₀ hn hε; finset_card
+      have h1 := Finset.card_le_card hdisj_sub
+      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr (Finset.subset_univ _), Finset.card_univ,
+        Fintype.card_fin] at h1
+      omega
     have hmin_ge : n - (n / r + 1) ≤ (nonMonoPartite 2 r n).minPosCodegree :=
       ((nonMonoPartite 2 r n).minCodegree_le_minPosCodegree).trans'
         ((le_minCodegree_iff (by simpa using (show 1 ≤ n by omega))).mpr

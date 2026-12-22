@@ -22,6 +22,12 @@ witnesses for strict node compression and linear-vs-quadratic threshold sharpnes
 - `PrunedEulerTree`, `buildGreedyPrunedTree`, `pruningRatio`, `prunedTreeValue`,
   `prunedGreedyControl`, `abs_prunedTreeValue_sub_slBellmanValue_le`,
   `abs_prunedTreeValue_root_sub_le_linear_dt`, `quadratic_vs_linear_threshold_sharpness`.
+
+## References
+
+* Maurizio Falcone, Gerhard Kirsten, Luca Saluzzi, *Approximation of Optimal Control Problems
+  for the Navier-Stokes equation via multilinear HJB-POD*, arXiv:2207.07349 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,7 +358,7 @@ theorem norm_eulerTraj_sub_le_exp {M : ℕ} {f : E → U → ℝ → E} (ctrl : 
   refine (norm_eulerTraj_sub_le_pow ctrl hdt hLf hf x₁ x₂ t₀ u n).trans ?_
   have h1 : 1 + dt * L_f ≤ Real.exp (dt * L_f) := by linarith [Real.add_one_le_exp (dt * L_f)]
   exact mul_le_mul_of_nonneg_right
-    ((pow_le_pow_left₀ (by positivity) h1 n).trans_eq (by rw [← Real.exp_nat_mul]; ring_nf))
+    ((pow_le_pow_left₀ (by positivity) h1 n).trans_eq (by rw [← Real.exp_natCast_mul]; ring_nf))
     (norm_nonneg _)
 
 /-- Backward-propagated spatial Lipschitz constant of `slBellmanValue` across `s` steps. -/
@@ -410,7 +416,7 @@ theorem slLipConst_le_slUniformLipBound {L_f L_L L_g lam t₀ T dt : ℝ}
     (mul_uniformTimeStep_cancel t₀ T hn)
   have h1 : 1 + dt' * L_f ≤ Real.exp (dt' * L_f) := by linarith [Real.add_one_le_exp (dt' * L_f)]
   have hpow := (pow_le_pow_left₀ (by positivity) h1 s).trans
-    ((by rw [← Real.exp_nat_mul]; ring_nf : _ = Real.exp (L_f * ((s : ℝ) * dt'))).trans_le
+    ((by rw [← Real.exp_natCast_mul]; ring_nf : _ = Real.exp (L_f * ((s : ℝ) * dt'))).trans_le
       (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hsdt hLf)))
   rw [slUniformLipBound_def]; exact (hpow_le s).trans
     (mul_le_mul (by nlinarith) hpow (by positivity) (by nlinarith [sub_nonneg.mpr ht]))
@@ -465,48 +471,49 @@ end NormedLipschitz
 /-! ### Section 2: Explicit Euler `M`-ary Tree and Mixed-Radix Indexing -/
 
 private def eulerChildIdx (M : ℕ) {n : ℕ} (i : Fin (M ^ n)) (j : Fin M) : Fin (M ^ (n + 1)) :=
-  ⟨i.1 * M + j.1, by
-    calc i.1 * M + j.1 < i.1 * M + M := Nat.add_lt_add_left j.2 (i.1 * M)
-      _ = (i.1 + 1) * M := by ring
-      _ ≤ M ^ (n + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_right M (Nat.succ_le_of_lt i.2)⟩
+  ⟨i.val * M + j.val, by
+    calc i.val * M + j.val < i.val * M + M := Nat.add_lt_add_left j.isLt (i.val * M)
+      _ = (i.val + 1) * M := by ring
+      _ ≤ M ^ (n + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_right M (Nat.succ_le_of_lt i.isLt)⟩
 
 private lemma div_eulerChildIdx (M : ℕ) {n : ℕ} (i : Fin (M ^ n)) (j : Fin M) :
-    (eulerChildIdx M i j).1 / M = i.1 := by
-  simp only [eulerChildIdx]; rw [Nat.mul_comm i.1 M, Nat.mul_add_div (Nat.zero_lt_of_lt j.2),
-    Nat.div_eq_of_lt j.2, add_zero]
+    (eulerChildIdx M i j).val / M = i.val := by
+  simp only [eulerChildIdx]; rw [Nat.mul_comm i.val M, Nat.mul_add_div (Nat.zero_lt_of_lt j.isLt),
+    Nat.div_eq_of_lt j.isLt, add_zero]
 
 private lemma mod_eulerChildIdx (M : ℕ) {n : ℕ} (i : Fin (M ^ n)) (j : Fin M) :
-    (eulerChildIdx M i j).1 % M = j.1 := by
-  simp only [eulerChildIdx]; rw [Nat.mul_comm i.1 M, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+    (eulerChildIdx M i j).val % M = j.val := by
+  simp only [eulerChildIdx]; rw [Nat.mul_comm i.val M, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
 
 /-- Mixed-radix ancestor index `i / M ^ (n - k) : Fin (M ^ k)` of `i : Fin (M ^ n)` at `k ≤ n`. -/
 def radixAncestor (M : ℕ) [NeZero M] {n : ℕ} (i : Fin (M ^ n)) (k : ℕ) (hk : k ≤ n) : Fin (M ^ k) :=
-  ⟨i.1 / M ^ (n - k), by
+  ⟨i.val / M ^ (n - k), by
     rw [Nat.div_lt_iff_lt_mul (Nat.pow_pos (NeZero.pos M)), ← pow_add, Nat.add_sub_of_le hk]
-    exact i.2⟩
+    exact i.isLt⟩
 
 theorem radixAncestor_def (M : ℕ) [NeZero M] {n : ℕ} (i : Fin (M ^ n)) (k : ℕ) (hk : k ≤ n) :
-    (radixAncestor M i k hk).1 = i.1 / M ^ (n - k) := by rfl
+    (radixAncestor M i k hk).val = i.val / M ^ (n - k) := by rfl
 
 /-- Mixed-radix control digit `(i / M ^ (n - (k + 1))) % M : Fin M` at step `k : Fin n`. -/
 def radixDigit (M : ℕ) [NeZero M] {n : ℕ} (i : Fin (M ^ n)) (k : Fin n) : Fin M :=
-  ⟨(radixAncestor M i k.succ.1 k.succ.is_le).1 % M, Nat.mod_lt _ (NeZero.pos M)⟩
+  ⟨(radixAncestor M i k.succ.val k.succ.is_le).val % M, Nat.mod_lt _ (NeZero.pos M)⟩
 
 theorem radixDigit_def (M : ℕ) [NeZero M] {n : ℕ} (i : Fin (M ^ n)) (k : Fin n) :
-    (radixDigit M i k).1 = (i.1 / M ^ (n - (k.1 + 1))) % M := by rfl
+    (radixDigit M i k).val = (i.val / M ^ (n - (k.val + 1))) % M := by rfl
 
 /-- Mixed-radix ancestor recurrence: `radixAncestor` at `k.castSucc` is quotient by `M` of
 `radixAncestor` at `k.succ`. -/
 theorem radixAncestor_castSucc (M : ℕ) [NeZero M] {n : ℕ} (i : Fin (M ^ n)) (k : Fin n) :
-    radixAncestor M i k.castSucc.1 k.castSucc.is_le =
-      ⟨(radixAncestor M i k.succ.1 k.succ.is_le).1 / M,
+    radixAncestor M i k.castSucc.val k.castSucc.is_le =
+      ⟨(radixAncestor M i k.succ.val k.succ.is_le).val / M,
         (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr
-          (by simpa [pow_succ] using (radixAncestor M i k.succ.1 k.succ.is_le).2)⟩ := by
+          (by simpa [pow_succ] using (radixAncestor M i k.succ.val k.succ.is_le).isLt)⟩ := by
   ext; simp only [radixAncestor_def, Fin.val_castSucc, Fin.val_succ, Nat.div_div_eq_div_mul]
-  rw [← pow_succ]; exact congrArg (i.1 / M ^ ·) (by omega)
+  rw [← pow_succ]; exact congrArg (i.val / M ^ ·) (by omega)
 
 @[simp, grind =] theorem val_radixDigit_eq_mod (M : ℕ) [NeZero M] {n : ℕ} (i : Fin (M ^ n))
-    (k : Fin n) : (radixDigit M i k).1 = (radixAncestor M i k.succ.1 k.succ.is_le).1 % M := by rfl
+    (k : Fin n) : (radixDigit M i k).val = (radixAncestor M i k.succ.val k.succ.is_le).val % M := by
+      rfl
 
 /-- Total node count `∑_{n=0}^{n_t} M ^ n` of the unpruned `M`-ary Euler tree up to level `n_t`. -/
 def fullTreeCard (M n_t : ℕ) : ℕ := ∑ n ∈ Finset.range (n_t + 1), M ^ n
@@ -550,48 +557,49 @@ variable {E U : Type*} [AddCommGroup E] [Module ℝ E] {M : ℕ} [NeZero M]
 quotient `i / M` (parent) and remainder `i % M` (control). -/
 def eulerTreeNode : (n : ℕ) → Fin (M ^ n) → E
   | 0, _ => x
-  | n + 1, i => eulerStep f dt (eulerTreeNode n ⟨i.1 / M, (Nat.div_lt_iff_lt_mul
-      (NeZero.pos M)).mpr (by simpa [pow_succ] using i.2)⟩)
-      (ctrl ⟨i.1 % M, Nat.mod_lt i.1 (NeZero.pos M)⟩) (uniformGridTime t₀ dt n)
+  | n + 1, i => eulerStep f dt (eulerTreeNode n ⟨i.val / M, (Nat.div_lt_iff_lt_mul
+      (NeZero.pos M)).mpr (by simpa [pow_succ] using i.isLt)⟩)
+      (ctrl ⟨i.val % M, Nat.mod_lt i.val (NeZero.pos M)⟩) (uniformGridTime t₀ dt n)
 
 @[simp, grind =] theorem eulerTreeNode_zero (i : Fin (M ^ 0)) :
     eulerTreeNode f ctrl x t₀ dt 0 i = x := by rfl
 
 @[simp, grind =] theorem eulerTreeNode_succ (n : ℕ) (i : Fin (M ^ (n + 1))) :
     eulerTreeNode f ctrl x t₀ dt (n + 1) i = eulerStep f dt (eulerTreeNode f ctrl x t₀ dt n
-      ⟨i.1 / M, (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr (by simpa [pow_succ] using i.2)⟩)
-      (ctrl ⟨i.1 % M, Nat.mod_lt i.1 (NeZero.pos M)⟩) (uniformGridTime t₀ dt n) := by rfl
+      ⟨i.val / M, (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr (by simpa [pow_succ] using i.isLt)⟩)
+      (ctrl ⟨i.val % M, Nat.mod_lt i.val (NeZero.pos M)⟩) (uniformGridTime t₀ dt n) := by rfl
 
 private lemma eulerTreeNode_eulerChildIdx {n : ℕ} (i : Fin (M ^ n)) (j : Fin M) :
     eulerTreeNode f ctrl x t₀ dt (n + 1) (eulerChildIdx M i j) =
       eulerStep f dt (eulerTreeNode f ctrl x t₀ dt n i) (ctrl j) (uniformGridTime t₀ dt n) := by
-  have hp : (⟨(eulerChildIdx M i j).1 / M, (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr
-      (by simpa [pow_succ] using (eulerChildIdx M i j).2)⟩ : Fin (M ^ n)) = i :=
+  have hp : (⟨(eulerChildIdx M i j).val / M, (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr
+      (by simpa [pow_succ] using (eulerChildIdx M i j).isLt)⟩ : Fin (M ^ n)) = i :=
     Fin.ext (div_eulerChildIdx M i j)
   rw [eulerTreeNode_succ, hp, (Fin.ext (mod_eulerChildIdx M i j) : ⟨_, _⟩ = j)]
 
 /-- Closed-form explicit Euler sum along mixed-radix ancestors and control digits. -/
 theorem eulerTreeNode_eq_add_smul_sum (n : ℕ) (i : Fin (M ^ n)) :
     eulerTreeNode f ctrl x t₀ dt n i = x + dt • ∑ k : Fin n,
-      f (eulerTreeNode f ctrl x t₀ dt k.1 (radixAncestor M i k.1 k.2.le))
-        (ctrl (radixDigit M i k)) (uniformGridTime t₀ dt k.1) := by
+      f (eulerTreeNode f ctrl x t₀ dt k.val (radixAncestor M i k.val k.isLt.le))
+        (ctrl (radixDigit M i k)) (uniformGridTime t₀ dt k.val) := by
   induction n with
   | zero => simp
   | succ n ih =>
     let p : Fin (M ^ n) :=
-      ⟨i.1 / M, (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr (by simpa [pow_succ] using i.2)⟩
+      ⟨i.val / M, (Nat.div_lt_iff_lt_mul (NeZero.pos M)).mpr (by simpa [pow_succ] using i.isLt)⟩
     rw [eulerTreeNode_succ, eulerStep_def, Fin.sum_univ_castSucc, smul_add, ← add_assoc]
     nth_rw 1 [ih p]; congr 2
     · congr 1; refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have ha : radixAncestor M p k.1 k.2.le = radixAncestor M i k.1 (Nat.le_succ_of_le k.2.le) :=
+      have ha : radixAncestor M p k.val k.isLt.le =
+        radixAncestor M i k.val (Nat.le_succ_of_le k.isLt.le) :=
         Fin.ext (by simp only [radixAncestor_def, p, Nat.div_div_eq_div_mul, ← pow_succ']
-                    exact congrArg (i.1 / M ^ ·) (by omega))
+                    exact congrArg (i.val / M ^ ·) (by omega))
       have hd : radixDigit M p k = radixDigit M i k.castSucc :=
         Fin.ext (by simp only [radixDigit_def, p, Fin.val_castSucc, Nat.div_div_eq_div_mul,
-                      ← pow_succ']; exact congrArg (fun m ↦ (i.1 / M ^ m) % M) (by omega))
+                      ← pow_succ']; exact congrArg (fun m ↦ (i.val / M ^ m) % M) (by omega))
       simp only [Fin.val_castSucc, ha, hd]
     · have hp : radixAncestor M i n (Nat.le_succ n) = p := by ext; simp [radixAncestor_def, p]
-      have hd : radixDigit M i (Fin.last n) = ⟨i.1 % M, Nat.mod_lt i.1 (NeZero.pos M)⟩ := by
+      have hd : radixDigit M i (Fin.last n) = ⟨i.val % M, Nat.mod_lt i.val (NeZero.pos M)⟩ := by
         ext; simp [radixDigit, radixAncestor]
       simp only [Fin.val_last, hp, hd, p]
 
@@ -750,12 +758,14 @@ private lemma exists_child_greedy {M : ℕ} (f : E → U → ℝ → E) (ctrl : 
     (x : E) (t₀ dt : ℝ) {ε_T : ℝ} (hε : 0 ≤ ε_T) (n : ℕ)
     (i : Fin (greedyLevelNodes f ctrl x t₀ dt ε_T n).length) (j : Fin M) :
     ∃ c : Fin (greedyLevelNodes f ctrl x t₀ dt ε_T (n + 1)).length,
-      ‖(greedyLevelNodes f ctrl x t₀ dt ε_T (n + 1))[c.1] - eulerStep f dt
-        (greedyLevelNodes f ctrl x t₀ dt ε_T n)[i.1] (ctrl j) (uniformGridTime t₀ dt n)‖ ≤ ε_T := by
-  have hmem : eulerStep f dt (greedyLevelNodes f ctrl x t₀ dt ε_T n)[i.1] (ctrl j)
+      ‖(greedyLevelNodes f ctrl x t₀ dt ε_T (n + 1))[c.val] - eulerStep f dt
+        (greedyLevelNodes f ctrl x t₀ dt ε_T n)[i.val] (ctrl j) (uniformGridTime t₀ dt n)‖ ≤
+          ε_T := by
+  have hmem : eulerStep f dt (greedyLevelNodes f ctrl x t₀ dt ε_T n)[i.val] (ctrl j)
       (uniformGridTime t₀ dt n) ∈ (greedyLevelNodes f ctrl x t₀ dt ε_T n).flatMap fun w ↦
         (List.finRange M).map fun a ↦ eulerStep f dt w (ctrl a) (uniformGridTime t₀ dt n) :=
-    List.mem_flatMap.mpr ⟨_, List.getElem_mem i.2, List.mem_map.mpr ⟨j, List.mem_finRange j, rfl⟩⟩
+    List.mem_flatMap.mpr ⟨_, List.getElem_mem i.isLt, List.mem_map.mpr ⟨j, List.mem_finRange j,
+      rfl⟩⟩
   obtain ⟨k, hk, hn⟩ := exists_lt_norm_sub_le_foldl hε _ [] hmem; exact ⟨⟨k, hk⟩, hn⟩
 
 /-- Canonical constructive greedy `ε_T`-net pruned Euler tree builder for any `0 ≤ ε_T`. -/
@@ -767,10 +777,10 @@ noncomputable def buildGreedyPrunedTree {M : ℕ} [NeZero M] (f : E → U → �
     induction n with
     | zero => simp [greedyLevelNodes]
     | succ n ih =>
-      exact Nat.zero_lt_of_lt (exists_child_greedy f ctrl x t₀ dt hε n ⟨0, ih⟩ 0).choose.2
-  nodeAt n i := (greedyLevelNodes f ctrl x t₀ dt ε_T n)[i.1]
+      exact Nat.zero_lt_of_lt (exists_child_greedy f ctrl x t₀ dt hε n ⟨0, ih⟩ 0).choose.isLt
+  nodeAt n i := (greedyLevelNodes f ctrl x t₀ dt ε_T n)[i.val]
   cardLevel_zero := rfl
-  nodeAt_root i := by have hi : i.1 = 0 := Nat.lt_one_iff.mp i.2; simp [greedyLevelNodes, hi]
+  nodeAt_root i := by have hi : i.val = 0 := Nat.lt_one_iff.mp i.isLt; simp [greedyLevelNodes, hi]
   childIdx n i j := (exists_child_greedy f ctrl x t₀ dt hε n i j).choose
   norm_nodeAt_childIdx_sub_le _ i j := (exists_child_greedy f ctrl x t₀ dt hε _ i j).choose_spec
 
@@ -796,9 +806,9 @@ theorem pairwise_sep_buildGreedyPrunedTree {M : ℕ} [NeZero M] (f : E → U →
     {i₁ i₂ : Fin ((buildGreedyPrunedTree f ctrl x t₀ dt n_t hε).cardLevel n)} (hne : i₁ ≠ i₂) :
     ε_T < ‖(buildGreedyPrunedTree f ctrl x t₀ dt n_t hε).nodeAt n i₁ -
         (buildGreedyPrunedTree f ctrl x t₀ dt n_t hε).nodeAt n i₂‖ := by
-  have hval : i₁.1 ≠ i₂.1 := fun h ↦ hne (Fin.ext h); cases n with
-  | zero => exact absurd ((Nat.lt_one_iff.mp i₁.2).trans (Nat.lt_one_iff.mp i₂.2).symm) hval
-  | succ n => exact pairwise_sep_greedyPruneList ε_T _ i₁.1 i₂.1 i₁.2 i₂.2 hval
+  have hval : i₁.val ≠ i₂.val := fun h ↦ hne (Fin.ext h); cases n with
+  | zero => exact absurd ((Nat.lt_one_iff.mp i₁.isLt).trans (Nat.lt_one_iff.mp i₂.isLt).symm) hval
+  | succ n => exact pairwise_sep_greedyPruneList ε_T _ i₁.val i₂.val i₁.isLt i₂.isLt hval
 
 /-- Pruning ratio `fullTreeCard M n_t / prunedCard` measuring tree compression. -/
 noncomputable def pruningRatio (M n_t prunedCard : ℕ) : ℝ := (fullTreeCard M n_t : ℝ) / prunedCard

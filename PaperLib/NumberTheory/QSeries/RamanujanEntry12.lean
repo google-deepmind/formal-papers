@@ -46,6 +46,11 @@ Notebooks, Part III*, Chapter 16, Entry 12), completely under standard Lean axio
 * Literature: B. C. Berndt, *Ramanujan's Notebooks, Part III*, Springer, 1991, Chapter 16,
   Entry 12, p. 24; G. Gasper and M. Rahman, *Basic Hypergeometric Series*, 2nd ed., Cambridge
   University Press, 2004, Appendix (II.9).
+
+## References
+
+* Dipika Sarkar, S. N. Fathima, *On Ramanujan's $q$-Continued Fractions of Order Thirty-Four and
+  Sixty-Eight*, arXiv:2605.28841 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -865,7 +870,7 @@ private lemma two_div_qPochhammer_neg_one {Q : ℂ} (hQ : ‖Q‖ < 1) (m : ℕ)
   cases m with
   | zero => simp [TauCeti.qPochhammer_zero]; ring
   | succ k =>
-    rw [TauCeti.qPochhammer_succ_left (-1) Q k, TauCeti.qPochhammer_succ (-Q) Q k]
+    rw [TauCeti.qPochhammer_succ' (-1) Q k, TauCeti.qPochhammer_succ (-Q) Q k]
     have hk := qPochhammer_ne_zero_of_norm_lt_one (by simpa using hQ) hQ k
     have h1Q := one_add_ne_zero_of_norm_lt_one (norm_pow_lt_one hQ (Nat.succ_ne_zero k))
     rw [show (1 : ℂ) - (-1) = 2 by ring, show (-1 : ℂ) * Q = -Q by ring,
@@ -1010,12 +1015,12 @@ private lemma entry12H_eq_prod_small {a b q : ℂ} (hq : ‖q‖ < 1) (hq0 : q �
       have h1_S1 : TauCeti.qPochhammer (Q / B) Q (k + 1) *
             TauCeti.qPochhammer (-(1 / B)) Q (k + 1) =
           TauCeti.qPochhammer (Q ^ 2 / B ^ 2) (Q ^ 2) k * (1 - Q / B * Q ^ k) * (1 + 1 / B) := by
-        rw [TauCeti.qPochhammer_succ (Q / B) Q k, TauCeti.qPochhammer_succ_left (-(1 / B)) Q k,
+        rw [TauCeti.qPochhammer_succ (Q / B) Q k, TauCeti.qPochhammer_succ' (-(1 / B)) Q k,
           show -(1 / B) * Q = -(Q / B) by ring, show (1 : ℂ) - -(1 / B) = 1 + 1 / B by ring,
           ← div_pow, QCalculus.qPochhammer_sq_sq (Q / B) Q k]; ring
       have h1_T : TauCeti.qPochhammer (1 / B ^ 2) (Q ^ 2) (k + 1) =
           (1 - 1 / B ^ 2) * TauCeti.qPochhammer (Q ^ 2 / B ^ 2) (Q ^ 2) k := by
-        rw [TauCeti.qPochhammer_succ_left, show 1 / B ^ 2 * Q ^ 2 = Q ^ 2 / B ^ 2 by ring]
+        rw [TauCeti.qPochhammer_succ', show 1 / B ^ 2 * Q ^ 2 = Q ^ 2 / B ^ 2 by ring]
       have hAlg : (1 - Q / B * Q ^ k) * (1 + 1 / B) * (1 + Q ^ (k + 1)) -
             (1 - Q ^ 2 / B ^ 2 * (Q ^ 2) ^ k) - (1 / B) * (1 - Q ^ 2 * (Q ^ 2) ^ k) =
           Q ^ (k + 1) * (1 - 1 / B ^ 2) := by

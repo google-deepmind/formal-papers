@@ -38,6 +38,11 @@ Foundational theory for signed simple graphs on a vertex type `V`:
 - `SignedSimpleGraph.Iso`, `SignedSimpleGraph.Iso.toSimpleGraphIso`,
   `SignedSimpleGraph.Iso.neg`, `SignedSimpleGraph.Iso.edgeSign_map`,
   `SignedSimpleGraph.Iso.netDegree_map`
+
+## References
+
+* Zhuang Xiong, *The nullity of the net Laplacian matrix of a signed graph*, arXiv:2310.12784
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -414,17 +419,19 @@ theorem negDegree_eq_degree [DecidableRel Γ.neg.Adj] (v : V) :
 
 private noncomputable def neighborSetSumEquiv (v : V) :
     Γ.pos.neighborSet v ⊕ Γ.neg.neighborSet v ≃ Γ.toSimpleGraph.neighborSet v where
-  toFun | .inl w => ⟨w.1, Or.inl w.2⟩ | .inr w => ⟨w.1, Or.inr w.2⟩
+  toFun | .inl w => ⟨w.val, Or.inl w.property⟩ | .inr w => ⟨w.val, Or.inr w.property⟩
   invFun w := by
-    classical exact if h : Γ.pos.Adj v w.1 then .inl ⟨w.1, h⟩ else .inr ⟨w.1, w.2.resolve_left h⟩
+    classical exact if h : Γ.pos.Adj v w.val then .inl ⟨w.val, h⟩ else .inr ⟨w.val,
+      w.property.resolve_left h⟩
   left_inv x := by
     classical rcases x with w | w
-    · by_cases h : Γ.pos.Adj v w.1
+    · by_cases h : Γ.pos.Adj v w.val
       · simp [h]
-      · exact False.elim (h w.2)
-    · have hn : ¬Γ.pos.Adj v w.1 := fun h ↦ SimpleGraph.disjoint_left.mp Γ.disjoint _ _ h w.2
+      · exact False.elim (h w.property)
+    · have hn : ¬Γ.pos.Adj v w.val :=
+      fun h ↦ SimpleGraph.disjoint_left.mp Γ.disjoint _ _ h w.property
       simp [hn]
-  right_inv w := by classical by_cases h : Γ.pos.Adj v w.1 <;> simp [h]
+  right_inv w := by classical by_cases h : Γ.pos.Adj v w.val <;> simp [h]
 
 /-- The sum of positive and negative degrees equals the degree in `Γ.toSimpleGraph`. -/
 theorem posDegree_add_negDegree [DecidableRel Γ.toSimpleGraph.Adj] (v : V) :

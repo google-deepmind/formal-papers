@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -67,6 +67,11 @@ inhomogeneous modified Struve ODE, and the Bessel–Struve primitive and tail in
   `Real.integrableOn_besselK_zero_Ioc`, `Real.integral_Ioc_besselK_zero`,
   `Real.integral_Ioi_besselK_zero`, `Real.integral_Ioi_besselK_zero_eq_pi_div_two_sub`:
   Bessel–Struve primitive and tail integral of `K_0`.
+
+## References
+
+* Anthony A. Ruffa, Bourama Toni, *A Finitely Generated Module Representation of the
+  Bickley-Naylor Functions*, arXiv:2606.26415 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

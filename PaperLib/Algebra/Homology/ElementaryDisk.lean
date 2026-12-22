@@ -85,6 +85,8 @@ elementary two-term disk complexes in homological algebra.
   DOI: `10.1007/978-3-642-62029-4`.
 - Henri Cartan and Samuel Eilenberg, *Homological Algebra*, Princeton University Press, Princeton,
   NJ, 1956. DOI: `10.1515/9781400883844`.
+* Wajid Mannan, *Homotopy types of truncated projective resolutions*, arXiv:2308.11871 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

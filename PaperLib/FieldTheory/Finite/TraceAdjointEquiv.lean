@@ -88,6 +88,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   3096–3107.
 * J. Sheekey, *A new family of linear maximum rank distance codes*, Adv. Math. Commun. **10**
   (2016), 475–488.
+* Valentino Smaldore, Corrado Zanella, Ferdinando Zullo, *New scattered linearized
+  quadrinomials*, arXiv:2402.14742 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -98,6 +100,130 @@ public section
 
 open scoped LinearAlgebra.Projectivization
 
+namespace LinearMap
+
+section SeparableTraceAdjoint
+
+variable (F E : Type*) [Field F] [Field E] [Algebra F E]
+  [FiniteDimensional F E] [Algebra.IsSeparable F E]
+
+/-- In any finite separable extension of fields `E / F`, `Algebra.traceForm F E` is
+bijective. -/
+theorem bijective_traceForm_of_isSeparable : Function.Bijective (Algebra.traceForm F E) := by
+  have hinj : Function.Injective (Algebra.traceForm F E) := by
+    rw [injective_iff_map_eq_zero]
+    intro x hx
+    exact (traceForm_nondegenerate F E).1 x fun y ↦ by rw [hx, LinearMap.zero_apply]
+  have hdim : Module.finrank F E = Module.finrank F (Module.Dual F E) :=
+    (Module.finrank_linearMap_self F F E).symm
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj⟩
+
+/-- Canonical $F$-linear isomorphism `E ≃ₗ[F] Module.Dual F E` induced by the trace pairing
+over any finite separable field extension `E / F`. -/
+@[expose] noncomputable def traceDualEquivOfSeparable : E ≃ₗ[F] Module.Dual F E :=
+  LinearEquiv.ofBijective (Algebra.traceForm F E) (bijective_traceForm_of_isSeparable F E)
+
+/-- Definitional characterization of `LinearMap.traceDualEquivOfSeparable`. -/
+theorem traceDualEquivOfSeparable_def : traceDualEquivOfSeparable F E =
+    LinearEquiv.ofBijective (Algebra.traceForm F E)
+      (bijective_traceForm_of_isSeparable F E) := by rfl
+
+/-- Pointwise evaluation of `LinearMap.traceDualEquivOfSeparable F E`. -/
+@[simp, grind =] theorem traceDualEquivOfSeparable_apply (x y : E) :
+    traceDualEquivOfSeparable F E x y = Algebra.trace F E (x * y) := by rfl
+
+variable {F E}
+
+/-- The **trace adjoint** $f^\top : E \to_F E$ of an $F$-linear endomorphism $f : E \to_F E$
+over any finite separable field extension `E / F`. -/
+@[expose] noncomputable def traceAdjointOfSeparable (f : E →ₗ[F] E) : E →ₗ[F] E :=
+  (traceDualEquivOfSeparable F E).symm.toLinearMap.comp
+    (f.dualMap.comp (traceDualEquivOfSeparable F E).toLinearMap)
+
+/-- Definitional unfolding of `LinearMap.traceAdjointOfSeparable`. -/
+theorem traceAdjointOfSeparable_def (f : E →ₗ[F] E) : traceAdjointOfSeparable f =
+    (traceDualEquivOfSeparable F E).symm.toLinearMap.comp
+      (f.dualMap.comp (traceDualEquivOfSeparable F E).toLinearMap) := by rfl
+
+/-- Defining trace-adjunction identity
+`Algebra.trace F E (x * traceAdjointOfSeparable f y) = Algebra.trace F E (f x * y)`. -/
+@[simp, grind =] theorem trace_mul_traceAdjointOfSeparable (f : E →ₗ[F] E) (x y : E) :
+    Algebra.trace F E (x * traceAdjointOfSeparable f y) = Algebra.trace F E (f x * y) := by
+  have h : traceDualEquivOfSeparable F E (traceAdjointOfSeparable f y) x =
+      (f.dualMap (traceDualEquivOfSeparable F E y)) x := by
+    rw [traceAdjointOfSeparable_def, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rwa [traceDualEquivOfSeparable_apply, mul_comm, LinearMap.dualMap_apply,
+    traceDualEquivOfSeparable_apply, mul_comm y] at h
+
+/-- Uniqueness characterization of `LinearMap.traceAdjointOfSeparable`. -/
+theorem eq_traceAdjointOfSeparable_iff {f g : E →ₗ[F] E} :
+    g = traceAdjointOfSeparable f ↔
+      ∀ x y : E, Algebra.trace F E (x * g y) = Algebra.trace F E (f x * y) := by
+  refine ⟨fun h x y ↦ h ▸ trace_mul_traceAdjointOfSeparable f x y, fun h ↦ ext fun y ↦ ?_⟩
+  apply (traceDualEquivOfSeparable F E).injective
+  ext x
+  rw [traceDualEquivOfSeparable_apply, traceDualEquivOfSeparable_apply, mul_comm (g y), h x y,
+    ← trace_mul_traceAdjointOfSeparable, mul_comm]
+
+/-- The trace adjoint of the identity endomorphism is the identity. -/
+@[simp] theorem traceAdjointOfSeparable_id :
+    traceAdjointOfSeparable (LinearMap.id : E →ₗ[F] E) = LinearMap.id :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun _ _ ↦ rfl).symm
+
+/-- The trace adjoint of the zero endomorphism is zero. -/
+@[simp] theorem traceAdjointOfSeparable_zero :
+    traceAdjointOfSeparable (0 : E →ₗ[F] E) = 0 :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun _ _ ↦ by simp).symm
+
+/-- The trace adjoint is additive. -/
+@[simp] theorem traceAdjointOfSeparable_add (f g : E →ₗ[F] E) :
+    traceAdjointOfSeparable (f + g) =
+      traceAdjointOfSeparable f + traceAdjointOfSeparable g :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun x y ↦ by
+    rw [LinearMap.add_apply, LinearMap.add_apply, mul_add, add_mul, map_add, map_add,
+      trace_mul_traceAdjointOfSeparable, trace_mul_traceAdjointOfSeparable]).symm
+
+/-- The trace adjoint commutes with negation. -/
+@[simp] theorem traceAdjointOfSeparable_neg (f : E →ₗ[F] E) :
+    traceAdjointOfSeparable (-f) = -traceAdjointOfSeparable f :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun x y ↦ by
+    rw [LinearMap.neg_apply, LinearMap.neg_apply, mul_neg, neg_mul, map_neg, map_neg,
+      trace_mul_traceAdjointOfSeparable]).symm
+
+/-- The trace adjoint commutes with subtraction. -/
+@[simp] theorem traceAdjointOfSeparable_sub (f g : E →ₗ[F] E) :
+    traceAdjointOfSeparable (f - g) =
+      traceAdjointOfSeparable f - traceAdjointOfSeparable g := by
+  rw [sub_eq_add_neg, traceAdjointOfSeparable_add, traceAdjointOfSeparable_neg,
+    ← sub_eq_add_neg]
+
+/-- The trace adjoint commutes with $F$-scalar multiplication. -/
+@[simp] theorem traceAdjointOfSeparable_smul (c : F) (f : E →ₗ[F] E) :
+    traceAdjointOfSeparable (c • f) = c • traceAdjointOfSeparable f :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun x y ↦ by
+    rw [LinearMap.smul_apply, mul_smul_comm, map_smul, trace_mul_traceAdjointOfSeparable,
+      ← map_smul, LinearMap.smul_apply, smul_mul_assoc]).symm
+
+/-- The trace adjoint reverses composition. -/
+@[simp] theorem traceAdjointOfSeparable_comp (f g : E →ₗ[F] E) :
+    traceAdjointOfSeparable (f.comp g) =
+      (traceAdjointOfSeparable g).comp (traceAdjointOfSeparable f) :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun x y ↦ by
+    rw [comp_apply, comp_apply, trace_mul_traceAdjointOfSeparable,
+      trace_mul_traceAdjointOfSeparable]).symm
+
+/-- The trace adjoint is an involution. -/
+@[simp] theorem traceAdjointOfSeparable_traceAdjointOfSeparable (f : E →ₗ[F] E) :
+    traceAdjointOfSeparable (traceAdjointOfSeparable f) = f :=
+  (eq_traceAdjointOfSeparable_iff.mpr fun x y ↦ by
+    rw [mul_comm (traceAdjointOfSeparable f x), trace_mul_traceAdjointOfSeparable,
+      mul_comm]).symm
+
+end SeparableTraceAdjoint
+
+end LinearMap
+
 namespace FiniteField
 
 variable (F E : Type*) [Field F] [Field E] [Algebra F E] [Finite E]
@@ -106,17 +232,7 @@ variable (F E : Type*) [Field F] [Field E] [Algebra F E] [Finite E]
 theorem bijective_traceForm : Function.Bijective (Algebra.traceForm F E) := by
   have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
   have _ : FiniteDimensional F E := Module.Finite.of_finite
-  have hinj : Function.Injective (Algebra.traceForm F E) := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    by_contra hx0
-    obtain ⟨z, hz⟩ := FiniteField.trace_surjective (K := F) (L := E) 1
-    have h0 : Algebra.traceForm F E x (x⁻¹ * z) = 0 := by rw [hx, LinearMap.zero_apply]
-    rw [Algebra.traceForm_apply, ← mul_assoc, mul_inv_cancel₀ hx0, one_mul, hz] at h0
-    exact one_ne_zero h0
-  let b := Module.finBasis F E
-  exact ⟨hinj, (Finite.injective_iff_surjective_of_equiv
-    (b.equivFun.trans (b.constr F : (_ → F) ≃ₗ[F] (E →ₗ[F] F))).toEquiv).mp hinj⟩
+  exact LinearMap.bijective_traceForm_of_isSeparable F E
 
 /-- Canonical $F$-linear isomorphism `E ≃ₗ[F] Module.Dual F E` induced by the trace pairing. -/
 @[expose] noncomputable def traceDualEquiv : E ≃ₗ[F] Module.Dual F E :=
@@ -152,22 +268,17 @@ theorem traceAdjoint_def (f : E →ₗ[F] E) : f.traceAdjoint =
 Algebra.trace F E (f x * y)`. -/
 @[simp, grind =] theorem trace_mul_traceAdjoint (f : E →ₗ[F] E) (x y : E) :
     Algebra.trace F E (x * f.traceAdjoint y) = Algebra.trace F E (f x * y) := by
-  have h : FiniteField.traceDualEquiv F E (f.traceAdjoint y) x =
-      (f.dualMap (FiniteField.traceDualEquiv F E y)) x := by
-    rw [traceAdjoint_def, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
-  rwa [FiniteField.traceDualEquiv_apply, mul_comm, LinearMap.dualMap_apply,
-    FiniteField.traceDualEquiv_apply, mul_comm y] at h
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact trace_mul_traceAdjointOfSeparable f x y
 
 /-- Uniqueness characterization of `LinearMap.traceAdjoint`. -/
 theorem eq_traceAdjoint_iff {f g : E →ₗ[F] E} :
     g = f.traceAdjoint ↔
       ∀ x y : E, Algebra.trace F E (x * g y) = Algebra.trace F E (f x * y) := by
-  refine ⟨fun h x y ↦ h ▸ trace_mul_traceAdjoint f x y, fun h ↦ ext fun y ↦ ?_⟩
-  apply (FiniteField.traceDualEquiv F E).injective
-  ext x
-  rw [FiniteField.traceDualEquiv_apply, FiniteField.traceDualEquiv_apply, mul_comm (g y), h x y,
-    ← trace_mul_traceAdjoint, mul_comm]
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact eq_traceAdjointOfSeparable_iff
 
 /-- The trace adjoint of the identity endomorphism is the identity. -/
 @[simp] theorem traceAdjoint_id : (LinearMap.id : E →ₗ[F] E).traceAdjoint = LinearMap.id :=
@@ -179,16 +290,16 @@ theorem eq_traceAdjoint_iff {f g : E →ₗ[F] E} :
 
 /-- The trace adjoint is additive: `(f + g).traceAdjoint = f.traceAdjoint + g.traceAdjoint`. -/
 @[simp] theorem traceAdjoint_add (f g : E →ₗ[F] E) :
-    (f + g).traceAdjoint = f.traceAdjoint + g.traceAdjoint :=
-  (eq_traceAdjoint_iff.mpr fun x y ↦ by
-    rw [LinearMap.add_apply, LinearMap.add_apply, mul_add, add_mul, map_add, map_add,
-      trace_mul_traceAdjoint, trace_mul_traceAdjoint]).symm
+    (f + g).traceAdjoint = f.traceAdjoint + g.traceAdjoint := by
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact traceAdjointOfSeparable_add f g
 
 /-- The trace adjoint commutes with negation: `(-f).traceAdjoint = -f.traceAdjoint`. -/
-@[simp] theorem traceAdjoint_neg (f : E →ₗ[F] E) : (-f).traceAdjoint = -f.traceAdjoint :=
-  (eq_traceAdjoint_iff.mpr fun x y ↦ by
-    rw [LinearMap.neg_apply, LinearMap.neg_apply, mul_neg, neg_mul, map_neg, map_neg,
-      trace_mul_traceAdjoint]).symm
+@[simp] theorem traceAdjoint_neg (f : E →ₗ[F] E) : (-f).traceAdjoint = -f.traceAdjoint := by
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact traceAdjointOfSeparable_neg f
 
 /-- The trace adjoint commutes with subtraction:
 `(f - g).traceAdjoint = f.traceAdjoint - g.traceAdjoint`. -/
@@ -198,22 +309,25 @@ theorem eq_traceAdjoint_iff {f g : E →ₗ[F] E} :
 
 /-- The trace adjoint commutes with $F$-scalar multiplication. -/
 @[simp] theorem traceAdjoint_smul (c : F) (f : E →ₗ[F] E) :
-    (c • f).traceAdjoint = c • f.traceAdjoint :=
-  (eq_traceAdjoint_iff.mpr fun x y ↦ by
-    rw [LinearMap.smul_apply, mul_smul_comm, map_smul, trace_mul_traceAdjoint, ← map_smul,
-      LinearMap.smul_apply, smul_mul_assoc]).symm
+    (c • f).traceAdjoint = c • f.traceAdjoint := by
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact traceAdjointOfSeparable_smul c f
 
 /-- The trace adjoint reverses composition:
 `(f.comp g).traceAdjoint = g.traceAdjoint.comp f.traceAdjoint`. -/
 @[simp] theorem traceAdjoint_comp (f g : E →ₗ[F] E) :
-    (f.comp g).traceAdjoint = g.traceAdjoint.comp f.traceAdjoint :=
-  (eq_traceAdjoint_iff.mpr fun x y ↦ by
-    rw [comp_apply, comp_apply, trace_mul_traceAdjoint, trace_mul_traceAdjoint]).symm
+    (f.comp g).traceAdjoint = g.traceAdjoint.comp f.traceAdjoint := by
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact traceAdjointOfSeparable_comp f g
 
 /-- The trace adjoint is an involution: `f.traceAdjoint.traceAdjoint = f`. -/
-@[simp] theorem traceAdjoint_traceAdjoint (f : E →ₗ[F] E) : f.traceAdjoint.traceAdjoint = f :=
-  (eq_traceAdjoint_iff.mpr fun x y ↦ by
-    rw [mul_comm (f.traceAdjoint x), trace_mul_traceAdjoint, mul_comm]).symm
+@[simp] theorem traceAdjoint_traceAdjoint (f : E →ₗ[F] E) :
+    f.traceAdjoint.traceAdjoint = f := by
+  have _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
+  have _ : FiniteDimensional F E := Module.Finite.of_finite
+  exact traceAdjointOfSeparable_traceAdjointOfSeparable f
 
 private lemma pow_natCard_pow_finrank_mul (x : E) (m : ℕ) :
     x ^ (Nat.card F ^ (Module.finrank F E * m)) = x := by
@@ -492,7 +606,7 @@ theorem GammaLEquiv.trans {f g k : E →ₗ[F] E} (hfg : f.GammaLEquiv g) (hgk :
   refine ⟨M₂ * Matrix.GeneralLinearGroup.map τ₂.toRingHom M₁, τ₂ * τ₁, ?_⟩
   rw [← h₂, ← h₁, ← Set.image_comp]
   congr 1
-  exact funext fun p ↦ (semilinearVecMap_comp M₂.1 M₁.1 τ₂ τ₁ p).symm
+  exact funext fun p ↦ (semilinearVecMap_comp M₂.val M₁.val τ₂ τ₁ p).symm
 
 /-- `LinearMap.GammaLEquiv` is an equivalence relation on `E →ₗ[F] E`. -/
 theorem equivalence_gammaLEquiv : Equivalence (GammaLEquiv (F := F) (E := E)) :=
@@ -509,12 +623,13 @@ private lemma ncard_graph_eq_natCard (f : E →ₗ[F] E) :
 /-- **Pointwise functional equation for $\mathrm{\Gamma L}_2(E)$-equivalence** over finite `E`. -/
 theorem gammaLEquiv_iff_forall [Finite E] {f g : E →ₗ[F] E} :
     f.GammaLEquiv g ↔ ∃ (M : Matrix.GeneralLinearGroup (Fin 2) E) (τ : RingAut E),
-      ∀ x : E, g (M.1 0 0 * τ x + M.1 0 1 * τ (f x)) = M.1 1 0 * τ x + M.1 1 1 * τ (f x) := by
+      ∀ x : E, g (M.val 0 0 * τ x + M.val 0 1 * τ (f x)) =
+          M.val 1 0 * τ x + M.val 1 1 * τ (f x) := by
   refine ⟨fun ⟨M, τ, hfg⟩ ↦ ⟨M, τ, fun x ↦ ?_⟩, fun ⟨M, τ, hforall⟩ ↦ ⟨M, τ, ?_⟩⟩
-  · have hx : semilinearVecMap M.1 τ (x, f x) ∈ (LinearMap.graph g : Set (E × E)) :=
+  · have hx : semilinearVecMap M.val τ (x, f x) ∈ (LinearMap.graph g : Set (E × E)) :=
       hfg ▸ ⟨(x, f x), (mem_graph_iff f _).mpr rfl, rfl⟩
     exact ((mem_graph_iff g _).mp hx).symm
-  · have hsub : semilinearVecMap M.1 τ '' (LinearMap.graph f : Set (E × E)) ⊆
+  · have hsub : semilinearVecMap M.val τ '' (LinearMap.graph f : Set (E × E)) ⊆
         (LinearMap.graph g : Set (E × E)) := by
       rintro _ ⟨⟨x, y⟩, hxy, rfl⟩
       rw [SetLike.mem_coe, mem_graph_iff] at hxy ⊢
@@ -522,7 +637,7 @@ theorem gammaLEquiv_iff_forall [Finite E] {f g : E →ₗ[F] E} :
       rw [hxy]
       exact (hforall x).symm
     have hcard : (LinearMap.graph g : Set (E × E)).ncard ≤
-        (semilinearVecMap M.1 τ '' (LinearMap.graph f : Set (E × E))).ncard := by
+        (semilinearVecMap M.val τ '' (LinearMap.graph f : Set (E × E))).ncard := by
       rw [Set.ncard_image_of_injective _ (bijective_semilinearVecMap M τ).injective,
         ncard_graph_eq_natCard, ncard_graph_eq_natCard]
     exact Set.eq_of_subset_of_ncard_le hsub hcard (Set.toFinite _)
@@ -530,8 +645,8 @@ theorem gammaLEquiv_iff_forall [Finite E] {f g : E →ₗ[F] E} :
 /-- **Prime-characteristic Frobenius characterization of $\mathrm{\Gamma L}_2(E)$-equivalence**. -/
 theorem gammaLEquiv_iff_exists_pow_ringChar [Finite E] {f g : E →ₗ[F] E} :
     f.GammaLEquiv g ↔ ∃ (M : Matrix.GeneralLinearGroup (Fin 2) E) (k : ℕ), ∀ x : E,
-      g (M.1 0 0 * x ^ (ringChar E ^ k) + M.1 0 1 * (f x) ^ (ringChar E ^ k)) =
-        M.1 1 0 * x ^ (ringChar E ^ k) + M.1 1 1 * (f x) ^ (ringChar E ^ k) := by
+      g (M.val 0 0 * x ^ (ringChar E ^ k) + M.val 0 1 * (f x) ^ (ringChar E ^ k)) =
+        M.val 1 0 * x ^ (ringChar E ^ k) + M.val 1 1 * (f x) ^ (ringChar E ^ k) := by
   set p := ringChar E
   have _ : CharP E p := ringChar.charP E
   have _ : Fact p.Prime := ⟨CharP.char_is_prime E p⟩
@@ -540,16 +655,14 @@ theorem gammaLEquiv_iff_exists_pow_ringChar [Finite E] {f g : E →ₗ[F] E} :
   have _ : FiniteDimensional (ZMod p) E := Module.Finite.of_finite
   rw [gammaLEquiv_iff_forall]
   refine ⟨fun ⟨M, τ, h⟩ ↦ ?_, fun ⟨M, k, h⟩ ↦ ?_⟩
-  · let τ' : E ≃ₐ[ZMod p] E :=
-      { τ with
-        commutes' := fun c ↦ RingHom.congr_fun
-          (RingHom.ext_zmod (τ.toRingHom.comp (algebraMap (ZMod p) E)) (algebraMap (ZMod p) E)) c }
+  · let τ' : E ≃ₐ[ZMod p] E := AlgEquiv.ofCommutes τ fun c ↦ RingHom.congr_fun
+      (RingHom.ext_zmod (τ.toRingHom.comp (algebraMap (ZMod p) E)) (algebraMap (ZMod p) E)) c
     obtain ⟨k, hk⟩ :=
       (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow (K := ZMod p) (L := E)).surjective τ'
-    have hpow : ∀ z : E, τ z = z ^ (p ^ k.1) := fun z ↦ by
+    have hpow : ∀ z : E, τ z = z ^ (p ^ k.val) := fun z ↦ by
       have hz := AlgEquiv.congr_fun hk.symm z
       rwa [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate, ZMod.card] at hz
-    exact ⟨M, k.1, fun x ↦ by simpa only [hpow] using h x⟩
+    exact ⟨M, k.val, fun x ↦ by simpa only [hpow] using h x⟩
   · let σ : RingAut E := (FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod p) E ^ k).toRingEquiv
     have hσ : ∀ z : E, σ z = z ^ (p ^ k) := fun z ↦ by
       change ((FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod p) E ^ k : E ≃ₐ[ZMod p] E) z) = _
@@ -567,31 +680,32 @@ private lemma ringAut_algebraMap_trace [Finite E] (τ : RingAut E) (z : E) :
 theorem GammaLEquiv.traceAdjoint [Finite E] {f g : E →ₗ[F] E} (h : f.GammaLEquiv g) :
     f.traceAdjoint.GammaLEquiv g.traceAdjoint := by
   obtain ⟨M, τ, hfg⟩ := h
-  have hd : M.1.det ≠ 0 := Units.ne_zero (Matrix.GeneralLinearGroup.det M)
-  have hN_det : ((M.1.det)⁻¹ • M.1).det ≠ 0 := by
+  have hd : M.val.det ≠ 0 := Units.ne_zero (Matrix.GeneralLinearGroup.det M)
+  have hN_det : ((M.val.det)⁻¹ • M.val).det ≠ 0 := by
     rw [Matrix.det_smul, Fintype.card_fin, sq, mul_assoc, inv_mul_cancel₀ hd, mul_one]
     exact inv_ne_zero hd
   let N : Matrix.GeneralLinearGroup (Fin 2) E :=
-    Matrix.GeneralLinearGroup.mkOfDetNeZero ((M.1.det)⁻¹ • M.1) hN_det
-  have hN_coe : (N : Matrix (Fin 2) (Fin 2) E) = (M.1.det)⁻¹ • M.1 := rfl
+    Matrix.GeneralLinearGroup.mkOfDetNeZero ((M.val.det)⁻¹ • M.val) hN_det
+  have hN_coe : (N : Matrix (Fin 2) (Fin 2) E) = (M.val.det)⁻¹ • M.val := rfl
   rw [gammaLEquiv_iff_forall]
   refine ⟨N, τ, fun x₂ ↦ ?_⟩
-  set v' := semilinearVecMap N.1 τ (x₂, f.traceAdjoint x₂)
+  set v' := semilinearVecMap N.val τ (x₂, f.traceAdjoint x₂)
   suffices hv' : v' ∈ LinearMap.graph g.traceAdjoint from ((mem_graph_iff _ v').mp hv').symm
   rw [← orthogonalBilin_graph_eq_graph_traceAdjoint g, Submodule.mem_orthogonalBilin]
   intro u hu
-  obtain ⟨⟨x₁, y₁⟩, hx₁, rfl⟩ : u ∈ semilinearVecMap M.1 τ '' (LinearMap.graph f : Set (E × E)) :=
+  obtain ⟨⟨x₁, y₁⟩, hx₁, rfl⟩ : u ∈ semilinearVecMap M.val τ '' (LinearMap.graph f : Set (E × E)) :=
     hfg ▸ hu
   rw [SetLike.mem_coe, mem_graph_iff] at hx₁
   dsimp only at hx₁
   subst hx₁
   rw [traceComposeSesqForm_apply, symplecticPair_apply]
-  have hsymp : (semilinearVecMap M.1 τ (x₁, f x₁)).1 * v'.2 -
-      (semilinearVecMap M.1 τ (x₁, f x₁)).2 * v'.1 = τ (x₁ * f.traceAdjoint x₂ - f x₁ * x₂) := by
-    have hdet : M.1.det = M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0 := Matrix.det_fin_two M.1
-    calc (semilinearVecMap M.1 τ (x₁, f x₁)).1 * v'.2 -
-          (semilinearVecMap M.1 τ (x₁, f x₁)).2 * v'.1
-        = (M.1.det)⁻¹ * (M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0) *
+  have hsymp : (semilinearVecMap M.val τ (x₁, f x₁)).1 * v'.2 -
+      (semilinearVecMap M.val τ (x₁, f x₁)).2 * v'.1 = τ (x₁ * f.traceAdjoint x₂ - f x₁ * x₂) := by
+    have hdet : M.val.det = M.val 0 0 * M.val 1 1 - M.val 0 1 * M.val 1 0 :=
+        Matrix.det_fin_two M.val
+    calc (semilinearVecMap M.val τ (x₁, f x₁)).1 * v'.2 -
+          (semilinearVecMap M.val τ (x₁, f x₁)).2 * v'.1
+        = (M.val.det)⁻¹ * (M.val 0 0 * M.val 1 1 - M.val 0 1 * M.val 1 0) *
             (τ x₁ * τ (f.traceAdjoint x₂) - τ (f x₁) * τ x₂) := by
           simp only [v', semilinearVecMap_fst, semilinearVecMap_snd, hN_coe, Matrix.smul_apply,
             smul_eq_mul]
@@ -694,7 +808,7 @@ noncomputable def GammaLEquiv.graphStabilizerRingEquiv {f g : E →ₗ[F] E} (h 
   let M := h.choose
   let τ := h.choose_spec.choose
   let Φ := conjMatrixRingEquiv M τ
-  have hfg : semilinearVecMap M.1 τ '' (LinearMap.graph f : Set (E × E)) =
+  have hfg : semilinearVecMap M.val τ '' (LinearMap.graph f : Set (E × E)) =
       (LinearMap.graph g : Set (E × E)) := h.choose_spec.choose_spec
   have hmem : ∀ A, A ∈ f.graphStabilizer ↔ Φ A ∈ g.graphStabilizer := fun A ↦ by
     rw [mem_graphStabilizer_iff_mapsTo, mem_graphStabilizer_iff_mapsTo]
@@ -707,12 +821,23 @@ noncomputable def GammaLEquiv.graphStabilizerRingEquiv {f g : E →ₗ[F] E} (h 
       rw [semilinearVecMap_conjMatrixRingEquiv, semilinearVecMap_inv_left, ← hfg] at himg
       obtain ⟨r, hr, heq⟩ := himg
       exact (bijective_semilinearVecMap M τ).injective heq ▸ hr
-  exact { toFun := fun A ↦ ⟨Φ A.1, (hmem A.1).mp A.2⟩
-          invFun := fun B ↦ ⟨Φ.symm B.1, (hmem _).mpr (by rw [Φ.apply_symm_apply]; exact B.2)⟩
-          left_inv := fun A ↦ Subtype.ext (Φ.symm_apply_apply A.1)
-          right_inv := fun B ↦ Subtype.ext (Φ.apply_symm_apply B.1)
-          map_mul' := fun A B ↦ Subtype.ext (Φ.map_mul A.1 B.1)
-          map_add' := fun A B ↦ Subtype.ext (Φ.map_add A.1 B.1) }
+  exact { toFun := fun A ↦ ⟨Φ A.val, (hmem A.val).mp A.property⟩
+          invFun := fun B ↦ ⟨Φ.symm B.val, (hmem _).mpr
+              (by rw [Φ.apply_symm_apply]; exact B.property)⟩
+          left_inv := fun A ↦ Subtype.ext (Φ.symm_apply_apply A.val)
+          right_inv := fun B ↦ Subtype.ext (Φ.apply_symm_apply B.val)
+          map_mul' := fun A B ↦ Subtype.ext (Φ.map_mul A.val B.val)
+          map_add' := fun A B ↦ Subtype.ext (Φ.map_add A.val B.val) }
+
+/-- Specification of `LinearMap.GammaLEquiv.graphStabilizerRingEquiv`: it acts by entrywise
+automorphism and $\mathrm{GL}_2(E)$-conjugation witnessing `h`. -/
+theorem GammaLEquiv.graphStabilizerRingEquiv_spec {f g : E →ₗ[F] E} (h : f.GammaLEquiv g) :
+    ∃ (M : Matrix.GeneralLinearGroup (Fin 2) E) (τ : RingAut E),
+      semilinearVecMap M.val τ '' (LinearMap.graph f : Set (E × E)) =
+        (LinearMap.graph g : Set (E × E)) ∧
+      ∀ A : f.graphStabilizer,
+        (h.graphStabilizerRingEquiv A).val = M.val * A.val.map τ * (M⁻¹).val :=
+  ⟨h.choose, h.choose_spec.choose, h.choose_spec.choose_spec, fun _ ↦ rfl⟩
 
 /-- Over finite `E`, $\mathrm{\Gamma L}_2(E)$-equivalent maps have equinumerous stabilizers. -/
 theorem GammaLEquiv.natCard_graphStabilizer_eq [Finite E] {f g : E →ₗ[F] E}
@@ -769,19 +894,19 @@ theorem not_frobenius_gammaLEquiv_id_galoisField_three_two :
   set φ : GaloisField 3 2 →ₗ[ZMod 3] GaloisField 3 2 :=
     (FiniteField.frobeniusAlgHom (ZMod 3) (GaloisField 3 2)).toLinearMap
   rintro ⟨M, τ, hfg⟩
-  have h11 : semilinearVecMap M.1 τ (1, 1) ∈
+  have h11 : semilinearVecMap M.val τ (1, 1) ∈
       (LinearMap.graph (LinearMap.id : GaloisField 3 2 →ₗ[ZMod 3] GaloisField 3 2) : Set _) :=
     hfg ▸ ⟨(1, 1), (mem_graph_iff φ (1, 1)).mpr
       (map_one (FiniteField.frobeniusAlgHom (ZMod 3) (GaloisField 3 2))).symm, rfl⟩
   rw [SetLike.mem_coe, mem_graph_iff, id_apply] at h11
   refine traceAdjoint_frobenius_galoisField_three_two.1 (ext fun d ↦ ?_)
-  have hscale : semilinearVecMap M.1 τ (d, d) = τ d • semilinearVecMap M.1 τ (1, 1) := by
+  have hscale : semilinearVecMap M.val τ (d, d) = τ d • semilinearVecMap M.val τ (1, 1) := by
     ext <;>
     · dsimp only [Prod.smul_mk, semilinearVecMap]
       rw [map_one]
       ring
-  have hd : semilinearVecMap M.1 τ (d, d) ∈
-      semilinearVecMap M.1 τ '' (LinearMap.graph φ : Set _) := by
+  have hd : semilinearVecMap M.val τ (d, d) ∈
+      semilinearVecMap M.val τ '' (LinearMap.graph φ : Set _) := by
     rw [hfg, SetLike.mem_coe, mem_graph_iff, id_apply, hscale]
     simp only [Prod.smul_snd, Prod.smul_fst, h11]
   obtain ⟨p, hp, hp_eq⟩ := hd

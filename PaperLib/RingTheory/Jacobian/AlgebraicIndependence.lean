@@ -38,7 +38,7 @@ the characteristic-zero constant-derivation theorem `MvPolynomial.forall_pderiv_
   Jacobian criterion at an evaluation point `a : σ → K`.
 - `MvPolynomial.algebraicIndependent_of_det_jacobianMatrix_ne_zero`,
   `MvPolynomial.algebraicIndependent_of_det_jacobiMatrixAt_ne_zero`: square-system specializations
-  for `MvPolynomial.jacobianMatrix` and `TauCeti.jacobiMatrixAt`.
+  for `PaperLib.MvPolynomial.jacobianMatrix` and `TauCeti.jacobiMatrixAt`.
 - `MvPolynomial.algebraicIndependent_finOne_of_pderiv_ne_zero`,
   `MvPolynomial.ne_of_jacobian_finTwo_ne_zero`,
   `MvPolynomial.algebraicIndependent_finTwo_of_jacobian_ne_zero`,
@@ -55,6 +55,10 @@ the characteristic-zero constant-derivation theorem `MvPolynomial.forall_pderiv_
   `MvPolynomial.det_jacobian_sq_X_finTwo_zmod_two`,
   `MvPolynomial.algebraicIndependent_sq_X_finTwo_zmod_two`,
   `MvPolynomial.not_algebraicIndependent_sq_fourth_zmod_two`.
+
+## References
+
+* Jon Links, *The Yang-Baxter paradox*, arXiv:2105.02437 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +162,7 @@ whose formal Jacobian matrix `MvPolynomial.jacobianMatrix f` has nonzero determi
 algebraically independent over `K`. -/
 private theorem algebraicIndependent_of_det_jacobianMatrix_ne_zero
     {K ι : Type*} [Field K] [CharZero K] [Fintype ι] [DecidableEq ι]
-    (f : ι → MvPolynomial ι K) (hdet : (jacobianMatrix f).det ≠ 0) :
+    (f : ι → MvPolynomial ι K) (hdet : (PaperLib.MvPolynomial.jacobianMatrix f).det ≠ 0) :
     AlgebraicIndependent K f :=
   algebraicIndependent_of_det_pderiv_ne_zero f id hdet
 
@@ -333,17 +337,13 @@ theorem algebraicIndependent_sq_finOne_zmod_two :
       by_cases h : α = Finsupp.single 0 k
       · subst h
         simp
-      · have hne : Finsupp.single (0 : Fin 1) (2 * α 0) ≠ Finsupp.single 0 (2 * k) := by
-          intro h2
-          have h0 := congrArg (fun d : Fin 1 →₀ ℕ ↦ d 0) h2
-          simp only [Finsupp.single_eq_same] at h0
-          exact h (hα.trans (by rw [show α 0 = k by omega]))
-        simp [h, hne]
+      · have hk : k ≠ α 0 := fun h0 ↦ h (hα.trans (by rw [h0]))
+        simp [hk, Ne.symm h]
     | add p q ihp ihq =>
       intro k
       rw [map_add (aeval (![X 0 ^ 2] : Fin 1 → MvPolynomial (Fin 1) (ZMod 2))),
         AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, Finsupp.add_apply, ihp k, ihq k]
+        add_apply, add_apply, ihp k, ihq k]
   intro p hp
   ext m
   have hm : m = Finsupp.single 0 (m 0) := by
@@ -376,7 +376,7 @@ theorem algebraicIndependent_sq_X_finTwo_zmod_two :
     intro m₁ m₂ h
     have h0 := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 0) h
     have h1 := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 1) h
-    simp only [φ, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [φ, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add] at h0 h1
     refine Finsupp.ext fun i ↦ ?_
@@ -406,13 +406,13 @@ theorem algebraicIndependent_sq_X_finTwo_zmod_two :
       by_cases h : α = m
       · subst h
         simp
-      · have hne : φ α ≠ φ m := fun h' ↦ h (hφ_inj h')
-        simp [h, hne]
+      · have hne : φ m ≠ φ α := fun h' ↦ h (hφ_inj h').symm
+        simp [Ne.symm h, hne]
     | add p q ihp ihq =>
       intro m
       rw [map_add (aeval (![X 0 ^ 2, X 1] : Fin 2 → MvPolynomial (Fin 2) (ZMod 2))),
         AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, Finsupp.add_apply, ihp m, ihq m]
+        add_apply, add_apply, ihp m, ihq m]
   intro p hp
   ext m
   rw [← hcoeff p m, hp]

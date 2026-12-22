@@ -60,7 +60,7 @@ namespace Nat
 
 private lemma factorization_pow_mul_of_not_dvd {p a q : ℕ} (hp : p.Prime) (hq : q ≠ 0)
     (hpq : ¬ p ∣ q) : (p ^ a * q).factorization p = a := by
-  rw [Nat.factorization_mul (pow_ne_zero a hp.ne_zero) hq, Finsupp.add_apply,
+  rw [Nat.factorization_mul (pow_ne_zero a hp.ne_zero) hq, add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hpq,
     add_zero]
 
@@ -617,7 +617,7 @@ theorem exists_nontrivial_pPart_zmod_seven :
     (orderOf_eq_iff (by decide)).mpr ⟨hpow6, fun m hm6 hm0 ↦ by interval_cases m <;> decide⟩
   have hfac : (6 : ℕ).factorization 2 = 1 := by
     have h6 : (6 : ℕ) = 2 ^ 1 * 3 := rfl
-    rw [h6, Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+    rw [h6, Nat.factorization_mul (by decide) (by decide), add_apply,
       Nat.prime_two.factorization_pow, Finsupp.single_eq_same,
       Nat.factorization_eq_zero_of_not_dvd (by decide), add_zero]
   refine ⟨3, by decide, ?_, ?_, pComplPart_mul_pPart_eq_self Nat.prime_two hfin⟩

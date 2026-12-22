@@ -49,6 +49,8 @@ Extends `PaperLib.Algebra.Order.OrderedSemigroup.Basic` (`downClosure`) with:
   341–346, DOI `10.1007/bf02574353`.
 - N. Kehayopulu, *On intra-regular ordered semigroups*, Semigroup Forum 46 (1993), 271–278,
   DOI `10.1007/bf02573571`.
+* Susmita Mallick, *On m-quasi-ideals in m-regular ordered semigroups*, arXiv:2203.10389 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,7 +326,7 @@ theorem setPow_univ_two_strictSubset_one_multiplicative_pnat :
   obtain ⟨x, -, y, -, hxy⟩ := Set.mem_mul.mp hmem
   have hval : ((x.toAdd + y.toAdd : ℕ+) : ℕ) = 1 :=
     congrArg (fun z : Multiplicative ℕ+ ↦ (z.toAdd : ℕ)) hxy
-  have hx : 1 ≤ (x.toAdd : ℕ) := x.toAdd.2; have hy : 1 ≤ (y.toAdd : ℕ) := y.toAdd.2
+  have hx : 1 ≤ (x.toAdd : ℕ) := x.toAdd.property; have hy : 1 ≤ (y.toAdd : ℕ) := y.toAdd.property
   simp only [PNat.add_coe] at hval; omega
 
 /-- Existence of a commutative linearly ordered semigroup in `Type u` where
@@ -351,8 +353,8 @@ theorem exists_setPow_univ_two_strictSubset_one.{u} :
   obtain ⟨x, -, y, -, hxy⟩ := Set.mem_mul.mp hmem
   have hval : ((x.down.toAdd + y.down.toAdd : ℕ+) : ℕ) = 1 :=
     congrArg (fun z : ULift.{u} (Multiplicative ℕ+) ↦ (z.down.toAdd : ℕ)) hxy
-  have hx : 1 ≤ (x.down.toAdd : ℕ) := x.down.toAdd.2
-  have hy : 1 ≤ (y.down.toAdd : ℕ) := y.down.toAdd.2
+  have hx : 1 ≤ (x.down.toAdd : ℕ) := x.down.toAdd.property
+  have hy : 1 ≤ (y.down.toAdd : ℕ) := y.down.toAdd.property
   simp only [PNat.add_coe] at hval; omega
 
 end MonoidAndOrderPowers

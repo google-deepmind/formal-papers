@@ -72,6 +72,12 @@ along with their consequences for topologically planar graphs:
 * `SimpleGraph.IsTopologicallyPlanar.exists_strongProd_isPathGraph_treewidth_le_six`,
   `IsTopologicallyPlanar.exists_strongProd_isPathGraph_completeGraph_two_treewidth_le_four`,
   `IsTopologicallyPlanar.exists_strongProd_isPathGraph_completeGraph_three_treewidth_le_three`
+
+## References
+
+* Marc Distel, Kevin Hendrey, Nikolai Karol, David R. Wood, Jung Hon Yip, *Treewidth 2 in the
+  Planar Graph Product Structure Theorem*, arXiv:2411.00343 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

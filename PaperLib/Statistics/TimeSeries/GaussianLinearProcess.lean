@@ -8,7 +8,8 @@ module
 public import PaperLib.Statistics.TimeSeries.FunctionalDependence
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 public import TauCeti.Probability.Moments.Variance
 
 import Mathlib.Analysis.PSeries
@@ -66,6 +67,11 @@ on the canonical two-sided i.i.d. standard Gaussian sequence space
   `ProbabilityTheory.not_summable_longMemoryFilter`,
   `ProbabilityTheory.longMemoryFilter_nonvacuous_witness`: non-vacuity witnesses linking
   `GaussianLinearProcess` and `FunctionalDependence` in the genuine long-memory regime.
+
+## References
+
+* Percy S. Zhai, Maggie Cheng, Wei Biao Wu, *Valid and Efficient Split Conformal Regression for
+  Time Series*, arXiv:2609.33866 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,7 +383,7 @@ theorem memLp_two_gaussianLinearProcess {a : ℕ → ℝ} (ha : Summable (fun j 
   obtain ⟨N, hN⟩ :=
     ENNReal.tendsto_atTop_zero.mp (tendsto_eLpNorm_linearPartialSum ha t) 1 zero_lt_one
   have hdiff : MemLp (linearPartialSum a t N - gaussianLinearProcess a t) 2 stdGaussianSeqMeasure :=
-    lt_of_le_of_lt (hN N le_rfl) ENNReal.one_lt_top
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (lt_of_le_of_lt (hN N le_rfl) ENNReal.one_lt_top)
   have heq : gaussianLinearProcess a t =
       linearPartialSum a t N - (linearPartialSum a t N - gaussianLinearProcess a t) := by
     ext ω; simp
@@ -522,25 +528,25 @@ private lemma charFun_linearComb_eval {ι : Type*} (s : Finset ι)
     (c : ι → ℝ) (idx : ι → ℤ) (hidx : Set.InjOn idx s) (u : ℝ) :
     charFun (stdGaussianSeqMeasure.map fun ω ↦ ∑ i ∈ s, c i * ω (idx i)) u =
       Complex.exp (-(u ^ 2 * (∑ i ∈ s, (c i) ^ 2) / 2 : ℝ)) := by
-  have hind : iIndepFun (fun i : s ↦ fun ω : ℤ → ℝ ↦ c i.1 * ω (idx i.1))
+  have hind : iIndepFun (fun i : s ↦ fun ω : ℤ → ℝ ↦ c i.val * ω (idx i.val))
       stdGaussianSeqMeasure := by
-    have hi : iIndepFun (fun i : s ↦ fun ω : ℤ → ℝ ↦ ω (idx i.1)) stdGaussianSeqMeasure :=
+    have hi : iIndepFun (fun i : s ↦ fun ω : ℤ → ℝ ↦ ω (idx i.val)) stdGaussianSeqMeasure :=
       (TauCeti.Probability.iIndepFun_eval_infinitePi (fun _ : ℤ ↦ gaussianReal 0 1)).precomp
-        fun i j hij ↦ Subtype.ext (hidx i.2 j.2 hij)
-    exact hi.comp (fun i x ↦ c i.1 * x) fun _ ↦ measurable_const.mul measurable_id
+        fun i j hij ↦ Subtype.ext (hidx i.property j.property hij)
+    exact hi.comp (fun i x ↦ c i.val * x) fun _ ↦ measurable_const.mul measurable_id
   have hsum_eq : (fun ω : ℤ → ℝ ↦ ∑ i ∈ s, c i * ω (idx i)) =
-      fun ω ↦ ∑ i : s, c i.1 * ω (idx i.1) := by
+      fun ω ↦ ∑ i : s, c i.val * ω (idx i.val) := by
     ext ω; exact (Finset.sum_attach s fun i ↦ c i * ω (idx i)).symm
   rw [hsum_eq, (hind.restrict Finset.univ).charFun_map_fun_finsetSum_eq_prod
-    (fun i _ ↦ (measurable_const.mul (measurable_pi_apply (idx i.1))).aemeasurable)]
-  have hterm : ∀ i : s, charFun (stdGaussianSeqMeasure.map fun ω ↦ c i.1 * ω (idx i.1)) u =
-      Complex.exp (-(u ^ 2 * (c i.1) ^ 2 / 2 : ℝ)) := fun i ↦ by
-    rw [charFun_map_mul_comp (measurable_pi_apply (idx i.1)).aemeasurable,
-      (measurePreserving_eval_stdGaussian (idx i.1)).map_eq, charFun_gaussianReal]
+    (fun i _ ↦ (measurable_const.mul (measurable_pi_apply (idx i.val))).aemeasurable)]
+  have hterm : ∀ i : s, charFun (stdGaussianSeqMeasure.map fun ω ↦ c i.val * ω (idx i.val)) u =
+      Complex.exp (-(u ^ 2 * (c i.val) ^ 2 / 2 : ℝ)) := fun i ↦ by
+    rw [charFun_map_mul_comp (measurable_pi_apply (idx i.val)).aemeasurable,
+      (measurePreserving_eval_stdGaussian (idx i.val)).map_eq, charFun_gaussianReal]
     push_cast; congr 1; ring
   rw [Finset.prod_apply, Finset.prod_congr rfl fun i _ ↦ hterm i, ← Complex.exp_sum]
   congr 1
-  have hreal_eq : ∑ i : s, -(u ^ 2 * (c i.1) ^ 2 / 2) = -(u ^ 2 * (∑ i ∈ s, (c i) ^ 2) / 2) := by
+  have hreal_eq : ∑ i : s, -(u ^ 2 * (c i.val) ^ 2 / 2) = -(u ^ 2 * (∑ i ∈ s, (c i) ^ 2) / 2) := by
     rw [Finset.sum_neg_distrib, ← Finset.sum_div, ← Finset.mul_sum,
       Finset.sum_coe_sort s fun i ↦ (c i) ^ 2]
   have hcx := congrArg Complex.ofReal hreal_eq

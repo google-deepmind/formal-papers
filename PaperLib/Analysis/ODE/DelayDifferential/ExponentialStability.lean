@@ -17,7 +17,7 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Bromwich Exponential Decay and Principle of Linearized Exponential Stability
@@ -42,6 +42,11 @@ g(x(t), x(t - \tau))$ ($\tau \ge 0$).
 * `ODE.delayed_cubic_local_exp_stability_witness` & `ODE.sharpness_nondecaying_at_pi_div_two`:
   local exponential stability of `x'(t) = -x(t - τ) - x(t)^3` on `[0, π / 2)` and sharpness at
   `τ = π / 2`.
+
+## References
+
+* Ruqaya Hussein, Sergey Kryzhevich, Khosro Tajbakhsh, *Residual fertility and delay in sterile
+  insect population dynamics*, arXiv:2509.17519 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,8 +278,8 @@ private lemma norm_fundamentalOp_real_eq_complex {d : ℕ}
             rw [intervalIntegral.integral_add (hnorm0.const_mul ‖M₀‖) (hnorm_sh.const_mul ‖M₁‖),
               intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
         _ ≤ (‖M₀‖ + ‖M₁‖) * ∫ s in (0 : ℝ)..u, ‖Y s - X s‖ := by nlinarith [norm_nonneg M₁]
-    have h0 := TauCeti.le_mul_exp_of_le_add_mul_integral hD_cont (by positivity) hgron
-      r ⟨hr, le_rfl⟩
+    have h0 := TauCeti.le_mul_exp_of_le_add_mul_integral hD_cont.integrableOn_Icc (by positivity)
+      (ae_restrict_of_forall_mem measurableSet_Icc hgron) ⟨hr, le_rfl⟩ (hgron r ⟨hr, le_rfl⟩)
     rw [zero_mul] at h0; exact sub_eq_zero.mp (norm_le_zero_iff.mp h0)
   rw [← hΦ_norm (fundamentalOp A₀ A₁ τ t), show Φₗ (fundamentalOp A₀ A₁ τ t) = Y t from rfl,
     hYX_eq t ht]
@@ -1287,14 +1292,15 @@ theorem exists_linearized_exp_stability_discreteDelay {d : ℕ}
               (M₀ + θ * ∫ s in (0 : ℝ)..t, w s) :=
             add_le_add (add_le_add hx0_bd h_hist_bd) (hnl_bd.trans hadd_nl)
         _ = C * M₀ + θ * ∫ s in (0 : ℝ)..t, w s := by dsimp [C, C₀]; ring
-    have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral
-      (hw_cont.mono (Icc_subset_Icc_left (neg_nonpos.mpr hτ))) hθ_nn hw_gron
     intro t ht
+    have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral
+      (hw_cont.mono (Icc_subset_Icc_left (neg_nonpos.mpr hτ))).integrableOn_Icc hθ_nn
+      (ae_restrict_of_forall_mem measurableSet_Icc hw_gron) ht (hw_gron t ht)
     have hexp_mul : Real.exp (-β * t) * Real.exp (θ * t) ≤ Real.exp (-μ * t) := by
       rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by nlinarith [hθ_le, ht.1])
     calc ‖x t‖ = Real.exp (-β * t) * w t := hw_id t
       _ ≤ Real.exp (-β * t) * (C * M₀ * Real.exp (θ * t)) :=
-          mul_le_mul_of_nonneg_left (by simpa [sub_zero] using hgr t ht) (Real.exp_pos _).le
+          mul_le_mul_of_nonneg_left (by simpa [sub_zero] using hgr) (Real.exp_pos _).le
       _ = C * M₀ * (Real.exp (-β * t) * Real.exp (θ * t)) := by ring
       _ ≤ C * M₀ * Real.exp (-μ * t) := by gcongr
   have hM₀_lt_r : M₀ < r := hM₀_lt.trans_le (by

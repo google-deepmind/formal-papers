@@ -59,6 +59,10 @@ congruence quotients for (right) nearrings:
 - `Nearring.evenIntSubnearring`, `Nearring.not_exists_mul_one_evenIntSubnearring`,
   `Nearring.leftConstDoubleHom`, `Nearring.leftConstDoubleHom_one_mul_zero_ne_zero`: concrete
   non-unital and non-zero-symmetric benchmarks.
+
+## References
+
+* Stefan Veldsman, *Free nearrings*, arXiv:2608.08992 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -504,7 +508,7 @@ protected theorem mul_mem (S : Subnearring N) {a b : N} (ha : a ∈ S) (hb : b �
 /-- Canonical right nearring structure on a bundled subnearring `S : Subnearring N` under the
 restricted operations of `N`. -/
 instance instNearring (S : Subnearring N) : Nearring S where
-  right_distrib a b c := Subtype.ext (right_distrib a.1 b.1 c.1)
+  right_distrib a b c := Subtype.ext (right_distrib a.val b.val c.val)
 
 /-- The canonical inclusion nearring homomorphism `S →ₙᵣ N` of a subnearring `S : Subnearring N`. -/
 def subtype (S : Subnearring N) : S →ₙᵣ N where
@@ -991,9 +995,9 @@ of `c : RingCon M`. -/
 def nearringLift {M N : Type*} [Nearring M] [Nearring N] (c : RingCon M) (f : M →ₙᵣ N)
     (hf : ∀ x y, c x y → f x = f y) : c.Quotient →ₙᵣ N where
   toFun := Quotient.lift (s := c.toSetoid) f hf
-  map_mul' := Quotient.ind₂' fun x y ↦ map_mul f x y
+  map_mul' := Quotient.ind₂ fun x y ↦ map_mul f x y
   map_zero' := map_zero f
-  map_add' := Quotient.ind₂' fun x y ↦ map_add f x y
+  map_add' := Quotient.ind₂ fun x y ↦ map_add f x y
 
 /-- Explicit formula for `RingCon.nearringLift`. -/
 theorem nearringLift_def {M N : Type*} [Nearring M] [Nearring N] (c : RingCon M) (f : M →ₙᵣ N)
@@ -1017,7 +1021,7 @@ theorem nearringLift_comp_nearringQuotientMk {M N : Type*} [Nearring M] [Nearrin
 theorem nearringQuotient_hom_ext {M N : Type*} [Nearring M] [Nearring N] {c : RingCon M}
     {f g : c.Quotient →ₙᵣ N}
     (h : f.comp c.nearringQuotientMk = g.comp c.nearringQuotientMk) : f = g :=
-  NearringHom.ext fun q ↦ Quotient.inductionOn' q fun x ↦ NearringHom.congr_fun h x
+  NearringHom.ext fun q ↦ Quotient.inductionOn q fun x ↦ NearringHom.congr_fun h x
 
 /-- The canonical surjective unital nearring homomorphism `N →ₙᵣ₁ c.Quotient` sending each element
 to its congruence class modulo `c`. -/
@@ -1070,7 +1074,7 @@ theorem unitalNearringLift_comp_unitalNearringQuotientMk {M N : Type*} [UnitalNe
 theorem unitalNearringQuotient_hom_ext {M N : Type*} [UnitalNearring M] [UnitalNearring N]
     {c : RingCon M} {f g : c.Quotient →ₙᵣ₁ N}
     (h : f.comp c.unitalNearringQuotientMk = g.comp c.unitalNearringQuotientMk) : f = g :=
-  UnitalNearringHom.ext fun q ↦ Quotient.inductionOn' q fun x ↦ UnitalNearringHom.congr_fun h x
+  UnitalNearringHom.ext fun q ↦ Quotient.inductionOn q fun x ↦ UnitalNearringHom.congr_fun h x
 
 end RingCon
 
@@ -1097,7 +1101,7 @@ canonically isomorphic as a right nearring to the image subnearring `f.range`. -
 noncomputable def quotientKerEquivRange (f : M →ₙᵣ N) : f.ker.Quotient ≃ₙᵣ f.range :=
   NearringEquiv.ofBijective
     (f.ker.nearringLift f.rangeRestrict fun _ _ h ↦ Subtype.ext h)
-    ⟨Quotient.ind₂' fun _ _ h ↦ Quotient.sound' (congr_arg Subtype.val h),
+    ⟨Quotient.ind₂ fun _ _ h ↦ Quotient.sound' (congr_arg Subtype.val h),
       fun y ↦ let ⟨x, hx⟩ := f.rangeRestrict_surjective y; ⟨x, hx⟩⟩
 
 /-- Explicit definition of `NearringHom.quotientKerEquivRange`. -/

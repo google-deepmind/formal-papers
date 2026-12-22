@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.PowerSeries.Exp
-public import TauCeti.RingTheory.PowerSeries.SubstInv
+public import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
+import Mathlib.RingTheory.PowerSeries.Log
 import PaperLib.Combinatorics.Enumerative.StirlingGenerating
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Formal Umbral Algebra and Sheffer Sequences
@@ -72,6 +74,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1017/cbo9780511609589`.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
+* Dae San Kim, Taekyun Kim, Takao Komatsu, *Barnes' multiple Bernoulli and poly-Bernoulli
+  mixed-type polynomials*, arXiv:1312.7171 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -234,7 +238,9 @@ sending $f = \sum_{k \ge 0} f_k X^k$ to $p \mapsto \sum_{k = 0}^{\deg p} f_k\, p
         (fun _ hij ↦ mem_range.mpr (mem_filter.mp hij).2)]
       refine sum_congr rfl fun k hk ↦ ?_; rw [coeff_mul, sum_smul]
       refine sum_bij (fun ij _ ↦ ij) (fun ij hij ↦ by
-          simp only [mem_filter, mem_product, mem_range, mem_antidiagonal] at hk hij ⊢; omega)
+          simp only [mem_filter, mem_product, mem_range,
+            HasAntidiagonal.mem_antidiagonal] at hk hij ⊢
+          omega)
         (fun _ _ _ _ h ↦ h) (fun ij hij ↦ ⟨ij, mem_antidiagonal.mpr (mem_filter.mp hij).2, rfl⟩)
         fun ij hij ↦ by rw [mem_antidiagonal.mp hij]
     rw [hfib, sum_filter_of_ne (fun ij _ hne ↦ by

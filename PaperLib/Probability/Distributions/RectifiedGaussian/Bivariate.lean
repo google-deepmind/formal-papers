@@ -5,7 +5,8 @@ public import PaperLib.Probability.Distributions.BivariateGaussian.Limits
 public import PaperLib.Probability.Distributions.RectifiedGaussian.Univariate
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Probability.ConditionalProbability
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Independence.Integration
@@ -35,6 +36,12 @@ coordinates `(Wᵢ, Wⱼ)` of a multivariate Gaussian vector `W ~ N(μ, S)` (`S.
      (with symmetric Heaviside convention `H(0) = 1 / 2`);
    - exact closed-form cross-moments for `ρ = 1` (including the equal-parameter diagonal
      specialization) and `ρ = -1`, plus a unified formula covering all `0 < S i i, 0 < S j j`.
+
+## References
+
+* Andrew Thompson, Miles McCrory, *Uncertainty propagation through trained multi-layer
+  perceptrons: Exact analytical results*, arXiv:2601.16830 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -291,7 +298,7 @@ private lemma integral_Iic_sq_mul_gaussianPDFReal_mul_cdf (a b : ℝ) {ρ : ℝ}
   have hbot : Tendsto (fun t ↦ -(t * gaussianPDFReal 0 1 t) * g t) atBot (𝓝 0) := by
     have hlim : Tendsto (fun t : ℝ ↦ ‖t * gaussianPDFReal 0 1 t‖) atBot (𝓝 0) :=
       tendsto_norm_zero.comp
-        (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atBot_le_cocompact)
+        ((tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left atBot_le_cocompact)
     have hbound : ∀ t : ℝ,
         ‖-(t * gaussianPDFReal 0 1 t) * g t‖ ≤ ‖t * gaussianPDFReal 0 1 t‖ := fun t ↦ by
       rw [norm_mul, norm_neg, Real.norm_of_nonneg (cdf_nonneg _ _)]
@@ -686,7 +693,7 @@ private lemma ae_eq_const_of_var_zero
     (hW : HasLaw W (multivariateGaussian μ S) P) (hS : S.PosSemidef) {i : ι} (hi : S i i = 0) :
     (fun ω ↦ W ω i) =ᵐ[P] fun _ ↦ μ i := by
   have hcoord := hasLaw_coord_of_hasLaw_multivariateGaussian hW hS i
-  have hv : (⟨S i i, hS.diag_nonneg⟩ : ℝ≥0) = 0 := Subtype.ext hi
+  have hv : (⟨S i i, hS.diag_nonneg⟩ : ℝ≥0) = 0 := by ext; exact hi
   have hcoord0 : HasLaw (fun ω ↦ W ω i) (Measure.dirac (μ i)) P := by
     rw [← gaussianReal_zero_var]
     exact hv ▸ hcoord
@@ -833,7 +840,7 @@ theorem hasLaw_perturbedGaussian_and_covariance
   have hsum_map := gaussianReal_add_gaussianReal_of_indepFun hIndep12 hX₁_law hX₂_law
   have hsum_law : HasLaw (X₁ + X₂) (gaussianReal 0 vⱼε) P := by
     refine ⟨hX₁_law.aemeasurable.add hX₂_law.aemeasurable, ?_⟩
-    have hv_sum : vⱼ + vε = vⱼε := Subtype.ext rfl
+    have hv_sum : vⱼ + vε = vⱼε := by ext; rfl
     rw [hsum_map, zero_add, hv_sum]
   let Wⱼε : Ω → ℝ := fun ω ↦ c * (Wᵢ ω - μᵢ) + μⱼ + ε * Z ω
   have hWj_law : HasLaw Wⱼε (gaussianReal μⱼ vⱼε) P := by

@@ -59,6 +59,11 @@ representation for bounded smooth oscillators under standard Lean axioms.
   truncated-mean dominance, and uniform Potter tail bounds.
 * `ProbabilityTheory.integral_sub_integral_tail_le`: truncated Fubini tail-layer representation
   for bounded continuously differentiable functions of $\mathbb{N}$-valued random variables.
+
+## References
+
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,12 @@ on `PaperLib.Geometry.Convex.Busemann.CentralSection`):
 - `Convex.intersectionBody`, `Convex.intersectionBody_def`, `Convex.mem_intersectionBody_iff`,
   `Convex.isCenteredSymmetricConvexBody_intersectionBody`, `Convex.gauge_intersectionBody`,
   `Convex.intersectionBody_image_linearIsometryEquiv`.
+
+## References
+
+* Joseph Kalarickal, David Rotunno, Salil Singh, Tomasz Tkocz, *Convexity properties of sections
+  of 1-symmetric bodies and Rademacher sums*, arXiv:2312.13922 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -282,30 +288,30 @@ private noncomputable def planeSliceIso (P : Submodule ℝ E) (bP : OrthonormalB
       { toFun := fun p ↦ ⟨(WithLp.ofLp p).1 • (w : E) + ((WithLp.ofLp p).2 : E), by
           rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_add_right,
             inner_smul_right, hvw, mul_zero, zero_add]
-          exact Submodule.inner_right_of_mem_orthogonal v.2 (WithLp.ofLp p).2.2⟩
+          exact Submodule.inner_right_of_mem_orthogonal v.property (WithLp.ofLp p).2.property⟩
         invFun := fun y ↦ WithLp.toLp 2 (⟪(w : E), (y : E)⟫_ℝ, Pᗮ.orthogonalProjectionOnto (y : E))
         left_inv := fun p ↦ by
           rcases p with ⟨r, z⟩; apply (WithLp.equiv 2 (ℝ × Pᗮ)).injective; ext
           · change ⟪(w : E), r • (w : E) + (z : E)⟫_ℝ = r
             rw [inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq,
               show ‖(w : E)‖ = 1 from hw_norm, one_pow, mul_one,
-              Submodule.inner_right_of_mem_orthogonal w.2 z.2, add_zero]
+              Submodule.inner_right_of_mem_orthogonal w.property z.property, add_zero]
           · simp only [WithLp.equiv_apply, map_add, map_smul,
-              P.orthogonalProjectionOnto_orthogonal_apply_eq_zero w.2, smul_zero, zero_add,
+              P.orthogonalProjectionOnto_orthogonal_apply_eq_zero w.property, smul_zero, zero_add,
               Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
         right_inv := fun y ↦ by
           apply Subtype.ext; let p : P := P.orthogonalProjectionOnto (y : E)
           have hup : ⟪u, p⟫_ℝ = 0 := by
             change ⟪(u : E), P.starProjection (y : E)⟫_ℝ = 0
             rw [real_inner_comm, P.inner_starProjection_left_eq_right,
-              P.starProjection_eq_self_iff.mpr u.2, real_inner_comm]
+              P.starProjection_eq_self_iff.mpr u.property, real_inner_comm]
             change ⟪‖v‖⁻¹ • (v : E), (y : E)⟫_ℝ = 0
-            rw [inner_smul_left, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2,
+            rw [inner_smul_left, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property,
               mul_zero]
           have hwp : ⟪w, p⟫_ℝ = ⟪(w : E), (y : E)⟫_ℝ := by
             change ⟪(w : E), P.starProjection (y : E)⟫_ℝ = ⟪(w : E), (y : E)⟫_ℝ
             rw [real_inner_comm, P.inner_starProjection_left_eq_right,
-              P.starProjection_eq_self_iff.mpr w.2, real_inner_comm]
+              P.starProjection_eq_self_iff.mpr w.property, real_inner_comm]
           have hb := orthogonal_eq_smul_rot90Fin2
             (a := bP.repr u) (b := bP.repr p) (by simpa using hu_norm) (by simpa using hup)
           have hrepr_w : bP.repr w = rot90Fin2 (bP.repr u) := by dsimp [w, J]; simp
@@ -325,7 +331,8 @@ private noncomputable def planeSliceIso (P : Submodule ℝ E) (bP : OrthonormalB
       rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2]
       change ‖r • (w : E) + (z : E)‖ ^ 2 = ‖r‖ ^ 2 + ‖z‖ ^ 2
       rw [norm_add_sq_real, norm_smul, show ‖(w : E)‖ = 1 from hw_norm, mul_one,
-        inner_smul_left, Submodule.inner_right_of_mem_orthogonal w.2 z.2, mul_zero, mul_zero,
+        inner_smul_left, Submodule.inner_right_of_mem_orthogonal w.property z.property, mul_zero,
+            mul_zero,
         add_zero, Real.norm_eq_abs, sq_abs]
       rfl }
 
@@ -722,8 +729,8 @@ private lemma busemannSectionNorm_add_le_of_linearIndependent {K : Set E}
     { toFun := fun pz ↦ (pz.1 : E) + (pz.2 : E)
       invFun := fun z ↦ (P.orthogonalProjectionOnto z, Pᗮ.orthogonalProjectionOnto z)
       left_inv := fun ⟨p, w⟩ ↦ Prod.ext
-        (by simp [P.orthogonalProjectionOnto_apply_of_mem_orthogonal w.2])
-        (by simp [P.orthogonalProjectionOnto_orthogonal_apply_eq_zero p.2])
+        (by simp [P.orthogonalProjectionOnto_apply_of_mem_orthogonal w.property])
+        (by simp [P.orthogonalProjectionOnto_orthogonal_apply_eq_zero p.property])
       right_inv := fun z ↦ P.starProjection_add_starProjection_orthogonal z
       map_add' := fun _ _ ↦ by simp; abel
       map_smul' := fun _ _ ↦ by simp [smul_add]

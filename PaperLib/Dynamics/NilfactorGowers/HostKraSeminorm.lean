@@ -5,7 +5,7 @@ public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.Ergodic.MeanErgodic
 
 import Mathlib.Dynamics.Ergodic.Function
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.Probability.Ergodic.BirkhoffLp
 
@@ -206,7 +206,7 @@ theorem tendsto_cesaro_zero_of_cesaro_inner_tendsto {u : ℕ → E} {B : ℝ} {L
   have hfin : Tendsto (fun N : ℕ ↦ ∑ h ∈ Ico 1 H,
       ‖(N : 𝕜)⁻¹ • ∑ n ∈ range N, inner 𝕜 (u n) (u (n + h))‖) atTop (𝓝 (∑ h ∈ Ico 1 H, ‖L h‖)) := by
     simp_rw [← sum_attach (Ico 1 H)]; exact (Ico 1 H).attach.induction_on (by simp) fun x s hx ih ↦
-      by simpa [sum_insert hx] using (hL x.1 (mem_Ico.mp x.2).1).norm.add ih
+      by simpa [sum_insert hx] using (hL x.val (mem_Ico.mp x.property).1).norm.add ih
   obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp (((((tendsto_const_nhds (x := 2 * B ^ 2 / (H : ℝ))).add
     (tendsto_const_mul_inv_nat (2 * B ^ 2 * H))).add (hfin.const_mul (4 / (H : ℝ))))).eventually
       (gt_mem_nhds (by linarith : 2 * B ^ 2 / H + 0 + (4 / H) * ∑ h ∈ Ico 1 H, ‖L h‖ < ε ^ 2)))

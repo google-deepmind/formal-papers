@@ -71,6 +71,11 @@ dual characterization of $T((\mathbb{R}^d))$:
   `ExtendedTensorAlgebra.not_comm_euclidean_two`,
   `ExtendedTensorAlgebra.not_isUnit_of_counitAlgHom_eq_zero`,
   `TruncatedTensorAlgebra.not_isUnit_of_counitAlgHom_eq_zero`.
+
+## References
+
+* Walter Schachermayer, Josef Teichmann, Valentin Tissot-Daguette, *An Elementary Proof of the
+  Hambly-Lyons Uniqueness Theorem*, arXiv:2609.12283 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +195,7 @@ theorem wordCoordLinearMap_one_nil (b : Module.Basis ι R M) :
   suffices hL : L₁ = L₂ from LinearMap.congr_fun hL (a.coeff 1)
   ext m
   simp only [L₁, L₂, LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, TauCeti.TensorPower.oneEquiv_tprod]
+    LinearEquiv.coe_toLinearMap, TauCeti.TensorPower.oneEquiv_tprod]
   simp [levelWordCoord]
 
 private lemma levelWordCoord_gMulCast (b : Module.Basis ι R M) (w : List ι) (k : Fin (w.length + 1))
@@ -216,7 +221,7 @@ private lemma levelWordCoord_gMulCast (b : Module.Basis ι R M) (w : List ι) (k
   suffices hL : L₁ = L₂ from LinearMap.congr_fun (LinearMap.congr_fun hL x) y
   ext u v
   simp only [L₁, L₂, f₁, f₂, LinearMap.compMultilinearMap_apply, LinearMap.compr₂_apply,
-    LinearMap.compl₂_apply, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.compl₂_apply, LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.mul_apply', gMulCast'_tprod, TensorPower.cast_tprod, levelWordCoord_tprod]
   let e : Fin k.val ⊕ Fin (w.length - k.val) ≃ Fin w.length :=
     finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' hk_le))
@@ -386,7 +391,7 @@ private lemma levelWordCoord_eq_basis_repr (b : Module.Basis ι R M) (n : ℕ) (
   let L₁ : ⨂[R]^n M →ₗ[R] R :=
     TensorPower.multilinearMapToDual R M n (fun r : Fin n ↦ b.coord (v r))
   let L₂ : ⨂[R]^n M →ₗ[R] R :=
-    (Finsupp.lapply v).comp (Basis.piTensorProduct (fun _ : Fin n ↦ b)).repr.toLinearMap
+    (FunLike.evalLinearMap R _ v).comp (Basis.piTensorProduct (fun _ : Fin n ↦ b)).repr.toLinearMap
   suffices hL : L₁ = L₂ from LinearMap.congr_fun hL x
   ext m
   simp [L₁, L₂, Module.Basis.coord_apply]
@@ -424,19 +429,20 @@ lemma ofWordFun_def [Fintype ι] (b : Module.Basis ι R M) (f : List ι → R) :
   rw [wordCoordLinearMap_apply, coeff_ofWordFun]
   change TensorPower.multilinearMapToDual R M w.length (fun r ↦ b.coord (u₀ r)) _ = f w
   rw [levelWordCoord_eq_basis_repr b w.length u₀]
-  change (Finsupp.lapply u₀).comp
+  change (FunLike.evalLinearMap R _ u₀).comp
     (Basis.piTensorProduct (fun _ : Fin w.length ↦ b)).repr.toLinearMap _ = f w
   rw [map_sum, Fintype.sum_eq_single u₀]
   · have hbasis : PiTensorProduct.tprod R (fun r : Fin w.length ↦ b (u₀ r)) =
         Basis.piTensorProduct (fun _ : Fin w.length ↦ b) u₀ := by simp
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_smul, hbasis,
-      Module.Basis.repr_self, Finsupp.lapply_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_smul, hbasis,
+      Module.Basis.repr_self, FunLike.evalLinearMap_apply, Finsupp.single_eq_same, smul_eq_mul,
+      mul_one]
     exact congrArg f (List.ofFn_getElem (xs := w))
   · intro u hu
     have hbasis : PiTensorProduct.tprod R (fun r : Fin w.length ↦ b (u r)) =
         Basis.piTensorProduct (fun _ : Fin w.length ↦ b) u := by simp
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_smul, hbasis,
-      Module.Basis.repr_self, Finsupp.lapply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_smul, hbasis,
+      Module.Basis.repr_self, FunLike.evalLinearMap_apply]
     rw [Finsupp.single_eq_of_ne hu.symm, smul_zero]
 
 /-- Left inverse expansion identity: synthesizing the word coordinates of `a` recovers `a`. -/
@@ -557,21 +563,6 @@ $\Theta_{b, N} : T^{(N)}(M) \xrightarrow{\sim} T^{\le N}(R^\iota)$ sending
 noncomputable def algEquivTruncatedTensor [Fintype ι] (b : Module.Basis ι R M) (N : ℕ) :
     TruncatedTensorAlgebra R M N ≃ₐ[R] TruncatedTensor R ι N :=
   AlgEquiv.ofLinearEquiv (coordLinearEquiv b N)
-    (by
-      ext j u
-      change wordCoordLinearMap b (List.ofFn u) 1 = (1 : TruncatedTensor R ι N).coeff j u
-      have hlen : (List.ofFn u).length ≤ N := by simp; omega
-      have h1 : (1 : TruncatedTensorAlgebra R M N) =
-          (1 : ExtendedTensorAlgebra R M).truncateAlgHom N := by
-        ext ⟨m, hm⟩; cases m <;> rfl
-      rw [h1, wordCoordLinearMap_truncateAlgHom b hlen]
-      by_cases hj : j.val = 0
-      · have hnil : List.ofFn u = [] := List.eq_nil_iff_length_eq_zero.mpr (by simp [hj])
-        rw [hnil, ExtendedTensorAlgebra.wordCoordLinearMap_one_nil,
-          TruncatedTensor.coeff_one, ite_eq_left hj]
-      · have hnenil : List.ofFn u ≠ [] := fun h ↦ hj (by simpa using congrArg List.length h)
-        rw [ExtendedTensorAlgebra.wordCoordLinearMap_one_of_ne_nil b hnenil,
-          TruncatedTensor.coeff_one, ite_eq_right hj])
     (fun a c ↦ by
       ext j u
       have hj_le : j.val ≤ N := Nat.le_of_lt_succ j.isLt
@@ -646,7 +637,7 @@ noncomputable scoped instance instNormedAddCommGroupTensorPowerEuclidean (d n : 
     have hle := PiTensorProduct.norm_eval_le_projectiveSeminorm f x
     rw [hx, mul_zero, norm_le_zero_iff] at hle
     let L₁ : (⨂[ℝ]^n (EuclideanSpace ℝ (Fin d))) →ₗ[ℝ] ℝ :=
-      (Finsupp.lapply u).comp B.repr.toLinearMap
+      (FunLike.evalLinearMap ℝ _ u).comp B.repr.toLinearMap
     have hL : L₁ = PiTensorProduct.lift f.toMultilinearMap := by
       refine B.ext fun v ↦ ?_
       simp [L₁, B, b, f, Fintype.prod_ite_zero, ← funext_iff]

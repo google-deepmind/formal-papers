@@ -57,6 +57,11 @@ proof under standard Lean axioms over arbitrary linearly ordered types:
   `PaperLib.ProbabilityTheory.IsBalancedDice.diceWinProb_le_komisarskiBound`: the
   Bogdanov–Komisarski upper bound theorem for `PMF α` tuples and `UniformDie α` tuples over any
   `[LinearOrder α]`.
+
+## References
+
+* Joshua Rooney, *Winning Probabilities of Balanced and Nontransitive n-tuples of Dice*,
+  arXiv:2505.21950 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -427,7 +432,7 @@ private lemma exists_doubly_constrained_cycle_le_komisarskiBound {n : ℕ} (hn :
     let z : ℕ → Fin n := fun t ↦ (diceCyclicNext^[t]) i₀
     w (z 0) * (1 - w (z 1)) ≤ komisarskiBound n ∨
       ∃ t : Fin (n - 1),
-        1 - (1 - w (z (t.1 + 1))) * w (z (t.1 + 2)) ≤ komisarskiBound n := by
+        1 - (1 - w (z (t.val + 1))) * w (z (t.val + 2)) ≤ komisarskiBound n := by
   intro z
   by_contra! h
   rcases h with ⟨h0, hmid⟩
@@ -514,16 +519,16 @@ private lemma exists_doubly_constrained_cycle_le_komisarskiBound {n : ℕ} (hn :
     have hstep := hind (n - 1) le_rfl
     rwa [show n - 1 + 1 = n by omega] at hstep
   have hzn : z n = z 0 := by
-    have hiter : ∀ m : ℕ, (i : Fin n) → ((diceCyclicNext^[m]) i).1 = (i.1 + m) % n := by
+    have hiter : ∀ m : ℕ, (i : Fin n) → ((diceCyclicNext^[m]) i).val = (i.val + m) % n := by
       intro m
       induction m with
-      | zero => intro i; simp [Nat.mod_eq_of_lt i.2]
+      | zero => intro i; simp [Nat.mod_eq_of_lt i.isLt]
       | succ m ihm =>
         intro i
         rw [Function.iterate_succ_apply', val_diceCyclicNext, ihm i, Nat.mod_add_mod, Nat.add_assoc]
     ext
-    change ((diceCyclicNext^[n]) i₀).1 = i₀.1
-    rw [hiter n i₀, Nat.add_mod_right, Nat.mod_eq_of_lt i₀.2]
+    change ((diceCyclicNext^[n]) i₀).val = i₀.val
+    rw [hiter n i₀, Nat.add_mod_right, Nat.mod_eq_of_lt i₀.isLt]
   rw [hzn] at hwn
   have hpi : ((n : ℝ) + 2) * θ = Real.pi := mul_div_cancel₀ Real.pi (by positivity)
   have hsin_n : Real.sin ((n : ℝ) * θ) = c * Real.sin θ := by
@@ -931,15 +936,15 @@ private lemma twoPoint_win_le_mul_one_sub {α : Type*} [LinearOrder α]
   split_ifs <;> nlinarith
 
 private def cyclicDist {n : ℕ} (y x : Fin n) : ℕ :=
-  (x.1 + n - y.1) % n
+  (x.val + n - y.val) % n
 
 private lemma cyclicDist_lt {n : ℕ} (y x : Fin n) : cyclicDist y x < n :=
   Nat.mod_lt _ y.pos
 
 private lemma val_iterate_diceCyclicNext {n : ℕ} (k : ℕ) (y : Fin n) :
-    ((diceCyclicNext^[k]) y).1 = (y.1 + k) % n := by
+    ((diceCyclicNext^[k]) y).val = (y.val + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt y.2]
+  | zero => simp [Nat.mod_eq_of_lt y.isLt]
   | succ k ih =>
     rw [Function.iterate_succ_apply', val_diceCyclicNext, ih, Nat.mod_add_mod, Nat.add_assoc]
 
@@ -948,23 +953,23 @@ private lemma iterate_diceCyclicNext_cyclicDist {n : ℕ} (y x : Fin n) :
   ext
   rw [val_iterate_diceCyclicNext]
   dsimp [cyclicDist]
-  rw [Nat.add_mod_mod, show y.1 + (x.1 + n - y.1) = x.1 + n by omega,
-    Nat.add_mod_right, Nat.mod_eq_of_lt x.2]
+  rw [Nat.add_mod_mod, show y.val + (x.val + n - y.val) = x.val + n by omega,
+    Nat.add_mod_right, Nat.mod_eq_of_lt x.isLt]
 
 private lemma cyclicDist_eq_of_iterate {n : ℕ} (y : Fin n) {k : ℕ} (hk : k < n) :
     cyclicDist y ((diceCyclicNext^[k]) y) = k := by
   dsimp [cyclicDist]
   rw [val_iterate_diceCyclicNext]
-  by_cases hlt : y.1 + k < n
-  · rw [Nat.mod_eq_of_lt hlt, show y.1 + k + n - y.1 = k + n by omega,
+  by_cases hlt : y.val + k < n
+  · rw [Nat.mod_eq_of_lt hlt, show y.val + k + n - y.val = k + n by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt hk]
-  · have hge : n ≤ y.1 + k := by omega
-    have hlt2 : y.1 + k - n < n := by omega
-    have h1 : y.1 + k = (y.1 + k - n) + n := by omega
-    have hmod : (y.1 + k) % n = y.1 + k - n := by
+  · have hge : n ≤ y.val + k := by omega
+    have hlt2 : y.val + k - n < n := by omega
+    have h1 : y.val + k = (y.val + k - n) + n := by omega
+    have hmod : (y.val + k) % n = y.val + k - n := by
       conv_lhs => rw [h1]
       rw [Nat.add_mod_right, Nat.mod_eq_of_lt hlt2]
-    rw [hmod, show y.1 + k - n + n - y.1 = k by omega, Nat.mod_eq_of_lt hk]
+    rw [hmod, show y.val + k - n + n - y.val = k by omega, Nat.mod_eq_of_lt hk]
 
 private lemma cyclicDist_pos_of_ne {n : ℕ} {y x : Fin n} (hxy : x ≠ y) :
     1 ≤ cyclicDist y x := by
@@ -1043,26 +1048,26 @@ private lemma exists_twoPoint_le_komisarskiBound {α : Type*} [LinearOrder α] {
           omega
         rw [← hdr, hvd]
         exact hbxa_y.le.trans hay_bprev
-      have h_mid : ∀ j : Fin r, a (v (j.1 + 2)) ≤ b (v (j.1 + 1)) := by
+      have h_mid : ∀ j : Fin r, a (v (j.val + 2)) ≤ b (v (j.val + 1)) := by
         intro j
         by_contra! hlt
-        by_cases hcmp : b x < a (v (j.1 + 2))
-        · have hmem : (x, v (j.1 + 2)) ∈ S := Finset.mem_filter.mpr ⟨by simp, hcmp⟩
-          have hle := hp_min (x, v (j.1 + 2)) hmem
-          have hdist3 : cyclicDist (v (j.1 + 2)) x = d - (j.1 + 2) :=
-            hdist_to_x (j.1 + 2) (by omega)
+        by_cases hcmp : b x < a (v (j.val + 2))
+        · have hmem : (x, v (j.val + 2)) ∈ S := Finset.mem_filter.mpr ⟨by simp, hcmp⟩
+          have hle := hp_min (x, v (j.val + 2)) hmem
+          have hdist3 : cyclicDist (v (j.val + 2)) x = d - (j.val + 2) :=
+            hdist_to_x (j.val + 2) (by omega)
           dsimp at hle
           omega
         · push Not at hcmp
-          have hmem : (v (j.1 + 1), y) ∈ S :=
+          have hmem : (v (j.val + 1), y) ∈ S :=
             Finset.mem_filter.mpr ⟨by simp, lt_trans (lt_of_lt_of_le hlt hcmp) hbxa_y⟩
-          have hle := hp_min (v (j.1 + 1), y) hmem
-          have hdist4 : cyclicDist y (v (j.1 + 1)) = j.1 + 1 :=
-            hdist_from_y (j.1 + 1) (by omega)
+          have hle := hp_min (v (j.val + 1), y) hmem
+          have hdist4 : cyclicDist y (v (j.val + 1)) = j.val + 1 :=
+            hdist_from_y (j.val + 1) (by omega)
           dsimp at hle
           omega
-      let u : Fin (r + 1) → ℝ := fun k ↦ w (v (k.1 + 1))
-      have hu_Icc : ∀ k : Fin (r + 1), u k ∈ Set.Icc 0 1 := fun k ↦ hw_Icc (v (k.1 + 1))
+      let u : Fin (r + 1) → ℝ := fun k ↦ w (v (k.val + 1))
+      have hu_Icc : ∀ k : Fin (r + 1), u k ∈ Set.Icc 0 1 := fun k ↦ hw_Icc (v (k.val + 1))
       have hKb_le : komisarskiBound (r + 2) ≤ komisarskiBound n :=
         komisarskiBound_le_komisarskiBound (by omega) (by omega)
       rcases exists_chain_le_komisarskiBound hu_Icc with hc0 | ⟨j, hcj⟩ | hclast
@@ -1070,8 +1075,8 @@ private lemma exists_twoPoint_le_komisarskiBound {α : Type*} [LinearOrder α] {
         rw [hv_step 0]
         exact (twoPoint_win_le_one_sub_right (hab (v 0)) h_first (hw₀ _) (hw₁ _) (hw₀ _)
           (hw₁ _)).trans (hc0.trans hKb_le)
-      · refine ⟨v (j.1 + 1), ?_⟩
-        rw [hv_step (j.1 + 1)]
+      · refine ⟨v (j.val + 1), ?_⟩
+        rw [hv_step (j.val + 1)]
         exact (twoPoint_win_le_one_sub_mul (h_mid j) (hw₀ _) (hw₁ _) (hw₀ _) (hw₁ _)).trans
           (hcj.trans hKb_le)
       · refine ⟨v (r + 1), ?_⟩
@@ -1096,8 +1101,8 @@ private lemma exists_twoPoint_le_komisarskiBound {α : Type*} [LinearOrder α] {
         rw [hz_step 0]
         exact (twoPoint_win_le_mul_one_sub (hab i₂) ha_i₁ hb_i₂
           (hw₀ _) (hw₁ _) (hw₀ _) (hw₁ _)).trans h0
-      · refine ⟨z (t.1 + 1), ?_⟩
-        rw [hz_step (t.1 + 1)]
+      · refine ⟨z (t.val + 1), ?_⟩
+        rw [hz_step (t.val + 1)]
         exact (twoPoint_win_le_one_sub_mul (hall_le _ _) (hw₀ _) (hw₁ _) (hw₀ _) (hw₁ _)).trans ht
     · let L : ℕ := cyclicDist i₁ i₂
       have hL_pos : 1 ≤ L := cyclicDist_pos_of_ne hi₁₂
@@ -1105,8 +1110,8 @@ private lemma exists_twoPoint_le_komisarskiBound {α : Type*} [LinearOrder α] {
       have hzL : z L = i₂ := iterate_diceCyclicNext_cyclicDist i₁ i₂
       let r : ℕ := L - 1
       have hLr : L = r + 1 := by omega
-      let u : Fin (r + 1) → ℝ := fun k ↦ w (z (k.1 + 1))
-      have hu_Icc : ∀ k : Fin (r + 1), u k ∈ Set.Icc 0 1 := fun k ↦ hw_Icc (z (k.1 + 1))
+      let u : Fin (r + 1) → ℝ := fun k ↦ w (z (k.val + 1))
+      have hu_Icc : ∀ k : Fin (r + 1), u k ∈ Set.Icc 0 1 := fun k ↦ hw_Icc (z (k.val + 1))
       have hKb_le : komisarskiBound (r + 2) ≤ komisarskiBound n :=
         komisarskiBound_le_komisarskiBound (by omega) (by omega)
       rcases exists_chain_le_komisarskiBound hu_Icc with hc0 | ⟨j, hcj⟩ | hclast
@@ -1114,8 +1119,8 @@ private lemma exists_twoPoint_le_komisarskiBound {α : Type*} [LinearOrder α] {
         rw [hz_step 0]
         exact (twoPoint_win_le_one_sub_right (hab i₁) ha_i₁ (hw₀ _) (hw₁ _) (hw₀ _)
           (hw₁ _)).trans (hc0.trans hKb_le)
-      · refine ⟨z (j.1 + 1), ?_⟩
-        rw [hz_step (j.1 + 1)]
+      · refine ⟨z (j.val + 1), ?_⟩
+        rw [hz_step (j.val + 1)]
         exact (twoPoint_win_le_one_sub_mul (hall_le _ _) (hw₀ _) (hw₁ _) (hw₀ _)
           (hw₁ _)).trans (hcj.trans hKb_le)
       · refine ⟨i₂, ?_⟩
@@ -1200,15 +1205,15 @@ private lemma exists_pmfWinProb_le_komisarskiBound_of_finset {α : Type*} [Linea
       ∃ B : Fin n → PMF α,
         (∀ i : Fin n,
           pmfWinProb (A i) (A (diceCyclicNext i)) ≤ pmfWinProb (B i) (B (diceCyclicNext i))) ∧
-        (∀ j : Fin n, k ≤ j.1 → B j = A j) ∧
-        (∀ i : Fin n, i.1 < k →
+        (∀ j : Fin n, k ≤ j.val → B j = A j) ∧
+        (∀ i : Fin n, i.val < k →
           ∃ (a b : α) (w : ℝ) (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1),
             a ≤ b ∧ B i = twoPointPMF a b w hw₀ hw₁) by
     obtain ⟨B, hle, _, htwo⟩ := hstep n le_rfl
     have hchoose : ∀ i : Fin n,
         ∃ (a b : α) (w : ℝ) (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1),
           a ≤ b ∧ B i = twoPointPMF a b w hw₀ hw₁ :=
-      fun i ↦ htwo i i.2
+      fun i ↦ htwo i i.isLt
     choose a b w hw₀ hw₁ hab hBeq using hchoose
     obtain ⟨i, hi⟩ := exists_twoPoint_le_komisarskiBound hn a b hab w hw₀ hw₁
     exact ⟨i, (hle i).trans (by rwa [hBeq i, hBeq (diceCyclicNext i)])⟩
@@ -1221,7 +1226,7 @@ private lemma exists_pmfWinProb_le_komisarskiBound_of_finset {α : Type*} [Linea
     intro hk1
     obtain ⟨B, hle, hunmod, htwo⟩ := ih (by omega)
     let idx : Fin n := ⟨k, hk1⟩
-    have hidx_val : idx.1 = k := rfl
+    have hidx_val : idx.val = k := rfl
     let prev : Fin n := diceCyclicPrev idx
     let next : Fin n := diceCyclicNext idx
     have hnext_ne : next ≠ idx := diceCyclicNext_ne_self_of_two_le (by omega) idx

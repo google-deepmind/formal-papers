@@ -97,7 +97,7 @@ theorem vandermondeProd_smul {n : ℕ} (c : ℝ) (x : Fin n → ℝ) :
   rw [tmVdmProd, tmVdmProd]
   simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
   congr 2
-  have hcard (i : Fin n) : (Finset.Ioi i).card = n - 1 - i.1 := by
+  have hcard (i : Fin n) : (Finset.Ioi i).card = n - 1 - i.val := by
     rw [Fin.card_Ioi]
   simp_rw [hcard]
   clear x c hterm hcard
@@ -106,7 +106,7 @@ theorem vandermondeProd_smul {n : ℕ} (c : ℝ) (x : Fin n → ℝ) :
   | succ k ih =>
     rw [Fin.sum_univ_succ, Nat.choose_succ_succ, Nat.choose_one_right]
     simp only [Fin.val_zero, Nat.add_sub_cancel, Nat.sub_zero, Fin.val_succ]
-    have hsub : ∀ x : Fin k, k - (x.1 + 1) = k - 1 - x.1 := fun x ↦ by omega
+    have hsub : ∀ x : Fin k, k - (x.val + 1) = k - 1 - x.val := fun x ↦ by omega
     simp_rw [hsub, ih]
 
 /-- `(tmVdmProd x) ^ 2` is invariant under every permutation of the coordinates. -/
@@ -179,25 +179,26 @@ private lemma volume_preserving_packEquiv {α β γ : Type*} [Fintype α] [Finty
 `inl i ↦ 2 * i` and `inr j ↦ 2 * j + 1`. -/
 def triIndexEquiv (m : ℕ) : Fin (m + 1) ⊕ Fin m ≃ Fin (2 * m + 1) where
   toFun
-    | Sum.inl i => ⟨2 * i.1, by omega⟩
-    | Sum.inr j => ⟨2 * j.1 + 1, by omega⟩
+    | Sum.inl i => ⟨2 * i.val, by omega⟩
+    | Sum.inr j => ⟨2 * j.val + 1, by omega⟩
   invFun k :=
-    if h : k.1 % 2 = 0 then Sum.inl ⟨k.1 / 2, by omega⟩ else Sum.inr ⟨k.1 / 2, by omega⟩
+    if h : k.val % 2 = 0 then Sum.inl ⟨k.val / 2, by omega⟩ else Sum.inr ⟨k.val / 2, by omega⟩
   left_inv x := by
     cases x with
     | inl i => simp [Nat.mul_mod_right]
-    | inr j => simp [show (2 * j.1 + 1) % 2 = 1 by omega, show (2 * j.1 + 1) / 2 = j.1 by omega]
+    | inr j => simp [show (2 * j.val + 1) % 2 = 1 by omega, show (2 * j.val + 1) / 2 =
+      j.val by omega]
   right_inv k := by
-    by_cases h : k.1 % 2 = 0
+    by_cases h : k.val % 2 = 0
     · simp only [h, ↓reduceDIte]; ext; dsimp; omega
     · simp only [h, ↓reduceDIte]; ext; dsimp; omega
 
 @[simp] theorem triIndexEquiv_inl (m : ℕ) (i : Fin (m + 1)) :
-    triIndexEquiv m (Sum.inl i) = ⟨2 * i.1, by omega⟩ := by
+    triIndexEquiv m (Sum.inl i) = ⟨2 * i.val, by omega⟩ := by
   unfold triIndexEquiv; rfl
 
 @[simp] theorem triIndexEquiv_inr (m : ℕ) (j : Fin m) :
-    triIndexEquiv m (Sum.inr j) = ⟨2 * j.1 + 1, by omega⟩ := by
+    triIndexEquiv m (Sum.inr j) = ⟨2 * j.val + 1, by omega⟩ := by
   unfold triIndexEquiv; rfl
 
 /-- Interleaving coordinate packing for tridiagonal parameters `(a, b)`. -/
@@ -205,11 +206,11 @@ def packTri (m : ℕ) : ((Fin (m + 1) → ℝ) × (Fin m → ℝ)) ≃ᵐ (Fin (
   packEquiv (triIndexEquiv m)
 
 @[simp] theorem packTri_symm_fst (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (i : Fin (m + 1)) :
-    ((packTri m).symm v).1 i = v ⟨2 * i.1, by omega⟩ := by
+    ((packTri m).symm v).1 i = v ⟨2 * i.val, by omega⟩ := by
   simp [packTri, packEquiv]
 
 @[simp] theorem packTri_symm_snd (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (j : Fin m) :
-    ((packTri m).symm v).2 j = v ⟨2 * j.1 + 1, by omega⟩ := by
+    ((packTri m).symm v).2 j = v ⟨2 * j.val + 1, by omega⟩ := by
   simp [packTri, packEquiv]
 
 /-- `packTri m` preserves Lebesgue measure. -/
@@ -222,11 +223,11 @@ def specIndexEquiv (m : ℕ) : Fin (m + 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
   finSumFinEquiv.trans (finCongr (by omega : m + 1 + m = 2 * m + 1))
 
 @[simp] theorem specIndexEquiv_inl (m : ℕ) (i : Fin (m + 1)) :
-    specIndexEquiv m (Sum.inl i) = ⟨i.1, by omega⟩ := by
+    specIndexEquiv m (Sum.inl i) = ⟨i.val, by omega⟩ := by
   ext; simp [specIndexEquiv]
 
 @[simp] theorem specIndexEquiv_inr (m : ℕ) (j : Fin m) :
-    specIndexEquiv m (Sum.inr j) = ⟨m + 1 + j.1, by omega⟩ := by
+    specIndexEquiv m (Sum.inr j) = ⟨m + 1 + j.val, by omega⟩ := by
   ext; simp [specIndexEquiv]
 
 /-- Block coordinate packing for spectral parameters `(λ, w')`. -/
@@ -234,11 +235,11 @@ def packSpec (m : ℕ) : ((Fin (m + 1) → ℝ) × (Fin m → ℝ)) ≃ᵐ (Fin 
   packEquiv (specIndexEquiv m)
 
 @[simp] theorem packSpec_symm_fst (m : ℕ) (u : Fin (2 * m + 1) → ℝ) (i : Fin (m + 1)) :
-    ((packSpec m).symm u).1 i = u ⟨i.1, by omega⟩ := by
+    ((packSpec m).symm u).1 i = u ⟨i.val, by omega⟩ := by
   simp [packSpec, packEquiv]
 
 @[simp] theorem packSpec_symm_snd (m : ℕ) (u : Fin (2 * m + 1) → ℝ) (j : Fin m) :
-    ((packSpec m).symm u).2 j = u ⟨m + 1 + j.1, by omega⟩ := by
+    ((packSpec m).symm u).2 j = u ⟨m + 1 + j.val, by omega⟩ := by
   simp [packSpec, packEquiv]
 
 /-- `packSpec m` preserves Lebesgue measure. -/
@@ -254,7 +255,7 @@ theorem mem_triDomain {m : ℕ} {v : Fin (2 * m + 1) → ℝ} :
 
 theorem measurableSet_triDomain (m : ℕ) : MeasurableSet (triDomain m) := by
   have h : triDomain m =
-      ⋂ j : Fin m, {v : Fin (2 * m + 1) → ℝ | 0 < v ⟨2 * j.1 + 1, by omega⟩} := by
+      ⋂ j : Fin m, {v : Fin (2 * m + 1) → ℝ | 0 < v ⟨2 * j.val + 1, by omega⟩} := by
     ext v; simp [triDomain]
   rw [h]
   exact MeasurableSet.iInter fun j ↦ measurableSet_lt measurable_const (measurable_pi_apply _)
@@ -415,7 +416,7 @@ theorem measurableSet_specDomain (m : ℕ) : MeasurableSet (specDomain m) := by
   have hanti : MeasurableSet {u : Fin (2 * m + 1) → ℝ | StrictAnti ((packSpec m).symm u).1} := by
     have heq : {u : Fin (2 * m + 1) → ℝ | StrictAnti ((packSpec m).symm u).1} =
         ⋂ i : Fin (m + 1), ⋂ j : {j : Fin (m + 1) // i < j},
-          {u : Fin (2 * m + 1) → ℝ | u ⟨j.1.1, by omega⟩ < u ⟨i.1, by omega⟩} := by
+          {u : Fin (2 * m + 1) → ℝ | u ⟨j.val.val, by omega⟩ < u ⟨i.val, by omega⟩} := by
       ext u
       simp only [mem_ofPred_eq, mem_iInter, Subtype.forall]
       exact ⟨fun h i j hij ↦ h hij, fun h i j hij ↦ h i j hij⟩
@@ -465,16 +466,16 @@ theorem toMatrix_fderiv_pi_apply {N : ℕ} {f : (Fin N → ℝ) → (Fin N → �
 /-- The real symmetric tridiagonal matrix attached to packed coordinates `v`. -/
 def triMat (m : ℕ) (v : Fin (2 * m + 1) → ℝ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
   Matrix.of fun i j ↦
-    if i = j then v ⟨2 * i.1, by omega⟩
-    else if h : i.1 + 1 = j.1 then v ⟨2 * i.1 + 1, by omega⟩
-    else if h' : j.1 + 1 = i.1 then v ⟨2 * j.1 + 1, by omega⟩
+    if i = j then v ⟨2 * i.val, by omega⟩
+    else if h : i.val + 1 = j.val then v ⟨2 * i.val + 1, by omega⟩
+    else if h' : j.val + 1 = i.val then v ⟨2 * j.val + 1, by omega⟩
     else 0
 
 @[simp] theorem triMat_apply (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (i j : Fin (m + 1)) :
     triMat m v i j =
-      if i = j then v ⟨2 * i.1, by omega⟩
-      else if h : i.1 + 1 = j.1 then v ⟨2 * i.1 + 1, by omega⟩
-      else if h' : j.1 + 1 = i.1 then v ⟨2 * j.1 + 1, by omega⟩
+      if i = j then v ⟨2 * i.val, by omega⟩
+      else if h : i.val + 1 = j.val then v ⟨2 * i.val + 1, by omega⟩
+      else if h' : j.val + 1 = i.val then v ⟨2 * j.val + 1, by omega⟩
       else 0 := by
   unfold triMat; rfl
 
@@ -485,21 +486,21 @@ theorem isHermitian_triMat (m : ℕ) (v : Fin (2 * m + 1) → ℝ) : (triMat m v
   by_cases hij : i = j
   · subst hij; simp
   · have hji : j ≠ i := Ne.symm hij
-    by_cases h1 : i.1 + 1 = j.1
-    · have h2 : ¬ j.1 + 1 = i.1 := by omega
+    by_cases h1 : i.val + 1 = j.val
+    · have h2 : ¬ j.val + 1 = i.val := by omega
       simp [hij, hji, h1, h2]
-    · by_cases h2 : j.1 + 1 = i.1 <;> simp [hij, hji, h1, h2]
+    · by_cases h2 : j.val + 1 = i.val <;> simp [hij, hji, h1, h2]
 
 /-- The tridiagonal moment map `v ↦ ((T(v)^{k+1})_{0,0})`. -/
 def triMomentMap (m : ℕ) (v : Fin (2 * m + 1) → ℝ) : Fin (2 * m + 1) → ℝ :=
-  fun k ↦ (triMat m v ^ (k.1 + 1)) 0 0
+  fun k ↦ (triMat m v ^ (k.val + 1)) 0 0
 
 theorem triMomentMap_apply (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (k : Fin (2 * m + 1)) :
-    triMomentMap m v k = (triMat m v ^ (k.1 + 1)) 0 0 := by rfl
+    triMomentMap m v k = (triMat m v ^ (k.val + 1)) 0 0 := by rfl
 
 /-- Partial product `∏_{l < r} b_l` of the first `r` subdiagonal entries. -/
 private def subdiagProd {m : ℕ} (b : Fin m → ℝ) (r : ℕ) : ℝ :=
-  ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ l.1 < r), b l
+  ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ l.val < r), b l
 
 private lemma subdiagProd_zero {m : ℕ} (b : Fin m → ℝ) : subdiagProd b 0 = 1 := by
   simp [subdiagProd]
@@ -507,20 +508,20 @@ private lemma subdiagProd_zero {m : ℕ} (b : Fin m → ℝ) : subdiagProd b 0 =
 private lemma subdiagProd_succ {m : ℕ} (b : Fin m → ℝ) {r : ℕ} (hr : r < m) :
     subdiagProd b (r + 1) = subdiagProd b r * b ⟨r, hr⟩ := by
   unfold subdiagProd
-  have hset : Finset.univ.filter (fun l : Fin m ↦ l.1 < r + 1) =
-      insert ⟨r, hr⟩ (Finset.univ.filter (fun l : Fin m ↦ l.1 < r)) := by
+  have hset : Finset.univ.filter (fun l : Fin m ↦ l.val < r + 1) =
+      insert ⟨r, hr⟩ (Finset.univ.filter (fun l : Fin m ↦ l.val < r)) := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hset, Finset.prod_insert (by simp), mul_comm]
 
 /-- Partial product `∏_{i ≤ l < s} b_l`. -/
 private def subdiagProdIco {m : ℕ} (b : Fin m → ℝ) (i s : ℕ) : ℝ :=
-  ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ i ≤ l.1 ∧ l.1 < s), b l
+  ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ i ≤ l.val ∧ l.val < s), b l
 
 private lemma subdiagProdIco_self {m : ℕ} (b : Fin m → ℝ) (s : ℕ) :
     subdiagProdIco b s s = 1 := by
   unfold subdiagProdIco
-  have h : Finset.univ.filter (fun l : Fin m ↦ s ≤ l.1 ∧ l.1 < s) = ∅ := by
+  have h : Finset.univ.filter (fun l : Fin m ↦ s ≤ l.val ∧ l.val < s) = ∅ := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
     omega
   simp [h]
@@ -532,8 +533,8 @@ private lemma subdiagProdIco_zero {m : ℕ} (b : Fin m → ℝ) (s : ℕ) :
 private lemma subdiagProdIco_step {m : ℕ} (b : Fin m → ℝ) {i s : ℕ} (his : i < s) (hi : i < m) :
     subdiagProdIco b (i + 1) s * b ⟨i, hi⟩ = subdiagProdIco b i s := by
   unfold subdiagProdIco
-  have hset : Finset.univ.filter (fun l : Fin m ↦ i ≤ l.1 ∧ l.1 < s) =
-      insert ⟨i, hi⟩ (Finset.univ.filter (fun l : Fin m ↦ i + 1 ≤ l.1 ∧ l.1 < s)) := by
+  have hset : Finset.univ.filter (fun l : Fin m ↦ i ≤ l.val ∧ l.val < s) =
+      insert ⟨i, hi⟩ (Finset.univ.filter (fun l : Fin m ↦ i + 1 ≤ l.val ∧ l.val < s)) := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hset, Finset.prod_insert (by simp), mul_comm]
@@ -548,47 +549,47 @@ private lemma triPowRow_zero (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (i : Fin (m
 
 private lemma triPowRow_succ (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (k : ℕ) (i : Fin (m + 1)) :
     triPowRow m v (k + 1) i =
-      (if hi : 0 < i.1 then
-          triPowRow m v k ⟨i.1 - 1, by omega⟩ * v ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) +
-      triPowRow m v k i * v ⟨2 * i.1, by omega⟩ +
-      (if hi : i.1 < m then
-          triPowRow m v k ⟨i.1 + 1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ else 0) := by
+      (if hi : 0 < i.val then
+          triPowRow m v k ⟨i.val - 1, by omega⟩ * v ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) +
+      triPowRow m v k i * v ⟨2 * i.val, by omega⟩ +
+      (if hi : i.val < m then
+          triPowRow m v k ⟨i.val + 1, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ else 0) := by
   unfold triPowRow
   rw [pow_succ, Matrix.mul_apply]
   let f : Fin (m + 1) → ℝ := fun j ↦ (triMat m v ^ k) 0 j * triMat m v j i
-  have hzero : ∀ j : Fin (m + 1), j ≠ i → j.1 + 1 ≠ i.1 → i.1 + 1 ≠ j.1 → f j = 0 := by
+  have hzero : ∀ j : Fin (m + 1), j ≠ i → j.val + 1 ≠ i.val → i.val + 1 ≠ j.val → f j = 0 := by
     intro j hji h1 h2
     simp only [f, triMat_apply, hji, h1, h2, ↓reduceDIte, ↓reduceIte, mul_zero]
-  have hdiag : f i = (triMat m v ^ k) 0 i * v ⟨2 * i.1, by omega⟩ := by
+  have hdiag : f i = (triMat m v ^ k) 0 i * v ⟨2 * i.val, by omega⟩ := by
     simp [f, triMat_apply]
-  have hprev (hi : 0 < i.1) :
-      f ⟨i.1 - 1, by omega⟩ =
-        (triMat m v ^ k) 0 ⟨i.1 - 1, by omega⟩ * v ⟨2 * (i.1 - 1) + 1, by omega⟩ := by
-    have hne : (⟨i.1 - 1, by omega⟩ : Fin (m + 1)) ≠ i := by
+  have hprev (hi : 0 < i.val) :
+      f ⟨i.val - 1, by omega⟩ =
+        (triMat m v ^ k) 0 ⟨i.val - 1, by omega⟩ * v ⟨2 * (i.val - 1) + 1, by omega⟩ := by
+    have hne : (⟨i.val - 1, by omega⟩ : Fin (m + 1)) ≠ i := by
       intro h; have := congrArg Fin.val h; dsimp at this; omega
-    have h1 : (i.1 - 1) + 1 = i.1 := by omega
+    have h1 : (i.val - 1) + 1 = i.val := by omega
     simp [f, triMat_apply, hne, h1]
-  have hnext (hi : i.1 < m) :
-      f ⟨i.1 + 1, by omega⟩ =
-        (triMat m v ^ k) 0 ⟨i.1 + 1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ := by
-    have hne : (⟨i.1 + 1, by omega⟩ : Fin (m + 1)) ≠ i := by
+  have hnext (hi : i.val < m) :
+      f ⟨i.val + 1, by omega⟩ =
+        (triMat m v ^ k) 0 ⟨i.val + 1, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ := by
+    have hne : (⟨i.val + 1, by omega⟩ : Fin (m + 1)) ≠ i := by
       intro h; have := congrArg Fin.val h; dsimp at this; omega
-    have h1 : ¬ (i.1 + 1) + 1 = i.1 := by omega
+    have h1 : ¬ (i.val + 1) + 1 = i.val := by omega
     simp [f, triMat_apply, hne, h1]
   have hsum : ∑ j : Fin (m + 1), f j =
-      (if hi : 0 < i.1 then f ⟨i.1 - 1, by omega⟩ else 0) + f i +
-      (if hi : i.1 < m then f ⟨i.1 + 1, by omega⟩ else 0) := by
+      (if hi : 0 < i.val then f ⟨i.val - 1, by omega⟩ else 0) + f i +
+      (if hi : i.val < m then f ⟨i.val + 1, by omega⟩ else 0) := by
     have hsplit : ∑ j : Fin (m + 1), f j =
         f i + ∑ j ∈ Finset.univ.erase i, f j := by rw [Finset.add_sum_erase _ _ (Finset.mem_univ i)]
     rw [hsplit]
-    by_cases h0 : 0 < i.1
-    · have hp_mem : (⟨i.1 - 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
+    by_cases h0 : 0 < i.val
+    · have hp_mem : (⟨i.val - 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
         Finset.mem_erase.mpr ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega,
           Finset.mem_univ _⟩
       rw [← Finset.add_sum_erase _ _ hp_mem]
-      by_cases hm : i.1 < m
-      · have hn_mem : (⟨i.1 + 1, by omega⟩ : Fin (m + 1)) ∈
-            (Finset.univ.erase i).erase ⟨i.1 - 1, by omega⟩ :=
+      by_cases hm : i.val < m
+      · have hn_mem : (⟨i.val + 1, by omega⟩ : Fin (m + 1)) ∈
+            (Finset.univ.erase i).erase ⟨i.val - 1, by omega⟩ :=
           Finset.mem_erase.mpr
             ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega,
              Finset.mem_erase.mpr
@@ -605,8 +606,8 @@ private lemma triPowRow_succ (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (k : ℕ) (
         · intro j hj
           simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hj
           exact hzero j hj.2 (by intro h; apply hj.1; ext; dsimp; omega) (by omega)
-    · by_cases hm : i.1 < m
-      · have hn_mem : (⟨i.1 + 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
+    · by_cases hm : i.val < m
+      · have hn_mem : (⟨i.val + 1, by omega⟩ : Fin (m + 1)) ∈ Finset.univ.erase i :=
           Finset.mem_erase.mpr ⟨by intro h; have := congrArg Fin.val h; dsimp at this; omega,
             Finset.mem_univ _⟩
         rw [← Finset.add_sum_erase _ _ hn_mem, Finset.sum_eq_zero]
@@ -631,7 +632,7 @@ private lemma triPowRow_succ (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (k : ℕ) (
     · rfl
 
 private lemma triPowRow_eq_zero_of_lt (m : ℕ) (v : Fin (2 * m + 1) → ℝ) :
-    ∀ k (i : Fin (m + 1)), k < i.1 → triPowRow m v k i = 0 := by
+    ∀ k (i : Fin (m + 1)), k < i.val → triPowRow m v k i = 0 := by
   intro k
   induction k with
   | zero =>
@@ -641,16 +642,16 @@ private lemma triPowRow_eq_zero_of_lt (m : ℕ) (v : Fin (2 * m + 1) → ℝ) :
   | succ k ih =>
     intro i hi
     rw [triPowRow_succ]
-    have h1 : (if h0 : 0 < i.1 then
-        triPowRow m v k ⟨i.1 - 1, by omega⟩ * v ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) = 0 := by
+    have h1 : (if h0 : 0 < i.val then
+        triPowRow m v k ⟨i.val - 1, by omega⟩ * v ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) = 0 := by
       split_ifs with h0
-      · rw [ih ⟨i.1 - 1, by omega⟩ (by dsimp; omega), zero_mul]
+      · rw [ih ⟨i.val - 1, by omega⟩ (by dsimp; omega), zero_mul]
       · rfl
     have h2 : triPowRow m v k i = 0 := ih i (by omega)
-    have h3 : (if hm : i.1 < m then
-        triPowRow m v k ⟨i.1 + 1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ else 0) = 0 := by
+    have h3 : (if hm : i.val < m then
+        triPowRow m v k ⟨i.val + 1, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ else 0) = 0 := by
       split_ifs with hm
-      · rw [ih ⟨i.1 + 1, by omega⟩ (by dsimp; omega), zero_mul]
+      · rw [ih ⟨i.val + 1, by omega⟩ (by dsimp; omega), zero_mul]
       · rfl
     rw [h1, h2, h3]; ring
 
@@ -675,7 +676,7 @@ private lemma triPowRow_diag (m : ℕ) (v : Fin (2 * m + 1) → ℝ) :
 
 private lemma triPowRow_congr_lt (m : ℕ) {v v' : Fin (2 * m + 1) → ℝ} :
     ∀ k (i : Fin (m + 1)),
-      (∀ idx : Fin (2 * m + 1), idx.1 < k + i.1 → v idx = v' idx) →
+      (∀ idx : Fin (2 * m + 1), idx.val < k + i.val → v idx = v' idx) →
       triPowRow m v k i = triPowRow m v' k i := by
   intro k
   induction k with
@@ -683,282 +684,283 @@ private lemma triPowRow_congr_lt (m : ℕ) {v v' : Fin (2 * m + 1) → ℝ} :
   | succ k ih =>
     intro i hagree
     rw [triPowRow_succ, triPowRow_succ]
-    have h1 : (if h0 : 0 < i.1 then
-          triPowRow m v k ⟨i.1 - 1, by omega⟩ * v ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) =
-        (if h0 : 0 < i.1 then
-          triPowRow m v' k ⟨i.1 - 1, by omega⟩ * v' ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) := by
+    have h1 : (if h0 : 0 < i.val then
+          triPowRow m v k ⟨i.val - 1, by omega⟩ * v ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) =
+        (if h0 : 0 < i.val then
+          triPowRow m v' k ⟨i.val - 1, by omega⟩ * v' ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) := by
       split_ifs with h0
-      · by_cases hlt : k < i.1 - 1
+      · by_cases hlt : k < i.val - 1
         · rw [triPowRow_eq_zero_of_lt m v k _ hlt, triPowRow_eq_zero_of_lt m v' k _ hlt,
             zero_mul, zero_mul]
-        · rw [ih ⟨i.1 - 1, by omega⟩ (fun idx hidx ↦ hagree idx (by dsimp at hidx; omega)),
-            hagree ⟨2 * (i.1 - 1) + 1, by omega⟩ (by dsimp; omega)]
+        · rw [ih ⟨i.val - 1, by omega⟩ (fun idx hidx ↦ hagree idx (by dsimp at hidx; omega)),
+            hagree ⟨2 * (i.val - 1) + 1, by omega⟩ (by dsimp; omega)]
       · rfl
-    have h2 : triPowRow m v k i * v ⟨2 * i.1, by omega⟩ =
-        triPowRow m v' k i * v' ⟨2 * i.1, by omega⟩ := by
-      by_cases hlt : k < i.1
+    have h2 : triPowRow m v k i * v ⟨2 * i.val, by omega⟩ =
+        triPowRow m v' k i * v' ⟨2 * i.val, by omega⟩ := by
+      by_cases hlt : k < i.val
       · rw [triPowRow_eq_zero_of_lt m v k i hlt, triPowRow_eq_zero_of_lt m v' k i hlt,
           zero_mul, zero_mul]
       · rw [ih i (fun idx hidx ↦ hagree idx (by omega)),
-          hagree ⟨2 * i.1, by omega⟩ (by dsimp; omega)]
-    have h3 : (if hm : i.1 < m then
-          triPowRow m v k ⟨i.1 + 1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ else 0) =
-        (if hm : i.1 < m then
-          triPowRow m v' k ⟨i.1 + 1, by omega⟩ * v' ⟨2 * i.1 + 1, by omega⟩ else 0) := by
+          hagree ⟨2 * i.val, by omega⟩ (by dsimp; omega)]
+    have h3 : (if hm : i.val < m then
+          triPowRow m v k ⟨i.val + 1, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ else 0) =
+        (if hm : i.val < m then
+          triPowRow m v' k ⟨i.val + 1, by omega⟩ * v' ⟨2 * i.val + 1, by omega⟩ else 0) := by
       split_ifs with hm
-      · by_cases hlt : k < i.1 + 1
+      · by_cases hlt : k < i.val + 1
         · rw [triPowRow_eq_zero_of_lt m v k _ hlt, triPowRow_eq_zero_of_lt m v' k _ hlt,
             zero_mul, zero_mul]
-        · rw [ih ⟨i.1 + 1, by omega⟩ (fun idx hidx ↦ hagree idx (by dsimp at hidx; omega)),
-            hagree ⟨2 * i.1 + 1, by omega⟩ (by dsimp; omega)]
+        · rw [ih ⟨i.val + 1, by omega⟩ (fun idx hidx ↦ hagree idx (by dsimp at hidx; omega)),
+            hagree ⟨2 * i.val + 1, by omega⟩ (by dsimp; omega)]
       · rfl
     rw [h1, h2, h3]
 
 private lemma subdiagProd_update_of_ge {m : ℕ} (v : Fin (2 * m + 1) → ℝ)
-    {idx : Fin (2 * m + 1)} {r : ℕ} (hidx : 2 * r ≤ idx.1) (t : ℝ) :
+    {idx : Fin (2 * m + 1)} {r : ℕ} (hidx : 2 * r ≤ idx.val) (t : ℝ) :
     subdiagProd ((packTri m).symm (Function.update v idx t)).2 r =
       subdiagProd ((packTri m).symm v).2 r := by
   refine Finset.prod_congr rfl fun l hl ↦ ?_
-  have hlr : l.1 < r := (Finset.mem_filter.mp hl).2
-  have hne : (⟨2 * l.1 + 1, by omega⟩ : Fin (2 * m + 1)) ≠ idx := by
+  have hlr : l.val < r := (Finset.mem_filter.mp hl).2
+  have hne : (⟨2 * l.val + 1, by omega⟩ : Fin (2 * m + 1)) ≠ idx := by
     intro h; have := congrArg Fin.val h; dsimp at this; omega
   simp [Function.update_of_ne hne]
 
 private lemma triPowRow_even_sub (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (s : Fin (m + 1)) (t : ℝ) :
-    ∀ d (i : Fin (m + 1)), i.1 + d = s.1 →
-      triPowRow m (Function.update v ⟨2 * s.1, by omega⟩ t) (2 * s.1 + 1 - i.1) i -
-      triPowRow m (Function.update v ⟨2 * s.1, by omega⟩ 0) (2 * s.1 + 1 - i.1) i =
-        subdiagProd ((packTri m).symm v).2 s.1 *
-          subdiagProdIco ((packTri m).symm v).2 i.1 s.1 * t := by
+    ∀ d (i : Fin (m + 1)), i.val + d = s.val →
+      triPowRow m (Function.update v ⟨2 * s.val, by omega⟩ t) (2 * s.val + 1 - i.val) i -
+      triPowRow m (Function.update v ⟨2 * s.val, by omega⟩ 0) (2 * s.val + 1 - i.val) i =
+        subdiagProd ((packTri m).symm v).2 s.val *
+          subdiagProdIco ((packTri m).symm v).2 i.val s.val * t := by
   intro d
   induction d with
   | zero =>
     intro i hi
     have his : i = s := Fin.ext (by omega)
     subst his
-    let q : Fin (2 * m + 1) := ⟨2 * i.1, by omega⟩
-    have hkeq : 2 * i.1 + 1 - i.1 = i.1 + 1 := by omega
-    rw [hkeq, triPowRow_succ m _ i.1 i, triPowRow_succ m _ i.1 i]
-    have hagree : ∀ idx : Fin (2 * m + 1), idx.1 < 2 * i.1 →
+    let q : Fin (2 * m + 1) := ⟨2 * i.val, by omega⟩
+    have hkeq : 2 * i.val + 1 - i.val = i.val + 1 := by omega
+    rw [hkeq, triPowRow_succ m _ i.val i, triPowRow_succ m _ i.val i]
+    have hagree : ∀ idx : Fin (2 * m + 1), idx.val < 2 * i.val →
         Function.update v q t idx = Function.update v q 0 idx := fun idx hidx ↦ by
       have hne : idx ≠ q := by intro h; subst h; simp [q] at hidx
       simp [Function.update_of_ne hne]
-    have ht1 : (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q t) i.1 ⟨i.1 - 1, by omega⟩ *
-            Function.update v q t ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) =
-        (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q 0) i.1 ⟨i.1 - 1, by omega⟩ *
-            Function.update v q 0 ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) := by
+    have ht1 : (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q t) i.val ⟨i.val - 1, by omega⟩ *
+            Function.update v q t ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) =
+        (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q 0) i.val ⟨i.val - 1, by omega⟩ *
+            Function.update v q 0 ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) := by
       split_ifs with h0
-      · rw [triPowRow_congr_lt m i.1 ⟨i.1 - 1, by omega⟩
+      · rw [triPowRow_congr_lt m i.val ⟨i.val - 1, by omega⟩
             (fun idx h ↦ hagree idx (by dsimp at h; omega)),
-          hagree ⟨2 * (i.1 - 1) + 1, by omega⟩ (by dsimp; omega)]
+          hagree ⟨2 * (i.val - 1) + 1, by omega⟩ (by dsimp; omega)]
       · rfl
-    have ht3t : (if hm : i.1 < m then
-          triPowRow m (Function.update v q t) i.1 ⟨i.1 + 1, by omega⟩ *
-            Function.update v q t ⟨2 * i.1 + 1, by omega⟩ else 0) = 0 := by
+    have ht3t : (if hm : i.val < m then
+          triPowRow m (Function.update v q t) i.val ⟨i.val + 1, by omega⟩ *
+            Function.update v q t ⟨2 * i.val + 1, by omega⟩ else 0) = 0 := by
       split_ifs with hm
-      · rw [triPowRow_eq_zero_of_lt m _ i.1 ⟨i.1 + 1, by omega⟩ (by dsimp; omega), zero_mul]
+      · rw [triPowRow_eq_zero_of_lt m _ i.val ⟨i.val + 1, by omega⟩ (by dsimp; omega), zero_mul]
       · rfl
-    have ht30 : (if hm : i.1 < m then
-          triPowRow m (Function.update v q 0) i.1 ⟨i.1 + 1, by omega⟩ *
-            Function.update v q 0 ⟨2 * i.1 + 1, by omega⟩ else 0) = 0 := by
+    have ht30 : (if hm : i.val < m then
+          triPowRow m (Function.update v q 0) i.val ⟨i.val + 1, by omega⟩ *
+            Function.update v q 0 ⟨2 * i.val + 1, by omega⟩ else 0) = 0 := by
       split_ifs with hm
-      · rw [triPowRow_eq_zero_of_lt m _ i.1 ⟨i.1 + 1, by omega⟩ (by dsimp; omega), zero_mul]
+      · rw [triPowRow_eq_zero_of_lt m _ i.val ⟨i.val + 1, by omega⟩ (by dsimp; omega), zero_mul]
       · rfl
-    have hdiag_t : triPowRow m (Function.update v q t) i.1 i =
-        subdiagProd ((packTri m).symm v).2 i.1 := by
-      rw [triPowRow_diag m _ i.1 i.2, subdiagProd_update_of_ge v (by simp [q])]
-    have hdiag_0 : triPowRow m (Function.update v q 0) i.1 i =
-        subdiagProd ((packTri m).symm v).2 i.1 := by
-      rw [triPowRow_diag m _ i.1 i.2, subdiagProd_update_of_ge v (by simp [q])]
+    have hdiag_t : triPowRow m (Function.update v q t) i.val i =
+        subdiagProd ((packTri m).symm v).2 i.val := by
+      rw [triPowRow_diag m _ i.val i.isLt, subdiagProd_update_of_ge v (by simp [q])]
+    have hdiag_0 : triPowRow m (Function.update v q 0) i.val i =
+        subdiagProd ((packTri m).symm v).2 i.val := by
+      rw [triPowRow_diag m _ i.val i.isLt, subdiagProd_update_of_ge v (by simp [q])]
     change (_ + _ * Function.update v q t q + _) - (_ + _ * Function.update v q 0 q + _) = _
     rw [ht1, ht3t, ht30, hdiag_t, hdiag_0, subdiagProdIco_self]
     simp [q]
   | succ d ih =>
     intro i hi
-    have his : i.1 < s.1 := by omega
-    have him : i.1 < m := by omega
-    let q : Fin (2 * m + 1) := ⟨2 * s.1, by omega⟩
-    have hkeq : 2 * s.1 + 1 - i.1 = (2 * s.1 - i.1) + 1 := by omega
-    rw [hkeq, triPowRow_succ m _ (2 * s.1 - i.1) i, triPowRow_succ m _ (2 * s.1 - i.1) i]
-    have hagree : ∀ idx : Fin (2 * m + 1), idx.1 < 2 * s.1 →
+    have his : i.val < s.val := by omega
+    have him : i.val < m := by omega
+    let q : Fin (2 * m + 1) := ⟨2 * s.val, by omega⟩
+    have hkeq : 2 * s.val + 1 - i.val = (2 * s.val - i.val) + 1 := by omega
+    rw [hkeq, triPowRow_succ m _ (2 * s.val - i.val) i, triPowRow_succ m _ (2 * s.val - i.val) i]
+    have hagree : ∀ idx : Fin (2 * m + 1), idx.val < 2 * s.val →
         Function.update v q t idx = Function.update v q 0 idx := fun idx hidx ↦ by
       have hne : idx ≠ q := by intro h; subst h; simp [q] at hidx
       simp [Function.update_of_ne hne]
-    have ht1 : (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q t) (2 * s.1 - i.1) ⟨i.1 - 1, by omega⟩ *
-            Function.update v q t ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) =
-        (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q 0) (2 * s.1 - i.1) ⟨i.1 - 1, by omega⟩ *
-            Function.update v q 0 ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) := by
+    have ht1 : (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q t) (2 * s.val - i.val) ⟨i.val - 1, by omega⟩ *
+            Function.update v q t ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) =
+        (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q 0) (2 * s.val - i.val) ⟨i.val - 1, by omega⟩ *
+            Function.update v q 0 ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) := by
       split_ifs with h0
-      · rw [triPowRow_congr_lt m (2 * s.1 - i.1) ⟨i.1 - 1, by omega⟩
+      · rw [triPowRow_congr_lt m (2 * s.val - i.val) ⟨i.val - 1, by omega⟩
             (fun idx h ↦ hagree idx (by dsimp at h; omega)),
-          hagree ⟨2 * (i.1 - 1) + 1, by omega⟩ (by dsimp; omega)]
+          hagree ⟨2 * (i.val - 1) + 1, by omega⟩ (by dsimp; omega)]
       · rfl
-    have ht2 : triPowRow m (Function.update v q t) (2 * s.1 - i.1) i *
-          Function.update v q t ⟨2 * i.1, by omega⟩ =
-        triPowRow m (Function.update v q 0) (2 * s.1 - i.1) i *
-          Function.update v q 0 ⟨2 * i.1, by omega⟩ := by
-      rw [triPowRow_congr_lt m (2 * s.1 - i.1) i (fun idx h ↦ hagree idx (by omega)),
-        hagree ⟨2 * i.1, by omega⟩ (by dsimp; omega)]
-    have hne_b : (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
+    have ht2 : triPowRow m (Function.update v q t) (2 * s.val - i.val) i *
+          Function.update v q t ⟨2 * i.val, by omega⟩ =
+        triPowRow m (Function.update v q 0) (2 * s.val - i.val) i *
+          Function.update v q 0 ⟨2 * i.val, by omega⟩ := by
+      rw [triPowRow_congr_lt m (2 * s.val - i.val) i (fun idx h ↦ hagree idx (by omega)),
+        hagree ⟨2 * i.val, by omega⟩ (by dsimp; omega)]
+    have hne_b : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
       intro h; have := congrArg Fin.val h; dsimp [q] at this; omega
     change (_ + _ + _) - (_ + _ + _) = _
     rw [ht1, ht2, dite_eq_left him, dite_eq_left him,
       Function.update_of_ne hne_b, Function.update_of_ne hne_b]
-    have hstep := ih ⟨i.1 + 1, by omega⟩ (by dsimp; omega)
-    have hk2 : 2 * s.1 + 1 - (i.1 + 1) = 2 * s.1 - i.1 := by omega
+    have hstep := ih ⟨i.val + 1, by omega⟩ (by dsimp; omega)
+    have hk2 : 2 * s.val + 1 - (i.val + 1) = 2 * s.val - i.val := by omega
     rw [hk2] at hstep
     have hcomb :
-        (triPowRow m (Function.update v q t) (2 * s.1 - i.1) ⟨i.1 + 1, by omega⟩ *
-          v ⟨2 * i.1 + 1, by omega⟩) -
-        (triPowRow m (Function.update v q 0) (2 * s.1 - i.1) ⟨i.1 + 1, by omega⟩ *
-          v ⟨2 * i.1 + 1, by omega⟩) =
-        subdiagProd ((packTri m).symm v).2 s.1 *
-          subdiagProdIco ((packTri m).symm v).2 i.1 s.1 * t := by
+        (triPowRow m (Function.update v q t) (2 * s.val - i.val) ⟨i.val + 1, by omega⟩ *
+          v ⟨2 * i.val + 1, by omega⟩) -
+        (triPowRow m (Function.update v q 0) (2 * s.val - i.val) ⟨i.val + 1, by omega⟩ *
+          v ⟨2 * i.val + 1, by omega⟩) =
+        subdiagProd ((packTri m).symm v).2 s.val *
+          subdiagProdIco ((packTri m).symm v).2 i.val s.val * t := by
       rw [← sub_mul, hstep]
       have hprod := subdiagProdIco_step ((packTri m).symm v).2 his him
       simp only [packTri_symm_snd] at hprod
-      calc subdiagProd ((packTri m).symm v).2 s.1 *
-              subdiagProdIco ((packTri m).symm v).2 (i.1 + 1) s.1 * t *
-              v ⟨2 * i.1 + 1, by omega⟩
-          = subdiagProd ((packTri m).symm v).2 s.1 *
-              (subdiagProdIco ((packTri m).symm v).2 (i.1 + 1) s.1 *
-                v ⟨2 * i.1 + 1, by omega⟩) * t := by ring
-        _ = subdiagProd ((packTri m).symm v).2 s.1 *
-              subdiagProdIco ((packTri m).symm v).2 i.1 s.1 * t := by rw [hprod]
+      calc subdiagProd ((packTri m).symm v).2 s.val *
+              subdiagProdIco ((packTri m).symm v).2 (i.val + 1) s.val * t *
+              v ⟨2 * i.val + 1, by omega⟩
+          = subdiagProd ((packTri m).symm v).2 s.val *
+              (subdiagProdIco ((packTri m).symm v).2 (i.val + 1) s.val *
+                v ⟨2 * i.val + 1, by omega⟩) * t := by ring
+        _ = subdiagProd ((packTri m).symm v).2 s.val *
+              subdiagProdIco ((packTri m).symm v).2 i.val s.val * t := by rw [hprod]
     linarith
 
 private lemma triPowRow_odd_sub (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (s : Fin m) (t : ℝ) :
-    ∀ d (i : Fin (m + 1)), i.1 + d = s.1 →
-      triPowRow m (Function.update v ⟨2 * s.1 + 1, by omega⟩ t) (2 * s.1 + 2 - i.1) i -
-      triPowRow m (Function.update v ⟨2 * s.1 + 1, by omega⟩ 0) (2 * s.1 + 2 - i.1) i =
-        subdiagProd ((packTri m).symm v).2 s.1 *
-          subdiagProdIco ((packTri m).symm v).2 i.1 s.1 * t ^ 2 := by
+    ∀ d (i : Fin (m + 1)), i.val + d = s.val →
+      triPowRow m (Function.update v ⟨2 * s.val + 1, by omega⟩ t) (2 * s.val + 2 - i.val) i -
+      triPowRow m (Function.update v ⟨2 * s.val + 1, by omega⟩ 0) (2 * s.val + 2 - i.val) i =
+        subdiagProd ((packTri m).symm v).2 s.val *
+          subdiagProdIco ((packTri m).symm v).2 i.val s.val * t ^ 2 := by
   intro d
   induction d with
   | zero =>
     intro i hi
-    have his : i.1 = s.1 := by omega
-    let q : Fin (2 * m + 1) := ⟨2 * s.1 + 1, by omega⟩
-    have hkeq : 2 * s.1 + 2 - i.1 = (s.1 + 1) + 1 := by omega
-    rw [hkeq, triPowRow_succ m _ (s.1 + 1) i, triPowRow_succ m _ (s.1 + 1) i]
-    have hagree : ∀ idx : Fin (2 * m + 1), idx.1 < 2 * s.1 + 1 →
+    have his : i.val = s.val := by omega
+    let q : Fin (2 * m + 1) := ⟨2 * s.val + 1, by omega⟩
+    have hkeq : 2 * s.val + 2 - i.val = (s.val + 1) + 1 := by omega
+    rw [hkeq, triPowRow_succ m _ (s.val + 1) i, triPowRow_succ m _ (s.val + 1) i]
+    have hagree : ∀ idx : Fin (2 * m + 1), idx.val < 2 * s.val + 1 →
         Function.update v q t idx = Function.update v q 0 idx := fun idx hidx ↦ by
       have hne : idx ≠ q := by intro h; subst h; simp [q] at hidx
       simp [Function.update_of_ne hne]
-    have ht1 : (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q t) (s.1 + 1) ⟨i.1 - 1, by omega⟩ *
-            Function.update v q t ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) =
-        (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q 0) (s.1 + 1) ⟨i.1 - 1, by omega⟩ *
-            Function.update v q 0 ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) := by
+    have ht1 : (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q t) (s.val + 1) ⟨i.val - 1, by omega⟩ *
+            Function.update v q t ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) =
+        (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q 0) (s.val + 1) ⟨i.val - 1, by omega⟩ *
+            Function.update v q 0 ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) := by
       split_ifs with h0
-      · rw [triPowRow_congr_lt m (s.1 + 1) ⟨i.1 - 1, by omega⟩
+      · rw [triPowRow_congr_lt m (s.val + 1) ⟨i.val - 1, by omega⟩
             (fun idx h ↦ hagree idx (by dsimp at h; omega)),
-          hagree ⟨2 * (i.1 - 1) + 1, by omega⟩ (by dsimp; omega)]
+          hagree ⟨2 * (i.val - 1) + 1, by omega⟩ (by dsimp; omega)]
       · rfl
-    have ht2 : triPowRow m (Function.update v q t) (s.1 + 1) i *
-          Function.update v q t ⟨2 * i.1, by omega⟩ =
-        triPowRow m (Function.update v q 0) (s.1 + 1) i *
-          Function.update v q 0 ⟨2 * i.1, by omega⟩ := by
-      rw [triPowRow_congr_lt m (s.1 + 1) i (fun idx h ↦ hagree idx (by omega)),
-        hagree ⟨2 * i.1, by omega⟩ (by dsimp; omega)]
-    have him : i.1 < m := by omega
-    have hq_eq : (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m + 1)) = q := Fin.ext (by simp [q, his])
-    have hi1 : (⟨i.1 + 1, by omega⟩ : Fin (m + 1)) = ⟨s.1 + 1, by omega⟩ :=
+    have ht2 : triPowRow m (Function.update v q t) (s.val + 1) i *
+          Function.update v q t ⟨2 * i.val, by omega⟩ =
+        triPowRow m (Function.update v q 0) (s.val + 1) i *
+          Function.update v q 0 ⟨2 * i.val, by omega⟩ := by
+      rw [triPowRow_congr_lt m (s.val + 1) i (fun idx h ↦ hagree idx (by omega)),
+        hagree ⟨2 * i.val, by omega⟩ (by dsimp; omega)]
+    have him : i.val < m := by omega
+    have hq_eq : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m + 1)) = q := Fin.ext (by simp [q, his])
+    have hi1 : (⟨i.val + 1, by omega⟩ : Fin (m + 1)) = ⟨s.val + 1, by omega⟩ :=
       Fin.ext (by dsimp; omega)
-    have hico : subdiagProdIco ((packTri m).symm v).2 i.1 s.1 = 1 := by
+    have hico : subdiagProdIco ((packTri m).symm v).2 i.val s.val = 1 := by
       rw [his, subdiagProdIco_self]
     change (_ + _ + _) - (_ + _ + _) = _
     rw [ht1, ht2, dite_eq_left him, dite_eq_left him, hq_eq, hi1,
-      triPowRow_diag m _ (s.1 + 1) (by omega), triPowRow_diag m _ (s.1 + 1) (by omega),
-      subdiagProd_succ _ s.2, subdiagProd_succ _ s.2,
+      triPowRow_diag m _ (s.val + 1) (by omega), triPowRow_diag m _ (s.val + 1) (by omega),
+      subdiagProd_succ _ s.isLt, subdiagProd_succ _ s.isLt,
       subdiagProd_update_of_ge v (by simp), subdiagProd_update_of_ge v (by simp), hico]
     simp only [packTri_symm_snd]
-    change (_ + _ + (subdiagProd ((packTri m).symm v).2 s.1 * Function.update v q t q *
+    change (_ + _ + (subdiagProd ((packTri m).symm v).2 s.val * Function.update v q t q *
         Function.update v q t q)) -
-      (_ + _ + (subdiagProd ((packTri m).symm v).2 s.1 * Function.update v q 0 q *
+      (_ + _ + (subdiagProd ((packTri m).symm v).2 s.val * Function.update v q 0 q *
         Function.update v q 0 q)) = _
     simp [q]; ring
   | succ d ih =>
     intro i hi
-    have his : i.1 < s.1 := by omega
-    have him : i.1 < m := by omega
-    let q : Fin (2 * m + 1) := ⟨2 * s.1 + 1, by omega⟩
-    have hkeq : 2 * s.1 + 2 - i.1 = (2 * s.1 + 1 - i.1) + 1 := by omega
-    rw [hkeq, triPowRow_succ m _ (2 * s.1 + 1 - i.1) i, triPowRow_succ m _ (2 * s.1 + 1 - i.1) i]
-    have hagree : ∀ idx : Fin (2 * m + 1), idx.1 < 2 * s.1 + 1 →
+    have his : i.val < s.val := by omega
+    have him : i.val < m := by omega
+    let q : Fin (2 * m + 1) := ⟨2 * s.val + 1, by omega⟩
+    have hkeq : 2 * s.val + 2 - i.val = (2 * s.val + 1 - i.val) + 1 := by omega
+    rw [hkeq, triPowRow_succ m _ (2 * s.val + 1 - i.val) i, triPowRow_succ m _ (2 * s.val +
+      1 - i.val) i]
+    have hagree : ∀ idx : Fin (2 * m + 1), idx.val < 2 * s.val + 1 →
         Function.update v q t idx = Function.update v q 0 idx := fun idx hidx ↦ by
       have hne : idx ≠ q := by intro h; subst h; simp [q] at hidx
       simp [Function.update_of_ne hne]
-    have ht1 : (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q t) (2 * s.1 + 1 - i.1) ⟨i.1 - 1, by omega⟩ *
-            Function.update v q t ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) =
-        (if h0 : 0 < i.1 then
-          triPowRow m (Function.update v q 0) (2 * s.1 + 1 - i.1) ⟨i.1 - 1, by omega⟩ *
-            Function.update v q 0 ⟨2 * (i.1 - 1) + 1, by omega⟩ else 0) := by
+    have ht1 : (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q t) (2 * s.val + 1 - i.val) ⟨i.val - 1, by omega⟩ *
+            Function.update v q t ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) =
+        (if h0 : 0 < i.val then
+          triPowRow m (Function.update v q 0) (2 * s.val + 1 - i.val) ⟨i.val - 1, by omega⟩ *
+            Function.update v q 0 ⟨2 * (i.val - 1) + 1, by omega⟩ else 0) := by
       split_ifs with h0
-      · rw [triPowRow_congr_lt m (2 * s.1 + 1 - i.1) ⟨i.1 - 1, by omega⟩
+      · rw [triPowRow_congr_lt m (2 * s.val + 1 - i.val) ⟨i.val - 1, by omega⟩
             (fun idx h ↦ hagree idx (by dsimp at h; omega)),
-          hagree ⟨2 * (i.1 - 1) + 1, by omega⟩ (by dsimp; omega)]
+          hagree ⟨2 * (i.val - 1) + 1, by omega⟩ (by dsimp; omega)]
       · rfl
-    have ht2 : triPowRow m (Function.update v q t) (2 * s.1 + 1 - i.1) i *
-          Function.update v q t ⟨2 * i.1, by omega⟩ =
-        triPowRow m (Function.update v q 0) (2 * s.1 + 1 - i.1) i *
-          Function.update v q 0 ⟨2 * i.1, by omega⟩ := by
-      rw [triPowRow_congr_lt m (2 * s.1 + 1 - i.1) i (fun idx h ↦ hagree idx (by omega)),
-        hagree ⟨2 * i.1, by omega⟩ (by dsimp; omega)]
-    have hne_b : (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
+    have ht2 : triPowRow m (Function.update v q t) (2 * s.val + 1 - i.val) i *
+          Function.update v q t ⟨2 * i.val, by omega⟩ =
+        triPowRow m (Function.update v q 0) (2 * s.val + 1 - i.val) i *
+          Function.update v q 0 ⟨2 * i.val, by omega⟩ := by
+      rw [triPowRow_congr_lt m (2 * s.val + 1 - i.val) i (fun idx h ↦ hagree idx (by omega)),
+        hagree ⟨2 * i.val, by omega⟩ (by dsimp; omega)]
+    have hne_b : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m + 1)) ≠ q := by
       intro h; have := congrArg Fin.val h; dsimp [q] at this; omega
     change (_ + _ + _) - (_ + _ + _) = _
     rw [ht1, ht2, dite_eq_left him, dite_eq_left him,
       Function.update_of_ne hne_b, Function.update_of_ne hne_b]
-    have hstep := ih ⟨i.1 + 1, by omega⟩ (by dsimp; omega)
-    have hk2 : 2 * s.1 + 2 - (i.1 + 1) = 2 * s.1 + 1 - i.1 := by omega
+    have hstep := ih ⟨i.val + 1, by omega⟩ (by dsimp; omega)
+    have hk2 : 2 * s.val + 2 - (i.val + 1) = 2 * s.val + 1 - i.val := by omega
     rw [hk2] at hstep
     have hcomb :
-        (triPowRow m (Function.update v q t) (2 * s.1 + 1 - i.1) ⟨i.1 + 1, by omega⟩ *
-          v ⟨2 * i.1 + 1, by omega⟩) -
-        (triPowRow m (Function.update v q 0) (2 * s.1 + 1 - i.1) ⟨i.1 + 1, by omega⟩ *
-          v ⟨2 * i.1 + 1, by omega⟩) =
-        subdiagProd ((packTri m).symm v).2 s.1 *
-          subdiagProdIco ((packTri m).symm v).2 i.1 s.1 * t ^ 2 := by
+        (triPowRow m (Function.update v q t) (2 * s.val + 1 - i.val) ⟨i.val + 1, by omega⟩ *
+          v ⟨2 * i.val + 1, by omega⟩) -
+        (triPowRow m (Function.update v q 0) (2 * s.val + 1 - i.val) ⟨i.val + 1, by omega⟩ *
+          v ⟨2 * i.val + 1, by omega⟩) =
+        subdiagProd ((packTri m).symm v).2 s.val *
+          subdiagProdIco ((packTri m).symm v).2 i.val s.val * t ^ 2 := by
       rw [← sub_mul, hstep]
       have hprod := subdiagProdIco_step ((packTri m).symm v).2 his him
       simp only [packTri_symm_snd] at hprod
-      calc subdiagProd ((packTri m).symm v).2 s.1 *
-              subdiagProdIco ((packTri m).symm v).2 (i.1 + 1) s.1 * t ^ 2 *
-              v ⟨2 * i.1 + 1, by omega⟩
-          = subdiagProd ((packTri m).symm v).2 s.1 *
-              (subdiagProdIco ((packTri m).symm v).2 (i.1 + 1) s.1 *
-                v ⟨2 * i.1 + 1, by omega⟩) * t ^ 2 := by ring
-        _ = subdiagProd ((packTri m).symm v).2 s.1 *
-              subdiagProdIco ((packTri m).symm v).2 i.1 s.1 * t ^ 2 := by rw [hprod]
+      calc subdiagProd ((packTri m).symm v).2 s.val *
+              subdiagProdIco ((packTri m).symm v).2 (i.val + 1) s.val * t ^ 2 *
+              v ⟨2 * i.val + 1, by omega⟩
+          = subdiagProd ((packTri m).symm v).2 s.val *
+              (subdiagProdIco ((packTri m).symm v).2 (i.val + 1) s.val *
+                v ⟨2 * i.val + 1, by omega⟩) * t ^ 2 := by ring
+        _ = subdiagProd ((packTri m).symm v).2 s.val *
+              subdiagProdIco ((packTri m).symm v).2 i.val s.val * t ^ 2 := by rw [hprod]
     linarith
 
 /-- Exact dependence of coordinate `2 * s` of `triMomentMap m` on `v (2 * s)`. -/
 private lemma triMomentMap_even_update (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (s : Fin (m + 1)) (t : ℝ) :
-    triMomentMap m (Function.update v ⟨2 * s.1, by omega⟩ t) ⟨2 * s.1, by omega⟩ =
-      triMomentMap m (Function.update v ⟨2 * s.1, by omega⟩ 0) ⟨2 * s.1, by omega⟩ +
-        (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * t := by
-  have h := triPowRow_even_sub m v s t s.1 0 (by simp)
+    triMomentMap m (Function.update v ⟨2 * s.val, by omega⟩ t) ⟨2 * s.val, by omega⟩ =
+      triMomentMap m (Function.update v ⟨2 * s.val, by omega⟩ 0) ⟨2 * s.val, by omega⟩ +
+        (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * t := by
+  have h := triPowRow_even_sub m v s t s.val 0 (by simp)
   simp only [Fin.val_zero, Nat.sub_zero, subdiagProdIco_zero, ← sq] at h
-  change triPowRow m (Function.update v ⟨2 * s.1, by omega⟩ t) (2 * s.1 + 1) 0 =
-    triPowRow m (Function.update v ⟨2 * s.1, by omega⟩ 0) (2 * s.1 + 1) 0 + _
+  change triPowRow m (Function.update v ⟨2 * s.val, by omega⟩ t) (2 * s.val + 1) 0 =
+    triPowRow m (Function.update v ⟨2 * s.val, by omega⟩ 0) (2 * s.val + 1) 0 + _
   linarith
 
 /-- Exact dependence of coordinate `2 * s + 1` of `triMomentMap m` on `v (2 * s + 1)`. -/
 private lemma triMomentMap_odd_update (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (s : Fin m) (t : ℝ) :
-    triMomentMap m (Function.update v ⟨2 * s.1 + 1, by omega⟩ t) ⟨2 * s.1 + 1, by omega⟩ =
-      triMomentMap m (Function.update v ⟨2 * s.1 + 1, by omega⟩ 0) ⟨2 * s.1 + 1, by omega⟩ +
-        (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * t ^ 2 := by
-  have h := triPowRow_odd_sub m v s t s.1 0 (by simp)
+    triMomentMap m (Function.update v ⟨2 * s.val + 1, by omega⟩ t) ⟨2 * s.val + 1, by omega⟩ =
+      triMomentMap m (Function.update v ⟨2 * s.val + 1, by omega⟩ 0) ⟨2 * s.val + 1, by omega⟩ +
+        (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * t ^ 2 := by
+  have h := triPowRow_odd_sub m v s t s.val 0 (by simp)
   simp only [Fin.val_zero, Nat.sub_zero, subdiagProdIco_zero, ← sq] at h
-  change triPowRow m (Function.update v ⟨2 * s.1 + 1, by omega⟩ t) (2 * s.1 + 2) 0 =
-    triPowRow m (Function.update v ⟨2 * s.1 + 1, by omega⟩ 0) (2 * s.1 + 2) 0 + _
+  change triPowRow m (Function.update v ⟨2 * s.val + 1, by omega⟩ t) (2 * s.val + 2) 0 =
+    triPowRow m (Function.update v ⟨2 * s.val + 1, by omega⟩ 0) (2 * s.val + 2) 0 + _
   linarith
 
 /-- `triMomentMap m` is globally differentiable on `Fin (2 * m + 1) → ℝ`. -/
@@ -981,7 +983,7 @@ theorem differentiable_triMomentMap (m : ℕ) : Differentiable ℝ (triMomentMap
       · split_ifs with hm
         · exact (ih _).mul (differentiable_apply _)
         · exact differentiable_const 0
-  exact differentiable_pi.mpr fun k ↦ hrow (k.1 + 1) 0
+  exact differentiable_pi.mpr fun k ↦ hrow (k.val + 1) 0
 
 /-- `triMomentMap m` is injective on `triDomain m`. -/
 theorem injOn_triMomentMap (m : ℕ) : Set.InjOn (triMomentMap m) (triDomain m) := by
@@ -991,69 +993,69 @@ theorem injOn_triMomentMap (m : ℕ) : Set.InjOn (triMomentMap m) (triDomain m) 
     induction r using Nat.strong_induction_on with
     | _ r ih =>
       intro hr
-      have hprev : ∀ idx : Fin (2 * m + 1), idx.1 < r → v idx = v' idx := fun idx hidx ↦
-        ih idx.1 hidx idx.2
+      have hprev : ∀ idx : Fin (2 * m + 1), idx.val < r → v idx = v' idx := fun idx hidx ↦
+        ih idx.val hidx idx.isLt
       by_cases heven : r % 2 = 0
       · let s : Fin (m + 1) := ⟨r / 2, by omega⟩
-        have hrs : 2 * s.1 = r := by dsimp [s]; omega
-        let q : Fin (2 * m + 1) := ⟨2 * s.1, by omega⟩
+        have hrs : 2 * s.val = r := by dsimp [s]; omega
+        let q : Fin (2 * m + 1) := ⟨2 * s.val, by omega⟩
         have h1 : triMomentMap m v q = triMomentMap m (Function.update v q 0) q +
-            (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * v q := by
+            (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * v q := by
           simpa [q] using triMomentMap_even_update m v s (v q)
         have h2 : triMomentMap m v' q = triMomentMap m (Function.update v' q 0) q +
-            (subdiagProd ((packTri m).symm v').2 s.1) ^ 2 * v' q := by
+            (subdiagProd ((packTri m).symm v').2 s.val) ^ 2 * v' q := by
           simpa [q] using triMomentMap_even_update m v' s (v' q)
         have hbase : triMomentMap m (Function.update v q 0) q =
             triMomentMap m (Function.update v' q 0) q := by
-          refine triPowRow_congr_lt m (2 * s.1 + 1) 0 fun idx hidx ↦ ?_
+          refine triPowRow_congr_lt m (2 * s.val + 1) 0 fun idx hidx ↦ ?_
           by_cases hidxq : idx = q
           · subst hidxq; simp
-          · have hlt : idx.1 < r := by
-              have hne : idx.1 ≠ 2 * s.1 := fun h ↦ hidxq (Fin.ext h)
+          · have hlt : idx.val < r := by
+              have hne : idx.val ≠ 2 * s.val := fun h ↦ hidxq (Fin.ext h)
               dsimp at hidx; omega
             rw [Function.update_of_ne hidxq, Function.update_of_ne hidxq, hprev idx hlt]
-        have hsub : subdiagProd ((packTri m).symm v).2 s.1 =
-            subdiagProd ((packTri m).symm v').2 s.1 := by
+        have hsub : subdiagProd ((packTri m).symm v).2 s.val =
+            subdiagProd ((packTri m).symm v').2 s.val := by
           refine Finset.prod_congr rfl fun l hl ↦ ?_
-          have hlr : l.1 < s.1 := (Finset.mem_filter.mp hl).2
-          simpa [packTri_symm_snd] using hprev ⟨2 * l.1 + 1, by omega⟩ (by dsimp; omega)
-        have hpos : 0 < subdiagProd ((packTri m).symm v).2 s.1 :=
+          have hlr : l.val < s.val := (Finset.mem_filter.mp hl).2
+          simpa [packTri_symm_snd] using hprev ⟨2 * l.val + 1, by omega⟩ (by dsimp; omega)
+        have hpos : 0 < subdiagProd ((packTri m).symm v).2 s.val :=
           Finset.prod_pos fun l _ ↦ hv l
         have hmq : triMomentMap m v q = triMomentMap m v' q := congrFun heq q
-        have hmul : (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * v q =
-            (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * v' q := by
+        have hmul : (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * v q =
+            (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * v' q := by
           rw [← hsub] at h2; linarith
         have hvq : v q = v' q := mul_left_cancel₀ (pow_ne_zero 2 hpos.ne') hmul
         have hq_eq : (⟨r, hr⟩ : Fin (2 * m + 1)) = q := Fin.ext hrs.symm
         rw [hq_eq]; exact hvq
       · let s : Fin m := ⟨r / 2, by omega⟩
-        have hrs : 2 * s.1 + 1 = r := by dsimp [s]; omega
-        let q : Fin (2 * m + 1) := ⟨2 * s.1 + 1, by omega⟩
+        have hrs : 2 * s.val + 1 = r := by dsimp [s]; omega
+        let q : Fin (2 * m + 1) := ⟨2 * s.val + 1, by omega⟩
         have h1 : triMomentMap m v q = triMomentMap m (Function.update v q 0) q +
-            (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * v q ^ 2 := by
+            (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * v q ^ 2 := by
           simpa [q] using triMomentMap_odd_update m v s (v q)
         have h2 : triMomentMap m v' q = triMomentMap m (Function.update v' q 0) q +
-            (subdiagProd ((packTri m).symm v').2 s.1) ^ 2 * v' q ^ 2 := by
+            (subdiagProd ((packTri m).symm v').2 s.val) ^ 2 * v' q ^ 2 := by
           simpa [q] using triMomentMap_odd_update m v' s (v' q)
         have hbase : triMomentMap m (Function.update v q 0) q =
             triMomentMap m (Function.update v' q 0) q := by
-          refine triPowRow_congr_lt m (2 * s.1 + 1 + 1) 0 fun idx hidx ↦ ?_
+          refine triPowRow_congr_lt m (2 * s.val + 1 + 1) 0 fun idx hidx ↦ ?_
           by_cases hidxq : idx = q
           · subst hidxq; simp
-          · have hlt : idx.1 < r := by
-              have hne : idx.1 ≠ 2 * s.1 + 1 := fun h ↦ hidxq (Fin.ext h)
+          · have hlt : idx.val < r := by
+              have hne : idx.val ≠ 2 * s.val + 1 := fun h ↦ hidxq (Fin.ext h)
               dsimp at hidx; omega
             rw [Function.update_of_ne hidxq, Function.update_of_ne hidxq, hprev idx hlt]
-        have hsub : subdiagProd ((packTri m).symm v).2 s.1 =
-            subdiagProd ((packTri m).symm v').2 s.1 := by
+        have hsub : subdiagProd ((packTri m).symm v).2 s.val =
+            subdiagProd ((packTri m).symm v').2 s.val := by
           refine Finset.prod_congr rfl fun l hl ↦ ?_
-          have hlr : l.1 < s.1 := (Finset.mem_filter.mp hl).2
-          simpa [packTri_symm_snd] using hprev ⟨2 * l.1 + 1, by omega⟩ (by dsimp; omega)
-        have hpos : 0 < subdiagProd ((packTri m).symm v).2 s.1 :=
+          have hlr : l.val < s.val := (Finset.mem_filter.mp hl).2
+          simpa [packTri_symm_snd] using hprev ⟨2 * l.val + 1, by omega⟩ (by dsimp; omega)
+        have hpos : 0 < subdiagProd ((packTri m).symm v).2 s.val :=
           Finset.prod_pos fun l _ ↦ hv l
         have hmq : triMomentMap m v q = triMomentMap m v' q := congrFun heq q
-        have hmul : (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * v q ^ 2 =
-            (subdiagProd ((packTri m).symm v).2 s.1) ^ 2 * v' q ^ 2 := by
+        have hmul : (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * v q ^ 2 =
+            (subdiagProd ((packTri m).symm v).2 s.val) ^ 2 * v' q ^ 2 := by
           rw [← hsub] at h2; linarith
         have hsq : v q ^ 2 = v' q ^ 2 := mul_left_cancel₀ (pow_ne_zero 2 hpos.ne') hmul
         have hvpos : 0 < v q := by simpa [q] using hv s
@@ -1061,13 +1063,13 @@ theorem injOn_triMomentMap (m : ℕ) : Set.InjOn (triMomentMap m) (triDomain m) 
         have hvq : v q = v' q := by nlinarith
         have hq_eq : (⟨r, hr⟩ : Fin (2 * m + 1)) = q := Fin.ext hrs.symm
         rw [hq_eq]; exact hvq
-  ext k; exact hcoord k.1 k.2
+  ext k; exact hcoord k.val k.isLt
 
 /-- **Exact Jacobian determinant of `triMomentMap m`**: on `triDomain m`,
 `|(fderiv ℝ (triMomentMap m) v).det| = 2 ^ m * ∏ j : Fin m, b j ^ (4 * (m - j) - 1)`. -/
 theorem abs_det_fderiv_triMomentMap (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (hv : v ∈ triDomain m) :
     |(fderiv ℝ (triMomentMap m) v).det| =
-      2 ^ m * ∏ j : Fin m, (((packTri m).symm v).2 j) ^ (4 * (m - j.1) - 1) := by
+      2 ^ m * ∏ j : Fin m, (((packTri m).symm v).2 j) ^ (4 * (m - j.val) - 1) := by
   let b := ((packTri m).symm v).2
   let J := LinearMap.toMatrix (Pi.basisFun ℝ (Fin (2 * m + 1)))
     (Pi.basisFun ℝ (Fin (2 * m + 1))) (fderiv ℝ (triMomentMap m) v).toLinearMap
@@ -1079,83 +1081,86 @@ theorem abs_det_fderiv_triMomentMap (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (hv 
     rw [hJ_apply]
     have hconst : (fun t : ℝ ↦ triMomentMap m (Function.update v q t) p) =
         fun _ ↦ triMomentMap m v p := funext fun t ↦ by
-      refine triPowRow_congr_lt m (p.1 + 1) 0 fun idx hidx ↦ ?_
+      refine triPowRow_congr_lt m (p.val + 1) 0 fun idx hidx ↦ ?_
       have hne : idx ≠ q := by
-        intro h; subst h; have : p.1 < idx.1 := hpq; dsimp at hidx; omega
+        intro h; subst h; have : p.val < idx.val := hpq; dsimp at hidx; omega
       exact Function.update_of_ne hne t v
     rw [hconst, deriv_const]
   have hdiag_even (s : Fin (m + 1)) :
-      J (triIndexEquiv m (Sum.inl s)) (triIndexEquiv m (Sum.inl s)) = (subdiagProd b s.1) ^ 2 := by
+      J (triIndexEquiv m (Sum.inl s)) (triIndexEquiv m (Sum.inl s)) =
+        (subdiagProd b s.val) ^ 2 := by
     rw [hJ_apply]
     simp only [triIndexEquiv_inl]
-    have hf : (fun t : ℝ ↦ triMomentMap m (Function.update v ⟨2 * s.1, by omega⟩ t)
-        ⟨2 * s.1, by omega⟩) =
-        fun t ↦ triMomentMap m (Function.update v ⟨2 * s.1, by omega⟩ 0) ⟨2 * s.1, by omega⟩ +
-          (subdiagProd b s.1) ^ 2 * t := funext fun t ↦ triMomentMap_even_update m v s t
+    have hf : (fun t : ℝ ↦ triMomentMap m (Function.update v ⟨2 * s.val, by omega⟩ t)
+        ⟨2 * s.val, by omega⟩) =
+        fun t ↦ triMomentMap m (Function.update v ⟨2 * s.val, by omega⟩ 0) ⟨2 * s.val, by omega⟩ +
+          (subdiagProd b s.val) ^ 2 * t := funext fun t ↦ triMomentMap_even_update m v s t
     rw [hf]
     have hd : HasDerivAt (fun t : ℝ ↦
-        triMomentMap m (Function.update v ⟨2 * s.1, by omega⟩ 0) ⟨2 * s.1, by omega⟩ +
-          (subdiagProd b s.1) ^ 2 * t) ((subdiagProd b s.1) ^ 2) (v ⟨2 * s.1, by omega⟩) := by
-      have h1 := ((hasDerivAt_id (v ⟨2 * s.1, by omega⟩)).const_mul
-        ((subdiagProd b s.1) ^ 2)).const_add
-        (triMomentMap m (Function.update v ⟨2 * s.1, by omega⟩ 0) ⟨2 * s.1, by omega⟩)
+        triMomentMap m (Function.update v ⟨2 * s.val, by omega⟩ 0) ⟨2 * s.val, by omega⟩ +
+          (subdiagProd b s.val) ^ 2 * t) ((subdiagProd b s.val) ^ 2) (v ⟨2 * s.val, by omega⟩) := by
+      have h1 := ((hasDerivAt_id (v ⟨2 * s.val, by omega⟩)).const_mul
+        ((subdiagProd b s.val) ^ 2)).const_add
+        (triMomentMap m (Function.update v ⟨2 * s.val, by omega⟩ 0) ⟨2 * s.val, by omega⟩)
       simpa using h1
     exact hd.deriv
   have hdiag_odd (s : Fin m) :
       J (triIndexEquiv m (Sum.inr s)) (triIndexEquiv m (Sum.inr s)) =
-        2 * (subdiagProd b s.1) ^ 2 * b s := by
+        2 * (subdiagProd b s.val) ^ 2 * b s := by
     rw [hJ_apply]
     simp only [triIndexEquiv_inr]
-    have hf : (fun t : ℝ ↦ triMomentMap m (Function.update v ⟨2 * s.1 + 1, by omega⟩ t)
-        ⟨2 * s.1 + 1, by omega⟩) =
-        fun t ↦ triMomentMap m (Function.update v ⟨2 * s.1 + 1, by omega⟩ 0)
-          ⟨2 * s.1 + 1, by omega⟩ + (subdiagProd b s.1) ^ 2 * t ^ 2 :=
+    have hf : (fun t : ℝ ↦ triMomentMap m (Function.update v ⟨2 * s.val + 1, by omega⟩ t)
+        ⟨2 * s.val + 1, by omega⟩) =
+        fun t ↦ triMomentMap m (Function.update v ⟨2 * s.val + 1, by omega⟩ 0)
+          ⟨2 * s.val + 1, by omega⟩ + (subdiagProd b s.val) ^ 2 * t ^ 2 :=
       funext fun t ↦ triMomentMap_odd_update m v s t
     rw [hf]
     have hd : HasDerivAt (fun t : ℝ ↦
-        triMomentMap m (Function.update v ⟨2 * s.1 + 1, by omega⟩ 0) ⟨2 * s.1 + 1, by omega⟩ +
-          (subdiagProd b s.1) ^ 2 * t ^ 2)
-        ((subdiagProd b s.1) ^ 2 * (2 * v ⟨2 * s.1 + 1, by omega⟩))
-        (v ⟨2 * s.1 + 1, by omega⟩) := by
-      have hp : HasDerivAt (fun t : ℝ ↦ t ^ 2) (2 * v ⟨2 * s.1 + 1, by omega⟩)
-          (v ⟨2 * s.1 + 1, by omega⟩) := by simpa using hasDerivAt_pow 2 (v ⟨2 * s.1 + 1, by omega⟩)
-      exact (hp.const_mul ((subdiagProd b s.1) ^ 2)).const_add _
+        triMomentMap m (Function.update v ⟨2 * s.val + 1, by omega⟩ 0) ⟨2 * s.val + 1, by omega⟩ +
+          (subdiagProd b s.val) ^ 2 * t ^ 2)
+        ((subdiagProd b s.val) ^ 2 * (2 * v ⟨2 * s.val + 1, by omega⟩))
+        (v ⟨2 * s.val + 1, by omega⟩) := by
+      have hp : HasDerivAt (fun t : ℝ ↦ t ^ 2) (2 * v ⟨2 * s.val + 1, by omega⟩)
+          (v ⟨2 * s.val + 1, by omega⟩) := by
+            simpa using hasDerivAt_pow 2 (v ⟨2 * s.val + 1, by omega⟩)
+      exact (hp.const_mul ((subdiagProd b s.val) ^ 2)).const_add _
     rw [hd.deriv]; simp only [b, packTri_symm_snd]; ring
   have hdet_eq : (fderiv ℝ (triMomentMap m) v).det =
-      2 ^ m * ∏ j : Fin m, b j ^ (4 * (m - j.1) - 1) := by
+      2 ^ m * ∏ j : Fin m, b j ^ (4 * (m - j.val) - 1) := by
     rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (Pi.basisFun ℝ (Fin (2 * m + 1))),
       Matrix.det_of_isLowerTriangular J hlower]
     rw [← (triIndexEquiv m).prod_comp (fun k ↦ J k k), Fintype.prod_sum_type]
     simp_rw [hdiag_even, hdiag_odd]
-    have hprod_even : ∏ s : Fin (m + 1), (subdiagProd b s.1) ^ 2 =
-        ∏ j : Fin m, b j ^ (2 * (m - j.1)) := by
+    have hprod_even : ∏ s : Fin (m + 1), (subdiagProd b s.val) ^ 2 =
+        ∏ j : Fin m, b j ^ (2 * (m - j.val)) := by
       simp_rw [subdiagProd, ← Finset.prod_pow, Finset.prod_filter]
       rw [Finset.prod_comm]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [← Finset.prod_filter, Finset.prod_const, ← pow_mul]
       congr 1
-      have hcard : (Finset.univ.filter (fun s : Fin (m + 1) ↦ j.1 < s.1)).card = m - j.1 := by
-        have hfilt : Finset.univ.filter (fun s : Fin (m + 1) ↦ j.1 < s.1) =
-            Finset.Ioi (⟨j.1, by omega⟩ : Fin (m + 1)) := by
+      have hcard : (Finset.univ.filter (fun s : Fin (m + 1) ↦ j.val < s.val)).card = m - j.val := by
+        have hfilt : Finset.univ.filter (fun s : Fin (m + 1) ↦ j.val < s.val) =
+            Finset.Ioi (⟨j.val, by omega⟩ : Fin (m + 1)) := by
           ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ioi,
             Fin.lt_def]
         rw [hfilt, Fin.card_Ioi]; dsimp
       rw [hcard, mul_comm]
-    have hprod_odd : ∏ s : Fin m, (2 * (subdiagProd b s.1) ^ 2 * b s) =
-        2 ^ m * ∏ j : Fin m, b j ^ (2 * (m - 1 - j.1) + 1) := by
-      have hsplit : ∏ s : Fin m, (2 * (subdiagProd b s.1) ^ 2 * b s) =
-          (∏ _ : Fin m, (2 : ℝ)) * (∏ s : Fin m, (subdiagProd b s.1) ^ 2) * (∏ s : Fin m, b s) := by
+    have hprod_odd : ∏ s : Fin m, (2 * (subdiagProd b s.val) ^ 2 * b s) =
+        2 ^ m * ∏ j : Fin m, b j ^ (2 * (m - 1 - j.val) + 1) := by
+      have hsplit : ∏ s : Fin m, (2 * (subdiagProd b s.val) ^ 2 * b s) =
+          (∏ _ : Fin m, (2 : ℝ)) * (∏ s : Fin m, (subdiagProd b s.val) ^ 2) * (∏ s : Fin m,
+            b s) := by
         simp_rw [Finset.prod_mul_distrib]
       rw [hsplit, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      have hmid : ∏ s : Fin m, (subdiagProd b s.1) ^ 2 =
-          ∏ j : Fin m, b j ^ (2 * (m - 1 - j.1)) := by
+      have hmid : ∏ s : Fin m, (subdiagProd b s.val) ^ 2 =
+          ∏ j : Fin m, b j ^ (2 * (m - 1 - j.val)) := by
         simp_rw [subdiagProd, ← Finset.prod_pow, Finset.prod_filter]
         rw [Finset.prod_comm]
         refine Finset.prod_congr rfl fun j _ ↦ ?_
         rw [← Finset.prod_filter, Finset.prod_const, ← pow_mul]
         congr 1
-        have hcard : (Finset.univ.filter (fun s : Fin m ↦ j.1 < s.1)).card = m - 1 - j.1 := by
-          have hfilt : Finset.univ.filter (fun s : Fin m ↦ j.1 < s.1) = Finset.Ioi j := by
+        have hcard : (Finset.univ.filter (fun s : Fin m ↦ j.val < s.val)).card = m - 1 - j.val := by
+          have hfilt : Finset.univ.filter (fun s : Fin m ↦ j.val < s.val) = Finset.Ioi j := by
             ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ioi,
               Fin.lt_def]
           rw [hfilt, Fin.card_Ioi]
@@ -1163,31 +1168,31 @@ theorem abs_det_fderiv_triMomentMap (m : ℕ) {v : Fin (2 * m + 1) → ℝ} (hv 
       rw [hmid, mul_assoc, ← Finset.prod_mul_distrib]
       simp_rw [pow_succ]
     rw [hprod_even, hprod_odd]
-    calc (∏ j : Fin m, b j ^ (2 * (m - j.1))) *
-          (2 ^ m * ∏ j : Fin m, b j ^ (2 * (m - 1 - j.1) + 1))
-        = 2 ^ m * ((∏ j : Fin m, b j ^ (2 * (m - j.1))) *
-            ∏ j : Fin m, b j ^ (2 * (m - 1 - j.1) + 1)) := by ring
-      _ = 2 ^ m * ∏ j : Fin m, b j ^ (4 * (m - j.1) - 1) := by
+    calc (∏ j : Fin m, b j ^ (2 * (m - j.val))) *
+          (2 ^ m * ∏ j : Fin m, b j ^ (2 * (m - 1 - j.val) + 1))
+        = 2 ^ m * ((∏ j : Fin m, b j ^ (2 * (m - j.val))) *
+            ∏ j : Fin m, b j ^ (2 * (m - 1 - j.val) + 1)) := by ring
+      _ = 2 ^ m * ∏ j : Fin m, b j ^ (4 * (m - j.val) - 1) := by
           congr 1
           rw [← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun j _ ↦ ?_
           rw [← pow_add]
           congr 1
-          have hj : j.1 < m := j.2
+          have hj : j.val < m := j.isLt
           omega
   rw [hdet_eq, abs_of_pos]
   exact mul_pos (by positivity) (Finset.prod_pos fun j _ ↦ pow_pos (hv j) _)
 
 /-- Row `0` of `(triMat m v) ^ k` vanishes strictly to the right of column `k`. -/
 theorem triMat_pow_apply_eq_zero_of_lt (m : ℕ) (v : Fin (2 * m + 1) → ℝ)
-    {k : ℕ} {i : Fin (m + 1)} (h : k < i.1) : (triMat m v ^ k) 0 i = 0 :=
+    {k : ℕ} {i : Fin (m + 1)} (h : k < i.val) : (triMat m v ^ k) 0 i = 0 :=
   triPowRow_eq_zero_of_lt m v k i h
 
 /-- On the superdiagonal `k = i`, `(triMat m v ^ i) 0 i = ∏_{l < i} b_l`. -/
 theorem triMat_pow_apply_diag (m : ℕ) (v : Fin (2 * m + 1) → ℝ) (i : Fin (m + 1)) :
-    (triMat m v ^ i.1) 0 i =
-      ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ l.1 < i.1), ((packTri m).symm v).2 l :=
-  triPowRow_diag m v i.1 i.2
+    (triMat m v ^ i.val) 0 i =
+      ∏ l ∈ Finset.univ.filter (fun l : Fin m ↦ l.val < i.val), ((packTri m).symm v).2 l :=
+  triPowRow_diag m v i.val i.isLt
 
 end ProbabilityTheory
 

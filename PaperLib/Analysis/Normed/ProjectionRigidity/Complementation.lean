@@ -1,9 +1,11 @@
 module
 
 public import PaperLib.Analysis.Normed.ProjectionRigidity.FiniteMeanErgodic
-public import PaperLib.RingTheory.Idempotents.Equivalence
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Algebra.Ring.Idempotent.Pair
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
+
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Norm-One Idempotents, Dual/Hilbert Projections, and Kato Intertwiners
@@ -25,18 +27,16 @@ This module complements `PaperLib.Analysis.Normed.ProjectionRigidity.FiniteMeanE
    (`PaperLib.Submodule.isOneComplemented_orthogonalProjection`,
    `PaperLib.Submodule.isOneComplemented_of_finiteDimensional_inner`,
    `PaperLib.Submodule.isOneComplemented_of_isClosed_inner`).
-3. **Finite-dimensional basis bounds and operator-norm convergence**: uniform coordinate and
-   operator-norm bounds relative to any finite basis
-   (`PaperLib.Module.Basis.exists_norm_repr_le_and_opNorm_le`) and equivalence of operator-norm
-   and pointwise convergence (`PaperLib.ContinuousLinearMap.tendsto_iff_forall_tendsto`).
+3. **Finite-dimensional basis bounds**: uniform coordinate and operator-norm bounds relative to any
+   finite basis (`PaperLib.Module.Basis.exists_norm_repr_le_and_opNorm_le`).
 4. **Power-bounded finite-dimensional mean ergodic theorem**: uniform Cesàro bounds, convergence to
    the ergodic projection onto `ker (T - 1)` along `range (1 - T)`, direct-sum splitting, `O(1/N)`
    rate, divergence under unbounded Cesàro norms, and concrete witnesses.
-5. **Kato's intertwiner for nearby idempotents**: building on `Ring.katoIntertwiner` and
-   `IsIdempotentElem.katoUnit` from `PaperLib.RingTheory.Idempotents.Equivalence`,
-   Banach-space Neumann invertibility when `‖P - Q‖ < 1`, explicit Neumann-series inverse and
-   conjugation formulas, range/kernel topological equivalences bridging to `TauCeti`'s
-   `ContinuousLinearMap.IsIdempotentElem.rangeEquiv`, rank invariance, and witness.
+5. **Kato's intertwiner for nearby idempotents**: building on `TauCeti.intertwiner` from
+   `TauCeti.Algebra.Ring.Idempotent.Pair`, Banach-space Neumann invertibility when `‖P - Q‖ < 1`,
+   explicit Neumann-series inverse and conjugation formulas, range/kernel topological equivalences
+   bridging to `TauCeti`'s `ContinuousLinearMap.IsIdempotentElem.rangeEquiv`, rank invariance, and
+   witness.
 
 ## Main declarations
 
@@ -46,8 +46,7 @@ This module complements `PaperLib.Analysis.Normed.ProjectionRigidity.FiniteMeanE
 - `PaperLib.Submodule.isOneComplemented_orthogonalProjection`,
   `PaperLib.Submodule.isOneComplemented_of_finiteDimensional_inner`,
   `PaperLib.Submodule.isOneComplemented_of_isClosed_inner`
-- `PaperLib.Module.Basis.exists_norm_repr_le_and_opNorm_le`,
-  `PaperLib.ContinuousLinearMap.tendsto_iff_forall_tendsto`
+- `PaperLib.Module.Basis.exists_norm_repr_le_and_opNorm_le`
 - `PaperLib.ContinuousLinearMap.norm_cesaroMean_le_of_norm_pow_le`,
   `PaperLib.ContinuousLinearMap.tendsto_cesaroMean_of_norm_pow_le`,
   `PaperLib.ContinuousLinearMap.isCompl_ker_sub_one_range_one_sub_of_norm_pow_le`,
@@ -71,6 +70,12 @@ This module complements `PaperLib.Analysis.Normed.ProjectionRigidity.FiniteMeanE
   `PaperLib.ContinuousLinearMap.finrank_range_eq_of_norm_sub_lt_one`,
   `PaperLib.ContinuousLinearMap.rank_range_eq_of_norm_sub_lt_one`,
   `PaperLib.ContinuousLinearMap.katoIntertwiner_witness_fin_two`
+
+## References
+
+* Anik Chakraborty, Varinder Kumar, *Fredholm Theory on Twisted Hilbert Scales: A
+  Frame-Theoretic Approach to Half-Integer Fourier Modes*, arXiv:2601.10753 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,36 +309,6 @@ end Module.Basis
 
 namespace ContinuousLinearMap
 
-section PointwiseToOpNorm
-
-/-- **Pointwise-to-operator-norm convergence in finite dimensions.** For a finite-dimensional
-normed domain `X` over a complete nontrivially normed field `𝕜` and any seminormed codomain `Y`, a
-family `T : α → X →L[𝕜] Y` converges along a filter `l` in operator norm to `P` if and only if
-`T a x` converges to `P x` for every `x : X`. -/
-theorem tendsto_iff_forall_tendsto {𝕜 X Y α : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [FiniteDimensional 𝕜 X]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-    {l : Filter α} {T : α → X →L[𝕜] Y} {P : X →L[𝕜] Y} :
-    Tendsto T l (𝓝 P) ↔ ∀ x : X, Tendsto (fun a ↦ T a x) l (𝓝 (P x)) := by
-  refine ⟨fun h x ↦ ((_root_.ContinuousLinearMap.apply 𝕜 Y x).continuous.tendsto P).comp h,
-    fun h ↦ ?_⟩
-  let b := Module.finBasis 𝕜 X
-  obtain ⟨C, -, -, hop⟩ := PaperLib.Module.Basis.exists_norm_repr_le_and_opNorm_le b (Y := Y)
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hbound : ∀ a : α, ‖T a - P‖ ≤ C * ∑ i, ‖T a (b i) - P (b i)‖ := fun a ↦ by
-    have hcoe : (T a - P).toLinearMap.toContinuousLinearMap = T a - P :=
-      _root_.ContinuousLinearMap.ext fun _ ↦ rfl
-    exact hcoe ▸ hop (T a - P).toLinearMap
-  have hsum : Tendsto (fun a ↦ C * ∑ i, ‖T a (b i) - P (b i)‖) l (𝓝 0) := by
-    have ht : Tendsto (fun a ↦ ∑ i, ‖T a (b i) - P (b i)‖) l (𝓝 0) := by
-      simpa using tendsto_finsetSum Finset.univ fun i _ ↦
-        tendsto_iff_norm_sub_tendsto_zero.1 (h (b i))
-    simpa only [mul_zero] using ht.const_mul C
-  exact squeeze_zero (fun _ ↦ norm_nonneg _) hbound hsum
-
-end PointwiseToOpNorm
-
 section PowerBoundedErgodic
 
 variable {𝕜 E : Type*} [RCLike 𝕜]
@@ -531,7 +506,8 @@ theorem tendsto_cesaroMean_of_norm_pow_le [NormedAddCommGroup E] [NormedSpace �
       filter_upwards [eventually_ge_atTop 1] with N hN
       exact cesaroMean_sub_apply_of_one_sub T P hTP hN x w hw
     exact tendsto_sub_nhds_zero_iff.1 (h0.congr' (hev.mono fun _ h ↦ h.symm))
-  exact ⟨P, hP_idem, hP_norm, hrange, hker, hTP, hPT, tendsto_iff_forall_tendsto.2 htend_pt⟩
+  exact ⟨P, hP_idem, hP_norm, hrange, hker, hTP, hPT,
+    _root_.ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 htend_pt⟩
 
 /-- **Ergodic direct-sum decomposition for power-bounded operators.** In a finite-dimensional
 normed space `E` over `𝕜 ∈ {ℝ, ℂ}`, every power-bounded operator `T : E →L[𝕜] E` satisfies
@@ -836,152 +812,172 @@ theorem ringInverse_one_sub_sq_of_norm_sub_lt_one {P Q : X →L[𝕜] X} (hPQ : 
   simpa only [← pow_mul] using (geom_series_eq_inverse ((P - Q) ^ 2) hsq).symm
 
 /-- **Invertibility of Kato's intertwiner.** For idempotents `P, Q : X →L[𝕜] X` on a Banach
-space `X` satisfying `‖P - Q‖ < 1`, `Ring.katoIntertwiner P Q` is a unit in `X →L[𝕜] X`. -/
+space `X` satisfying `‖P - Q‖ < 1`, `TauCeti.intertwiner P Q` is a unit in `X →L[𝕜] X`. -/
 theorem isUnit_katoIntertwiner_of_norm_sub_lt_one {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) :
-    IsUnit (Ring.katoIntertwiner P Q) :=
-  hp.isUnit_katoIntertwiner hq (isUnit_one_sub_sq_of_norm_sub_lt_one hPQ)
+    IsUnit (TauCeti.intertwiner P Q) := by
+  have hu := isUnit_one_sub_sq_of_norm_sub_lt_one hPQ
+  have hprodL : TauCeti.intertwiner Q P * TauCeti.intertwiner P Q = 1 - (P - Q) ^ 2 :=
+    hp.intertwiner_swap_mul_intertwiner hq
+  have hprodR : TauCeti.intertwiner P Q * TauCeti.intertwiner Q P = 1 - (P - Q) ^ 2 := by
+    have hsq : (Q - P) ^ 2 = (P - Q) ^ 2 := by
+      rw [← neg_sub P Q, sq, sq, neg_mul, mul_neg, neg_neg]
+    simpa only [hsq] using hq.intertwiner_swap_mul_intertwiner hp
+  let bL := (1 - (P - Q) ^ 2)⁻¹ʳ * TauCeti.intertwiner Q P
+  let bR := TauCeti.intertwiner Q P * (1 - (P - Q) ^ 2)⁻¹ʳ
+  have hL : bL * TauCeti.intertwiner P Q = 1 := by
+    dsimp [bL]
+    rw [mul_assoc, hprodL, Ring.inverse_mul_cancel _ hu]
+  have hR : TauCeti.intertwiner P Q * bR = 1 := by
+    dsimp [bR]
+    rw [← mul_assoc, hprodR, Ring.mul_inverse_cancel _ hu]
+  have hb : bL = bR := by
+    calc bL = bL * (TauCeti.intertwiner P Q * bR) := by rw [hR, mul_one]
+      _ = (bL * TauCeti.intertwiner P Q) * bR := (mul_assoc _ _ _).symm
+      _ = bR := by rw [hL, one_mul]
+  exact ⟨⟨TauCeti.intertwiner P Q, bR, hR, hb ▸ hL⟩, rfl⟩
 
-/-- Explicit right-factorized Neumann-series formula for `(Ring.katoIntertwiner P Q)⁻¹ʳ`. -/
+/-- Explicit right-factorized Neumann-series formula for `(TauCeti.intertwiner P Q)⁻¹ʳ`. -/
 theorem ringInverse_katoIntertwiner_eq_mul {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) :
-    (Ring.katoIntertwiner P Q)⁻¹ʳ =
-      Ring.katoIntertwiner Q P * ∑' m : ℕ, (P - Q) ^ (2 * m) := by
-  let hu := isUnit_one_sub_sq_of_norm_sub_lt_one hPQ
-  let u := hp.katoUnit hq hu
-  have hu_eq : (u : X →L[𝕜] X) = Ring.katoIntertwiner P Q :=
-    IsIdempotentElem.val_katoUnit hp hq hu
-  have hinv_u : (u : X →L[𝕜] X)⁻¹ʳ = (↑u⁻¹ : X →L[𝕜] X) := Ring.inverse_unit u
-  have hinv_sq : (↑hu.unit⁻¹ : X →L[𝕜] X) = ∑' m : ℕ, (P - Q) ^ (2 * m) := by
-    rw [← Ring.inverse_unit hu.unit, IsUnit.unit_spec]
-    exact ringInverse_one_sub_sq_of_norm_sub_lt_one hPQ
-  rw [← hu_eq, hinv_u, IsIdempotentElem.val_inv_katoUnit, hinv_sq]
+    (TauCeti.intertwiner P Q)⁻¹ʳ =
+      TauCeti.intertwiner Q P * ∑' m : ℕ, (P - Q) ^ (2 * m) := by
+  have hU := isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ
+  have hmul_W : (1 - (P - Q) ^ 2) * ∑' m : ℕ, (P - Q) ^ (2 * m) = 1 := by
+    rw [← ringInverse_one_sub_sq_of_norm_sub_lt_one hPQ]
+    exact Ring.mul_inverse_cancel _ (isUnit_one_sub_sq_of_norm_sub_lt_one hPQ)
+  have hprodR : TauCeti.intertwiner P Q * TauCeti.intertwiner Q P = 1 - (P - Q) ^ 2 := by
+    have hsq : (Q - P) ^ 2 = (P - Q) ^ 2 := by
+      rw [← neg_sub P Q, sq, sq, neg_mul, mul_neg, neg_neg]
+    simpa only [hsq] using hq.intertwiner_swap_mul_intertwiner hp
+  calc (TauCeti.intertwiner P Q)⁻¹ʳ
+      = (TauCeti.intertwiner P Q)⁻¹ʳ * 1 := (mul_one _).symm
+    _ = (TauCeti.intertwiner P Q)⁻¹ʳ *
+          ((1 - (P - Q) ^ 2) * ∑' m : ℕ, (P - Q) ^ (2 * m)) := by
+        rw [hmul_W]
+    _ = ((TauCeti.intertwiner P Q)⁻¹ʳ * TauCeti.intertwiner P Q) *
+          (TauCeti.intertwiner Q P * ∑' m : ℕ, (P - Q) ^ (2 * m)) := by
+        rw [← hprodR]
+        simp only [mul_assoc]
+    _ = TauCeti.intertwiner Q P * ∑' m : ℕ, (P - Q) ^ (2 * m) := by
+        rw [Ring.inverse_mul_cancel _ hU, one_mul]
 
-/-- Explicit left-factorized Neumann-series formula for `(Ring.katoIntertwiner P Q)⁻¹ʳ`. -/
+/-- Explicit left-factorized Neumann-series formula for `(TauCeti.intertwiner P Q)⁻¹ʳ`. -/
 theorem mul_ringInverse_katoIntertwiner_eq {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) :
-    (Ring.katoIntertwiner P Q)⁻¹ʳ =
-      (∑' m : ℕ, (P - Q) ^ (2 * m)) * Ring.katoIntertwiner Q P := by
+    (TauCeti.intertwiner P Q)⁻¹ʳ =
+      (∑' m : ℕ, (P - Q) ^ (2 * m)) * TauCeti.intertwiner Q P := by
   have hU := isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ
   have hW_mul : (∑' m : ℕ, (P - Q) ^ (2 * m)) * (1 - (P - Q) ^ 2) = 1 := by
     rw [← ringInverse_one_sub_sq_of_norm_sub_lt_one hPQ]
     exact Ring.inverse_mul_cancel _ (isUnit_one_sub_sq_of_norm_sub_lt_one hPQ)
-  have hprod : Ring.katoIntertwiner Q P * Ring.katoIntertwiner P Q = 1 - (P - Q) ^ 2 := by
-    have hsq : (Q - P) ^ 2 = (P - Q) ^ 2 := by
-      rw [← neg_sub P Q, sq, sq, neg_mul, mul_neg, neg_neg]
-    simpa only [hsq] using hq.katoIntertwiner_mul_swap hp
-  calc (Ring.katoIntertwiner P Q)⁻¹ʳ
-      = 1 * (Ring.katoIntertwiner P Q)⁻¹ʳ := (one_mul _).symm
+  have hprod : TauCeti.intertwiner Q P * TauCeti.intertwiner P Q = 1 - (P - Q) ^ 2 :=
+    hp.intertwiner_swap_mul_intertwiner hq
+  calc (TauCeti.intertwiner P Q)⁻¹ʳ
+      = 1 * (TauCeti.intertwiner P Q)⁻¹ʳ := (one_mul _).symm
     _ = ((∑' m : ℕ, (P - Q) ^ (2 * m)) * (1 - (P - Q) ^ 2)) *
-          (Ring.katoIntertwiner P Q)⁻¹ʳ := by
+          (TauCeti.intertwiner P Q)⁻¹ʳ := by
         rw [hW_mul]
-    _ = ((∑' m : ℕ, (P - Q) ^ (2 * m)) * Ring.katoIntertwiner Q P) *
-          (Ring.katoIntertwiner P Q * (Ring.katoIntertwiner P Q)⁻¹ʳ) := by
+    _ = ((∑' m : ℕ, (P - Q) ^ (2 * m)) * TauCeti.intertwiner Q P) *
+          (TauCeti.intertwiner P Q * (TauCeti.intertwiner P Q)⁻¹ʳ) := by
         rw [← hprod]
         simp only [mul_assoc]
-    _ = (∑' m : ℕ, (P - Q) ^ (2 * m)) * Ring.katoIntertwiner Q P := by
+    _ = (∑' m : ℕ, (P - Q) ^ (2 * m)) * TauCeti.intertwiner Q P := by
         rw [Ring.mul_inverse_cancel _ hU, mul_one]
 
 /-- **Conjugation identity.** When `P, Q : X →L[𝕜] X` are idempotents on a Banach space `X` with
-`‖P - Q‖ < 1`, Kato's intertwiner conjugates `Q` to `P`:
-`Ring.katoIntertwiner P Q * Q * (Ring.katoIntertwiner P Q)⁻¹ʳ = P`. -/
+`‖P - Q‖ < 1`, Kato's intertwiner conjugates `P` to `Q`:
+`TauCeti.intertwiner P Q * P * (TauCeti.intertwiner P Q)⁻¹ʳ = Q`. -/
 theorem katoIntertwiner_conj_of_norm_sub_lt_one {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) :
-    Ring.katoIntertwiner P Q * Q * (Ring.katoIntertwiner P Q)⁻¹ʳ = P := by
-  let hu := isUnit_one_sub_sq_of_norm_sub_lt_one hPQ
-  let u := hp.katoUnit hq hu
-  have hconj := hp.katoUnit_conj hq hu
-  rwa [IsIdempotentElem.val_katoUnit, ← Ring.inverse_unit u,
-    IsIdempotentElem.val_katoUnit] at hconj
+    TauCeti.intertwiner P Q * P * (TauCeti.intertwiner P Q)⁻¹ʳ = Q := by
+  rw [hp.intertwiner_mul hq, mul_assoc,
+    Ring.mul_inverse_cancel _ (isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ), mul_one]
 
 /-- **Topological linear isomorphism of ranges of nearby idempotents.** For idempotents
-`P, Q : X →L[𝕜] X` on a Banach space `X` with `‖P - Q‖ < 1`, `Ring.katoIntertwiner Q P` restricts
+`P, Q : X →L[𝕜] X` on a Banach space `X` with `‖P - Q‖ < 1`, `TauCeti.intertwiner P Q` restricts
 to a continuous linear equivalence `P.range ≃L[𝕜] Q.range` via `TauCeti`'s
 `ContinuousLinearMap.IsIdempotentElem.rangeEquiv`. -/
 noncomputable def katoIntertwinerRangeEquiv {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) :
     P.range ≃L[𝕜] Q.range :=
   _root_.ContinuousLinearMap.IsIdempotentElem.rangeEquiv hp hq
-    (Ring.katoIntertwiner_def Q P ▸
-      isUnit_katoIntertwiner_of_norm_sub_lt_one hq hp (norm_sub_rev P Q ▸ hPQ))
+    (isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ)
 
-/-- `katoIntertwinerRangeEquiv` applies `Ring.katoIntertwiner Q P`. -/
+/-- `katoIntertwinerRangeEquiv` applies `TauCeti.intertwiner P Q`. -/
 @[simp]
 theorem coe_katoIntertwinerRangeEquiv_apply {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) (w : P.range) :
-    (katoIntertwinerRangeEquiv hp hq hPQ w : X) = Ring.katoIntertwiner Q P w := by
-  rw [katoIntertwinerRangeEquiv,
-    _root_.ContinuousLinearMap.IsIdempotentElem.coe_rangeEquiv_apply, Ring.katoIntertwiner_def]
+    (katoIntertwinerRangeEquiv hp hq hPQ w : X) = TauCeti.intertwiner P Q w :=
+  _root_.ContinuousLinearMap.IsIdempotentElem.coe_rangeEquiv_apply hp hq
+    (isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ) w
 
-/-- The inverse of `katoIntertwinerRangeEquiv` applies `(Ring.katoIntertwiner Q P)⁻¹ʳ`. -/
+/-- The inverse of `katoIntertwinerRangeEquiv` applies `(TauCeti.intertwiner P Q)⁻¹ʳ`. -/
 @[simp]
 theorem coe_katoIntertwinerRangeEquiv_symm_apply {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) (w : Q.range) :
-    ((katoIntertwinerRangeEquiv hp hq hPQ).symm w : X) = (Ring.katoIntertwiner Q P)⁻¹ʳ w := by
-  rw [katoIntertwinerRangeEquiv,
-    _root_.ContinuousLinearMap.IsIdempotentElem.coe_rangeEquiv_symm_apply, Ring.katoIntertwiner_def]
+    ((katoIntertwinerRangeEquiv hp hq hPQ).symm w : X) = (TauCeti.intertwiner P Q)⁻¹ʳ w :=
+  _root_.ContinuousLinearMap.IsIdempotentElem.coe_rangeEquiv_symm_apply hp hq
+    (isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ) w
 
 /-- **Topological linear isomorphism of kernels of nearby idempotents.** For idempotents
-`P, Q : X →L[𝕜] X` on a Banach space `X` with `‖P - Q‖ < 1`, `Ring.katoIntertwiner Q P` restricts
+`P, Q : X →L[𝕜] X` on a Banach space `X` with `‖P - Q‖ < 1`, `TauCeti.intertwiner P Q` restricts
 to a continuous linear equivalence `P.ker ≃L[𝕜] Q.ker`. -/
 noncomputable def katoIntertwinerKerEquiv {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) :
     P.ker ≃L[𝕜] Q.ker :=
-  let hU := isUnit_katoIntertwiner_of_norm_sub_lt_one hq hp (norm_sub_rev P Q ▸ hPQ)
-  let hinv_inter : (Ring.katoIntertwiner Q P)⁻¹ʳ * Q = P * (Ring.katoIntertwiner Q P)⁻¹ʳ := by
-    calc (Ring.katoIntertwiner Q P)⁻¹ʳ * Q
-        = ((Ring.katoIntertwiner Q P)⁻¹ʳ * Q) *
-            (Ring.katoIntertwiner Q P * (Ring.katoIntertwiner Q P)⁻¹ʳ) := by
+  let hU := isUnit_katoIntertwiner_of_norm_sub_lt_one hp hq hPQ
+  let hinv_inter : (TauCeti.intertwiner P Q)⁻¹ʳ * Q = P * (TauCeti.intertwiner P Q)⁻¹ʳ := by
+    calc (TauCeti.intertwiner P Q)⁻¹ʳ * Q
+        = ((TauCeti.intertwiner P Q)⁻¹ʳ * Q) *
+            (TauCeti.intertwiner P Q * (TauCeti.intertwiner P Q)⁻¹ʳ) := by
           rw [Ring.mul_inverse_cancel _ hU, mul_one]
-      _ = (Ring.katoIntertwiner Q P)⁻¹ʳ *
-            ((Q * Ring.katoIntertwiner Q P) * (Ring.katoIntertwiner Q P)⁻¹ʳ) := by
+      _ = (TauCeti.intertwiner P Q)⁻¹ʳ *
+            ((Q * TauCeti.intertwiner P Q) * (TauCeti.intertwiner P Q)⁻¹ʳ) := by
           rw [mul_assoc, ← mul_assoc Q]
-      _ = (Ring.katoIntertwiner Q P)⁻¹ʳ *
-            ((Ring.katoIntertwiner Q P * P) * (Ring.katoIntertwiner Q P)⁻¹ʳ) := by
-          rw [hq.mul_katoIntertwiner_eq_katoIntertwiner_mul hp]
-      _ = ((Ring.katoIntertwiner Q P)⁻¹ʳ * Ring.katoIntertwiner Q P) *
-            (P * (Ring.katoIntertwiner Q P)⁻¹ʳ) := by
+      _ = (TauCeti.intertwiner P Q)⁻¹ʳ *
+            ((TauCeti.intertwiner P Q * P) * (TauCeti.intertwiner P Q)⁻¹ʳ) := by
+          rw [hp.intertwiner_mul hq]
+      _ = ((TauCeti.intertwiner P Q)⁻¹ʳ * TauCeti.intertwiner P Q) *
+            (P * (TauCeti.intertwiner P Q)⁻¹ʳ) := by
           simp only [mul_assoc]
-      _ = P * (Ring.katoIntertwiner Q P)⁻¹ʳ := by
+      _ = P * (TauCeti.intertwiner P Q)⁻¹ʳ := by
           rw [Ring.inverse_mul_cancel _ hU, one_mul]
-  ContinuousLinearEquiv.equivOfInverse
-    ((Ring.katoIntertwiner Q P ∘L P.ker.subtypeL).codRestrict Q.ker fun w ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    ((TauCeti.intertwiner P Q ∘L P.ker.subtypeL).codRestrict Q.ker fun w ↦ by
       rw [LinearMap.mem_ker, _root_.ContinuousLinearMap.coe_coe,
         _root_.ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL, Submodule.subtype_apply]
-      have hw : P (w : X) = 0 := w.2
-      have h1P : (1 - P) (w : X) = w := by simp [hw]
-      have hinter := congrArg (fun f : X →L[𝕜] X ↦ f (w : X))
-        (hq.one_sub_mul_katoIntertwiner_eq hp).symm
-      change Ring.katoIntertwiner Q P ((1 - P) (w : X)) =
-        (1 - Q) (Ring.katoIntertwiner Q P (w : X)) at hinter
-      rw [h1P, sub_apply, one_apply_eq_self] at hinter
-      exact sub_eq_self.1 hinter.symm)
-    (((Ring.katoIntertwiner Q P)⁻¹ʳ ∘L Q.ker.subtypeL).codRestrict P.ker fun w ↦ by
+      have hw : P (w : X) = 0 := w.property
+      have hinter := congrArg (fun f : X →L[𝕜] X ↦ f (w : X)) (hp.intertwiner_mul hq).symm
+      change Q (TauCeti.intertwiner P Q (w : X)) = TauCeti.intertwiner P Q (P (w : X)) at hinter
+      rw [hw, map_zero] at hinter
+      exact hinter)
+    (((TauCeti.intertwiner P Q)⁻¹ʳ ∘L Q.ker.subtypeL).codRestrict P.ker fun w ↦ by
       rw [LinearMap.mem_ker, _root_.ContinuousLinearMap.coe_coe,
         _root_.ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL, Submodule.subtype_apply]
-      have hw : Q (w : X) = 0 := w.2
+      have hw : Q (w : X) = 0 := w.property
       have hinter := congrArg (fun f : X →L[𝕜] X ↦ f (w : X)) hinv_inter
-      change (Ring.katoIntertwiner Q P)⁻¹ʳ (Q (w : X)) =
-        P ((Ring.katoIntertwiner Q P)⁻¹ʳ (w : X)) at hinter
+      change (TauCeti.intertwiner P Q)⁻¹ʳ (Q (w : X)) =
+        P ((TauCeti.intertwiner P Q)⁻¹ʳ (w : X)) at hinter
       rw [hw, map_zero] at hinter
       exact hinter.symm)
-    (fun w ↦ Subtype.ext (congrArg (fun f : X →L[𝕜] X ↦ f (w : X))
-      (Ring.inverse_mul_cancel _ hU)))
-    (fun w ↦ Subtype.ext (congrArg (fun f : X →L[𝕜] X ↦ f (w : X))
+    (_root_.ContinuousLinearMap.ext fun w ↦ Subtype.ext (congrArg (fun f : X →L[𝕜] X ↦ f (w : X))
       (Ring.mul_inverse_cancel _ hU)))
+    (_root_.ContinuousLinearMap.ext fun w ↦ Subtype.ext (congrArg (fun f : X →L[𝕜] X ↦ f (w : X))
+      (Ring.inverse_mul_cancel _ hU)))
 
-/-- `katoIntertwinerKerEquiv` applies `Ring.katoIntertwiner Q P`. -/
+/-- `katoIntertwinerKerEquiv` applies `TauCeti.intertwiner P Q`. -/
 @[simp]
 theorem coe_katoIntertwinerKerEquiv_apply {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) (w : P.ker) :
-    (katoIntertwinerKerEquiv hp hq hPQ w : X) = Ring.katoIntertwiner Q P w :=
+    (katoIntertwinerKerEquiv hp hq hPQ w : X) = TauCeti.intertwiner P Q w :=
   (rfl)
 
-/-- The inverse of `katoIntertwinerKerEquiv` applies `(Ring.katoIntertwiner Q P)⁻¹ʳ`. -/
+/-- The inverse of `katoIntertwinerKerEquiv` applies `(TauCeti.intertwiner P Q)⁻¹ʳ`. -/
 @[simp]
 theorem coe_katoIntertwinerKerEquiv_symm_apply {P Q : X →L[𝕜] X}
     (hp : IsIdempotentElem P) (hq : IsIdempotentElem Q) (hPQ : ‖P - Q‖ < 1) (w : Q.ker) :
-    ((katoIntertwinerKerEquiv hp hq hPQ).symm w : X) = (Ring.katoIntertwiner Q P)⁻¹ʳ w :=
+    ((katoIntertwinerKerEquiv hp hq hPQ).symm w : X) = (TauCeti.intertwiner P Q)⁻¹ʳ w :=
   (rfl)
 
 /-- **Rank invariance for nearby idempotents (finrank).** If `P, Q : X →L[𝕜] X` are idempotents on
@@ -1009,7 +1005,7 @@ section KatoWitness
 /-- **Concrete Kato intertwiner witness on `Fin 2 → ℝ`.** For the coordinate projection
 `P (x₀, x₁) = (x₀, 0)` and tilted rank-`1` projection
 `Q (x₀, x₁) = ((4/5) x₀ + (2/5) x₁, (2/5) x₀ + (1/5) x₁)`, we have `P ≠ Q`, `(P - Q) ^ 2 ≠ 0`,
-`‖P - Q‖ < 1`, `IsUnit (Ring.katoIntertwiner P Q)`, `P.range ≃L[ℝ] Q.range`, and equal range
+`‖P - Q‖ < 1`, `IsUnit (TauCeti.intertwiner P Q)`, `P.range ≃L[ℝ] Q.range`, and equal range
 dimension `1`. -/
 theorem katoIntertwiner_witness_fin_two :
     let P_lin : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) :=
@@ -1023,7 +1019,7 @@ theorem katoIntertwiner_witness_fin_two :
     let P : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := P_lin.toContinuousLinearMap
     let Q : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := Q_lin.toContinuousLinearMap
     IsIdempotentElem P ∧ IsIdempotentElem Q ∧ P ≠ Q ∧ (P - Q) ^ 2 ≠ 0 ∧
-      ‖P - Q‖ < 1 ∧ IsUnit (Ring.katoIntertwiner P Q) ∧
+      ‖P - Q‖ < 1 ∧ IsUnit (TauCeti.intertwiner P Q) ∧
       Module.finrank ℝ (LinearMap.range P.toLinearMap) = 1 ∧
       Module.finrank ℝ (LinearMap.range Q.toLinearMap) = 1 ∧
       Nonempty (P.range ≃L[ℝ] Q.range) := by

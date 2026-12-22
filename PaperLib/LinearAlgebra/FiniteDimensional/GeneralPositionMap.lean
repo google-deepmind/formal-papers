@@ -12,10 +12,10 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 This module develops sharp finite subspace union avoidance over fields and the theory of
 general-position linear maps: finite union avoidance for up to `ENat.card F` proper subspaces
-(with `[Infinite F]` specializations), the `LinearMap.InGeneralPosition` predicate and its
-functoriality API, sharp existence under `finrank F V ≤ finrank F W ∨ Fintype.card ι ≤ ENat.card F`,
-the Babai--Frankl product bound, the `[Infinite F]` corollary, and concrete `ZMod 3` / `ZMod 2`
-witnesses.
+(with `[Infinite F]` specializations), the `LinearMap.InGeneralPosition` predicate over division
+rings and its functoriality API, Grassmann intersection-dimension preservation lemmas, sharp
+existence under `finrank F V ≤ finrank F W ∨ Fintype.card ι ≤ ENat.card F`, the Babai--Frankl
+product bound, the `[Infinite F]` corollary, and concrete `ZMod 3` / `ZMod 2` witnesses.
 
 ## Main declarations
 
@@ -24,13 +24,30 @@ witnesses.
   `Submodule.exists_notMem_of_infinite`, `Submodule.exists_ne_zero_notMem_of_infinite`.
 * `LinearMap.InGeneralPosition`, `LinearMap.inGeneralPosition_def`,
   `LinearMap.inGeneralPosition_iff`, `LinearMap.InGeneralPosition.apply_finrank`,
-  `LinearMap.InGeneralPosition.of_injective`, `LinearMap.InGeneralPosition.comp_linearEquiv_left`,
-  `LinearMap.InGeneralPosition.comp_linearEquiv_right`, `LinearMap.InGeneralPosition.reindex`.
+  `LinearMap.InGeneralPosition.finrank_map_eq_of_le`,
+  `LinearMap.InGeneralPosition.finrank_map_eq_right`,
+  `LinearMap.InGeneralPosition.of_injective`,
+  `LinearMap.InGeneralPosition.comp_linearEquiv_left`,
+  `LinearMap.InGeneralPosition.comp_linearEquiv_right`,
+  `LinearMap.InGeneralPosition.comp_injective`,
+  `LinearMap.InGeneralPosition.comp_injective_left`,
+  `LinearMap.inGeneralPosition_comp_linearEquiv_left`,
+  `LinearMap.inGeneralPosition_comp_linearEquiv_right`,
+  `LinearMap.inGeneralPosition_comp_linearEquiv_right_map`,
+  `LinearMap.InGeneralPosition.reindex`, `LinearMap.inGeneralPosition_of_isEmpty`.
+* `Submodule.finrank_map_inf_eq_finrank_inf`, `Submodule.map_inf_eq_bot_iff_inf_eq_bot`,
+  `LinearMap.InGeneralPosition.finrank_map_inf_eq`: Grassmann intersection-dimension and
+  trivial-intersection preservation helpers.
 * `LinearMap.exists_inGeneralPosition_of_le_enatCard`,
   `LinearMap.exists_inGeneralPosition_of_mul_lt_enatCard`,
   `LinearMap.exists_inGeneralPosition_of_infinite`.
 * `LinearMap.exists_inGeneralPosition_zmod_three`,
   `LinearMap.exists_not_exists_inGeneralPosition_zmod_two`.
+
+## References
+
+* Erfei Yue, Benjian Lv, Péter Sziklai, Kaishun Wang, *A Bollob\'ass-type theorem on singular
+  linear spaces*, arXiv:2408.05630 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +139,7 @@ namespace LinearMap
 
 section DefinitionAndAPI
 
-variable {F V W ι : Type*} [Field F] [AddCommGroup V] [Module F V]
+variable {F V W ι : Type*} [DivisionRing F] [AddCommGroup V] [Module F V]
   [AddCommGroup W] [Module F W]
 
 /-- An $F$-linear map $f : V \to W$ is in *general position* with respect to an indexed family of
@@ -150,6 +167,20 @@ theorem InGeneralPosition.apply_finrank {f : V →ₗ[F] W} {U : ι → Submodul
     (hf : f.InGeneralPosition U) (i : ι) :
     Module.finrank F ((U i).map f) = min (Module.finrank F (U i)) (Module.finrank F W) :=
   hf i
+
+/-- When $\dim_F U_i \le \dim_F W$, a general-position map $f$ preserves the dimension of $U_i$:
+$\dim_F(f(U_i)) = \dim_F U_i$. -/
+theorem InGeneralPosition.finrank_map_eq_of_le {f : V →ₗ[F] W} {U : ι → Submodule F V}
+    (hf : f.InGeneralPosition U) {i : ι} (hle : Module.finrank F (U i) ≤ Module.finrank F W) :
+    Module.finrank F ((U i).map f) = Module.finrank F (U i) := by
+  rw [hf.apply_finrank i, min_eq_left hle]
+
+/-- When $\dim_F W \le \dim_F U_i$, a general-position map $f$ maps $U_i$ onto a subspace of
+dimension $\dim_F W$. -/
+theorem InGeneralPosition.finrank_map_eq_right {f : V →ₗ[F] W} {U : ι → Submodule F V}
+    (hf : f.InGeneralPosition U) {i : ι} (hle : Module.finrank F W ≤ Module.finrank F (U i)) :
+    Module.finrank F ((U i).map f) = Module.finrank F W := by
+  rw [hf.apply_finrank i, min_eq_right hle]
 
 /-- Any injective $F$-linear map into a finite-dimensional target space $W$ is in general position
 with respect to every family of subspaces of $V$. -/
@@ -184,6 +215,61 @@ theorem InGeneralPosition.comp_linearEquiv_right {V' : Type*} [AddCommGroup V'] 
     rw [Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
   rw [hmap, hdim, hf i]
 
+/-- Precomposing $f : V \to W$ with an injective linear map $\psi : V' \to V$ yields a map in
+general position with $U : \iota \to \mathrm{Submodule}\,F\,V'$ whenever $f$ is in general
+position with the pushforward family $i \mapsto (U_i).\mathrm{map}\,\psi$. -/
+theorem InGeneralPosition.comp_injective {V' : Type*} [AddCommGroup V'] [Module F V']
+    {f : V →ₗ[F] W} {ψ : V' →ₗ[F] V} {U : ι → Submodule F V'}
+    (hf : f.InGeneralPosition (fun i ↦ (U i).map ψ)) (hψ : Function.Injective ψ) :
+    (f.comp ψ).InGeneralPosition U := by
+  intro i
+  rw [Submodule.map_comp, hf.apply_finrank i,
+    (Submodule.equivMapOfInjective ψ hψ (U i)).finrank_eq]
+
+/-- Postcomposing $f : V \to W$ with an injective linear map $\psi : W \to W'$ into a space of
+equal `Module.finrank` preserves general position. -/
+theorem InGeneralPosition.comp_injective_left {W' : Type*} [AddCommGroup W'] [Module F W']
+    {f : V →ₗ[F] W} {U : ι → Submodule F V} (hf : f.InGeneralPosition U)
+    {ψ : W →ₗ[F] W'} (hψ : Function.Injective ψ)
+    (hdim : Module.finrank F W' = Module.finrank F W) :
+    (ψ.comp f).InGeneralPosition U := by
+  intro i
+  rw [Submodule.map_comp, ← (Submodule.equivMapOfInjective ψ hψ ((U i).map f)).finrank_eq,
+    hf.apply_finrank i, hdim]
+
+/-- Postcomposing $f$ with a linear equivalence $e : W \simeq_F W'$ preserves and reflects general
+position with respect to $U$. -/
+theorem inGeneralPosition_comp_linearEquiv_left {W' : Type*} [AddCommGroup W'] [Module F W']
+    (e : W ≃ₗ[F] W') (f : V →ₗ[F] W) (U : ι → Submodule F V) :
+    ((e : W →ₗ[F] W').comp f).InGeneralPosition U ↔ f.InGeneralPosition U := by
+  simp only [inGeneralPosition_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [Submodule.map_comp, LinearEquiv.finrank_map_eq, e.finrank_eq]
+
+/-- Precomposing $f$ with a linear equivalence $e : V' \simeq_F V$ preserves and reflects general
+position when pulling $U$ back along $e$. -/
+theorem inGeneralPosition_comp_linearEquiv_right {V' : Type*} [AddCommGroup V'] [Module F V']
+    (e : V' ≃ₗ[F] V) (f : V →ₗ[F] W) (U : ι → Submodule F V) :
+    (f.comp (e : V' →ₗ[F] V)).InGeneralPosition (fun i ↦ (U i).comap (e : V' →ₗ[F] V)) ↔
+      f.InGeneralPosition U := by
+  simp only [inGeneralPosition_iff]
+  refine forall_congr' fun i ↦ ?_
+  have hmap : ((U i).comap (e : V' →ₗ[F] V)).map (f.comp (e : V' →ₗ[F] V)) = (U i).map f := by
+    rw [Submodule.map_comp, Submodule.map_comap_eq_of_surjective e.surjective]
+  have hfin : Module.finrank F ↥((U i).comap (e : V' →ₗ[F] V)) = Module.finrank F (U i) := by
+    rw [Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
+  rw [hmap, hfin]
+
+/-- Precomposing $f$ with a linear equivalence $e : V' \simeq_F V$ turns general position with $U$
+into general position of $f$ with the pushforward family $i \mapsto (U_i).\mathrm{map}\,e$. -/
+theorem inGeneralPosition_comp_linearEquiv_right_map {V' : Type*} [AddCommGroup V']
+    [Module F V'] (e : V' ≃ₗ[F] V) (f : V →ₗ[F] W) (U : ι → Submodule F V') :
+    (f.comp (e : V' →ₗ[F] V)).InGeneralPosition U ↔
+      f.InGeneralPosition (fun i ↦ (U i).map (e : V' →ₗ[F] V)) := by
+  simp only [inGeneralPosition_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [Submodule.map_comp, LinearEquiv.finrank_map_eq]
+
 /-- Precomposing the subspace family $U : \iota \to \mathrm{Submodule}\,F\,V$ with an arbitrary
 index map $g : \kappa \to \iota$ preserves general position of $f$. -/
 theorem InGeneralPosition.reindex {κ : Type*} {f : V →ₗ[F] W} {U : ι → Submodule F V}
@@ -191,7 +277,75 @@ theorem InGeneralPosition.reindex {κ : Type*} {f : V →ₗ[F] W} {U : ι → S
     f.InGeneralPosition (U ∘ g) :=
   fun j ↦ hf (g j)
 
+/-- Every linear map is vacuously in general position with an empty-indexed family of subspaces. -/
+theorem inGeneralPosition_of_isEmpty [IsEmpty ι] (f : V →ₗ[F] W) (U : ι → Submodule F V) :
+    f.InGeneralPosition U :=
+  fun i ↦ isEmptyElim i
+
 end DefinitionAndAPI
+
+end LinearMap
+
+section GrassmannIntersection
+
+namespace Submodule
+
+variable {F V W : Type*} [DivisionRing F] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+  [AddCommGroup W] [Module F W]
+
+/-- Grassmann intersection-dimension preservation: if `f : V →ₗ[F] W` from a finite-dimensional
+space `V` preserves the dimensions of `A`, `B`, and `A ⊔ B`, then it preserves the dimension of
+`A ⊓ B` under `map`. -/
+theorem finrank_map_inf_eq_finrank_inf (f : V →ₗ[F] W) {A B : Submodule F V}
+    (hA : Module.finrank F ↥(A.map f) = Module.finrank F ↥A)
+    (hB : Module.finrank F ↥(B.map f) = Module.finrank F ↥B)
+    (hAB : Module.finrank F ↥((A ⊔ B).map f) = Module.finrank F ↥(A ⊔ B)) :
+    Module.finrank F ↥(A.map f ⊓ B.map f) = Module.finrank F ↥(A ⊓ B) := by
+  have h1 := Submodule.finrank_sup_add_finrank_inf_eq A B
+  have h2 := Submodule.finrank_sup_add_finrank_inf_eq (A.map f) (B.map f)
+  rw [← Submodule.map_sup, hAB, hA, hB] at h2
+  omega
+
+/-- If `f : V →ₗ[F] W` from a finite-dimensional space `V` preserves the dimensions of `A`, `B`,
+and `A ⊔ B`, then the images `A.map f` and `B.map f` intersect trivially if and only if `A` and
+`B` intersect trivially. -/
+theorem map_inf_eq_bot_iff_inf_eq_bot (f : V →ₗ[F] W) {A B : Submodule F V}
+    (hA : Module.finrank F ↥(A.map f) = Module.finrank F ↥A)
+    (hB : Module.finrank F ↥(B.map f) = Module.finrank F ↥B)
+    (hAB : Module.finrank F ↥((A ⊔ B).map f) = Module.finrank F ↥(A ⊔ B)) :
+    A.map f ⊓ B.map f = ⊥ ↔ A ⊓ B = ⊥ := by
+  rw [← Submodule.finrank_eq_zero, ← Submodule.finrank_eq_zero,
+    finrank_map_inf_eq_finrank_inf f hA hB hAB]
+
+end Submodule
+
+namespace LinearMap
+
+/-- If `f : V →ₗ[F] W` from a finite-dimensional space `V` is in general position with `U` and
+`A, B, A ⊔ B` all appear in `U` with `Module.finrank F ↥(A ⊔ B) ≤ Module.finrank F W`, then `f`
+preserves the intersection dimension
+`Module.finrank F ↥(A.map f ⊓ B.map f) = Module.finrank F ↥(A ⊓ B)`. -/
+theorem InGeneralPosition.finrank_map_inf_eq {F V W ι : Type*} [DivisionRing F]
+    [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+    [AddCommGroup W] [Module F W]
+    {f : V →ₗ[F] W} {U : ι → Submodule F V} (hf : f.InGeneralPosition U)
+    {i j k : ι} {A B : Submodule F V} (hi : U i = A) (hj : U j = B) (hk : U k = A ⊔ B)
+    (hdim : Module.finrank F ↥(A ⊔ B) ≤ Module.finrank F W) :
+    Module.finrank F ↥(A.map f ⊓ B.map f) = Module.finrank F ↥(A ⊓ B) := by
+  have hA_le : Module.finrank F ↥A ≤ Module.finrank F ↥(A ⊔ B) :=
+    Submodule.finrank_mono le_sup_left
+  have hB_le : Module.finrank F ↥B ≤ Module.finrank F ↥(A ⊔ B) :=
+    Submodule.finrank_mono le_sup_right
+  exact Submodule.finrank_map_inf_eq_finrank_inf f
+    (hi ▸ hf.finrank_map_eq_of_le (hi.symm ▸ hA_le.trans hdim))
+    (hj ▸ hf.finrank_map_eq_of_le (hj.symm ▸ hB_le.trans hdim))
+    (hk ▸ hf.finrank_map_eq_of_le (hk.symm ▸ hdim))
+
+end LinearMap
+
+end GrassmannIntersection
+
+namespace LinearMap
 
 section Existence
 

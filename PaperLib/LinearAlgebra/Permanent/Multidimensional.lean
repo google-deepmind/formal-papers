@@ -65,6 +65,11 @@ This module extends the canonical multidimensional permanent `Hypermatrix.perman
 * `Hypermatrix.permanent_fin_two_rat_witness`, `Hypermatrix.permanent_fin_three_two_rat_witness`,
   `Hypermatrix.permanent_fin_zero_zero_sharpness`, `Hypermatrix.permanent_dim_zero_two_sharpness`,
   `Hypermatrix.minor_slice_chain_witness`.
+
+## References
+
+* Alexander Barvinok, *Approximating permanents and hafnians*, arXiv:1601.07518 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -705,7 +710,7 @@ theorem exists_chain_tensorMinor {d m : ℕ} {R : Type*} (A : Hypermatrix d (Fin
     · have hkmem : k ∈ diff := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩
       exact ite_eq_left ⟨eDiff.symm ⟨k, hkmem⟩, Fin.castSucc_lt_last _, by simp⟩
   · let k : Fin d := (eDiff i : Fin d)
-    have hkdiff : p k ≠ q k := (Finset.mem_filter.mp (eDiff i).2).2
+    have hkdiff : p k ≠ q k := (Finset.mem_filter.mp (eDiff i).property).2
     have hnotbefore : ¬ ∃ j : Fin r, j.castSucc < i.castSucc ∧ (eDiff j : Fin d) = k := by
       rintro ⟨j, hj, hjk⟩
       have hji : j = i := eDiff.injective (Subtype.ext hjk)
@@ -771,7 +776,7 @@ theorem exists_chain_tensorMinor_of_eq {d m : ℕ} {R : Type*} (A : Hypermatrix 
 matrix with rows `(1, 2)` and `(3, 4)` equals `Matrix.permanent` and evaluates to `10`. -/
 theorem permanent_fin_two_rat_witness :
     let M : Matrix (Fin 2) (Fin 2) ℚ :=
-      Matrix.of fun i j ↦ match i.1, j.1 with | 0, 0 => 1 | 0, 1 => 2 | 1, 0 => 3 | _, _ => 4
+      Matrix.of fun i j ↦ match i.val, j.val with | 0, 0 => 1 | 0, 1 => 2 | 1, 0 => 3 | _, _ => 4
     permanent (fun idx : Fin 2 → Fin 2 ↦ M (idx 0) (idx 1)) = 10 ∧ M.permanent = 10 := by
   intro M
   have hperm : M.permanent = 10 := by
@@ -789,7 +794,7 @@ theorem permanent_fin_two_rat_witness :
 -/
 theorem permanent_fin_three_two_rat_witness :
     let T : Hypermatrix 3 (Fin 2) ℚ := fun idx ↦
-      ((idx 0).1 : ℚ) + 2 * ((idx 1).1 : ℚ) + 4 * ((idx 2).1 : ℚ) + 1
+      ((idx 0).val : ℚ) + 2 * ((idx 1).val : ℚ) + 4 * ((idx 2).val : ℚ) + 1
     T.permanent = 60 ∧
       (∑ σ : Fin 3 → Equiv.Perm (Fin 2), ∏ i : Fin 2, T fun k ↦ σ k i) = 120 := by
   intro T

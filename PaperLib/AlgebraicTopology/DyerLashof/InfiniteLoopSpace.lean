@@ -184,45 +184,46 @@ private def spherePinchAux (n : ℕ) (t : unitInterval) (x : (pointedSphere n).c
     EuclideanSpace ℝ (Fin (n + 2)) :=
   let s := Real.sin (Real.pi * (t : ℝ))
   let c := Real.cos (Real.pi * (t : ℝ))
-  let xLast := (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
+  let xLast := (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
   WithLp.toLp 2 <| Fin.snoc (α := fun _ ↦ ℝ)
     (Fin.snoc (α := fun _ ↦ ℝ)
-      (fun k : Fin n ↦ s ^ 2 * (x.1 : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc)
+      (fun k : Fin n ↦ s ^ 2 * (x.val : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc)
       (s * c * Real.sqrt (2 * (1 - xLast))))
     (1 - s ^ 2 * (1 - xLast))
 
 private lemma spherePinchAux_last (n : ℕ) (t : unitInterval) (x : (pointedSphere n).carrier) :
     spherePinchAux n t x (Fin.last (n + 1)) =
       1 - Real.sin (Real.pi * (t : ℝ)) ^ 2 *
-        (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) := by
+        (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) := by
   simp [spherePinchAux]
 
 private lemma spherePinchAux_castSucc_last (n : ℕ) (t : unitInterval)
     (x : (pointedSphere n).carrier) :
     spherePinchAux n t x (Fin.last n).castSucc =
       Real.sin (Real.pi * (t : ℝ)) * Real.cos (Real.pi * (t : ℝ)) *
-        Real.sqrt (2 * (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) := by
+        Real.sqrt (2 * (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) := by
   simp [spherePinchAux]
 
 private lemma spherePinchAux_castSucc_castSucc (n : ℕ) (t : unitInterval)
     (x : (pointedSphere n).carrier) (k : Fin n) :
     spherePinchAux n t x k.castSucc.castSucc =
       Real.sin (Real.pi * (t : ℝ)) ^ 2 *
-        (x.1 : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc := by
+        (x.val : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc := by
   simp [spherePinchAux]
 
 private lemma sphere_sum_sq_castSucc_add_last (m : ℕ) (x : (pointedSphere m).carrier) :
-    (∑ k : Fin m, ((x.1 : EuclideanSpace ℝ (Fin (m + 1))) k.castSucc) ^ 2) +
-      ((x.1 : EuclideanSpace ℝ (Fin (m + 1))) (Fin.last m)) ^ 2 = 1 := by
-  have hnorm : ‖(x.1 : EuclideanSpace ℝ (Fin (m + 1)))‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-  have hsq := EuclideanSpace.real_norm_sq_eq (x.1 : EuclideanSpace ℝ (Fin (m + 1)))
+    (∑ k : Fin m, ((x.val : EuclideanSpace ℝ (Fin (m + 1))) k.castSucc) ^ 2) +
+      ((x.val : EuclideanSpace ℝ (Fin (m + 1))) (Fin.last m)) ^ 2 = 1 := by
+  have hnorm : ‖(x.val : EuclideanSpace ℝ (Fin (m + 1)))‖ = 1 :=
+      mem_sphere_zero_iff_norm.mp x.property
+  have hsq := EuclideanSpace.real_norm_sq_eq (x.val : EuclideanSpace ℝ (Fin (m + 1)))
   rw [Fin.sum_univ_castSucc, hnorm] at hsq
   linarith
 
 private lemma sphere_last_le_one (m : ℕ) (x : (pointedSphere m).carrier) :
-    (x.1 : EuclideanSpace ℝ (Fin (m + 1))) (Fin.last m) ≤ 1 := by
+    (x.val : EuclideanSpace ℝ (Fin (m + 1))) (Fin.last m) ≤ 1 := by
   have hsum := sphere_sum_sq_castSucc_add_last m x
-  have hnn : 0 ≤ ∑ k : Fin m, ((x.1 : EuclideanSpace ℝ (Fin (m + 1))) k.castSucc) ^ 2 :=
+  have hnn : 0 ≤ ∑ k : Fin m, ((x.val : EuclideanSpace ℝ (Fin (m + 1))) k.castSucc) ^ 2 :=
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   nlinarith
 
@@ -233,33 +234,33 @@ private lemma norm_spherePinchAux (n : ℕ) (t : unitInterval) (x : (pointedSphe
   simp only [spherePinchAux_castSucc_castSucc, spherePinchAux_castSucc_last, spherePinchAux_last]
   have hsum := sphere_sum_sq_castSucc_add_last n x
   have hxle := sphere_last_le_one n x
-  have hsqrt : Real.sqrt (2 * (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2 =
-      2 * (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) :=
+  have hsqrt : Real.sqrt (2 * (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2 =
+      2 * (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) :=
     Real.sq_sqrt (by linarith)
   have htrig := Real.sin_sq_add_cos_sq (Real.pi * (t : ℝ))
   have hfactor :
       (∑ k : Fin n,
         (Real.sin (Real.pi * (t : ℝ)) ^ 2 *
-          (x.1 : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc) ^ 2) =
+          (x.val : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc) ^ 2) =
       Real.sin (Real.pi * (t : ℝ)) ^ 4 *
-        ∑ k : Fin n, ((x.1 : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc) ^ 2 := by
+        ∑ k : Fin n, ((x.val : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc) ^ 2 := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [hfactor,
-    show (∑ k : Fin n, ((x.1 : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc) ^ 2) =
-      1 - ((x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) ^ 2 by linarith]
+    show (∑ k : Fin n, ((x.val : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc) ^ 2) =
+      1 - ((x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) ^ 2 by linarith]
   calc Real.sin (Real.pi * (t : ℝ)) ^ 4 *
-          (1 - ((x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) ^ 2) +
+          (1 - ((x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) ^ 2) +
         (Real.sin (Real.pi * (t : ℝ)) * Real.cos (Real.pi * (t : ℝ)) *
-          Real.sqrt (2 * (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)))) ^ 2 +
+          Real.sqrt (2 * (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)))) ^ 2 +
         (1 - Real.sin (Real.pi * (t : ℝ)) ^ 2 *
-          (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2
+          (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2
       = Real.sin (Real.pi * (t : ℝ)) ^ 4 *
-          (1 - ((x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) ^ 2) +
+          (1 - ((x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)) ^ 2) +
         Real.sin (Real.pi * (t : ℝ)) ^ 2 * Real.cos (Real.pi * (t : ℝ)) ^ 2 *
-          (Real.sqrt (2 * (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2) +
+          (Real.sqrt (2 * (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2) +
         (1 - Real.sin (Real.pi * (t : ℝ)) ^ 2 *
-          (1 - (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2 := by ring
+          (1 - (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n))) ^ 2 := by ring
     _ = 1 := by
         rw [hsqrt, show Real.cos (Real.pi * (t : ℝ)) ^ 2 =
           1 - Real.sin (Real.pi * (t : ℝ)) ^ 2 by linarith [htrig]]
@@ -272,7 +273,7 @@ def spherePinchMap (n : ℕ) :
     mem_sphere_zero_iff_norm.mpr (norm_spherePinchAux n p.1 p.2)⟩
   continuous_toFun := by
     let valSphere : (pointedSphere n).carrier → EuclideanSpace ℝ (Fin (n + 1)) := Subtype.val
-    have hval : Continuous valSphere := continuous_subtype_val
+    have hval : Continuous valSphere := continuous_subtypeVal
     refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp ?_) _
     have hcLast : Continuous fun p : unitInterval × (pointedSphere n).carrier ↦
         valSphere p.2 (Fin.last n) :=
@@ -289,8 +290,8 @@ private lemma sin_pi_mul_eq_zero_iff (t : unitInterval) :
     Real.sin (Real.pi * (t : ℝ)) = 0 ↔ t = 0 ∨ t = 1 := by
   refine ⟨fun hs ↦ ?_, ?_⟩
   · by_contra! hne
-    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 fun h ↦ hne.1 (Subtype.ext h.symm)
-    have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 fun h ↦ hne.2 (Subtype.ext h)
+    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 fun h ↦ hne.1 (Subtype.ext h.symm)
+    have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 fun h ↦ hne.2 (Subtype.ext h)
     have hpos : 0 < Real.sin (Real.pi * (t : ℝ)) :=
       Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht0) (by nlinarith [Real.pi_pos])
     linarith
@@ -304,7 +305,7 @@ private lemma spherePinchMap_eq_basepoint_iff (n : ℕ)
   refine hnorth.trans ?_
   change spherePinchAux n p.1 p.2 (Fin.last (n + 1)) = 1 ↔ _
   rw [spherePinchAux_last]
-  let xLast := (p.2.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
+  let xLast := (p.2.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
   have hmul : 1 - Real.sin (Real.pi * (p.1 : ℝ)) ^ 2 * (1 - xLast) = 1 ↔
       Real.sin (Real.pi * (p.1 : ℝ)) = 0 ∨ xLast = 1 := by
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -344,18 +345,18 @@ private lemma sphereReducedSuspensionPinch_injective (n : ℕ) :
     have hs1_ne : Real.sin (Real.pi * (p₁.1 : ℝ)) ≠ 0 :=
       mt (sin_pi_mul_eq_zero_iff p₁.1).mp fun ht ↦ hc₁ (or_assoc.mp (Or.inl ht))
     have hs1_nn : 0 ≤ Real.sin (Real.pi * (p₁.1 : ℝ)) :=
-      Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le p₁.1.2.1)
-        (by nlinarith [Real.pi_pos, p₁.1.2.2])
+      Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le p₁.1.property.1)
+        (by nlinarith [Real.pi_pos, p₁.1.property.2])
     have hs2_nn : 0 ≤ Real.sin (Real.pi * (p₂.1 : ℝ)) :=
-      Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le p₂.1.2.1)
-        (by nlinarith [Real.pi_pos, p₂.1.2.2])
+      Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le p₂.1.property.1)
+        (by nlinarith [Real.pi_pos, p₂.1.property.2])
     have hs1_pos : 0 < Real.sin (Real.pi * (p₁.1 : ℝ)) := lt_of_le_of_ne hs1_nn hs1_ne.symm
-    have hx1_lt : (p₁.2.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n) < 1 :=
+    have hx1_lt : (p₁.2.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n) < 1 :=
       lt_of_le_of_ne (sphere_last_le_one n p₁.2) fun hx ↦
         hc₁ (Or.inr (Or.inr (TauCeti.eq_sphereNorthPole_iff.mpr hx)))
     have hcoord := fun i ↦
       congrArg (fun w : (pointedSphere (n + 1)).carrier ↦
-        (w.1 : EuclideanSpace ℝ (Fin (n + 2))) i) hp_eq
+        (w.val : EuclideanSpace ℝ (Fin (n + 2))) i) hp_eq
     have hz := hcoord (Fin.last (n + 1))
     have hy := hcoord (Fin.last n).castSucc
     change spherePinchAux n p₁.1 p₁.2 (Fin.last (n + 1)) =
@@ -364,8 +365,8 @@ private lemma sphereReducedSuspensionPinch_injective (n : ℕ) :
       spherePinchAux n p₂.1 p₂.2 (Fin.last n).castSucc at hy
     rw [spherePinchAux_last, spherePinchAux_last] at hz
     rw [spherePinchAux_castSucc_last, spherePinchAux_castSucc_last] at hy
-    let x1Last := (p₁.2.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
-    let x2Last := (p₂.2.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
+    let x1Last := (p₁.2.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
+    let x2Last := (p₂.2.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n)
     let z := 1 - Real.sin (Real.pi * (p₁.1 : ℝ)) ^ 2 * (1 - x1Last)
     have hz1 : 1 - z = Real.sin (Real.pi * (p₁.1 : ℝ)) ^ 2 * (1 - x1Last) := by ring
     have hz2 : 1 - z = Real.sin (Real.pi * (p₂.1 : ℝ)) ^ 2 * (1 - x2Last) := by linarith
@@ -392,8 +393,8 @@ private lemma sphereReducedSuspensionPinch_injective (n : ℕ) :
     have hcos : Real.cos (Real.pi * (p₁.1 : ℝ)) = Real.cos (Real.pi * (p₂.1 : ℝ)) :=
       mul_right_cancel₀ hsq_pos.ne' hcos_mul
     have hpt1 := Real.strictAntiOn_cos.injOn
-      ⟨mul_nonneg Real.pi_pos.le p₁.1.2.1, by nlinarith [Real.pi_pos, p₁.1.2.2]⟩
-      ⟨mul_nonneg Real.pi_pos.le p₂.1.2.1, by nlinarith [Real.pi_pos, p₂.1.2.2]⟩ hcos
+      ⟨mul_nonneg Real.pi_pos.le p₁.1.property.1, by nlinarith [Real.pi_pos, p₁.1.property.2]⟩
+      ⟨mul_nonneg Real.pi_pos.le p₂.1.property.1, by nlinarith [Real.pi_pos, p₂.1.property.2]⟩ hcos
     have hp1 : p₁.1 = p₂.1 := Subtype.ext (mul_left_cancel₀ Real.pi_pos.ne' hpt1)
     have hp2 : p₁.2 = p₂.2 := by
       apply Subtype.ext
@@ -420,10 +421,10 @@ private lemma sphereReducedSuspensionPinch_surjective (n : ℕ) :
       (sphereReducedSuspensionPinch n).map_basepoint.trans hv.symm⟩
   · have hv_sum := sphere_sum_sq_castSucc_add_last (n + 1) v
     rw [Fin.sum_univ_castSucc] at hv_sum
-    let z := (v.1 : EuclideanSpace ℝ (Fin (n + 2))) (Fin.last (n + 1))
-    let y := (v.1 : EuclideanSpace ℝ (Fin (n + 2))) (Fin.last n).castSucc
+    let z := (v.val : EuclideanSpace ℝ (Fin (n + 2))) (Fin.last (n + 1))
+    let y := (v.val : EuclideanSpace ℝ (Fin (n + 2))) (Fin.last n).castSucc
     let W := ∑ k : Fin n,
-      ((v.1 : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc) ^ 2
+      ((v.val : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc) ^ 2
     have hz_ne : z ≠ 1 := fun hz1 ↦ hv (TauCeti.eq_sphereNorthPole_iff.mpr hz1)
     have hz_lt : z < 1 := lt_of_le_of_ne (sphere_last_le_one (n + 1) v) hz_ne
     have hz_pos : 0 < 1 - z := by linarith
@@ -463,7 +464,7 @@ private lemma sphereReducedSuspensionPinch_surjective (n : ℕ) :
     let xVec : EuclideanSpace ℝ (Fin (n + 1)) :=
       WithLp.toLp 2 <| Fin.snoc (α := fun _ ↦ ℝ)
         (fun k : Fin n ↦
-          (v.1 : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc / s ^ 2)
+          (v.val : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc / s ^ 2)
         (1 - (1 - z) / s ^ 2)
     have hx_norm : ‖xVec‖ = 1 := by
       refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
@@ -471,7 +472,7 @@ private lemma sphereReducedSuspensionPinch_surjective (n : ℕ) :
       simp only [xVec, Fin.snoc_castSucc, Fin.snoc_last]
       have hsumW :
           (∑ k : Fin n,
-            ((v.1 : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc /
+            ((v.val : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc /
               s ^ 2) ^ 2) = W / s ^ 4 := by
         simp only [div_pow, ← Finset.sum_div]
         change W / (s ^ 2) ^ 2 = W / s ^ 4
@@ -495,7 +496,7 @@ private lemma sphereReducedSuspensionPinch_surjective (n : ℕ) :
     change spherePinchMap n (t, x) = v
     apply Subtype.ext
     ext i
-    have hxLast : (x.1 : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n) =
+    have hxLast : (x.val : EuclideanSpace ℝ (Fin (n + 1))) (Fin.last n) =
         1 - (1 - z) / s ^ 2 := by simp [x, xVec]
     have hs2_ne : s ^ 2 ≠ 0 := (sq_pos_of_pos hs_pos).ne'
     refine Fin.lastCases ?_ (fun j ↦ Fin.lastCases ?_ (fun k ↦ ?_) j) i
@@ -514,10 +515,10 @@ private lemma sphereReducedSuspensionPinch_surjective (n : ℕ) :
       change s * y = y * s
       ring
     · change spherePinchAux n t x k.castSucc.castSucc =
-        (v.1 : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc
+        (v.val : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc
       rw [spherePinchAux_castSucc_castSucc]
-      have hxk : (x.1 : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc =
-          (v.1 : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc /
+      have hxk : (x.val : EuclideanSpace ℝ (Fin (n + 1))) k.castSucc =
+          (v.val : EuclideanSpace ℝ (Fin (n + 2))) k.castSucc.castSucc /
             s ^ 2 := by simp [x, xVec]
       rw [hxk]
       exact mul_div_cancel₀ _ hs2_ne

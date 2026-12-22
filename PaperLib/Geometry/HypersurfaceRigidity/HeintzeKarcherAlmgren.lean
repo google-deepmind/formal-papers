@@ -195,7 +195,7 @@ private lemma hasMeanCurvature_union_of_disjoint_closure {n : ℕ} {A B : Set Eu
   · exact (hfr ▸ hx).elim (fun hxA ↦ (hloc rfl hfr hdisj hxA hνA h1).2)
       (fun hxB ↦ (hloc (union_comm B A) (hfr.trans (union_comm _ _)) hdisj.symm hxB hνB h2).2)
 
-/-! ### 1. Ros–Reilly Torsion Characterization and Base Cases (under standard Lean axioms)-/
+/-! ### 1. Ros–Reilly Torsion Characterization and Base Cases (under standard Lean axioms) -/
 
 /-- Ros–Reilly equality conditions for a torsion potential `f` on `Ω`:
 `∇²f = (n + 1)⁻¹ Id` inside `Ω`, and `‖∇f‖ = n / ((n + 1) H₀(Ω))` along `frontier Ω`. -/
@@ -689,7 +689,7 @@ theorem isEmbeddedSphereImage_of_const_meanCurvature {n : ℕ} (hn : 1 ≤ n) {M
   have hfr_const : ∀ x ∈ frontier Ω, H x = c := fun x hx ↦ by simpa using hc (e.symm ⟨x, hx⟩)
   have hrange : range (fun p : M ↦ (e p : Euc[n + 1])) = frontier Ω := by
     ext x; simp only [mem_range]
-    exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ (e p).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ (e p).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
   refine ⟨Subtype.val_injective.comp e.injective, ?_⟩
   rw [hrange]
   exact isSphere_frontier_of_isOpenBall (alexandrov_soap_bubble_rigidity hn hΩ hH ⟨c, hfr_const⟩)

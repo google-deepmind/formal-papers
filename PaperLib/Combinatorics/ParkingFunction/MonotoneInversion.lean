@@ -37,6 +37,12 @@ This module connects `Combinatorics.InversionSequence n` with Dyck area vectors
 - `Combinatorics.InversionSequence.card_filter_monotone_two`,
   `Combinatorics.InversionSequence.card_filter_monotone_three`,
   `Combinatorics.InversionSequence.sort_witness_three`: concrete witnesses on `n = 2, 3`.
+
+## References
+
+* Julian Allagan, Shanzhen Gao, Benjamin Testart, *Iterating the Lehmer code on inversion
+  sequences: Catalan fixed points and finite stabilization*, arXiv:2608.24476 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,14 +60,14 @@ theorem isDyckAreaVec_sub {n : ℕ} {ρ : InversionSequence n}
   refine ⟨fun i ↦ Nat.sub_le (i : ℕ) (ρ i : ℕ), fun i hi ↦ ?_⟩
   dsimp only
   have h1 : (ρ i : ℕ) ≤ i := val_le_coe ρ i
-  have h2 : (ρ ⟨i.1 + 1, hi⟩ : ℕ) ≤ i.1 + 1 := val_le_coe ρ ⟨i.1 + 1, hi⟩
-  have h3 : (ρ i : ℕ) ≤ (ρ ⟨i.1 + 1, hi⟩ : ℕ) :=
-    hρ (Fin.le_def.mpr (Nat.le_succ i.1))
+  have h2 : (ρ ⟨i.val + 1, hi⟩ : ℕ) ≤ i.val + 1 := val_le_coe ρ ⟨i.val + 1, hi⟩
+  have h3 : (ρ i : ℕ) ≤ (ρ ⟨i.val + 1, hi⟩ : ℕ) :=
+    hρ (Fin.le_def.mpr (Nat.le_succ i.val))
   omega
 
 /-- Subtracting a Dyck area vector `a` from the index yields a monotone inversion sequence. -/
 theorem monotone_of_isDyckAreaVec {n : ℕ} (a : DyckAreaVec n) :
-    Monotone (fun i : Fin n ↦ (ofBound (fun j : Fin n ↦ (j : ℕ) - a.1 j)
+    Monotone (fun i : Fin n ↦ (ofBound (fun j : Fin n ↦ (j : ℕ) - a.val j)
       (fun _ ↦ Nat.sub_le _ _) i : ℕ)) := by
   cases n with
   | zero => exact fun i _ _ ↦ Fin.elim0 i
@@ -82,14 +88,14 @@ theorem monotone_of_isDyckAreaVec {n : ℕ} (a : DyckAreaVec n) :
 Dyck area vectors `DyckAreaVec n`, sending `ρ` to `i ↦ i - ρ i`. -/
 def monotoneEquivDyckAreaVec (n : ℕ) :
     {ρ : InversionSequence n // Monotone (fun i : Fin n ↦ (ρ i : ℕ))} ≃ DyckAreaVec n where
-  toFun ρ := DyckAreaVec.mk (fun i : Fin n ↦ (i : ℕ) - (ρ.1 i : ℕ)) (isDyckAreaVec_sub ρ.2)
+  toFun ρ := DyckAreaVec.mk (fun i : Fin n ↦ (i : ℕ) - (ρ.val i : ℕ)) (isDyckAreaVec_sub ρ.property)
   invFun a :=
-    ⟨ofBound (fun i : Fin n ↦ (i : ℕ) - a.1 i) (fun i ↦ Nat.sub_le _ _),
+    ⟨ofBound (fun i : Fin n ↦ (i : ℕ) - a.val i) (fun i ↦ Nat.sub_le _ _),
       monotone_of_isDyckAreaVec a⟩
   left_inv ρ := Subtype.ext <| funext fun i ↦ Fin.ext <| by
     dsimp only
     rw [val_ofBound, DyckAreaVec.val_mk]
-    have hle := val_le_coe ρ.1 i
+    have hle := val_le_coe ρ.val i
     omega
   right_inv a := DyckAreaVec.ext fun i ↦ by
     dsimp only
@@ -100,11 +106,11 @@ def monotoneEquivDyckAreaVec (n : ℕ) :
 @[simp, grind =]
 theorem monotoneEquivDyckAreaVec_apply {n : ℕ}
     (ρ : {ρ : InversionSequence n // Monotone (fun i : Fin n ↦ (ρ i : ℕ))}) (i : Fin n) :
-    (monotoneEquivDyckAreaVec n ρ).1 i = (i : ℕ) - (ρ.1 i : ℕ) := rfl
+    (monotoneEquivDyckAreaVec n ρ).val i = (i : ℕ) - (ρ.val i : ℕ) := rfl
 
 @[simp, grind =]
 theorem monotoneEquivDyckAreaVec_symm_apply {n : ℕ} (a : DyckAreaVec n) (i : Fin n) :
-    (((monotoneEquivDyckAreaVec n).symm a).1 i : ℕ) = (i : ℕ) - a.1 i := rfl
+    (((monotoneEquivDyckAreaVec n).symm a).val i : ℕ) = (i : ℕ) - a.val i := rfl
 
 /-- The number of monotone (nondecreasing) inversion sequences of length `n` is `catalan n`. -/
 theorem card_monotone (n : ℕ) :

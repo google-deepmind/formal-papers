@@ -52,6 +52,11 @@ and the de Bruijn–van Aardenne-Ehrenfest–Smith–Tutte (BEST) Theorem
   `witness_double_two_cycle_best`, `witness_two_cycle_self_loop_best`,
   `witness_double_three_cycle_best`, `witness_unbalanced_root_dependence`,
   `witness_isolated_vertex_best_sharpness`)
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -372,7 +377,7 @@ def EulerianEdgeTour [Fintype E] (G : DirectedMultigraph V E) : Type _ :=
   { σ : Fin (Fintype.card E) ≃ E //
     1 ≤ Fintype.card E ∧
     ∀ t : Fin (Fintype.card E),
-      G.tgt (σ t) = G.src (σ ⟨(t.1 + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩) }
+      G.tgt (σ t) = G.src (σ ⟨(t.val + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩) }
 
 /-- Definitional expansion of `DirectedMultigraph.EulerianEdgeTour`. -/
 theorem eulerianEdgeTour_def [Fintype E] (G : DirectedMultigraph V E) :
@@ -380,13 +385,13 @@ theorem eulerianEdgeTour_def [Fintype E] (G : DirectedMultigraph V E) :
       { σ : Fin (Fintype.card E) ≃ E //
         1 ≤ Fintype.card E ∧
         ∀ t : Fin (Fintype.card E),
-          G.tgt (σ t) = G.src (σ ⟨(t.1 + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩) } :=
+          G.tgt (σ t) = G.src (σ ⟨(t.val + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩) } :=
   rfl
 
 /-- Canonical `Fintype` instance on `G.EulerianEdgeTour`. -/
 noncomputable instance instFintypeEulerianEdgeTour [Fintype E]
     (G : DirectedMultigraph V E) : Fintype G.EulerianEdgeTour :=
-  Fintype.ofInjective (fun τ : G.EulerianEdgeTour ↦ (τ.1 : Fin (Fintype.card E) → E))
+  Fintype.ofInjective (fun τ : G.EulerianEdgeTour ↦ (τ.val : Fin (Fintype.card E) → E))
     (fun _ _ h ↦ Subtype.ext (Equiv.ext (congrFun h)))
 
 /-- Multi-arc closed Eulerian vertex walks of `G`: closed vertex sequences
@@ -431,7 +436,7 @@ theorem multiArcWalkCount_eq_zero_of_sum_eq_zero [Fintype V] [DecidableEq V]
     multiArcWalkCount m = 0 := by
   have hcard : Fintype.card (Σ p : V × V, Fin (m p.1 p.2)) = 0 := by
     rw [card_edge_ofArcMult, h0]
-  have _ : IsEmpty (ofArcMult m).MultiEulerianWalk := ⟨fun w ↦ by have := w.2.1; omega⟩
+  have _ : IsEmpty (ofArcMult m).MultiEulerianWalk := ⟨fun w ↦ by have := w.property.1; omega⟩
   exact Fintype.card_eq_zero
 
 /-- When `L := ∑ u, ∑ v, m u v ≥ 1`, `multiArcWalkCount m` equals the cardinality of closed
@@ -466,38 +471,39 @@ theorem multiArcWalkCount_eq_card_of_pos [Fintype V] [DecidableEq V]
 
 private def tourToWalkFn [Fintype E] (G : DirectedMultigraph V E)
     (σ : Fin (Fintype.card E) ≃ E) (hm : 1 ≤ Fintype.card E) (i : Fin (Fintype.card E + 1)) : V :=
-  if hi : i.1 < Fintype.card E then G.src (σ ⟨i.1, hi⟩) else G.src (σ ⟨0, hm⟩)
+  if hi : i.val < Fintype.card E then G.src (σ ⟨i.val, hi⟩) else G.src (σ ⟨0, hm⟩)
 
 private theorem tourToWalkFn_castSucc [Fintype E] (G : DirectedMultigraph V E)
     (σ : Fin (Fintype.card E) ≃ E) (hm : 1 ≤ Fintype.card E) (t : Fin (Fintype.card E)) :
     tourToWalkFn G σ hm t.castSucc = G.src (σ t) := by
-  simp [tourToWalkFn, t.2]
+  simp [tourToWalkFn, t.isLt]
 
 private theorem tourToWalkFn_succ [Fintype E] (G : DirectedMultigraph V E)
     {σ : Fin (Fintype.card E) ≃ E} (hm : 1 ≤ Fintype.card E)
     (hstep : ∀ t : Fin (Fintype.card E),
-      G.tgt (σ t) = G.src (σ ⟨(t.1 + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩))
+      G.tgt (σ t) = G.src (σ ⟨(t.val + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩))
     (t : Fin (Fintype.card E)) :
     tourToWalkFn G σ hm t.succ = G.tgt (σ t) := by
   rw [hstep t]
-  by_cases hlt : t.1 + 1 < Fintype.card E
+  by_cases hlt : t.val + 1 < Fintype.card E
   · simp only [tourToWalkFn, Fin.val_succ, hlt, ↓reduceDIte]
     congr 2; exact Fin.ext (Nat.mod_eq_of_lt hlt).symm
-  · have heq : t.1 + 1 = Fintype.card E := by have := t.2; omega
+  · have heq : t.val + 1 = Fintype.card E := by have := t.isLt; omega
     simp only [tourToWalkFn, Fin.val_succ, hlt, ↓reduceDIte]
     congr 2; exact Fin.ext (by simp [heq])
 
 private def tourToWalk [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (τ : G.EulerianEdgeTour) : G.MultiEulerianWalk :=
-  ⟨tourToWalkFn G τ.1 τ.2.1, τ.2.1, by simp [tourToWalkFn, show 0 < Fintype.card E from τ.2.1],
+  ⟨tourToWalkFn G τ.val τ.property.1, τ.property.1, by simp [tourToWalkFn, show 0 < Fintype.card E
+      from τ.property.1],
     fun u v ↦ by
-      simp_rw [tourToWalkFn_castSucc, tourToWalkFn_succ G τ.2.1 τ.2.2]
+      simp_rw [tourToWalkFn_castSucc, tourToWalkFn_succ G τ.property.1 τ.property.2]
       rw [G.arcMult_eq_card_filter]
-      exact Finset.card_bij (fun t _ ↦ τ.1 t)
+      exact Finset.card_bij (fun t _ ↦ τ.val t)
         (fun t ht ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ht).2⟩)
-        (fun _ _ _ _ h ↦ τ.1.injective h)
-        (fun e he ↦ ⟨τ.1.symm e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          simpa using (Finset.mem_filter.mp he).2⟩, τ.1.apply_symm_apply e⟩)⟩
+        (fun _ _ _ _ h ↦ τ.val.injective h)
+        (fun e he ↦ ⟨τ.val.symm e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+          simpa using (Finset.mem_filter.mp he).2⟩, τ.val.apply_symm_apply e⟩)⟩
 
 private def tourFiberEquiv [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (wfn : Fin (Fintype.card E + 1) → V) (hw1 : 1 ≤ Fintype.card E)
@@ -513,17 +519,17 @@ private def tourFiberEquiv [Fintype E] [DecidableEq V] (G : DirectedMultigraph V
         ((tourToWalkFn_succ G hm hstep t).symm.trans (congrFun hw t.succ))⟩
     invFun := fun ⟨σ, hσ⟩ ↦
       ⟨⟨σ, hw1, fun t ↦ by
-        let t' : Fin (Fintype.card E) := ⟨(t.1 + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩
+        let t' : Fin (Fintype.card E) := ⟨(t.val + 1) % Fintype.card E, Nat.mod_lt _ t.pos⟩
         rw [(Prod.mk.inj (hσ t)).2, (Prod.mk.inj (hσ t')).1]
-        by_cases hlt : t.1 + 1 < Fintype.card E
+        by_cases hlt : t.val + 1 < Fintype.card E
         · congr 1; exact Fin.ext (by dsimp only [t']; exact (Nat.mod_eq_of_lt hlt).symm)
-        · have heq : t.1 + 1 = Fintype.card E := by have := t.2; omega
+        · have heq : t.val + 1 = Fintype.card E := by have := t.isLt; omega
           rw [show t'.castSucc = 0 from Fin.ext (by simp [t', heq]),
             show t.succ = Fin.last (Fintype.card E) from Fin.ext (by simp [heq]), hw0]⟩,
       Subtype.ext (funext fun i ↦ by
-        by_cases hi : i.1 < Fintype.card E
-        · simpa [tourToWalk, tourToWalkFn, hi] using (Prod.mk.inj (hσ ⟨i.1, hi⟩)).1
-        · have hilast : i = Fin.last (Fintype.card E) := Fin.ext (by simp; have := i.2; omega)
+        by_cases hi : i.val < Fintype.card E
+        · simpa [tourToWalk, tourToWalkFn, hi] using (Prod.mk.inj (hσ ⟨i.val, hi⟩)).1
+        · have hilast : i = Fin.last (Fintype.card E) := Fin.ext (by simp; have := i.isLt; omega)
           subst hilast
           have hsrc0 := (Prod.mk.inj (hσ ⟨0, hw1⟩)).1
           have hcast0 : (⟨0, hw1⟩ : Fin (Fintype.card E)).castSucc = 0 := rfl
@@ -535,20 +541,20 @@ private def fiberPreservingEquiv {α β γ : Type*} (f : α → β) (g : γ → 
     { σ : α ≃ γ // ∀ a, g (σ a) = f a } ≃
       ∀ b : β, { a : α // f a = b } ≃ { c : γ // g c = b } where
   toFun σ b :=
-    { toFun := fun a ↦ ⟨σ.1 a.1, (σ.2 a.1).trans a.2⟩
-      invFun := fun c ↦ ⟨σ.1.symm c.1, by rw [← σ.2, σ.1.apply_symm_apply, c.2]⟩
-      left_inv := fun a ↦ Subtype.ext (σ.1.symm_apply_apply a.1)
-      right_inv := fun c ↦ Subtype.ext (σ.1.apply_symm_apply c.1) }
+    { toFun := fun a ↦ ⟨σ.val a.val, (σ.property a.val).trans a.property⟩
+      invFun := fun c ↦ ⟨σ.val.symm c.val, by rw [← σ.property, σ.val.apply_symm_apply, c.property]⟩
+      left_inv := fun a ↦ Subtype.ext (σ.val.symm_apply_apply a.val)
+      right_inv := fun c ↦ Subtype.ext (σ.val.apply_symm_apply c.val) }
   invFun φ :=
-    ⟨{ toFun := fun a ↦ (φ (f a) ⟨a, rfl⟩).1, invFun := fun c ↦ ((φ (g c)).symm ⟨c, rfl⟩).1
+    ⟨{ toFun := fun a ↦ (φ (f a) ⟨a, rfl⟩).val, invFun := fun c ↦ ((φ (g c)).symm ⟨c, rfl⟩).val
        left_inv := fun a ↦ by
          dsimp only; have htr : ∀ {c : γ} {b₂ : β} (hb : g c = b₂),
-             ((φ (g c)).symm ⟨c, rfl⟩).1 = ((φ b₂).symm ⟨c, hb⟩).1 := by rintro _ _ rfl; rfl
-         rw [htr (φ (f a) ⟨a, rfl⟩).2]; simp
+             ((φ (g c)).symm ⟨c, rfl⟩).val = ((φ b₂).symm ⟨c, hb⟩).val := by rintro _ _ rfl; rfl
+         rw [htr (φ (f a) ⟨a, rfl⟩).property]; simp
        right_inv := fun c ↦ by
          dsimp only; have htr : ∀ {a : α} {b₂ : β} (hb : f a = b₂),
-             (φ (f a) ⟨a, rfl⟩).1 = (φ b₂ ⟨a, hb⟩).1 := by rintro _ _ rfl; rfl
-         rw [htr ((φ (g c)).symm ⟨c, rfl⟩).2]; simp }, fun a ↦ (φ (f a) ⟨a, rfl⟩).2⟩
+             (φ (f a) ⟨a, rfl⟩).val = (φ b₂ ⟨a, hb⟩).val := by rintro _ _ rfl; rfl
+         rw [htr ((φ (g c)).symm ⟨c, rfl⟩).property]; simp }, fun a ↦ (φ (f a) ⟨a, rfl⟩).property⟩
   left_inv _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
   right_inv φ := funext fun b ↦ Equiv.ext fun ⟨a, ha⟩ ↦ by subst ha; rfl
 
@@ -602,37 +608,38 @@ variable {V E : Type*}
 private def pinnedEquiv {α β : Type*} [DecidableEq α] [DecidableEq β] (a₀ : α) (b₀ : β) :
     { f : α ≃ β // f a₀ = b₀ } ≃ ({ a : α // a ≠ a₀ } ≃ { b : β // b ≠ b₀ }) where
   toFun f :=
-    { toFun := fun a ↦ ⟨f.1 a.1, fun h ↦ a.2 (f.1.injective (h.trans f.2.symm))⟩
-      invFun := fun b ↦ ⟨f.1.symm b.1, fun h ↦ b.2 (by rw [← f.1.apply_symm_apply b.1, h, f.2])⟩
-      left_inv := fun a ↦ Subtype.ext (f.1.symm_apply_apply a.1)
-      right_inv := fun b ↦ Subtype.ext (f.1.apply_symm_apply b.1) }
+    { toFun := fun a ↦ ⟨f.val a.val, fun h ↦ a.property (f.val.injective (h.trans f.property.symm))⟩
+      invFun := fun b ↦ ⟨f.val.symm b.val, fun h ↦ b.property
+          (by rw [← f.val.apply_symm_apply b.val, h, f.property])⟩
+      left_inv := fun a ↦ Subtype.ext (f.val.symm_apply_apply a.val)
+      right_inv := fun b ↦ Subtype.ext (f.val.apply_symm_apply b.val) }
   invFun g :=
-    ⟨{ toFun := fun a ↦ if ha : a = a₀ then b₀ else (g ⟨a, ha⟩).1
-       invFun := fun b ↦ if hb : b = b₀ then a₀ else (g.symm ⟨b, hb⟩).1
+    ⟨{ toFun := fun a ↦ if ha : a = a₀ then b₀ else (g ⟨a, ha⟩).val
+       invFun := fun b ↦ if hb : b = b₀ then a₀ else (g.symm ⟨b, hb⟩).val
        left_inv := fun a ↦ by
          by_cases ha : a = a₀ <;> [subst ha; skip]
          · simp
-         · simp only [ha, ↓reduceDIte, (g ⟨a, ha⟩).2]
+         · simp only [ha, ↓reduceDIte, (g ⟨a, ha⟩).property]
            exact congrArg Subtype.val (g.symm_apply_apply ⟨a, ha⟩)
        right_inv := fun b ↦ by
          by_cases hb : b = b₀ <;> [subst hb; skip]
          · simp
-         · simp only [hb, ↓reduceDIte, (g.symm ⟨b, hb⟩).2]
+         · simp only [hb, ↓reduceDIte, (g.symm ⟨b, hb⟩).property]
            exact congrArg Subtype.val (g.apply_symm_apply ⟨b, hb⟩) }, by simp⟩
   left_inv f := Subtype.ext (Equiv.ext fun a ↦ by
     by_cases ha : a = a₀
-    · subst ha; simp [f.2]
+    · subst ha; simp [f.property]
     · simp [ha])
-  right_inv g := Equiv.ext fun a ↦ Subtype.ext (by simp [a.2])
+  right_inv g := Equiv.ext fun a ↦ Subtype.ext (by simp [a.property])
 
 private theorem card_pinnedEquiv {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β] (hcard : Fintype.card α = Fintype.card β) (a₀ : α) (b₀ : β) :
     Fintype.card { f : α ≃ β // f a₀ = b₀ } = (Fintype.card α - 1).factorial := by
   rw [Fintype.card_congr (pinnedEquiv a₀ b₀)]
   have h1a : Fintype.card { a : α // a = a₀ } = 1 :=
-    Fintype.card_eq_one_iff.mpr ⟨⟨a₀, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+    Fintype.card_eq_one_iff.mpr ⟨⟨a₀, rfl⟩, fun x ↦ Subtype.ext x.property⟩
   have h1b : Fintype.card { b : β // b = b₀ } = 1 :=
-    Fintype.card_eq_one_iff.mpr ⟨⟨b₀, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+    Fintype.card_eq_one_iff.mpr ⟨⟨b₀, rfl⟩, fun x ↦ Subtype.ext x.property⟩
   have hca : Fintype.card { a : α // a ≠ a₀ } = Fintype.card α - 1 := by
     rw [Fintype.card_subtype_compl, h1a]
   have hcb : Fintype.card { b : β // b ≠ b₀ } = Fintype.card α - 1 := by
@@ -643,9 +650,9 @@ private theorem card_pinnedEquiv {α β : Type*} [Fintype α] [Fintype β]
 private abbrev LocalExitSystem [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E) (e₀ : E) (hpos : ∀ v : V, 0 < G.outdeg v) :=
   { L : ∀ v : V, Fin (G.outdeg v) ≃ G.outEdges v //
-    (L (G.src e₀) ⟨0, hpos (G.src e₀)⟩).1 = e₀ ∧
+    (L (G.src e₀) ⟨0, hpos (G.src e₀)⟩).val = e₀ ∧
     G.IsAcyclicChoice (G.src e₀) (fun v ↦
-      (L v.1 ⟨G.outdeg v.1 - 1, Nat.sub_lt (hpos v.1) zero_lt_one⟩).1) }
+      (L v.val ⟨G.outdeg v.val - 1, Nat.sub_lt (hpos v.val) zero_lt_one⟩).val) }
 
 private theorem card_localExitSystem [Fintype V] [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E) (e₀ : E) (hpos : ∀ v : V, 0 < G.outdeg v) :
@@ -654,7 +661,8 @@ private theorem card_localExitSystem [Fintype V] [Fintype E] [DecidableEq V]
   classical
   let r := G.src e₀
   let proj : LocalExitSystem G e₀ hpos → { φ : {v : V // v ≠ r} → E // G.IsAcyclicChoice r φ } :=
-    fun L ↦ ⟨fun v ↦ (L.1 v.1 ⟨G.outdeg v.1 - 1, Nat.sub_lt (hpos v.1) zero_lt_one⟩).1, L.2.2⟩
+    fun L ↦ ⟨fun v ↦ (L.val v.val ⟨G.outdeg v.val -
+        1, Nat.sub_lt (hpos v.val) zero_lt_one⟩).val, L.property.2⟩
   rw [Fintype.card_congr (Equiv.sigmaFiberEquiv proj).symm, Fintype.card_sigma]
   have hfib : ∀ φ : { φ : {v : V // v ≠ r} → E // G.IsAcyclicChoice r φ },
       Fintype.card { L : LocalExitSystem G e₀ hpos // proj L = φ } =
@@ -662,21 +670,23 @@ private theorem card_localExitSystem [Fintype V] [Fintype E] [DecidableEq V]
     let idx : ∀ v : V, Fin (G.outdeg v) := fun v ↦
       if v = r then ⟨0, hpos v⟩ else ⟨G.outdeg v - 1, Nat.sub_lt (hpos v) zero_lt_one⟩
     let pin : ∀ v : V, G.outEdges v := fun v ↦ if hv : v = r then
-      ⟨e₀, (G.mem_outEdges v e₀).mpr hv.symm⟩ else ⟨φ.1 ⟨v, hv⟩, (G.mem_outEdges v _).mpr (φ.2.1 _)⟩
+      ⟨e₀, (G.mem_outEdges v e₀).mpr hv.symm⟩ else ⟨φ.val ⟨v, hv⟩, (G.mem_outEdges v _).mpr
+          (φ.property.1 _)⟩
     let eqv : { L : LocalExitSystem G e₀ hpos // proj L = φ } ≃
         ∀ v : V, { f : Fin (G.outdeg v) ≃ G.outEdges v // f (idx v) = pin v } :=
-      { toFun := fun ⟨L, hL⟩ v ↦ ⟨L.1 v, by
+      { toFun := fun ⟨L, hL⟩ v ↦ ⟨L.val v, by
           by_cases hv : v = r
-          · subst hv; exact Subtype.ext (by simpa [idx, pin] using L.2.1)
+          · subst hv; exact Subtype.ext (by simpa [idx, pin] using L.property.1)
           · have hφ := congrFun (congrArg Subtype.val hL) ⟨v, hv⟩
             exact Subtype.ext (by simpa [idx, pin, hv, proj] using hφ)⟩
         invFun := fun F ↦
-          have hr : ((F r).1 ⟨0, hpos r⟩).1 = e₀ :=
-            by simpa [idx, pin, r] using congrArg Subtype.val (F r).2
+          have hr : ((F r).val ⟨0, hpos r⟩).val = e₀ :=
+            by simpa [idx, pin, r] using congrArg Subtype.val (F r).property
           have hφ_eq : (fun v : {v : V // v ≠ r} ↦
-              ((F v.1).1 ⟨G.outdeg v.1 - 1, Nat.sub_lt (hpos v.1) zero_lt_one⟩).1) = φ.1 :=
-            funext fun ⟨v, hv⟩ ↦ by simpa [idx, pin, hv] using congrArg Subtype.val (F v).2
-          ⟨⟨fun v ↦ (F v).1, hr, hφ_eq.symm ▸ φ.2⟩, Subtype.ext hφ_eq⟩
+              ((F v.val).val ⟨G.outdeg v.val - 1, Nat.sub_lt (hpos v.val) zero_lt_one⟩).val) =
+                  φ.val :=
+            funext fun ⟨v, hv⟩ ↦ by simpa [idx, pin, hv] using congrArg Subtype.val (F v).property
+          ⟨⟨fun v ↦ (F v).val, hr, hφ_eq.symm ▸ φ.property⟩, Subtype.ext hφ_eq⟩
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ funext fun _ ↦ Subtype.ext rfl }
     rw [Fintype.card_congr eqv, Fintype.card_pi]
@@ -692,7 +702,7 @@ private def rotorState [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) 
   | 0 => (r, fun _ ↦ 0)
   | n + 1 =>
     if h : (rotorState G r L n).2 (rotorState G r L n).1 < G.outdeg (rotorState G r L n).1 then
-      (G.tgt (L (rotorState G r L n).1 ⟨(rotorState G r L n).2 (rotorState G r L n).1, h⟩).1,
+      (G.tgt (L (rotorState G r L n).1 ⟨(rotorState G r L n).2 (rotorState G r L n).1, h⟩).val,
         Function.update (rotorState G r L n).2 (rotorState G r L n).1
           ((rotorState G r L n).2 (rotorState G r L n).1 + 1))
     else rotorState G r L n
@@ -700,13 +710,13 @@ private def rotorState [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) 
 private def rotorEdge [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (r : V) (e₀ : E)
     (L : ∀ v : V, Fin (G.outdeg v) ≃ G.outEdges v) (n : ℕ) : E :=
   if h : (rotorState G r L n).2 (rotorState G r L n).1 < G.outdeg (rotorState G r L n).1 then
-    (L (rotorState G r L n).1 ⟨(rotorState G r L n).2 (rotorState G r L n).1, h⟩).1 else e₀
+    (L (rotorState G r L n).1 ⟨(rotorState G r L n).2 (rotorState G r L n).1, h⟩).val else e₀
 
 private theorem rotorEdge_of_lt [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (r : V) (e₀ : E) (L : ∀ v : V, Fin (G.outdeg v) ≃ G.outEdges v) {n : ℕ}
     (h : (rotorState G r L n).2 (rotorState G r L n).1 < G.outdeg (rotorState G r L n).1) :
     rotorEdge G r e₀ L n =
-      (L (rotorState G r L n).1 ⟨(rotorState G r L n).2 (rotorState G r L n).1, h⟩).1 := by
+      (L (rotorState G r L n).1 ⟨(rotorState G r L n).2 (rotorState G r L n).1, h⟩).val := by
   dsimp only [rotorEdge]; simp only [h, ↓reduceDIte]
 
 private theorem rotorState_succ_fst_of_lt [Fintype E] [DecidableEq V]
@@ -731,9 +741,10 @@ private theorem rotorState_succ_snd_of_lt [Fintype E] [DecidableEq V]
 private theorem localOrder_val_inj [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (L : ∀ v : V, Fin (G.outdeg v) ≃ G.outEdges v)
     {v₁ v₂ : V} {i₁ : Fin (G.outdeg v₁)} {i₂ : Fin (G.outdeg v₂)}
-    (heq : (L v₁ i₁).1 = (L v₂ i₂).1) : v₁ = v₂ ∧ i₁.1 = i₂.1 := by
+    (heq : (L v₁ i₁).val = (L v₂ i₂).val) : v₁ = v₂ ∧ i₁.val = i₂.val := by
   have hv : v₁ = v₂ := by
-    rw [← (G.mem_outEdges v₁ _).mp (L v₁ i₁).2, heq, (G.mem_outEdges v₂ _).mp (L v₂ i₂).2]
+    rw [← (G.mem_outEdges v₁ _).mp (L v₁ i₁).property, heq, (G.mem_outEdges v₂ _).mp
+        (L v₂ i₂).property]
   subst hv
   exact ⟨rfl, congrArg Fin.val ((L v₁).injective (Subtype.ext heq))⟩
 
@@ -845,7 +856,7 @@ private theorem rotorState_inCount_lt_indeg_of_unused [Fintype E] [DecidableEq V
     (G : DirectedMultigraph V E) (r : V) (e₀ : E)
     (L : ∀ v : V, Fin (G.outdeg v) ≃ G.outEdges v) (hpos : ∀ v : V, 0 < G.outdeg v)
     (n : ℕ) {x v : V} (hcnt : (rotorState G r L n).2 x < G.outdeg x)
-    (htgt : G.tgt (L x ⟨G.outdeg x - 1, Nat.sub_lt (hpos x) zero_lt_one⟩).1 = v) :
+    (htgt : G.tgt (L x ⟨G.outdeg x - 1, Nat.sub_lt (hpos x) zero_lt_one⟩).val = v) :
     ((Finset.range n).filter fun k ↦
       (rotorState G r L k).2 (rotorState G r L k).1 < G.outdeg (rotorState G r L k).1 ∧
       G.tgt (rotorEdge G r e₀ L k) = v).card + 1 ≤ G.indeg v := by
@@ -853,7 +864,7 @@ private theorem rotorState_inCount_lt_indeg_of_unused [Fintype E] [DecidableEq V
   let S := (Finset.range n).filter fun k ↦
     (rotorState G r L k).2 (rotorState G r L k).1 < G.outdeg (rotorState G r L k).1 ∧
     G.tgt (rotorEdge G r e₀ L k) = v
-  let elast : E := (L x ⟨G.outdeg x - 1, Nat.sub_lt (hpos x) zero_lt_one⟩).1
+  let elast : E := (L x ⟨G.outdeg x - 1, Nat.sub_lt (hpos x) zero_lt_one⟩).val
   have hinj : Set.InjOn (rotorEdge G r e₀ L) S := (rotorEdge_injOn G r e₀ L n).mono fun k hk ↦ by
     simp only [S, Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at hk ⊢; exact ⟨hk.1, hk.2.1⟩
   have hnotMem : elast ∉ S.image (rotorEdge G r e₀ L) := by
@@ -877,66 +888,68 @@ private theorem rotorState_active_and_closed [Finite V] [Fintype E] [DecidableEq
     {G : DirectedMultigraph V E} (hbal : G.IsBalanced) (hpos : ∀ v : V, 0 < G.outdeg v)
     (e₀ : E) (L : LocalExitSystem G e₀ hpos) :
     (∀ n < Fintype.card E,
-      (rotorState G (G.src e₀) L.1 n).2 (rotorState G (G.src e₀) L.1 n).1 <
-        G.outdeg (rotorState G (G.src e₀) L.1 n).1) ∧
-    (rotorState G (G.src e₀) L.1 (Fintype.card E)).1 = G.src e₀ := by
+      (rotorState G (G.src e₀) L.val n).2 (rotorState G (G.src e₀) L.val n).1 <
+        G.outdeg (rotorState G (G.src e₀) L.val n).1) ∧
+    (rotorState G (G.src e₀) L.val (Fintype.card E)).1 = G.src e₀ := by
   let _ : Fintype V := Fintype.ofFinite V
   let r := G.src e₀
   let φ : {v : V // v ≠ r} → E := fun v ↦
-    (L.1 v.1 ⟨G.outdeg v.1 - 1, Nat.sub_lt (hpos v.1) zero_lt_one⟩).1
-  have hur_of_eq : ∀ n, (rotorState G r L.1 n).2 (rotorState G r L.1 n).1 =
-      G.outdeg (rotorState G r L.1 n).1 → (rotorState G r L.1 n).1 = r := fun n hcnt_eq ↦ by
+    (L.val v.val ⟨G.outdeg v.val - 1, Nat.sub_lt (hpos v.val) zero_lt_one⟩).val
+  have hur_of_eq : ∀ n, (rotorState G r L.val n).2 (rotorState G r L.val n).1 =
+      G.outdeg (rotorState G r L.val n).1 → (rotorState G r L.val n).1 = r := fun n hcnt_eq ↦ by
     by_contra hne
-    have hbal_eq := rotorState_balance G r e₀ L.1 n (rotorState G r L.1 n).1
-    have hin_le := rotorState_inCount_le_indeg G r e₀ L.1 n (rotorState G r L.1 n).1
-    have hdeg := hbal (rotorState G r L.1 n).1
-    have hne' : r ≠ (rotorState G r L.1 n).1 := Ne.symm hne
+    have hbal_eq := rotorState_balance G r e₀ L.val n (rotorState G r L.val n).1
+    have hin_le := rotorState_inCount_le_indeg G r e₀ L.val n (rotorState G r L.val n).1
+    have hdeg := hbal (rotorState G r L.val n).1
+    have hne' : r ≠ (rotorState G r L.val n).1 := Ne.symm hne
     simp only [↓reduceIte, hne'] at hbal_eq; omega
   have hsum_cnt : ∀ n, (∀ k < n,
-      (rotorState G r L.1 k).2 (rotorState G r L.1 k).1 < G.outdeg (rotorState G r L.1 k).1) →
-      ∑ v : V, (rotorState G r L.1 n).2 v = n := fun n hall ↦ by
-    simp_rw [rotorState_cnt_eq_card G r L.1 n]
+      (rotorState G r L.val k).2 (rotorState G r L.val k).1 < G.outdeg (rotorState G r L.val k).1) →
+      ∑ v : V, (rotorState G r L.val n).2 v = n := fun n hall ↦ by
+    simp_rw [rotorState_cnt_eq_card G r L.val n]
     have hfilt : ∀ v : V, ((Finset.range n).filter fun k ↦
-        (rotorState G r L.1 k).2 (rotorState G r L.1 k).1 <
-          G.outdeg (rotorState G r L.1 k).1 ∧ (rotorState G r L.1 k).1 = v) =
-        (Finset.range n).filter (fun k ↦ (rotorState G r L.1 k).1 = v) := fun v ↦ by
+        (rotorState G r L.val k).2 (rotorState G r L.val k).1 <
+          G.outdeg (rotorState G r L.val k).1 ∧ (rotorState G r L.val k).1 = v) =
+        (Finset.range n).filter (fun k ↦ (rotorState G r L.val k).1 = v) := fun v ↦ by
       ext k; simp only [Finset.mem_filter, Finset.mem_range]
       exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hall k h.1, h.2⟩⟩
     simp_rw [hfilt]
     simpa using (Finset.card_eq_sum_card_fiberwise
-      (f := fun k ↦ (rotorState G r L.1 k).1) (s := Finset.range n) (t := Finset.univ)
+      (f := fun k ↦ (rotorState G r L.val k).1) (s := Finset.range n) (t := Finset.univ)
       (fun _ _ ↦ Finset.mem_univ _)).symm
   have hact_all : ∀ n < Fintype.card E,
-      (rotorState G r L.1 n).2 (rotorState G r L.1 n).1 < G.outdeg (rotorState G r L.1 n).1 := by
+      (rotorState G r L.val n).2 (rotorState G r L.val n).1 < G.outdeg
+          (rotorState G r L.val n).1 := by
     intro n; induction n using Nat.strong_induction_on with
     | ind n ih =>
       intro hn; by_contra hnot
-      have hcnt_eq := le_antisymm (rotorState_cnt_le_outdeg G r L.1 n _) (Nat.not_lt.mp hnot)
+      have hcnt_eq := le_antisymm (rotorState_cnt_le_outdeg G r L.val n _) (Nat.not_lt.mp hnot)
       have hur := hur_of_eq n hcnt_eq
-      have hcnt_r : (rotorState G r L.1 n).2 r = G.outdeg r := by rw [hur] at hcnt_eq; exact hcnt_eq
+      have hcnt_r : (rotorState G r L.val n).2 r = G.outdeg r := by
+          rw [hur] at hcnt_eq; exact hcnt_eq
       have hfull_reach : ∀ z : V,
           Relation.ReflTransGen (fun x y ↦ ∃ hx : x ≠ r, G.tgt (φ ⟨x, hx⟩) = y) z r →
-          (rotorState G r L.1 n).2 z = G.outdeg z := fun z hz ↦ by
+          (rotorState G r L.val n).2 z = G.outdeg z := fun z hz ↦ by
         induction hz using Relation.ReflTransGen.head_induction_on with
         | refl => exact hcnt_r
         | @head x y hxy _ ihy =>
           rcases hxy with ⟨hx, htgt⟩; by_contra hne_x
-          have hlt_x := lt_of_le_of_ne (rotorState_cnt_le_outdeg G r L.1 n x) hne_x
-          have hin_lt := rotorState_inCount_lt_indeg_of_unused G r e₀ L.1 hpos n hlt_x htgt
-          have hbal_y := rotorState_balance G r e₀ L.1 n y; rw [hur] at hbal_y
+          have hlt_x := lt_of_le_of_ne (rotorState_cnt_le_outdeg G r L.val n x) hne_x
+          have hin_lt := rotorState_inCount_lt_indeg_of_unused G r e₀ L.val hpos n hlt_x htgt
+          have hbal_y := rotorState_balance G r e₀ L.val n y; rw [hur] at hbal_y
           have hdeg_y := hbal y; omega
-      have hfull_all : ∀ z : V, (rotorState G r L.1 n).2 z = G.outdeg z := fun z ↦
-        if hzr : z = r then hzr ▸ hcnt_r else hfull_reach z (L.2.2.2 ⟨z, hzr⟩)
+      have hfull_all : ∀ z : V, (rotorState G r L.val n).2 z = G.outdeg z := fun z ↦
+        if hzr : z = r then hzr ▸ hcnt_r else hfull_reach z (L.property.2.2 ⟨z, hzr⟩)
       have hsum_n := hsum_cnt n fun k hk ↦ ih k hk (hk.trans hn)
       simp_rw [hfull_all, G.sum_outdeg_eq_card] at hsum_n; omega
   refine ⟨hact_all, hur_of_eq (Fintype.card E) ?_⟩
-  have hsum_m : ∑ v : V, (rotorState G r L.1 (Fintype.card E)).2 v = ∑ v : V, G.outdeg v := by
+  have hsum_m : ∑ v : V, (rotorState G r L.val (Fintype.card E)).2 v = ∑ v : V, G.outdeg v := by
     rw [hsum_cnt _ hact_all, G.sum_outdeg_eq_card]
-  exact (Finset.sum_eq_sum_iff_of_le fun u _ ↦ rotorState_cnt_le_outdeg G r L.1 _ u).mp
+  exact (Finset.sum_eq_sum_iff_of_le fun u _ ↦ rotorState_cnt_le_outdeg G r L.val _ u).mp
     hsum_m _ (Finset.mem_univ _)
 
 private theorem card_filter_lt_orderEmbOfFin {m d : ℕ} (S : Finset (Fin m)) (hS : S.card = d)
-    (j : Fin d) : (S.filter fun s ↦ s < S.orderEmbOfFin hS j).card = j.1 := by
+    (j : Fin d) : (S.filter fun s ↦ s < S.orderEmbOfFin hS j).card = j.val := by
   let emb := S.orderEmbOfFin hS
   have h1 : (Finset.univ.filter fun i : Fin d ↦ i < j).card =
       (S.filter fun s ↦ s < emb j).card := by
@@ -948,9 +961,9 @@ private theorem card_filter_lt_orderEmbOfFin {m d : ℕ} (S : Finset (Fin m)) (h
     rcases Finset.mem_map.mp (by simpa [emb] using hsS : s ∈ Finset.univ.map emb.toEmbedding) with
       ⟨i, _, rfl⟩
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, emb.lt_iff_lt.mp hslt⟩, rfl⟩
-  have h2 : (Finset.univ.filter fun i : Fin d ↦ i < j).card = (Finset.range j.1).card :=
-    Finset.card_bij (fun i _ ↦ i.1) (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
-      (fun _ _ _ _ h ↦ Fin.ext h) fun k hk ↦ ⟨⟨k, (Finset.mem_range.mp hk).trans j.2⟩,
+  have h2 : (Finset.univ.filter fun i : Fin d ↦ i < j).card = (Finset.range j.val).card :=
+    Finset.card_bij (fun i _ ↦ i.val) (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
+      (fun _ _ _ _ h ↦ Fin.ext h) fun k hk ↦ ⟨⟨k, (Finset.mem_range.mp hk).trans j.isLt⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hk⟩, rfl⟩
   rw [← h1, h2, Finset.card_range]
 
@@ -971,7 +984,7 @@ private theorem le_orderEmbOfFin_last {m d : ℕ} (hd : 0 < d) (S : Finset (Fin 
   let emb := S.orderEmbOfFin hS
   rcases Finset.mem_map.mp (by simpa [emb] using hs : s ∈ Finset.univ.map emb.toEmbedding) with
     ⟨i, _, rfl⟩
-  exact emb.le_iff_le.mpr (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))
+  exact emb.le_iff_le.mpr (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))
 
 private def tourTimesAt [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (σ : Fin (Fintype.card E) ≃ E) (v : V) : Finset (Fin (Fintype.card E)) :=
@@ -1000,123 +1013,128 @@ private noncomputable def tourLocalOrder [Fintype E] [DecidableEq V]
 
 private theorem tourLocalOrder_apply_val [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E) (σ : Fin (Fintype.card E) ≃ E) (v : V) (j : Fin (G.outdeg v)) :
-    (tourLocalOrder G σ v j).1 =
+    (tourLocalOrder G σ v j).val =
       σ ((tourTimesAt G σ v).orderEmbOfFin (card_tourTimesAt G σ v) j) := rfl
 
 private noncomputable def tourToLocalExit [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E) (hpos : ∀ v : V, 0 < G.outdeg v) (e₀ : E)
-    (hm : 1 ≤ Fintype.card E) (τ : { τ : G.EulerianEdgeTour // τ.1 ⟨0, hm⟩ = e₀ }) :
+    (hm : 1 ≤ Fintype.card E) (τ : { τ : G.EulerianEdgeTour // τ.val ⟨0, hm⟩ = e₀ }) :
     LocalExitSystem G e₀ hpos := by
   let m := Fintype.card E; let r := G.src e₀
-  refine ⟨tourLocalOrder G τ.1.1, ?_, ?_⟩
-  · have h0mem : (⟨0, hm⟩ : Fin m) ∈ tourTimesAt G τ.1.1 r :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [τ.2]⟩
+  refine ⟨tourLocalOrder G τ.val.val, ?_, ?_⟩
+  · have h0mem : (⟨0, hm⟩ : Fin m) ∈ tourTimesAt G τ.val.val r :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [τ.property]⟩
     rw [tourLocalOrder_apply_val,
-      orderEmbOfFin_zero_eq_zero hm (hpos r) _ (card_tourTimesAt G τ.1.1 r) h0mem, τ.2]
-  · refine ⟨fun v ↦ (G.mem_outEdges v.1 _).mp (tourLocalOrder G τ.1.1 v.1 _).2, fun v ↦ ?_⟩
+      orderEmbOfFin_zero_eq_zero hm (hpos r) _ (card_tourTimesAt G τ.val.val r) h0mem, τ.property]
+  · refine ⟨fun v ↦ (G.mem_outEdges v.val _).mp
+      (tourLocalOrder G τ.val.val v.val _).property, fun v ↦ ?_⟩
     let tmax : ∀ x : V, Fin m := fun x ↦
-      (tourTimesAt G τ.1.1 x).orderEmbOfFin (card_tourTimesAt G τ.1.1 x)
+      (tourTimesAt G τ.val.val x).orderEmbOfFin (card_tourTimesAt G τ.val.val x)
         ⟨G.outdeg x - 1, Nat.sub_lt (hpos x) zero_lt_one⟩
-    suffices hsuff : ∀ k : ℕ, ∀ u : {v : V // v ≠ r}, m - (tmax u.1).1 ≤ k →
-        Relation.ReflTransGen (fun x y ↦ ∃ hx : x ≠ r, G.tgt (τ.1.1 (tmax x)) = y) u.1 r from
-      hsuff (m - (tmax v.1).1) v le_rfl
+    suffices hsuff : ∀ k : ℕ, ∀ u : {v : V // v ≠ r}, m - (tmax u.val).val ≤ k →
+        Relation.ReflTransGen (fun x y ↦ ∃ hx : x ≠ r, G.tgt (τ.val.val (tmax x)) = y) u.val r from
+      hsuff (m - (tmax v.val).val) v le_rfl
     intro k; induction k with
-    | zero => intro u hk; have := (tmax u.1).2; omega
+    | zero => intro u hk; have := (tmax u.val).isLt; omega
     | succ k ih =>
-      intro u hk; let w := G.tgt (τ.1.1 (tmax u.1))
+      intro u hk; let w := G.tgt (τ.val.val (tmax u.val))
       by_cases hwr : w = r
-      · exact Relation.ReflTransGen.single ⟨u.2, hwr⟩
-      · have hstep_u := τ.1.2.2 (tmax u.1)
-        have hlt_m1 : (tmax u.1).1 + 1 < m := by
-          by_contra hge; have heq : (tmax u.1).1 + 1 = m := by omega
-          have hfin : (⟨((tmax u.1).1 + 1) % m, Nat.mod_lt _ (tmax u.1).pos⟩ : Fin m) = ⟨0, hm⟩ :=
+      · exact Relation.ReflTransGen.single ⟨u.property, hwr⟩
+      · have hstep_u := τ.val.property.2 (tmax u.val)
+        have hlt_m1 : (tmax u.val).val + 1 < m := by
+          by_contra hge; have heq : (tmax u.val).val + 1 = m := by omega
+          have hfin : (⟨((tmax u.val).val + 1) % m, Nat.mod_lt _ (tmax u.val).pos⟩ : Fin m) =
+              ⟨0, hm⟩ :=
             Fin.ext (by simp [heq])
-          exact hwr (by dsimp only [w]; rw [hstep_u, hfin, τ.2])
-        let tnext : Fin m := ⟨(tmax u.1).1 + 1, hlt_m1⟩
-        have hmem_w : tnext ∈ tourTimesAt G τ.1.1 w := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          have hfin : (⟨((tmax u.1).1 + 1) % m, Nat.mod_lt _ (tmax u.1).pos⟩ : Fin m) = tnext :=
+          exact hwr (by dsimp only [w]; rw [hstep_u, hfin, τ.property])
+        let tnext : Fin m := ⟨(tmax u.val).val + 1, hlt_m1⟩
+        have hmem_w : tnext ∈ tourTimesAt G τ.val.val w :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+          have hfin : (⟨((tmax u.val).val + 1) % m, Nat.mod_lt _ (tmax u.val).pos⟩ : Fin m) =
+              tnext :=
             Fin.ext (Nat.mod_eq_of_lt hlt_m1)
           rw [← hfin, ← hstep_u]⟩
-        have hstrict : (tmax u.1).1 < (tmax w).1 := lt_of_lt_of_le (Nat.lt_succ_self _)
-          (Fin.le_def.mp (le_orderEmbOfFin_last (hpos w) _ (card_tourTimesAt G τ.1.1 w) hmem_w))
-        exact Relation.ReflTransGen.head ⟨u.2, rfl⟩
-          (ih ⟨w, hwr⟩ (by dsimp only; have := (tmax w).2; omega))
+        have hstrict : (tmax u.val).val < (tmax w).val := lt_of_lt_of_le (Nat.lt_succ_self _)
+          (Fin.le_def.mp (le_orderEmbOfFin_last (hpos w) _ (card_tourTimesAt G τ.val.val w) hmem_w))
+        exact Relation.ReflTransGen.head ⟨u.property, rfl⟩
+          (ih ⟨w, hwr⟩ (by dsimp only; have := (tmax w).isLt; omega))
 
 private noncomputable def localExitToTour [Finite V] [Fintype E] [DecidableEq V]
     {G : DirectedMultigraph V E} (hbal : G.IsBalanced) (hpos : ∀ v : V, 0 < G.outdeg v)
     (e₀ : E) (hm : 1 ≤ Fintype.card E) (L : LocalExitSystem G e₀ hpos) :
-    { τ : G.EulerianEdgeTour // τ.1 ⟨0, hm⟩ = e₀ } := by
+    { τ : G.EulerianEdgeTour // τ.val ⟨0, hm⟩ = e₀ } := by
   classical
   let m := Fintype.card E; let r := G.src e₀
   have hmain := rotorState_active_and_closed hbal hpos e₀ L
-  let f : Fin m → E := fun t ↦ rotorEdge G r e₀ L.1 t.1
-  have hinj : Function.Injective f := fun t₁ t₂ h ↦ Fin.ext <| rotorEdge_injOn G r e₀ L.1 m
-    (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t₁.2, hmain.1 t₁.1 t₁.2⟩)
-    (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t₂.2, hmain.1 t₂.1 t₂.2⟩) h
+  let f : Fin m → E := fun t ↦ rotorEdge G r e₀ L.val t.val
+  have hinj : Function.Injective f := fun t₁ t₂ h ↦ Fin.ext <| rotorEdge_injOn G r e₀ L.val m
+    (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t₁.isLt, hmain.1 t₁.val t₁.isLt⟩)
+    (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t₂.isLt, hmain.1 t₂.val t₂.isLt⟩) h
   refine ⟨⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
       ⟨hinj, Fintype.card_fin m⟩), hm, fun t ↦ ?_⟩, ?_⟩
-  · have hu_succ := rotorState_succ_fst_of_lt G r e₀ L.1 (hmain.1 t.1 t.2)
-    change G.tgt (f t) = G.src (f ⟨(t.1 + 1) % m, Nat.mod_lt _ t.pos⟩)
-    by_cases hlt : t.1 + 1 < m
-    · have hfin : (⟨(t.1 + 1) % m, Nat.mod_lt _ t.pos⟩ : Fin m) = ⟨t.1 + 1, hlt⟩ :=
+  · have hu_succ := rotorState_succ_fst_of_lt G r e₀ L.val (hmain.1 t.val t.isLt)
+    change G.tgt (f t) = G.src (f ⟨(t.val + 1) % m, Nat.mod_lt _ t.pos⟩)
+    by_cases hlt : t.val + 1 < m
+    · have hfin : (⟨(t.val + 1) % m, Nat.mod_lt _ t.pos⟩ : Fin m) = ⟨t.val + 1, hlt⟩ :=
         Fin.ext (Nat.mod_eq_of_lt hlt)
-      rw [hfin]; dsimp only [f]; rw [← hu_succ, rotorEdge_of_lt G r e₀ L.1 (hmain.1 _ hlt)]
-      exact ((G.mem_outEdges _ _).mp (L.1 _ _).2).symm
-    · have heq : t.1 + 1 = m := by omega
-      have hfin : (⟨(t.1 + 1) % m, Nat.mod_lt _ t.pos⟩ : Fin m) = ⟨0, hm⟩ := Fin.ext (by simp [heq])
+      rw [hfin]; dsimp only [f]; rw [← hu_succ, rotorEdge_of_lt G r e₀ L.val (hmain.1 _ hlt)]
+      exact ((G.mem_outEdges _ _).mp (L.val _ _).property).symm
+    · have heq : t.val + 1 = m := by omega
+      have hfin : (⟨(t.val + 1) % m, Nat.mod_lt _ t.pos⟩ : Fin m) = ⟨0, hm⟩ :=
+          Fin.ext (by simp [heq])
       rw [hfin]; dsimp only [f]
-      rw [← hu_succ, heq, hmain.2, rotorEdge_of_lt G r e₀ L.1 (hmain.1 0 hm)]
-      dsimp only [rotorState]; exact ((G.mem_outEdges _ _).mp (L.1 _ _).2).symm
-  · change rotorEdge G r e₀ L.1 0 = e₀
-    rw [rotorEdge_of_lt G r e₀ L.1 (hmain.1 0 hm)]; exact L.2.1
+      rw [← hu_succ, heq, hmain.2, rotorEdge_of_lt G r e₀ L.val (hmain.1 0 hm)]
+      dsimp only [rotorState]; exact ((G.mem_outEdges _ _).mp (L.val _ _).property).symm
+  · change rotorEdge G r e₀ L.val 0 = e₀
+    rw [rotorEdge_of_lt G r e₀ L.val (hmain.1 0 hm)]; exact L.property.1
 
 private theorem localExitToTour_left_inv [Finite V] [Fintype E] [DecidableEq V]
     {G : DirectedMultigraph V E} (hbal : G.IsBalanced) (hpos : ∀ v : V, 0 < G.outdeg v)
     (e₀ : E) (hm : 1 ≤ Fintype.card E)
-    (τ : { τ : G.EulerianEdgeTour // τ.1 ⟨0, hm⟩ = e₀ }) :
+    (τ : { τ : G.EulerianEdgeTour // τ.val ⟨0, hm⟩ = e₀ }) :
     localExitToTour hbal hpos e₀ hm (tourToLocalExit G hpos e₀ hm τ) = τ := by
-  let m := Fintype.card E; let r := G.src e₀; let Lv := tourLocalOrder G τ.1.1
+  let m := Fintype.card E; let r := G.src e₀; let Lv := tourLocalOrder G τ.val.val
   have hedge_of_sync : ∀ {k : ℕ} (hk : k < m),
-      (rotorState G r Lv k).1 = G.src (τ.1.1 ⟨k, hk⟩) →
+      (rotorState G r Lv k).1 = G.src (τ.val.val ⟨k, hk⟩) →
       (∀ v : V, (rotorState G r Lv k).2 v =
-        ((tourTimesAt G τ.1.1 v).filter fun s ↦ s.1 < k).card) →
+        ((tourTimesAt G τ.val.val v).filter fun s ↦ s.val < k).card) →
       ((rotorState G r Lv k).2 (rotorState G r Lv k).1 < G.outdeg (rotorState G r Lv k).1) ∧
-      rotorEdge G r e₀ Lv k = τ.1.1 ⟨k, hk⟩ := fun {k} hk hu_k hcnt_k ↦ by
-    let vk := G.src (τ.1.1 ⟨k, hk⟩)
-    let emb := (tourTimesAt G τ.1.1 vk).orderEmbOfFin (card_tourTimesAt G τ.1.1 vk)
-    have hk_mem : (⟨k, hk⟩ : Fin m) ∈ tourTimesAt G τ.1.1 vk :=
+      rotorEdge G r e₀ Lv k = τ.val.val ⟨k, hk⟩ := fun {k} hk hu_k hcnt_k ↦ by
+    let vk := G.src (τ.val.val ⟨k, hk⟩)
+    let emb := (tourTimesAt G τ.val.val vk).orderEmbOfFin (card_tourTimesAt G τ.val.val vk)
+    have hk_mem : (⟨k, hk⟩ : Fin m) ∈ tourTimesAt G τ.val.val vk :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
     rcases Finset.mem_map.mp (by simpa [emb] using hk_mem : (⟨k, hk⟩ : Fin m) ∈
         Finset.univ.map emb.toEmbedding) with ⟨j, _, hj_eq⟩
     change emb j = ⟨k, hk⟩ at hj_eq
-    have hcnt_vk : (rotorState G r Lv k).2 vk = j.1 := by
-      rw [hcnt_k vk, show ((tourTimesAt G τ.1.1 vk).filter fun s ↦ s.1 < k) =
-          (tourTimesAt G τ.1.1 vk).filter fun s ↦ s < emb j by
+    have hcnt_vk : (rotorState G r Lv k).2 vk = j.val := by
+      rw [hcnt_k vk, show ((tourTimesAt G τ.val.val vk).filter fun s ↦ s.val < k) =
+          (tourTimesAt G τ.val.val vk).filter fun s ↦ s < emb j by
         ext s; simp only [Finset.mem_filter, Fin.lt_def]; rw [hj_eq], card_filter_lt_orderEmbOfFin]
     have hk_act : (rotorState G r Lv k).2 (rotorState G r Lv k).1 <
-        G.outdeg (rotorState G r Lv k).1 := by rw [hu_k, hcnt_vk]; exact j.2
+        G.outdeg (rotorState G r Lv k).1 := by rw [hu_k, hcnt_vk]; exact j.isLt
     refine ⟨hk_act, ?_⟩
     rw [rotorEdge_of_lt G r e₀ Lv hk_act]
-    have heq_val : ∀ (u : V) (hu : u = vk) (c : ℕ) (hc : c < G.outdeg u) (hcj : c = j.1),
-        (Lv u ⟨c, hc⟩).1 = (Lv vk j).1 := by rintro u rfl c _ hcj; congr 2; exact Fin.ext hcj
+    have heq_val : ∀ (u : V) (hu : u = vk) (c : ℕ) (hc : c < G.outdeg u) (hcj : c = j.val),
+        (Lv u ⟨c, hc⟩).val = (Lv vk j).val := by rintro u rfl c _ hcj; congr 2; exact Fin.ext hcj
     rw [heq_val _ hu_k _ hk_act (by rw [hu_k]; exact hcnt_vk), tourLocalOrder_apply_val, hj_eq]
   have hsync : ∀ n ≤ m,
-      (∀ hn : n < m, (rotorState G r Lv n).1 = G.src (τ.1.1 ⟨n, hn⟩)) ∧
+      (∀ hn : n < m, (rotorState G r Lv n).1 = G.src (τ.val.val ⟨n, hn⟩)) ∧
       (∀ v : V, (rotorState G r Lv n).2 v =
-        ((tourTimesAt G τ.1.1 v).filter fun s ↦ s.1 < n).card) := fun n hn_le ↦ by
+        ((tourTimesAt G τ.val.val v).filter fun s ↦ s.val < n).card) := fun n hn_le ↦ by
     induction n with
-    | zero => exact ⟨fun _ ↦ by simp [rotorState, r, ← τ.2], fun _ ↦ by simp [rotorState]⟩
+    | zero => exact ⟨fun _ ↦ by simp [rotorState, r, ← τ.property], fun _ ↦ by simp [rotorState]⟩
     | succ k ih =>
       have hk_lt : k < m := Nat.lt_of_succ_le hn_le
       obtain ⟨hu_k, hcnt_k⟩ := ih hk_lt.le
       obtain ⟨hk_act, hedge_k⟩ := hedge_of_sync hk_lt (hu_k hk_lt) hcnt_k
       refine ⟨fun hk1 ↦ ?_, fun v ↦ ?_⟩
-      · rw [rotorState_succ_fst_of_lt G r e₀ Lv hk_act, hedge_k, τ.1.2.2 ⟨k, hk_lt⟩]
+      · rw [rotorState_succ_fst_of_lt G r e₀ Lv hk_act, hedge_k, τ.val.property.2 ⟨k, hk_lt⟩]
         congr 2; exact Fin.ext (by dsimp only; exact Nat.mod_eq_of_lt hk1)
-      · have hsplit : ((tourTimesAt G τ.1.1 v).filter fun s ↦ s.1 < k + 1) =
-            if G.src (τ.1.1 ⟨k, hk_lt⟩) = v then
-              insert ⟨k, hk_lt⟩ ((tourTimesAt G τ.1.1 v).filter fun s ↦ s.1 < k)
-            else (tourTimesAt G τ.1.1 v).filter fun s ↦ s.1 < k := by
+      · have hsplit : ((tourTimesAt G τ.val.val v).filter fun s ↦ s.val < k + 1) =
+            if G.src (τ.val.val ⟨k, hk_lt⟩) = v then
+              insert ⟨k, hk_lt⟩ ((tourTimesAt G τ.val.val v).filter fun s ↦ s.val < k)
+            else (tourTimesAt G τ.val.val v).filter fun s ↦ s.val < k := by
           split_ifs with hv <;> ext s <;>
             simp only [Finset.mem_filter, tourTimesAt, Finset.mem_univ, true_and, Finset.mem_insert]
           · refine ⟨fun ⟨hsv, hslt⟩ ↦ (eq_or_lt_of_le (Nat.le_of_lt_succ hslt)).elim
@@ -1130,13 +1148,13 @@ private theorem localExitToTour_left_inv [Finite V] [Fintype E] [DecidableEq V]
             · exact hsk
         rw [rotorState_succ_snd_of_lt G r Lv hk_act v, hsplit, hcnt_k v]
         by_cases hv : (rotorState G r Lv k).1 = v
-        · have hv' : G.src (τ.1.1 ⟨k, hk_lt⟩) = v := (hu_k hk_lt) ▸ hv
+        · have hv' : G.src (τ.val.val ⟨k, hk_lt⟩) = v := (hu_k hk_lt) ▸ hv
           simp only [hv, hv', ↓reduceIte]
           rw [Finset.card_insert_of_notMem (by simp)]
-        · have hv' : G.src (τ.1.1 ⟨k, hk_lt⟩) ≠ v := fun h ↦ hv ((hu_k hk_lt).trans h)
+        · have hv' : G.src (τ.val.val ⟨k, hk_lt⟩) ≠ v := fun h ↦ hv ((hu_k hk_lt).trans h)
           simp [hv, hv']
   exact Subtype.ext (Subtype.ext (Equiv.ext fun t ↦
-    (hedge_of_sync t.2 ((hsync t.1 t.2.le).1 t.2) (hsync t.1 t.2.le).2).2))
+    (hedge_of_sync t.isLt ((hsync t.val t.isLt.le).1 t.isLt) (hsync t.val t.isLt.le).2).2))
 
 private theorem localExitToTour_right_inv [Finite V] [Fintype E] [DecidableEq V]
     {G : DirectedMultigraph V E} (hbal : G.IsBalanced) (hpos : ∀ v : V, 0 < G.outdeg v)
@@ -1145,45 +1163,47 @@ private theorem localExitToTour_right_inv [Finite V] [Fintype E] [DecidableEq V]
   let r := G.src e₀
   let τ := localExitToTour hbal hpos e₀ hm L
   have hmain := rotorState_active_and_closed hbal hpos e₀ L
-  have hσ_eq : ∀ t : Fin (Fintype.card E), τ.1.1 t = rotorEdge G r e₀ L.1 t.1 := fun _ ↦ rfl
-  have hsrc_σ : ∀ t : Fin (Fintype.card E), G.src (τ.1.1 t) = (rotorState G r L.1 t.1).1 :=
+  have hσ_eq : ∀ t : Fin (Fintype.card E), τ.val.val t = rotorEdge G r e₀ L.val t.val := fun _ ↦ rfl
+  have hsrc_σ : ∀ t : Fin (Fintype.card E), G.src (τ.val.val t) = (rotorState G r L.val t.val).1 :=
     fun t ↦ by
-      rw [hσ_eq t, rotorEdge_of_lt G r e₀ L.1 (hmain.1 t.1 t.2)]
-      exact (G.mem_outEdges _ _).mp (L.1 _ _).2
+      rw [hσ_eq t, rotorEdge_of_lt G r e₀ L.val (hmain.1 t.val t.isLt)]
+      exact (G.mem_outEdges _ _).mp (L.val _ _).property
   apply Subtype.ext; funext v; apply Equiv.ext; intro j; apply Subtype.ext
   rw [tourToLocalExit, tourLocalOrder_apply_val]
-  let t := (tourTimesAt G τ.1.1 v).orderEmbOfFin (card_tourTimesAt G τ.1.1 v) j
-  have ht_mem := Finset.orderEmbOfFin_mem (tourTimesAt G τ.1.1 v) (card_tourTimesAt G τ.1.1 v) j
-  have hut : (rotorState G r L.1 t.1).1 = v := by
+  let t := (tourTimesAt G τ.val.val v).orderEmbOfFin (card_tourTimesAt G τ.val.val v) j
+  have ht_mem := Finset.orderEmbOfFin_mem (tourTimesAt G τ.val.val v)
+      (card_tourTimesAt G τ.val.val v) j
+  have hut : (rotorState G r L.val t.val).1 = v := by
     rw [← hsrc_σ t]; exact (Finset.mem_filter.mp ht_mem).2
-  have hcnt_t : (rotorState G r L.1 t.1).2 v = j.1 := by
-    rw [rotorState_cnt_eq_card G r L.1 t.1 v]
-    have hbij : ((Finset.range t.1).filter fun k ↦
-        (rotorState G r L.1 k).2 (rotorState G r L.1 k).1 < G.outdeg (rotorState G r L.1 k).1 ∧
-        (rotorState G r L.1 k).1 = v).card =
-        ((tourTimesAt G τ.1.1 v).filter fun s ↦ s < t).card := by
+  have hcnt_t : (rotorState G r L.val t.val).2 v = j.val := by
+    rw [rotorState_cnt_eq_card G r L.val t.val v]
+    have hbij : ((Finset.range t.val).filter fun k ↦
+        (rotorState G r L.val k).2 (rotorState G r L.val k).1 < G.outdeg
+            (rotorState G r L.val k).1 ∧
+        (rotorState G r L.val k).1 = v).card =
+        ((tourTimesAt G τ.val.val v).filter fun s ↦ s < t).card := by
       refine Finset.card_bij
-        (fun k hk ↦ ⟨k, (Finset.mem_range.mp (Finset.mem_filter.mp hk).1).trans t.2⟩)
+        (fun k hk ↦ ⟨k, (Finset.mem_range.mp (Finset.mem_filter.mp hk).1).trans t.isLt⟩)
         (fun k hk ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext_iff.mp h) (fun s hs ↦ ?_)
       · obtain ⟨hkr, _, hkv⟩ := Finset.mem_filter.mp hk
         refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
           Fin.lt_def.mpr (Finset.mem_range.mp hkr)⟩
         rw [hsrc_σ]; exact hkv
       · obtain ⟨hsv, hslt⟩ := Finset.mem_filter.mp hs
-        refine ⟨s.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Fin.lt_def.mp hslt),
-          hmain.1 s.1 s.2, ?_⟩, rfl⟩
+        refine ⟨s.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Fin.lt_def.mp hslt),
+          hmain.1 s.val s.isLt, ?_⟩, rfl⟩
         rw [← hsrc_σ s]; exact (Finset.mem_filter.mp hsv).2
     rw [hbij, card_filter_lt_orderEmbOfFin]
-  change τ.1.1 t = (L.1 v j).1
-  rw [hσ_eq t, rotorEdge_of_lt G r e₀ L.1 (hmain.1 t.1 t.2)]
-  have heq_val : ∀ (u : V) (hu : u = v) (c : ℕ) (hc : c < G.outdeg u) (hcj : c = j.1),
-      (L.1 u ⟨c, hc⟩).1 = (L.1 v j).1 := by rintro u rfl c _ hcj; congr 2; exact Fin.ext hcj
-  exact heq_val _ hut _ (hmain.1 t.1 t.2) (by rw [hut]; exact hcnt_t)
+  change τ.val.val t = (L.val v j).val
+  rw [hσ_eq t, rotorEdge_of_lt G r e₀ L.val (hmain.1 t.val t.isLt)]
+  have heq_val : ∀ (u : V) (hu : u = v) (c : ℕ) (hc : c < G.outdeg u) (hcj : c = j.val),
+      (L.val u ⟨c, hc⟩).val = (L.val v j).val := by rintro u rfl c _ hcj; congr 2; exact Fin.ext hcj
+  exact heq_val _ hut _ (hmain.1 t.val t.isLt) (by rw [hut]; exact hcnt_t)
 
 private noncomputable def tourFromEquivLocalExitSystem [Finite V] [Fintype E] [DecidableEq V]
     {G : DirectedMultigraph V E} (hbal : G.IsBalanced) (hpos : ∀ v : V, 0 < G.outdeg v)
     (e₀ : E) (hm : 1 ≤ Fintype.card E) :
-    { τ : G.EulerianEdgeTour // τ.1 ⟨0, hm⟩ = e₀ } ≃ LocalExitSystem G e₀ hpos where
+    { τ : G.EulerianEdgeTour // τ.val ⟨0, hm⟩ = e₀ } ≃ LocalExitSystem G e₀ hpos where
   toFun := tourToLocalExit G hpos e₀ hm
   invFun := localExitToTour hbal hpos e₀ hm
   left_inv := localExitToTour_left_inv hbal hpos e₀ hm
@@ -1204,10 +1224,10 @@ theorem IsBalanced.card_eulerianEdgeTour_eq
     have h0 := hpos v₀
     have hle : G.outdeg v₀ ≤ Fintype.card E := by rw [outdeg_def]; exact Finset.card_le_univ _
     omega
-  rw [Fintype.card_congr (Equiv.sigmaFiberEquiv (fun τ : G.EulerianEdgeTour ↦ τ.1 ⟨0, hm⟩)).symm,
+  rw [Fintype.card_congr (Equiv.sigmaFiberEquiv (fun τ : G.EulerianEdgeTour ↦ τ.val ⟨0, hm⟩)).symm,
     Fintype.card_sigma]
   have hfib : ∀ e₀ : E,
-      Fintype.card { τ : G.EulerianEdgeTour // τ.1 ⟨0, hm⟩ = e₀ } =
+      Fintype.card { τ : G.EulerianEdgeTour // τ.val ⟨0, hm⟩ = e₀ } =
         G.spanningTreeCount * ∏ v : V, (G.outdeg v - 1).factorial := fun e₀ ↦ by
     rw [Fintype.card_congr (tourFromEquivLocalExitSystem hbal hpos e₀ hm),
       card_localExitSystem G e₀ hpos, ← hbal.spanningTreeCount_eq_arborescenceCount (G.src e₀)]
@@ -1301,7 +1321,7 @@ private theorem det_submatrix_fin_three_zero {R : Type*} [CommRing R]
       M 1 1 * M 2 2 - M 1 2 * M 2 1 := by
   let e : Fin 2 ≃ {v : Fin 3 // v ≠ 0} :=
     { toFun := fun i ↦ if i = 0 then ⟨1, by decide⟩ else ⟨2, by decide⟩
-      invFun := fun v ↦ if v.1 = 1 then 0 else 1
+      invFun := fun v ↦ if v.val = 1 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨v, hv⟩ ↦ Subtype.ext (by fin_cases v <;> [exact (hv rfl).elim; rfl; rfl]) }
   have hsub : M.submatrix (Subtype.val ∘ e) (Subtype.val ∘ e) =

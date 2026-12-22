@@ -63,41 +63,41 @@ private lemma sum_inv_mul_sub_le_two (m : ℕ) (hm : 2 ≤ m) :
 
 private lemma integral_norm_sq_mul_pos_trigPoly (N : ℕ) (a b : Fin N → ℂ) :
     ∫ t in (0 : ℝ)..1,
-      ‖(∑ k : Fin N, fourierExp (k.1 + 1 : ℤ) t * a k) *
-        (∑ l : Fin N, fourierExp (l.1 + 1 : ℤ) t * b l)‖ ^ 2 ≤
-      2 * (∑ k : Fin N, ((k.1 : ℝ) + 1) * ‖a k‖ ^ 2) *
-        (∑ l : Fin N, ((l.1 : ℝ) + 1) * ‖b l‖ ^ 2) := by
+      ‖(∑ k : Fin N, fourierExp (k.val + 1 : ℤ) t * a k) *
+        (∑ l : Fin N, fourierExp (l.val + 1 : ℤ) t * b l)‖ ^ 2 ≤
+      2 * (∑ k : Fin N, ((k.val : ℝ) + 1) * ‖a k‖ ^ 2) *
+        (∑ l : Fin N, ((l.val : ℝ) + 1) * ‖b l‖ ^ 2) := by
   let S : Finset ℤ := Finset.Icc 2 (2 * (N : ℤ))
   let A : ℕ → ℂ := fun k ↦ if h : 1 ≤ k ∧ k ≤ N then a ⟨k - 1, by omega⟩ else 0
   let B : ℕ → ℂ := fun l ↦ if h : 1 ≤ l ∧ l ≤ N then b ⟨l - 1, by omega⟩ else 0
   let d : ℤ → ℂ := fun m ↦
     if 2 ≤ m then ∑ k ∈ Finset.Ico 1 m.toNat, A k * B (m.toNat - k) else 0
   have hprod : ∀ t : ℝ,
-      (∑ k : Fin N, fourierExp (k.1 + 1 : ℤ) t * a k) *
-        (∑ l : Fin N, fourierExp (l.1 + 1 : ℤ) t * b l) =
+      (∑ k : Fin N, fourierExp (k.val + 1 : ℤ) t * a k) *
+        (∑ l : Fin N, fourierExp (l.val + 1 : ℤ) t * b l) =
         ∑ m ∈ S, fourierExp m t * d m := by
     intro t
-    have hA : ∑ k : Fin N, fourierExp (k.1 + 1 : ℤ) t * a k =
+    have hA : ∑ k : Fin N, fourierExp (k.val + 1 : ℤ) t * a k =
         ∑ k ∈ Finset.Icc 1 N, fourierExp (k : ℤ) t * A k := by
-      refine Finset.sum_bij (fun (k : Fin N) _ ↦ k.1 + 1) ?_ ?_ ?_ ?_
-      · intro k _; simp [Nat.succ_le_of_lt k.2]
+      refine Finset.sum_bij (fun (k : Fin N) _ ↦ k.val + 1) ?_ ?_ ?_ ?_
+      · intro k _; simp [Nat.succ_le_of_lt k.isLt]
       · intro k₁ _ k₂ _ h; ext; omega
       · intro k hk
         rw [Finset.mem_Icc] at hk
         exact ⟨⟨k - 1, by omega⟩, Finset.mem_univ _, by simp; omega⟩
       · intro k _
-        have h1 : 1 ≤ k.1 + 1 ∧ k.1 + 1 ≤ N := ⟨by omega, k.2⟩
+        have h1 : 1 ≤ k.val + 1 ∧ k.val + 1 ≤ N := ⟨by omega, k.isLt⟩
         simp [A, h1]
-    have hB : ∑ l : Fin N, fourierExp (l.1 + 1 : ℤ) t * b l =
+    have hB : ∑ l : Fin N, fourierExp (l.val + 1 : ℤ) t * b l =
         ∑ l ∈ Finset.Icc 1 N, fourierExp (l : ℤ) t * B l := by
-      refine Finset.sum_bij (fun (l : Fin N) _ ↦ l.1 + 1) ?_ ?_ ?_ ?_
-      · intro l _; simp [Nat.succ_le_of_lt l.2]
+      refine Finset.sum_bij (fun (l : Fin N) _ ↦ l.val + 1) ?_ ?_ ?_ ?_
+      · intro l _; simp [Nat.succ_le_of_lt l.isLt]
       · intro l₁ _ l₂ _ h; ext; omega
       · intro l hl
         rw [Finset.mem_Icc] at hl
         exact ⟨⟨l - 1, by omega⟩, Finset.mem_univ _, by simp; omega⟩
       · intro l _
-        have h1 : 1 ≤ l.1 + 1 ∧ l.1 + 1 ≤ N := ⟨by omega, l.2⟩
+        have h1 : 1 ≤ l.val + 1 ∧ l.val + 1 ≤ N := ⟨by omega, l.isLt⟩
         simp [B, h1]
     rw [hA, hB, Finset.sum_mul_sum, ← Finset.sum_product']
     rw [← Finset.sum_fiberwise_of_maps_to (g := fun p : ℕ × ℕ ↦ ((p.1 + p.2 : ℕ) : ℤ))
@@ -151,8 +151,8 @@ private lemma integral_norm_sq_mul_pos_trigPoly (N : ℕ) (a b : Fin N → ℂ) 
     exact hsum_eq
   have hparseval :
       ∫ t in (0 : ℝ)..1,
-        ‖(∑ k : Fin N, fourierExp (k.1 + 1 : ℤ) t * a k) *
-          (∑ l : Fin N, fourierExp (l.1 + 1 : ℤ) t * b l)‖ ^ 2 =
+        ‖(∑ k : Fin N, fourierExp (k.val + 1 : ℤ) t * a k) *
+          (∑ l : Fin N, fourierExp (l.val + 1 : ℤ) t * b l)‖ ^ 2 =
         ∑ m ∈ S, ‖d m‖ ^ 2 := by
     simp_rw [hprod]
     exact integral_norm_sq_coord_trigPoly S d
@@ -224,28 +224,28 @@ private lemma integral_norm_sq_mul_pos_trigPoly (N : ℕ) (a b : Fin N → ℂ) 
           rw [hsq2]
           exact mul_le_mul_of_nonneg_right hsq1 (Finset.sum_nonneg fun _ _ ↦ by positivity)
   have hsum_A : ∑ k ∈ Finset.Icc 1 N, (k : ℝ) * ‖A k‖ ^ 2 =
-      ∑ k : Fin N, ((k.1 : ℝ) + 1) * ‖a k‖ ^ 2 := by
+      ∑ k : Fin N, ((k.val : ℝ) + 1) * ‖a k‖ ^ 2 := by
     symm
-    refine Finset.sum_bij (fun (k : Fin N) _ ↦ k.1 + 1) ?_ ?_ ?_ ?_
-    · intro k _; simp [Nat.succ_le_of_lt k.2]
+    refine Finset.sum_bij (fun (k : Fin N) _ ↦ k.val + 1) ?_ ?_ ?_ ?_
+    · intro k _; simp [Nat.succ_le_of_lt k.isLt]
     · intro k₁ _ k₂ _ h; ext; omega
     · intro k hk
       rw [Finset.mem_Icc] at hk
       exact ⟨⟨k - 1, by omega⟩, Finset.mem_univ _, by simp; omega⟩
     · intro k _
-      have h1 : 1 ≤ k.1 + 1 ∧ k.1 + 1 ≤ N := ⟨by omega, k.2⟩
+      have h1 : 1 ≤ k.val + 1 ∧ k.val + 1 ≤ N := ⟨by omega, k.isLt⟩
       simp [A, h1]
   have hsum_B : ∑ l ∈ Finset.Icc 1 N, (l : ℝ) * ‖B l‖ ^ 2 =
-      ∑ l : Fin N, ((l.1 : ℝ) + 1) * ‖b l‖ ^ 2 := by
+      ∑ l : Fin N, ((l.val : ℝ) + 1) * ‖b l‖ ^ 2 := by
     symm
-    refine Finset.sum_bij (fun (l : Fin N) _ ↦ l.1 + 1) ?_ ?_ ?_ ?_
-    · intro l _; simp [Nat.succ_le_of_lt l.2]
+    refine Finset.sum_bij (fun (l : Fin N) _ ↦ l.val + 1) ?_ ?_ ?_ ?_
+    · intro l _; simp [Nat.succ_le_of_lt l.isLt]
     · intro l₁ _ l₂ _ h; ext; omega
     · intro l hl
       rw [Finset.mem_Icc] at hl
       exact ⟨⟨l - 1, by omega⟩, Finset.mem_univ _, by simp; omega⟩
     · intro l _
-      have h1 : 1 ≤ l.1 + 1 ∧ l.1 + 1 ≤ N := ⟨by omega, l.2⟩
+      have h1 : 1 ≤ l.val + 1 ∧ l.val + 1 ≤ N := ⟨by omega, l.isLt⟩
       simp [B, h1]
   have hfib :
       ∑ m ∈ S, ∑ k ∈ Finset.Ico 1 m.toNat,
@@ -285,27 +285,27 @@ private lemma integral_norm_sq_mul_pos_trigPoly (N : ℕ) (a b : Fin N → ℂ) 
     _ = 2 * ∑ m ∈ S, ∑ k ∈ Finset.Ico 1 m.toNat,
           ((k : ℝ) * ‖A k‖ ^ 2) * (((m.toNat - k : ℕ) : ℝ) * ‖B (m.toNat - k)‖ ^ 2) := by
         rw [← Finset.mul_sum]
-    _ = 2 * ((∑ k : Fin N, ((k.1 : ℝ) + 1) * ‖a k‖ ^ 2) *
-          (∑ l : Fin N, ((l.1 : ℝ) + 1) * ‖b l‖ ^ 2)) := by
+    _ = 2 * ((∑ k : Fin N, ((k.val : ℝ) + 1) * ‖a k‖ ^ 2) *
+          (∑ l : Fin N, ((l.val : ℝ) + 1) * ‖b l‖ ^ 2)) := by
         rw [hfib, hsum_A, hsum_B]
-    _ = 2 * (∑ k : Fin N, ((k.1 : ℝ) + 1) * ‖a k‖ ^ 2) *
-          (∑ l : Fin N, ((l.1 : ℝ) + 1) * ‖b l‖ ^ 2) := by ring
+    _ = 2 * (∑ k : Fin N, ((k.val : ℝ) + 1) * ‖a k‖ ^ 2) *
+          (∑ l : Fin N, ((l.val : ℝ) + 1) * ‖b l‖ ^ 2) := by ring
 
 theorem hHalf_l4_bound {n N : ℕ} (c : Fin N → EuclideanSpace ℂ (Fin n)) :
-    ∫ t in (0 : ℝ)..1, ‖∑ m : Fin N, fourierExp (m.1 + 1 : ℤ) t • c m‖ ^ 4 ≤
-      2 * (∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖c m‖ ^ 2) ^ 2 := by
-  let f : Fin n → ℝ → ℂ := fun j t ↦ ∑ m : Fin N, fourierExp (m.1 + 1 : ℤ) t * (c m j)
+    ∫ t in (0 : ℝ)..1, ‖∑ m : Fin N, fourierExp (m.val + 1 : ℤ) t • c m‖ ^ 4 ≤
+      2 * (∑ m : Fin N, ((m.val : ℝ) + 1) * ‖c m‖ ^ 2) ^ 2 := by
+  let f : Fin n → ℝ → ℂ := fun j t ↦ ∑ m : Fin N, fourierExp (m.val + 1 : ℤ) t * (c m j)
   have hpt : ∀ t : ℝ,
-      ‖∑ m : Fin N, fourierExp (m.1 + 1 : ℤ) t • c m‖ ^ 4 =
+      ‖∑ m : Fin N, fourierExp (m.val + 1 : ℤ) t • c m‖ ^ 4 =
         ∑ j₁ : Fin n, ∑ j₂ : Fin n, ‖f j₁ t * f j₂ t‖ ^ 2 := by
     intro t
-    have hsq : ‖∑ m : Fin N, fourierExp (m.1 + 1 : ℤ) t • c m‖ ^ 2 =
+    have hsq : ‖∑ m : Fin N, fourierExp (m.val + 1 : ℤ) t • c m‖ ^ 2 =
         ∑ j : Fin n, ‖f j t‖ ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp [f, WithLp.ofLp_sum, Finset.sum_apply]
-    have h4 : ‖∑ m : Fin N, fourierExp (m.1 + 1 : ℤ) t • c m‖ ^ 4 =
-        (‖∑ m : Fin N, fourierExp (m.1 + 1 : ℤ) t • c m‖ ^ 2) ^ 2 := by ring
+    have h4 : ‖∑ m : Fin N, fourierExp (m.val + 1 : ℤ) t • c m‖ ^ 4 =
+        (‖∑ m : Fin N, fourierExp (m.val + 1 : ℤ) t • c m‖ ^ 2) ^ 2 := by ring
     rw [h4, hsq, sq, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun j₁ _ ↦ Finset.sum_congr rfl fun j₂ _ ↦ ?_
     rw [norm_mul, mul_pow]
@@ -320,17 +320,17 @@ theorem hHalf_l4_bound {n N : ℕ} (c : Fin N → EuclideanSpace ℂ (Fin n)) :
           exact intervalIntegral.integral_finsetSum fun j₂ _ ↦
             ((continuous_norm.comp ((hf_cont j₁).mul (hf_cont j₂))).pow 2).intervalIntegrable 0 1
       _ ≤ ∑ j₁ : Fin n, ∑ j₂ : Fin n,
-            2 * (∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖c m j₁‖ ^ 2) *
-              (∑ l : Fin N, ((l.1 : ℝ) + 1) * ‖c l j₂‖ ^ 2) := by
+            2 * (∑ m : Fin N, ((m.val : ℝ) + 1) * ‖c m j₁‖ ^ 2) *
+              (∑ l : Fin N, ((l.val : ℝ) + 1) * ‖c l j₂‖ ^ 2) := by
           refine Finset.sum_le_sum fun j₁ _ ↦ Finset.sum_le_sum fun j₂ _ ↦ ?_
           exact integral_norm_sq_mul_pos_trigPoly N (fun m ↦ c m j₁) (fun l ↦ c l j₂)
-      _ = 2 * (∑ j₁ : Fin n, ∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖c m j₁‖ ^ 2) *
-            (∑ j₂ : Fin n, ∑ l : Fin N, ((l.1 : ℝ) + 1) * ‖c l j₂‖ ^ 2) := by
+      _ = 2 * (∑ j₁ : Fin n, ∑ m : Fin N, ((m.val : ℝ) + 1) * ‖c m j₁‖ ^ 2) *
+            (∑ j₂ : Fin n, ∑ l : Fin N, ((l.val : ℝ) + 1) * ‖c l j₂‖ ^ 2) := by
           simp_rw [mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
-      _ = 2 * (∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖c m‖ ^ 2) ^ 2 := by
+      _ = 2 * (∑ m : Fin N, ((m.val : ℝ) + 1) * ‖c m‖ ^ 2) ^ 2 := by
           have hswap :
-              ∑ j : Fin n, ∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖c m j‖ ^ 2 =
-                ∑ m : Fin N, ((m.1 : ℝ) + 1) * ‖c m‖ ^ 2 := by
+              ∑ j : Fin n, ∑ m : Fin N, ((m.val : ℝ) + 1) * ‖c m j‖ ^ 2 =
+                ∑ m : Fin N, ((m.val : ℝ) + 1) * ‖c m‖ ^ 2 := by
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun m _ ↦ ?_
             rw [← Finset.mul_sum, EuclideanSpace.norm_sq_eq]
@@ -352,24 +352,24 @@ theorem eq_zero_of_forall_integral_fourierExp_eq_zero_complex {f : ℝ → ℂ}
   have h01 : f 0 = f 1 := by simpa using (hper 0).symm
   let g : C(AddCircle (1 : ℝ), ℂ) :=
     ⟨AddCircle.liftIco 1 0 f, AddCircle.liftIco_zero_continuous h01 hcont.continuousOn⟩
-  have hgc : ∀ k : ℤ, fourierCoeff g k = 0 := by
+  have hgc : ∀ k : ℤ, AddCircle.fourierCoeff g k = 0 := by
     intro k
-    change fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 f) k = 0
-    rw [fourierCoeff_liftIco_eq (T := (1 : ℝ)) (hT := ⟨zero_lt_one⟩) f k,
-      fourierCoeffOn_eq_integral]
+    change AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 f) k = 0
+    rw [AddCircle.fourierCoeff_liftIco_eq (T := (1 : ℝ)) (hT := ⟨zero_lt_one⟩) f k,
+      AddCircle.fourierCoeffOn_eq_integral]
     simp only [zero_add, sub_zero, div_one, one_smul]
     convert hcoeff k using 1
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     simp only [fourierExp_def, zero_add, sub_zero, Complex.ofReal_one, div_one, Int.cast_neg,
       smul_eq_mul]
   have hzero_Ico : ∀ t ∈ Ico (0 : ℝ) 1, f t = 0 := by
     intro t ht
-    have hzero_fn : fourierCoeff g = 0 := funext hgc
-    have hsum_g : Summable (fourierCoeff g) := by
+    have hzero_fn : AddCircle.fourierCoeff g = 0 := funext hgc
+    have hsum_g : Summable (AddCircle.fourierCoeff g) := by
       rw [hzero_fn]
       exact summable_zero
-    have hsum := has_pointwise_sum_fourier_series_of_summable (hT := ⟨zero_lt_one⟩)
+    have hsum := AddCircle.hasSum_fourier_series_apply_of_summable (hT := ⟨zero_lt_one⟩)
       (f := g) hsum_g (t : AddCircle (1 : ℝ))
     have h0 : HasSum (fun _ : ℤ ↦ (0 : ℂ)) (g (t : AddCircle (1 : ℝ))) := by
       simpa [hgc] using hsum
@@ -835,7 +835,7 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
     have hxStar_split :
         (∑' k : ℤ, fourierExp k t • cStar k) =
           (∑ k ∈ SM, fourierExp k t • cStar k) +
-            (∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1) :=
+            (∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val) :=
       (hsum_t.sum_add_tsum_compl (s := SM)).symm
     have hxN_split :
         (∑ k ∈ Finset.Icc (-(σ j : ℤ)) (σ j), fourierExp k t • c (σ j) k) =
@@ -869,7 +869,7 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
         (∑ k ∈ SM, fourierExp k t • (c (σ j) k - cStar k)) +
           (∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
             fourierExp k t • c (σ j) k) -
-          (∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1) := by
+          (∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val) := by
       rw [hxN_split, hxStar_split]
       have hsub : (∑ k ∈ SM, fourierExp k t • c (σ j) k) -
           (∑ k ∈ SM, fourierExp k t • cStar k) =
@@ -903,24 +903,24 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
         _ ≤ Real.sqrt (2 / (M : ℝ)) * C₁ :=
             tail_l1_bound_of_h1 hC₁ (c (σ j)) M (σ j) hM1 (hH1 (σ j))
         _ < ε / 3 := htail_lt
-    have h3 : ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1‖ < ε / 3 := by
+    have h3 : ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val‖ < ε / 3 := by
       have hnorm_sum :
-          Summable (fun k : {k : ℤ // k ∉ SM} ↦ ‖fourierExp k.1 t • cStar k.1‖) := by
+          Summable (fun k : {k : ℤ // k ∉ SM} ↦ ‖fourierExp k.val t • cStar k.val‖) := by
         simpa [Function.comp_def, norm_smul, norm_fourierExp] using
           hsum_norm.subtype (fun k ↦ k ∉ SM)
       have htsum_le :
-          ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1‖ ≤
-            ∑' k : {k : ℤ // k ∉ SM}, ‖cStar k.1‖ := by
+          ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val‖ ≤
+            ∑' k : {k : ℤ // k ∉ SM}, ‖cStar k.val‖ := by
         simpa [norm_smul, norm_fourierExp] using norm_tsum_le_tsum_norm hnorm_sum
       have htsum_eq :
-          (∑' k : {k : ℤ // k ∉ SM}, ‖cStar k.1‖) =
+          (∑' k : {k : ℤ // k ∉ SM}, ‖cStar k.val‖) =
             ∑' k : ℤ, (if (M : ℤ) < |k| then ‖cStar k‖ else 0) := by
         symm
         rw [← tsum_subtype_eq_of_support_subset (s := {k : ℤ | k ∉ SM}) (f := fun k ↦
           if (M : ℤ) < |k| then ‖cStar k‖ else 0)]
         · refine tsum_congr fun k ↦ ?_
-          have hgt : (M : ℤ) < |k.1| := by
-            have hnot := k.2
+          have hgt : (M : ℤ) < |k.val| := by
+            have hnot := k.property
             simp only [SM, Set.mem_ofPred_eq, Finset.mem_Icc] at hnot
             rw [lt_abs]
             omega
@@ -936,15 +936,15 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
       ‖(∑ k ∈ SM, fourierExp k t • (c (σ j) k - cStar k)) +
           (∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
             fourierExp k t • c (σ j) k) -
-          (∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1)‖
+          (∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val)‖
         ≤ ‖(∑ k ∈ SM, fourierExp k t • (c (σ j) k - cStar k)) +
             (∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
               fourierExp k t • c (σ j) k)‖ +
-          ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1‖ := norm_sub_le _ _
+          ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val‖ := norm_sub_le _ _
       _ ≤ ‖∑ k ∈ SM, fourierExp k t • (c (σ j) k - cStar k)‖ +
           ‖∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
             fourierExp k t • c (σ j) k‖ +
-          ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.1 t • cStar k.1‖ := by
+          ‖∑' k : {k : ℤ // k ∉ SM}, fourierExp k.val t • cStar k.val‖ := by
             gcongr
             exact norm_add_le _ _
       _ < ε / 3 + ε / 3 + ε / 3 := by linarith
@@ -1051,7 +1051,7 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
     have hstar_split :
         (∑' k : ℤ, Real.pi * (k : ℝ) * ‖cStar k‖ ^ 2) =
           (∑ k ∈ SM, Real.pi * (k : ℝ) * ‖cStar k‖ ^ 2) +
-            ∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2 :=
+            ∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2 :=
       (hsum_hHalf.sum_add_tsum_compl (s := SM)).symm
     have hN_split :
         (∑ k ∈ Finset.Icc (-(σ j : ℤ)) (σ j), Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2) =
@@ -1099,37 +1099,37 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
             tail_hHalf_bound_of_h1 (c (σ j)) M (σ j) hM1 (hH1 (σ j))
         _ < ε / 3 := htail_lt
     have h3 :
-        |∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2| < ε / 3 := by
+        |∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2| < ε / 3 := by
       have hnorm_sum : Summable (fun k : {k : ℤ // k ∉ SM} ↦
-          ‖Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2‖) := by
-        have heq : (fun k : {k : ℤ // k ∉ SM} ↦ ‖Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2‖) =
-            fun k ↦ Real.pi * |(k.1 : ℝ)| * ‖cStar k.1‖ ^ 2 := by
+          ‖Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2‖) := by
+        have heq : (fun k : {k : ℤ // k ∉ SM} ↦ ‖Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2‖) =
+            fun k ↦ Real.pi * |(k.val : ℝ)| * ‖cStar k.val‖ ^ 2 := by
           ext k
           rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos Real.pi_pos,
-            abs_of_nonneg (sq_nonneg ‖cStar k.1‖)]
+            abs_of_nonneg (sq_nonneg ‖cStar k.val‖)]
         rw [heq]
         exact hsum_hHalf_abs.subtype (fun k ↦ k ∉ SM)
       have hle_tsum :
-          |∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2| ≤
-            ∑' k : {k : ℤ // k ∉ SM}, Real.pi * |(k.1 : ℝ)| * ‖cStar k.1‖ ^ 2 := by
+          |∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2| ≤
+            ∑' k : {k : ℤ // k ∉ SM}, Real.pi * |(k.val : ℝ)| * ‖cStar k.val‖ ^ 2 := by
         have h := norm_tsum_le_tsum_norm hnorm_sum
         rw [Real.norm_eq_abs] at h
         have hcongr :
-            (∑' k : {k : ℤ // k ∉ SM}, ‖Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2‖) =
-              ∑' k : {k : ℤ // k ∉ SM}, Real.pi * |(k.1 : ℝ)| * ‖cStar k.1‖ ^ 2 := by
+            (∑' k : {k : ℤ // k ∉ SM}, ‖Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2‖) =
+              ∑' k : {k : ℤ // k ∉ SM}, Real.pi * |(k.val : ℝ)| * ‖cStar k.val‖ ^ 2 := by
           refine tsum_congr fun k ↦ ?_
           rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos Real.pi_pos,
-            abs_of_nonneg (sq_nonneg ‖cStar k.1‖)]
+            abs_of_nonneg (sq_nonneg ‖cStar k.val‖)]
         rwa [hcongr] at h
       have htsum_eq :
-          (∑' k : {k : ℤ // k ∉ SM}, Real.pi * |(k.1 : ℝ)| * ‖cStar k.1‖ ^ 2) =
+          (∑' k : {k : ℤ // k ∉ SM}, Real.pi * |(k.val : ℝ)| * ‖cStar k.val‖ ^ 2) =
             ∑' k : ℤ, (if (M : ℤ) < |k| then Real.pi * |(k : ℝ)| * ‖cStar k‖ ^ 2 else 0) := by
         symm
         rw [← tsum_subtype_eq_of_support_subset (s := {k : ℤ | k ∉ SM}) (f := fun k ↦
           if (M : ℤ) < |k| then Real.pi * |(k : ℝ)| * ‖cStar k‖ ^ 2 else 0)]
         · refine tsum_congr fun k ↦ ?_
-          have hgt : (M : ℤ) < |k.1| := by
-            have hnot := k.2
+          have hgt : (M : ℤ) < |k.val| := by
+            have hnot := k.property
             simp only [SM, Set.mem_ofPred_eq, Finset.mem_Icc] at hnot
             rw [lt_abs]
             omega
@@ -1146,19 +1146,19 @@ theorem exists_subseq_h1_convergent {n : ℕ} {C₁ : ℝ} (hC₁ : 0 ≤ C₁)
           (∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
             Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2) -
         ((∑ k ∈ SM, Real.pi * (k : ℝ) * ‖cStar k‖ ^ 2) +
-          ∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2) =
+          ∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2) =
         ((∑ k ∈ SM, Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2) -
           (∑ k ∈ SM, Real.pi * (k : ℝ) * ‖cStar k‖ ^ 2)) +
         (∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
           Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2) -
-        (∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2) := by ring
+        (∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2) := by ring
     rw [hrew]
     have habs1 := abs_sub
       (((∑ k ∈ SM, Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2) -
         (∑ k ∈ SM, Real.pi * (k : ℝ) * ‖cStar k‖ ^ 2)) +
       (∑ k ∈ (Finset.Icc (-(σ j : ℤ)) (σ j)).filter (fun k ↦ (M : ℤ) < |k|),
         Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2))
-      (∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.1 : ℝ) * ‖cStar k.1‖ ^ 2)
+      (∑' k : {k : ℤ // k ∉ SM}, Real.pi * (k.val : ℝ) * ‖cStar k.val‖ ^ 2)
     have habs2 := abs_add_le
       ((∑ k ∈ SM, Real.pi * (k : ℝ) * ‖c (σ j) k‖ ^ 2) -
         (∑ k ∈ SM, Real.pi * (k : ℝ) * ‖cStar k‖ ^ 2))

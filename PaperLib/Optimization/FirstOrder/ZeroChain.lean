@@ -33,11 +33,15 @@ non-vacuity and sharpness witnesses.
   `Optimization.one_le_norm_arjevaniHardChainGrad`.
 - `Optimization.scaledFun`, `Optimization.arjevaniScaledChain`,
   `Optimization.arjevaniScaledChainGrad`, `Optimization.hasLipschitzGrad_arjevaniScaledChain`,
-  `Optimization.exists_arjevaniHardChain_advancement_witness`,
   `Optimization.exists_arjevaniHardChain_sharpness_dimTwo`.
+
+## References
+
+* Yidong Wu, Luo Luo, *Optimal Asynchronous Stochastic Nonconvex Optimization under Heavy-Tailed
+  Noise*, arXiv:2601.19379 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -52,7 +56,7 @@ section ProgressIndex
 
 /-- The 1-based maximum coordinate index `i.val + 1` of `x : EuclideanSpace ℝ (Fin d)` where
 `|x i| > α`, returning `0` if `|x i| ≤ α` for all `i : Fin d`. -/
-def progressIndex (α : ℝ) {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) : ℕ :=
+@[expose] def progressIndex (α : ℝ) {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) : ℕ :=
   (Finset.univ.filter (fun i : Fin d ↦ α < |x i|)).sup (fun i ↦ i.val + 1)
 
 /-- Definitional formula for `Optimization.progressIndex`. -/
@@ -101,6 +105,14 @@ theorem abs_le_of_progressIndex_le {α : ℝ} {d : ℕ} {x : EuclideanSpace ℝ 
     (i : Fin d) (hi : progressIndex α x ≤ i.val) : |x i| ≤ α := by
   by_contra! hlt; have := le_progressIndex_of_abs_lt hlt; omega
 
+/-- `progressIndex α x ≤ s` if and only if every coordinate at 0-based index `i.val ≥ s` has
+magnitude at most `α`. -/
+theorem progressIndex_le_iff {α : ℝ} {d : ℕ} {x : EuclideanSpace ℝ (Fin d)} {s : ℕ} :
+    progressIndex α x ≤ s ↔ ∀ i : Fin d, s ≤ i.val → |x i| ≤ α := by
+  refine ⟨fun h i hi ↦ abs_le_of_progressIndex_le i (h.trans hi), fun h ↦ ?_⟩
+  rw [progressIndex_def]; refine Finset.sup_le fun i hi ↦ ?_
+  by_contra hlt; linarith [(Finset.mem_filter.mp hi).2, h i (by omega)]
+
 /-- If `progressIndex α x > 0`, there is a witness coordinate `i` attaining
 `i.val + 1 = progressIndex α x` with `α < |x i|`. -/
 theorem exists_abs_gt_of_pos_progressIndex {α : ℝ} {d : ℕ} {x : EuclideanSpace ℝ (Fin d)}
@@ -109,7 +121,7 @@ theorem exists_abs_gt_of_pos_progressIndex {α : ℝ} {d : ℕ} {x : EuclideanSp
   classical
   let s : Finset (Fin d) := Finset.univ.filter (fun i : Fin d ↦ α < |x i|)
   have hs : s.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp
+    rw [← Finset.ne_empty_iff_nonempty]; intro hemp
     have hzero : progressIndex α x = 0 := by
       rw [progressIndex_def]; change s.sup (fun i : Fin d ↦ i.val + 1) = 0
       rw [hemp, Finset.sup_empty]; rfl
@@ -161,7 +173,7 @@ end ProgressIndex
 section ArjevaniPsi
 
 /-- Smooth cutoff bump `Ψ(t) = exp(1 - 1 / (2t - 1)^2)` for `t > 1 / 2`, `0` for `t ≤ 1 / 2`. -/
-def arjevaniPsi (t : ℝ) : ℝ :=
+@[expose] def arjevaniPsi (t : ℝ) : ℝ :=
   if t ≤ 1 / 2 then 0 else Real.exp (1 - 1 / (2 * t - 1) ^ 2)
 
 /-- Definitional formula for `Optimization.arjevaniPsi`. -/
@@ -206,7 +218,7 @@ theorem one_lt_arjevaniPsi_of_one_lt {t : ℝ} (ht : 1 < t) : 1 < arjevaniPsi t 
     exact Real.one_lt_exp_iff.mpr (by linarith)
 
 /-- First derivative of `arjevaniPsi`. -/
-def arjevaniPsiDeriv (t : ℝ) : ℝ :=
+@[expose] def arjevaniPsiDeriv (t : ℝ) : ℝ :=
   if t ≤ 1 / 2 then 0 else 4 / (2 * t - 1) ^ 3 * Real.exp (1 - 1 / (2 * t - 1) ^ 2)
 
 /-- Definitional formula for `Optimization.arjevaniPsiDeriv`. -/
@@ -287,7 +299,7 @@ theorem arjevaniPsiDeriv_le (t : ℝ) :
         (by rw [← Real.exp_add]; ring_nf; simp)
     have hpow : (u * Real.exp (1 - u)) ^ 3 ≤ 1 := pow_le_one₀ (by positivity) hux (n := 3)
     have hexp3 : (Real.exp (1 - u)) ^ 3 = Real.exp 1 * (Real.exp (1 - 1 / s ^ 2)) ^ 2 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1; dsimp [u]; field_simp [hs.ne']; ring
     have hident : (4 / s ^ 3 * Real.exp (1 - 1 / s ^ 2)) ^ 2 =
         (54 / Real.exp 1) * (u * Real.exp (1 - u)) ^ 3 := by
@@ -297,7 +309,7 @@ theorem arjevaniPsiDeriv_le (t : ℝ) :
     rw [← Real.sqrt_div (by positivity) (Real.exp 1)]; exact Real.le_sqrt_of_sq_le hsq
 
 /-- Second derivative of `arjevaniPsi`. -/
-def arjevaniPsiDeriv2 (t : ℝ) : ℝ :=
+@[expose] def arjevaniPsiDeriv2 (t : ℝ) : ℝ :=
   if t ≤ 1 / 2 then 0
   else 8 * (2 / (2 * t - 1) ^ 6 - 3 / (2 * t - 1) ^ 4) * Real.exp (1 - 1 / (2 * t - 1) ^ 2)
 
@@ -481,7 +493,7 @@ end ArjevaniPsi
 section ArjevaniPhi
 
 /-- Normalized Gaussian cumulative integral `Φ(t) = √e * (√(π / 2) + ∫_0^t exp(-τ^2 / 2) dτ)`. -/
-def arjevaniPhi (t : ℝ) : ℝ :=
+@[expose] def arjevaniPhi (t : ℝ) : ℝ :=
   Real.sqrt (Real.exp 1) * (Real.sqrt (Real.pi / 2) + ∫ τ in (0 : ℝ)..t, Real.exp (-τ ^ 2 / 2))
 
 /-- Definitional formula for `Optimization.arjevaniPhi`. -/
@@ -555,11 +567,16 @@ theorem arjevaniPhi_lt (t : ℝ) : arjevaniPhi t < Real.sqrt (2 * Real.pi * Real
   rw [← hsqrt]; exact mul_lt_mul_of_pos_left hint_lt (Real.sqrt_pos.mpr (Real.exp_pos 1))
 
 /-- First derivative of `arjevaniPhi`: `√e * exp(-t^2 / 2)`. -/
-def arjevaniPhiDeriv (t : ℝ) : ℝ := Real.sqrt (Real.exp 1) * Real.exp (-t ^ 2 / 2)
+@[expose] def arjevaniPhiDeriv (t : ℝ) : ℝ := Real.sqrt (Real.exp 1) * Real.exp (-t ^ 2 / 2)
 
 /-- Definitional formula for `Optimization.arjevaniPhiDeriv`. -/
 theorem arjevaniPhiDeriv_def (t : ℝ) :
     arjevaniPhiDeriv t = Real.sqrt (Real.exp 1) * Real.exp (-t ^ 2 / 2) := rfl
+
+/-- `arjevaniPhiDeriv` is even: `arjevaniPhiDeriv (-t) = arjevaniPhiDeriv t`. -/
+@[simp, grind =]
+theorem arjevaniPhiDeriv_neg (t : ℝ) : arjevaniPhiDeriv (-t) = arjevaniPhiDeriv t := by
+  simp [arjevaniPhiDeriv_def]
 
 /-- `arjevaniPhiDeriv t` is everywhere strictly positive. -/
 theorem arjevaniPhiDeriv_pos (t : ℝ) : 0 < arjevaniPhiDeriv t :=
@@ -593,7 +610,7 @@ theorem hasDerivAt_arjevaniPhi (t : ℝ) : HasDerivAt arjevaniPhi (arjevaniPhiDe
   exact (hint.const_add (Real.sqrt (Real.pi / 2))).const_mul (Real.sqrt (Real.exp 1))
 
 /-- Second derivative of `arjevaniPhi`: `-√e * t * exp(-t^2 / 2)`. -/
-def arjevaniPhiDeriv2 (t : ℝ) : ℝ := -Real.sqrt (Real.exp 1) * t * Real.exp (-t ^ 2 / 2)
+@[expose] def arjevaniPhiDeriv2 (t : ℝ) : ℝ := -Real.sqrt (Real.exp 1) * t * Real.exp (-t ^ 2 / 2)
 
 /-- Definitional formula for `Optimization.arjevaniPhiDeriv2`. -/
 theorem arjevaniPhiDeriv2_def (t : ℝ) :
@@ -617,7 +634,7 @@ theorem abs_arjevaniPhiDeriv2_le (t : ℝ) : |arjevaniPhiDeriv2 t| ≤ 1 := by
     (mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le).trans_eq
       (by rw [← Real.exp_add]; ring_nf; simp)
   have hsq : (-Real.sqrt (Real.exp 1) * t * Real.exp (-t ^ 2 / 2)) ^ 2 ≤ 1 := by
-    rw [mul_pow, mul_pow, neg_sq, Real.sq_sqrt (Real.exp_pos 1).le, ← Real.exp_nat_mul,
+    rw [mul_pow, mul_pow, neg_sq, Real.sq_sqrt (Real.exp_pos 1).le, ← Real.exp_natCast_mul,
       mul_comm (Real.exp 1) (t ^ 2), mul_assoc (t ^ 2), ← Real.exp_add,
       show (1 : ℝ) + (2 : ℕ) * (-t ^ 2 / 2) = 1 - t ^ 2 by norm_num; ring]
     exact h2
@@ -655,7 +672,7 @@ private lemma sqrt_exp_one_le : Real.sqrt (Real.exp 1) ≤ 165 / 100 :=
 
 /-- Arjevani–Carmon–Duchi–Foster–Srebro–Woodworth zero-chain objective on
 `EuclideanSpace ℝ (Fin d)`. -/
-def arjevaniHardChain (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+@[expose] def arjevaniHardChain (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   if hd : 0 < d then
     -arjevaniPsi 1 * arjevaniPhi (x ⟨0, hd⟩) +
       ∑ i : Fin (d - 1),
@@ -689,6 +706,7 @@ theorem arjevaniHardChain_zero_vec (d : ℕ) :
   rw [arjevaniHardChain_def]; split_ifs with hd <;> [simp [arjevaniPsi_one, arjevaniPsi_zero]; rfl]
 
 /-- Explicit gradient vector field of `arjevaniHardChain d`. -/
+@[expose]
 def arjevaniHardChainGrad (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 fun j : Fin d ↦
     (if j.val = 0 then -arjevaniPsi 1 * arjevaniPhiDeriv (x j)
@@ -1189,14 +1207,15 @@ end HardChain
 section Scaled
 
 /-- Scalar-dilated objective `x ↦ a * f (lam⁻¹ • x)`. -/
-def scaledFun (a lam : ℝ) {E : Type*} [SMul ℝ E] (f : E → ℝ) (x : E) : ℝ := a * f (lam⁻¹ • x)
+@[expose] def scaledFun (a lam : ℝ) {E : Type*} [SMul ℝ E] (f : E → ℝ) (x : E) : ℝ :=
+  a * f (lam⁻¹ • x)
 
 /-- Definitional formula for `Optimization.scaledFun`. -/
 theorem scaledFun_def (a lam : ℝ) {E : Type*} [SMul ℝ E] (f : E → ℝ) (x : E) :
     scaledFun a lam f x = a * f (lam⁻¹ • x) := rfl
 
 /-- Scalar-dilated gradient field `x ↦ (a / lam) • g (lam⁻¹ • x)`. -/
-def scaledGrad (a lam : ℝ) {E : Type*} [SMul ℝ E] (g : E → E) (x : E) : E :=
+@[expose] def scaledGrad (a lam : ℝ) {E : Type*} [SMul ℝ E] (g : E → E) (x : E) : E :=
   (a / lam) • g (lam⁻¹ • x)
 
 /-- Definitional formula for `Optimization.scaledGrad`. -/
@@ -1230,7 +1249,7 @@ theorem hasLipschitzGrad_scaledFun {E : Type*} [NormedAddCommGroup E] [InnerProd
     _ = a * L₀ / lam ^ 2 * ‖x - y‖ := by field_simp [hlam.ne']
 
 /-- Smoothly scaled zero-chain objective `(L * lam^2 / 152) * arjevaniHardChain d (lam⁻¹ • x)`. -/
-def arjevaniScaledChain (d : ℕ) (L lam : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+@[expose] def arjevaniScaledChain (d : ℕ) (L lam : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   scaledFun (L * lam ^ 2 / 152) lam (arjevaniHardChain d) x
 
 /-- Definitional formula for `Optimization.arjevaniScaledChain`. -/
@@ -1238,7 +1257,7 @@ theorem arjevaniScaledChain_def (d : ℕ) (L lam : ℝ) (x : EuclideanSpace ℝ 
     arjevaniScaledChain d L lam x = (L * lam ^ 2 / 152) * arjevaniHardChain d (lam⁻¹ • x) := rfl
 
 /-- Explicit gradient field `(L * lam / 152) • arjevaniHardChainGrad d (lam⁻¹ • x)`. -/
-def arjevaniScaledChainGrad (d : ℕ) (L lam : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
+@[expose] def arjevaniScaledChainGrad (d : ℕ) (L lam : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
     EuclideanSpace ℝ (Fin d) := (L * lam / 152) • arjevaniHardChainGrad d (lam⁻¹ • x)
 
 /-- Definitional formula for `Optimization.arjevaniScaledChainGrad`. -/
@@ -1337,7 +1356,7 @@ section Witnesses
 with values `1, 2, 3`, while on `EuclideanSpace ℝ (Fin 2)`, `y = !₂[1, 0]` witnesses
 `progressIndex 1 y = 0 < 2`, `progressIndex (1 / 2) y = 1`, `progressIndex 0 (∇H y) = 2`, and
 `1 ≤ ‖∇H y‖`. -/
-theorem exists_arjevaniHardChain_advancement_witness :
+private theorem exists_arjevaniHardChain_advancement_witness :
     let x₀ : EuclideanSpace ℝ (Fin 3) := 0
     let x₁ : EuclideanSpace ℝ (Fin 3) := !₂[2, 0, 0]
     let x₂ : EuclideanSpace ℝ (Fin 3) := !₂[2, 2, 0]

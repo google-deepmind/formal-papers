@@ -19,6 +19,11 @@ arithmetic progressions, building on `QuadraticResidueSubgroup`.
   Bombieri–Vinogradov bound.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,8 +180,8 @@ private lemma goodSubsets_card_ge {M r s : ℕ} {calQ calE : Finset ℕ} {Y logx
           calc F.card ≤ ((calQ.powersetCard r).filter fun S ↦ T' ⊆ S).card :=
                 Finset.card_le_card hsub
             _ = (calQ.card - s).choose (r - s) := by
-                rw [card_powersetCard_filter_subset_eq (hT'T.trans (hTe'.trans hS₀Q))
-                  (hT'card ▸ hsr), hT'card]
+                rw [Finset.card_filter_powersetCard_subset T' calQ r
+                  (hT'T.trans (hTe'.trans hS₀Q)) (hT'card ▸ hsr), hT'card]
         have hbin : (calQ.card : ℝ) ^ s * ((calQ.card - s).choose (r - s) : ℝ) ≤
             (r : ℝ) ^ s * (calQ.card.choose r : ℝ) := by
           exact_mod_cast pow_mul_choose_sub_le hsr hrQ
@@ -577,7 +582,7 @@ private lemma eventually_params_sieve_and_group {M : ℕ} (hM : 1 ≤ M) :
       (Real.log (2 * (M : ℝ)) + qraY u * Real.log (qraY u) + 4) ^ 2 ≤ Real.exp (42 * u) := by
     have h1 : ((M : ℝ) * Real.exp (20 * u)) ^ 2 + 8 ≤ ((M : ℝ) ^ 2 + 8) * Real.exp (40 * u) := by
       have he40 : (Real.exp (20 * u)) ^ 2 = Real.exp (40 * u) := by
-        rw [← Real.exp_nat_mul]; ring_nf
+        rw [← Real.exp_natCast_mul]; ring_nf
       rw [mul_pow, he40]; nlinarith [Real.one_le_exp (by linarith : (0 : ℝ) ≤ 40 * u)]
     have h2 : qraY u * Real.log (qraY u) ≤ (50 / 23 : ℝ) * u ^ (3 : ℝ) := by
       rw [hlogY_eq]
@@ -613,7 +618,7 @@ private lemma eventually_params_sieve_and_group {M : ℕ} (hM : 1 ≤ M) :
       have h10 : (10 : ℝ) ≤ Real.exp 10 := by linarith [Real.add_one_le_exp (10 : ℝ)]
       calc (6000 : ℝ) ≤ 10 ^ 7 := by norm_num
         _ ≤ (Real.exp 10) ^ 7 := pow_le_pow_left₀ (by norm_num) h10 7
-        _ = Real.exp 70 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 70 := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ Real.exp (7 * u) := Real.exp_le_exp.mpr (by linarith)
     have h42 : (1 : ℝ) ≤ Real.exp (42 * u) := Real.one_le_exp (by linarith)
     have hsp : Real.exp (49 * u) = Real.exp (42 * u) * Real.exp (7 * u) := by
@@ -821,7 +826,7 @@ private lemma qra_final_rpow_le {Pcard t s0 D : ℕ} {u X : ℝ}
         have hsimp : (998 / 1000 : ℝ) * (Real.log X / qraLx u) * ((2008 / 10000 : ℝ) * qraLx u) =
             (2003984 / 10000000 : ℝ) * Real.log X := by field_simp [hlx_pos.ne']; ring
         linarith only [hsimp ▸ hmul, hlogX_pos]
-    _ = (Real.exp ((2008 / 10000 : ℝ) * qraLx u)) ^ m := by rw [← Real.exp_nat_mul]
+    _ = (Real.exp ((2008 / 10000 : ℝ) * qraLx u)) ^ m := by rw [← Real.exp_natCast_mul]
     _ ≤ (((Pcard - s0 : ℕ) : ℝ) / ((t - s0 : ℕ) : ℝ)) ^ m :=
         pow_le_pow_left₀ (Real.exp_pos _).le hbase_ge m
 
@@ -1009,7 +1014,7 @@ theorem matomaki_carmichaelCountMod_of_smooth_and_exceptional
   have hxt : (Real.exp (qraLx u)) ^ qraT u ≤ X := by
     have hmul : (qraT u : ℝ) * qraLx u ≤ Real.log X :=
       (le_div_iff₀ hlx_pos).mp (hlogX_eq ▸ Nat.floor_le (div_nonneg (Real.exp_pos _).le hlx_pos.le))
-    rw [← Real.exp_nat_mul]; exact (Real.exp_le_exp.mpr hmul).trans_eq (Real.exp_log hX_pos)
+    rw [← Real.exp_natCast_mul]; exact (Real.exp_le_exp.mpr hmul).trans_eq (Real.exp_log hX_pos)
   obtain ⟨S₀, hS₀_card, hcount⟩ := carmichaelCountMod_ge_of_prime_set hM hb hba
     (fun q hq ↦ ⟨(hQ_prop q hq).1, (hQ_prop q hq).2.2.1⟩) hQ_nontriv
     (gcd_lcm_sub_one_totient_dvd_two hM hc_M4 hc_Mr

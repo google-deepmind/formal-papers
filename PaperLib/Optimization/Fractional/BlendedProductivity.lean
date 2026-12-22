@@ -75,6 +75,11 @@ stationary point via the Intermediate Value Theorem, and exhibit an explicit clo
 ## Formalization notes
 
 None.
+
+## References
+
+* Vikram Govindan, Wei Xie, *On the Stratification of Product Portfolios*, arXiv:2106.02917
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

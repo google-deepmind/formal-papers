@@ -84,11 +84,11 @@ def fixedPointsConjLinearEquiv (P : Subgroup G) (g : G) :
 
 @[simp, grind =] lemma fixedPointsConjLinearEquiv_coe_apply (P : Subgroup G) (g : G)
     (m : fixedPointsSubmodule R M P) :
-    (fixedPointsConjLinearEquiv R M P g m : M) = g • (m.1 : M) := rfl
+    (fixedPointsConjLinearEquiv R M P g m : M) = g • (m.val : M) := rfl
 
 @[simp, grind =] lemma fixedPointsConjLinearEquiv_symm_coe_apply (P : Subgroup G) (g : G)
     (m : fixedPointsSubmodule R M (MulAut.conj g • P)) :
-    ((fixedPointsConjLinearEquiv R M P g).symm m : M) = g⁻¹ • (m.1 : M) := rfl
+    ((fixedPointsConjLinearEquiv R M P g).symm m : M) = g⁻¹ • (m.val : M) := rfl
 
 section SubmoduleLattice
 variable (P : Subgroup G) [Finite P]
@@ -153,7 +153,7 @@ theorem brauerQuotientConjLinearEquiv_weylGroup_smul (g : G) (w : P.WeylGroup)
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   rw [fixedPointsConjLinearEquiv_coe_apply, coe_normalizer_smul_fixedPointsSubmodule,
     coe_normalizer_smul_fixedPointsSubmodule, fixedPointsConjLinearEquiv_coe_apply]
-  change g • ((n : G) • m.1) = ((P.normalizerEquivMap (MulAut.conj g) n : G) • (g • m.1))
+  change g • ((n : G) • m.val) = ((P.normalizerEquivMap (MulAut.conj g) n : G) • (g • m.val))
   rw [Subgroup.normalizerEquivMap_apply_coe]
   simp [mul_smul]
 
@@ -168,7 +168,7 @@ theorem brauerQuotientLinearMap_conj_apply {N : Type*} [AddCommGroup N] [Module 
   Submodule.Quotient.induction_on _ q fun m ↦ by
     rw [brauerQuotientConjLinearEquiv_mk, brauerQuotientLinearMap_mk, brauerQuotientLinearMap_mk,
       brauerQuotientConjLinearEquiv_mk]
-    exact congrArg Submodule.Quotient.mk (Subtype.ext (hf g m.1))
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (hf g m.val))
 
 /-- Nonvanishing of $f(P)$ is invariant under subgroup conjugation $P \mapsto g P g^{-1}$. -/
 theorem brauerQuotientLinearMap_conj_smul_ne_zero_iff {N : Type*} [AddCommGroup N] [Module R N]
@@ -217,7 +217,7 @@ lemma brauerQuotientSubmoduleLift_def (V : Submodule R (IntrinsicBrauerQuotient 
 theorem brauerQuotientSubmoduleLift_le_fixedPointsSubmodule
     (V : Submodule R (IntrinsicBrauerQuotient R M P)) :
     brauerQuotientSubmoduleLift R M P V ≤ fixedPointsSubmodule R M P := by
-  rintro _ ⟨x, _, rfl⟩; exact x.2
+  rintro _ ⟨x, _, rfl⟩; exact x.property
 
 /-- Every lifted Brauer submodule $\widetilde{V}$ contains $M_{<P}^P$. -/
 theorem relativeTraceSumSubmodule_le_brauerQuotientSubmoduleLift
@@ -281,22 +281,23 @@ variable (R M) in
 noncomputable def brauerQuotientSubmoduleOrderIso :
     {U : Submodule R M // IsTraceSaturatedFixedSubmodule R M P U} ≃o
       Submodule R (IntrinsicBrauerQuotient R M P) where
-  toFun U := brauerQuotientSubmodule R M P U.1
+  toFun U := brauerQuotientSubmodule R M P U.val
   invFun V := ⟨brauerQuotientSubmoduleLift R M P V,
     isTraceSaturatedFixedSubmodule_brauerQuotientSubmoduleLift P V⟩
-  left_inv U := Subtype.ext (brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U.2.2 U.2.1)
+  left_inv U := Subtype.ext
+      (brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U.property.2 U.property.1)
   right_inv V := brauerQuotientSubmodule_brauerQuotientSubmoduleLift P V
   map_rel_iff' {U₁ U₂} := ⟨fun h ↦ by
     dsimp only [Equiv.coe_fn_mk] at h
     rw [← Subtype.coe_le_coe,
-      ← brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U₁.2.2 U₁.2.1,
-      ← brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U₂.2.2 U₂.2.1]
+      ← brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U₁.property.2 U₁.property.1,
+      ← brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U₂.property.2 U₂.property.1]
     exact Submodule.map_mono (Submodule.comap_mono h),
     fun h ↦ Submodule.map_mono (Submodule.comap_mono h)⟩
 
 @[simp, grind =] lemma brauerQuotientSubmoduleOrderIso_apply_coe
     (U : {U : Submodule R M // IsTraceSaturatedFixedSubmodule R M P U}) :
-    brauerQuotientSubmoduleOrderIso R M P U = brauerQuotientSubmodule R M P U.1 := rfl
+    brauerQuotientSubmoduleOrderIso R M P U = brauerQuotientSubmodule R M P U.val := rfl
 
 @[simp, grind =] lemma brauerQuotientSubmoduleOrderIso_symm_apply_coe
     (V : Submodule R (IntrinsicBrauerQuotient R M P)) :
@@ -310,27 +311,29 @@ noncomputable def nontrivialBrauerSubmoduleEquiv :
     {U : Submodule R M //
         IsTraceSaturatedFixedSubmodule R M P U ∧ relativeTraceSumSubmodule R M P < U} ≃
       {V : Submodule R (IntrinsicBrauerQuotient R M P) // V ≠ ⊥} where
-  toFun U := ⟨brauerQuotientSubmodule R M P U.1,
-    (brauerQuotientSubmodule_eq_bot_iff P U.2.1.2).not.mpr U.2.2.not_ge⟩
-  invFun V := ⟨brauerQuotientSubmoduleLift R M P V.1,
-    isTraceSaturatedFixedSubmodule_brauerQuotientSubmoduleLift P V.1,
-    lt_of_le_of_ne (relativeTraceSumSubmodule_le_brauerQuotientSubmoduleLift P V.1) fun heq ↦ V.2
-      (by rw [← brauerQuotientSubmodule_brauerQuotientSubmoduleLift P V.1,
+  toFun U := ⟨brauerQuotientSubmodule R M P U.val,
+    (brauerQuotientSubmodule_eq_bot_iff P U.property.1.2).not.mpr U.property.2.not_ge⟩
+  invFun V := ⟨brauerQuotientSubmoduleLift R M P V.val,
+    isTraceSaturatedFixedSubmodule_brauerQuotientSubmoduleLift P V.val,
+    lt_of_le_of_ne (relativeTraceSumSubmodule_le_brauerQuotientSubmoduleLift P V.val) fun heq ↦
+        V.property
+      (by rw [← brauerQuotientSubmodule_brauerQuotientSubmoduleLift P V.val,
             (brauerQuotientSubmodule_eq_bot_iff P
-              (brauerQuotientSubmoduleLift_le_fixedPointsSubmodule P V.1)).mpr heq.symm.le])⟩
-  left_inv U := Subtype.ext (brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U.2.1.2 U.2.1.1)
-  right_inv V := Subtype.ext (brauerQuotientSubmodule_brauerQuotientSubmoduleLift P V.1)
+              (brauerQuotientSubmoduleLift_le_fixedPointsSubmodule P V.val)).mpr heq.symm.le])⟩
+  left_inv U := Subtype.ext
+      (brauerQuotientSubmoduleLift_brauerQuotientSubmodule P U.property.1.2 U.property.1.1)
+  right_inv V := Subtype.ext (brauerQuotientSubmodule_brauerQuotientSubmoduleLift P V.val)
 
 @[simp, grind =] lemma nontrivialBrauerSubmoduleEquiv_apply_coe
     (U : {U : Submodule R M //
       IsTraceSaturatedFixedSubmodule R M P U ∧ relativeTraceSumSubmodule R M P < U}) :
     (nontrivialBrauerSubmoduleEquiv R M P U : Submodule R (IntrinsicBrauerQuotient R M P)) =
-      brauerQuotientSubmodule R M P U.1 := rfl
+      brauerQuotientSubmodule R M P U.val := rfl
 
 @[simp, grind =] lemma nontrivialBrauerSubmoduleEquiv_symm_apply_coe
     (V : {V : Submodule R (IntrinsicBrauerQuotient R M P) // V ≠ ⊥}) :
     ((nontrivialBrauerSubmoduleEquiv R M P).symm V : Submodule R M) =
-      brauerQuotientSubmoduleLift R M P V.1 := rfl
+      brauerQuotientSubmoduleLift R M P V.val := rfl
 
 /-- A trace-saturated $P$-fixed submodule $U \le M$ is $N_G(P)$-invariant if and only if
 $\overline{U}(P) \le M(P)$ is $W_G(P)$-invariant (`Subgroup.WeylGroup`). -/
@@ -362,7 +365,7 @@ $W_G(P)$-invariant. -/
 theorem isNormalizerInvariant_brauerQuotientSubmoduleLift_iff
     (V : Submodule R (IntrinsicBrauerQuotient R M P)) :
     (∀ n : Subgroup.normalizer (P : Set G),
-      (n.1 : G) • brauerQuotientSubmoduleLift R M P V ≤ brauerQuotientSubmoduleLift R M P V) ↔
+      (n.val : G) • brauerQuotientSubmoduleLift R M P V ≤ brauerQuotientSubmoduleLift R M P V) ↔
       ∀ w : P.WeylGroup, w • V ≤ V := by
   rw [← isWeylInvariant_brauerQuotientSubmodule_iff P
     (isTraceSaturatedFixedSubmodule_brauerQuotientSubmoduleLift P V),
@@ -396,7 +399,7 @@ theorem isIdempotentElem_brauerQuotientLinearMap
     IsIdempotentElem (brauerQuotientLinearMap P e he) :=
   LinearMap.ext fun q ↦ Submodule.Quotient.induction_on _ q fun m ↦ by
     rw [mul_apply_eq_comp, brauerQuotientLinearMap_mk, brauerQuotientLinearMap_mk]
-    exact congrArg Submodule.Quotient.mk (Subtype.ext (LinearMap.congr_fun hidem.eq m.1))
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (LinearMap.congr_fun hidem.eq m.val))
 
 /-- For any $G$-equivariant linear endomorphism $e : M \to_R M$, $\mathrm{im}(e(P))$ is
 $W_G(P)$-invariant. -/
@@ -443,7 +446,7 @@ theorem brauerQuotientSubmodule_range_inf_fixedPoints_eq_range_brauerQuotientLin
       congrArg Submodule.Quotient.mk (Subtype.ext (LinearMap.congr_fun hidem.eq x))⟩
   · rintro ⟨q₀, rfl⟩; induction q₀ using Submodule.Quotient.induction_on with | H m => ?_
     exact ⟨fixedPointsSubmoduleMap P e he m,
-      ⟨⟨m.1, rfl⟩, (fixedPointsSubmoduleMap P e he m).2⟩, rfl⟩
+      ⟨⟨m.val, rfl⟩, (fixedPointsSubmoduleMap P e he m).property⟩, rfl⟩
 
 /-- For a $G$-equivariant $R$-linear idempotent endomorphism $e : M \to_R M$,
 $e(P) \neq 0 \iff \mathrm{im}(e) \cap M^P \not\le M_{<P}^P$. -/
@@ -471,7 +474,7 @@ lemma permFinThreeSwapSubgroup_ne_bot : permFinThreeSwapSubgroup ≠ ⊥ := fun 
 lemma isPGroup_permFinThreeSwapSubgroup : IsPGroup 2 permFinThreeSwapSubgroup := fun g ↦ ⟨1,
   Subtype.ext (by
     change (g : Equiv.Perm (Fin 3)) ^ (2 ^ 1) = 1
-    rcases (mem_permFinThreeSwapSubgroup_iff _).mp g.2 with hg | hg <;> rw [hg] <;> decide)⟩
+    rcases (mem_permFinThreeSwapSubgroup_iff _).mp g.property with hg | hg <;> rw [hg] <;> decide)⟩
 
 /-- Concrete $\mathfrak{S}_3$ witness: on $X = \mathrm{Fin}\,3$ at $P = \langle (0\,1) \rangle$
 over $\mathbb{Z}/2\mathbb{Z}$, $(\mathrm{Fin}\,3 \to \mathbb{Z}/2\mathbb{Z})(P)$ is nontrivial. -/
@@ -479,7 +482,7 @@ theorem nontrivial_intrinsicBrauerQuotient_perm_fin_three :
     Nontrivial (IntrinsicBrauerQuotient (ZMod 2) (Fin 3 → ZMod 2) permFinThreeSwapSubgroup) := by
   have h2 : (2 : Fin 3) ∈ fixedPoints permFinThreeSwapSubgroup (Fin 3) := fun u ↦ by
     rw [Subgroup.smul_def]
-    rcases (mem_permFinThreeSwapSubgroup_iff _).mp u.2 with hu | hu <;> rw [hu] <;> decide
+    rcases (mem_permFinThreeSwapSubgroup_iff _).mp u.property with hu | hu <;> rw [hu] <;> decide
   have : Nonempty (fixedPoints permFinThreeSwapSubgroup (Fin 3)) := ⟨⟨2, h2⟩⟩
   exact (brauerPermutationEquiv (Fin 3) Nat.prime_two isPGroup_permFinThreeSwapSubgroup
     (CharP.cast_eq_zero (ZMod 2) 2)).symm.surjective.nontrivial
@@ -496,7 +499,7 @@ theorem properSubgroupTraceSubmodule_perm_fin_three_ne_bot :
   have hf01 : f01 ∈ fixedPointsSubmodule (ZMod 2) (Fin 3 → ZMod 2) permFinThreeSwapSubgroup :=
     fun u ↦ funext fun i ↦ by
       rw [permFun_smul_apply]
-      rcases (mem_permFinThreeSwapSubgroup_iff _).mp u⁻¹.2 with hu | hu <;>
+      rcases (mem_permFinThreeSwapSubgroup_iff _).mp u⁻¹.property with hu | hu <;>
         simp only [Subgroup.coe_inv] at hu <;> rw [hu]
       · simp
       · fin_cases i <;> decide

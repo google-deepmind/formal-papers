@@ -10,6 +10,7 @@ public import PaperLib.Analysis.SpecialFunctions.BesselPhaseBounds.Dirichlet
 import PaperLib.Analysis.SpecialFunctions.BesselIntegral
 import PaperLib.Analysis.SpecialFunctions.HankelLargeArg
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Real-Order Neumann Liouville–Olver Prüfer Phase for Bessel Derivative Zeros
@@ -32,6 +33,11 @@ This module constructs the continuous Neumann Liouville–Olver Prüfer phase `R
   `Real.neuPruferEta_besselJDerivPosZero`,
   `Real.strictAntiOn_neuPruferEta_sub_realBesselPhase`,
   `Real.tendsto_neuPruferEta_sub_realBesselPhase`.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -61,6 +61,11 @@ order-convexity (`Set.OrdConnected`) in `Topology.upperSet` under standard Lean 
 - `TopologicalSpace.isLocallyClosed_upperSet_iff_ordConnected`,
   `TopologicalSpace.isLocallyClosed_upperSet_of_height_le_one`: equivalence between Alexandroff
   local closedness and order-convexity, and the height-$\le 1$ corollary.
+
+## References
+
+* Donald Woukeng, *Persistent homology of Morse decomposition in Markov chains based on
+  combinatorial multivector fields*, arXiv:2503.22308 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -5,9 +5,12 @@ public import PaperLib.Analysis.Nevanlinna.Counting
 
 import PaperLib.Analysis.Nevanlinna.LogDeriv
 import PaperLib.Analysis.Nevanlinna.Mohonko
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Complex.ValueDistribution.SecondMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 
 /-!
 # Nevanlinna's Second Main Theorem, Picard's Little Theorem, and Totally Ramified Values
@@ -29,9 +32,8 @@ canonical elementary and sharpness benchmarks:
    `ValueDistribution.second_main_theorem_entire_coe`.
 3. **Picard's Little Theorem and odd entire surjectivity**:
    `Complex.subsingleton_compl_range_of_differentiable`,
-   `Complex.range_eq_univ_or_exists_eq_compl_singleton`,
-   `Complex.surjective_of_differentiable_of_odd`, `Complex.surjective_sin`, and
-   `Complex.surjective_cos`.
+   `Complex.range_eq_univ_or_exists_eq_compl_singleton`, and
+   `Complex.surjective_of_differentiable_of_odd`.
 4. **Totally ramified values of entire functions**:
    `Complex.IsTotallyRamifiedValue`, `Complex.totallyRamifiedValues`,
    `Complex.subsingleton_totallyRamifiedValues_polynomial`,
@@ -49,8 +51,7 @@ canonical elementary and sharpness benchmarks:
   `ValueDistribution.second_main_theorem_entire_coe`
 * `Complex.subsingleton_compl_range_of_differentiable`,
   `Complex.range_eq_univ_or_exists_eq_compl_singleton`,
-  `Complex.surjective_of_differentiable_of_odd`, `Complex.surjective_sin`,
-  `Complex.surjective_cos`
+  `Complex.surjective_of_differentiable_of_odd`
 * `Complex.IsTotallyRamifiedValue`, `Complex.totallyRamifiedValues`,
   `Complex.subsingleton_totallyRamifiedValues_polynomial`,
   `Complex.finite_totallyRamifiedValues_of_differentiable`,
@@ -59,6 +60,11 @@ canonical elementary and sharpness benchmarks:
   `Complex.totallyRamifiedValues_sin`, `Complex.ncard_totallyRamifiedValues_sin`,
   `Complex.totallyRamifiedValues_cos`, `Complex.ncard_totallyRamifiedValues_cos`,
   `Complex.totallyRamifiedValues_const`, `Complex.infinite_totallyRamifiedValues_const`
+
+## References
+
+* Shubhodip Mondal, *Surjectivity of maps induced on matrices by polynomials and entire
+  functions*, arXiv:1503.04209 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,16 +552,6 @@ theorem surjective_of_differentiable_of_odd {f : ℂ → ℂ} (hf : Differentiab
     rw [hp] at hp_mem
     exact hp_mem rfl
 
-/-- The complex sine function `Complex.sin` is surjective on `ℂ`. -/
-theorem surjective_sin : Function.Surjective Complex.sin :=
-  surjective_of_differentiable_of_odd Complex.differentiable_sin Complex.sin_neg
-    ⟨Real.pi / 2, by simp⟩
-
-/-- The complex cosine function `Complex.cos` is surjective on `ℂ`. -/
-theorem surjective_cos : Function.Surjective Complex.cos := fun w ↦ by
-  obtain ⟨z, rfl⟩ := surjective_sin w
-  exact ⟨(Real.pi : ℂ) / 2 - z, Complex.cos_pi_div_two_sub z⟩
-
 end PicardLittle
 
 /-! ### Section 4: Totally Ramified Values of Entire Functions -/
@@ -903,7 +899,7 @@ theorem totallyRamifiedValues_sin : totallyRamifiedValues Complex.sin = {1, -1} 
   simp only [mem_totallyRamifiedValues, Complex.deriv_sin, mem_insert_iff, mem_singleton_iff]
   constructor
   · intro h
-    obtain ⟨z, rfl⟩ := surjective_sin t
+    obtain ⟨z, rfl⟩ := Complex.sin_surjective t
     have hcos : Complex.cos z = 0 := h z rfl
     have hsq : Complex.sin z ^ 2 = 1 := by
       have hid := Complex.sin_sq_add_cos_sq z
@@ -931,7 +927,7 @@ theorem totallyRamifiedValues_cos : totallyRamifiedValues Complex.cos = {1, -1} 
     mem_singleton_iff]
   constructor
   · intro h
-    obtain ⟨z, rfl⟩ := surjective_cos t
+    obtain ⟨z, rfl⟩ := Complex.cos_surjective t
     have hsin : Complex.sin z = 0 := h z rfl
     have hsq : Complex.cos z ^ 2 = 1 := by
       have hid := Complex.sin_sq_add_cos_sq z

@@ -47,6 +47,11 @@ pairs in a `V`-enriched ordinary category `B`:
   `CategoryTheory.Enriched.hasConicalPullback_iff_exists_isConicalPullback`,
   `CategoryTheory.Enriched.IsConicalKernelPair`,
   `CategoryTheory.Enriched.isEnrichedMono_iff_exists_isConicalKernelPair_eq`
+
+## References
+
+* Robert R. Bruner, Daniel C. Isaksen, *Jeff Smith's Theory of Ideals*, arXiv:2208.07941 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

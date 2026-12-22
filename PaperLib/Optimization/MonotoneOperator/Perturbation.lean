@@ -11,7 +11,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Monotone Operator Perturbations, Weighted Metrics, Inexact Quasi-Fejér, and Halpern Convergence
@@ -50,13 +53,14 @@ nonexpansive operators on real inner product and Hilbert spaces:
 - Perturbations & binary products: `IsMaximalMonotone.add_ofFun_of_lipschitzWith`,
   `IsMaximalMonotone.sub_smul_id_of_isSetStronglyMonotone`, `prodPairOp`, `prodPairOp_def`,
   `mem_prodPairOp_iff`, `isSetMonotone_prodPairOp`, `IsMaximalMonotone.prodPairOp`.
-- Weighted metric monotonicity & transfer: `IsMetricMonotone`, `IsMetricMaximalMonotone`,
-  `IsMetricStronglyMonotone`, `IsMetricFirmlyNonexpansive`, `IsMetricAveraged`,
-  `isMetricFirmlyNonexpansive_iff_two_smul_sub_id_nonexpansive`,
-  `IsMetricFirmlyNonexpansive.isMetricAveraged_half`, `IsMetricOperator.bijective`,
-  `IsMetricOperator.toContinuousLinearEquiv`, `isMetricMaximalMonotone_iff_image`,
-  `isMetricMaximalMonotone_add_ofFun_of_lipschitzWith`, `IsMetricMaximalMonotone.shiftValOp`,
-  `isMetricMaximalMonotone_preimage_of_comp`,
+- Weighted metric monotonicity & transfer: `IsMetricMonotone`, `isMetricMonotone_ofFun_iff`,
+  `isMetricMonotone_ofFun_id_iff`, `IsMetricMonotone.ofFun_add`, `IsMetricMonotone.ofFun_smul`,
+  `IsMetricMaximalMonotone`, `IsMetricStronglyMonotone`, `IsMetricFirmlyNonexpansive`,
+  `IsMetricAveraged`, `isMetricFirmlyNonexpansive_iff_two_smul_sub_id_nonexpansive`,
+  `IsMetricFirmlyNonexpansive.isMetricAveraged_half`, `bijective_of_coercive`,
+  `IsMetricOperator.bijective`, `IsMetricOperator.toContinuousLinearEquiv`,
+  `isMetricMaximalMonotone_iff_image`, `isMetricMaximalMonotone_add_ofFun_of_lipschitzWith`,
+  `IsMetricMaximalMonotone.shiftValOp`, `isMetricMaximalMonotone_preimage_of_comp`,
   `isMetricFirmlyNonexpansive_of_warped_resolvent`, `isMetricAveraged_half_of_warped_resolvent`.
 - Inexact quasi-Fejér & proximal point: `tendsto_of_tendsto_toWeakSpace_of_finiteDimensional`,
   `existsUnique_mem_and_tendsto_toWeakSpace_of_inexact_firmlyNonexpansive`,
@@ -67,14 +71,23 @@ nonexpansive operators on real inner product and Hilbert spaces:
   `isClosed_fixedPoints_of_lipschitzWith_one`, `convex_fixedPoints_of_lipschitzWith_one`,
   `halpernIter`, `halpernIter_def`, `halpernIter_zero`, `halpernIter_succ`,
   `tendsto_halpernIter_nearestPointProj`.
-- Witnesses: `exists_nontrivial_isMetricMonotone_witness`,
-  `exists_nontrivial_isMetricMaximalMonotone_witness`,
-  `exists_nontrivial_isMetricFirmlyNonexpansive_witness`,
-  `exists_nontrivial_isMetricAveraged_witness`,
-  `vanishing_input_contraction_sharpness_kappa_one`.
+- Witness: `vanishing_input_contraction_sharpness_kappa_one`.
+
+## References
+
+* Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
+  Hilbert Spaces*, 2nd ed., Springer, Cham, 2017, doi:10.1007/978-3-319-48311-5.
+* Haïm Brézis, *Opérateurs maximaux monotones et semi-groupes de contractions dans les espaces de
+  Hilbert*, North-Holland, Amsterdam, 1973, doi:10.1016/s0304-0208(08)x7125-7.
+* Benjamin R. Halpern, *Fixed points of nonexpanding maps*, Bulletin of the American Mathematical
+  Society (1967), doi:10.1090/s0002-9904-1967-11864-0.
+* Patrick L. Combettes and Bằng Công Vũ, *Variable metric quasi-Fejér monotonicity*, Nonlinear
+  Analysis (2012), doi:10.1016/j.na.2012.09.008.
+* Andrzej Cegielski, *Iterative Methods for Fixed Point Problems in Hilbert Spaces*,
+  Springer-Verlag, Berlin, 2012, doi:10.1007/978-3-642-30901-4.
 -/
 
-@[expose] public section
+public section
 
 open Bornology Filter Set Topology
 open scoped InnerProductSpace NNReal
@@ -88,7 +101,7 @@ section PerturbationAndProduct
 variable {H H₁ H₂ : Type*}
 
 /-- Coordinatewise $L^2$-binary product operator on `WithLp 2 (H₁ × H₂)`. -/
-def prodPairOp (A : H₁ → Set H₁) (B : H₂ → Set H₂) (z : WithLp 2 (H₁ × H₂)) :
+@[expose] def prodPairOp (A : H₁ → Set H₁) (B : H₂ → Set H₂) (z : WithLp 2 (H₁ × H₂)) :
     Set (WithLp 2 (H₁ × H₂)) :=
   {w | w.ofLp.1 ∈ A z.ofLp.1 ∧ w.ofLp.2 ∈ B z.ofLp.2}
 
@@ -261,7 +274,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 /-- A set-valued operator $A : H \to \mathcal{P}(H)$ is *$W$-monotone* with respect to a linear
 operator $W : H \to_L H$ if $\langle x - y, W(u - v) \rangle \ge 0$ for all $(x, u), (y, v) \in
 \mathrm{gra}(A)$. -/
-def IsMetricMonotone (W : H →L[ℝ] H) (A : H → Set H) : Prop :=
+@[expose] def IsMetricMonotone (W : H →L[ℝ] H) (A : H → Set H) : Prop :=
   ∀ ⦃x y u v : H⦄, u ∈ A x → v ∈ A y → 0 ≤ ⟪x - y, W (u - v)⟫_ℝ
 
 /-- Definitional unfolding of `MonotoneOperator.IsMetricMonotone`. -/
@@ -275,10 +288,39 @@ theorem isMetricMonotone_iff {W : H →L[ℝ] H} {A : H → Set H} :
     IsMetricMonotone W A ↔ ∀ ⦃x y u v : H⦄, u ∈ A x → v ∈ A y → 0 ≤ ⟪x - y, W (u - v)⟫_ℝ :=
   Iff.rfl
 
+/-- Specialization of `IsMetricMonotone` to a single-valued map `ofFun f`. -/
+theorem isMetricMonotone_ofFun_iff {W : H →L[ℝ] H} {f : H → H} :
+    IsMetricMonotone W (ofFun f) ↔ ∀ x y : H, 0 ≤ ⟪x - y, W (f x - f y)⟫_ℝ := by
+  simp [isMetricMonotone_iff, mem_ofFun_iff]
+
+/-- Under `W = id`, `IsMetricMonotone W (ofFun f)` coincides with `IsMonotoneOperator f`. -/
+theorem isMetricMonotone_ofFun_id_iff {f : H → H} :
+    IsMetricMonotone (ContinuousLinearMap.id ℝ H) (ofFun f) ↔ IsMonotoneOperator f := by
+  simp only [isMetricMonotone_ofFun_iff, ContinuousLinearMap.id_apply, isMonotoneOperator_iff]
+  exact forall₂_congr fun x y ↦ by rw [real_inner_comm]
+
+/-- Pointwise addition preserves `IsMetricMonotone W (ofFun _)`. -/
+theorem IsMetricMonotone.ofFun_add {W : H →L[ℝ] H} {f g : H → H}
+    (hf : IsMetricMonotone W (ofFun f)) (hg : IsMetricMonotone W (ofFun g)) :
+    IsMetricMonotone W (ofFun (f + g)) :=
+  isMetricMonotone_ofFun_iff.mpr fun x y ↦ by
+    have hsub : (f + g) x - (f + g) y = (f x - f y) + (g x - g y) := by
+      simp only [Pi.add_apply]; abel
+    rw [hsub, map_add, inner_add_right]
+    exact add_nonneg (isMetricMonotone_ofFun_iff.mp hf x y) (isMetricMonotone_ofFun_iff.mp hg x y)
+
+/-- Nonnegative scaling preserves `IsMetricMonotone W (ofFun _)`. -/
+theorem IsMetricMonotone.ofFun_smul {W : H →L[ℝ] H} {c : ℝ} {f : H → H}
+    (hf : IsMetricMonotone W (ofFun f)) (hc : 0 ≤ c) :
+    IsMetricMonotone W (ofFun (c • f)) :=
+  isMetricMonotone_ofFun_iff.mpr fun x y ↦ by
+    simp only [Pi.smul_apply, ← smul_sub, map_smul, real_inner_smul_right]
+    exact mul_nonneg hc (isMetricMonotone_ofFun_iff.mp hf x y)
+
 /-- A set-valued operator $A : H \to \mathcal{P}(H)$ is *$W$-maximally monotone* if it is
 $W$-monotone and every pair $(x, u)$ that is $W$-monotonically related to $\mathrm{gra}(A)$ belongs
 to $\mathrm{gra}(A)$. -/
-def IsMetricMaximalMonotone (W : H →L[ℝ] H) (A : H → Set H) : Prop :=
+@[expose] def IsMetricMaximalMonotone (W : H →L[ℝ] H) (A : H → Set H) : Prop :=
   IsMetricMonotone W A ∧ ∀ x u : H, (∀ ⦃y v : H⦄, v ∈ A y → 0 ≤ ⟪x - y, W (u - v)⟫_ℝ) → u ∈ A x
 
 /-- Definitional unfolding of `MonotoneOperator.IsMetricMaximalMonotone`. -/
@@ -299,7 +341,7 @@ theorem isMetricMaximalMonotone_iff {W : H →L[ℝ] H} {A : H → Set H} :
 /-- A set-valued operator $A : H \to \mathcal{P}(H)$ is *$\mu$-strongly $W$-monotone* if
 $\mu \langle x - y, W(x - y) \rangle \le \langle x - y, W(u - v) \rangle$ for all
 $(x, u), (y, v) \in \mathrm{gra}(A)$. -/
-def IsMetricStronglyMonotone (W : H →L[ℝ] H) (μ : ℝ) (A : H → Set H) : Prop :=
+@[expose] def IsMetricStronglyMonotone (W : H →L[ℝ] H) (μ : ℝ) (A : H → Set H) : Prop :=
   ∀ ⦃x y u v : H⦄, u ∈ A x → v ∈ A y → μ * ⟪x - y, W (x - y)⟫_ℝ ≤ ⟪x - y, W (u - v)⟫_ℝ
 
 /-- Definitional unfolding of `MonotoneOperator.IsMetricStronglyMonotone`. -/
@@ -318,7 +360,7 @@ theorem isMetricStronglyMonotone_iff {W : H →L[ℝ] H} {μ : ℝ} {A : H → S
 /-- A map $T : H \to H$ is *$W$-firmly nonexpansive* if
 $\langle T(x) - T(y), W(T(x) - T(y)) \rangle \le \langle T(x) - T(y), W(x - y) \rangle$ for all
 $x, y \in H$. -/
-def IsMetricFirmlyNonexpansive (W : H →L[ℝ] H) (T : H → H) : Prop :=
+@[expose] def IsMetricFirmlyNonexpansive (W : H →L[ℝ] H) (T : H → H) : Prop :=
   ∀ x y : H, ⟪T x - T y, W (T x - T y)⟫_ℝ ≤ ⟪T x - T y, W (x - y)⟫_ℝ
 
 /-- Definitional unfolding of `MonotoneOperator.IsMetricFirmlyNonexpansive`. -/
@@ -337,7 +379,7 @@ theorem isMetricFirmlyNonexpansive_iff {W : H →L[ℝ] H} {T : H → H} :
 /-- A map $T : H \to H$ is *$\alpha$-averaged in the $W$-metric* if $\alpha \in (0, 1)$ and there
 exists $R : H \to H$ that is $W$-nonexpansive with $T(x) = (1 - \alpha) x + \alpha R(x)$ for all
 $x \in H$. -/
-def IsMetricAveraged (W : H →L[ℝ] H) (α : ℝ) (T : H → H) : Prop :=
+@[expose] def IsMetricAveraged (W : H →L[ℝ] H) (α : ℝ) (T : H → H) : Prop :=
   α ∈ Set.Ioo (0 : ℝ) 1 ∧
     ∃ R : H → H, (∀ x y : H, metricNorm W (R x - R y) ≤ metricNorm W (x - y)) ∧
       ∀ x : H, T x = (1 - α) • x + α • R x
@@ -415,36 +457,42 @@ section MetricInvertibilityAndTransfer
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- Every metric operator $P : H \to_L H$ on a real Hilbert space is bijective. -/
-theorem IsMetricOperator.bijective [CompleteSpace H] {P : H →L[ℝ] H} {lMin lMax : ℝ}
-    (hP : IsMetricOperator P lMin lMax) : Function.Bijective P := by
+/-- Every coercive bounded linear operator $P : H \to_L H$ on a real Hilbert space
+($\langle x, P x \rangle \ge c \|x\|^2$, $c > 0$) is bijective. -/
+theorem bijective_of_coercive [CompleteSpace H] {P : H →L[ℝ] H} {c : ℝ} (hc : 0 < c)
+    (hP : ∀ x : H, c * ‖x‖ ^ 2 ≤ ⟪x, P x⟫_ℝ) : Function.Bijective P := by
   refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
   · have hsub : P (x - y) = 0 := by rw [map_sub, hxy, sub_self]
-    have h0 : lMin * ‖x - y‖ ^ 2 ≤ 0 := by
-      have := hP.lower_le (x - y); rw [hsub, inner_zero_right] at this; exact this
+    have h0 : c * ‖x - y‖ ^ 2 ≤ 0 := by
+      have := hP (x - y); rw [hsub, inner_zero_right] at this; exact this
     exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp
-      (le_antisymm (nonpos_of_mul_nonpos_right h0 hP.pos_lower) (sq_nonneg _))))
-  · let S : H →L[ℝ] H := lMin⁻¹ • (P - lMin • ContinuousLinearMap.id ℝ H)
+      (le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (sq_nonneg _))))
+  · let S : H →L[ℝ] H := c⁻¹ • (P - c • ContinuousLinearMap.id ℝ H)
     have hS : ∀ x : H, 0 ≤ ⟪x, S x⟫_ℝ := fun x ↦ by
-      change 0 ≤ ⟪x, lMin⁻¹ • (P x - lMin • x)⟫_ℝ
+      change 0 ≤ ⟪x, c⁻¹ • (P x - c • x)⟫_ℝ
       rw [real_inner_smul_right, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
-      exact mul_nonneg (inv_nonneg.mpr hP.pos_lower.le) (sub_nonneg.mpr (hP.lower_le x))
+      exact mul_nonneg (inv_nonneg.mpr hc.le) (sub_nonneg.mpr (hP x))
     obtain ⟨x, hx⟩ :=
-      (isMaximalMonotone_ofFun_continuousLinearMap hS).surjective_id_add (lMin⁻¹ • y)
+      (isMaximalMonotone_ofFun_continuousLinearMap hS).surjective_id_add (c⁻¹ • y)
     rw [mem_ofFun_iff] at hx
     refine ⟨x, ?_⟩
-    have h1 : x + S x = lMin⁻¹ • y := by rw [← hx, add_sub_cancel]
-    have h2 : lMin • (x + S x) = y := by rw [h1, smul_inv_smul₀ hP.pos_lower.ne']
-    have h3 : lMin • (x + S x) = P x := by
-      change lMin • (x + lMin⁻¹ • (P x - lMin • x)) = P x
-      rw [smul_add, smul_smul, mul_inv_cancel₀ hP.pos_lower.ne', one_smul]
+    have h1 : x + S x = c⁻¹ • y := by rw [← hx, add_sub_cancel]
+    have h2 : c • (x + S x) = y := by rw [h1, smul_inv_smul₀ hc.ne']
+    have h3 : c • (x + S x) = P x := by
+      change c • (x + c⁻¹ • (P x - c • x)) = P x
+      rw [smul_add, smul_smul, mul_inv_cancel₀ hc.ne', one_smul]
       abel
     exact h3.symm.trans h2
 
+/-- Every metric operator $P : H \to_L H$ on a real Hilbert space is bijective. -/
+theorem IsMetricOperator.bijective [CompleteSpace H] {P : H →L[ℝ] H} {lMin lMax : ℝ}
+    (hP : IsMetricOperator P lMin lMax) : Function.Bijective P :=
+  bijective_of_coercive hP.pos_lower hP.lower_le
+
 /-- A metric operator $P : H \to_L H$ on a real Hilbert space defines a continuous linear
 equivalence $H \simeq_L H$. -/
-noncomputable def IsMetricOperator.toContinuousLinearEquiv [CompleteSpace H] {P : H →L[ℝ] H}
-    {lMin lMax : ℝ} (hP : IsMetricOperator P lMin lMax) : H ≃L[ℝ] H :=
+@[expose] noncomputable def IsMetricOperator.toContinuousLinearEquiv [CompleteSpace H]
+    {P : H →L[ℝ] H} {lMin lMax : ℝ} (hP : IsMetricOperator P lMin lMax) : H ≃L[ℝ] H :=
   ContinuousLinearEquiv.ofBijective P
     (LinearMap.ker_eq_bot.mpr hP.bijective.1)
     (LinearMap.range_eq_top.mpr hP.bijective.2)
@@ -921,7 +969,7 @@ theorem convex_fixedPoints_of_lipschitzWith_one {T : H → H} (hT : LipschitzWit
 
 /-- The **Halpern iteration** with anchor $u \in H$, step-size schedule $\lambda : \mathbb{N} \to
 \mathbb{R}$, and initial point $y_0 \in H$: $y_{k+1} = \lambda_k u + (1 - \lambda_k) T(y_k)$. -/
-def halpernIter {F : Type*} [AddCommGroup F] [Module ℝ F]
+@[expose] def halpernIter {F : Type*} [AddCommGroup F] [Module ℝ F]
     (T : F → F) (u : F) (lam : ℕ → ℝ) (y₀ : F) : ℕ → F
   | 0 => y₀
   | k + 1 => lam k • u + (1 - lam k) • T (halpernIter T u lam y₀ k)
@@ -1151,7 +1199,7 @@ section Witnesses
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- Nontrivial positive and negative witnesses for `IsMetricMonotone` (with $W = \mathrm{Id}$). -/
-theorem exists_nontrivial_isMetricMonotone_witness [Nontrivial H] :
+private theorem exists_nontrivial_isMetricMonotone_witness [Nontrivial H] :
     ∃ (W : H →L[ℝ] H) (A B : H → Set H),
       IsMetricOperator W 1 1 ∧ IsMetricMonotone W A ∧ ¬ IsMetricMonotone W B := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
@@ -1168,7 +1216,7 @@ theorem exists_nontrivial_isMetricMonotone_witness [Nontrivial H] :
 
 /-- Nontrivial positive and negative witnesses for `IsMetricMaximalMonotone`
 (with $W = \mathrm{Id}$). -/
-theorem exists_nontrivial_isMetricMaximalMonotone_witness [Nontrivial H] :
+private theorem exists_nontrivial_isMetricMaximalMonotone_witness [Nontrivial H] :
     ∃ (W : H →L[ℝ] H) (A B : H → Set H),
       IsMetricOperator W 1 1 ∧ IsMetricMaximalMonotone W A ∧ ¬ IsMetricMaximalMonotone W B := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
@@ -1186,7 +1234,7 @@ theorem exists_nontrivial_isMetricMaximalMonotone_witness [Nontrivial H] :
 
 /-- Nontrivial positive and negative witnesses for `IsMetricFirmlyNonexpansive` (with $W =
 \mathrm{Id}$). -/
-theorem exists_nontrivial_isMetricFirmlyNonexpansive_witness [Nontrivial H] :
+private theorem exists_nontrivial_isMetricFirmlyNonexpansive_witness [Nontrivial H] :
     ∃ (W : H →L[ℝ] H) (T S : H → H),
       IsMetricOperator W 1 1 ∧ IsMetricFirmlyNonexpansive W T ∧
         ¬ IsMetricFirmlyNonexpansive W S := by
@@ -1203,7 +1251,7 @@ theorem exists_nontrivial_isMetricFirmlyNonexpansive_witness [Nontrivial H] :
     linarith [sq_pos_of_pos (norm_pos_iff.mpr hv)]
 
 /-- Nontrivial positive and negative witnesses for `IsMetricAveraged` (with $W = \mathrm{Id}$). -/
-theorem exists_nontrivial_isMetricAveraged_witness [Nontrivial H] :
+private theorem exists_nontrivial_isMetricAveraged_witness [Nontrivial H] :
     ∃ (W : H →L[ℝ] H) (T S : H → H),
       IsMetricOperator W 1 1 ∧ IsMetricAveraged W (1 / 2) T ∧ ¬ IsMetricAveraged W (1 / 2) S := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)

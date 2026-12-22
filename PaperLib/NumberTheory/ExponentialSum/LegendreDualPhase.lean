@@ -45,6 +45,11 @@ depending only on the target order $P_1$, exponent $s$, and target tolerance $\v
   inductive Leibniz perturbation estimates.
 - `CircleMethod.legendreInv_inv`, `CircleMethod.legendreDualPhase_inv`: non-vacuous benchmark
   evaluations for the reciprocal phase $g(x) = x^{-1}$ ($s = 2$) on $[B, 2B]$.
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

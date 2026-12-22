@@ -248,41 +248,41 @@ theorem measureReal_norm_isoRowLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : 
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
   have hsqrt_pos : 0 < Real.sqrt N := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)
   let ι := {x : Fin N // x ∉ insert i (∅ : Finset (Fin N))}
-  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i
-  let coeff : Ω → ι → ℂ := fun ω a ↦ isoRowVec (H ω) z v i a.1
+  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.val i
+  let coeff : Ω → ι → ℂ := fun ω a ↦ isoRowVec (H ω) z v i a.val
   have hindX : iIndepFun X P :=
     (iIndepFun_col_of_wigner hW ∅ i).comp (fun _ x ↦ ((Real.sqrt N : ℝ) : ℂ) * x)
       (fun _ ↦ measurable_const.mul measurable_id)
   have hmeasX : ∀ a : ι, Measurable (X a) := fun a ↦
-    measurable_const.mul (hWd.2.2.2.2.1 a.1 i)
+    measurable_const.mul (hWd.2.2.2.2.1 a.val i)
   have hmeanX : ∀ a : ι, ∫ ω, X a ω ∂P = 0 := fun a ↦ by
     dsimp only [X]
-    rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.1 i, mul_zero]
+    rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.val i, mul_zero]
   have hmeasC : Measurable coeff := by
     refine Measurable.of_eval fun a ↦ ?_
-    have heq : (fun ω ↦ isoRowVec (H ω) z v i a.1) =
-        fun ω ↦ isoRowVec (upperMatrix (wignerUpper H ω)) z v i a.1 :=
+    have heq : (fun ω ↦ isoRowVec (H ω) z v i a.val) =
+        fun ω ↦ isoRowVec (upperMatrix (wignerUpper H ω)) z v i a.val :=
       funext fun ω ↦ by rw [upperMatrix_wignerUpper (hW.isHermitian ω)]
     rw [heq]
     have hwu : Measurable (wignerUpper H) := (measurePreserving_wignerUpper hW).measurable
-    exact (measurable_isoRowVec_upperMatrix z v i a.1).comp hwu
+    exact (measurable_isoRowVec_upperMatrix z v i a.val).comp hwu
   have hXa : IndepFun (fun ω (a : ι) ↦ X a ω) coeff P := by
     have hind := indepFun_col_minorResolvent_of_wigner hW ∅ i z
     let φ₁ : (ι → ℂ) → (ι → ℂ) := fun u a ↦ ((Real.sqrt N : ℝ) : ℂ) * u a
-    let φ₂ : (Fin N → Fin N → ℂ) → (ι → ℂ) := fun G a ↦ ∑ j : Fin N, star (v j) * G j a.1
+    let φ₂ : (Fin N → Fin N → ℂ) → (ι → ℂ) := fun G a ↦ ∑ j : Fin N, star (v j) * G j a.val
     have hφ₁ : Measurable φ₁ :=
       Measurable.of_eval fun a ↦ measurable_const.mul (measurable_pi_apply a)
     have hφ₂ : Measurable φ₂ :=
       Measurable.of_eval fun a ↦ Finset.measurable_sum _ fun j _ ↦
-        measurable_const.mul ((measurable_pi_apply a.1).comp (measurable_pi_apply j))
+        measurable_const.mul ((measurable_pi_apply a.val).comp (measurable_pi_apply j))
     exact hind.comp hφ₁ hφ₂
   have hsum_eq (ω : Ω) :
       ∑ a : ι, coeff ω a * X a ω = ((Real.sqrt N : ℝ) : ℂ) * isoRowLin (H ω) z v i := by
-    have hsub : ∑ a : ι, isoRowVec (H ω) z v i a.1 * H ω a.1 i = isoRowLin (H ω) z v i := by
+    have hsub : ∑ a : ι, isoRowVec (H ω) z v i a.val * H ω a.val i = isoRowLin (H ω) z v i := by
       rw [isoRowLin_def, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
         isoRowVec_self, zero_mul, zero_add]
-      refine Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-        (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.2 (Finset.mem_insert.mpr (Or.inl h)),
+      refine Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+        (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.property (Finset.mem_insert.mpr (Or.inl h)),
           Finset.mem_univ _⟩)
         (fun a _ b _ h ↦ Subtype.ext h)
         (fun k hk ↦ ⟨⟨k, by simpa using (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
@@ -293,8 +293,8 @@ theorem measureReal_norm_isoRowLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : 
       ∑ a : ι, ‖coeff ω a‖ ^ 2 = ∑ k : Fin N, ‖isoRowVec (H ω) z v i k‖ ^ 2 := by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
       isoRowVec_self, norm_zero, zero_pow two_ne_zero, zero_add]
-    refine Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-      (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.2 (Finset.mem_insert.mpr (Or.inl h)),
+    refine Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+      (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.property (Finset.mem_insert.mpr (Or.inl h)),
         Finset.mem_univ _⟩)
       (fun a _ b _ h ↦ Subtype.ext h)
       (fun k hk ↦ ⟨⟨k, by simpa using (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
@@ -308,7 +308,7 @@ theorem measureReal_norm_isoRowLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : 
     rw [div_mul_eq_mul_div, div_lt_iff₀ hsqrt_pos, mul_comm (Real.sqrt N)]
   rw [hset]
   exact measureReal_norm_sum_mul_gt_le_of_indepFun hindX hmeasX hmeanX hmeasC hXa q hq
-    (fun a ↦ hLp a.1) hK ht (fun a m hm1 hm2 ↦ hmom a.1 m hm1 hm2)
+    (fun a ↦ hLp a.val) hK ht (fun a m hm1 hm2 ↦ hmom a.val m hm1 hm2)
 
 theorem measureReal_norm_isoLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} [IsProbabilityMeasure P]
@@ -323,37 +323,37 @@ theorem measureReal_norm_isoLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ
   have hWd := (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW
   have hsqrt_pos : 0 < Real.sqrt N := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)
   let ι := {x : Fin N // x ∉ insert i (∅ : Finset (Fin N))}
-  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.1 i
-  let coeff : Ω → ι → ℂ := fun ω a ↦ star (isoVec (H ω) z v i a.1)
+  let X : ι → Ω → ℂ := fun a ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω a.val i
+  let coeff : Ω → ι → ℂ := fun ω a ↦ star (isoVec (H ω) z v i a.val)
   have hindX : iIndepFun X P :=
     (iIndepFun_col_of_wigner hW ∅ i).comp (fun _ x ↦ ((Real.sqrt N : ℝ) : ℂ) * x)
       (fun _ ↦ measurable_const.mul measurable_id)
   have hmeasX : ∀ a : ι, Measurable (X a) := fun a ↦
-    measurable_const.mul (hWd.2.2.2.2.1 a.1 i)
+    measurable_const.mul (hWd.2.2.2.2.1 a.val i)
   have hmeanX : ∀ a : ι, ∫ ω, X a ω ∂P = 0 := fun a ↦ by
     dsimp only [X]
-    rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.1 i, mul_zero]
+    rw [integral_const_mul, hWd.2.2.2.2.2.2.2.1 a.val i, mul_zero]
   have hmeasC : Measurable coeff := by
     refine Measurable.of_eval fun a ↦ ?_
-    have heq : (fun ω ↦ star (isoVec (H ω) z v i a.1)) =
-        fun ω ↦ star (isoVec (upperMatrix (wignerUpper H ω)) z v i a.1) :=
+    have heq : (fun ω ↦ star (isoVec (H ω) z v i a.val)) =
+        fun ω ↦ star (isoVec (upperMatrix (wignerUpper H ω)) z v i a.val) :=
       funext fun ω ↦ by rw [upperMatrix_wignerUpper (hW.isHermitian ω)]
     rw [heq]
     have hwu : Measurable (wignerUpper H) := (measurePreserving_wignerUpper hW).measurable
     exact Complex.continuous_conj.measurable.comp
-      ((measurable_isoVec_upperMatrix z v i a.1).comp hwu)
+      ((measurable_isoVec_upperMatrix z v i a.val).comp hwu)
   have hXa : IndepFun (fun ω (a : ι) ↦ X a ω) coeff P := by
     have hind := indepFun_col_minorResolvent_of_wigner hW ∅ i z
     let φ₁ : (ι → ℂ) → (ι → ℂ) := fun u a ↦ ((Real.sqrt N : ℝ) : ℂ) * u a
     let φ₂ : (Fin N → Fin N → ℂ) → (ι → ℂ) :=
-      fun G a ↦ star (∑ j : Fin N, G a.1 j * v j)
+      fun G a ↦ star (∑ j : Fin N, G a.val j * v j)
     have hφ₁ : Measurable φ₁ :=
       Measurable.of_eval fun a ↦ measurable_const.mul (measurable_pi_apply a)
     have hφ₂ : Measurable φ₂ := by
       refine Measurable.of_eval fun a ↦ Complex.continuous_conj.measurable.comp
         (Finset.measurable_sum _ fun j _ ↦ ?_)
-      have hterm : Measurable fun G : Fin N → Fin N → ℂ ↦ G a.1 j :=
-        (measurable_pi_apply j).comp (measurable_pi_apply a.1)
+      have hterm : Measurable fun G : Fin N → Fin N → ℂ ↦ G a.val j :=
+        (measurable_pi_apply j).comp (measurable_pi_apply a.val)
       exact hterm.mul_const (v j)
     exact hind.comp hφ₁ hφ₂
   have hsum_eq (ω : Ω) :
@@ -367,12 +367,12 @@ theorem measureReal_norm_isoLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ
         have h := congr_fun (congr_fun (hW.isHermitian ω).eq k) i
         simpa [Matrix.conjTranspose_apply] using h
       rw [hH]
-    have hsub : ∑ a : ι, star (isoVec (H ω) z v i a.1) * H ω a.1 i =
+    have hsub : ∑ a : ι, star (isoVec (H ω) z v i a.val) * H ω a.val i =
         star (isoLin (H ω) z v i) := by
       rw [hstar_lin, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
         isoVec_self, star_zero, zero_mul, zero_add]
-      refine Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-        (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.2 (Finset.mem_insert.mpr (Or.inl h)),
+      refine Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+        (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.property (Finset.mem_insert.mpr (Or.inl h)),
           Finset.mem_univ _⟩)
         (fun a _ b _ h ↦ Subtype.ext h)
         (fun k hk ↦ ⟨⟨k, by simpa using (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
@@ -383,8 +383,8 @@ theorem measureReal_norm_isoLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ
       ∑ a : ι, ‖coeff ω a‖ ^ 2 = ∑ k : Fin N, ‖isoVec (H ω) z v i k‖ ^ 2 := by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
       isoVec_self, norm_zero, zero_pow two_ne_zero, zero_add]
-    refine Finset.sum_bij (fun (a : ι) _ ↦ a.1)
-      (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.2 (Finset.mem_insert.mpr (Or.inl h)),
+    refine Finset.sum_bij (fun (a : ι) _ ↦ a.val)
+      (fun a _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ a.property (Finset.mem_insert.mpr (Or.inl h)),
         Finset.mem_univ _⟩)
       (fun a _ b _ h ↦ Subtype.ext h)
       (fun k hk ↦ ⟨⟨k, by simpa using (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
@@ -398,7 +398,7 @@ theorem measureReal_norm_isoLin_gt_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ
     rw [div_mul_eq_mul_div, div_lt_iff₀ hsqrt_pos, mul_comm (Real.sqrt N)]
   rw [hset]
   exact measureReal_norm_sum_mul_gt_le_of_indepFun hindX hmeasX hmeanX hmeasC hXa q hq
-    (fun a ↦ hLp a.1) hK ht (fun a m hm1 hm2 ↦ hmom a.1 m hm1 hm2)
+    (fun a ↦ hLp a.val) hK ht (fun a m hm1 hm2 ↦ hmom a.val m hm1 hm2)
 
 end LinearLDI
 

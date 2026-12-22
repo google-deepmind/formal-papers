@@ -26,6 +26,11 @@ of `Fin 16` lies in the `Aff₄(𝔽₂)`-orbit of one of three canonical repres
   `10 × 10` dyadic intercalate matrices over `Fin 16`.
 * `Matrix.exists_dyadicTenOrbitRep`: every `10 × 10` dyadic intercalate matrix over `Fin 16` is
   permutation-isotopic to one whose row coordinates enumerate `Matrix.dyadicTenOrbitRep k`.
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -195,19 +200,19 @@ private lemma dyadicIsotopic_trans {S₁ T₁ S₂ T₂ S₃ T₃ : Finset (Fin 
     fun u₁ v₁ u₃ v₃ hu₁ hv₁ hu₃ hv₃ hu₁S hv₁T hu₃S hv₃T ↦ ?_⟩
   let eS : Fin 10 ≃ S₂ := (Fin.castOrderIso h₁.2.2.1.symm).toEquiv.trans S₂.equivFin.symm
   let eT : Fin 10 ≃ T₂ := (Fin.castOrderIso h₁.2.2.2.1.symm).toEquiv.trans T₂.equivFin.symm
-  let u₂ : Fin 10 → Fin 16 := fun i ↦ (eS i).1
-  let v₂ : Fin 10 → Fin 16 := fun j ↦ (eT j).1
+  let u₂ : Fin 10 → Fin 16 := fun i ↦ (eS i).val
+  let v₂ : Fin 10 → Fin 16 := fun j ↦ (eT j).val
   have hu₂ : Function.Injective u₂ := Subtype.val_injective.comp eS.injective
   have hv₂ : Function.Injective v₂ := Subtype.val_injective.comp eT.injective
   have hu₂S : Finset.univ.image u₂ = S₂ := by
     refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
     · rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
-      exact (eS i).2
+      exact (eS i).property
     · rw [Finset.card_image_of_injective _ hu₂, Finset.card_univ, Fintype.card_fin, h₁.2.2.1]
   have hv₂T : Finset.univ.image v₂ = T₂ := by
     refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
     · rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
-      exact (eT j).2
+      exact (eT j).property
     · rw [Finset.card_image_of_injective _ hv₂, Finset.card_univ, Fintype.card_fin, h₁.2.2.2.1]
   obtain ⟨p₁, q₁, σ₁, hM₁⟩ :=
     h₁.2.2.2.2 u₁ v₁ u₂ v₂ hu₁ hv₁ hu₂ hv₂ hu₁S hv₁T hu₂S hv₂T
@@ -947,17 +952,17 @@ theorem exists_dyadicTenOrbitRep {u v : Fin 10 → Fin 16}
   let eR : Fin 10 ≃ (dyadicTenOrbitRep k).toFinset :=
     (Fin.castOrderIso hiso.2.2.1.symm).toEquiv.trans (dyadicTenOrbitRep k).toFinset.equivFin.symm
   let eT : Fin 10 ≃ T₄ := (Fin.castOrderIso hiso.2.2.2.1.symm).toEquiv.trans T₄.equivFin.symm
-  let u' : Fin 10 → Fin 16 := fun i ↦ (eR i).1
-  let v' : Fin 10 → Fin 16 := fun j ↦ (eT j).1
+  let u' : Fin 10 → Fin 16 := fun i ↦ (eR i).val
+  let v' : Fin 10 → Fin 16 := fun j ↦ (eT j).val
   have hu' : Function.Injective u' := Subtype.val_injective.comp eR.injective
   have hv' : Function.Injective v' := Subtype.val_injective.comp eT.injective
   have hu'_img : Finset.univ.image u' = (dyadicTenOrbitRep k).toFinset := by
     refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
-    · rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact (eR i).2
+    · rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact (eR i).property
     · rw [Finset.card_image_of_injective _ hu', Finset.card_univ, Fintype.card_fin, hiso.2.2.1]
   have hv'_img : Finset.univ.image v' = T₄ := by
     refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
-    · rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩; exact (eT j).2
+    · rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩; exact (eT j).property
     · rw [Finset.card_image_of_injective _ hv', Finset.card_univ, Fintype.card_fin, hiso.2.2.2.1]
   obtain ⟨p, q, σ, hM⟩ := hiso.2.2.2.2 u v u' v' hu hv hu' hv' rfl rfl hu'_img hv'_img
   exact ⟨k, u', v', p, q, σ, hu', hv', hu'_img, hM⟩

@@ -324,7 +324,7 @@ lemma shrink_factor_pow_ceil_lt {r : ℕ} {α₀ K : ℝ} (hr : 2 ≤ r) (hα0 :
     (pow_lt_pow_left₀ (by linarith [Real.add_one_lt_exp (neg_ne_zero.mpr (one_div_ne_zero
       hD.ne'))]) (sub_nonneg.mpr ((div_le_one hD).mpr (by nlinarith)))
       (Nat.ne_of_gt (one_le_containerTreeDepth hr hα0 hα1 hK))).trans_eq
-        ((Real.exp_nat_mul (-(1 / D)) L).symm.trans (by ring_nf))
+        ((Real.exp_natCast_mul L (-(1 / D))).symm.trans (congrArg Real.exp (by ring)))
   exact hpow_exp.trans_le
     ((Real.exp_le_exp.mpr (by linarith [neg_div D (L : ℝ)])).trans_eq (Real.exp_log hα0))
 
@@ -430,11 +430,11 @@ theorem sum_powersetLe_pow_le_exp {α : Type*} (V : Finset α) {rStar : ℕ} {u 
           simpa [add_comm] using Finset.sum_pow_mul_eq_add_pow θ (1 : ℝ) V])
   have h1 : (u / θ) ^ rStar ≤ Real.exp (θ * (#V : ℝ) * Real.log (u / θ)) := by
     rw [show (u / θ) ^ rStar = Real.exp ((rStar : ℝ) * Real.log (u / θ)) by
-      rw [Real.exp_nat_mul, Real.exp_log (by positivity)], Real.exp_le_exp]
+      rw [Real.exp_natCast_mul, Real.exp_log (by positivity)], Real.exp_le_exp]
     exact mul_le_mul_of_nonneg_right hr (Real.log_nonneg hdiv1)
   have h2 : (1 + θ) ^ #V ≤ Real.exp (θ * (#V : ℝ)) :=
     (pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp θ]) _).trans_eq
-      ((Real.exp_nat_mul θ #V).symm.trans (congrArg Real.exp (mul_comm _ _)))
+      (Real.exp_mul_natCast θ #V).symm
   refine hsum1.trans ((mul_le_mul h1 h2 (by positivity) (by positivity)).trans (le_of_eq ?_))
   rw [← Real.exp_add, mul_div_assoc, Real.log_mul (Real.exp_ne_zero 1) (by positivity),
     Real.log_exp]; exact congrArg Real.exp (by ring)
@@ -486,7 +486,7 @@ theorem sum_disjointIncrement_mul_le {V : Type*} [Fintype V] [DecidableEq V] {L 
     fun _ _ _ ↦ by positivity).trans_eq
       ((sum_mul _ _ _).symm.trans (congrArg (· * B) hpi.symm)))).trans
     (mul_le_mul_of_nonneg_right ((pow_le_pow_left₀ (sum_nonneg fun _ _ ↦ by positivity)
-      hexp1 L).trans_eq ((Real.exp_nat_mul _ L).symm.trans (congrArg Real.exp (by ring)))) hB)
+      hexp1 L).trans_eq ((Real.exp_natCast_mul L _).symm.trans (congrArg Real.exp (by ring)))) hB)
   have hRD := hD R hR
   refine (sum_le_sum fun μ hμ ↦ hf R hRD μ hμ).trans ?_
   have hM' : (#(Mf R) : ℝ) ≤ ((2 : ℝ) ^ L) ^ ∑ i, #(R i) :=
@@ -646,13 +646,13 @@ theorem bernoulliWeight_containerCell_le {α : Type*} [DecidableEq α] {V S C0 :
     refine (le_mul_of_one_le_right (Finset.bernoulliWeight_nonneg hp0.le hp1 V Vp)
       (Real.one_le_exp_iff.mpr
         (by nlinarith : 0 ≤ -t * ((1 + δ) * μ) + #(T ∩ Vp) * t))).trans_eq
-        (by rw [Real.exp_add, Real.exp_nat_mul, mul_left_comm])
+        (by rw [Real.exp_add, Real.exp_natCast_mul, mul_left_comm])
   rw [sum_bernoulliWeight_disjoint_mgf hSV (sdiff_subset_sdiff hCV Subset.rfl) p
     (Real.exp t)] at hmarkov
   have hpow : (1 - p + p * Real.exp t) ^ #T ≤ Real.exp (μ * δ) := by
     rw [Real.exp_log (by linarith : 0 < 1 + δ), show 1 - p + p * (1 + δ) = p * δ + 1 by ring]
     exact ((pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) _).trans_eq
-      (Real.exp_nat_mul _ _).symm).trans (Real.exp_le_exp.mpr (by
+      (Real.exp_natCast_mul _ _).symm).trans (Real.exp_le_exp.mpr (by
         nlinarith [mul_le_mul_of_nonneg_right ((Nat.cast_le.mpr
           (card_le_card (sdiff_subset : T ⊆ C0))).trans hCcard) hp0.le]))
   have hden : 0 < 2 * γ + 8 * α₀ := by positivity
@@ -726,7 +726,7 @@ lemma ofEdgeSubset_injective [Fintype V] :
   Finset.map_injective (Function.Embedding.subtype _) (congrArg UniformHypergraph.edges hEq)
 
 private lemma ofEdgeSubset_toEdgeSubset [Fintype V] [DecidableEq V] (G : UniformHypergraph r V) :
-    ofEdgeSubset ((complete r V).edges.attach.filter fun e ↦ e.1 ∈ G.edges) = G := by
+    ofEdgeSubset ((complete r V).edges.attach.filter fun e ↦ e.val ∈ G.edges) = G := by
   ext e; simp only [edges_ofEdgeSubset, mem_map, Function.Embedding.coe_subtype, Subtype.exists,
     exists_and_right, exists_eq_right, mem_filter, mem_attach, true_and]
   exact ⟨fun ⟨_, he⟩ ↦ he, fun he ↦ ⟨mem_edges_complete.mpr (G.edge_card e he), he⟩⟩
@@ -763,7 +763,7 @@ noncomputable def freeHypergraphs (r : ℕ) (ℱ : Set (Σ m : ℕ, UniformHyper
   classical
   rw [freeHypergraphs, mem_map]
   refine ⟨fun ⟨_, hI, hEq⟩ ↦ hEq ▸ (mem_filter.mp hI).2, fun hG ↦ ?_⟩
-  let IG := (complete r (Fin n)).edges.attach.filter fun e ↦ e.1 ∈ G.edges
+  let IG := (complete r (Fin n)).edges.attach.filter fun e ↦ e.val ∈ G.edges
   have hIG : ofEdgeSubset IG = G := ofEdgeSubset_toEdgeSubset G
   exact ⟨IG, mem_filter.mpr ⟨mem_univ IG, hIG ▸ hG⟩, hIG⟩
 
@@ -783,7 +783,7 @@ theorem two_pow_turanNumber_le_card_freeHypergraphs {n : ℕ}
   rcases Finset.exists_mem_eq_sup (freeHypergraphs r ℱ n)
     ⟨empty r (Fin n), mem_freeHypergraphs_iff.mpr hempty⟩ (fun G ↦ #G.edges) with
     ⟨G, hG, hGc⟩
-  let IG := (complete r (Fin n)).edges.attach.filter fun e ↦ e.1 ∈ G.edges
+  let IG := (complete r (Fin n)).edges.attach.filter fun e ↦ e.val ∈ G.edges
   have hIG_card : #IG = #G.edges := by
     rw [← ofEdgeSubset_toEdgeSubset G, edges_ofEdgeSubset, card_map]
   have hsub : IG.powerset.map ⟨ofEdgeSubset, ofEdgeSubset_injective⟩ ⊆
@@ -865,7 +865,7 @@ theorem exists_stepContainer.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK : 1 ≤ 
   rcases hsup U hU with ⟨H_U, hHom, hne, hmax⟩
   rcases hcont H_U hτ0 hτ1 (isCodegreeBounded_of_maxCodegree_le (by linarith) hτ0.le hmax) with
     ⟨f', g', hfg'⟩
-  let toSub : Finset V → Finset U := fun S ↦ U.attach.filter fun x ↦ x.1 ∈ S
+  let toSub : Finset V → Finset U := fun S ↦ U.attach.filter fun x ↦ x.val ∈ S
   let ofSub : Finset U → Finset V := fun T ↦ T.map (Function.Embedding.subtype _)
   have hofSub_toSub : ∀ S ⊆ U, ofSub (toSub S) = S := fun S hSU ↦ by
     ext v; simp only [ofSub, toSub, mem_map, Function.Embedding.coe_subtype, Subtype.exists,
@@ -912,16 +912,16 @@ private lemma containerTraj_congr {V : Type*} [Fintype V]
 
 private lemma biUnion_sdiff_range_biUnion {V : Type*} [DecidableEq V] {L : ℕ}
     (S : ℕ → Finset V) (i : Fin L) :
-    (univ.filter (· < i)).biUnion (fun j : Fin L ↦ S j.1 \ (range j.1).biUnion S) =
-      (range i.1).biUnion S := by
+    (univ.filter (· < i)).biUnion (fun j : Fin L ↦ S j.val \ (range j.val).biUnion S) =
+      (range i.val).biUnion S := by
   have hnat : ∀ n : ℕ, (range n).biUnion (fun j ↦ S j \ (range j).biUnion S) =
       (range n).biUnion S := fun n ↦ Nat.rec (by simp) (fun n ih ↦ by
     rw [range_add_one, biUnion_insert, ih, biUnion_insert, sdiff_union_self_eq_union,
       union_comm]) n
-  refine Subset.antisymm (biUnion_subset.mpr fun j hj ↦ hnat i.1 ▸ subset_biUnion_of_mem
+  refine Subset.antisymm (biUnion_subset.mpr fun j hj ↦ hnat i.val ▸ subset_biUnion_of_mem
     (fun k ↦ S k \ (range k).biUnion S) (mem_range.mpr (mem_filter.mp hj).2)) fun x hx ↦ ?_
-  rcases mem_biUnion.mp (hnat i.1 ▸ hx) with ⟨m, hm, hxm⟩
-  exact mem_biUnion.mpr ⟨⟨m, lt_trans (mem_range.mp hm) i.2⟩,
+  rcases mem_biUnion.mp (hnat i.val ▸ hx) with ⟨m, hm, hxm⟩
+  exact mem_biUnion.mpr ⟨⟨m, lt_trans (mem_range.mp hm) i.isLt⟩,
     mem_filter.mpr ⟨mem_univ _, mem_range.mp hm⟩, hxm⟩
 
 private noncomputable def containerState {V : Type*} [Fintype V]
@@ -988,7 +988,7 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
   let rawS (I : Finset V) (ℓ : ℕ) :=
     if α₀ * (Fintype.card V : ℝ) < (#(st I ℓ) : ℝ) then fS (st I ℓ) I else ∅
   let L := containerTreeDepth r K α₀
-  let Φ (I : Finset V) (i : Fin L) := rawS I i.1 \ (range i.1).biUnion (rawS I)
+  let Φ (I : Finset V) (i : Fin L) := rawS I i.val \ (range i.val).biUnion (rawS I)
   let cont (R μ : Fin L → Finset V) := containerTraj gS α₀
     (fun ℓ ↦ if h : ℓ < L then R ⟨ℓ, h⟩ ∪ μ ⟨ℓ, h⟩ else ∅) L
   let M (R : Fin L → Finset V) :=
@@ -999,7 +999,7 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
       simpa only [card_powerset, Finset.prod_pow_eq_pow_sum] using
         Nat.pow_le_pow_right (by omega)
           ((sum_le_sum fun i _ ↦ (card_le_card <| biUnion_subset_biUnion_of_subset_left R <|
-            filter_subset _ _).trans card_biUnion_le).trans_eq (by simp [smul_eq_mul, L]))),
+            filter_subset _ _).trans card_biUnion_le).trans_eq (by simp [L]))),
     fun _ h ↦ (mem_filter.mp h).2⟩, fun I hI ↦ ?_⟩
   have hinv := containerState_inv (fS := fS) (gS := gS) (sub_nonneg.mpr <| div_le_one_of_le₀
     (by nlinarith [show (2 : ℝ) ≤ r from mod_cast hr]) (by positivity))
@@ -1011,7 +1011,7 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
     · simp [rawS, hgt]
   have hst_eq (ℓ) : st I ℓ = containerTraj gS α₀ (rawS I) ℓ := Nat.rec rfl (fun j ih ↦ by
     dsimp only [st, containerState, containerTraj, rawS]; rw [← ih]; split_ifs <;> rfl) ℓ
-  let μI : Fin L → Finset V := fun i ↦ rawS I i.1 ∩ (univ.filter (· < i)).biUnion (Φ I)
+  let μI : Fin L → Finset V := fun i ↦ rawS I i.val ∩ (univ.filter (· < i)).biUnion (Φ I)
   have hC_eq : cont (Φ I) μI = st I L := (containerTraj_congr _ α₀ fun j hj ↦ by
     simpa only [hj, ↓reduceDIte, μI, Φ, biUnion_sdiff_range_biUnion (rawS I) ⟨j, hj⟩] using
       sdiff_union_inter _ _).trans (hst_eq L).symm
@@ -1019,11 +1019,11 @@ theorem exists_iteratedContainerTree.{u} {r : ℕ} (hr : 2 ≤ r) {K : ℝ} (hK 
     Finset.disjoint_left.mpr fun _ hxi hxj ↦
       (mem_sdiff.mp hxj).2 (mem_biUnion.mpr ⟨_, mem_range.mpr hij, (mem_sdiff.mp hxi).1⟩)
   exact ⟨⟨fun _ _ hij ↦ (lt_or_gt_of_ne hij).elim hlt fun h ↦ (hlt h).symm,
-      fun i ↦ (card_le_card sdiff_subset).trans (hS i.1).1⟩,
+      fun i ↦ (card_le_card sdiff_subset).trans (hS i.val).1⟩,
     μI, mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun _ ↦ mem_powerset.mpr inter_subset_right,
       hC_eq ▸ (hinv L).2.elim id fun hle ↦ hle.trans (mul_le_mul_of_nonneg_right
         (shrink_factor_pow_ceil_lt hr hα0 hα1 hK).le (Nat.cast_nonneg _))⟩,
-    biUnion_subset.mpr fun i _ ↦ sdiff_subset.trans (hS i.1).2, hC_eq ▸ (hinv L).1⟩
+    biUnion_subset.mpr fun i _ ↦ sdiff_subset.trans (hS i.val).2, hC_eq ▸ (hinv L).1⟩
 
 /-- **Finite independent-set enumeration from balanced supersaturation**: derived from
 `hypergraph_container`, when `C * τ ≤ 1 / 2`, the number of weak independent sets of an
@@ -1211,7 +1211,7 @@ theorem largeIsWeakIndepProb_le.{u} {r : ℕ} (hr : 2 ≤ r) {α₀ K γ : ℝ}
     rcases hΦ I hI with ⟨hR, μc, hμc, hSI, hIC⟩
     have hSc : (#(univ.biUnion (Φ I)) : ℝ) ≤ (L * rStar : ℕ) := Nat.cast_le.mpr <|
       card_biUnion_le.trans ((sum_le_sum fun i _ ↦ hR.2 i).trans_eq (by
-        simp [smul_eq_mul, L, rStar]))
+        simp [L, rStar]))
     have hsub : I \ univ.biUnion (Φ I) ⊆ (Cf (Φ I) μc \ univ.biUnion (Φ I)) ∩ Vp :=
       fun _ hx ↦ mem_inter.mpr
         ⟨mem_sdiff.mpr ⟨hIC (mem_sdiff.mp hx).1, (mem_sdiff.mp hx).2⟩,

@@ -38,6 +38,11 @@ independent sample copies, with explicit constant `ProbabilityTheory.deLaPenaCon
   `ProbabilityTheory.integral_de_la_pena_decoupling_of_iIndepFun`,
   `ProbabilityTheory.deLaPenaConst_three`, `ProbabilityTheory.exists_rademacher_decoupling_witness`:
   exponential and `iIndepFun` corollaries and concrete witnesses.
+
+## References
+
+* Wei Liu, Liming Wu, *Large deviations for empirical measures of mean field Gibbs measures*,
+  arXiv:1804.02071 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -121,8 +126,8 @@ section RecursiveConstant
 private def deLaPenaRecConst : ℕ → ℕ
   | 0 | 1 => 1
   | k + 2 => (k + 2) ^ (k + 2) + ∑ m ∈ (Finset.range (k + 2)).attach,
-      (k + 2).choose m.1 * (k + 2 - 1) ^ (k + 2 - m.1) * deLaPenaRecConst m.1
-decreasing_by exact Finset.mem_range.mp m.2
+      (k + 2).choose m.val * (k + 2 - 1) ^ (k + 2 - m.val) * deLaPenaRecConst m.val
+decreasing_by exact Finset.mem_range.mp m.property
 private lemma deLaPenaRecConst_zero : deLaPenaRecConst 0 = 1 := by simp [deLaPenaRecConst]
 private lemma deLaPenaRecConst_one : deLaPenaRecConst 1 = 1 := by simp [deLaPenaRecConst]
 private lemma deLaPenaRecConst_of_two_le {k : ℕ} (hk : 2 ≤ k) :
@@ -227,7 +232,7 @@ private lemma measurePreserving_splicePrefix {β : Type*} [MeasurableSpace β] (
     ext ⟨u, z⟩
     simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_prod,
       splicePrefix]
-    refine ⟨fun h ↦ ⟨fun j ↦ by simpa [j.2] using h (Fin.castLE hmk j), fun r ↦ ?_⟩,
+    refine ⟨fun h ↦ ⟨fun j ↦ by simpa [j.isLt] using h (Fin.castLE hmk j), fun r ↦ ?_⟩,
       fun ⟨hu, hz⟩ r ↦ ?_⟩
     · by_cases hr : (r : ℕ) < m <;> simp [hr]; simpa [hr] using h r
     · by_cases hr : (r : ℕ) < m
@@ -237,7 +242,7 @@ private lemma measurePreserving_splicePrefix {β : Type*} [MeasurableSpace β] (
   have hcast : ∏ j : Fin m, ν (s (Fin.castLE hmk j)) =
       ∏ r ∈ Finset.univ.filter (fun r : Fin k ↦ (r : ℕ) < m), ν (s r) :=
     Finset.prod_bij (fun j _ ↦ Fin.castLE hmk j)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.castLE_injective hmk h)
       (fun r hr ↦ ⟨⟨r, (Finset.mem_filter.mp hr).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   have hrest : ∏ r : Fin k, ν (if (r : ℕ) < m then Set.univ else s r) =
@@ -253,7 +258,7 @@ private lemma marginalKernel_self {S : Type*} [MeasurableSpace S] {k : ℕ} (α 
     [IsProbabilityMeasure α] (Φ : (Fin k → S) → ℝ) (u : Fin k → S) :
     marginalKernel k α Φ u = Φ u := by
   simp_rw [marginalKernel, show ∀ z : Fin k → S, splicePrefix u z = u from
-    fun _ ↦ funext fun r ↦ by simp [splicePrefix, r.2], integral_const, probReal_univ, one_smul]
+    fun _ ↦ funext fun r ↦ by simp [splicePrefix, r.isLt], integral_const, probReal_univ, one_smul]
 private lemma measurable_marginalKernel {S : Type*} [MeasurableSpace S] {m k : ℕ} (α : Measure S)
     [IsProbabilityMeasure α] {Φ : (Fin k → S) → ℝ} (hΦ_meas : Measurable Φ) :
     Measurable (marginalKernel m α Φ) :=
@@ -272,16 +277,16 @@ private lemma isSymmetricKernel_marginalKernel {S : Type*} [MeasurableSpace S] {
       invFun := fun r ↦ if h : (r : ℕ) < m then Fin.castLE hmk (σ.symm ⟨r, h⟩) else r
       left_inv := fun r ↦ by
         by_cases h : (r : ℕ) < m
-        · simp [h, (σ ⟨r, h⟩).2]
+        · simp [h, (σ ⟨r, h⟩).isLt]
         · simp [h]
       right_inv := fun r ↦ by
         by_cases h : (r : ℕ) < m
-        · simp [h, (σ.symm ⟨r, h⟩).2]
+        · simp [h, (σ.symm ⟨r, h⟩).isLt]
         · simp [h] }
   have hpt : ∀ z : Fin k → S, splicePrefix (u ∘ σ) z = splicePrefix u z ∘ σ' := fun z ↦
     funext fun r ↦ by
       by_cases h : (r : ℕ) < m
-      · simp [splicePrefix, σ', h, (σ ⟨r, h⟩).2]
+      · simp [splicePrefix, σ', h, (σ ⟨r, h⟩).isLt]
       · simp [splicePrefix, σ', h]
   simp only [marginalKernel, hpt, hΦ_sym σ']
 private def patchSample {S : Type*} {k n : ℕ} (τ : Fin n → Fin k)
@@ -350,8 +355,8 @@ private def prefixFinset (k m : ℕ) : Finset (Fin k) :=
   Finset.univ.filter fun r : Fin k ↦ (r : ℕ) < m
 private def prefixEquiv {k m : ℕ} (hmk : m ≤ k) :
     {r : Fin k // r ∈ prefixFinset k m} ≃ Fin m where
-  toFun x := ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-  invFun j := ⟨Fin.castLE hmk j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩⟩
+  toFun x := ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+  invFun j := ⟨Fin.castLE hmk j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩⟩
   left_inv _ := Subtype.ext (Fin.ext rfl)
   right_inv _ := Fin.ext rfl
 private lemma card_prefixFinset_compl {k : ℕ} (A : Finset (Fin k)) :
@@ -380,9 +385,9 @@ private lemma permOfFinset_not_mem_of_not_lt {k : ℕ} (A : Finset (Fin k)) {r :
   classical
   have hrS : r ∉ prefixFinset k A.card := by simp [prefixFinset, hr]
   have hval : permOfFinset A r =
-      ((Fintype.equivOfCardEq (card_prefixFinset_compl A)) ⟨r, hrS⟩).1 := by
+      ((Fintype.equivOfCardEq (card_prefixFinset_compl A)) ⟨r, hrS⟩).val := by
     simp [permOfFinset, hrS, Equiv.sumCompl_symm_apply_of_neg]
-  rw [hval]; exact ((Fintype.equivOfCardEq (card_prefixFinset_compl A)) ⟨r, hrS⟩).2
+  rw [hval]; exact ((Fintype.equivOfCardEq (card_prefixFinset_compl A)) ⟨r, hrS⟩).property
 private lemma integral_patchSample_single {S : Type*} [MeasurableSpace S] {k n : ℕ}
     (α : Measure S) [IsProbabilityMeasure α] {Φ : (Fin k → S) → ℝ}
     (hΦ_sym : IsSymmetricKernel Φ) (hΦ_meas : Measurable Φ)
@@ -431,26 +436,26 @@ private lemma card_colorings_hit_eq {k n : ℕ} (e : Fin k ↪ Fin n) (A : Finse
     (Finset.univ.filter fun r : Fin k ↦ τ (e r) = r) = A
   let G := (∀ r : Fin k, {c : Fin k // (c = r) ↔ r ∈ A}) × ({i : Fin n // i ∉ s} → Fin k)
   have hequiv : B ≃ G :=
-    { toFun := fun τ ↦ (fun r ↦ ⟨τ.1 (e r), by
-          rw [← (Finset.mem_filter.mp τ.2).2, Finset.mem_filter,
-            and_iff_right (Finset.mem_univ _)]⟩, fun i ↦ τ.1 i.1)
+    { toFun := fun τ ↦ (fun r ↦ ⟨τ.val (e r), by
+          rw [← (Finset.mem_filter.mp τ.property).2, Finset.mem_filter,
+            and_iff_right (Finset.mem_univ _)]⟩, fun i ↦ τ.val i.val)
       invFun := fun g ↦
-        ⟨fun i ↦ if hi : i ∈ s then (g.1 (Finset.mem_image.mp hi).choose).1 else g.2 ⟨i, hi⟩,
+        ⟨fun i ↦ if hi : i ∈ s then (g.1 (Finset.mem_image.mp hi).choose).val else g.2 ⟨i, hi⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
             ext r; have her : e r ∈ s := Finset.mem_image_of_mem e (Finset.mem_univ r)
             have hch : (Finset.mem_image.mp her).choose = r :=
               e.injective (Finset.mem_image.mp her).choose_spec.2
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, her, ↓reduceDIte]
-            rw [hch]; exact (g.1 r).2⟩⟩
+            rw [hch]; exact (g.1 r).property⟩⟩
       left_inv := fun τ ↦ Subtype.ext (funext fun i ↦ by
         by_cases hi : i ∈ s
-        · simp only [hi, ↓reduceDIte]; exact congrArg τ.1 (Finset.mem_image.mp hi).choose_spec.2
+        · simp only [hi, ↓reduceDIte]; exact congrArg τ.val (Finset.mem_image.mp hi).choose_spec.2
         · simp [hi])
       right_inv := fun g ↦ Prod.ext (funext fun r ↦ Subtype.ext (by
         have her : e r ∈ s := Finset.mem_image_of_mem e (Finset.mem_univ r)
         have hch : (Finset.mem_image.mp her).choose = r :=
           e.injective (Finset.mem_image.mp her).choose_spec.2
-        simp only [her, ↓reduceDIte]; rw [hch])) (funext fun i ↦ by simp [i.2]) }
+        simp only [her, ↓reduceDIte]; rw [hch])) (funext fun i ↦ by simp [i.property]) }
   rw [← Fintype.card_coe B, Fintype.card_congr hequiv, Fintype.card_prod, Fintype.card_pi,
     Fintype.card_fun, Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hs_card]
   have hprod : (∏ r : Fin k, Fintype.card {c : Fin k // (c = r) ↔ r ∈ A}) =
@@ -482,21 +487,23 @@ private lemma card_restrict_embedding_fiber {k m n : ℕ} (hmk : m ≤ k) (hkn :
     (fun j : Fin m ↦ e (A.orderEmbOfFin hA j)) = f
   have hequiv : F ≃ ({r : Fin k // r ∉ A} ↪ {i : Fin n // i ∉ sf}) :=
     { toFun := fun e ↦
-        { toFun := fun r ↦ ⟨e.1 r.1, fun hmem ↦ by
+        { toFun := fun r ↦ ⟨e.val r.val, fun hmem ↦ by
             obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hmem
-            have he_inj := e.1.injective ((congrFun (Finset.mem_filter.mp e.2).2 j).trans hj)
-            exact r.2 (he_inj ▸ Finset.orderEmbOfFin_mem A hA j)⟩
-          inj' := fun _ _ hEq ↦ Subtype.ext (e.1.injective (congrArg Subtype.val hEq)) }
+            have he_inj := e.val.injective ((congrFun
+                (Finset.mem_filter.mp e.property).2 j).trans hj)
+            exact r.property (he_inj ▸ Finset.orderEmbOfFin_mem A hA j)⟩
+          inj' := fun _ _ hEq ↦ Subtype.ext (e.val.injective (congrArg Subtype.val hEq)) }
       invFun := fun g ↦
         ⟨{ toFun := fun r ↦
-             if hr : r ∈ A then f ((A.orderIsoOfFin hA).symm ⟨r, hr⟩) else (g ⟨r, hr⟩).1
+             if hr : r ∈ A then f ((A.orderIsoOfFin hA).symm ⟨r, hr⟩) else (g ⟨r, hr⟩).val
            inj' := fun r₁ r₂ hEq ↦ by
              by_cases h1 : r₁ ∈ A <;> by_cases h2 : r₂ ∈ A <;>
                simp only [h1, h2, ↓reduceDIte] at hEq
              · exact congrArg Subtype.val ((A.orderIsoOfFin hA).symm.injective (f.injective hEq))
-             · exact absurd (hEq ▸ Finset.mem_image_of_mem f (Finset.mem_univ _)) (g ⟨r₂, h2⟩).2
+             · exact absurd (hEq ▸ Finset.mem_image_of_mem f (Finset.mem_univ _))
+                 (g ⟨r₂, h2⟩).property
              · exact absurd (hEq.symm ▸ Finset.mem_image_of_mem f (Finset.mem_univ _))
-                 (g ⟨r₁, h1⟩).2
+                 (g ⟨r₁, h1⟩).property
              · exact congrArg Subtype.val (g.injective (Subtype.ext hEq)) },
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun j ↦ by
             have hjmem := Finset.orderEmbOfFin_mem A hA j
@@ -506,15 +513,15 @@ private lemma card_restrict_embedding_fiber {k m n : ℕ} (hmk : m ≤ k) (hkn :
             exact congrArg f ((A.orderIsoOfFin hA).symm_apply_apply j)⟩⟩
       left_inv := fun e ↦ Subtype.ext (Function.Embedding.ext fun r ↦ by
         by_cases hr : r ∈ A
-        · change (if hr : r ∈ A then f ((A.orderIsoOfFin hA).symm ⟨r, hr⟩) else _) = e.1 r
+        · change (if hr : r ∈ A then f ((A.orderIsoOfFin hA).symm ⟨r, hr⟩) else _) = e.val r
           have h1 : A.orderEmbOfFin hA ((A.orderIsoOfFin hA).symm ⟨r, hr⟩) = r :=
             congrArg Subtype.val ((A.orderIsoOfFin hA).apply_symm_apply ⟨r, hr⟩)
           simp only [hr, ↓reduceDIte]
           simpa [h1] using
-            (congrFun (Finset.mem_filter.mp e.2).2 ((A.orderIsoOfFin hA).symm ⟨r, hr⟩)).symm
-        · change (if hr : r ∈ A then _ else e.1 r) = e.1 r; simp [hr])
+            (congrFun (Finset.mem_filter.mp e.property).2 ((A.orderIsoOfFin hA).symm ⟨r, hr⟩)).symm
+        · change (if hr : r ∈ A then _ else e.val r) = e.val r; simp [hr])
       right_inv := fun g ↦ Function.Embedding.ext fun r ↦ Subtype.ext (by
-        change (if hr : r.1 ∈ A then _ else (g ⟨r.1, hr⟩).1) = (g r).1; simp [r.2]) }
+        change (if hr : r.val ∈ A then _ else (g ⟨r.val, hr⟩).val) = (g r).val; simp [r.property]) }
   rw [← Fintype.card_coe F, Fintype.card_congr hequiv, Fintype.card_embedding_eq,
     Fintype.card_subtype_compl, Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_fin,
     Fintype.card_coe, Fintype.card_coe, hA, hsf_card,
@@ -689,13 +696,13 @@ private lemma integral_decoupled_splicePrefix {S : Type*} [MeasurableSpace S] {m
   simp_rw [hterm]
   let A₀ : Finset (Fin k) := prefixFinset k m
   have hA₀ : A₀.card = m := (Finset.card_bij (fun j _ ↦ Fin.castLE hmk j)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.castLE_injective hmk h)
       (fun r hr ↦ ⟨⟨r, (Finset.mem_filter.mp hr).2⟩, Finset.mem_univ _, rfl⟩)).symm.trans
       (Fintype.card_fin m)
   have hemb : (Fin.castLE hmk : Fin m → Fin k) = A₀.orderEmbOfFin hA₀ :=
     Finset.orderEmbOfFin_unique hA₀
-      (fun j ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩) (fun _ _ h ↦ h)
+      (fun j ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩) (fun _ _ h ↦ h)
   let gEmb : (Fin k ↪ Fin n) → (Fin m ↪ Fin n) := fun e ↦
     ⟨fun j ↦ e (Fin.castLE hmk j), e.injective.comp (Fin.castLE_injective hmk)⟩
   have hsum := sum_comp_eq_sum_card_fiber Finset.univ Finset.univ gEmb

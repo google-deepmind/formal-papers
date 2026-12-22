@@ -173,7 +173,7 @@ private lemma fourierMode_twoPi_eq_mFourier {ι : Type*} [Fintype ι] (k : ι �
   rw [fourierMode_def, UnitAddTorus.mFourier, ContinuousMap.coe_mk, Finset.mul_sum,
     Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   push_cast; ring
 
@@ -308,7 +308,7 @@ private def splitCoordEquiv {ι : Type*} [DecidableEq ι] (i : ι) :
       (MeasurableEquiv.refl _)).trans MeasurableEquiv.prodComm)
 
 private lemma splitCoordEquiv_apply {ι : Type*} [DecidableEq ι] (i : ι) (x : ι → ℝ) :
-    splitCoordEquiv i x = (fun j : {j : ι // j ≠ i} ↦ x j.1, x i) := rfl
+    splitCoordEquiv i x = (fun j : {j : ι // j ≠ i} ↦ x j.val, x i) := rfl
 
 private lemma splitCoordEquiv_symm_apply {ι : Type*} [DecidableEq ι] (i : ι)
     (y : {j : ι // j ≠ i} → ℝ) (t : ℝ) (j : ι) :
@@ -1035,7 +1035,7 @@ private lemma summable_stripFourierCoeff_mul_exp {ι : Type*} [Fintype ι] {s s'
       ≤ M * Real.exp (-s * intL1Norm k) * Real.exp (s' * intL1Norm k) :=
         mul_le_mul_of_nonneg_right (hcoeff k) (Real.exp_nonneg _)
     _ = M * (Real.exp (-(s - s'))) ^ intL1Norm k := by
-        rw [mul_assoc, ← Real.exp_add, ← Real.exp_nat_mul]; congr 2; ring
+        rw [mul_assoc, ← Real.exp_add, ← Real.exp_natCast_mul]; congr 2; ring
 
 /-- Fourier reconstruction on a complex strip: every bounded `2π`-periodic holomorphic function on
 `complexStrip ι s` equals its Fourier series on the entire strip. -/
@@ -1248,7 +1248,7 @@ theorem stripFourierCoeff_fderiv {ι : Type*} [Fintype ι] {s M : ℝ} (hs : 0 <
       rw [hdiv_eq] at hrpow
       have hexp_split : Real.exp (-s * intL1Norm j) =
           Real.exp (-(s / 2) * intL1Norm j) * (Real.exp (-(s / 2))) ^ intL1Norm j := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
       calc
         ‖cv j‖ = ‖Complex.I * ∑ i : ι, (j i : ℂ) * v i‖ * ‖stripFourierCoeff g j‖ := norm_mul _ _
         _ ≤ ((intL1Norm j : ℝ) * ‖v‖) * (M * Real.exp (-s * intL1Norm j)) :=

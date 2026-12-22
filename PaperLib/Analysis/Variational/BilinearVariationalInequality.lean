@@ -94,6 +94,8 @@ Dirichlet energy framework of `PaperLib.NumericalAnalysis.FiniteElement.Galerkin
   Equations*, Mathematical Surveys and Monographs **49**, AMS, 2013, DOI `10.1090/surv/049`.
 * F. E. Browder, *Continuity properties of monotone nonlinear operators in Banach spaces*, Bull.
   Amer. Math. Soc. **70** (1964), no. 4, 551–553, DOI `10.1090/s0002-9904-1964-11196-4`.
+* Tameem Almani, Kundan Kumar, *Fixed stress splitting approach for contact problems in a porous
+  medium*, arXiv:2407.13459 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -391,7 +393,7 @@ theorem existsUnique_mem_isBilinVISolution_subspace (W : Submodule ℝ V) [Compl
   have hne_W : K_W.Nonempty := by
     obtain ⟨w₀, hw₀⟩ := hne
     exact ⟨⟨w₀, hsub hw₀⟩, hw₀⟩
-  have hclosed_W : IsClosed K_W := hclosed.preimage continuous_subtype_val
+  have hclosed_W : IsClosed K_W := hclosed.preimage continuous_subtypeVal
   have hconv_W : Convex ℝ K_W := fun x hx y hy a b ha hb hab ↦ by
     change a • (x : V) + b • (y : V) ∈ K_h
     exact hconv hx hy ha hb hab

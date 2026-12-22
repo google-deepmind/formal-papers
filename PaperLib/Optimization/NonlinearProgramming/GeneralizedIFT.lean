@@ -60,6 +60,12 @@ finite-dimensional almost-everywhere calculus tools for locally Lipschitz maps:
   `Optimization.not_isLipschitzVIInverse_zero_real`,
   `Optimization.exists_kkt_linearization_fin2_zero_reg`,
   `Optimization.isStronglyMonotoneOperatorOn_add_max_zero`.
+
+## References
+
+* Gopal Tiwari, Md Abu Talhamainuddin Ansary, *Adaptive Variance-Reduced Stochastic Sequential
+  (Quadratic Constrained) Quadratic Programming*, arXiv:2610.18428 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +354,7 @@ theorem exists_implicit_vi_sol_of_strongRegularity {E Θ : Type*}
       rw [lipschitzWith_iff_dist_le_mul]; intro u v
       rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm,
         Set.MapsTo.val_restrict_apply, Set.MapsTo.val_restrict_apply]
-      exact hΦ_lip θ hθr u.1 u.2 v.1 v.2⟩
+      exact hΦ_lip θ hθr u.val u.property v.val v.property⟩
     obtain ⟨u, huB, hfix, -, -⟩ := hcontract.exists_fixedPoint'
       Metric.isClosed_closedBall.isComplete hsf hu₀B (edist_ne_top u₀ (Φ θ u₀))
     exact ⟨u, huB, hfix⟩

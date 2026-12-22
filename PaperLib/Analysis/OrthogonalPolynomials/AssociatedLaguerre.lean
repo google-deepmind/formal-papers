@@ -41,6 +41,12 @@ nonvanishing, and the `γ = 0` specialization recovering `Polynomial.genLaguerre
   coefficient, and nonvanishing.
 * `Polynomial.assocLaguerre_zero_param`: specialization `assocLaguerre α 0 n = genLaguerre K α n`
   over any characteristic-zero field `K`.
+
+## References
+
+* Khalid Ahbli, *Closed-form expressions, generating function and Mehler-Heine type formula for
+  the associated Meixner polynomials and some applications*, arXiv:2103.08367 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

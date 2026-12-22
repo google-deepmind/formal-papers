@@ -25,6 +25,11 @@ This module formalizes two foundational theorems of metric measure concentration
    of finite-dimensional standard Gaussian spaces forms a pyramid `MetricMeasure.gaussianPyramid`,
    and the associated pyramids of the canonical spheres $S^{n+1}(\sqrt{n+1})$ converge weakly to
    `gaussianPyramid` as $n \to \infty$.
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +236,7 @@ private lemma exists_mem_ball_of_isClosed {X Y : FullProbMMSpace} {δ : ℝ} (h�
       ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| ≤ setDistortion S := by
     rw [setDistortion_def, ite_eq_right_iff.mpr fun h ↦ absurd h hSne]
     exact le_iSup₂ (f := fun (a : S) (b : S) ↦
-      ENNReal.ofReal |dist a.1.1 b.1.1 - dist a.1.2 b.1.2|) ⟨p, hp⟩ ⟨q, hq⟩
+      ENNReal.ofReal |dist a.val.1 b.val.1 - dist a.val.2 b.val.2|) ⟨p, hp⟩ ⟨q, hq⟩
   exact ⟨π, S, hS_cl, fun p hp q hq ↦ (ENNReal.ofReal_lt_ofReal_iff hδ).mp
     ((hdist_le p q hp hq).trans_lt ((le_max_left _ _).trans_lt hS_lt)),
     (le_max_right _ _).trans_lt hS_lt⟩
@@ -309,7 +314,7 @@ private lemma lipschitzWith_clampIcc {a b : ℝ} (hab : a ≤ b) :
 private lemma abs_sub_clampIcc_le {a b : ℝ} (hab : a ≤ b) (s : Set.Icc a b) (t : ℝ) :
     |(s : ℝ) - (clampIcc hab t : ℝ)| ≤ |(s : ℝ) - t| := by
   have hs : clampIcc hab (s : ℝ) = s :=
-    Subtype.ext (by dsimp [clampIcc]; rw [min_eq_right s.2.2, max_eq_right s.2.1])
+    Subtype.ext (by dsimp [clampIcc]; rw [min_eq_right s.property.2, max_eq_right s.property.1])
   simpa only [Subtype.dist_eq, Real.dist_eq, hs, NNReal.coe_one, one_mul] using
     (lipschitzWith_clampIcc hab).dist_le_mul (s : ℝ) t
 
@@ -654,21 +659,24 @@ private lemma exists_mcshane_approx {B A₀ : Type*} [PseudoMetricSpace B] [Pseu
     {h : A₀ → Set.Icc (-R) R} (hh_lip : LipschitzWith 1 h) :
     ∃ h_B : B → ℝ, LipschitzWith 1 h_B ∧ ∀ q ∈ S₀, |h_B q.1 - (h q.2 : ℝ)| ≤ d := by
   have : Nonempty S₀ := hS₀_ne.to_subtype
-  let h_B : B → ℝ := fun y ↦ ⨅ q : S₀, ((h q.1.2 : ℝ) + dist y q.1.1)
-  have hh_B_bdd (y : B) : BddBelow (Set.range fun q : S₀ ↦ (h q.1.2 : ℝ) + dist y q.1.1) :=
-    ⟨-R, by rintro _ ⟨q, rfl⟩; linarith [(h q.1.2).2.1, dist_nonneg (x := y) (y := q.1.1)]⟩
+  let h_B : B → ℝ := fun y ↦ ⨅ q : S₀, ((h q.val.2 : ℝ) + dist y q.val.1)
+  have hh_B_bdd (y : B) : BddBelow (Set.range fun q : S₀ ↦ (h q.val.2 : ℝ) + dist y q.val.1) :=
+    ⟨-R, by
+      rintro _ ⟨q, rfl⟩
+      linarith [(h q.val.2).property.1, dist_nonneg (x := y) (y := q.val.1)]⟩
   refine ⟨h_B, LipschitzWith.mk_one fun y₁ y₂ ↦ ?_, fun ⟨y, a⟩ hya ↦ ?_⟩
   · have hstep (u v : B) : h_B u ≤ h_B v + dist u v := sub_le_iff_le_add.mp (le_ciInf fun q ↦
       sub_le_iff_le_add.mpr (ciInf_le_of_le (hh_B_bdd u) q
-        (by linarith [dist_triangle u v q.1.1])))
+        (by linarith [dist_triangle u v q.val.1])))
     rw [Real.dist_eq, abs_sub_le_iff]
     exact ⟨by linarith [hstep y₁ y₂], by rw [dist_comm y₁ y₂]; linarith [hstep y₂ y₁]⟩
   · dsimp only; rw [abs_sub_le_iff]
     have hle : h_B y ≤ (h a : ℝ) := (ciInf_le (hh_B_bdd y) ⟨(y, a), hya⟩).trans_eq (by simp)
     have hge : (h a : ℝ) - d ≤ h_B y := le_ciInf fun q' ↦ by
-      have hd_ha : (h a : ℝ) - (h q'.1.2 : ℝ) ≤ dist a q'.1.2 := (le_abs_self _).trans
-        (by simpa [Subtype.dist_eq, Real.dist_eq] using hh_lip.dist_le_mul a q'.1.2)
-      have hlt := (abs_lt.mp (hS₀_dist (y, a) hya q'.1 q'.2)).1; dsimp only at hlt; linarith
+      have hd_ha : (h a : ℝ) - (h q'.val.2 : ℝ) ≤ dist a q'.val.2 := (le_abs_self _).trans
+        (by simpa [Subtype.dist_eq, Real.dist_eq] using hh_lip.dist_le_mul a q'.val.2)
+      have hlt := (abs_lt.mp (hS₀_dist (y, a) hya q'.val q'.property)).1
+      dsimp only at hlt; linarith
     exact ⟨by linarith, by linarith⟩
 
 private lemma exists_glued_triple (B A₀ : FullProbMMSpace) {R d : ℝ} (hd : 0 < d)
@@ -823,7 +831,8 @@ theorem tendsto_obsEDist_of_tendsto_associated {X : ℕ → MMClass} {X₀ : MMC
   have htoA₀I_meas (k : ℕ) : Measurable (toA₀I k) :=
     (measurable_snd.comp measurable_snd).prodMk (measurable_fst.comp measurable_snd)
   let ζ : ℕ → ProbabilityMeasure (A₀.carrier × I_R) := fun k ↦ ⟨(Γ k).map (toA₀I k), ⟨by
-    rw [Measure.map_apply (htoA₀I_meas k) .univ, Set.preimage_univ]; exact (hΓ_prob k).1⟩⟩
+    rw [Measure.map_apply (htoA₀I_meas k) .univ, Set.preimage_univ]
+    exact (hΓ_prob k).measure_univ⟩⟩
   have hζ_fst (k : ℕ) : (ζ k : Measure (A₀.carrier × I_R)).fst = A₀.space.reference := by
     change ((Γ k).map (toA₀I k)).fst = A₀.space.reference
     rw [Measure.fst, Measure.map_map measurable_fst (htoA₀I_meas k),
@@ -870,11 +879,11 @@ theorem tendsto_obsEDist_of_tendsto_associated {X : ℕ → MMClass} {X₀ : MMC
         ((ENNReal.ofReal_lt_ofReal_iff (by norm_num)).mpr (by norm_num))
     exact (hs.trans ((measure_mono (show s ⊆ K₀ᶜ from fun a ha hK ↦
       hnone ⟨a, hK, ha⟩)).trans hK₀_compl.le)).not_gt hlt
-  obtain ⟨a₁, ha₁K, ha₁_le⟩ := hmem_K₀ (hmed_lim (isClosed_le continuous_subtype_val
+  obtain ⟨a₁, ha₁K, ha₁_le⟩ := hmem_K₀ (hmed_lim (isClosed_le continuous_subtypeVal
     continuous_const) fun k ↦ (hg_le0 k).trans (measure_mono fun x (hx : g k x ≤ 0) ↦
     max_le (by linarith) ((min_le_right R (g k x)).trans hx)))
   obtain ⟨a₂, ha₂K, ha₂_ge⟩ := hmem_K₀ (hmed_lim (isClosed_le continuous_const
-    continuous_subtype_val) fun k ↦ (hg_ge0 k).trans (measure_mono fun x (hx : 0 ≤ g k x) ↦
+    continuous_subtypeVal) fun k ↦ (hg_ge0 k).trans (measure_mono fun x (hx : 0 ≤ g k x) ↦
     le_max_of_le_right (le_min (by linarith) hx)))
   have hh_bd : ∀ a ∈ K₀, |(h a : ℝ)| ≤ D₀ := fun a haK ↦ by
     have h1 := abs_le.mp (by simpa [Subtype.dist_eq, Real.dist_eq] using hh_lip.dist_le_mul a a₁)
@@ -884,8 +893,8 @@ theorem tendsto_obsEDist_of_tendsto_associated {X : ℕ → MMClass} {X₀ : MMC
       by linarith [Metric.dist_le_diam_of_mem hK₀_comp.isBounded haK ha₁K]⟩
   let r : ℝ := min (ε₁ / 4) (1 / 2); have hr_pos : 0 < r := by positivity
   let U : Set (A₀.carrier × I_R) := {q | |(q.2 : ℝ) - (h q.1 : ℝ)| < r}
-  have hU_open : IsOpen U := isOpen_lt (((continuous_subtype_val.comp continuous_snd).sub
-    (continuous_subtype_val.comp (hh_lip.continuous.comp continuous_fst))).abs) continuous_const
+  have hU_open : IsOpen U := isOpen_lt (((continuous_subtypeVal.comp continuous_snd).sub
+    (continuous_subtypeVal.comp (hh_lip.continuous.comp continuous_fst))).abs) continuous_const
   have hU_lim : (ζ_lim : Measure (A₀.carrier × I_R)) U = 1 := by
     rw [hζ_lim_eq, Measure.map_apply (measurable_id'.prodMk hh_lip.continuous.measurable)
       hU_open.measurableSet, show (fun a ↦ (a, h a)) ⁻¹' U = Set.univ by
@@ -934,9 +943,9 @@ theorem tendsto_obsEDist_of_tendsto_associated {X : ℕ → MMClass} {X₀ : MMC
     (let ⟨q, hq⟩ := hG_ne; ⟨(q.1, q.2.2), hq.1, trivial, hq.2.1⟩ : S₀.Nonempty)
     (fun p hp q hq ↦ hS_dist m p hp.1 q hq.1) hh_lip
   let G_B : Set ((B n).carrier × I_R) := {z | |(z.2 : ℝ)| < R ∧ |h_B z.1 - (z.2 : ℝ)| < ε₁}
-  have hG_B_open : IsOpen G_B := (isOpen_lt (continuous_subtype_val.comp continuous_snd).abs
+  have hG_B_open : IsOpen G_B := (isOpen_lt (continuous_subtypeVal.comp continuous_snd).abs
     continuous_const).inter (isOpen_lt ((hh_B_lip.continuous.comp continuous_fst).sub
-      (continuous_subtype_val.comp continuous_snd)).abs continuous_const)
+      (continuous_subtypeVal.comp continuous_snd)).abs continuous_const)
   have hG_sub : G ⊆ Prod.map id Prod.fst ⁻¹' G_B := fun ⟨y, t, a⟩ ⟨hSm, haK, htr⟩ ↦ by
     have hbd_a := abs_le.mp (hh_bd a haK); have htr_lt := abs_lt.mp htr
     have hclose := abs_le.mp (hh_B_close (y, a) ⟨hSm, trivial, haK⟩); dsimp only at htr_lt hclose
@@ -998,7 +1007,7 @@ theorem stdGaussianMM_le_succ (k : ℕ) :
     rw [charFun_stdGaussian, charFun_apply,
       integral_map hproj_lip.continuous.measurable.aemeasurable (by fun_prop)]
     let t' : EuclideanSpace ℝ (Fin (k + 1)) :=
-      WithLp.toLp 2 (fun j : Fin (k + 1) ↦ if h : j.1 < k then t ⟨j.1, h⟩ else 0)
+      WithLp.toLp 2 (fun j : Fin (k + 1) ↦ if h : j.val < k then t ⟨j.val, h⟩ else 0)
     have hinner (x : EuclideanSpace ℝ (Fin (k + 1))) : ⟪proj x, t⟫ = ⟪x, t'⟫ := by
       simp [PiLp.inner_apply, RCLike.inner_apply, Fin.sum_univ_castSucc, proj, t']
     have hnorm : ‖t'‖ = ‖t‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by

@@ -80,6 +80,12 @@ $G \le O(E) = (E \simeq_{\ell i} E)$ acting on real normed and inner product spa
   `Convex.IsClosedOrthogonalSubgroup.averageSphereFun`,
   `Convex.IsClosedOrthogonalSubgroup.integral_averageSphereFun_eq`,
   `Convex.IsClosedOrthogonalSubgroup.measure_eq_iff_forall_isGroupInvariantSphereFun`
+
+## References
+
+* Gabriele Bianchi, Richard J. Gardner, Paolo Gronchi, *Full rotational symmetry from
+  reflections or rotational symmetries in finitely many subspaces*, arXiv:2202.04004 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,23 +190,23 @@ theorem continuous_linearIsometryEquiv_apply_prod :
 /-- The homeomorphism of the unit sphere `Metric.sphere (0 : E) 1` induced by a linear isometric
 equivalence `g : E ≃ₗᵢ[ℝ] E`. -/
 def toHomeomorphSphere (g : E ≃ₗᵢ[ℝ] E) : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1 where
-  toFun u := ⟨g u.1, by simp⟩
-  invFun u := ⟨g.symm u.1, by simp⟩
-  left_inv u := Subtype.ext (g.symm_apply_apply u.1)
-  right_inv u := Subtype.ext (g.apply_symm_apply u.1)
+  toFun u := ⟨g u.val, by simp⟩
+  invFun u := ⟨g.symm u.val, by simp⟩
+  left_inv u := Subtype.ext (g.symm_apply_apply u.val)
+  right_inv u := Subtype.ext (g.apply_symm_apply u.val)
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    exact g.continuous.comp continuous_subtype_val
+    exact g.continuous.comp continuous_subtypeVal
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    exact g.symm.continuous.comp continuous_subtype_val
+    exact g.symm.continuous.comp continuous_subtypeVal
 
 /-- Definitional unfolding of `Convex.toHomeomorphSphere`. -/
 theorem toHomeomorphSphere_def (g : E ≃ₗᵢ[ℝ] E) (u : sphere (0 : E) 1) :
-    toHomeomorphSphere g u = ⟨g u.1, by simp⟩ := rfl
+    toHomeomorphSphere g u = ⟨g u.val, by simp⟩ := rfl
 
 @[simp] theorem toHomeomorphSphere_apply (g : E ≃ₗᵢ[ℝ] E) (u : sphere (0 : E) 1) :
-    (toHomeomorphSphere g u : E) = g u.1 := rfl
+    (toHomeomorphSphere g u : E) = g u.val := rfl
 
 @[simp] theorem toHomeomorphSphere_symm (g : E ≃ₗᵢ[ℝ] E) :
     toHomeomorphSphere g.symm = (toHomeomorphSphere g).symm := rfl
@@ -226,15 +232,15 @@ theorem continuous_toHomeomorphSphere_prod :
     Continuous (fun p : (E ≃ₗᵢ[ℝ] E) × sphere (0 : E) 1 ↦ toHomeomorphSphere p.1 p.2) := by
   refine Continuous.subtype_mk ?_ _
   exact continuous_linearIsometryEquiv_apply_prod.comp
-    (continuous_id.prodMap continuous_subtype_val)
+    (continuous_id.prodMap continuous_subtypeVal)
 
 /-- If $\psi : S(E) \to \alpha$ is continuous, then $(g, u) \mapsto \psi(g u)$ is jointly
 continuous on $G \times S(E)$ for any subgroup $G \le O(E)$. -/
 theorem continuous_comp_toHomeomorphSphere_prod {α : Type*} [TopologicalSpace α]
     (G : Subgroup (E ≃ₗᵢ[ℝ] E)) {ψ : sphere (0 : E) 1 → α}
     (hψ : Continuous ψ) :
-    Continuous (fun p : G × sphere (0 : E) 1 ↦ ψ (toHomeomorphSphere p.1.1 p.2)) :=
-  hψ.comp (continuous_toHomeomorphSphere_prod.comp (continuous_subtype_val.prodMap continuous_id))
+    Continuous (fun p : G × sphere (0 : E) 1 ↦ ψ (toHomeomorphSphere p.1.val p.2)) :=
+  hψ.comp (continuous_toHomeomorphSphere_prod.comp (continuous_subtypeVal.prodMap continuous_id))
 
 end OrthogonalGroupTopology
 
@@ -652,10 +658,10 @@ theorem toSphere_addHaar_isGroupInvariantMeasure [FiniteDimensional ℝ E] [Meas
       g '' (Ioo (0 : ℝ) 1 • ((↑) '' s)) := by
     ext x; refine ⟨?_, ?_⟩
     · rintro ⟨t, ht, _, ⟨_, ⟨u, hu, rfl⟩, rfl⟩, rfl⟩
-      exact ⟨t • u.1, ⟨t, ht, u.1, ⟨u, hu, rfl⟩, rfl⟩, g.map_smul t u.1⟩
+      exact ⟨t • u.val, ⟨t, ht, u.val, ⟨u, hu, rfl⟩, rfl⟩, g.map_smul t u.val⟩
     · rintro ⟨_, ⟨t, ht, _, ⟨u, hu, rfl⟩, rfl⟩, rfl⟩
       exact ⟨t, ht, (toHomeomorphSphere g u : E),
-        ⟨toHomeomorphSphere g u, ⟨u, hu, rfl⟩, rfl⟩, (g.map_smul t u.1).symm⟩
+        ⟨toHomeomorphSphere g u, ⟨u, hu, rfl⟩, rfl⟩, (g.map_smul t u.val).symm⟩
   rw [himg, addHaar_image_linearIsometryEquiv]
 
 end GroupInvariance
@@ -879,9 +885,9 @@ private lemma orthogonalFamily_cons {k : ℕ} {W : Submodule ℝ E} {V' : Fin k 
   refine i.cases ?_ (fun i' ↦ ?_) j hij
   · intro j; refine j.cases ?_ (fun j' _ v w ↦ ?_)
     · intro hij; exact absurd rfl hij
-    · exact Submodule.inner_right_of_mem_orthogonal v.2 (h_le j' w.2)
+    · exact Submodule.inner_right_of_mem_orthogonal v.property (h_le j' w.property)
   · intro j; refine j.cases (fun _ v w ↦ ?_) (fun j' hij v w ↦ ?_)
-    · exact Submodule.inner_left_of_mem_orthogonal w.2 (h_le i' v.2)
+    · exact Submodule.inner_left_of_mem_orthogonal w.property (h_le i' v.property)
     · exact h_orth (fun h ↦ hij (congr_arg Fin.succ h)) v w
 
 private lemma iSup_fin_cons {k : ℕ} (W : Submodule ℝ E) (V' : Fin k → Submodule ℝ E) :
@@ -986,8 +992,8 @@ theorem isIrreducibleSubgroup_iff_forall_decomposition_eq_one [FiniteDimensional
           intro i j hij v w
           fin_cases i <;> fin_cases j
           · exact absurd rfl hij
-          · exact Submodule.inner_right_of_mem_orthogonal v.2 w.2
-          · exact Submodule.inner_left_of_mem_orthogonal w.2 v.2
+          · exact Submodule.inner_right_of_mem_orthogonal v.property w.property
+          · exact Submodule.inner_left_of_mem_orthogonal w.property v.property
           · exact absurd rfl hij
         have h_sup : (⨆ i, V i) = ⊤ := by
           refine le_antisymm (iSup_le fun i ↦ by fin_cases i <;> exact le_top) ?_
@@ -1213,13 +1219,13 @@ $\nu$ is the normalized Haar measure on the closed subgroup $G \le O(E)$. -/
 noncomputable def IsClosedOrthogonalSubgroup.averageSphereFun
     {G : Subgroup (E ≃ₗᵢ[ℝ] E)} (hG : IsClosedOrthogonalSubgroup G)
     (f : sphere (0 : E) 1 → ℝ) (u : sphere (0 : E) 1) : ℝ :=
-  ∫ h : G, f (toHomeomorphSphere h.1 u) ∂hG.haarMeasure
+  ∫ h : G, f (toHomeomorphSphere h.val u) ∂hG.haarMeasure
 
 /-- Explicit integral formula for `hG.averageSphereFun f u`. -/
 theorem IsClosedOrthogonalSubgroup.averageSphereFun_apply
     {G : Subgroup (E ≃ₗᵢ[ℝ] E)} (hG : IsClosedOrthogonalSubgroup G)
     (f : sphere (0 : E) 1 → ℝ) (u : sphere (0 : E) 1) :
-    hG.averageSphereFun f u = ∫ h : G, f (toHomeomorphSphere h.1 u) ∂hG.haarMeasure := rfl
+    hG.averageSphereFun f u = ∫ h : G, f (toHomeomorphSphere h.val u) ∂hG.haarMeasure := rfl
 
 /-- If $f : S(E) \to \mathbb{R}$ is continuous, then its $G$-average `hG.averageSphereFun f` is
 continuous on the unit sphere. -/
@@ -1232,10 +1238,10 @@ theorem IsClosedOrthogonalSubgroup.continuous_averageSphereFun
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hf.continuousOn
   refine continuous_of_dominated (bound := fun _ : G ↦ C)
     (fun u ↦ (hf.comp (continuous_toHomeomorphSphere_prod.comp
-      (continuous_subtype_val.prodMk (continuous_const (y := u))))).aestronglyMeasurable)
-    (fun u ↦ Filter.Eventually.of_forall fun h ↦ hC (toHomeomorphSphere h.1 u) (mem_univ _))
+      (continuous_subtypeVal.prodMk (continuous_const (y := u))))).aestronglyMeasurable)
+    (fun u ↦ Filter.Eventually.of_forall fun h ↦ hC (toHomeomorphSphere h.val u) (mem_univ _))
     (integrable_const C)
-    (Filter.Eventually.of_forall fun h ↦ hf.comp (toHomeomorphSphere h.1).continuous)
+    (Filter.Eventually.of_forall fun h ↦ hf.comp (toHomeomorphSphere h.val).continuous)
 
 /-- For any function $f : S(E) \to \mathbb{R}$, the $G$-averaged function
 `hG.averageSphereFun f` is $G$-invariant. -/
@@ -1246,11 +1252,11 @@ theorem IsClosedOrthogonalSubgroup.isGroupInvariantSphereFun_averageSphereFun
   rw [isGroupInvariantSphereFun_iff]
   intro k hk u
   rw [averageSphereFun_apply, averageSphereFun_apply]
-  have heq : (fun h : G ↦ f (toHomeomorphSphere h.1 (toHomeomorphSphere k u))) =
-      fun h : G ↦ f (toHomeomorphSphere (h * ⟨k, hk⟩).1 u) := by
+  have heq : (fun h : G ↦ f (toHomeomorphSphere h.val (toHomeomorphSphere k u))) =
+      fun h : G ↦ f (toHomeomorphSphere (h * ⟨k, hk⟩).val u) := by
     ext h; simp [Subgroup.coe_mul]
   rw [heq]
-  exact integral_mul_right_eq_self (fun h : G ↦ f (toHomeomorphSphere h.1 u)) ⟨k, hk⟩
+  exact integral_mul_right_eq_self (fun h : G ↦ f (toHomeomorphSphere h.val u)) ⟨k, hk⟩
 
 /-- If $f : S(E) \to \mathbb{R}$ is already $G$-invariant, then `hG.averageSphereFun f = f`. -/
 theorem IsClosedOrthogonalSubgroup.averageSphereFun_eq_self_of_isGroupInvariantSphereFun
@@ -1258,8 +1264,8 @@ theorem IsClosedOrthogonalSubgroup.averageSphereFun_eq_self_of_isGroupInvariantS
     {f : sphere (0 : E) 1 → ℝ} (hf : IsGroupInvariantSphereFun G f) :
     hG.averageSphereFun f = f := by
   ext u
-  have heq : (fun h : G ↦ f (toHomeomorphSphere h.1 u)) = fun _ : G ↦ f u :=
-    funext fun h ↦ hf.apply_eq h.2 u
+  have heq : (fun h : G ↦ f (toHomeomorphSphere h.val u)) = fun _ : G ↦ f u :=
+    funext fun h ↦ hf.apply_eq h.property u
   simp [averageSphereFun_apply, heq]
 
 @[simp] theorem IsClosedOrthogonalSubgroup.averageSphereFun_const
@@ -1279,15 +1285,15 @@ theorem IsClosedOrthogonalSubgroup.integral_averageSphereFun_eq
   have : CompactSpace (sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
   have hcont : Continuous (Function.uncurry
-      (fun (u : sphere (0 : E) 1) (h : G) ↦ f (toHomeomorphSphere h.1 u))) :=
+      (fun (u : sphere (0 : E) 1) (h : G) ↦ f (toHomeomorphSphere h.val u))) :=
     (continuous_comp_toHomeomorphSphere_prod G hf).comp continuous_swap
   calc ∫ u, hG.averageSphereFun f u ∂μ
-    _ = ∫ u, (∫ h : G, f (toHomeomorphSphere h.1 u) ∂hG.haarMeasure) ∂μ := rfl
-    _ = ∫ h : G, (∫ u, f (toHomeomorphSphere h.1 u) ∂μ) ∂hG.haarMeasure :=
+    _ = ∫ u, (∫ h : G, f (toHomeomorphSphere h.val u) ∂hG.haarMeasure) ∂μ := rfl
+    _ = ∫ h : G, (∫ u, f (toHomeomorphSphere h.val u) ∂μ) ∂hG.haarMeasure :=
       integral_integral_swap_of_hasCompactSupport hcont (HasCompactSupport.of_compactSpace _)
     _ = ∫ _ : G, (∫ v, f v ∂μ) ∂hG.haarMeasure :=
       integral_congr_ae (Filter.Eventually.of_forall fun h ↦
-        hμ.integral_comp_toHomeomorphSphere h.2 f)
+        hμ.integral_comp_toHomeomorphSphere h.property f)
     _ = ∫ v, f v ∂μ := by simp
 
 /-- Characterization of equality of $G$-invariant finite Borel measures on $S(E)$:

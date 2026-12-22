@@ -52,6 +52,11 @@ Given a commutative ring `R`, `R`-modules `M` and `N`, `d ≥ 3`, and a symmetri
   `MultilinearMap.exists_not_mul_closed_ratDotBilinearFinTwo`,
   `MultilinearMap.exists_mul_ne_comm_harrisonCenter_ratFirstCoordCubicFinTwo`,
   `MultilinearMap.exists_nontrivial_completeOrthogonalIdempotents_ratDiagCubicFinTwo`.
+
+## References
+
+* Hua-Lin Huang, Lili Liao, Huajun Lu, Chi Zhang, *Harrison center and products of sums of
+  powers*, arXiv:2210.03401 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -217,7 +222,7 @@ theorem mem_harrisonCenter_iff_forall {φ : Module.End R M} :
 `Θ.harrisonCenter hd hΘ` and any `x : M`, `(φ.1 * ψ.1 - ψ.1 * φ.1) x` belongs to
 `Θ.slotRadical ⟨0, by omega⟩`. -/
 theorem sub_mul_apply_mem_slotRadical (φ ψ : Θ.harrisonCenter hd hΘ) (x : M) :
-    (φ.1 * ψ.1 - ψ.1 * φ.1) x ∈ Θ.slotRadical ⟨0, by omega⟩ := by
+    (φ.val * ψ.val - ψ.val * φ.val) x ∈ Θ.slotRadical ⟨0, by omega⟩ := by
   let s₀ : Fin d := ⟨0, by omega⟩
   let s₁ : Fin d := ⟨1, by omega⟩
   let s₂ : Fin d := ⟨2, by omega⟩
@@ -226,31 +231,34 @@ theorem sub_mul_apply_mem_slotRadical (φ ψ : Θ.harrisonCenter hd hΘ) (x : M)
   have hs₁₂ : s₁ ≠ s₂ := by simp [s₁, s₂]
   rw [mem_slotRadical_iff_update]; intro v
   let w := Function.update v s₀ x
-  let w₁ := Function.update w s₀ (ψ.1 (w s₀))
-  let w₂ := Function.update w s₁ (φ.1 (w s₁))
-  let w₃ := Function.update w s₂ (ψ.1 (w s₂))
-  let w₄ := Function.update w s₀ (φ.1 (w s₀))
-  have hbraid : Θ (Function.update w s₀ (φ.1 (ψ.1 (w s₀)))) =
-      Θ (Function.update w s₀ (ψ.1 (φ.1 (w s₀)))) := by
-    calc Θ (Function.update w s₀ (φ.1 (ψ.1 (w s₀))))
-        = Θ (Function.update w₁ s₁ (φ.1 (w₁ s₁))) := by
-            simpa [w₁] using apply_update_eq_apply_update φ.2 s₀ s₁ w₁
-      _ = Θ (Function.update w₂ s₂ (ψ.1 (w₂ s₂))) := by
-            rw [show Function.update w₁ s₁ (φ.1 (w₁ s₁)) = Function.update w₂ s₀ (ψ.1 (w₂ s₀)) by
+  let w₁ := Function.update w s₀ (ψ.val (w s₀))
+  let w₂ := Function.update w s₁ (φ.val (w s₁))
+  let w₃ := Function.update w s₂ (ψ.val (w s₂))
+  let w₄ := Function.update w s₀ (φ.val (w s₀))
+  have hbraid : Θ (Function.update w s₀ (φ.val (ψ.val (w s₀)))) =
+      Θ (Function.update w s₀ (ψ.val (φ.val (w s₀)))) := by
+    calc Θ (Function.update w s₀ (φ.val (ψ.val (w s₀))))
+        = Θ (Function.update w₁ s₁ (φ.val (w₁ s₁))) := by
+            simpa [w₁] using apply_update_eq_apply_update φ.property s₀ s₁ w₁
+      _ = Θ (Function.update w₂ s₂ (ψ.val (w₂ s₂))) := by
+            rw [show Function.update w₁ s₁ (φ.val (w₁ s₁)) =
+                Function.update w₂ s₀ (ψ.val (w₂ s₀)) by
               simp [w₁, w₂, Function.update_comm hs₀₁, hs₀₁, hs₀₁.symm]]
-            exact apply_update_eq_apply_update ψ.2 s₀ s₂ w₂
-      _ = Θ (Function.update w₃ s₀ (φ.1 (w₃ s₀))) := by
-            rw [show Function.update w₂ s₂ (ψ.1 (w₂ s₂)) = Function.update w₃ s₁ (φ.1 (w₃ s₁)) by
+            exact apply_update_eq_apply_update ψ.property s₀ s₂ w₂
+      _ = Θ (Function.update w₃ s₀ (φ.val (w₃ s₀))) := by
+            rw [show Function.update w₂ s₂ (ψ.val (w₂ s₂)) =
+                Function.update w₃ s₁ (φ.val (w₃ s₁)) by
               simp [w₂, w₃, Function.update_comm hs₁₂, hs₁₂, hs₁₂.symm]]
-            exact apply_update_eq_apply_update φ.2 s₁ s₀ w₃
-      _ = Θ (Function.update w s₀ (ψ.1 (φ.1 (w s₀)))) := by
-            rw [show Function.update w₃ s₀ (φ.1 (w₃ s₀)) = Function.update w₄ s₂ (ψ.1 (w₄ s₂)) by
+            exact apply_update_eq_apply_update φ.property s₁ s₀ w₃
+      _ = Θ (Function.update w s₀ (ψ.val (φ.val (w s₀)))) := by
+            rw [show Function.update w₃ s₀ (φ.val (w₃ s₀)) =
+                Function.update w₄ s₂ (ψ.val (w₄ s₂)) by
               simp [w₃, w₄, Function.update_comm hs₀₂.symm, hs₀₂, hs₀₂.symm],
-              apply_update_eq_apply_update ψ.2 s₂ s₀ w₄]
+              apply_update_eq_apply_update ψ.property s₂ s₀ w₄]
             simp [w₄]
   have hw0 : w s₀ = x := Function.update_self s₀ x v
   have hupd : ∀ y : M, Function.update v s₀ y = Function.update w s₀ y := fun y ↦ by simp [w]
-  change Θ (Function.update v s₀ (φ.1 (ψ.1 x) - ψ.1 (φ.1 x))) = 0
+  change Θ (Function.update v s₀ (φ.val (ψ.val x) - ψ.val (φ.val x))) = 0
   rw [Θ.map_update_sub, hupd, hupd, ← hw0, hbraid, sub_self]
 
 /-- When `Θ` is nondegenerate in slot `0`, `Θ.harrisonCenter hd hΘ` is commutative. -/
@@ -269,11 +277,11 @@ theorem mul_comm_of_isNondegenerate (hnd : Θ.IsNondegenerate)
 `v : Fin d → M`, applying `e` in every coordinate of `Θ` equals applying `e` in slot `0` alone. -/
 theorem apply_comp_idempotent_eq_update {e : Θ.harrisonCenter hd hΘ} (he : IsIdempotentElem e)
     (v : Fin d → M) :
-    Θ (fun s ↦ e.1 (v s)) = Θ (Function.update v ⟨0, by omega⟩ (e.1 (v ⟨0, by omega⟩))) := by
+    Θ (fun s ↦ e.val (v s)) = Θ (Function.update v ⟨0, by omega⟩ (e.val (v ⟨0, by omega⟩))) := by
   let s₀ : Fin d := ⟨0, by omega⟩
-  have he2 : ∀ x : M, e.1 (e.1 x) = e.1 x := fun x ↦ by
+  have he2 : ∀ x : M, e.val (e.val x) = e.val x := fun x ↦ by
     simpa using LinearMap.congr_fun (congrArg Subtype.val he.eq) x
-  let w : Finset (Fin d) → Fin d → M := fun S s ↦ if s ∈ insert s₀ S then e.1 (v s) else v s
+  let w : Finset (Fin d) → Fin d → M := fun S s ↦ if s ∈ insert s₀ S then e.val (v s) else v s
   have hind : ∀ S : Finset (Fin d), s₀ ∉ S → Θ (w S) = Θ (w ∅) := by
     intro S
     induction S using Finset.induction_on with
@@ -282,25 +290,26 @@ theorem apply_comp_idempotent_eq_update {e : Θ.harrisonCenter hd hΘ} (he : IsI
       intro hs₀
       have has₀ : a ≠ s₀ := fun h ↦ hs₀ (h ▸ Finset.mem_insert_self a S)
       have hs₀S : s₀ ∉ S := fun h ↦ hs₀ (Finset.mem_insert_of_mem h)
-      have hw0 : w S s₀ = e.1 (v s₀) := by simp [w]
-      have hupd_a : w (insert a S) = Function.update (w S) a (e.1 (w S a)) := by
+      have hw0 : w S s₀ = e.val (v s₀) := by simp [w]
+      have hupd_a : w (insert a S) = Function.update (w S) a (e.val (w S a)) := by
         ext t
         by_cases hta : t = a
         · subst hta; simp [w, has₀, haS]
         · simp [w, hta]
-      have hupd_0 : Function.update (w S) s₀ (e.1 (w S s₀)) = w S := by
+      have hupd_0 : Function.update (w S) s₀ (e.val (w S s₀)) = w S := by
         rw [hw0, he2, ← hw0, Function.update_eq_self]
-      rw [hupd_a, apply_update_eq_apply_update e.2 a s₀ (w S), hupd_0, ih hs₀S]
-  have hall : w (Finset.univ.erase s₀) = fun s ↦ e.1 (v s) := by ext s; simp [w]
-  have hempty : w ∅ = Function.update v s₀ (e.1 (v s₀)) := by
+      rw [hupd_a, apply_update_eq_apply_update e.property a s₀ (w S), hupd_0, ih hs₀S]
+  have hall : w (Finset.univ.erase s₀) = fun s ↦ e.val (v s) := by ext s; simp [w]
+  have hempty : w ∅ = Function.update v s₀ (e.val (v s₀)) := by
     ext s; by_cases hs : s = s₀ <;> simp [w, hs]
   simpa only [hall, hempty] using hind (Finset.univ.erase s₀) (Finset.notMem_erase s₀ Finset.univ)
 
 /-- Idempotent diagonal collapse into an arbitrary slot `i : Fin d`. -/
 theorem apply_comp_idempotent_eq_update_slot {e : Θ.harrisonCenter hd hΘ} (he : IsIdempotentElem e)
     (i : Fin d) (v : Fin d → M) :
-    Θ (fun s ↦ e.1 (v s)) = Θ (Function.update v i (e.1 (v i))) :=
-  (apply_comp_idempotent_eq_update he v).trans (apply_update_eq_apply_update e.2 ⟨0, by omega⟩ i v)
+    Θ (fun s ↦ e.val (v s)) = Θ (Function.update v i (e.val (v i))) :=
+  (apply_comp_idempotent_eq_update he v).trans
+      (apply_update_eq_apply_update e.property ⟨0, by omega⟩ i v)
 
 end ImplicitCenter
 
@@ -322,51 +331,51 @@ def harrisonCenterCongrEquiv :
     Θ.harrisonCenter hd hΘ ≃ₐ[R]
       (Θ.compLinearMap fun _ ↦ e.symm.toLinearMap).harrisonCenter hd
         (hΘ.compLinearMap e.symm.toLinearMap) where
-  toFun φ := ⟨LinearEquiv.conjAlgEquiv R e φ.1, fun u ↦ by
+  toFun φ := ⟨LinearEquiv.conjAlgEquiv R e φ.val, fun u ↦ by
     have hpull : ∀ i : Fin d,
-        (fun s ↦ e.symm (Function.update u i (LinearEquiv.conjAlgEquiv R e φ.1 (u i)) s)) =
-          Function.update (fun s ↦ e.symm (u s)) i (φ.1 (e.symm (u i))) := fun i ↦ by
+        (fun s ↦ e.symm (Function.update u i (LinearEquiv.conjAlgEquiv R e φ.val (u i)) s)) =
+          Function.update (fun s ↦ e.symm (u s)) i (φ.val (e.symm (u i))) := fun i ↦ by
       ext s; by_cases hs : s = i <;> simp [hs]
     simpa only [compLinearMap_apply, LinearEquiv.coe_toLinearMap, hpull] using
-      φ.2 (fun s ↦ e.symm (u s))⟩
-  invFun ψ := ⟨(LinearEquiv.conjAlgEquiv R e).symm ψ.1, fun v ↦ by
+      φ.property (fun s ↦ e.symm (u s))⟩
+  invFun ψ := ⟨(LinearEquiv.conjAlgEquiv R e).symm ψ.val, fun v ↦ by
     have hpush : ∀ i : Fin d,
-        (fun s ↦ e.symm (Function.update (fun t ↦ e (v t)) i (ψ.1 (e (v i))) s)) =
-          Function.update v i (((LinearEquiv.conjAlgEquiv R e).symm ψ.1) (v i)) := fun i ↦ by
+        (fun s ↦ e.symm (Function.update (fun t ↦ e (v t)) i (ψ.val (e (v i))) s)) =
+          Function.update v i (((LinearEquiv.conjAlgEquiv R e).symm ψ.val) (v i)) := fun i ↦ by
       ext s; by_cases hs : s = i <;> simp [hs]
     simpa only [compLinearMap_apply, LinearEquiv.coe_toLinearMap, hpush] using
-      ψ.2 (fun t ↦ e (v t))⟩
-  left_inv φ := Subtype.ext ((LinearEquiv.conjAlgEquiv R e).left_inv φ.1)
-  right_inv ψ := Subtype.ext ((LinearEquiv.conjAlgEquiv R e).right_inv ψ.1)
-  map_mul' φ₁ φ₂ := Subtype.ext (map_mul (LinearEquiv.conjAlgEquiv R e) φ₁.1 φ₂.1)
-  map_add' φ₁ φ₂ := Subtype.ext (map_add (LinearEquiv.conjAlgEquiv R e) φ₁.1 φ₂.1)
-  commutes' r := Subtype.ext ((LinearEquiv.conjAlgEquiv R e).commutes r)
+      ψ.property (fun t ↦ e (v t))⟩
+  left_inv φ := Subtype.ext ((LinearEquiv.conjAlgEquiv R e).left_inv φ.val)
+  right_inv ψ := Subtype.ext ((LinearEquiv.conjAlgEquiv R e).right_inv ψ.val)
+  map_mul' φ₁ φ₂ := Subtype.ext (map_mul (LinearEquiv.conjAlgEquiv R e) φ₁.val φ₂.val)
+  map_add' φ₁ φ₂ := Subtype.ext (map_add (LinearEquiv.conjAlgEquiv R e) φ₁.val φ₂.val)
+  map_smul' r φ := Subtype.ext (map_smul (LinearEquiv.conjAlgEquiv R e) r φ.val)
 
 @[simp, grind =]
 theorem coe_harrisonCenterCongrEquiv_apply (φ : Θ.harrisonCenter hd hΘ) :
     ((Θ.harrisonCenterCongrEquiv hd hΘ e φ :
       (Θ.compLinearMap fun _ ↦ e.symm.toLinearMap).harrisonCenter hd
         (hΘ.compLinearMap e.symm.toLinearMap)) : Module.End R M') =
-      LinearEquiv.conjAlgEquiv R e φ.1 := rfl
+      LinearEquiv.conjAlgEquiv R e φ.val := rfl
 
 /-- Pointwise evaluation of `MultilinearMap.harrisonCenterCongrEquiv`. -/
 @[grind =]
 theorem harrisonCenterCongrEquiv_apply_apply (φ : Θ.harrisonCenter hd hΘ) (x : M') :
-    (Θ.harrisonCenterCongrEquiv hd hΘ e φ).1 x = e (φ.1 (e.symm x)) := rfl
+    (Θ.harrisonCenterCongrEquiv hd hΘ e φ).val x = e (φ.val (e.symm x)) := rfl
 
 @[simp, grind =]
 theorem coe_harrisonCenterCongrEquiv_symm_apply
     (ψ : (Θ.compLinearMap fun _ ↦ e.symm.toLinearMap).harrisonCenter hd
       (hΘ.compLinearMap e.symm.toLinearMap)) :
     (((Θ.harrisonCenterCongrEquiv hd hΘ e).symm ψ : Θ.harrisonCenter hd hΘ) : Module.End R M) =
-      (LinearEquiv.conjAlgEquiv R e).symm ψ.1 := rfl
+      (LinearEquiv.conjAlgEquiv R e).symm ψ.val := rfl
 
 /-- Pointwise evaluation of `(MultilinearMap.harrisonCenterCongrEquiv).symm`. -/
 @[grind =]
 theorem harrisonCenterCongrEquiv_symm_apply_apply
     (ψ : (Θ.compLinearMap fun _ ↦ e.symm.toLinearMap).harrisonCenter hd
       (hΘ.compLinearMap e.symm.toLinearMap)) (x : M) :
-    ((Θ.harrisonCenterCongrEquiv hd hΘ e).symm ψ).1 x = e.symm (ψ.1 (e x)) := rfl
+    ((Θ.harrisonCenterCongrEquiv hd hΘ e).symm ψ).val x = e.symm (ψ.val (e x)) := rfl
 
 end CongrEquiv
 
@@ -441,7 +450,7 @@ theorem IsNondegenerate.compLinearMap_subtype_of_isInternal
   have hm_sum : m = fun s ↦ ∑ b : α, ((proj b (m s) : V b) : M) := funext fun s ↦
     (TauCeti.sum_coe_internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top (m s)).symm
   rw [hm_sum, horth.apply_sum_eq_sum hd (fun s b ↦ ((proj b (m s) : V b) : M))
-    (fun s b ↦ (proj b (m s)).2)]
+    (fun s b ↦ (proj b (m s)).property)]
   refine Finset.sum_eq_zero fun b _ ↦ ?_
   rcases eq_or_ne b a with rfl | hba
   · exact hx (fun s ↦ proj b (m s)) (by
@@ -460,10 +469,10 @@ variable {Θ : MultilinearMap (RingHom.id R) (fun _ : Fin d ↦ M) N} {hd : 3 �
 `LinearMap.range (e a).1` form an internal direct sum decomposition of `M`. -/
 theorem isInternal_range_of_completeOrthogonalIdempotents {α : Type*} [Fintype α] [DecidableEq α]
     {e : α → Θ.harrisonCenter hd hΘ} (he : CompleteOrthogonalIdempotents e) :
-    DirectSum.IsInternal (fun a ↦ LinearMap.range (e a).1) := by
-  have he' : CompleteOrthogonalIdempotents (fun a ↦ (e a).1) :=
+    DirectSum.IsInternal (fun a ↦ LinearMap.range (e a).val) := by
+  have he' : CompleteOrthogonalIdempotents (fun a ↦ (e a).val) :=
     he.map (Θ.harrisonCenter hd hΘ).val.toRingHom
-  have hrange : (fun a ↦ LinearMap.range (e a).1) = fun a ↦ (e a).1 • (⊤ : Submodule R M) := by
+  have hrange : (fun a ↦ LinearMap.range (e a).val) = fun a ↦ (e a).val • (⊤ : Submodule R M) := by
     ext a x; rw [Submodule.pointwise_smul_def, Submodule.map_top]; rfl
   rw [hrange]
   exact TauCeti.isInternal_smul_top he'
@@ -472,51 +481,51 @@ theorem isInternal_range_of_completeOrthogonalIdempotents {α : Type*} [Fintype 
 `LinearMap.range (e a).1` are `Θ`-orthogonal. -/
 theorem isOrthogonalSubmodules_range_of_orthogonalIdempotents {α : Type*}
     {e : α → Θ.harrisonCenter hd hΘ} (he : OrthogonalIdempotents e) :
-    Θ.IsOrthogonalSubmodules (fun a ↦ LinearMap.range (e a).1) := by
+    Θ.IsOrthogonalSubmodules (fun a ↦ LinearMap.range (e a).val) := by
   intro idx v hv ⟨s, t, hst⟩
-  have hidem : ∀ a : α, IsIdempotentElem (e a).1 :=
+  have hidem : ∀ a : α, IsIdempotentElem (e a).val :=
     fun a ↦ (he.idem a).map (Θ.harrisonCenter hd hΘ).val.toRingHom
-  have hvs : (e (idx s)).1 (v s) = v s :=
+  have hvs : (e (idx s)).val (v s) = v s :=
     (LinearMap.IsIdempotentElem.mem_range_iff (hidem (idx s))).mp (hv s)
-  have hvt : (e (idx t)).1 (v t) = v t :=
+  have hvt : (e (idx t)).val (v t) = v t :=
     (LinearMap.IsIdempotentElem.mem_range_iff (hidem (idx t))).mp (hv t)
-  have horth : (e (idx s)).1 ((e (idx t)).1 (v t)) = 0 := by
+  have horth : (e (idx s)).val ((e (idx t)).val (v t)) = 0 := by
     simpa using LinearMap.congr_fun (congrArg Subtype.val (he.ortho hst)) (v t)
-  have hupd : v = Function.update v s ((e (idx s)).1 (v s)) := by simp [hvs]
-  rw [hupd, apply_update_eq_apply_update (e (idx s)).2 s t v, ← hvt, horth]
+  have hupd : v = Function.update v s ((e (idx s)).val (v s)) := by simp [hvs]
+  rw [hupd, apply_update_eq_apply_update (e (idx s)).property s t v, ← hvt, horth]
   exact Θ.map_coord_zero t (Function.update_self t 0 v)
 
 /-- Given a `CompleteOrthogonalIdempotents` family `e : α → Θ.harrisonCenter hd hΘ`, the image
 submodules `LinearMap.range (e a).1` are `Θ`-orthogonal. -/
 theorem isOrthogonalSubmodules_range_of_completeOrthogonalIdempotents {α : Type*} [Fintype α]
     {e : α → Θ.harrisonCenter hd hΘ} (he : CompleteOrthogonalIdempotents e) :
-    Θ.IsOrthogonalSubmodules (fun a ↦ LinearMap.range (e a).1) :=
+    Θ.IsOrthogonalSubmodules (fun a ↦ LinearMap.range (e a).val) :=
   isOrthogonalSubmodules_range_of_orthogonalIdempotents he.toOrthogonalIdempotents
 
 /-- Under `Θ.IsNondegenerate`, every `φ ∈ Θ.harrisonCenter hd hΘ` commutes with each central
 idempotent `e` and therefore leaves `LinearMap.range e.1` invariant. -/
 theorem mapsTo_range_of_mem_harrisonCenter (hnd : Θ.IsNondegenerate)
     (φ e : Θ.harrisonCenter hd hΘ) (he : IsIdempotentElem e) ⦃x : M⦄
-    (hx : x ∈ LinearMap.range e.1) : φ.1 x ∈ LinearMap.range e.1 := by
-  have hex : e.1 x = x :=
+    (hx : x ∈ LinearMap.range e.val) : φ.val x ∈ LinearMap.range e.val := by
+  have hex : e.val x = x :=
     (LinearMap.IsIdempotentElem.mem_range_iff (he.map (Θ.harrisonCenter hd hΘ).val.toRingHom)).mp hx
-  have hcomm : φ.1 (e.1 x) = e.1 (φ.1 x) :=
+  have hcomm : φ.val (e.val x) = e.val (φ.val x) :=
     LinearMap.congr_fun (congrArg Subtype.val (mul_comm_of_isNondegenerate hnd φ e)) x
   rw [← hex, hcomm]
-  exact LinearMap.mem_range_self e.1 (φ.1 x)
+  exact LinearMap.mem_range_self e.val (φ.val x)
 
 /-- Restricting `φ ∈ Θ.harrisonCenter hd hΘ` to a `φ.1`-invariant submodule `W` produces an element
 of the restricted Harrison center `(Θ.compLinearMap fun _ ↦ W.subtype).harrisonCenter`. -/
 theorem restrict_mem_harrisonCenter {W : Submodule R M} (φ : Θ.harrisonCenter hd hΘ)
-    (hW : ∀ ⦃x : M⦄, x ∈ W → φ.1 x ∈ W) :
-    φ.1.restrict hW ∈
+    (hW : ∀ ⦃x : M⦄, x ∈ W → φ.val x ∈ W) :
+    φ.val.restrict hW ∈
       (Θ.compLinearMap fun _ ↦ W.subtype).harrisonCenter hd (hΘ.compLinearMap W.subtype) := by
   intro w
   have hcoe : ∀ i : Fin d,
-      (fun s ↦ (Function.update w i (φ.1.restrict hW (w i)) s : M)) =
-        Function.update (fun s ↦ (w s : M)) i (φ.1 (w i)) := fun i ↦ by
+      (fun s ↦ (Function.update w i (φ.val.restrict hW (w i)) s : M)) =
+        Function.update (fun s ↦ (w s : M)) i (φ.val (w i)) := fun i ↦ by
     ext s; by_cases hs : s = i <;> simp [hs]
-  simpa only [compLinearMap_apply, Submodule.coe_subtype, hcoe] using φ.2 (fun s ↦ (w s : M))
+  simpa only [compLinearMap_apply, Submodule.coe_subtype, hcoe] using φ.property (fun s ↦ (w s : M))
 
 /-- Assembling a family of summand central endomorphisms `ψ a ∈ Z(V a, Θ|_{V a})` along projections
 `proj : ∀ a, M →ₗ[R] V a` summing to the identity produces an element of `Θ.harrisonCenter`. -/
@@ -525,19 +534,19 @@ theorem sum_comp_mem_harrisonCenter {α : Type*} [Fintype α] {V : α → Submod
     (hsum : ∀ x : M, ∑ a : α, (proj a x : M) = x)
     (ψ : ∀ a : α, (Θ.compLinearMap fun _ ↦ (V a).subtype).harrisonCenter hd
       (hΘ.compLinearMap (V a).subtype)) :
-    (∑ a : α, (V a).subtype ∘ₗ (ψ a).1 ∘ₗ proj a) ∈ Θ.harrisonCenter hd hΘ := by
+    (∑ a : α, (V a).subtype ∘ₗ (ψ a).val ∘ₗ proj a) ∈ Θ.harrisonCenter hd hΘ := by
   intro v
   have hd1 : 1 ≤ d := by omega
   have hexp : ∀ i : Fin d,
-      Θ (Function.update v i ((∑ a : α, (V a).subtype ∘ₗ (ψ a).1 ∘ₗ proj a) (v i))) =
+      Θ (Function.update v i ((∑ a : α, (V a).subtype ∘ₗ (ψ a).val ∘ₗ proj a) (v i))) =
         ∑ a : α, (Θ.compLinearMap fun _ ↦ (V a).subtype)
-          (Function.update (fun s ↦ proj a (v s)) i ((ψ a).1 (proj a (v i)))) := by
+          (Function.update (fun s ↦ proj a (v s)) i ((ψ a).val (proj a (v i)))) := by
     intro i
     let u : Fin d → α → M := fun s a ↦
-      if s = i then ((ψ a).1 (proj a (v i)) : M) else (proj a (v s) : M)
+      if s = i then ((ψ a).val (proj a (v i)) : M) else (proj a (v s) : M)
     have hu_mem : ∀ s a, u s a ∈ V a := fun s a ↦ by by_cases hsi : s = i <;> simp [u, hsi]
     have hu_sum : (fun s ↦ ∑ a : α, u s a) =
-        Function.update v i ((∑ a : α, (V a).subtype ∘ₗ (ψ a).1 ∘ₗ proj a) (v i)) := by
+        Function.update v i ((∑ a : α, (V a).subtype ∘ₗ (ψ a).val ∘ₗ proj a) (v i)) := by
       ext s
       by_cases hsi : s = i
       · subst hsi; simp [u]
@@ -548,7 +557,7 @@ theorem sum_comp_mem_harrisonCenter {α : Type*} [Fintype α] {V : α → Submod
     refine congrArg Θ (funext fun s ↦ ?_)
     by_cases hsi : s = i <;> simp [u, hsi]
   rw [hexp ⟨0, by omega⟩, hexp ⟨1, by omega⟩]
-  exact Finset.sum_congr rfl fun a _ ↦ (ψ a).2 (fun s ↦ proj a (v s))
+  exact Finset.sum_congr rfl fun a _ ↦ (ψ a).property (fun s ↦ proj a (v s))
 
 end RangeAndRestriction
 
@@ -568,7 +577,7 @@ noncomputable def orthogonalSubmoduleIdempotent (a : α) : Θ.harrisonCenter hd 
       have hmem := sum_comp_mem_harrisonCenter (hd := hd) (hΘ := hΘ) horth
         (TauCeti.internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top)
         (TauCeti.sum_coe_internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top) ψ
-      have heq : (∑ b : α, (V b).subtype ∘ₗ (ψ b).1 ∘ₗ
+      have heq : (∑ b : α, (V b).subtype ∘ₗ (ψ b).val ∘ₗ
           TauCeti.internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top b) =
           (V a).subtype ∘ₗ
             TauCeti.internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top a :=
@@ -587,19 +596,19 @@ theorem coe_orthogonalSubmoduleIdempotent_def (a : α) :
 
 /-- `MultilinearMap.orthogonalSubmoduleIdempotent` maps every `x : M` into `V a`. -/
 theorem orthogonalSubmoduleIdempotent_apply_mem (a : α) (x : M) :
-    (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 x ∈ V a :=
-  (TauCeti.internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top a x).2
+    (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val x ∈ V a :=
+  (TauCeti.internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top a x).property
 
 /-- `MultilinearMap.orthogonalSubmoduleIdempotent` acts as the identity on `V a`. -/
 @[simp, grind =]
 theorem coe_orthogonalSubmoduleIdempotent_apply_of_mem {a : α} {x : M} (hx : x ∈ V a) :
-    (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 x = x := by
+    (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val x = x := by
   simp [coe_orthogonalSubmoduleIdempotent_def,
     TauCeti.internalProjection_apply_of_mem hV.submodule_iSupIndep hV.submodule_iSup_eq_top hx]
 
 /-- `MultilinearMap.orthogonalSubmoduleIdempotent` annihilates `V b` for `b ≠ a`. -/
 theorem coe_orthogonalSubmoduleIdempotent_apply_of_mem_ne {a b : α} (hba : b ≠ a) {x : M}
-    (hx : x ∈ V b) : (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 x = 0 := by
+    (hx : x ∈ V b) : (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val x = 0 := by
   simp [coe_orthogonalSubmoduleIdempotent_def,
     TauCeti.internalProjection_apply_eq_zero_of_mem_of_ne
       hV.submodule_iSupIndep hV.submodule_iSup_eq_top hba hx]
@@ -615,7 +624,7 @@ theorem completeOrthogonalIdempotents_orthogonalSubmoduleIdempotent :
       (Θ.orthogonalSubmoduleIdempotent_apply_mem hd hΘ hV horth b x)
   · rw [show ((∑ a, Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a :
         Θ.harrisonCenter hd hΘ) : Module.End R M) =
-        ∑ a, (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 from
+        ∑ a, (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val from
       _root_.map_sum (Θ.harrisonCenter hd hΘ).val _ Finset.univ]
     simpa [LinearMap.sum_apply, coe_orthogonalSubmoduleIdempotent_def] using
       TauCeti.sum_coe_internalProjection hV.submodule_iSupIndep hV.submodule_iSup_eq_top x
@@ -623,7 +632,7 @@ theorem completeOrthogonalIdempotents_orthogonalSubmoduleIdempotent :
 /-- The range of `Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a` is `V a`. -/
 @[simp, grind =]
 theorem range_orthogonalSubmoduleIdempotent (a : α) :
-    LinearMap.range (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 = V a := by
+    LinearMap.range (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val = V a := by
   refine le_antisymm ?_
     fun x hx ↦ ⟨x, Θ.coe_orthogonalSubmoduleIdempotent_apply_of_mem hd hΘ hV horth hx⟩
   rintro _ ⟨x, rfl⟩
@@ -642,18 +651,18 @@ theorem orthogonalSubmoduleIdempotent_range
         (isInternal_range_of_completeOrthogonalIdempotents he)
         (isOrthogonalSubmodules_range_of_completeOrthogonalIdempotents he) = e := by
   ext a x
-  have hcomp : ∑ b : α, (e b).1 = 1 := (he.map (Θ.harrisonCenter hd hΘ).val.toRingHom).complete
-  have hsum : ∑ b : α, (e b).1 x = x := by
+  have hcomp : ∑ b : α, (e b).val = 1 := (he.map (Θ.harrisonCenter hd hΘ).val.toRingHom).complete
+  have hsum : ∑ b : α, (e b).val x = x := by
     simpa [LinearMap.sum_apply] using LinearMap.congr_fun hcomp x
   let hV := isInternal_range_of_completeOrthogonalIdempotents he
   let horth := isOrthogonalSubmodules_range_of_completeOrthogonalIdempotents he
   calc
-    (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 x
-        = (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 (∑ b : α, (e b).1 x) := by
+    (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val x
+        = (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val (∑ b : α, (e b).val x) := by
             rw [hsum]
-    _ = ∑ b : α, (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 ((e b).1 x) :=
-          _root_.map_sum (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).1 _ Finset.univ
-    _ = (e a).1 x := by
+    _ = ∑ b : α, (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val ((e b).val x) :=
+          _root_.map_sum (Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth a).val _ Finset.univ
+    _ = (e a).val x := by
           refine Finset.sum_eq_single a (fun b _ hba ↦ ?_) (by simp) |>.trans ?_
           · exact Θ.coe_orthogonalSubmoduleIdempotent_apply_of_mem_ne hd hΘ hV horth hba
               (LinearMap.mem_range_self _ x)
@@ -670,26 +679,27 @@ variable (Θ : MultilinearMap (RingHom.id R) (fun _ : Fin d ↦ M) N) (hd : 3 �
 noncomputable def orthogonalIdempotentsEquivSubmodules :
     {e : α → Θ.harrisonCenter hd hΘ // CompleteOrthogonalIdempotents e} ≃
       {V : α → Submodule R M // DirectSum.IsInternal V ∧ Θ.IsOrthogonalSubmodules V} where
-  toFun e := ⟨fun a ↦ LinearMap.range (e.1 a).1,
-    isInternal_range_of_completeOrthogonalIdempotents e.2,
-    isOrthogonalSubmodules_range_of_completeOrthogonalIdempotents e.2⟩
-  invFun V := ⟨Θ.orthogonalSubmoduleIdempotent hd hΘ V.2.1 V.2.2,
-    Θ.completeOrthogonalIdempotents_orthogonalSubmoduleIdempotent hd hΘ V.2.1 V.2.2⟩
-  left_inv e := Subtype.ext (orthogonalSubmoduleIdempotent_range e.2)
-  right_inv V := Subtype.ext (funext (Θ.range_orthogonalSubmoduleIdempotent hd hΘ V.2.1 V.2.2))
+  toFun e := ⟨fun a ↦ LinearMap.range (e.val a).val,
+    isInternal_range_of_completeOrthogonalIdempotents e.property,
+    isOrthogonalSubmodules_range_of_completeOrthogonalIdempotents e.property⟩
+  invFun V := ⟨Θ.orthogonalSubmoduleIdempotent hd hΘ V.property.1 V.property.2,
+    Θ.completeOrthogonalIdempotents_orthogonalSubmoduleIdempotent hd hΘ V.property.1 V.property.2⟩
+  left_inv e := Subtype.ext (orthogonalSubmoduleIdempotent_range e.property)
+  right_inv V := Subtype.ext (funext
+      (Θ.range_orthogonalSubmoduleIdempotent hd hΘ V.property.1 V.property.2))
 
 /-- Forward evaluation of `MultilinearMap.orthogonalIdempotentsEquivSubmodules`. -/
 @[simp, grind =]
 theorem orthogonalIdempotentsEquivSubmodules_apply
     (e : {e : α → Θ.harrisonCenter hd hΘ // CompleteOrthogonalIdempotents e}) (a : α) :
-    (Θ.orthogonalIdempotentsEquivSubmodules hd hΘ α e).1 a = LinearMap.range (e.1 a).1 := rfl
+    (Θ.orthogonalIdempotentsEquivSubmodules hd hΘ α e).val a = LinearMap.range (e.val a).val := rfl
 
 /-- Inverse evaluation of `MultilinearMap.orthogonalIdempotentsEquivSubmodules`. -/
 @[simp, grind =]
 theorem orthogonalIdempotentsEquivSubmodules_symm_apply
     (V : {V : α → Submodule R M // DirectSum.IsInternal V ∧ Θ.IsOrthogonalSubmodules V}) (a : α) :
-    ((Θ.orthogonalIdempotentsEquivSubmodules hd hΘ α).symm V).1 a =
-      Θ.orthogonalSubmoduleIdempotent hd hΘ V.2.1 V.2.2 a := rfl
+    ((Θ.orthogonalIdempotentsEquivSubmodules hd hΘ α).symm V).val a =
+      Θ.orthogonalSubmoduleIdempotent hd hΘ V.property.1 V.property.2 a := rfl
 
 end IdempotentSubmoduleEquiv
 
@@ -700,7 +710,7 @@ theorem mapsTo_of_mem_harrisonCenter_of_isInternal
     {hd : 3 ≤ d} {hΘ : Θ.IsSymmetric} {α : Type*} [Finite α] [DecidableEq α]
     {V : α → Submodule R M} (hnd : Θ.IsNondegenerate) (hV : DirectSum.IsInternal V)
     (horth : Θ.IsOrthogonalSubmodules V) (φ : Θ.harrisonCenter hd hΘ) (a : α) ⦃x : M⦄
-    (hx : x ∈ V a) : φ.1 x ∈ V a := by
+    (hx : x ∈ V a) : φ.val x ∈ V a := by
   cases nonempty_fintype α
   let p := Θ.orthogonalSubmoduleIdempotent hd hΘ hV horth
   have hp := Θ.completeOrthogonalIdempotents_orthogonalSubmoduleIdempotent hd hΘ hV horth
@@ -713,33 +723,33 @@ summing to the identity and satisfying `proj a|_{V b} = δ_{a, b}`. -/
 def harrisonCenterSplitAlgEquiv (Θ : MultilinearMap (RingHom.id R) (fun _ : Fin d ↦ M) N)
     (hd : 3 ≤ d) (hΘ : Θ.IsSymmetric) {α : Type*} [Fintype α] {V : α → Submodule R M}
     (horth : Θ.IsOrthogonalSubmodules V)
-    (hinv : ∀ (φ : Θ.harrisonCenter hd hΘ) (a : α) ⦃x : M⦄, x ∈ V a → φ.1 x ∈ V a)
+    (hinv : ∀ (φ : Θ.harrisonCenter hd hΘ) (a : α) ⦃x : M⦄, x ∈ V a → φ.val x ∈ V a)
     (proj : ∀ a, M →ₗ[R] V a) (hsum : ∀ x : M, ∑ a : α, (proj a x : M) = x)
     (hsame : ∀ (b : α) (y : V b), proj b (y : M) = y)
     (hne : ∀ ⦃a b : α⦄, a ≠ b → ∀ y : V b, proj a (y : M) = 0) :
     Θ.harrisonCenter hd hΘ ≃ₐ[R]
       ∀ a : α, (Θ.compLinearMap fun _ ↦ (V a).subtype).harrisonCenter hd
         (hΘ.compLinearMap (V a).subtype) where
-  toFun φ a := ⟨φ.1.restrict (hinv φ a), restrict_mem_harrisonCenter φ (hinv φ a)⟩
-  invFun ψ := ⟨∑ a : α, (V a).subtype ∘ₗ (ψ a).1 ∘ₗ proj a,
+  toFun φ a := ⟨φ.val.restrict (hinv φ a), restrict_mem_harrisonCenter φ (hinv φ a)⟩
+  invFun ψ := ⟨∑ a : α, (V a).subtype ∘ₗ (ψ a).val ∘ₗ proj a,
     sum_comp_mem_harrisonCenter horth proj hsum ψ⟩
   left_inv φ := by
     ext x
     calc
-      (∑ a : α, (V a).subtype ∘ₗ (φ.1.restrict (hinv φ a)) ∘ₗ proj a) x
-          = ∑ a : α, φ.1 (proj a x : M) := by simp
-      _ = φ.1 (∑ a : α, (proj a x : M)) := (_root_.map_sum φ.1 _ Finset.univ).symm
-      _ = φ.1 x := by rw [hsum]
+      (∑ a : α, (V a).subtype ∘ₗ (φ.val.restrict (hinv φ a)) ∘ₗ proj a) x
+          = ∑ a : α, φ.val (proj a x : M) := by simp
+      _ = φ.val (∑ a : α, (proj a x : M)) := (_root_.map_sum φ.val _ Finset.univ).symm
+      _ = φ.val x := by rw [hsum]
   right_inv ψ := by
     ext b y
-    change (∑ a : α, (V a).subtype ∘ₗ (ψ a).1 ∘ₗ proj a) y = ((ψ b).1 y : M)
+    change (∑ a : α, (V a).subtype ∘ₗ (ψ a).val ∘ₗ proj a) y = ((ψ b).val y : M)
     rw [LinearMap.sum_apply]
     refine Finset.sum_eq_single b (fun a _ hab ↦ ?_) (by simp) |>.trans ?_
     · simp [hne hab y]
     · simp [hsame b y]
   map_mul' _ _ := by ext a x; rfl
   map_add' _ _ := by ext a x; rfl
-  commutes' _ := by ext a x; rfl
+  map_smul' _ _ := by ext a x; rfl
 
 /-- Computable product `R`-algebra equivalence from `Θ.harrisonCenter hd hΘ` onto the indexed
 product of restricted Harrison centers over `LinearMap.range (e a).1` for a
@@ -748,20 +758,20 @@ def harrisonCenterRangePiAlgEquiv (Θ : MultilinearMap (RingHom.id R) (fun _ : F
     (hd : 3 ≤ d) (hΘ : Θ.IsSymmetric) {α : Type*} [Fintype α] (hnd : Θ.IsNondegenerate)
     {e : α → Θ.harrisonCenter hd hΘ} (he : CompleteOrthogonalIdempotents e) :
     Θ.harrisonCenter hd hΘ ≃ₐ[R]
-      ∀ a : α, (Θ.compLinearMap fun _ ↦ (LinearMap.range (e a).1).subtype).harrisonCenter hd
-        (hΘ.compLinearMap (LinearMap.range (e a).1).subtype) :=
+      ∀ a : α, (Θ.compLinearMap fun _ ↦ (LinearMap.range (e a).val).subtype).harrisonCenter hd
+        (hΘ.compLinearMap (LinearMap.range (e a).val).subtype) :=
   Θ.harrisonCenterSplitAlgEquiv hd hΘ
     (isOrthogonalSubmodules_range_of_completeOrthogonalIdempotents he)
     (fun φ a ↦ mapsTo_range_of_mem_harrisonCenter hnd φ (e a) (he.idem a))
-    (fun a ↦ (e a).1.rangeRestrict)
+    (fun a ↦ (e a).val.rangeRestrict)
     (fun x ↦ by
-      have hcomp : ∑ a : α, (e a).1 = 1 :=
+      have hcomp : ∑ a : α, (e a).val = 1 :=
         (he.map (Θ.harrisonCenter hd hΘ).val.toRingHom).complete
       simpa [LinearMap.sum_apply] using LinearMap.congr_fun hcomp x)
     (fun b y ↦ Subtype.ext <| (LinearMap.IsIdempotentElem.mem_range_iff
-      ((he.idem b).map (Θ.harrisonCenter hd hΘ).val.toRingHom)).mp y.2)
+      ((he.idem b).map (Θ.harrisonCenter hd hΘ).val.toRingHom)).mp y.property)
     (fun a b hab y ↦ Subtype.ext <| by
-      obtain ⟨z, hz⟩ := y.2
+      obtain ⟨z, hz⟩ := y.property
       rw [← hz]; simpa using LinearMap.congr_fun (congrArg Subtype.val (he.ortho hab)) z)
 
 /-- Evaluation of `MultilinearMap.harrisonCenterRangePiAlgEquiv` on a vector `x`. -/
@@ -770,9 +780,9 @@ theorem coe_harrisonCenterRangePiAlgEquiv_apply
     (Θ : MultilinearMap (RingHom.id R) (fun _ : Fin d ↦ M) N)
     (hd : 3 ≤ d) (hΘ : Θ.IsSymmetric) {α : Type*} [Fintype α] (hnd : Θ.IsNondegenerate)
     {e : α → Θ.harrisonCenter hd hΘ} (he : CompleteOrthogonalIdempotents e)
-    (φ : Θ.harrisonCenter hd hΘ) (a : α) (x : LinearMap.range (e a).1) :
-    (((Θ.harrisonCenterRangePiAlgEquiv hd hΘ hnd he φ a).1 x : LinearMap.range (e a).1) : M) =
-      φ.1 x := rfl
+    (φ : Θ.harrisonCenter hd hΘ) (a : α) (x : LinearMap.range (e a).val) :
+    (((Θ.harrisonCenterRangePiAlgEquiv hd hΘ hnd he φ a).val x : LinearMap.range (e a).val) : M) =
+      φ.val x := rfl
 
 section PiAlgEquiv
 
@@ -799,16 +809,16 @@ noncomputable def harrisonCenterPiAlgEquiv :
 /-- Forward evaluation of `MultilinearMap.harrisonCenterPiAlgEquiv` on `x : V a`. -/
 @[simp, grind =]
 theorem coe_harrisonCenterPiAlgEquiv_apply (φ : Θ.harrisonCenter hd hΘ) (a : α) (x : V a) :
-    (((Θ.harrisonCenterPiAlgEquiv hd hΘ hnd hV horth φ a).1 x : V a) : M) = φ.1 x := rfl
+    (((Θ.harrisonCenterPiAlgEquiv hd hΘ hnd hV horth φ a).val x : V a) : M) = φ.val x := rfl
 
 /-- Inverse evaluation of `MultilinearMap.harrisonCenterPiAlgEquiv` on a vector `x ∈ V b`. -/
 theorem coe_harrisonCenterPiAlgEquiv_symm_apply_of_mem
     (ψ : ∀ a : α, (Θ.compLinearMap fun _ ↦ (V a).subtype).harrisonCenter hd
       (hΘ.compLinearMap (V a).subtype))
     {b : α} {x : M} (hx : x ∈ V b) :
-    ((Θ.harrisonCenterPiAlgEquiv hd hΘ hnd hV horth).symm ψ).1 x = ((ψ b).1 ⟨x, hx⟩ : M) := by
+    ((Θ.harrisonCenterPiAlgEquiv hd hΘ hnd hV horth).symm ψ).val x = ((ψ b).val ⟨x, hx⟩ : M) := by
   simpa only [coe_harrisonCenterPiAlgEquiv_apply] using
-    congrArg (fun g ↦ ((g b).1 ⟨x, hx⟩ : M))
+    congrArg (fun g ↦ ((g b).val ⟨x, hx⟩ : M))
       ((Θ.harrisonCenterPiAlgEquiv hd hΘ hnd hV horth).apply_symm_apply ψ)
 
 end PiAlgEquiv
@@ -955,7 +965,7 @@ theorem exists_nontrivial_completeOrthogonalIdempotents_ratDiagCubicFinTwo :
     ⟨fun i j hij ↦ Subtype.ext (LinearMap.ext fun x ↦ by fin_cases i <;> fin_cases j <;>
       simp [e] at hij ⊢), Subtype.ext (LinearMap.ext fun x ↦ ?_)⟩, fun i h0 ↦ ?_⟩
   · rw [show ((∑ j, e j : ratDiagCubicFinTwo.harrisonCenter hd3
-        isSymmetric_ratDiagCubicFinTwo) : Module.End ℚ (Fin 2 → ℚ)) = ∑ j, (e j).1 from
+        isSymmetric_ratDiagCubicFinTwo) : Module.End ℚ (Fin 2 → ℚ)) = ∑ j, (e j).val from
       _root_.map_sum (ratDiagCubicFinTwo.harrisonCenter hd3
         isSymmetric_ratDiagCubicFinTwo).val e Finset.univ]
     ext k; fin_cases k <;> simp [e, Fin.sum_univ_two]

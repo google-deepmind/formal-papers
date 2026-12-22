@@ -40,6 +40,11 @@ four distinct squares form an arithmetic progression.
   `Int.infinite_sqDiffSet_zero`, `Int.zero_mem_sqDiffSet_four`, `Int.sqDiffSet_two_eq_empty`:
   non-vacuity witness `1^2 + 7^2 = 2 * 5^2` for three-term progressions of distinct squares and
   sharpness counterexamples for `d = 0`, `u^2 = |d|`, and odd-parity obstructions.
+
+## References
+
+* Andrew Bremner, Christian Elsholtz, Maciej Ulas, *There are infinitely many Hilbert cubes of
+  dimension 3 in the set of squares*, arXiv:2604.05459 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

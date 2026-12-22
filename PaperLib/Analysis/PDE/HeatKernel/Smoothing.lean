@@ -24,9 +24,10 @@ real inner product space $E$:
    `MeasureTheory.hasFDerivAt_heatKernel`, pointwise directional evaluation
    `MeasureTheory.fderiv_heatKernel_apply`, and exact operator norm
    `MeasureTheory.norm_fderiv_heatKernel`.
-2. **Exact $L^q$ norms and sharp $L^p \to L^\infty$ heat smoothing**: exact $L^q$ power integral
-   `MeasureTheory.integral_heatKernel_rpow`, exact $L^q$ norm `MeasureTheory.eLpNorm_heatKernel_eq`
-   ($0 < q < \infty$) and `MeasureTheory.eLpNorm_heatKernel_top` ($q = \infty$), sharp intermediate
+2. **Exact $L^q$ norms and sharp $L^p \to L^\infty$ heat smoothing**: integrability of positive
+   powers `MeasureTheory.integrable_heatKernel_rpow`, exact $L^q$ norm
+   `MeasureTheory.eLpNorm_heatKernel_eq` ($0 < q < \infty$) and
+   `MeasureTheory.eLpNorm_heatKernel_top` ($q = \infty$), sharp intermediate
    Young–Hölder estimate `MeasureTheory.enorm_heatKernel_convolution_le_sharp` and
    `MeasureTheory.norm_heatKernel_convolution_le_sharp` for $1 < p < \infty$, and $p = 1, \infty$
    endpoint bounds (`MeasureTheory.norm_heatKernel_convolution_le_one`,
@@ -44,9 +45,9 @@ real inner product space $E$:
 * `MeasureTheory.hasFDerivAt_heatKernel`, `MeasureTheory.fderiv_heatKernel`,
   `MeasureTheory.fderiv_heatKernel_apply`, `MeasureTheory.norm_fderiv_heatKernel`:
   first-order spatial Fréchet derivative of `TauCeti.heatKernel`.
-* `MeasureTheory.integral_heatKernel_rpow`, `MeasureTheory.integrable_heatKernel_rpow`,
+* `MeasureTheory.integrable_heatKernel_rpow`,
   `MeasureTheory.eLpNorm_heatKernel_eq`, `MeasureTheory.eLpNorm_heatKernel_top`:
-  exact $L^q$ norms of `TauCeti.heatKernel`.
+  exact $L^q$ norms and power integrability of `TauCeti.heatKernel`.
 * `MeasureTheory.enorm_heatKernel_convolution_le_sharp`,
   `MeasureTheory.norm_heatKernel_convolution_le_sharp`,
   `MeasureTheory.norm_heatKernel_convolution_le_one`,
@@ -67,6 +68,12 @@ real inner product space $E$:
   `MeasureTheory.eLpNorm_heatKernel_one_fin_two_two_lt_bound`,
   `MeasureTheory.not_heatKernel_convolution_le_origin_shifted`:
   concrete positive and negative/sharpness witnesses.
+
+## References
+
+* Patrick Maheux, *Upper bounds for the blow-up time of the 2-D parabolic-elliptic
+  Patlak-Keller-Segel model of chemotaxis*, arXiv:2306.07076 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -142,9 +149,9 @@ section SharpLpSmoothing
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Exact $L^q$ power integral of `heatKernel t` for `0 < t` and `0 < q`:
-`∫ x, (heatKernel t x) ^ q = q ^ (-n / 2) * (4 * π * t) ^ (-n / 2 * (q - 1))`. -/
-theorem integral_heatKernel_rpow {t : ℝ} (ht : 0 < t) {q : ℝ} (hq : 0 < q) :
+/-- Exact $L^q$ power integral of `heatKernel t` for `0 < t` and `0 < q` (kept private until
+`TauCeti.Analysis.PDE.HeatKernel.LpNorm` is hydrated in the cache). -/
+private lemma integral_heatKernel_rpow {t : ℝ} (ht : 0 < t) {q : ℝ} (hq : 0 < q) :
     ∫ x : E, heatKernel t x ^ q =
       q ^ (-(finrank ℝ E : ℝ) / 2) *
         (4 * π * t) ^ (-(finrank ℝ E : ℝ) / 2 * (q - 1)) := by
@@ -320,19 +327,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- `heatKernel t` is a radial function for every `t : ℝ`. -/
 theorem isRadial_heatKernel (t : ℝ) : Function.IsRadial (heatKernel t : E → ℝ) :=
-  (Function.isRadial_def _).2 fun hxy ↦ by simp only [heatKernel_apply, hxy]
+  (Function.isRadial_def _).2 fun hxy ↦ heatKernel_eq_of_norm_eq t hxy
 
 /-- `heatKernel t` is radially decreasing for every `0 < t`. -/
 theorem isRadiallyDecreasing_heatKernel {t : ℝ} (ht : 0 < t) :
-    IsRadiallyDecreasing (heatKernel t : E → ℝ) := by
-  rw [isRadiallyDecreasing_def]
-  intro x y hxy
-  rw [heatKernel_apply, heatKernel_apply]
-  refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (by positivity)
-  rw [neg_div, neg_div, neg_le_neg_iff]
-  exact div_le_div_of_nonneg_right
-    (sq_le_sq.mpr (by rw [abs_of_nonneg (norm_nonneg x), abs_of_nonneg (norm_nonneg y)]; exact hxy))
-    (by positivity)
+    IsRadiallyDecreasing (heatKernel t : E → ℝ) :=
+  (isRadiallyDecreasing_def _).2 fun _ _ hxy ↦ heatKernel_le_heatKernel_of_norm_le ht hxy
 
 /-- Parabolic scaling written via `PaperLib.MeasureTheory.convDilate`:
 `heatKernel t x = convDilate (heatKernel 1) (√t) x` for `0 < t`. -/
@@ -494,7 +494,7 @@ theorem isRadiallyDecreasing_heatKernel_convolution {t : ℝ} (ht : 0 < t) {u : 
   set S : Set E := {y : E | r < u y}
   by_cases hempty : S = ∅
   · simp [hempty]
-  have hne : S.Nonempty := Set.nonempty_iff_ne_empty.2 hempty
+  have hne : S.Nonempty := Set.ne_empty_iff_nonempty.1 hempty
   by_cases hbd : BddAbove (norm '' S)
   · set ρ : ℝ := sSup (norm '' S)
     have hρ_nn : 0 ≤ ρ := by

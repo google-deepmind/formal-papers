@@ -44,6 +44,11 @@ cocommutativity class of a left action in braided and symmetric monoidal categor
   `CategoryTheory.isInCocommClass_of_isCommComonObj`,
   `CategoryTheory.IsInCocommClass.cocomm_smul_left`, `CategoryTheory.isInCocommClass_iff_left`,
   `CategoryTheory.IsInCocommClass.tensorObj`.
+
+## References
+
+* Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén Rodríguez Raposo, *On modules over a
+  Hopf brace*, arXiv:2603.22932 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

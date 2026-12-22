@@ -94,7 +94,7 @@ theorem nilpotencyIndex_le_iff {S : Set A} {n : ℕ} :
     | inr _ =>
       obtain ⟨⟨k, hk⟩, hk'⟩ :=
         ENat.exists_eq_iInf fun k :
-          {k : ℕ // ∀ l' : List A, l'.length = k → (∀ x ∈ l', x ∈ S) → l'.prod = 0} ↦ (k.1 : ℕ∞)
+          {k : ℕ // ∀ l' : List A, l'.length = k → (∀ x ∈ l', x ∈ S) → l'.prod = 0} ↦ (k.val : ℕ∞)
       obtain rfl : k = m := Nat.cast_inj.mp (hk'.trans hinf); exact hk
   have htake_prod : (l.take m).prod = 0 :=
     hm_prop (l.take m) (by simp [hlen, hmn]) fun x hx ↦ hlS x (List.mem_of_mem_take hx)
@@ -161,14 +161,14 @@ section SingularZeroDivisors
 `s : C(U, C(I, X))` of `freePathEndpoints X`, then the inclusion `subtypeVal U : C(U, X × X)` is
 homotopic to `(diagMap X).comp (ContinuousMap.fst.comp (subtypeVal U))`. -/
 theorem homotopic_subtypeVal_diag_comp_fst {X : Type*} [TopologicalSpace X] {U : Set (X × X)}
-    (s : C(U, C(I, X))) (hs : ∀ q : U, s q 0 = q.1.1 ∧ s q 1 = q.1.2) :
+    (s : C(U, C(I, X))) (hs : ∀ q : U, s q 0 = q.val.1 ∧ s q 1 = q.val.2) :
     (ContinuousMap.subtypeVal U).Homotopic
       ((diagMap X).comp (ContinuousMap.fst.comp (ContinuousMap.subtypeVal U))) := by
   refine ⟨ContinuousMap.Homotopy.symm
-    { toContinuousMap := ⟨fun p : I × U ↦ (p.2.1.1, s p.2 p.1), ?_⟩
+    { toContinuousMap := ⟨fun p : I × U ↦ (p.2.val.1, s p.2 p.1), ?_⟩
       map_zero_left := fun q ↦ Prod.ext rfl (hs q).1
       map_one_left := fun q ↦ Prod.ext rfl (hs q).2 }⟩
-  exact (continuous_fst.comp (continuous_subtype_val.comp continuous_snd)).prodMk
+  exact (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)).prodMk
     (continuous_eval.comp ((s.continuous.comp continuous_snd).prodMk continuous_fst))
 
 /-- If `U : Set (X × X)` admits a homotopy section of `freePathEndpoints X`, then `subtypeVal U` is
@@ -284,9 +284,9 @@ theorem exists_singularCohomologyπ_eq {n d : ℕ}
     obtain ⟨zy, rfl⟩ := ih (fun i ↦ U (Fin.succ i)) fun i ↦ hU (Fin.succ i)
     let V : Set (TopCat.of (X × X)) := ⋃ i, (U (Fin.succ i) : Set (X × X))
     have hU0 : IsOpen ((↑) ⁻¹' (U 0 : Set (X × X)) : Set ↥((U 0 : Set (X × X)) ∪ V)) :=
-      (U 0).isOpen.preimage continuous_subtype_val
+      (U 0).isOpen.preimage continuous_subtypeVal
     have hV : IsOpen ((↑) ⁻¹' V : Set ↥((U 0 : Set (X × X)) ∪ V)) :=
-      (isOpen_iUnion fun i ↦ (U (Fin.succ i)).isOpen).preimage continuous_subtype_val
+      (isOpen_iUnion fun i ↦ (U (Fin.succ i)).isOpen).preimage continuous_subtypeVal
     rw [← TopCat.singularCohomologyπ_singularRelativeCup (X := TopCat.of (X × X)) R (λ_ _).inv
       (λ_ _).hom (U 0 : Set (X × X)) V hU0 hV p q d h za zy]
     refine restrict (iUnion_subset fun i ↦ ?_) _
@@ -696,7 +696,7 @@ noncomputable def singularPairCohomologyTheory (R : Type u) [CommRing R] :
           (𝟙_ (ModuleCat.{u} R))).homologyπ 0 ((TopCat.of Y).constSingularCocycle R (𝟙 _)))
     mul := fun {Y _ A B} hA hB {p q} x y ↦
       TopCat.singularRelativeCup (X := TopCat.of Y) R (λ_ _).inv (λ_ _).hom A B
-        (hA.preimage continuous_subtype_val) (hB.preimage continuous_subtype_val)
+        (hA.preimage continuous_subtypeVal) (hB.preimage continuous_subtypeVal)
         p q (p + q) rfl x y
     mul_add := fun _ _ _ _ _ ↦ by simp [map_add]
     add_mul := fun _ _ _ _ _ ↦ by simp [map_add]
@@ -781,8 +781,8 @@ noncomputable def singularPairCohomologyTheory (R : Type u) [CommRing R] :
     pullback_mul := fun {Y Z _ _} f {A₁ A₂ B₁ B₂} hA₁ hA₂ hB₁ hB₂ hf₁ hf₂ {p q} x y ↦
       (TopCat.singularRelativeCup_naturality (k := R) (λ_ (𝟙_ (ModuleCat.{u} R))).inv
         (λ_ (𝟙_ (ModuleCat.{u} R))).hom
-        (hA₁.preimage continuous_subtype_val) (hA₂.preimage continuous_subtype_val)
-        (hB₁.preimage continuous_subtype_val) (hB₂.preimage continuous_subtype_val)
+        (hA₁.preimage continuous_subtypeVal) (hA₂.preimage continuous_subtypeVal)
+        (hB₁.preimage continuous_subtypeVal) (hB₂.preimage continuous_subtypeVal)
         (TopCat.ofHom f) hf₁ hf₂ _ _ _ rfl x y).symm
     pullback_eq_of_homotopic := fun {Y Z _ _ f₀ f₁} hhom n ↦ by
       obtain ⟨H⟩ := hhom; ext x
@@ -852,7 +852,7 @@ noncomputable def singularPairCohomologyTheory (R : Type u) [CommRing R] :
             rw [← cancel_epi (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{u} R)) (k := R)
               (M := 𝟙_ (ModuleCat.{u} R)) P.map m),
               P.singularCohomologyMap_comp_singularCohomologyδ (𝟙_ (ModuleCat.{u} R)) R
-                (𝟙_ (ModuleCat.{u} R)) m (m + 1) rfl, comp_zero]
+                (𝟙_ (ModuleCat.{u} R)) m (m + 1) rfl, Limits.comp_zero]
           exact (P.singularCohomology_exact_relative (𝟙_ (ModuleCat.{u} R)) R
             (𝟙_ (ModuleCat.{u} R)) m (m + 1) rfl).isZero_X₂ hδ
             (TopPair.singularCohomologyπ_ofSubset_univ _ _)
@@ -1116,7 +1116,7 @@ private noncomputable def oddSphereTangentField (m : ℕ) :
         oddSphereSwapLinear m (a : EuclideanSpace ℝ (Fin (2 * m))) := by
       ext i; by_cases h : (i : ℕ) % 2 = 0 <;> simp [oddSphereSwapLinear, oddSphereSwapIdx, h]
     rw [heq, mem_sphere_zero_iff_norm, norm_oddSphereSwapLinear]
-    exact mem_sphere_zero_iff_norm.mp a.2⟩
+    exact mem_sphere_zero_iff_norm.mp a.property⟩
   continuous_toFun := by
     have hfun : (fun a : Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * m))) 1 ↦
         (WithLp.toLp 2 fun i : Fin (2 * m) ↦
@@ -1128,7 +1128,7 @@ private noncomputable def oddSphereTangentField (m : ℕ) :
       ext a i; by_cases h : (i : ℕ) % 2 = 0 <;> simp [oddSphereSwapLinear, oddSphereSwapIdx, h]
     have hcont : Continuous (fun a : Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * m))) 1 ↦
         oddSphereSwapLinear m (a : EuclideanSpace ℝ (Fin (2 * m)))) :=
-      (oddSphereSwapLinear m).continuous.comp continuous_subtype_val
+      (oddSphereSwapLinear m).continuous.comp continuous_subtypeVal
     exact (hfun ▸ hcont).subtype_mk _
 /-- At every point `a` of `S^{2m-1}`, `oddSphereTangentField m a` is orthogonal to `a`. -/
 private theorem inner_oddSphereTangentField_eq_zero (m : ℕ)
@@ -1181,14 +1181,14 @@ private lemma oddSphere_convex_ne_zero {m : ℕ}
     (1 - (t : ℝ)) • (a : EuclideanSpace ℝ (Fin (2 * m))) +
       (t : ℝ) • (b : EuclideanSpace ℝ (Fin (2 * m))) ≠ 0 := by
   intro h0
-  have ha : ‖(a : EuclideanSpace ℝ (Fin (2 * m)))‖ = 1 := mem_sphere_zero_iff_norm.mp a.2
-  have hb : ‖(b : EuclideanSpace ℝ (Fin (2 * m)))‖ = 1 := mem_sphere_zero_iff_norm.mp b.2
+  have ha : ‖(a : EuclideanSpace ℝ (Fin (2 * m)))‖ = 1 := mem_sphere_zero_iff_norm.mp a.property
+  have hb : ‖(b : EuclideanSpace ℝ (Fin (2 * m)))‖ = 1 := mem_sphere_zero_iff_norm.mp b.property
   have heq : (1 - (t : ℝ)) • (a : EuclideanSpace ℝ (Fin (2 * m))) =
       (-(t : ℝ)) • (b : EuclideanSpace ℝ (Fin (2 * m))) := by
     rw [neg_smul]; exact eq_neg_of_add_eq_zero_left h0
   have hnorm : |1 - (t : ℝ)| = |-(t : ℝ)| := by
     have hn := congrArg norm heq; simpa [norm_smul, ha, hb] using hn
-  rw [abs_of_nonneg (sub_nonneg.mpr t.2.2), abs_neg, abs_of_nonneg t.2.1] at hnorm
+  rw [abs_of_nonneg (sub_nonneg.mpr t.property.2), abs_neg, abs_of_nonneg t.property.1] at hnorm
   have ht : (t : ℝ) = 1 / 2 := by linarith
   rw [ht] at h0
   have hsum : (1 / 2 : ℝ) •
@@ -1201,33 +1201,34 @@ private noncomputable def oddSphereLocalAlg1 (m : ℕ) :
     C(oddSphereOpen1 m, C(I, Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * m))) 1)) where
   toFun q :=
     { toFun := fun t ↦
-        ⟨‖(1 - (t : ℝ)) • (q.1.1 : EuclideanSpace ℝ (Fin (2 * m))) +
-            (t : ℝ) • (q.1.2 : EuclideanSpace ℝ (Fin (2 * m)))‖⁻¹ •
-          ((1 - (t : ℝ)) • (q.1.1 : EuclideanSpace ℝ (Fin (2 * m))) +
-            (t : ℝ) • (q.1.2 : EuclideanSpace ℝ (Fin (2 * m)))), by
+        ⟨‖(1 - (t : ℝ)) • (q.val.1 : EuclideanSpace ℝ (Fin (2 * m))) +
+            (t : ℝ) • (q.val.2 : EuclideanSpace ℝ (Fin (2 * m)))‖⁻¹ •
+          ((1 - (t : ℝ)) • (q.val.1 : EuclideanSpace ℝ (Fin (2 * m))) +
+            (t : ℝ) • (q.val.2 : EuclideanSpace ℝ (Fin (2 * m)))), by
           rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm]
           exact inv_mul_cancel₀
-            (norm_ne_zero_iff.mpr (oddSphere_convex_ne_zero (mem_oddSphereOpen1_iff.mp q.2) t))⟩
+            (norm_ne_zero_iff.mpr (oddSphere_convex_ne_zero
+                (mem_oddSphereOpen1_iff.mp q.property) t))⟩
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         have hcont : Continuous fun t : I ↦
-            (1 - (t : ℝ)) • (q.1.1 : EuclideanSpace ℝ (Fin (2 * m))) +
-              (t : ℝ) • (q.1.2 : EuclideanSpace ℝ (Fin (2 * m))) := by fun_prop
+            (1 - (t : ℝ)) • (q.val.1 : EuclideanSpace ℝ (Fin (2 * m))) +
+              (t : ℝ) • (q.val.2 : EuclideanSpace ℝ (Fin (2 * m))) := by fun_prop
         exact (hcont.norm.inv₀ fun t ↦ norm_ne_zero_iff.mpr
-          (oddSphere_convex_ne_zero (mem_oddSphereOpen1_iff.mp q.2) t)).smul hcont }
+          (oddSphere_convex_ne_zero (mem_oddSphereOpen1_iff.mp q.property) t)).smul hcont }
   continuous_toFun := by
     refine ContinuousMap.continuous_of_continuous_uncurry _ (Continuous.subtype_mk ?_ _)
     have hcont : Continuous fun p : oddSphereOpen1 m × I ↦
-        (1 - (p.2 : ℝ)) • (p.1.1.1 : EuclideanSpace ℝ (Fin (2 * m))) +
-          (p.2 : ℝ) • (p.1.1.2 : EuclideanSpace ℝ (Fin (2 * m))) := by fun_prop
+        (1 - (p.2 : ℝ)) • (p.1.val.1 : EuclideanSpace ℝ (Fin (2 * m))) +
+          (p.2 : ℝ) • (p.1.val.2 : EuclideanSpace ℝ (Fin (2 * m))) := by fun_prop
     exact (hcont.norm.inv₀ fun p ↦ norm_ne_zero_iff.mpr
-      (oddSphere_convex_ne_zero (mem_oddSphereOpen1_iff.mp p.1.2) p.2)).smul hcont
+      (oddSphere_convex_ne_zero (mem_oddSphereOpen1_iff.mp p.1.property) p.2)).smul hcont
 private theorem oddSphereLocalAlg1_apply_zero (m : ℕ) (q : oddSphereOpen1 m) :
-    oddSphereLocalAlg1 m q 0 = q.1.1 := by
-  ext; simp [oddSphereLocalAlg1, mem_sphere_zero_iff_norm.mp q.1.1.2]
+    oddSphereLocalAlg1 m q 0 = q.val.1 := by
+  ext; simp [oddSphereLocalAlg1, mem_sphere_zero_iff_norm.mp q.val.1.property]
 private theorem oddSphereLocalAlg1_apply_one (m : ℕ) (q : oddSphereOpen1 m) :
-    oddSphereLocalAlg1 m q 1 = q.1.2 := by
-  ext; simp [oddSphereLocalAlg1, mem_sphere_zero_iff_norm.mp q.1.2.2]
+    oddSphereLocalAlg1 m q 1 = q.val.2 := by
+  ext; simp [oddSphereLocalAlg1, mem_sphere_zero_iff_norm.mp q.val.2.property]
 /-- Great-circle antipodal path `t ↦ cos(π t) a + sin(π t) w(a)` from `a` to `-a` on `S^{2m-1}`
 using `oddSphereTangentField m`. -/
 private noncomputable def oddSphereAntipodalPath (m : ℕ) :
@@ -1243,8 +1244,8 @@ private noncomputable def oddSphereAntipodalPath (m : ℕ) :
               Real.sin (Real.pi * (t : ℝ)) •
                 (oddSphereTangentField m a : EuclideanSpace ℝ (Fin (2 * m)))‖ ^ 2 = 1 := by
             rw [norm_add_sq_real, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-              mem_sphere_zero_iff_norm.mp a.2,
-              mem_sphere_zero_iff_norm.mp (oddSphereTangentField m a).2,
+              mem_sphere_zero_iff_norm.mp a.property,
+              mem_sphere_zero_iff_norm.mp (oddSphereTangentField m a).property,
               inner_smul_left, inner_smul_right, inner_oddSphereTangentField_eq_zero m a]
             simp only [mul_one, conj_trivial, mul_zero, sq_abs]
             linear_combination Real.cos_sq_add_sin_sq (Real.pi * (t : ℝ))
@@ -1262,9 +1263,9 @@ private theorem oddSphereAntipodalPath_apply_one (m : ℕ)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * m))) 1) :
     oddSphereAntipodalPath m a 1 = -a := by ext; simp [oddSphereAntipodalPath]
 private def oddSphereFirstHalf (t : I) : I :=
-  ⟨min 1 (2 * (t : ℝ)), le_min zero_le_one (by linarith [t.2.1]), min_le_left _ _⟩
+  ⟨min 1 (2 * (t : ℝ)), le_min zero_le_one (by linarith [t.property.1]), min_le_left _ _⟩
 private def oddSphereSecondHalf (t : I) : I :=
-  ⟨max 0 (2 * (t : ℝ) - 1), le_max_left _ _, max_le zero_le_one (by linarith [t.2.2])⟩
+  ⟨max 0 (2 * (t : ℝ) - 1), le_max_left _ _, max_le zero_le_one (by linarith [t.property.2])⟩
 private lemma oddSphereFirstHalf_zero : oddSphereFirstHalf 0 = 0 := by
   ext; simp [oddSphereFirstHalf]
 private lemma oddSphereSecondHalf_one : oddSphereSecondHalf 1 = 1 := by
@@ -1277,37 +1278,39 @@ private noncomputable def oddSphereLocalAlg2Uncurried (m : ℕ) :
     C(oddSphereOpen2 m × I, Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * m))) 1) where
   toFun p :=
     let q' : oddSphereOpen1 m :=
-      ⟨(-p.1.1.1, p.1.1.2), fun h ↦ mem_oddSphereOpen2_iff.mp p.1.2 (neg_inj.mp h)⟩
-    if (p.2 : ℝ) ≤ 1 / 2 then oddSphereAntipodalPath m p.1.1.1 (oddSphereFirstHalf p.2)
+      ⟨(-p.1.val.1, p.1.val.2), fun h ↦ mem_oddSphereOpen2_iff.mp p.1.property (neg_inj.mp h)⟩
+    if (p.2 : ℝ) ≤ 1 / 2 then oddSphereAntipodalPath m p.1.val.1 (oddSphereFirstHalf p.2)
     else oddSphereLocalAlg1 m q' (oddSphereSecondHalf p.2)
   continuous_toFun := by
     let toOpen1 : C(oddSphereOpen2 m, oddSphereOpen1 m) :=
-      ⟨fun q ↦ ⟨(-q.1.1, q.1.2), fun h ↦ mem_oddSphereOpen2_iff.mp q.2 (neg_inj.mp h)⟩, by fun_prop⟩
+      ⟨fun q ↦ ⟨(-q.val.1, q.val.2), fun h ↦ mem_oddSphereOpen2_iff.mp q.property
+          (neg_inj.mp h)⟩, by fun_prop⟩
     let val : oddSphereOpen2 m × I → EuclideanSpace ℝ (Fin (2 * m)) := fun p ↦
       if (p.2 : ℝ) ≤ 1 / 2 then
-        (oddSphereAntipodalPath m p.1.1.1 (oddSphereFirstHalf p.2) : EuclideanSpace ℝ (Fin (2 * m)))
+        (oddSphereAntipodalPath m p.1.val.1 (oddSphereFirstHalf p.2) : EuclideanSpace ℝ (Fin
+            (2 * m)))
       else
         (oddSphereLocalAlg1 m (toOpen1 p.1) (oddSphereSecondHalf p.2) :
           EuclideanSpace ℝ (Fin (2 * m)))
     have hval_cont : Continuous val := by
-      refine Continuous.if_le ?_ ?_ (continuous_subtype_val.comp continuous_snd) continuous_const
+      refine Continuous.if_le ?_ ?_ (continuous_subtypeVal.comp continuous_snd) continuous_const
         fun p hp ↦ ?_
-      · exact continuous_subtype_val.comp (continuous_eval.comp
+      · exact continuous_subtypeVal.comp (continuous_eval.comp
           (((oddSphereAntipodalPath m).continuous.comp
-            (continuous_fst.comp (continuous_subtype_val.comp continuous_fst))).prodMk
+            (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst))).prodMk
             (Continuous.subtype_mk (continuous_const.min (continuous_const.mul
-              (continuous_subtype_val.comp continuous_snd))) _)))
-      · exact continuous_subtype_val.comp (continuous_eval.comp
+              (continuous_subtypeVal.comp continuous_snd))) _)))
+      · exact continuous_subtypeVal.comp (continuous_eval.comp
           (((oddSphereLocalAlg1 m).continuous.comp
             (toOpen1.continuous.comp continuous_fst)).prodMk
             (Continuous.subtype_mk (continuous_const.max ((continuous_const.mul
-              (continuous_subtype_val.comp continuous_snd)).sub continuous_const)) _)))
+              (continuous_subtypeVal.comp continuous_snd)).sub continuous_const)) _)))
       · rw [oddSphereFirstHalf_half hp, oddSphereSecondHalf_half hp,
           oddSphereAntipodalPath_apply_one, oddSphereLocalAlg1_apply_zero]; rfl
     have hfun : (fun p : oddSphereOpen2 m × I ↦
         let q' : oddSphereOpen1 m :=
-          ⟨(-p.1.1.1, p.1.1.2), fun h ↦ mem_oddSphereOpen2_iff.mp p.1.2 (neg_inj.mp h)⟩
-        if (p.2 : ℝ) ≤ 1 / 2 then oddSphereAntipodalPath m p.1.1.1 (oddSphereFirstHalf p.2)
+          ⟨(-p.1.val.1, p.1.val.2), fun h ↦ mem_oddSphereOpen2_iff.mp p.1.property (neg_inj.mp h)⟩
+        if (p.2 : ℝ) ≤ 1 / 2 then oddSphereAntipodalPath m p.1.val.1 (oddSphereFirstHalf p.2)
         else oddSphereLocalAlg1 m q' (oddSphereSecondHalf p.2)) =
         fun p ↦ ⟨val p, by dsimp only [val]; split_ifs <;> exact Subtype.prop _⟩ := by
       ext p; dsimp only [val, toOpen1]; split_ifs <;> rfl
@@ -1319,24 +1322,25 @@ private noncomputable def oddSphereLocalAlg2 (m : ℕ) :
   toFun q :=
     { toFun := fun t ↦
         let q' : oddSphereOpen1 m :=
-          ⟨(-q.1.1, q.1.2), fun h ↦ mem_oddSphereOpen2_iff.mp q.2 (neg_inj.mp h)⟩
+          ⟨(-q.val.1, q.val.2), fun h ↦ mem_oddSphereOpen2_iff.mp q.property (neg_inj.mp h)⟩
         let t1 : I :=
-          ⟨min 1 (2 * (t : ℝ)), le_min zero_le_one (by linarith [t.2.1]), min_le_left _ _⟩
+          ⟨min 1 (2 * (t : ℝ)), le_min zero_le_one (by linarith [t.property.1]), min_le_left _ _⟩
         let t2 : I :=
-          ⟨max 0 (2 * (t : ℝ) - 1), le_max_left _ _, max_le zero_le_one (by linarith [t.2.2])⟩
-        if (t : ℝ) ≤ 1 / 2 then oddSphereAntipodalPath m q.1.1 t1
+          ⟨max 0 (2 * (t : ℝ) -
+              1), le_max_left _ _, max_le zero_le_one (by linarith [t.property.2])⟩
+        if (t : ℝ) ≤ 1 / 2 then oddSphereAntipodalPath m q.val.1 t1
         else oddSphereLocalAlg1 m q' t2
       continuous_toFun := by
         convert ((oddSphereLocalAlg2Uncurried m).curry q).continuous; ext; rfl }
   continuous_toFun := by
     convert (oddSphereLocalAlg2Uncurried m).curry.continuous; ext; rfl
 private theorem oddSphereLocalAlg2_apply_zero (m : ℕ) (q : oddSphereOpen2 m) :
-    oddSphereLocalAlg2 m q 0 = q.1.1 := by
+    oddSphereLocalAlg2 m q 0 = q.val.1 := by
   have heq : oddSphereLocalAlg2 m q 0 = oddSphereLocalAlg2Uncurried m (q, 0) := rfl
   rw [heq]; simp [oddSphereLocalAlg2Uncurried, oddSphereFirstHalf_zero,
     oddSphereAntipodalPath_apply_zero]
 private theorem oddSphereLocalAlg2_apply_one (m : ℕ) (q : oddSphereOpen2 m) :
-    oddSphereLocalAlg2 m q 1 = q.1.2 := by
+    oddSphereLocalAlg2 m q 1 = q.val.2 := by
   have heq : oddSphereLocalAlg2 m q 1 = oddSphereLocalAlg2Uncurried m (q, 1) := rfl
   rw [heq]; simp [oddSphereLocalAlg2Uncurried, oddSphereSecondHalf_one,
     oddSphereLocalAlg1_apply_one]; norm_num
@@ -1383,13 +1387,17 @@ private lemma singularKronecker_singularCup_fst_snd_eq_one (X : TopCat.{0})
           (TopCat.singularCohomologyMap (TopCat.ofHom (ContinuousMap.fst : C(X × X, X))) p θ)
           (TopCat.singularCohomologyMap (TopCat.ofHom (ContinuousMap.snd : C(X × X, X))) p θ))))
         z = 1 := by
-  obtain ⟨z, hz⟩ :=
-    TopCat.exists_singularKronecker_singularCup_fst_snd_eq_mul (k := R) X X rfl θ θ γ γ
   have hfst : (TopCat.ofHom (ContinuousMap.fst : C(X × X, X)) : X ⊗ X ⟶ X) =
-      SemiCartesianMonoidalCategory.fst X X := TopCat.ext fun _ ↦ rfl
+      CartesianMonoidalCategory.fst X X := TopCat.ext fun _ ↦ rfl
   have hsnd : (TopCat.ofHom (ContinuousMap.snd : C(X × X, X)) : X ⊗ X ⟶ X) =
-      SemiCartesianMonoidalCategory.snd X X := TopCat.ext fun _ ↦ rfl
-  refine ⟨z, ?_⟩; rw [hfst, hsnd]; exact hz.trans (by rw [hθγ, mul_one])
+      CartesianMonoidalCategory.snd X X := TopCat.ext fun _ ↦ rfl
+  refine ⟨((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) (p + p)).map
+      (λ_ (𝟙_ (ModuleCat.{0} R))).hom).app (X ⊗ X)
+    (TopCat.singularHomologyCross X X (𝟙_ (ModuleCat.{0} R)) (𝟙_ (ModuleCat.{0} R))
+      p p (p + p) rfl (γ ⊗ₜ γ)), ?_⟩
+  rw [hfst, hsnd]
+  exact (TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross X X rfl θ θ γ γ).trans
+    (by rw [hθγ, mul_one])
 /-- **Lower bound for topological complexity of even spheres**: for `k ≥ 1`, the unit sphere
 `S^{2k}` in `EuclideanSpace ℝ (Fin (2 * k + 1))` has unnormalized topological complexity count at
 least `3` (equivalently, normalized topological complexity at least `2`). -/

@@ -29,6 +29,11 @@ $n / 2$ when $4 \mid n$, and $\lfloor n / 2 \rfloor + 1$ otherwise.
   `SimpleGraph.totalDominationNumber_cycleGraph_four`,
   `SimpleGraph.totalDominationNumber_cycleGraph_five`: upper bound, $4m$-multiples, and
   concrete witnesses.
+
+## References
+
+* Maryam Atapour, Nasrin Soltankhah, *On total dominating sets in graphs*, arXiv:0810.4667
+  (2008) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -261,14 +266,14 @@ theorem le_totalDominationNumber_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
       let H := (cycleGraph n).induce (S : Set (Fin n))
       have hdeg1 : ∀ x : S, H.degree x = 1 := fun x ↦ by
         have hmap : (H.neighborFinset x).map (Function.Embedding.subtype (· ∈ S)) =
-            S.filter fun w ↦ (cycleGraph n).Adj x.1 w := by
+            S.filter fun w ↦ (cycleGraph n).Adj x.val w := by
           ext w
           simp only [Finset.mem_map, mem_neighborFinset, Function.Embedding.coe_subtype,
             Subtype.exists, Finset.mem_filter, H, induce_adj]
           exact ⟨fun ⟨a, ha, hadj, haw⟩ ↦ haw ▸ ⟨ha, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨w, hw, hadj, rfl⟩⟩
         rw [← card_neighborFinset_eq_degree, ← Finset.card_map (Function.Embedding.subtype (· ∈ S)),
           hmap]
-        exact hall1 x.1 (Finset.mem_univ _)
+        exact hall1 x.val (Finset.mem_univ _)
       have hhs := H.sum_degrees_eq_twice_card_edges
       simp_rw [hdeg1] at hhs
       simp at hhs

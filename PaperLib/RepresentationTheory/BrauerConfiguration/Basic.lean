@@ -48,7 +48,7 @@ theorem card_properOrbitStep {H : Type*} (Γ : BrauerConfiguration H) (h : H) :
   | zero => rw [Nat.zero_sub, Fintype.card_eq_zero_iff]; exact ⟨fun ⟨m, _⟩ ↦ Fin.elim0 m⟩
   | succ d =>
     let e : {m : Fin (d + 1) // 0 < (m : ℕ)} ≃ Fin d :=
-      ⟨fun x ↦ ⟨(x.1 : ℕ) - 1, by have := x.1.isLt; have := x.2; omega⟩,
+      ⟨fun x ↦ ⟨(x.val : ℕ) - 1, by have := x.val.isLt; have := x.property; omega⟩,
         fun j ↦ ⟨⟨(j : ℕ) + 1, by omega⟩, Nat.succ_pos _⟩,
         fun ⟨⟨_, _⟩, hm₁⟩ ↦ Subtype.ext (Fin.ext (Nat.sub_add_cancel hm₁)), fun ⟨_, _⟩ ↦ rfl⟩
     rw [Nat.succ_sub_one, Fintype.card_congr e, Fintype.card_fin]

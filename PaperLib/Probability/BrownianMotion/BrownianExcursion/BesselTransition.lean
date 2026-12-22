@@ -171,9 +171,11 @@ private def dyadicPts : ℕ → Finset unitInterval
   | n + 1 => by
       classical
       exact (dyadicPts n).image (fun u : unitInterval ↦
-          (⟨(u : ℝ) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ : unitInterval)) ∪
+          (⟨(u : ℝ) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ :
+              unitInterval)) ∪
         (dyadicPts n).image (fun u : unitInterval ↦
-          (⟨(1 + (u : ℝ)) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ : unitInterval))
+          (⟨(1 + (u : ℝ)) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ :
+              unitInterval))
 
 private lemma one_mem_dyadicPts : ∀ n : ℕ, (1 : unitInterval) ∈ dyadicPts n
   | 0 => Finset.mem_singleton_self 1
@@ -233,7 +235,7 @@ private lemma forall_unitInterval_le_iff_dyadic {g : C(unitInterval, ℝ)} {r : 
     rw [Real.dist_eq]
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
     have hfloor_le : (⌊(s : ℝ) * 2 ^ n⌋₊ : ℝ) ≤ (s : ℝ) * 2 ^ n :=
-      Nat.floor_le (mul_nonneg s.2.1 h2pos.le)
+      Nat.floor_le (mul_nonneg s.property.1 h2pos.le)
     have hlt_floor : (s : ℝ) * 2 ^ n < (⌊(s : ℝ) * 2 ^ n⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
     have hbd : |(u n : ℝ) - (s : ℝ)| ≤ 1 / (2 : ℝ) ^ n := by
       dsimp only [u]; rw [abs_le]
@@ -242,7 +244,7 @@ private lemma forall_unitInterval_le_iff_dyadic {g : C(unitInterval, ℝ)} {r : 
         have h1' : (2 : ℝ) ^ n ≤ (⌊(s : ℝ) * 2 ^ n⌋₊ : ℝ) + 1 := by
           simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one] using
             (Nat.cast_le (α := ℝ)).mpr h1
-        exact ⟨by linarith [s.2.2, div_nonneg zero_le_one h2pos.le],
+        exact ⟨by linarith [s.property.2, div_nonneg zero_le_one h2pos.le],
           by rw [le_div_iff₀ h2pos]; linarith⟩
       · rw [min_eq_right h2, Nat.cast_add, Nat.cast_one]
         have hs_le : (s : ℝ) ≤ ((⌊(s : ℝ) * 2 ^ n⌋₊ : ℝ) + 1) / (2 : ℝ) ^ n :=
@@ -376,9 +378,10 @@ private lemma lintegral_dyadic_1d {r : ℝ} (hr : 0 < r) :
               fun u hu ↦ ?_⟩⟩
             · by_cases hs0 : (s : ℝ) = 0
               · rw [show s = 0 from Subtype.ext hs0, hγ₂0, add_zero]; exact h1.1 1
-              · have h := hs ⟨(1 + (s : ℝ)) / 2, ⟨by linarith [s.2.1], by linarith [s.2.2]⟩⟩
+              · have h := hs ⟨(1 +
+                  (s : ℝ)) / 2, ⟨by linarith [s.property.1], by linarith [s.property.2]⟩⟩
                 rw [concatPath_half_right hp0 hp1 hp_half γ₁ γ₂ hγ₂0
-                  (lt_of_le_of_ne s.2.1 (Ne.symm hs0))] at h
+                  (lt_of_le_of_ne s.property.1 (Ne.symm hs0))] at h
                 linarith
             · have h := hd _ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨u, hu, rfl⟩))
               rw [concatPath_half_right hp0 hp1 hp_half γ₁ γ₂ hγ₂0
@@ -403,7 +406,7 @@ private lemma lintegral_dyadic_1d {r : ℝ} (hr : 0 < r) :
               ∀ u ∈ dyadicPts (n + 1), r ≤ a + γ u}.indicator (fun γ ↦ f (a + γ 1))
               (concatUnitPath hp0 hp1 γ₁ γ₂) = 0
           refine Set.indicator_of_notMem (fun hcat ↦ h1 ⟨fun s ↦ ?_, fun u hu ↦ ?_⟩) _
-          · have h := hcat.1 ⟨(s : ℝ) / 2, ⟨by linarith [s.2.1], by linarith [s.2.2]⟩⟩
+          · have h := hcat.1 ⟨(s : ℝ) / 2, ⟨by linarith [s.property.1], by linarith [s.property.2]⟩⟩
             rwa [concatPath_half_left hp0 hp1 hp_half] at h
           · have h := hcat.2 _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨u, hu, rfl⟩))
             rwa [concatPath_half_left hp0 hp1 hp_half] at h
@@ -552,14 +555,15 @@ private lemma lintegral_dyadic_3d {r : ℝ} (hr : 0 < r) :
           filter_upwards [ae_eval_zero_wiener3PathLaw t2] with w₂ hw₂0
           have hR : ∀ {u : unitInterval}, 0 < (u : ℝ) →
               norm3Path x (fun i ↦ concatUnitPath hp0 hp1 (w₁ i) (w₂ i))
-                ⟨(1 + (u : ℝ)) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ =
+                ⟨(1 + (u : ℝ)) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ =
                   norm3Path x₁ w₂ u := by
             intro u hu; simp only [norm3Path, ContinuousMap.coe_mk, x₁, add_assoc]
             congr 2; ext i; simp only [PiLp.add_apply]
             exact concatPath_half_right hp0 hp1 hp_half (w₁ i) (w₂ i) (hw₂0 i) hu
           have hL : ∀ u : unitInterval,
               norm3Path x (fun i ↦ concatUnitPath hp0 hp1 (w₁ i) (w₂ i))
-                ⟨(u : ℝ) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ = norm3Path x w₁ u := by
+                ⟨(u : ℝ) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ =
+                    norm3Path x w₁ u := by
             intro u; simp only [norm3Path, ContinuousMap.coe_mk]
             congr 2; ext i
             exact concatPath_half_left hp0 hp1 hp_half (w₁ i) (w₂ i) u
@@ -589,7 +593,8 @@ private lemma lintegral_dyadic_3d {r : ℝ} (hr : 0 < r) :
           refine Set.indicator_of_notMem (fun hcat ↦ h1 fun u hu ↦ ?_) _
           have h := hcat _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨u, hu, rfl⟩))
           have hL : norm3Path x (fun i ↦ concatUnitPath hp0 hp1 (w₁ i) (w₂ i))
-              ⟨(u : ℝ) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩ = norm3Path x w₁ u := by
+              ⟨(u : ℝ) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩ =
+                  norm3Path x w₁ u := by
             simp only [norm3Path, ContinuousMap.coe_mk]; congr 2; ext i
             exact concatPath_half_left hp0 hp1 hp_half (w₁ i) (w₂ i) u
           rwa [hL] at h
@@ -924,7 +929,7 @@ theorem measure_forall_Icc_gt_norm_and_eval_mem_piGluedWiener {t : ℝ≥0} (ht 
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, Φ, norm3Path_apply, scalePath_apply,
     Set.Icc.coe_one, one_mul, NNReal.mk_coe, piGluedWienerProcess_apply]
   refine and_congr ⟨fun h u ↦ h _ ⟨zero_le, ?_⟩, fun h s hs ↦ ?_⟩ Iff.rfl
-  · exact NNReal.coe_le_coe.mp (by simpa using mul_le_of_le_one_left t.coe_nonneg u.2.2)
+  · exact NNReal.coe_le_coe.mp (by simpa using mul_le_of_le_one_left t.coe_nonneg u.property.2)
   · have hmem : (s : ℝ) / (t : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨div_nonneg s.coe_nonneg (NNReal.coe_pos.mpr ht).le,
         (div_le_one (NNReal.coe_pos.mpr ht)).mpr (NNReal.coe_le_coe.mpr hs.2)⟩
@@ -932,32 +937,35 @@ theorem measure_forall_Icc_gt_norm_and_eval_mem_piGluedWiener {t : ℝ≥0} (ht 
 
 /-- Restriction and rescaling `u ↦ γ (u * T)` of a path on `[0, 1]` to `[0, T]`. -/
 def resPath (T : unitInterval) (γ : C(unitInterval, ℝ)) : C(unitInterval, ℝ) :=
-  ⟨fun u ↦ γ ⟨(u : ℝ) * (T : ℝ), ⟨mul_nonneg u.2.1 T.2.1, by nlinarith [u.2.1, u.2.2, T.2.1,
-    T.2.2]⟩⟩,
-    γ.continuous.comp (Continuous.subtype_mk (continuous_subtype_val.mul continuous_const) _)⟩
+  ⟨fun u ↦ γ ⟨(u : ℝ) *
+      (T : ℝ), ⟨mul_nonneg u.property.1 T.property.1, by nlinarith [u.property.1, u.property.2,
+          T.property.1,
+    T.property.2]⟩⟩,
+    γ.continuous.comp (Continuous.subtype_mk (continuous_subtypeVal.mul continuous_const) _)⟩
 
 /-- Pointwise evaluation of `resPath`. -/
 @[simp]
 theorem resPath_apply (T : unitInterval) (γ : C(unitInterval, ℝ)) (u : unitInterval) :
     resPath T γ u =
-      γ ⟨(u : ℝ) * (T : ℝ), ⟨mul_nonneg u.2.1 T.2.1, by nlinarith [u.2.1, u.2.2, T.2.1,
-        T.2.2]⟩⟩ := by rfl
+      γ ⟨(u : ℝ) * (T : ℝ), ⟨mul_nonneg u.property.1 T.property.1, by nlinarith [u.property.1,
+          u.property.2, T.property.1,
+        T.property.2]⟩⟩ := by rfl
 
 /-- Continuity of `resPath T`. -/
 theorem continuous_resPath (T : unitInterval) : Continuous (resPath T) :=
   ContinuousMap.continuous_of_continuous_uncurry _ <|
     continuous_eval.comp (continuous_fst.prodMk
-      (Continuous.subtype_mk ((continuous_subtype_val.comp continuous_snd).mul continuous_const) _))
+      (Continuous.subtype_mk ((continuous_subtypeVal.comp continuous_snd).mul continuous_const) _))
 
-private def idPath : C(unitInterval, ℝ) := ⟨fun u ↦ (u : ℝ), continuous_subtype_val⟩
+private def idPath : C(unitInterval, ℝ) := ⟨fun u ↦ (u : ℝ), continuous_subtypeVal⟩
 
 private lemma map_resPath_stdBrownianBridgeMeasure {T : unitInterval}
     (hT0 : 0 < (T : ℝ)) (hT1 : (T : ℝ) < 1) :
     (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).map (resPath T) =
-      (scaledWienerPathLaw ⟨(T : ℝ), T.2.1⟩).withDensity fun γ ↦
+      (scaledWienerPathLaw ⟨(T : ℝ), T.property.1⟩).withDensity fun γ ↦
         ENNReal.ofReal (Real.sqrt (2 * Real.pi) * heatGaussDensity (1 - (T : ℝ)) (γ 1)) := by
-  let t₁ : ℝ≥0 := ⟨(T : ℝ), T.2.1⟩
-  let t₂ : ℝ≥0 := ⟨1 - (T : ℝ), sub_nonneg.mpr T.2.2⟩
+  let t₁ : ℝ≥0 := ⟨(T : ℝ), T.property.1⟩
+  let t₂ : ℝ≥0 := ⟨1 - (T : ℝ), sub_nonneg.mpr T.property.2⟩
   have ht₁ : 0 < t₁ := NNReal.coe_pos.mp hT0
   have ht₂ : 0 < t₂ := NNReal.coe_pos.mp (sub_pos.mpr hT1)
   have ht12 : t₁ + t₂ = 1 := by ext; change (T : ℝ) + (1 - (T : ℝ)) = 1; ring
@@ -1165,7 +1173,7 @@ private lemma map_resPath_stdBrownianBridgeMeasure {T : unitInterval}
           resPath T (concatUnitPath hp0 hp1 γ₁ γ₂) = γ₁ := fun γ₁ γ₂ ↦ by
         ext u
         have hle : (u : ℝ) * (T : ℝ) ≤ (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) := by
-          rw [hp_eq]; exact mul_le_of_le_one_left T.2.1 u.2.2
+          rw [hp_eq]; exact mul_le_of_le_one_left T.property.1 u.property.2
         simp only [resPath_apply, concatUnitPath_apply]
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hle h)]
         simp only [hp_eq, mul_div_cancel_right₀ _ hT0.ne', Set.projIcc_val]
@@ -1268,10 +1276,10 @@ theorem map_resPath_stdBridgeTripleMeasure {T : unitInterval}
     (hT0 : 0 < (T : ℝ)) (hT1 : (T : ℝ) < 1) :
     (Measure.pi fun _ : Fin 3 ↦ (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ))).map
         (fun w i ↦ resPath T (w i)) =
-      (wiener3PathLaw ⟨(T : ℝ), T.2.1⟩).withDensity fun w ↦
+      (wiener3PathLaw ⟨(T : ℝ), T.property.1⟩).withDensity fun w ↦
         ∏ i : Fin 3, ENNReal.ofReal
           (Real.sqrt (2 * Real.pi) * heatGaussDensity (1 - (T : ℝ)) (w i 1)) := by
-  have _ := isProbabilityMeasure_wienerPathLaw ⟨(T : ℝ), T.2.1⟩
+  have _ := isProbabilityMeasure_wienerPathLaw ⟨(T : ℝ), T.property.1⟩
   have hpi := Measure.pi_map_pi
     (μ := fun _ : Fin 3 ↦ (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)))
     (f := fun (_ : Fin 3) ↦ resPath T) (fun _ ↦ (continuous_resPath T).measurable.aemeasurable)
@@ -1286,15 +1294,16 @@ theorem map_resPath_stdBridgeTripleMeasure {T : unitInterval}
     (Measure.isProbabilityMeasure_map_iff (continuous_resPath T).measurable.aemeasurable).mpr
       inferInstance
   have _ : ∀ _ : Fin 3,
-      IsProbabilityMeasure ((scaledWienerPathLaw ⟨(T : ℝ), T.2.1⟩).withDensity fun γ ↦
+      IsProbabilityMeasure ((scaledWienerPathLaw ⟨(T : ℝ), T.property.1⟩).withDensity fun γ ↦
       ENNReal.ofReal (Real.sqrt (2 * Real.pi) * heatGaussDensity (1 - (T : ℝ)) (γ 1))) := fun _ ↦
     (map_resPath_stdBrownianBridgeMeasure hT0 hT1) ▸ inferInstance
   have heq : (fun _ : Fin 3 ↦ (stdBrownianBridgeMeasure : Measure C(unitInterval,
     ℝ)).map (resPath T)) =
-      fun _ : Fin 3 ↦ (scaledWienerPathLaw ⟨(T : ℝ), T.2.1⟩).withDensity fun γ ↦
+      fun _ : Fin 3 ↦ (scaledWienerPathLaw ⟨(T : ℝ), T.property.1⟩).withDensity fun γ ↦
         ENNReal.ofReal (Real.sqrt (2 * Real.pi) * heatGaussDensity (1 - (T : ℝ)) (γ 1)) :=
     funext fun _ ↦ map_resPath_stdBrownianBridgeMeasure hT0 hT1
-  rw [heq, TauCeti.pi_withDensity (fun _ ↦ scaledWienerPathLaw ⟨(T : ℝ), T.2.1⟩) (fun _ ↦ hf_m)]
+  rw [heq, TauCeti.pi_withDensity (fun _ ↦ scaledWienerPathLaw ⟨(T : ℝ), T.property.1⟩)
+      (fun _ ↦ hf_m)]
   rfl
 
 /-- Killed 3D Bessel transition integral for `wiener3PathLaw t` staying strictly above `r`. -/

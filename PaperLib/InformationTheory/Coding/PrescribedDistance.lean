@@ -56,6 +56,11 @@ Hamming distances lying in a prescribed set $D \subseteq \mathbb{N}$:
   `TauCeti.card_stdTwoFourCode`, `TauCeti.one_add_choose_two_le_maxPrescribedDistCodeCard`,
   `TauCeti.isPrescribedDistCode_stdTwoFourCode_fin_four_fin_three`,
   `TauCeti.not_isPrescribedDistCode_pair_fin_four_fin_three`.
+
+## References
+
+* Krishna Gopal Benerjee, Adrish Banerjee, *Bounds on Size of Homopolymer Free Codes*,
+  arXiv:2305.10741 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -379,12 +384,12 @@ theorem exists_zero_mem_and_indicator_mem_card_eq {ι α : Type*}
     change
       (Equiv.sumCompl (· ∈ T)) ((Equiv.sumCongr e₁ e₂) ((Equiv.sumCompl (· ∈ S)).symm i)) ∈ T
     rw [Equiv.sumCompl_symm_apply_of_pos hi]
-    exact (e₁ ⟨i, hi⟩).2
+    exact (e₁ ⟨i, hi⟩).property
   have he_notMem : ∀ i : ι, i ∉ S → e i ∉ T := fun i hi ↦ by
     change
       (Equiv.sumCompl (· ∈ T)) ((Equiv.sumCongr e₁ e₂) ((Equiv.sumCompl (· ∈ S)).symm i)) ∉ T
     rw [Equiv.sumCompl_symm_apply_of_neg hi]
-    exact (e₂ ⟨i, hi⟩).2
+    exact (e₂ ⟨i, hi⟩).property
   let σ : ι → α ≃ α := fun i ↦ if i ∈ S then Equiv.swap (z (e i)) a else Equiv.refl α
   let Φ : (ι → α) ≃ (ι → α) := hammingIsometry e σ
   have hΦ0 : Φ 0 = 0 := by

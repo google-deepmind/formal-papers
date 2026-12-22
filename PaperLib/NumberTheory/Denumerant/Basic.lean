@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumberTheory.Diophantine.GeneralizedFrobenius
 public import PaperLib.NumberTheory.Diophantine.NonnegLinear
 
 import Mathlib.Data.Sym.Card
@@ -10,12 +11,14 @@ import Mathlib.Data.Sym.Card
 This module develops the foundational counting theory of linear and box-bounded denumerants—the
 cardinalities of non-negative integer solution sets to a single linear Diophantine equation
 `∑ i, a i * x i = b` with non-negative coefficients `a : Fin n → ℕ` and integer target `b : ℤ`.
+The `Fin n`-indexed `Nat.linearDenumerantSet` and `Nat.linearDenumerant` specialize the canonical
+`Fintype`-polymorphic `Nat.coinRepSet` and `Nat.denumerant` from
+`PaperLib.NumberTheory.Diophantine.GeneralizedFrobenius`.
 
 ## Main declarations
 
-- `Nat.linearDenumerantSet`, `Nat.linearDenumerant`: solution set
-  `{x : Fin n → ℕ | ∑ i, (a i : ℤ) * (x i : ℤ) = b}` and its cardinality `linearDenumerant a b`,
-  with finiteness (`Nat.finite_linearDenumerantSet`), finite filter formula
+- `Nat.linearDenumerantSet`, `Nat.linearDenumerant`: `Fin n` specializations of `Nat.coinRepSet`
+  and `Nat.denumerant`, with finiteness (`Nat.finite_linearDenumerantSet`), finite filter formula
   (`Nat.linearDenumerant_eq_card_filter`), vanishing for negative targets
   (`Nat.linearDenumerant_of_neg`), and uniqueness at zero (`Nat.linearDenumerant_zero`).
 - `Nat.boundedDenumerantSet`, `Nat.boundedDenumerant`: box-constrained solution set
@@ -34,10 +37,14 @@ cardinalities of non-negative integer solution sets to a single linear Diophanti
   `fun i ↦ d i * a i` over residue representatives `t i < d i`.
 - `Nat.prod_dvd_lcm_pow`, `Nat.sum_boundedDenumerant_lcm_eq`: divisibility and coprime
   residue-fiber sum formula over the period `M = Finset.univ.lcm a`.
-- `Nat.linearDenumerant_witness_fin_two`: concrete benchmark evaluations on `Fin 2`.
+
+## References
+
+* Eteri Samsonadze, *On the number of integer non-negative solutions of a linear Diophantine
+  equation*, arXiv:2108.04756 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Nat
 
@@ -46,9 +53,9 @@ namespace Nat
 section LinearDenumerant
 
 /-- The set of non-negative integer tuples `x : Fin n → ℕ` solving
-`∑ i, (a i : ℤ) * (x i : ℤ) = b`. -/
-def linearDenumerantSet {n : ℕ} (a : Fin n → ℕ) (b : ℤ) : Set (Fin n → ℕ) :=
-  {x | ∑ i, (a i : ℤ) * (x i : ℤ) = b}
+`∑ i, (a i : ℤ) * (x i : ℤ) = b`, specializing `Nat.coinRepSet` to `Fin n`. -/
+@[expose] def linearDenumerantSet {n : ℕ} (a : Fin n → ℕ) (b : ℤ) : Set (Fin n → ℕ) :=
+  coinRepSet a b
 
 /-- Definitional expansion of `Nat.linearDenumerantSet`. -/
 theorem linearDenumerantSet_def {n : ℕ} (a : Fin n → ℕ) (b : ℤ) :
@@ -66,47 +73,25 @@ theorem mem_linearDenumerantSet_iff_isNonnegInhomogSol {n : ℕ} {a : Fin n → 
   rw [mem_linearDenumerantSet_iff, Int.isNonnegInhomogSol_iff]
 
 /-- The linear denumerant counting non-negative integer solutions to `∑ i, a i * x i = b`
-(returning `0` when the solution set is infinite). -/
-noncomputable def linearDenumerant {n : ℕ} (a : Fin n → ℕ) (b : ℤ) : ℕ :=
-  (linearDenumerantSet a b).ncard
+(returning `0` when the solution set is infinite), specializing `Nat.denumerant` to `Fin n`. -/
+@[expose] noncomputable def linearDenumerant {n : ℕ} (a : Fin n → ℕ) (b : ℤ) : ℕ :=
+  denumerant a b
 
 /-- Definitional expansion of `Nat.linearDenumerant`. -/
 theorem linearDenumerant_def {n : ℕ} (a : Fin n → ℕ) (b : ℤ) :
     linearDenumerant a b = (linearDenumerantSet a b).ncard := rfl
 
-private lemma linearDenumerantSet_of_neg {n : ℕ} (a : Fin n → ℕ) {b : ℤ} (hb : b < 0) :
-    linearDenumerantSet a b = ∅ := by
-  ext x
-  simp only [mem_linearDenumerantSet_iff, Set.mem_empty_iff_false, iff_false]
-  have hnn : 0 ≤ ∑ i, (a i : ℤ) * (x i : ℤ) :=
-    Finset.sum_nonneg fun i _ ↦ mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-  omega
-
 /-- For negative target `b < 0`, `Nat.linearDenumerant a b` vanishes. -/
 @[simp]
 theorem linearDenumerant_of_neg {n : ℕ} (a : Fin n → ℕ) {b : ℤ} (hb : b < 0) :
-    linearDenumerant a b = 0 := by
-  rw [linearDenumerant_def, linearDenumerantSet_of_neg a hb, Set.ncard_empty]
+    linearDenumerant a b = 0 :=
+  denumerant_of_neg a hb
 
 /-- When all coefficients `a i` are strictly positive, `x = 0` is the unique non-negative solution
 for target `0`, so `Nat.linearDenumerant a 0 = 1`. -/
 theorem linearDenumerant_zero {n : ℕ} {a : Fin n → ℕ} (ha : ∀ i, 0 < a i) :
-    linearDenumerant a 0 = 1 := by
-  have hset : linearDenumerantSet a 0 = {0} := by
-    ext x
-    simp only [mem_linearDenumerantSet_iff, Set.mem_singleton_iff]
-    constructor
-    · intro hx
-      rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-        mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)] at hx
-      ext i
-      have hi := hx i (Finset.mem_univ i)
-      have h0 : a i * x i = 0 := by exact_mod_cast hi
-      have hxi : x i = 0 := (Nat.mul_eq_zero.mp h0).resolve_left (Nat.ne_of_gt (ha i))
-      simp [hxi]
-    · rintro rfl
-      simp
-  rw [linearDenumerant_def, hset, Set.ncard_singleton]
+    linearDenumerant a 0 = 1 :=
+  denumerant_zero ha
 
 private lemma linearDenumerantSet_eq_coe_filter {n : ℕ} {a : Fin n → ℕ} (ha : ∀ i, 0 < a i)
     {b : ℤ} (hb : 0 ≤ b) :
@@ -126,12 +111,8 @@ private lemma linearDenumerantSet_eq_coe_filter {n : ℕ} {a : Fin n → ℕ} (h
 
 /-- When all coefficients `a i` are strictly positive, `Nat.linearDenumerantSet a b` is finite. -/
 theorem finite_linearDenumerantSet {n : ℕ} {a : Fin n → ℕ} (ha : ∀ i, 0 < a i) (b : ℤ) :
-    (linearDenumerantSet a b).Finite := by
-  rcases lt_or_ge b 0 with hb | hb
-  · rw [linearDenumerantSet_of_neg a hb]
-    exact Set.finite_empty
-  · rw [linearDenumerantSet_eq_coe_filter ha hb]
-    exact Finset.finite_toSet _
+    (linearDenumerantSet a b).Finite :=
+  finite_coinRepSet ha b
 
 /-- Explicit finite filter formula for `Nat.linearDenumerant a b` when all coefficients `a i` are
 positive and `0 ≤ b`. -/
@@ -150,7 +131,7 @@ section BoundedDenumerant
 
 /-- The set of non-negative integer tuples `x : Fin n → ℕ` solving
 `∑ i, (a i : ℤ) * (x i : ℤ) = b` within the strict box `∀ i, x i < d i`. -/
-def boundedDenumerantSet {n : ℕ} (a d : Fin n → ℕ) (b : ℤ) : Set (Fin n → ℕ) :=
+@[expose] def boundedDenumerantSet {n : ℕ} (a d : Fin n → ℕ) (b : ℤ) : Set (Fin n → ℕ) :=
   {x | (∀ i, x i < d i) ∧ ∑ i, (a i : ℤ) * (x i : ℤ) = b}
 
 /-- Definitional expansion of `Nat.boundedDenumerantSet`. -/
@@ -158,14 +139,14 @@ theorem boundedDenumerantSet_def {n : ℕ} (a d : Fin n → ℕ) (b : ℤ) :
     boundedDenumerantSet a d b = {x | (∀ i, x i < d i) ∧ ∑ i, (a i : ℤ) * (x i : ℤ) = b} := rfl
 
 /-- Membership characterization for `Nat.boundedDenumerantSet`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_boundedDenumerantSet_iff {n : ℕ} {a d : Fin n → ℕ} {b : ℤ} {x : Fin n → ℕ} :
     x ∈ boundedDenumerantSet a d b ↔
       (∀ i, x i < d i) ∧ ∑ i, (a i : ℤ) * (x i : ℤ) = b := Iff.rfl
 
 /-- The box-bounded denumerant counting solutions `x : Fin n → ℕ` with `∀ i, x i < d i` and
 `∑ i, (a i : ℤ) * (x i : ℤ) = b`. -/
-noncomputable def boundedDenumerant {n : ℕ} (a d : Fin n → ℕ) (b : ℤ) : ℕ :=
+@[expose] noncomputable def boundedDenumerant {n : ℕ} (a d : Fin n → ℕ) (b : ℤ) : ℕ :=
   (boundedDenumerantSet a d b).ncard
 
 /-- Definitional expansion of `Nat.boundedDenumerant`. -/
@@ -291,7 +272,7 @@ section StarsAndBars
 
 /-- Truncated integer-argument binomial coefficient: `k.toNat.choose m` when `(m : ℤ) ≤ k`,
 and `0` otherwise. -/
-def truncChoose (k : ℤ) (m : ℕ) : ℕ :=
+@[expose] def truncChoose (k : ℤ) (m : ℕ) : ℕ :=
   if (m : ℤ) ≤ k then k.toNat.choose m else 0
 
 /-- Definitional expansion of `Nat.truncChoose`. -/
@@ -589,13 +570,13 @@ theorem prod_dvd_lcm_pow {n : ℕ} (hn : 1 ≤ n) {a : Fin n → ℕ} (ha : ∀ 
       omega
     have hle_sum :
         (∏ i, a i).factorization p ≤ ∑ i ∈ Finset.univ.erase i₀, M.factorization p := by
-      rw [Nat.factorization_prod (fun i _ ↦ ha_ne i), Finsupp.coe_finsetSum, Finset.sum_apply,
+      rw [Nat.factorization_prod (fun i _ ↦ ha_ne i), FunLike.coe_sum, Finset.sum_apply,
         ← Finset.add_sum_erase Finset.univ (fun i ↦ (a i).factorization p) (Finset.mem_univ i₀),
         hi₀_fac, zero_add]
       refine Finset.sum_le_sum fun i _ ↦ ?_
       exact (Nat.factorization_le_iff_dvd (ha_ne i) hM_ne).mpr
         (Finset.dvd_lcm (Finset.mem_univ i)) p
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, ← hcard]
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul, ← hcard]
     simpa [Finset.sum_const, smul_eq_mul] using hle_sum
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
@@ -779,14 +760,11 @@ theorem sum_boundedDenumerant_lcm_eq {n : ℕ} (hn : 1 ≤ n) {a : Fin n → ℕ
 
 end CoprimeFiber
 
-/-! ### Concrete benchmark witnesses on `Fin 2` -/
+/-! ### Concrete benchmark examples on `Fin 2` -/
 
 section Witnesses
 
-/-- Concrete benchmark evaluations of `Nat.linearDenumerant` and `Nat.boundedDenumerant` on
-`Fin 2`: `linearDenumerant ![2, 3] 6 = 2`, `linearDenumerant ![2, 4] 3 = 0`, and
-`boundedDenumerant ![1, 2] ![2, 2] 3 = 1`. -/
-theorem linearDenumerant_witness_fin_two :
+example :
     linearDenumerant ![2, 3] 6 = 2 ∧
       linearDenumerant ![2, 4] 3 = 0 ∧
       boundedDenumerant ![1, 2] ![2, 2] 3 = 1 := by

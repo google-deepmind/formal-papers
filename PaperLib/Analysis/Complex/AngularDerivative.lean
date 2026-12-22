@@ -14,11 +14,12 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Basic
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Rigidity
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 /-!
 # Generalized Schwarz Lemma, Julia–Carathéodory Theorem, and Denjoy–Wolff Theorem
@@ -36,6 +37,11 @@ Boundary regularity and iteration dynamics for holomorphic self-maps of `Metric.
 4. **Elliptic automorphisms and the Denjoy–Wolff Theorem** (`IsEllipticAut`,
    `isEllipticAut_iff_exists_fixedPt_norm_deriv_eq_one`, `denjoy_wolff`,
    `eq_of_tendstoLocallyUniformlyOn_iterate_of_hasAngularDerivAt`).
+
+## References
+
+* Marco Abate, *Multipoint Julia theorems*, arXiv:2101.03559 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -542,11 +548,11 @@ private lemma hasDerivAt_herglotzTransform (μ : Measure Circle) [IsFiniteMeasur
     rw [mem_ball_zero_iff]
     linarith [norm_le_norm_add_norm_sub' w w₀, mem_ball_iff_norm.mp hw, hε_def]
   have hcont : ∀ w ∈ ball (0 : ℂ) 1, Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
-    fun w hw ↦ (continuous_subtype_val.add continuous_const).div
-      (continuous_subtype_val.sub continuous_const) (circle_sub_ne_zero hw)
+    fun w hw ↦ (continuous_subtypeVal.add continuous_const).div
+      (continuous_subtypeVal.sub continuous_const) (circle_sub_ne_zero hw)
   have hF' : Continuous fun z : Circle ↦ 2 * (z : ℂ) / ((z : ℂ) - w₀) ^ 2 :=
-    (continuous_const.mul continuous_subtype_val).div
-      ((continuous_subtype_val.sub continuous_const).pow 2)
+    (continuous_const.mul continuous_subtypeVal).div
+      ((continuous_subtypeVal.sub continuous_const).pow 2)
       fun z ↦ pow_ne_zero 2 (circle_sub_ne_zero hw₀ z)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun (w : ℂ) (z : Circle) ↦ 2 * (z : ℂ) / ((z : ℂ) - w) ^ 2) (bound := fun _ ↦ 2 / ε ^ 2)
@@ -645,8 +651,8 @@ private lemma measure_singleton_eq_zero_of_herglotz {φ : ℂ → ℂ}
       mul_zero, add_zero] at hre_eq
     rw [re_add_div_sub_eq hη, re_add_div_sub_eq hω] at hre_eq
     have hcont : Continuous fun ζ : Circle ↦ ((ζ : ℂ) + z) / ((ζ : ℂ) - z) :=
-      (continuous_subtype_val.add continuous_const).div
-        (continuous_subtype_val.sub continuous_const) (circle_sub_ne_zero hz)
+      (continuous_subtypeVal.add continuous_const).div
+        (continuous_subtypeVal.sub continuous_const) (circle_sub_ne_zero hz)
     have hint : Integrable (fun ζ : Circle ↦ ((ζ : ℂ) + z) / ((ζ : ℂ) - z)) μ :=
       hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hint_re : Integrable (fun ζ : Circle ↦ (((ζ : ℂ) + z) / ((ζ : ℂ) - z)).re) μ :=
@@ -682,8 +688,8 @@ private lemma tendsto_stolz_herglotz_mul_zero {ω : ℂ} (hω : ‖ω‖ = 1) {M
       (𝓝[stolzRegion ω M] ω) (𝓝 (∫ _ : Circle, (0 : ℂ) ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 2 * M)
       (by filter_upwards [self_mem_nhdsWithin] with z hz
-          exact (continuous_const.mul ((continuous_subtype_val.add continuous_const).div
-            (continuous_subtype_val.sub continuous_const)
+          exact (continuous_const.mul ((continuous_subtypeVal.add continuous_const).div
+            (continuous_subtypeVal.sub continuous_const)
             (circle_sub_ne_zero hz.1))).aestronglyMeasurable) ?_ (integrable_const _) ?_
     · filter_upwards [self_mem_nhdsWithin] with z hz
       refine ae_of_all _ fun ζ ↦ ?_
@@ -713,8 +719,8 @@ private lemma tendsto_stolz_herglotz_deriv_mul_zero {ω : ℂ} (hω : ‖ω‖ =
       (𝓝[stolzRegion ω M] ω) (𝓝 (∫ _ : Circle, (0 : ℂ) ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 2 * M ^ 2)
       (by filter_upwards [self_mem_nhdsWithin] with z hz
-          exact ((continuous_const.mul continuous_subtype_val).mul ((continuous_const.div
-            (continuous_subtype_val.sub continuous_const)
+          exact ((continuous_const.mul continuous_subtypeVal).mul ((continuous_const.div
+            (continuous_subtypeVal.sub continuous_const)
             (circle_sub_ne_zero hz.1)).pow 2)).aestronglyMeasurable) ?_ (integrable_const _) ?_
     · filter_upwards [self_mem_nhdsWithin] with z hz
       refine ae_of_all _ fun ζ ↦ ?_

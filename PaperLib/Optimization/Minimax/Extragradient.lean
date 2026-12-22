@@ -28,6 +28,12 @@ inequalities.
   `tendsto_extragradientSeq_succ_sub_mid_zero`, `tendsto_extragradientMidSeq_sub_zero`,
   `tendsto_extragradientSeq_succ_sub_zero`, `exists_tendsto_extragradientSeq`,
   `exists_tendsto_extragradientSeq_global`.
+
+## References
+
+* Yi Huang, Ziyang Meng, Jian Sun, Wei Ren, *A Unified Distributed Method for Constrained
+  Networked Optimization via Saddle-Point Dynamics*, arXiv:2307.07318 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

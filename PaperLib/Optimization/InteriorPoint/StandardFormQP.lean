@@ -73,6 +73,11 @@ types `m` and `n`:
   `Optimization.InteriorPoint.exists_posDef_normalMatrix_fin_two`,
   `Optimization.InteriorPoint.exists_not_posDef_add_ipmScalingInvDiag_fin_two`,
   `Optimization.InteriorPoint.exists_not_posDef_normalMatrix_fin_two`.
+
+## References
+
+* Filippo Zanetti, Jacek Gondzio, *A new stopping criterion for Krylov solvers applied in
+  Interior Point Methods*, arXiv:2106.16090 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

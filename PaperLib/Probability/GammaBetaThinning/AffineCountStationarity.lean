@@ -45,6 +45,12 @@ thinning.
   `ProbabilityTheory.tendsto_cond_tvDist_stationaryMarginalLaw`,
   `ProbabilityTheory.tendsto_cond_singleton_tvDist_stationaryMarginalLaw`,
   `ProbabilityTheory.tendsto_condDistrib_tvDist_stationaryMarginalLaw`.
+
+## References
+
+* Jae Youn Ahn, Himchan Jeong, Yang Lu, Mario V. Wüthrich, *A Classification of
+  Observation-Driven State-Space Count Models for Panel Data*, arXiv:2308.16058 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,21 +187,21 @@ private lemma prependOnes_norm_le {k : ℕ} {z : Fin k → ℂ} (hz : ∀ j, ‖
     exact Fin.cases (by simp) (fun j => by simpa using ih j) i
 
 private lemma prod_prependOnes (k : ℕ) (z : Fin k → ℂ) (f : ℕ → ℕ) (s t : ℕ) :
-    (∏ i : Fin (k + t), prependOnes k z t i ^ f (s + 1 + i.1)) =
-      ∏ j : Fin k, z j ^ f (s + t + 1 + j.1) := by
+    (∏ i : Fin (k + t), prependOnes k z t i ^ f (s + 1 + i.val)) =
+      ∏ j : Fin k, z j ^ f (s + t + 1 + j.val) := by
   induction t generalizing s with
   | zero => rfl
   | succ t ih =>
     change (∏ i : Fin ((k + t) + 1),
-      Fin.cons (α := fun _ => ℂ) 1 (prependOnes k z t) i ^ f (s + 1 + i.1)) = _
+      Fin.cons (α := fun _ => ℂ) 1 (prependOnes k z t) i ^ f (s + 1 + i.val)) = _
     rw [Fin.prod_univ_succ]
     simp only [Fin.val_zero, Fin.cons_zero, one_pow, one_mul, Fin.val_succ, Fin.cons_succ]
-    trans (∏ i : Fin (k + t), prependOnes k z t i ^ f (s + 1 + 1 + i.1))
+    trans (∏ i : Fin (k + t), prependOnes k z t i ^ f (s + 1 + 1 + i.val))
     · refine Finset.prod_congr rfl fun i _ => ?_
-      rw [show s + 1 + (i.1 + 1) = s + 1 + 1 + i.1 by omega]
+      rw [show s + 1 + (i.val + 1) = s + 1 + 1 + i.val by omega]
     · rw [ih (s + 1)]
       refine Finset.prod_congr rfl fun j _ => ?_
-      rw [show s + 1 + t + 1 + j.1 = s + (t + 1) + 1 + j.1 by omega]
+      rw [show s + 1 + t + 1 + j.val = s + (t + 1) + 1 + j.val by omega]
 
 private def backwardPrefixU (p q lam : ℝ) (β : ℕ → ℝ) (t : ℕ) : ℕ → ℂ → ℂ
   | 0, u => u
@@ -525,7 +531,7 @@ theorem tendsto_uniform_jointPGF {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Me
       (p * q * α t ω + q * (1 - p) * β t) (q * β t / (q * β t + lam)))
     (k : ℕ) :
     TendstoUniformlyOn
-      (fun t (z : Fin k → ℂ) => ∫ ω, ∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω ∂P)
+      (fun t (z : Fin k → ℂ) => ∫ ω, ∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω ∂P)
       (stationaryJointPGF p q lam k) atTop {z : Fin k → ℂ | ∀ j, ‖z j‖ ≤ 1} := by
   have hβ_pos : ∀ n, 0 < β n := fun n => pos_of_linear_decay_add hq0.le hq1 hβ0 hlam hβ n
   obtain ⟨CA, hCA0, hCA⟩ := exists_bound_iteratedAffineU hp0 hp1 hq0 hq1 hlam hβ0 hβ
@@ -569,10 +575,10 @@ theorem tendsto_uniform_jointPGF {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Me
   refine eventually_atTop.mpr ⟨max T₁ T₂, fun t ht z hz => ?_⟩
   have hcond := condExp_prod_pow hp0 hp1 hq0 hq1 hlam hβ0 hβ hY_adapt hα0_meas hα0_nonneg hα_rec
     hY_cond hκ_eq (k + t) 0 (prependOnes_norm_le hz t)
-  have hE_eq : (∫ ω, ∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω ∂P) =
+  have hE_eq : (∫ ω, ∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω ∂P) =
       (∫ ω, Complex.exp (-u0 t z * (α 0 ω : ℂ)) ∂P) * Complex.exp (-B0 t z) := by
-    have hprod_eq : (fun ω => ∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω) =
-        fun ω => ∏ i : Fin (k + t), prependOnes k z t i ^ Y (0 + 1 + i.1) ω := by
+    have hprod_eq : (fun ω => ∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω) =
+        fun ω => ∏ i : Fin (k + t), prependOnes k z t i ^ Y (0 + 1 + i.val) ω := by
       ext ω; simpa [zero_add] using (prod_prependOnes k z (fun s => Y s ω) 0 t).symm
     rw [hprod_eq, ← integral_condExp (ℱ.le 0), integral_congr_ae hcond]
     simp_rw [(iteratedAffine_prependOnes p q lam β k z 0 t).1, zero_add, sub_eq_add_neg,
@@ -977,28 +983,28 @@ private lemma exists_stationaryJointPMF {p q lam : ℝ}
   have hβInf : 0 < lam / (1 - q) := div_pos hlam (sub_pos.mpr hq1)
   obtain ⟨P, ℱ, β, α, κ, hP, hκM, hY_adapt, hβ0, hβ, hα0, hα0_sm, hα_rec, hY_cond, hκ_eq,
     hY_int, _, hY_mean⟩ := exists_affineNBChain hp0 hp1 hq0 hq1 hlam hβInf
-  let X : ℕ → (ℕ → ℕ) → Fin k → ℕ := fun t ω j => ω (t + 1 + j.1)
+  let X : ℕ → (ℕ → ℕ) → Fin k → ℕ := fun t ω j => ω (t + 1 + j.val)
   have hX_meas : ∀ t, Measurable (X t) := fun t =>
-    Measurable.of_eval fun j => measurable_pi_apply (t + 1 + j.1)
+    Measurable.of_eval fun j => measurable_pi_apply (t + 1 + j.val)
   let pmf : ℕ → (Fin k → ℕ) → ℝ := fun t y => (P.map (X t)).real {y}
   have hpmf_sum : ∀ t, HasSum (pmf t) 1 := fun t => by
     have : IsProbabilityMeasure (P.map (X t)) :=
       (Measure.isProbabilityMeasure_map_iff (hX_meas t).aemeasurable).mpr hP
     exact hasSum_measureReal_singleton (P.map (X t))
   have hpmf_mom : ∀ t j, HasSum (fun y => pmf t y * (y j : ℝ)) lam := fun t j => by
-    have hidx : t + 1 + j.1 = (t + j.1) + 1 := by omega
+    have hidx : t + 1 + j.val = (t + j.val) + 1 := by omega
     have hj_int : Integrable (fun y : Fin k → ℕ => (y j : ℝ)) (P.map (X t)) :=
       (integrable_map_measure (measurable_of_countable _).aestronglyMeasurable
         (hX_meas t).aemeasurable).mpr (by
-          have hf : ((fun y : Fin k → ℕ => (y j : ℝ)) ∘ X t) = fun ω => (ω (t + j.1 + 1) : ℝ) :=
+          have hf : ((fun y : Fin k → ℕ => (y j : ℝ)) ∘ X t) = fun ω => (ω (t + j.val + 1) : ℝ) :=
             funext fun ω => by simp [X, hidx]
-          rw [hf]; exact hY_int (t + j.1))
+          rw [hf]; exact hY_int (t + j.val))
     have hμ : P.map (X t) = Measure.sum (fun y => (P.map (X t)) {y} • Measure.dirac y) :=
       (Measure.sum_smul_dirac (P.map (X t))).symm
     have hs := hasSum_integral_measure (hμ ▸ hj_int)
     rw [← hμ, integral_map (hX_meas t).aemeasurable
       (measurable_of_countable _).aestronglyMeasurable] at hs
-    rw [show ∫ ω, (X t ω j : ℝ) ∂P = lam by simpa [X, hidx] using hY_mean (t + j.1)] at hs
+    rw [show ∫ ω, (X t ω j : ℝ) ∂P = lam by simpa [X, hidx] using hY_mean (t + j.val)] at hs
     simpa [pmf, integral_smul_measure, integral_dirac, smul_eq_mul, measureReal_def] using hs
   have hpgf_unif := tendsto_uniform_jointPGF hp0 hp1 hq0 hq1 hlam (hβ0.symm ▸ hβInf) hβ hY_adapt
     hα0_sm (Eventually.of_forall fun ω => by rw [hα0]; exact hβInf.le) hα_rec hY_cond hκ_eq k
@@ -1263,20 +1269,20 @@ include hp0 hp1 hq0 hq1 hlam hβ0 hβ hY_adapt hα0_meas hα0_nonneg hα_rec hY_
 `α 0`. -/
 theorem tendsto_jointLaw_tvDist_stationaryJointLaw (k : ℕ) :
     Tendsto
-      (fun t => tvDist (P.map (fun ω (j : Fin k) => Y (t + 1 + j.1) ω))
+      (fun t => tvDist (P.map (fun ω (j : Fin k) => Y (t + 1 + j.val) ω))
         (stationaryJointLaw p q lam k))
       atTop (𝓝 0) := by
   have := isProbabilityMeasure_stationaryJointLaw hp0 hp1 hq0 hq1 hlam k
-  have hX_meas : ∀ t, Measurable (fun ω (j : Fin k) => Y (t + 1 + j.1) ω) := fun t =>
+  have hX_meas : ∀ t, Measurable (fun ω (j : Fin k) => Y (t + 1 + j.val) ω) := fun t =>
     Measurable.of_eval fun j => (hY_adapt _).mono (ℱ.le _) le_rfl
-  have : ∀ t, IsProbabilityMeasure (P.map (fun ω (j : Fin k) => Y (t + 1 + j.1) ω)) := fun t =>
+  have : ∀ t, IsProbabilityMeasure (P.map (fun ω (j : Fin k) => Y (t + 1 + j.val) ω)) := fun t =>
     (Measure.isProbabilityMeasure_map_iff (hX_meas t).aemeasurable).mpr inferInstance
   simp_rw [tvDist_eq_tsum_abs_singleton]
   have hpgf_unif := tendsto_uniform_jointPGF hp0 hp1 hq0 hq1 hlam hβ0 hβ hY_adapt hα0_meas
     hα0_nonneg hα_rec hY_cond hκ_eq k
   refine (tendsto_pmf_and_tv_of_tendsto_complexJointPGF_target
     (fun _ _ => measureReal_nonneg)
-    (fun t => hasSum_measureReal_singleton (P.map (fun ω (j : Fin k) => Y (t + 1 + j.1) ω)))
+    (fun t => hasSum_measureReal_singleton (P.map (fun ω (j : Fin k) => Y (t + 1 + j.val) ω)))
     (fun _ => measureReal_nonneg)
     (hasSum_measureReal_singleton (stationaryJointLaw p q lam k))
     (fun z hz => ?_)).2
@@ -1294,7 +1300,7 @@ private lemma condExp_pow_shift_ae (t h : ℕ) {z : ℂ} (hz : ‖z‖ ≤ 1) :
             (prependOnes 1 (fun _ => z) h) 0) := by
   have hz1 : ∀ _ : Fin 1, ‖(fun _ : Fin 1 => z) ‹_›‖ ≤ 1 := fun _ => hz
   have hprod : (fun ω' => z ^ Y (t + 1 + h) ω') =
-      fun ω' => ∏ i : Fin (1 + h), prependOnes 1 (fun _ => z) h i ^ Y (t + 1 + i.1) ω' := by
+      fun ω' => ∏ i : Fin (1 + h), prependOnes 1 (fun _ => z) h i ^ Y (t + 1 + i.val) ω' := by
     ext ω'
     simpa [Fin.prod_univ_one, show t + h + 1 + 0 = t + 1 + h by omega] using
       (prod_prependOnes 1 (fun _ => z) (fun s => Y s ω') t h).symm

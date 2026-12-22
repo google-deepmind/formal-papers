@@ -202,50 +202,50 @@ variable {F ι : Type*} [Field F]
 
 /-- Membership in `C` is preserved by `g : monomialAut C`. -/
 theorem monomialAut_mem_iff {C : LinearCode F ι} (g : monomialAut C) (x : ι → F) :
-    g.1 x ∈ C ↔ x ∈ C := by
-  have hmap : C.map g.1.toLinearMap = C := (mem_monomialAut.mp g.2).2
+    g.val x ∈ C ↔ x ∈ C := by
+  have hmap : C.map g.val.toLinearMap = C := (mem_monomialAut.mp g.property).2
   constructor
   · intro h
-    have hmem : g.1 x ∈ C.map g.1.toLinearMap := by rwa [hmap]
+    have hmem : g.val x ∈ C.map g.val.toLinearMap := by rwa [hmap]
     obtain ⟨y, hy, hyx⟩ := Submodule.mem_map.mp hmem
-    have : y = x := g.1.injective hyx
+    have : y = x := g.val.injective hyx
     exact this ▸ hy
   · intro hx
-    have hmem : g.1 x ∈ C.map g.1.toLinearMap := Submodule.mem_map_of_mem hx
+    have hmem : g.val x ∈ C.map g.val.toLinearMap := Submodule.mem_map_of_mem hx
     rwa [hmap] at hmem
 
 /-- `g : monomialAut C` preserves `hammingDistInf x C`. -/
 theorem hammingDistInf_monomialAut_apply [Fintype ι] [DecidableEq F] {C : LinearCode F ι}
     (g : monomialAut C) (x : ι → F) :
-    hammingDistInf (g.1 x) (C : Set (ι → F)) = hammingDistInf x (C : Set (ι → F)) := by
+    hammingDistInf (g.val x) (C : Set (ι → F)) = hammingDistInf x (C : Set (ι → F)) := by
   have hC : (C : Set (ι → F)).Nonempty := ⟨0, C.zero_mem⟩
   obtain ⟨c₁, hc₁, hd₁⟩ := exists_mem_hammingDist_eq_hammingDistInf x hC
-  obtain ⟨c₂, hc₂, hd₂⟩ := exists_mem_hammingDist_eq_hammingDistInf (g.1 x) hC
+  obtain ⟨c₂, hc₂, hd₂⟩ := exists_mem_hammingDist_eq_hammingDistInf (g.val x) hC
   refine le_antisymm ?_ ?_
   · calc
-      hammingDistInf (g.1 x) (C : Set (ι → F)) ≤ hammingDist (g.1 x) (g.1 c₁) :=
+      hammingDistInf (g.val x) (C : Set (ι → F)) ≤ hammingDist (g.val x) (g.val c₁) :=
         hammingDistInf_le ((monomialAut_mem_iff g c₁).mpr hc₁)
       _ = hammingDist x c₁ := hammingDist_monomialAut_apply g x c₁
       _ = hammingDistInf x (C : Set (ι → F)) := hd₁
-  · have hc₂' : g.1.symm c₂ ∈ C :=
-      (monomialAut_mem_iff g (g.1.symm c₂)).mp (by simpa using hc₂)
+  · have hc₂' : g.val.symm c₂ ∈ C :=
+      (monomialAut_mem_iff g (g.val.symm c₂)).mp (by simpa using hc₂)
     calc
-      hammingDistInf x (C : Set (ι → F)) ≤ hammingDist x (g.1.symm c₂) :=
+      hammingDistInf x (C : Set (ι → F)) ≤ hammingDist x (g.val.symm c₂) :=
         hammingDistInf_le hc₂'
-      _ = hammingDist (g.1 x) (g.1 (g.1.symm c₂)) :=
-        (hammingDist_monomialAut_apply g x (g.1.symm c₂)).symm
-      _ = hammingDist (g.1 x) c₂ := by simp
-      _ = hammingDistInf (g.1 x) (C : Set (ι → F)) := hd₂
+      _ = hammingDist (g.val x) (g.val (g.val.symm c₂)) :=
+        (hammingDist_monomialAut_apply g x (g.val.symm c₂)).symm
+      _ = hammingDist (g.val x) c₂ := by simp
+      _ = hammingDistInf (g.val x) (C : Set (ι → F)) := hd₂
 
 /-- Induced linear automorphism of the coset space `(ι → F) ⧸ C` associated to
 `g : monomialAut C`. -/
 @[expose] noncomputable def LinearCode.autQuotientEquiv {C : LinearCode F ι}
     (g : monomialAut C) : ((ι → F) ⧸ C) ≃ₗ[F] ((ι → F) ⧸ C) :=
   let L₁ : ((ι → F) ⧸ C) →ₗ[F] ((ι → F) ⧸ C) :=
-    Submodule.mapQ C C g.1.toLinearMap (fun x hx ↦ (monomialAut_mem_iff g x).mpr hx)
+    Submodule.mapQ C C g.val.toLinearMap (fun x hx ↦ (monomialAut_mem_iff g x).mpr hx)
   let L₂ : ((ι → F) ⧸ C) →ₗ[F] ((ι → F) ⧸ C) :=
-    Submodule.mapQ C C g.1.symm.toLinearMap
-      (fun x hx ↦ (monomialAut_mem_iff g (g.1.symm x)).mp (by simpa using hx))
+    Submodule.mapQ C C g.val.symm.toLinearMap
+      (fun x hx ↦ (monomialAut_mem_iff g (g.val.symm x)).mp (by simpa using hx))
   { toFun := L₁
     map_add' := L₁.map_add
     map_smul' := L₁.map_smul
@@ -259,7 +259,7 @@ theorem hammingDistInf_monomialAut_apply [Fintype ι] [DecidableEq F] {C : Linea
 @[simp] theorem LinearCode.autQuotientEquiv_mk {C : LinearCode F ι}
     (g : monomialAut C) (x : ι → F) :
     LinearCode.autQuotientEquiv g (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (g.1 x) := rfl
+      Submodule.Quotient.mk (g.val x) := rfl
 
 /-- `LinearCode.autQuotientEquiv` preserves `LinearCode.cosetWeight`. -/
 @[simp] theorem LinearCode.cosetWeight_autQuotientEquiv [Fintype ι] [DecidableEq F]
@@ -367,26 +367,26 @@ theorem IsCompletelyTransitiveCode.exists_isCompletelyRegularCode [Fintype F] [D
       simpa [LinearCode.cosetWeight_mk_eq_hammingDistInf] using hdist
     obtain ⟨g, hg⟩ := hCT hcw
     rw [LinearCode.autQuotientEquiv_mk, Submodule.Quotient.eq] at hg
-    let c : ι → F := x₂ - g.1 x₁
+    let c : ι → F := x₂ - g.val x₁
     have hc : c ∈ C := by
-      have hneg : -(g.1 x₁ - x₂) ∈ C := C.neg_mem hg
+      have hneg : -(g.val x₁ - x₂) ∈ C := C.neg_mem hg
       simpa [c, sub_eq_add_neg, add_comm] using hneg
-    let φ : (ι → F) ≃ (ι → F) := g.1.toEquiv.trans (Equiv.addRight c)
+    let φ : (ι → F) ≃ (ι → F) := g.val.toEquiv.trans (Equiv.addRight c)
     have hφ_x₁ : φ x₁ = x₂ := by simp [φ, c]
     have hφ_dist : ∀ y : ι → F, hammingDist x₂ (φ y) = hammingDist x₁ y := by
       intro y
       rw [← hφ_x₁]
-      change hammingDist (g.1 x₁ + c) (g.1 y + c) = hammingDist x₁ y
+      change hammingDist (g.val x₁ + c) (g.val y + c) = hammingDist x₁ y
       rw [hammingDist_eq_hammingNorm]
-      have hsub : -(g.1 x₁ + c) + (g.1 y + c) = -g.1 x₁ + g.1 y := by abel
+      have hsub : -(g.val x₁ + c) + (g.val y + c) = -g.val x₁ + g.val y := by abel
       rw [hsub, ← hammingDist_eq_hammingNorm, hammingDist_monomialAut_apply g]
     have hφ_inf : ∀ y : ι → F,
         hammingDistInf (φ y) (C : Set (ι → F)) = hammingDistInf y (C : Set (ι → F)) := by
       intro y
-      change hammingDistInf (g.1 y + c) (C : Set (ι → F)) = hammingDistInf y (C : Set (ι → F))
+      change hammingDistInf (g.val y + c) (C : Set (ι → F)) = hammingDistInf y (C : Set (ι → F))
       rw [← LinearCode.cosetWeight_mk_eq_hammingDistInf]
-      have hq : (Submodule.Quotient.mk (g.1 y + c) : (ι → F) ⧸ C) =
-          Submodule.Quotient.mk (g.1 y) := by
+      have hq : (Submodule.Quotient.mk (g.val y + c) : (ι → F) ⧸ C) =
+          Submodule.Quotient.mk (g.val y) := by
         rw [Submodule.Quotient.eq]; simpa using hc
       rw [hq, LinearCode.cosetWeight_mk_eq_hammingDistInf, hammingDistInf_monomialAut_apply]
     have himg : ({y : ι → F | hammingDist x₂ y = 1} ∩ codeDistShell (C : Set (ι → F)) j) =
@@ -1074,16 +1074,16 @@ theorem isCompletelyTransitiveCode_repetitionCode_fin_three :
     obtain ⟨i₂, hi₂⟩ := hex_unit x₂ h2
     refine ⟨repThreeAutOfPerm (Equiv.swap i₁ i₂), ?_⟩
     rw [LinearCode.autQuotientEquiv_mk, Submodule.Quotient.eq]
-    have hsub1 : (repThreeAutOfPerm (Equiv.swap i₁ i₂)).1 (x₁ - Pi.single i₁ 1) ∈
+    have hsub1 : (repThreeAutOfPerm (Equiv.swap i₁ i₂)).val (x₁ - Pi.single i₁ 1) ∈
         repetitionCode (ZMod 2) (Fin 3) := (monomialAut_mem_iff _ _).mpr hi₁
-    have hact : (repThreeAutOfPerm (Equiv.swap i₁ i₂)).1 (Pi.single i₁ (1 : ZMod 2)) =
+    have hact : (repThreeAutOfPerm (Equiv.swap i₁ i₂)).val (Pi.single i₁ (1 : ZMod 2)) =
         Pi.single i₂ (1 : ZMod 2) := by
       ext j
       change (Pi.single i₁ (1 : ZMod 2) : Fin 3 → ZMod 2) ((Equiv.swap i₁ i₂) j) =
         (Pi.single i₂ (1 : ZMod 2) : Fin 3 → ZMod 2) j
       fin_cases i₁ <;> fin_cases i₂ <;> fin_cases j <;> decide
-    have hcomb : (repThreeAutOfPerm (Equiv.swap i₁ i₂)).1 x₁ - x₂ =
-        (repThreeAutOfPerm (Equiv.swap i₁ i₂)).1 (x₁ - Pi.single i₁ 1) -
+    have hcomb : (repThreeAutOfPerm (Equiv.swap i₁ i₂)).val x₁ - x₂ =
+        (repThreeAutOfPerm (Equiv.swap i₁ i₂)).val (x₁ - Pi.single i₁ 1) -
           (x₂ - Pi.single i₂ 1) := by
       rw [map_sub, hact]; abel
     rw [hcomb]
@@ -1241,15 +1241,15 @@ example :
     C.cosetWeight (Submodule.Quotient.mk (Pi.single 0 1)) = 1 ∧
       C.cosetWeight (Submodule.Quotient.mk (Pi.single 0 2)) = 1 ∧
       ¬ ∃ g : permutationAut C,
-        Submodule.Quotient.mk (g.1 (Pi.single (0 : Fin 3) (1 : ZMod 3))) =
+        Submodule.Quotient.mk (g.val (Pi.single (0 : Fin 3) (1 : ZMod 3))) =
           (Submodule.Quotient.mk (Pi.single (0 : Fin 3) (2 : ZMod 3)) : (Fin 3 → ZMod 3) ⧸ C) := by
   intro C
   refine ⟨repThreeZMod3_cw_single 0 1 (by decide), repThreeZMod3_cw_single 0 2 (by decide), ?_⟩
   rintro ⟨g, hg⟩
-  obtain ⟨π, hπ⟩ := mem_permutationGroup.mp (mem_permutationAut.mp g.2).1
+  obtain ⟨π, hπ⟩ := mem_permutationGroup.mp (mem_permutationAut.mp g.property).1
   obtain ⟨a, ha⟩ := (mem_repetitionCode (ZMod 3) (Fin 3)).mp ((Submodule.Quotient.eq _).mp hg)
   have hgval : ∀ i : Fin 3,
-      g.1 (Pi.single (0 : Fin 3) (1 : ZMod 3)) i =
+      g.val (Pi.single (0 : Fin 3) (1 : ZMod 3)) i =
         (Pi.single (0 : Fin 3) (1 : ZMod 3) : Fin 3 → ZMod 3) (π.symm i) :=
     fun i ↦ by rw [← hπ]; rfl
   let k : Fin 3 := if π 0 = 1 then 2 else 1

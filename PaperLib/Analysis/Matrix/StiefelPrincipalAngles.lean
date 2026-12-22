@@ -47,6 +47,11 @@ projection-residual bridges for unitary-column Stiefel frames (`Matrix.IsUnitary
   `Matrix.matrixFrobNorm_sub_mul_conjTranspose_mul_eq_sinThetaFrobenius`,
   `Matrix.matrixFrobNorm_mul_sub_mul_conjTranspose_mul_le_right`,
   `Matrix.matrixFrobNorm_mul_sub_mul_conjTranspose_mul_le`.
+
+## References
+
+* Ren-Cang Li, *Approximations of extremal eigenspace and orthonormal polar factor*,
+  arXiv:2601.04479 (source licensed under CC BY 4.0).
 -/
 
 public section

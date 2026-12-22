@@ -45,6 +45,9 @@ $x \mapsto \frac{\delta}{2} e^{-\delta |x|}$.
 
 - D. F. Andrews and C. L. Mallows, *Scale mixtures of normal distributions*, J. Roy. Statist. Soc.
   Ser. B 36 (1974), 99–102.
+* Rafael Flock, Yiqiu Dong, Felipe Uribe, Olivier Zahm, *Continuous Gaussian mixture solution
+  for linear Bayesian inversion with application to Laplace priors*, arXiv:2408.16594 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

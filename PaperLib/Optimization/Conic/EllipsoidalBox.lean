@@ -55,6 +55,11 @@ linear inequality reformulations and planar sharpness witnesses:
 - `Optimization.forall_mem_ellipsoidalBoxSet_dotProduct_le_iff`.
 - `Optimization.fin2_singular_ellipsoidalBox_witness`,
   `Optimization.fin2_tangent_ellipsoidalBox_no_dual_attainment`.
+
+## References
+
+* Karl Zhu, Yassine Bohafid, Omar Kadir, Dimitris Bertsimas, *Robust Optimization for Green
+  Ammonia Production*, arXiv:2606.08335 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

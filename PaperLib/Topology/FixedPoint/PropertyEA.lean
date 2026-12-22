@@ -1,12 +1,12 @@
 module
 
+public import PaperLib.Topology.FixedPoint.BoydWong
 public import PaperLib.Topology.FixedPoint.JungckContraction
 public import PaperLib.Topology.FixedPoint.SimulationFunction
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import PaperLib.Topology.FixedPoint.Geraghty
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
 
 /-!
 # Jungck Noncompatibility, Property (E.A), and Alber–Guerre-Delabrière Weak Contractions
@@ -27,20 +27,24 @@ for single self-maps and pairs of self-maps:
    noncompatibility to property (E.A).
 2. **Weak control functions, single-map and relative weak contractions, and Boyd–Wong
    contractions**: continuous positive control functions on $\mathbb{R}_{\ge 0}$
-   (`Metric.IsWeakControl`) with canonical linear, monomial, and rational models, single-map and
-   relative Alber–Guerre-Delabrière / Rhoades weak contractions (`Metric.IsWeaklyContractiveWith`,
-   `Metric.IsWeaklyContractive`, `Metric.IsWeaklyContractiveWithRel`,
-   `Metric.IsWeaklyContractiveRel`), and Boyd–Wong single-map and relative contractions
-   (`Metric.IsBoydWongContractiveWith`, `Metric.IsBoydWongContractive`,
+   (`Metric.IsWeakControl`, bridged from `IsWeakContractionFun` in
+   `PaperLib.Topology.FixedPoint.WeakContraction`) with canonical linear, monomial, and rational
+   models, single-map and relative Alber–Guerre-Delabrière / Rhoades weak contractions
+   (`Metric.IsWeaklyContractiveWith`, `Metric.IsWeaklyContractive`,
+   `Metric.IsWeaklyContractiveWithRel`, `Metric.IsWeaklyContractiveRel`), and Boyd–Wong single-map
+   and relative contractions (`Metric.IsBoydWongContractiveWith`, `Metric.IsBoydWongContractive`,
    `Metric.IsBoydWongContractiveWithRel`, `Metric.IsBoydWongContractiveRel`) together with their
-   exact reduction to weak contractions via $\varphi(t) = t - \psi(t)$.
+   reductions to weak contractions and to `IsBoydWongContraction` from
+   `PaperLib.Topology.FixedPoint.BoydWong`.
 3. **Coincidence promotion, asymptotic-regularity-to-Cauchy principle, Rhoades's fixed-point
    theorem, and sharpness witnesses**: promotion of any coincidence point to the unique common
    fixed point for weakly compatible, relatively weakly contractive pairs; monotonicity,
    asymptotic regularity, and Cauchyness of weakly contractive sequences on pseudometric spaces;
-   Rhoades's fixed-point and global Picard convergence theorem on nonempty complete metric spaces
-   (with Boyd–Wong's corollary); and the nonlinear non-Banach witness $x \mapsto x / (1 + x)$ on
-   $\mathbb{R}_{\ge 0}$ alongside translation sharpness $x \mapsto x + 1$ on $\mathbb{R}$.
+   Rhoades's fixed-point and global Picard convergence theorem and Boyd–Wong's corollary (delegated
+   to `IsBoydWongContraction.existsUnique_fixedPt` in `PaperLib.Topology.FixedPoint.BoydWong`);
+   and the nonlinear non-Banach witness $x \mapsto x / (1 + x)$ on $\mathbb{R}_{\ge 0}$ (delegated
+   to `rhoadesRationalMap` in `PaperLib.Topology.FixedPoint.WeakContraction`) alongside translation
+   sharpness $x \mapsto x + 1$ on $\mathbb{R}$.
 
 ## Main declarations
 
@@ -77,9 +81,15 @@ for single self-maps and pairs of self-maps:
 - `Metric.nnrealFracMap`, `Metric.isWeaklyContractiveWith_nnrealFracMap`,
   `Metric.not_contractingWith_nnrealFracMap`, `Metric.not_isWeaklyContractive_add_one`:
   nonlinear non-Banach witness and translation sharpness.
+
+## References
+
+* G. V. R. Babu, Alemayehu G. Negash, *A Common Fixed Point Theorem For Weakly Compatible
+  Mappings Satisfying Property (E. A)*, arXiv:2508.00839 (2025) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Coincidence Points, Common Fixed Points, and Weak Compatibility -/
 
@@ -95,6 +105,7 @@ theorem isCoincidencePt_comm : IsCoincidencePt f T x ↔ IsCoincidencePt T f x :
 
 /-- A point $x \in X$ is a *common fixed point* of $f, T : X \to X$ if $x$ is fixed by both $f$
 and $T$. -/
+@[expose]
 def IsCommonFixedPt (f T : X → X) (x : X) : Prop := IsFixedPt f x ∧ IsFixedPt T x
 
 lemma isCommonFixedPt_def (f T : X → X) (x : X) :
@@ -152,6 +163,7 @@ variable {X : Type*} [TopologicalSpace X] {f T : X → X}
 /-- A pair of self-maps $f, T : X \to X$ on a topological space satisfies *property (E.A)*
 (Aamri–El Moutawakil) if there exist a sequence $(u_n)$ in $X$ and a point $t \in X$ such that
 $f(u_n) \to t$ and $T(u_n) \to t$. -/
+@[expose]
 def HasPropertyEA (f T : X → X) : Prop :=
   ∃ (u : ℕ → X) (t : X),
     Tendsto (fun n ↦ f (u n)) atTop (nhds t) ∧ Tendsto (fun n ↦ T (u n)) atTop (nhds t)
@@ -205,6 +217,7 @@ variable {X : Type*} [PseudoMetricSpace X] {f T : X → X}
 /-- A pair of self-maps $f, T : X \to X$ on a pseudometric space is *noncompatible* if there exist
 a sequence $(u_n)$ in $X$ and $t \in X$ with $f(u_n) \to t$ and $T(u_n) \to t$ such that
 $d(f(T(u_n)), T(f(u_n)))$ does not converge to $0$. -/
+@[expose]
 def IsNoncompatiblePair (f T : X → X) : Prop :=
   ∃ (u : ℕ → X) (t : X),
     Tendsto (fun n ↦ f (u n)) atTop (nhds t) ∧
@@ -284,6 +297,7 @@ variable {φ : NNReal → NNReal}
 
 /-- A function $\varphi : \mathbb{R}_{\ge 0} \to \mathbb{R}_{\ge 0}$ is a *weak control function*
 if it is continuous, vanishes at $0$, and is strictly positive on $(0, \infty)$. -/
+@[expose]
 def IsWeakControl (φ : NNReal → NNReal) : Prop :=
   Continuous φ ∧ φ 0 = 0 ∧ ∀ t : NNReal, 0 < t → 0 < φ t
 
@@ -323,6 +337,15 @@ theorem IsWeakControl.eq_zero_of_le_sub (hφ : IsWeakControl φ) {a : ℝ} {b : 
   have hcoe : (φ b : ℝ) = 0 := le_antisymm hle0 hge0
   exact hφ.eq_zero_iff.mp (NNReal.coe_eq_zero.mp hcoe)
 
+/-- Every `IsWeakContractionFun` from `PaperLib.Topology.FixedPoint.WeakContraction` restricts
+to a `Metric.IsWeakControl` on $\mathbb{R}_{\ge 0}$. -/
+theorem _root_.IsWeakContractionFun.isWeakControl {ψ : ℝ → ℝ} (hψ : IsWeakContractionFun ψ) :
+    IsWeakControl (fun t : NNReal ↦ Real.toNNReal (ψ t)) := by
+  refine ⟨?_, by simp [hψ.map_zero], fun t ht ↦ ?_⟩
+  · exact continuous_real_toNNReal.comp
+      (hψ.continuousOn.comp_continuous NNReal.continuous_coe fun x ↦ NNReal.coe_nonneg x)
+  · exact Real.toNNReal_pos.mpr (hψ.map_pos (NNReal.coe_pos.mpr ht))
+
 /-- For every $c > 0$, the linear function $t \mapsto c \cdot t$ is a weak control function. -/
 theorem isWeakControl_const_mul {c : NNReal} (hc : 0 < c) :
     IsWeakControl (fun t : NNReal ↦ c * t) :=
@@ -356,21 +379,23 @@ variable {X : Type*} [PseudoMetricSpace X] {φ : NNReal → NNReal} {T f : X →
 /-- A self-map $T : X \to X$ on a pseudometric space is *weakly contractive with control $\varphi$*
 if $\varphi$ is a weak control function and $d(T(x), T(y)) \le d(x, y) - \varphi(d(x, y))$ for all
 $x, y \in X$. -/
+@[expose]
 def IsWeaklyContractiveWith (φ : NNReal → NNReal) (T : X → X) : Prop :=
-  IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist x y - (φ (nndist x y) : ℝ)
+  IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist x y - (φ (nnDist x y) : ℝ)
 
 lemma isWeaklyContractiveWith_def (φ : NNReal → NNReal) (T : X → X) :
     IsWeaklyContractiveWith φ T =
-      (IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist x y - (φ (nndist x y) : ℝ)) := rfl
+      (IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist x y - (φ (nnDist x y) : ℝ)) := rfl
 
 @[grind =]
 theorem isWeaklyContractiveWith_iff :
     IsWeaklyContractiveWith φ T ↔
-      IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist x y - (φ (nndist x y) : ℝ) := Iff.rfl
+      IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist x y - (φ (nnDist x y) : ℝ) := Iff.rfl
 
 /-- A self-map $T : X \to X$ on a pseudometric space is *weakly contractive*
 (Alber–Guerre-Delabrière / Rhoades) if it is weakly contractive with respect to some weak control
 function $\varphi$. -/
+@[expose]
 def IsWeaklyContractive (T : X → X) : Prop :=
   ∃ φ : NNReal → NNReal, IsWeaklyContractiveWith φ T
 
@@ -384,22 +409,24 @@ theorem isWeaklyContractive_iff :
 /-- A self-map $T : X \to X$ is *weakly contractive relative to $f : X \to X$ with control
 $\varphi$* if $\varphi$ is a weak control function and
 $d(T(x), T(y)) \le d(f(x), f(y)) - \varphi(d(f(x), f(y)))$ for all $x, y \in X$. -/
+@[expose]
 def IsWeaklyContractiveWithRel (φ : NNReal → NNReal) (T f : X → X) : Prop :=
-  IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist (f x) (f y) - (φ (nndist (f x) (f y)) : ℝ)
+  IsWeakControl φ ∧ ∀ x y : X, dist (T x) (T y) ≤ dist (f x) (f y) - (φ (nnDist (f x) (f y)) : ℝ)
 
 lemma isWeaklyContractiveWithRel_def (φ : NNReal → NNReal) (T f : X → X) :
     IsWeaklyContractiveWithRel φ T f =
       (IsWeakControl φ ∧
-        ∀ x y : X, dist (T x) (T y) ≤ dist (f x) (f y) - (φ (nndist (f x) (f y)) : ℝ)) := rfl
+        ∀ x y : X, dist (T x) (T y) ≤ dist (f x) (f y) - (φ (nnDist (f x) (f y)) : ℝ)) := rfl
 
 @[grind =]
 theorem isWeaklyContractiveWithRel_iff :
     IsWeaklyContractiveWithRel φ T f ↔
       IsWeakControl φ ∧
-        ∀ x y : X, dist (T x) (T y) ≤ dist (f x) (f y) - (φ (nndist (f x) (f y)) : ℝ) := Iff.rfl
+        ∀ x y : X, dist (T x) (T y) ≤ dist (f x) (f y) - (φ (nnDist (f x) (f y)) : ℝ) := Iff.rfl
 
 /-- A self-map $T : X \to X$ is *weakly contractive relative to $f : X \to X$* if it is weakly
 contractive relative to $f$ with respect to some weak control function $\varphi$. -/
+@[expose]
 def IsWeaklyContractiveRel (T f : X → X) : Prop :=
   ∃ φ : NNReal → NNReal, IsWeaklyContractiveWithRel φ T f
 
@@ -417,6 +444,26 @@ theorem isWeaklyContractiveWithRel_id_iff :
 @[simp, grind =]
 theorem isWeaklyContractiveRel_id_iff :
     IsWeaklyContractiveRel T id ↔ IsWeaklyContractive T := Iff.rfl
+
+/-- Every Rhoades weak contraction (`_root_.IsWeaklyContractive` from
+`PaperLib.Topology.FixedPoint.WeakContraction`) satisfies `Metric.IsWeaklyContractive`. -/
+theorem _root_.IsWeaklyContractive.metric_isWeaklyContractive
+    (h : _root_.IsWeaklyContractive T) : IsWeaklyContractive T :=
+  let ⟨ψ, hψ, hineq⟩ := h
+  ⟨fun t ↦ Real.toNNReal (ψ t), hψ.isWeakControl, fun x y ↦ by
+    dsimp only
+    rw [Real.coe_toNNReal _ (hψ.map_nonneg (NNReal.coe_nonneg _)), coe_nnDist]
+    exact hineq x y⟩
+
+/-- Every Beg–Abbas relative weak contraction (`_root_.IsWeaklyContractiveWrt` from
+`PaperLib.Topology.FixedPoint.WeakContraction`) satisfies `Metric.IsWeaklyContractiveRel`. -/
+theorem _root_.IsWeaklyContractiveWrt.metric_isWeaklyContractiveRel
+    (h : _root_.IsWeaklyContractiveWrt T f) : IsWeaklyContractiveRel T f :=
+  let ⟨ψ, hψ, hineq⟩ := h
+  ⟨fun t ↦ Real.toNNReal (ψ t), hψ.isWeakControl, fun x y ↦ by
+    dsimp only
+    rw [Real.coe_toNNReal _ (hψ.map_nonneg (NNReal.coe_nonneg _)), coe_nnDist]
+    exact hineq x y⟩
 
 /-- Forgetting the control function converts `IsWeaklyContractiveWithRel` into
 `IsWeaklyContractiveRel`. -/
@@ -460,10 +507,10 @@ variable {X : Type*} [MetricSpace X] {T f : X → X}
 theorem IsWeaklyContractiveRel.eq_of_isCommonFixedPt (h : IsWeaklyContractiveRel T f) {z w : X}
     (hz : Function.IsCommonFixedPt f T z) (hw : Function.IsCommonFixedPt f T w) : z = w := by
   obtain ⟨φ, hφ, hineq⟩ := h
-  have hle : dist z w ≤ dist z w - (φ (nndist z w) : ℝ) := by
+  have hle : dist z w ≤ dist z w - (φ (nnDist z w) : ℝ) := by
     have hzw := hineq z w
     rwa [hz.left.eq, hz.right.eq, hw.left.eq, hw.right.eq] at hzw
-  exact nndist_eq_zero.mp (hφ.eq_zero_of_le_sub hle)
+  exact nnDist_eq_zero.mp (hφ.eq_zero_of_le_sub hle)
 
 /-- For a weakly compatible pair $(f, T)$ on a metric space such that $T$ is weakly contractive
 relative to $f$, the common value $f(u)$ of any coincidence point $u$ is a common fixed point of
@@ -474,11 +521,11 @@ theorem IsWeaklyContractiveRel.isCommonFixedPt_of_isCoincidencePt
   obtain ⟨φ, hφ, hineq⟩ := hcontr
   have hcoinc_fu : f (f u) = T (f u) :=
     Function.isCoincidencePt_iff.mp (hwc.isCoincidencePt_apply hu)
-  have hle : dist (T (f u)) (f u) ≤ dist (T (f u)) (f u) - (φ (nndist (T (f u)) (f u)) : ℝ) := by
+  have hle : dist (T (f u)) (f u) ≤ dist (T (f u)) (f u) - (φ (nnDist (T (f u)) (f u)) : ℝ) := by
     have hstep := hineq (f u) u
     rw [hcoinc_fu, ← Function.isCoincidencePt_iff.mp hu] at hstep
     exact hstep
-  have hTfix : T (f u) = f u := nndist_eq_zero.mp (hφ.eq_zero_of_le_sub hle)
+  have hTfix : T (f u) = f u := nnDist_eq_zero.mp (hφ.eq_zero_of_le_sub hle)
   exact ⟨hcoinc_fu.trans hTfix, hTfix⟩
 
 /-- If $(f, T)$ is weakly compatible on a metric space, $T$ is weakly contractive relative to $f$,
@@ -506,7 +553,7 @@ contraction inequality on a pseudometric space. -/
 theorem IsWeakControl.tendsto_dist_succ_zero_of_step_le (hφ : IsWeakControl φ) {y : ℕ → X}
     (hstep : ∀ n : ℕ,
       dist (y (n + 1)) (y (n + 2)) ≤
-        dist (y n) (y (n + 1)) - (φ (nndist (y n) (y (n + 1))) : ℝ)) :
+        dist (y n) (y (n + 1)) - (φ (nnDist (y n) (y (n + 1))) : ℝ)) :
     Antitone (fun n ↦ dist (y n) (y (n + 1))) ∧
       Tendsto (fun n ↦ dist (y n) (y (n + 1))) atTop (nhds 0) := by
   let a : ℕ → ℝ := fun n ↦ dist (y n) (y (n + 1))
@@ -518,18 +565,16 @@ theorem IsWeakControl.tendsto_dist_succ_zero_of_step_le (hφ : IsWeakControl φ)
   have htend : Tendsto a atTop (nhds r) := tendsto_atTop_ciInf hanti hbdd
   have hr_nn : 0 ≤ r := le_ciInf fun _ ↦ dist_nonneg
   let rNN : NNReal := ⟨r, hr_nn⟩
-  have hnn_tend : Tendsto (fun n ↦ nndist (y n) (y (n + 1))) atTop (nhds rNN) := by
+  have hnn_tend : Tendsto (fun n ↦ nnDist (y n) (y (n + 1))) atTop (nhds rNN) := by
     rw [← NNReal.tendsto_coe]
     exact htend
-  have hφ_tend : Tendsto (fun n ↦ (φ (nndist (y n) (y (n + 1))) : ℝ)) atTop (nhds (φ rNN : ℝ)) :=
+  have hφ_tend : Tendsto (fun n ↦ (φ (nnDist (y n) (y (n + 1))) : ℝ)) atTop (nhds (φ rNN : ℝ)) :=
     NNReal.continuous_coe.continuousAt.tendsto.comp
       (hφ.continuous.continuousAt.tendsto.comp hnn_tend)
   have hr_le : r ≤ r - (φ rNN : ℝ) :=
     le_of_tendsto_of_tendsto ((tendsto_add_atTop_iff_nat 1).mpr htend) (htend.sub hφ_tend)
       (Eventually.of_forall hstep)
-  have hr0 : r = 0 := by
-    have hrNN0 : rNN = 0 := hφ.eq_zero_of_le_sub hr_le
-    exact congrArg Subtype.val hrNN0
+  have hr0 : r = 0 := NNReal.coe_eq_zero.mpr (hφ.eq_zero_of_le_sub hr_le)
   rwa [hr0] at htend
 
 /-- General asymptotic-regularity-to-Cauchy principle for weak contractions on a pseudometric
@@ -537,7 +582,7 @@ space: any sequence satisfying $d(y_{m+1}, y_{n+1}) \le d(y_m, y_n) - \varphi(d(
 all $m, n \in \mathbb{N}$ is Cauchy. -/
 theorem IsWeakControl.cauchySeq_of_dist_succ_le (hφ : IsWeakControl φ) {y : ℕ → X}
     (hstep : ∀ m n : ℕ,
-      dist (y (m + 1)) (y (n + 1)) ≤ dist (y m) (y n) - (φ (nndist (y m) (y n)) : ℝ)) :
+      dist (y (m + 1)) (y (n + 1)) ≤ dist (y m) (y n) - (φ (nnDist (y m) (y n)) : ℝ)) :
     CauchySeq y := by
   have hconsec : Tendsto (fun n ↦ dist (y n) (y (n + 1))) atTop (nhds 0) :=
     (hφ.tendsto_dist_succ_zero_of_step_le fun n ↦ hstep n (n + 1)).2
@@ -545,17 +590,17 @@ theorem IsWeakControl.cauchySeq_of_dist_succ_le (hφ : IsWeakControl φ) {y : �
   obtain ⟨ε, hε, m, n, _, ht1, ht2⟩ :=
     exists_subseq_dist_tendsto_of_not_cauchySeq hconsec hnot
   let εNN : NNReal := ⟨ε, le_of_lt hε⟩
-  have hnn_tend : Tendsto (fun k ↦ nndist (y (m k)) (y (n k))) atTop (nhds εNN) := by
+  have hnn_tend : Tendsto (fun k ↦ nnDist (y (m k)) (y (n k))) atTop (nhds εNN) := by
     rw [← NNReal.tendsto_coe]
     exact ht1
   have hφ_tend :
-      Tendsto (fun k ↦ (φ (nndist (y (m k)) (y (n k))) : ℝ)) atTop (nhds (φ εNN : ℝ)) :=
+      Tendsto (fun k ↦ (φ (nnDist (y (m k)) (y (n k))) : ℝ)) atTop (nhds (φ εNN : ℝ)) :=
     NNReal.continuous_coe.continuousAt.tendsto.comp
       (hφ.continuous.continuousAt.tendsto.comp hnn_tend)
   have hle : ε ≤ ε - (φ εNN : ℝ) :=
     le_of_tendsto_of_tendsto ht2 (ht1.sub hφ_tend)
       (Eventually.of_forall fun k ↦ hstep (m k) (n k))
-  have hε0 : ε = 0 := congrArg Subtype.val (hφ.eq_zero_of_le_sub hle)
+  have hε0 : ε = 0 := NNReal.coe_eq_zero.mpr (hφ.eq_zero_of_le_sub hle)
   exact hε.ne' hε0
 
 end SequenceConvergence
@@ -564,33 +609,36 @@ section RhoadesFixedPoint
 
 open Filter
 
-private lemma exists_fixedPt_tendsto_iterate_of_weaklyContractive {X : Type*} [MetricSpace X]
-    [CompleteSpace X] {T : X → X} (h : IsWeaklyContractive T) (x₀ : X) :
-    ∃ z : X, Function.IsFixedPt T z ∧ Tendsto (fun n ↦ T^[n] x₀) atTop (nhds z) := by
-  obtain ⟨φ, hφ, hineq⟩ := h
-  have hcauchy : CauchySeq (fun n ↦ T^[n] x₀) :=
-    hφ.cauchySeq_of_dist_succ_le fun m n ↦ by
-      simpa only [Function.iterate_succ_apply'] using hineq (T^[m] x₀) (T^[n] x₀)
-  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hcauchy
-  have hcont : Continuous T := IsWeaklyContractiveWith.continuous ⟨hφ, hineq⟩
-  have hc : Tendsto (fun n ↦ T (T^[n] x₀)) atTop (nhds (T z)) := (hcont.tendsto z).comp hz
-  have ht1 : Tendsto (fun n ↦ T^[n + 1] x₀) atTop (nhds (T z)) := by
-    simpa only [Function.iterate_succ_apply'] using hc
-  exact ⟨z, tendsto_nhds_unique ht1 ((tendsto_add_atTop_iff_nat 1).mpr hz), hz⟩
+/-- Every `Metric.IsWeaklyContractiveWith` map on a pseudometric space is an
+`IsBoydWongContraction` (from `PaperLib.Topology.FixedPoint.BoydWong`) with continuous control
+$\varphi_{\mathrm{BW}}(r) = \max(r - \varphi(r_+), 0)$. -/
+theorem IsWeaklyContractiveWith.isBoydWongContraction {X : Type*} [PseudoMetricSpace X]
+    {φ : NNReal → NNReal} {T : X → X} (h : IsWeaklyContractiveWith φ T) :
+    _root_.IsBoydWongContraction (fun r : ℝ ↦ max (r - (φ r.toNNReal : ℝ)) 0) T := by
+  refine ⟨⟨fun _ _ ↦ le_max_right _ _, ?_, fun r hr ↦ ?_⟩, fun x y ↦ ?_⟩
+  · exact ((continuous_id.sub (NNReal.continuous_coe.comp
+      (h.1.continuous.comp continuous_real_toNNReal))).max continuous_const).continuousOn
+  · exact max_lt
+      (sub_lt_self r (NNReal.coe_pos.mpr (h.1.pos_of_pos (Real.toNNReal_pos.mpr hr)))) hr
+  · have hnn : (dist x y).toNNReal = nnDist x y :=
+      NNReal.eq (by simp [Real.coe_toNNReal _ dist_nonneg])
+    dsimp only
+    rw [hnn]
+    exact (h.2 x y).trans (le_max_left _ _)
 
 variable {X : Type*} [MetricSpace X] [CompleteSpace X] [Nonempty X] {T : X → X}
 
 /-- **Rhoades's Fixed-Point Theorem**: every weakly contractive self-map on a nonempty complete
-metric space admits a unique fixed point. -/
+metric space admits a unique fixed point (delegated to `IsBoydWongContraction.existsUnique_fixedPt`
+in `PaperLib.Topology.FixedPoint.BoydWong`). -/
 theorem IsWeaklyContractive.existsUnique_fixedPt (h : IsWeaklyContractive T) :
-    ∃! z : X, Function.IsFixedPt T z := by
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  obtain ⟨z, hfix, _⟩ := exists_fixedPt_tendsto_iterate_of_weaklyContractive h x₀
-  refine ⟨z, hfix, fun w hw ↦ ?_⟩
-  exact (isWeaklyContractiveRel_id_iff.mpr h).eq_of_isCommonFixedPt ⟨rfl, hw⟩ ⟨rfl, hfix⟩
+    ∃! z : X, Function.IsFixedPt T z :=
+  let ⟨_, hφ⟩ := h
+  hφ.isBoydWongContraction.existsUnique_fixedPt
 
 /-- Distinguished unique fixed point of a weakly contractive self-map on a nonempty complete metric
 space. -/
+@[expose]
 noncomputable def IsWeaklyContractive.fixedPoint (h : IsWeaklyContractive T) : X :=
   h.existsUnique_fixedPt.choose
 
@@ -611,9 +659,9 @@ theorem IsWeaklyContractive.eq_fixedPoint_of_isFixedPt (h : IsWeaklyContractive 
 space: for every $x_0 \in X$, the orbit $(T^{[n]}(x_0))_{n \in \mathbb{N}}$ converges to
 `h.fixedPoint`. -/
 theorem IsWeaklyContractive.tendsto_iterate (h : IsWeaklyContractive T) (x₀ : X) :
-    Tendsto (fun n ↦ T^[n] x₀) atTop (nhds h.fixedPoint) := by
-  obtain ⟨z, hfix, hz⟩ := exists_fixedPt_tendsto_iterate_of_weaklyContractive h x₀
-  rwa [← h.eq_fixedPoint_of_isFixedPt hfix]
+    Tendsto (fun n ↦ T^[n] x₀) atTop (nhds h.fixedPoint) :=
+  let ⟨_, hφ⟩ := h
+  hφ.isBoydWongContraction.tendsto_iterate_of_isFixedPt h.isFixedPt_fixedPoint x₀
 
 end RhoadesFixedPoint
 
@@ -628,23 +676,25 @@ variable {X : Type*} [PseudoMetricSpace X] {ψ : NNReal → NNReal} {T f : X →
 /-- A self-map $T : X \to X$ on a pseudometric space is *Boyd–Wong contractive with control
 $\psi$* if $\psi$ is a weak control function with $\psi(t) < t$ for all $t > 0$ and
 $d(T(x), T(y)) \le \psi(d(x, y))$ for all $x, y \in X$. -/
+@[expose]
 def IsBoydWongContractiveWith (ψ : NNReal → NNReal) (T : X → X) : Prop :=
   IsWeakControl ψ ∧ (∀ t : NNReal, 0 < t → ψ t < t) ∧
-    ∀ x y : X, dist (T x) (T y) ≤ (ψ (nndist x y) : ℝ)
+    ∀ x y : X, dist (T x) (T y) ≤ (ψ (nnDist x y) : ℝ)
 
 lemma isBoydWongContractiveWith_def (ψ : NNReal → NNReal) (T : X → X) :
     IsBoydWongContractiveWith ψ T =
       (IsWeakControl ψ ∧ (∀ t : NNReal, 0 < t → ψ t < t) ∧
-        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nndist x y) : ℝ)) := rfl
+        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nnDist x y) : ℝ)) := rfl
 
 @[grind =]
 theorem isBoydWongContractiveWith_iff :
     IsBoydWongContractiveWith ψ T ↔
       IsWeakControl ψ ∧ (∀ t : NNReal, 0 < t → ψ t < t) ∧
-        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nndist x y) : ℝ) := Iff.rfl
+        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nnDist x y) : ℝ) := Iff.rfl
 
 /-- A self-map $T : X \to X$ on a pseudometric space is *Boyd–Wong contractive* if it is Boyd–Wong
 contractive with respect to some control function $\psi$. -/
+@[expose]
 def IsBoydWongContractive (T : X → X) : Prop :=
   ∃ ψ : NNReal → NNReal, IsBoydWongContractiveWith ψ T
 
@@ -658,23 +708,25 @@ theorem isBoydWongContractive_iff :
 /-- A self-map $T : X \to X$ is *Boyd–Wong contractive relative to $f : X \to X$ with control
 $\psi$* if $\psi$ is a weak control function with $\psi(t) < t$ for all $t > 0$ and
 $d(T(x), T(y)) \le \psi(d(f(x), f(y)))$ for all $x, y \in X$. -/
+@[expose]
 def IsBoydWongContractiveWithRel (ψ : NNReal → NNReal) (T f : X → X) : Prop :=
   IsWeakControl ψ ∧ (∀ t : NNReal, 0 < t → ψ t < t) ∧
-    ∀ x y : X, dist (T x) (T y) ≤ (ψ (nndist (f x) (f y)) : ℝ)
+    ∀ x y : X, dist (T x) (T y) ≤ (ψ (nnDist (f x) (f y)) : ℝ)
 
 lemma isBoydWongContractiveWithRel_def (ψ : NNReal → NNReal) (T f : X → X) :
     IsBoydWongContractiveWithRel ψ T f =
       (IsWeakControl ψ ∧ (∀ t : NNReal, 0 < t → ψ t < t) ∧
-        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nndist (f x) (f y)) : ℝ)) := rfl
+        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nnDist (f x) (f y)) : ℝ)) := rfl
 
 @[grind =]
 theorem isBoydWongContractiveWithRel_iff :
     IsBoydWongContractiveWithRel ψ T f ↔
       IsWeakControl ψ ∧ (∀ t : NNReal, 0 < t → ψ t < t) ∧
-        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nndist (f x) (f y)) : ℝ) := Iff.rfl
+        ∀ x y : X, dist (T x) (T y) ≤ (ψ (nnDist (f x) (f y)) : ℝ) := Iff.rfl
 
 /-- A self-map $T : X \to X$ is *Boyd–Wong contractive relative to $f : X \to X$* if it is
 Boyd–Wong contractive relative to $f$ with respect to some control function $\psi$. -/
+@[expose]
 def IsBoydWongContractiveRel (T f : X → X) : Prop :=
   ∃ ψ : NNReal → NNReal, IsBoydWongContractiveWithRel ψ T f
 
@@ -694,6 +746,23 @@ theorem isBoydWongContractiveWithRel_id_iff :
 theorem isBoydWongContractiveRel_id_iff :
     IsBoydWongContractiveRel T id ↔ IsBoydWongContractive T := Iff.rfl
 
+/-- Every `Metric.IsBoydWongContractiveWith` map on a pseudometric space is an
+`IsBoydWongContraction` from `PaperLib.Topology.FixedPoint.BoydWong`. -/
+theorem IsBoydWongContractiveWith.isBoydWongContraction
+    (h : IsBoydWongContractiveWith ψ T) :
+    _root_.IsBoydWongContraction (fun r : ℝ ↦ (ψ r.toNNReal : ℝ)) T := by
+  refine ⟨⟨fun _ _ ↦ NNReal.coe_nonneg _, ?_, fun r hr ↦ ?_⟩, fun x y ↦ ?_⟩
+  · exact (NNReal.continuous_coe.comp
+      (h.1.continuous.comp continuous_real_toNNReal)).continuousOn
+  · have hlt : (ψ r.toNNReal : ℝ) < (r.toNNReal : ℝ) :=
+      NNReal.coe_lt_coe.mpr (h.2.1 r.toNNReal (Real.toNNReal_pos.mpr hr))
+    rwa [Real.coe_toNNReal r hr.le] at hlt
+  · have hnn : (dist x y).toNNReal = nnDist x y :=
+      NNReal.eq (by simp [Real.coe_toNNReal _ dist_nonneg])
+    dsimp only
+    rw [hnn]
+    exact h.2.2 x y
+
 /-- Every relative Boyd–Wong contraction with control $\psi$ is a relative weak contraction with
 control $\varphi(t) := t - \psi(t)$. -/
 theorem IsBoydWongContractiveWithRel.isWeaklyContractiveWithRel
@@ -706,9 +775,9 @@ theorem IsBoydWongContractiveWithRel.isWeaklyContractiveWithRel
     · exact le_of_lt (hlt t ht)
   refine ⟨⟨continuous_id.sub hψ.continuous, by simp [hψ.map_zero],
     fun t ht ↦ tsub_pos_of_lt (hlt t ht)⟩, fun x y ↦ ?_⟩
-  have hsub : ((nndist (f x) (f y) - ψ (nndist (f x) (f y)) : NNReal) : ℝ) =
-      dist (f x) (f y) - (ψ (nndist (f x) (f y)) : ℝ) := by
-    rw [NNReal.coe_sub (hle _), coe_nndist]
+  have hsub : ((nnDist (f x) (f y) - ψ (nnDist (f x) (f y)) : NNReal) : ℝ) =
+      dist (f x) (f y) - (ψ (nnDist (f x) (f y)) : ℝ) := by
+    rw [NNReal.coe_sub (hle _), coe_nnDist]
   rw [hsub, sub_sub_cancel]
   exact hineq x y
 
@@ -730,10 +799,12 @@ section BoydWongFixedPoint
 variable {X : Type*} [MetricSpace X] [CompleteSpace X] [Nonempty X] {T : X → X}
 
 /-- **Boyd–Wong Fixed-Point Theorem**: every Boyd–Wong contractive self-map on a nonempty complete
-metric space admits a unique fixed point. -/
+metric space admits a unique fixed point (delegated to `IsBoydWongContraction.existsUnique_fixedPt`
+in `PaperLib.Topology.FixedPoint.BoydWong`). -/
 theorem IsBoydWongContractive.existsUnique_fixedPt (h : IsBoydWongContractive T) :
     ∃! z : X, Function.IsFixedPt T z :=
-  h.isWeaklyContractive.existsUnique_fixedPt
+  let ⟨_, hψ⟩ := h
+  hψ.isBoydWongContraction.existsUnique_fixedPt
 
 end BoydWongFixedPoint
 
@@ -746,6 +817,7 @@ section Witnesses
 /-- The canonical rational nonlinear self-map $x \mapsto x / (1 + x)$ on $\mathbb{R}_{\ge 0}$,
 which is weakly contractive with control $t \mapsto t^2 / (1 + t)$ yet fails Banach's contraction
 condition for every constant $k < 1$. -/
+@[expose]
 noncomputable def nnrealFracMap (x : NNReal) : NNReal := x / (1 + x)
 
 lemma nnrealFracMap_def (x : NNReal) : nnrealFracMap x = x / (1 + x) := rfl
@@ -754,73 +826,36 @@ lemma nnrealFracMap_def (x : NNReal) : nnrealFracMap x = x / (1 + x) := rfl
 theorem nnrealFracMap_apply (x : NNReal) : nnrealFracMap x = x / (1 + x) := rfl
 
 /-- `Metric.nnrealFracMap` is weakly contractive on $\mathbb{R}_{\ge 0}$ with rational control
-$\varphi(t) = t^2 / (1 + t)$. -/
+$\varphi(t) = t^2 / (1 + t)$ (via `dist_rhoadesRationalMap_le`). -/
 theorem isWeaklyContractiveWith_nnrealFracMap :
     IsWeaklyContractiveWith (fun t : NNReal ↦ t ^ 2 / (1 + t)) nnrealFracMap := by
   refine ⟨isWeakControl_sq_div_one_add, fun x y ↦ ?_⟩
-  have hx0 : (0 : ℝ) ≤ (x : ℝ) := NNReal.coe_nonneg x
-  have hy0 : (0 : ℝ) ≤ (y : ℝ) := NNReal.coe_nonneg y
-  have hx1 : (0 : ℝ) < 1 + (x : ℝ) := by linarith
-  have hy1 : (0 : ℝ) < 1 + (y : ℝ) := by linarith
-  have hr : (0 : ℝ) ≤ dist x y := dist_nonneg
-  have hr1 : (0 : ℝ) < 1 + dist x y := by linarith
-  have hprod : 1 + dist x y ≤ (1 + (x : ℝ)) * (1 + (y : ℝ)) := by
-    have hxy : dist x y ≤ (x : ℝ) + (y : ℝ) := by
-      rw [NNReal.dist_eq, abs_le]
-      constructor <;> linarith
-    nlinarith
-  have hdiff : dist (nnrealFracMap x) (nnrealFracMap y) =
-      dist x y / ((1 + (x : ℝ)) * (1 + (y : ℝ))) := by
-    rw [NNReal.dist_eq, NNReal.dist_eq]
-    simp only [nnrealFracMap_apply, NNReal.coe_div, NNReal.coe_add, NNReal.coe_one]
-    have hsub : (x : ℝ) / (1 + (x : ℝ)) - (y : ℝ) / (1 + (y : ℝ)) =
-        ((x : ℝ) - (y : ℝ)) / ((1 + (x : ℝ)) * (1 + (y : ℝ))) := by
-      field_simp [hx1.ne', hy1.ne']
-      ring
-    rw [hsub, abs_div, abs_of_pos (mul_pos hx1 hy1)]
-  have hle_frac : dist (nnrealFracMap x) (nnrealFracMap y) ≤ dist x y / (1 + dist x y) := by
-    rw [hdiff]
-    exact div_le_div_of_nonneg_left hr hr1 hprod
-  have hcoe_φ : (((nndist x y) ^ 2 / (1 + nndist x y) : NNReal) : ℝ) =
+  let x' : Set.Ici (0 : ℝ) := ⟨x, x.val_nonneg⟩
+  let y' : Set.Ici (0 : ℝ) := ⟨y, y.val_nonneg⟩
+  have h := dist_rhoadesRationalMap_le x' y'
+  have hL : dist (nnrealFracMap x) (nnrealFracMap y) =
+      dist (rhoadesRationalMap x') (rhoadesRationalMap y') := by
+    rw [NNReal.dist_eq, Subtype.dist_eq, Real.dist_eq, coe_rhoadesRationalMap,
+      coe_rhoadesRationalMap, nnrealFracMap_apply, nnrealFracMap_apply]
+    simp only [NNReal.coe_div, NNReal.coe_add, NNReal.coe_one, x', y']
+  have hR : dist x' y' = dist x y := by rw [Subtype.dist_eq, Real.dist_eq, NNReal.dist_eq]
+  have hcoe : (((nnDist x y) ^ 2 / (1 + nnDist x y) : NNReal) : ℝ) =
       (dist x y) ^ 2 / (1 + dist x y) := by
-    simp only [NNReal.coe_div, NNReal.coe_pow, NNReal.coe_add, NNReal.coe_one, coe_nndist]
-  rw [hcoe_φ]
-  have hident : dist x y / (1 + dist x y) = dist x y - (dist x y) ^ 2 / (1 + dist x y) := by
-    field_simp [hr1.ne']
-    ring
-  linarith
+    simp only [NNReal.coe_div, NNReal.coe_pow, NNReal.coe_add, NNReal.coe_one, coe_nnDist]
+  rw [hL, hcoe, ← hR]
+  exact h
 
 /-- `Metric.nnrealFracMap` fails to be a Banach contraction (`ContractingWith k`) for every
-$k < 1$. -/
+$k < 1$ (via `not_dist_le_mul_rhoadesRationalMap`). -/
 theorem not_contractingWith_nnrealFracMap :
     ∀ k : NNReal, k < 1 → ¬ ContractingWith k nnrealFracMap := by
   intro k hk hcontr
-  have hk0 : (0 : ℝ) ≤ (k : ℝ) := NNReal.coe_nonneg k
-  have hk_real : (k : ℝ) < 1 := hk
-  have hx_pos : (0 : ℝ) < (1 - (k : ℝ)) / 2 := by linarith
-  let x : NNReal := ⟨(1 - (k : ℝ)) / 2, le_of_lt hx_pos⟩
-  have hx_val : (x : ℝ) = (1 - (k : ℝ)) / 2 := rfl
-  have hx0 : (0 : ℝ) ≤ (x : ℝ) := le_of_lt hx_pos
-  have h1x_pos : (0 : ℝ) < 1 + (x : ℝ) := by linarith
-  have hdist : dist (nnrealFracMap x) (nnrealFracMap 0) ≤ (k : ℝ) * dist x 0 :=
-    hcontr.2.dist_le_mul x 0
-  have h0 : nnrealFracMap 0 = 0 := by simp [nnrealFracMap_apply]
-  have hdist_x0 : dist x 0 = (x : ℝ) := by
-    rw [NNReal.dist_eq, NNReal.coe_zero, sub_zero, abs_of_nonneg hx0]
-  have hdist_fx0 : dist (nnrealFracMap x) 0 = (x : ℝ) / (1 + (x : ℝ)) := by
-    rw [NNReal.dist_eq, NNReal.coe_zero, sub_zero, nnrealFracMap_apply,
-      NNReal.coe_div, NNReal.coe_add, NNReal.coe_one,
-      abs_of_nonneg (div_nonneg hx0 (le_of_lt h1x_pos))]
-  rw [h0, hdist_fx0, hdist_x0] at hdist
-  have hmul : (x : ℝ) ≤ (k : ℝ) * (x : ℝ) * (1 + (x : ℝ)) := by
-    have h := (div_le_iff₀ h1x_pos).mp hdist
-    linarith
-  have h1le : (1 : ℝ) ≤ (k : ℝ) * (1 + (x : ℝ)) := by
-    nlinarith
-  have hlt1 : (k : ℝ) * (1 + (x : ℝ)) < 1 := by
-    rw [hx_val]
-    nlinarith
-  linarith
+  refine not_dist_le_mul_rhoadesRationalMap (k : ℝ) ⟨k.coe_nonneg, hk⟩ fun x y ↦ ?_
+  have h := hcontr.dist_le_mul x.val.toNNReal y.val.toNNReal
+  rw [NNReal.dist_eq, NNReal.dist_eq, nnrealFracMap_apply, nnrealFracMap_apply] at h
+  simpa only [Subtype.dist_eq, Real.dist_eq, coe_rhoadesRationalMap,
+    NNReal.coe_div, NNReal.coe_add, NNReal.coe_one,
+    Real.coe_toNNReal _ x.property, Real.coe_toNNReal _ y.property] using h
 
 /-- Translation sharpness: the unit shift $x \mapsto x + 1$ on $\mathbb{R}$ is not weakly
 contractive. -/
@@ -829,7 +864,7 @@ theorem not_isWeaklyContractive_add_one : ¬ IsWeaklyContractive (fun x : ℝ �
   have h01 := hineq 0 1
   have hdist01 : dist (0 : ℝ) 1 = 1 := by simp
   have hdist12 : dist ((0 : ℝ) + 1) ((1 : ℝ) + 1) = 1 := by simp
-  have hnndist01 : nndist (0 : ℝ) 1 = 1 := NNReal.eq hdist01
+  have hnndist01 : nnDist (0 : ℝ) 1 = 1 := NNReal.eq hdist01
   rw [hdist12, hdist01, hnndist01] at h01
   have h10 : (1 : NNReal) = 0 := hφ.eq_zero_of_le_sub h01
   exact one_ne_zero h10

@@ -40,6 +40,12 @@ operations, and positive and sharpness separation witnesses.
   `NeuralNetwork.ANN.addRelu`.
 - Witnesses: `NeuralNetwork.JumpANN.heaviside_realizable_jumpANN`,
   `NeuralNetwork.ANN.not_exists_ann_realize_heaviside`.
+
+## References
+
+* Davide Murari, Erik Jansson, Chris Budd OBE, Carola-Bibiane Schönlieb, *Learning
+  piecewise-smooth dynamical systems*, arXiv:2608.19785 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -90,11 +96,11 @@ theorem eventuallyEq_const_heaviside_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
 
 /-- `heaviside` restricts to a locally constant function on `{x : ℝ | x ≠ 0}`. -/
 theorem isLocallyConstant_heaviside_compl_zero :
-    IsLocallyConstant (fun x : {x : ℝ | x ≠ 0} ↦ heaviside x.1) := by
+    IsLocallyConstant (fun x : {x : ℝ | x ≠ 0} ↦ heaviside x.val) := by
   rw [IsLocallyConstant.iff_eventually_eq]
   intro x
   rw [nhds_subtype]
-  exact (eventuallyEq_const_heaviside_of_ne_zero x.2).comap Subtype.val
+  exact (eventuallyEq_const_heaviside_of_ne_zero x.property).comap Subtype.val
 
 /-- `heaviside` is discontinuous at `0`. -/
 theorem not_continuousAt_heaviside_zero : ¬ ContinuousAt heaviside 0 := by

@@ -22,9 +22,14 @@ for non-unital non-associative `R`-algebras (`NonAssocAlgebra`).
   `OrthogonalSum.eval`, `OrthogonalSum.internalEquiv`, `idealOrderIsoSet`,
   `jacobsonRadical_eq_bot_of_isInternal`, `hullKernelClosure_eq_self_of_isInternal`,
   `discreteTopology_maximalIdeal_of_isInternal`.
+
+## References
+
+* Andrey Mamontov, Sergey Shpectorov, Victor Zhelyabin, *Radicals in primitive axial algebras*,
+  arXiv:2602.11984 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped DirectSum NonUnitalAlgEquiv
 
@@ -33,7 +38,8 @@ namespace NonAssocAlgebra
 /-! ### 1. Bundled two-sided algebra ideals -/
 
 /-- Bundled two-sided `R`-algebra ideals of a non-unital non-associative `R`-algebra `A`. -/
-def Ideal (R A : Type*) [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A] : Type _ :=
+@[expose] def Ideal (R A : Type*) [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A] :
+    Type _ :=
   {I : Submodule R A // IsTwoSidedIdealSubmodule R I}
 
 /-- Unfolding characterization of `NonAssocAlgebra.Ideal`. -/
@@ -46,10 +52,10 @@ section Basic
 variable {R A B : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
   [NonUnitalNonAssocSemiring B] [Module R B]
 /-- Underlying `R`-submodule of a bundled two-sided `R`-algebra ideal. -/
-def toSubmodule (I : Ideal R A) : Submodule R A := I.1
+@[expose] def toSubmodule (I : Ideal R A) : Submodule R A := I.val
 
 /-- Unfolding characterization of `Ideal.toSubmodule`. -/
-theorem toSubmodule_def (I : Ideal R A) : I.toSubmodule = I.1 := rfl
+theorem toSubmodule_def (I : Ideal R A) : I.toSubmodule = I.val := rfl
 
 /-- `Ideal.toSubmodule` is injective. -/
 theorem toSubmodule_injective : Function.Injective (toSubmodule : Ideal R A → Submodule R A) :=
@@ -60,10 +66,13 @@ theorem toSubmodule_injective : Function.Injective (toSubmodule : Ideal R A → 
 
 /-- Two-sided ideal property of `I.toSubmodule`. -/
 theorem isTwoSidedIdealSubmodule_toSubmodule (I : Ideal R A) :
-    IsTwoSidedIdealSubmodule R I.toSubmodule := I.2
+    IsTwoSidedIdealSubmodule R I.toSubmodule := I.property
+
+/-- Coercion from `Ideal R A` to its underlying `Submodule R A`. -/
+instance (priority := 1) instCoeSubmodule : CoeOut (Ideal R A) (Submodule R A) := ⟨toSubmodule⟩
 
 /-- Construct a bundled `Ideal R A` from left and right multiplication absorption on `p`. -/
-def ofMulMem (p : Submodule R A) (hl : ∀ a, ∀ x ∈ p, a * x ∈ p)
+@[expose] def ofMulMem (p : Submodule R A) (hl : ∀ a, ∀ x ∈ p, a * x ∈ p)
     (hr : ∀ x ∈ p, ∀ a, x * a ∈ p) : Ideal R A :=
   ⟨p, (isTwoSidedIdealSubmodule_iff R p).mpr
     ⟨(isLeftIdealSubmodule_iff R p).mpr hl, (isRightIdealSubmodule_iff R p).mpr hr⟩⟩
@@ -95,11 +104,11 @@ theorem smul_mem (I : Ideal R A) (r : R) {x : A} (hx : x ∈ I) : r • x ∈ I 
 
 /-- Two-sided ideals absorb multiplication on the left by arbitrary elements of `A`. -/
 theorem mul_mem_left (I : Ideal R A) (a : A) {x : A} (hx : x ∈ I) : a * x ∈ I :=
-  ((isTwoSidedIdealSubmodule_iff R I.toSubmodule).mp I.2).1 a x hx
+  ((isTwoSidedIdealSubmodule_iff R I.toSubmodule).mp I.property).1 a x hx
 
 /-- Two-sided ideals absorb multiplication on the right by arbitrary elements of `A`. -/
 theorem mul_mem_right (I : Ideal R A) {x : A} (hx : x ∈ I) (a : A) : x * a ∈ I :=
-  ((isTwoSidedIdealSubmodule_iff R I.toSubmodule).mp I.2).2 x hx a
+  ((isTwoSidedIdealSubmodule_iff R I.toSubmodule).mp I.property).2 x hx a
 
 /-- `Ideal R A` forms a `NonUnitalSubsemiringClass` of `A`. -/
 instance instNonUnitalSubsemiringClass : NonUnitalSubsemiringClass (Ideal R A) A where
@@ -110,7 +119,7 @@ instance instSMulMemClass : SMulMemClass (Ideal R A) R A where
   smul_mem {I} r {_} hx := I.smul_mem r hx
 
 /-- Underlying non-unital `R`-subalgebra of a two-sided `R`-algebra ideal. -/
-def toNonUnitalSubalgebra (I : Ideal R A) : NonUnitalSubalgebra R A := .ofClass I
+@[expose] def toNonUnitalSubalgebra (I : Ideal R A) : NonUnitalSubalgebra R A := .ofClass I
 
 @[simp, grind =] theorem mem_toNonUnitalSubalgebra {I : Ideal R A} {x : A} :
     x ∈ I.toNonUnitalSubalgebra ↔ x ∈ I := .rfl
@@ -119,11 +128,13 @@ def toNonUnitalSubalgebra (I : Ideal R A) : NonUnitalSubalgebra R A := .ofClass 
     (I.toNonUnitalSubalgebra : Set A) = (I : Set A) := rfl
 
 /-- Non-unital non-associative semiring structure on `↥I` for `I : Ideal R A`. -/
-instance instNonUnitalNonAssocSemiringSubtype (I : Ideal R A) : NonUnitalNonAssocSemiring I :=
+instance instNonUnitalNonAssocSemiringSubtype (I : Ideal R A) :
+    NonUnitalNonAssocSemiring I :=
   inferInstance
 
 /-- `R`-module structure on `↥I` for `I : Ideal R A`. -/
-instance instModuleSubtype (I : Ideal R A) : Module R I := SMulMemClass.toModule' _ R R A I
+instance instModuleSubtype (I : Ideal R A) : Module R I :=
+  SMulMemClass.toModule' _ R R A I
 
 /-- Right scalar commutativity on `↥I` inherited from `A`. -/
 instance instSMulCommClassSubtype [SMulCommClass R A A] (I : Ideal R A) : SMulCommClass R I I where
@@ -134,7 +145,7 @@ instance instIsScalarTowerSubtype [IsScalarTower R A A] (I : Ideal R A) : IsScal
   smul_assoc r x y := Subtype.ext <| smul_assoc r (x : A) (y : A)
 
 /-- Canonical non-unital `R`-algebra inclusion `I →ₙₐ[R] A` of a two-sided ideal. -/
-def subtype (I : Ideal R A) : I →ₙₐ[R] A := NonUnitalSubalgebraClass.subtype I
+@[expose] def subtype (I : Ideal R A) : I →ₙₐ[R] A := NonUnitalSubalgebraClass.subtype I
 
 @[simp, grind =] theorem subtype_apply (I : Ideal R A) (x : I) : I.subtype x = (x : A) := rfl
 
@@ -172,7 +183,7 @@ instance instCompleteLattice : CompleteLattice (Ideal R A) where
     exact (ofMulMem _ (fun a ↦ absorb (a * ·) (mul_zero a) (mul_add a)
         fun I _ _ ↦ I.mul_mem_left a)
       fun x hx a ↦ absorb (· * a) (zero_mul a) (fun y z ↦ add_mul y z a)
-        (fun I _ _ hy ↦ I.mul_mem_right hy a) x hx).2⟩
+        (fun I _ _ hy ↦ I.mul_mem_right hy a) x hx).property⟩
   sInf S := ofMulMem (⨅ I ∈ S, I.toSubmodule)
     (fun a x hx ↦ by
       simp only [Submodule.mem_iInf, mem_toSubmodule] at hx ⊢
@@ -193,6 +204,9 @@ instance instCompleteLattice : CompleteLattice (Ideal R A) where
       show (⨅ J ∈ S, J.toSubmodule) ≤ I.toSubmodule from iInf₂_le I hI,
     fun K hI ↦ show K.toSubmodule ≤ ⨅ I ∈ S, I.toSubmodule from le_iInf₂ fun _ hJ ↦ hI hJ⟩
   le_top _ := le_top (a := Submodule.mk ..); bot_le _ := bot_le (a := Submodule.mk ..)
+
+/-- Default inhabited two-sided ideal `⊥`. -/
+instance instInhabited : Inhabited (Ideal R A) := ⟨⊥⟩
 
 @[simp, grind =] theorem toSubmodule_le_toSubmodule {I J : Ideal R A} :
     I.toSubmodule ≤ J.toSubmodule ↔ I ≤ J := .rfl
@@ -239,7 +253,7 @@ instance instCompleteLattice : CompleteLattice (Ideal R A) where
 
 variable (R) in
 /-- The two-sided `R`-algebra ideal generated by a subset `s ⊆ A`. -/
-def span (s : Set A) : Ideal R A := sInf {I : Ideal R A | s ⊆ I}
+@[expose] def span (s : Set A) : Ideal R A := sInf {I : Ideal R A | s ⊆ I}
 
 /-- Unfolding characterization of `Ideal.span`. -/
 theorem span_def (s : Set A) : Ideal.span R s = sInf {I : Ideal R A | s ⊆ I} := rfl
@@ -250,21 +264,45 @@ theorem subset_span {s : Set A} : s ⊆ Ideal.span R s := fun _ hx ↦ mem_sInf.
 @[simp, grind =] theorem span_le {s : Set A} {I : Ideal R A} : Ideal.span R s ≤ I ↔ s ⊆ I :=
   ⟨fun h ↦ subset_span.trans h, fun h ↦ sInf_le h⟩
 
+/-- Elimination principle for `x ∈ Ideal.span R s` by closure under `0`, `+`, scalar
+multiplication, and left/right multiplication in `A`. -/
+@[elab_as_elim]
+theorem span_induction {s : Set A} {p : ∀ x, x ∈ Ideal.span R s → Prop}
+    (mem : ∀ (x) (hx : x ∈ s), p x (subset_span hx))
+    (zero : p 0 (Ideal.span R s).zero_mem)
+    (add : ∀ x y hx hy, p x hx → p y hy → p (x + y) (add_mem hx hy))
+    (smul : ∀ (r : R) x hx, p x hx → p (r • x) ((Ideal.span R s).smul_mem r hx))
+    (mul_left : ∀ (a : A) x hx, p x hx → p (a * x) ((Ideal.span R s).mul_mem_left a hx))
+    (mul_right : ∀ x (b : A) hx, p x hx → p (x * b) ((Ideal.span R s).mul_mem_right hx b))
+    {x : A} (hx : x ∈ Ideal.span R s) : p x hx := by
+  let pSub : Submodule R A :=
+    { carrier := {y | ∃ hy : y ∈ Ideal.span R s, p y hy}
+      zero_mem' := ⟨(Ideal.span R s).zero_mem, zero⟩
+      add_mem' := fun ⟨hx₁, hp₁⟩ ⟨hx₂, hp₂⟩ ↦ ⟨add_mem hx₁ hx₂, add _ _ hx₁ hx₂ hp₁ hp₂⟩
+      smul_mem' := fun r {_} ⟨hx₁, hp₁⟩ ↦
+        ⟨(Ideal.span R s).smul_mem r hx₁, smul r _ hx₁ hp₁⟩ }
+  let J : Ideal R A := ofMulMem pSub
+    (fun a {_} ⟨hx₁, hp₁⟩ ↦ ⟨(Ideal.span R s).mul_mem_left a hx₁, mul_left a _ hx₁ hp₁⟩)
+    (fun {_} ⟨hx₁, hp₁⟩ b ↦ ⟨(Ideal.span R s).mul_mem_right hx₁ b, mul_right _ b hx₁ hp₁⟩)
+  have hle : Ideal.span R s ≤ J := span_le.mpr fun y hy ↦
+    show ∃ hy' : y ∈ Ideal.span R s, p y hy' from ⟨subset_span hy, mem y hy⟩
+  exact (show ∃ hx' : x ∈ Ideal.span R s, p x hx' from hle hx).2
+
 variable (R A) in
 /-- Galois insertion between `Ideal.span R` and coercion `Ideal R A → Set A`. -/
-def gi : GaloisInsertion (Ideal.span R : Set A → Ideal R A) SetLike.coe :=
+@[expose] def gi : GaloisInsertion (Ideal.span R : Set A → Ideal R A) SetLike.coe :=
   GaloisInsertion.monotoneIntro (fun _ _ h ↦ h) (fun _ _ h ↦ span_le.mpr (h.trans subset_span))
     (fun _ ↦ subset_span) fun _ ↦ le_antisymm (span_le.mpr Set.Subset.rfl) subset_span
 
 /-- Underlying `R`-linear map of a non-unital `R`-algebra homomorphism `f : A →ₙₐ[R] B`. -/
-def homToLinearMap (f : A →ₙₐ[R] B) : A →ₗ[R] B where
+@[expose] def homToLinearMap (f : A →ₙₐ[R] B) : A →ₗ[R] B where
   toFun := f; map_add' := map_add f; map_smul' := map_smul f
 
 @[simp, grind =] theorem homToLinearMap_apply (f : A →ₙₐ[R] B) (a : A) :
     homToLinearMap f a = f a := rfl
 
 /-- Pullback of a two-sided `R`-algebra ideal along `f : A →ₙₐ[R] B`. -/
-def comap (f : A →ₙₐ[R] B) (J : Ideal R B) : Ideal R A :=
+@[expose] def comap (f : A →ₙₐ[R] B) (J : Ideal R B) : Ideal R A :=
   ofMulMem (J.toSubmodule.comap (homToLinearMap f))
     (fun a x hx ↦ by change f (a * x) ∈ J; rw [map_mul]; exact J.mul_mem_left (f a) hx)
     fun x hx a ↦ by change f (x * a) ∈ J; rw [map_mul]; exact J.mul_mem_right hx (f a)
@@ -276,7 +314,8 @@ def comap (f : A →ₙₐ[R] B) (J : Ideal R B) : Ideal R A :=
     x ∈ J.comap f ↔ f x ∈ J := .rfl
 
 /-- Pushforward of a two-sided `R`-algebra ideal along a surjective `f : A →ₙₐ[R] B`. -/
-def mapOfSurjective {f : A →ₙₐ[R] B} (hf : Function.Surjective f) (I : Ideal R A) : Ideal R B :=
+@[expose] def mapOfSurjective {f : A →ₙₐ[R] B} (hf : Function.Surjective f) (I : Ideal R A) :
+    Ideal R B :=
   ofMulMem (I.toSubmodule.map (homToLinearMap f))
     (fun b _ hy ↦ by
       obtain ⟨a, rfl⟩ := hf b; rcases Submodule.mem_map.mp hy with ⟨x, hx, rfl⟩
@@ -293,7 +332,7 @@ def mapOfSurjective {f : A →ₙₐ[R] B} (hf : Function.Surjective f) (I : Ide
     {I : Ideal R A} {y : B} : y ∈ I.mapOfSurjective hf ↔ ∃ x ∈ I, f x = y := Submodule.mem_map
 
 /-- Two-sided ideal kernel of `f : A →ₙₐ[R] B`. -/
-def ker (f : A →ₙₐ[R] B) : Ideal R A := comap f ⊥
+@[expose] def ker (f : A →ₙₐ[R] B) : Ideal R A := comap f ⊥
 
 /-- Unfolding characterization of `Ideal.ker`. -/
 theorem ker_def (f : A →ₙₐ[R] B) : ker f = comap f ⊥ := rfl
@@ -311,6 +350,14 @@ variable {R A : Type*} [CommRing R]
 instance instNonUnitalSubringClass [NonUnitalNonAssocRing A] [Module R A] :
     NonUnitalSubringClass (Ideal R A) A :=
   { instNonUnitalSubsemiringClass with neg_mem {I _} hx := I.toSubmodule.neg_mem hx }
+
+/-- Two-sided ideals are closed under negation. -/
+theorem neg_mem [NonUnitalNonAssocRing A] [Module R A] {I : Ideal R A} {x : A} (hx : x ∈ I) :
+    -x ∈ I := I.toSubmodule.neg_mem hx
+
+/-- Two-sided ideals are closed under subtraction. -/
+theorem sub_mem [NonUnitalNonAssocRing A] [Module R A] {I : Ideal R A} {x y : A} (hx : x ∈ I)
+    (hy : y ∈ I) : x - y ∈ I := I.toSubmodule.sub_mem hx hy
 
 /-- Non-unital non-associative ring structure on `↥I` for `I : Ideal R A`. -/
 instance instNonUnitalNonAssocRingSubtype [NonUnitalNonAssocRing A] [Module R A]
@@ -334,7 +381,8 @@ section Quotient
 variable {R A B : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
   [NonUnitalNonAssocRing B] [Module R B]
 /-- Quotient of a non-associative `R`-algebra `A` by a two-sided `R`-algebra ideal `I`. -/
-instance instHasQuotient : HasQuotient A (Ideal R A) where Quotient I := A ⧸ I.toSubmodule
+instance instHasQuotient : HasQuotient A (Ideal R A) where
+  Quotient I := A ⧸ I.toSubmodule
 
 /-- Multiplication on `A ⧸ I` descending from `A` via two-sided ideal absorption. -/
 instance instMulQuotient (I : Ideal R A) : Mul (A ⧸ I) where
@@ -347,7 +395,8 @@ instance instMulQuotient (I : Ideal R A) : Mul (A ⧸ I) where
       exact I.add_mem (I.mul_mem_right hx' y₁) (I.mul_mem_left x₂ hy')
 
 /-- Non-unital non-associative ring structure on the quotient `A ⧸ I`. -/
-instance instNonUnitalNonAssocRingQuotient (I : Ideal R A) : NonUnitalNonAssocRing (A ⧸ I) where
+instance instNonUnitalNonAssocRingQuotient (I : Ideal R A) :
+    NonUnitalNonAssocRing (A ⧸ I) where
   __ := (inferInstance : AddCommGroup (A ⧸ I.toSubmodule))
   left_distrib := by rintro ⟨x⟩ ⟨y⟩ ⟨z⟩; exact congrArg _ (mul_add x y z)
   right_distrib := by rintro ⟨x⟩ ⟨y⟩ ⟨z⟩; exact congrArg _ (add_mul x y z)
@@ -369,7 +418,7 @@ instance instIsScalarTowerQuotient [IsScalarTower R A A] (I : Ideal R A) :
   smul_assoc r := by rintro ⟨x⟩ ⟨y⟩; exact congrArg _ (smul_assoc r x y)
 
 /-- Canonical quotient non-unital `R`-algebra homomorphism `A →ₙₐ[R] A ⧸ I`. -/
-def mkQ (I : Ideal R A) : A →ₙₐ[R] A ⧸ I where
+@[expose] def mkQ (I : Ideal R A) : A →ₙₐ[R] A ⧸ I where
   toFun := I.toSubmodule.mkQ; map_mul' _ _ := rfl; map_zero' := map_zero I.toSubmodule.mkQ
   map_add' := map_add I.toSubmodule.mkQ; map_smul' := map_smul I.toSubmodule.mkQ
 
@@ -391,7 +440,7 @@ theorem mkQ_surjective (I : Ideal R A) : Function.Surjective I.mkQ :=
   ext x; rw [mem_ker, mkQ_eq_zero_iff]
 
 /-- Universal lift of `f : A →ₙₐ[R] B` vanishing on `I` to `A ⧸ I →ₙₐ[R] B`. -/
-def liftQ (I : Ideal R A) (f : A →ₙₐ[R] B) (h : I ≤ ker f) : (A ⧸ I) →ₙₐ[R] B :=
+@[expose] def liftQ (I : Ideal R A) (f : A →ₙₐ[R] B) (h : I ≤ ker f) : (A ⧸ I) →ₙₐ[R] B :=
   let g := I.toSubmodule.liftQ (homToLinearMap f) (by rw [← toSubmodule_ker]; exact h)
   { toFun := g, map_zero' := map_zero g, map_add' := map_add g, map_smul' := map_smul g,
     map_mul' := by rintro ⟨x⟩ ⟨y⟩; exact map_mul f x y }
@@ -400,30 +449,31 @@ def liftQ (I : Ideal R A) (f : A →ₙₐ[R] B) (h : I ≤ ker f) : (A ⧸ I) �
     I.liftQ f h (I.mkQ x) = f x := rfl
 
 /-- Order isomorphism between ideals of `A` containing `I` and ideals of `A ⧸ I`. -/
-def quotientOrderIso (I : Ideal R A) : {J : Ideal R A // I ≤ J} ≃o Ideal R (A ⧸ I) where
-  toFun J := J.1.mapOfSurjective I.mkQ_surjective
+@[expose] def quotientOrderIso (I : Ideal R A) : {J : Ideal R A // I ≤ J} ≃o Ideal R (A ⧸ I) where
+  toFun J := J.val.mapOfSurjective I.mkQ_surjective
   invFun K := ⟨K.comap I.mkQ, fun x hx ↦ by
     rw [mem_comap, mkQ_eq_zero_iff.mpr hx]; exact K.zero_mem⟩
   left_inv J := by
-    ext x; change I.toSubmodule.mkQ x ∈ (J.1.mapOfSurjective I.mkQ_surjective).toSubmodule ↔ x ∈ J.1
+    ext x; change I.toSubmodule.mkQ x ∈ (J.val.mapOfSurjective I.mkQ_surjective).toSubmodule ↔
+        x ∈ J.val
     rw [toSubmodule_mapOfSurjective, homToLinearMap_mkQ, ← Submodule.mem_comap,
-      Submodule.comap_map_mkQ, sup_eq_right.mpr (toSubmodule_le_toSubmodule.mpr J.2),
+      Submodule.comap_map_mkQ, sup_eq_right.mpr (toSubmodule_le_toSubmodule.mpr J.property),
       mem_toSubmodule]
   right_inv K := by
     ext y; obtain ⟨x, rfl⟩ := I.mkQ_surjective y; simp only [mem_mapOfSurjective, mem_comap]
     exact ⟨fun ⟨z, hz, hzx⟩ ↦ hzx ▸ hz, fun hx ↦ ⟨x, hx, rfl⟩⟩
   map_rel_iff' {J₁ J₂} := by
-    change J₁.1.mapOfSurjective I.mkQ_surjective ≤ J₂.1.mapOfSurjective I.mkQ_surjective ↔
-      J₁.1 ≤ J₂.1
+    change J₁.val.mapOfSurjective I.mkQ_surjective ≤ J₂.val.mapOfSurjective I.mkQ_surjective ↔
+      J₁.val ≤ J₂.val
     refine ⟨fun h x hx ↦ ?_, fun h _ hy ↦ ?_⟩
     · rcases mem_mapOfSurjective.mp (h (mem_mapOfSurjective.mpr ⟨x, hx, rfl⟩)) with ⟨z, hz, hzx⟩
       have hxz : x - z ∈ I := mkQ_eq_zero_iff.mp (by rw [map_sub, hzx, sub_self])
-      simpa only [sub_add_cancel] using J₂.1.add_mem (J₂.2 hxz) hz
+      simpa only [sub_add_cancel] using J₂.val.add_mem (J₂.property hxz) hz
     · rcases mem_mapOfSurjective.mp hy with ⟨x, hx, rfl⟩
       exact mem_mapOfSurjective.mpr ⟨x, h hx, rfl⟩
 
 @[simp, grind =] theorem quotientOrderIso_apply (I : Ideal R A) (J : {J : Ideal R A // I ≤ J}) :
-    quotientOrderIso I J = J.1.mapOfSurjective I.mkQ_surjective := rfl
+    quotientOrderIso I J = J.val.mapOfSurjective I.mkQ_surjective := rfl
 
 @[simp, grind =] theorem quotientOrderIso_symm_apply_coe (I : Ideal R A) (K : Ideal R (A ⧸ I)) :
     ((quotientOrderIso I).symm K : Ideal R A) = K.comap I.mkQ := rfl
@@ -435,21 +485,22 @@ theorem mul_eq_zero_of_isCompl {I J : Ideal R A} (hIJ : IsCompl I.toSubmodule J.
   rwa [hIJ.inf_eq_bot, Submodule.mem_bot] at hmem
 
 /-- Direct-summand non-unital `R`-algebra isomorphism `(A ⧸ J) ≃ₙₐ[R] I` for `IsCompl`. -/
-noncomputable def quotientEquivOfIsCompl {I J : Ideal R A}
+@[expose] noncomputable def quotientEquivOfIsCompl {I J : Ideal R A}
     (hIJ : IsCompl I.toSubmodule J.toSubmodule) : (A ⧸ J) ≃ₙₐ[R] I :=
   let e := J.toSubmodule.quotientEquivOfIsCompl I.toSubmodule hIJ.symm
-  { toFun := fun u ↦ ⟨(e u).1, (e u).2⟩, invFun := fun x ↦ J.mkQ (x : A),
+  { toFun := fun u ↦ ⟨(e u).val, (e u).property⟩, invFun := fun x ↦ J.mkQ (x : A),
     left_inv := fun u ↦ e.symm_apply_apply u,
-    right_inv := fun x ↦ Subtype.ext <| congrArg Subtype.val (e.apply_symm_apply ⟨x.1, x.2⟩),
+    right_inv := fun x ↦ Subtype.ext <| congrArg Subtype.val
+        (e.apply_symm_apply ⟨x.val, x.property⟩),
     map_add' := fun u v ↦ Subtype.ext <| congrArg Subtype.val (map_add e u v),
     map_smul' := fun r u ↦ Subtype.ext <| congrArg Subtype.val (map_smul e r u),
     map_mul' := fun u v ↦ by
-      set x : I := ⟨(e u).1, (e u).2⟩; set y : I := ⟨(e v).1, (e v).2⟩
+      set x : I := ⟨(e u).val, (e u).property⟩; set y : I := ⟨(e v).val, (e v).property⟩
       rw [show u * v = J.mkQ ((x * y : I) : A) by
         rw [← (e.symm_apply_apply u : J.mkQ (x : A) = u),
           ← (e.symm_apply_apply v : J.mkQ (y : A) = v)]; rfl]
       exact Subtype.ext <| congrArg Subtype.val
-        (e.apply_symm_apply ⟨(x * y : I).1, (x * y : I).2⟩) }
+        (e.apply_symm_apply ⟨(x * y : I).val, (x * y : I).property⟩) }
 
 @[simp, grind =] theorem quotientEquivOfIsCompl_symm_apply {I J : Ideal R A}
     (hIJ : IsCompl I.toSubmodule J.toSubmodule) (x : I) :
@@ -461,7 +512,7 @@ noncomputable def quotientEquivOfIsCompl {I J : Ideal R A}
   (quotientEquivOfIsCompl hIJ).apply_symm_apply x
 
 /-- Pushing `K₀ : Ideal R I` of a complementary summand `I` along `I.subtype` yields an ideal. -/
-def liftOfIsCompl {I J : Ideal R A} (hIJ : IsCompl I.toSubmodule J.toSubmodule)
+@[expose] def liftOfIsCompl {I J : Ideal R A} (hIJ : IsCompl I.toSubmodule J.toSubmodule)
     (K₀ : Ideal R I) : Ideal R A :=
   ofMulMem (K₀.toSubmodule.map (homToLinearMap I.subtype))
     (fun a _ hz ↦ by
@@ -469,13 +520,14 @@ def liftOfIsCompl {I J : Ideal R A} (hIJ : IsCompl I.toSubmodule J.toSubmodule)
       rcases Submodule.mem_sup.mp (hIJ.sup_eq_top ▸ Submodule.mem_top : a ∈ _) with
         ⟨a₁, ha₁, a₂, ha₂, rfl⟩
       change (a₁ + a₂) * (x : A) ∈ _
-      rw [add_mul, mul_eq_zero_of_isCompl hIJ.symm ha₂ x.2, add_zero]
+      rw [add_mul, mul_eq_zero_of_isCompl hIJ.symm ha₂ x.property, add_zero]
       exact Submodule.mem_map.mpr ⟨⟨a₁, ha₁⟩ * x, K₀.mul_mem_left ⟨a₁, ha₁⟩ hx, rfl⟩)
     fun _ hz a ↦ by
       rcases Submodule.mem_map.mp hz with ⟨x, hx, rfl⟩
       rcases Submodule.mem_sup.mp (hIJ.sup_eq_top ▸ Submodule.mem_top : a ∈ _) with
         ⟨a₁, ha₁, a₂, ha₂, rfl⟩
-      change (x : A) * (a₁ + a₂) ∈ _; rw [mul_add, mul_eq_zero_of_isCompl hIJ x.2 ha₂, add_zero]
+      change (x : A) * (a₁ +
+          a₂) ∈ _; rw [mul_add, mul_eq_zero_of_isCompl hIJ x.property ha₂, add_zero]
       exact Submodule.mem_map.mpr ⟨x * ⟨a₁, ha₁⟩, K₀.mul_mem_right hx ⟨a₁, ha₁⟩, rfl⟩
 
 @[simp, grind =] theorem toSubmodule_liftOfIsCompl {I J : Ideal R A}
@@ -490,7 +542,7 @@ def liftOfIsCompl {I J : Ideal R A} (hIJ : IsCompl I.toSubmodule J.toSubmodule)
 /-- Every lifted ideal `liftOfIsCompl hIJ K₀` is contained in the summand `I`. -/
 theorem liftOfIsCompl_le {I J : Ideal R A} (hIJ : IsCompl I.toSubmodule J.toSubmodule)
     (K₀ : Ideal R I) : liftOfIsCompl hIJ K₀ ≤ I := by
-  intro z hz; rcases mem_liftOfIsCompl.mp hz with ⟨x, _, rfl⟩; exact x.2
+  intro z hz; rcases mem_liftOfIsCompl.mp hz with ⟨x, _, rfl⟩; exact x.property
 end Quotient
 
 section CommQuotient
@@ -514,7 +566,7 @@ end Ideal
 section DecomposableExplicit
 variable (R A : Type*) [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
 /-- `A` is decomposable if the supremum of all proper two-sided `R`-algebra ideals equals `⊤`. -/
-def IsDecomposable : Prop := (⨆ (I : Ideal R A) (_ : I < ⊤), I) = ⊤
+@[expose] def IsDecomposable : Prop := (⨆ (I : Ideal R A) (_ : I < ⊤), I) = ⊤
 
 /-- Unfolding characterization of `IsDecomposable`. -/
 theorem isDecomposable_def : IsDecomposable R A = ((⨆ (I : Ideal R A) (_ : I < ⊤), I) = ⊤) := rfl
@@ -523,7 +575,7 @@ theorem isDecomposable_def : IsDecomposable R A = ((⨆ (I : Ideal R A) (_ : I <
     IsDecomposable R A ↔ (⨆ (I : Ideal R A) (_ : I < ⊤), I) = ⊤ := .rfl
 
 /-- `A` is indecomposable if the supremum of its proper two-sided `R`-algebra ideals is `< ⊤`. -/
-def IsIndecomposable : Prop := ¬ IsDecomposable R A
+@[expose] def IsIndecomposable : Prop := ¬ IsDecomposable R A
 
 /-- Unfolding characterization of `IsIndecomposable`. -/
 theorem isIndecomposable_def : IsIndecomposable R A = ¬ IsDecomposable R A := rfl
@@ -536,7 +588,7 @@ end DecomposableExplicit
 section MaximalImplicit
 variable {R A : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
 /-- A two-sided `R`-algebra ideal `I` is maximal if it is a coatom in `Ideal R A`. -/
-def Ideal.IsMaximal (I : Ideal R A) : Prop := IsCoatom I
+@[expose] def Ideal.IsMaximal (I : Ideal R A) : Prop := IsCoatom I
 
 /-- Unfolding characterization of `Ideal.IsMaximal`. -/
 theorem Ideal.isMaximal_def (I : Ideal R A) : I.IsMaximal = IsCoatom I := rfl
@@ -565,7 +617,7 @@ theorem existsUnique_isMaximal_of_isIndecomposable (h : IsIndecomposable R A) :
 
 variable (R A) in
 /-- The type of maximal two-sided `R`-algebra ideals of `A`. -/
-def MaximalIdeal : Type _ := {I : Ideal R A // I.IsMaximal}
+@[expose] def MaximalIdeal : Type _ := {I : Ideal R A // I.IsMaximal}
 
 variable (R A) in
 /-- Unfolding characterization of `MaximalIdeal`. -/
@@ -573,7 +625,7 @@ theorem maximalIdeal_def : MaximalIdeal R A = {I : Ideal R A // I.IsMaximal} := 
 
 variable (R A) in
 /-- The Jacobson radical of `A`: intersection of all maximal two-sided `R`-algebra ideals. -/
-def jacobsonRadical : Ideal R A := sInf {I : Ideal R A | I.IsMaximal}
+@[expose] def jacobsonRadical : Ideal R A := sInf {I : Ideal R A | I.IsMaximal}
 
 variable (R A) in
 /-- Unfolding characterization of `jacobsonRadical`. -/
@@ -614,10 +666,10 @@ theorem Ideal.isSimple_quotient_of_isMaximal {I : Ideal R A} (hI : I.IsMaximal)
     exact ⟨I.mkQ x, I.mkQ y, by rw [← map_mul, ne_eq, Ideal.mkQ_eq_zero_iff]; exact hxy⟩
   · let K : Ideal R (A ⧸ I) := ⟨p, hp⟩; let J := (I.quotientOrderIso).symm K
     have hK : I.quotientOrderIso J = K := (I.quotientOrderIso).apply_symm_apply K
-    rcases eq_or_lt_of_le J.2 with hEq | hLt
+    rcases eq_or_lt_of_le J.property with hEq | hLt
     · left; rw [show J = ⟨I, le_rfl⟩ from Subtype.ext hEq.symm] at hK
       exact (congrArg Ideal.toSubmodule hK).symm.trans (quotientOrderIso_self_toSubmodule I)
-    · right; rw [show J = ⟨⊤, le_top⟩ from Subtype.ext (hI.2 J.1 hLt)] at hK
+    · right; rw [show J = ⟨⊤, le_top⟩ from Subtype.ext (hI.2 J.val hLt)] at hK
       exact (congrArg Ideal.toSubmodule hK).symm.trans (quotientOrderIso_top_toSubmodule I)
 
 /-- In a perfect `R`-algebra `A`, every proper ideal fails to contain some product `x * y`. -/
@@ -643,7 +695,7 @@ theorem Ideal.isMaximal_of_isSimple_quotient {I : Ideal R A} (hS : IsSimple R (A
   · rintro rfl; rcases hS.1 with ⟨u, v, huv⟩
     exact huv (Subsingleton.elim (α := A ⧸ (⊤ : Submodule R A)) (u * v) 0)
   · let K : Ideal R (A ⧸ I) := I.quotientOrderIso ⟨J, hIJ.le⟩
-    rcases hS.2 K.toSubmodule K.2 with hbot | htop
+    rcases hS.2 K.toSubmodule K.property with hbot | htop
     · have hK : K = I.quotientOrderIso ⟨I, le_rfl⟩ :=
         Ideal.toSubmodule_injective (hbot.trans (quotientOrderIso_self_toSubmodule I).symm)
       exact (hIJ.ne' (congrArg Subtype.val ((I.quotientOrderIso).injective hK))).elim
@@ -657,7 +709,8 @@ theorem Ideal.isSimple_quotient_iff_isMaximal_of_isPerfect (hperf : IsPerfect R 
   ⟨I.isMaximal_of_isSimple_quotient, I.isSimple_quotient_of_isMaximal_of_isPerfect hperf⟩
 
 /-- Top element `⟨⊤, le_top⟩` on the upper set `{J : Ideal R A // I₀ ≤ J}`. -/
-instance Ideal.instOrderTopSubtypeGe (I₀ : Ideal R A) : OrderTop {J : Ideal R A // I₀ ≤ J} where
+instance Ideal.instOrderTopSubtypeGe (I₀ : Ideal R A) :
+    OrderTop {J : Ideal R A // I₀ ≤ J} where
   top := ⟨⊤, le_top⟩; le_top _ := le_top (a := Submodule.mk ..)
 
 /-- `I₀.quotientOrderIso` preserves and reflects maximality of ideals containing `I₀`. -/
@@ -667,27 +720,28 @@ theorem Ideal.isMaximal_quotientOrderIso_iff {I₀ I : Ideal R A} (hI₀ : I₀ 
     Ideal.isMaximal_iff]
   exact ⟨fun ⟨hne, hm⟩ ↦ ⟨fun h ↦ hne (Subtype.ext h),
       fun J hJ ↦ congrArg Subtype.val (hm ⟨J, hI₀.trans hJ.le⟩ hJ)⟩,
-    fun ⟨hne, hm⟩ ↦ ⟨fun h ↦ hne (congrArg Subtype.val h), fun J hJ ↦ Subtype.ext (hm J.1 hJ)⟩⟩
+    fun ⟨hne, hm⟩ ↦ ⟨fun h ↦ hne (congrArg Subtype.val h), fun J hJ ↦ Subtype.ext (hm J.val hJ)⟩⟩
 
 /-- Canonical bijection between maximal ideals of `A` and of `A ⧸ jacobsonRadical R A`. -/
-def maximalIdealQuotientEquiv :
+@[expose] def maximalIdealQuotientEquiv :
     MaximalIdeal R A ≃ MaximalIdeal R (A ⧸ jacobsonRadical R A) :=
   let J₀ := jacobsonRadical R A; let e := J₀.quotientOrderIso
-  { toFun := fun M ↦ ⟨e ⟨M.1, jacobsonRadical_le_of_isMaximal M.2⟩,
-      (Ideal.isMaximal_quotientOrderIso_iff _).mpr M.2⟩
-    invFun := fun N ↦ ⟨(e.symm N.1).1, (Ideal.isMaximal_quotientOrderIso_iff (e.symm N.1).2).mp
-      (by rw [e.apply_symm_apply]; exact N.2)⟩
-    left_inv := fun M ↦ Subtype.ext (congrArg (fun x : {J : Ideal R A // J₀ ≤ J} ↦ x.1)
-      (e.symm_apply_apply ⟨M.1, jacobsonRadical_le_of_isMaximal M.2⟩))
-    right_inv := fun N ↦ Subtype.ext (e.apply_symm_apply N.1) }
+  { toFun := fun M ↦ ⟨e ⟨M.val, jacobsonRadical_le_of_isMaximal M.property⟩,
+      (Ideal.isMaximal_quotientOrderIso_iff _).mpr M.property⟩
+    invFun := fun N ↦ ⟨(e.symm N.val).val, (Ideal.isMaximal_quotientOrderIso_iff
+        (e.symm N.val).property).mp
+      (by rw [e.apply_symm_apply]; exact N.property)⟩
+    left_inv := fun M ↦ Subtype.ext (congrArg (fun x : {J : Ideal R A // J₀ ≤ J} ↦ x.val)
+      (e.symm_apply_apply ⟨M.val, jacobsonRadical_le_of_isMaximal M.property⟩))
+    right_inv := fun N ↦ Subtype.ext (e.apply_symm_apply N.val) }
 
 @[simp, grind =] theorem maximalIdealQuotientEquiv_apply_val (M : MaximalIdeal R A) :
-    (maximalIdealQuotientEquiv M).1 =
-      M.1.mapOfSurjective (jacobsonRadical R A).mkQ_surjective := rfl
+    (maximalIdealQuotientEquiv M).val =
+      M.val.mapOfSurjective (jacobsonRadical R A).mkQ_surjective := rfl
 
 @[simp, grind =] theorem maximalIdealQuotientEquiv_symm_apply_val
     (N : MaximalIdeal R (A ⧸ jacobsonRadical R A)) :
-    (maximalIdealQuotientEquiv.symm N).1 = N.1.comap (jacobsonRadical R A).mkQ := rfl
+    (maximalIdealQuotientEquiv.symm N).val = N.val.comap (jacobsonRadical R A).mkQ := rfl
 
 /-- Quotienting `A` by `jacobsonRadical R A` kills the Jacobson radical. -/
 theorem jacobsonRadical_quotient_eq_bot :
@@ -695,24 +749,24 @@ theorem jacobsonRadical_quotient_eq_bot :
   refine le_bot_iff.mp fun y hy ↦ ?_; obtain ⟨x, rfl⟩ := (jacobsonRadical R A).mkQ_surjective y
   rw [Ideal.mem_bot, Ideal.mkQ_eq_zero_iff, jacobsonRadical_def, Ideal.mem_sInf]; intro I hI
   let N := maximalIdealQuotientEquiv ⟨I, hI⟩
-  have hEq : N.1.comap (jacobsonRadical R A).mkQ = I := by
+  have hEq : N.val.comap (jacobsonRadical R A).mkQ = I := by
     simpa [maximalIdealQuotientEquiv_symm_apply_val] using
       congrArg Subtype.val (maximalIdealQuotientEquiv.symm_apply_apply ⟨I, hI⟩)
-  exact hEq ▸ Ideal.mem_comap.mpr (jacobsonRadical_le_of_isMaximal N.2 hy)
+  exact hEq ▸ Ideal.mem_comap.mpr (jacobsonRadical_le_of_isMaximal N.property hy)
 end MaximalQuotientAndRadical
 
 section HullKernel
 variable {R A : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
 /-- Hull-kernel closure of `S ⊆ MaximalIdeal R A`: maximal ideals containing `⨅ I ∈ S, I.1`. -/
-def hullKernelClosure (S : Set (MaximalIdeal R A)) : Set (MaximalIdeal R A) :=
-  {J | (⨅ I ∈ S, I.1) ≤ J.1}
+@[expose] def hullKernelClosure (S : Set (MaximalIdeal R A)) : Set (MaximalIdeal R A) :=
+  {J | (⨅ I ∈ S, I.val) ≤ J.val}
 
 /-- Unfolding characterization of `hullKernelClosure`. -/
 theorem hullKernelClosure_def (S : Set (MaximalIdeal R A)) :
-    hullKernelClosure S = {J | (⨅ I ∈ S, I.1) ≤ J.1} := rfl
+    hullKernelClosure S = {J | (⨅ I ∈ S, I.val) ≤ J.val} := rfl
 
 @[simp, grind =] theorem mem_hullKernelClosure_iff {S : Set (MaximalIdeal R A)}
-    {J : MaximalIdeal R A} : J ∈ hullKernelClosure S ↔ (⨅ I ∈ S, I.1) ≤ J.1 := .rfl
+    {J : MaximalIdeal R A} : J ∈ hullKernelClosure S ↔ (⨅ I ∈ S, I.val) ≤ J.val := .rfl
 
 /-- Every set of maximal ideals is contained in its hull-kernel closure. -/
 theorem subset_hullKernelClosure (S : Set (MaximalIdeal R A)) : S ⊆ hullKernelClosure S :=
@@ -725,7 +779,7 @@ theorem subset_hullKernelClosure (S : Set (MaximalIdeal R A)) : S ⊆ hullKernel
 
 @[simp, grind =] theorem hullKernelClosure_empty :
     hullKernelClosure (∅ : Set (MaximalIdeal R A)) = ∅ := by
-  ext J; simp [Ideal.IsMaximal.ne_top J.2]
+  ext J; simp [Ideal.IsMaximal.ne_top J.property]
 
 @[simp, grind =] theorem hullKernelClosure_univ :
     hullKernelClosure (Set.univ : Set (MaximalIdeal R A)) = Set.univ :=
@@ -735,7 +789,7 @@ theorem subset_hullKernelClosure (S : Set (MaximalIdeal R A)) : S ⊆ hullKernel
     hullKernelClosure (hullKernelClosure S) = hullKernelClosure S := by
   refine Set.Subset.antisymm (fun J hJ ↦ ?_) (subset_hullKernelClosure (hullKernelClosure S))
   rw [mem_hullKernelClosure_iff] at hJ ⊢
-  have hle : (⨅ I ∈ S, I.1) ≤ ⨅ K ∈ hullKernelClosure S, K.1 :=
+  have hle : (⨅ I ∈ S, I.val) ≤ ⨅ K ∈ hullKernelClosure S, K.val :=
     le_iInf₂ fun K hK ↦ mem_hullKernelClosure_iff.mp hK
   exact hle.trans hJ
 
@@ -748,23 +802,23 @@ theorem hullKernelClosure_union (hA : IsPerfect R A) (S₁ S₂ : Set (MaximalId
   rw [mem_hullKernelClosure_iff, iInf_union] at hJ
   rw [Set.mem_union, mem_hullKernelClosure_iff, mem_hullKernelClosure_iff]
   by_contra hnot; push Not at hnot
-  set K₁ : Ideal R A := ⨅ I ∈ S₁, I.1; set K₂ : Ideal R A := ⨅ I ∈ S₂, I.1
-  have htop₁ : K₁.toSubmodule ⊔ J.1.toSubmodule = ⊤ := by
+  set K₁ : Ideal R A := ⨅ I ∈ S₁, I.val; set K₂ : Ideal R A := ⨅ I ∈ S₂, I.val
+  have htop₁ : K₁.toSubmodule ⊔ J.val.toSubmodule = ⊤ := by
     simpa only [← Ideal.toSubmodule_sup, Ideal.toSubmodule_top] using congrArg Ideal.toSubmodule
-      (J.2.2 _ (lt_of_le_of_ne le_sup_right fun h ↦ hnot.1 (le_sup_left.trans h.symm.le)))
-  have htop₂ : K₂.toSubmodule ⊔ J.1.toSubmodule = ⊤ := by
+      (J.property.2 _ (lt_of_le_of_ne le_sup_right fun h ↦ hnot.1 (le_sup_left.trans h.symm.le)))
+  have htop₂ : K₂.toSubmodule ⊔ J.val.toSubmodule = ⊤ := by
     simpa only [← Ideal.toSubmodule_sup, Ideal.toSubmodule_top] using congrArg Ideal.toSubmodule
-      (J.2.2 _ (lt_of_le_of_ne le_sup_right fun h ↦ hnot.2 (le_sup_left.trans h.symm.le)))
-  have hsq : squareSubmodule R A ≤ J.1.toSubmodule := by
+      (J.property.2 _ (lt_of_le_of_ne le_sup_right fun h ↦ hnot.2 (le_sup_left.trans h.symm.le)))
+  have hsq : squareSubmodule R A ≤ J.val.toSubmodule := by
     rw [squareSubmodule_def, mulSubmodule_le_iff]; intro a _ b _
     rcases Submodule.mem_sup.mp (htop₁ ▸ Submodule.mem_top : a ∈ _) with ⟨u₁, hu₁, j₁, hj₁, rfl⟩
     rcases Submodule.mem_sup.mp (htop₂ ▸ Submodule.mem_top : b ∈ _) with ⟨u₂, hu₂, j₂, hj₂, rfl⟩
     rw [add_mul, mul_add, mul_add]
-    have hu : u₁ * u₂ ∈ J.1 := hJ ⟨K₁.mul_mem_right hu₁ u₂, K₂.mul_mem_left u₁ hu₂⟩
-    exact J.1.add_mem (J.1.add_mem hu (J.1.mul_mem_left u₁ hj₂))
-      (J.1.add_mem (J.1.mul_mem_right hj₁ u₂) (J.1.mul_mem_right hj₁ j₂))
+    have hu : u₁ * u₂ ∈ J.val := hJ ⟨K₁.mul_mem_right hu₁ u₂, K₂.mul_mem_left u₁ hu₂⟩
+    exact J.val.add_mem (J.val.add_mem hu (J.val.mul_mem_left u₁ hj₂))
+      (J.val.add_mem (J.val.mul_mem_right hj₁ u₂) (J.val.mul_mem_right hj₁ j₂))
   rw [(isPerfect_iff R A).mp hA, top_le_iff, ← Ideal.toSubmodule_top, Ideal.toSubmodule_inj] at hsq
-  exact Ideal.IsMaximal.ne_top J.2 hsq
+  exact Ideal.IsMaximal.ne_top J.property hsq
 
 /-- The hull-kernel (Jacobson) topology on `MaximalIdeal R A`. -/
 instance instTopologicalSpaceMaximalIdeal : TopologicalSpace (MaximalIdeal R A) :=
@@ -809,7 +863,7 @@ end HullKernel
 section HullKernelQuotient
 variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
 private theorem mkQ_mem_maximalIdealQuotientEquiv_iff (I : MaximalIdeal R A) (a : A) :
-    (jacobsonRadical R A).mkQ a ∈ (maximalIdealQuotientEquiv I).1 ↔ a ∈ I.1 := by
+    (jacobsonRadical R A).mkQ a ∈ (maximalIdealQuotientEquiv I).val ↔ a ∈ I.val := by
   rw [← Ideal.mem_comap]
   have hval := congrArg Subtype.val (maximalIdealQuotientEquiv.symm_apply_apply I)
   rw [maximalIdealQuotientEquiv_symm_apply_val] at hval; rw [hval]
@@ -818,11 +872,11 @@ private theorem mem_hullKernelClosure_quotient_iff (S : Set (MaximalIdeal R A))
     (M : MaximalIdeal R A) :
     maximalIdealQuotientEquiv M ∈ hullKernelClosure (maximalIdealQuotientEquiv '' S) ↔
       M ∈ hullKernelClosure S := by
-  simp only [mem_hullKernelClosure_iff, IsConcreteLE.le_iff, Ideal.mem_iInf, Set.forall_mem_image,
+  simp only [mem_hullKernelClosure_iff, le_iff_mem_imp_mem, Ideal.mem_iInf, Set.forall_mem_image,
     (jacobsonRadical R A).mkQ_surjective.forall, mkQ_mem_maximalIdealQuotientEquiv_iff]
 
 /-- `maximalIdealQuotientEquiv` is a homeomorphism for the hull-kernel topologies. -/
-def maximalIdealQuotientHomeomorph :
+@[expose] def maximalIdealQuotientHomeomorph :
     MaximalIdeal R A ≃ₜ MaximalIdeal R (A ⧸ jacobsonRadical R A) where
   toEquiv := maximalIdealQuotientEquiv
   continuous_toFun := continuous_generateFrom_iff.mpr fun V hV ↦ by
@@ -889,7 +943,8 @@ end Zero
 section AddZero
 variable [∀ j, AddZeroClass (A j)]
 /-- Coordinatewise addition on `OrthogonalSum J A`. -/
-instance instAdd : Add (OrthogonalSum J A) := ⟨fun x y ↦ ⟨x.toDFinsupp + y.toDFinsupp⟩⟩
+instance instAdd : Add (OrthogonalSum J A) :=
+  ⟨fun x y ↦ ⟨x.toDFinsupp + y.toDFinsupp⟩⟩
 
 @[simp, grind =] theorem toDFinsupp_add (x y : OrthogonalSum J A) :
     (x + y).toDFinsupp = x.toDFinsupp + y.toDFinsupp := rfl
@@ -900,7 +955,8 @@ variable [∀ j, AddGroup (A j)]
 instance instNeg : Neg (OrthogonalSum J A) := ⟨fun x ↦ ⟨-x.toDFinsupp⟩⟩
 
 /-- Coordinatewise subtraction on `OrthogonalSum J A`. -/
-instance instSub : Sub (OrthogonalSum J A) := ⟨fun x y ↦ ⟨x.toDFinsupp - y.toDFinsupp⟩⟩
+instance instSub : Sub (OrthogonalSum J A) :=
+  ⟨fun x y ↦ ⟨x.toDFinsupp - y.toDFinsupp⟩⟩
 
 @[simp, grind =] theorem toDFinsupp_neg (x : OrthogonalSum J A) :
     (-x).toDFinsupp = -x.toDFinsupp := rfl
@@ -929,11 +985,13 @@ instance instIsScalarTower [∀ j, SMulZeroClass R (A j)] [∀ j, IsScalarTower 
   smul_assoc r x y := by ext j; exact smul_assoc r (x.toDFinsupp j) (y.toDFinsupp j)
 end MulZero
 /-- Additive commutative monoid structure on `OrthogonalSum J A`. -/
-instance instAddCommMonoid [∀ j, AddCommMonoid (A j)] : AddCommMonoid (OrthogonalSum J A) :=
+instance instAddCommMonoid [∀ j, AddCommMonoid (A j)] :
+    AddCommMonoid (OrthogonalSum J A) :=
   toDFinsupp_injective.addCommMonoid toDFinsupp rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Additive commutative group structure on `OrthogonalSum J A`. -/
-instance instAddCommGroup [∀ j, AddCommGroup (A j)] : AddCommGroup (OrthogonalSum J A) :=
+instance instAddCommGroup [∀ j, AddCommGroup (A j)] :
+    AddCommGroup (OrthogonalSum J A) :=
   toDFinsupp_injective.addCommGroup toDFinsupp rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
@@ -967,7 +1025,7 @@ variable {R J : Type*} {A : J → Type*} [Semiring R]
   [∀ j, NonUnitalNonAssocSemiring (A j)] [∀ j, Module R (A j)]
 variable (R) in
 /-- Canonical `j`-th coordinate evaluation `OrthogonalSum J A →ₙₐ[R] A j`. -/
-def eval (j : J) : OrthogonalSum J A →ₙₐ[R] A j where
+@[expose] def eval (j : J) : OrthogonalSum J A →ₙₐ[R] A j where
   toFun x := x.toDFinsupp j
   map_mul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
@@ -977,7 +1035,7 @@ section Decidable
 variable [DecidableEq J]
 variable (R) in
 /-- Canonical `j`-th coordinate embedding `A j →ₙₐ[R] OrthogonalSum J A`. -/
-def single (j : J) : A j →ₙₐ[R] OrthogonalSum J A where
+@[expose] def single (j : J) : A j →ₙₐ[R] OrthogonalSum J A where
   toFun a := ⟨DFinsupp.single j a⟩
   map_mul' a b := OrthogonalSum.ext <|
     (DFinsupp.zipWith_single_single (fun _ u v ↦ u * v) (fun _ ↦ zero_mul 0) a b).symm
@@ -1020,20 +1078,22 @@ theorem mul_eq_zero_of_isInternal_of_ne {I : C → Ideal R A}
     ⟨(I c).mul_mem_right hx y, (I c').mul_mem_left x hy⟩)
 
 /-- `R`-linear equivalence between `OrthogonalSum` and `DirectSum` of ideal carriers. -/
-def toDirectSumLinearEquiv (I : C → Ideal R A) :
+@[expose] def toDirectSumLinearEquiv (I : C → Ideal R A) :
     OrthogonalSum C (fun c ↦ ↥(I c)) ≃ₗ[R] ⨁ c, ↥(I c).toSubmodule :=
-  { toFun := fun x ↦ DFinsupp.mapRange (fun c (y : ↥(I c)) ↦ (⟨y.1, y.2⟩ : ↥(I c).toSubmodule))
+  { toFun := fun x ↦ DFinsupp.mapRange (fun c (y : ↥(I c)) ↦
+      (⟨y.val, y.property⟩ : ↥(I c).toSubmodule))
       (fun _ ↦ rfl) x.toDFinsupp
-    invFun := fun f ↦ ⟨DFinsupp.mapRange (fun c (y : ↥(I c).toSubmodule) ↦ (⟨y.1, y.2⟩ : ↥(I c)))
+    invFun := fun f ↦ ⟨DFinsupp.mapRange (fun c (y : ↥(I c).toSubmodule) ↦
+        (⟨y.val, y.property⟩ : ↥(I c)))
       (fun _ ↦ rfl) f⟩
     left_inv := fun _ ↦ by ext; rfl, right_inv := fun _ ↦ by ext; rfl
     map_add' := fun _ _ ↦ by ext; rfl, map_smul' := fun _ _ ↦ by ext; rfl }
 
 @[simp, grind =] theorem toDirectSumLinearEquiv_single (I : C → Ideal R A) (c : C) (x : ↥(I c)) :
     toDirectSumLinearEquiv I (single R c x) =
-      DirectSum.of (fun c ↦ ↥(I c).toSubmodule) c ⟨x.1, x.2⟩ := by
+      DirectSum.of (fun c ↦ ↥(I c).toSubmodule) c ⟨x.val, x.property⟩ := by
   refine DFinsupp.ext fun d ↦ ?_
-  change (DFinsupp.mapRange (fun c (y : ↥(I c)) ↦ (⟨y.1, y.2⟩ : ↥(I c).toSubmodule))
+  change (DFinsupp.mapRange (fun c (y : ↥(I c)) ↦ (⟨y.val, y.property⟩ : ↥(I c).toSubmodule))
     (fun _ ↦ rfl) (DFinsupp.single c x)) d = _
   rw [DFinsupp.mapRange_apply, DirectSum.of, DFinsupp.singleAddHom_apply, DFinsupp.single_apply,
     DFinsupp.single_apply]
@@ -1041,7 +1101,7 @@ def toDirectSumLinearEquiv (I : C → Ideal R A) :
 
 /-- Canonical non-unital `R`-algebra isomorphism `OrthogonalSum C (fun c ↦ ↥(I c)) ≃ₙₐ[R] A`
 for an internal direct sum `I : C → Ideal R A` of two-sided ideals. -/
-noncomputable def internalEquiv {I : C → Ideal R A}
+@[expose] noncomputable def internalEquiv {I : C → Ideal R A}
     (hI : DirectSum.IsInternal fun c ↦ (I c).toSubmodule) :
     OrthogonalSum C (fun c ↦ ↥(I c)) ≃ₙₐ[R] A :=
   let e := (toDirectSumLinearEquiv I).trans
@@ -1067,7 +1127,7 @@ noncomputable def internalEquiv {I : C → Ideal R A}
           by_cases hcc : c = c'
           · subst hcc; rw [single_mul_single_same, he, he, he]; rfl
           · rw [single_mul_single_of_ne hcc, map_zero, he, he,
-              mul_eq_zero_of_isInternal_of_ne hI hcc x.2 y.2] }
+              mul_eq_zero_of_isInternal_of_ne hI hcc x.property y.property] }
 
 @[simp, grind =] theorem internalEquiv_single {I : C → Ideal R A}
     (hI : DirectSum.IsInternal fun c ↦ (I c).toSubmodule) (c : C) (x : ↥(I c)) :
@@ -1116,7 +1176,7 @@ theorem IsSimple.annihilator_eq_bot {R B : Type*} [CommSemiring R] [NonUnitalNon
   rw [isSimple_iff, isNonZeroMul_iff] at hB
   have hAnn := (Ideal.ofMulMem (annihilator R B)
     (fun b x hx ↦ by rw [(mem_annihilator_iff.mp hx b).2]; exact (annihilator R B).zero_mem)
-    fun x hx b ↦ by rw [(mem_annihilator_iff.mp hx b).1]; exact (annihilator R B).zero_mem).2
+    fun x hx b ↦ by rw [(mem_annihilator_iff.mp hx b).1]; exact (annihilator R B).zero_mem).property
   refine (hB.2 (annihilator R B) hAnn).elim id fun htop ↦ ?_
   rcases hB.1 with ⟨x, y, hxy⟩
   exact (hxy ((mem_annihilator_iff.mp (htop ▸ Submodule.mem_top : x ∈ _) y).1)).elim
@@ -1125,7 +1185,7 @@ private theorem inf_eq_bot_or_le_of_isSimple_ideal {R A : Type*} [CommRing R]
     [NonUnitalNonAssocRing A] [Module R A] {J U : Ideal R A} (hJ : IsSimple R ↥J) :
     J ⊓ U = ⊥ ∨ J ≤ U := by
   rw [isSimple_iff] at hJ; let K₀ : Ideal R ↥J := U.comap J.subtype
-  rcases hJ.2 K₀.toSubmodule K₀.2 with hbot | htop
+  rcases hJ.2 K₀.toSubmodule K₀.property with hbot | htop
   · left; ext x; rw [Ideal.mem_inf, Ideal.mem_bot]
     refine ⟨fun ⟨hxJ, hxU⟩ ↦ ?_, fun hx ↦ hx ▸ ⟨J.zero_mem, U.zero_mem⟩⟩
     have hmem : (⟨x, hxJ⟩ : ↥J) ∈ K₀.toSubmodule :=
@@ -1147,14 +1207,14 @@ theorem biSup_le_eq_self_of_isInternal (hI : DirectSum.IsInternal fun c ↦ (I c
     refine (inf_eq_bot_or_le_of_isSimple_ideal (U := U) (hS c)).elim (fun hbot ↦ (hne ?_).elim) id
     have hann : w.toDFinsupp c ∈ annihilator R ↥(I c) := mem_annihilator_iff.mpr fun z ↦ by
       have huz : u * (z : A) = 0 := Ideal.mem_bot.mp
-        (hbot ▸ Ideal.mem_inf.mpr ⟨(I c).mul_mem_left u z.2, U.mul_mem_right hu (z : A)⟩)
+        (hbot ▸ Ideal.mem_inf.mpr ⟨(I c).mul_mem_left u z.property, U.mul_mem_right hu (z : A)⟩)
       have hzu : (z : A) * u = 0 := Ideal.mem_bot.mp
-        (hbot ▸ Ideal.mem_inf.mpr ⟨(I c).mul_mem_right z.2 u, U.mul_mem_left (z : A) hu⟩)
+        (hbot ▸ Ideal.mem_inf.mpr ⟨(I c).mul_mem_right z.property u, U.mul_mem_left (z : A) hu⟩)
       have h₁ := congrArg (fun a ↦ ((OrthogonalSum.internalEquiv hI).symm a).toDFinsupp c) huz
       have h₂ := congrArg (fun a ↦ ((OrthogonalSum.internalEquiv hI).symm a).toDFinsupp c) hzu
       simp only [map_mul, map_zero, OrthogonalSum.toDFinsupp_mul_apply,
         OrthogonalSum.toDFinsupp_zero, DFinsupp.coe_zero, Pi.zero_apply,
-        OrthogonalSum.internalEquiv_symm_apply_same hI z.2, Subtype.coe_eta] at h₁ h₂
+        OrthogonalSum.internalEquiv_symm_apply_same hI z.property, Subtype.coe_eta] at h₁ h₂
       exact ⟨h₁, h₂⟩
     rwa [IsSimple.annihilator_eq_bot (hS c), Submodule.mem_bot] at hann
   suffices ∀ fw : Π₀ d : C, ↥(I d), (∀ d, fw d ≠ 0 → I d ≤ U) →
@@ -1172,10 +1232,10 @@ theorem biSup_le_eq_self_of_isInternal (hI : DirectSum.IsInternal fun c ↦ (I c
     change OrthogonalSum.internalEquiv hI (OrthogonalSum.single R c x + ⟨fw'⟩) ∈ _
     rw [map_add, OrthogonalSum.internalEquiv_single]
     have hle : I c ≤ ⨆ d ∈ {d : C | I d ≤ U}, I d := le_iSup₂_of_le c hcU le_rfl
-    exact Ideal.add_mem (hle x.2) (ih hf')
+    exact Ideal.add_mem (hle x.property) (ih hf')
 
 /-- Lattice isomorphism `Ideal R A ≃o Set C` for an internal direct sum of simple ideals. -/
-def idealOrderIsoSet (hI : DirectSum.IsInternal fun c ↦ (I c).toSubmodule)
+@[expose] def idealOrderIsoSet (hI : DirectSum.IsInternal fun c ↦ (I c).toSubmodule)
     (hS : ∀ c, IsSimple R ↥(I c)) : Ideal R A ≃o Set C where
   toFun U := {c : C | I c ≤ U}; invFun S := ⨆ c ∈ S, I c
   left_inv U := biSup_le_eq_self_of_isInternal I hI hS U
@@ -1192,8 +1252,9 @@ def idealOrderIsoSet (hI : DirectSum.IsInternal fun c ↦ (I c).toSubmodule)
       rw [Ideal.toSubmodule_iSup]; refine iSup_le fun hdS y hy ↦ ?_
       exact OrthogonalSum.internalEquiv_symm_apply_of_ne hI (fun h : d = c ↦ hcS (h ▸ hdS)) hy
     have hzero : ∀ x : ↥(I c), x = 0 := fun x ↦ by
-      have hπ : π (x : A) = 0 := LinearMap.mem_ker.mp (hker (hc x.2))
-      exact (OrthogonalSum.internalEquiv_symm_apply_same hI x.2 : π (x : A) = x).symm.trans hπ
+      have hπ : π (x : A) = 0 := LinearMap.mem_ker.mp (hker (hc x.property))
+      exact (OrthogonalSum.internalEquiv_symm_apply_same hI x.property : π (x : A) =
+          x).symm.trans hπ
     rcases ((isSimple_iff R ↥(I c)).mp (hS c)).1 with ⟨x, y, hxy⟩
     exact hxy (by rw [hzero x, zero_mul])
   map_rel_iff' {U₁ U₂} := by
@@ -1229,13 +1290,13 @@ theorem hullKernelClosure_eq_self_of_isInternal
   refine Set.Subset.antisymm (fun M hM ↦ ?_) (subset_hullKernelClosure S)
   rw [mem_hullKernelClosure_iff] at hM
   obtain ⟨c, hcM⟩ := isCoatom_set_iff_exists_eq_compl_singleton.mp
-    ((OrderIso.isCoatom_iff e M.1).mpr M.2)
-  have hnot : ¬ ∀ N ∈ S, c ∈ e N.1 := fun hall ↦ by
-    have hc_mem : c ∈ e M.1 := (le_iInf₂ fun N hN ↦ hall N hN).trans hM
+    ((OrderIso.isCoatom_iff e M.val).mpr M.property)
+  have hnot : ¬ ∀ N ∈ S, c ∈ e N.val := fun hall ↦ by
+    have hc_mem : c ∈ e M.val := (le_iInf₂ fun N hN ↦ hall N hN).trans hM
     rw [hcM] at hc_mem; exact hc_mem rfl
   push Not at hnot; rcases hnot with ⟨N, hNS, hcN⟩
   obtain ⟨d, hdN⟩ := isCoatom_set_iff_exists_eq_compl_singleton.mp
-    ((OrderIso.isCoatom_iff e N.1).mpr N.2)
+    ((OrderIso.isCoatom_iff e N.val).mpr N.property)
   have hcd : c = d := by rw [hdN, Set.mem_compl_singleton_iff, not_not] at hcN; exact hcN
   exact (Subtype.ext (e.injective (by rw [hdN, ← hcd, hcM])) : N = M) ▸ hNS
 
@@ -1253,7 +1314,7 @@ end SemisimpleStructure
 
 section Witnesses
 /-- Boolean-indexed simple coordinate ideals of `ℚ × ℚ`: `ℚ × {0}` and `{0} × ℚ`. -/
-def ratProdCoordIdeal : Bool → Ideal ℚ (ℚ × ℚ)
+@[expose] def ratProdCoordIdeal : Bool → Ideal ℚ (ℚ × ℚ)
   | false => Ideal.ker
       { toFun := Prod.snd, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
@@ -1278,17 +1339,17 @@ theorem isInternal_ratProdCoordIdeal :
 theorem isSimple_ratProdCoordIdeal (b : Bool) : IsSimple ℚ ↥(ratProdCoordIdeal b) := by
   cases b
   · let e : ℚ ≃ₙₐ[ℚ] ↥(ratProdCoordIdeal false) :=
-      { toFun := fun q ↦ ⟨(q, 0), Ideal.mem_ker.mpr rfl⟩, invFun := fun x ↦ x.1.fst
+      { toFun := fun q ↦ ⟨(q, 0), Ideal.mem_ker.mpr rfl⟩, invFun := fun x ↦ x.val.fst
         left_inv := fun _ ↦ rfl
-        right_inv := fun x ↦ Subtype.ext (Prod.ext rfl (Ideal.mem_ker.mp x.2).symm)
+        right_inv := fun x ↦ Subtype.ext (Prod.ext rfl (Ideal.mem_ker.mp x.property).symm)
         map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (mul_zero 0).symm)
         map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero 0).symm)
         map_smul' := fun r _ ↦ Subtype.ext (Prod.ext rfl (mul_zero r).symm) }
     exact (isSimple_congr e).mp isSimple_rat
   · let e : ℚ ≃ₙₐ[ℚ] ↥(ratProdCoordIdeal true) :=
-      { toFun := fun q ↦ ⟨(0, q), Ideal.mem_ker.mpr rfl⟩, invFun := fun x ↦ x.1.snd
+      { toFun := fun q ↦ ⟨(0, q), Ideal.mem_ker.mpr rfl⟩, invFun := fun x ↦ x.val.snd
         left_inv := fun _ ↦ rfl
-        right_inv := fun x ↦ Subtype.ext (Prod.ext (Ideal.mem_ker.mp x.2).symm rfl)
+        right_inv := fun x ↦ Subtype.ext (Prod.ext (Ideal.mem_ker.mp x.property).symm rfl)
         map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_zero 0).symm rfl)
         map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (add_zero 0).symm rfl)
         map_smul' := fun r _ ↦ Subtype.ext (Prod.ext (mul_zero r).symm rfl) }
@@ -1303,13 +1364,13 @@ theorem discreteTopology_and_card_maximalIdeal_ratProd :
     isSimple_ratProdCoordIdeal
   refine ⟨discreteTopology_maximalIdeal_of_isInternal ratProdCoordIdeal
       isInternal_ratProdCoordIdeal isSimple_ratProdCoordIdeal, ⟨{
-        toFun := fun M ↦ by classical exact decide (true ∉ e M.1)
+        toFun := fun M ↦ by classical exact decide (true ∉ e M.val)
         invFun := fun b ↦ ⟨e.symm {b}ᶜ, by
           rw [Ideal.isMaximal_def, ← OrderIso.isCoatom_iff e, e.apply_symm_apply]
           exact isCoatom_set_iff_exists_eq_compl_singleton.mpr ⟨b, rfl⟩⟩
         left_inv := fun M ↦ by
           obtain ⟨b, hb⟩ := isCoatom_set_iff_exists_eq_compl_singleton.mp
-            ((OrderIso.isCoatom_iff e M.1).mpr M.2)
+            ((OrderIso.isCoatom_iff e M.val).mpr M.property)
           apply Subtype.ext; apply e.injective; rw [e.apply_symm_apply, hb]; cases b <;> simp [hb]
         right_inv := fun b ↦ by cases b <;> simp [e.apply_symm_apply] }⟩,
     jacobsonRadical_eq_bot_of_isInternal ratProdCoordIdeal
@@ -1351,7 +1412,7 @@ theorem exists_hullKernelClosure_union_ne :
     rw [mem_hullKernelClosure_iff, iInf_union, iInf_singleton, iInf_singleton]; intro u ⟨hu₀, hu₁⟩
     have hf : u.fst = 0 := (Z.mem_spanE2_iff u).mp hu₀
     have hs : u.snd = 0 := by simpa using (Z.mem_spanVec_iff 0 u).mp hu₁
-    rw [show u = 0 by ext <;> assumption]; exact M₂.1.zero_mem
+    rw [show u = 0 by ext <;> assumption]; exact M₂.val.zero_mem
   rcases (hEq ▸ hmemU : M₂ ∈ hullKernelClosure {M₀} ∪ hullKernelClosure {M₁}) with h₀ | h₁
   · rw [mem_hullKernelClosure_iff, iInf_singleton] at h₀
     have he₂ : Z.e₂ ∈ Z.spanVec 1 := h₀ (show Z.e₂ ∈ Z.spanE2 by simp); simp at he₂

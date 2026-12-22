@@ -43,6 +43,11 @@ infrastructure underlying multiset derangement counts and permutation match ineq
   `Equiv.Perm.card_multisetDerangements_eq_prod_factorial_sq_mul_derangedMatrixWeight`,
   `Equiv.Perm.card_filter_diagCount_eq`, `Equiv.Perm.card_filter_nonMatchDiagCount_eq`:
   contingency matrix fibers and diagonal-prescribed counts.
+
+## References
+
+* Felipe Gonçalves, *A component-wise inequality for permutation matches*, arXiv:2609.31979
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,18 +426,18 @@ theorem mem_colorAnagrams_iff_exists_perm {β ι : Type*} [Fintype β] [Decidabl
       fun l ↦ Fintype.equivOfCardEq (hcard l)
     let eL : β ≃ Σ l : ι, {x : β // w x = l} :=
       { toFun := fun x ↦ ⟨w x, ⟨x, rfl⟩⟩
-        invFun := fun p ↦ p.2.1
+        invFun := fun p ↦ p.2.val
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨_, ⟨x, hx⟩⟩ ↦ by subst hx; rfl }
     let eR : (Σ l : ι, {y : β // c y = l}) ≃ β :=
-      { toFun := fun p ↦ p.2.1
+      { toFun := fun p ↦ p.2.val
         invFun := fun y ↦ ⟨c y, ⟨y, rfl⟩⟩
         left_inv := fun ⟨_, ⟨y, hy⟩⟩ ↦ by subst hy; rfl
         right_inv := fun _ ↦ rfl }
     refine ⟨eL.trans ((Equiv.sigmaCongrRight eFib).trans eR), funext fun x ↦ ?_⟩
     simp only [Function.comp_apply, Equiv.trans_apply, eL, eR, Equiv.coe_fn_mk,
       Equiv.sigmaCongrRight_apply]
-    exact (eFib (w x) ⟨x, rfl⟩).2.symm
+    exact (eFib (w x) ⟨x, rfl⟩).property.symm
   · rintro ⟨σ, rfl⟩ l
     exact Finset.card_equiv σ fun x ↦ by simp [Function.comp_apply]
 
@@ -443,18 +448,18 @@ private noncomputable def multisetDerangementsEquivFiber {ι : Type*} [Fintype �
     (z : ι → ℕ) :
     multisetDerangements z ≃
       Σ w : derangedAnagrams z,
-        ((l : ι) → {x : Σ i : ι, Fin (z i) // w.1 x = l} ≃ Fin (z l)) where
+        ((l : ι) → {x : Σ i : ι, Fin (z i) // w.val x = l} ≃ Fin (z l)) where
   toFun := fun σ ↦
-    ⟨⟨fun x ↦ (σ.1 x).1, (mem_derangedAnagrams_iff).mpr
+    ⟨⟨fun x ↦ (σ.val x).1, (mem_derangedAnagrams_iff).mpr
       ⟨fun l ↦ by
-        have hcard : #{x : Σ i : ι, Fin (z i) | (σ.1 x).1 = l} =
+        have hcard : #{x : Σ i : ι, Fin (z i) | (σ.val x).1 = l} =
             #{y : Σ i : ι, Fin (z i) | y.1 = l} :=
-          Finset.card_equiv σ.1 fun x ↦ by simp
+          Finset.card_equiv σ.val fun x ↦ by simp
         exact hcard.trans (card_filter_sigma_fst_eq z l),
-       fun x ↦ mem_multisetDerangements_iff.mp σ.2 x⟩⟩,
+       fun x ↦ mem_multisetDerangements_iff.mp σ.property x⟩⟩,
      fun l ↦
-      { toFun := fun p ↦ Fin.cast (congrArg z p.2) (σ.1 p.1).2
-        invFun := fun b ↦ ⟨σ.1.symm ⟨l, b⟩, by simp⟩
+      { toFun := fun p ↦ Fin.cast (congrArg z p.property) (σ.val p.val).2
+        invFun := fun b ↦ ⟨σ.val.symm ⟨l, b⟩, by simp⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           apply Subtype.ext
           rw [Equiv.symm_apply_eq]
@@ -464,15 +469,15 @@ private noncomputable def multisetDerangementsEquivFiber {ι : Type*} [Fintype �
         right_inv := fun b ↦ by
           apply Fin.ext
           simp only [Fin.val_cast]
-          rw [σ.1.apply_symm_apply] }⟩
+          rw [σ.val.apply_symm_apply] }⟩
   invFun := fun ⟨w, g⟩ ↦
-    let f : (Σ i : ι, Fin (z i)) ≃ Σ l : ι, {x : Σ i : ι, Fin (z i) // w.1 x = l} :=
-      { toFun := fun x ↦ ⟨w.1 x, ⟨x, rfl⟩⟩
-        invFun := fun p ↦ p.2.1
+    let f : (Σ i : ι, Fin (z i)) ≃ Σ l : ι, {x : Σ i : ι, Fin (z i) // w.val x = l} :=
+      { toFun := fun x ↦ ⟨w.val x, ⟨x, rfl⟩⟩
+        invFun := fun p ↦ p.2.val
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨_, ⟨x, hx⟩⟩ ↦ by subst hx; rfl }
     ⟨f.trans (Equiv.sigmaCongrRight g), mem_multisetDerangements_iff.mpr fun x ↦
-      (mem_derangedAnagrams_iff.mp w.2).2 x⟩
+      (mem_derangedAnagrams_iff.mp w.property).2 x⟩
   left_inv := fun σ ↦ by
     apply Subtype.ext; ext1 x
     rw [Equiv.trans_apply]
@@ -483,7 +488,7 @@ private noncomputable def multisetDerangementsEquivFiber {ι : Type*} [Fintype �
     exact fin_cast_heq rfl _
   right_inv := fun ⟨w, g⟩ ↦ by
     refine Sigma.ext rfl (heq_of_eq (funext fun l ↦ Equiv.ext fun ⟨x, hx⟩ ↦ ?_))
-    have hw : w.1 x = l := hx
+    have hw : w.val x = l := hx
     cases hw; rfl
 
 /-- The number of multiset derangements with multiplicities `z` equals
@@ -496,12 +501,12 @@ theorem card_multisetDerangements_eq_prod_factorial_mul_card_derangedAnagrams
   rw [Set.toFinset_card, Set.toFinset_card, Fintype.card_congr (multisetDerangementsEquivFiber z),
     Fintype.card_sigma]
   have hfib : ∀ w : derangedAnagrams z,
-      Fintype.card ((l : ι) → {x : Σ i : ι, Fin (z i) // w.1 x = l} ≃ Fin (z l)) =
+      Fintype.card ((l : ι) → {x : Σ i : ι, Fin (z i) // w.val x = l} ≃ Fin (z l)) =
         ∏ l : ι, (z l)! := fun w ↦ by
     rw [Fintype.card_pi]
     refine prod_congr rfl fun l _ ↦ ?_
-    have hcard : Fintype.card {x : Σ i : ι, Fin (z i) // w.1 x = l} = z l := by
-      rw [Fintype.card_subtype]; exact (mem_derangedAnagrams_iff.mp w.2).1 l
+    have hcard : Fintype.card {x : Σ i : ι, Fin (z i) // w.val x = l} = z l := by
+      rw [Fintype.card_subtype]; exact (mem_derangedAnagrams_iff.mp w.property).1 l
     rw [Fintype.card_equiv (Fintype.equivOfCardEq (hcard.trans (Fintype.card_fin (z l)).symm)),
       hcard]
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
@@ -584,8 +589,9 @@ private noncomputable def fiberSubEquivFin {β ι : Type*} (c : β → ι) {C : 
   have hfst : ∀ v, (F v).1 = (c v, c (π0 v)) := fun v ↦
     Prod.ext (hF v) (by rw [← hGπ v, hG (π0 v)])
   { toFun := fun q ↦
-      Fin.cast (congrArg (fun r : ι × ι ↦ C r.1 r.2) ((hfst q.1).trans (Prod.ext q.2.1 q.2.2)))
-        (F q.1).2
+      Fin.cast (congrArg (fun r : ι × ι ↦ C r.1 r.2) ((hfst q.val).trans
+          (Prod.ext q.property.1 q.property.2)))
+        (F q.val).2
     invFun := fun a ↦
       ⟨F.symm ⟨p, a⟩, by
         have h := hF (F.symm ⟨p, a⟩); rw [F.apply_symm_apply] at h; exact h.symm, by
@@ -605,7 +611,7 @@ private noncomputable def fiberSubEquivFin {β ι : Type*} (c : β → ι) {C : 
 private noncomputable def permFibLeft {β ι : Type*} (c : β → ι) (π : Perm β) :
     β ≃ Σ p : ι × ι, {v : β // c v = p.1 ∧ c (π v) = p.2} where
   toFun v := ⟨(c v, c (π v)), ⟨v, rfl, rfl⟩⟩
-  invFun q := q.2.1
+  invFun q := q.2.val
   left_inv _ := rfl
   right_inv := fun ⟨⟨_, _⟩, ⟨v, hv1, hv2⟩⟩ ↦ by
     refine Sigma.ext (Prod.ext hv1 hv2) ?_
@@ -614,7 +620,7 @@ private noncomputable def permFibLeft {β ι : Type*} (c : β → ι) (π : Perm
 private noncomputable def permFibRight {β ι : Type*} (c : β → ι) (π : Perm β) :
     β ≃ Σ p : ι × ι, {v : β // c v = p.1 ∧ c (π v) = p.2} where
   toFun w := ⟨(c (π.symm w), c w), ⟨π.symm w, rfl, by simp⟩⟩
-  invFun q := π q.2.1
+  invFun q := π q.2.val
   left_inv w := by simp
   right_inv := fun ⟨⟨_, _⟩, ⟨v, hv1, hv2⟩⟩ ↦ by
     dsimp only
@@ -644,7 +650,7 @@ private lemma subtype_perm_sigma_eq {β ι : Type*} [Fintype β] [DecidableEq ι
       (ψ₁ p ⟨v, hv1, hv2⟩).val = (ψ₂ p ⟨v, hv1, hπ ▸ hv2⟩).val) :
     (⟨⟨π₁, hC₁⟩, ψ₁⟩ :
         Σ π : {π : Perm β // permContingencyMatrix c π = Matrix.of C},
-          ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.1 v) = p.2} ≃ Fin (C p.1 p.2))) =
+          ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.val v) = p.2} ≃ Fin (C p.1 p.2))) =
       ⟨⟨π₂, hC₂⟩, ψ₂⟩ := by
   subst hπ
   refine Sigma.ext (Subtype.ext rfl) (heq_of_eq (funext fun p ↦ Equiv.ext fun ⟨v, hv1, hv2⟩ ↦ ?_))
@@ -653,18 +659,18 @@ private lemma subtype_perm_sigma_eq {β ι : Type*} [Fintype β] [DecidableEq ι
 private noncomputable def permContingencyFiberEquiv {β ι : Type*} [Fintype β]
     [DecidableEq ι] (c : β → ι) (C : ι → ι → ℕ) :
     (Σ π : {π : Perm β // permContingencyMatrix c π = Matrix.of C},
-        ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.1 v) = p.2} ≃ Fin (C p.1 p.2))) ≃
+        ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.val v) = p.2} ≃ Fin (C p.1 p.2))) ≃
       ({F : β ≃ Σ p : ι × ι, Fin (C p.1 p.2) // ∀ v, (F v).1.1 = c v} ×
         {G : β ≃ Σ p : ι × ι, Fin (C p.1 p.2) // ∀ w, (G w).1.2 = c w}) where
   toFun := fun ⟨π, ψ⟩ ↦
-    (⟨(permFibLeft c π.1).trans (Equiv.sigmaCongrRight ψ), fun _ ↦ rfl⟩,
-     ⟨(permFibRight c π.1).trans (Equiv.sigmaCongrRight ψ), fun _ ↦ rfl⟩)
+    (⟨(permFibLeft c π.val).trans (Equiv.sigmaCongrRight ψ), fun _ ↦ rfl⟩,
+     ⟨(permFibRight c π.val).trans (Equiv.sigmaCongrRight ψ), fun _ ↦ rfl⟩)
   invFun := fun ⟨F, G⟩ ↦
-    let ψ := fiberSubEquivFin c F.1 G.1 F.2 G.2
-    have hCeq : permContingencyMatrix c (F.1.trans G.1.symm) = Matrix.of C := by
+    let ψ := fiberSubEquivFin c F.val G.val F.property G.property
+    have hCeq : permContingencyMatrix c (F.val.trans G.val.symm) = Matrix.of C := by
       ext i j; rw [permContingencyMatrix_apply, ← Fintype.card_subtype]
       exact (Fintype.card_congr (ψ (i, j))).trans (Fintype.card_fin _)
-    ⟨⟨F.1.trans G.1.symm, hCeq⟩, ψ⟩
+    ⟨⟨F.val.trans G.val.symm, hCeq⟩, ψ⟩
   left_inv := fun ⟨⟨π, hπ⟩, ψ⟩ ↦ by
     let F := (permFibLeft c π).trans (Equiv.sigmaCongrRight ψ)
     let G := (permFibRight c π).trans (Equiv.sigmaCongrRight ψ)
@@ -672,9 +678,9 @@ private noncomputable def permContingencyFiberEquiv {β ι : Type*} [Fintype β]
     have hG : ∀ w, (G w).1.2 = c w := fun _ ↦ rfl
     have hπeq : F.trans G.symm = π := by
       ext v
-      apply G.symm_apply_eq.mpr
-      dsimp only [F, G, Equiv.trans_apply, Equiv.sigmaCongrRight_apply]
-      rw [permFibRight_apply_perm]
+      rw [Equiv.trans_apply, G.symm_apply_eq]
+      dsimp only [F, G]
+      rw [Equiv.trans_apply, Equiv.trans_apply, permFibRight_apply_perm]
     refine subtype_perm_sigma_eq c C hπeq _ hπ (fiberSubEquivFin c F G hF hG) ψ ?_
     rintro ⟨p1, p2⟩ v hv1 hv2
     have hv2' : c (π v) = p2 := by rw [← hπeq]; exact hv2
@@ -709,9 +715,9 @@ private noncomputable def permContingencyFiberEquiv {β ι : Type*} [Fintype β]
 
 private lemma rowAssign_aux {β ι : Type*} {c : β → ι} {C : ι → ι → ℕ}
     (f : (i : ι) → ({v : β // c v = i} ≃ Σ j : ι, Fin (C i j))) (i j : ι) (a : Fin (C i j)) :
-    (⟨(c ((f i).symm ⟨j, a⟩).1,
-        (f (c ((f i).symm ⟨j, a⟩).1) ⟨((f i).symm ⟨j, a⟩).1, rfl⟩).1),
-      (f (c ((f i).symm ⟨j, a⟩).1) ⟨((f i).symm ⟨j, a⟩).1, rfl⟩).2⟩ :
+    (⟨(c ((f i).symm ⟨j, a⟩).val,
+        (f (c ((f i).symm ⟨j, a⟩).val) ⟨((f i).symm ⟨j, a⟩).val, rfl⟩).1),
+      (f (c ((f i).symm ⟨j, a⟩).val) ⟨((f i).symm ⟨j, a⟩).val, rfl⟩).2⟩ :
         Σ p : ι × ι, Fin (C p.1 p.2)) = ⟨(i, j), a⟩ := by
   have h := (f i).apply_symm_apply ⟨j, a⟩
   generalize hx : (f i).symm ⟨j, a⟩ = x at h
@@ -727,21 +733,22 @@ private noncomputable def rowAssignEquiv {β ι : Type*} (c : β → ι) (C : ι
     {F : β ≃ Σ p : ι × ι, Fin (C p.1 p.2) // ∀ v, (F v).1.1 = c v} ≃
       ((i : ι) → ({v : β // c v = i} ≃ Σ j : ι, Fin (C i j))) where
   toFun := fun F i ↦
-    { toFun := fun p ↦ ⟨(F.1 p.1).1.2, Fin.cast (by rw [F.2 p.1, p.2]) (F.1 p.1).2⟩
-      invFun := fun ⟨j, a⟩ ↦ ⟨F.1.symm ⟨(i, j), a⟩, by
-        have h := F.2 (F.1.symm ⟨(i, j), a⟩)
-        rw [F.1.apply_symm_apply] at h
+    { toFun := fun p ↦ ⟨(F.val p.val).1.2, Fin.cast (by rw [F.property p.val, p.property])
+        (F.val p.val).2⟩
+      invFun := fun ⟨j, a⟩ ↦ ⟨F.val.symm ⟨(i, j), a⟩, by
+        have h := F.property (F.val.symm ⟨(i, j), a⟩)
+        rw [F.val.apply_symm_apply] at h
         exact h.symm⟩
       left_inv := fun ⟨v, hv⟩ ↦ by
         apply Subtype.ext
         rw [Equiv.symm_apply_eq]
-        have h1 : (F.1 v).1 = (i, (F.1 v).1.2) := Prod.ext ((F.2 v).trans hv) rfl
+        have h1 : (F.val v).1 = (i, (F.val v).1.2) := Prod.ext ((F.property v).trans hv) rfl
         refine Sigma.ext h1.symm ?_
         dsimp only
-        exact fin_cast_heq (by rw [F.2 v, hv]) _
+        exact fin_cast_heq (by rw [F.property v, hv]) _
       right_inv := fun ⟨j, a⟩ ↦ by
-        have h := F.1.apply_symm_apply ⟨(i, j), a⟩
-        have hj : (F.1 (F.1.symm ⟨(i, j), a⟩)).1.2 = j := congrArg (fun x ↦ x.1.2) h
+        have h := F.val.apply_symm_apply ⟨(i, j), a⟩
+        have hj : (F.val (F.val.symm ⟨(i, j), a⟩)).1.2 = j := congrArg (fun x ↦ x.1.2) h
         refine Sigma.ext hj ?_
         rw [Fin.heq_ext_iff (congrArg (fun r ↦ C i r) hj)]
         simp only [Fin.val_cast]
@@ -751,15 +758,15 @@ private noncomputable def rowAssignEquiv {β ι : Type*} (c : β → ι) (C : ι
   invFun := fun f ↦
     { val :=
         { toFun := fun v ↦ ⟨(c v, (f (c v) ⟨v, rfl⟩).1), (f (c v) ⟨v, rfl⟩).2⟩
-          invFun := fun ⟨⟨i, j⟩, a⟩ ↦ ((f i).symm ⟨j, a⟩).1
+          invFun := fun ⟨⟨i, j⟩, a⟩ ↦ ((f i).symm ⟨j, a⟩).val
           left_inv := fun v ↦ by simp
           right_inv := fun ⟨⟨i, j⟩, a⟩ ↦ rowAssign_aux f i j a }
       property := fun _ ↦ rfl }
   left_inv F := by
     apply Subtype.ext; ext1 v
     dsimp only [Equiv.coe_fn_mk]
-    refine Sigma.ext (Prod.ext (F.2 v).symm rfl) ?_
-    exact fin_cast_heq (by rw [F.2 v]) _
+    refine Sigma.ext (Prod.ext (F.property v).symm rfl) ?_
+    exact fin_cast_heq (by rw [F.property v]) _
   right_inv f := funext fun i ↦ Equiv.ext fun ⟨v, hv⟩ ↦ by
     dsimp only
     subst hv; rfl
@@ -795,18 +802,18 @@ theorem card_filter_permContingencyMatrix_mul {β ι : Type*} [Fintype β] [Deci
   have hCfn : Matrix.of Cfn = C := by ext i j; rfl
   obtain ⟨hCrow, hCcol⟩ := mem_contingencyMatrices_iff.mp hC
   have hLHS : Fintype.card (Σ π : {π : Perm β // permContingencyMatrix c π = Matrix.of Cfn},
-        ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.1 v) = p.2} ≃ Fin (Cfn p.1 p.2))) =
+        ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.val v) = p.2} ≃ Fin (Cfn p.1 p.2))) =
       #{π : Perm β | permContingencyMatrix c π = C} * ∏ i : ι, ∏ j : ι, (C i j)! := by
     rw [Fintype.card_sigma]
     have hfib : ∀ π : {π : Perm β // permContingencyMatrix c π = Matrix.of Cfn},
-        Fintype.card ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.1 v) = p.2} ≃ Fin (Cfn p.1 p.2)) =
+        Fintype.card ((p : ι × ι) → {v : β // c v = p.1 ∧ c (π.val v) = p.2} ≃ Fin (Cfn p.1 p.2)) =
           ∏ i : ι, ∏ j : ι, (C i j)! := fun π ↦ by
       rw [Fintype.card_pi]
       have hp : ∀ p : ι × ι,
-          Fintype.card ({v : β // c v = p.1 ∧ c (π.1 v) = p.2} ≃ Fin (Cfn p.1 p.2)) =
+          Fintype.card ({v : β // c v = p.1 ∧ c (π.val v) = p.2} ≃ Fin (Cfn p.1 p.2)) =
             (Cfn p.1 p.2)! := fun p ↦ by
-        have hc : Fintype.card {v : β // c v = p.1 ∧ c (π.1 v) = p.2} = Cfn p.1 p.2 := by
-          rw [Fintype.card_subtype, ← permContingencyMatrix_apply c π.1 p.1 p.2, π.2]
+        have hc : Fintype.card {v : β // c v = p.1 ∧ c (π.val v) = p.2} = Cfn p.1 p.2 := by
+          rw [Fintype.card_subtype, ← permContingencyMatrix_apply c π.val p.1 p.2, π.property]
           rfl
         exact (Fintype.card_equiv (Fintype.equivOfCardEq
           (hc.trans (Fintype.card_fin _).symm))).trans (congrArg Nat.factorial hc)

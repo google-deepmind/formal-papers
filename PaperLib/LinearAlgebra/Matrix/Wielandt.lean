@@ -85,6 +85,11 @@ Reusable spectral-radius, phase-rigidity, row-sum eigenvalue, and Hermitian/PSD 
 * `Matrix.wielandt_fin_two_witness`, `Matrix.wielandt_reducible_fin_two_sharpness`,
   `Matrix.ellinghamZha_fin_two_witness`, `Matrix.ellinghamZha_nonsymmetric_fin_two_sharpness`,
   `Matrix.posSemidef_singular_fin_two_witness`.
+
+## References
+
+* Aniruddha Samanta, Deepshikha, *Spectral properties of distance Laplacian matrices of complex
+  unit gain graphs*, arXiv:2507.21345 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,7 +546,7 @@ theorem IsIrreducible.mem_spectrum_of_eq_smul_conj_entrywiseAbs_eq_one {M : Matr
     refine le_antisymm (spectralRadius_le_of_norm_le hNM) ?_
     rw [spectralRadius_eq_of_unital]
     refine le_iSup₂_of_le ((c : ℂ) * (perronRoot M : ℂ)) hmem ?_
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, hnorm]
+    rw [← ofReal_norm, hnorm]
   exact ⟨hmem, hnorm, by rw [hspec_eq, ENNReal.toReal_ofReal hr_pos.le]⟩
 
 /-- **Berman–Plemmons spectral rigidity (eigenvalue form)**: for irreducible `M` and
@@ -613,7 +618,7 @@ theorem IsIrreducible.toReal_spectralRadius_eq_perronRoot_iff {M : Matrix ι ι 
       exact ⟨μ, mem_spectrum_iff_isRoot_charpoly.mpr hμ⟩
     let _ : NormedRing (Matrix ι ι ℂ) := Matrix.linftyOpNormedRing
     let _ : NormedAlgebra ℂ (Matrix ι ι ℂ) := Matrix.linftyOpNormedAlgebra
-    obtain ⟨μ, hμ_spec, hμ_rad⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hspec_ne
+    obtain ⟨μ, hμ_spec, hμ_rad⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hspec_ne
     have hμ_norm : ‖μ‖ = perronRoot M := by
       have h1 : (‖μ‖₊ : ℝ≥0∞) = spectralRadius ℂ N := hμ_rad
       have hfin : spectralRadius ℂ N ≠ ⊤ :=
@@ -798,13 +803,13 @@ theorem IsHermitian.spectralRadius_eq_ofReal_sup'_abs_eigenvalues [Nonempty ι]
   rw [spectralRadius_eq_of_unital, hH.spectrum_eq_image_univ]
   refine le_antisymm (iSup₂_le ?_) ?_
   · rintro _ ⟨i, -, rfl⟩
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs]
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs]
     exact ENNReal.ofReal_le_ofReal
       (Finset.le_sup' (f := fun j ↦ |hH.eigenvalues j|) (Finset.mem_univ i))
   · obtain ⟨i₀, _, hi₀⟩ :=
       Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i ↦ |hH.eigenvalues i|)
     refine le_iSup₂_of_le (hH.eigenvalues i₀ : ℂ) ⟨i₀, Set.mem_univ i₀, rfl⟩ ?_
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs, hi₀]
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs, hi₀]
 
 /-- For a complex Hermitian matrix `H` on a nonempty index type, `(spectralRadius ℂ H).toReal`
 equals the maximum of `|hH.eigenvalues i|`. -/
@@ -1004,7 +1009,7 @@ theorem wielandt_reducible_fin_two_sharpness :
     ext i j
     by_cases hij : i = j <;> simp [M, Matrix.one_apply, hij]
   have hM_perron : perronRoot M = 1 := by
-    rw [perronRoot_def, hM_map, spectrum.spectralRadius_one, ENNReal.toReal_one]
+    rw [perronRoot_def, hM_map, spectralRadius_one, ENNReal.toReal_one]
   have hN_spec : (1 : ℂ) ∈ spectrum ℂ N := by
     rw [spectrum_diagonal]
     exact ⟨0, rfl⟩
@@ -1142,8 +1147,8 @@ theorem posSemidef_singular_fin_two_witness :
     have hsp : spectralRadius ℂ H = 5 := by
       rw [spectralRadius_eq_of_unital, hspec]
       refine le_antisymm (iSup₂_le ?_) ?_
-      · rintro μ (rfl | rfl) <;> norm_num
-      · exact le_iSup₂_of_le (5 : ℂ) (Set.mem_insert_of_mem _ rfl) (by norm_num)
+      · rintro μ (rfl | rfl) <;> (rw [← ofReal_norm]; norm_num)
+      · exact le_iSup₂_of_le (5 : ℂ) (Set.mem_insert_of_mem _ rfl) (by rw [← ofReal_norm]; norm_num)
     rw [hsp]
     norm_num
   exact ⟨hPSD, hdet, hne, hnotUnit, hrad, hPSD.sum_sq_norm_le_spectralRadius_mul_re_diag⟩

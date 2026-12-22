@@ -33,6 +33,11 @@ pairwise-disjoint multi-subset proportional surplus transfer identities over `�
   `Finsupp.totalMass_sub_smul_filter`: single-subset proportional surplus transfer over `ℚ≥0`.
 - `Finsupp.sum_smul_filter_le_of_pairwiseDisjoint`, `Finsupp.totalMass_sub_sum_smul_filter`:
   multi-subset proportional surplus transfer over pairwise-disjoint filtered supports in `ℚ≥0`.
+
+## References
+
+* Bart Jacobs, Michael Johnson, Richard Buckland, *Counting Votes with Multisets*,
+  arXiv:2606.05218 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,7 +182,7 @@ theorem sum_smul_filter_le_of_pairwiseDisjoint {α β : Type*} (φ : α →₀ �
     ∑ b ∈ s, (q b / K b) • φ.filter (p b) ≤ φ := by
   rw [Finsupp.le_def]
   intro a
-  rw [finsetSum_apply]
+  rw [sum_apply]
   by_cases ha : a ∈ φ.support
   · by_cases hex : ∃ b ∈ s, p b a
     · obtain ⟨b₀, hb₀, hpb₀⟩ := hex

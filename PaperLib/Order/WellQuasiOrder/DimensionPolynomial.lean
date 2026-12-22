@@ -58,6 +58,11 @@ dimension polynomials associated to subsets `A : Set (σ → ℕ)`:
 * `Order.dimensionPoly`, `Order.existsUnique_dimensionPoly`, `Order.dimensionPoly_spec`:
   canonical existence, uniqueness, integrality, degree bounds, maximal-degree criterion, and
   vanishing characterization.
+
+## References
+
+* Alexander Levin, *Multivariate Bernstein-type Polynomials of Finitely Generated D-Modules*,
+  arXiv:2404.02069 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -221,16 +226,16 @@ private noncomputable def boundedSumEquivSym {α : Type*} [Fintype α] [Decidabl
     {w : α → ℕ // ∑ x, w x ≤ n} ≃ Sym (Option α) n :=
   let e₁ : {w : α → ℕ // ∑ x, w x ≤ n} ≃ {P : Option α → ℕ // ∑ x, P x = n} :=
     { toFun := fun w ↦
-        ⟨fun x ↦ Option.casesOn x (n - ∑ y, w.1 y) w.1, by
-          have hw := w.2
+        ⟨fun x ↦ Option.casesOn x (n - ∑ y, w.val y) w.val, by
+          have hw := w.property
           rw [Fintype.sum_option]
           dsimp only
           omega⟩
       invFun := fun P ↦
-        ⟨fun x ↦ P.1 (some x), by
-          have hP := P.2
+        ⟨fun x ↦ P.val (some x), by
+          have hP := P.property
           rw [Fintype.sum_option] at hP
-          change ∑ y, P.1 (some y) ≤ n
+          change ∑ y, P.val (some y) ≤ n
           omega⟩
       left_inv := fun w ↦ by
         ext x
@@ -239,10 +244,10 @@ private noncomputable def boundedSumEquivSym {α : Type*} [Fintype α] [Decidabl
         ext x
         cases x with
         | none =>
-          have hP := P.2
+          have hP := P.property
           rw [Fintype.sum_option] at hP
-          change n - ∑ y, P.1 (some y) = P.1 none
-          change P.1 none + ∑ y, P.1 (some y) = n at hP
+          change n - ∑ y, P.val (some y) = P.val none
+          change P.val none + ∑ y, P.val (some y) = n at hP
           omega
         | some y => rfl }
   e₁.trans (Sym.equivNatSumOfFintype (Option α) n).symm
@@ -257,19 +262,19 @@ noncomputable def boundedMultiIndicesEquiv [Fintype σ] [DecidableEq τ]
   let eBlock : {v // v ∈ boundedMultiIndices part r} ≃
       ∀ j : τ, {w : {i : σ // part i = j} → ℕ // ∑ x, w x ≤ r j} :=
     { toFun := fun v j ↦
-        ⟨fun x ↦ v.1 x.1, by
-          have hv := mem_boundedMultiIndices_iff.mp v.2 j
+        ⟨fun x ↦ v.val x.val, by
+          have hv := mem_boundedMultiIndices_iff.mp v.property j
           rw [Finset.sum_subtype (Finset.univ.filter fun i : σ ↦ part i = j)
-            (p := fun i ↦ part i = j) (fun _ ↦ by simp) (fun i ↦ v.1 i)] at hv
+            (p := fun i ↦ part i = j) (fun _ ↦ by simp) (fun i ↦ v.val i)] at hv
           exact hv⟩
       invFun := fun u ↦
-        ⟨fun i ↦ (u (part i)).1 ⟨i, rfl⟩, mem_boundedMultiIndices_iff.mpr fun j ↦ by
-          have hu := (u j).2
+        ⟨fun i ↦ (u (part i)).val ⟨i, rfl⟩, mem_boundedMultiIndices_iff.mpr fun j ↦ by
+          have hu := (u j).property
           have heq : ∑ i ∈ Finset.univ.filter (fun i : σ ↦ part i = j),
-              (u (part i)).1 ⟨i, rfl⟩ = ∑ x : {i : σ // part i = j}, (u j).1 x := by
+              (u (part i)).val ⟨i, rfl⟩ = ∑ x : {i : σ // part i = j}, (u j).val x := by
             refine Finset.sum_bij (fun i hi ↦ ⟨i, (Finset.mem_filter.mp hi).2⟩)
               (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ by simpa using h)
-              (fun x _ ↦ ⟨x.1, by simp [x.2], rfl⟩) fun i hi ↦ ?_
+              (fun x _ ↦ ⟨x.val, by simp [x.property], rfl⟩) fun i hi ↦ ?_
             have hpi : part i = j := (Finset.mem_filter.mp hi).2
             subst hpi
             rfl
@@ -433,10 +438,10 @@ theorem dimensionPolyIE_eq_sum_univ [Fintype σ] [Fintype τ] [DecidableEq τ]
     rw [Finset.mem_powerset]
     intro x hx
     obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
-    exact y.2
+    exact y.property
   · intro S₁ _ S₂ _ heq
     ext x
-    have hx : x.1 ∈ S₁.image Subtype.val ↔ x.1 ∈ S₂.image Subtype.val := by rw [heq]
+    have hx : x.val ∈ S₁.image Subtype.val ↔ x.val ∈ S₂.image Subtype.val := by rw [heq]
     simpa [Finset.mem_image, Subtype.val_injective.eq_iff] using hx
   · intro T hT
     rw [Finset.mem_powerset] at hT
@@ -593,23 +598,23 @@ private lemma card_finset_inf_eq_ncard_avoiding [Fintype σ] [DecidableEq τ]
     let _ : Fintype {v // v ∈ boundedMultiIndices part r} :=
       (finite_boundedMultiIndices part r).fintype
     let E : (σ → ℕ) → Finset {v // v ∈ boundedMultiIndices part r} :=
-      fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.1
+      fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.val
     (F.inf fun a ↦ (E a)ᶜ).card = avoidingCount part (F : Set (σ → ℕ)) r := by
   classical
   let _ : Fintype {v // v ∈ boundedMultiIndices part r} :=
     (finite_boundedMultiIndices part r).fintype
   let E : (σ → ℕ) → Finset {v // v ∈ boundedMultiIndices part r} :=
-    fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.1
+    fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.val
   rw [avoidingCount_def, ← Nat.card_coe_set_eq]
   change (F.inf fun a ↦ (E a)ᶜ).card = _
   rw [← Fintype.card_coe (F.inf fun a ↦ (E a)ᶜ), ← Nat.card_eq_fintype_card]
   refine Nat.card_congr ?_
   refine
-    { toFun := fun v ↦ ⟨v.1.1, ?_, v.1.2⟩
-      invFun := fun v ↦ ⟨⟨v.1, v.2.2⟩, ?_⟩
+    { toFun := fun v ↦ ⟨v.val.val, ?_, v.val.property⟩
+      invFun := fun v ↦ ⟨⟨v.val, v.property.2⟩, ?_⟩
       left_inv := fun v ↦ by ext; rfl
       right_inv := fun v ↦ by ext; rfl }
-  · have hv := v.2
+  · have hv := v.property
     rw [Finset.mem_inf] at hv
     rw [mem_avoidingMultiIndices_iff]
     intro a ha
@@ -617,7 +622,7 @@ private lemma card_finset_inf_eq_ncard_avoiding [Fintype σ] [DecidableEq τ]
     simpa [E, Finset.mem_compl, Finset.mem_filter] using hva
   · rw [Finset.mem_inf]
     intro a ha
-    have hv := mem_avoidingMultiIndices_iff.mp v.2.1 a ha
+    have hv := mem_avoidingMultiIndices_iff.mp v.property.1 a ha
     simpa [E, Finset.mem_compl, Finset.mem_filter] using hv
 
 private lemma card_finset_inf_subset_eq_prod_choose [Fintype σ] [Fintype τ] [DecidableEq τ]
@@ -626,14 +631,14 @@ private lemma card_finset_inf_subset_eq_prod_choose [Fintype σ] [Fintype τ] [D
     let _ : Fintype {v // v ∈ boundedMultiIndices part r} :=
       (finite_boundedMultiIndices part r).fintype
     let E : (σ → ℕ) → Finset {v // v ∈ boundedMultiIndices part r} :=
-      fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.1
+      fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.val
     (S.inf E).card =
       ∏ j : τ, ((r j - blockSup part S j) + blockCard part j).choose (blockCard part j) := by
   classical
   let _ : Fintype {v // v ∈ boundedMultiIndices part r} :=
     (finite_boundedMultiIndices part r).fintype
   let E : (σ → ℕ) → Finset {v // v ∈ boundedMultiIndices part r} :=
-    fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.1
+    fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.val
   let s : σ → ℕ := fun i ↦ S.sup fun a ↦ a i
   let r' : τ → ℕ := fun j ↦ r j - blockSup part S j
   change (S.inf E).card = _
@@ -645,41 +650,41 @@ private lemma card_finset_inf_subset_eq_prod_choose [Fintype σ] [Fintype τ] [D
   have hsup_le : ∀ j : τ, blockSup part S j ≤ r j := fun j ↦
     (blockSup_mono part hSF j).trans (hr j)
   refine
-    { toFun := fun v ↦ ⟨fun i ↦ v.1.1 i - s i, mem_boundedMultiIndices_iff.mpr fun j ↦ ?_⟩
-      invFun := fun w ↦ ⟨⟨fun i ↦ s i + w.1 i, mem_boundedMultiIndices_iff.mpr fun j ↦ ?_⟩, ?_⟩
+    { toFun := fun v ↦ ⟨fun i ↦ v.val.val i - s i, mem_boundedMultiIndices_iff.mpr fun j ↦ ?_⟩
+      invFun := fun w ↦ ⟨⟨fun i ↦ s i + w.val i, mem_boundedMultiIndices_iff.mpr fun j ↦ ?_⟩, ?_⟩
       left_inv := fun v ↦ ?_
       right_inv := fun w ↦ ?_ }
-  · have hvS : s ≤ v.1.1 := by
-      have hv := v.2
+  · have hvS : s ≤ v.val.val := by
+      have hv := v.property
       rw [Finset.mem_inf] at hv
-      refine (hs_le_iff v.1.1).mp fun a ha ↦ ?_
+      refine (hs_le_iff v.val.val).mp fun a ha ↦ ?_
       simpa [E] using hv a ha
-    have hsum : ∑ i ∈ Finset.univ.filter (fun i : σ ↦ part i = j), (v.1.1 i - s i) +
+    have hsum : ∑ i ∈ Finset.univ.filter (fun i : σ ↦ part i = j), (v.val.val i - s i) +
         blockSup part S j =
-        ∑ i ∈ Finset.univ.filter (fun i : σ ↦ part i = j), v.1.1 i := by
+        ∑ i ∈ Finset.univ.filter (fun i : σ ↦ part i = j), v.val.val i := by
       rw [blockSup_def, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hvS i)
-    have hle := mem_boundedMultiIndices_iff.mp v.1.2 j
+    have hle := mem_boundedMultiIndices_iff.mp v.val.property j
     dsimp only [r']
     omega
   · rw [Finset.sum_add_distrib, ← blockSup_def]
-    have hw := mem_boundedMultiIndices_iff.mp w.2 j
+    have hw := mem_boundedMultiIndices_iff.mp w.property j
     dsimp only [r'] at hw
     have hle := hsup_le j
     omega
   · rw [Finset.mem_inf]
     intro a ha
-    have hsa : s ≤ fun i ↦ s i + w.1 i := fun i ↦ Nat.le_add_right _ _
+    have hsa : s ≤ fun i ↦ s i + w.val i := fun i ↦ Nat.le_add_right _ _
     simpa [E] using (hs_le_iff _).mpr hsa a ha
   · ext i
-    have hvS : s ≤ v.1.1 := by
-      have hv := v.2
+    have hvS : s ≤ v.val.val := by
+      have hv := v.property
       rw [Finset.mem_inf] at hv
-      refine (hs_le_iff v.1.1).mp fun a ha ↦ ?_
+      refine (hs_le_iff v.val.val).mp fun a ha ↦ ?_
       simpa [E] using hv a ha
     exact Nat.add_sub_cancel' (hvS i)
   · ext i
-    exact Nat.add_sub_cancel_left (s i) (w.1 i)
+    exact Nat.add_sub_cancel_left (s i) (w.val i)
 
 /-- **Explicit inclusion–exclusion counting theorem**: for every `r : τ → ℕ` satisfying
 `∀ j : τ, Order.blockSup part F j ≤ r j`, the avoiding count `Order.avoidingCount part F r`
@@ -693,7 +698,7 @@ theorem avoidingCount_eq_eval_dimensionPolyIE [Fintype σ] [Fintype τ] [Decidab
   let _ : Fintype {v // v ∈ boundedMultiIndices part r} :=
     (finite_boundedMultiIndices part r).fintype
   let E : (σ → ℕ) → Finset {v // v ∈ boundedMultiIndices part r} :=
-    fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.1
+    fun a ↦ Finset.univ.filter fun v ↦ a ≤ v.val
   have hcard : (avoidingCount part (F : Set (σ → ℕ)) r : ℤ) =
       ∑ S ∈ F.powerset, (-1 : ℤ) ^ S.card * ((S.inf E).card : ℤ) := by
     rw [← card_finset_inf_eq_ncard_avoiding part F r]
@@ -949,8 +954,8 @@ private lemma avoidingCount_diag_le_of_mem [Fintype σ] [Fintype τ] [DecidableE
     (hr : 1 ≤ r) :
     (avoidingCount part A (fun _ ↦ r) : ℚ) ≤
       (∑ i : σ, (a i : ℚ) *
-        ∏ j : τ, ((blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j + 1 : ℚ) ^
-          blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j)) *
+        ∏ j : τ, ((blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j + 1 : ℚ) ^
+          blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j)) *
         (r : ℚ) ^ (Fintype.card σ - 1) := by
   have hsub : avoidingMultiIndices A ∩ boundedMultiIndices part (fun _ ↦ r) ⊆
       ⋃ i : σ, {v ∈ boundedMultiIndices part (fun _ ↦ r) | v i < a i} := by
@@ -978,21 +983,21 @@ private lemma avoidingCount_diag_le_of_mem [Fintype σ] [Fintype τ] [DecidableE
     exact hc.trans ((Nat.pow_le_pow_left hrk k).trans_eq (mul_pow (k + 1) r k))
   have hterm : ∀ i : σ,
       ({v ∈ boundedMultiIndices part (fun _ ↦ r) | v i < a i}).ncard ≤
-        a i * (∏ j : τ, (blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j + 1) ^
-          blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j) * r ^ (Fintype.card σ - 1) := by
+        a i * (∏ j : τ, (blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j + 1) ^
+          blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j) * r ^ (Fintype.card σ - 1) := by
     intro i
-    let part' : {x : σ // x ≠ i} → τ := fun x ↦ part x.1
+    let part' : {x : σ // x ≠ i} → τ := fun x ↦ part x.val
     let S : Set (σ → ℕ) := {v ∈ boundedMultiIndices part (fun _ ↦ r) | v i < a i}
     have hfinS : S.Finite :=
       (finite_boundedMultiIndices part (fun _ ↦ r)).subset fun _ h ↦ h.1
     have hinj : Function.Injective (fun v : S ↦
-        ((⟨v.1 i, v.2.2⟩ : Fin (a i)),
-          (⟨fun x ↦ v.1 x.1, mem_boundedMultiIndices_iff.mpr fun j ↦ by
-            have hv := mem_boundedMultiIndices_iff.mp v.2.1 j
+        ((⟨v.val i, v.property.2⟩ : Fin (a i)),
+          (⟨fun x ↦ v.val x.val, mem_boundedMultiIndices_iff.mpr fun j ↦ by
+            have hv := mem_boundedMultiIndices_iff.mp v.property.1 j
             have hmap : ∑ x ∈ Finset.univ.filter (fun x : {x : σ // x ≠ i} ↦ part' x = j),
-                v.1 x.1 =
+                v.val x.val =
                 ∑ x ∈ (Finset.univ.filter (fun x : {x : σ // x ≠ i} ↦ part' x = j)).map
-                  ⟨Subtype.val, Subtype.val_injective⟩, v.1 x := by
+                  ⟨Subtype.val, Subtype.val_injective⟩, v.val x := by
               rw [Finset.sum_map]
               rfl
             rw [hmap]
@@ -1002,9 +1007,9 @@ private lemma avoidingCount_diag_le_of_mem [Fintype σ] [Fintype τ] [DecidableE
             simpa [part'] using (Finset.mem_filter.mp hx).2⟩ :
             ↥(boundedMultiIndices part' (fun _ ↦ r))))) := by
       intro v₁ v₂ heq
-      have hfst : v₁.1 i = v₂.1 i := congrArg (Fin.val ∘ Prod.fst) heq
-      have hsnd : ∀ x : {x : σ // x ≠ i}, v₁.1 x.1 = v₂.1 x.1 := fun x ↦
-        congrArg (fun p ↦ p.2.1 x) heq
+      have hfst : v₁.val i = v₂.val i := congrArg (Fin.val ∘ Prod.fst) heq
+      have hsnd : ∀ x : {x : σ // x ≠ i}, v₁.val x.val = v₂.val x.val := fun x ↦
+        congrArg (fun p ↦ p.2.val x) heq
       ext x
       by_cases hxi : x = i
       · exact hxi ▸ hfst
@@ -1029,8 +1034,8 @@ private lemma avoidingCount_diag_le_of_mem [Fintype σ] [Fintype τ] [DecidableE
       exact Finset.prod_le_prod fun j _ ↦ hchoose_le (blockCard part' j)
     exact hcard_le.trans (by rw [mul_assoc]; exact Nat.mul_le_mul_left (a i) hprod_le)
   have hnat : avoidingCount part A (fun _ ↦ r) ≤
-      (∑ i : σ, a i * ∏ j : τ, (blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j + 1) ^
-        blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j) * r ^ (Fintype.card σ - 1) := by
+      (∑ i : σ, a i * ∏ j : τ, (blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j + 1) ^
+        blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j) * r ^ (Fintype.card σ - 1) := by
     rw [Finset.sum_mul]
     exact hncard.trans (Finset.sum_le_sum fun i _ ↦ hterm i)
   exact_mod_cast hnat
@@ -1109,7 +1114,7 @@ theorem totalDegree_dimensionPoly_eq_card_iff [Fintype σ] [Fintype τ] [Decidab
   constructor
   · intro hdeg
     by_contra hA
-    obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hA
+    obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hA
     let ω := dimensionPoly part A
     let N := Fintype.card σ
     have hN : 0 < N := Fintype.card_pos
@@ -1181,8 +1186,8 @@ theorem totalDegree_dimensionPoly_eq_card_iff [Fintype σ] [Fintype τ] [Decidab
       rw [← Polynomial.coeff_natDegree, hq_deg, hq_coeff]
       exact MvPolynomial.mem_support_iff.mp hn₀_supp
     let C_avoid : ℚ := ∑ i : σ, (a i : ℚ) *
-      ∏ j : τ, ((blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j + 1 : ℚ) ^
-        blockCard (fun x : {x : σ // x ≠ i} ↦ part x.1) j)
+      ∏ j : τ, ((blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j + 1 : ℚ) ^
+        blockCard (fun x : {x : σ // x ≠ i} ↦ part x.val) j)
     obtain ⟨s, hs⟩ := exists_forall_ge_avoidingCount_eq_eval_dimensionPoly part A
     let s_max : ℕ := max 1 (Finset.univ.sup s)
     refine false_of_poly_eval_bounded_nat q hN hq_deg hq_lc (s_max := s_max) (C_avoid := C_avoid)
@@ -1267,7 +1272,7 @@ theorem dimensionPoly_fin2_singleton_one_one :
       rw [blockSup_singleton]; decide
     have hpow : ({![1, 1]} : Finset (Fin 2 → ℕ)).powerset = {∅, {![1, 1]}} := by
       ext s; simp [Finset.mem_powerset, Finset.subset_singleton_iff]
-    rw [hpow, Finset.sum_pair (Finset.empty_ne_singleton (α := Fin 2 → ℕ) ![1, 1])]
+    rw [hpow, Finset.sum_pair (Finset.singleton_nonempty (![1, 1] : Fin 2 → ℕ)).ne_empty.symm]
     simp only [Finset.card_empty, pow_zero, one_smul, Finset.card_singleton, pow_one, neg_smul,
       Fin.prod_univ_two, blockSup_empty, Nat.cast_zero, sub_zero, hbc0, hbc1, hbs0, hbs1,
       Nat.cast_one, add_sub_cancel_right, Ring.choose_one_right]
@@ -1282,11 +1287,7 @@ theorem dimensionPoly_fin2_singleton_one_one :
       change (MvPolynomial.X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ).coeff (Finsupp.single 0 1) +
           (MvPolynomial.X (1 : Fin 2) : MvPolynomial (Fin 2) ℚ).coeff (Finsupp.single 0 1) +
           (1 : MvPolynomial (Fin 2) ℚ).coeff (Finsupp.single 0 1) = 1
-      have hne1 : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := by
-        intro h; have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
-      have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
-        intro h; have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
-      simp [MvPolynomial.coeff_X, MvPolynomial.coeff_one, hne1, hne0]
+      simp [MvPolynomial.coeff_X, MvPolynomial.coeff_one, Finsupp.single_eq_single_iff]
     have hmem : Finsupp.single (0 : Fin 2) 1 ∈
         (MvPolynomial.X 0 + MvPolynomial.X 1 + 1 : MvPolynomial (Fin 2) ℚ).support :=
       MvPolynomial.mem_support_iff.mpr (by rw [hcoeff]; exact one_ne_zero)
@@ -1318,7 +1319,7 @@ theorem dimensionPoly_fin2_singleton_zero :
 /-- Multi-block partition witness on `part : Fin 3 → Fin 2`: grouping coordinates `{0, 1}` and
 `{2}` and forbidding `![1, 0, 0]` yields `(X 0 + 1) * (X 1 + 1)` of total degree `2 < 3`. -/
 theorem dimensionPoly_fin3_fin2_witness :
-    let part : Fin 3 → Fin 2 := fun i ↦ if i.1 < 2 then 0 else 1
+    let part : Fin 3 → Fin 2 := fun i ↦ if i.val < 2 then 0 else 1
     dimensionPoly part ({![1, 0, 0]} : Set (Fin 3 → ℕ)) =
       (MvPolynomial.X 0 + 1) * (MvPolynomial.X 1 + 1) ∧
       (dimensionPoly part ({![1, 0, 0]} : Set (Fin 3 → ℕ))).totalDegree = 2 := by
@@ -1344,7 +1345,7 @@ theorem dimensionPoly_fin3_fin2_witness :
       decide
     have hpow : ({![1, 0, 0]} : Finset (Fin 3 → ℕ)).powerset = {∅, {![1, 0, 0]}} := by
       ext s; simp [Finset.mem_powerset, Finset.subset_singleton_iff]
-    rw [hpow, Finset.sum_pair (Finset.empty_ne_singleton (α := Fin 3 → ℕ) ![1, 0, 0])]
+    rw [hpow, Finset.sum_pair (Finset.singleton_nonempty (![1, 0, 0] : Fin 3 → ℕ)).ne_empty.symm]
     simp only [Finset.card_empty, pow_zero, one_smul, Finset.card_singleton, pow_one, neg_smul,
       Fin.prod_univ_two, blockSup_empty, Nat.cast_zero, sub_zero, hbc0, hbc1, hbs0, hbs1,
       Nat.cast_one, Nat.cast_ofNat, Ring.choose_one_right]
@@ -1383,14 +1384,7 @@ theorem dimensionPoly_fin3_fin2_witness :
           (MvPolynomial.X (1 : Fin 2) : MvPolynomial (Fin 2) ℚ).coeff
             (Finsupp.single 0 1 + Finsupp.single 1 1) +
           (1 : MvPolynomial (Fin 2) ℚ).coeff (Finsupp.single 0 1 + Finsupp.single 1 1) = 1
-      have hne0 : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 0 1 + Finsupp.single 1 1 := by
-        intro h; have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this
-      have hne1 : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 + Finsupp.single 1 1 := by
-        intro h; have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
-      have hne00 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 + Finsupp.single 1 1 := by
-        intro h; have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
-      simp [MvPolynomial.coeff_monomial, MvPolynomial.coeff_X, MvPolynomial.coeff_one,
-        hne0, hne1, hne00]
+      simp [MvPolynomial.coeff_monomial, MvPolynomial.coeff_X, MvPolynomial.coeff_one]
     have hmem : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 ∈
         ((MvPolynomial.X 0 + 1) * (MvPolynomial.X 1 + 1) : MvPolynomial (Fin 2) ℚ).support :=
       MvPolynomial.mem_support_iff.mpr (by rw [hcoeff]; exact one_ne_zero)
@@ -1407,7 +1401,7 @@ theorem dimensionPoly_fin0_sharpness :
         Fintype.card (Fin 0) := by
   have hzero : dimensionPoly (Fin.elim0 : Fin 0 → Fin 1) ({0} : Set (Fin 0 → ℕ)) = 0 :=
     (dimensionPoly_eq_zero_iff (Fin.elim0 : Fin 0 → Fin 1) {0}).mpr (Set.mem_singleton 0)
-  refine ⟨Set.singleton_ne_empty 0, hzero, ?_⟩
+  refine ⟨(Set.singleton_nonempty (0 : Fin 0 → ℕ)).ne_empty, hzero, ?_⟩
   rw [hzero, MvPolynomial.totalDegree_zero, Fintype.card_fin]
 
 end Witnesses

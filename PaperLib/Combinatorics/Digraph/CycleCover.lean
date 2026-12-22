@@ -52,6 +52,11 @@ of the standard directed cycle `Digraph.directedCycle`, building on
   `Digraph.hasDirectedHamiltonCycle_iff_exists_isVertexDisjointCycleCover`
 - `Digraph.instDecidableRelDirectedCycleAdj`, `Digraph.isVertexTransitive_directedCycle`,
   `Digraph.isOriented_directedCycle`, `Digraph.arcCount_directedCycle_eq`
+
+## References
+
+* Dave Witte Morris, *Hamiltonicity after reversing the directed edges at a vertex of a
+  Cartesian product*, arXiv:2204.02391 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,24 +306,24 @@ theorem IsVertexDisjointCycleCover.exists_isOneFactor [Finite V] {X H : Digraph 
 directed 1-factors `σ : Equiv.Perm V` of `X`. -/
 noncomputable def vertexDisjointCycleCoverEquivOneFactor [Finite V] (X : Digraph V) :
     {H : Digraph V // X.IsVertexDisjointCycleCover H} ≃ {σ : Equiv.Perm V // X.IsOneFactor σ} where
-  toFun H := ⟨H.2.exists_isOneFactor.choose, H.2.exists_isOneFactor.choose_spec.1⟩
-  invFun σ := ⟨⟨fun u v ↦ σ.1 u = v⟩, σ.2.isVertexDisjointCycleCover⟩
+  toFun H := ⟨H.property.exists_isOneFactor.choose, H.property.exists_isOneFactor.choose_spec.1⟩
+  invFun σ := ⟨⟨fun u v ↦ σ.val u = v⟩, σ.property.isVertexDisjointCycleCover⟩
   left_inv H := by
-    apply Subtype.ext; ext u v; exact (H.2.exists_isOneFactor.choose_spec.2 u v).symm
+    apply Subtype.ext; ext u v; exact (H.property.exists_isOneFactor.choose_spec.2 u v).symm
   right_inv σ := Subtype.ext <| Equiv.ext fun u ↦ by
-    have hspec := σ.2.isVertexDisjointCycleCover.exists_isOneFactor.choose_spec.2
+    have hspec := σ.property.isVertexDisjointCycleCover.exists_isOneFactor.choose_spec.2
     exact ((hspec u _).mpr rfl).symm
 
 /-- Applying the 1-factor associated to a cycle cover `H` sends `u` to `v` iff `H.1.Adj u v`. -/
 @[simp] theorem vertexDisjointCycleCoverEquivOneFactor_apply_eq_iff [Finite V] (X : Digraph V)
     (H : {H : Digraph V // X.IsVertexDisjointCycleCover H}) (u v : V) :
-    (X.vertexDisjointCycleCoverEquivOneFactor H).1 u = v ↔ H.1.Adj u v :=
-  (H.2.exists_isOneFactor.choose_spec.2 u v).symm
+    (X.vertexDisjointCycleCoverEquivOneFactor H).val u = v ↔ H.val.Adj u v :=
+  (H.property.exists_isOneFactor.choose_spec.2 u v).symm
 
 /-- Adjacency in the cycle cover associated to a 1-factor `σ` holds iff `σ.1 u = v`. -/
 @[simp] theorem vertexDisjointCycleCoverEquivOneFactor_symm_adj [Finite V] (X : Digraph V)
     (σ : {σ : Equiv.Perm V // X.IsOneFactor σ}) (u v : V) :
-    ((X.vertexDisjointCycleCoverEquivOneFactor).symm σ).1.Adj u v ↔ σ.1 u = v := .rfl
+    ((X.vertexDisjointCycleCoverEquivOneFactor).symm σ).val.Adj u v ↔ σ.val u = v := .rfl
 
 /-- **Single-cycle Hamiltonicity criterion**: on a nonempty finite vertex type, a spanning
 vertex-disjoint cycle cover `H` of `X` has a directed Hamilton cycle if and only if its associated
@@ -326,9 +331,9 @@ vertex-disjoint cycle cover `H` of `X` has a directed Hamilton cycle if and only
 theorem IsVertexDisjointCycleCover.hasDirectedHamiltonCycle_iff_permCycleCount_eq_one
     [Fintype V] [Nonempty V] {X H : Digraph V} (hH : X.IsVertexDisjointCycleCover H) :
     H.HasDirectedHamiltonCycle ↔
-      permCycleCount (X.vertexDisjointCycleCoverEquivOneFactor ⟨H, hH⟩).1 = 1 := by
+      permCycleCount (X.vertexDisjointCycleCoverEquivOneFactor ⟨H, hH⟩).val = 1 := by
   classical
-  set σ : Equiv.Perm V := (X.vertexDisjointCycleCoverEquivOneFactor ⟨H, hH⟩).1
+  set σ : Equiv.Perm V := (X.vertexDisjointCycleCoverEquivOneFactor ⟨H, hH⟩).val
   have hσ_adj : ∀ u v : V, σ u = v ↔ H.Adj u v :=
     X.vertexDisjointCycleCoverEquivOneFactor_apply_eq_iff ⟨H, hH⟩
   have hσH : H.IsOneFactor σ := fun u ↦ (hσ_adj u (σ u)).mp rfl

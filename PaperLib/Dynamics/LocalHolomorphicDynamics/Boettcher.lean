@@ -5,6 +5,7 @@ public import PaperLib.Dynamics.Complex.Multiplier.Defs
 public import PaperLib.Dynamics.Complex.Multiplier.Invariance
 public import Mathlib.Analysis.Analytic.Order
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.SummableUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Analytic.Inverse
@@ -407,7 +408,7 @@ theorem exists_pow_sub_one_eq_of_ne_zero {a : ℂ} (ha : a ≠ 0) {d : ℕ} (hd 
     ∃ c : ℂ, c ≠ 0 ∧ c ^ (d - 1) = a := by
   refine ⟨Complex.exp (Complex.log a / (d - 1 : ℕ)), Complex.exp_ne_zero _, ?_⟩
   have hd1 : ((d - 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hd1, Complex.exp_log ha]
+  rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ hd1, Complex.exp_log ha]
 
 private lemma exists_contracting_slitPlane_ball {f g : ℂ → ℂ} {z₀ c : ℂ} {d : ℕ}
     (hf : HasSuperattractingDegree f z₀ d) (hg : AnalyticAt ℂ g z₀) (hg0 : g z₀ ≠ 0)
@@ -580,7 +581,7 @@ theorem HasSuperattractingDegree.exists_boettcher_ball {f g : ℂ → ℂ} {z₀
       _ = u z ^ d * (Complex.exp (Complex.log (h z)) * Complex.exp (S (f z))) := by
           rw [Complex.exp_log hhz_ne]
       _ = u z ^ d * Complex.exp ((d : ℂ) * S z) := by rw [← Complex.exp_add, hS_feq z hz]
-      _ = φ z ^ d := by rw [Complex.exp_nat_mul]; simp [φ, mul_pow]
+      _ = φ z ^ d := by rw [Complex.exp_natCast_mul]; simp [φ, mul_pow]
   have hφ_boettcher : IsBoettcherCoord f φ z₀ d :=
     ⟨hf.two_le, hφ_an z₀ (Metric.mem_ball_self hr), hφ_z₀, hφ_deriv ▸ hc_ne,
       Eventually.mono (Metric.ball_mem_nhds z₀ hr) hφ_conj⟩

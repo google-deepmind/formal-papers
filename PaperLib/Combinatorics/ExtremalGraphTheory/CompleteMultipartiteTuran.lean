@@ -37,6 +37,10 @@ graphs and cliques (Zykov's theorem).
 * `SimpleGraph.generalizedExtremalNumber_top_top_eq_copyCount_turanGraph`,
   `SimpleGraph.isTuranGood_top`: Zykov's theorem (`ex(N, K_r, K_{k+1}) = N(K_r, T_k(N))` and
   `(k + 1)`-Turán-goodness of `K_r` for `1 ≤ r ≤ k`).
+
+## References
+
+* Dániel Gerbner, *On Turán-good graphs*, arXiv:2012.12646 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,21 +310,21 @@ private lemma exists_perm_balancedPartSizes {k : ℕ} (N : ℕ) (m : Fin k → �
           Finset.card_sdiff_of_subset (Finset.subset_univ _)
         simp only [Fintype.card_coe]; omega)
     let f : Fin k → Fin k := fun i ↦
-      if hi : i ∈ Shi then (eHi ⟨i, hi⟩).1
-      else (eLo ⟨i, Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩⟩).1
+      if hi : i ∈ Shi then (eHi ⟨i, hi⟩).val
+      else (eLo ⟨i, Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩⟩).val
     have hfinj : Function.Injective f := fun i j hEq ↦ by
       dsimp only [f] at hEq
       split_ifs at hEq with hi hj hj
       · exact Subtype.mk.inj (eHi.injective (Subtype.ext hEq))
       · exfalso
-        have hmem := (eHi ⟨i, hi⟩).2
+        have hmem := (eHi ⟨i, hi⟩).property
         have hj' := Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩
-        have hnot := (Finset.mem_sdiff.mp (eLo ⟨j, hj'⟩).2).2
+        have hnot := (Finset.mem_sdiff.mp (eLo ⟨j, hj'⟩).property).2
         exact hnot (hEq ▸ hmem)
       · exfalso
-        have hmem := (eHi ⟨j, hj⟩).2
+        have hmem := (eHi ⟨j, hj⟩).property
         have hi' := Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩
-        have hnot := (Finset.mem_sdiff.mp (eLo ⟨i, hi'⟩).2).2
+        have hnot := (Finset.mem_sdiff.mp (eLo ⟨i, hi'⟩).property).2
         exact hnot (hEq.symm ▸ hmem)
       · exact Subtype.mk.inj (eLo.injective (Subtype.ext hEq))
     refine ⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hfinj, rfl⟩),
@@ -328,12 +332,12 @@ private lemma exists_perm_balancedPartSizes {k : ℕ} (N : ℕ) (m : Fin k → �
     rw [Equiv.ofBijective_apply]
     dsimp only [f]
     split_ifs with hi
-    · have hlt : (eHi ⟨i, hi⟩).1.val < N % k := (Finset.mem_filter.mp (eHi ⟨i, hi⟩).2).2
+    · have hlt : (eHi ⟨i, hi⟩).val.val < N % k := (Finset.mem_filter.mp (eHi ⟨i, hi⟩).property).2
       have hni : m i = N / k + 1 := (Finset.mem_filter.mp hi).2
       simp [balancedPartSizes_def, hlt, hni]
     · have hi' := Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩
-      have hnot : (eLo ⟨i, hi'⟩).1 ∈ Finset.univ \ Thi := (eLo ⟨i, hi'⟩).2
-      have hnot_lt : ¬ (eLo ⟨i, hi'⟩).1.val < N % k := fun hlt ↦
+      have hnot : (eLo ⟨i, hi'⟩).val ∈ Finset.univ \ Thi := (eLo ⟨i, hi'⟩).property
+      have hnot_lt : ¬ (eLo ⟨i, hi'⟩).val.val < N % k := fun hlt ↦
         (Finset.mem_sdiff.mp hnot).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
       have hni : m i = N / k := by
         rcases hq i with h0 | h1
@@ -787,23 +791,23 @@ theorem generalizedExtremalNumber_top_top_eq_copyCount_turanGraph {r k : ℕ} (h
                   ((Fintype.bijective_iff_injective_and_card _).mpr
                     ⟨fun a b h ↦ f.injective (Subtype.mk.inj h), by simp [hIcard]⟩)).trans eI.symm
               invFun := fun τ ↦
-                ⟨{ toFun := fun i ↦ (eI (τ i)).1
+                ⟨{ toFun := fun i ↦ (eI (τ i)).val
                    inj' := fun a b h ↦ τ.injective (eI.injective (Subtype.ext h)) }, by
                   refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
                   ext x
                   simp only [Finset.mem_image, Finset.mem_univ, true_and]
-                  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eI (τ i)).2, fun hx ↦
+                  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eI (τ i)).property, fun hx ↦
                     ⟨τ.symm (eI.symm ⟨x, hx⟩), by
-                      change (eI (τ (τ.symm (eI.symm ⟨x, hx⟩)))).1 = x
+                      change (eI (τ (τ.symm (eI.symm ⟨x, hx⟩)))).val = x
                       simp⟩⟩⟩
               left_inv := fun ⟨f, hf⟩ ↦ by
                 apply Subtype.ext; apply Function.Embedding.ext; intro i
-                change (eI (eI.symm ⟨f i, _⟩)).1 = f i
+                change (eI (eI.symm ⟨f i, _⟩)).val = f i
                 rw [eI.apply_symm_apply]
               right_inv := fun τ ↦ by
                 apply Equiv.ext; intro i
-                change eI.symm ⟨(eI (τ i)).1, _⟩ = τ i
-                rw [show (⟨(eI (τ i)).1, _⟩ : I) = eI (τ i) from rfl, eI.symm_apply_apply] }
+                change eI.symm ⟨(eI (τ i)).val, _⟩ = τ i
+                rw [show (⟨(eI (τ i)).val, _⟩ : I) = eI (τ i) from rfl, eI.symm_apply_apply] }
         have hpart_sum : ∑ f : Fin r ↪ Fin k, ∏ i : Fin r, m (f i) =
             ∑ I ∈ (Finset.univ : Finset (Fin k)).powersetCard r,
               ∑ f ∈ Finset.univ.filter

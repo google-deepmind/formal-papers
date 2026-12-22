@@ -50,6 +50,11 @@ consequences under standard Lean axioms.
   `AbstractSimplicialComplex.nonempty_homotopyEquiv_sphereBouquet_standardSuccSimplexBoundary`,
   `AbstractSimplicialComplex.not_contractibleSpace_realization_standardSuccSimplexBoundary`:
   non-vacuity and sharpness witnesses on full simplices and simplex boundaries.
+
+## References
+
+* Raju Kumar Gupta, Sourav Sarkar, Samir Shukla, *On the Vietoris-Rips Complexes of Integer
+  Lattices*, arXiv:2511.04238 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,8 +91,8 @@ theorem existsUnique_singleton_mem_of_not_isCritical_empty
     refine ⟨v₀, hmem, fun v₁ hv₁ ↦ ?_⟩
     have heq := congrArg Subtype.val (hM.snd_eq hmem hv₁)
     exact (Finset.singleton_inj.mp heq).symm
-  · have hlt : a.1 ⊂ (∅ : Finset ι) := hM.lt ha
-    exact (Finset.not_ssubset_empty a.1 hlt).elim
+  · have hlt : a.val ⊂ (∅ : Finset ι) := hM.lt ha
+    exact (Finset.not_ssubset_empty a.val hlt).elim
 
 /-- The blocks partitioning `K.faces` under an acyclic matching `M` with `(∅, {v₀}) ∈ M`:
 the base singleton `{v₀}`, singleton critical faces `{γ}`, and matched pairs `{a, b}` with
@@ -96,28 +101,28 @@ private inductive MorseBlock (K : AbstractSimplicialComplex ι)
     (M : Set (K.AugmentedFace × K.AugmentedFace)) (v₀ : ι) : Type u
   | base : MorseBlock K M v₀
   | crit (γ : K.CriticalFace M) : MorseBlock K M v₀
-  | pair (a b : K.AugmentedFace) (hab : (a, b) ∈ M) (ha : a.1.Nonempty) : MorseBlock K M v₀
+  | pair (a b : K.AugmentedFace) (hab : (a, b) ∈ M) (ha : a.val.Nonempty) : MorseBlock K M v₀
 
 private def MorseBlock.faces {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι} :
     MorseBlock K M v₀ → Set (Finset ι)
   | .base => {{v₀}}
-  | .crit γ => {γ.1}
-  | .pair a b _ _ => {a.1, b.1}
+  | .crit γ => {γ.val}
+  | .pair a b _ _ => {a.val, b.val}
 
 private def MorseBlock.lo {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι} :
     MorseBlock K M v₀ → ℕ
   | .base => 1
-  | .crit γ => γ.1.card
-  | .pair a _ _ _ => a.1.card
+  | .crit γ => γ.val.card
+  | .pair a _ _ _ => a.val.card
 
 private lemma nonempty_of_mem_faces {K : AbstractSimplicialComplex ι} {σ : Finset ι}
     (hσ : σ ∈ K) : σ.Nonempty :=
   (K.isRelLowerSet_faces hσ).1
 
 private lemma augmentedFace_mem_of_nonempty {K : AbstractSimplicialComplex ι}
-    {a : K.AugmentedFace} (ha : a.1.Nonempty) : a.1 ∈ K :=
+    {a : K.AugmentedFace} (ha : a.val.Nonempty) : a.val ∈ K :=
   PreAbstractSimplicialComplex.AugmentedFace.mem_of_nonempty ha
 
 private lemma morseBlock_faces_subset {K : AbstractSimplicialComplex ι}
@@ -130,7 +135,7 @@ private lemma morseBlock_faces_subset {K : AbstractSimplicialComplex ι}
     exact hσ ▸ K.singleton_mem v₀
   | crit γ =>
     rw [MorseBlock.faces, mem_singleton_iff] at hσ
-    exact hσ ▸ γ.2.1
+    exact hσ ▸ γ.property.1
   | pair a b hab ha =>
     rw [MorseBlock.faces, mem_insert_iff, mem_singleton_iff] at hσ
     rcases hσ with rfl | rfl
@@ -144,8 +149,8 @@ private lemma finite_morseBlock {K : AbstractSimplicialComplex ι} (hK : K.faces
   have : Finite K.faces := hK.to_subtype
   let f : MorseBlock K M v₀ → Option (K.faces ⊕ K.faces)
     | .base => none
-    | .crit γ => some (.inl ⟨γ.1, γ.2.1⟩)
-    | .pair a _ _ ha => some (.inr ⟨a.1, augmentedFace_mem_of_nonempty ha⟩)
+    | .crit γ => some (.inl ⟨γ.val, γ.property.1⟩)
+    | .pair a _ _ ha => some (.inr ⟨a.val, augmentedFace_mem_of_nonempty ha⟩)
   refine Finite.of_injective f fun B₁ B₂ hEq ↦ ?_
   cases B₁ with
   | base => cases B₂ <;> simp [f] at hEq; rfl
@@ -175,7 +180,7 @@ private lemma eq_base_of_mem {K : AbstractSimplicialComplex ι}
   | crit γ =>
     rw [MorseBlock.faces, mem_singleton_iff] at h
     have hc : Order.IsCritical M ⟨{v₀}, Or.inr (K.singleton_mem v₀)⟩ := by
-      simpa only [Subtype.mk.injEq, h] using γ.2.2
+      simpa only [Subtype.mk.injEq, h] using γ.property.2
     exact (hc.notMem_right ⟨∅, Or.inl rfl⟩ hv₀).elim
   | pair a b hab ha =>
     rw [MorseBlock.faces, mem_insert_iff, mem_singleton_iff] at h
@@ -188,12 +193,12 @@ private lemma eq_base_of_mem {K : AbstractSimplicialComplex ι}
 private lemma eq_crit_of_mem {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι}
     (hv₀ : (⟨∅, Or.inl rfl⟩, ⟨{v₀}, Or.inr (K.singleton_mem v₀)⟩) ∈ M)
-    {γ : K.CriticalFace M} {B : MorseBlock K M v₀} (h : γ.1 ∈ B.faces) : B = .crit γ := by
+    {γ : K.CriticalFace M} {B : MorseBlock K M v₀} (h : γ.val ∈ B.faces) : B = .crit γ := by
   cases B with
   | base =>
     rw [MorseBlock.faces, mem_singleton_iff] at h
     have hc : Order.IsCritical M ⟨{v₀}, Or.inr (K.singleton_mem v₀)⟩ := by
-      simpa only [Subtype.mk.injEq, h] using γ.2.2
+      simpa only [Subtype.mk.injEq, h] using γ.property.2
     exact (hc.notMem_right ⟨∅, Or.inl rfl⟩ hv₀).elim
   | crit γ' =>
     rw [MorseBlock.faces, mem_singleton_iff] at h
@@ -201,10 +206,10 @@ private lemma eq_crit_of_mem {K : AbstractSimplicialComplex ι}
   | pair a b hab _ =>
     rw [MorseBlock.faces, mem_insert_iff, mem_singleton_iff] at h
     rcases h with hEq | hEq
-    · have ha_eq : a = ⟨γ.1, Or.inr γ.2.1⟩ := Subtype.ext hEq.symm
-      exact (Order.not_isCritical_fst_of_mem (ha_eq ▸ hab) γ.2.2).elim
-    · have hb_eq : b = ⟨γ.1, Or.inr γ.2.1⟩ := Subtype.ext hEq.symm
-      exact (Order.not_isCritical_snd_of_mem (hb_eq ▸ hab) γ.2.2).elim
+    · have ha_eq : a = ⟨γ.val, Or.inr γ.property.1⟩ := Subtype.ext hEq.symm
+      exact (Order.not_isCritical_fst_of_mem (ha_eq ▸ hab) γ.property.2).elim
+    · have hb_eq : b = ⟨γ.val, Or.inr γ.property.1⟩ := Subtype.ext hEq.symm
+      exact (Order.not_isCritical_snd_of_mem (hb_eq ▸ hab) γ.property.2).elim
 
 private lemma morseBlock_disjoint_of_ne {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι} (hM : Order.IsPartialMatching M)
@@ -248,7 +253,7 @@ private lemma existsUnique_morseBlock_of_mem {K : AbstractSimplicialComplex ι}
     · exact ⟨.crit ⟨σ, hσ, hcrit⟩, mem_singleton σ⟩
     · rcases Order.not_isCritical_iff.mp hcrit with ⟨b, hb⟩ | ⟨a, ha⟩
       · exact ⟨.pair x b hb (nonempty_of_mem_faces hσ), mem_insert _ _⟩
-      · rcases a.1.eq_empty_or_nonempty with ha0 | hane
+      · rcases a.val.eq_empty_or_nonempty with ha0 | hane
         · have ha_eq : a = ⟨∅, Or.inl rfl⟩ := Subtype.ext ha0
           have hx_eq := congrArg Subtype.val (hM.snd_eq (ha_eq ▸ ha) hv₀)
           exact ⟨.base, by simpa [MorseBlock.faces] using hx_eq⟩
@@ -307,9 +312,9 @@ private lemma morseBlock_lo_le_of_transGen {K : AbstractSimplicialComplex ι}
 private lemma blockStep_eq_lo_pair_step {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι} (hM : Order.IsPartialMatching M)
     {B₁ B₂ : MorseBlock K M v₀} (h : BlockStep B₁ B₂) (hlo : B₂.lo ≤ B₁.lo) :
-    ∃ (a₂ b₂ : K.AugmentedFace) (hab₂ : (a₂, b₂) ∈ M) (ha₂ : a₂.1.Nonempty),
+    ∃ (a₂ b₂ : K.AugmentedFace) (hab₂ : (a₂, b₂) ∈ M) (ha₂ : a₂.val.Nonempty),
       B₂ = .pair a₂ b₂ hab₂ ha₂ ∧
-      ∀ (a₁ b₁ : K.AugmentedFace) (hab₁ : (a₁, b₁) ∈ M) (ha₁ : a₁.1.Nonempty),
+      ∀ (a₁ b₁ : K.AugmentedFace) (hab₁ : (a₁, b₁) ∈ M) (ha₁ : a₁.val.Nonempty),
         B₁ = .pair a₁ b₁ hab₁ ha₁ → Order.GradientStep M a₂ a₁ := by
   obtain ⟨hne, u, hu, w, hw, huw⟩ := h
   have h1 := morseBlock_lo_le_card_of_mem hM hu
@@ -323,28 +328,28 @@ private lemma blockStep_eq_lo_pair_step {K : AbstractSimplicialComplex ι}
     omega
   | crit γ₂ =>
     rw [MorseBlock.faces, mem_singleton_iff] at hw
-    have hwc : w.card = γ₂.1.card := by simp [hw]
-    have hlo2 : (MorseBlock.crit γ₂ : MorseBlock K M v₀).lo = γ₂.1.card := rfl
+    have hwc : w.card = γ₂.val.card := by simp [hw]
+    have hlo2 : (MorseBlock.crit γ₂ : MorseBlock K M v₀).lo = γ₂.val.card := rfl
     omega
   | pair a₂ b₂ hab₂ ha₂ =>
     refine ⟨a₂, b₂, hab₂, ha₂, rfl, fun a₁ b₁ hab₁ ha₁ hB₁ ↦ ?_⟩
     subst hB₁
     have hcov₂ := (K.augmentedFace_covBy_iff_card.mp (hM.covBy hab₂)).2
     have hcov₁ := (K.augmentedFace_covBy_iff_card.mp (hM.covBy hab₁)).2
-    change a₂.1.card ≤ a₁.1.card at hlo
-    change a₁.1.card ≤ u.card at h1
+    change a₂.val.card ≤ a₁.val.card at hlo
+    change a₁.val.card ≤ u.card at h1
     rw [MorseBlock.faces, mem_insert_iff, mem_singleton_iff] at hu hw
-    have hu_eq : u = a₁.1 := by
+    have hu_eq : u = a₁.val := by
       rcases hu with rfl | rfl
       · rfl
-      · have hw_le : w.card ≤ a₂.1.card + 1 := by rcases hw with rfl | rfl <;> omega
+      · have hw_le : w.card ≤ a₂.val.card + 1 := by rcases hw with rfl | rfl <;> omega
         omega
-    have hw_eq : w = b₂.1 := by
+    have hw_eq : w = b₂.val := by
       rcases hw with rfl | rfl
       · rw [hu_eq] at h2; omega
       · rfl
-    have hcard_eq : b₂.1.card = a₁.1.card + 1 := by
-      have hw_card : w.card = b₂.1.card := congrArg Finset.card hw_eq
+    have hcard_eq : b₂.val.card = a₁.val.card + 1 := by
+      have hw_card : w.card = b₂.val.card := congrArg Finset.card hw_eq
       rw [hu_eq] at h2
       omega
     have hcov_step : a₁ ⋖ b₂ :=
@@ -356,9 +361,9 @@ private lemma blockStep_eq_lo_pair_step {K : AbstractSimplicialComplex ι}
 private lemma transGen_blockStep_eq_lo_pair {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι} (hM : Order.IsPartialMatching M)
     {B₁ B₂ : MorseBlock K M v₀} (h : Relation.TransGen BlockStep B₁ B₂) (hlo : B₂.lo ≤ B₁.lo) :
-    ∃ (a₂ b₂ : K.AugmentedFace) (hab₂ : (a₂, b₂) ∈ M) (ha₂ : a₂.1.Nonempty),
+    ∃ (a₂ b₂ : K.AugmentedFace) (hab₂ : (a₂, b₂) ∈ M) (ha₂ : a₂.val.Nonempty),
       B₂ = .pair a₂ b₂ hab₂ ha₂ ∧
-      ∀ (a₁ b₁ : K.AugmentedFace) (hab₁ : (a₁, b₁) ∈ M) (ha₁ : a₁.1.Nonempty),
+      ∀ (a₁ b₁ : K.AugmentedFace) (hab₁ : (a₁, b₁) ∈ M) (ha₁ : a₁.val.Nonempty),
         B₁ = .pair a₁ b₁ hab₁ ha₁ → Relation.TransGen (Order.GradientStep M) a₂ a₁ := by
   induction h with
   | single hstep =>
@@ -468,29 +473,31 @@ private lemma exists_minimal_notMem_morseBlock {K : AbstractSimplicialComplex ι
     by_contra! hall; exact hne (eq_univ_iff_forall.mpr hall)
   by_contra! hno
   let next : {B : MorseBlock K M v₀ // B ∉ S} → {B : MorseBlock K M v₀ // B ∉ S} :=
-    fun x ↦ ⟨Classical.choose (hno x.1 x.2), (Classical.choose_spec (hno x.1 x.2)).2⟩
-  have hstep : ∀ x, BlockStep (next x).1 x.1 := fun x ↦ (Classical.choose_spec (hno x.1 x.2)).1
+    fun x ↦ ⟨Classical.choose (hno x.val x.property), (Classical.choose_spec
+        (hno x.val x.property)).2⟩
+  have hstep : ∀ x, BlockStep (next x).val x.val :=
+      fun x ↦ (Classical.choose_spec (hno x.val x.property)).1
   obtain ⟨B₀, hB₀⟩ := hnon
   let seq : ℕ → {B : MorseBlock K M v₀ // B ∉ S} := fun n ↦ next^[n] ⟨B₀, hB₀⟩
-  have hseq : ∀ n, BlockStep (seq (n + 1)).1 (seq n).1 := fun n ↦ by
+  have hseq : ∀ n, BlockStep (seq (n + 1)).val (seq n).val := fun n ↦ by
     simpa only [seq, Function.iterate_succ_apply'] using hstep (seq n)
   obtain ⟨i, j, hij_ne, hij_eq⟩ := Finite.exists_ne_map_eq_of_infinite seq
   wlog hij : i < j generalizing i j
   · exact this j i hij_ne.symm hij_eq.symm (lt_of_le_of_ne (le_of_not_gt hij) hij_ne.symm)
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hij
   have hwalk : ∀ k : ℕ, Relation.TransGen (BlockStep (v₀ := v₀))
-      (seq (i + k + 1)).1 (seq i).1 := by
+      (seq (i + k + 1)).val (seq i).val := by
     intro k
     induction k with
     | zero => exact .single (by simpa [Nat.add_assoc] using hseq i)
     | succ k ih =>
       exact Relation.TransGen.head (by simpa [Nat.add_assoc] using hseq (i + k + 1)) ih
-  have hcyc : Relation.TransGen (BlockStep (v₀ := v₀)) (seq i).1 (seq i).1 := by
+  have hcyc : Relation.TransGen (BlockStep (v₀ := v₀)) (seq i).val (seq i).val := by
     have hwd := hwalk d
-    have hseq_eq : (seq (i + d + 1)).1 = (seq i).1 := by
+    have hseq_eq : (seq (i + d + 1)).val = (seq i).val := by
       simpa only [Nat.add_assoc] using congrArg Subtype.val hij_eq.symm
     rwa [hseq_eq] at hwd
-  exact blockStep_acyclic hM (seq i).1 hcyc
+  exact blockStep_acyclic hM (seq i).val hcyc
 
 private lemma blockSubcomplex_insert_pair_elementaryCollapsesTo
     {K : AbstractSimplicialComplex ι} {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι}
@@ -498,7 +505,7 @@ private lemma blockSubcomplex_insert_pair_elementaryCollapsesTo
     (hv₀ : (⟨∅, Or.inl rfl⟩, ⟨{v₀}, Or.inr (K.singleton_mem v₀)⟩) ∈ M)
     {S : Set (MorseBlock K M v₀)}
     (hS : ∀ ⦃B₁ B₂ : MorseBlock K M v₀⦄, B₂ ∈ S → BlockStep B₁ B₂ → B₁ ∈ S)
-    {a b : K.AugmentedFace} {hab : (a, b) ∈ M} {ha : a.1.Nonempty}
+    {a b : K.AugmentedFace} {hab : (a, b) ∈ M} {ha : a.val.Nonempty}
     (hnot : (.pair a b hab ha : MorseBlock K M v₀) ∉ S)
     (hS' : ∀ ⦃B₁ B₂ : MorseBlock K M v₀⦄,
       B₂ ∈ insert (.pair a b hab ha) S → BlockStep B₁ B₂ → B₁ ∈ insert (.pair a b hab ha) S) :
@@ -508,11 +515,11 @@ private lemma blockSubcomplex_insert_pair_elementaryCollapsesTo
   let B : MorseBlock K M v₀ := .pair a b hab ha
   let L' := blockSubcomplex hM hv₀ (insert B S) hS'
   let L := blockSubcomplex hM hv₀ S hS
-  have hfree : PreAbstractSimplicialComplex.IsFreePair L' a.1 b.1 := by
+  have hfree : PreAbstractSimplicialComplex.IsFreePair L' a.val b.val := by
     refine ⟨?_, ?_, hM.lt hab, ?_⟩
-    · change a.1 ∈ ⋃ B₁ ∈ insert B S, B₁.faces
+    · change a.val ∈ ⋃ B₁ ∈ insert B S, B₁.faces
       exact mem_iUnion₂.mpr ⟨B, mem_insert B S, mem_insert _ _⟩
-    · change b.1 ∈ ⋃ B₁ ∈ insert B S, B₁.faces
+    · change b.val ∈ ⋃ B₁ ∈ insert B S, B₁.faces
       exact mem_iUnion₂.mpr ⟨B, mem_insert B S, mem_insert_of_mem _ (mem_singleton _)⟩
     · intro ω hω haω
       change ω ∈ ⋃ B₁ ∈ insert B S, B₁.faces at hω
@@ -522,15 +529,15 @@ private lemma blockSubcomplex_insert_pair_elementaryCollapsesTo
       · exact hωB₁
       · exfalso
         have hne : B ≠ B₁ := fun hEq ↦ hnot (by change B ∈ S; rw [hEq]; exact hB₁S)
-        have hssub : a.1 ⊂ ω := Finset.ssubset_iff_subset_ne.mpr ⟨haω, fun hEq ↦
+        have hssub : a.val ⊂ ω := Finset.ssubset_iff_subset_ne.mpr ⟨haω, fun hEq ↦
           (morseBlock_disjoint_of_ne hM hv₀ hne).notMem_of_mem_left
-            (mem_insert _ _ : a.1 ∈ B.faces) (hEq ▸ hωB₁)⟩
-        exact hnot (hS hB₁S ⟨hne, a.1, mem_insert _ _, ω, hωB₁, hssub⟩)
+            (mem_insert _ _ : a.val ∈ B.faces) (hEq ▸ hωB₁)⟩
+        exact hnot (hS hB₁S ⟨hne, a.val, mem_insert _ _, ω, hωB₁, hssub⟩)
   refine PreAbstractSimplicialComplex.ElementaryCollapsesTo.of_isFreePair hfree
     (SetLike.ext fun ω ↦ ?_)
   rw [PreAbstractSimplicialComplex.mem_deletion,
     PreAbstractSimplicialComplex.mem_deletion_of_isFreePair L' hfree]
-  change ω ∈ L ↔ ω ∈ L' ∧ ω ≠ a.1 ∧ ω ≠ b.1
+  change ω ∈ L ↔ ω ∈ L' ∧ ω ≠ a.val ∧ ω ≠ b.val
   constructor
   · intro hωL
     change ω ∈ ⋃ B₁ ∈ S, B₁.faces at hωL
@@ -565,8 +572,8 @@ private lemma blockSubcomplex_insert_crit_spec
     (hS : ∀ ⦃B₁ B₂ : MorseBlock K M v₀⦄, B₂ ∈ S → BlockStep B₁ B₂ → B₁ ∈ S) :
     let L := blockSubcomplex hM hv₀ S hS
     let L' := blockSubcomplex hM hv₀ (insert (.crit γ) S) hS'
-    L ≤ L' ∧ γ.1 ∉ L ∧ (∀ ω, ω ∈ L' ↔ ω = γ.1 ∨ ω ∈ L) ∧
-      (∀ ω : Finset ι, ω.Nonempty → ω ⊂ γ.1 → ω ∈ L) := by
+    L ≤ L' ∧ γ.val ∉ L ∧ (∀ ω, ω ∈ L' ↔ ω = γ.val ∨ ω ∈ L) ∧
+      (∀ ω : Finset ι, ω.Nonempty → ω ⊂ γ.val → ω ∈ L) := by
   let B : MorseBlock K M v₀ := .crit γ
   let L := blockSubcomplex hM hv₀ S hS
   let L' := blockSubcomplex hM hv₀ (insert B S) hS'
@@ -577,13 +584,13 @@ private lemma blockSubcomplex_insert_crit_spec
     obtain ⟨B₁, hB₁S, hωB₁⟩ := hω
     exact mem_iUnion₂.mpr ⟨B₁, mem_insert_of_mem B hB₁S, hωB₁⟩
   · intro hγL
-    change γ.1 ∈ ⋃ B₁ ∈ S, B₁.faces at hγL
+    change γ.val ∈ ⋃ B₁ ∈ S, B₁.faces at hγL
     rw [mem_iUnion₂] at hγL
     obtain ⟨B₁, hB₁S, hγB₁⟩ := hγL
     have hne : B ≠ B₁ := fun hEq ↦ hnot (by change B ∈ S; rw [hEq]; exact hB₁S)
     exact (morseBlock_disjoint_of_ne hM hv₀ hne).notMem_of_mem_left (mem_singleton _) hγB₁
   · intro ω
-    change (ω ∈ ⋃ B₁ ∈ insert B S, B₁.faces) ↔ ω = γ.1 ∨ (ω ∈ ⋃ B₁ ∈ S, B₁.faces)
+    change (ω ∈ ⋃ B₁ ∈ insert B S, B₁.faces) ↔ ω = γ.val ∨ (ω ∈ ⋃ B₁ ∈ S, B₁.faces)
     simp only [mem_iUnion, mem_insert_iff, exists_prop]
     constructor
     · rintro ⟨B₁, rfl | hB₁S, hωB₁⟩
@@ -593,13 +600,13 @@ private lemma blockSubcomplex_insert_crit_spec
       · exact ⟨B, .inl rfl, mem_singleton _⟩
       · exact ⟨B₁, .inr hB₁S, hωB₁⟩
   · intro ω hωne hωγ
-    have hωK : ω ∈ K := (K.isRelLowerSet_faces γ.2.1).2 hωγ.subset hωne
+    have hωK : ω ∈ K := (K.isRelLowerSet_faces γ.property.1).2 hωγ.subset hωne
     obtain ⟨B', hωB', -⟩ := existsUnique_morseBlock_of_mem hM hv₀ hωK
     have hne : B' ≠ B := by
       intro hEq
       rw [hEq] at hωB'
       exact hωγ.ne hωB'
-    have hB'S : B' ∈ S := hmin B' ⟨hne, ω, hωB', γ.1, mem_singleton _, hωγ⟩
+    have hB'S : B' ∈ S := hmin B' ⟨hne, ω, hωB', γ.val, mem_singleton _, hωγ⟩
     exact mem_iUnion₂.mpr ⟨B', hB'S, hωB'⟩
 
 end BlockDAG
@@ -614,10 +621,10 @@ private lemma homotopyEquiv_of_elementaryCollapse {K : AbstractSimplicialComplex
     {L' L : PreAbstractSimplicialComplex ι}
     (hcol : PreAbstractSimplicialComplex.ElementaryCollapsesTo L' L)
     (hL' : L' ≤ K.toPreAbstractSimplicialComplex) :
-    Nonempty ({x : K.Realization // x.1.support ∈ L} ≃ₕ
-      {x : K.Realization // x.1.support ∈ L'}) := by
-  let X' : Set K.Realization := {x | x.1.support ∈ L'}
-  let X : Set K.Realization := {x | x.1.support ∈ L}
+    Nonempty ({x : K.Realization // x.val.support ∈ L} ≃ₕ
+      {x : K.Realization // x.val.support ∈ L'}) := by
+  let X' : Set K.Realization := {x | x.val.support ∈ L'}
+  let X : Set K.Realization := {x | x.val.support ∈ L}
   let i : C(X, X') := ContinuousMap.inclusion (fun _ hx ↦ hcol.le hx)
   obtain ⟨r, hr, ⟨H⟩⟩ := (PreAbstractSimplicialComplex.CollapsesTo.single hcol)
     |>.exists_strong_deformation_retraction hL'
@@ -636,8 +643,8 @@ private lemma crit_adjunction_homeomorph {K : AbstractSimplicialComplex ι} (hK 
     (hL'eq : ∀ ω, ω ∈ L' ↔ ω = γ ∨ ω ∈ L)
     (hproper : ∀ ω : Finset ι, ω.Nonempty → ω ⊂ γ → ω ∈ L) :
     let d := γ.card - 1
-    let Z := {x : K.Realization // x.1.support ∈ L}
-    let Z' := {x : K.Realization // x.1.support ∈ L'}
+    let Z := {x : K.Realization // x.val.support ∈ L}
+    let Z' := {x : K.Realization // x.val.support ∈ L'}
     ∃ a : PUnit.{u + 1} → C(TopCat.diskBoundary.{u} d, Z),
       let _inst := TauCeti.sigmaDiskRelCWComplex (fun _ : PUnit.{u + 1} ↦ d)
       Nonempty (TauCeti.relCWAdjunctionSpace
@@ -652,47 +659,47 @@ private lemma crit_adjunction_homeomorph {K : AbstractSimplicialComplex ι} (hK 
   rw [Finset.map_eq_image] at hf_img
   have hfK : Finset.univ.image f ∈ K := hf_img.symm ▸ hγK
   let eBall := K.simplexClosedBallHomeomorph f hfK
-  let eCongr : {x : K.Realization // x.1.support ⊆ Finset.univ.image f} ≃ₜ
-      {x : K.Realization // x.1.support ⊆ γ} :=
+  let eCongr : {x : K.Realization // x.val.support ⊆ Finset.univ.image f} ≃ₜ
+      {x : K.Realization // x.val.support ⊆ γ} :=
     Homeomorph.setCongr
-      (congrArg (fun s : Finset ι ↦ {x : K.Realization | x.1.support ⊆ s}) hf_img)
-  let eDisk : TopCat.disk.{u} d ≃ₜ {x : K.Realization // x.1.support ⊆ γ} :=
+      (congrArg (fun s : Finset ι ↦ {x : K.Realization | x.val.support ⊆ s}) hf_img)
+  let eDisk : TopCat.disk.{u} d ≃ₜ {x : K.Realization // x.val.support ⊆ γ} :=
     (TauCeti.diskHomeomorphClosedBall.{u} d).trans (eBall.trans eCongr)
   have hdisk_coe (z : TopCat.disk.{u} d) :
-      (eDisk z).1 = (eBall (TauCeti.diskHomeomorphClosedBall.{u} d z)).1 := rfl
+      (eDisk z).val = (eBall (TauCeti.diskHomeomorphClosedBall.{u} d z)).val := rfl
   have hsupp_bd (s : TopCat.diskBoundary.{u} d) :
-      (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).1.1.support ∈ L := by
+      (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).val.val.support ∈ L := by
     have hnorm : ‖(TauCeti.diskHomeomorphClosedBall.{u} d
         (TopCat.diskBoundaryInclusion.{u} d s) : Fin d → ℝ)‖ = 1 :=
       (TauCeti.norm_diskHomeomorphClosedBall_eq_one_iff _).2 ⟨s, rfl⟩
     have hne : (eBall (TauCeti.diskHomeomorphClosedBall.{u} d
-        (TopCat.diskBoundaryInclusion.{u} d s))).1.1.support ≠ Finset.univ.image f :=
+        (TopCat.diskBoundaryInclusion.{u} d s))).val.val.support ≠ Finset.univ.image f :=
       (K.simplexClosedBallHomeomorph_support_ne_iff f hfK _).2 hnorm
-    have hsub : (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).1.1.support ⊆ γ :=
-      (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).2
-    have hne' : (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).1.1.support ≠ γ := by
+    have hsub : (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).val.val.support ⊆ γ :=
+      (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).property
+    have hne' : (eDisk (TopCat.diskBoundaryInclusion.{u} d s)).val.val.support ≠ γ := by
       rw [hdisk_coe, ← hf_img]
       exact hne
     exact hproper _ (nonempty_of_mem_faces (support_mem K _))
       (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne'⟩)
   let a : PUnit.{u + 1} → C(TopCat.diskBoundary.{u} d, Z) := fun _ ↦
-    ⟨fun s ↦ ⟨(eDisk (TopCat.diskBoundaryInclusion.{u} d s)).1, hsupp_bd s⟩,
-      Continuous.subtype_mk (continuous_subtype_val.comp (eDisk.continuous.comp
+    ⟨fun s ↦ ⟨(eDisk (TopCat.diskBoundaryInclusion.{u} d s)).val, hsupp_bd s⟩,
+      Continuous.subtype_mk (continuous_subtypeVal.comp (eDisk.continuous.comp
         (TopCat.diskBoundaryInclusion.{u} d).hom.continuous)) _⟩
   let instRel := TauCeti.sigmaDiskRelCWComplex (fun _ : PUnit.{u + 1} ↦ d)
   let C_disks := univ.sigma fun _ : PUnit.{u + 1} ↦ (univ : Set (TopCat.disk.{u} d))
   let Adj := TauCeti.relCWAdjunctionSpace C_disks (TauCeti.sigmaDiskAttachingMap a)
-  have hsupp_disk (z : TopCat.disk.{u} d) : (eDisk z).1.1.support ∈ L' :=
-    (L'.isRelLowerSet_faces ((hL'eq γ).mpr (.inl rfl))).2 (eDisk z).2
+  have hsupp_disk (z : TopCat.disk.{u} d) : (eDisk z).val.val.support ∈ L' :=
+    (L'.isRelLowerSet_faces ((hL'eq γ).mpr (.inl rfl))).2 (eDisk z).property
       (nonempty_of_mem_faces (support_mem K _))
   let f_inl : TopCat.of C_disks ⟶ TopCat.of Z' :=
-    TopCat.ofHom ⟨fun p ↦ ⟨(eDisk p.1.2).1, hsupp_disk p.1.2⟩,
-      Continuous.subtype_mk (continuous_subtype_val.comp (eDisk.continuous.comp
-        ((continuous_sigma_iff.mpr fun _ ↦ continuous_id).comp continuous_subtype_val)))
+    TopCat.ofHom ⟨fun p ↦ ⟨(eDisk p.val.2).val, hsupp_disk p.val.2⟩,
+      Continuous.subtype_mk (continuous_subtypeVal.comp (eDisk.continuous.comp
+        ((continuous_sigma_iff.mpr fun _ ↦ continuous_id).comp continuous_subtypeVal)))
         _⟩
   let f_inr : TopCat.of Z ⟶ TopCat.of Z' :=
-    TopCat.ofHom ⟨fun z ↦ ⟨z.1, hLL' z.2⟩,
-      Continuous.subtype_mk (continuous_subtype_val : Continuous (Subtype.val : Z → _)) _⟩
+    TopCat.ofHom ⟨fun z ↦ ⟨z.val, hLL' z.property⟩,
+      Continuous.subtype_mk (continuous_subtypeVal : Continuous (Subtype.val : Z → _)) _⟩
   have hpush : TauCeti.relCWBaseInclusion C_disks ≫ f_inl =
       TopCat.ofHom (TauCeti.sigmaDiskAttachingMap a) ≫ f_inr := by
     refine TopCat.hom_ext (ContinuousMap.ext fun p ↦ Subtype.ext ?_)
@@ -702,7 +709,7 @@ private lemma crit_adjunction_homeomorph {K : AbstractSimplicialComplex ι} (hK 
       ContinuousMap.coe_mk, TauCeti.sigmaDiskAttachingMap_apply]
     change (eDisk ((TauCeti.sigmaDiskBoundaryHomeomorph
       (fun _ : PUnit.{u + 1} ↦ d)).symm ⟨PUnit.unit, s⟩ :
-        Σ _ : PUnit.{u + 1}, TopCat.disk.{u} d).2).1 = _
+        Σ _ : PUnit.{u + 1}, TopCat.disk.{u} d).2).val = _
     rw [TauCeti.coe_sigmaDiskBoundaryHomeomorph_symm_apply]
   let inl := pushout.inl (TauCeti.relCWBaseInclusion C_disks)
     (TopCat.ofHom (TauCeti.sigmaDiskAttachingMap a))
@@ -710,10 +717,10 @@ private lemma crit_adjunction_homeomorph {K : AbstractSimplicialComplex ι} (hK 
     (TopCat.ofHom (TauCeti.sigmaDiskAttachingMap a))
   let Φ : Adj ⟶ TopCat.of Z' := pushout.desc f_inl f_inr hpush
   have hΦ_inl (z : TopCat.disk.{u} d) :
-      Φ (inl ⟨⟨PUnit.unit, z⟩, mem_univ _, mem_univ _⟩) = ⟨(eDisk z).1, hsupp_disk z⟩ :=
+      Φ (inl ⟨⟨PUnit.unit, z⟩, mem_univ _, mem_univ _⟩) = ⟨(eDisk z).val, hsupp_disk z⟩ :=
     ConcreteCategory.congr_hom (pushout.inl_desc f_inl f_inr hpush) _
   have hΦ_inr (z : Z) :
-      Φ (inr z) = ⟨z.1, hLL' z.2⟩ :=
+      Φ (inr z) = ⟨z.val, hLL' z.property⟩ :=
     ConcreteCategory.congr_hom (pushout.inr_desc f_inl f_inr hpush) z
   let instPush : RelCWComplex (univ : Set Adj) (range inr) :=
     TauCeti.relativeCWPushout C_disks (TauCeti.sigmaDiskAttachingMap a)
@@ -763,7 +770,7 @@ private lemma crit_adjunction_homeomorph {K : AbstractSimplicialComplex ι} (hK 
     · intro w₁ w₂ hEq
       have hdecomp (w : Adj) :
           (∃ z : Z, w = inr z) ∨
-          (∃ y : closedBall (0 : Fin d → ℝ) 1, ‖y.1‖ < 1 ∧
+          (∃ y : closedBall (0 : Fin d → ℝ) 1, ‖y.val‖ < 1 ∧
             w = map (C := (univ : Set Adj)) d j₀ y) := by
         rcases (union_iUnion_openCell_eq_complex (C := (univ : Set Adj))).symm.subset (mem_univ w)
           with ⟨z, hz⟩ | hw
@@ -776,37 +783,38 @@ private lemma crit_adjunction_homeomorph {K : AbstractSimplicialComplex ι} (hK 
           rw [hj_eq] at hj
           obtain ⟨y, hy, rfl⟩ := hj
           exact .inr ⟨⟨y, ball_subset_closedBall hy⟩, mem_ball_zero_iff.mp hy, rfl⟩
-      have hsupp_disj (z : Z) (y : closedBall (0 : Fin d → ℝ) 1) (hy : ‖y.1‖ < 1)
+      have hsupp_disj (z : Z) (y : closedBall (0 : Fin d → ℝ) 1) (hy : ‖y.val‖ < 1)
           (h : Φ (inr z) = Φ (map (C := (univ : Set Adj)) d j₀ y)) : False := by
         rw [hΦ_inr, hj₀_map, hΦ_inl] at h
-        have hb : (eBall y).1.1.support = Finset.univ.image f :=
+        have hb : (eBall y).val.val.support = Finset.univ.image f :=
           (K.simplexClosedBallHomeomorph_support_eq_iff f hfK y).2 hy
         have hsupp2 :
-            (eDisk ((TauCeti.diskHomeomorphClosedBall.{u} d).symm y)).1.1.support = γ := by
+            (eDisk ((TauCeti.diskHomeomorphClosedBall.{u} d).symm y)).val.val.support = γ := by
           rw [hdisk_coe, Homeomorph.apply_symm_apply, ← hf_img]
           exact hb
-        have hsupp_eq := congrArg (fun p : Z' ↦ p.1.1.support) h
+        have hsupp_eq := congrArg (fun p : Z' ↦ p.val.val.support) h
         rw [hsupp2] at hsupp_eq
-        exact hγL (hsupp_eq ▸ z.2)
+        exact hγL (hsupp_eq ▸ z.property)
       rcases hdecomp w₁ with ⟨z₁, rfl⟩ | ⟨y₁, hy₁, rfl⟩ <;>
         rcases hdecomp w₂ with ⟨z₂, rfl⟩ | ⟨y₂, hy₂, rfl⟩
       · rw [hΦ_inr, hΦ_inr] at hEq
-        exact congrArg (fun z : Z ↦ inr z) (Subtype.ext (congrArg (fun p : Z' ↦ p.1) hEq))
+        exact congrArg (fun z : Z ↦ inr z) (Subtype.ext (congrArg (fun p : Z' ↦ p.val) hEq))
       · exact (hsupp_disj z₁ y₂ hy₂ hEq).elim
       · exact (hsupp_disj z₂ y₁ hy₁ hEq.symm).elim
       · rw [hj₀_map, hj₀_map, hΦ_inl, hΦ_inl] at hEq
-        have hcoe : (eBall y₁).1 = (eBall y₂).1 := by
-          have hv := congrArg (fun p : Z' ↦ p.1) hEq
+        have hcoe : (eBall y₁).val = (eBall y₂).val := by
+          have hv := congrArg (fun p : Z' ↦ p.val) hEq
           simpa only [hdisk_coe, Homeomorph.apply_symm_apply] using hv
         rw [eBall.injective (Subtype.ext hcoe)]
     · intro x'
-      by_cases hxL : x'.1.1.support ∈ L
-      · exact ⟨inr ⟨x'.1, hxL⟩, Subtype.ext (congrArg (fun p : Z' ↦ p.1) (hΦ_inr _))⟩
-      · have hsupp_eq : x'.1.1.support = γ := (hL'eq x'.1.1.support).mp x'.2 |>.resolve_right hxL
-        let xsub : {x : K.Realization // x.1.support ⊆ γ} := ⟨x'.1, hsupp_eq.subset⟩
+      by_cases hxL : x'.val.val.support ∈ L
+      · exact ⟨inr ⟨x'.val, hxL⟩, Subtype.ext (congrArg (fun p : Z' ↦ p.val) (hΦ_inr _))⟩
+      · have hsupp_eq : x'.val.val.support = γ :=
+          (hL'eq x'.val.val.support).mp x'.property |>.resolve_right hxL
+        let xsub : {x : K.Realization // x.val.support ⊆ γ} := ⟨x'.val, hsupp_eq.subset⟩
         refine ⟨inl ⟨⟨PUnit.unit, eDisk.symm xsub⟩, mem_univ _, mem_univ _⟩, ?_⟩
         rw [hΦ_inl]
-        have hx_eq : (eDisk (eDisk.symm xsub)).1 = x'.1 :=
+        have hx_eq : (eDisk (eDisk.symm xsub)).val = x'.val :=
           congrArg Subtype.val (eDisk.apply_symm_apply xsub)
         exact Subtype.ext hx_eq
   exact ⟨a, ⟨Continuous.homeoOfEquivCompactToT2
@@ -821,12 +829,12 @@ private def cwInvariant {ι : Type u} {K : AbstractSimplicialComplex ι}
   ∃ (W : Type u) (_ : TopologicalSpace W) (_ : T2Space W)
     (_ : Topology.CWComplex (Set.univ : Set W)),
     Topology.RelCWComplex.Finite (Set.univ : Set W) ∧
-      Nonempty (W ≃ₕ {x : K.Realization // x.1.support ∈ blockSubcomplex hM hv₀ S hS}) ∧
+      Nonempty (W ≃ₕ {x : K.Realization // x.val.support ∈ blockSubcomplex hM hv₀ S hS}) ∧
       Nonempty (Topology.RelCWComplex.cell (Set.univ : Set W) 0 ≃
-        PUnit.{u + 1} ⊕ {γ : K.CriticalFace M // MorseBlock.crit γ ∈ S ∧ γ.1.card = 1}) ∧
+        PUnit.{u + 1} ⊕ {γ : K.CriticalFace M // MorseBlock.crit γ ∈ S ∧ γ.val.card = 1}) ∧
       ∀ d : ℕ, 1 ≤ d →
         Nonempty (Topology.RelCWComplex.cell (Set.univ : Set W) d ≃
-          {γ : K.CriticalFace M // MorseBlock.crit γ ∈ S ∧ γ.1.card = d + 1})
+          {γ : K.CriticalFace M // MorseBlock.crit γ ∈ S ∧ γ.val.card = d + 1})
 
 private lemma cwInvariant_base {ι : Type u} {K : AbstractSimplicialComplex ι}
     {M : Set (K.AugmentedFace × K.AugmentedFace)} {v₀ : ι}
@@ -838,24 +846,24 @@ private lemma cwInvariant_base {ι : Type u} {K : AbstractSimplicialComplex ι}
   let instCW : CWComplex (univ : Set PUnit.{u + 1}) := CWComplex.ofDiscreteTopology
   have hfin : Topology.RelCWComplex.Finite (univ : Set PUnit.{u + 1}) :=
     TauCeti.finite_univ_of_discreteTopology
-  let Z0 := {x : K.Realization // x.1.support ∈ blockSubcomplex hM hv₀ {MorseBlock.base} hbase}
+  let Z0 := {x : K.Realization // x.val.support ∈ blockSubcomplex hM hv₀ {MorseBlock.base} hbase}
   have hpt : blockSubcomplex hM hv₀ {MorseBlock.base} hbase =
       PreAbstractSimplicialComplex.point v₀ :=
     blockSubcomplex_singleton_base_eq hM hv₀ hbase
   let zpt : Z0 := ⟨K.vertex v₀, by
     rw [hpt, PreAbstractSimplicialComplex.mem_point, support_vertex]⟩
-  have : Unique Z0 := ⟨⟨zpt⟩, fun y ↦ Subtype.ext (Realization.eq_vertex_of_support_eq K y.1
-    (PreAbstractSimplicialComplex.mem_point.mp (hpt ▸ y.2)))⟩
+  have : Unique Z0 := ⟨⟨zpt⟩, fun y ↦ Subtype.ext (Realization.eq_vertex_of_support_eq K y.val
+    (PreAbstractSimplicialComplex.mem_point.mp (hpt ▸ y.property)))⟩
   let e0 : PUnit.{u + 1} ≃ₜ Z0 :=
     { toEquiv := Equiv.ofUnique PUnit.{u + 1} Z0
       continuous_toFun := continuous_of_discreteTopology
       continuous_invFun := continuous_of_discreteTopology }
   have h0empty : IsEmpty {γ : K.CriticalFace M //
-      MorseBlock.crit γ ∈ ({MorseBlock.base} : Set (MorseBlock K M v₀)) ∧ γ.1.card = 1} :=
+      MorseBlock.crit γ ∈ ({MorseBlock.base} : Set (MorseBlock K M v₀)) ∧ γ.val.card = 1} :=
     ⟨fun ⟨γ, hmem, _⟩ ↦ by simp at hmem⟩
   have h0cell : cell (univ : Set PUnit.{u + 1}) 0 ≃
       PUnit.{u + 1} ⊕ {γ : K.CriticalFace M //
-        MorseBlock.crit γ ∈ ({MorseBlock.base} : Set (MorseBlock K M v₀)) ∧ γ.1.card = 1} :=
+        MorseBlock.crit γ ∈ ({MorseBlock.base} : Set (MorseBlock K M v₀)) ∧ γ.val.card = 1} :=
     (Equiv.Set.univ PUnit.{u + 1}).trans (Equiv.sumEmpty PUnit.{u + 1} _).symm
   refine ⟨PUnit.{u + 1}, inferInstance, inferInstance, instCW, hfin,
     ⟨e0.toHomotopyEquiv⟩, ⟨h0cell⟩, fun d hd ↦ ?_⟩
@@ -865,7 +873,7 @@ private lemma cwInvariant_base {ι : Type u} {K : AbstractSimplicialComplex ι}
     TauCeti.isEmpty_cell_univ_succ m
   have hc_empty : IsEmpty {γ : K.CriticalFace M //
       MorseBlock.crit γ ∈ ({MorseBlock.base} : Set (MorseBlock K M v₀)) ∧
-        γ.1.card = m + 1 + 1} :=
+        γ.val.card = m + 1 + 1} :=
     ⟨fun ⟨γ, hmem, _⟩ ↦ by simp at hmem⟩
   exact ⟨Equiv.equivOfIsEmpty _ _⟩
 
@@ -875,7 +883,7 @@ private lemma cwInvariant_insert_pair {ι : Type u} {K : AbstractSimplicialCompl
     (hv₀ : (⟨∅, Or.inl rfl⟩, ⟨{v₀}, Or.inr (K.singleton_mem v₀)⟩) ∈ M)
     {S : Set (MorseBlock K M v₀)}
     {hS : ∀ ⦃B₁ B₂ : MorseBlock K M v₀⦄, B₂ ∈ S → BlockStep B₁ B₂ → B₁ ∈ S}
-    {a b : K.AugmentedFace} {hab : (a, b) ∈ M} {ha : a.1.Nonempty}
+    {a b : K.AugmentedFace} {hab : (a, b) ∈ M} {ha : a.val.Nonempty}
     (hnot : (.pair a b hab ha : MorseBlock K M v₀) ∉ S)
     (hS' : ∀ ⦃B₁ B₂ : MorseBlock K M v₀⦄,
       B₂ ∈ insert (.pair a b hab ha) S → BlockStep B₁ B₂ → B₁ ∈ insert (.pair a b hab ha) S)
@@ -912,10 +920,10 @@ private lemma cwInvariant_insert_crit {ι : Type u} {K : AbstractSimplicialCompl
   obtain ⟨hLL', hγL, hL'eq, hproper⟩ :=
     blockSubcomplex_insert_crit_spec hM hv₀ hnot hmin hS' hS
   obtain ⟨a, ⟨hAdjHomeo⟩⟩ := crit_adjunction_homeomorph hK hLL' (blockSubcomplex_le hM hv₀ _ hS')
-    γ.2.1 hγL hL'eq hproper
-  let d := γ.1.card - 1
-  have hγ_pos : 1 ≤ γ.1.card := Finset.card_pos.mpr (nonempty_of_mem_faces γ.2.1)
-  have hcard : γ.1.card = d + 1 := by dsimp [d]; omega
+    γ.property.1 hγL hL'eq hproper
+  let d := γ.val.card - 1
+  have hγ_pos : 1 ≤ γ.val.card := Finset.card_pos.mpr (nonempty_of_mem_faces γ.property.1)
+  have hcard : γ.val.card = d + 1 := by dsimp [d]; omega
   let instRel := TauCeti.sigmaDiskRelCWComplex (fun _ : PUnit.{u + 1} ↦ d)
   obtain ⟨b, hb, _, Φ, -⟩ := eW.exists_homotopyEquiv_sigmaDiskAdjunction a
   let W' := TauCeti.relCWAdjunctionSpace
@@ -927,11 +935,11 @@ private lemma cwInvariant_insert_crit {ι : Type u} {K : AbstractSimplicialCompl
   have hW'_fin : Topology.RelCWComplex.Finite (univ : Set W') :=
     TauCeti.finite_sigmaDiskAdjunctionCWComplex _ b hb
   have hW'_heq : W' ≃ₕ {x : K.Realization //
-      x.1.support ∈ blockSubcomplex hM hv₀ (insert (.crit γ) S) hS'} :=
+      x.val.support ∈ blockSubcomplex hM hv₀ (insert (.crit γ) S) hS'} :=
     Φ.trans hAdjHomeo.toHomotopyEquiv
   have heq_insert (m : ℕ) (hm : d = m) :
-      {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.1.card = m + 1} ≃
-        {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ S ∧ γ'.1.card = m + 1} ⊕ PUnit.{u + 1} :=
+      {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.val.card = m + 1} ≃
+        {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ S ∧ γ'.val.card = m + 1} ⊕ PUnit.{u + 1} :=
     { toFun := fun ⟨γ', hmem, hcard'⟩ ↦
         if h : γ' = γ then .inr PUnit.unit else
           .inl ⟨γ', (mem_insert_iff.mp hmem).resolve_left (fun hEq ↦ h (MorseBlock.crit.inj hEq)),
@@ -947,9 +955,9 @@ private lemma cwInvariant_insert_crit {ι : Type u} {K : AbstractSimplicialCompl
           simp [hne]
         | .inr PUnit.unit => by simp }
   have heq_ne (m : ℕ) (hdm : d ≠ m) :
-      {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ S ∧ γ'.1.card = m + 1} ≃
+      {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ S ∧ γ'.val.card = m + 1} ≃
         {γ' : K.CriticalFace M //
-          MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.1.card = m + 1} :=
+          MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.val.card = m + 1} :=
     Equiv.subtypeEquivRight fun γ' ↦
       ⟨fun ⟨hmem, hm1⟩ ↦ ⟨.inr hmem, hm1⟩, fun ⟨hmem, hm1⟩ ↦
         ⟨(mem_insert_iff.mp hmem).resolve_left (fun hEq ↦ by
@@ -958,15 +966,15 @@ private lemma cwInvariant_insert_crit {ι : Type u} {K : AbstractSimplicialCompl
           omega), hm1⟩⟩
   have h0cell : Nonempty (cell (univ : Set W') 0 ≃
       PUnit.{u + 1} ⊕ {γ' : K.CriticalFace M //
-        MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.1.card = 1}) := by
+        MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.val.card = 1}) := by
     let eCell0 := TauCeti.sigmaDiskAdjunctionCWComplexCellEquiv (fun _ : PUnit.{u + 1} ↦ d) b hb 0
     by_cases hd0 : d = 0
     · have : Unique {i : PUnit.{u + 1} // d = 0} := ⟨⟨⟨PUnit.unit, hd0⟩⟩, fun ⟨_, _⟩ ↦ rfl⟩
       have eSum : (PUnit.{u + 1} ⊕
-          {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ S ∧ γ'.1.card = 1}) ⊕
+          {γ' : K.CriticalFace M // MorseBlock.crit γ' ∈ S ∧ γ'.val.card = 1}) ⊕
           {i : PUnit.{u + 1} // d = 0} ≃
           PUnit.{u + 1} ⊕ {γ' : K.CriticalFace M //
-            MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.1.card = 1} :=
+            MorseBlock.crit γ' ∈ insert (.crit γ) S ∧ γ'.val.card = 1} :=
         (Equiv.sumAssoc PUnit.{u + 1} _ _).trans <| Equiv.sumCongr (.refl _) <|
           (Equiv.sumCongr (.refl _)
             (Equiv.ofUnique {i : PUnit.{u + 1} // d = 0} PUnit.{u + 1})).trans
@@ -1000,10 +1008,10 @@ theorem exists_cwComplex_homotopyEquiv_of_isAcyclicMatching {ι : Type u}
       Topology.RelCWComplex.Finite (Set.univ : Set W) ∧
         Nonempty (W ≃ₕ K.Realization) ∧
         Nonempty (Topology.RelCWComplex.cell (Set.univ : Set W) 0 ≃
-          PUnit.{u + 1} ⊕ {γ : K.CriticalFace M // γ.1.card = 1}) ∧
+          PUnit.{u + 1} ⊕ {γ : K.CriticalFace M // γ.val.card = 1}) ∧
         ∀ d : ℕ, 1 ≤ d →
           Nonempty (Topology.RelCWComplex.cell (Set.univ : Set W) d ≃
-            {γ : K.CriticalFace M // γ.1.card = d + 1}) := by
+            {γ : K.CriticalFace M // γ.val.card = d + 1}) := by
   classical
   obtain ⟨v₀, hv₀, -⟩ :=
     existsUnique_singleton_mem_of_not_isCritical_empty hM.isPartialMatching h0
@@ -1074,14 +1082,14 @@ theorem exists_cwComplex_homotopyEquiv_of_isAcyclicMatching {ι : Type u}
   have huniv_eq : blockSubcomplex hM.isPartialMatching hv₀ Set.univ (fun _ _ _ _ ↦ mem_univ _) =
       K.toPreAbstractSimplicialComplex := blockSubcomplex_univ_eq hM.isPartialMatching hv₀
   let eReal : {x : K.Realization //
-      x.1.support ∈
+      x.val.support ∈
         blockSubcomplex hM.isPartialMatching hv₀ Set.univ (fun _ _ _ _ ↦ mem_univ _)} ≃ₜ
       K.Realization :=
     { toFun := Subtype.val
       invFun := fun x ↦ ⟨x, huniv_eq.symm ▸ support_mem K x⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   refine ⟨W, hTop, hT2, hCW, hFin, ⟨eW.trans eReal.toHomotopyEquiv⟩,
     ⟨e0.trans (Equiv.sumCongr (.refl _)
@@ -1141,17 +1149,17 @@ theorem isNConnected_realization_of_isAcyclicMatching
     (K : AbstractSimplicialComplex ι) (hK : K.faces.Finite)
     (M : Set (K.AugmentedFace × K.AugmentedFace))
     (hM : Order.IsAcyclicMatching M) (h0 : ¬ Order.IsCritical M ⟨∅, Or.inl rfl⟩)
-    {d : ℕ} (hd : 1 ≤ d) (hcrit : ∀ γ : K.CriticalFace M, d + 1 ≤ γ.1.card) :
+    {d : ℕ} (hd : 1 ≤ d) (hcrit : ∀ γ : K.CriticalFace M, d + 1 ≤ γ.val.card) :
     TopologicalSpace.IsNConnected (d - 1) K.Realization := by
   obtain ⟨W, _, _, _, _, ⟨e⟩, ⟨e0⟩, ed⟩ :=
     exists_cwComplex_homotopyEquiv_of_isAcyclicMatching K hK M hM h0
-  have hcrit0 : IsEmpty {γ : K.CriticalFace M // γ.1.card = 1} :=
+  have hcrit0 : IsEmpty {γ : K.CriticalFace M // γ.val.card = 1} :=
     ⟨fun ⟨γ, h1⟩ ↦ by have := hcrit γ; omega⟩
   let inst0 : Unique (cell (univ : Set W) 0) :=
     (e0.trans (Equiv.sumEmpty PUnit.{u + 1} _)).unique
   have hm_empty : ∀ m, 1 ≤ m → m < d → IsEmpty (cell (univ : Set W) m) := fun m hm hmd ↦ by
     obtain ⟨edm⟩ := ed m hm
-    have : IsEmpty {γ : K.CriticalFace M // γ.1.card = m + 1} :=
+    have : IsEmpty {γ : K.CriticalFace M // γ.val.card = m + 1} :=
       ⟨fun ⟨γ, hm1⟩ ↦ by have := hcrit γ; omega⟩
     exact edm.isEmpty
   let pt : W := map (C := (univ : Set W)) 0 default 0
@@ -1198,7 +1206,7 @@ theorem simplyConnectedSpace_realization_of_isAcyclicMatching
     (K : AbstractSimplicialComplex ι) (hK : K.faces.Finite)
     (M : Set (K.AugmentedFace × K.AugmentedFace))
     (hM : Order.IsAcyclicMatching M) (h0 : ¬ Order.IsCritical M ⟨∅, Or.inl rfl⟩)
-    {d : ℕ} (hd : 2 ≤ d) (hcrit : ∀ γ : K.CriticalFace M, d + 1 ≤ γ.1.card) :
+    {d : ℕ} (hd : 2 ≤ d) (hcrit : ∀ γ : K.CriticalFace M, d + 1 ≤ γ.val.card) :
     SimplyConnectedSpace K.Realization :=
   (isNConnected_realization_of_isAcyclicMatching K hK M hM h0 (by omega) hcrit)
     |>.simplyConnectedSpace (by omega)
@@ -1229,7 +1237,7 @@ theorem isZero_singularHomology_realization_of_isAcyclicMatching
     {ι : Type} (K : AbstractSimplicialComplex ι) (hK : K.faces.Finite)
     (M : Set (K.AugmentedFace × K.AugmentedFace))
     (hM : Order.IsAcyclicMatching M) (h0 : ¬ Order.IsCritical M ⟨∅, Or.inl rfl⟩)
-    {d : ℕ} (hdeg : ∀ γ : K.CriticalFace M, γ.1.card = d + 1) :
+    {d : ℕ} (hdeg : ∀ γ : K.CriticalFace M, γ.val.card = d + 1) :
     ∀ k : ℕ, 2 ≤ k → k ≠ d →
       IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of K.Realization)) := by
@@ -1240,7 +1248,7 @@ theorem isZero_singularHomology_realization_of_isAcyclicMatching
   intro k hk hkd
   have hk_empty : IsEmpty (cell (univ : Set W) k) := by
     obtain ⟨edk⟩ := ed k (by omega)
-    have : IsEmpty {γ : K.CriticalFace M // γ.1.card = k + 1} :=
+    have : IsEmpty {γ : K.CriticalFace M // γ.val.card = k + 1} :=
       ⟨fun ⟨γ, hcard⟩ ↦ by have := hdeg γ; omega⟩
     exact edk.isEmpty
   have hcell : IsZero ((TauCeti.cellularChainComplex (univ : Set W) ZZ).homology k) :=
@@ -1257,7 +1265,7 @@ theorem nonempty_singularHomology_realization_linearEquiv_of_isAcyclicMatching
     {ι : Type} (K : AbstractSimplicialComplex ι) (hK : K.faces.Finite)
     (M : Set (K.AugmentedFace × K.AugmentedFace))
     (hM : Order.IsAcyclicMatching M) (h0 : ¬ Order.IsCritical M ⟨∅, Or.inl rfl⟩)
-    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ γ : K.CriticalFace M, γ.1.card = d + 1) :
+    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ γ : K.CriticalFace M, γ.val.card = d + 1) :
     Nonempty ((((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj (ModuleCat.of ℤ ℤ)).obj
       (TopCat.of K.Realization)) ≃ₗ[ℤ] (K.CriticalFace M →₀ ℤ)) := by
   classical
@@ -1268,7 +1276,7 @@ theorem nonempty_singularHomology_realization_linearEquiv_of_isAcyclicMatching
   let C := TauCeti.cellularChainComplex (univ : Set W) ZZ
   have h_empty (m : ℕ) (hm1 : 1 ≤ m) (hmd : m ≠ d) : IsEmpty (cell (univ : Set W) m) := by
     obtain ⟨edm⟩ := ed m hm1
-    have : IsEmpty {γ : K.CriticalFace M // γ.1.card = m + 1} :=
+    have : IsEmpty {γ : K.CriticalFace M // γ.val.card = m + 1} :=
       ⟨fun ⟨γ, hcard⟩ ↦ by have := hdeg γ; omega⟩
     exact edm.isEmpty
   have hd_in : C.d ((ComplexShape.down ℕ).prev d) d = 0 := by
@@ -1314,7 +1322,7 @@ theorem nonempty_homotopyEquiv_sphereBouquet_natCard_of_isAcyclicMatching
     {ι : Type} (K : AbstractSimplicialComplex ι) (hK : K.faces.Finite)
     (M : Set (K.AugmentedFace × K.AugmentedFace))
     (hM : Order.IsAcyclicMatching M) (h0 : ¬ Order.IsCritical M ⟨∅, Or.inl rfl⟩)
-    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ γ : K.CriticalFace M, γ.1.card = d + 1) :
+    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ γ : K.CriticalFace M, γ.val.card = d + 1) :
     Nonempty (K.Realization ≃ₕ TopCat.sphereBouquet (Nat.card (K.CriticalFace M)) d) := by
   classical
   have : SimplyConnectedSpace K.Realization :=
@@ -1323,8 +1331,8 @@ theorem nonempty_homotopyEquiv_sphereBouquet_natCard_of_isAcyclicMatching
     (finiteCWType_realization_of_isAcyclicMatching K hK M hM h0).toCWType
   have : Finite K.faces := hK.to_subtype
   have hfinC : Finite (K.CriticalFace M) :=
-    Finite.of_injective (fun γ : K.CriticalFace M ↦ (⟨γ.1, γ.2.1⟩ : K.faces))
-      fun _ _ h ↦ Subtype.ext (congrArg (fun p : K.faces ↦ p.1) h)
+    Finite.of_injective (fun γ : K.CriticalFace M ↦ (⟨γ.val, γ.property.1⟩ : K.faces))
+      fun _ _ h ↦ Subtype.ext (congrArg (fun p : K.faces ↦ p.val) h)
   have : Fintype (K.CriticalFace M) := Fintype.ofFinite _
   have hzero := isZero_singularHomology_realization_of_isAcyclicMatching K hK M hM h0 hdeg
   obtain ⟨eHom⟩ :=
@@ -1340,7 +1348,7 @@ theorem nonempty_homotopyEquiv_sphereBouquet_of_isAcyclicMatching
     {ι : Type} (K : AbstractSimplicialComplex ι) (hK : K.faces.Finite)
     (M : Set (K.AugmentedFace × K.AugmentedFace))
     (hM : Order.IsAcyclicMatching M) (h0 : ¬ Order.IsCritical M ⟨∅, Or.inl rfl⟩)
-    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ γ : K.CriticalFace M, γ.1.card = d + 1)
+    {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ γ : K.CriticalFace M, γ.val.card = d + 1)
     [Fintype (K.CriticalFace M)] :
     Nonempty (K.Realization ≃ₕ TopCat.sphereBouquet (Fintype.card (K.CriticalFace M)) d) := by
   rw [← Nat.card_eq_fintype_card]
@@ -1364,8 +1372,9 @@ private lemma not_isCritical_empty_standardSuccSimplexBoundary (d : ℕ) :
 private lemma criticalFace_standardSuccSimplexBoundary_eq {d : ℕ}
     (γ : (standardSuccSimplexBoundary d).CriticalFace
       (standardSuccSimplexBoundary d).greedyFaceMatching) :
-    γ.1 = Finset.univ.erase (0 : Fin (d + 2)) :=
-  (isCritical_greedyFaceMatching_standardSuccSimplexBoundary_iff ⟨γ.1, Or.inr γ.2.1⟩).mp γ.2.2
+    γ.val = Finset.univ.erase (0 : Fin (d + 2)) :=
+  (isCritical_greedyFaceMatching_standardSuccSimplexBoundary_iff ⟨γ.val, Or.inr γ.property.1⟩).mp
+      γ.property.2
 
 /-- Full-simplex contractibility via discrete Morse theory: `(⊤ : AbstractSimplicialComplex
 (Fin (n + 1))).Realization` is contractible because `greedyFaceMatching` has no critical faces
@@ -1403,7 +1412,7 @@ theorem nonempty_homotopyEquiv_sphereBouquet_standardSuccSimplexBoundary {d : �
     Nonempty ((standardSuccSimplexBoundary d).Realization ≃ₕ TopCat.sphereBouquet 1 d) := by
   let B := standardSuccSimplexBoundary d
   have hB : B.faces.Finite := B.faces_finite_iff_finite.mpr inferInstance
-  have hdeg : ∀ γ : B.CriticalFace B.greedyFaceMatching, γ.1.card = d + 1 := fun γ ↦ by
+  have hdeg : ∀ γ : B.CriticalFace B.greedyFaceMatching, γ.val.card = d + 1 := fun γ ↦ by
     rw [criticalFace_standardSuccSimplexBoundary_eq γ]; simp
   let c₀ : B.CriticalFace B.greedyFaceMatching :=
     ⟨Finset.univ.erase 0, erase_zero_mem_standardSuccSimplexBoundary d,

@@ -72,6 +72,12 @@ All public declarations below live in `namespace PaperLib.SeparableTariff`:
   `convexOn_twoThresholdCost`, `continuous_twoThresholdCost`, `mul_sub_le_twoThresholdCost_sub`.
 - `exists_antitone_root_Icc`, `antitone_sum_summand_eq_of_sum_eq`.
 - `exists_separableTariff_witness_fin2`.
+
+## References
+
+* Ahmed S. Alahmed, Guido Cavraro, Andrey Bernstein, Lang Tong, *Network-Aware and
+  Welfare-Maximizing Dynamic Pricing for Energy Sharing*, arXiv:2404.02458 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -564,16 +570,16 @@ private lemma quadConcaveOn_Icc {a b c₁ c₂ : ℝ} (hc₂ : 0 < c₂) :
   refine LinearOrder.strictConcaveOn_of_lt (convex_Icc a b)
     fun x _ y _ hxy α β hα hβ hαβ ↦ ?_
   have hβ_eq : β = 1 - α := by linarith
-  have hpos : 0 < c₂ * α * (1 - α) * ((y - x) * (y - x)) := by
+  have hpos : 0 < c₂ * α * (1 - α) * ((x - y) * (x - y)) := by
     have h1α : 0 < 1 - α := by linarith
-    have hyx : 0 < y - x := sub_pos.mpr hxy
+    have hxy' : 0 < x - y := sub_pos.mpr hxy
     positivity
   change α * (c₁ * x - c₂ * (x * x)) + β * (c₁ * y - c₂ * (y * y)) <
     c₁ * (α * x + β * y) - c₂ * ((α * x + β * y) * (α * x + β * y))
   rw [hβ_eq]
   linarith [show c₁ * (α * x + (1 - α) * y) - c₂ * ((α * x + (1 - α) * y) * (α * x + (1 - α) * y)) -
     (α * (c₁ * x - c₂ * (x * x)) + (1 - α) * (c₁ * y - c₂ * (y * y))) =
-    c₂ * α * (1 - α) * ((y - x) * (y - x)) by ring]
+    c₂ * α * (1 - α) * ((x - y) * (x - y)) by ring]
 
 /-- Concrete `Fin 2` witness instantiating box bounds `a = (0, 2)`, `b = (3, 4)`, strictly
 concave quadratic utilities `u₀(x) = 4 x - (1 / 2) x^2` and `u₁(x) = 6 x - x^2`, two-threshold

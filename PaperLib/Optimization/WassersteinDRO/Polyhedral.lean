@@ -54,6 +54,12 @@ matrix polyhedra `Matrix.matrixPolyhedron C dVec`:
 - `Optimization.polyhedral_wdro_l1_fin2_witness`,
   `Optimization.polyhedral_wdro_sup_fin2_witness`,
   `Optimization.empty_matrixPolyhedron_singlePiece_not_iff_witness`.
+
+## References
+
+* Liviu Aolaritei, Boubacar Bangoura, Saverio Bolognani, Nicolas Lanzetti, Florian Dörfler,
+  *Hedging against Black Swans in Day-Ahead Energy Markets*, arXiv:2510.14328 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

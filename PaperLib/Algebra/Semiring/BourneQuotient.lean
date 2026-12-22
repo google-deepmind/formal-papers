@@ -31,6 +31,11 @@ quotient semiring `I.BourneQuotient` has kernel equal to `I.subtractiveClosure`.
   homomorphisms (`f a = f b → (RingHom.ker f).bourneCon a b`).
 * `Ideal.BourneQuotient.quotientKerEquivOfSurjective`: Bourne's First Isomorphism Theorem
   `(RingHom.ker f).BourneQuotient ≃+* S` for surjective Bourne-regular semiring homomorphisms.
+
+## References
+
+* Jawad Abuhlail, Rangga Ganzar Noegraha, *Flat Semimodules & von Neumann Regular Semirings*,
+  arXiv:1907.07047 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -648,8 +653,8 @@ def lift (I : Ideal R) [I.IsTwoSided] (f : R →+* S) (hf : I ≤ RingHom.ker f)
   toFun x := Quotient.liftOn' x f fun _ _ hab ↦ RingHom.map_eq_of_bourneCon hf hab
   map_zero' := map_zero f
   map_one' := map_one f
-  map_add' x y := Quotient.inductionOn₂' x y (map_add f)
-  map_mul' x y := Quotient.inductionOn₂' x y (map_mul f)
+  map_add' x y := Quotient.inductionOn₂ x y (map_add f)
+  map_mul' x y := Quotient.inductionOn₂ x y (map_mul f)
 
 /-- Evaluating `Ideal.BourneQuotient.lift` on `mk I r` recovers `f r`. -/
 @[simp, grind =]

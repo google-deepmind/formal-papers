@@ -5,6 +5,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Complexification
 public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Basic
 
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Complex Integer Subrings, Monomial Groups, and Quotient Obstructions
@@ -30,6 +31,11 @@ unipotent units `(u - 1) ^ 2 = 0` for `2 ≤ |I|`.
   `CliffordAlgebra.natCard_complexMonomialGroup`, `CliffordAlgebra.complexMonomialGroupToUnits`
 * `CliffordAlgebra.isCommutative_complexIntSubring_quot_oneAddI`,
   `CliffordAlgebra.exists_infinite_order_unipotent_unit_complexIntSubring`
+
+## References
+
+* Ivona Grzegorczyk, Ricardo Suarez, *Clifford Multiplication on Spinor Abelian Varieties*,
+  arXiv:2504.04328 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +190,8 @@ variable (Q b hb hQ) in
 /-- The canonical `ℤ`-basis of `realIntSubring Q b hb hQ` indexed by `Finset I`. -/
 noncomputable def realIntBasis : Module.Basis (Finset I) ℤ (realIntSubring Q b hb hQ) :=
   ((basis Q b).restrictScalars ℤ).map
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩, map_add' := fun _ _ ↦ rfl,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩, map_add' :=
+      fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Evaluating `realIntBasis` at `s` gives `basis Q b s`. -/
@@ -277,7 +284,7 @@ private lemma span_cliffordIntMonomial_eq_top :
       ⟨({ toFun := fun v ↦ ⟨ι Q (v : V), by
             refine Submodule.span_induction (p := fun w _ ↦ ι Q w ∈ realIntSubring Q b hb hQ)
               ?_ (by simp [zero_mem]) (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact add_mem hx hy)
-              (fun r _ _ hx ↦ by rw [map_zsmul]; exact zsmul_mem hx r) v.2
+              (fun r _ _ hx ↦ by rw [map_zsmul]; exact zsmul_mem hx r) v.property
             rintro _ ⟨i, rfl⟩; exact ι_basis_mem_realIntSubring i⟩
           map_add' := fun _ _ ↦ Subtype.ext (by simp)
           map_smul' := fun _ _ ↦ Subtype.ext (by simp) } :
@@ -409,7 +416,7 @@ theorem mem_complexIntSubring_iff {x : CliffordAlgebra (Q.baseChange ℂ)} :
   · intro hx s; change x ∈ Submodule.span ℤ _ at hx
     refine Submodule.span_induction (p := fun y _ ↦ ∃ g : GaussianInt, (g : ℂ) = eℂ.repr y s)
       ?_ ⟨0, by simp⟩ (fun _ _ _ _ ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ ↦ ⟨g₁ + g₂, by simp [hg₁, hg₂]⟩)
-      (fun z _ _ ⟨g, hg⟩ ↦ ⟨z • g, by rw [map_zsmul, map_zsmul, Finsupp.smul_apply, hg]⟩) hx
+      (fun z _ _ ⟨g, hg⟩ ↦ ⟨z • g, by rw [map_zsmul, map_zsmul, smul_apply, hg]⟩) hx
     rintro _ ⟨⟨t, bp⟩, rfl⟩; by_cases hts : t = s
     · subst hts; cases bp
       exacts [⟨1, by simp [-basis_apply, eℂ]⟩,
@@ -456,7 +463,8 @@ variable (Q b hb hQ) in
 noncomputable def complexIntZBasis :
     Module.Basis (Finset I × Bool) ℤ (complexIntSubring Q b hb hQ) :=
   (Module.Basis.span (linearIndependent_complexIntZGen (Q := Q) (b := b))).map
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩, map_add' := fun _ _ ↦ rfl,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩, map_add' :=
+      fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Evaluating `complexIntZBasis` at `(s, false)` and `(s, true)` gives `e_s` and `i • e_s`. -/
@@ -471,7 +479,7 @@ variable (Q b hb hQ) in
 @[expose] noncomputable def complexIntSubring.ofReal :
     realIntSubring Q b hb hQ →+* complexIntSubring Q b hb hQ where
   toFun x := ⟨ofBaseChangeAux ℂ Q (x : CliffordAlgebra Q), by
-    have hx : (x : CliffordAlgebra Q) ∈ Submodule.span ℤ (Set.range (basis Q b)) := x.2
+    have hx : (x : CliffordAlgebra Q) ∈ Submodule.span ℤ (Set.range (basis Q b)) := x.property
     refine Submodule.span_induction
       (p := fun y _ ↦ ofBaseChangeAux ℂ Q y ∈ complexIntSubring Q b hb hQ) ?_
       (by simp [zero_mem]) (fun _ _ _ _ hu hv ↦ by rw [map_add]; exact add_mem hu hv)
@@ -694,7 +702,7 @@ theorem conjStar_mem_complexIntSubring {x : CliffordAlgebra (Q.baseChange ℂ)}
       complexIntSubring Q b hb hQ := by
     rw [← ofBaseChangeAux_basis hb s, conjStar_ofBaseChangeAux]
     exact (complexIntSubring.ofReal Q b hb hQ
-      ⟨star (basis Q b s), star_mem_realIntSubring (basis_mem_realIntSubring s)⟩).2
+      ⟨star (basis Q b s), star_mem_realIntSubring (basis_mem_realIntSubring s)⟩).property
   cases bp
   · simpa only [Bool.false_eq_true, ↓reduceIte] using hreal
   · simp only [↓reduceIte, map_smulₛₗ, Complex.conj_I, neg_smul]
@@ -748,7 +756,7 @@ private lemma exists_complexMonomialGroup_val_eq_basis {Q : QuadraticForm ℝ V}
       ((g : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)) =
         basis (Q.baseChange ℂ) (b.baseChange ℂ) s := by
   obtain ⟨u, hu⟩ := exists_monomialGroup_val_eq_basis hb hQ s
-  refine ⟨⟨_, coe_monomialGroup_mem_complexMonomialGroup Q b u.2⟩, ?_⟩
+  refine ⟨⟨_, coe_monomialGroup_mem_complexMonomialGroup Q b u.property⟩, ?_⟩
   change ofBaseChangeAux ℂ Q ((u : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = _
   rw [hu, ofBaseChangeAux_basis hb s]
 
@@ -804,7 +812,7 @@ theorem mem_complexMonomialGroup_iff {Q : QuadraticForm ℝ V} {b : Module.Basis
       exacts [⟨g, by simp [-basis_apply, hg]⟩, ⟨⟨-1, hneg1⟩ * g, by simp [-basis_apply, hg]⟩,
         ⟨⟨unitI Q, huI⟩ * g, by simp [-basis_apply, unitI, hg, Algebra.smul_def]⟩,
         ⟨(⟨-1, hneg1⟩ * ⟨unitI Q, huI⟩) * g, by simp [-basis_apply, unitI, hg, Algebra.smul_def]⟩]
-    obtain ⟨u0, hu0⟩ := hunit; exact Units.ext (hu.trans hu0.symm) ▸ u0.2
+    obtain ⟨u0, hu0⟩ := hunit; exact Units.ext (hu.trans hu0.symm) ▸ u0.property
 
 private noncomputable def complexMonomialGroupPair (Q : QuadraticForm ℝ V)
     (b : Module.Basis I ℝ V) (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
@@ -841,7 +849,7 @@ noncomputable def complexMonomialGroupEquiv {Q : QuadraticForm ℝ V} {b : Modul
         simp [Finsupp.single_eq_of_ne (Ne.symm h), pow_ne_zero _ Complex.I_ne_zero] at hcoord
       subst hts; simp only [Finsupp.single_eq_same] at hcoord
       exact Prod.ext rfl (I_pow_inj_fin_four hcoord)
-    · obtain ⟨s, c, hc, hu⟩ := (mem_complexMonomialGroup_iff hb hQ).mp u.2
+    · obtain ⟨s, c, hc, hu⟩ := (mem_complexMonomialGroup_iff hb hQ).mp u.property
       have hk : ∃ k : Fin 4, Complex.I ^ (k : ℕ) = c := by
         rcases hc with rfl | rfl | rfl | rfl
         exacts [⟨0, by simp⟩, ⟨2, by simp⟩, ⟨1, by simp⟩, ⟨3, by simp [pow_succ]⟩]
@@ -884,10 +892,10 @@ private lemma complexMonomialGroup_mem_complexIntSubring {Q : QuadraticForm ℝ 
     (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) :
     complexMonomialGroup Q b →* (complexIntSubring Q b hb hQ)ˣ where
   toFun g := ⟨⟨((g : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)),
-      by exact complexMonomialGroup_mem_complexIntSubring hb hQ g.2⟩,
+      by exact complexMonomialGroup_mem_complexIntSubring hb hQ g.property⟩,
     ⟨(((g⁻¹ : complexMonomialGroup Q b) : (CliffordAlgebra (Q.baseChange ℂ))ˣ) :
       CliffordAlgebra (Q.baseChange ℂ)),
-      by exact complexMonomialGroup_mem_complexIntSubring hb hQ (g⁻¹).2⟩,
+      by exact complexMonomialGroup_mem_complexIntSubring hb hQ (g⁻¹).property⟩,
     Subtype.ext (by simp), Subtype.ext (by simp)⟩
   map_one' := Units.ext (Subtype.ext rfl); map_mul' _ _ := Units.ext (Subtype.ext rfl)
 
@@ -947,7 +955,7 @@ theorem conjStar_mul_self_eq_one_or_neg_one_of_mem_complexMonomialGroup
         ((u : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)) = 1 ∨
       conjStar Q ((u : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)) *
         ((u : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)) = -1 := by
-  obtain ⟨s, c, hc, hx⟩ := (mem_complexMonomialGroup_iff hb hQ).mp u.2
+  obtain ⟨s, c, hc, hx⟩ := (mem_complexMonomialGroup_iff hb hQ).mp u.property
   rw [conjStar_mul_self_of_eq_smul_basis hb hc hx]
   have hprod : ∏ i ∈ s, (-Q (b i) : ℂ) = 1 ∨ ∏ i ∈ s, (-Q (b i) : ℂ) = -1 :=
     Finset.prod_induction _ (fun z : ℂ ↦ z = 1 ∨ z = -1)
@@ -963,7 +971,8 @@ theorem conjStar_mul_self_eq_one_of_mem_complexMonomialGroup
     (u : complexMonomialGroup Q b) :
     conjStar Q ((u : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)) *
       ((u : (CliffordAlgebra (Q.baseChange ℂ))ˣ) : CliffordAlgebra (Q.baseChange ℂ)) = 1 := by
-  obtain ⟨s, c, hc, hx⟩ := (mem_complexMonomialGroup_iff hb (fun i ↦ Or.inr (hQneg i))).mp u.2
+  obtain ⟨s, c, hc, hx⟩ :=
+    (mem_complexMonomialGroup_iff hb (fun i ↦ Or.inr (hQneg i))).mp u.property
   rw [conjStar_mul_self_of_eq_smul_basis hb hc hx,
     Finset.prod_eq_one (fun i _ ↦ by simp [hQneg i]), map_one]
 end ComplexMonomialGroup
@@ -998,8 +1007,9 @@ theorem isCommutative_complexIntSubring_quot_oneAddI :
         complexIntZBasis Q b hb hQ q - complexIntZBasis Q b hb hQ q *
         complexIntZBasis Q b hb hQ p ∈ J := by
       intro ⟨s, bp⟩ ⟨t, bq⟩
-      rcases (basis_commuteOrNeg (QuadraticForm.isOrthoᵢ_associated_baseChange (A := ℂ) hb)
-        s t).out with h | h
+      rcases TauCeti.commuteOrNeg_iff.mp
+          (basis_commuteOrNeg (QuadraticForm.isOrthoᵢ_associated_baseChange (A := ℂ) hb)
+            s t) with h | h
       · rw [show complexIntZBasis Q b hb hQ (s, bp) * complexIntZBasis Q b hb hQ (t, bq) =
             complexIntZBasis Q b hb hQ (t, bq) * complexIntZBasis Q b hb hQ (s, bp) from
           Subtype.ext (by rw [Subring.coe_mul, Subring.coe_mul, coe_complexIntZBasis,
@@ -1037,7 +1047,7 @@ theorem isCommutative_complexIntSubring_quot_oneAddI :
       (fun z _ _ hu ↦ by rw [mul_smul_comm, smul_mul_assoc, ← smul_sub]
                          exact J.toAddSubgroup.zsmul_mem hu z) hy
     rintro _ ⟨q, rfl⟩; exact hright q
-  exact ⟨⟨fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ Ideal.Quotient.eq.mpr (hcomm_sub x y)⟩⟩
+  exact ⟨⟨fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ Ideal.Quotient.eq.mpr (hcomm_sub x y)⟩⟩
 
 /-- **Infinite-order unipotent units for all signatures**: whenever `2 ≤ |I|`, for any `hQ`,
 `complexIntSubring Q b hb hQ` contains a nontrivial unipotent unit `u` (`(u - 1) ^ 2 = 0`,
@@ -1081,7 +1091,7 @@ theorem exists_infinite_order_unipotent_unit_complexIntSubring [Fintype I]
   have hcoord_n : eℂ.repr nVal {i} = 1 := by
     have hne : ({j} : Finset I) ≠ {i} := fun h ↦ hij (Finset.singleton_injective h).symm
     dsimp only [nVal]; rw [map_add, map_smul, Module.Basis.repr_self, Module.Basis.repr_self,
-      Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_eq_same,
+      add_apply, smul_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne hne.symm, smul_zero, add_zero]
   let u : (complexIntSubring Q b hb hQ)ˣ := ⟨1 + n, 1 - n,
     by calc (1 + n) * (1 - n) = 1 - n * n := by noncomm_ring
@@ -1103,8 +1113,8 @@ theorem exists_infinite_order_unipotent_unit_complexIntSubring [Fintype I]
     have hc0 := congrArg (fun z ↦ eℂ.repr z {i}) (congrArg Subtype.val (add_left_cancel
       ((show (1 + (k : ℤ) • n : complexIntSubring Q b hb hQ) = 1 by
         rw [← hpow_nat k]; exact congrArg Units.val h1).trans (add_zero 1).symm)))
-    rw [AddSubgroupClass.coe_zsmul, map_zsmul, Finsupp.smul_apply, hcoord_n, zsmul_eq_mul, mul_one,
-      Subring.coe_zero, map_zero, Finsupp.zero_apply, Int.cast_eq_zero] at hc0; omega
+    rw [AddSubgroupClass.coe_zsmul, map_zsmul, smul_apply, hcoord_n, zsmul_eq_mul, mul_one,
+      Subring.coe_zero, map_zero, zero_apply, Int.cast_eq_zero] at hc0; omega
   refine ⟨u, ?_, fun hu1 ↦ hne_one 1 Nat.one_pos (by simpa using hu1), fun m₁ m₂ hm ↦ ?_⟩
   · change ((1 + n) - 1) ^ 2 = 0; rw [add_sub_cancel_left, sq, hnsq]
   · dsimp only at hm; have hsub : u ^ (m₁ - m₂) = 1 := by rw [zpow_sub, hm, mul_inv_cancel]

@@ -66,6 +66,11 @@ for `x ≠ y`, together with sharp `[Nontrivial S]` witnesses attaining commute 
   `ProbabilityTheory.Kernel.exists_meanHittingTime_one_and_commuteTime_top`,
   `ProbabilityTheory.Kernel.exists_commuteTime_eq_two`: triangle inequalities, extended-metric laws,
   and `[Nontrivial S]` sharpness witnesses for `meanHittingTime` and `commuteTime`.
+
+## References
+
+* Tongseok Lim, *Axiomatic and Probabilistic Foundations for the Hodge-Theoretic Shapley Value*,
+  arXiv:2106.15094 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ theorem lintegral_toENNReal_le_mul_tsum_measure_ge_mul {Ω : Type*} [MeasurableS
       (m : ℝ≥0∞) * ∑' k : ℕ, μ {ω | ((k * m : ℕ) : WithTop ℕ) ≤ τ ω} := by
   rw [lintegral_toENNReal_eq_tsum_measure_ge_succ μ hτ]
   let e : ℕ × Fin m ≃ ℕ :=
-    { toFun := fun p ↦ p.1 * m + p.2.1
+    { toFun := fun p ↦ p.1 * m + p.2.val
       invFun := fun n ↦ (n / m, ⟨n % m, Nat.mod_lt n hm⟩)
       left_inv := fun ⟨k, r, hr⟩ ↦ by
         have hmul : k * m + r = r + m * k := by rw [Nat.mul_comm, Nat.add_comm]
@@ -145,7 +150,7 @@ theorem lintegral_toENNReal_le_mul_tsum_measure_ge_mul {Ω : Type*} [MeasurableS
       ≤ ∑ _r : Fin m, μ {ω | ((k * m : ℕ) : WithTop ℕ) ≤ τ ω} :=
         Finset.sum_le_sum fun r _ ↦ measure_mono fun ω hω ↦ by
           have hle : k * m ≤ e (k, r) + 1 :=
-            (Nat.le_add_right (k * m) r.1).trans (Nat.le_succ _)
+            (Nat.le_add_right (k * m) r.val).trans (Nat.le_succ _)
           exact le_trans (WithTop.coe_le_coe.mpr hle) hω
     _ = (m : ℝ≥0∞) * μ {ω | ((k * m : ℕ) : WithTop ℕ) ≤ τ ω} := by simp
 
@@ -163,7 +168,7 @@ variable {S : Type*} [MeasurableSpace S] (κ : Kernel S S) [IsMarkovKernel κ]
 kernel `κ` into a target set `A : Set S` started from `x : S`, valued in `ℝ≥0∞`. Paths that never
 enter `A` contribute `⊤`. -/
 noncomputable def meanSetHittingTime (A : Set S) (x : S) : ℝ≥0∞ :=
-  ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω)
+  ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0)
     ∂markovChainLaw (Measure.dirac x) κ
 
 /-- The **mean hitting time** `𝔼_x[H_{y}]` of state `y` started from `x` under `κ`, defined as the
@@ -176,10 +181,10 @@ noncomputable def commuteTime (x y : S) : ℝ≥0∞ :=
   κ.meanHittingTime x y + κ.meanHittingTime y x
 
 /-- Definitional expansion of `meanSetHittingTime κ A x` as the Lebesgue integral of the coordinate
-entrance time `hittingAfter` under `markovChainLaw (Measure.dirac x) κ`. -/
+entrance time `Function.hittingAfter` under `markovChainLaw (Measure.dirac x) κ`. -/
 theorem meanSetHittingTime_def (A : Set S) (x : S) :
     κ.meanSetHittingTime A x =
-      ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω)
+      ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0)
         ∂markovChainLaw (Measure.dirac x) κ :=
   (rfl)
 
@@ -212,14 +217,15 @@ theorem meanSetHittingTime_singleton (x y : S) :
 
 /-- Expanding the target set can only decrease the mean entrance time. -/
 theorem meanSetHittingTime_anti (x : S) : Antitone (fun A ↦ κ.meanSetHittingTime A x) :=
-  fun _ _ hAB ↦ lintegral_mono fun ω ↦ ENat.toENNReal_mono (hittingAfter_apply_anti _ 0 ω hAB)
+  fun _ _ hAB ↦ lintegral_mono fun ω ↦
+    ENat.toENNReal_mono (Function.hittingAfter_set_antitone ω 0 hAB)
 
 private lemma measurable_toENNReal_withTop :
     Measurable (fun t : WithTop ℕ ↦ ENat.toENNReal t) :=
   measurable_of_countable _
 
 private lemma measurable_toENNReal_hittingAfter {A : Set S} (hA : MeasurableSet A) (m : ℕ) :
-    Measurable fun ω : ℕ → S ↦ ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A m ω) :=
+    Measurable fun ω : ℕ → S ↦ ENat.toENNReal (Function.hittingAfter ω A m) :=
   measurable_toENNReal_withTop.comp
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hA).measurable'
 
@@ -229,7 +235,7 @@ measurable function of the starting state. -/
 theorem measurable_meanSetHittingTime {A : Set S} (hA : MeasurableSet A) :
     Measurable (κ.meanSetHittingTime A) := by
   have heq : κ.meanSetHittingTime A = fun x ↦
-      ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω) ∂κ.markovChainKernel x :=
+      ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0) ∂κ.markovChainKernel x :=
     funext fun x ↦ by rw [meanSetHittingTime_def, markovChainKernel_apply]
   exact heq ▸ Measurable.lintegral_kernel (measurable_toENNReal_hittingAfter hA 0)
 
@@ -245,7 +251,7 @@ arbitrary initial measure `ν`, the expected entrance time into a measurable set
 of `κ.meanSetHittingTime A` against `ν`. -/
 theorem lintegral_hittingAfter_markovChainLaw_eq (ν : Measure S) {A : Set S}
     (hA : MeasurableSet A) :
-    ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω) ∂markovChainLaw ν κ =
+    ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0) ∂markovChainLaw ν κ =
       ∫⁻ x, κ.meanSetHittingTime A x ∂ν := by
   rw [Measure.markovChainLaw_eq_comp,
     Measure.lintegral_bind κ.markovChainKernel.measurable.aemeasurable
@@ -265,14 +271,14 @@ into a measurable set `A` equals `∫⁻ x, κ.meanSetHittingTime A x ∂ν`. -/
 theorem lintegral_hittingAfter_eq {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
     {κ : Kernel S S} [IsMarkovKernel κ] {ν : Measure S} {P : Measure Ω} {X : ℕ → Ω → S}
     (hX : HasLaw (fun ω n ↦ X n ω) (markovChainLaw ν κ) P) {A : Set S} (hA : MeasurableSet A) :
-    ∫⁻ ω, ENat.toENNReal (hittingAfter X A 0 ω) ∂P =
+    ∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X · ω) A 0) ∂P =
       ∫⁻ x, κ.meanSetHittingTime A x ∂ν := by
   have hmeas : Measurable fun w : ℕ → S ↦
-      ENat.toENNReal (hittingAfter (fun n w ↦ w n) A 0 w) :=
+      ENat.toENNReal (Function.hittingAfter w A 0) :=
     (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hA).measurable'
   have hmap := MeasureTheory.lintegral_map' (μ := P)
-    (f := fun w : ℕ → S ↦ ENat.toENNReal (hittingAfter (fun n w ↦ w n) A 0 w))
+    (f := fun w : ℕ → S ↦ ENat.toENNReal (Function.hittingAfter w A 0))
     (g := fun ω n ↦ X n ω) hmeas.aemeasurable hX.aemeasurable
   rw [hX.map_eq] at hmap
   exact hmap.symm.trans (κ.lintegral_hittingAfter_markovChainLaw_eq ν hA)
@@ -292,18 +298,18 @@ private lemma toENNReal_withTop_top : ENat.toENNReal (⊤ : WithTop ℕ) = ⊤ :
 /-- **One-step hitting-time shift identity.** The first hitting time of `A` after time `1` along
 a trajectory `ω` equals `1` plus the first hitting time of `A` after time `0` along `shift S ω`. -/
 theorem hittingAfter_one_eq_one_add_shift {S : Type*} (A : Set S) (ω : ℕ → S) :
-    hittingAfter (fun n ω ↦ ω n) A 1 ω =
-      1 + hittingAfter (fun n ω ↦ ω n) A 0 (shift S ω) := by
+    Function.hittingAfter ω A 1 =
+      1 + Function.hittingAfter (shift S ω) A 0 := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
   cases m with
   | zero =>
-    have hL : ¬ hittingAfter (fun n ω ↦ ω n) A 1 ω ≤ WithTop.some 0 := by
-      rw [hittingAfter_le_iff (i := 0)]
+    have hL : ¬ Function.hittingAfter ω A 1 ≤ WithTop.some 0 := by
+      rw [Function.hittingAfter_le_iff (t := 0)]
       rintro ⟨j, ⟨hj1, hj0⟩, -⟩
       omega
-    have hR : ¬ (1 + hittingAfter (fun n ω ↦ ω n) A 0 (shift S ω) ≤ WithTop.some 0) := by
-      induction hittingAfter (fun n ω ↦ ω n) A 0 (shift S ω) using WithTop.recTopCoe with
+    have hR : ¬ (1 + Function.hittingAfter (shift S ω) A 0 ≤ WithTop.some 0) := by
+      induction Function.hittingAfter (shift S ω) A 0 using WithTop.recTopCoe with
       | top => simp
       | coe k =>
         intro hk
@@ -311,15 +317,15 @@ theorem hittingAfter_one_eq_one_add_shift {S : Type*} (A : Set S) (ω : ℕ → 
         omega
     exact iff_of_false hL hR
   | succ k =>
-    have hR : (1 + hittingAfter (fun n ω ↦ ω n) A 0 (shift S ω) ≤ WithTop.some (k + 1)) ↔
-        (hittingAfter (fun n ω ↦ ω n) A 0 (shift S ω) ≤ WithTop.some k) := by
-      induction hittingAfter (fun n ω ↦ ω n) A 0 (shift S ω) using WithTop.recTopCoe with
+    have hR : (1 + Function.hittingAfter (shift S ω) A 0 ≤ WithTop.some (k + 1)) ↔
+        (Function.hittingAfter (shift S ω) A 0 ≤ WithTop.some k) := by
+      induction Function.hittingAfter (shift S ω) A 0 using WithTop.recTopCoe with
       | top => simp
       | coe j =>
         exact WithTop.coe_le_coe.trans
           ((show 1 + j ≤ k + 1 ↔ j ≤ k by omega).trans WithTop.coe_le_coe.symm)
     refine Iff.trans ?_ hR.symm
-    rw [hittingAfter_le_iff (i := k + 1), hittingAfter_le_iff (i := k)]
+    rw [Function.hittingAfter_le_iff (t := k + 1), Function.hittingAfter_le_iff (t := k)]
     constructor
     · rintro ⟨j, ⟨hj1, hjk⟩, hjA⟩
       refine ⟨j - 1, ⟨Nat.zero_le _, by omega⟩, ?_⟩
@@ -330,10 +336,10 @@ theorem hittingAfter_one_eq_one_add_shift {S : Type*} (A : Set S) (ω : ℕ → 
 
 private lemma hittingAfter_zero_eq_hittingAfter_one_of_notMem {S : Type*} {A : Set S} {ω : ℕ → S}
     (hω : ω 0 ∉ A) :
-    hittingAfter (fun n ω ↦ ω n) A 0 ω = hittingAfter (fun n ω ↦ ω n) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff (t := m), Function.hittingAfter_le_iff (t := m)]
   constructor
   · rintro ⟨j, ⟨_, hjm⟩, hjA⟩
     rcases eq_or_ne j 0 with rfl | hj0
@@ -381,12 +387,12 @@ private lemma ae_eval_zero_notMem_of_notMem {A : Set S} (hA : MeasurableSet A) {
   simpa using κ.ae_eval_zero_mem_of_mem hA.compl hx
 
 private lemma lintegral_hittingAfter_one_eq {A : Set S} (hA : MeasurableSet A) (x : S) :
-    ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 1 ω)
+    ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 1)
         ∂markovChainLaw (Measure.dirac x) κ =
       1 + ∫⁻ y, κ.meanSetHittingTime A y ∂(κ x) := by
   have hshift_eq : ∀ ω : ℕ → S,
-      ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 1 ω) =
-        1 + ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ((shift S)^[1] ω)) := fun ω ↦ by
+      ENat.toENNReal (Function.hittingAfter ω A 1) =
+        1 + ENat.toENNReal (Function.hittingAfter ((shift S)^[1] ω) A 0) := fun ω ↦ by
     rw [Function.iterate_one, hittingAfter_one_eq_one_add_shift]
     exact (ENat.toENNReal_add 1 _).trans (by rw [ENat.toENNReal_one])
   simp_rw [hshift_eq]
@@ -402,10 +408,10 @@ theorem meanSetHittingTime_eq_zero_of_mem {A : Set S} (hA : MeasurableSet A) {x 
     (hx : x ∈ A) : κ.meanSetHittingTime A x = 0 := by
   rw [meanSetHittingTime_def]
   have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
-      ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω) = 0 := by
+      ENat.toENNReal (Function.hittingAfter ω A 0) = 0 := by
     filter_upwards [κ.ae_eval_zero_mem_of_mem hA hx] with ω hω
-    have h0 : hittingAfter (fun n ω ↦ ω n) A 0 ω = 0 :=
-      le_bot_iff.mp (hittingAfter_le_of_mem le_rfl hω)
+    have h0 : Function.hittingAfter ω A 0 = 0 :=
+      le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl hω)
     rw [h0, toENNReal_withTop_zero]
   simpa using lintegral_congr_ae hae
 
@@ -430,21 +436,21 @@ theorem meanReturnTime_eq_one_add_lintegral_meanHittingTime [MeasurableSingleton
 
 private noncomputable def truncatedBellmanIntegrand (A : Set S) (g : S → ℝ≥0∞) (n : ℕ)
     (ω : ℕ → S) : ℝ≥0∞ :=
-  min (ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω)) (n : ℝ≥0∞) +
-    {ω : ℕ → S | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω}.indicator
+  min (ENat.toENNReal (Function.hittingAfter ω A 0)) (n : ℝ≥0∞) +
+    {ω : ℕ → S | (n : WithTop ℕ) ≤ Function.hittingAfter ω A 0}.indicator
       (fun ω ↦ g (ω n)) ω
 
 private lemma measurable_min_toENNReal {A : Set S} (hA : MeasurableSet A) (n : ℕ) :
     Measurable fun ω : ℕ → S ↦
-      min (ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω)) (n : ℝ≥0∞) :=
+      min (ENat.toENNReal (Function.hittingAfter ω A 0)) (n : ℝ≥0∞) :=
   (measurable_toENNReal_hittingAfter hA 0).min measurable_const
 
 private lemma measurable_truncatedBellmanIntegrand {A : Set S} (hA : MeasurableSet A)
     {g : S → ℝ≥0∞} (hg : Measurable g) (n : ℕ) :
     Measurable (truncatedBellmanIntegrand A g n) := by
-  have hτ : Measurable (hittingAfter (fun k (ω : ℕ → S) ↦ ω k) A 0) :=
+  have hτ : Measurable (fun ω : ℕ → S ↦ Function.hittingAfter ω A 0) :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hA).measurable'
-  have hev : MeasurableSet {ω : ℕ → S | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} :=
+  have hev : MeasurableSet {ω : ℕ → S | (n : WithTop ℕ) ≤ Function.hittingAfter ω A 0} :=
     (measurableSet_Ici : MeasurableSet (Set.Ici (n : WithTop ℕ))).preimage hτ
   exact (measurable_min_toENNReal hA n).add ((hg.comp (measurable_pi_apply n)).indicator hev)
 
@@ -452,7 +458,7 @@ private lemma lintegral_truncatedBellmanIntegrand_zero (A : Set S) {g : S → �
     (hg : Measurable g) (x : S) :
     ∫⁻ ω, truncatedBellmanIntegrand A g 0 ω ∂markovChainLaw (Measure.dirac x) κ = g x := by
   have h0 : ∀ ω : ℕ → S, truncatedBellmanIntegrand A g 0 ω = g (ω 0) := fun ω ↦ by
-    have hmem : ω ∈ {ω : ℕ → S | ((0 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} := by
+    have hmem : ω ∈ {ω : ℕ → S | ((0 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω A 0} := by
       simp
     dsimp only [truncatedBellmanIntegrand]
     rw [Nat.cast_zero, min_eq_right zero_le, zero_add, Set.indicator_of_mem hmem]
@@ -466,10 +472,10 @@ private lemma lintegral_truncatedBellmanIntegrand_succ_of_mem {A : Set S} (hA : 
   have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
       truncatedBellmanIntegrand A g (n + 1) ω = 0 := by
     filter_upwards [κ.ae_eval_zero_mem_of_mem hA hx] with ω hω
-    have h0 : hittingAfter (fun k ω ↦ ω k) A 0 ω = 0 :=
-      le_bot_iff.mp (hittingAfter_le_of_mem le_rfl hω)
+    have h0 : Function.hittingAfter ω A 0 = 0 :=
+      le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl hω)
     have hnot : ω ∉ {ω : ℕ → S |
-        ((n + 1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} := by simp [h0]
+        ((n + 1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω A 0} := by simp [h0]
     dsimp only [truncatedBellmanIntegrand]
     rw [Set.indicator_of_notMem hnot, h0, toENNReal_withTop_zero, min_eq_left zero_le, add_zero]
   simpa using lintegral_congr_ae hae
@@ -483,8 +489,8 @@ private lemma lintegral_truncatedBellmanIntegrand_succ_of_notMem {A : Set S} (hA
       truncatedBellmanIntegrand A g (n + 1) ω =
         1 + truncatedBellmanIntegrand A g n ((shift S)^[1] ω) := by
     filter_upwards [κ.ae_eval_zero_notMem_of_notMem hA hx] with ω hω
-    set t : WithTop ℕ := hittingAfter (fun k ω ↦ ω k) A 0 (shift S ω)
-    have hτ : hittingAfter (fun k ω ↦ ω k) A 0 ω = 1 + t := by
+    set t : WithTop ℕ := Function.hittingAfter (shift S ω) A 0
+    have hτ : Function.hittingAfter ω A 0 = 1 + t := by
       rw [hittingAfter_zero_eq_hittingAfter_one_of_notMem hω, hittingAfter_one_eq_one_add_shift]
     have hle_iff : (((n + 1 : ℕ) : WithTop ℕ) ≤ 1 + t) ↔ ((n : WithTop ℕ) ≤ t) := by
       induction t using WithTop.recTopCoe with
@@ -492,7 +498,7 @@ private lemma lintegral_truncatedBellmanIntegrand_succ_of_notMem {A : Set S} (hA
       | coe k =>
         exact WithTop.coe_le_coe.trans
           ((show n + 1 ≤ 1 + k ↔ n ≤ k by omega).trans WithTop.coe_le_coe.symm)
-    have hmin_eq : min (ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω))
+    have hmin_eq : min (ENat.toENNReal (Function.hittingAfter ω A 0))
         ((n + 1 : ℕ) : ℝ≥0∞) = 1 + min (ENat.toENNReal t) (n : ℝ≥0∞) := by
       have h1t : ENat.toENNReal ((1 : WithTop ℕ) + t) = 1 + ENat.toENNReal t :=
         (ENat.toENNReal_add 1 _).trans (by rw [ENat.toENNReal_one])
@@ -501,12 +507,12 @@ private lemma lintegral_truncatedBellmanIntegrand_succ_of_notMem {A : Set S} (hA
       · rw [min_eq_left htn, min_eq_left (add_le_add_right htn 1)]
       · rw [min_eq_right hnt, min_eq_right (add_le_add_right hnt 1)]
     have hind_eq : {ω' : ℕ → S |
-          ((n + 1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω'}.indicator
+          ((n + 1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω' A 0}.indicator
             (fun ω' ↦ g (ω' (n + 1))) ω =
-        {ω' : ℕ → S | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω'}.indicator
+        {ω' : ℕ → S | (n : WithTop ℕ) ≤ Function.hittingAfter ω' A 0}.indicator
           (fun ω' ↦ g (ω' n)) (shift S ω) := by
       have hmem_iff : ω ∈ {ω' : ℕ → S |
-            ((n + 1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω'} ↔
+            ((n + 1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω' A 0} ↔
           (n : WithTop ℕ) ≤ t := by
         simpa only [Set.mem_ofPred_eq, hτ] using hle_iff
       by_cases h : (n : WithTop ℕ) ≤ t
@@ -541,8 +547,8 @@ theorem meanSetHittingTime_le_of_superharmonic {A : Set S} (hA : MeasurableSet A
       · rw [κ.lintegral_truncatedBellmanIntegrand_succ_of_notMem hA hg n hz]
         exact (add_le_add_right (lintegral_mono ih) 1).trans (hstep z hz)
   rw [meanSetHittingTime_def]
-  have hiSup : (fun ω : ℕ → S ↦ ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω)) =
-      fun ω ↦ ⨆ n : ℕ, min (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) A 0 ω)) (n : ℝ≥0∞) :=
+  have hiSup : (fun ω : ℕ → S ↦ ENat.toENNReal (Function.hittingAfter ω A 0)) =
+      fun ω ↦ ⨆ n : ℕ, min (ENat.toENNReal (Function.hittingAfter ω A 0)) (n : ℝ≥0∞) :=
     funext fun _ ↦ (iSup_min_nat _).symm
   rw [lintegral_congr (congrFun hiSup),
     lintegral_iSup (fun n ↦ measurable_min_toENNReal hA n)
@@ -570,11 +576,11 @@ theorem eq_meanSetHittingTime_of_bounded {A : Set S} (hA : MeasurableSet A) {g :
     (hg : Measurable g) {M : ℝ≥0∞} (hM : M ≠ ⊤) (hbdd : ∀ x, g x ≤ M)
     (hzero : ∀ x ∈ A, g x = 0) (heq : ∀ x ∉ A, g x = 1 + ∫⁻ y, g y ∂(κ x))
     (hhit : ∀ x, ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
-      hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤)
+      Function.hittingAfter ω A 0 ≠ ⊤)
     (x : S) : g x = κ.meanSetHittingTime A x := by
   apply le_antisymm
   · set P := markovChainLaw (Measure.dirac x) κ
-    set τ : (ℕ → S) → WithTop ℕ := hittingAfter (fun k ω ↦ ω k) A 0
+    set τ : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω A 0
     have hτ : Measurable τ :=
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hA).measurable'
     let E : ℕ → Set (ℕ → S) := fun n ↦ {ω | (n : WithTop ℕ) ≤ τ ω}
@@ -649,12 +655,12 @@ theorem exists_unbounded_poisson_solution_gt_meanSetHittingTime :
         (∀ x ≠ 0, g x = 2 + (2 : ℝ≥0∞) ^ x) ∧
         (∀ x ≠ 0, g x = 1 + ∫⁻ y, g y ∂(κ x)) ∧
         (∀ x, ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
-          hittingAfter (fun n ω ↦ ω n) {0} 0 ω ≠ ⊤) ∧
+          Function.hittingAfter ω {0} 0 ≠ ⊤) ∧
         κ.meanSetHittingTime {0} 0 = 0 ∧
         (∀ x ≠ 0, κ.meanSetHittingTime {0} x = 2) ∧
         (∀ x ≠ 0, κ.meanSetHittingTime {0} x < g x) ∧
         (∀ x ≠ 0, Filter.Tendsto (fun n : ℕ ↦
-          ∫⁻ ω, {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {0} 0 ω}.indicator
+          ∫⁻ ω, {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω {0} 0}.indicator
             (fun ω ↦ g (ω n)) ω ∂markovChainLaw (Measure.dirac x) κ)
           Filter.atTop (nhds ((2 : ℝ≥0∞) ^ x))) := by
   let μ : ℕ → Measure ℕ := fun x ↦
@@ -688,7 +694,7 @@ theorem exists_unbounded_poisson_solution_gt_meanSetHittingTime :
     κ.meanSetHittingTime_le_of_superharmonic (measurableSet_singleton 0)
       (measurable_of_countable h₀) fun x hx ↦ (hh₀_step (Set.mem_singleton_iff.not.mp hx)).le
   have hhit : ∀ x, ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
-      hittingAfter (fun n ω ↦ ω n) {0} 0 ω ≠ ⊤ := fun x ↦ by
+      Function.hittingAfter ω {0} 0 ≠ ⊤ := fun x ↦ by
     have hlt : κ.meanSetHittingTime {0} x < ⊤ :=
       (hle_h₀ x).trans_lt (by by_cases hx : x = 0 <;> simp [h₀, hx])
     filter_upwards [ae_lt_top (measurable_toENNReal_hittingAfter (measurableSet_singleton 0) 0)
@@ -710,14 +716,14 @@ theorem exists_unbounded_poisson_solution_gt_meanSetHittingTime :
     rw [show g 0 = 0 from rfl, mul_zero, zero_add, hgx1, ← mul_assoc, hinv_mul_two, one_mul,
       ← add_assoc, one_add_one_eq_two]
   have hrem : ∀ x ≠ 0, Filter.Tendsto (fun n : ℕ ↦
-      ∫⁻ ω, {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {0} 0 ω}.indicator
+      ∫⁻ ω, {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω {0} 0}.indicator
         (fun ω ↦ g (ω n)) ω ∂markovChainLaw (Measure.dirac x) κ)
       Filter.atTop (nhds ((2 : ℝ≥0∞) ^ x)) := fun x hx ↦ by
     let M : ℕ → ℝ≥0∞ := fun n ↦
-      ∫⁻ ω, min (ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {0} 0 ω)) (n : ℝ≥0∞)
+      ∫⁻ ω, min (ENat.toENNReal (Function.hittingAfter ω {0} 0)) (n : ℝ≥0∞)
         ∂markovChainLaw (Measure.dirac x) κ
     let R : ℕ → ℝ≥0∞ := fun n ↦
-      ∫⁻ ω, {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {0} 0 ω}.indicator
+      ∫⁻ ω, {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω {0} 0}.indicator
         (fun ω ↦ g (ω n)) ω ∂markovChainLaw (Measure.dirac x) κ
     have hMR : ∀ n, M n + R n = g x := fun n ↦ by
       rw [← lintegral_add_left (measurable_min_toENNReal (measurableSet_singleton 0) n)]
@@ -790,27 +796,28 @@ theorem meanHittingTime_eq_zero_iff {x y : S} : κ.meanHittingTime x y = 0 ↔ x
 
 omit [MeasurableSpace S] [MeasurableSingletonClass S] in
 private lemma hittingAfter_le_add_stoppedValue_shift (y z : S) {ω : ℕ → S}
-    (hω : hittingAfter (fun n ω ↦ ω n) {y} 0 ω ≠ ⊤) :
-    hittingAfter (fun n ω ↦ ω n) {z} 0 ω ≤
-      hittingAfter (fun n ω ↦ ω n) {y} 0 ω +
-        hittingAfter (fun n ω ↦ ω n) {z} 0
-          (stoppedValue (fun n ↦ (shift S)^[n]) (hittingAfter (fun n ω ↦ ω n) {y} 0) ω) := by
+    (hω : Function.hittingAfter ω {y} 0 ≠ ⊤) :
+    Function.hittingAfter ω {z} 0 ≤
+      Function.hittingAfter ω {y} 0 +
+        Function.hittingAfter
+          (stoppedValue (fun n ↦ (shift S)^[n]) (fun ω ↦ Function.hittingAfter ω {y} 0) ω)
+          {z} 0 := by
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hω
   rw [← hn]
-  set θω := stoppedValue (fun k ↦ (shift S)^[k]) (hittingAfter (fun k ω ↦ ω k) {y} 0) ω
+  set θω := stoppedValue (fun k ↦ (shift S)^[k]) (fun ω ↦ Function.hittingAfter ω {y} 0) ω
   have hθω : θω = (shift S)^[n] ω := by
     simp only [θω, stoppedValue, ← hn]
     rfl
-  induction hm : hittingAfter (fun k ω ↦ ω k) {z} 0 θω using WithTop.recTopCoe with
+  induction hm : Function.hittingAfter θω {z} 0 using WithTop.recTopCoe with
   | top => simp
   | coe m =>
     have hmem : θω m ∈ ({z} : Set S) := by
-      have hne : hittingAfter (fun k ω ↦ ω k) {z} 0 θω ≠ ⊤ := by simp [hm]
-      have h := hittingAfter_mem_set_of_ne_top hne
+      have hne : Function.hittingAfter θω {z} 0 ≠ ⊤ := by simp [hm]
+      have h := Function.hittingAfter_mem_of_ne_top hne
       rw [hm] at h
       exact h
     rw [hθω, shift_iterate_apply] at hmem
-    refine (hittingAfter_le_of_mem (Nat.zero_le (m + n)) hmem).trans_eq ?_
+    refine (Function.hittingAfter_le_of_mem (Nat.zero_le (m + n)) hmem).trans_eq ?_
     exact congrArg Nat.cast (Nat.add_comm m n)
 
 /-- **Triangle inequality for mean hitting times.** For any three states `x, y, z : S`,
@@ -818,8 +825,8 @@ private lemma hittingAfter_le_add_stoppedValue_shift (y z : S) {ω : ℕ → S}
 theorem meanHittingTime_triangle (x y z : S) :
     κ.meanHittingTime x z ≤ κ.meanHittingTime x y + κ.meanHittingTime y z := by
   set P := markovChainLaw (Measure.dirac x) κ
-  set τy : (ℕ → S) → WithTop ℕ := hittingAfter (fun n ω ↦ ω n) {y} 0
-  set τz : (ℕ → S) → WithTop ℕ := hittingAfter (fun n ω ↦ ω n) {z} 0
+  set τy : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {y} 0
+  set τz : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {z} 0
   have hE : MeasurableSet {ω : ℕ → S | τy ω ≠ ⊤} :=
     measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0
   by_cases hae : ∀ᵐ ω ∂P, τy ω ≠ ⊤
@@ -839,7 +846,7 @@ theorem meanHittingTime_triangle (x y z : S) :
         (ENat.toENNReal_add _ _)
     have hlaw := Measure.markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul
       (Measure.dirac x) κ hσ MeasurableSet.univ (y := y) fun ω hω ↦
-        Set.mem_singleton_iff.mp (hittingAfter_mem_set_of_ne_top hω.2)
+        Set.mem_singleton_iff.mp (Function.hittingAfter_mem_of_ne_top hω.2)
     have hP1 : P (Set.univ ∩ {ω | τy ω ≠ ⊤}) = 1 :=
       Set.univ_inter _ ▸ (prob_compl_eq_zero_iff hE).mp (ae_iff.mp hae)
     have hrest : P.restrict (Set.univ ∩ {ω | τy ω ≠ ⊤}) = P :=

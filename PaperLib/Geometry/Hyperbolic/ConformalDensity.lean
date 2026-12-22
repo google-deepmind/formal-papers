@@ -3,11 +3,11 @@ module
 public import PaperLib.Topology.GeometricManifolds.VisualMeasure
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
+public import TauCeti.Geometry.Euclidean.Circle
 
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
 /-!
 # Hyperbolic Poisson Kernel, Conformal Densities, and the `ℍ ↔ HypSpace 1` Bridge
@@ -16,7 +16,8 @@ This module develops the hyperbolic Poisson kernel on `HypSpace m × HypSpace m 
 the theory of `D`-conformal densities (Patterson–Sullivan densities) on the visual boundary sphere
 `HypSphere m = S^m`, and the canonical isometric, equivariant bridge in dimension `m = 1` between
 the complex upper half-plane `(ℍ, PSL(2, ℝ))` and `(HypSpace 1, LorentzGroup 1)`, together with
-the explicit angular parametrization of `sphereMeasure 1`.
+the explicit angular parametrization of
+`TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))`.
 
 ## Main declarations
 
@@ -36,10 +37,11 @@ the explicit angular parametrization of `sphereMeasure 1`.
   `SL(2, ℝ) →* LorentzGroup 1` descending to an injective homomorphism
   `PSL(2, ℝ) →* LorentzGroup 1` intertwining the `PSL(2, ℝ)`-action on `ℍ` with the
   `LorentzGroup 1`-action on `HypSpace 1` (`upperHalfPlaneEquivHypSpace1_smul`).
-* `PaperLib.HyperbolicConformal.angleToHypSphere1`,
-  `PaperLib.HyperbolicConformal.sphereMeasure_one_eq_map_angle`,
-  `PaperLib.HyperbolicConformal.integral_sphereMeasure_one`: explicit angular pushforward and
-  integration formula for `sphereMeasure 1`.
+* `PaperLib.HyperbolicConformal.uniformSphereMeasure_fin2_eq_map_angle`,
+  `PaperLib.HyperbolicConformal.integral_uniformSphereMeasure_fin2`: explicit angular pushforward
+  and interval-integral formula for
+  `TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))` via
+  `TauCeti.circleSphereHomeomorph`.
 
 ## References
 
@@ -112,7 +114,7 @@ theorem continuous_busemann :
   rw [heq]
   have hfst := WithMetric.continuous_ofWithMetric.comp (continuous_fst :
     Continuous (Prod.fst : HypSpace m × HypSphere m → HypSpace m))
-  have hsnd := continuous_subtype_val.comp (continuous_snd :
+  have hsnd := continuous_subtypeVal.comp (continuous_snd :
     Continuous (Prod.snd : HypSpace m × HypSphere m → HypSphere m))
   exact ((contDiff_hypTime.continuous.comp hfst).sub (hfst.inner hsnd)).log
     fun p ↦ (hypTime_sub_inner_pos p.1 p.2).ne'
@@ -359,12 +361,12 @@ theorem isInvariant_iff_of_basepoint (Γ : Subgroup (LorentzGroup m)) (M : Confo
 
 private theorem visualMeasure_eq_withDensity (x : HypSpace m) :
     visualMeasure x =
-      (sphereMeasure m).withDensity
+      (Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))).withDensity
         (fun θ ↦ ENNReal.ofReal (Real.exp (-((m : ℝ) * busemann x θ)))) := by
   obtain ⟨A, rfl⟩ := exists_smul_hypOrigin_eq x
-  rw [visualMeasure_smul_hypOrigin A, sphereMeasure_map_lorentzGroup A]
+  rw [visualMeasure_smul_hypOrigin A, uniformSphereMeasure_map_lorentzGroup A]
   congr 1; funext θ; congr 1
-  rw [busemann_smul_hypOrigin, Real.exp_neg, Real.exp_nat_mul,
+  rw [busemann_smul_hypOrigin, Real.exp_neg, Real.exp_natCast_mul,
     Real.exp_log (lorentzFactor_pos A⁻¹ θ)]
 
 /-- The canonical `m`-dimensional area (visual) conformal density on `HypSphere m`. -/
@@ -786,165 +788,49 @@ theorem psl2RToLorentz1_injective : Function.Injective psl2RToLorentz1 := by
   refine eq_of_smul_eq_smul (α := ℍ) fun z ↦ upperHalfPlaneEquivHypSpace1.injective ?_
   rw [upperHalfPlaneEquivHypSpace1_smul, upperHalfPlaneEquivHypSpace1_smul, h]
 
-/-! #### Angular Parametrization of `HypSphere 1` and `sphereMeasure 1` -/
+/-! #### Angular Parametrization of `Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))` -/
 
-/-- The angular parametrization `φ ↦ (cos φ, sin φ)` of `HypSphere 1 = S¹ ⊂ ℝ²`. -/
-def angleToHypSphere1 (φ : ℝ) : HypSphere 1 :=
-  ⟨WithLp.toLp 2 ![Real.cos φ, Real.sin φ], by
-    rw [mem_sphere_zero_iff_norm]
-    have hsq : ‖(WithLp.toLp 2 ![Real.cos φ, Real.sin φ] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 := by
-      rw [norm_sq_euclid_fin2]; exact Real.cos_sq_add_sin_sq φ
-    nlinarith [norm_nonneg (WithLp.toLp 2 ![Real.cos φ, Real.sin φ] : EuclideanSpace ℝ (Fin 2))]⟩
-
-theorem angleToHypSphere1_def (φ : ℝ) :
-    (angleToHypSphere1 φ : EuclideanSpace ℝ (Fin 2)) =
-      WithLp.toLp 2 ![Real.cos φ, Real.sin φ] := by rfl
-
-@[simp]
-theorem angleToHypSphere1_apply_zero (φ : ℝ) :
-    (angleToHypSphere1 φ : EuclideanSpace ℝ (Fin 2)) 0 = Real.cos φ := by rfl
-
-@[simp]
-theorem angleToHypSphere1_apply_one (φ : ℝ) :
-    (angleToHypSphere1 φ : EuclideanSpace ℝ (Fin 2)) 1 = Real.sin φ := by rfl
-
-/-- Continuity of the angular parametrization `angleToHypSphere1 : ℝ → HypSphere 1`. -/
-theorem continuous_angleToHypSphere1 : Continuous angleToHypSphere1 := by
-  refine Continuous.subtype_mk
-    ((PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp (continuous_pi fun i ↦ ?_)) _
-  fin_cases i
-  · exact Real.continuous_cos
-  · exact Real.continuous_sin
-
-private def rot2D (a : ℝ) : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
-  toFun v := WithLp.toLp 2 ![Real.cos a * v 0 - Real.sin a * v 1,
-    Real.sin a * v 0 + Real.cos a * v 1]
-  invFun v := WithLp.toLp 2 ![Real.cos a * v 0 + Real.sin a * v 1,
-    -Real.sin a * v 0 + Real.cos a * v 1]
-  map_add' u v := by ext i; fin_cases i <;> simp <;> ring
-  map_smul' c v := by ext i; fin_cases i <;> simp <;> ring
-  left_inv v := by
-    have hcs := Real.cos_sq_add_sin_sq a; ext i; fin_cases i
-    · change Real.cos a * (Real.cos a * v 0 - Real.sin a * v 1) +
-        Real.sin a * (Real.sin a * v 0 + Real.cos a * v 1) = v 0; linear_combination v 0 * hcs
-    · change -Real.sin a * (Real.cos a * v 0 - Real.sin a * v 1) +
-        Real.cos a * (Real.sin a * v 0 + Real.cos a * v 1) = v 1; linear_combination v 1 * hcs
-  right_inv v := by
-    have hcs := Real.cos_sq_add_sin_sq a; ext i; fin_cases i
-    · change Real.cos a * (Real.cos a * v 0 + Real.sin a * v 1) -
-        Real.sin a * (-Real.sin a * v 0 + Real.cos a * v 1) = v 0; linear_combination v 0 * hcs
-    · change Real.sin a * (Real.cos a * v 0 + Real.sin a * v 1) +
-        Real.cos a * (-Real.sin a * v 0 + Real.cos a * v 1) = v 1; linear_combination v 1 * hcs
-  norm_map' v := by
-    have hcs := Real.cos_sq_add_sin_sq a
-    change ‖(WithLp.toLp 2 ![Real.cos a * v 0 - Real.sin a * v 1,
-      Real.sin a * v 0 + Real.cos a * v 1] : EuclideanSpace ℝ (Fin 2))‖ = ‖v‖
-    have hsq : ‖(WithLp.toLp 2 ![Real.cos a * v 0 - Real.sin a * v 1,
-        Real.sin a * v 0 + Real.cos a * v 1] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = ‖v‖ ^ 2 := by
-      rw [norm_sq_euclid_fin2, norm_sq_euclid_fin2]
-      change (Real.cos a * v 0 - Real.sin a * v 1) ^ 2 +
-        (Real.sin a * v 0 + Real.cos a * v 1) ^ 2 = v 0 ^ 2 + v 1 ^ 2
-      linear_combination (v 0 ^ 2 + v 1 ^ 2) * hcs
-    nlinarith [norm_nonneg (WithLp.toLp 2 ![Real.cos a * v 0 - Real.sin a * v 1,
-      Real.sin a * v 0 + Real.cos a * v 1] : EuclideanSpace ℝ (Fin 2)), norm_nonneg v]
-
-private def circleEquivHypSphere1 : Circle ≃ₜ HypSphere 1 where
-  toFun z := ⟨WithLp.toLp 2 ![(z : ℂ).re, (z : ℂ).im], mem_sphere_zero_iff_norm.mpr <| by
-    have hsq : ‖(WithLp.toLp 2 ![(z : ℂ).re, (z : ℂ).im] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 := by
-      rw [norm_sq_euclid_fin2]
-      have hz : ‖(z : ℂ)‖ ^ 2 = 1 := by simp
-      rw [Complex.sq_norm, Complex.normSq_apply] at hz; simpa [sq] using hz
-    nlinarith [norm_nonneg (WithLp.toLp 2 ![(z : ℂ).re, (z : ℂ).im] : EuclideanSpace ℝ (Fin 2))]⟩
-  invFun θ := ⟨Complex.equivRealProdCLM.symm
-      ((θ : EuclideanSpace ℝ (Fin 2)) 0, (θ : EuclideanSpace ℝ (Fin 2)) 1),
-    mem_sphere_zero_iff_norm.mpr <| by
-      have hsq : ‖Complex.equivRealProdCLM.symm
-          ((θ : EuclideanSpace ℝ (Fin 2)) 0, (θ : EuclideanSpace ℝ (Fin 2)) 1)‖ ^ 2 = 1 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]
-        have hθ : ‖(θ : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 := by rw [hypSphere_norm, one_pow]
-        rw [norm_sq_euclid_fin2] at hθ; simpa [sq] using hθ
-      nlinarith [norm_nonneg (Complex.equivRealProdCLM.symm
-        ((θ : EuclideanSpace ℝ (Fin 2)) 0, (θ : EuclideanSpace ℝ (Fin 2)) 1))]⟩
-  left_inv z := Subtype.ext (Complex.ext (by simp) (by simp))
-  right_inv θ := Subtype.ext (by ext i; fin_cases i <;> simp)
-  continuous_toFun := Continuous.subtype_mk ((PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp
-    (continuous_pi fun i ↦ by
-      fin_cases i
-      · exact Complex.continuous_re.comp continuous_subtype_val
-      · exact Complex.continuous_im.comp continuous_subtype_val)) _
-  continuous_invFun := Continuous.subtype_mk (Complex.equivRealProdCLM.symm.continuous.comp
-    (((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val).prodMk
-      ((EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtype_val))) _
-
-/-- Exact pushforward formula for the normalized round measure `sphereMeasure 1` on `S¹` as the
-image of normalized Lebesgue measure on `(-π, π]` under `angleToHypSphere1`. -/
-theorem sphereMeasure_one_eq_map_angle :
-    sphereMeasure 1 =
+/-- Exact pushforward formula for the normalized round measure
+`Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))` on `S¹` as the image of normalized
+Lebesgue measure on `(-π, π]` under `fun φ : ℝ ↦ circleSphereHomeomorph ↑φ`. -/
+theorem uniformSphereMeasure_fin2_eq_map_angle :
+    Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2)) =
       (ENNReal.ofReal (2 * Real.pi))⁻¹ •
-        Measure.map angleToHypSphere1 (volume.restrict (Set.Ioc (-Real.pi) Real.pi)) := by
+        Measure.map (fun φ : ℝ ↦ circleSphereHomeomorph (φ : AddCircle (2 * Real.pi)))
+          (volume.restrict (Set.Ioc (-Real.pi) Real.pi)) := by
   have hfact : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
-  let e : AddCircle (2 * Real.pi) ≃ₜ HypSphere 1 :=
-    AddCircle.homeomorphCircle'.trans circleEquivHypSphere1
-  have he_mk : ∀ φ : ℝ, e (φ : AddCircle (2 * Real.pi)) = angleToHypSphere1 φ := fun φ ↦ by
-    apply Subtype.ext; ext i; fin_cases i <;>
-      dsimp only [e, Homeomorph.trans_apply, circleEquivHypSphere1]
-    · change ((Circle.exp φ : ℂ)).re = Real.cos φ
-      simp [Circle.coe_exp, Complex.exp_mul_I, ← Complex.ofReal_cos]
-    · change ((Circle.exp φ : ℂ)).im = Real.sin φ
-      simp [Circle.coe_exp, Complex.exp_mul_I, ← Complex.ofReal_sin]
-  have he_add : ∀ (a : ℝ) (x : AddCircle (2 * Real.pi)),
-      e ((a : AddCircle (2 * Real.pi)) + x) = ofOrthogonal (rot2D a) • e x := fun a x ↦
-    QuotientAddGroup.induction_on x fun b ↦ by
-      rw [← QuotientAddGroup.mk_add, he_mk, he_mk]
-      apply Subtype.ext; rw [ofOrthogonal_smul_sphere]; ext i; fin_cases i
-      · exact Real.cos_add a b
-      · exact Real.sin_add a b
-  let μ : Measure (AddCircle (2 * Real.pi)) := Measure.map e.symm (sphereMeasure 1)
-  have hμ_prob : IsProbabilityMeasure μ :=
-    ⟨by rw [Measure.map_apply e.symm.continuous.measurable .univ, Set.preimage_univ, measure_univ]⟩
-  have hμ_inv : Measure.IsAddLeftInvariant μ := ⟨fun α ↦ QuotientAddGroup.induction_on α fun a ↦ by
-    have hcomp : ((a : AddCircle (2 * Real.pi)) + ·) ∘ e.symm =
-        e.symm ∘ (fun θ : HypSphere 1 ↦ ofOrthogonal (rot2D a) • θ) := funext fun θ ↦
-      e.injective (by simp [he_add])
-    rw [Measure.map_map (continuous_const_add _).measurable e.symm.continuous.measurable, hcomp,
-      ← Measure.map_map e.symm.continuous.measurable
-        (continuous_lorentzAction_sphere (ofOrthogonal (rot2D a))).measurable,
-      sphereMeasure_map_ofOrthogonal (rot2D a)]⟩
-  have hhaar := Measure.isAddLeftInvariant_eq_smul μ (volume : Measure (AddCircle (2 * Real.pi)))
-  set c : ℝ≥0 := Measure.addHaarScalarFactor μ (volume : Measure (AddCircle (2 * Real.pi)))
-  have hc : (c : ℝ≥0∞) = (ENNReal.ofReal (2 * Real.pi))⁻¹ := by
-    have huniv : (1 : ℝ≥0∞) = (c : ℝ≥0∞) * ENNReal.ofReal (2 * Real.pi) := by
-      have h1 := congrArg (fun ν : Measure (AddCircle (2 * Real.pi)) ↦ ν Set.univ) hhaar
-      rwa [measure_univ, smul_apply, ENNReal.smul_def, smul_eq_mul, AddCircle.measure_univ] at h1
-    have hpi0 : ENNReal.ofReal (2 * Real.pi) ≠ 0 := by simp [Real.pi_pos]
-    rw [← mul_one (c : ℝ≥0∞), ← ENNReal.mul_inv_cancel hpi0 ENNReal.ofReal_ne_top, ← mul_assoc,
-      ← huniv, one_mul]
-  have hμ_eq : μ = (ENNReal.ofReal (2 * Real.pi))⁻¹ •
-      (volume : Measure (AddCircle (2 * Real.pi))) := by
-    ext s _hs; rw [hhaar, smul_apply, smul_apply, ENNReal.smul_def, smul_eq_mul, smul_eq_mul, hc]
-  have hvol_eq : (volume : Measure (AddCircle (2 * Real.pi))) =
+  rw [← Probability.map_circleSphereHomeomorph_haarAddCircle]
+  have hhaar : (AddCircle.haarAddCircle : Measure (AddCircle (2 * Real.pi))) =
+      (ENNReal.ofReal (2 * Real.pi))⁻¹ • (volume : Measure (AddCircle (2 * Real.pi))) := by
+    rw [AddCircle.volume_eq_smul_haarAddCircle (T := 2 * Real.pi), smul_smul,
+      ENNReal.inv_mul_cancel (by positivity) ENNReal.ofReal_ne_top, one_smul]
+  have hvol : (volume : Measure (AddCircle (2 * Real.pi))) =
       Measure.map ((↑) : ℝ → AddCircle (2 * Real.pi))
         (volume.restrict (Set.Ioc (-Real.pi) Real.pi)) := by
     have hmp := AddCircle.measurePreserving_mk (2 * Real.pi) (-Real.pi)
-    rw [show -Real.pi + 2 * Real.pi = Real.pi by ring] at hmp; exact hmp.map_eq.symm
-  have hsphere : sphereMeasure 1 = Measure.map e μ := by
-    rw [Measure.map_map e.continuous.measurable e.symm.continuous.measurable,
-      show (⇑e ∘ ⇑e.symm) = id from funext e.apply_symm_apply, Measure.map_id]
-  rw [hsphere, hμ_eq, Measure.map_smul, hvol_eq,
-    Measure.map_map e.continuous.measurable (AddCircle.measurable_mk' (a := 2 * Real.pi))]
-  · congr 2; funext φ; exact he_mk φ
-  · exact e.continuous.measurable.aemeasurable
+    rw [show -Real.pi + 2 * Real.pi = Real.pi by ring] at hmp
+    exact hmp.map_eq.symm
+  rw [hhaar, Measure.map_smul, hvol,
+    Measure.map_map circleSphereHomeomorph.continuous.measurable
+      (AddCircle.measurable_mk' (a := 2 * Real.pi))]
+  · rfl
+  · exact circleSphereHomeomorph.continuous.measurable.aemeasurable
 
-/-- Integration of a continuous function on `HypSphere 1` against `sphereMeasure 1` equals the
-normalized angular integral over `[-π, π]`. -/
-theorem integral_sphereMeasure_one {f : HypSphere 1 → ℝ} (hf : Continuous f) :
-    ∫ θ, f θ ∂(sphereMeasure 1) =
-      (2 * Real.pi)⁻¹ * ∫ φ in (-Real.pi)..Real.pi, f (angleToHypSphere1 φ) := by
-  have hpi : 0 < 2 * Real.pi := by positivity
-  rw [sphereMeasure_one_eq_map_angle, integral_smul_measure, ENNReal.toReal_inv,
-    ENNReal.toReal_ofReal hpi.le, smul_eq_mul,
-    integral_map continuous_angleToHypSphere1.measurable.aemeasurable hf.aestronglyMeasurable,
-    intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+/-- Integration on `HypSphere 1` against
+`Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))` equals the normalized angular
+integral over `[-π, π]`. -/
+theorem integral_uniformSphereMeasure_fin2 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : HypSphere 1 → E) :
+    ∫ θ, f θ ∂(Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) =
+      (2 * Real.pi)⁻¹ •
+        ∫ φ in (-Real.pi)..Real.pi,
+          f (circleSphereHomeomorph (φ : AddCircle (2 * Real.pi))) := by
+  have hfact : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+  rw [← Probability.map_circleSphereHomeomorph_haarAddCircle,
+    circleSphereHomeomorph.measurableEmbedding.integral_map,
+    AddCircle.integral_haarAddCircle,
+    ← AddCircle.intervalIntegral_preimage (2 * Real.pi) (-Real.pi)]
+  congr 2; ring
 
 end PaperLib.HyperbolicConformal
 

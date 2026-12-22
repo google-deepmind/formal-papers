@@ -485,10 +485,16 @@ theorem exists_mccann_transport_and_rnDeriv_ae_eq
       hconv hbot hμ hν).mp ⟨hlaw, ?_⟩).1
     filter_upwards [hdiff] with x hx using hx.1.self_of_nhds
   obtain ⟨H, hH, -⟩ := exists_mongeAmpereMeasure_eq_singularPart_add_withDensity volume hconv hbot
+  have hH' : ∀ᵐ x ∂volume, φ x ≠ ⊤ → (H x).IsPositive ∧
+      ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
+        ∀ y' ∈ subdifferential (innerₗ (EuclideanSpace ℝ (Fin n))) φ x',
+        ‖y' - (∇ fun x'' ↦ (φ x'').toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+    filter_upwards [hH] with x hx hfx
+    exact ⟨(hx hfx).1, isLittleO_subdifferentialNhds_iff.mp (hx hfx).2⟩
   have hJac := rnDeriv_ae_eq_indicator_ofReal_det_mul_rnDeriv_of_mongeAmpereMeasure_eq volume
     hconv hbot (by filter_upwards [hH] with x hx hxD; exact ⟨_, (hx (interior_subset hxD)).2⟩)
     hν hMA
-  exact ⟨φ, hconv, hlsc, hbot, hdiff, hlaw, hMA, H, hH, hJac⟩
+  exact ⟨φ, hconv, hlsc, hbot, hdiff, hlaw, hMA, H, hH', hJac⟩
 
 end McCannTransport
 

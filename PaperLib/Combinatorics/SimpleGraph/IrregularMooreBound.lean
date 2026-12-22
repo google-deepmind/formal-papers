@@ -62,6 +62,8 @@ the real average degree `G.averageDegree`, together with the exponential girth l
 
 * N. Alon, S. Hoory, and N. Linial, *The Moore bound for irregular graphs* (2002), Combinatorica
   22(1), 73–77, doi:10.1007/s00493-002-0052-8.
+* Eldon Chung, Kasper Green Larsen, *Stronger 3SUM-Indexing Lower Bounds*, arXiv:2203.09334
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -269,29 +271,29 @@ private abbrev NBWalk (G : SimpleGraph V) (ℓ : ℕ) : Type _ :=
     ∀ i : Fin ℓ, (f i.succ).fst = (f i.castSucc).snd ∧ (f i.succ).snd ≠ (f i.castSucc).fst}
 
 private abbrev nbPrefix {G : SimpleGraph V} {ℓ : ℕ} (f : NBWalk G (ℓ + 1)) : NBWalk G ℓ :=
-  ⟨fun i ↦ f.1 i.castSucc, fun i ↦ by
-    have h := f.2 i.castSucc
+  ⟨fun i ↦ f.val i.castSucc, fun i ↦ by
+    have h := f.property i.castSucc
     rwa [Fin.succ_castSucc] at h⟩
 
 private abbrev nbTail {G : SimpleGraph V} {ℓ : ℕ} (f : NBWalk G (ℓ + 1)) : NBWalk G ℓ :=
-  ⟨fun i ↦ f.1 i.succ, fun i ↦ by
-    have h := f.2 i.succ
+  ⟨fun i ↦ f.val i.succ, fun i ↦ by
+    have h := f.property i.succ
     rwa [← Fin.succ_castSucc] at h⟩
 
 private def nbSnoc {G : SimpleGraph V} {ℓ : ℕ} (f' : NBWalk G ℓ)
-    (b : {b : G.Dart // b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst}) :
+    (b : {b : G.Dart // b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst}) :
     NBWalk G (ℓ + 1) :=
-  ⟨Fin.snoc f'.1 b.1, fun i ↦ by
+  ⟨Fin.snoc f'.val b.val, fun i ↦ by
     rcases Fin.eq_castSucc_or_eq_last i with ⟨k, rfl⟩ | rfl
     · rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]
-      exact f'.2 k
-    · simpa [Fin.snoc_last, Fin.snoc_castSucc] using b.2⟩
+      exact f'.property k
+    · simpa [Fin.snoc_last, Fin.snoc_castSucc] using b.property⟩
 
 private def nbStepEquiv (G : SimpleGraph V) (ℓ : ℕ) :
     NBWalk G (ℓ + 1) ≃
       Σ f' : NBWalk G ℓ,
-        {b : G.Dart // b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst} where
-  toFun f := ⟨nbPrefix f, ⟨f.1 (Fin.last (ℓ + 1)), f.2 (Fin.last ℓ)⟩⟩
+        {b : G.Dart // b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst} where
+  toFun f := ⟨nbPrefix f, ⟨f.val (Fin.last (ℓ + 1)), f.property (Fin.last ℓ)⟩⟩
   invFun p := nbSnoc p.1 p.2
   left_inv f := Subtype.ext <| funext fun i ↦ by
     rcases Fin.eq_castSucc_or_eq_last i with ⟨k, rfl⟩ | rfl <;> simp [nbSnoc]
@@ -299,21 +301,21 @@ private def nbStepEquiv (G : SimpleGraph V) (ℓ : ℕ) :
     rintro ⟨f', b⟩
     have hpre : nbPrefix (nbSnoc f' b) = f' :=
       Subtype.ext <| funext fun i ↦ by simp [nbSnoc]
-    have hlast : (nbSnoc f' b).1 (Fin.last (ℓ + 1)) = b.1 := by simp [nbSnoc]
+    have hlast : (nbSnoc f' b).val (Fin.last (ℓ + 1)) = b.val := by simp [nbSnoc]
     refine Sigma.ext hpre ?_
     exact (Subtype.heq_iff_coe_eq fun d ↦ by simp [nbSnoc]).mpr hlast
 
 @[simp]
 private lemma nbStepEquiv_symm_castSucc {G : SimpleGraph V} {ℓ : ℕ} (f' : NBWalk G ℓ)
-    (b : {b : G.Dart // b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst})
+    (b : {b : G.Dart // b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst})
     (k : Fin (ℓ + 1)) :
-    ((nbStepEquiv G ℓ).symm ⟨f', b⟩).1 k.castSucc = f'.1 k := by
+    ((nbStepEquiv G ℓ).symm ⟨f', b⟩).val k.castSucc = f'.val k := by
   simp [nbStepEquiv, nbSnoc]
 
 @[simp]
 private lemma nbStepEquiv_symm_last {G : SimpleGraph V} {ℓ : ℕ} (f' : NBWalk G ℓ)
-    (b : {b : G.Dart // b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst}) :
-    ((nbStepEquiv G ℓ).symm ⟨f', b⟩).1 (Fin.last (ℓ + 1)) = b.1 := by
+    (b : {b : G.Dart // b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst}) :
+    ((nbStepEquiv G ℓ).symm ⟨f', b⟩).val (Fin.last (ℓ + 1)) = b.val := by
   simp [nbStepEquiv, nbSnoc]
 
 section WeightedEntropy
@@ -352,12 +354,12 @@ variable [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 private noncomputable def nbWeight {ℓ : ℕ} (f : NBWalk G ℓ) : ℝ :=
   (Fintype.card G.Dart : ℝ)⁻¹ *
-    ∏ i : Fin ℓ, (((G.degree (f.1 i.castSucc).snd - 1 : ℕ) : ℝ))⁻¹
+    ∏ i : Fin ℓ, (((G.degree (f.val i.castSucc).snd - 1 : ℕ) : ℝ))⁻¹
 
 private lemma nbWeight_step {ℓ : ℕ} (f : NBWalk G (ℓ + 1)) :
     nbWeight f =
       nbWeight (nbPrefix f) *
-        (((G.degree ((nbPrefix f).1 (Fin.last ℓ)).snd - 1 : ℕ) : ℝ))⁻¹ := by
+        (((G.degree ((nbPrefix f).val (Fin.last ℓ)).snd - 1 : ℕ) : ℝ))⁻¹ := by
   simp only [nbWeight, nbPrefix, Fin.prod_univ_castSucc]
   ring
 
@@ -372,13 +374,13 @@ private lemma card_dart_pos_of_two_le_degree [Nonempty V] (hmin : ∀ v : V, 2 �
 
 private lemma sum_nbWeight_fiber [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degree v) :
     ∀ (ℓ : ℕ) (j : Fin (ℓ + 1)) (a : G.Dart),
-      ∑ f ∈ Finset.univ.filter (fun f : NBWalk G ℓ ↦ f.1 j = a), nbWeight f =
+      ∑ f ∈ Finset.univ.filter (fun f : NBWalk G ℓ ↦ f.val j = a), nbWeight f =
         (Fintype.card G.Dart : ℝ)⁻¹
   | 0, j, a => by
     have hj : j = 0 := Fin.eq_zero j
     subst hj
     let a₀ : NBWalk G 0 := ⟨fun _ ↦ a, fun i ↦ Fin.elim0 i⟩
-    have hfilt : Finset.univ.filter (fun f : NBWalk G 0 ↦ f.1 0 = a) = {a₀} := by
+    have hfilt : Finset.univ.filter (fun f : NBWalk G 0 ↦ f.val 0 = a) = {a₀} := by
       ext f
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       refine ⟨fun hf ↦ Subtype.ext <| funext fun i ↦ ?_, fun hf ↦ by subst hf; rfl⟩
@@ -389,21 +391,21 @@ private lemma sum_nbWeight_fiber [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degr
   | ℓ + 1, j, a => by
     -- Step 1: Rewrite filtered sum via `nbStepEquiv`.
     rw [Finset.sum_filter]
-    let g : NBWalk G (ℓ + 1) → ℝ := fun f ↦ if f.1 j = a then nbWeight f else 0
+    let g : NBWalk G (ℓ + 1) → ℝ := fun f ↦ if f.val j = a then nbWeight f else 0
     change ∑ f : NBWalk G (ℓ + 1), g f = (Fintype.card G.Dart : ℝ)⁻¹
     rw [← (nbStepEquiv G ℓ).symm.sum_comp, Fintype.sum_sigma]
     rcases Fin.eq_castSucc_or_eq_last j with ⟨j', rfl⟩ | rfl
     · have hinner : ∀ f' : NBWalk G ℓ,
           (∑ b : {b : G.Dart //
-              b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst},
+              b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst},
             g ((nbStepEquiv G ℓ).symm ⟨f', b⟩)) =
-            if f'.1 j' = a then nbWeight f' else 0 := by
+            if f'.val j' = a then nbWeight f' else 0 := by
         intro f'
         have hval : ∀ b : {b : G.Dart //
-            b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst},
+            b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst},
             g ((nbStepEquiv G ℓ).symm ⟨f', b⟩) =
-              if f'.1 j' = a then
-                nbWeight f' * (((G.degree (f'.1 (Fin.last ℓ)).snd - 1 : ℕ) : ℝ))⁻¹
+              if f'.val j' = a then
+                nbWeight f' * (((G.degree (f'.val (Fin.last ℓ)).snd - 1 : ℕ) : ℝ))⁻¹
               else 0 := by
           intro b
           have hpre : nbPrefix ((nbStepEquiv G ℓ).symm ⟨f', b⟩) = f' :=
@@ -413,32 +415,32 @@ private lemma sum_nbWeight_fiber [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degr
         simp_rw [hval, Finset.sum_const, Finset.card_univ]
         split_ifs with hfj
         · have hcard : Fintype.card {b : G.Dart //
-              b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst} =
-              G.degree (f'.1 (Fin.last ℓ)).snd - 1 := by
-            rw [Fintype.card_subtype, card_dart_fst_snd_ne (f'.1 (Fin.last ℓ)).adj]
-          have hdeg_ne : (((G.degree (f'.1 (Fin.last ℓ)).snd - 1 : ℕ) : ℝ)) ≠ 0 := by
-            have := hmin (f'.1 (Fin.last ℓ)).snd
+              b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst} =
+              G.degree (f'.val (Fin.last ℓ)).snd - 1 := by
+            rw [Fintype.card_subtype, card_dart_fst_snd_ne (f'.val (Fin.last ℓ)).adj]
+          have hdeg_ne : (((G.degree (f'.val (Fin.last ℓ)).snd - 1 : ℕ) : ℝ)) ≠ 0 := by
+            have := hmin (f'.val (Fin.last ℓ)).snd
             exact Nat.cast_ne_zero.mpr (by omega)
           rw [hcard, nsmul_eq_mul, mul_comm, mul_assoc, inv_mul_cancel₀ hdeg_ne, mul_one]
         · simp
       simp_rw [hinner]
-      have hsum_eq : (∑ f' : NBWalk G ℓ, if f'.1 j' = a then nbWeight f' else 0) =
-          ∑ f' ∈ Finset.univ.filter (fun f' : NBWalk G ℓ ↦ f'.1 j' = a), nbWeight f' := by
+      have hsum_eq : (∑ f' : NBWalk G ℓ, if f'.val j' = a then nbWeight f' else 0) =
+          ∑ f' ∈ Finset.univ.filter (fun f' : NBWalk G ℓ ↦ f'.val j' = a), nbWeight f' := by
         rw [Finset.sum_filter]
       rw [hsum_eq, sum_nbWeight_fiber hmin ℓ j' a]
     · -- Step 2: Case `j = Fin.last (ℓ + 1)` where only `b = a` contributes.
       have hinner : ∀ f' : NBWalk G ℓ,
           (∑ b : {b : G.Dart //
-              b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst},
+              b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst},
             g ((nbStepEquiv G ℓ).symm ⟨f', b⟩)) =
-            if (f'.1 (Fin.last ℓ)).snd = a.fst ∧ (f'.1 (Fin.last ℓ)).fst ≠ a.snd then
+            if (f'.val (Fin.last ℓ)).snd = a.fst ∧ (f'.val (Fin.last ℓ)).fst ≠ a.snd then
               nbWeight f' * (((G.degree a.fst - 1 : ℕ) : ℝ))⁻¹
             else 0 := by
         intro f'
-        by_cases hcond : (f'.1 (Fin.last ℓ)).snd = a.fst ∧ (f'.1 (Fin.last ℓ)).fst ≠ a.snd
+        by_cases hcond : (f'.val (Fin.last ℓ)).snd = a.fst ∧ (f'.val (Fin.last ℓ)).fst ≠ a.snd
         · rw [ite_eq_left hcond]
           let b₀ : {b : G.Dart //
-              b.fst = (f'.1 (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.1 (Fin.last ℓ)).fst} :=
+              b.fst = (f'.val (Fin.last ℓ)).snd ∧ b.snd ≠ (f'.val (Fin.last ℓ)).fst} :=
             ⟨a, hcond.1.symm, hcond.2.symm⟩
           rw [Fintype.sum_eq_single b₀]
           · have hpre : nbPrefix ((nbStepEquiv G ℓ).symm ⟨f', b₀⟩) = f' :=
@@ -446,23 +448,23 @@ private lemma sum_nbWeight_fiber [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degr
             simp only [g, nbStepEquiv_symm_last, b₀, ↓reduceIte, nbWeight_step, hpre]
             rw [nbStepEquiv_symm_castSucc, hcond.1]
           · intro b hb
-            have hb_ne : b.1 ≠ a := fun h ↦ hb (Subtype.ext h)
+            have hb_ne : b.val ≠ a := fun h ↦ hb (Subtype.ext h)
             simp [g, hb_ne]
         · rw [ite_eq_right hcond]
           refine Finset.sum_eq_zero fun b _ ↦ ?_
-          have hb_ne : b.1 ≠ a := fun h ↦ hcond ⟨(h ▸ b.2.1).symm, (h ▸ b.2.2).symm⟩
+          have hb_ne : b.val ≠ a := fun h ↦ hcond ⟨(h ▸ b.property.1).symm, (h ▸ b.property.2).symm⟩
           simp [g, hb_ne]
       simp_rw [hinner]
       let S : Finset G.Dart := Finset.univ.filter fun d ↦ d.snd = a.fst ∧ d.fst ≠ a.snd
       have hpart : (∑ f' : NBWalk G ℓ,
-            if (f'.1 (Fin.last ℓ)).snd = a.fst ∧ (f'.1 (Fin.last ℓ)).fst ≠ a.snd then
+            if (f'.val (Fin.last ℓ)).snd = a.fst ∧ (f'.val (Fin.last ℓ)).fst ≠ a.snd then
               nbWeight f' * (((G.degree a.fst - 1 : ℕ) : ℝ))⁻¹
             else 0) =
-          ∑ d ∈ S, (∑ f' ∈ Finset.univ.filter (fun f' : NBWalk G ℓ ↦ f'.1 (Fin.last ℓ) = d),
+          ∑ d ∈ S, (∑ f' ∈ Finset.univ.filter (fun f' : NBWalk G ℓ ↦ f'.val (Fin.last ℓ) = d),
             nbWeight f') * (((G.degree a.fst - 1 : ℕ) : ℝ))⁻¹ := by
         rw [← Finset.sum_filter,
           ← Finset.sum_fiberwise_of_maps_to
-            (g := fun f' : NBWalk G ℓ ↦ f'.1 (Fin.last ℓ)) (t := S)
+            (g := fun f' : NBWalk G ℓ ↦ f'.val (Fin.last ℓ)) (t := S)
             (fun f' hf' ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, S] at hf' ⊢
               exact hf')]
@@ -474,7 +476,7 @@ private lemma sum_nbWeight_fiber [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degr
         exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨h ▸ hd, h⟩⟩
       rw [hpart]
       have hfib : ∀ d ∈ S,
-          (∑ f' ∈ Finset.univ.filter (fun f' : NBWalk G ℓ ↦ f'.1 (Fin.last ℓ) = d),
+          (∑ f' ∈ Finset.univ.filter (fun f' : NBWalk G ℓ ↦ f'.val (Fin.last ℓ) = d),
             nbWeight f') * (((G.degree a.fst - 1 : ℕ) : ℝ))⁻¹ =
             (Fintype.card G.Dart : ℝ)⁻¹ * (((G.degree a.fst - 1 : ℕ) : ℝ))⁻¹ :=
         fun d _ ↦ by rw [sum_nbWeight_fiber hmin ℓ (Fin.last ℓ) d]
@@ -488,7 +490,7 @@ private lemma sum_nbWeight_fiber [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degr
 private lemma sum_nbWeight_eq_one [Nonempty V] [DecidableEq V] (hmin : ∀ v : V, 2 ≤ G.degree v)
     (ℓ : ℕ) : ∑ f : NBWalk G ℓ, nbWeight f = 1 := by
   have hd_pos := card_dart_pos_of_two_le_degree hmin
-  rw [← Finset.sum_fiberwise_of_maps_to (g := fun f : NBWalk G ℓ ↦ f.1 0)
+  rw [← Finset.sum_fiberwise_of_maps_to (g := fun f : NBWalk G ℓ ↦ f.val 0)
     (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)]
   simp_rw [sum_nbWeight_fiber hmin ℓ 0, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hd_pos.ne')
@@ -498,32 +500,32 @@ private lemma nbWeight_pos [Nonempty V] (hmin : ∀ v : V, 2 ≤ G.degree v) {�
   rw [nbWeight]
   refine mul_pos (inv_pos.mpr (Nat.cast_pos.mpr (card_dart_pos_of_two_le_degree hmin))) ?_
   refine Finset.prod_pos fun i _ ↦ inv_pos.mpr (Nat.cast_pos.mpr ?_)
-  have := hmin (f.1 i.castSucc).snd
+  have := hmin (f.val i.castSucc).snd
   omega
 
 private lemma log_inv_nbWeight [Nonempty V] (hmin : ∀ v : V, 2 ≤ G.degree v) {ℓ : ℕ}
     (f : NBWalk G ℓ) :
     Real.log (nbWeight f)⁻¹ =
       Real.log (Fintype.card G.Dart : ℝ) +
-        ∑ i : Fin ℓ, Real.log ((G.degree (f.1 i.castSucc).snd : ℝ) - 1) := by
+        ∑ i : Fin ℓ, Real.log ((G.degree (f.val i.castSucc).snd : ℝ) - 1) := by
   have hd_ne : (Fintype.card G.Dart : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (card_dart_pos_of_two_le_degree hmin).ne'
-  have hprod_ne : (∏ i : Fin ℓ, ((G.degree (f.1 i.castSucc).snd - 1 : ℕ) : ℝ)) ≠ 0 := by
+  have hprod_ne : (∏ i : Fin ℓ, ((G.degree (f.val i.castSucc).snd - 1 : ℕ) : ℝ)) ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ Nat.cast_ne_zero.mpr ?_
-    have := hmin (f.1 i.castSucc).snd
+    have := hmin (f.val i.castSucc).snd
     omega
   have hinv_eq : (nbWeight f)⁻¹ =
       (Fintype.card G.Dart : ℝ) *
-        ∏ i : Fin ℓ, ((G.degree (f.1 i.castSucc).snd - 1 : ℕ) : ℝ) := by
+        ∏ i : Fin ℓ, ((G.degree (f.val i.castSucc).snd - 1 : ℕ) : ℝ) := by
     rw [nbWeight, mul_inv_rev, inv_inv, Finset.prod_inv_distrib]
     simp only [inv_inv, mul_comm]
   rw [hinv_eq, Real.log_mul hd_ne hprod_ne, Real.log_prod]
   · congr 1
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h1 : 1 ≤ G.degree (f.1 i.castSucc).snd := le_trans (by decide) (hmin _)
+    have h1 : 1 ≤ G.degree (f.val i.castSucc).snd := le_trans (by decide) (hmin _)
     rw [Nat.cast_sub h1, Nat.cast_one]
   · intro i _
-    have := hmin (f.1 i.castSucc).snd
+    have := hmin (f.val i.castSucc).snd
     exact Nat.cast_ne_zero.mpr (by omega)
 
 private lemma sum_dart_log_snd_eq :
@@ -597,19 +599,19 @@ private lemma card_mul_averageDegree_mul_pow_le_card_nbWalk [Nonempty V] [Decida
     simp_rw [Finset.mul_sum]
     rw [Finset.sum_comm]
     have hstep_i : ∀ i : Fin ℓ,
-        (∑ f : NBWalk G ℓ, nbWeight f * Real.log ((G.degree (f.1 i.castSucc).snd : ℝ) - 1)) =
+        (∑ f : NBWalk G ℓ, nbWeight f * Real.log ((G.degree (f.val i.castSucc).snd : ℝ) - 1)) =
           (Fintype.card G.Dart : ℝ)⁻¹ *
             ∑ v : V, (G.degree v : ℝ) * Real.log ((G.degree v : ℝ) - 1) := by
       intro i
-      rw [← Finset.sum_fiberwise_of_maps_to (g := fun f : NBWalk G ℓ ↦ f.1 i.castSucc)
+      rw [← Finset.sum_fiberwise_of_maps_to (g := fun f : NBWalk G ℓ ↦ f.val i.castSucc)
         (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)]
       have hfib_i : ∀ a : G.Dart,
-          (∑ f ∈ Finset.univ.filter (fun f : NBWalk G ℓ ↦ f.1 i.castSucc = a),
-            nbWeight f * Real.log ((G.degree (f.1 i.castSucc).snd : ℝ) - 1)) =
+          (∑ f ∈ Finset.univ.filter (fun f : NBWalk G ℓ ↦ f.val i.castSucc = a),
+            nbWeight f * Real.log ((G.degree (f.val i.castSucc).snd : ℝ) - 1)) =
             (Fintype.card G.Dart : ℝ)⁻¹ * Real.log ((G.degree a.snd : ℝ) - 1) := by
         intro a
-        have hcongr : ∀ f ∈ Finset.univ.filter (fun f : NBWalk G ℓ ↦ f.1 i.castSucc = a),
-            nbWeight f * Real.log ((G.degree (f.1 i.castSucc).snd : ℝ) - 1) =
+        have hcongr : ∀ f ∈ Finset.univ.filter (fun f : NBWalk G ℓ ↦ f.val i.castSucc = a),
+            nbWeight f * Real.log ((G.degree (f.val i.castSucc).snd : ℝ) - 1) =
               nbWeight f * Real.log ((G.degree a.snd : ℝ) - 1) := by
           intro f hf
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
@@ -686,26 +688,26 @@ private lemma eq_of_isPath_of_length_add_lt_egirth {u v : V} {p q : G.Walk u v}
   exact not_lt_of_ge hle hlen
 
 private lemma nbTail_fst_zero {ℓ : ℕ} (f : NBWalk G (ℓ + 1)) :
-    ((nbTail f).1 0).fst = (f.1 0).snd :=
-  (f.2 0).1
+    ((nbTail f).val 0).fst = (f.val 0).snd :=
+  (f.property 0).1
 
-private def nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ), G.Walk (f.1 0).fst (f.1 (Fin.last ℓ)).snd
-  | 0, f => Walk.cons (f.1 0).adj Walk.nil
-  | _ + 1, f => Walk.cons (f.1 0).adj ((nbToWalk (nbTail f)).copy (nbTail_fst_zero f) rfl)
+private def nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ), G.Walk (f.val 0).fst (f.val (Fin.last ℓ)).snd
+  | 0, f => Walk.cons (f.val 0).adj Walk.nil
+  | _ + 1, f => Walk.cons (f.val 0).adj ((nbToWalk (nbTail f)).copy (nbTail_fst_zero f) rfl)
 
-private def nbTailWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ), G.Walk (f.1 0).snd (f.1 (Fin.last ℓ)).snd
+private def nbTailWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ), G.Walk (f.val 0).snd (f.val (Fin.last ℓ)).snd
   | 0, _ => Walk.nil
   | _ + 1, f => (nbToWalk (nbTail f)).copy (nbTail_fst_zero f) rfl
 
 private lemma nbToWalk_eq_cons_nbTailWalk {ℓ : ℕ} (f : NBWalk G ℓ) :
-    nbToWalk f = Walk.cons (f.1 0).adj (nbTailWalk f) := by
+    nbToWalk f = Walk.cons (f.val 0).adj (nbTailWalk f) := by
   cases ℓ <;> rfl
 
-private lemma darts_nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ), (nbToWalk f).darts = List.ofFn f.1
+private lemma darts_nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ), (nbToWalk f).darts = List.ofFn f.val
   | 0, f => by simp [nbToWalk]
   | _ + 1, f => by
     rw [nbToWalk, Walk.darts_cons, Walk.darts_copy, darts_nbToWalk (nbTail f),
-      List.ofFn_succ (f := f.1)]
+      List.ofFn_succ (f := f.val)]
 
 private lemma length_nbToWalk {ℓ : ℕ} (f : NBWalk G ℓ) : (nbToWalk f).length = ℓ + 1 := by
   rw [← Walk.length_darts, darts_nbToWalk, List.length_ofFn]
@@ -729,19 +731,19 @@ private lemma nbWalk_sigma_eq_of_darts_eq {ℓ₁ ℓ₂ : ℕ} {f₁ : NBWalk G
 private lemma isPath_nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ),
     ((ℓ + 1 : ℕ) : ℕ∞) < G.egirth → (nbToWalk f).IsPath
   | 0, f, _ => by
-    simp [nbToWalk, Walk.cons_isPath_iff, (f.1 0).adj.ne]
+    simp [nbToWalk, Walk.cons_isPath_iff, (f.val 0).adj.ne]
   | ℓ + 1, f, hg => by
     classical
     rw [nbToWalk]
     have hg_tail : ((ℓ + 1 : ℕ) : ℕ∞) < G.egirth :=
       lt_of_le_of_lt (by exact_mod_cast (by omega : ℓ + 1 ≤ ℓ + 1 + 1)) hg
-    set p : G.Walk (f.1 0).snd (f.1 (Fin.last (ℓ + 1))).snd :=
+    set p : G.Walk (f.val 0).snd (f.val (Fin.last (ℓ + 1))).snd :=
       (nbToWalk (nbTail f)).copy (nbTail_fst_zero f) rfl
     have hp : p.IsPath := (Walk.isPath_copy _ _ _).mpr (isPath_nbToWalk (nbTail f) hg_tail)
-    refine (Walk.cons_isPath_iff (f.1 0).adj p).mpr ⟨hp, fun hu ↦ ?_⟩
-    let r : G.Walk (f.1 0).snd (f.1 0).fst := p.takeUntil (f.1 0).fst hu
+    refine (Walk.cons_isPath_iff (f.val 0).adj p).mpr ⟨hp, fun hu ↦ ?_⟩
+    let r : G.Walk (f.val 0).snd (f.val 0).fst := p.takeUntil (f.val 0).fst hu
     have hr_path : r.IsPath := hp.takeUntil hu
-    have hs_not_r : s((f.1 0).fst, (f.1 0).snd) ∉ r.edges := by
+    have hs_not_r : s((f.val 0).fst, (f.val 0).snd) ∉ r.edges := by
       intro he
       obtain ⟨d, hd_mem, hd_edge⟩ := List.mem_map.mp he
       obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hd_mem
@@ -751,10 +753,10 @@ private lemma isPath_nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ),
         congrArg (fun d : G.Dart ↦ d.fst) (Walk.darts_getElem_eq_getVert k hk)
       have hsnd : (r.darts[k]).snd = r.getVert (k + 1) :=
         congrArg (fun d : G.Dart ↦ d.snd) (Walk.darts_getElem_eq_getVert k hk)
-      have h_ends : s(r.getVert k, r.getVert (k + 1)) = s((f.1 0).fst, (f.1 0).snd) := by
+      have h_ends : s(r.getVert k, r.getVert (k + 1)) = s((f.val 0).fst, (f.val 0).snd) := by
         rwa [← hfst, ← hsnd]
-      have hr0 : r.getVert 0 = (f.1 0).snd := Walk.getVert_zero r
-      have hrL : r.getVert r.length = (f.1 0).fst := Walk.getVert_length r
+      have hr0 : r.getVert 0 = (f.val 0).snd := Walk.getVert_zero r
+      have hrL : r.getVert r.length = (f.val 0).fst := Walk.getVert_length r
       rcases Sym2.eq_iff.mp h_ends with ⟨hku, _⟩ | ⟨hkv, hk1u⟩
       · have hk_eq : k = r.length :=
           hr_path.getVert_injOn (Set.mem_ofPred.mpr hk_lt.le)
@@ -764,33 +766,33 @@ private lemma isPath_nbToWalk : ∀ {ℓ : ℕ} (f : NBWalk G ℓ),
           hr_path.getVert_injOn (Set.mem_ofPred.mpr hk_lt.le)
             (Set.mem_ofPred.mpr (Nat.zero_le _)) (hkv.trans hr0.symm)
         subst hk0
-        have hp_darts : p.darts = List.ofFn (nbTail f).1 := by
+        have hp_darts : p.darts = List.ofFn (nbTail f).val := by
           rw [Walk.darts_copy, darts_nbToWalk]
-        have hpref : r.darts <+: List.ofFn (nbTail f).1 :=
+        have hpref : r.darts <+: List.ofFn (nbTail f).val :=
           hp_darts ▸ p.darts_takeUntil_prefix_darts hu
-        have hd0 : r.darts[0] = f.1 1 := by
+        have hd0 : r.darts[0] = f.val 1 := by
           have := hpref.getElem hk
           simpa [nbTail] using this
-        have hsnd1 : (f.1 1).snd = (f.1 0).fst := by
+        have hsnd1 : (f.val 1).snd = (f.val 0).fst := by
           rw [← hd0, hsnd]
           exact hk1u
-        exact (f.2 0).2 hsnd1
-    have hc : (Walk.cons (f.1 0).adj r).IsCycle :=
-      (Walk.cons_isCycle_iff r (f.1 0).adj).mpr ⟨hr_path, hs_not_r⟩
+        exact (f.property 0).2 hsnd1
+    have hc : (Walk.cons (f.val 0).adj r).IsCycle :=
+      (Walk.cons_isCycle_iff r (f.val 0).adj).mpr ⟨hr_path, hs_not_r⟩
     have hrl : r.length ≤ ℓ + 1 := by
       calc r.length ≤ p.length := Walk.length_takeUntil_le_length p hu
         _ = (nbToWalk (nbTail f)).length := Walk.length_copy _ _ _
         _ = ℓ + 1 := length_nbToWalk (nbTail f)
-    have hcl : ((Walk.cons (f.1 0).adj r).length : ℕ∞) < G.egirth := by
+    have hcl : ((Walk.cons (f.val 0).adj r).length : ℕ∞) < G.egirth := by
       refine lt_of_le_of_lt ?_ hg
       rw [Walk.length_cons]
       exact_mod_cast (by omega : r.length + 1 ≤ ℓ + 1 + 1)
     exact not_le_of_gt hcl hc.egirth_le_length
 
 private def oddEndpointMap (t : ℕ) :
-    V ⊕ (Σ ℓ : Fin t, NBWalk G ℓ.1) → V × V
+    V ⊕ (Σ ℓ : Fin t, NBWalk G ℓ.val) → V × V
   | .inl u => (u, u)
-  | .inr ⟨ℓ, f⟩ => ((f.1 0).fst, (f.1 (Fin.last ℓ.1)).snd)
+  | .inr ⟨ℓ, f⟩ => ((f.val 0).fst, (f.val (Fin.last ℓ.val)).snd)
 
 private lemma oddEndpointMap_injective {t : ℕ} (hg : (2 * t + 1 : ℕ∞) ≤ G.egirth) :
     Function.Injective (oddEndpointMap (G := G) t) := by
@@ -799,9 +801,9 @@ private lemma oddEndpointMap_injective {t : ℕ} (hg : (2 * t + 1 : ℕ∞) ≤ 
   · exact congrArg Sum.inl (Prod.mk.inj heq).1
   · exfalso
     obtain ⟨hu, hw⟩ := Prod.mk.inj heq
-    have hlt : ((ℓ₂.1 + 1 : ℕ) : ℕ∞) < G.egirth := by
+    have hlt : ((ℓ₂.val + 1 : ℕ) : ℕ∞) < G.egirth := by
       refine lt_of_lt_of_le ?_ hg
-      exact_mod_cast (by omega : ℓ₂.1 + 1 < 2 * t + 1)
+      exact_mod_cast (by omega : ℓ₂.val + 1 < 2 * t + 1)
     have hp : ((nbToWalk f₂).copy hu.symm hw.symm).IsPath :=
       (Walk.isPath_copy _ _ _).mpr (isPath_nbToWalk f₂ hlt)
     have hsum : (((nbToWalk f₂).copy hu.symm hw.symm).length +
@@ -812,9 +814,9 @@ private lemma oddEndpointMap_injective {t : ℕ} (hg : (2 * t + 1 : ℕ∞) ≤ 
     simp [length_nbToWalk] at this
   · exfalso
     obtain ⟨hu, hw⟩ := Prod.mk.inj heq
-    have hlt : ((ℓ₁.1 + 1 : ℕ) : ℕ∞) < G.egirth := by
+    have hlt : ((ℓ₁.val + 1 : ℕ) : ℕ∞) < G.egirth := by
       refine lt_of_lt_of_le ?_ hg
-      exact_mod_cast (by omega : ℓ₁.1 + 1 < 2 * t + 1)
+      exact_mod_cast (by omega : ℓ₁.val + 1 < 2 * t + 1)
     have hp : ((nbToWalk f₁).copy hu hw).IsPath :=
       (Walk.isPath_copy _ _ _).mpr (isPath_nbToWalk f₁ hlt)
     have hsum : (((nbToWalk f₁).copy hu hw).length +
@@ -824,10 +826,10 @@ private lemma oddEndpointMap_injective {t : ℕ} (hg : (2 * t + 1 : ℕ∞) ≤ 
     have := congrArg Walk.length hnil
     simp [length_nbToWalk] at this
   · obtain ⟨hu, hw⟩ := Prod.mk.inj heq
-    have hlt₁ : ((ℓ₁.1 + 1 : ℕ) : ℕ∞) < G.egirth :=
-      lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₁.1 + 1 < 2 * t + 1)) hg
-    have hlt₂ : ((ℓ₂.1 + 1 : ℕ) : ℕ∞) < G.egirth :=
-      lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₂.1 + 1 < 2 * t + 1)) hg
+    have hlt₁ : ((ℓ₁.val + 1 : ℕ) : ℕ∞) < G.egirth :=
+      lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₁.val + 1 < 2 * t + 1)) hg
+    have hlt₂ : ((ℓ₂.val + 1 : ℕ) : ℕ∞) < G.egirth :=
+      lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₂.val + 1 < 2 * t + 1)) hg
     have hp₁ : (nbToWalk f₁).IsPath := isPath_nbToWalk f₁ hlt₁
     have hp₂ : ((nbToWalk f₂).copy hu.symm hw.symm).IsPath :=
       (Walk.isPath_copy _ _ _).mpr (isPath_nbToWalk f₂ hlt₂)
@@ -835,20 +837,21 @@ private lemma oddEndpointMap_injective {t : ℕ} (hg : (2 * t + 1 : ℕ∞) ≤ 
         ((nbToWalk f₂).copy hu.symm hw.symm).length : ℕ∞) < G.egirth := by
       refine lt_of_lt_of_le ?_ hg
       rw [Walk.length_copy, length_nbToWalk, length_nbToWalk]
-      exact_mod_cast (by omega : (ℓ₁.1 + 1) + (ℓ₂.1 + 1) < 2 * t + 1)
+      exact_mod_cast (by omega : (ℓ₁.val + 1) + (ℓ₂.val + 1) < 2 * t + 1)
     have hwalk_eq := eq_of_isPath_of_length_add_lt_egirth hp₁ hp₂ hsum
     have hdarts : (nbToWalk f₁).darts = (nbToWalk f₂).darts := by
       simpa using congrArg Walk.darts hwalk_eq
     have hsig := nbWalk_sigma_eq_of_darts_eq hdarts
-    have hℓ_val : ℓ₁.1 = ℓ₂.1 := congrArg Sigma.fst hsig
+    have hℓ_val : ℓ₁.val = ℓ₂.val := congrArg Sigma.fst hsig
     have hℓ : ℓ₁ = ℓ₂ := Fin.ext hℓ_val
     cases hℓ
     have hf : f₁ = f₂ := eq_of_heq (Sigma.mk.inj hsig).2
     rw [hf]
 
 private def evenEndpointMap [Fintype V] [DecidableRel G.Adj] (t : ℕ) :
-    (Σ ℓ : Fin t, NBWalk G ℓ.1) → G.edgeFinset × V
-  | ⟨ℓ, f⟩ => (⟨(f.1 0).edge, G.mem_edgeFinset.mpr (f.1 0).edge_mem⟩, (f.1 (Fin.last ℓ.1)).snd)
+    (Σ ℓ : Fin t, NBWalk G ℓ.val) → G.edgeFinset × V
+  | ⟨ℓ, f⟩ => (⟨(f.val 0).edge, G.mem_edgeFinset.mpr (f.val 0).edge_mem⟩, (f.val
+      (Fin.last ℓ.val)).snd)
 
 private lemma evenEndpointMap_injective [Fintype V] [DecidableRel G.Adj] {t : ℕ} (ht : 1 ≤ t)
     (hg : (2 * t : ℕ∞) ≤ G.egirth) :
@@ -856,15 +859,15 @@ private lemma evenEndpointMap_injective [Fintype V] [DecidableRel G.Adj] {t : �
   classical
   rintro ⟨ℓ₁, f₁⟩ ⟨ℓ₂, f₂⟩ heq
   obtain ⟨hedge_sub, hw⟩ := Prod.mk.inj heq
-  have hedge : s((f₁.1 0).fst, (f₁.1 0).snd) = s((f₂.1 0).fst, (f₂.1 0).snd) :=
+  have hedge : s((f₁.val 0).fst, (f₁.val 0).snd) = s((f₂.val 0).fst, (f₂.val 0).snd) :=
     congrArg Subtype.val hedge_sub
-  have hlt₁ : ((ℓ₁.1 + 1 : ℕ) : ℕ∞) < G.egirth :=
-    lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₁.1 + 1 < 2 * t)) hg
-  have hlt₂ : ((ℓ₂.1 + 1 : ℕ) : ℕ∞) < G.egirth :=
-    lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₂.1 + 1 < 2 * t)) hg
-  have hfull₁ : (Walk.cons (f₁.1 0).adj (nbTailWalk f₁)).IsPath :=
+  have hlt₁ : ((ℓ₁.val + 1 : ℕ) : ℕ∞) < G.egirth :=
+    lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₁.val + 1 < 2 * t)) hg
+  have hlt₂ : ((ℓ₂.val + 1 : ℕ) : ℕ∞) < G.egirth :=
+    lt_of_lt_of_le (by exact_mod_cast (by omega : ℓ₂.val + 1 < 2 * t)) hg
+  have hfull₁ : (Walk.cons (f₁.val 0).adj (nbTailWalk f₁)).IsPath :=
     nbToWalk_eq_cons_nbTailWalk f₁ ▸ isPath_nbToWalk f₁ hlt₁
-  have hfull₂ : (Walk.cons (f₂.1 0).adj (nbTailWalk f₂)).IsPath :=
+  have hfull₂ : (Walk.cons (f₂.val 0).adj (nbTailWalk f₂)).IsPath :=
     nbToWalk_eq_cons_nbTailWalk f₂ ▸ isPath_nbToWalk f₂ hlt₂
   obtain ⟨hp₁, hu₁_not⟩ := (Walk.cons_isPath_iff _ _).mp hfull₁
   obtain ⟨hp₂, hu₂_not⟩ := (Walk.cons_isPath_iff _ _).mp hfull₂
@@ -876,9 +879,9 @@ private lemma evenEndpointMap_injective [Fintype V] [DecidableRel G.Adj] {t : �
         ((nbTailWalk f₂).copy hv.symm hw.symm).length : ℕ∞) < G.egirth := by
       refine lt_of_lt_of_le ?_ hg
       rw [Walk.length_copy, length_nbTailWalk, length_nbTailWalk]
-      exact_mod_cast (by omega : ℓ₁.1 + ℓ₂.1 < 2 * t)
+      exact_mod_cast (by omega : ℓ₁.val + ℓ₂.val < 2 * t)
     have htail_eq := eq_of_isPath_of_length_add_lt_egirth hp₁ hp₂' hsum
-    have hd₀ : f₁.1 0 = f₂.1 0 := Dart.ext _ _ (Prod.ext hu hv)
+    have hd₀ : f₁.val 0 = f₂.val 0 := Dart.ext _ _ (Prod.ext hu hv)
     have hdarts_tail : (nbTailWalk f₁).darts = (nbTailWalk f₂).darts := by
       simpa using congrArg Walk.darts htail_eq
     have hdarts : (nbToWalk f₁).darts = (nbToWalk f₂).darts := by
@@ -891,28 +894,28 @@ private lemma evenEndpointMap_injective [Fintype V] [DecidableRel G.Adj] {t : �
     rw [eq_of_heq (Sigma.mk.inj hsig).2]
   · -- Opposite orientations of the initial edge: shortcut `p₁.append p₂.reverse` to close a cycle.
     exfalso
-    set p₂' : G.Walk (f₁.1 0).fst (f₁.1 (Fin.last ℓ₁.1)).snd :=
+    set p₂' : G.Walk (f₁.val 0).fst (f₁.val (Fin.last ℓ₁.val)).snd :=
       (nbTailWalk f₂).copy huv.symm hw.symm
-    have hv₁_not_p₂' : (f₁.1 0).snd ∉ p₂'.support := by
+    have hv₁_not_p₂' : (f₁.val 0).snd ∉ p₂'.support := by
       rw [Walk.support_copy]
       exact hvu ▸ hu₂_not
-    let q : G.Walk (f₁.1 0).snd (f₁.1 0).fst := (nbTailWalk f₁ |>.append p₂'.reverse).bypass
+    let q : G.Walk (f₁.val 0).snd (f₁.val 0).fst := (nbTailWalk f₁ |>.append p₂'.reverse).bypass
     have hq_path : q.IsPath := Walk.bypass_isPath _
-    have hs_not_q : s((f₁.1 0).fst, (f₁.1 0).snd) ∉ q.edges := by
+    have hs_not_q : s((f₁.val 0).fst, (f₁.val 0).snd) ∉ q.edges := by
       intro he
       have he' := Walk.edges_bypass_subset_edges _ he
       rw [Walk.edges_append, List.mem_append, Walk.edges_reverse, List.mem_reverse] at he'
       rcases he' with he₁ | he₂
       · exact hu₁_not (Walk.fst_mem_support_of_mem_edges _ he₁)
       · exact hv₁_not_p₂' (Walk.snd_mem_support_of_mem_edges _ he₂)
-    have hc : (Walk.cons (f₁.1 0).adj q).IsCycle :=
-      (Walk.cons_isCycle_iff q (f₁.1 0).adj).mpr ⟨hq_path, hs_not_q⟩
-    have hql : q.length ≤ ℓ₁.1 + ℓ₂.1 := by
+    have hc : (Walk.cons (f₁.val 0).adj q).IsCycle :=
+      (Walk.cons_isCycle_iff q (f₁.val 0).adj).mpr ⟨hq_path, hs_not_q⟩
+    have hql : q.length ≤ ℓ₁.val + ℓ₂.val := by
       calc q.length ≤ ((nbTailWalk f₁).append p₂'.reverse).length :=
             Walk.length_bypass_le_length _
         _ = (nbTailWalk f₁).length + p₂'.length := by simp
-        _ = ℓ₁.1 + ℓ₂.1 := by simp [p₂', length_nbTailWalk]
-    have hcl : ((Walk.cons (f₁.1 0).adj q).length : ℕ∞) < G.egirth := by
+        _ = ℓ₁.val + ℓ₂.val := by simp [p₂', length_nbTailWalk]
+    have hcl : ((Walk.cons (f₁.val 0).adj q).length : ℕ∞) < G.egirth := by
       refine lt_of_lt_of_le ?_ hg
       rw [Walk.length_cons]
       exact_mod_cast (by omega : q.length + 1 < 2 * t)
@@ -931,13 +934,13 @@ private lemma irregularMooreBoundOdd_le_card_of_minDegree {V : Type*} [Fintype V
   have hcard_nat := Fintype.card_le_of_injective (oddEndpointMap (G := G) t) hinj
   rw [Fintype.card_sum, Fintype.card_sigma, Fintype.card_prod] at hcard_nat
   have hcard_real :
-      (Fintype.card V : ℝ) + ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.1) : ℝ) ≤
+      (Fintype.card V : ℝ) + ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.val) : ℝ) ≤
         (Fintype.card V : ℝ) * (Fintype.card V : ℝ) := by
     exact_mod_cast hcard_nat
   have hsum_ge :
       (Fintype.card V : ℝ) * G.averageDegree *
           ∑ k ∈ Finset.range t, (G.averageDegree - 1) ^ k ≤
-        ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.1) : ℝ) := by
+        ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.val) : ℝ) := by
     rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ (Fintype.card (NBWalk G k) : ℝ)) t,
       Finset.mul_sum]
     exact Finset.sum_le_sum fun k _ ↦ card_mul_averageDegree_mul_pow_le_card_nbWalk hmin k
@@ -958,13 +961,13 @@ private lemma irregularMooreBoundEven_le_card_of_minDegree {V : Type*} [Fintype 
   have hcard_nat := Fintype.card_le_of_injective (evenEndpointMap (G := G) t) hinj
   rw [Fintype.card_sigma, Fintype.card_prod, Fintype.card_coe] at hcard_nat
   have hcard_real :
-      ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.1) : ℝ) ≤
+      ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.val) : ℝ) ≤
         (#G.edgeFinset : ℝ) * (Fintype.card V : ℝ) := by
     exact_mod_cast hcard_nat
   have hsum_ge :
       (Fintype.card V : ℝ) * G.averageDegree *
           ∑ k ∈ Finset.range t, (G.averageDegree - 1) ^ k ≤
-        ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.1) : ℝ) := by
+        ∑ ℓ : Fin t, (Fintype.card (NBWalk G ℓ.val) : ℝ) := by
     rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ (Fintype.card (NBWalk G k) : ℝ)) t,
       Finset.mul_sum]
     exact Finset.sum_le_sum fun k _ ↦ card_mul_averageDegree_mul_pow_le_card_nbWalk hmin k

@@ -67,6 +67,8 @@ solution set is finite of cardinality `2 ^ Fintype.card ι`.
   ISBN `978-0-521-54823-6`.
 * A. Berman and R. J. Plemmons, *Nonnegative Matrices in the Mathematical Sciences*,
   Classics Appl. Math. 9, SIAM, 1994, DOI `10.1137/1.9781611971262`.
+* Claudia Fassino, Pierpaolo Uberti, *Some general results on risk budgeting portfolios*,
+  arXiv:2603.15511 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -527,7 +529,7 @@ noncomputable def orthantSolutionEquiv {ι : Type u} [Fintype ι] {V : _root_.Ma
   toFun σ :=
     ⟨Classical.choose (existsUnique_orthant_diag_mulVec_eq hV hb σ).exists,
       (Classical.choose_spec (existsUnique_orthant_diag_mulVec_eq hV hb σ).exists).2⟩
-  invFun y i := decide (0 < y.1 i)
+  invFun y i := decide (0 < y.val i)
   left_inv σ := by
     ext i
     have hsign :=
@@ -535,33 +537,33 @@ noncomputable def orthantSolutionEquiv {ι : Type u} [Fintype ι] {V : _root_.Ma
     cases hσ : σ i <;> simp [hσ] at hsign ⊢ <;> linarith
   right_inv y := by
     ext i
-    let σ : ι → Bool := fun j ↦ decide (0 < y.1 j)
+    let σ : ι → Bool := fun j ↦ decide (0 < y.val j)
     have hspec := Classical.choose_spec (existsUnique_orthant_diag_mulVec_eq hV hb σ).exists
-    have hy_orth : ∀ j, 0 < (if σ j then (1 : ℝ) else -1) * y.1 j := fun j ↦ by
-      have hne := ne_zero_of_diag_mulVec_eq hb y.2 j
-      by_cases hpos : 0 < y.1 j
+    have hy_orth : ∀ j, 0 < (if σ j then (1 : ℝ) else -1) * y.val j := fun j ↦ by
+      have hne := ne_zero_of_diag_mulVec_eq hb y.property j
+      by_cases hpos : 0 < y.val j
       · simp [σ, hpos]
-      · have hneg : y.1 j < 0 := lt_of_le_of_ne (not_lt.mp hpos) hne
+      · have hneg : y.val j < 0 := lt_of_le_of_ne (not_lt.mp hpos) hne
         simp [σ, hpos, hneg]
-    have heq := (existsUnique_orthant_diag_mulVec_eq hV hb σ).unique hspec ⟨hy_orth, y.2⟩
+    have heq := (existsUnique_orthant_diag_mulVec_eq hV hb σ).unique hspec ⟨hy_orth, y.property⟩
     exact congrFun heq i
 
 /-- Orthant sign condition satisfied by `orthantSolutionEquiv hV hb σ`. -/
 theorem orthantSolutionEquiv_apply_sign {ι : Type u} [Fintype ι] {V : _root_.Matrix ι ι ℝ}
     (hV : V.PosDef) {b : ι → ℝ} (hb : ∀ i, 0 < b i) (σ : ι → Bool) (i : ι) :
-    0 < (if σ i then (1 : ℝ) else -1) * (orthantSolutionEquiv hV hb σ).1 i :=
+    0 < (if σ i then (1 : ℝ) else -1) * (orthantSolutionEquiv hV hb σ).val i :=
   (Classical.choose_spec (existsUnique_orthant_diag_mulVec_eq hV hb σ).exists).1 i
 
 /-- Scaling equation satisfied by `orthantSolutionEquiv hV hb σ`. -/
 theorem orthantSolutionEquiv_apply_eq {ι : Type u} [Fintype ι] {V : _root_.Matrix ι ι ℝ}
     (hV : V.PosDef) {b : ι → ℝ} (hb : ∀ i, 0 < b i) (σ : ι → Bool) (i : ι) :
-    (orthantSolutionEquiv hV hb σ).1 i * (V *ᵥ (orthantSolutionEquiv hV hb σ).1) i = b i :=
-  (orthantSolutionEquiv hV hb σ).2 i
+    (orthantSolutionEquiv hV hb σ).val i * (V *ᵥ (orthantSolutionEquiv hV hb σ).val) i = b i :=
+  (orthantSolutionEquiv hV hb σ).property i
 
 /-- Characterization of the orthant solution `orthantSolutionEquiv hV hb σ`. -/
 theorem orthantSolutionEquiv_apply_eq_iff {ι : Type u} [Fintype ι] {V : _root_.Matrix ι ι ℝ}
     (hV : V.PosDef) {b : ι → ℝ} (hb : ∀ i, 0 < b i) (σ : ι → Bool) (y : ι → ℝ) :
-    (orthantSolutionEquiv hV hb σ).1 = y ↔
+    (orthantSolutionEquiv hV hb σ).val = y ↔
       (∀ i, 0 < (if σ i then (1 : ℝ) else -1) * y i) ∧ ∀ i, y i * (V *ᵥ y) i = b i := by
   constructor
   · rintro rfl
@@ -576,7 +578,7 @@ theorem orthantSolutionEquiv_apply_eq_iff {ι : Type u} [Fintype ι] {V : _root_
 theorem orthantSolutionEquiv_symm_apply {ι : Type u} [Fintype ι] {V : _root_.Matrix ι ι ℝ}
     (hV : V.PosDef) {b : ι → ℝ} (hb : ∀ i, 0 < b i)
     (y : {y : ι → ℝ // ∀ i, y i * (V *ᵥ y) i = b i}) (i : ι) :
-    (orthantSolutionEquiv hV hb).symm y i = decide (0 < y.1 i) := by
+    (orthantSolutionEquiv hV hb).symm y i = decide (0 < y.val i) := by
   unfold orthantSolutionEquiv
   rfl
 
@@ -676,7 +678,7 @@ example :
     let V : _root_.Matrix (Fin 2) (Fin 2) ℝ := _root_.Matrix.of ![![2, 1], ![1, 2]]
     (∃ hV : V.PosDef,
       (orthantSolutionEquiv hV (b := ![3, 3])
-        (fun i ↦ by fin_cases i <;> norm_num) (fun _ ↦ true)).1 = ![1, 1]) ∧
+        (fun i ↦ by fin_cases i <;> norm_num) (fun _ ↦ true)).val = ![1, 1]) ∧
       {y : Fin 2 → ℝ | ∀ i, y i * (V *ᵥ y) i = ![3, 3] i}.ncard = 4 := by
   intro V
   have hV : V.PosDef := by

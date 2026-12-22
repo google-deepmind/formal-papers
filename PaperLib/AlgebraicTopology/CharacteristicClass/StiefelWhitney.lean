@@ -456,9 +456,9 @@ theorem wuStiefelWhitney_eq_zero_of_gt [GradedMonoid.GMul A] [SteenrodSquares A]
     (hv : ∀ r : ℕ, n / 2 < r → v r = 0) (hi : n < i) : wuStiefelWhitney v i = 0 := by
   have hz {a b : ℕ} (h : a = b) : (h ▸ (0 : A a) : A b) = 0 := by subst h; rfl
   rw [wuStiefelWhitney_def]; refine Finset.sum_eq_zero fun j _ ↦ ?_
-  by_cases hj : i - j.1 < j.1
-  · rw [IsSteenrodAlgebra.sq_of_gt (v (i - j.1)) hj]; exact hz _
-  · rw [hv (i - j.1) (by omega), map_zero]; exact hz _
+  by_cases hj : i - j.val < j.val
+  · rw [IsSteenrodAlgebra.sq_of_gt (v (i - j.val)) hj]; exact hz _
+  · rw [hv (i - j.val) (by omega), map_zero]; exact hz _
 
 /-- **Graded Wu Realization**: if `v 0 = 1` and `v r = 0` for `n / 2 < r`, then
 `wuStiefelWhitney v` is a rank-`n` Stiefel–Whitney sequence. -/
@@ -928,9 +928,10 @@ theorem wuSummand_monomialLinearEquiv_of_le (c : ℕ → ZMod 2) (j k t : ℕ) (
     ← LinearEquiv.map_smul, smul_eq_mul]
 
 private lemma quatLineCoeff_wu_sum_fin :
-    ∀ jf kf : Fin 5, 1 ≤ jf.1 → kf.1 ≤ jf.1 →
-      (Nat.choose jf.1 kf.1 : ZMod 2) * quatLineCoeff jf.1 = ∑ t ∈ Finset.range (kf.1 + 1),
-        wuBinom jf.1 kf.1 t * (quatLineCoeff (kf.1 - t) * quatLineCoeff (jf.1 + t)) := by decide
+    ∀ jf kf : Fin 5, 1 ≤ jf.val → kf.val ≤ jf.val →
+      (Nat.choose jf.val kf.val : ZMod 2) * quatLineCoeff jf.val = ∑ t ∈ Finset.range (kf.val + 1),
+        wuBinom jf.val kf.val t * (quatLineCoeff (kf.val - t) * quatLineCoeff (jf.val + t)) := by
+            decide
 
 private lemma quatLineCoeff_wu_sum {j k : ℕ} (hj : 1 ≤ j) (hkj : k ≤ j) :
     (Nat.choose j k : ZMod 2) * quatLineCoeff j = ∑ t ∈ Finset.range (k + 1),

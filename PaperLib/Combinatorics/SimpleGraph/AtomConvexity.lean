@@ -43,6 +43,11 @@ connected components (`SimpleGraph.IsConnectedComponentOf`), and clique minimal 
 - `SimpleGraph.isAtom_induce_setClosedNeighborSet_iff`
 - `SimpleGraph.IsAtom.isMinVertexSep_externalNeighborSet`
 - `SimpleGraph.IsAtom.isCliqueMinimalSeparator_externalNeighborSet`
+
+## References
+
+* Pei Heng, Yi Sun, Jianhua Guo, *An efficient recursive decomposition algorithm for undirected
+  graphs*, arXiv:2602.19189 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,25 +59,25 @@ section AtomConvexity
 variable {V : Type*} {G : SimpleGraph V}
 
 private lemma reachable_induce_iff {S : Set V} {u v : S} :
-    (G.induce S).Reachable u v ↔ ∃ p : G.Walk u.1 v.1, ∀ w ∈ p.support, w ∈ S := by
+    (G.induce S).Reachable u v ↔ ∃ p : G.Walk u.val v.val, ∀ w ∈ p.support, w ∈ S := by
   refine ⟨fun ⟨p⟩ ↦ ⟨p.map (Embedding.induce S).toHom, fun w hw ↦ ?_⟩,
     fun ⟨p, hp⟩ ↦ ⟨p.induce S hp⟩⟩
   obtain ⟨z, -, rfl⟩ := List.mem_map.mp (Walk.support_map (Embedding.induce S).toHom p ▸ hw)
-  exact z.2
+  exact z.property
 
 /-- On a finite graph, no two vertices of a prime subgraph `H ⊆ H'` can be separated in
 `G.induce H'` by a clique `S₀` of `G.induce H'`. -/
 theorem IsPrimeSubgraph.not_isVertexSep_induce_of_isClique [Finite V] {H H' : Set V}
     (hH : G.IsPrimeSubgraph H) (hHH' : H ⊆ H') {S₀ : Set H'}
-    (hS₀ : (G.induce H').IsClique S₀) {x y : H'} (hxH : x.1 ∈ H) (hyH : y.1 ∈ H) :
+    (hS₀ : (G.induce H').IsClique S₀) {x y : H'} (hxH : x.val ∈ H) (hyH : y.val ∈ H) :
     ¬ (G.induce H').IsVertexSep x y S₀ := by
   intro hsep
   let f : G.induce H ↪g G.induce H' :=
-    { toFun := fun z ↦ ⟨z.1, hHH' z.2⟩
+    { toFun := fun z ↦ ⟨z.val, hHH' z.property⟩
       map_rel_iff' := Iff.rfl
-      inj' := fun _ _ hab ↦ Subtype.ext (congrArg (fun w : H' ↦ w.1) hab) }
+      inj' := fun _ _ hab ↦ Subtype.ext (congrArg (fun w : H' ↦ w.val) hab) }
   let T : Set H := f ⁻¹' S₀
-  have hsepT : (G.induce H).IsVertexSep ⟨x.1, hxH⟩ ⟨y.1, hyH⟩ T := by
+  have hsepT : (G.induce H).IsVertexSep ⟨x.val, hxH⟩ ⟨y.val, hyH⟩ T := by
     refine SimpleGraph.isVertexSep_iff.mpr ⟨hsep.1, hsep.2.1, fun p ↦ ?_⟩
     obtain ⟨w, hw, hwS₀⟩ := hsep.2.2 (p.map f.toHom)
     obtain ⟨z, hz, rfl⟩ := List.mem_map.mp (Walk.support_map f.toHom p ▸ hw)
@@ -80,7 +85,7 @@ theorem IsPrimeSubgraph.not_isVertexSep_induce_of_isClique [Finite V] {H H' : Se
   obtain ⟨T', hT'T, hT'min⟩ := (G.induce H).exists_subset_isMinVertexSep (Set.toFinite T) hsepT
   exact hH.not_hasCliqueMinimalSeparatorIn <| hasCliqueMinimalSeparatorIn_iff.mpr
     ⟨T', isCliqueMinimalSeparator_iff.mpr
-      ⟨SimpleGraph.isMinimalSeparator_iff.mpr ⟨⟨x.1, hxH⟩, ⟨y.1, hyH⟩, hT'min⟩,
+      ⟨SimpleGraph.isMinimalSeparator_iff.mpr ⟨⟨x.val, hxH⟩, ⟨y.val, hyH⟩, hT'min⟩,
         fun a ha b hb hab ↦ hS₀ (hT'T ha) (hT'T hb) (f.injective.ne hab)⟩⟩
 
 /-- If `H` is monophonically convex in `G`, `A` is a prime subgraph of `G`, and `y ∈ A \ H`, then
@@ -196,8 +201,8 @@ theorem IsAtom.isMonophonicConvex [Finite V] {H : Set V} (hH : G.IsAtom H) :
     rw [connected_iff]
     refine ⟨fun x y ↦ ?_, ⟨⟨a, Or.inl ha⟩⟩⟩
     have hreach_a (x : H') : (G.induce H').Reachable ⟨a, Or.inl ha⟩ x := by
-      rcases x.2 with hxH | hxI
-      · obtain ⟨r, hr⟩ := reachable_induce_iff.mp (hH.connected.preconnected ⟨a, ha⟩ ⟨x.1, hxH⟩)
+      rcases x.property with hxH | hxI
+      · obtain ⟨r, hr⟩ := reachable_induce_iff.mp (hH.connected.preconnected ⟨a, ha⟩ ⟨x.val, hxH⟩)
         exact reachable_induce_iff.mpr ⟨r, fun w hw ↦ Or.inl (hr w hw)⟩
       · exact Walk.reachable_of_mem_support (q.induce H' hq_sub).start_mem_support
           (mem_support_induce_of_mem_support (u := ⟨a, Or.inl ha⟩) (v := ⟨b, Or.inl hb⟩)
@@ -211,7 +216,7 @@ theorem IsAtom.isMonophonicConvex [Finite V] {H : Set V} (hH : G.IsAtom H) :
   obtain ⟨hS₀min, hS₀cl⟩ := isCliqueMinimalSeparator_iff.mp hS₀
   obtain ⟨C₁, C₂, hC₁, hC₂, hdisj⟩ :=
     SimpleGraph.isMinimalSeparator_iff_exists_two_isFullComponentOf.mp hS₀min
-  have hnot_both : ¬ ((∃ x ∈ C₁, x.1 ∈ H) ∧ (∃ y ∈ C₂, y.1 ∈ H)) := by
+  have hnot_both : ¬ ((∃ x ∈ C₁, x.val ∈ H) ∧ (∃ y ∈ C₂, y.val ∈ H)) := by
     rintro ⟨⟨x, hxC₁, hxH⟩, ⟨y, hyC₂, hyH⟩⟩
     have hsep_xy : (G.induce H').IsVertexSep x y S₀ := by
       refine SimpleGraph.isVertexSep_iff.mpr ⟨hC₁.1 hxC₁, hC₂.1 hyC₂, fun r ↦ ?_⟩
@@ -219,20 +224,20 @@ theorem IsAtom.isMonophonicConvex [Finite V] {H : Set V} (hH : G.IsAtom H) :
       exact Set.disjoint_left.mp hdisj
         (walk_mem_of_isAntiCompleteBetween hC₁.2.2.1 r hxC₁ hr) hyC₂
     exact hH.isPrimeSubgraph.not_isVertexSep_induce_of_isClique hHH' hS₀cl hxH hyH hsep_xy
-  have hC_ex : ∃ C : Set H', (G.induce H').IsFullComponentOf S₀ C ∧ ∀ x ∈ C, x.1 ∈ I := by
-    by_cases h1 : ∃ x ∈ C₁, x.1 ∈ H
-    · have h2 : ¬ ∃ y ∈ C₂, y.1 ∈ H := fun h2 ↦ hnot_both ⟨h1, h2⟩
+  have hC_ex : ∃ C : Set H', (G.induce H').IsFullComponentOf S₀ C ∧ ∀ x ∈ C, x.val ∈ I := by
+    by_cases h1 : ∃ x ∈ C₁, x.val ∈ H
+    · have h2 : ¬ ∃ y ∈ C₂, y.val ∈ H := fun h2 ↦ hnot_both ⟨h1, h2⟩
       push Not at h2
-      exact ⟨C₂, hC₂, fun y hyC₂ ↦ y.2.resolve_left (h2 y hyC₂)⟩
+      exact ⟨C₂, hC₂, fun y hyC₂ ↦ y.property.resolve_left (h2 y hyC₂)⟩
     · push Not at h1
-      exact ⟨C₁, hC₁, fun x hxC₁ ↦ x.2.resolve_left (h1 x hxC₁)⟩
+      exact ⟨C₁, hC₁, fun x hxC₁ ↦ x.property.resolve_left (h1 x hxC₁)⟩
   obtain ⟨C, hC, hCI⟩ := hC_ex
   obtain ⟨c, hcC⟩ := hC.nonempty
-  have hc_supp : c.1 ∈ q.support := (hCI c hcC).1
+  have hc_supp : c.val ∈ q.support := (hCI c hcC).1
   have ha_notC : (⟨a, Or.inl ha⟩ : H') ∉ C := fun haC ↦ (hCI _ haC).2.1 rfl
   have hb_notC : (⟨b, Or.inl hb⟩ : H') ∉ C := fun hbC ↦ (hCI _ hbC).2.2 rfl
-  let q₁ := q.takeUntil c.1 hc_supp
-  let q₂ := q.dropUntil c.1 hc_supp
+  let q₁ := q.takeUntil c.val hc_supp
+  let q₂ := q.dropUntil c.val hc_supp
   have hspec : q₁.append q₂ = q := q.take_spec hc_supp
   have hq₁_sub : ∀ w ∈ q₁.support, w ∈ H' :=
     fun w hw ↦ hq_sub w (hspec ▸ (Walk.mem_support_append_iff q₁ q₂).mpr (Or.inl hw))
@@ -243,18 +248,18 @@ theorem IsAtom.isMonophonicConvex [Finite V] {H : Set V} (hH : G.IsAtom H) :
     exact ha_notC <| walk_mem_of_isAntiCompleteBetween hC.2.2.1
       ((q₁.induce H' hq₁_sub).reverse) hcC fun w hw ↦ by
         rw [Walk.support_reverse, List.mem_reverse] at hw
-        exact hno w.1 (Walk.mem_support_of_mem_support_induce (u := ⟨a, Or.inl ha⟩) (v := c)
-          hq₁_sub hw) w.2
+        exact hno w.val (Walk.mem_support_of_mem_support_induce (u := ⟨a, Or.inl ha⟩) (v := c)
+          hq₁_sub hw) w.property
   have hex₂ : ∃ s₂ ∈ q₂.support, ∃ hs₂ : s₂ ∈ H', (⟨s₂, hs₂⟩ : H') ∈ S₀ := by
     by_contra! hno
     exact hb_notC <| walk_mem_of_isAntiCompleteBetween hC.2.2.1
       (q₂.induce H' hq₂_sub) hcC fun w hw ↦
-        hno w.1 (Walk.mem_support_of_mem_support_induce (u := c) (v := ⟨b, Or.inl hb⟩)
-          hq₂_sub hw) w.2
+        hno w.val (Walk.mem_support_of_mem_support_induce (u := c) (v := ⟨b, Or.inl hb⟩)
+          hq₂_sub hw) w.property
   obtain ⟨s₁, hs₁_q₁, hs₁H', hs₁S₀⟩ := hex₁
   obtain ⟨s₂, hs₂_q₂, hs₂H', hs₂S₀⟩ := hex₂
-  have hs₁_ne_c : s₁ ≠ c.1 := fun h ↦ hC.1 hcC ((Subtype.ext h : (⟨s₁, hs₁H'⟩ : H') = c) ▸ hs₁S₀)
-  have hs₂_ne_c : s₂ ≠ c.1 := fun h ↦ hC.1 hcC ((Subtype.ext h : (⟨s₂, hs₂H'⟩ : H') = c) ▸ hs₂S₀)
+  have hs₁_ne_c : s₁ ≠ c.val := fun h ↦ hC.1 hcC ((Subtype.ext h : (⟨s₁, hs₁H'⟩ : H') = c) ▸ hs₁S₀)
+  have hs₂_ne_c : s₂ ≠ c.val := fun h ↦ hC.1 hcC ((Subtype.ext h : (⟨s₂, hs₂H'⟩ : H') = c) ▸ hs₂S₀)
   have hnodup : (q₁.support ++ q₂.support.tail).Nodup := by
     rw [← Walk.support_append, hspec]
     exact hq.isPath.support_nodup
@@ -297,13 +302,13 @@ private lemma exists_ssubset_externalNeighborSet_of_isClique {H M₀ : Set V}
     rw [connected_iff]
     refine ⟨fun a b ↦ ?_, ⟨⟨y₀, Or.inr hy₀⟩⟩⟩
     have hreach (z : H') : (G.induce H').Reachable ⟨y₀, Or.inr hy₀⟩ z := by
-      rcases z.2 with hzH | hzM₀
+      rcases z.property with hzH | hzM₀
       · obtain ⟨_, w, hwM₀, hadj⟩ := hHM₀ hzH
         obtain ⟨r, hr⟩ := reachable_induce_iff.mp (hM₀conn.preconnected ⟨y₀, hy₀⟩ ⟨w, hwM₀⟩)
         have hr' : (G.induce H').Reachable ⟨y₀, Or.inr hy₀⟩ ⟨w, Or.inr hwM₀⟩ :=
           reachable_induce_iff.mpr ⟨r, fun x hx ↦ Or.inr (hr x hx)⟩
         exact hr'.trans (Adj.reachable (G := G.induce H') (u := ⟨w, Or.inr hwM₀⟩) (v := z) hadj)
-      · obtain ⟨r, hr⟩ := reachable_induce_iff.mp (hM₀conn.preconnected ⟨y₀, hy₀⟩ ⟨z.1, hzM₀⟩)
+      · obtain ⟨r, hr⟩ := reachable_induce_iff.mp (hM₀conn.preconnected ⟨y₀, hy₀⟩ ⟨z.val, hzM₀⟩)
         exact reachable_induce_iff.mpr ⟨r, fun x hx ↦ Or.inr (hr x hx)⟩
     exact (hreach a).symm.trans (hreach b)
   have hsep_H' : G.HasCliqueMinimalSeparatorIn H' := by
@@ -314,20 +319,20 @@ private lemma exists_ssubset_externalNeighborSet_of_isClique {H M₀ : Set V}
   obtain ⟨hT₀min, hT₀cl⟩ := isCliqueMinimalSeparator_iff.mp hT₀
   obtain ⟨C₁, C₂, hC₁, hC₂, hdisj⟩ :=
     SimpleGraph.isMinimalSeparator_iff_exists_two_isFullComponentOf.mp hT₀min
-  have hnot_both : ¬ ((∃ x ∈ C₁, x.1 ∈ H) ∧ (∃ y ∈ C₂, y.1 ∈ H)) := by
+  have hnot_both : ¬ ((∃ x ∈ C₁, x.val ∈ H) ∧ (∃ y ∈ C₂, y.val ∈ H)) := by
     rintro ⟨⟨x, hxC₁, hxH⟩, ⟨y, hyC₂, hyH⟩⟩
     have hxy : x ≠ y := fun h ↦ Set.disjoint_left.mp hdisj hxC₁ (h ▸ hyC₂)
     exact hC₁.2.2.1 hxC₁ ⟨hC₂.1 hyC₂, Set.disjoint_left.mp hdisj.symm hyC₂⟩
       (hHcl hxH hyH (Subtype.coe_ne_coe.mpr hxy))
   have hC_ex : ∃ C C' : Set H',
       (G.induce H').IsFullComponentOf T₀ C ∧ (G.induce H').IsFullComponentOf T₀ C' ∧
-      Disjoint C C' ∧ ∀ x ∈ C, x.1 ∈ M₀ := by
-    by_cases h1 : ∃ x ∈ C₁, x.1 ∈ H
-    · have h2 : ¬ ∃ y ∈ C₂, y.1 ∈ H := fun h2 ↦ hnot_both ⟨h1, h2⟩
+      Disjoint C C' ∧ ∀ x ∈ C, x.val ∈ M₀ := by
+    by_cases h1 : ∃ x ∈ C₁, x.val ∈ H
+    · have h2 : ¬ ∃ y ∈ C₂, y.val ∈ H := fun h2 ↦ hnot_both ⟨h1, h2⟩
       push Not at h2
-      exact ⟨C₂, C₁, hC₂, hC₁, hdisj.symm, fun y hyC₂ ↦ y.2.resolve_left (h2 y hyC₂)⟩
+      exact ⟨C₂, C₁, hC₂, hC₁, hdisj.symm, fun y hyC₂ ↦ y.property.resolve_left (h2 y hyC₂)⟩
     · push Not at h1
-      exact ⟨C₁, C₂, hC₁, hC₂, hdisj, fun x hxC₁ ↦ x.2.resolve_left (h1 x hxC₁)⟩
+      exact ⟨C₁, C₂, hC₁, hC₂, hdisj, fun x hxC₁ ↦ x.property.resolve_left (h1 x hxC₁)⟩
   obtain ⟨C, C', hC, hC', hCC', hCM₀⟩ := hC_ex
   let T : Set V := Subtype.val '' T₀
   have hTcl : G.IsClique T := by
@@ -343,7 +348,7 @@ private lemma exists_ssubset_externalNeighborSet_of_isClique {H M₀ : Set V}
     rw [Set.not_nonempty_iff_eq_empty, Set.sdiff_eq_empty] at hM₁_emp
     have hM₀_eq : M₀ = C_V := Set.Subset.antisymm hM₁_emp hCV_sub
     obtain ⟨z, hzC'⟩ := hC'.nonempty
-    have hzH : z.1 ∈ H := z.2.resolve_right fun hzM₀ ↦ by
+    have hzH : z.val ∈ H := z.property.resolve_right fun hzM₀ ↦ by
       rw [hM₀_eq] at hzM₀
       obtain ⟨w, hwC, hwz⟩ := hzM₀
       exact Set.disjoint_left.mp hCC' hwC (Subtype.ext hwz ▸ hzC')
@@ -355,7 +360,7 @@ private lemma exists_ssubset_externalNeighborSet_of_isClique {H M₀ : Set V}
     obtain ⟨c₀, hc₀C⟩ := hC.nonempty
     obtain ⟨m₁, hm₁M₁⟩ := hM₁_ne
     obtain ⟨r, hr⟩ := reachable_induce_iff.mp
-      (hM₀conn.preconnected ⟨c₀.1, hCM₀ c₀ hc₀C⟩ ⟨m₁, hm₁M₁.1⟩)
+      (hM₀conn.preconnected ⟨c₀.val, hCM₀ c₀ hc₀C⟩ ⟨m₁, hm₁M₁.1⟩)
     have hex : ∀ {a b : V} (q : G.Walk a b),
         a ∈ C_V → b ∈ M₁ → (∀ w ∈ q.support, w ∈ M₀) → (T ∩ M₁).Nonempty := by
       intro a b q
@@ -381,7 +386,7 @@ private lemma exists_ssubset_externalNeighborSet_of_isClique {H M₀ : Set V}
     refine ⟨fun a b ↦ ?_, ⟨⟨m₀, hm₀M₁⟩⟩⟩
     have hreach_m₀ (z : M₁) : (G.induce M₁).Reachable z ⟨m₀, hm₀M₁⟩ := by
       obtain ⟨r, hr⟩ := reachable_induce_iff.mp
-        (hM₀conn.preconnected ⟨z.1, z.2.1⟩ ⟨m₀, hm₀M₁.1⟩)
+        (hM₀conn.preconnected ⟨z.val, z.property.1⟩ ⟨m₀, hm₀M₁.1⟩)
       have walk_m₁ : ∀ {x y : V} (q : G.Walk x y) (hxM₁ : x ∈ M₁) (hy : y = m₀),
           (∀ w ∈ q.support, w ∈ M₀) → (G.induce M₁).Reachable ⟨x, hxM₁⟩ ⟨m₀, hm₀M₁⟩ := by
         intro x y q
@@ -410,7 +415,7 @@ private lemma exists_ssubset_externalNeighborSet_of_isClique {H M₀ : Set V}
             · exact (Subtype.ext hxm₀ : (⟨x, hxM₁⟩ : M₁) = ⟨m₀, hm₀M₁⟩) ▸ .refl _
             · exact Adj.reachable (G := G.induce M₁)
                 (u := ⟨x, hxM₁⟩) (v := ⟨m₀, hm₀M₁⟩) (hTcl hxT hm₀T hxm₀)
-      exact walk_m₁ r z.2 rfl hr
+      exact walk_m₁ r z.property rfl hr
     exact (hreach_m₀ a).trans (hreach_m₀ b).symm
   have hHM₁ : H ⊆ G.externalNeighborSet M₁ := by
     intro h hhH
@@ -491,10 +496,10 @@ theorem isAtom_induce_setClosedNeighborSet_iff [Finite V] {H M B : Set V}
       rw [connected_iff]
       refine ⟨fun a b ↦ ?_, ⟨⟨⟨m₀, hMU hm₀M⟩, hm₀M⟩⟩⟩
       obtain ⟨r, hr⟩ := reachable_induce_iff.mp
-        (hM.connected.preconnected ⟨a.1.1, a.2⟩ ⟨b.1.1, b.2⟩)
+        (hM.connected.preconnected ⟨a.val.val, a.property⟩ ⟨b.val.val, b.property⟩)
       have hrU : ∀ w ∈ r.support, w ∈ UM := fun w hw ↦ hMU (hr w hw)
       exact reachable_induce_iff.mpr ⟨r.induce UM hrU, fun z hz ↦
-        hr z.1 (Walk.mem_support_of_mem_support_induce hrU hz)⟩
+        hr z.val (Walk.mem_support_of_mem_support_induce hrU hz)⟩
     have hB'_ext : Subtype.val ⁻¹' B ⊆ (G.induce UM).externalNeighborSet M' := by
       intro x hxB
       obtain ⟨hxM, z, hzM, hadj⟩ := hBK hxB

@@ -7,7 +7,7 @@ module
 public import PaperLib.Probability.Distributions.TwoSidedExponential.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Two-Sided Exponential Family: Half-Line Moment Identities and `L_p` API
@@ -37,6 +37,11 @@ moment exponent `q > 0`.
 - `ProbabilityTheory.continuousOn_integral_abs_rpow_normTwoSidedExpMeasure_exp`,
   `ProbabilityTheory.continuousOn_measureLpNorm_normTwoSidedExpMeasure_exp`: continuity of
   `q ↦ E|bar E_t|^q` and `q ↦ ‖bar E_t‖_q` on compact positive intervals `[a, b]`.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +129,8 @@ theorem integrableOn_normTwoSidedExpAbsPDFReal_mul_rpow_Ioi {t p : ℝ}
     (integrable_map_measure (continuous_id.measurable.pow_const p).aestronglyMeasurable
       (by fun_prop)).2 hint
   rw [map_abs_normTwoSidedExpMeasure_eq_withDensity ht.1,
-    integrable_withDensity_ofReal_iff (measurable_normTwoSidedExpAbsPDFReal t).aemeasurable
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+      (measurable_normTwoSidedExpAbsPDFReal t).aemeasurable
       (ae_of_all _ (normTwoSidedExpAbsPDFReal_nonneg t))] at hint_map
   simpa [smul_eq_mul] using hint_map.integrableOn
 
@@ -140,7 +146,8 @@ theorem integral_Ioi_normTwoSidedExpAbsPDFReal_mul_rpow {t p : ℝ}
       (integrable_map_measure (continuous_id.measurable.pow_const p).aestronglyMeasurable
         (by fun_prop)).2 hint
     rw [map_abs_normTwoSidedExpMeasure_eq_withDensity ht.1,
-      integrable_withDensity_ofReal_iff (measurable_normTwoSidedExpAbsPDFReal t).aemeasurable
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+        (measurable_normTwoSidedExpAbsPDFReal t).aemeasurable
         (ae_of_all _ (normTwoSidedExpAbsPDFReal_nonneg t))] at hint_map
     simpa [smul_eq_mul] using hint_map
   have heq : ∫ x, |x| ^ p ∂normTwoSidedExpMeasure t =
@@ -148,7 +155,8 @@ theorem integral_Ioi_normTwoSidedExpAbsPDFReal_mul_rpow {t p : ℝ}
     rw [← integral_map (φ := abs) (f := fun y : ℝ ↦ y ^ p) (by fun_prop)
         (continuous_id.measurable.pow_const p).aestronglyMeasurable,
       map_abs_normTwoSidedExpMeasure_eq_withDensity ht.1,
-      integral_withDensity_ofReal (measurable_normTwoSidedExpAbsPDFReal t).aemeasurable
+      TauCeti.MeasureTheory.integral_withDensity_ofReal
+        (measurable_normTwoSidedExpAbsPDFReal t).aemeasurable
         (ae_of_all _ (normTwoSidedExpAbsPDFReal_nonneg t))]
     simp [smul_eq_mul]
   rw [heq, ← integral_add_compl (s := Iic (0 : ℝ)) measurableSet_Iic hint_all, compl_Iic]

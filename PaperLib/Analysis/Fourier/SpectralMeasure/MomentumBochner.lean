@@ -41,6 +41,11 @@ $\Omega \subseteq \mathbb{R}^d$:
 * `MeasureTheory.exists_bump_ball_strict_pos_fourier`
 * `MeasureTheory.local_repBochnerMeasure_construct_complex`
 * `MeasureTheory.local_repBochnerMeasure_construct`
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,12 @@ arbitrary commutative rings.
   characteristic-free two-transvection vector transitivity, four-transvection hyperbolic-pair
   transitivity, and universal `4 * card l` (and `4 * n` on `Fin n`) transvection factorizations over
   any field `K`.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -444,13 +450,13 @@ theorem hasSymplecticTransvectionFactorization_four_mul :
     obtain ⟨N, hN⟩ :=
       (TauCeti.exists_symplecticBlockSucc_eq_iff_mulVec_single (n := n) (R := K)
         ⟨A * M, hAM_mem⟩).mpr hfix
-    have hAM_eq : Matrix.sumBlockSucc N.1 = A * M := by
+    have hAM_eq : Matrix.sumBlockSucc N.val = A * M := by
       simpa [TauCeti.coe_symplecticBlockSucc] using congrArg Subtype.val hN
-    have hNfac : HasSymplecticTransvectionFactorization (4 * n) (Matrix.sumBlockSucc N.1) :=
-      (hasSymplecticTransvectionFactorization_four_mul N.2).sumBlockSucc
+    have hNfac : HasSymplecticTransvectionFactorization (4 * n) (Matrix.sumBlockSucc N.val) :=
+      (hasSymplecticTransvectionFactorization_four_mul N.property).sumBlockSucc
     have hAinv_mul : A⁻¹ * A = 1 :=
       nonsing_inv_mul A (symplectic_det hAfac.mem_symplecticGroup)
-    have hM_eq : M = A⁻¹ * Matrix.sumBlockSucc N.1 := by
+    have hM_eq : M = A⁻¹ * Matrix.sumBlockSucc N.val := by
       rw [hAM_eq, ← Matrix.mul_assoc, hAinv_mul, Matrix.one_mul]
     rw [hM_eq]
     exact (hAfac.inv.mul hNfac).mono (by omega)

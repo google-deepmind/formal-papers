@@ -37,6 +37,11 @@ factor `x ++ x` by `x`, terminating in square-free reducts.
   `List.TernaryReductMissingCountProblem80`, `List.TernaryReductMissingValuesConjecture`,
   `List.MaxSquareReductDistLimitConjecture`, `List.MaxSquareReductOutDegConjecture`, and
   `List.SquareReductGraphFiniteComponentsConjecture`, together with concrete ternary benchmarks.
+
+## References
+
+* Jarosław Grytczuk, Szymon Stankiewicz, *Square-free reducts of words*, arXiv:2011.12822 (2020)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -537,9 +542,9 @@ lemma squareStepFinset_eq_empty_iff {w : List α} : w.squareStepFinset = ∅ ↔
 /-- Computable `Finset` of all square-free reducts of `w : List α`. -/
 def squareReductFinset (w : List α) : Finset (List α) :=
   if w.IsSquareFree then {w}
-  else w.squareStepFinset.attach.biUnion fun w' ↦ squareReductFinset w'.1
+  else w.squareStepFinset.attach.biUnion fun w' ↦ squareReductFinset w'.val
 termination_by w.length
-decreasing_by exact (mem_squareStepFinset_iff.mp w'.2).length_lt
+decreasing_by exact (mem_squareStepFinset_iff.mp w'.property).length_lt
 
 /-- Unfolding equation for `List.squareReductFinset`. -/
 theorem squareReductFinset_def (w : List α) : w.squareReductFinset =
@@ -893,7 +898,7 @@ private lemma collapse_eq_of_squareStep_expandRuns [DecidableEq α] {w : List α
     z'.collapse = w := by
   rcases hstep with ⟨s, x, t, hx, hz_eq, rfl⟩
   let ρz : Fin z.collapse.length → ℕ := fun i ↦
-    z.runLengths[i.1]'(by rw [runLengths_length]; exact i.isLt)
+    z.runLengths[i.val]'(by rw [runLengths_length]; exact i.isLt)
   have hρz : ∀ i, 1 ≤ ρz i := fun i ↦ one_le_of_mem_runLengths z (getElem_mem _)
   have hzw : z = expandRuns z.collapse ρz := (expandRuns_runLengths z).symm
   have hwz : z.collapse.IsSquareFree := hz ▸ hw
@@ -925,7 +930,7 @@ theorem exists_expandRuns_of_squareReduces_expandRuns {w : List α} (hw : w.IsSq
     induction hred with
     | refl => exact h0
     | tail _ hstep ih => exact collapse_eq_of_squareStep_expandRuns hw ih hstep
-  refine ⟨fun i ↦ z.runLengths[i.1]'(by rw [runLengths_length, hcol]; exact i.isLt),
+  refine ⟨fun i ↦ z.runLengths[i.val]'(by rw [runLengths_length, hcol]; exact i.isLt),
     fun i ↦ one_le_of_mem_runLengths z (getElem_mem _), ?_⟩
   exact (expandRuns_runLengths z).symm.trans (expandRuns_congr_eq hcol fun _ ↦ rfl)
 
@@ -951,32 +956,32 @@ section ReductionGraphsAndMetrics
 /-- The directed square-reduction graph on nonempty words over `Fin k`, with an arc `u → v`
 whenever `u.1.SquareStep v.1`. -/
 def squareReductDigraph (k : ℕ) : Digraph {w : List (Fin k) // w ≠ []} where
-  Adj u v := SquareStep u.1 v.1
+  Adj u v := SquareStep u.val v.val
 
 /-- Definitional unfolding of `List.squareReductDigraph`. -/
 lemma squareReductDigraph_def (k : ℕ) :
-    squareReductDigraph k = ⟨fun u v ↦ SquareStep u.1 v.1⟩ := rfl
+    squareReductDigraph k = ⟨fun u v ↦ SquareStep u.val v.val⟩ := rfl
 
 /-- Adjacency characterization for `List.squareReductDigraph`. -/
 @[simp, grind =] lemma squareReductDigraph_adj (k : ℕ)
     {u v : {w : List (Fin k) // w ≠ []}} :
-    (squareReductDigraph k).Adj u v ↔ SquareStep u.1 v.1 := Iff.rfl
+    (squareReductDigraph k).Adj u v ↔ SquareStep u.val v.val := Iff.rfl
 
 /-- The undirected square-reduction graph on nonempty words over `Fin k`, with edges joining `u`
 and `v` whenever `SquareStep u.1 v.1 ∨ SquareStep v.1 u.1`. -/
 def squareReductGraph (k : ℕ) : SimpleGraph {w : List (Fin k) // w ≠ []} where
-  Adj u v := SquareStep u.1 v.1 ∨ SquareStep v.1 u.1
+  Adj u v := SquareStep u.val v.val ∨ SquareStep v.val u.val
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ by rcases h with h | h <;> exact Nat.lt_irrefl _ h.length_lt⟩
 
 /-- Definitional unfolding of `List.squareReductGraph`. -/
 lemma squareReductGraph_def (k : ℕ) :
-    (squareReductGraph k).Adj = fun u v ↦ SquareStep u.1 v.1 ∨ SquareStep v.1 u.1 := rfl
+    (squareReductGraph k).Adj = fun u v ↦ SquareStep u.val v.val ∨ SquareStep v.val u.val := rfl
 
 /-- Adjacency characterization for `List.squareReductGraph`. -/
 @[simp, grind =] lemma squareReductGraph_adj (k : ℕ)
     {u v : {w : List (Fin k) // w ≠ []}} :
-    (squareReductGraph k).Adj u v ↔ SquareStep u.1 v.1 ∨ SquareStep v.1 u.1 := Iff.rfl
+    (squareReductGraph k).Adj u v ↔ SquareStep u.val v.val ∨ SquareStep v.val u.val := Iff.rfl
 
 /-- Multi-step square reduction implies reachability in `squareReductGraph k`. -/
 lemma squareReductGraph_reachable_of_squareReduces {k : ℕ} {a b : List (Fin k)}
@@ -989,7 +994,8 @@ lemma squareReductGraph_reachable_of_squareReduces {k : ℕ} {a b : List (Fin k)
 /-- Reachability in `squareReductGraph k` preserves `head?`, `getLast?`, and occurring letters. -/
 lemma squareReductGraph_reachable_invariants {k : ℕ}
     {u v : {w : List (Fin k) // w ≠ []}} (h : (squareReductGraph k).Reachable u v) :
-    u.1.head? = v.1.head? ∧ u.1.getLast? = v.1.getLast? ∧ ∀ a : Fin k, a ∈ u.1 ↔ a ∈ v.1 := by
+    u.val.head? = v.val.head? ∧ u.val.getLast? = v.val.getLast? ∧ ∀ a : Fin k, a ∈ u.val ↔
+        a ∈ v.val := by
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
   induction h with
   | refl => exact ⟨rfl, rfl, fun _ ↦ Iff.rfl⟩
@@ -1012,7 +1018,7 @@ noncomputable def squareReductGraphTwoComponentEquiv :
   let S := binarySquareFreeWords.toFinset
   let f : S → (squareReductGraph 2).ConnectedComponent := fun r ↦
     (squareReductGraph 2).connectedComponentMk
-      ⟨r.1, ne_nil_of_mem_binarySquareFreeWords (mem_toFinset.mp r.2)⟩
+      ⟨r.val, ne_nil_of_mem_binarySquareFreeWords (mem_toFinset.mp r.property)⟩
   have hbij : Function.Bijective f := by
     constructor
     · rintro ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ heq

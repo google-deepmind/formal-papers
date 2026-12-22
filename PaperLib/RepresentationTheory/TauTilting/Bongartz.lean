@@ -38,6 +38,11 @@ characterization (Proposition 2.9 and Theorem 2.10):
   if $(U, Q)$ is a direct summand pair of $(M, P)$.
 * `ModuleCat.facClass_eq_leftArOrthogonal_inf_rightProjOrthogonal`:
   $\mathrm{Fac}\,M = {}^\bot(\tau M) \cap P^\bot$ for every basic $\tau$-tilting pair $(M, P)$.
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,21 +62,21 @@ attribute [local instance] ModuleCat.moduleOfAlgebraModule
   ModuleCat.isScalarTower_of_algebra_moduleCat
 
 /-- The class `⊥(τ U)` of finite-dimensional left `Λ`-modules `X` satisfying
-`Hom_Λ(X, arTranslate k U) = 0`. -/
+`Hom_Λ(X, arTranslate k k U) = 0`. -/
 def leftArOrthogonal [FiniteDimensional k Λ] (U : ModuleCat.{u} Λ)
     [Module.Finite Λ U] : ObjectProperty (ModuleCat.{u} Λ) :=
-  fun X ↦ FiniteDimensional k X ∧ Subsingleton (X ⟶ arTranslate k U)
+  fun X ↦ FiniteDimensional k X ∧ Subsingleton (X ⟶ arTranslate k k U)
 
 lemma leftArOrthogonal_def [FiniteDimensional k Λ] (U : ModuleCat.{u} Λ)
     [Module.Finite Λ U] :
     leftArOrthogonal k U =
-      fun X : ModuleCat.{u} Λ ↦ FiniteDimensional k X ∧ Subsingleton (X ⟶ arTranslate k U) :=
+      fun X : ModuleCat.{u} Λ ↦ FiniteDimensional k X ∧ Subsingleton (X ⟶ arTranslate k k U) :=
   rfl
 
 @[simp, grind =]
 lemma leftArOrthogonal_iff [FiniteDimensional k Λ] (U X : ModuleCat.{u} Λ)
     [Module.Finite Λ U] :
-    leftArOrthogonal k U X ↔ FiniteDimensional k X ∧ Subsingleton (X ⟶ arTranslate k U) :=
+    leftArOrthogonal k U X ↔ FiniteDimensional k X ∧ Subsingleton (X ⟶ arTranslate k k U) :=
   Iff.rfl
 
 /-- The class `Q⊥` of finite-dimensional left `Λ`-modules `X` satisfying `Hom_Λ(Q, X) = 0`. -/
@@ -372,6 +377,7 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
   have : IsNoetherianRing Λ := IsNoetherianRing.of_finite k Λ
   let : Module.Finite Λ U := Module.Finite.of_restrictScalars_finite k Λ U
   let : Module Λᵐᵒᵖ (Q →ₗ[Λ] Λ) := projHomDualModule Q
+  have : Module.FinitePresentation Λ U := Module.finitePresentation_of_finite Λ U
   obtain ⟨pres, hpres⟩ := FiniteProjectivePresentation.exists_isMinimal (M := U)
   let : Module.Finite Λ pres.P₀ := pres.finite₀
   let : Module.Projective Λ pres.P₀ := pres.projective₀
@@ -424,36 +430,43 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
         apply biproduct.hom_ext'; intro i
         rw [biproduct.ι_desc_assoc, Projective.factorThru_comp]⟩⟩
     exact Retract.projective { i := toFree, r := fromFree, retract := hret }
-  obtain ⟨eArU⟩ := nonempty_iso_arTranslate k U pres hpres
-  let eDualN1 : finDimDualLeft k N₁ ≅ arTranslate k U :=
-    let eΛ : finDimDualLeft k N₁ ≃ₗ[Λ] AuslanderReitenTranslate k pres.p :=
+  obtain ⟨eArU⟩ := nonempty_iso_arTranslate k k U pres hpres
+  let eDualN1 : finDimDualLeft k N₁ ≅ arTranslate k k U :=
+    let eMat := MatlisDual.equivLinearMap k k (AuslanderReitenTranspose pres.p)
+    let eΛ : finDimDualLeft k N₁ ≃ₗ[Λ] AuslanderReitenTranslate k k pres.p :=
       { toFun := fun φ ↦
-          { toFun := fun t ↦ finDimDualLeftEquiv k N₁ φ t
-            map_add' := fun t₁ t₂ ↦ map_add (finDimDualLeftEquiv k N₁ φ) t₁ t₂
-            map_smul' := fun c t ↦ by
-              have hc : (c • t : AuslanderReitenTranspose pres.p) =
-                  (algebraMap k Λᵐᵒᵖ c • t : N₁) := (algebraMap_smul Λᵐᵒᵖ c t).symm
-              change finDimDualLeftEquiv k N₁ φ (c • t : AuslanderReitenTranspose pres.p) =
-                c • finDimDualLeftEquiv k N₁ φ t
-              rw [hc]
-              exact finDimDualLeftEquiv_algebraMap_smul_bg (k := k) N₁ φ c t }
-        invFun := fun ψ ↦ mkFinDimDualLeft_bg (k := k) N₁ (fun t ↦ ψ t)
-          (fun t₁ t₂ ↦ map_add ψ t₁ t₂)
+          eMat.symm
+            { toFun := fun t ↦ finDimDualLeftEquiv k N₁ φ t
+              map_add' := fun t₁ t₂ ↦ map_add (finDimDualLeftEquiv k N₁ φ) t₁ t₂
+              map_smul' := fun c t ↦ by
+                have hc : (c • t : AuslanderReitenTranspose pres.p) =
+                    (algebraMap k Λᵐᵒᵖ c • t : N₁) := (algebraMap_smul Λᵐᵒᵖ c t).symm
+                change finDimDualLeftEquiv k N₁ φ (c • t : AuslanderReitenTranspose pres.p) =
+                  c • finDimDualLeftEquiv k N₁ φ t
+                rw [hc]
+                exact finDimDualLeftEquiv_algebraMap_smul_bg (k := k) N₁ φ c t }
+        invFun := fun ψ ↦ mkFinDimDualLeft_bg (k := k) N₁ (fun t ↦ eMat ψ t)
+          (fun t₁ t₂ ↦ map_add (eMat ψ) t₁ t₂)
           (fun c t ↦ by
             have hc : (algebraMap k Λᵐᵒᵖ c • t : N₁) =
                 (c • t : AuslanderReitenTranspose pres.p) := algebraMap_smul Λᵐᵒᵖ c t
-            rw [hc]; exact ψ.map_smul c t)
-        left_inv := fun φ ↦ finDimDualLeft_ext_bg (k := k) N₁ fun _ ↦ rfl
-        right_inv := fun ψ ↦ LinearMap.ext fun _ ↦ rfl
-        map_add' := fun φ₁ φ₂ ↦ LinearMap.ext fun t ↦ by
-          change finDimDualLeftEquiv k N₁ (φ₁ + φ₂) t =
-            finDimDualLeftEquiv k N₁ φ₁ t + finDimDualLeftEquiv k N₁ φ₂ t
-          rw [map_add]; rfl
-        map_smul' := fun a φ ↦ LinearMap.ext fun t ↦ by
-          rw [AuslanderReitenTranslate.smul_apply]
+            rw [hc]; exact (eMat ψ).map_smul c t)
+        left_inv := fun φ ↦ finDimDualLeft_ext_bg (k := k) N₁ fun t ↦ by
+          change (eMat (eMat.symm _)) t = _
+          rw [LinearEquiv.apply_symm_apply]; rfl
+        right_inv := fun ψ ↦ eMat.injective (LinearMap.ext fun t ↦ by
+          dsimp only
+          simp only [LinearEquiv.apply_symm_apply, LinearMap.coe_mk, AddHom.coe_mk,
+            mkFinDimDualLeft_bg])
+        map_add' := fun φ₁ φ₂ ↦ eMat.injective <| LinearMap.ext fun t ↦ by
+          simp only [map_add, LinearEquiv.apply_symm_apply, LinearMap.add_apply, LinearMap.coe_mk,
+            AddHom.coe_mk]
+        map_smul' := fun a φ ↦ eMat.injective <| LinearMap.ext fun t ↦ by
+          rw [MatlisDual.smul_apply, LinearEquiv.apply_symm_apply]
           change finDimDualLeftEquiv k N₁ (a • φ) t =
-            finDimDualLeftEquiv k N₁ φ (MulOpposite.op a • t)
-          rw [finDimDualLeftEquiv_smul] }
+            eMat (eMat.symm _) (MulOpposite.op a • t)
+          rw [LinearEquiv.apply_symm_apply, finDimDualLeftEquiv_smul]
+          rfl }
     eΛ.toModuleIso ≪≫ eArU.symm
   have hOrth_iff : ∀ X : ModuleCat.{u} Λ, FiniteDimensional k X →
       ((leftArOrthogonal k U ⊓ rightProjOrthogonal k Q) X ↔
@@ -490,7 +503,7 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
                 biprod.inl_snd, hDual0, Category.comp_id, biprod.inr_fst]
             · rw [biprod.inr_desc_assoc, Category.assoc, biprod.lift_snd, ← finDimDualLeftMap_comp,
                 biprod.inr_snd, finDimDualLeftMap_id, Category.comp_id, biprod.inr_snd] }
-    have h1 : Subsingleton (X ⟶ arTranslate k U) ↔ Subsingleton (X ⟶ finDimDualLeft k N₁) :=
+    have h1 : Subsingleton (X ⟶ arTranslate k k U) ↔ Subsingleton (X ⟶ finDimDualLeft k N₁) :=
       ⟨fun h ↦ ⟨fun a b ↦ by
           simpa [Category.assoc] using h.elim (a ≫ eDualN1.hom) (b ≫ eDualN1.hom) =≫ eDualN1.inv⟩,
        fun h ↦ ⟨fun a b ↦ by
@@ -579,15 +592,21 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
           change eU_pres.symm (e2 (c • z)) = (algebraMap k Λ c) • eU_pres.symm (e2 z)
           rw [← eU_pres.symm.map_smul, ← h1]
           congr 2; rw [algebraMap_smul] }
-    let eDual : finDimDual k U ≃ₗ[k] AuslanderReitenTranslate k (pres.p.lcomp Λᵐᵒᵖ Λ) :=
+    let eDual :
+        finDimDual k U ≃ₗ[k] Module.Dual k (AuslanderReitenTranspose (pres.p.lcomp Λᵐᵒᵖ Λ)) :=
       (finDimDualEquiv k U).trans (LinearEquiv.dualMap e2k)
+    let eMat2 := MatlisDual.equivLinearMap k k (AuslanderReitenTranspose (pres.p.lcomp Λᵐᵒᵖ Λ))
     let eTr2 : finDimDual k U ≅
-        ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k (pres.p.lcomp Λᵐᵒᵖ Λ)) :=
-      ({ toFun := eDual, invFun := eDual.symm, left_inv := eDual.left_inv,
-         right_inv := eDual.right_inv, map_add' := eDual.map_add',
-         map_smul' := fun a φ ↦ by
+        ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k k (pres.p.lcomp Λᵐᵒᵖ Λ)) :=
+      ({ toFun := fun φ ↦ eMat2.symm (eDual φ)
+         invFun := fun ψ ↦ eDual.symm (eMat2 ψ)
+         left_inv := fun φ ↦ by simp
+         right_inv := fun ψ ↦ by simp
+         map_add' := fun φ₁ φ₂ ↦ by simp [map_add]
+         map_smul' := fun a φ ↦ eMat2.injective <| by
            ext z
-           rw [AuslanderReitenTranslate.smul_apply]
+           dsimp only [eMat2]
+           rw [MatlisDual.smul_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
            change finDimDualEquiv k U (a • φ) (eU_pres.symm (e2 z)) =
              finDimDualEquiv k U φ (eU_pres.symm (e2 (MulOpposite.op a • z)))
            rw [finDimDualEquiv_smul]
@@ -595,9 +614,9 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
            have h1 := e2.map_smulₛₗ (MulOpposite.op a) z
            change e2 (MulOpposite.op a • z) = a.unop • e2 z at h1
            rw [h1, ← eU_pres.symm.map_smul] } :
-        finDimDual k U ≃ₗ[Λᵐᵒᵖ] AuslanderReitenTranslate k (pres.p.lcomp Λᵐᵒᵖ Λ)).toModuleIso
+        finDimDual k U ≃ₗ[Λᵐᵒᵖ] AuslanderReitenTranslate k k (pres.p.lcomp Λᵐᵒᵖ Λ)).toModuleIso
     have hYTr2 : Subsingleton
-        (Y ⟶ ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k (pres.p.lcomp Λᵐᵒᵖ Λ))) :=
+        (Y ⟶ ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k k (pres.p.lcomp Λᵐᵒᵖ Λ))) :=
       ⟨fun a b ↦ by
         simpa [Category.assoc] using hYU_dual.elim (a ≫ eTr2.inv) (b ≫ eTr2.inv) =≫ eTr2.hom⟩
     have hqdual_surj : Function.Surjective ((pres.p.lcomp Λᵐᵒᵖ Λ).lcomp k Y) := by
@@ -605,18 +624,9 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
           LinearMap.range ((pres.p.lcomp Λᵐᵒᵖ Λ).lcomp k Y))) := by
         let f := pres.p.lcomp Λᵐᵒᵖ Λ
         let e1 := LinearMap.auslanderReitenHomCokernelDualEquiv (k := k) (N := Y) (E := k) f
-        let e0 := MatlisDual.equivLinearMap k k (AuslanderReitenTranspose f)
-        let eMat : MatlisDual k k (AuslanderReitenTranspose f) ≃ₗ[Λᵐᵒᵖ]
-            AuslanderReitenTranslate k f :=
-          { toFun := e0, invFun := e0.symm, left_inv := e0.left_inv, right_inv := e0.right_inv,
-            map_add' := e0.map_add,
-            map_smul' := fun a φ ↦ LinearMap.ext fun x ↦ by
-              rw [MatlisDual.smul_apply, RingHom.id_apply, AuslanderReitenTranslate.smul_apply] }
         exact e1.toEquiv.subsingleton_congr.mpr ⟨fun a b ↦ by
-          have h := congrArg ModuleCat.Hom.hom
-            (hYTr2.elim (ModuleCat.ofHom (eMat.toLinearMap.comp a))
-              (ModuleCat.ofHom (eMat.toLinearMap.comp b)))
-          exact LinearMap.ext fun y ↦ eMat.injective (LinearMap.congr_fun h y)⟩
+          have h := congrArg ModuleCat.Hom.hom (hYTr2.elim (ModuleCat.ofHom a) (ModuleCat.ofHom b))
+          exact LinearMap.ext fun y ↦ LinearMap.congr_fun h y⟩
       intro g; by_contra hg
       have hne : (Submodule.Quotient.mk g : (Module.Dual Λ pres.P₀ →ₗ[Λᵐᵒᵖ] Y) ⧸
           LinearMap.range ((pres.p.lcomp Λᵐᵒᵖ Λ).lcomp k Y)) ≠ 0 := by
@@ -646,7 +656,7 @@ private lemma exists_orth_dual_generator [FiniteDimensional k Λ]
       | false => hN2_split)
   exact ⟨N, hNfin, hFacN_tc, hOrth_iff⟩
 
-/-- **Adachi–Iyama–Reiten Proposition 2.9 / Theorem 2.10 (Part (i))** (`\label{pro:tt-minmax}`(i)):
+/-- **Adachi–Iyama–Reiten Proposition 2.9 / Theorem 2.10 (Part (i))** ( (i)):
 for every $\tau$-rigid pair `(U, Q)` in `mod(Λ)`, `⊥(τ U) ⊓ Q⊥` is a functorially finite torsion
 class in `mod(Λ)`. -/
 theorem isFunctoriallyFiniteTorsionClass_leftArOrthogonal_inf_rightProjOrthogonal
@@ -823,38 +833,38 @@ private lemma numIndecSummands_biprod_succ_bg {M U : ModuleCat.{u} Λ}
   have hFfin : ∀ i, FiniteDimensional k (F i) := fun i ↦
     finiteDimensional_of_retract_bg (k := k)
       { i := biproduct.ι F i ≫ eM.inv, r := eM.hom ≫ biproduct.π F i, retract := by simp }
-  let G : Fin (r + 1) → ModuleCat.{u} Λ := fun i ↦ if h : i.1 < r then F ⟨i.1, h⟩ else U
-  have hGcast : ∀ i : Fin r, G i.castSucc = F i := fun i ↦ dite_eq_left i.2
+  let G : Fin (r + 1) → ModuleCat.{u} Λ := fun i ↦ if h : i.val < r then F ⟨i.val, h⟩ else U
+  have hGcast : ∀ i : Fin r, G i.castSucc = F i := fun i ↦ dite_eq_left i.isLt
   have hGlast : G (Fin.last r) = U := dite_eq_right (Nat.lt_irrefl r)
   have hGfin : ∀ i, FiniteDimensional k (G i) := fun i ↦ by
-    by_cases h : i.1 < r
-    · have hEq : G i = F ⟨i.1, h⟩ := dite_eq_left h
-      rw [hEq]; exact hFfin ⟨i.1, h⟩
+    by_cases h : i.val < r
+    · have hEq : G i = F ⟨i.val, h⟩ := dite_eq_left h
+      rw [hEq]; exact hFfin ⟨i.val, h⟩
     · have hEq : G i = U := dite_eq_right h
       rw [hEq]; infer_instance
   have hGind : ∀ i, Indecomposable (G i) := fun i ↦ by
-    by_cases h : i.1 < r
-    · have hEq : G i = F ⟨i.1, h⟩ := dite_eq_left h
-      rw [hEq]; exact hFind ⟨i.1, h⟩
+    by_cases h : i.val < r
+    · have hEq : G i = F ⟨i.val, h⟩ := dite_eq_left h
+      rw [hEq]; exact hFind ⟨i.val, h⟩
     · have hEq : G i = U := dite_eq_right h
       rw [hEq]; exact hUind
   have hGneq : ∀ i j, i ≠ j → ¬ Nonempty (G i ≅ G j) := fun i j hij ⟨eij⟩ ↦ by
-    by_cases hi : i.1 < r <;> by_cases hj : j.1 < r
-    · have hGi : G i = F ⟨i.1, hi⟩ := dite_eq_left hi
-      have hGj : G j = F ⟨j.1, hj⟩ := dite_eq_left hj
-      exact hFneq ⟨i.1, hi⟩ ⟨j.1, hj⟩
+    by_cases hi : i.val < r <;> by_cases hj : j.val < r
+    · have hGi : G i = F ⟨i.val, hi⟩ := dite_eq_left hi
+      have hGj : G j = F ⟨j.val, hj⟩ := dite_eq_left hj
+      exact hFneq ⟨i.val, hi⟩ ⟨j.val, hj⟩
         (fun h ↦ hij (Fin.ext (congrArg (Fin.val (n := r)) h)))
         ⟨(eqToIso hGi).symm ≪≫ eij ≪≫ eqToIso hGj⟩
-    · have hGi : G i = F ⟨i.1, hi⟩ := dite_eq_left hi
+    · have hGi : G i = F ⟨i.val, hi⟩ := dite_eq_left hi
       have hGj : G j = U := dite_eq_right hj
-      exact hU_neq ⟨i.1, hi⟩ ⟨(eqToIso hGi).symm ≪≫ eij ≪≫ eqToIso hGj⟩
+      exact hU_neq ⟨i.val, hi⟩ ⟨(eqToIso hGi).symm ≪≫ eij ≪≫ eqToIso hGj⟩
     · have hGi : G i = U := dite_eq_right hi
-      have hGj : G j = F ⟨j.1, hj⟩ := dite_eq_left hj
-      exact hU_neq ⟨j.1, hj⟩ ⟨(eqToIso hGj).symm ≪≫ eij.symm ≪≫ eqToIso hGi⟩
+      have hGj : G j = F ⟨j.val, hj⟩ := dite_eq_left hj
+      exact hU_neq ⟨j.val, hj⟩ ⟨(eqToIso hGj).symm ≪≫ eij.symm ≪≫ eqToIso hGi⟩
     · exact hij (Fin.ext (by omega))
   let invComp : ∀ a : Fin (r + 1), G a ⟶ M ⊞ U := fun a ↦
-    if h : a.1 < r then
-      eqToHom (dite_eq_left h : G a = F ⟨a.1, h⟩) ≫ biproduct.ι F ⟨a.1, h⟩ ≫ eM.inv ≫ biprod.inl
+    if h : a.val < r then
+      eqToHom (dite_eq_left h : G a = F ⟨a.val, h⟩) ≫ biproduct.ι F ⟨a.val, h⟩ ≫ eM.inv ≫ biprod.inl
     else
       eqToHom (dite_eq_right h : G a = U) ≫ biprod.inr
   have eMU : M ⊞ U ≅ biproduct G :=
@@ -871,14 +881,14 @@ private lemma numIndecSummands_biprod_succ_bg {M U : ModuleCat.{u} Λ}
               biproduct.desc invComp = eM.inv ≫ biprod.inl := by
             apply biproduct.hom_ext'; intro i
             rw [biproduct.ι_desc_assoc, Category.assoc, biproduct.ι_desc]
-            have hi : i.castSucc.1 < r := i.2
+            have hi : i.castSucc.val < r := i.isLt
             have hinv : invComp i.castSucc =
                 eqToHom (dite_eq_left hi : G i.castSucc = F i) ≫ biproduct.ι F i ≫
                   eM.inv ≫ biprod.inl := dite_eq_left hi
             rw [hinv, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
           rw [hleft, Iso.hom_inv_id_assoc, Category.comp_id]
         · rw [biprod.inr_desc_assoc, Category.assoc, biproduct.ι_desc]
-          have hlast : ¬ (Fin.last r).1 < r := Nat.lt_irrefl r
+          have hlast : ¬ (Fin.last r).val < r := Nat.lt_irrefl r
           have hinv : invComp (Fin.last r) =
               eqToHom (dite_eq_right hlast : G (Fin.last r) = U) ≫ biprod.inr :=
             dite_eq_right hlast
@@ -886,9 +896,9 @@ private lemma numIndecSummands_biprod_succ_bg {M U : ModuleCat.{u} Λ}
       inv_hom_id := by
         apply biproduct.hom_ext'; intro a
         rw [Category.comp_id, biproduct.ι_desc_assoc]
-        by_cases ha : a.1 < r
+        by_cases ha : a.val < r
         · have hinv : invComp a =
-              eqToHom (dite_eq_left ha : G a = F ⟨a.1, ha⟩) ≫ biproduct.ι F ⟨a.1, ha⟩ ≫
+              eqToHom (dite_eq_left ha : G a = F ⟨a.val, ha⟩) ≫ biproduct.ι F ⟨a.val, ha⟩ ≫
                 eM.inv ≫ biprod.inl := dite_eq_left ha
           rw [hinv, Category.assoc, Category.assoc, Category.assoc, biprod.inl_desc,
             Iso.inv_hom_id_assoc, biproduct.ι_desc, ← Category.assoc, eqToHom_trans,
@@ -896,14 +906,14 @@ private lemma numIndecSummands_biprod_succ_bg {M U : ModuleCat.{u} Λ}
           rfl
         · have hinv : invComp a = eqToHom (dite_eq_right ha : G a = U) ≫ biprod.inr :=
             dite_eq_right ha
-          have ha_eq : Fin.last r = a := Fin.ext (by change r = a.1; omega)
+          have ha_eq : Fin.last r = a := Fin.ext (by change r = a.val; omega)
           rw [hinv, Category.assoc, biprod.inr_desc, ← Category.assoc, eqToHom_trans]
           cases ha_eq
           rw [eqToHom_refl, Category.id_comp] }
   rw [numIndecSummands_of_iso eMU, numIndecSummands_biproduct_eq (k := k) G hGfin hGind hGneq,
     numIndecSummands_of_iso eM, numIndecSummands_biproduct_eq (k := k) F hFfin hFind hFneq]
 
-/-- **Adachi–Iyama–Reiten Theorem 2.10 (Part (ii))** (`\label{pro:tt-minmax}`(ii)):
+/-- **Adachi–Iyama–Reiten Theorem 2.10 (Part (ii))** ( (ii)):
 for a basic $\tau$-rigid pair `(U, Q)` and a basic $\tau$-tilting pair `(M, P)`,
 `facClass k U ≤ facClass k M ≤ ⊥(τ U) ⊓ Q⊥` holds if and only if `(U, Q)` is a direct summand
 pair of `(M, P)`. -/
@@ -934,7 +944,9 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
   let : IsArtinian Λ M := isArtinian_of_tower k inferInstance
   let : IsNoetherian Λ P := isNoetherian_of_tower k inferInstance
   let : IsArtinian Λ P := isArtinian_of_tower k inferInstance
-  rw [isDirectSummandPair_iff_additiveClosure (k := k) hUQ.2.1 hUQ.2.2]
+  obtain ⟨hUQ_rig, hU_basic, hQ_basic⟩ := (isBasicTauRigidPair_iff k U Q).mp hUQ
+  obtain ⟨hMP_tilt, hM_basic, hP_basic⟩ := (isBasicTauTiltingPair_iff k M P).mp hMP
+  rw [isDirectSummandPair_iff_additiveClosure (k := k) hU_basic hQ_basic]
   constructor
   · rintro ⟨hUM, hMorth⟩
     have hU_ext : IsExtProjectiveIn (facClass k M) U := by
@@ -943,7 +955,7 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
       exact (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) U Y).mp
         (hMorth Y hY).1.2 Y (facClass_self k Y)
     have hU_addM : TauCeti.additiveClosure M U := by
-      obtain ⟨r, F, hFind, _, ⟨eU⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) U).mp hUQ.2.1
+      obtain ⟨r, F, hFind, _, ⟨eU⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) U).mp hU_basic
       have hFfin : ∀ i, FiniteDimensional k (F i) := fun i ↦
         finiteDimensional_of_retract_bg (k := k)
           { i := biproduct.ι F i ≫ eU.inv, r := eU.hom ≫ biproduct.π F i, retract := by simp }
@@ -959,22 +971,22 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
           dsimp only; have := hFfin i; rw [isTauRigid_iff]
           exact (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) (F i) (F i)).mpr
             fun Y hY ↦ hFi_ext.2 Y ((facClass_le_iff k
-              (isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP.1.1.2.1) (F i)).mpr
+              (isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP_tilt.1.2.1) (F i)).mpr
                 hFi_ext.1 Y hY)
         have hMsplit :=
-          (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M M).mp hMP.1.1.2.1
+          (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M M).mp hMP_tilt.1.2.1
         have hMFi_orth :
             let : Module.Finite Λ (F i) :=
               have := hFfin i; Module.Finite.of_restrictScalars_finite k Λ (F i)
-            Subsingleton (M ⟶ arTranslate k (F i)) :=
+            Subsingleton (M ⟶ arTranslate k k (F i)) :=
           have := hFfin i
           (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) (F i) M).mpr
             fun Y hY ↦ hFi_ext.2 Y hY
-        have hFiM_orth : Subsingleton (F i ⟶ arTranslate k M) :=
+        have hFiM_orth : Subsingleton (F i ⟶ arTranslate k k M) :=
           have := hFfin i
           (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M (F i)).mpr
             fun Y hY ↦ hMsplit Y ((facClass_le_iff k
-              (isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP.1.1.2.1) (F i)).mpr
+              (isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP_tilt.1.2.1) (F i)).mpr
                 hFi_ext.1 Y hY)
         have := hFfin i
         let : FiniteDimensional k (M ⊞ F i : ModuleCat.{u} Λ) :=
@@ -997,9 +1009,9 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
                 have := hG2fin b₁; Module.Finite.of_restrictScalars_finite k Λ (G2 b₁)
               let : Module.Finite Λ (G2 b₂) :=
                 have := hG2fin b₂; Module.Finite.of_restrictScalars_finite k Λ (G2 b₂)
-              Subsingleton (G2 b₁ ⟶ arTranslate k (G2 b₂)) := by
+              Subsingleton (G2 b₁ ⟶ arTranslate k k (G2 b₂)) := by
             rintro (_ | _) (_ | _) <;>
-              [exact hFi_tau; exact hFiM_orth; exact hMFi_orth; exact hMP.1.1.2.1]
+              [exact hFi_tau; exact hFiM_orth; exact hMFi_orth; exact hMP_tilt.1.2.1]
           have e2 : M ⊞ F i ≅ biproduct G2 :=
             { hom := biproduct.lift fun | true => biprod.fst | false => biprod.snd
               inv := biprod.lift (biproduct.π G2 true) (biproduct.π G2 false)
@@ -1020,7 +1032,7 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
             (biproduct G2)).mpr fun Y hY ↦ isExtOneSplit_biproduct G2 Y fun b ↦ ?_
           have := hG2fin b
           let : Module.Finite Λ (G2 b) := Module.Finite.of_restrictScalars_finite k Λ (G2 b)
-          have hsub : Subsingleton (biproduct G2 ⟶ arTranslate k (G2 b)) := ⟨fun a c ↦ by
+          have hsub : Subsingleton (biproduct G2 ⟶ arTranslate k k (G2 b)) := ⟨fun a c ↦ by
             apply biproduct.hom_ext'; intro b'
             have := hG2fin b'; exact (hG2pair b' b).elim _ _⟩
           exact (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) (G2 b)
@@ -1028,27 +1040,27 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
         have hP_hom : Subsingleton (P ⟶ M ⊞ F i) := ⟨fun a b ↦ by
           suffices hz : ∀ φ : P ⟶ M ⊞ F i, φ = 0 by rw [hz a, hz b]
           intro φ
-          have h1 : φ ≫ biprod.fst = 0 := hMP.1.1.2.2.elim _ 0
+          have h1 : φ ≫ biprod.fst = 0 := hMP_tilt.1.2.2.elim _ 0
           have h2 : φ ≫ biprod.snd = 0 := by
             obtain ⟨d, p, _⟩ := hFi_ext.1.1
-            have : Projective P := hMP.1.1.1
+            have : Projective P := hMP_tilt.1.1
             have hSubPM : Subsingleton (P ⟶ biproduct fun _ : Fin d ↦ M) :=
-              ⟨fun f g ↦ biproduct.hom_ext _ _ fun _ ↦ hMP.1.1.2.2.elim _ _⟩
+              ⟨fun f g ↦ biproduct.hom_ext _ _ fun _ ↦ hMP_tilt.1.2.2.elim _ _⟩
             rw [← Projective.factorThru_comp (φ ≫ biprod.snd) p,
               hSubPM.elim (Projective.factorThru (φ ≫ biprod.snd) p) 0, zero_comp]
           apply biprod.hom_ext <;> simp [h1, h2]⟩
         have hle : numIndecSummands (M ⊞ F i) + numIndecSummands P ≤
             numIndecSummands (ModuleCat.of Λ Λ) :=
-          numIndecSummands_add_le_regular_of_isTauRigidPair ⟨hMP.1.1.1, hMFi_tau, hP_hom⟩
+          numIndecSummands_add_le_regular_of_isTauRigidPair ⟨hMP_tilt.1.1, hMFi_tau, hP_hom⟩
         have hnum_eq : numIndecSummands (M ⊞ F i) = numIndecSummands M := by
           have hge : numIndecSummands M ≤ numIndecSummands (M ⊞ F i) :=
             numIndecSummands_le_of_retract (k := k)
               ⟨{ i := biprod.inl, r := biprod.fst, retract := by simp }⟩
-          have := hMP.1.2
+          have := hMP_tilt.2
           omega
         by_contra hnot
         obtain ⟨s, G, hGind, hGneq, ⟨eM⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) M).mp
-          hMP.2.1
+          hM_basic
         have hFi_neq : ∀ j : Fin s, ¬ Nonempty (G j ≅ F i) := fun j ⟨ej⟩ ↦
           hnot ((TauCeti.additiveClosure M).prop_of_iso ej
             ((TauCeti.additiveClosure M).prop_of_retract
@@ -1061,26 +1073,26 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
       exact (TauCeti.additiveClosure M).prop_of_iso eU.symm hU_addB
     have hQM : Subsingleton (Q ⟶ M) := (hMorth M (facClass_self k M)).2.2
     have hQ_addP : TauCeti.additiveClosure P Q := by
-      obtain ⟨r, F, hFind, _, ⟨eQ⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) Q).mp hUQ.2.2
+      obtain ⟨r, F, hFind, _, ⟨eQ⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) Q).mp hQ_basic
       have hFfin : ∀ i, FiniteDimensional k (F i) := fun i ↦
         finiteDimensional_of_retract_bg (k := k)
           { i := biproduct.ι F i ≫ eQ.inv, r := eQ.hom ≫ biproduct.π F i, retract := by simp }
       have hF_add : ∀ i, TauCeti.additiveClosure P (F i) := fun i ↦ by
         let retFi : Retract (F i) Q :=
           { i := biproduct.ι F i ≫ eQ.inv, r := eQ.hom ≫ biproduct.π F i, retract := by simp }
-        have : Projective Q := hUQ.1.1
+        have : Projective Q := hUQ_rig.1
         have hFiproj : Projective (F i) := Retract.projective retFi
         have hFiM : Subsingleton (F i ⟶ M) := ⟨fun a b ↦ by
           simpa [Category.assoc] using retFi.i ≫= hQM.elim (retFi.r ≫ a) (retFi.r ≫ b)⟩
         have hPFiproj : Projective (P ⊞ F i) := by
-          have : Projective P := hMP.1.1.1
+          have : Projective P := hMP_tilt.1.1
           refine ⟨fun {E Z} u e _ ↦ ?_⟩
           exact ⟨biprod.desc (Projective.factorThru (biprod.inl ≫ u) e)
               (Projective.factorThru (biprod.inr ≫ u) e), by
             apply biprod.hom_ext' <;> simp [Projective.factorThru_comp]⟩
         have hPFiM : Subsingleton (P ⊞ F i ⟶ M) := ⟨fun a b ↦ by
           apply biprod.hom_ext'
-          · exact hMP.1.1.2.2.elim _ _
+          · exact hMP_tilt.1.2.2.elim _ _
           · exact hFiM.elim _ _⟩
         have := hFfin i
         let : FiniteDimensional k (P ⊞ F i : ModuleCat.{u} Λ) :=
@@ -1091,16 +1103,16 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
           Module.Finite.of_restrictScalars_finite k Λ (P ⊞ F i : ModuleCat.{u} Λ)
         have hle : numIndecSummands M + numIndecSummands (P ⊞ F i) ≤
             numIndecSummands (ModuleCat.of Λ Λ) :=
-          numIndecSummands_add_le_regular_of_isTauRigidPair ⟨hPFiproj, hMP.1.1.2.1, hPFiM⟩
+          numIndecSummands_add_le_regular_of_isTauRigidPair ⟨hPFiproj, hMP_tilt.1.2.1, hPFiM⟩
         have hnum_eq : numIndecSummands (P ⊞ F i) = numIndecSummands P := by
           have hge : numIndecSummands P ≤ numIndecSummands (P ⊞ F i) :=
             numIndecSummands_le_of_retract (k := k)
               ⟨{ i := biprod.inl, r := biprod.fst, retract := by simp }⟩
-          have := hMP.1.2
+          have := hMP_tilt.2
           omega
         by_contra hnot
         obtain ⟨s, G, hGind, hGneq, ⟨eP⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) P).mp
-          hMP.2.2
+          hP_basic
         have hFi_neq : ∀ j : Fin s, ¬ Nonempty (G j ≅ F i) := fun j ⟨ej⟩ ↦
           hnot ((TauCeti.additiveClosure P).prop_of_iso ej
             ((TauCeti.additiveClosure P).prop_of_retract
@@ -1116,11 +1128,11 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
     have hXfin : FiniteDimensional k X := (finDimProp_iff k Λ X).mp hX.2
     obtain ⟨d, π, hπ⟩ := hX.1
     have hMsplit := (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M M).mp
-      hMP.1.1.2.1
+      hMP_tilt.1.2.1
     obtain ⟨m, ⟨rU⟩⟩ := TauCeti.additiveClosure_iff.mp hU_addM
     have hMtor : IsFinDimTorsionClass k Λ (facClass k M) :=
-      isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP.1.1.2.1
-    have hX_arU : Subsingleton (X ⟶ arTranslate k U) :=
+      isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP_tilt.1.2.1
+    have hX_arU : Subsingleton (X ⟶ arTranslate k k U) :=
       (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) U X).mpr fun Y hY ↦
         isExtOneSplit_of_retract rU.i rU.r rU.retract
           (isExtOneSplit_biproduct (fun _ : Fin m ↦ M) Y fun _ ↦
@@ -1132,7 +1144,7 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
       intro φ
       have hz_mid : rQ.r ≫ φ = 0 := by
         apply biproduct.hom_ext'; intro j
-        simpa [Category.assoc] using hMP.1.1.2.2.elim _ 0
+        simpa [Category.assoc] using hMP_tilt.1.2.2.elim _ 0
       calc φ = (rQ.i ≫ rQ.r) ≫ φ := by rw [rQ.retract, Category.id_comp]
         _ = rQ.i ≫ (rQ.r ≫ φ) := Category.assoc _ _ _
         _ = 0 := by rw [hz_mid, comp_zero]
@@ -1140,10 +1152,10 @@ theorem facClass_le_and_le_orth_iff_isDirectSummandPair
       apply biproduct.hom_ext; intro j
       exact hQM.elim _ _⟩
     have hQX : Subsingleton (Q ⟶ X) :=
-      subsingleton_hom_quotient_of_projective hUQ.1.1 π hQsum
+      subsingleton_hom_quotient_of_projective hUQ_rig.1 π hQsum
     exact ⟨⟨hXfin, hX_arU⟩, ⟨hXfin, hQX⟩⟩
 
-/-- **Maximal Torsion Class of a Basic $\tau$-Tilting Pair** (`\label{pro:tt-minmax}`):
+/-- **Maximal Torsion Class of a Basic $\tau$-Tilting Pair**:
 for every basic $\tau$-tilting pair `(M, P)` in `mod(Λ)`, `facClass k M = ⊥(τ M) ⊓ P⊥`. -/
 theorem facClass_eq_leftArOrthogonal_inf_rightProjOrthogonal
     {M P : ModuleCat.{u} Λ} [FiniteDimensional k M] [FiniteDimensional k P]
@@ -1157,12 +1169,14 @@ theorem facClass_eq_leftArOrthogonal_inf_rightProjOrthogonal
   let : Module.Finite Λ M := Module.Finite.of_restrictScalars_finite k Λ M
   let : IsArtinian Λ M := isArtinian_of_tower k inferInstance
   let : IsArtinian Λ P := isArtinian_of_tower k inferInstance
-  have hMP_rigid : IsBasicTauRigidPair k M P := ⟨hMP.1.1, hMP.2.1, hMP.2.2⟩
+  obtain ⟨hMP_tilt, hM_basic, hP_basic⟩ := (isBasicTauTiltingPair_iff k M P).mp hMP
+  have hMP_rigid : IsBasicTauRigidPair k M P :=
+    (isBasicTauRigidPair_iff k M P).mpr ⟨hMP_tilt.1, hM_basic, hP_basic⟩
   have hle1 : facClass k M ≤ leftArOrthogonal k M ⊓ rightProjOrthogonal k P :=
     ((facClass_le_and_le_orth_iff_isDirectSummandPair hMP_rigid hMP).mpr
       ⟨⟨Retract.refl M⟩, ⟨Retract.refl P⟩⟩).2
   have hff : IsFunctoriallyFiniteTorsionClass k (leftArOrthogonal k M ⊓ rightProjOrthogonal k P) :=
-    isFunctoriallyFiniteTorsionClass_leftArOrthogonal_inf_rightProjOrthogonal hMP.1.1
+    isFunctoriallyFiniteTorsionClass_leftArOrthogonal_inf_rightProjOrthogonal hMP_tilt.1
   obtain ⟨M', P', hM'fin, hP'fin, hMP', hWeq⟩ :=
     exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass hff
   have : FiniteDimensional k M' := hM'fin
@@ -1170,6 +1184,7 @@ theorem facClass_eq_leftArOrthogonal_inf_rightProjOrthogonal
   let : Module.Finite Λ M' := Module.Finite.of_restrictScalars_finite k Λ M'
   let : IsArtinian Λ M' := isArtinian_of_tower k inferInstance
   let : IsArtinian Λ P' := isArtinian_of_tower k inferInstance
+  obtain ⟨hMP'_tilt, hM'_basic, -⟩ := (isBasicTauTiltingPair_iff k M' P').mp hMP'
   have hle_chain : facClass k M ≤ facClass k M' ∧
       facClass k M' ≤ leftArOrthogonal k M ⊓ rightProjOrthogonal k P :=
     ⟨hWeq ▸ hle1, hWeq ▸ le_rfl⟩
@@ -1180,11 +1195,11 @@ theorem facClass_eq_leftArOrthogonal_inf_rightProjOrthogonal
   have hP_le : numIndecSummands P ≤ numIndecSummands P' :=
     numIndecSummands_le_of_retract (k := k) ⟨rP⟩
   have hM_eq : numIndecSummands M = numIndecSummands M' := by
-    have := hMP.1.2; have := hMP'.1.2; omega
+    have := hMP_tilt.2; have := hMP'_tilt.2; omega
   have hM'_add : TauCeti.additiveClosure M M' := by
-    obtain ⟨r, F, hFind, hFneq, ⟨eM⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) M).mp hMP.2.1
+    obtain ⟨r, F, hFind, hFneq, ⟨eM⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) M).mp hM_basic
     obtain ⟨s, G, hGind, hGneq, ⟨eM'⟩⟩ :=
-      (isBasicModule_iff_exists_biproduct (k := k) M').mp hMP'.2.1
+      (isBasicModule_iff_exists_biproduct (k := k) M').mp hM'_basic
     have hFfin : ∀ i, FiniteDimensional k (F i) := fun i ↦
       finiteDimensional_of_retract_bg (k := k)
         { i := biproduct.ι F i ≫ eM.inv, r := eM.hom ≫ biproduct.π F i, retract := by simp }

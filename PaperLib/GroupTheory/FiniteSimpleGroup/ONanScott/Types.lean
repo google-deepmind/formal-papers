@@ -166,28 +166,28 @@ variable (R V) in
 `Multiplicative V`. -/
 def semidirectSubgroupBotMulEquiv :
     semidirectSubgroup (⊥ : Subgroup (LinearMap.GeneralLinearGroup R V)) ≃* Multiplicative V where
-  toFun g := Multiplicative.ofAdd g.1.translation
+  toFun g := Multiplicative.ofAdd g.val.translation
   invFun v := ⟨⟨Multiplicative.toAdd v, 1⟩, Subgroup.mem_bot.mpr rfl⟩
   left_inv g := by
     ext : 1
-    exact AffineGeneralLinearGroup.ext rfl (Subgroup.mem_bot.mp g.2).symm
+    exact AffineGeneralLinearGroup.ext rfl (Subgroup.mem_bot.mp g.property).symm
   right_inv _ := rfl
   map_mul' g₁ g₂ := by
-    have h1 : g₁.1.linear = 1 := Subgroup.mem_bot.mp g₁.2
+    have h1 : g₁.val.linear = 1 := Subgroup.mem_bot.mp g₁.property
     simp only [Subgroup.coe_mul, mul_translation, h1, one_smul, ofAdd_add]
 
 /-- Evaluation of `semidirectSubgroupBotMulEquiv R V` at an element of `semidirectSubgroup ⊥`. -/
 @[simp, grind =] lemma semidirectSubgroupBotMulEquiv_apply
     (g : semidirectSubgroup (⊥ : Subgroup (LinearMap.GeneralLinearGroup R V))) :
-    semidirectSubgroupBotMulEquiv R V g = Multiplicative.ofAdd g.1.translation := rfl
+    semidirectSubgroupBotMulEquiv R V g = Multiplicative.ofAdd g.val.translation := rfl
 
 /-- Translation component of `(semidirectSubgroupBotMulEquiv R V).symm v`. -/
 @[simp, grind =] lemma semidirectSubgroupBotMulEquiv_symm_translation (v : Multiplicative V) :
-    ((semidirectSubgroupBotMulEquiv R V).symm v).1.translation = Multiplicative.toAdd v := rfl
+    ((semidirectSubgroupBotMulEquiv R V).symm v).val.translation = Multiplicative.toAdd v := rfl
 
 /-- Linear component of `(semidirectSubgroupBotMulEquiv R V).symm v`. -/
 @[simp, grind =] lemma semidirectSubgroupBotMulEquiv_symm_linear (v : Multiplicative V) :
-    ((semidirectSubgroupBotMulEquiv R V).symm v).1.linear = 1 := rfl
+    ((semidirectSubgroupBotMulEquiv R V).symm v).val.linear = 1 := rfl
 
 /-- A subgroup $G_0 \le \mathrm{GL}_R(V)$ acts irreducibly on a nontrivial $R$-module $V$ if the
 only $G_0$-invariant $R$-submodules of $V$ are $\bot$ and $\top$. -/
@@ -263,20 +263,23 @@ theorem twistedWreathBase_def (φ : Q →* MulAut T) :
 
 /-- Left-shift automorphism $(x \cdot f)(p) = f(x^{-1} p)$ of `twistedWreathBase φ`. -/
 def twistedWreathShiftEquiv (φ : Q →* MulAut T) (x : P) : MulAut (twistedWreathBase φ) where
-  toFun f := ⟨fun p ↦ f.1 (x⁻¹ * p), fun p q ↦ by simpa only [mul_assoc] using f.2 (x⁻¹ * p) q⟩
-  invFun f := ⟨fun p ↦ f.1 (x * p), fun p q ↦ by simpa only [mul_assoc] using f.2 (x * p) q⟩
-  left_inv f := Subtype.ext (funext fun p ↦ congrArg f.1 (inv_mul_cancel_left x p))
-  right_inv f := Subtype.ext (funext fun p ↦ congrArg f.1 (mul_inv_cancel_left x p))
+  toFun f := ⟨fun p ↦ f.val (x⁻¹ * p), (mem_twistedWreathBase_iff φ).mpr fun p q ↦ by
+    simpa only [mul_assoc] using (mem_twistedWreathBase_iff φ).mp f.property (x⁻¹ * p) q⟩
+  invFun f := ⟨fun p ↦ f.val (x * p), (mem_twistedWreathBase_iff φ).mpr fun p q ↦ by
+    simpa only [mul_assoc] using (mem_twistedWreathBase_iff φ).mp f.property (x * p) q⟩
+  left_inv f := Subtype.ext (funext fun p ↦ congrArg f.val (inv_mul_cancel_left x p))
+  right_inv f := Subtype.ext (funext fun p ↦ congrArg f.val (mul_inv_cancel_left x p))
   map_mul' _ _ := rfl
 
 /-- Coordinate evaluation of `twistedWreathShiftEquiv φ x f`. -/
 @[simp, grind =] lemma twistedWreathShiftEquiv_apply (φ : Q →* MulAut T) (x : P)
-    (f : twistedWreathBase φ) (p : P) : (twistedWreathShiftEquiv φ x f).1 p = f.1 (x⁻¹ * p) := rfl
+    (f : twistedWreathBase φ) (p : P) : (twistedWreathShiftEquiv φ x f).val p =
+        f.val (x⁻¹ * p) := rfl
 
 /-- Coordinate evaluation of `(twistedWreathShiftEquiv φ x).symm f`. -/
 @[simp, grind =] lemma twistedWreathShiftEquiv_symm_apply (φ : Q →* MulAut T) (x : P)
     (f : twistedWreathBase φ) (p : P) :
-    ((twistedWreathShiftEquiv φ x).symm f).1 p = f.1 (x * p) := rfl
+    ((twistedWreathShiftEquiv φ x).symm f).val p = f.val (x * p) := rfl
 
 /-- Left-shift conjugation action $(x \cdot f)(p) = f(x^{-1} p)$ of $P$ on `twistedWreathBase φ`. -/
 def twistedWreathConj (φ : Q →* MulAut T) : P →* MulAut (twistedWreathBase φ) where
@@ -292,7 +295,7 @@ theorem twistedWreathConj_def (φ : Q →* MulAut T) (x : P) :
 
 /-- Coordinate evaluation of `twistedWreathConj φ x f`. -/
 @[simp, grind =] lemma twistedWreathConj_apply (φ : Q →* MulAut T) (x : P)
-    (f : twistedWreathBase φ) (p : P) : (twistedWreathConj φ x f).1 p = f.1 (x⁻¹ * p) := rfl
+    (f : twistedWreathBase φ) (p : P) : (twistedWreathConj φ x f).val p = f.val (x⁻¹ * p) := rfl
 
 /-- B. H. Neumann's twisted wreath product $T \;\mathrm{twr}_\varphi\; P =
 B_\varphi \rtimes P$. -/
@@ -469,7 +472,7 @@ def IsSimpleDiagonal : Prop :=
         IsPreprimitive act.range (Fin k) ∧
         (∀ (g : G) (b : Subgroup.socle G) (i : Fin k), (∀ j ≠ i, e b j = 1) →
           ∀ j ≠ act g i,
-            e ⟨g * b.1 * g⁻¹, Subgroup.instNormalSocle.conj_mem b.1 b.2 g⟩ j = 1) ∧
+            e ⟨g * b.val * g⁻¹, Subgroup.instNormalSocle.conj_mem b.val b.property g⟩ j = 1) ∧
         ∀ ω : Ω, ∃ α : Fin k → MulAut T, ∀ b : Subgroup.socle G,
           (b : G) ∈ stabilizer G ω ↔ ∃ t : T, ∀ i : Fin k, e b i = α i t
 
@@ -483,7 +486,7 @@ def IsSimpleDiagonal : Prop :=
             IsPreprimitive act.range (Fin k) ∧
             (∀ (g : G) (b : Subgroup.socle G) (i : Fin k), (∀ j ≠ i, e b j = 1) →
               ∀ j ≠ act g i,
-                e ⟨g * b.1 * g⁻¹, Subgroup.instNormalSocle.conj_mem b.1 b.2 g⟩ j = 1) ∧
+                e ⟨g * b.val * g⁻¹, Subgroup.instNormalSocle.conj_mem b.val b.property g⟩ j = 1) ∧
             ∀ ω : Ω, ∃ α : Fin k → MulAut T, ∀ b : Subgroup.socle G,
               (b : G) ∈ stabilizer G ω ↔ ∃ t : T, ∀ i : Fin k, e b i = α i t := Iff.rfl
 
@@ -557,7 +560,7 @@ def IsOfONanScottType (t : ONanScottType) (G Ω : Type*) [Group G] [MulAction G 
           ∃ (eG : G ≃* G') (eΩ : Ω ≃ (Fin m → Fin d)),
             (∀ (g : G) (ω : Ω), eΩ (g • ω) = eG g • eΩ ω) ∧
             ∀ g : G, g ∈ Subgroup.socle G ↔
-              (eG g).1.right = 1 ∧ ∀ i : Fin m, (eG g).1.left i ∈ Subgroup.socle H
+              (eG g).val.right = 1 ∧ ∀ i : Fin m, (eG g).val.left i ∈ Subgroup.socle H
   | .holomorphSimple => IsHolomorphSimple G Ω
   | .holomorphCompound =>
       ∃ (m d : ℕ) (T M N : Subgroup G) (H : Subgroup (Equiv.Perm (Fin d)))
@@ -578,7 +581,7 @@ def IsOfONanScottType (t : ONanScottType) (G Ω : Type*) [Group G] [MulAction G 
           ∃ (eG : G ≃* G') (eΩ : Ω ≃ (Fin k → Fin d)),
             (∀ (g : G) (ω : Ω), eΩ (g • ω) = eG g • eΩ ω) ∧
             ∀ g : G, g ∈ Subgroup.socle G ↔
-              (eG g).1.right = 1 ∧ ∀ i : Fin k, (eG g).1.left i ∈ Subgroup.socle H
+              (eG g).val.right = 1 ∧ ∀ i : Fin k, (eG g).val.left i ∈ Subgroup.socle H
   | .twistedWreath =>
       PaperLib.Subgroup.IsMinimalNormal (Subgroup.socle G) ∧ IsRegular (Subgroup.socle G) Ω ∧
         ∃ (k : ℕ) (T : Subgroup G) (P : Subgroup G) (act : P →* Equiv.Perm (Fin k)),
@@ -616,7 +619,7 @@ variable (G Ω : Type*) [Group G] [MulAction G Ω]
           ∃ (eG : G ≃* G') (eΩ : Ω ≃ (Fin m → Fin d)),
             (∀ (g : G) (ω : Ω), eΩ (g • ω) = eG g • eΩ ω) ∧
             ∀ g : G, g ∈ Subgroup.socle G ↔
-              (eG g).1.right = 1 ∧ ∀ i : Fin m, (eG g).1.left i ∈ Subgroup.socle H := Iff.rfl
+              (eG g).val.right = 1 ∧ ∀ i : Fin m, (eG g).val.left i ∈ Subgroup.socle H := Iff.rfl
 
 /-- Reduction of `IsOfONanScottType .holomorphSimple G Ω` to `IsHolomorphSimple G Ω`. -/
 @[simp, grind =] lemma isOfONanScottType_holomorphSimple_iff :
@@ -646,7 +649,7 @@ variable (G Ω : Type*) [Group G] [MulAction G Ω]
           ∃ (eG : G ≃* G') (eΩ : Ω ≃ (Fin k → Fin d)),
             (∀ (g : G) (ω : Ω), eΩ (g • ω) = eG g • eΩ ω) ∧
             ∀ g : G, g ∈ Subgroup.socle G ↔
-              (eG g).1.right = 1 ∧ ∀ i : Fin k, (eG g).1.left i ∈ Subgroup.socle H := Iff.rfl
+              (eG g).val.right = 1 ∧ ∀ i : Fin k, (eG g).val.left i ∈ Subgroup.socle H := Iff.rfl
 
 /-- Unfolding of `IsOfONanScottType .twistedWreath G Ω`. -/
 @[grind =] lemma isOfONanScottType_twistedWreath_iff :

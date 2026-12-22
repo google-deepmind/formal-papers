@@ -30,12 +30,16 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
    exact equivalence `V.IsInsphere t B ↔ U.IsCircumsphere t (π / 2 - B)`, yielding `β + B = π / 2`
    and `O_u = I_v`.
 3. **Canonical involutive polar construction and insphere existence/uniqueness**
-   (`SphericalSimplex.IsNondegenerate.polar`, `SphericalSimplex.MutuallyPolar.eq_polar`,
+   (`SphericalSimplex.IsNondegenerate.dualVec`, `SphericalSimplex.IsNondegenerate.polarSimplex`,
+   `SphericalSimplex.MutuallyPolar.eq_polarSimplex`,
+   `SphericalSimplex.IsNondegenerate.polarSimplex_polarSimplex`,
+   `SphericalSimplex.IsNondegenerate.polar`, `SphericalSimplex.MutuallyPolar.eq_polar`,
    `SphericalSimplex.IsNondegenerate.polar_polar`,
    `SphericalSimplex.IsNondegenerate.existsUnique_isInsphere`,
    `SphericalSimplex.IsNondegenerate.incenter`, `SphericalSimplex.IsNondegenerate.inradius`):
-   Riesz-dual construction of the unique polar spherical simplex for `2 ≤ n`, involutivity, and
-   existence and uniqueness of the inscribed sphere.
+   Riesz-dual construction of dual basis vectors `dualVec` and the unique polar spherical simplex
+   `polarSimplex` for all `n : ℕ`, involutivity, specialization `polar` for `2 ≤ n`, and existence
+   and uniqueness of the inscribed sphere.
 4. **Orthonormal and equatorial benchmark witnesses**
    (`stdOrthonormalSphericalSimplex`, `equatorialSphericalSimplexFinThree`):
    closed-form self-polarity, circumsphere, and insphere of the standard orthonormal simplex in
@@ -45,8 +49,12 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 ## Main definitions (in namespace `InnerProductGeometry`)
 
+* `SphericalSimplex.IsNondegenerate.dualVec`: Riesz-dual basis vectors of a nondegenerate
+  `n`-vertex spherical simplex in `EuclideanSpace ℝ (Fin n)` (all `n : ℕ`).
+* `SphericalSimplex.IsNondegenerate.polarSimplex`: canonical polar spherical simplex of a
+  nondegenerate `n`-vertex spherical simplex in `EuclideanSpace ℝ (Fin n)` (all `n : ℕ`).
 * `SphericalSimplex.IsNondegenerate.polar`: canonical polar spherical simplex of a nondegenerate
-  `n`-vertex spherical simplex in `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`).
+  `n`-vertex spherical simplex in `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`), equal to `polarSimplex`.
 * `SphericalSimplex.IsNondegenerate.incenter`, `SphericalSimplex.IsNondegenerate.inradius`: unique
   incenter and intrinsic inradius of a nondegenerate `n`-vertex spherical simplex (`2 ≤ n`).
 * `stdOrthonormalSphericalSimplex`: self-polar standard orthonormal `n`-vertex spherical simplex in
@@ -70,7 +78,18 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `SphericalSimplex.MutuallyPolar.isCircumsphere_iff_isInsphere`,
   `SphericalSimplex.MutuallyPolar.circumradius_add_inradius_eq_pi_div_two_and_center_eq`:
   Satô's circumsphere–insphere duality and complementarity identity.
-* `SphericalSimplex.IsNondegenerate.polar_def`,
+* `SphericalSimplex.IsNondegenerate.dualVec_def`,
+  `SphericalSimplex.IsNondegenerate.inner_vertices_dualVec`,
+  `SphericalSimplex.IsNondegenerate.norm_dualVec_pos`,
+  `SphericalSimplex.IsNondegenerate.dualVec_unique`,
+  `SphericalSimplex.IsNondegenerate.eq_sum_inner_dualVec_smul`,
+  `SphericalSimplex.IsNondegenerate.polarSimplex_vertices_apply`,
+  `SphericalSimplex.IsNondegenerate.mutuallyPolar_polarSimplex`,
+  `SphericalSimplex.IsNondegenerate.isNondegenerate_polarSimplex`,
+  `SphericalSimplex.MutuallyPolar.eq_polarSimplex`,
+  `SphericalSimplex.IsNondegenerate.polarSimplex_polarSimplex`,
+  `SphericalSimplex.IsNondegenerate.polarSimplex_antipodal`,
+  `SphericalSimplex.IsNondegenerate.polar_def`,
   `SphericalSimplex.IsNondegenerate.mutuallyPolar_polar`,
   `SphericalSimplex.IsNondegenerate.isNondegenerate_polar`,
   `SphericalSimplex.MutuallyPolar.eq_polar`, `SphericalSimplex.IsNondegenerate.polar_polar`,
@@ -79,7 +98,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `SphericalSimplex.IsNondegenerate.incenter_def`, `SphericalSimplex.IsNondegenerate.inradius_def`,
   `SphericalSimplex.IsNondegenerate.isInsphere_incenter`,
   `SphericalSimplex.IsInsphere.eq_incenter`, `SphericalSimplex.IsInsphere.eq_inradius`:
-  uniqueness and involutivity of polarity, and existence and uniqueness of the insphere.
+  dual basis expansions, all-dimension polarity, uniqueness and involutivity of polarity, and
+  existence and uniqueness of the insphere.
 * `stdOrthonormalSphericalSimplex_def`, `stdOrthonormalSphericalSimplex_vertices_apply`,
   `mutuallyPolar_stdOrthonormalSphericalSimplex`, `isNondegenerate_stdOrthonormalSphericalSimplex`,
   `isCircumsphere_stdOrthonormalSphericalSimplex`, `isInsphere_stdOrthonormalSphericalSimplex`,
@@ -100,6 +120,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*, 2nd ed., Encyclopedia of Mathematics
   and its Applications **151**, Cambridge University Press, Cambridge, 2014,
   `doi:10.1017/cbo9781139003858`, `ISBN 978-1-107-60101-7`.
+* Sergei Drozdov, *Egan conjecture holds*, arXiv:2310.10816 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -377,111 +399,127 @@ theorem MutuallyPolar.circumradius_add_inradius_eq_pi_div_two_and_center_eq
 
 /-! ### 3. Unique Polar Construction and Insphere Existence -/
 
-private lemma inner_vertices_toDual_coord {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
-    (hU : U.IsNondegenerate) (i j : Fin n) :
-    ⟪U.vertices i, (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-      (hU.basis.coord j).toContinuousLinearMap⟫_ℝ = if i = j then 1 else 0 := by
-  rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
-  change hU.basis.coord j (U.vertices i) = if i = j then 1 else 0
-  rw [← hU.basis_apply, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-    eq_comm]
+/-- The `i`-th dual basis vector of a nondegenerate `n`-vertex spherical simplex `U` in
+`EuclideanSpace ℝ (Fin n)`, defined as the Riesz representative of the dual coordinate functional
+`hU.basis.coord i`. -/
+@[expose]
+noncomputable def IsNondegenerate.dualVec {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hU : U.IsNondegenerate) (i : Fin n) : EuclideanSpace ℝ (Fin n) :=
+  (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
+    (hU.basis.coord i).toContinuousLinearMap
 
-private lemma norm_toDual_coord_pos {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+/-- Definitional unfolding of `SphericalSimplex.IsNondegenerate.dualVec`. -/
+theorem IsNondegenerate.dualVec_def {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
     (hU : U.IsNondegenerate) (i : Fin n) :
-    0 < ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-      (hU.basis.coord i).toContinuousLinearMap‖ := by
+    hU.dualVec i =
+      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
+        (hU.basis.coord i).toContinuousLinearMap := rfl
+
+/-- Biorthogonality of `U.vertices` and `hU.dualVec`: `⟪U.vertices i, hU.dualVec j⟫_ℝ = δᵢⱼ`. -/
+theorem IsNondegenerate.inner_vertices_dualVec {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hU : U.IsNondegenerate) (i j : Fin n) :
+    ⟪U.vertices i, hU.dualVec j⟫_ℝ = if i = j then 1 else 0 := by
+  rw [dualVec_def, real_inner_comm, InnerProductSpace.toDual_symm_apply]
+  change hU.basis.coord j (U.vertices i) = if i = j then 1 else 0
+  rw [← hU.basis_apply, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
+
+/-- Every dual basis vector `hU.dualVec i` has strictly positive norm. -/
+theorem IsNondegenerate.norm_dualVec_pos {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hU : U.IsNondegenerate) (i : Fin n) : 0 < ‖hU.dualVec i‖ := by
   refine norm_pos_iff.mpr fun h0 ↦ ?_
-  have h1 := inner_vertices_toDual_coord hU i i
+  have h1 := hU.inner_vertices_dualVec i i
   rw [h0, inner_zero_right] at h1
   simp at h1
 
-/-- The canonical polar spherical simplex of a nondegenerate $n$-vertex spherical simplex `U` in
-`EuclideanSpace ℝ (Fin n)` (`2 ≤ n`), constructed by normalizing the Riesz representatives of the
-dual basis coordinate functionals of `U`. -/
+/-- Uniqueness of the dual basis vector `hU.dualVec j`: any vector pairing to `δᵢⱼ` with
+`U.vertices i` coincides with `hU.dualVec j`. -/
+theorem IsNondegenerate.dualVec_unique {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hU : U.IsNondegenerate) {j : Fin n} {x : EuclideanSpace ℝ (Fin n)}
+    (hx : ∀ i, ⟪U.vertices i, x⟫_ℝ = if i = j then 1 else 0) :
+    x = hU.dualVec j := by
+  apply ext_inner_left ℝ; intro y
+  rw [← hU.basis.sum_repr y, sum_inner, sum_inner]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [real_inner_smul_left, real_inner_smul_left, hU.basis_apply, hx i,
+    hU.inner_vertices_dualVec i j]
+
+/-- Coordinate expansion of any `x : EuclideanSpace ℝ (Fin n)` along `U.vertices` using
+`hU.dualVec`. -/
+theorem IsNondegenerate.eq_sum_inner_dualVec_smul
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    x = ∑ i, ⟪x, hU.dualVec i⟫_ℝ • U.vertices i := by
+  conv_lhs => rw [← hU.basis.sum_repr x]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hU.basis_apply]
+  congr 1
+  conv_rhs => rw [← hU.basis.sum_repr x]
+  rw [sum_inner, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+  · rw [real_inner_smul_left, hU.basis_apply, hU.inner_vertices_dualVec]
+    simp
+  · intro j _ hji
+    rw [real_inner_smul_left, hU.basis_apply, hU.inner_vertices_dualVec]
+    simp [hji]
+
+/-- The canonical polar spherical simplex of a nondegenerate `n`-vertex spherical simplex `U` in
+`EuclideanSpace ℝ (Fin n)`, defined for all `n : ℕ` by normalizing `hU.dualVec i`. -/
 @[expose]
-noncomputable def IsNondegenerate.polar {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
-    (hn : 2 ≤ n) (hU : U.IsNondegenerate) : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n :=
-  let : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (Nat.zero_lt_of_lt hn)
-  let b := basisOfLinearIndependentOfCardEqFinrank (isNondegenerate_iff.mp hU)
-    (by rw [Fintype.card_fin, finrank_euclideanSpace_fin])
-  have hb_eq : b = hU.basis := by
-    ext k
-    rw [coe_basisOfLinearIndependentOfCardEqFinrank, hU.basis_apply]
-  { vertices i :=
-      ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-        (b.coord i).toContinuousLinearMap‖⁻¹ •
-      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-        (b.coord i).toContinuousLinearMap
-    norm_vertices i := by
-      rw [hb_eq]
-      have hpos := norm_toDual_coord_pos hU i
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le), inv_mul_cancel₀ hpos.ne']
-    injective_vertices i j hij := by
-      dsimp only at hij
-      rw [hb_eq] at hij
-      by_contra hne
-      have hpos : 0 < ⟪U.vertices i,
-          ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-            (hU.basis.coord i).toContinuousLinearMap‖⁻¹ •
-          (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-            (hU.basis.coord i).toContinuousLinearMap⟫_ℝ := by
-        rw [real_inner_smul_right, inner_vertices_toDual_coord]
-        simp only [↓reduceIte, mul_one]
-        exact inv_pos.mpr (norm_toDual_coord_pos hU i)
-      have hzero : ⟪U.vertices i,
-          ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-            (hU.basis.coord j).toContinuousLinearMap‖⁻¹ •
-          (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-            (hU.basis.coord j).toContinuousLinearMap⟫_ℝ = 0 := by
-        rw [real_inner_smul_right, inner_vertices_toDual_coord]
-        simp [hne]
-      rw [hij] at hpos
-      exact hpos.ne' hzero }
+noncomputable def IsNondegenerate.polarSimplex
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate) :
+    SphericalSimplex (EuclideanSpace ℝ (Fin n)) n where
+  vertices i := ‖hU.dualVec i‖⁻¹ • hU.dualVec i
+  norm_vertices i := by
+    have hpos := hU.norm_dualVec_pos i
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le), inv_mul_cancel₀ hpos.ne']
+  injective_vertices i j hij := by
+    dsimp only at hij
+    by_contra hne
+    have hpos : 0 < ⟪U.vertices i, ‖hU.dualVec i‖⁻¹ • hU.dualVec i⟫_ℝ := by
+      rw [real_inner_smul_right, hU.inner_vertices_dualVec]
+      simp only [↓reduceIte, mul_one]
+      exact inv_pos.mpr (hU.norm_dualVec_pos i)
+    have hzero : ⟪U.vertices i, ‖hU.dualVec j‖⁻¹ • hU.dualVec j⟫_ℝ = 0 := by
+      rw [real_inner_smul_right, hU.inner_vertices_dualVec]
+      simp [hne]
+    rw [hij] at hpos
+    exact hpos.ne' hzero
 
-/-- Characterization of the vertices of `SphericalSimplex.IsNondegenerate.polar` in terms of
-`hU.basis.coord`. -/
-theorem IsNondegenerate.polar_def {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
-    (hn : 2 ≤ n) (hU : U.IsNondegenerate) (i : Fin n) :
-    (hU.polar hn).vertices i =
-      ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-        (hU.basis.coord i).toContinuousLinearMap‖⁻¹ •
-      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
-        (hU.basis.coord i).toContinuousLinearMap := by
-  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (Nat.zero_lt_of_lt hn)
-  have hb_eq : basisOfLinearIndependentOfCardEqFinrank (isNondegenerate_iff.mp hU)
-      (by rw [Fintype.card_fin, finrank_euclideanSpace_fin]) = hU.basis := by
-    ext k
-    rw [coe_basisOfLinearIndependentOfCardEqFinrank, hU.basis_apply]
-  dsimp only [polar]
-  rw [hb_eq]
+/-- Vertex evaluation for `SphericalSimplex.IsNondegenerate.polarSimplex`. -/
+@[simp, grind =]
+theorem IsNondegenerate.polarSimplex_vertices_apply
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate) (i : Fin n) :
+    hU.polarSimplex.vertices i = ‖hU.dualVec i‖⁻¹ • hU.dualVec i := rfl
 
-/-- Every nondegenerate spherical simplex `U` in `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`) is mutually
-polar to `hU.polar hn`. -/
-theorem IsNondegenerate.mutuallyPolar_polar {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
-    (hn : 2 ≤ n) (hU : U.IsNondegenerate) : U.MutuallyPolar (hU.polar hn) := by
+/-- Every nondegenerate spherical simplex `U` in `EuclideanSpace ℝ (Fin n)` is mutually polar to
+`hU.polarSimplex`. -/
+theorem IsNondegenerate.mutuallyPolar_polarSimplex
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate) :
+    U.MutuallyPolar hU.polarSimplex := by
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · rw [polar_def, real_inner_smul_right, inner_vertices_toDual_coord]
+  · rw [polarSimplex_vertices_apply, real_inner_smul_right, hU.inner_vertices_dualVec]
     simp [hij]
-  · rw [polar_def, real_inner_smul_right, inner_vertices_toDual_coord]
+  · rw [polarSimplex_vertices_apply, real_inner_smul_right, hU.inner_vertices_dualVec]
     simp only [↓reduceIte, mul_one]
-    exact inv_pos.mpr (norm_toDual_coord_pos hU i)
+    exact inv_pos.mpr (hU.norm_dualVec_pos i)
 
-/-- The polar spherical simplex `hU.polar hn` is itself nondegenerate. -/
-theorem IsNondegenerate.isNondegenerate_polar {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
-    (hn : 2 ≤ n) (hU : U.IsNondegenerate) : (hU.polar hn).IsNondegenerate :=
-  (hU.mutuallyPolar_polar hn).isNondegenerate_right
+/-- The polar spherical simplex `hU.polarSimplex` is itself nondegenerate. -/
+theorem IsNondegenerate.isNondegenerate_polarSimplex
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate) :
+    hU.polarSimplex.IsNondegenerate :=
+  hU.mutuallyPolar_polarSimplex.isNondegenerate_right
 
-/-- **Uniqueness of the polar simplex**: any spherical simplex `V` in `EuclideanSpace ℝ (Fin n)`
-(`2 ≤ n`) mutually polar to `U` coincides with `hU.polar hn`. -/
-theorem MutuallyPolar.eq_polar {U V : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
-    (hpol : U.MutuallyPolar V) (hn : 2 ≤ n)
-    (hU : U.IsNondegenerate := hpol.isNondegenerate_left) : V = hU.polar hn := by
-  have hpol₀ : U.MutuallyPolar (hU.polar hn) := hU.mutuallyPolar_polar hn
+/-- Uniqueness of the polar simplex for all `n : ℕ`: any spherical simplex `V` mutually polar to
+`U` coincides with `hU.polarSimplex`. -/
+theorem MutuallyPolar.eq_polarSimplex {U V : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hpol : U.MutuallyPolar V) (hU : U.IsNondegenerate := hpol.isNondegenerate_left) :
+    V = hU.polarSimplex := by
+  have hpol₀ : U.MutuallyPolar hU.polarSimplex := hU.mutuallyPolar_polarSimplex
   apply SphericalSimplex.ext
   funext i
   -- Step 1: check `c₂ • v₁ - c₁ • v₂` is orthogonal to every basis vector `U.vertices k`.
   set v₁ := V.vertices i
-  set v₂ := (hU.polar hn).vertices i
+  set v₂ := hU.polarSimplex.vertices i
   set c₁ := ⟪U.vertices i, v₁⟫_ℝ
   set c₂ := ⟪U.vertices i, v₂⟫_ℝ
   have hc₁ : 0 < c₁ := hpol.inner_pos i
@@ -501,10 +539,64 @@ theorem MutuallyPolar.eq_polar {U V : SphericalSimplex (EuclideanSpace ℝ (Fin 
   -- Step 2: equate norms to deduce `c₂ = c₁` and cancel the nonzero scalar `c₁`.
   have hceq : c₂ = c₁ := by
     have hnorm := congrArg norm hsmul
-    rwa [norm_smul, norm_smul, V.norm_vertices_apply, (hU.polar hn).norm_vertices_apply,
+    rwa [norm_smul, norm_smul, V.norm_vertices_apply, hU.polarSimplex.norm_vertices_apply,
       mul_one, mul_one, Real.norm_of_nonneg hc₂.le, Real.norm_of_nonneg hc₁.le] at hnorm
   rw [hceq] at hsmul
   exact smul_right_injective _ hc₁.ne' hsmul
+
+/-- Involutivity of `SphericalSimplex.IsNondegenerate.polarSimplex` for all `n : ℕ`. -/
+@[simp]
+theorem IsNondegenerate.polarSimplex_polarSimplex
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate)
+    (hUpol : hU.polarSimplex.IsNondegenerate := hU.isNondegenerate_polarSimplex) :
+    hUpol.polarSimplex = U :=
+  (hU.mutuallyPolar_polarSimplex.symm.eq_polarSimplex hUpol).symm
+
+/-- Taking `polarSimplex` commutes with the antipodal involution. -/
+theorem IsNondegenerate.polarSimplex_antipodal
+    {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n} (hU : U.IsNondegenerate)
+    (hUant : U.antipodal.IsNondegenerate :=
+      (SphericalSimplex.isNondegenerate_antipodal_iff U).mpr hU) :
+    hUant.polarSimplex = hU.polarSimplex.antipodal := by
+  refine ((SphericalSimplex.mutuallyPolar_antipodal_iff U hU.polarSimplex).mpr
+    hU.mutuallyPolar_polarSimplex).eq_polarSimplex hUant |>.symm
+
+/-- The canonical polar spherical simplex of a nondegenerate $n$-vertex spherical simplex `U` in
+`EuclideanSpace ℝ (Fin n)` (`2 ≤ n`), constructed by normalizing the Riesz representatives of the
+dual basis coordinate functionals of `U`. -/
+@[expose]
+noncomputable def IsNondegenerate.polar {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hn : 2 ≤ n) (hU : U.IsNondegenerate) : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n :=
+  let _ := hn
+  hU.polarSimplex
+
+/-- Characterization of the vertices of `SphericalSimplex.IsNondegenerate.polar` in terms of
+`hU.basis.coord`. -/
+theorem IsNondegenerate.polar_def {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hn : 2 ≤ n) (hU : U.IsNondegenerate) (i : Fin n) :
+    (hU.polar hn).vertices i =
+      ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
+        (hU.basis.coord i).toContinuousLinearMap‖⁻¹ •
+      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
+        (hU.basis.coord i).toContinuousLinearMap := rfl
+
+/-- Every nondegenerate spherical simplex `U` in `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`) is mutually
+polar to `hU.polar hn`. -/
+theorem IsNondegenerate.mutuallyPolar_polar {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hn : 2 ≤ n) (hU : U.IsNondegenerate) : U.MutuallyPolar (hU.polar hn) :=
+  hU.mutuallyPolar_polarSimplex
+
+/-- The polar spherical simplex `hU.polar hn` is itself nondegenerate. -/
+theorem IsNondegenerate.isNondegenerate_polar {U : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hn : 2 ≤ n) (hU : U.IsNondegenerate) : (hU.polar hn).IsNondegenerate :=
+  hU.isNondegenerate_polarSimplex
+
+/-- **Uniqueness of the polar simplex**: any spherical simplex `V` in `EuclideanSpace ℝ (Fin n)`
+(`2 ≤ n`) mutually polar to `U` coincides with `hU.polar hn`. -/
+theorem MutuallyPolar.eq_polar {U V : SphericalSimplex (EuclideanSpace ℝ (Fin n)) n}
+    (hpol : U.MutuallyPolar V) (hn : 2 ≤ n)
+    (hU : U.IsNondegenerate := hpol.isNondegenerate_left) : V = hU.polar hn :=
+  hpol.eq_polarSimplex hU
 
 /-- **Involutivity of spherical polarity**: taking the polar simplex twice in
 `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`) recovers the original spherical simplex `U`. -/
@@ -513,7 +605,7 @@ theorem IsNondegenerate.polar_polar {U : SphericalSimplex (EuclideanSpace ℝ (F
     (hn : 2 ≤ n) (hU : U.IsNondegenerate)
     (hUpol : (hU.polar hn).IsNondegenerate := hU.isNondegenerate_polar hn) :
     hUpol.polar hn = U :=
-  ((hU.mutuallyPolar_polar hn).symm.eq_polar hn hUpol).symm
+  hU.polarSimplex_polarSimplex hUpol
 
 /-- Every nondegenerate $n$-vertex spherical simplex in `EuclideanSpace ℝ (Fin n)` with `2 ≤ n`
 admits a unique inscribed sphere `(t, B)`. -/

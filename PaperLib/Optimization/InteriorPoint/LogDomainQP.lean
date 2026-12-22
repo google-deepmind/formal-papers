@@ -52,6 +52,12 @@ carriers on $\mathbb{R}$:
   `Optimization.InteriorPoint.longstepIter`,
   `Optimization.InteriorPoint.longstep_output_feasible_and_suboptimal`,
   `Optimization.InteriorPoint.logDomain_witness_fin2`.
+
+## References
+
+* Jordan Leung, Frank Permenter, Ilya V. Kolmanovsky, *A Computationally Governed Log-domain
+  Interior-point Method for Model Predictive Control*, arXiv:2205.05648 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

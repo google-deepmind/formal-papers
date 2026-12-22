@@ -60,6 +60,11 @@ Hiriart-Urruty 1985; Horst and Thoai 1999):
   `Optimization.NonlinearProgram.isDCProgram_toIneqOnly_iff`,
   `Optimization.isDC_abs_sub_sq_and_not_convexOn_and_not_concaveOn`,
   `Optimization.not_isDC_ite_eq_zero`.
+
+## References
+
+* Daniel Adelman, Christiane Barz, Alba V. Olivares-Nadal, *Dynamic Basis Function Generation
+  for Network Revenue Management*, arXiv:2502.16830 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

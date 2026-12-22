@@ -50,14 +50,14 @@ variable (R G X) in
 /-- Fixed-point restriction $\rho_P : (X \to R)^P \to_R (X^P \to R)$. -/
 def brauerFixedPointRestriction (P : Subgroup G) :
     fixedPointsSubmodule R (X → R) P →ₗ[R] (fixedPoints P X → R) :=
-  { toFun := fun f x ↦ f.1 x.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toFun := fun f x ↦ f.val x.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 lemma brauerFixedPointRestriction_def (P : Subgroup G) : brauerFixedPointRestriction R G X P =
-    { toFun := fun f x ↦ f.1 x.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } := rfl
+    { toFun := fun f x ↦ f.val x.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } := rfl
 
 @[simp, grind =] lemma brauerFixedPointRestriction_apply (P : Subgroup G)
     (f : fixedPointsSubmodule R (X → R) P) (x : fixedPoints P X) :
-    brauerFixedPointRestriction R G X P f x = f.1 x.1 := rfl
+    brauerFixedPointRestriction R G X P f x = f.val x.val := rfl
 
 private lemma mem_fixedPoints_of_mem_orbit {P : Subgroup G} {x y : X} (hy : y ∈ orbit P x)
     (hy_fix : y ∈ fixedPoints P X) : x ∈ fixedPoints P X :=
@@ -85,7 +85,7 @@ noncomputable def brauerFixedPointInclusion (P : Subgroup G) :
 @[simp, grind =] lemma brauerFixedPointRestriction_inclusion (P : Subgroup G)
     (g : fixedPoints P X → R) :
     brauerFixedPointRestriction R G X P (brauerFixedPointInclusion R G X P g) = g :=
-  funext fun x ↦ by classical simp [x.2]
+  funext fun x ↦ by classical simp [x.property]
 
 variable (R G X) in
 /-- For every $G$-set $X$ and $P \le G$, $\rho_P \circ \sigma_P = \mathrm{id}_{X^P \to R}$. -/
@@ -126,8 +126,8 @@ noncomputable def orbitRelativeTraceElem (P : Subgroup G) [Finite P]
   let : DecidablePred (· = o.out) := Classical.decPred _
   let : Fintype (P ⧸ ((stabilizer P o.out).map P.subtype).subgroupOf P) := Fintype.ofFinite _
   subgroupRelativeTraceMap R (X → R) P ((stabilizer P o.out).map P.subtype)
-    ⟨fun y ↦ if y = o.out then f.1 o.out else 0, fun w ↦ funext fun y ↦ by
-      rw [permFun_smul_apply]; rcases Subgroup.mem_map.mp w.2 with ⟨u, hu, huw⟩
+    ⟨fun y ↦ if y = o.out then f.val o.out else 0, fun w ↦ funext fun y ↦ by
+      rw [permFun_smul_apply]; rcases Subgroup.mem_map.mp w.property with ⟨u, hu, huw⟩
       have hux : (u : G) • o.out = o.out := hu
       have hiff : ((w : G)⁻¹ • y = o.out) ↔ (y = o.out) := by
         rw [inv_smul_eq_iff, ← huw, Subgroup.coe_subtype, hux]
@@ -136,7 +136,7 @@ noncomputable def orbitRelativeTraceElem (P : Subgroup G) [Finite P]
 @[simp, grind =] lemma orbitRelativeTraceElem_coe_apply (P : Subgroup G) [Finite P]
     (f : fixedPointsSubmodule R (X → R) P) (o : orbitRel.Quotient P X) (y : X)
     [Decidable (y ∈ orbit P o.out)] :
-    (orbitRelativeTraceElem P f o : X → R) y = if y ∈ orbit P o.out then f.1 o.out else 0 := by
+    (orbitRelativeTraceElem P f o : X → R) y = if y ∈ orbit P o.out then f.val o.out else 0 := by
   classical
   let : Fintype (P ⧸ ((stabilizer P o.out).map P.subtype).subgroupOf P) := Fintype.ofFinite _
   unfold orbitRelativeTraceElem; dsimp; rw [Finset.sum_apply]
@@ -172,7 +172,7 @@ theorem eq_sum_orbitRelativeTraceElem_of_mem_ker (P : Subgroup G) [Finite P]
   classical
   ext y; rw [Submodule.coe_sum, Finset.sum_apply]
   by_cases hy : y ∈ fixedPoints P X
-  · rw [show f.1 y = 0 from congrFun (LinearMap.mem_ker.mp hf) ⟨y, hy⟩]
+  · rw [show f.val y = 0 from congrFun (LinearMap.mem_ker.mp hf) ⟨y, hy⟩]
     refine (Finset.sum_eq_zero fun o ho ↦ ?_).symm
     simp [show y ∉ orbit P o.out from
       fun horb ↦ (Finset.mem_filter.mp ho).2 (mem_fixedPoints_of_mem_orbit horb hy)]
@@ -182,10 +182,10 @@ theorem eq_sum_orbitRelativeTraceElem_of_mem_ker (P : Subgroup G) [Finite P]
       fun hfix ↦ hy (mem_fixedPoints_of_mem_orbit (Quotient.exact (Quotient.out_eq o₀)) hfix)
     rw [Finset.sum_eq_single o₀]
     · have ⟨u, hu⟩ := hy_orb
-      have hfu : f.1 y = f.1 o₀.out := by
+      have hfu : f.val y = f.val o₀.out := by
         have hux : (u : G) • o₀.out = y := hu
         simpa only [← hux, permFun_smul_apply, inv_smul_smul] using
-          (congrFun (f.2 u) ((u : G) • o₀.out)).symm
+          (congrFun (f.property u) ((u : G) • o₀.out)).symm
       simp [hy_orb, hfu]
     · intro o _ hne; simp [show y ∉ orbit P o.out from fun horb ↦
         hne ((Quotient.sound horb).trans (Quotient.out_eq o)).symm]
@@ -204,8 +204,9 @@ theorem properSubgroupTraceSubmodule_le_ker_brauerFixedPointRestriction
   let : Fintype (P ⧸ Q.subgroupOf P) := Fintype.ofFinite _
   ext x; rw [brauerFixedPointRestriction_apply, subgroupRelativeTraceMap_coe_apply, Pi.zero_apply,
     Finset.sum_apply]
-  have hfix (q : P ⧸ Q.subgroupOf P) : (((Quotient.out q : P) : G) • (v : X → R)) x.1 = v.1 x.1 :=
-    congrArg v.1 (x.2 (Quotient.out q)⁻¹)
+  have hfix (q : P ⧸ Q.subgroupOf P) : (((Quotient.out q : P) : G) • (v : X →
+      R)) x.val = v.val x.val :=
+    congrArg v.val (x.property (Quotient.out q)⁻¹)
   simp_rw [hfix, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul]
   obtain ⟨c, hc⟩ := index_dvd_of_proper_pGroup hp hP hQP
   rw [hc, Nat.cast_mul, hpR, zero_mul, zero_mul]
@@ -243,7 +244,7 @@ theorem properSubgroupTraceSubmodule_eq_ker_brauerFixedPointRestriction [Finite 
   let : Fintype (P ⧸ ((stabilizer P o.out).map P.subtype).subgroupOf P) := Fintype.ofFinite _
   have hlt : (stabilizer P o.out).map P.subtype < P :=
     lt_of_le_of_ne (Subgroup.map_subtype_le _) fun heq ↦ (Finset.mem_filter.mp ho).2 fun u ↦ by
-      have hu : (u : G) ∈ (stabilizer P o.out).map P.subtype := by rw [heq]; exact u.2
+      have hu : (u : G) ∈ (stabilizer P o.out).map P.subtype := by rw [heq]; exact u.property
       rcases Subgroup.mem_map.mp hu with ⟨v, hv, hveq⟩; exact (Subtype.ext hveq : v = u) ▸ hv
   exact subgroupRelativeTraceMap_mem_properSubgroupTraceSubmodule P hlt _
 
@@ -285,31 +286,31 @@ variable {R G M N K : Type*} [CommRing R] [Group G]
 /-- Restricted `DistribMulAction` of the normalizer $N_G(P)$ on $M^P$. -/
 instance instDistribMulActionNormalizerFixedPointsSubmodule (P : Subgroup G) :
     DistribMulAction (Subgroup.normalizer (P : Set G)) (fixedPointsSubmodule R M P) where
-  smul n m := ⟨(n : G) • m.1, smul_mem_fixedPoints_of_mem_normalizer n.2 m.2⟩
-  one_smul m := Subtype.ext (one_smul G m.1)
-  mul_smul n₁ n₂ m := Subtype.ext (mul_smul (n₁ : G) (n₂ : G) m.1)
+  smul n m := ⟨(n : G) • m.val, smul_mem_fixedPoints_of_mem_normalizer n.property m.property⟩
+  one_smul m := Subtype.ext (one_smul G m.val)
+  mul_smul n₁ n₂ m := Subtype.ext (mul_smul (n₁ : G) (n₂ : G) m.val)
   smul_zero n := Subtype.ext (smul_zero (n : G))
-  smul_add n m₁ m₂ := Subtype.ext (smul_add (n : G) m₁.1 m₂.1)
+  smul_add n m₁ m₂ := Subtype.ext (smul_add (n : G) m₁.val m₂.val)
 
 @[simp, grind =] lemma coe_normalizer_smul_fixedPointsSubmodule {P : Subgroup G}
     (n : Subgroup.normalizer (P : Set G)) (m : fixedPointsSubmodule R M P) :
-    ((n • m : fixedPointsSubmodule R M P) : M) = n.1 • m.1 := rfl
+    ((n • m : fixedPointsSubmodule R M P) : M) = n.val • m.val := rfl
 
 /-- Scalar multiplications by $N_G(P)$ and $R$ commute on $M^P$. -/
 instance instSMulCommClassNormalizerFixedPointsSubmodule (P : Subgroup G) :
     SMulCommClass (Subgroup.normalizer (P : Set G)) R (fixedPointsSubmodule R M P) :=
-  ⟨fun n r m ↦ Subtype.ext (smul_comm (n : G) r m.1)⟩
+  ⟨fun n r m ↦ Subtype.ext (smul_comm (n : G) r m.val)⟩
 
 /-- Induced `DistribMulAction` of the Weyl group $W_G(P) = N_G(P) / P$ on $M^P$. -/
 instance instDistribMulActionWeylGroupFixedPointsSubmodule (P : Subgroup G) :
     DistribMulAction P.WeylGroup (fixedPointsSubmodule R M P) where
   smul q m := Quotient.liftOn' q (fun n : Subgroup.normalizer (P : Set G) ↦ n • m)
     fun _ _ hrel ↦ Subtype.ext (normalizer_smul_eq_of_inv_mul_mem
-      (Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)) m.2)
+      (Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)) m.property)
   one_smul m := one_smul (Subgroup.normalizer (P : Set G)) m
-  mul_smul q₁ q₂ m := Quotient.inductionOn₂' q₁ q₂ fun n₁ n₂ ↦ mul_smul n₁ n₂ m
-  smul_zero q := Quotient.inductionOn' q fun n ↦ smul_zero n
-  smul_add q m₁ m₂ := Quotient.inductionOn' q fun n ↦ smul_add n m₁ m₂
+  mul_smul q₁ q₂ m := Quotient.inductionOn₂ q₁ q₂ fun n₁ n₂ ↦ mul_smul n₁ n₂ m
+  smul_zero q := Quotient.inductionOn q fun n ↦ smul_zero n
+  smul_add q m₁ m₂ := Quotient.inductionOn q fun n ↦ smul_add n m₁ m₂
 
 @[simp, grind =] lemma quotientGroup_mk_smul_fixedPointsSubmodule {P : Subgroup G}
     (n : Subgroup.normalizer (P : Set G)) (m : fixedPointsSubmodule R M P) :
@@ -323,7 +324,7 @@ lemma weylGroup_mk_smul_fixedPointsSubmodule {P : Subgroup G}
 /-- Scalar multiplications by $W_G(P)$ and $R$ commute on $M^P$. -/
 instance instSMulCommClassWeylGroupFixedPointsSubmodule (P : Subgroup G) :
     SMulCommClass P.WeylGroup R (fixedPointsSubmodule R M P) :=
-  ⟨fun q r m ↦ Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_comm (n : G) r m.1)⟩
+  ⟨fun q r m ↦ Quotient.inductionOn q fun n ↦ Subtype.ext (smul_comm (n : G) r m.val)⟩
 
 /-- Acting by $g \in G$ sends $M^Q$ into $M^{g Q g^{-1}}$. -/
 theorem conj_smul_mem_fixedPointsSubmodule (g : G) (Q : Subgroup G)
@@ -332,7 +333,7 @@ theorem conj_smul_mem_fixedPointsSubmodule (g : G) (Q : Subgroup G)
   rw [mem_fixedPointsSubmodule_iff, Subgroup.pointwise_smul_def]; rintro ⟨_, u, huQ, rfl⟩
   have hmul : (g * u * g⁻¹) * g = g * u := by group
   change (g * u * g⁻¹) • (g • (m : M)) = g • (m : M)
-  rw [← mul_smul, hmul, mul_smul, m.2 ⟨u, huQ⟩]
+  rw [← mul_smul, hmul, mul_smul, m.property ⟨u, huQ⟩]
 
 /-- Conjugation covariance of subgroup relative traces: for any $g \in G$ and $m \in M^Q$,
 $g \cdot \mathrm{Tr}_Q^P(m) = \mathrm{Tr}_{g Q g^{-1}}^{g P g^{-1}}(g \cdot m)$. -/
@@ -383,7 +384,7 @@ theorem properSubgroupTraceSubmodule_normalizer_smul_mem {P : Subgroup G} [Finit
     (n : Subgroup.normalizer (P : Set G)) {m : fixedPointsSubmodule R M P}
     (hm : m ∈ properSubgroupTraceSubmodule R M P) : n • m ∈ properSubgroupTraceSubmodule R M P := by
   have hP : MulAut.conj (n : G) • P = P :=
-    (Subgroup.conjAct_pointwise_smul_iff (H := P) (g := (n : G))).mpr n.2
+    (Subgroup.conjAct_pointwise_smul_iff (H := P) (g := (n : G))).mpr n.property
   have hmem := smul_relativeTraceSumSubmodule_le (R := R) (M := M) (n : G) P
     ⟨(m : M), ⟨m, hm, rfl⟩, rfl⟩
   have hcast {P₁ P₂ : Subgroup G} (heq : P₁ = P₂) [Finite P₁] [Finite P₂]
@@ -424,11 +425,11 @@ noncomputable instance instDistribMulActionWeylGroupBrauerQuotient (P : Subgroup
   smul w q := Quotient.liftOn' w (fun n : Subgroup.normalizer (P : Set G) ↦ n • q)
     fun _ _ hrel ↦ Submodule.Quotient.induction_on _ q fun m ↦
       congrArg Submodule.Quotient.mk (Subtype.ext (normalizer_smul_eq_of_inv_mul_mem
-        (Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)) m.2))
+        (Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)) m.property))
   one_smul q := one_smul (Subgroup.normalizer (P : Set G)) q
-  mul_smul w₁ w₂ q := Quotient.inductionOn₂' w₁ w₂ fun n₁ n₂ ↦ mul_smul n₁ n₂ q
-  smul_zero w := Quotient.inductionOn' w fun n ↦ smul_zero n
-  smul_add w q₁ q₂ := Quotient.inductionOn' w fun n ↦ smul_add n q₁ q₂
+  mul_smul w₁ w₂ q := Quotient.inductionOn₂ w₁ w₂ fun n₁ n₂ ↦ mul_smul n₁ n₂ q
+  smul_zero w := Quotient.inductionOn w fun n ↦ smul_zero n
+  smul_add w q₁ q₂ := Quotient.inductionOn w fun n ↦ smul_add n q₁ q₂
 
 @[simp, grind =] lemma quotientGroup_mk_smul_brauerQuotient {P : Subgroup G} [Finite P]
     (n : Subgroup.normalizer (P : Set G)) (q : IntrinsicBrauerQuotient R M P) :
@@ -442,7 +443,7 @@ lemma weylGroup_mk_smul_brauerQuotient {P : Subgroup G} [Finite P]
 /-- Scalar multiplications by $W_G(P)$ and $R$ commute on $M(P)$. -/
 instance instSMulCommClassWeylGroupBrauerQuotient (P : Subgroup G) [Finite P] :
     SMulCommClass P.WeylGroup R (IntrinsicBrauerQuotient R M P) :=
-  ⟨fun w r q ↦ Quotient.inductionOn' w fun n ↦ smul_comm n r q⟩
+  ⟨fun w r q ↦ Quotient.inductionOn w fun n ↦ smul_comm n r q⟩
 
 section PermFunEquivariance
 open scoped MulAction.PermFun PaperLib.MulAction
@@ -460,10 +461,11 @@ theorem brauerPermutationEquiv_normalizer_smul (hp : p.Prime) (hP : IsPGroup p P
   rw [coe_normalizer_smul_fixedPointsSubmodule, permFun_smul_apply,
     brauerFixedPointInclusion_coe_apply, brauerFixedPointInclusion_coe_apply]
   by_cases hx : x ∈ fixedPoints P X
-  · have hnx : n.1⁻¹ • x ∈ fixedPoints P X := smul_mem_fixedPoints_of_mem_normalizer n⁻¹.2 hx
+  · have hnx : n.val⁻¹ • x ∈ fixedPoints P X :=
+      smul_mem_fixedPoints_of_mem_normalizer n⁻¹.property hx
     simp [hx, hnx]
-  · have hnx : n.1⁻¹ • x ∉ fixedPoints P X := fun hfix ↦
-      hx ((smul_inv_smul n.1 x).symm ▸ smul_mem_fixedPoints_of_mem_normalizer n.2 hfix)
+  · have hnx : n.val⁻¹ • x ∉ fixedPoints P X := fun hfix ↦
+      hx ((smul_inv_smul n.val x).symm ▸ smul_mem_fixedPoints_of_mem_normalizer n.property hfix)
     simp [hx, hnx]
 
 /-- The canonical Brauer permutation isomorphism $(X^P \to R) \simeq_R (X \to R)(P)$ is
@@ -471,7 +473,7 @@ $W_G(P)$-equivariant (`Subgroup.WeylGroup`). -/
 theorem brauerPermutationEquiv_weylGroup_smul (hp : p.Prime) (hP : IsPGroup p P)
     (hpR : (p : R) = 0) (w : P.WeylGroup) (g : fixedPoints P X → R) :
     brauerPermutationEquiv X hp hP hpR (w • g) = w • brauerPermutationEquiv X hp hP hpR g :=
-  Quotient.inductionOn' w fun n ↦ brauerPermutationEquiv_normalizer_smul hp hP hpR n g
+  Quotient.inductionOn w fun n ↦ brauerPermutationEquiv_normalizer_smul hp hP hpR n g
 
 /-- The inverse Brauer permutation isomorphism $(X \to R)(P) \simeq_R (X^P \to R)$ is
 $N_G(P)$-equivariant. -/
@@ -490,19 +492,19 @@ theorem brauerPermutationEquiv_symm_weylGroup_smul (hp : p.Prime) (hP : IsPGroup
     (hpR : (p : R) = 0) (w : P.WeylGroup) (q : IntrinsicBrauerQuotient R (X → R) P) :
     (brauerPermutationEquiv X hp hP hpR).symm (w • q) =
       w • (brauerPermutationEquiv X hp hP hpR).symm q :=
-  Quotient.inductionOn' w fun n ↦ brauerPermutationEquiv_symm_normalizer_smul hp hP hpR n q
+  Quotient.inductionOn w fun n ↦ brauerPermutationEquiv_symm_normalizer_smul hp hP hpR n q
 end PermFunEquivariance
 
 /-- Restriction $f^P : M^P \to_R N^P$ of a $G$-equivariant $R$-linear map $f : M \to_R N$. -/
 def fixedPointsSubmoduleMap (P : Subgroup G) (f : M →ₗ[R] N) (hf : IsEquivariantLinearMap G f) :
     fixedPointsSubmodule R M P →ₗ[R] fixedPointsSubmodule R N P where
-  toFun m := ⟨f m.1, fun u ↦ (hf u m.1).symm.trans (congrArg f (m.2 u))⟩
-  map_add' m₁ m₂ := Subtype.ext (map_add f m₁.1 m₂.1)
-  map_smul' r m := Subtype.ext (map_smul f r m.1)
+  toFun m := ⟨f m.val, fun u ↦ (hf u m.val).symm.trans (congrArg f (m.property u))⟩
+  map_add' m₁ m₂ := Subtype.ext (map_add f m₁.val m₂.val)
+  map_smul' r m := Subtype.ext (map_smul f r m.val)
 
 @[simp, grind =] lemma fixedPointsSubmoduleMap_coe (P : Subgroup G) (f : M →ₗ[R] N)
     (hf : IsEquivariantLinearMap G f) (m : fixedPointsSubmodule R M P) :
-    (fixedPointsSubmoduleMap P f hf m : N) = f m.1 := rfl
+    (fixedPointsSubmoduleMap P f hf m : N) = f m.val := rfl
 
 section BrauerFunctor
 variable (P : Subgroup G) [Finite P]
@@ -518,7 +520,7 @@ theorem properSubgroupTraceSubmodule_le_comap_fixedPointsSubmoduleMap
   have htr : fixedPointsSubmoduleMap P f hf (subgroupRelativeTraceMap R M P Q m) =
       subgroupRelativeTraceMap R N P Q (fixedPointsSubmoduleMap Q f hf m) := by
     ext; simp only [fixedPointsSubmoduleMap_coe, subgroupRelativeTraceMap_coe_apply, map_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ hf _ m.1
+    exact Finset.sum_congr rfl fun _ _ ↦ hf _ m.val
   exact htr ▸ subgroupRelativeTraceMap_mem_properSubgroupTraceSubmodule P hQP _
 
 /-- Induced $R$-linear map $f(P) : M(P) \to_R N(P)$ on intrinsic Brauer quotients. -/
@@ -556,13 +558,13 @@ theorem brauerQuotientLinearMap_comp (g : N →ₗ[R] K) (hg : IsEquivariantLine
     (q : IntrinsicBrauerQuotient R M P) :
     brauerQuotientLinearMap P f hf (n • q) = n • brauerQuotientLinearMap P f hf q :=
   Submodule.Quotient.induction_on _ q fun m ↦
-    congrArg Submodule.Quotient.mk (Subtype.ext (hf n m.1))
+    congrArg Submodule.Quotient.mk (Subtype.ext (hf n m.val))
 
 /-- For any $G$-equivariant $R$-linear map $f : M \to_R N$, $f(P)$ is $W_G(P)$-equivariant. -/
 @[simp, grind =] theorem brauerQuotientLinearMap_weylGroup_smul (f : M →ₗ[R] N)
     (hf : IsEquivariantLinearMap G f) (w : P.WeylGroup) (q : IntrinsicBrauerQuotient R M P) :
     brauerQuotientLinearMap P f hf (w • q) = w • brauerQuotientLinearMap P f hf q :=
-  Quotient.inductionOn' w fun n ↦ brauerQuotientLinearMap_normalizer_smul P f hf n q
+  Quotient.inductionOn w fun n ↦ brauerQuotientLinearMap_normalizer_smul P f hf n q
 
 /-- If $M$ is a $G$-equivariant $R$-linear retract of $N$, then $M(P)$ is an $N_G(P)$-equivariant
 $R$-linear retract of $N(P)$. -/

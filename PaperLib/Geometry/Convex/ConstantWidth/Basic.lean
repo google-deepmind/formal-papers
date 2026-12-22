@@ -82,6 +82,11 @@ and `PaperLib.Geometry.Convex`:
   `ConvexBody.diam_rectOneTwoEuclideanFinTwo`,
   `ConvexBody.not_mem_iff_forall_dist_le_rectOneTwoEuclideanFinTwo`: positive and negative
   Euclidean witnesses.
+
+## References
+
+* Yunjiang Jiang, *A 0.41275 lower bound for the three-dimensional Blaschke-Lebesgue problem*,
+  arXiv:2610.13964 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

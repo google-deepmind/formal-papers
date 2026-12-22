@@ -1295,7 +1295,7 @@ theorem rank_euclidTriJacobian {ε η u : Fin 3 → ℝ} (h : EuclidTriStructCon
     rw [euclidTriJacobian_ker_eq_span_const h hu, finrank_span_singleton h1ne]
   have hrn := (euclidTriJacobian ε η u).mulVecLin.finrank_range_add_finrank_ker
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin, hfin_ker] at hrn
-  change Matrix.rank (euclidTriJacobian ε η u) + 1 = 3 at hrn
+  rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col] at hrn
   omega
 
 /-! ### Concrete `[Nontrivial]` and Separation Witnesses -/

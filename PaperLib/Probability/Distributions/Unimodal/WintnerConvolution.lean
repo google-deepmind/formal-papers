@@ -60,6 +60,12 @@ bounds on product spaces under standard Lean axioms:
   `PaperLib.ProbabilityTheory.measureReal_halfspace_laplacePiMeasure_ge_of_gaussSafetyFactor`.
 - `PaperLib.ProbabilityTheory.gauss_sharpness_uniformMeasure_neg_one_one`,
   `PaperLib.ProbabilityTheory.not_measureReal_Iic_ge_one_laplaceMeasure_at_eta_zero`.
+
+## References
+
+* Vladimir Dvorkin, Ferdinando Fioretto, Pascal Van Hentenryck, Jalal Kazempour, Pierre Pinson,
+  *Differentially Private Convex Optimization with Feasibility Guarantees*, arXiv:2006.12338
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -543,15 +549,15 @@ theorem IsSymmetricUnimodalZero.map_sum_mul_of_iIndepFun {Ω ι : Type*} [Measur
     have hV_meas : Measurable V :=
       Finset.measurable_sum s fun i _ ↦ measurable_const.mul (hX_meas i)
     set φU : (({a} : Finset ι) → ℝ) → ℝ := fun u ↦ w a * u ⟨a, Finset.mem_singleton_self a⟩
-    set φV : (s → ℝ) → ℝ := fun v ↦ ∑ i : s, w i.1 * v i
+    set φV : (s → ℝ) → ℝ := fun v ↦ ∑ i : s, w i.val * v i
     have hφU : Measurable φU := measurable_const.mul (measurable_pi_apply _)
     have hφV : Measurable φV :=
       Finset.measurable_sum Finset.univ fun i _ ↦ measurable_const.mul (measurable_pi_apply i)
     have hind_UV : IndepFun U V P := by
       have hc := (hind.indepFun_finset ({a} : Finset ι) s
         (Finset.disjoint_singleton_left.mpr has) hX_meas).comp hφU hφV
-      have heqU : (φU ∘ fun ω (i : ({a} : Finset ι)) ↦ X i.1 ω) = U := rfl
-      have heqV : (φV ∘ fun ω (i : s) ↦ X i.1 ω) = V := by
+      have heqU : (φU ∘ fun ω (i : ({a} : Finset ι)) ↦ X i.val ω) = U := rfl
+      have heqV : (φV ∘ fun ω (i : s) ↦ X i.val ω) = V := by
         ext ω; exact Finset.sum_attach s fun i ↦ w i * X i ω
       rwa [heqU, heqV] at hc
     have hprod : P.map (fun ω ↦ (U ω, V ω)) = (P.map U).prod (P.map V) :=
@@ -1025,7 +1031,8 @@ theorem gauss_sharpness_uniformMeasure_neg_one_one :
       (((continuous_pow 2).continuousOn).integrableOn_compact isCompact_Icc |>.mono_set
         Set.Ioc_subset_Icc_self)
   have hmom : (∫ x, x ^ 2 ∂μ) = 1 / 3 := by
-    rw [← hsymm.variance_id_eq_integral_sq hLp, TauCeti.Probability.variance_id_uniformMeasure hab]
+    rw [← hsymm.variance_id_eq_integral_sq hLp,
+      TauCeti.Probability.variance_id_uniformMeasure hab.le]
     norm_num
   have h1 : μ.real {x | (2 / 3 : ℝ) ≤ x} = 1 / 6 := by
     change μ.real (Set.Ici (2 / 3)) = 1 / 6

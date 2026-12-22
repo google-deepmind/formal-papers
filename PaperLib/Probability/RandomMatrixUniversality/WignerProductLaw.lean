@@ -61,8 +61,8 @@ theorem upperTriIdx_comm {N : ℕ} (i j : Fin N) : upperTriIdx i j = upperTriIdx
 
 /-- `upperTriIdx` recovers a given upper-triangular index. -/
 @[simp]
-theorem upperTriIdx_self {N : ℕ} (p : UpperTri N) : upperTriIdx p.1.1 p.1.2 = p := by
-  rw [upperTriIdx_def, dite_eq_left p.2]
+theorem upperTriIdx_self {N : ℕ} (p : UpperTri N) : upperTriIdx p.val.1 p.val.2 = p := by
+  rw [upperTriIdx_def, dite_eq_left p.property]
 
 /-- Real symmetric `N × N` complex matrix constructed from upper-triangular real coordinates. -/
 def symmMatrixOfUpper (N : ℕ) (x : UpperTri N → ℝ) : Matrix (Fin N) (Fin N) ℂ :=
@@ -111,8 +111,8 @@ with diagonal variance bound `c₂ / N` and uniform rescaled moment bounds `μ`.
 def IsStandardRealWignerFamily (N : ℕ) (ν : UpperTri N → Measure ℝ) (c₂ : ℝ) (μ : ℕ → ℝ) : Prop :=
   (∀ p, IsProbabilityMeasure (ν p)) ∧
   (∀ p, ∫ t, t ∂(ν p) = 0) ∧
-  (∀ p : UpperTri N, p.1.1 < p.1.2 → ∫ t, t ^ 2 ∂(ν p) = (N : ℝ)⁻¹) ∧
-  (∀ p : UpperTri N, p.1.1 = p.1.2 → ∫ t, t ^ 2 ∂(ν p) ≤ c₂ / (N : ℝ)) ∧
+  (∀ p : UpperTri N, p.val.1 < p.val.2 → ∫ t, t ^ 2 ∂(ν p) = (N : ℝ)⁻¹) ∧
+  (∀ p : UpperTri N, p.val.1 = p.val.2 → ∫ t, t ^ 2 ∂(ν p) ≤ c₂ / (N : ℝ)) ∧
   (∀ m : ℕ, 1 ≤ m → 0 < μ m ∧
     ∀ p : UpperTri N, MemLp id m (ν p) ∧ ∫ t, |Real.sqrt N * t| ^ m ∂(ν p) ≤ μ m)
 
@@ -122,8 +122,8 @@ theorem isStandardRealWignerFamily_def (N : ℕ) (ν : UpperTri N → Measure �
     IsStandardRealWignerFamily N ν c₂ μ ↔
       (∀ p, IsProbabilityMeasure (ν p)) ∧
       (∀ p, ∫ t, t ∂(ν p) = 0) ∧
-      (∀ p : UpperTri N, p.1.1 < p.1.2 → ∫ t, t ^ 2 ∂(ν p) = (N : ℝ)⁻¹) ∧
-      (∀ p : UpperTri N, p.1.1 = p.1.2 → ∫ t, t ^ 2 ∂(ν p) ≤ c₂ / (N : ℝ)) ∧
+      (∀ p : UpperTri N, p.val.1 < p.val.2 → ∫ t, t ^ 2 ∂(ν p) = (N : ℝ)⁻¹) ∧
+      (∀ p : UpperTri N, p.val.1 = p.val.2 → ∫ t, t ^ 2 ∂(ν p) ≤ c₂ / (N : ℝ)) ∧
       (∀ m : ℕ, 1 ≤ m → 0 < μ m ∧
         ∀ p : UpperTri N, MemLp id m (ν p) ∧ ∫ t, |Real.sqrt N * t| ^ m ∂(ν p) ≤ μ m) := Iff.rfl
 
@@ -145,9 +145,9 @@ theorem exists_standardRealWignerFamily_of_isStandardWignerMatrix
     ⟨_, _, _, hherm, hmeas, hindep, hlp2, hzero, _, _, hhi⟩
   have hsymN : ∀ ω i j, (H N ω i j).im = 0 :=
     (isRealSymmetricEnsemble_def (H N)).mp (hsym N hN)
-  let coord : UpperTri N → Ω N → ℝ := fun p ω ↦ (H N ω p.1.1 p.1.2).re
+  let coord : UpperTri N → Ω N → ℝ := fun p ω ↦ (H N ω p.val.1 p.val.2).re
   have hcoord_meas : ∀ p, Measurable (coord p) := fun p ↦
-    Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
+    Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
   have hcoord_indep : iIndepFun coord (P N) :=
     hindep.comp (fun _ ↦ Complex.re) (fun _ ↦ Complex.continuous_re.measurable)
   let ν : UpperTri N → Measure ℝ := fun p ↦ (P N).map (coord p)
@@ -173,38 +173,38 @@ theorem exists_standardRealWignerFamily_of_isStandardWignerMatrix
   · intro p
     dsimp only [ν]
     rw [integral_map (f := fun t : ℝ ↦ t) (hcoord_meas p).aemeasurable aestronglyMeasurable_id]
-    have h0 : ∫ ω, Complex.reCLM (H N ω p.1.1 p.1.2) ∂(P N) = 0 := by
-      rw [Complex.reCLM.integral_comp_comm ((hlp2 p.1.1 p.1.2).integrable one_le_two),
-        hzero p.1.1 p.1.2, map_zero]
+    have h0 : ∫ ω, Complex.reCLM (H N ω p.val.1 p.val.2) ∂(P N) = 0 := by
+      rw [Complex.reCLM.integral_comp_comm ((hlp2 p.val.1 p.val.2).integrable one_le_two),
+        hzero p.val.1 p.val.2, map_zero]
     simpa [coord] using h0
   · intro p hlt
     dsimp only [ν]
     rw [integral_map (hcoord_meas p).aemeasurable
       (continuous_pow 2).measurable.aestronglyMeasurable]
-    have hnorm : ∀ ω, coord p ω ^ 2 = ‖H N ω p.1.1 p.1.2‖ ^ 2 := fun ω ↦ by
-      have him := hsymN ω p.1.1 p.1.2
+    have hnorm : ∀ ω, coord p ω ^ 2 = ‖H N ω p.val.1 p.val.2‖ ^ 2 := fun ω ↦ by
+      have him := hsymN ω p.val.1 p.val.2
       rw [Complex.sq_norm, Complex.normSq_apply, him, mul_zero, add_zero, sq]
     simp_rw [hnorm]
-    exact hoff p.1.1 p.1.2 hlt.ne
+    exact hoff p.val.1 p.val.2 hlt.ne
   · intro p _
     dsimp only [ν]
     rw [integral_map (hcoord_meas p).aemeasurable
       (continuous_pow 2).measurable.aestronglyMeasurable]
-    have hnorm : ∀ ω, coord p ω ^ 2 = ‖H N ω p.1.1 p.1.2‖ ^ 2 := fun ω ↦ by
-      have him := hsymN ω p.1.1 p.1.2
+    have hnorm : ∀ ω, coord p ω ^ 2 = ‖H N ω p.val.1 p.val.2‖ ^ 2 := fun ω ↦ by
+      have him := hsymN ω p.val.1 p.val.2
       rw [Complex.sq_norm, Complex.normSq_apply, him, mul_zero, add_zero, sq]
     simp_rw [hnorm]
-    exact hhi p.1.1 p.1.2
+    exact hhi p.val.1 p.val.2
   · intro m hm
     obtain ⟨hμpos, hμbd⟩ := (hasUniformMoments_def H P μ).mp hmom m hm
     refine ⟨hμpos, fun p ↦ ?_⟩
-    obtain ⟨hmem_c, hint_c⟩ := hμbd N hN p.1.1 p.1.2
+    obtain ⟨hmem_c, hint_c⟩ := hμbd N hN p.val.1 p.val.2
     have hsqrt_pos : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)
     have hmem_coord : MemLp (coord p) m (P N) := by
       have hsc : MemLp (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ)⁻¹ *
-          (((Real.sqrt N : ℝ) : ℂ) * H N ω p.1.1 p.1.2)) m (P N) := hmem_c.const_mul _
+          (((Real.sqrt N : ℝ) : ℂ) * H N ω p.val.1 p.val.2)) m (P N) := hmem_c.const_mul _
       have hsimp : (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ)⁻¹ *
-          (((Real.sqrt N : ℝ) : ℂ) * H N ω p.1.1 p.1.2)) = fun ω ↦ H N ω p.1.1 p.1.2 := by
+          (((Real.sqrt N : ℝ) : ℂ) * H N ω p.val.1 p.val.2)) = fun ω ↦ H N ω p.val.1 p.val.2 := by
         ext ω
         rw [← mul_assoc, inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr hsqrt_pos.ne'), one_mul]
       rw [hsimp] at hsc
@@ -216,9 +216,9 @@ theorem exists_standardRealWignerFamily_of_isStandardWignerMatrix
       ((continuous_abs.comp (continuous_const.mul continuous_id)).pow m).measurable
     rw [integral_map (hcoord_meas p).aemeasurable hpow_meas.aestronglyMeasurable]
     have hnorm : ∀ ω, |Real.sqrt N * coord p ω| ^ m =
-        ‖((Real.sqrt N : ℝ) : ℂ) * H N ω p.1.1 p.1.2‖ ^ m := fun ω ↦ by
-      have him := hsymN ω p.1.1 p.1.2
-      have hre : H N ω p.1.1 p.1.2 = (coord p ω : ℂ) := Complex.ext rfl (by simpa using him)
+        ‖((Real.sqrt N : ℝ) : ℂ) * H N ω p.val.1 p.val.2‖ ^ m := fun ω ↦ by
+      have him := hsymN ω p.val.1 p.val.2
+      have hre : H N ω p.val.1 p.val.2 = (coord p ω : ℂ) := Complex.ext rfl (by simpa using him)
       rw [hre, ← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]
     simp_rw [hnorm]
     exact hint_c
@@ -722,32 +722,32 @@ theorem integral_pow_two_mul_sum_le_real {ι : Type*} [Fintype ι]
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, cnt]
         exact Finset.card_pos.mpr ⟨r, by simp⟩
       let π : Fin (2 * q) → Fin S.card := fun r ↦ e ⟨f r, hfS r⟩
-      let g : Fin S.card → ι := fun j ↦ (e.symm j).1
+      let g : Fin S.card → ι := fun j ↦ (e.symm j).val
       refine ⟨S.card, Finset.mem_Icc.mpr ⟨hk_pos, hk_le⟩, π, ?_, g, ?_⟩
       · simp only [SurjPat, Finset.mem_filter, Finset.mem_univ, true_and]
         intro j
         have hfilt : (Finset.univ.filter fun r ↦ π r = j) =
-            (Finset.univ.filter fun r ↦ f r = (e.symm j).1) := by
+            (Finset.univ.filter fun r ↦ f r = (e.symm j).val) := by
           ext r
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, π]
           constructor
-          · intro h; have := congrArg (fun x ↦ (e.symm x).1) h; simpa using this
+          · intro h; have := congrArg (fun x ↦ (e.symm x).val) h; simpa using this
           · intro h
             have hsub : (⟨f r, hfS r⟩ : {a // a ∈ S}) = e.symm j := Subtype.ext h
             rw [hsub, Equiv.apply_symm_apply]
         rw [hfilt]
-        exact hge2 (e.symm j).1 (e.symm j).2
+        exact hge2 (e.symm j).val (e.symm j).property
       · ext r; simp [g, π]
-    let T := Σ k : Finset.Icc 1 q, {π // π ∈ SurjPat k.1} × (Fin k.1 → ι)
-    let evalT : T → (Fin (2 * q) → ι) := fun t ↦ t.2.2 ∘ t.2.1.1
+    let T := Σ k : Finset.Icc 1 q, {π // π ∈ SurjPat k.val} × (Fin k.val → ι)
+    let evalT : T → (Fin (2 * q) → ι) := fun t ↦ t.2.2 ∘ t.2.1.val
     have hsurj : ∀ f ∈ Good, ∃ t : T, evalT t = f := fun f hf ↦ by
       obtain ⟨k, hk, π, hπ, g, hg⟩ := hex_pat f hf
       exact ⟨⟨⟨k, hk⟩, ⟨π, hπ⟩, g⟩, hg⟩
     have hsum_T : ∑ f ∈ Good, ∏ r : Fin (2 * q), |b (f r)| ≤
         ∑ t : T, ∏ r : Fin (2 * q), |b (evalT t r)| := by
-      let pick : {f // f ∈ Good} → T := fun f ↦ (hsurj f.1 f.2).choose
-      have hpick_eq : ∀ f : {f // f ∈ Good}, evalT (pick f) = f.1 :=
-        fun f ↦ (hsurj f.1 f.2).choose_spec
+      let pick : {f // f ∈ Good} → T := fun f ↦ (hsurj f.val f.property).choose
+      have hpick_eq : ∀ f : {f // f ∈ Good}, evalT (pick f) = f.val :=
+        fun f ↦ (hsurj f.val f.property).choose_spec
       have hpick_inj : Function.Injective pick := fun f₁ f₂ h ↦ Subtype.ext <| by
         rw [← hpick_eq f₁, ← hpick_eq f₂, h]
       calc ∑ f ∈ Good, ∏ r : Fin (2 * q), |b (f r)|
@@ -761,7 +761,7 @@ theorem integral_pow_two_mul_sum_le_real {ι : Type*} [Fintype ι]
     refine hsum_T.trans (le_of_eq ?_)
     rw [Fintype.sum_sigma, ← Finset.sum_attach (Finset.Icc 1 q)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Fintype.sum_prod_type, ← Finset.sum_attach (SurjPat k.1)]
+    rw [Fintype.sum_prod_type, ← Finset.sum_attach (SurjPat k.val)]
     rfl
   have hinner : ∀ (k : ℕ) (π : Fin (2 * q) → Fin k), π ∈ SurjPat k →
       ∑ g : Fin k → ι, ∏ r : Fin (2 * q), |b (g (π r))| ≤ (∑ a : ι, b a ^ 2) ^ q := by

@@ -35,6 +35,11 @@ graph ideals and Rabinowitsch localization.
   `MvPolynomial.vanishingIdeal_rationalImage_eq_comap_rabinowitsch`,
   `MvPolynomial.zeroLocus_comap_rabinowitsch_eq_zariskiClosure`: polynomial and rational
   implicitization via graph elimination.
+
+## References
+
+* Andrés Corrada-Emmanuel, *Streaming algorithms for evaluating noisy judges on unlabeled data
+  -- binary classification*, arXiv:2306.01726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,13 +116,13 @@ private lemma comapDomain_inl_mapDomain_inl (a : σ₁ →₀ ℕ) :
 private lemma comapDomain_inr_mapDomain_inl (a : σ₁ →₀ ℕ) :
     (a.mapDomain (Sum.inl : σ₁ → σ₁ ⊕ σ₂)).comapDomain Sum.inr Sum.inr_injective.injOn = 0 := by
   ext j
-  rw [comapDomain_apply, coe_zero, Pi.zero_apply, mapDomain_of_notMem_range]
+  rw [comapDomain_apply, FunLike.coe_zero, Pi.zero_apply, mapDomain_of_notMem_range]
   simp
 
 private lemma comapDomain_inl_mapDomain_inr (a : σ₂ →₀ ℕ) :
     (a.mapDomain (Sum.inr : σ₂ → σ₁ ⊕ σ₂)).comapDomain Sum.inl Sum.inl_injective.injOn = 0 := by
   ext i
-  rw [comapDomain_apply, coe_zero, Pi.zero_apply, mapDomain_of_notMem_range]
+  rw [comapDomain_apply, FunLike.coe_zero, Pi.zero_apply, mapDomain_of_notMem_range]
   simp
 
 private lemma comapDomain_inr_mapDomain_inr (a : σ₂ →₀ ℕ) :
@@ -175,7 +180,7 @@ theorem coe_support_subset_range_inr_of_sumLex_le {a b : σ₁ ⊕ σ₂ →₀ 
     ↑a.support ⊆ Set.range (Sum.inr : σ₂ → σ₁ ⊕ σ₂) := by
   have hb0 : b.comapDomain Sum.inl Sum.inl_injective.injOn = 0 := by
     ext i
-    rw [comapDomain_apply, coe_zero, Pi.zero_apply]
+    rw [comapDomain_apply, FunLike.coe_zero, Pi.zero_apply]
     by_contra hbi
     obtain ⟨j, hj⟩ := hb (mem_support_iff.2 hbi)
     exact Sum.inr_ne_inl hj
@@ -213,7 +218,8 @@ theorem mem_range_rename_inr_iff_coe_support_degree_sumLex_subset {R : Type*} [C
 theorem IsGroebnerBasis.comap_rename_sumLex {R : Type*} [CommSemiring R]
     {G : Set (MvPolynomial (σ₁ ⊕ σ₂) R)} {I : Ideal (MvPolynomial (σ₁ ⊕ σ₂) R)}
     (h : (m₁.sumLex m₂).IsGroebnerBasis G I) :
-    m₂.IsGroebnerBasis (rename Sum.inr ⁻¹' G) (I.comap (rename Sum.inr)) :=
+    m₂.IsGroebnerBasis (rename Sum.inr ⁻¹' G)
+      (I.comap (RingHomClass.toRingHom (rename Sum.inr))) :=
   h.comap_rename (fun _ _ ↦ mapDomain_inr_sumLex_le_iff.symm)
     fun _ _ ↦ coe_support_subset_range_inr_of_sumLex_le
 
@@ -222,7 +228,7 @@ theorem IsGroebnerBasis.comap_rename_sumLex {R : Type*} [CommSemiring R]
 theorem IsGroebnerBasis.comap_rename_sumLex_eq_span {R : Type*} [CommRing R]
     {G : Set (MvPolynomial (σ₁ ⊕ σ₂) R)} {I : Ideal (MvPolynomial (σ₁ ⊕ σ₂) R)}
     (h : (m₁.sumLex m₂).IsGroebnerBasis G I) :
-    I.comap (rename Sum.inr) = Ideal.span (rename Sum.inr ⁻¹' G) :=
+    I.comap (RingHomClass.toRingHom (rename Sum.inr)) = Ideal.span (rename Sum.inr ⁻¹' G) :=
   h.comap_rename_sumLex.ideal_eq_span
 
 end SumLex
@@ -347,7 +353,8 @@ basis `G` of `I` free of `X none` form an `m`-Gröbner basis of `I.comap (rename
 theorem IsGroebnerBasis.comap_rename_optionLex {R : Type*} [CommSemiring R]
     {G : Set (MvPolynomial (Option σ) R)} {I : Ideal (MvPolynomial (Option σ) R)}
     (h : m.optionLex.IsGroebnerBasis G I) :
-    m.IsGroebnerBasis (rename Option.some ⁻¹' G) (I.comap (rename Option.some)) :=
+    m.IsGroebnerBasis (rename Option.some ⁻¹' G)
+      (I.comap (RingHomClass.toRingHom (rename Option.some))) :=
   h.comap_rename (fun _ _ ↦ mapDomain_some_optionLex_le_iff.symm)
     fun _ _ ↦ coe_support_subset_range_some_of_optionLex_le
 
@@ -356,7 +363,8 @@ generate `I.comap (rename Option.some)`. -/
 theorem IsGroebnerBasis.comap_rename_optionLex_eq_span {R : Type*} [CommRing R]
     {G : Set (MvPolynomial (Option σ) R)} {I : Ideal (MvPolynomial (Option σ) R)}
     (h : m.optionLex.IsGroebnerBasis G I) :
-    I.comap (rename Option.some) = Ideal.span (rename Option.some ⁻¹' G) :=
+    I.comap (RingHomClass.toRingHom (rename Option.some)) =
+      Ideal.span (rename Option.some ⁻¹' G) :=
   h.comap_rename_optionLex.ideal_eq_span
 
 /-- Saturation by `m.optionLex`: the members free of `X none` of an `m.optionLex`-Gröbner basis of
@@ -365,7 +373,8 @@ of the saturation of `I` away from `f`. -/
 theorem IsGroebnerBasis.comap_map_algebraMap_away_optionLex {R : Type*} [CommRing R]
     {G : Set (MvPolynomial (Option σ) R)} {I : Ideal (MvPolynomial σ R)} {f : MvPolynomial σ R}
     (h : m.optionLex.IsGroebnerBasis G
-      (I.map (rename Option.some) ⊔ Ideal.span {rename Option.some f * X none - 1}))
+      (I.map (RingHomClass.toRingHom (rename Option.some)) ⊔
+        Ideal.span {rename Option.some f * X none - 1}))
     (S : Type*) [CommSemiring S] [Algebra (MvPolynomial σ R) S] [IsLocalization.Away f S] :
     m.IsGroebnerBasis (rename Option.some ⁻¹' G)
       ((I.map (algebraMap _ S)).comap (algebraMap _ S)) :=
@@ -406,7 +415,7 @@ private lemma clear_denom_polynomial_fractionRing {A : Type*} [CommRing A] [IsDo
   refine ⟨d, ∑ i ∈ p.support, Polynomial.monomial i (f i), ?_⟩
   ext n
   rw [Polynomial.coeff_map, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq']
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
   split_ifs with hn
   · simpa [Algebra.smul_def] using hf n hn
   · rw [map_zero, Polynomial.notMem_support_iff.1 hn, mul_zero]
@@ -427,8 +436,8 @@ private lemma exists_nonZeroDivisors_mul_mem_map_fractionRing {A B : Type*} [Com
     exact ⟨1, g, hgJ, by simp [ψ]⟩
   · exact ⟨1, 0, J.zero_mem, by simp⟩
   · rintro q₁ q₂ _ _ ⟨s₁, g₁, hg₁, heq₁⟩ ⟨s₂, g₂, hg₂, heq₂⟩
-    obtain ⟨u₁, hu₁⟩ := hφ₀ s₁.1
-    obtain ⟨u₂, hu₂⟩ := hφ₀ s₂.1
+    obtain ⟨u₁, hu₁⟩ := hφ₀ s₁.val
+    obtain ⟨u₂, hu₂⟩ := hφ₀ s₂.val
     refine ⟨s₁ * s₂, Polynomial.C u₂ * g₁ + Polynomial.C u₁ * g₂,
       J.add_mem (J.mul_mem_left _ hg₁) (J.mul_mem_left _ hg₂), ?_⟩
     have hψ₁ : ψ u₁ = algebraMap B (FractionRing B) s₁ := by simp [ψ, hu₁]
@@ -467,7 +476,7 @@ algebraically closed `R`-algebra field `K`: if `a : σ → K` vanishes on the el
 `X none`-leading coefficient not vanishing at `a`, then `a` extends to a common zero
 `Option.elim' a₀ a` of `I` in `K`. -/
 theorem exists_forall_aeval_option_eq_zero {I : Ideal (MvPolynomial (Option σ) R)} {a : σ → K}
-    (ha : ∀ g ∈ I.comap (rename (R := R) Option.some), aeval a g = 0)
+    (ha : ∀ g ∈ I.comap (RingHomClass.toRingHom (rename (R := R) Option.some)), aeval a g = 0)
     {f : MvPolynomial (Option σ) R} (hfI : f ∈ I)
     (hlead : aeval a (optionEquivLeft R σ f).leadingCoeff ≠ 0) :
     ∃ a₀ : K, ∀ p ∈ I, aeval (Option.elim' a₀ a) p = 0 := by
@@ -496,7 +505,7 @@ theorem exists_forall_aeval_option_eq_zero {I : Ideal (MvPolynomial (Option σ) 
   let L := FractionRing B
   let ι : L →+* K := IsFractionRing.lift (g := B.subtype) Subtype.val_injective
   let ψ : MvPolynomial σ R →+* L := (algebraMap B L).comp φ.rangeRestrict
-  have hι_alg (b : B) : ι (algebraMap B L b) = b.1 :=
+  have hι_alg (b : B) : ι (algebraMap B L b) = b.val :=
     IsFractionRing.lift_algebraMap Subtype.val_injective b
   have hι_ψ : ι.comp ψ = φ := RingHom.ext fun x ↦ hι_alg (φ.rangeRestrict x)
   let J_L : Ideal (Polynomial L) := J.map (Polynomial.mapRingHom ψ)
@@ -505,7 +514,7 @@ theorem exists_forall_aeval_option_eq_zero {I : Ideal (MvPolynomial (Option σ) 
     obtain ⟨s, g, hgJ, hg_eq⟩ := exists_nonZeroDivisors_mul_mem_map_fractionRing
       φ.rangeRestrict_surjective J (htop ▸ Submodule.mem_top)
     rw [mul_one] at hg_eq
-    have hg_φ : g.map φ = Polynomial.C (s.1.1 : K) := by
+    have hg_φ : g.map φ = Polynomial.C (s.val.val : K) := by
       have := congrArg (Polynomial.map ι) hg_eq
       rwa [Polynomial.map_map, hι_ψ, Polynomial.map_C, hι_alg] at this
     obtain ⟨u, v, -, -, hbezout⟩ :=
@@ -516,11 +525,11 @@ theorem exists_forall_aeval_option_eq_zero {I : Ideal (MvPolynomial (Option σ) 
         (J.mul_mem_right v hgJ)
     have hφr0 : φ (F₀.resultant g F₀.natDegree g.natDegree) = 0 := hJ_comap_C _ hrJ
     have hφr_eq : φ (F₀.resultant g F₀.natDegree g.natDegree) =
-        (φ F₀.leadingCoeff) ^ g.natDegree * (s.1.1 : K) ^ F₀.natDegree := by
+        (φ F₀.leadingCoeff) ^ g.natDegree * (s.val.val : K) ^ F₀.natDegree := by
       rw [← Polynomial.resultant_map_map, hg_φ, Polynomial.resultant_C_right,
         Polynomial.coeff_map, Polynomial.leadingCoeff]
-    have hs_ne : (s.1.1 : K) ≠ 0 :=
-      fun h0 ↦ nonZeroDivisors.ne_zero s.2 (Subtype.ext h0)
+    have hs_ne : (s.val.val : K) ≠ 0 :=
+      fun h0 ↦ nonZeroDivisors.ne_zero s.property (Subtype.ext h0)
     exact mul_ne_zero (pow_ne_zero _ hlead) (pow_ne_zero _ hs_ne) (hφr_eq ▸ hφr0)
   let h₀ : Polynomial L := Submodule.IsPrincipal.generator J_L
   have hJ_L_span : J_L = Ideal.span {h₀} :=
@@ -551,7 +560,8 @@ theorem exists_forall_aeval_option_eq_zero {I : Ideal (MvPolynomial (Option σ) 
 
 /-- Generator-set form of the Geometric Extension Theorem over a commutative ring `R`. -/
 theorem exists_forall_aeval_span_option_eq_zero {S : Set (MvPolynomial (Option σ) R)} {a : σ → K}
-    (ha : ∀ g ∈ (Ideal.span S).comap (rename (R := R) Option.some), aeval a g = 0)
+    (ha : ∀ g ∈ (Ideal.span S).comap (RingHomClass.toRingHom (rename (R := R) Option.some)),
+      aeval a g = 0)
     {f : MvPolynomial (Option σ) R} (hfS : f ∈ S)
     (hlead : aeval a (optionEquivLeft R σ f).leadingCoeff ≠ 0) :
     ∃ a₀ : K, ∀ p ∈ Ideal.span S, aeval (Option.elim' a₀ a) p = 0 :=
@@ -569,7 +579,7 @@ and some `f ∈ I` has `X none`-leading coefficient nonvanishing at `a`, then `O
 zeroLocus K I` for some `a₀ : K`. -/
 theorem exists_mem_zeroLocus_option_of_leadingCoeff_ne_zero [IsAlgClosed K]
     {I : Ideal (MvPolynomial (Option σ) k)} {a : σ → K}
-    (ha : a ∈ zeroLocus K (I.comap (rename Option.some)))
+    (ha : a ∈ zeroLocus K (I.comap (RingHomClass.toRingHom (rename Option.some))))
     {f : MvPolynomial (Option σ) k} (hfI : f ∈ I)
     (hlead : aeval a (optionEquivLeft k σ f).leadingCoeff ≠ 0) :
     ∃ a₀ : K, Option.elim' a₀ a ∈ zeroLocus K I :=
@@ -578,7 +588,7 @@ theorem exists_mem_zeroLocus_option_of_leadingCoeff_ne_zero [IsAlgClosed K]
 /-- Generator-set form of the Geometric Extension Theorem for `MvPolynomial.zeroLocus`. -/
 theorem exists_mem_zeroLocus_span_option [IsAlgClosed K]
     {S : Set (MvPolynomial (Option σ) k)} {a : σ → K}
-    (ha : a ∈ zeroLocus K ((Ideal.span S).comap (rename Option.some)))
+    (ha : a ∈ zeroLocus K ((Ideal.span S).comap (RingHomClass.toRingHom (rename Option.some))))
     {f : MvPolynomial (Option σ) k} (hfS : f ∈ S)
     (hlead : aeval a (optionEquivLeft k σ f).leadingCoeff ≠ 0) :
     ∃ a₀ : K, Option.elim' a₀ a ∈ zeroLocus K (Ideal.span S) :=
@@ -587,9 +597,9 @@ theorem exists_mem_zeroLocus_span_option [IsAlgClosed K]
 /-- Eliminating `X none` from the hyperbola ideal `⟨X none * X (some i₀) - 1⟩` gives `⊥`. -/
 theorem comap_rename_some_span_hyperbola_eq_bot (i₀ : σ) :
     (Ideal.span {(X none * X (Option.some i₀) - 1 : MvPolynomial (Option σ) K)}).comap
-        (rename Option.some) = ⊥ := by
+        (RingHomClass.toRingHom (rename Option.some)) = ⊥ := by
   refine eq_bot_iff.2 fun g hg ↦ Ideal.mem_bot.2 ?_
-  rw [Ideal.mem_comap, Ideal.mem_span_singleton] at hg
+  rw [Ideal.mem_comap, Ideal.mem_span_singleton, AlgHom.coe_toRingHom] at hg
   obtain ⟨q, hq⟩ := hg
   let e := optionEquivLeft K σ
   have he : e (rename Option.some g) = e (X none * X (Option.some i₀) - 1) * e q := by
@@ -624,7 +634,7 @@ theorem comap_rename_some_span_hyperbola_eq_bot (i₀ : σ) :
 theorem zero_mem_zeroLocus_comap_span_hyperbola (i₀ : σ) :
     (0 : σ → K) ∈ zeroLocus K
       ((Ideal.span {(X none * X (Option.some i₀) - 1 : MvPolynomial (Option σ) K)}).comap
-        (rename Option.some)) := by
+        (RingHomClass.toRingHom (rename Option.some))) := by
   rw [comap_rename_some_span_hyperbola_eq_bot, zeroLocus_bot]
   trivial
 
@@ -661,9 +671,9 @@ theorem exists_mem_zeroLocus_quadratic_option [IsAlgClosed K] (i₀ : σ) (a : �
   have hmonic : (optionEquivLeft K σ f).Monic := by
     rw [hf_eq]
     exact Polynomial.monic_X_pow_add_C _ two_ne_zero
-  have hcomap : (Ideal.span {f}).comap (rename Option.some) = ⊥ := by
+  have hcomap : (Ideal.span {f}).comap (RingHomClass.toRingHom (rename Option.some)) = ⊥ := by
     refine eq_bot_iff.2 fun g hg ↦ Ideal.mem_bot.2 ?_
-    rw [Ideal.mem_comap, Ideal.mem_span_singleton] at hg
+    rw [Ideal.mem_comap, Ideal.mem_span_singleton, AlgHom.coe_toRingHom] at hg
     obtain ⟨q, hq⟩ := hg
     let e := optionEquivLeft K σ
     have he : Polynomial.C g = e f * e q := by
@@ -707,7 +717,7 @@ private lemma eq_zero_of_forall_aeval_eq_zero [Infinite K] {P : MvPolynomial σ 
 polynomial map `a ↦ (j ↦ aeval a (p j))` equals the kernel `RingHom.ker (aeval p)`. -/
 theorem vanishingIdeal_range_aeval_eq_ker_aeval [Infinite K] (p : τ → MvPolynomial σ k) :
     vanishingIdeal k (Set.range fun (a : σ → K) (j : τ) ↦ aeval a (p j)) =
-      RingHom.ker (aeval p) := by
+      RingHom.ker (RingHomClass.toRingHom (aeval p)) := by
   ext F
   have hcomp (a : σ → K) :
       aeval (fun j ↦ aeval a (p j)) F = aeval a (aeval p F) := by
@@ -715,7 +725,8 @@ theorem vanishingIdeal_range_aeval_eq_ker_aeval [Infinite K] (p : τ → MvPolyn
       ext j
       simp
     exact DFunLike.congr_fun h F
-  simp only [mem_vanishingIdeal_iff, Set.forall_mem_range, hcomp, RingHom.mem_ker]
+  simp only [mem_vanishingIdeal_iff, Set.forall_mem_range, hcomp, RingHom.mem_ker,
+    AlgHom.coe_toRingHom]
   exact ⟨eq_zero_of_forall_aeval_eq_zero, fun hF a ↦ by rw [hF, map_zero]⟩
 
 /-- **Polynomial implicitization via graph elimination**: over an infinite extension field `K` of
@@ -724,7 +735,7 @@ the graph ideal `⟨X (Sum.inr j) - rename Sum.inl (p j)⟩` along `rename Sum.i
 theorem vanishingIdeal_range_aeval_eq_comap_graph [Infinite K] (p : τ → MvPolynomial σ k) :
     vanishingIdeal k (Set.range fun (a : σ → K) (j : τ) ↦ aeval a (p j)) =
       (Ideal.span (Set.range fun j ↦ X (Sum.inr j) - rename Sum.inl (p j))).comap
-        (rename (R := k) Sum.inr) := by
+        (RingHomClass.toRingHom (rename (R := k) Sum.inr)) := by
   rw [vanishingIdeal_range_aeval_eq_ker_aeval, ker_aeval_eq_comap_graph]
 
 /-- Over an infinite extension field `K` of `k`, the zero locus of the polynomial graph
@@ -732,7 +743,7 @@ elimination ideal equals the `k`-Zariski closure of the polynomial image. -/
 theorem zeroLocus_comap_graph_eq_zariskiClosure [Infinite K] (p : τ → MvPolynomial σ k) :
     zeroLocus K
         ((Ideal.span (Set.range fun j ↦ X (Sum.inr j) - rename Sum.inl (p j))).comap
-          (rename (R := k) Sum.inr)) =
+          (RingHomClass.toRingHom (rename (R := k) Sum.inr))) =
       zariskiClosure k (Set.range fun (a : σ → K) (j : τ) ↦ aeval a (p j)) := by
   rw [zariskiClosure_apply, vanishingIdeal_range_aeval_eq_comap_graph]
 
@@ -783,7 +794,8 @@ theorem vanishingIdeal_rationalImage_eq_comap_rabinowitsch [Infinite K] [Fintype
     vanishingIdeal k
         ((fun (a : σ → K) (j : τ) ↦ aeval a (p j) / aeval a (q j)) ''
           {a : σ → K | ∀ j, aeval a (q j) ≠ 0}) =
-      (rabinowitschGraphIdeal p q).comap (rename (R := k) (Option.some ∘ Sum.inr)) := by
+      (rabinowitschGraphIdeal p q).comap
+        (RingHomClass.toRingHom (rename (R := k) (Option.some ∘ Sum.inr))) := by
   classical
   let J := rabinowitschGraphIdeal p q
   let Q : MvPolynomial σ k := ∏ j, q j
@@ -885,13 +897,14 @@ theorem vanishingIdeal_rationalImage_eq_comap_rabinowitsch [Infinite K] [Fintype
     have hpt_inr : pt ∘ (Option.some ∘ Sum.inr) = fun j ↦ aeval a (p j) / aeval a (q j) := by
       ext j
       simp [pt]
-    have hJ_le : J ≤ RingHom.ker (aeval (R := k) pt) := by
+    have hJ_le : J ≤ RingHom.ker (RingHomClass.toRingHom (aeval (R := k) pt)) := by
       refine Ideal.span_le.2 ?_
       rintro g (rfl | ⟨j, rfl⟩)
-      · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_one, map_mul, aeval_X, aeval_rename,
-          hpt_inl, show pt none = (aeval a Q)⁻¹ from rfl, inv_mul_cancel₀ hQa, sub_self]
-      · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_mul, aeval_rename, aeval_rename,
-          hpt_inl, aeval_X]
+      · rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, map_one, map_mul,
+          aeval_X, aeval_rename, hpt_inl, show pt none = (aeval a Q)⁻¹ from rfl,
+          inv_mul_cancel₀ hQa, sub_self]
+      · rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, map_mul,
+          aeval_rename, aeval_rename, hpt_inl, aeval_X]
         change aeval a (q j) * (aeval a (p j) / aeval a (q j)) - aeval a (p j) = 0
         rw [mul_div_cancel₀ _ (ha j), sub_self]
     have hptF : aeval pt (rename (Option.some ∘ Sum.inr) F) = 0 :=
@@ -904,7 +917,8 @@ rational image `Φ(U)`. -/
 theorem zeroLocus_comap_rabinowitsch_eq_zariskiClosure [Infinite K] [Fintype τ]
     {p q : τ → MvPolynomial σ k} (hq : ∀ j, q j ≠ 0) :
     zeroLocus K
-        ((rabinowitschGraphIdeal p q).comap (rename (R := k) (Option.some ∘ Sum.inr))) =
+        ((rabinowitschGraphIdeal p q).comap
+          (RingHomClass.toRingHom (rename (R := k) (Option.some ∘ Sum.inr)))) =
       zariskiClosure k
         ((fun (a : σ → K) (j : τ) ↦ aeval a (p j) / aeval a (q j)) ''
           {a : σ → K | ∀ j, aeval a (q j) ≠ 0}) := by
@@ -948,8 +962,10 @@ theorem IsGroebnerBasis.vanishingIdeal_rationalImage [Fintype τ] {m₁ : Monomi
       rename Sum.inr ⁻¹' (rename Option.some ⁻¹' G) := by
     ext g
     simp [rename_rename]
-  have hcomap : (rabinowitschGraphIdeal p q).comap (rename (R := k) (Option.some ∘ Sum.inr)) =
-      ((rabinowitschGraphIdeal p q).comap (rename Option.some)).comap (rename Sum.inr) := by
+  have hcomap : (rabinowitschGraphIdeal p q).comap
+        (RingHomClass.toRingHom (rename (R := k) (Option.some ∘ Sum.inr))) =
+      ((rabinowitschGraphIdeal p q).comap (RingHomClass.toRingHom (rename Option.some))).comap
+        (RingHomClass.toRingHom (rename Sum.inr)) := by
     ext g
     simp [rename_rename]
   rw [vanishingIdeal_rationalImage_eq_comap_rabinowitsch hq, hpre, hcomap]

@@ -52,6 +52,11 @@ inner ball, and quantitative extended Hausdorff distance control of boundaries
   `EuclideanGeometry.exists_not_hasUniformConeProperty_euclideanSpace_fin_two`,
   `EuclideanGeometry.exists_hausdorffEDist_frontier_witness_euclideanSpace_fin_two`: positive,
   negative, and active Hausdorff boundary witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Otmar Scherzer, Cong Shi, Thi Lan Nhi Vu, *Neural network parametrized level sets for image
+  segmentation*, arXiv:2603.16516 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -38,6 +38,11 @@ integral binary quadratic forms `f : TauCeti.BinaryQuadraticForm ℤ` under stan
 * `TauCeti.BinaryQuadraticForm.card_zmod_coprime_eval_of_dvd_conductor`: for a primitive form and
   a squarefree conductor divisor `M`, exactly `∏ p ∈ M.primeFactors, p * (p - 1)` pairs in
   `ZMod M × ZMod M` satisfy `Nat.Coprime (f.eval v.1.val v.2.val).natAbs M`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

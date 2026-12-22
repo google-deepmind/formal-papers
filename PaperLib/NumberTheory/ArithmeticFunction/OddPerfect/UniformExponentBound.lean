@@ -43,6 +43,8 @@ squarefree), we establish:
   doi:10.4064/cm103-2-13.
 - R. K. Guy, *Unsolved Problems in Number Theory*, 3rd ed., Springer (2004),
   doi:10.1007/978-0-387-26677-0.
+* Luis H. Gallardo, Olivier Rahavandrainy, *On odd perfect numbers of special forms*,
+  arXiv:2304.04109 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -291,7 +293,7 @@ theorem not_two_mul_add_one_eq_eulerSpecialPrime_pow_of_odd_perfect {n β e : �
   have hα_eq : α = e * S.card := by
     have hfac := congrArg (fun m ↦ m.factorization p) hEq
     simp only [_root_.Nat.factorization_mul (pow_ne_zero _ hp_pr.ne_zero) hL0,
-      _root_.Nat.factorization_mul (pow_ne_zero _ hp_pr.ne_zero) hR0, Finsupp.coe_add,
+      _root_.Nat.factorization_mul (pow_ne_zero _ hp_pr.ne_zero) hR0, FunLike.coe_add,
       Pi.add_apply, hp_pr.factorization_pow, Finsupp.single_eq_same,
       _root_.Nat.factorization_eq_zero_of_not_dvd hL_ndvd,
       _root_.Nat.factorization_eq_zero_of_not_dvd hR_ndvd, add_zero] at hfac
@@ -307,7 +309,7 @@ private lemma eq_prime_pow_of_primeFactors_eq {m p : ℕ} (hm : 1 < m)
     (hall : ∀ r ∈ m.primeFactors, r = p) : ∃ a : ℕ, 1 ≤ a ∧ m = p ^ a := by
   have hm0 : m ≠ 0 := by omega
   have hne : m.primeFactors.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp
+    rw [← Finset.ne_empty_iff_nonempty]; intro hemp
     have hprod := _root_.Nat.prod_primeFactors_pow_factorization hm0
     rw [hemp, Finset.prod_empty] at hprod; omega
   have hsub : m.primeFactors = {p} := by
@@ -559,7 +561,7 @@ private lemma pow_dvd_euler_factorization_succ_of_mem_sdiff {n β ℓ q a : ℕ}
     have hval_pa_sub : (p ^ a - 1).factorization q = 1 := by
       have hndvd := not_prime_dvd_sigma_one_prime_pow hq_pr (a := 2 * β - 1)
       rw [hsub_eq, _root_.Nat.factorization_mul hq_pr.ne_zero (fun h ↦ hndvd (by simp [h])),
-        Finsupp.coe_add, Pi.add_apply, hq_pr.factorization_self,
+        FunLike.coe_add, Pi.add_apply, hq_pr.factorization_self,
         _root_.Nat.factorization_eq_zero_of_not_dvd hndvd, add_zero]
     have hord_dvd_a : orderOf (p : ZMod q) ∣ a := by
       apply orderOf_dvd_of_pow_eq_one
@@ -757,8 +759,8 @@ theorem card_primeFactors_le_of_eq_prime_pow_mul_squarefree_pow {n p α β M : �
       exact hq_pr.ne_one (_root_.Nat.isUnit_iff.mp (hM q hsq))
     omega
   rw [hn, _root_.Nat.factorization_mul (pow_ne_zero α hpr.ne_zero) (pow_ne_zero (2 * β) hM0),
-    Finsupp.coe_add, Pi.add_apply, hpr.factorization_pow, Finsupp.single_eq_of_ne hq_ne, zero_add,
-    _root_.Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hM_fac, mul_one]
+    FunLike.coe_add, Pi.add_apply, hpr.factorization_pow, Finsupp.single_eq_of_ne hq_ne, zero_add,
+    _root_.Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hM_fac, mul_one]
 
 end PaperLib.Nat
 

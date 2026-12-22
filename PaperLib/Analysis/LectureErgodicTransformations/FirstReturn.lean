@@ -10,14 +10,14 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 /-!
 # First Return Time, Kac's Lemma, and Kakutani's Induced Transformation
 
-Given a self-map `T : X → X` and a subset `A ⊆ X`, every point `x : X` possesses an extended-natural
-first return time `MeasureTheory.firstReturnTime T A x : ℕ∞`, defined as the infimum in `ℕ∞` of all
+Given a self-map `T: X → X` and a subset `A ⊆ X`, every point `x: X` possesses an extended-natural
+first return time `MeasureTheory.firstReturnTime T A x: ℕ∞`, defined as the infimum in `ℕ∞` of all
 strictly positive times `n ≥ 1` at which the forward orbit `T^[n] x` enters `A` (equal to `⊤` when
 no strictly positive iterate enters `A`). Stratifying the space by the orbit sweep-out set
-`MeasureTheory.orbitSweep T A = ⋃ k : ℕ, T^[k] ⁻¹' A` and the finite-horizon survival sets
+`MeasureTheory.orbitSweep T A = ⋃ k: ℕ, T^[k] ⁻¹' A` and the finite-horizon survival sets
 `MeasureTheory.avoidingUpTo T A n = {x | ∀ k < n, T^[k] x ∉ A}` yields a purely measure-preserving,
 non-invertible proof of Kac's formula on any finite measure space:
-`∫⁻ x in A, (firstReturnTime T A x : ℝ≥0∞) ∂μ = μ (orbitSweep T A)`.
+`∫⁻ x in A, (firstReturnTime T A x: ℝ≥0∞) ∂μ = μ (orbitSweep T A)`.
 
 Specializing to an ergodic map `T` gives Kac's lemma `∫⁻ x in A, firstReturnTime T A x ∂μ = μ univ`
 whenever `μ A ≠ 0`, together with the converse characterization of ergodicity among
@@ -27,10 +27,10 @@ restricted measure `μ.restrict A` and inherits ergodicity from `T`.
 
 ## Main declarations
 
-- `MeasureTheory.orbitSweep`: the forward-preimage sweep-out set `⋃ k : ℕ, T^[k] ⁻¹' A`.
-- `MeasureTheory.avoidingUpTo`: the `n`-step survival set `{x : X | ∀ k < n, T^[k] x ∉ A}`.
+- `MeasureTheory.orbitSweep`: the forward-preimage sweep-out set `⋃ k: ℕ, T^[k] ⁻¹' A`.
+- `MeasureTheory.avoidingUpTo`: the `n`-step survival set `{x: X | ∀ k < n, T^[k] x ∉ A}`.
 - `MeasureTheory.firstReturnTime`: the first return time
-  `sInf ((Nat.cast : ℕ → ℕ∞) '' {n : ℕ | 1 ≤ n ∧ T^[n] x ∈ A})` valued in `ℕ∞`.
+  `sInf ((Nat.cast: ℕ → ℕ∞) '' {n: ℕ | 1 ≤ n ∧ T^[n] x ∈ A})` valued in `ℕ∞`.
 - `MeasureTheory.Conservative.ae_firstReturnTime_ne_top`,
   `MeasureTheory.MeasurePreserving.ae_firstReturnTime_ne_top`: almost-everywhere finiteness of the
   first return time on `A` for conservative and finite-measure-preserving maps.
@@ -62,9 +62,9 @@ restricted measure `μ.restrict A` and inherits ergodicity from `T`.
 
 ## Source correspondence
 
-- `\label{sec:first_return}`: module overview and unified non-invertible vs. invertible
+- module overview and unified non-invertible vs. invertible
   architecture.
-- `\label{subsec:first_return_defs}`, `\label{def:first_return_time}`: `MeasureTheory.orbitSweep`,
+-: `MeasureTheory.orbitSweep`,
   `MeasureTheory.orbitSweep_def`, `MeasureTheory.mem_orbitSweep_iff`,
   `MeasureTheory.subset_orbitSweep`, `MeasureTheory.preimage_orbitSweep_subset`,
   `MeasureTheory.measurableSet_orbitSweep`, `MeasureTheory.avoidingUpTo`,
@@ -76,12 +76,12 @@ restricted measure `μ.restrict A` and inherits ergodicity from `T`.
   `MeasureTheory.firstReturnTime_eq_top_iff`, `MeasureTheory.firstReturnTime_ne_top_iff`,
   `MeasureTheory.firstReturnTime_eq_nat_iff`, `MeasureTheory.natCast_lt_firstReturnTime_iff`,
   `MeasureTheory.inter_preimage_avoidingUpTo_eq`, `MeasureTheory.measurable_firstReturnTime`.
-- `\label{prop:return_time_ae_finite}`: `MeasureTheory.Conservative.ae_firstReturnTime_ne_top`,
+- `MeasureTheory.Conservative.ae_firstReturnTime_ne_top`,
   `MeasureTheory.MeasurePreserving.ae_firstReturnTime_ne_top`,
   `MeasureTheory.MeasurePreserving.preimage_orbitSweep_ae_eq`,
   `MeasureTheory.MeasurePreserving.measure_iUnion_succ_preimage_eq_orbitSweep`,
   `Ergodic.measure_orbitSweep_eq_univ`.
-- `\label{subsec:kac_lemma}`, `\label{thm:kac_lemma}`:
+-:
   `MeasureTheory.preimage_avoidingUpTo_eq_union`,
   `MeasureTheory.disjoint_inter_preimage_avoidingUpTo_succ`,
   `MeasureTheory.MeasurePreserving.measure_avoidingUpTo_eq_add`,
@@ -91,19 +91,19 @@ restricted measure `μ.restrict A` and inherits ergodicity from `T`.
   `Ergodic.setLIntegral_firstReturnTime_eq_measure_univ`,
   `Ergodic.setLIntegral_firstReturnTime_eq_one`,
   `MeasureTheory.MeasurePreserving.ergodic_iff_setLIntegral_firstReturnTime_eq_measure_univ`.
-- `\label{rem:kac_noninvertible_vs_induced}`: separation between non-invertible survival-set
+- separation between non-invertible survival-set
   preimage telescoping
   (`MeasureTheory.MeasurePreserving.setLIntegral_firstReturnTime_eq_measure_orbitSweep`) and
   invertible disjoint forward return-cell images
   (`MeasureTheory.MeasurePreserving.inducedMap_restrict`).
-- `\label{subsec:induced_transformation}`, `\label{def:induced_transformation}`:
+-:
   `MeasureTheory.inducedMap`, `MeasureTheory.inducedMap_def`,
   `MeasureTheory.inducedMap_of_firstReturnTime_eq_nat`,
   `MeasureTheory.inducedMap_of_firstReturnTime_eq_top`, `MeasureTheory.mapsTo_inducedMap`,
   `MeasureTheory.measurable_inducedMap`.
-- `\label{thm:induced_transformation_ergodic}`:
+-
   `MeasureTheory.MeasurePreserving.inducedMap_restrict`, `Ergodic.inducedMap_restrict`.
-- `\label{prop:first_return_witnesses}`:
+-
   `MeasureTheory.firstReturnTime_int_add_one_zero_two_zero`,
   `MeasureTheory.inducedMap_int_add_one_zero_two_zero`,
   `MeasureTheory.firstReturnTime_int_add_one_zero_two_one`,
@@ -112,6 +112,11 @@ restricted measure `μ.restrict A` and inherits ergodicity from `T`.
   `MeasureTheory.inducedMap_int_add_one_zero_two_two`,
   `MeasureTheory.exists_nontrivial_firstReturnTime_eq_nat`,
   `MeasureTheory.exists_nontrivial_firstReturnTime_eq_top`.
+
+## References
+
+* Behrooz Amini, Robert R. Bitmead, *LQG Control Performance with Low Bitrate Periodic Coding*,
+  arXiv:2004.03648 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -22,13 +22,13 @@ axioms:
    decompose `Multiplicative (ZMod (a * b))`, unit-multiplier automorphisms, and cyclic
    subgroups across `C_a × C_b` when `gcd(a, b) = 1`.
 2. **`p`-primary order exponent `pPartExp`**:
-   `pPartExp` extracts the unique exponent `c ∈ {0, ..., a}` with `ord(z_p) = p ^ c` on
+   `pPartExp` extracts the unique exponent `c ∈ {0,..., a}` with `ord(z_p) = p ^ c` on
    `C_{p^a} × C_R`, with characterization lemmas `pPartExp_le`, `orderOf_fst_eq_pow_pPartExp`,
    `pPartExp_le_iff`, `pPartExp_eq_zero_iff`, `pPartExp_pow_prime`, `pPartExp_pow_prime_of_pos`,
    `pPartExp_pow_prime_of_zero`, `pPartExp_inv`, `pPartExp_mul_le`, and
    `pPartExp_mul_eq_right_of_lt`.
 3. **Lifted left CRT units, shift-multiplier dichotomy, and degree-two transitivity**:
-   `crtLeftUnit : (ZMod a)ˣ →* (ZMod (a * b))ˣ` embeds left-factor unit multipliers;
+   `crtLeftUnit: (ZMod a)ˣ →* (ZMod (a * b))ˣ` embeds left-factor unit multipliers;
    `primePowShiftUnit` defines `(1 + p ^ (c - 1)) ∈ (ZMod (p ^ a))ˣ`;
    `crtShiftUnit_orbit_eq_coset` identifies `(1 + p ^ (c - 1), 1)`-orbits with `P_p`-cosets;
    `crtShiftUnit_superclass_dichotomy` proves the superclass stabilization dichotomy; and
@@ -41,7 +41,7 @@ axioms:
    `isSupernormal_map_subtype_of_restrict`, `restrict_minimal_eq_maximal`,
    `pow_mem_zmodSubgroup_of_coprime`, `inf_and_sup_zmodSubgroup_coprime`, and
    `coprime_pth_root_in_zmodSubgroup`
-   (`\label{subsec:rt-rep-sc-prime-power-multiplier}`).
+.
 -/
 
 public section
@@ -662,7 +662,7 @@ theorem not_radSubgroup_pPowFlat_of_prime_dvd {p a R m₁ v₁ m₁' : ℕ}
     rw [mem_zmodSubgroup_iff, pow_mul, (mem_zmodSubgroup_iff _ _ _).mp hw, one_pow]
   have hP_card : Nat.card P = p := card_zmodSubgroup hp_n
   have hM₁_card : Nat.card M₁ = m₁ := card_zmodSubgroup hm₁_n
-  have hF_ne : F.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hem ↦
+  have hF_ne : F.Nonempty := Set.ne_empty_iff_nonempty.mp fun hem ↦
     hP_not_rad ((pPowFlat_eq_empty_iff_le_radSubgroup hp hP_card
       (fun y ↦ (mem_zmodSubgroup_iff n p y).symm) K₀).mp hem)
   let _ : Fintype K₀ := Fintype.ofFinite K₀
@@ -1189,7 +1189,7 @@ theorem isSupernormal_map_subtype_of_restrict {G : Type*} [CommGroup G] [Finite 
   rcases Subgroup.mem_map.mp hxH with ⟨y, hyH, rfl⟩
   have hCM : C ⊆ (M : Set G) :=
     (SupercharacterTheory.subset_or_disjoint_of_isSupernormal hM hC).resolve_right
-      (Set.not_disjoint_iff.mpr ⟨y.1, hxC, y.2⟩)
+      (Set.not_disjoint_iff.mpr ⟨y.val, hxC, y.property⟩)
   have hpre_mem : (Subtype.val : M → G) ⁻¹' C ∈ (𝒯.restrict M hM).superclasses := by
     rw [SupercharacterTheory.restrict_superclasses_eq_preimage]
     exact ⟨C, ⟨hC, hCM⟩, rfl⟩
@@ -1251,9 +1251,9 @@ theorem restrict_minimal_eq_maximal {n : ℕ} [NeZero n]
     apply hH₀t
     rw [eq_top_iff]
     intro x _
-    have hm : (e_M₁ x : C_n) ∈ H₂ := by rw [hH₂_eq]; exact (e_M₁ x).2
+    have hm : (e_M₁ x : C_n) ∈ H₂ := by rw [hH₂_eq]; exact (e_M₁ x).property
     rcases hm with ⟨y, ⟨z, hz, hzy⟩, hyx⟩
-    have hy_val : y.1 = (e_M₁ x).1 := hyx
+    have hy_val : y.val = (e_M₁ x).val := hyx
     have hzy' : e_M₁ z = e_M₁ x := Subtype.ext ((congrArg Subtype.val hzy).trans hy_val)
     exact e_M₁.injective hzy' ▸ hz
   have hrest_max : 𝒯.restrict M₁ hM₁ = SupercharacterTheory.maximal M₁ := by
@@ -1267,7 +1267,7 @@ theorem restrict_minimal_eq_maximal {n : ℕ} [NeZero n]
     ext x
     simp only [Set.mem_image, Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_sdiff,
       SetLike.mem_coe]
-    exact ⟨fun ⟨y, hy1, hyx⟩ ↦ ⟨hyx ▸ y.2, fun hx1 ↦ hy1 (Subtype.ext (hyx.trans hx1))⟩,
+    exact ⟨fun ⟨y, hy1, hyx⟩ ↦ ⟨hyx ▸ y.property, fun hx1 ↦ hy1 (Subtype.ext (hyx.trans hx1))⟩,
       fun ⟨hxM, hx1⟩ ↦ ⟨⟨x, hxM⟩, fun hy1 ↦ hx1 (congrArg Subtype.val hy1), rfl⟩⟩
   rwa [himg] at hcompl_mem
 
@@ -1293,10 +1293,10 @@ theorem inf_and_sup_zmodSubgroup_coprime {n a b : ℕ} [NeZero n]
     zmodSubgroup n a ⊓ zmodSubgroup n b = ⊥ ∧
       zmodSubgroup n a ⊔ zmodSubgroup n b = zmodSubgroup n (a * b) ∧
       Function.Bijective (fun p : zmodSubgroup n a × zmodSubgroup n b ↦
-        (⟨p.1.1 * p.2.1, by
+        (⟨p.1.val * p.2.val, by
           rw [mem_zmodSubgroup_iff, mul_pow, pow_mul,
-            (mem_zmodSubgroup_iff _ _ _).mp p.1.2, one_pow, one_mul, mul_comm, pow_mul,
-            (mem_zmodSubgroup_iff _ _ _).mp p.2.2, one_pow]⟩ :
+            (mem_zmodSubgroup_iff _ _ _).mp p.1.property, one_pow, one_mul, mul_comm, pow_mul,
+            (mem_zmodSubgroup_iff _ _ _).mp p.2.property, one_pow]⟩ :
           zmodSubgroup n (a * b))) := by
   have hinf : zmodSubgroup n a ⊓ zmodSubgroup n b = ⊥ := by
     rw [eq_bot_iff]
@@ -1308,21 +1308,21 @@ theorem inf_and_sup_zmodSubgroup_coprime {n a b : ℕ} [NeZero n]
     have hd0 : orderOf x ∣ 1 := hcop.gcd_eq_one ▸ Nat.dvd_gcd hd1 hd2
     exact Subgroup.mem_bot.mpr (orderOf_eq_one_iff.mp (Nat.dvd_one.mp hd0))
   let φ : zmodSubgroup n a × zmodSubgroup n b →* zmodSubgroup n (a * b) :=
-    { toFun := fun p ↦ ⟨p.1.1 * p.2.1, by
+    { toFun := fun p ↦ ⟨p.1.val * p.2.val, by
         rw [mem_zmodSubgroup_iff, mul_pow, pow_mul,
-          (mem_zmodSubgroup_iff _ _ _).mp p.1.2, one_pow, one_mul, mul_comm, pow_mul,
-          (mem_zmodSubgroup_iff _ _ _).mp p.2.2, one_pow]⟩
+          (mem_zmodSubgroup_iff _ _ _).mp p.1.property, one_pow, one_mul, mul_comm, pow_mul,
+          (mem_zmodSubgroup_iff _ _ _).mp p.2.property, one_pow]⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun p q ↦ Subtype.ext (by simp [mul_mul_mul_comm]) }
   have hinj : Function.Injective φ := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
     rintro ⟨x, y⟩ hxy
-    have hmul1 : x.1 * y.1 = 1 := congrArg Subtype.val hxy
-    have hxy_inv : x.1 = y.1⁻¹ := eq_inv_of_mul_eq_one_left hmul1
-    have hx_bot : x.1 ∈ (⊥ : Subgroup (Multiplicative (ZMod n))) :=
-      hinf ▸ ⟨x.2, hxy_inv ▸ (zmodSubgroup n b).inv_mem y.2⟩
-    have hx1 : x.1 = 1 := Subgroup.mem_bot.mp hx_bot
-    have hy1 : y.1 = 1 := by simpa [hx1] using hmul1
+    have hmul1 : x.val * y.val = 1 := congrArg Subtype.val hxy
+    have hxy_inv : x.val = y.val⁻¹ := eq_inv_of_mul_eq_one_left hmul1
+    have hx_bot : x.val ∈ (⊥ : Subgroup (Multiplicative (ZMod n))) :=
+      hinf ▸ ⟨x.property, hxy_inv ▸ (zmodSubgroup n b).inv_mem y.property⟩
+    have hx1 : x.val = 1 := Subgroup.mem_bot.mp hx_bot
+    have hy1 : y.val = 1 := by simpa [hx1] using hmul1
     exact Subgroup.mem_bot.mpr (Prod.ext (Subtype.ext hx1) (Subtype.ext hy1))
   let _ : Fintype (zmodSubgroup n a × zmodSubgroup n b) := Fintype.ofFinite _
   let _ : Fintype (zmodSubgroup n (a * b)) := Fintype.ofFinite _
@@ -1338,11 +1338,11 @@ theorem inf_and_sup_zmodSubgroup_coprime {n a b : ℕ} [NeZero n]
     · rw [mem_zmodSubgroup_iff, pow_mul, (mem_zmodSubgroup_iff _ _ _).mp hx, one_pow]
     · rw [mem_zmodSubgroup_iff, mul_comm, pow_mul, (mem_zmodSubgroup_iff _ _ _).mp hy, one_pow]
     · obtain ⟨⟨x, y⟩, hxy⟩ := hbij.2 ⟨z, hz⟩
-      have hmul : x.1 * y.1 = z := congrArg Subtype.val hxy
+      have hmul : x.val * y.val = z := congrArg Subtype.val hxy
       rw [← hmul]
       exact Subgroup.mul_mem _
-        ((le_sup_left (a := zmodSubgroup n a)) x.2)
-        ((le_sup_right (b := zmodSubgroup n b)) y.2)
+        ((le_sup_left (a := zmodSubgroup n a)) x.property)
+        ((le_sup_right (b := zmodSubgroup n b)) y.property)
   exact ⟨hinf, hsup, hbij⟩
 
 /-- Every element of `zmodSubgroup n q` (`q ∣ n`, `gcd(p, q) = 1`) admits a `p`-th root inside

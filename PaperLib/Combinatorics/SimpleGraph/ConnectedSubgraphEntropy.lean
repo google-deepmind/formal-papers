@@ -30,6 +30,12 @@ This module proves the bounded-degree connected-subgraph counting bound (Friedli
   `SimpleGraph.ncard_connectedSubtree_verts_le` deduce the `D ^ (2 * M)` bound for finite
   connected vertex sets `W : Finset V` (via spanning trees) and acyclic subgraphs with at most
   `1 + M` vertices.
+
+## References
+
+* Florian Henning, Christof Külske, Niklas Schubert, *Gibbs Properties of the Bernoulli field on
+  inhomogeneous trees under the removal of isolated sites*, arXiv:2304.03102 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +59,7 @@ private lemma subgraph_eq_singleton_of_edgeSet_empty {H : G.Subgraph} {v₀ : V}
   cases p with
   | nil => exact hne rfl
   | @cons _ y _ hadj _ =>
-      have hmem : s(v₀, y.1) ∈ H.edgeSet := Subgraph.mem_edgeSet.mpr hadj
+      have hmem : s(v₀, y.val) ∈ H.edgeSet := Subgraph.mem_edgeSet.mpr hadj
       rw [he] at hmem
       exact hmem
 
@@ -73,7 +79,7 @@ private lemma subgraph_verts_eq_endpoints_of_edgeSet_nonempty {H : G.Subgraph}
   cases p with
   | nil => exact (hxy rfl).elim
   | @cons _ z _ hadj _ =>
-      exact ⟨s(x, z.1), Subgraph.mem_edgeSet.mpr hadj, Sym2.mem_mk_left x z.1⟩
+      exact ⟨s(x, z.val), Subgraph.mem_edgeSet.mpr hadj, Sym2.mem_mk_left x z.val⟩
 
 private lemma subgraph_eq_of_connected_of_edgeSet_eq {H₁ H₂ : G.Subgraph} {v₀ : V}
     (hv₁ : v₀ ∈ H₁.verts) (h₁ : H₁.Connected) (hv₂ : v₀ ∈ H₂.verts) (h₂ : H₂.Connected)
@@ -102,7 +108,7 @@ private lemma exists_adj_of_connected_of_edgeSet_nonempty {H : G.Subgraph} {v₀
   obtain ⟨p⟩ := hH ⟨v₀, hv₀⟩ ⟨y, hy⟩
   cases p with
   | nil => exact (hvy rfl).elim
-  | @cons _ z _ hadj _ => exact ⟨z.1, hadj⟩
+  | @cons _ z _ hadj _ => exact ⟨z.val, hadj⟩
 
 private lemma walk_isPath_mem_edges_start_split {W : Type*} {H : SimpleGraph W} {a b z : W}
     (p : H.Walk a z) (hp : p.IsPath) (he : s(a, b) ∈ p.edges) :

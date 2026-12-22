@@ -52,6 +52,12 @@ condition (`SimpleGraph.IsRainbowVertexColoring`) with vertex distinction via co
   `SimpleGraph.Connected.locatingRainbowConnectionNumber_eq_card_iff_iso_top`
 - `SimpleGraph.Connected.card_le_mul_diam_pow_of_isKLocatingRainbowColored`,
   `SimpleGraph.Connected.card_le_mul_diam_pow_of_locatingRainbowConnectionNumber_eq`
+
+## References
+
+* Ariestha Widyastuty Bustan, ANM Salman, Pritta Etriana Putri, *Determining the Locating
+  Rainbow Connection Number of Vertex-Transitive Graphs*, arXiv:2403.06004 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,12 +248,12 @@ theorem IsKLocatingRainbowColored.exists_surjective {k : ℕ} (h : G.IsKLocating
   let l : ℕ := S.card
   let e : S ≃ Fin l := S.equivFin
   let c' : V → Fin l := fun v ↦ e ⟨c v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, rfl⟩⟩
-  let f : Fin l → Fin k := fun j ↦ (e.symm j).1
+  let f : Fin l → Fin k := fun j ↦ (e.symm j).val
   have hf : Function.Injective f := Subtype.val_injective.comp e.symm.injective
   have hfc : f ∘ c' = c := funext fun v ↦ congrArg Subtype.val (e.symm_apply_apply _)
   refine ⟨l, (Finset.card_filter_le _ _).trans (by simp), c',
     (isLocatingRainbowColoring_comp_iff_of_injective hf).mp (hfc ▸ hc), fun j ↦ ?_⟩
-  obtain ⟨v, hv⟩ := (Finset.mem_filter.mp (e.symm j).2).2
+  obtain ⟨v, hv⟩ := (Finset.mem_filter.mp (e.symm j).property).2
   exact ⟨v, hf (by simpa only [Function.comp_apply] using (congrFun hfc v).trans hv)⟩
 
 /-- Every `k`-locating-rainbow colored graph is `k`-rainbow-vertex colored. -/
@@ -739,7 +745,7 @@ theorem Connected.locatingRainbowConnectionNumber_eq_card_iff_eq_top [Fintype V]
   have hG'_conn : (G.induce S).Connected := by
     refine connected_iff _ |>.mpr ⟨fun a b ↦ ?_, ⟨r'⟩⟩
     have hreach : ∀ z : S, (G.induce S).Reachable r' z := fun z ↦ by
-      obtain ⟨q, -, hqlen⟩ := hG.exists_path_of_dist r z.1
+      obtain ⟨q, -, hqlen⟩ := hG.exists_path_of_dist r z.val
       have hu_not_mem : u ∉ q.support := by
         intro huq
         have hdecomp := q.take_spec huq
@@ -747,8 +753,8 @@ theorem Connected.locatingRainbowConnectionNumber_eq_card_iff_eq_top [Fintype V]
           conv_lhs => rw [← hdecomp, Walk.length_append]
         have htake : G.dist r u ≤ (q.takeUntil u huq).length := dist_le _
         have hdrop : 1 ≤ (q.dropUntil u huq).length :=
-          (hG.pos_dist_of_ne (Ne.symm z.2)).trans_le (dist_le _)
-        have hzle := hu_max z.1 (Finset.mem_univ z.1)
+          (hG.pos_dist_of_ne (Ne.symm z.property)).trans_le (dist_le _)
+        have hzle := hu_max z.val (Finset.mem_univ z.val)
         omega
       have hmem : ∀ x ∈ q.support, x ∈ S := fun x hx hx_eq ↦ hu_not_mem (hx_eq ▸ hx)
       exact ⟨(q.induce S hmem).copy rfl rfl⟩
@@ -801,7 +807,7 @@ theorem Connected.locatingRainbowConnectionNumber_eq_card_iff_eq_top [Fintype V]
           dsimp only [q] at hu_mem
           rw [Walk.internalVertices_map, List.mem_map] at hu_mem
           obtain ⟨a', -, ha'⟩ := hu_mem
-          exact a'.2 ha'
+          exact a'.property ha'
         have hnodup_int : q.internalVertices.Nodup :=
           hq_path.support_nodup.tail.sublist (List.dropLast_sublist _)
         have hq_rb : q.IsRainbowVertex c := by
@@ -809,10 +815,10 @@ theorem Connected.locatingRainbowConnectionNumber_eq_card_iff_eq_top [Fintype V]
           exact (List.nodup_map_iff_inj_on hnodup_int).mpr fun a ha b hb hab ↦
             hc_inj_compl (fun h ↦ hu_not_int (h ▸ ha)) (fun h ↦ hu_not_int (h ▸ hb)) hab
         exact ⟨q, hq_path, hq_rb⟩
-  have hc_colorCode_singleton : ∀ (z : S) (v : V), z.1 ≠ w →
-      G.colorCode c v z = G.edist v z.1 := fun z v hzw ↦ by
+  have hc_colorCode_singleton : ∀ (z : S) (v : V), z.val ≠ w →
+      G.colorCode c v z = G.edist v z.val := fun z v hzw ↦ by
     rw [colorCode_apply, colorClassEDist_def]
-    have hset : {x : V | c x = z} = {z.1} := by
+    have hset : {x : V | c x = z} = {z.val} := by
       ext x
       simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
@@ -823,7 +829,7 @@ theorem Connected.locatingRainbowConnectionNumber_eq_card_iff_eq_top [Fintype V]
       · subst hx
         dsimp only [c]
         split_ifs with h1
-        · exact (z.2 h1).elim
+        · exact (z.property h1).elim
         · rfl
     rw [hset, Set.image_singleton, csInf_singleton]
   have hc_inj_code : Function.Injective (G.colorCode c) := by

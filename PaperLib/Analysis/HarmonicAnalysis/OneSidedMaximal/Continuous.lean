@@ -50,6 +50,11 @@ Hardy–Littlewood maximal operator on $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin 
   `MeasureTheory.oneSidedMuckenhouptConst_smul_dual`, `MeasureTheory.oneSidedMaximalWeakOpNorm`,
   `MeasureTheory.oneSidedMaximalWeakOpNorm_le_iff`,
   `MeasureTheory.oneSidedMaximalWeakOpNorm_eq_top_iff`.
+
+## References
+
+* Dinghuai Wang, *On the Two-Weight Problem for One-Sided Maximal Operators in Higher
+  Dimensions*, arXiv:2609.08975 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -444,21 +449,21 @@ private lemma lowerSemicontinuous_cubeAvg {d : ℕ} {F : Type*} [ENorm F]
 @[fun_prop]
 theorem measurable_oneSidedMaximal {d : ℕ} {F : Type*} [ENorm F]
     (f : EuclideanSpace ℝ (Fin d) → F) : Measurable (oneSidedMaximal d f) := by
-  rw [show oneSidedMaximal d f = fun x ↦ ⨆ h : {h : ℝ // 0 < h}, (ENNReal.ofReal h.1)⁻¹ ^ d *
-      ∫⁻ y in oneSidedCubePos x h.1, ‖f y‖ₑ ∂volume from by
+  rw [show oneSidedMaximal d f = fun x ↦ ⨆ h : {h : ℝ // 0 < h}, (ENNReal.ofReal h.val)⁻¹ ^ d *
+      ∫⁻ y in oneSidedCubePos x h.val, ‖f y‖ₑ ∂volume from by
         ext x; rw [oneSidedMaximal_def, iSup_subtype']]
-  exact (lowerSemicontinuous_iSup fun h ↦ lowerSemicontinuous_cubeAvg f h.2).measurable
+  exact (lowerSemicontinuous_iSup fun h ↦ lowerSemicontinuous_cubeAvg f h.property).measurable
 
 /-- Borel measurability of `truncOneSidedMaximal d R f` for `0 < R`. -/
 @[fun_prop]
 theorem measurable_truncOneSidedMaximal {d : ℕ} {R : ℝ} (_hR : 0 < R) {F : Type*} [ENorm F]
     (f : EuclideanSpace ℝ (Fin d) → F) : Measurable (truncOneSidedMaximal d R f) := by
   rw [show truncOneSidedMaximal d R f = fun x ↦ ⨆ h : {h : ℝ // 0 < h ∧ h ≤ R},
-      (ENNReal.ofReal h.1)⁻¹ ^ d * ∫⁻ y in oneSidedCubePos x h.1, ‖f y‖ₑ ∂volume from by
+      (ENNReal.ofReal h.val)⁻¹ ^ d * ∫⁻ y in oneSidedCubePos x h.val, ‖f y‖ₑ ∂volume from by
         ext x; rw [truncOneSidedMaximal_def]; exact le_antisymm (iSup₂_le fun h hh ↦ iSup_le
           fun hhR ↦ le_iSup_of_le ⟨h, hh, hhR⟩ le_rfl) (iSup_le fun ⟨h, hh, hhR⟩ ↦
           le_iSup₂_of_le h hh (le_iSup_of_le hhR le_rfl))]
-  exact (lowerSemicontinuous_iSup fun h ↦ lowerSemicontinuous_cubeAvg f h.2.1).measurable
+  exact (lowerSemicontinuous_iSup fun h ↦ lowerSemicontinuous_cubeAvg f h.property.1).measurable
 
 /-- Monotonicity of `oneSidedMaximal` under spatial ball truncation
 `(closedBall 0 n).indicator f`. -/

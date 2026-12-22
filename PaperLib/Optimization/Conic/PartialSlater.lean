@@ -18,7 +18,7 @@ polyhedrally constrained spectrahedra under standard Lean axioms:
 
 1. **Coordinate-free affine Farkas lemma (`Optimization.forall_inner_le_iff_exists_nonneg`)**: on
    any finite-dimensional real inner product space `F`, a linear inequality `⟪b, y⟫ ≤ d` is a
-   consequence of a feasible finite system `∀ i : m, ⟪a i, y⟫ ≤ γ i` if and only if `(b, d)` is
+   consequence of a feasible finite system `∀ i: m, ⟪a i, y⟫ ≤ γ i` if and only if `(b, d)` is
    dominated by a nonnegative conic combination of `(a i, γ i)`.
 2. **Partial dual Slater condition (`ProperCone.HasPartialDualSlater`)**: dual feasibility with
    nonnegative polyhedral slack `(c - A.adjoint y).fst ∈ ProperCone.nonnegOrthant m` and strictly
@@ -33,7 +33,7 @@ polyhedrally constrained spectrahedra under standard Lean axioms:
    (`ProperCone.HasPartialDualSlater.dualOptVal_eq_primalOptVal`).
 4. **Polyhedral-spectrahedral strong duality (`Matrix.*_poly_spectrahedron_*`)**: explicit weak and
    strong duality characterizations for maximizing and minimizing `a ⬝ᵥ u` over
-   `{u : ι → ℝ | D *ᵥ u ≤ rhs ∧ u ∈ Matrix.spectrahedron H₀ H}` when there exists `u₀` satisfying
+   `{u: ι → ℝ | D *ᵥ u ≤ rhs ∧ u ∈ Matrix.spectrahedron H₀ H}` when there exists `u₀` satisfying
    `D *ᵥ u₀ ≤ rhs` and `(Matrix.lmiEval H₀ H u₀).PosDef`.
 5. **Boundary-polyhedral separation witnesses**: explicit mixed conic and polyhedral-spectrahedral
    programs with tight polyhedral equality constraints that violate full `ProperCone.HasDualSlater`
@@ -59,27 +59,33 @@ polyhedrally constrained spectrahedra under standard Lean axioms:
   `ProperCone.exists_hasPartialDualSlater_not_hasDualSlater`,
   `Matrix.exists_poly_spectrahedron_tight_eq_strong_duality`.
 
-`\label{subsec:partial_slater_duality}`, following R. T. Rockafellar, *Convex Analysis*,
+ following R. T. Rockafellar, *Convex Analysis*,
 Princeton University Press, 1970, Theorem 28.2:
 
-- `\label{lem:partial_slater_affine_farkas}`:
+-
   `Optimization.forall_inner_le_iff_exists_nonneg`.
-- `\label{def:partial_slater_condition}`:
+-
   `ProperCone.HasPartialDualSlater`, `ProperCone.hasPartialDualSlater_def`,
   `ProperCone.hasPartialDualSlater_iff`, `ProperCone.HasPartialDualSlater.dualFeasible_nonempty`,
   `ProperCone.hasPartialDualSlater_of_hasDualSlater`.
-- `\label{thm:partial_slater_conic_duality}`:
+-
   `ProperCone.HasPartialDualSlater.exists_isPrimalOptimal_of_dualOptVal_lt_top`,
   `ProperCone.HasPartialDualSlater.dualOptVal_eq_primalOptVal`,
   `ProperCone.HasPartialDualSlater.exists_isPrimalOptimal_of_primalFeasible_nonempty`.
-- `\label{thm:partial_slater_poly_spectrahedron}`:
+-
   `Matrix.poly_spectrahedron_max_weak_duality`, `Matrix.poly_spectrahedron_min_weak_duality`,
   `Matrix.forall_mem_poly_spectrahedron_le_iff`, `Matrix.forall_mem_poly_spectrahedron_ge_iff`,
   `Matrix.sSup_poly_spectrahedron_eq_sInf`, `Matrix.sInf_poly_spectrahedron_eq_sSup`,
   `Matrix.sInf_ereal_poly_spectrahedron_eq_sSup`.
-- `\label{prop:partial_slater_boundary_witness}`:
+-
   `ProperCone.exists_hasPartialDualSlater_not_hasDualSlater`,
   `Matrix.exists_poly_spectrahedron_tight_eq_strong_duality`.
+
+## References
+
+* Benjamin Grimmer, Sunghyeon Jo, Chanwoo Park, *On Minimax Optimality and Uniqueness of
+  Fixed-Step First-Order Methods for Smooth Convex Optimization*, arXiv:2609.07671 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

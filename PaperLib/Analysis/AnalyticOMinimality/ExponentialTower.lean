@@ -276,10 +276,10 @@ private lemma embedding_map_fin_prod_anStar {D : L_anStar.Substructure M}
     rw [hsub, embedding_map_one f, Fin.prod_univ_zero]
   | succ m ih =>
     have htail : (∏ i : Fin m, (u i.succ : M)) ∈ D :=
-      substructure_fin_prod_mem_anStar D (fun i ↦ (u i.succ : M)) (fun i ↦ (u i.succ).2)
+      substructure_fin_prod_mem_anStar D (fun i ↦ (u i.succ : M)) (fun i ↦ (u i.succ).property)
     have hsub : (⟨∏ i : Fin (m + 1), (u i : M), hmem⟩ : D) =
         ⟨(u 0 : M) * (∏ i : Fin m, (u i.succ : M)),
-          substructure_mul_mem D (u 0).2 htail⟩ :=
+          substructure_mul_mem D (u 0).property htail⟩ :=
       Subtype.ext (Fin.prod_univ_succ fun i ↦ (u i : M))
     rw [hsub, embedding_map_mul f (u 0) ⟨_, htail⟩, ih (fun i ↦ u i.succ) htail, Fin.prod_univ_succ]
 
@@ -314,10 +314,10 @@ private lemma embedding_map_fin_sum_anStar {D : L_anStar.Substructure M}
     rw [hsub, embedding_map_zero f, Fin.sum_univ_zero]
   | succ m ih =>
     have htail : (∑ i : Fin m, (u i.succ : M)) ∈ D :=
-      substructure_fin_sum_mem_anStar D (fun i ↦ (u i.succ : M)) (fun i ↦ (u i.succ).2)
+      substructure_fin_sum_mem_anStar D (fun i ↦ (u i.succ : M)) (fun i ↦ (u i.succ).property)
     have hsub : (⟨∑ i : Fin (m + 1), (u i : M), hmem⟩ : D) =
         ⟨(u 0 : M) + (∑ i : Fin m, (u i.succ : M)),
-          substructure_add_mem D (u 0).2 htail⟩ :=
+          substructure_add_mem D (u 0).property htail⟩ :=
       Subtype.ext (Fin.sum_univ_succ fun i ↦ (u i : M))
     rw [hsub, embedding_map_add f (u 0) ⟨_, htail⟩, ih (fun i ↦ u i.succ) htail, Fin.sum_univ_succ]
 
@@ -334,7 +334,8 @@ private lemma embedding_preserves_valAsymp_anStar {D : L_anStar.Substructure M}
     exact congrArg (Subtype.val : D → M) (f.injective h0))
   refine ⟨hfa0, hfb0, fun n hn ↦ ?_⟩
   have hleM : (n : M) * |(a : M) / (b : M) - 1| ≤ 1 := h.2.2 n hn
-  have hdiv : (a : M) / (b : M) ∈ D := substructure_div_mem anStarFamily_inv_mem D a.2 b.2
+  have hdiv : (a : M) / (b : M) ∈ D :=
+      substructure_div_mem anStarFamily_inv_mem D a.property b.property
   have hsub : (a : M) / (b : M) - 1 ∈ D := substructure_sub_mem D hdiv (substructure_one_mem D)
   have habs : |(a : M) / (b : M) - 1| ∈ D := substructure_abs_mem D hsub
   have hnD : (n : M) ∈ D := substructure_natCast_mem_anStar D n
@@ -419,13 +420,13 @@ theorem exists_immediate_extension_of_sameCut
     ∃ (E : (realExpansion anStarExpLogFamily).Substructure M)
       (g : E ↪[realExpansion anStarExpLogFamily] N)
       (hBE : B ≤ E) (hbE : b ∈ E),
-      (∀ a : B, g ⟨(a : M), hBE a.2⟩ = f a) ∧ g ⟨b, hbE⟩ = b' := by
+      (∀ a : B, g ⟨(a : M), hBE a.property⟩ = f a) ∧ g ⟨b, hbE⟩ = b' := by
   refine with_anStar_models_pair (M := M) (N := N) ?_
   intro _ _ _ _ _ _ _ _
   let B₀ : L_anStar.Substructure M := substructureReduct B
   let f₀ : B₀ ↪[L_anStar] N := embeddingReduct f
-  have hlt₀ : ∀ a : B₀, (a : M) < b ↔ f₀ a < b' := fun a ↦ hcut_lt ⟨a.1, a.2⟩
-  have hgt₀ : ∀ a : B₀, b < (a : M) ↔ b' < f₀ a := fun a ↦ hcut_gt ⟨a.1, a.2⟩
+  have hlt₀ : ∀ a : B₀, (a : M) < b ↔ f₀ a < b' := fun a ↦ hcut_lt ⟨a.val, a.property⟩
+  have hgt₀ : ∀ a : B₀, b < (a : M) ↔ b' < f₀ a := fun a ↦ hcut_gt ⟨a.val, a.property⟩
   obtain ⟨h₁, hh₁B, hh₁b⟩ := exists_embedding_adj_of_sameCut_anStar B₀ f₀ hlt₀ hgt₀
   let D : L_anStar.Substructure M := Substructure.closure L_anStar ((B₀ : Set M) ∪ {b})
   have hBD : (B : Set M) ⊆ (D : Set M) := fun x hx ↦ Substructure.subset_closure (Or.inl hx)
@@ -460,13 +461,13 @@ theorem exists_immediate_extension_of_sameCut
         Subtype.ext (logM_of_nonpos hy_np)
       rw [hsub, embedding_map_zero h₁]
     · obtain ⟨c, hcB₀, hc0, hasymp⟩ :=
-        (hasValIn_iff_exists_valAsymp B₀).mp (hval (y : M) y.2 hy_pos.ne')
+        (hasValIn_iff_exists_valAsymp B₀).mp (hval (y : M) y.property hy_pos.ne')
       have hc_pos : 0 < c := valAsymp_same_sign (valAsymp_symm hasymp) hy_pos
       have hcD : c ∈ D := hBD hcB₀
       let cB : B := ⟨c, hcB₀⟩
       let u : M := (y : M) / c
       have hu_pos : 0 < u := div_pos hy_pos hc_pos
-      have huD : u ∈ D := substructure_div_mem anStarFamily_inv_mem D y.2 hcD
+      have huD : u ∈ D := substructure_div_mem anStarFamily_inv_mem D y.property hcD
       have hu1 : ValAsymp u 1 := valAsymp_div_one hasymp
       have hlog_cB : logM c ∈ B := substructure_logM_mem B hcB₀
       have hlog_cD : logM c ∈ D := hBD hlog_cB
@@ -501,8 +502,8 @@ theorem exists_immediate_extension_of_sameCut
   have hBE : B ≤ E := hBD.trans hDE
   have hbE : b ∈ E := hDE (Substructure.subset_closure (Or.inr rfl))
   refine ⟨E, g, hBE, hbE, fun a ↦ ?_, ?_⟩
-  · have h1 := hgD ⟨(a : M), hBD a.2⟩
-    have h2 := hh₁B ⟨(a : M), a.2⟩
+  · have h1 := hgD ⟨(a : M), hBD a.property⟩
+    have h2 := hh₁B ⟨(a : M), a.property⟩
     exact h1.trans h2
   · exact (hgD ⟨b, Substructure.subset_closure (Or.inr rfl)⟩).trans hh₁b
 
@@ -545,7 +546,7 @@ private lemma tower_valLt_succ {K : Type*} [LinearOrder K] [Field K] [IsStrictOr
     ValLt (y (k + 2)) (y (k + 1)) := by
   have hdom : ValDominated (y (k + 2)) (logM (y (k + 1))) := by
     rw [hy_rec (k + 1)]
-    exact tower_valDominated_add_signed A (c (k + 1)).2 (hy_notVal (k + 2)) (s (k + 1))
+    exact tower_valDominated_add_signed A (c (k + 1)).property (hy_notVal (k + 2)) (s (k + 1))
   have hlog : ValLt (logM (y (k + 1))) (y (k + 1)) := by
     have h := valLt_logM_rpowM_of_isInfiniteVal (hy_pos (k + 1)) (hy_inf k) zero_lt_one
     rwa [rpowM_one anStarExpLogFamily_root_mem (hy_pos (k + 1))] at h
@@ -608,7 +609,7 @@ private lemma tower_valLt_linearComb {K : Type*} [LinearOrder K] [Field K] [IsSt
     (hy_rec : ∀ k, logM (y k) = (c k : K) + signed (s k) (y (k + 1)))
     {m r : ℕ} (hrm : r + 1 ≤ m) (q : Fin (r + 1) → ℚ) {ε e : K}
     (hε : IsBoundedVal ε) (he : e ∈ A) (b : Bool) :
-    ValLt ((∑ t : Fin (r + 1), (q t : K) * logM (y (m - t.1))) + ε)
+    ValLt ((∑ t : Fin (r + 1), (q t : K) * logM (y (m - t.val))) + ε)
       (e + signed b (y (m - r))) := by
   let i : ℕ := m - r
   have hi1 : 1 ≤ i := by omega
@@ -616,13 +617,13 @@ private lemma tower_valLt_linearComb {K : Type*} [LinearOrder K] [Field K] [IsSt
     obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hi1
     have hik : i = k + 1 := by omega
     rw [hik]; exact hy_inf k
-  have hsum : ValLt (∑ t : Fin (r + 1), (q t : K) * logM (y (m - t.1))) (y i) := by
+  have hsum : ValLt (∑ t : Fin (r + 1), (q t : K) * logM (y (m - t.val))) (y i) := by
     refine valLt_fin_sum (hy_pos i).ne' fun t ↦ ?_
-    have hle : i ≤ m - t.1 := by omega
+    have hle : i ≤ m - t.val := by omega
     exact valLt_ratCast_mul (q t)
       (tower_valLt_logM_of_le A y c s hy_pos hy_notVal hy_inf hy_rec hi1 hle)
   have hεlt : ValLt ε (y i) := valLt_of_isBoundedVal_of_isInfiniteVal hε hyi_inf
-  have hlhs : ValLt ((∑ t : Fin (r + 1), (q t : K) * logM (y (m - t.1))) + ε) (y i) :=
+  have hlhs : ValLt ((∑ t : Fin (r + 1), (q t : K) * logM (y (m - t.val))) + ε) (y i) :=
     valLt_add hsum hεlt
   have hdom : ValDominated (y i) (e + signed b (y i)) :=
     tower_valDominated_add_signed A he (hy_notVal i) b
@@ -702,7 +703,7 @@ theorem exists_logTower_extension
     ∃ (E : (realExpansion anStarExpLogFamily).Substructure M)
       (g : E ↪[realExpansion anStarExpLogFamily] N)
       (hBE : B ≤ E) (hx0 : x 0 ∈ E),
-      (∀ a : B, g ⟨(a : M), hBE a.2⟩ = f a) ∧ g ⟨x 0, hx0⟩ = x' 0 := by
+      (∀ a : B, g ⟨(a : M), hBE a.property⟩ = f a) ∧ g ⟨x 0, hx0⟩ = x' 0 := by
   refine with_anStar_models_pair (M := M) (N := N) ?_
   intro _ _ _ _ _ _ _ _
   let B₀ : L_anStar.Substructure M := substructureReduct B
@@ -731,7 +732,7 @@ theorem exists_logTower_extension
       have hsub : a = ⟨0, substructure_zero_mem B⟩ := Subtype.ext h0
       rw [hsub, embedding_map_zero f])
     have habs_pos : 0 < |(a : M)| := abs_pos.mpr ha0
-    let aPos : B := ⟨|(a : M)|, substructure_abs_mem B a.2⟩
+    let aPos : B := ⟨|(a : M)|, substructure_abs_mem B a.property⟩
     have hfaPos : f aPos = |f a| := embedding_map_abs f a
     have hfaPos_pos : 0 < f aPos := by rw [hfaPos]; exact abs_pos.mpr hfa0
     obtain ⟨⟨n₁, hn₁⟩, ⟨n₂, hn₂⟩⟩ := hveq
@@ -742,7 +743,7 @@ theorem exists_logTower_extension
     have hm₂_mem : (m₂ : M) ∈ B := substructure_natCast_mem_anStar B₀ m₂
     have hm₂_posM : (0 : M) < (m₂ : M) := Nat.cast_pos.mpr (Nat.succ_pos n₂)
     have hm₂_posN : (0 : N) < (m₂ : N) := Nat.cast_pos.mpr (Nat.succ_pos n₂)
-    have hhiN : x' k < f ⟨(m₁ : M) * (aPos : M), substructure_mul_mem B hm₁_mem aPos.2⟩ := by
+    have hhiN : x' k < f ⟨(m₁ : M) * (aPos : M), substructure_mul_mem B hm₁_mem aPos.property⟩ := by
       have hmul := embedding_map_mul f ⟨(m₁ : M), hm₁_mem⟩ aPos
       have hfm₁ : f ⟨(m₁ : M), hm₁_mem⟩ = (m₁ : N) := embedding_map_natCast_anStar f₀ m₁
       rw [hmul, hfm₁]
@@ -750,7 +751,7 @@ theorem exists_logTower_extension
         mul_lt_mul_of_pos_right (by dsimp only [m₁]; norm_cast; omega) hfaPos_pos
       exact hn₁.trans_lt hlt
     have hloN : f ⟨(aPos : M) / (m₂ : M),
-        substructure_div_mem anStarExpLogFamily_inv_mem B aPos.2 hm₂_mem⟩ < x' k := by
+        substructure_div_mem anStarExpLogFamily_inv_mem B aPos.property hm₂_mem⟩ < x' k := by
       have hdiv := embedding_map_div anStarExpLogFamily_inv_mem f aPos ⟨(m₂ : M), hm₂_mem⟩
       have hfm₂ : f ⟨(m₂ : M), hm₂_mem⟩ = (m₂ : N) := embedding_map_natCast_anStar f₀ m₂
       rw [hdiv, hfm₂, div_lt_iff₀ hm₂_posN]
@@ -766,7 +767,7 @@ theorem exists_logTower_extension
       refine ⟨⟨m₁, ?_⟩, ⟨m₂, ?_⟩⟩
       · rw [abs_of_pos (hx_pos k), abs_of_pos habs_pos]; exact hhiM.le
       · rw [abs_of_pos (hx_pos k), abs_of_pos habs_pos]; exact hloM'
-    exact hx_notVal k ⟨aPos.1, aPos.2, habs_pos.ne', hveqM⟩
+    exact hx_notVal k ⟨aPos.val, aPos.property, habs_pos.ne', hveqM⟩
   let Sset : ℕ → ℕ → Set M := fun m r ↦
     (B₀ : Set M) ∪ {y | ∃ j, m - r ≤ j ∧ j ≤ m ∧ y = x j}
   let Dsub : ℕ → ℕ → L_anStar.Substructure M := fun m r ↦
@@ -806,28 +807,28 @@ theorem exists_logTower_extension
         exact Substructure.subset_closure (Or.inr ⟨m - (r + 1), le_rfl, by omega, rfl⟩)
   have hdown : ∀ (m r : ℕ), r ≤ m →
       ∃ h : Dsub m r ↪[L_anStar] N,
-        (∀ a : B₀, h ⟨(a : M), Substructure.subset_closure (Or.inl a.2)⟩ = f₀ a) ∧
+        (∀ a : B₀, h ⟨(a : M), Substructure.subset_closure (Or.inl a.property)⟩ = f₀ a) ∧
         (∀ j (h1 : m - r ≤ j) (h2 : j ≤ m),
           h ⟨x j, Substructure.subset_closure (Or.inr ⟨j, h1, h2, rfl⟩)⟩ = x' j) ∧
         (∀ y ∈ Dsub m r, y ≠ 0 →
           ∃ (c : B) (_ : (c : M) ≠ 0) (q : Fin (r + 1) → ℚ),
             ValAsymp y ((c : M) * ∏ t : Fin (r + 1),
-              rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t))) := by
+              rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t))) := by
     intro m r
     induction r with
     | zero =>
       intro _
-      have hlt₀ : ∀ a : B₀, (a : M) < x m ↔ f₀ a < x' m := fun a ↦ hcut_lt m ⟨a.1, a.2⟩
-      have hgt₀ : ∀ a : B₀, x m < (a : M) ↔ x' m < f₀ a := fun a ↦ hcut_gt m ⟨a.1, a.2⟩
+      have hlt₀ : ∀ a : B₀, (a : M) < x m ↔ f₀ a < x' m := fun a ↦ hcut_lt m ⟨a.val, a.property⟩
+      have hgt₀ : ∀ a : B₀, x m < (a : M) ↔ x' m < f₀ a := fun a ↦ hcut_gt m ⟨a.val, a.property⟩
       obtain ⟨h₀, hh₀B, hh₀x⟩ := exists_embedding_adj_of_sameCut_anStar B₀ f₀ hlt₀ hgt₀
       have heq0 := hDsub_zero m
       let h : Dsub m 0 ↪[L_anStar] N :=
-        { toFun := fun z ↦ h₀ ⟨z.1, heq0 ▸ z.2⟩
+        { toFun := fun z ↦ h₀ ⟨z.val, heq0 ▸ z.property⟩
           inj' := fun z₁ z₂ hz ↦ Subtype.ext (congrArg
             (Subtype.val : ↥(Substructure.closure L_anStar ((B₀ : Set M) ∪ {x m})) → M)
             (h₀.injective hz))
-          map_fun' := fun {n} fn z ↦ h₀.map_fun fn (fun i ↦ ⟨(z i).1, heq0 ▸ (z i).2⟩)
-          map_rel' := fun {n} r z ↦ h₀.map_rel r (fun i ↦ ⟨(z i).1, heq0 ▸ (z i).2⟩) }
+          map_fun' := fun {n} fn z ↦ h₀.map_fun fn (fun i ↦ ⟨(z i).val, heq0 ▸ (z i).property⟩)
+          map_rel' := fun {n} r z ↦ h₀.map_rel r (fun i ↦ ⟨(z i).val, heq0 ▸ (z i).property⟩) }
       refine ⟨h, fun a ↦ hh₀B a, fun j h1 h2 ↦ ?_, fun y hy hy0 ↦ ?_⟩
       · have hjm : j = m := by omega
         subst hjm
@@ -851,9 +852,9 @@ theorem exists_logTower_extension
         rintro ⟨y, hyD, hy0, hveq⟩
         obtain ⟨c, hc0, q, hya⟩ := hasymp y hyD hy0
         let P : M := ∏ t : Fin (r + 1),
-          rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t)
+          rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t)
         have hP_pos : 0 < P := Finset.prod_pos fun t _ ↦
-          rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t)
+          rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t)
         have hveq_cP : ValEquiv z (|(c : M)| * P) := by
           have h1 := valEquiv_trans hveq (valAsymp_valEquiv hya)
           have h2 : ValEquiv ((c : M) * P) (|(c : M)| * P) :=
@@ -861,16 +862,16 @@ theorem exists_logTower_extension
           exact valEquiv_trans h1 h2
         have hbdd : IsBoundedVal (logM z - logM (|(c : M)| * P)) :=
           (valEquiv_iff_isBoundedVal_logM_sub hz_pos (mul_pos (abs_pos.mpr hc0) hP_pos)).mp hveq_cP
-        have hlogP : logM P = ∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.1)) := by
+        have hlogP : logM P = ∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.val)) := by
           dsimp only [P]
-          rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t))]
+          rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t))]
           refine Finset.sum_congr rfl fun t _ ↦ ?_
-          rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.1)) (q t)]
+          rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.val)) (q t)]
         have hlog_cP : logM (|(c : M)| * P) =
-            logM |(c : M)| + ∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.1)) := by
+            logM |(c : M)| + ∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.val)) := by
           rw [logM_mul (abs_pos.mpr hc0) hP_pos, hlogP]
         let ε : M := logM z - logM (|(c : M)| * P)
-        have heq_comb : (∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.1))) + ε =
+        have heq_comb : (∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.val))) + ε =
             ((d k : M) - logM |(c : M)|) + signed (s k) (x (m - r)) := by
           have hrec := hx_rec_s k
           rw [hk_succ] at hrec
@@ -878,7 +879,8 @@ theorem exists_logTower_extension
           rw [hlog_cP, hrec]
           ring
         have he_mem : (d k : M) - logM |(c : M)| ∈ B :=
-          substructure_sub_mem B (d k).2 (substructure_logM_mem B (substructure_abs_mem B c.2))
+          substructure_sub_mem B (d k).property (substructure_logM_mem B
+              (substructure_abs_mem B c.property))
         have hlt := tower_valLt_linearComb B x d s hx_pos hx_notVal hx_inf hx_rec_s hrm q hbdd
           he_mem (s k)
         rw [heq_comb] at hlt
@@ -896,39 +898,39 @@ theorem exists_logTower_extension
         · have hhy_pos : 0 < h y := by
             rw [← embedding_map_zero h]
             exact (embedding_lt_iff h ⟨0, substructure_zero_mem _⟩ y).mpr hy_pos
-          obtain ⟨c, hc0, q, hya⟩ := hasymp (y : M) y.2 hy_pos.ne'
+          obtain ⟨c, hc0, q, hya⟩ := hasymp (y : M) y.property hy_pos.ne'
           let P : M := ∏ t : Fin (r + 1),
-            rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t)
+            rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t)
           let P' : N := ∏ t : Fin (r + 1),
-            rpowM anStarFamily anStarFamily_root_mem (x' (m - t.1)) (q t)
+            rpowM anStarFamily anStarFamily_root_mem (x' (m - t.val)) (q t)
           have hP_pos : 0 < P := Finset.prod_pos fun t _ ↦
-            rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t)
+            rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t)
           have hP'_pos : 0 < P' := Finset.prod_pos fun t _ ↦
-            rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.1)) (q t)
+            rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.val)) (q t)
           have hc_pos : 0 < (c : M) := by
             have hmul := valAsymp_same_sign (valAsymp_symm hya) hy_pos
             exact (mul_pos_iff_of_pos_right hP_pos).mp hmul
           have hfc_pos : 0 < f c := by
             rw [← embedding_map_zero f]
             exact (embedding_lt_iff f ⟨0, substructure_zero_mem B⟩ c).mpr hc_pos
-          have hcD : (c : M) ∈ Dsub m r := Substructure.subset_closure (Or.inl c.2)
+          have hcD : (c : M) ∈ Dsub m r := Substructure.subset_closure (Or.inl c.property)
           have hP_factors : ∀ t : Fin (r + 1),
-              rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t) ∈ Dsub m r := fun t ↦
+              rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t) ∈ Dsub m r := fun t ↦
             substructure_rpowM_mem anStarFamily_root_mem anStarFamily_inv_mem (Dsub m r)
-              (Substructure.subset_closure (Or.inr ⟨m - t.1, by omega, Nat.sub_le m t.1, rfl⟩))
+              (Substructure.subset_closure (Or.inr ⟨m - t.val, by omega, Nat.sub_le m t.val, rfl⟩))
               (q t)
           have hPD : P ∈ Dsub m r := substructure_fin_prod_mem_anStar (Dsub m r) _ hP_factors
           have hcPD : (c : M) * P ∈ Dsub m r := substructure_mul_mem (Dsub m r) hcD hPD
           have hmap_cP : h ⟨(c : M) * P, hcPD⟩ = f c * P' := by
             rw [embedding_map_mul h ⟨(c : M), hcD⟩ ⟨P, hPD⟩]
-            have hhc : h ⟨(c : M), hcD⟩ = f c := hhB ⟨(c : M), c.2⟩
+            have hhc : h ⟨(c : M), hcD⟩ = f c := hhB ⟨(c : M), c.property⟩
             have hhP : h ⟨P, hPD⟩ = P' := by
               rw [embedding_map_fin_prod_anStar h (fun t ↦ ⟨_, hP_factors t⟩) hPD]
               refine Finset.prod_congr rfl fun t _ ↦ ?_
-              have hxtD : x (m - t.1) ∈ Dsub m r :=
-                Substructure.subset_closure (Or.inr ⟨m - t.1, by omega, Nat.sub_le m t.1, rfl⟩)
-              rw [embedding_map_rpowM_anStar h ⟨x (m - t.1), hxtD⟩ (q t) (hP_factors t),
-                hhx (m - t.1) (by omega) (Nat.sub_le m t.1)]
+              have hxtD : x (m - t.val) ∈ Dsub m r :=
+                Substructure.subset_closure (Or.inr ⟨m - t.val, by omega, Nat.sub_le m t.val, rfl⟩)
+              rw [embedding_map_rpowM_anStar h ⟨x (m - t.val), hxtD⟩ (q t) (hP_factors t),
+                hhx (m - t.val) (by omega) (Nat.sub_le m t.val)]
             rw [hhc, hhP]
           have hyaN : ValAsymp (h y) (f c * P') := by
             rw [← hmap_cP]
@@ -947,17 +949,18 @@ theorem exists_logTower_extension
               (valAsymp_div_one hyaN)
             rw [logM_one, sub_zero] at hinf
             exact isBoundedVal_of_isInfinitesimal hinf
-          have hlogP : logM P = ∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.1)) := by
+          have hlogP : logM P = ∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.val)) := by
             dsimp only [P]
-            rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t))]
+            rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m -
+                t.val)) (q t))]
             refine Finset.sum_congr rfl fun t _ ↦ ?_
-            rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.1)) (q t)]
-          have hlogP' : logM P' = ∑ t : Fin (r + 1), (q t : N) * logM (x' (m - t.1)) := by
+            rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.val)) (q t)]
+          have hlogP' : logM P' = ∑ t : Fin (r + 1), (q t : N) * logM (x' (m - t.val)) := by
             dsimp only [P']
             rw [logM_fin_prod_N _
-              (fun t ↦ rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.1)) (q t))]
+              (fun t ↦ rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.val)) (q t))]
             refine Finset.sum_congr rfl fun t _ ↦ ?_
-            rw [rpowM_anStar_eq_expLog, logM_rpowM (hx'_pos (m - t.1)) (q t)]
+            rw [rpowM_anStar_eq_expLog, logM_rpowM (hx'_pos (m - t.val)) (q t)]
           have hlog_y : logM (y : M) = logM (c : M) + logM P + logM u := by
             rw [← logM_mul hc_pos hP_pos, ← logM_mul (mul_pos hc_pos hP_pos) hu_pos]
             dsimp only [u]
@@ -968,18 +971,19 @@ theorem exists_logTower_extension
             rw [mul_div_cancel₀ (h y) (mul_pos hfc_pos hP'_pos).ne']
           let eM : M := (d k : M) - logM (c : M)
           let eN : N := (d' k : N) - logM (f c)
-          have heM_mem : eM ∈ B := substructure_sub_mem B (d k).2 (substructure_logM_mem B c.2)
+          have heM_mem : eM ∈ B :=
+              substructure_sub_mem B (d k).property (substructure_logM_mem B c.property)
           have heN_mem : eN ∈ B' :=
-            substructure_sub_mem B' (d' k).2 (substructure_logM_mem B' ⟨c, rfl⟩)
+            substructure_sub_mem B' (d' k).property (substructure_logM_mem B' ⟨c, rfl⟩)
           have hfeM : f ⟨eM, heM_mem⟩ = eN := by
-            rw [embedding_map_sub f (d k) ⟨logM (c : M), substructure_logM_mem B c.2⟩,
+            rw [embedding_map_sub f (d k) ⟨logM (c : M), substructure_logM_mem B c.property⟩,
               embedding_map_logM f c]
           have hltM := tower_valLt_linearComb B x d s hx_pos hx_notVal hx_inf hx_rec_s hrm q
             hlogu_bdd heM_mem (s k)
           have hltN := tower_valLt_linearComb B' x' d' s hx'_pos hx'_notVal hx'_inf hx'_rec_s hrm q
             hlogu'_bdd heN_mem (s k)
           have hdiffM : logM (y : M) - logM z =
-              ((∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.1))) + logM u) -
+              ((∑ t : Fin (r + 1), (q t : M) * logM (x (m - t.val))) + logM u) -
                 (eM + signed (s k) (x (m - r))) := by
             have hrec := hx_rec_s k
             rw [hk_succ] at hrec
@@ -987,7 +991,7 @@ theorem exists_logTower_extension
             rw [hlog_y, hlogP, hrec]
             ring
           have hdiffN : logM (h y) - logM z' =
-              ((∑ t : Fin (r + 1), (q t : N) * logM (x' (m - t.1))) + logM u') -
+              ((∑ t : Fin (r + 1), (q t : N) * logM (x' (m - t.val))) + logM u') -
                 (eN + signed (s k) (x' (m - r))) := by
             have hrec := hx'_rec_s k
             rw [hk_succ] at hrec
@@ -1039,14 +1043,15 @@ theorem exists_logTower_extension
         (fun y ↦ (hcut_D y).1) (fun y ↦ (hcut_D y).2)
       have heq_succ := hDsub_succ m r hrm
       let h' : Dsub m (r + 1) ↪[L_anStar] N :=
-        { toFun := fun w ↦ h₁ ⟨w.1, heq_succ ▸ w.2⟩
+        { toFun := fun w ↦ h₁ ⟨w.val, heq_succ ▸ w.property⟩
           inj' := fun w₁ w₂ hw ↦ Subtype.ext (congrArg
             (Subtype.val : ↥(Substructure.closure L_anStar ((Dsub m r : Set M) ∪ {z})) → M)
             (h₁.injective hw))
-          map_fun' := fun {n} fn w ↦ h₁.map_fun fn (fun i ↦ ⟨(w i).1, heq_succ ▸ (w i).2⟩)
-          map_rel' := fun {n} rel w ↦ h₁.map_rel rel (fun i ↦ ⟨(w i).1, heq_succ ▸ (w i).2⟩) }
+          map_fun' := fun {n} fn w ↦ h₁.map_fun fn (fun i ↦ ⟨(w i).val, heq_succ ▸ (w i).property⟩)
+          map_rel' := fun {n} rel w ↦ h₁.map_rel rel (fun i ↦ ⟨(w i).val, heq_succ ▸
+              (w i).property⟩) }
       refine ⟨h', fun a ↦ ?_, fun j h1 h2 ↦ ?_, fun y hy hy0 ↦ ?_⟩
-      · have hmem : (a : M) ∈ Dsub m r := Substructure.subset_closure (Or.inl a.2)
+      · have hmem : (a : M) ∈ Dsub m r := Substructure.subset_closure (Or.inl a.property)
         have h1' := hh₁D ⟨(a : M), hmem⟩
         exact h1'.trans (hhB a)
       · by_cases hj : j = k
@@ -1062,9 +1067,9 @@ theorem exists_logTower_extension
         obtain ⟨c₁, hc₁0, q₁, hc₀a⟩ := hasymp c₀ hc₀D hc₀0
         refine ⟨c₁, hc₁0, Fin.snoc (α := fun _ ↦ ℚ) q₁ q₀, ?_⟩
         have hprod : ∏ t : Fin (r + 2),
-            rpowM anStarFamily anStarFamily_root_mem (x (m - t.1))
+            rpowM anStarFamily anStarFamily_root_mem (x (m - t.val))
               (Fin.snoc (α := fun _ ↦ ℚ) q₁ q₀ t) =
-            (∏ t : Fin (r + 1), rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q₁ t)) *
+            (∏ t : Fin (r + 1), rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q₁ t)) *
               rpowM anStarFamily anStarFamily_root_mem z q₀ := by
           rw [Fin.prod_univ_castSucc]
           congr 1
@@ -1078,7 +1083,7 @@ theorem exists_logTower_extension
   let C_m : ℕ → L_anStar.Substructure M := fun m ↦ Dsub m m
   let h_m : ∀ m, C_m m ↪[L_anStar] N := fun m ↦ (hdown m m le_rfl).choose
   have hh_mB : ∀ m (a : B₀),
-      h_m m ⟨(a : M), Substructure.subset_closure (Or.inl a.2)⟩ = f₀ a :=
+      h_m m ⟨(a : M), Substructure.subset_closure (Or.inl a.property)⟩ = f₀ a :=
     fun m ↦ (hdown m m le_rfl).choose_spec.1
   have hh_mx : ∀ m j (hj : j ≤ m),
       h_m m ⟨x j, Substructure.subset_closure (Or.inr ⟨j, by omega, hj, rfl⟩)⟩ = x' j :=
@@ -1086,7 +1091,7 @@ theorem exists_logTower_extension
   have hC_asymp : ∀ m y, y ∈ C_m m → y ≠ 0 →
       ∃ (c : B) (_ : (c : M) ≠ 0) (q : Fin (m + 1) → ℚ),
         ValAsymp y ((c : M) * ∏ t : Fin (m + 1),
-          rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t)) :=
+          rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t)) :=
     fun m ↦ (hdown m m le_rfl).choose_spec.2.2
   have hC_mono : ∀ {m₁ m₂ : ℕ}, m₁ ≤ m₂ → C_m m₁ ≤ C_m m₂ := by
     intro m₁ m₂ hle
@@ -1095,7 +1100,7 @@ theorem exists_logTower_extension
     · exact Or.inl hyB
     · exact Or.inr ⟨j, by omega, hj.trans hle, rfl⟩
   have hC_agree : ∀ {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂) (y : C_m m₁),
-      h_m m₂ ⟨(y : M), hC_mono hle y.2⟩ = h_m m₁ y := by
+      h_m m₂ ⟨(y : M), hC_mono hle y.property⟩ = h_m m₁ y := by
     intro m₁ m₂ hle ⟨y, hy⟩
     have hres : ∃ hz : y ∈ C_m m₁, h_m m₂ ⟨y, hC_mono hle hz⟩ = h_m m₁ ⟨y, hz⟩ := by
       refine Substructure.closure_induction (p := fun z ↦ ∃ hz : z ∈ C_m m₁,
@@ -1136,7 +1141,7 @@ theorem exists_logTower_extension
       fun_mem := fun {n} fn v hv ↦ by
         obtain ⟨m, hm⟩ := hfin_comm v hv
         exact ⟨m, (C_m m).fun_mem fn v hm⟩ }
-  let hCfun : C → N := fun y ↦ h_m y.2.choose ⟨y.1, y.2.choose_spec⟩
+  let hCfun : C → N := fun y ↦ h_m y.property.choose ⟨y.val, y.property.choose_spec⟩
   have hhC_eq : ∀ (m : ℕ) (y : M) (hy : y ∈ C_m m), hCfun ⟨y, ⟨m, hy⟩⟩ = h_m m ⟨y, hy⟩ := by
     intro m y hy
     dsimp only [hCfun]
@@ -1148,44 +1153,45 @@ theorem exists_logTower_extension
   let hC : C ↪[L_anStar] N :=
     { toFun := hCfun
       inj' := fun y₁ y₂ h12 ↦ by
-        obtain ⟨m, hm⟩ := hfin_comm ![y₁.1, y₂.1]
-          (fun i ↦ by fin_cases i <;> [exact y₁.2; exact y₂.2])
-        have h1 : hCfun y₁ = h_m m ⟨y₁.1, hm 0⟩ := hhC_eq m y₁.1 (hm 0)
-        have h2 : hCfun y₂ = h_m m ⟨y₂.1, hm 1⟩ := hhC_eq m y₂.1 (hm 1)
+        obtain ⟨m, hm⟩ := hfin_comm ![y₁.val, y₂.val]
+          (fun i ↦ by fin_cases i <;> [exact y₁.property; exact y₂.property])
+        have h1 : hCfun y₁ = h_m m ⟨y₁.val, hm 0⟩ := hhC_eq m y₁.val (hm 0)
+        have h2 : hCfun y₂ = h_m m ⟨y₂.val, hm 1⟩ := hhC_eq m y₂.val (hm 1)
         rw [h1, h2] at h12
         exact Subtype.ext (congrArg (Subtype.val : C_m m → M) ((h_m m).injective h12))
       map_fun' := fun {n} fn v ↦ by
-        obtain ⟨m, hm⟩ := hfin_comm (fun i ↦ (v i).1) (fun i ↦ (v i).2)
-        have hfv : funMap (L := L_anStar) fn (fun i ↦ (v i).1) ∈ C_m m :=
-          (C_m m).fun_mem fn (fun i ↦ (v i).1) hm
+        obtain ⟨m, hm⟩ := hfin_comm (fun i ↦ (v i).val) (fun i ↦ (v i).property)
+        have hfv : funMap (L := L_anStar) fn (fun i ↦ (v i).val) ∈ C_m m :=
+          (C_m m).fun_mem fn (fun i ↦ (v i).val) hm
         have hlhs : hCfun (funMap (L := L_anStar) fn v) = h_m m ⟨_, hfv⟩ :=
           hhC_eq m _ hfv
-        have hmmap := (h_m m).map_fun fn (fun i ↦ ⟨(v i).1, hm i⟩)
-        have harg : (funMap (L := L_anStar) fn (fun i ↦ (⟨(v i).1, hm i⟩ : C_m m)) : C_m m) =
-            ⟨funMap (L := L_anStar) fn (fun i ↦ (v i).1), hfv⟩ := rfl
+        have hmmap := (h_m m).map_fun fn (fun i ↦ ⟨(v i).val, hm i⟩)
+        have harg : (funMap (L := L_anStar) fn (fun i ↦ (⟨(v i).val, hm i⟩ : C_m m)) : C_m m) =
+            ⟨funMap (L := L_anStar) fn (fun i ↦ (v i).val), hfv⟩ := rfl
         rw [harg] at hmmap
         rw [hlhs, hmmap]
         refine congrArg (funMap (L := L_anStar) fn) ?_
-        ext i; exact (hhC_eq m (v i).1 (hm i)).symm
+        ext i; exact (hhC_eq m (v i).val (hm i)).symm
       map_rel' := fun {n} rel v ↦ by
-        obtain ⟨m, hm⟩ := hfin_comm (fun i ↦ (v i).1) (fun i ↦ (v i).2)
-        have hmmap := (h_m m).map_rel rel (fun i ↦ ⟨(v i).1, hm i⟩)
-        have harg : (hCfun ∘ v) = (⇑(h_m m) ∘ fun i ↦ ⟨(v i).1, hm i⟩) := by
-          ext i; exact hhC_eq m (v i).1 (hm i)
+        obtain ⟨m, hm⟩ := hfin_comm (fun i ↦ (v i).val) (fun i ↦ (v i).property)
+        have hmmap := (h_m m).map_rel rel (fun i ↦ ⟨(v i).val, hm i⟩)
+        have harg : (hCfun ∘ v) = (⇑(h_m m) ∘ fun i ↦ ⟨(v i).val, hm i⟩) := by
+          ext i; exact hhC_eq m (v i).val (hm i)
         rw [harg]; exact hmmap }
   have hBC : (B : Set M) ⊆ (C : Set M) :=
     fun a ha ↦ ⟨0, Substructure.subset_closure (Or.inl ha)⟩
   have hxC : ∀ j, x j ∈ C :=
     fun j ↦ ⟨j, Substructure.subset_closure (Or.inr ⟨j, by omega, le_rfl, rfl⟩)⟩
-  have hhCB : ∀ a : B, hC ⟨(a : M), hBC a.2⟩ = f a := fun a ↦
-    (hhC_eq 0 (a : M) (Substructure.subset_closure (Or.inl a.2))).trans (hh_mB 0 ⟨(a : M), a.2⟩)
+  have hhCB : ∀ a : B, hC ⟨(a : M), hBC a.property⟩ = f a := fun a ↦
+    (hhC_eq 0 (a : M) (Substructure.subset_closure (Or.inl a.property))).trans
+        (hh_mB 0 ⟨(a : M), a.property⟩)
   have hhCx : ∀ j, hC ⟨x j, hxC j⟩ = x' j := fun j ↦
     (hhC_eq j (x j) (Substructure.subset_closure (Or.inr ⟨j, by omega, le_rfl, rfl⟩))).trans
       (hh_mx j j le_rfl)
   -- `logM`-closure of `C` and preservation of `logM` by `hC`.
   have hlog_xC : ∀ j, logM (x j) ∈ C := fun j ↦ by
     rw [hx_rec_s j]
-    refine substructure_add_mem C (hBC (d j).2) ?_
+    refine substructure_add_mem C (hBC (d j).property) ?_
     cases s j
     · exact substructure_neg_mem C (hxC (j + 1))
     · exact hxC (j + 1)
@@ -1197,8 +1203,9 @@ theorem exists_logTower_extension
       · exact hxC (j + 1)
     have hsub : (⟨logM (x j), hlog_xC j⟩ : C) =
         ⟨(d j : M) + signed (s j) (x (j + 1)),
-          substructure_add_mem C (hBC (d j).2) hsgn_mem⟩ := Subtype.ext (hx_rec_s j)
-    rw [hsub, embedding_map_add hC ⟨(d j : M), hBC (d j).2⟩ ⟨signed (s j) (x (j + 1)), hsgn_mem⟩]
+          substructure_add_mem C (hBC (d j).property) hsgn_mem⟩ := Subtype.ext (hx_rec_s j)
+    rw [hsub, embedding_map_add hC ⟨(d j : M), hBC (d j).property⟩ ⟨signed (s j) (x (j +
+        1)), hsgn_mem⟩]
     rw [hhCB (d j)]
     change f (d j) + hC ⟨signed (s j) (x (j + 1)), hsgn_mem⟩ =
       f (d j) + signed (s j) (x' (j + 1))
@@ -1220,35 +1227,35 @@ theorem exists_logTower_extension
     · rw [logM_of_nonpos hy_np]; exact substructure_zero_mem C
     · obtain ⟨c, hc0, q, hya⟩ := hC_asymp m y hym hy_pos.ne'
       let P : M := ∏ t : Fin (m + 1),
-        rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t)
+        rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t)
       have hP_pos : 0 < P := Finset.prod_pos fun t _ ↦
-        rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t)
+        rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t)
       have hc_pos : 0 < (c : M) :=
         (mul_pos_iff_of_pos_right hP_pos).mp (valAsymp_same_sign (valAsymp_symm hya) hy_pos)
       have hPC : P ∈ C := substructure_fin_prod_mem_anStar C _ fun t ↦
-        substructure_rpowM_mem anStarFamily_root_mem anStarFamily_inv_mem C (hxC (m - t.1)) (q t)
+        substructure_rpowM_mem anStarFamily_root_mem anStarFamily_inv_mem C (hxC (m - t.val)) (q t)
       let u : M := y / ((c : M) * P)
       have hu_pos : 0 < u := div_pos hy_pos (mul_pos hc_pos hP_pos)
       have huC : u ∈ C := substructure_div_mem anStarFamily_inv_mem C ⟨m, hym⟩
-        (substructure_mul_mem C (hBC c.2) hPC)
+        (substructure_mul_mem C (hBC c.property) hPC)
       have hloguC : logM u ∈ C :=
         substructure_logM_mem_of_valAsymp_one C huC (valAsymp_div_one hya)
-      have hlogP : logM P = ∑ t : Fin (m + 1), (q t : M) * logM (x (m - t.1)) := by
+      have hlogP : logM P = ∑ t : Fin (m + 1), (q t : M) * logM (x (m - t.val)) := by
         dsimp only [P]
-        rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t))]
+        rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t))]
         refine Finset.sum_congr rfl fun t _ ↦ ?_
-        rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.1)) (q t)]
+        rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.val)) (q t)]
       have hlogPC : logM P ∈ C := by
         rw [hlogP]
         exact substructure_fin_sum_mem_anStar C _ fun t ↦
-          substructure_mul_mem C (substructure_ratCast_mem C (q t)) (hlog_xC (m - t.1))
+          substructure_mul_mem C (substructure_ratCast_mem C (q t)) (hlog_xC (m - t.val))
       have hdecomp : logM y = logM (c : M) + logM P + logM u := by
         rw [← logM_mul hc_pos hP_pos, ← logM_mul (mul_pos hc_pos hP_pos) hu_pos]
         dsimp only [u]
         rw [mul_div_cancel₀ y (mul_pos hc_pos hP_pos).ne']
       rw [hdecomp]
       exact substructure_add_mem C
-        (substructure_add_mem C (hBC (substructure_logM_mem B c.2)) hlogPC) hloguC
+        (substructure_add_mem C (hBC (substructure_logM_mem B c.property)) hlogPC) hloguC
   have hhClog : ∀ (y : C) (hy : logM (y : M) ∈ C), hC ⟨logM (y : M), hy⟩ = logM (hC y) := by
     rintro ⟨y, ⟨m, hym⟩⟩ hy
     rcases le_or_gt y 0 with hy_np | hy_pos
@@ -1261,43 +1268,43 @@ theorem exists_logTower_extension
       rw [hsub, embedding_map_zero hC]
     · obtain ⟨c, hc0, q, hya⟩ := hC_asymp m y hym hy_pos.ne'
       let P : M := ∏ t : Fin (m + 1),
-        rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t)
+        rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t)
       let P' : N := ∏ t : Fin (m + 1),
-        rpowM anStarFamily anStarFamily_root_mem (x' (m - t.1)) (q t)
+        rpowM anStarFamily anStarFamily_root_mem (x' (m - t.val)) (q t)
       have hP_pos : 0 < P := Finset.prod_pos fun t _ ↦
-        rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t)
+        rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t)
       have hP'_pos : 0 < P' := Finset.prod_pos fun t _ ↦
-        rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.1)) (q t)
+        rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.val)) (q t)
       have hc_pos : 0 < (c : M) :=
         (mul_pos_iff_of_pos_right hP_pos).mp (valAsymp_same_sign (valAsymp_symm hya) hy_pos)
       have hfc_pos : 0 < f c := by
         rw [← embedding_map_zero f]
         exact (embedding_lt_iff f ⟨0, substructure_zero_mem B⟩ c).mpr hc_pos
       have hP_fac : ∀ t : Fin (m + 1),
-          rpowM anStarFamily anStarFamily_root_mem (x (m - t.1)) (q t) ∈ C := fun t ↦
-        substructure_rpowM_mem anStarFamily_root_mem anStarFamily_inv_mem C (hxC (m - t.1)) (q t)
+          rpowM anStarFamily anStarFamily_root_mem (x (m - t.val)) (q t) ∈ C := fun t ↦
+        substructure_rpowM_mem anStarFamily_root_mem anStarFamily_inv_mem C (hxC (m - t.val)) (q t)
       have hPC : P ∈ C := substructure_fin_prod_mem_anStar C _ hP_fac
-      have hcPC : (c : M) * P ∈ C := substructure_mul_mem C (hBC c.2) hPC
+      have hcPC : (c : M) * P ∈ C := substructure_mul_mem C (hBC c.property) hPC
       let u : M := y / ((c : M) * P)
       have hu_pos : 0 < u := div_pos hy_pos (mul_pos hc_pos hP_pos)
       have huC : u ∈ C := substructure_div_mem anStarFamily_inv_mem C ⟨m, hym⟩ hcPC
       have hloguC : logM u ∈ C :=
         substructure_logM_mem_of_valAsymp_one C huC (valAsymp_div_one hya)
-      have hlogP : logM P = ∑ t : Fin (m + 1), (q t : M) * logM (x (m - t.1)) := by
+      have hlogP : logM P = ∑ t : Fin (m + 1), (q t : M) * logM (x (m - t.val)) := by
         dsimp only [P]
-        rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.1)) (q t))]
+        rw [logM_fin_prod _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx_pos (m - t.val)) (q t))]
         refine Finset.sum_congr rfl fun t _ ↦ ?_
-        rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.1)) (q t)]
-      have hlogP' : logM P' = ∑ t : Fin (m + 1), (q t : N) * logM (x' (m - t.1)) := by
+        rw [rpowM_anStar_eq_expLog, logM_rpowM (hx_pos (m - t.val)) (q t)]
+      have hlogP' : logM P' = ∑ t : Fin (m + 1), (q t : N) * logM (x' (m - t.val)) := by
         dsimp only [P']
-        rw [logM_fin_prod_N _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.1)) (q t))]
+        rw [logM_fin_prod_N _ (fun t ↦ rpowM_pos anStarFamily_root_mem (hx'_pos (m - t.val)) (q t))]
         refine Finset.sum_congr rfl fun t _ ↦ ?_
-        rw [rpowM_anStar_eq_expLog, logM_rpowM (hx'_pos (m - t.1)) (q t)]
-      have htermC : ∀ t : Fin (m + 1), (q t : M) * logM (x (m - t.1)) ∈ C := fun t ↦
-        substructure_mul_mem C (substructure_ratCast_mem C (q t)) (hlog_xC (m - t.1))
+        rw [rpowM_anStar_eq_expLog, logM_rpowM (hx'_pos (m - t.val)) (q t)]
+      have htermC : ∀ t : Fin (m + 1), (q t : M) * logM (x (m - t.val)) ∈ C := fun t ↦
+        substructure_mul_mem C (substructure_ratCast_mem C (q t)) (hlog_xC (m - t.val))
       have hlogPC : logM P ∈ C := by
         rw [hlogP]; exact substructure_fin_sum_mem_anStar C _ htermC
-      have hlogcC : logM (c : M) ∈ C := hBC (substructure_logM_mem B c.2)
+      have hlogcC : logM (c : M) ∈ C := hBC (substructure_logM_mem B c.property)
       have hdecomp : logM y = logM (c : M) + logM P + logM u := by
         rw [← logM_mul hc_pos hP_pos, ← logM_mul (mul_pos hc_pos hP_pos) hu_pos]
         dsimp only [u]
@@ -1309,16 +1316,16 @@ theorem exists_logTower_extension
       rw [hsub, embedding_map_add hC ⟨_, substructure_add_mem C hlogcC hlogPC⟩ ⟨logM u, hloguC⟩,
         embedding_map_add hC ⟨logM (c : M), hlogcC⟩ ⟨logM P, hlogPC⟩]
       have h1 : hC ⟨logM (c : M), hlogcC⟩ = logM (f c) :=
-        (hhCB ⟨logM (c : M), substructure_logM_mem B c.2⟩).trans (embedding_map_logM f c)
+        (hhCB ⟨logM (c : M), substructure_logM_mem B c.property⟩).trans (embedding_map_logM f c)
       have h2 : hC ⟨logM P, hlogPC⟩ = logM P' := by
         have hsubP : (⟨logM P, hlogPC⟩ : C) =
-            ⟨∑ t : Fin (m + 1), (q t : M) * logM (x (m - t.1)),
+            ⟨∑ t : Fin (m + 1), (q t : M) * logM (x (m - t.val)),
               substructure_fin_sum_mem_anStar C _ htermC⟩ := Subtype.ext hlogP
         rw [hsubP, embedding_map_fin_sum_anStar hC (fun t ↦ ⟨_, htermC t⟩) _, hlogP']
         refine Finset.sum_congr rfl fun t _ ↦ ?_
         rw [embedding_map_mul hC ⟨(q t : M), substructure_ratCast_mem C (q t)⟩
-            ⟨logM (x (m - t.1)), hlog_xC (m - t.1)⟩,
-          embedding_map_ratCast_anStar hC (q t) _, hhC_log_x (m - t.1)]
+            ⟨logM (x (m - t.val)), hlog_xC (m - t.val)⟩,
+          embedding_map_ratCast_anStar hC (q t) _, hhC_log_x (m - t.val)]
       have h3 : hC ⟨logM u, hloguC⟩ = logM (hC ⟨u, huC⟩) :=
         embedding_map_logM_of_valAsymp_one hC (u := ⟨u, huC⟩) (valAsymp_div_one hya) hloguC
       rw [h1, h2, h3]
@@ -1329,17 +1336,17 @@ theorem exists_logTower_extension
       have hhP : hC ⟨P, hPC⟩ = P' := by
         rw [embedding_map_fin_prod_anStar hC (fun t ↦ ⟨_, hP_fac t⟩) hPC]
         refine Finset.prod_congr rfl fun t _ ↦ ?_
-        rw [embedding_map_rpowM_anStar hC ⟨x (m - t.1), hxC (m - t.1)⟩ (q t) (hP_fac t),
-          hhCx (m - t.1)]
+        rw [embedding_map_rpowM_anStar hC ⟨x (m - t.val), hxC (m - t.val)⟩ (q t) (hP_fac t),
+          hhCx (m - t.val)]
       have hhcP : hC ⟨(c : M) * P, hcPC⟩ = f c * P' := by
-        rw [embedding_map_mul hC ⟨(c : M), hBC c.2⟩ ⟨P, hPC⟩, hhCB c, hhP]
+        rw [embedding_map_mul hC ⟨(c : M), hBC c.property⟩ ⟨P, hPC⟩, hhCB c, hhP]
       rw [← hhcP, ← embedding_map_mul hC ⟨(c : M) * P, hcPC⟩ ⟨u, huC⟩]
       exact congrArg (fun z ↦ logM (hC z))
         (Subtype.ext (mul_div_cancel₀ y (mul_pos hc_pos hP_pos).ne'))
   obtain ⟨E, g, hCE, hgC⟩ := exists_expClosed_embedding_extension C hC hClog hhClog
   have hBE : B ≤ E := hBC.trans hCE
   have hx0E : x 0 ∈ E := hCE (hxC 0)
-  refine ⟨E, g, hBE, hx0E, fun a ↦ (hgC ⟨(a : M), hBC a.2⟩).trans (hhCB a),
+  refine ⟨E, g, hBE, hx0E, fun a ↦ (hgC ⟨(a : M), hBC a.property⟩).trans (hhCB a),
     (hgC ⟨x 0, hxC 0⟩).trans (hhCx 0)⟩
 
 end ImmediateAndTower

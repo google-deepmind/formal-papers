@@ -46,6 +46,11 @@ theorems for covector complexes (COMs) and oriented matroids (OMs) over a ground
   `CovectorComplex.IsSimple.allPos_mem_topes_of_restrict`,
   `CovectorComplex.IsSimple.allPos_mem_topes_of_contract`), and the empty-complex counterexample
   `CovectorComplex.emptyComplex_empty_kirchberger_counterexample`.
+
+## References
+
+* Winfried Hochstättler, Sophia Keip, Kolja Knauer, *Kirchberger's Theorem for Complexes of
+  Oriented Matroids*, arXiv:2112.03589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,18 +76,18 @@ def restrict (M : CovectorComplex E) (A : Set E) : CovectorComplex A where
     simp [hY₁ a, hY₂ a]
   strongElimination := by
     rintro Y₁ ⟨X₁, hX₁, hY₁⟩ Y₂ ⟨X₂, hX₂, hY₂⟩ e he
-    have he' : e.1 ∈ separator X₁ X₂ := by
+    have he' : e.val ∈ separator X₁ X₂ := by
       refine ⟨?_, ?_⟩
       · simpa [hY₁ e, hY₂ e] using he.1
       · simpa [hY₁ e] using he.2
-    obtain ⟨Z, hZ, hZe, hZout⟩ := M.strongElimination X₁ hX₁ X₂ hX₂ e.1 he'
-    refine ⟨fun a : A ↦ Z a.1, ⟨Z, hZ, fun _ ↦ rfl⟩, hZe, fun f hf ↦ ?_⟩
-    have hf' : f.1 ∉ separator X₁ X₂ := fun hf_in ↦ hf <| by
+    obtain ⟨Z, hZ, hZe, hZout⟩ := M.strongElimination X₁ hX₁ X₂ hX₂ e.val he'
+    refine ⟨fun a : A ↦ Z a.val, ⟨Z, hZ, fun _ ↦ rfl⟩, hZe, fun f hf ↦ ?_⟩
+    have hf' : f.val ∉ separator X₁ X₂ := fun hf_in ↦ hf <| by
       refine ⟨?_, ?_⟩
       · simpa [hY₁ f, hY₂ f] using hf_in.1
       · simpa [hY₁ f] using hf_in.2
     dsimp only
-    rw [hZout f.1 hf']
+    rw [hZout f.val hf']
     simp [hY₁ f, hY₂ f]
 
 /-- Definitional unfolding of `CovectorComplex.restrict`. -/
@@ -102,7 +107,7 @@ theorem allPos_mem_topes_restrict_iff (M : CovectorComplex E) (A : Set E) :
   · rintro ⟨⟨X, hX, hXa⟩, -⟩
     exact ⟨X, hX, fun a ha ↦ (hXa ⟨a, ha⟩).symm⟩
   · rintro ⟨X, hX, hXa⟩
-    exact ⟨⟨X, hX, fun a ↦ (hXa a.1 a.2).symm⟩, isFullSupport_allPos A⟩
+    exact ⟨⟨X, hX, fun a ↦ (hXa a.val a.property).symm⟩, isFullSupport_allPos A⟩
 
 /-- Restriction preserves the oriented matroid property (`0 ∈ covectors`). -/
 theorem isOrientedMatroid_restrict {M : CovectorComplex E} (hM : M.IsOrientedMatroid)
@@ -113,7 +118,7 @@ theorem isOrientedMatroid_restrict {M : CovectorComplex E} (hM : M.IsOrientedMat
 theorem restrict_reorient (M : CovectorComplex E) {ε : E → SignType} (hε : IsFullSupport ε)
     (A : Set E) :
     (M.reorient ε hε).restrict A =
-      (M.restrict A).reorient (fun a : A ↦ ε a.1) (fun a ↦ hε a.1) := by
+      (M.restrict A).reorient (fun a : A ↦ ε a.val) (fun a ↦ hε a.val) := by
   ext Y
   simp only [mem_covectors_iff, mem_restrict_iff, mem_reorient_iff]
   constructor
@@ -125,7 +130,7 @@ theorem restrict_reorient (M : CovectorComplex E) {ε : E → SignType} (hε : I
     refine ⟨fun e ↦ ε e * Z e, ?_, fun a ↦ ?_⟩
     · simpa [hε.mul_mul_self Z] using hZ
     · dsimp only
-      rw [← hYZ a, ← mul_assoc, hε.mul_self_apply a.1, one_mul]
+      rw [← hYZ a, ← mul_assoc, hε.mul_self_apply a.val, one_mul]
 
 /-- A restriction `M.restrict A` is nonempty if and only if `M` is nonempty. -/
 theorem covectors_restrict_nonempty_iff (M : CovectorComplex E) (A : Set E) :
@@ -134,7 +139,7 @@ theorem covectors_restrict_nonempty_iff (M : CovectorComplex E) (A : Set E) :
   · rintro ⟨_, X, hX, -⟩
     exact ⟨X, hX⟩
   · rintro ⟨X, hX⟩
-    exact ⟨fun a ↦ X a.1, X, hX, fun _ ↦ rfl⟩
+    exact ⟨fun a ↦ X a.val, X, hX, fun _ ↦ rfl⟩
 
 /-- Separability in `M.restrict A` is equivalent to separability of the embedded subsets in `M`. -/
 theorem isSeparable_restrict_iff (M : CovectorComplex E) (A : Set E) (V W : Set A) :
@@ -149,11 +154,11 @@ theorem isSeparable_restrict_iff (M : CovectorComplex E) (A : Set E) (V W : Set 
     · rintro _ ⟨w, hw, rfl⟩
       rw [← hYX w, hW w hw]
   · rintro ⟨X, hX, hV, hW⟩
-    refine ⟨fun a ↦ X a.1, ⟨X, hX, fun _ ↦ rfl⟩, ?_, ?_⟩
+    refine ⟨fun a ↦ X a.val, ⟨X, hX, fun _ ↦ rfl⟩, ?_, ?_⟩
     · intro v hv
-      exact hV v.1 ⟨v, hv, rfl⟩
+      exact hV v.val ⟨v, hv, rfl⟩
     · intro w hw
-      exact hW w.1 ⟨w, hw, rfl⟩
+      exact hW w.val ⟨w, hw, rfl⟩
 
 /-- Separability of preimages in `M.restrict A` is equivalent to separability of intersections
 with `A` in `M`. -/
@@ -206,21 +211,21 @@ def contract (M : CovectorComplex E) (F : Set E) : CovectorComplex ↥(Fᶜ) whe
     · simp [hY₁ e, hY₂ e]
   strongElimination := by
     rintro Y₁ ⟨X₁, hX₁, hF₁, hY₁⟩ Y₂ ⟨X₂, hX₂, hF₂, hY₂⟩ e he
-    have he' : e.1 ∈ separator X₁ X₂ := by
+    have he' : e.val ∈ separator X₁ X₂ := by
       refine ⟨?_, ?_⟩
       · simpa [hY₁ e, hY₂ e] using he.1
       · simpa [hY₁ e] using he.2
-    obtain ⟨Z, hZ, hZe, hZout⟩ := M.strongElimination X₁ hX₁ X₂ hX₂ e.1 he'
-    refine ⟨fun g : ↥(Fᶜ) ↦ Z g.1, ⟨Z, hZ, fun f hfF ↦ ?_, fun _ ↦ rfl⟩, hZe, fun g hg ↦ ?_⟩
+    obtain ⟨Z, hZ, hZe, hZout⟩ := M.strongElimination X₁ hX₁ X₂ hX₂ e.val he'
+    refine ⟨fun g : ↥(Fᶜ) ↦ Z g.val, ⟨Z, hZ, fun f hfF ↦ ?_, fun _ ↦ rfl⟩, hZe, fun g hg ↦ ?_⟩
     · have hfS : f ∉ separator X₁ X₂ := fun hf_in ↦ hf_in.2 (hF₁ f hfF)
       rw [hZout f hfS]
       simp [hF₁ f hfF, hF₂ f hfF]
-    · have hgS : g.1 ∉ separator X₁ X₂ := fun hg_in ↦ hg <| by
+    · have hgS : g.val ∉ separator X₁ X₂ := fun hg_in ↦ hg <| by
         refine ⟨?_, ?_⟩
         · simpa [hY₁ g, hY₂ g] using hg_in.1
         · simpa [hY₁ g] using hg_in.2
       dsimp only
-      rw [hZout g.1 hgS]
+      rw [hZout g.val hgS]
       simp [hY₁ g, hY₂ g]
 
 /-- Definitional unfolding of `CovectorComplex.contract`. -/
@@ -242,7 +247,7 @@ theorem allPos_mem_topes_contract_iff (M : CovectorComplex E) (F : Set E) :
   · rintro ⟨⟨X, hX, hF, hY⟩, -⟩
     exact ⟨X, hX, hF, fun e he ↦ (hY ⟨e, he⟩).symm⟩
   · rintro ⟨X, hX, hF, hY⟩
-    exact ⟨⟨X, hX, hF, fun e ↦ (hY e.1 e.2).symm⟩, isFullSupport_allPos ↥(Fᶜ)⟩
+    exact ⟨⟨X, hX, hF, fun e ↦ (hY e.val e.property).symm⟩, isFullSupport_allPos ↥(Fᶜ)⟩
 
 /-- Every covector of `M.contract F` is a covector of `M.delete F`. -/
 theorem contract_covectors_subset_delete (M : CovectorComplex E) (F : Set E) :
@@ -336,10 +341,10 @@ theorem shatters_mono {M : CovectorComplex E} {A B : Set E} (hA : M.Shatters A) 
   classical
   rw [shatters_iff] at hA ⊢
   intro Y
-  obtain ⟨X, hX, hXY⟩ := hA (fun a : A ↦ if h : a.1 ∈ B then Y ⟨a.1, h⟩ else 0)
+  obtain ⟨X, hX, hXY⟩ := hA (fun a : A ↦ if h : a.val ∈ B then Y ⟨a.val, h⟩ else 0)
   refine ⟨X, hX, fun b ↦ ?_⟩
-  have hbA : b.1 ∈ A := hBA b.2
-  simpa [b.2] using hXY ⟨b.1, hbA⟩
+  have hbA : b.val ∈ A := hBA b.property
+  simpa [b.property] using hXY ⟨b.val, hbA⟩
 
 /-- The empty subset is shattered if and only if `M.covectors` is nonempty. -/
 theorem shatters_empty_iff (M : CovectorComplex E) :
@@ -347,10 +352,10 @@ theorem shatters_empty_iff (M : CovectorComplex E) :
   rw [shatters_iff]
   constructor
   · intro h
-    obtain ⟨X, hX, -⟩ := h (fun a ↦ False.elim a.2)
+    obtain ⟨X, hX, -⟩ := h (fun a ↦ False.elim a.property)
     exact ⟨X, hX⟩
   · rintro ⟨X, hX⟩ Y
-    exact ⟨X, hX, fun a ↦ False.elim a.2⟩
+    exact ⟨X, hX, fun a ↦ False.elim a.property⟩
 
 /-- Reorientation preserves shattering of every subset. -/
 @[simp, grind =]
@@ -360,16 +365,16 @@ theorem shatters_reorient_iff (M : CovectorComplex E) {ε : E → SignType} (hε
   simp only [shatters_iff, mem_reorient_iff]
   constructor
   · intro h Y
-    obtain ⟨X, hX, hXY⟩ := h (fun a : A ↦ ε a.1 * Y a)
+    obtain ⟨X, hX, hXY⟩ := h (fun a : A ↦ ε a.val * Y a)
     refine ⟨fun e ↦ ε e * X e, hX, fun a ↦ ?_⟩
     dsimp only
-    rw [hXY a, ← mul_assoc, hε.mul_self_apply a.1, one_mul]
+    rw [hXY a, ← mul_assoc, hε.mul_self_apply a.val, one_mul]
   · intro h Y
-    obtain ⟨X, hX, hXY⟩ := h (fun a : A ↦ ε a.1 * Y a)
+    obtain ⟨X, hX, hXY⟩ := h (fun a : A ↦ ε a.val * Y a)
     refine ⟨fun e ↦ ε e * X e, ?_, fun a ↦ ?_⟩
     · simpa [hε.mul_mul_self X] using hX
     · dsimp only
-      rw [hXY a, ← mul_assoc, hε.mul_self_apply a.1, one_mul]
+      rw [hXY a, ← mul_assoc, hε.mul_self_apply a.val, one_mul]
 
 /-- A subset `B` of `A` is shattered by `M.restrict A` iff its image in `E` is shattered by `M`.
 -/
@@ -378,16 +383,17 @@ theorem shatters_restrict_iff (M : CovectorComplex E) (A : Set E) (B : Set A) :
   rw [shatters_iff, shatters_iff]
   constructor
   · intro h Y
-    obtain ⟨Z, ⟨X, hX, hZX⟩, hZY⟩ := h (fun b : B ↦ Y ⟨b.1.1, ⟨b.1, b.2, rfl⟩⟩)
+    obtain ⟨Z, ⟨X, hX, hZX⟩, hZY⟩ := h (fun b : B ↦ Y ⟨b.val.val, ⟨b.val, b.property, rfl⟩⟩)
     refine ⟨X, hX, ?_⟩
     rintro ⟨_, b, hb, rfl⟩
     rw [← hZX b, hZY ⟨b, hb⟩]
   · intro h Y
-    obtain ⟨X, hX, hXY⟩ := h (fun c : (Subtype.val '' B) ↦ Y ⟨c.2.choose, c.2.choose_spec.1⟩)
-    refine ⟨fun a ↦ X a.1, ⟨X, hX, fun _ ↦ rfl⟩, fun b ↦ ?_⟩
-    let c : Subtype.val '' B := ⟨b.1.1, b.1, b.2, rfl⟩
-    have hc : ⟨c.2.choose, c.2.choose_spec.1⟩ = b :=
-      Subtype.ext (Subtype.val_injective c.2.choose_spec.2)
+    obtain ⟨X, hX, hXY⟩ :=
+      h (fun c : (Subtype.val '' B) ↦ Y ⟨c.property.choose, c.property.choose_spec.1⟩)
+    refine ⟨fun a ↦ X a.val, ⟨X, hX, fun _ ↦ rfl⟩, fun b ↦ ?_⟩
+    let c : Subtype.val '' B := ⟨b.val.val, b.val, b.property, rfl⟩
+    have hc : ⟨c.property.choose, c.property.choose_spec.1⟩ = b :=
+      Subtype.ext (Subtype.val_injective c.property.choose_spec.2)
     simpa [c, hc] using hXY c
 
 /-- Every subset shattered by `M.contract F` is also shattered by `M.delete F`. -/
@@ -481,7 +487,7 @@ theorem covectors_eq_univ_of_rank_eq_natCard [Finite E] {M : CovectorComplex E}
   rw [shatters_iff] at hAshat
   rw [Set.eq_univ_iff_forall]
   intro Y
-  obtain ⟨X, hX, hXY⟩ := hAshat (fun a : A ↦ Y a.1)
+  obtain ⟨X, hX, hXY⟩ := hAshat (fun a : A ↦ Y a.val)
   have hXY_eq : X = Y := funext fun e ↦ by
     obtain ⟨a, rfl⟩ := hbij.2 e
     exact hXY a
@@ -500,7 +506,7 @@ theorem rank_eq_zero_of_covectors_eq_empty [Finite E] {M : CovectorComplex E}
     have hmem : X ∈ M.covectors := hX
     rw [hempty] at hmem
     exact hmem
-  rw [rank_eq_sSup, hset, csSup_empty, bot_eq_zero]
+  rw [rank_eq_sSup, hset, sSup_empty, bot_eq_zero]
 
 /-- The empty covector complex has shattering rank `0`. -/
 theorem rank_emptyComplex (E : Type*) [Finite E] : (emptyComplex E).rank = 0 :=
@@ -611,16 +617,16 @@ theorem rank_directedCircuit [Fintype E] [Nonempty E] :
         intro Y
         by_cases hpos : ∃ a : A, Y a = 1
         · obtain ⟨a, ha⟩ := hpos
-          refine ⟨fun e ↦ if h : e ∈ A then Y ⟨e, h⟩ else -1, Or.inr ⟨⟨a.1, ?_⟩, ⟨e₀, ?_⟩⟩, ?_⟩
-          · simp [a.2, ha]
+          refine ⟨fun e ↦ if h : e ∈ A then Y ⟨e, h⟩ else -1, Or.inr ⟨⟨a.val, ?_⟩, ⟨e₀, ?_⟩⟩, ?_⟩
+          · simp [a.property, ha]
           · simp [A]
           · intro b
             simp
         · by_cases hneg : ∃ a : A, Y a = -1
           · obtain ⟨a, ha⟩ := hneg
-            refine ⟨fun e ↦ if h : e ∈ A then Y ⟨e, h⟩ else 1, Or.inr ⟨⟨e₀, ?_⟩, ⟨a.1, ?_⟩⟩, ?_⟩
+            refine ⟨fun e ↦ if h : e ∈ A then Y ⟨e, h⟩ else 1, Or.inr ⟨⟨e₀, ?_⟩, ⟨a.val, ?_⟩⟩, ?_⟩
             · simp [A]
-            · simp [a.2, ha]
+            · simp [a.property, ha]
             · intro b
               simp
           · refine ⟨0, Or.inl rfl, fun a ↦ ?_⟩
@@ -939,7 +945,7 @@ theorem rank_eq_natCard_sub_one_of_forall_singleNeg [Finite E] [Nonempty E]
         · obtain ⟨a, ha⟩ := hneg
           let X : E → SignType := fun e ↦ if h : e ∈ A then Y ⟨e, h⟩ else 1
           have hXdir : X ∈ directedCircuit E :=
-            Or.inr ⟨⟨e₀, by simp [X, A]⟩, ⟨a.1, by simp [X, ha]⟩⟩
+            Or.inr ⟨⟨e₀, by simp [X, A]⟩, ⟨a.val, by simp [X, ha]⟩⟩
           have hXne : X ≠ 0 := fun h0 ↦ by
             have := congr_fun h0 e₀
             simp [X, A] at this
@@ -950,7 +956,7 @@ theorem rank_eq_natCard_sub_one_of_forall_singleNeg [Finite E] [Nonempty E]
           · obtain ⟨a, ha⟩ := hpos
             let X : E → SignType := fun e ↦ if h : e ∈ A then Y ⟨e, h⟩ else -1
             have hXdir : X ∈ directedCircuit E :=
-              Or.inr ⟨⟨a.1, by simp [X, ha]⟩, ⟨e₀, by simp [X, A]⟩⟩
+              Or.inr ⟨⟨a.val, by simp [X, ha]⟩, ⟨e₀, by simp [X, A]⟩⟩
             have hXne : X ≠ 0 := fun h0 ↦ by
               have := congr_fun h0 e₀
               simp [X, A] at this
@@ -983,13 +989,13 @@ theorem rank_eq_natCard_sub_one_of_forall_singleNeg [Finite E] [Nonempty E]
               · exact h
               · exact False.elim (hpos ⟨b, h⟩)
             rw [hYb0]
-            by_cases hbp : b.1 = p
+            by_cases hbp : b.val = p
             · exact hbp ▸ hZp
-            · have hbe0 : b.1 ≠ e₀ := Finset.ne_of_mem_erase b.2
-              have hbS : b.1 ∉ separator Ep Eq := fun hb_in ↦ by
+            · have hbe0 : b.val ≠ e₀ := Finset.ne_of_mem_erase b.property
+              have hbS : b.val ∉ separator Ep Eq := fun hb_in ↦ by
                 have := hb_in.2
                 simp [Ep, hbp, hbe0] at this
-              rw [hZout b.1 hbS]
+              rw [hZout b.val hbS]
               simp [Ep, Eq, hbp, hbe0]
       exact hAcard ▸ card_le_rank_of_shatters hAshat
   omega
@@ -1122,35 +1128,35 @@ theorem allPos_mem_topes_of_restrict [Finite E] {M : CovectorComplex E}
   have hT_A : ∀ f : ↥(A : Set E),
       ∃ T ∈ M_A.topes, T f = -1 ∧ ∀ g, g ≠ f → T g = 1 := by
     intro f
-    let B : Finset E := A.erase f.1
-    have hBf_card : B.card < A.card := Finset.card_erase_lt_of_mem (Finset.mem_coe.mp f.2)
+    let B : Finset E := A.erase f.val
+    have hBf_card : B.card < A.card := Finset.card_erase_lt_of_mem (Finset.mem_coe.mp f.property)
     obtain ⟨X₀, hX₀, hX₀1⟩ :=
       (allPos_mem_topes_restrict_iff M (B : Set E)).mp (hAmin B hBf_card)
-    let X : ↥(A : Set E) → SignType := fun a ↦ X₀ a.1
+    let X : ↥(A : Set E) → SignType := fun a ↦ X₀ a.val
     have hX_mem : X ∈ M_A := ⟨X₀, hX₀, fun _ ↦ rfl⟩
     have hX_ne : ∀ g : ↥(A : Set E), g ≠ f → X g = 1 := by
       intro g hgf
-      have hgB : g.1 ∈ B := Finset.mem_erase.mpr
-        ⟨fun h ↦ hgf (Subtype.ext h), Finset.mem_coe.mp g.2⟩
-      exact hX₀1 g.1 (Finset.mem_coe.mpr hgB)
+      have hgB : g.val ∈ B := Finset.mem_erase.mpr
+        ⟨fun h ↦ hgf (Subtype.ext h), Finset.mem_coe.mp g.property⟩
+      exact hX₀1 g.val (Finset.mem_coe.mpr hgB)
     have hXf_neg : X f = -1 := by
       rcases SignType.trichotomy (X f) with h | h | h
       · exact h
       · have hBcard_ge : M.rank ≤ B.card := by
-          have := Finset.card_erase_add_one (Finset.mem_coe.mp f.2)
+          have := Finset.card_erase_add_one (Finset.mem_coe.mp f.property)
           change B.card + 1 = A.card at this
           omega
         obtain ⟨C₀, hC₀B, hC₀card⟩ := Finset.exists_subset_card_eq hBcard_ge
-        let C : Finset E := insert f.1 C₀
-        have hfC₀ : f.1 ∉ C₀ := fun hf_in ↦
-          Finset.notMem_erase f.1 A (hC₀B hf_in)
+        let C : Finset E := insert f.val C₀
+        have hfC₀ : f.val ∉ C₀ := fun hf_in ↦
+          Finset.notMem_erase f.val A (hC₀B hf_in)
         have hCcard : C.card = M.rank + 1 := by
           rw [Finset.card_insert_of_notMem hfC₀, hC₀card]
         obtain ⟨Y₀, hY₀, hY₀1⟩ :=
           (allPos_mem_topes_restrict_iff M (C : Set E)).mp (hC C hCcard)
-        let Y : ↥(A : Set E) → SignType := fun a ↦ Y₀ a.1
+        let Y : ↥(A : Set E) → SignType := fun a ↦ Y₀ a.val
         have hY_mem : Y ∈ M_A := ⟨Y₀, hY₀, fun _ ↦ rfl⟩
-        have hYf : Y f = 1 := hY₀1 f.1 (Finset.mem_coe.mpr (Finset.mem_insert_self f.1 C₀))
+        have hYf : Y f = 1 := hY₀1 f.val (Finset.mem_coe.mpr (Finset.mem_insert_self f.val C₀))
         have hcomp_all : comp X Y = allPos ↥(A : Set E) := funext fun g ↦ by
           by_cases hgf : g = f
           · subst hgf; rw [comp_apply_of_zero Y h, hYf, allPos_apply]
@@ -1277,15 +1283,15 @@ theorem isSeparable_of_finset_card_eq_rank_restrict [Finite E] {M : CovectorComp
     have hCsub : (C : Set E) ⊆ V ∪ W := by
       intro x hx
       obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-      exact a.2
+      exact a.property
     have hCcard : C.card = M'.rank + 1 := by
       simpa [C, Finset.card_image_of_injective C' Subtype.val_injective] using hC'card
     obtain ⟨X, hX, hXV, hXW⟩ := hC C hCsub hCcard
-    refine ⟨fun a ↦ X a.1, ⟨X, hX, fun _ ↦ rfl⟩, ?_, ?_⟩
+    refine ⟨fun a ↦ X a.val, ⟨X, hX, fun _ ↦ rfl⟩, ?_, ?_⟩
     · rintro a ⟨haV, haC'⟩
-      exact hXV a.1 ⟨haV, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val haC')⟩
+      exact hXV a.val ⟨haV, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val haC')⟩
     · rintro a ⟨haW, haC'⟩
-      exact hXW a.1 ⟨haW, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val haC')⟩
+      exact hXW a.val ⟨haW, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val haC')⟩
   rw [isSeparable_restrict_preimage_iff,
     Set.inter_eq_left.mpr Set.subset_union_left,
     Set.inter_eq_left.mpr Set.subset_union_right] at hsep'

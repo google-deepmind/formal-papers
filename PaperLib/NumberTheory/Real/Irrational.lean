@@ -39,6 +39,11 @@ of `![1, α]` for irrational `α : ℝ`.
   independent.
 * `Real.exists_not_linearIndependent_rat_one_pair`: there exists `α : ℝ` with `![1, α]` not
   `ℚ`-linearly independent.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, *Expansions in Cantor real bases*, arXiv:2102.07722 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ theorem Real.irrational_sqrt_six : Irrational √6 := by
   rw [irrational_sqrt_ofNat_iff]
   rintro ⟨k, hk⟩
   rcases le_or_gt k 2 with hk2 | hk2
-  · interval_cases k <;> omega
+  · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl <;> omega
   · have h9 : 3 * 3 ≤ k * k := Nat.mul_le_mul hk2 hk2
     omega
 

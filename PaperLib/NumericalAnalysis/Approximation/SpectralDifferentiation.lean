@@ -88,6 +88,9 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   `ISBN 978-3-540-71040-0`, `doi:10.1007/978-3-540-71041-7`.
 * Lloyd N. Trefethen, *Approximation Theory and Approximation Practice*, Society for Industrial
   and Applied Mathematics (SIAM), Philadelphia, PA, 2013, `ISBN 978-1-61197-239-9`.
+* Luke S. Baker, Saif R. Kazi, Anatoly Zlotnik, *Transitions from Monotonicity to Chaos in Gas
+  Mixture Dynamics in Pipeline Networks*, arXiv:2303.17692 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

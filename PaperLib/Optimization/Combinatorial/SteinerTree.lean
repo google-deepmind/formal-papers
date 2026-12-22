@@ -64,6 +64,12 @@ Combinatorial optimization theory for the Steiner Tree Problem (STP) on
   `SimpleGraph.exists_steiner_node_strictly_beats_direct_fin_three`,
   `SimpleGraph.negCostUndirectedFlow_strictly_lt_sInf_steinerEdgeCost_fin_three`,
   `SimpleGraph.negCostDirectedFlow_strictly_lt_sInf_steinerEdgeCost_fin_three`.
+
+## References
+
+* Iago A. Carvalho, Amadeu A. Coco, Thiago F. Noronha, Christophe Duhamel, *A min-max regret
+  approach for the Steiner Tree Problem with Interval Costs*, arXiv:2101.03347 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,7 +137,7 @@ theorem IsSteinerTree.verts_eq_of_mem {G : SimpleGraph V} {Q : Set V} {T : G.Sub
     · right
       obtain ⟨p⟩ := hT.connected ⟨v, hv⟩ ⟨r, hT.subset_verts hr⟩
       have hnp : ¬ p.Nil := fun h ↦ hvr (congrArg Subtype.val h.eq)
-      exact ⟨s(v, p.snd.1), p.adj_snd hnp, Sym2.mem_mk_left v _⟩
+      exact ⟨s(v, p.snd.val), p.adj_snd hnp, Sym2.mem_mk_left v _⟩
   · rintro (rfl | ⟨e, he, hve⟩)
     · exact hT.subset_verts hr
     · exact T.mem_verts_of_mem_edge he hve
@@ -157,15 +163,16 @@ theorem exists_isSteinerTree_le_of_connected {G : SimpleGraph V} {Q : Set V} {H 
   have hverts : T.verts = H.verts := by ext v; simp [T]
   refine ⟨T, H.coeSubgraph_le _, (Iso.isTree_iff ?_).mpr hT₀, hverts ▸ hQ⟩
   refine
-    { toFun := fun v ↦ ⟨v.1, by simpa [T] using v.2⟩
-      invFun := fun v ↦ ⟨v.1, Set.mem_image_of_mem Subtype.val (Set.mem_univ v)⟩
+    { toFun := fun v ↦ ⟨v.val, by simpa [T] using v.property⟩
+      invFun := fun v ↦ ⟨v.val, Set.mem_image_of_mem Subtype.val (Set.mem_univ v)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := ?_ }
   intro a b
-  change T₀.Adj ⟨a.1, _⟩ ⟨b.1, _⟩ ↔ T.Adj a.1 b.1
+  change T₀.Adj ⟨a.val, _⟩ ⟨b.val, _⟩ ↔ T.Adj a.val b.val
   rw [Subgraph.coeSubgraph_adj]
-  exact ⟨fun hab ↦ ⟨by simpa [T] using a.2, by simpa [T] using b.2, hab⟩, fun ⟨_, _, h⟩ ↦ h⟩
+  exact ⟨fun hab ↦ ⟨by simpa [T] using a.property, by simpa [T] using b.property, hab⟩, fun ⟨_, _,
+    h⟩ ↦ h⟩
 
 /-- Every connected graph `G` admits a Steiner tree for any terminal set `Q`. -/
 theorem Connected.exists_isSteinerTree {G : SimpleGraph V} (hG : G.Connected) (Q : Set V) :
@@ -797,8 +804,8 @@ theorem IsSteinerTree.exists_isDirectedSteinerFlow {G : SimpleGraph V} {Q : Fins
     rw [hy_val hk hkr]
     by_cases hm : (u, v) ∈ ((pathOf k hk).map T.hom).darts.map Dart.toProd
     · obtain ⟨d, hd, hfst, hsnd⟩ := mem_darts_map_toProd T.hom (pathOf k hk) hm
-      have hu : u ∈ T.verts := hfst ▸ d.fst.2
-      have hv : v ∈ T.verts := hsnd ▸ d.snd.2
+      have hu : u ∈ T.verts := hfst ▸ d.fst.property
+      have hv : v ∈ T.verts := hsnd ▸ d.snd.property
       have hTadj : T.Adj u v := hfst ▸ hsnd ▸ d.adj
       have hdist := isPath_from_root_dist_lt_of_isTree hT.isTree (hpathOf k hk) d hd
       have hdu : d.fst = ⟨u, hu⟩ := Subtype.ext hfst

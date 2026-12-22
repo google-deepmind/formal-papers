@@ -40,6 +40,11 @@ sign determination and harmonic quotient bounds $|\partial_Y \vartheta(X; k Y) /
   `Real.abs_deriv_jacobiTheta₂Cos_right_div_le_of_one_fifth_le`,
   `Real.abs_deriv_jacobiTheta₂Cos_right_div_le_of_lt_pi_div`: derivative envelopes, global $X > 0$
   strict sign, and harmonic quotient bounds.
+
+## References
+
+* Senping Luo, Juncheng Wei, *On lattice hexagonal crystallization for non-monotone potentials*,
+  arXiv:2302.05042 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,7 +200,7 @@ theorem exp_neg_pi_mul_lt_of_bound (c B : ℝ) (k : ℕ) (hc : 0 ≤ c) (hk : 1 
   have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
   have h2 := exp_neg_le_inv_sum (x := (3.1415 : ℝ) * c / k) (by positivity) 5
   have hpow : Real.exp (-(3.1415 : ℝ) * c) = (Real.exp (-((3.1415 : ℝ) * c / k))) ^ k := by
-    rw [← Real.exp_nat_mul]; congr 1; field_simp [hk0]
+    rw [← exp_natCast_mul]; congr 1; field_simp [hk0]
   calc Real.exp (-Real.pi * c)
     _ ≤ Real.exp (-(3.1415 : ℝ) * c) := h1
     _ = (Real.exp (-((3.1415 : ℝ) * c / k))) ^ k := hpow

@@ -68,6 +68,11 @@ small-`n` bounds, and `[Nontrivial]` separation and sharpness witnesses:
   `Finset.card_le_of_isOddSunflowerFree_fin_two`, `Finset.card_le_of_isOddSunflowerFree_fin_three`,
   `Finset.card_lt_fpp_const_of_isOddSunflowerFree_le_three`: product closure, `3 ^ (n / 3)` lower
   bound, `Fin 4` `6`-set witness, and `n ≤ 3` exact bounds.
+
+## References
+
+* Jan Petr, Pavel Turek, *Towards odd-sunflowers: temperate families and lightnings*,
+  arXiv:2406.18437 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -460,8 +465,8 @@ theorem not_isRSunflower_of_isOddSunflowerFree {ℱ : Finset (Finset α)}
     obtain ⟨A, B, hAB, hEq⟩ := card_eq_two.mp her_card
     have hA_er : A ∈ 𝒮'.erase ∅ := hEq ▸ mem_insert_self A {B}
     have hB_er : B ∈ 𝒮'.erase ∅ := hEq ▸ mem_insert_of_mem (mem_singleton_self B)
-    have hA_ne : A.Nonempty := nonempty_iff_ne_empty.mpr (ne_of_mem_erase hA_er)
-    have hB_ne : B.Nonempty := nonempty_iff_ne_empty.mpr (ne_of_mem_erase hB_er)
+    have hA_ne : A.Nonempty := ne_empty_iff_nonempty.mp (ne_of_mem_erase hA_er)
+    have hB_ne : B.Nonempty := ne_empty_iff_nonempty.mp (ne_of_mem_erase hB_er)
     obtain ⟨C, hC⟩ := Sunflower.isSunflower_iff.mp h3'.2.2
     have hC_empty : C = ∅ := by
       have heq := hC (mem_coe.mpr hem) (mem_coe.mpr (mem_of_mem_erase hA_er))
@@ -479,7 +484,7 @@ theorem not_isRSunflower_of_isOddSunflowerFree {ℱ : Finset (Finset α)}
       · rw [mem_singleton.mp hX]; exact h𝒮'_ℱ (mem_of_mem_erase hB_er)
     exact hℱ {A, B} hpair_sub (isOddSunflower_pair_of_disjoint hA_ne hB_ne hdisj)
   · refine hℱ 𝒮' h𝒮'_ℱ (isOddSunflower_of_isRSunflowerOf_three h3 fun S hS ↦ ?_)
-    exact nonempty_iff_ne_empty.mpr fun hSe ↦ hem (hSe ▸ hS)
+    exact ne_empty_iff_nonempty.mp fun hSe ↦ hem (hSe ▸ hS)
 
 /-- Every odd-sunflower-free family of nonempty sets is intersecting (`Set.Intersecting`). -/
 theorem intersecting_of_isOddSunflowerFree {ℱ : Finset (Finset α)}
@@ -589,19 +594,19 @@ private lemma zmod_two_eq_one_of_ne_zero {z : ZMod 2} (hz : z ≠ 0) : z = 1 := 
 omit [DecidableEq α] in
 private lemma linearIndependent_zmodTwo_iff {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     {ℱ : Finset (Finset α)} (v : Finset α → V) :
-    LinearIndependent (ZMod 2) (fun A : ↥ℱ ↦ v A.1) ↔
+    LinearIndependent (ZMod 2) (fun A : ↥ℱ ↦ v A.val) ↔
       ∀ 𝒮 ⊆ ℱ, 𝒮.Nonempty → (∑ A ∈ 𝒮, v A) ≠ 0 := by
   classical
   rw [linearIndependent_iff']
   constructor
   · intro hli 𝒮 h𝒮 ⟨B₀, hB₀⟩ hsum
-    let c : ↥ℱ → ZMod 2 := fun A ↦ if A.1 ∈ 𝒮 then 1 else 0
-    let t : Finset ↥ℱ := univ.filter fun A ↦ A.1 ∈ 𝒮
-    have hsum_t : ∑ A ∈ t, c A • v A.1 = 0 := by
-      have hinj : ∀ A ∈ t, c A • v A.1 = v A.1 := fun A hA ↦ by simp [c, (mem_filter.mp hA).2]
+    let c : ↥ℱ → ZMod 2 := fun A ↦ if A.val ∈ 𝒮 then 1 else 0
+    let t : Finset ↥ℱ := univ.filter fun A ↦ A.val ∈ 𝒮
+    have hsum_t : ∑ A ∈ t, c A • v A.val = 0 := by
+      have hinj : ∀ A ∈ t, c A • v A.val = v A.val := fun A hA ↦ by simp [c, (mem_filter.mp hA).2]
       rw [sum_congr rfl hinj]
-      have hbi : ∑ A ∈ t, v A.1 = ∑ B ∈ 𝒮, v B :=
-        sum_bij (fun A _ ↦ A.1) (fun _ hA ↦ (mem_filter.mp hA).2)
+      have hbi : ∑ A ∈ t, v A.val = ∑ B ∈ 𝒮, v B :=
+        sum_bij (fun A _ ↦ A.val) (fun _ hA ↦ (mem_filter.mp hA).2)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun B hB ↦ ⟨⟨B, h𝒮 hB⟩, mem_filter.mpr ⟨mem_univ _, hB⟩, rfl⟩) (fun _ _ ↦ rfl)
       rw [hbi, hsum]
@@ -611,26 +616,26 @@ private lemma linearIndependent_zmodTwo_iff {V : Type*} [AddCommGroup V] [Module
     by_contra hcA
     let t' : Finset ↥ℱ := t.filter fun B ↦ c B ≠ 0
     let 𝒮 : Finset (Finset α) := t'.image Subtype.val
-    have hsum_t' : ∑ B ∈ t', v B.1 = 0 := by
+    have hsum_t' : ∑ B ∈ t', v B.val = 0 := by
       rw [← hsum]
-      calc ∑ B ∈ t', v B.1
-          = ∑ B ∈ t', c B • v B.1 :=
+      calc ∑ B ∈ t', v B.val
+          = ∑ B ∈ t', c B • v B.val :=
               sum_congr rfl fun B hB ↦ by
                 rw [zmod_two_eq_one_of_ne_zero (mem_filter.mp hB).2, one_smul]
-        _ = ∑ B ∈ t, c B • v B.1 :=
+        _ = ∑ B ∈ t, c B • v B.val :=
               sum_subset (filter_subset _ t) fun B hBt hBn ↦ by
                 have hcz : c B = 0 := by_contra fun hnz ↦ hBn (mem_filter.mpr ⟨hBt, hnz⟩)
                 rw [hcz, zero_smul]
-    have hbi : ∑ B ∈ 𝒮, v B = ∑ B ∈ t', v B.1 :=
+    have hbi : ∑ B ∈ 𝒮, v B = ∑ B ∈ t', v B.val :=
       sum_image fun _ _ _ _ hxy ↦ Subtype.ext hxy
-    exact hno 𝒮 (fun B hB ↦ by obtain ⟨C, _, rfl⟩ := mem_image.mp hB; exact C.2)
-      ⟨A.1, mem_image_of_mem _ (mem_filter.mpr ⟨hA, hcA⟩)⟩ (hbi.trans hsum_t')
+    exact hno 𝒮 (fun B hB ↦ by obtain ⟨C, _, rfl⟩ := mem_image.mp hB; exact C.property)
+      ⟨A.val, mem_image_of_mem _ (mem_filter.mpr ⟨hA, hcA⟩)⟩ (hbi.trans hsum_t')
 
 /-- Over `ZMod 2`, the indicator vectors `zmodIndicator A` (`A ∈ ℱ`) of any even-sunflower-free
 family of nonempty sets are linearly independent. -/
 theorem linearIndependent_zmodIndicator_of_isEvenSunflowerFree {ℱ : Finset (Finset α)}
     (hℱ : IsEvenSunflowerFree ℱ) (hne : ∀ A ∈ ℱ, A.Nonempty) :
-    LinearIndependent (ZMod 2) (fun A : ↥ℱ ↦ zmodIndicator A.1) := by
+    LinearIndependent (ZMod 2) (fun A : ↥ℱ ↦ zmodIndicator A.val) := by
   rw [linearIndependent_zmodTwo_iff]
   intro ℰ hℰ hℰ_ne hsum
   rw [sum_zmodIndicator_eq_zero_iff] at hsum
@@ -826,7 +831,7 @@ theorem isOddSunflowerFree_sumProdFamily {α β : Type*} [DecidableEq α] [Decid
     omega
   refine h𝒢_free 𝒪_R' ((erase_subset _ _).trans ?_) ⟨hcard_R', fun B hB ↦ ?_, fun y ↦ ?_⟩
   · intro B hB; obtain ⟨u, hu, rfl⟩ := mem_image.mp hB; exact h𝒪_right u hu
-  · exact nonempty_iff_ne_empty.mpr (ne_of_mem_erase hB)
+  · exact ne_empty_iff_nonempty.mp (ne_of_mem_erase hB)
   · have hfilt1 : 𝒪_R'.filter (y ∈ ·) = 𝒪_R.filter (y ∈ ·) := by
       ext B
       simp only [mem_filter, mem_erase, 𝒪_R']

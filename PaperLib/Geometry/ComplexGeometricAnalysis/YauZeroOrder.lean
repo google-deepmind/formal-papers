@@ -661,7 +661,7 @@ theorem det_hermMat_eq_exp_mul_det_of_wedgePow {n : ℕ} {W : Opens (Fin n → �
     {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ_inv : σ.Invariant (.ofComplexManifold E M))
     (hτ_inv : τ.Invariant (.ofComplexManifold E M))
     {F : M → ℝ}
-    (hMA : ∀ x : M, (τ.wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x)
+    (hMA : ∀ x : M, (τ.wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x)
     {Ψ : W → M} (hΨ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ Ψ) (w : W) :
     (hermMat (SmoothForm.mpullback Ψ (hΨ.restrictScalars ℝ).contMDiff τ) w).det.re =
       Real.exp (F (Ψ w)) *
@@ -682,12 +682,11 @@ theorem det_hermMat_eq_exp_mul_det_of_wedgePow {n : ℕ} {W : Opens (Fin n → �
   have hLHS := wedgePow_interleaveStd_eq_factorial_mul_det_re (hpb_inv hτ_inv) w
   have hRHS := wedgePow_interleaveStd_eq_factorial_mul_det_re (hpb_inv hσ_inv) w
   let v : Fin (2 * n) → TangentSpace 𝓘(ℝ, Fin n → ℂ) w := interleaveStd n
-  have heval : (τ₂.wedgePow n).1 w v = Real.exp (F (Ψ w)) * (σ₂.wedgePow n).1 w v := by
-    have hτw := congrArg (fun α ↦ α.1 w v) (mpullback_wedgePow Ψ hΨR τ n)
-    have hσw := congrArg (fun α ↦ α.1 w v) (mpullback_wedgePow Ψ hΨR σ n)
+  have heval : (τ₂.wedgePow n).val w v = Real.exp (F (Ψ w)) * (σ₂.wedgePow n).val w v := by
+    have hτw := congrArg (fun α ↦ α.val w v) (mpullback_wedgePow Ψ hΨR τ n)
+    have hσw := congrArg (fun α ↦ α.val w v) (mpullback_wedgePow Ψ hΨR σ n)
     rw [← hτw, ← hσw]
-    simp only [SmoothForm.mpullback_apply, hMA (Ψ w), ContinuousAlternatingMap.smul_apply,
-      smul_eq_mul]
+    simp only [SmoothForm.mpullback_apply, hMA (Ψ w), smul_apply, smul_eq_mul]
   rw [hLHS, hRHS] at heval
   have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   exact mul_left_cancel₀ hfac (by linarith)
@@ -704,9 +703,9 @@ private lemma exists_cover_volume_lower_bound [FiniteDimensional ℂ E] [Compact
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
     ∃ c_meas : ℝ, 0 < c_meas ∧ ∀ (i : Fin cov.count) (Q : Set (Fin n → ℂ)),
       MeasurableSet Q → Q ⊆ Metric.closedBall (0 : Fin n → ℂ) ((3 : ℝ) / 2) →
-      MeasurableSet (cov.chart i '' { z : cov.dom i | z.1 ∈ Q }) ∧
+      MeasurableSet (cov.chart i '' { z : cov.dom i | z.val ∈ Q }) ∧
       c_meas * (volume Q).toReal ≤
-        (riemannianVolume 𝓘(ℝ, E) M (cov.chart i '' { z : cov.dom i | z.1 ∈ Q })).toReal := by
+        (riemannianVolume 𝓘(ℝ, E) M (cov.chart i '' { z : cov.dom i | z.val ∈ Q })).toReal := by
   classical
   let _ := kahlerRiemannianBundle hσ
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -719,9 +718,9 @@ private lemma exists_cover_volume_lower_bound [FiniteDimensional ℂ E] [Compact
   let _ : BorelSpace E := extChartAtBorelSpaceE (E := E)
   have hchart (i : Fin cov.count) : ∃ c_i : ℝ, 0 < c_i ∧ ∀ (Q : Set (Fin n → ℂ)),
       MeasurableSet Q → Q ⊆ Metric.closedBall (0 : Fin n → ℂ) ((3 : ℝ) / 2) →
-      MeasurableSet (cov.chart i '' { z : cov.dom i | z.1 ∈ Q }) ∧
+      MeasurableSet (cov.chart i '' { z : cov.dom i | z.val ∈ Q }) ∧
       c_i * (volume Q).toReal ≤
-        (riemannianVolume 𝓘(ℝ, E) M (cov.chart i '' { z : cov.dom i | z.1 ∈ Q })).toReal := by
+        (riemannianVolume 𝓘(ℝ, E) M (cov.chart i '' { z : cov.dom i | z.val ∈ Q })).toReal := by
     let p : M := cov.basePt i
     let e₀ := chartAt E p
     let c₀E : E := e₀ p
@@ -745,7 +744,7 @@ private lemma exists_cover_volume_lower_bound [FiniteDimensional ℂ E] [Compact
     let T_i : (Fin n → ℂ) ≃ₜ E := L_i.toHomeomorph.trans (Homeomorph.addRight c₀E)
     have hT_apply (z : Fin n → ℂ) : T_i z = cov.linEquiv (cov.radius i • z) + c₀E := rfl
     let Ksub : Set (cov.dom i) :=
-      { z : cov.dom i | z.1 ∈ Metric.closedBall (0 : Fin n → ℂ) (3 / 2) }
+      { z : cov.dom i | z.val ∈ Metric.closedBall (0 : Fin n → ℂ) (3 / 2) }
     have hKsub_comp : IsCompact Ksub := by
       have hsub : (Subtype.val : cov.dom i → Fin n → ℂ) '' Ksub =
           Metric.closedBall (0 : Fin n → ℂ) (3 / 2) := by
@@ -782,14 +781,14 @@ private lemma exists_cover_volume_lower_bound [FiniteDimensional ℂ E] [Compact
     have hhaar_eq : (volume : Measure (Fin n → ℂ)).map L_i = (α : ENNReal) • ν :=
       Measure.isAddLeftInvariant_eq_smul ((volume : Measure (Fin n → ℂ)).map L_i) ν
     refine ⟨ρ_min * (α : ℝ)⁻¹, by positivity, fun Q hQ_meas hQ_sub ↦ ?_⟩
-    let S : Set M := cov.chart i '' { z : cov.dom i | z.1 ∈ Q }
+    let S : Set M := cov.chart i '' { z : cov.dom i | z.val ∈ Q }
     have hS_sub_Ki : S ⊆ K_i := by
       rintro _ ⟨z, hz, rfl⟩; exact ⟨z, hQ_sub hz, rfl⟩
     have hS_sub_src : S ⊆ e₀.source := hS_sub_Ki.trans hKi_sub
     have hS_img : (extChartAt 𝓘(ℝ, E) p) '' S = T_i '' Q := by
       ext y; constructor
       · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
-        refine ⟨z.1, hz, ?_⟩
+        refine ⟨z.val, hz, ?_⟩
         simp only [extChartAt_coe, HolomorphicCover.chart_apply, hT_apply, c₀E, e₀,
           modelWithCornersSelf_coe, Function.comp_apply, id_eq]
         exact ((chartAt E p).right_inv (cov.maps_to_target i z)).symm
@@ -910,13 +909,13 @@ produces a measurable subset `Q ⊆ closedBall 0 (3/2)` in some chart `cov.dom i
 private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_pos : 1 ≤ n)
     (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀)
-    (hcov_ell : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+    (hcov_ell : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       ∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re)
     {M_F : ℝ} (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hτ : (σ.perturbedForm φ).IsKahlerForm E)
     (F : M → ℝ) (hF_bd : ∀ x, |F x| ≤ M_F)
-    (hMA : ∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x)
+    (hMA : ∀ x, ((σ.perturbedForm φ).wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x)
     (x_min : M) (hx_min : IsMinOn φ Set.univ x_min) :
     let ε : ℝ := c₀ / 4
     let r_p : ℝ := ε / (4 * (n : ℝ))
@@ -924,7 +923,7 @@ private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_po
     ∃ (i : Fin cov.count) (Q : Set (Fin n → ℂ)),
       MeasurableSet Q ∧ Q ⊆ Metric.closedBall (0 : Fin n → ℂ) ((3 : ℝ) / 2) ∧
       (volume (Metric.ball (0 : Fin n → ℂ) r_p)).toReal / M_det ≤ (volume Q).toReal ∧
-      ∀ z : cov.dom i, z.1 ∈ Q → φ (cov.chart i z) ≤ φ x_min + ε / 8 := by
+      ∀ z : cov.dom i, z.val ∈ Q → φ (cov.chart i z) ≤ φ x_min + ε / 8 := by
   classical
   let τ := σ.perturbedForm φ
   let m : ℝ := φ x_min
@@ -937,24 +936,24 @@ private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_po
   let σi := cov.pullbackForm σ i
   let τi := cov.pullbackForm τ i
   let φ_loc : (Fin n → ℂ) → ℝ :=
-    fun y ↦ extZero (F := ℝ) (fun z : cov.dom i ↦ φ (cov.chart i z)) (z_min.1 + y)
+    fun y ↦ extZero (F := ℝ) (fun z : cov.dom i ↦ φ (cov.chart i z)) (z_min.val + y)
   let q_quad : (Fin n → ℂ) → ℝ := fun y ↦ ∑ j : Fin n, ‖y j‖ ^ 2
   let u_loc : (Fin n → ℂ) → ℝ := fun y ↦ φ_loc y + ε * q_quad y
   have hball_maps : ∀ y ∈ Metric.closedBall (0 : Fin n → ℂ) ((1 : ℝ) / 2),
-      z_min.1 + y ∈ cov.dom i ∧ ‖z_min.1 + y‖ ≤ (3 : ℝ) / 2 := by
+      z_min.val + y ∈ cov.dom i ∧ ‖z_min.val + y‖ ≤ (3 : ℝ) / 2 := by
     intro y hy
     have hy_le : ‖y‖ ≤ (1 : ℝ) / 2 := by simpa [Metric.mem_closedBall, dist_zero_right] using hy
-    have hnorm : ‖z_min.1 + y‖ ≤ (3 : ℝ) / 2 := by
-      calc ‖z_min.1 + y‖ ≤ ‖z_min.1‖ + ‖y‖ := norm_add_le _ _
+    have hnorm : ‖z_min.val + y‖ ≤ (3 : ℝ) / 2 := by
+      calc ‖z_min.val + y‖ ≤ ‖z_min.val‖ + ‖y‖ := norm_add_le _ _
         _ ≤ 1 + (1 : ℝ) / 2 := add_le_add hz_min_lt.le hy_le
         _ = (3 : ℝ) / 2 := by norm_num
     exact ⟨cov.mem_dom_of_norm_le_two i (by linarith), hnorm⟩
   have hφ_loc_eq {y : Fin n → ℂ} (hy : y ∈ Metric.closedBall (0 : Fin n → ℂ) ((1 : ℝ) / 2)) :
-      φ_loc y = φ (cov.chart i ⟨z_min.1 + y, (hball_maps y hy).1⟩) := by
+      φ_loc y = φ (cov.chart i ⟨z_min.val + y, (hball_maps y hy).1⟩) := by
     simp only [φ_loc]; rw [extZero_of_mem _ (hball_maps y hy).1]
   have hφ_loc_0 : φ_loc 0 = m := by
     rw [hφ_loc_eq (by simp)]
-    have hz0 : (⟨z_min.1 + 0, (hball_maps 0 (by simp)).1⟩ : cov.dom i) = z_min := by ext; simp
+    have hz0 : (⟨z_min.val + 0, (hball_maps 0 (by simp)).1⟩ : cov.dom i) = z_min := by ext; simp
     rw [hz0]; exact congrArg φ hchart_min
   have hφ_loc_ge {y : Fin n → ℂ} (hy : y ∈ Metric.closedBall (0 : Fin n → ℂ) ((1 : ℝ) / 2)) :
       m ≤ φ_loc y := by
@@ -975,8 +974,8 @@ private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_po
     have hmd : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞ (fun z : cov.dom i ↦ φ (cov.chart i z)) :=
       φ.contMDiff.comp ((cov.chart_isLocalDiffeomorph i).restrictScalars ℝ).contMDiff
     have h1 : ContDiffAt ℝ ∞ (extZero (F := ℝ) (fun z : cov.dom i ↦ φ (cov.chart i z)))
-        (z_min.1 + y) :=
-      contDiffAt_extZero_of_contMDiffAt (k := ∞) (hmd ⟨z_min.1 + y, (hball_maps y hy).1⟩)
+        (z_min.val + y) :=
+      contDiffAt_extZero_of_contMDiffAt (k := ∞) (hmd ⟨z_min.val + y, (hball_maps y hy).1⟩)
     exact (h1.comp y (contDiffAt_const.add contDiffAt_id)).add
       (contDiffAt_const.mul hq_cd.contDiffAt)
   let P : Set (Fin n → ℂ) :=
@@ -1121,7 +1120,7 @@ private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_po
     have hy_cl := Metric.ball_subset_closedBall hy.1
     obtain ⟨hHv_H, hHv_psd, hL_nn, hL_le⟩ :=
       det_fderiv_realGradMap_le_sq_det_wirt ((hu_cd_at hy_cl).of_le (by simp)) hy.2.2
-    let z : cov.dom i := ⟨z_min.1 + y, (hball_maps y hy_cl).1⟩
+    let z : cov.dom i := ⟨z_min.val + y, (hball_maps y hy_cl).1⟩
     let Hv : Matrix (Fin n) (Fin n) ℂ :=
       Matrix.of fun a b ↦ 2 * wirtDelBar (fun w ↦ wirtDel (fun ξ ↦ (u_loc ξ : ℂ)) w b) y a
     have hHv_eq : Hv = hermMat τi z - hermMat σi z + ((2 * ε : ℝ) : ℂ) • (1 : Matrix _ _ ℂ) := by
@@ -1146,21 +1145,21 @@ private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_po
         have hdel_shift (w : Fin n → ℂ) :
             wirtDel (fun ξ ↦ (φ_loc ξ : ℂ)) w b =
               wirtDel (fun ξ ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) ξ : ℂ))
-                (z_min.1 + w) b := by
+                (z_min.val + w) b := by
           rw [wirtDel_def, wirtDel_def]
           have hfd := fderiv_comp_add_left (𝕜 := ℝ)
-            (f := fun u ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) u : ℂ)) (x := w) z_min.1
+            (f := fun u ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) u : ℂ)) (x := w) z_min.val
           change (2 : ℂ)⁻¹ •
-            ((fderiv ℝ (fun ξ ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) (z_min.1 + ξ) : ℂ)) w)
+            ((fderiv ℝ (fun ξ ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) (z_min.val + ξ) : ℂ)) w)
               (stdReVec b) - Complex.I •
-              (fderiv ℝ (fun ξ ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) (z_min.1 + ξ) : ℂ)) w)
+              (fderiv ℝ (fun ξ ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) (z_min.val + ξ) : ℂ)) w)
               (stdImVec b)) = _
           rw [hfd]
         simp_rw [hdel_shift]
         rw [wirtDelBar_def, wirtDelBar_def]
         have hfd2 := fderiv_comp_add_left (𝕜 := ℝ)
           (f := fun u ↦ wirtDel (fun ξ ↦ (extZero (F := ℝ) (φi : cov.dom i → ℝ) ξ : ℂ)) u b)
-          (x := y) z_min.1
+          (x := y) z_min.val
         rw [hfd2]
       have hq_wirt (a b : Fin n) :
           2 * wirtDelBar (fun w ↦ wirtDel (fun ξ ↦ (ε * q_quad ξ : ℂ)) w b) y a =
@@ -1326,20 +1325,20 @@ private lemma blocki_abp_local_volume [FiniteDimensional ℂ E] {n : ℕ} (hn_po
     have h4 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hP_fin.ne) h3
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hMdet_pos.le] at h4
     exact (div_le_iff₀' hMdet_pos).mpr h4
-  let Q : Set (Fin n → ℂ) := (fun y ↦ z_min.1 + y) '' P
+  let Q : Set (Fin n → ℂ) := (fun y ↦ z_min.val + y) '' P
   have hQ_meas : MeasurableSet Q :=
-    ((Homeomorph.addLeft z_min.1).toMeasurableEquiv.measurableSet_image).mpr hP_meas
+    ((Homeomorph.addLeft z_min.val).toMeasurableEquiv.measurableSet_image).mpr hP_meas
   have hQ_sub : Q ⊆ Metric.closedBall (0 : Fin n → ℂ) ((3 : ℝ) / 2) := by
     rintro _ ⟨y, hy, rfl⟩
     simpa [Metric.mem_closedBall, dist_zero_right] using
       (hball_maps y (Metric.ball_subset_closedBall hy.1)).2
   have hvolQ : volume Q = volume P := by
-    have hset : Q = (fun w ↦ (-z_min.1) + w) ⁻¹' P := by ext w; simp [Q]
+    have hset : Q = (fun w ↦ (-z_min.val) + w) ⁻¹' P := by ext w; simp [Q]
     rw [hset, measure_preimage_add]
   refine ⟨i, Q, hQ_meas, hQ_sub, hvolQ.symm ▸ hvolP_ge, ?_⟩
   rintro z ⟨y, hy, hyz⟩
   have hy_cl := Metric.ball_subset_closedBall hy.1
-  rw [show z = ⟨z_min.1 + y, (hball_maps y hy_cl).1⟩ from Subtype.ext hyz.symm, ← hφ_loc_eq hy_cl]
+  rw [show z = ⟨z_min.val + y, (hball_maps y hy_cl).1⟩ from Subtype.ext hyz.symm, ← hφ_loc_eq hy_cl]
   exact hy.2.1
 
 /-- **Błocki's `C⁰` oscillation estimate** (Błocki 2005 + Moser weak Harnack): on a compact
@@ -1351,7 +1350,7 @@ theorem yau_c0_osc_bound [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] 
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
     (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀)
-    (hcov_ell : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+    (hcov_ell : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       ∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re)
@@ -1359,7 +1358,7 @@ theorem yau_c0_osc_bound [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] 
     ∃ C_osc : ℝ, 0 < C_osc ∧
       ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahlerForm E →
         ∀ (F : M → ℝ), (∀ x, |F x| ≤ M_F) →
-        (∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) →
+        (∀ x, ((σ.perturbedForm φ).wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x) →
         ∀ x y : M, |φ x - φ y| ≤ C_osc := by
   classical
   let _ : MeasurableSpace M := borel M
@@ -1444,7 +1443,7 @@ theorem yau_c0_osc_bound [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] 
     simpa [u] using hHarnack (2 * (n : ℝ)) hK_pos u hu_cd hu_nonpos hu_zero hu_lap
   obtain ⟨i, Q, hQ_meas, hQ_sub, hvolQ_ge, hQ_le⟩ :=
     blocki_abp_local_volume hn_pos cov hσ hc₀ hC₀ hcov_ell φ hτ F hF_bd hMA x_min hx_min
-  let A : Set M := cov.chart i '' { z : cov.dom i | z.1 ∈ Q }
+  let A : Set M := cov.chart i '' { z : cov.dom i | z.val ∈ Q }
   have hA_meas : MeasurableSet A := (hvol_cov i Q hQ_meas hQ_sub).1
   have hvolA_ge : δ_vol ≤ (riemannianVolume 𝓘(ℝ, E) M A).toReal :=
     (mul_le_mul_of_nonneg_left hvolQ_ge hc_meas_pos.le).trans (hvol_cov i Q hQ_meas hQ_sub).2

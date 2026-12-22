@@ -199,7 +199,7 @@ theorem IsSetCover.dynSetCover_of_mapsTo {T : X → X} {F : Set X} {C : Set (Set
   | zero => exact isSetCover_singleton_univ F
   | succ n =>
     intro x hxF
-    choose A hAC hxA using fun k : Fin (n + 1) ↦ mem_sUnion.mp (hC (hT.iterate k.1 hxF))
+    choose A hAC hxA using fun k : Fin (n + 1) ↦ mem_sUnion.mp (hC (hT.iterate k.val hxF))
     refine mem_sUnion.mpr ⟨⋂ k : Fin (n + 1), T^[(k : ℕ)] ⁻¹' A k, ⟨A, hAC, rfl⟩, ?_⟩
     simpa only [mem_iInter, mem_preimage] using hxA
 
@@ -271,7 +271,7 @@ theorem isOpen_mem_dynSetCover {T : X → X} (hT : Continuous T) {C : Set (Set X
   | zero => exact (mem_singleton_iff.mp hE) ▸ isOpen_univ
   | succ n =>
     obtain ⟨A, hAC, rfl⟩ := hE
-    exact isOpen_iInter_of_finite fun k ↦ (hopen (A k) (hAC k)).preimage (hT.iterate k.1)
+    exact isOpen_iInter_of_finite fun k ↦ (hopen (A k) (hAC k)).preimage (hT.iterate k.val)
 
 /-- For continuous `T` preserving `F`, `dynSetCover T C n` is an open cover of `F`. -/
 theorem IsOpenCover.dynSetCover_of_mapsTo {T : X → X} (hT_cont : Continuous T) {F : Set X}
@@ -393,7 +393,7 @@ theorem subcoverMincard_finite_iff (F : Set X) (C : Set (Set X)) :
 /-- One has $1 \le N(F, \mathcal{C})$ if and only if $F$ is nonempty. -/
 theorem one_le_subcoverMincard_iff {F : Set X} {C : Set (Set X)} :
     1 ≤ subcoverMincard F C ↔ F.Nonempty := by
-  rw [Order.one_le_iff_ne_zero, nonempty_iff_ne_empty, not_iff_not]
+  rw [Order.one_le_iff_ne_zero, ← ne_empty_iff_nonempty, not_iff_not]
   exact subcoverMincard_eq_zero_iff
 
 /-- For any nonempty subset $F \subseteq X$, $N(F, \{X\}) = 1$. -/
@@ -511,10 +511,10 @@ private lemma isCoverRefinement_dynSetCover_of_le (T : X → X) (C : Set (Set X)
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn
     have hnd : m + 1 + d = (m + d) + 1 := by omega
     rw [hnd]; rintro E ⟨A, hA, rfl⟩
-    let B : Fin (m + 1) → Set X := fun k ↦ A ⟨k.1, by omega⟩
+    let B : Fin (m + 1) → Set X := fun k ↦ A ⟨k.val, by omega⟩
     refine ⟨⋂ k : Fin (m + 1), T^[(k : ℕ)] ⁻¹' B k, ⟨B, fun k ↦ hA _, rfl⟩, fun x hx ↦ ?_⟩
     simp only [mem_iInter, mem_preimage] at hx ⊢
-    exact fun k ↦ hx ⟨k.1, by omega⟩
+    exact fun k ↦ hx ⟨k.val, by omega⟩
 
 private lemma isCoverRefinement_coverJoin_dynSetCover (T : X → X) (C : Set (Set X))
     {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
@@ -525,16 +525,16 @@ private lemma isCoverRefinement_coverJoin_dynSetCover (T : X → X) (C : Set (Se
   have hsum : (m' + 1) + (n' + 1) = (m' + n' + 1) + 1 := by omega
   rw [hsum]; rintro E ⟨E₁, ⟨A, hA, rfl⟩, E₂, ⟨F₂, ⟨B, hB, rfl⟩, rfl⟩, rfl⟩
   let D : Fin ((m' + n' + 1) + 1) → Set X := fun k ↦
-    if hk : (k : ℕ) < m' + 1 then A ⟨k.1, hk⟩ else B ⟨k.1 - (m' + 1), by omega⟩
+    if hk : (k : ℕ) < m' + 1 then A ⟨k.val, hk⟩ else B ⟨k.val - (m' + 1), by omega⟩
   have hD : ∀ k, D k ∈ C := fun k ↦ by
     dsimp only [D]; split_ifs with hk <;> [exact hA _; exact hB _]
   refine ⟨⋂ k : Fin ((m' + n' + 1) + 1), T^[(k : ℕ)] ⁻¹' D k, ⟨D, hD, rfl⟩, fun x hx ↦ ?_⟩
   simp only [mem_inter_iff, mem_iInter, mem_preimage] at hx ⊢
   intro k; dsimp only [D]; split_ifs with hk
-  · exact hx.1 ⟨k.1, hk⟩
-  · have hiter : T^[(k : ℕ)] x = T^[k.1 - (m' + 1)] (T^[m' + 1] x) := by
+  · exact hx.1 ⟨k.val, hk⟩
+  · have hiter : T^[(k : ℕ)] x = T^[k.val - (m' + 1)] (T^[m' + 1] x) := by
       rw [← Function.iterate_add_apply]; congr 1; omega
-    rw [hiter]; exact hx.2 ⟨k.1 - (m' + 1), by omega⟩
+    rw [hiter]; exact hx.2 ⟨k.val - (m' + 1), by omega⟩
 
 /-- The sequence $n \mapsto N(F, \mathcal{C}_T^{(n)})$ is monotone nondecreasing on $\mathbb{N}$. -/
 theorem subcoverMincard_dynSetCover_monotone (T : X → X) (F : Set X) (C : Set (Set X)) :
@@ -728,11 +728,12 @@ theorem exists_entourage_subcoverMincard_le_coverMincard {X : Type*} [UniformSpa
     have h_ball_sub : ∀ x ∈ t, ∃ E ∈ dynSetCover T V (n + 1),
         (dynEntourage T U (n + 1)).ball x ⊆ E := fun x hx ↦ by
       obtain ⟨y, hy_ball, hyF⟩ := ht_inter x hx
-      choose A hAV hAW using fun k : Fin (n + 1) ↦ hW_leb (T^[(k : ℕ)] y) (hT.iterate k.1 hyF)
+      choose A hAV hAW using fun k : Fin (n + 1) ↦ hW_leb (T^[(k : ℕ)] y) (hT.iterate k.val hyF)
       refine ⟨⋂ k : Fin (n + 1), T^[(k : ℕ)] ⁻¹' A k, ⟨A, hAV, rfl⟩, fun z hz ↦ ?_⟩
       simp only [mem_iInter, mem_preimage]
       intro k; rw [mem_ball_dynEntourage] at hz hy_ball
-      exact hAW k (hU_comp (SetRel.prodMk_mem_comp (hz k.1 k.2) (SetRel.symm U (hy_ball k.1 k.2))))
+      exact hAW k (hU_comp (SetRel.prodMk_mem_comp (hz k.val k.isLt) (SetRel.symm U
+        (hy_ball k.val k.isLt))))
     choose! g hg_mem hg_sub using h_ball_sub
     let G : Finset (Set X) := t.image g
     have hG_sub : (G : Set (Set X)) ⊆ dynSetCover T V (n + 1) := fun E hE ↦ by
@@ -854,11 +855,11 @@ private lemma dynSetCover_coverPreimage_of_semiconj {Z Y : Type*} {R : Z → Z} 
     choose B hBV hB_eq using hAV
     refine ⟨⋂ k : Fin (n + 1), S^[(k : ℕ)] ⁻¹' B k, ⟨B, hBV, rfl⟩, ?_⟩
     ext z; simp only [mem_preimage, mem_iInter]
-    exact forall_congr' fun k ↦ by rw [← (hconj.iterate_right k.1).eq z, ← mem_preimage, hB_eq k]
+    exact forall_congr' fun k ↦ by rw [← (hconj.iterate_right k.val).eq z, ← mem_preimage, hB_eq k]
   · rintro ⟨_, ⟨B, hBV, rfl⟩, rfl⟩
     refine ⟨fun k ↦ φ ⁻¹' B k, fun k ↦ ⟨B k, hBV k, rfl⟩, ?_⟩
     ext z; simp only [mem_preimage, mem_iInter]
-    exact forall_congr' fun k ↦ by rw [← (hconj.iterate_right k.1).eq z]
+    exact forall_congr' fun k ↦ by rw [← (hconj.iterate_right k.val).eq z]
 
 /-- Semiconjugacy invariance of minimal subcover cardinalities along pulled-back covers. -/
 theorem subcoverMincard_dynSetCover_of_semiconj {Z Y : Type*} {R : Z → Z} {S : Y → Y}

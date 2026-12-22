@@ -29,6 +29,11 @@ definitionally equal to `Pi`.
 * `TubalArray.instSeminormedAddCommGroup`, `TubalArray.instNormedAddCommGroup`,
   `TubalArray.instNormedSpace`, `TubalArray.instInnerProductSpace`: canonical Frobenius $L^2$
   geometry, slice decompositions, unfolding/transpose/mode-3 isometries, and submultiplicativity.
+
+## References
+
+* Elizabeth Newman, Katherine Keegan, *Optimal Matrix-Mimetic Tensor Algebras via Variable
+  Projection*, arXiv:2406.06942 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -452,22 +457,22 @@ variable {m₁ m₂ : ℕ} {n₃ α R : Type*}
 
 /-- Column-major bijection `Fin m₁ × Fin m₂ ≃ Fin (m₁ * m₂)` sending `(i, j) ↦ i + j * m₁`. -/
 def colMajorFinPairEquiv : Fin m₁ × Fin m₂ ≃ Fin (m₁ * m₂) where
-  toFun p := ⟨p.1.1 + p.2.1 * m₁, by
-    calc p.1.1 + p.2.1 * m₁ < m₁ + p.2.1 * m₁ := Nat.add_lt_add_right p.1.isLt _
-      _ = (p.2.1 + 1) * m₁ := by ring
+  toFun p := ⟨p.1.val + p.2.val * m₁, by
+    calc p.1.val + p.2.val * m₁ < m₁ + p.2.val * m₁ := Nat.add_lt_add_right p.1.isLt _
+      _ = (p.2.val + 1) * m₁ := by ring
       _ ≤ m₂ * m₁ := Nat.mul_le_mul_right m₁ (Nat.succ_le_of_lt p.2.isLt)
       _ = m₁ * m₂ := Nat.mul_comm m₂ m₁⟩
   invFun q :=
-    have hq : q.1 < m₁ * m₂ := q.isLt
+    have hq : q.val < m₁ * m₂ := q.isLt
     have hm₁ : 0 < m₁ := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hq
-    (⟨q.1 % m₁, Nat.mod_lt q.1 hm₁⟩,
-      ⟨q.1 / m₁, (Nat.div_lt_iff_lt_mul hm₁).mpr (Nat.mul_comm m₁ m₂ ▸ hq)⟩)
+    (⟨q.val % m₁, Nat.mod_lt q.val hm₁⟩,
+      ⟨q.val / m₁, (Nat.div_lt_iff_lt_mul hm₁).mpr (Nat.mul_comm m₁ m₂ ▸ hq)⟩)
   left_inv := fun ⟨i, j⟩ ↦ by
-    have hm₁ : 0 < m₁ := Nat.zero_le i.1 |>.trans_lt i.isLt
+    have hm₁ : 0 < m₁ := Nat.zero_le i.val |>.trans_lt i.isLt
     ext <;> dsimp
     · rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
     · rw [Nat.add_mul_div_right _ _ hm₁, Nat.div_eq_of_lt i.isLt, Nat.zero_add]
-  right_inv q := by ext; dsimp; rw [Nat.mul_comm (q.1 / m₁) m₁, Nat.mod_add_div]
+  right_inv q := by ext; dsimp; rw [Nat.mul_comm (q.val / m₁) m₁, Nat.mod_add_div]
 
 @[simp, grind =] theorem val_colMajorFinPairEquiv (i : Fin m₁) (j : Fin m₂) :
     (colMajorFinPairEquiv (i, j)).val = i.val + j.val * m₁ := rfl

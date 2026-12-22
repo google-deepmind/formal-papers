@@ -56,6 +56,11 @@ with birth rates `b : ℕ → ℝ` satisfying detailed balance `b k * π k = (k 
   `ProbabilityTheory.geometricBirthDeathDetailedBalance`,
   `ProbabilityTheory.fourState_increment_and_shifted_counterexample`: Brown--Xia first-increment
   characterization, birth-increment sufficient condition, and canonical benchmark witnesses.
+
+## References
+
+* Peter Eichelsbacher, *Stein Solution Factors via Mills Ratios: Affine Birth Rates and
+  Symmetric Potential Distributions*, arXiv:2609.25380 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -762,14 +767,14 @@ theorem iSup_abs_birthDeathSteinSetSol_eq_envelope (k : ℕ) :
 Set.univ) = birthDeathEnvelope π k`. -/
 theorem iSup_abs_birthDeathSteinSol_unit_eq_envelope (k : ℕ) :
     sSup ((fun h : {h : ℕ → ℝ // ∀ j, h j ∈ Set.Icc (0 : ℝ) 1} ↦
-        |birthDeathSteinSol π h.1 k|) '' Set.univ) =
+        |birthDeathSteinSol π h.val k|) '' Set.univ) =
       birthDeathEnvelope π k := by
   let U := {h : ℕ → ℝ // ∀ j, h j ∈ Set.Icc (0 : ℝ) 1}
   have h0_mem : (0 : ℕ → ℝ) ∈ {h : ℕ → ℝ | ∀ j, h j ∈ Set.Icc (0 : ℝ) 1} :=
     fun _ ↦ ⟨le_rfl, zero_le_one⟩
-  have hne : ((fun h : U ↦ |birthDeathSteinSol π h.1 k|) '' Set.univ).Nonempty :=
+  have hne : ((fun h : U ↦ |birthDeathSteinSol π h.val k|) '' Set.univ).Nonempty :=
     ⟨_, ⟨⟨0, h0_mem⟩, Set.mem_univ _, rfl⟩⟩
-  have hbdd : BddAbove ((fun h : U ↦ |birthDeathSteinSol π h.1 k|) '' Set.univ) := by
+  have hbdd : BddAbove ((fun h : U ↦ |birthDeathSteinSol π h.val k|) '' Set.univ) := by
     refine ⟨birthDeathEnvelope π k, ?_⟩
     rintro _ ⟨⟨h, hh⟩, -, rfl⟩
     exact abs_birthDeathSteinSol_le_envelope (b := b) hh k
@@ -787,7 +792,7 @@ theorem iSup_abs_birthDeathSteinSol_unit_eq_envelope (k : ℕ) :
         · rw [Set.indicator_of_mem hj]; exact ⟨zero_le_one, le_rfl⟩
         · rw [Set.indicator_of_notMem hj]; exact ⟨le_rfl, zero_le_one⟩⟩
       have hmem : birthDeathEnvelope π (m + 1) ∈
-          (fun h : U ↦ |birthDeathSteinSol π h.1 (m + 1)|) '' Set.univ := by
+          (fun h : U ↦ |birthDeathSteinSol π h.val (m + 1)|) '' Set.univ := by
         refine ⟨hA, Set.mem_univ _, ?_⟩
         change |birthDeathSteinSetSol π {j : ℕ | j < m + 1} (m + 1)| = _
         rw [birthDeathSteinSetSol_lt_eq_envelope (π := π) m,
@@ -798,12 +803,12 @@ end EnvelopeProps
 
 /-- Global birth--death Stein factor `C_0(π) = sup_{k ≥ 1, π k ≠ 0} H_k`. -/
 def birthDeathSteinFactor (π : ℕ → ℝ) : ℝ :=
-  sSup ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.1) '' Set.univ)
+  sSup ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.val) '' Set.univ)
 
 /-- Definitional equation for `birthDeathSteinFactor`. -/
 theorem birthDeathSteinFactor_def (π : ℕ → ℝ) :
     birthDeathSteinFactor π =
-      sSup ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.1) '' Set.univ) := by
+      sSup ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.val) '' Set.univ) := by
   rfl
 
 section SteinFactorProps
@@ -815,26 +820,27 @@ include π b
 theorem birthDeathSteinFactor_nonneg : 0 ≤ birthDeathSteinFactor π := by
   rw [birthDeathSteinFactor_def]
   by_cases hne : ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦
-      birthDeathEnvelope π k.1) '' Set.univ).Nonempty
+      birthDeathEnvelope π k.val) '' Set.univ).Nonempty
   · by_cases hbdd : BddAbove ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦
-        birthDeathEnvelope π k.1) '' Set.univ)
+        birthDeathEnvelope π k.val) '' Set.univ)
     · obtain ⟨_, ⟨k, -, rfl⟩⟩ := hne
-      exact (birthDeathEnvelope_nonneg (b := b) k.1).trans (le_csSup hbdd ⟨k, Set.mem_univ _, rfl⟩)
+      exact (birthDeathEnvelope_nonneg (b :=
+        b) k.val).trans (le_csSup hbdd ⟨k, Set.mem_univ _, rfl⟩)
     · rw [Real.sSup_of_not_bddAbove hbdd]
   · rw [Set.not_nonempty_iff_eq_empty.mp hne, Real.sSup_empty]
 
 private lemma bddAbove_support_birthDeathEnvelope_of_tendsto_zero
     (htend : Tendsto (birthDeathEnvelope π) atTop (𝓝 0)) :
-    BddAbove ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.1) '' Set.univ) := by
+    BddAbove ((fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.val) '' Set.univ) := by
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp htend 1 zero_lt_one
   refine ⟨max 1 (Finset.sup' (Finset.range (N + 1)) ⟨0, Finset.mem_range.mpr (Nat.succ_pos N)⟩
     (birthDeathEnvelope π)), ?_⟩
   rintro _ ⟨i, -, rfl⟩
-  by_cases hi : i.1 < N
+  by_cases hi : i.val < N
   · exact (Finset.le_sup' (birthDeathEnvelope π)
       (Finset.mem_range.mpr (by omega))).trans (le_max_right _ _)
-  · have hd := hN i.1 (by omega)
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (birthDeathEnvelope_nonneg (b := b) i.1)] at hd
+  · have hd := hN i.val (by omega)
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (birthDeathEnvelope_nonneg (b := b) i.val)] at hd
     exact hd.le.trans (le_max_left _ _)
 
 /-- If `birthDeathEnvelope π k → 0` as `k → ∞`, then `Set.range (birthDeathEnvelope π)` is
@@ -883,7 +889,7 @@ theorem exists_max_birthDeathEnvelope_of_tendsto_zero
   rcases Finset.mem_filter.mp hk₀_mem with ⟨hk₀_ico, hk₀_π⟩
   rcases Finset.mem_Ico.mp hk₀_ico with ⟨hk₀_1, _⟩
   refine ⟨k₀, hk₀_1, hk₀_π, ?_⟩
-  let S₁ := (fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.1) '' Set.univ
+  let S₁ := (fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.val) '' Set.univ
   have hS₁_ne : S₁.Nonempty := ⟨_, ⟨⟨k₀, hk₀_1, hk₀_π⟩, Set.mem_univ _, rfl⟩⟩
   have hS₁_le : ∀ x ∈ S₁, x ≤ birthDeathEnvelope π k₀ := by
     rintro _ ⟨⟨k, hk1, hkπ⟩, -, rfl⟩
@@ -905,11 +911,11 @@ theorem birthDeathSteinFactor_eq_iSup_setSol (hπ1 : π 1 ≠ 0)
         Set.univ) := by
   obtain ⟨M, hM⟩ := hbdd
   have hMk : ∀ k : ℕ, birthDeathEnvelope π k ≤ M := fun k ↦ hM ⟨k, rfl⟩
-  let S₁ := (fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.1) '' Set.univ
+  let S₁ := (fun k : {k : ℕ // 1 ≤ k ∧ π k ≠ 0} ↦ birthDeathEnvelope π k.val) '' Set.univ
   let S₂ := (fun A : Set ℕ ↦ sSup (Set.range fun k ↦ |birthDeathSteinSetSol π A k|)) ''
     Set.univ
   have hS₁_ne : S₁.Nonempty := ⟨_, ⟨⟨1, le_rfl, hπ1⟩, Set.mem_univ _, rfl⟩⟩
-  have hS₁_bdd : BddAbove S₁ := ⟨M, by rintro _ ⟨k, -, rfl⟩; exact hMk k.1⟩
+  have hS₁_bdd : BddAbove S₁ := ⟨M, by rintro _ ⟨k, -, rfl⟩; exact hMk k.val⟩
   have hA_bdd : ∀ A : Set ℕ, BddAbove (Set.range fun k ↦ |birthDeathSteinSetSol π A k|) := by
     intro A
     refine ⟨M, ?_⟩

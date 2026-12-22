@@ -55,6 +55,8 @@ rigidity (`c = p₀`) for any positive-radius hyperbolic sphere invariant under 
   in Mathematics, University of Minnesota, 1981.
 * Sigurdur Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Graduate Studies
   in Mathematics, vol. 34, American Mathematical Society, 2001, `doi:10.1090/gsm/034`.
+* Keomkyo Seo, *Sphere-foliated minimal and constant mean curvature hypersurfaces in product
+  spaces*, arXiv:1002.3897 (2010) (source licensed under CC BY 3.0).
 
 ## Tags
 

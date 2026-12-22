@@ -39,6 +39,12 @@ triangles `T : Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))`:
   `FiniteElement.integral_barycentricCoord_pow_mul`, `FiniteElement.triBubble`,
   `FiniteElement.integral_sixty_mul_barycentricCoord`,
   `FiniteElement.inv_triArea_mul_integral_triBubble_mul_barycentricCoord`.
+
+## References
+
+* Remi Abgrall, Yongle Liu, Mario Ricchiuto, *On the involution preserving properties of
+  semi-discrete Active Flux methods on simplex*, arXiv:2610.04349 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

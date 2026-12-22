@@ -41,6 +41,11 @@ Bender–Canfield local-to-central transfer (`IsAsymptoticallyNormalLLT.eventual
 - `ProbabilityTheory.exists_isLowerTriangularMatrix`, `exists_not_isLowerTriangularMatrix`,
   `exists_not_isAsymptoticallyNormalLLT`, `exists_not_isAsymptoticallyNormalCLT`,
   `exists_not_isAsymptoticallyNormal`, `exists_not_isAsymptoticallyNormalMatrix`.
+
+## References
+
+* Huyile Liang, Yaling Wang, Yi Wang, *Analytic aspects of generalized central trinomial
+  coefficients*, arXiv:2303.06922 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

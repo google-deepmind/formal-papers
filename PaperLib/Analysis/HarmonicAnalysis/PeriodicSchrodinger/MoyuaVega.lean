@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Moyua–Vega Local-in-Time $L^4$ Maximal Estimate for Periodic Linear Schrödinger Evolutions
@@ -60,6 +62,11 @@ polynomial loss $N^{\varepsilon}$ ($\varepsilon > 0$):
   `AddCircle.moyuaVega_local_L4_Icc_le`, `AddCircle.moyuaVega_local_L4_one_log_le`,
   `AddCircle.moyuaVega_local_L4_one_le`, `AddCircle.moyuaVega_local_L4_circle_log_le`,
   `AddCircle.moyuaVega_local_L4_circle_le`.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

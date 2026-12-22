@@ -46,6 +46,12 @@ independent standard uniform random variables `X_i ~ U(0, 1)`, proved under stan
   `E[∑ k < M, |X_{k+1} - X_k|] = M / 3`.
 - `ProbabilityTheory.uniformSpacing_three_coord_witness`: concrete realization on the 3-fold
   product `Measure.pi (fun _ : Fin 3 ↦ TauCeti.Probability.uniformMeasure 0 1)`.
+
+## References
+
+* Zheng Cao, Benjamin Lu Davis, Wanchaloem Wunkaew, Xinyu Chang, *Elevator Optimization:
+  Application of Spatial Process and Gibbs Random Field Approaches for Dumbwaiter Modeling and
+  Multi-Dumbwaiter Systems*, arXiv:2209.12401 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

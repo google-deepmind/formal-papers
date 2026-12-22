@@ -437,7 +437,7 @@ theorem ruzsaUniformAP4ProblemAt_iff_eventually (K : ℕ) :
         exact (mul_le_mul_of_nonneg_right hpow (sq_nonneg (N : ℝ))).trans_eq (one_mul _)
       · have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (NeZero.pos N)
         have hA_ne : A.Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hempty
           subst hempty
           simp only [Finset.card_empty, Nat.cast_zero, zero_div] at hdens

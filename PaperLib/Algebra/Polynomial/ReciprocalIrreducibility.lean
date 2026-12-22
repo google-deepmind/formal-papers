@@ -43,6 +43,11 @@ polynomials, and the reversed Eisenstein irreducibility criterion.
 * `Polynomial.irreducible_three_X_sq_add_two_X_add_three_rat`,
   `Polynomial.not_irreducible_two_X_sq_add_five_X_add_two_witness`: non-monic positive witness and
   square-obstruction sharpness negative witness.
+
+## References
+
+* Karl Dilcher, Seon-Hong Kim, Kenneth B. Stolarsky, *Properties of two Chebyshev-like
+  polynomial sequences*, arXiv:2607.16940 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

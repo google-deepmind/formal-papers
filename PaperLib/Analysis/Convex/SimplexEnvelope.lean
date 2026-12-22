@@ -662,17 +662,17 @@ theorem exists_hasRationalWeightedAverages_fin_two :
     ∃ (s : {q : Fin 2 → ℝ // IsSimplexWeight q} → Fin 2 → ℝ)
       (v : {q : Fin 2 → ℝ // IsSimplexWeight q} → ℝ),
       (∀ a, IsSimplexWeight (s a)) ∧ HasRationalWeightedAverages s v := by
-  refine ⟨Subtype.val, fun a ↦ a.1 0, fun a ↦ a.2, ?_⟩
+  refine ⟨Subtype.val, fun a ↦ a.val 0, fun a ↦ a.property, ?_⟩
   intro a₀ a₁ w₀ w₁ hw₀ hw₁
   have hden : (0 : ℝ) < w₀ + w₁ := add_pos (Nat.cast_pos.mpr hw₀) (Nat.cast_pos.mpr hw₁)
   let q : Fin 2 → ℝ :=
-    fun i ↦ ((w₀ : ℝ) * a₀.1 i + (w₁ : ℝ) * a₁.1 i) / ((w₀ : ℝ) + (w₁ : ℝ))
+    fun i ↦ ((w₀ : ℝ) * a₀.val i + (w₁ : ℝ) * a₁.val i) / ((w₀ : ℝ) + (w₁ : ℝ))
   have hq : IsSimplexWeight q := by
-    refine ⟨fun i ↦ div_nonneg (add_nonneg (mul_nonneg (Nat.cast_nonneg _) (a₀.2.nonneg i))
-      (mul_nonneg (Nat.cast_nonneg _) (a₁.2.nonneg i))) hden.le, ?_⟩
+    refine ⟨fun i ↦ div_nonneg (add_nonneg (mul_nonneg (Nat.cast_nonneg _) (a₀.property.nonneg i))
+      (mul_nonneg (Nat.cast_nonneg _) (a₁.property.nonneg i))) hden.le, ?_⟩
     simp only [q, ← Finset.sum_div]
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      a₀.2.sum_eq_one, a₁.2.sum_eq_one, mul_one, mul_one, div_self hden.ne']
+      a₀.property.sum_eq_one, a₁.property.sum_eq_one, mul_one, mul_one, div_self hden.ne']
   exact ⟨⟨q, hq⟩, fun _ ↦ rfl, le_rfl⟩
 
 /-- Negative witness on `Fin 2`: the two-vertex family `s 0 = (1, 0)`, `s 1 = (0, 1)` consists

@@ -45,6 +45,12 @@ finite witnesses on `directedCycleTwo` and `inStar 2`.
 - **Concrete witnesses**: `Digraph.lapMatrix_directedCycleTwo`,
   `Digraph.signlessLapMatrix_directedCycleTwo`, `Digraph.deleteArc_directedCycleTwo_witness`,
   `Digraph.inStar_two_lapMatrix_witness`.
+
+## References
+
+* Tingzeng Wu, Wenwei Zhang, Hong-Jian Lai, *On the edge reconstruction of the second immanantal
+  polynomials of undirected graph and digraph*, arXiv:2507.14607 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -379,7 +385,7 @@ theorem adjMatrix_deleteArc_submatrix_same (D : Digraph V) (R : Type*) [Zero R] 
   classical
   ext x y
   simp only [Matrix.submatrix_apply, adjMatrix_apply, deleteArc_adj]
-  have hy : y.1 ≠ v := y.2
+  have hy : y.val ≠ v := y.property
   simp [hy]
 
 /-- Deleting row `v` and column `v` from `(D.deleteArc u v).inDegMatrix R` gives the same
@@ -393,8 +399,8 @@ theorem inDegMatrix_deleteArc_submatrix_same [Fintype V] [DecidableEq V] (D : Di
   simp only [Matrix.submatrix_apply]
   by_cases hxy : x = y
   · subst hxy
-    simp [inDegMatrix_apply_eq, inDegree_deleteArc_of_ne x.2]
-  · have hval : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+    simp [inDegMatrix_apply_eq, inDegree_deleteArc_of_ne x.property]
+  · have hval : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
     simp [inDegMatrix_apply_ne, hval]
 
 /-- Deleting row `v` and column `v` from `(D.deleteArc u v).lapMatrix R` gives the same principal

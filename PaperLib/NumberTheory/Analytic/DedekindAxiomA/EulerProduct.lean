@@ -4,12 +4,9 @@ public import PaperLib.NumberTheory.Analytic.DedekindAxiomA.Defs
 public import Mathlib.NumberTheory.LSeries.Convolution
 public import Mathlib.NumberTheory.LSeries.Deriv
 
-import Mathlib.Analysis.Normed.Group.Tannery
+import PaperLib.NumberTheory.Analytic.ArithmeticSemigroup.PrimeCounting
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.NumberTheory.AbelSummation
-import TauCeti.NumberTheory.LSeries.Nonvanishing
-import TauCeti.NumberTheory.LSeries.SumCoeff
-import TauCeti.NumberTheory.LSeries.ThreeFourOne
 
 /-!
 # Ideal Zeta Function, Continuation, Euler Product, and 3-4-1 Nonvanishing under Axiom A
@@ -17,8 +14,8 @@ import TauCeti.NumberTheory.LSeries.ThreeFourOne
 Under standard Lean axioms, this module develops the analytic theory of the ideal zeta function
 $\zeta_D(w)$ of a Dedekind domain `D` with finite quotients (`Ring.HasFiniteQuotients D`)
 satisfying Knopfmacher's Axiom A with exponent `ρ > 0`: convergence on `Re w > ρ`, meromorphic
-continuation across `Re w = ρ` via Abel summation (`PaperLib.IsDedekindDomain.shiftedIdealCount`),
-the unrestricted Euler product and `3-4-1` nonvanishing on `Re w ≥ ρ` away from `w = ρ`, and the
+continuation across `Re w = ρ` via `PaperLib.IsDedekindDomain.idealArithmeticSemigroup`, the
+unconditional Euler product and `3-4-1` nonvanishing on `Re w ≥ ρ` away from `w = ρ`, and the
 logarithmic derivative / Wiener--Ikehara boundary data.
 
 ## Main declarations
@@ -56,6 +53,8 @@ logarithmic derivative / Wiener--Ikehara boundary data.
 
 - J. Knopfmacher, *Abstract Analytic Number Theory*, North-Holland, 1975, Chapters 4 and 6.
 - G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, Chapter II.1.
+* Jihui Chen, *Weighted density bounds for covering systems over Dedekind domains*,
+  arXiv:2610.35139 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,38 +133,14 @@ theorem IsAxiomA.abscissaOfAbsConv_idealNormCount_le {ρ : ℝ} (hA : IsAxiomA D
     hA.LSeriesSummable_idealNormCount (by simpa using hy)
 
 /-- Under Axiom A with exponent `ρ`, the ideal-indexed series `∑_{I ≠ 0} N(I)^{-w}` converges
-absolutely on `Re w > ρ`. -/
+absolutely on `Re w > ρ`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.summable_norm_cpow_neg`. -/
 theorem IsAxiomA.summable_idealTerm_one_of_lt_re {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ}
     (hw : ρ < w.re) :
     Summable (fun I : (Ideal D)⁰ ↦ (Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)) := by
-  refine summable_norm_iff.mp ?_
-  rw [summable_partition (f := fun I : (Ideal D)⁰ ↦ ‖(Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)‖)
-    (fun _ ↦ norm_nonneg _)
-    (s := fun n ↦ (fun I : (Ideal D)⁰ ↦ Ideal.absNorm (I : Ideal D)) ⁻¹' {n})
-    fun I ↦ ⟨Ideal.absNorm (I : Ideal D), rfl, fun _ hn ↦ hn.symm⟩]
-  refine ⟨fun n ↦ ?_, ?_⟩
-  · have hfin : Finite ((fun I : (Ideal D)⁰ ↦ Ideal.absNorm (I : Ideal D)) ⁻¹' {n}) :=
-      (finite_normFiber D n).to_subtype
-    exact Summable.of_finite
-  · have hL := summable_norm_iff.mpr (hA.LSeriesSummable_idealNormCount hw)
-    refine hL.congr fun n ↦ ?_
-    have hset : (fun I : (Ideal D)⁰ ↦ Ideal.absNorm (I : Ideal D)) ⁻¹' {n} =
-        (normFiber D n : Set ((Ideal D)⁰)) := by
-      ext I
-      simp [mem_normFiber]
-    rw [hset, Finset.tsum_subtype' (normFiber D n)
-      (fun I ↦ ‖(Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)‖)]
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [normFiber_zero]
-    · have hnpos : 0 < n := Nat.pos_of_ne_zero hn
-      rw [LSeries.norm_term_eq, ite_eq_right hn, Complex.norm_natCast, div_eq_mul_inv,
-        ← Real.rpow_neg n.cast_nonneg, idealNormCount_def]
-      calc ((normFiber D n).card : ℝ) * (n : ℝ) ^ (-w.re)
-          = ∑ _I ∈ normFiber D n, (n : ℝ) ^ (-w.re) := by
-            rw [Finset.sum_const, nsmul_eq_mul]
-        _ = ∑ I ∈ normFiber D n, ‖(Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)‖ := by
-            refine Finset.sum_congr rfl fun I hI ↦ ?_
-            rw [mem_normFiber.mp hI, Complex.norm_natCast_cpow_of_pos hnpos, Complex.neg_re]
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  simpa only [idealArithmeticSemigroup_norm, Complex.ofReal_natCast] using
+    hS.summable_norm_cpow_neg hw
 
 /-- Under Axiom A with exponent `ρ`, `idealZeta D w` equals the ideal-indexed sum
 `∑' I : (Ideal D)⁰, (Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)` on `Re w > ρ`. -/
@@ -178,6 +153,12 @@ theorem IsAxiomA.idealZeta_eq_tsum {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ} (hw
     refine hfib.congr_fun fun n ↦ (fiber_tsum_idealTerm_one D w n).symm
   rw [idealZeta_def]
   exact hL.LSeries_eq
+
+private theorem IsAxiomA.idealZeta_eq_semigroupZeta {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ}
+    (hw : ρ < w.re) :
+    idealZeta D w = NumberTheory.semigroupZeta (idealArithmeticSemigroup D) w := by
+  rw [hA.idealZeta_eq_tsum hw, NumberTheory.semigroupZeta_def]
+  simp only [idealArithmeticSemigroup_norm, Complex.ofReal_natCast]
 
 end Convergence
 
@@ -245,15 +226,6 @@ private theorem sum_Icc_shiftedIdealCount_eq_real (ρ : ℝ) (n : ℕ) :
 end ShiftedDefs
 
 variable {D : Type*} [CommRing D] [IsDedekindDomain D] [Ring.HasFiniteQuotients D]
-
-private theorem LSeriesSummable_shiftedIdealCount {ρ : ℝ} (hA : IsAxiomA D ρ) {s : ℂ}
-    (hs : 1 < s.re) :
-    LSeriesSummable (shiftedIdealCount D ρ) s := by
-  have hw : ρ < (s + ((ρ - 1 : ℝ) : ℂ)).re := by
-    rw [Complex.add_re, Complex.ofReal_re]
-    linarith
-  exact (hA.LSeriesSummable_idealNormCount hw).congr fun n ↦
-    (term_shiftedIdealCount D ρ s n).symm
 
 private theorem integral_rpow_neg_mul_sum_Icc_eq {ρ κ : ℝ} {n : ℕ} (hn : 1 ≤ n)
     (c : ℕ → ℝ) (hc : ∀ t : ℝ, 0 ≤ t → ∑ k ∈ Finset.Icc 1 ⌊t⌋₊, c k = (idealCount D t : ℝ)) :
@@ -406,38 +378,37 @@ theorem IsAxiomA.exists_isBigO_sum_Icc_shiftedIdealCount_sub {ρ : ℝ} (hA : Is
 
 /-- **Meromorphic continuation across `Re w = ρ`.** Under Axiom A with exponent `ρ`, there exists
 `r < 1` and a function holomorphic on `Re s > r` agreeing with
-`idealZeta D (s + ρ - 1) - (ρ * axiomAConstant D ρ) / (s - 1)` on `Re s > 1`. -/
+`idealZeta D (s + ρ - 1) - (ρ * axiomAConstant D ρ) / (s - 1)` on `Re s > 1`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exists_differentiableOn_semigroupZeta_sub`. -/
 theorem IsAxiomA.exists_differentiableOn_eq_idealZeta_sub {ρ : ℝ} (hA : IsAxiomA D ρ) :
     ∃ r < (1 : ℝ), ∃ G : ℂ → ℂ,
       DifferentiableOn ℂ G {s : ℂ | r < s.re} ∧
         ∀ s : ℂ, 1 < s.re →
           G s = idealZeta D (s + ((ρ - 1 : ℝ) : ℂ)) -
             ((ρ * axiomAConstant D ρ : ℝ) : ℂ) / (s - 1) := by
-  obtain ⟨r, hr, hO⟩ := hA.exists_isBigO_sum_Icc_shiftedIdealCount_sub
-  have hO' : (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, shiftedIdealCount D ρ k -
-      ((ρ * axiomAConstant D ρ : ℝ) : ℂ) * n) =O[atTop] fun n ↦ (n : ℝ) ^ r := by
-    simpa only [Complex.ofReal_mul] using hO
-  obtain ⟨G, hG, hGL⟩ := TauCeti.LSeries.exists_differentiableOn_eq_LSeries_sub_div_of_isBigO
-    (shiftedIdealCount D ρ) ((ρ * axiomAConstant D ρ : ℝ) : ℂ) hO'
-    fun s hs ↦ LSeriesSummable_shiftedIdealCount hA hs
-  refine ⟨r, hr, G, hG, fun s hs ↦ ?_⟩
-  rw [hGL s hs, LSeries_shiftedIdealCount]
+  obtain ⟨η, hη, hS⟩ := hA.satisfiesAxiomA
+  obtain ⟨H, hH, hH_eq⟩ := hS.exists_differentiableOn_semigroupZeta_sub
+  set c : ℂ := ((ρ - 1 : ℝ) : ℂ)
+  refine ⟨1 + η - ρ, by linarith [hη.2], fun s ↦ H (s + c), ?_, fun s hs ↦ ?_⟩
+  · refine hH.comp (differentiableOn_id.add_const c) fun s hs ↦ ?_
+    change η < (s + c).re
+    rw [Set.mem_ofPred_eq] at hs
+    rw [Complex.add_re, Complex.ofReal_re]
+    linarith
+  · have hw : ρ < (s + c).re := by
+      rw [Complex.add_re, Complex.ofReal_re]
+      linarith
+    dsimp only
+    rw [hH_eq (s + c) hw, hA.idealZeta_eq_semigroupZeta hw]
+    have hden : s + c - (ρ : ℂ) = s - 1 := by
+      simp only [c]
+      push_cast
+      ring
+    rw [hden, mul_comm (axiomAConstant D ρ) ρ]
 
 end Continuation
 
 /-! ### Euler product, nonvanishing on `Re w > ρ`, and 3-4-1 nonvanishing on `Re w = ρ` -/
-
-section PrimePowerNorm
-
-variable {D : Type*} [CommRing D] [IsDedekindDomain D]
-
-private theorem absNorm_primeIdealPow_cpow_neg (P : HeightOneSpectrum D) (w : ℂ) (e : ℕ) :
-    (Ideal.absNorm (P.primeIdealPow e : Ideal D) : ℂ) ^ (-w) =
-      ((Ideal.absNorm P.asIdeal : ℂ) ^ (-w)) ^ e := by
-  rw [HeightOneSpectrum.coe_primeIdealPow, map_pow, Nat.cast_pow, Complex.cpow_neg,
-    Complex.cpow_neg, inv_pow, inv_inj, ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul]
-
-end PrimePowerNorm
 
 section EulerProductAndThreeFourOne
 
@@ -459,120 +430,23 @@ private theorem one_sub_absNorm_cpow_neg_ne_zero (P : HeightOneSpectrum D) {w : 
   rw [← h] at hlt
   simp at hlt
 
-private theorem hasSum_primeIdealPow_eulerFactor (P : HeightOneSpectrum D) {w : ℂ}
-    (hw : 0 < w.re) :
-    HasSum (fun e : ℕ ↦ (Ideal.absNorm (P.primeIdealPow e : Ideal D) : ℂ) ^ (-w))
-      (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))⁻¹ := by
-  simpa only [← absNorm_primeIdealPow_cpow_neg P w] using
-    hasSum_geometric_of_norm_lt_one (norm_absNorm_cpow_neg_lt_one P hw)
-
-private theorem finset_prod_eulerFactor_eq_tsum_indicator {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ}
-    (hw : ρ < w.re) (S : Finset (HeightOneSpectrum D)) :
-    ∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))⁻¹ =
-      ∑' I : (Ideal D)⁰,
-        Set.indicator {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D) (S : Set _)ᶜ}
-          (fun I : (Ideal D)⁰ ↦ (Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)) I := by
-  classical
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  have hw0 : 0 < w.re := hρ.trans hw
-  have hsum : Summable fun I : (Ideal D)⁰ ↦ (Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w) :=
-    hA.summable_idealTerm_one_of_lt_re hw
-  induction S using Finset.induction_on with
-  | empty =>
-      have hset : {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D)
-          ((∅ : Finset (HeightOneSpectrum D)) : Set _)ᶜ} = {1} := by
-        ext I
-        rw [Finset.coe_empty, Set.compl_empty, Set.mem_ofPred_eq, Ideal.isPrimeTo_univ_iff,
-          Set.mem_singleton_iff, ← Ideal.one_eq_top]
-        exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
-      rw [Finset.prod_empty, hset]
-      simp [Set.indicator_singleton]
-  | insert P S hPS ih =>
-      let term : (Ideal D)⁰ → ℂ := fun I ↦ (Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)
-      let g : (Ideal D)⁰ → ℂ :=
-        Set.indicator {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D) (S : Set _)ᶜ} term
-      let pows : ℕ → ℂ := fun e ↦ term (P.primeIdealPow e)
-      have hg_sum : Summable g := hsum.indicator _
-      have hg_has : HasSum g (∏ Q ∈ S, (1 - (Ideal.absNorm Q.asIdeal : ℂ) ^ (-w))⁻¹) := by
-        rw [ih]
-        exact hg_sum.hasSum
-      have hpows_has : HasSum pows (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))⁻¹ :=
-        hasSum_primeIdealPow_eulerFactor P hw0
-      have hprod_norm : Summable fun x : (Ideal D)⁰ × ℕ ↦ g x.1 * pows x.2 :=
-        summable_mul_of_summable_norm hg_sum.norm hpows_has.summable.norm
-      have hfib := (hg_has.mul hpows_has hprod_norm).tsum_fiberwise
-        fun x : (Ideal D)⁰ × ℕ ↦ x.1 * P.primeIdealPow x.2
-      rw [Finset.coe_insert, Finset.prod_insert hPS, mul_comm, ← hfib.tsum_eq]
-      refine tsum_congr fun I ↦ ?_
-      have hPSc : P ∈ (S : Set (HeightOneSpectrum D))ᶜ := Set.mem_compl hPS
-      by_cases hI : Ideal.IsPrimeTo (I : Ideal D) (insert P (S : Set (HeightOneSpectrum D)))ᶜ
-      · have hImem : I ∈ {I : (Ideal D)⁰ |
-            Ideal.IsPrimeTo (I : Ideal D) (insert P (S : Set (HeightOneSpectrum D)))ᶜ} := hI
-        rw [Set.indicator_of_mem hImem]
-        obtain ⟨n, J, hJ, hIJ⟩ := hI.exists_eq_pow_mul (𝔭 := P)
-        let B : (Ideal D)⁰ := ⟨J, mem_nonZeroDivisors_of_ne_zero hJ.ne_bot⟩
-        have hBP : B * P.primeIdealPow n = I :=
-          Subtype.ext (by rw [Submonoid.coe_mul, P.coe_primeIdealPow, mul_comm, ← hIJ])
-        have huniq : ∀ x : (fun x : (Ideal D)⁰ × ℕ ↦ x.1 * P.primeIdealPow x.2) ⁻¹' {I},
-            x ≠ ⟨(B, n), hBP⟩ → g x.1.1 * pows x.1.2 = 0 := by
-          rintro ⟨⟨B', m⟩, hBm⟩ hne
-          by_contra hx0
-          have hB' : Ideal.IsPrimeTo (B' : Ideal D) (S : Set _)ᶜ := by
-            by_contra hnot
-            apply hx0
-            have hB'nmem : B' ∉ {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D) (S : Set _)ᶜ} :=
-              hnot
-            simp [g, Set.indicator_of_notMem hB'nmem]
-          have hBm' : B' * P.primeIdealPow m = I := hBm
-          have heq : P.asIdeal ^ m * (B' : Ideal D) = P.asIdeal ^ n * (B : Ideal D) := by
-            have h1 := congrArg Subtype.val hBm'
-            have h2 := congrArg Subtype.val hBP
-            rw [Submonoid.coe_mul, P.coe_primeIdealPow, mul_comm] at h1 h2
-            exact h1.trans h2.symm
-          obtain ⟨hm, hBB⟩ := Ideal.eq_and_eq_of_pow_mul_eq_pow_mul P.ne_bot
-            (hB'.not_dvd hPSc) (hJ.not_dvd hPSc) heq
-          apply hne
-          apply Subtype.ext
-          exact Prod.ext (Subtype.ext hBB) hm
-        rw [tsum_eq_single ⟨(B, n), hBP⟩ huniq]
-        dsimp only
-        have hJmem : B ∈ {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D) (S : Set _)ᶜ} := hJ
-        dsimp only [g]
-        rw [Set.indicator_of_mem hJmem]
-        have hmult : ((Ideal.absNorm (B : Ideal D) *
-            Ideal.absNorm (P.primeIdealPow n : Ideal D) : ℕ) : ℂ) ^ (-w) =
-            (Ideal.absNorm (B : Ideal D) : ℂ) ^ (-w) *
-              (Ideal.absNorm (P.primeIdealPow n : Ideal D) : ℂ) ^ (-w) := by
-          rw [Nat.cast_mul]
-          simpa only [Complex.ofReal_mul, Complex.ofReal_natCast] using
-            Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg (Ideal.absNorm (B : Ideal D)))
-              (Nat.cast_nonneg (Ideal.absNorm (P.primeIdealPow n : Ideal D))) (-w)
-        have hnorm : Ideal.absNorm (B : Ideal D) *
-            Ideal.absNorm (P.primeIdealPow n : Ideal D) = Ideal.absNorm (I : Ideal D) := by
-          rw [← map_mul, ← Submonoid.coe_mul, hBP]
-        calc term B * pows n
-            = (Ideal.absNorm (B : Ideal D) : ℂ) ^ (-w) *
-                (Ideal.absNorm (P.primeIdealPow n : Ideal D) : ℂ) ^ (-w) := rfl
-          _ = ((Ideal.absNorm (B : Ideal D) *
-                Ideal.absNorm (P.primeIdealPow n : Ideal D) : ℕ) : ℂ) ^ (-w) := hmult.symm
-          _ = term I := by rw [hnorm]
-      · have hInmem : I ∉ {I : (Ideal D)⁰ |
-            Ideal.IsPrimeTo (I : Ideal D) (insert P (S : Set (HeightOneSpectrum D)))ᶜ} := hI
-        rw [Set.indicator_of_notMem hInmem]
-        refine (tsum_congr fun x ↦ ?_).trans tsum_zero
-        rcases x with ⟨⟨B', m⟩, hBm⟩
-        by_cases hB' : Ideal.IsPrimeTo (B' : Ideal D) (S : Set _)ᶜ
-        · exfalso
-          apply hI
-          have hBm' : (B' : Ideal D) * P.asIdeal ^ m = (I : Ideal D) := by
-            have h1 := congrArg Subtype.val hBm
-            rwa [Submonoid.coe_mul, P.coe_primeIdealPow] at h1
-          rw [← hBm']
-          exact Ideal.isPrimeTo_mul_iff.mpr ⟨hB'.mono (Set.compl_subset_compl.mpr
-            (Set.subset_insert P S)), (Ideal.isPrimeTo_asIdeal_iff.mpr (by simp)).pow m⟩
-        · have hB'nmem : B' ∉ {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D) (S : Set _)ᶜ} :=
-            hB'
-          simp [g, Set.indicator_of_notMem hB'nmem]
+/-- **Exponential Euler product of `idealZeta D`.** Under Axiom A with exponent `ρ`, on
+`Re w > ρ` the exponential of `∑' P, -log (1 - N(P)^{-w})` equals `idealZeta D w`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exp_tsum_neg_log_one_sub_eq_semigroupZeta`. -/
+theorem exp_tsum_neg_log_one_sub_eq_idealZeta {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ}
+    (hw : ρ < w.re) :
+    Complex.exp (∑' P : HeightOneSpectrum D,
+      -Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))) = idealZeta D w := by
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  let f : (idealArithmeticSemigroup D).primes → ℂ := fun p ↦
+    -Complex.log (1 - ((idealArithmeticSemigroup D).norm p.val : ℂ) ^ (-w))
+  calc Complex.exp (∑' P : HeightOneSpectrum D,
+        -Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w)))
+      = Complex.exp (∑' p : (idealArithmeticSemigroup D).primes, f p) :=
+        congrArg Complex.exp ((heightOneSpectrumEquivPrimes D).tsum_eq f)
+    _ = NumberTheory.semigroupZeta (idealArithmeticSemigroup D) w :=
+        hS.exp_tsum_neg_log_one_sub_eq_semigroupZeta hw
+    _ = idealZeta D w := (hA.idealZeta_eq_semigroupZeta hw).symm
 
 /-- **The analytic Euler product of `idealZeta D`.** Under Axiom A with exponent `ρ`, on
 `Re w > ρ` the local Euler factors `(1 - N(P)^{-w})⁻¹` multiply unconditionally to
@@ -580,198 +454,69 @@ private theorem finset_prod_eulerFactor_eq_tsum_indicator {ρ : ℝ} (hA : IsAxi
 theorem hasProd_eulerFactor_idealZeta {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ} (hw : ρ < w.re) :
     HasProd (fun P : HeightOneSpectrum D ↦ (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))⁻¹)
       (idealZeta D w) := by
-  have hsum := hA.summable_idealTerm_one_of_lt_re hw
-  rw [HasProd, SummationFilter.unconditional_filter, hA.idealZeta_eq_tsum hw]
-  simp_rw [finset_prod_eulerFactor_eq_tsum_indicator hA hw]
-  refine tendsto_tsum_of_dominated_convergence
-    (bound := fun I : (Ideal D)⁰ ↦ ‖(Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w)‖)
-    (summable_norm_iff.mpr hsum) (fun I ↦ ?_) (Eventually.of_forall fun S I ↦ ?_)
-  · refine Tendsto.congr' ?_ tendsto_const_nhds
-    filter_upwards [Ideal.eventually_isPrimeTo_compl (nonZeroDivisors.coe_ne_zero I)] with S hS
-    have hImem : I ∈ {I : (Ideal D)⁰ | Ideal.IsPrimeTo (I : Ideal D) (S : Set _)ᶜ} := hS
-    exact (Set.indicator_of_mem hImem
-      (fun I : (Ideal D)⁰ ↦ (Ideal.absNorm (I : Ideal D) : ℂ) ^ (-w))).symm
-  · exact norm_indicator_le_norm_self _ _
-
-private theorem summable_neg_log_one_sub_idealZeta {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ}
-    (hw : ρ < w.re) :
-    Summable fun P : HeightOneSpectrum D ↦
-      -Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w)) := by
+  have hw0 : 0 < w.re := ((isAxiomA_iff D ρ).mp hA).1.trans hw
   have hsumP : Summable fun P : HeightOneSpectrum D ↦
       -((Ideal.absNorm P.asIdeal : ℂ) ^ (-w)) := by
     refine ((hA.summable_idealTerm_one_of_lt_re hw).comp_injective
       HeightOneSpectrum.primeIdealPow_one_injective).neg.congr fun P ↦ ?_
     simp [HeightOneSpectrum.coe_primeIdealPow]
-  exact (Complex.summable_log_one_add_of_summable hsumP).neg.congr fun P ↦ by
-    simp [sub_eq_add_neg]
+  have hlog : Summable fun P : HeightOneSpectrum D ↦
+      -Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w)) :=
+    (Complex.summable_log_one_add_of_summable hsumP).neg.congr fun P ↦ by
+      simp [sub_eq_add_neg]
+  rw [← exp_tsum_neg_log_one_sub_eq_idealZeta hA hw]
+  refine hlog.hasSum.cexp.congr_fun fun P ↦ ?_
+  dsimp only [Function.comp_apply]
+  rw [Complex.exp_neg, Complex.exp_log (one_sub_absNorm_cpow_neg_ne_zero P hw0)]
 
-/-- **Exponential Euler product of `idealZeta D`.** Under Axiom A with exponent `ρ`, on
-`Re w > ρ` the exponential of `∑' P, -log (1 - N(P)^{-w})` equals `idealZeta D w`. -/
-theorem exp_tsum_neg_log_one_sub_eq_idealZeta {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ}
-    (hw : ρ < w.re) :
-    Complex.exp (∑' P : HeightOneSpectrum D,
-      -Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))) = idealZeta D w := by
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  have hw0 : 0 < w.re := hρ.trans hw
-  have hlog := summable_neg_log_one_sub_idealZeta hA hw
-  have hprod := hlog.hasSum.cexp
-  have hprod' : HasProd
-      (fun P : HeightOneSpectrum D ↦ (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w))⁻¹)
-      (Complex.exp (∑' P : HeightOneSpectrum D,
-        -Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-w)))) := by
-    refine hprod.congr_fun fun P ↦ ?_
-    dsimp only [Function.comp_apply]
-    rw [Complex.exp_neg, Complex.exp_log (one_sub_absNorm_cpow_neg_ne_zero P hw0)]
-  exact hprod'.unique (hasProd_eulerFactor_idealZeta hA hw)
-
-/-- Under Axiom A with exponent `ρ`, `idealZeta D w ≠ 0` on the half-plane `Re w > ρ`. -/
+/-- Under Axiom A with exponent `ρ`, `idealZeta D w ≠ 0` on the half-plane `Re w > ρ`, transferred
+from `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.semigroupZeta_ne_zero`. -/
 theorem idealZeta_ne_zero_of_lt_re {ρ : ℝ} (hA : IsAxiomA D ρ) {w : ℂ} (hw : ρ < w.re) :
     idealZeta D w ≠ 0 := by
-  rw [← exp_tsum_neg_log_one_sub_eq_idealZeta hA hw]
-  exact Complex.exp_ne_zero _
-
-private theorem threeFourOne_local_idealZeta_nonneg (P : HeightOneSpectrum D) {σ : ℝ}
-    (hσ : 0 < σ) (t : ℝ) :
-    0 ≤ 3 * (-Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-(σ : ℂ)))).re +
-      4 * (-Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-((σ : ℂ) + Complex.I * t)))).re +
-      (-Complex.log (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-((σ : ℂ) + 2 * Complex.I * t)))).re := by
-  have hN2 : 2 ≤ Ideal.absNorm P.asIdeal := two_le_absNorm_asIdeal P
-  have hN1 : (1 : ℝ) < Ideal.absNorm P.asIdeal := by
-    exact_mod_cast (by omega : 1 < P.asIdeal.absNorm)
-  have hN0 : (0 : ℝ) < Ideal.absNorm P.asIdeal := by positivity
-  have hNc : (Ideal.absNorm P.asIdeal : ℂ) ≠ 0 := by exact_mod_cast hN0.ne'
-  set a : ℝ := (Ideal.absNorm P.asIdeal : ℝ) ^ (-σ)
-  set z : ℂ := (Ideal.absNorm P.asIdeal : ℂ) ^ (-(Complex.I * t))
-  have ha0 : 0 ≤ a := Real.rpow_nonneg hN0.le _
-  have ha1 : a < 1 := Real.rpow_lt_one_of_one_lt_of_neg hN1 (neg_lt_zero.mpr hσ)
-  have hz : ‖z‖ ≤ 1 := by
-    rw [Complex.norm_natCast_cpow_of_pos (by omega)]
-    simp
-  have ha_eq : (Ideal.absNorm P.asIdeal : ℂ) ^ (-(σ : ℂ)) = (a : ℂ) := by
-    simpa [a] using (Complex.ofReal_cpow hN0.le (-σ)).symm
-  have haz1 : (Ideal.absNorm P.asIdeal : ℂ) ^ (-((σ : ℂ) + Complex.I * t)) = (a : ℂ) * z := by
-    rw [neg_add, Complex.cpow_add _ _ hNc, ha_eq]
-  have haz2 : (Ideal.absNorm P.asIdeal : ℂ) ^ (-((σ : ℂ) + 2 * Complex.I * t)) =
-      (a : ℂ) * z ^ 2 := by
-    have hpow : (Ideal.absNorm P.asIdeal : ℂ) ^ (-(2 * Complex.I * t)) = z ^ 2 := by
-      rw [show -(2 * Complex.I * t) = (2 : ℕ) * -(Complex.I * t) by push_cast; ring,
-        Complex.cpow_nat_mul]
-    rw [neg_add, Complex.cpow_add _ _ hNc, ha_eq, hpow]
-  rw [ha_eq, haz1, haz2]
-  exact TauCeti.LSeries.threeFourOne_re_neg_log_one_sub_nonneg ha0 ha1 hz
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  rw [hA.idealZeta_eq_semigroupZeta hw]
+  exact hS.semigroupZeta_ne_zero hw
 
 /-- **The `3-4-1` bound for `idealZeta D`.** Under Axiom A with exponent `ρ`, for every real
-`σ > ρ` and `t : ℝ`, `1 ≤ ‖ζ_D(σ) ^ 3 * ζ_D(σ + it) ^ 4 * ζ_D(σ + 2it)‖`. -/
+`σ > ρ` and `t : ℝ`, `1 ≤ ‖ζ_D(σ) ^ 3 * ζ_D(σ + it) ^ 4 * ζ_D(σ + 2it)‖`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.norm_semigroupZeta_threeFourOne_ge_one`. -/
 theorem norm_idealZeta_threeFourOne_ge_one {ρ : ℝ} (hA : IsAxiomA D ρ) {σ : ℝ} (hσ : ρ < σ)
     (t : ℝ) :
     1 ≤ ‖idealZeta D (σ : ℂ) ^ 3 * idealZeta D ((σ : ℂ) + Complex.I * t) ^ 4 *
       idealZeta D ((σ : ℂ) + 2 * Complex.I * t)‖ := by
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
-  have hσ0 : 0 < σ := hρ.trans hσ
-  have hw₀ : ρ < (σ : ℂ).re := by simpa using hσ
-  have hw₁ : ρ < ((σ : ℂ) + Complex.I * t).re := by simpa using hσ
-  have hw₂ : ρ < ((σ : ℂ) + 2 * Complex.I * t).re := by simpa using hσ
-  have hs₀ := summable_neg_log_one_sub_idealZeta hA hw₀
-  have hs₁ := summable_neg_log_one_sub_idealZeta hA hw₁
-  have hs₂ := summable_neg_log_one_sub_idealZeta hA hw₂
-  rw [← exp_tsum_neg_log_one_sub_eq_idealZeta hA hw₀,
-    ← exp_tsum_neg_log_one_sub_eq_idealZeta hA hw₁,
-    ← exp_tsum_neg_log_one_sub_eq_idealZeta hA hw₂,
-    ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add,
-    Complex.norm_exp, Real.one_le_exp_iff]
-  have hsum := Complex.hasSum_re
-    (((hs₀.hasSum.mul_left 3).add (hs₁.hasSum.mul_left 4)).add hs₂.hasSum)
-  push_cast
-  refine hsum.nonneg fun P ↦ ?_
-  simpa [Complex.mul_re] using threeFourOne_local_idealZeta_nonneg P hσ0 t
+  obtain ⟨η, -, hS⟩ := hA.satisfiesAxiomA
+  rw [hA.idealZeta_eq_semigroupZeta (by simpa using hσ),
+    hA.idealZeta_eq_semigroupZeta (by simpa using hσ),
+    hA.idealZeta_eq_semigroupZeta (by simpa using hσ)]
+  exact hS.norm_semigroupZeta_threeFourOne_ge_one hσ t
 
 /-- **Boundary nonvanishing on `Re w = ρ`.** Under Axiom A with exponent `ρ`, any continuation `f`
 of `idealZeta D` from `Re z > ρ` that is complex differentiable at `w` with `w.re = ρ` and
-`w ≠ ρ` satisfies `f w ≠ 0`. -/
+`w ≠ ρ` satisfies `f w ≠ 0`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exists_meromorphicExtension_semigroupZeta`. -/
 theorem IsAxiomA.ne_zero_of_eqOn_idealZeta {ρ : ℝ} (hA : IsAxiomA D ρ) {f : ℂ → ℂ} {w : ℂ}
     (hw : w.re = ρ) (hwρ : w ≠ (ρ : ℂ)) (hf : DifferentiableAt ℂ f w)
     (hfζ : Set.EqOn f (idealZeta D) {z : ℂ | ρ < z.re}) : f w ≠ 0 := by
-  obtain ⟨r, hr, G, hG, hGζ⟩ := hA.exists_differentiableOn_eq_idealZeta_sub
-  set c : ℂ := ((ρ - 1 : ℝ) : ℂ)
-  set κ₀ : ℂ := ((ρ * axiomAConstant D ρ : ℝ) : ℂ)
-  set f₀ : ℂ → ℂ := fun z ↦ G z + κ₀ / (z - 1)
-  set f₁ : ℂ → ℂ := fun z ↦ f (z + c)
-  set t : ℝ := w.im
-  have hw_eq : (1 : ℂ) + Complex.I * t + c = w := by
-    apply Complex.ext
-    · simp [c, hw]
-    · simp [c, t]
-  have ht0 : t ≠ 0 := by
-    intro ht
-    apply hwρ
-    apply Complex.ext
-    · simp [hw]
-    · rw [Complex.ofReal_im]
-      exact ht
-  have hopen : IsOpen {z : ℂ | r < z.re} := isOpen_lt continuous_const Complex.continuous_re
-  have hbound : ∀ᶠ σ : ℝ in 𝓝[>] 1,
-      1 ≤ ‖f₀ σ ^ 3 * f₁ (σ + Complex.I * t) ^ 4 * f₀ (σ + 2 * Complex.I * t)‖ := by
-    filter_upwards [self_mem_nhdsWithin] with σ (hσ : 1 < σ)
-    have hσ1 : 1 < (σ : ℂ).re := by simpa using hσ
-    have hσ2 : 1 < ((σ : ℂ) + 2 * Complex.I * t).re := by simpa using hσ
-    have hf₀_eq : f₀ σ = idealZeta D ((σ : ℂ) + c) := by
-      simp [f₀, hGζ _ hσ1]
-    have hf₂_eq : f₀ ((σ : ℂ) + 2 * Complex.I * t) =
-        idealZeta D (((σ : ℂ) + 2 * Complex.I * t) + c) := by
-      simp [f₀, hGζ _ hσ2]
-    have hσ' : ρ < σ + (ρ - 1) := by linarith
-    have hc1 : (σ : ℂ) + c = ((σ + (ρ - 1) : ℝ) : ℂ) := by
-      simp [c]
-    have hc2 : (σ : ℂ) + Complex.I * t + c = ((σ + (ρ - 1) : ℝ) : ℂ) + Complex.I * t := by
-      simp only [c]
-      push_cast
-      ring
-    have hc3 : (σ : ℂ) + 2 * Complex.I * t + c = ((σ + (ρ - 1) : ℝ) : ℂ) + 2 * Complex.I * t := by
-      simp only [c]
-      push_cast
-      ring
-    have hf₁_eq : f₁ ((σ : ℂ) + Complex.I * t) =
-        idealZeta D (((σ + (ρ - 1) : ℝ) : ℂ) + Complex.I * t) := by
-      dsimp only [f₁]
-      rw [hc2]
-      exact hfζ (by simpa using hσ')
-    rw [hf₀_eq, hf₂_eq, hc1, hc3, hf₁_eq]
-    exact norm_idealZeta_threeFourOne_ge_one hA hσ' t
-  have h₀ : (fun σ : ℝ ↦ f₀ σ) =O[𝓝[>] 1] fun σ : ℝ ↦ (σ - 1)⁻¹ := by
-    refine Asymptotics.isBigO_inv_sub_of_tendsto_sub_smul (r := κ₀)
-      (eventually_nhdsWithin_of_forall fun _ h ↦ ne_of_gt h) ?_
-    have hG1 : ContinuousAt G 1 :=
-      (hG.differentiableAt (hopen.mem_nhds (by simpa using hr))).continuousAt
-    have hlim : Tendsto (fun σ : ℝ ↦ ((σ : ℂ) - 1) * G σ + κ₀) (𝓝[>] 1) (𝓝 κ₀) := by
-      have hcont : ContinuousAt (fun z : ℂ ↦ (z - 1) * G z + κ₀) 1 :=
-        ((continuousAt_id.sub continuousAt_const).mul hG1).add continuousAt_const
-      have h1 : Tendsto (fun σ : ℝ ↦ (σ : ℂ)) (𝓝[>] 1) (𝓝 1) :=
-        tendsto_nhdsWithin_of_tendsto_nhds Complex.continuous_ofReal.continuousAt
-      have hlim' : Tendsto (fun σ : ℝ ↦ ((σ : ℂ) - 1) * G σ + κ₀)
-          (𝓝[>] 1) (𝓝 (((1 : ℂ) - 1) * G 1 + κ₀)) :=
-        hcont.tendsto.comp h1
-      simpa using hlim'
-    refine hlim.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with σ (hσ : 1 < σ)
-    have hne : (σ : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hσ.ne')
-    rw [real_smul, Complex.ofReal_sub, Complex.ofReal_one]
-    dsimp only [f₀]
-    rw [mul_add, mul_div_cancel₀ _ hne]
-  have h₁ : DifferentiableAt ℝ f₁ (1 + Complex.I * t) := by
-    have hf' : DifferentiableAt ℂ f ((1 : ℂ) + Complex.I * t + c) := hw_eq ▸ hf
-    have hc : DifferentiableAt ℂ f₁ (1 + Complex.I * t) :=
-      hf'.comp (1 + Complex.I * t) (differentiableAt_id.add_const c)
-    exact hc.restrictScalars ℝ
-  have h₂ : ContinuousAt f₀ (1 + 2 * Complex.I * t) := by
-    have hne : (1 : ℂ) + 2 * Complex.I * t - 1 ≠ 0 := by
-      rw [add_sub_cancel_left]
-      exact mul_ne_zero (mul_ne_zero two_ne_zero Complex.I_ne_zero) (Complex.ofReal_ne_zero.mpr ht0)
-    have hmem : {z : ℂ | r < z.re} ∈ 𝓝 ((1 : ℂ) + 2 * Complex.I * t) :=
-      hopen.mem_nhds (by simpa using hr)
-    exact (hG.differentiableAt hmem).continuousAt.add
-      (continuousAt_const.div (continuousAt_id.sub continuousAt_const) hne)
-  have hres := TauCeti.LSeries.ne_zero_of_threeFourOne hbound h₀ h₁ h₂
-  simpa only [f₁, hw_eq] using hres
+  obtain ⟨η, hη, hS⟩ := hA.satisfiesAxiomA
+  obtain ⟨Z, hZ_diff, hZ_eq, -, hZ_ne⟩ := hS.exists_meromorphicExtension_semigroupZeta
+  have hopen : IsOpen ({z : ℂ | η < z.re} \ {(ρ : ℂ)}) :=
+    (isOpen_lt continuous_const Complex.continuous_re).sdiff isClosed_singleton
+  have hw_mem : w ∈ {z : ℂ | η < z.re} \ {(ρ : ℂ)} :=
+    ⟨by change η < w.re; linarith [hη.2], hwρ⟩
+  have hZ_cont : ContinuousAt Z w := (hZ_diff.differentiableAt (hopen.mem_nhds hw_mem)).continuousAt
+  have htend : Tendsto (fun ε : ℝ ↦ w + (ε : ℂ)) (𝓝[>] (0 : ℝ)) (𝓝 w) := by
+    have hcont : ContinuousAt (fun ε : ℝ ↦ w + (ε : ℂ)) 0 :=
+      continuousAt_const.add Complex.continuous_ofReal.continuousAt
+    simpa using hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+  have heq : f w = Z w := tendsto_nhds_unique (hf.continuousAt.tendsto.comp htend)
+    ((hZ_cont.tendsto.comp htend).congr' (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ by
+      have hre : ρ < (w + (ε : ℂ)).re := by
+        rw [Complex.add_re, Complex.ofReal_re, hw]
+        linarith
+      dsimp only [Function.comp_apply]
+      rw [hfζ hre, hA.idealZeta_eq_semigroupZeta hre, hZ_eq _ hre]))
+  rw [heq]
+  exact hZ_ne w hw.ge hwρ
 
 end EulerProductAndThreeFourOne
 
@@ -917,90 +662,52 @@ theorem IsAxiomA.LSeriesHasSum_idealVonMangoldtNormCoeff {ρ : ℝ} (hA : IsAxio
 
 /-- **Boundary data for the Wiener--Ikehara theorem under Axiom A.** Under Axiom A with exponent
 `ρ`, `-deriv (idealZeta D) w / idealZeta D w - 1 / (w - ρ)` extends from `Re w > ρ` to a function
-continuous on `Re w ≥ ρ`. -/
+continuous on `Re w ≥ ρ`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exists_meromorphicExtension_semigroupZeta`. -/
 theorem IsAxiomA.exists_continuousOn_eq_neg_deriv_idealZeta_div_sub {ρ : ℝ} (hA : IsAxiomA D ρ) :
     ∃ G : ℂ → ℂ, ContinuousOn G {w : ℂ | ρ ≤ w.re} ∧
       ∀ w : ℂ, ρ < w.re → G w = -deriv (idealZeta D) w / idealZeta D w - 1 / (w - (ρ : ℂ)) := by
-  obtain ⟨r, hr, G₀, hG₀, hG₀ζ⟩ := hA.exists_differentiableOn_eq_idealZeta_sub
-  set c : ℂ := ((ρ - 1 : ℝ) : ℂ)
-  set κ₀ : ℂ := ((ρ * axiomAConstant D ρ : ℝ) : ℂ)
-  set U : Set ℂ := {s : ℂ | r < s.re}
+  obtain ⟨η, hη, hS⟩ := hA.satisfiesAxiomA
+  obtain ⟨Z, _, hZ_eq, ⟨H, hH_diff, hZ_H⟩, hZ_ne⟩ := hS.exists_meromorphicExtension_semigroupZeta
+  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp hA).1
+  set κ₀ : ℂ := ((axiomAConstant D ρ * ρ : ℝ) : ℂ)
+  set U : Set ℂ := {s : ℂ | η < s.re}
   have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have hsubU : {s : ℂ | 1 ≤ s.re} ⊆ U := fun _ hs ↦ hr.trans_le hs
-  have hUs {s : ℂ} (hs : 1 ≤ s.re) : U ∈ 𝓝 s := hU.mem_nhds (hsubU hs)
-  set H : ℂ → ℂ := fun s ↦ (s - 1) * G₀ s + κ₀
-  have hH : DifferentiableOn ℂ H U := ((differentiableOn_id.sub_const 1).mul hG₀).add_const κ₀
-  have hHζ {s : ℂ} (hs : 1 < s.re) : H s = (s - 1) * idealZeta D (s + c) := by
-    have hs1 : s - 1 ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [h] at hs
-    simp only [H, hG₀ζ s hs]
-    field_simp [hs1]
-    ring
-  have hH_div {z : ℂ} (hz : ρ < z.re) : H (z - c) / (z - (ρ : ℂ)) = idealZeta D z := by
-    have hzc : 1 < (z - c).re := by rw [Complex.sub_re, Complex.ofReal_re]; linarith
-    have hzρ : z - (ρ : ℂ) ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [h] at hz
-    have hzc1 : z - c - 1 = z - (ρ : ℂ) := by simp only [c]; push_cast; ring
-    have hzc' : z - c + c = z := sub_add_cancel z c
-    rw [hHζ hzc, hzc1, hzc', mul_div_cancel_left₀ _ hzρ]
-  have hH0 {s : ℂ} (hs : 1 ≤ s.re) : H s ≠ 0 := by
-    rcases hs.lt_or_eq with hs' | hs'
-    · have hs1 : s - 1 ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [h] at hs'
-      have hw : ρ < (s + c).re := by rw [Complex.add_re, Complex.ofReal_re]; linarith
-      rw [hHζ hs']
-      exact mul_ne_zero hs1 (idealZeta_ne_zero_of_lt_re hA hw)
-    · rcases eq_or_ne s 1 with rfl | hs1
-      · have hpos : 0 < ρ * axiomAConstant D ρ :=
-          mul_pos ((isAxiomA_iff D ρ).mp hA).1 hA.axiomAConstant_pos
-        simpa [H, κ₀] using Complex.ofReal_ne_zero.mpr hpos.ne'
-      · set w : ℂ := s + c
-        have hw : w.re = ρ := by
-          simp only [w, c, Complex.add_re, Complex.ofReal_re, ← hs']
-          ring
-        have hwρ : w ≠ (ρ : ℂ) := by
-          intro h
-          apply hs1
-          have hc_eq : (ρ : ℂ) - c = 1 := by simp only [c]; push_cast; ring
-          calc s = w - c := by simp [w]
-            _ = (ρ : ℂ) - c := by rw [h]
-            _ = 1 := hc_eq
-        have hwc : w - c = s := by simp [w]
-        set f : ℂ → ℂ := fun z ↦ H (z - c) / (z - (ρ : ℂ))
-        have hdiff_H : DifferentiableAt ℂ (fun z ↦ H (z - c)) w :=
-          (hH.differentiableAt (hUs (hwc ▸ hs))).comp w (differentiableAt_id.sub_const c)
-        have hdiff_f : DifferentiableAt ℂ f w :=
-          hdiff_H.div (differentiableAt_id.sub_const (ρ : ℂ)) (sub_ne_zero.mpr hwρ)
-        have hne := hA.ne_zero_of_eqOn_idealZeta hw hwρ hdiff_f fun z hz ↦ hH_div hz
-        intro hHs
-        exact hne (by simp [f, hwc, hHs])
-  refine ⟨fun w ↦ -logDeriv H (w - c), ?_, fun w hw ↦ ?_⟩
-  · have hshift : Continuous (fun w : ℂ ↦ w - c) := continuous_id.sub continuous_const
-    have hmap : Set.MapsTo (fun w : ℂ ↦ w - c) {w : ℂ | ρ ≤ w.re} {s : ℂ | 1 ≤ s.re} := by
-      intro w (hw : ρ ≤ w.re)
-      rw [Set.mem_ofPred_eq, Complex.sub_re, Complex.ofReal_re]
-      linarith
-    have hcont_log : ContinuousOn (fun s : ℂ ↦ -deriv H s / H s) {s : ℂ | 1 ≤ s.re} :=
-      ((hH.deriv hU).continuousOn.mono hsubU).neg.div (hH.continuousOn.mono hsubU)
-        fun _ hs ↦ hH0 hs
-    refine (hcont_log.comp hshift.continuousOn hmap).congr fun w _ ↦ ?_
+  have hsubU : {s : ℂ | ρ ≤ s.re} ⊆ U := fun _ hs ↦ hη.2.trans_le hs
+  set W : ℂ → ℂ := fun s ↦ (s - (ρ : ℂ)) * H s + κ₀
+  have hW : DifferentiableOn ℂ W U := ((differentiableOn_id.sub_const _).mul hH_diff).add_const κ₀
+  have hW_eq {z : ℂ} (hz : z ≠ (ρ : ℂ)) : W z = (z - (ρ : ℂ)) * Z z := by
+    dsimp only [W]
+    rw [hZ_H z]
+    field_simp [sub_ne_zero.mpr hz]
+  have hW0 {s : ℂ} (hs : ρ ≤ s.re) : W s ≠ 0 := by
+    rcases eq_or_ne s (ρ : ℂ) with rfl | hsρ
+    · have hpos : 0 < axiomAConstant D ρ * ρ := mul_pos hA.axiomAConstant_pos hρ
+      simpa [W, κ₀] using Complex.ofReal_ne_zero.mpr hpos.ne'
+    · rw [hW_eq hsρ]
+      exact mul_ne_zero (sub_ne_zero.mpr hsρ) (hZ_ne s hs hsρ)
+  refine ⟨fun w ↦ -logDeriv W w, ?_, fun w hw ↦ ?_⟩
+  · have hcont : ContinuousOn (fun w : ℂ ↦ -deriv W w / W w) {w : ℂ | ρ ≤ w.re} :=
+      ((hW.deriv hU).continuousOn.mono hsubU).neg.div (hW.continuousOn.mono hsubU)
+        fun _ hs ↦ hW0 hs
+    refine hcont.congr fun w _ ↦ ?_
     simp [logDeriv_apply, neg_div]
-  · have hwc : 1 < (w - c).re := by rw [Complex.sub_re, Complex.ofReal_re]; linarith
-    have hwρ : w - (ρ : ℂ) ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [h] at hw
-    have hH_at : DifferentiableAt ℂ H (w - c) := hH.differentiableAt (hUs hwc.le)
-    have hHw_at : DifferentiableAt ℂ (fun z ↦ H (z - c)) w :=
-      hH_at.comp w (differentiableAt_id.sub_const c)
-    have hderiv_comp : deriv (fun z ↦ H (z - c)) w = deriv H (w - c) := by
-      have hc := (hH_at.hasDerivAt.comp w ((hasDerivAt_id' w).sub_const c)).deriv
-      simpa only [Function.comp_def, mul_one] using hc
+  · have hwρ : w - (ρ : ℂ) ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [h] at hw
+    have hw_ne : w ≠ (ρ : ℂ) := sub_ne_zero.mp hwρ
+    have hW_at : DifferentiableAt ℂ W w := hW.differentiableAt (hU.mem_nhds (hsubU hw.le))
     have hL : logDeriv (idealZeta D) w =
-        logDeriv ((fun z ↦ H (z - c)) / fun z ↦ z - (ρ : ℂ)) w :=
-      (logDeriv_congr_nhds <| eventually_of_mem
-        ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hw)
-        fun z hz ↦ (hH_div hz).symm).eq_of_nhds
+        logDeriv (W / fun z ↦ z - (ρ : ℂ)) w := by
+      refine (logDeriv_congr_nhds <| eventually_of_mem
+        ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hw) fun z hz ↦ ?_).eq_of_nhds
+      have hz_ne : z ≠ (ρ : ℂ) := fun h ↦ by simp [h] at hz
+      dsimp only [Pi.div_apply]
+      rw [hA.idealZeta_eq_semigroupZeta hz, ← hZ_eq z hz, hW_eq hz_ne,
+        mul_div_cancel_left₀ _ (sub_ne_zero.mpr hz_ne)]
+    have hdiv := logDeriv_div (f := W) (g := fun z : ℂ ↦ z - (ρ : ℂ)) w (hW0 hw.le) hwρ
+      hW_at (differentiableAt_fun_id.sub_const (ρ : ℂ))
     dsimp only
-    rw [neg_div, ← logDeriv_apply, hL,
-      logDeriv_div (f := fun z ↦ H (z - c)) (g := fun z ↦ z - (ρ : ℂ)) w (hH0 hwc.le) hwρ
-        hHw_at (differentiableAt_id.sub_const (ρ : ℂ)),
-      logDeriv_apply (fun z ↦ H (z - c)), hderiv_comp, ← logDeriv_apply,
-      logDeriv_apply (· - (ρ : ℂ)), deriv_sub_const, deriv_id'']
+    rw [neg_div, ← logDeriv_apply, hL, hdiv, logDeriv_apply (fun z ↦ z - (ρ : ℂ)),
+      deriv_sub_const, deriv_id'']
     ring
 
 end LogarithmicDerivative

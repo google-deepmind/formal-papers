@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.NumberTheory.NumberField.LandauMellinIntegral
-public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.Basic
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.ModulusOne
 public import TauCeti.NumberTheory.LFunctions.Hecke.Basic
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Count.Asymptotic
 
@@ -10,9 +11,8 @@ import PaperLib.NumberTheory.ClassFieldHecke.HeckeIntegral
 import PaperLib.NumberTheory.HeckeAnalytic.SecB_1
 import PaperLib.NumberTheory.LSeries.PerronRiesz
 import PaperLib.NumberTheory.NumberField.LandauAbelSummation
-import TauCeti.Analysis.Contour.Curve.Rectangle
-import TauCeti.Analysis.Contour.Residue.Cycle
-import TauCeti.Analysis.Contour.Winding.Number.Rectangle
+import TauCeti.Analysis.Contour.Residue.VerticalLineShift
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Count.TrivialModulus
 
 /-!
@@ -44,6 +44,9 @@ Narkiewicz 1974) under standard Lean axioms (`propext`, `Classical.choice`, `Quo
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Monografie Matematyczne
   57, PWN, Warsaw, 1974.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,95 +61,9 @@ namespace PaperLib.NumberField
 open _root_.LSeries (rieszDenom rieszDenom_def rieszDenom_eq_zero_iff norm_rieszDenom_ge_pow_abs_im
   perronRiesz_inversion)
 
-/-! ### Rectangle residue contour helpers -/
+/-! ### Contour integration helpers -/
 
 section ContourHelpers
-
-private lemma rect_integral_eq_sum_residue {b c T : ℝ} (hbc : b < c) (hT : 0 < T)
-    {U : Set ℂ} (hU : IsOpen U) (hrectU : ∀ s : ℂ, b ≤ s.re → s.re ≤ c → s ∈ U)
-    {S : Finset ℂ} (hS : ∀ ρ ∈ S, b < ρ.re ∧ ρ.re < c ∧ |ρ.im| < T)
-    {F : ℂ → ℂ} (hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)))
-    (hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ) :
-    (∫ t in (-T)..T, F ((c : ℂ) + (t : ℂ) * I)) -
-        (∫ t in (-T)..T, F ((b : ℂ) + (t : ℂ) * I)) =
-      2 * (π : ℂ) * (∑ ρ ∈ S, TauCeti.Contour.residue F ρ) +
-        I * (∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * I)) -
-        I * (∫ σ in b..c, F ((σ : ℂ) + (T : ℝ) * I)) := by
-  let z : ℂ := (b : ℂ) + (-T : ℝ) * I
-  let w : ℂ := (c : ℂ) + (T : ℝ) * I
-  have hz_re : z.re = b := by simp [z]
-  have hz_im : z.im = -T := by simp [z]
-  have hw_re : w.re = c := by simp [w]
-  have hw_im : w.im = T := by simp [w]
-  have hrect_sub : Complex.Rectangle z w ⊆ U := fun s hs ↦ by
-    have hsre : s.re ∈ Set.uIcc z.re w.re := hs.1
-    rw [hz_re, hw_re, Set.uIcc_of_le hbc.le] at hsre
-    exact hrectU s hsre.1 hsre.2
-  have hS_rect : ∀ ρ ∈ S, ρ ∈ Set.Ioo z.re w.re ×ℂ Set.Ioo z.im w.im := fun ρ hρ ↦ by
-    obtain ⟨h1, h2, h3⟩ := hS ρ hρ
-    exact ⟨by rw [hz_re, hw_re]; exact ⟨h1, h2⟩, by rw [hz_im, hw_im]; exact abs_lt.mp h3⟩
-  have hS_not_frontier : ∀ ρ ∈ S, ρ ∉ frontier (Complex.Rectangle z w) := fun ρ hρ hfr ↦
-    disjoint_left.1 disjoint_interior_frontier
-      (by rw [Complex.interior_rectangle (by linarith) (by linarith)]; exact hS_rect ρ hρ) hfr
-  have hF_cont : ContinuousOn F (frontier (Complex.Rectangle z w)) :=
-    hF_diff.continuousOn.mono fun s hs ↦
-      ⟨hrect_sub ((Complex.isClosed_rectangle z w).frontier_subset hs),
-        fun hsS ↦ hS_not_frontier s (Finset.mem_coe.mp hsS) hs⟩
-  have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-    hU hF_diff (fun ρ hρ _ ↦ hF_mero ρ hρ) (Complex.isPiecewiseC1On_rectBoundary z w)
-    (fun t _ ↦ hrect_sub (Complex.rectBoundary_mem_rectangle t))
-    ((Complex.rectBoundary_zero z w).trans (Complex.rectBoundary_four z w).symm)
-    (fun t _ htS ↦ hS_not_frontier _ (Finset.mem_coe.mp htS)
-      (Complex.rectBoundary_mem_frontier t))
-    (TauCeti.Contour.isNullHomologous_rectBoundary hrect_sub)
-  have hsum_wind :
-      (∑ ρ ∈ S, TauCeti.Contour.windingNumber (Complex.rectBoundary z w) 0 4 ρ *
-          TauCeti.Contour.residue F ρ) = ∑ ρ ∈ S, TauCeti.Contour.residue F ρ :=
-    Finset.sum_congr rfl fun ρ hρ ↦ by
-      rw [TauCeti.Contour.windingNumber_rectBoundary_eq_one (hS_rect ρ hρ), one_mul]
-  rw [Complex.integral_rectBoundary hF_cont, hsum_wind] at hres_thm
-  simp only [hz_re, hz_im, hw_re, hw_im, smul_eq_mul] at hres_thm
-  set Vc : ℂ := ∫ t in (-T)..T, F ((c : ℂ) + (t : ℂ) * I)
-  set Vb : ℂ := ∫ t in (-T)..T, F ((b : ℂ) + (t : ℂ) * I)
-  set Hb : ℂ := ∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * I)
-  set Ht : ℂ := ∫ σ in b..c, F ((σ : ℂ) + (T : ℝ) * I)
-  set Rs : ℂ := ∑ ρ ∈ S, TauCeti.Contour.residue F ρ
-  calc Vc - Vb
-      = -I * (Hb - Ht + I * Vc - I * Vb) + I * Hb - I * Ht := by
-          ring_nf; rw [I_sq]; ring
-    _ = 2 * (π : ℂ) * Rs + I * Hb - I * Ht := by
-        rw [hres_thm]; ring_nf; rw [I_sq]; ring
-
-private lemma vertical_shift_eq_sum_residue {b c T₀ : ℝ} (hbc : b < c) (hT₀ : 1 ≤ T₀)
-    {U : Set ℂ} (hU : IsOpen U) (hrectU : ∀ s : ℂ, b ≤ s.re → s.re ≤ c → s ∈ U)
-    {S : Finset ℂ} (hS : ∀ ρ ∈ S, b < ρ.re ∧ ρ.re < c ∧ |ρ.im| < T₀)
-    {F : ℂ → ℂ} (hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)))
-    (hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ)
-    (hb_int : Integrable (fun t : ℝ ↦ F ((b : ℂ) + (t : ℂ) * I)))
-    (hc_int : Integrable (fun t : ℝ ↦ F ((c : ℂ) + (t : ℂ) * I)))
-    (hbot : Tendsto (fun T : ℝ ↦ ∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * I)) atTop (𝓝 0))
-    (htop : Tendsto (fun T : ℝ ↦ ∫ σ in b..c, F ((σ : ℂ) + (T : ℝ) * I)) atTop (𝓝 0)) :
-    (∫ t : ℝ, F ((c : ℂ) + (t : ℂ) * I)) - (∫ t : ℝ, F ((b : ℂ) + (t : ℂ) * I)) =
-      2 * (π : ℂ) * ∑ ρ ∈ S, TauCeti.Contour.residue F ρ := by
-  have h_lhs : Tendsto
-      (fun T : ℝ ↦ (∫ t in (-T)..T, F ((c : ℂ) + (t : ℂ) * I)) -
-        (∫ t in (-T)..T, F ((b : ℂ) + (t : ℂ) * I)))
-      atTop (𝓝 ((∫ t : ℝ, F ((c : ℂ) + (t : ℂ) * I)) -
-        (∫ t : ℝ, F ((b : ℂ) + (t : ℂ) * I)))) :=
-    (MeasureTheory.intervalIntegral_tendsto_integral hc_int tendsto_neg_atTop_atBot tendsto_id).sub
-      (MeasureTheory.intervalIntegral_tendsto_integral hb_int tendsto_neg_atTop_atBot tendsto_id)
-  have h2 : Tendsto
-      (fun T : ℝ ↦ 2 * (π : ℂ) * (∑ ρ ∈ S, TauCeti.Contour.residue F ρ) +
-        I * (∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * I)) -
-        I * (∫ σ in b..c, F ((σ : ℂ) + (T : ℝ) * I)))
-      atTop (𝓝 (2 * (π : ℂ) * ∑ ρ ∈ S, TauCeti.Contour.residue F ρ)) := by
-    simpa using (tendsto_const_nhds.add (hbot.const_mul I)).sub (htop.const_mul I)
-  refine tendsto_nhds_unique h_lhs (h2.congr' ?_)
-  filter_upwards [eventually_ge_atTop T₀] with T hT
-  have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one (hT₀.trans hT)
-  exact (rect_integral_eq_sum_residue hbc hT_pos hU hrectU
-    (fun ρ hρ ↦ ⟨(hS ρ hρ).1, (hS ρ hρ).2.1, lt_of_lt_of_le (hS ρ hρ).2.2 hT⟩)
-    hF_diff hF_mero).symm
 
 private lemma integrable_of_continuous_norm_le_rpow {f : ℝ → ℂ}
     (hcont : Continuous f) {T₀ C p : ℝ} (hT₀ : 1 ≤ T₀) (hp : p < -1)
@@ -266,11 +183,11 @@ private lemma heckeLFunctionC_one_eq_dedekindZetaC_of_support_empty
   refine meromorphicContinuation_congr (E := ℂ) fun s _ ↦ ?_
   rw [TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s]
   refine LSeries_congr (fun {n} _ ↦ ?_) s
-  rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_congr rfl fun I _ ↦ ?_
   rw [UnitaryIdealWeight.toIdealArithmeticFunction_apply]
   have hIp : (I : Ideal (𝓞 K)).IsPrimeTo ↑𝔪.support :=
-    Ideal.isPrimeTo_iff.mpr ⟨mem_nonZeroDivisors_iff_ne_zero.mp I.2,
+    Ideal.isPrimeTo_iff.mpr ⟨mem_nonZeroDivisors_iff_ne_zero.mp I.property,
       fun v hv ↦ by simp [hsupp] at hv⟩
   rw [RayClassCharacter.val_toUnitaryIdealWeight,
     RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hIp,
@@ -293,20 +210,9 @@ private lemma support_eq_empty_of_dvd {K : Type*} [Field K] [NumberField K]
 theorem norm_normCoeff_unitary_le_dedekind {K : Type*} [Field K] [NumberField K]
     (w : UnitaryIdealWeight K) (n : ℕ) :
     ‖(normCoeff K w.toIdealArithmeticFunction) n‖ ≤ (dedekindZetaCoeff K n : ℝ) := by
-  by_cases hn : n = 0
-  · subst hn
-    have hzero : normFiber K 0 = ∅ := by
-      ext I
-      simp only [mem_normFiber, (Ideal.absNorm_pos_of_nonZeroDivisors I).ne', false_iff]
-      simp
-    rw [normCoeff_eq_sum_normFiber, hzero, Finset.sum_empty, norm_zero]
-    exact Nat.cast_nonneg _
-  · rw [normCoeff_eq_sum_normFiber]
-    refine (norm_sum_le _ _).trans ?_
-    refine (Finset.sum_le_sum (g := fun _ ↦ (1 : ℝ)) fun I _ ↦ ?_).trans ?_
-    · rw [UnitaryIdealWeight.toIdealArithmeticFunction_apply]
-      exact UnitaryIdealWeight.norm_le_one w I
-    · rw [Finset.sum_const, nsmul_eq_mul, mul_one, card_normFiber_eq_dedekindZetaCoeff K hn]
+  refine (UnitaryIdealWeight.norm_normCoeff_le_norm_normCoeff_one K w n).trans ?_
+  rw [normCoeff_one_apply]
+  split_ifs <;> simp
 
 private lemma lSeriesSummable_normCoeff_unitary_two {K : Type*} [Field K] [NumberField K]
     (w : UnitaryIdealWeight K) :
@@ -400,14 +306,14 @@ private lemma exists_strip_bound_heckeLFunctionC_neg_half_two
     have hpol : (rayClassLFunctionData ψ).polarOrder ((σ : ℂ) + (t : ℂ) * I) = 0 := by
       rw [rayClassLFunctionData_polarOrder]
       split_ifs
-      · simp only [Finsupp.coe_add, Pi.add_apply]
+      · simp only [FunLike.coe_add, Pi.add_apply]
         have hne0 : ((σ : ℂ) + (t : ℂ) * I) ≠ 0 := fun h0 ↦
           him_ne (by rw [h0]; simp)
         have hne1 : ((σ : ℂ) + (t : ℂ) * I) ≠ 1 := fun h1 ↦
           him_ne (by rw [h1]; simp)
         rw [Finsupp.single_apply, Finsupp.single_apply,
-          ite_eq_right_iff.mpr fun h ↦ absurd h hne0.symm,
-          ite_eq_right_iff.mpr fun h ↦ absurd h hne1.symm, add_zero]
+          ite_eq_right_iff.mpr fun h ↦ absurd h hne0,
+          ite_eq_right_iff.mpr fun h ↦ absurd h hne1, add_zero]
       · rfl
     have hdual_re : 0 < (1 - ((σ : ℂ) + (t : ℂ) * I)).re := by
       simp only [sub_re, one_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im,
@@ -571,19 +477,15 @@ theorem landauMellinIntegral_sub_neg_half
     landauMellinIntegral ψ r (-1 / 2) y =
       landauMellinIntegral ψ r σ₀ y - (rayClassLFunctionData ψ).feFactor 0 / (r.factorial : ℂ) := by
   let d : ℕ := Module.finrank ℚ K
-  have hy_ne : (y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy.ne'
   let F (s : ℂ) : ℂ := (rayClassLFunctionData ψ).feFactor s * (y : ℂ) ^ s / rieszDenom r s
   let U : Set ℂ := {s : ℂ | -3 / 4 < s.re ∧ s.re < 1}
-  have hU : IsOpen U :=
-    (isOpen_lt continuous_const Complex.continuous_re).inter
-      (isOpen_lt Complex.continuous_re continuous_const)
   have hrectU : ∀ s : ℂ, -1 / 2 ≤ s.re → s.re ≤ σ₀ → s ∈ U := fun s h1 h2 ↦
     ⟨by linarith, lt_of_le_of_lt h2 hσ₀_lt⟩
   let S : Finset ℂ := {0}
-  have hS : ∀ ρ ∈ S, (-1 / 2 : ℝ) < ρ.re ∧ ρ.re < σ₀ ∧ |ρ.im| < (1 : ℝ) := fun ρ hρ ↦ by
+  have hS : ∀ ρ ∈ S, (-1 / 2 : ℝ) < ρ.re ∧ ρ.re < σ₀ := fun ρ hρ ↦ by
     rw [Finset.mem_singleton] at hρ
     subst hρ
-    refine ⟨by norm_num, hσ₀_pos, by norm_num⟩
+    exact ⟨by norm_num, hσ₀_pos⟩
   have hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)) := by
     intro s hs
     have hsU : s ∈ U := hs.1
@@ -603,19 +505,6 @@ theorem landauMellinIntegral_sub_neg_half
         have h1 : (1 : ℝ) ≤ (j : ℝ) := Nat.one_le_cast.mpr hjpos
         linarith [hsU.1]
     exact ((hfe_diff.mul hy_diff).div hr_diff hr_ne).differentiableWithinAt
-  have hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ := fun ρ hρ ↦ by
-    rw [Finset.mem_singleton] at hρ
-    subst hρ
-    have hfe_ana : AnalyticAt ℂ (rayClassLFunctionData ψ).feFactor 0 :=
-      PaperLib.LSeries.analyticAt_rayClassFeFactor_of_re_lt_one ψ (by norm_num)
-    have hy_ana : AnalyticAt ℂ (fun z : ℂ ↦ (y : ℂ) ^ z) 0 := by
-      have heq : (fun z : ℂ ↦ (y : ℂ) ^ z) =
-          fun z : ℂ ↦ Complex.exp (Complex.log (y : ℂ) * z) := by
-        ext z; rw [Complex.cpow_def_of_ne_zero hy_ne]
-      rw [heq]
-      exact (analyticAt_const.mul analyticAt_id).cexp
-    exact (hfe_ana.meromorphicAt.mul hy_ana.meromorphicAt).div
-      (analyticAt_rieszDenom r 0).meromorphicAt
   obtain ⟨_, c₂, T_fe, _, hc₂, hT_fe, hfe_bd⟩ :=
     exists_feFactor_strip_bounds_rayClass ψ (-1 / 2) σ₀
   have hstrip_bd : ∀ σ ∈ Set.Icc (-1 / 2 : ℝ) σ₀, ∀ t : ℝ, T_fe ≤ |t| →
@@ -674,33 +563,25 @@ theorem landauMellinIntegral_sub_neg_half
         continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
       exact hF_diff.continuousOn.comp_continuous hcomp hmem
     exact integrable_of_continuous_norm_le_rpow hcont hT_fe (by norm_num) (hstrip_bd σ hσ)
-  have hhoriz_decay (s₀ : ℝ) (hs₀ : s₀ = -1 ∨ s₀ = 1) :
-      Tendsto (fun T : ℝ ↦ ∫ σ in (-1 / 2 : ℝ)..σ₀, F ((σ : ℂ) + (s₀ * T : ℝ) * I))
-        atTop (𝓝 0) := by
-    let M_c : ℝ := |σ₀ - (-1 / 2 : ℝ)| * (c₂ * max (y ^ (-1 / 2 : ℝ)) (y ^ σ₀))
-    have hT_dom : Tendsto (fun T : ℝ ↦ M_c * T ^ (-2 : ℝ)) atTop (𝓝 0) := by
-      simpa using (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 2)).const_mul M_c
-    refine tendsto_zero_iff_norm_tendsto_zero.mpr
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hT_dom
-        (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_)
-    filter_upwards [eventually_ge_atTop T_fe] with T hT
-    have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one (hT_fe.trans hT)
-    have habs : |s₀ * T| = T := by rcases hs₀ with rfl | rfl <;> simp [abs_of_pos hT_pos]
-    have hle_const : ∀ σ ∈ Set.uIoc (-1 / 2 : ℝ) σ₀,
-        ‖F ((σ : ℂ) + (s₀ * T : ℝ) * I)‖ ≤
-          (c₂ * max (y ^ (-1 / 2 : ℝ)) (y ^ σ₀)) * T ^ (-2 : ℝ) := fun σ hσ ↦ by
-      rw [Set.uIoc_of_le (by linarith)] at hσ
-      have hbd := hstrip_bd σ ⟨hσ.1.le, hσ.2⟩ (s₀ * T) (by rw [habs]; exact hT)
-      rwa [habs] at hbd
-    exact (intervalIntegral.norm_integral_le_of_norm_le_const hle_const).trans_eq (by
-      dsimp only [M_c]; ring)
-  have hshift := vertical_shift_eq_sum_residue (by linarith : (-1 / 2 : ℝ) < σ₀) hT_fe hU hrectU
-    (fun ρ hρ ↦ ⟨(hS ρ hρ).1, (hS ρ hρ).2.1, lt_of_lt_of_le (hS ρ hρ).2.2 hT_fe⟩)
-    hF_diff hF_mero
-    (hvert_int (-1 / 2) ⟨le_rfl, by linarith⟩ (by norm_num))
+  have hshift := TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le F
+    (by linarith : (-1 / 2 : ℝ) ≤ σ₀) S hS
+    (hF_diff.continuousOn.mono fun s hs ↦ ⟨hrectU s hs.1.1 hs.1.2, hs.2⟩)
+    (hF_diff.mono fun s hs ↦ ⟨hrectU s hs.1.1.le hs.1.2.le, hs.2⟩)
     (hvert_int σ₀ ⟨by linarith, le_rfl⟩ hσ₀_pos.ne')
-    (by simpa using hhoriz_decay (-1) (Or.inl rfl))
-    (by simpa using hhoriz_decay 1 (Or.inr rfl))
+    (hvert_int (-1 / 2) ⟨le_rfl, by linarith⟩ (by norm_num))
+    (B := fun T : ℝ ↦ (c₂ * max (y ^ (-1 / 2 : ℝ)) (y ^ σ₀)) * T ^ (-2 : ℝ))
+    (by
+      simpa using (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 2)).const_mul
+        (c₂ * max (y ^ (-1 / 2 : ℝ)) (y ^ σ₀)))
+    ((eventually_ge_atTop T_fe).mono fun T hT σ hσ ↦ by
+      have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one (hT_fe.trans hT)
+      refine ⟨?_, ?_⟩
+      · simpa [abs_of_pos hT_pos] using hstrip_bd σ hσ T (by rwa [abs_of_pos hT_pos])
+      · have hsub : (σ : ℂ) - (T : ℂ) * I = (σ : ℂ) + ((-T : ℝ) : ℂ) * I := by
+          push_cast; ring
+        rw [hsub]
+        simpa [abs_neg, abs_of_pos hT_pos] using
+          hstrip_bd σ hσ (-T) (by rwa [abs_neg, abs_of_pos hT_pos]))
   have hres0 :
       TauCeti.Contour.residue F 0 = (rayClassLFunctionData ψ).feFactor 0 / (r.factorial : ℂ) := by
     have hres := residue_feFactor_mul_cpow_div_rieszDenom ψ
@@ -833,14 +714,9 @@ theorem rieszSum_eq_contour_shift_neg_half
       exists_strip_bound_heckeLFunctionC_neg_half_two hsupp χ
     let S : Finset ℂ := if χ = 1 then {0, 1} else {0}
     let U : Set ℂ := {s : ℂ | -1 < s.re ∧ s.re < 3}
-    have hU : IsOpen U :=
-      (isOpen_lt continuous_const Complex.continuous_re).inter
-        (isOpen_lt Complex.continuous_re continuous_const)
     have hrectU : ∀ s : ℂ, -1 / 2 ≤ s.re → s.re ≤ 2 → s ∈ U := fun s h1 h2 ↦
       ⟨by linarith, by linarith⟩
-    have hT_big : 2 ≤ max T₀ 2 := le_max_right _ _
-    have hT1 : 1 ≤ max T₀ 2 := le_trans (by norm_num) hT_big
-    have hS : ∀ ρ ∈ S, (-1 / 2 : ℝ) < ρ.re ∧ ρ.re < 2 ∧ |ρ.im| < max T₀ 2 := fun ρ hρ ↦ by
+    have hS : ∀ ρ ∈ S, (-1 / 2 : ℝ) < ρ.re ∧ ρ.re < 2 := fun ρ hρ ↦ by
       dsimp only [S] at hρ
       split_ifs at hρ <;> simp only [Finset.mem_insert, Finset.mem_singleton] at hρ
       · rcases hρ with rfl | rfl <;> norm_num
@@ -870,56 +746,6 @@ theorem rieszSum_eq_contour_shift_neg_half
           have h1 : (1 : ℝ) ≤ (j : ℝ) := Nat.one_le_cast.mpr hjpos
           linarith [hsU.1]
       exact ((hL_diff.mul hx_diff).div hr_diff hr_ne).differentiableWithinAt
-    have hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ := fun ρ _ ↦ by
-      have hx_ana : AnalyticAt ℂ (fun z : ℂ ↦ (x : ℂ) ^ z) ρ := by
-        have heq : (fun z : ℂ ↦ (x : ℂ) ^ z) =
-            fun z : ℂ ↦ Complex.exp (Complex.log (x : ℂ) * z) := by
-          ext z; rw [Complex.cpow_def_of_ne_zero hx_ne]
-        rw [heq]
-        exact (analyticAt_const.mul analyticAt_id).cexp
-      have hr_ana : AnalyticAt ℂ (rieszDenom r) ρ := by
-        have heq : rieszDenom r = ∏ j ∈ Finset.range (r + 1), (fun z : ℂ ↦ z + (j : ℂ)) := by
-          ext z; rw [rieszDenom_def, Finset.prod_apply]
-        rw [heq]
-        exact Finset.analyticAt_prod _ fun _ _ ↦ analyticAt_id.add analyticAt_const
-      by_cases hρ1 : ρ = 1
-      · subst hρ1
-        by_cases hχ1 : χ = 1
-        · subst hχ1
-          rw [show F = fun s : ℂ ↦ dedekindZetaC K s * (x : ℂ) ^ s / rieszDenom r s by
-            ext s; simp [F, heckeLFunctionC_one_eq_dedekindZetaC_of_support_empty hsupp]]
-          have hzeta_ana : AnalyticAt ℂ (NumberField.Hecke.dedekindZetaMulSubOne K) 1 :=
-            NumberField.Hecke.analyticOnNhd_dedekindZetaMulSubOne 1 (by simp)
-          have hmero : MeromorphicAt (fun s : ℂ ↦
-              (NumberField.Hecke.dedekindZetaMulSubOne K s / (s - 1)) * (x : ℂ) ^ s /
-                rieszDenom r s) 1 :=
-            (((hzeta_ana.meromorphicAt.div
-              (analyticAt_id.sub analyticAt_const).meromorphicAt).mul
-              hx_ana.meromorphicAt).div hr_ana.meromorphicAt)
-          refine hmero.congr ?_
-          have hball : Metric.ball (1 : ℂ) (1 / 2) ∈ nhds (1 : ℂ) :=
-            Metric.ball_mem_nhds 1 (by norm_num)
-          filter_upwards [inter_mem_nhdsWithin {1}ᶜ hball] with s ⟨hs1, hsball⟩
-          have hsre : 0 < s.re := by
-            have hdist : |s.re - 1| ≤ ‖s - 1‖ := by
-              simpa using Complex.abs_re_le_norm (s - 1)
-            have hnorm : ‖s - 1‖ < 1 / 2 := by
-              simpa [dist_eq_norm] using Metric.mem_ball.mp hsball
-            linarith [abs_le.mp (hdist.trans hnorm.le)]
-          have hs0 : s ≠ 0 := fun h0 ↦ by rw [h0, zero_re] at hsre; linarith
-          rw [NumberField.Hecke.dedekindZetaC_eq_dedekindZetaCont hsre hs1,
-            NumberField.Hecke.dedekindZetaMulSubOne_eq_mul hs0 hs1]
-          have hs1_ne : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
-          field_simp [hs1_ne]
-        · exact (((differentiable_heckeLFunctionC hχ1).analyticAt 1).meromorphicAt.mul
-            hx_ana.meromorphicAt).div hr_ana.meromorphicAt
-      · have hL_ana : AnalyticAt ℂ (heckeLFunctionC χ) ρ := by
-          by_cases hχ1 : χ = 1
-          · subst hχ1
-            rw [heckeLFunctionC_one_eq_dedekindZetaC_of_support_empty hsupp]
-            exact analyticOnNhd_dedekindZetaC_compl_one ρ hρ1
-          · exact (differentiable_heckeLFunctionC hχ1).analyticAt ρ
-        exact (hL_ana.meromorphicAt.mul hx_ana.meromorphicAt).div hr_ana.meromorphicAt
     have hstrip_bd : ∀ σ ∈ Set.Icc (-1 / 2 : ℝ) 2, ∀ t : ℝ, T₀ ≤ |t| →
         ‖F ((σ : ℂ) + (t : ℂ) * I)‖ ≤
           (C_bd * max (x ^ (-1 / 2 : ℝ)) (x ^ (2 : ℝ))) * |t| ^ (-7 / 4 : ℝ) := by
@@ -978,38 +804,26 @@ theorem rieszSum_eq_contour_shift_neg_half
           continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
         exact hF_diff.continuousOn.comp_continuous hcomp hmem
       exact integrable_of_continuous_norm_le_rpow hcont hT₀ (by norm_num) (hstrip_bd σ hσ)
-    have hhoriz_decay (s₀ : ℝ) (hs₀ : s₀ = -1 ∨ s₀ = 1) :
-        Tendsto (fun T : ℝ ↦ ∫ σ in (-1 / 2 : ℝ)..2, F ((σ : ℂ) + (s₀ * T : ℝ) * I))
-          atTop (𝓝 0) := by
-      have hT_dom : Tendsto (fun T : ℝ ↦
-          (5 / 2 : ℝ) * (C_bd * max (x ^ (-1 / 2 : ℝ)) (x ^ (2 : ℝ))) * T ^ (-7 / 4 : ℝ))
-          atTop (𝓝 0) := by
-        simpa [neg_div] using (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 7 / 4)).const_mul
-          ((5 / 2 : ℝ) * (C_bd * max (x ^ (-1 / 2 : ℝ)) (x ^ (2 : ℝ))))
-      refine tendsto_zero_iff_norm_tendsto_zero.mpr
-        (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hT_dom
-          (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_)
-      filter_upwards [eventually_ge_atTop (max T₀ 2)] with T hT
-      have hT0 : T₀ ≤ T := (le_max_left _ _).trans hT
-      have hT_pos : 0 < T := lt_of_lt_of_le (by norm_num) ((le_max_right _ _).trans hT)
-      have habs : |s₀ * T| = T := by
-        rcases hs₀ with rfl | rfl <;> simp [abs_of_pos hT_pos]
-      have hle_const : ∀ σ ∈ Set.uIoc (-1 / 2 : ℝ) 2,
-          ‖F ((σ : ℂ) + (s₀ * T : ℝ) * I)‖ ≤
-            (C_bd * max (x ^ (-1 / 2 : ℝ)) (x ^ (2 : ℝ))) * T ^ (-7 / 4 : ℝ) := fun σ hσ ↦ by
-        rw [Set.uIoc_of_le (by norm_num : (-1 / 2 : ℝ) ≤ 2)] at hσ
-        have hbd := hstrip_bd σ ⟨hσ.1.le, hσ.2⟩ (s₀ * T) (by rw [habs]; exact hT0)
-        rwa [habs] at hbd
-      have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const hle_const
-      refine hnorm.trans_eq ?_
-      rw [show |(2 : ℝ) - (-1 / 2 : ℝ)| = 5 / 2 by norm_num]
-      ring
-    have hshift := vertical_shift_eq_sum_residue (by norm_num : (-1 / 2 : ℝ) < 2) hT1 hU hrectU
-      hS hF_diff hF_mero
-      (hvert_int (-1 / 2) ⟨le_rfl, by norm_num⟩ (by norm_num) (by norm_num))
+    have hshift := TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le F
+      (by norm_num : (-1 / 2 : ℝ) ≤ 2) S hS
+      (hF_diff.continuousOn.mono fun s hs ↦ ⟨hrectU s hs.1.1 hs.1.2, hs.2⟩)
+      (hF_diff.mono fun s hs ↦ ⟨hrectU s hs.1.1.le hs.1.2.le, hs.2⟩)
       (hvert_int 2 ⟨by norm_num, le_rfl⟩ (by norm_num) (by norm_num))
-      (by simpa using hhoriz_decay (-1) (Or.inl rfl))
-      (by simpa using hhoriz_decay 1 (Or.inr rfl))
+      (hvert_int (-1 / 2) ⟨le_rfl, by norm_num⟩ (by norm_num) (by norm_num))
+      (B := fun T : ℝ ↦ (C_bd * max (x ^ (-1 / 2 : ℝ)) (x ^ (2 : ℝ))) * T ^ (-7 / 4 : ℝ))
+      (by
+        simpa [neg_div] using
+          (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 7 / 4)).const_mul
+            (C_bd * max (x ^ (-1 / 2 : ℝ)) (x ^ (2 : ℝ))))
+      ((eventually_ge_atTop T₀).mono fun T hT σ hσ ↦ by
+        have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one (hT₀.trans hT)
+        refine ⟨?_, ?_⟩
+        · simpa [abs_of_pos hT_pos] using hstrip_bd σ hσ T (by rwa [abs_of_pos hT_pos])
+        · have hsub : (σ : ℂ) - (T : ℂ) * I = (σ : ℂ) + ((-T : ℝ) : ℂ) * I := by
+            push_cast; ring
+          rw [hsub]
+          simpa [abs_neg, abs_of_pos hT_pos] using
+            hstrip_bd σ hσ (-T) (by rwa [abs_neg, abs_of_pos hT_pos]))
     have hshift_2 : ∫ t : ℝ, F (((2 : ℝ) : ℂ) + (t : ℂ) * I) =
         2 * (π : ℂ) * (∑ ρ ∈ S, TauCeti.Contour.residue F ρ) +
           ∫ t : ℝ, F (((-1 / 2 : ℝ) : ℂ) + (t : ℂ) * I) :=
@@ -1058,9 +872,9 @@ theorem rieszSum_eq_contour_shift_neg_half
       have hpol : (rayClassLFunctionData ψ).polarOrder s = 0 := by
         rw [rayClassLFunctionData_polarOrder]
         split_ifs
-        · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply,
-            ite_eq_right_iff.mpr fun h ↦ absurd h hs_ne0.symm,
-            ite_eq_right_iff.mpr fun h ↦ absurd h hs_ne1.symm, add_zero]
+        · simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply,
+            ite_eq_right_iff.mpr fun h ↦ absurd h hs_ne0,
+            ite_eq_right_iff.mpr fun h ↦ absurd h hs_ne1, add_zero]
         · rfl
       have hdual_re : 0 < (1 - s).re := by simp [hsre]; norm_num
       have h1s_gt : 1 < (1 - s).re := by simp [hsre]; norm_num
@@ -1083,7 +897,7 @@ theorem rieszSum_eq_contour_shift_neg_half
             rw [Complex.cpow_sub _ _ hn_ne, Complex.cpow_one]
           have hcp2 : (n : ℂ) ^ s * (x : ℂ) ^ s = ((n * x : ℝ) : ℂ) ^ s := by
             rw [Complex.ofReal_mul,
-              Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg n) hx_pos.le,
+              Complex.ofReal_mul_cpow (Nat.cast_nonneg n),
               Complex.ofReal_natCast]
           have hns_ne : (n : ℂ) ^ s ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hn_ne)
           rw [hcp1]

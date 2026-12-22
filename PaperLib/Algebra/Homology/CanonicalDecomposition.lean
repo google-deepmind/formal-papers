@@ -118,6 +118,8 @@ to isomorphism of both summands without any direct-sum cancellation or finitenes
   NJ, 1956. DOI: `10.1515/9781400883844`.
 - Peter J. Hilton and Urs Stammbach, *A Course in Homological Algebra*, Springer, New York, 1997.
   DOI: `10.1007/978-1-4419-8566-8`.
+* Wajid Mannan, *Homotopy types of truncated projective resolutions*, arXiv:2308.11871 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,12 +244,12 @@ private noncomputable def sectionFromBoundaries {j i : ι} (hji : c.Rel j i) :
     Limits.kernel (K.homologyπ i) ⟶ K.X j :=
   (CokernelCofork.IsColimit.desc' (K.toBoundariesIsCokernel hji)
     (𝟙 (K.X j) - retraction (K.iCycles j) ≫ K.iCycles j)
-    (by simp [Preadditive.comp_sub])).1
+    (by simp [Preadditive.comp_sub])).val
 
 private lemma toBoundaries_comp_sectionFromBoundaries {j i : ι} (hji : c.Rel j i) :
     K.toBoundaries j i ≫ sectionFromBoundaries K hji =
       𝟙 (K.X j) - retraction (K.iCycles j) ≫ K.iCycles j :=
-  (CokernelCofork.IsColimit.desc' (K.toBoundariesIsCokernel hji) _ _).2
+  (CokernelCofork.IsColimit.desc' (K.toBoundariesIsCokernel hji) _ _).property
 
 private lemma sectionFromBoundaries_comp_d {j i : ι} (hji : c.Rel j i) :
     sectionFromBoundaries K hji ≫ K.d j i = Limits.kernel.ι (K.homologyπ i) ≫ K.iCycles i := by

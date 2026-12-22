@@ -141,11 +141,11 @@ theorem twoRowDiagram_self {μ : YoungDiagram} (hcol : μ.colLen 0 ≤ 2) :
       · obtain rfl : i = 1 := by omega
         simp [min_eq_right (μ.rowLen_anti 0 1 (Nat.zero_le 1))]
     · rw [ite_eq_right (by omega), ite_eq_right (by omega),
-        rowLen_eq_zero_of_colLen_le (hcol.trans hi)]
+        rowLen_eq_zero_iff.mpr (hcol.trans hi)]
 
 /-- The square two-row diagram `twoRowDiagram m m` equals the full `2 × m` rectangle
 `boxTop 2 m`. -/
-theorem twoRowDiagram_boxTop (m : ℕ) : twoRowDiagram m m = (BoxDiagram.boxTop 2 m).1 :=
+theorem twoRowDiagram_boxTop (m : ℕ) : twoRowDiagram m m = (BoxDiagram.boxTop 2 m).val :=
   rowLen_injective <| funext fun i ↦ by
     rw [rowLen_twoRowDiagram, BoxDiagram.rowLen_boxTop]; split_ifs <;> omega
 
@@ -158,7 +158,7 @@ theorem twoRowDiagram_min_right (a b : ℕ) : twoRowDiagram a (min a b) = twoRow
 the dual of `(a, b)` in the `2 × m` rectangle is `(m - b, m - a)`. -/
 theorem twoRowDiagram_dual (m : ℕ) {a b : ℕ} (hab : b ≤ a) (ha : a ≤ m) :
     (BoxDiagram.dual
-      (⟨twoRowDiagram a b, (fitsInBox_twoRowDiagram_iff m a b).mpr ha⟩ : BoxDiagram 2 m)).1 =
+      (⟨twoRowDiagram a b, (fitsInBox_twoRowDiagram_iff m a b).mpr ha⟩ : BoxDiagram 2 m)).val =
       twoRowDiagram (m - b) (m - a) :=
   rowLen_injective <| funext fun i ↦ by
     rw [rowLen_twoRowDiagram]
@@ -206,7 +206,7 @@ theorem twoRowClass_eq_giambelli (R : Type*) [CommRing R] (m : ℕ) {a b : ℕ} 
   by_cases ha : a ≤ m
   · let lam : YoungDiagram.BoxDiagram 2 m :=
       ⟨YoungDiagram.twoRowDiagram a b, (YoungDiagram.fitsInBox_twoRowDiagram_iff m a b).mpr ha⟩
-    change schubertClass R 2 m lam.1 = _
+    change schubertClass R 2 m lam.val = _
     rw [schubertClass_eq_det_specialSchubertClass R lam, Matrix.det_fin_two]
     simp only [Matrix.of_apply, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one, lam,
       YoungDiagram.rowLen_twoRowDiagram, ite_true, one_ne_zero, ite_false, min_eq_right hab,
@@ -229,20 +229,20 @@ theorem schubertDegree_twoRowClass (R : Type*) [CommRing R] (m a b : ℕ) :
   by_cases ha : a ≤ m
   · let lam : YoungDiagram.BoxDiagram 2 m :=
       ⟨YoungDiagram.twoRowDiagram a b, (YoungDiagram.fitsInBox_twoRowDiagram_iff m a b).mpr ha⟩
-    change schubertDegree R 2 m (schubertClass R 2 m lam.1) = _
+    change schubertDegree R 2 m (schubertClass R 2 m lam.val) = _
     rw [schubertDegree_schubertClass_boxDiagram]
     have hiff : lam = YoungDiagram.BoxDiagram.boxTop 2 m ↔ a = m ∧ m ≤ b := by
       constructor
       · intro h
-        have h0 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.1.rowLen 0) h
-        have h1 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.1.rowLen 1) h
+        have h0 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.val.rowLen 0) h
+        have h1 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.val.rowLen 1) h
         simp only [lam, YoungDiagram.rowLen_twoRowDiagram, YoungDiagram.BoxDiagram.rowLen_boxTop,
           ite_true, one_ne_zero, ite_false, show (0 : ℕ) < 2 by omega,
           show (1 : ℕ) < 2 by omega] at h0 h1
         omega
       · rintro ⟨rfl, hmb⟩
         refine Subtype.ext ?_
-        change YoungDiagram.twoRowDiagram a b = (YoungDiagram.BoxDiagram.boxTop 2 a).1
+        change YoungDiagram.twoRowDiagram a b = (YoungDiagram.BoxDiagram.boxTop 2 a).val
         rw [← YoungDiagram.twoRowDiagram_boxTop, ← YoungDiagram.twoRowDiagram_min_right a b,
           min_eq_left hmb]
     simp [hiff]
@@ -277,7 +277,7 @@ private theorem esymm_two_mul_diagramSchurPoly (R : Type*) [CommRing R] {μ : Yo
         simp only [μ', YoungDiagram.rowLen_twoRowDiagram, one_ne_zero, ite_false, ite_true,
           min_eq_right (Nat.add_le_add_right hanti 1)]; omega
     · rw [YoungDiagram.rowLen_twoRowDiagram, ite_eq_right (by omega), ite_eq_right (by omega),
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol.trans hi)]; omega
+        YoungDiagram.rowLen_eq_zero_iff.mpr (hcol.trans hi)]; omega
   rw [Finset.filter_congr_decidable,
     ← Finset.add_sum_erase _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ p₀, hp₀_strip⟩)]
   have hrest : ∑ p ∈ (Finset.univ.filter (fun p : (μ.card + 2).Partition ↦
@@ -391,7 +391,7 @@ theorem schubertDegree_specialOne_pow_mul_oneOne_pow (R : Type*) [CommRing R] {m
     ⟨YoungDiagram.twoRowDiagram (m - r) (m - r),
       (YoungDiagram.fitsInBox_twoRowDiagram_iff m (m - r) (m - r)).mpr (Nat.sub_le m r)⟩
   have hmem : ν₀ ∈ Finset.univ.filter
-      (fun ν : YoungDiagram.BoxDiagram 2 m ↦ ν.1.card = 2 * (m - r)) := by
+      (fun ν : YoungDiagram.BoxDiagram 2 m ↦ ν.val.card = 2 * (m - r)) := by
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ _, ?_⟩
     dsimp only [ν₀]
@@ -405,12 +405,12 @@ theorem schubertDegree_specialOne_pow_mul_oneOne_pow (R : Type*) [CommRing R] {m
       TauCeti.standardCount_boxTop_two_eq_catalan]
   · intro ν hν hne
     rw [smul_mul_assoc, map_smul]
-    have hνeq : schubertClass R 2 m ν.1 = twoRowClass R m (ν.1.rowLen 0) (ν.1.rowLen 1) := by
+    have hνeq : schubertClass R 2 m ν.val = twoRowClass R m (ν.val.rowLen 0) (ν.val.rowLen 1) := by
       rw [twoRowClass_def, YoungDiagram.twoRowDiagram_self ν.colLen_zero_le]
     rw [hνeq, twoRowClass_mul_one_one_pow, schubertDegree_twoRowClass, ite_eq_right, smul_zero]
     rintro ⟨h0, h1⟩
     apply hne
-    have hanti := ν.1.rowLen_anti 0 1 (Nat.zero_le 1)
+    have hanti := ν.val.rowLen_anti 0 1 (Nat.zero_le 1)
     refine Subtype.ext ?_
     dsimp only [ν₀]
     rw [← YoungDiagram.twoRowDiagram_self ν.colLen_zero_le]
@@ -425,12 +425,12 @@ theorem schubertDegree_specialOne_pow_mul_oneOne_pow_eq_zero {R : Type*} [CommRi
   classical
   rw [specialSchubertClass_one_pow, Finset.sum_mul, map_sum]
   refine Finset.sum_eq_zero fun ν hν ↦ ?_
-  have hcard : ν.1.card = d := (Finset.mem_filter.mp hν).2
-  have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.1 ν.colLen_zero_le
+  have hcard : ν.val.card = d := (Finset.mem_filter.mp hν).2
+  have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.val ν.colLen_zero_le
   rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hsum
-  have hanti := ν.1.rowLen_anti 0 1 (Nat.zero_le 1)
+  have hanti := ν.val.rowLen_anti 0 1 (Nat.zero_le 1)
   rw [smul_mul_assoc, map_smul]
-  have hνeq : schubertClass R 2 m ν.1 = twoRowClass R m (ν.1.rowLen 0) (ν.1.rowLen 1) := by
+  have hνeq : schubertClass R 2 m ν.val = twoRowClass R m (ν.val.rowLen 0) (ν.val.rowLen 1) := by
     rw [twoRowClass_def, YoungDiagram.twoRowDiagram_self ν.colLen_zero_le]
   rw [hνeq, twoRowClass_mul_one_one_pow, schubertDegree_twoRowClass,
     ite_eq_right (by omega), smul_zero]
@@ -500,7 +500,7 @@ theorem specialSchubertClass_sq_eq_sum (R : Type*) [CommRing R] {m d : ℕ} (hd 
   rw [sq]
   nth_rw 2 [← twoRowClass_zero_right R m d]
   rw [twoRowClass_def]
-  change specialSchubertClass R 2 m (d : ℤ) * schubertClass R 2 m lam.1 = _
+  change specialSchubertClass R 2 m (d : ℤ) * schubertClass R 2 m lam.val = _
   rw [specialSchubertClass_mul_schubertClass R d lam]
   symm
   refine Finset.sum_bij
@@ -528,17 +528,17 @@ theorem specialSchubertClass_sq_eq_sum (R : Type*) [CommRing R] {m d : ℕ} (hd 
       · simp only [ite_eq_right (by omega : i ≠ 0), ite_eq_right (by omega : i ≠ 1),
           ite_eq_right (by omega : i + 1 ≠ 0), ite_eq_right (by omega : i + 1 ≠ 1)]
         exact ⟨le_rfl, le_rfl⟩
-  · have h0 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.1.rowLen 0) heq
+  · have h0 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.val.rowLen 0) heq
     simp only [YoungDiagram.rowLen_twoRowDiagram, ite_true] at h0
     omega
   · obtain ⟨-, hcard, hint⟩ := Finset.mem_filter.mp hν
     dsimp only [lam] at hcard hint
     rw [YoungDiagram.card_twoRowDiagram_of_le (Nat.zero_le d), add_zero] at hcard
-    have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.1 ν.colLen_zero_le
+    have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.val ν.colLen_zero_le
     rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hsum
     have hint0 := (YoungDiagram.interlacedBy_iff.mp hint) 0
     simp only [YoungDiagram.rowLen_twoRowDiagram, ite_true] at hint0
-    refine ⟨ν.1.rowLen 0 - d, Finset.mem_range.mpr (by omega), Subtype.ext ?_⟩
+    refine ⟨ν.val.rowLen 0 - d, Finset.mem_range.mpr (by omega), Subtype.ext ?_⟩
     dsimp only
     conv_rhs => rw [← YoungDiagram.twoRowDiagram_self ν.colLen_zero_le]
     exact congrArg₂ YoungDiagram.twoRowDiagram (by omega) (by omega)
@@ -582,17 +582,17 @@ theorem schubertDegree_twoRowClass_pow_four (R : Type*) [CommRing R] {a b : ℕ}
         have hjd : j ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
         rw [Finset.mul_sum, map_sum, Finset.sum_eq_single j]
         · change schubertDegree R 2 m
-            (schubertClass R 2 m (box j hjd).1 * schubertClass R 2 m (box j hjd).1) = 1
+            (schubertClass R 2 m (box j hjd).val * schubertClass R 2 m (box j hjd).val) = 1
           conv_lhs => arg 2; arg 2; rw [← hdual j hjd]
           rw [schubertDegree_mul_dual, ite_eq_left rfl]
         · intro l hl hlj
           have hld : l ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
           change schubertDegree R 2 m
-            (schubertClass R 2 m (box j hjd).1 * schubertClass R 2 m (box l hld).1) = 0
+            (schubertClass R 2 m (box j hjd).val * schubertClass R 2 m (box l hld).val) = 0
           conv_lhs => arg 2; arg 2; rw [← hdual l hld]
           rw [schubertDegree_mul_dual, ite_eq_right]
           intro heq
-          have h0 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.1.rowLen 0) heq
+          have h0 := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.val.rowLen 0) heq
           simp only [box, YoungDiagram.rowLen_twoRowDiagram, ite_true] at h0
           exact hlj (by omega)
         · intro hnot; exact False.elim (hnot hj)

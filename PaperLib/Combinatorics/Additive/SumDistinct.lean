@@ -49,6 +49,11 @@ and the top-squares bound for `A ⊆ Finset.Icc 1 m`), and exact initial values 
   bound over `ℤ` and `ℕ`.
 * `Nat.esSeq_one`, `Nat.esSeq_two`, `Nat.esSeq_three`, `Nat.esSeq_four`: exact initial values
   `ES(1)..ES(4)`.
+
+## References
+
+* Arun J Manattu, Aparna Lakshmanan S, *Erd\H{o}s Conjecture and AR-Labeling*, arXiv:2502.19182
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ theorem hasDistinctSubsetSums_singleton {a : M} :
   · intro h ha0
     have heq := h (mem_powerset.2 (empty_subset {a})) (mem_powerset.2 (Subset.refl {a}))
       (by simp [ha0])
-    exact singleton_ne_empty a heq.symm
+    exact (singleton_nonempty a).ne_empty heq.symm
   · intro ha0 S hS T hT hsum
     rw [mem_coe, mem_powerset, subset_singleton_iff] at hS hT
     rcases hS with rfl | rfl <;> rcases hT with rfl | rfl
@@ -110,7 +115,7 @@ theorem HasDistinctSubsetSums.zero_notMem {A : Finset M} (hA : A.HasDistinctSubs
   intro h0
   have heq := hA (mem_powerset.2 (empty_subset A))
     (mem_powerset.2 (singleton_subset_iff.2 h0)) (by simp)
-  exact singleton_ne_empty 0 heq.symm
+  exact (singleton_nonempty 0).ne_empty heq.symm
 
 /-- Injectivity of subset sums preserves `HasDistinctSubsetSums` along `Finset.map` under an
 additive monoid embedding. -/
@@ -350,7 +355,7 @@ private lemma hasDistinctSubsetSums_two_pow_image (n : ℕ) :
     · exact hST
     · let D := symmDiff S' T'
       have hDne : D.Nonempty :=
-        Finset.nonempty_iff_ne_empty.2 (fun hD ↦ hST (Finset.symmDiff_eq_empty.1 hD))
+        Finset.ne_empty_iff_nonempty.1 (fun hD ↦ hST (Finset.symmDiff_eq_empty.1 hD))
       let k := D.min' hDne
       have hkD : k ∈ D := D.min'_mem hDne
       have hk_dvd : ∀ i ∈ S', i ∉ T' → k ≤ i := fun i hiS hiT ↦
@@ -600,50 +605,51 @@ theorem sum_sq_le_topSqSum {A : Finset ℕ} {m : ℕ} (hsub : A ⊆ Finset.Icc 1
     ∑ a ∈ A, a ^ 2 ≤ topSqSum m A.card := by
   let k := A.card
   let e : Fin k ≃o A := A.orderIsoOfFin rfl
-  let f : Fin k → ℕ := fun i ↦ (e i).1
+  let f : Fin k → ℕ := fun i ↦ (e i).val
   have hf_strict : StrictMono f := fun i j hij ↦ e.strictMono hij
   have hsum_eq : ∑ a ∈ A, a ^ 2 = ∑ i : Fin k, f i ^ 2 := by
     rw [← Finset.sum_coe_sort A]
-    exact (Fintype.sum_equiv e (fun i ↦ (e i).1 ^ 2) (fun a : A ↦ a.1 ^ 2) fun _ ↦ rfl).symm
-  have hf_le : ∀ i : Fin k, f i ≤ m - (k - 1 - i.1) := by
+    exact (Fintype.sum_equiv e (fun i ↦ (e i).val ^ 2) (fun a : A ↦ a.val ^ 2) fun _ ↦ rfl).symm
+  have hf_le : ∀ i : Fin k, f i ≤ m - (k - 1 - i.val) := by
     intro i
-    have hi_gap : ∀ a b : Fin k, a ≤ b → b.1 - a.1 ≤ f b - f a := by
+    have hi_gap : ∀ a b : Fin k, a ≤ b → b.val - a.val ≤ f b - f a := by
       intro a b hab
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
-      have hk_bound : ∀ t : ℕ, (h : a.1 + t < k) →
-          t ≤ f ⟨a.1 + t, h⟩ - f a := by
+      have hk_bound : ∀ t : ℕ, (h : a.val + t < k) →
+          t ≤ f ⟨a.val + t, h⟩ - f a := by
         intro t
         induction t with
         | zero => intro _; simp
         | succ t ih =>
           intro hlt
-          have ht1 : a.1 + t < k := by omega
-          have hstep : f ⟨a.1 + t, ht1⟩ < f ⟨a.1 + (t + 1), hlt⟩ :=
+          have ht1 : a.val + t < k := by omega
+          have hstep : f ⟨a.val + t, ht1⟩ < f ⟨a.val + (t + 1), hlt⟩ :=
             hf_strict (Fin.mk_lt_mk.2 (by omega))
           have ih' := ih ht1
-          have hfa : f a ≤ f ⟨a.1 + t, ht1⟩ :=
+          have hfa : f a ≤ f ⟨a.val + t, ht1⟩ :=
             hf_strict.monotone (Fin.mk_le_mk.2 (by omega))
           omega
-      have hd_eq : b = ⟨a.1 + d, by omega⟩ := Fin.ext hd
+      have hd_eq : b = ⟨a.val + d, by omega⟩ := Fin.ext hd
       have hres := hk_bound d (by omega)
       rw [← hd_eq] at hres
       omega
-    have hlast : (k - 1) - i.1 ≤ f ⟨k - 1, Nat.sub_lt (Nat.pos_of_ne_zero (Fin.pos i).ne')
+    have hlast : (k - 1) - i.val ≤ f ⟨k - 1, Nat.sub_lt (Nat.pos_of_ne_zero (Fin.pos i).ne')
         Nat.zero_lt_one⟩ - f i :=
       hi_gap i ⟨k - 1, Nat.sub_lt (Nat.pos_of_ne_zero (Fin.pos i).ne') Nat.zero_lt_one⟩
         (Fin.mk_le_mk.2 (by omega))
     have htop : f ⟨k - 1, Nat.sub_lt (Nat.pos_of_ne_zero (Fin.pos i).ne') Nat.zero_lt_one⟩ ≤ m :=
-      (Finset.mem_Icc.1 (hsub (e _).2)).2
+      (Finset.mem_Icc.1 (hsub (e _).property)).2
     have hfi : f i ≤ f ⟨k - 1, Nat.sub_lt (Nat.pos_of_ne_zero (Fin.pos i).ne') Nat.zero_lt_one⟩ :=
       hf_strict.monotone (Fin.mk_le_mk.2 (by omega))
     omega
   rw [hsum_eq, topSqSum, ← Fin.sum_univ_eq_sum_range (fun j ↦ (m - j) ^ 2)]
-  have hrev : ∑ j : Fin k, (m - j.1) ^ 2 = ∑ i : Fin k, (m - (k - 1 - i.1)) ^ 2 := by
-    refine (Fintype.sum_equiv (Equiv.ofBijective (fun i : Fin k ↦ (⟨k - 1 - i.1, by omega⟩ : Fin k))
+  have hrev : ∑ j : Fin k, (m - j.val) ^ 2 = ∑ i : Fin k, (m - (k - 1 - i.val)) ^ 2 := by
+    refine (Fintype.sum_equiv (Equiv.ofBijective (fun i : Fin k ↦ (⟨k - 1 -
+      i.val, by omega⟩ : Fin k))
       ⟨fun a b hab ↦ Fin.ext (by
-        have h1 : k - 1 - a.1 = k - 1 - b.1 := congrArg Fin.val hab
-        omega), fun j ↦ ⟨⟨k - 1 - j.1, by omega⟩, Fin.ext (by simp only; omega)⟩⟩)
-      (fun i ↦ (m - (k - 1 - i.1)) ^ 2) (fun j ↦ (m - j.1) ^ 2) fun _ ↦ rfl).symm
+        have h1 : k - 1 - a.val = k - 1 - b.val := congrArg Fin.val hab
+        omega), fun j ↦ ⟨⟨k - 1 - j.val, by omega⟩, Fin.ext (by simp only; omega)⟩⟩)
+      (fun i ↦ (m - (k - 1 - i.val)) ^ 2) (fun j ↦ (m - j.val) ^ 2) fun _ ↦ rfl).symm
   rw [hrev]
   exact Finset.sum_le_sum fun i _ ↦ Nat.pow_le_pow_left (hf_le i) 2
 
@@ -751,18 +757,18 @@ private lemma mul_sq_sum_ge_of_spaced_int {n : ℕ} (f : Fin n → ℤ)
   have hdiff : ∀ a b : Fin n, a ≤ b → 2 * ((b : ℤ) - a) ≤ f b - f a := by
     intro a b hab
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
-    have hstep : ∀ t : ℕ, (h : a.1 + t < n) → 2 * (t : ℤ) ≤ f ⟨a.1 + t, h⟩ - f a := by
+    have hstep : ∀ t : ℕ, (h : a.val + t < n) → 2 * (t : ℤ) ≤ f ⟨a.val + t, h⟩ - f a := by
       intro t
       induction t with
       | zero => intro _; simp
       | succ t ih =>
         intro hlt
-        have ht1 : a.1 + t < n := by omega
-        have hlt_step := hf ⟨a.1 + t, ht1⟩ ⟨a.1 + (t + 1), hlt⟩ (Fin.mk_lt_mk.2 (by omega))
+        have ht1 : a.val + t < n := by omega
+        have hlt_step := hf ⟨a.val + t, ht1⟩ ⟨a.val + (t + 1), hlt⟩ (Fin.mk_lt_mk.2 (by omega))
         have ih' := ih ht1
         push_cast
         omega
-    have hd_eq : b = ⟨a.1 + d, by omega⟩ := Fin.ext hd
+    have hd_eq : b = ⟨a.val + d, by omega⟩ := Fin.ext hd
     have hres := hstep d (by omega)
     rw [← hd_eq] at hres
     have : (b : ℤ) - a = d := by omega
@@ -899,7 +905,7 @@ theorem erdos_moser_bound {A : Finset ℕ} (hA : A.HasDistinctSubsetSums) :
   have hvals_card : vals.card = 2 ^ A.card := by
     rw [Finset.card_image_of_injOn hval_inj, Finset.card_powerset, hcard_z]
   let e : Fin (2 ^ A.card) ≃o vals := vals.orderIsoOfFin hvals_card
-  let f : Fin (2 ^ A.card) → ℤ := fun i ↦ (e i).1
+  let f : Fin (2 ^ A.card) → ℤ := fun i ↦ (e i).val
   have hf_strict : StrictMono f := fun i j hij ↦ e.strictMono hij
   have hf_parity : ∀ x ∈ vals, ∃ k : ℤ, x = 2 * k - T := by
     intro x hx
@@ -908,8 +914,8 @@ theorem erdos_moser_bound {A : Finset ℕ} (hA : A.HasDistinctSubsetSums) :
   have hf_spaced : ∀ i j : Fin (2 ^ A.card), i < j → f i + 2 ≤ f j := by
     intro i j hij
     have hlt : f i < f j := hf_strict hij
-    obtain ⟨ki, hki⟩ := hf_parity (e i).1 (e i).2
-    obtain ⟨kj, hkj⟩ := hf_parity (e j).1 (e j).2
+    obtain ⟨ki, hki⟩ := hf_parity (e i).val (e i).property
+    obtain ⟨kj, hkj⟩ := hf_parity (e j).val (e j).property
     have hmod : f j - f i = 2 * (kj - ki) := by
       dsimp only [f]
       omega
@@ -917,7 +923,7 @@ theorem erdos_moser_bound {A : Finset ℕ} (hA : A.HasDistinctSubsetSums) :
   have hlow := mul_sq_sum_ge_of_spaced_int f hf_spaced
   have hsum_vals : ∑ i : Fin (2 ^ A.card), f i ^ 2 = ∑ x ∈ vals, x ^ 2 := by
     rw [← Finset.sum_coe_sort vals]
-    exact Fintype.sum_equiv e (fun i ↦ (e i).1 ^ 2) (fun x : vals ↦ x.1 ^ 2) fun _ ↦ rfl
+    exact Fintype.sum_equiv e (fun i ↦ (e i).val ^ 2) (fun x : vals ↦ x.val ^ 2) fun _ ↦ rfl
   have hsum_pow : ∑ x ∈ vals, x ^ 2 = ∑ S ∈ A_z.powerset, val S ^ 2 :=
     Finset.sum_image fun S hS T' hT' h ↦ hval_inj hS hT' h
   have hvar := sum_sq_sum_sub_sq_powerset_int A_z

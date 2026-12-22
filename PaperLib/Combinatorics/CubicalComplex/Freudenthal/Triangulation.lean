@@ -37,6 +37,11 @@ sort into monotone `j`-step paths in the hypercube graph.
   `CubicalComplex.exists_adj_chain_of_mem_freudenthalSimplices`, and
   `CubicalComplex.exists_adj_chain_hypercubeGraph_of_mem_freudenthalSimplices`, together with
   positive and sharpness witnesses on `Fin 2`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +103,7 @@ noncomputable def orderComplexAntipodeSimplex {j : ℕ}
     (σ : (CubicalComplex.cubeOrderComplex ι).Simplex j) :
     (CubicalComplex.cubeOrderComplex ι).Simplex j := by
   classical
-  refine ⟨σ.1.image SimpleGraph.indexedCubeAntipode, ?_, ?_⟩
+  refine ⟨σ.val.image SimpleGraph.indexedCubeAntipode, ?_, ?_⟩
   · rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
       TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff]
     have hσ := σ.mem
@@ -113,9 +118,9 @@ noncomputable def orderComplexAntipodeSimplex {j : ℕ}
 @[simp, grind =]
 theorem mem_orderComplexAntipodeSimplex_iff {j : ℕ}
     {σ : (CubicalComplex.cubeOrderComplex ι).Simplex j} {x : ι → Bool} :
-    x ∈ (orderComplexAntipodeSimplex σ).1 ↔ SimpleGraph.indexedCubeAntipode x ∈ σ.1 := by
+    x ∈ (orderComplexAntipodeSimplex σ).val ↔ SimpleGraph.indexedCubeAntipode x ∈ σ.val := by
   classical
-  change x ∈ σ.1.image SimpleGraph.indexedCubeAntipode ↔ _
+  change x ∈ σ.val.image SimpleGraph.indexedCubeAntipode ↔ _
   rw [Finset.mem_image]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ by rw [← hyx]; simpa using hy,
     fun hx ↦ ⟨SimpleGraph.indexedCubeAntipode x, hx,
@@ -124,7 +129,7 @@ theorem mem_orderComplexAntipodeSimplex_iff {j : ℕ}
 /-- Underlying vertex finset of `orderComplexAntipodeSimplex σ` under `[DecidableEq (ι → Bool)]`. -/
 theorem coe_orderComplexAntipodeSimplex [DecidableEq (ι → Bool)] {j : ℕ}
     (σ : (CubicalComplex.cubeOrderComplex ι).Simplex j) :
-    (orderComplexAntipodeSimplex σ).1 = σ.1.image SimpleGraph.indexedCubeAntipode := by
+    (orderComplexAntipodeSimplex σ).val = σ.val.image SimpleGraph.indexedCubeAntipode := by
   ext x
   rw [mem_orderComplexAntipodeSimplex_iff, Finset.mem_image]
   exact ⟨fun hx ↦ ⟨SimpleGraph.indexedCubeAntipode x, hx,
@@ -135,14 +140,14 @@ theorem coe_orderComplexAntipodeSimplex [DecidableEq (ι → Bool)] {j : ℕ}
 `SimpleGraph.cubeAntipode`. -/
 theorem coe_orderComplexAntipodeSimplex_fin {n j : ℕ}
     (σ : (CubicalComplex.cubeOrderComplex (Fin n)).Simplex j) :
-    (orderComplexAntipodeSimplex σ).1 = σ.1.image SimpleGraph.cubeAntipode :=
+    (orderComplexAntipodeSimplex σ).val = σ.val.image SimpleGraph.cubeAntipode :=
   coe_orderComplexAntipodeSimplex σ
 
 /-- Set-level vertex image of `orderComplexAntipodeSimplex σ`. -/
 theorem coe_set_orderComplexAntipodeSimplex {j : ℕ}
     (σ : (CubicalComplex.cubeOrderComplex ι).Simplex j) :
-    ((orderComplexAntipodeSimplex σ).1 : Set (ι → Bool)) =
-      SimpleGraph.indexedCubeAntipode '' (σ.1 : Set (ι → Bool)) := by
+    ((orderComplexAntipodeSimplex σ).val : Set (ι → Bool)) =
+      SimpleGraph.indexedCubeAntipode '' (σ.val : Set (ι → Bool)) := by
   ext x
   rw [Finset.mem_coe, mem_orderComplexAntipodeSimplex_iff, Set.mem_image]
   exact ⟨fun hx ↦ ⟨SimpleGraph.indexedCubeAntipode x, hx,
@@ -166,7 +171,7 @@ theorem orderComplexAntipodeSimplex_involutive (ι : Type u) (j : ℕ) :
 
 /-- `orderComplexAntipodeSimplex` commutes with vertex deletion `Simplex.eraseVertex`. -/
 theorem orderComplexAntipodeSimplex_eraseVertex [DecidableEq (ι → Bool)] {j : ℕ}
-    (σ : (CubicalComplex.cubeOrderComplex ι).Simplex (j + 1)) {v : ι → Bool} (hv : v ∈ σ.1) :
+    (σ : (CubicalComplex.cubeOrderComplex ι).Simplex (j + 1)) {v : ι → Bool} (hv : v ∈ σ.val) :
     orderComplexAntipodeSimplex (Simplex.eraseVertex σ hv) =
       Simplex.eraseVertex (orderComplexAntipodeSimplex σ)
         ((mem_orderComplexAntipodeSimplex_iff (x := SimpleGraph.indexedCubeAntipode v)).mpr
@@ -224,28 +229,28 @@ theorem zmodTwoBoundary_comp_orderComplexAntipodeMap (j : ℕ) :
     orderComplexAntipodeMap_single, zmodTwoBoundary_single, one_smul]
   rw [zmodTwoBoundaryCell_def, zmodTwoBoundaryCell_def, map_sum]
   refine Finset.sum_bij
-    (fun v _ ↦ (⟨SimpleGraph.indexedCubeAntipode v.1,
-      mem_orderComplexAntipodeSimplex_iff.mp v.2⟩ : {x // x ∈ σ.1}))
+    (fun v _ ↦ (⟨SimpleGraph.indexedCubeAntipode v.val,
+      mem_orderComplexAntipodeSimplex_iff.mp v.property⟩ : {x // x ∈ σ.val}))
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun v₁ _ v₂ _ h ↦ Subtype.ext (SimpleGraph.indexedCubeAntipode_injective
       (congrArg Subtype.val h)))
-    (fun w _ ↦ ⟨⟨SimpleGraph.indexedCubeAntipode w.1,
-        (mem_orderComplexAntipodeSimplex_iff (x := SimpleGraph.indexedCubeAntipode w.1)).mpr
-          (by rw [SimpleGraph.indexedCubeAntipode_indexedCubeAntipode]; exact w.2)⟩,
+    (fun w _ ↦ ⟨⟨SimpleGraph.indexedCubeAntipode w.val,
+        (mem_orderComplexAntipodeSimplex_iff (x := SimpleGraph.indexedCubeAntipode w.val)).mpr
+          (by rw [SimpleGraph.indexedCubeAntipode_indexedCubeAntipode]; exact w.property)⟩,
       Finset.mem_attach _ _,
-      Subtype.ext (SimpleGraph.indexedCubeAntipode_indexedCubeAntipode w.1)⟩)
+      Subtype.ext (SimpleGraph.indexedCubeAntipode_indexedCubeAntipode w.val)⟩)
     (fun v _ ↦ ?_)
   dsimp only
   rw [orderComplexAntipodeMap_single]
   refine congrArg (Finsupp.single · (1 : ZMod 2)) ?_
-  have hv_mem : SimpleGraph.indexedCubeAntipode v.1 ∈ σ.1 :=
-    mem_orderComplexAntipodeSimplex_iff.mp v.2
+  have hv_mem : SimpleGraph.indexedCubeAntipode v.val ∈ σ.val :=
+    mem_orderComplexAntipodeSimplex_iff.mp v.property
   have h1 := orderComplexAntipodeSimplex_eraseVertex σ hv_mem
   have h2 : Simplex.eraseVertex (orderComplexAntipodeSimplex σ)
       ((mem_orderComplexAntipodeSimplex_iff
-        (x := SimpleGraph.indexedCubeAntipode (SimpleGraph.indexedCubeAntipode v.1))).mpr
+        (x := SimpleGraph.indexedCubeAntipode (SimpleGraph.indexedCubeAntipode v.val))).mpr
         (by rwa [SimpleGraph.indexedCubeAntipode_indexedCubeAntipode])) =
-      Simplex.eraseVertex (orderComplexAntipodeSimplex σ) v.2 := by
+      Simplex.eraseVertex (orderComplexAntipodeSimplex σ) v.property := by
     apply Subtype.ext
     simp [Simplex.coe_eraseVertex]
   exact (h1.trans h2).symm
@@ -387,21 +392,21 @@ private theorem relWeight_injOn_of_isChain {ι : Type u} {c : Subcube ι} (hc : 
 
 private theorem missing_weight_sdiff_singleton {ι : Type u} {c : Subcube ι} (hc : c.IsFiniteDim)
     {j : ℕ} (hdim : c.dim = j + 1)
-    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts) :
-    ∃ g : ℕ, g < j + 2 ∧ Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset) = {g} := by
+    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts) :
+    ∃ g : ℕ, g < j + 2 ∧ Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset) = {g} := by
   have hτ_mem := τ.mem
   rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
     TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff] at hτ_mem
-  have hW_card : (τ.1.image (relWeight hc.freeFinset)).card = j + 1 := by
+  have hW_card : (τ.val.image (relWeight hc.freeFinset)).card = j + 1 := by
     rw [Finset.card_image_of_injOn (relWeight_injOn_of_isChain hc hτ_mem.2 hτ_sub), τ.card_eq]
-  have hW_sub : τ.1.image (relWeight hc.freeFinset) ⊆ Finset.range (j + 2) := by
+  have hW_sub : τ.val.image (relWeight hc.freeFinset) ⊆ Finset.range (j + 2) := by
     intro m hm
     obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hm
     rw [Finset.mem_range]
     have hle := relWeight_le hc.freeFinset x
     have hFc := hc.card_freeFinset.trans hdim
     omega
-  have hsdiff : (Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset)).card = 1 := by
+  have hsdiff : (Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset)).card = 1 := by
     rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hW_sub, Finset.card_range, hW_card]
     omega
   obtain ⟨g, hg⟩ := Finset.card_eq_one.mp hsdiff
@@ -430,12 +435,12 @@ noncomputable def freudenthalSimplices (c : Subcube ι) (j : ℕ) :
   classical
   exact (((Finset.univ : Finset (ι → Bool)).powerset).subtype
     (fun s ↦ s ∈ cubeOrderComplex ι ∧ s.card = j + 1)).filter
-    fun σ ↦ (σ.1 : Set (ι → Bool)) ⊆ c.verts
+    fun σ ↦ (σ.val : Set (ι → Bool)) ⊆ c.verts
 
 /-- Coercing `freudenthalSimplices c j` to `Set` yields all `j`-simplices contained in `c.verts`. -/
 theorem coe_freudenthalSimplices (c : Subcube ι) (j : ℕ) :
     (freudenthalSimplices c j : Set ((cubeOrderComplex ι).Simplex j)) =
-      {σ | (σ.1 : Set (ι → Bool)) ⊆ c.verts} := by
+      {σ | (σ.val : Set (ι → Bool)) ⊆ c.verts} := by
   classical
   ext σ
   dsimp only [freudenthalSimplices]
@@ -447,7 +452,7 @@ theorem coe_freudenthalSimplices (c : Subcube ι) (j : ℕ) :
 @[simp, grind =]
 theorem mem_freudenthalSimplices_iff {c : Subcube ι} {j : ℕ}
     {σ : (cubeOrderComplex ι).Simplex j} :
-    σ ∈ freudenthalSimplices c j ↔ (σ.1 : Set (ι → Bool)) ⊆ c.verts := by
+    σ ∈ freudenthalSimplices c j ↔ (σ.val : Set (ι → Bool)) ⊆ c.verts := by
   classical
   dsimp only [freudenthalSimplices]
   rw [Finset.mem_filter, Finset.mem_subtype, Finset.mem_powerset]
@@ -562,26 +567,26 @@ private theorem mem_extVerts_iff [Fintype ι] {c : Subcube ι} {τ : Finset (ι 
 
 private theorem relWeight_eq_missing_of_mem_extVerts [Fintype ι] {c : Subcube ι}
     (hc : c.IsFiniteDim) {j : ℕ} (hdim : c.dim = j + 1)
-    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts)
-    {g : ℕ} (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset) = {g})
-    {v : ι → Bool} (hv : v ∈ extVerts c τ.1) :
+    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts)
+    {g : ℕ} (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset) = {g})
+    {v : ι → Bool} (hv : v ∈ extVerts c τ.val) :
     relWeight hc.freeFinset v = g := by
   obtain ⟨hv_verts, hv_not, hv_comp⟩ := mem_extVerts_iff.mp hv
   have hτ_mem := τ.mem
   rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
     TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff] at hτ_mem
-  have hins_chain : IsChain (· ≤ ·) ((insert v τ.1 : Finset (ι → Bool)) : Set (ι → Bool)) := by
+  have hins_chain : IsChain (· ≤ ·) ((insert v τ.val : Finset (ι → Bool)) : Set (ι → Bool)) := by
     rw [Finset.coe_insert]
     exact hτ_mem.2.insert fun x hx _ ↦ hv_comp x hx
-  have hins_sub : ((insert v τ.1 : Finset (ι → Bool)) : Set (ι → Bool)) ⊆ c.verts := by
+  have hins_sub : ((insert v τ.val : Finset (ι → Bool)) : Set (ι → Bool)) ⊆ c.verts := by
     rw [Finset.coe_insert, Set.insert_subset_iff]
     exact ⟨hv_verts, hτ_sub⟩
   have hinj := relWeight_injOn_of_isChain hc hins_chain hins_sub
-  have hw_not : relWeight hc.freeFinset v ∉ τ.1.image (relWeight hc.freeFinset) := by
+  have hw_not : relWeight hc.freeFinset v ∉ τ.val.image (relWeight hc.freeFinset) := by
     rw [Finset.mem_image]
     rintro ⟨x, hx, hweq⟩
     have hveq : x = v := hinj (Finset.mem_coe.mpr (Finset.mem_insert_of_mem hx))
-      (Finset.mem_coe.mpr (Finset.mem_insert_self v τ.1)) hweq
+      (Finset.mem_coe.mpr (Finset.mem_insert_self v τ.val)) hweq
     exact hv_not (hveq ▸ hx)
   have hw_lt : relWeight hc.freeFinset v < j + 2 := by
     have hle := relWeight_le hc.freeFinset v
@@ -593,18 +598,18 @@ private theorem relWeight_eq_missing_of_mem_extVerts [Fintype ι] {c : Subcube �
 
 private theorem card_freudenthalSimplices_filter_subset_eq [Fintype ι] {c : Subcube ι}
     {j : ℕ} (τ : (cubeOrderComplex ι).Simplex j)
-    (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts) :
-    ((freudenthalSimplices c (j + 1)).filter (fun σ ↦ τ.1 ⊆ σ.1)).card =
-      (extVerts c τ.1).card := by
+    (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts) :
+    ((freudenthalSimplices c (j + 1)).filter (fun σ ↦ τ.val ⊆ σ.val)).card =
+      (extVerts c τ.val).card := by
   classical
   symm
   refine Finset.card_bij
-    (fun v hv ↦ (⟨insert v τ.1, by
+    (fun v hv ↦ (⟨insert v τ.val, by
       have hv' := mem_extVerts_iff.mp hv
       have hτ_mem := τ.mem
       rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
         TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff] at hτ_mem ⊢
-      refine ⟨⟨Finset.insert_nonempty v τ.1, ?_⟩, ?_⟩
+      refine ⟨⟨Finset.insert_nonempty v τ.val, ?_⟩, ?_⟩
       · rw [Finset.coe_insert]
         exact hτ_mem.2.insert fun x hx _ ↦ hv'.2.2 x hx
       · rw [Finset.card_insert_of_notMem hv'.2.1, τ.card_eq]⟩ :
@@ -612,19 +617,19 @@ private theorem card_freudenthalSimplices_filter_subset_eq [Fintype ι] {c : Sub
     (fun v hv ↦ by
       have hv' := mem_extVerts_iff.mp hv
       rw [Finset.mem_filter, mem_freudenthalSimplices_iff]
-      have hsub : ((insert v τ.1 : Finset (ι → Bool)) : Set (ι → Bool)) ⊆ c.verts := by
+      have hsub : ((insert v τ.val : Finset (ι → Bool)) : Set (ι → Bool)) ⊆ c.verts := by
         rw [Finset.coe_insert, Set.insert_subset_iff]
         exact ⟨hv'.1, hτ_sub⟩
-      exact ⟨hsub, Finset.subset_insert v τ.1⟩)
+      exact ⟨hsub, Finset.subset_insert v τ.val⟩)
     (fun v₁ hv₁ v₂ _ h ↦ by
       have hv₁' := mem_extVerts_iff.mp hv₁
-      have heq : insert v₁ τ.1 = insert v₂ τ.1 :=
-        congrArg (fun σ : (cubeOrderComplex ι).Simplex (j + 1) ↦ σ.1) h
-      have hmem : v₁ ∈ insert v₂ τ.1 := heq ▸ Finset.mem_insert_self v₁ τ.1
+      have heq : insert v₁ τ.val = insert v₂ τ.val :=
+        congrArg (fun σ : (cubeOrderComplex ι).Simplex (j + 1) ↦ σ.val) h
+      have hmem : v₁ ∈ insert v₂ τ.val := heq ▸ Finset.mem_insert_self v₁ τ.val
       exact (Finset.mem_insert.mp hmem).resolve_right hv₁'.2.1)
     (fun σ hσ ↦ by
       rw [Finset.mem_filter, mem_freudenthalSimplices_iff] at hσ
-      have hsdiff : (σ.1 \ τ.1).card = 1 := by
+      have hsdiff : (σ.val \ τ.val).card = 1 := by
         rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hσ.2, σ.card_eq, τ.card_eq]
         omega
       obtain ⟨v, hv⟩ := Finset.card_eq_one.mp hsdiff
@@ -637,16 +642,16 @@ private theorem card_freudenthalSimplices_filter_subset_eq [Fintype ι] {c : Sub
       ext y
       simp only [Finset.mem_insert]
       refine ⟨fun hy ↦ hy.elim (fun h ↦ h ▸ hv_σ) (fun h ↦ hσ.2 h), fun hy ↦ ?_⟩
-      by_cases hy_τ : y ∈ τ.1
+      by_cases hy_τ : y ∈ τ.val
       · exact Or.inr hy_τ
       · exact Or.inl (Finset.mem_singleton.mp (hv ▸ Finset.mem_sdiff.mpr ⟨hy, hy_τ⟩)))
 
 private theorem mem_of_ne_missing {c : Subcube ι} (hc : c.IsFiniteDim) {j : ℕ}
     {τ : (cubeOrderComplex ι).Simplex j} {g : ℕ}
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset) = {g})
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset) = {g})
     {m : ℕ} (hm_lt : m < j + 2) (hm_ne : m ≠ g) :
-    ∃ x ∈ τ.1, relWeight hc.freeFinset x = m := by
-  have hm_mem : m ∈ τ.1.image (relWeight hc.freeFinset) := by
+    ∃ x ∈ τ.val, relWeight hc.freeFinset x = m := by
+  have hm_mem : m ∈ τ.val.image (relWeight hc.freeFinset) := by
     by_contra hm_not
     have hsub : m ∈ ({g} : Finset ℕ) :=
       hsdiff ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_range.mpr hm_lt, hm_not⟩
@@ -655,10 +660,10 @@ private theorem mem_of_ne_missing {c : Subcube ι} (hc : c.IsFiniteDim) {j : ℕ
 
 private theorem extVerts_eq_lowerVertex_of_missing_zero [Fintype ι] {c : Subcube ι}
     (hc : c.IsFiniteDim) {j : ℕ} (hdim : c.dim = j + 1)
-    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts)
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset) = {0}) :
-    extVerts c τ.1 = {c.lowerVertex} := by
-  have hg0_not : 0 ∉ τ.1.image (relWeight hc.freeFinset) :=
+    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts)
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset) = {0}) :
+    extVerts c τ.val = {c.lowerVertex} := by
+  have hg0_not : 0 ∉ τ.val.image (relWeight hc.freeFinset) :=
     (Finset.mem_sdiff.mp (hsdiff ▸ Finset.mem_singleton_self 0)).2
   ext v
   rw [mem_extVerts_iff, Finset.mem_singleton]
@@ -671,11 +676,11 @@ private theorem extVerts_eq_lowerVertex_of_missing_zero [Fintype ι] {c : Subcub
 
 private theorem extVerts_eq_upperVertex_of_missing_top [Fintype ι] {c : Subcube ι}
     (hc : c.IsFiniteDim) {j : ℕ} (hdim : c.dim = j + 1)
-    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts)
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset) = {j + 1}) :
-    extVerts c τ.1 = {c.upperVertex} := by
+    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts)
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset) = {j + 1}) :
+    extVerts c τ.val = {c.upperVertex} := by
   have hF_card : hc.freeFinset.card = j + 1 := hc.card_freeFinset.trans hdim
-  have hg_not : j + 1 ∉ τ.1.image (relWeight hc.freeFinset) :=
+  have hg_not : j + 1 ∉ τ.val.image (relWeight hc.freeFinset) :=
     (Finset.mem_sdiff.mp (hsdiff ▸ Finset.mem_singleton_self (j + 1))).2
   ext v
   rw [mem_extVerts_iff, Finset.mem_singleton]
@@ -690,14 +695,14 @@ private theorem extVerts_eq_upperVertex_of_missing_top [Fintype ι] {c : Subcube
 
 private theorem mem_extVerts_update_helper [Fintype ι] [DecidableEq ι] {c : Subcube ι}
     (hc : c.IsFiniteDim) {j g : ℕ} {τ : (cubeOrderComplex ι).Simplex j}
-    (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts)
-    (hg_not : g ∉ τ.1.image (relWeight hc.freeFinset))
-    {x_lo x_hi : ι → Bool} (hx_lo_mem : x_lo ∈ τ.1) (hx_hi_mem : x_hi ∈ τ.1)
+    (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts)
+    (hg_not : g ∉ τ.val.image (relWeight hc.freeFinset))
+    {x_lo x_hi : ι → Bool} (hx_lo_mem : x_lo ∈ τ.val) (hx_hi_mem : x_hi ∈ τ.val)
     (hx_lo_w : relWeight hc.freeFinset x_lo = g - 1)
     (hx_hi_w : relWeight hc.freeFinset x_hi = g + 1)
     (hle_lohi : x_lo ≤ x_hi) (hg0 : 0 < g)
     {k : ι} (hkF : k ∈ hc.freeFinset) (hk_hi : x_hi k = true) (hk_not_lo : x_lo k ≠ true) :
-    Function.update x_lo k true ∈ extVerts c τ.1 := by
+    Function.update x_lo k true ∈ extVerts c τ.val := by
   have hτ_mem := τ.mem
   rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex] at hτ_mem
   let v := Function.update x_lo k true
@@ -721,7 +726,7 @@ private theorem mem_extVerts_update_helper [Fintype ι] [DecidableEq ι] {c : Su
     rw [relWeight, hv_filt, Finset.card_insert_of_notMem hk_not_mem]
     change relWeight hc.freeFinset x_lo + 1 = g
     omega
-  have hv_not : v ∉ τ.1 := fun hmem ↦ hg_not (Finset.mem_image.mpr ⟨v, hmem, hv_w⟩)
+  have hv_not : v ∉ τ.val := fun hmem ↦ hg_not (Finset.mem_image.mpr ⟨v, hmem, hv_w⟩)
   refine mem_extVerts_iff.mpr ⟨hv_verts, hv_not, fun x hx ↦ ?_⟩
   have hx_neq : relWeight hc.freeFinset x ≠ g := fun hwg ↦
     hg_not (Finset.mem_image.mpr ⟨x, hx, hwg⟩)
@@ -747,12 +752,12 @@ private theorem mem_extVerts_update_helper [Fintype ι] [DecidableEq ι] {c : Su
 
 private theorem card_extVerts_eq_two_of_missing_pos_lt [Fintype ι] {c : Subcube ι}
     (hc : c.IsFiniteDim) {j : ℕ} (hdim : c.dim = j + 1)
-    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.verts)
+    {τ : (cubeOrderComplex ι).Simplex j} (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.verts)
     {g : ℕ} (hg0 : 0 < g) (hgj : g < j + 1)
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight hc.freeFinset) = {g}) :
-    (extVerts c τ.1).card = 2 := by
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight hc.freeFinset) = {g}) :
+    (extVerts c τ.val).card = 2 := by
   classical
-  have hg_not : g ∉ τ.1.image (relWeight hc.freeFinset) :=
+  have hg_not : g ∉ τ.val.image (relWeight hc.freeFinset) :=
     (Finset.mem_sdiff.mp (hsdiff ▸ Finset.mem_singleton_self g)).2
   have hτ_mem := τ.mem
   rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex] at hτ_mem
@@ -789,7 +794,7 @@ private theorem card_extVerts_eq_two_of_missing_pos_lt [Fintype ι] {c : Subcube
     have h1 := congrFun heq i₁
     simp only [v₁, v₂, Function.update_self, Function.update_of_ne hi_ne] at h1
     exact hi₁_not (Finset.mem_filter.mpr ⟨hi₁_F, h1.symm⟩)
-  have hpair_eq : extVerts c τ.1 = {v₁, v₂} := by
+  have hpair_eq : extVerts c τ.val = {v₁, v₂} := by
     ext v
     rw [Finset.mem_insert, Finset.mem_singleton]
     constructor
@@ -859,19 +864,19 @@ private noncomputable def containingFacets {K : CubicalComplex ι} {j : ℕ}
     Finset ({i : ι // i ∈ c.isFiniteDim.freeFinset} × Bool) := by
   classical
   exact (c.isFiniteDim.freeFinset.attach ×ˢ (Finset.univ : Finset Bool)).filter
-    fun p ↦ (τ : Set (ι → Bool)) ⊆ (c.subcube.facet p.1.1 p.2).verts
+    fun p ↦ (τ : Set (ι → Bool)) ⊆ (c.subcube.facet p.1.val p.2).verts
 
 private theorem mem_containingFacets_iff {K : CubicalComplex ι} {j : ℕ}
     {c : K.DimCell (j + 1)} {τ : Finset (ι → Bool)}
     (hτ_sub : (τ : Set (ι → Bool)) ⊆ c.subcube.verts)
     {p : {i : ι // i ∈ c.isFiniteDim.freeFinset} × Bool} :
-    p ∈ containingFacets c τ ↔ ∀ x ∈ τ, x p.1.1 = p.2 := by
+    p ∈ containingFacets c τ ↔ ∀ x ∈ τ, x p.1.val = p.2 := by
   classical
   rw [containingFacets, Finset.mem_filter]
-  refine ⟨fun h x hx ↦ Subcube.mem_verts_iff.mp (h.2 hx) p.1.1 p.2
+  refine ⟨fun h x hx ↦ Subcube.mem_verts_iff.mp (h.2 hx) p.1.val p.2
       (Subcube.facet_apply_self _ _ _), fun h ↦
     ⟨Finset.mem_product.mpr ⟨Finset.mem_attach _ _, Finset.mem_univ _⟩, fun x hx k b hfb ↦ ?_⟩⟩
-  by_cases hk : k = p.1.1
+  by_cases hk : k = p.1.val
   · subst hk
     rw [Subcube.facet_apply_self, Option.some.injEq] at hfb
     exact hfb ▸ h x hx
@@ -880,10 +885,10 @@ private theorem mem_containingFacets_iff {K : CubicalComplex ι} {j : ℕ}
 
 private theorem containingFacets_card_of_missing_zero {K : CubicalComplex ι} {j : ℕ}
     (c : K.DimCell (j + 1)) {τ : (cubeOrderComplex ι).Simplex j}
-    (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.subcube.verts)
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight c.isFiniteDim.freeFinset) = {0}) :
-    (containingFacets c τ.1).card = 1 := by
-  have hg0_not : 0 ∉ τ.1.image (relWeight c.isFiniteDim.freeFinset) :=
+    (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.subcube.verts)
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight c.isFiniteDim.freeFinset) = {0}) :
+    (containingFacets c τ.val).card = 1 := by
+  have hg0_not : 0 ∉ τ.val.image (relWeight c.isFiniteDim.freeFinset) :=
     (Finset.mem_sdiff.mp (hsdiff ▸ Finset.mem_singleton_self 0)).2
   have hτ_mem := τ.mem
   rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex] at hτ_mem
@@ -896,16 +901,16 @@ private theorem containingFacets_card_of_missing_zero {K : CubicalComplex ι} {j
       (hx_max_w.trans (c.isFiniteDim.card_freeFinset.trans c.dim_coe).symm)
   obtain ⟨i₀, hi₀⟩ := Finset.card_eq_one.mp hx₁_w
   have hi₀_mem := Finset.mem_filter.mp (hi₀ ▸ Finset.mem_singleton_self i₀)
-  have hsingle : containingFacets c τ.1 = {(⟨i₀, hi₀_mem.1⟩, true)} := by
+  have hsingle : containingFacets c τ.val = {(⟨i₀, hi₀_mem.1⟩, true)} := by
     ext p
     rw [mem_containingFacets_iff hτ_sub, Finset.mem_singleton]
     refine ⟨fun hp ↦ ?_, fun h x hx ↦ ?_⟩
     · have hb : p.2 = true := by
         have hmp := hp x_max hx_max_mem
         rwa [hx_max_eq, Subcube.upperVertex_apply,
-          (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.2, eq_comm] at hmp
-      have him : p.1.1 ∈ ({i₀} : Finset ι) :=
-        hi₀ ▸ Finset.mem_filter.mpr ⟨p.1.2, (hp x₁ hx₁_mem).trans hb⟩
+          (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.property, eq_comm] at hmp
+      have him : p.1.val ∈ ({i₀} : Finset ι) :=
+        hi₀ ▸ Finset.mem_filter.mpr ⟨p.1.property, (hp x₁ hx₁_mem).trans hb⟩
       exact Prod.ext (Subtype.ext (Finset.mem_singleton.mp him)) hb
     · rw [h]
       have hx_pos : 0 < relWeight c.isFiniteDim.freeFinset x :=
@@ -920,10 +925,10 @@ private theorem containingFacets_card_of_missing_zero {K : CubicalComplex ι} {j
 
 private theorem containingFacets_card_of_missing_top {K : CubicalComplex ι} {j : ℕ}
     (c : K.DimCell (j + 1)) {τ : (cubeOrderComplex ι).Simplex j}
-    (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.subcube.verts)
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight c.isFiniteDim.freeFinset) = {j + 1}) :
-    (containingFacets c τ.1).card = 1 := by
-  have hgt_not : j + 1 ∉ τ.1.image (relWeight c.isFiniteDim.freeFinset) :=
+    (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.subcube.verts)
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight c.isFiniteDim.freeFinset) = {j + 1}) :
+    (containingFacets c τ.val).card = 1 := by
+  have hgt_not : j + 1 ∉ τ.val.image (relWeight c.isFiniteDim.freeFinset) :=
     (Finset.mem_sdiff.mp (hsdiff ▸ Finset.mem_singleton_self (j + 1))).2
   have hF_card : c.isFiniteDim.freeFinset.card = j + 1 :=
     c.isFiniteDim.card_freeFinset.trans c.dim_coe
@@ -946,16 +951,16 @@ private theorem containingFacets_card_of_missing_top {K : CubicalComplex ι} {j 
     omega
   obtain ⟨i₀, hi₀⟩ := Finset.card_eq_one.mp hfalse_card
   have hi₀_mem := Finset.mem_filter.mp (hi₀ ▸ Finset.mem_singleton_self i₀)
-  have hsingle : containingFacets c τ.1 = {(⟨i₀, hi₀_mem.1⟩, false)} := by
+  have hsingle : containingFacets c τ.val = {(⟨i₀, hi₀_mem.1⟩, false)} := by
     ext p
     rw [mem_containingFacets_iff hτ_sub, Finset.mem_singleton]
     refine ⟨fun hp ↦ ?_, fun h x hx ↦ ?_⟩
     · have hb : p.2 = false := by
         have hmp := hp x_min hx_min_mem
         rwa [hx_min_eq, Subcube.lowerVertex_apply,
-          (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.2, eq_comm] at hmp
-      have him : p.1.1 ∈ ({i₀} : Finset ι) :=
-        hi₀ ▸ Finset.mem_filter.mpr ⟨p.1.2, (hp x_j hx_j_mem).trans hb⟩
+          (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.property, eq_comm] at hmp
+      have him : p.1.val ∈ ({i₀} : Finset ι) :=
+        hi₀ ▸ Finset.mem_filter.mpr ⟨p.1.property, (hp x_j hx_j_mem).trans hb⟩
       exact Prod.ext (Subtype.ext (Finset.mem_singleton.mp him)) hb
     · rw [h]
       have hx_le : relWeight c.isFiniteDim.freeFinset x ≤ j := by
@@ -978,10 +983,10 @@ private theorem containingFacets_card_of_missing_top {K : CubicalComplex ι} {j 
 
 private theorem containingFacets_eq_empty_of_missing_pos_lt {K : CubicalComplex ι}
     {j : ℕ} (c : K.DimCell (j + 1)) {τ : (cubeOrderComplex ι).Simplex j}
-    (hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.subcube.verts)
+    (hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.subcube.verts)
     {g : ℕ} (hg0 : 0 < g) (hgj : g < j + 1)
-    (hsdiff : Finset.range (j + 2) \ τ.1.image (relWeight c.isFiniteDim.freeFinset) = {g}) :
-    containingFacets c τ.1 = ∅ := by
+    (hsdiff : Finset.range (j + 2) \ τ.val.image (relWeight c.isFiniteDim.freeFinset) = {g}) :
+    containingFacets c τ.val = ∅ := by
   obtain ⟨x_min, hx_min_mem, hx_min_w⟩ := mem_of_ne_missing c.isFiniteDim hsdiff
     (m := 0) (by omega) (by omega)
   obtain ⟨x_max, hx_max_mem, hx_max_w⟩ := mem_of_ne_missing c.isFiniteDim hsdiff
@@ -996,9 +1001,11 @@ private theorem containingFacets_eq_empty_of_missing_pos_lt {K : CubicalComplex 
   rw [mem_containingFacets_iff hτ_sub] at hp
   have h0 := hp x_min hx_min_mem
   have h1 := hp x_max hx_max_mem
-  rw [hx_min_eq, Subcube.lowerVertex_apply, (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.2]
+  rw [hx_min_eq, Subcube.lowerVertex_apply,
+      (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.property]
     at h0
-  rw [hx_max_eq, Subcube.upperVertex_apply, (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.2]
+  rw [hx_max_eq, Subcube.upperVertex_apply,
+      (Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.property]
     at h1
   exact Bool.false_ne_true (h0.trans h1.symm)
 
@@ -1006,16 +1013,16 @@ private theorem cubicalBoundary_zmodTwo_single [LinearOrder ι] (K : CubicalComp
     (c : K.DimCell (j + 1)) :
     K.cubicalBoundary (ZMod 2) j (Finsupp.single c 1) =
       ∑ p ∈ c.isFiniteDim.freeFinset.attach ×ˢ (Finset.univ : Finset Bool),
-        Finsupp.single (facetDimCell c p.1.2 p.2) (1 : ZMod 2) := by
+        Finsupp.single (facetDimCell c p.1.property p.2) (1 : ZMod 2) := by
   rw [cubicalBoundary_single, one_smul, cubicalBoundaryCell_def, Finset.sum_product]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hneg : (((-1 : ℤ) ^ coordPos c.isFiniteDim.freeFinset i.1 : ℤ) : ZMod 2) = 1 := by
+  have hneg : (((-1 : ℤ) ^ coordPos c.isFiniteDim.freeFinset i.val : ℤ) : ZMod 2) = 1 := by
     have h1 : ((-1 : ℤ) : ZMod 2) = 1 := by decide
     rw [Int.cast_pow, h1, one_pow]
   ext d
-  simp only [Fintype.sum_bool, Finsupp.coe_add, Pi.add_apply]
-  rw [Finsupp.smul_apply, ← Int.cast_smul_eq_zsmul (ZMod 2), hneg, one_smul,
-    Finsupp.coe_sub, Pi.sub_apply, CharTwo.sub_eq_add]
+  simp only [Fintype.sum_bool, FunLike.coe_add, Pi.add_apply]
+  rw [smul_apply, ← Int.cast_smul_eq_zsmul (ZMod 2), hneg, one_smul,
+    FunLike.coe_sub, Pi.sub_apply, CharTwo.sub_eq_add]
 
 /-- The Freudenthal subdivision map commutes with boundaries over `ZMod 2`:
 `∂_j^{simp} ∘ₗ F_{j + 1} = F_j ∘ₗ ∂_j^{cell}`. -/
@@ -1030,34 +1037,35 @@ theorem zmodTwoBoundary_comp_freudenthalMap [Fintype ι] [LinearOrder ι]
   have hlhs :
       ((cubeOrderComplex ι).zmodTwoBoundary j
           (K.freudenthalMap (j + 1) (Finsupp.single c 1))) τ =
-        (((freudenthalSimplices c.subcube (j + 1)).filter (fun σ ↦ τ.1 ⊆ σ.1)).card : ZMod 2) := by
+        (((freudenthalSimplices c.subcube (j +
+            1)).filter (fun σ ↦ τ.val ⊆ σ.val)).card : ZMod 2) := by
     simp only [freudenthalMap_single, one_smul, freudenthalCell_def, map_sum,
-      PreAbstractSimplicialComplex.zmodTwoBoundary_single, Finsupp.finsetSum_apply]
+      PreAbstractSimplicialComplex.zmodTwoBoundary_single, sum_apply]
     have hsum :
         (∑ σ ∈ freudenthalSimplices c.subcube (j + 1),
             (cubeOrderComplex ι).zmodTwoBoundaryCell σ τ) =
           ∑ σ ∈ freudenthalSimplices c.subcube (j + 1),
-            if τ.1 ⊆ σ.1 then (1 : ZMod 2) else 0 := by
+            if τ.val ⊆ σ.val then (1 : ZMod 2) else 0 := by
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
-      by_cases hsub : τ.1 ⊆ σ.1
+      by_cases hsub : τ.val ⊆ σ.val
       · rw [ite_eq_left hsub, PreAbstractSimplicialComplex.zmodTwoBoundaryCell_apply_of_subset hsub]
       · rw [ite_eq_right hsub,
           PreAbstractSimplicialComplex.zmodTwoBoundaryCell_apply_of_not_subset hsub]
     rw [hsum, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
   have hrhs :
       (K.freudenthalMap j (K.cubicalBoundary (ZMod 2) j (Finsupp.single c 1))) τ =
-        ((containingFacets c τ.1).card : ZMod 2) := by
-    rw [cubicalBoundary_zmodTwo_single, map_sum, Finsupp.finsetSum_apply]
+        ((containingFacets c τ.val).card : ZMod 2) := by
+    rw [cubicalBoundary_zmodTwo_single, map_sum, sum_apply]
     have hterm :
         (∑ p ∈ c.isFiniteDim.freeFinset.attach ×ˢ (Finset.univ : Finset Bool),
-            (K.freudenthalMap j (Finsupp.single (facetDimCell c p.1.2 p.2) 1)) τ) =
+            (K.freudenthalMap j (Finsupp.single (facetDimCell c p.1.property p.2) 1)) τ) =
           ∑ p ∈ c.isFiniteDim.freeFinset.attach ×ˢ (Finset.univ : Finset Bool),
-            if (τ.1 : Set (ι → Bool)) ⊆ (c.subcube.facet p.1.1 p.2).verts then (1 : ZMod 2)
+            if (τ.val : Set (ι → Bool)) ⊆ (c.subcube.facet p.1.val p.2).verts then (1 : ZMod 2)
               else 0 := by
       refine Finset.sum_congr rfl fun p _ ↦ ?_
-      rw [freudenthalMap_single, one_smul, freudenthalCell_def, Finsupp.finsetSum_apply,
+      rw [freudenthalMap_single, one_smul, freudenthalCell_def, sum_apply,
         coe_facetDimCell]
-      by_cases hmem : τ ∈ freudenthalSimplices (c.subcube.facet p.1.1 p.2) j
+      by_cases hmem : τ ∈ freudenthalSimplices (c.subcube.facet p.1.val p.2) j
       · rw [ite_eq_left (mem_freudenthalSimplices_iff.mp hmem), Finset.sum_eq_single τ
           (fun σ _ hne ↦ Finsupp.single_eq_of_ne (Ne.symm hne))
           (fun habs ↦ (habs hmem).elim), Finsupp.single_eq_same]
@@ -1066,7 +1074,7 @@ theorem zmodTwoBoundary_comp_freudenthalMap [Fintype ι] [LinearOrder ι]
     rw [hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
     rfl
   rw [hlhs, hrhs]
-  by_cases hτ_sub : (τ.1 : Set (ι → Bool)) ⊆ c.subcube.verts
+  by_cases hτ_sub : (τ.val : Set (ι → Bool)) ⊆ c.subcube.verts
   · rw [card_freudenthalSimplices_filter_subset_eq τ hτ_sub]
     obtain ⟨g, hg_lt, hsdiff⟩ := missing_weight_sdiff_singleton c.isFiniteDim c.dim_coe hτ_sub
     by_cases hg0 : g = 0
@@ -1084,17 +1092,18 @@ theorem zmodTwoBoundary_comp_freudenthalMap [Fintype ι] [LinearOrder ι]
           containingFacets_eq_empty_of_missing_pos_lt c hτ_sub hg_pos hg_lt' hsdiff,
           Finset.card_empty, Nat.cast_zero]
         decide
-  · have hl_empty : (freudenthalSimplices c.subcube (j + 1)).filter (fun σ ↦ τ.1 ⊆ σ.1) = ∅ := by
+  · have hl_empty : (freudenthalSimplices c.subcube (j + 1)).filter (fun σ ↦ τ.val ⊆ σ.val) =
+      ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro σ hσ
       rw [Finset.mem_filter, mem_freudenthalSimplices_iff] at hσ
       exact hτ_sub ((Finset.coe_subset.mpr hσ.2).trans hσ.1)
-    have hr_empty : containingFacets c τ.1 = ∅ := by
+    have hr_empty : containingFacets c τ.val = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro p hp
       rw [containingFacets, Finset.mem_filter] at hp
-      have hi_free : p.1.1 ∈ c.subcube.freeSet :=
-        Subcube.mem_freeSet_iff.mpr ((Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.2)
+      have hi_free : p.1.val ∈ c.subcube.freeSet :=
+        Subcube.mem_freeSet_iff.mpr ((Subcube.mem_freeFinset_iff c.isFiniteDim).mp p.1.property)
       have hsub := Subcube.le_iff_verts_subset.mp (Subcube.facet_le_of_mem_freeSet hi_free p.2)
       exact hτ_sub (hp.2.trans hsub)
     simp [hl_empty, hr_empty]
@@ -1110,36 +1119,36 @@ variable {ι : Type u}
 noncomputable def simplexChain {j : ℕ} (σ : (cubeOrderComplex ι).Simplex j) :
     List (ι → Bool) := by
   classical
-  let r : {x : ι → Bool // x ∈ σ.1} → {x : ι → Bool // x ∈ σ.1} → Prop :=
+  let r : {x : ι → Bool // x ∈ σ.val} → {x : ι → Bool // x ∈ σ.val} → Prop :=
     fun a b ↦ (a : ι → Bool) ≤ b
-  let _ : IsTrans {x : ι → Bool // x ∈ σ.1} r := ⟨fun _ _ _ ↦ le_trans⟩
+  let _ : IsTrans {x : ι → Bool // x ∈ σ.val} r := ⟨fun _ _ _ ↦ le_trans⟩
   let _ : Std.Antisymm r := ⟨fun _ _ h₁ h₂ ↦ Subtype.ext (le_antisymm h₁ h₂)⟩
   let _ : Std.Total r :=
     ⟨fun a b ↦ TauCeti.AbstractSimplicialComplex.le_or_le_of_mem_orderComplex
-      σ.mem a.2 b.2⟩
-  exact (σ.1.attach.sort r).map Subtype.val
+      σ.mem a.property b.property⟩
+  exact (σ.val.attach.sort r).map Subtype.val
 
 private theorem simplexChain_props {j : ℕ} (σ : (cubeOrderComplex ι).Simplex j) :
     (simplexChain σ).length = j + 1 ∧
       (simplexChain σ).Nodup ∧
-      (∀ x, x ∈ simplexChain σ ↔ x ∈ σ.1) ∧
+      (∀ x, x ∈ simplexChain σ ↔ x ∈ σ.val) ∧
       (simplexChain σ).Pairwise (· < ·) := by
   classical
-  let r : {x : ι → Bool // x ∈ σ.1} → {x : ι → Bool // x ∈ σ.1} → Prop :=
+  let r : {x : ι → Bool // x ∈ σ.val} → {x : ι → Bool // x ∈ σ.val} → Prop :=
     fun a b ↦ (a : ι → Bool) ≤ b
-  let _ : IsTrans {x : ι → Bool // x ∈ σ.1} r := ⟨fun _ _ _ ↦ le_trans⟩
+  let _ : IsTrans {x : ι → Bool // x ∈ σ.val} r := ⟨fun _ _ _ ↦ le_trans⟩
   let _ : Std.Antisymm r := ⟨fun _ _ h₁ h₂ ↦ Subtype.ext (le_antisymm h₁ h₂)⟩
   let _ : Std.Total r :=
     ⟨fun a b ↦ TauCeti.AbstractSimplicialComplex.le_or_le_of_mem_orderComplex
-      σ.mem a.2 b.2⟩
-  have hdef : simplexChain σ = (σ.1.attach.sort r).map Subtype.val := by
+      σ.mem a.property b.property⟩
+  have hdef : simplexChain σ = (σ.val.attach.sort r).map Subtype.val := by
     dsimp [simplexChain]
   have hnodup : (simplexChain σ).Nodup := by
     rw [hdef]
-    exact (Finset.sort_nodup σ.1.attach r).map Subtype.val_injective
+    exact (Finset.sort_nodup σ.val.attach r).map Subtype.val_injective
   have hpw : (simplexChain σ).Pairwise (· ≤ ·) := by
     rw [hdef]
-    exact List.pairwise_map.mpr (Finset.pairwise_sort σ.1.attach r)
+    exact List.pairwise_map.mpr (Finset.pairwise_sort σ.val.attach r)
   refine ⟨?_, hnodup, fun x ↦ ?_, ?_⟩
   · rw [hdef, List.length_map, Finset.length_sort, Finset.card_attach, σ.card_eq]
   · rw [hdef, List.mem_map]
@@ -1161,7 +1170,7 @@ theorem nodup_simplexChain {j : ℕ} (σ : (cubeOrderComplex ι).Simplex j) :
 /-- A vertex belongs to `simplexChain σ` iff it belongs to `σ.1`. -/
 @[simp]
 theorem mem_simplexChain_iff {j : ℕ} {σ : (cubeOrderComplex ι).Simplex j} {x : ι → Bool} :
-    x ∈ simplexChain σ ↔ x ∈ σ.1 :=
+    x ∈ simplexChain σ ↔ x ∈ σ.val :=
   (simplexChain_props σ).2.2.1 x
 
 /-- `simplexChain σ` is pairwise strictly increasing in `ι → Bool`. -/
@@ -1274,7 +1283,7 @@ theorem exists_adj_chain_of_mem_freudenthalSimplices [Fintype ι] {c : Subcube �
     (hc : c.dim = j) {σ : (cubeOrderComplex ι).Simplex j}
     (hσ : σ ∈ freudenthalSimplices c j) :
     ∃ L : List (ι → Bool),
-      L.length = j + 1 ∧ L.Nodup ∧ (∀ x, x ∈ L ↔ x ∈ σ.1) ∧ L.IsChain (· < ·) ∧
+      L.length = j + 1 ∧ L.Nodup ∧ (∀ x, x ∈ L ↔ x ∈ σ.val) ∧ L.IsChain (· < ·) ∧
         ∀ r : ℕ, (hr : r + 1 < L.length) →
           (SimpleGraph.indexedHypercubeGraph ι).Adj (L[r]'(by omega)) (L[r + 1]'hr) :=
   ⟨simplexChain σ, length_simplexChain σ, nodup_simplexChain σ, fun _ ↦ mem_simplexChain_iff,
@@ -1286,7 +1295,7 @@ theorem exists_adj_chain_hypercubeGraph_of_mem_freudenthalSimplices {n j : ℕ}
     {c : Subcube (Fin n)} (hc : c.dim = j) {σ : (cubeOrderComplex (Fin n)).Simplex j}
     (hσ : σ ∈ freudenthalSimplices c j) :
     ∃ L : List (Fin n → Bool),
-      L.length = j + 1 ∧ L.Nodup ∧ (∀ x, x ∈ L ↔ x ∈ σ.1) ∧ L.IsChain (· < ·) ∧
+      L.length = j + 1 ∧ L.Nodup ∧ (∀ x, x ∈ L ↔ x ∈ σ.val) ∧ L.IsChain (· < ·) ∧
         ∀ r : ℕ, (hr : r + 1 < L.length) →
           (SimpleGraph.hypercubeGraph n).Adj (L[r]'(by omega)) (L[r + 1]'hr) :=
   exists_adj_chain_of_mem_freudenthalSimplices hc hσ
@@ -1317,9 +1326,9 @@ theorem freudenthalCell_cube_top_fin_two_ne_zero :
     simp [cTop]
   have heval := congrArg (fun f : (cubeOrderComplex (Fin 2)).ZModTwoChain 2 ↦
     f finTwoChainTwo) hzero
-  rw [freudenthalCell_def, Finsupp.finsetSum_apply, Finset.sum_eq_single finTwoChainTwo
+  rw [freudenthalCell_def, sum_apply, Finset.sum_eq_single finTwoChainTwo
     (fun τ _ hne ↦ Finsupp.single_eq_of_ne (Ne.symm hne))
-    (fun habs ↦ (habs hmem).elim), Finsupp.single_eq_same, Finsupp.coe_zero, Pi.zero_apply]
+    (fun habs ↦ (habs hmem).elim), Finsupp.single_eq_same, FunLike.coe_zero, Pi.zero_apply]
     at heval
   exact (by decide : (1 : ZMod 2) ≠ 0) heval
 
@@ -1362,9 +1371,9 @@ theorem not_adj_chain_of_dim_ne_fin_two :
   refine ⟨σ, hmem, fun hadj ↦ ?_⟩
   have hchain := List.isChain_iff_getElem.mp (isChain_lt_simplexChain σ)
   have hlen : (simplexChain σ).length = 2 := length_simplexChain σ
-  have hm0 : (simplexChain σ)[0]'(by omega) ∈ σ.1 :=
+  have hm0 : (simplexChain σ)[0]'(by omega) ∈ σ.val :=
     mem_simplexChain_iff.mp (List.getElem_mem (by omega))
-  have hm1 : (simplexChain σ)[1]'(by omega) ∈ σ.1 :=
+  have hm1 : (simplexChain σ)[1]'(by omega) ∈ σ.val :=
     mem_simplexChain_iff.mp (List.getElem_mem (by omega))
   have hlt : (simplexChain σ)[0]'(by omega) < (simplexChain σ)[1]'(by omega) :=
     hchain 0 (by omega)

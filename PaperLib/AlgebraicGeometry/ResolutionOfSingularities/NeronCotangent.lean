@@ -232,7 +232,7 @@ theorem cotangent_linearIndep_of_pIndep {k R : Type u} [Field k] [CommRing R] [A
   have hfin_j : ∀ j : Fin r, ∃ S_j : Finset k, (S_j : Set k) ⊆ Λ₀ ∧
       algebraMap k κ (t j) ∈ adjoinPow p κ (algebraMap k κ '' (S_j : Set k)) := fun j ↦ by
     obtain ⟨U, hUsub, hUmem⟩ := mem_adjoinPow_iff_exists_finset.mp (ht_mem j)
-    choose pre hpre_mem hpre_eq using fun u : U ↦ hUsub u.2
+    choose pre hpre_mem hpre_eq using fun u : U ↦ hUsub u.property
     let S_j : Finset k := Finset.univ.image pre
     refine ⟨S_j, ?_, adjoinPow_mono ?_ hUmem⟩
     · rintro x hx
@@ -361,7 +361,7 @@ theorem cotangent_linearIndep_of_pIndep {k R : Type u} [Field k] [CommRing R] [A
       ring
     have hm12 : (maximalIdeal R).toCotangent (m₁ * m₂) = 0 :=
       ((maximalIdeal R).toCotangent_eq_zero (m₁ * m₂)).mpr
-        (by rw [pow_two]; exact Ideal.mul_mem_mul m₁.2 m₂.2)
+        (by rw [pow_two]; exact Ideal.mul_mem_mul m₁.property m₂.property)
     have htc1 : (maximalIdeal R).toCotangent (c₁ • m₂) =
         residue R x₁ • (maximalIdeal R).toCotangent m₂ := by
       rw [← IsLocalRing.toCotangentSpace_apply, ← IsLocalRing.toCotangentSpace_apply,
@@ -715,7 +715,7 @@ theorem exists_pBasis_mvPowerSeries_decomp {k R : Type u} [Field k] [CommRing R]
       e.toRingHom.comp MvPowerSeries.C = s ∧
       (∀ i : Fin D, e (MvPowerSeries.X i) = u i) ∧
       (∀ j : Fin r, algebraMap k R (t j) =
-        s (algebraMap k (ResidueField R) (t j)) + u ⟨j.1, lt_of_lt_of_le j.2 hr⟩) := by
+        s (algebraMap k (ResidueField R) (t j)) + u ⟨j.val, lt_of_lt_of_le j.isLt hr⟩) := by
   classical
   set κ := ResidueField R
   have hp : p.Prime := Fact.out
@@ -773,14 +773,14 @@ theorem exists_pBasis_mvPowerSeries_decomp {k R : Type u} [Field k] [CommRing R]
     by_contra hinf
     obtain ⟨T_f, hT_f_sub, hT_f_card⟩ := (Set.not_finite.mp hinf).exists_subset_card_eq (D + 1)
     let eT : Fin (D + 1) ≃ T_f := (Fintype.equivFinOfCardEq (by simpa using hT_f_card)).symm
-    let t' : Fin (D + 1) → k := fun j ↦ (eT j).1
+    let t' : Fin (D + 1) → k := fun j ↦ (eT j).val
     have ht'_inj : Function.Injective t' := Subtype.val_injective.comp eT.injective
     have hdisj' : Disjoint Λ₀ (Set.range t') := by
       rw [Set.disjoint_left]
       rintro x hx ⟨j, rfl⟩
-      exact (hT_f_sub (eT j).2).2 hx
+      exact (hT_f_sub (eT j).property).2 hx
     have hsub' : Λ₀ ∪ Set.range t' ⊆ Λ := Set.union_subset hΛ₀Λ (by
-      rintro _ ⟨j, rfl⟩; exact (hT_f_sub (eT j).2).1)
+      rintro _ ⟨j, rfl⟩; exact (hT_f_sub (eT j).property).1)
     have hli := cotangent_linearIndep_of_pIndep p hdim hCharκ hΛ₀_pi_κ s hs hs_Λ₀
       t' ht'_inj hdisj' (hΛ_pi.mono hsub') (fun j ↦ hΛ₀_cover (t' j))
     have hfin_cot : Module.finrank κ (CotangentSpace R) = D := by
@@ -793,13 +793,13 @@ theorem exists_pBasis_mvPowerSeries_decomp {k R : Type u} [Field k] [CommRing R]
   let T_fin : Finset k := hT_fin.toFinset
   let r : ℕ := T_fin.card
   let eT : Fin r ≃ T_fin := (Fintype.equivFinOfCardEq (Fintype.card_coe T_fin)).symm
-  let t : Fin r → k := fun j ↦ (eT j).1
+  let t : Fin r → k := fun j ↦ (eT j).val
   have ht_inj : Function.Injective t := Subtype.val_injective.comp eT.injective
   have ht_range : Set.range t = T_set := by
     ext x
     constructor
     · rintro ⟨j, rfl⟩
-      exact hT_fin.mem_toFinset.mp (eT j).2
+      exact hT_fin.mem_toFinset.mp (eT j).property
     · intro hx
       exact ⟨eT.symm ⟨x, hT_fin.mem_toFinset.mpr hx⟩, by simp [t]⟩
   have hdisj : Disjoint Λ₀ (Set.range t) := by
@@ -837,13 +837,13 @@ theorem exists_pBasis_mvPowerSeries_decomp {k R : Type u} [Field k] [CommRing R]
   choose z_lift hz_lift using fun i : Fin (D - r) ↦
     (maximalIdeal R).toCotangent_surjective (bW' i : CotangentSpace R)
   let u : Fin D → R := fun i ↦
-    if h : i.1 < r then algebraMap k R (t ⟨i.1, h⟩) - s (algebraMap k κ (t ⟨i.1, h⟩))
-    else (z_lift ⟨i.1 - r, by omega⟩).1
+    if h : i.val < r then algebraMap k R (t ⟨i.val, h⟩) - s (algebraMap k κ (t ⟨i.val, h⟩))
+    else (z_lift ⟨i.val - r, by omega⟩).val
   have hu_mem : ∀ i : Fin D, u i ∈ maximalIdeal R := fun i ↦ by
     dsimp only [u]
     split_ifs with h
-    · exact hy ⟨i.1, h⟩
-    · exact (z_lift ⟨i.1 - r, by omega⟩).2
+    · exact hy ⟨i.val, h⟩
+    · exact (z_lift ⟨i.val - r, by omega⟩).property
   have hu_span : Ideal.span (Set.range u) = maximalIdeal R := by
     let uSub : Fin D → maximalIdeal R := fun i ↦ ⟨u i, hu_mem i⟩
     have hspan_cot : Submodule.span κ ((maximalIdeal R).toCotangent '' Set.range uSub) = ⊤ := by
@@ -852,26 +852,26 @@ theorem exists_pBasis_mvPowerSeries_decomp {k R : Type u} [Field k] [CommRing R]
       constructor
       · rw [Submodule.span_le]
         rintro _ ⟨j, rfl⟩
-        refine Submodule.subset_span ⟨uSub ⟨j.1, lt_of_lt_of_le j.2 hr⟩, ⟨_, rfl⟩, ?_⟩
+        refine Submodule.subset_span ⟨uSub ⟨j.val, lt_of_lt_of_le j.isLt hr⟩, ⟨_, rfl⟩, ?_⟩
         dsimp only [v, uSub, u]
-        simp [j.2]
+        simp [j.isLt]
       · intro w hw
         have hw_rep := bW'.sum_repr ⟨w, hw⟩
         have hw_val : w = ∑ i : Fin (D - r), (bW'.repr ⟨w, hw⟩ i) • (bW' i : CotangentSpace R) := by
-          have h1 : w = (∑ i : Fin (D - r), (bW'.repr ⟨w, hw⟩ i) • bW' i : W').1 :=
+          have h1 : w = (∑ i : Fin (D - r), (bW'.repr ⟨w, hw⟩ i) • bW' i : W').val :=
             congrArg Subtype.val hw_rep.symm
           simpa only [Submodule.coe_sum, SetLike.val_smul] using h1
         rw [hw_val]
         refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
-        have hlt : ¬ (r + i.1) < r := by omega
-        have hltD : r + i.1 < D := by omega
-        refine Submodule.subset_span ⟨uSub ⟨r + i.1, hltD⟩, ⟨_, rfl⟩, ?_⟩
+        have hlt : ¬ (r + i.val) < r := by omega
+        have hltD : r + i.val < D := by omega
+        refine Submodule.subset_span ⟨uSub ⟨r + i.val, hltD⟩, ⟨_, rfl⟩, ?_⟩
         dsimp only [uSub, u]
         simp only [hlt, ↓reduceDIte]
-        have hsub : r + i.1 - r = i.1 := by omega
-        have hfin : (⟨r + i.1 - r, by omega⟩ : Fin (D - r)) = i := Fin.ext hsub
+        have hsub : r + i.val - r = i.val := by omega
+        have hfin : (⟨r + i.val - r, by omega⟩ : Fin (D - r)) = i := Fin.ext hsub
         exact (congrArg (maximalIdeal R).toCotangent
-          (Subtype.ext (congrArg (fun j ↦ (z_lift j).1) hfin))).trans (hz_lift i)
+          (Subtype.ext (congrArg (fun j ↦ (z_lift j).val) hfin))).trans (hz_lift i)
     have hspan_m : Submodule.span R (Set.range uSub) = ⊤ :=
       IsLocalRing.CotangentSpace.span_image_eq_top_iff.mp hspan_cot
     apply le_antisymm
@@ -890,7 +890,7 @@ theorem exists_pBasis_mvPowerSeries_decomp {k R : Type u} [Field k] [CommRing R]
   refine ⟨hCharκ, Λ₀, r, hr, t, s, u, e, hΛ₀_pi_κ, hΛ₀_cover, ht_inj, hdisj,
     hunion.symm ▸ hΛ_pi, hunion.symm ▸ hΛ_top, hs, hs_Λ₀, hu_span, heC, heX, fun j ↦ ?_⟩
   dsimp only [u]
-  simp only [j.2, ↓reduceDIte]
+  simp only [j.isLt, ↓reduceDIte]
   ring
 
 end CotangentIndependence
@@ -925,10 +925,10 @@ private theorem mvPowerSeries_X_notMem_maximalIdeal_sq {κ : Type u} [Field κ] 
     rw [Finset.mem_antidiagonal] at hpq
     have hsum_i : pq.1 i + pq.2 i = 1 := by
       have := congrArg (fun f : Fin D →₀ ℕ ↦ f i) hpq
-      simpa [Finsupp.add_apply] using this
+      simpa [add_apply] using this
     have hother : ∀ j ≠ i, pq.1 j = 0 ∧ pq.2 j = 0 := fun j hj ↦ by
       have := congrArg (fun f : Fin D →₀ ℕ ↦ f j) hpq
-      simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hj] at this
+      simp only [add_apply, Finsupp.single_eq_of_ne hj] at this
       exact ⟨by omega, by omega⟩
     rcases (show pq.1 i = 0 ∨ pq.2 i = 0 by omega) with h1 | h2
     · have hp1 : pq.1 = 0 := Finsupp.ext fun j ↦ if hj : j = i then hj ▸ h1 else (hother j hj).1
@@ -964,7 +964,7 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
     (heC : e.toRingHom.comp MvPowerSeries.C = s)
     (heX : ∀ i : Fin (d + 1), e (MvPowerSeries.X i) = u i)
     (ht_eq : ∀ j : Fin r, algebraMap k R (t j) =
-      s (algebraMap k (ResidueField R) (t j)) + u ⟨j.1, lt_trans j.2 hr_lt⟩) :
+      s (algebraMap k (ResidueField R) (t j)) + u ⟨j.val, lt_trans j.isLt hr_lt⟩) :
     HasSmoothFactorization k R := by
   classical
   set κ := ResidueField R
@@ -1003,7 +1003,7 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
   let Φ : FrobBase k[X] p ⊗[k[X]] R →+* MvPowerSeries (Fin (d + 1)) κ :=
     e.symm.toRingHom.comp (relativeFrobenius k[X] R p)
   let K' : Subfield κ := adjoinPow p κ (algebraMap k κ '' Λ₀)
-  let S_idx : Finset (Fin (d + 1)) := Finset.univ.filter fun i ↦ i.1 < r ∨ i.1 = d
+  let S_idx : Finset (Fin (d + 1)) := Finset.univ.filter fun i ↦ i.val < r ∨ i.val = d
   have hΦ_tmul (f : k[X]) (g : R) :
       Φ (⟨f⟩ ⊗ₜ[k[X]] g) = e.symm (Polynomial.aeval x f) * (e.symm g) ^ p := by
     change e.symm (relativeFrobenius k[X] R p (⟨f⟩ ⊗ₜ[k[X]] g)) = _
@@ -1019,7 +1019,8 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
     rw [← hs_Λ₀ a ha, he_C]
   have he_t (j : Fin r) :
       e.symm (algebraMap k R (t j)) =
-        MvPowerSeries.C (algebraMap k κ (t j)) + MvPowerSeries.X ⟨j.1, lt_trans j.2 hr_lt⟩ := by
+        MvPowerSeries.C (algebraMap k κ (t j)) +
+            MvPowerSeries.X ⟨j.val, lt_trans j.isLt hr_lt⟩ := by
     rw [ht_eq j, map_add, he_C, he_X]
   -- Range of `Φ`.
   have hΦ_range : Set.range Φ =
@@ -1083,8 +1084,8 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
               rw [he_t j]
               refine add_mem
                 (Subring.subset_closure (Or.inl (Or.inl ⟨_, hΛ₀_cover (t j), rfl⟩)))
-                (Subring.subset_closure (Or.inr ⟨⟨j.1, lt_trans j.2 hr_lt⟩, ?_, rfl⟩))
-              exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl j.2⟩)
+                (Subring.subset_closure (Or.inr ⟨⟨j.val, lt_trans j.isLt hr_lt⟩, ?_, rfl⟩))
+              exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl j.isLt⟩)
         intro c
         exact hle (hΛ_top.symm ▸ trivial)
       rintro _ ⟨z, rfl⟩
@@ -1128,8 +1129,8 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
         rw [show (1 : FrobBase k[X] p) = ⟨1⟩ from rfl, hΦ_tmul, map_one, map_one, one_mul,
           RingEquiv.symm_apply_apply]
       · rcases (Finset.mem_filter.mp (Finset.mem_coe.mp hi)).2 with hir | hid
-        · let j : Fin r := ⟨i.1, hir⟩
-          have hi_eq : (⟨j.1, lt_trans j.2 hr_lt⟩ : Fin (d + 1)) = i := Fin.ext rfl
+        · let j : Fin r := ⟨i.val, hir⟩
+          have hi_eq : (⟨j.val, lt_trans j.isLt hr_lt⟩ : Fin (d + 1)) = i := Fin.ext rfl
           have hX_eq : MvPowerSeries.X i =
               e.symm (algebraMap k R (t j)) - MvPowerSeries.C (algebraMap k κ (t j)) := by
             rw [he_t j, hi_eq, add_sub_cancel_left]
@@ -1157,18 +1158,18 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
     have hrep_z : ∃ U₀ : Finset k, (U₀ : Set k) ⊆ Λ₀ ∧
         ∃ g : (U₀ → Fin p) → (S_idx → Fin p) → R,
           z = ∑ α : U₀ → Fin p, ∑ β : S_idx → Fin p,
-            (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-              ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) := by
+            (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+              ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) := by
       -- First reduce any single tensor `⟨C c * X ^ n⟩ ⊗ₜ g₀` to a representation over some `U₀`.
       have hrep_mono (c : k) (n : ℕ) (g₀ : R) :
           ∃ U₀ : Finset k, (U₀ : Set k) ⊆ Λ₀ ∧
             ∃ g : (U₀ → Fin p) → (S_idx → Fin p) → R,
               (⟨Polynomial.C c * Polynomial.X ^ n⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] g₀ =
                 ∑ α : U₀ → Fin p, ∑ β : S_idx → Fin p,
-                  (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-                    ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                      else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) := by
+                  (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+                    ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                      else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) := by
         have hc_mem : c ∈ adjoinPow p k (Λ₀ ∪ Set.range t) := hΛ_top.symm ▸ trivial
         obtain ⟨W_f, hW_sub, hcW⟩ := mem_adjoinPow_iff_exists_finset.mp hc_mem
         let U₀ : Finset k := W_f.filter fun a ↦ a ∈ Λ₀
@@ -1185,20 +1186,21 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
           obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp haT
           exact Set.disjoint_left.mp hdisj (hU₀_sub haU) ⟨j, rfl⟩
         let eUT : ↥(U₀ ∪ T_f) ≃ ↥U₀ ⊕ Fin r :=
-          { toFun := fun w ↦ if hw : w.1 ∈ U₀ then Sum.inl ⟨w.1, hw⟩
-              else Sum.inr (Finset.mem_image.mp ((Finset.mem_union.mp w.2).resolve_left hw)).choose
+          { toFun := fun w ↦ if hw : w.val ∈ U₀ then Sum.inl ⟨w.val, hw⟩
+              else Sum.inr (Finset.mem_image.mp
+                  ((Finset.mem_union.mp w.property).resolve_left hw)).choose
             invFun := fun s ↦ match s with
-              | Sum.inl u => ⟨u.1, Finset.mem_union_left _ u.2⟩
+              | Sum.inl u => ⟨u.val, Finset.mem_union_left _ u.property⟩
               | Sum.inr j => ⟨t j, Finset.mem_union_right _ (htT j)⟩
             left_inv := fun w ↦ by
-              by_cases hw : w.1 ∈ U₀
+              by_cases hw : w.val ∈ U₀
               · simp only [hw, ↓reduceDIte]
               · simp only [hw, ↓reduceDIte]
                 exact Subtype.ext (Finset.mem_image.mp
-                  ((Finset.mem_union.mp w.2).resolve_left hw)).choose_spec.2
+                  ((Finset.mem_union.mp w.property).resolve_left hw)).choose_spec.2
             right_inv := fun s ↦ by
               cases s with
-              | inl u => simp [u.2]
+              | inl u => simp [u.property]
               | inr j =>
                 have hnot : t j ∉ U₀ := fun h ↦ Finset.disjoint_left.mp hdisj_UT h (htT j)
                 simp only [hnot, ↓reduceDIte]
@@ -1206,20 +1208,20 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
                   (Finset.mem_union_right U₀ (htT j))).resolve_left hnot)).choose_spec.2) }
         -- Split `S_idx` into `i.1 < r` (corresponding to `Fin r`) and `i = i_d`.
         let eS : ↥S_idx ≃ Option (Fin r) :=
-          { toFun := fun i ↦ if hi : i.1.1 < r then some ⟨i.1.1, hi⟩ else none
+          { toFun := fun i ↦ if hi : i.val.val < r then some ⟨i.val.val, hi⟩ else none
             invFun := fun o ↦ match o with
-              | some j => ⟨⟨j.1, lt_trans j.2 hr_lt⟩,
-                  Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl j.2⟩⟩
+              | some j => ⟨⟨j.val, lt_trans j.isLt hr_lt⟩,
+                  Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl j.isLt⟩⟩
               | none => ⟨i_d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr rfl⟩⟩
             left_inv := fun i ↦ by
-              by_cases hi : i.1.1 < r
+              by_cases hi : i.val.val < r
               · simp only [hi, ↓reduceDIte]
               · simp only [hi, ↓reduceDIte]
-                have hid : i.1.1 = d := (Finset.mem_filter.mp i.2).2.resolve_left hi
+                have hid : i.val.val = d := (Finset.mem_filter.mp i.property).2.resolve_left hi
                 exact Subtype.ext (Fin.ext hid.symm)
             right_inv := fun o ↦ by
               cases o with
-              | some j => simp [j.2]
+              | some j => simp [j.isLt]
               | none =>
                 have hnot : ¬ d < r := by omega
                 simp [i_d, hnot] }
@@ -1240,8 +1242,8 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
           else 0, ?_⟩
         -- Rewrite LHS using `n = p * qn + rn` and `hc_eq`.
         have hX_split : Polynomial.C c * Polynomial.X ^ n =
-            (Polynomial.C c * Polynomial.X ^ rn.1) * (Polynomial.X ^ qn) ^ p := by
-          rw [← pow_mul, mul_comm qn p, mul_assoc, ← pow_add, add_comm rn.1, Nat.div_add_mod]
+            (Polynomial.C c * Polynomial.X ^ rn.val) * (Polynomial.X ^ qn) ^ p := by
+          rw [← pow_mul, mul_comm qn p, mul_assoc, ← pow_add, add_comm rn.val, Nat.div_add_mod]
         rw [hX_split, hsmul_frob, Polynomial.aeval_X_pow, hc_eq, map_sum, Finset.sum_mul]
         have hsum_tmul : ∀ (f : (↥(U₀ ∪ T_f) → Fin p) → k[X]) (y : R),
             (⟨∑ i, f i⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] y =
@@ -1257,18 +1259,18 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         -- Collapse the RHS sum over `β` to those of the form `βOf γ`.
         have hrhs : ∑ β : S_idx → Fin p,
-            (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-              ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]]
+            (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+              ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]]
             (if hβ : ∃ γ : Fin r → Fin p, βOf γ = β then
               algebraMap k R (c_coef (fun w ↦ match eUT w with
                 | Sum.inl u => α u
                 | Sum.inr j => hβ.choose j)) * (x ^ qn * g₀)
             else 0) =
           ∑ γ : Fin r → Fin p,
-            (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-              ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                else Polynomial.X) ^ (βOf γ i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]]
+            (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+              ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                else Polynomial.X) ^ (βOf γ i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]]
             (algebraMap k R (c_coef (ePair.symm (α, γ))) * (x ^ qn * g₀)) := by
           rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image βOf))]
           · rw [Finset.sum_image (fun _ _ _ _ h ↦ hβOf_inj h)]
@@ -1286,8 +1288,8 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
             simp [hnot]
         rw [hrhs]
         refine Finset.sum_congr rfl fun γ _ ↦ ?_
-        have hprod_UT : ∏ w : ↥(U₀ ∪ T_f), (w : k) ^ (ePair.symm (α, γ) w).1 =
-            (∏ u : U₀, (u : k) ^ (α u).1) * (∏ j : Fin r, (t j) ^ (γ j).1) := by
+        have hprod_UT : ∏ w : ↥(U₀ ∪ T_f), (w : k) ^ (ePair.symm (α, γ) w).val =
+            (∏ u : U₀, (u : k) ^ (α u).val) * (∏ j : Fin r, (t j) ^ (γ j).val) := by
           rw [← Equiv.prod_comp eUT.symm, Fintype.prod_sum_type]
           congr 1
           · refine Finset.prod_congr rfl fun u _ ↦ ?_
@@ -1298,22 +1300,22 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
             have h1 : ePair.symm (α, γ) (eUT.symm (Sum.inr j)) = γ j := by simp [ePair]
             rw [h1]
             rfl
-        have hprod_S : ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-              else Polynomial.X) ^ (βOf γ i).1 =
-            Polynomial.C (∏ j : Fin r, (t j) ^ (γ j).1) * Polynomial.X ^ rn.1 := by
+        have hprod_S : ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+              else Polynomial.X) ^ (βOf γ i).val =
+            Polynomial.C (∏ j : Fin r, (t j) ^ (γ j).val) * Polynomial.X ^ rn.val := by
           rw [← Equiv.prod_comp eS.symm, Fintype.prod_option, mul_comm]
           congr 1
           · rw [map_prod]
             refine Finset.prod_congr rfl fun j _ ↦ ?_
-            simp [eS, βOf, j.2]
+            simp [eS, βOf, j.isLt]
           · have hnot : ¬ d < r := by omega
             simp [eS, βOf, i_d, hnot]
         rw [hprod_UT, hprod_S, map_mul, map_mul, map_pow]
         have hrearr : (Polynomial.C (c_coef (ePair.symm (α, γ))) ^ p *
-            (Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-              Polynomial.C (∏ j : Fin r, (t j) ^ (γ j).1))) * Polynomial.X ^ rn.1 =
-          (Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-            (Polynomial.C (∏ j : Fin r, (t j) ^ (γ j).1) * Polynomial.X ^ rn.1)) *
+            (Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+              Polynomial.C (∏ j : Fin r, (t j) ^ (γ j).val))) * Polynomial.X ^ rn.val =
+          (Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+            (Polynomial.C (∏ j : Fin r, (t j) ^ (γ j).val) * Polynomial.X ^ rn.val)) *
             (Polynomial.C (c_coef (ePair.symm (α, γ)))) ^ p := by ring
         rw [hrearr, hsmul_frob, Polynomial.aeval_C]
       -- Combine representations when enlarging `U₀ ⊆ U₁`.
@@ -1321,19 +1323,19 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
           (g : (U₀ → Fin p) → (S_idx → Fin p) → R),
           ∃ g' : (U₁ → Fin p) → (S_idx → Fin p) → R,
             ∑ α : U₀ → Fin p, ∑ β : S_idx → Fin p,
-              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-                ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                  else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) =
+              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+                ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                  else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) =
             ∑ α : U₁ → Fin p, ∑ β : S_idx → Fin p,
-              (⟨Polynomial.C (∏ u : U₁, (u : k) ^ (α u).1) *
-                ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                  else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g' α β) := by
+              (⟨Polynomial.C (∏ u : U₁, (u : k) ^ (α u).val) *
+                ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                  else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g' α β) := by
         intro U₀ U₁ hsub g
         let extα (α : U₀ → Fin p) : U₁ → Fin p := fun u ↦
-          if hu : u.1 ∈ U₀ then α ⟨u.1, hu⟩ else ⟨0, hp.pos⟩
+          if hu : u.val ∈ U₀ then α ⟨u.val, hu⟩ else ⟨0, hp.pos⟩
         have hextα_inj : Function.Injective extα := fun α₁ α₂ h ↦ funext fun u ↦ by
-          have := congrFun h ⟨u.1, hsub u.2⟩
-          simpa only [extα, u.2, ↓reduceDIte] using this
+          have := congrFun h ⟨u.val, hsub u.property⟩
+          simpa only [extα, u.property, ↓reduceDIte] using this
         refine ⟨fun α β ↦ if hα : ∃ α₀, extα α₀ = α then g hα.choose β else 0, ?_⟩
         symm
         rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image extα))]
@@ -1344,16 +1346,16 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
           simp only [hex, ↓reduceDIte, hextα_inj hex.choose_spec]
           congr 2
           -- `∏ u : U₁, u ^ (extα α u) = ∏ u : U₀, u ^ (α u)`.
-          have hprod_eq : ∏ u : U₁, (u : k) ^ (extα α u).1 = ∏ u : U₀, (u : k) ^ (α u).1 := by
+          have hprod_eq : ∏ u : U₁, (u : k) ^ (extα α u).val = ∏ u : U₀, (u : k) ^ (α u).val := by
             rw [← Finset.prod_subset (Finset.subset_univ
-              (Finset.univ.image (fun u : U₀ ↦ (⟨u.1, hsub u.2⟩ : U₁))))]
-            · rw [Finset.prod_image (f := fun u : U₁ ↦ (u : k) ^ (extα α u).1)
-                (g := fun u : U₀ ↦ (⟨u.1, hsub u.2⟩ : U₁))
+              (Finset.univ.image (fun u : U₀ ↦ (⟨u.val, hsub u.property⟩ : U₁))))]
+            · rw [Finset.prod_image (f := fun u : U₁ ↦ (u : k) ^ (extα α u).val)
+                (g := fun u : U₀ ↦ (⟨u.val, hsub u.property⟩ : U₁))
                 (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : U₁ → k) h))]
-              refine Finset.prod_congr rfl fun u _ ↦ by simp [extα, u.2]
+              refine Finset.prod_congr rfl fun u _ ↦ by simp [extα, u.property]
             · intro u _ hu_not
-              have hnot : u.1 ∉ U₀ := fun h ↦ hu_not
-                (Finset.mem_image.mpr ⟨⟨u.1, h⟩, Finset.mem_univ _, rfl⟩)
+              have hnot : u.val ∉ U₀ := fun h ↦ hu_not
+                (Finset.mem_image.mpr ⟨⟨u.val, h⟩, Finset.mem_univ _, rfl⟩)
               simp [extα, hnot]
           rw [hprod_eq]
         · intro α _ hα_not
@@ -1365,19 +1367,19 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
       have hrep_add : ∀ {z₁ z₂ : FrobBase k[X] p ⊗[k[X]] R},
           (∃ U₀ : Finset k, (U₀ : Set k) ⊆ Λ₀ ∧ ∃ g : (U₀ → Fin p) → (S_idx → Fin p) → R,
             z₁ = ∑ α : U₀ → Fin p, ∑ β : S_idx → Fin p,
-              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-                ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                  else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β)) →
+              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+                ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                  else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β)) →
           (∃ U₀ : Finset k, (U₀ : Set k) ⊆ Λ₀ ∧ ∃ g : (U₀ → Fin p) → (S_idx → Fin p) → R,
             z₂ = ∑ α : U₀ → Fin p, ∑ β : S_idx → Fin p,
-              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-                ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                  else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β)) →
+              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+                ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                  else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β)) →
           ∃ U₀ : Finset k, (U₀ : Set k) ⊆ Λ₀ ∧ ∃ g : (U₀ → Fin p) → (S_idx → Fin p) → R,
             z₁ + z₂ = ∑ α : U₀ → Fin p, ∑ β : S_idx → Fin p,
-              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).1) *
-                ∏ i : S_idx, (if hi : i.1 < r then Polynomial.C (t ⟨i.1, hi⟩)
-                  else Polynomial.X) ^ (β i).1⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) := by
+              (⟨Polynomial.C (∏ u : U₀, (u : k) ^ (α u).val) *
+                ∏ i : S_idx, (if hi : i.val < r then Polynomial.C (t ⟨i.val, hi⟩)
+                  else Polynomial.X) ^ (β i).val⟩ : FrobBase k[X] p) ⊗ₜ[k[X]] (g α β) := by
         rintro z₁ z₂ ⟨U₁, hU₁, g₁, rfl⟩ ⟨U₂, hU₂, g₂, rfl⟩
         obtain ⟨g₁', hg₁'⟩ := hweaken (Finset.subset_union_left (s₂ := U₂)) g₁
         obtain ⟨g₂', hg₂'⟩ := hweaken (Finset.subset_union_right (s₁ := U₁)) g₂
@@ -1412,18 +1414,19 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
         exact Set.image_mono hU₀_sub
       exact hΛ₀_pi.mono hU_sub
     let eU : ↥U₀ ≃ ↥U :=
-      { toFun := fun u ↦ ⟨algebraMap k κ u.1, Finset.mem_image.mpr ⟨u.1, u.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨(Finset.mem_image.mp y.2).choose,
-          (Finset.mem_image.mp y.2).choose_spec.1⟩
+      { toFun := fun u ↦ ⟨algebraMap k κ u.val, Finset.mem_image.mpr ⟨u.val, u.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨(Finset.mem_image.mp y.property).choose,
+          (Finset.mem_image.mp y.property).choose_spec.1⟩
         left_inv := fun u ↦ Subtype.ext ((algebraMap k κ).injective
-          (Finset.mem_image.mp (Finset.mem_image.mpr ⟨u.1, u.2, rfl⟩)).choose_spec.2)
-        right_inv := fun y ↦ Subtype.ext (Finset.mem_image.mp y.2).choose_spec.2 }
-    let aS : S_idx → κ := fun i ↦ if hi : i.1.1 < r then algebraMap k κ (t ⟨i.1.1, hi⟩) else 0
+          (Finset.mem_image.mp (Finset.mem_image.mpr ⟨u.val, u.property, rfl⟩)).choose_spec.2)
+        right_inv := fun y ↦ Subtype.ext (Finset.mem_image.mp y.property).choose_spec.2 }
+    let aS : S_idx → κ :=
+        fun i ↦ if hi : i.val.val < r then algebraMap k κ (t ⟨i.val.val, hi⟩) else 0
     let hS : (U → Fin p) → (S_idx → Fin p) → MvPowerSeries (Fin (d + 1)) κ :=
       fun α β ↦ e.symm (g (fun u ↦ α (eU u)) β)
     have hsum_zero : ∑ α : U → Fin p, ∑ β : S_idx → Fin p,
-        (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1)) *
-        (∏ i : S_idx, (MvPowerSeries.C (aS i) + MvPowerSeries.X i.1) ^ (β i).1) *
+        (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val)) *
+        (∏ i : S_idx, (MvPowerSeries.C (aS i) + MvPowerSeries.X i.val) ^ (β i).val) *
         (hS α β) ^ p = 0 := by
       rw [← hz, map_sum]
       let eα : (U₀ → Fin p) ≃ (U → Fin p) := Equiv.arrowCongr eU (Equiv.refl _)
@@ -1432,22 +1435,22 @@ theorem hasSmoothFactorization_charP_caseI (d : ℕ)
       rw [map_sum]
       refine Finset.sum_congr rfl fun β _ ↦ ?_
       rw [hΦ_tmul, map_mul, map_mul, Polynomial.aeval_C]
-      have hU_prod : MvPowerSeries.C (∏ u : U, (u : κ) ^ (eα α u).1) =
-          ∏ u : U₀, e.symm (algebraMap k R u.1) ^ (α u).1 := by
+      have hU_prod : MvPowerSeries.C (∏ u : U, (u : κ) ^ (eα α u).val) =
+          ∏ u : U₀, e.symm (algebraMap k R u.val) ^ (α u).val := by
         rw [map_prod, ← Equiv.prod_comp eU]
         refine Finset.prod_congr rfl fun u _ ↦ ?_
-        rw [he_Λ₀ u.1 (hU₀_sub u.2), map_pow]
+        rw [he_Λ₀ u.val (hU₀_sub u.property), map_pow]
         simp only [eα, Equiv.arrowCongr_apply, Function.comp_apply, Equiv.refl_apply,
           Equiv.symm_apply_apply]
         rfl
-      have hS_prod : ∏ i : S_idx, (MvPowerSeries.C (aS i) + MvPowerSeries.X i.1) ^ (β i).1 =
-          ∏ i : S_idx, (e.symm (Polynomial.aeval x (if hi : i.1.1 < r then
-            Polynomial.C (t ⟨i.1.1, hi⟩) else Polynomial.X))) ^ (β i).1 := by
+      have hS_prod : ∏ i : S_idx, (MvPowerSeries.C (aS i) + MvPowerSeries.X i.val) ^ (β i).val =
+          ∏ i : S_idx, (e.symm (Polynomial.aeval x (if hi : i.val.val < r then
+            Polynomial.C (t ⟨i.val.val, hi⟩) else Polynomial.X))) ^ (β i).val := by
         refine Finset.prod_congr rfl fun i _ ↦ ?_
-        by_cases hi : i.1.1 < r
+        by_cases hi : i.val.val < r
         · simp only [aS, hi, ↓reduceDIte, Polynomial.aeval_C]
-          rw [he_t ⟨i.1.1, hi⟩]
-        · have hid : i.1 = i_d := Fin.ext ((Finset.mem_filter.mp i.2).2.resolve_left hi)
+          rw [he_t ⟨i.val.val, hi⟩]
+        · have hid : i.val = i_d := Fin.ext ((Finset.mem_filter.mp i.property).2.resolve_left hi)
           simp only [aS, hi, ↓reduceDIte, map_zero, zero_add, Polynomial.aeval_X]
           rw [hid, he_X i_d]
       have hh_eq : hS (eα α) β = e.symm (g α β) := by

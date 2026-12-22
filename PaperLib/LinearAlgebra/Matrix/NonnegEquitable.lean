@@ -59,6 +59,11 @@ polynomial lemmas:
 - `Matrix.IsEquitablePartition.perronRoot_eq`
 - `Matrix.exists_not_isSymm_isEquitablePartition_perronRoot_eq`
 - `Matrix.exists_not_surjective_isEquitablePartition_perronRoot_ne`
+
+## References
+
+* Yen-Jen Cheng, Louis Kao, Chih-Wen Weng, *Sharp bounds of the $A_\alpha$-spectral radii of
+  mixed trees*, arXiv:2112.01721 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

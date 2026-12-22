@@ -39,6 +39,12 @@ defines its horizontal reflection involution.
   torsion-freeness, and homotopy/homeomorphism non-equivalence with `S¹ × S¹` and `ℝP²`.
 * `TauCeti.KleinBottle.horizontalReflect`, `TauCeti.KleinBottle.horizontalReflect_apply_mk`:
   involutive horizontal reflection on `KleinBottle`.
+
+## References
+
+* Ryan A. Robinett, Lorenzo Orecchia, Samantha J. Riesenfeld, *Manifold learning and
+  optimization using tangent space proxies*, arXiv:2501.12678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -156,8 +162,8 @@ private lemma monodromyAut_circleInv_eq :
       (FundamentalGroup.homeomorphMulEquiv circleInvHomeomorph 1
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk p))) =
       FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk q) := by
-    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_apply,
-      FundamentalGroup.fundamentalGroupMulEquivOfPath_apply]
+    rw [FundamentalGroup.fundamentalGroupMulEquivOfPath_apply,
+      FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_apply]
     apply CategoryTheory.End.ext
     change Path.Homotopic.Quotient.trans (Path.Homotopic.Quotient.mk basepointPath).symm
         (Path.Homotopic.Quotient.trans

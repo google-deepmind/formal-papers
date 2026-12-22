@@ -37,6 +37,12 @@ $x^2 + D y^2 = z^2$ (and normalized Pythagorean triples when $D = 1$).
 * `QuadraticAlgebra.equivNormalizedPellSolutionsOfDenom`,
   `QuadraticAlgebra.equivNormalizedPythagTriplesOfDenom`: explicit bijections between positive
   representatives and normalized solutions of denominator $c$.
+
+## References
+
+* Thomas Jaklitsch, Thomas C. Martinez, Steven J. Miller, Sagnik Mukherjee, *Class Numbers and
+  Pell's Equation $x^2 + 105y^2 = z^2$*, arXiv:2203.16709 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -784,26 +790,27 @@ def equivNormalizedPellSolutionsOfDenom {D c : ℕ} (hD : 0 < D) :
         0 < reducedRe (z : QuadraticAlgebra ℚ (-(D : ℚ)) 0) ∧
         0 < reducedIm (z : QuadraticAlgebra ℚ (-(D : ℚ)) 0) } ≃
       normalizedPellSolutions D c where
-  toFun z := ⟨((reducedRe (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs,
-      (reducedIm (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs), by
+  toFun z := ⟨((reducedRe (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs,
+      (reducedIm (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs), by
     rw [mem_normalizedPellSolutions hD]
-    have hsol := isNormalizedPellSolution_pellTripleOfNormOne z.2.2.1.ne' z.2.2.2.ne'
-    simpa [pellTripleOfNormOne_def, z.2.1] using hsol⟩
-  invFun p := ⟨ofPellSolution D p.1.1 p.1.2 c ((mem_normalizedPellSolutions hD).mp p.2), by
-    have hsol := (mem_normalizedPellSolutions hD).mp p.2
+    have hsol := isNormalizedPellSolution_pellTripleOfNormOne z.property.2.1.ne' z.property.2.2.ne'
+    simpa [pellTripleOfNormOne_def, z.property.1] using hsol⟩
+  invFun p := ⟨ofPellSolution D p.val.1 p.val.2 c ((mem_normalizedPellSolutions hD).mp p.property),
+    by
+    have hsol := (mem_normalizedPellSolutions hD).mp p.property
     simp [hsol.1, hsol.2.1]⟩
   left_inv z := by
     ext1; apply Subtype.ext
-    have hre : ((reducedRe (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs : ℚ) =
-        (reducedRe (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0) : ℚ) := by
-      rw [← Int.cast_natCast, Int.natAbs_of_nonneg z.2.2.1.le]
-    have him : ((reducedIm (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs : ℚ) =
-        (reducedIm (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0) : ℚ) := by
-      rw [← Int.cast_natCast, Int.natAbs_of_nonneg z.2.2.2.le]
-    conv_rhs => rw [eq_mk_reduced (z.1 : QuadraticAlgebra ℚ (-(D : ℚ)) 0)]
+    have hre : ((reducedRe (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs : ℚ) =
+        (reducedRe (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0) : ℚ) := by
+      rw [← Int.cast_natCast, Int.natAbs_of_nonneg z.property.2.1.le]
+    have him : ((reducedIm (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0)).natAbs : ℚ) =
+        (reducedIm (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0) : ℚ) := by
+      rw [← Int.cast_natCast, Int.natAbs_of_nonneg z.property.2.2.le]
+    conv_rhs => rw [eq_mk_reduced (z.val : QuadraticAlgebra ℚ (-(D : ℚ)) 0)]
     apply QuadraticAlgebra.ext
-    · rw [re_ofPellSolution]; dsimp only; rw [hre, z.2.1]
-    · rw [im_ofPellSolution]; dsimp only; rw [him, z.2.1]
+    · rw [re_ofPellSolution]; dsimp only; rw [hre, z.property.1]
+    · rw [im_ofPellSolution]; dsimp only; rw [him, z.property.1]
   right_inv p := by ext <;> simp
 
 /-- Explicit bijection between second-octant norm-one points of denominator `c` (`0 < x ≤ y`)
@@ -815,34 +822,36 @@ def equivNormalizedPythagTriplesOfDenom {c : ℕ} :
         reducedRe (z : QuadraticAlgebra ℚ (-1 : ℚ) 0) ≤
           reducedIm (z : QuadraticAlgebra ℚ (-1 : ℚ) 0) } ≃
       normalizedPythagTriples c where
-  toFun z := ⟨((reducedRe (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs,
-      (reducedIm (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs), by
+  toFun z := ⟨((reducedRe (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs,
+      (reducedIm (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs), by
     rw [mem_normalizedPythagTriples, isNormalizedPythagTriple_iff, isNormalizedPellSolution_iff]
-    have hre0 := z.2.2.1
-    have him0 : 0 < reducedIm (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0) := lt_of_lt_of_le hre0 z.2.2.2
-    have hle : (reducedRe (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs ≤
-        (reducedIm (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs := by
-      zify; rw [abs_of_pos hre0, abs_of_pos him0]; exact z.2.2.2
-    have hc_pos := reducedDenom_pos (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)
-    have hsq := natAbs_reducedRe_sq_add_mul_natAbs_reducedIm_sq (D := 1) z.1
-    have hgcd := gcd_reduced_eq_one (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)
-    rw [z.2.1] at hc_pos hsq hgcd
+    have hre0 := z.property.2.1
+    have him0 : 0 < reducedIm (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0) :=
+      lt_of_lt_of_le hre0 z.property.2.2
+    have hle : (reducedRe (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs ≤
+        (reducedIm (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs := by
+      zify; rw [abs_of_pos hre0, abs_of_pos him0]; exact z.property.2.2
+    have hc_pos := reducedDenom_pos (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)
+    have hsq := natAbs_reducedRe_sq_add_mul_natAbs_reducedIm_sq (D := 1) z.val
+    have hgcd := gcd_reduced_eq_one (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)
+    rw [z.property.1] at hc_pos hsq hgcd
     exact ⟨⟨Int.natAbs_pos.mpr hre0.ne', Int.natAbs_pos.mpr him0.ne', hc_pos, hsq, hgcd⟩, hle⟩⟩
-  invFun p := ⟨ofPellSolution 1 p.1.1 p.1.2 c (mem_normalizedPythagTriples.mp p.2).1, by
-    have hsol := mem_normalizedPythagTriples.mp p.2
+  invFun p := ⟨ofPellSolution 1 p.val.1 p.val.2 c (mem_normalizedPythagTriples.mp p.property).1, by
+    have hsol := mem_normalizedPythagTriples.mp p.property
     simp [hsol.1.1, hsol.2]⟩
   left_inv z := by
     ext1; apply Subtype.ext
-    have hre : ((reducedRe (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs : ℚ) =
-        (reducedRe (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0) : ℚ) := by
-      rw [← Int.cast_natCast, Int.natAbs_of_nonneg z.2.2.1.le]
-    have him : ((reducedIm (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs : ℚ) =
-        (reducedIm (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0) : ℚ) := by
-      rw [← Int.cast_natCast, Int.natAbs_of_nonneg (lt_of_lt_of_le z.2.2.1 z.2.2.2).le]
-    conv_rhs => rw [eq_mk_reduced (z.1 : QuadraticAlgebra ℚ (-1 : ℚ) 0)]
+    have hre : ((reducedRe (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs : ℚ) =
+        (reducedRe (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0) : ℚ) := by
+      rw [← Int.cast_natCast, Int.natAbs_of_nonneg z.property.2.1.le]
+    have him : ((reducedIm (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)).natAbs : ℚ) =
+        (reducedIm (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0) : ℚ) := by
+      rw [← Int.cast_natCast,
+        Int.natAbs_of_nonneg (lt_of_lt_of_le z.property.2.1 z.property.2.2).le]
+    conv_rhs => rw [eq_mk_reduced (z.val : QuadraticAlgebra ℚ (-1 : ℚ) 0)]
     apply QuadraticAlgebra.ext
-    · rw [re_ofPellSolution]; dsimp only; rw [hre, z.2.1]
-    · rw [im_ofPellSolution]; dsimp only; rw [him, z.2.1]
+    · rw [re_ofPellSolution]; dsimp only; rw [hre, z.property.1]
+    · rw [im_ofPellSolution]; dsimp only; rw [him, z.property.1]
   right_inv p := by ext <;> simp
 
 end PointTripleMaps

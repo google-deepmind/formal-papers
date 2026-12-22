@@ -227,18 +227,19 @@ end ExpNegAndMayer
 section ConfigHelpers
 
 private lemma tsum_set_congr {S : Type*} {A B : Set S} (h : A = B) (f : S → ℝ≥0∞) :
-    (∑' x : A, f x.1) = ∑' x : B, f x.1 := by subst h; rfl
+    (∑' x : A, f x.val) = ∑' x : B, f x.val := by subst h; rfl
 
 private lemma tsum_distinctTuples_congr {S : Type*} {m : ℕ} {A B : Set S} (h : A = B)
     (f : (Fin m → S) → ℝ≥0∞) :
-    (∑' p : distinctTuples m A, f p.1) = ∑' p : distinctTuples m B, f p.1 := by subst h; rfl
+    (∑' p : distinctTuples m A, f p.val) = ∑' p : distinctTuples m B, f p.val := by subst h; rfl
 
 private lemma tsum_singleton {S : Type*} (y : S) (f : S → ℝ≥0∞) :
-    (∑' z : ({y} : Set S), f z.1) = f y :=
-  tsum_eq_single ⟨y, mem_singleton y⟩ fun z hz ↦ (hz (Subtype.ext (mem_singleton_iff.mp z.2))).elim
+    (∑' z : ({y} : Set S), f z.val) = f y :=
+  tsum_eq_single ⟨y, mem_singleton y⟩ fun z hz ↦ (hz (Subtype.ext
+      (mem_singleton_iff.mp z.property))).elim
 
 private lemma tsum_union_disjoint {S : Type*} {A B : Set S} (hdisj : Disjoint A B)
-    (f : S → ℝ≥0∞) : (∑' x : ↑(A ∪ B), f x.1) = (∑' x : A, f x.1) + (∑' x : B, f x.1) := by
+    (f : S → ℝ≥0∞) : (∑' x : ↑(A ∪ B), f x.val) = (∑' x : A, f x.val) + (∑' x : B, f x.val) := by
   rw [tsum_subtype (A ∪ B) f, tsum_subtype A f, tsum_subtype B f,
     Set.indicator_union_of_disjoint hdisj f, tsum_add]
 
@@ -250,55 +251,59 @@ private lemma poissonConfigMeasure_congr {S : Type*} [TopologicalSpace S] [Borno
     (h : ν₁ = ν₂) : poissonConfigMeasure z ν₁ = poissonConfigMeasure z ν₂ := by subst h; rfl
 
 private lemma tsum_distinctTuples_two_eq_double {S : Type*} (φ : S → S → ℝ≥0∞) (A : Set S) :
-    (∑' p : distinctTuples 2 A, φ (p.1 0) (p.1 1)) =
-      ∑' x : A, ∑' y : A, ({q : S × S | q.1 ≠ q.2}).indicator (Function.uncurry φ) (x.1, y.1) := by
-  let D : Set (A × A) := {r : A × A | r.1.1 ≠ r.2.1}
+    (∑' p : distinctTuples 2 A, φ (p.val 0) (p.val 1)) =
+      ∑' x : A, ∑' y : A, ({q : S × S | q.1 ≠ q.2}).indicator (Function.uncurry φ)
+          (x.val, y.val) := by
+  let D : Set (A × A) := {r : A × A | r.1.val ≠ r.2.val}
   let e : distinctTuples 2 A ≃ D :=
-    { toFun := fun p ↦ let hp := mem_distinctTuples_iff.mp p.2
-        ⟨(⟨p.1 0, hp.2 ⟨0, rfl⟩⟩, ⟨p.1 1, hp.2 ⟨1, rfl⟩⟩), fun h ↦ absurd (hp.1 h) (by decide)⟩
-      invFun := fun q ↦ ⟨![q.1.1.1, q.1.2.1], mem_distinctTuples_iff.mpr
-        ⟨fun i j hij ↦ by fin_cases i <;> fin_cases j <;>
-            first | rfl | exact False.elim (q.2 hij) | exact False.elim (q.2 hij.symm),
-         by rintro _ ⟨i, rfl⟩; fin_cases i <;> simp [q.1.1.2, q.1.2.2]⟩⟩
+    { toFun := fun p ↦ let hp := mem_distinctTuples_iff.mp p.property
+        ⟨(⟨p.val 0, hp.2 ⟨0, rfl⟩⟩, ⟨p.val 1, hp.2 ⟨1, rfl⟩⟩), fun h ↦ absurd (hp.1 h) (by decide)⟩
+      invFun := fun q ↦ ⟨![q.val.1.val, q.val.2.val], mem_distinctTuples_iff.mpr
+        ⟨fun i j hij ↦ match i, j with
+          | 0, 0 => rfl
+          | 0, 1 => absurd hij q.property
+          | 1, 0 => absurd hij.symm q.property
+          | 1, 1 => rfl,
+         by rintro _ ⟨i, rfl⟩; fin_cases i <;> simp [q.val.1.property, q.val.2.property]⟩⟩
       left_inv := fun p ↦ Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl)
       right_inv := fun _ ↦ rfl }
-  rw [← e.symm.tsum_eq]; change (∑' q : D, φ q.1.1.1 q.1.2.1) = _
-  rw [tsum_subtype D (fun r : A × A ↦ φ r.1.1 r.2.1), tsum_prod']
-  exact tsum_congr fun x ↦ tsum_congr fun y ↦ by by_cases hxy : x.1 = y.1 <;> simp [D, hxy]
+  rw [← e.symm.tsum_eq]; change (∑' q : D, φ q.val.1.val q.val.2.val) = _
+  rw [tsum_subtype D (fun r : A × A ↦ φ r.1.val r.2.val), tsum_prod']
+  exact tsum_congr fun x ↦ tsum_congr fun y ↦ by by_cases hxy : x.val = y.val <;> simp [D, hxy]
 
 private lemma tsum_distinctTuples_two_union_disjoint {S : Type*} (φ : S → S → ℝ≥0∞)
     {A B : Set S} (hdisj : Disjoint A B) :
-    (∑' p : distinctTuples 2 (A ∪ B), φ (p.1 0) (p.1 1)) =
-      (∑' p : distinctTuples 2 A, φ (p.1 0) (p.1 1)) +
-      (∑' p : distinctTuples 2 B, φ (p.1 0) (p.1 1)) +
-      ((∑' x : A, ∑' y : B, φ x.1 y.1) + (∑' x : B, ∑' y : A, φ x.1 y.1)) := by
+    (∑' p : distinctTuples 2 (A ∪ B), φ (p.val 0) (p.val 1)) =
+      (∑' p : distinctTuples 2 A, φ (p.val 0) (p.val 1)) +
+      (∑' p : distinctTuples 2 B, φ (p.val 0) (p.val 1)) +
+      ((∑' x : A, ∑' y : B, φ x.val y.val) + (∑' x : B, ∑' y : A, φ x.val y.val)) := by
   let ψ : S × S → ℝ≥0∞ := ({q : S × S | q.1 ≠ q.2}).indicator (Function.uncurry φ)
   rw [tsum_distinctTuples_two_eq_double φ (A ∪ B), tsum_distinctTuples_two_eq_double φ A,
     tsum_distinctTuples_two_eq_double φ B]
-  change (∑' x : ↑(A ∪ B), ∑' y : ↑(A ∪ B), ψ (x.1, y.1)) = _
-  rw [tsum_union_disjoint hdisj (fun x ↦ ∑' y : ↑(A ∪ B), ψ (x, y.1)),
-    show (∑' x : A, ∑' y : ↑(A ∪ B), ψ (x.1, y.1)) =
-      (∑' x : A, ∑' y : A, ψ (x.1, y.1)) + ∑' x : A, ∑' y : B, φ x.1 y.1 by
+  change (∑' x : ↑(A ∪ B), ∑' y : ↑(A ∪ B), ψ (x.val, y.val)) = _
+  rw [tsum_union_disjoint hdisj (fun x ↦ ∑' y : ↑(A ∪ B), ψ (x, y.val)),
+    show (∑' x : A, ∑' y : ↑(A ∪ B), ψ (x.val, y.val)) =
+      (∑' x : A, ∑' y : A, ψ (x.val, y.val)) + ∑' x : A, ∑' y : B, φ x.val y.val by
         rw [← tsum_add]; exact tsum_congr fun x ↦ by
-          rw [tsum_union_disjoint hdisj (fun y ↦ ψ (x.1, y))]; congr 1
+          rw [tsum_union_disjoint hdisj (fun y ↦ ψ (x.val, y))]; congr 1
           exact tsum_congr fun y ↦ indicator_of_mem
-            (show x.1 ≠ y.1 from fun h ↦ hdisj.le_bot ⟨x.2, h ▸ y.2⟩) _,
-    show (∑' x : B, ∑' y : ↑(A ∪ B), ψ (x.1, y.1)) =
-      (∑' x : B, ∑' y : A, φ x.1 y.1) + ∑' x : B, ∑' y : B, ψ (x.1, y.1) by
+            (show x.val ≠ y.val from fun h ↦ hdisj.le_bot ⟨x.property, h ▸ y.property⟩) _,
+    show (∑' x : B, ∑' y : ↑(A ∪ B), ψ (x.val, y.val)) =
+      (∑' x : B, ∑' y : A, φ x.val y.val) + ∑' x : B, ∑' y : B, ψ (x.val, y.val) by
         rw [← tsum_add]; exact tsum_congr fun x ↦ by
-          rw [tsum_union_disjoint hdisj (fun y ↦ ψ (x.1, y))]; congr 1
+          rw [tsum_union_disjoint hdisj (fun y ↦ ψ (x.val, y))]; congr 1
           exact tsum_congr fun y ↦ indicator_of_mem
-            (show x.1 ≠ y.1 from fun h ↦ hdisj.le_bot ⟨h ▸ y.2, x.2⟩) _]
+            (show x.val ≠ y.val from fun h ↦ hdisj.le_bot ⟨h ▸ y.property, x.property⟩) _]
   ac_rfl
 
 private lemma measurable_tsum_pts_prod_local (X : Type*) [MeasurableSpace X] {S : Type*}
     [MetricSpace S] [MeasurableSpace S] [BorelSpace S] {g : X × S → ℝ≥0∞} (hg : Measurable g) :
-    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1) := by
+    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val) := by
   by_cases hne : Nonempty S
   · obtain ⟨x₀⟩ := hne
     let B : ℕ → Set S := fun k ↦ Metric.closedBall x₀ (k : ℝ); let A : ℕ → Set S := disjointed B
-    have heq : (fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1)) =
-        fun p ↦ ∑' k : ℕ, ∑' y : ↑(p.2.pts ∩ A k), g (p.1, y.1) := funext fun ⟨a, ω⟩ ↦ by
+    have heq : (fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val)) =
+        fun p ↦ ∑' k : ℕ, ∑' y : ↑(p.2.pts ∩ A k), g (p.1, y.val) := funext fun ⟨a, ω⟩ ↦ by
       rw [tsum_subtype ω.pts (fun y ↦ g (a, y))]
       simp_rw [tsum_subtype (ω.pts ∩ A _) (fun y ↦ g (a, y))]; rw [tsum_comm]
       refine tsum_congr fun y ↦ ?_
@@ -332,7 +337,7 @@ variable {S : Type*} [Bornology S]
 
 /-- Energy `∑_{y ∈ ω} φ(x, y)` of inserting a particle at `x` into configuration `ω`. -/
 def insertionPairEnergy (φ : S → S → ℝ≥0∞) (x : S) (ω : PointConfig S) : ℝ≥0∞ :=
-  ∑' y : ω.pts, φ x y.1
+  ∑' y : ω.pts, φ x y.val
 
 /-- Boltzmann factor `exp(-β ∑_{y ∈ ω} φ(x, y))` for inserting a particle at `x` into `ω`. -/
 def insertionBoltzmannFactor (φ : S → S → ℝ≥0∞) (β : ℝ≥0) (x : S) (ω : PointConfig S) : ℝ≥0∞ :=
@@ -340,11 +345,11 @@ def insertionBoltzmannFactor (φ : S → S → ℝ≥0∞) (β : ℝ≥0) (x : S
 
 /-- Internal pair energy `(1/2) ∑_{(x, y) ∈ (ω ∩ Λ)^{(2)}_≠} φ(x, y)` inside window `Λ`. -/
 def internalPairEnergy (φ : S → S → ℝ≥0∞) (Λ : Set S) (ω : PointConfig S) : ℝ≥0∞ :=
-  (2 : ℝ≥0∞)⁻¹ * ∑' p : distinctTuples 2 (ω.pts ∩ Λ), φ (p.1 0) (p.1 1)
+  (2 : ℝ≥0∞)⁻¹ * ∑' p : distinctTuples 2 (ω.pts ∩ Λ), φ (p.val 0) (p.val 1)
 
 /-- Boundary interaction energy `∑_{x ∈ ω ∩ Λ} ∑_{y ∈ γ ∩ Λᶜ} φ(x, y)`. -/
 def boundaryPairEnergy (φ : S → S → ℝ≥0∞) (Λ : Set S) (ω γ : PointConfig S) : ℝ≥0∞ :=
-  ∑' x : ↑(ω.pts ∩ Λ), ∑' y : ↑(γ.pts ∩ Λᶜ), φ x.1 y.1
+  ∑' x : ↑(ω.pts ∩ Λ), ∑' y : ↑(γ.pts ∩ Λᶜ), φ x.val y.val
 
 /-- Total window pair Hamiltonian `H_Λ(ω | γ)` combining internal and boundary energies. -/
 def windowPairHamiltonian (φ : S → S → ℝ≥0∞) (Λ : Set S) (ω γ : PointConfig S) : ℝ≥0∞ :=
@@ -379,7 +384,7 @@ section EnergyAPI
 variable (φ : S → S → ℝ≥0∞)
 
 theorem insertionPairEnergy_def (x : S) (ω : PointConfig S) :
-    insertionPairEnergy φ x ω = ∑' y : ω.pts, φ x y.1 := (rfl)
+    insertionPairEnergy φ x ω = ∑' y : ω.pts, φ x y.val := (rfl)
 
 @[simp, grind =] theorem insertionPairEnergy_empty (x : S) :
     insertionPairEnergy φ x PointConfig.empty = 0 := by simp [insertionPairEnergy_def]
@@ -445,14 +450,14 @@ theorem insertionBoltzmannFactor_concat (β : ℝ≥0) (Λ : Set S) (x : S) (ω 
 
 /-- Mayer-function union bound `1 - exp(-β E(x, ω)) ≤ ∑_{y ∈ ω} (1 - exp(-β φ(x, y)))`. -/
 theorem one_sub_insertionBoltzmannFactor_le_tsum_mayerFun (β : ℝ≥0) (x : S) (ω : PointConfig S) :
-    1 - insertionBoltzmannFactor φ β x ω ≤ ∑' y : ω.pts, mayerFun φ β x y.1 := by
+    1 - insertionBoltzmannFactor φ β x ω ≤ ∑' y : ω.pts, mayerFun φ β x y.val := by
   rw [insertionBoltzmannFactor_def, insertionPairEnergy_def, ← ENNReal.tsum_mul_left]
-  exact one_sub_expNegENNReal_tsum_le fun y : ω.pts ↦ (β : ℝ≥0∞) * φ x y.1
+  exact one_sub_expNegENNReal_tsum_le fun y : ω.pts ↦ (β : ℝ≥0∞) * φ x y.val
 
 variable (Λ : Set S)
 theorem internalPairEnergy_def (ω : PointConfig S) :
     internalPairEnergy φ Λ ω =
-      (2 : ℝ≥0∞)⁻¹ * ∑' p : distinctTuples 2 (ω.pts ∩ Λ), φ (p.1 0) (p.1 1) := (rfl)
+      (2 : ℝ≥0∞)⁻¹ * ∑' p : distinctTuples 2 (ω.pts ∩ Λ), φ (p.val 0) (p.val 1) := (rfl)
 
 @[simp, grind =] theorem internalPairEnergy_empty :
     internalPairEnergy φ Λ PointConfig.empty = 0 := by
@@ -463,8 +468,8 @@ theorem internalPairEnergy_def (ω : PointConfig S) :
     internalPairEnergy φ Λ (PointConfig.singleton x) = 0 := by
   rw [internalPairEnergy_def, tsum_distinctTuples_two_eq_double,
     tsum_eq_zero_iff.mpr fun a ↦ tsum_eq_zero_iff.mpr fun b ↦ by
-      have ha : a.1 = x := by simpa [PointConfig.pts_singleton] using a.2.1
-      have hb : b.1 = x := by simpa [PointConfig.pts_singleton] using b.2.1
+      have ha : a.val = x := by simpa [PointConfig.pts_singleton] using a.property.1
+      have hb : b.val = x := by simpa [PointConfig.pts_singleton] using b.property.1
       simp [ha, hb], mul_zero]
 
 @[simp, grind =] theorem internalPairEnergy_window (ω : PointConfig S) :
@@ -473,7 +478,7 @@ theorem internalPairEnergy_def (ω : PointConfig S) :
     (by rw [PointConfig.pts_window, inter_assoc, inter_self]) (fun p ↦ φ (p 0) (p 1)))
 
 theorem boundaryPairEnergy_def (ω γ : PointConfig S) :
-    boundaryPairEnergy φ Λ ω γ = ∑' x : ↑(ω.pts ∩ Λ), ∑' y : ↑(γ.pts ∩ Λᶜ), φ x.1 y.1 := (rfl)
+    boundaryPairEnergy φ Λ ω γ = ∑' x : ↑(ω.pts ∩ Λ), ∑' y : ↑(γ.pts ∩ Λᶜ), φ x.val y.val := (rfl)
 
 @[simp, grind =] theorem boundaryPairEnergy_empty_left (γ : PointConfig S) :
     boundaryPairEnergy φ Λ PointConfig.empty γ = 0 := by simp [boundaryPairEnergy_def]
@@ -484,12 +489,12 @@ theorem boundaryPairEnergy_def (ω γ : PointConfig S) :
 @[simp, grind =] theorem boundaryPairEnergy_window_left (ω γ : PointConfig S) :
     boundaryPairEnergy φ Λ (ω.window Λ) γ = boundaryPairEnergy φ Λ ω γ :=
   tsum_set_congr (by rw [PointConfig.pts_window, inter_assoc, inter_self])
-    (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.1)
+    (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.val)
 
 @[simp, grind =] theorem boundaryPairEnergy_window_compl_right (ω γ : PointConfig S) :
     boundaryPairEnergy φ Λ ω (γ.window Λᶜ) = boundaryPairEnergy φ Λ ω γ :=
   tsum_congr fun x ↦
-    tsum_set_congr (by rw [PointConfig.pts_window, inter_assoc, inter_self]) (fun y ↦ φ x.1 y)
+    tsum_set_congr (by rw [PointConfig.pts_window, inter_assoc, inter_self]) (fun y ↦ φ x.val y)
 
 theorem windowPairHamiltonian_def (ω γ : PointConfig S) :
     windowPairHamiltonian φ Λ ω γ = internalPairEnergy φ Λ ω + boundaryPairEnergy φ Λ ω γ := (rfl)
@@ -548,21 +553,21 @@ theorem windowPairHamiltonian_insertPt {φ : S → S → ℝ≥0∞} (hφ : IsSy
       internalPairEnergy φ Λ ω + insertionPairEnergy φ x (ω.window Λ) := by
     rw [internalPairEnergy_def, tsum_distinctTuples_congr hset (fun p ↦ φ (p 0) (p 1)),
       tsum_distinctTuples_two_union_disjoint φ hdisj,
-      show (∑' p : distinctTuples 2 ({x} : Set S), φ (p.1 0) (p.1 1)) = 0 by
+      show (∑' p : distinctTuples 2 ({x} : Set S), φ (p.val 0) (p.val 1)) = 0 by
         rw [tsum_distinctTuples_two_eq_double]
         exact tsum_eq_zero_iff.mpr fun a ↦ tsum_eq_zero_iff.mpr fun b ↦ by
-          simp [mem_singleton_iff.mp a.2, mem_singleton_iff.mp b.2],
-      zero_add, tsum_singleton x (fun z ↦ ∑' y : ↑(ω.pts ∩ Λ), φ z y.1),
-      show (∑' y : ↑(ω.pts ∩ Λ), ∑' a : ({x} : Set S), φ y.1 a.1) =
-        ∑' y : ↑(ω.pts ∩ Λ), φ x y.1 from tsum_congr fun y ↦ by
-          rw [tsum_singleton x (fun z ↦ φ y.1 z), hφ y.1 x],
+          simp [mem_singleton_iff.mp a.property, mem_singleton_iff.mp b.property],
+      zero_add, tsum_singleton x (fun z ↦ ∑' y : ↑(ω.pts ∩ Λ), φ z y.val),
+      show (∑' y : ↑(ω.pts ∩ Λ), ∑' a : ({x} : Set S), φ y.val a.val) =
+        ∑' y : ↑(ω.pts ∩ Λ), φ x y.val from tsum_congr fun y ↦ by
+          rw [tsum_singleton x (fun z ↦ φ y.val z), hφ y.val x],
       mul_add, inv_two_mul_add_self, internalPairEnergy_def, insertionPairEnergy_def,
       tsum_set_congr (PointConfig.pts_window Λ ω) (fun z ↦ φ x z)]
   have hbd : boundaryPairEnergy φ Λ (ω.insertPt x) γ =
       boundaryPairEnergy φ Λ ω γ + insertionPairEnergy φ x (γ.window Λᶜ) := by
-    rw [boundaryPairEnergy_def, tsum_set_congr hset (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.1),
-      tsum_union_disjoint hdisj (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.1),
-      tsum_singleton x (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.1), add_comm, boundaryPairEnergy_def,
+    rw [boundaryPairEnergy_def, tsum_set_congr hset (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.val),
+      tsum_union_disjoint hdisj (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.val),
+      tsum_singleton x (fun z ↦ ∑' y : ↑(γ.pts ∩ Λᶜ), φ z y.val), add_comm, boundaryPairEnergy_def,
       insertionPairEnergy_def, tsum_set_congr (PointConfig.pts_window Λᶜ γ) (fun z ↦ φ x z)]
   rw [windowPairHamiltonian_def, hint, hbd, windowPairHamiltonian_def, insertionPairEnergy_concat]
   ac_rfl
@@ -597,22 +602,23 @@ theorem windowPairHamiltonian_concat_of_subset {φ : S → S → ℝ≥0∞}
     ext x; simp only [PointConfig.pts_window, mem_inter_iff, mem_compl_iff, Set.mem_sdiff, C]; tauto
   have hint : internalPairEnergy φ Λ (PointConfig.concat Δ ω η) =
       internalPairEnergy φ Δ ω + internalPairEnergy φ (Λ \ Δ) η +
-        ∑' x : A, ∑' y : B, φ x.1 y.1 := by
+        ∑' x : A, ∑' y : B, φ x.val y.val := by
     rw [internalPairEnergy_def, tsum_distinctTuples_congr hset_int (fun p ↦ φ (p 0) (p 1)),
       tsum_distinctTuples_two_union_disjoint φ hAB,
-      show (∑' x : B, ∑' y : A, φ x.1 y.1) = ∑' x : A, ∑' y : B, φ x.1 y.1 by
-        rw [tsum_comm]; exact tsum_congr fun x ↦ tsum_congr fun y ↦ hφ y.1 x.1,
+      show (∑' x : B, ∑' y : A, φ x.val y.val) = ∑' x : A, ∑' y : B, φ x.val y.val by
+        rw [tsum_comm]; exact tsum_congr fun x ↦ tsum_congr fun y ↦ hφ y.val x.val,
       mul_add, mul_add, inv_two_mul_add_self]; rfl
   have hbd_L : boundaryPairEnergy φ Λ (PointConfig.concat Δ ω η) γ =
-      (∑' x : A, ∑' y : C, φ x.1 y.1) + ∑' x : B, ∑' y : C, φ x.1 y.1 := by
-    rw [boundaryPairEnergy_def, tsum_set_congr hset_int (fun z ↦ ∑' y : C, φ z y.1),
-      tsum_union_disjoint hAB (fun z ↦ ∑' y : C, φ z y.1)]
+      (∑' x : A, ∑' y : C, φ x.val y.val) + ∑' x : B, ∑' y : C, φ x.val y.val := by
+    rw [boundaryPairEnergy_def, tsum_set_congr hset_int (fun z ↦ ∑' y : C, φ z y.val),
+      tsum_union_disjoint hAB (fun z ↦ ∑' y : C, φ z y.val)]
   have hbd_Δ : boundaryPairEnergy φ Δ ω (PointConfig.concat Λ η γ) =
-      (∑' x : A, ∑' y : B, φ x.1 y.1) + ∑' x : A, ∑' y : C, φ x.1 y.1 := by
+      (∑' x : A, ∑' y : B, φ x.val y.val) + ∑' x : A, ∑' y : C, φ x.val y.val := by
     rw [boundaryPairEnergy_def, ← tsum_add]; exact tsum_congr fun x ↦ by
-      rw [tsum_set_congr hset_ext (fun y ↦ φ x.1 y), tsum_union_disjoint hBC (fun y ↦ φ x.1 y)]
+      rw [tsum_set_congr hset_ext (fun y ↦ φ x.val y), tsum_union_disjoint hBC (fun y ↦ φ x.val y)]
   have hbd_rest : boundaryPairEnergy φ (Λ \ Δ) η (γ.window Λᶜ) =
-      ∑' x : B, ∑' y : C, φ x.1 y.1 := tsum_congr fun x ↦ tsum_set_congr hset_γ (fun y ↦ φ x.1 y)
+      ∑' x : B, ∑' y : C, φ x.val y.val :=
+          tsum_congr fun x ↦ tsum_set_congr hset_γ (fun y ↦ φ x.val y)
   rw [windowPairHamiltonian_def, windowPairHamiltonian_def, windowPairHamiltonian_def,
     hint, hbd_L, hbd_Δ, hbd_rest]; ac_rfl
 
@@ -636,19 +642,20 @@ variable {S : Type*} [MetricSpace S] [MeasurableSpace S] [BorelSpace S]
 private lemma measurable_double_tsum_window {ψ : S × S → ℝ≥0∞} (hψ : Measurable ψ) {A B : Set S}
     (hA : MeasurableSet A) (hB : MeasurableSet B) :
     Measurable fun p : PointConfig S × PointConfig S ↦
-      ∑' x : ↑(p.1.pts ∩ A), ∑' y : ↑(p.2.pts ∩ B), ψ (x.1, y.1) := by
+      ∑' x : ↑(p.1.pts ∩ A), ∑' y : ↑(p.2.pts ∩ B), ψ (x.val, y.val) := by
   have houter := measurable_tsum_pts_prod_local (PointConfig S)
     ((measurable_tsum_pts_prod_local S hψ).comp measurable_swap)
   have heq : (fun p : PointConfig S × PointConfig S ↦
-      ∑' x : ↑(p.1.pts ∩ A), ∑' y : ↑(p.2.pts ∩ B), ψ (x.1, y.1)) =
-      fun p ↦ ∑' x : (p.1.window A).pts, ∑' y : (p.2.window B).pts, ψ (x.1, y.1) :=
+      ∑' x : ↑(p.1.pts ∩ A), ∑' y : ↑(p.2.pts ∩ B), ψ (x.val, y.val)) =
+      fun p ↦ ∑' x : (p.1.window A).pts, ∑' y : (p.2.window B).pts, ψ (x.val, y.val) :=
     funext fun ⟨ω, γ⟩ ↦ by
-      calc (∑' x : ↑(ω.pts ∩ A), ∑' y : ↑(γ.pts ∩ B), ψ (x.1, y.1))
-          = ∑' x : ↑(ω.pts ∩ A), ∑' y : (γ.window B).pts, ψ (x.1, y.1) :=
-            tsum_congr fun x ↦ tsum_set_congr (PointConfig.pts_window B γ).symm (fun y ↦ ψ (x.1, y))
-        _ = ∑' x : (ω.window A).pts, ∑' y : (γ.window B).pts, ψ (x.1, y.1) :=
+      calc (∑' x : ↑(ω.pts ∩ A), ∑' y : ↑(γ.pts ∩ B), ψ (x.val, y.val))
+          = ∑' x : ↑(ω.pts ∩ A), ∑' y : (γ.window B).pts, ψ (x.val, y.val) :=
+            tsum_congr fun x ↦ tsum_set_congr (PointConfig.pts_window B γ).symm (fun y ↦ ψ
+                (x.val, y))
+        _ = ∑' x : (ω.window A).pts, ∑' y : (γ.window B).pts, ψ (x.val, y.val) :=
             tsum_set_congr (PointConfig.pts_window A ω).symm
-              (fun x ↦ ∑' y : (γ.window B).pts, ψ (x, y.1))
+              (fun x ↦ ∑' y : (γ.window B).pts, ψ (x, y.val))
   rw [heq]; exact houter.comp (((measurable_window_of_measurableSet hB).comp measurable_snd).prodMk
     ((measurable_window_of_measurableSet hA).comp measurable_fst))
 
@@ -678,7 +685,7 @@ theorem measurable_internalPairEnergy {Λ : Set S} (hΛ : MeasurableSet Λ) :
   let ψ : S × S → ℝ≥0∞ := ({q : S × S | q.1 ≠ q.2}).indicator (Function.uncurry φ)
   have hψ : Measurable ψ := hφ.indicator (measurableSet_eq_fun measurable_fst measurable_snd).compl
   have heq : (fun ω : PointConfig S ↦ internalPairEnergy φ Λ ω) = fun ω ↦ (2 : ℝ≥0∞)⁻¹ *
-      ∑' x : ↑(ω.pts ∩ Λ), ∑' y : ↑(ω.pts ∩ Λ), ψ (x.1, y.1) := funext fun ω ↦ by
+      ∑' x : ↑(ω.pts ∩ Λ), ∑' y : ↑(ω.pts ∩ Λ), ψ (x.val, y.val) := funext fun ω ↦ by
     rw [internalPairEnergy_def, tsum_distinctTuples_two_eq_double φ (ω.pts ∩ Λ)]
   rw [heq]; exact measurable_const.mul
     ((measurable_double_tsum_window hψ hΛ hΛ).comp (measurable_id.prodMk measurable_id))

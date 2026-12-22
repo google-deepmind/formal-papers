@@ -27,6 +27,11 @@ cycle graphs `C_n` (`n ≥ 3`).
   `SimpleGraph.edgeWeightedLinLuYau_cycleGraph_four`,
   `SimpleGraph.edgeWeightedLinLuYau_cycleGraph_five`,
   `SimpleGraph.edgeWeightedLinLuYau_cycleGraph_of_six_le`.
+
+## References
+
+* Qing Xia, *Curvature-Distortion Numbers of Graphs: Nonnegative Lin--Lu--Yau Curvature*,
+  arXiv:2609.12125 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

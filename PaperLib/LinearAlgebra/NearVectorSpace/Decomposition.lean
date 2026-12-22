@@ -59,6 +59,11 @@ regularity, and André's Regular Decomposition Theorem under standard Lean axiom
   `NearVectorSpace.cubicTwistZMod5Subspace`,
   `NearVectorSpace.isRegularDecompFamily_cubicTwistZMod5`,
   `NearVectorSpace.exists_nonRegular_nearVectorSpace`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +241,7 @@ private noncomputable def conjDistributiveElem {u : V} (hu : u ∈ quasiKernel F
     LeftNearField.DistributiveSubring
       (InducedNearField F (lam • u) (smul_mem_quasiKernel hu lam) (smul_ne_zero hlam hu0)) :=
   ⟨⟨lam * (d : InducedNearField F u hu hu0).val * lam⁻¹⟩,
-    (isDistributiveElem_smul_iff hu hu0 hlam _).mpr d.2⟩
+    (isDistributiveElem_smul_iff hu hu0 hlam _).mpr d.property⟩
 
 /-- Conjugation isomorphism between the distributive division subrings of `InducedNearField F u`
 and `InducedNearField F (lam • u)` sending `d ↦ ⟨lam * d * lam⁻¹⟩`. -/
@@ -248,7 +253,7 @@ noncomputable def inducedNearFieldDistributiveRingEquiv {u : V} (hu : u ∈ quas
   toFun := conjDistributiveElem hu hu0 hlam
   invFun e := ⟨⟨lam⁻¹ * (e : InducedNearField F (lam • u) _ _).val * lam⟩, by
     rw [← isDistributiveElem_smul_iff hu hu0 hlam]
-    simpa [mul_assoc, mul_inv_cancel_left₀ hlam, mul_inv_cancel₀ hlam] using e.2⟩
+    simpa [mul_assoc, mul_inv_cancel_left₀ hlam, mul_inv_cancel₀ hlam] using e.property⟩
   left_inv d := LeftNearField.DistributiveSubring.ext <| InducedNearField.ext <| by
     simp [conjDistributiveElem, mul_assoc, hlam]
   right_inv e := LeftNearField.DistributiveSubring.ext <| InducedNearField.ext <| by
@@ -297,12 +302,12 @@ noncomputable def instModuleDistributiveSubringQuasiKernelAt {u : V} (hu : u ∈
     Module (LeftNearField.DistributiveSubring (InducedNearField F u hu hu0))
       (quasiKernelAt F u hu hu0) where
   smul d v := ⟨(d : InducedNearField F u hu hu0).val • (v : V),
-    smul_mem_quasiKernelAt_of_isDistributiveElem hu hu0 d.2 v.2⟩
+    smul_mem_quasiKernelAt_of_isDistributiveElem hu hu0 d.property v.property⟩
   one_smul v := Subtype.ext (NearVectorSpace.one_smul (v : V))
   mul_smul _ _ v := Subtype.ext (NearVectorSpace.mul_smul _ _ (v : V))
   smul_zero _ := Subtype.ext (NearVectorSpace.smul_zero _)
   smul_add _ v₁ v₂ := Subtype.ext (NearVectorSpace.smul_add _ (v₁ : V) (v₂ : V))
-  add_smul d₁ d₂ v := Subtype.ext <| ((mem_quasiKernelAt_iff_forall_addAt hu hu0).mp v.2
+  add_smul d₁ d₂ v := Subtype.ext <| ((mem_quasiKernelAt_iff_forall_addAt hu hu0).mp v.property
     (d₁ : InducedNearField F u hu hu0).val (d₂ : InducedNearField F u hu hu0).val).symm
   zero_smul v := Subtype.ext (NearVectorSpace.zero_smul (v : V))
 
@@ -347,7 +352,7 @@ theorem quasiKernelAt_smul_def {u : V} {hu : u ∈ quasiKernel F V} {hu0 : u ≠
     (d : LeftNearField.DistributiveSubring (InducedNearField F u hu hu0))
     (v : quasiKernelAt F u hu hu0) :
     d • v = ⟨(d : InducedNearField F u hu hu0).val • (v : V),
-      smul_mem_quasiKernelAt_of_isDistributiveElem hu hu0 d.2 v.2⟩ := by rfl
+      smul_mem_quasiKernelAt_of_isDistributiveElem hu hu0 d.property v.property⟩ := by rfl
 
 /-- Scaling by `lam ≠ 0` maps `quasiKernelAt F u hu hu0` into
 `quasiKernelAt F (lam • u) ...`. -/
@@ -374,8 +379,8 @@ noncomputable def quasiKernelAtSmulEquiv {u : V} (hu : u ∈ quasiKernel F V) (h
     {lam : F} (hlam : lam ≠ 0) :
     quasiKernelAt F u hu hu0 ≃ₛₗ[(inducedNearFieldDistributiveRingEquiv hu hu0 hlam).toRingHom]
       quasiKernelAt F (lam • u) (smul_mem_quasiKernel hu lam) (smul_ne_zero hlam hu0) where
-  toFun v := ⟨lam • (v : V), smul_mem_quasiKernelAt_smul hlam v.2⟩
-  invFun w := ⟨lam⁻¹ • (w : V), inv_smul_mem_quasiKernelAt_of_mem_smul hlam w.2⟩
+  toFun v := ⟨lam • (v : V), smul_mem_quasiKernelAt_smul hlam v.property⟩
+  invFun w := ⟨lam⁻¹ • (w : V), inv_smul_mem_quasiKernelAt_of_mem_smul hlam w.property⟩
   left_inv v := Subtype.ext (inv_smul_smul hlam (v : V))
   right_inv w := Subtype.ext (smul_inv_smul hlam (w : V))
   map_add' v₁ v₂ := Subtype.ext (NearVectorSpace.smul_add lam (v₁ : V) (v₂ : V))
@@ -422,7 +427,7 @@ theorem coe_quasiKernelAt {F V : Type*} [ScalarGroup F] [AddCommGroup V] [SMul F
   ext x; simp only [Set.mem_image, SetLike.mem_coe, Set.mem_inter_iff]
   refine ⟨?_, ?_⟩
   · rintro ⟨y, hy, rfl⟩
-    refine ⟨(mem_quasiKernelAt_iff_forall_addAt _ _).mpr fun α β ↦ ?_, y.2⟩
+    refine ⟨(mem_quasiKernelAt_iff_forall_addAt _ _).mpr fun α β ↦ ?_, y.property⟩
     rw [← addAt_coe W hw hw0 α β]
     exact congrArg Subtype.val ((mem_quasiKernelAt_iff_forall_addAt hw hw0).mp hy α β)
   · rintro ⟨hx, hxW⟩
@@ -563,9 +568,9 @@ end CompatibilityProps
 /-- Equivalence relation `compatibleSetoid F V` on nonzero quasi-kernel vectors. -/
 def compatibleSetoid (F V : Type*) [ScalarGroup F] [AddCommGroup V] [SMul F V]
     [NearVectorSpace F V] : Setoid (QuasiKernelNZ F V) where
-  r u v := Compatible F u.1 v.1
-  iseqv := ⟨fun u ↦ compatible_refl u.2.1, fun h ↦ compatible_symm h,
-    fun {u v w} h₁ h₂ ↦ compatible_trans u.2.1 v.2.1 v.2.2 w.2.1 h₁ h₂⟩
+  r u v := Compatible F u.val v.val
+  iseqv := ⟨fun u ↦ compatible_refl u.property.1, fun h ↦ compatible_symm h,
+    fun {u v w} h₁ h₂ ↦ compatible_trans u.property.1 v.property.1 v.property.2 w.property.1 h₁ h₂⟩
 
 /-- The quotient set of compatibility classes of nonzero quasi-kernel vectors in `V`. -/
 abbrev CompatClass (F V : Type*) [ScalarGroup F] [AddCommGroup V] [SMul F V]
@@ -812,7 +817,7 @@ private theorem no_nonempty_compatClass_sum_zero :
       ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hC₁).trans hlen)), List.sum_nil]
   | n + 1, s, l, ⟨C₁, hC₁⟩, hlen, hl, hne, hsum => by
     classical
-    have hs2 : (s.erase C₁).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hempty ↦
+    have hs2 : (s.erase C₁).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hempty ↦
       hne C₁ hC₁ <| (Finset.sum_eq_single C₁ (fun C hC hne' ↦ absurd (Finset.mem_erase.mpr
         ⟨hne', hC⟩) (hempty ▸ Finset.notMem_empty C)) (fun h ↦ absurd hC₁ h)).symm.trans hsum
     rcases hs2 with ⟨C₂, hC₂_erase⟩
@@ -893,12 +898,12 @@ theorem directSum_isInternal_compatClassSubspace [DecidableEq (CompatClass F V)]
       rw [map_sub, hxy, sub_self]
     rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum] at hmap
     let z := x - y
-    let l : CompatClass F V → List V := fun C ↦ (exists_list_sum_compatClass (z C).2).choose
+    let l : CompatClass F V → List V := fun C ↦ (exists_list_sum_compatClass (z C).property).choose
     have hl_spec : ∀ C, (∀ u ∈ l C, ∃ (hu : u ∈ quasiKernel F V) (hu0 : u ≠ 0),
         Quotient.mk (compatibleSetoid F V) ⟨u, hu, hu0⟩ = C) ∧ (l C).sum = (z C : V) :=
-      fun C ↦ (exists_list_sum_compatClass (z C).2).choose_spec
+      fun C ↦ (exists_list_sum_compatClass (z C).property).choose_spec
     exact no_nonempty_compatClass_sum_zero (∑ C ∈ z.support, (l C).length) z.support l
-      (Finset.nonempty_iff_ne_empty.mpr (mt DFinsupp.support_eq_empty.mp hne)) le_rfl
+      (Finset.ne_empty_iff_nonempty.mp (mt DFinsupp.support_eq_empty.mp hne)) le_rfl
       (fun C _ ↦ (hl_spec C).1) (fun C hC h0 ↦ (DFinsupp.mem_support_toFun z C).mp hC
         (Subtype.ext ((hl_spec C).2.symm.trans h0)))
       ((Finset.sum_congr rfl fun C _ ↦ (hl_spec C).2).trans hmap)
@@ -927,7 +932,7 @@ theorem quasiKernel_compatClassSubspace (C : CompatClass F V) {q : compatClassSu
   have hqQ : (q : V) ∈ quasiKernel F V := (NearSubspace.mem_quasiKernel_coe_iff _).mp hq
   have hq0' : (q : V) ≠ 0 := Subtype.coe_ne_coe.mpr hq0
   let C' : CompatClass F V := Quotient.mk (compatibleSetoid F V) ⟨(q : V), hqQ, hq0'⟩
-  obtain ⟨l₀, hl₀, hsum₀⟩ := exists_list_sum_compatClass q.2
+  obtain ⟨l₀, hl₀, hsum₀⟩ := exists_list_sum_compatClass q.property
   let l : CompatClass F V → List V := fun D ↦ if D = C then l₀ else [-(q : V)]
   refine no_nonempty_compatClass_sum_zero (∑ D ∈ ({C, C'} : Finset _), (l D).length) {C, C'} l
     ⟨C, Finset.mem_insert_self C _⟩ le_rfl (fun D hD u hu ↦ ?_) (fun D hD ↦ ?_)
@@ -949,9 +954,9 @@ theorem isMaximalRegular_compatClassSubspace (C : CompatClass F V) :
     IsMaximalRegular F (compatClassSubspace F C) := by
   refine ⟨?_, ?_, ?_⟩
   · let r := Quotient.out C
-    have hmem : r.1 ∈ compatClassSubspace F C :=
-      mem_compatClassSubspace_of_mk_eq r.2.1 r.2.2 (Quotient.out_eq C)
-    intro hbot; rw [hbot, NearSubspace.mem_bot] at hmem; exact r.2.2 hmem
+    have hmem : r.val ∈ compatClassSubspace F C :=
+      mem_compatClassSubspace_of_mk_eq r.property.1 r.property.2 (Quotient.out_eq C)
+    intro hbot; rw [hbot, NearSubspace.mem_bot] at hmem; exact r.property.2 hmem
   · intro u hu hu0 v hv hv0
     obtain ⟨lam, hlam, huvQ⟩ := Quotient.exact
       ((quasiKernel_compatClassSubspace C hu hu0).trans
@@ -967,10 +972,11 @@ theorem isMaximalRegular_compatClassSubspace (C : CompatClass F V) :
       have hr : Quotient.mk (compatibleSetoid F V) r = C := Quotient.out_eq C
       obtain ⟨lam, hlam, hsumQ⟩ := hreg' ⟨q, hqW'⟩
         ((NearSubspace.mem_quasiKernel_coe_iff W').mpr hqQ) (Subtype.coe_ne_coe.mp hq0)
-        ⟨r.1, hle (mem_compatClassSubspace_of_mk_eq r.2.1 r.2.2 hr)⟩
-        ((NearSubspace.mem_quasiKernel_coe_iff W').mpr r.2.1) (Subtype.coe_ne_coe.mp r.2.2)
+        ⟨r.val, hle (mem_compatClassSubspace_of_mk_eq r.property.1 r.property.2 hr)⟩
+        ((NearSubspace.mem_quasiKernel_coe_iff W').mpr r.property.1)
+            (Subtype.coe_ne_coe.mp r.property.2)
       exact mem_compatClassSubspace_of_mk_eq hqQ hq0 ((Quotient.sound
-        (show Compatible F q r.1 from
+        (show Compatible F q r.val from
           ⟨lam, hlam, (NearSubspace.mem_quasiKernel_coe_iff W').mp hsumQ⟩)).trans hr)
 
 /-- The family `compatClassSubspace F` is a regular decomposition family of `V`. -/
@@ -1000,9 +1006,10 @@ theorem compatClassSubspace_injective :
   intro C₁ C₂ heq; let r := Quotient.out C₁
   have hr₁ : Quotient.mk (compatibleSetoid F V) r = C₁ := Quotient.out_eq C₁
   let r' : compatClassSubspace F C₂ :=
-    ⟨r.1, heq ▸ mem_compatClassSubspace_of_mk_eq r.2.1 r.2.2 hr₁⟩
+    ⟨r.val, heq ▸ mem_compatClassSubspace_of_mk_eq r.property.1 r.property.2 hr₁⟩
   exact hr₁.symm.trans (quasiKernel_compatClassSubspace C₂ (q := r')
-    ((NearSubspace.mem_quasiKernel_coe_iff _).mpr r.2.1) (Subtype.coe_ne_coe.mp r.2.2))
+    ((NearSubspace.mem_quasiKernel_coe_iff _).mpr r.property.1)
+        (Subtype.coe_ne_coe.mp r.property.2))
 
 /-- **Characterization of maximal regular subspaces**: every maximal regular near-subspace of `V`
 equals `compatClassSubspace F C` for a unique compatibility class `C : CompatClass F V`. -/
@@ -1059,31 +1066,32 @@ theorem isRegularDecompFamily_equiv_compatClass {ι : Type*} [DecidableEq ι]
     hW_inj ((hf_eq i).trans ((congrArg (compatClassSubspace F) hij).trans (hf_eq j).symm))
   have hf_surj : Function.Surjective f := by
     intro C; by_contra hnot; push Not at hnot; let r := Quotient.out C
-    obtain ⟨z, hz⟩ := hW.2.2 r.1
-    have hsum_z : ∑ i ∈ z.support, (z i : V) = r.1 :=
+    obtain ⟨z, hz⟩ := hW.2.2 r.val
+    have hsum_z : ∑ i ∈ z.support, (z i : V) = r.val :=
       (DirectSum.coeAddMonoidHom_eq_dfinsuppSum W z).symm.trans hz
     let s : Finset (CompatClass F V) := insert C (z.support.image f)
     have hlists : ∀ D ∈ s, ∃ lD : List V, lD.sum ≠ 0 ∧
         (∀ u ∈ lD, ∃ (hu : u ∈ quasiKernel F V) (hu0 : u ≠ 0),
           Quotient.mk (compatibleSetoid F V) ⟨u, hu, hu0⟩ = D) ∧
-        (D = C → lD.sum = -r.1) ∧ (∀ i ∈ z.support, f i = D → lD.sum = (z i : V)) := by
+        (D = C → lD.sum = -r.val) ∧ (∀ i ∈ z.support, f i = D → lD.sum = (z i : V)) := by
       intro D hD; by_cases hDC : D = C
-      · refine ⟨[-r.1], by simp [r.2.2], fun u hu ↦ ?_, fun _ ↦ by simp,
+      · refine ⟨[-r.val], by simp [r.property.2], fun u hu ↦ ?_, fun _ ↦ by simp,
           fun i _ hfi ↦ absurd (hfi.trans hDC) (hnot i)⟩
         rw [List.mem_singleton] at hu; subst hu
-        exact ⟨neg_mem_quasiKernel r.2.1, neg_ne_zero.mpr r.2.2, (Quotient.sound
-          (show Compatible F (-r.1) r.1 from
+        exact ⟨neg_mem_quasiKernel r.property.1, neg_ne_zero.mpr r.property.2, (Quotient.sound
+          (show Compatible F (-r.val) r.val from
             ⟨1, one_ne_zero, by simp [NearVectorSpace.one_smul]⟩)).trans
           ((Quotient.out_eq C).trans hDC.symm)⟩
       · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp ((Finset.mem_insert.mp hD).resolve_left hDC)
-        obtain ⟨lD, hlD, hsumD⟩ := exists_list_sum_compatClass (by rw [← hf_eq i]; exact (z i).2)
+        obtain ⟨lD, hlD, hsumD⟩ :=
+            exists_list_sum_compatClass (by rw [← hf_eq i]; exact (z i).property)
         exact ⟨lD, hsumD ▸ fun h0 ↦ (DFinsupp.mem_support_toFun z i).mp hi (Subtype.ext h0), hlD,
           fun h ↦ absurd h hDC, fun j _ hfj ↦ by rw [hf_inj hfj, hsumD]⟩
     let l : CompatClass F V → List V := fun D ↦ if hD : D ∈ s then (hlists D hD).choose else []
     have hl_spec : ∀ D (hD : D ∈ s), (l D).sum ≠ 0 ∧
         (∀ u ∈ l D, ∃ (hu : u ∈ quasiKernel F V) (hu0 : u ≠ 0),
           Quotient.mk (compatibleSetoid F V) ⟨u, hu, hu0⟩ = D) ∧
-        (D = C → (l D).sum = -r.1) ∧ (∀ i ∈ z.support, f i = D → (l D).sum = (z i : V)) :=
+        (D = C → (l D).sum = -r.val) ∧ (∀ i ∈ z.support, f i = D → (l D).sum = (z i : V)) :=
       fun D hD ↦ by simpa [l, hD] using (hlists D hD).choose_spec
     have hC_nmem : C ∉ z.support.image f :=
       fun hmem ↦ let ⟨i, _, hfi⟩ := Finset.mem_image.mp hmem; hnot i hfi
@@ -1277,10 +1285,10 @@ theorem isRegularDecompFamily_cubicTwistZMod5 :
         map_add, DirectSum.coeAddMonoidHom_of, DirectSum.coeAddMonoidHom_of] at h0
       exact h0.symm
     have hz0 : z 0 = 0 := Subtype.ext (CubicTwistZMod5.ext
-      (by simpa [show (z 1 : CubicTwistZMod5).fst = 0 from (z 1).2] using
-        congrArg CubicTwistZMod5.fst hmap) (z 0).2)
-    have hz1 : z 1 = 0 := Subtype.ext (CubicTwistZMod5.ext (z 1).2
-      (by simpa [show (z 0 : CubicTwistZMod5).snd = 0 from (z 0).2] using
+      (by simpa [show (z 1 : CubicTwistZMod5).fst = 0 from (z 1).property] using
+        congrArg CubicTwistZMod5.fst hmap) (z 0).property)
+    have hz1 : z 1 = 0 := Subtype.ext (CubicTwistZMod5.ext (z 1).property
+      (by simpa [show (z 0 : CubicTwistZMod5).snd = 0 from (z 0).property] using
         congrArg CubicTwistZMod5.snd hmap))
     change z = 0; rw [hz, hz0, hz1, map_zero, map_zero, add_zero]
   · exact ⟨DirectSum.of (fun i ↦ ↥(cubicTwistZMod5Subspace i)) 0 ⟨⟨v.fst, 0⟩, rfl⟩ +

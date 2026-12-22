@@ -57,6 +57,12 @@ averages) on `ℕ`-indexed knot sequences, building on `BSpline`, `BSplineCalcul
   `BSpline.exists_currySchoenberg_repeated_knot_zero`,
   `BSpline.not_differentiableAt_basis_interior_knot`,
   `BSpline.quadratic_clampedUniformKnot_greville_witness`
+
+## References
+
+* Bernd Hofmann, Thomas F. Eibert, Francesco P. Andriulli, Simon B. Adrian, *An Explicit
+  Higher-Order Dual Basis for a Multiplicatively Calderón Preconditioned Electric Field Integral
+  Equation*, arXiv:2607.08848 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

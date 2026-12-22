@@ -57,6 +57,8 @@ $B^{\mathsf{T}} = B$). All results are proved unconditionally under standard Lea
   SIAM, 1998, `doi:10.1137/1.9781611971163`.
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics, vol. 169, Springer, 1997,
   `doi:10.1007/978-1-4612-0653-8`.
+* Dong Min Roh, Chao Yang, Jonathan Engel, Matthew L. Dai, *Lanczos Method for QRPA Strength
+  Functions in Atomic Nuclei*, arXiv:2607.01114 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

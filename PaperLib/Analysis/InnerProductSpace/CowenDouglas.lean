@@ -51,6 +51,11 @@ open disks around `0`, and unilateral shift witnesses (`forwardShift`, `backward
   `PaperLib.ContinuousLinearMap.isCowenDouglas_backwardShift`,
   `PaperLib.ContinuousLinearMap.not_isCowenDouglas_zero_finTwo`: unilateral shifts on
   `ℓ²(ℕ, ℂ)` and positive/negative witnesses for `B_1(O_1)`.
+
+## References
+
+* Kui Ji, Zhenyue Wang, *Riccati Equations and the Third Problem of Halmos*, arXiv:2610.39605
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +211,7 @@ private lemma isCowenDouglas_conj_of_isCowenDouglas {n : ℕ} {Ω : Set ℂ} {T 
     have heq := (U.toLinearEquiv.submoduleMap
       (LinearMap.ker ((T - z • (1 : H →L[ℂ] H)) : H →ₗ[ℂ] H))).lift_rank_eq
     rw [hT.rank_ker_eq hz, Cardinal.lift_natCast] at heq
-    exact Cardinal.lift_eq_nat_iff.mp heq.symm
+    exact Cardinal.lift_eq_natCast_iff.mp heq.symm
 
 /-- The Cowen–Douglas class `B_n(Ω)` is invariant under similarity by a
 `ContinuousLinearEquiv`. -/
@@ -291,11 +296,11 @@ def forwardShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ)
   LinearMap.mkContinuous
     { toFun := toFun
       map_add' := fun x y ↦ by
-        ext n; rw [lp.coeFn_add, Pi.add_apply]; cases n with
+        ext n; rw [FunLike.coe_add, Pi.add_apply]; cases n with
         | zero => exact (add_zero (0 : ℂ)).symm
         | succ k => rfl
       map_smul' := fun c x ↦ by
-        ext n; rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; cases n with
+        ext n; rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; cases n with
         | zero => exact (mul_zero c).symm
         | succ k => rfl }
     1 fun x ↦ by
@@ -304,8 +309,8 @@ def forwardShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ)
       change ‖toFun x‖ ≤ ‖x‖
       rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
       refine le_of_eq (congrArg (· ^ (1 / (2 : ℝ≥0∞).toReal)) ?_)
-      rw [((hf x).summable h2).tsum_eq_zero_add]
-      simp [f]
+      rw [((lp.memℓp (toFun x)).summable h2).tsum_eq_zero_add]
+      simp [toFun, lp.coe_mk, f]
 
 /-- The unilateral backward shift `S†` on `ℓ²(ℕ, ℂ)`. -/
 @[expose]
@@ -391,7 +396,7 @@ theorem isCowenDouglas_backwardShift :
       have hstep (n : ℕ) : x (n + 1) = z * x n := by
         have h0 := congrArg (fun v : ComplexL2 ↦ v n) hx
         change (backwardShift x - z • x) n = 0 at h0
-        simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+        simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
           backwardShift_apply] at h0
         exact sub_eq_zero.mp h0
       have hrec (n : ℕ) : x n = x 0 * z ^ n := by
@@ -399,7 +404,7 @@ theorem isCowenDouglas_backwardShift :
       exact Submodule.mem_span_singleton.mpr ⟨x 0, by ext n; simp [geomSeqLp, hrec n]⟩
     · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
       ext n; change (backwardShift (geomSeqLp hz') - z • geomSeqLp hz') n = 0
-      rw [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      rw [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
         backwardShift_apply]
       change z ^ (n + 1) - z * z ^ n = 0; rw [pow_succ', sub_self]
   refine ⟨?_, ?_, ?_, ?_⟩

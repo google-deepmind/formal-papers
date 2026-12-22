@@ -52,6 +52,11 @@ codes $\mathcal{C} \le \mathbb{F}_2^\iota$:
   `Loop.exists_isCodeCocycle`, `Loop.natCard_codeLoop`, `Loop.exists_codeLoop`.
 - `Loop.exists_nontrivial_nonAssoc_codeLoop`,
   `Loop.not_isCodeCocycle_griessCanonicalStep_of_not_doublyEven`.
+
+## References
+
+* Ben Nagy, David Michael Roberts, *(Re)constructing Code Loops*, arXiv:1903.02748 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ def griessStepInl (U : LinearCode (ZMod 2) ι) (b : ι → ZMod 2) :
 
 @[simp, grind =]
 theorem coe_griessStepInl (U : LinearCode (ZMod 2) ι) (b : ι → ZMod 2) (u : U) :
-    (griessStepInl U b u : ι → ZMod 2) = u.1 := rfl
+    (griessStepInl U b u : ι → ZMod 2) = u.val := rfl
 
 /-- The distinguished coset generator `b` viewed as an element of `griessStepSubcode U b`. -/
 def griessStepGen (U : LinearCode (ZMod 2) ι) (b : ι → ZMod 2) : griessStepSubcode U b :=
@@ -123,31 +128,31 @@ mapping `(u, ε) ↦ ⟨u.1 + ε • b, ...⟩`. -/
 noncomputable def griessStepEquiv {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
     (hbU : b ∉ U) : griessStepSubcode U b ≃ₗ[ZMod 2] U × ZMod 2 :=
   (LinearEquiv.ofBijective
-    ({ toFun := fun p : U × ZMod 2 ↦ ⟨p.1.1 + p.2 • b,
-        (griessStepSubcode U b).add_mem (le_griessStepSubcode U b p.1.2)
+    ({ toFun := fun p : U × ZMod 2 ↦ ⟨p.1.val + p.2 • b,
+        (griessStepSubcode U b).add_mem (le_griessStepSubcode U b p.1.property)
           ((griessStepSubcode U b).smul_mem p.2 (mem_griessStepSubcode_self U b))⟩
        map_add' := fun p q ↦ Subtype.ext (by
-         change (p.1 + q.1).1 + (p.2 + q.2) • b = (p.1.1 + p.2 • b) + (q.1.1 + q.2 • b)
+         change (p.1 + q.1).val + (p.2 + q.2) • b = (p.1.val + p.2 • b) + (q.1.val + q.2 • b)
          rw [Submodule.coe_add, add_smul]
          abel)
        map_smul' := fun r p ↦ Subtype.ext (by
-         change (r • p.1).1 + (r • p.2) • b = r • (p.1.1 + p.2 • b)
+         change (r • p.1).val + (r • p.2) • b = r • (p.1.val + p.2 • b)
          rw [Submodule.coe_smul, smul_add, smul_smul, smul_eq_mul]) } :
       (U × ZMod 2) →ₗ[ZMod 2] griessStepSubcode U b)
     ⟨by
       rintro ⟨u₁, ε₁⟩ ⟨u₂, ε₂⟩ h
-      have hval : u₁.1 + ε₁ • b = u₂.1 + ε₂ • b := congrArg Subtype.val h
-      have hdiff : (ε₁ - ε₂) • b = u₂.1 - u₁.1 := by
+      have hval : u₁.val + ε₁ • b = u₂.val + ε₂ • b := congrArg Subtype.val h
+      have hdiff : (ε₁ - ε₂) • b = u₂.val - u₁.val := by
         rw [sub_smul]
-        calc ε₁ • b - ε₂ • b = (u₁.1 + ε₁ • b) - u₁.1 - ε₂ • b := by abel
-          _ = (u₂.1 + ε₂ • b) - u₁.1 - ε₂ • b := by rw [hval]
-          _ = u₂.1 - u₁.1 := by abel
+        calc ε₁ • b - ε₂ • b = (u₁.val + ε₁ • b) - u₁.val - ε₂ • b := by abel
+          _ = (u₂.val + ε₂ • b) - u₁.val - ε₂ • b := by rw [hval]
+          _ = u₂.val - u₁.val := by abel
       have hε : ε₁ - ε₂ = 0 := by
         rcases zmod2_eq_zero_or_one (ε₁ - ε₂) with h0 | h1
         · exact h0
         · exfalso
           rw [h1, one_smul] at hdiff
-          exact hbU (hdiff ▸ U.sub_mem u₂.2 u₁.2)
+          exact hbU (hdiff ▸ U.sub_mem u₂.property u₁.property)
       have hε_eq : ε₁ = ε₂ := sub_eq_zero.mp hε
       subst hε_eq
       rw [sub_self, zero_smul] at hdiff
@@ -164,7 +169,7 @@ noncomputable def griessStepEquiv {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 
 @[simp, grind =]
 theorem coe_griessStepEquiv_symm {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
     (hbU : b ∉ U) (p : U × ZMod 2) :
-    ((griessStepEquiv hbU).symm p : ι → ZMod 2) = p.1.1 + p.2 • b := rfl
+    ((griessStepEquiv hbU).symm p : ι → ZMod 2) = p.1.val + p.2 • b := rfl
 
 @[simp, grind =]
 theorem griessStepEquiv_symm_zero_right {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
@@ -181,8 +186,8 @@ theorem griessStepEquiv_inl {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
 
 @[simp, grind =]
 theorem griessStepEquiv_coe_mem {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
-    (hbU : b ∉ U) (u : U) (hu' : u.1 ∈ griessStepSubcode U b) :
-    griessStepEquiv hbU ⟨u.1, hu'⟩ = (u, 0) :=
+    (hbU : b ∉ U) (u : U) (hu' : u.val ∈ griessStepSubcode U b) :
+    griessStepEquiv hbU ⟨u.val, hu'⟩ = (u, 0) :=
   griessStepEquiv_inl hbU u
 
 theorem griessStepEquiv_symm_zero_one {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
@@ -199,7 +204,7 @@ theorem griessStepEquiv_gen {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
 /-- Decomposition identity `u + ε • b = x` for the coordinates `(u, ε) = griessStepEquiv hbU x`. -/
 theorem griessStepEquiv_decomp {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
     (hbU : b ∉ U) (x : griessStepSubcode U b) :
-    (griessStepEquiv hbU x).1.1 + (griessStepEquiv hbU x).2 • b = x.1 := by
+    (griessStepEquiv hbU x).1.val + (griessStepEquiv hbU x).2 • b = x.val := by
   simpa only [coe_griessStepEquiv_symm] using
     congrArg Subtype.val ((griessStepEquiv hbU).symm_apply_apply x)
 
@@ -257,8 +262,8 @@ noncomputable def griessCanonicalStep {U : LinearCode (ZMod 2) ι} {b : ι → Z
   let p₁ := griessStepEquiv hbU x₁
   let p₂ := griessStepEquiv hbU x₂
   θ₀ p₁.1 p₂.1 + p₁.2 * p₂.2 * BinaryWord.quarterWeight b +
-    p₂.2 * BinaryWord.halfInterWeight p₁.1.1 b +
-    p₁.2 * BinaryWord.tripleInterParity p₁.1.1 p₂.1.1 b
+    p₂.2 * BinaryWord.halfInterWeight p₁.1.val b +
+    p₁.2 * BinaryWord.tripleInterParity p₁.1.val p₂.1.val b
 
 theorem griessCanonicalStep_def {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
     (hbU : b ∉ U) (θ₀ : U → U → ZMod 2) (x₁ x₂ : griessStepSubcode U b) :
@@ -266,10 +271,10 @@ theorem griessCanonicalStep_def {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
       θ₀ (griessStepEquiv hbU x₁).1 (griessStepEquiv hbU x₂).1 +
         (griessStepEquiv hbU x₁).2 * (griessStepEquiv hbU x₂).2 * BinaryWord.quarterWeight b +
         (griessStepEquiv hbU x₂).2 *
-          BinaryWord.halfInterWeight (griessStepEquiv hbU x₁).1.1 b +
+          BinaryWord.halfInterWeight (griessStepEquiv hbU x₁).1.val b +
         (griessStepEquiv hbU x₁).2 *
-          BinaryWord.tripleInterParity (griessStepEquiv hbU x₁).1.1
-            (griessStepEquiv hbU x₂).1.1 b :=
+          BinaryWord.tripleInterParity (griessStepEquiv hbU x₁).1.val
+            (griessStepEquiv hbU x₂).1.val b :=
   rfl
 
 @[simp, grind =]
@@ -278,8 +283,8 @@ theorem griessCanonicalStep_symm_apply {U : LinearCode (ZMod 2) ι} {b : ι → 
     griessCanonicalStep hbU θ₀
         ((griessStepEquiv hbU).symm (u₁, ε₁)) ((griessStepEquiv hbU).symm (u₂, ε₂)) =
       θ₀ u₁ u₂ + ε₁ * ε₂ * BinaryWord.quarterWeight b +
-        ε₂ * BinaryWord.halfInterWeight u₁.1 b +
-        ε₁ * BinaryWord.tripleInterParity u₁.1 u₂.1 b := by
+        ε₂ * BinaryWord.halfInterWeight u₁.val b +
+        ε₁ * BinaryWord.tripleInterParity u₁.val u₂.val b := by
   simp [griessCanonicalStep_def]
 
 @[simp, grind =]
@@ -291,8 +296,8 @@ theorem griessCanonicalStep_inl_inl {U : LinearCode (ZMod 2) ι} {b : ι → ZMo
 @[simp, grind =]
 theorem griessCanonicalStep_coe_mem {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
     (hbU : b ∉ U) (θ₀ : U → U → ZMod 2) (u₁ u₂ : U)
-    (hu₁ : u₁.1 ∈ griessStepSubcode U b) (hu₂ : u₂.1 ∈ griessStepSubcode U b) :
-    griessCanonicalStep hbU θ₀ ⟨u₁.1, hu₁⟩ ⟨u₂.1, hu₂⟩ = θ₀ u₁ u₂ := by
+    (hu₁ : u₁.val ∈ griessStepSubcode U b) (hu₂ : u₂.val ∈ griessStepSubcode U b) :
+    griessCanonicalStep hbU θ₀ ⟨u₁.val, hu₁⟩ ⟨u₂.val, hu₂⟩ = θ₀ u₁ u₂ := by
   simp [griessCanonicalStep_def]
 
 private lemma tripleInterParity_smul_left (r : ZMod 2) (u v w : ι → ZMod 2) :
@@ -310,15 +315,15 @@ private lemma tripleInterParity_smul_right (r : ZMod 2) (u v w : ι → ZMod 2) 
 private lemma tripleInterParity_step_expand {U : LinearCode (ZMod 2) ι} {b : ι → ZMod 2}
     (hU' : BinaryCode.IsDoublyEven (griessStepSubcode U b))
     (u₁ u₂ u₃ : U) (ε₁ ε₂ ε₃ : ZMod 2) :
-    BinaryWord.tripleInterParity (u₁.1 + ε₁ • b) (u₂.1 + ε₂ • b) (u₃.1 + ε₃ • b) =
-      BinaryWord.tripleInterParity u₁.1 u₂.1 u₃.1 +
-        ε₁ * BinaryWord.tripleInterParity u₂.1 u₃.1 b +
-        ε₂ * BinaryWord.tripleInterParity u₁.1 u₃.1 b +
-        ε₃ * BinaryWord.tripleInterParity u₁.1 u₂.1 b := by
+    BinaryWord.tripleInterParity (u₁.val + ε₁ • b) (u₂.val + ε₂ • b) (u₃.val + ε₃ • b) =
+      BinaryWord.tripleInterParity u₁.val u₂.val u₃.val +
+        ε₁ * BinaryWord.tripleInterParity u₂.val u₃.val b +
+        ε₂ * BinaryWord.tripleInterParity u₁.val u₃.val b +
+        ε₃ * BinaryWord.tripleInterParity u₁.val u₂.val b := by
   have hb : b ∈ griessStepSubcode U b := mem_griessStepSubcode_self U b
-  have hu₁ : u₁.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₁.2
-  have hu₂ : u₂.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₂.2
-  have hu₃ : u₃.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₃.2
+  have hu₁ : u₁.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₁.property
+  have hu₂ : u₂.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₂.property
+  have hu₃ : u₃.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₃.property
   simp only [BinaryWord.tripleInterParity_add_left, BinaryWord.tripleInterParity_add_mid,
     BinaryWord.tripleInterParity_add_right, tripleInterParity_smul_left,
     tripleInterParity_smul_mid, tripleInterParity_smul_right,
@@ -327,9 +332,9 @@ private lemma tripleInterParity_step_expand {U : LinearCode (ZMod 2) ι} {b : ι
     BinaryWord.tripleInterParity_self_outer hU' hb hu₂,
     BinaryWord.tripleInterParity_self_right hU' hu₁ hb,
     mul_zero, add_zero]
-  rw [BinaryWord.tripleInterParity_comm_left b u₂.1 u₃.1,
-    BinaryWord.tripleInterParity_comm_right u₂.1 b u₃.1,
-    BinaryWord.tripleInterParity_comm_right u₁.1 b u₃.1]
+  rw [BinaryWord.tripleInterParity_comm_left b u₂.val u₃.val,
+    BinaryWord.tripleInterParity_comm_right u₂.val b u₃.val,
+    BinaryWord.tripleInterParity_comm_right u₁.val b u₃.val]
 
 /-- **Correctness of the canonical one-step extension**: if $U' = U \oplus \mathbb{F}_2 b$ is
 doubly even and $\theta_0$ is a code cocycle on $U$, then `griessCanonicalStep hbU θ₀` is a code
@@ -344,8 +349,8 @@ theorem isCodeCocycle_griessCanonicalStep {U : LinearCode (ZMod 2) ι} {b : ι �
   · obtain ⟨⟨u₁, ε₁⟩, rfl⟩ := (griessStepEquiv hbU).symm.surjective x
     obtain ⟨⟨u₂, ε₂⟩, rfl⟩ := (griessStepEquiv hbU).symm.surjective y
     obtain ⟨⟨u₃, ε₃⟩, rfl⟩ := (griessStepEquiv hbU).symm.surjective z
-    have hu₁ : u₁.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₁.2
-    have hu₂ : u₂.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₂.2
+    have hu₁ : u₁.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₁.property
+    have hu₂ : u₂.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₂.property
     rw [← map_add, ← map_add, Prod.mk_add_mk, Prod.mk_add_mk]
     simp only [coe_griessStepEquiv_symm]
     rw [tripleInterParity_step_expand hU' u₁ u₂ u₃ ε₁ ε₂ ε₃]
@@ -354,25 +359,25 @@ theorem isCodeCocycle_griessCanonicalStep {U : LinearCode (ZMod 2) ι} {b : ι �
       BinaryWord.tripleInterParity_add_left, BinaryWord.tripleInterParity_add_mid]
     rw [← hθ₀.eq_triple u₁ u₂ u₃]
     exact zmod2_eq_of_two_dvd_sub
-      (x := -(ε₁ * BinaryWord.tripleInterParity u₂.1 u₃.1 b +
-        ε₂ * BinaryWord.tripleInterParity u₁.1 u₃.1 b +
-        ε₃ * BinaryWord.tripleInterParity u₁.1 u₂.1 b)) (by ring)
+      (x := -(ε₁ * BinaryWord.tripleInterParity u₂.val u₃.val b +
+        ε₂ * BinaryWord.tripleInterParity u₁.val u₃.val b +
+        ε₃ * BinaryWord.tripleInterParity u₁.val u₂.val b)) (by ring)
   · obtain ⟨⟨u₁, ε₁⟩, rfl⟩ := (griessStepEquiv hbU).symm.surjective v
     obtain ⟨⟨u₂, ε₂⟩, rfl⟩ := (griessStepEquiv hbU).symm.surjective w
-    have hu₁ : u₁.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₁.2
-    have hu₂ : u₂.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u₂.2
+    have hu₁ : u₁.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₁.property
+    have hu₂ : u₂.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u₂.property
     simp only [griessCanonicalStep_symm_apply, coe_griessStepEquiv_symm]
     rcases zmod2_eq_zero_or_one ε₁ with rfl | rfl <;>
       rcases zmod2_eq_zero_or_one ε₂ with rfl | rfl
     · simpa using hθ₀.eq_halfInter u₁ u₂
     · simp only [zero_smul, one_smul, add_zero, zero_mul, one_mul,
         BinaryWord.halfInterWeight_add_right hU' hu₁ hu₂ hb,
-        BinaryWord.tripleInterParity_comm_left u₂.1 u₁.1 b, ← hθ₀.eq_halfInter u₁ u₂]
+        BinaryWord.tripleInterParity_comm_left u₂.val u₁.val b, ← hθ₀.eq_halfInter u₁ u₂]
       ring
     · simp only [zero_smul, one_smul, add_zero, zero_mul, mul_zero, one_mul,
         BinaryWord.halfInterWeight_add_left hU' hu₁ hb hu₂,
-        BinaryWord.halfInterWeight_comm b u₂.1,
-        BinaryWord.tripleInterParity_comm_right u₁.1 b u₂.1, ← hθ₀.eq_halfInter u₁ u₂]
+        BinaryWord.halfInterWeight_comm b u₂.val,
+        BinaryWord.tripleInterParity_comm_right u₁.val b u₂.val, ← hθ₀.eq_halfInter u₁ u₂]
       ring
     · simp only [one_smul, one_mul]
       rw [BinaryWord.halfInterWeight_add_left hU' hu₁ hb (add_mem hu₂ hb),
@@ -381,12 +386,12 @@ theorem isCodeCocycle_griessCanonicalStep {U : LinearCode (ZMod 2) ι} {b : ι �
         BinaryWord.tripleInterParity_add_right, BinaryWord.halfInterWeight_self hU' hb,
         BinaryWord.tripleInterParity_self_outer hU' hb hu₂,
         BinaryWord.tripleInterParity_self_right hU' hu₁ hb,
-        BinaryWord.halfInterWeight_comm b u₂.1,
-        BinaryWord.tripleInterParity_comm_left u₂.1 u₁.1 b,
-        BinaryWord.tripleInterParity_comm_right u₁.1 b u₂.1, ← hθ₀.eq_halfInter u₁ u₂]
+        BinaryWord.halfInterWeight_comm b u₂.val,
+        BinaryWord.tripleInterParity_comm_left u₂.val u₁.val b,
+        BinaryWord.tripleInterParity_comm_right u₁.val b u₂.val, ← hθ₀.eq_halfInter u₁ u₂]
       exact zmod2_eq_of_two_dvd_sub (x := BinaryWord.quarterWeight b) (by ring)
   · obtain ⟨⟨u, ε⟩, rfl⟩ := (griessStepEquiv hbU).symm.surjective v
-    have hu : u.1 ∈ griessStepSubcode U b := le_griessStepSubcode U b u.2
+    have hu : u.val ∈ griessStepSubcode U b := le_griessStepSubcode U b u.property
     simp only [griessCanonicalStep_symm_apply, coe_griessStepEquiv_symm, hθ₀.eq_quarter u,
       BinaryWord.tripleInterParity_self_left hU' hu hb, mul_zero, add_zero]
     rcases zmod2_eq_zero_or_one ε with rfl | rfl
@@ -419,7 +424,7 @@ variable {ι : Type*}
 ordered basis `B : Module.Basis (Fin k) (ZMod 2) C`, built inductively via `griessStepSubcode`. -/
 noncomputable def griessPrefixCode {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) : Fin (k + 1) → LinearCode (ZMod 2) ι :=
-  Fin.induction ⊥ (fun i U ↦ griessStepSubcode U (B i).1)
+  Fin.induction ⊥ (fun i U ↦ griessStepSubcode U (B i).val)
 
 @[simp, grind =]
 theorem griessPrefixCode_zero {C : LinearCode (ZMod 2) ι} {k : ℕ}
@@ -430,7 +435,7 @@ theorem griessPrefixCode_zero {C : LinearCode (ZMod 2) ι} {k : ℕ}
 @[simp, grind =]
 theorem griessPrefixCode_succ {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (i : Fin k) :
-    griessPrefixCode B i.succ = griessStepSubcode (griessPrefixCode B i.castSucc) (B i).1 :=
+    griessPrefixCode B i.succ = griessStepSubcode (griessPrefixCode B i.castSucc) (B i).val :=
   Fin.induction_succ _ _ i
 
 /-- Every prefix subcode `griessPrefixCode B m` is contained in `C`. -/
@@ -439,7 +444,7 @@ theorem griessPrefixCode_le {C : LinearCode (ZMod 2) ι} {k : ℕ}
     griessPrefixCode B m ≤ C := by
   induction m using Fin.induction with
   | zero => simp
-  | succ i ih => simp [ih, (B i).2]
+  | succ i ih => simp [ih, (B i).property]
 
 /-- Monotonicity of the prefix subcode filtration `m₁ ≤ m₂ → V_{m₁} ≤ V_{m₂}`. -/
 theorem griessPrefixCode_mono {C : LinearCode (ZMod 2) ι} {k : ℕ}
@@ -457,13 +462,13 @@ theorem griessPrefixCode_mono {C : LinearCode (ZMod 2) ι} {k : ℕ}
 /-- Basis vectors of index `i < m` belong to `griessPrefixCode B m`. -/
 theorem mem_griessPrefixCode_of_lt {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) {i : Fin k} {m : Fin (k + 1)} (him : i.val < m.val) :
-    (B i).1 ∈ griessPrefixCode B m := by
+    (B i).val ∈ griessPrefixCode B m := by
   have hle : i.succ ≤ m := him
   exact griessPrefixCode_mono B hle (mem_griessStepSubcode_self _ _)
 
 private lemma repr_eq_zero_of_mem_griessPrefixCode {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (m : Fin (k + 1)) :
-    ∀ (x : C) (i : Fin k), x.1 ∈ griessPrefixCode B m → m.val ≤ i.val → B.repr x i = 0 := by
+    ∀ (x : C) (i : Fin k), x.val ∈ griessPrefixCode B m → m.val ≤ i.val → B.repr x i = 0 := by
   induction m using Fin.induction with
   | zero =>
     intro x i hx _
@@ -480,7 +485,7 @@ private lemma repr_eq_zero_of_mem_griessPrefixCode {C : LinearCode (ZMod 2) ι} 
     have hlt : j.val < i.val := by rw [Fin.val_succ] at hji; omega
     have hu0 : B.repr uC i = 0 :=
       ih uC i hu (by rw [Fin.val_castSucc]; exact Nat.le_of_lt hlt)
-    rw [hx_eq, map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
+    rw [hx_eq, map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
       Pi.smul_apply, hu0, zero_add, Module.Basis.repr_self,
       Finsupp.single_eq_of_ne (Fin.ne_of_lt hlt).symm, smul_zero]
 
@@ -488,7 +493,7 @@ private lemma repr_eq_zero_of_mem_griessPrefixCode {C : LinearCode (ZMod 2) ι} 
 the preceding prefix subcode `griessPrefixCode B i.castSucc`. -/
 theorem basis_notMem_griessPrefixCode {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (i : Fin k) :
-    (B i).1 ∉ griessPrefixCode B i.castSucc := by
+    (B i).val ∉ griessPrefixCode B i.castSucc := by
   intro hmem
   have h0 := repr_eq_zero_of_mem_griessPrefixCode B i.castSucc (B i) i hmem
     (by simp [Fin.val_castSucc])
@@ -502,7 +507,7 @@ theorem griessPrefixCode_last {C : LinearCode (ZMod 2) ι} {k : ℕ}
     griessPrefixCode B (Fin.last k) = C := by
   refine le_antisymm (griessPrefixCode_le B (Fin.last k)) fun w hw ↦ ?_
   let x : C := ⟨w, hw⟩
-  have hw_eq : w = ∑ i : Fin k, B.repr x i • (B i).1 := by
+  have hw_eq : w = ∑ i : Fin k, B.repr x i • (B i).val := by
     simpa only [Submodule.coe_sum, Submodule.coe_smul] using
       (congrArg Subtype.val (B.sum_repr x)).symm
   rw [hw_eq]
@@ -514,8 +519,8 @@ theorem griessPrefixCode_last {C : LinearCode (ZMod 2) ι} {k : ℕ}
 noncomputable def griessLastEquiv {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) :
     C ≃ₗ[ZMod 2] griessPrefixCode B (Fin.last k) where
-  toFun x := ⟨x.1, by rw [griessPrefixCode_last]; exact x.2⟩
-  invFun y := ⟨y.1, griessPrefixCode_le B (Fin.last k) y.2⟩
+  toFun x := ⟨x.val, by rw [griessPrefixCode_last]; exact x.property⟩
+  invFun y := ⟨y.val, griessPrefixCode_le B (Fin.last k) y.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -524,17 +529,17 @@ noncomputable def griessLastEquiv {C : LinearCode (ZMod 2) ι} {k : ℕ}
 @[simp, grind =]
 theorem coe_griessLastEquiv {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (x : C) :
-    (griessLastEquiv B x : ι → ZMod 2) = x.1 := rfl
+    (griessLastEquiv B x : ι → ZMod 2) = x.val := rfl
 
 @[simp, grind =]
 theorem coe_griessLastEquiv_symm {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (y : griessPrefixCode B (Fin.last k)) :
-    ((griessLastEquiv B).symm y : ι → ZMod 2) = y.1 := rfl
+    ((griessLastEquiv B).symm y : ι → ZMod 2) = y.val := rfl
 
 private noncomputable def griessPrefixTrunc {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (m : Fin (k + 1)) (x : C) :
     griessPrefixCode B m :=
-  ⟨∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < m.val), B.repr x r • (B r).1,
+  ⟨∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < m.val), B.repr x r • (B r).val,
     Submodule.sum_mem _ fun r hr ↦
       Submodule.smul_mem _ _ (mem_griessPrefixCode_of_lt B (i := r) (Finset.mem_filter.mp hr).2)⟩
 
@@ -547,9 +552,9 @@ private lemma griessPrefixTrunc_succ_eq_symm {C : LinearCode (ZMod 2) ι} {k : �
   have hi_not : i ∉ Finset.univ.filter (· < i) := by simp
   rw [coe_griessStepEquiv_symm]
   change (∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < i.succ.val),
-      B.repr x r • (B r).1) =
+      B.repr x r • (B r).val) =
     (∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < i.castSucc.val),
-      B.repr x r • (B r).1) + B.repr x i • (B i).1
+      B.repr x r • (B r).val) + B.repr x i • (B i).val
   rw [filter_val_lt_succ, filter_val_lt_castSucc, Finset.sum_insert hi_not, add_comm]
 
 end PrefixSubcode
@@ -610,11 +615,11 @@ theorem isCodeCocycle_griessCanonicalPrefixCocycle {C : LinearCode (ZMod 2) ι}
   | zero =>
     rw [isCodeCocycle_iff]
     refine ⟨fun u _ _ ↦ ?_, fun v _ ↦ ?_, fun v ↦ ?_⟩
-    · have hu0 : u.1 = 0 := by simpa using u.2
+    · have hu0 : u.val = 0 := by simpa using u.property
       simp [hu0]
-    · have hv0 : v.1 = 0 := by simpa using v.2
+    · have hv0 : v.val = 0 := by simpa using v.property
       simp [hv0]
-    · have hv0 : v.1 = 0 := by simpa using v.2
+    · have hv0 : v.val = 0 := by simpa using v.property
       simp [hv0]
   | succ i ih =>
     rw [griessCanonicalPrefixCocycle_succ]
@@ -627,8 +632,8 @@ theorem griessCanonicalPrefixCocycle_restrict {C : LinearCode (ZMod 2) ι} {k : 
     (B : Module.Basis (Fin k) (ZMod 2) C) {m₁ m₂ : Fin (k + 1)} (hm : m₁ ≤ m₂)
     (x y : griessPrefixCode B m₁) :
     griessCanonicalPrefixCocycle B m₂
-        ⟨x.1, griessPrefixCode_mono B hm x.2⟩
-        ⟨y.1, griessPrefixCode_mono B hm y.2⟩ =
+        ⟨x.val, griessPrefixCode_mono B hm x.property⟩
+        ⟨y.val, griessPrefixCode_mono B hm y.property⟩ =
       griessCanonicalPrefixCocycle B m₁ x y := by
   induction m₂ using Fin.induction with
   | zero =>
@@ -639,8 +644,8 @@ theorem griessCanonicalPrefixCocycle_restrict {C : LinearCode (ZMod 2) ι} {k : 
     rcases eq_or_lt_of_le hm with rfl | hlt
     · rfl
     · have hle : m₁ ≤ i.castSucc := Fin.le_castSucc_iff.mpr hlt
-      let x' : griessPrefixCode B i.castSucc := ⟨x.1, griessPrefixCode_mono B hle x.2⟩
-      let y' : griessPrefixCode B i.castSucc := ⟨y.1, griessPrefixCode_mono B hle y.2⟩
+      let x' : griessPrefixCode B i.castSucc := ⟨x.val, griessPrefixCode_mono B hle x.property⟩
+      let y' : griessPrefixCode B i.castSucc := ⟨y.val, griessPrefixCode_mono B hle y.property⟩
       rw [griessCanonicalPrefixCocycle_succ]
       exact (griessCanonicalStep_coe_mem (basis_notMem_griessPrefixCode B i)
         (griessCanonicalPrefixCocycle B i.castSucc) x' y' _ _).trans (ih hle)
@@ -649,23 +654,23 @@ theorem griessCanonicalPrefixCocycle_restrict {C : LinearCode (ZMod 2) ι} {k : 
 noncomputable def griessCocycle {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (x y : C) : ZMod 2 :=
   ∑ i : Fin k,
-    (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).1 +
+    (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).val +
       B.repr y i * BinaryWord.halfInterWeight
-        (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1) (B i).1 +
+        (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val) (B i).val +
       B.repr x i * BinaryWord.tripleInterParity
-        (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1)
-        (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).1) (B i).1)
+        (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val)
+        (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).val) (B i).val)
 
 theorem griessCocycle_def {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (x y : C) :
     griessCocycle B x y =
       ∑ i : Fin k,
-        (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).1 +
+        (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).val +
           B.repr y i * BinaryWord.halfInterWeight
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1) (B i).1 +
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val) (B i).val +
           B.repr x i * BinaryWord.tripleInterParity
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1)
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).1) (B i).1) :=
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val)
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).val) (B i).val) :=
   rfl
 
 /-- **Prefix-sum formula for the canonical basis cocycle**: expresses `griessCocycle B x y` as the
@@ -675,24 +680,24 @@ theorem griessCocycle_eq_sum_prefix {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (x y : C) :
     griessCocycle B x y =
       ∑ i : Fin k,
-        (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).1 +
+        (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).val +
           B.repr y i * BinaryWord.halfInterWeight
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1) (B i).1 +
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val) (B i).val +
           B.repr x i * BinaryWord.tripleInterParity
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1)
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).1) (B i).1) :=
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val)
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).val) (B i).val) :=
   rfl
 
 private lemma griessCanonicalPrefixCocycle_trunc_eq {C : LinearCode (ZMod 2) ι} {k : ℕ}
     (B : Module.Basis (Fin k) (ZMod 2) C) (x y : C) (m : Fin (k + 1)) :
     griessCanonicalPrefixCocycle B m (griessPrefixTrunc B m x) (griessPrefixTrunc B m y) =
       ∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.val < m.val),
-        (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).1 +
+        (B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).val +
           B.repr y i * BinaryWord.halfInterWeight
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1) (B i).1 +
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val) (B i).val +
           B.repr x i * BinaryWord.tripleInterParity
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).1)
-            (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).1) (B i).1) := by
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr x r • (B r).val)
+            (∑ r ∈ Finset.univ.filter (· < i), B.repr y r • (B r).val) (B i).val) := by
   induction m using Fin.induction with
   | zero =>
     have hempty : Finset.univ.filter (fun i : Fin k ↦ i.val < (0 : Fin (k + 1)).val) = ∅ := by
@@ -706,12 +711,12 @@ private lemma griessCanonicalPrefixCocycle_trunc_eq {C : LinearCode (ZMod 2) ι}
     change _ + _ +
         B.repr y i * BinaryWord.halfInterWeight
           (∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < i.castSucc.val),
-            B.repr x r • (B r).1) (B i).1 +
+            B.repr x r • (B r).val) (B i).val +
         B.repr x i * BinaryWord.tripleInterParity
           (∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < i.castSucc.val),
-            B.repr x r • (B r).1)
+            B.repr x r • (B r).val)
           (∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < i.castSucc.val),
-            B.repr y r • (B r).1) (B i).1 = _
+            B.repr y r • (B r).val) (B i).val = _
     rw [filter_val_lt_castSucc]
     ring
 
@@ -727,7 +732,7 @@ theorem griessCocycle_eq_canonicalPrefix {C : LinearCode (ZMod 2) ι} {k : ℕ}
   have htrunc : ∀ z : C, griessPrefixTrunc B (Fin.last k) z = griessLastEquiv B z := fun z ↦ by
     apply Subtype.ext
     change (∑ r ∈ Finset.univ.filter (fun r : Fin k ↦ r.val < (Fin.last k).val),
-        B.repr z r • (B r).1) = z.1
+        B.repr z r • (B r).val) = z.val
     rw [huniv]
     simpa only [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val (B.sum_repr z)
   rw [← htrunc x, ← htrunc y, griessCanonicalPrefixCocycle_trunc_eq B x y (Fin.last k), huniv,
@@ -878,44 +883,44 @@ theorem griessCocycle_eq_cubic_sum {C : LinearCode (ZMod 2) ι}
     (hC : BinaryCode.IsDoublyEven C) {k : ℕ} (B : Module.Basis (Fin k) (ZMod 2) C)
     (x y : C) :
     griessCocycle B x y =
-      (∑ i : Fin k, B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).1) +
+      (∑ i : Fin k, B.repr x i * B.repr y i * BinaryWord.quarterWeight (B i).val) +
         (∑ i : Fin k, ∑ r ∈ Finset.univ.filter (· < i),
-          B.repr x r * B.repr y i * BinaryWord.halfInterWeight (B r).1 (B i).1) +
+          B.repr x r * B.repr y i * BinaryWord.halfInterWeight (B r).val (B i).val) +
         (∑ i : Fin k, ∑ s ∈ Finset.univ.filter (· < i), ∑ r ∈ Finset.univ.filter (· < s),
           (B.repr x r * B.repr x s * B.repr y i +
             B.repr x r * B.repr x i * B.repr y s +
             B.repr x s * B.repr x i * B.repr y r) *
-            BinaryWord.tripleInterParity (B r).1 (B s).1 (B i).1) := by
+            BinaryWord.tripleInterParity (B r).val (B s).val (B i).val) := by
   rw [griessCocycle_def, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hf : ∀ r ∈ Finset.univ.filter (· < i), (B r).1 ∈ C := fun r _ ↦ (B r).2
+  have hf : ∀ r ∈ Finset.univ.filter (· < i), (B r).val ∈ C := fun r _ ↦ (B r).property
   have hfilter_nested : ∀ s ∈ Finset.univ.filter (· < i),
       (Finset.univ.filter (· < i)).filter (· < s) = Finset.univ.filter (· < s) := fun s hs ↦ by
     ext r
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun ⟨_, hrs⟩ ↦ hrs, fun hrs ↦ ⟨lt_trans hrs (Finset.mem_filter.mp hs).2, hrs⟩⟩
-  rw [halfInterWeight_sum_smul hC (Finset.univ.filter (· < i)) (B.repr x) (fun r ↦ (B r).1)
-        hf (B i).2,
+  rw [halfInterWeight_sum_smul hC (Finset.univ.filter (· < i)) (B.repr x) (fun r ↦ (B r).val)
+        hf (B i).property,
     tripleInterParity_sum_smul hC (Finset.univ.filter (· < i)) (B.repr x) (B.repr y)
-        (fun r ↦ (B r).1) hf (B i).2,
+        (fun r ↦ (B r).val) hf (B i).property,
     mul_add, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   have hquad : (∑ r ∈ Finset.univ.filter (· < i),
-        B.repr y i * (B.repr x r * BinaryWord.halfInterWeight (B r).1 (B i).1)) =
+        B.repr y i * (B.repr x r * BinaryWord.halfInterWeight (B r).val (B i).val)) =
       ∑ r ∈ Finset.univ.filter (· < i),
-        B.repr x r * B.repr y i * BinaryWord.halfInterWeight (B r).1 (B i).1 :=
+        B.repr x r * B.repr y i * BinaryWord.halfInterWeight (B r).val (B i).val :=
     Finset.sum_congr rfl fun r _ ↦ by ring
   have hcub : (∑ s ∈ Finset.univ.filter (· < i),
         B.repr y i * ∑ r ∈ (Finset.univ.filter (· < i)).filter (· < s),
-          B.repr x r * B.repr x s * BinaryWord.tripleInterParity (B r).1 (B s).1 (B i).1) +
+          B.repr x r * B.repr x s * BinaryWord.tripleInterParity (B r).val (B s).val (B i).val) +
       (∑ s ∈ Finset.univ.filter (· < i),
         B.repr x i * ∑ r ∈ (Finset.univ.filter (· < i)).filter (· < s),
           (B.repr x r * B.repr y s + B.repr x s * B.repr y r) *
-            BinaryWord.tripleInterParity (B r).1 (B s).1 (B i).1) =
+            BinaryWord.tripleInterParity (B r).val (B s).val (B i).val) =
       ∑ s ∈ Finset.univ.filter (· < i), ∑ r ∈ Finset.univ.filter (· < s),
         (B.repr x r * B.repr x s * B.repr y i +
           B.repr x r * B.repr x i * B.repr y s +
           B.repr x s * B.repr x i * B.repr y r) *
-          BinaryWord.tripleInterParity (B r).1 (B s).1 (B i).1 := by
+          BinaryWord.tripleInterParity (B r).val (B s).val (B i).val := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun s hs ↦ ?_
     rw [hfilter_nested s hs, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]

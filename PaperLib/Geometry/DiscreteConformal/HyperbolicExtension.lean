@@ -102,14 +102,14 @@ mapping $f \mapsto (\mathrm{hyperUOfF}(\varepsilon_a, f_a))_a$ when $\varepsilon
 noncomputable def hyperCoordHomeomorph {ε : Fin 3 → ℝ} (hε : ∀ a, ε a = 0 ∨ ε a = 1) :
     Homeomorph (Fin 3 → ℝ) (hyperUDom ε) where
   toFun f := ⟨fun a ↦ hyperUOfF (ε a) (f a), hyperParamValid_hyperUOfF ε f⟩
-  invFun u := fun a ↦ hyperFOfU (ε a) (u.1 a)
+  invFun u := fun a ↦ hyperFOfU (ε a) (u.val a)
   left_inv f := funext fun a ↦ hyperFOfU_hyperUOfF (hε a) (f a)
-  right_inv u := Subtype.ext (funext fun a ↦ hyperUOfF_hyperFOfU (hε a) (u.2 a))
+  right_inv u := Subtype.ext (funext fun a ↦ hyperUOfF_hyperFOfU (hε a) (u.property a))
   continuous_toFun := Continuous.subtype_mk
     (continuous_pi fun a ↦ (contDiff_hyperUOfF (ε a)).continuous.comp (continuous_apply a)) _
   continuous_invFun := continuous_pi fun a ↦
     (contDiffOn_hyperFOfU (hε a)).continuousOn.comp_continuous
-      ((continuous_apply a).comp continuous_subtype_val) fun u ↦ u.2 a
+      ((continuous_apply a).comp continuous_subtypeVal) fun u ↦ u.property a
 
 @[simp, grind =] lemma hyperCoordHomeomorph_apply {ε : Fin 3 → ℝ} (hε : ∀ a, ε a = 0 ∨ ε a = 1)
     (f : Fin 3 → ℝ) (a : Fin 3) :
@@ -117,7 +117,7 @@ noncomputable def hyperCoordHomeomorph {ε : Fin 3 → ℝ} (hε : ∀ a, ε a =
 
 @[simp, grind =] lemma hyperCoordHomeomorph_symm_apply {ε : Fin 3 → ℝ}
     (hε : ∀ a, ε a = 0 ∨ ε a = 1) (u : hyperUDom ε) (a : Fin 3) :
-    (hyperCoordHomeomorph hε).symm u a = hyperFOfU (ε a) (u.1 a) := rfl
+    (hyperCoordHomeomorph hε).symm u a = hyperFOfU (ε a) (u.val a) := rfl
 
 /-- Relative complement `hyperUDom ε \ hyperDegenRegion ε η q` is open in `Fin 3 → ℝ`. -/
 lemma isOpen_hyperUDom_sdiff_degenRegion {ε η : Fin 3 → ℝ} (h : HyperTriStructCond ε η)

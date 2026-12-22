@@ -5,7 +5,6 @@ public import PaperLib.MeasureTheory.Function.LorentzSpace
 public import PaperLib.Probability.ParabolicSPDE.BesselKernel
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import PaperLib.Analysis.Sobolev.CompactBesselPotential.CompactEmbedding
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -64,6 +63,11 @@ space `E` of dimension `d = Module.finrank ℝ E`:
 * `ProbabilityTheory.memLorentz_besselKernel_one_euclidean2`,
   `ProbabilityTheory.memLp_besselKernel_one_euclidean2_three_halves`,
   `ProbabilityTheory.not_memLp_besselKernel_one_euclidean2_two`.
+
+## References
+
+* Ana Čolović, Xinyu Gao, *Boundedness of Bilinear Bessel Potentials*, arXiv:2603.15962 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -626,21 +630,18 @@ theorem memLp_besselKernel_of_lt {s : ℝ} (hs : 0 < s) (hsd : s < (Module.finra
     MemLp (besselKernel s : E → ℝ) r volume := by
   set d : ℝ := (Module.finrank ℝ E : ℝ)
   have hr0 : r ≠ 0 := (zero_lt_one.trans_le hr1).ne'
-  have hr_pos : 0 < r.toReal := ENNReal.toReal_pos hr0 hr_top
   have hds_pos : 0 < d - s := sub_pos.mpr hsd
-  have hdim : d * (1 - 1 / r.toReal) < s := by
-    have h1 : r.toReal * (d - s) < d := (lt_div_iff₀ hds_pos).mp hr_lt
-    have h2 : d - s < d / r.toReal := (lt_div_iff₀ hr_pos).mpr (by linarith)
-    calc d * (1 - 1 / r.toReal) = d - d / r.toReal := by ring
-      _ < s := by linarith
+  have hdim : (d - s) * r.toReal < d := by
+    rw [mul_comm]
+    exact (lt_div_iff₀ hds_pos).mp hr_lt
   have htau : MemLp (TauCeti.besselKernel s : E → ℝ) r volume :=
-    PaperLib.Sobolev.memLp_besselKernel hs hr1 hr_top hdim
+    TauCeti.memLp_besselKernel hs hsd hr1 hr_top hdim
   have h2π : (0 : ℝ) < 2 * π := by positivity
   have heq : (besselKernel s : E → ℝ) =
       ((2 * π) ^ (-d) : ℝ) • fun x : E ↦ TauCeti.besselKernel s ((2 * π)⁻¹ • x) := by
     ext x
     rw [besselKernel_eq_smul_tauCeti s x, Pi.smul_apply, smul_eq_mul]
-  rw [memLp_iff, heq, eLpNorm_const_smul,
+  rw [memLp_iff_eLpNorm_of_ne_zero hr0, heq, eLpNorm_const_smul,
     Measure.eLpNorm_comp_inv_smul volume (TauCeti.besselKernel s : E → ℝ) h2π.ne' r]
   exact ENNReal.mul_lt_top eNorm_lt_top
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top htau.eLpNorm_lt_top)

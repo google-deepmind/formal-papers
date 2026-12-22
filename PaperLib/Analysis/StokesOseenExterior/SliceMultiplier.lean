@@ -3,9 +3,15 @@ module
 public import PaperLib.Analysis.StokesOseenExterior.DyadicMultiplier
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import PaperLib.Analysis.StokesOseenExterior.ProductLittlewoodPaley
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
 # Coordinate Splitting and Slice-Wise Fourier Multipliers on $\mathbb{R}^d$
@@ -478,9 +484,8 @@ private lemma ae_memLp_two_slice_coord {n : ℕ} (j : Fin (n + 1))
     exact (ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)).1 hlt |>.ne
   filter_upwards [hmeas_slice, ae_lt_top'
     ((hcomp_meas.eNorm.pow_const (2 : ℝ)).lintegral_prod_left') hlint] with y hmy hlt
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top hmy]
-  simp only [ENNReal.toReal_ofNat, one_div]
-  exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hlt.ne
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmy]
+  simpa only [ENNReal.toReal_ofNat] using hlt
 
 omit [InnerProductSpace ℂ F] [CompleteSpace F] in
 private lemma lintegral_sq_slice_eq_eLpNorm_sq {n : ℕ} (j : Fin (n + 1))
@@ -595,8 +600,8 @@ theorem ae_slice_fourierMultiplierCLM_liftCoord {n : ℕ} (j : Fin (n + 1))
     intro k
     have h1 : (((φ k).toLp 2 volume - f : Lp F 2 volume) :
         EuclideanSpace ℝ (Fin (n + 1)) → F) =ᵐ[volume] fun x ↦ φ k x - f x := by
-      filter_upwards [Lp.coeFn_sub ((φ k).toLp 2 volume) f, (φ k).coeFn_toLp 2 volume]
-        with x hx1 hx2
+      filter_upwards [Lp.coeFn_sub ((φ k).toLp 2 volume) f,
+        (φ k).coeFn_toLp (p := 2) two_ne_zero volume] with x hx1 hx2
       rw [hx1, Pi.sub_apply, hx2]
     have h2 := (measurePreserving_coordSplitEquiv_symm j).quasiMeasurePreserving.ae_eq_comp h1
     have h3 := (Measure.measurePreserving_swap (μ := (volume : Measure (EuclideanSpace ℝ (Fin n))))
@@ -785,7 +790,6 @@ def halfLineProjCoord {d : ℕ} (j : Fin d) (a : ℝ) :
       (measurableSet_lt measurable_const
         (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) j).measurable))
 
-@[simp]
 lemma halfLineProjCoord_def {d : ℕ} (j : Fin d) (a : ℝ) :
     halfLineProjCoord F j a =
       Lp.fourierMultiplierCLM F
@@ -805,7 +809,6 @@ def sharpDyadicCoord {d : ℕ} (j : Fin d) (ι : ℤ × Bool) :
       ((measurableSet_dyadicInterval1D ι).preimage
         (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) j).measurable))
 
-@[simp]
 lemma sharpDyadicCoord_def {d : ℕ} (j : Fin d) (ι : ℤ × Bool) :
     sharpDyadicCoord F j ι =
       Lp.fourierMultiplierCLM F
@@ -813,6 +816,16 @@ lemma sharpDyadicCoord_def {d : ℕ} (j : Fin d) (ι : ℤ × Bool) :
           ((measurableSet_dyadicInterval1D ι).preimage
             (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) j).measurable)) := by
   simp [sharpDyadicCoord]
+
+private lemma indicatorSymbolLp_coordGt_eq_coordHalfLineLp {d : ℕ} (j : Fin d) (a : ℝ) :
+    indicatorSymbolLp {ξ : EuclideanSpace ℝ (Fin d) | a < ξ j}
+        (measurableSet_lt measurable_const
+          (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) j).measurable) =
+      coordHalfLineLp d j a := by
+  apply Lp.ext
+  filter_upwards [coeFn_indicatorSymbolLp _ _, coeFn_coordHalfLineLp d j a] with ξ h1 h2
+  rw [h1, h2, halfLineIndicator_apply, Set.indicator_apply]
+  simp
 
 /-- Vector-valued coordinate-$j$ half-line projection bound on $\mathbb{R}^d$ for any complex
 Hilbert space $F$ and $1 < p < \infty$. -/
@@ -823,59 +836,10 @@ theorem exists_eLpNorm_vector_halfLineProjCoord_le {d : ℕ} (j : Fin d) {p : �
       eLpNorm (fun x ↦ (∑ i : Fin m, ‖halfLineProjCoord F j (a i) (g i) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
         volume ≤
         C * eLpNorm (fun x ↦ (∑ i : Fin m, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  cases d with
-  | zero => exact j.elim0
-  | succ n =>
-    obtain ⟨C, hC⟩ := exists_eLpNorm_vector_halfLineProj1D_le (G := F) hp hp_top
-    refine ⟨C, fun m a g ↦ ?_⟩
-    have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-    have hA_meas : AEMeasurable
-        (fun x ↦ (∑ i : Fin m, ‖halfLineProjCoord F j (a i) (g i) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) volume :=
-      (Finset.aemeasurable_fun_sum Finset.univ fun i _ ↦
-        (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _
-    have hB_meas : AEMeasurable
-        (fun x ↦ (∑ i : Fin m, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) volume :=
-      (Finset.aemeasurable_fun_sum Finset.univ fun i _ ↦
-        (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _
-    refine eLpNorm_le_of_ae_slice_coordSplitEquiv j hp0 hp_top hA_meas hB_meas ?_
-    have hslice_all : ∀ᵐ y : EuclideanSpace ℝ (Fin n) ∂volume, ∀ i : Fin m,
-        ∃ (hg : MemLp (fun t : ℝ ↦ g i ((coordSplitEquiv j).symm (t, y))) 2 volume),
-          (fun t : ℝ ↦ halfLineProjCoord F j (a i) (g i) ((coordSplitEquiv j).symm (t, y)))
-            =ᵐ[volume] (halfLineProj1D F (a i) (hg.toLp _) : ℝ → F) := by
-      rw [ae_all_iff]
-      intro i
-      have hsym : halfLineProjCoord F j (a i) =
-          Lp.fourierMultiplierCLM F
-            (liftCoordSymbolLp j (indicatorSymbolLp (Ioi (a i)) measurableSet_Ioi)) := by
-        rw [halfLineProjCoord_def, liftCoordSymbolLp_indicator j measurableSet_Ioi]
-        rfl
-      rw [hsym]
-      simpa only [halfLineProj1D_def] using
-        ae_slice_fourierMultiplierCLM_liftCoord j (indicatorSymbolLp (Ioi (a i)) measurableSet_Ioi)
-          (g i)
-    filter_upwards [hslice_all] with y hy
-    choose hg hgy using hy
-    have hLHS : eLpNorm (fun t : ℝ ↦
-          (∑ i : Fin m, ‖halfLineProjCoord F j (a i) (g i) ((coordSplitEquiv j).symm (t, y))‖ₑ ^ 2)
-            ^ (2⁻¹ : ℝ)) p volume =
-        eLpNorm (fun t : ℝ ↦
-          (∑ i : Fin m, ‖halfLineProj1D F (a i) ((hg i).toLp _) t‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-      refine eLpNorm_congr_ae ?_
-      filter_upwards [ae_all_iff.2 hgy] with t ht
-      congr 1
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [ht i]
-    have hRHS : eLpNorm (fun t : ℝ ↦
-          (∑ i : Fin m, ‖g i ((coordSplitEquiv j).symm (t, y))‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume =
-        eLpNorm (fun t : ℝ ↦
-          (∑ i : Fin m, ‖((hg i).toLp _) t‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-      refine eLpNorm_congr_ae ?_
-      filter_upwards [ae_all_iff.2 fun i ↦ (hg i).coeFn_toLp] with t ht
-      congr 1
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [ht i]
-    rw [hLHS, hRHS]
-    exact hC m a (fun i ↦ (hg i).toLp _)
+  obtain ⟨C, hC⟩ := exists_eLpNorm_coordHalfLine_family_le d j (F := F) hp hp_top
+  refine ⟨C, fun m a g ↦ ?_⟩
+  simpa only [halfLineProjCoord, indicatorSymbolLp_coordGt_eq_coordHalfLineLp] using
+    hC (Finset.univ : Finset (Fin m)) a g
 
 /-- Coordinate-$j$ sharp dyadic Littlewood–Paley forward inequality on $\mathbb{R}^d$ for any
 complex Hilbert space $F$ and $1 < p < \infty$. -/

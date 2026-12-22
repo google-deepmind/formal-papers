@@ -61,6 +61,12 @@ counterexamples, and global and local polynomial reproduction on hypercubes in
   `RadialBasis.eq_of_eqOn_range_of_boxFillDistance_le`,
   `RadialBasis.exists_globalBoxPolyReproduction_of_boxFillDistance_le`,
   `RadialBasis.exists_localBoxPolyReproduction_of_boxFillDistance_le`.
+
+## References
+
+* Chris. J. Oates, Toni Karvonen, Aretha L. Teckentrup, Marina Strocchi, Steven A. Niederer,
+  *Probabilistic Richardson Extrapolation*, arXiv:2401.07562 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -616,10 +622,10 @@ private lemma apply_eq_of_mem_euclideanPolySubspace_zero {d : ℕ}
   induction hp using Submodule.span_induction with
   | mem u hu =>
     obtain ⟨α, rfl⟩ := hu
-    have hα0 : α.1 = 0 := by
+    have hα0 : α.val = 0 := by
       ext j
       exact Nat.eq_zero_of_le_zero ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_univ j)).trans α.2)
+        (Finset.mem_univ j)).trans α.property)
     simp [hα0]
   | zero => rfl
   | add u v _ _ hu hv => simp [hu, hv]
@@ -677,9 +683,9 @@ private lemma symCube_poly_bound_all_dims {d ℓ q : ℕ} [NeZero d] (hℓ : 1 �
     have h12 : (12 : ℝ) ≤ Real.exp 3 :=
       ((by norm_num : (12 : ℝ) ≤ (4 / 3 : ℝ) ^ 9).trans (pow_le_pow_left₀ (by norm_num)
         (by linarith [Real.add_one_le_exp (1 / 3 : ℝ)] : (4 / 3 : ℝ) ≤ Real.exp (1 / 3))
-        9)).trans_eq (by rw [← Real.exp_nat_mul]; norm_num)
+        9)).trans_eq (by rw [← Real.exp_natCast_mul]; norm_num)
     have h12_pow : (12 : ℝ) ^ ℓ ≤ Real.exp ((ℓ : ℝ) * 3) :=
-      (pow_le_pow_left₀ (by norm_num) h12 ℓ).trans_eq (Real.exp_nat_mul 3 ℓ).symm
+      (pow_le_pow_left₀ (by norm_num) h12 ℓ).trans_eq (Real.exp_natCast_mul ℓ 3).symm
     have hL : (ℓ : ℝ) + 1 ≤ Real.exp ((ℓ : ℝ) + 4) := by
       linarith [Real.add_one_le_exp ((ℓ : ℝ) + 4)]
     refine (mul_le_mul h12_pow hL (by positivity) (Real.exp_nonneg _)).trans_eq ?_
@@ -691,11 +697,11 @@ private lemma symCube_poly_bound_all_dims {d ℓ q : ℕ} [NeZero d] (hℓ : 1 �
     have h60 : (60 : ℝ) ≤ Real.exp 48 :=
       ((by norm_num : (60 : ℝ) ≤ (25 : ℝ) ^ 2).trans (pow_le_pow_left₀ (by norm_num)
         (by linarith [Real.add_one_le_exp (24 : ℝ)] : (25 : ℝ) ≤ Real.exp 24) 2)).trans_eq
-        (by rw [← Real.exp_nat_mul]; norm_num)
+        (by rw [← Real.exp_natCast_mul]; norm_num)
     have h49_pow : (49 : ℝ) ^ ℓ ≤ Real.exp ((ℓ : ℝ) * 48) :=
       (pow_le_pow_left₀ (by norm_num)
         (by linarith [Real.add_one_le_exp (48 : ℝ)] : (49 : ℝ) ≤ Real.exp 48) ℓ).trans_eq
-        (Real.exp_nat_mul 48 ℓ).symm
+        (Real.exp_natCast_mul ℓ 48).symm
     refine (mul_le_mul h60 h49_pow (by positivity) (Real.exp_nonneg _)).trans_eq ?_
     rw [← Real.exp_add, hg2]; congr 1; push_cast; ring
   · have hq3 : 26 * d * (ℓ + 1) ≤ q :=
@@ -706,7 +712,7 @@ private lemma symCube_poly_bound_all_dims {d ℓ q : ℕ} [NeZero d] (hℓ : 1 �
     have h6_pow : (6 : ℝ) ^ (d * ℓ) ≤ Real.exp (((d * ℓ : ℕ) : ℝ) * 5) :=
       (pow_le_pow_left₀ (by norm_num)
         (by linarith [Real.add_one_le_exp (5 : ℝ)] : (6 : ℝ) ≤ Real.exp 5) (d * ℓ)).trans_eq
-        (Real.exp_nat_mul 5 (d * ℓ)).symm
+        (Real.exp_natCast_mul (d * ℓ) 5).symm
     refine ((mul_le_mul h52 h6_pow (by positivity) (Real.exp_nonneg _)).trans_eq
       (Real.exp_add 2 (((d * ℓ : ℕ) : ℝ) * 5)).symm).trans (Real.exp_le_exp.mpr ?_)
     have hg78 : (78 : ℝ) ≤ (madychGamma d : ℝ) := by
@@ -800,8 +806,8 @@ private lemma exists_affine_of_mem_euclideanPolySubspace_one_one
   induction hp using Submodule.span_induction with
   | mem u hu =>
     obtain ⟨α, rfl⟩ := hu
-    have hα : α.1 0 ≤ 1 := by simpa using α.2
-    interval_cases h0 : α.1 0
+    have hα : α.val 0 ≤ 1 := by simpa using α.property
+    interval_cases h0 : α.val 0
     · refine ⟨1, 0, fun y ↦ ?_⟩
       simp [euclideanMonomial_def, h0]
     · refine ⟨0, 1, fun y ↦ ?_⟩
@@ -982,12 +988,12 @@ private lemma analyticOnNhd_of_mem_euclideanPolySubspace' {d deg : ℕ}
   | mem u hu =>
     obtain ⟨α, rfl⟩ := hu
     dsimp only
-    rw [show euclideanMonomial d α.1 =
+    rw [show euclideanMonomial d α.val =
         fun x : EuclideanSpace ℝ (Fin d) ↦
-          ∏ j ∈ Finset.univ, (EuclideanSpace.proj (𝕜 := ℝ) j x) ^ (α.1 j) by
+          ∏ j ∈ Finset.univ, (EuclideanSpace.proj (𝕜 := ℝ) j x) ^ (α.val j) by
       ext x; rw [euclideanMonomial_def]; rfl]
     exact Finset.analyticOnNhd_fun_prod Finset.univ fun j _ ↦
-      ((EuclideanSpace.proj (𝕜 := ℝ) j).analyticOnNhd Set.univ).pow (α.1 j)
+      ((EuclideanSpace.proj (𝕜 := ℝ) j).analyticOnNhd Set.univ).pow (α.val j)
   | zero => exact analyticOnNhd_const
   | add u v _ _ hu hv => exact hu.add hv
   | smul c u _ hu => exact analyticOnNhd_const.mul hu
@@ -1089,12 +1095,12 @@ theorem exists_localBoxPolyReproduction_of_boxFillDistance_le {d ℓ : ℕ} [NeZ
       linarith [min_le_right (z i) (a₀ i + gam - lam)]
     exact ⟨hlow.trans hyi.1, hyi.2.trans hhigh⟩
   let S : Finset ι := Finset.univ.filter fun j : ι ↦ x j ∈ Metric.euclideanBox a_z lam
-  let xS : S → EuclideanSpace ℝ (Fin d) := fun j ↦ x j.1
+  let xS : S → EuclideanSpace ℝ (Fin d) := fun j ↦ x j.val
   have hrange_xS : Set.range xS = Set.range x ∩ Metric.euclideanBox a_z lam := by
     ext y
     constructor
     · rintro ⟨j, rfl⟩
-      exact ⟨⟨j.1, rfl⟩, (Finset.mem_filter.mp j.2).2⟩
+      exact ⟨⟨j.val, rfl⟩, (Finset.mem_filter.mp j.property).2⟩
     · rintro ⟨⟨j, rfl⟩, hj_box⟩
       exact ⟨⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj_box⟩⟩, rfl⟩
   have hxS_sub : Set.range xS ⊆ Metric.euclideanBox a_z lam := by
@@ -1137,7 +1143,7 @@ theorem exists_localBoxPolyReproduction_of_boxFillDistance_le {d ℓ : ℕ} [NeZ
     rw [h2, add_zero]
     refine Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, Subtype.ext rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩, Subtype.ext rfl⟩)
       (fun j hj ↦ by simp [(Finset.mem_filter.mp hj).2])
   refine ⟨a_z, u, hz_mem, hbox_sub, fun p hp ↦ ?_, ?_, fun j huj ↦ ?_⟩
   · calc ∑ j : ι, u j * p (x j)

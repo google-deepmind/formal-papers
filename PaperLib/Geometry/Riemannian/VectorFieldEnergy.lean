@@ -57,6 +57,12 @@ on smooth Riemannian manifolds $(M, g)$:
   `Riemannian.isVectorFieldEnergyCritical_of_isInvariant`
 * `Riemannian.vectorFieldEnergy_mgradient_ge`,
   `Riemannian.laplaceBeltrami_sq_eq_of_vectorFieldEnergy_mgradient_eq`
+
+## References
+
+* Giovanni Nunes, Jaime Ripoll, *A lower bound of the energy functional of a class of vector
+  fields and a characterization of the sphere*, arXiv:2504.18975 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -181,8 +187,8 @@ theorem vectorFieldDirichletEnergy_smul
     have hsmul (v : TangentSpace I x) :
         (leviCivitaConnection I M) ((fun _ : M ↦ c) • X) x v =
           c • (leviCivitaConnection I M) X x v := by
-      rw [(leviCivitaConnection I M).covariantDerivative_smul_section_apply
-        mdifferentiableAt_const (hX x) v, mvfderiv_const]
+      rw [(leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+        (hX x) mdifferentiableAt_const v, mvfderiv_const]
       simp
     change (∑ i, ∑ j, inner ℝ ((leviCivitaConnection I M) ((fun _ : M ↦ c) • X) x
         (stdOrthonormalBasis ℝ (TangentSpace I x) i))
@@ -752,8 +758,7 @@ theorem isVectorFieldEnergyCritical_of_isInvariant [CompactSpace M]
                 ∑ g : G, mpullback I I (φ g) Y :=
             funext fun y ↦ (Finset.sum_apply y Finset.univ _).symm
           rw [heq_fn]
-          exact TauCeti.Manifold.covariantDerivative_sum
-            (leviCivitaConnection I M).isCovariantDerivativeOnUniv (Set.mem_univ x)
+          exact (leviCivitaConnection I M).isCovariantDerivativeOnUniv.sum
             (fun g _ ↦ (hpull_cd g).mdifferentiableAt (by simp))
         have hY_avg_eq :
             Y_avg = (fun _ : M ↦ c) • (fun y ↦ ∑ g : G, mpullback I I (φ g) Y y) :=
@@ -761,9 +766,10 @@ theorem isVectorFieldEnergyCritical_of_isInvariant [CompactSpace M]
         rw [show ((leviCivitaConnection I M) Y_avg x).toLinearMap v =
             (leviCivitaConnection I M) Y_avg x v from rfl,
           hY_avg_eq,
-          CovariantDerivative.covariantDerivative_smul_section_apply (leviCivitaConnection I M)
-            (f := fun _ : M ↦ c) (σ := fun y ↦ ∑ g : G, mpullback I I (φ g) Y y)
-            mdifferentiableAt_const (hsum_cd.mdifferentiableAt (by simp)) v,
+          (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+            (σ := fun y ↦ ∑ g : G, mpullback I I (φ g) Y y)
+            (f := fun _ : M ↦ c)
+            (hsum_cd.mdifferentiableAt (by simp)) mdifferentiableAt_const v,
           mvfderiv_const, hsum_op]
         simp
       rw [hlin, tensorInner_smul_right]

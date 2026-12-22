@@ -44,6 +44,22 @@ including set difference (`Language.IsRegular.sub`).
 * `DFA.prod`, `DFA.prodInter`, `DFA.prodUnion`, `DFA.sdiff`, `Language.IsRegular.sub`:
   universe-polymorphic synchronous product `DFA`s for arbitrary acceptance relations, intersection,
   union, and set difference, together with closure of regular languages under set difference.
+
+## References
+
+* C. Wu, X. Zhang, C. Urban (2011), A Formalisation of the Myhill-Nerode Theorem based on
+  Regular Expressions, ITP 2011 / Isabelle AFP (Myhill-Nerode) — landmark prior mechanization of
+  the Myhill-Nerode theorem.
+* C. Doczkal, J.-O. Kaiser, G. Smolka (2013), A Constructive Theory of Regular Languages in Coq,
+  CPP 2013 (Coq reglang) — landmark prior mechanization of Myhill-Nerode and minimal quotient
+  DFAs.
+* Prior mechanization — Isabelle/HOL (AFP): Wu, Zhang, Urban (2011), Myhill-Nerode (ITP 2011)
+* Prior mechanization — Coq (reglang): Doczkal, Kaiser, Smolka (2013), A Constructive Theory of
+  Regular Languages in Coq (CPP 2013)
+* Prior mechanization — Lean 4 (Mathlib): Mathlib.Computability.MyhillNerode (directly imported)
+* MohammadJavad Vaez, Marjan Kaedi, Mahdi Kalbasi, *Random generation of group elements using
+  combinatorial group theory and automata theory, along with a hardware example*,
+  arXiv:2311.16347 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

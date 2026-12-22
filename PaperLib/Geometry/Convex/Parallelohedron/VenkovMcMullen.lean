@@ -51,6 +51,11 @@ together with its standard corollaries and base-case and sharpness witnesses:
 - `PaperLib.Convex.planarOctagon`, `PaperLib.Convex.not_isParallelohedron_planarOctagon`
 - `PaperLib.Convex.disconnectedOneDimTile`,
   `PaperLib.Convex.isTranslationalTile_and_not_isParallelohedron_disconnectedOneDimTile`
+
+## References
+
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

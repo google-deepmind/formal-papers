@@ -67,7 +67,7 @@ private lemma IsTree.exists_leaf_aux {T : SimpleGraph I}
   have : Finite F := hFfin.to_subtype
   have hbound : ∀ (u v : F) (q : (T.induce F).Walk u v), q.IsPath → q.length ≤ F.ncard := by
     intro u v q hq
-    have hinj : Function.Injective (fun i : Fin q.support.length ↦ q.support[i.1]) :=
+    have hinj : Function.Injective (fun i : Fin q.support.length ↦ q.support[i.val]) :=
       List.nodup_iff_injective_getElem.mp hq.support_nodup
     have hcard : q.support.length ≤ Nat.card F := by
       simpa using Nat.card_le_card_of_injective _ hinj
@@ -100,7 +100,7 @@ private lemma IsTree.exists_leaf_aux {T : SimpleGraph I}
   cases p with
   | nil => simp only [Walk.length_nil] at hplen; omega
   | @cons _ w _ hvw qtail =>
-    refine ⟨v.1, w.1, v.2, w.2, hvw, fun x hx hxv ↦ ?_⟩
+    refine ⟨v.val, w.val, v.property, w.property, hvw, fun x hx hxv ↦ ?_⟩
     by_contra hne
     let xf : F := ⟨x, hx⟩
     have hvx : (T.induce F).Adj v xf := hxv
@@ -154,20 +154,20 @@ theorem IsTree.exists_leaf_of_finite_two_le {T : SimpleGraph I} (hT : T.IsTree)
     Set.ncard_sdiff_singleton_add_one hℓF hFfin
   have hconn' : (T.induce (F \ {ℓ})).Connected := by
     refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨p, hp_mem⟩⟩⟩
-    obtain ⟨q, hq, -⟩ := hTF.existsUnique_path ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩
+    obtain ⟨q, hq, -⟩ := hTF.existsUnique_path ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩
     have hnot : (⟨ℓ, hℓF⟩ : F) ∉ q.support := by
       intro hmem
-      have hne_a : (⟨ℓ, hℓF⟩ : F) ≠ ⟨a.1, a.2.1⟩ :=
-        fun h ↦ a.2.2 (Set.mem_singleton_iff.mpr (congrArg Subtype.val h).symm)
-      have hne_b : (⟨ℓ, hℓF⟩ : F) ≠ ⟨b.1, b.2.1⟩ :=
-        fun h ↦ b.2.2 (Set.mem_singleton_iff.mpr (congrArg Subtype.val h).symm)
+      have hne_a : (⟨ℓ, hℓF⟩ : F) ≠ ⟨a.val, a.property.1⟩ :=
+        fun h ↦ a.property.2 (Set.mem_singleton_iff.mpr (congrArg Subtype.val h).symm)
+      have hne_b : (⟨ℓ, hℓF⟩ : F) ≠ ⟨b.val, b.property.1⟩ :=
+        fun h ↦ b.property.2 (Set.mem_singleton_iff.mpr (congrArg Subtype.val h).symm)
       let q₁ := q.takeUntil ⟨ℓ, hℓF⟩ hmem
       let q₂ := q.dropUntil ⟨ℓ, hℓF⟩ hmem
       have hsplit : q = q₁.append q₂ := (Walk.take_spec q hmem).symm
       obtain ⟨w₁, hℓw₁, hw₁_mem⟩ := walk_first_step_of_ne q₁.reverse hne_a
       obtain ⟨w₂, hℓw₂, hw₂_mem⟩ := walk_first_step_of_ne q₂ hne_b
       have hw_eq : w₁ = w₂ :=
-        Subtype.ext ((huniq w₁.1 w₁.2 hℓw₁).trans (huniq w₂.1 w₂.2 hℓw₂).symm)
+        Subtype.ext ((huniq w₁.val w₁.property hℓw₁).trans (huniq w₂.val w₂.property hℓw₂).symm)
       have hnd : q.support.Nodup := hq.support_nodup
       rw [hsplit, Walk.support_append] at hnd
       have hw₁_q₁ : w₁ ∈ q₁.support := by
@@ -179,7 +179,7 @@ theorem IsTree.exists_leaf_of_finite_two_le {T : SimpleGraph I} (hT : T.IsTree)
       intro z hz
       rw [Walk.support_map] at hz
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hz
-      exact ⟨w.2, fun h ↦ hnot (by
+      exact ⟨w.property, fun h ↦ hnot (by
         have hweq : w = ⟨ℓ, hℓF⟩ := Subtype.ext (Set.mem_singleton_iff.mp h)
         rwa [← hweq])⟩
     exact ⟨((q.map ι).induce (F \ {ℓ}) hq_sub).copy rfl rfl⟩
@@ -193,7 +193,7 @@ theorem IsTree.exists_leaf_of_finite_two_le {T : SimpleGraph I} (hT : T.IsTree)
     have hℓ_supp := Walk.snd_mem_support_of_mem_edges (w.map ι) hm
     rw [Walk.support_map] at hℓ_supp
     obtain ⟨z, -, hz⟩ := List.mem_map.mp hℓ_supp
-    exact z.2.2 (Set.mem_singleton_iff.mpr hz)
+    exact z.property.2 (Set.mem_singleton_iff.mpr hz)
   exact ⟨ℓ, p, hℓF, hp_mem, hℓp.symm, huniq, htree', hncard, hside⟩
 
 end FiniteSubtrees
@@ -212,8 +212,8 @@ theorem IsTreeDecomposition.finite_fiber_of_hasTightEdgeSeparations {G : SimpleG
   let Fv : Set I := {t : I | v ∈ X t}
   by_cases hsub : Fv.Subsingleton
   · exact hsub.finite
-  · have hbag : ∀ u : G.neighborSet v, ∃ t : I, v ∈ X t ∧ u.1 ∈ X t :=
-      fun u ↦ hTD.exists_bag_of_adj u.2
+  · have hbag : ∀ u : G.neighborSet v, ∃ t : I, v ∈ X t ∧ u.val ∈ X t :=
+      fun u ↦ hTD.exists_bag_of_adj u.property
     choose b hb_v hb_u using hbag
     let pOf (a c : I) : T.Walk a c := (hTD.isTree.existsUnique_path a c).choose
     let U : Set I := ⋃ u₁ : G.neighborSet v, ⋃ u₂ : G.neighborSet v,
@@ -231,7 +231,7 @@ theorem IsTreeDecomposition.finite_fiber_of_hasTightEdgeSeparations {G : SimpleG
     | @cons _ s _ hts _ =>
       have htsT : T.Adj t s := hts
       have hv_inter : v ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 := by
-        rw [hTD.edgeSep_inter_eq htsT]; exact ⟨ht, s.2⟩
+        rw [hTD.edgeSep_inter_eq htsT]; exact ⟨ht, s.property⟩
       obtain ⟨_, C₁, C₂, hC₁, hC₂, hn₁, hn₂⟩ := htight htsT
       obtain ⟨u₁, hu₁C, hvu₁⟩ := hn₁ v hv_inter
       obtain ⟨u₂, hu₂C, hvu₂⟩ := hn₂ v hv_inter
@@ -245,10 +245,11 @@ theorem IsTreeDecomposition.finite_fiber_of_hasTightEdgeSeparations {G : SimpleG
           hTD.isTree.treeSide_union_eq_univ htsT ▸ Set.mem_univ _
         refine hb_mem.elim (fun hts' ↦
           ((hC₂ hu₂C).2 (Set.mem_biUnion hts' (hb_u ⟨u₂, hvu₂⟩))).elim) id
-      have hedge : s(t, s.1) ∈ (pOf (b ⟨u₁, hvu₁⟩) (b ⟨u₂, hvu₂⟩)).edges := by
+      have hedge : s(t, s.val) ∈ (pOf (b ⟨u₁, hvu₁⟩) (b ⟨u₂, hvu₂⟩)).edges := by
         by_contra hnot
         rw [mem_treeSide_iff] at hu₁_side hu₂_side
-        have hsym : T.deleteEdges {s(s.1, t)} = T.deleteEdges {s(t, s.1)} := by rw [Sym2.eq_swap]
+        have hsym : T.deleteEdges {s(s.val, t)} = T.deleteEdges {s(t, s.val)} := by
+            rw [Sym2.eq_swap]
         exact hTD.isTree.notMem_treeSide htsT
           ((hu₁_side.trans (reachable_deleteEdges_iff_exists_walk.mpr
             ⟨pOf (b ⟨u₁, hvu₁⟩) (b ⟨u₂, hvu₂⟩), hnot⟩)).trans (hsym ▸ hu₂_side).symm)
@@ -271,7 +272,7 @@ theorem IsCanonicalTreeDecomposition.finite_bag_orbits {G : SimpleGraph V}
   let S : Set I := ⋃ r ∈ reps, {t : I | r ∈ X t}
   have hSfin : S.Finite := hrepsFin.biUnion fun r _ ↦ hfinFiber r
   have : Finite S := hSfin.to_subtype
-  let φ : S → MulAction.orbitRel.Quotient (G ≃g G) I := fun t ↦ ⟦t.1⟧
+  let φ : S → MulAction.orbitRel.Quotient (G ≃g G) I := fun t ↦ ⟦t.val⟧
   refine Finite.of_surjective φ fun qI ↦ ?_
   rcases Quotient.exists_rep qI with ⟨t, rfl⟩
   obtain ⟨v, hv⟩ := hneBag t
@@ -289,9 +290,9 @@ theorem IsCanonicalTreeDecomposition.finite_bag_orbits {G : SimpleGraph V}
 def bagStabilizerAction {G : SimpleGraph V} {X : I → Set V} [MulAction (G ≃g G) I]
     (hequiv : ∀ (g : G ≃g G) (s : I), X (g • s) = (g : V → V) '' X s) (t : I) :
     MulAction (MulAction.stabilizer (G ≃g G) t) (X t) where
-  smul g x := ⟨g.1 x.1, by
-    have hx : g.1 x.1 ∈ X (g.1 • t) := (hequiv g.1 t).symm ▸ ⟨x.1, x.2, rfl⟩
-    rwa [g.2] at hx⟩
+  smul g x := ⟨g.val x.val, by
+    have hx : g.val x.val ∈ X (g.val • t) := (hequiv g.val t).symm ▸ ⟨x.val, x.property, rfl⟩
+    rwa [g.property] at hx⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
 
@@ -299,7 +300,8 @@ def bagStabilizerAction {G : SimpleGraph V} {X : I → Set V} [MulAction (G ≃g
     [MulAction (G ≃g G) I]
     (hequiv : ∀ (g : G ≃g G) (s : I), X (g • s) = (g : V → V) '' X s) (t : I)
     (g : MulAction.stabilizer (G ≃g G) t) (x : X t) :
-    (@HSMul.hSMul _ _ _ (@instHSMul _ _ (bagStabilizerAction hequiv t).toSMul) g x).1 = g.1 x.1 :=
+    (@HSMul.hSMul _ _ _ (@instHSMul _ _ (bagStabilizerAction hequiv t).toSMul) g x).val =
+        g.val x.val :=
   rfl
 
 /-- The bag stabilizer `MulAction.stabilizer (G ≃g G) t` acts with finitely many orbits on `X t`. -/
@@ -319,31 +321,31 @@ theorem IsCanonicalTreeDecomposition.finite_stabilizer_bag_orbits {G : SimpleGra
   have : ∀ q : Q, Finite (F q) := fun q ↦ (hfinFiber (Quotient.out q)).to_subtype
   have : Finite (Σ q : Q, F q) := inferInstance
   let tag : X t → Σ q : Q, F q := fun x ↦
-    let q : Q := ⟦x.1⟧
+    let q : Q := ⟦x.val⟧
     let g : G ≃g G := (Quotient.exact (Quotient.out_eq q)).choose
-    have hg : g x.1 = Quotient.out q := (Quotient.exact (Quotient.out_eq q)).choose_spec
-    ⟨q, ⟨g • t, (hequiv g t).symm ▸ ⟨x.1, x.2, hg⟩⟩⟩
+    have hg : g x.val = Quotient.out q := (Quotient.exact (Quotient.out_eq q)).choose_spec
+    ⟨q, ⟨g • t, (hequiv g t).symm ▸ ⟨x.val, x.property, hg⟩⟩⟩
   have hsame : ∀ x y : X t, tag x = tag y →
       (⟦x⟧ : MulAction.orbitRel.Quotient Γ (X t)) = ⟦y⟧ := by
     intro x y hxy
-    have hq : (⟦x.1⟧ : Q) = ⟦y.1⟧ := congrArg Sigma.fst hxy
-    let qx : Q := ⟦x.1⟧
-    let qy : Q := ⟦y.1⟧
+    have hq : (⟦x.val⟧ : Q) = ⟦y.val⟧ := congrArg Sigma.fst hxy
+    let qx : Q := ⟦x.val⟧
+    let qy : Q := ⟦y.val⟧
     let gx : G ≃g G := (Quotient.exact (Quotient.out_eq qx)).choose
     let gy : G ≃g G := (Quotient.exact (Quotient.out_eq qy)).choose
-    have hgx : gx x.1 = Quotient.out qx := (Quotient.exact (Quotient.out_eq qx)).choose_spec
-    have hgy : gy y.1 = Quotient.out qy := (Quotient.exact (Quotient.out_eq qy)).choose_spec
-    have hst : gx • t = gy • t := congrArg (fun p : Σ q : Q, F q ↦ p.2.1) hxy
+    have hgx : gx x.val = Quotient.out qx := (Quotient.exact (Quotient.out_eq qx)).choose_spec
+    have hgy : gy y.val = Quotient.out qy := (Quotient.exact (Quotient.out_eq qy)).choose_spec
+    have hst : gx • t = gy • t := congrArg (fun p : Σ q : Q, F q ↦ p.2.val) hxy
     let g : G ≃g G := gx⁻¹ * gy
     have hg_stab : g ∈ Γ := by
       change (gx⁻¹ * gy) • t = t
       rw [mul_smul, ← hst, inv_smul_smul]
     refine Quotient.sound ⟨⟨g, hg_stab⟩, Subtype.ext ?_⟩
-    change gx.symm (gy y.1) = x.1
+    change gx.symm (gy y.val) = x.val
     rw [hgy, show qy = qx from hq.symm, ← hgx]
-    exact gx.symm_apply_apply x.1
+    exact gx.symm_apply_apply x.val
   let ψ : Set.range tag → MulAction.orbitRel.Quotient Γ (X t) :=
-    fun p ↦ ⟦Classical.choose p.2⟧
+    fun p ↦ ⟦Classical.choose p.property⟧
   refine Finite.of_surjective ψ fun c ↦ ?_
   rcases Quotient.exists_rep c with ⟨x, rfl⟩
   refine ⟨⟨tag x, ⟨x, rfl⟩⟩, ?_⟩
@@ -401,15 +403,15 @@ private lemma componentCompl_preconnected_induce {G : SimpleGraph V} {K : Set V}
     (C : G.ComponentCompl K) : (G.induce (C : Set V)).Preconnected := by
   classical
   intro x y
-  obtain ⟨hxK, hxC⟩ := x.2
-  obtain ⟨hyK, hyC⟩ := y.2
+  obtain ⟨hxK, hxC⟩ := x.property
+  obtain ⟨hyK, hyC⟩ := y.property
   obtain ⟨w⟩ := ConnectedComponent.exact (hxC.trans hyC.symm)
   let ι : G.induce Kᶜ →g G := { toFun := Subtype.val, map_rel' := id }
   have hsub : ∀ z ∈ (w.map ι).support, z ∈ (C : Set V) := by
     intro z hz
     rw [Walk.support_map] at hz
     obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hz
-    exact ⟨u.2, (ConnectedComponent.sound ⟨w.takeUntil u hu⟩).symm.trans hxC⟩
+    exact ⟨u.property, (ConnectedComponent.sound ⟨w.takeUntil u hu⟩).symm.trans hxC⟩
   exact ⟨((w.map ι).induce (C : Set V) hsub).copy rfl rfl⟩
 
 /-- The *adhesion supergraph* of `G` with respect to `(T, X)` adds an edge between any two distinct
@@ -442,7 +444,8 @@ def adhesionTorso (G : SimpleGraph V) (T : SimpleGraph I) (X : I → Set V) (t :
 @[simp] lemma adhesionTorso_adj {G : SimpleGraph V} {T : SimpleGraph I} {X : I → Set V}
     {t : I} {u v : X t} :
     (adhesionTorso G T X t).Adj u v ↔
-      G.Adj u.1 v.1 ∨ (u.1 ≠ v.1 ∧ ∃ a c : I, T.Adj a c ∧ u.1 ∈ X a ∩ X c ∧ v.1 ∈ X a ∩ X c) :=
+      G.Adj u.val v.val ∨ (u.val ≠ v.val ∧ ∃ a c : I, T.Adj a c ∧ u.val ∈ X a ∩ X c ∧
+          v.val ∈ X a ∩ X c) :=
   Iff.rfl
 
 /-- `(T, X)` remains a tree decomposition of `adhesionSupergraph G T X`. -/
@@ -484,24 +487,25 @@ noncomputable def IsTreeDecomposition.locallyFiniteAdhesionTorso {G : SimpleGrap
     (hfinAdh : ∀ ⦃a c : I⦄, T.Adj a c → (X a ∩ X c).Finite) (t : I) :
     (adhesionTorso G T X t).LocallyFinite := fun x ↦ by
   classical
-  let Nset : Set V := G.neighborSet x.1 ∪
-    ⋃ s ∈ {s : I | x.1 ∈ X s ∧ T.Adj t s}, (X t ∩ X s)
-  have hSfin : {s : I | x.1 ∈ X s ∧ T.Adj t s}.Finite :=
-    (hfinFiber x.1).subset fun _ h ↦ h.1
+  let Nset : Set V := G.neighborSet x.val ∪
+    ⋃ s ∈ {s : I | x.val ∈ X s ∧ T.Adj t s}, (X t ∩ X s)
+  have hSfin : {s : I | x.val ∈ X s ∧ T.Adj t s}.Finite :=
+    (hfinFiber x.val).subset fun _ h ↦ h.1
   have hNfin : Nset.Finite := by
-    have hGfin : (G.neighborSet x.1).Finite := by
-      rw [← G.coe_neighborFinset x.1]; exact (G.neighborFinset x.1).finite_toSet
+    have hGfin : (G.neighborSet x.val).Finite := by
+      rw [← G.coe_neighborFinset x.val]; exact (G.neighborFinset x.val).finite_toSet
     exact hGfin.union (hSfin.biUnion fun _ hs ↦ hfinAdh hs.2)
-  have hsub : ∀ w : (adhesionTorso G T X t).neighborSet x, w.1.1 ∈ Nset := by
+  have hsub : ∀ w : (adhesionTorso G T X t).neighborSet x, w.val.val ∈ Nset := by
     intro w
-    rcases w.2 with hG | ⟨_, a, c, hac, hxac, hwac⟩
+    rcases w.property with hG | ⟨_, a, c, hac, hxac, hwac⟩
     · exact .inl hG
-    · obtain ⟨s, hts, hxs, hws⟩ := hTD.exists_neighbor_adhesion hac x.2 w.1.2 hxac hwac
+    · obtain ⟨s, hts, hxs, hws⟩ :=
+        hTD.exists_neighbor_adhesion hac x.property w.val.property hxac hwac
       exact .inr (Set.mem_biUnion ⟨hxs.2, hts⟩ hws)
   have : Finite Nset := hNfin.to_subtype
   have : Finite ((adhesionTorso G T X t).neighborSet x) :=
     Finite.of_injective
-      (fun w : (adhesionTorso G T X t).neighborSet x ↦ (⟨w.1.1, hsub w⟩ : Nset))
+      (fun w : (adhesionTorso G T X t).neighborSet x ↦ (⟨w.val.val, hsub w⟩ : Nset))
       (fun _ _ h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h)))
   exact Fintype.ofFinite _
 
@@ -533,13 +537,13 @@ def IsCanonicalTreeDecomposition.adhesionTorsoIso {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} [MulAction (G ≃g G) I] [T.IsIsometricAction (G ≃g G)]
     (hequiv : ∀ (g : G ≃g G) (s : I), X (g • s) = (g : V → V) '' X s) (g : G ≃g G) (t : I) :
     adhesionTorso G T X t ≃g adhesionTorso G T X (g • t) where
-  toFun x := ⟨g x.1, (hequiv g t).symm ▸ ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨g.symm y.1, by
-    have hy : y.1 ∈ (g : V → V) '' X t := hequiv g t ▸ y.2
+  toFun x := ⟨g x.val, (hequiv g t).symm ▸ ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨g.symm y.val, by
+    have hy : y.val ∈ (g : V → V) '' X t := hequiv g t ▸ y.property
     rcases hy with ⟨x, hx, hgx⟩
     simpa [← hgx] using hx⟩
-  left_inv x := Subtype.ext (g.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (g.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (g.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (g.apply_symm_apply y.val)
   map_rel_iff' := IsCanonicalTreeDecomposition.adhesionSupergraph_adj_map hequiv g
 
 /-- In a canonical tree decomposition of a quasi-transitive graph with finite bag fibers, every
@@ -556,7 +560,7 @@ theorem IsCanonicalTreeDecomposition.isQuasiTransitive_adhesionTorso {G : Simple
   have hfin : Finite (MulAction.orbitRel.Quotient Γ (X t)) :=
     IsCanonicalTreeDecomposition.finite_stabilizer_bag_orbits hqt hequiv hfinFiber t
   have hiso : (adhesionTorso G T X t).IsIsometricAction Γ :=
-    ⟨fun g x y ↦ IsCanonicalTreeDecomposition.adhesionSupergraph_adj_map hequiv g.1⟩
+    ⟨fun g x y ↦ IsCanonicalTreeDecomposition.adhesionSupergraph_adj_map hequiv g.val⟩
   exact IsQuasiTransitiveAction.isQuasiTransitive (Γ := Γ) ⟨hfin, hiso⟩
 
 /-- For distinct neighbors `s₁ ≠ s₂` of `t` in a tree `T`, the strict sides
@@ -614,37 +618,37 @@ theorem IsTreeDecomposition.isMinor_adhesionTorso_of_adhesion_le_two {G : Simple
     IsMinor (adhesionTorso G T X t) G := by
   classical
   have hcomp : ∀ s : {s : I // T.Adj t s},
-      ∃ C : G.ComponentCompl ((edgeSep T X t s.1).1 ∩ (edgeSep T X t s.1).2),
-        (C : Set V) ⊆ (edgeSep T X t s.1).2 \ (edgeSep T X t s.1).1 ∧
-        ∀ x ∈ X t ∩ X s.1, ∃ w ∈ (C : Set V), G.Adj x w := by
+      ∃ C : G.ComponentCompl ((edgeSep T X t s.val).1 ∩ (edgeSep T X t s.val).2),
+        (C : Set V) ⊆ (edgeSep T X t s.val).2 \ (edgeSep T X t s.val).1 ∧
+        ∀ x ∈ X t ∩ X s.val, ∃ w ∈ (C : Set V), G.Adj x w := by
     intro s
-    obtain ⟨_, _, C₂, _, hC₂, _, hn₂⟩ := htight s.2
+    obtain ⟨_, _, C₂, _, hC₂, _, hn₂⟩ := htight s.property
     refine ⟨C₂, hC₂, fun x hx ↦ hn₂ x ?_⟩
-    rwa [hTD.edgeSep_inter_eq s.2]
+    rwa [hTD.edgeSep_inter_eq s.property]
   choose C hCsub hCadj using hcomp
-  have hCsub' : ∀ s : {s : I // T.Adj t s}, (C s : Set V) ⊆ (edgeSep T X t s.1).2 \ X t :=
+  have hCsub' : ∀ s : {s : I // T.Adj t s}, (C s : Set V) ⊆ (edgeSep T X t s.val).2 \ X t :=
     fun s v hv ↦ ⟨(hCsub s hv).1,
-      fun hvt ↦ (hCsub s hv).2 (Set.mem_biUnion (self_mem_treeSide T t s.1) hvt)⟩
+      fun hvt ↦ (hCsub s hv).2 (Set.mem_biUnion (self_mem_treeSide T t s.val) hvt)⟩
   let anchor (s : {s : I // T.Adj t s}) : Option (X t) :=
-    if h : (X t ∩ X s.1).Nonempty then some ⟨h.some, h.some_mem.1⟩ else none
+    if h : (X t ∩ X s.val).Nonempty then some ⟨h.some, h.some_mem.1⟩ else none
   let B : X t → Set V := fun x ↦
-    {x.1} ∪ ⋃ (s : {s : I // T.Adj t s}) (_ : anchor s = some x), (C s : Set V)
-  refine (isMinor_iff _ _).mpr ⟨B, fun x ↦ ⟨x.1, .inl rfl⟩, fun x ↦ ?_, ?_, ?_⟩
-  · refine (connected_iff _).mpr ⟨?_, ⟨⟨x.1, .inl rfl⟩⟩⟩
-    suffices hall : ∀ y : B x, (G.induce (B x)).Reachable ⟨x.1, .inl rfl⟩ y from
+    {x.val} ∪ ⋃ (s : {s : I // T.Adj t s}) (_ : anchor s = some x), (C s : Set V)
+  refine (isMinor_iff _ _).mpr ⟨B, fun x ↦ ⟨x.val, .inl rfl⟩, fun x ↦ ?_, ?_, ?_⟩
+  · refine (connected_iff _).mpr ⟨?_, ⟨⟨x.val, .inl rfl⟩⟩⟩
+    suffices hall : ∀ y : B x, (G.induce (B x)).Reachable ⟨x.val, .inl rfl⟩ y from
       fun y₁ y₂ ↦ (hall y₁).symm.trans (hall y₂)
     rintro ⟨y, hy⟩
     rcases hy with rfl | hyC
     · exact .refl _
     · rcases Set.mem_iUnion₂.mp hyC with ⟨s, hanc, hyCs⟩
-      have hxs : x.1 ∈ X t ∩ X s.1 := by
+      have hxs : x.val ∈ X t ∩ X s.val := by
         dsimp only [anchor] at hanc
         split_ifs at hanc with hne
         have heq := Option.some.inj hanc
         rw [← heq]; exact hne.some_mem
-      obtain ⟨w, hwCs, hxw⟩ := hCadj s x.1 hxs
+      obtain ⟨w, hwCs, hxw⟩ := hCadj s x.val hxs
       have hCs_sub : (C s : Set V) ⊆ B x := fun z hz ↦ .inr (Set.mem_iUnion₂.mpr ⟨s, hanc, hz⟩)
-      have hxw' : (G.induce (B x)).Adj ⟨x.1, .inl rfl⟩ ⟨w, hCs_sub hwCs⟩ := hxw
+      have hxw' : (G.induce (B x)).Adj ⟨x.val, .inl rfl⟩ ⟨w, hCs_sub hwCs⟩ := hxw
       have hwy : (G.induce (B x)).Reachable ⟨w, hCs_sub hwCs⟩ ⟨y, .inr hyC⟩ :=
         ((componentCompl_preconnected_induce (C s)) ⟨w, hwCs⟩ ⟨y, hyCs⟩).map
           (G.induceHomOfLE hCs_sub).toHom
@@ -655,31 +659,31 @@ theorem IsTreeDecomposition.isMinor_adhesionTorso_of_adhesion_le_two {G : Simple
     rcases hvx with rfl | hvxC <;> rcases hvy with hvy_eq | hvyC
     · exact hne (Subtype.ext hvy_eq)
     · rcases Set.mem_iUnion₂.mp hvyC with ⟨s, _, hvs⟩
-      exact (hCsub' s hvs).2 x.2
+      exact (hCsub' s hvs).2 x.property
     · rcases Set.mem_iUnion₂.mp hvxC with ⟨s, _, hvs⟩
-      exact (hCsub' s hvs).2 (hvy_eq ▸ y.2)
+      exact (hCsub' s hvs).2 (hvy_eq ▸ y.property)
     · rcases Set.mem_iUnion₂.mp hvxC with ⟨s₁, hanc₁, hvs₁⟩
       rcases Set.mem_iUnion₂.mp hvyC with ⟨s₂, hanc₂, hvs₂⟩
       by_cases hs : s₁ = s₂
       · subst hs; exact hne (Option.some.inj (hanc₁.symm.trans hanc₂))
       · exact Set.disjoint_left.mp
-          (hTD.disjoint_strict_sides s₁.2 s₂.2 (Subtype.coe_ne_coe.mpr hs))
+          (hTD.disjoint_strict_sides s₁.property s₂.property (Subtype.coe_ne_coe.mpr hs))
           (hCsub' s₁ hvs₁) (hCsub' s₂ hvs₂)
   · intro u v hadj
     rcases hadj with hG | ⟨hne, a, c, hac, hu, hv⟩
-    · exact ⟨u.1, .inl rfl, v.1, .inl rfl, hG⟩
-    · have hne' : u.1 ≠ v.1 := hne
-      obtain ⟨s, hts, hus, hvs⟩ := hTD.exists_neighbor_adhesion hac u.2 v.2 hu hv
+    · exact ⟨u.val, .inl rfl, v.val, .inl rfl, hG⟩
+    · have hne' : u.val ≠ v.val := hne
+      obtain ⟨s, hts, hus, hvs⟩ := hTD.exists_neighbor_adhesion hac u.property v.property hu hv
       let s' : {s : I // T.Adj t s} := ⟨s, hts⟩
-      have hne_adh : (X t ∩ X s).Nonempty := ⟨u.1, hus⟩
-      have hsub2 : X t ∩ X s ⊆ {u.1, v.1} := by
+      have hne_adh : (X t ∩ X s).Nonempty := ⟨u.val, hus⟩
+      have hsub2 : X t ∩ X s ⊆ {u.val, v.val} := by
         intro z hz
         by_contra hnot
-        have hsub3 : ({u.1, v.1, z} : Set V) ⊆ X t ∩ X s := by
+        have hsub3 : ({u.val, v.val, z} : Set V) ⊆ X t ∩ X s := by
           rintro w (rfl | rfl | rfl) <;> assumption
-        have hzu : z ≠ u.1 := fun h ↦ hnot (.inl h)
-        have hzv : z ≠ v.1 := fun h ↦ hnot (.inr h)
-        have hcard3 : ({u.1, v.1, z} : Set V).ncard = 3 := by
+        have hzu : z ≠ u.val := fun h ↦ hnot (.inl h)
+        have hzv : z ≠ v.val := fun h ↦ hnot (.inr h)
+        have hcard3 : ({u.val, v.val, z} : Set V).ncard = 3 := by
           rw [Set.ncard_insert_of_notMem (by simp [hne', hzu.symm]) (Set.toFinite _),
             Set.ncard_pair hzv.symm]
         have hle2 := hadh2 hts
@@ -687,14 +691,14 @@ theorem IsTreeDecomposition.isMinor_adhesionTorso_of_adhesion_le_two {G : Simple
         omega
       let anc : X t := ⟨hne_adh.some, hne_adh.some_mem.1⟩
       have hanc_eq : anchor s' = some anc := by simp only [anchor, s', hne_adh, ↓reduceDIte, anc]
-      have hanc_mem : anc.1 ∈ ({u.1, v.1} : Set V) := hsub2 hne_adh.some_mem
+      have hanc_mem : anc.val ∈ ({u.val, v.val} : Set V) := hsub2 hne_adh.some_mem
       rcases hanc_mem with hanc_u | hanc_v
       · have hanc_u' : anchor s' = some u := hanc_eq.trans (congrArg some (Subtype.ext hanc_u))
-        obtain ⟨w, hwC, hvw⟩ := hCadj s' v.1 hvs
-        exact ⟨w, .inr (Set.mem_iUnion₂.mpr ⟨s', hanc_u', hwC⟩), v.1, .inl rfl, hvw.symm⟩
+        obtain ⟨w, hwC, hvw⟩ := hCadj s' v.val hvs
+        exact ⟨w, .inr (Set.mem_iUnion₂.mpr ⟨s', hanc_u', hwC⟩), v.val, .inl rfl, hvw.symm⟩
       · have hanc_v' : anchor s' = some v := hanc_eq.trans (congrArg some (Subtype.ext hanc_v))
-        obtain ⟨w, hwC, huw⟩ := hCadj s' u.1 hus
-        exact ⟨u.1, .inl rfl, w, .inr (Set.mem_iUnion₂.mpr ⟨s', hanc_v', hwC⟩), huw⟩
+        obtain ⟨w, hwC, huw⟩ := hCadj s' u.val hus
+        exact ⟨u.val, .inl rfl, w, .inr (Set.mem_iUnion₂.mpr ⟨s', hanc_v', hwC⟩), huw⟩
 
 /-- If `G` has at most one end and `(T, X)` has tight edge-separations, then every adhesion torso
 `adhesionTorso G T X t` also has at most one end. -/
@@ -707,9 +711,9 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
   let SG : Set V := Subtype.val '' S
   have hSGfin : SG.Finite := hS.image _
   let f : (Sᶜ : Set (X t)) → (SGᶜ : Set V) :=
-    fun x ↦ ⟨x.1.1, fun h ↦ by rcases h with ⟨z, hzS, hzx⟩; exact x.2 (Subtype.ext hzx ▸ hzS)⟩
+    fun x ↦ ⟨x.val.val, by rintro ⟨z, hzS, hzx⟩; exact x.property (Subtype.ext hzx ▸ hzS)⟩
   have hfinj : Function.Injective f := fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun z : (SGᶜ : Set V) ↦ z.1) h))
+    Subtype.ext (Subtype.ext (congrArg (fun z : (SGᶜ : Set V) ↦ z.val) h))
   -- Step 1: every edge of `(adhesionTorso G T X t) - S` lifts to reachability in `G - SG`.
   have hstep_G : ∀ {x y : (Sᶜ : Set (X t))},
       ((adhesionTorso G T X t).induce Sᶜ).Adj x y →
@@ -717,18 +721,19 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
     intro x y hadj
     rcases hadj with hG | ⟨_, a, c, hac, hx, hy⟩
     · exact Adj.reachable hG
-    · obtain ⟨s, hts, hxs, hys⟩ := hTD.exists_neighbor_adhesion hac x.1.2 y.1.2 hx hy
+    · obtain ⟨s, hts, hxs, hys⟩ :=
+        hTD.exists_neighbor_adhesion hac x.val.property y.val.property hx hy
       obtain ⟨_, _, C₂s, _, hC₂s, _, hn₂s⟩ := htight hts
-      have hxs' : x.1.1 ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 := by
+      have hxs' : x.val.val ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 := by
         rw [hTD.edgeSep_inter_eq hts]; exact hxs
-      have hys' : y.1.1 ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 := by
+      have hys' : y.val.val ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 := by
         rw [hTD.edgeSep_inter_eq hts]; exact hys
-      obtain ⟨wx, hwxC, hxwx⟩ := hn₂s x.1.1 hxs'
-      obtain ⟨wy, hwyC, hywy⟩ := hn₂s y.1.1 hys'
+      obtain ⟨wx, hwxC, hxwx⟩ := hn₂s x.val.val hxs'
+      obtain ⟨wy, hwyC, hywy⟩ := hn₂s y.val.val hys'
       have hC_disj : (C₂s : Set V) ⊆ SGᶜ := by
         intro v hv hSG
         rcases hSG with ⟨z, _, rfl⟩
-        exact (hC₂s hv).2 (Set.mem_biUnion (self_mem_treeSide T t s) z.2)
+        exact (hC₂s hv).2 (Set.mem_biUnion (self_mem_treeSide T t s) z.property)
       have h1r : (G.induce SGᶜ).Adj (f x) ⟨wx, hC_disj hwxC⟩ := hxwx
       have h2r : (G.induce SGᶜ).Reachable ⟨wx, hC_disj hwxC⟩ ⟨wy, hC_disj hwyC⟩ :=
         ((componentCompl_preconnected_induce C₂s) ⟨wx, hwxC⟩ ⟨wy, hwyC⟩).map
@@ -738,10 +743,10 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
   -- Step 2: every walk in `G - SG` between two vertices of `X t \ SG` projects to reachability
   -- in `(adhesionTorso G T X t) - S`.
   have hproj : ∀ (n : ℕ) {u v : (SGᶜ : Set V)} (p : (G.induce SGᶜ).Walk u v), p.length = n →
-      ∀ (hu : u.1 ∈ X t) (hv : v.1 ∈ X t),
+      ∀ (hu : u.val ∈ X t) (hv : v.val ∈ X t),
         ((adhesionTorso G T X t).induce Sᶜ).Reachable
-          ⟨⟨u.1, hu⟩, fun h ↦ u.2 ⟨⟨u.1, hu⟩, h, rfl⟩⟩
-          ⟨⟨v.1, hv⟩, fun h ↦ v.2 ⟨⟨v.1, hv⟩, h, rfl⟩⟩ := by
+          ⟨⟨u.val, hu⟩, fun h ↦ u.property ⟨⟨u.val, hu⟩, h, rfl⟩⟩
+          ⟨⟨v.val, hv⟩, fun h ↦ v.property ⟨⟨v.val, hv⟩, h, rfl⟩⟩ := by
     intro n
     induction n using Nat.strong_induction_on with
     | ind n ih =>
@@ -749,12 +754,12 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
       cases p with
       | nil => exact .refl _
       | @cons _ w _ huw q =>
-        by_cases hw : w.1 ∈ X t
+        by_cases hw : w.val ∈ X t
         · have hadj : ((adhesionTorso G T X t).induce Sᶜ).Adj
-              ⟨⟨u.1, hu⟩, fun h ↦ u.2 ⟨⟨u.1, hu⟩, h, rfl⟩⟩
-              ⟨⟨w.1, hw⟩, fun h ↦ w.2 ⟨⟨w.1, hw⟩, h, rfl⟩⟩ := .inl huw
+              ⟨⟨u.val, hu⟩, fun h ↦ u.property ⟨⟨u.val, hu⟩, h, rfl⟩⟩
+              ⟨⟨w.val, hw⟩, fun h ↦ w.property ⟨⟨w.val, hw⟩, h, rfl⟩⟩ := .inl huw
           exact hadj.reachable.trans (ih q.length (by simp [← hn]) q rfl hw hv)
-        · obtain ⟨a, ha⟩ := hTD.exists_mem_of_vertex w.1
+        · obtain ⟨a, ha⟩ := hTD.exists_mem_of_vertex w.val
           have hat : a ≠ t := fun h ↦ hw (h ▸ ha)
           obtain ⟨pT, hpT, -⟩ := hTD.isTree.existsUnique_path t a
           cases pT with
@@ -764,13 +769,13 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
               reachable_deleteEdges_iff_exists_walk.mpr ⟨qT, fun hm ↦
                 (List.nodup_cons.mp hpT.support_nodup).1
                   (Walk.snd_mem_support_of_mem_edges qT hm)⟩
-            have hw_side : w.1 ∈ (edgeSep T X t s).2 \ (edgeSep T X t s).1 := by
+            have hw_side : w.val ∈ (edgeSep T X t s).2 \ (edgeSep T X t s).1 := by
               refine ⟨Set.mem_biUnion ha_side ha, fun hwA ↦ hw ?_⟩
-              have hw_inter : w.1 ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 :=
+              have hw_inter : w.val ∈ (edgeSep T X t s).1 ∩ (edgeSep T X t s).2 :=
                 ⟨hwA, Set.mem_biUnion ha_side ha⟩
               rw [hTD.edgeSep_inter_eq hts] at hw_inter
               exact hw_inter.1
-            have hu_inter : u.1 ∈ X t ∩ X s := by
+            have hu_inter : u.val ∈ X t ∩ X s := by
               rw [← hTD.edgeSep_inter_eq hts]
               refine ⟨Set.mem_biUnion (self_mem_treeSide T t s) hu, ?_⟩
               by_contra huB
@@ -784,11 +789,12 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
             obtain ⟨z, hz_supp, rfl⟩ := List.mem_map.mp hz₀_supp
             rw [Set.inter_comm, hTD.edgeSep_inter_eq hts] at hz₀_sep
             have huz : ((adhesionTorso G T X t).induce Sᶜ).Reachable
-                ⟨⟨u.1, hu⟩, fun h ↦ u.2 ⟨⟨u.1, hu⟩, h, rfl⟩⟩
-                ⟨⟨z.1, hz₀_sep.1⟩, fun h ↦ z.2 ⟨⟨z.1, hz₀_sep.1⟩, h, rfl⟩⟩ := by
-              by_cases heq : u.1 = z.1
-              · have hsubeq : (⟨⟨u.1, hu⟩, fun h ↦ u.2 ⟨⟨u.1, hu⟩, h, rfl⟩⟩ : (Sᶜ : Set (X t))) =
-                    ⟨⟨z.1, hz₀_sep.1⟩, fun h ↦ z.2 ⟨⟨z.1, hz₀_sep.1⟩, h, rfl⟩⟩ :=
+                ⟨⟨u.val, hu⟩, fun h ↦ u.property ⟨⟨u.val, hu⟩, h, rfl⟩⟩
+                ⟨⟨z.val, hz₀_sep.1⟩, fun h ↦ z.property ⟨⟨z.val, hz₀_sep.1⟩, h, rfl⟩⟩ := by
+              by_cases heq : u.val = z.val
+              · have hsubeq : (⟨⟨u.val, hu⟩, fun h ↦ u.property ⟨⟨u.val, hu⟩, h, rfl⟩⟩ :
+                  (Sᶜ : Set (X t))) =
+                    ⟨⟨z.val, hz₀_sep.1⟩, fun h ↦ z.property ⟨⟨z.val, hz₀_sep.1⟩, h, rfl⟩⟩ :=
                   Subtype.ext (Subtype.ext heq)
                 rw [hsubeq]
               · exact Adj.reachable (.inr ⟨heq, t, s, hts, hu_inter, hz₀_sep⟩)
@@ -819,10 +825,12 @@ theorem IsTreeDecomposition.hasAtMostOneEnd_adhesionTorso {G : SimpleGraph V}
         ((hinf₁.image hfinj.injOn).mono (hsubD x₁))
         ((hinf₂.image hfinj.injOn).mono (hsubD x₂))
       obtain ⟨p⟩ := ConnectedComponent.exact hD_eq
-      have hreach := hproj p.length p rfl x₁.1.2 x₂.1.2
-      have hx₁' : (⟨⟨(f x₁).1, x₁.1.2⟩, fun h ↦ (f x₁).2 ⟨⟨(f x₁).1, x₁.1.2⟩, h, rfl⟩⟩ :
+      have hreach := hproj p.length p rfl x₁.val.property x₂.val.property
+      have hx₁' : (⟨⟨(f x₁).val, x₁.val.property⟩, fun h ↦
+          (f x₁).property ⟨⟨(f x₁).val, x₁.val.property⟩, h, rfl⟩⟩ :
           (Sᶜ : Set (X t))) = x₁ := Subtype.ext (Subtype.ext rfl)
-      have hx₂' : (⟨⟨(f x₂).1, x₂.1.2⟩, fun h ↦ (f x₂).2 ⟨⟨(f x₂).1, x₂.1.2⟩, h, rfl⟩⟩ :
+      have hx₂' : (⟨⟨(f x₂).val, x₂.val.property⟩, fun h ↦
+          (f x₂).property ⟨⟨(f x₂).val, x₂.val.property⟩, h, rfl⟩⟩ :
           (Sᶜ : Set (X t))) = x₂ := Subtype.ext (Subtype.ext rfl)
       rw [hx₁', hx₂'] at hreach
       exact ConnectedComponent.sound hreach
@@ -999,11 +1007,11 @@ theorem IsTreeDecomposition.generatesClosedWalks_adhesionSupergraph {G : SimpleG
       · have hch' : (L'.map Subtype.val).IsChain H.WalkStep := hmap.symm ▸ hch
         rw [List.isChain_map] at hch'
         exact hch'.imp fun _ _ hs ↦ hs.elim (fun h ↦ .inl (Subtype.ext h)) .inr
-      · have hh : (L'.head hne').1 = L.head hne := by
+      · have hh : (L'.head hne').val = L.head hne := by
           have := congrArg List.head? hmap
           rw [List.head?_map, List.head?_eq_some_head hne', List.head?_eq_some_head hne] at this
           simpa using this
-        have hl : (L'.getLast hne').1 = L.getLast hne := by
+        have hl : (L'.getLast hne').val = L.getLast hne := by
           have := congrArg List.getLast? hmap
           rw [List.getLast?_map, List.getLast?_eq_some_getLast hne',
             List.getLast?_eq_some_getLast hne] at this

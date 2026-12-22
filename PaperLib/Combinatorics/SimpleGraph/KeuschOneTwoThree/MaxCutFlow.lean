@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -299,8 +299,9 @@ theorem card_source_base {V : Type u} [DecidableEq V] (G : SimpleGraph V) [Decid
     Fintype.card (MaxCutFlowHom G S T σ .source (.base u)) = orientOutDegree σ u := by
   rw [orientOutDegree_def]
   let e : (σ.filter fun a : V × V ↦ a.1 = u) ≃ MaxCutFlowHom G S T σ .source (.base u) :=
-    { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).1, (Finset.mem_filter.mp x.2).2⟩
-      invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨x.2.1, x.2.2⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).1,
+        (Finset.mem_filter.mp x.property).2⟩
+      invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨x.property.1, x.property.2⟩⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _, _⟩ ↦ rfl }
   exact (Fintype.card_congr e).symm.trans (Fintype.card_coe _)
@@ -311,8 +312,9 @@ theorem card_base_sink {V : Type u} [DecidableEq V] (G : SimpleGraph V) [Decidab
     Fintype.card (MaxCutFlowHom G S T σ (.base v) .sink) = orientInDegree σ v := by
   rw [orientInDegree_def]
   let e : (σ.filter fun a : V × V ↦ a.2 = v) ≃ MaxCutFlowHom G S T σ (.base v) .sink :=
-    { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).1, (Finset.mem_filter.mp x.2).2⟩
-      invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨x.2.1, x.2.2⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).1,
+        (Finset.mem_filter.mp x.property).2⟩
+      invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨x.property.1, x.property.2⟩⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _, _⟩ ↦ rfl }
   exact (Fintype.card_congr e).symm.trans (Fintype.card_coe _)

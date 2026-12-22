@@ -128,13 +128,13 @@ theorem permOrbitCount_add_twoCycle [Finite α] (f : Equiv.Perm α) {S : Set α}
       · refine Quotient.inductionOn q₁ (fun x hx ↦ ?_) h
         obtain ⟨k, hk⟩ := (Quotient.exact hx).symm
         rcases hpow_ab k with h1 | h1
-        · exact (haS (h1 ▸ hk ▸ x.2)).elim
-        · exact (hbS (h1 ▸ hk ▸ x.2)).elim
+        · exact (haS (h1 ▸ hk ▸ x.property)).elim
+        · exact (hbS (h1 ▸ hk ▸ x.property)).elim
       · refine Quotient.inductionOn q₂ (fun y hy ↦ ?_) h
         obtain ⟨k, hk⟩ := Quotient.exact hy
         rcases hpow_ab k with h1 | h1
-        · exact (haS (h1 ▸ hk ▸ y.2)).elim
-        · exact (hbS (h1 ▸ hk ▸ y.2)).elim
+        · exact (haS (h1 ▸ hk ▸ y.property)).elim
+        · exact (hbS (h1 ▸ hk ▸ y.property)).elim
       · rfl
     · intro q
       refine Quotient.inductionOn q fun x ↦ ?_
@@ -501,15 +501,15 @@ lemma Iso.facePerm_mapRotationScheme {G : SimpleGraph V} {H : SimpleGraph W} (e 
 def deleteEdgeDartEquiv (G : SimpleGraph V) (e : Sym2 V) :
     (G.deleteEdges {e}).Dart ≃ {d : G.Dart // d.edge ≠ e} where
   toFun d := ⟨⟨d.toProd, (deleteEdges_adj.mp d.adj).1⟩, (deleteEdges_adj.mp d.adj).2⟩
-  invFun d := ⟨d.1.toProd, deleteEdges_adj.mpr ⟨d.1.adj, d.2⟩⟩
+  invFun d := ⟨d.val.toProd, deleteEdges_adj.mpr ⟨d.val.adj, d.property⟩⟩
   left_inv _ := Dart.ext _ _ rfl
   right_inv _ := Subtype.ext (Dart.ext _ _ rfl)
 
 @[simp] lemma deleteEdgeDartEquiv_fst (G : SimpleGraph V) (e : Sym2 V)
-    (d : (G.deleteEdges {e}).Dart) : (deleteEdgeDartEquiv G e d).1.fst = d.fst := rfl
+    (d : (G.deleteEdges {e}).Dart) : (deleteEdgeDartEquiv G e d).val.fst = d.fst := rfl
 
 @[simp] lemma deleteEdgeDartEquiv_snd (G : SimpleGraph V) (e : Sym2 V)
-    (d : (G.deleteEdges {e}).Dart) : (deleteEdgeDartEquiv G e d).1.snd = d.snd := rfl
+    (d : (G.deleteEdges {e}).Dart) : (deleteEdgeDartEquiv G e d).val.snd = d.snd := rfl
 
 /-- Removing a single element `x` from a permutation orbit `f` via `Equiv.swap x (f x) * f` fixes
 `x` and preserves transitivity on the rest of `x`'s orbit (as well as every other orbit). -/
@@ -658,9 +658,9 @@ noncomputable def RotationScheme.deleteEdgeDart {G : SimpleGraph V}
     (deleteEdgeAmbientRot R d₁).subtypePerm hP.2.2.2.1
   let e := deleteEdgeDartEquiv G d₁.edge
   refine ⟨e.symm.permCongr subPerm, fun d ↦ ?_, fun {x y} hfst ↦ ?_⟩
-  · change (deleteEdgeAmbientRot R d₁ (e d).1).fst = d.fst
-    exact hP.2.2.1 (e d).1
-  · have hsc := hP.2.2.2.2 (e x).2 (e y).2 hfst
+  · change (deleteEdgeAmbientRot R d₁ (e d).val).fst = d.fst
+    exact hP.2.2.1 (e d).val
+  · have hsc := hP.2.2.2.2 (e x).property (e y).property hfst
     have hscSub : subPerm.SameCycle (e x) (e y) := Equiv.Perm.sameCycle_subtypePerm.mpr hsc
     obtain ⟨k, hk⟩ := hscSub
     refine ⟨k, ?_⟩
@@ -711,8 +711,8 @@ lemma RotationScheme.facePerm_deleteEdgeDart_eq [DecidableEq V] {G : SimpleGraph
       Equiv.symm_symm, Equiv.Perm.subtypePerm_apply]
     apply Dart.ext
     change (@deleteEdgeAmbientRot V (Classical.decEq V) G R d₁
-        (deleteEdgeDartEquiv G d₁.edge d.symm).1).toProd =
-      (φ₂ (deleteEdgeDartEquiv G d₁.edge d).1).toProd
+        (deleteEdgeDartEquiv G d₁.edge d.symm).val).toProd =
+      (φ₂ (deleteEdgeDartEquiv G d₁.edge d).val).toProd
     rw [hφ₂, Equiv.Perm.mul_apply, dartSymmPerm_apply]
     have hdec : @deleteEdgeAmbientRot V (Classical.decEq V) G R d₁ =
         deleteEdgeAmbientRot R d₁ := by

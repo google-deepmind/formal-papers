@@ -591,15 +591,15 @@ theorem homocyclicAddEquivOfSocleBasis_symm_apply_gen {ι A : Type*} [DecidableE
 for a group $A$ of constant socle height $(p, m)$. -/
 noncomputable def HasConstantSocleHeight.socleBasisLift {A : Type*} [AddCommGroup A] {p m : ℕ}
     [Fact p.Prime] (hA : HasConstantSocleHeight A p m) (i : HomocyclicSocleIndex A p) : A :=
-  Classical.choose (hA.2 (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).1
-    (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).2)
+  Classical.choose (hA.2 (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).val
+    (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).property)
 
 /-- Definitional unfolding of `HasConstantSocleHeight.socleBasisLift`. -/
 lemma HasConstantSocleHeight.socleBasisLift_def {A : Type*} [AddCommGroup A] {p m : ℕ}
     [Fact p.Prime] (hA : HasConstantSocleHeight A p m) (i : HomocyclicSocleIndex A p) :
     hA.socleBasisLift i =
-      Classical.choose (hA.2 (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).1
-        (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).2) := rfl
+      Classical.choose (hA.2 (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).val
+        (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).property) := rfl
 
 /-- Multiplying `HasConstantSocleHeight.socleBasisLift i` by $p^{m - 1}$ recovers the $i$-th
 canonical basis vector of the $p$-socle $A[p]$. -/
@@ -608,8 +608,8 @@ canonical basis vector of the $p$-socle $A[p]$. -/
     (i : HomocyclicSocleIndex A p) :
     p ^ (m - 1) • hA.socleBasisLift i =
       (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i : A) :=
-  Classical.choose_spec (hA.2 (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).1
-    (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).2)
+  Classical.choose_spec (hA.2 (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).val
+    (Module.Basis.ofVectorSpace (ZMod p) (pSocle A p) i).property)
 
 /-- Canonical homocyclic isomorphism
 $(\bigoplus_{i \in \mathrm{HomocyclicSocleIndex}(A, p)} (\mathbb{Z}/p^m\mathbb{Z})) \simeq^+ A$
@@ -703,7 +703,7 @@ theorem Module.Baer.directSum_zmod (ι : Type*) (N : ℕ) [NeZero N] :
   have hd : d ∈ Ideal.span ({d} : Set (ZMod N)) := Ideal.mem_span_singleton_self d
   let w : ⨁ _ : ι, ZMod N := g ⟨d, hd⟩
   have hdvd : ∀ i : ι, d ∣ w i := fun i ↦
-    ZMod.dvd_of_forall_mul_eq_zero fun r hr ↦ by
+    ZMod.dvd_iff_forall_mul_eq_zero.mpr fun r hr ↦ by
       have hrd : r • (⟨d, hd⟩ : Ideal.span ({d} : Set (ZMod N))) = 0 :=
         Subtype.ext (by simpa using hr)
       have hrw : r • w = 0 := by rw [← map_smul, hrd, map_zero]
@@ -757,12 +757,12 @@ theorem AddCommGroup.exists_retraction_modularEvalHom_of_linearIndependent {ι A
 private def retractionSplitAddEquiv {F A : Type*} [AddCommGroup F] [AddCommGroup A]
     (Φ : F →+ A) (π : A →+ F) (hπΦ : ∀ x : F, π (Φ x) = x) : A ≃+ F × π.ker where
   toFun a := (π a, ⟨a - Φ (π a), by rw [AddMonoidHom.mem_ker, map_sub, hπΦ, sub_self]⟩)
-  invFun p := Φ p.1 + p.2.1
+  invFun p := Φ p.1 + p.2.val
   left_inv a := by dsimp only; exact add_sub_cancel (Φ (π a)) a
   right_inv p := by
     refine Prod.ext ?_ (Subtype.ext ?_)
-    · dsimp only; rw [map_add, hπΦ, p.2.2, add_zero]
-    · dsimp only; rw [map_add, hπΦ, p.2.2, add_zero, add_sub_cancel_left]
+    · dsimp only; rw [map_add, hπΦ, p.2.property, add_zero]
+    · dsimp only; rw [map_add, hπΦ, p.2.property, add_zero, add_sub_cancel_left]
   map_add' a b := Prod.ext (map_add π a b) (Subtype.ext (by simp [map_add]; abel))
 
 private noncomputable def directSumProdAddEquivSum {ι₁ ι₂ : Type*} [DecidableEq ι₁]
@@ -817,20 +817,20 @@ theorem AddCommGroup.exists_addEquiv_directSum_zmod_prime_pow_of_pow_nsmul_eq_ze
       (((nsmulAddMonoidHom (p ^ m) : A →+ A).range).comap (AddCommGroup.pSocle A p).subtype)
     let ι₁ : Type u := Module.Basis.ofVectorSpaceIndex (ZMod p) S_top
     let b₀ : Module.Basis ι₁ (ZMod p) S_top := Module.Basis.ofVectorSpace (ZMod p) S_top
-    let b : ι₁ → AddCommGroup.pSocle A p := fun i ↦ (b₀ i).1
+    let b : ι₁ → AddCommGroup.pSocle A p := fun i ↦ (b₀ i).val
     have hb_ind : LinearIndependent (ZMod p) b :=
       b₀.linearIndependent.map' S_top.subtype S_top.ker_subtype
-    have hb_lift : ∀ i : ι₁, ∃ y : A, p ^ m • y = (b i : A) := fun i ↦ (b₀ i).2
+    have hb_lift : ∀ i : ι₁, ∃ y : A, p ^ m • y = (b i : A) := fun i ↦ (b₀ i).property
     choose g hg using hb_lift
     let Φ : (⨁ _ : ι₁, ZMod (p ^ (m + 1))) →+ A := AddCommGroup.modularEvalHom hbound g
     obtain ⟨π, hπΦ⟩ :=
       AddCommGroup.exists_retraction_modularEvalHom_of_linearIndependent hp hbound hb_ind hg
     have hker_bound : ∀ k : π.ker, p ^ m • k = 0 := by
       intro k; apply Subtype.ext; rw [AddSubgroup.coe_nsmul, ZeroMemClass.coe_zero]
-      let z : A := p ^ m • k.1
+      let z : A := p ^ m • k.val
       have hz_soc : z ∈ AddCommGroup.pSocle A p := by
-        rw [AddCommGroup.mem_pSocle_iff, ← mul_nsmul', ← pow_succ']; exact hbound k.1
-      let z_top : S_top := ⟨⟨z, hz_soc⟩, ⟨k.1, rfl⟩⟩
+        rw [AddCommGroup.mem_pSocle_iff, ← mul_nsmul', ← pow_succ']; exact hbound k.val
+      let z_top : S_top := ⟨⟨z, hz_soc⟩, ⟨k.val, rfl⟩⟩
       let c : ι₁ →₀ ZMod p := b₀.repr z_top
       have hz_eq : z = ∑ i ∈ c.support, (c i).val • (b i : A) := by
         have hrepr := congrArg
@@ -839,7 +839,7 @@ theorem AddCommGroup.exists_addEquiv_directSum_zmod_prime_pow_of_pow_nsmul_eq_ze
         rw [AddMonoidHom.comp_apply, Finsupp.linearCombination_apply, Finsupp.sum,
           map_sum] at hrepr
         exact hrepr.trans (Finset.sum_congr rfl fun i _ ↦ by
-          change (((c i • b₀ i : S_top).1 : AddCommGroup.pSocle A p) : A) = (c i).val • (b i : A)
+          change (((c i • b₀ i : S_top).val : AddCommGroup.pSocle A p) : A) = (c i).val • (b i : A)
           rw [Submodule.coe_smul, AddCommGroup.coe_zmod_smul_pSocle])
       let u : ⨁ _ : ι₁, ZMod (p ^ (m + 1)) := ∑ i ∈ c.support,
         DirectSum.of (fun _ : ι₁ ↦ ZMod (p ^ (m + 1))) i ((c i).val : ZMod (p ^ (m + 1)))
@@ -852,8 +852,8 @@ theorem AddCommGroup.exists_addEquiv_directSum_zmod_prime_pow_of_pow_nsmul_eq_ze
         calc
           p ^ m • u = π (Φ (p ^ m • u)) := (hπΦ (p ^ m • u)).symm
           _ = π z := by rw [hΦu]
-          _ = p ^ m • π k.1 := map_nsmul π (p ^ m) k.1
-          _ = 0 := by rw [k.2, nsmul_zero]
+          _ = p ^ m • π k.val := map_nsmul π (p ^ m) k.val
+          _ = 0 := by rw [k.property, nsmul_zero]
       change z = 0; rw [← hΦu, hpm_u, map_zero]
     obtain ⟨κ', e', he', ⟨eK⟩⟩ := ih hker_bound
     let e : ι₁ ⊕ κ' → ℕ := Sum.elim (fun _ ↦ m + 1) e'

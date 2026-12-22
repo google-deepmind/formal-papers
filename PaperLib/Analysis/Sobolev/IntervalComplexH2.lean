@@ -36,6 +36,19 @@ sharpness witnesses.
 * Witnesses: `isInH3Interval_intervalArch`, `toLp_intervalArch_mem_h2DirichletLpSubmodule`,
   `toLp_intervalArch_ne_zero`, `unitTent`, `isInH1ZeroInterval_unitTent`,
   `not_toLp_unitTent_mem_h2IntervalLpSubmodule`, `not_isInH2Interval_unitTent`.
+
+## References
+
+* Haim Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*, Springer,
+  2010 (`DOI: 10.1007/978-0-387-70914-7`).
+* Lawrence C. Evans, *Partial Differential Equations*, 2nd ed., American Mathematical Society, 2010
+  (`DOI: 10.1090/gsm/019`).
+* J. H. Bramble and S. R. Hilbert, *Estimation of linear functionals on Sobolev spaces with
+  application to Fourier transforms and spline interpolation*, SIAM Journal on Numerical Analysis,
+  1970 (`DOI: 10.1137/0707006`).
+* Lionel Rosier, *Exact boundary controllability for the Korteweg-de Vries equation on a bounded
+  domain*, ESAIM: Control, Optimisation and Calculus of Variations, 1997
+  (`DOI: 10.1051/cocv:1997102`).
 -/
 
 public section
@@ -60,6 +73,12 @@ private lemma hasDerivAt_ofReal_comp {f : ℝ → ℝ} {f' t : ℝ} (h : HasDeri
     HasDerivAt (fun s : ℝ ↦ (f s : ℂ)) (f' : ℂ) t := by
   simpa only [Function.comp_def, Complex.ofRealCLM_apply] using
     Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t h
+
+private lemma isInH1Interval_congr_on_Icc {a b : ℝ} {u v : ℝ → ℂ} (huv : EqOn u v (Icc a b))
+    (hu : IsInH1Interval a b u) : IsInH1Interval a b v := by
+  obtain ⟨hcu, u', hwd, hlp⟩ := isInH1Interval_iff.1 hu
+  refine isInH1Interval_iff.2 ⟨hcu.congr huv.symm, u', hwd.congr_ae ?_, hlp⟩
+  exact ae_restrict_of_forall_mem measurableSet_Ioo fun _ hy ↦ huv (Ioo_subset_Icc_self hy)
 
 /-! ### Section 1: Pointwise Higher-Order Spaces `H²(a, b; ℂ)` and `H³(a, b; ℂ)` -/
 
@@ -93,6 +112,12 @@ theorem IsInH2Interval.isInH1Interval (hw : IsInH2Interval a b w) : IsInH1Interv
 /-- Embedding `H²(a, b; ℂ) ⊆ L²(a, b; ℂ)`. -/
 theorem IsInH2Interval.isInL2Interval (hw : IsInH2Interval a b w) : IsInL2Interval a b w :=
   hw.isInH1Interval.isInL2Interval
+
+theorem IsInH2Interval.congr_on_Icc (hu : IsInH2Interval a b u) (huv : EqOn u v (Icc a b)) :
+    IsInH2Interval a b v := by
+  obtain ⟨hcu, u', hwd, hu1⟩ := hu
+  refine ⟨hcu.congr huv.symm, u', hwd.congr_ae ?_, hu1⟩
+  exact ae_restrict_of_forall_mem measurableSet_Ioo fun _ hy ↦ huv (Ioo_subset_Icc_self hy)
 
 theorem isInH2Interval_zero (a b : ℝ) : IsInH2Interval a b 0 :=
   ⟨continuousOn_const, 0, hasWeakLineDerivOn_zero, isInH1Interval_zero a b⟩
@@ -163,6 +188,12 @@ theorem IsInH3Interval.isInH1Interval (hw : IsInH3Interval a b w) : IsInH1Interv
 theorem IsInH3Interval.isInL2Interval (hw : IsInH3Interval a b w) : IsInL2Interval a b w :=
   hw.isInH2Interval.isInL2Interval
 
+theorem IsInH3Interval.congr_on_Icc (hu : IsInH3Interval a b u) (huv : EqOn u v (Icc a b)) :
+    IsInH3Interval a b v := by
+  obtain ⟨hcu, u', hwd, hu2⟩ := hu
+  refine ⟨hcu.congr huv.symm, u', hwd.congr_ae ?_, hu2⟩
+  exact ae_restrict_of_forall_mem measurableSet_Ioo fun _ hy ↦ huv (Ioo_subset_Icc_self hy)
+
 theorem isInH3Interval_zero (a b : ℝ) : IsInH3Interval a b 0 :=
   ⟨continuousOn_const, 0, hasWeakLineDerivOn_zero, isInH2Interval_zero a b⟩
 
@@ -203,10 +234,10 @@ theorem h3IntervalSubmodule_def (a b : ℝ) :
 @[simp, grind =] theorem mem_h3IntervalSubmodule_iff :
     w ∈ h3IntervalSubmodule a b ↔ IsInH3Interval a b w := by rfl
 
-private lemma hasWeakLineDerivOn_derivWithin_Icc_of_contDiffOn {a b : ℝ} {w : ℝ → ℂ}
-    (hw : ContDiffOn ℝ 1 w (Icc a b)) :
+private lemma hasWeakLineDerivOn_derivWithin_Icc_of_isInH1Interval {a b : ℝ} {w : ℝ → ℂ}
+    (hw : IsInH1Interval a b w) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ w (derivWithin w (Icc a b)) 1 := by
-  refine (isInH1Interval_of_contDiffOn hw).hasWeakLineDerivOn_deriv.congr_ae_deriv ?_
+  refine hw.hasWeakLineDerivOn_deriv.congr_ae_deriv ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
   exact (derivWithin_of_mem_nhds
     (Filter.mem_of_superset (Ioo_mem_nhds ht.1 ht.2) Ioo_subset_Icc_self)).symm
@@ -218,7 +249,8 @@ theorem isInH2Interval_of_contDiffOn (hw : ContDiffOn ℝ 2 w (Icc a b)) : IsInH
       hasWeakLineDerivOn_zero.congr_ae (by simp [Ioo_eq_empty_of_le hba, EventuallyEq]),
       isInH1Interval_zero a b⟩
   refine ⟨hw.continuousOn, derivWithin w (Icc a b),
-    hasWeakLineDerivOn_derivWithin_Icc_of_contDiffOn (hw.of_le one_le_two),
+    hasWeakLineDerivOn_derivWithin_Icc_of_isInH1Interval
+      (isInH1Interval_of_contDiffOn (hw.of_le one_le_two)),
     isInH1Interval_of_contDiffOn ?_⟩
   exact hw.derivWithin (uniqueDiffOn_Icc hab) (m := 1) (by norm_num)
 
@@ -233,7 +265,8 @@ theorem isInH3Interval_of_contDiffOn (hw : ContDiffOn ℝ 3 w (Icc a b)) : IsInH
       hasWeakLineDerivOn_zero.congr_ae (by simp [Ioo_eq_empty_of_le hba, EventuallyEq]),
       isInH2Interval_zero a b⟩
   refine ⟨hw.continuousOn, derivWithin w (Icc a b),
-    hasWeakLineDerivOn_derivWithin_Icc_of_contDiffOn (hw.of_le (by norm_num)),
+    hasWeakLineDerivOn_derivWithin_Icc_of_isInH1Interval
+      (isInH1Interval_of_contDiffOn (hw.of_le (by norm_num))),
     isInH2Interval_of_contDiffOn ?_⟩
   exact hw.derivWithin (uniqueDiffOn_Icc hab) (m := 2) (by norm_num)
 
@@ -350,6 +383,56 @@ theorem IsInH2Interval.contDiffOn (hab : a < b) (hw : IsInH2Interval a b w) :
   obtain ⟨F, hF, hEq, -⟩ := exists_contDiff_eqOn_Icc_of_isInH2Interval hab hw
   exact hF.contDiffOn.congr hEq
 
+/-- For `a < b`, the closed-interval derivative `derivWithin w (Icc a b)` coincides everywhere on
+`Icc a b` with `hw.derivRep`. -/
+theorem IsInH2Interval.eqOn_derivWithin_derivRep (hab : a < b) (hw : IsInH2Interval a b w) :
+    EqOn (derivWithin w (Icc a b)) hw.derivRep (Icc a b) := fun _ hx ↦
+  (hw.hasDerivWithinAt hab hx).derivWithin (uniqueDiffOn_Icc hab _ hx)
+
+/-- For `a < b`, every `w ∈ H²(a, b; ℂ)` has classical derivative `derivWithin w (Icc a b) x`
+within `Icc a b` at every `x ∈ Icc a b`. -/
+theorem IsInH2Interval.hasDerivWithinAt_derivWithin (hab : a < b) (hw : IsInH2Interval a b w)
+    {x : ℝ} (hx : x ∈ Icc a b) :
+    HasDerivWithinAt w (derivWithin w (Icc a b) x) (Icc a b) x :=
+  (hw.eqOn_derivWithin_derivRep hab hx).symm ▸ hw.hasDerivWithinAt hab hx
+
+/-- For `a < b` and `w ∈ H²(a, b; ℂ)`, `derivWithin w (Icc a b)` belongs to `H¹(a, b; ℂ)`. -/
+theorem IsInH2Interval.isInH1Interval_derivWithin (hab : a < b) (hw : IsInH2Interval a b w) :
+    IsInH1Interval a b (derivWithin w (Icc a b)) :=
+  isInH1Interval_congr_on_Icc (hw.eqOn_derivWithin_derivRep hab).symm hw.isInH1Interval_derivRep
+
+/-- For every `w ∈ H²(a, b; ℂ)`, `deriv (deriv w)` belongs to `L²(a, b; ℂ)`. -/
+theorem IsInH2Interval.isInL2Interval_deriv2 (hw : IsInH2Interval a b w) :
+    IsInL2Interval a b (deriv (deriv w)) := by
+  rcases le_or_gt b a with hba | hab
+  · exact isInL2Interval_iff.2 (by simp [Ioo_eq_empty_of_le hba])
+  refine isInL2Interval_iff.2 (hw.isInH1Interval_derivRep.memLp_deriv.ae_eq ?_)
+  rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
+  refine Eventually.of_forall fun x hx ↦ Filter.EventuallyEq.deriv_eq ?_
+  exact Filter.eventually_of_mem (Ioo_mem_nhds hx.1 hx.2) fun _ ht ↦
+    (hw.deriv_eq_derivRep hab ht).symm
+
+/-- For `a < b`, constructor for `H²(a, b; ℂ)` from `u ∈ H¹(a, b; ℂ)` and `g ∈ H¹(a, b; ℂ)`
+agreeing almost everywhere on `Ioo a b` with `deriv u`. -/
+theorem isInH2Interval_of_deriv_ae_eq (hab : a < b) {g : ℝ → ℂ}
+    (hu : IsInH1Interval a b u) (hg : IsInH1Interval a b g)
+    (hae : g =ᵐ[volume.restrict (Ioo a b)] deriv u) :
+    IsInH2Interval a b u ∧ EqOn (derivWithin u (Icc a b)) g (Icc a b) := by
+  have hwd : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u g 1 :=
+    hu.hasWeakLineDerivOn_deriv.congr_ae_deriv hae.symm
+  have hu2 : IsInH2Interval a b u := ⟨hu.continuousOn, g, hwd, hg⟩
+  exact ⟨hu2, fun x hx ↦ (hu2.eqOn_derivWithin_derivRep hab hx).trans
+    (hu2.eqOn_derivRep_of_hasWeakLineDerivOn hab hwd hg.continuousOn hx).symm⟩
+
+/-- For `a < b`, `w ∈ H²(a, b; ℂ)` if and only if `w ∈ H¹(a, b; ℂ)` and
+`derivWithin w (Icc a b) ∈ H¹(a, b; ℂ)`. -/
+theorem isInH2Interval_iff_isInH1Interval_derivWithin (hab : a < b) :
+    IsInH2Interval a b w ↔ IsInH1Interval a b w ∧ IsInH1Interval a b (derivWithin w (Icc a b)) :=
+  ⟨fun hw ↦ ⟨hw.isInH1Interval, hw.isInH1Interval_derivWithin hab⟩,
+    fun ⟨hw1, hw2⟩ ↦
+      ⟨hw1.continuousOn, derivWithin w (Icc a b),
+        hasWeakLineDerivOn_derivWithin_Icc_of_isInH1Interval hw1, hw2⟩⟩
+
 /-- Canonical `H²(a, b; ℂ)` representative of the weak first derivative of `w ∈ H³(a, b; ℂ)`. -/
 def IsInH3Interval.derivRep (hw : IsInH3Interval a b w) : ℝ → ℂ :=
   Classical.choose (isInH3Interval_iff.1 hw).2
@@ -371,6 +454,39 @@ theorem IsInH3Interval.eqOn_derivRep_isInH2Interval (hab : a < b) (hw : IsInH3In
     EqOn hw.derivRep hw.isInH2Interval.derivRep (Icc a b) :=
   hw.isInH2Interval.eqOn_derivRep_of_hasWeakLineDerivOn hab
     hw.hasWeakLineDerivOn_derivRep hw.isInH2Interval_derivRep.continuousOn
+
+/-- For `a < b` and `w ∈ H³(a, b; ℂ)`, `derivWithin w (Icc a b)` belongs to `H²(a, b; ℂ)`. -/
+theorem IsInH3Interval.isInH2Interval_derivWithin (hab : a < b) (hw : IsInH3Interval a b w) :
+    IsInH2Interval a b (derivWithin w (Icc a b)) :=
+  hw.isInH2Interval_derivRep.congr_on_Icc fun _ hx ↦
+    (hw.eqOn_derivRep_isInH2Interval hab hx).trans
+      (hw.isInH2Interval.eqOn_derivWithin_derivRep hab hx).symm
+
+/-- For `a < b`, constructor for `H³(a, b; ℂ)` from `u ∈ H²(a, b; ℂ)` and `g ∈ H¹(a, b; ℂ)`
+agreeing almost everywhere on `Ioo a b` with `deriv (deriv u)`. -/
+theorem isInH3Interval_of_deriv2_ae_eq (hab : a < b) {g : ℝ → ℂ}
+    (hu : IsInH2Interval a b u) (hg : IsInH1Interval a b g)
+    (hae : g =ᵐ[volume.restrict (Ioo a b)] deriv (deriv u)) : IsInH3Interval a b u := by
+  have hae' : g =ᵐ[volume.restrict (Ioo a b)] deriv (derivWithin u (Icc a b)) := hae.trans <| by
+    rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
+    refine Eventually.of_forall fun x hx ↦ Filter.EventuallyEq.deriv_eq ?_
+    exact Filter.eventually_of_mem (Ioo_mem_nhds hx.1 hx.2) fun _ ht ↦
+      (derivWithin_of_mem_nhds
+        (Filter.mem_of_superset (Ioo_mem_nhds ht.1 ht.2) Ioo_subset_Icc_self)).symm
+  exact ⟨hu.continuousOn, derivWithin u (Icc a b),
+    hasWeakLineDerivOn_derivWithin_Icc_of_isInH1Interval hu.isInH1Interval,
+    (isInH2Interval_of_deriv_ae_eq hab (hu.isInH1Interval_derivWithin hab) hg hae').1⟩
+
+/-- For `a < b`, `w ∈ H³(a, b; ℂ)` if and only if `w ∈ H²(a, b; ℂ)` and
+`derivWithin (derivWithin w (Icc a b)) (Icc a b) ∈ H¹(a, b; ℂ)`. -/
+theorem isInH3Interval_iff_isInH2Interval_derivWithin (hab : a < b) :
+    IsInH3Interval a b w ↔ IsInH2Interval a b w ∧
+      IsInH1Interval a b (derivWithin (derivWithin w (Icc a b)) (Icc a b)) :=
+  ⟨fun hw ↦ ⟨hw.isInH2Interval, (hw.isInH2Interval_derivWithin hab).isInH1Interval_derivWithin hab⟩,
+    fun ⟨hw2, hw3⟩ ↦ ⟨hw2.continuousOn, derivWithin w (Icc a b),
+      hasWeakLineDerivOn_derivWithin_Icc_of_isInH1Interval hw2.isInH1Interval,
+      (isInH2Interval_iff_isInH1Interval_derivWithin hab).2
+        ⟨hw2.isInH1Interval_derivWithin hab, hw3⟩⟩⟩
 
 /-- Every function continuous on `Icc a b` belongs to `L^∞` on `Ioo a b`. -/
 theorem memLp_top_Ioo_of_continuousOn (hw : ContinuousOn w (Icc a b)) :
@@ -665,15 +781,15 @@ theorem mem_h2IntervalLpSubmodule_iff_exists_wkp_re_im (hab : a < b) :
 
 private def h1WeakDerivLpAux (z : ↥(h1IntervalLpSubmodule a b)) :
     Lp ℂ 2 (volume.restrict (Ioo a b)) :=
-  (Classical.choose_spec (mem_h1IntervalLpSubmodule_iff.1 z.2)).1.memLp_deriv.toLp
-    (deriv (Classical.choose (mem_h1IntervalLpSubmodule_iff.1 z.2)))
+  (Classical.choose_spec (mem_h1IntervalLpSubmodule_iff.1 z.property)).1.memLp_deriv.toLp
+    (deriv (Classical.choose (mem_h1IntervalLpSubmodule_iff.1 z.property)))
 
 private lemma coeFn_h1WeakDerivLpAux (z : ↥(h1IntervalLpSubmodule a b))
-    (hw : IsInH1Interval a b w) (hae : (z.1 : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] w) :
+    (hw : IsInH1Interval a b w) (hae : (z.val : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] w) :
     (h1WeakDerivLpAux z : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] deriv w := by
-  let h := mem_h1IntervalLpSubmodule_iff.1 z.2
+  let h := mem_h1IntervalLpSubmodule_iff.1 z.property
   have hw₀ : IsInH1Interval a b (Classical.choose h) := (Classical.choose_spec h).1
-  have hae₀ : (z.1 : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] Classical.choose h :=
+  have hae₀ : (z.val : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] Classical.choose h :=
     (Classical.choose_spec h).2
   exact hw₀.memLp_deriv.coeFn_toLp.trans
     (hw.ae_eq_deriv (hw₀.hasWeakLineDerivOn_deriv.congr_ae (hae₀.symm.trans hae)))
@@ -683,10 +799,10 @@ def h1WeakDerivLp (a b : ℝ) :
     ↥(h1IntervalLpSubmodule a b) →ₗ[ℂ] Lp ℂ 2 (volume.restrict (Ioo a b)) where
   toFun := h1WeakDerivLpAux
   map_add' u₁ u₂ := by
-    obtain ⟨w₁, hw₁, hae₁⟩ := mem_h1IntervalLpSubmodule_iff.1 u₁.2
-    obtain ⟨w₂, hw₂, hae₂⟩ := mem_h1IntervalLpSubmodule_iff.1 u₂.2
-    have hsum : ((u₁ + u₂).1 : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] w₁ + w₂ :=
-      (Lp.coeFn_add u₁.1 u₂.1).trans (hae₁.add hae₂)
+    obtain ⟨w₁, hw₁, hae₁⟩ := mem_h1IntervalLpSubmodule_iff.1 u₁.property
+    obtain ⟨w₂, hw₂, hae₂⟩ := mem_h1IntervalLpSubmodule_iff.1 u₂.property
+    have hsum : ((u₁ + u₂).val : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] w₁ + w₂ :=
+      (Lp.coeFn_add u₁.val u₂.val).trans (hae₁.add hae₂)
     have hwd := (hw₁.add hw₂).ae_eq_deriv
       (hw₁.hasWeakLineDerivOn_deriv.add hw₂.hasWeakLineDerivOn_deriv)
     apply Lp.ext
@@ -696,9 +812,9 @@ def h1WeakDerivLp (a b : ℝ) :
       with x hx hxwd hxadd hx1 hx2
     rw [hx, ← hxwd, hxadd, Pi.add_apply, Pi.add_apply, hx1, hx2]
   map_smul' c z := by
-    obtain ⟨w, hw, hae⟩ := mem_h1IntervalLpSubmodule_iff.1 z.2
-    have hsm : ((c • z).1 : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] c • w :=
-      (Lp.coeFn_smul c z.1).trans (hae.const_smul c)
+    obtain ⟨w, hw, hae⟩ := mem_h1IntervalLpSubmodule_iff.1 z.property
+    have hsm : ((c • z).val : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] c • w :=
+      (Lp.coeFn_smul c z.val).trans (hae.const_smul c)
     have hwd := (hw.const_smul c).ae_eq_deriv (hw.hasWeakLineDerivOn_deriv.clm_comp (mulLeftCLM c))
     apply Lp.ext
     filter_upwards [coeFn_h1WeakDerivLpAux (c • z) (hw.const_smul c) hsm, hwd,
@@ -709,8 +825,8 @@ def h1WeakDerivLp (a b : ℝ) :
 
 theorem h1WeakDerivLp_def (a b : ℝ) (z : ↥(h1IntervalLpSubmodule a b)) :
     h1WeakDerivLp a b z =
-      (Classical.choose_spec (mem_h1IntervalLpSubmodule_iff.1 z.2)).1.memLp_deriv.toLp
-        (deriv (Classical.choose (mem_h1IntervalLpSubmodule_iff.1 z.2))) := by rfl
+      (Classical.choose_spec (mem_h1IntervalLpSubmodule_iff.1 z.property)).1.memLp_deriv.toLp
+        (deriv (Classical.choose (mem_h1IntervalLpSubmodule_iff.1 z.property))) := by rfl
 
 /-- Almost-everywhere specification of `h1WeakDerivLp` against any `H¹(a, b; ℂ)` representative. -/
 theorem coeFn_h1WeakDerivLp (hu : u ∈ h1IntervalLpSubmodule a b) (hw : IsInH1Interval a b w)
@@ -741,12 +857,12 @@ def h2SecondDerivLp (a b : ℝ) :
   (h1WeakDerivLp a b).comp <| LinearMap.codRestrict (h1IntervalLpSubmodule a b)
     ((h1WeakDerivLp a b).comp
       (Submodule.inclusion (h2IntervalLpSubmodule_le_h1IntervalLpSubmodule a b)))
-    fun z ↦ h1WeakDerivLp_mem_h1IntervalLpSubmodule z.2
+    fun z ↦ h1WeakDerivLp_mem_h1IntervalLpSubmodule z.property
 
 theorem h2SecondDerivLp_def (a b : ℝ) (z : ↥(h2IntervalLpSubmodule a b)) :
     h2SecondDerivLp a b z = h1WeakDerivLp a b
-      ⟨h1WeakDerivLp a b ⟨z.1, h2IntervalLpSubmodule_le_h1IntervalLpSubmodule a b z.2⟩,
-        h1WeakDerivLp_mem_h1IntervalLpSubmodule z.2⟩ := by rfl
+      ⟨h1WeakDerivLp a b ⟨z.val, h2IntervalLpSubmodule_le_h1IntervalLpSubmodule a b z.property⟩,
+        h1WeakDerivLp_mem_h1IntervalLpSubmodule z.property⟩ := by rfl
 
 /-- Almost-everywhere specification of `h2SecondDerivLp` against any `H²(a, b; ℂ)` representative:
 `h2SecondDerivLp a b ⟨u, hu⟩` agrees almost everywhere on `Ioo a b` with `deriv hw.derivRep`. -/

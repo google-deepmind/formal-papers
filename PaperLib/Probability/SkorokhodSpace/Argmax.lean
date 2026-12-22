@@ -32,6 +32,11 @@ the earliest-maximizer functional (`argmaxFunctionalI`, `argmaxFunctional`,
   `not_continuousAt_argmaxAbsFunctional_const_one`, `not_continuousAt_argmaxFunctional_const_one`,
   `quadraticPeakPath`, `continuousAt_argmaxFunctional_quadratic_half`,
   `continuousAt_argmaxAbsFunctional_quadratic_half`.
+
+## References
+
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ private lemma upperSemicontinuousAt_left_bound (f : SkorokhodD01) (t : I) {y : �
       · rw [← hs0, SkorokhodD01.leftLim_zero]; exact (hs0 ▸ hfs).le
       · have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs0⟩
         have hopen : IsOpen {u : I | (t : ℝ) - δ₂ < (u : ℝ)} :=
-          isOpen_lt continuous_const continuous_subtype_val
+          isOpen_lt continuous_const continuous_subtypeVal
         refine le_of_tendsto (f.tendsto_nhdsLT_leftLim hs0) ?_
         filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hs), self_mem_nhdsWithin] with u hu1 hu2
         exact (hf_bound u (lt_trans hu2 hst) hu1).le
@@ -209,8 +214,8 @@ theorem upperSemicontinuous_max_apply_leftLim (f : SkorokhodD01) :
   rcases upperSemicontinuousAt_right_bound f t hft hfL with ⟨δ₁, hδ₁, hR⟩
   rcases upperSemicontinuousAt_left_bound f t hfL with ⟨δ₂, hδ₂, hL⟩
   have hopen : IsOpen {s : I | (t : ℝ) - δ₂ < (s : ℝ) ∧ (s : ℝ) < (t : ℝ) + δ₁} :=
-    (isOpen_lt continuous_const continuous_subtype_val).inter
-      (isOpen_lt continuous_subtype_val continuous_const)
+    (isOpen_lt continuous_const continuous_subtypeVal).inter
+      (isOpen_lt continuous_subtypeVal continuous_const)
   filter_upwards [hopen.mem_nhds ⟨by linarith, by linarith⟩] with s hs
   rcases le_or_gt t s with hts | hst
   · exact hR s hts hs.2
@@ -285,10 +290,10 @@ lemma argmaxAbsFunctional_def (f : SkorokhodD01) :
     argmaxAbsFunctional f = argmaxFunctional f.abs := rfl
 
 lemma argmaxFunctional_nonneg (f : SkorokhodD01) : 0 ≤ argmaxFunctional f :=
-  (argmaxFunctionalI f).2.1
+  (argmaxFunctionalI f).property.1
 
 lemma argmaxFunctional_le_one (f : SkorokhodD01) : argmaxFunctional f ≤ 1 :=
-  (argmaxFunctionalI f).2.2
+  (argmaxFunctionalI f).property.2
 
 lemma argmaxAbsFunctional_nonneg (f : SkorokhodD01) : 0 ≤ argmaxAbsFunctional f :=
   argmaxFunctional_nonneg f.abs
@@ -446,7 +451,7 @@ private lemma le_sSup_image_rat_union_of_le {f : SkorokhodD01} {c t : I} (htc : 
       rcases exists_rat_btwn (lt_min (show (u : ℝ) < (c : ℝ) from hu_lt)
           (lt_add_of_pos_right (u : ℝ) hδ)) with ⟨q, hq1, hq2⟩
       have hq_mem : (q : ℝ) ∈ I :=
-        ⟨u.2.1.trans hq1.le, (hq2.trans_le (min_le_left _ _)).le.trans c.2.2⟩
+        ⟨u.property.1.trans hq1.le, (hq2.trans_le (min_le_left _ _)).le.trans c.property.2⟩
       let uq : I := ⟨(q : ℝ), hq_mem⟩
       have huq_gt : u < uq := hq1
       have hdu : dist uq u < δ := by
@@ -467,7 +472,7 @@ private lemma le_sSup_image_rat_union_of_le {f : SkorokhodD01} {c t : I} (htc : 
         (max_lt (show (0 : ℝ) < (t : ℝ) from ht0) (sub_lt_self (t : ℝ) hδ)) with
       ⟨q, hq1, hq2⟩
     have hq_mem : (q : ℝ) ∈ I := ⟨(le_max_left (0 : ℝ) ((t : ℝ) - δ)).trans hq1.le,
-      hq2.le.trans t.2.2⟩
+      hq2.le.trans t.property.2⟩
     let uq : I := ⟨(q : ℝ), hq_mem⟩
     have huq_lt : uq < t := hq2
     have hdu : dist uq t < δ := by
@@ -547,7 +552,7 @@ theorem measurable_argmaxFunctionalI : Measurable argmaxFunctionalI :=
 /-- `argmaxFunctional : SkorokhodD01 → ℝ` is Borel measurable. -/
 @[fun_prop]
 theorem measurable_argmaxFunctional : Measurable argmaxFunctional :=
-  continuous_subtype_val.measurable.comp measurable_argmaxFunctionalI
+  continuous_subtypeVal.measurable.comp measurable_argmaxFunctionalI
 
 /-- `argmaxAbsFunctionalI : SkorokhodD01 → I` is Borel measurable. -/
 @[fun_prop]
@@ -614,7 +619,7 @@ theorem continuousAt_argmaxFunctionalI_ofContinuous {g : C(I, ℝ)}
   let U : Set I := {t : I | ε ≤ |(t : ℝ) - (t₀ : ℝ)|}
   by_cases hU : U.Nonempty
   · have hU_closed : IsClosed U :=
-      isClosed_le continuous_const (continuous_subtype_val.sub continuous_const).abs
+      isClosed_le continuous_const (continuous_subtypeVal.sub continuous_const).abs
     obtain ⟨u, hu_mem, hu_max⟩ :=
       hU_closed.isCompact.exists_isMaxOn hU g.continuous.continuousOn
     have hu_ne : u ≠ t₀ := fun h ↦ by
@@ -658,7 +663,7 @@ $J_1$-continuous at `SkorokhodD01.ofContinuous g`. -/
 theorem continuousAt_argmaxFunctional_ofContinuous {g : C(I, ℝ)}
     (hg : ∃! t₀ : I, g t₀ = sSup (Set.range g)) :
     ContinuousAt argmaxFunctional (SkorokhodD01.ofContinuous g) :=
-  continuous_subtype_val.continuousAt.comp (continuousAt_argmaxFunctionalI_ofContinuous hg)
+  continuous_subtypeVal.continuousAt.comp (continuousAt_argmaxFunctionalI_ofContinuous hg)
 
 /-- **$J_1$-continuity of modulus argmax (`I`-valued)**: if $g \in C([0, 1], \mathbb{R})$
 satisfies that $|g|$ attains its global maximum at a unique point $t_0 \in [0, 1]$, then
@@ -680,7 +685,7 @@ satisfies that $|g|$ attains its global maximum at a unique point $t_0 \in [0, 1
 theorem continuousAt_argmaxAbsFunctional_ofContinuous {g : C(I, ℝ)}
     (hg : ∃! t₀ : I, |g t₀| = sSup (Set.range fun t : I ↦ |g t|)) :
     ContinuousAt argmaxAbsFunctional (SkorokhodD01.ofContinuous g) :=
-  continuous_subtype_val.continuousAt.comp (continuousAt_argmaxAbsFunctionalI_ofContinuous hg)
+  continuous_subtypeVal.continuousAt.comp (continuousAt_argmaxAbsFunctionalI_ofContinuous hg)
 
 private noncomputable def tiltedConstPath (n : ℕ) : C(I, ℝ) :=
   ⟨fun t : I ↦ 1 + (1 / ((n : ℝ) + 1)) * (t : ℝ), by fun_prop⟩
@@ -693,7 +698,7 @@ private lemma argmaxFunctional_tiltedConstPath (n : ℕ) :
       (csSup_le (Set.range_nonempty _) ?_)
     rintro _ ⟨t, rfl⟩
     change 1 + (1 / ((n : ℝ) + 1)) * (t : ℝ) ≤ 1 + (1 / ((n : ℝ) + 1)) * ((1 : I) : ℝ)
-    gcongr; exact t.2.2
+    gcongr; exact t.property.2
   have huniq : ∀ t : I, tiltedConstPath n t = sSup (Set.range (tiltedConstPath n)) → t = 1 := by
     intro t ht
     rw [← hmax] at ht
@@ -713,8 +718,8 @@ private lemma tendsto_tiltedConstPath :
   · rw [SkorokhodD01.ofContinuous_apply, SkorokhodD01.const_apply]
     have hval : tiltedConstPath n t = 1 + (1 / ((n : ℝ) + 1)) * (t : ℝ) := rfl
     rw [hval, add_sub_cancel_left, abs_mul,
-      abs_of_pos (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)), abs_of_nonneg t.2.1]
-    exact mul_le_of_le_one_right (by positivity) t.2.2
+      abs_of_pos (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)), abs_of_nonneg t.property.1]
+    exact mul_le_of_le_one_right (by positivity) t.property.2
   · have hle : (N : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hn
     exact (one_div_le_one_div_of_le (by positivity) hle).trans_lt hN
 
@@ -733,7 +738,7 @@ theorem not_continuousAt_argmaxAbsFunctional_const_one :
       rw [SkorokhodD01.abs_apply, SkorokhodD01.ofContinuous_apply]
       exact abs_of_nonneg (by
         have hval : tiltedConstPath n t = 1 + (1 / ((n : ℝ) + 1)) * (t : ℝ) := rfl
-        have : 0 ≤ (1 / ((n : ℝ) + 1)) * (t : ℝ) := mul_nonneg (by positivity) t.2.1
+        have : 0 ≤ (1 / ((n : ℝ) + 1)) * (t : ℝ) := mul_nonneg (by positivity) t.property.1
         linarith)
     rw [argmaxAbsFunctional_def, argmaxFunctional_def, habs]
     exact argmaxFunctional_tiltedConstPath n
@@ -799,8 +804,8 @@ theorem continuousAt_argmaxAbsFunctional_quadratic_half :
     rw [SkorokhodD01.abs_apply, SkorokhodD01.ofContinuous_apply]
     refine abs_of_nonneg ?_
     change 0 ≤ 1 - ((t : ℝ) - 1 / 2) ^ 2
-    have ht_lo : -1 / 2 ≤ (t : ℝ) - 1 / 2 := by linarith [t.2.1]
-    have ht_hi : (t : ℝ) - 1 / 2 ≤ 1 / 2 := by linarith [t.2.2]
+    have ht_lo : -1 / 2 ≤ (t : ℝ) - 1 / 2 := by linarith [t.property.1]
+    have ht_hi : (t : ℝ) - 1 / 2 ≤ 1 / 2 := by linarith [t.property.2]
     have hsq : ((t : ℝ) - 1 / 2) ^ 2 ≤ (1 / 2 : ℝ) ^ 2 := by nlinarith
     linarith
   let halfI : I := ⟨1 / 2, by norm_num, by norm_num⟩

@@ -35,6 +35,12 @@ the dimension threshold `Fintype.card k ≤ Fintype.card l` over fields, transit
   coordinate symplectic Stiefel inclusion, left-inverse non-uniqueness when `0 < k < n`, transitive
   symplectic group action, orbit-stabilizer bijection onto `symplecticStiefelSet (Fin k) (Fin n) K`,
   and group isomorphism `symplecticStiefelStabilizer R hkn ≃* symplecticGroup (Fin (n - k)) R`.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -374,7 +380,7 @@ section SymplecticStiefelStabilizer
 inclusion `symplecticStiefelInclusion hkn`. -/
 def symplecticStiefelStabilizer (R : Type*) [CommRing R] {k n : ℕ} (hkn : k ≤ n) :
     Subgroup (symplecticGroup (Fin n) R) where
-  carrier := {S | S.1 * symplecticStiefelInclusion (R := R) hkn =
+  carrier := {S | S.val * symplecticStiefelInclusion (R := R) hkn =
     symplecticStiefelInclusion (R := R) hkn}
   one_mem' := by simp
   mul_mem' {a b} ha hb := by
@@ -383,10 +389,10 @@ def symplecticStiefelStabilizer (R : Type*) [CommRing R] {k n : ℕ} (hkn : k �
   inv_mem' {a} ha := by
     simp only [Set.mem_ofPred_eq] at ha ⊢
     calc
-      (a⁻¹ : symplecticGroup (Fin n) R).1 * symplecticStiefelInclusion (R := R) hkn
-        = (a⁻¹ : symplecticGroup (Fin n) R).1 *
-            (a.1 * symplecticStiefelInclusion (R := R) hkn) := by rw [ha]
-      _ = ((a⁻¹ * a : symplecticGroup (Fin n) R)).1 *
+      (a⁻¹ : symplecticGroup (Fin n) R).val * symplecticStiefelInclusion (R := R) hkn
+        = (a⁻¹ : symplecticGroup (Fin n) R).val *
+            (a.val * symplecticStiefelInclusion (R := R) hkn) := by rw [ha]
+      _ = ((a⁻¹ * a : symplecticGroup (Fin n) R)).val *
             symplecticStiefelInclusion (R := R) hkn := by
             rw [Submonoid.coe_mul, Matrix.mul_assoc]
       _ = symplecticStiefelInclusion (R := R) hkn := by simp
@@ -394,7 +400,7 @@ def symplecticStiefelStabilizer (R : Type*) [CommRing R] {k n : ℕ} (hkn : k �
 /-- Definitional equality for `Matrix.symplecticStiefelStabilizer` via its underlying carrier. -/
 theorem symplecticStiefelStabilizer_def (R : Type*) [CommRing R] {k n : ℕ} (hkn : k ≤ n) :
     (symplecticStiefelStabilizer R hkn : Set (symplecticGroup (Fin n) R)) =
-      {S | S.1 * symplecticStiefelInclusion (R := R) hkn =
+      {S | S.val * symplecticStiefelInclusion (R := R) hkn =
         symplecticStiefelInclusion (R := R) hkn} := by
   rfl
 
@@ -402,7 +408,8 @@ theorem symplecticStiefelStabilizer_def (R : Type*) [CommRing R] {k n : ℕ} (hk
 theorem mem_symplecticStiefelStabilizer_iff {R : Type*} [CommRing R] {k n : ℕ} {hkn : k ≤ n}
     {S : symplecticGroup (Fin n) R} :
     S ∈ symplecticStiefelStabilizer R hkn ↔
-      S.1 * symplecticStiefelInclusion (R := R) hkn = symplecticStiefelInclusion (R := R) hkn := by
+      S.val * symplecticStiefelInclusion (R := R) hkn =
+        symplecticStiefelInclusion (R := R) hkn := by
   rfl
 
 private def finSplitEquiv {k n : ℕ} (hkn : k ≤ n) : Fin n ≃ Fin k ⊕ Fin (n - k) :=
@@ -461,10 +468,10 @@ private lemma submatrix_finSplitSumEquiv_mem_symplecticGroup_iff {R : Type*} [Co
 
 private lemma stabilizer_submatrix_eq_fromBlocks {R : Type*} [CommRing R] {k n : ℕ} (hkn : k ≤ n)
     {S : symplecticGroup (Fin n) R} (hS : S ∈ symplecticStiefelStabilizer R hkn) :
-    let X := S.1.submatrix (finSplitSumEquiv hkn).symm (finSplitSumEquiv hkn).symm
+    let X := S.val.submatrix (finSplitSumEquiv hkn).symm (finSplitSumEquiv hkn).symm
     X = fromBlocks 1 0 0 X.toBlocks₂₂ ∧ X.toBlocks₂₂ ∈ symplecticGroup (Fin (n - k)) R := by
   set e := finSplitSumEquiv hkn
-  set X := S.1.submatrix e.symm e.symm
+  set X := S.val.submatrix e.symm e.symm
   have hcol : ∀ (x : (Fin k ⊕ Fin k) ⊕ (Fin (n - k) ⊕ Fin (n - k))) (y : Fin k ⊕ Fin k),
       X x (Sum.inl y) = if x = Sum.inl y then 1 else 0 := by
     intro x y
@@ -480,8 +487,8 @@ private lemma stabilizer_submatrix_eq_fromBlocks {R : Type*} [CommRing R] {k n :
     simpa [toBlocks₂₁] using hcol (Sum.inr x) y
   have hXform : X = fromBlocks 1 X.toBlocks₁₂ 0 X.toBlocks₂₂ := by
     conv_lhs => rw [← X.fromBlocks_toBlocks, hX₁₁, hX₂₁]
-  have hSX : X.submatrix e e = S.1 := by simp [X]
-  have hmem : X.submatrix e e ∈ symplecticGroup (Fin n) R := hSX ▸ S.2
+  have hSX : X.submatrix e e = S.val := by simp [X]
+  have hmem : X.submatrix e e ∈ symplecticGroup (Fin n) R := hSX ▸ S.property
   rw [submatrix_finSplitSumEquiv_mem_symplecticGroup_iff hkn, hXform] at hmem
   simp only [fromBlocks_transpose, fromBlocks_multiply, fromBlocks_inj, transpose_one,
     transpose_zero, Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero,
@@ -498,14 +505,14 @@ private lemma stabilizer_submatrix_eq_fromBlocks {R : Type*} [CommRing R] {k n :
 def symplecticStiefelStabilizerMulEquiv (R : Type*) [CommRing R] {k n : ℕ} (hkn : k ≤ n) :
     symplecticStiefelStabilizer R hkn ≃* symplecticGroup (Fin (n - k)) R where
   toFun S :=
-    ⟨(S.1.1.submatrix (finSplitSumEquiv hkn).symm (finSplitSumEquiv hkn).symm).toBlocks₂₂,
-      (stabilizer_submatrix_eq_fromBlocks hkn S.2).2⟩
+    ⟨(S.val.val.submatrix (finSplitSumEquiv hkn).symm (finSplitSumEquiv hkn).symm).toBlocks₂₂,
+      (stabilizer_submatrix_eq_fromBlocks hkn S.property).2⟩
   invFun D :=
-    ⟨⟨(fromBlocks (1 : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) 0 0 D.1).submatrix
+    ⟨⟨(fromBlocks (1 : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) R) 0 0 D.val).submatrix
         (finSplitSumEquiv hkn) (finSplitSumEquiv hkn), by
         rw [submatrix_finSplitSumEquiv_mem_symplecticGroup_iff hkn]
         simp [fromBlocks_transpose, fromBlocks_multiply,
-          SymplecticGroup.mem_iff'.mp D.2]⟩, by
+          SymplecticGroup.mem_iff'.mp D.property]⟩, by
       rw [mem_symplecticStiefelStabilizer_iff, mul_symplecticStiefelInclusion]
       ext x y
       rw [← (finSplitSumEquiv hkn).symm_apply_apply x]
@@ -517,11 +524,11 @@ def symplecticStiefelStabilizerMulEquiv (R : Type*) [CommRing R] {k n : ℕ} (hk
   left_inv S := by
     ext1
     ext1
-    have hX := (stabilizer_submatrix_eq_fromBlocks hkn S.2).1
+    have hX := (stabilizer_submatrix_eq_fromBlocks hkn S.property).1
     change ((fromBlocks 1 0 0
-      (S.1.1.submatrix (finSplitSumEquiv hkn).symm
+      (S.val.val.submatrix (finSplitSumEquiv hkn).symm
         (finSplitSumEquiv hkn).symm).toBlocks₂₂).submatrix
-      (finSplitSumEquiv hkn) (finSplitSumEquiv hkn)) = S.1.1
+      (finSplitSumEquiv hkn) (finSplitSumEquiv hkn)) = S.val.val
     rw [← hX]
     simp
   right_inv D := by
@@ -530,14 +537,14 @@ def symplecticStiefelStabilizerMulEquiv (R : Type*) [CommRing R] {k n : ℕ} (hk
   map_mul' S₁ S₂ := by
     apply Subtype.ext
     set e := finSplitSumEquiv hkn
-    have h₁ := (stabilizer_submatrix_eq_fromBlocks hkn S₁.2).1
-    have h₂ := (stabilizer_submatrix_eq_fromBlocks hkn S₂.2).1
-    have hprod : (S₁.1.1 * S₂.1.1).submatrix e.symm e.symm =
-        (S₁.1.1.submatrix e.symm e.symm) * (S₂.1.1.submatrix e.symm e.symm) := by
+    have h₁ := (stabilizer_submatrix_eq_fromBlocks hkn S₁.property).1
+    have h₂ := (stabilizer_submatrix_eq_fromBlocks hkn S₂.property).1
+    have hprod : (S₁.val.val * S₂.val.val).submatrix e.symm e.symm =
+        (S₁.val.val.submatrix e.symm e.symm) * (S₂.val.val.submatrix e.symm e.symm) := by
       rw [submatrix_mul_equiv]
-    change ((S₁.1.1 * S₂.1.1).submatrix e.symm e.symm).toBlocks₂₂ =
-      (S₁.1.1.submatrix e.symm e.symm).toBlocks₂₂ *
-        (S₂.1.1.submatrix e.symm e.symm).toBlocks₂₂
+    change ((S₁.val.val * S₂.val.val).submatrix e.symm e.symm).toBlocks₂₂ =
+      (S₁.val.val.submatrix e.symm e.symm).toBlocks₂₂ *
+        (S₂.val.val.submatrix e.symm e.symm).toBlocks₂₂
     rw [hprod, h₁, h₂, fromBlocks_multiply]
     simp
 
@@ -546,13 +553,13 @@ theorem symplecticStiefelStabilizerMulEquiv_apply_coe {R : Type*} [CommRing R] {
     (hkn : k ≤ n) (S : symplecticStiefelStabilizer R hkn) :
     ((symplecticStiefelStabilizerMulEquiv R hkn S : symplecticGroup (Fin (n - k)) R) :
         Matrix (Fin (n - k) ⊕ Fin (n - k)) (Fin (n - k) ⊕ Fin (n - k)) R) =
-      S.1.1.submatrix
+      S.val.val.submatrix
         (Sum.map (finCongr (Nat.add_sub_of_le hkn) ∘ Fin.natAdd k)
           (finCongr (Nat.add_sub_of_le hkn) ∘ Fin.natAdd k))
         (Sum.map (finCongr (Nat.add_sub_of_le hkn) ∘ Fin.natAdd k)
           (finCongr (Nat.add_sub_of_le hkn) ∘ Fin.natAdd k)) := by
   ext x y
-  change S.1.1 ((finSplitSumEquiv hkn).symm (Sum.inr x))
+  change S.val.val ((finSplitSumEquiv hkn).symm (Sum.inr x))
     ((finSplitSumEquiv hkn).symm (Sum.inr y)) = _
   rw [finSplitSumEquiv_symm_inr, finSplitSumEquiv_symm_inr]
   rfl
@@ -561,9 +568,10 @@ theorem symplecticStiefelStabilizerMulEquiv_apply_coe {R : Type*} [CommRing R] {
 theorem coe_symplecticStiefelStabilizerMulEquiv_symm_mul_inclusion {R : Type*} [CommRing R]
     {k n : ℕ} (hkn : k ≤ n) (D : symplecticGroup (Fin (n - k)) R) :
     (((symplecticStiefelStabilizerMulEquiv R hkn).symm D : symplecticStiefelStabilizer R hkn) :
-        symplecticGroup (Fin n) R).1 * symplecticStiefelInclusion (R := R) hkn =
+        symplecticGroup (Fin n) R).val * symplecticStiefelInclusion (R := R) hkn =
       symplecticStiefelInclusion (R := R) hkn :=
-  mem_symplecticStiefelStabilizer_iff.mp ((symplecticStiefelStabilizerMulEquiv R hkn).symm D).2
+  mem_symplecticStiefelStabilizer_iff.mp
+    ((symplecticStiefelStabilizerMulEquiv R hkn).symm D).property
 
 end SymplecticStiefelStabilizer
 
@@ -656,12 +664,12 @@ private lemma fromBlocks_inclusion_submatrix_sumZeroSuccEquiv {k m : ℕ} (hkn :
 
 /-- **Transitivity of `Matrix.symplecticGroup (Fin n) K` on
 `symplecticStiefelSet (Fin k) (Fin n) K`** over an arbitrary field `K`: every rectangular
-symplectic Stiefel matrix `U` has the form `S.1 * symplecticStiefelInclusion hkn` for some
+symplectic Stiefel matrix `U` has the form `S.val * symplecticStiefelInclusion hkn` for some
 `S : symplecticGroup (Fin n) K`. -/
 theorem exists_symplecticGroup_mul_symplecticStiefelInclusion_eq :
     ∀ {k n : ℕ} (hkn : k ≤ n) {U : Matrix (Fin n ⊕ Fin n) (Fin k ⊕ Fin k) K},
       U ∈ symplecticStiefelSet (Fin k) (Fin n) K →
-      ∃ S : symplecticGroup (Fin n) K, S.1 * symplecticStiefelInclusion hkn = U
+      ∃ S : symplecticGroup (Fin n) K, S.val * symplecticStiefelInclusion hkn = U
   | 0, n, _, U, _ =>
     ⟨1, Matrix.ext fun _ y ↦ isEmptyElim y⟩
   | k + 1, 0, hkn, _, _ => absurd hkn (Nat.not_succ_le_zero k)
@@ -687,7 +695,7 @@ theorem exists_symplecticGroup_mul_symplecticStiefelInclusion_eq :
     set gA : symplecticGroup (Fin (m + 1)) K := ⟨A, hAfac.mem_symplecticGroup⟩
     set U₁ := A * U
     have hU₁ : U₁ ∈ symplecticStiefelSet (Fin (k + 1)) (Fin (m + 1)) K :=
-      mul_mem_symplecticStiefelSet_of_mem_symplecticGroup gA.2 hU
+      mul_mem_symplecticStiefelSet_of_mem_symplecticGroup gA.property hU
     have hU₁e : U₁ *ᵥ e₀ = Pi.single (Sum.inl (0 : Fin (m + 1))) 1 := by
       rw [← mulVec_mulVec, hAe]
     have hU₁f : U₁ *ᵥ f₀ = Pi.single (Sum.inr (0 : Fin (m + 1))) 1 := by
@@ -761,13 +769,13 @@ theorem exists_symplecticGroup_mul_symplecticStiefelInclusion_eq :
       exact mem_symplecticStiefelSet_iff.mpr hblocks.2.2.2
     obtain ⟨S', hS'⟩ := exists_symplecticGroup_mul_symplecticStiefelInclusion_eq hkm hU'_mem
     set M₁ : Matrix (Fin (m + 1) ⊕ Fin (m + 1)) (Fin (m + 1) ⊕ Fin (m + 1)) K :=
-      (fromBlocks (1 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K) 0 0 S'.1).submatrix
+      (fromBlocks (1 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K) 0 0 S'.val).submatrix
         (sumZeroSuccEquiv m) (sumZeroSuccEquiv m)
     have hM₁_mem : M₁ ∈ symplecticGroup (Fin (m + 1)) K := by
       rw [SymplecticGroup.mem_iff', ← fromBlocks_J_submatrix_sumZeroSuccEquiv (K := K) m,
         transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
       congr 1
-      simp [fromBlocks_transpose, fromBlocks_multiply, SymplecticGroup.mem_iff'.mp S'.2]
+      simp [fromBlocks_transpose, fromBlocks_multiply, SymplecticGroup.mem_iff'.mp S'.property]
     have hM₁_mul : M₁ * symplecticStiefelInclusion hkn = U₁ := by
       rw [← fromBlocks_inclusion_submatrix_sumZeroSuccEquiv (K := K) hkn, submatrix_mul_equiv,
         fromBlocks_multiply]
@@ -776,8 +784,8 @@ theorem exists_symplecticGroup_mul_symplecticStiefelInclusion_eq :
     refine ⟨gA⁻¹ * ⟨M₁, hM₁_mem⟩, ?_⟩
     rw [Submonoid.coe_mul, Matrix.mul_assoc, hM₁_mul]
     calc
-      (gA⁻¹ : symplecticGroup (Fin (m + 1)) K).1 * (gA.1 * U)
-        = ((gA⁻¹ * gA : symplecticGroup (Fin (m + 1)) K)).1 * U := by
+      (gA⁻¹ : symplecticGroup (Fin (m + 1)) K).val * (gA.val * U)
+        = ((gA⁻¹ * gA : symplecticGroup (Fin (m + 1)) K)).val * U := by
             rw [Submonoid.coe_mul, Matrix.mul_assoc]
       _ = U := by simp
 
@@ -785,7 +793,7 @@ theorem exists_symplecticGroup_mul_symplecticStiefelInclusion_eq :
 `Matrix.symplecticStiefelSet (Fin k) (Fin n) K`. -/
 theorem forall_mem_symplecticStiefelSet_exists_symplecticGroup_mul_eq {k n : ℕ} (hkn : k ≤ n) :
     ∀ U ∈ symplecticStiefelSet (Fin k) (Fin n) K,
-      ∃ S : symplecticGroup (Fin n) K, S.1 * symplecticStiefelInclusion hkn = U :=
+      ∃ S : symplecticGroup (Fin n) K, S.val * symplecticStiefelInclusion hkn = U :=
   fun _ hU ↦ exists_symplecticGroup_mul_symplecticStiefelInclusion_eq hkn hU
 
 /-- Over a field `K`, whenever `0 < k` and `k < n`, every
@@ -801,34 +809,34 @@ theorem exists_ne_symplecticPseudoInv_mul_eq_one_of_mem {k n : ℕ} (hk : 0 < k)
   obtain ⟨L₀, hL₀_ne, hL₀_mul⟩ :=
     exists_ne_symplecticPseudoInv_mul_symplecticStiefelInclusion_eq_one (R := K) hk hkn
   set ι := symplecticStiefelInclusion (R := K) (le_of_lt hkn)
-  have hpseudo : (S.1 * ι).symplecticPseudoInv = ι.symplecticPseudoInv * (S⁻¹ : _).1 := by
-    have hStJ : S.1ᵀ * J (Fin n) K = J (Fin n) K * (S⁻¹ : symplecticGroup (Fin n) K).1 := by
+  have hpseudo : (S.val * ι).symplecticPseudoInv = ι.symplecticPseudoInv * (S⁻¹ : _).val := by
+    have hStJ : S.valᵀ * J (Fin n) K = J (Fin n) K * (S⁻¹ : symplecticGroup (Fin n) K).val := by
       rw [SymplecticGroup.coe_inv]
       calc
-        S.1ᵀ * J (Fin n) K = (J (Fin n) K * (-J (Fin n) K)) * (S.1ᵀ * J (Fin n) K) := by
+        S.valᵀ * J (Fin n) K = (J (Fin n) K * (-J (Fin n) K)) * (S.valᵀ * J (Fin n) K) := by
           rw [J_mul_neg_J, Matrix.one_mul]
-        _ = J (Fin n) K * ((-J (Fin n) K) * S.1ᵀ * J (Fin n) K) := by noncomm_ring
+        _ = J (Fin n) K * ((-J (Fin n) K) * S.valᵀ * J (Fin n) K) := by noncomm_ring
     rw [symplecticPseudoInv_def, symplecticPseudoInv_def, transpose_mul]
     calc
-      (J (Fin k) K)ᵀ * (ιᵀ * S.1ᵀ) * J (Fin n) K
-        = ((J (Fin k) K)ᵀ * ιᵀ) * (S.1ᵀ * J (Fin n) K) := by simp only [Matrix.mul_assoc]
-      _ = ((J (Fin k) K)ᵀ * ιᵀ * J (Fin n) K) * (S⁻¹ : symplecticGroup (Fin n) K).1 := by
+      (J (Fin k) K)ᵀ * (ιᵀ * S.valᵀ) * J (Fin n) K
+        = ((J (Fin k) K)ᵀ * ιᵀ) * (S.valᵀ * J (Fin n) K) := by simp only [Matrix.mul_assoc]
+      _ = ((J (Fin k) K)ᵀ * ιᵀ * J (Fin n) K) * (S⁻¹ : symplecticGroup (Fin n) K).val := by
           rw [hStJ, ← Matrix.mul_assoc]
-  refine ⟨L₀ * (S⁻¹ : symplecticGroup (Fin n) K).1, ?_, ?_⟩
+  refine ⟨L₀ * (S⁻¹ : symplecticGroup (Fin n) K).val, ?_, ?_⟩
   · intro hEq
     rw [hpseudo] at hEq
     apply hL₀_ne
     calc
-      L₀ = (L₀ * (S⁻¹ : symplecticGroup (Fin n) K).1) * S.1 := by
+      L₀ = (L₀ * (S⁻¹ : symplecticGroup (Fin n) K).val) * S.val := by
         rw [Matrix.mul_assoc, ← Submonoid.coe_mul, inv_mul_cancel, Submonoid.coe_one,
           Matrix.mul_one]
-      _ = (ι.symplecticPseudoInv * (S⁻¹ : symplecticGroup (Fin n) K).1) * S.1 := by rw [hEq]
+      _ = (ι.symplecticPseudoInv * (S⁻¹ : symplecticGroup (Fin n) K).val) * S.val := by rw [hEq]
       _ = ι.symplecticPseudoInv := by
         rw [Matrix.mul_assoc, ← Submonoid.coe_mul, inv_mul_cancel, Submonoid.coe_one,
           Matrix.mul_one]
   · calc
-      L₀ * (S⁻¹ : symplecticGroup (Fin n) K).1 * (S.1 * ι)
-        = L₀ * (((S⁻¹ * S : symplecticGroup (Fin n) K)).1 * ι) := by
+      L₀ * (S⁻¹ : symplecticGroup (Fin n) K).val * (S.val * ι)
+        = L₀ * (((S⁻¹ * S : symplecticGroup (Fin n) K)).val * ι) := by
             rw [Submonoid.coe_mul]
             simp only [Matrix.mul_assoc]
       _ = 1 := by simp [hL₀_mul]
@@ -866,14 +874,14 @@ section SymplecticStiefelQuotient
 
 /-- **Orbit-stabilizer bijection** identifying the left coset quotient
 `symplecticGroup (Fin n) K ⧸ symplecticStiefelStabilizer K hkn` with the symplectic Stiefel space
-`symplecticStiefelSet (Fin k) (Fin n) K` via `S ↦ S.1 * symplecticStiefelInclusion hkn`. -/
+`symplecticStiefelSet (Fin k) (Fin n) K` via `S ↦ S.val * symplecticStiefelInclusion hkn`. -/
 noncomputable def symplecticStiefelQuotientEquiv (K : Type*) [Field K] {k n : ℕ} (hkn : k ≤ n) :
     (symplecticGroup (Fin n) K ⧸ symplecticStiefelStabilizer K hkn) ≃
       symplecticStiefelSet (Fin k) (Fin n) K :=
   Equiv.ofBijective
     (fun q ↦ Quotient.liftOn' q
-      (fun S ↦ ⟨S.1 * symplecticStiefelInclusion (R := K) hkn,
-        mul_mem_symplecticStiefelSet_of_mem_symplecticGroup S.2
+      (fun S ↦ ⟨S.val * symplecticStiefelInclusion (R := K) hkn,
+        mul_mem_symplecticStiefelSet_of_mem_symplecticGroup S.property
           (symplecticStiefelInclusion_mem hkn)⟩)
       fun S₁ S₂ hrel ↦ by
         apply Subtype.ext
@@ -881,21 +889,21 @@ noncomputable def symplecticStiefelQuotientEquiv (K : Type*) [Field K] {k n : �
           QuotientGroup.leftRel_apply.mp hrel
         have hmul := mem_symplecticStiefelStabilizer_iff.mp hstab
         calc
-          S₁.1 * symplecticStiefelInclusion (R := K) hkn
-            = S₁.1 * ((S₁⁻¹ * S₂).1 * symplecticStiefelInclusion (R := K) hkn) := by rw [hmul]
-          _ = ((S₁ * (S₁⁻¹ * S₂) : symplecticGroup (Fin n) K)).1 *
+          S₁.val * symplecticStiefelInclusion (R := K) hkn
+            = S₁.val * ((S₁⁻¹ * S₂).val * symplecticStiefelInclusion (R := K) hkn) := by rw [hmul]
+          _ = ((S₁ * (S₁⁻¹ * S₂) : symplecticGroup (Fin n) K)).val *
                 symplecticStiefelInclusion (R := K) hkn := by
                 rw [← Matrix.mul_assoc, ← Submonoid.coe_mul]
-          _ = S₂.1 * symplecticStiefelInclusion (R := K) hkn := by simp)
+          _ = S₂.val * symplecticStiefelInclusion (R := K) hkn := by simp)
     ⟨fun q₁ q₂ hEq ↦ by
-      refine Quotient.inductionOn₂' q₁ q₂ (fun S₁ S₂ h ↦ ?_) hEq
-      have hmat : S₁.1 * symplecticStiefelInclusion (R := K) hkn =
-          S₂.1 * symplecticStiefelInclusion (R := K) hkn := congrArg Subtype.val h
+      refine Quotient.inductionOn₂ q₁ q₂ (fun S₁ S₂ h ↦ ?_) hEq
+      have hmat : S₁.val * symplecticStiefelInclusion (R := K) hkn =
+          S₂.val * symplecticStiefelInclusion (R := K) hkn := congrArg Subtype.val h
       refine Quotient.sound' (QuotientGroup.leftRel_apply.mpr ?_)
       rw [mem_symplecticStiefelStabilizer_iff, Submonoid.coe_mul, Matrix.mul_assoc, ← hmat,
         ← Matrix.mul_assoc, ← Submonoid.coe_mul, inv_mul_cancel, Submonoid.coe_one, Matrix.one_mul],
      fun U ↦ by
-      obtain ⟨S, hS⟩ := exists_symplecticGroup_mul_symplecticStiefelInclusion_eq hkn U.2
+      obtain ⟨S, hS⟩ := exists_symplecticGroup_mul_symplecticStiefelInclusion_eq hkn U.property
       exact ⟨(S : symplecticGroup (Fin n) K ⧸ symplecticStiefelStabilizer K hkn),
         Subtype.ext hS⟩⟩
 
@@ -906,7 +914,7 @@ theorem symplecticStiefelQuotientEquiv_mk {K : Type*} [Field K] {k n : ℕ} (hkn
         (S : symplecticGroup (Fin n) K ⧸ symplecticStiefelStabilizer K hkn) :
         symplecticStiefelSet (Fin k) (Fin n) K) :
       Matrix (Fin n ⊕ Fin n) (Fin k ⊕ Fin k) K) =
-      S.1 * symplecticStiefelInclusion (R := K) hkn := by
+      S.val * symplecticStiefelInclusion (R := K) hkn := by
   rfl
 
 @[simp]
@@ -914,7 +922,7 @@ theorem symplecticStiefelQuotientEquiv_symm_apply_eq_mk_iff {K : Type*} [Field K
     (hkn : k ≤ n) (U : symplecticStiefelSet (Fin k) (Fin n) K) (S : symplecticGroup (Fin n) K) :
     (symplecticStiefelQuotientEquiv K hkn).symm U =
         (S : symplecticGroup (Fin n) K ⧸ symplecticStiefelStabilizer K hkn) ↔
-      S.1 * symplecticStiefelInclusion (R := K) hkn = U.1 := by
+      S.val * symplecticStiefelInclusion (R := K) hkn = U.val := by
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, symplecticStiefelQuotientEquiv_mk, eq_comm]
 
 end SymplecticStiefelQuotient

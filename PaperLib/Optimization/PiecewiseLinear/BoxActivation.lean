@@ -59,6 +59,12 @@ universal two-point convex splittings, and piecewise-affine scalar activations (
   `Optimization.mem_convexHull_graphOnBox_of_between`,
   `Optimization.mem_convexHull_graphOnBox_of_split`,
   `Optimization.mem_convexHull_graphOnBox_neg_iff`.
+
+## References
+
+* Vinit Ranjan, Jisun Park, Stefano Gualandi, Andrea Lodi, Bartolomeo Stellato, *Exact
+  Verification of First-Order Methods via Mixed-Integer Linear Programming*, arXiv:2412.11330
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

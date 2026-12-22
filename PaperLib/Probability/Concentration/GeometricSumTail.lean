@@ -34,6 +34,12 @@ bounds on `ProbabilityTheory.geometricMeasure`, and non-vacuity and sharpness wi
    `Fin 2 → ℕ` (`exists_nontrivial_geometricSumTail_witness`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Samuel Baguley, Andreas Göbel, Nicolas Klodt, George Skretas, John Sylvester, et al.,
+  *Temporal Exploration of Random Spanning Tree Models*, arXiv:2508.03361 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,10 +213,7 @@ theorem iIndepFun.integrable_exp_mul_sum_add_one_of_hasLaw_geometricMeasure {ι 
   let Y : ι → Ω → ℝ := fun i ω ↦ (X i ω : ℝ) + 1
   have hY_indep : iIndepFun Y μ :=
     h_indep.comp (fun _ n ↦ (n : ℝ) + 1) fun _ ↦ measurable_of_countable _
-  have hY_meas : ∀ i ∈ s, AEMeasurable (Y i) μ := fun i hi ↦
-    ((measurable_of_countable (fun n : ℕ ↦ (n : ℝ) + 1)).aemeasurable).comp_aemeasurable
-      (h_law i hi).aemeasurable
-  refine hY_indep.integrable_exp_mul_sum_of_aemeasurable hY_meas fun i hi ↦ ?_
+  refine hY_indep.integrable_exp_mul_fun_sum fun i hi ↦ ?_
   have hp_pos : 0 < (p i : ℝ) := lt_of_lt_of_le hp₀ (hp₀_le i hi)
   have hp_ne : p i ≠ 0 := by
     intro h0
@@ -694,7 +697,7 @@ theorem not_jansonTail_of_lam_lt_one :
     simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, p, hp1]
     rw [Real.exp_lt_one_iff]
     have hexp_sq : Real.exp (1 / 2 : ℝ) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
       exact Real.exp_one_lt_three.trans (by norm_num)
     have hexp_lt : Real.exp (1 / 2 : ℝ) < 2 := by nlinarith [Real.exp_pos (1 / 2 : ℝ)]

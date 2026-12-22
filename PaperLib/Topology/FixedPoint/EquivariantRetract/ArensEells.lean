@@ -56,6 +56,8 @@ and equivariant pushforward actions on the Arens–Eells space
 * N. Weaver, *Lipschitz Algebras*, World Scientific, Singapore, 1999, DOI `10.1142/4100`.
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics, Walter de Gruyter,
   Berlin, 1987, DOI `10.1515/9783110858372`.
+* Pavel S. Gevorgyan, *Yu. M. Smirnov's General Equivariant Shape Theory*, arXiv:2307.06012
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,16 +100,16 @@ private lemma exists_decomposition_of_mem {X : Type u} (m : ZeroMassSignedMeasur
     exact isEmptyElim x
   · obtain ⟨x₀⟩ := hneX
     let e := (m.toFun.support.erase x₀).equivFin
-    refine ⟨(m.toFun.support.erase x₀).card, fun j ↦ m.toFun (e.symm j).1,
-      fun j ↦ (e.symm j).1, fun _ ↦ x₀, ?_⟩
+    refine ⟨(m.toFun.support.erase x₀).card, fun j ↦ m.toFun (e.symm j).val,
+      fun j ↦ (e.symm j).val, fun _ ↦ x₀, ?_⟩
     have hsum :
         (∑ j : Fin (m.toFun.support.erase x₀).card,
-          m.toFun (e.symm j).1 •
-            ofSub (FiniteProbMeasure.dirac (e.symm j).1) (FiniteProbMeasure.dirac x₀)) =
+          m.toFun (e.symm j).val •
+            ofSub (FiniteProbMeasure.dirac (e.symm j).val) (FiniteProbMeasure.dirac x₀)) =
         ∑ x ∈ m.toFun.support.erase x₀,
           m.toFun x • ofSub (FiniteProbMeasure.dirac x) (FiniteProbMeasure.dirac x₀) := by
       rw [Fintype.sum_equiv e.symm _ (fun x : ↥(m.toFun.support.erase x₀) ↦
-        m.toFun x.1 • ofSub (FiniteProbMeasure.dirac x.1) (FiniteProbMeasure.dirac x₀))
+        m.toFun x.val • ofSub (FiniteProbMeasure.dirac x.val) (FiniteProbMeasure.dirac x₀))
         fun _ ↦ rfl]
       exact Finset.sum_coe_sort (m.toFun.support.erase x₀) fun x ↦
         m.toFun x • ofSub (FiniteProbMeasure.dirac x) (FiniteProbMeasure.dirac x₀)
@@ -117,8 +119,8 @@ private lemma exists_decomposition_of_mem {X : Type u} (m : ZeroMassSignedMeasur
     simp_rw [toFunAddHom_apply]
     by_cases hx : x = x₀
     · subst hx
-      simp only [smul_toFun, ofSub_toFun, FiniteProbMeasure.dirac_toFun, Finsupp.coe_smul,
-        Finsupp.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, Finsupp.single_eq_same]
+      simp only [smul_toFun, ofSub_toFun, FiniteProbMeasure.dirac_toFun, FunLike.coe_smul,
+        FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, Finsupp.single_eq_same]
       have hne : ∀ a ∈ m.toFun.support.erase x,
           m.toFun a * (Finsupp.single a (1 : ℝ) x - 1) = -m.toFun a := fun a ha ↦ by
         rw [Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase ha).symm, zero_sub, mul_neg_one]
@@ -130,8 +132,8 @@ private lemma exists_decomposition_of_mem {X : Type u} (m : ZeroMassSignedMeasur
         linarith
       · have hx0 : m.toFun x = 0 := Finsupp.notMem_support_iff.mp hmem
         rw [Finset.erase_eq_of_notMem hmem, h0, neg_zero, hx0]
-    · simp only [smul_toFun, ofSub_toFun, FiniteProbMeasure.dirac_toFun, Finsupp.coe_smul,
-        Finsupp.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    · simp only [smul_toFun, ofSub_toFun, FiniteProbMeasure.dirac_toFun, FunLike.coe_smul,
+        FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
       rw [Finset.sum_congr rfl fun a _ ↦ by
         rw [Finsupp.single_eq_of_ne hx, sub_zero]]
       by_cases hmem : x ∈ m.toFun.support.erase x₀
@@ -217,7 +219,7 @@ theorem arensEellsNorm_eq_norm (m : ZeroMassSignedMeasure X) : arensEellsNorm m 
     set mNeg : X →₀ ℝ := m.toFun.mapRange (fun t ↦ max 0 (-t)) (by simp)
     have hm_sub : m.toFun = mPos - mNeg := by
       ext x
-      simp only [mPos, mNeg, Finsupp.sub_apply, Finsupp.mapRange_apply]
+      simp only [mPos, mNeg, sub_apply, Finsupp.mapRange_apply]
       rcases le_total 0 (m.toFun x) with hx | hx
       · simp [max_eq_right hx, max_eq_left (neg_nonpos.mpr hx)]
       · simp [max_eq_left hx, max_eq_right (neg_nonneg.mpr hx)]
@@ -264,7 +266,7 @@ theorem arensEellsNorm_eq_norm (m : ZeroMassSignedMeasure X) : arensEellsNorm m 
           simp [smul_eq_mul, ← Finsupp.mul_sum, ← h_sum_eq, α, inv_mul_cancel₀ hα_pos.ne'] }
     have hm_pq : m = α • ofSub p q := by
       ext x
-      simp only [smul_toFun, ofSub_toFun, Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply,
+      simp only [smul_toFun, ofSub_toFun, FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply,
         Pi.sub_apply, smul_eq_mul, p, q]
       rw [← mul_sub, ← mul_assoc, mul_inv_cancel₀ hα_pos.ne', one_mul]
       exact congrArg (fun f : X →₀ ℝ ↦ f x) hm_sub
@@ -289,19 +291,20 @@ theorem arensEellsNorm_eq_norm (m : ZeroMassSignedMeasure X) : arensEellsNorm m 
     let e := π.support.equivFin
     have hπ_decomp :
         ofSub p q = ∑ j : Fin π.support.card,
-          π (e.symm j).1 •
-            ofSub (FiniteProbMeasure.dirac (e.symm j).1.1)
-              (FiniteProbMeasure.dirac (e.symm j).1.2) := by
+          π (e.symm j).val •
+            ofSub (FiniteProbMeasure.dirac (e.symm j).val.1)
+              (FiniteProbMeasure.dirac (e.symm j).val.2) := by
       have h_eq := Fintype.sum_equiv e.symm
-        (fun j : Fin π.support.card ↦ π (e.symm j).1 •
-          ofSub (FiniteProbMeasure.dirac (e.symm j).1.1) (FiniteProbMeasure.dirac (e.symm j).1.2))
-        (fun a : π.support ↦ π a.1 •
-          ofSub (FiniteProbMeasure.dirac a.1.1) (FiniteProbMeasure.dirac a.1.2))
+        (fun j : Fin π.support.card ↦ π (e.symm j).val •
+          ofSub (FiniteProbMeasure.dirac (e.symm j).val.1) (FiniteProbMeasure.dirac
+              (e.symm j).val.2))
+        (fun a : π.support ↦ π a.val •
+          ofSub (FiniteProbMeasure.dirac a.val.1) (FiniteProbMeasure.dirac a.val.2))
         fun _ ↦ rfl
       rw [h_eq]
       have h_coe_sort :
-          (∑ a : π.support, π a.1 •
-            ofSub (FiniteProbMeasure.dirac a.1.1) (FiniteProbMeasure.dirac a.1.2)) =
+          (∑ a : π.support, π a.val •
+            ofSub (FiniteProbMeasure.dirac a.val.1) (FiniteProbMeasure.dirac a.val.2)) =
           ∑ a ∈ π.support, π a •
             ofSub (FiniteProbMeasure.dirac a.1) (FiniteProbMeasure.dirac a.2) :=
         Finset.sum_coe_sort π.support fun a : X × X ↦
@@ -310,30 +313,30 @@ theorem arensEellsNorm_eq_norm (m : ZeroMassSignedMeasure X) : arensEellsNorm m 
       ext x
       rw [← toFunAddHom_apply x (ofSub p q), ← toFunAddHom_apply x, map_sum]
       simp_rw [toFunAddHom_apply]
-      rw [ofSub_toFun, Finsupp.sub_apply, ← hπ.2.1, ← hπ.2.2]
+      rw [ofSub_toFun, sub_apply, ← hπ.2.1, ← hπ.2.2]
       simp only [Finsupp.mapDomain, Finsupp.sum, smul_toFun, ofSub_toFun,
-        FiniteProbMeasure.dirac_toFun, Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply,
-        Pi.sub_apply, smul_eq_mul, Finsupp.finsetSum_apply, Finsupp.single_apply, mul_sub]
+        FiniteProbMeasure.dirac_toFun, FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply,
+        Pi.sub_apply, smul_eq_mul, sum_apply, Finsupp.single_apply, mul_sub]
       rw [Finset.sum_sub_distrib]
-      congr 1 <;> refine Finset.sum_congr rfl fun a _ ↦ by simp [eq_comm]
+      congr 1 <;> refine Finset.sum_congr rfl fun a _ ↦ by simp
     have hm_decomp :
-        m = ∑ j : Fin π.support.card, (α * π (e.symm j).1) •
-          ofSub (FiniteProbMeasure.dirac (e.symm j).1.1)
-            (FiniteProbMeasure.dirac (e.symm j).1.2) := by
+        m = ∑ j : Fin π.support.card, (α * π (e.symm j).val) •
+          ofSub (FiniteProbMeasure.dirac (e.symm j).val.1)
+            (FiniteProbMeasure.dirac (e.symm j).val.2) := by
       rw [hm_pq, hπ_decomp, Finset.smul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [smul_smul]
     have hcost_mem :
         (∑ j : Fin π.support.card,
-          |α * π (e.symm j).1| * dist (e.symm j).1.1 (e.symm j).1.2) ∈ arensEellsNormSet m :=
-      ⟨π.support.card, fun j ↦ α * π (e.symm j).1, fun j ↦ (e.symm j).1.1,
-        fun j ↦ (e.symm j).1.2, hm_decomp, rfl⟩
+          |α * π (e.symm j).val| * dist (e.symm j).val.1 (e.symm j).val.2) ∈ arensEellsNormSet m :=
+      ⟨π.support.card, fun j ↦ α * π (e.symm j).val, fun j ↦ (e.symm j).val.1,
+        fun j ↦ (e.symm j).val.2, hm_decomp, rfl⟩
     have hcost_eq :
         (∑ j : Fin π.support.card,
-          |α * π (e.symm j).1| * dist (e.symm j).1.1 (e.symm j).1.2) =
+          |α * π (e.symm j).val| * dist (e.symm j).val.1 (e.symm j).val.2) =
           α * π.sum (fun e w ↦ w * dist e.1 e.2) := by
       rw [Fintype.sum_equiv e.symm _
-        (fun a : π.support ↦ |α * π a.1| * dist a.1.1 a.1.2) fun _ ↦ rfl,
+        (fun a : π.support ↦ |α * π a.val| * dist a.val.1 a.val.2) fun _ ↦ rfl,
         Finset.sum_coe_sort π.support fun a : X × X ↦ |α * π a| * dist a.1 a.2,
         Finsupp.sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -380,24 +383,24 @@ theorem diracSub_sub_diracSub (x₀ x y : X) :
 def pointBasis (x₀ : X) :
     Module.Basis {x : X // x ≠ x₀} ℝ (ZeroMassSignedMeasure X) := by
   classical
-  refine Module.Basis.mk (v := fun x : {x : X // x ≠ x₀} ↦ diracSub x₀ x.1) ?_ ?_
+  refine Module.Basis.mk (v := fun x : {x : X // x ≠ x₀} ↦ diracSub x₀ x.val) ?_ ?_
   · rw [linearIndependent_iff]
     intro l hl
     ext j
-    have heval := congrArg (fun m : ZeroMassSignedMeasure X ↦ m.toFun j.1) hl
-    simp only [Finsupp.linearCombination_apply, zero_toFun, Finsupp.coe_zero,
+    have heval := congrArg (fun m : ZeroMassSignedMeasure X ↦ m.toFun j.val) hl
+    simp only [Finsupp.linearCombination_apply, zero_toFun, FunLike.coe_zero,
       Pi.zero_apply] at heval
-    have hsum : (l.sum fun i c ↦ c • diracSub x₀ i.1).toFun j.1 = l j := by
-      rw [← toFunAddHom_apply j.1, Finsupp.sum, map_sum]
+    have hsum : (l.sum fun i c ↦ c • diracSub x₀ i.val).toFun j.val = l j := by
+      rw [← toFunAddHom_apply j.val, Finsupp.sum, map_sum]
       simp_rw [toFunAddHom_apply]
       have hterm : ∀ i : {x : X // x ≠ x₀},
-          (l i • diracSub x₀ i.1).toFun j.1 = if i = j then l j else 0 := fun i ↦ by
-        simp only [smul_toFun, diracSub_toFun, Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply,
+          (l i • diracSub x₀ i.val).toFun j.val = if i = j then l j else 0 := fun i ↦ by
+        simp only [smul_toFun, diracSub_toFun, FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply,
           Pi.sub_apply, smul_eq_mul]
-        rw [Finsupp.single_eq_of_ne j.2, sub_zero]
+        rw [Finsupp.single_eq_of_ne j.property, sub_zero]
         by_cases hij : i = j
         · subst hij; simp
-        · have hne : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+        · have hne : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
           rw [Finsupp.single_eq_of_ne hne.symm, mul_zero,
             ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
       rw [Finset.sum_congr rfl fun i _ ↦ hterm i, Finset.sum_ite_eq']
@@ -408,26 +411,27 @@ def pointBasis (x₀ : X) :
   · intro m _
     let S : Finset {x : X // x ≠ x₀} := (m.toFun.support.erase x₀).attach.map
       ⟨fun a : ↥(m.toFun.support.erase x₀) ↦
-          (⟨a.1, (Finset.mem_erase.mp a.2).1⟩ : {x : X // x ≠ x₀}),
-        fun _ _ h ↦ Subtype.ext (congrArg (fun u : {x : X // x ≠ x₀} ↦ u.1) h)⟩
-    let l : {x : X // x ≠ x₀} →₀ ℝ := Finsupp.onFinset S (fun x ↦ m.toFun x.1) fun x hx ↦
+          (⟨a.val, (Finset.mem_erase.mp a.property).1⟩ : {x : X // x ≠ x₀}),
+        fun _ _ h ↦ Subtype.ext (congrArg (fun u : {x : X // x ≠ x₀} ↦ u.val) h)⟩
+    let l : {x : X // x ≠ x₀} →₀ ℝ := Finsupp.onFinset S (fun x ↦ m.toFun x.val) fun x hx ↦
       Finset.mem_map.mpr
-        ⟨⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finsupp.mem_support_iff.mpr hx⟩⟩,
+        ⟨⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finsupp.mem_support_iff.mpr hx⟩⟩,
           Finset.mem_attach _ _, Subtype.ext rfl⟩
-    have hm : m = Finsupp.linearCombination ℝ (fun x : {x : X // x ≠ x₀} ↦ diracSub x₀ x.1) l := by
+    have hm : m = Finsupp.linearCombination ℝ
+        (fun x : {x : X // x ≠ x₀} ↦ diracSub x₀ x.val) l := by
       ext y
       rw [← toFunAddHom_apply y m, ← toFunAddHom_apply y, Finsupp.linearCombination_apply,
         Finsupp.sum, map_sum]
       simp_rw [toFunAddHom_apply]
-      have h_sub : (∑ a ∈ l.support, (l a • diracSub x₀ a.1).toFun y) =
-          ∑ a ∈ S, m.toFun a.1 * (diracSub x₀ a.1).toFun y := by
+      have h_sub : (∑ a ∈ l.support, (l a • diracSub x₀ a.val).toFun y) =
+          ∑ a ∈ S, m.toFun a.val * (diracSub x₀ a.val).toFun y := by
         rw [Finset.sum_subset Finsupp.support_onFinset_subset fun a _ ha ↦ by
-          rw [Finsupp.notMem_support_iff.mp ha, zero_smul, zero_toFun, Finsupp.coe_zero,
+          rw [Finsupp.notMem_support_iff.mp ha, zero_smul, zero_toFun, FunLike.coe_zero,
             Pi.zero_apply]]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         simp [l]
       rw [h_sub]
-      have hS_sum : (∑ a ∈ S, m.toFun a.1 * (diracSub x₀ a.1).toFun y) =
+      have hS_sum : (∑ a ∈ S, m.toFun a.val * (diracSub x₀ a.val).toFun y) =
           ∑ z ∈ m.toFun.support.erase x₀, m.toFun z * (diracSub x₀ z).toFun y := by
         dsimp only [S]
         rw [Finset.sum_map]
@@ -450,7 +454,7 @@ def pointBasis (x₀ : X) :
           exact Finsupp.notMem_support_iff.mp hmem
       · have hterm : ∀ z ∈ m.toFun.support.erase x₀,
             m.toFun z * (diracSub x₀ z).toFun y = if z = y then m.toFun y else 0 := fun z _ ↦ by
-          simp only [diracSub_toFun, Finsupp.coe_sub, Pi.sub_apply]
+          simp only [diracSub_toFun, FunLike.coe_sub, Pi.sub_apply]
           rw [Finsupp.single_eq_of_ne hy, sub_zero]
           by_cases h1 : z = y
           · subst h1; simp
@@ -464,7 +468,7 @@ def pointBasis (x₀ : X) :
 
 @[simp, grind =]
 theorem pointBasis_apply (x₀ : X) (x : {x : X // x ≠ x₀}) :
-    pointBasis x₀ x = diracSub x₀ x.1 := by
+    pointBasis x₀ x = diracSub x₀ x.val := by
   simp [pointBasis]
 
 section MetricEmbedding
@@ -496,9 +500,10 @@ theorem isClosed_range_diracSub (x₀ : X) : IsClosed (Set.range (diracSub x₀)
     · obtain ⟨s, -, hs⟩ := hex
       exact ⟨s, hs.symm⟩
     · push Not at hex
-      have hsep : ∀ s : S, 0 < dist m (diracSub x₀ s.1) := fun s ↦ dist_pos.mpr (hex s.1 s.2)
+      have hsep : ∀ s : S, 0 < dist m (diracSub x₀ s.val) :=
+          fun s ↦ dist_pos.mpr (hex s.val s.property)
       let δ₁ : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hS_ne)
-        fun s ↦ dist m (diracSub x₀ s.1)
+        fun s ↦ dist m (diracSub x₀ s.val)
       have hδ₁ : 0 < δ₁ := (Finset.lt_inf'_iff _).mpr fun s _ ↦ hsep s
       let δ₂ : ℝ := if h : (S.offDiag).Nonempty then
           (S.offDiag).inf' h fun p ↦ dist p.1 p.2
@@ -513,12 +518,12 @@ theorem isClosed_range_diracSub (x₀ : X) : IsClosed (Set.range (diracSub x₀)
       obtain ⟨_, ⟨x, rfl⟩, hx_dist⟩ := Metric.mem_closure_iff.mp hm ε hε
       have hx_notMem : x ∉ S := fun hxS ↦ by
         have hle : δ₁ ≤ dist m (diracSub x₀ x) :=
-          Finset.inf'_le (fun s : S ↦ dist m (diracSub x₀ s.1)) (Finset.mem_attach S ⟨x, hxS⟩)
+          Finset.inf'_le (fun s : S ↦ dist m (diracSub x₀ s.val)) (Finset.mem_attach S ⟨x, hxS⟩)
         have hxlt : dist m (diracSub x₀ x) < δ₁ / 2 := hx_dist.trans_le (min_le_left _ _)
         linarith
       have hx_sep : ∀ s ∈ S, ε ≤ dist x s := fun s hs ↦ by
         have hle1 : δ₁ ≤ dist m (diracSub x₀ s) :=
-          Finset.inf'_le (fun u : S ↦ dist m (diracSub x₀ u.1)) (Finset.mem_attach S ⟨s, hs⟩)
+          Finset.inf'_le (fun u : S ↦ dist m (diracSub x₀ u.val)) (Finset.mem_attach S ⟨s, hs⟩)
         have htri := dist_triangle m (diracSub x₀ x) (diracSub x₀ s)
         rw [dist_diracSub] at htri
         have hlt1 : dist m (diracSub x₀ x) < δ₁ / 2 := hx_dist.trans_le (min_le_left _ _)
@@ -748,10 +753,10 @@ $\tilde{\pi}(g, \sum_i \lambda_i (\delta_{x_i} - \delta_{x_0})) =
 evaluated on the Hamel basis `pointBasis x₀`. -/
 @[expose]
 def tildePi (x₀ : X) (g : G) (m : ZeroMassSignedMeasure X) : ZeroMassSignedMeasure X :=
-  ((pointBasis x₀).repr m).sum fun x c ↦ c • diracSub x₀ (g • x.1)
+  ((pointBasis x₀).repr m).sum fun x c ↦ c • diracSub x₀ (g • x.val)
 
 theorem tildePi_def (x₀ : X) (g : G) (m : ZeroMassSignedMeasure X) :
-    tildePi x₀ g m = ((pointBasis x₀).repr m).sum fun x c ↦ c • diracSub x₀ (g • x.1) := rfl
+    tildePi x₀ g m = ((pointBasis x₀).repr m).sum fun x c ↦ c • diracSub x₀ (g • x.val) := rfl
 
 @[simp, grind =]
 theorem tildePi_zero (x₀ : X) (g : G) : tildePi x₀ g (0 : ZeroMassSignedMeasure X) = 0 := by
@@ -767,8 +772,8 @@ theorem tildePi_add (x₀ : X) (g : G) (m₁ m₂ : ZeroMassSignedMeasure X) :
 theorem tildePi_smul (x₀ : X) (g : G) (c : ℝ) (m : ZeroMassSignedMeasure X) :
     tildePi x₀ g (c • m) = c • tildePi x₀ g m := by
   rw [tildePi_def, tildePi_def, LinearEquiv.map_smul,
-    show ((c • (pointBasis x₀).repr m).sum fun x (a : ℝ) ↦ a • diracSub x₀ (g • x.1)) =
-      ((pointBasis x₀).repr m).sum fun x a ↦ (c * a) • diracSub x₀ (g • x.1) from
+    show ((c • (pointBasis x₀).repr m).sum fun x (a : ℝ) ↦ a • diracSub x₀ (g • x.val)) =
+      ((pointBasis x₀).repr m).sum fun x a ↦ (c * a) • diracSub x₀ (g • x.val) from
       Finsupp.sum_smul_index' fun _ ↦ zero_smul ℝ _]
   simp_rw [mul_smul]
   exact (Finsupp.smul_sum).symm

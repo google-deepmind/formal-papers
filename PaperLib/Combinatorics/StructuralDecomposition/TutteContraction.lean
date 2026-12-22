@@ -378,7 +378,7 @@ end TutteContraction
 section CyclicOrderTrichotomy
 
 private def HasAltQuad {k : ℕ} (A B : Finset (Fin k)) : Prop :=
-  ∃ i₀ i₁ i₂ i₃ : Fin k, i₀.1 < i₁.1 ∧ i₁.1 < i₂.1 ∧ i₂.1 < i₃.1 ∧
+  ∃ i₀ i₁ i₂ i₃ : Fin k, i₀.val < i₁.val ∧ i₁.val < i₂.val ∧ i₂.val < i₃.val ∧
     ((i₀ ∈ A ∧ i₁ ∈ B ∧ i₂ ∈ A ∧ i₃ ∈ B) ∨ (i₀ ∈ B ∧ i₁ ∈ A ∧ i₂ ∈ B ∧ i₃ ∈ A))
 
 private lemma hasAltQuad_comm {k : ℕ} {A B : Finset (Fin k)} (h : HasAltQuad A B) :
@@ -388,38 +388,38 @@ private lemma hasAltQuad_comm {k : ℕ} {A B : Finset (Fin k)} (h : HasAltQuad A
 
 private lemma hasAltQuad_of_shift {k : ℕ} (hk : 0 < k) (s : ℕ) {A B : Finset (Fin k)}
     (h : HasAltQuad
-      (Finset.univ.filter fun i : Fin k ↦ (⟨(i.1 + s) % k, Nat.mod_lt _ hk⟩ : Fin k) ∈ A)
-      (Finset.univ.filter fun i : Fin k ↦ (⟨(i.1 + s) % k, Nat.mod_lt _ hk⟩ : Fin k) ∈ B)) :
+      (Finset.univ.filter fun i : Fin k ↦ (⟨(i.val + s) % k, Nat.mod_lt _ hk⟩ : Fin k) ∈ A)
+      (Finset.univ.filter fun i : Fin k ↦ (⟨(i.val + s) % k, Nat.mod_lt _ hk⟩ : Fin k) ∈ B)) :
     HasAltQuad A B := by
-  let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ hk⟩
+  let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ hk⟩
   have hshift_one : ∀ {X Y : Finset (Fin k)} (i₀ i₁ i₂ i₃ : Fin k),
-      i₀.1 < i₁.1 → i₁.1 < i₂.1 → i₂.1 < i₃.1 →
+      i₀.val < i₁.val → i₁.val < i₂.val → i₂.val < i₃.val →
       rot i₀ ∈ X → rot i₁ ∈ Y → rot i₂ ∈ X → rot i₃ ∈ Y → HasAltQuad X Y := by
     intro X Y i₀ i₁ i₂ i₃ h01 h12 h23 h0 h1 h2 h3
     set s' := s % k
     have hs' : s' < k := Nat.mod_lt s hk
-    have hmod : ∀ i : Fin k, (rot i).1 = (i.1 + s') % k := fun i ↦ by
+    have hmod : ∀ i : Fin k, (rot i).val = (i.val + s') % k := fun i ↦ by
       simp [rot, s', Nat.add_mod]
-    have hlt_eq : ∀ i : Fin k, i.1 + s' < k → (rot i).1 = i.1 + s' := fun i h ↦ by
+    have hlt_eq : ∀ i : Fin k, i.val + s' < k → (rot i).val = i.val + s' := fun i h ↦ by
       rw [hmod i, Nat.mod_eq_of_lt h]
-    have hge_eq : ∀ i : Fin k, ¬ (i.1 + s' < k) → (rot i).1 = i.1 + s' - k := fun i h ↦ by
+    have hge_eq : ∀ i : Fin k, ¬ (i.val + s' < k) → (rot i).val = i.val + s' - k := fun i h ↦ by
       rw [hmod i, Nat.mod_eq_sub_mod (Nat.le_of_not_lt h), Nat.mod_eq_of_lt (by omega)]
-    by_cases c3 : i₃.1 + s' < k
+    by_cases c3 : i₃.val + s' < k
     · have v0 := hlt_eq i₀ (by omega); have v1 := hlt_eq i₁ (by omega)
       have v2 := hlt_eq i₂ (by omega); have v3 := hlt_eq i₃ c3
       exact ⟨rot i₀, rot i₁, rot i₂, rot i₃, by omega, by omega, by omega,
         Or.inl ⟨h0, h1, h2, h3⟩⟩
-    · by_cases c2 : i₂.1 + s' < k
+    · by_cases c2 : i₂.val + s' < k
       · have v0 := hlt_eq i₀ (by omega); have v1 := hlt_eq i₁ (by omega)
         have v2 := hlt_eq i₂ c2; have v3 := hge_eq i₃ c3
         exact ⟨rot i₃, rot i₀, rot i₁, rot i₂, by omega, by omega, by omega,
           Or.inr ⟨h3, h0, h1, h2⟩⟩
-      · by_cases c1 : i₁.1 + s' < k
+      · by_cases c1 : i₁.val + s' < k
         · have v0 := hlt_eq i₀ (by omega); have v1 := hlt_eq i₁ c1
           have v2 := hge_eq i₂ c2; have v3 := hge_eq i₃ c3
           exact ⟨rot i₂, rot i₃, rot i₀, rot i₁, by omega, by omega, by omega,
             Or.inl ⟨h2, h3, h0, h1⟩⟩
-        · by_cases c0 : i₀.1 + s' < k
+        · by_cases c0 : i₀.val + s' < k
           · have v0 := hlt_eq i₀ c0; have v1 := hge_eq i₁ c1
             have v2 := hge_eq i₂ c2; have v3 := hge_eq i₃ c3
             exact ⟨rot i₁, rot i₂, rot i₃, rot i₀, by omega, by omega, by omega,
@@ -435,27 +435,27 @@ private lemma hasAltQuad_of_shift {k : ℕ} (hk : 0 < k) (s : ℕ) {A B : Finset
     exact hasAltQuad_comm (hshift_one i₀ i₁ i₂ i₃ h01 h12 h23 hBA.1 hBA.2.1 hBA.2.2.1 hBA.2.2.2)
 
 private def rotEquiv {k : ℕ} (hk : 0 < k) (s : ℕ) : Fin k ≃ Fin k where
-  toFun i := ⟨(i.1 + s) % k, Nat.mod_lt _ hk⟩
-  invFun i := ⟨(i.1 + (k - s % k)) % k, Nat.mod_lt _ hk⟩
+  toFun i := ⟨(i.val + s) % k, Nat.mod_lt _ hk⟩
+  invFun i := ⟨(i.val + (k - s % k)) % k, Nat.mod_lt _ hk⟩
   left_inv i := by
     apply Fin.ext
-    change ((i.1 + s) % k + (k - s % k)) % k = i.1
+    change ((i.val + s) % k + (k - s % k)) % k = i.val
     have hs : s % k < k := Nat.mod_lt s hk
     have hdiv : k * (s / k) + s % k = s := Nat.div_add_mod s k
     have hmul : k * (s / k + 1) = k * (s / k) + k := Nat.mul_succ k (s / k)
-    rw [Nat.mod_add_mod, show i.1 + s + (k - s % k) = i.1 + k * (s / k + 1) by omega,
-      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
+    rw [Nat.mod_add_mod, show i.val + s + (k - s % k) = i.val + k * (s / k + 1) by omega,
+      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
   right_inv i := by
     apply Fin.ext
-    change ((i.1 + (k - s % k)) % k + s) % k = i.1
+    change ((i.val + (k - s % k)) % k + s) % k = i.val
     have hs : s % k < k := Nat.mod_lt s hk
     have hdiv : k * (s / k) + s % k = s := Nat.div_add_mod s k
     have hmul : k * (s / k + 1) = k * (s / k) + k := Nat.mul_succ k (s / k)
-    rw [Nat.mod_add_mod, show i.1 + (k - s % k) + s = i.1 + k * (s / k + 1) by omega,
-      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
+    rw [Nat.mod_add_mod, show i.val + (k - s % k) + s = i.val + k * (s / k + 1) by omega,
+      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
 
 private lemma card_filter_rot {k : ℕ} (hk : 0 < k) (s : ℕ) (X : Finset (Fin k)) :
-    (Finset.univ.filter fun i : Fin k ↦ (⟨(i.1 + s) % k, Nat.mod_lt _ hk⟩ : Fin k) ∈ X).card =
+    (Finset.univ.filter fun i : Fin k ↦ (⟨(i.val + s) % k, Nat.mod_lt _ hk⟩ : Fin k) ∈ X).card =
       X.card := by
   refine Finset.card_bij (fun i _ ↦ rotEquiv hk s i) ?_ ?_ ?_
   · intro i hi
@@ -477,14 +477,14 @@ endpoints `0` and `p`. -/
 theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
     (hcov : ∀ i : Fin k, i ∈ A ∨ i ∈ B) (hA : 2 ≤ A.card) (hB : 2 ≤ B.card) :
     3 ≤ (A ∩ B).card ∨
-    (∃ i₀ i₁ i₂ i₃ : Fin k, i₀.1 < i₁.1 ∧ i₁.1 < i₂.1 ∧ i₂.1 < i₃.1 ∧
+    (∃ i₀ i₁ i₂ i₃ : Fin k, i₀.val < i₁.val ∧ i₁.val < i₂.val ∧ i₂.val < i₃.val ∧
       ((i₀ ∈ A ∧ i₁ ∈ B ∧ i₂ ∈ A ∧ i₃ ∈ B) ∨ (i₀ ∈ B ∧ i₁ ∈ A ∧ i₂ ∈ B ∧ i₃ ∈ A))) ∨
     (∃ (s p : ℕ) (_ : 1 ≤ p) (_ : p < k) (swapAB addY0 addXp : Bool),
-      let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ (by omega)⟩
+      let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ (by omega)⟩
       let A₁ : Finset (Fin k) := if swapAB then B else A
       let B₁ : Finset (Fin k) := if swapAB then A else B
-      (∀ i : Fin k, rot i ∈ A₁ ↔ i.1 < p ∨ (addXp = true ∧ i.1 = p)) ∧
-      (∀ i : Fin k, rot i ∈ B₁ ↔ p ≤ i.1 ∨ (addY0 = true ∧ i.1 = 0))) := by
+      (∀ i : Fin k, rot i ∈ A₁ ↔ i.val < p ∨ (addXp = true ∧ i.val = p)) ∧
+      (∀ i : Fin k, rot i ∈ B₁ ↔ p ≤ i.val ∨ (addY0 = true ∧ i.val = 0))) := by
   have hk0 : 0 < k := by omega
   by_cases h3 : 3 ≤ (A ∩ B).card
   · exact Or.inl h3
@@ -494,13 +494,13 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
   have hle2 : (A ∩ B).card ≤ 2 := by omega
   -- Helper: setup shifted sets `A'`, `B'` for any shift `s`.
   have hshift_props : ∀ s : ℕ,
-      let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ hk0⟩
+      let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ hk0⟩
       let A' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ A
       let B' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ B
       (∀ i : Fin k, i ∈ A' ∨ i ∈ B') ∧ ¬ HasAltQuad A' B' ∧
       2 ≤ A'.card ∧ 2 ≤ B'.card := fun s ↦ by
     refine ⟨fun i ↦ ?_, fun h ↦ halt (hasAltQuad_of_shift hk0 s h), ?_, ?_⟩
-    · simpa using hcov ⟨(i.1 + s) % k, Nat.mod_lt _ hk0⟩
+    · simpa using hcov ⟨(i.val + s) % k, Nat.mod_lt _ hk0⟩
     · rw [card_filter_rot hk0 s A]; exact hA
     · rw [card_filter_rot hk0 s B]; exact hB
   -- Case split on `(A ∩ B).card ∈ {0, 1, 2}`.
@@ -514,29 +514,29 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
       rw [hempty] at this; exact Finset.notMem_empty i this
     obtain ⟨b, hbB⟩ := Finset.card_pos.mp (by omega : 0 < B.card)
     obtain ⟨a, haA⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
-    have hex_t : ∃ t : ℕ, (⟨(b.1 + t) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ A := by
-      refine ⟨(a.1 + k - b.1) % k, ?_⟩
-      have hidx : (b.1 + (a.1 + k - b.1) % k) % k = a.1 := by
+    have hex_t : ∃ t : ℕ, (⟨(b.val + t) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ A := by
+      refine ⟨(a.val + k - b.val) % k, ?_⟩
+      have hidx : (b.val + (a.val + k - b.val) % k) % k = a.val := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show b.1 + (a.1 + k - b.1) = a.1 + k by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt a.2]
+          show b.val + (a.val + k - b.val) = a.val + k by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt a.isLt]
       convert haA using 1
       exact Fin.ext hidx
     let t₀ := Nat.find hex_t
-    have ht₀A : (⟨(b.1 + t₀) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ A := Nat.find_spec hex_t
+    have ht₀A : (⟨(b.val + t₀) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ A := Nat.find_spec hex_t
     have ht₀_pos : 0 < t₀ := by
       by_contra h0
       have ht0 : t₀ = 0 := by omega
-      have heq : (⟨(b.1 + t₀) % k, Nat.mod_lt _ hk0⟩ : Fin k) = b :=
-        Fin.ext (by simp [ht0, Nat.mod_eq_of_lt b.2])
+      have heq : (⟨(b.val + t₀) % k, Nat.mod_lt _ hk0⟩ : Fin k) = b :=
+        Fin.ext (by simp [ht0, Nat.mod_eq_of_lt b.isLt])
       rw [heq] at ht₀A
       exact hdisj b ⟨ht₀A, hbB⟩
-    have ht₀_prev : (⟨(b.1 + (t₀ - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ B := by
-      have hnotA : (⟨(b.1 + (t₀ - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∉ A :=
+    have ht₀_prev : (⟨(b.val + (t₀ - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ B := by
+      have hnotA : (⟨(b.val + (t₀ - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∉ A :=
         Nat.find_min hex_t (by omega)
       exact (hcov _).resolve_left hnotA
-    let s := (b.1 + t₀) % k
-    let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ hk0⟩
+    let s := (b.val + t₀) % k
+    let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ hk0⟩
     let A' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ A
     let B' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ B
     obtain ⟨hcov', halt', _, _⟩ := hshift_props s
@@ -548,9 +548,9 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
       exact ht₀A
     have hlastB' : (⟨k - 1, by omega⟩ : Fin k) ∈ B' := by
       simp only [B', Finset.mem_filter, Finset.mem_univ, true_and, rot, s]
-      have hidx : (k - 1 + (b.1 + t₀) % k) % k = (b.1 + (t₀ - 1)) % k := by
+      have hidx : (k - 1 + (b.val + t₀) % k) % k = (b.val + (t₀ - 1)) % k := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show k - 1 + (b.1 + t₀) = (b.1 + (t₀ - 1)) + k by omega, Nat.add_mod_right]
+          show k - 1 + (b.val + t₀) = (b.val + (t₀ - 1)) + k by omega, Nat.add_mod_right]
       convert ht₀_prev using 1
       exact Fin.ext hidx
     have hex_p : ∃ n : ℕ, ∃ hn : n < k, (⟨n, hn⟩ : Fin k) ∈ B' :=
@@ -562,18 +562,18 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
       have hp0 : p = 0 := by omega
       have : (⟨0, hk0⟩ : Fin k) ∈ B' := by convert hpB' using 1; exact Fin.ext hp0.symm
       exact hdisj' ⟨0, hk0⟩ ⟨h0A', this⟩
-    have hlow : ∀ i : Fin k, i.1 < p → i ∈ A' ∧ i ∉ B' := fun i hi ↦ by
-      have hnotB : i ∉ B' := fun hiB ↦ Nat.find_min hex_p hi ⟨i.2, hiB⟩
+    have hlow : ∀ i : Fin k, i.val < p → i ∈ A' ∧ i ∉ B' := fun i hi ↦ by
+      have hnotB : i ∉ B' := fun hiB ↦ Nat.find_min hex_p hi ⟨i.isLt, hiB⟩
       exact ⟨(hcov' i).resolve_right hnotB, hnotB⟩
-    have hhigh : ∀ i : Fin k, p ≤ i.1 → i ∈ B' ∧ i ∉ A' := fun i hi ↦ by
+    have hhigh : ∀ i : Fin k, p ≤ i.val → i ∈ B' ∧ i ∉ A' := fun i hi ↦ by
       have hiB : i ∈ B' := by
         by_contra hnotB
         have hiA : i ∈ A' := (hcov' i).resolve_right hnotB
-        have hpi : p < i.1 := by
+        have hpi : p < i.val := by
           by_contra hle
           have heq : i = ⟨p, hpk⟩ := Fin.ext (by dsimp; omega)
           exact hnotB (heq ▸ hpB')
-        have hik : i.1 < k - 1 := by
+        have hik : i.val < k - 1 := by
           by_contra hge
           have heq : i = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp; omega)
           exact hnotB (heq ▸ hlastB')
@@ -601,25 +601,25 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
   · -- Case 1: `(A ∩ B).card = 1`. Rotate the unique common point `c` to `0`.
     obtain ⟨c, hc_eq⟩ := Finset.card_eq_one.mp hcard1
     have hcAB : c ∈ A ∧ c ∈ B := Finset.mem_inter.mp (hc_eq ▸ Finset.mem_singleton_self c)
-    let s := c.1
-    let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ hk0⟩
+    let s := c.val
+    let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ hk0⟩
     let A' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ A
     let B' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ B
     obtain ⟨hcov', halt', hA'card, hB'card⟩ := hshift_props s
     have h0A' : (⟨0, hk0⟩ : Fin k) ∈ A' := by
       simp only [A', Finset.mem_filter, Finset.mem_univ, true_and, rot, Nat.zero_add, s,
-        Nat.mod_eq_of_lt c.2]
+        Nat.mod_eq_of_lt c.isLt]
       exact hcAB.1
     have h0B' : (⟨0, hk0⟩ : Fin k) ∈ B' := by
       simp only [B', Finset.mem_filter, Finset.mem_univ, true_and, rot, Nat.zero_add, s,
-        Nat.mod_eq_of_lt c.2]
+        Nat.mod_eq_of_lt c.isLt]
       exact hcAB.2
-    have hinter' : ∀ i : Fin k, i ∈ A' → i ∈ B' → i.1 = 0 := by
+    have hinter' : ∀ i : Fin k, i ∈ A' → i ∈ B' → i.val = 0 := by
       intro i hiA hiB
       have hmem : rot i ∈ A ∩ B :=
         Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hiA).2, (Finset.mem_filter.mp hiB).2⟩
       rw [hc_eq, Finset.mem_singleton] at hmem
-      have h0 : rot ⟨0, hk0⟩ = c := Fin.ext (by simp [rot, s, Nat.mod_eq_of_lt c.2])
+      have h0 : rot ⟨0, hk0⟩ = c := Fin.ext (by simp [rot, s, Nat.mod_eq_of_lt c.isLt])
       exact congrArg Fin.val ((rotEquiv hk0 s).injective (hmem.trans h0.symm))
     let swapAB : Bool := decide ((⟨1, by omega⟩ : Fin k) ∈ B')
     let A₁' : Finset (Fin k) := if swapAB then B' else A'
@@ -637,7 +637,7 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
       cases hsw : swapAB <;> simp [A₁', hsw, h0A', h0B']
     have h0B₁ : (⟨0, hk0⟩ : Fin k) ∈ B₁' := by
       cases hsw : swapAB <;> simp [B₁', hsw, h0A', h0B']
-    have hinter₁ : ∀ i : Fin k, i ∈ A₁' → i ∈ B₁' → i.1 = 0 := by
+    have hinter₁ : ∀ i : Fin k, i ∈ A₁' → i ∈ B₁' → i.val = 0 := by
       intro i h1 h2
       cases hsw : swapAB
       · simp only [A₁', B₁', hsw, Bool.false_eq_true, ↓reduceIte] at h1 h2
@@ -660,22 +660,22 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
         have := Finset.card_erase_of_mem h0B₁; omega
       obtain ⟨j, hj⟩ := Finset.card_pos.mp hpos
       obtain ⟨hj0, hjB⟩ := Finset.mem_erase.mp hj
-      have hj1 : 1 ≤ j.1 := by
+      have hj1 : 1 ≤ j.val := by
         by_contra h0; exact hj0 (Fin.ext (by dsimp; omega))
-      exact ⟨j.1, j.2, hj1, hjB⟩
+      exact ⟨j.val, j.isLt, hj1, hjB⟩
     let p := Nat.find hex_p
     obtain ⟨hpk, hp1, hpB₁⟩ := Nat.find_spec hex_p
     have hp2 : 2 ≤ p := by
       by_contra hlt
       have hp_eq : p = 1 := by omega
       exact h1notB₁ (by convert hpB₁ using 1; exact Fin.ext hp_eq.symm)
-    have hlow : ∀ i : Fin k, 0 < i.1 → i.1 < p → i ∈ A₁' ∧ i ∉ B₁' := fun i hi0 hip ↦ by
-      have hnotB : i ∉ B₁' := fun hiB ↦ Nat.find_min hex_p hip ⟨i.2, by omega, hiB⟩
+    have hlow : ∀ i : Fin k, 0 < i.val → i.val < p → i ∈ A₁' ∧ i ∉ B₁' := fun i hi0 hip ↦ by
+      have hnotB : i ∉ B₁' := fun hiB ↦ Nat.find_min hex_p hip ⟨i.isLt, by omega, hiB⟩
       exact ⟨(hcov₁ i).resolve_right hnotB, hnotB⟩
-    have hhigh : ∀ i : Fin k, p ≤ i.1 → i ∈ B₁' ∧ i ∉ A₁' := fun i hi ↦ by
+    have hhigh : ∀ i : Fin k, p ≤ i.val → i ∈ B₁' ∧ i ∉ A₁' := fun i hi ↦ by
       have hi_notA : i ∉ A₁' := by
         intro hiA
-        have hpi : p < i.1 := by
+        have hpi : p < i.val := by
           by_contra hle
           have heq : i = ⟨p, hpk⟩ := Fin.ext (by dsimp; omega)
           have h0 := hinter₁ ⟨p, hpk⟩ (heq ▸ hiA) hpB₁
@@ -695,7 +695,7 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
         by_contra hge
         exact (hhigh i (by omega)).2 hi
       · intro hi
-        rcases Nat.eq_zero_or_pos i.1 with hi0 | hi0
+        rcases Nat.eq_zero_or_pos i.val with hi0 | hi0
         · exact (Fin.ext hi0 : i = ⟨0, hk0⟩) ▸ h0A₁
         · exact (hlow i hi0 hi).1
     · intro i
@@ -715,20 +715,20 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
     obtain ⟨c₁, c₂, hcne, hc_eq⟩ := Finset.card_eq_two.mp hcard2
     have hc₁AB : c₁ ∈ A ∧ c₁ ∈ B := Finset.mem_inter.mp (hc_eq ▸ by simp)
     have hc₂AB : c₂ ∈ A ∧ c₂ ∈ B := Finset.mem_inter.mp (hc_eq ▸ by simp)
-    let s := c₁.1
-    let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ hk0⟩
+    let s := c₁.val
+    let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ hk0⟩
     let A' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ A
     let B' := Finset.univ.filter fun i : Fin k ↦ rot i ∈ B
     obtain ⟨hcov', halt', _, _⟩ := hshift_props s
-    let p := (c₂.1 + k - c₁.1) % k
+    let p := (c₂.val + k - c₁.val) % k
     have hpk : p < k := Nat.mod_lt _ hk0
-    have hrot_0 : rot ⟨0, hk0⟩ = c₁ := Fin.ext (by simp [rot, s, Nat.mod_eq_of_lt c₁.2])
+    have hrot_0 : rot ⟨0, hk0⟩ = c₁ := Fin.ext (by simp [rot, s, Nat.mod_eq_of_lt c₁.isLt])
     have hrot_p : rot ⟨p, hpk⟩ = c₂ := by
       apply Fin.ext
-      change ((c₂.1 + k - c₁.1) % k + c₁.1) % k = c₂.1
+      change ((c₂.val + k - c₁.val) % k + c₁.val) % k = c₂.val
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show c₂.1 + k - c₁.1 + c₁.1 = c₂.1 + k by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt c₂.2]
+        show c₂.val + k - c₁.val + c₁.val = c₂.val + k by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt c₂.isLt]
     have hp1 : 1 ≤ p := by
       by_contra h0
       have hp0 : p = 0 := by omega
@@ -739,7 +739,7 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
     have h0B' : (⟨0, hk0⟩ : Fin k) ∈ B' := by simp [B', hrot_0, hc₁AB.2]
     have hpA' : (⟨p, hpk⟩ : Fin k) ∈ A' := by simp [A', hrot_p, hc₂AB.1]
     have hpB' : (⟨p, hpk⟩ : Fin k) ∈ B' := by simp [B', hrot_p, hc₂AB.2]
-    have hinter' : ∀ i : Fin k, i ∈ A' → i ∈ B' → i.1 = 0 ∨ i.1 = p := by
+    have hinter' : ∀ i : Fin k, i ∈ A' → i ∈ B' → i.val = 0 ∨ i.val = p := by
       intro i hiA hiB
       have hmem : rot i ∈ A ∩ B :=
         Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hiA).2, (Finset.mem_filter.mp hiB).2⟩
@@ -749,44 +749,44 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
       · right; exact congrArg Fin.val ((rotEquiv hk0 s).injective (h2.trans hrot_p.symm))
     -- Neither open arc `L = (0, p)` nor `R = (p, k)` can mix exclusive labels, and `L, R` cannot
     -- share the same exclusive label.
-    have hL_mono : ∀ i₁ i₂ : Fin k, 0 < i₁.1 → i₁.1 < p → 0 < i₂.1 → i₂.1 < p →
+    have hL_mono : ∀ i₁ i₂ : Fin k, 0 < i₁.val → i₁.val < p → 0 < i₂.val → i₂.val < p →
         i₁ ∈ A' → i₂ ∈ B' → False := by
       intro i₁ i₂ h10 h1p h20 h2p h1A h2B
-      rcases lt_trichotomy i₁.1 i₂.1 with hlt | heq | hgt
+      rcases lt_trichotomy i₁.val i₂.val with hlt | heq | hgt
       · exact halt' ⟨⟨0, hk0⟩, i₁, i₂, ⟨p, hpk⟩, by dsimp; omega, hlt, by dsimp; omega,
           Or.inr ⟨h0B', h1A, h2B, hpA'⟩⟩
       · have h0p := hinter' i₁ h1A ((Fin.ext heq : i₁ = i₂) ▸ h2B)
         omega
       · exact halt' ⟨⟨0, hk0⟩, i₂, i₁, ⟨p, hpk⟩, by dsimp; omega, hgt, by dsimp; omega,
           Or.inl ⟨h0A', h2B, h1A, hpB'⟩⟩
-    have hR_mono : ∀ i₁ i₂ : Fin k, p < i₁.1 → p < i₂.1 → i₁ ∈ A' → i₂ ∈ B' → False := by
+    have hR_mono : ∀ i₁ i₂ : Fin k, p < i₁.val → p < i₂.val → i₁ ∈ A' → i₂ ∈ B' → False := by
       intro i₁ i₂ h1p h2p h1A h2B
-      rcases lt_trichotomy i₁.1 i₂.1 with hlt | heq | hgt
+      rcases lt_trichotomy i₁.val i₂.val with hlt | heq | hgt
       · exact halt' ⟨⟨0, hk0⟩, ⟨p, hpk⟩, i₁, i₂, by dsimp; omega, by dsimp; omega, hlt,
           Or.inl ⟨h0A', hpB', h1A, h2B⟩⟩
       · have h0p := hinter' i₁ h1A ((Fin.ext heq : i₁ = i₂) ▸ h2B)
         omega
       · exact halt' ⟨⟨0, hk0⟩, ⟨p, hpk⟩, i₂, i₁, by dsimp; omega, by dsimp; omega, hgt,
           Or.inr ⟨h0B', hpA', h2B, h1A⟩⟩
-    have hLR_A : ∀ i₁ i₂ : Fin k, 0 < i₁.1 → i₁.1 < p → p < i₂.1 →
+    have hLR_A : ∀ i₁ i₂ : Fin k, 0 < i₁.val → i₁.val < p → p < i₂.val →
         i₁ ∈ A' → i₂ ∈ A' → False := fun i₁ i₂ h10 h1p h2p h1A h2A ↦
       halt' ⟨⟨0, hk0⟩, i₁, ⟨p, hpk⟩, i₂, by dsimp; omega, by dsimp; omega, by dsimp; omega,
         Or.inr ⟨h0B', h1A, hpB', h2A⟩⟩
-    have hLR_B : ∀ i₁ i₂ : Fin k, 0 < i₁.1 → i₁.1 < p → p < i₂.1 →
+    have hLR_B : ∀ i₁ i₂ : Fin k, 0 < i₁.val → i₁.val < p → p < i₂.val →
         i₁ ∈ B' → i₂ ∈ B' → False := fun i₁ i₂ h10 h1p h2p h1B h2B ↦
       halt' ⟨⟨0, hk0⟩, i₁, ⟨p, hpk⟩, i₂, by dsimp; omega, by dsimp; omega, by dsimp; omega,
         Or.inl ⟨h0A', h1B, hpA', h2B⟩⟩
-    by_cases hflip : (∃ i : Fin k, 0 < i.1 ∧ i.1 < p ∧ i ∉ A') ∨
-        (∃ i : Fin k, p < i.1 ∧ i ∉ B')
+    by_cases hflip : (∃ i : Fin k, 0 < i.val ∧ i.val < p ∧ i ∉ A') ∨
+        (∃ i : Fin k, p < i.val ∧ i ∉ B')
     · -- `L ⊆ B' \ A'` and `R ⊆ A' \ B'`, so use `swapAB = true`.
-      have hLB : ∀ i : Fin k, 0 < i.1 → i.1 < p → i ∈ B' ∧ i ∉ A' := fun i hi0 hip ↦ by
+      have hLB : ∀ i : Fin k, 0 < i.val → i.val < p → i ∈ B' ∧ i ∉ A' := fun i hi0 hip ↦ by
         have hnotA : i ∉ A' := by
           intro hiA
           rcases hflip with ⟨j, hj0, hjp, hjA⟩ | ⟨j, hjp, hjB⟩
           · exact hL_mono i j hi0 hip hj0 hjp hiA ((hcov' j).resolve_left hjA)
           · exact hLR_A i j hi0 hip hjp hiA ((hcov' j).resolve_right hjB)
         exact ⟨(hcov' i).resolve_left hnotA, hnotA⟩
-      have hRA : ∀ i : Fin k, p < i.1 → i ∈ A' ∧ i ∉ B' := fun i hip ↦ by
+      have hRA : ∀ i : Fin k, p < i.val → i ∈ A' ∧ i ∉ B' := fun i hip ↦ by
         have hnotB : i ∉ B' := by
           intro hiB
           rcases hflip with ⟨j, hj0, hjp, hjA⟩ | ⟨j, hjp, hjB⟩
@@ -803,7 +803,7 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
           by_contra hno; push Not at hno
           exact (hRA i (by omega)).2 hi
         · rintro (hlt | heq)
-          · rcases Nat.eq_zero_or_pos i.1 with hi0 | hi0
+          · rcases Nat.eq_zero_or_pos i.val with hi0 | hi0
             · exact (Fin.ext hi0 : i = ⟨0, hk0⟩) ▸ h0B'
             · exact (hLB i hi0 hlt).1
           · exact (Fin.ext heq : i = ⟨p, hpk⟩) ▸ hpB'
@@ -823,9 +823,9 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
     · -- `L ⊆ A' \ B'` and `R ⊆ B' \ A'`, so use `swapAB = false`.
       push Not at hflip
       obtain ⟨hLA, hRB⟩ := hflip
-      have hLnotB : ∀ i : Fin k, 0 < i.1 → i.1 < p → i ∉ B' := fun i hi0 hip hiB ↦ by
+      have hLnotB : ∀ i : Fin k, 0 < i.val → i.val < p → i ∉ B' := fun i hi0 hip hiB ↦ by
         have h0p := hinter' i (hLA i hi0 hip) hiB; omega
-      have hRnotA : ∀ i : Fin k, p < i.1 → i ∉ A' := fun i hip hiA ↦ by
+      have hRnotA : ∀ i : Fin k, p < i.val → i ∉ A' := fun i hip hiA ↦ by
         have h0p := hinter' i hiA (hRB i hip); omega
       refine ⟨s, p, hp1, hpk, false, true, true, ?_, ?_⟩
       · intro i
@@ -837,7 +837,7 @@ theorem cyclicOrder_trichotomy {k : ℕ} (hk : 3 ≤ k) (A B : Finset (Fin k))
           by_contra hno; push Not at hno
           exact hRnotA i (by omega) hi
         · rintro (hlt | heq)
-          · rcases Nat.eq_zero_or_pos i.1 with hi0 | hi0
+          · rcases Nat.eq_zero_or_pos i.val with hi0 | hi0
             · exact (Fin.ext hi0 : i = ⟨0, hk0⟩) ▸ h0A'
             · exact hLA i hi0 hlt
           · exact (Fin.ext heq : i = ⟨p, hpk⟩) ▸ hpA'

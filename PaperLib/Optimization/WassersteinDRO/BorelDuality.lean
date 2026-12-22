@@ -52,6 +52,12 @@ with dual attainment and growth-threshold finiteness, and linear/cubic witnesses
   `Optimization.sSup_integral_wassersteinMomentBall_two_eq_sInf`,
   `Optimization.borel_duality_linear_real_witness`,
   `Optimization.borel_duality_cubic_blowup_witness`.
+
+## References
+
+* Feras Al Taha, Shuhao Yan, Eilyan Bitar, *A Distributionally Robust Approach to Regret Optimal
+  Control using the Wasserstein Distance*, arXiv:2304.06783 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -500,7 +506,7 @@ theorem extendedIntegral_le_sub_wassersteinMoreauEnv {P₀ : Measure E} [IsProba
   have hπ_prob : IsProbabilityMeasure π := hπ.isProbabilityMeasure
   have hlint_le : ∫⁻ z, ENNReal.ofReal (dist z.1 z.2 ^ 2) ∂π ≤ ENNReal.ofReal (r ^ 2) := by
     rw [lintegral_ofReal_dist_sq_eq_eLpNorm_sq, hπ_eq, ENNReal.ofReal_pow hr]
-    exact pow_le_pow_left' hP.2.2 2
+    exact pow_le_pow_left hP.2.2 2
   have hdist_int : Integrable (fun z : E × E ↦ dist z.1 z.2 ^ 2) π :=
     ⟨(by fun_prop : Measurable fun z : E × E ↦ dist z.1 z.2 ^ 2).aestronglyMeasurable,
       by simpa [HasFiniteIntegral, Real.eNorm_eq_ofReal (sq_nonneg _)] using

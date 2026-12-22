@@ -47,6 +47,11 @@ witnesses:
   and divisoriality under polynomial extension `Ideal.map Polynomial.C`.
 - `IsDedekindDomain.toIsDivisorialDomain`, `Polynomial.not_isDivisorialDomain_int`: concrete
   Dedekind-domain and $\mathbb{Z}[X]$ witnesses.
+
+## References
+
+* Viet-Hoang Tran, Thieu N. Vo, Tan M. Nguyen, *A one-dimensional coherent domain with
+  non-Prüfer integral closure*, arXiv:2609.21013 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +456,7 @@ theorem FractionalIdeal.isDivisorial_map_polynomial {R : Type*} [CommRing R] [Is
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_C_mul]
       dsimp only [q]
       rw [← Polynomial.lcoeff_apply, map_sum]
-      simp_rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq',
+      simp_rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq,
         Polynomial.mem_support_iff]
       by_cases hm : p.coeff m = 0
       · simp [hm]

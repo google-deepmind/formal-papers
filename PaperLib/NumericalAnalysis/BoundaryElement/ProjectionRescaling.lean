@@ -36,6 +36,12 @@ discrete subspace decompositions under standard Lean axioms:
   `BoundaryElement.opNorm_toEuclideanLin_projRescaling_eq`,
   `BoundaryElement.l2CondNumber_projRescaling_eq`,
   `BoundaryElement.l2CondNumber_projRescaling_imag_freq`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

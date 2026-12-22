@@ -13,6 +13,7 @@ import Mathlib.Analysis.Distribution.TestFunction
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.PosLog
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
@@ -372,7 +373,8 @@ theorem log_norm_le_logNormBallAvg {r : ℝ} (hr : 0 < r) {ξ : ℂ} (hξ : ξ �
       (fun ρ : ℝ ↦ ρ • ∫ θ in -Real.pi..Real.pi, f (circleMap 0 ρ θ)) (Ioi 0) volume := by
     have hprod' : Integrable (fun p : ℝ × ℝ ↦ p.1 • f (Complex.polarCoord.symm p))
         ((volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioo (-Real.pi) Real.pi))) := by
-      rw [Measure.prod_restrict, ← Measure.volume_eq_prod]; exact hf_int.comp_complexPolarCoord_symm
+      rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+      exact TauCeti.integrableOn_comp_complexPolarCoord_symm_iff.mpr hf_int
     refine hprod'.integral_prod_left.congr
       (ae_restrict_of_forall_mem measurableSet_Ioi fun ρ _ ↦ ?_)
     dsimp only

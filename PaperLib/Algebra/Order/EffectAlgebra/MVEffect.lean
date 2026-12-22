@@ -28,6 +28,12 @@ products on `PaperLib.EffectAlgebra`.
   `PaperLib.EffectAlgebra.isMVEffectAlgebra_iff_isRieszEffectAlgebra`: every finite Riesz
   (equivalently MV-) effect algebra is isomorphic to $E_{\mathbf{u}}$ for some
   $\mathbf{u} \in \mathbb{N}_{>0}^r$.
+
+## References
+
+* Joaquim Reizi Higuchi, *The first fatal axiom for weakened sequential products on finite
+  MV-effect algebras: Local obstruction, exact low-rank classification, and the rank-one
+  boundary case*, arXiv:2604.03324 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,9 +341,9 @@ theorem isMVEffectAlgebra_simplicialInterval {r : ℕ} (u : Fin r → ℕ) :
   let eZ : SimplicialInterval u ≃ Set.Icc (0 : Fin r → ℤ) uZ :=
     { toFun := fun x ↦ ⟨fun i ↦ (x i : ℤ),
         ⟨fun i ↦ Int.natCast_nonneg _, fun i ↦ Int.ofNat_le.mpr (x.apply_le_bound i)⟩⟩
-      invFun := fun z ↦ ⟨fun i ↦ (z.1 i).toNat, fun i ↦ Int.toNat_le.mpr (z.2.2 i)⟩
+      invFun := fun z ↦ ⟨fun i ↦ (z.val i).toNat, fun i ↦ Int.toNat_le.mpr (z.property.2 i)⟩
       left_inv := fun x ↦ SimplicialInterval.ext fun i ↦ Int.toNat_natCast (x i)
-      right_inv := fun z ↦ Subtype.ext <| funext fun i ↦ Int.toNat_of_nonneg (z.2.1 i) }
+      right_inv := fun z ↦ Subtype.ext <| funext fun i ↦ Int.toNat_of_nonneg (z.property.1 i) }
   let eIso : EffectAlgIso (SimplicialInterval u) (Set.Icc (0 : Fin r → ℤ) uZ) :=
     { toEquiv := eZ
       map_one' := Subtype.ext <| funext fun i ↦ by
@@ -412,7 +418,7 @@ theorem isBooleanEffectAlgebra_simplicialInterval_iff {r : ℕ} (u : Fin r → �
     let _ : EffectAlgebra (S → Bool) := BooleanAlgebra.toEffectAlgebra (S → Bool)
     let eBool : EffectAlgIso (SimplicialInterval u) (S → Bool) :=
       { toEquiv :=
-          { toFun := fun x j ↦ decide (x j.1 = 1)
+          { toFun := fun x j ↦ decide (x j.val = 1)
             invFun := fun b ↦
               ⟨fun i ↦ if h : u i = 1 then (if b ⟨i, h⟩ then 1 else 0) else 0,
                fun i ↦ by
@@ -458,8 +464,8 @@ theorem isBooleanEffectAlgebra_simplicialInterval_iff {r : ℕ} (u : Fin r → �
               [omega; simp [hy1]; simp [hx1]; simp [hx1]]
         map_oadd' := fun {x y} hxy ↦ by
           have hle := SimplicialInterval.orthogonal_iff_forall_add_le.mp hxy
-          have hdisj : Disjoint (fun j : S ↦ decide (x j.1 = 1))
-              (fun j : S ↦ decide (y j.1 = 1)) := by
+          have hdisj : Disjoint (fun j : S ↦ decide (x j.val = 1))
+              (fun j : S ↦ decide (y j.val = 1)) := by
             rw [Pi.disjoint_iff]
             rintro ⟨i, hi⟩
             have := hle i
@@ -471,8 +477,8 @@ theorem isBooleanEffectAlgebra_simplicialInterval_iff {r : ℕ} (u : Fin r → �
             ⟨hdisj, rfl⟩
           have hoadd := @oadd_eq_of_padd_eq_some (S → Bool)
             (BooleanAlgebra.toEffectAlgebra (S → Bool)) _ _ _ hpadd
-          change (fun j : S ↦ decide ((oadd x y) j.1 = 1)) =
-            oadd (fun j : S ↦ decide (x j.1 = 1)) (fun j : S ↦ decide (y j.1 = 1))
+          change (fun j : S ↦ decide ((oadd x y) j.val = 1)) =
+            oadd (fun j : S ↦ decide (x j.val = 1)) (fun j : S ↦ decide (y j.val = 1))
           rw [hoadd]
           funext ⟨i, hi⟩
           have hadd_i := SimplicialInterval.oadd_apply_of_orthogonal hxy i
@@ -742,8 +748,8 @@ theorem exists_simplicialInterval_iso_of_isRieszEffectAlgebra {E : Type*} [Effec
   have : Fintype E := Fintype.ofFinite E
   let eAtom : Fin (Fintype.card AtomSub) ≃ AtomSub := (Fintype.equivFin AtomSub).symm
   let r : ℕ := Fintype.card AtomSub
-  let a : Fin r → E := fun i ↦ (eAtom i).1
-  have ha_atom : ∀ i : Fin r, IsEffectAtom (a i) := fun i ↦ (eAtom i).2
+  let a : Fin r → E := fun i ↦ (eAtom i).val
+  have ha_atom : ∀ i : Fin r, IsEffectAtom (a i) := fun i ↦ (eAtom i).property
   have ha_inj : Function.Injective a := fun i j hij ↦ eAtom.injective (Subtype.ext hij)
   have ha_surj : ∀ p : E, IsEffectAtom p → ∃ j : Fin r, a j = p :=
     fun p hp ↦ ⟨eAtom.symm ⟨p, hp⟩, congrArg Subtype.val (eAtom.apply_symm_apply ⟨p, hp⟩)⟩

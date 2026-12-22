@@ -97,7 +97,7 @@ lemma sl2A_coe (k : ℕ) :
 
 private lemma sl2A_sq_coe (k : ℕ) :
     ((sl2A k ^ 2 : ℂˣ) : ℂ) = Complex.exp (Real.pi * Complex.I / ((k : ℂ) + 2)) := by
-  rw [Units.val_pow_eq_pow_val, sl2A_coe, ← Complex.exp_nat_mul]
+  rw [Units.val_pow_eq_pow_val, sl2A_coe, ← Complex.exp_natCast_mul]
   congr 1
   have hden : ((k : ℂ) + 2) ≠ 0 := by exact_mod_cast (show k + 2 ≠ 0 by omega)
   push_cast
@@ -229,7 +229,7 @@ theorem qInt_delta_sl2A_top (k : ℕ) :
 
 /-- For every weight `j : sl2Alcove k`, `(-1)^j * [j + 1] = sl2QDim k j`. -/
 theorem sign_mul_qInt_eq_sl2QDim (k : ℕ) (j : sl2Alcove k) :
-    (-1 : ℂ) ^ j.1 * TauCeti.qInt ℂ (delta (sl2A k)) (j.1 + 1) = (sl2QDim k j : ℂ) := by
+    (-1 : ℂ) ^ j.val * TauCeti.qInt ℂ (delta (sl2A k)) (j.val + 1) = (sl2QDim k j : ℂ) := by
   rw [qInt_delta_sl2A, Nat.add_sub_cancel, ← mul_assoc, ← mul_pow,
     show (-1 : ℂ) * (-1 : ℂ) = 1 by norm_num, one_pow, one_mul, sl2QDim_eq_div_sin]
   push_cast
@@ -368,13 +368,13 @@ private lemma cupAt_mul_capAt_eq_genAt_val (A : ℂˣ) (a b : ℕ) :
     constructor
     · rintro ⟨h1, h2⟩ l hl
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
-      have hl1 : l.1 ≠ a := fun h ↦ hl.1 (Fin.ext h)
-      have hl2 : l.1 ≠ a + 1 := fun h ↦ hl.2 (Fin.ext h)
-      by_cases hlt : l.1 < a
-      · have h := congr_fun h1 ⟨l.1, hlt⟩
+      have hl1 : l.val ≠ a := fun h ↦ hl.1 (Fin.ext h)
+      have hl2 : l.val ≠ a + 1 := fun h ↦ hl.2 (Fin.ext h)
+      by_cases hlt : l.val < a
+      · have h := congr_fun h1 ⟨l.val, hlt⟩
         convert h using 2 <;> exact Fin.ext (by simp)
-      · have hgt : a + 2 ≤ l.1 := by omega
-        have h := congr_fun h2 ⟨l.1 - (a + 2), by omega⟩
+      · have hgt : a + 2 ≤ l.val := by omega
+        have h := congr_fun h2 ⟨l.val - (a + 2), by omega⟩
         convert h using 2 <;> exact Fin.ext (by simp; omega)
     · intro h
       refine ⟨funext fun j ↦ h _ ?_, funext fun j ↦ h _ ?_⟩
@@ -497,16 +497,16 @@ theorem rightTrace_jwProj_val {k j : ℕ} (hj : j ≤ k + 1) :
 /-- The categorical right trace of `jwProj k j.1` equals the positive quantum dimension
 `sl2QDim k j` for every weight `j : sl2Alcove k`. -/
 theorem rightTrace_jwProj (k : ℕ) (j : sl2Alcove k) :
-    TauCeti.rightTrace (jwProj k j.1) = (sl2QDim k j : ℂ) • 𝟙 (𝟙_ (SpinTL (sl2A k))) := by
-  rw [hom_unit_eq_smul_id (TauCeti.rightTrace (jwProj k j.1)),
+    TauCeti.rightTrace (jwProj k j.val) = (sl2QDim k j : ℂ) • 𝟙 (𝟙_ (SpinTL (sl2A k))) := by
+  rw [hom_unit_eq_smul_id (TauCeti.rightTrace (jwProj k j.val)),
     rightTrace_jwProj_val (by omega), sign_mul_qInt_eq_sl2QDim]
 
 /-- For every weight `j : sl2Alcove k`, `jwProj k j.1` is NOT negligible. -/
 theorem jwProj_not_mem_negligible (k : ℕ) (j : sl2Alcove k) :
-    jwProj k j.1 ∉ (negligibleIdeal (sl2A k)).hom _ _ := by
+    jwProj k j.val ∉ (negligibleIdeal (sl2A k)).hom _ _ := by
   intro hmem
-  have h0 : TauCeti.rightTrace (jwProj k j.1 ≫ 𝟙 (of (sl2A k) j.1)) = 0 :=
-    (mem_negligibleIdeal_hom.mp hmem) (𝟙 (of (sl2A k) j.1))
+  have h0 : TauCeti.rightTrace (jwProj k j.val ≫ 𝟙 (of (sl2A k) j.val)) = 0 :=
+    (mem_negligibleIdeal_hom.mp hmem) (𝟙 (of (sl2A k) j.val))
   rw [Category.comp_id, rightTrace_jwProj] at h0
   have hv := congrArg
     (fun f : 𝟙_ (SpinTL (sl2A k)) ⟶ 𝟙_ (SpinTL (sl2A k)) ↦
@@ -909,13 +909,14 @@ theorem twist_comp_jwProj_pow (k : ℕ) :
 /-- On every alcove weight `j : sl2Alcove k`, the balanced twist acts on `jwProj k j.1` by the
 Kac--Peterson ribbon twist `sl2Twist k j`. -/
 theorem jwProj_comp_twist (k : ℕ) (j : sl2Alcove k) :
-    jwProj k j.1 ≫
-        (TauCeti.balancedOfBraidedPivotal (SpinTL (sl2A k))).twist.hom.app (of (sl2A k) j.1) =
-      sl2Twist k j • jwProj k j.1 := by
+    jwProj k j.val ≫
+        (TauCeti.balancedOfBraidedPivotal (SpinTL (sl2A k))).twist.hom.app (of (sl2A k) j.val) =
+      sl2Twist k j • jwProj k j.val := by
   have hnat :=
-    (TauCeti.balancedOfBraidedPivotal (SpinTL (sl2A k))).twist.hom.naturality (jwProj k j.1)
+    (TauCeti.balancedOfBraidedPivotal (SpinTL (sl2A k))).twist.hom.naturality (jwProj k j.val)
   simp only [Functor.id_obj, Functor.id_map] at hnat
-  rw [hnat, twist_comp_jwProj_pow k j.1 (by omega), sl2Twist_def, sl2A_coe, ← Complex.exp_nat_mul]
+  rw [hnat, twist_comp_jwProj_pow k j.val
+      (by omega), sl2Twist_def, sl2A_coe, ← Complex.exp_natCast_mul]
   congr 2
   push_cast
   ring
@@ -1141,18 +1142,18 @@ noncomputable instance instMonoidalToSl2TL (k : ℕ) : (toSl2TL k).Monoidal :=
 
 /-- The simple Jones--Wenzl object `jwObj k hk j` in `Sl2TL k` attached to `j : sl2Alcove k`. -/
 @[expose] noncomputable def jwObj (k : ℕ) (_hk : 1 ≤ k) (j : sl2Alcove k) : Sl2TL k where
-  X := (toSl2Mat k).obj (SpinTL.of (SpinTL.sl2A k) j.1)
-  p := (toSl2Mat k).map (SpinTL.jwProj k j.1)
+  X := (toSl2Mat k).obj (SpinTL.of (SpinTL.sl2A k) j.val)
+  p := (toSl2Mat k).map (SpinTL.jwProj k j.val)
   idem := by
     rw [← Functor.map_comp, SpinTL.jwProj_idem (by omega)]
 
 @[simp]
 lemma jwObj_X (k : ℕ) (hk : 1 ≤ k) (j : sl2Alcove k) :
-    (jwObj k hk j).X = (toSl2Mat k).obj (SpinTL.of (SpinTL.sl2A k) j.1) := rfl
+    (jwObj k hk j).X = (toSl2Mat k).obj (SpinTL.of (SpinTL.sl2A k) j.val) := rfl
 
 @[simp]
 lemma jwObj_p (k : ℕ) (hk : 1 ≤ k) (j : sl2Alcove k) :
-    (jwObj k hk j).p = (toSl2Mat k).map (SpinTL.jwProj k j.1) := rfl
+    (jwObj k hk j).p = (toSl2Mat k).map (SpinTL.jwProj k j.val) := rfl
 
 private lemma toSl2Mat_map_surjective (k : ℕ) {X Y : SpinTL (SpinTL.sl2A k)}
     (f : (toSl2Mat k).obj X ⟶ (toSl2Mat k).obj Y) :
@@ -1188,7 +1189,7 @@ theorem hom_jwObj_eq_smul_id {k : ℕ} (hk : 1 ≤ k) (i : sl2Alcove k)
   apply Karoubi.hom_ext
   have hcomm : (jwObj k hk i).p ≫ f.f ≫ (jwObj k hk i).p = f.f := by
     rw [Karoubi.comp_p, Karoubi.p_comp]
-  change f.f = c • (toSl2Mat k).map (SpinTL.jwProj k i.1)
+  change f.f = c • (toSl2Mat k).map (SpinTL.jwProj k i.val)
   dsimp only [jwObj] at hcomm
   rw [← hcomm, ← hg, ← Functor.map_comp, ← Functor.map_comp, hc, Functor.map_smul]
 
@@ -1198,11 +1199,11 @@ theorem id_jwObj_ne_zero {k : ℕ} (hk : 1 ≤ k) (i : sl2Alcove k) : 𝟙 (jwOb
   have hf :
       (Mat_.embedding (Sl2Quot k)).map
         ((TauCeti.toMonoidalQuotient (SpinTL.negligibleIdeal (SpinTL.sl2A k))).map
-          (SpinTL.jwProj k i.1)) = 0 := congrArg Karoubi.Hom.f h0
+          (SpinTL.jwProj k i.val)) = 0 := congrArg Karoubi.Hom.f h0
   rw [← (Mat_.embedding (Sl2Quot k)).map_zero] at hf
   have hq :
       (TauCeti.toMonoidalQuotient (SpinTL.negligibleIdeal (SpinTL.sl2A k))).map
-        (SpinTL.jwProj k i.1) = 0 := (Mat_.embedding (Sl2Quot k)).map_injective hf
+        (SpinTL.jwProj k i.val) = 0 := (Mat_.embedding (Sl2Quot k)).map_injective hf
   exact SpinTL.jwProj_not_mem_negligible k i
     (((SpinTL.negligibleIdeal (SpinTL.sl2A k)).toMorphismIdeal.quotientFunctor_map_eq_zero_iff).1
       hq)
@@ -1227,15 +1228,15 @@ theorem quantumDim_jwObj {k : ℕ} (hk : 1 ≤ k) (j : sl2Alcove k) :
   funext u v
   change (TauCeti.rightTrace ((Mat_.embedding (Sl2Quot k)).map
     ((TauCeti.toMonoidalQuotient (SpinTL.negligibleIdeal (SpinTL.sl2A k))).map
-      (SpinTL.jwProj k j.1)))) u v = _
+      (SpinTL.jwProj k j.val)))) u v = _
   rw [Mat_.rightTrace_apply]
   change ∑ i : PUnit, TauCeti.rightTrace (((Mat_.embedding (Sl2Quot k)).map
     ((TauCeti.toMonoidalQuotient (SpinTL.negligibleIdeal (SpinTL.sl2A k))).map
-      (SpinTL.jwProj k j.1))) i i) = _
+      (SpinTL.jwProj k j.val))) i i) = _
   rw [Fintype.sum_unique]
   change TauCeti.rightTrace
     ((TauCeti.toMonoidalQuotient (SpinTL.negligibleIdeal (SpinTL.sl2A k))).map
-      (SpinTL.jwProj k j.1)) = _
+      (SpinTL.jwProj k j.val)) = _
   rw [PaperLib.CategoryTheory.MonoidalQuotient.rightTrace_toMonoidalQuotient_map,
     SpinTL.rightTrace_jwProj, Functor.map_smul, Functor.map_id]
   change (sl2QDim k j : ℂ) • 𝟙 (𝟙_ (Sl2Quot k)) =
@@ -1251,16 +1252,16 @@ theorem twist_jwObj {k : ℕ} (hk : 1 ≤ k) (j : sl2Alcove k) :
   apply Karoubi.hom_ext
   dsimp only [Functor.id_obj]
   rw [Karoubi.balancedOfBraidedPivotal_twist_hom_app_f]
-  change (toSl2Mat k).map (SpinTL.jwProj k j.1) ≫
+  change (toSl2Mat k).map (SpinTL.jwProj k j.val) ≫
       (TauCeti.balancedOfBraidedPivotal (Sl2Mat k)).twist.hom.app
         ((Mat_.embedding (Sl2Quot k)).obj
           ((TauCeti.toMonoidalQuotient (SpinTL.negligibleIdeal (SpinTL.sl2A k))).obj
-            (SpinTL.of (SpinTL.sl2A k) j.1))) = _
+            (SpinTL.of (SpinTL.sl2A k) j.val))) = _
   rw [← Mat_.embedding_map_twist, ← TauCeti.MonoidalQuotient.toMonoidalQuotient_map_twist]
-  change (toSl2Mat k).map (SpinTL.jwProj k j.1) ≫
+  change (toSl2Mat k).map (SpinTL.jwProj k j.val) ≫
       (toSl2Mat k).map
         ((TauCeti.balancedOfBraidedPivotal (SpinTL (SpinTL.sl2A k))).twist.hom.app
-          (SpinTL.of (SpinTL.sl2A k) j.1)) = _
+          (SpinTL.of (SpinTL.sl2A k) j.val)) = _
   dsimp only [Functor.id_obj]
   rw [← Functor.map_comp, SpinTL.jwProj_comp_twist, Functor.map_smul]
   rfl

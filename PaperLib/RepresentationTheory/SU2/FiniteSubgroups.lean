@@ -57,7 +57,7 @@ private abbrev conjG (Γ : Subgroup UQ) (u : UQ) := Γ.map (MulAut.conj u).toMon
 private abbrev anti := unitSphereAntipode
 
 private lemma unitary_normSq (q : UQ) : normSq (q : ℍ[ℝ]) = 1 :=
-  (mem_unitary_iff_normSq_eq_one _).mp q.2
+  (mem_unitary_iff_normSq_eq_one _).mp q.property
 
 private lemma unitary_conj_val (u q : UQ) :
     ((u * q * u⁻¹ : UQ) : ℍ[ℝ]) = (u : ℍ[ℝ]) * (q : ℍ[ℝ]) * star (u : ℍ[ℝ]) := by
@@ -173,17 +173,17 @@ private lemma card_sylow_of_dvd {G : Type*} [Group G] [Finite G] {p k m : ℕ} [
   rw [Sylow.card_eq_multiplicity]
   congr 1
   rw [hc, Nat.factorization_mul (pow_ne_zero _ hp.ne_zero)
-    (fun (h0 : m = 0) ↦ hm (h0 ▸ dvd_zero p)), Finsupp.add_apply, hp.factorization_pow,
+    (fun (h0 : m = 0) ↦ hm (h0 ▸ dvd_zero p)), add_apply, hp.factorization_pow,
     Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hm, add_zero]
 
 private lemma fixed_poles_of_mem_map {Γ : Subgroup UQ} {h : rotH Γ} (hh : h ≠ 1) :
     ∃ N : S2, ∀ q : S2, (h • q : S2) = q ↔ q = N ∨ q = anti N := by
-  obtain ⟨u, _, hu⟩ := h.2
+  obtain ⟨u, _, hu⟩ := h.property
   obtain ⟨N, hN⟩ := exists_fixed_poles_unitSphereRotHom (q := u)
     (fun h1 ↦ hh (Subtype.ext (by rw [← hu, h1, map_one]; rfl)))
     (fun hm1 ↦ hh (Subtype.ext (by
       rw [← hu, hm1]; exact MonoidHom.mem_ker.mp (mem_ker_unitSphereRotHom.mpr (.inr rfl)))))
-  exact ⟨N, fun q ↦ by change h.1 q = q ↔ _; rw [← hu]; exact hN q⟩
+  exact ⟨N, fun q ↦ by change h.val q = q ↔ _; rw [← hu]; exact hN q⟩
 
 private lemma finite_map {G H : Type*} [Group G] [Group H] (f : G →* H) (K : Subgroup G)
     [Finite K] : Finite (K.map f) := Finite.of_surjective _ (f.subgroupMap_surjective K)
@@ -193,8 +193,8 @@ private lemma orderOf_prime_ne1 {G : Type*} [Group G] {p : ℕ} (hp : Nat.Prime 
   (hp.eq_one_or_self_of_dvd _ hd).resolve_left (mt orderOf_eq_one_iff.mp hx1)
 
 private lemma orderOf_sub_prime {G : Type*} [Group G] {K : Subgroup G} {p : ℕ}
-    (hp : Nat.Prime p) (hc : Nat.card K = p) {x : K} (hx : x ≠ 1) : orderOf x.1 = p :=
-  Subgroup.orderOf_mk x.1 x.2 ▸ orderOf_prime_ne1 hp hx (hc ▸ orderOf_dvd_natCard x)
+    (hp : Nat.Prime p) (hc : Nat.card K = p) {x : K} (hx : x ≠ 1) : orderOf x.val = p :=
+  Subgroup.orderOf_mk x.val x.property ▸ orderOf_prime_ne1 hp hx (hc ▸ orderOf_dvd_natCard x)
 
 private lemma exists_pow_lt_zpowers {G : Type*} [Group G] {g x : G} (hp : 0 < orderOf g)
     (hx : x ∈ Subgroup.zpowers g) : ∃ m < orderOf g, g ^ m = x := by
@@ -214,22 +214,22 @@ private lemma pole_orbit_diophantine (Γ : Subgroup UQ) [Finite Γ] :
   have hn_eq : Fintype.card H = n := (Nat.card_eq_fintype_card (α := H)).symm
   let Pset : Set S2 := {q | ∃ h : H, h ≠ 1 ∧ (h • q : S2) = q}
   have hPf : Pset.Finite := (Set.finite_iUnion fun h : {h : H // h ≠ 1} ↦
-      ((Set.finite_singleton (Classical.choose (fixed_poles_of_mem_map h.2))).insert
-        (anti (Classical.choose (fixed_poles_of_mem_map h.2))))).subset fun q ⟨h, hh, hf⟩ ↦
+      ((Set.finite_singleton (Classical.choose (fixed_poles_of_mem_map h.property))).insert
+        (anti (Classical.choose (fixed_poles_of_mem_map h.property))))).subset fun q ⟨h, hh, hf⟩ ↦
     Set.mem_iUnion.mpr ⟨⟨h, hh⟩, (Classical.choose_spec (fixed_poles_of_mem_map hh) q).mp hf |>.elim
       (fun h1 ↦ Set.mem_insert_iff.mpr (.inr h1)) (fun h2 ↦ Set.mem_insert_iff.mpr (.inl h2))⟩
   let _ : Fintype Pset := hPf.fintype
   let instAct : MulAction H Pset :=
-    { smul := fun g q ↦ ⟨g • q.1, let ⟨h, hh, hf⟩ := q.2; ⟨g * h * g⁻¹, fun h1 ↦ hh
+    { smul := fun g q ↦ ⟨g • q.val, let ⟨h, hh, hf⟩ := q.property; ⟨g * h * g⁻¹, fun h1 ↦ hh
         ((MulAut.conj g).injective (by simpa using h1)),
         by rw [mul_smul, mul_smul, inv_smul_smul, hf]⟩⟩
-      one_smul := fun q ↦ Subtype.ext (one_smul H q.1)
-      mul_smul := fun g₁ g₂ q ↦ Subtype.ext (mul_smul g₁ g₂ q.1) }
+      one_smul := fun q ↦ Subtype.ext (one_smul H q.val)
+      mul_smul := fun g₁ g₂ q ↦ Subtype.ext (mul_smul g₁ g₂ q.val) }
   let Ω := MulAction.orbitRel.Quotient H Pset; let _ := Quotient.fintype (MulAction.orbitRel H Pset)
   set s := Fintype.card Ω; let eΩ : Fin s ≃ Ω := (Fintype.equivFin Ω).symm
-  let pP : Fin s → Pset := fun i ↦ (eΩ i).out; let p : Fin s → S2 := fun i ↦ (pP i).1
+  let pP : Fin s → Pset := fun i ↦ (eΩ i).out; let p : Fin s → S2 := fun i ↦ (pP i).val
   have hr2 (i : Fin s) : 2 ≤ Nat.card (stabilizer H (p i)) := by
-    rcases (pP i).2 with ⟨h, hh, hf⟩
+    rcases (pP i).property with ⟨h, hh, hf⟩
     have : Nontrivial (stabilizer H (p i)) := ⟨⟨⟨h, hf⟩, 1, fun h1 ↦ hh (congrArg Subtype.val h1)⟩⟩
     exact Nat.lt_of_le_of_ne Nat.card_pos fun h1 ↦
       not_nontrivial_iff_subsingleton.mpr (Nat.card_eq_one_iff_unique.mp h1.symm).1 this
@@ -243,9 +243,9 @@ private lemma pole_orbit_diophantine (Γ : Subgroup UQ) [Finite Γ] :
     rw [Fintype.card_of_subtype ({⟨N, ⟨h, hh, (hN N).mpr (.inl rfl)⟩⟩,
         ⟨anti N, ⟨h, hh, (hN (anti N)).mpr (.inr rfl)⟩⟩} : Finset Pset) fun x ↦ by
       rw [Finset.mem_insert, Finset.mem_singleton, MulAction.mem_fixedBy]
-      exact ⟨fun hx ↦ Subtype.ext ((hN x.1).mpr
+      exact ⟨fun hx ↦ Subtype.ext ((hN x.val).mpr
           (hx.imp (congrArg Subtype.val) (congrArg Subtype.val))),
-        fun hx ↦ ((hN x.1).mp (congrArg Subtype.val hx)).imp Subtype.ext Subtype.ext⟩]
+        fun hx ↦ ((hN x.val).mp (congrArg Subtype.val hx)).imp Subtype.ext Subtype.ext⟩]
     exact Finset.card_pair fun hEq ↦ unitSphereAntipode_ne N (congrArg Subtype.val hEq)
   have hlhs : ∑ g : H, Fintype.card (fixedBy Pset g) = Fintype.card Pset + 2 * (n - 1) := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : H)), hfx1,
@@ -371,7 +371,7 @@ private lemma exists_conj_dihedral_case (Γ : Subgroup UQ) [Finite Γ] {p : Fin 
           (rw [show u ^ 4 = (u ^ 2) ^ 2 by rw [← pow_mul], h]; ext <;> simp [sq])]
     exact ⟨2, inferInstance, v, le_rfl, hv⟩
   · have ha (h : H) (y : S2) : (h • anti y : S2) = anti (h • y) := by
-      obtain ⟨g, _, hg⟩ := h.2; change h.1 (anti y) = anti (h.1 y)
+      obtain ⟨g, _, hg⟩ := h.property; change h.val (anti y) = anti (h.val y)
       rw [← hg]; exact unitSphereRotHom_antipode g y
     have hsa : stabilizer H (anti (p c)) = stabilizer H (p c) := by
       ext h; change (h • anti (p c) : S2) = anti (p c) ↔ (h • p c : S2) = p c
@@ -379,13 +379,13 @@ private lemma exists_conj_dihedral_case (Γ : Subgroup UQ) [Finite Γ] {p : Fin 
         have := congrArg anti s
         simpa only [unitSphereAntipode_involutive] using this, congrArg anti⟩
     obtain ⟨h₀, hh0⟩ := exists_ne1_card (G := stabilizer H (p c)) hrc
-    obtain ⟨i, g₀, hg₀⟩ := horb (anti (p c)) ⟨h₀.1, fun h1 ↦ hh0 (Subtype.ext h1),
-      by rw [ha, show (h₀.1 • p c : S2) = p c from h₀.2]⟩
+    obtain ⟨i, g₀, hg₀⟩ := horb (anti (p c)) ⟨h₀.val, fun h1 ↦ hh0 (Subtype.ext h1),
+      by rw [ha, show (h₀.val • p c : S2) = p c from h₀.property]⟩
     have hic : i = c := eq_of_fin3_ne hac.symm hbc.symm hab
       (f := fun k ↦ Nat.card (stabilizer H (p k)))
       (by rw [← card_stab_smul g₀ (p i), hg₀, hsa, hra]; omega)
       (by rw [← card_stab_smul g₀ (p i), hg₀, hsa, hrb]; omega)
-    rw [hic] at hg₀; obtain ⟨u₀, hu₀, hu0⟩ := g₀.2
+    rw [hic] at hg₀; obtain ⟨u₀, hu₀, hu0⟩ := g₀.property
     have hpr (g) (hg : g ∈ Γ) : rotSp g (p c) = p c ∨ rotSp g (p c) = anti (p c) := by
       let S := stabilizer H (p c)
       have hq2' : Nat.card (H ⧸ S) = 2 := by
@@ -438,19 +438,19 @@ private lemma exists_conj_tetrahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
     interval_cases k <;> try omega
     exfalso; have hk : Nat.card ψ.ker = 2 := by omega
     obtain ⟨z, hz1⟩ := exists_ne1_card (G := ψ.ker) (by omega)
-    have hzc (g : H) : z.1 * g = g * z.1 := by
-      let w : ψ.ker := ⟨g * z.1 * g⁻¹, (MonoidHom.normal_ker ψ).conj_mem z.1 z.2 g⟩
+    have hzc (g : H) : z.val * g = g * z.val := by
+      let w : ψ.ker := ⟨g * z.val * g⁻¹, (MonoidHom.normal_ker ψ).conj_mem z.val z.property g⟩
       have hw1 : w ≠ 1 := fun h1 ↦ hz1 (Subtype.ext (by
-        rw [show z.1 = g⁻¹ * w.1 * g by dsimp [w]; group]; simp [h1]))
+        rw [show z.val = g⁻¹ * w.val * g by dsimp [w]; group]; simp [h1]))
       have hwz := congrArg Subtype.val ((card2_eq hk 1 z w hz1.symm).resolve_left hw1)
       nth_rw 1 [← hwz]; dsimp [w]; group
     obtain ⟨g₃, _⟩ := exists_prime_orderOf_dvd_card' (G := stabilizer H (p b)) 3 (by rw [hrb])
-    have hg3 : orderOf g₃.1 = 3 := by rwa [← Subgroup.orderOf_mk]
+    have hg3 : orderOf g₃.val = 3 := by rwa [← Subgroup.orderOf_mk]
     have hz2 := orderOf_sub_prime Nat.prime_two hk hz1
-    have h6 : orderOf (z.1 * g₃.1) = 6 := by
+    have h6 : orderOf (z.val * g₃.val) = 6 := by
       simpa [hz2, hg3] using (Commute.orderOf_mul_eq_mul_orderOf_of_coprime
-        (hzc g₃.1) (by rw [hz2, hg3]; decide))
-    rcases hord (z.1 * g₃.1) with h1 | h2 | h3 <;> omega
+        (hzc g₃.val) (by rw [hz2, hg3]; decide))
+    rcases hord (z.val * g₃.val) with h1 | h2 | h3 <;> omega
   have hksq (x : H) (hx : x ∈ ψ.ker) : x ^ 2 = 1 := by
     rcases hord x with h1 | h2 | h3
     · rw [orderOf_eq_one_iff.mp h1, one_pow]
@@ -489,8 +489,8 @@ private lemma exists_conj_octahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : Fi
     rw [Subgroup.index, ← Nat.card_congr (MulAction.orbitEquivQuotientStabilizer H (p c)),
       Nat.card_eq_fintype_card, hn, hrc] at hq
     exact Nat.eq_div_of_mul_eq_left (by decide) hq
-  have hanti (q : S2) : (Finset.univ.filter fun x : Oc ↦ x.1 = q ∨ x.1 = anti q).card ≤ 2 := by
-    have h1 (t : S2) : (Finset.univ.filter fun x : Oc ↦ x.1 = t).card ≤ 1 :=
+  have hanti (q : S2) : (Finset.univ.filter fun x : Oc ↦ x.val = q ∨ x.val = anti q).card ≤ 2 := by
+    have h1 (t : S2) : (Finset.univ.filter fun x : Oc ↦ x.val = t).card ≤ 1 :=
       Finset.card_le_one.mpr fun _ hx _ hy ↦
         Subtype.ext ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm)
     rw [Finset.filter_or]; exact (Finset.card_union_le _ _).trans (by linarith [h1 q, h1 (anti q)])
@@ -500,17 +500,17 @@ private lemma exists_conj_octahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : Fi
     exfalso; have hk8 : Nat.card ψ.ker = 8 := by omega
     have _ : P₂.Normal :=
       (Subgroup.eq_of_le_of_card_ge hleP (by omega)).symm ▸ MonoidHom.normal_ker ψ
-    obtain ⟨q₂, hq1, hq2⟩ : ∃ q₂ : Oc, q₂.1 ≠ p c ∧ q₂.1 ≠ anti (p c) := by
+    obtain ⟨q₂, hq1, hq2⟩ : ∃ q₂ : Oc, q₂.val ≠ p c ∧ q₂.val ≠ anti (p c) := by
       by_contra hall; push Not at hall
       have hsub : (Finset.univ : Finset Oc) ⊆
-          Finset.univ.filter fun x : Oc ↦ x.1 = p c ∨ x.1 = anti (p c) := fun x _ ↦
+          Finset.univ.filter fun x : Oc ↦ x.val = p c ∨ x.val = anti (p c) := fun x _ ↦
         Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          if h1 : x.1 = p c then .inl h1 else .inr (hall x h1)⟩
+          if h1 : x.val = p c then .inl h1 else .inr (hall x h1)⟩
       have := (Finset.card_le_card hsub).trans (hanti (p c))
       rw [Finset.card_univ, hOc] at this; omega
-    let A := stabilizer H (p c); let B := stabilizer H q₂.1
+    let A := stabilizer H (p c); let B := stabilizer H q₂.val
     have hB : Nat.card B = 4 := by
-      rcases q₂.2 with ⟨g, hg⟩; change g • p c = q₂.1 at hg
+      rcases q₂.property with ⟨g, hg⟩; change g • p c = q₂.val at hg
       rw [show B = stabilizer H (g • p c) by rw [hg], card_stab_smul, hrc]
     have hQP (Q : Sylow 2 H) : (Q : Subgroup H) ≤ P₂ := by
       have hleQ := (IsPGroup.of_card (p := 2) (n := 3) hP2).le_sylow_of_normal Q
@@ -520,17 +520,19 @@ private lemma exists_conj_octahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : Fi
     obtain ⟨QB, hQB⟩ := (IsPGroup.of_card (p := 2) (n := 2) hB).exists_le_sylow
     have hdisj {h : H} (hA : h ∈ A) (hB' : h ∈ B) : h = 1 := by
       by_contra hh; obtain ⟨N, hN⟩ := fixed_poles_of_mem_map hh
-      rcases (hN (p c)).mp hA with rfl | hpc <;> rcases (hN q₂.1).mp hB' with hq | hq
+      rcases (hN (p c)).mp hA with rfl | hpc <;> rcases (hN q₂.val).mp hB' with hq | hq
       exacts [hq1 hq, hq2 hq, hq2 (by rw [hq, hpc]; exact (unitSphereAntipode_involutive N).symm),
         hq1 (hq.trans hpc.symm)]
     let pm : A × B → P₂ := fun x ↦
-      ⟨x.1.1 * x.2.1, mul_mem ((hQA.trans (hQP QA)) x.1.2) ((hQB.trans (hQP QB)) x.2.2)⟩
+      ⟨x.1.val * x.2.val,
+        mul_mem ((hQA.trans (hQP QA)) x.1.property) ((hQB.trans (hQP QB)) x.2.property)⟩
     have hinj : Function.Injective pm := fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ heq ↦ by
-      have heq' : a₁.1 * b₁.1 = a₂.1 * b₂.1 := congrArg Subtype.val heq
-      have hm : a₂.1⁻¹ * a₁.1 = b₂.1 * b₁.1⁻¹ := by
-        rw [show a₂.1⁻¹ * a₁.1 = a₂.1⁻¹ * (a₁.1 * b₁.1) * b₁.1⁻¹ by group, heq']; group
+      have heq' : a₁.val * b₁.val = a₂.val * b₂.val := congrArg Subtype.val heq
+      have hm : a₂.val⁻¹ * a₁.val = b₂.val * b₁.val⁻¹ := by
+        rw [show a₂.val⁻¹ * a₁.val = a₂.val⁻¹ * (a₁.val * b₁.val) * b₁.val⁻¹ by group, heq']; group
       have ha : a₁ = a₂ := Subtype.ext (inv_mul_eq_one.mp
-        (hdisj (mul_mem (inv_mem a₂.2) a₁.2) (hm ▸ mul_mem b₂.2 (inv_mem b₁.2)))).symm
+        (hdisj (mul_mem (inv_mem a₂.property) a₁.property)
+          (hm ▸ mul_mem b₂.property (inv_mem b₁.property)))).symm
       subst ha; simp only [inv_mul_cancel] at hm
       exact Prod.ext rfl (Subtype.ext (mul_inv_eq_one.mp hm.symm).symm)
     have hle := Nat.card_le_card_of_injective pm hinj
@@ -568,10 +570,10 @@ private lemma exists_conj_octahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : Fi
       refine (hN (g • N)).mp ?_
       rw [← mul_smul, show x * g = g * (g⁻¹ * x * g) by group, mul_smul, ← hxkeq, hxk]
     have hsub : (Finset.univ : Finset Oc) ⊆
-        Finset.univ.filter fun z : Oc ↦ z.1 = N ∨ z.1 = anti N := fun z _ ↦ by
-      rcases z.2 with ⟨g, hg⟩; rcases hNO with ⟨g₁, hg₁⟩
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (show z.1 = (g * g₁⁻¹) • N by
-        change g • p c = z.1 at hg; change g₁ • p c = N at hg₁
+        Finset.univ.filter fun z : Oc ↦ z.val = N ∨ z.val = anti N := fun z _ ↦ by
+      rcases z.property with ⟨g, hg⟩; rcases hNO with ⟨g₁, hg₁⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (show z.val = (g * g₁⁻¹) • N by
+        change g • p c = z.val at hg; change g₁ • p c = N at hg₁
         rw [mul_smul, ← hg₁, inv_smul_smul, hg]) ▸ hpres (g * g₁⁻¹)⟩
     have := (Finset.card_le_card hsub).trans (hanti N); rw [Finset.card_univ, hOc] at this; omega
   obtain ⟨u, _, hleO⟩ :=
@@ -762,14 +764,14 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
   have sylow2_le_cent (Q : Sylow 2 H) {h : H} (hh : h ∈ (Q : Subgroup H)) :
       (Q : Subgroup H) ≤ centralizer ({h} : Set H) := fun x hx _ hz ↦
     Set.mem_singleton_iff.mp hz ▸ congrArg Subtype.val
-      (comm_of_sq (fun u : Q ↦ Subtype.ext (hSylow_sq Q u.1 u.2)) ⟨h, hh⟩ ⟨x, hx⟩)
+      (comm_of_sq (fun u : Q ↦ Subtype.ext (hSylow_sq Q u.val u.property)) ⟨h, hh⟩ ⟨x, hx⟩)
   have hno_cent {y : H} {p₀ q : ℕ} [Fact (Nat.Prime q)] (hy : orderOf y = p₀)
       (hc : Nat.Coprime p₀ q) (h5 : 5 < p₀ * q) (hq : q ∣ Nat.card (centralizer ({y} : Set H))) :
       False := by
     obtain ⟨x, _⟩ := exists_prime_orderOf_dvd_card' (G := centralizer ({y} : Set H)) q hq
-    have hxo : orderOf x.1 = q := by rwa [← Subgroup.orderOf_mk x.1 x.2]
-    have hp := Commute.orderOf_mul_eq_mul_orderOf_of_coprime (x.2 y rfl) (hy ▸ hxo ▸ hc)
-    rcases hord_set (y * x.1) with h | h | h | h <;> rw [h, hy, hxo] at hp <;> omega
+    have hxo : orderOf x.val = q := by rwa [← Subgroup.orderOf_mk x.val x.property]
+    have hp := Commute.orderOf_mul_eq_mul_orderOf_of_coprime (x.property y rfl) (hy ▸ hxo ▸ hc)
+    rcases hord_set (y * x.val) with h | h | h | h <;> rw [h, hy, hxo] at hp <;> omega
   have hC4 {h : H} (hh1 : h ≠ 1) (hh_sq : h ^ 2 = 1) :
       Nat.card (centralizer ({h} : Set H)) = 4 := by
     let C := centralizer ({h} : Set H)
@@ -803,7 +805,7 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
     have _ : Subsingleton (Sylow 5 H) := Fintype.card_le_one_iff_subsingleton.mp (by omega)
     obtain ⟨P₅⟩ := (inferInstance : Nonempty (Sylow 5 H))
     obtain ⟨y₀, hy₀⟩ := exists_ne1_card (G := P₅) (by rw [hSylow5]; omega)
-    set y := y₀.1; have hy_ord := orderOf_sub_prime (by decide : Nat.Prime 5) (hSylow5 P₅) hy₀
+    set y := y₀.val; have hy_ord := orderOf_sub_prime (by decide : Nat.Prime 5) (hSylow5 P₅) hy₀
     let C := centralizer ({y} : Set H)
     have hC_dvd : Nat.card C ∣ 60 := hn ▸ Subgroup.card_subgroup_dvd_card C
     have hC_le5 : Nat.card C ≤ 5 := (by decide : ∀ k ≤ 60, k ∣ 60 → ¬ 2 ∣ k → ¬ 3 ∣ k → k ≤ 5)
@@ -811,7 +813,7 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
       (hno_cent hy_ord (by decide) (by decide)) (hno_cent hy_ord (by decide) (by decide))
     let f : H ⧸ C → P₅ := Quotient.lift (fun g : H ↦ ⟨g * y * g⁻¹,
       (Subgroup.mem_normalizer_iff.mp (Sylow.smul_eq_iff_mem_normalizer.mp
-        (Subsingleton.elim (g • P₅) P₅)) y).mp y₀.2⟩) fun a b hab ↦ by
+        (Subsingleton.elim (g • P₅) P₅)) y).mp y₀.property⟩) fun a b hab ↦ by
       have hc : y * (a⁻¹ * b) = (a⁻¹ * b) * y := (QuotientGroup.leftRel_apply.mp hab) y rfl
       have heq : a * y * a⁻¹ = b * y * b⁻¹ := by
         rw [show a * y * a⁻¹ = b * ((a⁻¹ * b)⁻¹ * (y * (a⁻¹ * b))) * b⁻¹ by group, hc]; group
@@ -876,7 +878,7 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
     rw [show ΓN.map rotSp = NP.map H.subtype from hΓN_map]
     exact Subgroup.map_mono Subgroup.le_normalizer
   have _ : P₂_ΓN.Normal := ⟨fun x ⟨xH, hxH, hxH_eq⟩ g ↦ by
-    rcases (hΓN_map ▸ g.2 : g.1 ∈ NP.map H.subtype) with ⟨gH, hgH, hgH_eq⟩
+    rcases (hΓN_map ▸ g.property : g.val ∈ NP.map H.subtype) with ⟨gH, hgH, hgH_eq⟩
     exact ⟨gH * xH * gH⁻¹, (Subgroup.mem_normalizer_iff.mp hgH xH).mp hxH, by
       simp only [H] at hxH_eq ⊢; simp only [map_mul, map_inv, hxH_eq, hgH_eq]; rfl⟩⟩
   have hP₂_ΓN_card : Nat.card P₂_ΓN = 4 := by
@@ -885,8 +887,8 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
       Nat.card_congr (Subgroup.equivMapOfInjective _ H.subtype H.subtype_injective).toEquiv.symm,
       hSylow4 P₂]
   have hP₂_ΓN_sq (x : rotH ΓN) (hx : x ∈ P₂_ΓN) : x ^ 2 = 1 := by
-    rcases hx with ⟨xH, hxH, hxH_eq⟩; apply Subtype.ext; change x.1 ^ 2 = 1
-    rw [show x.1 = H.subtype xH from hxH_eq.symm, ← map_pow, hSylow_sq P₂ xH hxH, map_one]
+    rcases hx with ⟨xH, hxH, hxH_eq⟩; apply Subtype.ext; change x.val ^ 2 = 1
+    rw [show x.val = H.subtype xH from hxH_eq.symm, ← map_pow, hSylow_sq P₂ xH hxH, map_one]
   obtain ⟨u₁, hQ_M, hM_O⟩ :=
     exists_conj_le_binaryOctahedral_of_normal_kleinFour ΓN hm1_ΓN P₂_ΓN hP₂_ΓN_card hP₂_ΓN_sq
   let M := conjG ΓN u₁; let Γ₁ := conjG Γ u₁
@@ -939,32 +941,32 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
       rw [show (v₀ * u₁⁻¹) * (u₁ * x * u₁⁻¹) * (v₀ * u₁⁻¹)⁻¹ = v₀ * x * v₀⁻¹ by group, ← hv₀]
       exact Subgroup.mem_map_of_mem _ ⟨xH, hfixN, rfl⟩
   obtain ⟨g₀, hg₀_ord⟩ := exists_prime_orderOf_dvd_card' (G := Γ₁) 5 (by rw [hΓ₁_card]; decide)
-  have hg₀_ord_u : orderOf g₀.1 = 5 := by rwa [← Subgroup.orderOf_mk]
+  have hg₀_ord_u : orderOf g₀.val = 5 := by rwa [← Subgroup.orderOf_mk]
   obtain ⟨g, hg_mem, hg_re⟩ : ∃ g ∈ Γ₁, (g : ℍ[ℝ]).re = (Real.sqrt 5 - 1) / 4 := by
-    obtain ⟨d, hd_set, v, hv⟩ := hmem_cyclic g₀.1 g₀.2
+    obtain ⟨d, hd_set, v, hv⟩ := hmem_cyclic g₀.val g₀.property
     have hd5 : d = 5 := by
       have hd_pos : 0 < 2 * d := by rcases hd_set with rfl | rfl | rfl | rfl <;> omega
-      have hv' : v * g₀.1 * v⁻¹ ∈ cycU (2 * d) := by simpa using hv
-      have hord_c : orderOf (⟨v * g₀.1 * v⁻¹, hv'⟩ : cycU (2 * d)) = 5 := by
-        rw [Subgroup.orderOf_mk, show v * g₀.1 * v⁻¹ = MulAut.conj v g₀.1 by rfl,
+      have hv' : v * g₀.val * v⁻¹ ∈ cycU (2 * d) := by simpa using hv
+      have hord_c : orderOf (⟨v * g₀.val * v⁻¹, hv'⟩ : cycU (2 * d)) = 5 := by
+        rw [Subgroup.orderOf_mk, show v * g₀.val * v⁻¹ = MulAut.conj v g₀.val by rfl,
           MulEquiv.orderOf_eq, hg₀_ord_u]
       have hle := natCard_cyclicUnitarySubgroup hd_pos ▸ hord_c ▸
-        orderOf_dvd_natCard (⟨v * g₀.1 * v⁻¹, hv'⟩ : cycU (2 * d))
+        orderOf_dvd_natCard (⟨v * g₀.val * v⁻¹, hv'⟩ : cycU (2 * d))
       rcases hd_set with rfl | rfl | rfl | rfl <;> omega
     subst hd5; have hord10 := orderOf_cyclicUnitaryGenerator (by omega : 0 < 10)
     rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at hv
-    change v * g₀.1 * v⁻¹ ∈ cycU 10 at hv
+    change v * g₀.val * v⁻¹ ∈ cycU 10 at hv
     rw [show cycU 10 = Subgroup.zpowers (cycG 10) from cyclicUnitarySubgroup_def 10] at hv
     obtain ⟨m, hm_lt, hpow⟩ := exists_pow_lt_zpowers (by rw [hord10]; decide) hv
-    rw [hord10] at hm_lt; change cycG 10 ^ m = v * g₀.1 * v⁻¹ at hpow
+    rw [hord10] at hm_lt; change cycG 10 ^ m = v * g₀.val * v⁻¹ at hpow
     have hpow2 (t : ℕ) :
-        ((g₀.1 ^ t : UQ) : ℍ[ℝ]).re = Real.cos (((t * m : ℕ) : ℝ) * (Real.pi / 5)) := by
-      rw [← re_conj_unitary v (g₀.1 ^ t),
-        show v * g₀.1 ^ t * v⁻¹ = (v * g₀.1 * v⁻¹) ^ t from conj_pow.symm, ← hpow, ← pow_mul,
+        ((g₀.val ^ t : UQ) : ℍ[ℝ]).re = Real.cos (((t * m : ℕ) : ℝ) * (Real.pi / 5)) := by
+      rw [← re_conj_unitary v (g₀.val ^ t),
+        show v * g₀.val ^ t * v⁻¹ = (v * g₀.val * v⁻¹) ^ t from conj_pow.symm, ← hpow, ← pow_mul,
         mul_comm m t, re_cyclicUnitaryGenerator_pow]; congr 1; push_cast; ring
     have hm_ne0 : m ≠ 0 := fun h0 ↦ by
       rw [h0, pow_zero] at hpow
-      have h1 : g₀.1 = 1 :=
+      have h1 : g₀.val = 1 :=
         (MulAut.conj v).injective (by rw [map_one]; exact hpow.symm)
       rw [h1, orderOf_one] at hg₀_ord_u; omega
     have hm_even : 2 ∣ m := by
@@ -976,7 +978,7 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
     have hcos (k : ℕ) (θ : ℝ) (h1 : ((k * m : ℕ) : ℝ) * (Real.pi / 5) = θ)
         (h2 : Real.cos θ = (Real.sqrt 5 - 1) / 4) :
         ∃ g ∈ Γ₁, (g : ℍ[ℝ]).re = (Real.sqrt 5 - 1) / 4 :=
-      ⟨g₀.1 ^ k, pow_mem g₀.2 k, by rw [hpow2 k, h1, h2]⟩
+      ⟨g₀.val ^ k, pow_mem g₀.property k, by rw [hpow2 k, h1, h2]⟩
     rcases (by omega : t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4) with rfl | rfl | rfl | rfl
     exacts [hcos 1 (2 * Real.pi / 5) (by rw [hm_eq]; push_cast; ring) cos_two_pi_div_five,
       hcos 3 (2 * Real.pi / 5 + 2 * Real.pi) (by rw [hm_eq]; push_cast; ring)
@@ -1012,7 +1014,7 @@ private lemma exists_conj_icosahedral_case (Γ : Subgroup UQ) [Finite Γ] {p : F
     rwa [hwg] at this
   have hI_le_Γ₂ : Ist ≤ Γ₂ := fun x hx ↦ by
     obtain ⟨t, ht, k, rfl⟩ := mem_binaryIcosahedralSubgroup_iff.mp hx
-    exact mul_mem (hT_le_Γ₂ ht) (pow_mem hico_mem k.1)
+    exact mul_mem (hT_le_Γ₂ ht) (pow_mem hico_mem k.val)
   have _ : Finite Γ₂ := hΓ₂_eq ▸ finite_map _ Γ
   exact ⟨w * u₁, (hΓ₂_eq ▸ Subgroup.eq_of_le_of_card_ge hI_le_Γ₂
     (by rw [hΓ₂_eq, card_map_conj Γ (w * u₁), hΓ_card, natCard_binaryIcosahedralSubgroup])).symm⟩
@@ -1163,7 +1165,7 @@ theorem eq_bot_or_exists_conj_finiteSubgroup_specialUnitaryGroup
         Quaternion.binaryIcosahedralSubgroup.map
           Quaternion.unitaryEquivSpecialUnitaryGroup.toMonoidHom := by
   let e := Quaternion.unitaryEquivSpecialUnitaryGroup; let Γ := G.comap e.toMonoidHom
-  have _ : Finite Γ := Finite.of_injective (fun x : Γ ↦ (⟨e x.1, x.2⟩ : G))
+  have _ : Finite Γ := Finite.of_injective (fun x : Γ ↦ (⟨e x.val, x.property⟩ : G))
     fun _ _ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h))
   have hG : G = Γ.map e.toMonoidHom :=
     (Subgroup.map_comap_eq_self fun g _ ↦ ⟨e.symm g, e.apply_symm_apply g⟩).symm

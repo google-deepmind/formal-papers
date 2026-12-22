@@ -4,10 +4,18 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.PDE.HeatKernel.Derivatives
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.MeasureTheory.Integral.Prod
@@ -878,8 +886,8 @@ theorem convolutionLp_eq_fourierMultiplierCLM {Z : Type*} [NormedAddCommGroup Z]
         (φ.toLp 2) : Z → ℂ) =ᵐ[volume]
         (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ⇑φ) := by
       have := convolutionLp_ae_eq_convolution (F := ℂ) (p := 2) ENNReal.ofNat_ne_top hk
-        (φ.memLp 2)
-      simpa [SchwartzMap.toLp] using this
+        (φ.memLp 2 two_ne_zero)
+      simpa [SchwartzMap.toLp_of_ne_zero φ two_ne_zero] using this
     have hconv_eq : (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ⇑φ) =
         ((fun z => (k z : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, volume] ⇑φ) := by
       ext x
@@ -896,7 +904,7 @@ theorem convolutionLp_eq_fourierMultiplierCLM {Z : Type*} [NormedAddCommGroup Z]
     apply Lp.ext
     filter_upwards [hconv_L1.coeFn_fourier_toLp hconv_L2,
       Lp.coeFn_lpSMul (r := 2) m (𝓕 (φ.toLp 2)), hm,
-      (𝓕 φ).coeFn_toLp 2 volume] with ξ h1 h2 h3 h4
+      (𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume] with ξ h1 h2 h3 h4
     have hkC : Integrable (fun z : Z => (k z : ℂ)) (volume : Measure Z) :=
       Complex.ofRealCLM.integrable_comp hk
     rw [SchwartzMap.toLp_fourier_eq] at h2 ⊢

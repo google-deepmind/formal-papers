@@ -43,6 +43,13 @@ if and only if its monoid is commutative).
   `CategoryTheory.Monad.isCommutative_writerRightStrength_nat`,
   `CategoryTheory.Monad.not_isCommutative_writerRightStrength_freeMonoid_bool`: concrete
   `[Nontrivial]` commutative and non-commutative strong monad witnesses.
+
+## References
+
+* Guido Boccali, Andrea Laretto, Fosco Loregian, Stefano Luneia, *Bicategories of Automata,
+  Automata in Bicategories*, arXiv:2303.03865 (2023) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2303.03865):
+  https://github.com/iwilare/agda-categories/blob/mealy/src.
 -/
 
 @[expose] public section

@@ -51,6 +51,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   ISBN `3-88538-006-4`, MR1039321, Zbl `0684.54001`.
 - S. Willard, *General Topology*, Dover Publications, Mineola, NY, 2004 (reprint of the 1970
   original), ISBN `0-486-43479-6`, Zbl `1052.54001`.
+* Marek Balcerzak, Ľubica Holá, Olena Karlova, Piotr Szuca, *Borel 1 type mappings and the
+  respective equi-families*, arXiv:2512.15912 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -105,7 +107,7 @@ private lemma exists_sorgenfrey_baire_step {F U : Set SorgenfreyLine} (hUo : IsO
   have hIco_ne : ((Subtype.val : F → SorgenfreyLine) ⁻¹' Set.Ico a b).Nonempty :=
     ⟨⟨a, haF⟩, Set.left_mem_Ico.mpr hab⟩
   obtain ⟨⟨y, hyF⟩, hyIco, hyU⟩ :=
-    hUd.inter_open_nonempty _ ((isOpen_Ico a b).preimage continuous_subtype_val) hIco_ne
+    hUd.inter_open_nonempty _ ((isOpen_Ico a b).preimage continuous_subtypeVal) hIco_ne
   obtain ⟨b₁, hyb₁, hsubU⟩ :=
     isOpen_iff_forall_exists_Ico.mp (hUo.inter (isOpen_Ico a b)) y ⟨hyU, hyIco⟩
   obtain ⟨mid_b, hymid_b, hmid_b_lt⟩ := exists_between_sorgenfrey (Set.mem_Ico.mp hyIco).2
@@ -163,20 +165,21 @@ instance instIsHereditarilyBaireSpace : IsHereditarilyBaireSpace SorgenfreyLine 
   have h0_ex := exists_sorgenfrey_baire_step (hU₀o 0) (hU₀d 0) 0 hx₀F hx₀b
   let st0 : Step := ⟨(h0_ex.choose, h0_ex.choose_spec.choose),
     h0_ex.choose_spec.choose_spec.1, h0_ex.choose_spec.choose_spec.2.2.1⟩
-  have hst0_spec : x₀ ≤ st0.1.1 ∧ st0.1.2 < b_init ∧
-      st0.1.2.toReal - st0.1.1.toReal ≤ 1 / (((0 : ℕ) : ℝ) + 2) ∧
-      Set.Ico st0.1.1 st0.1.2 ⊆ U₀ 0 ∧
-      (st0.1.2 ∈ F ∨ Set.Ico st0.1.1 st0.1.2 ∩ F = {st0.1.1}) := by
+  have hst0_spec : x₀ ≤ st0.val.1 ∧ st0.val.2 < b_init ∧
+      st0.val.2.toReal - st0.val.1.toReal ≤ 1 / (((0 : ℕ) : ℝ) + 2) ∧
+      Set.Ico st0.val.1 st0.val.2 ⊆ U₀ 0 ∧
+      (st0.val.2 ∈ F ∨ Set.Ico st0.val.1 st0.val.2 ∩ F = {st0.val.1}) := by
     rcases h0_ex.choose_spec.choose_spec with ⟨_, h1, _, h2, h3, h4, h5⟩
     exact ⟨h1, h2, h3, h4, h5⟩
   let seq : ℕ → Step := Nat.rec st0 fun n prev ↦
-    let h := exists_sorgenfrey_baire_step (hU₀o (n + 1)) (hU₀d (n + 1)) (n + 1) prev.2.1 prev.2.2
+    let h := exists_sorgenfrey_baire_step (hU₀o (n + 1)) (hU₀d (n + 1)) (n +
+        1) prev.property.1 prev.property.2
     ⟨(h.choose, h.choose_spec.choose),
       h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2.2.1⟩
-  let a : ℕ → SorgenfreyLine := fun n ↦ (seq n).1.1
-  let b : ℕ → SorgenfreyLine := fun n ↦ (seq n).1.2
-  have haF (n : ℕ) : a n ∈ F := (seq n).2.1
-  have hab (n : ℕ) : a n < b n := (seq n).2.2
+  let a : ℕ → SorgenfreyLine := fun n ↦ (seq n).val.1
+  let b : ℕ → SorgenfreyLine := fun n ↦ (seq n).val.2
+  have haF (n : ℕ) : a n ∈ F := (seq n).property.1
+  have hab (n : ℕ) : a n < b n := (seq n).property.2
   have hsucc_spec (n : ℕ) : a n ≤ a (n + 1) ∧ b (n + 1) < b n ∧
       (b (n + 1)).toReal - (a (n + 1)).toReal ≤ 1 / (((n + 1 : ℕ) : ℝ) + 2) ∧
       Set.Ico (a (n + 1)) (b (n + 1)) ⊆ U₀ (n + 1) ∧

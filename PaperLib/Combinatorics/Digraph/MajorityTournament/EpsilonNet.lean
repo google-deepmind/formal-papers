@@ -54,6 +54,8 @@ $\varepsilon$-net theorem** unconditionally under standard Lean axioms using pur
   https://doi.org/10.1007/978-1-4613-0039-7.
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley (2008),
   https://doi.org/10.1002/9780470277331.
+* Jiangdong Ai, Xiangjie Yi, *The maximum domination number of $k$-majority tournaments*,
+  arXiv:2607.23148 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -303,7 +305,7 @@ private lemma card_flipSample_good_le {V : Type*} [DecidableEq V] (𝒜h : Finse
   have hcompat_real : ∀ R : Finset V, (m : ℝ) * ε / 2 ≤ (#(diffIdx R) : ℝ) →
       (#(compatSigns R) : ℝ) ≤ (2 : ℝ) ^ m * (2 : ℝ) ^ (-((m : ℝ) * ε / 2)) := by
     intro R hR
-    let restr : (Fin m → Bool) → {i : Fin m // i ∉ diffIdx R} → Bool := fun σ i ↦ σ i.1
+    let restr : (Fin m → Bool) → {i : Fin m // i ∉ diffIdx R} → Bool := fun σ i ↦ σ i.val
     have hinj : Set.InjOn restr (compatSigns R) := fun σ₁ h₁ σ₂ h₂ hrest ↦ by
       rw [mem_coe, mem_filter] at h₁ h₂; ext i
       by_cases hi : i ∈ diffIdx R
@@ -475,7 +477,7 @@ theorem exists_isEpsilonNet_card_le_of_bound {V : Type*} [DecidableEq V]
   let U₀ : Finset V := p.weights.support
   let p₀ : Convexity.StdSimplex ℝ ↥U₀ :=
     { weights := p.weights.subtypeDomain (· ∈ U₀)
-      nonneg := fun u ↦ p.weights_nonneg u.1
+      nonneg := fun u ↦ p.weights_nonneg u.val
       total := by
         rw [Finsupp.sum_fintype _ _ (by simp)]
         simp only [Finsupp.subtypeDomain_apply]
@@ -490,7 +492,7 @@ theorem exists_isEpsilonNet_card_le_of_bound {V : Type*} [DecidableEq V]
     by_cases hne : 𝒜₀.Nonempty
     · obtain ⟨S, hScard, hS⟩ := exists_shatters_card_eq_vcDim hne
       have hshat : 𝒜.Shatters (S.image Subtype.val) := fun T hT ↦ by
-        let T₀ : Finset ↥U₀ := S.filter fun u ↦ u.1 ∈ T
+        let T₀ : Finset ↥U₀ := S.filter fun u ↦ u.val ∈ T
         have hT₀ : T₀ ⊆ S := filter_subset _ S
         obtain ⟨B, hB, hSB⟩ := hS hT₀
         obtain ⟨A, hA, rfl⟩ := mem_image.mp hB
@@ -513,7 +515,7 @@ theorem exists_isEpsilonNet_card_le_of_bound {V : Type*} [DecidableEq V]
   refine ⟨H₀.image Subtype.val, card_image_le.trans hH₀card, fun A hA hμ ↦ ?_⟩
   obtain ⟨u, hu⟩ := hH₀net (toSub A) (mem_image_of_mem toSub hA) ((hsum_sub A).symm ▸ hμ)
   rw [mem_inter, mem_subtype] at hu
-  exact ⟨u.1, mem_inter.mpr ⟨hu.1, mem_image_of_mem Subtype.val hu.2⟩⟩
+  exact ⟨u.val, mem_inter.mpr ⟨hu.1, mem_image_of_mem Subtype.val hu.2⟩⟩
 
 /-- **Haussler–Welzl $\varepsilon$-net theorem**: for any finite set family `𝒜` with
 `𝒜.vcDim ≤ d`, probability distribution `p : Convexity.StdSimplex ℝ V`, and `0 < ε ≤ 1`,
@@ -568,7 +570,7 @@ theorem exists_isEpsilonNet_card_le {V : Type*} [DecidableEq V]
     refine (Real.exp_le_exp.mpr
       (show -(32 * Real.log 2 * Real.log t) ≤ -(2 * Real.log t) by linarith)).trans_eq ?_
     rw [Real.exp_neg, show (2 : ℝ) * Real.log t = ((2 : ℕ) : ℝ) * Real.log t by norm_num,
-      Real.exp_nat_mul, Real.exp_log ht_pos]
+      Real.exp_natCast_mul, Real.exp_log ht_pos]
   have hpow2_le : (2 : ℝ) ^ (-((m : ℝ) * ε / 2)) ≤ ((2 : ℝ) ^ (-32 : ℝ) * (t ^ 2)⁻¹) ^ d' := by
     have h2_1 : (2 : ℝ) ^ (-((m : ℝ) * ε / 2)) ≤ (2 : ℝ) ^ (-(32 * (d' : ℝ) * (1 + Real.log t))) :=
       Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2)

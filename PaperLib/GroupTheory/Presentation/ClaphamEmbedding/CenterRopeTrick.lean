@@ -13,7 +13,13 @@ import PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Partrec.List
 import TauCeti.Computability.RE
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Center-Preserving Word-Problem Embeddings via the Center Rope Trick
@@ -114,24 +120,24 @@ private lemma fg_sup {G : Type*} [Group G] {H₁ H₂ : Subgroup G}
       (by rw [← MonoidHom.map_closure, hS₁]; exact ⟨⟨g, hg⟩, Subgroup.mem_top _, rfl⟩), rfl⟩)
     (fun g hg ↦ ⟨i₂ ⟨g, hg⟩, Subgroup.closure_mono Set.subset_union_right
       (by rw [← MonoidHom.map_closure, hS₂]; exact ⟨⟨g, hg⟩, Subgroup.mem_top _, rfl⟩), rfl⟩)
-  obtain ⟨y, hy, heq⟩ := hle x.2; exact (Subtype.ext heq : y = x) ▸ hy
+  obtain ⟨y, hy, heq⟩ := hle x.property; exact (Subtype.ext heq : y = x) ▸ hy
 
 private noncomputable def ropeTwist {K P : Type} [Group K] [Group P]
     (M : Subgroup K) (F : Subgroup P) (ψ : M →* P)
-    (hcomm : ∀ (m : M) (f : F), ψ m * f.1 = f.1 * ψ m) :
+    (hcomm : ∀ (m : M) (f : F), ψ m * f.val = f.val * ψ m) :
     (M.prod F : Subgroup (K × P)) →* K × P where
-  toFun x := (x.1.1, ψ ⟨x.1.1, x.2.1⟩ * x.1.2)
+  toFun x := (x.val.1, ψ ⟨x.val.1, x.property.1⟩ * x.val.2)
   map_one' := Prod.ext rfl (by change ψ 1 * 1 = 1; simp)
   map_mul' x y := Prod.ext rfl <| by
-    change ψ (⟨x.1.1, x.2.1⟩ * ⟨y.1.1, y.2.1⟩) * (x.1.2 * y.1.2) =
-      (ψ ⟨x.1.1, x.2.1⟩ * x.1.2) * (ψ ⟨y.1.1, y.2.1⟩ * y.1.2)
-    rw [map_mul, mul_assoc, ← mul_assoc (ψ ⟨y.1.1, y.2.1⟩),
-      hcomm ⟨y.1.1, y.2.1⟩ ⟨x.1.2, x.2.2⟩]
+    change ψ (⟨x.val.1, x.property.1⟩ * ⟨y.val.1, y.property.1⟩) * (x.val.2 * y.val.2) =
+      (ψ ⟨x.val.1, x.property.1⟩ * x.val.2) * (ψ ⟨y.val.1, y.property.1⟩ * y.val.2)
+    rw [map_mul, mul_assoc, ← mul_assoc (ψ ⟨y.val.1, y.property.1⟩),
+      hcomm ⟨y.val.1, y.property.1⟩ ⟨x.val.2, x.property.2⟩]
     simp only [mul_assoc]
 
 private lemma ropeTwist_injective {K P : Type} [Group K] [Group P]
     (M : Subgroup K) (F : Subgroup P) (ψ : M →* P)
-    (hcomm : ∀ (m : M) (f : F), ψ m * f.1 = f.1 * ψ m) :
+    (hcomm : ∀ (m : M) (f : F), ψ m * f.val = f.val * ψ m) :
     Function.Injective (ropeTwist M F ψ hcomm) := by
   rw [injective_iff_map_eq_one]; rintro ⟨⟨m, f⟩, hm, hf⟩ h
   have hm1 : m = 1 := (Prod.mk.inj h).1; subst hm1
@@ -141,7 +147,7 @@ private lemma prod_hasDecidableMem_twisted {K P : Type} [Group K] [Group P]
     (hWPK : Group.HasSolvableWordProblem K) (hWPP : Group.HasSolvableWordProblem P)
     (M : Subgroup K) [Group.FG M] (hM : Group.HasDecidableMem (M : Set K))
     (F : Subgroup P) (hF : Group.HasDecidableMem (F : Set P))
-    (ψ : M →* P) (hcomm : ∀ (m : M) (f : F), ψ m * f.1 = f.1 * ψ m) :
+    (ψ : M →* P) (hcomm : ∀ (m : M) (f : F), ψ m * f.val = f.val * ψ m) :
     Group.HasDecidableMem ((ropeTwist M F ψ hcomm).range : Set (K × P)) := by
   obtain ⟨nK, φK, hφK, _⟩ := id hWPK; obtain ⟨nP, φP, hφP, _⟩ := id hWPP
   have hM_c := (Group.hasDecidableMem_iff_of_surjective hφK).mp hM
@@ -196,7 +202,7 @@ private lemma exists_centerRopeStep {G Kbig E : Type} [Group G] [Group Kbig] [Gr
     (hM_ker : M ≤ cExp.ker) (F : Subgroup (TripleCentralProduct G)) [Group.FG F]
     (hF_dec : Group.HasDecidableMem (F : Set (TripleCentralProduct G)))
     (hZF : Subgroup.center (TripleCentralProduct G) ≤ F) (ψ : M →* TripleCentralProduct G)
-    (hcomm : ∀ (m : M) (f : F), ψ m * f.1 = f.1 * ψ m) :
+    (hcomm : ∀ (m : M) (f : F), ψ m * f.val = f.val * ψ m) :
     ∃ (E' : Type) (_ : Group E') (ofE : E →* E') (t' : E') (cHom' : E' →* Multiplicative ℤ),
       Function.Injective ofE ∧ Function.Injective (ofE.comp ι₀) ∧
       Group.HasDecidableMem ((ofE.comp ι₀).range : Set E') ∧
@@ -260,8 +266,8 @@ private lemma exists_centerRopeStep {G Kbig E : Type} [Group G] [Group Kbig] [Gr
     have hcx : cHom (x * c₀ * x⁻¹) ≠ 1 := by
       rw [map_mul, map_mul, map_inv, mul_comm (cHom x) (cHom c₀), mul_inv_cancel_right]; exact hc₀
     exact ⟨fun hA ↦ hcx (hcHom_A _ hA), fun hB ↦ hcx (hcHom_B _ hB)⟩⟩
-  have hcHom_rel : ∀ a : A, (1 : Multiplicative ℤ) * cHom a.1 = cHom (e a).1 * 1 :=
-    fun a ↦ by simp [hcHom_A a.1 a.2, hcHom_B (e a).1 (e a).2]
+  have hcHom_rel : ∀ a : A, (1 : Multiplicative ℤ) * cHom a.val = cHom (e a).val * 1 :=
+    fun a ↦ by simp [hcHom_A a.val a.property, hcHom_B (e a).val (e a).property]
   let cHom' : E' →* Multiplicative ℤ := HNNExtension.lift cHom 1 hcHom_rel
   have hcH' : cHom'.comp ofE = cHom :=
     MonoidHom.ext fun x ↦ HNNExtension.lift_of (φ := e) cHom 1 hcHom_rel x
@@ -277,7 +283,7 @@ private lemma exists_centerRopeStep {G Kbig E : Type} [Group G] [Group Kbig] [Gr
       have h1 := HNNExtension.equiv_eq_conj (φ := e) ⟨ι₀ (m, f), ⟨(m, f), ⟨hm, hf⟩, rfl⟩⟩
       rw [he_app m hm f hf] at h1; exact h1.symm,
     fun qE s hrel ↦
-      have hrel' : ∀ a : A, s * qE a.1 = qE (e a).1 * s := by
+      have hrel' : ∀ a : A, s * qE a.val = qE (e a).val * s := by
         rintro ⟨_, ⟨⟨m, f⟩, ⟨hm, hf⟩, rfl⟩⟩; rw [he_app m hm f hf]; exact hrel m hm f hf
       ⟨HNNExtension.lift qE s hrel',
         MonoidHom.ext fun x ↦ HNNExtension.lift_of (φ := e) qE s hrel' x,
@@ -302,7 +308,7 @@ private lemma doubleCopy_map_comm {Kbig P₃ : Type*} [Group Kbig] [Group P₃] 
         fun _ h ↦ (Set.mem_singleton_iff.mp h ▸ (h1 w).symm), rfl⟩)
     (by rintro _ ⟨w, rfl⟩; exact ⟨⟨j₂ w, Subgroup.mem_sup_right ⟨w, rfl⟩⟩,
         fun _ h ↦ (Set.mem_singleton_iff.mp h ▸ (h2 w).symm), rfl⟩)
-  intro m; obtain ⟨m', hm', heq⟩ := hle m.2
+  intro m; obtain ⟨m', hm', heq⟩ := hle m.property
   exact ((Subtype.ext heq.symm : m = m') ▸ hm' f rfl).symm
 
 private lemma conj_eq_of_generators {Q : Type*} [Group Q] {k : ℕ}
@@ -330,13 +336,13 @@ private lemma hnn_rel_of_doubleCopy_and_factor {Kbig G Q P₃ : Type*}
     ∀ (m : Kbig) (hm : m ∈ j₁.range ⊔ j₂.range) (f : P₃) (_hf : f ∈ embF.range),
       s * (qK m * qP₃ f) = (qK m * qP₃ (ψ ⟨m, hm⟩ * f)) * s := by
   let M : Subgroup Kbig := j₁.range ⊔ j₂.range
-  have hM_all : ∀ m : M, s * qK m.1 * s⁻¹ = qK m.1 * qP₃ (ψ m) := by
+  have hM_all : ∀ m : M, s * qK m.val * s⁻¹ = qK m.val * qP₃ (ψ m) := by
     let lhsM : M →* Q := (MulAut.conj s).toMonoidHom.comp (qK.comp M.subtype)
     let rhsM : M →* Q :=
-      { toFun := fun m ↦ qK m.1 * qP₃ (ψ m), map_one' := by simp
+      { toFun := fun m ↦ qK m.val * qP₃ (ψ m), map_one' := by simp
         map_mul' := fun m₁ m₂ ↦ by
           simp only [Subgroup.coe_mul, map_mul, mul_assoc]
-          rw [← mul_assoc (qP₃ (ψ m₁)), (hKP_comm m₂.1 (ψ m₁)).eq.symm, mul_assoc] }
+          rw [← mul_assoc (qP₃ (ψ m₁)), (hKP_comm m₂.val (ψ m₁)).eq.symm, mul_assoc] }
     let u₁ := j₁.codRestrict M (fun w ↦ Subgroup.mem_sup_left ⟨w, rfl⟩)
     let u₂ := j₂.codRestrict M (fun w ↦ Subgroup.mem_sup_right ⟨w, rfl⟩)
     have hle : M ≤ (MonoidHom.eqLocus lhsM rhsM).map M.subtype := sup_le
@@ -344,7 +350,7 @@ private lemma hnn_rel_of_doubleCopy_and_factor {Kbig G Q P₃ : Type*}
           (by ext i; exact hψ₁ i : lhsM.comp u₁ = rhsM.comp u₁) w, rfl⟩)
       (by rintro _ ⟨w, rfl⟩; exact ⟨u₂ w, DFunLike.congr_fun
           (by ext i; exact hψ₂ i : lhsM.comp u₂ = rhsM.comp u₂) w, rfl⟩)
-    intro m; obtain ⟨m', hm', heq⟩ := hle m.2; exact (Subtype.ext heq.symm : m = m') ▸ hm'
+    intro m; obtain ⟨m', hm', heq⟩ := hle m.property; exact (Subtype.ext heq.symm : m = m') ▸ hm'
   have hF_all : ∀ f ∈ embF.range, s * qP₃ f * s⁻¹ = qP₃ f := by
     rintro _ ⟨g, rfl⟩; obtain ⟨w, rfl⟩ := hmkG_surj g
     exact DFunLike.congr_fun (by ext i; exact hF i :

@@ -32,6 +32,11 @@ witnesses.
 - **Witnesses**: `riemannCurvature_euclidean`, `ricciCurvature_euclidean`,
   `flagCurvature_euclidean`, `isConstantFlagCurvatureOn_euclidean`,
   `isConstantSectionalCurvatureRiemannianOn_one`.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *The Funk-Finsler Structure in the
+  Constant Curvature Spaces*, arXiv:2502.16149 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ This module defines Courcelle–Engelfriet–Rozenberg clique-width (`CwExpr`, `
 * `SimpleGraph.linearCliqueWidth_bot_le`, `SimpleGraph.linearCliqueWidth_top_le`,
   `SimpleGraph.two_le_linearCliqueWidth_of_adj`, `SimpleGraph.linearCliqueWidth_of_card_le_two`,
   `SimpleGraph.linearCliqueWidth_compl_le`
+
+## References
+
+* Robert Brignall, Michal Opler, Vincent Vatter, *Linear clique-width and modular
+  decomposition*, arXiv:2602.22089 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,9 +502,9 @@ theorem isWellFormed_run {k : ℕ} (ops : List (LcwOp k)) : (run ops).IsWellForm
 
 /-- Induced simple graph on `Fin s.size` for any valid `LcwState k`. -/
 def toSimpleGraph {k : ℕ} (s : LcwState k) (hs : s.IsWellFormed) : SimpleGraph (Fin s.size) where
-  Adj u v := s.adj u.1 v.1
+  Adj u v := s.adj u.val v.val
   symm.symm _ _ h := hs.1.symm _ _ h
-  loopless.irrefl u h := hs.2.1.irrefl u.1 h
+  loopless.irrefl u h := hs.2.1.irrefl u.val h
 
 end LcwState
 
@@ -510,7 +515,7 @@ def lcwGraph {k : ℕ} (ops : List (LcwOp k)) : SimpleGraph (Fin (LcwState.run o
 
 @[simp] theorem lcwGraph_adj {k : ℕ} (ops : List (LcwOp k))
     (u v : Fin (LcwState.run ops).size) :
-    (lcwGraph ops).Adj u v ↔ (LcwState.run ops).adj u.1 v.1 := Iff.rfl
+    (lcwGraph ops).Adj u v ↔ (LcwState.run ops).adj u.val v.val := Iff.rfl
 
 /-- A simple graph `G` has linear clique-width at most `k` if some `ops : List (LcwOp k)`
 evaluates to a graph isomorphic to `G`. -/
@@ -584,22 +589,22 @@ theorem HasLinearCliqueWidth.mono {V : Type*} {G : SimpleGraph V} {k₁ k₂ : �
   obtain ⟨hsz, hadj, _⟩ := run_mapLabels (Fin.castLE hk) (Fin.castLE_injective hk) ops
   refine ⟨ops.map (LcwOp.mapLabels (Fin.castLE hk) (Fin.castLE_injective hk)),
     ⟨RelIso.trans ?_ iso⟩⟩
-  exact ⟨finCongr hsz, fun {u v} ↦ (hadj u.1 v.1).symm⟩
+  exact ⟨finCongr hsz, fun {u v} ↦ (hadj u.val v.val).symm⟩
 
 private def lcwToCwAux {k : ℕ} (ops : List (LcwOp k)) :
     { e : CwExpr k // ∃ equiv : Fin (LcwState.run ops).size ≃ e.Vertex,
       (∀ u v, (lcwGraph ops).Adj u v ↔ e.graph.Adj (equiv u) (equiv v)) ∧
       (∀ u : Fin (LcwState.run ops).size,
-        (LcwState.run ops).label u.1 = some (e.label (equiv u))) } := by
+        (LcwState.run ops).label u.val = some (e.label (equiv u))) } := by
   suffices h : ∀ (s : LcwState k) (hs : s.IsWellFormed) (e₀ : CwExpr k)
       (eq₀ : Fin s.size ≃ e₀.Vertex)
-      (hadj₀ : ∀ u v : Fin s.size, s.adj u.1 v.1 ↔ e₀.graph.Adj (eq₀ u) (eq₀ v))
-      (hlbl₀ : ∀ u : Fin s.size, s.label u.1 = some (e₀.label (eq₀ u))),
+      (hadj₀ : ∀ u v : Fin s.size, s.adj u.val v.val ↔ e₀.graph.Adj (eq₀ u) (eq₀ v))
+      (hlbl₀ : ∀ u : Fin s.size, s.label u.val = some (e₀.label (eq₀ u))),
       { e : CwExpr k // ∃ eq₁ : Fin (ops.foldl LcwState.step s).size ≃ e.Vertex,
         (∀ u v : Fin (ops.foldl LcwState.step s).size,
-          (ops.foldl LcwState.step s).adj u.1 v.1 ↔ e.graph.Adj (eq₁ u) (eq₁ v)) ∧
+          (ops.foldl LcwState.step s).adj u.val v.val ↔ e.graph.Adj (eq₁ u) (eq₁ v)) ∧
         (∀ u : Fin (ops.foldl LcwState.step s).size,
-          (ops.foldl LcwState.step s).label u.1 = some (e.label (eq₁ u))) } by
+          (ops.foldl LcwState.step s).label u.val = some (e.label (eq₁ u))) } by
     exact h (LcwState.empty k) (LcwState.isWellFormed_empty k) .empty
       (Equiv.equivOfIsEmpty (Fin 0) Empty) (fun u ↦ u.elim0) (fun u ↦ u.elim0)
   induction ops with
@@ -633,7 +638,7 @@ private def lcwToCwAux {k : ℕ} (ops : List (LcwOp k)) :
                   rw [Sum.elim_inr, Fin.lastCases_last] }
           refine ih (s.step (.intro l)) (hs.step (.intro l)) (.union e₀ (.vertex l)) eq₁ ?_ ?_
           · intro (u : Fin (s.size + 1)) (v : Fin (s.size + 1))
-            change s.adj u.1 v.1 ↔
+            change s.adj u.val v.val ↔
               (CwExpr.union e₀ (.vertex l)).graph.Adj (toE u) (toE v)
             induction u using Fin.lastCases with
             | last =>
@@ -647,7 +652,7 @@ private def lcwToCwAux {k : ℕ} (ops : List (LcwOp k)) :
                     dsimp only [toE]
                     rw [Fin.lastCases_last, Fin.lastCases_castSucc, CwExpr.graph_union]
                     simp only [Fin.val_last, Fin.val_castSucc]
-                    exact ⟨fun hadj ↦ False.elim (Nat.lt_irrefl _ (hs.2.2.2 s.size v'.1 hadj).1),
+                    exact ⟨fun hadj ↦ False.elim (Nat.lt_irrefl _ (hs.2.2.2 s.size v'.val hadj).1),
                       fun h ↦ by simp at h⟩
             | cast u' =>
                 induction v using Fin.lastCases with
@@ -655,7 +660,7 @@ private def lcwToCwAux {k : ℕ} (ops : List (LcwOp k)) :
                     dsimp only [toE]
                     rw [Fin.lastCases_castSucc, Fin.lastCases_last, CwExpr.graph_union]
                     simp only [Fin.val_castSucc, Fin.val_last]
-                    exact ⟨fun hadj ↦ False.elim (Nat.lt_irrefl _ (hs.2.2.2 u'.1 s.size hadj).2),
+                    exact ⟨fun hadj ↦ False.elim (Nat.lt_irrefl _ (hs.2.2.2 u'.val s.size hadj).2),
                       fun h ↦ by simp at h⟩
                 | cast v' =>
                     dsimp only [toE]
@@ -663,7 +668,7 @@ private def lcwToCwAux {k : ℕ} (ops : List (LcwOp k)) :
                     simp only [Fin.val_castSucc, sum_adj_inl]
                     exact ha u' v'
           · intro (u : Fin (s.size + 1))
-            change Function.update s.label s.size (some l) u.1 =
+            change Function.update s.label s.size (some l) u.val =
               some ((CwExpr.union e₀ (.vertex l)).label (toE u))
             induction u using Fin.lastCases with
             | last =>
@@ -678,22 +683,22 @@ private def lcwToCwAux {k : ℕ} (ops : List (LcwOp k)) :
           let e₁ := CwExpr.join src dst hne e₀
           refine ih (s.step (.join src dst hne)) (hs.step _) e₁ eq₀ ?_ ?_
           · intro u v
-            change (s.adj u.1 v.1 ∨ (s.label u.1 = some src ∧ s.label v.1 = some dst) ∨
-              (s.label u.1 = some dst ∧ s.label v.1 = some src)) ↔
-              (e₀.graph.Adj (eq₀ ⟨u.1, u.isLt⟩) (eq₀ ⟨v.1, v.isLt⟩) ∨
-                (e₀.label (eq₀ ⟨u.1, u.isLt⟩) = src ∧ e₀.label (eq₀ ⟨v.1, v.isLt⟩) = dst) ∨
-                (e₀.label (eq₀ ⟨u.1, u.isLt⟩) = dst ∧ e₀.label (eq₀ ⟨v.1, v.isLt⟩) = src))
-            rw [ha ⟨u.1, u.isLt⟩ ⟨v.1, v.isLt⟩, hl ⟨u.1, u.isLt⟩, hl ⟨v.1, v.isLt⟩]
+            change (s.adj u.val v.val ∨ (s.label u.val = some src ∧ s.label v.val = some dst) ∨
+              (s.label u.val = some dst ∧ s.label v.val = some src)) ↔
+              (e₀.graph.Adj (eq₀ ⟨u.val, u.isLt⟩) (eq₀ ⟨v.val, v.isLt⟩) ∨
+                (e₀.label (eq₀ ⟨u.val, u.isLt⟩) = src ∧ e₀.label (eq₀ ⟨v.val, v.isLt⟩) = dst) ∨
+                (e₀.label (eq₀ ⟨u.val, u.isLt⟩) = dst ∧ e₀.label (eq₀ ⟨v.val, v.isLt⟩) = src))
+            rw [ha ⟨u.val, u.isLt⟩ ⟨v.val, v.isLt⟩, hl ⟨u.val, u.isLt⟩, hl ⟨v.val, v.isLt⟩]
             simp
           · intro u; exact hl u
       | relabel src dst hne =>
           let e₁ := CwExpr.relabel src dst hne e₀
           refine ih (s.step (.relabel src dst hne)) (hs.step _) e₁ eq₀ ha ?_
           · intro u
-            change (if s.label u.1 = some src then some dst else s.label u.1) =
-              some (if e₀.label (eq₀ ⟨u.1, u.isLt⟩) = src then dst
-                else e₀.label (eq₀ ⟨u.1, u.isLt⟩))
-            rw [hl ⟨u.1, u.isLt⟩]
+            change (if s.label u.val = some src then some dst else s.label u.val) =
+              some (if e₀.label (eq₀ ⟨u.val, u.isLt⟩) = src then dst
+                else e₀.label (eq₀ ⟨u.val, u.isLt⟩))
+            rw [hl ⟨u.val, u.isLt⟩]
             split_ifs <;> simp_all
 
 /-- Every linear `k`-expression yields a clique-width `k`-expression for the same graph. -/
@@ -788,21 +793,21 @@ theorem hasLinearCliqueWidth_card {V : Type*} [Finite V] (G : SimpleGraph V) :
       (joins.foldl LcwState.step (LcwState.run intros)).adj := congrArg LcwState.adj hrun_eq
   have hsz : (LcwState.run (intros ++ joins)).size = n := hrun_eq ▸ hsz₁.trans hsz₀
   refine ⟨finCongr hsz, fun {u v} ↦ ?_⟩
-  have hlu : (LcwState.run intros).label u.1 = some (finCongr hsz u) := by
-    rw [LcwState.run, hlbl₀ u.1]
+  have hlu : (LcwState.run intros).label u.val = some (finCongr hsz u) := by
+    rw [LcwState.run, hlbl₀ u.val]
     split_ifs with hu
     · rfl
     · exact False.elim (hu (Nat.lt_of_lt_of_eq u.isLt hsz))
-  have hlv : (LcwState.run intros).label v.1 = some (finCongr hsz v) := by
-    rw [LcwState.run, hlbl₀ v.1]
+  have hlv : (LcwState.run intros).label v.val = some (finCongr hsz v) := by
+    rw [LcwState.run, hlbl₀ v.val]
     split_ifs with hv
     · rfl
     · exact False.elim (hv (Nat.lt_of_lt_of_eq v.isLt hsz))
-  rw [lcwGraph_adj, hadj_eq, hadj₁ u.1 v.1, hlu, hlv]
+  rw [lcwGraph_adj, hadj_eq, hadj₁ u.val v.val, hlu, hlv]
   simp only [Option.some.injEq]
   refine Iff.symm ⟨?_, ?_⟩
   · rintro (h | ⟨a, b, hne, hmem, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩)
-    · exact False.elim (hadj₀ u.1 v.1 h)
+    · exact False.elim (hadj₀ u.val v.val h)
     · rw [List.mem_filterMap] at hmem
       rcases hmem with ⟨⟨a', b'⟩, _, hcond⟩
       split_ifs at hcond with h
@@ -916,7 +921,7 @@ private theorem run_filterLcwOps {k : ℕ} (p : ℕ → Prop) [DecidablePred p]
     let r' := LcwState.run (filterLcwOps p 0 ops)
     let r := LcwState.run ops
     ∃ φ : Fin r'.size → Fin r.size, Injective φ ∧
-      (∀ u : Fin r.size, p u.1 ↔ u ∈ Set.range φ) ∧
+      (∀ u : Fin r.size, p u.val ↔ u ∈ Set.range φ) ∧
       (∀ u' v' : Fin r'.size, r'.adj u' v' ↔ r.adj (φ u') (φ v')) := by
   have hgen : ∀ (ops : List (LcwOp k)) (s' s : LcwState k)
       (hs' : s'.IsWellFormed) (hs : s.IsWellFormed)
@@ -929,18 +934,18 @@ private theorem run_filterLcwOps {k : ℕ} (p : ℕ → Prop) [DecidablePred p]
       let r' := (filterLcwOps p s.size ops).foldl LcwState.step s'
       let r := ops.foldl LcwState.step s
       ∃ ψ : Fin r'.size → Fin r.size, Injective ψ ∧
-        (∀ u : Fin r.size, p u.1 ↔ u ∈ Set.range ψ) ∧
+        (∀ u : Fin r.size, p u.val ↔ u ∈ Set.range ψ) ∧
         (∀ u' v' : Fin r'.size, r'.adj u' v' ↔ r.adj (ψ u') (ψ v')) := by
     intro ops
     induction ops with
     | nil =>
         intro s' s _ _ φ hlt hinj himg _ hadj
-        refine ⟨fun u' ↦ ⟨φ u'.1, hlt u'.1 u'.isLt⟩, fun u' v' h ↦ Fin.ext
-          (hinj u'.1 v'.1 u'.isLt v'.isLt (Fin.mk.inj h)), fun u ↦ ?_,
-          fun u' v' ↦ hadj u'.1 v'.1 u'.isLt v'.isLt⟩
-        rw [himg u.1 u.isLt]
+        refine ⟨fun u' ↦ ⟨φ u'.val, hlt u'.val u'.isLt⟩, fun u' v' h ↦ Fin.ext
+          (hinj u'.val v'.val u'.isLt v'.isLt (Fin.mk.inj h)), fun u ↦ ?_,
+          fun u' v' ↦ hadj u'.val v'.val u'.isLt v'.isLt⟩
+        rw [himg u.val u.isLt]
         exact ⟨fun ⟨u', hu', heq⟩ ↦ ⟨⟨u', hu'⟩, Fin.ext heq⟩,
-          fun ⟨u', heq⟩ ↦ ⟨u'.1, u'.isLt, congrArg Fin.val heq⟩⟩
+          fun ⟨u', heq⟩ ↦ ⟨u'.val, u'.isLt, congrArg Fin.val heq⟩⟩
     | cons op ops ih =>
         intro s' s hs' hs φ hlt hinj himg hlbl hadj
         cases op with
@@ -1066,7 +1071,7 @@ theorem HasLinearCliqueWidth.of_embedding {V W : Type*} {G : SimpleGraph V} {H :
     refine ⟨fun u' v' huv ↦ hψ_inj (iso.injective ?_), fun w ↦ ?_⟩
     · rw [← htoH_spec u', ← htoH_spec v', huv]
     · obtain ⟨u, hu⟩ := iso.surjective (f w)
-      have hpu : p u.1 := ⟨u.isLt, ⟨w, hu.symm⟩⟩
+      have hpu : p u.val := ⟨u.isLt, ⟨w, hu.symm⟩⟩
       obtain ⟨u', hu'⟩ := (hψ_range u).mp hpu
       refine ⟨u', f.injective ?_⟩
       rw [htoH_spec u', hu', hu]
@@ -1101,7 +1106,7 @@ theorem linearCliqueWidth_bot_le {V : Type*} [Finite V] :
         exact ⟨by dsimp only [LcwState.step_intro]; exact Nat.succ_inj.mpr ih.1,
           fun u v ↦ ih.2 u v⟩
   refine ⟨ops, ⟨(finCongr (hrun n).1).trans (Fintype.equivFin V).symm, fun {u v} ↦ ?_⟩⟩
-  exact ⟨fun h ↦ False.elim h, fun h ↦ ((hrun n).2 u.1 v.1 h).elim⟩
+  exact ⟨fun h ↦ False.elim h, fun h ↦ ((hrun n).2 u.val v.val h).elim⟩
 
 /-- Every complete finite graph has linear clique-width at most `2`. -/
 theorem linearCliqueWidth_top_le {V : Type*} [Finite V] :
@@ -1161,11 +1166,12 @@ theorem linearCliqueWidth_top_le {V : Type*} [Finite V] :
               simp [hu, hum, hum1, hlbl u]
   obtain ⟨hsz, hadj, _⟩ := hrun n
   refine ⟨ops, ⟨(finCongr hsz).trans (Fintype.equivFin V).symm, fun {u v} ↦ ?_⟩⟩
-  have hfc : ∀ x : Fin (LcwState.run ops).size, (finCongr hsz x).1 = x.1 := fun _ ↦ rfl
+  have hfc : ∀ x : Fin (LcwState.run ops).size, (finCongr hsz x).val = x.val := fun _ ↦ rfl
   change (⊤ : SimpleGraph V).Adj ((Fintype.equivFin V).symm (finCongr hsz u))
       ((Fintype.equivFin V).symm (finCongr hsz v)) ↔
     (lcwGraph ops).Adj u v
-  rw [lcwGraph_adj, hadj u.1 v.1, top_adj, ne_eq, Equiv.apply_eq_iff_eq, Fin.ext_iff, hfc u, hfc v]
+  rw [lcwGraph_adj, hadj u.val v.val, top_adj, ne_eq, Equiv.apply_eq_iff_eq, Fin.ext_iff, hfc u,
+      hfc v]
   exact ⟨fun hne ↦ ⟨hsz ▸ u.isLt, hsz ▸ v.isLt, hne⟩, fun ⟨_, _, hne⟩ ↦ hne⟩
 
 /-- Any finite graph with at least one edge has linear clique-width at least `2`. -/
@@ -1187,7 +1193,7 @@ theorem two_le_linearCliqueWidth_of_adj {V : Type*} [Finite V] {G : SimpleGraph 
         | join s d hne => exact absurd (Subsingleton.elim s d) hne
         | relabel s d hne => exact hno a b
   exact hnojoin ops (LcwState.empty 1) (fun _ _ h ↦ h)
-    (iso.symm u).1 (iso.symm v).1 (iso.symm.map_rel_iff.mpr hadj)
+    (iso.symm u).val (iso.symm v).val (iso.symm.map_rel_iff.mpr hadj)
 
 /-- Every finite graph on at most `2` vertices has linear clique-width at most `2`. -/
 theorem linearCliqueWidth_of_card_le_two {V : Type*} [Finite V] {G : SimpleGraph V}
@@ -1272,7 +1278,7 @@ private theorem run_complOps {k : ℕ} (ops : List (LcwOp k)) :
     let r := LcwState.run ops
     let r' := LcwState.run (complOps ops)
     r'.size = r.size ∧
-    ∀ u v : Fin r.size, u ≠ v → (r'.adj u.1 v.1 ↔ ¬ r.adj u.1 v.1) := by
+    ∀ u v : Fin r.size, u ≠ v → (r'.adj u.val v.val ↔ ¬ r.adj u.val v.val) := by
   have hgen : ∀ (ops : List (LcwOp k)) (s : LcwState k) (s' : LcwState (k + 1)),
       s.IsWellFormed → s'.IsWellFormed →
       (∀ u < s.size, ∃ l : Fin k, s.label u = some l) →
@@ -1462,7 +1468,7 @@ private theorem run_complOps {k : ℕ} (ops : List (LcwOp k)) :
     (LcwState.isWellFormed_empty k) (LcwState.isWellFormed_empty (k + 1))
     (fun _ h ↦ (Nat.not_lt_zero _ h).elim) rfl (fun _ ↦ rfl)
     (fun _ _ h ↦ (Nat.not_lt_zero _ h).elim)
-  exact ⟨hsz, fun u v huv ↦ hadj u.1 v.1 u.isLt v.isLt (Fin.val_ne_of_ne huv)⟩
+  exact ⟨hsz, fun u v huv ↦ hadj u.val v.val u.isLt v.isLt (Fin.val_ne_of_ne huv)⟩
 
 /-- Complementing a finite graph increases its linear clique-width by at most `1`. -/
 theorem linearCliqueWidth_compl_le {V : Type*} [Finite V] (G : SimpleGraph V) :

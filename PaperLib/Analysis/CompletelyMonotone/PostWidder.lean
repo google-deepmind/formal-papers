@@ -128,7 +128,7 @@ theorem iSup_ofReal_eq_measure_univ (h : RepresentsLaplaceOnIoi μ f) :
     congr 1
     ext p
     rw [Real.coe_toNNReal _ (hε_pos n).le, neg_mul]
-  refine le_antisymm (iSup_le fun t ↦ h.ofReal_le_measure_univ t.2) ?_
+  refine le_antisymm (iSup_le fun t ↦ h.ofReal_le_measure_univ t.property) ?_
   exact le_of_tendsto hseq (Eventually.of_forall fun n ↦
     le_iSup (fun t : Ioi (0 : ℝ) ↦ ENNReal.ofReal (f t)) ⟨ε n, hε_pos n⟩)
 
@@ -153,7 +153,7 @@ theorem tendsto_nhdsGT_zero_ennreal (h : RepresentsLaplaceOnIoi μ f) :
   have hg_lim := hg_anti.tendsto_nhdsGT 0
   have hsSup_g : sSup (g '' Ioi 0) = ⨆ t : Ioi (0 : ℝ), ENNReal.ofReal (f t) := by
     rw [sSup_image, iSup_subtype']
-    exact iSup_congr fun t ↦ ite_eq_left t.2
+    exact iSup_congr fun t ↦ ite_eq_left t.property
   rw [hsSup_g, h.iSup_ofReal_eq_measure_univ] at hg_lim
   refine hg_lim.congr' ?_
   filter_upwards [eventually_mem_nhdsWithin] with t ht
@@ -175,7 +175,7 @@ theorem isFiniteMeasure_iff_bddAbove (h : RepresentsLaplaceOnIoi μ f) :
     refine ⟨?_⟩
     rw [← h.iSup_ofReal_eq_measure_univ]
     exact (iSup_le fun (t : Ioi (0 : ℝ)) ↦
-      ENNReal.ofReal_le_ofReal (hC ⟨t.1, t.2, rfl⟩)).trans_lt ENNReal.ofReal_lt_top
+      ENNReal.ofReal_le_ofReal (hC ⟨t.val, t.property, rfl⟩)).trans_lt ENNReal.ofReal_lt_top
 
 /-- When `μ` is finite and represents `f` on `(0, ∞)`, the real supremum `sSup (f '' Ioi 0)` equals
 `μ.real Set.univ`. -/
@@ -191,7 +191,7 @@ theorem csSup_image_Ioi_eq_measureReal_univ (h : RepresentsLaplaceOnIoi μ f) [I
         (le_csSup hbdd ⟨1, mem_Ioi.mpr one_pos, rfl⟩)
     have hle : μ univ ≤ ENNReal.ofReal (sSup (f '' Ioi 0)) := by
       rw [← h.iSup_ofReal_eq_measure_univ]
-      exact iSup_le fun t ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨t.1, t.2, rfl⟩)
+      exact iSup_le fun t ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨t.val, t.property, rfl⟩)
     have hle_real := ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
     rwa [ENNReal.toReal_ofReal hsup_nonneg, ← measureReal_def] at hle_real
 

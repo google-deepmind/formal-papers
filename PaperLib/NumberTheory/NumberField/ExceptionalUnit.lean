@@ -487,7 +487,7 @@ private lemma pairwise_disjoint_translates_convexBodySum {K : Type*} [Field K] [
   rw [Set.disjoint_iff_inter_eq_empty]
   by_contra hnon
   obtain ⟨w, ⟨_, ⟨s₁, hs₁, rfl⟩, rfl⟩, _, ⟨s₂, hs₂, rfl⟩, hweq⟩ :=
-    Set.nonempty_iff_ne_empty.mpr hnon
+    Set.ne_empty_iff_nonempty.mp hnon
   change (g₂ : mixedSpace K) + (c + s₂) = (g₁ : mixedSpace K) + (c + s₁) at hweq
   have hdiff : ((g₁ - g₂ : Λ) : mixedSpace K) = s₂ - s₁ := by
     rw [AddSubgroup.coe_sub]
@@ -541,7 +541,7 @@ theorem isPrincipalIdealRing_of_minkowskiConstant_lt {m : ℕ} {ω : Fin m → �
   have : Infinite (𝓞 K) := Module.Free.infinite ℤ (𝓞 K)
   refine RingOfIntegers.isPrincipalIdealRing_of_isPrincipal_of_norm_le fun I hI ↦ ?_
   have hI_nat : Ideal.absNorm (I : Ideal (𝓞 K)) < m := Nat.cast_lt.mp <|
-    (hI.trans_eq (by rw [minkowskiConstant_def]; ring)).trans_lt hm
+    (hI.trans_eq (by rw [minkowskiNormBound, minkowskiConstant_def]; ring)).trans_lt hm
   by_cases htop : (I : Ideal (𝓞 K)) = ⊤
   · exact htop ▸ top_isPrincipal
   · exfalso

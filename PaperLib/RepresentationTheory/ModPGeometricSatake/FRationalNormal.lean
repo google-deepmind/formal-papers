@@ -290,7 +290,7 @@ theorem IsFRationalLocal.isDomain (hR : IsFRationalLocal R p) : IsDomain R := by
       obtain ⟨Q, hQS', hQP₁⟩ := (hP₁_prime.prod_le).mp hprod_le
       have hQmin : Q ∈ minimalPrimes R := hfin.mem_toFinset.mp (Finset.mem_of_mem_erase hQS')
       exact (Finset.ne_of_mem_erase hQS') (le_antisymm hQP₁ (hP₁.2 ⟨hQmin.isPrime, bot_le⟩ hQP₁))
-    obtain ⟨u, huJ, huP₁⟩ := IsConcreteLE.not_le_iff_exists.mp hJ_not_le
+    obtain ⟨u, huJ, huP₁⟩ := not_le_iff_exists_mem_notMem.mp hJ_not_le
     have hv_ex : ∃ v ∈ P₁, ∀ Q ∈ S', v ∉ Q := by
       by_contra hno
       push Not at hno
@@ -530,7 +530,7 @@ private lemma isTightlyClosed_pow_cons_of_isCohenMacaulay [TauCeti.Ring.IsCohenM
         rw [h1, h2] at heq₁
         linear_combination -heq₁
       have hreg_quot : IsSMulRegular (R ⧸ Ideal.ofList (rs.map (· ^ q))) (a ^ ((k + 1) * q)) :=
-        isSMulRegular_quotient_ofList_map_pow hreg_base.1 hq0 ((k + 1) * q)
+        isSMulRegular_quotient_ofList_map_pow hreg_base.toIsWeaklyRegular hq0 ((k + 1) * q)
       have hzero : (a ^ ((k + 1) * q)) •
           Ideal.Quotient.mk (Ideal.ofList (rs.map (· ^ q))) (c * b ^ q - r * a ^ q) = 0 := by
         rw [Algebra.smul_def, map_mul_eq_smul_mk]
@@ -606,7 +606,8 @@ private lemma isTightlyClosed_swap_head_of_isCohenMacaulay [TauCeti.Ring.IsCohen
         ((IsListSystemOfParameters.perm hperm).mpr h1).isRegular
       have hreg_quot : IsSMulRegular (R ⧸ Ideal.ofList rs) (a ^ (n + 1)) := by
         have hmap1 : rs.map (· ^ 1) = rs := by simp
-        exact hmap1 ▸ isSMulRegular_quotient_ofList_map_pow hreg_base.1 one_ne_zero (n + 1)
+        exact hmap1 ▸ isSMulRegular_quotient_ofList_map_pow hreg_base.toIsWeaklyRegular
+            one_ne_zero (n + 1)
       have hzero : (a ^ (n + 1)) • Ideal.Quotient.mk (Ideal.ofList rs) (x - b * v) = 0 := by
         change Ideal.Quotient.mk (Ideal.ofList rs) (a ^ (n + 1) * (x - b * v)) = 0
         exact Ideal.Quotient.eq_zero_iff_mem.mpr hat_mul

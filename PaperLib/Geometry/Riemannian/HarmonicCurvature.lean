@@ -61,6 +61,12 @@ witnesses.
   `TauCeti.Manifold.not_hasCodazziRicci_nil`:
   domain-authentic positive and negative witnesses ($\mathbb{S}^n$, $\mathbb{R}^n$,
   $\mathrm{Nil}^3$).
+
+## References
+
+* Punam Gupta, Sanjay Kumar Singh, *Second Order parallel tensor on generalized f.pk-space form
+  and hypersurfaces of generalized f.pk-space form*, arXiv:2010.05548 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -339,7 +345,7 @@ theorem scalarCurvature_const_of_hasHarmonicCurvature [PreconnectedSpace M]
     (leviCivitaConnection I M).scalarCurvature x =
       (leviCivitaConnection I M).scalarCurvature y := by
   let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  exact ((leviCivitaConnection I M).contMDiff_scalarCurvature.mdifferentiable
+  exact (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).mdifferentiable
     (by simp)).apply_eq_of_mfderiv_eq_zero
     (mfderiv_scalarCurvature_eq_zero_of_hasHarmonicCurvature hharm) x y
 
@@ -459,7 +465,8 @@ theorem bilinTensorLaplacian_ricciTensorCLM_of_hasHarmonicCurvature {ι : Type*}
     have hmv0 (y : M) (w : TangentSpace I y) : mvfderiv I ∇.scalarCurvature y w = 0 := by
       simpa [mvfderiv] using congrArg (fun L ↦ L w)
         (mfderiv_scalarCurvature_eq_zero_of_hasHarmonicCurvature hharm y)
-    rw [hessian_apply_eq_mvfderiv_sub x ((∇.contMDiff_scalarCurvature.of_le (by simp)) x) U V
+    rw [hessian_apply_eq_mvfderiv_sub x
+        (((∇.contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)) x) U V
         (hV.mdifferentiableAt (by simp)),
       show (fun y ↦ mvfderiv I ∇.scalarCurvature y (V y)) = fun _ ↦ (0 : ℝ) from
         funext fun y ↦ hmv0 y (V y), mvfderiv_const, hmv0 x]; simp
@@ -536,7 +543,8 @@ private theorem half_hessian_scalarCurvature_of_isGradientRicciSoliton {ι : Typ
   have hVd : MDiffAt (T% V) x := hV.mdifferentiableAt (by simp)
   have hdrv := ∇.derivRicciTensor_apply hVd (hG.mdifferentiableAt (by simp)) (U x)
   rw [← bilinTensorConn_ricciTensorCLM_eq_derivRicciTensor] at hdrv
-  have hhess := hessian_apply_eq_mvfderiv_sub x ((∇.contMDiff_scalarCurvature.of_le (by simp)) x)
+  have hhess := hessian_apply_eq_mvfderiv_sub x
+    (((∇.contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)) x)
     U V hVd
   rw [show (fun y ↦ mvfderiv I ∇.scalarCurvature y (V y)) =
       (2 : ℝ) • fun y ↦ ∇.ricciTensor y (V y) (mgradient I f y) from
@@ -551,7 +559,8 @@ private theorem half_hessian_scalarCurvature_of_isGradientRicciSoliton {ι : Typ
     have hcoeff (l : ι) : ⟪b l, ∇ (mgradient I f) x (U x)⟫_ℝ =
         lam * ⟪U x, b l⟫_ℝ - ∇.ricciTensor x (U x) (b l) := by
       have hsol_l := hsol.bakryEmeryRicci_eq x (U x) (b l)
-      rw [bakryEmeryRicci_apply, hessian_def, real_inner_comm (b l)] at hsol_l; linarith
+      rw [bakryEmeryRicci_apply, I.hessian_eq_inner_leviCivitaConnection_mgradient,
+        real_inner_comm (b l)] at hsol_l; linarith
     simp_rw [hcoeff, sub_mul, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum]
     have hrep : ∑ l, ⟪U x, b l⟫_ℝ * ∇.ricciTensor x (V x) (b l) = ∇.ricciTensor x (U x) (V x) := by
       conv_rhs => rw [IsMetricCompatible.ricciTensor_comm ∇ hmc ht, ← b.sum_repr' (U x)]
@@ -648,7 +657,8 @@ theorem bilinTensorLaplacian_sub_deriv_ricciTensorCLM_of_isGradientRicciSoliton
       simp only [map_sum, map_smul, sum_inner, real_inner_smul_left]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       have hsol_kl := hsol.bakryEmeryRicci_eq x (b k) (b l)
-      rw [bakryEmeryRicci_apply, hessian_def, real_inner_comm (b l)] at hsol_kl
+      rw [bakryEmeryRicci_apply, I.hessian_eq_inner_leviCivitaConnection_mgradient,
+        real_inner_comm (b l)] at hsol_kl
       have hinner_eq : ⟪∇.curvatureTensor x u (b k) (b l), v⟫_ℝ =
           ⟪∇.curvatureTensor x (b k) u v, b l⟫_ℝ := by
         rw [∇.curvatureTensor_antisymm x u (b k), LinearMap.neg_apply, inner_neg_left,

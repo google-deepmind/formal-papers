@@ -287,15 +287,16 @@ theorem hasSum_logSine_pi_egf {l : ℝ} (hl : |l| < 1) :
       (sin_nonneg_of_nonneg_of_le_pi (by linarith [hθ.1]) (by linarith [hθ.2, pi_pos])))]
   rw [hrhs] at hre
   have hsub : HasSum (fun p : {p : ℕ × ℕ // p.2 = 0} ↦
-      (-(logSine (p.1.1 + p.1.2 + 1) p.1.2 π : ℂ) * (l : ℂ) ^ p.1.1 / (p.1.1.factorial : ℂ) *
-        (Complex.I * (0 : ℝ)) ^ p.1.2 / (p.1.2.factorial : ℂ)).re)
+      (-(logSine (p.val.1 + p.val.2 +
+          1) p.val.2 π : ℂ) * (l : ℂ) ^ p.val.1 / (p.val.1.factorial : ℂ) *
+        (Complex.I * (0 : ℝ)) ^ p.val.2 / (p.val.2.factorial : ℂ)).re)
       (π * Gamma (1 + l) / (Gamma (1 + l / 2)) ^ 2) := by
     refine (hasSum_subtype_iff_of_support_subset (s := {p : ℕ × ℕ | p.2 = 0}) ?_).mpr hre
     intro p hp; simp only [Function.mem_support, ne_eq] at hp
     by_contra hne; simp only [Set.mem_ofPred_eq] at hne
     exact hp (by simp [zero_pow hne])
   let e : ℕ ≃ {p : ℕ × ℕ // p.2 = 0} :=
-    ⟨fun n ↦ ⟨(n, 0), rfl⟩, fun p ↦ p.1.1, fun _ ↦ rfl, fun ⟨⟨_, _⟩, hk⟩ ↦ by cases hk; rfl⟩
+    ⟨fun n ↦ ⟨(n, 0), rfl⟩, fun p ↦ p.val.1, fun _ ↦ rfl, fun ⟨⟨_, _⟩, hk⟩ ↦ by cases hk; rfl⟩
   exact (e.hasSum_iff.mpr hsub).congr_fun fun m ↦ by
     dsimp only [Function.comp_apply, e]
     simp [Complex.ofReal_zero, ← Complex.ofReal_pow]

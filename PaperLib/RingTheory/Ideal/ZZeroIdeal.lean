@@ -58,6 +58,12 @@ This module develops four algebraic foundations for commutative and possibly non
 - `Ideal.finite_pi_of_finite`, `Ideal.piEquivPiFinTwo`, `Ideal.natCard_pi_divisionSemiring`,
   `Ideal.card_pi_field`, `Finite.isNoetherianRing_pi_field`, `Finite.isArtinianRing_pi_field`,
   `Ring.isTwoSidedNoetherian_pi_field`, `Ring.isTwoSidedArtinian_pi_field`.
+
+## References
+
+* Sagarmoy Bag, Sudip Kumar Acharyya, Dhananjoy Mandal, *$z^\circ$-ideals in intermediate rings
+  of ordered field valued continuous functions*, arXiv:1712.08312 (2017) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -252,7 +258,7 @@ commutative ring, `b ∈ minimalPrimeInter a` iff `(0 : a) ≤ (0 : b)`. -/
 theorem mem_minimalPrimeInter_iff_colon_bot_le {a b : R} :
     b ∈ minimalPrimeInter a ↔ (⊥ : Ideal R).colon {a} ≤ (⊥ : Ideal R).colon {b} := by
   rw [mem_minimalPrimeInter_iff_annihilator_le]
-  simp only [IsConcreteLE.le_iff, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
+  simp only [le_iff_mem_imp_mem, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
 
 /-- Double-annihilator identity in a reduced commutative ring:
 `minimalPrimeInter a = (0 : (0 : a))`. -/
@@ -516,7 +522,8 @@ theorem MaximalSpectrum.t2Space_of_isGelfandRing (R : Type*) [CommRing R]
   refine ⟨(MaximalSpectrum.basicOpen a : Set (MaximalSpectrum R)),
     (MaximalSpectrum.basicOpen b : Set (MaximalSpectrum R)),
     (MaximalSpectrum.basicOpen a).isOpen, (MaximalSpectrum.basicOpen b).isOpen,
-    ha, hb, Set.disjoint_left.mpr fun m hma hmb ↦ ?_⟩
+    (MaximalSpectrum.mem_basicOpen a m₁).mpr ha, (MaximalSpectrum.mem_basicOpen b m₂).mpr hb,
+    Set.disjoint_left.mpr fun m hma hmb ↦ ?_⟩
   have hmem : m ∈ MaximalSpectrum.basicOpen (a * b) := by
     rw [MaximalSpectrum.basicOpen_mul]; exact ⟨hma, hmb⟩
   rw [hab, MaximalSpectrum.basicOpen_zero] at hmem

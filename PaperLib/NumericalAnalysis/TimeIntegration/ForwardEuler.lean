@@ -7,6 +7,10 @@ module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.ExplicitHeun
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
 /-!
 # Forward Euler Truncation and Global Error on Invariant Domains
 
@@ -49,9 +53,8 @@ subset-invariance counterexamples for the explicit Forward Euler method on norme
   `NumericalAnalysis.norm_forwardEulerStep_iterate_exact_init_sub_le_exp_of_mapsTo`:
   subset discrete Grönwall and Atkinson exponential global error bounds.
 - `NumericalAnalysis.forwardEulerStep_id_iterate`,
-  `NumericalAnalysis.forwardEulerStep_linear_exp_witness`,
   `NumericalAnalysis.forwardEulerStep_sq_subset_invariance_counterexample`:
-  quadratic constant sharpness on `[Nontrivial E]`, and a concrete `ℝ` counterexample showing
+  closed-form linear iterates and a concrete `ℝ` counterexample showing
   the necessity of discrete subset invariance.
 
 ## References
@@ -63,6 +66,8 @@ subset-invariance counterexamples for the explicit Forward Euler method on norme
 - R. J. LeVeque, *Finite Difference Methods for Ordinary and Partial Differential Equations:
   Steady-State and Time-Dependent Problems*, Society for Industrial and Applied Mathematics
   (SIAM), Philadelphia, PA, 2007, `doi:10.1137/1.9780898717839`.
+* Nathan Gaby, Xiaojing Ye, Haomin Zhou, *Neural Control of Parametric Solutions for
+  High-dimensional Evolution PDEs*, arXiv:2302.00045 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -314,25 +319,6 @@ theorem mul_gronwallEnvelope (Λ t : ℝ) :
   · simp [hΛ]
   · rw [gronwallEnvelope_of_ne_zero hΛ, mul_div_cancel₀ _ hΛ]
 
-private lemma mul_sum_one_add_pow_le_gronwallEnvelope {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ)
-    (n : ℕ) : h * (∑ j ∈ Finset.range n, (1 + h * Λ) ^ j) ≤ gronwallEnvelope Λ (n * h) := by
-  rcases hΛ.eq_or_lt with rfl | hΛ_pos
-  · simp [mul_comm]
-  · rcases hh.eq_or_lt with rfl | hh_pos
-    · simp
-    · have hhΛ_pos : 0 < h * Λ := mul_pos hh_pos hΛ_pos
-      rw [geom_sum_eq (by linarith), gronwallEnvelope_of_ne_zero hΛ_pos.ne']
-      have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := calc
-        (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
-          pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-        _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
-      have hident : h * (((1 + h * Λ) ^ n - 1) / (1 + h * Λ - 1)) =
-          ((1 + h * Λ) ^ n - 1) / Λ := by
-        rw [add_sub_cancel_left]
-        field_simp [hh_pos.ne', hΛ_pos.ne']
-      rw [hident]
-      exact div_le_div_of_nonneg_right (by linarith) hΛ_pos.le
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Subset discrete Grönwall global error bound for `forwardEulerStep` (finite geometric-sum form)
@@ -408,10 +394,7 @@ theorem norm_forwardEulerStep_iterate_sub_le_gronwallEnvelope {v : E → E} {s :
     hiter_mem hM hv
   have hM_nn : 0 ≤ M_V :=
     (norm_nonneg _).trans (hM (y 0) (hy_mem 0 ⟨le_rfl, mul_nonneg (Nat.cast_nonneg n) hh⟩))
-  have hpow : (1 + h * L_V) ^ n ≤ Real.exp (L_V * (n * h)) := calc
-    (1 + h * L_V) ^ n ≤ (Real.exp (h * L_V)) ^ n :=
-      pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * L_V)]) n
-    _ = Real.exp (L_V * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
+  have hpow := PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp hh hL n
   calc
     ‖(forwardEulerStep v h)^[n] y₀ - y (n * h)‖
         ≤ (1 + h * L_V) ^ n * ‖y₀ - y 0‖ +
@@ -420,7 +403,8 @@ theorem norm_forwardEulerStep_iterate_sub_le_gronwallEnvelope {v : E → E} {s :
     _ ≤ Real.exp (L_V * (n * h)) * ‖y₀ - y 0‖ +
           h * L_V * M_V / 2 * gronwallEnvelope L_V (n * h) :=
       add_le_add (mul_le_mul_of_nonneg_right hpow (norm_nonneg _))
-        (mul_le_mul_of_nonneg_left (mul_sum_one_add_pow_le_gronwallEnvelope hh hL n)
+        (mul_le_mul_of_nonneg_left
+          (PaperLib.NumericalAnalysis.mul_geom_sum_le_gronwallEnvelope hh hL n)
           (by positivity))
 
 /-- Classical Atkinson exponential global error bound for `forwardEulerStep` on subsets, valid for
@@ -564,8 +548,8 @@ such that the exponential trajectory `y t = exp t • e₀` of `y' = id ∘ y` o
 radius `exp (n * h) * ‖e₀‖` satisfies all subset boundedness, Lipschitz, and iterate-invariance
 hypotheses, while `(forwardEulerStep id h)^[1] e₀ ≠ exp h • e₀` with sharp quadratic lower bound
 `h ^ 2 / 2 * ‖e₀‖ ≤ ‖(forwardEulerStep id h)^[1] e₀ - exp h • e₀‖`. -/
-theorem forwardEulerStep_linear_exp_witness {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Nontrivial E] {h : ℝ} (hh : 0 < h) (n : ℕ) :
+private theorem forwardEulerStep_linear_exp_witness {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Nontrivial E] {h : ℝ} (hh : 0 < h) (n : ℕ) :
     ∃ e₀ : E, e₀ ≠ 0 ∧
       let M_V : ℝ := Real.exp (n * h) * ‖e₀‖
       let s : Set E := Metric.closedBall 0 M_V
@@ -594,12 +578,11 @@ theorem forwardEulerStep_linear_exp_witness {E : Type*} [NormedAddCommGroup E] [
   have hiter_mem : ∀ k ≤ n, (forwardEulerStep id h)^[k] e₀ ∈ s := fun k hk ↦ by
     rw [forwardEulerStep_id_iterate, Metric.mem_closedBall, dist_zero_right, norm_smul,
       Real.norm_eq_abs, abs_of_nonneg (pow_nonneg (by linarith) k)]
-    have hpow : (1 + h) ^ k ≤ Real.exp (n * h) := calc
-      (1 + h) ^ k ≤ (Real.exp h) ^ k :=
-        pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp h]) k
-      _ = Real.exp (k * h) := by rw [← Real.exp_nat_mul]
-      _ ≤ Real.exp (n * h) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hk) hh.le)
+    have hpow : (1 + h) ^ k ≤ Real.exp (n * h) := by
+      have hk_le := PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp hh.le zero_le_one k
+      rw [mul_one, one_mul] at hk_le
+      exact hk_le.trans
+        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hk) hh.le))
     exact mul_le_mul_of_nonneg_right hpow (norm_nonneg e₀)
   have hM : ∀ x ∈ s, ‖id x‖ ≤ M_V := fun x hx ↦ by
     simpa [s, Metric.mem_closedBall, dist_zero_right] using hx
@@ -693,12 +676,12 @@ theorem forwardEulerStep_sq_subset_invariance_counterexample :
     have hcube : (8 / 27 : ℝ) ≤ Real.exp (-1) := calc
       (8 / 27 : ℝ) = (2 / 3 : ℝ) ^ 3 := by norm_num
       _ ≤ (Real.exp (-1 / 3)) ^ 3 := pow_le_pow_left₀ (by norm_num) h13 3
-      _ = Real.exp (-1) := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp (-1) := by rw [← Real.exp_natCast_mul]; norm_num
     rw [Real.exp_neg, le_inv_comm₀ (by norm_num) (Real.exp_pos 1)] at hcube
     exact hcube.trans_eq (by norm_num)
   have hexp24 : Real.exp (4 * (6 * 1)) ≤ (27 / 8 : ℝ) ^ 24 := calc
     Real.exp (4 * (6 * 1)) = Real.exp ((24 : ℕ) * 1) := by norm_num
-    _ = (Real.exp 1) ^ 24 := Real.exp_nat_mul 1 24
+    _ = (Real.exp 1) ^ 24 := Real.exp_natCast_mul 24 1
     _ ≤ (27 / 8 : ℝ) ^ 24 := pow_le_pow_left₀ (Real.exp_nonneg 1) hexp1 24
   have hblowup : (1 : ℝ) * 4 / 2 * (Real.exp (4 * (6 * 1)) - 1) <
       ‖(forwardEulerStep v 1)^[6] (y 0) - y (6 * 1)‖ := by

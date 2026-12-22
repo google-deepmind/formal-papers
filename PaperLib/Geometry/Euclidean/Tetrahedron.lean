@@ -73,6 +73,11 @@ tetrahedra built directly on `Affine.Simplex`:
   `Affine.Simplex.IsDisphenoid.dihedralAngle_opposite_eq`
 * `EuclideanGeometry.regularTetrahedron`, `EuclideanGeometry.orthogonalCornerTetrahedron`,
   `EuclideanGeometry.exists_isDisphenoid_and_not_isDisphenoid_euclideanFinThree`
+
+## References
+
+* Christian Aebi, Grant Cairns, *Equable Triangles on the Eisenstein Lattice*, arXiv:2309.04476
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

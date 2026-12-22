@@ -32,6 +32,12 @@ Canonical foundations for finite-state discounted robust MDPs (`π : S → A →
   `ProbabilityTheory.IsRRectangular`, `ProbabilityTheory.genRectSet`,
   `ProbabilityTheory.IsGeneralizedRectangular`, `ProbabilityTheory.sPlusRRectSet`,
   `ProbabilityTheory.IsSPlusRRectangular`, `ProbabilityTheory.IsGeneralizedRRectangular`.
+
+## References
+
+* Julien Grand-Clément, Nian Si, Shengbo Wang, *Dynamic Programming-Compatible Uncertainty Sets
+  in Robust Markov Decision Processes*, arXiv:2411.08435 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

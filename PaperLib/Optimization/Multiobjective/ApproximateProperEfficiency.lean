@@ -69,6 +69,11 @@ optimization problems, together with radial-conic and closed-conic characterizat
   `Multiobjective.isBensonApproxProperlyEfficient_iff_projectedCone_sub_inter_neg_eq_singleton`,
   `Multiobjective.isApproxGeoffrionProperlyEfficient_iff_isBensonApproxProperlyEfficient`,
   `Multiobjective.isBensonApproxProperlyEfficient_zero_nonnegOrthant_iff`.
+
+## References
+
+* Nguyen Thi Thu Huong, *Approximate Proper Efficiency in Vector Optimization via Benson's
+  Approach*, arXiv:2312.01428 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +183,7 @@ theorem radialCone_eq_pointedCone_hull_of_convex {E : Type*} [AddCommMonoid E] [
             (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
           have htwo := smul_mem_radialCone (by norm_num : (0 : ℝ) ≤ 2) hmid
           simpa [smul_add, smul_smul] using htwo
-        smul_mem' := fun c _ hx ↦ smul_mem_radialCone c.2 hx }
+        smul_mem' := fun c _ hx ↦ smul_mem_radialCone c.val_nonneg hx }
     exact (Submodule.span_le (p := C)).mpr (subset_radialCone D)
 
 /-- For a nonempty convex set `D`, `projectedCone D` equals

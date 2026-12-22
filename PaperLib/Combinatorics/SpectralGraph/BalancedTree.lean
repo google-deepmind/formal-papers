@@ -42,6 +42,11 @@ vector `c : Fin l → ℕ+`, on top of `PaperLib.Combinatorics.SimpleGraph.Roote
   (`SimpleGraph.charpoly_adjMatrix_balancedTree_one_three`,
   `SimpleGraph.charpoly_adjMatrix_balancedTree_two_three_one`,
   `SimpleGraph.not_isBalancedTree_pathGraph_four_one`).
+
+## References
+
+* Ivan Damnjanović, Slobodan Filipovski, Dragan Stevanović, *Spectral properties of balanced
+  trees and dendrimers*, arXiv:2210.08337 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -781,13 +786,14 @@ theorem Iso.isBalancedTree_iff {V W : Type*} {G : SimpleGraph V} {H : SimpleGrap
 
 private noncomputable def sigmaChildrenLevelEquiv {V : Type*} {G : SimpleGraph V}
     (hG : G.IsTree) (o : V) (k : ℕ) :
-    (Σ p : {v : V // G.vertexLength o v = k}, hG.children o p.1) ≃
+    (Σ p : {v : V // G.vertexLength o v = k}, hG.children o p.val) ≃
       {w : V // G.vertexLength o w = k + 1} where
-  toFun q := ⟨q.2.1, by rw [q.2.2.vertexLength_eq, q.1.2]⟩
+  toFun q := ⟨q.2.val, by rw [q.2.property.vertexLength_eq, q.1.property]⟩
   invFun w :=
-    have hwne : w.1 ≠ o := fun h ↦ by have := w.2; rw [h, vertexLength_self] at this; omega
-    ⟨⟨hG.treeParent o w.1, by have := hG.vertexLength_treeParent_add_one hwne; have := w.2; omega⟩,
-      ⟨w.1, hG.isChild_treeParent hwne⟩⟩
+    have hwne : w.val ≠ o := fun h ↦ by have := w.property; rw [h, vertexLength_self] at this; omega
+    ⟨⟨hG.treeParent o w.val, by
+        have := hG.vertexLength_treeParent_add_one hwne; have := w.property; omega⟩,
+      ⟨w.val, hG.isChild_treeParent hwne⟩⟩
   left_inv q := by
     rcases q with ⟨⟨v, hv⟩, ⟨w, hw⟩⟩
     have hpar : hG.treeParent o w = v := hG.isAncestor_treeParent_of_isChild hw
@@ -802,16 +808,16 @@ private noncomputable def levelEquivBalancedTree {V : Type*} {G : SimpleGraph V}
     { toFun := fun _ ↦ ⟨o, vertexLength_self G o⟩
       invFun := fun _ ↦ Fin.cast (levelCard_zero l c).symm 0
       left_inv := fun i ↦ Fin.ext (by have hlt : i.val < 1 := i.isLt; simp; omega)
-      right_inv := fun v ↦ Subtype.ext (hG.vertexLength_eq_zero_iff.mp v.2).symm }
+      right_inv := fun v ↦ Subtype.ext (hG.vertexLength_eq_zero_iff.mp v.property).symm }
   | k + 1, hk =>
     let hkl : k < l := Nat.lt_of_succ_le hk
     let f : Fin (levelCard l c k) ≃ {v : V // G.vertexLength o v = k} :=
       levelEquivBalancedTree hG hbal k (Nat.le_of_succ_le hk)
-    let g (i : Fin (levelCard l c k)) : Fin (c ⟨k, hkl⟩ : ℕ) ≃ hG.children o (f i).1 := by
+    let g (i : Fin (levelCard l c k)) : Fin (c ⟨k, hkl⟩ : ℕ) ≃ hG.children o (f i).val := by
       classical
-      have := (hbal.2 ⟨k, hkl⟩ (f i).1 (f i).2).1.fintype
+      have := (hbal.2 ⟨k, hkl⟩ (f i).val (f i).property).1.fintype
       exact (Fintype.equivFinOfCardEq
-        (Nat.card_eq_fintype_card.symm.trans (hbal.2 ⟨k, hkl⟩ (f i).1 (f i).2).2)).symm
+        (Nat.card_eq_fintype_card.symm.trans (hbal.2 ⟨k, hkl⟩ (f i).val (f i).property).2)).symm
     (finCongr (levelCard_succ_of_lt hkl)).trans
       (finProdFinEquiv.symm.trans
         (((Equiv.sigmaEquivProd (Fin (levelCard l c k)) (Fin (c ⟨k, hkl⟩ : ℕ))).symm.trans
@@ -824,8 +830,8 @@ private lemma levelEquivBalancedTree_isChild {V : Type*} {G : SimpleGraph V}
     hG.IsChild o
       (levelEquivBalancedTree hG hbal k (Nat.le_of_succ_le hk)
         ⟨j.val / (c ⟨k, Nat.lt_of_succ_le hk⟩ : ℕ),
-          div_lt_levelCard (Nat.lt_of_succ_le hk) j.isLt⟩).1
-      (levelEquivBalancedTree hG hbal (k + 1) hk j).1 := by
+          div_lt_levelCard (Nat.lt_of_succ_le hk) j.isLt⟩).val
+      (levelEquivBalancedTree hG hbal (k + 1) hk j).val := by
   dsimp only [levelEquivBalancedTree, sigmaChildrenLevelEquiv, Equiv.sigmaCongr,
     Equiv.sigmaCongrRight, Equiv.sigmaCongrLeft, Equiv.sigmaEquivProd, Equiv.trans_apply,
     Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, finProdFinEquiv_symm_apply, finCongr_apply, Fin.divNat]
@@ -834,8 +840,8 @@ private lemma levelEquivBalancedTree_isChild {V : Type*} {G : SimpleGraph V}
 private lemma levelEquivBalancedTree_cast {V : Type*} {G : SimpleGraph V}
     (hG : G.IsTree) {o : V} {l : ℕ} {c : Fin l → ℕ+} (hbal : hG.IsBalancedTree o l c)
     {k₁ k₂ : ℕ} (hk₁ : k₁ ≤ l) (hk₂ : k₂ ≤ l) (heq : k₁ = k₂) (i : Fin (levelCard l c k₁)) :
-    (levelEquivBalancedTree hG hbal k₁ hk₁ i).1 =
-      (levelEquivBalancedTree hG hbal k₂ hk₂ (Fin.cast (congrArg (levelCard l c) heq) i)).1 := by
+    (levelEquivBalancedTree hG hbal k₁ hk₁ i).val =
+      (levelEquivBalancedTree hG hbal k₂ hk₂ (Fin.cast (congrArg (levelCard l c) heq) i)).val := by
   subst heq; rfl
 
 /-- Every balanced tree `(G, hG, o)` of height `l` and branching vector `c` is isomorphic to
@@ -847,27 +853,27 @@ theorem IsTree.IsBalancedTree.nonempty_iso_balancedTree {V : Type*}
   let f : ∀ (k : ℕ), k ≤ l → Fin (levelCard l c k) ≃ {v : V // G.vertexLength o v = k} :=
     levelEquivBalancedTree hG hbal
   let e : balancedTree l c ≃g G :=
-    { toFun := fun u ↦ (f u.level.val (Nat.lt_succ_iff.mp u.level.isLt) u.idx).1
+    { toFun := fun u ↦ (f u.level.val (Nat.lt_succ_iff.mp u.level.isLt) u.idx).val
       invFun := fun v ↦
         ⟨⟨G.vertexLength o v, Nat.lt_succ_of_le (hbal.1 v)⟩,
           (f (G.vertexLength o v) (hbal.1 v)).symm ⟨v, rfl⟩⟩
       left_inv := fun u ↦ by
-        have hlen := (f u.level.val (Nat.lt_succ_iff.mp u.level.isLt) u.idx).2
+        have hlen := (f u.level.val (Nat.lt_succ_iff.mp u.level.isLt) u.idx).property
         refine BalancedTreeVertex.ext_iff_val.mpr ⟨Fin.ext hlen, ?_⟩
         set w := f u.level.val (Nat.lt_succ_iff.mp u.level.isLt) u.idx
         have hsub :
-            f (G.vertexLength o w.1) (hbal.1 w.1)
-                (Fin.cast (congrArg (levelCard l c) hlen.symm) u.idx) = ⟨w.1, rfl⟩ :=
+            f (G.vertexLength o w.val) (hbal.1 w.val)
+                (Fin.cast (congrArg (levelCard l c) hlen.symm) u.idx) = ⟨w.val, rfl⟩ :=
           Subtype.ext (levelEquivBalancedTree_cast hG hbal _ _ hlen.symm u.idx).symm
-        have hinj := (f (G.vertexLength o w.1) (hbal.1 w.1)).symm_apply_eq.mpr hsub.symm
+        have hinj := (f (G.vertexLength o w.val) (hbal.1 w.val)).symm_apply_eq.mpr hsub.symm
         simpa using congrArg Fin.val hinj
       right_inv := fun v ↦
         congrArg Subtype.val ((f (G.vertexLength o v) (hbal.1 v)).apply_symm_apply ⟨v, rfl⟩)
       map_rel_iff' := by
         intro u v
         have hchild_iff : ∀ (a b : BalancedTreeVertex l c),
-            hG.IsChild o (f a.level.val (Nat.lt_succ_iff.mp a.level.isLt) a.idx).1
-              (f b.level.val (Nat.lt_succ_iff.mp b.level.isLt) b.idx).1 ↔
+            hG.IsChild o (f a.level.val (Nat.lt_succ_iff.mp a.level.isLt) a.idx).val
+              (f b.level.val (Nat.lt_succ_iff.mp b.level.isLt) b.idx).val ↔
             ∃ _ : b.level.val = a.level.val + 1,
               b.idx.val / (c ⟨a.level.val, by have := b.level.isLt; omega⟩ : ℕ) = a.idx.val := by
           intro a b
@@ -876,7 +882,7 @@ theorem IsTree.IsBalancedTree.nonempty_iso_balancedTree {V : Type*}
           constructor
           · intro hc
             have hlen : b.level.val = a.level.val + 1 := by
-              have h1 := hc.vertexLength_eq; rw [va.2, vb.2] at h1; exact h1
+              have h1 := hc.vertexLength_eq; rw [va.property, vb.property] at h1; exact h1
             refine ⟨hlen, ?_⟩
             have hlt_a : a.level.val < l := by have := b.level.isLt; omega
             let j' : Fin (levelCard l c (a.level.val + 1)) :=
@@ -1450,19 +1456,15 @@ theorem charpoly_adjMatrix_balancedTree_two_three_one (R : Type*) [CommRing R] :
     simp [levelCard_succ_of_lt]
   rw [hQ3, balancedTreePoly_one, hQ2, he1, he2, pow_zero, one_mul]
 
-/-- The `4`-vertex path graph `pathGraph 4` is a finite tree. -/
-theorem isTree_pathGraph_four : (pathGraph 4).IsTree :=
-  ⟨connected_pathGraph_add_one 3, isAcyclic_hasse_of_linearOrder (Fin 4)⟩
-
 /-- Negative witness: `pathGraph 4` rooted at vertex `1` is not a balanced tree of height `2` for
 any branching vector `c : Fin 2 → ℕ+`, since vertices `0` and `2` both have `vertexLength = 1`
 from `1` yet have `0` and `1` children respectively. -/
 theorem not_isBalancedTree_pathGraph_four_one (c : Fin 2 → ℕ+) :
-    ¬ isTree_pathGraph_four.IsBalancedTree (1 : Fin 4) 2 c := by
+    ¬ (isTree_pathGraph_add_one 3).IsBalancedTree (1 : Fin 4) 2 c := by
   intro hbal
   have hlen0 : (pathGraph 4).vertexLength 1 0 = 1 := by
     rw [vertexLength_def]; exact dist_eq_one_iff_adj.mpr (by simp [pathGraph_adj])
-  have hch0 : isTree_pathGraph_four.children (1 : Fin 4) 0 = ∅ := by
+  have hch0 : (isTree_pathGraph_add_one 3).children (1 : Fin 4) 0 = ∅ := by
     rw [Set.eq_empty_iff_forall_notMem]; intro w hw; have hadj0w : (pathGraph 4).Adj 0 w := hw.adj
     exact hw.ne_root (by fin_cases w <;> simp [pathGraph_adj] at hadj0w ⊢)
   have hcard0 := (hbal.2 1 0 hlen0).2; rw [hch0, Set.ncard_empty] at hcard0

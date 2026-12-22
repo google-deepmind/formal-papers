@@ -64,6 +64,9 @@ Hilbert subgradients and global $C^{1,1}$ smoothness of Lipschitz subdifferentia
   2006, 1429–1448, DOI: 10.1090/S0025-5718-06-01840-0.
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren math. Wiss. 317,
   Springer, 1998, DOI: 10.1007/978-3-642-02431-3.
+* Milagros Loreto, Thomas Humphries, Chella Raghavan, Kenneth Wu, Sam Kwak, *A New Spectral
+  Conjugate Subgradient Method with Application in Computed Tomography Image Reconstruction*,
+  arXiv:2309.15266 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,11 @@ and conditionally convergent rational series:
 * `Real.tendsto_sum_range_alternatingHarmonic`, `Real.tendsto_sum_Icc_alternatingHarmonic`,
   `Real.sum_Icc_alternating_digamma_eq_log_two`: alternating harmonic limit `log 2` and finite
   alternating digamma evaluation.
+
+## References
+
+* Maxim Gilula, *A Class of Simple Rearrangements of the Alternating Harmonic Series*,
+  arXiv:2107.01364 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

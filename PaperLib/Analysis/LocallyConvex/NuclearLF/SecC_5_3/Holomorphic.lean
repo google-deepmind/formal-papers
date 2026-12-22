@@ -2,16 +2,19 @@ module
 
 public import PaperLib.Analysis.LocallyConvex.NuclearLF.SecC_5_3.WeakIntegral
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 
 import PaperLib.Analysis.LocallyConvex.Bornological
 import Mathlib.Analysis.Asymptotics.TVS
 import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Contour.Cauchy.HomologyFormula
 import TauCeti.Analysis.Contour.HomologyCauchy
@@ -250,9 +253,9 @@ theorem continuousWithinAt_of_forall_strongDual {f : ℂ → E} {s : Set ℂ} {z
   -- Show by contradiction using a sequence `z n → z₀` in `s` with `p (f (z n) - f z₀) ≥ ε`.
   by_contra hnot
   have hseq : ∃ z : ℕ → ℂ, (∀ n, z n ∈ s ∧ dist (z n) z₀ < (1 : ℝ) / (n + 1 : ℕ) ∧
-      ε ≤ p.1 (f (z n) - f z₀)) := by
+      ε ≤ p.val (f (z n) - f z₀)) := by
     refine Classical.axiomOfChoice (r := fun (n : ℕ) (z : ℂ) ↦
-      z ∈ s ∧ dist z z₀ < (1 : ℝ) / (n + 1 : ℕ) ∧ ε ≤ p.1 (f z - f z₀)) fun n ↦ ?_
+      z ∈ s ∧ dist z z₀ < (1 : ℝ) / (n + 1 : ℕ) ∧ ε ≤ p.val (f z - f z₀)) fun n ↦ ?_
     have hnhds : s ∩ Metric.ball z₀ ((1 : ℝ) / (n + 1 : ℕ)) ∈ 𝓝[s] z₀ :=
       inter_mem_nhdsWithin s (Metric.ball_mem_nhds z₀ (by positivity))
     by_contra hnone
@@ -291,11 +294,11 @@ theorem continuousWithinAt_of_forall_strongDual {f : ℂ → E} {s : Set ℂ} {z
     rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
     exact hB ⟨n, rfl⟩
   obtain ⟨M, hM⟩ := hws.isVonNBounded_iff_seminorm_bddAbove.1 hvb p
-  have hle : ∀ n, p.1 (f (z n) - f z₀) ≤ max M 0 * ‖z n - z₀‖ := fun n ↦ by
+  have hle : ∀ n, p.val (f (z n) - f z₀) ≤ max M 0 * ‖z n - z₀‖ := fun n ↦ by
     rcases eq_or_ne (z n) z₀ with heq | hne
     · simp [heq]
     · have hpos : 0 < ‖z n - z₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
-      have hwM : p.1 (w n) ≤ max M 0 := (hM ⟨w n, ⟨n, rfl⟩, rfl⟩).trans (le_max_left _ _)
+      have hwM : p.val (w n) ≤ max M 0 := (hM ⟨w n, ⟨n, rfl⟩, rfl⟩).trans (le_max_left _ _)
       simp only [w, map_smul_eq_mul, norm_inv, Complex.norm_real, norm_norm] at hwM
       rwa [inv_mul_le_iff₀ hpos, mul_comm] at hwM
   have hlim : Tendsto (fun n ↦ max M 0 * ‖z n - z₀‖) atTop (𝓝 0) := by
@@ -349,12 +352,12 @@ theorem hasDerivAt_lcsCircleIntegral_sub_zpow_smul [QuasiCompleteSpace ℂ E] {f
   rw [hasDerivAt_iff_tendsto_slope, hws.tendsto_nhds]
   intro p ε hε
   -- `p ∘ f` is bounded on the compact sphere.
-  have hp_bdd : ∃ M : ℝ, 0 ≤ M ∧ ∀ z ∈ Metric.sphere c |R|, p.1 (f z) ≤ M := by
+  have hp_bdd : ∃ M : ℝ, 0 ≤ M ∧ ∀ z ∈ Metric.sphere c |R|, p.val (f z) ≤ M := by
     rcases (Metric.sphere c |R|).eq_empty_or_nonempty with hemp | hne
     · exact ⟨0, le_rfl, fun z hz ↦ by simp [hemp] at hz⟩
     · obtain ⟨z₀, _, hz₀⟩ := (isCompact_sphere c |R|).exists_isMaxOn hne
-        (p.2.comp_continuousOn hf)
-      exact ⟨max (p.1 (f z₀)) 0, le_max_right _ _, fun z hz ↦ (hz₀ hz).trans (le_max_left _ _)⟩
+        (p.property.comp_continuousOn hf)
+      exact ⟨max (p.val (f z₀)) 0, le_max_right _ _, fun z hz ↦ (hz₀ hz).trans (le_max_left _ _)⟩
   obtain ⟨M, hM, hpM⟩ := hp_bdd
   -- For `x` near `w`, express the slope minus the derivative as a single circle integral of
   -- `((x - w)⁻¹ * ((z - x)^n - (z - w)^n) - (-n) * (z - w)^(n - 1)) • f z`.
@@ -593,7 +596,7 @@ theorem hasDerivAt_lcsCircleIntegral_sub_zpow_smul [QuasiCompleteSpace ℂ E] {f
       ContinuousOn.zpow₀ (continuousOn_id.sub continuousOn_const) (n - 1) fun z hz ↦ Or.inl <|
         norm_pos_iff.1 (by dsimp; linarith [hdist_ge w (Metric.mem_ball_self (by positivity)) z hz])
     exact (continuousOn_const.mul (h1.sub h2)).sub (continuousOn_const.mul h3)
-  have hbound_sphere : ∀ z ∈ Metric.sphere c |R|, p.1 (φ z x • f z) ≤ η * M := by
+  have hbound_sphere : ∀ z ∈ Metric.sphere c |R|, p.val (φ z x • f z) ≤ η * M := by
     intro z hz
     rw [map_smul_eq_mul]
     have hφ_lt : ‖φ z x‖ < η := by
@@ -603,10 +606,10 @@ theorem hasDerivAt_lcsCircleIntegral_sub_zpow_smul [QuasiCompleteSpace ℂ E] {f
       have h := hr_bound (z, x) ⟨hz, hx_cb⟩ (z, w) ⟨hz, Metric.mem_closedBall_self (by positivity)⟩
         hdist_prod
       simpa [ψ, hxw_ne, dist_zero_right] using h
-    exact mul_le_mul hφ_lt.le (hpM z hz) (apply_nonneg p.1 _) hη.le
-  have hci := seminorm_lcsCircleIntegral_le hcont_φ p.1 p.2 hbound_sphere
+    exact mul_le_mul hφ_lt.le (hpM z hz) (apply_nonneg p.val _) hη.le
+  have hci := seminorm_lcsCircleIntegral_le hcont_φ p.val p.property hbound_sphere
   calc
-    p.1 (lcsCircleIntegral (fun z ↦ φ z x • f z) c R)
+    p.val (lcsCircleIntegral (fun z ↦ φ z x • f z) c R)
       ≤ 2 * Real.pi * |R| * (η * M) := hci
     _ = (2 * Real.pi * |R| * M) * η := by ring
     _ < (2 * Real.pi * |R| * M + 1) * η := by nlinarith
@@ -822,7 +825,7 @@ theorem lcsContourIntegral_eq_zero_of_isNullHomologous [QuasiCompleteSpace ℂ E
   rw [eq_iff_forall_strongDual]
   intro ℓ
   rw [map_lcsContourIntegral hγ hcont ℓ, map_zero]
-  exact TauCeti.Contour.homologyCauchyTheorem hΩ γ a b hγ hγΩ hclosed
+  exact TauCeti.Contour.homologyCauchyTheorem hΩ γ a b hγ.absolutelyContinuousOnInterval hγΩ hclosed
     (differentiableOn_clm_comp_of_isOpen ℓ hΩ hf) hnull
 
 /-- **Homology Cauchy integral formula for iterated derivatives** in a quasi-complete Hausdorff
@@ -845,7 +848,8 @@ theorem lcsContourIntegral_div_pow_eq_iterated_deriv [QuasiCompleteSpace ℂ E] 
   rw [map_lcsContourIntegral hγ hcont ℓ, map_smul,
     map_iterated_deriv_eq_iteratedDeriv hΩ hf ℓ k hz]
   have hcf := TauCeti.Contour.cauchyIntegralFormula_iteratedDeriv_nullHomologous hΩ
-    (differentiableOn_clm_comp_of_isOpen ℓ hΩ hf) hγ hγΩ hclosed hnull hoff k
+    (differentiableOn_clm_comp_of_isOpen ℓ hΩ hf) hγ.absolutelyContinuousOnInterval hγΩ hclosed
+    hnull hoff k
   convert hcf using 1
   · refine intervalIntegral.integral_congr fun t _ ↦ ?_
     simp [map_smul, div_eq_inv_mul]
@@ -1055,9 +1059,9 @@ theorem tendstoUniformlyOn_taylorSeries_of_differentiableOn [QuasiCompleteSpace 
   obtain ⟨W, hW_basis, hWU⟩ := hws.hasBasis.mem_iff.1 hU
   rw [SeminormFamily.basisSets_iff] at hW_basis
   obtain ⟨s, ε, hε, rfl⟩ := hW_basis
-  let P : Seminorm ℂ E := s.sup (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.1)
+  let P : Seminorm ℂ E := s.sup (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.val)
   have hP_cont : Continuous P :=
-    Seminorm.continuous_finsetSup (fun p _ ↦ p.2)
+    Seminorm.continuous_finsetSup (fun p _ ↦ p.property)
   have hP_bdd : ∃ M : ℝ, 0 ≤ M ∧ ∀ ζ ∈ Metric.sphere c |r₁|, P (f ζ) ≤ M := by
     have hne : (Metric.sphere c |r₁|).Nonempty := by
       refine ⟨circleMap c r₁ 0, circleMap_mem_sphere' c r₁ 0⟩

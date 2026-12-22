@@ -54,6 +54,11 @@ $\bm{\Sigma}_{\mathrm{cc}}(\mathbb{R})$ on the real line with the Borel $\sigma$
   `MeasurableSpace.not_measurable_ofReal_countableCocountable_real`: strict Borel inclusion, failure
   of countable generation and countable separation on $\mathbb{R}$, and positive and negative
   function measurability witnesses.
+
+## References
+
+* S. S. Sangodele, M. E. Egwe, *Haar Measure on Fuzzy Lie Group*, arXiv:2607.11927 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

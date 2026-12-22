@@ -45,6 +45,11 @@ functions and the Giry $\sigma$-field:
   `MeasureTheory.IsSuslinSpace.probabilityMeasure`,
   `MeasureTheory.isSuslinSpace_probabilityMeasure_iff`: Giry measurability and closed embedding of
   the Dirac map, and Schwartz's Suslin equivalence for `ProbabilityMeasure X`.
+
+## References
+
+* Austin Brown, Jeffrey S. Rosenthal, *Upper and lower bounds on the subgeometric convergence of
+  adaptive Markov chain Monte Carlo*, arXiv:2411.17084 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,7 +62,7 @@ namespace MeasureTheory.ProbabilityMeasure
 
 private noncomputable def rationalSupportMeasure {X : Type*} [MeasurableSpace X] (x : ℕ → X)
     (c : {L : List (ℕ × ℕ) // (L.map Prod.snd).sum ≠ 0}) : ProbabilityMeasure X := by
-  let L := c.1
+  let L := c.val
   let M : ℕ := (L.map Prod.snd).sum
   let μ : Measure X :=
     (M : ℝ≥0∞)⁻¹ • (L.map fun kw : ℕ × ℕ ↦ (kw.2 : ℝ≥0∞) • Measure.dirac (x kw.1)).sum
@@ -70,7 +75,7 @@ private noncomputable def rationalSupportMeasure {X : Type*} [MeasurableSpace X]
   have hprob : IsProbabilityMeasure μ := by
     refine ⟨?_⟩
     simp only [μ, smul_apply, smul_eq_mul, hsum_univ]
-    exact ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr c.2) (ENNReal.natCast_ne_top M)
+    exact ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr c.property) (ENNReal.natCast_ne_top M)
   exact ⟨μ, hprob⟩
 
 private lemma rationalSupportMeasure_apply_ge {X : Type*} [MeasurableSpace X] (x : ℕ → X)
@@ -279,7 +284,7 @@ set $C \subseteq X$. -/
 theorem measurable_iff_forall_measurableSet_apply {T X : Type*} [MeasurableSpace T]
     [MeasurableSpace X] {f : T → ProbabilityMeasure X} :
     Measurable f ↔ ∀ C : Set X, MeasurableSet C → Measurable (fun t ↦ (f t : Measure X) C) :=
-  ⟨fun hf _ hC ↦ (Measure.measurable_coe hC).comp hf.subtype_val,
+  ⟨fun hf _ hC ↦ (Measure.measurable_coe hC).comp hf.subtypeVal,
     fun h ↦ (Measure.measurable_of_measurable_coe (fun t ↦ (f t : Measure X)) h).subtype_mk⟩
 
 /-- On a second-countable pseudometrizable Borel space $X$, a map $\lambda : T \to \mathcal{P}(X)$
@@ -502,14 +507,14 @@ instance (priority := 100)
     have hFc_ne : Fc.Nonempty := nonempty_compl.mpr hF_univ
     have : Nonempty Fc := hFc_ne.to_subtype
     have hg_ex : ∀ y : Fc, ∃ g : X → unitInterval,
-        Continuous g ∧ g y.1 = 0 ∧ EqOn g 1 F :=
-      fun y ↦ CompletelyRegularSpace.completely_regular y.1 F hF y.2
+        Continuous g ∧ g y.val = 0 ∧ EqOn g 1 F :=
+      fun y ↦ CompletelyRegularSpace.completely_regular y.val F hF y.property
     choose g hg_cont hgy0 hgF1 using hg_ex
     have hcov_k : ∀ k : ℕ, ∃ ym : ℕ → Fc,
         Fc ⊆ ⋃ m : ℕ, {z : X | (g (ym m) z : ℝ) < ((k : ℝ) + 1)⁻¹} := fun k ↦ by
       let U : Fc → Set X := fun y ↦ {z : X | (g y z : ℝ) < ((k : ℝ) + 1)⁻¹}
       have hU_open : ∀ y : Fc, IsOpen (U y) :=
-        fun y ↦ isOpen_lt (continuous_subtype_val.comp (hg_cont y)) continuous_const
+        fun y ↦ isOpen_lt (continuous_subtypeVal.comp (hg_cont y)) continuous_const
       have hU_cov : Fc ⊆ ⋃ y : Fc, U y := fun z hz ↦
         mem_iUnion.mpr ⟨⟨z, hz⟩, by
           have h0 : (g ⟨z, hz⟩ z : ℝ) = 0 := congrArg Subtype.val (hgy0 ⟨z, hz⟩)
@@ -519,15 +524,15 @@ instance (priority := 100)
     choose ym hym using hcov_k
     let h_nn : ℕ → X → ℝ≥0 := fun j z ↦
       ⟨(g (ym (Nat.unpair j).1 (Nat.unpair j).2) z : ℝ),
-        (g (ym (Nat.unpair j).1 (Nat.unpair j).2) z).2.1⟩
+        (g (ym (Nat.unpair j).1 (Nat.unpair j).2) z).property.1⟩
     have hh_cont : ∀ j, Continuous (h_nn j) := fun j ↦
-      (continuous_subtype_val.comp (hg_cont _)).subtype_mk _
+      (continuous_subtypeVal.comp (hg_cont _)).nonnegMk _
     have hh_le_one : ∀ j z, h_nn j z ≤ 1 := fun j z ↦
-      Subtype.mk_le_mk.mpr (g _ z).2.2
+      Nonneg.mk_le_mk.mpr (g _ z).property.2
     have hh_eq_one : ∀ j, ∀ z ∈ F, h_nn j z = 1 := fun j z hz ↦ by
       have h1 : (g (ym (Nat.unpair j).1 (Nat.unpair j).2) z : ℝ) = 1 :=
         congrArg Subtype.val (hgF1 _ hz)
-      exact Subtype.ext h1
+      exact Nonneg.ext h1
     let f_raw : ℕ → X → ℝ≥0 :=
       fun n ↦ Nat.rec (h_nn 0) (fun m fm z ↦ min (fm z) (h_nn (m + 1) z)) n
     have hf_cont : ∀ n, Continuous (f_raw n) := fun n ↦ by
@@ -557,8 +562,8 @@ instance (priority := 100)
       BoundedContinuousFunction.mkOfBound ⟨f_raw n, hf_cont n⟩ 1 fun z₁ z₂ ↦ by
         rw [NNReal.dist_eq]
         dsimp only [ContinuousMap.coe_mk]
-        have h1 : (0 : ℝ) ≤ (f_raw n z₁ : ℝ) := (f_raw n z₁).2
-        have h2 : (0 : ℝ) ≤ (f_raw n z₂ : ℝ) := (f_raw n z₂).2
+        have h1 : (0 : ℝ) ≤ (f_raw n z₁ : ℝ) := (f_raw n z₁).val_nonneg
+        have h2 : (0 : ℝ) ≤ (f_raw n z₂ : ℝ) := (f_raw n z₂).val_nonneg
         have h3 : (f_raw n z₁ : ℝ) ≤ 1 := hf_le_one n z₁
         have h4 : (f_raw n z₂ : ℝ) ≤ 1 := hf_le_one n z₂
         exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
@@ -597,7 +602,7 @@ theorem exists_continuous_Icc_tendsto_indicator_of_isClosed {X : Type*} [Topolog
       ∀ x, Tendsto (fun n ↦ f n x) atTop (𝓝 ((F.indicator (1 : X → ℝ)) x)) := by
   let seq := hF.apprSeq
   refine ⟨fun n ↦ ⟨fun x ↦ (seq n x : ℝ), NNReal.continuous_coe.comp (seq n).continuous⟩,
-    fun n x ↦ ⟨(seq n x).2, HasOuterApproxClosed.apprSeq_apply_le_one hF n x⟩,
+    fun n x ↦ ⟨(seq n x).val_nonneg, HasOuterApproxClosed.apprSeq_apply_le_one hF n x⟩,
     fun n x ↦ ?_, fun x ↦ ?_⟩
   · by_cases hx : x ∈ F
     · rw [indicator_of_mem hx, Pi.one_apply]

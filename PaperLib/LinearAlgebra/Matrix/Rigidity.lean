@@ -1,13 +1,13 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rigidity
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.KroneckerRank
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.RingTheory.Nullstellensatz
 
 /-!
@@ -94,18 +94,115 @@ theorem supportCard_eq_card_filter {m n R : Type*} [Fintype m] [Fintype n] [Zero
   ext p
   simp
 
-/-- `supportCard A` agrees with `_root_.Matrix.diffCount A 0`. -/
-theorem supportCard_eq_diffCount_zero {m n R : Type*} [Fintype m] [Fintype n] [Zero R]
-    (A : Matrix m n R) : supportCard A = _root_.Matrix.diffCount A 0 := by
+/-- Number of entries where matrices `A` and `B` differ. -/
+noncomputable def diffCount {m n R : Type*} [Fintype m] [Fintype n]
+    (A B : Matrix m n R) : ℕ :=
+  (@Finset.filter (m × n) (fun p ↦ A p.1 p.2 ≠ B p.1 p.2) (Classical.decPred _) Finset.univ).card
+
+/-- Rewrites `diffCount A B` using any `DecidablePred` instance. -/
+theorem diffCount_eq_card_filter {m n R : Type*} [Fintype m] [Fintype n]
+    (A B : Matrix m n R) [DecidablePred fun p : m × n ↦ A p.1 p.2 ≠ B p.1 p.2] :
+    diffCount A B = (Finset.univ.filter fun p : m × n ↦ A p.1 p.2 ≠ B p.1 p.2).card := by
+  unfold diffCount
+  congr 1
+  ext p
+  simp
+
+/-- Valiant's matrix rigidity `rigidity A r`: minimum number of entries of `A` that must be modified
+to obtain a matrix of rank at most `r`. -/
+noncomputable def rigidity {m n F : Type*} [Finite m] [Fintype n] [Field F]
+    (A : Matrix m n F) (r : ℕ) : ℕ := by
+  haveI : Fintype m := Fintype.ofFinite m
+  exact sInf { k : ℕ | ∃ B : Matrix m n F, B.rank ≤ r ∧ diffCount A B = k }
+
+private theorem rigidity_eq_sInf_diffCount {m n F : Type*} [Fintype m] [Fintype n] [Field F]
+    (A : Matrix m n F) (r : ℕ) :
+    rigidity A r = sInf { k : ℕ | ∃ B : Matrix m n F, B.rank ≤ r ∧ diffCount A B = k } := by
+  unfold rigidity
+  congr 1
+  ext k
+  refine exists_congr fun B ↦ and_congr_right fun _ ↦ ?_
   classical
-  rw [supportCard_eq_card_filter, _root_.Matrix.diffCount_eq_card_filter]
+  simp only [diffCount_eq_card_filter]
+  exact eq_iff_eq_cancel_right.mpr (by congr 1; ext p; simp)
+
+private theorem exists_rigidity_eq {m n F : Type*} [Fintype m] [Fintype n] [Field F]
+    (A : Matrix m n F) (r : ℕ) :
+    ∃ B : Matrix m n F, B.rank ≤ r ∧ diffCount A B = rigidity A r := by
+  rw [rigidity_eq_sInf_diffCount]
+  exact Nat.sInf_mem (s := { k : ℕ | ∃ B : Matrix m n F, B.rank ≤ r ∧ diffCount A B = k })
+    ⟨diffCount A 0, 0, by simp, rfl⟩
+
+private theorem rigidity_le_diffCount {m n F : Type*} [Fintype m] [Fintype n] [Field F]
+    {A B : Matrix m n F} {r : ℕ} (hB : B.rank ≤ r) :
+    rigidity A r ≤ diffCount A B := by
+  rw [rigidity_eq_sInf_diffCount]
+  exact Nat.sInf_le ⟨B, hB, rfl⟩
+
+private theorem exists_eq_mul_rank {m n F : Type*} [Finite m] [Finite n] [Field F]
+    (A : Matrix m n F) :
+    ∃ (C : Matrix m (Fin A.rank) F) (D : Matrix (Fin A.rank) n F), A = C * D := by
+  classical
+  have : Fintype m := Fintype.ofFinite m
+  have : Fintype n := Fintype.ofFinite n
+  let b := (Module.finBasis F (LinearMap.range A.mulVecLin)).reindex
+    (finCongr (_root_.Matrix.finrank_range_mulVecLin A))
+  let colMem : ∀ j : n, A.col j ∈ LinearMap.range A.mulVecLin := fun j ↦
+    ⟨Pi.single j 1, by ext i; simp [_root_.Matrix.mulVec_single, _root_.Matrix.col_apply]⟩
+  refine ⟨_root_.Matrix.of fun i k ↦ (b k : m → F) i,
+    _root_.Matrix.of fun k j ↦ b.repr ⟨A.col j, colMem j⟩ k, ?_⟩
+  ext i j
+  rw [_root_.Matrix.mul_apply]
+  have hsum := congrFun (congrArg Subtype.val (b.sum_repr ⟨A.col j, colMem j⟩)) i
+  rw [Submodule.coe_sum, Finset.sum_apply] at hsum
+  dsimp only [_root_.Matrix.col_apply] at hsum
+  rw [← hsum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [Pi.smul_apply, smul_eq_mul, mul_comm]
+
+private theorem rank_smul_le {m n F : Type*} [Finite m] [Finite n] [Field F]
+    (c : F) (A : Matrix m n F) : (c • A).rank ≤ A.rank := by
+  classical
+  have : Fintype m := Fintype.ofFinite m
+  have : Fintype n := Fintype.ofFinite n
+  have h : c • A = (c • (1 : Matrix m m F)) * A := by ext i j; simp
+  rw [h]
+  exact _root_.Matrix.rank_mul_le_right _ A
+
+private theorem rank_map_le {m n F L : Type*} [Finite m] [Finite n] [Field F] [Field L]
+    (φ : F →+* L) (A : Matrix m n F) : (A.map φ).rank ≤ A.rank := by
+  have : Fintype m := Fintype.ofFinite m
+  have : Fintype n := Fintype.ofFinite n
+  obtain ⟨C, D, hCD⟩ := exists_eq_mul_rank A
+  conv_lhs => rw [hCD, _root_.Matrix.map_mul]
+  exact (_root_.Matrix.rank_mul_le_left _ _).trans
+    ((_root_.Matrix.rank_le_card_width (C.map φ)).trans_eq (Fintype.card_fin _))
+
+private theorem rank_kronecker_le {m n p q F : Type*}
+    [Finite m] [Finite n] [Finite p] [Finite q] [Field F]
+    (A : Matrix m n F) (B : Matrix p q F) : (A ⊗ₖ B).rank ≤ A.rank * B.rank := by
+  have : Fintype m := Fintype.ofFinite m
+  have : Fintype n := Fintype.ofFinite n
+  have : Fintype p := Fintype.ofFinite p
+  have : Fintype q := Fintype.ofFinite q
+  obtain ⟨C, D, hCD⟩ := exists_eq_mul_rank A
+  obtain ⟨E, G, hEG⟩ := exists_eq_mul_rank B
+  conv_lhs => rw [hCD, hEG, _root_.Matrix.mul_kronecker_mul]
+  exact (_root_.Matrix.rank_mul_le_left _ _).trans
+    ((_root_.Matrix.rank_le_card_width (C ⊗ₖ E)).trans_eq (by simp))
+
+/-- `supportCard A` agrees with `diffCount A 0`. -/
+theorem supportCard_eq_diffCount_zero {m n R : Type*} [Fintype m] [Fintype n] [Zero R]
+    (A : Matrix m n R) : supportCard A = diffCount A 0 := by
+  classical
+  rw [supportCard_eq_card_filter, diffCount_eq_card_filter]
   rfl
 
-/-- `_root_.Matrix.diffCount A B` equals `supportCard (A - B)` over any additive group. -/
+/-- `diffCount A B` equals `supportCard (A - B)` over any additive group. -/
 theorem diffCount_eq_supportCard_sub {m n R : Type*} [Fintype m] [Fintype n] [AddGroup R]
-    (A B : Matrix m n R) : _root_.Matrix.diffCount A B = supportCard (A - B) := by
+    (A B : Matrix m n R) : diffCount A B = supportCard (A - B) := by
   classical
-  rw [supportCard_eq_card_filter, _root_.Matrix.diffCount_eq_card_filter]
+  rw [supportCard_eq_card_filter, diffCount_eq_card_filter]
   congr 1
   ext p
   simp [sub_ne_zero]
@@ -529,36 +626,36 @@ end Support
 
 section Rigidity
 
-/-- Existence of a perturbation `Z` realizing `A.rigidity r` with `(A - Z).rank ≤ r`. -/
+/-- Existence of a perturbation `Z` realizing `rigidity A r` with `(A - Z).rank ≤ r`. -/
 theorem exists_supportCard_eq_rigidity {m n F : Type*} [Fintype m] [Fintype n] [Field F]
     (A : Matrix m n F) (r : ℕ) :
-    ∃ Z : Matrix m n F, (A - Z).rank ≤ r ∧ supportCard Z = A.rigidity r := by
-  obtain ⟨B, hB, hcard⟩ := _root_.Matrix.exists_rigidity_eq A r
+    ∃ Z : Matrix m n F, (A - Z).rank ≤ r ∧ supportCard Z = rigidity A r := by
+  obtain ⟨B, hB, hcard⟩ := exists_rigidity_eq A r
   refine ⟨A - B, by simpa using hB, ?_⟩
   rwa [← diffCount_eq_supportCard_sub]
 
-/-- Upper bound on `A.rigidity r` from a perturbation `Z` with `(A - Z).rank ≤ r`. -/
+/-- Upper bound on `rigidity A r` from a perturbation `Z` with `(A - Z).rank ≤ r`. -/
 theorem rigidity_le_supportCard_of_rank_le {m n F : Type*} [Fintype m] [Fintype n] [Field F]
     {A : Matrix m n F} {r : ℕ} {Z : Matrix m n F} (hZ : (A - Z).rank ≤ r) :
-    A.rigidity r ≤ supportCard Z := by
-  have h := _root_.Matrix.rigidity_le (A := A) (B := A - Z) hZ
+    rigidity A r ≤ supportCard Z := by
+  have h := rigidity_le_diffCount (A := A) (B := A - Z) hZ
   rwa [diffCount_eq_supportCard_sub, sub_sub_cancel] at h
 
-/-- Characterization of `_root_.Matrix.rigidity A r` as the infimum of `supportCard Z` over
+/-- Characterization of `rigidity A r` as the infimum of `supportCard Z` over
 perturbations `Z` with `(A - Z).rank ≤ r`. -/
 theorem rigidity_eq_sInf_supportCard {m n F : Type*} [Fintype m] [Fintype n] [Field F]
     (A : Matrix m n F) (r : ℕ) :
-    A.rigidity r = sInf { k : ℕ | ∃ Z : Matrix m n F, (A - Z).rank ≤ r ∧ supportCard Z = k } := by
+    rigidity A r = sInf { k : ℕ | ∃ Z : Matrix m n F, (A - Z).rank ≤ r ∧ supportCard Z = k } := by
   obtain ⟨Z, hZ, hcard⟩ := exists_supportCard_eq_rigidity A r
   refine le_antisymm ?_ ?_
   · exact le_csInf ⟨supportCard Z, Z, hZ, rfl⟩ fun _ ⟨Z', hZ', hk⟩ ↦
       hk ▸ rigidity_le_supportCard_of_rank_le hZ'
   · exact csInf_le ⟨0, fun _ _ ↦ Nat.zero_le _⟩ ⟨Z, hZ, hcard⟩
 
-/-- `_root_.Matrix.rigidity` is invariant under row and column reindexing. -/
+/-- `rigidity` is invariant under row and column reindexing. -/
 theorem rigidity_reindex {m n m' n' F : Type*} [Finite m] [Fintype n] [Finite m'] [Fintype n']
     [Field F] (em : m ≃ m') (en : n ≃ n') (A : Matrix m n F) (r : ℕ) :
-    (_root_.Matrix.reindex em en A).rigidity r = A.rigidity r := by
+    rigidity (_root_.Matrix.reindex em en A) r = rigidity A r := by
   cases nonempty_fintype m
   cases nonempty_fintype m'
   refine le_antisymm ?_ ?_
@@ -579,36 +676,36 @@ theorem rigidity_reindex {m n m' n' F : Type*} [Finite m] [Fintype n] [Finite m'
       exact hZ'
     exact (rigidity_le_supportCard_of_rank_le hrk).trans (by rw [supportCard_reindex, hcard])
 
-/-- Scalar multiplication does not increase `_root_.Matrix.rigidity`. -/
+/-- Scalar multiplication does not increase `rigidity`. -/
 theorem rigidity_smul_le {m n F : Type*} [Finite m] [Fintype n] [Field F]
-    (c : F) (A : Matrix m n F) (r : ℕ) : (c • A).rigidity r ≤ A.rigidity r := by
+    (c : F) (A : Matrix m n F) (r : ℕ) : rigidity (c • A) r ≤ rigidity A r := by
   cases nonempty_fintype m
   obtain ⟨Z, hZ, hcard⟩ := exists_supportCard_eq_rigidity A r
   have hrk : (c • A - c • Z).rank ≤ r := by
     rw [← smul_sub]
-    exact (_root_.Matrix.rank_smul_le c (A - Z)).trans hZ
+    exact (rank_smul_le c (A - Z)).trans hZ
   exact (rigidity_le_supportCard_of_rank_le hrk).trans ((supportCard_smul_le c Z).trans_eq hcard)
 
 /-- Matrix rigidity can only decrease under a field homomorphism. -/
 theorem rigidity_map_le {m n F L : Type*} [Finite m] [Fintype n] [Field F] [Field L]
-    (φ : F →+* L) (A : Matrix m n F) (r : ℕ) : (A.map φ).rigidity r ≤ A.rigidity r := by
+    (φ : F →+* L) (A : Matrix m n F) (r : ℕ) : rigidity (A.map φ) r ≤ rigidity A r := by
   cases nonempty_fintype m
   classical
   obtain ⟨Z, hZ, hcard⟩ := exists_supportCard_eq_rigidity A r
   have hrk : (A.map φ - Z.map φ).rank ≤ r := by
     have hsub : A.map φ - Z.map φ = (A - Z).map φ := by
       ext i j; simp
-    rw [hsub, _root_.Matrix.rank_map_of_field]
-    exact hZ
+    rw [hsub]
+    exact (rank_map_le φ (A - Z)).trans hZ
   have hsupp : supportCard (Z.map φ) = supportCard Z := by
     simp [supportCard_eq_card_filter]
   exact (rigidity_le_supportCard_of_rank_le hrk).trans (by rw [hsupp, hcard])
 
 /-- **Algebraic-closure invariance of matrix rigidity**: if `K` is an algebraically closed field
-and `φ : K →+* L` is any field homomorphism, then `(A.map φ).rigidity r = A.rigidity r`. -/
+and `φ : K →+* L` is any field homomorphism, then `rigidity (A.map φ) r = rigidity A r`. -/
 theorem rigidity_map_eq_of_isAlgClosed {m n K L : Type*} [Finite m] [Fintype n]
     [Field K] [IsAlgClosed K] [Field L] (φ : K →+* L) (A : Matrix m n K) (r : ℕ) :
-    (A.map φ).rigidity r = A.rigidity r := by
+    rigidity (A.map φ) r = rigidity A r := by
   cases nonempty_fintype m
   refine le_antisymm (rigidity_map_le φ A r) ?_
   classical
@@ -618,19 +715,19 @@ theorem rigidity_map_eq_of_isAlgClosed {m n K L : Type*} [Finite m] [Fintype n]
     set B := A.map φ - Z_L
     obtain ⟨s, hs, C, D, hCD⟩ : ∃ s, s ≤ r ∧
         ∃ (C : Matrix m (Fin s) L) (D : Matrix (Fin s) n L), B = C * D :=
-      ⟨B.rank, hZ_L_rk, B.exists_eq_mul_rank⟩
-    refine ⟨_root_.Matrix.of fun i t ↦ if ht : t.1 < s then C i ⟨t.1, ht⟩ else 0,
-      _root_.Matrix.of fun t j ↦ if ht : t.1 < s then D ⟨t.1, ht⟩ j else 0, ?_⟩
+      ⟨B.rank, hZ_L_rk, exists_eq_mul_rank B⟩
+    refine ⟨_root_.Matrix.of fun i t ↦ if ht : t.val < s then C i ⟨t.val, ht⟩ else 0,
+      _root_.Matrix.of fun t j ↦ if ht : t.val < s then D ⟨t.val, ht⟩ j else 0, ?_⟩
     ext i j
     rw [hCD, _root_.Matrix.mul_apply, _root_.Matrix.mul_apply]
     let emb : Fin s ↪ Fin r :=
-      ⟨fun a ↦ ⟨a.1, lt_of_lt_of_le a.2 hs⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
+      ⟨fun a ↦ ⟨a.val, lt_of_lt_of_le a.isLt hs⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb)) (fun t _ ht ↦ by
-      have hge : ¬ t.1 < s := fun hlt ↦
-        ht (Finset.mem_map.mpr ⟨⟨t.1, hlt⟩, Finset.mem_univ _, rfl⟩)
+      have hge : ¬ t.val < s := fun hlt ↦
+        ht (Finset.mem_map.mpr ⟨⟨t.val, hlt⟩, Finset.mem_univ _, rfl⟩)
       simp [hge]), Finset.sum_map]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have ha : (emb a).1 < s := a.2
+    have ha : (emb a).val < s := a.isLt
     simp only [_root_.Matrix.of_apply, dite_eq_left ha]
     rfl
   obtain ⟨U_L, V_L, hUV_L⟩ := hUV_L_ex
@@ -692,13 +789,13 @@ theorem rigidity_map_eq_of_isAlgClosed {m n K L : Type*} [Finite m] [Fintype n]
     rw [hx_K (poly (i, j)) hmem, ← _root_.Matrix.mul_apply, eq_comm, sub_eq_zero] at hev
     exact hij (by simp only [Z_K, _root_.Matrix.sub_apply, hev, sub_self])
   calc
-    A.rigidity r ≤ supportCard Z_K := rigidity_le_supportCard_of_rank_le hZ_K_rk
+    rigidity A r ≤ supportCard Z_K := rigidity_le_supportCard_of_rank_le hZ_K_rk
     _ = (Finset.univ.filter fun ij : m × n ↦ Z_K ij.1 ij.2 ≠ 0).card :=
           supportCard_eq_card_filter Z_K
     _ ≤ (Finset.univ.filter fun ij : m × n ↦ Z_L ij.1 ij.2 ≠ 0).card :=
           Finset.card_le_card hsupp_sub
     _ = supportCard Z_L := (supportCard_eq_card_filter Z_L).symm
-    _ = (A.map φ).rigidity r := hZ_L_card
+    _ = rigidity (A.map φ) r := hZ_L_card
 
 /-- **Row–column rigidity**: $R_{\mathbb{F}}^{rc}(A, r)$ is the least `t : ℕ` for which there
 exists a matrix `Z` over `F` with `(A - Z).rank ≤ r` and at most `t` nonzero entries in every row
@@ -804,7 +901,7 @@ theorem rowColumnRigidity_smul_le {m n F : Type*} [Fintype m] [Fintype n] [Field
   obtain ⟨Z, hZ, hsupp⟩ := exists_maxRowColSupport_le_rowColumnRigidity A r
   have hrk : (c • A - c • Z).rank ≤ r := by
     rw [← smul_sub]
-    exact (_root_.Matrix.rank_smul_le c (A - Z)).trans hZ
+    exact (rank_smul_le c (A - Z)).trans hZ
   exact (rowColumnRigidity_le_of_rank_le hrk).trans ((maxRowColSupport_smul_le c Z).trans hsupp)
 
 /-- Row–column rigidity can only decrease under a field homomorphism. -/
@@ -816,8 +913,8 @@ theorem rowColumnRigidity_map_le {m n F L : Type*} [Fintype m] [Fintype n] [Fiel
   have hrk : (A.map φ - Z.map φ).rank ≤ r := by
     have hsub : A.map φ - Z.map φ = (A - Z).map φ := by
       ext i j; simp
-    rw [hsub, _root_.Matrix.rank_map_of_field]
-    exact hZ
+    rw [hsub]
+    exact (rank_map_le φ (A - Z)).trans hZ
   have hmax : maxRowColSupport (Z.map φ) = maxRowColSupport Z := by
     have hr : rowSupportCount (Z.map φ) = rowSupportCount Z := funext fun i ↦ by
       simp [rowSupportCount_eq_card_filter]
@@ -830,7 +927,7 @@ theorem rowColumnRigidity_map_le {m n F L : Type*} [Fintype m] [Fintype n] [Fiel
 $R_{\mathbb{F}}(A, r) \le |m| \cdot R_{\mathbb{F}}^{rc}(A, r)$. -/
 theorem rigidity_le_card_mul_rowColumnRigidity {m n F : Type*} [Fintype m] [Fintype n] [Field F]
     (A : Matrix m n F) (r : ℕ) :
-    A.rigidity r ≤ Fintype.card m * rowColumnRigidity A r := by
+    rigidity A r ≤ Fintype.card m * rowColumnRigidity A r := by
   obtain ⟨Z, hZ, hsupp⟩ := exists_maxRowColSupport_le_rowColumnRigidity A r
   exact (rigidity_le_supportCard_of_rank_le hZ).trans
     ((supportCard_le_card_mul_maxRowColSupport Z).trans (Nat.mul_le_mul_left _ hsupp))
@@ -868,7 +965,7 @@ theorem rowColumnRigidity_kronecker_le {m n p q F : Type*}
   have hrk : (A ⊗ₖ B - ZA ⊗ₖ ZB).rank ≤ ra * Fintype.card p + rb * Fintype.card m := by
     rw [hdecomp]
     refine (_root_.Matrix.rank_add_le _ _).trans ?_
-    rw [_root_.Matrix.rank_kronecker, _root_.Matrix.rank_kronecker]
+    refine (Nat.add_le_add (rank_kronecker_le _ _) (rank_kronecker_le _ _)).trans ?_
     refine Nat.add_le_add ?_ ?_
     · exact Nat.mul_le_mul hZA_rank B.rank_le_card_height
     · rw [Nat.mul_comm rb]
@@ -914,13 +1011,13 @@ theorem le_rowColumnRigidity_of_det_submatrix_ne_zero {m n F : Type*}
     have hmul : (r + 1) * (t + 1) = (r + 1) * t + (r + 1) := by ring
     omega
   let e := good.equivFin
-  let gFun : Fin (r + 1) → n := fun b ↦ (e.symm (Fin.castLE hgood_card b)).1
+  let gFun : Fin (r + 1) → n := fun b ↦ (e.symm (Fin.castLE hgood_card b)).val
   have hg_inj : Function.Injective gFun := fun _ _ h ↦
     Fin.castLE_injective hgood_card (e.symm.injective (Subtype.ext h))
   let g : Fin (r + 1) ↪ n := ⟨gFun, hg_inj⟩
   have hZzero : ∀ a b : Fin (r + 1), Z (f a) (g b) = 0 := by
     intro a b
-    have hmem : g b ∈ good := (e.symm (Fin.castLE hgood_card b)).2
+    have hmem : g b ∈ good := (e.symm (Fin.castLE hgood_card b)).property
     have hnot : g b ∉ bad := (Finset.mem_sdiff.mp hmem).2
     by_contra hne
     exact hnot (Finset.mem_biUnion.mpr ⟨a, Finset.mem_univ _,
@@ -1169,7 +1266,7 @@ def IsValiantRigidSeq {F : Type*} [Field F] (d : ℕ → ℕ)
     (A : ∀ k : ℕ, Matrix (Fin (d k)) (Fin (d k)) F) : Prop :=
   ∃ ε : ℝ, 0 < ε ∧ ∃ K : ℕ, ∀ k : ℕ, K ≤ k →
     (d k : ℝ) ^ (1 + ε) ≤
-      ((A k).rigidity ⌊(d k : ℝ) / Real.log (Real.log (d k))⌋₊ : ℝ)
+      (rigidity (A k) ⌊(d k : ℝ) / Real.log (Real.log (d k))⌋₊ : ℝ)
 
 /-- Characterization of `IsValiantRigidSeq`. -/
 theorem isValiantRigidSeq_iff {F : Type*} [Field F] (d : ℕ → ℕ)
@@ -1177,7 +1274,7 @@ theorem isValiantRigidSeq_iff {F : Type*} [Field F] (d : ℕ → ℕ)
     IsValiantRigidSeq d A ↔
       ∃ ε : ℝ, 0 < ε ∧ ∃ K : ℕ, ∀ k : ℕ, K ≤ k →
         (d k : ℝ) ^ (1 + ε) ≤
-          ((A k).rigidity ⌊(d k : ℝ) / Real.log (Real.log (d k))⌋₊ : ℝ) :=
+          (rigidity (A k) ⌊(d k : ℝ) / Real.log (Real.log (d k))⌋₊ : ℝ) :=
   Iff.rfl
 
 /-- A family $\mathcal{F}$ of square matrices over $\mathbb{F}$ is **not Valiant-rigid** (strictly

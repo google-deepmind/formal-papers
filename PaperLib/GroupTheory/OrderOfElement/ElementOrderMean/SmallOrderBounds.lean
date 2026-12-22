@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.FiniteSimpleGroup.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -46,6 +47,9 @@ $S_5 \simeq* \mathrm{Aut}(A_5)$ under standard Lean axioms in
   Mathematics **148**, Springer, New York (1995), doi:10.1007/978-1-4612-4176-8.
 * I. M. Isaacs, *Finite Group Theory*, Graduate Studies in Mathematics **92**, American
   Mathematical Society (2008), doi:10.1090/gsm/092.
+* Valentina Grazian, Carmine Monetta, Marialaura Noce, *On the structure of finite groups
+  determined by the arithmetic and geometric means of element orders*, arXiv:2212.13770 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,9 +391,9 @@ section PSL2OrderBound
 
 private lemma sl2_cayley_hamilton {F : Type*} [Field F]
     (g : Matrix.SpecialLinearGroup (Fin 2) F) :
-    (g.1 : Matrix (Fin 2) (Fin 2) F) ^ 2 -
-        (g.1 0 0 + g.1 1 1) • (g.1 : Matrix (Fin 2) (Fin 2) F) + 1 = 0 := by
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 :=
+    (g.val : Matrix (Fin 2) (Fin 2) F) ^ 2 -
+        (g.val 0 0 + g.val 1 1) • (g.val : Matrix (Fin 2) (Fin 2) F) + 1 = 0 := by
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 :=
     Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one g
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -401,14 +405,14 @@ private lemma sl2_cayley_hamilton {F : Type*} [Field F]
 
 private lemma psl2_orderOf_le_of_pow_eq_scalar {F : Type*} [Field F]
     (g : Matrix.SpecialLinearGroup (Fin 2) F) {n : ℕ} (hn : 0 < n) (c : F)
-    (hc : (g.1 : Matrix (Fin 2) (Fin 2) F) ^ n = c • (1 : Matrix (Fin 2) (Fin 2) F)) :
+    (hc : (g.val : Matrix (Fin 2) (Fin 2) F) ^ n = c • (1 : Matrix (Fin 2) (Fin 2) F)) :
     orderOf (QuotientGroup.mk g : Matrix.ProjectiveSpecialLinearGroup (Fin 2) F) ≤ n := by
   have hcent : g ^ n ∈ Subgroup.center (Matrix.SpecialLinearGroup (Fin 2) F) := by
     rw [Subgroup.mem_center_iff]
     intro h
     apply Subtype.ext
-    change h.1 * (g.1 : Matrix (Fin 2) (Fin 2) F) ^ n =
-      (g.1 : Matrix (Fin 2) (Fin 2) F) ^ n * h.1
+    change h.val * (g.val : Matrix (Fin 2) (Fin 2) F) ^ n =
+      (g.val : Matrix (Fin 2) (Fin 2) F) ^ n * h.val
     rw [hc, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
   have hpow : (QuotientGroup.mk g : Matrix.ProjectiveSpecialLinearGroup (Fin 2) F) ^ n = 1 := by
     rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
@@ -417,8 +421,8 @@ private lemma psl2_orderOf_le_of_pow_eq_scalar {F : Type*} [Field F]
 
 private lemma aeval_quadratic_eq_zero {F : Type*} [Field F]
     (g : Matrix.SpecialLinearGroup (Fin 2) F) :
-    Polynomial.aeval (g.1 : Matrix (Fin 2) (Fin 2) F)
-      (Polynomial.X ^ 2 - Polynomial.C (g.1 0 0 + g.1 1 1) * Polynomial.X + 1 :
+    Polynomial.aeval (g.val : Matrix (Fin 2) (Fin 2) F)
+      (Polynomial.X ^ 2 - Polynomial.C (g.val 0 0 + g.val 1 1) * Polynomial.X + 1 :
         Polynomial F) = 0 := by
   rw [Polynomial.aeval_add, map_sub, Polynomial.aeval_X_pow, map_mul, Polynomial.aeval_C,
     Polynomial.aeval_X, map_one, Algebra.algebraMap_eq_smul_one, Matrix.smul_mul, Matrix.one_mul]
@@ -538,7 +542,7 @@ theorem pslTwo_orderOf_le_card_add_one
     (x : Matrix.ProjectiveSpecialLinearGroup (Fin 2) F) :
     orderOf x ≤ Fintype.card F + 1 := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  let A : Matrix (Fin 2) (Fin 2) F := g.1
+  let A : Matrix (Fin 2) (Fin 2) F := g.val
   let t : F := A 0 0 + A 1 1
   let P : Polynomial F := Polynomial.X ^ 2 - Polynomial.C t * Polynomial.X + 1
   have hAe : Polynomial.aeval A P = 0 := aeval_quadratic_eq_zero g
@@ -789,20 +793,20 @@ private lemma permTuple5_injective : Function.Injective permTuple5 := by
   · exact congrArg (fun p ↦ p.2.2.2.2) h
 
 private def alt5Conj15 (p : Fin 5 × Fin 3) : alternatingGroup (Fin 5) :=
-  alt5GenB ^ p.1.1 * alt5GenC ^ p.2.1
+  alt5GenB ^ p.1.val * alt5GenC ^ p.2.val
 
 private def funConj15 (p : Fin 5 × Fin 3) (i : Fin 5) : Fin 5 :=
-  iter5 funB p.1.1 (iter5 funC p.2.1 (funA (iter5 funCInv p.2.1 (iter5 funBInv p.1.1 i))))
+  iter5 funB p.1.val (iter5 funC p.2.val (funA (iter5 funCInv p.2.val (iter5 funBInv p.1.val i))))
 
 private lemma alt5Conj15_conj_apply (p : Fin 5 × Fin 3) (i : Fin 5) :
     ((alt5Conj15 p * alt5GenA * (alt5Conj15 p)⁻¹ : alternatingGroup (Fin 5)) :
       Equiv.Perm (Fin 5)) i = funConj15 p i := by
   have h1 : (alt5Conj15 p : Equiv.Perm (Fin 5)) =
-      (alt5GenB : Equiv.Perm (Fin 5)) ^ p.1.1 * (alt5GenC : Equiv.Perm (Fin 5)) ^ p.2.1 := by
+      (alt5GenB : Equiv.Perm (Fin 5)) ^ p.1.val * (alt5GenC : Equiv.Perm (Fin 5)) ^ p.2.val := by
     simp [alt5Conj15]
   have h2 : (((alt5Conj15 p)⁻¹ : alternatingGroup (Fin 5)) : Equiv.Perm (Fin 5)) =
-      ((alt5GenC⁻¹ : alternatingGroup (Fin 5)) : Equiv.Perm (Fin 5)) ^ p.2.1 *
-        ((alt5GenB⁻¹ : alternatingGroup (Fin 5)) : Equiv.Perm (Fin 5)) ^ p.1.1 := by
+      ((alt5GenC⁻¹ : alternatingGroup (Fin 5)) : Equiv.Perm (Fin 5)) ^ p.2.val *
+        ((alt5GenB⁻¹ : alternatingGroup (Fin 5)) : Equiv.Perm (Fin 5)) ^ p.1.val := by
     simp [alt5Conj15, mul_inv_rev, inv_pow]
   simp only [Subgroup.coe_mul, Equiv.Perm.mul_apply, h1, h2, alt5GenA_apply,
     iter5_pow _ funB alt5GenB_apply, iter5_pow _ funC alt5GenC_apply,
@@ -843,11 +847,11 @@ private lemma cycleType_eq_two_two_of_sq_eq_one (x : alternatingGroup (Fin 5))
           Multiset.replicate (x : Equiv.Perm (Fin 5)).cycleType.card 2 :=
         Multiset.eq_replicate.mpr ⟨rfl, hmem2⟩
       conv_lhs => rw [hrep]
-      simp [Multiset.sum_replicate, smul_eq_mul]
+      simp [Multiset.sum_replicate]
     have hle2 : (x : Equiv.Perm (Fin 5)).cycleType.card ≤ 2 := by omega
     have hsign : (-1 : ℤˣ) ^ ((x : Equiv.Perm (Fin 5)).cycleType.sum +
         (x : Equiv.Perm (Fin 5)).cycleType.card) = 1 := by
-      rw [← Equiv.Perm.sign_of_cycleType, Equiv.Perm.mem_alternatingGroup.mp x.2]
+      rw [← Equiv.Perm.sign_of_cycleType, Equiv.Perm.mem_alternatingGroup.mp x.property]
     rcases (by omega : (x : Equiv.Perm (Fin 5)).cycleType.card = 1 ∨
         (x : Equiv.Perm (Fin 5)).cycleType.card = 2) with h1 | h2
     · rw [hsum_eq, h1] at hsign
@@ -1018,7 +1022,7 @@ private lemma cycleType_eq_five_of_pow_five {σ : Equiv.Perm (Fin 5)}
     Multiset.eq_replicate.mpr ⟨rfl, hmem5⟩
   have hsum_eq : σ.cycleType.sum = σ.cycleType.card * 5 := by
     conv_lhs => rw [hrep]
-    simp [Multiset.sum_replicate, smul_eq_mul]
+    simp [Multiset.sum_replicate]
   have hcard : σ.cycleType.card = 1 := by omega
   rw [hrep, hcard]
   decide
@@ -1136,7 +1140,7 @@ private lemma mulAut_alternatingGroup_fin_five_injective_to_prod :
       {t : Fin 5 × Fin 5 × Fin 5 × Fin 5 // t ∈ alt5PartnerTuples} := fun φ ↦
     ⟨Classical.choose (htSpec φ), (Classical.choose_spec (htSpec φ)).1⟩
   have htOf : ∀ φ : MulAut (alternatingGroup (Fin 5)),
-      cyc5 (tOf φ).1 =
+      cyc5 (tOf φ).val =
         ((alt5Conj15 (pOf φ))⁻¹ * φ alt5GenB * alt5Conj15 (pOf φ) : alternatingGroup (Fin 5)) :=
     fun φ ↦ (Classical.choose_spec (htSpec φ)).2
   let f : MulAut (alternatingGroup (Fin 5)) →

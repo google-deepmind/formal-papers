@@ -42,6 +42,12 @@ singular value decompositions:
   `Matrix.trace_conjTranspose_mul_svd_takagi_extension`.
 - `Matrix.exists_takagi_factorization_fin_two_witness`,
   `Matrix.not_mem_complexSymmetricUnitarySet_fin_two_witness`.
+
+## References
+
+* Ignacio Santamaria, Jesus Gutierrez, Mohammad Soleymani, Eduard Jorswieck, *Rate Analysis and
+  Optimization of LoS Beyond Diagonal RIS-assisted MIMO Systems*, arXiv:2504.07647 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,9 +84,9 @@ theorem mul_transpose_mem_complexSymmetricUnitarySet {n : Type*} [Fintype n] [De
     (U : unitaryGroup n ℂ) :
     (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᵀ ∈ complexSymmetricUnitarySet n := by
   have hUl : (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hUr : (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   refine ⟨by rw [transpose_mul, transpose_transpose], ?_⟩
   have hT : ((U : Matrix n n ℂ)ᵀ)ᴴ * (U : Matrix n n ℂ)ᵀ = 1 := by
     ext i j
@@ -125,7 +131,7 @@ private lemma norm_toLp_unitary_mulVec {m : Type*} [Fintype m] [DecidableEq m]
     (U : unitaryGroup m ℂ) (v : m → ℂ) :
     ‖WithLp.toLp 2 ((U : Matrix m m ℂ) *ᵥ v)‖ = ‖WithLp.toLp 2 v‖ := by
   have hU : (U : Matrix m m ℂ)ᴴ * (U : Matrix m m ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   have hdot : star ((U : Matrix m m ℂ) *ᵥ v) ⬝ᵥ ((U : Matrix m m ℂ) *ᵥ v) = star v ⬝ᵥ v := by
@@ -195,7 +201,7 @@ private lemma blockDiagMat_mem_unitary {n : ℕ} (Usub : unitaryGroup (Fin n) �
     blockDiagMat 1 (Usub : Matrix (Fin n) (Fin n) ℂ) ∈ unitaryGroup (Fin (n + 1)) ℂ := by
   rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
   have hU : (Usub : Matrix (Fin n) (Fin n) ℂ)ᴴ * (Usub : Matrix (Fin n) (Fin n) ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Usub.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Usub.property
   ext i j
   induction i using Fin.cases with
   | zero =>
@@ -370,9 +376,9 @@ theorem exists_takagi_factorization :
           (EuclideanSpace.basisFun (Fin (n + 1)) ℂ).toMatrix_orthonormalBasis_mem_unitary b⟩
       let Qm : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := Q
       have hQl : Qmᴴ * Qm = 1 := by
-        simpa only [Qm, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Q.2
+        simpa only [Qm, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Q.property
       have hQr : Qm * Qmᴴ = 1 := by
-        simpa only [Qm, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Q.2
+        simpa only [Qm, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Q.property
       have hQ_col0 : Qm.col 0 = u0 := by
         ext i
         simp only [Qm, Q, col_apply, Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis,
@@ -465,7 +471,7 @@ theorem exists_takagi_factorization :
               Tsub *ᵥ y = ((dsub i : ℝ) : ℂ) • (Usub : Matrix (Fin n) (Fin n) ℂ).col i := by
             have hUsub_l : (Usub : Matrix (Fin n) (Fin n) ℂ)ᴴ *
                 (Usub : Matrix (Fin n) (Fin n) ℂ) = 1 := by
-              simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Usub.2
+              simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Usub.property
             have hUc : (Usub : Matrix (Fin n) (Fin n) ℂ).col i =
                 (Usub : Matrix (Fin n) (Fin n) ℂ) *ᵥ Pi.single i 1 :=
               (mulVec_single_one _ _).symm
@@ -557,7 +563,7 @@ theorem singularValues_toEuclideanLin_of_takagi {n : ℕ} (T : Matrix (Fin n) (F
   have hUt : (U : Matrix (Fin n) (Fin n) ℂ)ᵀ ∈ unitaryGroup (Fin n) ℂ := by
     rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
     have hUr : (U : Matrix (Fin n) (Fin n) ℂ) * (U : Matrix (Fin n) (Fin n) ℂ)ᴴ = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
     ext a b
     have hab := congrArg star (congrFun (congrFun hUr a) b)
     simpa [Matrix.mul_apply, conjTranspose_apply, transpose_apply, Matrix.one_apply,
@@ -587,17 +593,17 @@ theorem subColsLeft_apply {M r : ℕ} {α : Type*} (hr : r ≤ M) (U : Matrix (F
 /-- Trailing `M - r` columns of an `M × M` matrix (`r ≤ M`). -/
 def subColsRight {M r : ℕ} {α : Type*} (hr : r ≤ M) (U : Matrix (Fin M) (Fin M) α) :
     Matrix (Fin M) (Fin (M - r)) α :=
-  U.submatrix id (fun k : Fin (M - r) ↦ ⟨r + k.1, by omega⟩)
+  U.submatrix id (fun k : Fin (M - r) ↦ ⟨r + k.val, by omega⟩)
 
 /-- Definitional expansion of `Matrix.subColsRight`. -/
 theorem subColsRight_def {M r : ℕ} {α : Type*} (hr : r ≤ M) (U : Matrix (Fin M) (Fin M) α) :
-    subColsRight hr U = U.submatrix id (fun k : Fin (M - r) ↦ ⟨r + k.1, by omega⟩) := rfl
+    subColsRight hr U = U.submatrix id (fun k : Fin (M - r) ↦ ⟨r + k.val, by omega⟩) := rfl
 
 /-- Entrywise evaluation of `Matrix.subColsRight`. -/
 @[simp, grind =]
 theorem subColsRight_apply {M r : ℕ} {α : Type*} (hr : r ≤ M) (U : Matrix (Fin M) (Fin M) α)
     (i : Fin M) (k : Fin (M - r)) :
-    subColsRight hr U i k = U i ⟨r + k.1, by omega⟩ := rfl
+    subColsRight hr U i k = U i ⟨r + k.val, by omega⟩ := rfl
 
 /-- The leading `r` columns of a unitary matrix are orthonormal: `U₁ᴴ * U₁ = 1`. -/
 theorem subColsLeft_conjTranspose_mul_self {M r : ℕ} (hr : r ≤ M)
@@ -605,7 +611,7 @@ theorem subColsLeft_conjTranspose_mul_self {M r : ℕ} (hr : r ≤ M)
     (subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ))ᴴ *
       subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ) = 1 := by
   have hU : (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * (U : Matrix (Fin M) (Fin M) ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   ext a b
   have hab := congrFun (congrFun hU (Fin.castLE hr a)) (Fin.castLE hr b)
   simpa [Matrix.mul_apply, conjTranspose_apply, Matrix.one_apply, Fin.ext_iff] using hab
@@ -616,9 +622,9 @@ theorem subColsRight_conjTranspose_mul_self {M r : ℕ} (hr : r ≤ M)
     (subColsRight hr (U : Matrix (Fin M) (Fin M) ℂ))ᴴ *
       subColsRight hr (U : Matrix (Fin M) (Fin M) ℂ) = 1 := by
   have hU : (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * (U : Matrix (Fin M) (Fin M) ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   ext a b
-  have hab := congrFun (congrFun hU ⟨r + a.1, by omega⟩) ⟨r + b.1, by omega⟩
+  have hab := congrFun (congrFun hU ⟨r + a.val, by omega⟩) ⟨r + b.val, by omega⟩
   simpa [Matrix.mul_apply, conjTranspose_apply, Matrix.one_apply, Fin.ext_iff] using hab
 
 /-- The leading `r` columns and trailing `M - r` columns of a unitary matrix are mutually
@@ -628,10 +634,10 @@ theorem subColsLeft_conjTranspose_mul_subColsRight {M r : ℕ} (hr : r ≤ M)
     (subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ))ᴴ *
       subColsRight hr (U : Matrix (Fin M) (Fin M) ℂ) = 0 := by
   have hU : (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * (U : Matrix (Fin M) (Fin M) ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   ext a b
-  have hab := congrFun (congrFun hU (Fin.castLE hr a)) ⟨r + b.1, by omega⟩
-  have hne : (Fin.castLE hr a : Fin M) ≠ ⟨r + b.1, by omega⟩ := by
+  have hab := congrFun (congrFun hU (Fin.castLE hr a)) ⟨r + b.val, by omega⟩
+  have hne : (Fin.castLE hr a : Fin M) ≠ ⟨r + b.val, by omega⟩ := by
     simp only [ne_eq, Fin.ext_iff, Fin.val_castLE]; omega
   rw [Matrix.one_apply_ne hne] at hab
   simpa [Matrix.mul_apply, conjTranspose_apply] using hab
@@ -645,20 +651,21 @@ theorem subColsLeft_mul_conjTranspose_add_subColsRight {M r : ℕ} (hr : r ≤ M
       subColsRight hr (U : Matrix (Fin M) (Fin M) ℂ) *
         (subColsRight hr (U : Matrix (Fin M) (Fin M) ℂ))ᴴ = 1 := by
   have hU : (U : Matrix (Fin M) (Fin M) ℂ) * (U : Matrix (Fin M) (Fin M) ℂ)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   let e : Fin r ⊕ Fin (M - r) ≃ Fin M :=
-    { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.1, by omega⟩)
-      invFun := fun i ↦ if hi : i.1 < r then Sum.inl ⟨i.1, hi⟩ else Sum.inr ⟨i.1 - r, by omega⟩
+    { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.val, by omega⟩)
+      invFun := fun i ↦ if hi : i.val < r then Sum.inl ⟨i.val, hi⟩ else Sum.inr ⟨i.val -
+        r, by omega⟩
       left_inv := by
         rintro (k | k)
         · simp
-        · have hnot : ¬ (r + k.1 < r) := by omega
+        · have hnot : ¬ (r + k.val < r) := by omega
           simp [hnot]
       right_inv := by
         intro i
-        by_cases hi : i.1 < r
+        by_cases hi : i.val < r
         · simp [hi]
-        · have hplus : r + (i.1 - r) = i.1 := by omega
+        · have hplus : r + (i.val - r) = i.val := by omega
           simp [hi, hplus] }
   ext i j
   have hij := congrFun (congrFun hU i) j
@@ -677,7 +684,7 @@ then `r ≤ M`, `0 < d i` for `i < r`, and `d i = 0` for `r ≤ i`. -/
 theorem singularValues_pos_and_zero_of_rank_eq {M r : ℕ} (T : Matrix (Fin M) (Fin M) ℂ)
     {d : Fin M → ℝ} (hd : ∀ i, 0 ≤ d i)
     (hsv : ∀ i : Fin M, (toEuclideanLin T).singularValues i = d i) (hrank : T.rank = r) :
-    r ≤ M ∧ (∀ i : Fin M, i.1 < r → 0 < d i) ∧ (∀ i : Fin M, r ≤ i.1 → d i = 0) := by
+    r ≤ M ∧ (∀ i : Fin M, i.val < r → 0 < d i) ∧ (∀ i : Fin M, r ≤ i.val → d i = 0) := by
   have hfin : Module.finrank ℂ (LinearMap.range (toEuclideanLin T)) = r := by
     rw [← rank_eq_finrank_range_toEuclideanLin, hrank]
   have hrM : r ≤ M := by
@@ -685,7 +692,7 @@ theorem singularValues_pos_and_zero_of_rank_eq {M r : ℕ} (T : Matrix (Fin M) (
     simpa only [finrank_euclideanSpace_fin] using LinearMap.finrank_range_le (toEuclideanLin T)
   refine ⟨hrM, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
   · refine lt_of_le_of_ne (hd i) fun h0 ↦ ?_
-    have hle : Module.finrank ℂ (LinearMap.range (toEuclideanLin T)) ≤ i.1 := by
+    have hle : Module.finrank ℂ (LinearMap.range (toEuclideanLin T)) ≤ i.val := by
       rw [← (toEuclideanLin T).singularValues_eq_zero_iff_le_finrank_range, hsv i, h0]
     omega
   · rw [← hsv i, (toEuclideanLin T).singularValues_eq_zero_iff_le_finrank_range, hfin]
@@ -693,7 +700,7 @@ theorem singularValues_pos_and_zero_of_rank_eq {M r : ℕ} (T : Matrix (Fin M) (
 
 private lemma mul_diagonal_eq_subColsLeft_mul {M r : ℕ} (hr : r ≤ M)
     (U V : Matrix (Fin M) (Fin M) ℂ) {d : Fin M → ℝ}
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0) :
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0) :
     U * diagonal (fun i ↦ (d i : ℂ)) * V =
       subColsLeft hr U * diagonal (fun i : Fin r ↦ (d (Fin.castLE hr i) : ℂ)) *
         (subColsLeft hr Vᴴ)ᴴ := by
@@ -701,21 +708,22 @@ private lemma mul_diagonal_eq_subColsLeft_mul {M r : ℕ} (hr : r ≤ M)
   simp only [Matrix.mul_apply, diagonal_apply, mul_ite, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, conjTranspose_apply,
     subColsLeft_apply, star_star]
-  have hzero' : ∀ a : Fin M, r ≤ a.1 → U i a * (d a : ℂ) * V a j = 0 := fun a ha ↦ by
+  have hzero' : ∀ a : Fin M, r ≤ a.val → U i a * (d a : ℂ) * V a j = 0 := fun a ha ↦ by
     rw [hzero a ha, Complex.ofReal_zero, mul_zero, zero_mul]
   let e : Fin r ⊕ Fin (M - r) ≃ Fin M :=
-    { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.1, by omega⟩)
-      invFun := fun a ↦ if ha : a.1 < r then Sum.inl ⟨a.1, ha⟩ else Sum.inr ⟨a.1 - r, by omega⟩
+    { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.val, by omega⟩)
+      invFun := fun a ↦ if ha : a.val < r then Sum.inl ⟨a.val, ha⟩ else Sum.inr ⟨a.val -
+        r, by omega⟩
       left_inv := by
         rintro (k | k)
         · simp
-        · have hnot : ¬ (r + k.1 < r) := by omega
+        · have hnot : ¬ (r + k.val < r) := by omega
           simp [hnot]
       right_inv := by
         intro a
-        by_cases ha : a.1 < r
+        by_cases ha : a.val < r
         · simp [ha]
-        · have hplus : r + (a.1 - r) = a.1 := by omega
+        · have hplus : r + (a.val - r) = a.val := by omega
           simp [ha, hplus] }
   have hsum_eq : (∑ x : Fin r ⊕ Fin (M - r), U i (e x) * (d (e x) : ℂ) * V (e x) j) =
       ∑ a : Fin M, U i a * (d a : ℂ) * V a j :=
@@ -723,9 +731,9 @@ private lemma mul_diagonal_eq_subColsLeft_mul {M r : ℕ} (hr : r ≤ M)
   rw [← hsum_eq, Fintype.sum_sum_type]
   simp only [e, Equiv.coe_fn_mk, Sum.elim_inl, Sum.elim_inr]
   have hright : (∑ k : Fin (M - r),
-      U i ⟨r + k.1, by omega⟩ * (d ⟨r + k.1, by omega⟩ : ℂ) *
-        V ⟨r + k.1, by omega⟩ j) = 0 :=
-    Finset.sum_eq_zero fun k _ ↦ hzero' ⟨r + k.1, by omega⟩ (by simp)
+      U i ⟨r + k.val, by omega⟩ * (d ⟨r + k.val, by omega⟩ : ℂ) *
+        V ⟨r + k.val, by omega⟩ j) = 0 :=
+    Finset.sum_eq_zero fun k _ ↦ hzero' ⟨r + k.val, by omega⟩ (by simp)
   rw [hright, add_zero]
 
 /-- **Signal-subspace outer-product invariance across arbitrary SVDs**: for a complex symmetric
@@ -745,8 +753,8 @@ theorem subColsLeft_mul_conjTranspose_eq_of_svd_takagi {M r : ℕ} (hr : r ≤ M
     (hd : ∀ i, 0 ≤ d i) (hd_anti : Antitone d)
     (hTak : T = (W : Matrix (Fin M) (Fin M) ℂ) * diagonal (fun i ↦ (d i : ℂ)) *
       (W : Matrix (Fin M) (Fin M) ℂ)ᵀ)
-    (hpos : ∀ i : Fin M, i.1 < r → 0 < d i)
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0) :
+    (hpos : ∀ i : Fin M, i.val < r → 0 < d i)
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0) :
     σ = d ∧
       subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ) *
           (subColsLeft hr (V : Matrix (Fin M) (Fin M) ℂ))ᴴ =
@@ -950,8 +958,8 @@ theorem svd_takagi_nullspace_extension_mem_complexSymmetricUnitarySet {M r : ℕ
     (hd : ∀ i, 0 ≤ d i) (hd_anti : Antitone d)
     (hTak : T = (W : Matrix (Fin M) (Fin M) ℂ) * diagonal (fun i ↦ (d i : ℂ)) *
       (W : Matrix (Fin M) (Fin M) ℂ)ᵀ)
-    (hpos : ∀ i : Fin M, i.1 < r → 0 < d i)
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0)
+    (hpos : ∀ i : Fin M, i.val < r → 0 < d i)
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0)
     (Qrot : unitaryGroup (Fin (M - r)) ℂ) :
     subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ) *
         (subColsLeft hr (V : Matrix (Fin M) (Fin M) ℂ))ᴴ +
@@ -985,9 +993,9 @@ theorem svd_takagi_nullspace_extension_mem_complexSymmetricUnitarySet {M r : ℕ
     simpa [Matrix.mul_apply, conjTranspose_apply, transpose_apply, Matrix.one_apply,
       apply_ite star, mul_comm] using hab
   have hQl : Qᴴ * Q = 1 := by
-    simpa only [Q, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Qrot.2
+    simpa only [Q, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Qrot.property
   have hQr : Q * Qᴴ = 1 := by
-    simpa only [Q, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Qrot.2
+    simpa only [Q, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Qrot.property
   have hQtQs : Qᵀ * Q.map star = 1 := by
     ext a b
     have hab := congrArg star (congrFun (congrFun hQl a) b)
@@ -1038,8 +1046,8 @@ theorem trace_conjTranspose_mul_svd_takagi_extension {M r : ℕ} (hr : r ≤ M)
     (hd : ∀ i, 0 ≤ d i) (hd_anti : Antitone d)
     (hTak : T = (W : Matrix (Fin M) (Fin M) ℂ) * diagonal (fun i ↦ (d i : ℂ)) *
       (W : Matrix (Fin M) (Fin M) ℂ)ᵀ)
-    (hpos : ∀ i : Fin M, i.1 < r → 0 < d i)
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0)
+    (hpos : ∀ i : Fin M, i.val < r → 0 < d i)
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0)
     (Qrot : unitaryGroup (Fin (M - r)) ℂ) :
     (Tᴴ * (subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ) *
         (subColsLeft hr (V : Matrix (Fin M) (Fin M) ℂ))ᴴ +

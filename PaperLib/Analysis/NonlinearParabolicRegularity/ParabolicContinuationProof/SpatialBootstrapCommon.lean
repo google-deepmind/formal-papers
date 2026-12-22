@@ -1,12 +1,16 @@
 module
 
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.JetLocalization
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Two
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
+import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
 
 /-!
 # Common Analytic Bridges for the Spatial Regularity Bootstrap
@@ -34,8 +38,8 @@ noncomputable section
 
 namespace TauCeti.PDE
 
-open Filter Function Matrix Metric Set Topology TauCeti ParabolicSpaceTime ParabolicC2HolderSpace
-open scoped ContDiff Matrix.Norms.Elementwise NNReal ENNReal BoundedContinuousFunction
+open Filter Function Metric Set Topology TauCeti ParabolicSpaceTime ParabolicC2HolderSpace
+open scoped ContDiff NNReal ENNReal BoundedContinuousFunction
 
 /-! ### Section 1: Partial-derivative `C^∞` and `iteratedFDeriv` bridge -/
 
@@ -95,14 +99,14 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
     · simp
     · intro j _ hji; simp [hji.symm]
     · intro hi; exact (hi (Finset.mem_univ i)).elim
-  have hp_step : ∀ k : Fin n, p (k.1 + 1) = p k.1 + h k • EuclideanSpace.single k (1 : ℝ) :=
+  have hp_step : ∀ k : Fin n, p (k.val + 1) = p k.val + h k • EuclideanSpace.single k (1 : ℝ) :=
     fun k ↦ by
     dsimp only [p]
     ext i
     have hsum : (∑ j : Fin n,
-          (if (j : ℕ) < k.1 + 1 then h j else 0) * (if i = j then 1 else 0)) =
+          (if (j : ℕ) < k.val + 1 then h j else 0) * (if i = j then 1 else 0)) =
         (∑ j : Fin n,
-          (if (j : ℕ) < k.1 then h j else 0) * (if i = j then 1 else 0)) +
+          (if (j : ℕ) < k.val then h j else 0) * (if i = j then 1 else 0)) +
           h k * (if i = k then 1 else 0) := by
       by_cases hik : i = k
       · subst hik
@@ -113,8 +117,8 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
         · intro j _ hji; simp [hji.symm]
         · intro hi; exact (hi (Finset.mem_univ i)).elim
       · rw [Finset.sum_eq_single i, Finset.sum_eq_single i]
-        · have hne : i.1 ≠ k.1 := fun he ↦ hik (Fin.ext he)
-          have hlt_iff : i.1 < k.1 + 1 ↔ i.1 < k.1 := by omega
+        · have hne : i.val ≠ k.val := fun he ↦ hik (Fin.ext he)
+          have hlt_iff : i.val < k.val + 1 ↔ i.val < k.val := by omega
           simp [hlt_iff, hik]
         · intro j _ hji; simp [hji.symm]
         · intro hi; exact (hi (Finset.mem_univ i)).elim
@@ -123,15 +127,15 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
     simp only [PiLp.add_apply, hofLp_sum, PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
     rw [hsum]; ring
   have hp_mem : ∀ k : Fin n, ∀ θ ∈ Icc (0 : ℝ) 1,
-      p k.1 + (θ * h k) • EuclideanSpace.single k (1 : ℝ) ∈ ball x δ := fun k θ hθ ↦ by
+      p k.val + (θ * h k) • EuclideanSpace.single k (1 : ℝ) ∈ ball x δ := fun k θ hθ ↦ by
     rw [mem_ball, dist_eq_norm]
-    have hdiff : p k.1 + (θ * h k) • EuclideanSpace.single k (1 : ℝ) - x =
-        (∑ j : Fin n, (if (j : ℕ) < k.1 then h j else 0) • EuclideanSpace.single j (1 : ℝ)) +
+    have hdiff : p k.val + (θ * h k) • EuclideanSpace.single k (1 : ℝ) - x =
+        (∑ j : Fin n, (if (j : ℕ) < k.val then h j else 0) • EuclideanSpace.single j (1 : ℝ)) +
         (θ * h k) • EuclideanSpace.single k (1 : ℝ) := by
       dsimp only [p]; abel
     rw [hdiff]
     have hsq : ‖(∑ j : Fin n,
-          (if (j : ℕ) < k.1 then h j else 0) • EuclideanSpace.single j (1 : ℝ)) +
+          (if (j : ℕ) < k.val then h j else 0) • EuclideanSpace.single j (1 : ℝ)) +
         (θ * h k) • EuclideanSpace.single k (1 : ℝ)‖ ^ 2 ≤ ‖h‖ ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
       refine Finset.sum_le_sum fun i _ ↦ ?_
@@ -139,7 +143,7 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
         Real.norm_eq_abs, sq_abs]
       rw [Finset.sum_eq_single i]
       · simp only [↓reduceIte, mul_one]
-        by_cases hi1 : (i : ℕ) < k.1
+        by_cases hi1 : (i : ℕ) < k.val
         · have hi2 : i ≠ k := fun he ↦ by subst he; exact Nat.lt_irrefl _ hi1
           simp [hi1, hi2]
         · by_cases hi2 : i = k
@@ -152,36 +156,37 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
       · intro j _ hji; simp [hji.symm]
       · intro hi; exact (hi (Finset.mem_univ i)).elim
     have hle_norm : ‖(∑ j : Fin n,
-          (if (j : ℕ) < k.1 then h j else 0) • EuclideanSpace.single j (1 : ℝ)) +
+          (if (j : ℕ) < k.val then h j else 0) • EuclideanSpace.single j (1 : ℝ)) +
         (θ * h k) • EuclideanSpace.single k (1 : ℝ)‖ ≤ ‖h‖ :=
       (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
     exact hle_norm.trans_lt hh_norm
   have hstep_bound : ∀ k : Fin n,
-      |f (p (k.1 + 1)) - f (p k.1) - g k x * h k| ≤ (c / (2 * n)) * |h k| := fun k ↦ by
-    let φ : ℝ → ℝ := fun θ ↦ f (p k.1 + (θ * h k) • EuclideanSpace.single k 1) - θ * (g k x * h k)
+      |f (p (k.val + 1)) - f (p k.val) - g k x * h k| ≤ (c / (2 * n)) * |h k| := fun k ↦ by
+    let φ : ℝ → ℝ := fun θ ↦
+      f (p k.val + (θ * h k) • EuclideanSpace.single k 1) - θ * (g k x * h k)
     have hφ_d : ∀ θ ∈ Icc (0 : ℝ) 1,
-        HasDerivAt φ (h k * (g k (p k.1 + (θ * h k) • EuclideanSpace.single k 1) - g k x)) θ :=
+        HasDerivAt φ (h k * (g k (p k.val + (θ * h k) • EuclideanSpace.single k 1) - g k x)) θ :=
       fun θ hθ ↦ by
         have hmem_ball := hp_mem k θ hθ
-        have hmem_U : p k.1 + (θ * h k) • EuclideanSpace.single k 1 ∈ U :=
+        have hmem_U : p k.val + (θ * h k) • EuclideanSpace.single k 1 ∈ U :=
           hballU (mem_ball.mpr ((mem_ball.mp hmem_ball).trans_le (hδr.trans (half_le_self hr.le))))
         have hd0 := hf_deriv k _ hmem_U
         have hτ : HasDerivAt (fun τ : ℝ ↦ (τ - θ) * h k) (h k) θ := by
           simpa using ((hasDerivAt_id θ).sub_const θ).mul_const (h k)
         have hcomp := hd0.comp_of_eq θ hτ (by ring)
-        have hd0' : HasDerivAt (fun τ : ℝ ↦ f (p k.1 + (τ * h k) • EuclideanSpace.single k 1))
-            (g k (p k.1 + (θ * h k) • EuclideanSpace.single k 1) * h k) θ :=
+        have hd0' : HasDerivAt (fun τ : ℝ ↦ f (p k.val + (τ * h k) • EuclideanSpace.single k 1))
+            (g k (p k.val + (θ * h k) • EuclideanSpace.single k 1) * h k) θ :=
           hcomp.congr_of_eventuallyEq (Eventually.of_forall fun τ ↦ by
             dsimp only [Function.comp_def]
-            congr 1; rw [add_assoc (p k.1), ← add_smul]
+            congr 1; rw [add_assoc (p k.val), ← add_smul]
             congr 2; ring)
         have hlin : HasDerivAt (fun τ : ℝ ↦ τ * (g k x * h k)) (g k x * h k) θ := by
           simpa using (hasDerivAt_id θ).mul_const (g k x * h k)
         have hd1 : HasDerivAt φ
-            (g k (p k.1 + (θ * h k) • EuclideanSpace.single k 1) * h k - g k x * h k) θ :=
+            (g k (p k.val + (θ * h k) • EuclideanSpace.single k 1) * h k - g k x * h k) θ :=
           hd0'.sub hlin
-        have hdeq : g k (p k.1 + (θ * h k) • EuclideanSpace.single k 1) * h k - g k x * h k =
-            h k * (g k (p k.1 + (θ * h k) • EuclideanSpace.single k 1) - g k x) := by ring
+        have hdeq : g k (p k.val + (θ * h k) • EuclideanSpace.single k 1) * h k - g k x * h k =
+            h k * (g k (p k.val + (θ * h k) • EuclideanSpace.single k 1) - g k x) := by ring
         exact hd1.congr_deriv hdeq
     have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
       (fun θ hθ ↦ (hφ_d θ hθ).hasDerivWithinAt)
@@ -189,18 +194,19 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
         rw [Real.norm_eq_abs, abs_mul]
         exact mul_le_mul_of_nonneg_left (hg_close k _ (hp_mem k θ hθ)) (abs_nonneg _))
       (convex_Icc 0 1) (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
-    have h0 : φ 0 = f (p k.1) := by simp [φ]
-    have h1 : φ 1 = f (p (k.1 + 1)) - g k x * h k := by
+    have h0 : φ 0 = f (p k.val) := by simp [φ]
+    have h1 : φ 1 = f (p (k.val + 1)) - g k x * h k := by
       simp [φ, hp_step k]
     rw [h0, h1, sub_zero, Real.norm_eq_abs, norm_one, mul_one] at hmvt
-    have h_abs : |f (p (k.1 + 1)) - f (p k.1) - g k x * h k| =
-        |f (p (k.1 + 1)) - g k x * h k - f (p k.1)| := by congr 1; ring
+    have h_abs : |f (p (k.val + 1)) - f (p k.val) - g k x * h k| =
+        |f (p (k.val + 1)) - g k x * h k - f (p k.val)| := by congr 1; ring
     rw [h_abs]
     exact hmvt.trans_eq (mul_comm _ _)
   have htele : f (x + h) - f x - (∑ k : Fin n, g k x • EuclideanSpace.proj (𝕜 := ℝ) k) h =
-      ∑ k : Fin n, (f (p (k.1 + 1)) - f (p k.1) - g k x * h k) := by
-    have hsum_eq : ∑ k : Fin n, (f (p (k.1 + 1)) - f (p k.1)) = f (p n) - f (p 0) := by
-      have htele_gen : ∀ m ≤ n, ∑ k : Fin m, (f (p (k.1 + 1)) - f (p k.1)) = f (p m) - f (p 0) := by
+      ∑ k : Fin n, (f (p (k.val + 1)) - f (p k.val) - g k x * h k) := by
+    have hsum_eq : ∑ k : Fin n, (f (p (k.val + 1)) - f (p k.val)) = f (p n) - f (p 0) := by
+      have htele_gen : ∀ m ≤ n,
+          ∑ k : Fin m, (f (p (k.val + 1)) - f (p k.val)) = f (p m) - f (p 0) := by
         intro m hm
         induction m with
         | zero => simp
@@ -215,8 +221,8 @@ theorem hasFDerivAt_of_continuous_coord_deriv {U : Set (EuclideanSpace ℝ (Fin 
       simp [smul_eq_mul]
     rw [Finset.sum_sub_distrib, hsum_eq, hp0, hpn, hlin]
   rw [Real.norm_eq_abs, htele]
-  calc |∑ k : Fin n, (f (p (k.1 + 1)) - f (p k.1) - g k x * h k)|
-      ≤ ∑ k : Fin n, |f (p (k.1 + 1)) - f (p k.1) - g k x * h k| :=
+  calc |∑ k : Fin n, (f (p (k.val + 1)) - f (p k.val) - g k x * h k)|
+      ≤ ∑ k : Fin n, |f (p (k.val + 1)) - f (p k.val) - g k x * h k| :=
         Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ k : Fin n, (c / (2 * n)) * |h k| := Finset.sum_le_sum fun k _ ↦ hstep_bound k
     _ ≤ ∑ _k : Fin n, (c / (2 * n)) * ‖h‖ := by
@@ -362,6 +368,33 @@ theorem hasFDerivAt_prod_of_space_time {U : Set (EuclideanSpace ℝ (Fin n) × �
     _ ≤ (c / 2) * ‖h‖ + (c / 2) * ‖h‖ := add_le_add h1_est h2_est
     _ = c * ‖h‖ := by ring
 
+private def stDirVec {n : ℕ} : Option (Fin n) → EuclideanSpace ℝ (Fin n) × ℝ
+  | none => (0, 1)
+  | some i => (EuclideanSpace.single i 1, 0)
+
+private def stDirCoeff {n : ℕ} (v : EuclideanSpace ℝ (Fin n) × ℝ) : Option (Fin n) → ℝ
+  | none => v.2
+  | some i => v.1 i
+
+private lemma stDirVec_sum_decomp {n : ℕ} (v : EuclideanSpace ℝ (Fin n) × ℝ) :
+    v = ∑ d : Option (Fin n), stDirCoeff v d • stDirVec d := by
+  rw [Fintype.sum_option]
+  apply Prod.ext
+  · ext i
+    simp [stDirCoeff, stDirVec, Prod.fst_sum, Pi.single_apply]
+  · simp [stDirCoeff, stDirVec, Prod.snd_sum]
+
+private lemma abs_stDirCoeff_le_norm {n : ℕ} (v : EuclideanSpace ℝ (Fin n) × ℝ)
+    (d : Option (Fin n)) :
+    |stDirCoeff v d| ≤ ‖v‖ := by
+  cases d with
+  | none =>
+    simpa [stDirCoeff, Real.norm_eq_abs] using norm_snd_le v
+  | some i =>
+    have h1 : |v.1 i| ≤ ‖v.1‖ := by
+      simpa [Real.norm_eq_abs] using PiLp.norm_apply_le v.1 i
+    exact h1.trans (norm_fst_le v)
+
 private def coordSplit {n m : ℕ} (σ : Fin m → Option (Fin n)) : List (Fin n) × ℕ :=
   ((List.ofFn σ).filterMap id, (List.ofFn σ).count none)
 
@@ -386,68 +419,69 @@ private lemma coordSplit_perm {n m : ℕ} (σ : Fin m → Option (Fin n)) :
 private def dirBasisMulti {n m : ℕ} (σ : Fin m → Option (Fin n)) :
     ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ EuclideanSpace ℝ (Fin n) × ℝ) ℝ :=
   MultilinearMap.mkContinuous
-    { toFun := fun v ↦ ∏ k : Fin m, dirCoeff (v k) (σ k)
+    { toFun := fun v ↦ ∏ k : Fin m, stDirCoeff (v k) (σ k)
       map_update_add' := fun v k x y ↦ by
         simp only [Function.update_apply]
-        have hsum : ∀ j : Fin m, dirCoeff (if j = k then x + y else v j) (σ j) =
-            if j = k then dirCoeff x (σ k) + dirCoeff y (σ k) else dirCoeff (v j) (σ j) := by
+        have hsum : ∀ j : Fin m, stDirCoeff (if j = k then x + y else v j) (σ j) =
+            if j = k then stDirCoeff x (σ k) + stDirCoeff y (σ k) else stDirCoeff (v j) (σ j) := by
           intro j; split_ifs with h
           · subst h; cases σ j <;> rfl
           · rfl
-        have h1 : ∀ j : Fin m, dirCoeff (if j = k then x else v j) (σ j) =
-            if j = k then dirCoeff x (σ k) else dirCoeff (v j) (σ j) := by
+        have h1 : ∀ j : Fin m, stDirCoeff (if j = k then x else v j) (σ j) =
+            if j = k then stDirCoeff x (σ k) else stDirCoeff (v j) (σ j) := by
           intro j; split_ifs with h
           · subst h; rfl
           · rfl
-        have h2 : ∀ j : Fin m, dirCoeff (if j = k then y else v j) (σ j) =
-            if j = k then dirCoeff y (σ k) else dirCoeff (v j) (σ j) := by
+        have h2 : ∀ j : Fin m, stDirCoeff (if j = k then y else v j) (σ j) =
+            if j = k then stDirCoeff y (σ k) else stDirCoeff (v j) (σ j) := by
           intro j; split_ifs with h
           · subst h; rfl
           · rfl
         simp_rw [hsum, h1, h2]
         rw [Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ k)
-            (fun j ↦ if j = k then dirCoeff x (σ k) + dirCoeff y (σ k) else dirCoeff (v j) (σ j)),
+            (fun j ↦ if j = k then stDirCoeff x (σ k) + stDirCoeff y (σ k)
+              else stDirCoeff (v j) (σ j)),
           Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ k)
-            (fun j ↦ if j = k then dirCoeff x (σ k) else dirCoeff (v j) (σ j)),
+            (fun j ↦ if j = k then stDirCoeff x (σ k) else stDirCoeff (v j) (σ j)),
           Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ k)
-            (fun j ↦ if j = k then dirCoeff y (σ k) else dirCoeff (v j) (σ j))]
+            (fun j ↦ if j = k then stDirCoeff y (σ k) else stDirCoeff (v j) (σ j))]
         have hrest : ∀ z : ℝ,
-            ∏ j ∈ Finset.univ \ {k}, (if j = k then z else dirCoeff (v j) (σ j)) =
-            ∏ j ∈ Finset.univ \ {k}, dirCoeff (v j) (σ j) := fun z ↦
+            ∏ j ∈ Finset.univ \ {k}, (if j = k then z else stDirCoeff (v j) (σ j)) =
+            ∏ j ∈ Finset.univ \ {k}, stDirCoeff (v j) (σ j) := fun z ↦
           Finset.prod_congr rfl fun j hj ↦ by
             have hne : j ≠ k := by simpa using (Finset.mem_sdiff.mp hj).2
             simp [hne]
         simp only [↓reduceIte, hrest]; ring
       map_update_smul' := fun v k c x ↦ by
         simp only [Function.update_apply, smul_eq_mul]
-        have hsm : ∀ j : Fin m, dirCoeff (if j = k then c • x else v j) (σ j) =
-            if j = k then c * dirCoeff x (σ k) else dirCoeff (v j) (σ j) := by
+        have hsm : ∀ j : Fin m, stDirCoeff (if j = k then c • x else v j) (σ j) =
+            if j = k then c * stDirCoeff x (σ k) else stDirCoeff (v j) (σ j) := by
           intro j; split_ifs with h
           · subst h; cases σ j <;> rfl
           · rfl
-        have h1 : ∀ j : Fin m, dirCoeff (if j = k then x else v j) (σ j) =
-            if j = k then dirCoeff x (σ k) else dirCoeff (v j) (σ j) := by
+        have h1 : ∀ j : Fin m, stDirCoeff (if j = k then x else v j) (σ j) =
+            if j = k then stDirCoeff x (σ k) else stDirCoeff (v j) (σ j) := by
           intro j; split_ifs with h
           · subst h; rfl
           · rfl
         simp_rw [hsm, h1]
         rw [Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ k)
-            (fun j ↦ if j = k then c * dirCoeff x (σ k) else dirCoeff (v j) (σ j)),
+            (fun j ↦ if j = k then c * stDirCoeff x (σ k) else stDirCoeff (v j) (σ j)),
           Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ k)
-            (fun j ↦ if j = k then dirCoeff x (σ k) else dirCoeff (v j) (σ j))]
+            (fun j ↦ if j = k then stDirCoeff x (σ k) else stDirCoeff (v j) (σ j))]
         have hrest : ∀ z : ℝ,
-            ∏ j ∈ Finset.univ \ {k}, (if j = k then z else dirCoeff (v j) (σ j)) =
-            ∏ j ∈ Finset.univ \ {k}, dirCoeff (v j) (σ j) := fun z ↦
+            ∏ j ∈ Finset.univ \ {k}, (if j = k then z else stDirCoeff (v j) (σ j)) =
+            ∏ j ∈ Finset.univ \ {k}, stDirCoeff (v j) (σ j) := fun z ↦
           Finset.prod_congr rfl fun j hj ↦ by
             have hne : j ≠ k := by simpa using (Finset.mem_sdiff.mp hj).2
             simp [hne]
         simp only [↓reduceIte, hrest, RingHom.id_apply]; ring }
     1 fun v ↦ by
       rw [one_mul, Real.norm_eq_abs]
-      change |∏ k : Fin m, dirCoeff (v k) (σ k)| ≤ ∏ k : Fin m, ‖v k‖
+      change |∏ k : Fin m, stDirCoeff (v k) (σ k)| ≤ ∏ k : Fin m, ‖v k‖
       rw [Finset.abs_prod]
       gcongr with k _
-      exact abs_dirCoeff_le_norm (v k) (σ k)
+      exact abs_stDirCoeff_le_norm (v k) (σ k)
 
 /-- From continuous space-time partial derivatives `W L k` on `S × Ico 0 T` satisfying the
 coordinate derivative equations on `U_int × Ioo 0 T`, produces `ContDiffOn ℝ ∞ (uncurry u)` on
@@ -556,39 +590,47 @@ theorem exists_contDiffOn_and_iteratedFDeriv_of_partialDerivs
     exact (hW_cd m [] 0).congr heq_u.symm
   have hW_parDeriv : ∀ (L : List (Fin n)) (k : ℕ)
       (z : EuclideanSpace ℝ (Fin n) × ℝ), z ∈ U_int ×ˢ Ioo (0 : ℝ) T →
-      qbPDeriv (List.replicate k none ++ L.map some) (W [] 0) z.1 z.2 = W L k z.1 z.2 := by
+      iteratedFDerivAlong ℝ ((List.replicate k none ++ L.map some).map stDirVec)
+        (uncurry (W [] 0)) z = W L k z.1 z.2 := by
     intro L k z hz
     have hu_w : ContDiffOn ℝ ∞ (uncurry (W [] 0)) (U_int ×ˢ Ioo (0 : ℝ) T) := by
       rw [contDiffOn_infty]; intro m; exact hW_cd m [] 0
     have h1 : ∀ (L' : List (Fin n)) (w : EuclideanSpace ℝ (Fin n) × ℝ),
         w ∈ U_int ×ˢ Ioo (0 : ℝ) T →
-        qbPDeriv (L'.map some) (W [] 0) w.1 w.2 = W L' 0 w.1 w.2 := by
+        iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0)) w =
+          W L' 0 w.1 w.2 := by
       intro L'
       induction L' with
-      | nil => intro w _; simp [qbPDeriv_nil]
+      | nil => intro w _; simp [iteratedFDerivAlong_nil, uncurry]
       | cons i L' ihL =>
         intro w hw
-        rw [List.map_cons, parDeriv_cons, parDeriv1_def]
-        have hcd1 : ContDiffAt ℝ ∞ (uncurry (qbPDeriv (L'.map some) (W [] 0))) w :=
-          contDiffAt_parDeriv_top (hu_w.contDiffAt (hUI_open.mem_nhds hw)) (L'.map some)
+        rw [List.map_cons, List.map_cons, iteratedFDerivAlong_cons_apply]
+        have hcd1 : ContDiffAt ℝ ∞
+            (iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0))) w :=
+          (hu_w.contDiffAt (hUI_open.mem_nhds hw)).iteratedFDerivAlong _ (by simp)
         have hsp : HasDerivAt (fun s : ℝ ↦ w.1 + s • EuclideanSpace.single i (1 : ℝ))
             (EuclideanSpace.single i (1 : ℝ)) 0 := by
           simpa using
             ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i (1 : ℝ))).const_add w.1
         have hline : HasFDerivAt (fun s : ℝ ↦ (w.1 + s • EuclideanSpace.single i (1 : ℝ), w.2))
-            ((ContinuousLinearMap.toSpanSingleton ℝ (EuclideanSpace.single i (1 : ℝ))).prod 0) 0 :=
+            ((ContinuousLinearMap.toSpanSingleton ℝ (EuclideanSpace.single i (1 : ℝ))).prod 0)
+            0 :=
           HasFDerivAt.prodMk hsp.hasFDerivAt (hasFDerivAt_const w.2 0)
-        have hd_par : HasDerivAt (fun s : ℝ ↦ qbPDeriv (L'.map some) (W [] 0)
-              (w.1 + s • EuclideanSpace.single i 1) w.2)
-            (fderiv ℝ (uncurry (qbPDeriv (L'.map some) (W [] 0))) w (dirVec (some i))) 0 := by
-          have hfd_w : HasFDerivAt (uncurry (qbPDeriv (L'.map some) (W [] 0)))
-              (fderiv ℝ (uncurry (qbPDeriv (L'.map some) (W [] 0))) w)
+        have hd_par : HasDerivAt (fun s : ℝ ↦
+              iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0))
+                (w.1 + s • EuclideanSpace.single i 1, w.2))
+            (fderiv ℝ (iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0)))
+              w (stDirVec (some i))) 0 := by
+          have hfd_w : HasFDerivAt
+              (iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0)))
+              (fderiv ℝ (iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0))) w)
               (w.1 + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ), w.2) := by
             simpa using (hcd1.differentiableAt (by simp)).hasFDerivAt
           have hd0 := (hfd_w.comp (0 : ℝ) hline).hasDerivAt
-          simpa [Function.comp_def, uncurry, dirVec_some] using hd0
-        have hev : (fun s : ℝ ↦ qbPDeriv (L'.map some) (W [] 0)
-              (w.1 + s • EuclideanSpace.single i 1) w.2) =ᶠ[𝓝 0]
+          simpa [Function.comp_def, stDirVec] using hd0
+        have hev : (fun s : ℝ ↦
+              iteratedFDerivAlong ℝ ((L'.map some).map stDirVec) (uncurry (W [] 0))
+                (w.1 + s • EuclideanSpace.single i 1, w.2)) =ᶠ[𝓝 0]
             fun s : ℝ ↦ W L' 0 (w.1 + s • EuclideanSpace.single i 1) w.2 := by
           have hmem : {s : ℝ | (w.1 + s • EuclideanSpace.single i 1, w.2) ∈
               U_int ×ˢ Ioo (0 : ℝ) T} ∈ 𝓝 (0 : ℝ) := by
@@ -602,21 +644,26 @@ theorem exists_contDiffOn_and_iteratedFDeriv_of_partialDerivs
     induction k generalizing z with
     | zero => simpa using h1 L z hz
     | succ k ihk =>
-      rw [List.replicate_succ, List.cons_append, parDeriv_cons, parDeriv1_def]
+      rw [List.replicate_succ, List.cons_append, List.map_cons, iteratedFDerivAlong_cons_apply]
       have hcd1 : ContDiffAt ℝ ∞
-          (uncurry (qbPDeriv (List.replicate k none ++ L.map some) (W [] 0))) z :=
-        contDiffAt_parDeriv_top (hu_w.contDiffAt (hUI_open.mem_nhds hz)) _
+          (iteratedFDerivAlong ℝ ((List.replicate k none ++ L.map some).map stDirVec)
+            (uncurry (W [] 0))) z :=
+        (hu_w.contDiffAt (hUI_open.mem_nhds hz)).iteratedFDerivAlong _ (by simp)
       have hline : HasFDerivAt (fun s : ℝ ↦ (z.1, s))
           (ContinuousLinearMap.prod 0 (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ))) z.2 :=
         HasFDerivAt.prodMk (hasFDerivAt_const z.1 z.2) (hasDerivAt_id z.2).hasFDerivAt
       have hd_par : HasDerivAt
-          (fun s : ℝ ↦ qbPDeriv (List.replicate k none ++ L.map some) (W [] 0) z.1 s)
-          (fderiv ℝ (uncurry (qbPDeriv (List.replicate k none ++ L.map some) (W [] 0))) z
-            (dirVec none)) z.2 := by
+          (fun s : ℝ ↦
+            iteratedFDerivAlong ℝ ((List.replicate k none ++ L.map some).map stDirVec)
+              (uncurry (W [] 0)) (z.1, s))
+          (fderiv ℝ (iteratedFDerivAlong ℝ ((List.replicate k none ++ L.map some).map stDirVec)
+              (uncurry (W [] 0))) z (stDirVec none)) z.2 := by
         have hd0 := ((hcd1.differentiableAt (by simp)).hasFDerivAt.comp z.2 hline).hasDerivAt
-        simpa [Function.comp_def, uncurry, dirVec_none] using hd0
+        simpa [Function.comp_def, stDirVec] using hd0
       have hev :
-          (fun s : ℝ ↦ qbPDeriv (List.replicate k none ++ L.map some) (W [] 0) z.1 s) =ᶠ[𝓝 z.2]
+          (fun s : ℝ ↦
+            iteratedFDerivAlong ℝ ((List.replicate k none ++ L.map some).map stDirVec)
+              (uncurry (W [] 0)) (z.1, s)) =ᶠ[𝓝 z.2]
           fun s : ℝ ↦ W L k z.1 s := by
         have hmem : {s : ℝ | (z.1, s) ∈ U_int ×ˢ Ioo (0 : ℝ) T} ∈ 𝓝 z.2 :=
           (continuous_const.prodMk continuous_id).continuousAt (hUI_open.mem_nhds hz)
@@ -637,27 +684,30 @@ theorem exists_contDiffOn_and_iteratedFDeriv_of_partialDerivs
     exact hgen Finset.univ
   · ext v
     have hzu : ContDiffAt ℝ ∞ (uncurry u) z := hu_cd.contDiffAt (hUI_open.mem_nhds hz)
-    have hv_eq : v = fun k ↦ ∑ d : Option (Fin n), dirCoeff (v k) d • dirVec d := by
-      funext k; exact dirVec_sum_decomp (v k)
+    have hv_eq : v = fun k ↦ ∑ d : Option (Fin n), stDirCoeff (v k) d • stDirVec d := by
+      funext k; exact stDirVec_sum_decomp (v k)
     dsimp only [D]
     rw [sum_apply]
     conv_rhs => rw [hv_eq, ContinuousMultilinearMap.map_sum]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     simp only [_root_.smul_apply, smul_eq_mul]
     rw [ContinuousMultilinearMap.map_smul_univ]
-    have hbasis : iteratedFDeriv ℝ m (uncurry u) z (fun k ↦ dirVec (σ k)) =
+    have hbasis : iteratedFDeriv ℝ m (uncurry u) z (fun k ↦ stDirVec (σ k)) =
         W (coordSplit σ).1 (coordSplit σ).2 z.1 z.2 := by
-      rw [iteratedFDeriv_dirVec_eq_parDeriv (hzu.of_le (by simp))]
+      rw [← hzu.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (by simp),
+        show List.ofFn (fun k ↦ stDirVec (σ k)) = (List.ofFn σ).map stDirVec by
+          rw [List.map_ofFn]; rfl]
       have hev_u : uncurry u =ᶠ[𝓝 z] uncurry (W [] 0) :=
         Filter.eventually_of_mem (hUI_open.mem_nhds hz) fun w hw ↦
           (hW0 w.1 (hUS hw.1) w.2 (Ioo_subset_Ico_self hw.2)).symm
-      have heq_qb : qbPDeriv (List.ofFn σ) u z.1 z.2 =
-          qbPDeriv (List.ofFn σ) (W [] 0) z.1 z.2 :=
-        (parDeriv_congr_eventually hev_u (List.ofFn σ)).self_of_nhds
+      have heq_qb :
+          iteratedFDerivAlong ℝ ((List.ofFn σ).map stDirVec) (uncurry u) z =
+          iteratedFDerivAlong ℝ ((List.ofFn σ).map stDirVec) (uncurry (W [] 0)) z :=
+        (hev_u.iteratedFDerivAlong ((List.ofFn σ).map stDirVec)).self_of_nhds
       rw [heq_qb]
-      have hcd_w : ContDiffAt ℝ (List.ofFn σ).length (uncurry (W [] 0)) z :=
-        (hW_cd (List.ofFn σ).length [] 0).contDiffAt (hUI_open.mem_nhds hz)
-      rw [qbPDeriv_perm (coordSplit_perm σ) hcd_w]
+      have hcd_w : ContDiffAt ℝ ∞ (uncurry (W [] 0)) z :=
+        (contDiffOn_infty.mpr fun j ↦ hW_cd j [] 0).contDiffAt (hUI_open.mem_nhds hz)
+      rw [((coordSplit_perm σ).map stDirVec).iteratedFDerivAlong_eq_of_contDiffAt hcd_w (by simp)]
       exact hW_parDeriv (coordSplit σ).1 (coordSplit σ).2 z hz
     rw [hbasis, mul_comm]
     rfl
@@ -667,7 +717,7 @@ theorem exists_contDiffOn_and_iteratedFDeriv_of_partialDerivs
       _root_.smul_apply, smul_eq_mul, dirBasisMulti, MultilinearMap.coe_mkContinuous,
       MultilinearMap.coe_mk]
     have hprod_empty : ∀ f : Fin 0 → Option (Fin n),
-        (∏ k : Fin 0, dirCoeff (![] k) (f k)) = 1 := fun _ ↦ Finset.prod_empty
+        (∏ k : Fin 0, stDirCoeff (![] k) (f k)) = 1 := fun _ ↦ Finset.prod_empty
     rw [hprod_empty, mul_one]
     exact hW0 z.1 hz.1 z.2 hz.2
 
@@ -728,7 +778,7 @@ private lemma hasDerivWithinAt_timeExtension_of_uniform_limit
     (hu_lim : Tendsto (fun k ↦ valueL (W k)) atTop (𝓝 u_inf))
     (hut_lim : Tendsto (fun k ↦ (timeDerivL (W k)).toBoundedContinuousFunction) atTop (𝓝 ut_inf))
     (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
-    HasDerivWithinAt (timeExtension hτ.le u_inf x) (ut_inf (slabMk x t)) (Icc 0 τ) t.1 := by
+    HasDerivWithinAt (timeExtension hτ.le u_inf x) (ut_inf (slabMk x t)) (Icc 0 τ) t.val := by
   have hint_eq : ∀ s ∈ Icc (0 : ℝ) τ,
       timeExtension hτ.le u_inf x s - timeExtension hτ.le u_inf x 0 =
         ∫ r in (0 : ℝ)..s, timeExtension hτ.le ut_inf x r := fun s hs ↦ by
@@ -796,9 +846,9 @@ private lemma hasDerivWithinAt_timeExtension_of_uniform_limit
   have hcont : Continuous f_ut :=
     ut_inf.continuous.comp (continuous_slabMk.comp (Continuous.prodMk continuous_const
       (continuous_projIcc (a := (0 : ℝ)) (b := τ) (h := hτ.le))))
-  have ht_fact : Fact (t.1 ∈ Icc 0 τ) := ⟨t.2⟩
-  have hd_int := intervalIntegral.integral_hasDerivWithinAt_right (a := 0) (b := t.1)
-    (s := Icc 0 τ) (t := Icc 0 τ) (hcont.intervalIntegrable 0 t.1)
+  have ht_fact : Fact (t.val ∈ Icc 0 τ) := ⟨t.property⟩
+  have hd_int := intervalIntegral.integral_hasDerivWithinAt_right (a := 0) (b := t.val)
+    (s := Icc 0 τ) (t := Icc 0 τ) (hcont.intervalIntegrable 0 t.val)
     hcont.aestronglyMeasurable.stronglyMeasurableAtFilter hcont.continuousWithinAt
   have hd_add := hd_int.const_add (timeExtension hτ.le u_inf x 0)
   have hcongr : EqOn (fun s ↦ timeExtension hτ.le u_inf x 0 + ∫ r in (0 : ℝ)..s, f_ut r)
@@ -808,9 +858,9 @@ private lemma hasDerivWithinAt_timeExtension_of_uniform_limit
     dsimp only
     rw [hfeq]
     linarith [hint_eq s hs]
-  have hd' := hd_add.congr (fun s hs ↦ (hcongr hs).symm) (hcongr t.2).symm
-  have hval_eq : f_ut t.1 = ut_inf (slabMk x t) := by
-    simp [f_ut, projIcc_of_mem hτ.le t.2]
+  have hd' := hd_add.congr (fun s hs ↦ (hcongr hs).symm) (hcongr t.property).symm
+  have hval_eq : f_ut t.val = ut_inf (slabMk x t) := by
+    simp [f_ut, projIcc_of_mem hτ.le t.property]
   rwa [hval_eq] at hd'
 
 private lemma holderSpace_of_bounded_holder
@@ -836,21 +886,21 @@ private lemma parabolicC2_vanish_outside_closedBall
     {x₀ : EuclideanSpace ℝ (Fin n)} {R : ℝ}
     (w : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (hw_supp : ∀ x ∉ closedBall x₀ R, ∀ t : Icc (0 : ℝ) τ, w (slabMk x t) = 0)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) (hp : p.1.space ∉ closedBall x₀ R) :
+    (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) (hp : p.val.space ∉ closedBall x₀ R) :
     w p = 0 ∧ spatialFDerivL w p = 0 ∧
       spatialSecondFDerivL w p = 0 ∧ timeDerivL w p = 0 := by
   have hopen_out : IsOpen (closedBall x₀ R)ᶜ := isClosed_closedBall.isOpen_compl
-  have hev_x : (fun y ↦ w (slabMk y (slabTime p))) =ᶠ[𝓝 p.1.space] fun _ ↦ (0 : ℝ) :=
+  have hev_x : (fun y ↦ w (slabMk y (slabTime p))) =ᶠ[𝓝 p.val.space] fun _ ↦ (0 : ℝ) :=
     Filter.eventually_of_mem (hopen_out.mem_nhds hp) fun y hy ↦
       hw_supp y hy (slabTime p)
   have hval0 : w p = 0 := by
-    simpa [slabMk_space_slabTime] using hw_supp p.1.space hp (slabTime p)
+    simpa [slabMk_space_slabTime] using hw_supp p.val.space hp (slabTime p)
   have hdx0 : spatialFDerivL w p = 0 := by
-    have hfd := (w.hasSpatialFDerivAt (slabTime p) p.1.space).fderiv
-    have h0 : fderiv ℝ (fun y ↦ w (slabMk y (slabTime p))) p.1.space = 0 := by
+    have hfd := (w.hasSpatialFDerivAt (slabTime p) p.val.space).fderiv
+    have h0 : fderiv ℝ (fun y ↦ w (slabMk y (slabTime p))) p.val.space = 0 := by
       rw [hev_x.fderiv_eq, fderiv_const_apply]
     rw [← slabMk_space_slabTime p, ← hfd, h0]
-  have hev_dx : (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) =ᶠ[𝓝 p.1.space]
+  have hev_dx : (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) =ᶠ[𝓝 p.val.space]
       fun _ ↦ (0 : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :=
     Filter.eventually_of_mem (hopen_out.mem_nhds hp) fun y hy ↦ by
       have hev_y : (fun z ↦ w (slabMk z (slabTime p))) =ᶠ[𝓝 y] fun _ ↦ (0 : ℝ) :=
@@ -860,21 +910,21 @@ private lemma parabolicC2_vanish_outside_closedBall
       change (spatialFDerivL w) (slabMk y (slabTime p)) = 0
       rw [← hfd, hev_y.fderiv_eq, fderiv_const_apply]
   have hdxx0 : spatialSecondFDerivL w p = 0 := by
-    have hfd := (w.hasSpatialSecondFDerivAt (slabTime p) p.1.space).fderiv
-    have h0 : fderiv ℝ (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) p.1.space = 0 := by
+    have hfd := (w.hasSpatialSecondFDerivAt (slabTime p) p.val.space).fderiv
+    have h0 : fderiv ℝ (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) p.val.space = 0 := by
       rw [hev_dx.fderiv_eq, fderiv_const_apply]
     rw [← slabMk_space_slabTime p, ← hfd, h0]
   have hdt0 : timeDerivL w p = 0 := by
-    have hcongr : timeExtension hτ.le w p.1.space = fun _ ↦ (0 : ℝ) := funext fun s ↦ by
-      rw [timeExtension_def]; exact hw_supp p.1.space hp _
-    have hd := w.hasTimeDerivWithinAt p.1.space (slabTime p)
+    have hcongr : timeExtension hτ.le w p.val.space = fun _ ↦ (0 : ℝ) := funext fun s ↦ by
+      rw [timeExtension_def]; exact hw_supp p.val.space hp _
+    have hd := w.hasTimeDerivWithinAt p.val.space (slabTime p)
     have hd' : HasDerivWithinAt (fun _ : ℝ ↦ (0 : ℝ))
-        (timeDerivL w (slabMk p.1.space (slabTime p))) (Icc 0 τ) (slabTime p).1 := by
+        (timeDerivL w (slabMk p.val.space (slabTime p))) (Icc 0 τ) (slabTime p).val := by
       rwa [hcongr] at hd
-    have h0 : HasDerivWithinAt (fun _ : ℝ ↦ (0 : ℝ)) (0 : ℝ) (Icc 0 τ) (slabTime p).1 :=
+    have h0 : HasDerivWithinAt (fun _ : ℝ ↦ (0 : ℝ)) (0 : ℝ) (Icc 0 τ) (slabTime p).val :=
       hasDerivWithinAt_const _ _ _
-    have heq := (hd'.derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).2)).symm.trans
-      (h0.derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).2))
+    have heq := (hd'.derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).property)).symm.trans
+      (h0.derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).property))
     simpa [slabMk_space_slabTime] using heq
   exact ⟨hval0, hdx0, hdxx0, hdt0⟩
 
@@ -883,15 +933,15 @@ private lemma global_tendsto_of_res
     {Y : Type} [NormedAddCommGroup Y] [CompleteSpace Y]
     (F : ℕ → slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ Y)
     (fK : K_set →ᵇ Y)
-    (hres : Tendsto (fun k ↦ (F k).compContinuous ⟨Subtype.val, continuous_subtype_val⟩)
+    (hres : Tendsto (fun k ↦ (F k).compContinuous ⟨Subtype.val, continuous_subtypeVal⟩)
       atTop (𝓝 fK))
     (hout : ∀ k, ∀ p ∉ K_set, F k p = 0) :
     ∃ F_lim : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ Y,
       Tendsto F atTop (𝓝 F_lim) ∧
-      (∀ p : K_set, F_lim p.1 = fK p) ∧
+      (∀ p : K_set, F_lim p.val = fK p) ∧
       (∀ p ∉ K_set, F_lim p = 0) := by
   let res : (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ Y) → (K_set →ᵇ Y) :=
-    fun f ↦ f.compContinuous ⟨Subtype.val, continuous_subtype_val⟩
+    fun f ↦ f.compContinuous ⟨Subtype.val, continuous_subtypeVal⟩
   have hCauchy : CauchySeq F := by
     have hC_res := hres.cauchySeq
     rw [Metric.cauchySeq_iff] at hC_res ⊢
@@ -911,8 +961,8 @@ private lemma global_tendsto_of_res
     exact hle_half.trans_lt (half_lt_self hε)
   obtain ⟨F_lim, hF_lim⟩ := cauchySeq_tendsto_of_complete hCauchy
   refine ⟨F_lim, hF_lim, fun p ↦ ?_, fun p hp ↦ ?_⟩
-  · have h1 : Tendsto (fun k ↦ F k p.1) atTop (𝓝 (F_lim p.1)) :=
-      (continuous_eval_const p.1).continuousAt.tendsto.comp hF_lim
+  · have h1 : Tendsto (fun k ↦ F k p.val) atTop (𝓝 (F_lim p.val)) :=
+      (continuous_eval_const p.val).continuousAt.tendsto.comp hF_lim
     have h2 : Tendsto (fun k ↦ res (F k) p) atTop (𝓝 (fK p)) :=
       (continuous_eval_const p).continuousAt.tendsto.comp hres
     exact tendsto_nhds_unique h1 h2
@@ -934,18 +984,18 @@ private lemma extract_parabolic_subseq
       (f₄ : K_set →ᵇ ℝ),
       StrictMono ψ ∧
       Tendsto (fun k ↦ (valueL (W (ψ k))).compContinuous
-        ⟨Subtype.val, continuous_subtype_val⟩) atTop (𝓝 f₁) ∧
+        ⟨Subtype.val, continuous_subtypeVal⟩) atTop (𝓝 f₁) ∧
       Tendsto (fun k ↦ (spatialFDerivL (W (ψ k))).compContinuous
-        ⟨Subtype.val, continuous_subtype_val⟩) atTop (𝓝 f₂) ∧
+        ⟨Subtype.val, continuous_subtypeVal⟩) atTop (𝓝 f₂) ∧
       Tendsto (fun k ↦ (spatialSecondFDerivL (W (ψ k))).toBoundedContinuousFunction.compContinuous
-        ⟨Subtype.val, continuous_subtype_val⟩) atTop (𝓝 f₃) ∧
+        ⟨Subtype.val, continuous_subtypeVal⟩) atTop (𝓝 f₃) ∧
       Tendsto (fun k ↦ (timeDerivL (W (ψ k))).toBoundedContinuousFunction.compContinuous
-        ⟨Subtype.val, continuous_subtype_val⟩) atTop (𝓝 f₄) := by
+        ⟨Subtype.val, continuous_subtypeVal⟩) atTop (𝓝 f₄) := by
   have hα : (0 : ℝ≥0) < 1 / 2 := by norm_num
   have hα1 : (1 / 2 : ℝ≥0) ≤ 1 := by norm_num
   let res : ∀ {Y : Type} [NormedAddCommGroup Y] [NormedSpace ℝ Y],
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ Y) → (K_set →ᵇ Y) :=
-    fun f ↦ f.compContinuous ⟨Subtype.val, continuous_subtype_val⟩
+    fun f ↦ f.compContinuous ⟨Subtype.val, continuous_subtypeVal⟩
   have hv_bd : ∀ k, ‖valueHolderL hα1 (W k)‖ ≤ 24 * M := fun k ↦
     ((le_add_of_nonneg_right (norm_nonneg (spatialFDerivHolderL hα1 (W k)))).trans
       (norm_valueHolderL_add_norm_spatialFDerivHolderL_le_mul hα1 (W k))).trans
@@ -960,51 +1010,51 @@ private lemma extract_parabolic_subseq
     (norm_timeDerivL_le (W k)).trans (hW_bd k)
   obtain ⟨φ₁, f₁, hφ₁_sm, hφ₁_lim⟩ := boundedContinuousFunction_subseq_of_compact_holder hα
     (by positivity : 0 ≤ 24 * M) (fun k ↦ res (valueL (W k)))
-    (fun k p ↦ ((valueL (W k)).norm_coe_le_norm p.1).trans
+    (fun k p ↦ ((valueL (W k)).norm_coe_le_norm p.val).trans
       ((norm_valueL_le (W k)).trans ((hW_bd k).trans (by linarith [hM]))))
     (fun k p q ↦ by
-      have h1 := holderSpace_norm_sub_le (valueHolderL hα1 (W k)) p.1 q.1
+      have h1 := holderSpace_norm_sub_le (valueHolderL hα1 (W k)) p.val q.val
       rw [valueHolderL_apply, valueHolderL_apply] at h1
       exact h1.trans (mul_le_mul_of_nonneg_right (hv_bd k) (Real.rpow_nonneg dist_nonneg _)))
   obtain ⟨φ₂, f₂, hφ₂_sm, hφ₂_lim⟩ := boundedContinuousFunction_subseq_of_compact_holder hα
     (by positivity : 0 ≤ 24 * M) (fun k ↦ res (spatialFDerivL (W (φ₁ k))))
     (fun k p ↦ by
-      have h1 := (spatialFDerivHolderL hα1 (W (φ₁ k))).norm_apply_le p.1
+      have h1 := (spatialFDerivHolderL hα1 (W (φ₁ k))).norm_apply_le p.val
       rw [spatialFDerivHolderL_apply] at h1
       exact h1.trans (hdx_bd (φ₁ k)))
     (fun k p q ↦ by
-      have h1 := holderSpace_norm_sub_le (spatialFDerivHolderL hα1 (W (φ₁ k))) p.1 q.1
+      have h1 := holderSpace_norm_sub_le (spatialFDerivHolderL hα1 (W (φ₁ k))) p.val q.val
       rw [spatialFDerivHolderL_apply, spatialFDerivHolderL_apply] at h1
       exact h1.trans (mul_le_mul_of_nonneg_right (hdx_bd (φ₁ k)) (Real.rpow_nonneg dist_nonneg _)))
   obtain ⟨φ₃, f₃, hφ₃_sm, hφ₃_lim⟩ := boundedContinuousFunction_subseq_of_compact_holder hα
     hM (fun k ↦ res (spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction)
     (fun k p ↦ by
-      change ‖(spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction p.1‖ ≤ M
+      change ‖(spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction p.val‖ ≤ M
       rw [HolderSpace.toBoundedContinuousFunction_apply]
-      exact ((spatialSecondFDerivL (W (φ₁ (φ₂ k)))).norm_apply_le p.1).trans
+      exact ((spatialSecondFDerivL (W (φ₁ (φ₂ k)))).norm_apply_le p.val).trans
         (hdxx_bd (φ₁ (φ₂ k))))
     (fun k p q ↦ by
-      change ‖(spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction p.1 -
-          (spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction q.1‖ ≤
+      change ‖(spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction p.val -
+          (spatialSecondFDerivL (W (φ₁ (φ₂ k)))).toBoundedContinuousFunction q.val‖ ≤
         M * dist p q ^ ((1 / 2 : ℝ≥0) : ℝ)
       rw [HolderSpace.toBoundedContinuousFunction_apply,
         HolderSpace.toBoundedContinuousFunction_apply]
-      exact (holderSpace_norm_sub_le (spatialSecondFDerivL (W (φ₁ (φ₂ k)))) p.1 q.1).trans
+      exact (holderSpace_norm_sub_le (spatialSecondFDerivL (W (φ₁ (φ₂ k)))) p.val q.val).trans
         (mul_le_mul_of_nonneg_right (hdxx_bd (φ₁ (φ₂ k))) (Real.rpow_nonneg dist_nonneg _)))
   obtain ⟨φ₄, f₄, hφ₄_sm, hφ₄_lim⟩ := boundedContinuousFunction_subseq_of_compact_holder hα
     hM (fun k ↦ res (timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction)
     (fun k p ↦ by
-      change ‖(timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction p.1‖ ≤ M
+      change ‖(timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction p.val‖ ≤ M
       rw [HolderSpace.toBoundedContinuousFunction_apply]
-      exact ((timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).norm_apply_le p.1).trans
+      exact ((timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).norm_apply_le p.val).trans
         (hdt_bd (φ₁ (φ₂ (φ₃ k)))))
     (fun k p q ↦ by
-      change ‖(timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction p.1 -
-          (timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction q.1‖ ≤
+      change ‖(timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction p.val -
+          (timeDerivL (W (φ₁ (φ₂ (φ₃ k))))).toBoundedContinuousFunction q.val‖ ≤
         M * dist p q ^ ((1 / 2 : ℝ≥0) : ℝ)
       rw [HolderSpace.toBoundedContinuousFunction_apply,
         HolderSpace.toBoundedContinuousFunction_apply]
-      exact (holderSpace_norm_sub_le (timeDerivL (W (φ₁ (φ₂ (φ₃ k))))) p.1 q.1).trans
+      exact (holderSpace_norm_sub_le (timeDerivL (W (φ₁ (φ₂ (φ₃ k))))) p.val q.val).trans
         (mul_le_mul_of_nonneg_right (hdt_bd (φ₁ (φ₂ (φ₃ k)))) (Real.rpow_nonneg dist_nonneg _)))
   let ψ : ℕ → ℕ := fun k ↦ φ₁ (φ₂ (φ₃ (φ₄ k)))
   exact ⟨ψ, f₁, f₂, f₃, f₄, hφ₁_sm.comp (hφ₂_sm.comp (hφ₃_sm.comp hφ₄_sm)),
@@ -1027,7 +1077,7 @@ theorem exists_parabolicC2_subseq_limit_of_uniform_compactSupport
       ∀ x (t : Icc (0 : ℝ) τ),
         Tendsto (fun k ↦ W (ψ k) (slabMk x t)) atTop (𝓝 (W_lim (slabMk x t))) := by
   let K_set : Set (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) :=
-    {p | p.1.space ∈ closedBall x₀ R}
+    {p | p.val.space ∈ closedBall x₀ R}
   have hK_comp_set : IsCompact K_set := by
     have himg : K_set =
         (fun q : EuclideanSpace ℝ (Fin n) × Icc (0 : ℝ) τ ↦ slabMk q.1 q.2) ''
@@ -1035,7 +1085,7 @@ theorem exists_parabolicC2_subseq_limit_of_uniform_compactSupport
       ext p
       simp only [K_set, mem_ofPred_eq, mem_image, mem_prod, mem_univ, and_true]
       constructor
-      · intro hp; exact ⟨(p.1.space, slabTime p), hp, slabMk_space_slabTime p⟩
+      · intro hp; exact ⟨(p.val.space, slabTime p), hp, slabMk_space_slabTime p⟩
       · rintro ⟨⟨x, t⟩, hx, rfl⟩; simpa [space_slabMk] using hx
     rw [himg]
     exact ((isCompact_closedBall x₀ R).prod isCompact_univ).image continuous_slabMk
@@ -1151,7 +1201,7 @@ theorem exists_parabolicC2_subseq_limit_of_uniform_compactSupport
       (fun y ↦ hpt_lim hux_lim (slabMk y t)) x
     simpa [← huxx_eq (slabMk x t)] using h1
   have hdt_inf : ∀ x : EuclideanSpace ℝ (Fin n), ∀ t : Icc (0 : ℝ) τ,
-      HasDerivWithinAt (timeExtension hτ.le u_inf x) (ut_h (slabMk x t)) (Icc 0 τ) t.1 := by
+      HasDerivWithinAt (timeExtension hτ.le u_inf x) (ut_h (slabMk x t)) (Icc 0 τ) t.val := by
     intro x t
     rw [hut_eq (slabMk x t)]
     exact hasDerivWithinAt_timeExtension_of_uniform_limit hτ (fun k ↦ W (ψ k)) u_inf ut_inf

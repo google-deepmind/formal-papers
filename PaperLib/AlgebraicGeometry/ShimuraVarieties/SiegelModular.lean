@@ -25,9 +25,9 @@ at `Complex.I • 1`, and `Sp_{2I}(ℤ)`-equivariance of `StandardWeightOne.sieg
 - `Matrix.siegelDenom_transpose_mul_siegelNumer`, `Matrix.isUnit_siegelDenom`,
   `Matrix.isSiegelUpperHalf_siegelTransform`: symplectic Hermitian identities, invertibility of
   `C τ + D`, imaginary-part transformation, and preservation of Siegel space.
-- `TauCeti.GLSymplectic.upperUnipotent`, `Matrix.SiegelUpperHalfSpace.siegelAct`,
+- `Matrix.SiegelUpperHalfSpace.siegelAct`,
   `Matrix.SiegelUpperHalfSpace.instMulAction`, `Matrix.SiegelUpperHalfSpace.automorphyFactor`:
-  upper unipotents, left action, `1`-cocycle law, and standard generator formulas.
+  left action, `1`-cocycle law, and standard generator formulas.
 - `Matrix.PosDef.sqrtGL`, `Matrix.SiegelUpperHalfSpace.transitivityElem`,
   `Matrix.SiegelUpperHalfSpace.instIsPretransitive`,
   `Matrix.SiegelUpperHalfSpace.stabilizerImagOneMulEquivUnitary`: positive-definite square root in
@@ -363,39 +363,6 @@ end SiegelTransform
 
 end Matrix
 
-/-! ### 3. Upper Symplectic Unipotents -/
-
-namespace TauCeti.GLSymplectic
-
-open Matrix
-
-variable {I R : Type*} [DecidableEq I] [Fintype I] [CommRing R]
-
-/-- Upper unitriangular symplectic element `fromBlocks 1 S 0 1` for symmetric `S`. -/
-def upperUnipotent (S : Matrix I I R) (hS : S.IsSymm) : GLSymplectic I R :=
-  ⟨ofSymplecticGroup I R ⟨fromBlocks 1 S 0 1, SymplecticGroup.fromBlocks_upper_mem hS.eq⟩,
-    ofSymplecticGroup_mem I R _⟩
-
-/-- Definitional unfolding of `TauCeti.GLSymplectic.upperUnipotent`. -/
-theorem upperUnipotent_def (S : Matrix I I R) (hS : S.IsSymm) :
-    upperUnipotent S hS = ⟨ofSymplecticGroup I R ⟨fromBlocks 1 S 0 1,
-      SymplecticGroup.fromBlocks_upper_mem hS.eq⟩, ofSymplecticGroup_mem I R _⟩ := (rfl)
-
-/-- Underlying block matrix of `upperUnipotent S hS` is `fromBlocks 1 S 0 1`. -/
-@[simp, grind =] theorem coe_upperUnipotent (S : Matrix I I R) (hS : S.IsSymm) :
-    (((upperUnipotent S hS : GLSymplectic I R) : GL (I ⊕ I) R) : Matrix (I ⊕ I) (I ⊕ I) R) =
-      fromBlocks 1 S 0 1 := coe_ofSymplecticGroup I R _
-
-/-- Base change along a ring homomorphism `f : R →+* R'` preserves `upperUnipotent`. -/
-@[simp] theorem map_upperUnipotent {R' : Type*} [CommRing R'] (f : R →+* R') (S : Matrix I I R)
-    (hS : S.IsSymm) :
-    GLSymplectic.map I f (upperUnipotent S hS) = upperUnipotent (S.map f) (hS.map f) := by
-  apply Subtype.ext; apply Matrix.GeneralLinearGroup.ext; intro a b
-  rw [coe_map, Matrix.GeneralLinearGroup.map_apply, coe_upperUnipotent, coe_upperUnipotent]
-  cases a <;> cases b <;> simp [Matrix.one_apply]
-
-end TauCeti.GLSymplectic
-
 namespace Matrix
 
 /-! ### 4. Positive-Definite Square Root, Group Action, Transitivity, and `U_I(ℂ)` Stabilizer -/
@@ -472,12 +439,12 @@ variable {I : Type*} [Fintype I] [DecidableEq I]
 noncomputable def siegelAct (g : TauCeti.GLSymplectic I ℝ) (τ : SiegelUpperHalfSpace I) :
     SiegelUpperHalfSpace I :=
   ofIsSiegelUpperHalf (isSiegelUpperHalf_siegelTransform
-    (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2) τ.isSiegelUpperHalf)
+    (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property) τ.isSiegelUpperHalf)
 
 /-- Definitional unfolding of `Matrix.SiegelUpperHalfSpace.siegelAct`. -/
 theorem siegelAct_def (g : TauCeti.GLSymplectic I ℝ) (τ : SiegelUpperHalfSpace I) :
     siegelAct g τ = ofIsSiegelUpperHalf (isSiegelUpperHalf_siegelTransform
-      (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2) τ.isSiegelUpperHalf) := (rfl)
+      (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property) τ.isSiegelUpperHalf) := (rfl)
 
 /-- Scalar action of `TauCeti.GLSymplectic I ℝ` on `Matrix.SiegelUpperHalfSpace I`. -/
 noncomputable instance instSMul : SMul (TauCeti.GLSymplectic I ℝ) (SiegelUpperHalfSpace I) where
@@ -500,7 +467,7 @@ noncomputable instance instMulAction :
   one_smul τ := by ext1; rw [val_smul, Subgroup.coe_one, Units.val_one, siegelTransform_one]
   mul_smul g₁ g₂ τ := by
     ext1; simp only [val_smul, Subgroup.coe_mul, Units.val_mul]
-    exact siegelTransform_mul _ (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g₂.2)
+    exact siegelTransform_mul _ (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g₂.property)
       τ.isSiegelUpperHalf
 
 /-- Bundled `GL I ℂ`-valued Siegel factor of automorphy `J(g, τ) = C_ℂ τ + D_ℂ`. -/
@@ -508,7 +475,7 @@ noncomputable def automorphyFactor (g : TauCeti.GLSymplectic I ℝ) (τ : Siegel
     GL I ℂ :=
   let M := ((g : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ).siegelDenom τ.val
   have hdet := isUnit_det_siegelDenom
-    (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2) τ.isSiegelUpperHalf
+    (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property) τ.isSiegelUpperHalf
   ⟨M, M⁻¹, mul_nonsing_inv M hdet, nonsing_inv_mul M hdet⟩
 
 /-- Underlying complex matrix of `automorphyFactor g τ` is `siegelDenom` at `τ.val`. -/
@@ -524,7 +491,7 @@ noncomputable def automorphyFactor (g : TauCeti.GLSymplectic I ℝ) (τ : Siegel
 theorem automorphyFactor_mul (g₁ g₂ : TauCeti.GLSymplectic I ℝ) (τ : SiegelUpperHalfSpace I) :
     automorphyFactor (g₁ * g₂) τ = automorphyFactor g₁ (g₂ • τ) * automorphyFactor g₂ τ := by
   apply Units.ext; simp only [coe_automorphyFactor, val_smul, Subgroup.coe_mul, Units.val_mul]
-  exact siegelDenom_mul _ (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g₂.2)
+  exact siegelDenom_mul _ (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g₂.property)
     τ.isSiegelUpperHalf
 
 /-- Conjugate-difference transformation formula for `(g • τ).val`. -/
@@ -533,7 +500,7 @@ theorem val_smul_sub_conj (g : TauCeti.GLSymplectic I ℝ) (τ : SiegelUpperHalf
       (2 * Complex.I) • (((automorphyFactor g τ : Matrix I I ℂ)ᴴ)⁻¹ * τ.im.map Complex.ofReal *
         (automorphyFactor g τ : Matrix I I ℂ)⁻¹) := by
   rw [val_smul, coe_automorphyFactor, τ.im_def]
-  exact siegelTransform_sub_conj (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2)
+  exact siegelTransform_sub_conj (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property)
     τ.isSiegelUpperHalf
 
 /-- Complexified imaginary-part transformation formula for `(g • τ).im`. -/
@@ -541,7 +508,8 @@ theorem map_ofReal_im_smul (g : TauCeti.GLSymplectic I ℝ) (τ : SiegelUpperHal
     (g • τ).im.map Complex.ofReal = ((automorphyFactor g τ : Matrix I I ℂ)ᴴ)⁻¹ *
       τ.im.map Complex.ofReal * (automorphyFactor g τ : Matrix I I ℂ)⁻¹ := by
   rw [im_def, val_smul, coe_automorphyFactor, τ.im_def]
-  exact map_ofReal_im_siegelTransform (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2)
+  exact map_ofReal_im_siegelTransform
+      (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property)
     τ.isSiegelUpperHalf
 
 /-- Real imaginary-part transformation formula for `(g • τ).im`. -/
@@ -648,7 +616,7 @@ theorem smul_imagOne_eq_imagOne_iff_blocks (g : TauCeti.GLSymplectic I ℝ) :
           -((g : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ).toBlocks₂₁ := by
   let M : Matrix (I ⊕ I) (I ⊕ I) ℝ := (g : GL (I ⊕ I) ℝ)
   have hdet := isUnit_det_siegelDenom
-    (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2) IsSiegelUpperHalf.I_smul_one
+    (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property) IsSiegelUpperHalf.I_smul_one
   rw [← coe_inj, val_smul, val_imagOne, siegelTransform_def]
   have hcancel : M.siegelNumer (Complex.I • 1) * (M.siegelDenom (Complex.I • 1))⁻¹ = Complex.I • 1 ↔
       M.siegelNumer (Complex.I • 1) = (Complex.I • 1) * M.siegelDenom (Complex.I • 1) := by
@@ -670,7 +638,7 @@ theorem smul_imagOne_eq_imagOne_iff_transpose_mul_self (g : TauCeti.GLSymplectic
     g • (imagOne : SiegelUpperHalfSpace I) = imagOne ↔
       ((g : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ)ᵀ *
         ((g : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ) = 1 := by
-  have hM := TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.2
+  have hM := TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.property
   rw [smul_imagOne_eq_imagOne_iff_blocks, ← commute_J_iff_blocks, ← mem_orthogonalGroup_iff']
   exact ⟨fun hcomm ↦ (SymplecticGroup.mem_iff_mem_orthogonalGroup_of_commute hcomm).mp hM,
     SymplecticGroup.commute_J_of_mem_orthogonalGroup hM⟩
@@ -696,36 +664,36 @@ variable (I) in
 noncomputable def stabilizerImagOneMulEquivUnitary :
     MulAction.stabilizer (TauCeti.GLSymplectic I ℝ) (imagOne : SiegelUpperHalfSpace I) ≃*
       unitaryGroup I ℂ where
-  toFun g := ⟨blocksToComplex ((g.1 : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ), by
-    rw [← realify_mem_symplecticGroup_iff, realify_blocksToComplex_of_mem_stabilizer g.2]
-    exact TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.1.2⟩
+  toFun g := ⟨blocksToComplex ((g.val : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ), by
+    rw [← realify_mem_symplecticGroup_iff, realify_blocksToComplex_of_mem_stabilizer g.property]
+    exact TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.mp g.val.property⟩
   invFun U := ⟨⟨GeneralLinearGroup.realify I ℂ (Unitary.toUnits U), by
       rw [TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup, GeneralLinearGroup.coe_realify,
-        Unitary.val_toUnits_apply, realify_mem_symplecticGroup_iff]; exact U.2⟩, by
+        Unitary.val_toUnits_apply, realify_mem_symplecticGroup_iff]; exact U.property⟩, by
     rw [MulAction.mem_stabilizer_iff, smul_imagOne_eq_imagOne_iff_blocks]
     exact ⟨Matrix.ext fun i j ↦ by simp [GeneralLinearGroup.coe_realify, toBlocks₁₁, toBlocks₂₂],
       Matrix.ext fun i j ↦ by simp [GeneralLinearGroup.coe_realify, toBlocks₁₂, toBlocks₂₁]⟩⟩
   left_inv g := Subtype.ext <| Subtype.ext <| Units.ext <| by
     simpa only [GeneralLinearGroup.coe_realify, Unitary.val_toUnits_apply] using
-      realify_blocksToComplex_of_mem_stabilizer g.2
+      realify_blocksToComplex_of_mem_stabilizer g.property
   right_inv U := Subtype.ext <| realify_injective <| by
     ext p q; rcases p with i | i <;> rcases q with j | j <;>
       simp [blocksToComplex, GeneralLinearGroup.coe_realify, toBlocks₁₁, toBlocks₂₁]
   map_mul' g₁ g₂ := Subtype.ext <| realify_injective <| by
-    change (blocksToComplex (((g₁ * g₂).1 : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ)).realify =
-      (blocksToComplex ((g₁.1 : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ) *
-        blocksToComplex ((g₂.1 : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ)).realify
-    rw [realify_mul, realify_blocksToComplex_of_mem_stabilizer (g₁ * g₂).2,
-      realify_blocksToComplex_of_mem_stabilizer g₁.2,
-      realify_blocksToComplex_of_mem_stabilizer g₂.2]; rfl
+    change (blocksToComplex (((g₁ * g₂).val : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ)).realify =
+      (blocksToComplex ((g₁.val : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ) *
+        blocksToComplex ((g₂.val : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ)).realify
+    rw [realify_mul, realify_blocksToComplex_of_mem_stabilizer (g₁ * g₂).property,
+      realify_blocksToComplex_of_mem_stabilizer g₁.property,
+      realify_blocksToComplex_of_mem_stabilizer g₂.property]; rfl
 
 /-- Underlying complex matrix of `stabilizerImagOneMulEquivUnitary I g` is `A_ℂ + i C_ℂ`. -/
 @[simp, grind =] theorem coe_stabilizerImagOneMulEquivUnitary_apply
     (g : MulAction.stabilizer (TauCeti.GLSymplectic I ℝ) (imagOne : SiegelUpperHalfSpace I)) :
     ((stabilizerImagOneMulEquivUnitary I g : unitaryGroup I ℂ) : Matrix I I ℂ) =
-      ((g.1 : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ).toBlocks₁₁.map Complex.ofReal +
+      ((g.val : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ).toBlocks₁₁.map Complex.ofReal +
         Complex.I •
-          ((g.1 : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ).toBlocks₂₁.map Complex.ofReal := (rfl)
+          ((g.val : GL (I ⊕ I) ℝ) : Matrix (I ⊕ I) (I ⊕ I) ℝ).toBlocks₂₁.map Complex.ofReal := (rfl)
 
 /-- Underlying `GL (I ⊕ I) ℝ` matrix of `(stabilizerImagOneMulEquivUnitary I).symm U` is the
 realification of `U`. -/
@@ -775,13 +743,13 @@ private noncomputable def glIntEquivAutLattice :
   Matrix.GeneralLinearGroup.toLin.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv ℤ _)
 
 private lemma mem_isometryGroup_riemannForm_iff_glSymplectic (γ : GL (I ⊕ I) ℤ) :
-    glIntEquivAutLattice I γ ∈ LinearMap.BilinForm.isometryGroup (riemannForm I) ↔
+    glIntEquivAutLattice I γ ∈ LinearMap.isometryGroup (riemannForm I) ↔
       γ ∈ GLSymplectic I ℤ := by
-  rw [LinearMap.BilinForm.mem_isometryGroup_iff, GLSymplectic.mem_iff']
+  rw [LinearMap.mem_isometryGroup_iff, GLSymplectic.mem_iff']
   have hcomp : (∀ x y : Lattice I,
       riemannForm I (glIntEquivAutLattice I γ x) (glIntEquivAutLattice I γ y) =
-        riemannForm I x y) ↔ (riemannForm I).comp (Matrix.toLin' (γ : Matrix (I ⊕ I) (I ⊕ I) ℤ))
-          (Matrix.toLin' (γ : Matrix (I ⊕ I) (I ⊕ I) ℤ)) = riemannForm I :=
+        riemannForm I x y) ↔ (riemannForm I).comp (Matrix.mulVecLin (γ : Matrix (I ⊕ I) (I ⊕ I) ℤ))
+          (Matrix.mulVecLin (γ : Matrix (I ⊕ I) (I ⊕ I) ℤ)) = riemannForm I :=
     ⟨fun h ↦ LinearMap.BilinForm.ext fun x y ↦ h x y,
       fun h x y ↦ DFunLike.congr_fun (DFunLike.congr_fun h x) y⟩
   rw [hcomp, riemannForm_def, Matrix.toBilin'_comp, Matrix.toBilin'.injective.eq_iff]
@@ -789,20 +757,21 @@ private lemma mem_isometryGroup_riemannForm_iff_glSymplectic (γ : GL (I ⊕ I) 
 variable (I) in
 /-- Canonical isomorphism `Sp_{2I}(ℤ) ≃* Aut(ℤ^{I ⊕ I}, Q_I)` via `v ↦ γ *ᵥ v`. -/
 noncomputable def spIntEquivIsometryGroup :
-    GLSymplectic I ℤ ≃* LinearMap.BilinForm.isometryGroup (riemannForm I) where
-  toFun γ := ⟨glIntEquivAutLattice I γ.1,
-    (mem_isometryGroup_riemannForm_iff_glSymplectic γ.1).mpr γ.2⟩
-  invFun e := ⟨(glIntEquivAutLattice I).symm e.1, by
-    rw [← mem_isometryGroup_riemannForm_iff_glSymplectic, MulEquiv.apply_symm_apply]; exact e.2⟩
-  left_inv γ := Subtype.ext ((glIntEquivAutLattice I).symm_apply_apply γ.1)
-  right_inv e := Subtype.ext ((glIntEquivAutLattice I).apply_symm_apply e.1)
-  map_mul' γ₁ γ₂ := Subtype.ext (map_mul (glIntEquivAutLattice I) γ₁.1 γ₂.1)
+    GLSymplectic I ℤ ≃* LinearMap.isometryGroup (riemannForm I) where
+  toFun γ := ⟨glIntEquivAutLattice I γ.val,
+    (mem_isometryGroup_riemannForm_iff_glSymplectic γ.val).mpr γ.property⟩
+  invFun e := ⟨(glIntEquivAutLattice I).symm e.val, by
+    rw [← mem_isometryGroup_riemannForm_iff_glSymplectic, MulEquiv.apply_symm_apply]
+    exact e.property⟩
+  left_inv γ := Subtype.ext ((glIntEquivAutLattice I).symm_apply_apply γ.val)
+  right_inv e := Subtype.ext ((glIntEquivAutLattice I).apply_symm_apply e.val)
+  map_mul' γ₁ γ₂ := Subtype.ext (map_mul (glIntEquivAutLattice I) γ₁.val γ₂.val)
 
 /-- Definitional unfolding of `spIntEquivIsometryGroup I γ` as a `ℤ`-linear equivalence. -/
 theorem spIntEquivIsometryGroup_def (γ : GLSymplectic I ℤ) :
     (spIntEquivIsometryGroup I γ : Lattice I ≃ₗ[ℤ] Lattice I) =
       (Matrix.GeneralLinearGroup.toLin.trans
-        (LinearMap.GeneralLinearGroup.generalLinearEquiv ℤ (Lattice I))) γ.1 := (rfl)
+        (LinearMap.GeneralLinearGroup.generalLinearEquiv ℤ (Lattice I))) γ.val := (rfl)
 
 /-- Evaluation of `spIntEquivIsometryGroup I γ` on a lattice vector `x` by left matrix
 multiplication. -/
@@ -817,7 +786,7 @@ theorem coe_spIntEquivIsometryGroup_toLinearMap (γ : GLSymplectic I ℤ) :
 
 /-- Underlying matrix of `(spIntEquivIsometryGroup I).symm e` is `LinearMap.toMatrix' e`. -/
 @[simp, grind =] theorem coe_spIntEquivIsometryGroup_symm_apply
-    (e : LinearMap.BilinForm.isometryGroup (riemannForm I)) :
+    (e : LinearMap.isometryGroup (riemannForm I)) :
     ((((spIntEquivIsometryGroup I).symm e : GLSymplectic I ℤ) : GL (I ⊕ I) ℤ) :
       Matrix (I ⊕ I) (I ⊕ I) ℤ) = LinearMap.toMatrix' (e : Lattice I →ₗ[ℤ] Lattice I) := (rfl)
 
@@ -825,7 +794,13 @@ private lemma integralMapToComplex_toLin'_intMatrix (M : Matrix (I ⊕ I) (I ⊕
     integralMapToComplex (isBaseChange_latticeToComplex I) (latticeToComplex I) (toLin' M) =
       toLin' (M.map (Int.castRingHom ℂ)) := by
   refine (isBaseChange_latticeToComplex I).algHom_ext _ _ fun x ↦ ?_
-  rw [integralMapToComplex_apply_ι, toLin'_apply, toLin'_apply]
+  rw [integralMapToComplex_apply_ι]
+  change latticeToComplex I ((toLin' M) x) =
+    (toLin' (M.map (Int.castRingHom ℂ))) (latticeToComplex I x)
+  have h1 : toLin' M = Matrix.mulVecLin M := rfl
+  have h2 : toLin' (M.map (Int.castRingHom ℂ)) = Matrix.mulVecLin (M.map (Int.castRingHom ℂ)) :=
+    rfl
+  rw [h1, h2, mulVecLin_apply, mulVecLin_apply]
   have hx : latticeToComplex I x = (Int.castRingHom ℂ) ∘ x := by ext; simp
   rw [hx]; ext k
   simpa only [latticeToComplex_apply, Int.coe_castRingHom] using
@@ -856,7 +831,8 @@ theorem siegelPeriodEquiv_map_intCast_smul (γ : GLSymplectic I ℤ) (τ : Siege
   let γℝ : GLSymplectic I ℝ := GLSymplectic.map I (Int.castRingHom ℝ) γ
   let Mℝ : Matrix (I ⊕ I) (I ⊕ I) ℝ := (γℝ : GL (I ⊕ I) ℝ)
   have hdet :=
-    isUnit_det_siegelDenom (GLSymplectic.mem_iff_mem_symplecticGroup.mp γℝ.2) τ.isSiegelUpperHalf
+    isUnit_det_siegelDenom (GLSymplectic.mem_iff_mem_symplecticGroup.mp γℝ.property)
+      τ.isSiegelUpperHalf
   ext1; refine HodgeStructureOn.ext (funext fun p ↦ ?_)
   rw [siegelPeriodEquiv_apply, siegelPeriodEquiv_apply, PeriodDomain.Point.smul_hs_F,
     siegelToPeriodPoint_hs, siegelToPeriodPoint_hs, siegelHodgeStructure_F, siegelHodgeStructure_F]
@@ -871,7 +847,9 @@ theorem siegelPeriodEquiv_map_intCast_smul (γ : GLSymplectic I ℤ) (τ : Siege
       · rintro ⟨w, rfl⟩
         let v : I → ℂ := (Mℝ.siegelDenom τ.val)⁻¹ *ᵥ w
         refine ⟨siegelGraphMap τ.val v, ⟨v, rfl⟩, ?_⟩
-        rw [toLin'_apply, map_int_mulVec_siegelGraphMap]
+        have hmul : toLin' (((γ : GL (I ⊕ I) ℤ) : Matrix (I ⊕ I) (I ⊕ I) ℤ).map
+            (Int.castRingHom ℂ)) = Matrix.mulVecLin _ := rfl
+        rw [hmul, mulVecLin_apply, map_int_mulVec_siegelGraphMap]
         change Sum.elim (Mℝ.siegelNumer τ.val *ᵥ v) (Mℝ.siegelDenom τ.val *ᵥ v) =
           siegelGraphMap (γℝ • τ).val w
         have hJw : Mℝ.siegelDenom τ.val *ᵥ v = w := by
@@ -881,7 +859,9 @@ theorem siegelPeriodEquiv_map_intCast_smul (γ : GLSymplectic I ℤ) (τ : Siege
         rw [hJw, hNw, siegelGraphMap_def]
       · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
         refine ⟨Mℝ.siegelDenom τ.val *ᵥ v, ?_⟩
-        rw [toLin'_apply, map_int_mulVec_siegelGraphMap, siegelGraphMap_def,
+        have hmul : toLin' (((γ : GL (I ⊕ I) ℤ) : Matrix (I ⊕ I) (I ⊕ I) ℤ).map
+            (Int.castRingHom ℂ)) = Matrix.mulVecLin _ := rfl
+        rw [hmul, mulVecLin_apply, map_int_mulVec_siegelGraphMap, siegelGraphMap_def,
           SiegelUpperHalfSpace.val_smul, siegelTransform_def, mulVec_mulVec, Matrix.mul_assoc,
           nonsing_inv_mul _ hdet, Matrix.mul_one]
     · rw [siegelFiltration_of_two_le _ hp2, siegelFiltration_of_two_le _ hp2, Submodule.map_bot]
@@ -899,31 +879,32 @@ theorem siegelPeriodEquiv_smul (γ : GLSymplectic I ℤ) (τ : SiegelUpperHalfSp
 /-- Group isomorphism between the `Sp_{2I}(ℤ)` and `Aut(ℤ^{I ⊕ I}, Q_I)` stabilizers of `τ`. -/
 noncomputable def stabilizerSpIntEquiv (τ : SiegelUpperHalfSpace I) :
     MulAction.stabilizer (GLSymplectic I ℤ) τ ≃*
-      MulAction.stabilizer (LinearMap.BilinForm.isometryGroup (riemannForm I))
+      MulAction.stabilizer (LinearMap.isometryGroup (riemannForm I))
         (siegelPeriodEquiv I τ) where
-  toFun γ := ⟨spIntEquivIsometryGroup I γ.1, by
+  toFun γ := ⟨spIntEquivIsometryGroup I γ.val, by
     rw [MulAction.mem_stabilizer_iff, ← siegelPeriodEquiv_smul,
-      MulAction.mem_stabilizer_iff.mp γ.2]⟩
-  invFun g := ⟨(spIntEquivIsometryGroup I).symm g.1, by
+      MulAction.mem_stabilizer_iff.mp γ.property]⟩
+  invFun g := ⟨(spIntEquivIsometryGroup I).symm g.val, by
     rw [MulAction.mem_stabilizer_iff, ← (siegelPeriodEquiv I).injective.eq_iff,
-      siegelPeriodEquiv_smul, MulEquiv.apply_symm_apply]; exact MulAction.mem_stabilizer_iff.mp g.2⟩
-  left_inv γ := Subtype.ext ((spIntEquivIsometryGroup I).symm_apply_apply γ.1)
-  right_inv g := Subtype.ext ((spIntEquivIsometryGroup I).apply_symm_apply g.1)
-  map_mul' γ₁ γ₂ := Subtype.ext (map_mul (spIntEquivIsometryGroup I) γ₁.1 γ₂.1)
+      siegelPeriodEquiv_smul, MulEquiv.apply_symm_apply]
+    exact MulAction.mem_stabilizer_iff.mp g.property⟩
+  left_inv γ := Subtype.ext ((spIntEquivIsometryGroup I).symm_apply_apply γ.val)
+  right_inv g := Subtype.ext ((spIntEquivIsometryGroup I).apply_symm_apply g.val)
+  map_mul' γ₁ γ₂ := Subtype.ext (map_mul (spIntEquivIsometryGroup I) γ₁.val γ₂.val)
 
 /-- Underlying isometry of `stabilizerSpIntEquiv τ γ` is `spIntEquivIsometryGroup I γ.1`. -/
 @[simp, grind =] theorem coe_stabilizerSpIntEquiv_apply (τ : SiegelUpperHalfSpace I)
     (γ : MulAction.stabilizer (GLSymplectic I ℤ) τ) :
-    (stabilizerSpIntEquiv τ γ : LinearMap.BilinForm.isometryGroup (riemannForm I)) =
-      spIntEquivIsometryGroup I γ.1 := (rfl)
+    (stabilizerSpIntEquiv τ γ : LinearMap.isometryGroup (riemannForm I)) =
+      spIntEquivIsometryGroup I γ.val := (rfl)
 
 /-- Underlying symplectic matrix of `(stabilizerSpIntEquiv τ).symm g` is
 `(spIntEquivIsometryGroup I).symm g.1`. -/
 @[simp, grind =] theorem coe_stabilizerSpIntEquiv_symm_apply (τ : SiegelUpperHalfSpace I)
-    (g : MulAction.stabilizer (LinearMap.BilinForm.isometryGroup (riemannForm I))
+    (g : MulAction.stabilizer (LinearMap.isometryGroup (riemannForm I))
       (siegelPeriodEquiv I τ)) :
     ((stabilizerSpIntEquiv τ).symm g : GLSymplectic I ℤ) =
-      (spIntEquivIsometryGroup I).symm g.1 := (rfl)
+      (spIntEquivIsometryGroup I).symm g.val := (rfl)
 
 /-- Finiteness of the `TauCeti.GLSymplectic I ℤ` stabilizer of `τ`. -/
 theorem finite_stabilizer_spInt (τ : SiegelUpperHalfSpace I) :
@@ -954,7 +935,7 @@ scoped instance instNontrivialStabilizerImagOne [Nonempty I] :
   obtain ⟨i₀⟩ := ‹Nonempty I›
   refine ⟨1, ⟨GLSymplectic.symJ I ℤ, symJ_mem_stabilizer_imagOne⟩, fun h ↦ ?_⟩
   have hij := congrArg (fun g : MulAction.stabilizer (GLSymplectic I ℤ) _ ↦
-    (((g.1 : GL (I ⊕ I) ℤ) : Matrix (I ⊕ I) (I ⊕ I) ℤ) (.inl i₀) (.inl i₀))) h
+    (((g.val : GL (I ⊕ I) ℤ) : Matrix (I ⊕ I) (I ⊕ I) ℤ) (.inl i₀) (.inl i₀))) h
   simp [GLSymplectic.coe_symJ, J] at hij
 
 /-- On any nonempty finite index set `I`, `upperUnipotent 1 isSymm_one` does not fix `imagOne`. -/

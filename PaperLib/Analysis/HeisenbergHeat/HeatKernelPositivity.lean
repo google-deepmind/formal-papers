@@ -496,7 +496,7 @@ private theorem exists_heisenbergHeatKernel_unit_lower_bound_of_conv {n : ℕ} (
         225 * koranyiNorm η ^ 2 / δ ^ 2 + 4 := by ring
     linarith
   have hexp_le : c₁ * Real.exp (-C₁ * koranyiNorm η ^ 2) ≤ m₀ * q ^ (N - 1) := by
-    rw [hq_eq, ← Real.exp_nat_mul]
+    rw [hq_eq, ← Real.exp_natCast_mul]
     dsimp only [c₁, C₁]
     rw [mul_assoc, ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hm₀.le

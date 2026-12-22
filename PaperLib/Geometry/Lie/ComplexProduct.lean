@@ -327,40 +327,40 @@ def eigenspaceEquivOfAnticomm {J K : Module.End R G} (hJ2 : J ∘ₗ J = -Linear
     (hKJ : K ∘ₗ J = -(J ∘ₗ K)) :
     LinearMap.ker (K - LinearMap.id) ≃ₗ[R] LinearMap.ker (K + LinearMap.id) where
   toFun u :=
-    ⟨J u.1, by
-      have hu : K u.1 = u.1 := sub_eq_zero.mp (LinearMap.mem_ker.mp u.2)
-      have hKJu : K (J u.1) = -J (K u.1) := by
-        simpa [LinearMap.comp_apply] using LinearMap.congr_fun hKJ u.1
+    ⟨J u.val, by
+      have hu : K u.val = u.val := sub_eq_zero.mp (LinearMap.mem_ker.mp u.property)
+      have hKJu : K (J u.val) = -J (K u.val) := by
+        simpa [LinearMap.comp_apply] using LinearMap.congr_fun hKJ u.val
       rw [LinearMap.mem_ker, LinearMap.add_apply, LinearMap.id_apply, hKJu, hu, neg_add_cancel]⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
   invFun v :=
-    ⟨-J v.1, by
-      have hv : K v.1 = -v.1 := eq_neg_of_add_eq_zero_left (LinearMap.mem_ker.mp v.2)
-      have hKJv : K (J v.1) = -J (K v.1) := by
-        simpa [LinearMap.comp_apply] using LinearMap.congr_fun hKJ v.1
+    ⟨-J v.val, by
+      have hv : K v.val = -v.val := eq_neg_of_add_eq_zero_left (LinearMap.mem_ker.mp v.property)
+      have hKJv : K (J v.val) = -J (K v.val) := by
+        simpa [LinearMap.comp_apply] using LinearMap.congr_fun hKJ v.val
       rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, map_neg, hKJv, hv, map_neg,
         neg_neg, sub_self]⟩
   left_inv u := by
     ext
-    have hJJ : J (J u.1) = -u.1 := by
-      simpa [LinearMap.comp_apply] using LinearMap.congr_fun hJ2 u.1
-    change -J (J u.1) = u.1; rw [hJJ, neg_neg]
+    have hJJ : J (J u.val) = -u.val := by
+      simpa [LinearMap.comp_apply] using LinearMap.congr_fun hJ2 u.val
+    change -J (J u.val) = u.val; rw [hJJ, neg_neg]
   right_inv v := by
     ext
-    have hJJ : J (J v.1) = -v.1 := by
-      simpa [LinearMap.comp_apply] using LinearMap.congr_fun hJ2 v.1
-    change J (-J v.1) = v.1; rw [map_neg, hJJ, neg_neg]
+    have hJJ : J (J v.val) = -v.val := by
+      simpa [LinearMap.comp_apply] using LinearMap.congr_fun hJ2 v.val
+    change J (-J v.val) = v.val; rw [map_neg, hJJ, neg_neg]
 
 @[simp, grind =] theorem eigenspaceEquivOfAnticomm_coe_apply {J K : Module.End R G}
     (hJ2 : J ∘ₗ J = -LinearMap.id) (hKJ : K ∘ₗ J = -(J ∘ₗ K))
     (u : LinearMap.ker (K - LinearMap.id)) :
-    (eigenspaceEquivOfAnticomm hJ2 hKJ u : G) = J u.1 := rfl
+    (eigenspaceEquivOfAnticomm hJ2 hKJ u : G) = J u.val := rfl
 
 @[simp, grind =] theorem eigenspaceEquivOfAnticomm_symm_coe_apply {J K : Module.End R G}
     (hJ2 : J ∘ₗ J = -LinearMap.id) (hKJ : K ∘ₗ J = -(J ∘ₗ K))
     (v : LinearMap.ker (K + LinearMap.id)) :
-    ((eigenspaceEquivOfAnticomm hJ2 hKJ).symm v : G) = -J v.1 := rfl
+    ((eigenspaceEquivOfAnticomm hJ2 hKJ).symm v : G) = -J v.val := rfl
 
 /-- In a complex-product structure `(J, K)`, `J` induces an explicit `R`-linear isomorphism
 `ker (K - id) ≃ₗ[R] ker (K + id)`. -/
@@ -371,7 +371,7 @@ def IsComplexProductLieStructure.eigenspaceEquiv {J K : Module.End R G}
 
 @[simp, grind =] theorem IsComplexProductLieStructure.eigenspaceEquiv_coe_apply
     {J K : Module.End R G} (hJK : IsComplexProductLieStructure bracket J K)
-    (u : LinearMap.ker (K - LinearMap.id)) : (hJK.eigenspaceEquiv u : G) = J u.1 := rfl
+    (u : LinearMap.ker (K - LinearMap.id)) : (hJK.eigenspaceEquiv u : G) = J u.val := rfl
 
 /-- Constructor for `IsComplexProductLieStructure`: once `J` is a complex structure and `K` is an
 integrable involution anticommuting with `J`, the eigenspace equivalence is supplied by `J`. -/

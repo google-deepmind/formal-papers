@@ -103,7 +103,7 @@ private lemma edges_subset_of_notMem_edge {V : Type*} {G : SimpleGraph V} {u v x
     ∀ e ∈ p.edges, e ∈ G.edgeSet := fun e hep ↦ by
   have hsup := p.edges_subset_edgeSet hep
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     rw [mem_edgeSet, sup_adj, edge_adj] at hsup
     rcases hsup with hab | ⟨(⟨rfl, rfl⟩ | ⟨rfl, rfl⟩), _⟩
     · exact hab

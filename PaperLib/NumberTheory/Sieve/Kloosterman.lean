@@ -25,6 +25,11 @@ Kloosterman sums `Int.kloostermanSum` with CRT multiplicativity and Kluyver's id
   `CircleMethod.sum_kloostermanCirclePairs_one_div_eq_half`.
 - `Int.kloostermanSum`, `Int.kloostermanSum_mul_of_coprime`,
   `Int.kloostermanSum_zero_right_eq_ramanujanSum`.
+
+## References
+
+* Alex Iosevich, Gail Jardine, Brian McDonald, *Cycles of arbitrary length in distance graphs on
+  $\mathbb{F}_q^d$*, arXiv:2101.00748 (2021) (source licensed under CC BY 4.0).
 -/
 public section
 namespace CircleMethod

@@ -24,6 +24,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * `Grassmannian.card_not_wedgeAnnihilates_schubertSubvariety_ge`: if `z : ⋀^(m - ℓ) V` does not
   wedge-annihilate all of `Ω_α(b)`, then at least `|K|^(schubertDim α)` planes in `Ω_α(b)` are not
   wedge-annihilated by `z`.
+
+## References
+
+* Mrinmoy Datta, Tiasa Dutta, Trygve Johnsen, *Towards the characterization of minimum weight
+  codewords of Schubert codes*, arXiv:2603.14247 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,10 +49,10 @@ lemma natCard_subtype_split {α : Type*} [Finite α] (P Q : α → Prop) :
   classical
   cases nonempty_fintype α
   have e : {x : α // P x} ≃ {x : α // P x ∧ ¬ Q x} ⊕ {x : α // P x ∧ Q x} :=
-    ⟨fun x ↦ if h : Q x.1 then Sum.inr ⟨x.1, x.2, h⟩ else Sum.inl ⟨x.1, x.2, h⟩,
-     Sum.elim (fun x ↦ ⟨x.1, x.2.1⟩) (fun x ↦ ⟨x.1, x.2.1⟩),
+    ⟨fun x ↦ if h : Q x.val then Sum.inr ⟨x.val, x.property, h⟩ else Sum.inl ⟨x.val, x.property, h⟩,
+     Sum.elim (fun x ↦ ⟨x.val, x.property.1⟩) (fun x ↦ ⟨x.val, x.property.1⟩),
      fun x ↦ by dsimp only; split_ifs <;> rfl,
-     fun s ↦ by cases s with | inl x => simp [x.2.2] | inr x => simp [x.2.2]⟩
+     fun s ↦ by cases s with | inl x => simp [x.property.2] | inr x => simp [x.property.2]⟩
   rw [Nat.card_congr e, Nat.card_sum]
 
 lemma sum_ite_const_eq_mul_card {α : Type*} [Fintype α] (P : α → Prop)
@@ -71,18 +76,18 @@ lemma mul_sub_one_qBinom_add_one {q : ℕ} (hq : 1 ≤ q) (r : ℕ) :
     omega
 
 lemma orderEmbedding_fin_apply_eq {ℓ : ℕ} (α : Fin ℓ ↪o Fin ℓ) (i : Fin ℓ) :
-    (α i : ℕ) = i.1 := by
-  have h1 : i.1 ≤ (α i : ℕ) := val_le_orderEmbedding_apply α i
-  have hmono : ∀ t : ℕ, (ht : i.1 + t < ℓ) → (α i : ℕ) + t ≤ (α ⟨i.1 + t, ht⟩ : ℕ) := by
+    (α i : ℕ) = i.val := by
+  have h1 : i.val ≤ (α i : ℕ) := val_le_orderEmbedding_apply α i
+  have hmono : ∀ t : ℕ, (ht : i.val + t < ℓ) → (α i : ℕ) + t ≤ (α ⟨i.val + t, ht⟩ : ℕ) := by
     intro t; induction t with
     | zero => intro _; simp
     | succ t iht =>
       intro ht
-      have hstep : (α ⟨i.1 + t, by omega⟩ : ℕ) < (α ⟨i.1 + (t + 1), ht⟩ : ℕ) :=
+      have hstep : (α ⟨i.val + t, by omega⟩ : ℕ) < (α ⟨i.val + (t + 1), ht⟩ : ℕ) :=
         α.strictMono (Fin.lt_def.mpr (by dsimp; omega))
       have := iht (by omega); omega
-  have hlast := hmono (ℓ - 1 - i.1) (by omega)
-  have hlt : (α ⟨i.1 + (ℓ - 1 - i.1), by omega⟩ : ℕ) < ℓ := (α _).isLt
+  have hlast := hmono (ℓ - 1 - i.val) (by omega)
+  have hlt : (α ⟨i.val + (ℓ - 1 - i.val), by omega⟩ : ℕ) < ℓ := (α _).isLt
   omega
 
 lemma finrank_sup_span_singleton {V : Type*} [AddCommGroup V] [Module K V]
@@ -102,7 +107,7 @@ lemma finrank_comap_inf_eq {V : Type*} [AddCommGroup V] [Module K V]
     {U W F : Submodule K V} {F' : Submodule K U}
     (hF : F'.map U.subtype = F) :
     Module.finrank K ↥(W.comap U.subtype ⊓ F') = Module.finrank K ↥(W ⊓ F) := by
-  have hFU : F ≤ U := by rw [← hF]; rintro _ ⟨y, _, rfl⟩; exact y.2
+  have hFU : F ≤ U := by rw [← hF]; rintro _ ⟨y, _, rfl⟩; exact y.property
   have hmap : (W.comap U.subtype ⊓ F').map U.subtype = W ⊓ F := by
     rw [Submodule.map_inf U.subtype U.injective_subtype, Submodule.map_comap_eq,
       Submodule.range_subtype, hF, inf_comm U W, inf_assoc, inf_eq_right.mpr hFU]
@@ -121,7 +126,7 @@ lemma finrank_comap_initFlag_inf_eq {V : Type*} [AddCommGroup V] [Module K V]
   have hα_lt : (α i : ℕ) + 1 < m := by
     have hk_gap := mem_schubertBlockEnds_iff.mp hk_mem
     have h1 : (α i : ℕ) ≤ (α k : ℕ) := α.monotone hik
-    have h2 : (α ⟨k.1 + 1, hk_gap.1⟩ : ℕ) < m := (α _).isLt; omega
+    have h2 : (α ⟨k.val + 1, hk_gap.1⟩ : ℕ) < m := (α _).isLt; omega
   have hflag : ((initFlagBasis b hm).flag j.succ).map
       (b.flag ⟨m - 1, Nat.sub_lt_succ m 1⟩).subtype = b.flag (α i).succ := by
     have h := flag_initFlagBasis_map b hm ⟨(α i : ℕ) + 1, hα_lt⟩
@@ -138,7 +143,7 @@ lemma not_wedgeAnnihilates_map_iff_comap {V : Type*} [AddCommGroup V] [Module K 
     (L' : Grassmannian K ℓ U) :
     ¬ WedgeAnnihilates z (L'.map U.subtype U.injective_subtype) ↔ ¬ WedgeAnnihilates zU L' := by
   rw [not_wedgeAnnihilates_iff_inf_eq_bot hz, not_wedgeAnnihilates_iff_inf_eq_bot hzU, hAnn]
-  have hLU : L'.submodule.map U.subtype ≤ U := by rintro _ ⟨y, _, rfl⟩; exact y.2
+  have hLU : L'.submodule.map U.subtype ≤ U := by rintro _ ⟨y, _, rfl⟩; exact y.property
   have hinf : (L'.map U.subtype U.injective_subtype).submodule ⊓
       exteriorPower.annihilatorSubspace z =
       (L'.submodule ⊓ (exteriorPower.annihilatorSubspace z).comap U.subtype).map U.subtype := by
@@ -200,21 +205,23 @@ lemma card_truncated_equiv {V : Type*} [AddCommGroup V] [Module K V]
       (eU ⟨L, hLU⟩).map U.subtype U.injective_subtype = L := fun L hLU ↦ by
     rw [← coe_subtypeLeEquiv_symm_apply U ℓ]; exact Subtype.ext_iff.mp (eU.symm_apply_apply ⟨L,
       hLU⟩)
-  exact ⟨⟨fun L' ↦ ⟨L'.1.map U.subtype U.injective_subtype,
-      (map_schubertSubvariety_truncated b hℓ α L'.1).mpr L'.2.1, (hP L'.1).mpr L'.2.2⟩,
+  exact ⟨⟨fun L' ↦ ⟨L'.val.map U.subtype U.injective_subtype,
+      (map_schubertSubvariety_truncated b hℓ α L'.val).mpr L'.property.1,
+      (hP L'.val).mpr L'.property.2⟩,
     fun L ↦
-      have hLU := submodule_le_flag_of_mem_schubertSubvariety hℓ L.2.1
-      ⟨eU ⟨L.1, hLU⟩, (map_schubertSubvariety_truncated b hℓ α _).mp ((hmap L.1 hLU).symm ▸ L.2.1),
-        (hP _).mp ((hmap L.1 hLU).symm ▸ L.2.2)⟩,
+      have hLU := submodule_le_flag_of_mem_schubertSubvariety hℓ L.property.1
+      ⟨eU ⟨L.val, hLU⟩,
+        (map_schubertSubvariety_truncated b hℓ α _).mp ((hmap L.val hLU).symm ▸ L.property.1),
+        (hP _).mp ((hmap L.val hLU).symm ▸ L.property.2)⟩,
     fun L' ↦ Subtype.ext (by
       dsimp only
-      have hcoe : (⟨L'.1.map U.subtype U.injective_subtype,
+      have hcoe : (⟨L'.val.map U.subtype U.injective_subtype,
           submodule_le_flag_of_mem_schubertSubvariety hℓ
-            ((map_schubertSubvariety_truncated b hℓ α L'.1).mpr L'.2.1)⟩ :
-          {L : Grassmannian K ℓ V // L.submodule ≤ U}) = eU.symm L'.1 :=
-        Subtype.ext (coe_subtypeLeEquiv_symm_apply U ℓ L'.1).symm
-      rw [hcoe]; exact eU.apply_symm_apply L'.1),
-    fun L ↦ Subtype.ext (hmap L.1 _)⟩⟩
+            ((map_schubertSubvariety_truncated b hℓ α L'.val).mpr L'.property.1)⟩ :
+          {L : Grassmannian K ℓ V // L.submodule ≤ U}) = eU.symm L'.val :=
+        Subtype.ext (coe_subtypeLeEquiv_symm_apply U ℓ L'.val).symm
+      rw [hcoe]; exact eU.apply_symm_apply L'.val),
+    fun L ↦ Subtype.ext (hmap L.val _)⟩⟩
 
 lemma card_split_initFlag [Finite K] {V : Type*} [AddCommGroup V] [Module K V]
     {ℓ' m : ℕ} (b : Module.Basis (Fin m) K V) (α : Fin (ℓ' + 1) ↪o Fin m)
@@ -227,8 +234,8 @@ lemma card_split_initFlag [Finite K] {V : Type*} [AddCommGroup V] [Module K V]
     Nat.card {L : Grassmannian K (ℓ' + 1) V // L ∈ schubertSubvariety b α ∧ P L} =
       (∑ L' : {L' : Grassmannian K ℓ' ↥(b.flag ⟨m - 1, Nat.sub_lt_succ m 1⟩) //
           L' ∈ schubertSubvariety (initFlagBasis b hm) (initIndex (Nat.succ_pos ℓ') α hlast)},
-        Nat.card {q : ↥(b.flag ⟨m - 1, Nat.sub_lt_succ m 1⟩) ⧸ L'.1.submodule //
-          P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.1 q).1}) +
+        Nat.card {q : ↥(b.flag ⟨m - 1, Nat.sub_lt_succ m 1⟩) ⧸ L'.val.submodule //
+          P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.val q).val}) +
       Nat.card {L'' : Grassmannian K (ℓ' + 1) ↥(b.flag ⟨m - 1, Nat.sub_lt_succ m 1⟩) //
         L'' ∈ schubertSubvariety (initFlagBasis b hm)
           (dropTailIndex (Nat.succ_pos ℓ') α hlast hk_mem hk_max) ∧
@@ -249,47 +256,50 @@ lemma card_split_initFlag [Finite K] {V : Type*} [AddCommGroup V] [Module K V]
     have e : {L : Grassmannian K (ℓ' + 1) V //
           (L ∈ schubertSubvariety b α ∧ P L) ∧ ¬ L.submodule ≤ H} ≃
         Σ L' : {L' : Grassmannian K ℓ' H // L' ∈ schubertSubvariety b' αInit},
-          {q : H ⧸ L'.1.submodule // P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.1 q).1} :=
+          {q : H ⧸ L'.val.submodule // P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.val q).val} :=
       ⟨fun L ↦
-          let L' := mkL' L.1 L.2.2
-          let q := (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L').symm ⟨L.1, L.2.2, rfl⟩
-          have hq : (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L' q).1 = L.1 :=
+          let L' := mkL' L.val L.property.2
+          let q := (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L').symm ⟨L.val, L.property.2, rfl⟩
+          have hq : (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L' q).val = L.val :=
             congrArg Subtype.val ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm L').apply_symm_apply _)
           ⟨⟨L', (mem_schubertSubvariety_iff_comap_init (Nat.succ_pos ℓ') b α hlast hk_mem hk_max
-            hm L' rfl).mp L.2.1.1⟩, ⟨q, hq.symm ▸ L.2.1.2⟩⟩,
+            hm L' rfl).mp L.property.1.1⟩, ⟨q, hq.symm ▸ L.property.1.2⟩⟩,
        fun s ↦
-          let res := fiberLiftEquiv (Nat.succ_pos ℓ') b hm s.1.1 s.2.1
-          ⟨res.1, ⟨(mem_schubertSubvariety_iff_comap_init (Nat.succ_pos ℓ') b α hlast hk_mem
-            hk_max hm s.1.1 res.2.2).mpr s.1.2, s.2.2⟩, res.2.1⟩,
+          let res := fiberLiftEquiv (Nat.succ_pos ℓ') b hm s.1.val s.2.val
+          ⟨res.val, ⟨(mem_schubertSubvariety_iff_comap_init (Nat.succ_pos ℓ') b α hlast hk_mem
+            hk_max hm s.1.val res.property.2).mpr s.1.property, s.2.property⟩, res.property.1⟩,
        fun L ↦ by
           dsimp only
-          have h : (fiberLiftEquiv (Nat.succ_pos ℓ') b hm (mkL' L.1 L.2.2)
-              ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm (mkL' L.1 L.2.2)).symm
-                ⟨L.1, L.2.2, rfl⟩)).1 = L.1 :=
+          have h : (fiberLiftEquiv (Nat.succ_pos ℓ') b hm (mkL' L.val L.property.2)
+              ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm (mkL' L.val L.property.2)).symm
+                ⟨L.val, L.property.2, rfl⟩)).val = L.val :=
             congrArg Subtype.val
-              ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm (mkL' L.1 L.2.2)).apply_symm_apply
-                ⟨L.1, L.2.2, rfl⟩)
+              ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm (mkL' L.val L.property.2)).apply_symm_apply
+                ⟨L.val, L.property.2, rfl⟩)
           exact Subtype.ext h,
        fun ⟨⟨L', hL'⟩, ⟨q, hq⟩⟩ ↦ by
           dsimp only; let res := fiberLiftEquiv (Nat.succ_pos ℓ') b hm L' q
           have hgen : ∀ (M : Grassmannian K ℓ' H)
-              (hM : res.1.submodule.comap H.subtype = M.submodule) (hEq : M = L')
+              (hM : res.val.submodule.comap H.subtype = M.submodule) (hEq : M = L')
               (hMmem : M ∈ schubertSubvariety b' αInit) (hp : P (fiberLiftEquiv (Nat.succ_pos ℓ')
-                b hm M ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm M).symm ⟨res.1, res.2.1, hM⟩)).1),
-              (⟨⟨M, hMmem⟩, ⟨(fiberLiftEquiv (Nat.succ_pos ℓ') b hm M).symm ⟨res.1, res.2.1, hM⟩,
+                b hm M ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm M).symm
+                  ⟨res.val, res.property.1, hM⟩)).val),
+              (⟨⟨M, hMmem⟩, ⟨(fiberLiftEquiv (Nat.succ_pos ℓ') b hm M).symm
+                  ⟨res.val, res.property.1, hM⟩,
                 hp⟩⟩ : Σ L' : {L' : Grassmannian K ℓ' H // L' ∈ schubertSubvariety b' αInit},
-                  {q : H ⧸ L'.1.submodule //
-                    P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.1 q).1}) =
+                  {q : H ⧸ L'.val.submodule //
+                    P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.val q).val}) =
                 ⟨⟨L', hL'⟩, ⟨q, hq⟩⟩ := by
             rintro M hM rfl _ _
             exact Sigma.ext rfl (heq_of_eq (Subtype.ext
               ((fiberLiftEquiv (Nat.succ_pos ℓ') b hm M).symm_apply_apply q)))
-          exact hgen (mkL' res.1 res.2.1) rfl (Grassmannian.ext res.2.2) _ _⟩
+          exact hgen (mkL' res.val res.property.1) rfl (Grassmannian.ext res.property.2) _ _⟩
     have : ∀ i : {L' : Grassmannian K ℓ' H // L' ∈ schubertSubvariety b' αInit},
-        Fintype {q : H ⧸ i.1.submodule // P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm i.1 q).1} :=
+        Fintype {q : H ⧸ i.val.submodule //
+          P (fiberLiftEquiv (Nat.succ_pos ℓ') b hm i.val q).val} :=
       fun i ↦
-        have : Finite (H ⧸ i.1.submodule) :=
-          Finite.of_surjective _ (Submodule.mkQ_surjective i.1.submodule)
+        have : Finite (H ⧸ i.val.submodule) :=
+          Finite.of_surjective _ (Submodule.mkQ_surjective i.val.submodule)
         Fintype.ofFinite _
     rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma]
     exact Finset.sum_congr rfl fun _ _ ↦ (Nat.card_eq_fintype_card).symm
@@ -299,33 +309,35 @@ lemma card_split_initFlag [Finite K] {V : Type*} [AddCommGroup V] [Module K V]
         {L'' : Grassmannian K (ℓ' + 1) H //
           L'' ∈ schubertSubvariety b' α' ∧ P (L''.map H.subtype H.injective_subtype)} :=
       ⟨fun L ↦
-          have hmap : (eH ⟨L.1, L.2.2⟩).map H.subtype H.injective_subtype = L.1 := by
+          have hmap : (eH ⟨L.val, L.property.2⟩).map H.subtype H.injective_subtype = L.val := by
             rw [← coe_subtypeLeEquiv_symm_apply H (ℓ' + 1)]
-            exact congrArg Subtype.val (eH.symm_apply_apply ⟨L.1, L.2.2⟩)
-          ⟨eH ⟨L.1, L.2.2⟩, (mem_schubertSubvariety_dropTail_iff (Nat.succ_pos ℓ') b α hlast
-            hk_mem hk_max hm _).mpr (hmap.symm ▸ L.2.1.1), hmap.symm ▸ L.2.1.2⟩,
+            exact congrArg Subtype.val (eH.symm_apply_apply ⟨L.val, L.property.2⟩)
+          ⟨eH ⟨L.val, L.property.2⟩,
+            (mem_schubertSubvariety_dropTail_iff (Nat.succ_pos ℓ') b α hlast
+              hk_mem hk_max hm _).mpr (hmap.symm ▸ L.property.1.1), hmap.symm ▸ L.property.1.2⟩,
        fun L'' ↦
-          have hcoe : (eH.symm L''.1 : Grassmannian K (ℓ' + 1) V) =
-              L''.1.map H.subtype H.injective_subtype :=
-                coe_subtypeLeEquiv_symm_apply H (ℓ' + 1) L''.1
-          ⟨(eH.symm L''.1).1, ⟨hcoe ▸ (mem_schubertSubvariety_dropTail_iff (Nat.succ_pos ℓ') b α
-            hlast hk_mem hk_max hm L''.1).mp L''.2.1, hcoe ▸ L''.2.2⟩, (eH.symm L''.1).2⟩,
+          have hcoe : (eH.symm L''.val : Grassmannian K (ℓ' + 1) V) =
+              L''.val.map H.subtype H.injective_subtype :=
+                coe_subtypeLeEquiv_symm_apply H (ℓ' + 1) L''.val
+          ⟨(eH.symm L''.val).val, ⟨hcoe ▸ (mem_schubertSubvariety_dropTail_iff (Nat.succ_pos ℓ') b α
+            hlast hk_mem hk_max hm L''.val).mp L''.property.1, hcoe ▸ L''.property.2⟩,
+            (eH.symm L''.val).property⟩,
        fun L ↦ by
          dsimp only
-         have h : (eH.symm (eH ⟨L.1, L.2.2⟩)).1 = L.1 :=
-           congrArg Subtype.val (eH.symm_apply_apply ⟨L.1, L.2.2⟩)
+         have h : (eH.symm (eH ⟨L.val, L.property.2⟩)).val = L.val :=
+           congrArg Subtype.val (eH.symm_apply_apply ⟨L.val, L.property.2⟩)
          exact Subtype.ext h,
-       fun L'' ↦ Subtype.ext (eH.apply_symm_apply L''.1)⟩
+       fun L'' ↦ Subtype.ext (eH.apply_symm_apply L''.val)⟩
     exact Nat.card_congr e
 
 lemma exists_disjoint_flag_chain {H : Type*} [AddCommGroup H] [Module K H]
     [FiniteDimensional K H] (W' : Submodule K H) {n : ℕ} (E : Fin n → Submodule K H)
     (hE_mono : Monotone E)
-    (hdim : ∀ j : Fin n, j.1 + Module.finrank K ↥(W' ⊓ E j) < Module.finrank K (E j)) :
+    (hdim : ∀ j : Fin n, j.val + Module.finrank K ↥(W' ⊓ E j) < Module.finrank K (E j)) :
     ∀ (r : ℕ) (hr : r ≤ n), ∃ U : Submodule K H,
       U ⊓ W' = ⊥ ∧ Module.finrank K U = r ∧
       (∀ _ : 0 < r, U ≤ E ⟨r - 1, by omega⟩) ∧
-      (∀ j : Fin n, j.1 < r → j.1 + 1 ≤ Module.finrank K ↥(U ⊓ E j)) := by
+      (∀ j : Fin n, j.val < r → j.val + 1 ≤ Module.finrank K ↥(U ⊓ E j)) := by
   intro r hr; induction r with
   | zero => exact ⟨⊥, bot_inf_eq _, finrank_bot _ _, fun h ↦ by omega, fun _ h ↦ by omega⟩
   | succ r ih =>
@@ -339,7 +351,7 @@ lemma exists_disjoint_flag_chain {H : Type*} [AddCommGroup H] [Module K H]
     have hAfin : Module.finrank K A < Module.finrank K (E j₀) := by
       have hadd := Submodule.finrank_sup_add_finrank_inf_eq U (W' ⊓ E j₀)
       have hlt := hdim j₀; rw [hUfin] at hadd; dsimp only [A, j₀] at hadd hlt ⊢; omega
-    obtain ⟨v, hvE, hvA⟩ := IsConcreteLE.exists_of_lt
+    obtain ⟨v, hvE, hvA⟩ := exists_mem_notMem_of_lt
       (lt_of_le_of_ne (sup_le hUE inf_le_right : A ≤ E j₀) fun heq ↦ by
         change Module.finrank K ↥(U ⊔ (W' ⊓ E j₀)) < Module.finrank K (E j₀) at hAfin
         rw [heq] at hAfin; exact Nat.lt_irrefl _ hAfin)
@@ -360,7 +372,7 @@ lemma exists_disjoint_flag_chain {H : Type*} [AddCommGroup H] [Module K H]
           A.smul_mem t⁻¹ (A.sub_mem (Submodule.mem_sup_right hwE) (Submodule.mem_sup_left huU))
         rw [add_sub_cancel_left, inv_smul_smul₀ ht] at hv_mem; exact hvA hv_mem
     refine ⟨U', hU'W', hU'fin, fun _ ↦ hU'E, fun j hj ↦ ?_⟩
-    by_cases hjr : j.1 < r
+    by_cases hjr : j.val < r
     · exact (hUmeet j hjr).trans (Submodule.finrank_mono (inf_le_inf_right _ le_sup_left))
     · have hj_eq : j = j₀ := Fin.ext (by dsimp [j₀]; omega)
       rw [hj_eq, inf_eq_left.mpr hU'E, hU'fin]
@@ -410,7 +422,8 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
         (fun L' ↦ ¬ WedgeAnnihilates zU L') (fun L' ↦ not_congr (hzU L'))
       rcases hne with ⟨L, hL, hwa⟩
       have hneU : ∃ L' ∈ schubertSubvariety bU αU, ¬ WedgeAnnihilates zU L' :=
-        ⟨(e.symm ⟨L, hL, hwa⟩).1, (e.symm ⟨L, hL, hwa⟩).2.1, (e.symm ⟨L, hL, hwa⟩).2.2⟩
+        ⟨(e.symm ⟨L, hL, hwa⟩).val, (e.symm ⟨L, hL, hwa⟩).property.1,
+          (e.symm ⟨L, hL, hwa⟩).property.2⟩
       have hdim_eq : schubertDim αU = schubertDim α := by
         simp only [schubertDim_def, αU, val_truncatedSchubertIndex]
       rw [← Nat.card_congr e, ← hdim_eq]; exact ih r htrunc bU αU hneU
@@ -423,11 +436,11 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
           L ∈ schubertSubvariety b α ∧ ¬ WedgeAnnihilates z L} =
           Nat.card {L : Grassmannian K ℓ V // ¬ WedgeAnnihilates z L} := by
         rw [htop, schubertSubvariety_top]
-        exact Nat.card_congr ⟨fun x ↦ ⟨x.1, x.2.2⟩, fun x ↦ ⟨x.1, trivial, x.2⟩,
+        exact Nat.card_congr ⟨fun x ↦ ⟨x.val, x.property.2⟩, fun x ↦ ⟨x.val, trivial, x.property⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       rw [hcard_univ, htop, schubertDim_topSchubertIndex]
       exact card_not_wedgeAnnihilates_ge hℓpos (hfinV.symm ▸ hℓlt) (by omega) hz0
-    have hne_blk : (schubertBlockEnds α).Nonempty := Finset.nonempty_iff_ne_empty.mpr hempty
+    have hne_blk : (schubertBlockEnds α).Nonempty := Finset.ne_empty_iff_nonempty.mp hempty
     let k : Fin ℓ := (schubertBlockEnds α).max' hne_blk
     have hk_mem : k ∈ schubertBlockEnds α := Finset.max'_mem _ hne_blk
     have hk_max : ∀ j ∈ schubertBlockEnds α, j ≤ k := fun j hj ↦ Finset.le_max' _ j hj
@@ -446,8 +459,8 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
       L'' ∈ schubertSubvariety b' α' ∧
         ¬ WedgeAnnihilates z (L''.map H.subtype H.injective_subtype)}
     cases nonempty_fintype AInit; cases nonempty_fintype B'
-    let S₁ := ∑ L' : AInit, Nat.card {x : H ⧸ L'.1.submodule //
-      ¬ WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.1 x).1}
+    let S₁ := ∑ L' : AInit, Nat.card {x : H ⧸ L'.val.submodule //
+      ¬ WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.val x).val}
     let S₂ := Nat.card B'
     have hsplit : Nat.card {L : Grassmannian K (ℓ' + 1) V //
         L ∈ schubertSubvariety b α ∧ ¬ WedgeAnnihilates z L} = S₁ + S₂ :=
@@ -455,7 +468,7 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
     obtain ⟨zInit, hfib⟩ := fiber_linear_analysis hm hℓm b z
     choose fBar a hfBar_lift ha_init hfBar_ext using hfib
     have hfib_quot : ∀ (L' : Grassmannian K ℓ' H) (x : H ⧸ L'.submodule),
-        WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L' x).1 ↔
+        WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L' x).val ↔
           fBar L' x + a L' = 0 := fun L' x ↦ by
       induction x using Submodule.Quotient.induction_on with
       | _ c => rw [fiberLiftEquiv_mk]; exact hfBar_lift L' c
@@ -481,16 +494,16 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
         have : 0 < S₂ := natCard_pos_of_exists ⟨L'', mem_schubertSubvariety_dropTail_of_init_le
           (Nat.succ_pos ℓ') b α hlast hk_mem hk_max hm hL' hle,
           mt (hfBar_ext L' L'' hle).mp hnotker⟩; omega
-      have hterm : ∀ L' : AInit, Nat.card {x : H ⧸ L'.1.submodule //
-          ¬ WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.1 x).1} =
-          if ¬ WedgeAnnihilates zInit L'.1 then q ^ (m - (ℓ' + 1)) else 0 := fun L' ↦ by
-        simp only [hfib_quot, hfBar_zero L'.1 L'.2, LinearMap.zero_apply, zero_add]
-        by_cases hwa : WedgeAnnihilates zInit L'.1
+      have hterm : ∀ L' : AInit, Nat.card {x : H ⧸ L'.val.submodule //
+          ¬ WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.val x).val} =
+          if ¬ WedgeAnnihilates zInit L'.val then q ^ (m - (ℓ' + 1)) else 0 := fun L' ↦ by
+        simp only [hfib_quot, hfBar_zero L'.val L'.property, LinearMap.zero_apply, zero_add]
+        by_cases hwa : WedgeAnnihilates zInit L'.val
         · rw [ite_eq_right_iff.mpr (fun h ↦ (h hwa).elim)]
-          simp [(ha_init L'.1).mpr hwa]
-        · have ha0 : a L'.1 ≠ 0 := mt (ha_init L'.1).mp hwa
-          let _ : FiniteDimensional K (H ⧸ L'.1.submodule) :=
-            Module.Finite.quotient K L'.1.submodule
+          simp [(ha_init L'.val).mpr hwa]
+        · have ha0 : a L'.val ≠ 0 := mt (ha_init L'.val).mp hwa
+          let _ : FiniteDimensional K (H ⧸ L'.val.submodule) :=
+            Module.Finite.quotient K L'.val.submodule
           rw [ite_eq_left_iff.mpr (fun h ↦ (h hwa).elim),
             Nat.card_congr ⟨Subtype.val, fun x ↦ ⟨x, ha0⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
             natCard_module_eq_pow_finrank (K := K), hfinQ]
@@ -500,8 +513,10 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
         dsimp only [S₁]; simp_rw [hterm]
         rw [sum_ite_const_eq_mul_card]
         congr 1
-        exact Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩,
-          fun _ ↦ rfl, fun _ ↦ rfl⟩
+        exact Nat.card_congr
+          ⟨fun x ↦ ⟨x.val.val, x.val.property, x.property⟩,
+           fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩,
+           fun _ ↦ rfl, fun _ ↦ rfl⟩
       have hne_init : ∃ L' ∈ schubertSubvariety b' αInit, ¬ WedgeAnnihilates zInit L' := by
         have hpos : 0 < S₁ := by
           have h0 := natCard_pos_of_exists hne
@@ -517,66 +532,72 @@ private theorem card_not_wedgeAnnihilates_ge_aux [Fintype K] :
       obtain ⟨z', hz'⟩ := exists_wedgeAnnihilates_map_iff b b' (by omega) hℓm z
       have hS₂_z' : S₂ = Nat.card {L'' : Grassmannian K (ℓ' + 1) H //
           L'' ∈ schubertSubvariety b' α' ∧ ¬ WedgeAnnihilates z' L''} :=
-        Nat.card_congr ⟨fun x ↦ ⟨x.1, x.2.1, fun h ↦ x.2.2 ((hz' x.1).mpr h)⟩,
-          fun x ↦ ⟨x.1, x.2.1, fun h ↦ x.2.2 ((hz' x.1).mp h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        Nat.card_congr
+          ⟨fun x ↦ ⟨x.val, x.property.1, fun h ↦ x.property.2 ((hz' x.val).mpr h)⟩,
+           fun x ↦ ⟨x.val, x.property.1, fun h ↦ x.property.2 ((hz' x.val).mp h)⟩,
+           fun _ ↦ rfl, fun _ ↦ rfl⟩
       have hne' : ∃ L'' ∈ schubertSubvariety b' α', ¬ WedgeAnnihilates z' L'' := by
         rw [hS₂_z'] at hS₂_pos
         obtain ⟨⟨L'', hL'', hwa⟩⟩ := (Nat.card_pos_iff.mp hS₂_pos).1; exact ⟨L'', hL'', hwa⟩
       have hih' : q ^ schubertDim α' ≤ S₂ := hS₂_z' ▸ ih (m - 1) (by omega) b' α' hne'
-      let F₁ := {L' : AInit // fBar L'.1 ≠ 0}
+      let F₁ := {L' : AInit // fBar L'.val ≠ 0}
       have hS₁_lb : (q - 1) * q ^ (m - ℓ' - 2) * Nat.card F₁ ≤ S₁ := by
         rw [Nat.card_eq_fintype_card, Fintype.card_subtype, mul_comm _ (Finset.card _),
           ← smul_eq_mul, ← Finset.sum_const]
-        calc ∑ L' ∈ Finset.univ.filter (fun L' : AInit ↦ fBar L'.1 ≠ 0),
+        calc ∑ L' ∈ Finset.univ.filter (fun L' : AInit ↦ fBar L'.val ≠ 0),
               (q - 1) * q ^ (m - ℓ' - 2)
-            = ∑ L' ∈ Finset.univ.filter (fun L' : AInit ↦ fBar L'.1 ≠ 0),
-              Nat.card {x : H ⧸ L'.1.submodule //
-                ¬ WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.1 x).1} := by
+            = ∑ L' ∈ Finset.univ.filter (fun L' : AInit ↦ fBar L'.val ≠ 0),
+              Nat.card {x : H ⧸ L'.val.submodule //
+                ¬ WedgeAnnihilates z (fiberLiftEquiv (Nat.succ_pos ℓ') b hm L'.val x).val} := by
               refine Finset.sum_congr rfl fun L' hL' ↦ ?_; simp_rw [hfib_quot]
-              rw [card_affine_ne_zero_of_ne_zero (Finset.mem_filter.mp hL').2 (a L'.1), hfinQ]
+              rw [card_affine_ne_zero_of_ne_zero (Finset.mem_filter.mp hL').2 (a L'.val), hfinQ]
               congr 2
           _ ≤ S₁ := Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
-      let R : AInit → B' → Prop := fun L' L'' ↦ L'.1.submodule ≤ L''.1.submodule
+      let R : AInit → B' → Prop := fun L' L'' ↦ L'.val.submodule ≤ L''.val.submodule
       have hleft : Nat.card {p : AInit × B' // R p.1 p.2} = Nat.card F₁ * q ^ (m - ℓ' - 2) := by
         rw [natCard_prod_subtype_eq_sum_left]
         have hterm : ∀ L' : AInit, Nat.card {L'' : B' // R L' L''} =
-            if fBar L'.1 ≠ 0 then q ^ (m - ℓ' - 2) else 0 := fun L' ↦ by
+            if fBar L'.val ≠ 0 then q ^ (m - ℓ' - 2) else 0 := fun L' ↦ by
           split_ifs with hne0
           · have e : {L'' : B' // R L' L''} ≃ {L'' : Grassmannian K (ℓ' + 1) H //
-                L'.1.submodule ≤ L''.submodule ∧
-                ¬ L''.submodule ≤ LinearMap.ker ((fBar L'.1).comp L'.1.submodule.mkQ)} :=
-              ⟨fun x ↦ ⟨x.1.1, x.2, mt (hfBar_ext L'.1 x.1.1 x.2).mpr x.1.2.2⟩,
-               fun x ↦ ⟨⟨x.1, mem_schubertSubvariety_dropTail_of_init_le (Nat.succ_pos ℓ') b α
-                hlast hk_mem hk_max hm L'.2 x.2.1, mt (hfBar_ext L'.1 x.1 x.2.1).mp x.2.2⟩, x.2.1⟩,
+                L'.val.submodule ≤ L''.submodule ∧
+                ¬ L''.submodule ≤ LinearMap.ker ((fBar L'.val).comp L'.val.submodule.mkQ)} :=
+              ⟨fun x ↦ ⟨x.val.val, x.property,
+                  mt (hfBar_ext L'.val x.val.val x.property).mpr x.val.property.2⟩,
+               fun x ↦ ⟨⟨x.val, mem_schubertSubvariety_dropTail_of_init_le (Nat.succ_pos ℓ') b α
+                  hlast hk_mem hk_max hm L'.property x.property.1,
+                  mt (hfBar_ext L'.val x.val x.property.1).mp x.property.2⟩, x.property.1⟩,
                fun _ ↦ rfl, fun _ ↦ rfl⟩
-            rw [Nat.card_congr e, card_extensions_not_le_ker L'.1 (hf_comp_ne hne0)
-              (hker_comp L'.1), hfinH]; congr 1; omega
+            rw [Nat.card_congr e, card_extensions_not_le_ker L'.val (hf_comp_ne hne0)
+              (hker_comp L'.val), hfinH]; congr 1; omega
           · push Not at hne0
             exact Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨L'', hle⟩ ↦ by
-              apply L''.2.2; rw [hfBar_ext L'.1 L''.1 hle, hne0]; intro v _; simp⟩)
+              apply L''.property.2; rw [hfBar_ext L'.val L''.val hle, hne0]; intro v _; simp⟩)
         simp_rw [hterm]; exact sum_ite_const_eq_mul_card _ _
-      have hright : qBinom q ((ℓ' + 1) - (k.1 + 1)) 1 * S₂ ≤
+      have hright : qBinom q ((ℓ' + 1) - (k.val + 1)) 1 * S₂ ≤
           Nat.card {p : AInit × B' // R p.1 p.2} := by
         rw [natCard_prod_subtype_eq_sum_right, show S₂ = Nat.card B' from rfl,
           Nat.card_eq_fintype_card, mul_comm _ (Fintype.card B'), ← smul_eq_mul,
           ← Finset.card_univ, ← Finset.sum_const]
         refine Finset.sum_le_sum fun L'' _ ↦ ?_
         rw [Nat.card_congr (show {L' : AInit // R L' L''} ≃ {L' : Grassmannian K ℓ' H //
-            L' ∈ schubertSubvariety b' αInit ∧ L'.submodule ≤ L''.1.submodule} from
-          ⟨fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)]
+            L' ∈ schubertSubvariety b' αInit ∧ L'.submodule ≤ L''.val.submodule} from
+          ⟨fun x ↦ ⟨x.val.val, x.val.property, x.property⟩,
+           fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩,
+           fun _ ↦ rfl, fun _ ↦ rfl⟩)]
         exact (card_init_le_of_mem_dropTail (Nat.succ_pos ℓ') b α hlast hk_mem hk_max hm
-          L''.2.1).1
-      have hS₁_ge : (q - 1) * qBinom q ((ℓ' + 1) - (k.1 + 1)) 1 * S₂ ≤ S₁ :=
-        calc (q - 1) * qBinom q ((ℓ' + 1) - (k.1 + 1)) 1 * S₂
-            = (q - 1) * (qBinom q ((ℓ' + 1) - (k.1 + 1)) 1 * S₂) := by ring
+          L''.property.1).1
+      have hS₁_ge : (q - 1) * qBinom q ((ℓ' + 1) - (k.val + 1)) 1 * S₂ ≤ S₁ :=
+        calc (q - 1) * qBinom q ((ℓ' + 1) - (k.val + 1)) 1 * S₂
+            = (q - 1) * (qBinom q ((ℓ' + 1) - (k.val + 1)) 1 * S₂) := by ring
           _ ≤ (q - 1) * (Nat.card F₁ * q ^ (m - ℓ' - 2)) :=
               Nat.mul_le_mul_left _ (hright.trans_eq hleft)
           _ = (q - 1) * q ^ (m - ℓ' - 2) * Nat.card F₁ := by ring
           _ ≤ S₁ := hS₁_lb
-      have htot : q ^ ((ℓ' + 1) - (k.1 + 1)) * S₂ ≤ S₁ + S₂ := by
-        rw [← mul_sub_one_qBinom_add_one (by omega : 1 ≤ q) ((ℓ' + 1) - (k.1 + 1))]
-        calc ((q - 1) * qBinom q ((ℓ' + 1) - (k.1 + 1)) 1 + 1) * S₂
-            = (q - 1) * qBinom q ((ℓ' + 1) - (k.1 + 1)) 1 * S₂ + S₂ := by ring
+      have htot : q ^ ((ℓ' + 1) - (k.val + 1)) * S₂ ≤ S₁ + S₂ := by
+        rw [← mul_sub_one_qBinom_add_one (by omega : 1 ≤ q) ((ℓ' + 1) - (k.val + 1))]
+        calc ((q - 1) * qBinom q ((ℓ' + 1) - (k.val + 1)) 1 + 1) * S₂
+            = (q - 1) * qBinom q ((ℓ' + 1) - (k.val + 1)) 1 * S₂ + S₂ := by ring
           _ ≤ S₁ + S₂ := Nat.add_le_add_right hS₁_ge S₂
       rw [hsplit, schubertDim_eq_dropTail_add (Nat.succ_pos ℓ') α hlast hk_mem hk_max, pow_add,
         mul_comm]

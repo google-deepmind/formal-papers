@@ -42,6 +42,8 @@ close in symmetric-difference edit distance to a Turán graph.
 - V. Nikiforov, *Stability for large forbidden subgraphs*, J. Graph Theory 62 (2009), 362–368.
 - P. Erdős and M. Simonovits, *A limit theorem in graph theory*, Studia Sci. Math. Hungar. 1
   (1966), 51–57.
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Finset Matrix SimpleGraph
@@ -454,7 +456,7 @@ theorem exists_maxCut_balanced_of_symmDiff_turanGraph_le
   obtain ⟨c, _, hc_max⟩ := Finset.exists_max_image (Finset.univ : Finset (V → Fin r))
     (fun f ↦ #(G.edgeFinset ∩ (cutGraph f).edgeFinset)) h_univ_ne
   obtain ⟨e⟩ := hT
-  let cT : V → Fin r := fun v ↦ ⟨(e v).1 % r, Nat.mod_lt _ hr_pos_nat⟩
+  let cT : V → Fin r := fun v ↦ ⟨(e v).val % r, Nat.mod_lt _ hr_pos_nat⟩
   have hcT_edges : (cutGraph cT).edgeFinset = T.edgeFinset := by
     ext x
     induction x using Sym2.ind with
@@ -659,11 +661,12 @@ example :
   have hsymm : #(G.edgeFinset ∆ (turanGraph (Fintype.card (Fin 6)) 3).edgeFinset) = 0 := by
     change #(G.edgeFinset ∆ G.edgeFinset) = 0
     simp
-  refine ⟨hχ, hfree, hρ_eq, hsymm, fun v ↦ ⟨v.1 % 3, Nat.mod_lt _ (by omega)⟩, ?_, ?_, ?_⟩
+  refine ⟨hχ, hfree, hρ_eq, hsymm, fun v ↦ ⟨v.val % 3, Nat.mod_lt _ (by omega)⟩, ?_, ?_, ?_⟩
   · intro v j
     dsimp only
     have h0 : #(G.neighborFinset v ∩ Finset.univ.filter fun w : Fin 6 ↦
-        (⟨w.1 % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3) = ⟨v.1 % 3, Nat.mod_lt _ (by omega)⟩) = 0 := by
+        (⟨w.val % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3) = ⟨v.val % 3, Nat.mod_lt _ (by omega)⟩) =
+            0 := by
       rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro w hw
       simp only [Finset.mem_inter, mem_neighborFinset, Finset.mem_filter, Finset.mem_univ,
@@ -675,7 +678,7 @@ example :
     simp only [G, turanGraph_adj, ne_eq, Fin.mk.injEq]
   · intro i
     have hcard : #(Finset.univ.filter fun v : Fin 6 ↦
-        (⟨v.1 % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3) = i) = 2 := by
+        (⟨v.val % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3) = i) = 2 := by
       fin_cases i <;> decide
     rw [hcard, Fintype.card_fin]
     norm_num

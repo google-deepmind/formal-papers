@@ -44,6 +44,21 @@ elementary-closed proper cut inside the hyperfilter ultrapower of $\mathbb{N}$.
   `ElemCut.not_modelsRCA0`, `exists_modelsRCA0Star_not_modelsRCA0`,
   `exists_modelsRCA0Star_modelsBSigma1_not_modelsRCA0`: non-elementary $\Pi^0_2$-independence,
   hyperfunction sequence coding, and separation of $\mathsf{RCA}_0^*$ from $\mathsf{RCA}_0$.
+
+## References
+
+* Stephen G. Simpson (2009), Subsystems of Second Order Arithmetic (2nd ed., Cambridge
+  University Press), for L2 syntax/semantics, RCA₀, ACA₀, Σ⁰₁-CA / ranges of injections, and
+  König's lemma in ACA₀.
+* Stephen G. Simpson and Rick L. Smith (1986), Factorization of polynomials and Σ⁰₁ induction,
+  Annals of Pure and Applied Logic 31, 289–306, for L2^exp, RCA₀*, and elementary-cut
+  nonstandard models.
+* Saharon Shelah (1988), Primitive recursive bounds for van der Waerden numbers, Journal of the
+  American Mathematical Society 1(3), 683–697, for the single-induction proof of Hales–Jewett
+  and finite van der Waerden in IΣ⁰₁.
+* Jeffry L. Hirst (1987), Combinatorics in Subsystems of Second Order Arithmetic (PhD thesis,
+  Pennsylvania State University), for the equivalence RT¹_{<∞} ↔ BΣ⁰₂ (refined to RCA₀* by Keita
+  Yokoyama)
 -/
 
 @[expose] public section
@@ -371,12 +386,12 @@ theorem elemCut_def :
 
 namespace ElemCut
 
-@[ext] theorem ext {x y : ElemCut} (h : x.1 = y.1) : x = y := Subtype.ext h
+@[ext] theorem ext {x y : ElemCut} (h : x.val = y.val) : x = y := Subtype.ext h
 
 /-- The cut `ElemCut` is downward-closed in `HyperNat`. -/
-theorem mem_of_le {x : ElemCut} {y : HyperNat} (h : y ≤ x.1) :
+theorem mem_of_le {x : ElemCut} {y : HyperNat} (h : y ≤ x.val) :
     ∃ k : ℕ, y ≤ ExpArith.iterExp2 k HyperNat.omega :=
-  let ⟨k, hk⟩ := x.2; ⟨k, le_trans h hk⟩
+  let ⟨k, hk⟩ := x.property; ⟨k, le_trans h hk⟩
 
 /-- The diagonal nonstandard element $\omega$ viewed inside `ElemCut`. -/
 def omega : ElemCut := ⟨HyperNat.omega, 0, le_rfl⟩
@@ -384,53 +399,53 @@ def omega : ElemCut := ⟨HyperNat.omega, 0, le_rfl⟩
 /-- Definitional unfolding of `ElemCut.omega`. -/
 theorem omega_def : omega = ⟨HyperNat.omega, 0, le_rfl⟩ := rfl
 
-@[simp, grind =] theorem omega_val : omega.1 = HyperNat.omega := rfl
+@[simp, grind =] theorem omega_val : omega.val = HyperNat.omega := rfl
 
 /-- Exponential arithmetic structure `ExpArith` on `ElemCut`, inherited from `HyperNat`. -/
 instance instExpArithElemCut : ExpArith ElemCut :=
   let _ : Zero ElemCut := ⟨⟨0, 0, zero_le⟩⟩
   let _ : One ElemCut := ⟨⟨1, 0, le_of_lt (by simpa using HyperNat.natCast_lt_omega 1)⟩⟩
-  let _ : Add ElemCut := ⟨fun x y ↦ ⟨x.1 + y.1, by
-    obtain ⟨j, hj⟩ := x.2; obtain ⟨k, hk⟩ := y.2
+  let _ : Add ElemCut := ⟨fun x y ↦ ⟨x.val + y.val, by
+    obtain ⟨j, hj⟩ := x.property; obtain ⟨k, hk⟩ := y.property
     exact ⟨max j k + 1, le_trans (add_le_add
       (le_trans hj (ExpArith.iterExp2_le_of_le (le_max_left j k) _))
       (le_trans hk (ExpArith.iterExp2_le_of_le (le_max_right j k) _)))
       (hyperNat_add_self_le_exp2 _)⟩⟩⟩
-  let _ : Mul ElemCut := ⟨fun x y ↦ ⟨x.1 * y.1, by
-    obtain ⟨j, hj⟩ := x.2; obtain ⟨k, hk⟩ := y.2
+  let _ : Mul ElemCut := ⟨fun x y ↦ ⟨x.val * y.val, by
+    obtain ⟨j, hj⟩ := x.property; obtain ⟨k, hk⟩ := y.property
     exact ⟨max j k + 2, le_trans (mul_le_mul
       (le_trans hj (ExpArith.iterExp2_le_of_le (le_max_left j k) _))
       (le_trans hk (ExpArith.iterExp2_le_of_le (le_max_right j k) _)) zero_le zero_le)
       (hyperNat_mul_self_le_exp2_exp2 _)⟩⟩⟩
   let _ : NatCast ElemCut := ⟨fun n ↦ ⟨(n : HyperNat), 0, le_of_lt (HyperNat.natCast_lt_omega n)⟩⟩
   let _ : CommSemiring ElemCut :=
-    { add_assoc a b c := ext (add_assoc a.1 b.1 c.1)
-      zero_add a := ext (zero_add a.1)
-      add_zero a := ext (add_zero a.1)
+    { add_assoc a b c := ext (add_assoc a.val b.val c.val)
+      zero_add a := ext (zero_add a.val)
+      add_zero a := ext (add_zero a.val)
       nsmul := nsmulRec
-      add_comm a b := ext (add_comm a.1 b.1)
-      left_distrib a b c := ext (left_distrib a.1 b.1 c.1)
-      right_distrib a b c := ext (right_distrib a.1 b.1 c.1)
-      zero_mul a := ext (zero_mul a.1)
-      mul_zero a := ext (mul_zero a.1)
-      mul_assoc a b c := ext (mul_assoc a.1 b.1 c.1)
-      one_mul a := ext (one_mul a.1)
-      mul_one a := ext (mul_one a.1)
+      add_comm a b := ext (add_comm a.val b.val)
+      left_distrib a b c := ext (left_distrib a.val b.val c.val)
+      right_distrib a b c := ext (right_distrib a.val b.val c.val)
+      zero_mul a := ext (zero_mul a.val)
+      mul_zero a := ext (mul_zero a.val)
+      mul_assoc a b c := ext (mul_assoc a.val b.val c.val)
+      one_mul a := ext (one_mul a.val)
+      mul_one a := ext (mul_one a.val)
       npow := npowRec
-      mul_comm a b := ext (mul_comm a.1 b.1)
+      mul_comm a b := ext (mul_comm a.val b.val)
       natCast_zero := ext Nat.cast_zero
       natCast_succ n := ext (Nat.cast_succ n) }
   let _ : LinearOrder ElemCut :=
-    { le x y := x.1 ≤ y.1
-      lt x y := x.1 < y.1
-      le_refl x := le_refl x.1
+    { le x y := x.val ≤ y.val
+      lt x y := x.val < y.val
+      le_refl x := le_refl x.val
       le_trans _ _ _ := le_trans
       lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
       le_antisymm _ _ h₁ h₂ := ext (le_antisymm h₁ h₂)
-      le_total x y := le_total x.1 y.1
+      le_total x y := le_total x.val y.val
       toDecidableLE := Classical.decRel _ }
   let _ : IsStrictOrderedRing ElemCut :=
-    { add_le_add_left _ _ h c := add_le_add_left (α := HyperNat) h c.1
+    { add_le_add_left _ _ h c := add_le_add_left (α := HyperNat) h c.val
       le_of_add_le_add_left _ _ _ h := le_of_add_le_add_left (α := HyperNat) h
       zero_le_one := (zero_le_one : (0 : HyperNat) ≤ 1)
       exists_pair_ne := ⟨0, 1, fun h ↦ zero_ne_one (congrArg Subtype.val h)⟩
@@ -440,46 +455,47 @@ instance instExpArithElemCut : ExpArith ElemCut :=
     { exists_add_of_le {x y} h := by
         obtain ⟨d, hd⟩ := exists_add_of_le (α := HyperNat) h
         exact ⟨⟨d, mem_of_le (by rw [hd]; exact le_add_self)⟩, ext hd⟩
-      le_add_self x y := (le_add_self : x.1 ≤ y.1 + x.1)
-      le_self_add x y := (le_self_add : x.1 ≤ x.1 + y.1) }
+      le_add_self x y := (le_add_self : x.val ≤ y.val + x.val)
+      le_self_add x y := (le_self_add : x.val ≤ x.val + y.val) }
   let _ : SuccAddOrder ElemCut :=
     { succ x := x + 1
       le_succ _ := le_self_add
-      max_of_succ_le {x} h := absurd (h : x.1 + 1 ≤ x.1) (not_le_of_gt (ExpArith.lt_add_one x.1))
-      succ_le_of_lt {x y} hlt := ExpArith.add_one_le_iff (M := HyperNat).mpr (hlt : x.1 < y.1)
+      max_of_succ_le {x} h :=
+        absurd (h : x.val + 1 ≤ x.val) (not_le_of_gt (ExpArith.lt_add_one x.val))
+      succ_le_of_lt {x y} hlt := ExpArith.add_one_le_iff (M := HyperNat).mpr (hlt : x.val < y.val)
       succ_eq_add_one _ := rfl }
   { toCommSemiring := inferInstance
     toLinearOrder := inferInstance
     toIsStrictOrderedRing := inferInstance
     toCanonicallyOrderedAdd := inferInstance
     toSuccAddOrder := inferInstance
-    exp2 x := ⟨ExpArith.exp2 x.1, let ⟨k, hk⟩ := x.2; ⟨k + 1, ExpArith.exp2_mono hk⟩⟩
+    exp2 x := ⟨ExpArith.exp2 x.val, let ⟨k, hk⟩ := x.property; ⟨k + 1, ExpArith.exp2_mono hk⟩⟩
     exp2_zero := ext ExpArith.exp2_zero
-    exp2_succ x := ext (ExpArith.exp2_succ x.1)
-    exp2_add x y := ext (ExpArith.exp2_add x.1 y.1)
+    exp2_succ x := ext (ExpArith.exp2_succ x.val)
+    exp2_add x y := ext (ExpArith.exp2_add x.val y.val)
     exp2_mono _ _ h := ExpArith.exp2_mono (M := HyperNat) h
-    lt_exp2 x := ExpArith.lt_exp2 x.1 }
+    lt_exp2 x := ExpArith.lt_exp2 x.val }
 
 instance : Inhabited ElemCut := ⟨0⟩
 
-@[simp, grind =] theorem val_zero : (0 : ElemCut).1 = 0 := rfl
+@[simp, grind =] theorem val_zero : (0 : ElemCut).val = 0 := rfl
 
-@[simp, grind =] theorem val_one : (1 : ElemCut).1 = 1 := rfl
+@[simp, grind =] theorem val_one : (1 : ElemCut).val = 1 := rfl
 
-@[simp, grind =] theorem val_add (x y : ElemCut) : (x + y).1 = x.1 + y.1 := rfl
+@[simp, grind =] theorem val_add (x y : ElemCut) : (x + y).val = x.val + y.val := rfl
 
-@[simp, grind =] theorem val_mul (x y : ElemCut) : (x * y).1 = x.1 * y.1 := rfl
+@[simp, grind =] theorem val_mul (x y : ElemCut) : (x * y).val = x.val * y.val := rfl
 
-@[simp, grind =] theorem val_natCast (n : ℕ) : (n : ElemCut).1 = (n : HyperNat) := rfl
+@[simp, grind =] theorem val_natCast (n : ℕ) : (n : ElemCut).val = (n : HyperNat) := rfl
 
-@[simp, grind =] theorem val_exp2 (x : ElemCut) : (ExpArith.exp2 x).1 = ExpArith.exp2 x.1 := rfl
+@[simp, grind =] theorem val_exp2 (x : ElemCut) : (ExpArith.exp2 x).val = ExpArith.exp2 x.val := rfl
 
-@[simp, grind =] theorem val_le_iff {x y : ElemCut} : x.1 ≤ y.1 ↔ x ≤ y := Iff.rfl
+@[simp, grind =] theorem val_le_iff {x y : ElemCut} : x.val ≤ y.val ↔ x ≤ y := Iff.rfl
 
-@[simp, grind =] theorem val_lt_iff {x y : ElemCut} : x.1 < y.1 ↔ x < y := Iff.rfl
+@[simp, grind =] theorem val_lt_iff {x y : ElemCut} : x.val < y.val ↔ x < y := Iff.rfl
 
 @[simp, grind =] theorem val_iterExp2 (k : ℕ) (x : ElemCut) :
-    (ExpArith.iterExp2 k x).1 = ExpArith.iterExp2 k x.1 := by
+    (ExpArith.iterExp2 k x).val = ExpArith.iterExp2 k x.val := by
   induction k with | zero => rfl | succ k ih => simp [ih]
 
 /-- Every standard natural number is strictly below `ElemCut.omega`. -/
@@ -487,7 +503,7 @@ theorem natCast_lt_omega (n : ℕ) : (n : ElemCut) < omega := HyperNat.natCast_l
 
 /-- Term evaluation commutes with the subtype inclusion `ElemCut → HyperNat`. -/
 theorem eval_val {m : ℕ} (t : L2Term m) (v : Fin m → ElemCut) :
-    (t.eval v).1 = t.eval (fun i ↦ (v i).1) := by
+    (t.eval v).val = t.eval (fun i ↦ (v i).val) := by
   induction t with
   | var _ | zero | one => rfl
   | add _ _ ih₁ ih₂ => simp only [L2Term.eval_add, val_add, ih₁, ih₂]
@@ -495,13 +511,13 @@ theorem eval_val {m : ℕ} (t : L2Term m) (v : Fin m → ElemCut) :
   | exp2 _ ih => simp only [L2Term.eval_exp2, val_exp2, ih]
 
 private theorem snoc_val {m : ℕ} (v : Fin m → ElemCut) (x : ElemCut) :
-    (fun i : Fin (m + 1) ↦ (Fin.snoc (α := fun _ ↦ ElemCut) v x i).1) =
-      Fin.snoc (fun i ↦ (v i).1) x.1 := by
+    (fun i : Fin (m + 1) ↦ (Fin.snoc (α := fun _ ↦ ElemCut) v x i).val) =
+      Fin.snoc (fun i ↦ (v i).val) x.val := by
   ext i; cases i using Fin.lastCases <;> simp
 
 private theorem holds_isSigma0_iff_aux {m k : ℕ} {φ : L2Formula m k} (hφ : φ.IsSigma0)
     (hk : k = 0) (v : Fin m → ElemCut) :
-    φ.Holds v (hk ▸ Fin.elim0) ↔ φ.Holds (fun i ↦ (v i).1) (hk ▸ Fin.elim0) := by
+    φ.Holds v (hk ▸ Fin.elim0) ↔ φ.Holds (fun i ↦ (v i).val) (hk ▸ Fin.elim0) := by
   induction hφ with
   | falsum => exact Iff.rfl
   | eq _ _ => simp only [L2Formula.holds_eq, ← eval_val]; exact Subtype.ext_iff
@@ -514,10 +530,10 @@ private theorem holds_isSigma0_iff_aux {m k : ℕ} {φ : L2Formula m k} (hφ : �
     · let y' : ElemCut := ⟨y, mem_of_le hy⟩
       have h' := (ih hk (Fin.snoc v y')).mp (h y' hy)
       rwa [snoc_val] at h'
-    · have h' := h y.1 hy; rw [← snoc_val] at h'; exact (ih hk (Fin.snoc v y)).mpr h'
+    · have h' := h y.val hy; rw [← snoc_val] at h'; exact (ih hk (Fin.snoc v y)).mpr h'
   | bdExLe b _ ih =>
     simp only [L2Formula.holds_bdExLe, ← eval_val]
-    refine ⟨fun ⟨y, hy, h⟩ ↦ ⟨y.1, hy, ?_⟩, fun ⟨y, hy, h⟩ ↦ ?_⟩
+    refine ⟨fun ⟨y, hy, h⟩ ↦ ⟨y.val, hy, ?_⟩, fun ⟨y, hy, h⟩ ↦ ?_⟩
     · rw [← snoc_val]; exact (ih hk (Fin.snoc v y)).mp h
     · let y' : ElemCut := ⟨y, mem_of_le hy⟩
       exact ⟨y', hy, (ih hk (Fin.snoc v y')).mpr (by rwa [snoc_val])⟩
@@ -525,7 +541,7 @@ private theorem holds_isSigma0_iff_aux {m k : ℕ} {φ : L2Formula m k} (hφ : �
 /-- **$\Sigma^0_0$-absoluteness** between the initial segment `ElemCut` and `HyperNat`. -/
 theorem holds_isSigma0_iff {m : ℕ} {φ : L2Formula m 0} (hφ : φ.IsSigma0)
     (v : Fin m → ElemCut) :
-    φ.Holds v Fin.elim0 ↔ φ.Holds (fun i ↦ (v i).1) Fin.elim0 :=
+    φ.Holds v Fin.elim0 ↔ φ.Holds (fun i ↦ (v i).val) Fin.elim0 :=
   holds_isSigma0_iff_aux hφ rfl v
 
 /-- `ElemCut` satisfies parameter-free $\Sigma^0_0$-induction ($\mathsf{EFA}$). -/
@@ -536,11 +552,11 @@ theorem modelsISigma0_empty : ModelsISigma 0 ElemCut ∅ := by
   | zero =>
     have hS0 : S = Fin.elim0 := Subsingleton.elim _ _; subst hS0
     by_contra hna
-    have hna' : φ.not.Holds (Fin.snoc (fun i ↦ (v i).1) a.1) Fin.elim0 := by
+    have hna' : φ.not.Holds (Fin.snoc (fun i ↦ (v i).val) a.val) Fin.elim0 := by
       rw [L2Formula.holds_not, ← snoc_val, ← holds_isSigma0_iff hφ]; exact hna
     obtain ⟨x, hx, hmin⟩ := exists_least_sigma0 (HyperNat.modelsISigma_empty 0) φ.not hφ.not
-      (fun i ↦ (v i).1) Fin.elim0 (fun j ↦ Fin.elim0 j) ⟨a.1, hna'⟩
-    have hxa : x ≤ a.1 := by by_contra hgt; exact hmin a.1 (not_le.mp hgt) hna'
+      (fun i ↦ (v i).val) Fin.elim0 (fun j ↦ Fin.elim0 j) ⟨a.val, hna'⟩
+    have hxa : x ≤ a.val := by by_contra hgt; exact hmin a.val (not_le.mp hgt) hna'
     let x' : ElemCut := ⟨x, mem_of_le hxa⟩
     have hnx' : ¬ φ.Holds (Fin.snoc v x') Fin.elim0 := by
       rw [holds_isSigma0_iff hφ, snoc_val]; exact hx
@@ -548,12 +564,12 @@ theorem modelsISigma0_empty : ModelsISigma 0 ElemCut ∅ := by
     obtain ⟨y, hy⟩ := exists_add_of_le (show (1 : ElemCut) ≤ x' by
       simpa using ExpArith.add_one_le_iff.mpr hxpos)
     have hxy : x' = y + 1 := hy.trans (add_comm 1 y)
-    have hyx : y.1 < x := by
+    have hyx : y.val < x := by
       have : y < x' := hxy ▸ ExpArith.lt_add_one y
       exact this
     have hφy : φ.Holds (Fin.snoc v y) Fin.elim0 := by
       rw [holds_isSigma0_iff hφ, snoc_val]
-      simpa only [L2Formula.holds_not, not_not] using hmin y.1 hyx
+      simpa only [L2Formula.holds_not, not_not] using hmin y.val hyx
     exact hnx' (hxy ▸ hstep y hφy)
 
 /-- `ElemCut` satisfies parameter-free $\Sigma^0_1$-bounding ($\mathsf{B}\Sigma^0_1$). -/
@@ -593,9 +609,9 @@ theorem modelsBSigma1_empty : ModelsBSigma 1 ElemCut ∅ := by
       intro x hxa; obtain ⟨y, hy⟩ := hall x hxa; obtain ⟨p, hp⟩ := (hθiff _ Fin.elim0).mp hy
       exact ⟨y + p, (hθ'_eval v x (y + p)).mpr ⟨y, le_self_add, p, le_add_self, hp⟩⟩
     classical
-    choose f hf using fun i : Fin m ↦ HyperNat.ofSeq_surjective (v i).1
-    obtain ⟨fa, hfa⟩ := HyperNat.ofSeq_surjective a.1
-    have hvf : (fun i : Fin m ↦ (v i).1) = fun i ↦ HyperNat.ofSeq (f i) :=
+    choose f hf using fun i : Fin m ↦ HyperNat.ofSeq_surjective (v i).val
+    obtain ⟨fa, hfa⟩ := HyperNat.ofSeq_surjective a.val
+    have hvf : (fun i : Fin m ↦ (v i).val) = fun i ↦ HyperNat.ofSeq (f i) :=
       funext fun i ↦ (hf i).symm
     have hfa_pos : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ), 0 < fa n :=
       HyperNat.ofSeq_lt_iff.mp (show HyperNat.ofSeq (fun _ ↦ 0) < HyperNat.ofSeq fa from by
@@ -618,10 +634,10 @@ theorem modelsBSigma1_empty : ModelsBSigma 1 ElemCut ∅ := by
     have hψ_hyper : ψ.Holds (fun i ↦ HyperNat.ofSeq (Fin.snoc (α := fun _ ↦ ℕ → ℕ) f fa i))
         Fin.elim0 := by
       rw [← HyperNat.snoc_ofSeq, hψ_eval]
-      intro x hx; have hxa : x < a.1 := hfa ▸ hx
+      intro x hx; have hxa : x < a.val := hfa ▸ hx
       let x' : ElemCut := ⟨x, mem_of_le hxa.le⟩
       obtain ⟨z, hz⟩ := hall' x' hxa
-      rw [holds_isSigma0_iff hθ', snoc_val, snoc_val, hvf] at hz; exact ⟨z.1, hz⟩
+      rw [holds_isSigma0_iff hθ', snoc_val, snoc_val, hvf] at hz; exact ⟨z.val, hz⟩
     have hall_nat : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ),
         ∀ x < fa n, ∃ z : ℕ, θ'.Holds (Fin.snoc (Fin.snoc (fun i ↦ f i n) x) z) Fin.elim0 :=
       ((HyperNat.holds_ofSeq_empty_iff ψ (Fin.snoc (α := fun _ ↦ ℕ → ℕ) f fa)).mp hψ_hyper).mono
@@ -650,11 +666,11 @@ theorem modelsBSigma1_empty : ModelsBSigma 1 ElemCut ∅ := by
         Classical.choose_spec (hex_max n hpos htot)
     let X₀ : HyperNat := HyperNat.ofSeq x₀Seq
     let Z₀ : HyperNat := HyperNat.ofSeq z₀Seq
-    have hX₀_lt : X₀ < a.1 := hfa.symm ▸ HyperNat.ofSeq_lt_iff.mpr (hprop.mono fun _ h ↦ h.1)
+    have hX₀_lt : X₀ < a.val := hfa.symm ▸ HyperNat.ofSeq_lt_iff.mpr (hprop.mono fun _ h ↦ h.1)
     let X₀' : ElemCut := ⟨X₀, mem_of_le hX₀_lt.le⟩
     obtain ⟨w, hw⟩ := hall' X₀' hX₀_lt
-    obtain ⟨fw, hfw⟩ := HyperNat.ofSeq_surjective w.1
-    have hZ₀_le : Z₀ ≤ w.1 := by
+    obtain ⟨fw, hfw⟩ := HyperNat.ofSeq_surjective w.val
+    have hZ₀_le : Z₀ ≤ w.val := by
       by_contra hnot
       have hlt_ev : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ), fw n < z₀Seq n :=
         HyperNat.ofSeq_lt_iff.mp (hfw.symm ▸ not_le.mp hnot)
@@ -670,7 +686,7 @@ theorem modelsBSigma1_empty : ModelsBSigma 1 ElemCut ∅ := by
       exact h1.2.1 (fw n) h2 h3
     let Z₀' : ElemCut := ⟨Z₀, mem_of_le hZ₀_le⟩
     refine ⟨Z₀' + 1, fun x hxa ↦ ?_⟩
-    obtain ⟨fx, hfx⟩ := HyperNat.ofSeq_surjective x.1
+    obtain ⟨fx, hfx⟩ := HyperNat.ofSeq_surjective x.val
     have hfx_lt : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ), fx n < fa n :=
       HyperNat.ofSeq_lt_iff.mp (hfx.symm ▸ hfa.symm ▸ hxa)
     let gz : ℕ → ℕ := fun n ↦
@@ -1179,8 +1195,8 @@ namespace ElemCut
 iterated base-$2$ tower `Nat.iterExpTwo k` strictly dominates every element of `ElemCut`. -/
 theorem not_mem_of_eventually_iterExpTwo_lt {g : ℕ → ℕ}
     (hg : ∀ k : ℕ, ∀ᶠ n in Filter.atTop, Nat.iterExpTwo k n < g n)
-    (x : ElemCut) : x.1 < HyperNat.ofSeq g := by
-  obtain ⟨k, hk⟩ := x.2
+    (x : ElemCut) : x.val < HyperNat.ofSeq g := by
+  obtain ⟨k, hk⟩ := x.property
   refine lt_of_le_of_lt hk ?_
   rw [HyperNat.omega_def, HyperNat.iterExp2_ofSeq, HyperNat.ofSeq_lt_iff]
   exact Filter.Eventually.filter_mono Nat.hyperfilter_le_atTop (hg k)
@@ -1189,21 +1205,21 @@ theorem not_mem_of_eventually_iterExpTwo_lt {g : ℕ → ℕ}
 functions $f_n : [0, N_n) \to [0, 2^{B_n})$ is coded by a single $c < 2^{B \cdot N}$ in `ElemCut`,
 and its truncation to $[0, N)$ is a coded function in `ElemCut.Delta1Def`. -/
 theorem exists_seqCode_of_hyperFun_lt_exp2 {N B : ElemCut} {fN fB : ℕ → ℕ}
-    (hN : N.1 = HyperNat.ofSeq fN) (hB : B.1 = HyperNat.ofSeq fB) (f : ℕ → ℕ → ℕ)
+    (hN : N.val = HyperNat.ofSeq fN) (hB : B.val = HyperNat.ofSeq fB) (f : ℕ → ℕ → ℕ)
     (hf : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ), ∀ i < fN n, f n i < 2 ^ fB n) :
     ∃ c : ElemCut, c < ExpArith.exp2 (B * N) ∧
-      (∀ (i : ElemCut) (fi : ℕ → ℕ), i < N → i.1 = HyperNat.ofSeq fi →
-        (ExpArith.seqAt B c i).1 = HyperNat.ofSeq (fun n ↦ f n (fi n))) ∧
+      (∀ (i : ElemCut) (fi : ℕ → ℕ), i < N → i.val = HyperNat.ofSeq fi →
+        (ExpArith.seqAt B c i).val = HyperNat.ofSeq (fun n ↦ f n (fi n))) ∧
       IsCodedFun ElemCut Delta1Def (fun i ↦ if i < N then ExpArith.seqAt B c i else 0) := by
   let codeSeq : ℕ → ℕ := fun n ↦ natSeqCode (fB n) (fN n) (f n)
-  have hcode_lt : HyperNat.ofSeq codeSeq < (ExpArith.exp2 (B * N)).1 := by
+  have hcode_lt : HyperNat.ofSeq codeSeq < (ExpArith.exp2 (B * N)).val := by
     rw [val_exp2, val_mul, hB, hN, HyperNat.ofSeq_mul, HyperNat.exp2_ofSeq, HyperNat.ofSeq_lt_iff]
     exact hf.mono fun n hn ↦ (natSeqCode_spec (fB n) (fN n) (f n) hn).1
   let c : ElemCut := ⟨HyperNat.ofSeq codeSeq, mem_of_le hcode_lt.le⟩
   refine ⟨c, hcode_lt, fun i fi hiN hfi ↦ ?_, modelsRCA0Star.isCodedFun_ite_lt_seqAt B c N⟩
   have hfi_lt : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ), fi n < fN n :=
     HyperNat.ofSeq_lt_iff.mp (hfi.symm ▸ hN.symm ▸ hiN)
-  have hval_lt : HyperNat.ofSeq (fun n ↦ f n (fi n)) < (ExpArith.exp2 B).1 := by
+  have hval_lt : HyperNat.ofSeq (fun n ↦ f n (fi n)) < (ExpArith.exp2 B).val := by
     rw [val_exp2, hB, HyperNat.exp2_ofSeq, HyperNat.ofSeq_lt_iff]
     filter_upwards [hf, hfi_lt] with n hn hlt; exact hn (fi n) hlt
   let val' : ElemCut := ⟨HyperNat.ofSeq (fun n ↦ f n (fi n)), mem_of_le hval_lt.le⟩
@@ -1214,11 +1230,11 @@ theorem exists_seqCode_of_hyperFun_lt_exp2 {N B : ElemCut} {fN fB : ℕ → ℕ}
     filter_upwards [hf, hfi_lt] with n hn hlt
     rw [ExpArith.holds_seqAtEqFormula_iff (modelsISigma_nat 0 ∅)]
     exact (natSeqCode_spec (fB n) (fN n) (f n) hn).2 (fi n) hlt
-  have hhyper : seqF.Holds (fun j : Fin 4 ↦ (![B, c, i, val'] j).1) Fin.elim0 := by
+  have hhyper : seqF.Holds (fun j : Fin 4 ↦ (![B, c, i, val'] j).val) Fin.elim0 := by
     have h := (HyperNat.holds_ofSeq_empty_iff seqF ![fB, codeSeq, fi, fun n ↦ f n (fi n)]).mpr
       hnat_ev
     have hvec : (fun j : Fin 4 ↦ HyperNat.ofSeq (![fB, codeSeq, fi, fun n ↦ f n (fi n)] j)) =
-        fun j : Fin 4 ↦ (![B, c, i, val'] j).1 := by
+        fun j : Fin 4 ↦ (![B, c, i, val'] j).val := by
       ext j; fin_cases j <;> simp [hB, hfi, c, val']
     rwa [hvec] at h
   have hcut : seqF.Holds ![B, c, i, val'] Fin.elim0 := (holds_isSigma0_iff hseqF _).mpr hhyper
@@ -1229,11 +1245,11 @@ theorem exists_seqCode_of_hyperFun_lt_exp2 {N B : ElemCut} {fN fB : ℕ → ℕ}
 $f_n : [0, N_n) \to [0, B_n)$ is coded by a single $c < 2^{B \cdot N}$ in `ElemCut`, and its
 truncation to $[0, N)$ is a coded function in `ElemCut.Delta1Def`. -/
 theorem exists_seqCode_of_hyperFun {N B : ElemCut} {fN fB : ℕ → ℕ}
-    (hN : N.1 = HyperNat.ofSeq fN) (hB : B.1 = HyperNat.ofSeq fB) (f : ℕ → ℕ → ℕ)
+    (hN : N.val = HyperNat.ofSeq fN) (hB : B.val = HyperNat.ofSeq fB) (f : ℕ → ℕ → ℕ)
     (hf : ∀ᶠ n in (Filter.hyperfilter ℕ : Filter ℕ), ∀ i < fN n, f n i < fB n) :
     ∃ c : ElemCut, c < ExpArith.exp2 (B * N) ∧
-      (∀ (i : ElemCut) (fi : ℕ → ℕ), i < N → i.1 = HyperNat.ofSeq fi →
-        (ExpArith.seqAt B c i).1 = HyperNat.ofSeq (fun n ↦ f n (fi n))) ∧
+      (∀ (i : ElemCut) (fi : ℕ → ℕ), i < N → i.val = HyperNat.ofSeq fi →
+        (ExpArith.seqAt B c i).val = HyperNat.ofSeq (fun n ↦ f n (fi n))) ∧
       IsCodedFun ElemCut Delta1Def (fun i ↦ if i < N then ExpArith.seqAt B c i else 0) :=
   exists_seqCode_of_hyperFun_lt_exp2 hN hB f
     (hf.mono fun _ hn i hi ↦ lt_trans (hn i hi) Nat.lt_two_pow_self)
@@ -1247,12 +1263,12 @@ theorem holds_pi2_false_of_super_elementary (θ : L2Formula 2 0) (hθ : θ.IsSig
       ∀ n ≤ Nat.iterExpTwo k r, ¬ θ.Holds ![r, n] Fin.elim0) :
     ¬ ∃ n : ElemCut, θ.Holds ![ElemCut.omega, n] Fin.elim0 := by
   rintro ⟨n, hn⟩
-  obtain ⟨fn, hfn⟩ := HyperNat.ofSeq_surjective n.1; obtain ⟨k, hk⟩ := n.2
+  obtain ⟨fn, hfn⟩ := HyperNat.ofSeq_surjective n.val; obtain ⟨k, hk⟩ := n.property
   have hfn_le : ∀ᶠ r in (Filter.hyperfilter ℕ : Filter ℕ), fn r ≤ Nat.iterExpTwo k r := by
     rw [← hfn, HyperNat.omega_def, HyperNat.iterExp2_ofSeq, HyperNat.ofSeq_le_iff] at hk; exact hk
   have hθ_hyper : θ.Holds (fun i : Fin 2 ↦ HyperNat.ofSeq (![id, fn] i)) Fin.elim0 := by
     have h := (holds_isSigma0_iff hθ ![ElemCut.omega, n]).mp hn
-    have hvec : (fun i : Fin 2 ↦ (![ElemCut.omega, n] i).1) =
+    have hvec : (fun i : Fin 2 ↦ (![ElemCut.omega, n] i).val) =
         fun i : Fin 2 ↦ HyperNat.ofSeq (![id, fn] i) := by
       ext i; fin_cases i <;> simp [HyperNat.omega_def, hfn]
     rwa [hvec] at h

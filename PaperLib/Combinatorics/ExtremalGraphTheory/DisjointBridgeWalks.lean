@@ -30,6 +30,11 @@ rerouting at `q₁` and `p'` produces the desired disjoint pair by maximality of
   disjoint bridge-walk existence to a `SimpleGraph.Walk` satisfying `Walk.IsPath`.
 * `SimpleGraph.exists_disjoint_bridge_walks_top_fin4`: concrete intended-domain witness on the
   complete graph on four vertices with strict segment `1 < 2 < 3`.
+
+## References
+
+* Rao Li, *The First Zagreb Index Conditions for Some Hamiltonian Properties of Graphs*,
+  arXiv:2409.02593 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,13 +287,13 @@ private lemma trim_walk_to_ear {V : Type*} {G : SimpleGraph V}
     ∃ p < a, ∃ q, q_bound ≤ q ∧ q ≤ ℓ ∧ ∃ Q, IsBridgeEar G w ℓ p q Q := by
   classical
   let qp := W.toPath
-  let L0 := qp.1.support
+  let L0 := qp.val.support
   have hL0_path : IsPathList G L0 :=
-    ⟨Walk.support_ne_nil _, isChain_adj_of_walk G qp.1, qp.2.support_nodup⟩
+    ⟨Walk.support_ne_nil _, isChain_adj_of_walk G qp.val, qp.property.support_nodup⟩
   have havoid_L0 : ∀ m, a ≤ m → m < q_bound → w m ∉ L0 := fun m hm1 hm2 hmL ↦
     havoid m hm1 hm2 (Walk.support_toPath_subset_support W hmL)
-  have hL0_head : L0.head hL0_path.1 = w p₀ := qp.1.head_support
-  have hL0_last : L0.getLast hL0_path.1 = w q_end := qp.1.getLast_support
+  have hL0_head : L0.head hL0_path.1 = w p₀ := qp.val.head_support
+  have hL0_last : L0.getLast hL0_path.1 = w q_end := qp.val.getLast_support
   let rightSet : Finset V := (Icc (a + 1) ℓ).image w
   let leftSet : Finset V := (range a).image w
   have hpos : 0 < L0.length := List.length_pos_iff.mpr hL0_path.1

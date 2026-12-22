@@ -41,6 +41,11 @@ Euclidean subsets `A ⊆ EuclideanSpace ℝ (Fin n)` over `Real.OMinimalStructur
   `Real.OMinimalStructure.not_isPosDefinableContOn_univ_of_le_zero`,
   `Real.OMinimalStructure.not_isPosDefinableContOn_intCast`,
   `Real.OMinimalStructure.not_isPosDefinableContOn_sin`: positive and negative witnesses.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,11 +248,11 @@ private lemma exists_antitone_sublevel_minorant {D : OMinimalStructure} {n : ℕ
     dsimp only [m]
     split_ifs with hne
     · refine lt_min zero_lt_one ?_
-      choose rad hrad_pos cval hcval_pos hloc using fun y : L R ↦ hf_loc y.1 y.2.1
-      have hcov : L R ⊆ ⋃ y : L R, Metric.ball y.1 (rad y) := fun z hz ↦
+      choose rad hrad_pos cval hcval_pos hloc using fun y : L R ↦ hf_loc y.val y.property.1
+      have hcov : L R ⊆ ⋃ y : L R, Metric.ball y.val (rad y) := fun z hz ↦
         Set.mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hrad_pos ⟨z, hz⟩)⟩
       obtain ⟨s, hs⟩ := (hψ_comp R hR).elim_finite_subcover
-        (fun y : L R ↦ Metric.ball y.1 (rad y)) (fun _ ↦ Metric.isOpen_ball) hcov
+        (fun y : L R ↦ Metric.ball y.val (rad y)) (fun _ ↦ Metric.isOpen_ball) hcov
       obtain ⟨z₀, hz₀⟩ := hne
       obtain ⟨y₀, hy₀⟩ := Set.mem_iUnion₂.mp (hs hz₀)
       have hs_ne : s.Nonempty := ⟨y₀, hy₀.1⟩

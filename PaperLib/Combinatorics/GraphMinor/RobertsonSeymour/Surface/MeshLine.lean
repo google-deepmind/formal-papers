@@ -55,7 +55,7 @@ theorem exists_small_arc {F : Set ℂ} (φ : Circle ≃ₜ F) {ρ : ℝ} (hρ : 
       isPreconnected_Icc.image _ hthetac.continuousOn,
     ⟨0, ⟨by linarith, hη.le⟩, hut⟩, ⟨θ, ⟨h1, hθ⟩, hvθ⟩, ?_⟩
   · rintro _ ⟨r, -, rfl⟩
-    exact (φ _).2
+    exact (φ _).property
   · rintro _ ⟨r, hr, rfl⟩
     rw [mem_ball, ← hut]
     exact hnear t r (abs_le.mpr hr)

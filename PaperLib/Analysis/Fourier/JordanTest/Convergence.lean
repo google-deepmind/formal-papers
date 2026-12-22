@@ -44,6 +44,11 @@ Fourier partial sums on `AddCircle T` (`[Fact (0 < T)]`):
 * `AddCircle.tendstoUniformly_circlePartialSum_of_boundedVariationOn`,
   `AddCircle.tendstoUniformly_re_circlePartialSum_of_boundedVariationOn`: Dirichlet–Jordan uniform
   convergence theorem (`ℂ`- and `ℝ`-valued).
+
+## References
+
+* Rodrigo López Pouso, *Fourier series for nonperiodic functions*, arXiv:2307.12611 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1085,7 +1090,7 @@ theorem tendstoUniformly_circlePartialSum_of_boundedVariationOn (a : ℝ) {f : A
   filter_upwards [hev_pts] with N hN_pts z
   let x_sub := AddCircle.equivIoc T a z
   have hx_coe : ((x_sub : ℝ) : AddCircle T) = z := AddCircle.coe_equivIoc
-  have hx_mem : (x_sub : ℝ) ∈ Icc a (a + T) := Ioc_subset_Icc_self x_sub.2
+  have hx_mem : (x_sub : ℝ) ∈ Icc a (a + T) := Ioc_subset_Icc_self x_sub.property
   set x : ℝ := (x_sub : ℝ)
   rw [← hx_coe, dist_comm, dist_eq_norm]
   obtain ⟨y, hy_pts, hx_ball⟩ := mem_iUnion₂.mp (hcover.2 hx_mem)

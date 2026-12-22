@@ -32,16 +32,13 @@ Frobenius functionals, idempotent corner algebras, and character idempotents in 
      specialization to multiplication bilinear forms `φ.mulBilinForm` of linear functionals
      `φ : A →ₗ[S] S` on `R`-spanning sets.
 
-2. **Idempotent corner functoriality, subgroup character idempotents, and scaled
-   identity-coefficient symmetrizing forms (`IsIdempotentElem.cornerMapAlgHom`,
-   `MonoidAlgebra.subgroupCharIdempotent`, `MonoidAlgebra.scaledOneCoeff`)**:
-   - Building directly on `TauCeti.cornerSubmodule` and `IsIdempotentElem.Corner` /
-     `IsIdempotentElem.cornerMap`, for an idempotent `e : A` (`he : IsIdempotentElem e`) in a
-     semiring `A` over a commutative semiring `R`, we prove identity membership and
-     multiplicative closure (`TauCeti.self_mem_cornerSubmodule`, `TauCeti.mul_mem_cornerSubmodule`),
-     `AlgHom` pushforward on corner submodules (`TauCeti.map_cornerSubmodule_le`), and upgrade
-     `he.cornerMap` to an `R`-algebra homomorphism `he.cornerMapAlgHom f` preserving injectivity
-     (`IsIdempotentElem.cornerMapAlgHom_injective`).
+2. **Idempotent corner functoriality and subgroup character idempotents
+   (`MonoidAlgebra.subgroupCharIdempotent`, `MonoidAlgebra.scaledOneCoeff`)**:
+   - Building directly on `TauCeti.cornerSubmodule`, `TauCeti.mul_mem_cornerSubmodule`, and
+     `IsIdempotentElem.cornerAlgHom` from `TauCeti.RingTheory.Idempotents.Corner.Basic`, for an
+     idempotent `e : A` (`he : IsIdempotentElem e`) in a semiring `A` over a commutative semiring
+     `R`, we prove identity membership (`TauCeti.self_mem_cornerSubmodule`) and `AlgHom` pushforward
+     on corner submodules (`TauCeti.map_mem_cornerSubmodule`, `TauCeti.map_cornerSubmodule_le`).
    - For a group algebra `MonoidAlgebra R G` over a commutative ring `R`, a finite subgroup
      `U : Subgroup G`, and a linear character `ψ : U →* Rˣ`, we define the embedded character
      idempotent `MonoidAlgebra.subgroupCharIdempotent U ψ` via `U.subtype` and
@@ -78,9 +75,8 @@ Frobenius functionals, idempotent corner algebras, and character idempotents in 
   `LinearMap.nondegenerate_mulBilinForm_iff_isFrobeniusFunctional`,
   `LinearMap.eq_of_isSelfDualSubmodule_mulBilinForm_of_span`: multiplication bilinear form of a
   linear functional and spanning-set self-dual equality criterion.
-* `TauCeti.self_mem_cornerSubmodule`, `TauCeti.mul_mem_cornerSubmodule`,
-  `TauCeti.map_cornerSubmodule_le`, `IsIdempotentElem.cornerMapAlgHom`,
-  `IsIdempotentElem.cornerMapAlgHom_injective`: idempotent corner algebra `AlgHom` functoriality.
+* `TauCeti.self_mem_cornerSubmodule`, `TauCeti.map_mem_cornerSubmodule`,
+  `TauCeti.map_cornerSubmodule_le`: idempotent corner submodule membership and `AlgHom` pushforward.
 * `MonoidAlgebra.subgroupCharIdempotent`, `MonoidAlgebra.isIdempotentElem_subgroupCharIdempotent`,
   `MonoidAlgebra.coeff_subgroupCharIdempotent`, `MonoidAlgebra.single_mul_subgroupCharIdempotent`,
   `MonoidAlgebra.subgroupCharIdempotent_mul_single`,
@@ -97,6 +93,11 @@ Frobenius functionals, idempotent corner algebras, and character idempotents in 
   `MonoidAlgebra.scaledOneCoeff_two_subgroupCharIdempotent_zmodTwo`,
   `MonoidAlgebra.cornerSubmodule_subgroupCharIdempotent_zmodTwo_ne_bot_and_ne_top`: concrete
   `[Nontrivial]` witnesses and sharpness counterexamples.
+
+## References
+
+* Tzu-Jan Li, Jack Shotton, *On endomorphism algebras of Gelfand-Graev representations II*,
+  arXiv:2205.05601 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -398,15 +399,6 @@ theorem self_mem_cornerSubmodule {e : A} (he : IsIdempotentElem e) :
     e ∈ TauCeti.cornerSubmodule R e e := by
   simpa [he.eq] using TauCeti.mul_mul_mem_cornerSubmodule R e e e
 
-/-- The corner submodule `TauCeti.cornerSubmodule R e e` of an idempotent `e` is closed under
-multiplication in `A`. -/
-theorem mul_mem_cornerSubmodule {e x y : A} (he : IsIdempotentElem e)
-    (hx : x ∈ TauCeti.cornerSubmodule R e e) (hy : y ∈ TauCeti.cornerSubmodule R e e) :
-    x * y ∈ TauCeti.cornerSubmodule R e e :=
-  (TauCeti.mem_cornerSubmodule_iff R he he).mpr <| by
-    rw [← mul_assoc, TauCeti.mul_eq_self_of_mem_cornerSubmodule he hx, mul_assoc,
-      TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he hy]
-
 end Semiring
 
 section AlgHom
@@ -436,59 +428,6 @@ theorem map_cornerSubmodule_le {e : A} (he : IsIdempotentElem e) (f : A →ₐ[R
 end AlgHom
 
 end TauCeti
-
-namespace IsIdempotentElem
-
-section Map
-
-variable {A B : Type*} [NonUnitalSemiring A] [NonUnitalSemiring B]
-  {e : A} (he : IsIdempotentElem e)
-
-/-- If a nonunital ring homomorphism `f : A →ₙ+* B` is injective, then its induced corner
-homomorphism `he.cornerMap f : he.Corner →+* (he.map f).Corner` is injective. -/
-theorem cornerMap_injective {f : A →ₙ+* B} (hf : Function.Injective f) :
-    Function.Injective (he.cornerMap f) := by
-  intro x y hxy
-  apply Subtype.ext
-  apply hf
-  simpa only [IsIdempotentElem.val_cornerMap] using congrArg Subtype.val hxy
-
-end Map
-
-section AlgHom
-
-variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
-  {e : A} (he : IsIdempotentElem e)
-
-/-- Unital `R`-algebra homomorphism between idempotent corner algebras
-`he.Corner →ₐ[R] (he.map f.toNonUnitalRingHom).Corner` induced by `f : A →ₐ[R] B`. -/
-def cornerMapAlgHom (f : A →ₐ[R] B) :
-    he.Corner →ₐ[R] (he.map f.toNonUnitalRingHom).Corner where
-  toRingHom := he.cornerMap f.toNonUnitalRingHom
-  commutes' r := Subtype.ext <| by
-    change (he.cornerMap f.toNonUnitalRingHom (algebraMap R he.Corner r)).1 =
-      (algebraMap R (he.map f.toNonUnitalRingHom).Corner r).1
-    rw [IsIdempotentElem.val_cornerMap, IsIdempotentElem.Corner.val_algebraMap,
-      IsIdempotentElem.Corner.val_algebraMap]
-    exact map_smul f r e
-
-/-- Definitional unfolding of `IsIdempotentElem.cornerMapAlgHom`. -/
-theorem cornerMapAlgHom_def (f : A →ₐ[R] B) (x : he.Corner) :
-    he.cornerMapAlgHom f x = he.cornerMap f.toNonUnitalRingHom x := rfl
-
-@[simp, grind =]
-theorem val_cornerMapAlgHom (f : A →ₐ[R] B) (x : he.Corner) :
-    (he.cornerMapAlgHom f x).1 = f x.1 :=
-  IsIdempotentElem.val_cornerMap he f.toNonUnitalRingHom x
-
-/-- If `f : A →ₐ[R] B` is injective, then `he.cornerMapAlgHom f` is injective. -/
-theorem cornerMapAlgHom_injective {f : A →ₐ[R] B} (hf : Function.Injective f) :
-    Function.Injective (he.cornerMapAlgHom f) :=
-  he.cornerMap_injective hf
-
-end AlgHom
-
-end IsIdempotentElem
 
 /-! ### 3. Subgroup Character Idempotents and Scaled Identity-Coefficient Trace Forms -/
 
@@ -543,7 +482,7 @@ theorem coeff_subgroupCharIdempotent (U : Subgroup G) [Fintype U] (ψ : U →* R
       Finsupp.mapDomain_apply_of_injective (f := U.subtype) Subtype.val_injective
         (TauCeti.charIdempotent ψ).coeff ⟨g, hg⟩
     exact hmap.trans (TauCeti.coeff_charIdempotent ψ ⟨g, hg⟩)
-  · exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨u, hu⟩ ↦ hg (hu ▸ u.2)
+  · exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨u, hu⟩ ↦ hg (hu ▸ u.property)
 
 @[simp]
 theorem coeff_subgroupCharIdempotent_of_mem (U : Subgroup G) [Fintype U] (ψ : U →* Rˣ)

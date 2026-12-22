@@ -292,7 +292,7 @@ private lemma sum_weylSum_pow_eq_vinogradovCount {K m s P : ℕ} (hP : 0 < P)
     simp only [map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat,
       Complex.conj_natCast, map_intCast]; ring
   have heP_nat : ∀ (a : ℕ) (n : ℤ), eP ((a : ℤ) * n) = (eP n) ^ a := fun a n ↦ by
-    simp only [eP, ← Complex.exp_nat_mul, Int.cast_mul, Int.cast_natCast]; congr 1; ring
+    simp only [eP, ← Complex.exp_natCast_mul, Int.cast_mul, Int.cast_natCast]; congr 1; ring
   have horthog1 : ∀ n : ℤ, n.natAbs < P →
       ∑ a : Fin P, eP ((a : ℤ) * n) = if n = 0 then (P : ℂ) else 0 := by
     intro n hn; split_ifs with h0
@@ -1439,7 +1439,7 @@ theorem exists_norm_sum_cpow_neg_I_le_vinogradov :
     have hpow : (1 - 1 / (K : ℝ)) ^ r ≤ Real.exp (-((r : ℝ) / (K : ℝ))) := by
       calc (1 - 1 / (K : ℝ)) ^ r ≤ (Real.exp (-(1 / (K : ℝ)))) ^ r :=
             pow_le_pow_left₀ h1K_nn h1K r
-        _ = Real.exp (-((r : ℝ) / (K : ℝ))) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-((r : ℝ) / (K : ℝ))) := by rw [← Real.exp_natCast_mul]; congr 1; ring
     have hrK : 3 * Real.log K ≤ (r : ℝ) / (K : ℝ) := by
       have hdiv : (r : ℝ) / (K : ℝ) = 3 * ((⌈Real.log K⌉₊ : ℝ) + 2) := by
         dsimp only [r]; push_cast; field_simp [hKpos.ne']
@@ -1449,7 +1449,7 @@ theorem exists_norm_sum_cpow_neg_I_le_vinogradov :
             Real.exp_le_exp.mpr (by linarith)
         _ = 1 / (K : ℝ) ^ 3 := by
             rw [Real.exp_neg, show (3 : ℝ) * Real.log K = (3 : ℕ) * Real.log K by norm_num,
-              Real.exp_nat_mul, Real.exp_log hKpos, one_div]
+              Real.exp_natCast_mul, Real.exp_log hKpos, one_div]
     calc (K : ℝ) * ((K : ℝ) + 1) / 2 * (1 - 1 / (K : ℝ)) ^ r
         ≤ (K : ℝ) * ((K : ℝ) + 1) / 2 * (1 / (K : ℝ) ^ 3) :=
           mul_le_mul_of_nonneg_left (hpow.trans hexp_le) (by positivity)

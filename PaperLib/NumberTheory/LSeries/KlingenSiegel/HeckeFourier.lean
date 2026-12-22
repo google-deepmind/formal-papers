@@ -53,6 +53,8 @@ All theorems in this file are proved directly under standard Lean axioms.
 * E. M. Stein and G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*,
   Princeton Mathematical Series 32, Princeton University Press, 1971, Chapter VII, Corollary 2.6.
   ISBN: `978-0-691-08078-9`.
+* Diksha Rani Bansal, Bibekananda Maji, *A Number Field Analogue of Ramanujan's identity for
+  $ζ(2m+1)$*, arXiv:2407.03660 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter Function MeasureTheory Metric Module Set Submodule Topology UnitAddTorus
@@ -998,7 +1000,7 @@ private theorem toTorus_eq_toTorus_iff {x y : E} :
 
 private theorem toTorus_add (x : E) (ℓ : span ℤ (range o.toBasis)) :
     toTorus o (x + ℓ) = toTorus o x :=
-  (toTorus_eq_toTorus_iff o).2 (by rw [add_sub_cancel_left]; exact ℓ.2)
+  (toTorus_eq_toTorus_iff o).2 (by rw [add_sub_cancel_left]; exact ℓ.property)
 
 private theorem isQuotientMap_toTorus : Topology.IsQuotientMap (toTorus o) :=
   TauCeti.UnitAddTorus.isOpenQuotientMap_coe.isQuotientMap.comp
@@ -1182,7 +1184,7 @@ theorem tsum_eq_tsum_dual_fourier_of_dominated {f : E → ℂ} (L : Submodule �
     have hint_map : Integrable f (Measure.map A volume) := by
       have hmap' : Measure.map A (volume : Measure E) =
           ENNReal.ofReal |A.toLinearEquiv.toLinearMap.det|⁻¹ • volume := by
-        simpa [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] using hmap
+        simpa [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] using hmap
       rw [hmap']
       exact hf_int.smul_measure ENNReal.ofReal_ne_top
     exact (integrable_map_measure hint_map.aestronglyMeasurable hmeas).mp hint_map
@@ -1190,7 +1192,7 @@ theorem tsum_eq_tsum_dual_fourier_of_dominated {f : E → ℂ} (L : Submodule �
       ∀ μ : span ℤ (range o.toBasis), ∀ x ∈ closedBall (0 : E) R, ‖g (x + μ)‖ ≤ u μ := by
     intro R
     obtain ⟨u, hu, hle⟩ := hdom (‖(A : E →L[ℝ] E)‖ * max R 0)
-    refine ⟨fun μ ↦ u (eL ⟨μ.1, by simpa [o.coe_toBasis] using μ.2⟩), ?_, fun μ x hx ↦ ?_⟩
+    refine ⟨fun μ ↦ u (eL ⟨μ.val, by simpa [o.coe_toBasis] using μ.property⟩), ?_, fun μ x hx ↦ ?_⟩
     · let eL' : span ℤ (range o.toBasis) ≃ L :=
         (Equiv.subtypeEquivRight (by simp [o.coe_toBasis])).trans eL
       exact eL'.summable_iff.mpr hu
@@ -1200,7 +1202,8 @@ theorem tsum_eq_tsum_dual_fourier_of_dominated {f : E → ℂ} (L : Submodule �
         exact ((A : E →L[ℝ] E).le_opNorm x).trans (mul_le_mul_of_nonneg_left h2 (norm_nonneg _))
       have hmem : A x ∈ closedBall (0 : E) (‖(A : E →L[ℝ] E)‖ * max R 0) := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hxnorm
-      have hmap : g (x + μ) = f (A x + (eL ⟨μ.1, by simpa [o.coe_toBasis] using μ.2⟩ : E)) := by
+      have hmap : g (x + μ) =
+        f (A x + (eL ⟨μ.val, by simpa [o.coe_toBasis] using μ.property⟩ : E)) := by
         simp [g, eL, map_add]
       rw [hmap]
       exact hle _ (A x) hmem

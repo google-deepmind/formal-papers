@@ -35,6 +35,11 @@ the unique Laurent factorization with explicit coefficient recurrences.
   `Yangian.hasDrinfeldPoly_iff_coeff_pos_eq_zero`: unique monic degree-`n` Laurent series
   factorization of `weightSeries μ` when `μ 0 = n`, explicit coefficient recurrences, and
   polynomiality criterion.
+
+## References
+
+* Mikhail Gradov, Aleksei Ilin, *Finite-dimensional irreducible representations of Yangians*,
+  arXiv:2610.39589 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,10 +272,14 @@ private lemma laurentShiftHom_zero : laurentShiftHom 0 = AlgHom.id ℂ (LaurentS
 
 /-- The `ℂ`-algebra automorphism of `LaurentSeries ℂ` implementing the shift `u ↦ u + c`,
 i.e. `T ↦ T / (1 + c T)`. -/
-noncomputable def laurentShift (c : ℂ) : LaurentSeries ℂ ≃ₐ[ℂ] LaurentSeries ℂ :=
-  AlgEquiv.ofAlgHom (laurentShiftHom c) (laurentShiftHom (-c))
+noncomputable def laurentShift (c : ℂ) : LaurentSeries ℂ ≃ₐ[ℂ] LaurentSeries ℂ where
+  __ := AlgEquiv.ofAlgHom (laurentShiftHom c) (laurentShiftHom (-c))
     (by rw [laurentShiftHom_comp, neg_add_cancel, laurentShiftHom_zero])
     (by rw [laurentShiftHom_comp, add_neg_cancel, laurentShiftHom_zero])
+  map_smul' a F := by
+    change laurentShiftHom c (a • F) = a • laurentShiftHom c F
+    rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, map_mul,
+      ← algebraMap_laurent_eq_C, AlgHom.commutes]
 
 theorem laurentShift_def (c : ℂ) (F : LaurentSeries ℂ) :
     laurentShift c F = laurentShiftHom c F := rfl
@@ -294,7 +303,7 @@ theorem laurentShift_ofPowerSeries (c : ℂ) (f : PowerSeries ℂ) :
     PowerSeries.coe_substAlgHom]
 
 theorem laurentShift_C (c a : ℂ) : laurentShift c (HahnSeries.C a) = HahnSeries.C a := by
-  rw [← algebraMap_laurent_eq_C, AlgEquiv.commutes]
+  rw [laurentShift_def, ← algebraMap_laurent_eq_C, AlgHom.commutes]
 
 @[simp]
 theorem laurentShift_single_zero (c a : ℂ) :
@@ -338,10 +347,11 @@ theorem laurentShift_polyToLaurent (c : ℂ) (P : Polynomial ℂ) :
     laurentShift c (polyToLaurent P) =
       polyToLaurent (P.comp (Polynomial.X + Polynomial.C c)) := by
   have hcomp :
-      (laurentShift c).toAlgHom.comp polyToLaurent =
+      (laurentShiftHom c).comp polyToLaurent =
         polyToLaurent.comp (Polynomial.aeval (Polynomial.X + Polynomial.C c)) := by
-    apply Polynomial.algHom_ext; simp
-  simpa [Polynomial.comp_eq_aeval] using AlgHom.congr_fun hcomp P
+    apply Polynomial.algHom_ext
+    simp [← laurentShift_def]
+  simpa [laurentShift_def, Polynomial.comp_eq_aeval] using AlgHom.congr_fun hcomp P
 
 /-! ### Explicit Coefficient Formulas for `laurentShift 1` -/
 private lemma sum_range_choose_add (a k : ℕ) :
@@ -584,10 +594,15 @@ private lemma laurentScaleHom_one :
 /-- The `ℂ`-algebra automorphism of `LaurentSeries ℂ` implementing the scaling `u ↦ u / d`,
 i.e. `T ↦ d * T`, with `k`-th coefficient multiplied by `d ^ k`. -/
 noncomputable def laurentScale (d : ℂ) (hd : d ≠ 0) :
-    LaurentSeries ℂ ≃ₐ[ℂ] LaurentSeries ℂ :=
-  AlgEquiv.ofAlgHom (laurentScaleHom d hd) (laurentScaleHom d⁻¹ (inv_ne_zero hd))
+    LaurentSeries ℂ ≃ₐ[ℂ] LaurentSeries ℂ where
+  __ := AlgEquiv.ofAlgHom (laurentScaleHom d hd) (laurentScaleHom d⁻¹ (inv_ne_zero hd))
     (by rw [laurentScaleHom_comp]; convert laurentScaleHom_one using 1; simp [mul_inv_cancel₀ hd])
     (by rw [laurentScaleHom_comp]; convert laurentScaleHom_one using 1; simp [inv_mul_cancel₀ hd])
+  map_smul' a F := by
+    change laurentScaleHom d hd (a • F) = a • laurentScaleHom d hd F
+    ext k
+    simp only [laurentScaleHom_coeff, HahnSeries.coeff_smul, smul_eq_mul]
+    ring
 
 theorem laurentScale_def (d : ℂ) (hd : d ≠ 0) (F : LaurentSeries ℂ) :
     laurentScale d hd F = laurentScaleHom d hd F := rfl
@@ -616,23 +631,23 @@ theorem laurentScale_polyToLaurent (d : ℂ) (hd : d ≠ 0) (P : Polynomial ℂ)
     laurentScale d hd (polyToLaurent P) =
       polyToLaurent (P.comp (Polynomial.C d⁻¹ * Polynomial.X)) := by
   have hcomp :
-      (laurentScale d hd).toAlgHom.comp polyToLaurent =
+      (laurentScaleHom d hd).comp polyToLaurent =
         polyToLaurent.comp (Polynomial.aeval (Polynomial.C d⁻¹ * Polynomial.X)) := by
     apply Polynomial.algHom_ext
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, polyToLaurent_X, Polynomial.aeval_X,
-      map_mul, polyToLaurent_C, laurentScale_single, zpow_neg_one, mul_one,
+    simp only [AlgHom.comp_apply, polyToLaurent_X, Polynomial.aeval_X,
+      map_mul, polyToLaurent_C, ← laurentScale_def, laurentScale_single, zpow_neg_one, mul_one,
       HahnSeries.C_mul_eq_smul]
     ext m; simp only [HahnSeries.coeff_smul, HahnSeries.coeff_single, smul_eq_mul]
     split_ifs <;> simp
-  simpa [Polynomial.comp_eq_aeval] using AlgHom.congr_fun hcomp P
+  simpa [laurentScale_def, Polynomial.comp_eq_aeval] using AlgHom.congr_fun hcomp P
 
 /-- Intertwining relation between `laurentScale` and `laurentShift`. -/
 theorem laurentScale_laurentShift (d : ℂ) (hd : d ≠ 0) (c : ℂ) (F : LaurentSeries ℂ) :
     laurentScale d hd (laurentShift c F) =
       laurentShift (c * d) (laurentScale d hd F) := by
   have hcomp :
-      (laurentScale d hd).toAlgHom.toRingHom.comp (laurentShift c).toAlgHom.toRingHom =
-        (laurentShift (c * d)).toAlgHom.toRingHom.comp (laurentScale d hd).toAlgHom.toRingHom := by
+      (laurentScaleHom d hd).toRingHom.comp (laurentShiftHom c).toRingHom =
+        (laurentShiftHom (c * d)).toRingHom.comp (laurentScaleHom d hd).toRingHom := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (PowerSeries.X : PowerSeries ℂ))
     refine RingHom.ext fun f ↦ ?_
     change laurentScale d hd (laurentShift c (HahnSeries.ofPowerSeries ℤ ℂ f)) =
@@ -1134,24 +1149,24 @@ private noncomputable def drinfeldCoeffNonneg (n : ℕ) (μ : ℕ → ℂ) : ℕ
     let r := n - (d' + 1)
     ((r : ℂ) - n)⁻¹ *
       ∑ j : Fin (d' + 1),
-        drinfeldCoeffNonneg n μ j.1 *
-          (μ ((n - j.1) - r) - if r = 0 then 0 else (Nat.choose (n - j.1) (r - 1) : ℂ))
+        drinfeldCoeffNonneg n μ j.val *
+          (μ ((n - j.val) - r) - if r = 0 then 0 else (Nat.choose (n - j.val) (r - 1) : ℂ))
 termination_by d => d
-decreasing_by exact j.2
+decreasing_by exact j.isLt
 
 private noncomputable def drinfeldCoeffPos (n : ℕ) (μ : ℕ → ℂ) : ℕ → ℂ
   | 0 => 0
   | r' + 1 =>
     (((r' + 1 : ℕ) : ℂ) + n)⁻¹ *
       ((∑ t : Fin (r' + 1),
-          if 1 ≤ t.1 then
-            drinfeldCoeffPos n μ t.1 *
-              ((-1 : ℂ) ^ (r' + 1 - t.1 - 1) * (Nat.choose (r' + 1) (r' + 1 + 1 - t.1) : ℂ) -
-                μ (r' + 1 - t.1))
+          if 1 ≤ t.val then
+            drinfeldCoeffPos n μ t.val *
+              ((-1 : ℂ) ^ (r' + 1 - t.val - 1) * (Nat.choose (r' + 1) (r' + 1 + 1 - t.val) : ℂ) -
+                μ (r' + 1 - t.val))
           else 0) -
         ∑ t ∈ Finset.range (n + 1), drinfeldCoeffNonneg n μ (n - t) * μ (t + (r' + 1)))
 termination_by r => r
-decreasing_by exact t.2
+decreasing_by exact t.isLt
 
 private noncomputable def drinfeldLaurent (n : ℕ) (μ : ℕ → ℂ) : LaurentSeries ℂ :=
   HahnSeries.ofSuppBddBelow
@@ -1187,7 +1202,9 @@ private lemma drinfeldLaurent_coeff_nonneg_rec (n : ℕ) (μ : ℕ → ℂ) {r :
             (μ (t - r) - if r = 0 then 0 else (Nat.choose t (r - 1) : ℂ)) := by
   rw [drinfeldLaurent_coeff_neg_nat_eq n μ (le_of_lt hr),
     show n - r = (n - r - 1) + 1 by omega, drinfeldCoeffNonneg]
-  rw [show n - (n - r - 1 + 1) = r by omega, Fin.sum_univ_eq_sum_range (fun j ↦
+  rw [show n - (n - r - 1 + 1) = r by omega]
+  dsimp only
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦
     drinfeldCoeffNonneg n μ j *
       (μ (n - j - r) - if r = 0 then 0 else (Nat.choose (n - j) (r - 1) : ℂ))) (n - r - 1 + 1)]
   congr 1

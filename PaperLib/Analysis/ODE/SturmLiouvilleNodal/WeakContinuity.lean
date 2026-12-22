@@ -5,16 +5,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.ODE.SturmLiouvilleNodal.Spectral
-public import PaperLib.Analysis.Variational.DirectMethod
+public import Mathlib.Analysis.LocallyConvex.WeakSpace
+public import Mathlib.Topology.Defs.Sequences
 
 import PaperLib.MeasureTheory.Function.LpSmooth
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
+import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Semicontinuity.Sequences
 
 /-!
 # Complete $L^p$ Weak Continuity of Sturm–Liouville Solutions, Eigenvalues, and Nodal Points
@@ -36,10 +40,11 @@ for regular Carathéodory Sturm–Liouville operators `-y'' + q(x) y = λ y`:
    convergence), and `slDirichletNode (u n) a b i m → slDirichletNode u₀ a b i m` (`1 ≤ i < m`),
    together with norm continuity on `Lp ℝ p (volume.restrict (Icc a b))`.
 3. **Weak sequential closedness of spectral/nodal level sets and Tonelli $L^p$ existence**:
-   for `1 < p`, the eigenvalue level set `{u | slDirichletEigenvalue u a b m = lam_star}` and
-   interior nodal level set `{u | slDirichletNode u a b i m = t_star}` satisfy
-   `TauCeti.IsWeakSeqClosed`; for `1 < p < ∞` (`p ≠ ∞`), reflexivity of `L^p([a, b])` and Tonelli's
-   direct method yield nearest-$L^p$ potentials attaining `inf ‖u - q₀‖` on both level sets.
+   for `1 < p`, the weak images of the eigenvalue level set
+   `{u | slDirichletEigenvalue u a b m = lam_star}` and interior nodal level set
+   `{u | slDirichletNode u a b i m = t_star}` satisfy `IsSeqClosed`; for `1 < p < ∞` (`p ≠ ∞`),
+   reflexivity of `L^p([a, b])` and Tonelli's direct method yield nearest-$L^p$ potentials attaining
+   `inf ‖u - q₀‖` on both level sets.
 4. **Boundary sharpness and active `[Nontrivial]` non-norm-convergent weak-convergence witness**:
    emptiness of `{u | slDirichletNode u a b i m = t_star}` outside `Ioo a b` (and exact nonemptiness
    characterization `t_star ∈ Ioo a b`), plus the explicit high-frequency sequence
@@ -71,6 +76,12 @@ for regular Carathéodory Sturm–Liouville operators `-y'' + q(x) y = λ y`:
 * `ODE.setOf_slDirichletNode_eq_empty_of_notMem_Ioo`,
   `ODE.nonempty_setOf_slDirichletNode_eq_iff`,
   `ODE.exists_tendsto_toWeakSpace_not_norm_slDirichlet_witness`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -297,7 +308,7 @@ private lemma tendstoUniformlyOn_Icc_of_modulus_and_limit_unique
       TendstoUniformly (fun k (x : Icc a b) ↦ F (φ k) x) g atTop → ∀ x : Icc a b, g x = f₀ x) :
     TendstoUniformlyOn F f₀ atTop (Icc a b) := by
   have : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
-  have hval_cont : Continuous (Subtype.val : Icc a b → ℝ) := continuous_subtype_val
+  have hval_cont : Continuous (Subtype.val : Icc a b → ℝ) := continuous_subtypeVal
   let w : ℕ → BoundedContinuousFunction (Icc a b) Y := fun n ↦
     BoundedContinuousFunction.mkOfCompact
       ⟨fun x : Icc a b ↦ F n x, (hF_cont n).comp_continuous hval_cont Subtype.prop⟩
@@ -313,11 +324,11 @@ private lemma tendstoUniformlyOn_Icc_of_modulus_and_limit_unique
   have hA_in : ∀ (f : BoundedContinuousFunction (Icc a b) Y) (x : Icc a b),
       f ∈ A → f x ∈ Q := by
     rintro f x ⟨k, rfl⟩
-    exact hmem (ν (σ k)) x x.2
+    exact hmem (ν (σ k)) x x.property
   have hA_eq : Equicontinuous ((↑) : A → Icc a b → Y) :=
     Metric.equicontinuous_of_continuity_modulus ω hω _ fun x y ⟨_, k, rfl⟩ ↦ by
       simpa only [w, BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk,
-        Subtype.dist_eq, Real.dist_eq] using hmod (ν (σ k)) x x.2 y y.2
+        Subtype.dist_eq, Real.dist_eq] using hmod (ν (σ k)) x x.property y y.property
   have hcomp : IsCompact (closure A) :=
     BoundedContinuousFunction.arzela_ascoli Q hQ A hA_in hA_eq
   obtain ⟨g, -, τ, hτ, hg_lim⟩ :=
@@ -1120,9 +1131,10 @@ section LevelSetsAndDirectMethod
 theorem isWeakSeqClosed_setOf_slDirichletEigenvalue_eq
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) {a b : ℝ} (hab : a < b) {m : ℕ} (hm : 1 ≤ m)
     (lam_star : ℝ) :
-    TauCeti.IsWeakSeqClosed
-      {u : Lp ℝ p (volume.restrict (Icc a b)) | slDirichletEigenvalue u a b m = lam_star} := by
-  rw [TauCeti.isWeakSeqClosed_iff]
+    IsSeqClosed
+      (toWeakSpace ℝ (Lp ℝ p (volume.restrict (Icc a b))) ''
+        {u : Lp ℝ p (volume.restrict (Icc a b)) | slDirichletEigenvalue u a b m = lam_star}) := by
+  rw [TauCeti.isSeqClosed_toWeakSpace_image_iff]
   intro u u₀ hu hlim
   exact tendsto_nhds_unique
     (tendsto_slDirichletEigenvalue_of_tendsto_toWeakSpace hp hab hm hlim)
@@ -1133,9 +1145,10 @@ theorem isWeakSeqClosed_setOf_slDirichletEigenvalue_eq
 theorem isWeakSeqClosed_setOf_slDirichletNode_eq
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) {a b : ℝ} (hab : a < b) {i m : ℕ}
     (hi : 1 ≤ i) (him : i < m) (t_star : ℝ) :
-    TauCeti.IsWeakSeqClosed
-      {u : Lp ℝ p (volume.restrict (Icc a b)) | slDirichletNode u a b i m = t_star} := by
-  rw [TauCeti.isWeakSeqClosed_iff]
+    IsSeqClosed
+      (toWeakSpace ℝ (Lp ℝ p (volume.restrict (Icc a b))) ''
+        {u : Lp ℝ p (volume.restrict (Icc a b)) | slDirichletNode u a b i m = t_star}) := by
+  rw [TauCeti.isSeqClosed_toWeakSpace_image_iff]
   intro u u₀ hu hlim
   exact tendsto_nhds_unique
     (tendsto_slDirichletNode_of_tendsto_toWeakSpace hp hab hi him hlim)
@@ -1144,7 +1157,7 @@ theorem isWeakSeqClosed_setOf_slDirichletNode_eq
 private lemma exists_isMinOn_norm_sub_of_isWeakSeqClosed
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) {a b : ℝ}
     {C : Set (Lp ℝ p (volume.restrict (Icc a b)))} (hC_ne : C.Nonempty)
-    (hC_closed : TauCeti.IsWeakSeqClosed C)
+    (hC_closed : IsSeqClosed (toWeakSpace ℝ (Lp ℝ p (volume.restrict (Icc a b))) '' C))
     (q₀ : Lp ℝ p (volume.restrict (Icc a b))) :
     ∃ q_hat ∈ C, IsMinOn (fun u ↦ ‖u - q₀‖) C q_hat := by
   let E := Lp ℝ p (volume.restrict (Icc a b))
@@ -1163,20 +1176,16 @@ private lemma exists_isMinOn_norm_sub_of_isWeakSeqClosed
       _ = s * ‖x - q₀‖ + t * ‖y - q₀‖ := by
           rw [norm_smul, norm_smul, Real.norm_of_nonneg hs, Real.norm_of_nonneg ht]⟩
   have hf_cont : Continuous f := (continuous_id.sub continuous_const).norm
-  have hφ_lsc : TauCeti.IsWeakSeqLowerSemicontinuousOn (fun u : E ↦ (f u : EReal)) C :=
-    (TauCeti.isWeakSeqLowerSemicontinuousOn_univ.mp
-      (hf_conv.isWeakSeqLowerSemicontinuousOn_coe isClosed_univ
-        (hf_cont.lowerSemicontinuous.lowerSemicontinuousOn univ))).isWeakSeqLowerSemicontinuousOn C
-  have hcoerc : TauCeti.IsNormCoerciveOn (fun u : E ↦ (f u : EReal)) C :=
-    (TauCeti.isNormCoercive_of_rpow_norm_le (α := 1) (β := ‖q₀‖) (p := 1) zero_lt_one le_rfl
-      fun u ↦ EReal.coe_le_coe_iff.mpr <| by
-        rw [Real.rpow_one, one_mul]
-        exact norm_sub_norm_le u q₀).isNormCoerciveOn C
-  obtain ⟨q_hat, hqC, hmin_ereal, -⟩ :=
-    TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn hE hC_ne hC_closed hφ_lsc
-      (Or.inr hcoerc)
-  exact ⟨q_hat, hqC,
-    isMinOn_iff.mpr fun u hu ↦ EReal.coe_le_coe_iff.mp (isMinOn_iff.mp hmin_ereal u hu)⟩
+  have : LocallyConvexSpace ℝ E := NormedSpace.toLocallyConvexSpace' ℝ
+  have hf_lsc : TauCeti.SeqLowerSemicontinuousOn
+      (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w)) (toWeakSpace ℝ E '' C) :=
+    ((hf_conv.quasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm
+      hf_cont.lowerSemicontinuous).lowerSemicontinuousOn _).seqLowerSemicontinuousOn
+  have hcoerc : TauCeti.HasBoundedSublevelsOn f C := by
+    have htr : TauCeti.HasBoundedSublevelsOn (fun u : E ↦ ‖u + (-q₀)‖) ((· + (-q₀)) ⁻¹' univ) :=
+      TauCeti.hasBoundedSublevelsOn_norm.comp_add_right (-q₀)
+    simpa only [f, sub_eq_add_neg, preimage_univ] using htr.mono (subset_univ C)
+  exact TauCeti.exists_isMinOn_of_isSeqClosed hE hC_ne hC_closed hf_lsc hcoerc
 
 /-- **Existence of nearest-$L^p$ potentials with prescribed interior node** (`1 < p < ∞`, `a < b`,
 `1 ≤ i < m`, `t_star ∈ Ioo a b`): for every reference potential `q₀ ∈ L^p([a, b])`, there exists

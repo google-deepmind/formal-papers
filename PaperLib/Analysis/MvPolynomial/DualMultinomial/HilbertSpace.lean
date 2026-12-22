@@ -29,6 +29,11 @@ factorial-sum matrix `MvPolynomial.factSumMatrix ι K`.
 * `MvPolynomial.PiAntidiagIdx`, `MvPolynomial.factSumMatrix`,
   `MvPolynomial.factSumMatrix_posDef`, `MvPolynomial.isUnit_factSumMatrix_det`,
   `MvPolynomial.inner_ofMonomial`, `MvPolynomial.inner_ofMultinomial`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,12 +151,12 @@ theorem sum_multinomialPoly_eval_eq_one [DecidableEq ι] (K : ℕ) {r : ι → �
 
 theorem sum_piAntidiag_eval_eq_eval [DecidableEq ι] {K : ℕ}
     (P : homogeneousSubmodule ι ℝ K) (r : ι → ℝ) :
-    eval r P.1 = ∑ k ∈ (Finset.univ : Finset ι).piAntidiag K,
-      P.1.coeff (expFinsupp k) * eval r (monomialPoly ι k) := by
+    eval r P.val = ∑ k ∈ (Finset.univ : Finset ι).piAntidiag K,
+      P.val.coeff (expFinsupp k) * eval r (monomialPoly ι k) := by
   classical
-  have hhom : P.1.IsHomogeneous K := (mem_homogeneousSubmodule K P.1).mp P.2
+  have hhom : P.val.IsHomogeneous K := (mem_homogeneousSubmodule K P.val).mp P.property
   rw [eval_eq']
-  have hsub : P.1.support ⊆
+  have hsub : P.val.support ⊆
       ((Finset.univ : Finset ι).piAntidiag K).image expFinsupp := by
     intro d hd
     refine Finset.mem_image.mpr
@@ -169,13 +174,13 @@ theorem sum_piAntidiag_eval_eq_eval [DecidableEq ι] {K : ℕ}
       ext i
       simpa using Finsupp.ext_iff.mp h i
   · intro d _ hd_not
-    have hcoeff0 : P.1.coeff d = 0 := not_not.mp (mem_support_iff.not.mp hd_not)
+    have hcoeff0 : P.val.coeff d = 0 := not_not.mp (mem_support_iff.not.mp hd_not)
     rw [hcoeff0, zero_mul]
 
 theorem sum_piAntidiag_monomialPoly_eq [DecidableEq ι] {K : ℕ}
     (P : homogeneousSubmodule ι ℝ K) :
-    P.1 = ∑ k ∈ (Finset.univ : Finset ι).piAntidiag K,
-      C (P.1.coeff (expFinsupp k)) * monomialPoly ι k := by
+    P.val = ∑ k ∈ (Finset.univ : Finset ι).piAntidiag K,
+      C (P.val.coeff (expFinsupp k)) * monomialPoly ι k := by
   refine MvPolynomial.funext fun r ↦ ?_
   rw [eval_sum, sum_piAntidiag_eval_eq_eval]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -260,7 +265,7 @@ def equivSubmodule (ι : Type*) (K : ℕ) :
 
 @[simp]
 theorem toSubmodule_finsetSum {α : Type*} (s : Finset α) (f : α → SimplexHomogPoly ι K) :
-    (∑ a ∈ s, f a).toSubmodule.1 = ∑ a ∈ s, (f a).toSubmodule.1 := by
+    (∑ a ∈ s, f a).toSubmodule.val = ∑ a ∈ s, (f a).toSubmodule.val := by
   classical
   induction s using Finset.induction with
   | empty => simp
@@ -291,33 +296,33 @@ theorem integrable_eval_simplexRefMeasure (P : MvPolynomial ι ℝ) :
   exact pow_le_one₀ (hp0 i).le (hle i)
 
 private lemma eq_zero_of_simplexIntegral_sq_eq_zero {P : homogeneousSubmodule ι ℝ K}
-    (h : simplexIntegral ι (fun r ↦ (eval r P.1) ^ 2) = 0) : P = 0 := by
+    (h : simplexIntegral ι (fun r ↦ (eval r P.val) ^ 2) = 0) : P = 0 := by
   classical
   let i₀ : ι := Classical.arbitrary ι
   have hcont_chart : Continuous fun x : {i // i ≠ i₀} → ℝ ↦
-      (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 := by
+      (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 := by
     have h1 : Continuous fun x : {i // i ≠ i₀} → ℝ ↦
-        eval (fun i ↦ (dirichletChart i₀ x) i) P.1 :=
-      (continuous_eval_mvPolynomial P.1).comp continuous_dirichletChart
+        eval (fun i ↦ (dirichletChart i₀ x) i) P.val :=
+      (continuous_eval_mvPolynomial P.val).comp continuous_dirichletChart
     exact h1.pow 2
   have hmeas_chart :
       ∫ x in dirichletChartRegion i₀,
-        (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 = 0 := by
+        (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 = 0 := by
     rw [simplexIntegral_def, simplexRefMeasure_eq_map i₀] at h
     have hint_map := integral_map
       (μ := (volume : Measure ({i // i ≠ i₀} → ℝ)).restrict (dirichletChartRegion i₀))
       measurable_dirichletChart.aemeasurable
-      ((continuous_eval_mvPolynomial P.1).pow 2).aestronglyMeasurable
+      ((continuous_eval_mvPolynomial P.val).pow 2).aestronglyMeasurable
     exact hint_map.symm.trans h
   have hzero_on : ∀ x ∈ dirichletChartRegion i₀,
-      (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 = 0 := by
+      (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 = 0 := by
     by_contra hne
     push Not at hne
     obtain ⟨x₀, hx₀_reg, hx₀_ne⟩ := hne
-    have hpos_at : 0 < (eval (fun i ↦ dirichletChart i₀ x₀ i) P.1) ^ 2 :=
+    have hpos_at : 0 < (eval (fun i ↦ dirichletChart i₀ x₀ i) P.val) ^ 2 :=
       lt_of_le_of_ne (sq_nonneg _) hx₀_ne.symm
     obtain ⟨ε, hε, hball⟩ := Metric.continuousAt_iff.mp hcont_chart.continuousAt
-      ((eval (fun i ↦ dirichletChart i₀ x₀ i) P.1) ^ 2 / 2) (half_pos hpos_at)
+      ((eval (fun i ↦ dirichletChart i₀ x₀ i) P.val) ^ 2 / 2) (half_pos hpos_at)
     obtain ⟨δ, hδ, hδ_reg⟩ :=
       Metric.isOpen_iff.mp (isOpen_dirichletChartRegion i₀) x₀ hx₀_reg
     set ρ : ℝ := min ε δ
@@ -328,51 +333,51 @@ private lemma eq_zero_of_simplexIntegral_sq_eq_zero {P : homogeneousSubmodule ι
       (Metric.ball_subset_ball (min_le_right _ _)).trans hδ_reg
     have hU_pos : 0 < volume U := hU_open.measure_pos volume ⟨x₀, Metric.mem_ball_self hρ⟩
     have hU_ne_top : volume U ≠ ⊤ := measure_ball_ne_top
-    let c : ℝ := (eval (fun i ↦ dirichletChart i₀ x₀ i) P.1) ^ 2 / 2
+    let c : ℝ := (eval (fun i ↦ dirichletChart i₀ x₀ i) P.val) ^ 2 / 2
     have hc_pos : 0 < c := half_pos hpos_at
-    have hU_ge : ∀ x ∈ U, c ≤ (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 := by
+    have hU_ge : ∀ x ∈ U, c ≤ (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 := by
       intro x hx
-      have hdist : dist ((eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2)
-          ((eval (fun i ↦ dirichletChart i₀ x₀ i) P.1) ^ 2) < c :=
+      have hdist : dist ((eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2)
+          ((eval (fun i ↦ dirichletChart i₀ x₀ i) P.val) ^ 2) < c :=
         hball (lt_of_lt_of_le (Metric.mem_ball.mp hx) (min_le_left _ _))
-      have hsub : (eval (fun i ↦ dirichletChart i₀ x₀ i) P.1) ^ 2 -
-          (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 < c := by
+      have hsub : (eval (fun i ↦ dirichletChart i₀ x₀ i) P.val) ^ 2 -
+          (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 < c := by
         rw [Real.dist_eq, abs_sub_comm] at hdist
         exact (abs_lt.mp hdist).2
       dsimp only [c] at hsub ⊢
       linarith
     have hint_reg : IntegrableOn (fun x : {i // i ≠ i₀} → ℝ ↦
-        (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2) (dirichletChartRegion i₀) volume := by
-      have hint_s : Integrable (fun p : EuclideanSpace ℝ ι ↦ (eval (fun i ↦ p i) P.1) ^ 2)
+        (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2) (dirichletChartRegion i₀) volume := by
+      have hint_s : Integrable (fun p : EuclideanSpace ℝ ι ↦ (eval (fun i ↦ p i) P.val) ^ 2)
           (simplexRefMeasure ι) := by
-        simpa [eval_mul, sq] using integrable_eval_simplexRefMeasure (P.1 * P.1)
+        simpa [eval_mul, sq] using integrable_eval_simplexRefMeasure (P.val * P.val)
       rw [simplexRefMeasure_eq_map i₀] at hint_s
       exact (integrable_map_measure
-        ((continuous_eval_mvPolynomial P.1).pow 2).aestronglyMeasurable
+        ((continuous_eval_mvPolynomial P.val).pow 2).aestronglyMeasurable
         measurable_dirichletChart.aemeasurable).mp hint_s
     have hle_int : c * volume.real U ≤
-        ∫ x in dirichletChartRegion i₀, (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 := by
+        ∫ x in dirichletChartRegion i₀, (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 := by
       calc
         c * volume.real U
             = ∫ _ in U, c := by rw [setIntegral_const, smul_eq_mul, mul_comm]
-        _ ≤ ∫ x in U, (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 :=
+        _ ≤ ∫ x in U, (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 :=
             setIntegral_mono_on (integrableOn_const hU_ne_top) (hint_reg.mono_set hU_sub_reg)
               measurableSet_ball hU_ge
-        _ ≤ ∫ x in dirichletChartRegion i₀, (eval (fun i ↦ dirichletChart i₀ x i) P.1) ^ 2 :=
+        _ ≤ ∫ x in dirichletChartRegion i₀, (eval (fun i ↦ dirichletChart i₀ x i) P.val) ^ 2 :=
             setIntegral_mono_set hint_reg (ae_of_all _ fun _ ↦ sq_nonneg _)
               (Filter.Eventually.of_forall hU_sub_reg)
     have hvol_pos : 0 < volume.real U := ENNReal.toReal_pos hU_pos.ne' hU_ne_top
     linarith [mul_pos hc_pos hvol_pos]
-  have heval_pos_orthant : ∀ r : ι → ℝ, (∀ i, 0 < r i) → eval r P.1 = 0 := by
+  have heval_pos_orthant : ∀ r : ι → ℝ, (∀ i, 0 < r i) → eval r P.val = 0 := by
     intro r hr
     have hsum_pos : 0 < ∑ i, r i := Finset.sum_pos (fun i _ ↦ hr i) Finset.univ_nonempty
     let s : ℝ := ∑ i, r i
-    let x : {i // i ≠ i₀} → ℝ := fun j ↦ r j.1 / s
+    let x : {i // i ≠ i₀} → ℝ := fun j ↦ r j.val / s
     have hx_reg : x ∈ dirichletChartRegion i₀ := by
       rw [mem_dirichletChartRegion_iff]
-      refine ⟨fun j ↦ div_pos (hr j.1) hsum_pos, ?_⟩
+      refine ⟨fun j ↦ div_pos (hr j.val) hsum_pos, ?_⟩
       rw [← Finset.sum_div, div_lt_one hsum_pos]
-      have hsplit : s = r i₀ + ∑ j : {i // i ≠ i₀}, r j.1 :=
+      have hsplit : s = r i₀ + ∑ j : {i // i ≠ i₀}, r j.val :=
         Fintype.sum_eq_add_sum_subtype_ne r i₀
       linarith [hr i₀]
     have hchart_val : (fun k ↦ dirichletChart i₀ x k) = fun k ↦ r k / s := by
@@ -380,19 +385,19 @@ private lemma eq_zero_of_simplexIntegral_sq_eq_zero {P : homogeneousSubmodule ι
       by_cases hk : k = i₀
       · subst hk
         rw [dirichletChart_apply_self]
-        have hsplit : s = r i₀ + ∑ j : {j // j ≠ i₀}, r j.1 :=
+        have hsplit : s = r i₀ + ∑ j : {j // j ≠ i₀}, r j.val :=
           Fintype.sum_eq_add_sum_subtype_ne r i₀
         have hs0 : s ≠ 0 := hsum_pos.ne'
         simp only [x, ← Finset.sum_div]
         rw [eq_sub_of_add_eq' hsplit.symm, sub_div, div_self hs0]
         ring
       · rw [dirichletChart_apply_of_ne i₀ x hk]
-    have hq0 : eval (fun k ↦ r k / s) P.1 = 0 := by
+    have hq0 : eval (fun k ↦ r k / s) P.val = 0 := by
       have := hzero_on x hx_reg
       rw [hchart_val] at this
       exact sq_eq_zero_iff.mp this
-    have hhom : P.1.IsHomogeneous K := (mem_homogeneousSubmodule K P.1).mp P.2
-    have hscale : eval r P.1 = s ^ K * eval (fun k ↦ s⁻¹ * r k) P.1 := by
+    have hhom : P.val.IsHomogeneous K := (mem_homogeneousSubmodule K P.val).mp P.property
+    have hscale : eval r P.val = s ^ K * eval (fun k ↦ s⁻¹ * r k) P.val := by
       have h1 : (r : ι → ℝ) = fun k ↦ s * (s⁻¹ * r k) := by
         ext k
         exact (mul_inv_cancel_left₀ hsum_pos.ne' (r k)).symm
@@ -411,7 +416,7 @@ private lemma eq_zero_of_simplexIntegral_sq_eq_zero {P : homogeneousSubmodule ι
       ext k
       exact (div_eq_inv_mul (r k) s).symm
     rw [hscale, hinv_eq, hq0, mul_zero]
-  have hP0 : P.1 = 0 := by
+  have hP0 : P.val = 0 := by
     refine MvPolynomial.funext_set (fun _ ↦ Set.Ioi (0 : ℝ))
       (fun _ ↦ Set.Ioi_infinite 0) fun r hr ↦ ?_
     rw [map_zero]
@@ -423,7 +428,7 @@ variable (ι) in
 @[instance_reducible]
 def simplexCore (K : ℕ) :
     InnerProductSpace.Core ℝ (SimplexHomogPoly ι K) where
-  inner P Q := simplexIntegral ι (fun r ↦ eval r P.toSubmodule.1 * eval r Q.toSubmodule.1)
+  inner P Q := simplexIntegral ι (fun r ↦ eval r P.toSubmodule.val * eval r Q.toSubmodule.val)
   conj_inner_symm P Q := by
     simp only [starRingEnd_apply, star_trivial, simplexIntegral_def]
     exact integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ mul_comm _ _)
@@ -432,14 +437,14 @@ def simplexCore (K : ℕ) :
     exact integral_nonneg fun p ↦ mul_self_nonneg _
   add_left P Q R := by
     have hint1 : Integrable (fun p : EuclideanSpace ℝ ι ↦
-        eval (fun i ↦ p i) P.toSubmodule.1 * eval (fun i ↦ p i) R.toSubmodule.1)
+        eval (fun i ↦ p i) P.toSubmodule.val * eval (fun i ↦ p i) R.toSubmodule.val)
         (simplexRefMeasure ι) :=
-      (integrable_eval_simplexRefMeasure (P.toSubmodule.1 * R.toSubmodule.1)).congr
+      (integrable_eval_simplexRefMeasure (P.toSubmodule.val * R.toSubmodule.val)).congr
         (Filter.Eventually.of_forall fun p ↦ by simp)
     have hint2 : Integrable (fun p : EuclideanSpace ℝ ι ↦
-        eval (fun i ↦ p i) Q.toSubmodule.1 * eval (fun i ↦ p i) R.toSubmodule.1)
+        eval (fun i ↦ p i) Q.toSubmodule.val * eval (fun i ↦ p i) R.toSubmodule.val)
         (simplexRefMeasure ι) :=
-      (integrable_eval_simplexRefMeasure (Q.toSubmodule.1 * R.toSubmodule.1)).congr
+      (integrable_eval_simplexRefMeasure (Q.toSubmodule.val * R.toSubmodule.val)).congr
         (Filter.Eventually.of_forall fun p ↦ by simp)
     simp only [simplexIntegral_def, toSubmodule_add, Submodule.coe_add, eval_add, add_mul]
     exact integral_add hint1 hint2
@@ -448,7 +453,7 @@ def simplexCore (K : ℕ) :
       mul_assoc, starRingEnd_apply, star_trivial]
     exact integral_const_mul _ _
   definite P h := by
-    have hint0 : simplexIntegral ι (fun r ↦ (eval r P.toSubmodule.1) ^ 2) = 0 := by
+    have hint0 : simplexIntegral ι (fun r ↦ (eval r P.toSubmodule.val) ^ 2) = 0 := by
       simpa [sq] using h
     exact SimplexHomogPoly.ext (eq_zero_of_simplexIntegral_sq_eq_zero hint0)
 
@@ -461,7 +466,8 @@ instance instInnerProductSpace : InnerProductSpace ℝ (SimplexHomogPoly ι K) :
   InnerProductSpace.ofCore (simplexCore ι K).toCore
 
 theorem inner_def (P Q : SimplexHomogPoly ι K) :
-    ⟪P, Q⟫_ℝ = simplexIntegral ι (fun r ↦ eval r P.toSubmodule.1 * eval r Q.toSubmodule.1) := (rfl)
+    ⟪P, Q⟫_ℝ = simplexIntegral ι (fun r ↦ eval r P.toSubmodule.val * eval r Q.toSubmodule.val) :=
+        (rfl)
 
 end SimplexHomogPoly
 
@@ -478,7 +484,7 @@ def SimplexHomogPoly.ofMonomial (k : ι → ℕ) (hk : ∑ i, k i = K) : Simplex
 
 @[simp]
 theorem SimplexHomogPoly.toSubmodule_ofMonomial (k : ι → ℕ) (hk : ∑ i, k i = K) :
-    (SimplexHomogPoly.ofMonomial ι k hk).toSubmodule.1 = monomialPoly ι k := (rfl)
+    (SimplexHomogPoly.ofMonomial ι k hk).toSubmodule.val = monomialPoly ι k := (rfl)
 
 variable (ι) in
 /-- Embed a multinomial `multinomialPoly ι k` of degree `K` into `SimplexHomogPoly ι K`. -/
@@ -487,7 +493,7 @@ def SimplexHomogPoly.ofMultinomial (k : ι → ℕ) (hk : ∑ i, k i = K) : Simp
 
 @[simp]
 theorem SimplexHomogPoly.toSubmodule_ofMultinomial (k : ι → ℕ) (hk : ∑ i, k i = K) :
-    (SimplexHomogPoly.ofMultinomial ι k hk).toSubmodule.1 = multinomialPoly ι k := (rfl)
+    (SimplexHomogPoly.ofMultinomial ι k hk).toSubmodule.val = multinomialPoly ι k := (rfl)
 
 end SimplexEmbeddings
 
@@ -512,7 +518,7 @@ instance instDecidableEqPiAntidiagIdx (K : ℕ) : DecidableEq (PiAntidiagIdx ι 
 instance instFintypePiAntidiagIdx (K : ℕ) : Fintype (PiAntidiagIdx ι K) := by
   classical
   exact Fintype.ofEquiv ↥((Finset.univ : Finset ι).piAntidiag K)
-    { toFun := fun k ↦ ⟨k.1, (Finset.mem_piAntidiag.mp k.2).1⟩
+    { toFun := fun k ↦ ⟨k.val, (Finset.mem_piAntidiag.mp k.property).1⟩
       invFun := fun k ↦ ⟨k.toFun, Finset.mem_piAntidiag.mpr ⟨k.sum_eq, fun i _ ↦ Finset.mem_univ i⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -591,8 +597,8 @@ theorem factSumMatrix_posDef (K : ℕ) : (factSumMatrix ι K).PosDef := by
   have hP_ne0 : P ≠ 0 := by
     obtain ⟨k₀, hk₀⟩ : ∃ k₀, v k₀ ≠ 0 := Function.ne_iff.mp hv
     intro hP
-    have hcoeff : P.toSubmodule.1.coeff (expFinsupp k₀.toFun) = v k₀ := by
-      have hP1 : P.toSubmodule.1 =
+    have hcoeff : P.toSubmodule.val.coeff (expFinsupp k₀.toFun) = v k₀ := by
+      have hP1 : P.toSubmodule.val =
           ∑ k : PiAntidiagIdx ι K, C (v k) * monomialPoly ι k.toFun := by
         rw [SimplexHomogPoly.toSubmodule_finsetSum]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -605,7 +611,7 @@ theorem factSumMatrix_posDef (K : ℕ) : (factSumMatrix ι K).PosDef := by
         have hexp : expFinsupp k.toFun ≠ expFinsupp k₀.toFun := fun heq ↦ hne <| by
           ext i
           simpa using Finsupp.ext_iff.mp heq i
-        simp [coeff_monomial, hexp]
+        simp [coeff_monomial, hexp.symm]
       · simp
     rw [hP] at hcoeff
     simp only [SimplexHomogPoly.toSubmodule_zero, ZeroMemClass.coe_zero,

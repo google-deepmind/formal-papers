@@ -40,6 +40,11 @@ This module develops two structural theorems for monomial ideals in multivariate
   decomposition.
 - `MvPolynomial.purePowerIdeal_witness_fin_two`: concrete `ℚ[X₀, X₁]` witness for height,
   full-lattice irreducibility, and unique irredundant pure-power decomposition of `(X₀ X₁²)`.
+
+## References
+
+* Yuriko Pitones, Enrique Reyes, Jonathan Toledo, *Monomial ideals of weighted oriented graphs*,
+  arXiv:1710.03785 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +217,7 @@ private lemma purePowerIdeal_mem_filter_compl_support {R V : Type*} [CommRing R]
           have h2 := congrArg (· v) hm₀_filt
           simpa [Finsupp.filter_apply_pos (· ∈ S) _ hv] using h1.trans h2.symm
         · have h1 := congrArg (· v) hfeq
-          simpa [Finsupp.filter_apply_pos (· ∉ S) _ hv] using h1
+          simpa [Finsupp.filter_apply_pos (· ∉ S) _ hv] using h1.symm
       · intro hnot
         exact False.elim (hnot (Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hm₀B).1, rfl⟩))
     rw [hsum_single] at hcoeff
@@ -227,13 +232,13 @@ private lemma purePowerIdeal_mem_filter_compl_support {R V : Type*} [CommRing R]
         simpa [Finsupp.filter_apply_pos (· ∈ S) m hv] using this.symm
       have hγ_v : γ v = u v - u₀ v := Finsupp.tsub_apply u u₀ v
       have hle_v : u₀ v ≤ u v := hu₀_le_u v
-      rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.filter_apply_neg (· ∉ S) m (not_not.mpr hv),
+      rw [add_apply, add_apply, Finsupp.filter_apply_neg (· ∉ S) m (not_not.mpr hv),
         zero_add, hγ_v]
       omega
     · have hu_v : u v = 0 := hu_not v hv
       have hu₀_v : u₀ v = 0 := Finsupp.filter_apply_neg (· ∈ S) m₀ hv
       have hγ_v : γ v = 0 := by rw [Finsupp.tsub_apply, hu_v, hu₀_v, Nat.sub_self]
-      rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.filter_apply_pos (· ∉ S) m hv,
+      rw [add_apply, add_apply, Finsupp.filter_apply_pos (· ∉ S) m hv,
         hu_v, hγ_v]
   have hprod_eq : monomial γ (1 : R) * f - g * monomial u (1 : R) ∈ purePowerIdeal R α := by
     let tail := ∑ m ∈ f.support with m.filter (· ∈ S) ≠ u₀,
@@ -257,7 +262,7 @@ private lemma purePowerIdeal_mem_filter_compl_support {R V : Type*} [CommRing R]
         by_contra! hlt_all
         have hm_B : m ∈ B := Finset.mem_filter.mpr ⟨hm_supp, fun v hv ↦ by
           have h1 := hlt_all v hv
-          rw [Finsupp.add_apply] at h1
+          rw [add_apply] at h1
           omega⟩
         have hmin := hm₀_min m hm_B
         have hm_not_lt : ¬ ∀ v ∈ S, m v ≤ m₀ v := by
@@ -279,7 +284,7 @@ private lemma purePowerIdeal_mem_filter_compl_support {R V : Type*} [CommRing R]
         push Not at hm_not_lt
         obtain ⟨v, hvS, hvgt⟩ := hm_not_lt
         have h1 : (m + γ) v = m v + (α v - 1 - m₀ v) := by
-          rw [Finsupp.add_apply, Finsupp.tsub_apply, hu_mem v hvS,
+          rw [add_apply, Finsupp.tsub_apply, hu_mem v hvS,
             Finsupp.filter_apply_pos (· ∈ S) m₀ hvS]
         have hlt_v := hlt_all v hvS
         have hm₀_v_lt := hm₀_lt v hvS
@@ -332,12 +337,12 @@ theorem infIrred_purePowerIdeal {R V : Type*} [CommRing R] [IsDomain R] (α : V 
   have hc_zero : ∀ v ∈ α.support, c v = 0 := by
     intro v hv
     obtain ⟨m₁, hm₁, m₂, hm₂, rfl⟩ := Finset.mem_add.mp (support_mul g₁ g₂ hc_supp)
-    rw [Finsupp.add_apply, hg₁_supp m₁ hm₁ v hv, hg₂_supp m₂ hm₂ v hv]
+    rw [add_apply, hg₁_supp m₁ hm₁ v hv, hg₂_supp m₂ hm₂ v hv]
   have hcu_supp : c + u₁ ∈ ((g₁ * g₂) * monomial u₁ (1 : R)).support := by
     rw [mem_support_iff, mul_comm (g₁ * g₂), add_comm c u₁, coeff_monomial_mul, one_mul]
     exact mem_support_iff.mp hc_supp
   obtain ⟨v, hvS, hle⟩ := mem_purePowerIdeal_iff.mp hprod_mem (c + u₁) hcu_supp
-  rw [Finsupp.add_apply, hc_zero v hvS, zero_add, hu₁_mem v hvS] at hle
+  rw [add_apply, hc_zero v hvS, zero_add, hu₁_mem v hvS] at hle
   have hv_pos : 0 < α v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hvS)
   omega
 
@@ -395,10 +400,10 @@ private lemma isMonomialIdeal_inf_le_purePowerIdeal_iff {R V : Type*} [CommSemir
   refine ⟨fun hinf ↦ ?_, fun ⟨I, hIt, hI⟩ ↦ (Finset.inf_le hIt).trans hI⟩
   by_contra! hnot
   have hex : ∀ I : t, ∃ m : V →₀ ℕ,
-      monomial m (1 : R) ∈ I.1 ∧ ∀ v ∈ α.support, m v < α v := fun I ↦ by
-    have hI_mon := ht I.1 I.2
-    have hsub : ¬ I.1 ≤ purePowerIdeal R α := hnot I.1 I.2
-    have hnot_mon : ¬ ∀ m : V →₀ ℕ, monomial m (1 : R) ∈ I.1 →
+      monomial m (1 : R) ∈ I.val ∧ ∀ v ∈ α.support, m v < α v := fun I ↦ by
+    have hI_mon := ht I.val I.property
+    have hsub : ¬ I.val ≤ purePowerIdeal R α := hnot I.val I.property
+    have hnot_mon : ¬ ∀ m : V →₀ ℕ, monomial m (1 : R) ∈ I.val →
         monomial m (1 : R) ∈ purePowerIdeal R α := fun hall ↦ by
       apply hsub
       intro f hf

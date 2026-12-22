@@ -34,6 +34,12 @@ subdivision (`SimpleGraph.TriangleFace.subdivide`) starting from the base triang
 * `SimpleGraph.k3PlanarMap`, `SimpleGraph.k4Subdivide_isTopologicallyPlanar`: base planar map and
   triangular face on $K_3$, together with a subdivision witness yielding a planar triangulation on
   four vertices.
+
+## References
+
+* Matteo Nerini, Zheyu Wu, Shanpu Shen, Bruno Clerckx, *Low-Complexity Planar Beyond-Diagonal
+  RIS Architecture Design Using Graph Theory*, arXiv:2601.03831 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

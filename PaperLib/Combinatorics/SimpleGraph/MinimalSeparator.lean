@@ -39,6 +39,11 @@ canonical `SimpleGraph` carriers (reusing `SimpleGraph.externalNeighborSet` and
   `SimpleGraph.not_isInducedMinor_completeGraph_fin3_pathGraph_three`,
   `SimpleGraph.isInducedMinorFree_k23_cycleGraph_four`,
   `SimpleGraph.not_isInducedMinorFree_k23_k23`
+
+## References
+
+* Maria Chudnovsky, Ilya Maier, *Finding non-bisimplicial and triad-free minimal separators*,
+  arXiv:2610.19093 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,15 +216,15 @@ section FullComponentsAndLifting
 
 variable {V : Type*} {G : SimpleGraph V}
 
-private lemma mem_support_of_mem_support_induce {X : Set V} {u v : X} {p : G.Walk u.1 v.1}
+private lemma mem_support_of_mem_support_induce {X : Set V} {u v : X} {p : G.Walk u.val v.val}
     (hp : ∀ w ∈ p.support, w ∈ X) {z : X} (hz : z ∈ (p.induce X hp).support) :
-    z.1 ∈ p.support := by
-  have h1 : z.1 ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
+    z.val ∈ p.support := by
+  have h1 : z.val ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
     rw [Walk.support_map]
     exact List.mem_map_of_mem hz
   rwa [Walk.map_induce p hp] at h1
 
-private lemma mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.1 v.1}
+private lemma mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.val v.val}
     (hp : ∀ w ∈ p.support, w ∈ X) {w : V} (hw : w ∈ p.support) :
     (⟨w, hp w hw⟩ : X) ∈ (p.induce X hp).support := by
   have h1 : w ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
@@ -340,8 +345,8 @@ private lemma connected_induce_preimage_of_subset {X C : Set V} (hCX : C ⊆ X)
     (hC : (G.induce C).Connected) : ((G.induce X).induce (Subtype.val ⁻¹' C)).Connected := by
   let e : ((G.induce X).induce (Subtype.val ⁻¹' C)) ≃g G.induce C :=
     { toEquiv :=
-        { toFun := fun z ↦ ⟨z.1.1, z.2⟩
-          invFun := fun z ↦ ⟨⟨z.1, hCX z.2⟩, z.2⟩
+        { toFun := fun z ↦ ⟨z.val.val, z.property⟩
+          invFun := fun z ↦ ⟨⟨z.val, hCX z.property⟩, z.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := Iff.rfl }
@@ -367,7 +372,7 @@ theorem isMinimalSeparator_of_two_connected_antiComplete {C₁ C₂ : Set V}
   · refine ⟨fun _ hz hT ↦ Set.disjoint_left.mp hC₁S' hz hT,
       connected_induce_preimage_of_subset (fun _ h ↦ Or.inl (Or.inl h)) hC₁, ?_, ?_⟩
     · intro _ ha b hb hadj
-      rcases b.2 with (hb1 | hb2) | hbS'
+      rcases b.property with (hb1 | hb2) | hbS'
       · exact hb.2 hb1
       · exact hanti ha hb2 hadj
       · exact hb.1 hbS'
@@ -378,7 +383,7 @@ theorem isMinimalSeparator_of_two_connected_antiComplete {C₁ C₂ : Set V}
   · refine ⟨fun _ hz hT ↦ Set.disjoint_left.mp hC₂S' hz hT,
       connected_induce_preimage_of_subset (fun _ h ↦ Or.inl (Or.inr h)) hC₂, ?_, ?_⟩
     · intro _ ha b hb hadj
-      rcases b.2 with (hb1 | hb2) | hbS'
+      rcases b.property with (hb1 | hb2) | hbS'
       · exact hanti hb1 ha hadj.symm
       · exact hb.2 hb2
       · exact hb.1 hbS'
@@ -394,22 +399,22 @@ exists a minimal `u.1`–`v.1` separator `S` in `G` with
 theorem IsMinVertexSep.exists_superset_of_induce [Finite V] {X : Set V} {u v : X} {S' : Set X}
     (hmin : (G.induce X).IsMinVertexSep u v S') :
     ∃ S : Set V, Subtype.val '' S' ⊆ S ∧ S ⊆ Subtype.val '' S' ∪ Xᶜ ∧
-      G.IsMinVertexSep u.1 v.1 S := by
+      G.IsMinVertexSep u.val v.val S := by
   let S₀ : Set V := Subtype.val '' S' ∪ Xᶜ
-  have huS₀ : u.1 ∉ S₀ := by
+  have huS₀ : u.val ∉ S₀ := by
     rintro (⟨w, hwS', hwu⟩ | huX)
     · exact hmin.1.1 (Subtype.ext hwu ▸ hwS')
-    · exact huX u.2
-  have hvS₀ : v.1 ∉ S₀ := by
+    · exact huX u.property
+  have hvS₀ : v.val ∉ S₀ := by
     rintro (⟨w, hwS', hwv⟩ | hvX)
     · exact hmin.1.2.1 (Subtype.ext hwv ▸ hwS')
-    · exact hvX v.2
-  have hsep₀ : G.IsVertexSep u.1 v.1 S₀ := by
+    · exact hvX v.property
+  have hsep₀ : G.IsVertexSep u.val v.val S₀ := by
     refine isVertexSep_iff.mpr ⟨huS₀, hvS₀, fun p ↦ ?_⟩
     classical
     by_cases hX : ∀ w ∈ p.support, w ∈ X
     · obtain ⟨w, hw, hwS'⟩ := hmin.1.2.2 (p.induce X hX)
-      exact ⟨w.1, mem_support_of_mem_support_induce hX hw, Or.inl ⟨w, hwS', rfl⟩⟩
+      exact ⟨w.val, mem_support_of_mem_support_induce hX hw, Or.inl ⟨w, hwS', rfl⟩⟩
     · push Not at hX
       obtain ⟨w, hw, hwX⟩ := hX
       exact ⟨w, hw, Or.inr hwX⟩
@@ -425,7 +430,7 @@ theorem IsMinVertexSep.exists_superset_of_induce [Finite V] {X : Set V} {u v : X
   have hTsub : Subtype.val ⁻¹' S ⊆ S' := fun z hzS ↦ by
     rcases hSS₀ hzS with ⟨w, hwS', hzw⟩ | hzX
     · exact Subtype.ext hzw ▸ hwS'
-    · exact (hzX z.2).elim
+    · exact (hzX z.property).elim
   have hTeq : Subtype.val ⁻¹' S = S' := hmin.2 hTsub hTsep
   rintro _ ⟨w, hwS', rfl⟩
   rw [← hTeq] at hwS'
@@ -439,7 +444,7 @@ theorem IsMinimalSeparator.exists_superset_of_induce [Finite V] {X : Set V} {S' 
     ∃ S : Set V, Subtype.val '' S' ⊆ S ∧ G.IsMinimalSeparator S := by
   obtain ⟨u, v, huv⟩ := hmin
   obtain ⟨S, hsub, -, hSmin⟩ := huv.exists_superset_of_induce
-  exact ⟨S, hsub, u.1, v.1, hSmin⟩
+  exact ⟨S, hsub, u.val, v.val, hSmin⟩
 
 end FullComponentsAndLifting
 
@@ -589,16 +594,17 @@ theorem isInducedMinor_iff_exists_induce_quotientGraph {H : SimpleGraph W} {G : 
     let S : Set V := minorModelSupp B
     have huniq : ∀ {u₁ u₂ : W} {x : V}, x ∈ B u₁ → x ∈ B u₂ → u₁ = u₂ := fun hx₁ hx₂ ↦ by
       by_contra hne; exact Set.disjoint_left.mp (hB.disjoint hne) hx₁ hx₂
-    let ρ : S → W := fun x ↦ (mem_minorModelSupp_iff.mp x.2).choose
-    have hρ_mem : ∀ x : S, x.1 ∈ B (ρ x) := fun x ↦ (mem_minorModelSupp_iff.mp x.2).choose_spec
-    have hρ_eq : ∀ {x : S} {u : W}, x.1 ∈ B u → ρ x = u := fun hx ↦ huniq (hρ_mem _) hx
+    let ρ : S → W := fun x ↦ (mem_minorModelSupp_iff.mp x.property).choose
+    have hρ_mem : ∀ x : S, x.val ∈ B (ρ x) :=
+        fun x ↦ (mem_minorModelSupp_iff.mp x.property).choose_spec
+    have hρ_eq : ∀ {x : S} {u : W}, x.val ∈ B u → ρ x = u := fun hx ↦ huniq (hρ_mem _) hx
     let s : Setoid S := Setoid.ker ρ
     refine ⟨S, s, (isConnectedSetoid_iff _ _).mpr fun v ↦ ?_, ?_⟩
     · let u := ρ v
       let e : {x : S | s.r x v} ≃ B u :=
-        { toFun := fun z ↦ ⟨z.1.1, by have hz : ρ z.1 = u := z.2; exact hz ▸ hρ_mem z.1⟩
-          invFun := fun y ↦ ⟨⟨y.1, mem_minorModelSupp_iff.mpr ⟨u, y.2⟩⟩,
-            hρ_eq (x := ⟨y.1, mem_minorModelSupp_iff.mpr ⟨u, y.2⟩⟩) y.2⟩
+        { toFun := fun z ↦ ⟨z.val.val, (show ρ z.val = u from z.property) ▸ hρ_mem z.val⟩
+          invFun := fun y ↦ ⟨⟨y.val, mem_minorModelSupp_iff.mpr ⟨u, y.property⟩⟩,
+            hρ_eq (x := ⟨y.val, mem_minorModelSupp_iff.mpr ⟨u, y.property⟩⟩) y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       let φ : ((G.induce S).induce {x : S | s.r x v}) ≃g G.induce (B u) :=
@@ -619,9 +625,9 @@ theorem isInducedMinor_iff_exists_induce_quotientGraph {H : SimpleGraph W} {G : 
       constructor
       · rintro ⟨hne, x, y, hxy, hx, hy⟩
         have hu_ne : u₁ ≠ u₂ := fun h ↦ hne (congrArg β h)
-        have hxu₁ : x.1 ∈ B u₁ := ((Quotient.exact hx).trans (hρ_rep u₁)) ▸ hρ_mem x
-        have hyu₂ : y.1 ∈ B u₂ := ((Quotient.exact hy).trans (hρ_rep u₂)) ▸ hρ_mem y
-        exact (hB.adj_iff hu_ne).mpr ⟨x.1, hxu₁, y.1, hyu₂, hxy⟩
+        have hxu₁ : x.val ∈ B u₁ := ((Quotient.exact hx).trans (hρ_rep u₁)) ▸ hρ_mem x
+        have hyu₂ : y.val ∈ B u₂ := ((Quotient.exact hy).trans (hρ_rep u₂)) ▸ hρ_mem y
+        exact (hB.adj_iff hu_ne).mpr ⟨x.val, hxu₁, y.val, hyu₂, hxy⟩
       · intro huv
         obtain ⟨x, hx, y, hy, hxy⟩ := (hB.adj_iff huv.ne).mp huv
         refine ⟨β.injective.ne huv.ne,
@@ -655,27 +661,27 @@ private lemma exists_triad_in_minSep_of_k23_model [Finite V] {B : (Fin 2 ⊕ Fin
   obtain ⟨v₀, hv₀⟩ := hB.nonempty (.inl 1)
   let uX : X := ⟨u₀, mem_minorModelSupp_iff.mpr ⟨.inl 0, hu₀⟩⟩
   let vX : X := ⟨v₀, mem_minorModelSupp_iff.mpr ⟨.inl 1, hv₀⟩⟩
-  let S₀ : Set X := {z : X | ∃ j : Fin 3, z.1 ∈ B (.inr j)}
+  let S₀ : Set X := {z : X | ∃ j : Fin 3, z.val ∈ B (.inr j)}
   have hsep₀ : (G.induce X).IsVertexSep uX vX S₀ := by
     refine isVertexSep_iff.mpr ⟨fun ⟨j, hj⟩ ↦ Set.disjoint_left.mp
         (hB.disjoint (Sum.inl_ne_inr)) hu₀ hj,
       fun ⟨j, hj⟩ ↦ Set.disjoint_left.mp (hB.disjoint Sum.inl_ne_inr) hv₀ hj, fun p ↦ ?_⟩
     by_contra! hp
     have hstay : ∀ {a b : X} (q : (G.induce X).Walk a b),
-        a.1 ∈ B (.inl 0) → (∀ z ∈ q.support, z ∉ S₀) → b.1 ∈ B (.inl 0) := by
+        a.val ∈ B (.inl 0) → (∀ z ∈ q.support, z ∉ S₀) → b.val ∈ B (.inl 0) := by
       intro a b q
       induction q with
       | nil => intro ha _; exact ha
       | @cons x y z hxy q' ih =>
         intro hx hq
-        obtain ⟨w, hyw⟩ := mem_minorModelSupp_iff.mp y.2
-        have hy0 : y.1 ∈ B (.inl 0) := by
+        obtain ⟨w, hyw⟩ := mem_minorModelSupp_iff.mp y.property
+        have hy0 : y.val ∈ B (.inl 0) := by
           rcases w with i | j
           · fin_cases i
             · exact hyw
             · exfalso
               have hK : (completeBipartiteGraph (Fin 2) (Fin 3)).Adj (.inl 0) (.inl 1) :=
-                (hB.adj_iff (by decide)).mpr ⟨x.1, hx, y.1, hyw, hxy⟩
+                (hB.adj_iff (by decide)).mpr ⟨x.val, hx, y.val, hyw, hxy⟩
               simp at hK
           · exact (hq y (by simp) ⟨j, hyw⟩).elim
         exact ih hy0 fun w hw ↦ hq w (by simp [hw])
@@ -713,16 +719,16 @@ private lemma exists_triad_in_minSep_of_k23_model [Finite V] {B : (Fin 2 ⊕ Fin
       · exact mem_minorModelSupp_iff.mpr ⟨.inr j, hj⟩
       · exact mem_minorModelSupp_iff.mpr ⟨.inl 1, h1⟩
     obtain ⟨z, hz_sup, hzS'⟩ := hS'min.1.2.2 (p.induce X hpX)
-    have hz_p : z.1 ∈ p.support :=
+    have hz_p : z.val ∈ p.support :=
       mem_support_of_mem_support_induce (u := uX) (v := vX) hpX hz_sup
     obtain ⟨k, hzk⟩ := hS'S₀ hzS'
     have hkj : k = j := by
-      rcases hp_mem z.1 hz_p with hz0 | hzj | hz1
+      rcases hp_mem z.val hz_p with hz0 | hzj | hz1
       · exact (Set.disjoint_left.mp (hB.disjoint Sum.inl_ne_inr) hz0 hzk).elim
       · by_contra hne
         exact Set.disjoint_left.mp (hB.disjoint fun h ↦ hne (Sum.inr.inj h)) hzk hzj
       · exact (Set.disjoint_left.mp (hB.disjoint Sum.inl_ne_inr) hz1 hzk).elim
-    exact ⟨z.1, hkj ▸ hzk, hS'S ⟨z, hzS', rfl⟩⟩
+    exact ⟨z.val, hkj ▸ hzk, hS'S ⟨z, hzS', rfl⟩⟩
   let f : Fin 3 → V := fun j ↦ (hmeet j).choose
   have hfB : ∀ j : Fin 3, f j ∈ B (.inr j) := fun j ↦ (hmeet j).choose_spec.1
   have hfinj : Function.Injective f := fun j₁ j₂ heq ↦ by
@@ -750,7 +756,7 @@ private lemma isInducedMinor_k23_of_triad_in_minSep {S : Set V} (hS : G.IsMinima
   let B : (Fin 2 ⊕ Fin 3) → Set V
     | .inl 0 => C₁
     | .inl 1 => C₂
-    | .inr j => {(hequiv j).1}
+    | .inr j => {(hequiv j).val}
   refine ⟨B, ?_, ?_, ?_, ?_⟩
   · rintro (i | j)
     · fin_cases i <;> [exact hC₁.nonempty; exact hC₂.nonempty]
@@ -758,7 +764,7 @@ private lemma isInducedMinor_k23_of_triad_in_minSep {S : Set V} (hS : G.IsMinima
   · rintro (i | j)
     · fin_cases i <;> [exact hC₁.2.1; exact hC₂.2.1]
     · rw [connected_iff]
-      exact ⟨Preconnected.of_subsingleton, ⟨⟨(hequiv j).1, Set.mem_singleton _⟩⟩⟩
+      exact ⟨Preconnected.of_subsingleton, ⟨⟨(hequiv j).val, Set.mem_singleton _⟩⟩⟩
   · rintro (i | j) (k | l) hne
     · fin_cases i <;> fin_cases k
       · exact (hne rfl).elim
@@ -766,11 +772,11 @@ private lemma isInducedMinor_k23_of_triad_in_minSep {S : Set V} (hS : G.IsMinima
       · exact hdisj.symm
       · exact (hne rfl).elim
     · fin_cases i
-      · exact Set.disjoint_singleton_right.mpr fun hm ↦ hC₁.1 hm (htS (hequiv l).2)
-      · exact Set.disjoint_singleton_right.mpr fun hm ↦ hC₂.1 hm (htS (hequiv l).2)
+      · exact Set.disjoint_singleton_right.mpr fun hm ↦ hC₁.1 hm (htS (hequiv l).property)
+      · exact Set.disjoint_singleton_right.mpr fun hm ↦ hC₂.1 hm (htS (hequiv l).property)
     · fin_cases k
-      · exact Set.disjoint_singleton_left.mpr fun hm ↦ hC₁.1 hm (htS (hequiv j).2)
-      · exact Set.disjoint_singleton_left.mpr fun hm ↦ hC₂.1 hm (htS (hequiv j).2)
+      · exact Set.disjoint_singleton_left.mpr fun hm ↦ hC₁.1 hm (htS (hequiv j).property)
+      · exact Set.disjoint_singleton_left.mpr fun hm ↦ hC₂.1 hm (htS (hequiv j).property)
     · exact Set.disjoint_singleton.mpr fun heq ↦
         hne (congrArg Sum.inr (hequiv.injective (Subtype.ext heq)))
   · rintro (i | j) (k | l) hne
@@ -782,20 +788,20 @@ private lemma isInducedMinor_k23_of_triad_in_minSep {S : Set V} (hS : G.IsMinima
           (hC₂.2.2.1 hx ⟨hC₁.1 hy, fun h ↦ Set.disjoint_right.mp hdisj h hy⟩ hxy).elim⟩
       · exact (hne rfl).elim
     · fin_cases i
-      · obtain ⟨_, x, hx, hxz⟩ := hC₁.2.2.2 (htS (hequiv l).2)
-        exact ⟨fun _ ↦ ⟨x, hx, (hequiv l).1, Set.mem_singleton _, hxz⟩, fun _ ↦ by simp⟩
-      · obtain ⟨_, x, hx, hxz⟩ := hC₂.2.2.2 (htS (hequiv l).2)
-        exact ⟨fun _ ↦ ⟨x, hx, (hequiv l).1, Set.mem_singleton _, hxz⟩, fun _ ↦ by simp⟩
+      · obtain ⟨_, x, hx, hxz⟩ := hC₁.2.2.2 (htS (hequiv l).property)
+        exact ⟨fun _ ↦ ⟨x, hx, (hequiv l).val, Set.mem_singleton _, hxz⟩, fun _ ↦ by simp⟩
+      · obtain ⟨_, x, hx, hxz⟩ := hC₂.2.2.2 (htS (hequiv l).property)
+        exact ⟨fun _ ↦ ⟨x, hx, (hequiv l).val, Set.mem_singleton _, hxz⟩, fun _ ↦ by simp⟩
     · fin_cases k
-      · obtain ⟨_, x, hx, hxz⟩ := hC₁.2.2.2 (htS (hequiv j).2)
-        exact ⟨fun _ ↦ ⟨(hequiv j).1, Set.mem_singleton _, x, hx, hxz.symm⟩, fun _ ↦ by simp⟩
-      · obtain ⟨_, x, hx, hxz⟩ := hC₂.2.2.2 (htS (hequiv j).2)
-        exact ⟨fun _ ↦ ⟨(hequiv j).1, Set.mem_singleton _, x, hx, hxz.symm⟩, fun _ ↦ by simp⟩
+      · obtain ⟨_, x, hx, hxz⟩ := hC₁.2.2.2 (htS (hequiv j).property)
+        exact ⟨fun _ ↦ ⟨(hequiv j).val, Set.mem_singleton _, x, hx, hxz.symm⟩, fun _ ↦ by simp⟩
+      · obtain ⟨_, x, hx, hxz⟩ := hC₂.2.2.2 (htS (hequiv j).property)
+        exact ⟨fun _ ↦ ⟨(hequiv j).val, Set.mem_singleton _, x, hx, hxz.symm⟩, fun _ ↦ by simp⟩
     · refine ⟨fun h ↦ by simp at h, fun ⟨x, hx, y, hy, hxy⟩ ↦ ?_⟩
       rw [Set.mem_singleton_iff] at hx hy; subst hx; subst hy
-      have hne' : (hequiv j).1 ≠ (hequiv l).1 := fun h ↦
+      have hne' : (hequiv j).val ≠ (hequiv l).val := fun h ↦
         hne (congrArg Sum.inr (hequiv.injective (Subtype.ext h)))
-      exact (ht.isIndepSet (hequiv j).2 (hequiv l).2 hne' hxy).elim
+      exact (ht.isIndepSet (hequiv j).property (hequiv l).property hne' hxy).elim
 
 /-- Every minimal separator of a finite simple graph `G` is triad-free (contains no independent set
 of size `3`) if and only if `G` is $K_{2,3}$-induced-minor-free (Dallard–Milanič–Štorgel). -/
@@ -818,7 +824,7 @@ theorem forall_isMinimalSeparator_indepNum_le_two_iff_isInducedMinorFree_k23 [Fi
   rw [← forall_isMinimalSeparator_not_exists_triad_iff_isInducedMinorFree_k23]
   refine forall_congr' fun S ↦ imp_congr_right fun _ ↦ ⟨fun hle t ht htS ↦ ?_, fun hnotriad ↦ ?_⟩
   · let emb : {x // x ∈ t} ↪ S :=
-      ⟨fun x ↦ ⟨x.1, htS x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : S → V) h)⟩
+      ⟨fun x ↦ ⟨x.val, htS x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : S → V) h)⟩
     let tS : Finset S := t.attach.map emb
     have htS_indep : (G.induce S).IsIndepSet (tS : Set S) := by
       intro x hx y hy hxy hadj
@@ -841,7 +847,7 @@ theorem forall_isMinimalSeparator_indepNum_le_two_iff_isInducedMinorFree_k23 [Fi
       exact hs.isIndepSet (hs₃_sub ha) (hs₃_sub hb) (fun h ↦ hxy (congrArg Subtype.val h)) hadj
     have ht_sub : (t : Set V) ⊆ S := by
       rintro x hx; simp only [t, Finset.coe_map, Set.mem_image, Finset.mem_coe] at hx
-      obtain ⟨a, -, rfl⟩ := hx; exact a.2
+      obtain ⟨a, -, rfl⟩ := hx; exact a.property
     exact hnotriad t ⟨ht_indep, by simpa [t] using hs₃_card⟩ ht_sub
 
 end K23Characterization

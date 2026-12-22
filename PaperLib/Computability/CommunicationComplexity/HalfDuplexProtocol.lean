@@ -28,6 +28,12 @@ local-to-global equivalence for total functions:
    `localHonestHalfDuplexComplexity_eq_honestHalfDuplexComplexity_total`.
 4. **Benchmarks and separation witnesses**: constants (`0`), two-value lower bounds (`≥ 1`), and
    a concrete 1-round half-duplex witness exhibiting spent, normal, and simultaneous-send behavior.
+
+## References
+
+* Mikhail Dektiarev, Nikolay Vereshchagin, *Half-duplex communication complexity with adversary
+  can be less than the classical communication complexity*, arXiv:2405.16881 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,7 +219,7 @@ def HalfDuplexTree.pi {X Λ : ℕ → Type*} :
     ((T 0).restrict (fun x ↦ x 0)).bind fun a₀ ↦
       (@HalfDuplexTree.pi (fun k ↦ X (k + 1)) (fun k ↦ Λ (k + 1)) n
           (fun i ↦ T i.succ)).restrict (fun x i ↦ x i.succ)
-        |>.mapLeaves (Fin.cons (α := fun i : Fin (n + 1) ↦ Λ i.1) a₀)
+        |>.mapLeaves (Fin.cons (α := fun i : Fin (n + 1) ↦ Λ i.val) a₀)
 
 lemma HalfDuplexTree.depth_pi_le {X Λ : ℕ → Type*} :
     ∀ {n : ℕ} (T : ∀ i : Fin n, HalfDuplexTree (X i) (Λ i)),
@@ -464,8 +470,8 @@ private lemma runPair_pi_step (Advs : Set (ℕ → Bool × Bool))
       (fun t ↦ adv (r₀ + t)) 0 _ _)) = _
     rw [hr₁]
     simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, and_true]
-    exact ⟨Fin.cons_self_tail (α := fun i : Fin (n + 1) ↦ ΛA i.1) a,
-      Fin.cons_self_tail (α := fun i : Fin (n + 1) ↦ ΛB i.1) b⟩
+    exact ⟨Fin.cons_self_tail (α := fun i : Fin (n + 1) ↦ ΛA i.val) a,
+      Fin.cons_self_tail (α := fun i : Fin (n + 1) ↦ ΛB i.val) b⟩
 
 private lemma runPair_pi_for_advs {X Y ΛA ΛB : ℕ → Type*} (Advs : Set (ℕ → Bool × Bool))
     (hShift : ∀ r adv, adv ∈ Advs → (fun t ↦ adv (r + t)) ∈ Advs)

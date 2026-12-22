@@ -80,6 +80,12 @@ regularization of the Moreau–Yosida envelope `TauCeti.moreauEnvelope` and prox
 * `Optimization.moreauCalculus_half_norm_sq_witness`,
   `Optimization.not_differentiableAt_moreauEnvelope_param_zero_half_norm_sq`,
   `Optimization.exists_nonconvex_moreauYosidaResolvent_pair`.
+
+## References
+
+* Mikhail Karapetyants, *A fast continuous time approach for non-smooth convex optimization
+  using Tikhonov regularization technique*, arXiv:2303.09980 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -726,7 +732,7 @@ theorem inner_sub_zero_sub_le_zero_of_isMinOn
   have hiInf : ‖(0 : H) - xStar‖ = ⨅ w : M, ‖(0 : H) - w‖ :=
     le_antisymm
       (le_ciInf fun w ↦ by
-        simpa only [dist_eq_norm] using Metric.dist_nearestPointProj_le hne w.2)
+        simpa only [dist_eq_norm] using Metric.dist_nearestPointProj_le hne w.property)
       (ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨xStar, hxStar_mem⟩ : M))
   rw [real_inner_comm]
   exact (norm_eq_iInf_iff_real_inner_le_zero hM_conv hxStar_mem).1 hiInf z hz

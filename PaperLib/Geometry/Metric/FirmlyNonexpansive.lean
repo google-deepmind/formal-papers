@@ -63,6 +63,11 @@ contractive resolvent interfaces over `Mathlib`, `TauCeti`, and `PaperLib`:
   `Metric.WHyperbolicSpace.IsJointlyFirmlyNonexpansive.isJointlyP2`,
   `Metric.WHyperbolicSpace.isJointlyFirmlyNonexpansive_ofNormedSpace_iff_inner`,
   `Metric.WHyperbolicSpace.isJointlyFirmlyNonexpansive_ofNormedSpace_iff_isJointlyP2`
+
+## References
+
+* Horaţiu Cheval, Laurenţiu Leuştean, *Linear rates of asymptotic regularity for Halpern-type
+  iterations*, arXiv:2303.05406 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,10 +321,11 @@ theorem IsP2.lipschitzWith_one [TauCeti.IsCATZeroSpace X] {T : X → X} (h : IsP
     LipschitzWith 1 T := by
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
   rw [NNReal.coe_one, one_mul]
-  have hres := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le x y (T x) (T y)
+  have hres := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le x y (T y) (T x)
+  rw [dist_comm (T x) x, dist_comm (T y) (T x)] at hres
   have hp2 := h (x := x) (y := y)
   have hsq : dist (T x) (T y) ^ 2 ≤ dist x y ^ 2 := by
-    nlinarith [sq_nonneg (dist x (T x) - dist y (T y))]
+    nlinarith [sq_nonneg (dist x y - dist (T x) (T y))]
   nlinarith [dist_nonneg (x := T x) (y := T y), dist_nonneg (x := x) (y := y)]
 
 /-- On a $\mathrm{CAT}(0)$ pseudometric space, every member `T n` of a jointly $(P_2)$ family is

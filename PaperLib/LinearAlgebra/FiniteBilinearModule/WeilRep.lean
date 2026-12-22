@@ -34,6 +34,11 @@ all odd-order nondegenerate modules).
   (`prodTensorEquiv`, `weilRep_prod_intertwine`).
 * `TauCeti.FiniteQuadraticModule.four_nsmul_gaussSign_eq_zero_of_odd`,
   `TauCeti.FiniteQuadraticModule.weilRepSL2Z`: descent to `SL(2, ℤ)` when `4 • A.gaussSign = 0`.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,8 +413,8 @@ theorem weilRep_comp_orthogonalAction (hA : A.IsNondegenerate) (g : orthogonalGr
 theorem weilRep_comp_isotropicInd (hA : A.IsNondegenerate) {H : AddSubgroup A}
     (hH : A.IsIsotropic H) (ξ : Mp2Z) :
     weilRep hA ξ ∘ₗ A.isotropicInd hH =
-      A.isotropicInd hH ∘ₗ weilRep (hA.isNondegenerate_orthogonalQuotient A hH) ξ := by
-  let hQ := hA.isNondegenerate_orthogonalQuotient A hH
+      A.isotropicInd hH ∘ₗ weilRep (hA.isNondegenerate_orthogonalQuotient hH) ξ := by
+  let hQ := hA.isNondegenerate_orthogonalQuotient hH
   have hsgn : (A.orthogonalQuotient H hH).gaussSign = A.gaussSign :=
     A.gaussSign_orthogonalQuotient hA hH
   have hclosed : ∀ η ∈ Subgroup.closure ({mpS, mpT} : Set Mp2Z),
@@ -435,9 +440,9 @@ theorem weilRep_comp_isotropicInd (hA : A.IsNondegenerate) {H : AddSubgroup A}
 theorem isotropicRes_comp_weilRep (hA : A.IsNondegenerate) {H : AddSubgroup A}
     (hH : A.IsIsotropic H) (ξ : Mp2Z) :
     A.isotropicRes hH ∘ₗ weilRep hA ξ =
-      weilRep (hA.isNondegenerate_orthogonalQuotient A hH) ξ ∘ₗ A.isotropicRes hH := by
+      weilRep (hA.isNondegenerate_orthogonalQuotient hH) ξ ∘ₗ A.isotropicRes hH := by
   let Q := A.orthogonalQuotient H hH
-  let hQ := hA.isNondegenerate_orthogonalQuotient A hH
+  let hQ := hA.isNondegenerate_orthogonalQuotient hH
   refine LinearMap.ext fun f ↦ eq_of_forall_weilInner_left_eq fun φ ↦ ?_
   calc Q.weilInner φ (A.isotropicRes hH (weilRep hA ξ f))
       = A.weilInner (A.isotropicInd hH φ) (weilRep hA ξ f) := (A.weilInner_isotropicInd hH _ _).symm
@@ -498,7 +503,8 @@ theorem weilRep_comp_isometryLinearEquiv {B : FiniteQuadraticModule} (hA : A.IsN
       · ext f y
         cases nonempty_fintype A
         cases nonempty_fintype B
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, weilRep_mpS, LinearMap.smul_apply,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, weilRep_mpS,
+            LinearMap.smul_apply,
           Pi.smul_apply, smul_eq_mul, hsgn, isometryLinearEquiv_apply]
         rw [B.weilS_def, A.weilS_def, LinearMap.smul_apply, LinearMap.smul_apply, Pi.smul_apply,
           Pi.smul_apply, smul_eq_mul, smul_eq_mul, weilFourier_apply_eq_sum,
@@ -588,7 +594,7 @@ theorem weilRep_prod_intertwine {B : FiniteQuadraticModule} (hA : A.IsNondegener
           ext ⟨a, b⟩
           cases nonempty_fintype A
           cases nonempty_fintype B
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul]
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul]
           rw [weilRep_mpS hAB, weilRep_mpS hA, weilRep_mpS hB, prodTensorEquiv_tmul,
             A.weilS_def, B.weilS_def, (A.prod B).weilS_def, LinearMap.smul_apply,
             LinearMap.smul_apply, LinearMap.smul_apply, Pi.smul_apply, Pi.smul_apply,
@@ -613,7 +619,7 @@ theorem weilRep_prod_intertwine {B : FiniteQuadraticModule} (hA : A.IsNondegener
         induction z using TensorProduct.inductionOn with
         | tmul f g =>
           ext ⟨a, b⟩
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul]
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul]
           rw [weilRep_mpT hAB, weilRep_mpT hA, weilRep_mpT hB, prodTensorEquiv_tmul,
             (A.prod B).weilT_apply, prodTensorEquiv_tmul, A.weilT_apply, B.weilT_apply,
             prod_quadratic, AddChar.map_add_eq_mul]

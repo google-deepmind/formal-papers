@@ -80,6 +80,9 @@ bounds:
   2013, DOI `10.56021/9781421407944`.
 - N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
   DOI `10.1137/1.9780898718027`.
+* Erin Carson, Ieva Daužickaitė, *A comparison of mixed precision iterative refinement
+  approaches for least-squares problems*, arXiv:2405.18363 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -714,10 +717,8 @@ private lemma toEuclideanLin_mul_apply_aux {m' n' p' : Type*} [Fintype n'] [Fint
 
 private lemma norm_toEuclideanLin_le_opNorm_aux {m' n' : Type*} [Fintype m'] [Fintype n']
     [DecidableEq n'] (M : Matrix m' n' ℝ) (v : EuclideanSpace ℝ n') :
-    ‖M.toEuclideanLin v‖ ≤ ‖M‖ * ‖v‖ := by
-  have h := M.l2_opNorm_mulVec v
-  have heq : (EuclideanSpace.equiv m' ℝ).symm (M *ᵥ v.ofLp) = M.toEuclideanLin v := rfl
-  rwa [heq] at h
+    ‖M.toEuclideanLin v‖ ≤ ‖M‖ * ‖v‖ :=
+  M.l2_opNorm_mulVec v.ofLp
 
 private lemma opNorm_transpose_eq {m' n' : Type*} [Fintype m'] [Fintype n'] [DecidableEq m']
     [DecidableEq n'] (M : Matrix m' n' ℝ) : ‖Mᵀ‖ = ‖M‖ := by

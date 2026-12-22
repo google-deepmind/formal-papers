@@ -96,7 +96,7 @@ theorem twoCocycleLHS_tmul {ι κ : Type*} (σ : K ⊗[R] K →ₗ[R] R) {x y : 
   rw [twoCocycleLHS_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearMap.rTensor_tmul, ← (rx.tmul ry).eq]
   simp only [Coalgebra.Repr.tmul_index, Coalgebra.Repr.tmul_left, Coalgebra.Repr.tmul_right,
-    TensorProduct.sum_tmul, map_sum, LinearEquiv.coe_coe, TensorProduct.assoc_tmul,
+    TensorProduct.sum_tmul, map_sum, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
     TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.mul'_apply,
     Finset.sum_product]
 
@@ -1220,7 +1220,7 @@ noncomputable instance instBialgebra : Bialgebra R (CocycleDeform σ) where
       Finset.sum_mul]
     simp only [Coalgebra.Repr.tmul_index, Coalgebra.Repr.tmul_left, Coalgebra.Repr.tmul_right,
       reprToDeform, Finset.sum_product, Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul,
-      TensorProduct.map_tmul, LinearEquiv.coe_coe, linearEquiv_symm_apply]; rfl
+      TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply]; rfl
 
 end Carrier
 
@@ -1374,7 +1374,7 @@ noncomputable def invCocycleBialgEquiv (σ : TwoCocycle R K) :
           (reprToDeform (σ := σ) (ℛ R ((ℛ R y.ofDeform).right j)))).convMul_apply]
         simp only [Coalgebra.Repr.tmul_index, Coalgebra.Repr.tmul_left, Coalgebra.Repr.tmul_right,
           Finset.sum_product, reprToDeform, LinearMap.comp_apply, Algebra.linearMap_apply,
-          LinearEquiv.coe_coe, linearEquiv_symm_apply, Finset.mul_sum,
+          LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply, Finset.mul_sum,
           TwoCocycle.invCocycle_inv_tmul, TwoCocycle.toLinearMap_apply, TwoCocycle.invCocycle_tmul]
         refine Finset.sum_congr rfl fun i' _ ↦ Finset.sum_congr rfl fun j' _ ↦ ext ?_
         rw [ofDeform_mul, ofDeform_mul, ofDeform_algebraMap, ofDeform_algebraMap,

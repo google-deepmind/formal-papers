@@ -25,8 +25,9 @@ following the e-detector framework of Shin, Ramdas, and Rinaldo:
   `isEDetector_sumEDetector` showing that summing a sequence of `m`-conditional e-processes yields
   an e-detector on any measure space.
 - **E-detector stopping times and ARL lower bounds**: `eDetectorStoppingTime M B`, its equivalence
-  to `MeasureTheory.hittingAfter M (Set.Ici B) 0`, stopping-time measurability, and the universal
-  ARL lower bound `ENNReal.ofReal B ≤ ∫⁻ ω, ENat.toENNReal (eDetectorStoppingTime M B ω) ∂P`
+  to `fun ω ↦ Function.hittingAfter (M · ω) (Set.Ici B) 0`, stopping-time measurability, and the
+  universal ARL lower bound
+  `ENNReal.ofReal B ≤ ∫⁻ ω, ENat.toENNReal (eDetectorStoppingTime M B ω) ∂P`
   (along with real-valued and stochastic-dominance corollaries).
 - **Non-vacuity and sharpness witnesses**: an infinite-horizon Bernoulli witness on `ℕ → Bool`
   attaining exact finite ARL equality `2 = 1 / (1 / 2)` for a sum-of-conditional-e-processes
@@ -55,6 +56,11 @@ following the e-detector framework of Shin, Ramdas, and Rinaldo:
   `ProbabilityTheory.IsEDetector.ofReal_le_lintegral_of_le`.
 - `ProbabilityTheory.exists_nontrivial_eDetector_exact_arl`,
   `ProbabilityTheory.exists_nontrivial_sumEDetector_sharpness`.
+
+## References
+
+* Shubhanshu Shekhar, Aaditya Ramdas, *Reducing sequential change detection to sequential
+  estimation*, arXiv:2309.09111 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,13 +169,14 @@ e-process `E` and any `ℱ m`-measurable event `A`,
 theorem IsConditionalEProcess.measure_inter_exists_ge_le (h : IsConditionalEProcess E ℱ P m)
     {c : ℝ} (hc : 0 < c) {A : Set Ω} (hA : MeasurableSet[ℱ m] A) :
     P (A ∩ {ω | ∃ n : ℕ, m < n ∧ c ≤ E n ω}) ≤ ENNReal.ofReal (1 / c) * P A := by
-  let τ : Ω → WithTop ℕ := hittingAfter E (Set.Ici c) (m + 1)
+  let τ : Ω → WithTop ℕ := fun ω ↦ Function.hittingAfter (E · ω) (Set.Ici c) (m + 1)
   have hτ : IsStoppingTime ℱ τ :=
     h.stronglyAdapted.adapted.isStoppingTime_hittingAfter measurableSet_Ici
   have hset : {ω | ∃ n : ℕ, m < n ∧ c ≤ E n ω} = {ω | τ ω ≠ ⊤} := by
     ext ω
-    simp only [τ, mem_ofPred_eq, ne_eq, hittingAfter_eq_top_iff, not_forall, mem_Ici,
-      Nat.succ_le_iff, not_not, exists_prop]
+    simp only [τ, mem_ofPred_eq, ne_eq, Function.hittingAfter_eq_top_iff, mem_Ici, Nat.succ_le_iff]
+    push Not
+    rfl
   have hmeas_ne : MeasurableSet {ω | τ ω ≠ ⊤} := hτ.measurableSet_eq_top.compl
   have hmul_le : ENNReal.ofReal c * P (A ∩ {ω | τ ω ≠ ⊤}) ≤ P A := by
     calc ENNReal.ofReal c * P (A ∩ {ω | τ ω ≠ ⊤})
@@ -182,7 +189,7 @@ theorem IsConditionalEProcess.measure_inter_exists_ge_le (h : IsConditionalEProc
           · simp [htop]
           · have hmem : ω ∈ {x | τ x ≠ ⊤} := htop
             rw [Set.indicator_of_mem hmem, Set.indicator_of_mem hmem]
-            exact ENNReal.ofReal_le_ofReal (hittingAfter_mem_set_of_ne_top htop)
+            exact ENNReal.ofReal_le_ofReal (Function.hittingAfter_mem_of_ne_top htop)
       _ ≤ P A := h.setLIntegral_stoppedValue_le hτ hA
   rw [hset]
   calc P (A ∩ {ω | τ ω ≠ ⊤})
@@ -762,12 +769,13 @@ lemma eDetectorStoppingTime_def (M : ℕ → Ω → ℝ) (B : ℝ) (ω : Ω) :
       sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | B ≤ M n ω}) :=
   rfl
 
-/-- `eDetectorStoppingTime M B` coincides with `MeasureTheory.hittingAfter M (Set.Ici B) 0`. -/
+/-- `eDetectorStoppingTime M B` coincides with
+`fun ω ↦ Function.hittingAfter (M · ω) (Set.Ici B) 0`. -/
 theorem eDetectorStoppingTime_eq_hittingAfter (M : ℕ → Ω → ℝ) (B : ℝ) :
-    eDetectorStoppingTime M B = hittingAfter M (Set.Ici B) 0 := by
+    eDetectorStoppingTime M B = fun ω ↦ Function.hittingAfter (M · ω) (Set.Ici B) 0 := by
   ext ω
   classical
-  rw [eDetectorStoppingTime_def, hittingAfter_def]
+  rw [eDetectorStoppingTime_def, Function.hittingAfter_def]
   simp only [Nat.zero_le, true_and, mem_Ici]
   split_ifs with h
   · refine le_antisymm (natCast_eq_some _ ▸
@@ -781,13 +789,13 @@ theorem eDetectorStoppingTime_eq_hittingAfter (M : ℕ → Ω → ℝ) (B : ℝ)
 /-- `eDetectorStoppingTime M B ω ≤ n` iff `M` reaches threshold `B` at some time `k ≤ n`. -/
 theorem eDetectorStoppingTime_le_iff {M : ℕ → Ω → ℝ} {B : ℝ} {n : ℕ} {ω : Ω} :
     eDetectorStoppingTime M B ω ≤ (n : WithTop ℕ) ↔ ∃ k ≤ n, B ≤ M k ω := by
-  rw [eDetectorStoppingTime_eq_hittingAfter, natCast_eq_some, hittingAfter_le_iff]
+  rw [eDetectorStoppingTime_eq_hittingAfter, natCast_eq_some, Function.hittingAfter_le_iff]
   simp
 
 /-- `eDetectorStoppingTime M B ω = ⊤` iff `M n ω < B` for all `n : ℕ`. -/
 theorem eDetectorStoppingTime_eq_top_iff {M : ℕ → Ω → ℝ} {B : ℝ} {ω : Ω} :
     eDetectorStoppingTime M B ω = ⊤ ↔ ∀ n : ℕ, M n ω < B := by
-  rw [eDetectorStoppingTime_eq_hittingAfter, hittingAfter_eq_top_iff]
+  rw [eDetectorStoppingTime_eq_hittingAfter, Function.hittingAfter_eq_top_iff]
   simp
 
 /-- `eDetectorStoppingTime M B` is an `ℱ`-stopping time whenever `M` is strongly `ℱ`-adapted. -/
@@ -802,13 +810,13 @@ theorem stoppedValue_ge_of_ne_top {M : ℕ → Ω → ℝ} {B : ℝ} {ω : Ω}
     (hne : eDetectorStoppingTime M B ω ≠ ⊤) :
     B ≤ stoppedValue M (eDetectorStoppingTime M B) ω := by
   rw [eDetectorStoppingTime_eq_hittingAfter] at hne ⊢
-  exact hittingAfter_mem_set_of_ne_top hne
+  exact Function.hittingAfter_mem_of_ne_top hne
 
 /-- Strictly before `eDetectorStoppingTime M B ω`, the detector stays strictly below `B`. -/
 theorem lt_of_lt_eDetectorStoppingTime {M : ℕ → Ω → ℝ} {B : ℝ} {k : ℕ} {ω : Ω}
     (hk : (k : WithTop ℕ) < eDetectorStoppingTime M B ω) : M k ω < B := by
   rw [eDetectorStoppingTime_eq_hittingAfter, natCast_eq_some] at hk
-  exact not_le.mp (notMem_of_lt_hittingAfter hk (Nat.zero_le k))
+  exact not_le.mp (Function.notMem_of_lt_hittingAfter (Nat.zero_le k) hk)
 
 /-- If `M 0 ω < B`, then `1 ≤ eDetectorStoppingTime M B ω`. -/
 theorem one_le_eDetectorStoppingTime_of_zero_lt {M : ℕ → Ω → ℝ} {B : ℝ} {ω : Ω}

@@ -2,33 +2,27 @@ module
 
 public import PaperLib.Probability.CentralLimitTheorem.MartingaleLindeberg
 
-import Mathlib.Probability.Martingale.OptionalStopping
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.Martingale.MaximalInequality.Lp
 
 /-!
 # Random-Index Weak Convergence for Square-Integrable and Predictable-QV Martingales
 
-This module develops Doob's `L²` maximal tail inequality, orthogonality of martingale increments,
-random-index weak convergence for square-integrable martingales, and predictable-quadratic-variation
-random-index weak convergence without global `L²` integrability:
+This module develops random-index weak convergence for square-integrable martingales and
+predictable-quadratic-variation random-index weak convergence without global `L²` integrability,
+built over `TauCeti`'s martingale `L²` increment orthogonality and Doob `L^p` maximal inequalities:
 
-1. **Submartingale square, orthogonality, and Doob's `L²` maximal inequality**:
-   square-submartingale reduction, `L²` increment orthogonality, and Doob's `L²` maximal tail
-   bound on discrete martingales.
-2. **Random-index weak convergence for square-integrable martingales**
+1. **Random-index weak convergence for square-integrable martingales**
    (Anscombe / Andral–Douc–Marival–Robert): transfers `M n / √n → Z` (for an arbitrary real limit
    random variable `Z`) across random indices `τ n / a n → lam > 0` in probability under linear
    second-moment growth `(∫ (M n)² ∂P) / n → σ_sq`.
-3. **Predictable-quadratic-variation random-index martingale weak convergence**: replaces global
+2. **Predictable-quadratic-variation random-index martingale weak convergence**: replaces global
    `L²(P)` integrability of `M_n` with `ProbabilityTheory.IsLocallySqIntegrableMartingaleDiff` and
    predictable cumulative-variance stopping on short windows around `⌊a n * lam⌋₊`.
 
 ## Main declarations
 
-* `ProbabilityTheory.submartingale_sq_of_martingale`,
-  `ProbabilityTheory.integral_sub_sq_eq_of_martingale`,
-  `ProbabilityTheory.measureReal_exists_le_abs_ge_le_of_martingale`: submartingale square, increment
-  orthogonality, and Doob's `L²` maximal inequality.
 * `ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_martingale_comp_randomIndex_of_tendsto`,
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_martingale_comp_randomIndex`,
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_randomIndex_mul_martingale_of_tendsto`,
@@ -43,6 +37,11 @@ random-index weak convergence without global `L²` integrability:
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_randomIndex_mul_stopped_martingaleDiff`:
   locally square-integrable martingale differences and predictable-quadratic-variation random-index
   weak convergence without global `𝔼[M_n²] < ∞`.
+
+## References
+
+* Charly Andral, Randal Douc, Hugo Marival, Christian P. Robert, *The Importance Markov Chain*,
+  arXiv:2207.08271 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,96 +312,35 @@ private lemma eventually_natFloor_window_bounds {b : ℕ → ℝ} (hb : Tendsto 
     Nat.cast_le (α := ℝ).mp (by linarith : (M₁ : ℝ) ≤ ((k - r : ℕ) : ℝ)), hm₀_pos,
     by exact_mod_cast (show 0 < k - r + 2 * r by omega)⟩
 
-end Helpers
-
-/-! ### Square-Integrable Martingale Orthogonality and Doob's `L²` Maximal Tail Inequality -/
-
-section DoobL2Maximal
-
-private lemma condExp_martingale_sub_sq_ae_eq {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsFiniteMeasure P] [Preorder ι] {ℱ : Filtration ι mΩ} {M : ι → Ω → ℝ}
-    (hM : Martingale M ℱ P) {i j : ι} (hij : i ≤ j) (hi : MemLp (M i) 2 P)
-    (hj : MemLp (M j) 2 P) :
-    P[fun ω ↦ (M j ω - M i ω) ^ 2 | ℱ i] =ᵐ[P]
-      fun ω ↦ P[fun ω' ↦ (M j ω') ^ 2 | ℱ i] ω - (M i ω) ^ 2 := by
-  have hi_sq : Integrable (fun ω ↦ (M i ω) ^ 2) P := hi.integrable_sq
-  have hj_sq : Integrable (fun ω ↦ (M j ω) ^ 2) P := hj.integrable_sq
-  have hprod : Integrable (fun ω ↦ M i ω * M j ω) P := hi.integrable_mul hj
-  have hpull : P[fun ω ↦ M i ω * M j ω | ℱ i] =ᵐ[P] fun ω ↦ (M i ω) ^ 2 :=
-    (condExp_mul_of_stronglyMeasurable_left (hM.stronglyMeasurable i) hprod
-      (hM.integrable j)).trans ((hM.condExp_ae_eq hij).mono fun ω hω ↦ by simp [hω, sq])
-  have hself : P[fun ω ↦ (M i ω) ^ 2 | ℱ i] = fun ω ↦ (M i ω) ^ 2 :=
-    condExp_of_stronglyMeasurable (ℱ.le i) ((hM.stronglyMeasurable i).pow 2) hi_sq
-  have hexpand : (fun ω ↦ (M j ω - M i ω) ^ 2) =
-      ((fun ω ↦ (M j ω) ^ 2) - (2 : ℝ) • fun ω ↦ M i ω * M j ω) + fun ω ↦ (M i ω) ^ 2 := by
-    ext ω; simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring
-  rw [hexpand]
-  filter_upwards [condExp_add (hj_sq.sub (hprod.smul (2 : ℝ))) hi_sq (ℱ i),
-    condExp_sub hj_sq (hprod.smul (2 : ℝ)) (ℱ i),
-    condExp_smul (μ := P) (2 : ℝ) (fun ω ↦ M i ω * M j ω) (ℱ i), hpull] with ω ha hs hsm hp
-  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at ha hs hsm hp
-  rw [ha, hs, hsm, hp, hself]; ring
-
-/-- The point-wise square `n ↦ (M n)²` of a real square-integrable martingale on a finite measure
-space is a submartingale with respect to the same filtration. -/
-theorem submartingale_sq_of_martingale {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsFiniteMeasure P] [Preorder ι] {ℱ : Filtration ι mΩ} {M : ι → Ω → ℝ}
-    (hM : Martingale M ℱ P) (hLp : ∀ i, MemLp (M i) 2 P) :
-    Submartingale (fun i ω ↦ (M i ω) ^ 2) ℱ P := by
-  refine ⟨fun i ↦ (hM.stronglyMeasurable i).pow 2, fun i j hij ↦ ?_, fun i ↦ (hLp i).integrable_sq⟩
-  filter_upwards [condExp_martingale_sub_sq_ae_eq hM hij (hLp i) (hLp j),
-    condExp_nonneg (μ := P) (m := ℱ i)
-      (.of_forall fun ω ↦ sq_nonneg (M j ω - M i ω))] with ω h1 h2
-  linarith [show 0 ≤ P[fun ω' ↦ (M j ω' - M i ω') ^ 2 | ℱ i] ω from h2]
-
-/-- **Square-integrable martingale increment orthogonality**: for `i ≤ j`,
-`∫ ω, (M j ω - M i ω) ^ 2 ∂P = ∫ ω, (M j ω) ^ 2 ∂P - ∫ ω, (M i ω) ^ 2 ∂P`. -/
-theorem integral_sub_sq_eq_of_martingale {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsFiniteMeasure P] [Preorder ι] {ℱ : Filtration ι mΩ} {M : ι → Ω → ℝ}
-    (hM : Martingale M ℱ P) {i j : ι} (hij : i ≤ j) (hi : MemLp (M i) 2 P)
-    (hj : MemLp (M j) 2 P) :
-    ∫ ω, (M j ω - M i ω) ^ 2 ∂P = ∫ ω, (M j ω) ^ 2 ∂P - ∫ ω, (M i ω) ^ 2 ∂P := by
-  rw [← integral_condExp (ℱ.le i),
-    integral_congr_ae (condExp_martingale_sub_sq_ae_eq hM hij hi hj),
-    integral_sub integrable_condExp hi.integrable_sq, integral_condExp (ℱ.le i)]
-
-/-- **Doob's `L²` maximal tail inequality** for real martingales indexed by `ℕ`: on a finite
-measure space `P`, if `M` is an `ℱ`-martingale with `M k ∈ L²(P)` for all `k ≤ N` and `ε > 0`, then
-`P.real {ω | ∃ k ≤ N, ε ≤ |M k ω|} ≤ ε⁻¹ ^ 2 * ∫ ω, (M N ω) ^ 2 ∂P`. -/
-theorem measureReal_exists_le_abs_ge_le_of_martingale {Ω : Type*} {mΩ : MeasurableSpace Ω}
+private lemma measureReal_exists_le_abs_ge_le_of_martingale {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsFiniteMeasure P] {ℱ : Filtration ℕ mΩ} {M : ℕ → Ω → ℝ}
-    (hM : Martingale M ℱ P) (N : ℕ) (hLp : ∀ k ≤ N, MemLp (M k) 2 P) {ε : ℝ} (hε : 0 < ε) :
+    (hM : Martingale M ℱ P) (N : ℕ) (hLp : MemLp (M N) 2 P) {ε : ℝ} (hε : 0 < ε) :
     P.real {ω | ∃ k ≤ N, ε ≤ |M k ω|} ≤ ε⁻¹ ^ 2 * ∫ ω, (M N ω) ^ 2 ∂P := by
-  let M_fr : ℕ → Ω → ℝ := fun k ↦ M (min N k)
-  have hM_fr : Martingale M_fr ℱ P := hM.const_min N
-  have hsub : Submartingale (fun k ω ↦ (M_fr k ω) ^ 2) ℱ P :=
-    submartingale_sq_of_martingale hM_fr fun k ↦ hLp (min N k) (min_le_left N k)
-  let ε2 : ℝ≥0 := ⟨ε ^ 2, sq_nonneg ε⟩
-  have hmax := maximal_ineq hsub (fun _ _ ↦ sq_nonneg _) (ε := ε2) N
-  have hset : {ω | ∃ k ≤ N, ε ≤ |M k ω|} =
-      {ω | (ε2 : ℝ) ≤ (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one
-        fun k ↦ (M_fr k ω) ^ 2} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Finset.le_sup'_iff, Finset.mem_range, Nat.lt_succ_iff]
-    refine exists_congr fun k ↦ and_congr_right fun hk ↦ ?_
-    dsimp [M_fr, ε2]; rw [min_eq_right hk, ← sq_abs (M k ω)]
-    exact ⟨fun h ↦ pow_le_pow_left₀ hε.le h 2,
-      fun h ↦ le_of_pow_le_pow_left₀ (by decide) (abs_nonneg _) h⟩
-  have hint_le : (∫ ω in {ω | (ε2 : ℝ) ≤ (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one
-      fun k ↦ (M_fr k ω) ^ 2}, (M_fr N ω) ^ 2 ∂P) ≤ ∫ ω, (M N ω) ^ 2 ∂P := by
-    rw [show M_fr N = M N by simp [M_fr]]
-    exact setIntegral_le_integral (hLp N le_rfl).integrable_sq (.of_forall fun _ ↦ sq_nonneg _)
-  have hbound : (ε2 : ℝ≥0∞) * P {ω | ∃ k ≤ N, ε ≤ |M k ω|} ≤
+  let ε₀ : ℝ≥0 := ⟨ε, hε.le⟩
+  have hmax := hM.submartingale_norm.rpow_mul_measure_exists_mem_le_le_setIntegral
+    ε₀ (F := Finset.Iic N) (T := N) (fun _ ht ↦ Finset.mem_Iic.mp ht)
+    (.of_forall fun _ ↦ norm_nonneg _) (p := 2) (by norm_num)
+    (by simpa [ENNReal.ofReal_ofNat] using hLp.norm)
+  have hset : {ω | ∃ k ∈ Finset.Iic N, (ε₀ : ℝ) ≤ ‖M k ω‖} =
+      {ω | ∃ k ≤ N, ε ≤ |M k ω|} := by
+    ext ω; simp only [Set.mem_ofPred_eq, Finset.mem_Iic, Real.norm_eq_abs]; rfl
+  have hsq : ∀ ω, ‖M N ω‖ ^ (2 : ℝ) = (M N ω) ^ 2 := fun ω ↦ by
+    rw [Real.norm_eq_abs, Real.rpow_two, sq_abs]
+  simp_rw [hset, hsq] at hmax
+  have hint_le :
+      (∫ ω in {ω | ∃ k ≤ N, ε ≤ |M k ω|}, (M N ω) ^ 2 ∂P) ≤ ∫ ω, (M N ω) ^ 2 ∂P :=
+    setIntegral_le_integral hLp.integrable_sq (.of_forall fun _ ↦ sq_nonneg _)
+  have hbound : (ε₀ : ℝ≥0∞) ^ (2 : ℝ) * P {ω | ∃ k ≤ N, ε ≤ |M k ω|} ≤
       ENNReal.ofReal (∫ ω, (M N ω) ^ 2 ∂P) :=
-    hset ▸ hmax.trans (ENNReal.ofReal_le_ofReal hint_le)
+    hmax.trans (ENNReal.ofReal_le_ofReal hint_le)
   have htoReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hbound
-  rw [ENNReal.toReal_mul, ENNReal.coe_toReal,
+  rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal, Real.rpow_two,
     ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _)] at htoReal
   change ε ^ 2 * P.real {ω | ∃ k ≤ N, ε ≤ |M k ω|} ≤ ∫ ω, (M N ω) ^ 2 ∂P at htoReal
   rw [inv_pow]
   exact (le_inv_mul_iff₀ (sq_pos_of_pos hε)).mpr htoReal
 
-end DoobL2Maximal
+end Helpers
 
 /-! ### Random-Index Weak Convergence for Square-Integrable Martingales -/
 
@@ -444,24 +382,20 @@ private lemma tendsto_measureReal_stopped_martingale_natFloor_diff
   obtain ⟨hbn_pos, hkn_pos, hkn_gt_δ, hr_le_kn, hm₀_ge_M₁, hm₀_pos, hm₂_pos⟩ := hwin
   let r : ℕ := ⌊δ * (k n : ℝ)⌋₊
   let m₀ : ℕ := k n - r
-  let 𝒢 : Filtration ℕ mΩ :=
-    ⟨fun u ↦ ℱ (m₀ + u), fun _ _ huv ↦ ℱ.mono (Nat.add_le_add_left huv m₀),
-      fun u ↦ ℱ.le (m₀ + u)⟩
+  let hshift : Monotone (fun u ↦ m₀ + u) := fun _ _ huv ↦ Nat.add_le_add_left huv m₀
+  let 𝒢 : Filtration ℕ mΩ := ℱ.comp hshift
   let Y : ℕ → Ω → ℝ := fun u ↦ M (m₀ + u) - M m₀
-  have hY_mg : Martingale Y 𝒢 P := by
-    refine ⟨fun u ↦ (hM.stronglyMeasurable (m₀ + u)).sub
-      ((hM.stronglyMeasurable m₀).mono (ℱ.mono (Nat.le_add_right m₀ u))), fun u v huv ↦ ?_⟩
-    have hm₀_sm : StronglyMeasurable[𝒢 u] (M m₀) :=
-      (hM.stronglyMeasurable m₀).mono (ℱ.mono (Nat.le_add_right m₀ u))
-    filter_upwards [condExp_sub (hM.integrable (m₀ + v)) (hM.integrable m₀) (𝒢 u),
-      hM.condExp_ae_eq (Nat.add_le_add_left huv m₀)] with ω hs hc
-    rw [condExp_of_stronglyMeasurable (𝒢.le u) hm₀_sm (hM.integrable m₀)] at hs
-    simp only [Y, Pi.sub_apply] at hs ⊢; exact hs.trans (congrArg (· - M m₀ ω) hc)
+  have hY_mg : Martingale Y 𝒢 P :=
+    (hM.comp hshift).sub (martingale_const_fun 𝒢 P
+      (by simpa [𝒢] using hM.stronglyMeasurable m₀) (hM.integrable m₀))
   have hdoob : P.real {ω | ∃ u ≤ 2 * r, (ε / 2) * √(k n : ℝ) ≤ |Y u ω|} ≤ η / 4 := by
     have h1 := measureReal_exists_le_abs_ge_le_of_martingale hY_mg (2 * r)
-      (fun u _ ↦ (hLp (m₀ + u)).sub (hLp m₀)) (ε := (ε / 2) * √(k n : ℝ)) (by positivity)
-    have horth := integral_sub_sq_eq_of_martingale hM (Nat.le_add_right m₀ (2 * r)) (hLp m₀)
-      (hLp (m₀ + 2 * r))
+      ((hLp (m₀ + 2 * r)).sub (hLp m₀)) (ε := (ε / 2) * √(k n : ℝ)) (by positivity)
+    have horth : ∫ ω, (M (m₀ + 2 * r) ω - M m₀ ω) ^ 2 ∂P =
+        ∫ ω, (M (m₀ + 2 * r) ω) ^ 2 ∂P - ∫ ω, (M m₀ ω) ^ 2 ∂P := by
+      simpa only [Measure.restrict_univ,
+        integral_sub (hLp (m₀ + 2 * r)).integrable_sq (hLp m₀).integrable_sq] using
+        hM.setIntegral_sub_sq (Nat.le_add_right m₀ (2 * r)) (hLp (m₀ + 2 * r)) MeasurableSet.univ
     have hD0 : ∫ ω, (M m₀ ω) ^ 2 ∂P = (m₀ : ℝ) * D m₀ := by
       dsimp only [D]; rw [mul_div_cancel₀ _ hm₀_pos.ne']
     have hD2 : ∫ ω, (M (m₀ + 2 * r) ω) ^ 2 ∂P = ((m₀ + 2 * r : ℕ) : ℝ) * D (m₀ + 2 * r) := by
@@ -747,28 +681,16 @@ theorem IsLocallySqIntegrableMartingaleDiff.measureReal_exists_le_abs_sum_ge_le
       simpa only [Nat.add_assoc] using hdv.stronglyMeasurable_diff (m₀ + u)
     exact hd_sm.indicator ((ℱ.mono (by omega : m₀ + u ≤ m₀ + (u + 1))) _ (hG_meas u))
   let W : ℕ → Ω → ℝ := fun i ω ↦ ∑ u ∈ Finset.range i, ξ u ω
-  have hW_mem (i : ℕ) : MemLp (W i) 2 P := memLp_finsetSum _ fun u _ ↦ hξ_mem u
-  have hW_sub (i : ℕ) : W (i + 1) - W i = ξ i := by ext ω; simp [W, Finset.sum_range_succ]
   have hW_mg : Martingale W 𝒢 P :=
-    martingale_of_condExp_sub_eq_zero_nat
-      (fun i ↦ Finset.stronglyMeasurable_fun_sum _ fun u hu ↦
-        (hξ_sm u).mono (𝒢.mono (Nat.succ_le_of_lt (Finset.mem_range.mp hu))))
-      (fun i ↦ (hW_mem i).integrable one_le_two) fun i ↦ hW_sub i ▸ hξ_cond i
-  have hW_int_sq (i : ℕ) : ∫ ω, (W i ω) ^ 2 ∂P =
-      ∑ u ∈ Finset.range i, ∫ ω, (G u).indicator (v (m₀ + u)) ω ∂P := by
-    induction i with
-    | zero => simp [W]
-    | succ i ih =>
-      have horth := integral_sub_sq_eq_of_martingale hW_mg (Nat.le_succ i)
-        (hW_mem i) (hW_mem (i + 1))
-      have hstep : ∫ ω, (W (i + 1) ω - W i ω) ^ 2 ∂P =
-          ∫ ω, (G i).indicator (v (m₀ + i)) ω ∂P := by
-        rw [show (fun ω ↦ (W (i + 1) ω - W i ω) ^ 2) = fun ω ↦ (ξ i ω) ^ 2 by
-          ext ω; rw [← Pi.sub_apply, hW_sub], ← integral_condExp (𝒢.le i),
-          integral_congr_ae (hξ_sq i)]
-      rw [Finset.sum_range_succ, ← ih, ← hstep]; linarith
+    TauCeti.MeasureTheory.martingale_sum_range hξ_sm
+      (fun u ↦ (hξ_mem u).integrable one_le_two) hξ_cond
+  have hW_int_sq : ∫ ω, (W N ω) ^ 2 ∂P =
+      ∑ u ∈ Finset.range N, ∫ ω, (G u).indicator (v (m₀ + u)) ω ∂P :=
+    (TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero hξ_sm hξ_mem hξ_cond N).trans
+      (Finset.sum_congr rfl fun u _ ↦ by
+        rw [← integral_condExp (𝒢.le u), integral_congr_ae (hξ_sq u)])
   have hsum_int_le : ∫ ω, (W N ω) ^ 2 ∂P ≤ K := by
-    rw [hW_int_sq N, ← integral_finsetSum _ fun u _ ↦ integrable_condExp.congr (hξ_sq u)]
+    rw [hW_int_sq, ← integral_finsetSum _ fun u _ ↦ integrable_condExp.congr (hξ_sq u)]
     refine (integral_mono_ae
       (integrable_finsetSum _ fun u _ ↦ integrable_condExp.congr (hξ_sq u))
       (integrable_const K) (.of_forall fun ω ↦ ?_)).trans_eq (by simp)
@@ -796,7 +718,8 @@ theorem IsLocallySqIntegrableMartingaleDiff.measureReal_exists_le_abs_sum_ge_le
           fun j _ _ ↦ hdv.var_nonneg j ω).trans htot) _
     rwa [hWq]
   exact (measureReal_mono hsub_ev).trans <|
-    (measureReal_exists_le_abs_ge_le_of_martingale hW_mg N (fun k _ ↦ hW_mem k) hε).trans
+    (measureReal_exists_le_abs_ge_le_of_martingale hW_mg N
+      (memLp_finsetSum _ fun u _ ↦ hξ_mem u) hε).trans
       (mul_le_mul_of_nonneg_left hsum_int_le (by positivity))
 
 private lemma tendsto_measureReal_stopped_martingaleDiff_natFloor_diff

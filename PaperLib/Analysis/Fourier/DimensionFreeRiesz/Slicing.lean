@@ -72,17 +72,19 @@ theorem fourier_compMeasurePreserving_linearIsometry
       ψ.toLp 2 volume := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_compMeasurePreserving (φ.toLp 2 volume) Φ.measurePreserving,
-      Φ.measurePreserving.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp 2 volume),
-      ψ.coeFn_toLp 2 volume] with x h₁ h₂ h₃
+      Φ.measurePreserving.quasiMeasurePreserving.ae_eq_comp
+        (φ.coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume),
+      ψ.coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume] with x h₁ h₂ h₃
     rw [h₁, h₂, h₃]
     rfl
   change 𝓕 (Lp.compMeasurePreserving Φ Φ.measurePreserving (φ.toLp 2 volume)) =
     Lp.compMeasurePreserving Φ Φ.measurePreserving (𝓕 (φ.toLp 2 volume))
   rw [hψ_toLp, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   apply Lp.ext
-  filter_upwards [(𝓕 ψ).coeFn_toLp 2 volume,
+  filter_upwards [(𝓕 ψ).coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume,
     Lp.coeFn_compMeasurePreserving ((𝓕 φ).toLp 2 volume) Φ.measurePreserving,
-    Φ.measurePreserving.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)]
+    Φ.measurePreserving.quasiMeasurePreserving.ae_eq_comp
+      ((𝓕 φ).coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume)]
     with ξ h₁ h₂ h₃
   rw [h₁, h₂, h₃, SchwartzMap.fourier_coe, Function.comp_apply, SchwartzMap.fourier_coe]
   exact Real.fourier_comp_linearIsometry Φ φ ξ
@@ -166,6 +168,7 @@ private def prodTensorL2 {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace
   (show MemLp (fun w : WithLp 2 (ℝ × E') ↦ u w.ofLp.1 * v w.ofLp.2) 2 volume by
     have hprod : MemLp (fun z : ℝ × E' ↦ u z.1 * v z.2) 2
         ((volume : Measure ℝ).prod (volume : Measure E')) := by
+      rw [memLp_iff_eLpNorm_of_ne_zero (by positivity)]
       change eLpNorm (fun z : ℝ × E' ↦ u z.1 • v z.2) 2 _ < ∞
       rw [TauCeti.eLpNorm_prod_smul (Lp.aestronglyMeasurable u) (Lp.aestronglyMeasurable v)]
       exact ENNReal.mul_lt_top (Lp.eLpNorm_lt_top u) (Lp.eLpNorm_lt_top v)
@@ -291,10 +294,12 @@ private theorem fourier_prodTensorL2 {E' : Type*} [NormedAddCommGroup E'] [Inner
   have hF_mem2 : MemLp F_raw 2 volume := by
     have hprod : MemLp (fun z : ℝ × E' ↦ φ z.1 * ψ z.2) 2
         ((volume : Measure ℝ).prod (volume : Measure E')) := by
+      rw [memLp_iff_eLpNorm_of_ne_zero (by positivity)]
       change eLpNorm (fun z : ℝ × E' ↦ φ z.1 • ψ z.2) 2 _ < ∞
       rw [TauCeti.eLpNorm_prod_smul φ.continuous.aestronglyMeasurable
         ψ.continuous.aestronglyMeasurable]
-      exact ENNReal.mul_lt_top (φ.memLp 2 volume).eLpNorm_lt_top (ψ.memLp 2 volume).eLpNorm_lt_top
+      exact ENNReal.mul_lt_top (φ.memLp 2 (by positivity) volume).eLpNorm_lt_top
+        (ψ.memLp 2 (by positivity) volume).eLpNorm_lt_top
     exact hprod.comp_measurePreserving (WithLp.volume_preserving_ofLp ℝ E')
   have hF_toLp : prodTensorL2 (φ.toLp 2 volume) (ψ.toLp 2 volume) = hF_mem2.toLp F_raw := by
     apply Lp.ext
@@ -302,8 +307,8 @@ private theorem fourier_prodTensorL2 {E' : Type*} [NormedAddCommGroup E'] [Inner
     have qsnd := (WithLp.volume_preserving_ofLp ℝ E').quasiMeasurePreserving.snd
     filter_upwards [coeFn_prodTensorL2 (φ.toLp 2 volume) (ψ.toLp 2 volume),
       hF_mem2.coeFn_toLp,
-      qfst.ae_eq_comp (φ.coeFn_toLp 2 volume),
-      qsnd.ae_eq_comp (ψ.coeFn_toLp 2 volume)] with w h₁ h₂ h₃ h₄
+      qfst.ae_eq_comp (φ.coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume),
+      qsnd.ae_eq_comp (ψ.coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume)] with w h₁ h₂ h₃ h₄
     have h₃' : (φ.toLp 2 volume : ℝ → ℂ) w.ofLp.1 = φ w.ofLp.1 := h₃
     have h₄' : (ψ.toLp 2 volume : E' → ℂ) w.ofLp.2 = ψ w.ofLp.2 := h₄
     rw [h₁, h₂, h₃', h₄']
@@ -333,8 +338,8 @@ private theorem fourier_prodTensorL2 {E' : Type*} [NormedAddCommGroup E'] [Inner
   have qsnd := (WithLp.volume_preserving_ofLp ℝ E').quasiMeasurePreserving.snd
   filter_upwards [hF_int.coeFn_fourier_toLp hF_mem2,
     coeFn_prodTensorL2 ((𝓕 φ).toLp 2 volume) ((𝓕 ψ).toLp 2 volume),
-    qfst.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume),
-    qsnd.ae_eq_comp ((𝓕 ψ).coeFn_toLp 2 volume)] with ζ h₁ h₂ h₃ h₄
+    qfst.ae_eq_comp ((𝓕 φ).coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume),
+    qsnd.ae_eq_comp ((𝓕 ψ).coeFn_toLp (by positivity : (2 : ℝ≥0∞) ≠ 0) volume)] with ζ h₁ h₂ h₃ h₄
   have h₃' : ((𝓕 φ).toLp 2 volume : ℝ → ℂ) ζ.ofLp.1 = (𝓕 φ) ζ.ofLp.1 := h₃
   have h₄' : ((𝓕 ψ).toLp 2 volume : E' → ℂ) ζ.ofLp.2 = (𝓕 ψ) ζ.ofLp.2 := h₄
   rw [h₁, hF_four ζ, h₂, h₃', h₄']
@@ -946,149 +951,144 @@ private theorem indicatorConstLp_inter_box_mem_closure {E' : Type*}
 private theorem eLpNorm_dirHilbertTransform_fst_le_of_le_two {E' : Type*}
     [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
     [MeasurableSpace E'] [BorelSpace E']
-    {p : ℝ≥0∞} (hp1 : 1 < p) (hp2 : p ≤ 2) {C : ℝ≥0} (hC_pos : 0 < C)
+    {p : ℝ≥0∞} (hp1 : 1 < p) (hp2 : p ≤ 2) {C : ℝ≥0}
     (h1D : ∀ g : Lp ℂ 2 (volume : Measure ℝ),
       eLpNorm (rieszTransform ℂ (1 : ℝ) g) p volume ≤ C * eLpNorm g p volume)
     (f : Lp ℂ 2 (volume : Measure (WithLp 2 (ℝ × E')))) :
     eLpNorm (dirHilbertTransform ℂ (WithLp.toLp 2 ((1 : ℝ), (0 : E'))) f) p volume ≤
       C * eLpNorm f p volume := by
-  have hp_top : p ≠ ∞ := (hp2.trans_lt ENNReal.ofNat_lt_top).ne
   let W := WithLp 2 (ℝ × E')
   let e₁₀ : W := WithLp.toLp 2 ((1 : ℝ), (0 : E'))
   let H₀ : Lp ℂ 2 (volume : Measure W) →L[ℂ] Lp ℂ 2 (volume : Measure W) :=
     dirHilbertTransform ℂ e₁₀
-  by_cases hfp : MemLp (f : W → ℂ) p volume
-  · refine H₀.eLpNorm_apply_le_of_forall_simpleFunc (p := p) (q := p) ENNReal.ofNat_ne_top
-      hp1.le hp_top (fun s hs2 ↦ ?_) f hfp
-    -- Exhaust `W` by boxes `Q_seq N = [-N - 1, N + 1] × B(0, N + 1)`: any `L²` simple function
-    -- intersected with `Q_seq N` is a finite linear combination of indicators `1_{S ∩ Q_seq N}`,
-    -- each lying in `(Submodule.span ℂ (prodBoxGenSet E' (N + 1))).topologicalClosure`.
-    let Q_seq : ℕ → Set W := fun N ↦
-      WithLp.ofLp ⁻¹' (Icc (-((N : ℝ) + 1)) ((N : ℝ) + 1) ×ˢ
-        Metric.ball (0 : E') ((N : ℝ) + 1))
-    have hQN_meas : ∀ N, MeasurableSet (Q_seq N) := fun N ↦
-      (isClosed_Icc.measurableSet.prod Metric.isOpen_ball.measurableSet).preimage
-        (WithLp.measurable_ofLp 2 _)
-    have hQN_fin : ∀ N, (volume : Measure W) (Q_seq N) < ∞ := fun N ↦ by
-      have hmp : MeasurePreserving (@WithLp.ofLp 2 (ℝ × E')) volume
-          ((volume : Measure ℝ).prod (volume : Measure E')) := by
-        simpa [Measure.volume_eq_prod] using WithLp.volume_preserving_ofLp ℝ E'
-      change (volume : Measure W) (WithLp.ofLp ⁻¹' _) < ∞
-      rw [hmp.measure_preimage
-        (isClosed_Icc.measurableSet.prod Metric.isOpen_ball.measurableSet).nullMeasurableSet,
-        Measure.prod_prod]
-      exact ENNReal.mul_lt_top (by simp) MeasureTheory.measure_ball_lt_top
-    have hsN_mem2 : ∀ N : ℕ, MemLp ((Q_seq N).indicator (s : W → ℂ)) 2 volume := fun N ↦
-      MemLp.indicator (hQN_meas N).nullMeasurableSet hs2
-    let s_N : ℕ → Lp ℂ 2 (volume : Measure W) := fun N ↦
-      (hsN_mem2 N).toLp ((Q_seq N).indicator (s : W → ℂ))
-    have hsN_closure : ∀ N : ℕ,
-        s_N N ∈ (Submodule.span ℂ (prodBoxGenSet E' ((N : ℝ) + 1))).topologicalClosure := by
-      intro N
-      let Q := Q_seq N
-      let M_cl := (Submodule.span ℂ (prodBoxGenSet E' ((N : ℝ) + 1))).topologicalClosure
-      -- Decompose the simple function `s` into `∑ c ∈ s.range, c • (s ⁻¹' {c}).indicator 1`
-      have hsum_eq : s_N N = ∑ c ∈ s.range,
+  refine H₀.continuous.eLpNorm_apply_le_of_forall_simpleFunc (p := p) (q := p)
+    ENNReal.ofNat_ne_top (fun s hs2 ↦ ?_) f
+  -- Exhaust `W` by boxes `Q_seq N = [-N - 1, N + 1] × B(0, N + 1)`: any `L²` simple function
+  -- intersected with `Q_seq N` is a finite linear combination of indicators `1_{S ∩ Q_seq N}`,
+  -- each lying in `(Submodule.span ℂ (prodBoxGenSet E' (N + 1))).topologicalClosure`.
+  let Q_seq : ℕ → Set W := fun N ↦
+    WithLp.ofLp ⁻¹' (Icc (-((N : ℝ) + 1)) ((N : ℝ) + 1) ×ˢ
+      Metric.ball (0 : E') ((N : ℝ) + 1))
+  have hQN_meas : ∀ N, MeasurableSet (Q_seq N) := fun N ↦
+    (isClosed_Icc.measurableSet.prod Metric.isOpen_ball.measurableSet).preimage
+      (WithLp.measurable_ofLp 2 _)
+  have hQN_fin : ∀ N, (volume : Measure W) (Q_seq N) < ∞ := fun N ↦ by
+    have hmp : MeasurePreserving (@WithLp.ofLp 2 (ℝ × E')) volume
+        ((volume : Measure ℝ).prod (volume : Measure E')) := by
+      simpa [Measure.volume_eq_prod] using WithLp.volume_preserving_ofLp ℝ E'
+    change (volume : Measure W) (WithLp.ofLp ⁻¹' _) < ∞
+    rw [hmp.measure_preimage
+      (isClosed_Icc.measurableSet.prod Metric.isOpen_ball.measurableSet).nullMeasurableSet,
+      Measure.prod_prod]
+    exact ENNReal.mul_lt_top (by simp) MeasureTheory.measure_ball_lt_top
+  have hsN_mem2 : ∀ N : ℕ, MemLp ((Q_seq N).indicator (s : W → ℂ)) 2 volume := fun N ↦
+    MemLp.indicator (hQN_meas N).nullMeasurableSet hs2
+  let s_N : ℕ → Lp ℂ 2 (volume : Measure W) := fun N ↦
+    (hsN_mem2 N).toLp ((Q_seq N).indicator (s : W → ℂ))
+  have hsN_closure : ∀ N : ℕ,
+      s_N N ∈ (Submodule.span ℂ (prodBoxGenSet E' ((N : ℝ) + 1))).topologicalClosure := by
+    intro N
+    let Q := Q_seq N
+    let M_cl := (Submodule.span ℂ (prodBoxGenSet E' ((N : ℝ) + 1))).topologicalClosure
+    -- Decompose the simple function `s` into `∑ c ∈ s.range, c • (s ⁻¹' {c}).indicator 1`
+    have hsum_eq : s_N N = ∑ c ∈ s.range,
+        c • indicatorConstLp 2 ((s.measurableSet_fiber c).inter (hQN_meas N))
+          (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ) := by
+      apply Lp.ext
+      filter_upwards [(hsN_mem2 N).coeFn_toLp,
+        Lp.coeFn_fun_finsetSum s.range (fun c ↦
           c • indicatorConstLp 2 ((s.measurableSet_fiber c).inter (hQN_meas N))
-            (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ) := by
-        apply Lp.ext
-        filter_upwards [(hsN_mem2 N).coeFn_toLp,
-          Lp.coeFn_fun_finsetSum s.range (fun c ↦
-            c • indicatorConstLp 2 ((s.measurableSet_fiber c).inter (hQN_meas N))
-              (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ)),
-          ae_all_iff.mpr fun c : s.range ↦ Lp.coeFn_smul (c : ℂ)
-            (indicatorConstLp 2 ((s.measurableSet_fiber c.1).inter (hQN_meas N))
-              (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ)),
-          ae_all_iff.mpr fun c : s.range ↦ indicatorConstLp_coeFn (p := 2)
-            (hs := (s.measurableSet_fiber c.1).inter (hQN_meas N))
-            (hμs := ((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (c := (1 : ℂ))]
-          with w hsN hsum hsm hind
-        change (s_N N : W → ℂ) w = _
-        rw [hsN, hsum]
-        by_cases hwQ : w ∈ Q
-        · rw [indicator_of_mem hwQ, Finset.sum_eq_single (s w)]
-          · have hmem : w ∈ s ⁻¹' {s w} ∩ Q := ⟨rfl, hwQ⟩
-            have hsw : s w ∈ s.range := s.mem_range_self w
-            rw [hsm ⟨s w, hsw⟩, Pi.smul_apply, hind ⟨s w, hsw⟩, indicator_of_mem hmem,
-              smul_eq_mul, mul_one]
-          · intro c hc_mem hc
-            have hnot : w ∉ s ⁻¹' {c} ∩ Q := fun h ↦ hc h.1.symm
-            rw [hsm ⟨c, hc_mem⟩, Pi.smul_apply, hind ⟨c, hc_mem⟩, indicator_of_notMem hnot,
-              smul_zero]
-          · exact fun hnot ↦ absurd (s.mem_range_self w) hnot
-        · rw [indicator_of_notMem hwQ]
-          symm
-          refine Finset.sum_eq_zero fun c hc_mem ↦ ?_
-          have hnot : w ∉ s ⁻¹' {c} ∩ Q := fun h ↦ hwQ h.2
-          rw [hsm ⟨c, hc_mem⟩, Pi.smul_apply, hind ⟨c, hc_mem⟩, indicator_of_notMem hnot, smul_zero]
-      rw [hsum_eq]
-      refine M_cl.sum_mem fun c _ ↦ M_cl.smul_mem c ?_
-      let T : Set (ℝ × E') := WithLp.toLp 2 ⁻¹' (s ⁻¹' {c})
-      have hT_meas : MeasurableSet T :=
-        (s.measurableSet_fiber c).preimage (WithLp.measurable_toLp 2 _)
-      have hTQ_meas : MeasurableSet ((WithLp.ofLp ⁻¹' T) ∩ Q) :=
-        (hT_meas.preimage (WithLp.measurable_ofLp 2 _)).inter (hQN_meas N)
-      have heq_ind : indicatorConstLp 2 ((s.measurableSet_fiber c).inter (hQN_meas N))
-          (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ) =
-          indicatorConstLp 2 hTQ_meas
-            (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ) := by
-        apply Lp.ext
-        filter_upwards [indicatorConstLp_coeFn (p := 2)
-            (hs := (s.measurableSet_fiber c).inter (hQN_meas N))
-            (hμs := ((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (c := (1 : ℂ)),
-          indicatorConstLp_coeFn (p := 2) (hs := hTQ_meas)
-            (hμs := ((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (c := (1 : ℂ))]
-          with w h1 h2
-        exact h1.trans h2.symm
-      rw [heq_ind]
-      exact indicatorConstLp_inter_box_mem_closure ((N : ℝ) + 1) (hQN_fin N) T hT_meas hTQ_meas
-    -- Now let `N → ∞`: `s_N N → hs2.toLp s` in `L²(W)` and `eLpNorm (s_N N) p ≤ eLpNorm s p`.
-    have hs_L2 : Tendsto s_N atTop (𝓝 (hs2.toLp s)) := by
-      rw [tendsto_iff_dist_tendsto_zero]
-      have hdom : Tendsto (fun N : ℕ ↦
-          eLpNorm ((Q_seq N).indicator (s : W → ℂ) - (s : W → ℂ)) 2 volume) atTop (𝓝 0) := by
-        refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) ENNReal.ofNat_ne_top
-          (Eventually.of_forall fun N ↦ hs2.aestronglyMeasurable.indicator (hQN_meas N))
-          hs2
-          (Eventually.of_forall fun N ↦ Eventually.of_forall fun w ↦ ?_)
-          (Eventually.of_forall fun w ↦ ?_)
-        · rw [ENNReal.coe_one, one_mul]
-          by_cases hw : w ∈ Q_seq N <;> simp [hw]
-        · obtain ⟨N₀, hN₀⟩ := exists_nat_gt (max |w.ofLp.1| ‖w.ofLp.2‖)
-          have hev : ∀ᶠ N : ℕ in atTop, w ∈ Q_seq N := by
-            filter_upwards [Filter.Ici_mem_atTop N₀] with N hN
-            have hN_cast : (N₀ : ℝ) ≤ (N : ℝ) := Nat.cast_le.mpr hN
-            have h1 : |w.ofLp.1| < (N : ℝ) + 1 :=
-              (le_max_left _ _).trans_lt (hN₀.trans_le (by linarith))
-            have h2 : ‖w.ofLp.2‖ < (N : ℝ) + 1 :=
-              (le_max_right _ _).trans_lt (hN₀.trans_le (by linarith))
-            exact ⟨abs_le.mp h1.le, by simpa using h2⟩
-          exact tendsto_const_nhds.congr'
-            (hev.mono fun N hN ↦ (indicator_of_mem hN (s : W → ℂ)).symm)
-      have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hdom
-      rw [ENNReal.toReal_zero] at h
-      refine h.congr' (Eventually.of_forall fun N ↦ ?_)
-      dsimp only [Function.comp_apply]
-      rw [dist_eq_norm, Lp.norm_def]
-      congr 1
-      refine eLpNorm_congr_ae ?_
-      filter_upwards [(hsN_mem2 N).coeFn_toLp, hs2.coeFn_toLp, Lp.coeFn_sub (s_N N) (hs2.toLp s)]
-        with w h1 h2 h3
-      have h1' : (s_N N : W → ℂ) w = (Q_seq N).indicator (s : W → ℂ) w := h1
-      rw [Pi.sub_apply, ← h1', ← h2, ← Pi.sub_apply, ← h3]
-    obtain ⟨ms, _, hms_ae⟩ :=
-      (tendstoInMeasure_of_tendsto_Lp ((H₀.continuous.tendsto _).comp hs_L2)).exists_seq_tendsto_ae
-    refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun k ↦ Lp.aestronglyMeasurable _) _
-      (Lp.aestronglyMeasurable _) hms_ae).trans ?_
-    refine liminf_le_of_frequently_le' (Eventually.of_forall fun k ↦ ?_).frequently
-    refine (eLpNorm_dirHilbertTransform_fst_mem_closure_box hp1 hp2 h1D
-      ((ms k : ℝ) + 1) (hQN_fin (ms k)) (hsN_closure (ms k))).trans ?_
-    gcongr
-    rw [eLpNorm_congr_ae (hsN_mem2 (ms k)).coeFn_toLp]
-    exact eLpNorm_indicator_le (s : W → ℂ) (hQN_meas (ms k)).nullMeasurableSet
-  · have htop : eLpNorm (f : W → ℂ) p volume = ∞ := top_unique (not_lt.mp hfp)
-    rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hC_pos.ne')]
-    exact le_top
+            (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ)),
+        ae_all_iff.mpr fun c : s.range ↦ Lp.coeFn_smul (c : ℂ)
+          (indicatorConstLp 2 ((s.measurableSet_fiber c.val).inter (hQN_meas N))
+            (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ)),
+        ae_all_iff.mpr fun c : s.range ↦ indicatorConstLp_coeFn (p := 2)
+          (hs := (s.measurableSet_fiber c.val).inter (hQN_meas N))
+          (hμs := ((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (c := (1 : ℂ))]
+        with w hsN hsum hsm hind
+      change (s_N N : W → ℂ) w = _
+      rw [hsN, hsum]
+      by_cases hwQ : w ∈ Q
+      · rw [indicator_of_mem hwQ, Finset.sum_eq_single (s w)]
+        · have hmem : w ∈ s ⁻¹' {s w} ∩ Q := ⟨rfl, hwQ⟩
+          have hsw : s w ∈ s.range := s.mem_range_self w
+          rw [hsm ⟨s w, hsw⟩, Pi.smul_apply, hind ⟨s w, hsw⟩, indicator_of_mem hmem,
+            smul_eq_mul, mul_one]
+        · intro c hc_mem hc
+          have hnot : w ∉ s ⁻¹' {c} ∩ Q := fun h ↦ hc h.1.symm
+          rw [hsm ⟨c, hc_mem⟩, Pi.smul_apply, hind ⟨c, hc_mem⟩, indicator_of_notMem hnot,
+            smul_zero]
+        · exact fun hnot ↦ absurd (s.mem_range_self w) hnot
+      · rw [indicator_of_notMem hwQ]
+        symm
+        refine Finset.sum_eq_zero fun c hc_mem ↦ ?_
+        have hnot : w ∉ s ⁻¹' {c} ∩ Q := fun h ↦ hwQ h.2
+        rw [hsm ⟨c, hc_mem⟩, Pi.smul_apply, hind ⟨c, hc_mem⟩, indicator_of_notMem hnot, smul_zero]
+    rw [hsum_eq]
+    refine M_cl.sum_mem fun c _ ↦ M_cl.smul_mem c ?_
+    let T : Set (ℝ × E') := WithLp.toLp 2 ⁻¹' (s ⁻¹' {c})
+    have hT_meas : MeasurableSet T :=
+      (s.measurableSet_fiber c).preimage (WithLp.measurable_toLp 2 _)
+    have hTQ_meas : MeasurableSet ((WithLp.ofLp ⁻¹' T) ∩ Q) :=
+      (hT_meas.preimage (WithLp.measurable_ofLp 2 _)).inter (hQN_meas N)
+    have heq_ind : indicatorConstLp 2 ((s.measurableSet_fiber c).inter (hQN_meas N))
+        (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ) =
+        indicatorConstLp 2 hTQ_meas
+          (((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (1 : ℂ) := by
+      apply Lp.ext
+      filter_upwards [indicatorConstLp_coeFn (p := 2)
+          (hs := (s.measurableSet_fiber c).inter (hQN_meas N))
+          (hμs := ((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (c := (1 : ℂ)),
+        indicatorConstLp_coeFn (p := 2) (hs := hTQ_meas)
+          (hμs := ((measure_mono inter_subset_right).trans_lt (hQN_fin N)).ne) (c := (1 : ℂ))]
+        with w h1 h2
+      exact h1.trans h2.symm
+    rw [heq_ind]
+    exact indicatorConstLp_inter_box_mem_closure ((N : ℝ) + 1) (hQN_fin N) T hT_meas hTQ_meas
+  -- Now let `N → ∞`: `s_N N → hs2.toLp s` in `L²(W)` and `eLpNorm (s_N N) p ≤ eLpNorm s p`.
+  have hs_L2 : Tendsto s_N atTop (𝓝 (hs2.toLp s)) := by
+    rw [tendsto_iff_dist_tendsto_zero]
+    have hdom : Tendsto (fun N : ℕ ↦
+        eLpNorm ((Q_seq N).indicator (s : W → ℂ) - (s : W → ℂ)) 2 volume) atTop (𝓝 0) := by
+      refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) ENNReal.ofNat_ne_top
+        (Eventually.of_forall fun N ↦ hs2.aestronglyMeasurable.indicator (hQN_meas N))
+        hs2
+        (Eventually.of_forall fun N ↦ Eventually.of_forall fun w ↦ ?_)
+        (Eventually.of_forall fun w ↦ ?_)
+      · rw [ENNReal.coe_one, one_mul]
+        by_cases hw : w ∈ Q_seq N <;> simp [hw]
+      · obtain ⟨N₀, hN₀⟩ := exists_nat_gt (max |w.ofLp.1| ‖w.ofLp.2‖)
+        have hev : ∀ᶠ N : ℕ in atTop, w ∈ Q_seq N := by
+          filter_upwards [Filter.Ici_mem_atTop N₀] with N hN
+          have hN_cast : (N₀ : ℝ) ≤ (N : ℝ) := Nat.cast_le.mpr hN
+          have h1 : |w.ofLp.1| < (N : ℝ) + 1 :=
+            (le_max_left _ _).trans_lt (hN₀.trans_le (by linarith))
+          have h2 : ‖w.ofLp.2‖ < (N : ℝ) + 1 :=
+            (le_max_right _ _).trans_lt (hN₀.trans_le (by linarith))
+          exact ⟨abs_le.mp h1.le, by simpa using h2⟩
+        exact tendsto_const_nhds.congr'
+          (hev.mono fun N hN ↦ (indicator_of_mem hN (s : W → ℂ)).symm)
+    have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hdom
+    rw [ENNReal.toReal_zero] at h
+    refine h.congr' (Eventually.of_forall fun N ↦ ?_)
+    dsimp only [Function.comp_apply]
+    rw [dist_eq_norm, Lp.norm_def]
+    congr 1
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [(hsN_mem2 N).coeFn_toLp, hs2.coeFn_toLp, Lp.coeFn_sub (s_N N) (hs2.toLp s)]
+      with w h1 h2 h3
+    have h1' : (s_N N : W → ℂ) w = (Q_seq N).indicator (s : W → ℂ) w := h1
+    rw [Pi.sub_apply, ← h1', ← h2, ← Pi.sub_apply, ← h3]
+  obtain ⟨ms, _, hms_ae⟩ :=
+    (tendstoInMeasure_of_tendsto_Lp ((H₀.continuous.tendsto _).comp hs_L2)).exists_seq_tendsto_ae
+  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun k ↦ Lp.aestronglyMeasurable _) _
+    (Lp.aestronglyMeasurable _) hms_ae).trans ?_
+  refine liminf_le_of_frequently_le' (Eventually.of_forall fun k ↦ ?_).frequently
+  refine (eLpNorm_dirHilbertTransform_fst_mem_closure_box hp1 hp2 h1D
+    ((ms k : ℝ) + 1) (hQN_fin (ms k)) (hsN_closure (ms k))).trans ?_
+  gcongr
+  rw [eLpNorm_congr_ae (hsN_mem2 (ms k)).coeFn_toLp]
+  exact eLpNorm_indicator_le (s : W → ℂ) (hQN_meas (ms k)).nullMeasurableSet
 
 /-- Isometric splitting `ℝ × EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1))`. -/
 private def prodConsLinearIsometryEquiv (m : ℕ) :
@@ -1111,7 +1111,7 @@ space `E` along a unit vector `u ∈ E`, giving the dimension-free $L^p$ bound f
 private theorem eLpNorm_dirHilbertTransform_le_of_le_two
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E]
-    {p : ℝ≥0∞} (hp1 : 1 < p) (hp2 : p ≤ 2) {C : ℝ≥0} (hC_pos : 0 < C)
+    {p : ℝ≥0∞} (hp1 : 1 < p) (hp2 : p ≤ 2) {C : ℝ≥0}
     (h1D : ∀ g : Lp ℂ 2 (volume : Measure ℝ),
       eLpNorm (rieszTransform ℂ (1 : ℝ) g) p volume ≤ C * eLpNorm g p volume)
     (y : E) (f : Lp ℂ 2 (volume : Measure E)) :
@@ -1132,8 +1132,8 @@ private theorem eLpNorm_dirHilbertTransform_le_of_le_two
       fun _ : Fin (m + 1) ↦ u) := by
     rw [orthonormal_iff_ite]
     intro a b
-    have ha : a.1 = 0 := a.2
-    have hb : b.1 = 0 := b.2
+    have ha : a.val = 0 := a.property
+    have hb : b.val = 0 := b.property
     have hab : a = b := Subtype.ext (ha.trans hb.symm)
     subst hab
     simp [hu_norm]
@@ -1170,7 +1170,7 @@ private theorem eLpNorm_dirHilbertTransform_le_of_le_two
     rw [hinter, eLpNorm_congr_ae (Lp.coeFn_compMeasurePreserving _ Φ.measurePreserving),
       eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable _) Φ.measurePreserving]
   rw [← hHf_norm, ← hf_norm]
-  exact eLpNorm_dirHilbertTransform_fst_le_of_le_two hp1 hp2 hC_pos h1D f_W
+  exact eLpNorm_dirHilbertTransform_fst_le_of_le_two hp1 hp2 h1D f_W
 
 end SlicingAux
 
@@ -1198,7 +1198,7 @@ theorem exists_dimFree_eLpNorm_dirHilbertTransform_le {p : ℝ≥0∞} (hp1 : 1 
     ENNReal.coe_le_coe.mpr ((le_max_right C₁ C₂).trans (le_max_left _ 1))
   refine ⟨h_p, hhp_pos, fun {E} _ _ _ _ _ y f ↦ ?_⟩
   rcases le_or_gt p 2 with hp_le | hp_gt
-  · refine eLpNorm_dirHilbertTransform_le_of_le_two hp1 hp_le hhp_pos (fun g ↦ ?_) y f
+  · refine eLpNorm_dirHilbertTransform_le_of_le_two hp1 hp_le (fun g ↦ ?_) y f
     have h1 := hC₁ (1 : ℝ) g
     simp only [nnNorm_one, ENNReal.coe_one, mul_one] at h1
     exact h1.trans (mul_le_mul_of_nonneg_right hhp_C₁ bot_le)
@@ -1218,10 +1218,10 @@ theorem exists_dimFree_eLpNorm_dirHilbertTransform_le {p : ℝ≥0∞} (hp1 : 1 
       rw [← ENNReal.ofReal_toReal hp'_top]
       exact (ENNReal.ofReal_le_ofReal hp'_lt.le).trans_eq (by norm_num)
     refine ContinuousLinearMap.eLpNorm_le_of_eLpNorm_adjoint_le (dirHilbertTransform ℂ y)
-      (p := p) (p' := p') (q := p) (q' := p') hp_top (fun g ↦ ?_) f
+      (p := p) (p' := p') (q := p) (q' := p') (fun g ↦ ?_) f
     rw [adjoint_dirHilbertTransform, neg_apply,
       eLpNorm_congr_ae (Lp.coeFn_neg _), eLpNorm_neg]
-    refine eLpNorm_dirHilbertTransform_le_of_le_two hp'1 hp'_le hhp_pos (fun h ↦ ?_) y g
+    refine eLpNorm_dirHilbertTransform_le_of_le_two hp'1 hp'_le (fun h ↦ ?_) y g
     have h2 := hC₂ (1 : ℝ) h
     simp only [nnNorm_one, ENNReal.coe_one, mul_one] at h2
     exact h2.trans (mul_le_mul_of_nonneg_right hhp_C₂ bot_le)

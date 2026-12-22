@@ -39,6 +39,11 @@ multilinear Bohnenblust--Hille inequality with exponential constant `(√3) ^ (k
   `TauCeti.hadamardBilinCoeff_witness`, `TauCeti.hadamardBilinForm_witness`,
   `Real.blei_mixed_norm_fin_two_eq`, `Real.sum_rpow_sum_rpow_mixed_strict_and_sharp`: active
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,12 +243,14 @@ private def glueFin {k n : ℕ} (S : Finset (Fin k))
 private def insertPredEquiv {k n : ℕ} {P Q : Fin k → Prop} (r : Fin k) (hr : ¬ P r)
     (hiff : ∀ t, Q t ↔ t = r ∨ P t) :
     (Fin n × ({t : Fin k // P t} → Fin n)) ≃ ({t : Fin k // Q t} → Fin n) where
-  toFun p t := if h : t.1 = r then p.1 else p.2 ⟨t.1, ((hiff t.1).mp t.2).resolve_left h⟩
-  invFun f := (f ⟨r, (hiff r).mpr (Or.inl rfl)⟩, fun t ↦ f ⟨t.1, (hiff t.1).mpr (Or.inr t.2)⟩)
+  toFun p t := if h : t.val =
+      r then p.1 else p.2 ⟨t.val, ((hiff t.val).mp t.property).resolve_left h⟩
+  invFun f := (f ⟨r, (hiff r).mpr (Or.inl rfl)⟩, fun t ↦ f ⟨t.val, (hiff t.val).mpr
+      (Or.inr t.property)⟩)
   left_inv p := by
     refine Prod.ext (by simp) ?_
     funext t
-    have hne : t.1 ≠ r := fun h ↦ hr (h ▸ t.2)
+    have hne : t.val ≠ r := fun h ↦ hr (h ▸ t.property)
     dsimp only; simp [hne]
   right_inv f := by
     funext t; dsimp only
@@ -271,9 +278,10 @@ private def insertEraseEquiv {k n : ℕ} {S : Finset (Fin k)} {r j : Fin k}
 
 private def eraseInsertSelfEquiv {k n : ℕ} {S : Finset (Fin k)} {r : Fin k} (hr : r ∉ S) :
     (S → Fin n) ≃ (((insert r S).erase r) → Fin n) where
-  toFun u t := u ⟨t.1, (mem_insert.mp (mem_erase.mp t.2).2).resolve_left (mem_erase.mp t.2).1⟩
+  toFun u t := u ⟨t.val, (mem_insert.mp (mem_erase.mp t.property).2).resolve_left
+      (mem_erase.mp t.property).1⟩
   invFun u' t :=
-    u' ⟨t.1, mem_erase.mpr ⟨fun h ↦ hr (h ▸ t.2), mem_insert_of_mem t.2⟩⟩
+    u' ⟨t.val, mem_erase.mpr ⟨fun h ↦ hr (h ▸ t.property), mem_insert_of_mem t.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -287,7 +295,7 @@ private def succAboveEraseEquiv {m : ℕ} (j : Fin (m + 2)) :
 
 private def extendCoord {k n : ℕ} (S : Finset (Fin k)) (j : Fin k)
     (x : Fin n) (u' : (S.erase j) → Fin n) (t : S) : Fin n :=
-  if ht : t.1 = j then x else u' ⟨t.1, mem_erase.mpr ⟨ht, t.2⟩⟩
+  if ht : t.val = j then x else u' ⟨t.val, mem_erase.mpr ⟨ht, t.property⟩⟩
 
 private lemma glueFin_insert {k n : ℕ} {S : Finset (Fin k)} {r : Fin k} (hr : r ∉ S)
     (u : S → Fin n) (x : Fin n) (v' : {t : Fin k // t ∉ insert r S} → Fin n) :
@@ -471,7 +479,7 @@ private lemma blei_loop {m n : ℕ} (b : (Fin (m + 2) → Fin n) → ℝ) (hb : 
     let e : ({t : Fin (m + 2) // t ∉ (∅ : Finset (Fin (m + 2)))} → Fin n) ≃
         (Fin (m + 2) → Fin n) :=
       { toFun := fun v t ↦ v ⟨t, notMem_empty t⟩
-        invFun := fun w t ↦ w t.1
+        invFun := fun w t ↦ w t.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← e.sum_comp]
@@ -480,11 +488,11 @@ private lemma blei_loop {m n : ℕ} (b : (Fin (m + 2) → Fin n) → ℝ) (hb : 
       simp only [bleiPhi, notMem_empty, ↓reduceDIte]
       have huniq :
           (univ : Finset (↥(∅ : Finset (Fin (m + 2))) → Fin n)) =
-            {fun t ↦ False.elim (notMem_empty t.1 t.2)} := by
+            {fun t ↦ False.elim (notMem_empty t.val t.property)} := by
         ext u
         simp only [mem_univ, mem_singleton, true_iff]
         funext t
-        exact False.elim (notMem_empty t.1 t.2)
+        exact False.elim (notMem_empty t.val t.property)
       rw [huniq, sum_singleton]
       have hp0 : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) * ((m + 3 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) := by
         positivity
@@ -510,13 +518,13 @@ theorem blei_mixed_norm_le {m n : ℕ} (a : (Fin (m + 2) → Fin n) → ℝ) (ha
   have hb : ∀ i, 0 ≤ b i := fun i ↦ Real.rpow_nonneg (ha i) _
   have hloop := blei_loop b hb univ
   let v₀ : {t : Fin (m + 2) // t ∉ (univ : Finset (Fin (m + 2)))} → Fin n :=
-    fun t ↦ False.elim (t.2 (mem_univ t.1))
+    fun t ↦ False.elim (t.property (mem_univ t.val))
   have hv₀_uniq :
       (univ : Finset ({t : Fin (m + 2) // t ∉ (univ : Finset (Fin (m + 2)))} → Fin n)) = {v₀} := by
     ext v
     simp only [mem_univ, mem_singleton, true_iff]
     funext t
-    exact False.elim (t.2 (mem_univ t.1))
+    exact False.elim (t.property (mem_univ t.val))
   rw [hv₀_uniq, sum_singleton] at hloop
   have hpow_lhs (i : Fin (m + 2) → Fin n) :
       b i ^ ((m + 2 : ℕ) : ℝ) = a i ^ bhExponent (m + 2) := by

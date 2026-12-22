@@ -31,6 +31,11 @@ Householder reflectors (`genHouseholder`), and the Householder stabilizer decomp
   symmetry over `ℝ`, and measurability lemmas.
 * `ProbabilityTheory.exists_cornerBlockSucc_eq_householderUnit_mul`: stabilizer factorization
   `U * (householderUnit g)ᴴ = (householderUnit (U *ᵥ g))ᴴ * cornerBlockSucc 1 R`.
+
+## References
+
+* Yue M. Lu, *Householder Dice: A Matrix-Free Algorithm for Simulating Dynamics on Gaussian and
+  Random Orthogonal Ensembles*, arXiv:2101.07464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ theorem suffixProj_mul_self (n r : ℕ) :
   congr 1; ext i; split_ifs <;> simp
 
 /-- Multiplying `Pi.single k 1` on the right by `suffixProj n r` fixes `e_k` when `r ≤ k.1`. -/
-theorem vecMul_single_suffixProj_of_le {n r : ℕ} {k : Fin n} (hrk : r ≤ k.1) :
+theorem vecMul_single_suffixProj_of_le {n r : ℕ} {k : Fin n} (hrk : r ≤ k.val) :
     Pi.single k (1 : 𝕜) ᵥ* suffixProj (𝕜 := 𝕜) n r = Pi.single k 1 := by
   ext j
   rw [suffixProj_def, Matrix.vecMul_diagonal]
@@ -98,7 +103,7 @@ theorem vecMul_single_suffixProj_of_le {n r : ℕ} {k : Fin n} (hrk : r ≤ k.1)
   · simp [hjk]
 
 /-- Multiplying `Pi.single k 1` on the right by `suffixProj n r` gives `0` when `k.1 < r`. -/
-theorem vecMul_single_suffixProj_of_lt {n r : ℕ} {k : Fin n} (hkr : k.1 < r) :
+theorem vecMul_single_suffixProj_of_lt {n r : ℕ} {k : Fin n} (hkr : k.val < r) :
     Pi.single k (1 : 𝕜) ᵥ* suffixProj (𝕜 := 𝕜) n r = 0 := by
   ext j
   rw [suffixProj_def, Matrix.vecMul_diagonal, Pi.zero_apply]
@@ -108,11 +113,11 @@ theorem vecMul_single_suffixProj_of_lt {n r : ℕ} {k : Fin n} (hkr : k.1 < r) :
 
 /-- Multiplying `suffixProj n r` on the right by `e_r` leaves `e_r` unchanged (when `r < n`). -/
 theorem vecMul_single_suffixProj {n : ℕ} (k : Fin n) :
-    Pi.single k (1 : 𝕜) ᵥ* suffixProj (𝕜 := 𝕜) n k.1 = Pi.single k 1 :=
+    Pi.single k (1 : 𝕜) ᵥ* suffixProj (𝕜 := 𝕜) n k.val = Pi.single k 1 :=
   vecMul_single_suffixProj_of_le le_rfl
 
 /-- `suffixProj n r` fixes `e_k` whenever `r ≤ k.1`. -/
-theorem suffixProj_mulVec_single_of_le {n r : ℕ} {k : Fin n} (hrk : r ≤ k.1) :
+theorem suffixProj_mulVec_single_of_le {n r : ℕ} {k : Fin n} (hrk : r ≤ k.val) :
     suffixProj (𝕜 := 𝕜) n r *ᵥ Pi.single k 1 = Pi.single k 1 := by
   ext i
   rw [suffixProj_def, Matrix.mulVec_diagonal]
@@ -121,7 +126,7 @@ theorem suffixProj_mulVec_single_of_le {n r : ℕ} {k : Fin n} (hrk : r ≤ k.1)
   · simp [hik]
 
 /-- `suffixProj n r` annihilates `e_k` whenever `k.1 < r`. -/
-theorem suffixProj_mulVec_single_of_lt {n r : ℕ} {k : Fin n} (hkr : k.1 < r) :
+theorem suffixProj_mulVec_single_of_lt {n r : ℕ} {k : Fin n} (hkr : k.val < r) :
     suffixProj (𝕜 := 𝕜) n r *ᵥ Pi.single k 1 = 0 := by
   ext i
   rw [suffixProj_def, Matrix.mulVec_diagonal, Pi.zero_apply]
@@ -131,7 +136,7 @@ theorem suffixProj_mulVec_single_of_lt {n r : ℕ} {k : Fin n} (hkr : k.1 < r) :
 
 /-- `suffixProj n k` fixes `e_k`. -/
 theorem suffixProj_mulVec_single {n : ℕ} (k : Fin n) :
-    suffixProj (𝕜 := 𝕜) n k.1 *ᵥ Pi.single k 1 = Pi.single k 1 :=
+    suffixProj (𝕜 := 𝕜) n k.val *ᵥ Pi.single k 1 = Pi.single k 1 :=
   suffixProj_mulVec_single_of_le le_rfl
 
 /-- Coordinatewise action of `suffixProj n r *ᵥ v`. -/
@@ -214,30 +219,32 @@ theorem singleZeroProj_mul_self {n : ℕ} (k : Fin n) :
 
 /-- Telescoping `Z_k * Z_{1:k} = Z_{1:(k+1)}`. -/
 theorem singleZeroProj_mul_suffixProj {n : ℕ} (k : Fin n) :
-    singleZeroProj (𝕜 := 𝕜) k * suffixProj (𝕜 := 𝕜) n k.1 = suffixProj (𝕜 := 𝕜) n (k.1 + 1) := by
+    singleZeroProj (𝕜 := 𝕜) k * suffixProj (𝕜 := 𝕜) n k.val = suffixProj (𝕜 :=
+      𝕜) n (k.val + 1) := by
   rw [singleZeroProj_eq_diagonal, suffixProj_def, suffixProj_def, Matrix.diagonal_mul_diagonal]
   congr 1; ext i
   by_cases hik : i = k
   · subst hik; simp
-  · have hne : i.1 ≠ k.1 := fun h ↦ hik (Fin.ext h)
-    by_cases hlt : i.1 < k.1
-    · have hlt1 : i.1 < k.1 + 1 := Nat.lt_succ_of_lt hlt
+  · have hne : i.val ≠ k.val := fun h ↦ hik (Fin.ext h)
+    by_cases hlt : i.val < k.val
+    · have hlt1 : i.val < k.val + 1 := Nat.lt_succ_of_lt hlt
       simp [hik, hlt, hlt1]
-    · have hgt1 : ¬ i.1 < k.1 + 1 := by omega
+    · have hgt1 : ¬ i.val < k.val + 1 := by omega
       simp [hik, hlt, hgt1]
 
 /-- Symmetric telescoping `Z_{1:k} * Z_k = Z_{1:(k+1)}`. -/
 theorem suffixProj_mul_singleZeroProj {n : ℕ} (k : Fin n) :
-    suffixProj (𝕜 := 𝕜) n k.1 * singleZeroProj (𝕜 := 𝕜) k = suffixProj (𝕜 := 𝕜) n (k.1 + 1) := by
+    suffixProj (𝕜 := 𝕜) n k.val * singleZeroProj (𝕜 := 𝕜) k = suffixProj (𝕜 :=
+      𝕜) n (k.val + 1) := by
   rw [singleZeroProj_eq_diagonal, suffixProj_def, suffixProj_def, Matrix.diagonal_mul_diagonal]
   congr 1; ext i
   by_cases hik : i = k
   · subst hik; simp
-  · have hne : i.1 ≠ k.1 := fun h ↦ hik (Fin.ext h)
-    by_cases hlt : i.1 < k.1
-    · have hlt1 : i.1 < k.1 + 1 := Nat.lt_succ_of_lt hlt
+  · have hne : i.val ≠ k.val := fun h ↦ hik (Fin.ext h)
+    by_cases hlt : i.val < k.val
+    · have hlt1 : i.val < k.val + 1 := Nat.lt_succ_of_lt hlt
       simp [hik, hlt, hlt1]
-    · have hgt1 : ¬ i.1 < k.1 + 1 := by omega
+    · have hgt1 : ¬ i.val < k.val + 1 := by omega
       simp [hik, hlt, hgt1]
 
 end Ring
@@ -263,7 +270,7 @@ theorem suffixProj_conjTranspose [Semiring 𝕜] [StarRing 𝕜] (n r : ℕ) :
   simp only [Matrix.conjTranspose_apply, suffixProj_apply]
   by_cases hij : i = j
   · subst hij
-    by_cases hlt : i.1 < r <;> simp [hlt]
+    by_cases hlt : i.val < r <;> simp [hlt]
   · simp [hij, Ne.symm hij]
 
 end StarRing
@@ -426,16 +433,16 @@ variable {𝕜 : Type*}
 
 /-- Suffix subvector `v[r : n]` consisting of coordinates `r, r + 1, ..., n - 1`. -/
 def vecTail {n : ℕ} (r : ℕ) (v : Fin n → 𝕜) : Fin (n - r) → 𝕜 :=
-  fun i ↦ v ⟨r + i.1, by omega⟩
+  fun i ↦ v ⟨r + i.val, by omega⟩
 
 /-- Definitional expansion of `ProbabilityTheory.vecTail`. -/
 theorem vecTail_def {n : ℕ} (r : ℕ) (v : Fin n → 𝕜) :
-    vecTail r v = fun i : Fin (n - r) ↦ v ⟨r + i.1, by omega⟩ := (rfl)
+    vecTail r v = fun i : Fin (n - r) ↦ v ⟨r + i.val, by omega⟩ := (rfl)
 
 /-- Entrywise evaluation of `vecTail`. -/
 @[simp]
 theorem vecTail_apply {n : ℕ} (r : ℕ) (v : Fin n → 𝕜) (i : Fin (n - r)) :
-    vecTail r v i = v ⟨r + i.1, by omega⟩ := (rfl)
+    vecTail r v i = v ⟨r + i.val, by omega⟩ := (rfl)
 
 /-- `vecTail 0 v` agrees with `v` under `Fin.cast`. -/
 theorem vecTail_zero {n : ℕ} (v : Fin n → 𝕜) (i : Fin (n - 0)) :
@@ -445,7 +452,7 @@ theorem vecTail_zero {n : ℕ} (v : Fin n → 𝕜) (i : Fin (n - 0)) :
 /-- `vecTail` is measurable. -/
 theorem measurable_vecTail [MeasurableSpace 𝕜] {n : ℕ} (r : ℕ) :
     Measurable (vecTail (𝕜 := 𝕜) (n := n) r) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨r + i.1, by omega⟩ : Fin n)
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨r + i.val, by omega⟩ : Fin n)
 
 section ZeroOne
 
@@ -457,34 +464,34 @@ def blockTailMatrix {n : ℕ} (r : ℕ) (B : Matrix (Fin (n - r)) (Fin (n - r)) 
     Matrix (Fin n) (Fin n) 𝕜 :=
   Matrix.of fun i j ↦
     if hi : r ≤ (i : ℕ) then
-      if hj : r ≤ (j : ℕ) then B ⟨i.1 - r, by omega⟩ ⟨j.1 - r, by omega⟩ else 0
+      if hj : r ≤ (j : ℕ) then B ⟨i.val - r, by omega⟩ ⟨j.val - r, by omega⟩ else 0
     else if i = j then 1 else 0
 
 /-- Definitional expansion of `ProbabilityTheory.blockTailMatrix`. -/
 theorem blockTailMatrix_def {n : ℕ} (r : ℕ) (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) :
     blockTailMatrix r B = Matrix.of fun (i j : Fin n) ↦
       if hi : r ≤ (i : ℕ) then
-        if hj : r ≤ (j : ℕ) then B ⟨i.1 - r, by omega⟩ ⟨j.1 - r, by omega⟩ else 0
+        if hj : r ≤ (j : ℕ) then B ⟨i.val - r, by omega⟩ ⟨j.val - r, by omega⟩ else 0
       else if i = j then 1 else 0 := (rfl)
 
 /-- Bottom-right block entry of `blockTailMatrix r B`. -/
 @[simp]
 theorem blockTailMatrix_apply_of_le {n : ℕ} (r : ℕ)
-    (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) {i j : Fin n} (hi : r ≤ i.1) (hj : r ≤ j.1) :
-    blockTailMatrix r B i j = B ⟨i.1 - r, by omega⟩ ⟨j.1 - r, by omega⟩ := by
+    (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) {i j : Fin n} (hi : r ≤ i.val) (hj : r ≤ j.val) :
+    blockTailMatrix r B i j = B ⟨i.val - r, by omega⟩ ⟨j.val - r, by omega⟩ := by
   rw [blockTailMatrix_def, Matrix.of_apply, dite_eq_left hi, dite_eq_left hj]
 
 /-- Top-right off-diagonal block of `blockTailMatrix r B` vanishes. -/
 @[simp]
 theorem blockTailMatrix_apply_of_lt_left {n : ℕ} (r : ℕ)
-    (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) {i j : Fin n} (hi : i.1 < r) :
+    (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) {i j : Fin n} (hi : i.val < r) :
     blockTailMatrix r B i j = if i = j then 1 else 0 := by
   rw [blockTailMatrix_def, Matrix.of_apply, dite_eq_right (Nat.not_le.mpr hi)]
 
 /-- Bottom-left off-diagonal block of `blockTailMatrix r B` vanishes. -/
 @[simp]
 theorem blockTailMatrix_apply_of_lt_right {n : ℕ} (r : ℕ)
-    (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) {i j : Fin n} (hi : r ≤ i.1) (hj : j.1 < r) :
+    (B : Matrix (Fin (n - r)) (Fin (n - r)) 𝕜) {i j : Fin n} (hi : r ≤ i.val) (hj : j.val < r) :
     blockTailMatrix r B i j = 0 := by
   rw [blockTailMatrix_def, Matrix.of_apply, dite_eq_left hi, dite_eq_right (Nat.not_le.mpr hj)]
 
@@ -515,7 +522,7 @@ theorem measurable_blockTailMatrix [Zero 𝕜] [One 𝕜] [MeasurableSpace 𝕜]
   by_cases hi : r ≤ (i : ℕ)
   · by_cases hj : r ≤ (j : ℕ)
     · simp_rw [blockTailMatrix_apply_of_le r _ hi hj]
-      exact measurable_matrix_entry ⟨i.1 - r, by omega⟩ ⟨j.1 - r, by omega⟩
+      exact measurable_matrix_entry ⟨i.val - r, by omega⟩ ⟨j.val - r, by omega⟩
     · simp_rw [blockTailMatrix_apply_of_lt_right r _ hi (Nat.not_le.mp hj)]
       exact measurable_const
   · simp_rw [blockTailMatrix_apply_of_lt_left r _ (Nat.not_le.mp hi)]
@@ -534,7 +541,7 @@ theorem blockTailMatrix_one {n : ℕ} (r : ℕ) :
   by_cases hi : r ≤ (i : ℕ)
   · by_cases hj : r ≤ (j : ℕ)
     · rw [blockTailMatrix_apply_of_le r 1 hi hj, Matrix.one_apply]
-      have hiff : (⟨i.1 - r, by omega⟩ : Fin (n - r)) = ⟨j.1 - r, by omega⟩ ↔ i = j := by
+      have hiff : (⟨i.val - r, by omega⟩ : Fin (n - r)) = ⟨j.val - r, by omega⟩ ↔ i = j := by
         simp only [Fin.ext_iff]; omega
       simp [hiff]
     · have hij : i ≠ j := fun h ↦ hj (h ▸ hi)
@@ -543,17 +550,17 @@ theorem blockTailMatrix_one {n : ℕ} (r : ℕ) :
 
 private lemma sum_ite_le_eq_sum_tail {α : Type*} [AddCommMonoid α] {n : ℕ} (r : ℕ)
     (f : Fin n → α) :
-    (∑ k : Fin n, if r ≤ k.1 then f k else 0) =
-      ∑ t : Fin (n - r), f ⟨r + t.1, by have := t.isLt; omega⟩ := by
+    (∑ k : Fin n, if r ≤ k.val then f k else 0) =
+      ∑ t : Fin (n - r), f ⟨r + t.val, by have := t.isLt; omega⟩ := by
   rw [← Finset.sum_filter]
-  refine Finset.sum_bij (fun k hk ↦ ⟨k.1 - r, by have := (Finset.mem_filter.mp hk).2; omega⟩)
+  refine Finset.sum_bij (fun k hk ↦ ⟨k.val - r, by have := (Finset.mem_filter.mp hk).2; omega⟩)
     (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
   · intro a₁ ha₁ a₂ ha₂ h
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha₁ ha₂
     exact Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)
   · intro t _
-    exact ⟨⟨r + t.1, by have := t.isLt; omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      Nat.le_add_right r t.1⟩, Fin.ext (by simp)⟩
+    exact ⟨⟨r + t.val, by have := t.isLt; omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      Nat.le_add_right r t.val⟩, Fin.ext (by simp)⟩
   · intro a ha
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
     exact congrArg f (Fin.ext (by simp; omega))
@@ -568,26 +575,26 @@ theorem blockTailMatrix_mul {n : ℕ} (r : ℕ)
   by_cases hi : r ≤ (i : ℕ)
   · by_cases hj : r ≤ (j : ℕ)
     · rw [blockTailMatrix_apply_of_le r (A * B) hi hj, Matrix.mul_apply]
-      have hlt : ∀ k : Fin n, k.1 - r < n - r := fun k ↦ by omega
+      have hlt : ∀ k : Fin n, k.val - r < n - r := fun k ↦ by omega
       have hterm : ∀ k : Fin n, blockTailMatrix r A i k * blockTailMatrix r B k j =
-          if r ≤ k.1
-            then A ⟨i.1 - r, hlt i⟩ ⟨k.1 - r, hlt k⟩ * B ⟨k.1 - r, hlt k⟩ ⟨j.1 - r, hlt j⟩
+          if r ≤ k.val
+            then A ⟨i.val - r, hlt i⟩ ⟨k.val - r, hlt k⟩ * B ⟨k.val - r, hlt k⟩ ⟨j.val - r, hlt j⟩
             else 0 := by
         intro k
-        by_cases hk : r ≤ k.1
+        by_cases hk : r ≤ k.val
         · simp [hi, hj, hk]
         · simp [blockTailMatrix_apply_of_lt_right r A hi (Nat.not_le.mp hk), hk]
       simp_rw [hterm]
       rw [sum_ite_le_eq_sum_tail r
-        (fun k ↦ A ⟨i.1 - r, hlt i⟩ ⟨k.1 - r, hlt k⟩ * B ⟨k.1 - r, hlt k⟩ ⟨j.1 - r, hlt j⟩)]
+        (fun k ↦ A ⟨i.val - r, hlt i⟩ ⟨k.val - r, hlt k⟩ * B ⟨k.val - r, hlt k⟩ ⟨j.val - r, hlt j⟩)]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
-      have ht : (⟨(⟨r + t.1, by have := t.isLt; omega⟩ : Fin n).1 - r,
-          hlt ⟨r + t.1, by have := t.isLt; omega⟩⟩ : Fin (n - r)) = t :=
+      have ht : (⟨(⟨r + t.val, by have := t.isLt; omega⟩ : Fin n).val - r,
+          hlt ⟨r + t.val, by have := t.isLt; omega⟩⟩ : Fin (n - r)) = t :=
         Fin.ext (by simp)
       simp only [ht]
     · rw [blockTailMatrix_apply_of_lt_right r (A * B) hi (Nat.not_le.mp hj)]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hk : r ≤ k.1
+      by_cases hk : r ≤ k.val
       · rw [blockTailMatrix_apply_of_lt_right r B hk (Nat.not_le.mp hj), mul_zero]
       · rw [blockTailMatrix_apply_of_lt_right r A hi (Nat.not_le.mp hk), zero_mul]
   · rw [blockTailMatrix_apply_of_lt_left r (A * B) (Nat.not_le.mp hi)]
@@ -604,13 +611,13 @@ theorem commute_suffixProj_blockTailMatrix {n r j : ℕ} (hjr : j ≤ r)
       blockTailMatrix r B * suffixProj (𝕜 := 𝕜) n j := by
   ext a b
   rw [suffixProj_def, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  by_cases ha : r ≤ a.1
-  · by_cases hb : r ≤ b.1
-    · have haj : ¬ a.1 < j := by omega
-      have hbj : ¬ b.1 < j := by omega
+  by_cases ha : r ≤ a.val
+  · by_cases hb : r ≤ b.val
+    · have haj : ¬ a.val < j := by omega
+      have hbj : ¬ b.val < j := by omega
       simp [haj, hbj]
     · simp [blockTailMatrix_apply_of_lt_right r B ha (Nat.not_le.mp hb)]
-  · have har : a.1 < r := Nat.not_le.mp ha
+  · have har : a.val < r := Nat.not_le.mp ha
     by_cases hab : a = b
     · subst hab; simp [blockTailMatrix_apply_of_lt_left r B har]
     · simp [blockTailMatrix_apply_of_lt_left r B har, hab]
@@ -654,20 +661,20 @@ theorem blockTailMatrix_mem_unitaryGroup {n : ℕ} (r : ℕ)
 /-- Block-diagonal group homomorphism `U(n - r) →* U(n)`. -/
 def blockTailUnitary (n r : ℕ) :
     Matrix.unitaryGroup (Fin (n - r)) 𝕜 →* Matrix.unitaryGroup (Fin n) 𝕜 where
-  toFun B := ⟨blockTailMatrix r B.1, blockTailMatrix_mem_unitaryGroup r B.2⟩
+  toFun B := ⟨blockTailMatrix r B.val, blockTailMatrix_mem_unitaryGroup r B.property⟩
   map_one' := Subtype.ext (blockTailMatrix_one r)
-  map_mul' A B := Subtype.ext (blockTailMatrix_mul r A.1 B.1).symm
+  map_mul' A B := Subtype.ext (blockTailMatrix_mul r A.val B.val).symm
 
 /-- Underlying matrix of `blockTailUnitary n r B`. -/
 @[simp]
 theorem coe_blockTailUnitary (n r : ℕ) (B : Matrix.unitaryGroup (Fin (n - r)) 𝕜) :
-    (blockTailUnitary (𝕜 := 𝕜) n r B : Matrix (Fin n) (Fin n) 𝕜) = blockTailMatrix r B.1 :=
+    (blockTailUnitary (𝕜 := 𝕜) n r B : Matrix (Fin n) (Fin n) 𝕜) = blockTailMatrix r B.val :=
   (rfl)
 
 /-- `blockTailUnitary` is measurable. -/
 theorem measurable_blockTailUnitary [MeasurableSpace 𝕜] (n r : ℕ) :
     Measurable (blockTailUnitary (𝕜 := 𝕜) n r) :=
-  Measurable.subtype_mk ((measurable_blockTailMatrix r).comp measurable_subtype_coe)
+  Measurable.subtype_mk ((measurable_blockTailMatrix r).comp measurable_subtypeVal)
 
 /-- Embedding `U(m) →* U(m + 1)` placing `1` in the `(0, 0)` corner and `B` in the bottom-right
 `m × m` block. -/
@@ -684,9 +691,9 @@ def cornerBlockOneUnitary (m : ℕ) :
 @[simp]
 theorem coe_cornerBlockOneUnitary (m : ℕ) (B : Matrix.unitaryGroup (Fin m) 𝕜) :
     (cornerBlockOneUnitary (𝕜 := 𝕜) m B : Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜) =
-      Matrix.cornerBlockSucc 1 B.1 := by
+      Matrix.cornerBlockSucc 1 B.val := by
   change (Matrix.UnitaryGroup.prodBlockSucc 𝕜 m (1, B) :
-      Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜) = Matrix.cornerBlockSucc 1 B.1
+      Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜) = Matrix.cornerBlockSucc 1 B.val
   ext p q
   refine Fin.cases ?_ (fun i ↦ ?_) p <;> refine Fin.cases ?_ (fun j ↦ ?_) q <;> simp
 
@@ -696,7 +703,7 @@ theorem continuous_cornerBlockOneUnitary [TopologicalSpace 𝕜] (m : ℕ) :
   refine continuous_induced_rng.mpr ?_
   have hval : (Subtype.val ∘ ⇑(cornerBlockOneUnitary (𝕜 := 𝕜) m) :
         Matrix.unitaryGroup (Fin m) 𝕜 → Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜) =
-      fun B ↦ Matrix.cornerBlockSucc 1 B.1 :=
+      fun B ↦ Matrix.cornerBlockSucc 1 B.val :=
     funext (coe_cornerBlockOneUnitary m)
   rw [hval]
   refine continuous_pi fun p ↦ continuous_pi fun q ↦ ?_
@@ -705,8 +712,8 @@ theorem continuous_cornerBlockOneUnitary [TopologicalSpace 𝕜] (m : ℕ) :
   · simp only [Matrix.cornerBlockSucc_zero_succ]; exact continuous_const
   · simp only [Matrix.cornerBlockSucc_succ_zero]; exact continuous_const
   · simp only [Matrix.cornerBlockSucc_succ_succ]
-    have hsub : Continuous (fun B : Matrix.unitaryGroup (Fin m) 𝕜 ↦ B.1) :=
-      continuous_subtype_val
+    have hsub : Continuous (fun B : Matrix.unitaryGroup (Fin m) 𝕜 ↦ B.val) :=
+      continuous_subtypeVal
     exact (continuous_apply j).comp ((continuous_apply i).comp hsub)
 
 /-- `cornerBlockOneUnitary` is measurable. -/
@@ -717,7 +724,7 @@ theorem measurable_cornerBlockOneUnitary [MeasurableSpace 𝕜] (m : ℕ) :
     (cornerBlockOneUnitary (𝕜 := 𝕜) m B : Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜)
   have hval : (fun B : Matrix.unitaryGroup (Fin m) 𝕜 ↦
         (cornerBlockOneUnitary (𝕜 := 𝕜) m B : Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜)) =
-      fun B ↦ Matrix.cornerBlockSucc 1 B.1 :=
+      fun B ↦ Matrix.cornerBlockSucc 1 B.val :=
     funext (coe_cornerBlockOneUnitary m)
   rw [hval]
   refine measurable_pi_iff.mpr fun p ↦ measurable_pi_iff.mpr fun q ↦ ?_
@@ -726,8 +733,8 @@ theorem measurable_cornerBlockOneUnitary [MeasurableSpace 𝕜] (m : ℕ) :
   · simp only [Matrix.cornerBlockSucc_zero_succ]; exact measurable_const
   · simp only [Matrix.cornerBlockSucc_succ_zero]; exact measurable_const
   · simp only [Matrix.cornerBlockSucc_succ_succ]
-    have hsub : Measurable (fun B : Matrix.unitaryGroup (Fin m) 𝕜 ↦ B.1) :=
-      measurable_subtype_coe
+    have hsub : Measurable (fun B : Matrix.unitaryGroup (Fin m) 𝕜 ↦ B.val) :=
+      measurable_subtypeVal
     exact (measurable_pi_apply j).comp ((measurable_pi_apply i).comp hsub)
 
 end UnitaryGroup
@@ -743,23 +750,23 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 /-- Generalized Householder reflector `H_k(v) = diag(I_k, H(v[k:n]))` on `Fin n → 𝕜` sending the
 suffix `v[k:n]` to `‖v[k:n]‖₂ e₀` and fixing coordinates `< k`. -/
 def genHouseholder {n : ℕ} (k : Fin n) (v : Fin n → 𝕜) : Matrix (Fin n) (Fin n) 𝕜 :=
-  let e : Fin (n - k.1) ≃ Fin ((n - k.1 - 1) + 1) := finCongr (by have := k.isLt; omega)
-  blockTailMatrix k.1 (Matrix.reindex e.symm e.symm (householderUnit (vecTail k.1 v ∘ e.symm)))
+  let e : Fin (n - k.val) ≃ Fin ((n - k.val - 1) + 1) := finCongr (by have := k.isLt; omega)
+  blockTailMatrix k.val (Matrix.reindex e.symm e.symm (householderUnit (vecTail k.val v ∘ e.symm)))
 
 /-- Definitional expansion of `ProbabilityTheory.genHouseholder`. -/
 theorem genHouseholder_def {n : ℕ} (k : Fin n) (v : Fin n → 𝕜) :
     genHouseholder k v =
-      let e : Fin (n - k.1) ≃ Fin ((n - k.1 - 1) + 1) := finCongr (by have := k.isLt; omega)
-      blockTailMatrix k.1
-        (Matrix.reindex e.symm e.symm (householderUnit (vecTail k.1 v ∘ e.symm))) := (rfl)
+      let e : Fin (n - k.val) ≃ Fin ((n - k.val - 1) + 1) := finCongr (by have := k.isLt; omega)
+      blockTailMatrix k.val
+        (Matrix.reindex e.symm e.symm (householderUnit (vecTail k.val v ∘ e.symm))) := (rfl)
 
 /-- If the suffix `v[k:n]` vanishes, then `genHouseholder k v = 1`. -/
 theorem genHouseholder_eq_one_of_vecTail_eq_zero {n : ℕ} {k : Fin n} {v : Fin n → 𝕜}
-    (hv : vecTail k.1 v = 0) : genHouseholder k v = 1 := by
+    (hv : vecTail k.val v = 0) : genHouseholder k v = 1 := by
   rw [genHouseholder_def]
   dsimp only
-  set e : Fin (n - k.1) ≃ Fin ((n - k.1 - 1) + 1) := finCongr (by have := k.isLt; omega)
-  have hzero : vecTail k.1 v ∘ e.symm = 0 := by
+  set e : Fin (n - k.val) ≃ Fin ((n - k.val - 1) + 1) := finCongr (by have := k.isLt; omega)
+  have hzero : vecTail k.val v ∘ e.symm = 0 := by
     ext i; simp [hv]
   simp [hzero, householderUnit_def]
 
@@ -769,13 +776,13 @@ theorem genHouseholder_zero_eq_householderUnit {m : ℕ} (v : Fin (m + 1) → �
   rw [genHouseholder_def]
   dsimp only
   ext i j
-  have hi0 : ((0 : Fin (m + 1)) : ℕ) ≤ i.1 := Nat.zero_le _
-  have hj0 : ((0 : Fin (m + 1)) : ℕ) ≤ j.1 := Nat.zero_le _
-  rw [blockTailMatrix_apply_of_le (0 : Fin (m + 1)).1 _ hi0 hj0, Matrix.reindex_apply,
+  have hi0 : ((0 : Fin (m + 1)) : ℕ) ≤ i.val := Nat.zero_le _
+  have hj0 : ((0 : Fin (m + 1)) : ℕ) ≤ j.val := Nat.zero_le _
+  rw [blockTailMatrix_apply_of_le (0 : Fin (m + 1)).val _ hi0 hj0, Matrix.reindex_apply,
     Matrix.submatrix_apply]
-  have hfn : vecTail (0 : Fin (m + 1)).1 v ∘
-      (finCongr (by simp : (m + 1) - (0 : Fin (m + 1)).1 =
-        (m + 1) - (0 : Fin (m + 1)).1 - 1 + 1)).symm = v := by
+  have hfn : vecTail (0 : Fin (m + 1)).val v ∘
+      (finCongr (by simp : (m + 1) - (0 : Fin (m + 1)).val =
+        (m + 1) - (0 : Fin (m + 1)).val - 1 + 1)).symm = v := by
     ext p
     exact congrArg v (Fin.ext (by simp; rfl))
   rw [hfn]
@@ -834,42 +841,42 @@ theorem genHouseholder_mulVec_of_lt {n : ℕ} {k i : Fin n} (hik : i < k) (v : F
 
 private theorem genHouseholder_mulVec_of_le {n : ℕ} {k i : Fin n} (hki : k ≤ i)
     (v : Fin n → 𝕜) :
-    (genHouseholder k v *ᵥ v) i = if i = k then (vecL2Norm (vecTail k.1 v) : 𝕜) else 0 := by
+    (genHouseholder k v *ᵥ v) i = if i = k then (vecL2Norm (vecTail k.val v) : 𝕜) else 0 := by
   rw [genHouseholder_def]
-  set e : Fin (n - k.1) ≃ Fin ((n - k.1 - 1) + 1) := finCongr (by have := k.isLt; omega)
-  let w : Fin ((n - k.1 - 1) + 1) → 𝕜 := vecTail k.1 v ∘ e.symm
-  have hlt : ∀ j : Fin n, j.1 - k.1 < n - k.1 := fun j ↦ by omega
-  let idx : Fin ((n - k.1 - 1) + 1) := e ⟨i.1 - k.1, hlt i⟩
-  have hmul : (blockTailMatrix k.1 (Matrix.reindex e.symm e.symm (householderUnit w)) *ᵥ v) i =
+  set e : Fin (n - k.val) ≃ Fin ((n - k.val - 1) + 1) := finCongr (by have := k.isLt; omega)
+  let w : Fin ((n - k.val - 1) + 1) → 𝕜 := vecTail k.val v ∘ e.symm
+  have hlt : ∀ j : Fin n, j.val - k.val < n - k.val := fun j ↦ by omega
+  let idx : Fin ((n - k.val - 1) + 1) := e ⟨i.val - k.val, hlt i⟩
+  have hmul : (blockTailMatrix k.val (Matrix.reindex e.symm e.symm (householderUnit w)) *ᵥ v) i =
       (householderUnit w *ᵥ w) idx := by
     rw [Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct]
-    have hterm : ∀ j : Fin n, blockTailMatrix k.1
+    have hterm : ∀ j : Fin n, blockTailMatrix k.val
           (Matrix.reindex e.symm e.symm (householderUnit w)) i j * v j =
-        if k.1 ≤ j.1
-          then householderUnit w idx (e ⟨j.1 - k.1, hlt j⟩) * w (e ⟨j.1 - k.1, hlt j⟩)
+        if k.val ≤ j.val
+          then householderUnit w idx (e ⟨j.val - k.val, hlt j⟩) * w (e ⟨j.val - k.val, hlt j⟩)
           else 0 := by
       intro j
-      by_cases hj : k.1 ≤ j.1
-      · simp only [hj, ↓reduceIte, blockTailMatrix_apply_of_le k.1 _ hki hj,
+      by_cases hj : k.val ≤ j.val
+      · simp only [hj, ↓reduceIte, blockTailMatrix_apply_of_le k.val _ hki hj,
           Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm, idx, w,
           Function.comp_apply, Equiv.symm_apply_apply]
         congr 2; ext; simp; omega
-      · simp [hj, blockTailMatrix_apply_of_lt_right k.1 _ hki (Nat.not_le.mp hj)]
+      · simp [hj, blockTailMatrix_apply_of_lt_right k.val _ hki (Nat.not_le.mp hj)]
     simp_rw [hterm]
-    rw [sum_ite_le_eq_sum_tail k.1
-      (fun j ↦ householderUnit w idx (e ⟨j.1 - k.1, hlt j⟩) * w (e ⟨j.1 - k.1, hlt j⟩))]
-    have hsub (t : Fin (n - k.1)) :
-        (⟨(⟨k.1 + t.1, by have := t.isLt; omega⟩ : Fin n).1 - k.1,
-          hlt ⟨k.1 + t.1, by have := t.isLt; omega⟩⟩ : Fin (n - k.1)) = t :=
+    rw [sum_ite_le_eq_sum_tail k.val
+      (fun j ↦ householderUnit w idx (e ⟨j.val - k.val, hlt j⟩) * w (e ⟨j.val - k.val, hlt j⟩))]
+    have hsub (t : Fin (n - k.val)) :
+        (⟨(⟨k.val + t.val, by have := t.isLt; omega⟩ : Fin n).val - k.val,
+          hlt ⟨k.val + t.val, by have := t.isLt; omega⟩⟩ : Fin (n - k.val)) = t :=
       Fin.ext (by simp)
     simp_rw [hsub]
     exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
   rw [hmul, householderUnit_mulVec]
-  have hnorm : vecL2Norm w = vecL2Norm (vecTail k.1 v) := by
-    have hsq : vecL2Norm w ^ 2 = vecL2Norm (vecTail k.1 v) ^ 2 := by
+  have hnorm : vecL2Norm w = vecL2Norm (vecTail k.val v) := by
+    have hsq : vecL2Norm w ^ 2 = vecL2Norm (vecTail k.val v) ^ 2 := by
       rw [vecL2Norm_sq, vecL2Norm_sq]
       exact Fintype.sum_equiv e.symm _ _ fun _ ↦ rfl
-    nlinarith [vecL2Norm_nonneg w, vecL2Norm_nonneg (vecTail k.1 v)]
+    nlinarith [vecL2Norm_nonneg w, vecL2Norm_nonneg (vecTail k.val v)]
   rw [hnorm, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
   have hidx0 : idx = 0 ↔ i = k := by
     constructor
@@ -883,7 +890,7 @@ private theorem genHouseholder_mulVec_of_le {n : ℕ} {k i : Fin n} (hki : k ≤
 /-- `(genHouseholder k v *ᵥ v) k = vecL2Norm (vecTail k.1 v)`. -/
 @[simp]
 theorem genHouseholder_mulVec_self {n : ℕ} (k : Fin n) (v : Fin n → 𝕜) :
-    (genHouseholder k v *ᵥ v) k = (vecL2Norm (vecTail k.1 v) : 𝕜) := by
+    (genHouseholder k v *ᵥ v) k = (vecL2Norm (vecTail k.val v) : 𝕜) := by
   simp [genHouseholder_mulVec_of_le le_rfl v]
 
 /-- For `k < i`, `(genHouseholder k v *ᵥ v) i = 0`. -/
@@ -893,13 +900,13 @@ theorem genHouseholder_mulVec_of_gt {n : ℕ} {k i : Fin n} (hki : k < i) (v : F
 
 /-- Generalized Householder zeroing identity `Z_{1:(k+1)} H_k(v) v = 0`. -/
 theorem suffixProj_succ_mulVec_genHouseholder {n : ℕ} (k : Fin n) (v : Fin n → 𝕜) :
-    suffixProj (𝕜 := 𝕜) n (k.1 + 1) *ᵥ (genHouseholder k v *ᵥ v) = 0 := by
+    suffixProj (𝕜 := 𝕜) n (k.val + 1) *ᵥ (genHouseholder k v *ᵥ v) = 0 := by
   rw [suffixProj_mulVec_eq_zero_iff]
   intro i hi
   exact genHouseholder_mulVec_of_gt (Fin.lt_def.mpr (by omega)) v
 
 /-- For `r ≤ k.1`, `suffixProj n r` commutes with `genHouseholder k v`. -/
-theorem commute_suffixProj_genHouseholder {n r : ℕ} {k : Fin n} (hrk : r ≤ k.1)
+theorem commute_suffixProj_genHouseholder {n r : ℕ} {k : Fin n} (hrk : r ≤ k.val)
     (v : Fin n → 𝕜) :
     suffixProj (𝕜 := 𝕜) n r * genHouseholder k v =
       genHouseholder k v * suffixProj (𝕜 := 𝕜) n r := by
@@ -907,7 +914,7 @@ theorem commute_suffixProj_genHouseholder {n r : ℕ} {k : Fin n} (hrk : r ≤ k
   exact commute_suffixProj_blockTailMatrix hrk _
 
 /-- For `r ≤ k.1`, `suffixProj n r` commutes with `(genHouseholder k v)ᴴ`. -/
-theorem commute_suffixProj_genHouseholder_conjTranspose {n r : ℕ} {k : Fin n} (hrk : r ≤ k.1)
+theorem commute_suffixProj_genHouseholder_conjTranspose {n r : ℕ} {k : Fin n} (hrk : r ≤ k.val)
     (v : Fin n → 𝕜) :
     suffixProj (𝕜 := 𝕜) n r * (genHouseholder k v)ᴴ =
       (genHouseholder k v)ᴴ * suffixProj (𝕜 := 𝕜) n r := by
@@ -926,15 +933,15 @@ private lemma measurable_reindex {α β γ : Type*} [MeasurableSpace 𝕜] (e₁
 /-- Entrywise measurability of `genHouseholder k`. -/
 theorem measurable_genHouseholder [MeasurableSpace 𝕜] [BorelSpace 𝕜] {n : ℕ} (k : Fin n) :
     Measurable (genHouseholder (𝕜 := 𝕜) k) := by
-  let e : Fin (n - k.1) ≃ Fin ((n - k.1 - 1) + 1) := finCongr (by have := k.isLt; omega)
-  have h1 : Measurable fun v : Fin n → 𝕜 ↦ vecTail k.1 v ∘ e.symm :=
-    (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (e.symm i)).comp (measurable_vecTail k.1)
-  have h2 : Measurable fun v : Fin n → 𝕜 ↦ householderUnit (vecTail k.1 v ∘ e.symm) :=
+  let e : Fin (n - k.val) ≃ Fin ((n - k.val - 1) + 1) := finCongr (by have := k.isLt; omega)
+  have h1 : Measurable fun v : Fin n → 𝕜 ↦ vecTail k.val v ∘ e.symm :=
+    (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (e.symm i)).comp (measurable_vecTail k.val)
+  have h2 : Measurable fun v : Fin n → 𝕜 ↦ householderUnit (vecTail k.val v ∘ e.symm) :=
     measurable_householderUnit.comp h1
   have h3 : Measurable fun v : Fin n → 𝕜 ↦
-      Matrix.reindex e.symm e.symm (householderUnit (vecTail k.1 v ∘ e.symm)) :=
+      Matrix.reindex e.symm e.symm (householderUnit (vecTail k.val v ∘ e.symm)) :=
     (measurable_reindex e.symm e.symm).comp h2
-  exact (measurable_blockTailMatrix k.1).comp h3
+  exact (measurable_blockTailMatrix k.val).comp h3
 
 /-- Measurability of `genHouseholderUnitary k`. -/
 theorem measurable_genHouseholderUnitary [MeasurableSpace 𝕜] [BorelSpace 𝕜] {n : ℕ} (k : Fin n) :
@@ -1014,12 +1021,12 @@ hence equals `cornerBlockSucc 1 R` for a unique `R ∈ U(m)`. Equivalently,
 theorem exists_cornerBlockSucc_eq_householderUnit_mul {m : ℕ}
     (U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜) {g : Fin (m + 1) → 𝕜} (hg : g ≠ 0) :
     ∃ R : Matrix.unitaryGroup (Fin m) 𝕜,
-      householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ =
-        Matrix.cornerBlockSucc 1 R.1 ∧
-      U.1 * (householderUnit g)ᴴ =
-        (householderUnit (U.1 *ᵥ g))ᴴ * Matrix.cornerBlockSucc 1 R.1 := by
+      householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ =
+        Matrix.cornerBlockSucc 1 R.val ∧
+      U.val * (householderUnit g)ᴴ =
+        (householderUnit (U.val *ᵥ g))ᴴ * Matrix.cornerBlockSucc 1 R.val := by
   let hU₁ : Matrix.unitaryGroup (Fin (m + 1)) 𝕜 :=
-    ⟨householderUnit (U.1 *ᵥ g), by
+    ⟨householderUnit (U.val *ᵥ g), by
       rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
       exact householderUnit_mul_conjTranspose _⟩
   let hU₂ : Matrix.unitaryGroup (Fin (m + 1)) 𝕜 :=
@@ -1028,18 +1035,18 @@ theorem exists_cornerBlockSucc_eq_householderUnit_mul {m : ℕ}
         Matrix.conjTranspose_conjTranspose]
       exact conjTranspose_mul_householderUnit _⟩
   let W : Matrix.unitaryGroup (Fin (m + 1)) 𝕜 := hU₁ * U * hU₂
-  have hW_e0 : W.1 *ᵥ Pi.single (0 : Fin (m + 1)) (1 : 𝕜) = Pi.single 0 1 := by
-    change (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) *ᵥ Pi.single 0 1 = _
+  have hW_e0 : W.val *ᵥ Pi.single (0 : Fin (m + 1)) (1 : 𝕜) = Pi.single 0 1 := by
+    change (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) *ᵥ Pi.single 0 1 = _
     rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
       conjTranspose_householderUnit_mulVec_single_zero hg, Matrix.mulVec_smul,
       Matrix.mulVec_smul, householderUnit_mulVec, smul_smul]
-    have hUU : U.1ᴴ * U.1 = 1 := by
-      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff'.1 U.2)
+    have hUU : U.valᴴ * U.val = 1 := by
+      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff'.1 U.property)
     rw [vecL2Norm_unitary_mulVec hUU]
     have hne : (vecL2Norm g : 𝕜) ≠ 0 := by exact_mod_cast (mt vecL2Norm_eq_zero.mp hg)
     rw [inv_mul_cancel₀ hne, one_smul]
   have hW_e0_entry :
-      ∀ p : Fin (m + 1), W.1 p 0 = (Pi.single 0 (1 : 𝕜) : Fin (m + 1) → 𝕜) p := by
+      ∀ p : Fin (m + 1), W.val p 0 = (Pi.single 0 (1 : 𝕜) : Fin (m + 1) → 𝕜) p := by
     intro p
     have hp := congr_fun hW_e0 p
     rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (0 : Fin (m + 1))] at hp
@@ -1047,29 +1054,29 @@ theorem exists_cornerBlockSucc_eq_householderUnit_mul {m : ℕ}
     · intro q _ hq
       simp [hq]
     · intro h; exact absurd (Finset.mem_univ 0) h
-  have hcol0 : ∀ i : Fin m, W.1 i.succ 0 = 0 := fun i ↦ by
+  have hcol0 : ∀ i : Fin m, W.val i.succ 0 = 0 := fun i ↦ by
     simpa [Fin.succ_ne_zero] using hW_e0_entry i.succ
   obtain ⟨⟨c, R⟩, hcR⟩ := Matrix.UnitaryGroup.mem_range_prodBlockSucc_iff.mpr hcol0
   have hc1 : (c : 𝕜) = 1 := by
     have h00 := congr_fun (congr_fun (congrArg Subtype.val hcR) 0) 0
     simp only [Matrix.UnitaryGroup.prodBlockSucc_apply_zero_zero] at h00
-    have hW00' : W.1 0 0 = 1 := by simpa using hW_e0_entry 0
+    have hW00' : W.val 0 0 = 1 := by simpa using hW_e0_entry 0
     exact h00.trans hW00'
-  have hW_eq : W.1 = Matrix.cornerBlockSucc (1 : 𝕜) R.1 := by
+  have hW_eq : W.val = Matrix.cornerBlockSucc (1 : 𝕜) R.val := by
     rw [← congrArg Subtype.val hcR]
     ext p q
     refine Fin.cases ?_ (fun i ↦ ?_) p <;> refine Fin.cases ?_ (fun j ↦ ?_) q <;>
       simp [hc1]
   refine ⟨R, hW_eq, ?_⟩
-  calc U.1 * (householderUnit g)ᴴ
-      = 1 * (U.1 * (householderUnit g)ᴴ) := (Matrix.one_mul _).symm
-    _ = ((householderUnit (U.1 *ᵥ g))ᴴ * householderUnit (U.1 *ᵥ g)) *
-          (U.1 * (householderUnit g)ᴴ) := by rw [conjTranspose_mul_householderUnit]
-    _ = (householderUnit (U.1 *ᵥ g))ᴴ *
-          (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) := by
+  calc U.val * (householderUnit g)ᴴ
+      = 1 * (U.val * (householderUnit g)ᴴ) := (Matrix.one_mul _).symm
+    _ = ((householderUnit (U.val *ᵥ g))ᴴ * householderUnit (U.val *ᵥ g)) *
+          (U.val * (householderUnit g)ᴴ) := by rw [conjTranspose_mul_householderUnit]
+    _ = (householderUnit (U.val *ᵥ g))ᴴ *
+          (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) := by
           simp only [Matrix.mul_assoc]
-    _ = (householderUnit (U.1 *ᵥ g))ᴴ * Matrix.cornerBlockSucc 1 R.1 := by
-          change (householderUnit (U.1 *ᵥ g))ᴴ * W.1 = _
+    _ = (householderUnit (U.val *ᵥ g))ᴴ * Matrix.cornerBlockSucc 1 R.val := by
+          change (householderUnit (U.val *ᵥ g))ᴴ * W.val = _
           rw [hW_eq]
 
 end GeneralizedHouseholder

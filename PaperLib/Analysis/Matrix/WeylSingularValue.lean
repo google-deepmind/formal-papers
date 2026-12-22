@@ -8,7 +8,7 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 # Weyl's Additive Singular Value Perturbation Inequality
 
 This module establishes Weyl's additive singular value perturbation inequality for
-finite-dimensional linear operators and real matrices: for `A B : E →ₗ[𝕜] F` and `i j : ℕ`,
+finite-dimensional linear operators and real matrices: for `A B: E →ₗ[𝕜] F` and `i j: ℕ`,
 `σ_{i + j}(A + B) ≤ σ_i(A) + σ_j(B)` (0-indexed), together with its matrix specialization
 `Matrix.singularValue_add_le` and sharpness witnesses on `Matrix (Fin 2) (Fin 2) ℝ`.
 
@@ -25,10 +25,15 @@ finite-dimensional linear operators and real matrices: for `A B : E →ₗ[𝕜]
 
 * R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press (1991),
   Theorem 3.3.16:
-  - `\label{thm:weyl-singular-value-add}` -> `LinearMap.singularValues_add_le`,
+  - -> `LinearMap.singularValues_add_le`,
     `Matrix.singularValue_add_le`
-  - `\label{prop:weyl-singular-value-sharpness}` -> `Matrix.singularValue_add_le_eq_fin_two`,
+  - -> `Matrix.singularValue_add_le_eq_fin_two`,
     `Matrix.not_singularValue_add_le_smaller_index_fin_two`
+
+## References
+
+* Mark Iwen, Felix Krahmer, *Fast Subspace Approximation via Greedy Least-Squares*,
+  arXiv:1312.1413 (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -49,9 +54,9 @@ private lemma nnnorm_comp_orthogonal_add_le
   rw [← NNReal.coe_le_coe, NNReal.coe_add, coe_nnNorm, coe_nnNorm, coe_nnNorm]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
   have hx₁ : (x : E) ∈ V₁ᗮ :=
-    Submodule.orthogonal_le (le_sup_left : V₁ ≤ V₁ ⊔ V₂) x.2
+    Submodule.orthogonal_le (le_sup_left : V₁ ≤ V₁ ⊔ V₂) x.property
   have hx₂ : (x : E) ∈ V₂ᗮ :=
-    Submodule.orthogonal_le (le_sup_right : V₂ ≤ V₁ ⊔ V₂) x.2
+    Submodule.orthogonal_le (le_sup_right : V₂ ≤ V₁ ⊔ V₂) x.property
   have h1 : ‖T₁ (x : E)‖ ≤ ‖T₁ ∘L V₁ᗮ.subtypeL‖ * ‖x‖ := by
     simpa using (T₁ ∘L V₁ᗮ.subtypeL).le_opNorm ⟨(x : E), hx₁⟩
   have h2 : ‖T₂ (x : E)‖ ≤ ‖T₂ ∘L V₂ᗮ.subtypeL‖ * ‖x‖ := by
@@ -85,16 +90,16 @@ theorem singularValues_add_le (A B : E →ₗ[𝕜] F) (i j : ℕ) :
   have h1 : ∀ V₁ : {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ i},
       ∀ V₂ : {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ j},
         (⨅ V : {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ ((i + j : ℕ) : Cardinal)},
-          ‖(TA + TB) ∘L V.1ᗮ.subtypeL‖₊) ≤
-          ‖TA ∘L V₁.1ᗮ.subtypeL‖₊ + ‖TB ∘L V₂.1ᗮ.subtypeL‖₊ := by
+          ‖(TA + TB) ∘L V.valᗮ.subtypeL‖₊) ≤
+          ‖TA ∘L V₁.valᗮ.subtypeL‖₊ + ‖TB ∘L V₂.valᗮ.subtypeL‖₊ := by
     intro V₁ V₂
     let U : Submodule 𝕜 E := (V₁ : Submodule 𝕜 E) ⊔ (V₂ : Submodule 𝕜 E)
     have hr₁ : Module.finrank 𝕜 (V₁ : Submodule 𝕜 E) ≤ i := by
-      have h := V₁.2
+      have h := V₁.property
       rw [← Module.finrank_eq_rank 𝕜 (V₁ : Submodule 𝕜 E)] at h
       exact Nat.cast_le.mp h
     have hr₂ : Module.finrank 𝕜 (V₂ : Submodule 𝕜 E) ≤ j := by
-      have h := V₂.2
+      have h := V₂.property
       rw [← Module.finrank_eq_rank 𝕜 (V₂ : Submodule 𝕜 E)] at h
       exact Nat.cast_le.mp h
     have hfin : Module.finrank 𝕜 U ≤ i + j := by
@@ -111,10 +116,10 @@ theorem singularValues_add_le (A B : E →ₗ[𝕜] F) (i j : ℕ) :
   have : Nonempty {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ j} := ⟨⟨⊥, by simp⟩⟩
   have h2 : ∀ V₁ : {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ i},
       (⨅ V : {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ ((i + j : ℕ) : Cardinal)},
-        ‖(TA + TB) ∘L V.1ᗮ.subtypeL‖₊) ≤
-        ‖TA ∘L V₁.1ᗮ.subtypeL‖₊ +
+        ‖(TA + TB) ∘L V.valᗮ.subtypeL‖₊) ≤
+        ‖TA ∘L V₁.valᗮ.subtypeL‖₊ +
           (⨅ V₂ : {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ j},
-            ‖TB ∘L V₂.1ᗮ.subtypeL‖₊) := by
+            ‖TB ∘L V₂.valᗮ.subtypeL‖₊) := by
     intro V₁
     exact tsub_le_iff_left.mp (le_ciInf fun V₂ ↦ tsub_le_iff_left.mpr (h1 V₁ V₂))
   exact tsub_le_iff_right.mp (le_ciInf fun V₁ ↦ tsub_le_iff_right.mpr (h2 V₁))

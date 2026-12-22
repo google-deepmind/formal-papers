@@ -49,6 +49,11 @@ abs-linear model form `R.absLinearModelForm xBar` and incremental abs-linearizat
 - `PaperLib.Optimization.AbsSmoothForm.exists_quadratic_approx_on_compact`:
   uniform $O(\|x - \bar{x}\|^2)$ quadratic remainder bound on compact subsets for $C^d$ abs-smooth
   forms with `2 ≤ d`.
+
+## References
+
+* Timo Kreimeier, Sebastian Pokutta, Andrea Walther, Zev Woodstock, *On a Frank-Wolfe Approach
+  for Abs-smooth Functions*, arXiv:2303.09881 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

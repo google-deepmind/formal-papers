@@ -4,6 +4,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.NumberTheory.NumericalSemigroup.Basic
 
+import Mathlib.Order.Interval.Set.Nat
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
@@ -11,23 +12,22 @@ import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 # Weierstrass Semigroup Symmetry, Minimal Generators, and Monomial Curve Normalization
 
 This module extends `TauCeti.NumberTheory.NumericalSemigroup.Basic` with numerical semigroup
-symmetry, Greuel's conductor-genus inequality, minimal generating sets (atoms) and the Apéry
-embedding-dimension bound, semigroup subalgebras `k[S] ≤ k[X]`, and affine monomial curve schemes
-`C_S = Spec(k[S])` together with their canonical normalization morphisms `ν_S : Spec(k[X]) ⟶ C_S`.
+symmetry, minimal generating sets (atoms) and the Apéry embedding-dimension bound, semigroup
+subalgebras `k[S] ≤ k[X]`, and affine monomial curve schemes `C_S = Spec(k[S])` together with their
+canonical normalization morphisms `ν_S : Spec(k[X]) ⟶ C_S`.
 
 ## Main declarations
 
 - `AddSubmonoid.IsSymmetricNumerical`, `AddSubmonoid.isSymmetricNumerical_iff`: symmetry of a
   numerical semigroup (`c(S) = 2 δ(S)`).
-- `AddSubmonoid.numericalConductor_eq_numericalGenus_add_ncard`,
+- `AddSubmonoid.numericalConductor_pos`,
+  `AddSubmonoid.numericalGaps_subset_Iio_numericalConductor`,
   `AddSubmonoid.mapsTo_sub_numericalConductor_sub_one`,
   `AddSubmonoid.injOn_sub_numericalConductor_sub_one`,
-  `AddSubmonoid.numericalConductor_le_two_mul_numericalGenus`,
   `AddSubmonoid.isSymmetricNumerical_iff_ncard_eq_numericalGenus`,
-  `AddSubmonoid.isSymmetricNumerical_iff_forall_mem_iff_notMem`: partition of `{0, …, c(S) - 1}`,
-  gap reflection injection on `S ∩ [0, c(S))`, Greuel's inequality `c(S) ≤ 2 δ(S)`, and symmetric
-  duality characterizations, together with concrete `A_{2m}`, `E_6`, `E_8`, and `⟨3, 4, 5⟩`
-  evaluations.
+  `AddSubmonoid.isSymmetricNumerical_iff_forall_mem_iff_notMem`: conductor positivity, gap
+  inclusion below `c(S)`, gap reflection injection on `S ∩ [0, c(S))`, and symmetric duality
+  characterizations, together with concrete `A_{2m}`, `E_6`, `E_8`, and `⟨3, 4, 5⟩` evaluations.
 - `AddSubmonoid.IsMinimalGenerator`, `AddSubmonoid.minimalGenerators`,
   `AddSubmonoid.finite_minimalGenerators`, `AddSubmonoid.closure_minimalGenerators`,
   `AddSubmonoid.minimalGenerators_subset_of_closure_eq`,
@@ -48,6 +48,11 @@ embedding-dimension bound, semigroup subalgebras `k[S] ≤ k[X]`, and affine mon
   `AddSubmonoid.isRegularLocalRing_stalk_top`: monomial curve normalization integrality,
   surjectivity, principal-open isomorphism above the conductor, Krull dimension `1`, and
   irregularity of the semicubical cusp stalk versus regularity of the smooth line stalk.
+
+## References
+
+* Matheus Bernardini, Wanderson Tenório, Guilherme Tizziotti, *The corner element of generalized
+  numerical semigroups*, arXiv:2201.06403 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,10 +62,6 @@ universe u
 open AlgebraicGeometry CategoryTheory IsLocalRing Polynomial
 
 namespace AddSubmonoid
-
-private lemma ncard_Iio_nat (n : ℕ) : (Set.Iio n).ncard = n := by
-  have hcoe : (Finset.range n : Set ℕ) = Set.Iio n := Finset.coe_range n
-  rw [← hcoe, Set.ncard_coe_finset, Finset.card_range]
 
 section SymmetryAndGreuel
 
@@ -89,64 +90,24 @@ theorem numericalConductor_pos (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤) :
     0 < S.numericalConductor :=
   Nat.pos_of_ne_zero ((numericalConductor_eq_zero_iff hS).not.mpr hne)
 
-/-- When `S ≠ ⊤` is a numerical semigroup, `S.numericalConductor - 1` is a gap of `S`. -/
-theorem numericalConductor_sub_one_notMem (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤) :
-    S.numericalConductor - 1 ∉ S := by
-  have hc : 0 < S.numericalConductor := numericalConductor_pos hS hne
-  have htoNat : S.numericalFrobenius.toNat = S.numericalConductor - 1 := by
-    have h1 := numericalFrobenius_add_one S
-    omega
-  rw [← htoNat]
-  exact numericalFrobenius_toNat_notMem hS hne
-
 /-- Every gap of a numerical semigroup `S` is strictly below `S.numericalConductor`. -/
 theorem numericalGaps_subset_Iio_numericalConductor (hS : S.IsNumericalSemigroup) :
-    S.numericalGaps ⊆ Set.Iio S.numericalConductor := by
-  intro n hn
-  rw [mem_numericalGaps] at hn
-  rw [Set.mem_Iio]
-  by_contra hge
-  exact hn (mem_of_numericalConductor_le hS (by omega))
-
-/-- Partition identity `c(S) = δ(S) + |S ∩ [0, c(S))|` for any numerical semigroup `S`. -/
-theorem numericalConductor_eq_numericalGenus_add_ncard (hS : S.IsNumericalSemigroup) :
-    S.numericalConductor =
-      S.numericalGenus + ((S : Set ℕ) ∩ Set.Iio S.numericalConductor).ncard := by
-  have hfin_Iio : (Set.Iio S.numericalConductor).Finite := Set.finite_lt_nat S.numericalConductor
-  have hfin_spor : ((S : Set ℕ) ∩ Set.Iio S.numericalConductor).Finite :=
-    hfin_Iio.subset Set.inter_subset_right
-  have hunion : S.numericalGaps ∪ ((S : Set ℕ) ∩ Set.Iio S.numericalConductor) =
-      Set.Iio S.numericalConductor := by
-    ext n
-    simp only [Set.mem_union, mem_numericalGaps, Set.mem_inter_iff, SetLike.mem_coe, Set.mem_Iio]
-    constructor
-    · rintro (hn | ⟨_, hn⟩)
-      · exact numericalGaps_subset_Iio_numericalConductor hS ((mem_numericalGaps _).mpr hn)
-      · exact hn
-    · intro hn
-      by_cases hmem : n ∈ S
-      · exact Or.inr ⟨hmem, hn⟩
-      · exact Or.inl hmem
-  have hdisj : Disjoint S.numericalGaps ((S : Set ℕ) ∩ Set.Iio S.numericalConductor) := by
-    rw [Set.disjoint_left]
-    intro n hn hmem
-    exact ((mem_numericalGaps _).mp hn) hmem.1
-  have hcard := Set.ncard_union_eq hdisj hS.finite_numericalGaps hfin_spor
-  rw [hunion, ncard_Iio_nat, ← numericalGenus_def] at hcard
-  exact hcard
+    S.numericalGaps ⊆ Set.Iio S.numericalConductor :=
+  fun _ hn ↦ hS.lt_numericalConductor_of_notMem ((mem_numericalGaps _).mp hn)
 
 /-- For a proper numerical semigroup `S ≠ ⊤`, reflection `a ↦ (c(S) - 1) - a` maps sporadic
 elements `S ∩ [0, c(S))` into `S.numericalGaps`. -/
 theorem mapsTo_sub_numericalConductor_sub_one (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤) :
     Set.MapsTo (fun a : ℕ ↦ S.numericalConductor - 1 - a)
       ((S : Set ℕ) ∩ Set.Iio S.numericalConductor) S.numericalGaps := by
+  have hc : S.numericalConductor ≠ 0 := (numericalConductor_pos hS hne).ne'
   rintro a ⟨haS, haLt⟩
   rw [Set.mem_Iio] at haLt
   rw [mem_numericalGaps]
   intro hmem
   have hsum : a + (S.numericalConductor - 1 - a) = S.numericalConductor - 1 := by omega
   have hc1 : S.numericalConductor - 1 ∈ S := hsum ▸ S.add_mem haS hmem
-  exact numericalConductor_sub_one_notMem hS hne hc1
+  exact numericalConductor_sub_one_notMem hc hc1
 
 /-- Reflection `a ↦ (c(S) - 1) - a` is injective on `S ∩ [0, c(S))` whenever `S ≠ ⊤`. -/
 theorem injOn_sub_numericalConductor_sub_one (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤) :
@@ -158,31 +119,11 @@ theorem injOn_sub_numericalConductor_sub_one (hS : S.IsNumericalSemigroup) (hne 
   dsimp only at hab
   omega
 
-/-- The number of sporadic elements `|S ∩ [0, c(S))|` never exceeds the genus `δ(S)`. -/
-theorem ncard_inter_Iio_numericalConductor_le_numericalGenus (hS : S.IsNumericalSemigroup) :
-    ((S : Set ℕ) ∩ Set.Iio S.numericalConductor).ncard ≤ S.numericalGenus := by
-  by_cases hne : S = ⊤
-  · subst hne
-    simp
-  · rw [numericalGenus_def]
-    exact Set.ncard_le_ncard_of_injOn (fun a : ℕ ↦ S.numericalConductor - 1 - a)
-      (mapsTo_sub_numericalConductor_sub_one hS hne)
-      (injOn_sub_numericalConductor_sub_one hS hne)
-      hS.finite_numericalGaps
-
-/-- **Greuel's conductor inequality**: for every numerical semigroup `S` (including `S = ⊤`),
-`c(S) ≤ 2 δ(S)`. -/
-theorem numericalConductor_le_two_mul_numericalGenus (hS : S.IsNumericalSemigroup) :
-    S.numericalConductor ≤ 2 * S.numericalGenus := by
-  have hpart := numericalConductor_eq_numericalGenus_add_ncard hS
-  have hle := ncard_inter_Iio_numericalConductor_le_numericalGenus hS
-  omega
-
 /-- A numerical semigroup `S` is symmetric if and only if `|S ∩ [0, c(S))| = δ(S)`. -/
 theorem isSymmetricNumerical_iff_ncard_eq_numericalGenus (hS : S.IsNumericalSemigroup) :
     S.IsSymmetricNumerical ↔
       ((S : Set ℕ) ∩ Set.Iio S.numericalConductor).ncard = S.numericalGenus := by
-  have hpart := numericalConductor_eq_numericalGenus_add_ncard hS
+  have hpart := S.ncard_inter_Iio_add_numericalGenus
   rw [isSymmetricNumerical_iff]
   refine ⟨fun ⟨_, hc⟩ ↦ by omega, fun hcard ↦ ⟨hS, by omega⟩⟩
 
@@ -273,7 +214,7 @@ theorem numericalGenus_closure_two_odd (m : ℕ) :
     (closure ({2, 2 * m + 1} : Set ℕ)).numericalGenus = m := by
   rw [numericalGenus_def, numericalGaps_closure_two_odd,
     Set.ncard_image_of_injective _ (fun a b (h : 2 * a + 1 = 2 * b + 1) ↦ by omega),
-    ncard_Iio_nat]
+    Set.ncard_Iio_nat]
 
 /-- The `A_{2m}` numerical semigroup `⟨2, 2m + 1⟩` has conductor `2m`. -/
 theorem numericalConductor_closure_two_odd (m : ℕ) :
@@ -386,11 +327,11 @@ private theorem mem_closure_three_four_five {n : ℕ} :
       have h5 : (5 : ℕ) ∈ closure ({3, 4, 5} : Set ℕ) := subset_closure (by simp)
       have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
       rcases hmod with h0 | h1 | h2
-      · have h_eq : n = (n / 3) • 3 := by simp [smul_eq_mul]; omega
+      · have h_eq : n = (n / 3) • 3 := by simp; omega
         rw [h_eq]; exact nsmul_mem h3 _
-      · have h_eq : n = ((n - 4) / 3) • 3 + 4 := by simp [smul_eq_mul]; omega
+      · have h_eq : n = ((n - 4) / 3) • 3 + 4 := by simp; omega
         rw [h_eq]; exact add_mem (nsmul_mem h3 _) h4
-      · have h_eq : n = ((n - 5) / 3) • 3 + 5 := by simp [smul_eq_mul]; omega
+      · have h_eq : n = ((n - 5) / 3) • 3 + 5 := by simp; omega
         rw [h_eq]; exact add_mem (nsmul_mem h3 _) h5
 
 /-- The space-curve semigroup `⟨3, 4, 5⟩` is a numerical semigroup. -/
@@ -576,7 +517,7 @@ theorem ncard_minimalGenerators_le_numericalMultiplicity (hS : S.IsNumericalSemi
   have hle := Set.ncard_le_ncard_of_injOn (· % S.numericalMultiplicity) hmaps
     (injOn_mod_numericalMultiplicity_minimalGenerators hS)
     (Set.finite_lt_nat S.numericalMultiplicity)
-  rwa [ncard_Iio_nat] at hle
+  rwa [Set.ncard_Iio_nat] at hle
 
 end MinimalGeneratorsAndApery
 
@@ -873,7 +814,7 @@ theorem not_isRegularLocalRing_stalk_cusp (k : Type u) [Field k] :
   let a3 : A := semigroupMonomial k 3 h3mem
   have ha2_ne : a2 ≠ 0 := fun h ↦ by
     have hcoeff : (a2 : k[X]).coeff 2 = 0 := by
-      simpa using congrArg (fun z : A ↦ z.1.coeff 2) h
+      simpa using congrArg (fun z : A ↦ z.val.coeff 2) h
     rw [coe_semigroupMonomial, Polynomial.coeff_X_pow_self] at hcoeff
     exact one_ne_zero hcoeff
   let L := Localization.AtPrime p.asIdeal
@@ -920,18 +861,18 @@ theorem not_isRegularLocalRing_stalk_cusp (k : Type u) [Field k] :
         algebraMap A L s * yL := congrArg (algebraMap A L s * ·) hzx'
     rw [← mul_assoc, IsLocalization.mk'_spec' L u ⟨s, hs⟩] at h1
     simpa only [xL, yL, map_mul] using h1
-  have hu_val : u.1 * X ^ 2 = s.1 * X ^ 3 := congrArg Subtype.val hus
-  have hs0 : s.1.coeff 0 ≠ 0 := by
+  have hu_val : u.val * X ^ 2 = s.val * X ^ 3 := congrArg Subtype.val hus
+  have hs0 : s.val.coeff 0 ≠ 0 := by
     intro hs0
     apply hs
-    change Polynomial.constantCoeff s.1 = 0
+    change Polynomial.constantCoeff s.val = 0
     rwa [Polynomial.constantCoeff_apply]
-  have hcoeff3 : (u.1 * X ^ 2).coeff 3 = (s.1 * X ^ 3).coeff 3 := congrArg (·.coeff 3) hu_val
-  rw [mul_comm u.1, Polynomial.coeff_X_pow_mul, mul_comm s.1,
+  have hcoeff3 : (u.val * X ^ 2).coeff 3 = (s.val * X ^ 3).coeff 3 := congrArg (·.coeff 3) hu_val
+  rw [mul_comm u.val, Polynomial.coeff_X_pow_mul, mul_comm s.val,
     Polynomial.coeff_X_pow_mul] at hcoeff3
-  have hu1_ne : u.1.coeff 1 ≠ 0 := by simpa using hcoeff3.trans_ne hs0
+  have hu1_ne : u.val.coeff 1 ≠ 0 := by simpa using hcoeff3.trans_ne hs0
   have hu1_mem : (1 : ℕ) ∈ S :=
-    (mem_semigroupSubalgebra_iff.mp u.2) 1 (Polynomial.mem_support_iff.mpr hu1_ne)
+    (mem_semigroupSubalgebra_iff.mp u.property) 1 (Polynomial.mem_support_iff.mpr hu1_ne)
   have h1not : (1 : ℕ) ∉ S := by
     intro h1
     rw [mem_closure_pair] at h1

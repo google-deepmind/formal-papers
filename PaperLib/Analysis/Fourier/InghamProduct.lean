@@ -53,6 +53,11 @@ theorem for nonzero band-limited functions with subexponential decay $e^{-|x|^\s
   `MeasureTheory.exists_real_isBandLimited_norm_le_exp_sub_rpow`
 * `MeasureTheory.exists_nonzero_subexp_isRealBandLimited`,
   `MeasureTheory.not_exists_nonzero_bandLimited_exp_one`
+
+## References
+
+* Lloyd N. Trefethen, *Unbounded growth of band-limited functions*, arXiv:2501.00901 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -354,7 +359,7 @@ theorem norm_inghamSincProduct_le {B q : ℝ} (hB : 0 < B) (hq0 : 0 < q) (hq1 : 
       have h1 : ∏ n ∈ Finset.range N, g n = Real.exp (-(N : ℝ)) := by
         have heq : ∀ n ∈ Finset.range N, g n = Real.exp (-1) := fun n hn ↦ by
           simp [g, Finset.mem_range.mp hn]
-        rw [Finset.prod_congr rfl heq, Finset.prod_const, Finset.card_range, ← Real.exp_nat_mul]
+        rw [Finset.prod_congr rfl heq, Finset.prod_const, Finset.card_range, ← Real.exp_natCast_mul]
         congr 1
         ring
       have h2 : ∏ n ∈ Finset.Ico N m, g n = 1 := by

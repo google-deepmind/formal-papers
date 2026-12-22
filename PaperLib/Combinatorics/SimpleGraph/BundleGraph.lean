@@ -49,6 +49,11 @@ graphs following Swift (2018) and Baudier–Gartland–Schlumprecht (2020):
 - `SimpleGraph.BundleGraph.replace`, `SimpleGraph.BundleGraph.iterated`,
   `SimpleGraph.BundleGraph.diamondGraph`, `SimpleGraph.BundleGraph.height_replace`,
   `SimpleGraph.BundleGraph.IsNonTrivial.iterated`
+
+## References
+
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

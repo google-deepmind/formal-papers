@@ -95,6 +95,8 @@ and Sherali's (1982) exact Big-M scalarization over linearly strict ordered ring
   `doi:10.1007/978-1-4615-5563-6`.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, `doi:10.1017/cbo9780511809088`.
+* Lorenzo Fiaschi, Marco Cococcioni, *Informed deep hierarchical classification: a non-standard
+  analysis inspired approach*, arXiv:2409.16956 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

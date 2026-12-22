@@ -2,14 +2,16 @@ module
 
 public import PaperLib.NumberTheory.ClassFieldHecke.ArtinCharacter
 public import TauCeti.NumberTheory.Chebotarev.GaloisCharacter.Cyclotomic.Series
-public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 
 import TauCeti.Analysis.SpecialFunctions.Log.OneDivSub
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation.Nonvanishing
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.Basic
 import TauCeti.NumberTheory.Chebotarev.Density.SplitsCompletely
 import TauCeti.NumberTheory.Chebotarev.GaloisCharacter.Orthogonality
-import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection
+import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection.Rat
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Cancellation
 
 /-!
@@ -47,7 +49,7 @@ section GeneralWeightsAndContinuation
 variable {K : Type*} [Field K] [NumberField K]
 
 private theorem restrictAway_eq_self_of_subset_badPrimes (χ : UnitaryIdealWeight K)
-    {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) (hsub : S ⊆ χ.1.badPrimes) :
+    {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) (hsub : S ⊆ χ.val.badPrimes) :
     χ.restrictAway S hS = χ := by
   refine Subtype.ext ((UnitaryIdealWeight.val_restrictAway χ hS).trans
     (MultiplicativeIdealWeight.ext_heightOneSpectrum fun 𝔭 ↦ ?_))
@@ -117,12 +119,6 @@ theorem eq_of_ofRayClassCharacter_eq {ψ ψ' : PrimitiveRayClassCharacter K}
     (HeckeCharacter.ofRayClassCharacter_injective _ ?_)
   rw [HeckeCharacter.ofRayClassCharacter_induced, HeckeCharacter.ofRayClassCharacter_induced, h]
 
-/-- A primitive ray-class character has trivial underlying ray-class character if and only if
-it is `1`. -/
-@[simp]
-theorem character_eq_one_iff {ψ : PrimitiveRayClassCharacter K} : ψ.character = 1 ↔ ψ = 1 :=
-  ⟨fun h ↦ by rw [← of_character ψ, h, of_one], fun h ↦ h ▸ character_one⟩
-
 /-- The unitary weight of `η : RayClassCharacter 𝔪` is the restriction of `(of η).character`'s
 unitary weight away from `𝔪.support`. -/
 theorem toUnitaryIdealWeight_eq_restrictAway_of (η : RayClassCharacter 𝔪) :
@@ -143,13 +139,6 @@ end LFunctions.PrimitiveRayClassCharacter
 
 namespace GlobalNumberFields.RayClassCharacter
 variable {K : Type*} [Field K] [NumberField K] {𝔪 : Modulus K}
-
-/-- The unitary ideal weight of the trivial ray class character modulo `Modulus.one K` is `1`. -/
-@[simp]
-theorem toUnitaryIdealWeight_one_modulus_one :
-    (1 : RayClassCharacter (Modulus.one K)).toUnitaryIdealWeight = 1 :=
-  Subtype.ext <| by
-    simp [← MultiplicativeIdealWeight.one_restrictAway]
 
 /-- **Analytic continuation of presented vs. primitive ray-class `L`-functions** across `Re s = 1`
 for any nontrivial `ψ : RayClassCharacter 𝔪`. -/
@@ -511,7 +500,7 @@ theorem toUnitaryIdealWeight_character_primitiveArtinCharacter_one :
     LFunctions.PrimitiveRayClassCharacter.toUnitaryIdealWeight_character_of_of_support_subset
       (η := (1 : RayClassCharacter (Modulus.one K))) (by simp)
   rwa [LFunctions.PrimitiveRayClassCharacter.of_one,
-    RayClassCharacter.toUnitaryIdealWeight_one_modulus_one, ← primitiveArtinCharacter_one K L] at h
+    RayClassCharacter.toUnitaryIdealWeight_one, ← primitiveArtinCharacter_one K L] at h
 
 variable (K L) in
 /-- For `1 : Gal(L/K) →* ℂˣ`, the primitive Hecke `L`-series equals `dedekindZeta K s`. -/
@@ -797,8 +786,9 @@ private theorem tendsto_norm_prod_LSeries_atTop' [IsMulCommutative (F ≃ₐ[K] 
   refine le_trans ?_ ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _))
   refine le_of_eq_of_le (tsum_congr fun P ↦ ?_) (tsum_comp_le_tsum_of_inj
     (Complex.summable_ofReal.mp hsum.summable) (hρ0 σ)
-    (i := fun P : frobeniusPrimeSet K F 1 ↦ (P.1, 0)) fun P Q h ↦ Subtype.ext (congrArg Prod.fst h))
-  simp [ρ, hrn P.1 0 P.2 rfl, Real.rpow_neg, div_eq_mul_inv]
+    (i := fun P : frobeniusPrimeSet K F 1 ↦ (P.val, 0)) fun P Q h ↦ Subtype.ext
+        (congrArg Prod.fst h))
+  simp [ρ, hrn P.val 0 P.property rfl, Real.rpow_neg, div_eq_mul_inv]
 
 /-- **General character-product nonvanishing criterion at `s = 1`**: for any finite abelian Galois
 extension `F/K`, if `continuedLFunctionOfWeight ψ.galoisCharacterUnitaryWeight` is analytic at `1`

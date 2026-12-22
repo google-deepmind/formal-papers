@@ -6,7 +6,12 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 
 /-!
 # Cauchy Majorant Convergence of Formal Newton–Hensel Branches over `ℂ`

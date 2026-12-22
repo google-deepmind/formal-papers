@@ -100,22 +100,23 @@ private theorem hasSum_idealTerm_vonMangoldtTransform_unitary
     HasSum (idealTerm K (unitaryHeckeWeight χ hχ).toIdealArithmeticFunction.vonMangoldtTransform s)
       (-deriv f s / f s) := by
   set w := unitaryHeckeWeight χ hχ
-  have habs : idealAbscissaOfAbsConv K w.1.toIdealArithmeticFunction < s.re :=
+  have habs : idealAbscissaOfAbsConv K w.val.toIdealArithmeticFunction < s.re :=
     idealAbscissaOfAbsConv_lt_re_of_bounded (C := 1) (fun I ↦ by
       simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using w.norm_le_one I) hs
   have hsum := IdealArithmeticFunction.summable_idealTerm_vonMangoldtTransform habs
-  have hlog := MultiplicativeIdealWeight.logDeriv_LSeries_eq_neg_tsum_vonMangoldtTransform w.1 habs
+  have hlog := MultiplicativeIdealWeight.logDeriv_LSeries_eq_neg_tsum_vonMangoldtTransform w.val
+      habs
   have hopen : {z : ℂ | 1 < z.re} ∈ 𝓝 s :=
     (isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs
   have hderiv_eq : deriv f s =
-      deriv (LSeries (normCoeff K w.1.toIdealArithmeticFunction)) s := by
+      deriv (LSeries (normCoeff K w.val.toIdealArithmeticFunction)) s := by
     refine Filter.EventuallyEq.deriv_eq ?_
     filter_upwards [hopen] with z hz
     rw [hf_eq hz, UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
-  have hf_val : f s = LSeries (normCoeff K w.1.toIdealArithmeticFunction) s := by
+  have hf_val : f s = LSeries (normCoeff K w.val.toIdealArithmeticFunction) s := by
     rw [hf_eq hs, UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
   have hval : -deriv f s / f s =
-      ∑' I, idealTerm K w.1.toIdealArithmeticFunction.vonMangoldtTransform s I := by
+      ∑' I, idealTerm K w.val.toIdealArithmeticFunction.vonMangoldtTransform s I := by
     rw [hderiv_eq, hf_val, neg_div, ← logDeriv_apply, hlog, neg_neg]
   rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, hval]
   exact hsum.hasSum
@@ -150,8 +151,8 @@ theorem isLittleO_idealSummatory_vonMangoldtTransform_unitaryHeckeWeight
       Tendsto (fun x : ℝ ↦ x⁻¹ * (c * idealSummatory K
           w.toIdealArithmeticFunction.vonMangoldtTransform x).re) atTop (𝓝 0) := by
     let a_id_real : (Ideal (𝓞 K))⁰ → ℝ := fun I ↦
-      (IdealArithmeticFunction.vonMangoldt I).re * (1 + (c * w.1 (I : Ideal (𝓞 K))).re)
-    let a : ℕ → ℝ := fun n ↦ ∑ I ∈ normFiber K n, a_id_real I
+      (IdealArithmeticFunction.vonMangoldt I).re * (1 + (c * w.val (I : Ideal (𝓞 K))).re)
+    let a : ℕ → ℝ := fun n ↦ ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, a_id_real I
     have ha_nonneg : 0 ≤ a := fun n ↦ by
       refine Finset.sum_nonneg fun I _ ↦ mul_nonneg ?_ ?_
       · by_cases hpp : IsPrimePow (I : Ideal (𝓞 K))
@@ -163,10 +164,10 @@ theorem isLittleO_idealSummatory_vonMangoldtTransform_unitaryHeckeWeight
             exact_mod_cast Nat.one_le_iff_ne_zero.mpr
               ((Ideal.absNorm_eq_zero_iff (I := P)).not.mpr hP0))
         · rw [IdealArithmeticFunction.vonMangoldt_eq_zero_of_not_isPrimePow hpp, Complex.zero_re]
-      · have hle : |(c * w.1 (I : Ideal (𝓞 K))).re| ≤ 1 := by
-          calc |(c * w.1 (I : Ideal (𝓞 K))).re|
-              ≤ ‖c * w.1 (I : Ideal (𝓞 K))‖ := Complex.abs_re_le_norm _
-            _ = ‖c‖ * ‖w.1 (I : Ideal (𝓞 K))‖ := norm_mul _ _
+      · have hle : |(c * w.val (I : Ideal (𝓞 K))).re| ≤ 1 := by
+          calc |(c * w.val (I : Ideal (𝓞 K))).re|
+              ≤ ‖c * w.val (I : Ideal (𝓞 K))‖ := Complex.abs_re_le_norm _
+            _ = ‖c‖ * ‖w.val (I : Ideal (𝓞 K))‖ := norm_mul _ _
             _ ≤ 1 * 1 := by rw [hc]; exact mul_le_mul_of_nonneg_left (w.norm_le_one I) zero_le_one
             _ = 1 := one_mul 1
         linarith [(abs_le.mp hle).1]
@@ -180,8 +181,8 @@ theorem isLittleO_idealSummatory_vonMangoldtTransform_unitaryHeckeWeight
       · rw [IdealArithmeticFunction.vonMangoldt_eq_zero_of_not_isPrimePow hpp, Complex.zero_re,
           Complex.ofReal_zero]
     have hw_inv_eq (I : (Ideal (𝓞 K))⁰) :
-        (unitaryHeckeWeight χ⁻¹ hχ_inv).1 (I : Ideal (𝓞 K)) =
-          starRingEnd ℂ (w.1 (I : Ideal (𝓞 K))) := by
+        (unitaryHeckeWeight χ⁻¹ hχ_inv).val (I : Ideal (𝓞 K)) =
+          starRingEnd ℂ (w.val (I : Ideal (𝓞 K))) := by
       rw [unitaryHeckeWeight_inv_eq_conj χ hχ, UnitaryIdealWeight.val_conj,
         MultiplicativeIdealWeight.conj_apply]
     let comb : IdealArithmeticFunction K := fun I ↦
@@ -191,11 +192,11 @@ theorem isLittleO_idealSummatory_vonMangoldtTransform_unitaryHeckeWeight
           (unitaryHeckeWeight χ⁻¹ hχ_inv).toIdealArithmeticFunction.vonMangoldtTransform I
     have ha_eq_normCoeff (n : ℕ) : (a n : ℂ) = normCoeff K comb n := by
       dsimp only [a, a_id_real]
-      rw [Complex.ofReal_sum, normCoeff_eq_sum_normFiber]
+      rw [Complex.ofReal_sum, normCoeff_eq_sum_absNormFiber]
       refine Finset.sum_congr rfl fun I _ ↦ ?_
       rw [Complex.ofReal_mul, hvonM_real I, Complex.ofReal_add, Complex.ofReal_one]
-      have hre_conj : ((c * w.1 (I : Ideal (𝓞 K))).re : ℂ) =
-          (c * w.1 (I : Ideal (𝓞 K)) + starRingEnd ℂ (c * w.1 (I : Ideal (𝓞 K)))) / 2 := by
+      have hre_conj : ((c * w.val (I : Ideal (𝓞 K))).re : ℂ) =
+          (c * w.val (I : Ideal (𝓞 K)) + starRingEnd ℂ (c * w.val (I : Ideal (𝓞 K)))) / 2 := by
         rw [Complex.add_conj]
         push_cast; ring
       rw [hre_conj, map_mul, ← hw_inv_eq I]
@@ -348,7 +349,7 @@ private theorem isLittleO_primeSummatory_log_unitaryHeckeWeight
     {χ : HeckeCharacter K} (hχ : χ.shift = 0)
     (hnt : ∀ t : ℝ, χ ≠ HeckeCharacter.normPow K (Complex.I * t)) :
     (fun x : ℝ ↦ primeSummatory K
-      (fun v ↦ (unitaryHeckeWeight χ hχ).1 v.asIdeal *
+      (fun v ↦ (unitaryHeckeWeight χ hχ).val v.asIdeal *
         (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x) =o[atTop] fun x : ℝ ↦ x := by
   set w := unitaryHeckeWeight χ hχ
   have hpsi_o := isLittleO_idealSummatory_vonMangoldtTransform_unitaryHeckeWeight hχ hnt
@@ -358,14 +359,14 @@ private theorem isLittleO_primeSummatory_log_unitaryHeckeWeight
   have hdiff_le (x : ℝ) :
       ‖idealSummatory K w.toIdealArithmeticFunction.vonMangoldtTransform x -
           primeSummatory K
-            (fun v ↦ w.1 v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x‖ ≤
+            (fun v ↦ w.val v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x‖ ≤
         primePsi K Set.univ x - primeTheta K Set.univ x := by
     have h1 : idealSummatory K w.toIdealArithmeticFunction.vonMangoldtTransform x =
         primePowerSummatory K
-          (fun A : IdealPrimePower K ↦ w.1 (A : Ideal (𝓞 K)) * (primePowerWeight A : ℂ)) x := by
+          (fun A : IdealPrimePower K ↦ w.val (A : Ideal (𝓞 K)) * (primePowerWeight A : ℂ)) x := by
       refine idealSummatory_eq_primePowerSummatory K
         w.toIdealArithmeticFunction.vonMangoldtTransform
-        (fun A : IdealPrimePower K ↦ w.1 (A : Ideal (𝓞 K)) * (primePowerWeight A : ℂ))
+        (fun A : IdealPrimePower K ↦ w.val (A : Ideal (𝓞 K)) * (primePowerWeight A : ℂ))
         (fun A ↦ ?_) (fun I hI ↦ ?_) x
       · rw [IdealArithmeticFunction.vonMangoldtTransform_apply,
           UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
@@ -374,9 +375,9 @@ private theorem isLittleO_primeSummatory_log_unitaryHeckeWeight
       · rw [IdealArithmeticFunction.vonMangoldtTransform_apply,
           IdealArithmeticFunction.vonMangoldt_eq_zero_of_not_isPrimePow hI, mul_zero]
     have h2 : primeSummatory K
-        (fun v ↦ w.1 v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x =
+        (fun v ↦ w.val v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x =
         primePowerSummatory K (fun A : IdealPrimePower K ↦
-          if Prime (A : Ideal (𝓞 K)) then w.1 (A : Ideal (𝓞 K)) * (primePowerWeight A : ℂ)
+          if Prime (A : Ideal (𝓞 K)) then w.val (A : Ideal (𝓞 K)) * (primePowerWeight A : ℂ)
           else 0) x := by
       rw [primePowerSummatory_eq_primeSummatory K _ (fun A hA ↦ by simp [hA]) x]
       rw [primeSummatory_apply, primeSummatory_apply]
@@ -392,16 +393,16 @@ private theorem isLittleO_primeSummatory_log_unitaryHeckeWeight
     · simp [hA]
     · rw [ite_eq_right hA, sub_zero, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (primePowerWeight_nonneg A), higherPrimePowerWeight_of_not_prime hA]
-      exact mul_le_of_le_one_left (primePowerWeight_nonneg A) (w.norm_le_one A.1)
+      exact mul_le_of_le_one_left (primePowerWeight_nonneg A) (w.norm_le_one A.val)
   have hdiff_o : (fun x : ℝ ↦
       idealSummatory K w.toIdealArithmeticFunction.vonMangoldtTransform x -
         primeSummatory K
-          (fun v ↦ w.1 v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x) =o[atTop]
+          (fun v ↦ w.val v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x) =o[atTop]
       fun x : ℝ ↦ x := by
     have hbo : (fun x : ℝ ↦
         idealSummatory K w.toIdealArithmeticFunction.vonMangoldtTransform x -
           primeSummatory K
-            (fun v ↦ w.1 v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x) =O[atTop]
+            (fun v ↦ w.val v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x) =O[atTop]
         fun x : ℝ ↦ primePsi K Set.univ x - primeTheta K Set.univ x := by
       refine Asymptotics.IsBigO.of_bound 1 ?_
       filter_upwards with x
@@ -617,21 +618,21 @@ theorem isLittleO_primeSummatory_unitaryHeckeWeight
     (hnt : ∀ t : ℝ, χ ≠ HeckeCharacter.normPow K (Complex.I * t))
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) :
     (fun x : ℝ ↦ primeSummatory K
-      (Sᶜ.indicator fun v ↦ (unitaryHeckeWeight χ hχ).1 v.asIdeal) x) =o[atTop]
+      (Sᶜ.indicator fun v ↦ (unitaryHeckeWeight χ hχ).val v.asIdeal) x) =o[atTop]
       fun x : ℝ ↦ x / Real.log x := by
   set w := unitaryHeckeWeight χ hχ
   have hlog_o := isLittleO_primeSummatory_log_unitaryHeckeWeight hχ hnt
   let wRe : HeightOneSpectrum (𝓞 K) → ℝ := fun v ↦
-    (w.1 v.asIdeal).re * Real.log (Ideal.absNorm v.asIdeal : ℝ)
+    (w.val v.asIdeal).re * Real.log (Ideal.absNorm v.asIdeal : ℝ)
   let wIm : HeightOneSpectrum (𝓞 K) → ℝ := fun v ↦
-    (w.1 v.asIdeal).im * Real.log (Ideal.absNorm v.asIdeal : ℝ)
+    (w.val v.asIdeal).im * Real.log (Ideal.absNorm v.asIdeal : ℝ)
   have hRe_o : primeSummatory K wRe =o[atTop] fun x : ℝ ↦ x := by
     have hproj : ∀ x : ℝ, ‖primeSummatory K wRe x‖ ≤
         ‖primeSummatory K
-          (fun v ↦ w.1 v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x‖ := by
+          (fun v ↦ w.val v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x‖ := by
       intro x
       have heq : primeSummatory K wRe x =
-          (primeSummatory K (fun v ↦ w.1 v.asIdeal *
+          (primeSummatory K (fun v ↦ w.val v.asIdeal *
             (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x).re := by
         rw [primeSummatory_apply, primeSummatory_apply, Complex.re_sum]
         refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -643,10 +644,10 @@ theorem isLittleO_primeSummatory_unitaryHeckeWeight
   have hIm_o : primeSummatory K wIm =o[atTop] fun x : ℝ ↦ x := by
     have hproj : ∀ x : ℝ, ‖primeSummatory K wIm x‖ ≤
         ‖primeSummatory K
-          (fun v ↦ w.1 v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x‖ := by
+          (fun v ↦ w.val v.asIdeal * (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x‖ := by
       intro x
       have heq : primeSummatory K wIm x =
-          (primeSummatory K (fun v ↦ w.1 v.asIdeal *
+          (primeSummatory K (fun v ↦ w.val v.asIdeal *
             (Real.log (Ideal.absNorm v.asIdeal : ℝ) : ℂ)) x).im := by
         rw [primeSummatory_apply, primeSummatory_apply, Complex.im_sum]
         refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -657,9 +658,9 @@ theorem isLittleO_primeSummatory_unitaryHeckeWeight
       rw [one_mul]; exact hproj x)).trans_isLittleO hlog_o
   have hdiv_Re := isLittleO_primeSummatory_div_log_of_isLittleO wRe hRe_o
   have hdiv_Im := isLittleO_primeSummatory_div_log_of_isLittleO wIm hIm_o
-  have hfull_o : (fun x : ℝ ↦ primeSummatory K (fun v ↦ w.1 v.asIdeal) x) =o[atTop]
+  have hfull_o : (fun x : ℝ ↦ primeSummatory K (fun v ↦ w.val v.asIdeal) x) =o[atTop]
       fun x : ℝ ↦ x / Real.log x := by
-    have hsplit (x : ℝ) : primeSummatory K (fun v ↦ w.1 v.asIdeal) x =
+    have hsplit (x : ℝ) : primeSummatory K (fun v ↦ w.val v.asIdeal) x =
         Complex.ofReal
           (primeSummatory K (fun v ↦ wRe v / Real.log (Ideal.absNorm v.asIdeal : ℝ)) x) +
           Complex.I * Complex.ofReal
@@ -695,8 +696,8 @@ theorem isLittleO_primeSummatory_unitaryHeckeWeight
     exact (h1.add h2).congr' (Eventually.of_forall fun x ↦ (hsplit x).symm)
       (Eventually.of_forall fun _ ↦ rfl)
   have hdiff_bound (x : ℝ) :
-      ‖primeSummatory K (Sᶜ.indicator fun v ↦ w.1 v.asIdeal) x -
-          primeSummatory K (fun v ↦ w.1 v.asIdeal) x‖ ≤ (hS.toFinset.card : ℝ) := by
+      ‖primeSummatory K (Sᶜ.indicator fun v ↦ w.val v.asIdeal) x -
+          primeSummatory K (fun v ↦ w.val v.asIdeal) x‖ ≤ (hS.toFinset.card : ℝ) := by
     rw [primeSummatory_apply, primeSummatory_apply, ← Finset.sum_sub_distrib]
     refine (norm_sum_le _ _).trans ((Finset.sum_le_sum
       (g := fun v ↦ if v ∈ hS.toFinset then (1 : ℝ) else 0) fun v _ ↦ ?_).trans ?_)
@@ -722,8 +723,8 @@ theorem isLittleO_primeSummatory_unitaryHeckeWeight
     have hlog : Real.log x ≠ 0 := (Real.log_pos hx).ne'
     field_simp [hlog]
   have hdiff_o : (fun x : ℝ ↦
-      primeSummatory K (Sᶜ.indicator fun v ↦ w.1 v.asIdeal) x -
-        primeSummatory K (fun v ↦ w.1 v.asIdeal) x) =o[atTop] fun x : ℝ ↦ x / Real.log x :=
+      primeSummatory K (Sᶜ.indicator fun v ↦ w.val v.asIdeal) x -
+        primeSummatory K (fun v ↦ w.val v.asIdeal) x) =o[atTop] fun x : ℝ ↦ x / Real.log x :=
     (Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun x ↦ by
       rw [one_mul, Real.norm_of_nonneg (Nat.cast_nonneg _)]
       exact hdiff_bound x)).trans_isLittleO hconst_o
@@ -742,7 +743,7 @@ theorem isLittleO_primeIdealHeckeSum_unitary
       fun x : ℝ ↦ x / Real.log x := by
   have heq : (fun x : ℝ ↦ GlobalNumberFields.primeIdealHeckeSum ψ S x) =
       fun x : ℝ ↦ primeSummatory K
-        (Sᶜ.indicator fun v ↦ (unitaryHeckeWeight ψ hψ).1 v.asIdeal) x := by
+        (Sᶜ.indicator fun v ↦ (unitaryHeckeWeight ψ hψ).val v.asIdeal) x := by
     funext x
     rw [GlobalNumberFields.primeIdealHeckeSum_def]
     congr 2

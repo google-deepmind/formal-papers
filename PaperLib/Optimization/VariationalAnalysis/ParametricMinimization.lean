@@ -80,6 +80,11 @@ inner product spaces, built on `VariationalAnalysis.IsLevelBoundedLocallyUniform
 - `VariationalAnalysis.exists_nontrivial_paramValue_attainment_and_subdiff`,
   `VariationalAnalysis.exists_nontrivial_limitingSubdiff_paramValue_ssubset`,
   `VariationalAnalysis.exists_nontrivial_not_lowerSemicontinuous_paramValue`.
+
+## References
+
+* Alberto De Marchi, *Implicit augmented Lagrangian and generalized optimization*,
+  arXiv:2302.00363 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

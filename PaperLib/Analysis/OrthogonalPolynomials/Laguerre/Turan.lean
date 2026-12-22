@@ -61,6 +61,11 @@ expansion, and Szegő's normalized Turán inequality for `Polynomial.genLaguerre
   `Polynomial.eval_zero_genLaguerre_neg_five_halves_two`,
   `Polynomial.normGenLaguerre_turan_neg_five_halves_one`,
   `Polynomial.normGenLaguerre_turan_neg_five_halves_one_neg`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Turán Inequalities for Infinite Product Generating
+  Functions*, arXiv:2207.09409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,7 +350,7 @@ theorem summable_abs_eval_genLaguerre_mul_pow {t : ℝ} (α x : ℝ) (ht : |t| <
     Summable fun n : ℕ ↦ |(genLaguerre ℝ α n).eval x * t ^ n| := by
   let f : ℕ × ℕ → ℝ := fun km ↦
     (-x) ^ km.1 / (km.1 ! : ℝ) * Ring.choose (α + km.1 + km.2) km.2 * t ^ (km.1 + km.2)
-  have hsig : Summable fun p : Σ n : ℕ, antidiagonal n ↦ |f p.2.1| :=
+  have hsig : Summable fun p : Σ n : ℕ, antidiagonal n ↦ |f p.2.val| :=
     Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.mpr
       (summable_genLaguerre_double_abs α x ht)
   have hdiag : Summable fun n : ℕ ↦ ∑ km ∈ antidiagonal n, |f km| := by
@@ -378,7 +383,7 @@ private theorem hasSum_eval_genLaguerre_mul_pow {t : ℝ} (α x : ℝ) (ht : |t|
     have h1 := HasSum.prod_fiberwise hf_sum.hasSum hf_row
     have h2 := (hasSum_exp_real (-x * t / (1 - t))).mul_left ((1 - t) ^ (-(α + 1)))
     exact (h1.unique h2) ▸ hf_sum.hasSum
-  have hsig : HasSum (fun p : Σ n : ℕ, antidiagonal n ↦ f p.2.1)
+  have hsig : HasSum (fun p : Σ n : ℕ, antidiagonal n ↦ f p.2.val)
       ((1 - t) ^ (-(α + 1)) * Real.exp (-x * t / (1 - t))) :=
     Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr hf_total
   refine (hsig.sigma fun n ↦ hasSum_fintype _).congr_fun fun n ↦ ?_

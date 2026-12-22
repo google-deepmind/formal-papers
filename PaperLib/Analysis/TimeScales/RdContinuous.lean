@@ -37,6 +37,11 @@ abelian group-valued) `rd`-continuous functions:
 `TimeScale.IsRdContinuous.integrableOn_deltaMeasure_Ico`,
 `TimeScale.IsRdContinuous.integrableOn_nablaMeasure_Ioc`,
 `TimeScale.BoundedRdContinuous`.
+
+## References
+
+* Abdul Awal Hadi Ahmed, Bipan Hazarika, *On Abstract Nonlinear Integro-Dynamic Equations in
+  Time Scale*, arXiv:2404.11616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -709,7 +714,7 @@ theorem extendZero_def (𝕋 : TimeScale) {Y : Type*} [Zero Y] (f : 𝕋 → Y) 
 
 theorem extendZero_coe (𝕋 : TimeScale) {Y : Type*} [Zero Y] (f : 𝕋 → Y) (t : 𝕋) :
     𝕋.extendZero f t = f t := by
-  classical exact dite_eq_left t.2
+  classical exact dite_eq_left t.property
 
 @[simp]
 theorem extendZero_of_mem (𝕋 : TimeScale) {Y : Type*} [Zero Y] (f : 𝕋 → Y) {t : ℝ} (ht : t ∈ 𝕋) :

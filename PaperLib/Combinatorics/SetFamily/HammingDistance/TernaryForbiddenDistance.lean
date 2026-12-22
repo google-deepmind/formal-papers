@@ -45,6 +45,8 @@ All public declarations live in `namespace PaperLib.Finset`.
   2000](https://doi.org/10.1002/0471722154)
 * [P. Keevash, N. Lifshitz, E. Long, and D. Minzer, *Forbidden intersections for codes*,
   Journal of the London Mathematical Society, 2023](https://doi.org/10.1112/jlms.12801)
+* Nataly Brukhim, Ariel Bruner, Orit E. Raz, *A note on the distinct distances problem over
+  finite fields*, arXiv:2510.10869 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -170,7 +172,7 @@ theorem card_le_two_pow_of_forall_even_hammingDist {k : ℕ} (A : Finset (Fin k 
   let G : W →ₗ[ZMod 2] Module.Dual (ZMod 2) V := (sympLin k).comp W.subtype
   have hGinj : Function.Injective G := (sympLin_injective k).comp Subtype.val_injective
   have hGrange : LinearMap.range G ≤ W.dualAnnihilator := by
-    rintro _ ⟨w, rfl⟩; exact hsub w.2
+    rintro _ ⟨w, rfl⟩; exact hsub w.property
   have hfin_le : Module.finrank (ZMod 2) W ≤ Module.finrank (ZMod 2) W.dualAnnihilator := by
     calc
       Module.finrank (ZMod 2) W = Module.finrank (ZMod 2) (LinearMap.range G) :=
@@ -184,7 +186,7 @@ theorem card_le_two_pow_of_forall_even_hammingDist {k : ℕ} (A : Finset (Fin k 
   classical
   have hcardW : Fintype.card W = 2 ^ Module.finrank (ZMod 2) W := by
     rw [Module.card_eq_pow_finrank (K := ZMod 2), ZMod.card]
-  let f : A → W := fun x ↦ ⟨sympEmbed x.1, Submodule.subset_span ⟨x.1, x.2, rfl⟩⟩
+  let f : A → W := fun x ↦ ⟨sympEmbed x.val, Submodule.subset_span ⟨x.val, x.property, rfl⟩⟩
   have hfinj : Function.Injective f := fun _ _ hxy ↦
     Subtype.ext (sympEmbed_injective (congrArg Subtype.val hxy))
   have hle : A.card ≤ Fintype.card W := by simpa using Fintype.card_le_of_injective f hfinj
@@ -709,11 +711,11 @@ theorem exists_exp_bound_of_forbid_dist {q : ℕ} (hq : 3 ≤ q) {δ : ℝ} (hδ
         ((S.filter fun x ↦ ∀ i, x i ∈ T i).card : ℝ) ≤ (3 - ε₃) ^ n := by
     intro T hT
     let e : ∀ i : Fin n, Fin 3 ≃ T i := fun i ↦ (Finset.equivFinOfCardEq (hT i)).symm
-    let φ : (Fin n → Fin 3) → (Fin n → α) := fun w i ↦ (e i (w i)).1
+    let φ : (Fin n → Fin 3) → (Fin n → α) := fun w i ↦ (e i (w i)).val
     have hφ_inj : Function.Injective φ := fun w₁ w₂ h ↦
       funext fun i ↦ (e i).injective (Subtype.ext (congrFun h i))
     have hφ_dist : ∀ w₁ w₂, hammingDist (φ w₁) (φ w₂) = hammingDist w₁ w₂ := fun w₁ w₂ ↦
-      hammingDist_comp (fun i b ↦ (e i b).1) fun i _ _ h ↦ (e i).injective (Subtype.ext h)
+      hammingDist_comp (fun i b ↦ (e i b).val) fun i _ _ h ↦ (e i).injective (Subtype.ext h)
     let S_T : Finset (Fin n → Fin 3) := Finset.univ.filter fun w ↦ φ w ∈ S
     have hcard_eq : (S.filter fun x ↦ ∀ i, x i ∈ T i).card = S_T.card := by
       rw [← Finset.card_image_of_injective S_T hφ_inj]
@@ -728,7 +730,7 @@ theorem exists_exp_bound_of_forbid_dist {q : ℕ} (hq : 3 ≤ q) {δ : ℝ} (hδ
           rwa [hfx]
         · funext i; simp [φ]
       · rintro ⟨w, hwS, rfl⟩
-        exact ⟨hwS, fun i ↦ (e i (w i)).2⟩
+        exact ⟨hwS, fun i ↦ (e i (w i)).property⟩
     rw [hcard_eq]
     exact htern n hn d hd_lo hd_hi S_T fun w₁ hw₁ w₂ hw₂ hdist ↦
       hS (φ w₁) (Finset.mem_filter.mp hw₁).2 (φ w₂) (Finset.mem_filter.mp hw₂).2

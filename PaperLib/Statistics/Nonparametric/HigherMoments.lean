@@ -676,13 +676,13 @@ variable {κ ι : Type*} [Fintype κ]
 /-- Pooled empirical pair correlation of `field : κ → ι → ℝ` over `pairs : Finset (ι × ι)`,
 computed as `empiricalCorrelation` over `κ × pairs`. -/
 noncomputable def empiricalPairCorrelation (pairs : Finset (ι × ι)) (field : κ → ι → ℝ) : ℝ :=
-  empiricalCorrelation (fun p : κ × pairs ↦ field p.1 p.2.1.1)
-    (fun p : κ × pairs ↦ field p.1 p.2.1.2)
+  empiricalCorrelation (fun p : κ × pairs ↦ field p.1 p.2.val.1)
+    (fun p : κ × pairs ↦ field p.1 p.2.val.2)
 
 lemma empiricalPairCorrelation_def (pairs : Finset (ι × ι)) (field : κ → ι → ℝ) :
     empiricalPairCorrelation pairs field =
-      empiricalCorrelation (fun p : κ × pairs ↦ field p.1 p.2.1.1)
-        (fun p : κ × pairs ↦ field p.1 p.2.1.2) := rfl
+      empiricalCorrelation (fun p : κ × pairs ↦ field p.1 p.2.val.1)
+        (fun p : κ × pairs ↦ field p.1 p.2.val.2) := rfl
 
 /-- Unconditional Cauchy–Schwarz bound: `|empiricalPairCorrelation pairs field| ≤ 1`. -/
 theorem abs_empiricalPairCorrelation_le_one (pairs : Finset (ι × ι)) (field : κ → ι → ℝ) :
@@ -698,16 +698,16 @@ theorem empiricalPairCorrelation_map_swap (pairs : Finset (ι × ι)) (field : �
       empiricalPairCorrelation pairs field := by
   let e : (κ × (pairs.map ⟨Prod.swap, Prod.swap_injective⟩)) ≃ (κ × pairs) :=
     Equiv.prodCongr (Equiv.refl κ)
-      { toFun := fun q ↦ ⟨q.1.swap, by
-          rcases Finset.mem_map.mp q.2 with ⟨r, hr, hrq⟩; rw [← hrq]; simpa using hr⟩
-        invFun := fun q ↦ ⟨q.1.swap, Finset.mem_map.mpr ⟨q.1, q.2, rfl⟩⟩
-        left_inv := fun q ↦ Subtype.ext (Prod.swap_swap q.1)
-        right_inv := fun q ↦ Subtype.ext (Prod.swap_swap q.1) }
+      { toFun := fun q ↦ ⟨q.val.swap, by
+          rcases Finset.mem_map.mp q.property with ⟨r, hr, hrq⟩; rw [← hrq]; simpa using hr⟩
+        invFun := fun q ↦ ⟨q.val.swap, Finset.mem_map.mpr ⟨q.val, q.property, rfl⟩⟩
+        left_inv := fun q ↦ Subtype.ext (Prod.swap_swap q.val)
+        right_inv := fun q ↦ Subtype.ext (Prod.swap_swap q.val) }
   rw [empiricalPairCorrelation_def, empiricalPairCorrelation_def, empiricalCorrelation_comm]
-  have h1 : (fun p : κ × (pairs.map ⟨Prod.swap, Prod.swap_injective⟩) ↦ field p.1 p.2.1.1) =
-      (fun p : κ × pairs ↦ field p.1 p.2.1.2) ∘ e := funext fun ⟨_, _, _⟩ ↦ rfl
-  have h2 : (fun p : κ × (pairs.map ⟨Prod.swap, Prod.swap_injective⟩) ↦ field p.1 p.2.1.2) =
-      (fun p : κ × pairs ↦ field p.1 p.2.1.1) ∘ e := funext fun ⟨_, _, _⟩ ↦ rfl
+  have h1 : (fun p : κ × (pairs.map ⟨Prod.swap, Prod.swap_injective⟩) ↦ field p.1 p.2.val.1) =
+      (fun p : κ × pairs ↦ field p.1 p.2.val.2) ∘ e := funext fun ⟨_, _, _⟩ ↦ rfl
+  have h2 : (fun p : κ × (pairs.map ⟨Prod.swap, Prod.swap_injective⟩) ↦ field p.1 p.2.val.2) =
+      (fun p : κ × pairs ↦ field p.1 p.2.val.1) ∘ e := funext fun ⟨_, _, _⟩ ↦ rfl
   rw [h1, h2, empiricalCorrelation_comp_equiv]
 
 /-- Pair-reversal symmetry via `Finset.image Prod.swap` when `[DecidableEq ι]` is available. -/
@@ -722,9 +722,10 @@ theorem empiricalPairCorrelation_image_swap [DecidableEq ι] (pairs : Finset (ι
 /-- Any diagonal subset has unit pair correlation whenever its pooled variance is positive. -/
 theorem empiricalPairCorrelation_of_subset_diag {pairs : Finset (ι × ι)}
     (hdiag : ∀ q ∈ pairs, q.1 = q.2) (field : κ → ι → ℝ)
-    (hvar : 0 < sampleVariance (fun p : κ × pairs ↦ field p.1 p.2.1.1)) :
+    (hvar : 0 < sampleVariance (fun p : κ × pairs ↦ field p.1 p.2.val.1)) :
     empiricalPairCorrelation pairs field = 1 := by
-  have heq : (fun p : κ × pairs ↦ field p.1 p.2.1.2) = (fun p : κ × pairs ↦ field p.1 p.2.1.1) :=
+  have heq : (fun p : κ × pairs ↦ field p.1 p.2.val.2) =
+    (fun p : κ × pairs ↦ field p.1 p.2.val.1) :=
     funext fun ⟨_, q, hq⟩ ↦ by rw [hdiag q hq]
   rw [empiricalPairCorrelation_def, heq]; exact empiricalCorrelation_self hvar
 
@@ -734,13 +735,13 @@ theorem empiricalPairCorrelation_diagPairs [Fintype ι] (field : κ → ι → �
     empiricalPairCorrelation (diagPairs : Finset (ι × ι)) field = 1 := by
   let e : (κ × (diagPairs : Finset (ι × ι))) ≃ (κ × ι) :=
     Equiv.prodCongr (Equiv.refl κ)
-      { toFun := fun q ↦ q.1.1
+      { toFun := fun q ↦ q.val.1
         invFun := fun i ↦ ⟨(i, i), (mem_diagPairs_iff (i, i)).mpr rfl⟩
         left_inv := fun ⟨q, hq⟩ ↦ Subtype.ext (Prod.ext rfl ((mem_diagPairs_iff q).mp hq))
         right_inv := fun _ ↦ rfl }
   have hvar' : 0 < sampleVariance
-      (fun p : κ × (diagPairs : Finset (ι × ι)) ↦ field p.1 p.2.1.1) := by
-    rwa [show (fun p : κ × (diagPairs : Finset (ι × ι)) ↦ field p.1 p.2.1.1) =
+      (fun p : κ × (diagPairs : Finset (ι × ι)) ↦ field p.1 p.2.val.1) := by
+    rwa [show (fun p : κ × (diagPairs : Finset (ι × ι)) ↦ field p.1 p.2.val.1) =
       (fun p : κ × ι ↦ field p.1 p.2) ∘ e from rfl, sampleVariance_comp_equiv]
   exact empiricalPairCorrelation_of_subset_diag (fun q hq ↦ (mem_diagPairs_iff q).mp hq) field hvar'
 
@@ -905,7 +906,7 @@ theorem empiricalCdf_anti_of_pointwise_le {x y : ℕ → ℝ} {n : ℕ}
     (hxy : ∀ i ≤ n, x i ≤ y i) (t : ℝ) : empiricalCdf y n t ≤ empiricalCdf x n t := by
   rw [empiricalCdf_eq_empiricalCdfOfFintype, empiricalCdf_eq_empiricalCdfOfFintype]
   exact empiricalCdfOfFintype_anti_of_pointwise_le
-    (fun i : Fin (n + 1) ↦ hxy i.1 (Nat.le_of_lt_succ i.isLt)) t
+    (fun i : Fin (n + 1) ↦ hxy i.val (Nat.le_of_lt_succ i.isLt)) t
 
 section EmpiricalIntervalBox
 

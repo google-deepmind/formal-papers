@@ -34,13 +34,16 @@ for internally `ℕ`-graded `R`-algebras (`A = ⨁ₙ 𝒜 n`):
 
 - `GradedAlgebra.veroneseSubalgebra`, `GradedAlgebra.veroneseSubalgebraZeroAlgEquiv`,
   `GradedAlgebra.veroneseSubalgebra_zero`, `GradedAlgebra.veroneseSubalgebra_one`,
-  `GradedAlgebra.veroneseSubalgebra_anti_of_dvd`, `GradedAlgebra.isHomogeneous_veroneseSubalgebra`.
+  `GradedAlgebra.veroneseSubalgebra_anti_of_dvd`, `GradedAlgebra.isHomogeneous_veroneseSubalgebra`,
+  `GradedAlgebra.toSubmodule_veroneseSubalgebra`, `GradedAlgebra.pow_mem_veroneseSubalgebra_of_mem`,
+  `GradedAlgebra.decompose_eq_zero_of_not_dvd`, `GradedAlgebra.veronesePow`.
 - `GradedAlgebra.veroneseReynolds`, `GradedAlgebra.veroneseRetract`,
   `GradedAlgebra.veroneseRetract_mul_left`, `GradedAlgebra.veroneseRetract_mul_right`,
   `GradedAlgebra.comap_span_image_veroneseSubalgebra`, `GradedAlgebra.comap_map_veroneseSubalgebra`.
 - `GradedAlgebra.veroneseGrading`, `GradedAlgebra.isInternal_veroneseGrading`,
   `GradedAlgebra.gradedAlgebraVeroneseGrading`, `GradedAlgebra.instGradedAlgebraVeroneseGrading`,
   `GradedAlgebra.veronesePieceLinearEquiv`, `GradedAlgebra.veroneseGradeZeroAlgEquiv`,
+  `GradedAlgebra.veroneseOneLinearEquiv`, `GradedAlgebra.veronesePow_mem_veroneseGrading`,
   `GradedAlgebra.iteratedVeroneseGradedAlgEquiv`.
 - `GradedAlgebra.isIntegral_of_veroneseSubalgebra`,
   `GradedAlgebra.instIsIntegralVeroneseSubalgebra`,
@@ -50,9 +53,21 @@ for internally `ℕ`-graded `R`-algebras (`A = ⨁ₙ 𝒜 n`):
   `GradedAlgebra.instFiniteTypeVeroneseSubalgebra`,
   `GradedAlgebra.exists_veroneseGrading_pow_and_adjoin_grade_one`.
 - `Polynomial.veroneseSubalgebra_two_monomialSubmodule_rat_strict_between`.
+
+## References
+
+* N. Bourbaki, *Commutative Algebra. Chapters 1–7*, Springer-Verlag, Berlin, 1989
+  (ISBN 3-540-19371-5).
+* W. Bruns and J. Herzog, *Cohen-Macaulay Rings*, Cambridge Studies in Advanced Mathematics 39,
+  Cambridge University Press, 1998 (DOI 10.1017/cbo9780511608681).
+* W. Bruns, A. Conca, and T. Römer, *Koszul homology and syzygies of Veronese subalgebras*,
+  Math. Ann. (2010) (DOI 10.1007/s00208-010-0616-1).
+* A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique. I. Le langage des schémas*,
+  Grundlehren der mathematischen Wissenschaften 166, Springer-Verlag, Berlin, 1971
+  (ISBN 978-3-540-05113-8).
 -/
 
-@[expose] public section
+public section
 
 open DirectSum
 
@@ -66,7 +81,7 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- The `d`-th Veronese subalgebra `A^{(d)}` of an internally `ℕ`-graded `R`-algebra `A`,
 consisting of all elements whose homogeneous projections vanish outside multiples of `d`. -/
-def veroneseSubalgebra (d : ℕ) : Subalgebra R A where
+@[expose] def veroneseSubalgebra (d : ℕ) : Subalgebra R A where
   carrier := {x : A | ∀ n : ℕ, ¬ d ∣ n → proj 𝒜 n x = 0}
   mul_mem' {x y} hx hy n hdn := by
     rw [proj_apply, decompose_mul, coe_mul_apply_eq_sum_antidiagonal]
@@ -130,7 +145,7 @@ theorem mem_veroneseSubalgebra_of_mem_zero {d : ℕ} {x : A} (hx : x ∈ 𝒜 0)
       · rw [DFinsupp.mem_support_iff, not_not] at hnot
         rw [hnot, ZeroMemClass.coe_zero]
     exact hs.trans hsingle
-  exact h0 ▸ (decompose 𝒜 x 0).2
+  exact h0 ▸ (decompose 𝒜 x 0).property
 
 /-- At `d = 0`, `veroneseSubalgebra 𝒜 0` equals `SetLike.GradeZero.subalgebra 𝒜`. -/
 theorem veroneseSubalgebra_zero_eq_gradeZero :
@@ -138,7 +153,7 @@ theorem veroneseSubalgebra_zero_eq_gradeZero :
   SetLike.ext'_iff.mpr (veroneseSubalgebra_zero 𝒜)
 
 /-- Canonical `R`-algebra isomorphism `↥(𝒜 0) ≃ₐ[R] veroneseSubalgebra 𝒜 0`. -/
-def veroneseSubalgebraZeroAlgEquiv : ↥(𝒜 0) ≃ₐ[R] veroneseSubalgebra 𝒜 0 :=
+@[expose] def veroneseSubalgebraZeroAlgEquiv : ↥(𝒜 0) ≃ₐ[R] veroneseSubalgebra 𝒜 0 :=
   Subalgebra.equivOfEq (SetLike.GradeZero.subalgebra 𝒜) (veroneseSubalgebra 𝒜 0)
     (veroneseSubalgebra_zero_eq_gradeZero 𝒜).symm
 
@@ -173,9 +188,45 @@ theorem isHomogeneous_veroneseSubalgebra (d : ℕ) :
     SetLike.IsHomogeneous 𝒜 (veroneseSubalgebra 𝒜 d) := by
   intro k x hx
   by_cases hdk : d ∣ k
-  · exact mem_veroneseSubalgebra_of_mem hdk (decompose 𝒜 x k).2
+  · exact mem_veroneseSubalgebra_of_mem hdk (decompose 𝒜 x k).property
   · have hzero : (decompose 𝒜 x k : A) = 0 := hx k hdk
     exact hzero ▸ (veroneseSubalgebra 𝒜 d).zero_mem
+
+/-- The underlying `R`-submodule of `veroneseSubalgebra 𝒜 d` is `⨆ m : ℕ, 𝒜 (m * d)`. -/
+@[simp] theorem toSubmodule_veroneseSubalgebra (d : ℕ) :
+    Subalgebra.toSubmodule (veroneseSubalgebra 𝒜 d) = ⨆ m : ℕ, 𝒜 (m * d) := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (iSup_le fun m _ hx ↦ mem_veroneseSubalgebra_of_mem_mul 𝒜 hx)
+  classical
+  rw [← DirectSum.sum_support_decompose 𝒜 x]
+  refine sum_mem fun n _ ↦ ?_
+  by_cases hdn : d ∣ n
+  · obtain ⟨m, rfl⟩ := hdn
+    exact Submodule.mem_iSup_of_mem (p := fun m ↦ 𝒜 (m * d)) m
+      (mul_comm d m ▸ (decompose 𝒜 x (d * m)).property)
+  · rw [(mem_veroneseSubalgebra_iff 𝒜).mp hx n hdn]
+    exact zero_mem _
+
+/-- For `x ∈ 𝒜 k`, the `d`-th power `x ^ d` belongs to `veroneseSubalgebra 𝒜 d`. -/
+theorem pow_mem_veroneseSubalgebra_of_mem (d : ℕ) {k : ℕ} {x : A} (hx : x ∈ 𝒜 k) :
+    x ^ d ∈ veroneseSubalgebra 𝒜 d :=
+  mem_veroneseSubalgebra_of_mem_mul 𝒜 (n := k)
+    (by simpa [mul_comm] using SetLike.pow_mem_graded d hx)
+
+/-- Elements of `veroneseSubalgebra 𝒜 d` have zero homogeneous projection outside multiples of
+`d`. -/
+theorem decompose_eq_zero_of_not_dvd {d n : ℕ} {x : A}
+    (hx : x ∈ veroneseSubalgebra 𝒜 d) (hdvd : ¬ d ∣ n) : decompose 𝒜 x n = 0 :=
+  Subtype.ext ((mem_veroneseSubalgebra_iff 𝒜).mp hx n hdvd)
+
+/-- The `d`-th power `f ^ d` of `f ∈ 𝒜 k` bundled in `veroneseSubalgebra 𝒜 d`. -/
+@[expose] def veronesePow (d : ℕ) {k : ℕ} {f : A} (hf : f ∈ 𝒜 k) :
+    veroneseSubalgebra 𝒜 d :=
+  ⟨f ^ d, pow_mem_veroneseSubalgebra_of_mem 𝒜 d hf⟩
+
+/-- Coercion of `veronesePow 𝒜 d hf` to `A` equals `f ^ d`. -/
+@[simp, grind =] theorem coe_veronesePow (d : ℕ) {k : ℕ} {f : A} (hf : f ∈ 𝒜 k) :
+    (veronesePow 𝒜 d hf : A) = f ^ d := rfl
 
 end VeroneseSubalgebra
 
@@ -187,7 +238,7 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- The `d`-th Veronese Reynolds operator `ρ_d : A →ₗ[R] A`, summing the homogeneous components
 of degree divisible by `d`. -/
-noncomputable def veroneseReynolds (d : ℕ) : A →ₗ[R] A :=
+@[expose] noncomputable def veroneseReynolds (d : ℕ) : A →ₗ[R] A :=
   (DirectSum.toModule R ℕ A fun n ↦
     if d ∣ n then (𝒜 n).subtype else 0).comp (decomposeLinearEquiv 𝒜).toLinearMap
 
@@ -231,10 +282,10 @@ and `0` otherwise. -/
   induction x using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
   | @homogeneous k y =>
-    rw [veroneseReynolds_apply_of_mem 𝒜 d y.2]
+    rw [veroneseReynolds_apply_of_mem 𝒜 d y.property]
     by_cases hkn : k = n
     · subst hkn; split_ifs <;> simp
-    · have hy0 : proj 𝒜 n y.1 = 0 := by rw [proj_apply, decompose_of_mem_ne 𝒜 y.2 hkn]
+    · have hy0 : proj 𝒜 n y.val = 0 := by rw [proj_apply, decompose_of_mem_ne 𝒜 y.property hkn]
       split_ifs <;> simp [hy0]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]; split_ifs <;> simp
 
@@ -267,7 +318,7 @@ theorem veroneseReynolds_eq_self_of_mem {d : ℕ} {y : A} (hy : y ∈ veroneseSu
   LinearMap.ext (veroneseReynolds_idem 𝒜 d)
 
 /-- The bundled `R`-linear Veronese Reynolds retraction `ρ̃_d : A →ₗ[R] veroneseSubalgebra 𝒜 d`. -/
-noncomputable def veroneseRetract (d : ℕ) : A →ₗ[R] veroneseSubalgebra 𝒜 d :=
+@[expose] noncomputable def veroneseRetract (d : ℕ) : A →ₗ[R] veroneseSubalgebra 𝒜 d :=
   (veroneseReynolds 𝒜 d).codRestrict (veroneseSubalgebra 𝒜 d).toSubmodule
     (veroneseReynolds_mem 𝒜 d)
 
@@ -283,7 +334,7 @@ theorem veroneseRetract_def (d : ℕ) : veroneseRetract 𝒜 d =
 /-- `veroneseRetract 𝒜 d` is a left inverse to `(veroneseSubalgebra 𝒜 d).val`. -/
 @[simp, grind =] theorem veroneseRetract_val (d : ℕ) (y : veroneseSubalgebra 𝒜 d) :
     veroneseRetract 𝒜 d (y : A) = y :=
-  Subtype.ext (veroneseReynolds_eq_self_of_mem 𝒜 y.2)
+  Subtype.ext (veroneseReynolds_eq_self_of_mem 𝒜 y.property)
 
 /-- `veroneseRetract 𝒜 d` composed with `(veroneseSubalgebra 𝒜 d).val.toLinearMap` is `id`. -/
 @[simp] theorem veroneseRetract_comp_val (d : ℕ) :
@@ -292,7 +343,7 @@ theorem veroneseRetract_def (d : ℕ) : veroneseRetract 𝒜 d =
 
 /-- `veroneseRetract 𝒜 d` is surjective. -/
 theorem veroneseRetract_surjective (d : ℕ) : Function.Surjective (veroneseRetract 𝒜 d) :=
-  fun y ↦ ⟨y.1, veroneseRetract_val 𝒜 d y⟩
+  fun y ↦ ⟨y.val, veroneseRetract_val 𝒜 d y⟩
 
 /-- Left `A^{(d)}`-linearity of `veroneseReynolds 𝒜 d`: for `y ∈ veroneseSubalgebra 𝒜 d` and
 `x : A`, `veroneseReynolds 𝒜 d (y * x) = y * veroneseReynolds 𝒜 d x`. -/
@@ -305,9 +356,9 @@ theorem veroneseReynolds_mul_left {d : ℕ} {y : A} (hy : y ∈ veroneseSubalgeb
   · induction x using DirectSum.Decomposition.inductionOn 𝒜 with
     | zero => simp
     | @homogeneous j z =>
-      have hmul : (decompose 𝒜 y i : A) * z.1 ∈ 𝒜 (i + j) :=
-        SetLike.GradedMul.mul_mem (decompose 𝒜 y i).2 z.2
-      rw [veroneseReynolds_apply_of_mem 𝒜 d hmul, veroneseReynolds_apply_of_mem 𝒜 d z.2]
+      have hmul : (decompose 𝒜 y i : A) * z.val ∈ 𝒜 (i + j) :=
+        SetLike.GradedMul.mul_mem (decompose 𝒜 y i).property z.property
+      rw [veroneseReynolds_apply_of_mem 𝒜 d hmul, veroneseReynolds_apply_of_mem 𝒜 d z.property]
       have hd_iff : d ∣ (i + j) ↔ d ∣ j := Nat.dvd_add_right hdi
       by_cases hdj : d ∣ j <;> simp [hdj, hd_iff.mpr, hd_iff]
     | add x₁ x₂ hx₁ hx₂ => rw [mul_add, map_add, hx₁, hx₂, map_add, mul_add]
@@ -325,9 +376,9 @@ theorem veroneseReynolds_mul_right (x : A) {d : ℕ} {y : A} (hy : y ∈ verones
   · induction x using DirectSum.Decomposition.inductionOn 𝒜 with
     | zero => simp
     | @homogeneous i z =>
-      have hmul : z.1 * (decompose 𝒜 y j : A) ∈ 𝒜 (i + j) :=
-        SetLike.GradedMul.mul_mem z.2 (decompose 𝒜 y j).2
-      rw [veroneseReynolds_apply_of_mem 𝒜 d hmul, veroneseReynolds_apply_of_mem 𝒜 d z.2]
+      have hmul : z.val * (decompose 𝒜 y j : A) ∈ 𝒜 (i + j) :=
+        SetLike.GradedMul.mul_mem z.property (decompose 𝒜 y j).property
+      rw [veroneseReynolds_apply_of_mem 𝒜 d hmul, veroneseReynolds_apply_of_mem 𝒜 d z.property]
       have hd_iff : d ∣ (i + j) ↔ d ∣ i := Nat.dvd_add_left hdj
       by_cases hdi : d ∣ i <;> simp [hdi, hd_iff]
     | add x₁ x₂ hx₁ hx₂ => rw [add_mul, map_add, hx₁, hx₂, map_add, add_mul]
@@ -337,12 +388,12 @@ theorem veroneseReynolds_mul_right (x : A) {d : ℕ} {y : A} (hy : y ∈ verones
 /-- Left `A^{(d)}`-module Reynolds identity for the bundled retraction `veroneseRetract 𝒜 d`. -/
 @[simp, grind =] theorem veroneseRetract_mul_left (d : ℕ) (y : veroneseSubalgebra 𝒜 d) (x : A) :
     veroneseRetract 𝒜 d ((y : A) * x) = y * veroneseRetract 𝒜 d x :=
-  Subtype.ext (veroneseReynolds_mul_left 𝒜 y.2 x)
+  Subtype.ext (veroneseReynolds_mul_left 𝒜 y.property x)
 
 /-- Right `A^{(d)}`-module Reynolds identity for the bundled retraction `veroneseRetract 𝒜 d`. -/
 @[simp, grind =] theorem veroneseRetract_mul_right (d : ℕ) (x : A) (y : veroneseSubalgebra 𝒜 d) :
     veroneseRetract 𝒜 d (x * (y : A)) = veroneseRetract 𝒜 d x * y :=
-  Subtype.ext (veroneseReynolds_mul_right 𝒜 x y.2)
+  Subtype.ext (veroneseReynolds_mul_right 𝒜 x y.property)
 
 /-- **Left-ideal contraction for Veronese subalgebras**: for every left ideal
 `J : Ideal (veroneseSubalgebra 𝒜 d)`, contracting the extended left ideal
@@ -354,11 +405,11 @@ theorem veroneseReynolds_mul_right (x : A) {d : ℕ} {y : A} (hy : y ∈ verones
     (fun w hw ↦ Ideal.subset_span ⟨w, hw, rfl⟩)
   rw [Ideal.mem_comap] at hw
   obtain ⟨n, c, g, hcg⟩ := Submodule.mem_span_set'.mp hw
-  have hw_eq : w = ∑ i, veroneseRetract 𝒜 d (c i * (g i).1) := by
+  have hw_eq : w = ∑ i, veroneseRetract 𝒜 d (c i * (g i).val) := by
     rw [← veroneseRetract_val 𝒜 d w, ← map_sum]
     exact congrArg (veroneseRetract 𝒜 d) hcg.symm
   rw [hw_eq]; refine J.sum_mem fun i _ ↦ ?_
-  rcases (g i).2 with ⟨u, hu, hgu⟩
+  rcases (g i).property with ⟨u, hu, hgu⟩
   rw [← hgu]
   rw [veroneseRetract_mul_right]; exact J.mul_mem_left (veroneseRetract 𝒜 d (c i)) hu
 
@@ -392,7 +443,7 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- The re-indexed `d`-th Veronese grading on `veroneseSubalgebra 𝒜 d`, whose `m`-th submodule
 consists of elements `x ∈ veroneseSubalgebra 𝒜 d` with `(x : A) ∈ 𝒜 (m * d)`. -/
-def veroneseGrading (d m : ℕ) : Submodule R (veroneseSubalgebra 𝒜 d) :=
+@[expose] def veroneseGrading (d m : ℕ) : Submodule R (veroneseSubalgebra 𝒜 d) :=
   (𝒜 (m * d)).comap (veroneseSubalgebra 𝒜 d).val.toLinearMap
 
 /-- Unfolding lemma for `GradedAlgebra.veroneseGrading`. -/
@@ -405,8 +456,15 @@ variable {𝒜} in
 @[simp, grind =] theorem mem_veroneseGrading_iff {d m : ℕ} {x : veroneseSubalgebra 𝒜 d} :
     x ∈ veroneseGrading 𝒜 d m ↔ (x : A) ∈ 𝒜 (m * d) := Iff.rfl
 
+/-- For `f ∈ 𝒜 k`, `veronesePow 𝒜 d hf` has rescaled degree `k` in
+`veroneseGrading 𝒜 d`. -/
+theorem veronesePow_mem_veroneseGrading (d : ℕ) {k : ℕ} {f : A} (hf : f ∈ 𝒜 k) :
+    veronesePow 𝒜 d hf ∈ veroneseGrading 𝒜 d k := by
+  rw [mem_veroneseGrading_iff, coe_veronesePow]
+  simpa [mul_comm] using SetLike.pow_mem_graded d hf
+
 /-- Multiplicative `SetLike.GradedMonoid` structure on `veroneseGrading 𝒜 d` for any `d : ℕ`. -/
-instance instGradedMonoidVeroneseGrading (d : ℕ) :
+@[expose] instance instGradedMonoidVeroneseGrading (d : ℕ) :
     SetLike.GradedMonoid (veroneseGrading 𝒜 d) where
   one_mem := Eq.mp (congrArg ((1 : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm)
     (SetLike.GradedOne.one_mem (A := 𝒜))
@@ -415,22 +473,25 @@ instance instGradedMonoidVeroneseGrading (d : ℕ) :
 
 /-- Canonical `R`-linear equivalence `veroneseGrading 𝒜 d m ≃ₗ[R] ↥(𝒜 (m * d))` induced by the
 subalgebra inclusion `(veroneseSubalgebra 𝒜 d).val` (valid for every `d, m : ℕ`). -/
-def veronesePieceLinearEquiv (d m : ℕ) : veroneseGrading 𝒜 d m ≃ₗ[R] ↥(𝒜 (m * d)) where
-  toFun x := ⟨(x.1 : A), x.2⟩
+@[expose] def veronesePieceLinearEquiv (d m : ℕ) :
+    veroneseGrading 𝒜 d m ≃ₗ[R] ↥(𝒜 (m * d)) where
+  toFun x := ⟨(x.val : A), x.property⟩
   map_add' _ _ := rfl; map_smul' _ _ := rfl
-  invFun y := ⟨⟨y.1, mem_veroneseSubalgebra_of_mem (dvd_mul_left d m) y.2⟩, y.2⟩
+  invFun y := ⟨⟨y.val, mem_veroneseSubalgebra_of_mem (dvd_mul_left d m) y.property⟩, y.property⟩
   left_inv _ := rfl; right_inv _ := rfl
 
 /-- Unfolding lemma for `GradedAlgebra.veronesePieceLinearEquiv`. -/
 theorem veronesePieceLinearEquiv_def (d m : ℕ) :
     veronesePieceLinearEquiv 𝒜 d m =
-      { toFun := fun x ↦ ⟨(x.1 : A), x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨⟨y.1, mem_veroneseSubalgebra_of_mem (dvd_mul_left d m) y.2⟩, y.2⟩
+      { toFun := fun x ↦ ⟨(x.val : A), x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+          fun _ _ ↦ rfl
+        invFun := fun y ↦ ⟨⟨y.val, mem_veroneseSubalgebra_of_mem
+            (dvd_mul_left d m) y.property⟩, y.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } := rfl
 
 /-- Coercing `veronesePieceLinearEquiv 𝒜 d m x` to `A` gives `(x.1 : A)`. -/
 @[simp, grind =] theorem coe_veronesePieceLinearEquiv_apply (d m : ℕ) (x : veroneseGrading 𝒜 d m) :
-    (veronesePieceLinearEquiv 𝒜 d m x : A) = (x.1 : A) := rfl
+    (veronesePieceLinearEquiv 𝒜 d m x : A) = (x.val : A) := rfl
 
 /-- Coercing `(veronesePieceLinearEquiv 𝒜 d m).symm y` to `A` gives `(y : A)`. -/
 @[simp, grind =] theorem coe_veronesePieceLinearEquiv_symm_apply (d m : ℕ) (y : ↥(𝒜 (m * d))) :
@@ -438,29 +499,54 @@ theorem veronesePieceLinearEquiv_def (d m : ℕ) :
 
 /-- Canonical `R`-algebra isomorphism `veroneseGrading 𝒜 d 0 ≃ₐ[R] ↥(𝒜 0)` on degree-zero
 subalgebras (valid for every `d : ℕ`). -/
-def veroneseGradeZeroAlgEquiv (d : ℕ) : veroneseGrading 𝒜 d 0 ≃ₐ[R] ↥(𝒜 0) where
-  toFun x := ⟨(x.1 : A), Eq.mp (congrArg ((x.1 : A) ∈ 𝒜 ·) (Nat.zero_mul d)) x.2⟩
-  invFun y := ⟨⟨y.1, mem_veroneseSubalgebra_of_mem_zero 𝒜 y.2⟩,
-    Eq.mp (congrArg ((y : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm) y.2⟩
+@[expose] def veroneseGradeZeroAlgEquiv (d : ℕ) :
+    veroneseGrading 𝒜 d 0 ≃ₐ[R] ↥(𝒜 0) where
+  toFun x := ⟨(x.val : A), Eq.mp (congrArg ((x.val : A) ∈ 𝒜 ·) (Nat.zero_mul d)) x.property⟩
+  invFun y := ⟨⟨y.val, mem_veroneseSubalgebra_of_mem_zero 𝒜 y.property⟩,
+    Eq.mp (congrArg ((y : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm) y.property⟩
   left_inv _ := rfl; right_inv _ := rfl
-  map_mul' _ _ := rfl; map_add' _ _ := rfl; commutes' _ := rfl
+  map_mul' _ _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- Unfolding lemma for `GradedAlgebra.veroneseGradeZeroAlgEquiv`. -/
 theorem veroneseGradeZeroAlgEquiv_def (d : ℕ) :
     veroneseGradeZeroAlgEquiv 𝒜 d =
-      { toFun := fun x ↦ ⟨(x.1 : A), Eq.mp (congrArg ((x.1 : A) ∈ 𝒜 ·) (Nat.zero_mul d)) x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, mem_veroneseSubalgebra_of_mem_zero 𝒜 y.2⟩,
-          Eq.mp (congrArg ((y : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm) y.2⟩
+      { toFun := fun x ↦ ⟨(x.val : A), Eq.mp (congrArg ((x.val : A) ∈ 𝒜 ·)
+          (Nat.zero_mul d)) x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, mem_veroneseSubalgebra_of_mem_zero 𝒜 y.property⟩,
+          Eq.mp (congrArg ((y : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm) y.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl } := rfl
+        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } := rfl
 
 /-- Coercing `veroneseGradeZeroAlgEquiv 𝒜 d x` to `A` gives `(x.1 : A)`. -/
 @[simp, grind =] theorem coe_veroneseGradeZeroAlgEquiv_apply (d : ℕ) (x : veroneseGrading 𝒜 d 0) :
-    (veroneseGradeZeroAlgEquiv 𝒜 d x : A) = (x.1 : A) := rfl
+    (veroneseGradeZeroAlgEquiv 𝒜 d x : A) = (x.val : A) := rfl
 
 /-- Coercing `(veroneseGradeZeroAlgEquiv 𝒜 d).symm y` to `A` gives `(y : A)`. -/
 @[simp, grind =] theorem coe_veroneseGradeZeroAlgEquiv_symm_apply (d : ℕ) (y : ↥(𝒜 0)) :
     (((veroneseGradeZeroAlgEquiv 𝒜 d).symm y : veroneseGrading 𝒜 d 0) : A) = (y : A) := rfl
+
+/-- Canonical `R`-linear isomorphism `veroneseGrading 𝒜 d 1 ≃ₗ[R] ↥(𝒜 d)` in reindexed
+degree one. -/
+@[expose] def veroneseOneLinearEquiv (d : ℕ) :
+    veroneseGrading 𝒜 d 1 ≃ₗ[R] ↥(𝒜 d) where
+  toFun y := ⟨(y.val : A), Eq.mp (congrArg ((y.val : A) ∈ 𝒜 ·) (one_mul d)) y.property⟩
+  invFun z :=
+    ⟨⟨(z : A), mem_veroneseSubalgebra_of_mem_mul 𝒜 (n := 1)
+        (Eq.mp (congrArg ((z : A) ∈ 𝒜 ·) (one_mul d).symm) z.property)⟩,
+      Eq.mp (congrArg ((z : A) ∈ 𝒜 ·) (one_mul d).symm) z.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- Coercing `veroneseOneLinearEquiv 𝒜 d y` to `A` gives `(y.1 : A)`. -/
+@[simp, grind =] theorem coe_veroneseOneLinearEquiv_apply (d : ℕ)
+    (y : veroneseGrading 𝒜 d 1) :
+    (veroneseOneLinearEquiv 𝒜 d y : A) = (y.val : A) := rfl
+
+/-- Coercing `(veroneseOneLinearEquiv 𝒜 d).symm z` to `A` gives `(z : A)`. -/
+@[simp, grind =] theorem coe_veroneseOneLinearEquiv_symm_apply (d : ℕ) (z : ↥(𝒜 d)) :
+    (((veroneseOneLinearEquiv 𝒜 d).symm z : veroneseGrading 𝒜 d 1) : A) = (z : A) := rfl
 
 /-- Image of `veroneseGrading 𝒜 d m` in `A` under the subalgebra inclusion equals `𝒜 (m * d)`. -/
 @[simp] theorem map_val_veroneseGrading (d m : ℕ) :
@@ -475,8 +561,8 @@ theorem isInternal_veroneseGrading {d : ℕ} (hd : d ≠ 0) :
     DirectSum.IsInternal (veroneseGrading 𝒜 d) := by
   classical
   let liftPiece (n : ℕ) (hdn : d ∣ n) : 𝒜 n →ₗ[R] veroneseGrading 𝒜 d (n / d) :=
-    { toFun := fun y ↦ ⟨⟨y.1, mem_veroneseSubalgebra_of_mem hdn y.2⟩,
-        Eq.mp (congrArg (y.1 ∈ 𝒜 ·) (Nat.div_mul_cancel hdn).symm) y.2⟩
+    { toFun := fun y ↦ ⟨⟨y.val, mem_veroneseSubalgebra_of_mem hdn y.property⟩,
+        Eq.mp (congrArg (y.val ∈ 𝒜 ·) (Nat.div_mul_cancel hdn).symm) y.property⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let g (n : ℕ) : 𝒜 n →ₗ[R] ⨁ m : ℕ, veroneseGrading 𝒜 d m :=
     if hdn : d ∣ n then
@@ -487,25 +573,25 @@ theorem isInternal_veroneseGrading {d : ℕ} (hd : d ≠ 0) :
       ((decomposeLinearEquiv 𝒜).toLinearMap.comp (veroneseSubalgebra 𝒜 d).val.toLinearMap)
   have hleft : Function.LeftInverse (DirectSum.coeLinearMap (veroneseGrading 𝒜 d)) decomp := by
     intro x; ext
-    have hdecomp : decomp x = DirectSum.toModule R ℕ _ g (decompose 𝒜 x.1) := rfl
+    have hdecomp : decomp x = DirectSum.toModule R ℕ _ g (decompose 𝒜 x.val) := rfl
     change (veroneseSubalgebra 𝒜 d).val
-      (DirectSum.coeLinearMap (veroneseGrading 𝒜 d) (decomp x)) = x.1
-    rw [hdecomp, ← sum_support_of (decompose 𝒜 x.1), map_sum, map_sum, map_sum]
-    conv_rhs => rw [← sum_support_decompose 𝒜 x.1]
+      (DirectSum.coeLinearMap (veroneseGrading 𝒜 d) (decomp x)) = x.val
+    rw [hdecomp, ← sum_support_of (decompose 𝒜 x.val), map_sum, map_sum, map_sum]
+    conv_rhs => rw [← sum_support_decompose 𝒜 x.val]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     rw [← DirectSum.lof_eq_of R, toModule_lof]
     dsimp only [g]
     split_ifs with hdn
     · simp [liftPiece]
-    · simp only [LinearMap.zero_apply, map_zero]; exact (x.2 n hdn).symm
+    · simp only [LinearMap.zero_apply, map_zero]; exact (x.property n hdn).symm
   have hright : Function.RightInverse (DirectSum.coeLinearMap (veroneseGrading 𝒜 d)) decomp := by
     intro y
     induction y using DirectSum.induction_on with
     | zero => simp
     | of m z =>
-      have hz : (z.1 : A) ∈ 𝒜 (m * d) := z.2
+      have hz : (z.val : A) ∈ 𝒜 (m * d) := z.property
       rw [DirectSum.coeLinearMap_of]
-      change DirectSum.toModule R ℕ _ g (decompose 𝒜 (z.1 : A)) =
+      change DirectSum.toModule R ℕ _ g (decompose 𝒜 (z.val : A)) =
         DirectSum.of (fun k ↦ veroneseGrading 𝒜 d k) m z
       rw [decompose_of_mem 𝒜 hz, ← DirectSum.lof_eq_of R, toModule_lof]
       have hg_eq : g (m * d) =
@@ -520,8 +606,8 @@ theorem isInternal_veroneseGrading {d : ℕ} (hd : d ≠ 0) :
   exact ⟨hright.injective, hleft.surjective⟩
 
 /-- Explicit `GradedAlgebra (veroneseGrading 𝒜 d)` constructor from `hd : d ≠ 0`. -/
-@[instance_reducible] noncomputable def gradedAlgebraVeroneseGrading {d : ℕ} (hd : d ≠ 0) :
-    GradedAlgebra (veroneseGrading 𝒜 d) :=
+@[expose, instance_reducible] noncomputable def gradedAlgebraVeroneseGrading {d : ℕ}
+    (hd : d ≠ 0) : GradedAlgebra (veroneseGrading 𝒜 d) :=
   (isInternal_veroneseGrading 𝒜 hd).gradedAlgebra
 
 /-- Automatic `GradedAlgebra (veroneseGrading 𝒜 d)` instance when `[NeZero d]` is in scope. -/
@@ -537,14 +623,15 @@ of `x : veroneseSubalgebra 𝒜 d` coerces in `A` to `proj 𝒜 (m * d) x`. -/
   induction x using DirectSum.Decomposition.inductionOn (veroneseGrading 𝒜 d) with
   | zero => simp
   | @homogeneous k y =>
-    have hyA : (y.1 : A) ∈ 𝒜 (k * d) := y.2
+    have hyA : (y.val : A) ∈ 𝒜 (k * d) := y.property
     by_cases hkm : k = m
     · subst hkm
-      rw [proj_apply, decompose_of_mem_same (veroneseGrading 𝒜 d) y.2,
+      rw [proj_apply, decompose_of_mem_same (veroneseGrading 𝒜 d) y.property,
         proj_apply, decompose_of_mem_same 𝒜 hyA]
     · have hkdm : k * d ≠ m * d :=
         fun h ↦ hkm (Nat.mul_right_cancel (Nat.pos_of_ne_zero (NeZero.ne d)) h)
-      rw [proj_apply, decompose_of_mem_ne (veroneseGrading 𝒜 d) y.2 hkm, ZeroMemClass.coe_zero,
+      rw [proj_apply, decompose_of_mem_ne
+          (veroneseGrading 𝒜 d) y.property hkm, ZeroMemClass.coe_zero,
         proj_apply, decompose_of_mem_ne 𝒜 hyA hkdm]
   | add x₁ x₂ hx₁ hx₂ =>
     rw [map_add, Subalgebra.coe_add, hx₁, hx₂, Subalgebra.coe_add, map_add]
@@ -571,30 +658,32 @@ theorem mem_iterated_veroneseSubalgebra_iff (d e : ℕ) [NeZero d] (x : veronese
       have h0 := congrArg Subtype.val (hx m hem)
       rw [Subalgebra.coe_zero, coe_proj_veroneseGrading, mul_comm m d] at h0
       exact h0
-    · exact x.2 n hdn
+    · exact x.property n hdn
   · intro hx m hem; ext; rw [Subalgebra.coe_zero, coe_proj_veroneseGrading]
     exact hx (m * d) fun hde ↦ hem
       ((Nat.mul_dvd_mul_iff_left (Nat.pos_of_ne_zero (NeZero.ne d))).mp (mul_comm m d ▸ hde))
 
 /-- Canonical `R`-algebra isomorphism `(A^{(d)})^{(e)} ≃ₐ[R] A^{(d * e)}` for `[NeZero d]`. -/
-def iteratedVeroneseAlgEquiv (d e : ℕ) [NeZero d] :
+@[expose] def iteratedVeroneseAlgEquiv (d e : ℕ) [NeZero d] :
     veroneseSubalgebra (veroneseGrading 𝒜 d) e ≃ₐ[R] veroneseSubalgebra 𝒜 (d * e) where
-  toFun x := ⟨(x.1 : A), (mem_iterated_veroneseSubalgebra_iff 𝒜 d e x.1).mp x.2⟩
-  invFun y := ⟨⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.2⟩,
+  toFun x := ⟨(x.val : A), (mem_iterated_veroneseSubalgebra_iff 𝒜 d e x.val).mp x.property⟩
+  invFun y := ⟨⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.property⟩,
     (mem_iterated_veroneseSubalgebra_iff 𝒜 d e
-      ⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.2⟩).mpr y.2⟩
+      ⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.property⟩).mpr y.property⟩
   left_inv _ := rfl; right_inv _ := rfl
-  map_mul' _ _ := rfl; map_add' _ _ := rfl; commutes' _ := rfl
+  map_mul' _ _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- Unfolding lemma for `GradedAlgebra.iteratedVeroneseAlgEquiv`. -/
 theorem iteratedVeroneseAlgEquiv_def (d e : ℕ) [NeZero d] :
     iteratedVeroneseAlgEquiv 𝒜 d e =
-      { toFun := fun x ↦ ⟨(x.1 : A), (mem_iterated_veroneseSubalgebra_iff 𝒜 d e x.1).mp x.2⟩
-        invFun := fun y ↦ ⟨⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.2⟩,
+      { toFun := fun x ↦ ⟨(x.val : A),
+          (mem_iterated_veroneseSubalgebra_iff 𝒜 d e x.val).mp x.property⟩
+        invFun := fun y ↦ ⟨⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.property⟩,
           (mem_iterated_veroneseSubalgebra_iff 𝒜 d e
-            ⟨(y : A), veroneseSubalgebra_anti_of_dvd (dvd_mul_right d e) y.2⟩).mpr y.2⟩
+            ⟨(y : A), veroneseSubalgebra_anti_of_dvd
+                (dvd_mul_right d e) y.property⟩).mpr y.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl } := rfl
+        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } := rfl
 
 /-- Coercing `iteratedVeroneseAlgEquiv 𝒜 d e x` to `A` preserves the underlying element. -/
 @[simp, grind =] theorem coe_iteratedVeroneseAlgEquiv_apply (d e : ℕ) [NeZero d]
@@ -609,7 +698,7 @@ theorem iteratedVeroneseAlgEquiv_def (d e : ℕ) [NeZero d] :
 /-- Canonical graded `R`-algebra equivalence
 `veroneseGrading (veroneseGrading 𝒜 d) e ≃ₐᵍ[R] veroneseGrading 𝒜 (d * e)` for `[NeZero d]` and
 `[NeZero e]`. -/
-noncomputable def iteratedVeroneseGradedAlgEquiv (d e : ℕ) [NeZero d] [NeZero e] :
+@[expose] noncomputable def iteratedVeroneseGradedAlgEquiv (d e : ℕ) [NeZero d] [NeZero e] :
     veroneseGrading (veroneseGrading 𝒜 d) e ≃ₐᵍ[R] veroneseGrading 𝒜 (d * e) :=
   { iteratedVeroneseAlgEquiv 𝒜 d e, (iteratedVeroneseAlgEquiv 𝒜 d e).toAlgHom with
     map_mem := fun {k x} hx ↦
@@ -656,20 +745,21 @@ theorem neg_mem_gradeZero {x : A} (hx : x ∈ 𝒜 0) : -x ∈ 𝒜 0 := by
   rwa [← veroneseSubalgebra_zero 𝒜]
 
 /-- Canonical `Ring` structure on `veroneseSubalgebra 𝒜 d` when `A` is a `Ring`. -/
-instance (priority := 50) instRingVeroneseSubalgebra (d : ℕ) : Ring (veroneseSubalgebra 𝒜 d) :=
+instance (priority := 50) instRingVeroneseSubalgebra (d : ℕ) :
+    Ring (veroneseSubalgebra 𝒜 d) :=
   fast_instance%
   { (inferInstance : Semiring (veroneseSubalgebra 𝒜 d)) with
-    neg x := ⟨-x.1, neg_mem_veroneseSubalgebra 𝒜 x.2⟩
-    sub x y := ⟨x.1 - y.1, by
+    neg x := ⟨-x.val, neg_mem_veroneseSubalgebra 𝒜 x.property⟩
+    sub x y := ⟨x.val - y.val, by
       rw [sub_eq_add_neg]
-      exact (veroneseSubalgebra 𝒜 d).add_mem x.2 (neg_mem_veroneseSubalgebra 𝒜 y.2)⟩
-    zsmul n x := ⟨n • x.1, by
+      exact (veroneseSubalgebra 𝒜 d).add_mem x.property (neg_mem_veroneseSubalgebra 𝒜 y.property)⟩
+    zsmul n x := ⟨n • x.val, by
       cases n with
       | ofNat m =>
-        simpa only [Int.ofNat_eq_natCast, natCast_zsmul] using nsmul_mem x.2 m
+        simpa only [Int.ofNat_eq_natCast, natCast_zsmul] using nsmul_mem x.property m
       | negSucc m =>
         simpa only [negSucc_zsmul] using
-          neg_mem_veroneseSubalgebra 𝒜 (nsmul_mem x.2 (m + 1))⟩
+          neg_mem_veroneseSubalgebra 𝒜 (nsmul_mem x.property (m + 1))⟩
     intCast n := ⟨n, by
       cases n with
       | ofNat m =>
@@ -703,17 +793,17 @@ instance (priority := 50) instCommRingVeroneseSubalgebra (d : ℕ) :
 instance (priority := 50) instCommRingGradeZero : CommRing ↥(𝒜 0) :=
   fast_instance%
   { SetLike.GradeZero.instCommSemiring 𝒜 with
-    neg x := ⟨-x.1, neg_mem_gradeZero 𝒜 x.2⟩
-    sub x y := ⟨x.1 - y.1, by
+    neg x := ⟨-x.val, neg_mem_gradeZero 𝒜 x.property⟩
+    sub x y := ⟨x.val - y.val, by
       rw [sub_eq_add_neg]
-      exact (𝒜 0).add_mem x.2 (neg_mem_gradeZero 𝒜 y.2)⟩
-    zsmul n x := ⟨n • x.1, by
+      exact (𝒜 0).add_mem x.property (neg_mem_gradeZero 𝒜 y.property)⟩
+    zsmul n x := ⟨n • x.val, by
       cases n with
       | ofNat m =>
-        simpa only [Int.ofNat_eq_natCast, natCast_zsmul] using nsmul_mem x.2 m
+        simpa only [Int.ofNat_eq_natCast, natCast_zsmul] using nsmul_mem x.property m
       | negSucc m =>
         simpa only [negSucc_zsmul] using
-          neg_mem_gradeZero 𝒜 (nsmul_mem x.2 (m + 1))⟩
+          neg_mem_gradeZero 𝒜 (nsmul_mem x.property (m + 1))⟩
     intCast n := ⟨n, by
       cases n with
       | ofNat m =>
@@ -758,7 +848,7 @@ theorem isIntegral_of_veroneseSubalgebra {d : ℕ} (hd : d ≠ 0) :
   refine ⟨fun x ↦ ?_⟩
   induction x using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => exact isIntegral_zero
-  | @homogeneous n y => exact isIntegral_veroneseSubalgebra_of_mem 𝒜 hd y.2
+  | @homogeneous n y => exact isIntegral_veroneseSubalgebra_of_mem 𝒜 hd y.property
   | add x₁ x₂ hx₁ hx₂ => exact hx₁.add hx₂
 
 /-- Typeclass instance: `A` is integral over `veroneseSubalgebra 𝒜 d` when `[NeZero d]` holds. -/
@@ -831,18 +921,18 @@ instance instIsIntegrallyClosedVeroneseSubalgebra (d : ℕ) :
   have hφq : IsIntegral A (φ q) :=
     IsIntegral.tower_top (R := B) (A := A) (IsIntegral.map φ hq)
   obtain ⟨a, ha⟩ := (IsIntegrallyClosed.isIntegral_iff (R := A) (K := FractionRing A)).mp hφq
-  have hmulA : algebraMap A (FractionRing A) (a * (v.1 : A)) =
+  have hmulA : algebraMap A (FractionRing A) (a * (v.val : A)) =
       algebraMap A (FractionRing A) (u : A) := by
     have h1 := congrArg φ hq_eq
     rw [map_mul, φ.commutes, φ.commutes,
       IsScalarTower.algebraMap_apply B A (FractionRing A),
       IsScalarTower.algebraMap_apply B A (FractionRing A)] at h1
-    change φ q * algebraMap A (FractionRing A) (v.1 : A) =
+    change φ q * algebraMap A (FractionRing A) (v.val : A) =
       algebraMap A (FractionRing A) (u : A) at h1
     rw [← ha, ← map_mul] at h1
     exact h1
-  have huv : a * (v.1 : A) = (u : A) := IsFractionRing.injective A (FractionRing A) hmulA
-  have hρ : veroneseRetract 𝒜 d a * v.1 = u := by
+  have huv : a * (v.val : A) = (u : A) := IsFractionRing.injective A (FractionRing A) hmulA
+  have hρ : veroneseRetract 𝒜 d a * v.val = u := by
     rw [← veroneseRetract_mul_right, huv, veroneseRetract_val]
   exact ⟨veroneseRetract 𝒜 d a,
     (IsLocalization.map_units (FractionRing B) v).mul_left_inj.mp (by rw [← map_mul, hρ, ← hq_eq])⟩
@@ -875,64 +965,64 @@ theorem finiteType_veroneseSubalgebra [Algebra.FiniteType (𝒜 0) A] {d : ℕ} 
   have hd_pos : 0 < d := Nat.pos_of_ne_zero hd
   let K : Finset (s → ℕ) :=
     (Fintype.piFinset fun _ : s ↦ Finset.range d).filter
-      fun k ↦ d ∣ ∑ g : s, k g * deg g.1
-  let remMonomial (k : s → ℕ) : A := ∏ g : s, g.1 ^ k g
+      fun k ↦ d ∣ ∑ g : s, k g * deg g.val
+  let remMonomial (k : s → ℕ) : A := ∏ g : s, g.val ^ k g
   have hrem_mem (k : s → ℕ) (hk : k ∈ K) : remMonomial k ∈ B := by
-    have hdvd : d ∣ ∑ g : s, k g • deg g.1 := by
+    have hdvd : d ∣ ∑ g : s, k g • deg g.val := by
       simpa only [smul_eq_mul] using (Finset.mem_filter.mp hk).2
-    have hgr : remMonomial k ∈ 𝒜 (∑ g : s, k g • deg g.1) :=
-      SetLike.prod_pow_mem_graded 𝒜 (fun g : s ↦ deg g.1) (fun g : s ↦ g.1) k
-        fun g _ ↦ hmem_deg g.1 g.2
+    have hgr : remMonomial k ∈ 𝒜 (∑ g : s, k g • deg g.val) :=
+      SetLike.prod_pow_mem_graded 𝒜 (fun g : s ↦ deg g.val) (fun g : s ↦ g.val) k
+        fun g _ ↦ hmem_deg g.val g.property
     exact mem_veroneseSubalgebra_of_mem hdvd hgr
-  have hpow_mem (g : s) : g.1 ^ d ∈ B := by
-    have hgr := SetLike.pow_mem_graded d (hmem_deg g.1 g.2)
+  have hpow_mem (g : s) : g.val ^ d ∈ B := by
+    have hgr := SetLike.pow_mem_graded d (hmem_deg g.val g.property)
     rw [smul_eq_mul] at hgr
-    exact mem_veroneseSubalgebra_of_mem (dvd_mul_right d (deg g.1)) hgr
+    exact mem_veroneseSubalgebra_of_mem (dvd_mul_right d (deg g.val)) hgr
   let F : Finset B :=
-    (K.attach.image fun k ↦ ⟨remMonomial k.1, hrem_mem k.1 k.2⟩) ∪
-      (Finset.univ.image fun g : s ↦ ⟨g.1 ^ d, hpow_mem g⟩)
+    (K.attach.image fun k ↦ ⟨remMonomial k.val, hrem_mem k.val k.property⟩) ∪
+      (Finset.univ.image fun g : s ↦ ⟨g.val ^ d, hpow_mem g⟩)
   let T : Subalgebra (𝒱 0) B := Algebra.adjoin (𝒱 0) (F : Set B)
   have hmon {μ : A} (hμ : μ ∈ Submonoid.closure (s : Set A)) {n : ℕ} (hdn : d ∣ n) :
       ∃ z : B, z ∈ T ∧ (z : A) = decompose 𝒜 μ n := by
     obtain ⟨l, hl, rfl⟩ := Submonoid.exists_multiset_of_mem_closure hμ
     rw [Finset.prod_multiset_count_of_subset l s fun x hx ↦ hl x (Multiset.mem_toFinset.mp hx)]
-    have hprod_attach : (∏ x ∈ s, x ^ l.count x) = ∏ g : s, g.1 ^ l.count g.1 :=
+    have hprod_attach : (∏ x ∈ s, x ^ l.count x) = ∏ g : s, g.val ^ l.count g.val :=
       (Finset.prod_attach s fun x ↦ x ^ l.count x).symm
     rw [hprod_attach]
-    let e : s → ℕ := fun g ↦ l.count g.1
-    have hgr : (∏ g : s, g.1 ^ e g) ∈ 𝒜 (∑ g : s, e g • deg g.1) :=
-      SetLike.prod_pow_mem_graded 𝒜 (fun g : s ↦ deg g.1) (fun g : s ↦ g.1) e
-        fun g _ ↦ hmem_deg g.1 g.2
-    by_cases hsum : ∑ g : s, e g • deg g.1 = n
+    let e : s → ℕ := fun g ↦ l.count g.val
+    have hgr : (∏ g : s, g.val ^ e g) ∈ 𝒜 (∑ g : s, e g • deg g.val) :=
+      SetLike.prod_pow_mem_graded 𝒜 (fun g : s ↦ deg g.val) (fun g : s ↦ g.val) e
+        fun g _ ↦ hmem_deg g.val g.property
+    by_cases hsum : ∑ g : s, e g • deg g.val = n
     · rw [decompose_of_mem_same 𝒜 (hsum ▸ hgr)]
       let q : s → ℕ := fun g ↦ e g / d
       let k : s → ℕ := fun g ↦ e g % d
       have hk_mem : k ∈ K := by
         refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun g ↦
           Finset.mem_range.mpr (Nat.mod_lt (e g) hd_pos), ?_⟩
-        have hcong : ∑ g : s, e g * deg g.1 =
-            d * (∑ g : s, q g * deg g.1) + ∑ g : s, k g * deg g.1 := by
+        have hcong : ∑ g : s, e g * deg g.val =
+            d * (∑ g : s, q g * deg g.val) + ∑ g : s, k g * deg g.val := by
           rw [Finset.mul_sum, ← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun g _ ↦ ?_
           have hdiv := (Nat.div_add_mod (e g) d).symm
-          calc e g * deg g.1 = (d * q g + k g) * deg g.1 := by rw [← hdiv]
-            _ = d * (q g * deg g.1) + k g * deg g.1 := by ring
-        have hdvd_e : d ∣ ∑ g : s, e g * deg g.1 := by
-          have hsum' : ∑ g : s, e g * deg g.1 = n := by simpa only [smul_eq_mul] using hsum
+          calc e g * deg g.val = (d * q g + k g) * deg g.val := by rw [← hdiv]
+            _ = d * (q g * deg g.val) + k g * deg g.val := by ring
+        have hdvd_e : d ∣ ∑ g : s, e g * deg g.val := by
+          have hsum' : ∑ g : s, e g * deg g.val = n := by simpa only [smul_eq_mul] using hsum
           exact hsum'.symm ▸ hdn
         exact (Nat.dvd_add_right (dvd_mul_right d _)).mp (hcong ▸ hdvd_e)
       let z_rem : B := ⟨remMonomial k, hrem_mem k hk_mem⟩
       have hz_rem : z_rem ∈ T :=
         Algebra.subset_adjoin (Finset.mem_union_left _
           (Finset.mem_image.mpr ⟨⟨k, hk_mem⟩, Finset.mem_univ _, rfl⟩))
-      let z_quot : B := ∏ g : s, (⟨g.1 ^ d, hpow_mem g⟩ : B) ^ q g
+      let z_quot : B := ∏ g : s, (⟨g.val ^ d, hpow_mem g⟩ : B) ^ q g
       have hz_quot : z_quot ∈ T :=
         Subalgebra.prod_mem T fun g _ ↦ Subalgebra.pow_mem T
           (Algebra.subset_adjoin (Finset.mem_union_right _
             (Finset.mem_image.mpr ⟨g, Finset.mem_univ _, rfl⟩))) _
       refine ⟨z_quot * z_rem, Subalgebra.mul_mem T hz_quot hz_rem, ?_⟩
-      have hval_quot : (z_quot : A) = ∏ g : s, (g.1 ^ d) ^ q g := by simp [z_quot]
-      rw [Subalgebra.coe_mul, hval_quot, show (z_rem : A) = ∏ g : s, g.1 ^ k g from rfl,
+      have hval_quot : (z_quot : A) = ∏ g : s, (g.val ^ d) ^ q g := by simp [z_quot]
+      rw [Subalgebra.coe_mul, hval_quot, show (z_rem : A) = ∏ g : s, g.val ^ k g from rfl,
         ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun g _ ↦ by rw [← pow_mul, ← pow_add, Nat.div_add_mod]
     · exact ⟨0, T.zero_mem, (decompose_of_mem_ne 𝒜 hgr hsum).symm⟩
@@ -949,11 +1039,11 @@ theorem finiteType_veroneseSubalgebra [Algebra.FiniteType (𝒜 0) A] {d : ℕ} 
       exact ⟨zx + zy, T.add_mem hzx hzy, by simp [hzx_eq, hzy_eq]⟩
     | smul c x _ hx =>
       obtain ⟨zx, hzx, hzx_eq⟩ := hx
-      let c₀ : 𝒱 0 := ⟨⟨c.1, mem_veroneseSubalgebra_of_mem_zero 𝒜 c.2⟩,
-        Eq.mp (congrArg ((c : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm) c.2⟩
+      let c₀ : 𝒱 0 := ⟨⟨c.val, mem_veroneseSubalgebra_of_mem_zero 𝒜 c.property⟩,
+        Eq.mp (congrArg ((c : A) ∈ 𝒜 ·) (Nat.zero_mul d).symm) c.property⟩
       refine ⟨c₀ • zx, T.smul_mem hzx c₀, ?_⟩
       rw [Algebra.smul_def c x, SetLike.GradeZero.algebraMap_apply,
-        coe_decompose_mul_of_left_mem_zero 𝒜 c.2, ← hzx_eq]
+        coe_decompose_mul_of_left_mem_zero 𝒜 c.property, ← hzx_eq]
       rfl
   refine ⟨⟨F, eq_top_iff.mpr fun y _ ↦ ?_⟩⟩
   change y ∈ T
@@ -963,7 +1053,7 @@ theorem finiteType_veroneseSubalgebra [Algebra.FiniteType (𝒜 0) A] {d : ℕ} 
   have hterm (n : ℕ) : ∃ z : B, z ∈ T ∧ (z : A) = decompose 𝒜 (y : A) n := by
     by_cases hdn : d ∣ n
     · exact hpiece hdn (SetLike.coe_mem _)
-    · have h0 : (decompose 𝒜 (y : A) n : A) = 0 := y.2 n hdn
+    · have h0 : (decompose 𝒜 (y : A) n : A) = 0 := y.property n hdn
       exact ⟨0, T.zero_mem, h0.symm⟩
   choose z hzT hzeq using hterm
   have hy_eq : y = ∑ n ∈ supp, z n := Subtype.ext <| by
@@ -1031,7 +1121,7 @@ theorem veroneseGrading_pow_and_adjoin_grade_one (d : ℕ) [NeZero d]
   refine T.sum_mem fun m _ ↦ ?_
   rcases eq_or_ne m 0 with rfl | hm
   · exact Subalgebra.algebraMap_mem T (decompose 𝒱 y 0)
-  · exact hpow_le m hm (hgrade_pow hm ▸ (decompose 𝒱 y m).2)
+  · exact hpow_le m hm (hgrade_pow hm ▸ (decompose 𝒱 y m).property)
 
 /-- **Eventual generation in degree `1` for Veronese subalgebras**: if `A` is finitely generated
 over `𝒜 0`, some `e > 0` makes `(veroneseSubalgebra 𝒜 d, veroneseGrading 𝒜 d)` generated in degree

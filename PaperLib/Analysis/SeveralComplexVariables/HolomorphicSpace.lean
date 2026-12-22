@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Group
 
 /-!
 # Fréchet Spaces of Holomorphic Functions on Complex Normed Domains
@@ -47,18 +48,21 @@ We develop four layers of the theory:
 * `Complex.HolomorphicFunctionsOn.compactSeminorm`,
   `Complex.HolomorphicFunctionsOn.withSeminorms_compactSeminorm`: compact supremum seminorms and
   seminorm generation of the subspace compact-open topology.
-* `Complex.HolomorphicFunctionsOn.isUniformAddGroup_continuousMap`,
-  `Complex.HolomorphicFunctionsOn.isClosed_holomorphicFunctionsOn`,
+* `Complex.HolomorphicFunctionsOn.isClosed_holomorphicFunctionsOn`,
   `Complex.HolomorphicFunctionsOn.isFrechetSpace_continuousMap`,
-  `Complex.HolomorphicFunctionsOn.isFrechetSpace_holomorphicFunctionsOn`: uniform additive group
-  structure, Weierstrass closedness, and Fréchet space structure over finite-dimensional open
-  domains.
+  `Complex.HolomorphicFunctionsOn.isFrechetSpace_holomorphicFunctionsOn`: Weierstrass closedness
+  and Fréchet space structure over finite-dimensional open domains.
 * `Complex.HolomorphicFunctionsOn.equivTauCeti`,
   `Complex.HolomorphicFunctionsOn.continuousLinearEquivTauCeti`: canonical `ℂ`-algebra and
   continuous `ℂ`-linear equivalences with `TauCeti.holomorphicFunctions`.
 * `Complex.HolomorphicFunctionsOn.isFrechetSpace_euclideanSpace_fin_two_univ`,
   `Complex.HolomorphicFunctionsOn.exists_notMem_euclideanSpace_fin_two_univ`:
   explicit positive and negative witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Xinxing Wu, Guting Wang, *Shadowing and metric expansivity on Fréchet spaces*,
+  arXiv:2607.28705 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,24 +142,24 @@ theorem of_def (Ω : Set V) (g : V → ℂ) (hg : DifferentiableOn ℂ g Ω) :
 
 @[simp, grind =]
 theorem of_apply {Ω : Set V} (g : V → ℂ) (hg : DifferentiableOn ℂ g Ω) (z : Ω) :
-    (of Ω g hg).1 z = g z := rfl
+    (of Ω g hg).val z = g z := rfl
 
 /-- Canonical ambient representative of `f : holomorphicFunctionsOn V Ω` obtained by extending `f`
 by `0` outside `Ω`. -/
 noncomputable def extend {Ω : Set V} (f : holomorphicFunctionsOn V Ω) : V → ℂ :=
-  Function.extend Subtype.val f.1 (fun _ ↦ 0)
+  Function.extend Subtype.val f.val (fun _ ↦ 0)
 
 theorem extend_def {Ω : Set V} (f : holomorphicFunctionsOn V Ω) :
-    extend f = Function.extend Subtype.val f.1 (fun _ ↦ 0) := rfl
+    extend f = Function.extend Subtype.val f.val (fun _ ↦ 0) := rfl
 
 @[simp, grind =]
 theorem extend_apply {Ω : Set V} (f : holomorphicFunctionsOn V Ω) (z : Ω) :
-    extend f z = f.1 z :=
+    extend f z = f.val z :=
   Subtype.val_injective.extend_apply _ _ _
 
 /-- Pointwise evaluation of `extend f` at an ambient point `z ∈ Ω`. -/
 theorem extend_apply_of_mem {Ω : Set V} (f : holomorphicFunctionsOn V Ω) {z : V} (hz : z ∈ Ω) :
-    extend f z = f.1 ⟨z, hz⟩ :=
+    extend f z = f.val ⟨z, hz⟩ :=
   extend_apply f ⟨z, hz⟩
 
 @[simp, grind =]
@@ -163,16 +167,16 @@ theorem extend_apply_of_notMem {Ω : Set V} (f : holomorphicFunctionsOn V Ω) {z
     (hz : z ∉ Ω) : extend f z = 0 := by
   rw [extend_def, Function.extend_apply']
   rintro ⟨w, rfl⟩
-  exact hz w.2
+  exact hz w.property
 
 /-- The zero extension `extend f` of `f : holomorphicFunctionsOn V Ω` is `ℂ`-differentiable on
 `Ω`. -/
 theorem differentiableOn_extend {Ω : Set V} (f : holomorphicFunctionsOn V Ω) :
     DifferentiableOn ℂ (extend f) Ω :=
-  mem_holomorphicFunctionsOn_iff_extend.mp f.2
+  mem_holomorphicFunctionsOn_iff_extend.mp f.property
 
 @[ext]
-theorem ext {Ω : Set V} {f₁ f₂ : holomorphicFunctionsOn V Ω} (h : ∀ z : Ω, f₁.1 z = f₂.1 z) :
+theorem ext {Ω : Set V} {f₁ f₂ : holomorphicFunctionsOn V Ω} (h : ∀ z : Ω, f₁.val z = f₂.val z) :
     f₁ = f₂ :=
   Subtype.ext (ContinuousMap.ext h)
 
@@ -274,7 +278,7 @@ theorem restrict_def {Ω₁ Ω₂ : Set V} (h : Ω₁ ⊆ Ω₂) :
 
 @[simp, grind =]
 theorem restrict_apply {Ω₁ Ω₂ : Set V} (h : Ω₁ ⊆ Ω₂) (f : holomorphicFunctionsOn V Ω₂) (z : Ω₁) :
-    (restrict h f).1 z = f.1 (Set.inclusion h z) := rfl
+    (restrict h f).val z = f.val (Set.inclusion h z) := rfl
 
 @[simp, grind =]
 theorem restrict_of {Ω₁ Ω₂ : Set V} (h : Ω₁ ⊆ Ω₂) (g : V → ℂ) (hg : DifferentiableOn ℂ g Ω₂) :
@@ -298,7 +302,7 @@ theorem restrict_comp {Ω₁ Ω₂ Ω₃ : Set V} (h₁₂ : Ω₁ ⊆ Ω₂) (h
 @[fun_prop]
 theorem continuous_restrict {Ω₁ Ω₂ : Set V} (h : Ω₁ ⊆ Ω₂) : Continuous (restrict h) :=
   ((ContinuousMap.compRightAlgHom_continuous ℂ ℂ
-    ⟨Set.inclusion h, continuous_inclusion h⟩).comp continuous_subtype_val).subtype_mk _
+    ⟨Set.inclusion h, continuous_inclusion h⟩).comp continuous_subtypeVal).subtype_mk _
 
 end ExtendAndRestrict
 
@@ -321,7 +325,7 @@ theorem compactSeminorm_def {Ω : Set V} (K : Compacts Ω) :
 
 @[simp, grind =]
 theorem compactSeminorm_apply {Ω : Set V} (K : Compacts Ω) (f : holomorphicFunctionsOn V Ω) :
-    compactSeminorm K f = ‖f.1.restrict (K : Set Ω)‖ := by
+    compactSeminorm K f = ‖f.val.restrict (K : Set Ω)‖ := by
   rw [compactSeminorm_def, Seminorm.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.val_apply,
     PaperLib.ContinuousMap.compactSeminorm_apply]
 
@@ -334,7 +338,7 @@ theorem compactSeminorm_bot {Ω : Set V} :
 
 @[grind =]
 theorem compactSeminorm_singleton {Ω : Set V} (z : Ω) (f : holomorphicFunctionsOn V Ω) :
-    compactSeminorm ({z} : Compacts Ω) f = ‖f.1 z‖ := by
+    compactSeminorm ({z} : Compacts Ω) f = ‖f.val z‖ := by
   rw [compactSeminorm_def, Seminorm.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.val_apply,
     PaperLib.ContinuousMap.compactSeminorm_singleton]
 
@@ -342,14 +346,14 @@ theorem compactSeminorm_singleton {Ω : Set V} (z : Ω) (f : holomorphicFunction
 `0 ≤ C`. -/
 theorem compactSeminorm_le_iff {Ω : Set V} {K : Compacts Ω} {f : holomorphicFunctionsOn V Ω}
     {C : ℝ} (hC : 0 ≤ C) :
-    compactSeminorm K f ≤ C ↔ ∀ z ∈ K, ‖f.1 z‖ ≤ C := by
+    compactSeminorm K f ≤ C ↔ ∀ z ∈ K, ‖f.val z‖ ≤ C := by
   rw [compactSeminorm_def, Seminorm.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.val_apply,
     PaperLib.ContinuousMap.compactSeminorm_le_iff hC]
 
 /-- Open-ball characterization of `compactSeminorm` on `holomorphicFunctionsOn V Ω` for `0 < r`. -/
 theorem compactSeminorm_lt_iff {Ω : Set V} {K : Compacts Ω} {f : holomorphicFunctionsOn V Ω}
     {r : ℝ} (hr : 0 < r) :
-    compactSeminorm K f < r ↔ ∀ z ∈ K, ‖f.1 z‖ < r := by
+    compactSeminorm K f < r ↔ ∀ z ∈ K, ‖f.val z‖ < r := by
   rw [compactSeminorm_def, Seminorm.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.val_apply,
     PaperLib.ContinuousMap.compactSeminorm_lt_iff hr]
 
@@ -357,14 +361,14 @@ theorem compactSeminorm_lt_iff {Ω : Set V} {K : Compacts Ω} {f : holomorphicFu
 `‖f.1 z‖ ≤ compactSeminorm K f` for every `z ∈ K`. -/
 theorem norm_apply_le_compactSeminorm {Ω : Set V} {K : Compacts Ω}
     (f : holomorphicFunctionsOn V Ω) {z : Ω} (hz : z ∈ K) :
-    ‖f.1 z‖ ≤ compactSeminorm K f := by
+    ‖f.val z‖ ≤ compactSeminorm K f := by
   rw [compactSeminorm_def, Seminorm.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.val_apply]
-  exact PaperLib.ContinuousMap.norm_apply_le_compactSeminorm f.1 hz
+  exact PaperLib.ContinuousMap.norm_apply_le_compactSeminorm f.val hz
 
 /-- Monotonicity of `compactSeminorm` with respect to compact subsets of `Ω`. -/
 theorem compactSeminorm_mono {Ω : Set V} {K₁ K₂ : Compacts Ω} (h : K₁ ≤ K₂) :
     compactSeminorm K₁ ≤ compactSeminorm K₂ :=
-  fun f ↦ PaperLib.ContinuousMap.compactSeminorm_mono (𝕜 := ℂ) h f.1
+  fun f ↦ PaperLib.ContinuousMap.compactSeminorm_mono (𝕜 := ℂ) h f.val
 
 @[simp, grind =]
 theorem compactSeminorm_sup {Ω : Set V} (K₁ K₂ : Compacts Ω) :
@@ -400,18 +404,7 @@ theorem continuous_compactSeminorm {Ω : Set V} (K : Compacts Ω) :
 
 end CompactSeminorm
 
-/-! ### Uniform additive group structure, Weierstrass closedness, and Fréchet space structure -/
-
-section UniformGroup
-
-/-- For any topological space `X` and uniform additive group `E`, `C(X, E)` with the
-compact-convergence uniformity is a uniform additive group. -/
-theorem isUniformAddGroup_continuousMap {X E : Type*} [TopologicalSpace X] [AddGroup E]
-    [UniformSpace E] [IsUniformAddGroup E] : IsUniformAddGroup C(X, E) :=
-  ContinuousMap.isUniformEmbedding_toUniformOnFunIsCompact.isUniformInducing.isUniformAddGroup
-    (AddMonoidHom.mk' ContinuousMap.toUniformOnFunIsCompact fun _ _ ↦ rfl)
-
-end UniformGroup
+/-! ### Weierstrass closedness and Fréchet space structure -/
 
 section FiniteDimensional
 
@@ -429,7 +422,6 @@ is closed in `C(Ω, ℂ)` with respect to the compact-open topology. -/
 theorem isClosed_holomorphicFunctionsOn {Ω : Set V} (hΩ : IsOpen Ω) :
     IsClosed (holomorphicFunctionsOn V Ω : Set C(Ω, ℂ)) := by
   have : ProperSpace V := FiniteDimensional.proper ℝ V
-  have : IsUniformAddGroup C(Ω, ℂ) := isUniformAddGroup_continuousMap
   refine isClosed_iff_forall_filter.mpr fun f l hl hlSet hlNhds ↦ ?_
   let : l.NeBot := hl
   apply mem_holomorphicFunctionsOn_iff_extend.mpr
@@ -483,7 +475,6 @@ theorem isFrechetSpace_continuousMap {Ω : Set V} (hΩ : IsOpen Ω) :
   have : ProperSpace V := FiniteDimensional.proper ℝ V
   let : LocallyCompactSpace Ω := hΩ.locallyCompactSpace
   let : HemicompactSpace Ω := HemicompactSpace.of_weaklyLocallyCompactSpace_sigmaCompactSpace
-  have : IsUniformAddGroup C(Ω, ℂ) := isUniformAddGroup_continuousMap
   exact IsFrechetSpace.of_withSeminorms
     (PaperLib.ContinuousMap.withSeminorms_exhaustionSeminorm ℂ ℂ)
 
@@ -543,29 +534,30 @@ section TauCetiBridge
 def equivTauCeti (U : Opens ℂ) :
     holomorphicFunctionsOn ℂ (U : Set ℂ) ≃ₐ[ℂ] TauCeti.holomorphicFunctions U where
   toFun f :=
-    ⟨f.1, TauCeti.mem_holomorphicFunctions_iff.mpr (mem_holomorphicFunctionsOn_iff.mp f.2)⟩
+    ⟨f.val, TauCeti.mem_holomorphicFunctions_iff.mpr (mem_holomorphicFunctionsOn_iff.mp f.property)⟩
   invFun f :=
-    ⟨f.1, mem_holomorphicFunctionsOn_iff.mpr (TauCeti.mem_holomorphicFunctions_iff.mp f.2)⟩
+    ⟨f.val, mem_holomorphicFunctionsOn_iff.mpr (TauCeti.mem_holomorphicFunctions_iff.mp f.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 theorem equivTauCeti_def (U : Opens ℂ) (f : holomorphicFunctionsOn ℂ (U : Set ℂ)) :
     equivTauCeti U f =
-      ⟨f.1, TauCeti.mem_holomorphicFunctions_iff.mpr (mem_holomorphicFunctionsOn_iff.mp f.2)⟩ :=
+      ⟨f.val, TauCeti.mem_holomorphicFunctions_iff.mpr
+          (mem_holomorphicFunctionsOn_iff.mp f.property)⟩ :=
   rfl
 
 /-- Coercion of `equivTauCeti U f` to `C(U, ℂ)` agrees with `f.1`. -/
 @[grind =]
 theorem equivTauCeti_apply (U : Opens ℂ) (f : holomorphicFunctionsOn ℂ (U : Set ℂ)) :
-    (equivTauCeti U f).1 = f.1 := rfl
+    (equivTauCeti U f).val = f.val := rfl
 
 /-- Coercion of `(equivTauCeti U).symm f` to `C((U : Set ℂ), ℂ)` agrees with `f.1`. -/
 @[grind =]
 theorem equivTauCeti_symm_apply (U : Opens ℂ) (f : TauCeti.holomorphicFunctions U) :
-    ((equivTauCeti U).symm f).1 = f.1 := rfl
+    ((equivTauCeti U).symm f).val = f.val := rfl
 
 /-- Canonical continuous `ℂ`-linear equivalence between
 `Complex.holomorphicFunctionsOn ℂ (U : Set ℂ)` and `TauCeti.holomorphicFunctions U` for an open
@@ -573,8 +565,8 @@ subset `U : Opens ℂ`. -/
 noncomputable def continuousLinearEquivTauCeti (U : Opens ℂ) :
     holomorphicFunctionsOn ℂ (U : Set ℂ) ≃L[ℂ] TauCeti.holomorphicFunctions U where
   toLinearEquiv := (equivTauCeti U).toLinearEquiv
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 theorem continuousLinearEquivTauCeti_def (U : Opens ℂ) :
     (continuousLinearEquivTauCeti U).toLinearEquiv = (equivTauCeti U).toLinearEquiv := rfl
@@ -583,14 +575,14 @@ theorem continuousLinearEquivTauCeti_def (U : Opens ℂ) :
 @[grind =]
 theorem continuousLinearEquivTauCeti_apply (U : Opens ℂ)
     (f : holomorphicFunctionsOn ℂ (U : Set ℂ)) :
-    (continuousLinearEquivTauCeti U f).1 = f.1 := rfl
+    (continuousLinearEquivTauCeti U f).val = f.val := rfl
 
 /-- Coercion of `(continuousLinearEquivTauCeti U).symm f` to `C((U : Set ℂ), ℂ)` agrees with
 `f.1`. -/
 @[grind =]
 theorem continuousLinearEquivTauCeti_symm_apply (U : Opens ℂ)
     (f : TauCeti.holomorphicFunctions U) :
-    ((continuousLinearEquivTauCeti U).symm f).1 = f.1 := rfl
+    ((continuousLinearEquivTauCeti U).symm f).val = f.val := rfl
 
 end TauCetiBridge
 
@@ -604,8 +596,8 @@ instance instNontrivialOfNonempty {V : Type*} [NormedAddCommGroup V] [NormedSpac
     {Ω : Set V} [Nonempty Ω] : Nontrivial (holomorphicFunctionsOn V Ω) := by
   obtain ⟨z₀⟩ := ‹Nonempty Ω›
   refine ⟨⟨0, 1, fun h ↦ ?_⟩⟩
-  have hz₀ : (0 : holomorphicFunctionsOn V Ω).1 z₀ = (1 : holomorphicFunctionsOn V Ω).1 z₀ :=
-    congrArg (fun f : holomorphicFunctionsOn V Ω ↦ f.1 z₀) h
+  have hz₀ : (0 : holomorphicFunctionsOn V Ω).val z₀ = (1 : holomorphicFunctionsOn V Ω).val z₀ :=
+    congrArg (fun f : holomorphicFunctionsOn V Ω ↦ f.val z₀) h
   exact zero_ne_one hz₀
 
 /-- Positive witness on `EuclideanSpace ℂ (Fin 2)`: the entire algebra
@@ -625,7 +617,7 @@ theorem exists_notMem_euclideanSpace_fin_two_univ :
   let proj₀ : EuclideanSpace ℂ (Fin 2) →L[ℂ] ℂ := EuclideanSpace.proj (0 : Fin 2)
   let g₀ : EuclideanSpace ℂ (Fin 2) → ℂ := fun w ↦ starRingEnd ℂ (proj₀ w)
   let g : C((Set.univ : Set (EuclideanSpace ℂ (Fin 2))), ℂ) :=
-    ⟨fun z ↦ g₀ z.1, (Complex.continuous_conj.comp proj₀.continuous).comp continuous_subtype_val⟩
+    ⟨fun z ↦ g₀ z.val, (Complex.continuous_conj.comp proj₀.continuous).comp continuous_subtypeVal⟩
   refine ⟨g, fun hg ↦ ?_⟩
   have hg₀ : Differentiable ℂ g₀ :=
     differentiableOn_univ.mp ((mem_holomorphicFunctionsOn_iff_of_eqOn fun _ ↦ rfl).mp hg)

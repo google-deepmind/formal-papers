@@ -41,6 +41,11 @@ and the API for `Ideal.asymptoticAssociatedPrimes I`, under standard Lean axioms
   `isPrime_of_mem_asymptoticAssociatedPrimes`, `le_of_mem_asymptoticAssociatedPrimes`,
   `isHomogeneous_of_mem_asymptoticAssociatedPrimes`, `asymptoticAssociatedPrimes_top`,
   `asymptoticAssociatedPrimes_span_two_int`): asymptotic associated primes API and examples.
+
+## References
+
+* Aldo Conca, *A note on the 𝑉-invariant*, arXiv:2401.00022 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -173,58 +178,60 @@ private noncomputable def smulPiece (I : Ideal R) (k n : ℕ) (r : R) (hr : r �
     (I.adicFiltration M).GradedPiece n →ₗ[R] (I.adicFiltration M).GradedPiece (k + n) :=
   Submodule.mapQ ((I.adicFiltration M).stepSubmodule n)
     ((I.adicFiltration M).stepSubmodule (k + n))
-    { toFun := fun x ↦ ⟨r • x.1, pow_add_smul_top_mem hr x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (smul_add r x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (smul_comm r c x.1) }
+    { toFun := fun x ↦ ⟨r • x.val, pow_add_smul_top_mem hr x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (smul_add r x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (smul_comm r c x.val) }
     (fun x hx ↦ by
       rw [Submodule.mem_comap, Ideal.Filtration.mem_stepSubmodule_iff]
       rw [Ideal.Filtration.mem_stepSubmodule_iff] at hx
-      change r • x.1 ∈ (I.adicFiltration M).N (k + n + 1)
+      change r • x.val ∈ (I.adicFiltration M).N (k + n + 1)
       simpa only [Nat.add_assoc] using pow_add_smul_top_mem hr hx)
 
 private lemma smulPiece_gradedProj (I : Ideal R) (k n : ℕ) (r : R) (hr : r ∈ I ^ k)
     (x : (I.adicFiltration M).N n) :
     smulPiece (M := M) I k n r hr ((I.adicFiltration M).gradedProj n x) =
-      (I.adicFiltration M).gradedProj (k + n) ⟨r • x.1, pow_add_smul_top_mem hr x.2⟩ := by
+      (I.adicFiltration M).gradedProj (k + n) ⟨r • x.val, pow_add_smul_top_mem hr x.property⟩ := by
   rw [Ideal.Filtration.gradedProj_def, Ideal.Filtration.gradedProj_def]; rfl
 
 private noncomputable def smulHom (I : Ideal R) (k : ℕ) :
     ↥(I ^ k) →+ Module.End R (I.adicFiltration M).AssociatedGraded where
   toFun r := DirectSum.toModule R ℕ _ fun n ↦
-    (DirectSum.lof R ℕ _ (k + n)).comp (smulPiece (M := M) I k n r.1 r.2)
+    (DirectSum.lof R ℕ _ (k + n)).comp (smulPiece (M := M) I k n r.val r.property)
   map_zero' := adicGraded_linearMap_ext fun n x ↦ by
     rw [LinearMap.zero_apply, DirectSum.toModule_lof, LinearMap.comp_apply, smulPiece_gradedProj,
       ((I.adicFiltration M).gradedProj_eq_zero_iff (k + n) _).mpr (by
-        change (0 : R) • x.1 ∈ _; rw [zero_smul]; exact Submodule.zero_mem _), map_zero]
+        change (0 : R) • x.val ∈ _; rw [zero_smul]; exact Submodule.zero_mem _), map_zero]
   map_add' r s := adicGraded_linearMap_ext fun n x ↦ by
     simp only [LinearMap.add_apply, DirectSum.toModule_lof, LinearMap.comp_apply,
       smulPiece_gradedProj, ← map_add]
     exact congrArg _ (congrArg ((I.adicFiltration M).gradedProj (k + n))
-      (Subtype.ext (add_smul r.1 s.1 x.1)))
+      (Subtype.ext (add_smul r.val s.val x.val)))
 
 private lemma smulHom_lof (I : Ideal R) (k n : ℕ) (r : ↥(I ^ k))
     (z : (I.adicFiltration M).GradedPiece n) :
     smulHom (M := M) I k r (DirectSum.lof R ℕ _ n z) =
-      DirectSum.lof R ℕ _ (k + n) (smulPiece (M := M) I k n r.1 r.2 z) :=
+      DirectSum.lof R ℕ _ (k + n) (smulPiece (M := M) I k n r.val r.property z) :=
   DirectSum.toModule_lof R n z
 
 private lemma smulHom_zero_deg (I : Ideal R) (r : ↥(I ^ 0)) :
-    smulHom (M := M) I 0 r = r.1 • LinearMap.id :=
+    smulHom (M := M) I 0 r = r.val • LinearMap.id :=
   adicGraded_linearMap_ext fun n x ↦ by
     simp only [LinearMap.smul_apply, LinearMap.id_apply, smulHom_lof, smulPiece_gradedProj]
     rw [← map_smul, ← map_smul]
     exact lof_gradedProj_eq (Nat.zero_add n)
-      (pow_add_smul_top_mem r.2 x.2) (Submodule.smul_mem _ r.1 x.2)
+      (pow_add_smul_top_mem r.property x.property) (Submodule.smul_mem _ r.val x.property)
 
 private lemma smulHom_comp (I : Ideal R) (j k : ℕ) (a : ↥(I ^ j)) (b : ↥(I ^ k)) :
     (smulHom (M := M) I j a).comp (smulHom (M := M) I k b) =
-      smulHom (M := M) I (j + k) ⟨a.1 * b.1, pow_add I j k ▸ Ideal.mul_mem_mul a.2 b.2⟩ :=
+      smulHom (M := M) I (j +
+          k) ⟨a.val * b.val, pow_add I j k ▸ Ideal.mul_mem_mul a.property b.property⟩ :=
   adicGraded_linearMap_ext fun n x ↦ by
     simp only [LinearMap.comp_apply, smulHom_lof, smulPiece_gradedProj]
-    have hmul : a.1 • b.1 • x.1 = (a.1 * b.1) • x.1 := (mul_smul a.1 b.1 x.1).symm
-    have hmem := pow_add_smul_top_mem a.2 (pow_add_smul_top_mem b.2 x.2)
+    have hmul : a.val • b.val • x.val = (a.val * b.val) • x.val := (mul_smul a.val b.val x.val).symm
+    have hmem := pow_add_smul_top_mem a.property (pow_add_smul_top_mem b.property x.property)
     rw [congrArg ((I.adicFiltration M).gradedProj (j + (k + n))) (Subtype.ext hmul :
-      (⟨a.1 • b.1 • x.1, hmem⟩ : (I.adicFiltration M).N _) = ⟨(a.1 * b.1) • x.1, hmul ▸ hmem⟩)]
+      (⟨a.val • b.val • x.val, hmem⟩ : (I.adicFiltration M).N _) =
+          ⟨(a.val * b.val) • x.val, hmul ▸ hmem⟩)]
     exact lof_gradedProj_eq (Nat.add_assoc j k n).symm _ _
 
 private noncomputable def reesMon (I : Ideal R) (k : ℕ) (r : R) (hr : r ∈ I ^ k) : reesAlgebra I :=
@@ -232,19 +239,19 @@ private noncomputable def reesMon (I : Ideal R) (k : ℕ) (r : R) (hr : r ∈ I 
 
 private noncomputable def reesActionFun (I : Ideal R) (f : reesAlgebra I) :
     Module.End R (I.adicFiltration M).AssociatedGraded :=
-  ∑ k ∈ f.1.support, smulHom (M := M) I k ⟨f.1.coeff k, f.2 k⟩
+  ∑ k ∈ f.val.support, smulHom (M := M) I k ⟨f.val.coeff k, f.property k⟩
 
 private lemma reesActionFun_eq_sum (I : Ideal R) (f : reesAlgebra I) {s : Finset ℕ}
-    (hs : f.1.support ⊆ s) :
-    reesActionFun (M := M) I f = ∑ k ∈ s, smulHom (M := M) I k ⟨f.1.coeff k, f.2 k⟩ :=
+    (hs : f.val.support ⊆ s) :
+    reesActionFun (M := M) I f = ∑ k ∈ s, smulHom (M := M) I k ⟨f.val.coeff k, f.property k⟩ :=
   Finset.sum_subset hs fun k _ hk ↦ by
-    rw [show (⟨f.1.coeff k, f.2 k⟩ : ↥(I ^ k)) = 0 from
+    rw [show (⟨f.val.coeff k, f.property k⟩ : ↥(I ^ k)) = 0 from
       Subtype.ext (Polynomial.notMem_support_iff.mp hk), map_zero]
 
 private lemma reesActionFun_monomial (I : Ideal R) (k : ℕ) (r : ↥(I ^ k)) :
-    reesActionFun (M := M) I (reesMon I k r.1 r.2) = smulHom (M := M) I k r := by
-  rw [reesActionFun_eq_sum I _ (Polynomial.support_monomial_subset k r.1), Finset.sum_singleton]
-  exact congrArg (smulHom (M := M) I k) (Subtype.ext (Polynomial.coeff_monomial_same k r.1))
+    reesActionFun (M := M) I (reesMon I k r.val r.property) = smulHom (M := M) I k r := by
+  rw [reesActionFun_eq_sum I _ (Polynomial.support_monomial_subset k r.val), Finset.sum_singleton]
+  exact congrArg (smulHom (M := M) I k) (Subtype.ext (Polynomial.coeff_monomial_same k r.val))
 
 private noncomputable def reesActionAddHom (I : Ideal R) :
     reesAlgebra I →+ Module.End R (I.adicFiltration M).AssociatedGraded where
@@ -256,7 +263,7 @@ private noncomputable def reesActionAddHom (I : Ideal R) :
       reesActionFun_eq_sum I f Finset.subset_union_left,
       reesActionFun_eq_sum I g Finset.subset_union_right, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [← map_add]; exact congrArg _ (Subtype.ext (Polynomial.coeff_add f.1 g.1 k))
+      rw [← map_add]; exact congrArg _ (Subtype.ext (Polynomial.coeff_add f.val g.val k))
 
 private noncomputable def reesAction (I : Ideal R) :
     reesAlgebra I →ₐ[R] Module.End R (I.adicFiltration M).AssociatedGraded where
@@ -275,15 +282,15 @@ private noncomputable def reesAction (I : Ideal R) :
     conv_rhs => rw [reesAlgebra.as_sum_support f, reesAlgebra.as_sum_support g]
     simp_rw [map_sum, Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-    change reesActionFun (M := M) I (reesMon I j _ (f.2 j) * reesMon I k _ (g.2 k)) =
-      reesActionFun (M := M) I (reesMon I j _ (f.2 j)) *
-        reesActionFun (M := M) I (reesMon I k _ (g.2 k))
-    rw [show reesMon I j _ (f.2 j) * reesMon I k _ (g.2 k) =
-        reesMon I (j + k) _ (pow_add I j k ▸ Ideal.mul_mem_mul (f.2 j) (g.2 k)) from
+    change reesActionFun (M := M) I (reesMon I j _ (f.property j) * reesMon I k _ (g.property k)) =
+      reesActionFun (M := M) I (reesMon I j _ (f.property j)) *
+        reesActionFun (M := M) I (reesMon I k _ (g.property k))
+    rw [show reesMon I j _ (f.property j) * reesMon I k _ (g.property k) =
+        reesMon I (j + k) _ (pow_add I j k ▸ Ideal.mul_mem_mul (f.property j) (g.property k)) from
         Subtype.ext (Polynomial.monomial_mul_monomial j k _ _),
       reesActionFun_monomial I (j + k) ⟨_, _⟩,
-      reesActionFun_monomial I j ⟨_, f.2 j⟩, reesActionFun_monomial I k ⟨_, g.2 k⟩]
-    exact (smulHom_comp I j k ⟨f.1.coeff j, f.2 j⟩ ⟨g.1.coeff k, g.2 k⟩).symm
+      reesActionFun_monomial I j ⟨_, f.property j⟩, reesActionFun_monomial I k ⟨_, g.property k⟩]
+    exact (smulHom_comp I j k ⟨f.val.coeff j, f.property j⟩ ⟨g.val.coeff k, g.property k⟩).symm
   commutes' r := by
     change reesActionFun (M := M) I (algebraMap R (reesAlgebra I) r) = r • LinearMap.id
     rw [show algebraMap R (reesAlgebra I) r = reesMon I 0 r (by simp) from
@@ -368,7 +375,7 @@ private lemma adicGraded_module_finite (I : Ideal R) [Module.Finite R M] :
             (Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hm)))
           rw [monomial_smul_lof I n 0 hr, smulPiece_gradedProj] at hsm
           rwa [← lof_gradedProj_eq (Nat.add_zero n)
-            (pow_add_smul_top_mem hr (by simp : m ∈ (I.adicFiltration M).N 0)) (mk m).2]
+            (pow_add_smul_top_mem hr (by simp : m ∈ (I.adicFiltration M).N 0)) (mk m).property]
         · rw [((I.adicFiltration M).gradedProj_eq_zero_iff n (mk 0)).mpr
             (by change r • (0 : M) ∈ _; rw [smul_zero]; exact Submodule.zero_mem _), map_zero]
           exact S.zero_mem
@@ -419,16 +426,16 @@ private lemma rees_smul_lof_coeff (I : Ideal R) (f : reesAlgebra I) {j m : ℕ} 
     (w : (I.adicFiltration M).GradedPiece j) :
     DirectSum.lof R ℕ (I.adicFiltration M).GradedPiece m
         ((f • DirectSum.lof R ℕ (I.adicFiltration M).GradedPiece j w) m) =
-      reesMon I (m - j) (f.1.coeff (m - j)) (f.2 (m - j)) •
+      reesMon I (m - j) (f.val.coeff (m - j)) (f.property (m - j)) •
         DirectSum.lof R ℕ (I.adicFiltration M).GradedPiece j w := by
   classical
   have hf_sum : f • DirectSum.lof R ℕ (I.adicFiltration M).GradedPiece j w =
-      ∑ k ∈ insert (m - j) f.1.support, DirectSum.lof R ℕ (I.adicFiltration M).GradedPiece (k + j)
-        (smulPiece (M := M) I k j (f.1.coeff k) (f.2 k) w) := by
+      ∑ k ∈ insert (m - j) f.val.support, DirectSum.lof R ℕ (I.adicFiltration M).GradedPiece (k + j)
+        (smulPiece (M := M) I k j (f.val.coeff k) (f.property k) w) := by
     change reesActionFun (M := M) I f _ = _
     rw [reesActionFun_eq_sum I f (Finset.subset_insert (m - j) _), LinearMap.sum_apply]
-    exact Finset.sum_congr rfl fun k _ ↦ smulHom_lof I k j ⟨f.1.coeff k, f.2 k⟩ w
-  rw [hf_sum, comp_sum, map_sum, monomial_smul_lof I (m - j) j (f.2 (m - j)) w,
+    exact Finset.sum_congr rfl fun k _ ↦ smulHom_lof I k j ⟨f.val.coeff k, f.property k⟩ w
+  rw [hf_sum, comp_sum, map_sum, monomial_smul_lof I (m - j) j (f.property (m - j)) w,
     Finset.sum_eq_single (m - j)]
   · have hcomp : ∀ {a b : ℕ} (_ : a = b) (z : (I.adicFiltration M).GradedPiece a),
         DirectSum.lof R ℕ _ b ((DirectSum.lof R ℕ _ a z) b) = DirectSum.lof R ℕ _ a z := by
@@ -481,8 +488,8 @@ private lemma mem_associatedPrimes_gradedPiece_eventually_const [IsNoetherianRin
         have h0 := congrArg (fun g : G ↦ g n) hsx; rw [comp_smul, lof_apply_eq] at h0; exact h0
     · rintro ⟨x, hxL, hxT⟩
       obtain ⟨S, hS⟩ := IsNoetherian.noetherian P
-      have hchoose : ∀ p : S, ∃ s ∉ P, s • (p.1 • x) = 0 := fun p ↦ by
-        obtain ⟨s, hs, hsp⟩ := hxL p.1 (hS ▸ Submodule.subset_span p.2)
+      have hchoose : ∀ p : S, ∃ s ∉ P, s • (p.val • x) = 0 := fun p ↦ by
+        obtain ⟨s, hs, hsp⟩ := hxL p.val (hS ▸ Submodule.subset_span p.property)
         have h0 := congrArg (fun g : G ↦ g n) hsp
         rw [comp_smul, comp_smul, lof_apply_eq] at h0; exact ⟨s, hs, h0⟩
       choose sf hsf_not hsf_zero using hchoose
@@ -517,7 +524,7 @@ private lemma mem_associatedPrimes_gradedPiece_eventually_const [IsNoetherianRin
       have hcomp := congrArg (fun g : G ↦ g (m + 1)) hc; rw [lof_apply_eq] at hcomp
       rw [← hcomp, Finsupp.linearCombination_apply, Finsupp.sum, comp_sum, map_sum]
     rw [hx_eq]; refine Submodule.sum_mem T fun u _ ↦ ?_
-    obtain ⟨j, hjd, w, hu_eq, huL⟩ := u.2; have hjm : j ≤ m := hjd.trans hm
+    obtain ⟨j, hjd, w, hu_eq, huL⟩ := u.property; have hjm : j ≤ m := hjd.trans hm
     rw [hu_eq, rees_smul_lof_coeff I (c u) (Nat.le_succ_of_le hjm) w]
     have hpow_eq : I ^ (m + 1 - j) = I * I ^ (m - j) := by
       rw [show m + 1 - j = (m - j) + 1 by omega, pow_succ']
@@ -541,7 +548,7 @@ private lemma mem_associatedPrimes_gradedPiece_eventually_const [IsNoetherianRin
             reesMon I (m + 1 - j) r₂ (hpow_eq.symm ▸ hr₂) from
             Subtype.ext (map_add (Polynomial.monomial (m + 1 - j)) r₁ r₂), add_smul]
         exact T.add_mem h₁ h₂
-    exact hmul_T ((c u).1.coeff (m + 1 - j)) (hpow_eq ▸ (c u).2 (m + 1 - j))
+    exact hmul_T ((c u).val.coeff (m + 1 - j)) (hpow_eq ▸ (c u).property (m + 1 - j))
   by_cases hzero : ∃ n₀ ≥ d, P ∉ associatedPrimes R (gp n₀)
   · obtain ⟨n₀, hn₀d, hn₀⟩ := hzero
     have hall : ∀ m ≥ n₀, ∀ x : gp m, ι m x ∈ L → ι m x ∈ T := fun m hm ↦ by
@@ -564,9 +571,9 @@ theorem associatedPrimes_gradedPiece_eventually_constant [IsNoetherianRing R] [M
   have hfin := finite_iUnion_associatedPrimes_adicGradedPiece (M := M) I
   let S : Finset (Ideal R) := hfin.toFinset
   have hP_stab : ∀ P : S, ∃ N : ℕ, ∀ n ≥ N,
-      (P.1 ∈ associatedPrimes R ((I.adicFiltration M).GradedPiece n) ↔
-        P.1 ∈ associatedPrimes R ((I.adicFiltration M).GradedPiece N)) := fun P ↦ by
-    obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (hfin.mem_toFinset.mp P.2)
+      (P.val ∈ associatedPrimes R ((I.adicFiltration M).GradedPiece n) ↔
+        P.val ∈ associatedPrimes R ((I.adicFiltration M).GradedPiece N)) := fun P ↦ by
+    obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (hfin.mem_toFinset.mp P.property)
     exact mem_associatedPrimes_gradedPiece_eventually_const (M := M) I hm.isPrime
   choose N_of hN_of using hP_stab
   let N : ℕ := Finset.univ.sup N_of
@@ -599,7 +606,7 @@ private lemma adic_quotient_short_exact (I : Ideal R) (n : ℕ) :
       ((I.adicFiltration M).N n).subtype fun x hx ↦ by
         rw [Ideal.Filtration.mem_stepSubmodule_iff, Ideal.adicFiltration_N] at hx; exact hx
   have hι_apply : ∀ x : (I.adicFiltration M).N n,
-      ι ((I.adicFiltration M).gradedProj n x) = Submodule.Quotient.mk x.1 := fun x ↦ by
+      ι ((I.adicFiltration M).gradedProj n x) = Submodule.Quotient.mk x.val := fun x ↦ by
     rw [Ideal.Filtration.gradedProj_def]; rfl
   have hι_inj : Function.Injective ι := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro z hz
@@ -615,8 +622,8 @@ private lemma adic_quotient_short_exact (I : Ideal R) (n : ℕ) :
       exact ⟨(I.adicFiltration M).gradedProj n ⟨m, hm'⟩, hι_apply ⟨m, hm'⟩⟩
     · rintro ⟨z, hz⟩
       obtain ⟨x, rfl⟩ := (I.adicFiltration M).gradedProj_surjective n z; rw [hι_apply] at hz
-      exact (Submodule.Quotient.mk_eq_zero _).mpr <| (sub_sub_cancel x.1 m) ▸ Submodule.sub_mem _
-        ((Ideal.adicFiltration_N I M n) ▸ x.2) (hle ((Submodule.Quotient.eq _).mp hz))
+      exact (Submodule.Quotient.mk_eq_zero _).mpr <| (sub_sub_cancel x.val m) ▸ Submodule.sub_mem _
+        ((Ideal.adicFiltration_N I M n) ▸ x.property) (hle ((Submodule.Quotient.eq _).mp hz))
   exact ⟨associatedPrimes.subset_of_injective hι_inj,
     associatedPrimes.subset_union_of_exact hι_inj hexact⟩
 

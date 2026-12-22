@@ -52,6 +52,11 @@ algebra `R[x_i^{\pm 1} \mid i \in \iota]` is modeled canonically as `AddMonoidAl
   `AddMonoidAlgebra.existsUnique_laurentAut`, `AddMonoidAlgebra.laurentAutMulEquivSemidirect`,
   `AddMonoidAlgebra.laurentAutMatrixHom`, `AddMonoidAlgebra.laurentAutScale`:
   semidirect product decomposition of `Aut_R(R[ι → ℤ])` over an integral domain.
+
+## References
+
+* Anderson Porto, Marcelo Veloso, *On the Isotropy Groups of Locally Finite Derivations of
+  Laurent Polynomial Algebras*, arXiv:2610.12777 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

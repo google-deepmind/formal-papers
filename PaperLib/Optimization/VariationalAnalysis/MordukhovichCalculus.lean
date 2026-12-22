@@ -23,20 +23,22 @@ Finite-dimensional subdifferential calculus for the weak-* Mordukhovich subdiffe
 `VariationalAnalysis.upperMordukhovichSubdiffReal` of locally Lipschitz functions on real
 inner-product spaces:
 
-- **Upper subdifferential & basic calculus** (`\label{def:upper_mordukhovich_subdiff}`,
-  `\label{thm:mordukhovich_basic_calculus}`): `VariationalAnalysis.upperMordukhovichSubdiffReal`,
+- **Upper subdifferential & basic calculus** (
+ ): `VariationalAnalysis.upperMordukhovichSubdiffReal`,
   constant, zero, positive/nonnegative/negative scalar multiplication, Fermat local-minimum
   rule, and strict-Fréchet remainder invariance.
 - **Finite-dimensional coincidence & nonemptiness**
-  (`\label{thm:mordukhovich_finitedim_coincidence}`): equality of `mordukhovichSubdiffReal` and
+: equality of `mordukhovichSubdiffReal` and
   `limitingSubdiff` at locally Lipschitz points, Hilbert-space Riesz equivalence with
   `innerLimitingSubdiff`, and nonemptiness.
-- **Sum, finite pointwise maximum & quotient rules** (`\label{thm:mordukhovich_sum_max_div}`):
+- **Sum, finite pointwise maximum & quotient rules**:
   binary/finite sum rules, active-index convex-combination inclusion for `Finset.sup'`, and
   locally Lipschitz quotient rule.
-- **`[Nontrivial]` separation witnesses** (`\label{prop:mordukhovich_calculus_witnesses}`):
+- **`[Nontrivial]` separation witnesses**:
   strictness and non-singleton witnesses for the norm, finite maximum, and quotient rules.
--/
+## References
+* Nguyen Huy Hung, Nguyen Van Tuyen, *Optimality conditions and duality relations in nonsmooth
+  fractional interval-valued multiobjective optimization*, arXiv:2212.12235 (2022) (CC BY 4.0). -/
 
 open Filter Set
 open scoped Topology NNReal Pointwise InnerProductSpace
@@ -86,10 +88,8 @@ private lemma tendsto_norm_zero_of_weakDual_tendsto_zero {H : Type*} [NormedAddC
       _ = (∑ i, ‖T‖ * ‖η n (b i)‖) * ‖x‖ := by rw [Finset.sum_mul]
   refine squeeze_zero (fun n ↦ norm_nonneg (η n)) hbound (tendsto_finset_sum_zero Finset.univ ?_)
   intro i _
-  have h1 :=
-    (((WeakDual.eval_continuous (b i)).tendsto (0 : WeakDual ℝ H)).comp hη).norm.const_mul ‖T‖
-  have h0 : ‖T‖ * ‖(0 : WeakDual ℝ H) (b i)‖ = 0 := by change ‖T‖ * ‖(0 : ℝ)‖ = 0; simp
-  rwa [h0] at h1
+  simpa [show (0 : WeakDual ℝ H) (b i) = 0 from rfl] using ((WeakDual.continuous_eval
+    continuous_id (b i)).tendsto (0 : WeakDual ℝ H)).comp hη |>.norm.const_mul ‖T‖
 private lemma tendsto_of_weakDual_tendsto_finiteDim {H : Type*} [NormedAddCommGroup H]
     [NormedSpace ℝ H] [FiniteDimensional ℝ H] {η : ℕ → StrongDual ℝ H} {ξ : StrongDual ℝ H}
     (hη : Tendsto (fun n ↦ WeakDual.toStrongDual.symm (η n)) atTop
@@ -217,7 +217,7 @@ private lemma exists_uniform_lipschitz_finset {X : Type*} [NormedAddCommGroup X]
     ∃ (K R : ℝ), 0 ≤ K ∧ 0 < R ∧
       ∀ l ∈ s, ∀ x ∈ Metric.ball xBar R, ∀ y ∈ Metric.ball xBar R,
         |φ l x - φ l y| ≤ K * ‖x - y‖ := by
-  choose K₀ hK₀ U₀ hU₀ hLip₀ using fun i : s ↦ hφ i.1 i.2
+  choose K₀ hK₀ U₀ hU₀ hLip₀ using fun i : s ↦ hφ i.val i.property
   choose r₀ hr₀ hball₀ using fun i : s ↦ Metric.mem_nhds_iff.1 (hU₀ i)
   have hs_att : s.attach.Nonempty := hs.attach
   let K : ℝ := s.attach.sup' hs_att K₀; let R : ℝ := s.attach.inf' hs_att r₀
@@ -386,8 +386,8 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
     (hdn : dn ∈ innerFrechetSubdiff (fun x ↦ ((s.sup' hs fun l ↦ φ l x : ℝ) : EReal)) un) :
     ∃ (a : H) (μ : s → ℝ) (w : H),
       dist a un < tol ∧ (∀ i : s, 0 ≤ μ i) ∧ (∑ i : s, μ i) = 1 ∧
-      (∀ i : s, μ i * (s.sup' hs (fun k ↦ φ k a) - φ i.1 a) ≤ tol) ∧
-      w ∈ innerFrechetSubdiff (fun x ↦ ((∑ i : s, μ i * φ i.1 x : ℝ) : EReal)) a ∧
+      (∀ i : s, μ i * (s.sup' hs (fun k ↦ φ k a) - φ i.val a) ≤ tol) ∧
+      w ∈ innerFrechetSubdiff (fun x ↦ ((∑ i : s, μ i * φ i.val x : ℝ) : EReal)) a ∧
       dist w dn < tol := by
   let Φ : H → ℝ := fun x ↦ s.sup' hs (fun l ↦ φ l x); have hs_att : s.attach.Nonempty := hs.attach
   obtain ⟨U, h, hU, hc1, hx_eq, hgrad_h, hle⟩ :=
@@ -407,38 +407,40 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
   have hcb_r₀ : Metric.closedBall un δ ⊆ Metric.ball un r₀ := fun z hz ↦ Metric.mem_ball.2 <|
     (Metric.mem_closedBall.1 hz).trans_lt
       ((min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hr₀)))
-  let M : ℝ := (s.attach.sup' hs_att fun i ↦ |φ i.1 un|) + K * δ + 1
+  let M : ℝ := (s.attach.sup' hs_att fun i ↦ |φ i.val un|) + K * δ + 1
   have hM_pos : 0 < M := by
-    have h0 : 0 ≤ s.attach.sup' hs_att fun i ↦ |φ i.1 un| :=
-      (abs_nonneg _).trans (Finset.le_sup' (fun i : s ↦ |φ i.1 un|) hs_att.choose_spec)
+    have h0 : 0 ≤ s.attach.sup' hs_att fun i ↦ |φ i.val un| :=
+      (abs_nonneg _).trans (Finset.le_sup' (fun i : s ↦ |φ i.val un|) hs_att.choose_spec)
     positivity
-  have hφ_bd : ∀ i : s, ∀ x ∈ Metric.closedBall un δ, |φ i.1 x| ≤ M - 1 := fun i x hx ↦ by
-    have h1 := hLip i.1 i.2 x (hcb_sub hx) un (hcb_sub (Metric.mem_closedBall_self hδ.le))
-    have h2 : |φ i.1 un| ≤ s.attach.sup' hs_att fun j ↦ |φ j.1 un| :=
-      Finset.le_sup' (fun j : s ↦ |φ j.1 un|) (Finset.mem_attach s i)
+  have hφ_bd : ∀ i : s, ∀ x ∈ Metric.closedBall un δ, |φ i.val x| ≤ M - 1 := fun i x hx ↦ by
+    have h1 := hLip i.val i.property x (hcb_sub hx) un
+      (hcb_sub (Metric.mem_closedBall_self hδ.le))
+    have h2 : |φ i.val un| ≤ s.attach.sup' hs_att fun j ↦ |φ j.val un| :=
+      Finset.le_sup' (fun j : s ↦ |φ j.val un|) (Finset.mem_attach s i)
     have h3 : ‖x - un‖ ≤ δ := by simpa [dist_eq_norm] using Metric.mem_closedBall.1 hx
-    linarith [show |φ i.1 x| ≤ |φ i.1 x - φ i.1 un| + |φ i.1 un| by
-      simpa using abs_add_le (φ i.1 x - φ i.1 un) (φ i.1 un),
-      mul_le_mul_of_nonneg_left h3 hK, show K * δ + (s.attach.sup' hs_att fun j ↦ |φ j.1 un|) =
+    linarith [show |φ i.val x| ≤ |φ i.val x - φ i.val un| + |φ i.val un| by
+      simpa using abs_add_le (φ i.val x - φ i.val un) (φ i.val un),
+      mul_le_mul_of_nonneg_left h3 hK, show K * δ + (s.attach.sup' hs_att fun j ↦ |φ j.val un|) =
         M - 1 by dsimp [M]; ring]
   let Ybox : Set (s → ℝ) := Set.pi univ fun _ ↦ Set.Icc (-M) M
   let S : Set (H × (s → ℝ)) := Metric.closedBall un δ ×ˢ Ybox
   let Ψ : ℕ → H × (s → ℝ) → ℝ := fun k p ↦ (s.attach.sup' hs_att p.2) - h p.1 +
-    (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 p.1 - p.2 i) ^ 2) + (1 / 2 : ℝ) * ‖p.1 - un‖ ^ 2
-  have hφ_cont (i : s) : ContinuousOn (fun q : H × (s → ℝ) ↦ φ i.1 q.1) S :=
+    (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val p.1 - p.2 i) ^ 2) + (1 / 2 : ℝ) * ‖p.1 - un‖ ^ 2
+  have hφ_cont (i : s) : ContinuousOn (fun q : H × (s → ℝ) ↦ φ i.val q.1) S :=
     (continuousOn_of_lipschitzBound hK fun x hx y hy ↦
-      hLip i.1 i.2 x (hcb_sub hx) y (hcb_sub hy)).comp continuousOn_fst fun _ hq ↦ hq.1
-  have hsum_cont : ContinuousOn (fun q : H × (s → ℝ) ↦ ∑ i : s, (φ i.1 q.1 - q.2 i) ^ 2) S := by
+      hLip i.val i.property x (hcb_sub hx) y (hcb_sub hy)).comp continuousOn_fst fun _ hq ↦ hq.1
+  have hsum_cont : ContinuousOn (fun q : H × (s → ℝ) ↦ ∑ i : s, (φ i.val q.1 - q.2 i) ^ 2) S := by
     classical
     have hgen : ∀ t : Finset s,
-        ContinuousOn (fun q : H × (s → ℝ) ↦ ∑ i ∈ t, (φ i.1 q.1 - q.2 i) ^ 2) S := fun t ↦ by
+        ContinuousOn (fun q : H × (s → ℝ) ↦ ∑ i ∈ t, (φ i.val q.1 - q.2 i) ^ 2) S := fun t ↦ by
       induction t using Finset.induction_on with
       | empty => simpa using continuousOn_const
       | @insert a t ha ih =>
-        have hstep : ContinuousOn (fun q : H × (s → ℝ) ↦ (φ a.1 q.1 - q.2 a) ^ 2) S :=
+        have hstep : ContinuousOn (fun q : H × (s → ℝ) ↦ (φ a.val q.1 - q.2 a) ^ 2) S :=
           ((hφ_cont a).sub ((continuous_apply a).comp continuous_snd).continuousOn).pow 2
-        have hsum_ins : (fun q : H × (s → ℝ) ↦ ∑ i ∈ insert a t, (φ i.1 q.1 - q.2 i) ^ 2) =
-            fun q : H × (s → ℝ) ↦ (φ a.1 q.1 - q.2 a) ^ 2 + ∑ i ∈ t, (φ i.1 q.1 - q.2 i) ^ 2 := by
+        have hsum_ins : (fun q : H × (s → ℝ) ↦ ∑ i ∈ insert a t, (φ i.val q.1 - q.2 i) ^ 2) =
+            fun q : H × (s → ℝ) ↦
+              (φ a.val q.1 - q.2 a) ^ 2 + ∑ i ∈ t, (φ i.val q.1 - q.2 i) ^ 2 := by
           ext q; exact Finset.sum_insert ha
         rw [hsum_ins]; exact hstep.add ih
     exact hgen Finset.univ
@@ -451,44 +453,44 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
     have h2 : ContinuousOn (fun q : H × (s → ℝ) ↦ (1 / 2 : ℝ) * ‖q.1 - un‖ ^ 2) S :=
       (continuous_const.mul ((continuous_fst.sub continuous_const).norm.pow 2)).continuousOn
     exact (h1.add (continuousOn_const.mul hsum_cont)).add h2
-  let p₀ : H × (s → ℝ) := (un, fun i : s ↦ φ i.1 un)
+  let p₀ : H × (s → ℝ) := (un, fun i : s ↦ φ i.val un)
   have hp₀_mem : p₀ ∈ S := ⟨Metric.mem_closedBall_self hδ.le, fun i _ ↦ by
     have hb := abs_le.1 (hφ_bd i un (Metric.mem_closedBall_self hδ.le))
     exact ⟨by linarith, by linarith⟩⟩
   choose p hpS hp_min using fun k : ℕ ↦
     ((isCompact_closedBall un δ).prod (isCompact_univ_pi fun _ ↦ isCompact_Icc)).exists_isMinOn
       ⟨p₀, hp₀_mem⟩ (hΨ_cont k)
-  have hΦ_att : ∀ x : H, Φ x = s.attach.sup' hs_att (fun i : s ↦ φ i.1 x) := fun x ↦
+  have hΦ_att : ∀ x : H, Φ x = s.attach.sup' hs_att (fun i : s ↦ φ i.val x) := fun x ↦
     le_antisymm (Finset.sup'_le hs _ fun l hl ↦
-        Finset.le_sup' (fun i : s ↦ φ i.1 x) (Finset.mem_attach s ⟨l, hl⟩))
-      (Finset.sup'_le hs_att _ fun i _ ↦ Finset.le_sup' (fun l ↦ φ l x) i.2)
+        Finset.le_sup' (fun i : s ↦ φ i.val x) (Finset.mem_attach s ⟨l, hl⟩))
+      (Finset.sup'_le hs_att _ fun i _ ↦ Finset.le_sup' (fun l ↦ φ l x) i.property)
   have hdiff_bd (k : ℕ) : (1 / 2 : ℝ) * ‖(p k).1 - un‖ ^ 2 +
-      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 (p k).1 - (p k).2 i) ^ 2) ≤
-      ∑ i : s, |φ i.1 (p k).1 - (p k).2 i| := by
+      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val (p k).1 - (p k).2 i) ^ 2) ≤
+      ∑ i : s, |φ i.val (p k).1 - (p k).2 i| := by
     have h0 := isMinOn_iff.1 (hp_min k) p₀ hp₀_mem
     have hΨ₀ : Ψ k p₀ = 0 := by dsimp [Ψ, p₀]; rw [← hΦ_att un, hx_eq, sub_self, zero_add]; simp
     rw [hΨ₀] at h0
     have h1 : h (p k).1 ≤ Φ (p k).1 := EReal.coe_le_coe_iff.1 (hle _ (hr₀U (hcb_r₀ (hpS k).1)).1)
     have h2 : Φ (p k).1 - s.attach.sup' hs_att (p k).2 ≤
-        ∑ i : s, |φ i.1 (p k).1 - (p k).2 i| := by
+        ∑ i : s, |φ i.val (p k).1 - (p k).2 i| := by
       rw [hΦ_att (p k).1, sub_le_iff_le_add]; refine Finset.sup'_le hs_att _ fun i _ ↦ ?_
-      have hi1 := (le_abs_self (φ i.1 (p k).1 - (p k).2 i)).trans (Finset.single_le_sum
-        (f := fun j : s ↦ |φ j.1 (p k).1 - (p k).2 j|)
+      have hi1 := (le_abs_self (φ i.val (p k).1 - (p k).2 i)).trans (Finset.single_le_sum
+        (f := fun j : s ↦ |φ j.val (p k).1 - (p k).2 j|)
         (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
       linarith [Finset.le_sup' (p k).2 (Finset.mem_attach s i)]
     change (s.attach.sup' hs_att (p k).2) - h (p k).1 +
-      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 (p k).1 - (p k).2 i) ^ 2) +
+      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val (p k).1 - (p k).2 i) ^ 2) +
       (1 / 2 : ℝ) * ‖(p k).1 - un‖ ^ 2 ≤ 0 at h0
     linarith
   have hcard_pos : (0 : ℝ) < (s.card : ℝ) := Nat.cast_pos.2 hs.card_pos
-  have hsqrt_le (k : ℕ) : ((k : ℝ) + 1) * Real.sqrt (∑ i : s, (φ i.1 (p k).1 - (p k).2 i) ^ 2) ≤
+  have hsqrt_le (k : ℕ) : ((k : ℝ) + 1) * Real.sqrt (∑ i : s, (φ i.val (p k).1 - (p k).2 i) ^ 2) ≤
       2 * Real.sqrt (s.card : ℝ) := by
-    have hcs_sqrt : ∑ i : s, |φ i.1 (p k).1 - (p k).2 i| ≤
-        Real.sqrt (s.card : ℝ) * Real.sqrt (∑ i : s, (φ i.1 (p k).1 - (p k).2 i) ^ 2) := by
+    have hcs_sqrt : ∑ i : s, |φ i.val (p k).1 - (p k).2 i| ≤
+        Real.sqrt (s.card : ℝ) * Real.sqrt (∑ i : s, (φ i.val (p k).1 - (p k).2 i) ^ 2) := by
       simpa [Finset.sum_const, Fintype.card_coe, mul_comm] using Real.sum_mul_le_sqrt_mul_sqrt
-        (Finset.univ : Finset s) (fun i : s ↦ |φ i.1 (p k).1 - (p k).2 i|) (fun _ : s ↦ (1 : ℝ))
+        (Finset.univ : Finset s) (fun i : s ↦ |φ i.val (p k).1 - (p k).2 i|) (fun _ : s ↦ (1 : ℝ))
     have hnonneg : 0 ≤ (1 / 2 : ℝ) * ‖(p k).1 - un‖ ^ 2 := by positivity
-    set S_k := ∑ i : s, (φ i.1 (p k).1 - (p k).2 i) ^ 2
+    set S_k := ∑ i : s, (φ i.val (p k).1 - (p k).2 i) ^ 2
     have hS_nonneg : 0 ≤ S_k := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     rcases eq_or_lt_of_le hS_nonneg with h0 | hpos
     · rw [← h0, Real.sqrt_zero, mul_zero]; positivity
@@ -497,21 +499,21 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
         rw [mul_assoc, Real.mul_self_sqrt hS_nonneg]; linarith [hdiff_bd k]
       have h2 := le_of_mul_le_mul_right h1 (Real.sqrt_pos.2 hpos); linarith
   have hcomp_div (k : ℕ) (i : s) :
-      |φ i.1 (p k).1 - (p k).2 i| ≤ 2 * Real.sqrt (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
+      |φ i.val (p k).1 - (p k).2 i| ≤ 2 * Real.sqrt (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
     rw [mul_one_div, le_div_iff₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1), mul_comm]
-    have hi : |φ i.1 (p k).1 - (p k).2 i| ≤
-        Real.sqrt (∑ j : s, (φ j.1 (p k).1 - (p k).2 j) ^ 2) := by
+    have hi : |φ i.val (p k).1 - (p k).2 i| ≤
+        Real.sqrt (∑ j : s, (φ j.val (p k).1 - (p k).2 j) ^ 2) := by
       rw [← Real.sqrt_sq (abs_nonneg _), sq_abs]
       exact Real.sqrt_le_sqrt (Finset.single_le_sum
-        (f := fun j : s ↦ (φ j.1 (p k).1 - (p k).2 j) ^ 2)
+        (f := fun j : s ↦ (φ j.val (p k).1 - (p k).2 j) ^ 2)
         (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i))
     exact (mul_le_mul_of_nonneg_left hi (by positivity)).trans (hsqrt_le k)
   have hxu_sq (k : ℕ) : (1 / 2 : ℝ) * ‖(p k).1 - un‖ ^ 2 ≤
       2 * (s.card : ℝ) * Real.sqrt (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
-    have hsum_le : ∑ i : s, |φ i.1 (p k).1 - (p k).2 i| ≤
+    have hsum_le : ∑ i : s, |φ i.val (p k).1 - (p k).2 i| ≤
         2 * (s.card : ℝ) * Real.sqrt (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) :=
       (Finset.sum_le_sum fun i _ ↦ hcomp_div k i).trans_eq (by simp [Finset.sum_const]; ring)
-    have hnonneg2 : 0 ≤ (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 (p k).1 - (p k).2 i) ^ 2) := by
+    have hnonneg2 : 0 ≤ (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val (p k).1 - (p k).2 i) ^ 2) := by
       positivity
     linarith [hdiff_bd k]
   let Bconst : ℝ := 4 * Real.sqrt (s.card : ℝ) +
@@ -534,25 +536,25 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
   have ha_lt : ‖a - un‖ < δ := hk_x.trans_le ((min_le_left _ _).trans (half_le_self hδ.le))
   have ha_ball : a ∈ Metric.ball un δ := Metric.mem_ball.2 (by rwa [dist_eq_norm])
   have hyk_ioo : ∀ i : s, yk i ∈ Set.Ioo (-M) M := fun i ↦ by
-    have h2 : |φ i.1 a - yk i| < 1 / 2 := (hcomp_div k i).trans_lt (lt_of_le_of_lt (by
+    have h2 : |φ i.val a - yk i| < 1 / 2 := (hcomp_div k i).trans_lt (lt_of_le_of_lt (by
       dsimp [Bconst]
       have hnn : 0 ≤ (2 * Real.sqrt (s.card : ℝ) + 2 * (s.card : ℝ) * Real.sqrt (s.card : ℝ) +
           4 * (s.card : ℝ) + 1) * ((1 : ℝ) / ((k : ℝ) + 1)) := by positivity
       linarith) (hk_err.trans_le ((min_le_right _ _).trans (min_le_left _ _))))
     have h3 := abs_le.1 (hφ_bd i a (hpS k).1); rw [abs_lt] at h2; exact ⟨by linarith, by linarith⟩
   let mk : ℝ := s.attach.sup' hs_att yk
-  let μk : s → ℝ := fun i ↦ ((k : ℝ) + 1) * (φ i.1 a - yk i)
+  let μk : s → ℝ := fun i ↦ ((k : ℝ) + 1) * (φ i.val a - yk i)
   obtain ⟨hμk_nonneg, hμk_sum, hμk_slack⟩ :=
-    finsetSup'_quad_penalized_multipliers (v := fun i : s ↦ φ i.1 a) hs_att
+    finsetSup'_quad_penalized_multipliers (v := fun i : s ↦ φ i.val a) hs_att
       (by positivity : (0 : ℝ) < (k : ℝ) + 1) hyk_ioo fun y' hy' ↦ by
         have hmin := isMinOn_iff.1 (hp_min k) (a, y') ⟨(hpS k).1, hy'⟩
         change (s.attach.sup' hs_att yk) - h a +
-          (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 a - yk i) ^ 2) + (1 / 2 : ℝ) * ‖a - un‖ ^ 2 ≤
+          (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val a - yk i) ^ 2) + (1 / 2 : ℝ) * ‖a - un‖ ^ 2 ≤
           (s.attach.sup' hs_att y') - h a +
-          (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 a - y' i) ^ 2) +
+          (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val a - y' i) ^ 2) +
           (1 / 2 : ℝ) * ‖a - un‖ ^ 2 at hmin
         linarith
-  have hμk_slack' : ∀ i : s, μk i * (Φ a - φ i.1 a) ≤ tol := fun i ↦ by
+  have hμk_slack' : ∀ i : s, μk i * (Φ a - φ i.val a) ≤ tol := fun i ↦ by
     have hcomp_prod : μk i * (mk - yk i) = 0 := by
       rcases eq_or_lt_of_le (Finset.le_sup' yk (Finset.mem_attach s i)) with heq | hlt
       · rw [heq, sub_self, mul_zero]
@@ -560,19 +562,20 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
     have hcard_ge1 : (1 : ℝ) ≤ (s.card : ℝ) := Nat.one_le_cast.2 hs.card_pos
     have hsr_le : Real.sqrt (s.card : ℝ) ≤ (s.card : ℝ) :=
       Real.sqrt_le_iff.2 ⟨hcard_pos.le, by nlinarith⟩
-    have habs_k (j : s) : |φ j.1 a - yk j| ≤ 2 * (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) :=
+    have habs_k (j : s) : |φ j.val a - yk j| ≤ 2 * (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) :=
       (hcomp_div k j).trans (by nlinarith [inv_nat_pos k])
     have hΦ_mk : Φ a - mk ≤ 2 * (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
       rw [hΦ_att a, sub_le_iff_le_add]; refine Finset.sup'_le hs_att _ fun j _ ↦ ?_
       linarith [(le_abs_self _).trans (habs_k j), Finset.le_sup' yk (Finset.mem_attach s j)]
-    have hy_φ : yk i - φ i.1 a ≤ 2 * (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
+    have hy_φ : yk i - φ i.val a ≤ 2 * (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
       rw [← neg_sub]; exact (neg_le_abs _).trans (habs_k i)
     have hμ_le1 : μk i ≤ 1 := by
       rw [← hμk_sum]; exact Finset.single_le_sum (fun j _ ↦ hμk_nonneg j) (Finset.mem_univ i)
     have hnn : 0 ≤ 4 * Real.sqrt (s.card : ℝ) +
         2 * (s.card : ℝ) * Real.sqrt (s.card : ℝ) + 1 := by positivity
-    calc μk i * (Φ a - φ i.1 a) = μk i * ((Φ a - mk) + (mk - yk i) + (yk i - φ i.1 a)) := by ring
-      _ = μk i * (Φ a - mk) + μk i * (yk i - φ i.1 a) := by linear_combination hcomp_prod
+    calc μk i * (Φ a - φ i.val a)
+        = μk i * ((Φ a - mk) + (mk - yk i) + (yk i - φ i.val a)) := by ring
+      _ = μk i * (Φ a - mk) + μk i * (yk i - φ i.val a) := by linear_combination hcomp_prod
       _ ≤ 4 * (s.card : ℝ) * ((1 : ℝ) / ((k : ℝ) + 1)) := by
           linarith [mul_le_mul_of_nonneg_left hΦ_mk (hμk_nonneg i),
             mul_le_mul_of_nonneg_left hy_φ (hμk_nonneg i),
@@ -582,7 +585,7 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
           mul_le_mul_of_nonneg_right (by dsimp [Bconst]; linarith) (inv_nat_pos k).le
       _ ≤ tol := hk_err.le.trans ((min_le_right _ _).trans (min_le_right _ _))
   let w : H := gradient h a - (a - un)
-  have hw_mem : w ∈ innerFrechetSubdiff (fun x ↦ ((∑ i : s, μk i * φ i.1 x : ℝ) : EReal)) a := by
+  have hw_mem : w ∈ innerFrechetSubdiff (fun x ↦ ((∑ i : s, μk i * φ i.val x : ℝ) : EReal)) a := by
     rw [mem_innerFrechetSubdiff_iff_exists_pos]
     refine ⟨EReal.coe_ne_bot _, EReal.coe_ne_top _, fun ε hε ↦ ?_⟩
     let c₀ : ℝ := (((k : ℝ) + 1) / 2) * (s.card : ℝ) * K ^ 2
@@ -604,22 +607,23 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
       (by rw [dist_eq_norm]; exact hx.trans_le (min_le_left _ _)))
     have hmin_x := isMinOn_iff.1 (hp_min k) (x, yk)
       ⟨Metric.ball_subset_closedBall hx_ball, (hpS k).2⟩
-    have hquad_step : ∑ i : s, μk i * φ i.1 a ≤ (∑ i : s, μk i * φ i.1 x) -
-        (((k : ℝ) + 1) / 2) * ((∑ i : s, (φ i.1 x - yk i) ^ 2) -
-          (∑ i : s, (φ i.1 a - yk i) ^ 2)) + c₀ * ‖x - a‖ ^ 2 := by
+    have hquad_step : ∑ i : s, μk i * φ i.val a ≤ (∑ i : s, μk i * φ i.val x) -
+        (((k : ℝ) + 1) / 2) * ((∑ i : s, (φ i.val x - yk i) ^ 2) -
+          (∑ i : s, (φ i.val a - yk i) ^ 2)) + c₀ * ‖x - a‖ ^ 2 := by
       rw [← Finset.sum_sub_distrib]
-      have hterm : ∀ i : s, μk i * φ i.1 a ≤ μk i * φ i.1 x -
-          (((k : ℝ) + 1) / 2) * ((φ i.1 x - yk i) ^ 2 - (φ i.1 a - yk i) ^ 2) +
+      have hterm : ∀ i : s, μk i * φ i.val a ≤ μk i * φ i.val x -
+          (((k : ℝ) + 1) / 2) * ((φ i.val x - yk i) ^ 2 - (φ i.val a - yk i) ^ 2) +
           (((k : ℝ) + 1) / 2) * K ^ 2 * ‖x - a‖ ^ 2 := fun i ↦ by
-        have hlip_i := hLip i.1 i.2 x (hcb_sub (Metric.ball_subset_closedBall hx_ball))
+        have hlip_i := hLip i.val i.property x (hcb_sub (Metric.ball_subset_closedBall hx_ball))
           a (hcb_sub (hpS k).1)
-        have hsq_i : (φ i.1 x - φ i.1 a) ^ 2 ≤ K ^ 2 * ‖x - a‖ ^ 2 := by
+        have hsq_i : (φ i.val x - φ i.val a) ^ 2 ≤ K ^ 2 * ‖x - a‖ ^ 2 := by
           rw [← sq_abs]
           exact (pow_le_pow_left₀ (abs_nonneg _) hlip_i 2).trans_eq (mul_pow K ‖x - a‖ 2)
         have hmul_sq :=
           mul_le_mul_of_nonneg_left hsq_i (by positivity : (0 : ℝ) ≤ ((k : ℝ) + 1) / 2)
-        linarith [show (((k : ℝ) + 1) / 2) * ((φ i.1 x - yk i) ^ 2 - (φ i.1 a - yk i) ^ 2) =
-          μk i * φ i.1 x - μk i * φ i.1 a + (((k : ℝ) + 1) / 2) * (φ i.1 x - φ i.1 a) ^ 2 by
+        linarith [show (((k : ℝ) + 1) / 2) * ((φ i.val x - yk i) ^ 2 - (φ i.val a - yk i) ^ 2) =
+          μk i * φ i.val x - μk i * φ i.val a +
+            (((k : ℝ) + 1) / 2) * (φ i.val x - φ i.val a) ^ 2 by
           dsimp [μk]; ring]
       refine (Finset.sum_le_sum fun i _ ↦ hterm i).trans_eq ?_
       simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
@@ -636,9 +640,9 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
             (mul_div_cancel₀ _ (by positivity)))
       rw [sq, ← mul_assoc]; exact mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
     change (s.attach.sup' hs_att yk) - h a +
-      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 a - yk i) ^ 2) + (1 / 2 : ℝ) * ‖a - un‖ ^ 2 ≤
+      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val a - yk i) ^ 2) + (1 / 2 : ℝ) * ‖a - un‖ ^ 2 ≤
       (s.attach.sup' hs_att yk) - h x +
-      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.1 x - yk i) ^ 2) + (1 / 2 : ℝ) * ‖x - un‖ ^ 2 at hmin_x
+      (((k : ℝ) + 1) / 2) * (∑ i : s, (φ i.val x - yk i) ^ 2) + (1 / 2 : ℝ) * ‖x - un‖ ^ 2 at hmin_x
     rw [← innerSL_apply_apply]; linarith [hquad_step, hmin_x, herr_real, hq_le, add_halves ε]
   have hw_dist : dist w dn < tol := by
     have hgd : dist (gradient h a) (gradient h un) < tol / 2 :=
@@ -647,10 +651,8 @@ private lemma finsetSup'_approx_step {H : Type*} [NormedAddCommGroup H] [InnerPr
     rw [dist_eq_norm, show w - dn = (gradient h a - dn) - (a - un) by dsimp [w]; abel]
     linarith [norm_sub_le (gradient h a - dn) (a - un), add_halves tol,
       show ‖a - un‖ < tol / 2 from ha_lt.trans_le ((min_le_right _ _).trans (min_le_right _ _))]
-  have ha_dist : dist a un < tol := by
-    rw [dist_eq_norm]
-    exact ha_lt.trans_le
-      ((min_le_right _ _).trans ((min_le_right _ _).trans (half_le_self htol.le)))
+  have ha_dist : dist a un < tol := (dist_eq_norm a un).symm ▸ ha_lt.trans_le
+    ((min_le_right _ _).trans ((min_le_right _ _).trans (half_le_self htol.le)))
   exact ⟨a, μk, w, ha_dist, hμk_nonneg, hμk_sum, hμk_slack', hw_mem, hw_dist⟩
 
 end VariationalAnalysis
@@ -748,8 +750,8 @@ theorem mordukhovichSubdiffReal_const (c : ℝ) (xBar : X) :
         (by linarith : t * η n v ≤ t * ((ε n + δ / ‖v‖) * ‖v‖))
       linarith [show (ε n + δ / ‖v‖) * ‖v‖ = ε n * ‖v‖ + δ by field_simp]
   have hξ_le_zero : ∀ v : X, ξ v ≤ 0 := fun v ↦ le_of_tendsto_of_tendsto
-    (((WeakDual.eval_continuous v).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak)
-    (by simpa using hε.mul_const ‖v‖) (Eventually.of_forall fun n ↦ hle_eps n v)
+    (((WeakDual.continuous_eval continuous_id v).tendsto (WeakDual.toStrongDual.symm ξ)).comp
+      hweak) (by simpa using hε.mul_const ‖v‖) (Eventually.of_forall fun n ↦ hle_eps n v)
   rw [mem_singleton_iff]; ext v
   have hneg := hξ_le_zero (-v); rw [ξ.map_neg] at hneg
   simp only [zero_apply]; linarith [hξ_le_zero v]
@@ -1068,29 +1070,29 @@ theorem mordukhovichSubdiffReal_finsetSup'_subset_of_isLocallyLipschitzAt
     have h1' : Tendsto (fun j ↦ 1 - ∑ i : s, μ i) atTop (𝓝 0) :=
       h1.congr fun j ↦ by rw [hμ_sum (σ j)]
     exact tendsto_nhds_unique (tendsto_sub_nhds_zero_iff.1 h1') tendsto_const_nhds
-  have hμ_lim_slack : ∀ i : s, μ i * (φ i.1 xBar - Φ xBar) = 0 := fun i ↦ by
+  have hμ_lim_slack : ∀ i : s, μ i * (φ i.val xBar - Φ xBar) = 0 := fun i ↦ by
     have hΦ_tend := Filter.Tendsto.comp ((IsLocallyLipschitzAt.continuousAt hΦ_lip :
       ContinuousAt Φ xBar) : Tendsto Φ (𝓝 xBar) (𝓝 (Φ xBar))) (ha_lim.comp hσ.tendsto_atTop)
-    have hφ_tend := Filter.Tendsto.comp ((IsLocallyLipschitzAt.continuousAt (hφ i.1 i.2) :
-      ContinuousAt (φ i.1) xBar) : Tendsto (φ i.1) (𝓝 xBar) (𝓝 (φ i.1 xBar)))
+    have hφ_tend := Filter.Tendsto.comp ((IsLocallyLipschitzAt.continuousAt (hφ i.val i.property) :
+      ContinuousAt (φ i.val) xBar) : Tendsto (φ i.val) (𝓝 xBar) (𝓝 (φ i.val xBar)))
       (ha_lim.comp hσ.tendsto_atTop)
-    have hle0 : μ i * (Φ xBar - φ i.1 xBar) ≤ 0 := le_of_tendsto_of_tendsto
+    have hle0 : μ i * (Φ xBar - φ i.val xBar) ≤ 0 := le_of_tendsto_of_tendsto
       ((hμ_coord i).mul (hΦ_tend.sub hφ_tend)) (tendsto_inv_nat.comp hσ.tendsto_atTop)
       (Eventually.of_forall fun j ↦ hμ_slack (σ j) i)
-    have hge0 : 0 ≤ μ i * (Φ xBar - φ i.1 xBar) :=
-      mul_nonneg (hμ_lim_nonneg i) (sub_nonneg.2 (Finset.le_sup' (fun k ↦ φ k xBar) i.2))
+    have hge0 : 0 ≤ μ i * (Φ xBar - φ i.val xBar) :=
+      mul_nonneg (hμ_lim_nonneg i) (sub_nonneg.2 (Finset.le_sup' (fun k ↦ φ k xBar) i.property))
     linarith
   let lam : ι → ℝ := fun l ↦ if hl : l ∈ s then μ ⟨l, hl⟩ else 0
   have hlam_eq : ∀ (l : ι) (hl : l ∈ s), lam l = μ ⟨l, hl⟩ := fun l hl ↦ dite_eq_left hl
   have hlam_sum : (∑ l ∈ s, lam l) = 1 := by
     rw [← Finset.sum_attach s lam]
-    exact (Finset.sum_congr rfl fun i _ ↦ hlam_eq i.1 i.2).trans hμ_lim_sum
+    exact (Finset.sum_congr rfl fun i _ ↦ hlam_eq i.val i.property).trans hμ_lim_sum
   refine ⟨lam, fun l hl ↦ by rw [hlam_eq l hl]; exact hμ_lim_nonneg ⟨l, hl⟩, hlam_sum,
     fun l hl ↦ by rw [hlam_eq l hl]; exact hμ_lim_slack ⟨l, hl⟩, ?_⟩
   let g_lam : H → ℝ := fun x ↦ ∑ l ∈ s, lam l * φ l x
-  have hg_lam_eq : ∀ x : H, g_lam x = ∑ i : s, μ i * φ i.1 x := fun x ↦ by
+  have hg_lam_eq : ∀ x : H, g_lam x = ∑ i : s, μ i * φ i.val x := fun x ↦ by
     dsimp [g_lam]; rw [← Finset.sum_attach s (fun l ↦ lam l * φ l x)]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hlam_eq i.1 i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [hlam_eq i.val i.property]
   have hg_lam_lip : IsLocallyLipschitzAt g_lam xBar :=
     isLocallyLipschitzAt_finset_sum s fun l hl ↦ isLocallyLipschitzAt_smul (hφ l hl) (lam l)
   obtain ⟨Na, hNa⟩ := eventually_atTop.1
@@ -1120,18 +1122,18 @@ theorem mordukhovichSubdiffReal_finsetSup'_subset_of_isLocallyLipschitzAt
   filter_upwards [(mem_frechetSubdiff_coe_iff.1
     (mem_innerFrechetSubdiff_iff.1 (hwn_mem idx))) η hη,
     Metric.isOpen_ball.mem_nhds (hNa (j + Na) (Nat.le_add_left Na j))] with y hy hy_ball
-  have hdiff_bd : (g_lam (an idx) - ∑ i : s, μn idx i * φ i.1 (an idx)) -
-      (g_lam y - ∑ i : s, μn idx i * φ i.1 y) ≤ ε_seq j * ‖y - an idx‖ := by
+  have hdiff_bd : (g_lam (an idx) - ∑ i : s, μn idx i * φ i.val (an idx)) -
+      (g_lam y - ∑ i : s, μn idx i * φ i.val y) ≤ ε_seq j * ‖y - an idx‖ := by
     rw [hg_lam_eq (an idx), hg_lam_eq y]; dsimp [ε_seq, idx]
     rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
       Finset.sum_mul, Finset.sum_mul]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    rw [show (μ i * φ i.1 (an (σ (j + Na))) - μn (σ (j + Na)) i * φ i.1 (an (σ (j + Na)))) -
-        (μ i * φ i.1 y - μn (σ (j + Na)) i * φ i.1 y) =
-        (μ i - μn (σ (j + Na)) i) * (φ i.1 (an (σ (j + Na))) - φ i.1 y) by ring]
+    rw [show (μ i * φ i.val (an (σ (j + Na))) - μn (σ (j + Na)) i * φ i.val (an (σ (j + Na)))) -
+        (μ i * φ i.val y - μn (σ (j + Na)) i * φ i.val y) =
+        (μ i - μn (σ (j + Na)) i) * (φ i.val (an (σ (j + Na))) - φ i.val y) by ring]
     exact ((le_abs_self _).trans_eq (abs_mul _ _)).trans
       ((mul_le_mul_of_nonneg_left
-        (hLip i.1 i.2 (an (σ (j + Na))) (hNa (j + Na) (Nat.le_add_left Na j)) y hy_ball)
+        (hLip i.val i.property (an (σ (j + Na))) (hNa (j + Na) (Nat.le_add_left Na j)) y hy_ball)
         (abs_nonneg _)).trans_eq (by rw [norm_sub_rev]; ring))
   simp only [innerSL_apply_apply]; dsimp [g_lam, idx] at hdiff_bd hy
   linarith [show (ε_seq j + η) * ‖y - an (σ (j + Na))‖ =

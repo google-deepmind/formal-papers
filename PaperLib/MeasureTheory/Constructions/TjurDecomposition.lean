@@ -9,15 +9,19 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 
-import PaperLib.MeasureTheory.Constructions.MeasureDisintegration
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.Compactness.Lindelof
 import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Function.Coarea.Linear
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
@@ -49,6 +53,11 @@ decompositions on open subsets of the target space:
 - `MeasureTheory.IsTjurDecomposition`, `MeasureTheory.IsTjurDecomposition.measure_eq_preimage`,
   `MeasureTheory.IsTjurDecomposition.setIntegral_fiber_eq`: Tjur measure decompositions on open
   sets and Borel base-set disintegration identities.
+
+## References
+
+* Jason Cantarella, Tetsuo Deguchi, Clayton Shonkwiler, Erica Uehara, *Random graph embeddings
+  with general edge potentials*, arXiv:2205.09049 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,9 +168,7 @@ theorem IsTjurCondProb.unique {X Y : Type*} [TopologicalSpace X] [T2Space X]
     μ₁ = μ₂ := by
   have : IsProbabilityMeasure μ₁ := h₁.isProbabilityMeasure
   have : IsProbabilityMeasure μ₂ := h₂.isProbabilityMeasure
-  exact ext_of_isInductiveLimitDenseSeq_real
-    (isInductiveLimitDenseSeq_inductiveLimitDenseSeq X ℝ)
-    fun i ↦ h₁.integral_eq h₂ hy (inductiveLimitDenseSeq X ℝ i)
+  exact Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ h₁.integral_eq h₂ hy f
 
 private lemma exists_cc_zero_one_of_isCompact_subset_isOpen {X : Type*} [TopologicalSpace X]
     [T2Space X] [LocallyCompactSpace X] {K W : Set X} (hK : IsCompact K) (hW : IsOpen W)
@@ -360,9 +367,9 @@ private lemma measurable_indicator_of_continuousOn_isOpen {Y : Type*} [Topologic
     refine measurable_of_isOpen fun W hW ↦ ?_
     obtain ⟨V, hV_open, hV_eq⟩ := isOpen_induced_iff.mp (hW.preimage hg_sub)
     rw [← hV_eq]
-    exact hV_open.measurableSet.preimage measurable_subtype_coe
+    exact hV_open.measurableSet.preimage measurable_subtypeVal
   have h_emb : MeasurableEmbedding (Subtype.val : U → Y) :=
-    MeasurableEmbedding.subtype_coe hU.measurableSet
+    MeasurableEmbedding.subtypeVal hU.measurableSet
   intro S hS
   by_cases h0 : (0 : ℝ) ∈ S
   · have h_eq : U.indicator g ⁻¹' S = Subtype.val '' (U.domRestrict g ⁻¹' S) ∪ Uᶜ := by
@@ -555,13 +562,13 @@ private lemma setLIntegral_fiber_eq_of_nonneg {X Y : Type*} [TopologicalSpace X]
   have hZU_meas : MeasurableSet (Z ∩ U) := hZ_meas.inter hU.measurableSet
   have : CompactSpace Z := isCompact_iff_compactSpace.mp hZ_comp
   let UZ : Set Z := Subtype.val ⁻¹' U
-  have hUZ_open : IsOpen UZ := hU.preimage continuous_subtype_val
+  have hUZ_open : IsOpen UZ := hU.preimage continuous_subtypeVal
   have : LocallyCompactSpace UZ := hUZ_open.locallyCompactSpace
-  let ι : UZ → Y := fun w ↦ (w.1 : Y)
-  have hι_cont : Continuous ι := continuous_subtype_val.comp continuous_subtype_val
+  let ι : UZ → Y := fun w ↦ (w.val : Y)
+  have hι_cont : Continuous ι := continuous_subtypeVal.comp continuous_subtypeVal
   have hι_emb : MeasurableEmbedding ι :=
-    (MeasurableEmbedding.subtype_coe hZ_meas).comp
-      (MeasurableEmbedding.subtype_coe hUZ_open.measurableSet)
+    (MeasurableEmbedding.subtypeVal hZ_meas).comp
+      (MeasurableEmbedding.subtypeVal hUZ_open.measurableSet)
   have hι_range : range ι = Z ∩ U := by
     ext y
     exact ⟨fun ⟨⟨⟨_, hyZ⟩, hyU⟩, h_eq⟩ ↦ h_eq ▸ ⟨hyZ, hyU⟩,
@@ -690,18 +697,18 @@ private lemma setLIntegral_fiber_eq_of_nonneg {X Y : Type*} [TopologicalSpace X]
           have h_fun :
               UZ.domRestrict (fun z' : Z ↦ if h' : z' ∈ UZ then ψ ⟨z', h'⟩ else 0) = ψ := by
             ext w
-            simp [w.2]
+            simp [w.property]
           rw [h_fun]
           exact ψ.continuous
         exact h_cont_sub.congr h_eq_nhds.symm
       · have hz_notC : (z : Y) ∉ C := by
           rintro ⟨w, -, hw_eq⟩
           exact hzU (by
-            have hwU : (ι w : Y) ∈ U := w.2
+            have hwU : (ι w : Y) ∈ U := w.property
             rw [hw_eq] at hwU
             exact hwU)
         have hW_open : IsOpen (Subtype.val ⁻¹' Cᶜ : Set Z) :=
-          hC_closed.isOpen_compl.preimage continuous_subtype_val
+          hC_closed.isOpen_compl.preimage continuous_subtypeVal
         have h_zero_nhds : ∀ z' ∈ (Subtype.val ⁻¹' Cᶜ : Set Z), Z.domRestrict ψY z' = 0 := by
           intro z' hz'
           simp only [Set.domRestrict_apply]
@@ -747,7 +754,7 @@ private lemma setLIntegral_fiber_eq_of_nonneg {X Y : Type*} [TopologicalSpace X]
         rw [hι_emb.integral_map]
         exact integral_congr_ae (Filter.Eventually.of_forall hψY_apply)
       rw [← h1, integral_map ht.aemeasurable hψY_meas.aestronglyMeasurable,
-        TauCeti.Probability.integral_withDensity_ofReal (ρ := fun x : X ↦ f x)
+        TauCeti.MeasureTheory.integral_withDensity_ofReal (ρ := fun x : X ↦ f x)
           f.continuous.measurable.aemeasurable (Filter.Eventually.of_forall hf_nonneg)]
       refine setIntegral_congr_fun (hU.measurableSet.preimage ht.measurable) fun x _ ↦ ?_
       change f x • ψY (t x) = ψY (t x) * f x
@@ -758,7 +765,7 @@ private lemma setLIntegral_fiber_eq_of_nonneg {X Y : Type*} [TopologicalSpace X]
         conv_lhs => rw [← h_map_comap₂]
         rw [hι_emb.integral_map]
         exact integral_congr_ae (Filter.Eventually.of_forall hψY_apply)
-      rw [← h2, TauCeti.Probability.integral_withDensity_ofReal
+      rw [← h2, TauCeti.MeasureTheory.integral_withDensity_ofReal
         hΦ_meas.aemeasurable (Filter.Eventually.of_forall hΦ_nonneg)]
       refine setIntegral_congr_fun hU.measurableSet fun y hy ↦ ?_
       have h_ae : ∀ᵐ x ∂fam y, t x = y := by

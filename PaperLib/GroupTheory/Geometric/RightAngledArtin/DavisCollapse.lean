@@ -71,12 +71,12 @@ theorem orderPrecomplex_eq_map [DecidableEq ι] (P : Set ι) :
     change D ∈ AbstractSimplicialComplex.orderComplex P at hD
     rw [AbstractSimplicialComplex.mem_orderComplex_iff] at hD
     refine ⟨hD.1.image _, fun x hx y hy _ ↦ ?_,
-      fun σ hσ ↦ by rcases Finset.mem_image.mp hσ with ⟨x, _, rfl⟩; exact x.2⟩
+      fun σ hσ ↦ by rcases Finset.mem_image.mp hσ with ⟨x, _, rfl⟩; exact x.property⟩
     simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hx hy
     rcases hx with ⟨a, ha, rfl⟩; rcases hy with ⟨b, hb, rfl⟩
     exact hD.2.total ha hb
   · rintro ⟨hCne, hCch, hCP⟩
-    refine ⟨C.attach.image (fun σ ↦ ⟨σ.1, hCP σ.1 σ.2⟩), ?_, ?_⟩
+    refine ⟨C.attach.image (fun σ ↦ ⟨σ.val, hCP σ.val σ.property⟩), ?_, ?_⟩
     · change _ ∈ AbstractSimplicialComplex.orderComplex P
       rw [AbstractSimplicialComplex.mem_orderComplex_iff]
       refine ⟨?_, ?_⟩
@@ -270,7 +270,7 @@ theorem collapsesTo_deletion_dominated_set (d : ι) :
       convert CollapsesTo.refl X
       exact SetLike.ext fun σ ↦ by simp only [Finset.notMem_empty,
         IsEmpty.forall_iff, implies_true, and_true]; rfl
-    · obtain ⟨w, hwD⟩ := Finset.nonempty_iff_ne_empty.mpr hD
+    · obtain ⟨w, hwD⟩ := Finset.ne_empty_iff_nonempty.mp hD
       have hwd : d ≠ w := fun h ↦ hdD (h ▸ hwD)
       have hstep : CollapsesTo X (deletion X {w}) :=
         collapsesTo_deletion_vertex_of_dominated hwd (hfin.subset fun _ h ↦ h.1) (hdom w hwD)

@@ -34,6 +34,11 @@ sets.
   `Order.isInterpolatingRel_iff_isClosureOperator_upperApprox`,
   `Order.isInterpolatingRel_iff_isKernelOperator_lowerApprox`: characterization of interpolation
   via idempotence / closure / kernel operators on upper and lower sets.
+
+## References
+
+* Zhiwei Zou, Qingguo Li, Weng Kin Ho, *Domains via approximation operators*, arXiv:1607.01164
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -641,13 +646,13 @@ theorem exists_lowerAdjoint_upperApprox {r : P → P → Prop} (hr : IsAuxiliary
     apply LowerSet.ext
     change upperApprox r (⋂ A ∈ S, (A : Set P)) = ⋂ B ∈ upperApproxLowerSet hr '' S, (B : Set P)
     rw [biInter_image]
-    have h1 : (⋂ A ∈ S, (A : Set P)) = ⋂ A : S, (A.1 : Set P) := by
+    have h1 : (⋂ A ∈ S, (A : Set P)) = ⋂ A : S, (A.val : Set P) := by
       ext x; simp
     have h2 : (⋂ A ∈ S, (upperApproxLowerSet hr A : Set P)) =
-        ⋂ A : S, upperApprox r (A.1 : Set P) := by
+        ⋂ A : S, upperApprox r (A.val : Set P) := by
       ext x; simp
     rw [h1, h2]
-    exact upperApprox_iInter_of_isLowerSet r (fun A : S ↦ (A.1 : Set P)) (fun A ↦ A.1.lower)
+    exact upperApprox_iInter_of_isLowerSet r (fun A : S ↦ (A.val : Set P)) (fun A ↦ A.val.lower)
   rw [heq]
   exact isGLB_sInf _
 
@@ -667,7 +672,7 @@ theorem exists_upperAdjoint_lowerApprox {r : P → P → Prop} (hr : IsAuxiliary
     apply OrderDual.ofDual.injective
     apply UpperSet.ext
     have hL : ((OrderDual.ofDual (g (sSup S)) : UpperSet P) : Set P) =
-        lowerApprox r (⋃ A : S, ((OrderDual.ofDual A.1 : UpperSet P) : Set P)) := by
+        lowerApprox r (⋃ A : S, ((OrderDual.ofDual A.val : UpperSet P) : Set P)) := by
       have hsup : OrderDual.ofDual (sSup S) = sInf (OrderDual.toDual ⁻¹' S) := rfl
       change lowerApprox r ((OrderDual.ofDual (sSup S) : UpperSet P) : Set P) = _
       rw [hsup, UpperSet.coe_sInf]
@@ -678,7 +683,7 @@ theorem exists_upperAdjoint_lowerApprox {r : P → P → Prop} (hr : IsAuxiliary
       · rintro ⟨U, hU, hx⟩; exact ⟨⟨OrderDual.toDual U, hU⟩, hx⟩
       · rintro ⟨⟨A, hAS⟩, hx⟩; exact ⟨OrderDual.ofDual A, hAS, hx⟩
     have hR : ((OrderDual.ofDual (sSup (g '' S)) : UpperSet P) : Set P) =
-        ⋃ A : S, lowerApprox r ((OrderDual.ofDual A.1 : UpperSet P) : Set P) := by
+        ⋃ A : S, lowerApprox r ((OrderDual.ofDual A.val : UpperSet P) : Set P) := by
       have hsup : OrderDual.ofDual (sSup (g '' S)) = sInf (OrderDual.toDual ⁻¹' (g '' S)) := rfl
       rw [hsup, UpperSet.coe_sInf]
       ext x
@@ -693,8 +698,8 @@ theorem exists_upperAdjoint_lowerApprox {r : P → P → Prop} (hr : IsAuxiliary
         exact ⟨lowerApproxUpperSet hr (OrderDual.ofDual A), ⟨A, hAS, rfl⟩, hx⟩
     rw [hL, hR]
     exact lowerApprox_iUnion_of_isUpperSet hr
-      (fun A : S ↦ ((OrderDual.ofDual A.1 : UpperSet P) : Set P))
-      (fun A ↦ (OrderDual.ofDual A.1).upper)
+      (fun A : S ↦ ((OrderDual.ofDual A.val : UpperSet P) : Set P))
+      (fun A ↦ (OrderDual.ofDual A.val).upper)
   rw [heq]
   exact isLUB_sSup _
 

@@ -4,6 +4,8 @@ public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 public import PaperLib.Analysis.SpecialFunctions.Racah
 public import TauCeti.Probability.Distributions.NegativeBinomial.Basic
 
+import Mathlib.Analysis.Analytic.Uniqueness
+
 /-!
 # Meixner Polynomials
 
@@ -50,6 +52,11 @@ and on the generating function, and concrete rational witnesses.
   equations, and generating-function differential-difference identity.
 * `Polynomial.meixnerPoly_witness_one`, `Polynomial.meixnerPoly_witness_two`: concrete
   non-vacuity witnesses at degrees `1` and `2` over `ℚ` and `ℝ`.
+
+## References
+
+* Ryu Sasaki, *Multivariate Meixner polynomials as Birth and Death polynomials*,
+  arXiv:2310.04968 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

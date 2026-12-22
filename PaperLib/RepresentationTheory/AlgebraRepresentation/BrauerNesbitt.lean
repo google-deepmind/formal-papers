@@ -90,6 +90,11 @@ their sharp modular and non-semisimple obstructions:
   `Algebra.charP_brauerNesbitt_multiplicity_obstruction`,
   `Algebra.charTwo_brauerNesbitt_multiplicity_obstruction_algClosure`: sharp non-semisimple and
   positive-characteristic Brauer–Nesbitt counterexamples.
+
+## References
+
+* Shubhanshi Gupta, *On the restriction of some irreducible mod $p$ representations*,
+  arXiv:2405.20007 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,25 +122,23 @@ theorem IsSchurSplit.linearIndependent_repTrace
     (hnoniso : Pairwise fun i j ↦ IsEmpty (S i ≃ₗ[A] S j)) :
     LinearIndependent k (fun i : ι ↦ Algebra.repTrace k A (S i)) := by
   classical
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro s
-  rw [Fintype.linearIndependent_iff]
+  rw [LinearIndepOn, Fintype.linearIndependent_iff]
   intro c hc i₀
-  have : Nontrivial (S i₀.1) := (hsplit i₀.1).nontrivial
-  obtain ⟨P, -, hP⟩ := exists_isIdempotentElem_end_trace_eq_one (k := k) (V := S i₀.1)
-  have hsplit_s : ∀ j : ↥s, IsSchurSplit k A (S j.1) := fun j ↦ hsplit j.1
-  have hnoniso_s : Pairwise fun x y : ↥s ↦ IsEmpty (S x.1 ≃ₗ[A] S y.1) :=
+  have : Nontrivial (S i₀.val) := (hsplit i₀.val).nontrivial
+  obtain ⟨P, -, hP⟩ := exists_isIdempotentElem_end_trace_eq_one (k := k) (V := S i₀.val)
+  have hsplit_s : ∀ j : ↥s, IsSchurSplit k A (S j.val) := fun j ↦ hsplit j.val
+  have hnoniso_s : Pairwise fun x y : ↥s ↦ IsEmpty (S x.val ≃ₗ[A] S y.val) :=
     fun x y hxy ↦ hnoniso (Subtype.coe_ne_coe.mpr hxy)
   obtain ⟨a, ha₀, ha_ne⟩ :=
     IsSchurSplit.exists_lsmul_eq_and_eq_zero_of_ne hsplit_s hnoniso_s i₀ P
   have heval := LinearMap.congr_fun hc a
   rw [LinearMap.sum_apply, LinearMap.zero_apply, Finset.sum_eq_single i₀] at heval
-  · rw [LinearMap.smul_apply, Function.comp_apply, Algebra.repTrace_apply, ha₀, hP, smul_eq_mul,
-      mul_one] at heval
+  · rw [LinearMap.smul_apply, Algebra.repTrace_apply, ha₀, hP, smul_eq_mul, mul_one] at heval
     exact heval
   · intro j _ hji
-    rw [LinearMap.smul_apply, Function.comp_apply, Algebra.repTrace_apply, ha_ne j hji, map_zero,
-      smul_zero]
+    rw [LinearMap.smul_apply, Algebra.repTrace_apply, ha_ne j hji, map_zero, smul_zero]
   · intro hi₀
     exact (hi₀ (Finset.mem_univ i₀)).elim
 
@@ -329,13 +332,13 @@ private theorem repTrace_eq_iff_natCast_jordanHolderMultiplicity_eq_core
   obtain ⟨s, hs_bot, hs_top⟩ := exists_compositionSeries_of_isNoetherian_isArtinian A (M × N)
   obtain ⟨I, hpair, hrep⟩ := CompositionSeries.exists_pairwise_noniso_finset s
   let Q : ↥I → Type w := fun i ↦
-    ↥(s i.1.succ) ⧸ Submodule.comap (s i.1.succ).subtype (s i.1.castSucc)
+    ↥(s i.val.succ) ⧸ Submodule.comap (s i.val.succ).subtype (s i.val.castSucc)
   have hQ_simple : ∀ i : ↥I, IsSimpleModule A (Q i) :=
-    fun i ↦ TauCeti.isSimpleModule_subquotient s i.1
+    fun i ↦ TauCeti.isSimpleModule_subquotient s i.val
   have hQ_fd : ∀ i : ↥I, FiniteDimensional k (Q i) :=
-    fun i ↦ CompositionSeries.finiteDimensional_subquotient k s i.1
+    fun i ↦ CompositionSeries.finiteDimensional_subquotient k s i.val
   have hQ_noniso : Pairwise fun i j : ↥I ↦ IsEmpty (Q i ≃ₗ[A] Q j) :=
-    fun i j hij ↦ hpair i.2 j.2 (Subtype.coe_ne_coe.mpr hij)
+    fun i j hij ↦ hpair i.property j.property (Subtype.coe_ne_coe.mpr hij)
   have hcovM : ∀ (T : Type w) [AddCommGroup T] [Module A T] [IsSimpleModule A T],
       TauCeti.jordanHolderMultiplicity A M T ≠ 0 → ∃ i : ↥I, Nonempty (T ≃ₗ[A] Q i) := by
     intro T _ _ _ hT

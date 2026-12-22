@@ -52,6 +52,8 @@ and topological connectedness on weak geometric realizations for `PreAbstractSim
 - Edwin H. Spanier, *Algebraic Topology*, Springer, 1981 (doi:10.1007/978-1-4684-9322-1).
 - Dmitry N. Kozlov, *Combinatorial Algebraic Topology*, Springer, 2007
   (doi:10.1007/978-3-540-71962-5).
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +358,7 @@ theorem not_isConnected_sup_of_inf_eq_bot [DecidableEq ι]
 theorem isConnected_sup_iff_inter_nonempty [DecidableEq ι]
     {K₁ K₂ : PreAbstractSimplicialComplex ι} (hK₁ : K₁.IsConnected) (hK₂ : K₂.IsConnected) :
     (K₁ ⊔ K₂).IsConnected ↔ (K₁.vertices ∩ K₂.vertices).Nonempty :=
-  ⟨fun hconn ↦ Set.nonempty_iff_ne_empty.mpr fun hemp ↦
+  ⟨fun hconn ↦ Set.ne_empty_iff_nonempty.mp fun hemp ↦
     not_isConnected_sup_of_disjoint hK₁.ne_bot hK₂.ne_bot
       (Set.disjoint_iff_inter_eq_empty.mpr hemp) hconn,
    isConnected_sup_of_not_disjoint hK₁ hK₂⟩
@@ -365,13 +367,13 @@ theorem isConnected_sup_iff_inter_nonempty [DecidableEq ι]
 theorem isConnected_sup_iff_inf_ne_bot [DecidableEq ι]
     {K₁ K₂ : PreAbstractSimplicialComplex ι} (hK₁ : K₁.IsConnected) (hK₂ : K₂.IsConnected) :
     (K₁ ⊔ K₂).IsConnected ↔ K₁ ⊓ K₂ ≠ ⊥ := by
-  rw [isConnected_sup_iff_inter_nonempty hK₁ hK₂, Set.nonempty_iff_ne_empty, ne_eq,
+  rw [isConnected_sup_iff_inter_nonempty hK₁ hK₂, ← Set.ne_empty_iff_nonempty, ne_eq,
     ← Set.disjoint_iff_inter_eq_empty, ← inf_eq_bot_iff_disjoint_vertices]
 
 /-- A precomplex `K` is connected iff its active-vertex complex `K.vertexComplex` is. -/
 theorem isConnected_vertexComplex_iff [DecidableEq ι] (K : PreAbstractSimplicialComplex ι) :
     K.vertexComplex.toPreAbstractSimplicialComplex.IsConnected ↔ K.IsConnected := by
-  refine ⟨fun ⟨⟨u, _⟩, hpath⟩ ↦ ⟨⟨u.1, u.2⟩, fun a ha b hb ↦ ?_⟩,
+  refine ⟨fun ⟨⟨u, _⟩, hpath⟩ ↦ ⟨⟨u.val, u.property⟩, fun a ha b hb ↦ ?_⟩,
     fun ⟨⟨u, hu⟩, hpath⟩ ↦ ⟨⟨⟨u, hu⟩, K.vertexComplex.singleton_mem ⟨u, hu⟩⟩, fun a _ b _ ↦ ?_⟩⟩
   · exact Relation.ReflTransGen.lift Subtype.val (fun _ _ hab ↦ by
       simpa [adj_iff, Finset.image_insert, Finset.image_singleton] using hab) _ _
@@ -385,7 +387,7 @@ theorem isConnected_vertexComplex_iff [DecidableEq ι] (K : PreAbstractSimplicia
       | refl => intro _; exact .refl
       | @tail _ _ _ hbc ih => exact fun _ ↦ (ih hbc.left_mem_vertices).tail (by
           simpa [adj_iff, Finset.image_insert, Finset.image_singleton] using hbc)
-    exact hl a.2 (hpath a.1 a.2 b.1 b.2) b.2
+    exact hl a.property (hpath a.val a.property b.val b.property) b.property
 
 end SupportAndConnected
 end PreAbstractSimplicialComplex
@@ -430,15 +432,15 @@ open AbstractSimplicialComplex
 variable {ι : Type*}
 
 private theorem joined_faceInclusion (K : AbstractSimplicialComplex ι)
-    (σ : TauCeti.SetLike.Face K) (a b : StandardSimplex σ.1) :
+    (σ : TauCeti.SetLike.Face K) (a b : StandardSimplex σ.val) :
     Joined (faceInclusion K σ a) (faceInclusion K σ b) :=
   ⟨{ toFun := fun t ↦ faceInclusion K σ (StandardSimplex.lineMap a b t)
      continuous_toFun := (continuous_faceInclusion K σ).comp <| continuous_induced_rng.mpr <|
        continuous_pi fun w ↦
          (by fun_prop : Continuous fun t : unitInterval ↦
-           (1 - (t : ℝ)) * a.1 w + (t : ℝ) * b.1 w).congr fun t ↦ by
+           (1 - (t : ℝ)) * a.val w + (t : ℝ) * b.val w).congr fun t ↦ by
              simp [StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module,
-               Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+               add_apply, smul_apply, smul_eq_mul]
      source' := by simp
      target' := by simp }⟩
 
@@ -449,14 +451,14 @@ private noncomputable def vertexStandardSimplex (σ : Finset ι) {v : ι} (hv : 
     exact subset_convexHull ℝ _ (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨v, hv, rfl⟩))⟩
 
 private theorem faceInclusion_vertexStandardSimplex (K : AbstractSimplicialComplex ι)
-    (σ : TauCeti.SetLike.Face K) {v : ι} (hv : v ∈ σ.1) :
-    faceInclusion K σ (vertexStandardSimplex σ.1 hv) = vertex K v :=
+    (σ : TauCeti.SetLike.Face K) {v : ι} (hv : v ∈ σ.val) :
+    faceInclusion K σ (vertexStandardSimplex σ.val hv) = vertex K v :=
   Subtype.ext (by simp [vertexStandardSimplex])
 
 private theorem joined_vertex_of_mem_support (K : AbstractSimplicialComplex ι)
-    (x : Realization K) {v : ι} (hv : v ∈ x.1.support) : Joined x (vertex K v) := by
-  let x₀ : StandardSimplex (carrier K x).1 := ⟨x.1, mem_convexHull_carrier K x⟩
-  have hv' : v ∈ (carrier K x).1 := by rwa [carrier_val]
+    (x : Realization K) {v : ι} (hv : v ∈ x.val.support) : Joined x (vertex K v) := by
+  let x₀ : StandardSimplex (carrier K x).val := ⟨x.val, mem_convexHull_carrier K x⟩
+  have hv' : v ∈ (carrier K x).val := by rwa [carrier_val]
   rw [← (Subtype.ext (faceInclusion_val K (carrier K x) x₀) :
     faceInclusion K (carrier K x) x₀ = x),
     ← faceInclusion_vertexStandardSimplex K (carrier K x) hv']
@@ -502,23 +504,23 @@ theorem connectedSpace_realization_iff_isConnected {K : AbstractSimplicialComple
   obtain ⟨u₀, _⟩ := (K.isRelLowerSet_faces (support_mem K x)).1
   refine ⟨⟨u₀, K.singleton_mem u₀⟩, fun u _ v _ ↦ ?_⟩
   let C : Set ι := {w | Relation.ReflTransGen K.toPreAbstractSimplicialComplex.Adj u w}
-  let U : Set (Realization K) := {z | ∀ w ∈ z.1.support, w ∈ C}
+  let U : Set (Realization K) := {z | ∀ w ∈ z.val.support, w ∈ C}
   have hpre : ∀ σ : TauCeti.SetLike.Face K,
       faceInclusion K σ ⁻¹' U = Set.univ ∨ faceInclusion K σ ⁻¹' U = ∅ := by
     intro σ
-    obtain ⟨w₀, hw₀⟩ := (K.isRelLowerSet_faces σ.2).1
+    obtain ⟨w₀, hw₀⟩ := (K.isRelLowerSet_faces σ.property).1
     by_cases hwC : w₀ ∈ C
     · refine Or.inl (Set.eq_univ_of_forall fun y w hw ↦ ?_)
-      change w ∈ (faceInclusion K σ y).1.support at hw
+      change w ∈ (faceInclusion K σ y).val.support at hw
       rw [faceInclusion_val] at hw
       exact Relation.ReflTransGen.tail hwC
-        ((K.isRelLowerSet_faces σ.2).2 (Finset.insert_subset hw₀
+        ((K.isRelLowerSet_faces σ.property).2 (Finset.insert_subset hw₀
           (Finset.singleton_subset_iff.mpr (StandardSimplex.support_subset y hw)))
           (Finset.insert_nonempty w₀ {w}))
     · refine Or.inr (Set.eq_empty_of_forall_notMem fun y hy ↦ ?_)
       obtain ⟨w, hw⟩ := (K.isRelLowerSet_faces (support_mem K (faceInclusion K σ y))).1
-      have hw' : w ∈ y.1.support := by rwa [← faceInclusion_val K σ y]
-      exact hwC (Relation.ReflTransGen.tail (hy w hw) ((K.isRelLowerSet_faces σ.2).2
+      have hw' : w ∈ y.val.support := by rwa [← faceInclusion_val K σ y]
+      exact hwC (Relation.ReflTransGen.tail (hy w hw) ((K.isRelLowerSet_faces σ.property).2
         (Finset.insert_subset (StandardSimplex.support_subset y hw')
           (Finset.singleton_subset_iff.mpr hw₀)) (Finset.insert_nonempty w {w₀})))
   have hclosed : IsClosed U := isClosed_iff_faceInclusion.mpr fun σ ↦ by

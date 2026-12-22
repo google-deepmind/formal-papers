@@ -49,6 +49,12 @@ witnesses on `Bool` and `ℕ` for the countable-state continuous-time Markov jum
   `ProbabilityTheory.zeroRateBool_apply`,
   `ProbabilityTheory.instIsConservativeRateMatrixZeroRateBool`,
   `ProbabilityTheory.not_tendsto_tvDist_zeroRateBool`.
+
+## References
+
+* Peter W. Glynn, Zeyu Zheng, *Approximation of Markov chain expectations and the key role of
+  stationary distribution convergence*, arXiv:2505.03168 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -210,15 +216,17 @@ theorem invariant_jumpTransitionKernel_twoStateFlipQ_uniform {r : ℝ} (hr : 0 �
       refine setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
       congr 1
       let e : {z : Bool // z ≠ x'} ≃ {z : Bool // z ≠ !x'} :=
-        { toFun := fun z ↦ ⟨!z.1, fun h ↦ z.2 (by cases hz : z.1 <;> cases hx' : x' <;> simp_all)⟩
-          invFun := fun z ↦ ⟨!z.1, fun h ↦ z.2 (by cases hz : z.1 <;> cases hx' : x' <;> simp_all)⟩
-          left_inv := fun z ↦ Subtype.ext (Bool.not_not z.1)
-          right_inv := fun z ↦ Subtype.ext (Bool.not_not z.1) }
+        { toFun := fun z ↦ ⟨!z.val, fun h ↦ z.property
+            (by cases hz : z.val <;> cases hx' : x' <;> simp_all)⟩
+          invFun := fun z ↦ ⟨!z.val, fun h ↦ z.property
+              (by cases hz : z.val <;> cases hx' : x' <;> simp_all)⟩
+          left_inv := fun z ↦ Subtype.ext (Bool.not_not z.val)
+          right_inv := fun z ↦ Subtype.ext (Bool.not_not z.val) }
       rw [← e.tsum_eq]
       refine tsum_congr fun z ↦ ?_
-      have hq_eq : twoStateFlipQ r (!x') (e z).1 = twoStateFlipQ r x' z.1 := by
+      have hq_eq : twoStateFlipQ r (!x') (e z).val = twoStateFlipQ r x' z.val := by
         simp [e, twoStateFlipQ, Bool.not_inj]
-      rw [hq_eq, show (e z).1 = !z.1 from rfl, ih (t' - s) (sub_nonneg.mpr hs.2) z.1 y']
+      rw [hq_eq, show (e z).val = !z.val from rfl, ih (t' - s) (sub_nonneg.mpr hs.2) z.val y']
   have hsymm : ∀ x y : Bool,
       jumpTransitionKernel (twoStateFlipQ r) t (!x) {!y} =
         jumpTransitionKernel (twoStateFlipQ r) t x {y} := by

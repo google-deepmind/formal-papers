@@ -41,9 +41,14 @@ minimum odd-like weight (`TauCeti.minOddLikeWeight`), coordinate substitution
   `TauCeti.hammingNorm_polyToCodeword_mul_comp_modByMonic_le`,
   `TauCeti.le_sq_hammingNorm_of_periodicRepeatPoly_dvd_mul_comp`,
   `TauCeti.le_sq_minOddLikeWeight_of_periodicRepeatPoly_dvd_mul_comp`.
+
+## References
+
+* Xuan Wang, Minjia Shi, *Gray images of cyclic codes over Zp2 and ZpZp2*, arXiv:2206.13810
+  (2022) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Polynomial
 
@@ -77,7 +82,7 @@ private lemma codewordToPoly_modByMonic_self {R : Type*} [CommRing R] {n : ℕ} 
 /-- The canonical `R`-linear isomorphism `(Fin n → R) ≃ₗ[R] (R[X] ⧸ Ideal.span {X ^ n - 1})`
 induced by `Ideal.Quotient.mk _ ∘ codewordToPoly`, with inverse sending `Ideal.Quotient.mk _ f` to
 `polyToCodeword n (f %ₘ (X ^ n - 1))`. -/
-def cyclicQuotLinearEquiv (R : Type*) [CommRing R] (n : ℕ) [NeZero n] :
+@[expose] def cyclicQuotLinearEquiv (R : Type*) [CommRing R] (n : ℕ) [NeZero n] :
     (Fin n → R) ≃ₗ[R] (R[X] ⧸ Ideal.span ({X ^ n - 1} : Set R[X])) :=
   LinearEquiv.ofLinearMap
     ((Ideal.Quotient.mkₐ R (Ideal.span ({X ^ n - 1} : Set R[X]))).toLinearMap.comp codewordToPoly)
@@ -188,8 +193,8 @@ private lemma sum_range_pow_eq_ite [DecidableEq E] {n : ℕ} {w : E} (hw : w ^ n
 
 private lemma sum_zmod_pow_eq_ite [DecidableEq E] {n : ℕ} [NeZero n] {w : E} (hw : w ^ n = 1) :
     ∑ z : ZMod n, w ^ z.val = if w = 1 then (n : E) else 0 := by
-  let e : ZMod n ≃ Fin n := ⟨fun z ↦ ⟨z.val, z.val_lt⟩, fun i ↦ (i.1 : ZMod n),
-    ZMod.natCast_zmod_val, fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.2)⟩
+  let e : ZMod n ≃ Fin n := ⟨fun z ↦ ⟨z.val, z.val_lt⟩, fun i ↦ (i.val : ZMod n),
+    ZMod.natCast_zmod_val, fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.isLt)⟩
   rw [show (∑ z : ZMod n, w ^ z.val) = ∑ k ∈ Finset.range n, w ^ k by
     rw [← Fin.sum_univ_eq_sum_range]; exact Fintype.sum_equiv e _ _ fun _ ↦ rfl,
     sum_range_pow_eq_ite hw]
@@ -478,7 +483,7 @@ theorem isSimpleModule_ideal_span_mk_idempotent {n : ℕ} [NeZero n] {α : E}
       exact hN (Submodule.ext fun x ↦ ⟨fun hx ↦ (Submodule.mem_bot _).mpr (hall x hx),
         fun hx ↦ ((Submodule.mem_bot _).mp hx).symm ▸ N.zero_mem⟩)
     obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp
-      (show (x : F[X] ⧸ J0) ∈ Ideal.span {Ideal.Quotient.mk J0 g} from hI_eq ▸ x.2)
+      (show (x : F[X] ⧸ J0) ∈ Ideal.span {Ideal.Quotient.mk J0 g} from hI_eq ▸ x.property)
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective r
     have hnot_dvd : ¬ M ∣ a := fun ⟨q, hqa⟩ ↦ hx0 (Subtype.ext (by
       change (x : F[X] ⧸ J0) = 0
@@ -495,7 +500,7 @@ theorem isSimpleModule_ideal_span_mk_idempotent {n : ℕ} [NeZero n] {α : E}
     have hgenN := hgen_eq ▸ N.smul_mem (Ideal.Quotient.mk J0 v) hxN
     intro y _
     obtain ⟨s, hs⟩ := Ideal.mem_span_singleton.mp
-      (show (y : F[X] ⧸ J0) ∈ Ideal.span {Ideal.Quotient.mk J0 g} from hI_eq ▸ y.2)
+      (show (y : F[X] ⧸ J0) ∈ Ideal.span {Ideal.Quotient.mk J0 g} from hI_eq ▸ y.property)
     have hy_eq : s • (⟨Ideal.Quotient.mk J0 g, hg_mem⟩ : Ideal.span {Ideal.Quotient.mk J0 θ}) = y :=
       Subtype.ext (by change s * Ideal.Quotient.mk J0 g = (y : F[X] ⧸ J0); rw [mul_comm, hs])
     exact hy_eq ▸ N.smul_mem s hgenN
@@ -519,7 +524,7 @@ end FourierIdempotent
 section PeriodicRepetition
 
 /-- The `k`-fold periodic repetition polynomial `∑ j ∈ Finset.range k, X ^ (j * n)` over `R`. -/
-noncomputable def periodicRepeatPoly (R : Type*) [Semiring R] (n k : ℕ) : R[X] :=
+@[expose] noncomputable def periodicRepeatPoly (R : Type*) [Semiring R] (n k : ℕ) : R[X] :=
   ∑ j ∈ Finset.range k, X ^ (j * n)
 
 /-- Defining equation for `periodicRepeatPoly`. -/
@@ -568,37 +573,38 @@ private lemma degree_periodicRepeatPoly {R : Type*} [Semiring R] [Nontrivial R] 
       Polynomial.degree_X_pow]
 
 /-- The `k`-fold periodic repetition `R`-linear map `(Fin n → R) →ₗ[R] (Fin (n * k) → R)`. -/
-def periodicRepeat (R : Type*) [Semiring R] (n k : ℕ) [NeZero n] :
+@[expose] def periodicRepeat (R : Type*) [Semiring R] (n k : ℕ) [NeZero n] :
     (Fin n → R) →ₗ[R] (Fin (n * k) → R) :=
-  ⟨⟨fun v idx ↦ v ⟨idx.1 % n, Nat.mod_lt _ (NeZero.pos n)⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  ⟨⟨fun v idx ↦ v ⟨idx.val % n, Nat.mod_lt _ (NeZero.pos n)⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
 
 /-- Defining equation for `periodicRepeat`. -/
 theorem periodicRepeat_def (R : Type*) [Semiring R] (n k : ℕ) [NeZero n] :
     (periodicRepeat R n k : (Fin n → R) → (Fin (n * k) → R)) =
-      fun v idx ↦ v ⟨idx.1 % n, Nat.mod_lt _ (NeZero.pos n)⟩ := (rfl)
+      fun v idx ↦ v ⟨idx.val % n, Nat.mod_lt _ (NeZero.pos n)⟩ := (rfl)
 
 @[simp, grind =]
 theorem periodicRepeat_apply {R : Type*} [Semiring R] {n k : ℕ} [NeZero n] (v : Fin n → R)
     (idx : Fin (n * k)) :
-    periodicRepeat R n k v idx = v ⟨idx.1 % n, Nat.mod_lt _ (NeZero.pos n)⟩ := (rfl)
+    periodicRepeat R n k v idx = v ⟨idx.val % n, Nat.mod_lt _ (NeZero.pos n)⟩ := (rfl)
 
 private def periodicRepeatIndexEquiv (n k : ℕ) [NeZero n] : Fin k × Fin n ≃ Fin (n * k) where
-  toFun p := ⟨p.1.1 * n + p.2.1, lt_of_lt_of_le
-    (show p.1.1 * n + p.2.1 < (p.1.1 + 1) * n by rw [Nat.add_mul, one_mul]; omega)
-    ((Nat.mul_le_mul_right n p.1.2).trans_eq (mul_comm k n))⟩
-  invFun idx := (⟨idx.1 / n, Nat.div_lt_of_lt_mul idx.2⟩, ⟨idx.1 % n, Nat.mod_lt _ (NeZero.pos n)⟩)
+  toFun p := ⟨p.1.val * n + p.2.val, lt_of_lt_of_le
+    (show p.1.val * n + p.2.val < (p.1.val + 1) * n by rw [Nat.add_mul, one_mul]; omega)
+    ((Nat.mul_le_mul_right n p.1.isLt).trans_eq (mul_comm k n))⟩
+  invFun idx := (⟨idx.val / n, Nat.div_lt_of_lt_mul idx.isLt⟩, ⟨idx.val % n, Nat.mod_lt _
+      (NeZero.pos n)⟩)
   left_inv p := Prod.ext
-    (Fin.ext (by dsimp only; rw [mul_comm p.1.1 n, Nat.mul_add_div (NeZero.pos n),
-      Nat.div_eq_of_lt p.2.2, add_zero]))
-    (Fin.ext (by dsimp only; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt p.2.2]))
+    (Fin.ext (by dsimp only; rw [mul_comm p.1.val n, Nat.mul_add_div (NeZero.pos n),
+      Nat.div_eq_of_lt p.2.isLt, add_zero]))
+    (Fin.ext (by dsimp only; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt p.2.isLt]))
   right_inv idx := Fin.ext (by dsimp only; rw [mul_comm, Nat.div_add_mod])
 
 private lemma periodicRepeat_indexEquiv_apply {R : Type*} [Semiring R] {n k : ℕ} [NeZero n]
     (v : Fin n → R) (p : Fin k × Fin n) :
     periodicRepeat R n k v (periodicRepeatIndexEquiv n k p) = v p.2 := by
   rw [periodicRepeat_apply]; exact congrArg v (Fin.ext (by
-    change (p.1.1 * n + p.2.1) % n = p.2.1
-    rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt p.2.2]))
+    change (p.1.val * n + p.2.val) % n = p.2.val
+    rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt p.2.isLt]))
 
 /-- Repeating `v` periodically `k` times multiplies `codewordToPoly v` by
 `periodicRepeatPoly R n k`. -/
@@ -616,7 +622,7 @@ theorem codewordToPoly_periodicRepeat {R : Type*} [Semiring R] {n k : ℕ} [NeZe
       simp only [hle, ↓reduceIte]
       rw [show m - m / n * n = m % n by
         have hdm := Nat.div_add_mod m n; rw [mul_comm] at hdm; omega]
-      have hidx : (⟨m, hm⟩ : Fin (n * k)).1 = m := rfl
+      have hidx : (⟨m, hm⟩ : Fin (n * k)).val = m := rfl
       rw [← hidx, coeff_codewordToPoly, periodicRepeat_apply, hidx]
       exact (coeff_codewordToPoly v ⟨m % n, Nat.mod_lt _ hpos⟩).symm
     · intro j _ hne; split_ifs with hle
@@ -666,10 +672,10 @@ theorem hammingNorm_periodicRepeat {R : Type*} [Semiring R] [DecidableEq R] {n k
 /-- For `k ≠ 0`, `periodicRepeat R n k` is injective. -/
 theorem periodicRepeat_injective (R : Type*) [Semiring R] (n k : ℕ) [NeZero n] [NeZero k] :
     Function.Injective (periodicRepeat R n k) := fun u v huv ↦ funext fun i ↦ by
-  have h := congrFun huv ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_mul_of_pos_right n (NeZero.pos k))⟩
+  have h := congrFun huv ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_mul_of_pos_right n (NeZero.pos k))⟩
   simp only [periodicRepeat_apply] at h
-  rwa [show (⟨i.1 % n, Nat.mod_lt _ (NeZero.pos n)⟩ : Fin n) = i from
-    Fin.ext (Nat.mod_eq_of_lt i.2)] at h
+  rwa [show (⟨i.val % n, Nat.mod_lt _ (NeZero.pos n)⟩ : Fin n) = i from
+    Fin.ext (Nat.mod_eq_of_lt i.isLt)] at h
 
 /-- For `n ≠ 0` and `k ≠ 0`, `periodicRepeat R n k` scales minimum Hamming distance by `k`. -/
 theorem hammingMinDist_image_periodicRepeat {R : Type*} [Semiring R] [DecidableEq R] {n k : ℕ}
@@ -755,9 +761,11 @@ end PeriodicRepetition
 section OddLikeWords
 
 /-- A word `v : Fin n → R` is **even-like** if its coordinate sum vanishes. -/
+@[expose]
 def IsEvenLike {R : Type*} [AddCommMonoid R] {n : ℕ} (v : Fin n → R) : Prop := ∑ i : Fin n, v i = 0
 
 /-- A word `v : Fin n → R` is **odd-like** if its coordinate sum is nonzero. -/
+@[expose]
 def IsOddLike {R : Type*} [AddCommMonoid R] {n : ℕ} (v : Fin n → R) : Prop := ∑ i : Fin n, v i ≠ 0
 
 @[simp, grind =]
@@ -805,7 +813,7 @@ theorem isOddLike_periodicRepeat_iff {R : Type*} [Semiring R] [NoZeroDivisors R]
     isOddLike_iff]
 
 /-- The **minimum odd-like weight** of `C ⊆ Fin n → R` (or `0` if `C` has no odd-like word). -/
-noncomputable def minOddLikeWeight {R : Type*} [AddCommMonoid R] [DecidableEq R] {n : ℕ}
+@[expose] noncomputable def minOddLikeWeight {R : Type*} [AddCommMonoid R] [DecidableEq R] {n : ℕ}
     (C : Set (Fin n → R)) : ℕ :=
   sInf {w | ∃ v ∈ C, IsOddLike v ∧ hammingNorm v = w}
 
@@ -924,11 +932,11 @@ private lemma mul_mod_fin_injective {n m : ℕ} [NeZero n] (hm : m.Coprime n) :
     simpa only [ZMod.natCast_mod, Nat.cast_mul] using
       congrArg (Nat.cast (R := ZMod n)) (congrArg Fin.val hab)
   have hval := congrArg ZMod.val (((ZMod.isUnit_iff_coprime m n).mpr hm).mul_left_cancel hz)
-  rw [ZMod.val_natCast_of_lt a.2, ZMod.val_natCast_of_lt b.2] at hval; exact Fin.ext hval
+  rw [ZMod.val_natCast_of_lt a.isLt, ZMod.val_natCast_of_lt b.isLt] at hval; exact Fin.ext hval
 
 /-- The `m`-multiplier substitution word of `v : Fin n → R`, obtained from the remainder of
 `(codewordToPoly v).comp (X ^ m)` modulo `X ^ n - 1`. -/
-def cyclicSubstWord {R : Type*} [CommRing R] (n m : ℕ) (v : Fin n → R) : Fin n → R :=
+@[expose] def cyclicSubstWord {R : Type*} [CommRing R] (n m : ℕ) (v : Fin n → R) : Fin n → R :=
   polyToCodeword n (((codewordToPoly v).comp (X ^ m)) %ₘ (X ^ n - 1))
 
 /-- Defining equation for `cyclicSubstWord`. -/
@@ -952,7 +960,7 @@ theorem cyclicSubstWord_apply_mul_mod {R : Type*} [CommRing R] {n m : ℕ} [NeZe
   rw [Finset.sum_eq_single i]
   · simp
   · intro j _ hji; split_ifs with hmod
-    · exact absurd (mul_mod_fin_injective hm (Fin.ext hmod)) hji
+    · exact absurd (mul_mod_fin_injective hm (Fin.ext hmod.symm)) hji
     · rfl
   · exact fun hmem ↦ absurd (Finset.mem_univ i) hmem
 
@@ -1005,8 +1013,8 @@ theorem eval_one_mul_comp_modByMonic {R : Type*} [CommRing R] {n m : ℕ} (v : F
 /-- Over `[NoZeroDivisors R]`, if `v` is odd-like, then its decimation-product word is odd-like. -/
 theorem isOddLike_polyToCodeword_mul_comp_modByMonic {R : Type*} [CommRing R] [NoZeroDivisors R]
     {n m : ℕ} [NeZero n] {v : Fin n → R} (hv : IsOddLike v) :
-    IsOddLike
-      (polyToCodeword n ((codewordToPoly v * (codewordToPoly v).comp (X ^ m)) %ₘ (X ^ n - 1))) := by
+    IsOddLike (polyToCodeword n
+      ((codewordToPoly v * (codewordToPoly v).comp (X ^ m)) %ₘ (X ^ n - 1))) := by
   rw [isOddLike_iff_eval_one_ne_zero, codewordToPoly_polyToCodeword_mul_comp_modByMonic,
     eval_one_mul_comp_modByMonic]
   exact pow_ne_zero 2 (isOddLike_iff_eval_one_ne_zero.mp hv)
@@ -1032,7 +1040,7 @@ theorem hammingNorm_polyToCodeword_mul_comp_modByMonic_le {R : Type*} [CommRing 
     split_ifs at hp with hidx
     · exact Finset.mem_image.mpr ⟨p, Finset.mem_product.mpr ⟨Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, left_ne_zero_of_mul hp⟩, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, right_ne_zero_of_mul hp⟩⟩, Fin.ext hidx⟩
+        ⟨Finset.mem_univ _, right_ne_zero_of_mul hp⟩⟩, Fin.ext hidx.symm⟩
     · exact absurd rfl hp
   exact (Finset.card_le_card hsub).trans
     (Finset.card_image_le.trans_eq (by rw [Finset.card_product, sq]; rfl))
@@ -1045,8 +1053,8 @@ theorem le_hammingNorm_of_periodicRepeatPoly_dvd_mul_comp {R : Type*} [CommRing 
     {v : Fin n → R} (hv : IsOddLike v)
     (hdvd : periodicRepeatPoly R r k ∣
       (codewordToPoly v * (codewordToPoly v).comp (X ^ m)) %ₘ (X ^ n - 1)) :
-    k ≤ hammingNorm
-      (polyToCodeword n ((codewordToPoly v * (codewordToPoly v).comp (X ^ m)) %ₘ (X ^ n - 1))) := by
+    k ≤ hammingNorm (polyToCodeword n
+      ((codewordToPoly v * (codewordToPoly v).comp (X ^ m)) %ₘ (X ^ n - 1))) := by
   subst hn
   set b := polyToCodeword (r * k)
     ((codewordToPoly v * (codewordToPoly v).comp (X ^ m)) %ₘ (X ^ (r * k) - 1))
@@ -1095,18 +1103,18 @@ end OddLikeWords
 
 section ConcreteWitnesses
 
-local instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+local instance instFactPrimeTwoCyclicIdempotent : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
-local instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+local instance instFactPrimeThreeCyclicIdempotent : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 
 /-- Positive `IsOddLike` / negative `IsEvenLike` witness on `Fin 3 → ZMod 2`. -/
-theorem isOddLike_witness_zmod_two :
+private theorem isOddLike_witness_zmod_two :
     IsOddLike (![1, 0, 0] : Fin 3 → ZMod 2) ∧ ¬ IsEvenLike (![1, 0, 0] : Fin 3 → ZMod 2) := by
   have h : IsOddLike (![1, 0, 0] : Fin 3 → ZMod 2) := by rw [isOddLike_iff]; decide
   exact ⟨h, not_isEvenLike_iff.mpr h⟩
 
 /-- Positive `IsEvenLike` / negative `IsOddLike` witness on `Fin 3 → ZMod 2`. -/
-theorem isEvenLike_witness_zmod_two :
+private theorem isEvenLike_witness_zmod_two :
     IsEvenLike (![1, 1, 0] : Fin 3 → ZMod 2) ∧ ¬ IsOddLike (![1, 1, 0] : Fin 3 → ZMod 2) := by
   have h : IsEvenLike (![1, 1, 0] : Fin 3 → ZMod 2) := by rw [isEvenLike_iff]; decide
   exact ⟨h, not_isOddLike_iff.mpr h⟩
@@ -1133,7 +1141,7 @@ private lemma isPrimitiveRoot_two_zmod_three : IsPrimitiveRoot (2 : ZMod 3) 2 :=
   interval_cases l; decide
 
 /-- Positive `IsPrimitiveIdempotent` witness over `ZMod 3` at length `2`. -/
-theorem isPrimitiveIdempotent_witness_zmod_three :
+private theorem isPrimitiveIdempotent_witness_zmod_three :
     IsPrimitiveIdempotent
         (Ideal.Quotient.mk (Ideal.span ({X ^ 2 - 1} : Set (ZMod 3)[X]))
           (C (2 : ZMod 3) * (1 - X))) ∧

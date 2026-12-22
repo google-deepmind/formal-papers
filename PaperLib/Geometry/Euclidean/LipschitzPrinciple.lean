@@ -40,6 +40,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `EuclideanGeometry.lipschitzPrinciple_ncard_of_lipschitzOnWith`: the planar Lipschitz principle in
   `Set.ncard`, `Finset (ℤ × ℤ)` cardinality, closed-bounded, and Lipschitz-curve forms.
 * `EuclideanGeometry.lipschitzPrinciple_unitSquare_witness`: non-vacuity witness on `[0, 1]²`.
+
+## References
+
+* Sudipa Das, Sushant Kala, Arunabha Mukhopadhyay, Anwesh Ray, *On the distribution of shapes of
+  pure quartic number fields*, arXiv:2506.23766 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -578,7 +583,7 @@ theorem lipschitzPrinciple_ncard
       have hdisj_fr : Disjoint (unitCell z.1 z.2) (frontier R) := by
         rw [Set.disjoint_iff_inter_eq_empty]
         by_contra hne
-        exact hzC (hC_cov z ((Set.nonempty_iff_ne_empty.mpr hne).mono
+        exact hzC (hC_cov z ((Set.ne_empty_iff_nonempty.mp hne).mono
           (Set.inter_subset_inter_right _ hfr)))
       rcases unitCell_subset_or_disjoint_of_disjoint_frontier R z.1 z.2 hdisj_fr with
         hsub | hdisj

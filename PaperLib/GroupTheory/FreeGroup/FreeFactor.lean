@@ -6,6 +6,8 @@ public import PaperLib.GroupTheory.Quotient.Hopfian
 public import TauCeti.GroupTheory.FreeGroup.Primitive
 
 import Mathlib.GroupTheory.FreeGroup.GeneratorEquiv
+import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
+import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.FreeGroup.Conjugacy.Basic
 import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.GroupTheory.FreeGroup.ResiduallyP
@@ -19,9 +21,9 @@ reduced and cyclically reduced word lengths and length minimization across free 
 
 ## Main declarations
 
-- `IsFreeGroup.isHopfian`, `FreeGroupBasis.closure_range`, `Subgroup.isRetract_iff_exists_end`,
+- `IsFreeGroup.isHopfian`, `Subgroup.isRetract_iff_exists_end`,
   `Subgroup.IsProperRetract`, `Subgroup.IsRetract.eq_top_of_mulEquiv`:
-  Hopfian free groups, basis generation, retracts, and retract rigidity.
+  Hopfian free groups, retracts, and retract rigidity.
 - `Subgroup.IsFreeFactor`, `Subgroup.IsProperFreeFactor`,
   `FreeGroupBasis.isFreeFactor_closure_image`, `Subgroup.IsFreeFactor.isRetract`,
   `Group.IsSimpleElement`, `FreeGroupBasis.isSimpleElement_of_isPrimitive`,
@@ -45,6 +47,11 @@ reduced and cyclically reduced word lengths and length minimization across free 
   `FreeGroupBasis.HasSubword`, `FreeGroupBasis.IsCyclicallyReduced`,
   `FreeGroupBasis.MinimizesLength`, `FreeGroupBasis.minimizesLength_iff_forall_mulAut`,
   `FreeGroupBasis.IsCyclicallyReduced.of_minimizesLength`: basis word lengths and minimization.
+
+## References
+
+* Dongxiao Zhao, Qiang Zhang, *A note on test elements for monomorphisms of free groups*,
+  arXiv:2408.13449 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,34 +70,19 @@ theorem IsFreeGroup.isHopfian (G : Type*) [Group G] [IsFreeGroup G] [Group.FG G]
 
 /-! ### Retracts, Free Factors, and Simple Elements -/
 
-namespace FreeGroupBasis
-
-/-- Any free basis `b : FreeGroupBasis ι G` generates `G`. -/
-theorem closure_range {G : Type*} [Group G] {ι : Type*}
-    (b : FreeGroupBasis ι G) : Subgroup.closure (Set.range b) = ⊤ := by
-  refine eq_top_iff.mpr fun g _ ↦ ?_
-  rw [← b.repr.symm_apply_apply g]
-  induction b.repr g using FreeGroup.induction_on with
-  | one => simp
-  | of i => rw [b.repr_symm_apply_of]; exact Subgroup.subset_closure ⟨i, rfl⟩
-  | inv_of i _ =>
-    rw [map_inv, b.repr_symm_apply_of]; exact Subgroup.inv_mem _ (Subgroup.subset_closure ⟨i, rfl⟩)
-  | mul x y ihx ihy => rw [map_mul]; exact Subgroup.mul_mem _ ihx ihy
-
-end FreeGroupBasis
-
 section FreeFactorHelpers
 private lemma freeGroupBasis_lift_apply_coe {G H : Type*} [Group G] [Group H] {ι : Type*}
     (b : FreeGroupBasis ι G) (f : ι → H) (i : ι) : b.lift f (b i) = f i := by
   simp [FreeGroupBasis.lift]
 
 private lemma expSum_repr_eq_zero_of_mem_closure {G : Type u} [Group G] {ι : Type v}
-    (b : FreeGroupBasis ι G) {J : Set ι} {i₀ : ι} (hi₀ : i₀ ∉ J) {x : G}
-    (hx : x ∈ Subgroup.closure (b '' J)) : FreeGroup.expSum i₀ (b.repr x) = 0 := by
+    [DecidableEq ι] (b : FreeGroupBasis ι G) {J : Set ι} {i₀ : ι} (hi₀ : i₀ ∉ J) {x : G}
+    (hx : x ∈ Subgroup.closure (b '' J)) : (FreeGroup.expSum (b.repr x)).toAdd i₀ = 0 := by
   refine Subgroup.closure_induction (fun y hy ↦ ?_) (by simp)
     (fun _ _ _ _ hy hz ↦ by simp [hy, hz]) (fun _ _ hy ↦ by simp [hy]) hx
   rcases hy with ⟨j, hj, rfl⟩
-  rw [b.repr_apply_coe, FreeGroup.expSum_of_ne (fun h : j = i₀ ↦ hi₀ (h ▸ hj))]
+  rw [b.repr_apply_coe, FreeGroup.expSum_of, toAdd_ofAdd,
+    Pi.single_eq_of_ne (fun h : i₀ = j ↦ hi₀ (h ▸ hj))]
 
 private lemma subgroup_map_ne_top {G : Type*} {H : Type*} [Group G] [Group H] {K : Subgroup G}
     (hK : K ≠ ⊤) (e : G ≃* H) : K.map (e : G →* H) ≠ ⊤ :=
@@ -108,7 +100,7 @@ theorem isRetract_iff_exists_end {R : Subgroup G} :
     R.IsRetract ↔ ∃ ρ : G →* G, ρ.range = R ∧ ∀ x ∈ R, ρ x = x := by
   rw [isRetract_iff_forall]
   refine ⟨fun ⟨r, hr⟩ ↦ ⟨R.subtype.comp r, ?_, fun x hx ↦ ?_⟩, fun ⟨ρ, hρ_rng, hfix⟩ ↦ ?_⟩
-  · refine le_antisymm (by rintro _ ⟨g, rfl⟩; exact (r g).2) fun x hx ↦ ⟨x, ?_⟩
+  · refine le_antisymm (by rintro _ ⟨g, rfl⟩; exact (r g).property) fun x hx ↦ ⟨x, ?_⟩
     exact congrArg Subtype.val (hr ⟨x, hx⟩)
   · exact congrArg Subtype.val (hr ⟨x, hx⟩)
   · exact ⟨ρ.codRestrict R fun g ↦ hρ_rng ▸ ⟨g, rfl⟩, fun ⟨x, hx⟩ ↦ Subtype.ext (hfix x hx)⟩
@@ -201,10 +193,12 @@ factor of `G`. -/
 theorem isProperFreeFactor_closure_compl_singleton {G : Type u} [Group G]
     {ι : Type v} (b : FreeGroupBasis ι G) (i₀ : ι) :
     (Subgroup.closure (b '' {i | i ≠ i₀})).IsProperFreeFactor := by
+  classical
   refine ⟨b.isFreeFactor_closure_image {i | i ≠ i₀}, fun htop ↦ ?_⟩
   have hmem : b i₀ ∈ Subgroup.closure (b '' {i | i ≠ i₀}) := htop ▸ Subgroup.mem_top (b i₀)
   have hzero := expSum_repr_eq_zero_of_mem_closure b (fun h : i₀ ≠ i₀ ↦ h rfl) hmem
-  rw [b.repr_apply_coe, FreeGroup.expSum_of_self] at hzero; exact one_ne_zero hzero
+  rw [b.repr_apply_coe, FreeGroup.expSum_of, toAdd_ofAdd, Pi.single_eq_same] at hzero
+  exact one_ne_zero hzero
 
 end FreeGroupBasis
 
@@ -213,7 +207,7 @@ namespace Subgroup
 @[simp] theorem isFreeFactor_top {G : Type u} [Group G] [IsFreeGroup G] :
     (⊤ : Subgroup G).IsFreeFactor := by
   have h := (IsFreeGroup.basis G).isFreeFactor_closure_image Set.univ
-  rwa [Set.image_univ, FreeGroupBasis.closure_range] at h
+  rwa [Set.image_univ, FreeGroupBasis.closure_range_eq_top] at h
 
 @[simp] theorem isFreeFactor_bot {G : Type u} [Group G] [IsFreeGroup G] :
     (⊥ : Subgroup G).IsFreeFactor := by
@@ -238,7 +232,7 @@ theorem IsFreeFactor.isRetract {G : Type u} [Group G] {H : Subgroup G}
       (map_one ρ) (fun _ _ _ _ hx hy ↦ by rw [map_mul, hx, hy])
       (fun _ _ hx ↦ by rw [map_inv, hx]) hx
   refine isRetract_iff_exists_end.mpr ⟨ρ, le_antisymm ?_ fun x hx ↦ ⟨x, hfix x hx⟩, hfix⟩
-  rw [← Subgroup.map_top, ← FreeGroupBasis.closure_range b, MonoidHom.map_closure]
+  rw [← Subgroup.map_top, ← FreeGroupBasis.closure_range_eq_top b, MonoidHom.map_closure]
   refine (Subgroup.closure_le _).mpr ?_
   rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
   by_cases hi : i ∈ J
@@ -541,7 +535,8 @@ theorem not_isMonoTestElement_of_isSimpleElement {G : Type u} [Group G] {w : G}
   obtain ⟨H, ⟨⟨ι, b, J, rfl⟩, hne_top⟩, hwH⟩ := hw
   have hex : ∃ i₀ : ι, i₀ ∉ J := by
     by_contra! hall
-    exact hne_top (by rw [Set.eq_univ_of_forall hall, Set.image_univ, FreeGroupBasis.closure_range])
+    exact hne_top (by
+      rw [Set.eq_univ_of_forall hall, Set.image_univ, FreeGroupBasis.closure_range_eq_top])
   obtain ⟨i₀, hi₀⟩ := hex
   let ψ : FreeGroup ι →* FreeGroup ι :=
     FreeGroup.lift fun i ↦ if i = i₀ then FreeGroup.of i ^ 2 else FreeGroup.of i
@@ -555,11 +550,15 @@ theorem not_isMonoTestElement_of_isSimpleElement {G : Type u} [Group G] {w : G}
     have hhead := head?_doubleWord i₀ x.toWord
     rw [hnil, List.head?_nil] at hhead
     exact FreeGroup.toWord_eq_nil_iff.mp (List.head?_eq_none_iff.mp hhead.symm)
-  have hexp : ∀ x : FreeGroup ι, FreeGroup.expSum i₀ (ψ x) = 2 * FreeGroup.expSum i₀ x := fun x ↦ by
+  have hexp : ∀ x : FreeGroup ι,
+      (FreeGroup.expSum (ψ x)).toAdd i₀ = 2 * (FreeGroup.expSum x).toAdd i₀ := fun x ↦ by
     induction x using FreeGroup.induction_on with
     | one => simp
-    | of i => by_cases hi : i = i₀ <;> simp [ψ, hi]
-    | inv_of i _ => by_cases hi : i = i₀ <;> simp [ψ, hi]
+    | of i => by_cases hi : i = i₀ <;> simp [ψ, hi, FreeGroup.expSum_of]
+    | inv_of i _ =>
+      by_cases hi : i = i₀
+      · subst hi; simp [ψ, FreeGroup.expSum_of, two_mul]
+      · simp [ψ, hi, FreeGroup.expSum_of]
     | mul x y ihx ihy => simp [ihx, ihy]; ring
   let φ : G →* G := (b.repr.symm : FreeGroup ι →* G).comp (ψ.comp (b.repr : G →* FreeGroup ι))
   have hφ_inj : Function.Injective φ := b.repr.symm.injective.comp (hψ_inj.comp b.repr.injective)
@@ -570,11 +569,13 @@ theorem not_isMonoTestElement_of_isSimpleElement {G : Type u} [Group G] {w : G}
       (fun _ _ hx ↦ by rw [map_inv, hx]) hx
   intro hmono
   obtain ⟨g, hg⟩ := (hmono φ hφ_inj (hfix w hwH)).surjective (b i₀)
-  have heq := congrArg (fun x ↦ FreeGroup.expSum i₀ (b.repr x)) hg
-  have hlhs : FreeGroup.expSum i₀ (b.repr (φ g)) = 2 * FreeGroup.expSum i₀ (b.repr g) := by
-    change FreeGroup.expSum i₀ (b.repr (b.repr.symm (ψ (b.repr g)))) = _
+  have heq := congrArg (fun x ↦ (FreeGroup.expSum (b.repr x)).toAdd i₀) hg
+  have hlhs : (FreeGroup.expSum (b.repr (φ g))).toAdd i₀ =
+      2 * (FreeGroup.expSum (b.repr g)).toAdd i₀ := by
+    change (FreeGroup.expSum (b.repr (b.repr.symm (ψ (b.repr g))))).toAdd i₀ = _
     rw [MulEquiv.apply_symm_apply, hexp]
-  rw [hlhs, b.repr_apply_coe, FreeGroup.expSum_of_self] at heq; omega
+  rw [hlhs, b.repr_apply_coe, FreeGroup.expSum_of, toAdd_ofAdd, Pi.single_eq_same] at heq
+  omega
 end DoubleGeneratorObstruction
 
 end Group
@@ -596,7 +597,7 @@ theorem not_isSimpleElement_of_fin_one : ¬ Group.IsSimpleElement (FreeGroup.of 
   · simp only [Set.image_empty, Subgroup.closure_empty, Subgroup.mem_bot] at hmem
     exact FreeGroup.of_ne_one (0 : Fin 1) hmem
   · have hJ : J = Set.univ := Set.eq_univ_of_forall fun i ↦ Subsingleton.elim i₀ i ▸ hi₀
-    exact hne_top (by rw [hJ, Set.image_univ, FreeGroupBasis.closure_range])
+    exact hne_top (by rw [hJ, Set.image_univ, FreeGroupBasis.closure_range_eq_top])
 
 /-- Sharpness of rank `≥ 2` for simplicity of primitive elements: in `FreeGroup (Fin 1)`, the
 generator `FreeGroup.of 0` is primitive yet not simple. -/
@@ -606,21 +607,22 @@ theorem isPrimitive_and_not_isSimpleElement_fin_one :
   ⟨FreeGroup.isPrimitive_of (0 : Fin 1), not_isSimpleElement_of_fin_one⟩
 
 private lemma eq_of_zero_zpow_expSum_fin_one (x : FreeGroup (Fin 1)) :
-    x = FreeGroup.of (0 : Fin 1) ^ FreeGroup.expSum (0 : Fin 1) x := by
+    x = FreeGroup.of (0 : Fin 1) ^ (FreeGroup.expSum x).toAdd (0 : Fin 1) := by
   induction x using FreeGroup.induction_on with
   | one => simp
-  | of i => rw [Subsingleton.elim i 0]; simp
-  | inv_of i _ => rw [Subsingleton.elim i 0]; simp
-  | mul x y ihx ihy => rw [expSum_mul, zpow_add, ← ihx, ← ihy]
+  | of i => rw [Subsingleton.elim i 0]; simp [FreeGroup.expSum_of]
+  | inv_of i _ => rw [Subsingleton.elim i 0]; simp [FreeGroup.expSum_of]
+  | mul x y ihx ihy => rw [_root_.map_mul, toAdd_mul, Pi.add_apply, zpow_add, ← ihx, ← ihy]
 
 /-- Every nonzero integer power `(FreeGroup.of 0) ^ m` (`m ≠ 0`) is a test element in
 `FreeGroup (Fin 1)`. -/
 theorem isTestElement_zpow_of_fin_one {m : ℤ} (hm : m ≠ 0) :
     Group.IsTestElement ((FreeGroup.of (0 : Fin 1)) ^ m) := by
   intro φ hφ
-  have hexp : FreeGroup.expSum (0 : Fin 1) (φ (FreeGroup.of (0 : Fin 1))) = 1 := by
-    have h1 := congrArg (FreeGroup.expSum (0 : Fin 1)) hφ
-    rw [map_zpow, expSum_zpow, expSum_zpow, expSum_of_self, mul_one] at h1
+  have hexp : (FreeGroup.expSum (φ (FreeGroup.of (0 : Fin 1)))).toAdd (0 : Fin 1) = 1 := by
+    have h1 := congrArg (fun x ↦ (FreeGroup.expSum x).toAdd (0 : Fin 1)) hφ
+    simp only [map_zpow, toAdd_zpow, Pi.smul_apply, smul_eq_mul, FreeGroup.expSum_of,
+      toAdd_ofAdd, Pi.single_eq_same, mul_one] at h1
     exact mul_left_cancel₀ hm (by linarith)
   have hgen : φ (FreeGroup.of (0 : Fin 1)) = FreeGroup.of (0 : Fin 1) := by
     conv_lhs => rw [eq_of_zero_zpow_expSum_fin_one (φ (FreeGroup.of (0 : Fin 1))), hexp, zpow_one]

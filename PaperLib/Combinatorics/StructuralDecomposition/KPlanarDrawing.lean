@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.CrossingNumber
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Finset.Powerset
 
@@ -43,6 +44,11 @@ topological crossing numbers. All results in this module are proved under standa
 - General Bernoulli random-induced-subgraph inequality for `topologicalCrossingNumber`:
   `SimpleGraph.bernoulli_topologicalCrossingNumber_of_linear`,
   `SimpleGraph.mul_pow_three_div_le_topologicalCrossingNumber_of_linear`.
+
+## References
+
+* Adrian Dumitrescu, *The Dirac--Goodman--Pollack Conjecture*, arXiv:2204.06101 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -561,7 +567,7 @@ private lemma induce_crossing_le_of_linear {V : Type*} [Fintype V] [DecidableEq 
     exact ⟨fun ⟨e', he', hme⟩ ↦ by
       subst hme; induction e' using Sym2.ind with | _ u v =>
       refine ⟨he', fun w hw ↦ ?_⟩
-      obtain ⟨x, -, rfl⟩ := Sym2.mem_map.mp (Sym2.mem_toFinset.mp hw); exact x.2,
+      obtain ⟨x, -, rfl⟩ := Sym2.mem_map.mp (Sym2.mem_toFinset.mp hw); exact x.property,
       fun ⟨he, hsub⟩ ↦ by
         induction e using Sym2.ind with | _ u v =>
         exact ⟨s(⟨u, hsub (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left u v))⟩,
@@ -580,11 +586,12 @@ private lemma induce_crossing_le_of_linear {V : Type*} [Fintype V] [DecidableEq 
       (Set.ncard_le_ncard ?_ (Finset.finite_toSet _))
     rintro _ ⟨⟨p, z⟩, ⟨u, v, u', v', h, h', rfl, hne, hz⟩, rfl⟩
     rw [Finset.mem_coe, Finset.mem_filter, hinc]
-    refine ⟨⟨u.1, v.1, u'.1, v'.1, h, h', by simp [φ], sym2_map_ne_of_ne hval hne, hz⟩,
+    refine ⟨⟨u.val, v.val, u'.val, v'.val, h, h', by simp [φ], sym2_map_ne_of_ne hval hne, hz⟩,
       fun w hw ↦ ?_⟩
     simp only [φ, Prod.map_apply, id_eq, Finset.mem_biUnion, Sym2.mem_toFinset] at hw
     rcases hw with ⟨e, he, hwe⟩
-    obtain ⟨_, -, rfl⟩ := Sym2.mem_map.mp he; obtain ⟨x, -, rfl⟩ := Sym2.mem_map.mp hwe; exact x.2
+    obtain ⟨_, -, rfl⟩ := Sym2.mem_map.mp he; obtain ⟨x, -, rfl⟩ :=
+        Sym2.mem_map.mp hwe; exact x.property
   rw [← hedge, ← hvert]
   exact hlin.trans
     ((Nat.cast_le.mpr (hD.induce (S : Set V)).topologicalCrossingNumber_le).trans

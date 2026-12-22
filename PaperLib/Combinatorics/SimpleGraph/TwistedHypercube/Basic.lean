@@ -75,6 +75,11 @@ $3$-cube witnessing strict separation from $Q_3$ with tight zero forcing number 
   `PaperLib.SimpleGraph.isEmpty_iso_twistedThreeCube_hypercubeGraph`,
   `PaperLib.SimpleGraph.zeroForcingNumber_twistedThreeCube`,
   `PaperLib.SimpleGraph.not_isTwistedHypercube_bot_two`.
+
+## References
+
+* Peter Collier, Jeannette Janssen, *The Zero Forcing Number of Twisted Hypercubes*,
+  arXiv:2505.01872 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -865,7 +870,7 @@ private lemma triangle_free_twistJoin {n : ℕ} {G₀ G₁ : SimpleGraph (Fin n 
   intro s hs
   rcases Finset.card_eq_three.mp hs.card_eq with ⟨a, b, c, hab, hac, hbc, rfl⟩
   have hclique : ∀ {u v}, u ∈ ({a, b, c} : Finset _) → v ∈ ({a, b, c} : Finset _) → u ≠ v →
-      (twistJoin G₀ G₁ μ).Adj u v := fun hu hv hne ↦ hs.1 hu hv hne
+      (twistJoin G₀ G₁ μ).Adj u v := fun hu hv hne ↦ hs.isClique hu hv hne
   have hab_adj := hclique (by simp) (by simp) hab
   have hac_adj := hclique (by simp) (by simp) hac
   have hbc_adj := hclique (by simp) (by simp) hbc

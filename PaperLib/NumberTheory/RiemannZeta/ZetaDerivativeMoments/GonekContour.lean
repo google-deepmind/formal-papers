@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LogDeriv
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import PaperLib.NumberTheory.ZetaDerivativeMoments.Defs
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -12,12 +14,14 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaLogDeriv
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.GonekLeftLine
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.GonekRightLine
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.GonekTopLine
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Contour Integration Proof of the Gonek–Landau Uniform Explicit Formula
@@ -30,6 +34,10 @@ vertical line estimate (`GonekLeftLine`), and the rectangular residue theorem
 
 ## Main declarations
 
+* `PaperLib.ZetaDerivativeMoments.gonek_rect_contour_identity`: exact rectangular contour residue
+  identity for `logDeriv riemannZeta s * x^s` on `[1 - c, c] × [t₀, T']`.
+* `PaperLib.ZetaDerivativeMoments.exists_gonek_landau_bottom_line_bound`: uniform `O(x)` bound
+  along a zero-free bottom horizontal line `Im s = t₀` (`1 < t₀`).
 * `PaperLib.ZetaDerivativeMoments.gonek_landau_explicit_formula_of_sep`: uniform Gonek–Landau
   explicit formula parameterized by a prime-power separation distance `d > 0`.
 
@@ -39,6 +47,8 @@ vertical line estimate (`GonekLeftLine`), and the rectangular residue theorem
   zeta-function*, Contemporary Mathematics **143** (1993), 395–413, Theorem 1.
 * H. Davenport, *Multiplicative Number Theory*, 2nd ed., Graduate Texts in Mathematics **74**,
   Springer-Verlag (1980), Chapter 17.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,9 +232,9 @@ private lemma residue_gonekIntegrand_eq {x : ℝ} (hx : 0 < x) {ρ : ℂ} (hρ1 
   field_simp [hsubρ]
 
 /-- Exact rectangular contour residue identity for `F(s) = logDeriv riemannZeta s * x ^ s` on
-`[1 - c, c] × [t₀, T']` with zero-free horizontal sides. -/
-private lemma gonek_rect_contour_identity {x t₀ T' : ℝ} (hx : 1 < x)
-    (ht₀1 : 1 < t₀) (ht₀2 : t₀ < 2) (hT' : 10 ≤ T')
+`[1 - c, c] × [t₀, T']` (`1 < x`, `1 < t₀ < T'`) with zero-free horizontal sides. -/
+theorem gonek_rect_contour_identity {x t₀ T' : ℝ} (hx : 1 < x)
+    (ht₀1 : 1 < t₀) (ht₀T' : t₀ < T')
     (hno_t₀ : ∀ ρ : ℂ, riemannZeta ρ = 0 → ρ.im ≠ t₀)
     (hno_T' : ∀ ρ : ℂ, riemannZeta ρ = 0 → ρ.im ≠ T') :
     let c : ℝ := 1 + 1 / Real.log (3 * x)
@@ -290,8 +300,7 @@ private lemma gonek_rect_contour_identity {x t₀ T' : ℝ} (hx : 1 < x)
     · linarith
     · linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hF_diff
-    (fun s _ _ ↦ meromorphicAt_gonekIntegrand hx_pos s)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
@@ -338,17 +347,76 @@ private lemma gonek_rect_contour_identity {x t₀ T' : ℝ} (hx : 1 < x)
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩
   have hrect_int := Complex.integral_rectBoundary hF_cont_front
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   have h2piI_ne : (2 * (Real.pi : ℂ) * I) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
   have hmul := congrArg (fun u ↦ (2 * (Real.pi : ℂ) * I)⁻¹ * u) hres
-  simp only [smul_eq_mul] at hmul
   rw [← mul_assoc, inv_mul_cancel₀ h2piI_ne, one_mul] at hmul
   rw [← hmul]
   have hI_cancel : (2 * (Real.pi : ℂ) * I)⁻¹ * I = ((2 * Real.pi : ℝ) : ℂ)⁻¹ := by
     push_cast; field_simp [Real.pi_ne_zero, Complex.I_ne_zero]
   rw [mul_sub, mul_add, mul_sub, ← mul_assoc, ← mul_assoc, hI_cancel]
   ring
+
+/-- Uniform `O(x)` bound for a zero-free bottom horizontal contour integral along `Im s = t₀`
+(`1 < t₀`). -/
+theorem exists_gonek_landau_bottom_line_bound {t₀ : ℝ} (ht₀ : 1 < t₀)
+    (hno₀ : ∀ ρ : ℂ, riemannZeta ρ = 0 → ρ.im ≠ t₀) :
+    ∃ C > 0, ∀ {x : ℝ}, 1 < x →
+      let c : ℝ := 1 + 1 / Real.log (3 * x)
+      ‖∫ σ in (1 - c)..c,
+          logDeriv riemannZeta ((σ : ℂ) + (t₀ : ℂ) * I) *
+            (x : ℂ) ^ ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ C * x := by
+  have hbot_cont : ContinuousOn
+      (fun σ : ℝ ↦ ‖logDeriv riemannZeta ((σ : ℂ) + (t₀ : ℂ) * I)‖) (Set.Icc (-1 : ℝ) 2) := by
+    refine ContinuousOn.norm fun σ _ ↦ ?_
+    set s : ℂ := (σ : ℂ) + (t₀ : ℂ) * I
+    have hs1 : s ≠ 1 := fun h ↦ by
+      have := congrArg Complex.im h; simp [s] at this; linarith
+    have hζs : riemannZeta s ≠ 0 := fun h0 ↦ hno₀ s h0 (by simp [s])
+    exact ((analyticAt_logDeriv (analyticOn_riemannZeta s hs1) hζs).continuousAt.comp
+      (f := fun u : ℝ ↦ (u : ℂ) + (t₀ : ℂ) * I)
+      (Complex.continuous_ofReal.add continuous_const).continuousAt).continuousWithinAt
+  obtain ⟨M₀, hM₀⟩ := isCompact_Icc.exists_bound_of_continuousOn hbot_cont
+  set M : ℝ := max M₀ 1
+  have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_right M₀ 1)
+  refine ⟨3 * Real.exp 1 * M, by positivity, fun {x} hx1 ↦ ?_⟩
+  have hx_pos : 0 < x := by linarith
+  have hlog3x_gt1 : 1 < Real.log (3 * x) := by
+    have h : Real.exp 1 < 3 * x := by linarith [Real.exp_one_lt_d9]
+    simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h
+  set c : ℝ := 1 + 1 / Real.log (3 * x)
+  have hc_gt1 : 1 < c := by
+    dsimp only [c]; linarith [div_pos one_pos (zero_lt_one.trans hlog3x_gt1)]
+  have hc_lt2 : c < 2 := by
+    have : 1 / Real.log (3 * x) < 1 := (div_lt_one (zero_lt_one.trans hlog3x_gt1)).mpr hlog3x_gt1
+    dsimp only [c]; linarith
+  have hxc_le : x ^ c ≤ Real.exp 1 * x := rpow_one_add_inv_log_three_mul_le hx1
+  have hpt : ∀ σ ∈ Set.uIoc (1 - c) c,
+      ‖logDeriv riemannZeta ((σ : ℂ) + (t₀ : ℂ) * I) *
+          (x : ℂ) ^ ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤
+        Real.exp 1 * M * x := by
+    intro σ hσ
+    rw [Set.uIoc_of_le (by linarith)] at hσ
+    have h1 : ‖logDeriv riemannZeta ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ M := by
+      have h := hM₀ σ ⟨by linarith [hσ.1], by linarith [hσ.2]⟩
+      rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] at h
+      exact h.trans (le_max_left M₀ 1)
+    have h2 : ‖(x : ℂ) ^ ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ Real.exp 1 * x := by
+      rw [Complex.norm_cpow_eq_rpow_re_of_pos hx_pos]
+      simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
+        add_zero]
+      exact (Real.rpow_le_rpow_of_exponent_le hx1.le hσ.2).trans hxc_le
+    rw [norm_mul]
+    calc _ ≤ M * (Real.exp 1 * x) := mul_le_mul h1 h2 (norm_nonneg _) hM_pos.le
+      _ = Real.exp 1 * M * x := by ring
+  have h1 := intervalIntegral.norm_integral_le_of_norm_le_const hpt
+  have hlen : |c - (1 - c)| ≤ 3 := by rw [abs_of_nonneg (by linarith)]; linarith
+  calc _ ≤ Real.exp 1 * M * x * |c - (1 - c)| := h1
+    _ ≤ Real.exp 1 * M * x * 3 := by gcongr
+    _ = 3 * Real.exp 1 * M * x := by ring
 
 /-! ## Section 4: Main Theorem Assembly -/
 
@@ -372,18 +440,7 @@ theorem gonek_landau_explicit_formula_of_sep :
   obtain ⟨C_L, hC_L, hLeft⟩ := exists_gonek_landau_left_line_bound
   obtain ⟨t₀, ht₀1, ht₀2, hno_t₀⟩ := exists_zero_free_height_Ioo (a := 1) (b := 2)
     one_pos one_lt_two
-  -- Uniform bound `M_bot` on `‖logDeriv riemannZeta (σ + t₀ * I)‖` for `σ ∈ [-1, 2]`.
-  have hbot_cont : ContinuousOn
-      (fun σ : ℝ ↦ ‖logDeriv riemannZeta ((σ : ℂ) + (t₀ : ℂ) * I)‖) (Set.Icc (-1 : ℝ) 2) := by
-    refine ContinuousOn.norm fun σ _ ↦ ?_
-    set s : ℂ := (σ : ℂ) + (t₀ : ℂ) * I
-    have hs1 : s ≠ 1 := fun h ↦ by
-      have := congrArg Complex.im h; simp [s] at this; linarith
-    have hζs : riemannZeta s ≠ 0 := fun h0 ↦ hno_t₀ s h0 (by simp [s])
-    exact ((analyticAt_logDeriv (analyticOn_riemannZeta s hs1) hζs).continuousAt.comp
-      (f := fun u : ℝ ↦ (u : ℂ) + (t₀ : ℂ) * I)
-      (Complex.continuous_ofReal.add continuous_const).continuousAt).continuousWithinAt
-  obtain ⟨M_bot, hM_bot⟩ := isCompact_Icc.exists_bound_of_continuousOn hbot_cont
+  obtain ⟨C_bot, hC_bot, hBot⟩ := exists_gonek_landau_bottom_line_bound ht₀1 hno_t₀
   have hll3_pos : 0 < Real.log (Real.log 3) :=
     Real.log_pos (by
       have h : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
@@ -396,7 +453,7 @@ theorem gonek_landau_explicit_formula_of_sep :
       Real.log (Real.log 3)
   set K_close : ℝ := 2 * (1 / (2 * Real.pi) + 26)
   set K_bot : ℝ := (RiemannZeta.PairCorrelation.zeroCount 2 +
-      3 * Real.exp 1 * max M_bot 0 / (2 * Real.pi)) / Real.log (Real.log 3)
+      C_bot / (2 * Real.pi)) / Real.log (Real.log 3)
   set C_main : ℝ := C_R + (C_L + C_T) / (2 * Real.pi) + K_bot
   set C_tot : ℝ := max (max K_small K_close) C_main + 1
   refine ⟨C_tot, by positivity, fun {x T d} hx1 hT hd hsep ↦ ?_⟩
@@ -557,7 +614,7 @@ theorem gonek_landau_explicit_formula_of_sep :
     have : 1 / Real.log (3 * x) < 1 := (div_lt_one (zero_lt_one.trans hlog3x_gt1)).mpr hlog3x_gt1
     dsimp only [c]; linarith
   have hxc_le : x ^ c ≤ Real.exp 1 * x := rpow_one_add_inv_log_three_mul_le hx1
-  have hrect := gonek_rect_contour_identity hx1 ht₀1 ht₀2 (by linarith) hno_t₀ hno_T'
+  have hrect := gonek_rect_contour_identity hx1 ht₀1 (by linarith) hno_t₀ hno_T'
   set F : ℂ → ℂ := fun s ↦ logDeriv riemannZeta s * (x : ℂ) ^ s
   -- Split `zetaZerosIoc T = zetaZerosIoc T'` into `(zetaZerosIoc T' \ zetaZerosIoc t₀)` and `t₀`.
   have hsub_t₀ : RiemannZeta.PairCorrelation.zetaZerosIoc t₀ ⊆
@@ -588,29 +645,8 @@ theorem gonek_landau_explicit_formula_of_sep :
   have hR_bd := hRight hx1 hT10 ht₀1.le ht₀2.le hTT'.le hT'1.le hd hsep
   have hL_bd := hLeft hx1 hT10 ht₀1.le ht₀2.le hTT'.le hT'1.le
   have hT_bd := hTop hx1 hT10 hTT'.le hT'1.le hno_T'
-  have hbot_int_bd : ‖∫ σ in (1 - c)..c, F ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤
-      3 * Real.exp 1 * max M_bot 0 * x := by
-    have hpt : ∀ σ ∈ Set.uIoc (1 - c) c,
-        ‖F ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ Real.exp 1 * max M_bot 0 * x := by
-      intro σ hσ
-      rw [Set.uIoc_of_le (by linarith)] at hσ
-      have h1 : ‖logDeriv riemannZeta ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ max M_bot 0 := by
-        have h := hM_bot σ ⟨by linarith [hσ.1], by linarith [hσ.2]⟩
-        rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] at h
-        exact h.trans (le_max_left _ _)
-      have h2 : ‖(x : ℂ) ^ ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ Real.exp 1 * x := by
-        rw [Complex.norm_cpow_eq_rpow_re_of_pos hx_pos]
-        simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-          add_zero]
-        exact (Real.rpow_le_rpow_of_exponent_le hx1.le hσ.2).trans hxc_le
-      dsimp only [F]; rw [norm_mul]
-      calc _ ≤ max M_bot 0 * (Real.exp 1 * x) := mul_le_mul h1 h2 (norm_nonneg _) (le_max_right _ _)
-        _ = Real.exp 1 * max M_bot 0 * x := by ring
-    have h1 := intervalIntegral.norm_integral_le_of_norm_le_const hpt
-    have hlen : |c - (1 - c)| ≤ 3 := by rw [abs_of_nonneg (by linarith)]; linarith
-    calc _ ≤ Real.exp 1 * max M_bot 0 * x * |c - (1 - c)| := h1
-      _ ≤ Real.exp 1 * max M_bot 0 * x * 3 := by gcongr
-      _ = 3 * Real.exp 1 * max M_bot 0 * x := by ring
+  have hbot_int_bd : ‖∫ σ in (1 - c)..c, F ((σ : ℂ) + (t₀ : ℂ) * I)‖ ≤ C_bot * x :=
+    hBot hx1
   have h2pi_norm : ‖((2 * Real.pi : ℝ) : ℂ)⁻¹‖ = (2 * Real.pi)⁻¹ := by
     rw [norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
   have h2piI_norm : ‖(2 * (Real.pi : ℂ) * I)⁻¹‖ = (2 * Real.pi)⁻¹ := by
@@ -624,27 +660,24 @@ theorem gonek_landau_explicit_formula_of_sep :
     have h1 : ‖(2 * (Real.pi : ℂ) * I)⁻¹ * (∫ σ in (1 - c)..c, F ((σ : ℂ) + (t₀ : ℂ) * I)) +
           ∑ ρ ∈ RiemannZeta.PairCorrelation.zetaZerosIoc t₀,
             (RiemannZeta.PairCorrelation.zeroMultiplicity ρ : ℂ) * (x : ℂ) ^ ρ‖ ≤
-        (RiemannZeta.PairCorrelation.zeroCount 2 +
-          3 * Real.exp 1 * max M_bot 0 / (2 * Real.pi)) * x := by
+        (RiemannZeta.PairCorrelation.zeroCount 2 + C_bot / (2 * Real.pi)) * x := by
       calc _ ≤ ‖(2 * (Real.pi : ℂ) * I)⁻¹ * (∫ σ in (1 - c)..c, F ((σ : ℂ) + (t₀ : ℂ) * I))‖ +
             ‖∑ ρ ∈ RiemannZeta.PairCorrelation.zetaZerosIoc t₀,
               (RiemannZeta.PairCorrelation.zeroMultiplicity ρ : ℂ) * (x : ℂ) ^ ρ‖ :=
             norm_add_le _ _
-        _ ≤ (2 * Real.pi)⁻¹ * (3 * Real.exp 1 * max M_bot 0 * x) +
+        _ ≤ (2 * Real.pi)⁻¹ * (C_bot * x) +
             x * RiemannZeta.PairCorrelation.zeroCount t₀ := by
             rw [norm_mul, h2piI_norm]
             exact add_le_add (mul_le_mul_of_nonneg_left hbot_int_bd (by positivity)) (hsum_le_N t₀)
-        _ ≤ (2 * Real.pi)⁻¹ * (3 * Real.exp 1 * max M_bot 0 * x) +
+        _ ≤ (2 * Real.pi)⁻¹ * (C_bot * x) +
             x * RiemannZeta.PairCorrelation.zeroCount 2 := by
             gcongr; exact RiemannZeta.PairCorrelation.zeroCount_mono ht₀2.le
-        _ = (RiemannZeta.PairCorrelation.zeroCount 2 +
-              3 * Real.exp 1 * max M_bot 0 / (2 * Real.pi)) * x := by ring
+        _ = (RiemannZeta.PairCorrelation.zeroCount 2 + C_bot / (2 * Real.pi)) * x := by ring
     refine h1.trans ?_
     dsimp only [K_bot]
     calc _ = (RiemannZeta.PairCorrelation.zeroCount 2 +
-            3 * Real.exp 1 * max M_bot 0 / (2 * Real.pi)) * (x * 1 * 1) := by ring
-      _ ≤ (RiemannZeta.PairCorrelation.zeroCount 2 +
-            3 * Real.exp 1 * max M_bot 0 / (2 * Real.pi)) *
+            C_bot / (2 * Real.pi)) * (x * 1 * 1) := by ring
+      _ ≤ (RiemannZeta.PairCorrelation.zeroCount 2 + C_bot / (2 * Real.pi)) *
             (x * Real.log (2 * x * T) *
               (Real.log (Real.log (3 * x)) / Real.log (Real.log 3))) := by
           gcongr

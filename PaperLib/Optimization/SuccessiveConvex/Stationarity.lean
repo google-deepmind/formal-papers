@@ -47,6 +47,12 @@ and pathwise Constrained Stochastic Successive Convex/Concave Approximation (CSS
   `Optimization.isKKTStationaryOn_of_subseq_tendsto`,
   `Optimization.cssca_pathwise_subseq_stationarity`,
   `Optimization.cssca_pathwise_tendsto_of_lipschitz_oracle`.
+
+## References
+
+* Minjie Tang, Photios A. Stavrou, Marios Kountouris, *CSI-Free Low-Complexity Remote State
+  Estimation over Wireless MIMO Fading Channels using Semantic Analog Aggregation*,
+  arXiv:2501.14358 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

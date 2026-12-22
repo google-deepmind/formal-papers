@@ -64,6 +64,11 @@ non-unimodular example.
 - `MeasureTheory.witness_semidirectHaar_affine_real`: concrete `ax + b`-style semidirect product
   example on `Multiplicative ℝ ⋊[θ] Multiplicative ℝ` showing non-unimodular scaling
   `δ_{H,K}(a) = exp(-a)`.
+
+## References
+
+* Arash Ghaani Farashahi, *Banach Convolution Modules of Group Algebras on Covariant Functions
+  of Characters of Normal Subgroups*, arXiv:2103.04929 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Set Filter Function TopologicalSpace Topology CompactlySupportedContinuousMap
@@ -209,7 +214,7 @@ theorem continuous_semidirectActionModulus [ContinuousInv H] [LocallyCompactSpac
       ext h; rw [hΦ_eq h, mul_div_cancel_right₀ _ hpos_int.ne']
     rw [heq]
     exact hΦ_cont.div_const _
-  exact Continuous.subtype_mk hcoe_cont _
+  exact Continuous.nnRealMk hcoe_cont _
 
 end ActionModulus
 
@@ -262,7 +267,7 @@ private lemma continuous_fiberIntegral {K H E : Type*} [Group K] [Group H]
       (hfc.comp (SemidirectProduct.continuous_mk continuous_snd continuous_fst)).continuousOn
       fun h k _ hk ↦ ?_
     exact image_eq_zero_of_notMem_tsupport fun hmem ↦ hk ⟨⟨k, h⟩, hmem, rfl⟩
-  exact (continuous_subtype_val.comp (continuous_semidirectActionModulus θ)).smul hcont_int
+  exact (NNReal.continuous_coe.comp (continuous_semidirectActionModulus θ)).smul hcont_int
 
 private lemma integral_fiber_translate {K H E : Type*} [Group K] [Group H]
     [TopologicalSpace K] [TopologicalSpace H] [IsTopologicalGroup K] [IsTopologicalGroup H]
@@ -423,7 +428,7 @@ theorem semidirectHaar_isHaarMeasure
     have hposK : 0 < ∫ k : K, gK k ∂μK :=
       gK.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hgK_supp hgK_nn hgK_one
     have hposH : 0 < ∫ h : H, (semidirectActionModulus θ h : ℝ) * gH h ∂μH := by
-      refine ((continuous_subtype_val.comp (continuous_semidirectActionModulus θ)).mul
+      refine ((NNReal.continuous_coe.comp (continuous_semidirectActionModulus θ)).mul
         gH.continuous).integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := (1 : H))
         (hgH_supp.mul_left) (fun h ↦ mul_nonneg (NNReal.coe_nonneg _) (hgH_nn h)) ?_
       simp [hgH_one]
@@ -619,14 +624,14 @@ theorem semidirectNormalSubgroup_isClosed [TopologicalSpace K] [TopologicalSpace
 /-- Topological group isomorphism `N ≃ₜ* semidirectNormalSubgroup θ N` sending `s ↦ ⟨s, 1⟩`. -/
 @[expose] def semidirectNormalSubgroupEquiv [TopologicalSpace K] [TopologicalSpace H] :
     N ≃ₜ* semidirectNormalSubgroup θ N where
-  toFun s := ⟨⟨(s : K), 1⟩, s.2, rfl⟩
-  invFun x := ⟨(x : K ⋊[θ] H).left, x.2.1⟩
+  toFun s := ⟨⟨(s : K), 1⟩, s.property, rfl⟩
+  invFun x := ⟨(x : K ⋊[θ] H).left, x.property.1⟩
   left_inv _ := rfl
-  right_inv x := Subtype.ext (SemidirectProduct.ext rfl x.2.2.symm)
+  right_inv x := Subtype.ext (SemidirectProduct.ext rfl x.property.2.symm)
   map_mul' _ _ := Subtype.ext (SemidirectProduct.ext (by simp) (by simp))
   continuous_toFun :=
-    (SemidirectProduct.continuous_mk continuous_subtype_val continuous_const).subtype_mk _
-  continuous_invFun := (SemidirectProduct.continuous_left.comp continuous_subtype_val).subtype_mk _
+    (SemidirectProduct.continuous_mk continuous_subtypeVal continuous_const).subtype_mk _
+  continuous_invFun := (SemidirectProduct.continuous_left.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem semidirectNormalSubgroupEquiv_apply [TopologicalSpace K] [TopologicalSpace H] (s : N) :
@@ -638,7 +643,7 @@ theorem semidirectRestrictAction_continuousAction [TopologicalSpace K] [Topologi
     (hθN : ∀ (h : H) (s : N), θ h (s : K) ∈ N) [SemidirectProduct.ContinuousAction θ] :
     SemidirectProduct.ContinuousAction (semidirectRestrictAction θ N hθN) where
   continuous_apply :=
-    (continuous_fst.semidirectAction (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+    (continuous_fst.semidirectAction (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
 
 /-- The induced quotient action on `K ⧸ N` is jointly continuous whenever `θ` is jointly
 continuous. -/
@@ -914,7 +919,7 @@ theorem normalQuotientHaar_semidirectQuotientEquiv
       (φ := ⇑(semidirectNormalSubgroupEquiv θ N))
       (f := fun s : semidirectNormalSubgroup θ N ↦ f (⟨k, h⟩ * (s : K ⋊[θ] H)))
       (semidirectNormalSubgroupEquiv θ N).continuous.measurable.aemeasurable
-      (f.continuous.comp (continuous_const.mul continuous_subtype_val)).aestronglyMeasurable
+      (f.continuous.comp (continuous_const.mul continuous_subtypeVal)).aestronglyMeasurable
     rw [hmap_s]
     have hpt : ∀ s : N,
         f ((⟨k, h⟩ : K ⋊[θ] H) *

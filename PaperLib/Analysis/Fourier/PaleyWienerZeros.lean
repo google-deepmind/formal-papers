@@ -48,6 +48,11 @@ with $\mathrm{Im}\,c \ne 0$.
   `Complex.differentiable_hasExponentialTypeLE_sin_I_mul_zeros_im_arithProg`,
   `Complex.not_memLp_two_sin_I_mul`: sharpness witnesses for $\mathrm{Im}\,c \ne 0$ and for the
   $L^2(\mathbb{R})$ hypothesis.
+
+## References
+
+* Pham Viet Hai, Waleed Noor, Osmar Reis Severiano, *Cyclicity of composition operators on the
+  Paley-Wiener spaces*, arXiv:2411.01339 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -709,35 +714,35 @@ theorem summable_abs_im_div_one_add_norm_sq_of_zeros {ι : Type*} {σ : ℝ} (h�
     Complex.norm_le_exp_mul_abs_im_of_memLp hσ f.differentiable f.hasExponentialTypeLE f.memLp
   let S_pos := {i : ι // 0 < (w i).im}
   let S_neg := {i : ι // (w i).im < 0}
-  have hsum_pos : Summable (fun j : S_pos ↦ (w j.1).im / (1 + ‖w j.1‖ ^ 2)) :=
+  have hsum_pos : Summable (fun j : S_pos ↦ (w j.val).im / (1 + ‖w j.val‖ ^ 2)) :=
     summable_im_div_of_entire_exp_bound f.differentiable hf_fun_ne hbd
-      (hw_inj.comp Subtype.val_injective) (fun j ↦ j.2) (fun j ↦ hw_zero j.1)
+      (hw_inj.comp Subtype.val_injective) (fun j ↦ j.property) (fun j ↦ hw_zero j.val)
   have hneg_ne : (fun z : ℂ ↦ f (-z)) ≠ 0 := fun h0 ↦
     hf_fun_ne (funext fun z ↦ by simpa using congr_fun h0 (-z))
-  have hsum_neg : Summable (fun j : S_neg ↦ (-w j.1).im / (1 + ‖-w j.1‖ ^ 2)) :=
+  have hsum_neg : Summable (fun j : S_neg ↦ (-w j.val).im / (1 + ‖-w j.val‖ ^ 2)) :=
     summable_im_div_of_entire_exp_bound (f.differentiable.comp differentiable_neg) hneg_ne
       (fun z ↦ by simpa using hbd (-z))
       (neg_injective.comp (hw_inj.comp Subtype.val_injective))
-      (fun j ↦ by simp [j.2]) (fun j ↦ by simp [hw_zero j.1])
+      (fun j ↦ by simp [j.property]) (fun j ↦ by simp [hw_zero j.val])
   refine summable_of_sum_le (fun i ↦ div_nonneg (abs_nonneg _) (by positivity))
-    (c := (∑' j : S_pos, (w j.1).im / (1 + ‖w j.1‖ ^ 2)) +
-      ∑' j : S_neg, (-w j.1).im / (1 + ‖-w j.1‖ ^ 2)) fun u ↦ ?_
+    (c := (∑' j : S_pos, (w j.val).im / (1 + ‖w j.val‖ ^ 2)) +
+      ∑' j : S_neg, (-w j.val).im / (1 + ‖-w j.val‖ ^ 2)) fun u ↦ ?_
   classical
   have hsplit : ∑ i ∈ u, |(w i).im| / (1 + ‖w i‖ ^ 2) =
       (∑ i ∈ u with 0 < (w i).im, |(w i).im| / (1 + ‖w i‖ ^ 2)) +
       ∑ i ∈ u with ¬ 0 < (w i).im, |(w i).im| / (1 + ‖w i‖ ^ 2) :=
     (Finset.sum_filter_add_sum_filter_not u (fun i ↦ 0 < (w i).im) _).symm
   have hpos_le : (∑ i ∈ u with 0 < (w i).im, |(w i).im| / (1 + ‖w i‖ ^ 2)) ≤
-      ∑' j : S_pos, (w j.1).im / (1 + ‖w j.1‖ ^ 2) := by
+      ∑' j : S_pos, (w j.val).im / (1 + ‖w j.val‖ ^ 2) := by
     let u_pos := ({i ∈ u | 0 < (w i).im}).subtype (fun i ↦ 0 < (w i).im)
     have heq : (∑ i ∈ u with 0 < (w i).im, |(w i).im| / (1 + ‖w i‖ ^ 2)) =
-        ∑ j ∈ u_pos, (w j.1).im / (1 + ‖w j.1‖ ^ 2) := by
+        ∑ j ∈ u_pos, (w j.val).im / (1 + ‖w j.val‖ ^ 2) := by
       rw [← Finset.sum_subtype_of_mem _ fun i hi ↦ (Finset.mem_filter.mp hi).2]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [abs_of_pos j.2]
+      exact Finset.sum_congr rfl fun j _ ↦ by rw [abs_of_pos j.property]
     rw [heq]
-    exact hsum_pos.sum_le_tsum u_pos fun j _ ↦ div_nonneg j.2.le (by positivity)
+    exact hsum_pos.sum_le_tsum u_pos fun j _ ↦ div_nonneg j.property.le (by positivity)
   have hneg_le : (∑ i ∈ u with ¬ 0 < (w i).im, |(w i).im| / (1 + ‖w i‖ ^ 2)) ≤
-      ∑' j : S_neg, (-w j.1).im / (1 + ‖-w j.1‖ ^ 2) := by
+      ∑' j : S_neg, (-w j.val).im / (1 + ‖-w j.val‖ ^ 2) := by
     have hsub : (∑ i ∈ u with ¬ 0 < (w i).im, |(w i).im| / (1 + ‖w i‖ ^ 2)) =
         ∑ i ∈ u with (w i).im < 0, |(w i).im| / (1 + ‖w i‖ ^ 2) := by
       symm
@@ -749,13 +754,13 @@ theorem summable_abs_im_div_one_add_norm_sq_of_zeros {ι : Type*} {σ : ℝ} (h�
       rw [le_antisymm hle hge, abs_zero, zero_div]
     let u_neg := ({i ∈ u | (w i).im < 0}).subtype (fun i ↦ (w i).im < 0)
     have heq : (∑ i ∈ u with (w i).im < 0, |(w i).im| / (1 + ‖w i‖ ^ 2)) =
-        ∑ j ∈ u_neg, (-w j.1).im / (1 + ‖-w j.1‖ ^ 2) := by
+        ∑ j ∈ u_neg, (-w j.val).im / (1 + ‖-w j.val‖ ^ 2) := by
       rw [← Finset.sum_subtype_of_mem _ fun i hi ↦ (Finset.mem_filter.mp hi).2]
       exact Finset.sum_congr rfl fun j _ ↦ by
-        rw [abs_of_neg j.2, Complex.neg_im, norm_neg]
+        rw [abs_of_neg j.property, Complex.neg_im, norm_neg]
     rw [hsub, heq]
     exact hsum_neg.sum_le_tsum u_neg fun j _ ↦
-      div_nonneg (by simp [j.2.le]) (by positivity)
+      div_nonneg (by simp [j.property.le]) (by positivity)
   linarith
 
 /-- If `0 ≤ σ`, `f ∈ PaleyWienerSpace σ`, `c.im ≠ 0`, and `f (w₀ + n * c) = 0` for all `n : ℕ`,

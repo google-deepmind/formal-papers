@@ -73,6 +73,8 @@ All results are proved unconditionally under standard Lean axioms.
 * Elias M. Stein and Guido Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*,
   Princeton Mathematical Series **32**, Princeton University Press, 1972,
   `doi:10.1515/9781400883899`, ISBN 978-0-691-08078-9.
+* Yunyan Yang, *Adams type inequalities and related elliptic partial differential equations in
+  dimension four*, arXiv:1105.1528 (2011) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -219,7 +221,8 @@ private lemma lintegral_decreasingRearrangement_le_iSup_setLIntegral_of_measurab
       ← lintegral_add_fun (μ.restrict S) (fun x ↦ f x - c) (fun _ ↦ c)
         (hf.sub measurable_const).aemeasurable]
     exact setLIntegral_congr_fun hSm fun x (hx : c < f x) ↦ (tsub_add_cancel_of_le hx.le).symm
-  rw [lintegral_decreasingRearrangement_eq_lintegral_sub μ hf.aemeasurable t]
+  rw [← integratedDecreasingRearrangement_apply,
+    integratedDecreasingRearrangement_eq_lintegral_sub μ hf.aemeasurable t]
   -- Step 3: Split into attained level c vs unattained infinite-tail level c
   by_cases h_attain : c = 0 ∨ ∃ b < c, μ {x | b < f x} ≠ ∞
   · have hμ_ge : ENNReal.ofReal t ≤ μ {x | c ≤ f x} := by
@@ -267,30 +270,30 @@ private lemma lintegral_decreasingRearrangement_le_iSup_setLIntegral_of_measurab
     obtain ⟨hc0_ne, h_inf⟩ := h_attain
     have : Nonempty {b : ℝ≥0∞ // b < c} := ⟨⟨0, pos_iff_ne_zero.2 hc0_ne⟩⟩
     have h_sup_c : (ENNReal.ofReal t - μ S) * c ≤
-        ⨆ p : {b : ℝ≥0∞ // b < c}, (ENNReal.ofReal t - μ S) * p.1 := by
-      have h_eq_sup : c = ⨆ p : {b : ℝ≥0∞ // b < c}, p.1 := by
-        refine le_antisymm (le_of_forall_lt fun d hdc ↦ ?_) (iSup_le fun p ↦ p.2.le)
+        ⨆ p : {b : ℝ≥0∞ // b < c}, (ENNReal.ofReal t - μ S) * p.val := by
+      have h_eq_sup : c = ⨆ p : {b : ℝ≥0∞ // b < c}, p.val := by
+        refine le_antisymm (le_of_forall_lt fun d hdc ↦ ?_) (iSup_le fun p ↦ p.property.le)
         obtain ⟨b, hdb, hbc⟩ := exists_between hdc
-        exact lt_of_lt_of_le hdb (le_iSup (fun p : {b : ℝ≥0∞ // b < c} ↦ p.1) ⟨b, hbc⟩)
+        exact lt_of_lt_of_le hdb (le_iSup (fun p : {b : ℝ≥0∞ // b < c} ↦ p.val) ⟨b, hbc⟩)
       conv_lhs => rw [h_eq_sup, ENNReal.mul_iSup]
     calc
       ∫⁻ x, (f x - c) ∂μ + ENNReal.ofReal t * c
         = ∫⁻ x, (f x - c) ∂μ + μ S * c + (ENNReal.ofReal t - μ S) * c := by
             rw [add_assoc, ← add_mul, add_tsub_cancel_of_le hμS]
       _ ≤ ∫⁻ x, (f x - c) ∂μ + μ S * c +
-            ⨆ p : {b : ℝ≥0∞ // b < c}, (ENNReal.ofReal t - μ S) * p.1 :=
+            ⨆ p : {b : ℝ≥0∞ // b < c}, (ENNReal.ofReal t - μ S) * p.val :=
             add_le_add_right h_sup_c _
       _ = ⨆ p : {b : ℝ≥0∞ // b < c},
-            (∫⁻ x, (f x - c) ∂μ + μ S * c + (ENNReal.ofReal t - μ S) * p.1) :=
+            (∫⁻ x, (f x - c) ∂μ + μ S * c + (ENNReal.ofReal t - μ S) * p.val) :=
             ENNReal.add_iSup _
       _ ≤ R := by
             refine iSup_le fun p ↦ ?_
-            set E := {x | p.1 < f x} \ S
+            set E := {x | p.val < f x} \ S
             have hμE : μ E = ∞ := by
-              have h_un : {x | p.1 < f x} ⊆ S ∪ E := fun x hx ↦
+              have h_un : {x | p.val < f x} ⊆ S ∪ E := fun x hx ↦
                 if hxS : x ∈ S then Or.inl hxS else Or.inr ⟨hx, hxS⟩
               have h_le : ∞ ≤ μ S + μ E := by
-                rw [← h_inf p.1 p.2]
+                rw [← h_inf p.val p.property]
                 exact (measure_mono h_un).trans (measure_union_le S E)
               by_contra hE_top
               exact absurd (top_le_iff.1 h_le) (ENNReal.add_ne_top.2 ⟨hμS_top, hE_top⟩)
@@ -301,9 +304,9 @@ private lemma lintegral_decreasingRearrangement_le_iSup_setLIntegral_of_measurab
             have hμA : μ A = ENNReal.ofReal t := by
               rw [measure_union hdisj hBm, hBμ, add_tsub_cancel_of_le hμS]
             calc
-              ∫⁻ x, (f x - c) ∂μ + μ S * c + (ENNReal.ofReal t - μ S) * p.1
-                = ∫⁻ x in S, f x ∂μ + ∫⁻ _ in B, p.1 ∂μ := by
-                    rw [h_int_S, setLIntegral_const, hBμ, mul_comm p.1]
+              ∫⁻ x, (f x - c) ∂μ + μ S * c + (ENNReal.ofReal t - μ S) * p.val
+                = ∫⁻ x in S, f x ∂μ + ∫⁻ _ in B, p.val ∂μ := by
+                    rw [h_int_S, setLIntegral_const, hBμ, mul_comm p.val]
               _ ≤ ∫⁻ x in S, f x ∂μ + ∫⁻ x in B, f x ∂μ :=
                     add_le_add_right (setLIntegral_mono' hBm fun x hx ↦ (hBsub hx).1.le) _
               _ = ∫⁻ x in A, f x ∂μ := (lintegral_union hBm hdisj).symm
@@ -512,12 +515,12 @@ private lemma setLIntegral_convolution_le_of_measurable
   -- Step 3: Recombine the four bounds using ∫⁻ (f - f*(t)) + t * f*(t) = t * f**(t)
   have hf_sub_id : ∫⁻ z, u z ∂μ + ENNReal.ofReal t * a =
       ENNReal.ofReal t * μ.maximalRearrangement f t := by
-    rw [ofReal_mul_maximalRearrangement,
-      lintegral_decreasingRearrangement_eq_lintegral_sub μ hf.aemeasurable t]
+    rw [ofReal_mul_maximalRearrangement, ← integratedDecreasingRearrangement_apply,
+      integratedDecreasingRearrangement_eq_lintegral_sub μ hf.aemeasurable t]
   have hg_sub_id : ∫⁻ y, v y ∂μ + ENNReal.ofReal t * b =
       ENNReal.ofReal t * μ.maximalRearrangement g t := by
-    rw [ofReal_mul_maximalRearrangement,
-      lintegral_decreasingRearrangement_eq_lintegral_sub μ hg.aemeasurable t]
+    rw [ofReal_mul_maximalRearrangement, ← integratedDecreasingRearrangement_apply,
+      integratedDecreasingRearrangement_eq_lintegral_sub μ hg.aemeasurable t]
   rw [h_split_int]
   calc
     ((∫⁻ x in A, ∫⁻ y, u (x - y) * v y ∂μ ∂μ) +

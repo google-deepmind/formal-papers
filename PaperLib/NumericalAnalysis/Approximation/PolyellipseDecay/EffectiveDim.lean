@@ -43,6 +43,11 @@ operator-trace corollaries and concrete witnesses:
 * `MeasureTheory.exists_polyellipse_decay_unitSquare_witness`
 * `Complex.not_differentiableOn_inv_sub_two_bernsteinEllipse`
 * `Real.not_summable_harmonic_ridge_and_not_log_pow`
+
+## References
+
+* Jiale Linghu, Yangshuai Wang, *Residual-Christoffel Sampling for Random Feature Collocation of
+  Linear PDEs*, arXiv:2607.13382 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -170,7 +175,7 @@ theorem tsum_div_add_le_log_pow_of_exp_decay {d : ℕ} (hd : 1 ≤ d) {C₁ c₁
           have hC₁_div : C₁ / ℓ = Real.exp R := (Real.exp_log (div_pos hC₁ hℓ0)).symm
           have hexp_split : Real.exp (-c₁ * (K + 1 + m : ℝ)) =
               Real.exp (-c₁ * ((K : ℝ) + 1)) * (Real.exp (-c₁)) ^ m := by
-            rw [← Real.exp_nat_mul, ← Real.exp_add]
+            rw [← exp_natCast_mul, ← Real.exp_add]
             congr 1
             ring
           calc f j ≤ τ j / ℓ := div_le_div_of_nonneg_left (hτ j).1 hℓ0 (by linarith [(hτ j).1])

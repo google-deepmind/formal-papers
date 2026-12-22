@@ -140,7 +140,7 @@ theorem matrixCoeff_tensorPow_zero (π : ContRepresentation 𝕜 G V) (hπ : Con
     (a b : TensorPow 𝕜 V 0) :
     matrixCoeff (tensorPow π 0) (continuous_tensorPow hπ 0) a b = ⟪a, b⟫_𝕜 • (1 : C(G, 𝕜)) := by
   ext g
-  rw [matrixCoeff_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply, smul_eq_mul, mul_one,
+  rw [matrixCoeff_apply, smul_apply, one_apply, smul_eq_mul, mul_one,
     show tensorPow π 0 g a = a from
       trivial_apply (R := 𝕜) (G := G) (V := EuclideanSpace 𝕜 (ULift.{v} (Fin 1))) g a]
 
@@ -228,8 +228,8 @@ theorem character_mixedTensorPow_apply [FiniteDimensional 𝕜 V] (e : Orthonorm
     (π : ContRepresentation 𝕜 G V) (hπ : Continuous π) (p q : ℕ) (g : G) :
     character (mixedTensorPow e π p q) (continuous_mixedTensorPow e hπ p q) g =
       character π hπ g ^ p * ((starRingEnd 𝕜) (character π hπ g)) ^ q := by
-  rw [character_mixedTensorPow, ContinuousMap.mul_apply, ContinuousMap.pow_apply,
-    ContinuousMap.pow_apply, ContinuousMap.star_apply, RCLike.star_def]
+  rw [character_mixedTensorPow, mul_apply, pow_apply,
+    pow_apply, ContinuousMap.star_apply, RCLike.star_def]
 
 end MixedTensorPowers
 

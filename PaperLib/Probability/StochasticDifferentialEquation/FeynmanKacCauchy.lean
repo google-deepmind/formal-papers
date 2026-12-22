@@ -40,6 +40,11 @@ Springer (1991, Chapter 5, Theorem 5.7.6 and Corollary 5.7.8).
 
 ## Formalization notes
 None.
+
+## References
+
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +193,8 @@ private lemma brownianIntegrable_of_lipschitz_sde {d : ℕ}
     rw [Real.dist_eq, dist_eq_norm]; exact hf x₁ x₂).continuous.comp_stronglyMeasurable
     hξ.isStronglyPredictable
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc T, ← nnvolume_def, ← timeMeasure_eq_nnvolume_restrict]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def,
+    ← timeMeasure_eq_nnvolume_restrict]
   have : IsFiniteMeasure (timeMeasure T) := ⟨by rw [timeMeasure_univ]; exact ENNReal.coe_lt_top⟩
   have hm : AEStronglyMeasurable (fun p : ℝ≥0 × Ω ↦ f (ξ p.1 p.2)) ((timeMeasure T).prod P) :=
     (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
@@ -411,7 +417,7 @@ private lemma isSpaceTimeC12_comp_time {N : ℕ} {T : ℝ} {u : ℝ → Euc(N) �
       funext fun p ↦ hfd2_eq (θ (t - p.1)) ⟨(hθ_mem _).1, (hθ_mem _).2.le⟩ p.2]
     refine continuous_finsetSum Finset.univ fun i _ ↦ ?_
     let S : (Euc(N) →L[ℝ] ℝ) →L[ℝ] (Euc(N) →L[ℝ] Euc(N) →L[ℝ] ℝ) :=
-      (ContinuousLinearMap.smulRightL ℝ (Euc(N)) (Euc(N) →L[ℝ] ℝ)).flip
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Euc(N)) (Euc(N) →L[ℝ] ℝ)).flip
         (EuclideanSpace.proj i : Euc(N) →L[ℝ] ℝ)
     exact S.continuous.comp (continuous_finsetSum Finset.univ fun j _ ↦
       (hpull (hu_dx2_cont j i)).smul continuous_const)
@@ -472,7 +478,7 @@ private lemma clean_sde_solution_Iic
       (hB'.coord_isFilteredPreBrownianReal k).localItoIntegral (fun r ω' ↦ σ (Z' r ω') i k) ≡ᵐ[P]
         (hB.coord_isFilteredPreBrownianReal k).itoIntegral (fun r ω' ↦ σ (Z r ω') i k) :=
     ((hB'.coord_isFilteredPreBrownianReal k).localItoIntegral_congr_indist (hB_cont k) (hσ_loc i k)
-      (locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P)
+      (locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
         (hσ_orig_loc i k)).isStronglyPredictable
       (fun _ ↦ hZ'_eq.mono fun ω hω ↦ .of_forall fun s ↦ by rw [hω s])).trans
       (((hB.coord_isFilteredPreBrownianReal k).localItoIntegral_ambientNullAugmentation_indist
@@ -588,7 +594,7 @@ private lemma feynman_kac_ball_exit_stop_eq
   have hH_R_bi (k : κ) : BrownianIntegrable ℱ' P (H_R k) := by
     have hH_R_loc : LocallyBrownianIntegrable ℱ' P (H_R k) := (hH_loc k).ite_le hτ
     refine ⟨hH_R_loc.isStronglyPredictable, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     have hK_ball : IsCompact (Metric.closedBall (0 : Euc(N)) R) :=
       let : ProperSpace (Euc(N)) := FiniteDimensional.proper ℝ (Euc(N)); isCompact_closedBall 0 R
     have hcomp_grad (i : Fin N) : ∃ G_i : ℝ, 0 ≤ G_i ∧

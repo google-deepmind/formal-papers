@@ -723,7 +723,7 @@ theorem map_countingJumpTime_eq_of_history_intensity
   have hfin_eq (I : Finset ℕ) : μ₁.map I.restrict = μ₂.map I.restrict := by
     let N := I.sup id + 1
     let projI : (Fin N → ℝ≥0∞) → (∀ i : I, ℝ≥0∞) :=
-      fun v i ↦ v ⟨i.1, Nat.lt_succ_of_le (I.le_sup (f := id) i.2)⟩
+      fun v i ↦ v ⟨i.val, Nat.lt_succ_of_le (I.le_sup (f := id) i.property)⟩
     have hprojI : Measurable projI := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
     have hc₁ : I.restrict ∘ (fun ω k ↦ countingJumpTime (M₁ ω) k) =
         projI ∘ (fun ω (j : Fin N) ↦ countingJumpTime (M₁ ω) j) := rfl
@@ -1407,7 +1407,7 @@ theorem exists_same_intensity_different_law_without_orderliness :
           simp only [X, H₂, Pi.smul_apply, smul_eq_mul, compensatedCount_apply,
             integratedIntensity_apply, setIntegral_const, smul_eq_mul, Real.volume_real_Ioc, hadd]
           ring
-      refine ⟨hcomp_adap, fun s t hst ↦ ?_⟩
+      refine ⟨hcomp_adap, fun {s t} hst ↦ ?_⟩
       exact (condExp_congr_ae (hae t)).trans ((hmartX.condExp_ae_eq hst).trans (hae s).symm)
   have hne : P₁.map (fun ω ↦ (M₁ ω).restrict (Ioi 0)) ≠
       P₂.map (fun ω ↦ (M₂ ω).restrict (Ioi 0)) := by

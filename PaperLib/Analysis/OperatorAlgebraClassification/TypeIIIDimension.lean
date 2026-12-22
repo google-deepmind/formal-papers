@@ -340,12 +340,12 @@ lemma exists_dyadicCount_pos [SeparableSpace H] {M : VonNeumannAlgebra H}
     intro hinf
     have : Countable S := hS_count.to_subtype
     let fS : ℕ ≃ S := Classical.choice nonempty_equiv_of_countable
-    let r : ℕ → M := fun n ↦ (fS n).1
-    have hr : ∀ n, IsStarProjection (r n) := fun n ↦ (hS.1 (fS n).1 (fS n).2).1
+    let r : ℕ → M := fun n ↦ (fS n).val
+    have hr : ∀ n, IsStarProjection (r n) := fun n ↦ (hS.1 (fS n).val (fS n).property).1
     have hr_orth : ∀ i j, i ≠ j → r i * r j = 0 := fun i j hij ↦
-      hS.2 (fS i).2 (fS j).2 (Subtype.coe_ne_coe.mpr (fS.injective.ne hij))
+      hS.2 (fS i).property (fS j).property (Subtype.coe_ne_coe.mpr (fS.injective.ne hij))
     have hr_eq : ∀ n, StarProjection.MurrayVonNeumannEquiv q (r n) :=
-      fun n ↦ (hS.1 (fS n).1 (fS n).2).2
+      fun n ↦ (hS.1 (fS n).val (fS n).property).2
     let rEven : ℕ → M := fun n ↦ r (2 * n)
     have hrEven : ∀ n, IsStarProjection (rEven n) := fun n ↦ hr (2 * n)
     have hrEven_orth : ∀ i j, i ≠ j → rEven i * rEven j = 0 :=
@@ -370,7 +370,7 @@ lemma exists_dyadicCount_pos [SeparableSpace H] {M : VonNeumannAlgebra H}
       calc r 1 = r 1 * P := hr1_le_P.mul_eq.symm
         _ = r 1 * PEven := by rw [hPEven_eq_P]
         _ = 0 := hr1_orth_PEven
-    exact hS_ne (r 1) (fS 1).2 hr1_eq0
+    exact hS_ne (r 1) (fS 1).property hr1_eq0
   have : Finite S := not_infinite_iff_finite.mp hnot_inf
   classical
   have : Fintype S := Fintype.ofFinite S
@@ -395,16 +395,16 @@ lemma exists_dyadicCount_pos [SeparableSpace H] {M : VonNeumannAlgebra H}
     have hmem : snew ∈ S :=
       hSmax.eq_of_le hins (Set.subset_insert snew S) ▸ Set.mem_insert snew S
     exact hS_ne snew hmem (hsnewR.mul_eq.symm.trans (horthR snew hmem))
-  let Pfin : M := ∑ x : S, x.1
-  have hPfin : IsStarProjection Pfin := isStarProjection_finset_sum Finset.univ (fun x : S ↦ x.1)
-    (fun x _ ↦ (hS.1 x.1 x.2).1)
-    (fun x _ y _ hxy ↦ hS.2 x.2 y.2 (Subtype.coe_ne_coe.mpr hxy))
+  let Pfin : M := ∑ x : S, x.val
+  have hPfin : IsStarProjection Pfin := isStarProjection_finset_sum Finset.univ (fun x : S ↦ x.val)
+    (fun x _ ↦ (hS.1 x.val x.property).1)
+    (fun x _ y _ hxy ↦ hS.2 x.property y.property (Subtype.coe_ne_coe.mpr hxy))
   let R : M := 1 - Pfin
   have hR : IsStarProjection R := hPfin.one_sub
   have hR_orth : ∀ s ∈ S, s * R = 0 := fun s hs ↦ by
     have hsle : StarProjection.ProjLe s Pfin :=
-      projLe_finset_sum (p := fun x : S ↦ x.1) (fun x _ ↦ (hS.1 x.1 x.2).1)
-        (fun x _ y _ hxy ↦ hS.2 x.2 y.2 (Subtype.coe_ne_coe.mpr hxy))
+      projLe_finset_sum (p := fun x : S ↦ x.val) (fun x _ ↦ (hS.1 x.val x.property).1)
+        (fun x _ y _ hxy ↦ hS.2 x.property y.property (Subtype.coe_ne_coe.mpr hxy))
         (Finset.mem_univ (⟨s, hs⟩ : S))
     rw [mul_sub, mul_one, hsle.mul_eq, sub_self]
   have hR_sub : StarProjection.MurrayVonNeumannSubequiv R q :=
@@ -426,30 +426,30 @@ lemma exists_dyadicCount_pos [SeparableSpace H] {M : VonNeumannAlgebra H}
     rw [dyadicSum_def]
     rw [Finset.sum_eq_single ⟨0, pow_pos (by decide) (n + 1)⟩]
     · simp
-    · intro j _ hj; simp [show ¬ j.1 < 1 from fun h ↦ hj (Fin.ext (by dsimp; omega))]
+    · intro j _ hj; simp [show ¬ j.val < 1 from fun h ↦ hj (Fin.ext (by dsimp; omega))]
     · intro h; exact absurd (Finset.mem_univ _) h
   rw [he0_eq_sum] at hq_sub_e0
   let φ := (Fintype.equivFin S).symm
   let f : Fin (n + 1) → M := fun j ↦
-    if hj : j.1 < n then (φ ⟨j.1, hj⟩).1 else R
+    if hj : j.val < n then (φ ⟨j.val, hj⟩).val else R
   have hf_proj : ∀ j, IsStarProjection (f j) := fun j ↦ by
     dsimp [f]; split_ifs with hj
-    · exact (hS.1 _ (φ ⟨j.1, hj⟩).2).1
+    · exact (hS.1 _ (φ ⟨j.val, hj⟩).property).1
     · exact hR
   have hf_orth : ∀ i j, i ≠ j → f i * f j = 0 := fun i j hij ↦ by
     dsimp [f]
-    by_cases hi : i.1 < n <;> by_cases hj : j.1 < n <;> simp only [hi, hj, ↓reduceDIte]
-    · exact hS.2 (φ ⟨i.1, hi⟩).2 (φ ⟨j.1, hj⟩).2
+    by_cases hi : i.val < n <;> by_cases hj : j.val < n <;> simp only [hi, hj, ↓reduceDIte]
+    · exact hS.2 (φ ⟨i.val, hi⟩).property (φ ⟨j.val, hj⟩).property
         (Subtype.coe_ne_coe.mpr (φ.injective.ne (fun h ↦ hij (Fin.ext (by
           have := congrArg (Fin.val (n := n)) h; dsimp at this; exact this)))))
-    · exact hR_orth _ (φ ⟨i.1, hi⟩).2
+    · exact hR_orth _ (φ ⟨i.val, hi⟩).property
     · exact StarProjection.mul_eq_zero_symm_of_isStarProjection
-        (hS.1 _ (φ ⟨j.1, hj⟩).2).1 hR (hR_orth _ (φ ⟨j.1, hj⟩).2)
+        (hS.1 _ (φ ⟨j.val, hj⟩).property).1 hR (hR_orth _ (φ ⟨j.val, hj⟩).property)
     · exact False.elim (hij (Fin.ext (by omega)))
   have hf_sum : ∑ j : Fin (n + 1), f j = 1 := by
     rw [Fin.sum_univ_castSucc]
     have hfront : ∑ i : Fin n, f i.castSucc = Pfin := by
-      have h1 : ∀ i : Fin n, f i.castSucc = (φ i).1 := fun i ↦ by
+      have h1 : ∀ i : Fin n, f i.castSucc = (φ i).val := fun i ↦ by
         dsimp [f]; simp [i.isLt]
       simp_rw [h1]
       dsimp [Pfin]
@@ -462,18 +462,18 @@ lemma exists_dyadicCount_pos [SeparableSpace H] {M : VonNeumannAlgebra H}
     exact add_sub_cancel Pfin 1
   have hf_sub : ∀ j : Fin (n + 1),
       StarProjection.MurrayVonNeumannSubequiv (f j)
-        (e (n + 1) ⟨j.1, lt_trans j.isLt hpow_gt⟩) := fun j ↦ by
+        (e (n + 1) ⟨j.val, lt_trans j.isLt hpow_gt⟩) := fun j ↦ by
     have hj_e : StarProjection.MurrayVonNeumannSubequiv q
-        (e (n + 1) ⟨j.1, lt_trans j.isLt hpow_gt⟩) :=
+        (e (n + 1) ⟨j.val, lt_trans j.isLt hpow_gt⟩) :=
       hq_sub_e0.trans hq (he_proj (n + 1) _)
         ((he_equiv (n + 1) ⟨0, pow_pos (by decide) (n + 1)⟩
-          ⟨j.1, lt_trans j.isLt hpow_gt⟩).murrayVonNeumannSubequiv (he_proj (n + 1) _))
+          ⟨j.val, lt_trans j.isLt hpow_gt⟩).murrayVonNeumannSubequiv (he_proj (n + 1) _))
     dsimp [f]; split_ifs with hj
-    · exact ((hS.1 _ (φ ⟨j.1, hj⟩).2).2.symm.murrayVonNeumannSubequiv hq).trans
-        (hS.1 _ (φ ⟨j.1, hj⟩).2).1 hq hj_e
+    · exact ((hS.1 _ (φ ⟨j.val, hj⟩).property).2.symm.murrayVonNeumannSubequiv hq).trans
+        (hS.1 _ (φ ⟨j.val, hj⟩).property).1 hq hj_e
     · exact hR_sub.trans hR hq hj_e
   have hsum_sub : StarProjection.MurrayVonNeumannSubequiv (1 : M)
-      (∑ j : Fin (n + 1), e (n + 1) ⟨j.1, lt_trans j.isLt hpow_gt⟩) := by
+      (∑ j : Fin (n + 1), e (n + 1) ⟨j.val, lt_trans j.isLt hpow_gt⟩) := by
     rw [← hf_sum]
     refine murrayVonNeumannSubequiv_finset_sum Finset.univ
       (fun j _ ↦ hf_proj j) (fun j _ ↦ he_proj (n + 1) _)
@@ -481,19 +481,19 @@ lemma exists_dyadicCount_pos [SeparableSpace H] {M : VonNeumannAlgebra H}
       (fun i _ j _ hij ↦ he_orth (n + 1) _ _ (fun h ↦ hij (Fin.ext (by
         have := congrArg (Fin.val (n := 2 ^ (n + 1))) h; dsimp at this; exact this))))
       (fun j _ ↦ hf_sub j)
-  have hsum_eq : ∑ j : Fin (n + 1), e (n + 1) ⟨j.1, lt_trans j.isLt hpow_gt⟩ =
+  have hsum_eq : ∑ j : Fin (n + 1), e (n + 1) ⟨j.val, lt_trans j.isLt hpow_gt⟩ =
       dyadicSum e (n + 1) (n + 1) := by
     rw [dyadicSum_def]
-    have hsplit : (∑ i : Fin (2 ^ (n + 1)), if i.1 < n + 1 then e (n + 1) i else 0) =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin (2 ^ (n + 1)) ↦ i.1 < n + 1),
+    have hsplit : (∑ i : Fin (2 ^ (n + 1)), if i.val < n + 1 then e (n + 1) i else 0) =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin (2 ^ (n + 1)) ↦ i.val < n + 1),
           e (n + 1) i := by
       rw [Finset.sum_filter]
     rw [hsplit]
-    refine Finset.sum_bij (fun j _ ↦ ⟨j.1, lt_trans j.isLt hpow_gt⟩)
+    refine Finset.sum_bij (fun j _ ↦ ⟨j.val, lt_trans j.isLt hpow_gt⟩)
       (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
       (fun j₁ _ j₂ _ h ↦ Fin.ext (by
         have := congrArg (Fin.val (n := 2 ^ (n + 1))) h; dsimp at this; exact this))
-      (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hsum_eq] at hsum_sub
   rw [← dyadicSum_full he_sum (n + 1) le_rfl] at hsum_sub
@@ -850,7 +850,7 @@ private lemma pullback_tracial_of_starAlgEquiv {H₁ H₂ : Type*}
     [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
     {M₁ : VonNeumannAlgebra H₁} {M₂ : VonNeumannAlgebra H₂}
     (U : H₂ ≃ₗᵢ[ℂ] H₁) (e : M₁ ≃⋆ₐ[ℂ] M₂)
-    (hconj : ∀ (y : M₁) (u : H₂), (e y).1 u = U.symm (y.1 (U u)))
+    (hconj : ∀ (y : M₁) (u : H₂), (e y).val u = U.symm (y.val (U u)))
     (τ₂ : M₂ →ₚ[ℂ] ℂ) (hτ₂_tr : τ₂.IsTracialState) (hτ₂_fa : τ₂.IsFaithful)
     (hτ₂_app : ∀ ε : ℝ, 0 < ε → ∃ (N : ℕ) (η : Fin N → H₂),
       ∀ x : M₂,
@@ -880,17 +880,17 @@ private lemma pullback_tracial_of_starAlgEquiv {H₁ H₂ : Type*}
     fun ε hε ↦ by
       obtain ⟨n, η, happrox⟩ := hτ₂_app ε hε
       refine ⟨n, fun i ↦ U (η i), fun i ↦ U (η i), fun y ↦ ?_⟩
-      have hsum : ∑ i : Fin n, ⟪U (η i), y.1 (U (η i))⟫_ℂ =
-          ∑ i : Fin n, ⟪η i, (e y).1 (η i)⟫_ℂ := by
+      have hsum : ∑ i : Fin n, ⟪U (η i), y.val (U (η i))⟫_ℂ =
+          ∑ i : Fin n, ⟪η i, (e y).val (η i)⟫_ℂ := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [hconj y (η i), ← U.inner_map_map (η i) (U.symm (y.1 (U (η i)))),
+        rw [hconj y (η i), ← U.inner_map_map (η i) (U.symm (y.val (U (η i)))),
           U.apply_symm_apply]
       have hnorm : ‖e y‖ ≤ ‖y‖ := by
         refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg y) fun u ↦ ?_
-        change ‖(e y).1 u‖ ≤ ‖y.1‖ * ‖u‖
+        change ‖(e y).val u‖ ≤ ‖y.val‖ * ‖u‖
         rw [hconj y u, U.symm.norm_map]
-        exact (ContinuousLinearMap.le_opNorm y.1 (U u)).trans_eq (by rw [U.norm_map])
-      change ‖τ₂ (eHom y) - ∑ i : Fin n, ⟪U (η i), y.1 (U (η i))⟫_ℂ‖ ≤
+        exact (ContinuousLinearMap.le_opNorm y.val (U u)).trans_eq (by rw [U.norm_map])
+      change ‖τ₂ (eHom y) - ∑ i : Fin n, ⟪U (η i), y.val (U (η i))⟫_ℂ‖ ≤
         ε * ‖y‖
       rw [hsum]
       exact (happrox (e y)).trans (mul_le_mul_of_nonneg_left hnorm hε.le)⟩
@@ -928,7 +928,7 @@ theorem not_isFiniteProjection_of_noTracialCorner [SeparableSpace H]
   obtain ⟨τ₁, hτ₁⟩ := pullback_tracial_of_starAlgEquiv U
     (cornerVonNeumannAlgebraOneStarAlgEquiv M)
     (fun y u ↦ by
-      change liftCornerOp 1 y.1 u = (y.1 (U u) : H)
+      change liftCornerOp 1 y.val u = (y.val (U u) : H)
       rw [liftCornerOp_apply, hU u])
     τ hτ_tr hτ_fa hτ_app
   exact hnt (1 : M) (.one M) hPC.one_ne_zero τ₁ hτ₁
@@ -938,17 +938,17 @@ theorem not_isFiniteProjection_of_ne_zero_noTracialCorner [SeparableSpace H]
     (hnt : NoTracialCorner M) {p : M} (hp : IsStarProjection p) (hp0 : p ≠ 0) :
     ¬ StarProjection.IsFiniteProjection p := by
   intro hpfin
-  have _ : SeparableSpace (cornerSubspace p.1) := separableSpace_cornerSubspace p.1
-  have _ : Nontrivial (cornerSubspace p.1) := by
-    have hex : ∃ x : H, p.1 x ≠ 0 := by
+  have _ : SeparableSpace (cornerSubspace p.val) := separableSpace_cornerSubspace p.val
+  have _ : Nontrivial (cornerSubspace p.val) := by
+    have hex : ∃ x : H, p.val x ≠ 0 := by
       by_contra h; push Not at h
       exact hp0 (Subtype.ext (ContinuousLinearMap.ext h))
     obtain ⟨x, hx⟩ := hex
-    have hmem : p.1 x ∈ cornerSubspace p.1 := mem_cornerSubspace_iff.mpr <| by
-      have hid : p.1 * p.1 = p.1 := (isStarProjection_coe hp).isIdempotentElem.eq
-      calc p.1 (p.1 x) = (p.1 * p.1) x := (mul_apply_eq_comp p.1 p.1 x).symm
-        _ = p.1 x := by rw [hid]
-    exact ⟨⟨⟨p.1 x, hmem⟩, 0, fun h0 ↦ hx (congrArg Subtype.val h0)⟩⟩
+    have hmem : p.val x ∈ cornerSubspace p.val := mem_cornerSubspace_iff.mpr <| by
+      have hid : p.val * p.val = p.val := (isStarProjection_coe hp).isIdempotentElem.eq
+      calc p.val (p.val x) = (p.val * p.val) x := (mul_apply_eq_comp p.val p.val x).symm
+        _ = p.val x := by rw [hid]
+    exact ⟨⟨⟨p.val x, hmem⟩, 0, fun h0 ↦ hx (congrArg Subtype.val h0)⟩⟩
   have hPC_p := isProjectionCentral_cornerVonNeumannAlgebra hPC hp hp0
   have hnt_p := noTracialCorner_corner hnt hp
   have hfin_p := isFiniteProjection_one_corner hp hpfin

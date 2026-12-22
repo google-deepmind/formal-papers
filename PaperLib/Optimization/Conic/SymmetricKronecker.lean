@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 public import PaperLib.Optimization.Conic.SymmFrobenius
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
@@ -28,12 +29,12 @@ point methods on symmetric cones and variable-metric conic optimization:
    orthonormal eigenbasis of a symmetric matrix `W` induces an orthonormal eigenbasis
    `Matrix.svecBasis w` diagonalizing `W ⊗_s W` (eigenvalues `λ i * λ j`, `i ≤ j`) and
    `1 + W ⊗_s W` (eigenvalues `1 + λ i * λ j`).
-3. **Rank-one square roots and block Schur inversion**:
+3. **Rank-one square roots**:
    the closed-form symmetric positive-definite square root
    `Matrix.rankOneSqrt u α = 1 + (√(1 + α) - 1) • vecMulVec u u` of `1 + α • vecMulVec u u` for
-   unit `u` and `α > -1` (plus the unnormalized contraction variant `Matrix.rankOneSubSqrt`), and
-   `Matrix.inv_fromBlocks₁₁_eq` / `Matrix.inv_fromBlocks₂₂_eq` for nonsingular block matrices via
-   Schur complements.
+   unit `u` and `α > -1` (plus the unnormalized contraction variant `Matrix.rankOneSubSqrt`).
+   (Block Schur-complement inversion `Matrix.inv_fromBlocks₁₁_eq` / `Matrix.inv_fromBlocks₂₂_eq`
+   is re-exported from `TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic`.)
 4. **Box constraints and Fenchel conjugates (`Set.boxSet`, `Set.boxConjugate`)**:
    coordinate boxes `[l, u]`, their convexity, support function / Fenchel conjugate
    `∑ i, max (l i * y i) (u i * y i)` with exact `sSup` attainment by the coordinatewise selector
@@ -54,8 +55,7 @@ point methods on symmetric cones and variable-metric conic optimization:
 - `Matrix.svecBasis`, `Matrix.orthonormal_svecBasis`, `Matrix.symmKronecker_mulVec_svecBasis`,
   `Matrix.one_add_symmKronecker_mulVec_svecBasis`, `Matrix.svecOrthonormalBasis`.
 - `Matrix.rankOneSqrt`, `Matrix.isSymm_rankOneSqrt`, `Matrix.sq_rankOneSqrt`,
-  `Matrix.posDef_rankOneSqrt`, `Matrix.rankOneSubSqrt`, `Matrix.inv_fromBlocks₁₁_eq`,
-  `Matrix.inv_fromBlocks₂₂_eq`.
+  `Matrix.posDef_rankOneSqrt`, `Matrix.rankOneSubSqrt`.
 - `Set.boxSet`, `Set.convex_boxSet`, `Set.boxConjugate`, `Set.boxSupportArgmax`,
   `Set.dotProduct_le_boxConjugate`, `Set.boxConjugate_eq_sSup`,
   `Set.dotProduct_eq_boxConjugate_iff`.
@@ -76,7 +76,7 @@ theorem card_upperTriIdx (n : ℕ) : Fintype.card (UpperTriIdx n) = n * (n + 1) 
       (Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 ≤ p.2)).card :=
     Fintype.card_subtype _
   have h2 : (Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 ≤ p.2)).card =
-      ∑ j : Fin n, (j.1 + 1) := by
+      ∑ j : Fin n, (j.val + 1) := by
     have hbi : Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 ≤ p.2) =
         (Finset.univ.sigma (fun j : Fin n ↦ Finset.univ.filter (fun i : Fin n ↦ i ≤ j))).map
           ⟨fun x ↦ (x.2, x.1), fun a b h ↦ by
@@ -87,15 +87,16 @@ theorem card_upperTriIdx (n : ℕ) : Fintype.card (UpperTriIdx n) = n * (n + 1) 
       exact ⟨fun hij ↦ ⟨⟨j, i⟩, hij, rfl⟩, by rintro ⟨⟨a, b⟩, hba, hab⟩; cases hab; exact hba⟩
     rw [hbi, Finset.card_map, Finset.card_sigma]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hbij : (Finset.univ.filter (fun i : Fin n ↦ i ≤ j)).card = (Finset.range (j.1 + 1)).card :=
-      Finset.card_bij (fun i _ ↦ i.1)
+    have hbij : (Finset.univ.filter (fun i : Fin n ↦ i ≤ j)).card =
+      (Finset.range (j.val + 1)).card :=
+      Finset.card_bij (fun i _ ↦ i.val)
         (fun i hi ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hi).2))
         (fun _ _ _ _ h ↦ Fin.ext h)
-        (fun k hk ↦ ⟨⟨k, lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) j.2⟩,
+        (fun k hk ↦ ⟨⟨k, lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) j.isLt⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)⟩,
           rfl⟩)
     rw [hbij, Finset.card_range]
-  have h3 : (∑ j : Fin n, (j.1 + 1)) = n * (n + 1) / 2 := by
+  have h3 : (∑ j : Fin n, (j.val + 1)) = n * (n + 1) / 2 := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ k + 1) n]
     clear h1 h2
     induction n with
@@ -109,14 +110,14 @@ theorem card_upperTriIdx (n : ℕ) : Fintype.card (UpperTriIdx n) = n * (n + 1) 
 /-- Symmetric vectorization $\mathrm{svec}(A) \in \mathbb{R}^{\mathtt{UpperTriIdx}(n)}$ storing
 diagonal entries `A i i` and off-diagonal entries `√2 * A i j` (`i < j`). -/
 noncomputable def svec {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : UpperTriIdx n → ℝ :=
-  fun u ↦ if u.1.1 = u.1.2 then A u.1.1 u.1.2 else √2 * A u.1.1 u.1.2
+  fun u ↦ if u.val.1 = u.val.2 then A u.val.1 u.val.2 else √2 * A u.val.1 u.val.2
 
 /-- Definitional formula for `Matrix.svec`. -/
 lemma svec_def {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
-    A.svec = fun u ↦ if u.1.1 = u.1.2 then A u.1.1 u.1.2 else √2 * A u.1.1 u.1.2 := rfl
+    A.svec = fun u ↦ if u.val.1 = u.val.2 then A u.val.1 u.val.2 else √2 * A u.val.1 u.val.2 := rfl
 
 @[simp, grind =] lemma svec_apply {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (u : UpperTriIdx n) :
-    A.svec u = if u.1.1 = u.1.2 then A u.1.1 u.1.2 else √2 * A u.1.1 u.1.2 := rfl
+    A.svec u = if u.val.1 = u.val.2 then A u.val.1 u.val.2 else √2 * A u.val.1 u.val.2 := rfl
 
 /-- Diagonal entry formula for `Matrix.svec`. -/
 lemma svec_apply_diag {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (i : Fin n) :
@@ -278,14 +279,14 @@ theorem dotProduct_svec_eq_trace_mul {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ
         (if p.1 = p.2 then A p.1 p.2 * B p.1 p.2 else 2 * (A p.1 p.2 * B p.1 p.2)) := by
     let g : Fin n × Fin n → ℝ := fun p ↦
       if p.1 = p.2 then A p.1 p.2 * B p.1 p.2 else 2 * (A p.1 p.2 * B p.1 p.2)
-    have h1 : (∑ u : UpperTriIdx n, A.svec u * B.svec u) = ∑ u : UpperTriIdx n, g u.1 := by
+    have h1 : (∑ u : UpperTriIdx n, A.svec u * B.svec u) = ∑ u : UpperTriIdx n, g u.val := by
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       simp only [svec_apply, g]
       split_ifs with h
       · rfl
-      · calc (√2 * A u.1.1 u.1.2) * (√2 * B u.1.1 u.1.2)
-          _ = (√2 * √2) * (A u.1.1 u.1.2 * B u.1.1 u.1.2) := by ring
-          _ = 2 * (A u.1.1 u.1.2 * B u.1.1 u.1.2) := by rw [hsq2]
+      · calc (√2 * A u.val.1 u.val.2) * (√2 * B u.val.1 u.val.2)
+          _ = (√2 * √2) * (A u.val.1 u.val.2 * B u.val.1 u.val.2) := by ring
+          _ = 2 * (A u.val.1 u.val.2 * B u.val.1 u.val.2) := by rw [hsq2]
     rw [h1]
     exact (Finset.sum_subtype (Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 ≤ p.2))
       (fun p ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ p))) g).symm
@@ -338,8 +339,8 @@ theorem dotProduct_svec_one_eq_trace_svecInv {n : ℕ} (v : UpperTriIdx n → �
 /-- Explicit formula for `svec (vecMulVec u v + vecMulVec v u)`. -/
 theorem svec_outerSelf_add {n : ℕ} (u v : Fin n → ℝ) (idx : UpperTriIdx n) :
     (vecMulVec u v + vecMulVec v u).svec idx =
-      if idx.1.1 = idx.1.2 then 2 * (u idx.1.1 * v idx.1.1)
-      else √2 * (u idx.1.1 * v idx.1.2 + v idx.1.1 * u idx.1.2) := by
+      if idx.val.1 = idx.val.2 then 2 * (u idx.val.1 * v idx.val.1)
+      else √2 * (u idx.val.1 * v idx.val.2 + v idx.val.1 * u idx.val.2) := by
   simp only [svec_apply, Matrix.add_apply, vecMulVec_apply]
   split_ifs with h
   · rw [h]; ring
@@ -648,15 +649,15 @@ diagonal elements `svec (w i w iᵀ)` and off-diagonal elements
 `(1 / √2) • svec (w i w jᵀ + w j w iᵀ)` (`i < j`). -/
 noncomputable def svecBasis {n : ℕ} (w : Fin n → Fin n → ℝ) (u : UpperTriIdx n) :
     UpperTriIdx n → ℝ :=
-  if u.1.1 = u.1.2 then (vecMulVec (w u.1.1) (w u.1.1)).svec
-  else (1 / √2 : ℝ) • (vecMulVec (w u.1.1) (w u.1.2) + vecMulVec (w u.1.2) (w u.1.1)).svec
+  if u.val.1 = u.val.2 then (vecMulVec (w u.val.1) (w u.val.1)).svec
+  else (1 / √2 : ℝ) • (vecMulVec (w u.val.1) (w u.val.2) + vecMulVec (w u.val.2) (w u.val.1)).svec
 
 /-- Definitional formula for `Matrix.svecBasis`. -/
 lemma svecBasis_def {n : ℕ} (w : Fin n → Fin n → ℝ) (u : UpperTriIdx n) :
     svecBasis w u =
-      if u.1.1 = u.1.2 then (vecMulVec (w u.1.1) (w u.1.1)).svec
+      if u.val.1 = u.val.2 then (vecMulVec (w u.val.1) (w u.val.1)).svec
       else (1 / √2 : ℝ) •
-        (vecMulVec (w u.1.1) (w u.1.2) + vecMulVec (w u.1.2) (w u.1.1)).svec := rfl
+        (vecMulVec (w u.val.1) (w u.val.2) + vecMulVec (w u.val.2) (w u.val.1)).svec := rfl
 
 @[simp] lemma svecBasis_diag {n : ℕ} (w : Fin n → Fin n → ℝ) (i : Fin n) :
     svecBasis w ⟨(i, i), le_rfl⟩ = (vecMulVec (w i) (w i)).svec := by
@@ -802,7 +803,7 @@ theorem orthonormal_svecBasis {n : ℕ} {w : Fin n → Fin n → ℝ}
 theorem symmKronecker_mulVec_svecBasis {n : ℕ} {W : Matrix (Fin n) (Fin n) ℝ}
     {w : Fin n → Fin n → ℝ} {μ : Fin n → ℝ} (heig : ∀ i, W *ᵥ w i = μ i • w i)
     (u : UpperTriIdx n) :
-    symmKronecker W W *ᵥ svecBasis w u = (μ u.1.1 * μ u.1.2) • svecBasis w u := by
+    symmKronecker W W *ᵥ svecBasis w u = (μ u.val.1 * μ u.val.2) • svecBasis w u := by
   rcases u with ⟨⟨i, j⟩, hij⟩
   change symmKronecker W W *ᵥ svecBasis w ⟨(i, j), hij⟩ =
     (μ i * μ j) • svecBasis w ⟨(i, j), hij⟩
@@ -832,7 +833,7 @@ theorem one_add_symmKronecker_mulVec_svecBasis {n : ℕ} {W : Matrix (Fin n) (Fi
     {w : Fin n → Fin n → ℝ} {μ : Fin n → ℝ}
     (heig : ∀ i, W *ᵥ w i = μ i • w i) (u : UpperTriIdx n) :
     (1 + symmKronecker W W) *ᵥ svecBasis w u =
-      (1 + μ u.1.1 * μ u.1.2) • svecBasis w u := by
+      (1 + μ u.val.1 * μ u.val.2) • svecBasis w u := by
   rw [add_mulVec, one_mulVec, symmKronecker_mulVec_svecBasis heig u, add_smul, one_smul]
 
 /-- Bundled `OrthonormalBasis` of `EuclideanSpace ℝ (UpperTriIdx n)` formed by the AHO vectors
@@ -870,7 +871,7 @@ noncomputable def svecOrthonormalBasis {n : ℕ} {w : Fin n → Fin n → ℝ}
     (svecOrthonormalBasis hw u).ofLp = svecBasis w u := by
   simp [svecOrthonormalBasis]
 
-/-! ### 4. Rank-one square roots and block Schur inversion -/
+/-! ### 4. Rank-one square roots -/
 
 section RankOneSqrtBasic
 
@@ -1027,44 +1028,6 @@ theorem sq_rankOneSubSqrt (v : ι → ℝ) {η : ℝ} (hη : 0 < η) (hvη : v �
       _ = (1 : Matrix ι ι ℝ) i j - η⁻¹ * vecMulVec v v i j := by rw [hcoeff]
 
 end RankOneSqrt
-
-section BlockSchurInverse
-
-variable {m n α : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [CommRing α]
-
-/-- Explicit Schur-complement inverse of a `2 × 2` block matrix `fromBlocks A B C D` when `A` and
-the lower-right Schur complement `S = D - C * A⁻¹ * B` are invertible units. -/
-theorem inv_fromBlocks₁₁_eq {A : Matrix m m α} {B : Matrix m n α} {C : Matrix n m α}
-    {D : Matrix n n α} (hA : IsUnit A) (hS : IsUnit (D - C * A⁻¹ * B)) :
-    (fromBlocks A B C D)⁻¹ =
-      fromBlocks (A⁻¹ + A⁻¹ * B * (D - C * A⁻¹ * B)⁻¹ * C * A⁻¹)
-        (-(A⁻¹ * B * (D - C * A⁻¹ * B)⁻¹))
-        (-((D - C * A⁻¹ * B)⁻¹ * C * A⁻¹))
-        (D - C * A⁻¹ * B)⁻¹ := by
-  cases hA.nonempty_invertible
-  have hinvA : ⅟A = A⁻¹ := invOf_eq_nonsing_inv A
-  rw [← hinvA] at hS ⊢
-  cases hS.nonempty_invertible
-  let _ := fromBlocks₁₁Invertible A B C D
-  rw [← invOf_eq_nonsing_inv, ← invOf_eq_nonsing_inv (D - C * ⅟A * B), invOf_fromBlocks₁₁_eq]
-
-/-- Explicit Schur-complement inverse of a `2 × 2` block matrix `fromBlocks A B C D` when `D` and
-the upper-left Schur complement `S = A - B * D⁻¹ * C` are invertible units. -/
-theorem inv_fromBlocks₂₂_eq {A : Matrix m m α} {B : Matrix m n α} {C : Matrix n m α}
-    {D : Matrix n n α} (hD : IsUnit D) (hS : IsUnit (A - B * D⁻¹ * C)) :
-    (fromBlocks A B C D)⁻¹ =
-      fromBlocks (A - B * D⁻¹ * C)⁻¹
-        (-((A - B * D⁻¹ * C)⁻¹ * B * D⁻¹))
-        (-(D⁻¹ * C * (A - B * D⁻¹ * C)⁻¹))
-        (D⁻¹ + D⁻¹ * C * (A - B * D⁻¹ * C)⁻¹ * B * D⁻¹) := by
-  cases hD.nonempty_invertible
-  have hinvD : ⅟D = D⁻¹ := invOf_eq_nonsing_inv D
-  rw [← hinvD] at hS ⊢
-  cases hS.nonempty_invertible
-  let _ := fromBlocks₂₂Invertible A B C D
-  rw [← invOf_eq_nonsing_inv, ← invOf_eq_nonsing_inv (A - B * ⅟D * C), invOf_fromBlocks₂₂_eq]
-
-end BlockSchurInverse
 
 end Matrix
 

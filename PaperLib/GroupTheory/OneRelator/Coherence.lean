@@ -48,6 +48,11 @@ standard Lean axioms).
   non-finitely-presented fiber-product subgroup of $F_2 \times F_2$, non-coherence and finite
   presentability of $F_2 \times F_2$, `[Nontrivial]` witnesses, and the explicit $4$-generator,
   $4$-commutator-relator presentation.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +137,7 @@ private lemma lift_retract_liftWordToFinset {α : Type u} [DecidableEq α] (T : 
   conv_lhs => rw [← map_liftWordToFinset T w hw]
   have hcomp : (FreeGroup.lift (fun a : α ↦ if h : a ∈ T then g ⟨a, h⟩ else 1)).comp
       (FreeGroup.map Subtype.val) = FreeGroup.lift g :=
-    FreeGroup.ext_hom _ _ fun x ↦ by simp [x.2]
+    FreeGroup.ext_hom _ _ fun x ↦ by simp [x.property]
   exact DFunLike.congr_fun hcomp (liftWordToFinset T w hw)
 
 end OneRelatorCoherenceHelpers
@@ -167,7 +172,7 @@ theorem oneRelatorCoherenceConjecture_iff_forall :
     obtain ⟨S, hScl, hSfin⟩ := (Subgroup.fg_iff H).mp hH
     let SF : Finset (PresentedGroup ({r} : Set (FreeGroup α))) := hSfin.toFinset
     choose liftW hliftW using
-      fun x : SF ↦ PresentedGroup.mk_surjective ({r} : Set (FreeGroup α)) x.1
+      fun x : SF ↦ PresentedGroup.mk_surjective ({r} : Set (FreeGroup α)) x.val
     let suppWord : FreeGroup α → Finset α := fun w ↦ (w.toWord.map Prod.fst).toFinset
     let T : Finset α := suppWord r ∪ SF.attach.biUnion fun x ↦ suppWord (liftW x)
     have hrT : ∀ p ∈ r.toWord, p.1 ∈ T := fun p hp ↦
@@ -190,8 +195,8 @@ theorem oneRelatorCoherenceConjecture_iff_forall :
         PresentedGroup ({rT} : Set (FreeGroup T)) :=
       PresentedGroup.toGroup hretRel
     have hcomp : ρ.comp ι = MonoidHom.id _ := PresentedGroup.ext fun x ↦ by
-      change ρ (PresentedGroup.of x.1) = PresentedGroup.of x
-      rw [PresentedGroup.toGroup.of]; simp [retFun, x.2]
+      change ρ (PresentedGroup.of x.val) = PresentedGroup.of x
+      rw [PresentedGroup.toGroup.of]; simp [retFun, x.property]
     have hι_inj : Function.Injective ι :=
       Function.LeftInverse.injective (g := ρ) fun z ↦ DFunLike.congr_fun hcomp z
     have hH_le : H ≤ ι.range := by
@@ -722,29 +727,29 @@ private lemma card_closure_le_two_pow_of_zmod2 {n : ℕ} [NeZero n]
     (T : Finset (GrunewaldVec n)) :
     Nat.card (AddSubgroup.closure (T : Set (GrunewaldVec n))) ≤ 2 ^ T.card := by
   classical
-  let φ : (T → ZMod 2) → GrunewaldVec n := fun c ↦ ∑ t ∈ T.attach, (c t).val • t.1
+  let φ : (T → ZMod 2) → GrunewaldVec n := fun c ↦ ∑ t ∈ T.attach, (c t).val • t.val
   have hsurj : ∀ v ∈ AddSubgroup.closure (T : Set (GrunewaldVec n)), ∃ c : T → ZMod 2, φ c = v := by
     intro v hv
     refine AddSubgroup.closure_induction ?_ ⟨0, by simp [φ]⟩ ?_ ?_ hv
     · intro x hx
-      refine ⟨fun t ↦ if t.1 = x then 1 else 0, ?_⟩
-      change ∑ t ∈ T.attach, (if t.1 = x then (1 : ZMod 2) else 0).val • t.1 = x
+      refine ⟨fun t ↦ if t.val = x then 1 else 0, ?_⟩
+      change ∑ t ∈ T.attach, (if t.val = x then (1 : ZMod 2) else 0).val • t.val = x
       rw [Finset.sum_eq_single ⟨x, hx⟩]
       · simp only [↓reduceIte]; have h1 : (1 : ZMod 2).val = 1 := rfl; rw [h1, one_nsmul]
-      · intro t _ hne; have hval : t.1 ≠ x := fun h ↦ hne (Subtype.ext h); simp [hval]
+      · intro t _ hne; have hval : t.val ≠ x := fun h ↦ hne (Subtype.ext h); simp [hval]
       · intro h; exact False.elim (h (Finset.mem_attach _ _))
     · intro x y _ _ ⟨cx, hcx⟩ ⟨cy, hcy⟩
       refine ⟨cx + cy, ?_⟩
       rw [← hcx, ← hcy]
-      change ∑ t ∈ T.attach, (cx t + cy t).val • t.1 =
-        (∑ t ∈ T.attach, (cx t).val • t.1) + ∑ t ∈ T.attach, (cy t).val • t.1
+      change ∑ t ∈ T.attach, (cx t + cy t).val • t.val =
+        (∑ t ∈ T.attach, (cx t).val • t.val) + ∑ t ∈ T.attach, (cy t).val • t.val
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun t _ ↦
-        zmod2_val_add_nsmul grunewaldVec_add_self (cx t) (cy t) t.1
+        zmod2_val_add_nsmul grunewaldVec_add_self (cx t) (cy t) t.val
     · intro x _ ⟨cx, hcx⟩
       exact ⟨cx, hcx.trans (neg_eq_iff_add_eq_zero.mpr (grunewaldVec_add_self x)).symm⟩
   let ψ : (T → ZMod 2) → AddSubgroup.closure (T : Set (GrunewaldVec n)) :=
-    fun c ↦ ⟨φ c, sum_mem fun t _ ↦ nsmul_mem (AddSubgroup.subset_closure t.2) _⟩
+    fun c ↦ ⟨φ c, sum_mem fun t _ ↦ nsmul_mem (AddSubgroup.subset_closure t.property) _⟩
   have hle : Nat.card (AddSubgroup.closure (T : Set (GrunewaldVec n))) ≤ Nat.card (T → ZMod 2) :=
     Nat.card_le_card_of_surjective ψ fun ⟨v, hv⟩ ↦ by
       obtain ⟨c, hc⟩ := hsurj v hv; exact ⟨c, Subtype.ext hc⟩
@@ -818,7 +823,7 @@ theorem not_isFinitelyPresented_grunewaldSubgroup :
       · exact ⟨FreeGroup.of 0, by simp [piHom, g₀]⟩
       · exact ⟨FreeGroup.of 1, by simp [piHom, g₁]⟩
       · exact ⟨FreeGroup.of 2, by simp [piHom, g₂]⟩
-    obtain ⟨w, hw⟩ := hle x.2
+    obtain ⟨w, hw⟩ := hle x.property
     exact ⟨w, Subtype.ext hw⟩
   obtain ⟨R₀, hR₀fin, hR₀eq⟩ :=
     Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker hpi_surj
@@ -846,11 +851,11 @@ theorem not_isFinitelyPresented_grunewaldSubgroup :
     have hpiw : piHom w = 1 := MonoidHom.mem_ker.mp hw
     have hp1 : gammaProj1 (Θ w) = 1 := by
       calc gammaProj1 (Θ w) = (gammaProj1.comp Θ) w := rfl
-        _ = freeBoolToWreath ((piHom w).1.1) := DFunLike.congr_fun hproj1 w
+        _ = freeBoolToWreath ((piHom w).val.1) := DFunLike.congr_fun hproj1 w
         _ = 1 := by rw [hpiw]; exact map_one _
     have hp2 : gammaProj2 (Θ w) = 1 := by
       calc gammaProj2 (Θ w) = (gammaProj2.comp Θ) w := rfl
-        _ = freeBoolToWreath ((piHom w).1.2) := DFunLike.congr_fun hproj2 w
+        _ = freeBoolToWreath ((piHom w).val.2) := DFunLike.congr_fun hproj2 w
         _ = 1 := by rw [hpiw]; exact map_one _
     exact GrunewaldGamma.ext (congrArg GrunewaldWreath.v hp1)
       (congrArg GrunewaldWreath.v hp2) rfl (congrArg GrunewaldWreath.s hp1)
@@ -865,13 +870,13 @@ theorem not_isFinitelyPresented_grunewaldSubgroup :
     let rk : FreeGroup (Fin 3) := ⁅x0 ^ k * x1 * (x0 ^ k)⁻¹, x2⁆
     have hrk_ker : rk ∈ piHom.ker := by
       rw [MonoidHom.mem_ker]; apply Subtype.ext
-      have h1 : (piHom (x0 ^ k * x1 * (x0 ^ k)⁻¹)).1 =
+      have h1 : (piHom (x0 ^ k * x1 * (x0 ^ k)⁻¹)).val =
           (FreeGroup.of true ^ k * FreeGroup.of false * (FreeGroup.of true ^ k)⁻¹, 1) := by
         ext <;> simp [piHom, g₀, g₁, x0, x1]
-      have h2 : (piHom x2).1 = (1, FreeGroup.of false) := by simp [piHom, g₂, x2]
-      have hcomm : Commute (piHom (x0 ^ k * x1 * (x0 ^ k)⁻¹)).1 (piHom x2).1 := by
+      have h2 : (piHom x2).val = (1, FreeGroup.of false) := by simp [piHom, g₂, x2]
+      have hcomm : Commute (piHom (x0 ^ k * x1 * (x0 ^ k)⁻¹)).val (piHom x2).val := by
         rw [h1, h2]; exact Prod.ext (by simp) (by simp)
-      have hval : (piHom rk).1 = ⁅(piHom (x0 ^ k * x1 * (x0 ^ k)⁻¹)).1, (piHom x2).1⁆ := by
+      have hval : (piHom rk).val = ⁅(piHom (x0 ^ k * x1 * (x0 ^ k)⁻¹)).val, (piHom x2).val⁆ := by
         simp [rk, commutatorElement_def]
       rw [hval, commutatorElement_eq_one_iff_commute.mpr hcomm]; rfl
     have hΘrk : Θ rk = gammaCentralEmbed (Multiplicative.ofAdd (grunewaldDelta (k : ZMod n))) := by

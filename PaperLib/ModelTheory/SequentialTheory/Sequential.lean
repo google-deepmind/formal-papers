@@ -476,7 +476,7 @@ theorem exists_seqCode_of_tuple {T : L.Theory}
     {k : ℕ} (xs : Fin k → M) :
     ∃ w : M, ∀ i : Fin k, ∀ im ∈ I.domSet M,
       (hSeq.interpretsVia_robinsonQ.validIn_of_models M).proj im =
-        @evalNumeral _ (hSeq.interpretsVia_robinsonQ.validIn_of_models M).quotientStructure i.1 →
+        @evalNumeral _ (hSeq.interpretsVia_robinsonQ.validIn_of_models M).quotientStructure i.val →
       ∀ y : M, (extSeqFormula I β).Realize Empty.elim ![y, im, w] ↔ y = xs i := by
   let hV := hSeq.interpretsVia_robinsonQ.validIn_of_models M
   let _ : Language.arithmetic.Structure (I.InterpretedQuotient M hV.equivalence) :=
@@ -488,7 +488,7 @@ theorem exists_seqCode_of_tuple {T : L.Theory}
     obtain ⟨km, hkm, hkm_eq⟩ := hV.interprets_quotient.surjOn_dom (evalNumeral _ k)
     obtain ⟨w', hw'⟩ := exists_seqCode_extend hSeq w (xs (Fin.last k)) k hkm hkm_eq
     refine ⟨w', fun i im him him_eq y ↦ ?_⟩
-    rw [hw' i.1 (Nat.lt_succ_iff.mp i.isLt) im him him_eq y]
+    rw [hw' i.val (Nat.lt_succ_iff.mp i.isLt) im him him_eq y]
     revert him_eq; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> intro him_eq
     · simp only [Fin.val_last, lt_self_iff_false, false_and, true_and, false_or]
     · simp only [Fin.val_castSucc, j.isLt, true_and, ne_of_lt j.isLt, false_and, or_false]

@@ -31,6 +31,11 @@ matrix semigroups without zero, and `[Nontrivial]` separation witnesses.
   `Semigroup.ReesColMatrix.isRightGroup_of`, `Semigroup.ReesColMatrix.isLeftEqualizerSimple`,
   `Semigroup.ReesColMatrix.isLeftReductive_of_surjective`,
   `Semigroup.ReesColMatrix.isLeftReductive_base_of`.
+
+## References
+
+* Csaba Tóth, *Right regular triples of semigroups*, arXiv:2211.06600 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,45 +338,47 @@ theorem isRightGroup_iff_exists_mulEquiv_prod.{u} {S : Type u} [Semigroup S] [No
   let Z : Type u := {e : S // IsIdempotentElem e}
   let semZ : Semigroup Z := { mul := fun _ f ↦ f, mul_assoc := fun _ _ _ ↦ rfl }
   let G : Type u := {g : S // g * e₀ = g}
-  have hInv : ∀ g : G, ∃ h : G, g.1 * h.1 = e₀ ∧ h.1 * g.1 = e₀ := fun g ↦ by
-    obtain ⟨u, hu⟩ := isRightSimple_iff_forall_exists_mul.mp hR g.1 e₀
+  have hInv : ∀ g : G, ∃ h : G, g.val * h.val = e₀ ∧ h.val * g.val = e₀ := fun g ↦ by
+    obtain ⟨u, hu⟩ := isRightSimple_iff_forall_exists_mul.mp hR g.val e₀
     let h : G := ⟨u * e₀, by rw [mul_assoc, he₀.eq]⟩
-    have hgh : g.1 * h.1 = e₀ := by change g.1 * (u * e₀) = e₀; rw [← mul_assoc, hu, he₀.eq]
-    exact ⟨h, hgh, mul_left_cancel (a := g.1) (by rw [← mul_assoc, hgh, hIdL he₀ g.1, g.2])⟩
+    have hgh : g.val * h.val = e₀ := by change g.val * (u * e₀) = e₀; rw [← mul_assoc, hu, he₀.eq]
+    exact ⟨h, hgh, mul_left_cancel (a :=
+        g.val) (by rw [← mul_assoc, hgh, hIdL he₀ g.val, g.property])⟩
   let grpG : Group G :=
-    { mul := fun g h ↦ ⟨g.1 * h.1, by rw [mul_assoc, h.2]⟩
-      mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.1 b.1 c.1)
+    { mul := fun g h ↦ ⟨g.val * h.val, by rw [mul_assoc, h.property]⟩
+      mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.val b.val c.val)
       one := ⟨e₀, he₀.eq⟩
-      one_mul := fun g ↦ Subtype.ext (hIdL he₀ g.1)
-      mul_one := fun g ↦ Subtype.ext g.2
+      one_mul := fun g ↦ Subtype.ext (hIdL he₀ g.val)
+      mul_one := fun g ↦ Subtype.ext g.property
       inv := fun g ↦ (hInv g).choose
       inv_mul_cancel := fun g ↦ Subtype.ext (hInv g).choose_spec.2 }
   have hhs : ∀ s : S,
-      IsIdempotentElem (((hInv ⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩).choose).1 * s) := fun s ↦ by
+      IsIdempotentElem (((hInv ⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩).choose).val * s) := fun s ↦ by
     obtain ⟨e, he, hse⟩ := hEx s
     let g : G := ⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩
-    have hge : g.1 * e = s := by change (s * e₀) * e = s; rw [mul_assoc, hIdL he₀ e, hse]
-    have hhe : (hInv g).choose.1 * s = e := by
+    have hge : g.val * e = s := by change (s * e₀) * e = s; rw [mul_assoc, hIdL he₀ e, hse]
+    have hhe : (hInv g).choose.val * s = e := by
       rw [← hge, ← mul_assoc, (hInv g).choose_spec.2, hIdL he₀ e]
     exact hhe ▸ he
   let isoRev : @MulEquiv (G × Z) S (@Prod.instMul G Z grpG.toMul semZ.toMul) _ :=
-    { toFun := fun p ↦ p.1.1 * p.2.1
+    { toFun := fun p ↦ p.1.val * p.2.val
       invFun := fun s ↦
         (⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩,
-         ⟨((hInv ⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩).choose).1 * s, hhs s⟩)
+         ⟨((hInv ⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩).choose).val * s, hhs s⟩)
       left_inv := fun ⟨g, e⟩ ↦ by
-        have hge₀ : (g.1 * e.1) * e₀ = g.1 := by rw [mul_assoc, hIdL e.2 e₀, g.2]
-        have hgEq : (⟨(g.1 * e.1) * e₀, by rw [mul_assoc, he₀.eq]⟩ : G) = g := Subtype.ext hge₀
+        have hge₀ : (g.val * e.val) * e₀ = g.val := by
+            rw [mul_assoc, hIdL e.property e₀, g.property]
+        have hgEq : (⟨(g.val * e.val) * e₀, by rw [mul_assoc, he₀.eq]⟩ : G) = g := Subtype.ext hge₀
         refine Prod.ext hgEq (Subtype.ext ?_)
-        change (hInv ⟨(g.1 * e.1) * e₀, _⟩).choose.1 * (g.1 * e.1) = e.1
-        rw [hgEq, ← mul_assoc, (hInv g).choose_spec.2, hIdL he₀ e.1]
+        change (hInv ⟨(g.val * e.val) * e₀, _⟩).choose.val * (g.val * e.val) = e.val
+        rw [hgEq, ← mul_assoc, (hInv g).choose_spec.2, hIdL he₀ e.val]
       right_inv := fun s ↦ by
         let g : G := ⟨s * e₀, by rw [mul_assoc, he₀.eq]⟩
-        change g.1 * ((hInv g).choose.1 * s) = s
+        change g.val * ((hInv g).choose.val * s) = s
         rw [← mul_assoc, (hInv g).choose_spec.1, hIdL he₀ s]
       map_mul' := fun p₁ p₂ ↦ by
-        change (p₁.1.1 * p₂.1.1) * p₂.2.1 = (p₁.1.1 * p₁.2.1) * (p₂.1.1 * p₂.2.1)
-        rw [mul_assoc p₁.1.1 p₁.2.1, hIdL p₁.2.2, mul_assoc] }
+        change (p₁.1.val * p₂.1.val) * p₂.2.val = (p₁.1.val * p₁.2.val) * (p₂.1.val * p₂.2.val)
+        rw [mul_assoc p₁.1.val p₁.2.val, hIdL p₁.2.property, mul_assoc] }
   exact ⟨G, Z, grpG, semZ, ⟨⟨e₀, he₀⟩⟩, @isRightZeroSemigroup_iff Z semZ |>.mpr fun _ _ ↦ rfl,
     ⟨@MulEquiv.symm (G × Z) S (@Prod.instMul G Z grpG.toMul semZ.toMul) _ isoRev⟩⟩
 end CliffordPrestonRightGroup
@@ -758,8 +765,9 @@ two-sided identity element $e \in I$. -/
 theorem existsUnique_identity_of_isSubgroupSet_twoSidedIdeal (I : TwoSidedIdeal S)
     (hI : IsSubgroupSet (I : Set S)) : ∃! e : I, ∀ x : I, e * x = x ∧ x * e = x := by
   obtain ⟨e₀, he₀, -, hid, -, -⟩ := isSubgroupSet_iff.mp hI
-  exact ⟨⟨e₀, he₀⟩, fun x ↦ ⟨Subtype.ext (hid x.1 x.2).1, Subtype.ext (hid x.1 x.2).2⟩,
-    fun e' he' ↦ (Subtype.ext (hid e'.1 e'.2).1).symm.trans (he' ⟨e₀, he₀⟩).2⟩
+  exact ⟨⟨e₀, he₀⟩, fun x ↦ ⟨Subtype.ext (hid x.val x.property).1, Subtype.ext
+      (hid x.val x.property).2⟩,
+    fun e' he' ↦ (Subtype.ext (hid e'.val e'.property).1).symm.trans (he' ⟨e₀, he₀⟩).2⟩
 
 /-- The unique two-sided identity element of a group two-sided ideal $I \subseteq S$. -/
 noncomputable def groupIdealIdentity (I : TwoSidedIdeal S) (hI : IsSubgroupSet (I : Set S)) : I :=
@@ -790,17 +798,19 @@ theorem nonempty_of_isSubgroupSet_twoSidedIdeal (I : TwoSidedIdeal S)
 a group two-sided ideal $I \subseteq S$ with identity $e$. -/
 noncomputable def groupIdealRetractHom (I : TwoSidedIdeal S) (hI : IsSubgroupSet (I : Set S)) :
     S →ₙ* I where
-  toFun a := ⟨a * (groupIdealIdentity I hI : S), I.mul_left_mem' a (groupIdealIdentity I hI).2⟩
+  toFun a := ⟨a * (groupIdealIdentity I hI : S), I.mul_left_mem' a
+      (groupIdealIdentity I hI).property⟩
   map_mul' a b := Subtype.ext <| by
     let e := groupIdealIdentity I hI
     have hbe : (e : S) * (b * (e : S)) = b * (e : S) :=
-      congrArg Subtype.val (groupIdealIdentity_mul I hI ⟨b * (e : S), I.mul_left_mem' b e.2⟩)
+      congrArg Subtype.val (groupIdealIdentity_mul I hI ⟨b * (e : S), I.mul_left_mem' b e.property⟩)
     change (a * b) * (e : S) = (a * (e : S)) * (b * (e : S))
     rw [mul_assoc a (e : S) (b * (e : S)), hbe, mul_assoc]
 
 lemma groupIdealRetractHom_def (I : TwoSidedIdeal S) (hI : IsSubgroupSet (I : Set S)) (a : S) :
     groupIdealRetractHom I hI a =
-      ⟨a * (groupIdealIdentity I hI : S), I.mul_left_mem' a (groupIdealIdentity I hI).2⟩ := rfl
+      ⟨a * (groupIdealIdentity I hI : S), I.mul_left_mem' a
+          (groupIdealIdentity I hI).property⟩ := rfl
 
 @[simp, grind =] theorem coe_groupIdealRetractHom_apply (I : TwoSidedIdeal S)
     (hI : IsSubgroupSet (I : Set S)) (a : S) :

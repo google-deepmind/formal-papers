@@ -17,9 +17,9 @@ $(0, 1)^2$, exact boundary equality characterizations, and Alzer's rational uppe
 
 ## Main declarations
 
-- `Real.hasSum_digamma_sub_digamma`, `Real.hasSum_sub_div_mul_digamma_sub_digamma`: Gauss
-  partial-fraction series $\sum_{k=0}^\infty \bigl((a + k)^{-1} - (b + k)^{-1}\bigr) =
-  \psi(b) - \psi(a)$ for $a, b > 0$.
+- `Real.hasSum_sub_div_mul_digamma_sub_digamma`: combined-denominator Gauss partial-fraction series
+  $\sum_{k=0}^\infty (b - a) / ((a + k)(b + k)) = \psi(b) - \psi(a)$ for $a, b > 0$ (deduced from
+  `Real.hasSum_digamma_sub_digamma` in `TauCeti`).
 - `Real.div_lt_digamma_add_one_sub_digamma_add`, `Real.alzer_digamma_sub_gt`,
   `Real.digamma_add_one_sub_digamma_add_lt_div`, `Real.alzer_digamma_sub_lt`,
   `Real.one_third_lt_digamma_two_sub_digamma_three_halves`: Alzer's digamma difference inequalities
@@ -31,6 +31,11 @@ $(0, 1)^2$, exact boundary equality characterizations, and Alzer's rational uppe
   `ProbabilityTheory.beta_le_inv_mul_one_sub_ratio`: Iv\'ady's double rational beta bounds on
   $(0, 1)^2$ and $(0, 1]^2$, exact equality locus $x = 1 \lor y = 1$, and Alzer's rational upper
   bound.
+
+## References
+
+* Tiehong Zhao, Miaokun Wang, *A lower bound for the beta function*, arXiv:2305.02754 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,37 +51,12 @@ private theorem ne_neg_nat_of_pos {u : ℝ} (hu : 0 < u) : ∀ m : ℕ, u ≠ -(
   intro m
   linarith [Nat.cast_nonneg (α := ℝ) m]
 
-private theorem hasSum_gaussSeries_of_pos {u : ℝ} (hu : 0 < u) :
-    HasSum (fun k : ℕ ↦ 1 / ((k : ℝ) + 1) - 1 / (u + k))
-      (digamma u + eulerMascheroniConstant) := by
-  have hs := Complex.hasSum_re (Complex.summable_gaussSeries (u : ℂ)).hasSum
-  have hpole : ∀ m : ℕ, (u : ℂ) ≠ -(m : ℂ) := by
-    intro m hm
-    exact ne_neg_nat_of_pos hu m (by exact_mod_cast hm)
-  have heq := congrArg Complex.re (Complex.digamma_eq_gaussSeries hpole)
-  rw [Complex.digamma_ofReal, Complex.ofReal_re, Complex.add_re, Complex.neg_re,
-    Complex.ofReal_re] at heq
-  rw [show (∑' k : ℕ, (1 / ((k : ℂ) + 1) - 1 / ((u : ℂ) + k))).re =
-    digamma u + eulerMascheroniConstant by linarith] at hs
-  refine hs.congr_fun fun k ↦ ?_
-  have hc : 1 / ((k : ℂ) + 1) - 1 / ((u : ℂ) + k) =
-      (((1 / ((k : ℝ) + 1) - 1 / (u + k) : ℝ)) : ℂ) := by push_cast; rfl
-  rw [hc, Complex.ofReal_re]
-
-/-- **Gauss partial-fraction series for real digamma differences**: for `0 < a` and `0 < b`,
-`∑_{k=0}^∞ (1 / (a + k) - 1 / (b + k))` has sum `ψ(b) - ψ(a)`. -/
-theorem hasSum_digamma_sub_digamma {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    HasSum (fun k : ℕ ↦ 1 / (a + k) - 1 / (b + k)) (digamma b - digamma a) := by
-  have hdiff := (hasSum_gaussSeries_of_pos hb).sub (hasSum_gaussSeries_of_pos ha)
-  rw [show digamma b + eulerMascheroniConstant - (digamma a + eulerMascheroniConstant) =
-    digamma b - digamma a by ring] at hdiff
-  exact hdiff.congr_fun fun k ↦ by ring
-
 /-- **Combined-denominator Gauss series for real digamma differences**: for `0 < a` and `0 < b`,
 `∑_{k=0}^∞ (b - a) / ((a + k) * (b + k))` has sum `ψ(b) - ψ(a)`. -/
 theorem hasSum_sub_div_mul_digamma_sub_digamma {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     HasSum (fun k : ℕ ↦ (b - a) / ((a + k) * (b + k))) (digamma b - digamma a) := by
-  refine (hasSum_digamma_sub_digamma ha hb).congr_fun fun k ↦ ?_
+  refine (hasSum_digamma_sub_digamma (ne_neg_nat_of_pos hb)
+    (ne_neg_nat_of_pos ha)).congr_fun fun k ↦ ?_
   have hak : a + k ≠ 0 := by linarith [Nat.cast_nonneg (α := ℝ) k]
   have hbk : b + k ≠ 0 := by linarith [Nat.cast_nonneg (α := ℝ) k]
   field_simp [hak, hbk]
@@ -518,15 +498,15 @@ private theorem beta_eq_ivady_lower_of_eq_one {x y : ℝ} (hx0 : 0 < x) (hy0 : 0
     (h1 : x = 1 ∨ y = 1) :
     beta x y = (x + y - x * y) / (x * y) := by
   rcases h1 with rfl | rfl
-  · rw [beta_one_left hy0]; field_simp [hy0.ne']; ring
-  · rw [beta_one_right hx0]; field_simp [hx0.ne']; ring
+  · rw [beta_one_left hy0.le]; field_simp [hy0.ne']; ring
+  · rw [beta_one_right hx0.le]; field_simp [hx0.ne']; ring
 
 private theorem beta_eq_ivady_upper_of_eq_one {x y : ℝ} (hx0 : 0 < x) (hy0 : 0 < y)
     (h1 : x = 1 ∨ y = 1) :
     beta x y = (x + y) / (x * y * (1 + x * y)) := by
   rcases h1 with rfl | rfl
-  · rw [beta_one_left hy0]; field_simp [hy0.ne', (by positivity : 1 + y ≠ 0)]
-  · rw [beta_one_right hx0]; field_simp [hx0.ne', (by positivity : 1 + x ≠ 0)]; ring
+  · rw [beta_one_left hy0.le]; field_simp [hy0.ne', (by positivity : 1 + y ≠ 0)]
+  · rw [beta_one_right hx0.le]; field_simp [hx0.ne', (by positivity : 1 + x ≠ 0)]; ring
 
 /-- **Iv\'ady's rational lower bound for Euler's beta function on `(0, 1]²`**: for `x, y ∈ (0, 1]`,
 `(x + y - x * y) / (x * y) ≤ B(x, y)`. -/

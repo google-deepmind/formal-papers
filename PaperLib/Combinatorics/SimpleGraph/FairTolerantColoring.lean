@@ -512,7 +512,7 @@ theorem fatChromaticNumber_le_of_forall {k : ℕ}
     (h : ∀ m : ℕ, G.IsFairTolerantColorable m → m ≤ k) : G.fatChromaticNumber ≤ k := by
   rw [fatChromaticNumber_def]
   rcases Set.eq_empty_or_nonempty {m : ℕ | G.IsFairTolerantColorable m} with hemp | hne
-  · rw [hemp, csSup_empty]; exact bot_le
+  · rw [hemp, sSup_empty]; exact bot_le
   · exact csSup_le hne h
 
 /-- Maximum characterization of `SimpleGraph.fatChromaticNumber` on finite vertex types. -/

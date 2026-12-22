@@ -70,6 +70,11 @@ intervals.
   `Combinatorics.excessSet_witnessPref3Singleton`,
   `Combinatorics.isMaximalInterval_excessSet_witnessPref3Singleton`,
   `Combinatorics.excessSum_witnessPref3Singleton`.
+
+## References
+
+* Jennifer Elder, Pamela E. Harris, Lybitina Koene, Ilana Lavene, Lucy Martinez, et al.,
+  *Pullback parking functions*, arXiv:2503.17256 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

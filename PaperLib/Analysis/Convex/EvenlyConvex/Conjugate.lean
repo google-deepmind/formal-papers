@@ -91,6 +91,9 @@ for all evenly convex functionals avoiding `⊥`, together with a `c`-subdiffere
 * M. D. Fajardo and J. Vidal, *Stable strong Fenchel and Lagrange duality for evenly convex
   optimization problems*, Optimization 65 (2016), no. 9, 1675–1691,
   DOI `10.1080/02331934.2016.1167207`.
+* Maria Dolores Fajardo, José Vidal, *Lagrange duality on DC evenly convex optimization problems
+  via a generalized conjugation scheme*, arXiv:2403.11248 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -379,7 +382,15 @@ theorem cPrimeConj_bot (x : E) :
 @[simp]
 theorem cConj_add_const (f : E → EReal) (r : ℝ) (w : StrongDual ℝ E × StrongDual ℝ E × ℝ) :
     cConj (fun x ↦ f x + (r : EReal)) w = cConj f w - (r : EReal) := by
-  simp only [cConj_apply, ← EReal.iSup_sub_coe]
+  have hiSup_sub : (⨆ x, (cCoupling x w - f x - (r : EReal))) =
+      (⨆ x, (cCoupling x w - f x)) - (r : EReal) := by
+    refine le_antisymm
+      (iSup_le fun x ↦ EReal.sub_le_sub (le_iSup (fun z ↦ cCoupling z w - f z) x) le_rfl) ?_
+    rw [EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot r)) (.inl (EReal.coe_ne_top r))]
+    refine iSup_le fun x ↦ ?_
+    rw [← EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot r)) (.inl (EReal.coe_ne_top r))]
+    exact le_iSup (fun z ↦ cCoupling z w - f z - (r : EReal)) x
+  rw [cConj_apply, cConj_apply, ← hiSup_sub]
   refine iSup_congr fun x ↦ ?_
   by_cases h : w.2.1 x < w.2.2
   · rw [cCoupling_of_lt h]; exact EReal.coe_sub_add_coe (f x) (w.1 x) r
@@ -608,9 +619,9 @@ theorem isEPrimeConvexFun_iSup {ι : Sort*}
 /-- The pointwise supremum of any set of `e'`-convex functions is `e'`-convex. -/
 theorem isEPrimeConvexFun_sSup {S : Set ((StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal)}
     (hS : ∀ g ∈ S, IsEPrimeConvexFun g) : IsEPrimeConvexFun (sSup S) := by
-  have hsup : sSup S = fun w ↦ ⨆ g : S, g.1 w := by ext w; simp [sSup_apply]
+  have hsup : sSup S = fun w ↦ ⨆ g : S, g.val w := by ext w; simp [sSup_apply]
   rw [hsup]
-  exact isEPrimeConvexFun_iSup fun g : S ↦ hS g.1 g.2
+  exact isEPrimeConvexFun_iSup fun g : S ↦ hS g.val g.property
 
 /-- The pointwise maximum of two `e'`-convex functions is `e'`-convex. -/
 theorem isEPrimeConvexFun_sup {g₁ g₂ : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal}
@@ -624,17 +635,17 @@ theorem isEPrimeConvexFun_sup {g₁ g₂ : (StrongDual ℝ E × StrongDual ℝ E
 /-- The *`e'`-convex hull* of `g` is the pointwise supremum of all `e'`-convex minorants of `g`. -/
 def ePrimeConvexFunHull (g : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal)
     (w : StrongDual ℝ E × StrongDual ℝ E × ℝ) : EReal :=
-  ⨆ k : {k // IsEPrimeConvexFun k ∧ k ≤ g}, k.1 w
+  ⨆ k : {k // IsEPrimeConvexFun k ∧ k ≤ g}, k.val w
 
 /-- The function-level defining formula of `PaperLib.EvenlyConvex.ePrimeConvexFunHull`. -/
 theorem ePrimeConvexFunHull_def (g : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal) :
-    ePrimeConvexFunHull g = fun w ↦ ⨆ k : {k // IsEPrimeConvexFun k ∧ k ≤ g}, k.1 w := by
+    ePrimeConvexFunHull g = fun w ↦ ⨆ k : {k // IsEPrimeConvexFun k ∧ k ≤ g}, k.val w := by
   exact rfl
 
 /-- The pointwise defining formula of `PaperLib.EvenlyConvex.ePrimeConvexFunHull`. -/
 theorem ePrimeConvexFunHull_apply (g : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal)
     (w : StrongDual ℝ E × StrongDual ℝ E × ℝ) :
-    ePrimeConvexFunHull g w = ⨆ k : {k // IsEPrimeConvexFun k ∧ k ≤ g}, k.1 w := by
+    ePrimeConvexFunHull g w = ⨆ k : {k // IsEPrimeConvexFun k ∧ k ≤ g}, k.val w := by
   exact rfl
 
 /-- The `e'`-convex hull of any functional is `e'`-convex. -/
@@ -642,16 +653,16 @@ theorem isEPrimeConvexFun_ePrimeConvexFunHull
     (g : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal) :
     IsEPrimeConvexFun (ePrimeConvexFunHull g) := by
   rw [ePrimeConvexFunHull_def]
-  exact isEPrimeConvexFun_iSup fun k ↦ k.2.1
+  exact isEPrimeConvexFun_iSup fun k ↦ k.property.1
 
 /-- `ePrimeConvexFunHull g` lies pointwise below `g`. -/
 theorem ePrimeConvexFunHull_le (g : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal) :
-    ePrimeConvexFunHull g ≤ g := fun w ↦ iSup_le fun k ↦ k.2.2 w
+    ePrimeConvexFunHull g ≤ g := fun w ↦ iSup_le fun k ↦ k.property.2 w
 
 /-- Every `e'`-convex minorant of `g` lies below `ePrimeConvexFunHull g`. -/
 theorem le_ePrimeConvexFunHull {g k : (StrongDual ℝ E × StrongDual ℝ E × ℝ) → EReal}
     (hk : IsEPrimeConvexFun k) (hkg : k ≤ g) : k ≤ ePrimeConvexFunHull g :=
-  fun w ↦ le_iSup (fun m : {m // IsEPrimeConvexFun m ∧ m ≤ g} ↦ m.1 w) ⟨k, hk, hkg⟩
+  fun w ↦ le_iSup (fun m : {m // IsEPrimeConvexFun m ∧ m ≤ g} ↦ m.val w) ⟨k, hk, hkg⟩
 
 /-- An `e'`-convex function equals its own `e'`-convex hull. -/
 theorem IsEPrimeConvexFun.ePrimeConvexFunHull_eq
@@ -715,7 +726,7 @@ theorem isEPrimeConvexSet_iInter {ι : Sort*}
 theorem isEPrimeConvexSet_sInter {S : Set (Set ((StrongDual ℝ E × StrongDual ℝ E × ℝ) × ℝ))}
     (hS : ∀ K ∈ S, IsEPrimeConvexSet K) : IsEPrimeConvexSet (⋂₀ S) := by
   rw [sInter_eq_iInter]
-  exact isEPrimeConvexSet_iInter fun K : S ↦ hS K.1 K.2
+  exact isEPrimeConvexSet_iInter fun K : S ↦ hS K.val K.property
 
 /-- The intersection of two `e'`-convex sets is `e'`-convex. -/
 theorem isEPrimeConvexSet_inter {K₁ K₂ : Set ((StrongDual ℝ E × StrongDual ℝ E × ℝ) × ℝ)}

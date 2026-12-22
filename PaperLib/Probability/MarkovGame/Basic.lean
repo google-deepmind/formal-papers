@@ -53,6 +53,11 @@ and guarded saddle-point values (`IsSaddlePointOn`, `GameTheory.minimaxValue`,
   `ProbabilityTheory.norm_mgOptimalValue_le`, `ProbabilityTheory.norm_mgOptimalValue_tau_sub_le`,
   `ProbabilityTheory.mgDualityGap`, `ProbabilityTheory.mgDualityGap_eq_zero_iff`,
   `ProbabilityTheory.mgDualityGap_zero_le_add`, `ProbabilityTheory.mgDualityGap_le_of_stage_gap`.
+
+## References
+
+* Yuling Yan, Gen Li, Yuxin Chen, Jianqing Fan, *Model-Based Reinforcement Learning for Offline
+  Zero-Sum Markov Games*, arXiv:2206.04044 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -8,6 +8,7 @@ module
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.RayClassMellin
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
 
+import Mathlib.LinearAlgebra.Countable
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.FundamentalCone
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Regroup
@@ -52,25 +53,25 @@ private theorem countable_unitQuot_unfold : Countable ((𝓞 K)ˣ ⧸ torsion K)
 private theorem countable_idealSet_unfold (J : (Ideal (𝓞 K))⁰) : Countable (idealSet K J) := by
   have hO : Countable (𝓞 K) := Countable.of_moduleFinite (R := ℤ)
   refine Function.Injective.countable
-    (f := fun x : idealSet K J ↦ (preimageOfMemIntegerSet (idealSetEquiv K J x).1 : 𝓞 K))
+    (f := fun x : idealSet K J ↦ (preimageOfMemIntegerSet (idealSetEquiv K J x).val : 𝓞 K))
     fun x₁ x₂ h ↦ Subtype.ext ?_
-  have h1 := mixedEmbedding_preimageOfMemIntegerSet (idealSetEquiv K J x₁).1
-  have h2 := mixedEmbedding_preimageOfMemIntegerSet (idealSetEquiv K J x₂).1
+  have h1 := mixedEmbedding_preimageOfMemIntegerSet (idealSetEquiv K J x₁).val
+  have h2 := mixedEmbedding_preimageOfMemIntegerSet (idealSetEquiv K J x₂).val
   have h1' : mixedEmbedding K (algebraMap (𝓞 K) K
-      (preimageOfMemIntegerSet (idealSetEquiv K J x₁).1)) = (x₁ : mixedSpace K) := by
+      (preimageOfMemIntegerSet (idealSetEquiv K J x₁).val)) = (x₁ : mixedSpace K) := by
     simp [idealSetEquiv_apply]
   have h2' : mixedEmbedding K (algebraMap (𝓞 K) K
-      (preimageOfMemIntegerSet (idealSetEquiv K J x₂).1)) = (x₂ : mixedSpace K) := by
+      (preimageOfMemIntegerSet (idealSetEquiv K J x₂).val)) = (x₂ : mixedSpace K) := by
     simp [idealSetEquiv_apply]
   dsimp only at h
   rw [← h1', h, h2']
 
 private def idealSetGen (J : (Ideal (𝓞 K))⁰) (x : idealSet K J) : 𝓞 K :=
-  preimageOfMemIntegerSet (idealSetEquiv K J x).1
+  preimageOfMemIntegerSet (idealSetEquiv K J x).val
 
 private theorem idealSetGen_mem (J : (Ideal (𝓞 K))⁰) (x : idealSet K J) :
     idealSetGen J x ∈ (J : Ideal (𝓞 K)) :=
-  (idealSetEquiv K J x).2
+  (idealSetEquiv K J x).property
 
 private theorem mixedEmbedding_idealSetGen (J : (Ideal (𝓞 K))⁰) (x : idealSet K J) :
     mixedEmbedding K (algebraMap (𝓞 K) K (idealSetGen J x)) = (x : mixedSpace K) := by
@@ -79,7 +80,7 @@ private theorem mixedEmbedding_idealSetGen (J : (Ideal (𝓞 K))⁰) (x : idealS
 private theorem idealSetGen_ne_zero (J : (Ideal (𝓞 K))⁰) (x : idealSet K J) :
     idealSetGen J x ≠ 0 := by
   intro h0
-  have hpos := fundamentalCone.norm_pos_of_mem x.2.1
+  have hpos := fundamentalCone.norm_pos_of_mem x.property.1
   rw [← mixedEmbedding_idealSetGen J x, h0, map_zero, map_zero, map_zero] at hpos
   exact lt_irrefl 0 hpos
 
@@ -93,10 +94,10 @@ private def idealSetUnitEquiv (J : (Ideal (𝓞 K))⁰) :
     ((𝓞 K)ˣ ⧸ torsion K) × idealSet K J ≃
       {a : (J : Ideal (𝓞 K)) // (a : 𝓞 K) ≠ 0} :=
   have hnorm_ne (a : {a : (J : Ideal (𝓞 K)) // (a : 𝓞 K) ≠ 0}) :
-      mixedEmbedding.norm (mixedEmbedding K (algebraMap (𝓞 K) K (a.1 : 𝓞 K))) ≠ 0 := by
+      mixedEmbedding.norm (mixedEmbedding K (algebraMap (𝓞 K) K (a.val : 𝓞 K))) ≠ 0 := by
     rw [mixedEmbedding.norm_eq_norm]
-    have haK : algebraMap (𝓞 K) K (a.1 : 𝓞 K) ≠ 0 :=
-      (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr a.2
+    have haK : algebraMap (𝓞 K) K (a.val : 𝓞 K) ≠ 0 :=
+      (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr a.property
     exact Rat.cast_ne_zero.mpr (abs_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr haK))
   have hmem_lat (a : 𝓞 K) (ha : a ∈ (J : Ideal (𝓞 K))) :
       mixedEmbedding K (algebraMap (𝓞 K) K a) ∈ idealLattice K (FractionalIdeal.mk0 K J) := by
@@ -110,7 +111,7 @@ private def idealSetUnitEquiv (J : (Ideal (𝓞 K))⁰) :
     invFun := fun a ↦
       let u : (𝓞 K)ˣ := (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose
       let q : (𝓞 K)ˣ ⧸ torsion K := QuotientGroup.mk u⁻¹
-      (q, ⟨q.out⁻¹ • mixedEmbedding K (algebraMap (𝓞 K) K (a.1 : 𝓞 K)), by
+      (q, ⟨q.out⁻¹ • mixedEmbedding K (algebraMap (𝓞 K) K (a.val : 𝓞 K)), by
         refine ⟨?_, ?_⟩
         · obtain ⟨ζ, hζ⟩ := QuotientGroup.mk_out_eq_mul (torsion K) u⁻¹
           have hq_inv : q.out⁻¹ = ((ζ⁻¹ : torsion K) : (𝓞 K)ˣ) * u := by
@@ -118,9 +119,9 @@ private def idealSetUnitEquiv (J : (Ideal (𝓞 K))⁰) :
             rw [h1, mul_inv_rev, inv_inv, Subgroup.coe_inv]
           rw [hq_inv, mul_smul]
           exact fundamentalCone.torsion_smul_mem_of_mem
-            (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose_spec ζ⁻¹.2
+            (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose_spec ζ⁻¹.property
         · rw [unit_smul_mixedEmbedding_ringOfIntegers]
-          exact hmem_lat _ (Ideal.mul_mem_left _ _ a.1.2)⟩)
+          exact hmem_lat _ (Ideal.mul_mem_left _ _ a.val.property)⟩)
     left_inv := fun ⟨q, x⟩ ↦ by
       set a : {a : (J : Ideal (𝓞 K)) // (a : 𝓞 K) ≠ 0} :=
         ⟨⟨(q.out : 𝓞 K) * idealSetGen J x, Ideal.mul_mem_left _ _ (idealSetGen_mem J x)⟩,
@@ -130,7 +131,7 @@ private def idealSetUnitEquiv (J : (Ideal (𝓞 K))⁰) :
         rw [mul_smul, ← mixedEmbedding_idealSetGen J x, unit_smul_mixedEmbedding_ringOfIntegers]
         exact (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose_spec
       have htors : u * q.out ∈ torsion K :=
-        (fundamentalCone.unit_smul_mem_iff_mem_torsion x.2.1 (u * q.out)).mp hu
+        (fundamentalCone.unit_smul_mem_iff_mem_torsion x.property.1 (u * q.out)).mp hu
       have hq : (QuotientGroup.mk u⁻¹ : (𝓞 K)ˣ ⧸ torsion K) = q := by
         have hmk : QuotientGroup.mk q.out = q := QuotientGroup.out_eq' q
         rw [← hmk, QuotientGroup.eq]
@@ -145,7 +146,7 @@ private def idealSetUnitEquiv (J : (Ideal (𝓞 K))⁰) :
       set u : (𝓞 K)ˣ := (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose
       set q : (𝓞 K)ˣ ⧸ torsion K := QuotientGroup.mk u⁻¹
       set x : idealSet K J :=
-        ⟨q.out⁻¹ • mixedEmbedding K (algebraMap (𝓞 K) K (a.1 : 𝓞 K)), by
+        ⟨q.out⁻¹ • mixedEmbedding K (algebraMap (𝓞 K) K (a.val : 𝓞 K)), by
           refine ⟨?_, ?_⟩
           · obtain ⟨ζ, hζ⟩ := QuotientGroup.mk_out_eq_mul (torsion K) u⁻¹
             have hq_inv : q.out⁻¹ = ((ζ⁻¹ : torsion K) : (𝓞 K)ˣ) * u := by
@@ -153,11 +154,11 @@ private def idealSetUnitEquiv (J : (Ideal (𝓞 K))⁰) :
               rw [h1, mul_inv_rev, inv_inv, Subgroup.coe_inv]
             rw [hq_inv, mul_smul]
             exact fundamentalCone.torsion_smul_mem_of_mem
-              (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose_spec ζ⁻¹.2
+              (fundamentalCone.exists_unit_smul_mem (hnorm_ne a)).choose_spec ζ⁻¹.property
           · rw [unit_smul_mixedEmbedding_ringOfIntegers]
-            exact hmem_lat _ (Ideal.mul_mem_left _ _ a.1.2)⟩
+            exact hmem_lat _ (Ideal.mul_mem_left _ _ a.val.property)⟩
       apply Subtype.ext; apply Subtype.ext
-      change (q.out : 𝓞 K) * idealSetGen J x = (a.1 : 𝓞 K)
+      change (q.out : 𝓞 K) * idealSetGen J x = (a.val : 𝓞 K)
       apply IsFractionRing.injective (𝓞 K) K
       apply mixedEmbedding_injective K
       rw [← unit_smul_mixedEmbedding_ringOfIntegers, mixedEmbedding_idealSetGen]
@@ -268,7 +269,7 @@ private theorem archHaar_eq_map_scaled {c : ℝ} (hc : 0 < c) :
     rw [← Measure.map_prod_map (surfaceHaar K) multHaar measurable_id hm,
       Measure.map_id, map_multHaar_mul_left hc]
   have hΦ : Measurable fun p : normOneSurface K × ℝ ↦ surfaceScale (p.1 : realSpace K) p.2 :=
-    continuous_surfaceScale.measurable.comp (measurable_subtype_coe.prodMap measurable_id)
+    continuous_surfaceScale.measurable.comp (measurable_subtypeVal.prodMap measurable_id)
   calc archHaar K
       = ((surfaceHaar K).prod multHaar).map
           (fun p : normOneSurface K × ℝ ↦ surfaceScale (p.1 : realSpace K) p.2) := archHaar_eq_map
@@ -306,7 +307,7 @@ private theorem character_ideal_factor (χ : PrimitiveRayClassCharacter K)
             (FractionalIdeal (𝓞 K)⁰ K)ˣ) := Units.ext <| by
         simpa [coe_toPrincipalIdeal, NumberFieldArithmetic.coe_integralIdealsAwayHom] using hspan_f
       rw [heq_u]
-      exact (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support (𝔞 * 𝔟')).2
+      exact (NumberFieldArithmetic.integralIdealsAwayHom K 𝔪.support (𝔞 * 𝔟')).property
     let xp : primeToSubgroup 𝔪 := ⟨x, hx_mem⟩
     have hres : (residueHom 𝔪 xp : 𝓞 K ⧸ 𝔪.finitePart) = Ideal.Quotient.mk 𝔪.finitePart a := by
       rw [coe_residueHom]
@@ -361,7 +362,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
     let D := unitFundamentalDomain K
     let J : (Ideal (𝓞 K))⁰ := ⟨(𝔞 : Ideal (𝓞 K)),
       mem_nonZeroDivisors_of_ne_zero
-        (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1⟩
+        (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1⟩
     HasMellin (fun u ↦ rayClassPartialKernel χ D 𝔞 u - rayClassPartialKernelConst χ D 𝔞) (s / 2)
       ((((NumberField.discr K).natAbs * Ideal.absNorm χ.conductor.finitePart : ℕ) : ℂ) ^ (s / 2) *
         (Gammaℝ s ^ (nrRealPlaces K - χ.conductor.infinitePart.card) *
@@ -370,7 +371,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
         ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ //
             Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))},
           TauCeti.idealTerm K
-            χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.1) := by
+            χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.val) := by
   intro D J
   let S := χ.conductor.infinitePart
   let 𝔣 := χ.conductor.finitePart
@@ -378,7 +379,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
   have hc : 0 < c := rayClassScaleConst_pos χ 𝔞
   have hD : IsUnitFundamentalDomain K D := isUnitFundamentalDomain_unitFundamentalDomain
   have hD_meas : MeasurableSet (Subtype.val ⁻¹' D : Set (normOneSurface K)) :=
-    measurable_subtype_coe hD.measurableSet
+    measurable_subtypeVal hD.measurableSet
   have hfin_D : IsFiniteMeasure ((surfaceHaar K).restrict (Subtype.val ⁻¹' D)) :=
     isFiniteMeasure_restrict.mpr (surfaceHaar_preimage_lt_top hD.isBounded).ne
   let μ_D : Measure (normOneSurface K × ℝ) :=
@@ -392,7 +393,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
   have hΦc_meas : Measurable (fun p : normOneSurface K × ℝ ↦
       surfaceScale (p.1 : realSpace K) (c * p.2)) :=
     continuous_surfaceScale.measurable.comp
-      (measurable_subtype_coe.prodMap (measurable_const.mul measurable_id))
+      (measurable_subtypeVal.prodMap (measurable_const.mul measurable_id))
   let F : idealSet K J → normOneSurface K × ℝ → ℂ := fun x p ↦
     if 0 < p.2 then
       (realParityWeight S (surfaceScale (p.1 : realSpace K) (c * p.2)) : ℂ) *
@@ -401,10 +402,11 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
         (p.2 : ℂ) ^ (s / 2)
     else 0
   let H : ((𝓞 K)ˣ ⧸ torsion K) × idealSet K J → normOneSurface K × ℝ → ℂ := fun i p ↦
-    F i.2 (⟨unitScale i.1.out p.1.1, (unitScale_mem_normOneSurface i.1.out).mpr p.1.2⟩, p.2)
+    F i.2 (⟨unitScale i.1.out p.1.val,
+        (unitScale_mem_normOneSurface i.1.out).mpr p.1.property⟩, p.2)
   have hFx_int (x : idealSet K J) : Integrable (F x) ((surfaceHaar K).prod multHaar) := by
     have hx_ne : mixedEmbedding.norm (x : mixedSpace K) ≠ 0 :=
-      (fundamentalCone.norm_pos_of_mem x.2.1).ne'
+      (fundamentalCone.norm_pos_of_mem x.property.1).ne'
     have hg_int : Integrable (fun y : realSpace K ↦
         (c : ℂ) ^ (-s / 2) * finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (idealSetGen J x)) *
           ((realParityWeight S y : ℂ) * archGaussianOdd S y (x : mixedSpace K) *
@@ -417,9 +419,9 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
     filter_upwards [hae_snd] with p hp
     have hcp : 0 < c * p.2 := mul_pos hc hp
     have harch : archNorm (surfaceScale (p.1 : realSpace K) (c * p.2)) = c * p.2 :=
-      archNorm_surfaceScale_of_mem_normOneSurface p.1.2 hcp.le
+      archNorm_surfaceScale_of_mem_normOneSurface p.1.property hcp.le
     have hcpow : (c : ℂ) ^ (-s / 2) * ((c * p.2 : ℝ) : ℂ) ^ (s / 2) = (p.2 : ℂ) ^ (s / 2) := by
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hc.le hp.le, ← mul_assoc,
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hc.le, ← mul_assoc,
         ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hc.ne')]
       have h0 : -s / 2 + s / 2 = 0 := by ring
       rw [h0, Complex.cpow_zero, one_mul]
@@ -440,7 +442,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
             Gammaℂ s ^ nrComplexPlaces K) *
           (mixedEmbedding.norm (x : mixedSpace K) : ℂ) ^ (-s) := by
     have hx_ne : mixedEmbedding.norm (x : mixedSpace K) ≠ 0 :=
-      (fundamentalCone.norm_pos_of_mem x.2.1).ne'
+      (fundamentalCone.norm_pos_of_mem x.property.1).ne'
     have hg_int : Integrable (fun y : realSpace K ↦
         (c : ℂ) ^ (-s / 2) * finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (idealSetGen J x)) *
           ((realParityWeight S y : ℂ) * archGaussianOdd S y (x : mixedSpace K) *
@@ -458,9 +460,9 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
       filter_upwards [hae_snd] with p hp
       have hcp : 0 < c * p.2 := mul_pos hc hp
       have harch : archNorm (surfaceScale (p.1 : realSpace K) (c * p.2)) = c * p.2 :=
-        archNorm_surfaceScale_of_mem_normOneSurface p.1.2 hcp.le
+        archNorm_surfaceScale_of_mem_normOneSurface p.1.property hcp.le
       have hcpow : (c : ℂ) ^ (-s / 2) * ((c * p.2 : ℝ) : ℂ) ^ (s / 2) = (p.2 : ℂ) ^ (s / 2) := by
-        rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hc.le hp.le, ← mul_assoc,
+        rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hc.le, ← mul_assoc,
           ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hc.ne')]
         have h0 : -s / 2 + s / 2 = 0 := by ring
         rw [h0, Complex.cpow_zero, one_mul]
@@ -486,7 +488,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
             Gammaℝ (2 * (s.re : ℂ)) ^ nrComplexPlaces K‖ *
           (mixedEmbedding.norm (x : mixedSpace K)) ^ (-s.re) := by
     have hx_ne : mixedEmbedding.norm (x : mixedSpace K) ≠ 0 :=
-      (fundamentalCone.norm_pos_of_mem x.2.1).ne'
+      (fundamentalCone.norm_pos_of_mem x.property.1).ne'
     have hgm_int : Integrable (fun y : realSpace K ↦
         c ^ (-s.re / 2) * ‖(realParityWeight S y : ℂ) * archGaussianOdd S y (x : mixedSpace K) *
           (archNorm y : ℂ) ^ (s / 2)‖) (archHaar K) :=
@@ -513,7 +515,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
       filter_upwards [hae_snd] with p hp
       have hcp : 0 < c * p.2 := mul_pos hc hp
       have harch : archNorm (surfaceScale (p.1 : realSpace K) (c * p.2)) = c * p.2 :=
-        archNorm_surfaceScale_of_mem_normOneSurface p.1.2 hcp.le
+        archNorm_surfaceScale_of_mem_normOneSurface p.1.property hcp.le
       have hch_le : ‖finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (idealSetGen J x))‖ ≤ 1 := by
         by_cases hu : IsUnit (Ideal.Quotient.mk 𝔣 (idealSetGen J x))
         · rw [← hu.unit_spec, finiteMulChar_coe_unit, finiteUnitChar_apply, norm_rayClassChar_val]
@@ -546,13 +548,13 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
       (Real.rpow_nonneg hc.le _)
   have hH_meas (i : ((𝓞 K)ˣ ⧸ torsion K) × idealSet K J) : AEStronglyMeasurable (H i) μ_D := by
     let sm : normOneSurface K × ℝ → normOneSurface K × ℝ := fun p ↦
-      (⟨unitScale i.1.out p.1.1, (unitScale_mem_normOneSurface i.1.out).mpr p.1.2⟩, p.2)
+      (⟨unitScale i.1.out p.1.val, (unitScale_mem_normOneSurface i.1.out).mpr p.1.property⟩, p.2)
     have hmp_s : MeasurePreserving
         (fun x : normOneSurface K ↦
-          (⟨unitScale i.1.out x.1, (unitScale_mem_normOneSurface i.1.out).mpr x.2⟩ :
+          (⟨unitScale i.1.out x.val, (unitScale_mem_normOneSurface i.1.out).mpr x.property⟩ :
             normOneSurface K)) (surfaceHaar K) (surfaceHaar K) := by
       have heq : (fun x : normOneSurface K ↦
-          (⟨unitScale i.1.out x.1, (unitScale_mem_normOneSurface i.1.out).mpr x.2⟩ :
+          (⟨unitScale i.1.out x.val, (unitScale_mem_normOneSurface i.1.out).mpr x.property⟩ :
             normOneSurface K)) =
           surfaceMul ⟨unitScale i.1.out 1,
             (unitScale_mem_normOneSurface i.1.out).mpr
@@ -571,7 +573,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
     have hswap (q : (𝓞 K)ˣ ⧸ torsion K) :
         ∫⁻ p, ‖H (q, x) p‖ₑ ∂μ_D =
           ∫⁻ u : ℝ, ∫⁻ z in Subtype.val ⁻¹' D,
-            ‖F x (⟨unitScale q.out z.1, (unitScale_mem_normOneSurface q.out).mpr z.2⟩, u)‖ₑ
+            ‖F x (⟨unitScale q.out z.val, (unitScale_mem_normOneSurface q.out).mpr z.property⟩, u)‖ₑ
             ∂surfaceHaar K ∂multHaar := by
       rw [lintegral_prod_symm _ (hH_meas (q, x)).eNorm]
     simp_rw [hswap]
@@ -579,7 +581,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
     have hinner (u : ℝ) :
         ∑' q : (𝓞 K)ˣ ⧸ torsion K,
           ∫⁻ z in Subtype.val ⁻¹' D,
-            ‖F x (⟨unitScale q.out z.1, (unitScale_mem_normOneSurface q.out).mpr z.2⟩, u)‖ₑ
+            ‖F x (⟨unitScale q.out z.val, (unitScale_mem_normOneSurface q.out).mpr z.property⟩, u)‖ₑ
             ∂surfaceHaar K =
           ∫⁻ z : normOneSurface K, ‖F x (z, u)‖ₑ ∂surfaceHaar K :=
       (lintegral_surfaceHaar_eq_tsum_unitQuot hD (fun z ↦ ‖F x (z, u)‖ₑ)).symm
@@ -597,7 +599,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
               Gammaℝ (2 * (s.re : ℂ)) ^ nrComplexPlaces K‖) *
             (mixedEmbedding.norm (x : mixedSpace K)) ^ (-s.re) := by
         refine ((hasSum_norm_cpow_idealSet J hs).summable.norm.congr fun x ↦ ?_).mul_left _
-        have hx_pos := fundamentalCone.norm_pos_of_mem x.2.1
+        have hx_pos := fundamentalCone.norm_pos_of_mem x.property.1
         rw [Complex.norm_cpow_eq_rpow_re_of_pos hx_pos, Complex.neg_re]
       exact Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
         hFx_norm_le hdom
@@ -619,7 +621,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
           rayClassIdealThetaConst χ) * (p.2 : ℂ) ^ (s / 2) := by
     have hcp : 0 < c * p.2 := mul_pos hc hp
     have hy_pos : ∀ w, 0 < surfaceScale (p.1 : realSpace K) (c * p.2) w :=
-      surfaceScale_pos (mem_normOneSurface.mp p.1.2).1 hcp
+      surfaceScale_pos (mem_normOneSurface.mp p.1.property).1 hcp
     rw [rayClassIdealTheta_sub_const_eq_tsum_ne_zero χ 𝔞 hy_pos, ← tsum_mul_left, ← tsum_mul_right]
     rw [← (idealSetUnitEquiv J).tsum_eq]
     refine tsum_congr fun ⟨q, x⟩ ↦ ?_
@@ -651,9 +653,9 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
       continuous_iff_continuousAt.mpr fun z ↦
         ContinuousAt.comp (g := rayClassIdealTheta χ 𝔞)
           (continuousAt_rayClassIdealTheta χ 𝔞
-            (surfaceScale_pos (mem_normOneSurface.mp z.2).1 hcu))
+            (surfaceScale_pos (mem_normOneSurface.mp z.property).1 hcu))
           ((continuous_surfaceScale.comp
-            (continuous_subtype_val.prodMk continuous_const)).continuousAt)
+            (continuous_subtypeVal.prodMk continuous_const)).continuousAt)
     obtain ⟨c₁, hc₁, C₁, hC₁, hbd₁⟩ := exists_norm_rayClassIdealTheta_surfaceScale_sub_le χ 𝔞
       hD.isBounded hD.subset hcu
     have hint_z : IntegrableOn (fun z : normOneSurface K ↦
@@ -666,7 +668,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
           (Real.rpow_nonneg hcu.le _))
       have h1 : ‖rayClassIdealTheta χ 𝔞 (surfaceScale (z : realSpace K) (c * u)) -
           rayClassIdealThetaConst χ‖ ≤ C₁ :=
-        (hbd₁ z.1 hz (c * u) le_rfl).trans (by simpa using mul_le_mul_of_nonneg_left hexp hC₁)
+        (hbd₁ z.val hz (c * u) le_rfl).trans (by simpa using mul_le_mul_of_nonneg_left hexp hC₁)
       calc ‖rayClassIdealTheta χ 𝔞 (surfaceScale (z : realSpace K) (c * u))‖
           = ‖rayClassIdealThetaConst χ +
               (rayClassIdealTheta χ 𝔞 (surfaceScale (z : realSpace K) (c * u)) -
@@ -764,7 +766,8 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
       exact Nat.cast_pos.mpr (mul_pos hd hf)
     have ha_pos : (0 : ℝ) < (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℝ) :=
       Nat.cast_pos.mpr
-        (Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (nonZeroDivisors.ne_zero J.2)))
+        (Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
+            (nonZeroDivisors.ne_zero J.property)))
     have hc_eq : c = (4 : ℝ) ^ nrComplexPlaces K /
         ((N : ℝ) * (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℝ) ^ 2) := by
       dsimp only [c, N]; rw [rayClassScaleConst_def]; push_cast; ring
@@ -776,7 +779,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
           ((Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℝ) : ℂ) ^ s := by
       rw [hc_eq, Complex.ofReal_div, Complex.div_cpow_ofReal_nonneg h4.le hden.le,
         div_eq_mul_inv, ← Complex.cpow_neg, show -(-s / 2) = s / 2 by ring,
-        Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hN_pos.le (sq_nonneg _),
+        Complex.ofReal_mul, Complex.ofReal_mul_cpow hN_pos.le,
         Complex.ofReal_pow (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℝ) 2,
         Complex.ofReal_pow (4 : ℝ) (nrComplexPlaces K),
         ofReal_pow_cpow ha_pos 2 (s / 2), Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
@@ -804,19 +807,35 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
             (mixedEmbedding.norm (x : mixedSpace K) : ℂ) ^ (-s) =
       ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ //
           Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))},
-        TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.1 := by
+        TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.val := by
     let eB : {𝔟 : (Ideal (𝓞 K))⁰ //
           Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))} ≃
         {I : (Ideal (𝓞 K))⁰ // (J : Ideal (𝓞 K)) ∣ I ∧ Submodule.IsPrincipal (I : Ideal (𝓞 K))} :=
-      ((Equiv.dvd J).subtypeEquiv (q := fun I ↦ Submodule.IsPrincipal (I.1 : Ideal (𝓞 K)))
+      ((Equiv.dvd J).subtypeEquiv (q := fun I ↦ Submodule.IsPrincipal (I.val : Ideal (𝓞 K)))
           fun 𝔟 ↦ by rw [Equiv.dvd_apply, Submonoid.coe_mul, mul_comm]).trans <|
         (Equiv.subtypeSubtypeEquivSubtypeInter (fun I ↦ J ∣ I)
           fun I : (Ideal (𝓞 K))⁰ ↦ Submodule.IsPrincipal (I : Ideal (𝓞 K))).trans <|
           Equiv.subtypeEquivRight fun _ ↦ by rw [nonZeroDivisors_dvd_iff_dvd_coe]
+    let ePrincipal : idealSet K J ≃
+        {I : (Ideal (𝓞 K))⁰ // (J : Ideal (𝓞 K)) ∣ (I : Ideal (𝓞 K)) ∧
+          Submodule.IsPrincipal (I : Ideal (𝓞 K))} × torsion K :=
+      (idealSetEquiv K J).trans <|
+        (Equiv.subtypeEquiv (integerSetEquiv K) fun a ↦ by
+          change (preimageOfMemIntegerSet a : 𝓞 K) ∈ (J : Ideal (𝓞 K)) ↔
+            (J : Ideal (𝓞 K)) ∣ ((integerSetEquiv K a).1 : Ideal (𝓞 K))
+          rw [integerSetEquiv_apply_fst, Ideal.dvd_span_singleton]).trans <|
+        (Equiv.prodSubtypeFstEquivSubtypeProd
+          (p := fun I : {I : (Ideal (𝓞 K))⁰ // Submodule.IsPrincipal (I : Ideal (𝓞 K))} ↦
+            (J : Ideal (𝓞 K)) ∣ (I : Ideal (𝓞 K)))).trans <|
+        Equiv.prodCongrLeft fun _ ↦
+          (Equiv.subtypeSubtypeEquivSubtypeInter
+            (fun I : (Ideal (𝓞 K))⁰ ↦ Submodule.IsPrincipal (I : Ideal (𝓞 K)))
+            (fun I ↦ (J : Ideal (𝓞 K)) ∣ (I : Ideal (𝓞 K)))).trans
+            (Equiv.subtypeEquivRight fun _ ↦ and_comm)
     let eAll : idealSet K J ≃
         {𝔟 : (Ideal (𝓞 K))⁰ //
           Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))} × torsion K :=
-      (idealSetEquivPrincipal K J).trans (Equiv.prodCongr eB.symm (Equiv.refl _))
+      ePrincipal.trans (Equiv.prodCongr eB.symm (Equiv.refl _))
     rw [← tsum_mul_left, ← eAll.symm.tsum_eq]
     have hterm_all (p : {𝔟 : (Ideal (𝓞 K))⁰ //
         Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))} × torsion K) :
@@ -826,66 +845,66 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
               realSignProd S (algebraMap (𝓞 K) K (idealSetGen J (eAll.symm p))) *
               (mixedEmbedding.norm ((eAll.symm p : idealSet K J) : mixedSpace K) : ℂ) ^ (-s)) =
         (torsionOrder K : ℂ)⁻¹ *
-          TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.1.1 *
+          TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.1.val *
           1 := by
       set x : idealSet K J := eAll.symm p
-      have hx_span : Ideal.span {idealSetGen J x} = (𝔞 : Ideal (𝓞 K)) * (p.1.1 : Ideal (𝓞 K)) := by
-        have h1 := idealSetEquivPrincipal_apply_fst x (mixedEmbedding_idealSetGen J x)
-        have h2 : (idealSetEquivPrincipal K J x).1 = eB p.1 := by
-          have := eAll.apply_symm_apply p
-          have hfst := congrArg Prod.fst this
+      have hx_span : Ideal.span {idealSetGen J x} =
+          (𝔞 : Ideal (𝓞 K)) * (p.1.val : Ideal (𝓞 K)) := by
+        have h1 : ((ePrincipal x).1.val : Ideal (𝓞 K)) = Ideal.span {idealSetGen J x} :=
+          integerSetEquiv_apply_fst (idealSetEquiv K J x).val
+        have h2 : (ePrincipal x).1 = eB p.1 := by
+          have hfst := congrArg Prod.fst (eAll.apply_symm_apply p)
           dsimp only [eAll, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst] at hfst
-          exact eB.symm.injective (by exact hfst.trans (eB.symm_apply_apply p.1).symm)
+          exact eB.symm.injective (hfst.trans (eB.symm_apply_apply p.1).symm)
         rw [← h1, h2]; rfl
       have hnorm_x : (mixedEmbedding.norm (x : mixedSpace K) : ℂ) =
-          (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) * (Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ) := by
-        rw [← absNorm_idealSetEquivPrincipal_fst x,
-          idealSetEquivPrincipal_apply_fst x (mixedEmbedding_idealSetGen J x), hx_span, map_mul,
-          Nat.cast_mul, Complex.ofReal_mul, Complex.ofReal_natCast, Complex.ofReal_natCast]
-      have hch_eq := character_ideal_factor χ 𝔞 p.1.1 (idealSetGen_ne_zero J x) hx_span
+          (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) * (Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) := by
+        rw [← intNorm_idealSetEquiv_apply x, intNorm, ← Ideal.absNorm_span_singleton,
+          show (preimageOfMemIntegerSet (idealSetEquiv K J x).val : 𝓞 K) = idealSetGen J x from rfl,
+          hx_span, map_mul, Nat.cast_mul, Complex.ofReal_mul, Complex.ofReal_natCast,
+          Complex.ofReal_natCast]
+      have hch_eq := character_ideal_factor χ 𝔞 p.1.val (idealSetGen_ne_zero J x) hx_span
       have ha_pos : (0 : ℝ) < (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℝ) :=
         Nat.cast_pos.mpr
-          (Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (nonZeroDivisors.ne_zero J.2)))
+          (Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
+              (nonZeroDivisors.ne_zero J.property)))
       have ha_ne : (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr (nonZeroDivisors.ne_zero J.2))
-      have hb_pos : (0 : ℝ) < (Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℝ) :=
-        Nat.cast_pos.mpr
-          (Nat.pos_of_ne_zero
-            (Ideal.absNorm_eq_zero_iff.not.mpr (nonZeroDivisors.ne_zero p.1.1.2)))
+        Nat.cast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr
+            (nonZeroDivisors.ne_zero J.property))
       have hpow_split : ((Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) *
-          (Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ)) ^ (-s) =
+          (Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ)) ^ (-s) =
           (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ (-s) *
-          (Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
+          (Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
         simpa only [Complex.ofReal_natCast] using
-          Complex.mul_cpow_ofReal_nonneg ha_pos.le hb_pos.le (-s)
+          Complex.ofReal_mul_cpow ha_pos.le (Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) (-s)
       have ha_cancel : (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ s *
           (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ (-s) = 1 := by
         rw [← Complex.cpow_add _ _ ha_ne, add_neg_cancel, Complex.cpow_zero]
       rw [hnorm_x, hpow_split, TauCeti.idealTerm_def,
-        Complex.cpow_neg (Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ) s, mul_one]
+        Complex.cpow_neg (Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) s, mul_one]
       calc (torsionOrder K : ℂ)⁻¹ * ((χ.character.onIdeals 𝔞 : ℂˣ) : ℂ)⁻¹ *
               (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ s *
               (finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (idealSetGen J x)) *
                 realSignProd S (algebraMap (𝓞 K) K (idealSetGen J x)) *
                 ((Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ (-s) *
-                  ((Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ) ^ s)⁻¹))
+                  ((Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) ^ s)⁻¹))
           = (torsionOrder K : ℂ)⁻¹ *
               (((χ.character.onIdeals 𝔞 : ℂˣ) : ℂ)⁻¹ *
                 (finiteMulChar χ.character (Ideal.Quotient.mk 𝔣 (idealSetGen J x)) *
                   realSignProd S (algebraMap (𝓞 K) K (idealSetGen J x)))) *
               ((Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ s *
                 (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℂ) ^ (-s)) *
-              ((Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ) ^ s)⁻¹ := by ring
+              ((Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) ^ s)⁻¹ := by ring
         _ = (torsionOrder K : ℂ)⁻¹ *
-              (χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction p.1.1 /
-                (Ideal.absNorm (p.1.1 : Ideal (𝓞 K)) : ℂ) ^ s) := by
+              (χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction p.1.val /
+                (Ideal.absNorm (p.1.val : Ideal (𝓞 K)) : ℂ) ^ s) := by
               rw [hch_eq, ha_cancel, mul_one, div_eq_mul_inv]; ring
     simp_rw [hterm_all]
     have hsum_b : Summable fun 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ //
         Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))} ↦
         ‖(torsionOrder K : ℂ)⁻¹ *
           TauCeti.idealTerm K
-            χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.1‖ := by
+            χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.val‖ := by
       have h1 :=
         (TauCeti.summable_idealTerm_of_unitary_of_one_lt_re
           χ.character.toUnitaryIdealWeight hs).norm
@@ -894,7 +913,7 @@ private theorem partialKernel_hasMellin (χ : PrimitiveRayClassCharacter K)
     have hsum_prod : Summable fun p : {𝔟 : (Ideal (𝓞 K))⁰ //
         Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K)))} × torsion K ↦
         (torsionOrder K : ℂ)⁻¹ *
-          TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.1.1 *
+          TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.1.val *
           1 := by
       refine Summable.of_norm ?_
       refine (summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).mpr ⟨fun _ ↦ Summable.of_finite, ?_⟩
@@ -1053,13 +1072,13 @@ theorem rayClassFEPair_Λ_eq_dirichlet (χ : PrimitiveRayClassCharacter K) {s : 
           ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ //
               idealClass (Modulus.one K) (integralIdealsPrimeToOneEquiv.symm 𝔟) = c},
             TauCeti.idealTerm K
-              χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.1 := by
+              χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.val := by
     rw [(partialKernel_hasMellin χ (rayClassIdealRep χ.conductor c) hs).2]
     congr 1
     let J : (Ideal (𝓞 K))⁰ := ⟨(rayClassIdealRep χ.conductor c : Ideal (𝓞 K)),
       mem_nonZeroDivisors_of_ne_zero
         (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-          (Modulus.mem_integralIdealsPrimeTo.mp (rayClassIdealRep χ.conductor c).2)).1⟩
+          (Modulus.mem_integralIdealsPrimeTo.mp (rayClassIdealRep χ.conductor c).property)).1⟩
     have hiff (𝔟 : (Ideal (𝓞 K))⁰) :
         Submodule.IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J : Ideal (𝓞 K))) ↔
           idealClass (Modulus.one K) (integralIdealsPrimeToOneEquiv.symm 𝔟) = c := by
@@ -1074,7 +1093,7 @@ theorem rayClassFEPair_Λ_eq_dirichlet (χ : PrimitiveRayClassCharacter K) {s : 
         integralIdealsPrimeToOneEquiv_symm_apply_coe]
     exact (Equiv.subtypeEquivRight hiff).tsum_eq
       (fun 𝔟 ↦
-        TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.1)
+        TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟.val)
   simp_rw [hterm, ← Finset.mul_sum]
   congr 1
   have hsum_all :=
@@ -1084,13 +1103,14 @@ theorem rayClassFEPair_Λ_eq_dirichlet (χ : PrimitiveRayClassCharacter K) {s : 
     fun 𝔟 ↦ idealClass (Modulus.one K) (integralIdealsPrimeToOneEquiv.symm 𝔟)
   have hsum_sig :
       Summable fun p : (c : RayClassGroup (Modulus.one K)) × {𝔟 : (Ideal (𝓞 K))⁰ // f 𝔟 = c} ↦
-        TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.2.1 :=
+        TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.2.val :=
     hsum_all.comp_injective (Equiv.sigmaFiberEquiv f).injective
   have htsum_sig :
       ∑' 𝔟 : (Ideal (𝓞 K))⁰,
           TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s 𝔟 =
         ∑' p : (c : RayClassGroup (Modulus.one K)) × {𝔟 : (Ideal (𝓞 K))⁰ // f 𝔟 = c},
-          TauCeti.idealTerm K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.2.1 :=
+          TauCeti.idealTerm K
+            χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction s p.2.val :=
     ((Equiv.sigmaFiberEquiv f).tsum_eq _).symm
   rw [htsum_sig, hsum_sig.tsum_sigma' (fun _ ↦ hsum_all.subtype _), tsum_fintype]
 

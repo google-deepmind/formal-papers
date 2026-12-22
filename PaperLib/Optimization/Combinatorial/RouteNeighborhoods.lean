@@ -49,6 +49,12 @@ intra-route and inter-route VRP neighborhood operators:
   `Optimization.fleetApplyPair`, `Optimization.fleetApplyPair_flatten_perm`,
   `Optimization.fleetApplyPair_flatten_nodup`.
 - `Optimization.vrpWitnessCost`, `Optimization.exists_twoOpt_strictly_improves_fin4`.
+
+## References
+
+* Venkata Sirimuvva Chirala, Kaarthik Sundar, Saravanan Venkatachalam, Jonathon M. Smereka, Sam
+  Kassoumeh, *Heuristics for Multi-Vehicle Routing Problem Considering Human-Robot
+  Interactions*, arXiv:2208.09607 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

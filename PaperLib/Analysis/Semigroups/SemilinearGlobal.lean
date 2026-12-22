@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Semigroups.Generation.Yosida.Basic
 import PaperLib.Analysis.Semigroups.Approximation
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Semigroups.Generator.IteratedDomain
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -70,6 +70,12 @@ generator `A` on a real Banach space `X`:
 * `TauCeti.Semigroups.semilinearMildFlow_id_neg_one`,
   `TauCeti.Semigroups.exists_isContinuousSemigroup_neg_cube`,
   `TauCeti.Semigroups.not_exists_isSemilinearMildSolutionOn_sq_one`.
+
+## References
+
+* Jun Zhou, *Exponential Stability of the Linear Semigroup and the Global Attractor for a
+  Coupled Suspension Bridge System with Past History*, arXiv:2610.11027 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -273,8 +279,9 @@ theorem norm_semilinearMildSolutionOn_sub_le {S : StronglyContinuousSemigroup X}
       _ ≤ ‖S.realOperator t (u₀ - v₀)‖ +
             ‖∫ s in Ioc 0 t, S.realOperator (t - s) (F (u s) - F (v s))‖ := norm_add_le _ _
       _ ≤ M_T * ‖u₀ - v₀‖ + M_T * L * ∫ s in (0 : ℝ)..t, φ s := add_le_add h1 h2
-  have hbound := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (mul_nonneg hM_T hL) hgron
-    t_target ht_target
+  have hbound := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc
+    (mul_nonneg hM_T hL) ((ae_restrict_mem measurableSet_Icc).mono hgron)
+    ht_target (hgron t_target ht_target)
   rw [sub_zero] at hbound
   refine hbound.trans_eq ?_
   dsimp only [M_T]
@@ -290,13 +297,13 @@ private lemma picard_iterate_bound (S : StronglyContinuousSemigroup X) {F : X �
     have hclamp_cont : Continuous clamp :=
       ((continuous_id.max continuous_const).min continuous_const).subtype_mk _
     let Φ : C(Icc (0 : ℝ) T, X) → C(Icc (0 : ℝ) T, X) := fun g ↦
-      ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1,
+      ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.val,
         ((S.continuousOn_duhamel ((continuous_of_norm_sub_le hL hF).comp
           (g.continuous.comp hclamp_cont)).continuousOn u₀).mono
-          Icc_subset_Ici_self).comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+          Icc_subset_Ici_self).comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
     ∀ (k : ℕ) (g₁ g₂ : C(Icc (0 : ℝ) T, X)) (t : Icc (0 : ℝ) T),
       ‖(Φ^[k] g₁) t - (Φ^[k] g₂) t‖ ≤
-        (M * Real.exp (max ω 0 * T) * L * t.1) ^ k / (k.factorial : ℝ) * dist g₁ g₂ := by
+        (M * Real.exp (max ω 0 * T) * L * t.val) ^ k / (k.factorial : ℝ) * dist g₁ g₂ := by
   intro clamp hclamp_cont Φ k
   have hF_cont : Continuous F := continuous_of_norm_sub_le hL hF
   let M_T : ℝ := M * Real.exp (max ω 0 * T)
@@ -311,44 +318,44 @@ private lemma picard_iterate_bound (S : StronglyContinuousSemigroup X) {F : X �
   | succ k ih =>
     intro g₁ g₂ t
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    change ‖S.duhamelFlow (fun s ↦ F ((Φ^[k] g₁) (clamp s))) u₀ t.1 -
-        S.duhamelFlow (fun s ↦ F ((Φ^[k] g₂) (clamp s))) u₀ t.1‖ ≤ _
+    change ‖S.duhamelFlow (fun s ↦ F ((Φ^[k] g₁) (clamp s))) u₀ t.val -
+        S.duhamelFlow (fun s ↦ F ((Φ^[k] g₂) (clamp s))) u₀ t.val‖ ≤ _
     rw [S.duhamel_apply, S.duhamel_apply, add_sub_add_left_eq_sub]
     have hg1_cont : ContinuousOn (fun s ↦ F ((Φ^[k] g₁) (clamp s))) (Icc 0 T) :=
       (hF_cont.comp ((Φ^[k] g₁).continuous.comp hclamp_cont)).continuousOn
     have hg2_cont : ContinuousOn (fun s ↦ F ((Φ^[k] g₂) (clamp s))) (Icc 0 T) :=
       (hF_cont.comp ((Φ^[k] g₂).continuous.comp hclamp_cont)).continuousOn
     have hsub_int :
-        (∫ s in Ioc 0 t.1, S.realOperator (t.1 - s) (F ((Φ^[k] g₁) (clamp s)))) -
-          (∫ s in Ioc 0 t.1, S.realOperator (t.1 - s) (F ((Φ^[k] g₂) (clamp s)))) =
-        ∫ s in Ioc 0 t.1, S.realOperator (t.1 - s)
+        (∫ s in Ioc 0 t.val, S.realOperator (t.val - s) (F ((Φ^[k] g₁) (clamp s)))) -
+          (∫ s in Ioc 0 t.val, S.realOperator (t.val - s) (F ((Φ^[k] g₂) (clamp s)))) =
+        ∫ s in Ioc 0 t.val, S.realOperator (t.val - s)
           (F ((Φ^[k] g₁) (clamp s)) - F ((Φ^[k] g₂) (clamp s))) := by
-      rw [← integral_sub (integrableOn_Ioc_realOperator_comp hg1_cont t.2)
-        (integrableOn_Ioc_realOperator_comp hg2_cont t.2)]
+      rw [← integral_sub (integrableOn_Ioc_realOperator_comp hg1_cont t.property)
+        (integrableOn_Ioc_realOperator_comp hg2_cont t.property)]
       exact setIntegral_congr_fun measurableSet_Ioc fun _ _ ↦ (map_sub _ _ _).symm
     rw [hsub_int]
     have hint_l : IntegrableOn
-        (fun s ↦ ‖S.realOperator (t.1 - s)
+        (fun s ↦ ‖S.realOperator (t.val - s)
           (F ((Φ^[k] g₁) (clamp s)) - F ((Φ^[k] g₂) (clamp s)))‖)
-        (Ioc 0 t.1) volume :=
-      (integrableOn_Ioc_realOperator_comp (hg1_cont.sub hg2_cont) t.2).norm
+        (Ioc 0 t.val) volume :=
+      (integrableOn_Ioc_realOperator_comp (hg1_cont.sub hg2_cont) t.property).norm
     let C : ℝ := (M_T * L) ^ (k + 1) / (k.factorial : ℝ) * dist g₁ g₂
-    have hint_r : IntegrableOn (fun s ↦ C * s ^ k) (Ioc 0 t.1) volume :=
+    have hint_r : IntegrableOn (fun s ↦ C * s ^ k) (Ioc 0 t.val) volume :=
       ((continuousOn_const.mul (continuousOn_id.pow k)).integrableOn_compact
         isCompact_Icc).mono_set Ioc_subset_Icc_self
-    have hmono : ∫ s in Ioc 0 t.1, ‖S.realOperator (t.1 - s)
+    have hmono : ∫ s in Ioc 0 t.val, ‖S.realOperator (t.val - s)
           (F ((Φ^[k] g₁) (clamp s)) - F ((Φ^[k] g₂) (clamp s)))‖ ≤
-        ∫ s in Ioc 0 t.1, C * s ^ k := by
+        ∫ s in Ioc 0 t.val, C * s ^ k := by
       refine setIntegral_mono_on hint_l hint_r measurableSet_Ioc fun s hs ↦ ?_
-      have hs_mem : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans t.2.2⟩
+      have hs_mem : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans t.property.2⟩
       have hcl : clamp s = ⟨s, hs_mem⟩ := Subtype.ext
         (by simp only [clamp, max_eq_left hs_mem.1, min_eq_left hs_mem.2])
-      have hS_le : ‖S.realOperator (t.1 - s)‖ ≤ M_T :=
+      have hS_le : ‖S.realOperator (t.val - s)‖ ≤ M_T :=
         hb.norm_le_mul_exp_max_zero_mul_of_le (sub_nonneg.mpr hs.2)
-          (by linarith [hs.1, t.2.2])
-      calc ‖S.realOperator (t.1 - s)
+          (by linarith [hs.1, t.property.2])
+      calc ‖S.realOperator (t.val - s)
               (F ((Φ^[k] g₁) (clamp s)) - F ((Φ^[k] g₂) (clamp s)))‖
-          ≤ ‖S.realOperator (t.1 - s)‖ *
+          ≤ ‖S.realOperator (t.val - s)‖ *
               ‖F ((Φ^[k] g₁) (clamp s)) - F ((Φ^[k] g₂) (clamp s))‖ :=
             (S.realOperator _).le_opNorm _
         _ ≤ M_T * (L * ‖(Φ^[k] g₁) (clamp s) - (Φ^[k] g₂) (clamp s)‖) :=
@@ -358,9 +365,9 @@ private lemma picard_iterate_bound (S : StronglyContinuousSemigroup X) {F : X �
             exact mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_left (ih g₁ g₂ ⟨s, hs_mem⟩) hL) hM_T
         _ = C * s ^ k := by dsimp only [C]; rw [mul_pow, pow_succ']; ring
-    have hpow_int : ∫ s in Ioc 0 t.1, C * s ^ k =
-        (M_T * L * t.1) ^ (k + 1) / ((k + 1).factorial : ℝ) * dist g₁ g₂ := by
-      rw [integral_const_mul, ← intervalIntegral.integral_of_le t.2.1, integral_pow,
+    have hpow_int : ∫ s in Ioc 0 t.val, C * s ^ k =
+        (M_T * L * t.val) ^ (k + 1) / ((k + 1).factorial : ℝ) * dist g₁ g₂ := by
+      rw [integral_const_mul, ← intervalIntegral.integral_of_le t.property.1, integral_pow,
         zero_pow (Nat.succ_ne_zero k), sub_zero, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
         Nat.cast_one]
       have hfac_ne : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
@@ -387,9 +394,9 @@ theorem exists_unique_semilinearMildSolutionOn_of_lipschitz
   have hclamp_cont : Continuous clamp :=
     ((continuous_id.max continuous_const).min continuous_const).subtype_mk _
   let Φ : C(Icc (0 : ℝ) T, X) → C(Icc (0 : ℝ) T, X) := fun g ↦
-    ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.1,
+    ⟨fun t ↦ S.duhamelFlow (fun s ↦ F (g (clamp s))) u₀ t.val,
       ((S.continuousOn_duhamel (hF_cont.comp (g.continuous.comp hclamp_cont)).continuousOn u₀).mono
-        Icc_subset_Ici_self).comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+        Icc_subset_Ici_self).comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
   have hiter := picard_iterate_bound S hb hL hF hT u₀
   have htend : Tendsto (fun k : ℕ ↦ (M_T * L * T) ^ k / (k.factorial : ℝ)) atTop (𝓝 0) :=
     (Real.summable_pow_div_factorial (M_T * L * T)).tendsto_atTop_zero
@@ -407,10 +414,10 @@ theorem exists_unique_semilinearMildSolutionOn_of_lipschitz
     intro t
     rw [dist_eq_norm]
     refine (hiter n g₁ g₂ t).trans ?_
-    have hpow_le : (M_T * L * t.1) ^ n ≤ (M_T * L * T) ^ n :=
-      pow_le_pow_left₀ (mul_nonneg (mul_nonneg hM_T hL) t.2.1)
-        (mul_le_mul_of_nonneg_left t.2.2 (mul_nonneg hM_T hL)) n
-    have hfac_le : (M_T * L * t.1) ^ n / (n.factorial : ℝ) ≤ 1 / 2 :=
+    have hpow_le : (M_T * L * t.val) ^ n ≤ (M_T * L * T) ^ n :=
+      pow_le_pow_left₀ (mul_nonneg (mul_nonneg hM_T hL) t.property.1)
+        (mul_le_mul_of_nonneg_left t.property.2 (mul_nonneg hM_T hL)) n
+    have hfac_le : (M_T * L * t.val) ^ n / (n.factorial : ℝ) ≤ 1 / 2 :=
       (div_le_div_of_nonneg_right hpow_le (Nat.cast_nonneg _)).trans hhalf
     exact mul_le_mul_of_nonneg_right hfac_le dist_nonneg
   have hcomp_Icc : CompactSpace (Icc (0 : ℝ) T) := isCompact_iff_compactSpace.mp isCompact_Icc
@@ -758,9 +765,9 @@ private lemma yosida_semilinearMildFlow_gronwall_bound (S : StronglyContinuousSe
     have h1 := hμ_u₀ t ht
     dsimp only [φ]
     linarith
-  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (mul_nonneg hK_T hL) hgron
   intro t ht
-  have h1 := hle t ht
+  have h1 := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc
+    (mul_nonneg hK_T hL) ((ae_restrict_mem measurableSet_Icc).mono hgron) ht (hgron t ht)
   rw [sub_zero] at h1
   have hexp_le : Real.exp (K_T * L * t) ≤ Real.exp (K_T * L * T) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 (mul_nonneg hK_T hL))
@@ -946,8 +953,8 @@ theorem hasDerivWithinAt_yosida_semilinearMildFlow {S : StronglyContinuousSemigr
             (StronglyContinuousSemigroup.ofBounded (LinearPMap.yosidaApproximation S.generator μ))
             F hF t u₀))
         (Set.Ici 0) t := by
-  have hres : μ ∈ LinearPMap.resolventSet S.generator :=
-    S.mem_resolventSet_generator hb ((le_max_left ω 0).trans_lt hμ)
+  have hres : μ ∈ LinearPMap.continuousResolventSet S.generator :=
+    S.mem_continuousResolventSet_generator hb ((le_max_left ω 0).trans_lt hμ)
   let u_mu : ℝ → X := fun s ↦ semilinearMildFlow
     (StronglyContinuousSemigroup.ofBounded (LinearPMap.yosidaApproximation S.generator μ))
     F hF s u₀
@@ -974,10 +981,10 @@ section YosidaHilbert
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- **Hilbert-space Yosida dissipativity comparison**: on a real inner product space, for any
-unbounded operator `A : H →ₗ.[ℝ] H` and `0 < μ` in `A.resolventSet`,
+unbounded operator `A : H →ₗ.[ℝ] H` and `0 < μ` in `A.continuousResolventSet`,
 `⟪A_μ x, x⟫_ℝ ≤ ⟪A (μ R(μ, A) x), μ R(μ, A) x⟫_ℝ`. -/
 theorem inner_yosidaApproximation_self_le {A : H →ₗ.[ℝ] H} {μ : ℝ} (hμ0 : 0 < μ)
-    (hμ : μ ∈ A.resolventSet) (x : H) :
+    (hμ : μ ∈ A.continuousResolventSet) (x : H) :
     ⟪LinearPMap.yosidaApproximation A μ x, x⟫_ℝ ≤
       ⟪A ⟨μ • A.resolvent μ x,
         A.domain.smul_mem μ (LinearPMap.resolvent_mem_domain hμ x)⟩,

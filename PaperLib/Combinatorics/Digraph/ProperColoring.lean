@@ -16,7 +16,7 @@ proves the **de Bruijn–Erdős compactness theorem** for digraph colorability a
 on arbitrary vertex types:
 
 1. **Proper colorings and chromatic numbers**: `Digraph.ProperColoring`,
-   `Digraph.ProperColorable`, and `Digraph.properChromaticNumber : ℕ∞`, with monotonicity under
+   `Digraph.ProperColorable`, and `Digraph.properChromaticNumber: ℕ∞`, with monotonicity under
    digraph homomorphisms (`Digraph.ProperColorable.of_hom`,
    `Digraph.properChromaticNumber_le_of_hom`), isomorphism invariance, uncolorability of looped
    digraphs (`Digraph.properChromaticNumber_eq_top_of_not_isLoopless`), and exact boundary values
@@ -33,7 +33,7 @@ on arbitrary vertex types:
    `Finset.rado_selection_subtype`, `Digraph.properChromaticNumber_eq_iSup_finite_induce`, and
    realization by a finite induced subdigraph when finitely colorable.
 
-### Boundary regimes (`\label{rem:digraph_proper_coloring_boundaries}`)
+### Boundary regimes
 Any digraph containing a self-loop admits no proper coloring (`properChromaticNumber = ⊤`). On an
 empty vertex type `IsEmpty V`, every digraph has `properChromaticNumber = 0`. Sabidussi's equality
 `(D.boxProd E).properChromaticNumber = max D.properChromaticNumber E.properChromaticNumber`
@@ -52,6 +52,11 @@ chromatic number `0` even if the other factor has positive or infinite chromatic
 - `Digraph.properColorable_of_forall_finite_induce`,
   `Digraph.properChromaticNumber_eq_iSup_finite_induce`,
   `Digraph.exists_finite_induce_properChromaticNumber_eq`
+
+## References
+
+* Jonathan Cervantes, Mike Krebs, *Chromatic numbers of Cayley graphs of abelian groups: A
+  matrix method*, arXiv:2303.06262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,11 +118,11 @@ def ProperColoring.compEmbedding {D : Digraph V} (c : D.ProperColoring α) (f : 
 /-- Restrict a proper coloring of `D` to an induced subdigraph `D.induce S`. -/
 def ProperColoring.induce {D : Digraph V} (c : D.ProperColoring α) (S : Set V) :
     (D.induce S).ProperColoring α :=
-  ProperColoring.mk (fun v : S ↦ c v.1) fun hadj ↦ c.valid (induce_adj.mp hadj)
+  ProperColoring.mk (fun v : S ↦ c v.val) fun hadj ↦ c.valid (induce_adj.mp hadj)
 
 /-- Evaluation of `ProperColoring.induce`. -/
 @[simp] theorem ProperColoring.induce_apply {D : Digraph V} (c : D.ProperColoring α)
-    (S : Set V) (v : S) : c.induce S v = c v.1 := by rfl
+    (S : Set V) (v : S) : c.induce S v = c v.val := by rfl
 
 /-- A digraph `D` is properly `n`-colorable if it admits a proper coloring with `Fin n`. -/
 def ProperColorable (D : Digraph V) (n : ℕ) : Prop := Nonempty (D.ProperColoring (Fin n))
@@ -263,7 +268,7 @@ theorem properColorable_properChromaticNumber_of_ne_top {D : Digraph V}
 /-- `D.properChromaticNumber = 0` holds if and only if `V` is empty. -/
 @[simp] theorem properChromaticNumber_eq_zero_iff {D : Digraph V} :
     D.properChromaticNumber = 0 ↔ IsEmpty V := by
-  rw [← le_zero_iff, ← Nat.cast_zero, properChromaticNumber_le_iff, properColorable_zero_iff]
+  rw [← nonpos_iff_eq_zero, ← Nat.cast_zero, properChromaticNumber_le_iff, properColorable_zero_iff]
 
 /-- Every digraph on an empty vertex type has proper chromatic number `0`. -/
 @[simp] theorem properChromaticNumber_eq_zero_of_isEmpty [IsEmpty V] (D : Digraph V) :
@@ -537,7 +542,7 @@ arbitrary vertex type `V` is properly `k`-colorable whenever every finite induce
 theorem properColorable_of_forall_finite_induce {D : Digraph V} {k : ℕ}
     (h : ∀ S : Finset V, (D.induce (S : Set V)).ProperColorable k) : D.ProperColorable k := by
   classical
-  let g : (S : Finset V) → (x : S) → Fin k := fun S x ↦ (h S).some ⟨x.1, x.2⟩
+  let g : (S : Finset V) → (x : S) → Fin k := fun S x ↦ (h S).some ⟨x.val, x.property⟩
   obtain ⟨χ, hχ⟩ := Finset.rado_selection_subtype (β := fun _ : V ↦ Fin k) g
   refine ⟨ProperColoring.mk χ fun {u v} hadj ↦ ?_⟩
   let S : Finset V := {u, v}
@@ -583,7 +588,7 @@ theorem exists_finite_induce_properChromaticNumber_eq {D : Digraph V}
     have hempty : IsEmpty V := properChromaticNumber_eq_zero_iff.mp hz
     refine ⟨∅, ?_⟩
     rw [hz, eq_comm, properChromaticNumber_eq_zero_iff]
-    exact ⟨fun x ↦ hempty.false x.1⟩
+    exact ⟨fun x ↦ hempty.false x.val⟩
   · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hmpos)
     have hm' : D.properChromaticNumber = (k : ℕ∞) + 1 := by
       rw [hm, hk]; norm_cast

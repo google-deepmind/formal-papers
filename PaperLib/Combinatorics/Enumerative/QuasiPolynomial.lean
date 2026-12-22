@@ -32,6 +32,12 @@ characterization of polynomial-growth integer sequences with rational generating
   `PowerSeries.isRational_mk_intCast_iff_eventuallyIsQuasiPolynomial`,
   `PowerSeries.isRational_mk_natCast_iff_eventuallyIsQuasiPolynomial` (via Kronecker's theorem).
 - `EventuallyIsQuasiPolynomial.exists_poly_bound`, `not_eventuallyIsQuasiPolynomial_two_pow`.
+
+## References
+
+* Esme Bajo, Robert Davis, Jesús A. De Loera, Alexey Garber, Sofía Garzón Mora, et al.,
+  *Weighted Ehrhart Theory: Extending Stanley's nonnegativity theorem*, arXiv:2303.09614 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -809,31 +815,32 @@ theorem PowerSeries.exists_monic_int_recurrence_of_isRational_mk_intCast (a : �
         simp only [Pi.smul_apply, zsmul_eq_mul, Int.cast_mul, hv m, mul_sum]
         exact sum_congr rfl fun _ _ ↦ by ring }
   let ev : L →ₗ[ℤ] (Fin d → ℤ) :=
-    { toFun := fun v j ↦ v.1 j.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun v j ↦ v.val j.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hev_inj : Function.Injective ev := fun u v huv ↦ Subtype.ext <| funext fun n ↦ by
     induction n using Nat.strong_induction_on with
     | ind n ih =>
       by_cases hlt : n < d
       · exact congrFun huv ⟨n, hlt⟩
       · set m := n - d; rw [show n = m + d by omega]; apply Int.cast_injective (α := ℚ)
-        rw [u.2 m, v.2 m]
+        rw [u.property m, v.property m]
         exact sum_congr rfl fun _ _ ↦ by congr 1; exact congrArg Int.cast (ih _ (by omega))
   have _ : IsNoetherian ℤ L := isNoetherian_of_injective ev hev_inj
   let S : Module.End ℤ L :=
-    { toFun := fun v ↦ ⟨fun n ↦ v.1 (n + 1), fun m ↦ by
-        simpa only [show m + 1 + d = m + d + 1 by omega, add_assoc, add_comm 1] using v.2 (m + 1)⟩
+    { toFun := fun v ↦ ⟨fun n ↦ v.val (n + 1), fun m ↦ by
+        simpa only [show m + 1 + d =
+            m + d + 1 by omega, add_assoc, add_comm 1] using v.property (m + 1)⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   obtain ⟨q, hq_monic, hq_zero⟩ : IsIntegral ℤ S := Algebra.IsIntegral.isIntegral S
   let bZ : ℕ → ℤ := fun n ↦ a (n + N₀)
   have hbZ : bZ ∈ L := fun m ↦ by simpa [bZ, add_assoc, add_comm, add_left_comm] using hrec m
-  have hSpow : ∀ (k : ℕ) (v : L) (n : ℕ), ((S ^ k) v).1 n = v.1 (n + k) := fun k ↦ by
+  have hSpow : ∀ (k : ℕ) (v : L) (n : ℕ), ((S ^ k) v).val n = v.val (n + k) := fun k ↦ by
     induction k with
     | zero => intro _ _; simp
     | succ k ih =>
       intro v n; rw [pow_succ', mul_apply_eq_comp]
-      exact (ih v (n + 1)).trans (congrArg v.1 (by omega))
+      exact (ih v (n + 1)).trans (congrArg v.val (by omega))
   refine ⟨q, N₀, hq_monic, fun n hn ↦ ?_⟩
-  have hqeval : (Polynomial.aeval S q ⟨bZ, hbZ⟩).1 (n - N₀) = 0 := by
+  have hqeval : (Polynomial.aeval S q ⟨bZ, hbZ⟩).val (n - N₀) = 0 := by
     rw [Polynomial.aeval_def, hq_zero]; rfl
   conv_lhs at hqeval => rw [q.as_sum_range_C_mul_X_pow]
   rw [map_sum, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply] at hqeval

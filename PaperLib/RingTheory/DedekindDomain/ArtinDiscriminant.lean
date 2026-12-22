@@ -21,6 +21,11 @@ extensions of Dedekind domains and number fields.
 * `NumberField.steinitzClass`, `NumberField.free_ringOfIntegers_iff_steinitzClass_eq_one`,
   `NumberField.coeIdeal_relDiscr_eq_spanSingleton_discr_mul_det_sq`,
   `NumberField.artinDiscriminant_sqrtNegFive`: number-field specializations and `ℚ(√-5)` witness.
+
+## References
+
+* Brody Lynch, *Equidistribution of realizable Steinitz classes for cyclic Kummer extensions*,
+  arXiv:2506.12999 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -173,7 +178,7 @@ theorem det_restrictScalars_coeIdeal {ι : Type*} [Fintype ι] [DecidableEq ι]
           mul_one, FractionalIdeal.coeIdeal_span_singleton]
     have hI'_ne : J.num ≠ ⊥ := fun h0 ↦ by
       rw [h0, Submodule.bot_mul, eq_comm, Ideal.span_singleton_eq_bot] at hmul
-      exact mem_nonZeroDivisors_iff_ne_zero.mp J.den.2 hmul
+      exact mem_nonZeroDivisors_iff_ne_zero.mp J.den.property hmul
     have hN'_ne : (Ideal.relNorm R J.num : FractionalIdeal R⁰ K) ≠ 0 := by
       rwa [FractionalIdeal.coeIdeal_ne_zero, ne_eq, Ideal.relNorm_eq_bot_iff]
     have hle2 := (relNorm_mul_det_restrictScalars_le R K β J.num I).trans_eq <| by

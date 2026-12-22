@@ -22,6 +22,11 @@ and squared angular momentum `J² = (1 / 2) ∑ i, ∑ j, J_{ij}²`, proved unde
   `DunklCalculus.commutatorOp_dunklLaplacian_radialOp`,
   `DunklCalculus.commutatorOp_dunklLaplacian_radialInvOp`,
   `DunklCalculus.commutatorOp_dunklAngular_dunklAngular`, `DunklCalculus.dunklAngularSq_eq`.
+
+## References
+
+* Christiane Quesne, *Dynamical and invariance algebras of the $d$-dimensional Dunkl-Coulomb
+  problem*, arXiv:2410.07862 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,21 +161,21 @@ second coordinate Fréchet derivatives and coordinate reflections. -/
 theorem dunklLaplacian_apply (f : SmoothMap (regularLocusOpens d) ℂ) (x : regularLocusOpens d) :
     dunklLaplacian μ f x =
       (∑ i : Fin d,
-          fderiv ℝ (fderiv ℝ f.extend) x.1 (EuclideanSpace.single i 1)
+          fderiv ℝ (fderiv ℝ f.extend) x.val (EuclideanSpace.single i 1)
             (EuclideanSpace.single i 1)) +
         2 * (∑ i : Fin d,
-          (μ i : ℂ) / (x.1 i : ℂ) * fderiv ℝ f.extend x.1 (EuclideanSpace.single i 1)) -
-        ∑ i : Fin d, (μ i : ℂ) / (x.1 i : ℂ) ^ 2 *
-          (f x - f ⟨coordRefl d i x.1, coordRefl_mem_regularLocusOpens_iff.mpr x.2⟩) := by
-  have hf' : DifferentiableAt ℝ (fderiv ℝ f.extend) x.1 :=
-    ((f.contDiffAt_extend x.2).fderiv_right (m := 1) (by simp)).differentiableAt (by simp)
+          (μ i : ℂ) / (x.val i : ℂ) * fderiv ℝ f.extend x.val (EuclideanSpace.single i 1)) -
+        ∑ i : Fin d, (μ i : ℂ) / (x.val i : ℂ) ^ 2 *
+          (f x - f ⟨coordRefl d i x.val, coordRefl_mem_regularLocusOpens_iff.mpr x.property⟩) := by
+  have hf' : DifferentiableAt ℝ (fderiv ℝ f.extend) x.val :=
+    ((f.contDiffAt_extend x.property).fderiv_right (m := 1) (by simp)).differentiableAt (by simp)
   have h2 : ∀ i : Fin d, (partialOp d i ^ 2) f x =
-      fderiv ℝ (fderiv ℝ f.extend) x.1 (EuclideanSpace.single i 1)
+      fderiv ℝ (fderiv ℝ f.extend) x.val (EuclideanSpace.single i 1)
         (EuclideanSpace.single i 1) := fun i ↦ by
     rw [sq, mul_apply_eq_comp, partialOp_apply]
-    have heq : (partialOp d i f).extend =ᶠ[nhds x.1]
+    have heq : (partialOp d i f).extend =ᶠ[nhds x.val]
         fun y ↦ fderiv ℝ f.extend y (EuclideanSpace.single i 1) :=
-      Filter.eventuallyEq_of_mem ((regularLocusOpens d).isOpen.mem_nhds x.2)
+      Filter.eventuallyEq_of_mem ((regularLocusOpens d).isOpen.mem_nhds x.property)
         fun y hy ↦ by rw [SmoothMap.extend_apply_of_mem _ hy, partialOp_apply]
     rw [heq.fderiv_eq, fderiv_clm_apply hf' (differentiableAt_const _)]; simp
   let ev : SmoothMap (regularLocusOpens d) ℂ →+ ℂ :=
@@ -186,7 +191,7 @@ theorem dunklLaplacian_apply (f : SmoothMap (regularLocusOpens d) ℂ) (x : regu
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, mul_apply_eq_comp,
     one_apply_eq_self, IsSubApply.sub_apply, IsAddApply.add_apply, IsSMulApply.smul_apply,
     sq (coordInvOp d i), coordInvOp_apply, reflOp_apply, h2 i, partialOp_apply,
-    div_eq_mul_inv, sq (x.1 i : ℂ), mul_inv]
+    div_eq_mul_inv, sq (x.val i : ℂ), mul_inv]
   ring
 
 /-- Expansion `E_μ = E_0 + γ_μ · 1 - S_μ` in terms of `classicalEuler` and `reflSum`. -/
@@ -843,7 +848,7 @@ end RadialAngularAndSq
 /-- Evaluating `([E_μ, X_i] 1)(x)` at `x : regularLocusOpens d` yields `(1 + 2 μ_i) x_i`. -/
 theorem commutatorOp_dunklEuler_coordOp_one_apply {d : ℕ} (μ : Fin d → ℝ) (i : Fin d)
     (x : regularLocusOpens d) :
-    commutatorOp (dunklEuler μ) (coordOp d i) 1 x = (1 + 2 * (μ i : ℂ)) * (x.1 i : ℂ) := by
+    commutatorOp (dunklEuler μ) (coordOp d i) 1 x = (1 + 2 * (μ i : ℂ)) * (x.val i : ℂ) := by
   rw [commutatorOp_dunklEuler_coordOp, mul_apply_eq_comp, LinearMap.add_apply, one_apply_eq_self,
     LinearMap.smul_apply, reflOp_one, coordOp_apply, IsAddApply.add_apply,
     IsSMulApply.smul_apply, IsOneApply.one_apply]

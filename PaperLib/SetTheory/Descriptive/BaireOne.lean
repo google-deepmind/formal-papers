@@ -146,7 +146,7 @@ theorem _root_.Continuous.comp_isBaireOne {g : Y → Z} {f : X → Y} (hg : Cont
 /-- Restricting the domain of a Baire-class-1 map to any subspace yields a Baire-class-1 map. -/
 theorem IsBaireOne.domRestrict {f : X → Y} (hf : IsBaireOne f) (s : Set X) :
     IsBaireOne (s.domRestrict f) :=
-  hf.comp_continuous continuous_subtype_val
+  hf.comp_continuous continuous_subtypeVal
 
 /-- Postcomposition with a topological embedding preserves and reflects `Descriptive.IsBaireOne`.
 -/
@@ -228,7 +228,7 @@ theorem areFσSeparated_iff_isBoldfaceSigma0_two_subtype_union {A B : Set X} (hA
     have heq : {x : (A ∪ B : Set X) | (x : X) ∈ A} = ((↑) : (A ∪ B : Set X) → X) ⁻¹' S := by
       ext ⟨x, hx⟩
       exact ⟨fun hxA ↦ hAS hxA, fun hxS ↦ hx.elim id fun hxB ↦ (disjoint_left.mp hBS hxB hxS).elim⟩
-    exact heq.symm ▸ hS.preimage continuous_subtype_val
+    exact heq.symm ▸ hS.preimage continuous_subtypeVal
   · intro hsub
     obtain ⟨F, hFc, hFeq⟩ := isBoldfaceSigma0_two_iff_exists_isClosed.mp hsub
     choose K hKc hKF using fun n ↦ isClosed_induced_iff.mp (hFc n)
@@ -549,7 +549,7 @@ variable {X Y : Type*} [TopologicalSpace X] [PseudoEMetricSpace Y]
 `oscillationWithin f K (x : X)`. -/
 theorem oscillation_domRestrict_eq_oscillationWithin (f : X → Y) (K : Set X) (x : K) :
     oscillation (K.domRestrict f) x = oscillationWithin f K (x : X) := by
-  simp only [oscillation, oscillationWithin, ← map_nhds_subtype_val, Filter.map_map]; rfl
+  simp only [oscillation, oscillationWithin, ← map_nhds_subtypeVal, Filter.map_map]; rfl
 
 /-- For `x ∈ K`, `oscillationWithin f K x = 0` holds if and only if the domain restriction
 `K.domRestrict f` is continuous at `⟨x, hx⟩`. -/
@@ -590,23 +590,23 @@ theorem exists_countable_le_oscillationWithin_univ {X Y : Type*}
   obtain ⟨B, hBc, -, hBbasis⟩ := TopologicalSpace.exists_countable_basis X
   have hpair (U : B) (k : ℕ) :
       ∃ p : X × X,
-        ((U.1.Nonempty → p.1 ∈ U.1 ∧ p.2 ∈ U.1) ∧
-          (∀ x ∈ U.1, ∀ y ∈ U.1,
+        ((U.val.Nonempty → p.1 ∈ U.val ∧ p.2 ∈ U.val) ∧
+          (∀ x ∈ U.val, ∀ y ∈ U.val,
             edist (f x) (f y) ≤ edist (f p.1) (f p.2) + ((k : ℝ≥0∞) + 1)⁻¹ ∨
               (k : ℝ≥0∞) ≤ edist (f p.1) (f p.2))) := by
-    by_cases hne : U.1.Nonempty
-    · by_cases hd : ediam (f '' U.1) = ⊤
-      · have hnotle : ¬ ediam (f '' U.1) ≤ (k : ℝ≥0∞) :=
+    by_cases hne : U.val.Nonempty
+    · by_cases hd : ediam (f '' U.val) = ⊤
+      · have hnotle : ¬ ediam (f '' U.val) ≤ (k : ℝ≥0∞) :=
           not_le_of_gt (hd ▸ ENNReal.natCast_lt_top k)
         rw [Metric.ediam_image_le_iff] at hnotle; push Not at hnotle
         obtain ⟨a, ha, b, hb, hab⟩ := hnotle
         exact ⟨(a, b), fun _ ↦ ⟨ha, hb⟩, fun _ _ _ _ ↦ Or.inr hab.le⟩
-      · by_cases hd0 : ediam (f '' U.1) = 0
+      · by_cases hd0 : ediam (f '' U.val) = 0
         · obtain ⟨u₀, hu₀⟩ := hne
           refine ⟨(u₀, u₀), fun _ ↦ ⟨hu₀, hu₀⟩, fun x hx y hy ↦ Or.inl ?_⟩
           exact (hd0 ▸ Metric.edist_le_ediam_of_mem (mem_image_of_mem f hx)
             (mem_image_of_mem f hy)).trans zero_le
-        · have hnotle : ¬ ediam (f '' U.1) ≤ ediam (f '' U.1) - ((k : ℝ≥0∞) + 1)⁻¹ :=
+        · have hnotle : ¬ ediam (f '' U.val) ≤ ediam (f '' U.val) - ((k : ℝ≥0∞) + 1)⁻¹ :=
             not_le_of_gt (ENNReal.sub_lt_self hd hd0 (ENNReal.inv_ne_zero.mpr (by simp)))
           rw [Metric.ediam_image_le_iff] at hnotle; push Not at hnotle
           obtain ⟨a, ha, b, hb, hab⟩ := hnotle
@@ -671,7 +671,7 @@ theorem exists_countable_subset_le_oscillationWithin_of_isCompact {X Y : Type*}
   have _ : SeparableSpace K := hK.isSeparable.separableSpace
   have hKosc (x : K) : c ≤ oscillationWithin (K.domRestrict f) univ x := by
     rw [oscillationWithin_univ_eq_oscillation, oscillation_domRestrict_eq_oscillationWithin]
-    exact hc x.1 x.2
+    exact hc x.val x.property
   obtain ⟨Q₀, hQ₀c, hQ₀osc⟩ := exists_countable_le_oscillationWithin_univ hKosc
   refine ⟨((↑) : K → X) '' Q₀, Subtype.coe_image_subset K Q₀, hQ₀c.image _, fun x hx ↦ ?_⟩
   have heq : oscillationWithin (K.domRestrict f) Q₀ ⟨x, hx⟩ =
@@ -854,10 +854,11 @@ theorem isBaireOne_of_forall_isCompact_exists_continuousAt_domRestrict {X Y : Ty
   let U : Set X := ⋃ W ∈ 𝒲, W
   have hUo : IsOpen U := isOpen_biUnion fun W hW ↦ hℬbasis.isOpen hW.1
   have hU_sep : AreFσSeparated (A ∩ U) (B ∩ U) := by
-    choose S hS hAS hBS using fun W : 𝒲 ↦ W.2.2
+    choose S hS hAS hBS using fun W : 𝒲 ↦ W.property.2
     have _ : Countable 𝒲 := (hℬc.mono (sep_subset _ _)).to_subtype
-    refine ⟨⋃ W : 𝒲, (S W ∩ W.1),
-      IsBoldfaceSigma0.iUnion fun W ↦ (hS W).inter (hℬbasis.isOpen W.2.1).isBoldfaceSigma0_two,
+    refine ⟨⋃ W : 𝒲, (S W ∩ W.val),
+      IsBoldfaceSigma0.iUnion fun W ↦ (hS W).inter
+          (hℬbasis.isOpen W.property.1).isBoldfaceSigma0_two,
       fun x ⟨hxA, hxU⟩ ↦ ?_, disjoint_left.mpr fun x ⟨hxB, _⟩ hxT ↦ ?_⟩
     · obtain ⟨W, hW, hxW⟩ := mem_iUnion₂.mp hxU
       exact mem_iUnion.mpr ⟨⟨W, hW⟩, hAS ⟨W, hW⟩ ⟨hxA, hxW⟩, hxW⟩
@@ -897,10 +898,10 @@ theorem isBaireOne_of_forall_isCompact_exists_continuousAt_domRestrict {X Y : Ty
   let _ : UpgradedIsCompletelyMetrizableSpace X := upgradeIsCompletelyMetrizable X
   obtain ⟨K, hKc, hKne, -, hAdK, hBdK⟩ := exists_isCompact_dense_two_sets hHc hHne hAd hBd
   obtain ⟨x, hxcont⟩ := hcont K hKc hKne
-  by_cases hfx : f x.1 ∈ V
+  by_cases hfx : f x.val ∈ V
   · obtain ⟨y, hyB, hyV⟩ := hBdK.inter_nhds_nonempty (hxcont.preimage_mem_nhds (hVo.mem_nhds hfx))
     exact hyB hyV
-  · have hfxF : f x.1 ∈ (F n₀)ᶜ := fun hmem ↦ hfx (hFV.symm ▸ mem_iUnion.mpr ⟨n₀, hmem⟩)
+  · have hfxF : f x.val ∈ (F n₀)ᶜ := fun hmem ↦ hfx (hFV.symm ▸ mem_iUnion.mpr ⟨n₀, hmem⟩)
     obtain ⟨y, hyA, hyFc⟩ :=
       hAdK.inter_nhds_nonempty (hxcont.preimage_mem_nhds ((hFc n₀).isOpen_compl.mem_nhds hfxF))
     exact hyFc hyA

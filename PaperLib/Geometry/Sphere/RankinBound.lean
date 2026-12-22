@@ -35,6 +35,12 @@ regular cross-polytope (orthoplex) in `EuclideanSpace ℝ (Fin d)` under standar
   `EuclideanSpace.exists_fin_six_octahedron_pairwise_inner_nonpos`, and
   `EuclideanSpace.not_exists_fin_seven_octahedron_pairwise_inner_nonpos`: optimality of the `2 * d`
   bound in every dimension and the concrete `3`-dimensional octahedral threshold (`6` vs `7`).
+
+## References
+
+* Sahil Gopalkrishna Naik, Edwin Peter Lobo, Samrat Sen, Ramkrishna Patra, Mir Alimuddin, et
+  al., *Composition of multipartite quantum systems: perspective from time-like paradigm*,
+  arXiv:2107.08675 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,22 +236,22 @@ private theorem card_le_two_mul_of_finrank_eq (d : ℕ) :
       let p : ι → Prop := fun i ↦ i ≠ i₀ ∧ w i = 0
       refine (hf.comp_injective
         (Subtype.coe_injective (p := p))).subsingleton_of_starProjection_eq_zero
-        (fun k ↦ hne k.1) u (fun k ↦ by dsimp; rw [hw_proj k.1]; exact k.2.2) fun k ↦ ?_
-      have hck : 0 ≤ c k.1 := hc_nonneg k.1 k.2.1
+        (fun k ↦ hne k.val) u (fun k ↦ by dsimp; rw [hw_proj k.val]; exact k.property.2) fun k ↦ ?_
+      have hck : 0 ≤ c k.val := hc_nonneg k.val k.property.1
       dsimp only [c] at hck
       dsimp
       linarith
     have hcard₀ : Fintype.card {i : ι // i ≠ i₀ ∧ w i = 0} ≤ 1 :=
       Fintype.card_le_one_iff_subsingleton.mpr hsub₀
-    let g : {i : ι // i ≠ i₀ ∧ w i ≠ 0} → (ℝ ∙ u)ᗮ := fun k ↦ ⟨w k.1, hw_mem k.1⟩
-    have hg_ne : ∀ k, g k ≠ 0 := fun k hk ↦ k.2.2 (congrArg Subtype.val hk)
+    let g : {i : ι // i ≠ i₀ ∧ w i ≠ 0} → (ℝ ∙ u)ᗮ := fun k ↦ ⟨w k.val, hw_mem k.val⟩
+    have hg_ne : ∀ k, g k ≠ 0 := fun k hk ↦ k.property.2 (congrArg Subtype.val hk)
     have hg_nonpos : IsPairwiseNonposInner g := fun k₁ k₂ hk ↦ by
-      change ⟪w k₁.1, w k₂.1⟫_ℝ ≤ 0
+      change ⟪w k₁.val, w k₂.val⟫_ℝ ≤ 0
       rw [hw_inner]
-      have h12 : k₁.1 ≠ k₂.1 := Subtype.coe_ne_coe.mpr hk
-      have hf12 : ⟪f k₁.1, f k₂.1⟫_ℝ ≤ 0 := hf h12
-      have hc1 : 0 ≤ c k₁.1 := hc_nonneg k₁.1 k₁.2.1
-      have hc2 : 0 ≤ c k₂.1 := hc_nonneg k₂.1 k₂.2.1
+      have h12 : k₁.val ≠ k₂.val := Subtype.coe_ne_coe.mpr hk
+      have hf12 : ⟪f k₁.val, f k₂.val⟫_ℝ ≤ 0 := hf h12
+      have hc1 : 0 ≤ c k₁.val := hc_nonneg k₁.val k₁.property.1
+      have hc2 : 0 ≤ c k₂.val := hc_nonneg k₂.val k₂.property.1
       nlinarith
     have hdim_orth : Module.finrank ℝ (ℝ ∙ u)ᗮ = n := by
       have hadd := (ℝ ∙ u).finrank_add_finrank_orthogonal
@@ -294,9 +300,9 @@ theorem finite_of_pairwise_inner_nonpos {S : Set V} (h0 : (0 : V) ∉ S)
   by_contra hinf
   obtain ⟨t, ht_sub, ht_card⟩ :=
     (Set.Infinite.exists_subset_card_eq hinf (2 * Module.finrank ℝ V + 1))
-  have hne : ∀ x : t, (x : V) ≠ 0 := fun x hx ↦ h0 (ht_sub (hx ▸ x.2))
+  have hne : ∀ x : t, (x : V) ≠ 0 := fun x hx ↦ h0 (ht_sub (hx ▸ x.property))
   have hf : IsPairwiseNonposInner (Subtype.val : t → V) := fun x y hxy ↦
-    hS (ht_sub x.2) (ht_sub y.2) (Subtype.coe_ne_coe.mpr hxy)
+    hS (ht_sub x.property) (ht_sub y.property) (Subtype.coe_ne_coe.mpr hxy)
   have hle := card_le_two_mul_finrank_of_pairwise_inner_nonpos hne hf
   rw [Fintype.card_coe, ht_card] at hle
   omega
@@ -309,9 +315,10 @@ theorem ncard_le_two_mul_finrank_of_pairwise_inner_nonpos {S : Set V} (h0 : (0 :
   have hfin : S.Finite := finite_of_pairwise_inner_nonpos h0 hS
   rw [Set.ncard_eq_toFinset_card S hfin, ← Fintype.card_coe hfin.toFinset]
   have hne : ∀ x : hfin.toFinset, (x : V) ≠ 0 := fun x hx ↦
-    h0 (hfin.mem_toFinset.mp (hx ▸ x.2))
+    h0 (hfin.mem_toFinset.mp (hx ▸ x.property))
   have hf : IsPairwiseNonposInner (Subtype.val : hfin.toFinset → V) := fun x y hxy ↦
-    hS (hfin.mem_toFinset.mp x.2) (hfin.mem_toFinset.mp y.2) (Subtype.coe_ne_coe.mpr hxy)
+    hS (hfin.mem_toFinset.mp x.property) (hfin.mem_toFinset.mp y.property)
+      (Subtype.coe_ne_coe.mpr hxy)
   exact card_le_two_mul_finrank_of_pairwise_inner_nonpos hne hf
 
 end RankinBound

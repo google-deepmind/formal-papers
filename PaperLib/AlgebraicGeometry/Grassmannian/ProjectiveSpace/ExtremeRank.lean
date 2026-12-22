@@ -2,7 +2,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 
-import PaperLib.AlgebraicGeometry.Grassmannian.Functoriality
 import Mathlib.RingTheory.Flat.LocallyFree
 
 /-!
@@ -10,23 +9,25 @@ import Mathlib.RingTheory.Flat.LocallyFree
 
 Let `R` be a commutative ring and let `M` be an `R`-module. Following Grothendieck's quotient
 convention, `Module.Grassmannian.scheme R M k` glues the affine charts `Spec (ChartAlgebra R x)`
-(`x : Fin k → M`) to represent `A ↦ G(k, A ⊗[R] M; A)`. This module establishes collapse to the
-base scheme `Spec (.of R)` at both boundary ranks:
+(`x : Fin k → M`) to represent `A ↦ G(k, A ⊗[R] M; A)`. Building on `TauCeti`'s
+`isIso_toSpec_zero` and `isIso_toSpec_of_rankAtStalk_eq`, this module provides computable
+extreme-rank points (`topPoint`, `botPoint`) and explicit collapse isomorphisms to the base scheme
+`Spec (.of R)` at both boundary ranks:
 
-1. **Rank zero (`k = 0`)**: `topPoint R P` (`toSubmodule = ⊤`) is the unique element of
-   `G(0, P; R)` for every `R` and `P`, so `toSpec R M 0 : scheme R M 0 ⟶ Spec (.of R)` is an
-   isomorphism (`rankZeroIsoSpec`, `isIso_toSpec_zero`) for arbitrary `R` and `M`.
+1. **Rank zero (`k = 0`)**: `topPoint R P` (`toSubmodule = ⊤`) is the computable canonical point of
+   `G(0, P; R)` for every `R` and `P`, giving an explicit isomorphism
+   `rankZeroIsoSpec : scheme R M 0 ≅ Spec (.of R)` whose inverse is
+   `toSchemeHom (topPoint R (R ⊗[R] M))`.
 2. **Top rank (`k = n`)**: when `M` is finitely generated projective over `R` of constant stalk
-   rank `n`, `botPoint hn` (`toSubmodule = ⊥`) is the unique element of `G(n, A ⊗[R] M; A)`
-   (`uniqueTopRank`), so `toSpec R M n : scheme R M n ⟶ Spec (.of R)` is an isomorphism
-   (`topRankIsoSpec`, `isIso_toSpec_of_rankAtStalk_eq`).
+   rank `n`, `botPoint hn` (`toSubmodule = ⊥`) is the computable canonical point of
+   `G(n, A ⊗[R] M; A)`, giving an explicit isomorphism
+   `topRankIsoSpec : scheme R M n ≅ Spec (.of R)` whose inverse is
+   `toSchemeHom (botPoint (A := R) hn)`.
 
 ## Main declarations
 
-* `Module.Grassmannian.topPoint`, `Module.Grassmannian.rankZeroIsoSpec`,
-  `Module.Grassmannian.isIso_toSpec_zero`.
-* `Module.Grassmannian.botPoint`, `Module.Grassmannian.uniqueTopRank`,
-  `Module.Grassmannian.topRankIsoSpec`, `Module.Grassmannian.isIso_toSpec_of_rankAtStalk_eq`.
+* `Module.Grassmannian.topPoint`, `Module.Grassmannian.rankZeroIsoSpec`.
+* `Module.Grassmannian.botPoint`, `Module.Grassmannian.topRankIsoSpec`.
 * `Module.Grassmannian.nonempty_scheme_int_fin_two_zero_and_two`.
 -/
 
@@ -51,16 +52,9 @@ def topPoint (R : Type*) [CommRing R] (P : Type*) [AddCommGroup P] [Module R P] 
 theorem toSubmodule_topPoint (R : Type*) [CommRing R] (P : Type*) [AddCommGroup P] [Module R P] :
     (topPoint R P).toSubmodule = ⊤ := (rfl)
 
-/-- Every point of `G(0, P; R)` has underlying submodule `⊤`. -/
-@[simp, grind =]
-theorem toSubmodule_eq_top_of_zero {R P : Type*} [CommRing R] [AddCommGroup P] [Module R P]
-    (N : G(0, P; R)) : N.toSubmodule = ⊤ := by
-  rw [← Submodule.Quotient.subsingleton_iff, ← Module.rankAtStalk_eq_zero_iff_subsingleton (R := R)]
-  funext p; exact N.rankAtStalk_eq p
-
 /-- Every element of `G(0, P; R)` equals `topPoint R P`. -/
 theorem eq_topPoint {R P : Type*} [CommRing R] [AddCommGroup P] [Module R P] (N : G(0, P; R)) :
-    N = topPoint R P := ext ((toSubmodule_eq_top_of_zero N).trans (toSubmodule_topPoint R P).symm)
+    N = topPoint R P := Subsingleton.elim N (topPoint R P)
 
 end RankZero
 
@@ -71,11 +65,10 @@ variable (R M : Type u) [CommRing R] [AddCommGroup M] [Module R M]
 
 private theorem toSpec_zero_comp_topPoint :
     toSpec R M 0 ≫ toSchemeHom (topPoint R (R ⊗[R] M)) = 𝟙 (scheme R M 0) :=
-  scheme_hom_ext fun x ↦ by
-    rw [Category.comp_id, chartι_toSpec_assoc]
-    exact (toSchemeHom_map (Algebra.ofId R (ChartAlgebra R x)) (topPoint R (R ⊗[R] M))).symm.trans
-      ((congrArg toSchemeHom ((eq_topPoint _).trans (eq_topPoint _).symm)).trans
-        (toSchemeHom_chartHomEquiv_id x))
+  scheme_hom_ext fun A _ _ N ↦ by
+    rw [Category.comp_id, toSchemeHom_toSpec_assoc,
+      ← IsScalarTower.coe_toAlgHom R R A, ← toSchemeHom_map]
+    exact congrArg toSchemeHom (Subsingleton.elim _ N)
 
 /-- For every commutative ring `R` and `R`-module `M`, `scheme R M 0` is canonically isomorphic to
 `Spec (.of R)` via `toSpec R M 0` and `toSchemeHom (topPoint R (R ⊗[R] M))`. -/
@@ -93,9 +86,6 @@ theorem rankZeroIsoSpec_hom : (rankZeroIsoSpec R M).hom = toSpec R M 0 := (rfl)
 @[simp]
 theorem rankZeroIsoSpec_inv :
     (rankZeroIsoSpec R M).inv = toSchemeHom (topPoint R (R ⊗[R] M)) := (rfl)
-
-/-- `toSpec R M 0 : scheme R M 0 ⟶ Spec (.of R)` is an isomorphism for arbitrary `R` and `M`. -/
-instance isIso_toSpec_zero : IsIso (toSpec R M 0) := (rankZeroIsoSpec R M).isIso_hom
 
 end RankZeroScheme
 
@@ -123,28 +113,12 @@ theorem toSubmodule_botPoint {A : Type*} [CommRing A] [Algebra R A]
     (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) :
     (botPoint (A := A) hn).toSubmodule = ⊥ := (rfl)
 
-/-- When `M` is finitely generated projective over `R` of constant stalk rank `n`, every point
-`N : G(n, A ⊗[R] M; A)` has underlying submodule `⊥`. -/
-@[grind =]
-theorem toSubmodule_eq_bot_of_rankAtStalk_eq {A : Type*} [CommRing A] [Algebra R A]
-    (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (N : G(n, A ⊗[R] M; A)) :
-    N.toSubmodule = ⊥ := by
-  rw [← N.toSubmodule.ker_mkQ, LinearMap.ker_eq_bot]
-  exact (Module.bijective_of_surjective_of_rankAtStalk_eq N.toSubmodule.mkQ_surjective fun m _ ↦ by
-    rw [Module.rankAtStalk_baseChange, hn, N.rankAtStalk_eq]).injective
-
-/-- When `M` is finitely generated projective over `R` of constant stalk rank `n`,
-`G(n, A ⊗[R] M; A)` has `botPoint hn` as its unique element. -/
-@[instance_reducible]
-def uniqueTopRank {A : Type*} [CommRing A] [Algebra R A]
-    (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) : Unique G(n, A ⊗[R] M; A) where
-  default := botPoint hn
-  uniq N := ext ((toSubmodule_eq_bot_of_rankAtStalk_eq hn N).trans (toSubmodule_botPoint hn).symm)
-
 /-- Every element of `G(n, A ⊗[R] M; A)` equals `botPoint hn`. -/
 theorem eq_botPoint {A : Type*} [CommRing A] [Algebra R A]
     (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (N : G(n, A ⊗[R] M; A)) :
-    N = botPoint hn := (uniqueTopRank hn).uniq N
+    N = botPoint hn :=
+  ext <| (toSubmodule_eq_bot_of_rankAtStalk_eq
+    (fun q ↦ by rw [Module.rankAtStalk_baseChange, hn]) N).trans (toSubmodule_botPoint hn).symm
 
 end TopRank
 
@@ -156,11 +130,10 @@ variable {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M]
 
 private theorem toSpec_comp_botPoint (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) :
     toSpec R M n ≫ toSchemeHom (botPoint (A := R) hn) = 𝟙 (scheme R M n) :=
-  scheme_hom_ext fun x ↦ by
-    rw [Category.comp_id, chartι_toSpec_assoc]
-    exact (toSchemeHom_map (Algebra.ofId R (ChartAlgebra R x)) (botPoint (A := R) hn)).symm.trans
-      ((congrArg toSchemeHom ((eq_botPoint hn _).trans (eq_botPoint hn _).symm)).trans
-        (toSchemeHom_chartHomEquiv_id x))
+  scheme_hom_ext fun A _ _ N ↦ by
+    rw [Category.comp_id, toSchemeHom_toSpec_assoc,
+      ← IsScalarTower.coe_toAlgHom R R A, ← toSchemeHom_map]
+    exact congrArg toSchemeHom ((eq_botPoint hn _).trans (eq_botPoint hn N).symm)
 
 /-- When `M` is finitely generated projective over `R` of constant stalk rank `n`, `scheme R M n`
 is canonically isomorphic to `Spec (.of R)` via `toSpec R M n` and `toSchemeHom (botPoint hn)`. -/
@@ -180,11 +153,6 @@ theorem topRankIsoSpec_hom (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p
 @[simp]
 theorem topRankIsoSpec_inv (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) :
     (topRankIsoSpec hn).inv = toSchemeHom (botPoint (A := R) hn) := (rfl)
-
-/-- When `M` is finitely generated projective over `R` of constant stalk rank `n`,
-`toSpec R M n : scheme R M n ⟶ Spec (.of R)` is an isomorphism of schemes. -/
-theorem isIso_toSpec_of_rankAtStalk_eq (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) :
-    IsIso (toSpec R M n) := (topRankIsoSpec hn).isIso_hom
 
 end TopRankScheme
 

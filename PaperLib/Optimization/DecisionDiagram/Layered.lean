@@ -51,6 +51,12 @@ additive path costs, acyclic dynamic-programming shortest node distances in `Wit
   `Optimization.DecisionDiagram.diamondDD`, `Optimization.DecisionDiagram.diamondCost`,
   `Optimization.DecisionDiagram.diamondDD_ddNodeDist_nodes`,
   `Optimization.DecisionDiagram.diamondDD_shortestPath_witness`.
+
+## References
+
+* Nicolás Casassus, Margarita Castro, Gustavo Angulo, *A Decision Diagram Approach for the
+  Parallel Machine Scheduling Problem with Chance Constraints*, arXiv:2504.20889 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -629,11 +635,11 @@ by well-founded recursion on `(D.layer n).val` (`⊤` when `n` is unreachable fr
 noncomputable def ddNodeDist [Fintype A] (D : ArcLayeredDD N A V k) [IsLayeredDD D]
     (c : A → ℝ) (n : N) : WithTop ℝ :=
   if D.layer n = 0 then ((0 : ℝ) : WithTop ℝ)
-  else (D.inArcs n).attach.inf fun a ↦ ddNodeDist D c (D.arcOut a.1) + (c a.1 : WithTop ℝ)
+  else (D.inArcs n).attach.inf fun a ↦ ddNodeDist D c (D.arcOut a.val) + (c a.val : WithTop ℝ)
 termination_by (D.layer n).val
 decreasing_by
-  have ha : D.arcIn a.1 = n := (D.mem_inArcs_iff).mp a.2
-  have hlt := IsLayeredDD.layer_arcOut_lt_arcIn (D := D) a.1
+  have ha : D.arcIn a.val = n := (D.mem_inArcs_iff).mp a.property
+  have hlt := IsLayeredDD.layer_arcOut_lt_arcIn (D := D) a.val
   rw [ha] at hlt
   exact hlt
 
@@ -838,7 +844,7 @@ lemma hom_def (D : ArcLayeredDD N A V k) (u v : N) :
 
 /-- Extensionality for `Optimization.DecisionDiagram.ArcLayeredDD.Hom`. -/
 @[ext]
-theorem Hom.ext {D : ArcLayeredDD N A V k} {u v : N} {e₁ e₂ : D.Hom u v} (h : e₁.1 = e₂.1) :
+theorem Hom.ext {D : ArcLayeredDD N A V k} {u v : N} {e₁ e₂ : D.Hom u v} (h : e₁.val = e₂.val) :
     e₁ = e₂ := Subtype.ext h
 
 /-- Decidable equality on `D.Hom u v` when `A` has decidable equality. -/
@@ -863,7 +869,8 @@ def toLayeredDAG (D : ArcLayeredDD N A V k) [IsLayeredDD D] :
   sink := D.terminal
   layer n := (D.layer n).val
   layer_lt e := by
-    have h := IsLayeredDD.layer_arcOut_lt_arcIn (D := D) e.1; rwa [e.2.1, e.2.2] at h
+    have h := IsLayeredDD.layer_arcOut_lt_arcIn (D := D) e.val
+    rwa [e.property.1, e.property.2] at h
   root_lt_sink := by simpa [D.layer_root, D.layer_terminal] using IsLayeredDD.pos_layers (D := D)
 
 /-- The root of `D.toLayeredDAG` is `D.root`. -/
@@ -897,7 +904,7 @@ root-to-terminal path. -/
 structure IsExactDDFor (D : ArcLayeredDD N A V k) (c : A → ℝ) (X : Set α)
     (decode : List V → α) (f : α → ℝ) : Prop where
   /-- Every root-to-terminal path decodes into `X` with `pathCost c p = f (decode (D.pathVals p))`.
-  -/
+-/
   paths_mem : ∀ p, D.IsRootTerminalPath p →
     decode (D.pathVals p) ∈ X ∧ pathCost c p = f (decode (D.pathVals p))
   /-- Every feasible solution `x ∈ X` is decoded from at least one root-to-terminal path. -/
@@ -911,7 +918,7 @@ theorem isExactDDFor_iff {D : ArcLayeredDD N A V k} {c : A → ℝ} {X : Set α}
       (∀ p, D.IsRootTerminalPath p →
         decode (D.pathVals p) ∈ X ∧ pathCost c p = f (decode (D.pathVals p))) ∧
       (∀ x ∈ X, ∃ p, D.IsRootTerminalPath p ∧ decode (D.pathVals p) = x) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.paths_mem, h.mem_exists_path⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 namespace IsExactDDFor
 variable {D : ArcLayeredDD N A V k} {c : A → ℝ} {X : Set α} {decode : List V → α}
@@ -947,8 +954,9 @@ noncomputable def pathEquivOfInjective [IsLayeredDD D] (hD : IsExactDDFor D c X 
     (hdec : Function.Injective decode) :
     {p : List A // D.IsRootTerminalPath p} ≃ X :=
   Equiv.ofBijective
-    (fun p ↦ ⟨decode (D.pathVals p.1), (hD.paths_mem p.1 p.2).1⟩)
-    ⟨fun p₁ p₂ h ↦ Subtype.ext <| D.eq_of_isRootTerminalPath_of_pathVals_eq p₁.2 p₂.2 <|
+    (fun p ↦ ⟨decode (D.pathVals p.val), (hD.paths_mem p.val p.property).1⟩)
+    ⟨fun p₁ p₂ h ↦ Subtype.ext <|
+        D.eq_of_isRootTerminalPath_of_pathVals_eq p₁.property p₂.property <|
         hdec (congrArg Subtype.val h),
       fun ⟨x, hx⟩ ↦ let ⟨p, hp, hpx⟩ := hD.mem_exists_path x hx
         ⟨⟨p, hp⟩, Subtype.ext hpx⟩⟩
@@ -958,7 +966,7 @@ noncomputable def pathEquivOfInjective [IsLayeredDD D] (hD : IsExactDDFor D c X 
 @[simp]
 theorem pathEquivOfInjective_apply [IsLayeredDD D] (hD : IsExactDDFor D c X decode f)
     (hdec : Function.Injective decode) (p : {p : List A // D.IsRootTerminalPath p}) :
-    (hD.pathEquivOfInjective hdec p).1 = decode (D.pathVals p.1) :=
+    (hD.pathEquivOfInjective hdec p).val = decode (D.pathVals p.val) :=
   rfl
 
 /-- When `decode = id`, `D.pathVals` gives a bijection between root-to-terminal paths in a layered
@@ -972,7 +980,7 @@ noncomputable def pathEquiv [IsLayeredDD D] {X : Set (List V)} {f : List V → �
 @[simp]
 theorem pathEquiv_apply [IsLayeredDD D] {X : Set (List V)} {f : List V → ℝ}
     (hD : IsExactDDFor D c X id f) (p : {p : List A // D.IsRootTerminalPath p}) :
-    (hD.pathEquiv p).1 = D.pathVals p.1 :=
+    (hD.pathEquiv p).val = D.pathVals p.val :=
   rfl
 
 section Layered
@@ -1072,25 +1080,25 @@ instance instDecidableEqArc (M : MDD n L K) [DecidableEq L] [DecidableEq K] :
 /-- `M.Arc` is finite for arbitrary label and weight types `L` and `K`. -/
 instance instFintypeArc (M : MDD n L K) : Fintype M.Arc :=
   Fintype.ofEquiv (Σ i : Fin n, M.arcs i)
-    { toFun := fun p ↦ ⟨(p.1, p.2.1), p.2.2⟩
-      invFun := fun a ↦ ⟨a.1.1, a.1.2, a.2⟩
+    { toFun := fun p ↦ ⟨(p.1, p.2.val), p.2.property⟩
+      invFun := fun a ↦ ⟨a.val.1, a.val.2, a.property⟩
       left_inv := fun ⟨_, _, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
 
 /-- View a multivalued decision diagram `M : MDD n L K` as an `ArcLayeredDD` with vertex type
 `M.Vertex`, arc type `M.Arc`, and decision-label type `L`. -/
 def toArcLayeredDD (M : MDD n L K) : ArcLayeredDD M.Vertex M.Arc L n where
-  layer v := v.1.1
+  layer v := v.val.1
   root := M.rootNode
   terminal := M.termNode
-  arcOut a := ⟨(a.1.1.castSucc, a.1.2.src), M.arc_src_mem_vertexFinset a.2⟩
-  arcIn a := ⟨(a.1.1.succ, a.1.2.dst), M.arc_dst_mem_vertexFinset a.2⟩
-  arcVal a := a.1.2.label
+  arcOut a := ⟨(a.val.1.castSucc, a.val.2.src), M.arc_src_mem_vertexFinset a.property⟩
+  arcIn a := ⟨(a.val.1.succ, a.val.2.dst), M.arc_dst_mem_vertexFinset a.property⟩
+  arcVal a := a.val.2.label
 
 /-- The layer assignment of `M.toArcLayeredDD` returns the layer index `v.1.1`. -/
 @[simp, grind =]
 theorem toArcLayeredDD_layer (M : MDD n L K) (v : M.Vertex) :
-    M.toArcLayeredDD.layer v = v.1.1 := rfl
+    M.toArcLayeredDD.layer v = v.val.1 := rfl
 
 /-- The root node of `M.toArcLayeredDD` is `M.rootNode`. -/
 @[simp, grind =]
@@ -1103,22 +1111,24 @@ theorem toArcLayeredDD_terminal (M : MDD n L K) : M.toArcLayeredDD.terminal = M.
 /-- The source node of an arc `a : M.Arc` in `M.toArcLayeredDD`. -/
 @[simp, grind =]
 theorem toArcLayeredDD_arcOut (M : MDD n L K) (a : M.Arc) :
-    M.toArcLayeredDD.arcOut a = ⟨(a.1.1.castSucc, a.1.2.src), M.arc_src_mem_vertexFinset a.2⟩ :=
+    M.toArcLayeredDD.arcOut a =
+      ⟨(a.val.1.castSucc, a.val.2.src), M.arc_src_mem_vertexFinset a.property⟩ :=
   rfl
 
 /-- The target node of an arc `a : M.Arc` in `M.toArcLayeredDD`. -/
 @[simp, grind =]
 theorem toArcLayeredDD_arcIn (M : MDD n L K) (a : M.Arc) :
-    M.toArcLayeredDD.arcIn a = ⟨(a.1.1.succ, a.1.2.dst), M.arc_dst_mem_vertexFinset a.2⟩ :=
+    M.toArcLayeredDD.arcIn a =
+      ⟨(a.val.1.succ, a.val.2.dst), M.arc_dst_mem_vertexFinset a.property⟩ :=
   rfl
 
 /-- The decision label of an arc `a : M.Arc` in `M.toArcLayeredDD`. -/
 @[simp, grind =]
 theorem toArcLayeredDD_arcVal (M : MDD n L K) (a : M.Arc) :
-    M.toArcLayeredDD.arcVal a = a.1.2.label := rfl
+    M.toArcLayeredDD.arcVal a = a.val.2.label := rfl
 
 private lemma vertex_snd_mem_nodes_of_isWellFormed {M : MDD n L K} (hWF : M.IsWellFormed)
-    (v : M.Vertex) : v.1.2 ∈ M.nodes v.1.1 := by
+    (v : M.Vertex) : v.val.2 ∈ M.nodes v.val.1 := by
   classical
   obtain ⟨⟨k, u⟩, hv⟩ := v
   rw [vertexFinset_def] at hv
@@ -1150,15 +1160,15 @@ theorem isUniformLayeredDD_toArcLayeredDD (M : MDD n L K) (hn : 0 < n) (hFull : 
   layer_root := by simp [hFull.rootLayer_eq]
   layer_terminal := by simp [hFull.termLayer_eq, Fin.last]
   eq_root_of_layer_zero v hv := by
-    have hv0 : v.1.1 = 0 := hv
-    have hmem : v.1.2 ∈ M.nodes 0 := by
+    have hv0 : v.val.1 = 0 := hv
+    have hmem : v.val.2 ∈ M.nodes 0 := by
       rw [← hv0]; exact vertex_snd_mem_nodes_of_isWellFormed hFull.isWellFormed v
     rw [← hFull.rootLayer_eq, hFull.isWellFormed.2.1, Finset.mem_singleton] at hmem
     exact Subtype.ext (Prod.ext (by simpa [hFull.rootLayer_eq] using hv0) (by simpa using hmem))
   eq_terminal_of_layer_last v hv := by
-    have hvlast : v.1.1 = Fin.last n := hv
+    have hvlast : v.val.1 = Fin.last n := hv
     have hterm : M.termLayer = Fin.last n := hFull.termLayer_eq
-    have hmem : v.1.2 ∈ M.nodes (Fin.last n) := by
+    have hmem : v.val.2 ∈ M.nodes (Fin.last n) := by
       rw [← hvlast]; exact vertex_snd_mem_nodes_of_isWellFormed hFull.isWellFormed v
     rw [← hterm, hFull.isWellFormed.2.2.1, Finset.mem_singleton] at hmem
     exact Subtype.ext (Prod.ext (by simpa [hterm] using hvlast) (by simpa using hmem))

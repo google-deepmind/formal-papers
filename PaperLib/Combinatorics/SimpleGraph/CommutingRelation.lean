@@ -51,6 +51,11 @@ one-sided abelian-complement inequality:
   `SimpleGraph.nonCommutingNumber_commute_sub_one_le_of_isAbelianSet_compl`.
 - `SimpleGraph.nonCommutingNumber_commute_perm_fin_three`, `SimpleGraph.zmodThreeDetUnitRel`,
   `SimpleGraph.zmodThreeDetUnitRel_witness`.
+
+## References
+
+* C. P. Anil Kumar, S. K. Prajapati, *Maximal Non-commuting Sets in Certain Unipotent
+  Upper-triangular Linear Groups*, arXiv:1601.04133 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -353,7 +358,7 @@ theorem nonCommutingNumber_eq_zero_iff {r : α → α → Prop} {S : Set α} (hS
     nonCommutingNumber r S = 0 ↔ S = ∅ := by
   refine ⟨fun h0 ↦ ?_, fun h ↦ h ▸ nonCommutingNumber_empty r⟩
   by_contra hne
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
   have h1 := card_le_nonCommutingNumber_of_isNonCommutingSet (r := r) hS (A := {x})
     (by simpa using hx) (by simp)
   simp [h0] at h1
@@ -361,7 +366,8 @@ theorem nonCommutingNumber_eq_zero_iff {r : α → α → Prop} {S : Set α} (hS
 /-- On finite `S`, `1 ≤ nonCommutingNumber r S` if and only if `S.Nonempty`. -/
 theorem one_le_nonCommutingNumber_iff {r : α → α → Prop} {S : Set α} (hS : S.Finite) :
     1 ≤ nonCommutingNumber r S ↔ S.Nonempty := by
-  rw [Nat.one_le_iff_ne_zero, ne_eq, nonCommutingNumber_eq_zero_iff hS, Set.nonempty_iff_ne_empty]
+  rw [Nat.one_le_iff_ne_zero, ne_eq, nonCommutingNumber_eq_zero_iff hS,
+    ← Set.ne_empty_iff_nonempty]
 
 /-- For symmetric `r` on finite `S`, `2 ≤ nonCommutingNumber r S` iff `S` has a distinct
 unrelated pair. -/
@@ -409,7 +415,7 @@ theorem nonCommutingGraph_induce_cliqueNum {r : α → α → Prop} (hr : Std.Sy
       by simpa using hs.card_eq⟩
     · simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image,
         Finset.mem_coe] at hx
-      obtain ⟨y, -, rfl⟩ := hx; exact y.2
+      obtain ⟨y, -, rfl⟩ := hx; exact y.property
     · simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image,
         Finset.mem_coe] at hx hy
       obtain ⟨u, hu, rfl⟩ := hx; obtain ⟨v, hv, rfl⟩ := hy
@@ -418,8 +424,8 @@ theorem nonCommutingGraph_induce_cliqueNum {r : α → α → Prop} (hr : Std.Sy
     refine ⟨A.subtype (· ∈ S), ⟨fun u hu v hv huv ↦ ?_, ?_⟩⟩
     · simp only [Finset.mem_coe, Finset.mem_subtype] at hu hv
       have huv' : (u : α) ≠ (v : α) := fun heq ↦ huv (Subtype.ext heq)
-      exact ⟨huv', hAnc u.1 hu v.1 hv huv'⟩
-    · exact (Finset.card_bij (fun u _ ↦ u.1) (fun _ hu ↦ Finset.mem_subtype.mp hu)
+      exact ⟨huv', hAnc u.val hu v.val hv huv'⟩
+    · exact (Finset.card_bij (fun u _ ↦ u.val) (fun _ hu ↦ Finset.mem_subtype.mp hu)
         (fun _ _ _ _ heq ↦ Subtype.ext heq)
         fun a ha ↦ ⟨⟨a, hAS ha⟩, Finset.mem_subtype.mpr ha, rfl⟩).trans hcard
 
@@ -459,7 +465,7 @@ theorem isCliqueCoverable_commutingGraph_induce_of_cover {r : α → α → Prop
     (hab : ∀ i, IsAbelianSet r (C i)) :
     PaperLib.SimpleGraph.IsCliqueCoverable ((commutingGraph hr).induce S) (Fintype.card ι) := by
   rw [PaperLib.SimpleGraph.isCliqueCoverable_iff]
-  have hex : ∀ x : S, ∃ i : ι, (x : α) ∈ C i := fun x ↦ Set.mem_iUnion.mp (hcov x.2)
+  have hex : ∀ x : S, ∃ i : ι, (x : α) ∈ C i := fun x ↦ Set.mem_iUnion.mp (hcov x.property)
   let e := Fintype.equivFin ι
   refine ⟨Coloring.mk (fun x ↦ e (Classical.choose (hex x))) fun {x y} hxy heq ↦ ?_⟩
   simp only [compl_adj, induce_adj, commutingGraph_adj] at hxy
@@ -468,7 +474,7 @@ theorem isCliqueCoverable_commutingGraph_induce_of_cover {r : α → α → Prop
   have hxC := Classical.choose_spec (hex x)
   have hyC : (y : α) ∈ C (Classical.choose (hex x)) := by
     rw [hid]; exact Classical.choose_spec (hex y)
-  exact hxy.2 ⟨hne, hab _ x.1 hxC y.1 hyC hne⟩
+  exact hxy.2 ⟨hne, hab _ x.val hxC y.val hyC hne⟩
 
 /-- Any `k`-clique-covering of `(commutingGraph hr).induce S` bounds `nonCommutingNumber r S`
 above by `k` (even without `S.Finite`). -/
@@ -480,14 +486,15 @@ theorem nonCommutingNumber_le_of_isCliqueCoverable {r : α → α → Prop} (hr 
   obtain ⟨c⟩ := PaperLib.SimpleGraph.isCliqueCoverable_iff.mp hcov
   refine csSup_le' ?_
   rintro n ⟨A, hAS, hAnc, rfl⟩
-  let f : A → Fin k := fun a ↦ c ⟨a.1, hAS a.2⟩
+  let f : A → Fin k := fun a ↦ c ⟨a.val, hAS a.property⟩
   have hf : Function.Injective f := fun a b hab ↦ by
     by_contra hne
     have hne' : (a : α) ≠ (b : α) := fun h ↦ hne (Subtype.ext h)
-    have hadj : (((commutingGraph hr).induce S)ᶜ).Adj ⟨a.1, hAS a.2⟩ ⟨b.1, hAS b.2⟩ := by
+    have hadj : (((commutingGraph hr).induce S)ᶜ).Adj ⟨a.val, hAS a.property⟩ ⟨b.val, hAS
+        b.property⟩ := by
       simp only [compl_adj, induce_adj, commutingGraph_adj]
       exact ⟨fun h ↦ hne' (congrArg (fun p : S ↦ (p : α)) h),
-        fun h ↦ hAnc a.1 a.2 b.1 b.2 hne' h.2⟩
+        fun h ↦ hAnc a.val a.property b.val b.property hne' h.2⟩
     exact c.valid hadj hab
   simpa using Fintype.card_le_of_injective f hf
 
@@ -512,14 +519,14 @@ theorem nonCommutingNumber_le_card_of_cover_isAbelianSet {r : α → α → Prop
   classical
   refine csSup_le' ?_
   rintro n ⟨A, hAS, hAnc, rfl⟩
-  have hex : ∀ a : A, ∃ i : ι, (a : α) ∈ C i := fun a ↦ Set.mem_iUnion.mp (hcov (hAS a.2))
+  have hex : ∀ a : A, ∃ i : ι, (a : α) ∈ C i := fun a ↦ Set.mem_iUnion.mp (hcov (hAS a.property))
   let f : A → ι := fun a ↦ Classical.choose (hex a)
   have hf : Function.Injective f := fun a b hfab ↦ by
     by_contra hne
     have hne' : (a : α) ≠ (b : α) := fun h ↦ hne (Subtype.ext h)
     have haC := Classical.choose_spec (hex a)
     have hbC : (b : α) ∈ C (f a) := by rw [hfab]; exact Classical.choose_spec (hex b)
-    exact hAnc a.1 a.2 b.1 b.2 hne' (hab _ a.1 haC b.1 hbC hne')
+    exact hAnc a.val a.property b.val b.property hne' (hab _ a.val haC b.val hbC hne')
   simpa using Fintype.card_le_of_injective f hf
 
 end CoreDefs
@@ -671,10 +678,10 @@ theorem nonCommutingNumber_image_of_injOn {r₁ : α → α → Prop} {r₂ : β
     exact fun hr2 ↦ hAnc a₁ ha₁ a₂ ha₂ (fun heq ↦ hne (congrArg f heq))
       ((hrel a₁ (hAS ha₁) a₂ (hAS ha₂)).mpr hr2)
   · rintro ⟨B, hBfS, hBnc, rfl⟩
-    have hex : ∀ b : B, ∃ a ∈ S, f a = b.1 := fun b ↦ hBfS b.2
+    have hex : ∀ b : B, ∃ a ∈ S, f a = b.val := fun b ↦ hBfS b.property
     let g : B → α := fun b ↦ Classical.choose (hex b)
     have hgS : ∀ b : B, g b ∈ S := fun b ↦ (Classical.choose_spec (hex b)).1
-    have hgf : ∀ b : B, f (g b) = b.1 := fun b ↦ (Classical.choose_spec (hex b)).2
+    have hgf : ∀ b : B, f (g b) = b.val := fun b ↦ (Classical.choose_spec (hex b)).2
     have hginj : Function.Injective g := fun b₁ b₂ heq ↦
       Subtype.ext (by rw [← hgf b₁, ← hgf b₂, heq])
     refine ⟨B.attach.image g, fun a ha ↦ ?_, fun a₁ ha₁ a₂ ha₂ hne ↦ ?_,
@@ -770,7 +777,7 @@ theorem relCentralizerSim_commute_univ_iff [Group G] {x y : G} :
 /-- A subgroup `H ≤ G` is an abelian set for `Commute` if and only if `H` is commutative. -/
 theorem isAbelianSet_commute_subgroup_iff [Group G] (H : Subgroup G) :
     IsAbelianSet Commute (H : Set G) ↔ IsMulCommutative H := by
-  rw [← Subgroup.le_centralizer_iff_isMulCommutative, IsConcreteLE.le_iff]
+  rw [← Subgroup.le_centralizer_iff_isMulCommutative, le_iff_mem_imp_mem]
   constructor
   · intro h x hx y hy; by_cases hxy : y = x
     · subst hxy; rfl
@@ -818,9 +825,9 @@ theorem rel_iff_of_relCentralizerSim {r : α → α → Prop} (hr : Std.Symm r) 
 preserves and reflects symmetric `r`. -/
 theorem rel_iff_of_equiv_relCentralizerSim {r : α → α → Prop} (hr : Std.Symm r)
     {S T X Y : Set α} (hST : S ⊆ T) (hXS : X ⊆ S) (hYS : Y ⊆ S) (e : X ≃ Y)
-    (he : ∀ x : X, relCentralizerSim r T x.1 (e x).1) :
-    ∀ x₁ x₂ : X, r x₁.1 x₂.1 ↔ r (e x₁).1 (e x₂).1 :=
-  fun x₁ x₂ ↦ rel_iff_of_relCentralizerSim hr (hST (hXS x₂.2)) (hST (hYS (e x₁).2))
+    (he : ∀ x : X, relCentralizerSim r T x.val (e x).val) :
+    ∀ x₁ x₂ : X, r x₁.val x₂.val ↔ r (e x₁).val (e x₂).val :=
+  fun x₁ x₂ ↦ rel_iff_of_relCentralizerSim hr (hST (hXS x₂.property)) (hST (hYS (e x₁).property))
     (he x₁) (he x₂)
 
 /-- Canonical bijection between two exact representative sets `X, Y ⊆ S` of `relCentralizerSim r T`
@@ -828,30 +835,32 @@ classes meeting `S`. -/
 noncomputable def repSetEquiv {r : α → α → Prop} {S T X Y : Set α} (hXS : X ⊆ S) (hYS : Y ⊆ S)
     (hX : ∀ s ∈ S, ∃! x ∈ X, relCentralizerSim r T s x)
     (hY : ∀ s ∈ S, ∃! y ∈ Y, relCentralizerSim r T s y) : X ≃ Y where
-  toFun x := ⟨Classical.choose (hY x.1 (hXS x.2)), (Classical.choose_spec (hY x.1 (hXS x.2))).1.1⟩
-  invFun y := ⟨Classical.choose (hX y.1 (hYS y.2)), (Classical.choose_spec (hX y.1 (hYS y.2))).1.1⟩
+  toFun x := ⟨Classical.choose (hY x.val (hXS x.property)), (Classical.choose_spec (hY x.val
+      (hXS x.property))).1.1⟩
+  invFun y := ⟨Classical.choose (hX y.val (hYS y.property)), (Classical.choose_spec (hX y.val
+      (hYS y.property))).1.1⟩
   left_inv x := by
-    apply Subtype.ext; dsimp only; let hy := hY x.1 (hXS x.2)
-    exact (Classical.choose_spec (hX _ (hYS (Classical.choose_spec hy).1.1))).2 x.1
-      ⟨x.2, (Classical.choose_spec hy).1.2.symm⟩ |>.symm
+    apply Subtype.ext; dsimp only; let hy := hY x.val (hXS x.property)
+    exact (Classical.choose_spec (hX _ (hYS (Classical.choose_spec hy).1.1))).2 x.val
+      ⟨x.property, (Classical.choose_spec hy).1.2.symm⟩ |>.symm
   right_inv y := by
-    apply Subtype.ext; dsimp only; let hx := hX y.1 (hYS y.2)
-    exact (Classical.choose_spec (hY _ (hXS (Classical.choose_spec hx).1.1))).2 y.1
-      ⟨y.2, (Classical.choose_spec hx).1.2.symm⟩ |>.symm
+    apply Subtype.ext; dsimp only; let hx := hX y.val (hYS y.property)
+    exact (Classical.choose_spec (hY _ (hXS (Classical.choose_spec hx).1.1))).2 y.val
+      ⟨y.property, (Classical.choose_spec hx).1.2.symm⟩ |>.symm
 
 /-- Each element `x : X` is centralizer-equivalent to `repSetEquiv hXS hYS hX hY x`. -/
 theorem repSetEquiv_spec {r : α → α → Prop} {S T X Y : Set α} (hXS : X ⊆ S) (hYS : Y ⊆ S)
     (hX : ∀ s ∈ S, ∃! x ∈ X, relCentralizerSim r T s x)
     (hY : ∀ s ∈ S, ∃! y ∈ Y, relCentralizerSim r T s y) (x : X) :
-    relCentralizerSim r T x.1 (repSetEquiv hXS hYS hX hY x).1 :=
-  (Classical.choose_spec (hY x.1 (hXS x.2))).1.2
+    relCentralizerSim r T x.val (repSetEquiv hXS hYS hX hY x).val :=
+  (Classical.choose_spec (hY x.val (hXS x.property))).1.2
 
 /-- `repSetEquiv` between two exact representative sets preserves and reflects symmetric `r`. -/
 theorem repSetEquiv_rel_iff {r : α → α → Prop} (hr : Std.Symm r) {S T X Y : Set α}
     (hST : S ⊆ T) (hXS : X ⊆ S) (hYS : Y ⊆ S)
     (hX : ∀ s ∈ S, ∃! x ∈ X, relCentralizerSim r T s x)
     (hY : ∀ s ∈ S, ∃! y ∈ Y, relCentralizerSim r T s y) (x₁ x₂ : X) :
-    r x₁.1 x₂.1 ↔ r (repSetEquiv hXS hYS hX hY x₁).1 (repSetEquiv hXS hYS hX hY x₂).1 :=
+    r x₁.val x₂.val ↔ r (repSetEquiv hXS hYS hX hY x₁).val (repSetEquiv hXS hYS hX hY x₂).val :=
   rel_iff_of_equiv_relCentralizerSim hr hST hXS hYS (repSetEquiv hXS hYS hX hY)
     (repSetEquiv_spec hXS hYS hX hY) x₁ x₂
 
@@ -867,15 +876,16 @@ theorem nonCommutingNumber_eq_of_isRepSet {r : α → α → Prop} (hr : Std.Sym
   rw [nonCommutingNumber_def, nonCommutingNumber_def]
   congr 1; ext n; constructor
   · rintro ⟨A, hAS, hAnc, rfl⟩
-    let g : A → α := fun a ↦ Classical.choose (hrep a.1 (hAS a.2))
-    have hgX : ∀ a : A, g a ∈ X := fun a ↦ (Classical.choose_spec (hrep a.1 (hAS a.2))).1
-    have hgsim : ∀ a : A, relCentralizerSim r T a.1 (g a) := fun a ↦
-      (Classical.choose_spec (hrep a.1 (hAS a.2))).2
+    let g : A → α := fun a ↦ Classical.choose (hrep a.val (hAS a.property))
+    have hgX : ∀ a : A, g a ∈ X := fun a ↦ (Classical.choose_spec (hrep a.val (hAS a.property))).1
+    have hgsim : ∀ a : A, relCentralizerSim r T a.val (g a) := fun a ↦
+      (Classical.choose_spec (hrep a.val (hAS a.property))).2
     have hginj : Function.Injective g := fun a₁ a₂ heq ↦ by
       by_contra hne
       have hne' : (a₁ : α) ≠ (a₂ : α) := fun h ↦ hne (Subtype.ext h)
-      exact hAnc a₁.1 a₁.2 a₂.1 a₂.2 hne'
-        (hr_sim a₁.1 (hAS a₁.2) a₂.1 (hAS a₂.2) ((hgsim a₁).trans (heq ▸ (hgsim a₂).symm)) hne')
+      exact hAnc a₁.val a₁.property a₂.val a₂.property hne'
+        (hr_sim a₁.val (hAS a₁.property) a₂.val (hAS a₂.property) ((hgsim a₁).trans (heq ▸
+            (hgsim a₂).symm)) hne')
     refine ⟨A.attach.image g, fun x hx ↦ ?_, fun x hx y hy hne ↦ ?_,
       by rw [Finset.card_image_of_injective _ hginj, Finset.card_attach]⟩
     · simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_attach, true_and,

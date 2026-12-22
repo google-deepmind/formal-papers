@@ -64,130 +64,16 @@ theorem psumAlgHom_def (R : Type*) [CommSemiring R] :
     psumAlgHom R (X r) = DirectSum.of _ (r + 1) (stablePsum R (Nat.succ_ne_zero r)) :=
   aeval_X _ _
 
-private noncomputable def gradedPsumBasis (R : Type*) [CommRing R] [Algebra ℚ R] :
-    Module.Basis (Σ n : ℕ, n.Partition) R (SymmetricFunction R) :=
-  DFinsupp.basis (stablePsumBasis R)
-
-private theorem gradedPsumBasis_apply (R : Type*) [CommRing R] [Algebra ℚ R]
-    (p : Σ n : ℕ, n.Partition) :
-    gradedPsumBasis R p = DirectSum.of _ p.1 (stablePsumPartBases R p.2) := by
-  refine (gradedPsumBasis R).repr.injective ?_; ext ⟨b, mu⟩
-  rw [Module.Basis.repr_self, Finsupp.single_apply]
-  change _ = (stablePsumBasis R b).repr ((DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m))
-    p.1 (stablePsumPartBases R p.2)) b) mu
-  obtain ⟨a, lam⟩ := p; obtain rfl | hne := eq_or_ne b a
-  · rw [DirectSum.of_eq_same, ← stablePsumBasis_apply, Module.Basis.repr_self,
-      Finsupp.single_apply]
-    exact if_congr
-      ⟨fun h ↦ (Sigma.mk.inj_iff.mp h).2.eq, fun h ↦ congrArg (Sigma.mk b) h⟩ rfl rfl
-  · rw [DirectSum.of_eq_of_ne _ _ _ hne, map_zero, Finsupp.zero_apply,
-      ite_eq_right fun h ↦ hne (congrArg Sigma.fst h).symm]
-
-private def expToPartParts (s : ℕ →₀ ℕ) : Multiset ℕ :=
-  s.sum fun r c ↦ Multiset.replicate c (r + 1)
-
-private def expToPart (s : ℕ →₀ ℕ) : Σ n : ℕ, n.Partition :=
-  ⟨(expToPartParts s).sum, ⟨expToPartParts s, fun {k} hk ↦ by
-    rw [expToPartParts, Finsupp.sum, Multiset.mem_sum] at hk
-    obtain ⟨r, _, hkr⟩ := hk; obtain ⟨_, rfl⟩ := Multiset.mem_replicate.mp hkr
-    exact Nat.succ_pos r, rfl⟩⟩
-
-private noncomputable def partToExp (p : Σ n : ℕ, n.Partition) : ℕ →₀ ℕ :=
-  Finsupp.onFinset (p.2.parts.toFinset.image (· - 1)) (fun r ↦ p.2.parts.count (r + 1))
-    fun _ hr ↦ Finset.mem_image.mpr ⟨_ + 1,
-      Multiset.mem_toFinset.mpr (Multiset.count_pos.mp (Nat.pos_of_ne_zero hr)), by omega⟩
-
-private theorem count_sum_replicate (F : Finset ℕ) (f : ℕ → ℕ) (k : ℕ) :
-    (∑ x ∈ F, Multiset.replicate (f x) (x + 1)).count k =
-      if 0 < k ∧ k - 1 ∈ F then f (k - 1) else 0 := by
-  classical
-  induction F using Finset.induction_on with
-  | empty => simp
-  | insert a F ha ih =>
-    rw [Finset.sum_insert ha, Multiset.count_add, Multiset.count_replicate, ih]
-    by_cases hka : k = a + 1
-    · subst hka; simp [ha]
-    · rw [ite_eq_right fun h ↦ hka h.symm, zero_add]
-      by_cases hk0 : 0 < k
-      · simp [hk0, show k - 1 ≠ a by omega]
-      · simp [hk0]
-
-private theorem expToPart_equiv_left (s : ℕ →₀ ℕ) : partToExp (expToPart s) = s := by
-  ext r; simp only [partToExp, Finsupp.onFinset_apply, expToPart, expToPartParts, Finsupp.sum,
-    count_sum_replicate, Nat.succ_pos, Nat.add_sub_cancel, true_and]
-  split_ifs with hr <;> [rfl; exact (Finsupp.notMem_support_iff.mp hr).symm]
-
-private theorem expToPart_equiv_right (p : Σ n : ℕ, n.Partition) :
-    expToPart (partToExp p) = p := by
-  obtain ⟨n, μ⟩ := p
-  have hparts : expToPartParts (partToExp ⟨n, μ⟩) = μ.parts := by
-    refine Multiset.ext.mpr fun k ↦ ?_
-    rw [expToPartParts, Finsupp.sum, count_sum_replicate, partToExp]
-    simp only [Finsupp.onFinset_apply]
-    split_ifs with hk
-    · rw [show k - 1 + 1 = k by omega]
-    · by_cases hk0 : 0 < k
-      · simpa [partToExp, show k - 1 + 1 = k by omega] using
-          (Finsupp.notMem_support_iff.mp fun hm ↦ hk ⟨hk0, hm⟩).symm
-      · exact (Multiset.count_eq_zero.mpr fun hm ↦ hk0 (μ.parts_pos hm)).symm
-  cases h : expToPart (partToExp ⟨n, μ⟩) with
-  | mk m ν =>
-    have hm : m = n := (congrArg Sigma.fst h).symm.trans
-      (by change (expToPartParts (partToExp ⟨n, μ⟩)).sum = n; rw [hparts, μ.parts_sum])
-    subst hm; exact congrArg (Sigma.mk m) (Nat.Partition.ext
-      ((congrArg (fun q : Σ a : ℕ, a.Partition ↦ q.2.parts) h).symm.trans hparts))
-
-private theorem prod_map_sum_replicate {A : Type*} [CommMonoid A] (F : Finset ℕ) (f : ℕ → ℕ)
-    (g : ℕ → A) : ((∑ r ∈ F, Multiset.replicate (f r) (r + 1)).map g).prod =
-      ∏ r ∈ F, g (r + 1) ^ f r := by
-  classical
-  induction F using Finset.induction_on with
-  | empty => simp
-  | insert a F ha ih =>
-    rw [Finset.sum_insert ha, Multiset.map_add, Multiset.prod_add, Multiset.map_replicate,
-      Multiset.prod_replicate, ih, Finset.prod_insert ha]
-
-private theorem psumAlgHom_monomial {R : Type*} [CommRing R] [Algebra ℚ R]
-    (s : ℕ →₀ ℕ) (a : R) :
-    psumAlgHom R (monomial s a) = a • gradedPsumBasis R (expToPart s) := by
-  rw [monomial_eq, map_mul, psumAlgHom_def, aeval_C, gradedPsumBasis_apply, of_stablePsumPart_bases,
-    Algebra.smul_def, Finsupp.prod, map_prod]; congr 1
-  let g : ℕ → SymmetricFunction R := fun k ↦
-    if hk : 0 < k then DirectSum.of _ k (stablePsum R (Nat.pos_iff_ne_zero.mp hk)) else 1
-  have hpmap : Multiset.pmap (fun k hk ↦ (DirectSum.of _ k (stablePsum R
-      (Nat.pos_iff_ne_zero.mp hk)) : SymmetricFunction R)) (expToPart s).2.parts
-      (fun _ hk ↦ (expToPart s).2.parts_pos hk) = (expToPart s).2.parts.map g := by
-    rw [← Multiset.pmap_eq_map (fun k ↦ 0 < k) g _ fun _ hk ↦ (expToPart s).2.parts_pos hk]
-    exact Multiset.pmap_congr (q := fun k ↦ 0 < k) _ (H₁ := _) (H₂ := _)
-      fun _ _ hk _ ↦ by simp [g, hk]
-  rw [hpmap]; dsimp only [expToPart, expToPartParts]; rw [Finsupp.sum, prod_map_sum_replicate]
-  exact (Finset.prod_congr rfl fun r _ ↦ by rw [map_pow, aeval_X]; simp [g]).symm
-
-private theorem gradedPsumBasis_repr_psumAlgHom {R : Type*} [CommRing R] [Algebra ℚ R]
-    (p : MvPolynomial ℕ R) (u : Σ n : ℕ, n.Partition) :
-    (gradedPsumBasis R).repr (psumAlgHom R p) u = p.coeff (partToExp u) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial s a =>
-    rw [psumAlgHom_monomial, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
-      Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, coeff_monomial]
-    exact if_congr ⟨fun h ↦ by rw [← h, expToPart_equiv_left],
-      fun h ↦ by rw [h, expToPart_equiv_right]⟩ rfl rfl
-  | add p q hp hq => simp [map_add, hp, hq]
-
 section
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
 
 /-- Over a commutative $\mathbb{Q}$-algebra $R$, `psumAlgHom R` is bijective. -/
 theorem psumAlgHom_bijective : Function.Bijective (psumAlgHom R) := by
-  refine ⟨fun p q hpq ↦ ?_, fun x ↦ ?_⟩
-  · ext s; have h1 := gradedPsumBasis_repr_psumAlgHom p (expToPart s)
-    have h2 := gradedPsumBasis_repr_psumAlgHom q (expToPart s)
-    rw [expToPart_equiv_left] at h1 h2; rw [← h1, ← h2, hpq]
-  · refine ⟨∑ u ∈ ((gradedPsumBasis R).repr x).support,
-        monomial (partToExp u) ((gradedPsumBasis R).repr x u), ?_⟩
-    rw [map_sum]; conv_rhs => rw [← (gradedPsumBasis R).linearCombination_repr x,
-      Finsupp.linearCombination_apply, Finsupp.sum]
-    exact Finset.sum_congr rfl fun u _ ↦ by rw [psumAlgHom_monomial, expToPart_equiv_right]
+  have heq : psumAlgHom R = TauCeti.SymmetricFunction.psumAlgHom R :=
+    MvPolynomial.algHom_ext fun r ↦ by rw [psumAlgHom_X, TauCeti.SymmetricFunction.psumAlgHom_X]
+  rw [heq]
+  exact ⟨TauCeti.SymmetricFunction.psumAlgHom_injective R,
+    TauCeti.SymmetricFunction.psumAlgHom_surjective R⟩
 
 /-- **Power-sum algebra isomorphism**: $R[X_0, X_1, \dots] \simeq_R \Lambda_R$ via
 $X_r \mapsto p_{r+1}$. -/
@@ -209,12 +95,9 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 theorem algHom_ext_psum {A : Type*} [Semiring A] [Algebra R A]
     {f g : SymmetricFunction R →ₐ[R] A} :
     f = g ↔ ∀ (k : ℕ) (hk : k ≠ 0),
-      f (DirectSum.of _ k (stablePsum R hk)) = g (DirectSum.of _ k (stablePsum R hk)) := by
-  refine ⟨fun h k _ ↦ by rw [h], fun h ↦ AlgHom.ext fun x ↦ ?_⟩
-  obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective x
-  exact DFunLike.congr_fun (MvPolynomial.algHom_ext (f := f.comp (psumAlgEquiv R).toAlgHom)
-    (g := g.comp (psumAlgEquiv R).toAlgHom) fun r ↦ by
-      simpa using h (r + 1) (Nat.succ_ne_zero r)) p
+      f (DirectSum.of _ k (stablePsum R hk)) = g (DirectSum.of _ k (stablePsum R hk)) :=
+  ⟨fun h k _ ↦ by rw [h], fun h ↦
+    TauCeti.SymmetricFunction.algHom_ext_of_stablePsum fun r ↦ h (r + 1) (Nat.succ_ne_zero r)⟩
 
 /-- Universal property of $\Lambda_R$: constructs the $R$-algebra homomorphism $\Lambda_R \to A$
 sending $p_k \mapsto v_k$ for all $k \ge 1$. -/
@@ -235,8 +118,8 @@ theorem psumLift_def {A : Type*} [CommSemiring A] [Algebra R A] (v : ℕ → A) 
 
 @[simp, grind =] theorem psumLift_of_stablePsumPart {A : Type*} [CommSemiring A] [Algebra R A]
     (v : ℕ → A) {n : ℕ} (μ : n.Partition) :
-    psumLift v (DirectSum.of _ n (stablePsumPartBases R μ)) = (μ.parts.map v).prod := by
-  rw [of_stablePsumPart_bases]
+    psumLift v (DirectSum.of _ n (stablePsumPart R μ)) = (μ.parts.map v).prod := by
+  rw [of_stablePsumPart]
   suffices h : ∀ (s : Multiset ℕ) (hs : ∀ k ∈ s, 0 < k),
       psumLift v (Multiset.pmap (fun k hk ↦ (DirectSum.of _ k (stablePsum R
         (Nat.pos_iff_ne_zero.mp hk)) : SymmetricFunction R)) s hs).prod = (s.map v).prod from
@@ -268,7 +151,7 @@ theorem stableJackInner_def (θ : ℝ) (n : ℕ) :
         if μ = ν then (zPart μ : ℝ) * θ ^ (-(μ.parts.card : ℤ)) else 0 := (rfl)
 
 @[simp, grind =] theorem stableJackInner_stablePsumPart (θ : ℝ) {n : ℕ} (μ ν : n.Partition) :
-    stableJackInner θ n (stablePsumPartBases ℝ μ) (stablePsumPartBases ℝ ν) =
+    stableJackInner θ n (stablePsumPart ℝ μ) (stablePsumPart ℝ ν) =
       if μ = ν then (zPart μ : ℝ) * θ ^ (-(μ.parts.card : ℤ)) else 0 := by
   rw [stableJackInner_def, ← stablePsumBasis_apply, ← stablePsumBasis_apply,
     Module.Basis.constr_basis, Module.Basis.constr_basis]
@@ -315,10 +198,10 @@ theorem stableJackInner_nondegenerate {θ : ℝ} (hθ : θ ≠ 0) (n : ℕ) :
     (stableJackInner θ n).Nondegenerate := by
   have hl : LinearMap.SeparatingLeft (stableJackInner θ n) := fun f hf ↦ by
     refine (stablePsumBasis ℝ n).ext_elem fun μ ↦ ?_
-    have h0 := hf (stablePsumPartBases ℝ μ); rw [stableJackInner_apply] at h0
+    have h0 := hf (stablePsumPart ℝ μ); rw [stableJackInner_apply] at h0
     simp only [stablePsumBasis_repr_stablePsumPart, Finsupp.single_apply, mul_ite, mul_one,
-      mul_zero, ite_mul, zero_mul, eq_comm (a := μ), Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte, map_zero, Finsupp.zero_apply] at h0 ⊢
+      mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, map_zero,
+      _root_.zero_apply] at h0 ⊢
     exact (mul_eq_zero.mp h0).resolve_right
       (mul_ne_zero (Nat.cast_ne_zero.mpr (zPart_pos μ).ne') (zpow_ne_zero _ hθ))
   exact ⟨hl, fun g hg ↦ hl g fun f ↦ (stableJackInner_comm θ g f).trans (hg f)⟩
@@ -513,10 +396,10 @@ theorem omegaTheta_comp_inv {θ : ℝ} (hθ : θ ≠ 0) :
     (DFunLike.congr_fun (omegaTheta_comp_inv (inv_ne_zero hθ)) x).symm
 
 @[simp, grind =] theorem omegaTheta_apply_stablePsumPart {θ : ℝ} (hθ : θ ≠ 0) {n : ℕ}
-    (μ : n.Partition) : omegaTheta θ (DirectSum.of _ n (stablePsumPartBases ℝ μ)) =
+    (μ : n.Partition) : omegaTheta θ (DirectSum.of _ n (stablePsumPart ℝ μ)) =
       ((-1 : ℝ) ^ (n - μ.parts.card) * θ⁻¹ ^ μ.parts.card) •
-        DirectSum.of _ n (stablePsumPartBases ℝ μ) := by
-  rw [of_stablePsumPart_bases]
+        DirectSum.of _ n (stablePsumPart ℝ μ) := by
+  rw [of_stablePsumPart]
   suffices h : ∀ (s : Multiset ℕ) (hs : ∀ k ∈ s, 0 < k),
       omegaTheta θ (Multiset.pmap (fun k hk ↦ (DirectSum.of _ k (stablePsum ℝ
         (Nat.pos_iff_ne_zero.mp hk)) : SymmetricFunction ℝ)) s hs).prod =
@@ -540,10 +423,10 @@ $\langle \omega_\theta(x), \omega_\theta(y) \rangle_{\theta^{-1}} = \langle x, y
 theorem jackInner_omegaTheta {θ : ℝ} (hθ : θ ≠ 0) (x y : SymmetricFunction ℝ) :
     jackInner θ⁻¹ (omegaTheta θ x) (omegaTheta θ y) = jackInner θ x y := by
   have hbasis {n m : ℕ} (μ : n.Partition) (ν : m.Partition) :
-      jackInner θ⁻¹ (omegaTheta θ (DirectSum.of _ n (stablePsumPartBases ℝ μ)))
-        (omegaTheta θ (DirectSum.of _ m (stablePsumPartBases ℝ ν))) =
-        jackInner θ (DirectSum.of _ n (stablePsumPartBases ℝ μ))
-          (DirectSum.of _ m (stablePsumPartBases ℝ ν)) := by
+      jackInner θ⁻¹ (omegaTheta θ (DirectSum.of _ n (stablePsumPart ℝ μ)))
+        (omegaTheta θ (DirectSum.of _ m (stablePsumPart ℝ ν))) =
+        jackInner θ (DirectSum.of _ n (stablePsumPart ℝ μ))
+          (DirectSum.of _ m (stablePsumPart ℝ ν)) := by
     rw [omegaTheta_apply_stablePsumPart hθ, omegaTheta_apply_stablePsumPart hθ, map_smul,
       map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, jackInner_of_of, jackInner_of_of]
     split_ifs with hnm <;> [subst hnm; simp]
@@ -560,7 +443,7 @@ theorem jackInner_omegaTheta {θ : ℝ} (hθ : θ ≠ 0) (x y : SymmetricFunctio
       (θ⁻¹) ^ (-(μ.parts.card : ℤ)))) * hsign + (zPart μ : ℝ) * hpow
   have hdecomp {k : ℕ} (f : stableSymmetricSubmodule ℝ k) :
       (DirectSum.of _ k f : SymmetricFunction ℝ) = ∑ μ : k.Partition,
-        (stablePsumBasis ℝ k).repr f μ • DirectSum.of _ k (stablePsumPartBases ℝ μ) := by
+        (stablePsumBasis ℝ k).repr f μ • DirectSum.of _ k (stablePsumPart ℝ μ) := by
     conv_lhs => rw [← (stablePsumBasis ℝ k).sum_repr f, ← DirectSum.lof_eq_of (R := ℝ)]
     simp only [map_sum, map_smul, DirectSum.lof_eq_of, stablePsumBasis_apply]
   induction x using DirectSum.induction_on with
@@ -569,8 +452,8 @@ theorem jackInner_omegaTheta {θ : ℝ} (hθ : θ ≠ 0) (x y : SymmetricFunctio
   | of n f => induction y using DirectSum.induction_on with
     | zero => simp
     | add _ _ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
-    | of m g => rw [hdecomp f, hdecomp g]; simp only [map_sum, LinearMap.sum_apply,
-        map_smul, LinearMap.smul_apply, smul_eq_mul, hbasis]
+    | of m g => rw [hdecomp f, hdecomp g]; simp only [map_sum, LinearMap.sum_apply, map_smul,
+      LinearMap.smul_apply, smul_eq_mul, hbasis]
 end OmegaTheta
 end SymmetricFunction
 
@@ -1071,7 +954,7 @@ private theorem exists_thoma_positive_and_negative_witnesses {R : Type*} [CommRi
     (∃ ω₁ ω₂ : ThomaCone, ω₁ ≠ ω₂ ∧ thomaSpec 0 ω₁ = thomaSpec 0 ω₂) := by
   have hjack (θ : ℝ) : jackInner θ (DirectSum.of _ 1 (stablePsum ℝ one_ne_zero))
       (DirectSum.of _ 1 (stablePsum ℝ one_ne_zero)) = θ⁻¹ := by
-    rw [← stablePsumPart_indiscrete_bases one_ne_zero, jackInner_of_same,
+    rw [← stablePsumPart_indiscrete ℝ one_ne_zero, jackInner_of_same,
       stableJackInner_stablePsumPart]
     simp only [↓reduceIte, zPart_indiscrete one_ne_zero,
       Nat.Partition.indiscrete_parts one_ne_zero, Multiset.card_singleton]; norm_num
@@ -1083,8 +966,9 @@ private theorem exists_thoma_positive_and_negative_witnesses {R : Type*} [CommRi
     have hc := congrArg (fun x : SymmetricFunction ℝ ↦
       (stablePsumBasis ℝ 1).repr (x 1) (Nat.Partition.indiscrete 1)) h1
     simp only [DirectSum.smul_apply, DirectSum.of_eq_same, map_smul,
-      ← stablePsumPart_indiscrete_bases one_ne_zero, stablePsumBasis_repr_stablePsumPart,
-      Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at hc; norm_num at hc
+      ← stablePsumPart_indiscrete ℝ one_ne_zero, stablePsumBasis_repr_stablePsumPart,
+      _root_.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at hc
+    norm_num at hc
   · intro h; have h2 := DFunLike.congr_fun h (DirectSum.of _ 2 (stablePsum ℝ (by norm_num)))
     rw [thomaSpec_pureAlpha, AlgHom.comp_apply, specialization_of,
       coe_stableSymmetricProj_stablePsum, psum, map_sum, Fin.sum_univ_two,

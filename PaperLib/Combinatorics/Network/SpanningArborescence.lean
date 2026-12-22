@@ -51,6 +51,11 @@ hypotheses (`Combinatorics.Network.exists_subset_isRootedArborescence_of_forall_
   automatic vertex finiteness and spanning arborescence / in-arborescence extraction.
 * `Combinatorics.Network.exists_nontrivial_spanningArborescence_witness`: concrete `[Nontrivial]`
   extraction, unique-walk, and non-extraction witness on `Fin 3` with parallel arcs (`Fin 2`).
+
+## References
+
+* Uri Mendlovic, Yossi Matias, *Existence of Deadlock-Free Routing for Arbitrary Networks*,
+  arXiv:2503.04583 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ private def restrictedWalkToUndir {B : Finset (Σ u v, Q u v)} {a : V} :
   | _, @Quiver.Path.nil _ .(_) _ => Graph.Walk.nil
   | _, @Quiver.Path.cons _ .(_) _ _ _ q e =>
     (restrictedWalkToUndir q).append
-      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.2))
+      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.property))
 
 private theorem restrictedWalkToUndir_support {B : Finset (Σ u v, Q u v)} {a b : V}
     (q : ArrowWalk (ArrowSubgraph.restrictHom B) a b) :
@@ -87,7 +92,7 @@ private theorem restrictedWalkToUndir_support {B : Finset (Σ u v, Q u v)} {a b 
     rw [Graph.Walk.support_nil]
   | @cons y z q e ih =>
     change ((restrictedWalkToUndir q).append
-      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.2))).support =
+      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.property))).support =
       ArrowWalk.vertices (Q := ArrowSubgraph.restrictHom B) (ArrowWalk.cons q e)
     rw [Graph.Walk.support_append, ih, Graph.IsLink.support_toWalk, List.tail_cons,
       ArrowWalk.vertices_cons, List.concat_eq_append]
@@ -101,7 +106,7 @@ private theorem restrictedWalkToUndir_edges {B : Finset (Σ u v, Q u v)} {a b : 
     simp [restrictedWalkToUndir, ArrowWalk.arrows_nil]
   | @cons y z q e ih =>
     change ((restrictedWalkToUndir q).append
-      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.2))).edges =
+      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.property))).edges =
       (ArrowWalk.arrows (Q := ArrowSubgraph.restrictHom B) (ArrowWalk.cons q e)).map
         (ArrowSubgraph.arrowIncl B)
     rw [Graph.Walk.edges_append, ih, Graph.IsLink.edges_toWalk, ArrowWalk.arrows_cons,
@@ -120,7 +125,7 @@ private theorem restrictedWalkToUndir_length {B : Finset (Σ u v, Q u v)} {a b :
     rw [Graph.Walk.length_nil, @Quiver.Path.length_nil V ⟨ArrowSubgraph.restrictHom B⟩]
   | @cons y z q e ih =>
     change ((restrictedWalkToUndir q).append
-      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.2))).length =
+      (Graph.IsLink.toWalk (underlyingMultigraph_isLink_of_mem e.property))).length =
       ArrowWalk.length (Q := ArrowSubgraph.restrictHom B) q + 1
     rw [Graph.Walk.length_append, Graph.IsLink.length_toWalk, ih]
 
@@ -194,8 +199,8 @@ theorem restrictedWalk_eq_of_isBranching {B : Finset (Σ u v, Q u v)} (hB : IsBr
       exact @TauCeti.Quiver.IsAcyclic.eq_nil V ⟨ArrowSubgraph.restrictHom B⟩ hacyc _
         (ArrowWalk.cons (Q := ArrowSubgraph.restrictHom B) p e)
     | @cons z _ q e' =>
-      have heq_arrow : (⟨x, y, e.1⟩ : Σ u v, Q u v) = ⟨z, y, e'.1⟩ :=
-        hdeg y e.2 e'.2 rfl rfl
+      have heq_arrow : (⟨x, y, e.val⟩ : Σ u v, Q u v) = ⟨z, y, e'.val⟩ :=
+        hdeg y e.property e'.property rfl rfl
       have hxz : x = z := (Sigma.mk.inj_iff.mp heq_arrow).1
       subst hxz
       have he : e = e' := by
@@ -315,7 +320,7 @@ theorem isRootedArborescence_iff_forall_unique_walk {r : V} {B : Finset (Σ u v,
       rw [ArrowSubgraph.inDegree_def, ArrowSubgraph.inArcs_def, Finset.card_pos]
       cases hp : (Classical.choice (huniq v)).default with
       | nil => exact (hv rfl).elim
-      | @cons u _ _ e => exact ⟨⟨u, v, e.1⟩, Finset.mem_filter.mpr ⟨e.2, rfl⟩⟩
+      | @cons u _ _ e => exact ⟨⟨u, v, e.val⟩, Finset.mem_filter.mpr ⟨e.property, rfl⟩⟩
     omega
 
 /-- In an in-arborescence `B` rooted at `r` (on an arbitrary vertex type `V`), every vertex `v`

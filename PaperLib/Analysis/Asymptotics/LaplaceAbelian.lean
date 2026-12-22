@@ -43,6 +43,11 @@ functions at the origin and Laplace-type weighted beta integrals on $(0, 1)$:
   / (w^{-\alpha} h(w^{-1})) \to \Gamma(\alpha)$ as $w \to +\infty$.
 - `Asymptotics.IsSlowlyVaryingAtZero.tendsto_ratio_rpow_exp_mul`: ratio asymptotic
   $w I_{\alpha + 1}(w) / I_\alpha(w) \to \alpha$ as $w \to +\infty$.
+
+## References
+
+* Yuzo Maruyama, Takeru Matsuda, *Minimaxity under half-Cauchy type priors*, arXiv:2308.09339
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,6 +10,7 @@ public import PaperLib.LinearAlgebra.Matrix.KolmogorovMatrix
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import PaperLib.LinearAlgebra.Matrix.KolmogorovNormalForm
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
 
@@ -46,6 +47,8 @@ matrices. All results are proved unconditionally under standard Lean axioms (`pr
   doi:10.1017/cbo9780511810633, ISBN 978-0-521-48181-6.
 * K.-J. Engel and R. Nagel, *One-Parameter Semigroups for Linear Evolution Equations*,
   Graduate Texts in Mathematics, Springer, 2000, doi:10.1007/b97696, ISBN 0-387-98463-1.
+* Amartya Goswami, *Multidimensional population modeling with transition structures*,
+  arXiv:2209.12514 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -66,28 +69,27 @@ section ExponentialSemigroup
 
 private noncomputable def toEndCLMReal {ι : Type*} [Fintype ι] [DecidableEq ι] :
     Matrix ι ι ℝ ≃ₐ[ℝ] ((ι → ℝ) →L[ℝ] (ι → ℝ)) where
-  toFun A := (Matrix.toLin' A).toContinuousLinearMap
+  toFun A := A.mulVecLin.toContinuousLinearMap
   invFun T := LinearMap.toMatrix' T.toLinearMap
-  left_inv A := LinearMap.toMatrix'_toLin' A
+  left_inv A := Matrix.toMatrix'_mulVecLin A
   right_inv T := by
     ext x i
-    change ((Matrix.toLin' (LinearMap.toMatrix' T.toLinearMap)) x) i = T x i
-    rw [Matrix.toLin'_toMatrix']
+    change ((LinearMap.toMatrix' T.toLinearMap).mulVecLin x) i = T x i
+    rw [LinearMap.mulVecLin_toMatrix']
     rfl
   map_mul' A B := by
     ext x i
-    change (Matrix.toLin' (A * B) x) i = (Matrix.toLin' A (Matrix.toLin' B x)) i
-    rw [Matrix.toLin'_mul]
+    change ((A * B).mulVecLin x) i = (A.mulVecLin (B.mulVecLin x)) i
+    rw [Matrix.mulVecLin_mul]
     rfl
   map_add' A B := by
     ext x i
-    change (Matrix.toLin' (A + B) x) i = (Matrix.toLin' A x) i + (Matrix.toLin' B x) i
+    change ((A + B).mulVecLin x) i = (A.mulVecLin x) i + (B.mulVecLin x) i
     simp
-  commutes' c := by
+  map_smul' c A := by
     ext x i
-    change (Matrix.toLin' (algebraMap ℝ (Matrix ι ι ℝ) c) x) i =
-      (algebraMap ℝ ((ι → ℝ) →L[ℝ] (ι → ℝ)) c x) i
-    simp [Algebra.algebraMap_eq_smul_one]
+    change ((c • A).mulVecLin x) i = c * (A.mulVecLin x) i
+    simp
 
 private lemma toEndCLMReal_symm_continuous {ι : Type*} [Fintype ι] [DecidableEq ι] :
     Continuous (toEndCLMReal (ι := ι)).symm := by
@@ -347,25 +349,25 @@ private lemma transientSubmatrix_charpoly_re_lt_zero {ι : Type*} [Fintype ι]
   let U := {j : ι // IsTransientState C j}
   let Ctr : Matrix U U ℝ := C.submatrix Subtype.val Subtype.val
   change Polynomial.aeval z Ctr.charpoly = 0 at hz
-  have htr_map : ∀ x : U, ∃ b : Fin nf.numTransient, x.1 ∈ nf.transientSet b := fun x ↦
-    (nf.mem_transientSet_iff x.1).mpr x.2
+  have htr_map : ∀ x : U, ∃ b : Fin nf.numTransient, x.val ∈ nf.transientSet b := fun x ↦
+    (nf.mem_transientSet_iff x.val).mpr x.property
   choose bIdx hbIdx using htr_map
   have hBT : Ctr.BlockTriangular bIdx := fun x y hlt ↦
-    nf.transient_upperTriangular hlt x.1 (hbIdx x) y.1 (hbIdx y)
+    nf.transient_upperTriangular hlt x.val (hbIdx x) y.val (hbIdx y)
   have hchar : Ctr.charpoly = ∏ b ∈ Finset.image bIdx Finset.univ,
-      (Ctr.toSquareBlock bIdx b).charpoly := hBT.charpoly
+      (Ctr.toSquareBlock bIdx b).charpoly := hBT.charpoly_eq
   have hchar_block : ∀ b : Fin nf.numTransient,
       (Ctr.toSquareBlock bIdx b).charpoly = (nf.transientBlock b).charpoly := fun b ↦ by
-    have hiff : ∀ x : U, bIdx x = b ↔ x.1 ∈ nf.transientSet b := fun x ↦ by
+    have hiff : ∀ x : U, bIdx x = b ↔ x.val ∈ nf.transientSet b := fun x ↦ by
       constructor
       · intro heq; exact heq ▸ hbIdx x
       · intro hx
         by_contra hne
         exact Finset.disjoint_left.mp (nf.pairwise_disjoint_transientSet hne) (hbIdx x) hx
     let e : {x : U // bIdx x = b} ≃ ↥(nf.transientSet b) :=
-      { toFun := fun x ↦ ⟨x.1.1, (hiff x.1).mp x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, (nf.mem_transientSet_iff y.1).mp ⟨b, y.2⟩⟩,
-          (hiff _).mpr y.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, (hiff x.val).mp x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, (nf.mem_transientSet_iff y.val).mp ⟨b, y.property⟩⟩,
+          (hiff _).mpr y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hre : Matrix.reindex e e (Ctr.toSquareBlock bIdx b) = nf.transientBlock b := by
@@ -628,41 +630,41 @@ theorem IsKolmogorov.exists_exp_decay_transient {C : Matrix ι ι ℝ} (hC : C.I
   obtain ⟨K, α, hK, hα, hdecay⟩ := exists_exp_decay_of_forall_charpoly_re_lt_zero Ctr hroots
   refine ⟨K, α, hK, hα, fun u₀ t ht j hj ↦ ?_⟩
   -- Step 2: Restrict the trajectory to `U` and show it solves `u' = Ctr *ᵥ u`.
-  let u : ℝ → U → ℝ := fun s x ↦ (NormedSpace.exp (s • C) *ᵥ u₀) x.1
+  let u : ℝ → U → ℝ := fun s x ↦ (NormedSpace.exp (s • C) *ᵥ u₀) x.val
   have hu_deriv : ∀ s : ℝ, HasDerivAt u (Ctr *ᵥ u s) s := by
     intro s
     rw [hasDerivAt_pi]
     intro x
-    have hrow : (fun r : ℝ ↦ (NormedSpace.exp (r • C) *ᵥ u₀) x.1) =
-        fun r : ℝ ↦ ∑ k : ι, (NormedSpace.exp (r • C)) x.1 k * u₀ k := by
+    have hrow : (fun r : ℝ ↦ (NormedSpace.exp (r • C) *ᵥ u₀) x.val) =
+        fun r : ℝ ↦ ∑ k : ι, (NormedSpace.exp (r • C)) x.val k * u₀ k := by
       funext r; simp [Matrix.mulVec, dotProduct]
     have hderiv_sum : HasDerivAt
-        (fun r : ℝ ↦ ∑ k : ι, (NormedSpace.exp (r • C)) x.1 k * u₀ k)
-        (∑ k : ι, ((NormedSpace.exp (s • C) * C) x.1 k) * u₀ k) s :=
-      HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_const_apply C s x.1 k).mul_const (u₀ k)
-    have hval_eq : (∑ k : ι, ((NormedSpace.exp (s • C) * C) x.1 k) * u₀ k) = (Ctr *ᵥ u s) x := by
+        (fun r : ℝ ↦ ∑ k : ι, (NormedSpace.exp (r • C)) x.val k * u₀ k)
+        (∑ k : ι, ((NormedSpace.exp (s • C) * C) x.val k) * u₀ k) s :=
+      HasDerivAt.fun_sum fun k _ ↦ (Matrix.hasDerivAt_exp_smul_apply C x.val k s).mul_const (u₀ k)
+    have hval_eq : (∑ k : ι, ((NormedSpace.exp (s • C) * C) x.val k) * u₀ k) = (Ctr *ᵥ u s) x := by
       rw [exp_smul_mul_comm C s]
-      have h1 : (∑ k : ι, ((C * NormedSpace.exp (s • C)) x.1 k) * u₀ k) =
-          (C *ᵥ (NormedSpace.exp (s • C) *ᵥ u₀)) x.1 := by
-        change ((C * NormedSpace.exp (s • C)) *ᵥ u₀) x.1 =
-          (C *ᵥ (NormedSpace.exp (s • C) *ᵥ u₀)) x.1
+      have h1 : (∑ k : ι, ((C * NormedSpace.exp (s • C)) x.val k) * u₀ k) =
+          (C *ᵥ (NormedSpace.exp (s • C) *ᵥ u₀)) x.val := by
+        change ((C * NormedSpace.exp (s • C)) *ᵥ u₀) x.val =
+          (C *ᵥ (NormedSpace.exp (s • C) *ᵥ u₀)) x.val
         rw [Matrix.mulVec_mulVec]
       rw [h1, Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct]
-      have hsplit : ∑ k : ι, C x.1 k * (NormedSpace.exp (s • C) *ᵥ u₀) k =
+      have hsplit : ∑ k : ι, C x.val k * (NormedSpace.exp (s • C) *ᵥ u₀) k =
           ∑ k ∈ Finset.univ.filter (fun k : ι ↦ IsTransientState C k),
-            C x.1 k * (NormedSpace.exp (s • C) *ᵥ u₀) k := by
+            C x.val k * (NormedSpace.exp (s • C) *ᵥ u₀) k := by
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : ι ↦ IsTransientState C k)]
         have hcl_sum : ∑ k ∈ Finset.univ.filter (fun k : ι ↦ ¬ IsTransientState C k),
-            C x.1 k * (NormedSpace.exp (s • C) *ᵥ u₀) k = 0 :=
+            C x.val k * (NormedSpace.exp (s • C) *ᵥ u₀) k = 0 :=
           Finset.sum_eq_zero fun k hk ↦ by
             have hk_cl : IsClosedState C k :=
               (isClosedState_or_isTransientState C k).resolve_right (Finset.mem_filter.mp hk).2
-            rw [apply_eq_zero_of_isTransientState_of_isClosedState x.2 hk_cl, zero_mul]
+            rw [apply_eq_zero_of_isTransientState_of_isClosedState x.property hk_cl, zero_mul]
         rw [hcl_sum, add_zero]
       rw [hsplit, ← Finset.sum_coe_sort (Finset.univ.filter fun k : ι ↦ IsTransientState C k)]
       let eU : ↥(Finset.univ.filter (fun k : ι ↦ IsTransientState C k)) ≃ U :=
-        { toFun := fun k ↦ ⟨k.1, (Finset.mem_filter.mp k.2).2⟩
-          invFun := fun k ↦ ⟨k.1, Finset.mem_filter.mpr ⟨Finset.mem_univ k.1, k.2⟩⟩
+        { toFun := fun k ↦ ⟨k.val, (Finset.mem_filter.mp k.property).2⟩
+          invFun := fun k ↦ ⟨k.val, Finset.mem_filter.mpr ⟨Finset.mem_univ k.val, k.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [← Equiv.sum_comp eU.symm]
@@ -682,9 +684,9 @@ theorem IsKolmogorov.exists_exp_decay_transient {C : Matrix ι ι ℝ} (hC : C.I
   have hu0_norm : ‖u 0‖ ≤ ‖u₀‖ := by
     rw [pi_norm_le_iff_of_nonneg (norm_nonneg u₀)]
     intro x
-    have hx0 : u 0 x = u₀ x.1 := by simp [u]
+    have hx0 : u 0 x = u₀ x.val := by simp [u]
     rw [hx0]
-    exact norm_le_pi_norm u₀ x.1
+    exact norm_le_pi_norm u₀ x.val
   calc |(NormedSpace.exp (t • C) *ᵥ u₀) j|
       = ‖u t ⟨j, hj⟩‖ := by simp [u, Real.norm_eq_abs]
     _ ≤ ‖u t‖ := norm_le_pi_norm _ _

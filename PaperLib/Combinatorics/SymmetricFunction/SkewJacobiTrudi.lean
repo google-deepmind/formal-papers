@@ -196,7 +196,7 @@ theorem det_hsymmInt_skew_eq_zero_of_not_le {inner outer : YoungDiagram} {r : �
     by_cases hir : i < r
     · exact hij.trans_le (hall ⟨i, hir⟩)
     · have hzero : inner.rowLen i = 0 :=
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (hinner.trans (Nat.not_lt.mp hir))
+        YoungDiagram.rowLen_eq_zero_iff.mpr (hinner.trans (Nat.not_lt.mp hir))
       omega
   obtain ⟨i₀, hi₀⟩ := hex
   rw [Matrix.det_apply]
@@ -330,9 +330,9 @@ private lemma exists_orderEmbToDiagram_eq_of_le {outer ν : YoungDiagram} {r : �
         ν.rowLen (Fin.revPerm (Fin.revPerm ⟨i, hi⟩)) + (Fin.revPerm ⟨i, hi⟩ : ℕ) := rfl
     rw [hfval, show Fin.revPerm (Fin.revPerm ⟨i, hi⟩) = ⟨i, hi⟩ from by simp] at h1
     simpa only [Nat.add_sub_cancel] using h1
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le ((colLen_zero_orderEmbToDiagram_le f).trans
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr ((colLen_zero_orderEmbToDiagram_le f).trans
           (Nat.not_lt.mp hi)),
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (hν_col.trans (Nat.not_lt.mp hi))]
+        YoungDiagram.rowLen_eq_zero_iff.mpr (hν_col.trans (Nat.not_lt.mp hi))]
 
 private lemma sumAlgEquiv_rename_inl_diagramSchurPoly_mul_rename_inr {R : Type*} [CommSemiring R]
     {σ : Type*} (d : ℕ) (μ : YoungDiagram) (q : MvPolynomial σ R) :
@@ -515,9 +515,9 @@ private theorem skewSchurPoly_int_eq_det_hsymmInt_of_le (e : ℕ) {inner outer :
       _ = _ := by rw [hsign_sq, one_mul]
   -- Step 3: Compare both expansions over the image finset `S = univ.image orderEmbToDiagram`.
   let S : Finset YoungDiagram := univ.image (orderEmbToDiagram (r := r) (K := K))
-  have hsub : outer.subdiagrams ⊆ S := by
+  have hsub : Icc ⊥ outer ⊆ S := by
     intro ν hν
-    obtain ⟨f, rfl⟩ := exists_orderEmbToDiagram_eq_of_le (YoungDiagram.mem_subdiagrams.mp hν) houter
+    obtain ⟨f, rfl⟩ := exists_orderEmbToDiagram_eq_of_le (mem_Icc.mp hν).2 houter
     exact mem_image_of_mem _ (mem_univ f)
   have hsum_skew : rename finSumFinEquiv.symm (diagramSchurPoly (d + e) ℤ outer) =
       ∑ ν ∈ S,
@@ -525,8 +525,8 @@ private theorem skewSchurPoly_int_eq_det_hsymmInt_of_le (e : ℕ) {inner outer :
           rename Sum.inr (skewSchurPoly e ℤ ν outer) := by
     rw [rename_finSumFinEquiv_symm_diagramSchurPoly]
     refine sum_subset hsub fun ν _ hnot ↦ ?_
-    rw [skewSchurPoly_eq_zero_of_not_le (YoungDiagram.mem_subdiagrams.not.mp hnot), map_zero,
-      mul_zero]
+    have hnot_le : ¬ ν ≤ outer := fun h ↦ hnot (mem_Icc.mpr ⟨bot_le, h⟩)
+    rw [skewSchurPoly_eq_zero_of_not_le hnot_le, map_zero, mul_zero]
   have hsum_det : rename finSumFinEquiv.symm (diagramSchurPoly (d + e) ℤ outer) =
       ∑ ν ∈ S,
         rename Sum.inl (diagramSchurPoly d ℤ ν) *
@@ -538,7 +538,7 @@ private theorem skewSchurPoly_int_eq_det_hsymmInt_of_le (e : ℕ) {inner outer :
   have hcard_le : inner.card ≤ d :=
     (card_le_card (YoungDiagram.cells_subset_iff.mpr hle)).trans (le_max_left _ _)
   exact eq_of_sum_rename_inl_diagramSchurPoly_mul_rename_inr_eq
-    (hsub (YoungDiagram.mem_subdiagrams.mpr hle)) hcard_le (hsum_skew.symm.trans hsum_det)
+    (hsub (mem_Icc.mpr ⟨bot_le, hle⟩)) hcard_le (hsum_skew.symm.trans hsum_det)
 
 /-- **The classical skew Jacobi–Trudi identity (nested shapes)**: for any commutative ring `R`,
 alphabet size `N`, nested Young diagrams `inner ≤ outer`, and matrix size `r` with

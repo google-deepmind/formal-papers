@@ -53,6 +53,11 @@ for wreath products:
   `MultiPartition.fiberPartition`, `MultiPartition.sum_ribbonTableau_prod_eq`,
   `MultiPartition.sum_ribbonTableau_eq_sum_spechtCharValue`.
 * `MultiPartition.exists_ribbonTableau_r3_t4`.
+
+## References
+
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ theorem ribbonTableauZeroEquiv_symm_chain (lam : YoungDiagram) (h : PLift (lam =
 `ν = T.chain (Fin.last t).castSucc ∈ lam.rimHookSubdiagrams` and the prefix ribbon tableau
 `T' : ν.RibbonTableau t`. -/
 def ribbonTableauSuccEquiv (lam : YoungDiagram) (t : ℕ) :
-    lam.RibbonTableau (t + 1) ≃ Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t where
+    lam.RibbonTableau (t + 1) ≃ Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t where
   toFun T :=
     ⟨⟨T.chain (Fin.last t).castSucc, mem_rimHookSubdiagrams.mpr <| by
         have hstep := T.isRimHook_step (Fin.last t); rwa [Fin.succ_last, T.chain_last] at hstep⟩,
@@ -195,13 +200,13 @@ def ribbonTableauSuccEquiv (lam : YoungDiagram) (t : ℕ) :
       isRimHook_step := by
         intro i; refine Fin.lastCases ?_ (fun j ↦ ?_) i
         · rw [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc, p.2.chain_last]
-          exact mem_rimHookSubdiagrams.mp p.1.2
+          exact mem_rimHookSubdiagrams.mp p.1.property
         · rw [← Fin.castSucc_succ, Fin.lastCases_castSucc, Fin.lastCases_castSucc]
           exact p.2.isRimHook_step j }
   left_inv T := RibbonTableau.ext <| funext fun k ↦ Fin.lastCases (by simp) (fun j ↦ by simp) k
   right_inv p := by
     rcases p with ⟨ν, T'⟩
-    have hν : Fin.lastCases lam T'.chain (Fin.last t).castSucc = ν.1 := by simp
+    have hν : Fin.lastCases lam T'.chain (Fin.last t).castSucc = ν.val := by simp
     exact Sigma.ext (Subtype.ext hν) (heq_ribbonTableau_of_chain_eq hν (funext fun j ↦ by simp))
 
 @[simp, grind =]
@@ -230,41 +235,42 @@ theorem stepHeight_ribbonTableauSuccEquiv_snd (lam : YoungDiagram) (t : ℕ)
 
 @[grind =]
 theorem ribbonTableauSuccEquiv_symm_chain_last (lam : YoungDiagram) (t : ℕ)
-    (p : Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t) :
+    (p : Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t) :
     ((ribbonTableauSuccEquiv lam t).symm p).chain (Fin.last (t + 1)) = lam := by
   simp [ribbonTableauSuccEquiv]
 
 @[simp, grind =]
 theorem ribbonTableauSuccEquiv_symm_chain_castSucc (lam : YoungDiagram) (t : ℕ)
-    (p : Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t) (j : Fin (t + 1)) :
+    (p : Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t) (j : Fin (t + 1)) :
     ((ribbonTableauSuccEquiv lam t).symm p).chain j.castSucc = p.2.chain j := by
   simp [ribbonTableauSuccEquiv]
 
 @[simp, grind =]
 theorem stepLen_ribbonTableauSuccEquiv_symm_castSucc (lam : YoungDiagram) (t : ℕ)
-    (p : Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t) (j : Fin t) :
+    (p : Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t) (j : Fin t) :
     ((ribbonTableauSuccEquiv lam t).symm p).stepLen j.castSucc = p.2.stepLen j := by
   rw [RibbonTableau.stepLen_def, RibbonTableau.stepLen_def, ← Fin.castSucc_succ,
     ribbonTableauSuccEquiv_symm_chain_castSucc, ribbonTableauSuccEquiv_symm_chain_castSucc]
 
 @[simp, grind =]
 theorem stepLen_ribbonTableauSuccEquiv_symm_last (lam : YoungDiagram) (t : ℕ)
-    (p : Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t) :
-    ((ribbonTableauSuccEquiv lam t).symm p).stepLen (Fin.last t) = lam.card - p.1.1.card := by
+    (p : Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t) :
+    ((ribbonTableauSuccEquiv lam t).symm p).stepLen (Fin.last t) = lam.card - p.1.val.card := by
   rw [RibbonTableau.stepLen_def, Fin.succ_last, ribbonTableauSuccEquiv_symm_chain_last,
     ribbonTableauSuccEquiv_symm_chain_castSucc, p.2.chain_last]
 
 @[simp, grind =]
 theorem stepHeight_ribbonTableauSuccEquiv_symm_castSucc (lam : YoungDiagram) (t : ℕ)
-    (p : Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t) (j : Fin t) :
+    (p : Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t) (j : Fin t) :
     ((ribbonTableauSuccEquiv lam t).symm p).stepHeight j.castSucc = p.2.stepHeight j := by
   rw [RibbonTableau.stepHeight_def, RibbonTableau.stepHeight_def, ← Fin.castSucc_succ,
     ribbonTableauSuccEquiv_symm_chain_castSucc, ribbonTableauSuccEquiv_symm_chain_castSucc]
 
 @[simp, grind =]
 theorem stepHeight_ribbonTableauSuccEquiv_symm_last (lam : YoungDiagram) (t : ℕ)
-    (p : Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t) :
-    ((ribbonTableauSuccEquiv lam t).symm p).stepHeight (Fin.last t) = lam.rimHookHeight p.1.1 := by
+    (p : Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t) :
+    ((ribbonTableauSuccEquiv lam t).symm p).stepHeight (Fin.last t) =
+        lam.rimHookHeight p.1.val := by
   rw [RibbonTableau.stepHeight_def, Fin.succ_last, ribbonTableauSuccEquiv_symm_chain_last,
     ribbonTableauSuccEquiv_symm_chain_castSucc, p.2.chain_last]
 
@@ -275,8 +281,8 @@ instance instFintypeRibbonTableau (lam : YoungDiagram) (t : ℕ) :
   induction t generalizing lam with
   | zero => exact Fintype.ofEquiv (PLift (lam = ⊥)) (ribbonTableauZeroEquiv lam).symm
   | succ t ih =>
-    let _ : ∀ ν : lam.rimHookSubdiagrams, Fintype (ν.1.RibbonTableau t) := fun ν ↦ ih ν.1
-    exact Fintype.ofEquiv (Σ ν : lam.rimHookSubdiagrams, ν.1.RibbonTableau t)
+    let _ : ∀ ν : lam.rimHookSubdiagrams, Fintype (ν.val.RibbonTableau t) := fun ν ↦ ih ν.val
+    exact Fintype.ofEquiv (Σ ν : lam.rimHookSubdiagrams, ν.val.RibbonTableau t)
       (ribbonTableauSuccEquiv lam t).symm
 
 end YoungDiagram
@@ -289,8 +295,8 @@ open TauCeti
 
 private theorem sigma_stepPeel_ext {n m t : ℕ} {lam : n.Partition} {μ' : Fin t → ℕ}
     {a b : Σ τ : {τ : m.Partition // (ofPartition lam).IsRimHook (ofPartition τ)},
-      {T' : (ofPartition τ.1).RibbonTableau t // T'.stepLen = μ'}}
-    (hτ : a.1.1 = b.1.1) (hchain : a.2.1.chain = b.2.1.chain) : a = b := by
+      {T' : (ofPartition τ.val).RibbonTableau t // T'.stepLen = μ'}}
+    (hτ : a.1.val = b.1.val) (hchain : a.2.val.chain = b.2.val.chain) : a = b := by
   rcases a with ⟨⟨τ₁, _⟩, ⟨T₁, _⟩⟩; rcases b with ⟨⟨τ₂, _⟩, ⟨T₂, _⟩⟩
   dsimp only at hτ hchain; subst hτ
   exact Sigma.ext (Subtype.ext rfl) (heq_of_eq (Subtype.ext (RibbonTableau.ext hchain)))
@@ -298,31 +304,33 @@ private theorem sigma_stepPeel_ext {n m t : ℕ} {lam : n.Partition} {μ' : Fin 
 private def stepPeelPartitionEquiv {n m t : ℕ} (lam : n.Partition) (μ : Fin (t + 1) → ℕ)
     (hn : n = μ (Fin.last t) + m) (hm : (List.ofFn fun j : Fin t ↦ μ j.castSucc).sum = m) :
     (Σ τ : {τ : m.Partition // (ofPartition lam).IsRimHook (ofPartition τ)},
-        {T' : (ofPartition τ.1).RibbonTableau t // T'.stepLen = fun j ↦ μ j.castSucc}) ≃
+        {T' : (ofPartition τ.val).RibbonTableau t // T'.stepLen = fun j ↦ μ j.castSucc}) ≃
       {T : (ofPartition lam).RibbonTableau (t + 1) // T.stepLen = μ} where
   toFun x :=
     ⟨(ribbonTableauSuccEquiv (ofPartition lam) t).symm
-        ⟨⟨ofPartition x.1.1, mem_rimHookSubdiagrams.mpr x.1.2⟩, x.2.1⟩,
+        ⟨⟨ofPartition x.1.val, mem_rimHookSubdiagrams.mpr x.1.property⟩, x.2.val⟩,
       funext fun i ↦ Fin.lastCases
         (by
           rw [stepLen_ribbonTableauSuccEquiv_symm_last, card_ofPartition, card_ofPartition]
           omega)
-        (fun j ↦ (stepLen_ribbonTableauSuccEquiv_symm_castSucc _ _ _ j).trans (congrFun x.2.2 j))
+        (fun j ↦ (stepLen_ribbonTableauSuccEquiv_symm_castSucc _ _ _ j).trans
+            (congrFun x.2.property j))
         i⟩
   invFun T :=
-    let p := ribbonTableauSuccEquiv (ofPartition lam) t T.1
+    let p := ribbonTableauSuccEquiv (ofPartition lam) t T.val
     have hp_len : p.2.stepLen = fun j ↦ μ j.castSucc :=
-      funext fun j ↦ (stepLen_ribbonTableauSuccEquiv_snd _ _ _ j).trans (congrFun T.2 j.castSucc)
-    have hp_card : p.1.1.card = m := by rw [← p.2.sum_stepLen, hp_len, ← List.sum_ofFn, hm]
-    let τ : m.Partition := p.1.1.toPartition hp_card
-    have hτ_diag : ofPartition τ = p.1.1 := ofPartition_toPartition hp_card
-    ⟨⟨τ, hτ_diag.symm ▸ mem_rimHookSubdiagrams.mp p.1.2⟩,
+      funext fun j ↦ (stepLen_ribbonTableauSuccEquiv_snd _ _ _ j).trans
+          (congrFun T.property j.castSucc)
+    have hp_card : p.1.val.card = m := by rw [← p.2.sum_stepLen, hp_len, ← List.sum_ofFn, hm]
+    let τ : m.Partition := p.1.val.toPartition hp_card
+    have hτ_diag : ofPartition τ = p.1.val := ofPartition_toPartition hp_card
+    ⟨⟨τ, hτ_diag.symm ▸ mem_rimHookSubdiagrams.mp p.1.property⟩,
       ⟨p.2.castShape hτ_diag.symm, (RibbonTableau.stepLen_castShape _ _).trans hp_len⟩⟩
   left_inv x := sigma_stepPeel_ext
     (by
       apply ofPartition_injective
       rw [ofPartition_toPartition, ribbonTableauSuccEquiv_fst_coe,
-        ribbonTableauSuccEquiv_symm_chain_castSucc, x.2.1.chain_last])
+        ribbonTableauSuccEquiv_symm_chain_castSucc, x.2.val.chain_last])
     (funext fun j ↦ by
       rw [RibbonTableau.chain_castShape, ribbonTableauSuccEquiv_snd_chain,
         ribbonTableauSuccEquiv_symm_chain_castSucc])
@@ -338,7 +346,7 @@ theorem spechtCharValue_eq_sum_ribbonTableau {n t : ℕ} (lam ν : n.Partition) 
     (hμ : Multiset.ofList (List.ofFn μ) = ν.parts) :
     spechtCharValue lam ν =
       ∑ T : {T : (ofPartition lam).RibbonTableau t // T.stepLen = μ},
-        ∏ i : Fin t, (-1 : ℤ) ^ T.1.stepHeight i := by
+        ∏ i : Fin t, (-1 : ℤ) ^ T.val.stepHeight i := by
   classical
   induction t generalizing n lam ν with
   | zero =>
@@ -377,9 +385,9 @@ theorem spechtCharValue_eq_sum_ribbonTableau {n t : ℕ} (lam ν : n.Partition) 
       _ (fun _ ↦ by simp)]
     refine (Fintype.sum_sigma (f := fun x :
         (Σ τ : {τ : m.Partition // (ofPartition lam).IsRimHook (ofPartition τ)},
-          {T' : (ofPartition τ.1).RibbonTableau t // T'.stepLen = μ'}) ↦
-        (-1 : ℤ) ^ (ofPartition lam).rimHookHeight (ofPartition x.1.1) *
-          ∏ j : Fin t, (-1 : ℤ) ^ x.2.1.stepHeight j)).symm.trans ?_
+          {T' : (ofPartition τ.val).RibbonTableau t // T'.stepLen = μ'}) ↦
+        (-1 : ℤ) ^ (ofPartition lam).rimHookHeight (ofPartition x.1.val) *
+          ∏ j : Fin t, (-1 : ℤ) ^ x.2.val.stepHeight j)).symm.trans ?_
     refine Fintype.sum_equiv (stepPeelPartitionEquiv lam μ hn hm_list) _ _ fun x ↦ ?_
     rw [Fin.prod_univ_castSucc]
     dsimp only [stepPeelPartitionEquiv, Equiv.coe_fn_mk]
@@ -395,7 +403,7 @@ theorem spechtCharValue_ofComposition_eq_sum_ribbonTableau {n : ℕ} (lam : n.Pa
     (c : Composition n) :
     spechtCharValue lam (_root_.Nat.Partition.ofComposition n c) =
       ∑ T : {T : (ofPartition lam).RibbonTableau c.length // T.stepLen = c.blocksFun},
-        ∏ i : Fin c.length, (-1 : ℤ) ^ T.1.stepHeight i :=
+        ∏ i : Fin c.length, (-1 : ℤ) ^ T.val.stepHeight i :=
   spechtCharValue_eq_sum_ribbonTableau lam (_root_.Nat.Partition.ofComposition n c) c.blocksFun
     (by simp [c.ofFn_blocksFun])
 
@@ -405,7 +413,7 @@ theorem spechtCharValue_eq_sum_ribbonTableau_blocksFun {n : ℕ} (lam ν : n.Par
     (c : Composition n) (hc : _root_.Nat.Partition.ofComposition n c = ν) :
     spechtCharValue lam ν =
       ∑ T : {T : (ofPartition lam).RibbonTableau c.length // T.stepLen = c.blocksFun},
-        ∏ i : Fin c.length, (-1 : ℤ) ^ T.1.stepHeight i := by
+        ∏ i : Fin c.length, (-1 : ℤ) ^ T.val.stepHeight i := by
   subst hc; exact spechtCharValue_ofComposition_eq_sum_ribbonTableau lam c
 
 /-- **Diagram-indexed Murnaghan–Nakayama ribbon-tableau sum formula**: for any Young diagram `D`,
@@ -416,13 +424,14 @@ theorem spechtCharValue_shapePartition_eq_sum_ribbonTableau {t : ℕ} (D : Young
     (ν : D.card.Partition) (μ : Fin t → ℕ) (hμ : Multiset.ofList (List.ofFn μ) = ν.parts) :
     spechtCharValue (shapePartition D) ν =
       ∑ T : {T : D.RibbonTableau t // T.stepLen = μ},
-        ∏ i : Fin t, (-1 : ℤ) ^ T.1.stepHeight i := by
+        ∏ i : Fin t, (-1 : ℤ) ^ T.val.stepHeight i := by
   rw [spechtCharValue_eq_sum_ribbonTableau (shapePartition D) ν μ hμ]
   have hD : ofPartition (shapePartition D) = D := ofPartition_shapePartition D
   let e : {T : (ofPartition (shapePartition D)).RibbonTableau t // T.stepLen = μ} ≃
       {T : D.RibbonTableau t // T.stepLen = μ} :=
-    { toFun := fun T ↦ ⟨T.1.castShape hD, (RibbonTableau.stepLen_castShape _ _).trans T.2⟩
-      invFun := fun T ↦ ⟨T.1.castShape hD.symm, (RibbonTableau.stepLen_castShape _ _).trans T.2⟩
+    { toFun := fun T ↦ ⟨T.val.castShape hD, (RibbonTableau.stepLen_castShape _ _).trans T.property⟩
+      invFun := fun T ↦ ⟨T.val.castShape hD.symm,
+          (RibbonTableau.stepLen_castShape _ _).trans T.property⟩
       left_inv := fun T ↦ Subtype.ext (RibbonTableau.ext rfl)
       right_inv := fun T ↦ Subtype.ext (RibbonTableau.ext rfl) }
   exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
@@ -779,8 +788,8 @@ private theorem chain_eq_of_fiberCountBefore_eq {r t : ℕ} {lam : MultiPartitio
 private theorem chain_fiberTime_castSucc {r t : ℕ} {lam : MultiPartition r} {f : Fin t → Fin r}
     (T : {T : RibbonTableau lam t // T.stepIndex = f}) (j : Fin r)
     (m : Fin (Finset.univ.filter fun i ↦ f i = j).card) :
-    T.1.chain (fiberTime f j m.castSucc) j = T.1.chain (fiberOrderEmb f j m).castSucc j :=
-  chain_eq_of_fiberCountBefore_eq T.1 T.2 j
+    T.val.chain (fiberTime f j m.castSucc) j = T.val.chain (fiberOrderEmb f j m).castSucc j :=
+  chain_eq_of_fiberCountBefore_eq T.val T.property j
     ((fiberCountBefore_fiberTime f j m.castSucc).trans
       (fiberCountBefore_castSucc_fiberOrderEmb f j m).symm)
 
@@ -801,17 +810,17 @@ def stepIndexFiberEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ) (f : Fin t 
     {T : RibbonTableau lam t // T.stepIndex = f} ≃
       ∀ j : Fin r, (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f i = j).card where
   toFun T j :=
-    { chain := fun p ↦ T.1.chain (fiberTime f j p) j
-      chain_zero := by dsimp only [fiberTime, Fin.cases_zero]; rw [T.1.chain_zero, empty_apply]
+    { chain := fun p ↦ T.val.chain (fiberTime f j p) j
+      chain_zero := by dsimp only [fiberTime, Fin.cases_zero]; rw [T.val.chain_zero, empty_apply]
       chain_last := by
-        rw [chain_eq_of_fiberCountBefore_eq T.1 T.2 j
+        rw [chain_eq_of_fiberCountBefore_eq T.val T.property j
           ((fiberCountBefore_fiberTime f j _).trans (fiberCountBefore_last f j).symm)]
-        exact congrFun T.1.chain_last j
+        exact congrFun T.val.chain_last j
       isRimHook_step := fun m ↦ by
-        change (T.1.chain (fiberOrderEmb f j m).succ j).IsRimHook _
+        change (T.val.chain (fiberOrderEmb f j m).succ j).IsRimHook _
         rw [chain_fiberTime_castSucc T j m]
-        exact (T.1.stepIndex_eq_iff (fiberOrderEmb f j m) j).mp
-          ((congrFun T.2 _).trans (apply_fiberOrderEmb f j m)) }
+        exact (T.val.stepIndex_eq_iff (fiberOrderEmb f j m) j).mp
+          ((congrFun T.property _).trans (apply_fiberOrderEmb f j m)) }
   invFun F :=
     ⟨{ chain := fun k j ↦ (F j).chain (fiberCountBefore f j k)
        chain_zero := funext fun j ↦ by rw [fiberCountBefore_zero, (F j).chain_zero, empty_apply]
@@ -822,7 +831,7 @@ def stepIndexFiberEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ) (f : Fin t 
       funext fun i ↦ (RibbonTableau.stepIndex_eq_iff _ i (f i)).mpr
         (isRimHook_fiberCountBefore f F i)⟩
   left_inv T := Subtype.ext <| RibbonTableau.ext <| funext fun k ↦ funext fun j ↦
-    chain_eq_of_fiberCountBefore_eq T.1 T.2 j (fiberCountBefore_fiberTime f j _)
+    chain_eq_of_fiberCountBefore_eq T.val T.property j (fiberCountBefore_fiberTime f j _)
   right_inv F := funext fun j ↦ YoungDiagram.RibbonTableau.ext <| funext fun p ↦ by
     dsimp only; rw [fiberCountBefore_fiberTime]
 
@@ -830,15 +839,15 @@ def stepIndexFiberEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ) (f : Fin t 
 theorem stepIndexFiberEquiv_chain_succ {r : ℕ} (lam : MultiPartition r) (t : ℕ)
     (f : Fin t → Fin r) (T : {T : RibbonTableau lam t // T.stepIndex = f}) (j : Fin r)
     (m : Fin (Finset.univ.filter fun i ↦ f i = j).card) :
-    (stepIndexFiberEquiv lam t f T j).chain m.succ = T.1.chain (fiberOrderEmb f j m).succ j :=
+    (stepIndexFiberEquiv lam t f T j).chain m.succ = T.val.chain (fiberOrderEmb f j m).succ j :=
   (rfl)
 
 @[simp, grind =]
 theorem stepIndex_stepIndexFiberEquiv_symm {r : ℕ} (lam : MultiPartition r) (t : ℕ)
     (f : Fin t → Fin r)
     (F : ∀ j : Fin r, (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f i = j).card) :
-    ((stepIndexFiberEquiv lam t f).symm F).1.stepIndex = f :=
-  ((stepIndexFiberEquiv lam t f).symm F).2
+    ((stepIndexFiberEquiv lam t f).symm F).val.stepIndex = f :=
+  ((stepIndexFiberEquiv lam t f).symm F).property
 
 /-- Unfiltered fiber decomposition of `MultiPartition.RibbonTableau lam t` by `stepIndex`. -/
 def ribbonTableauEquivSigma {r : ℕ} (lam : MultiPartition r) (t : ℕ) :
@@ -858,7 +867,7 @@ theorem stepIndex_ribbonTableauEquivSigma_symm {r : ℕ} (lam : MultiPartition r
     (p : Σ f : Fin t → Fin r,
       ∀ j : Fin r, (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f i = j).card) :
     ((ribbonTableauEquivSigma lam t).symm p).stepIndex = p.1 :=
-  ((stepIndexFiberEquiv lam t p.1).symm p.2).2
+  ((stepIndexFiberEquiv lam t p.1).symm p.2).property
 
 /-- Constructive `Fintype` instance on `MultiPartition.RibbonTableau lam t` via its canonical
 fiber decomposition into single-diagram ribbon tableaux. -/
@@ -872,12 +881,12 @@ instance instFintypeRibbonTableau {r : ℕ} (lam : MultiPartition r) (t : ℕ) :
 theorem stepLen_stepIndexFiberEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ) (f : Fin t → Fin r)
     (T : {T : RibbonTableau lam t // T.stepIndex = f}) (j : Fin r)
     (m : Fin (Finset.univ.filter fun i ↦ f i = j).card) :
-    (stepIndexFiberEquiv lam t f T j).stepLen m = T.1.stepLen (fiberOrderEmb f j m) := by
-  have hidx : T.1.stepIndex (fiberOrderEmb f j m) = j :=
-    (congrFun T.2 _).trans (apply_fiberOrderEmb f j m)
+    (stepIndexFiberEquiv lam t f T j).stepLen m = T.val.stepLen (fiberOrderEmb f j m) := by
+  have hidx : T.val.stepIndex (fiberOrderEmb f j m) = j :=
+    (congrFun T.property _).trans (apply_fiberOrderEmb f j m)
   rw [YoungDiagram.RibbonTableau.stepLen_def, RibbonTableau.stepLen_def, hidx]
-  change (T.1.chain (fiberOrderEmb f j m).succ j).card -
-      (T.1.chain (fiberTime f j m.castSucc) j).card = _
+  change (T.val.chain (fiberOrderEmb f j m).succ j).card -
+      (T.val.chain (fiberTime f j m.castSucc) j).card = _
   rw [chain_fiberTime_castSucc T j m]
 
 /-- Under `stepIndexFiberEquiv`, step heights in component `j` pull back `T.1.stepHeight` along
@@ -886,12 +895,12 @@ theorem stepLen_stepIndexFiberEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ)
 theorem stepHeight_stepIndexFiberEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ)
     (f : Fin t → Fin r) (T : {T : RibbonTableau lam t // T.stepIndex = f}) (j : Fin r)
     (m : Fin (Finset.univ.filter fun i ↦ f i = j).card) :
-    (stepIndexFiberEquiv lam t f T j).stepHeight m = T.1.stepHeight (fiberOrderEmb f j m) := by
-  have hidx : T.1.stepIndex (fiberOrderEmb f j m) = j :=
-    (congrFun T.2 _).trans (apply_fiberOrderEmb f j m)
+    (stepIndexFiberEquiv lam t f T j).stepHeight m = T.val.stepHeight (fiberOrderEmb f j m) := by
+  have hidx : T.val.stepIndex (fiberOrderEmb f j m) = j :=
+    (congrFun T.property _).trans (apply_fiberOrderEmb f j m)
   rw [YoungDiagram.RibbonTableau.stepHeight_def, RibbonTableau.stepHeight_def, hidx]
-  change (T.1.chain (fiberOrderEmb f j m).succ j).rimHookHeight
-      (T.1.chain (fiberTime f j m.castSucc) j) = _
+  change (T.val.chain (fiberOrderEmb f j m).succ j).rimHookHeight
+      (T.val.chain (fiberTime f j m.castSucc) j) = _
   rw [chain_fiberTime_castSucc T j m]
 
 @[simp, grind =]
@@ -899,7 +908,7 @@ theorem stepLen_stepIndexFiberEquiv_symm {r : ℕ} (lam : MultiPartition r) (t :
     (f : Fin t → Fin r)
     (F : ∀ j : Fin r, (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f i = j).card)
     (j : Fin r) (m : Fin (Finset.univ.filter fun i ↦ f i = j).card) :
-    ((stepIndexFiberEquiv lam t f).symm F).1.stepLen (fiberOrderEmb f j m) =
+    ((stepIndexFiberEquiv lam t f).symm F).val.stepLen (fiberOrderEmb f j m) =
       (F j).stepLen m := by
   rw [← stepLen_stepIndexFiberEquiv lam t f ((stepIndexFiberEquiv lam t f).symm F) j m,
     Equiv.apply_symm_apply]
@@ -909,7 +918,7 @@ theorem stepHeight_stepIndexFiberEquiv_symm {r : ℕ} (lam : MultiPartition r) (
     (f : Fin t → Fin r)
     (F : ∀ j : Fin r, (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f i = j).card)
     (j : Fin r) (m : Fin (Finset.univ.filter fun i ↦ f i = j).card) :
-    ((stepIndexFiberEquiv lam t f).symm F).1.stepHeight (fiberOrderEmb f j m) =
+    ((stepIndexFiberEquiv lam t f).symm F).val.stepHeight (fiberOrderEmb f j m) =
       (F j).stepHeight m := by
   rw [← stepHeight_stepIndexFiberEquiv lam t f ((stepIndexFiberEquiv lam t f).symm F) j m,
     Equiv.apply_symm_apply]
@@ -918,11 +927,11 @@ private theorem sigma_fiber_ext {r t : ℕ} {lam : MultiPartition r} {μ : Fin t
     {a b : Σ f : {f : Fin t → Fin r //
         ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card},
       ∀ j : Fin r,
-        {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.1 i = j).card //
-          T_j.stepLen = μ ∘ fiberOrderEmb f.1 j}}
-    (hf : a.1.1 = b.1.1)
-    (hchain : ∀ (j : Fin r) (p : Fin ((Finset.univ.filter fun i ↦ b.1.1 i = j).card + 1)),
-      (a.2 j).1.chain (Fin.cast (by rw [hf]) p) = (b.2 j).1.chain p) :
+        {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.val i = j).card //
+          T_j.stepLen = μ ∘ fiberOrderEmb f.val j}}
+    (hf : a.1.val = b.1.val)
+    (hchain : ∀ (j : Fin r) (p : Fin ((Finset.univ.filter fun i ↦ b.1.val i = j).card + 1)),
+      (a.2 j).val.chain (Fin.cast (by rw [hf]) p) = (b.2 j).val.chain p) :
     a = b := by
   rcases a with ⟨⟨f₁, _⟩, F₁⟩; rcases b with ⟨⟨f₂, _⟩, F₂⟩
   dsimp only at hf hchain; subst hf
@@ -939,42 +948,46 @@ def ribbonTableauStepLenEquiv {r : ℕ} (lam : MultiPartition r) (t : ℕ) (μ :
       Σ f : {f : Fin t → Fin r //
           ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card},
         ∀ j : Fin r,
-          {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.1 i = j).card //
-            T_j.stepLen = μ ∘ fiberOrderEmb f.1 j} where
+          {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.val i = j).card //
+            T_j.stepLen = μ ∘ fiberOrderEmb f.val j} where
   toFun T :=
-    ⟨⟨T.1.stepIndex, fun j ↦
-        (Finset.sum_congr rfl fun i _ ↦ (congrFun T.2 i).symm).trans
-          (T.1.sum_stepLen_filter_stepIndex j)⟩,
+    ⟨⟨T.val.stepIndex, fun j ↦
+        (Finset.sum_congr rfl fun i _ ↦ (congrFun T.property i).symm).trans
+          (T.val.sum_stepLen_filter_stepIndex j)⟩,
       fun j ↦
-        ⟨stepIndexFiberEquiv lam t T.1.stepIndex ⟨T.1, rfl⟩ j,
+        ⟨stepIndexFiberEquiv lam t T.val.stepIndex ⟨T.val, rfl⟩ j,
           funext fun m ↦
-            (stepLen_stepIndexFiberEquiv lam t T.1.stepIndex ⟨T.1, rfl⟩ j m).trans
-              (congrFun T.2 (fiberOrderEmb T.1.stepIndex j m))⟩⟩
+            (stepLen_stepIndexFiberEquiv lam t T.val.stepIndex ⟨T.val, rfl⟩ j m).trans
+              (congrFun T.property (fiberOrderEmb T.val.stepIndex j m))⟩⟩
   invFun p :=
-    ⟨((stepIndexFiberEquiv lam t p.1.1).symm fun j ↦ (p.2 j).1).1,
+    ⟨((stepIndexFiberEquiv lam t p.1.val).symm fun j ↦ (p.2 j).val).val,
       funext fun i ↦ by
-        obtain ⟨m, hm⟩ := exists_fiberOrderEmb_eq p.1.1 (i := i) (j := p.1.1 i) rfl
-        have hlen := stepLen_stepIndexFiberEquiv_symm lam t p.1.1 (fun k ↦ (p.2 k).1) (p.1.1 i) m
-        rw [hm] at hlen; rw [hlen, congrFun (p.2 (p.1.1 i)).2 m, Function.comp_apply, hm]⟩
+        obtain ⟨m, hm⟩ := exists_fiberOrderEmb_eq p.1.val (i := i) (j := p.1.val i) rfl
+        have hlen := stepLen_stepIndexFiberEquiv_symm lam t p.1.val (fun k ↦ (p.2 k).val)
+            (p.1.val i) m
+        rw [hm] at hlen; rw [hlen, congrFun (p.2 (p.1.val i)).property m, Function.comp_apply, hm]⟩
   left_inv T := Subtype.ext <| RibbonTableau.ext <| funext fun k ↦ funext fun j ↦
-    chain_eq_of_fiberCountBefore_eq T.1 rfl j (fiberCountBefore_fiberTime T.1.stepIndex j _)
+    chain_eq_of_fiberCountBefore_eq T.val rfl j (fiberCountBefore_fiberTime T.val.stepIndex j _)
   right_inv p := by
-    have hf : ((stepIndexFiberEquiv lam t p.1.1).symm fun j ↦ (p.2 j).1).1.stepIndex = p.1.1 :=
-      ((stepIndexFiberEquiv lam t p.1.1).symm fun j ↦ (p.2 j).1).2
+    have hf : ((stepIndexFiberEquiv lam t p.1.val).symm fun j ↦ (p.2 j).val).val.stepIndex =
+        p.1.val :=
+      ((stepIndexFiberEquiv lam t p.1.val).symm fun j ↦ (p.2 j).val).property
     refine sigma_fiber_ext hf fun j q ↦ ?_
-    change ((p.2 j).1.chain (fiberCountBefore p.1.1 j
-      (fiberTime ((stepIndexFiberEquiv lam t p.1.1).symm fun k ↦ (p.2 k).1).1.stepIndex j
-        (Fin.cast _ q)))) = (p.2 j).1.chain q
-    have htime : fiberTime ((stepIndexFiberEquiv lam t p.1.1).symm fun k ↦ (p.2 k).1).1.stepIndex j
-        (Fin.cast (by rw [hf]) q) = fiberTime p.1.1 j q := by
-      generalize ((stepIndexFiberEquiv lam t p.1.1).symm fun k ↦ (p.2 k).1).1.stepIndex = g at hf ⊢
+    change ((p.2 j).val.chain (fiberCountBefore p.1.val j
+      (fiberTime ((stepIndexFiberEquiv lam t p.1.val).symm fun k ↦ (p.2 k).val).val.stepIndex j
+        (Fin.cast _ q)))) = (p.2 j).val.chain q
+    have htime : fiberTime ((stepIndexFiberEquiv lam t p.1.val).symm fun k ↦
+        (p.2 k).val).val.stepIndex j
+        (Fin.cast (by rw [hf]) q) = fiberTime p.1.val j q := by
+      generalize ((stepIndexFiberEquiv lam t p.1.val).symm fun k ↦ (p.2 k).val).val.stepIndex =
+          g at hf ⊢
       subst hf; rfl
     rw [htime, fiberCountBefore_fiberTime]
 
 @[simp, grind =]
 theorem ribbonTableauStepLenEquiv_fst_coe {r : ℕ} (lam : MultiPartition r) (t : ℕ)
     (μ : Fin t → ℕ) (T : {T : RibbonTableau lam t // T.stepLen = μ}) :
-    ((ribbonTableauStepLenEquiv lam t μ T).1 : Fin t → Fin r) = T.1.stepIndex := (rfl)
+    ((ribbonTableauStepLenEquiv lam t μ T).1 : Fin t → Fin r) = T.val.stepIndex := (rfl)
 
 @[simp, grind =]
 theorem ribbonTableauStepLenEquiv_symm_stepIndex {r : ℕ} (lam : MultiPartition r) (t : ℕ)
@@ -982,10 +995,10 @@ theorem ribbonTableauStepLenEquiv_symm_stepIndex {r : ℕ} (lam : MultiPartition
     (p : Σ f : {f : Fin t → Fin r //
         ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card},
       ∀ j : Fin r,
-        {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.1 i = j).card //
-          T_j.stepLen = μ ∘ fiberOrderEmb f.1 j}) :
-    ((ribbonTableauStepLenEquiv lam t μ).symm p).1.stepIndex = p.1.1 :=
-  ((stepIndexFiberEquiv lam t p.1.1).symm fun j ↦ (p.2 j).1).2
+        {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.val i = j).card //
+          T_j.stepLen = μ ∘ fiberOrderEmb f.val j}) :
+    ((ribbonTableauStepLenEquiv lam t μ).symm p).val.stepIndex = p.1.val :=
+  ((stepIndexFiberEquiv lam t p.1.val).symm fun j ↦ (p.2 j).val).property
 
 @[simp, grind =]
 theorem ribbonTableauStepLenEquiv_symm_stepHeight {r : ℕ} (lam : MultiPartition r) (t : ℕ)
@@ -993,12 +1006,12 @@ theorem ribbonTableauStepLenEquiv_symm_stepHeight {r : ℕ} (lam : MultiPartitio
     (p : Σ f : {f : Fin t → Fin r //
         ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card},
       ∀ j : Fin r,
-        {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.1 i = j).card //
-          T_j.stepLen = μ ∘ fiberOrderEmb f.1 j})
-    (j : Fin r) (m : Fin (Finset.univ.filter fun i ↦ p.1.1 i = j).card) :
-    ((ribbonTableauStepLenEquiv lam t μ).symm p).1.stepHeight (fiberOrderEmb p.1.1 j m) =
-      (p.2 j).1.stepHeight m :=
-  stepHeight_stepIndexFiberEquiv_symm lam t p.1.1 (fun k ↦ (p.2 k).1) j m
+        {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.val i = j).card //
+          T_j.stepLen = μ ∘ fiberOrderEmb f.val j})
+    (j : Fin r) (m : Fin (Finset.univ.filter fun i ↦ p.1.val i = j).card) :
+    ((ribbonTableauStepLenEquiv lam t μ).symm p).val.stepHeight (fiberOrderEmb p.1.val j m) =
+      (p.2 j).val.stepHeight m :=
+  stepHeight_stepIndexFiberEquiv_symm lam t p.1.val (fun k ↦ (p.2 k).val) j m
 
 /-- **Weighted ribbon-tableau sum factorization theorem**: over any commutative ring `R`, for any
 `lam : MultiPartition r`, `t : ℕ`, `μ : Fin t → ℕ`, and step weights `w : Fin r → Fin t → R`, the
@@ -1008,28 +1021,28 @@ height sums. -/
 theorem sum_ribbonTableau_prod_eq {R : Type*} [CommRing R] {r : ℕ} (lam : MultiPartition r)
     (t : ℕ) (μ : Fin t → ℕ) (w : Fin r → Fin t → R) :
     (∑ T : {T : RibbonTableau lam t // T.stepLen = μ},
-        ∏ i : Fin t, w (T.1.stepIndex i) i * (-1 : R) ^ T.1.stepHeight i) =
+        ∏ i : Fin t, w (T.val.stepIndex i) i * (-1 : R) ^ T.val.stepHeight i) =
       ∑ f : {f : Fin t → Fin r //
           ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card},
-        (∏ i : Fin t, w (f.1 i) i) *
+        (∏ i : Fin t, w (f.val i) i) *
           ∏ j : Fin r,
-            ∑ T_j : {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.1 i = j).card //
-                T_j.stepLen = μ ∘ fiberOrderEmb f.1 j},
-              ∏ m : Fin (Finset.univ.filter fun i ↦ f.1 i = j).card,
-                (-1 : R) ^ T_j.1.stepHeight m := by
+            ∑ T_j : {T_j : (lam j).RibbonTableau (Finset.univ.filter fun i ↦ f.val i = j).card //
+                T_j.stepLen = μ ∘ fiberOrderEmb f.val j},
+              ∏ m : Fin (Finset.univ.filter fun i ↦ f.val i = j).card,
+                (-1 : R) ^ T_j.val.stepHeight m := by
   rw [← Fintype.sum_equiv (ribbonTableauStepLenEquiv lam t μ).symm _ _ (fun _ ↦ rfl),
     Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
   rw [Fintype.prod_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun F _ ↦ ?_
   rw [Finset.prod_mul_distrib]
-  have hw : (∏ i : Fin t, w (((ribbonTableauStepLenEquiv lam t μ).symm ⟨f, F⟩).1.stepIndex i) i) =
-      ∏ i : Fin t, w (f.1 i) i := by rw [ribbonTableauStepLenEquiv_symm_stepIndex]
+  have hw : (∏ i : Fin t, w (((ribbonTableauStepLenEquiv lam t μ).symm ⟨f, F⟩).val.stepIndex i) i) =
+      ∏ i : Fin t, w (f.val i) i := by rw [ribbonTableauStepLenEquiv_symm_stepIndex]
   rw [hw]; congr 1
-  rw [← Finset.prod_fiberwise_of_maps_to (g := f.1) (fun i _ ↦ Finset.mem_univ (f.1 i))]
+  rw [← Finset.prod_fiberwise_of_maps_to (g := f.val) (fun i _ ↦ Finset.mem_univ (f.val i))]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hprod := Finset.prod_map Finset.univ (fiberOrderEmb f.1 j).toEmbedding
-    (fun i ↦ (-1 : R) ^ (((ribbonTableauStepLenEquiv lam t μ).symm ⟨f, F⟩).1.stepHeight i))
+  have hprod := Finset.prod_map Finset.univ (fiberOrderEmb f.val j).toEmbedding
+    (fun i ↦ (-1 : R) ^ (((ribbonTableauStepLenEquiv lam t μ).symm ⟨f, F⟩).val.stepHeight i))
   rw [map_fiberOrderEmb_univ] at hprod; rw [hprod]
   exact Finset.prod_congr rfl fun m _ ↦
     congrArg ((-1 : R) ^ ·) (ribbonTableauStepLenEquiv_symm_stepHeight lam t μ ⟨f, F⟩ j m)
@@ -1041,13 +1054,13 @@ def fiberPartition {r t : ℕ} {lam : MultiPartition r} {μ : Fin t → ℕ}
       ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card})
     (j : Fin r) : (lam j).card.Partition :=
   Nat.Partition.ofSums (lam j).card
-    (Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.1 j)))
+    (Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.val j)))
     (by
-      have hsum := Finset.sum_map Finset.univ (fiberOrderEmb f.1 j).toEmbedding μ
+      have hsum := Finset.sum_map Finset.univ (fiberOrderEmb f.val j).toEmbedding μ
       rw [map_fiberOrderEmb_univ] at hsum
-      change (List.ofFn (μ ∘ fiberOrderEmb f.1 j) : Multiset ℕ).sum = (lam j).card
+      change (List.ofFn (μ ∘ fiberOrderEmb f.val j) : Multiset ℕ).sum = (lam j).card
       rw [Multiset.sum_coe, List.sum_ofFn]
-      exact hsum.symm.trans (f.2 j))
+      exact hsum.symm.trans (f.property j))
 
 /-- Defining equation for `MultiPartition.fiberPartition`. -/
 theorem fiberPartition_def {r t : ℕ} {lam : MultiPartition r} {μ : Fin t → ℕ}
@@ -1056,13 +1069,13 @@ theorem fiberPartition_def {r t : ℕ} {lam : MultiPartition r} {μ : Fin t → 
     (j : Fin r) :
     fiberPartition f j =
       Nat.Partition.ofSums (lam j).card
-        (Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.1 j)))
+        (Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.val j)))
         (by
-          have hsum := Finset.sum_map Finset.univ (fiberOrderEmb f.1 j).toEmbedding μ
+          have hsum := Finset.sum_map Finset.univ (fiberOrderEmb f.val j).toEmbedding μ
           rw [map_fiberOrderEmb_univ] at hsum
-          change (List.ofFn (μ ∘ fiberOrderEmb f.1 j) : Multiset ℕ).sum = (lam j).card
+          change (List.ofFn (μ ∘ fiberOrderEmb f.val j) : Multiset ℕ).sum = (lam j).card
           rw [Multiset.sum_coe, List.sum_ofFn]
-          exact hsum.symm.trans (f.2 j)) := (rfl)
+          exact hsum.symm.trans (f.property j)) := (rfl)
 
 /-- When all entries of `μ` are positive, the parts multiset of `fiberPartition f j` is
 `Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.1 j))`. -/
@@ -1072,7 +1085,7 @@ theorem parts_fiberPartition {r t : ℕ} {lam : MultiPartition r} {μ : Fin t �
     (f : {f : Fin t → Fin r //
       ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card})
     (j : Fin r) :
-    (fiberPartition f j).parts = Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.1 j)) := by
+    (fiberPartition f j).parts = Multiset.ofList (List.ofFn (μ ∘ fiberOrderEmb f.val j)) := by
   rw [fiberPartition_def, Nat.Partition.ofSums_parts, Multiset.filter_eq_self]
   intro x hx; rcases List.mem_ofFn.mp (Multiset.mem_coe.mp hx) with ⟨m, rfl⟩; exact (hμ _).ne'
 
@@ -1085,10 +1098,10 @@ theorem sum_ribbonTableau_eq_sum_spechtCharValue {R : Type*} [CommRing R] {r : �
     (lam : MultiPartition r) (t : ℕ) (μ : Fin t → ℕ) (hμ : ∀ i : Fin t, 0 < μ i)
     (w : Fin r → Fin t → R) :
     (∑ T : {T : RibbonTableau lam t // T.stepLen = μ},
-        ∏ i : Fin t, w (T.1.stepIndex i) i * (-1 : R) ^ T.1.stepHeight i) =
+        ∏ i : Fin t, w (T.val.stepIndex i) i * (-1 : R) ^ T.val.stepHeight i) =
       ∑ f : {f : Fin t → Fin r //
           ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), μ i) = (lam j).card},
-        (∏ i : Fin t, w (f.1 i) i) *
+        (∏ i : Fin t, w (f.val i) i) *
           ∏ j : Fin r,
             (TauCeti.spechtCharValue (TauCeti.shapePartition (lam j))
               (fiberPartition f j) : R) := by
@@ -1097,7 +1110,7 @@ theorem sum_ribbonTableau_eq_sum_spechtCharValue {R : Type*} [CommRing R] {r : �
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   have hchar := congrArg (Int.cast : ℤ → R)
     (YoungDiagram.spechtCharValue_shapePartition_eq_sum_ribbonTableau (lam j) (fiberPartition f j)
-      (μ ∘ fiberOrderEmb f.1 j) (parts_fiberPartition hμ f j).symm)
+      (μ ∘ fiberOrderEmb f.val j) (parts_fiberPartition hμ f j).symm)
   push_cast at hchar; exact hchar.symm
 
 /-! ### Domain-Authentic Witness (`r = 3`, `t = 4`, Shape `((4, 3), (2), (1, 1))`) -/

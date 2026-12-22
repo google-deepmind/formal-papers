@@ -35,6 +35,11 @@ Mukai's Chern-character and Riemann–Roch calculus, and the Yau–Zaslow diviso
   `AlgebraicGeometry.yauZaslowCount_zero`, `AlgebraicGeometry.yauZaslowCount_one`,
   `AlgebraicGeometry.yauZaslowCount_two`, `AlgebraicGeometry.yauZaslowCount_three`,
   `AlgebraicGeometry.yauZaslowCount_four`.
+
+## References
+
+* Zhiyuan Li, Ruxuan Zhang, *Beauville-Voisin filtrations on zero cycles of moduli space of
+  stable sheaves on K3 surfaces*, arXiv:2201.00493 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -672,7 +677,7 @@ def dualInvolutionAlgEquiv (B : LinearMap.BilinForm R P) :
   right_inv := dualInvolution_involutive
   map_mul' := dualInvolution_mul
   map_add' := (dualInvolution B).map_add
-  commutes' _ := by ext <;> simp
+  map_smul' _ _ := by ext <;> simp
 
 @[simp, grind =] theorem dualInvolutionAlgEquiv_apply (x : BeauvilleVoisinRing B) :
     dualInvolutionAlgEquiv B x = dualInvolution B x := rfl
@@ -766,8 +771,8 @@ def yauZaslowRat (c : ℚ) : ℕ → ℚ
   | 0 => 1
   | n + 1 =>
       (c / (n + 1 : ℚ)) * (Finset.range (n + 1)).attach.sum fun j ↦
-        have : n - j.1 < n + 1 := Nat.lt_succ_of_le (Nat.sub_le n j.1)
-        (divisorSumOne (j.1 + 1) : ℚ) * yauZaslowRat c (n - j.1)
+        have : n - j.val < n + 1 := Nat.lt_succ_of_le (Nat.sub_le n j.val)
+        (divisorSumOne (j.val + 1) : ℚ) * yauZaslowRat c (n - j.val)
 
 /-- Base value `yauZaslowRat c 0 = 1`. -/
 @[simp, grind =] theorem yauZaslowRat_zero (c : ℚ) : yauZaslowRat c 0 = 1 := by rw [yauZaslowRat]
@@ -900,11 +905,11 @@ theorem yauZaslowRat_add (a b : ℚ) :
 private def partitionCountGeEquiv {n d j : ℕ} (hd : 1 ≤ d) (hjn : j * d ≤ n) :
     {p : n.Partition // j ≤ p.parts.count d} ≃ (n - j * d).Partition where
   toFun p :=
-    ⟨p.1.parts - Multiset.replicate j d,
-      fun hi ↦ p.1.parts_pos (Multiset.subset_of_le (Multiset.sub_le_self _ _) hi), by
+    ⟨p.val.parts - Multiset.replicate j d,
+      fun hi ↦ p.val.parts_pos (Multiset.subset_of_le (Multiset.sub_le_self _ _) hi), by
         have hs := congrArg Multiset.sum
-          (Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp p.2))
-        rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, p.1.parts_sum] at hs; omega⟩
+          (Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp p.property))
+        rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, p.val.parts_sum] at hs; omega⟩
   invFun q :=
     ⟨⟨q.parts + Multiset.replicate j d, fun hi ↦ by
         rcases Multiset.mem_add.mp hi with hq | hr
@@ -913,7 +918,7 @@ private def partitionCountGeEquiv {n d j : ℕ} (hd : 1 ≤ d) (hjn : j * d ≤ 
         rw [Multiset.sum_add, q.parts_sum, Multiset.sum_replicate, smul_eq_mul]; omega⟩,
       by rw [Multiset.count_add, Multiset.count_replicate_self]; omega⟩
   left_inv p := by
-    ext1; ext1; exact Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp p.2)
+    ext1; ext1; exact Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp p.property)
   right_inv _ := by ext1; exact Multiset.add_sub_cancel_right
 
 private lemma mul_card_partition_succ (n : ℕ) :
@@ -943,7 +948,7 @@ private lemma mul_card_partition_succ (n : ℕ) :
       have hc_le : p.parts.count d ≤ n + 1 := by nlinarith
       have hfilt : (Icc 1 (n + 1)).filter (· ≤ p.parts.count d) = Icc 1 (p.parts.count d) := by
         ext j; simp only [mem_filter, mem_Icc]; omega
-      rw [← Finset.sum_filter, hfilt, Finset.sum_const, Nat.card_Icc]; simp [smul_eq_mul]
+      rw [← Finset.sum_filter, hfilt, Finset.sum_const, Nat.card_Icc]; simp
     rw [Finset.sum_congr rfl fun p _ ↦ hcs p, Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     by_cases hjd : j * d ≤ n + 1

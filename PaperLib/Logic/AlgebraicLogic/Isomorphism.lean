@@ -28,6 +28,15 @@ lattice structure of relative `K`-congruences `relCongruences K A`.
   `HasAlgebraizingPair.filterOrderIsoOfMemVariety`, `IsEquivAlgSemantics.filterOrderIso`: the
   Blok–Pigozzi Isomorphism Theorem `Fi_S(A) ≃o Con_K(A)` with complete-lattice preservation, pair
   independence, and naturality.
+
+## References
+
+* Willem J. Blok and Don Pigozzi, *Algebraizable Logics*, Memoirs of the AMS 77(396) (1989).
+* Josep Maria Font, *Abstract Algebraic Logic: An Introductory Textbook*, College Publications
+  (2016).
+* Jonte Deakin and Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025; CC BY 4.0; prior Rocq mechanization:
+  https://github.com/ianshil/algbiint).
 -/
 
 @[expose] public section
@@ -246,16 +255,17 @@ theorem relCongruences.sInf_mem_equivAlgSemantics {K : Set (Bundled.{w} L.Struct
     (hS : ∀ θ ∈ S, Bundled.of (c := L.Structure) θ.Quotient ∈
       equivAlgSemantics.{u, v, w, w'} K) :
     Bundled.of (c := L.Structure) (sInf S).Quotient ∈ equivAlgSemantics.{u, v, w, w'} K := by
-  let φ : A →[L] ∀ θ : S, θ.1.Quotient := Hom.pi fun θ ↦ θ.1.quotMk
+  let φ : A →[L] ∀ θ : S, θ.val.Quotient := Hom.pi fun θ ↦ θ.val.quotMk
   have hker : sInf S = Congruence.ker φ := by
     ext x y; rw [Congruence.sInf_rel, Congruence.ker_rel, funext_iff]
     refine ⟨fun h θ ↦ ?_, fun h θ hθ ↦ ?_⟩
-    · change θ.1.quotMk x = θ.1.quotMk y; rw [Congruence.quotMk_eq_iff]; exact h θ.1 θ.2
+    · change θ.val.quotMk x =
+        θ.val.quotMk y; rw [Congruence.quotMk_eq_iff]; exact h θ.val θ.property
     · have hθ' := h ⟨θ, hθ⟩; change θ.quotMk x = θ.quotMk y at hθ'
       rwa [Congruence.quotMk_eq_iff] at hθ'
-  have hpi : Bundled.of (c := L.Structure) (∀ θ : S, θ.1.Quotient) ∈
+  have hpi : Bundled.of (c := L.Structure) (∀ θ : S, θ.val.Quotient) ∈
       equivAlgSemantics.{u, v, w, w'} K :=
-    equivAlgSemantics.mem_pi fun (θ : S) ↦ hS θ.1 θ.2
+    equivAlgSemantics.mem_pi fun (θ : S) ↦ hS θ.val θ.property
   exact equivAlgSemantics.mem_of_injective hpi ((sInf S).lift φ hker.le)
     ((Congruence.injective_lift_iff hker.le).mpr hker)
 
@@ -283,51 +293,52 @@ def relCongruences.comapEquivAlg (K : Set (Bundled.{w} L.Structure))
     {A : Type w₁} {B : Type w₂} [L.Structure A] [L.Structure B] (h : A →[L] B)
     (c : relCongruences (equivAlgSemantics.{u, v, w, w₂} K) B) :
     relCongruences (equivAlgSemantics.{u, v, w, w₁} K) A :=
-  ⟨Congruence.comap h c.1, relCongruences.comap_mem_equivAlgSemantics h c.2⟩
+  ⟨Congruence.comap h c.val, relCongruences.comap_mem_equivAlgSemantics h c.property⟩
 
 theorem relCongruences.comapEquivAlg_def (K : Set (Bundled.{w} L.Structure))
     {A : Type w₁} {B : Type w₂} [L.Structure A] [L.Structure B] (h : A →[L] B)
     (c : relCongruences (equivAlgSemantics.{u, v, w, w₂} K) B) :
     relCongruences.comapEquivAlg K h c =
-      ⟨Congruence.comap h c.1, relCongruences.comap_mem_equivAlgSemantics h c.2⟩ := rfl
+      ⟨Congruence.comap h c.val, relCongruences.comap_mem_equivAlgSemantics h c.property⟩ := rfl
 
 @[simp] theorem relCongruences.coe_comapEquivAlg (K : Set (Bundled.{w} L.Structure))
     {A : Type w₁} {B : Type w₂} [L.Structure A] [L.Structure B] (h : A →[L] B)
     (c : relCongruences (equivAlgSemantics.{u, v, w, w₂} K) B) :
-    ((relCongruences.comapEquivAlg K h c : relCongruences _ A).1 : L.Congruence A) =
-      Congruence.comap h c.1 := rfl
+    ((relCongruences.comapEquivAlg K h c : relCongruences _ A).val : L.Congruence A) =
+      Congruence.comap h c.val := rfl
 
 @[grind =] theorem relCongruences.comapEquivAlg_rel (K : Set (Bundled.{w} L.Structure))
     {A : Type w₁} {B : Type w₂} [L.Structure A] [L.Structure B] (h : A →[L] B)
     (c : relCongruences (equivAlgSemantics.{u, v, w, w₂} K) B) {x y : A} :
-    (relCongruences.comapEquivAlg K h c).1 x y ↔ c.1 (h x) (h y) := Iff.rfl
+    (relCongruences.comapEquivAlg K h c).val x y ↔ c.val (h x) (h y) := Iff.rfl
 
 /-- Pullback of relative `K`-congruences along `h : A →[L] B` whenever
 `equivAlgSemantics.{u, v, w, w} K ⊆ K`. -/
 def relCongruences.comap {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A B : Type w} [L.Structure A] [L.Structure B]
     (h : A →[L] B) (c : relCongruences K B) : relCongruences K A :=
-  ⟨Congruence.comap h c.1,
-    hsub (relCongruences.comap_mem_equivAlgSemantics h (subset_equivAlgSemantics K c.2))⟩
+  ⟨Congruence.comap h c.val,
+    hsub (relCongruences.comap_mem_equivAlgSemantics h (subset_equivAlgSemantics K c.property))⟩
 
 theorem relCongruences.comap_def {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A B : Type w} [L.Structure A] [L.Structure B]
     (h : A →[L] B) (c : relCongruences K B) :
     relCongruences.comap hsub h c =
-      ⟨Congruence.comap h c.1,
-        hsub (relCongruences.comap_mem_equivAlgSemantics h (subset_equivAlgSemantics K c.2))⟩ :=
+      ⟨Congruence.comap h c.val,
+        hsub (relCongruences.comap_mem_equivAlgSemantics h
+            (subset_equivAlgSemantics K c.property))⟩ :=
   rfl
 
 @[simp] theorem relCongruences.coe_comap {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A B : Type w} [L.Structure A] [L.Structure B]
     (h : A →[L] B) (c : relCongruences K B) :
-    ((relCongruences.comap hsub h c : relCongruences K A).1 : L.Congruence A) =
-      Congruence.comap h c.1 := rfl
+    ((relCongruences.comap hsub h c : relCongruences K A).val : L.Congruence A) =
+      Congruence.comap h c.val := rfl
 
 @[grind =] theorem relCongruences.comap_rel {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A B : Type w} [L.Structure A] [L.Structure B]
     (h : A →[L] B) (c : relCongruences K B) {x y : A} :
-    (relCongruences.comap hsub h c).1 x y ↔ c.1 (h x) (h y) := Iff.rfl
+    (relCongruences.comap hsub h c).val x y ↔ c.val (h x) (h y) := Iff.rfl
 
 /-- Pullback of relative `K`-congruences is monotone. -/
 theorem relCongruences.comap_mono {K : Set (Bundled.{w} L.Structure)}
@@ -347,10 +358,10 @@ def relCongruences.equivCongrEquivAlg (K : Set (Bundled.{w} L.Structure))
   right_inv d := relCongruences_ext fun _ _ ↦ by simp
   map_rel_iff' {c₁ c₂} :=
     ⟨fun h x y hxy ↦ by
-      have h' : (relCongruences.comapEquivAlg K e.symm.toHom c₁).1 (e x) (e y) := by
+      have h' : (relCongruences.comapEquivAlg K e.symm.toHom c₁).val (e x) (e y) := by
         simpa only [relCongruences.comapEquivAlg_rel, Equiv.coe_toHom,
           Equiv.symm_apply_apply] using hxy
-      have h'' : (relCongruences.comapEquivAlg K e.symm.toHom c₂).1 (e x) (e y) := h h'
+      have h'' : (relCongruences.comapEquivAlg K e.symm.toHom c₂).val (e x) (e y) := h h'
       simpa only [relCongruences.comapEquivAlg_rel, Equiv.coe_toHom,
         Equiv.symm_apply_apply] using h'',
     fun h _ _ hxy ↦ h hxy⟩
@@ -366,9 +377,9 @@ def relCongruences.equivCongr {K : Set (Bundled.{w} L.Structure)}
   right_inv d := relCongruences_ext fun _ _ ↦ by simp
   map_rel_iff' {c₁ c₂} :=
     ⟨fun h x y hxy ↦ by
-      have h' : (relCongruences.comap hsub e.symm.toHom c₁).1 (e x) (e y) := by
+      have h' : (relCongruences.comap hsub e.symm.toHom c₁).val (e x) (e y) := by
         simpa only [relCongruences.comap_rel, Equiv.coe_toHom, Equiv.symm_apply_apply] using hxy
-      have h'' : (relCongruences.comap hsub e.symm.toHom c₂).1 (e x) (e y) := h h'
+      have h'' : (relCongruences.comap hsub e.symm.toHom c₂).val (e x) (e y) := h h'
       simpa only [relCongruences.comap_rel, Equiv.coe_toHom, Equiv.symm_apply_apply] using h'',
     fun h _ _ hxy ↦ h hxy⟩
 
@@ -377,7 +388,7 @@ to `L.Congruence A`. -/
 def relCongruences.equivCongrenceOfMemVariety {V : Set (Bundled.{w} L.Structure)}
     (hV : IsEquationalVariety V) {A : Type w} [L.Structure A]
     (hA : Bundled.of (c := L.Structure) A ∈ V) : relCongruences V A ≃o L.Congruence A where
-  toFun c := c.1
+  toFun c := c.val
   invFun θ := ⟨θ, hV.quotient_mem_struct hA θ⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -386,43 +397,44 @@ def relCongruences.equivCongrenceOfMemVariety {V : Set (Bundled.{w} L.Structure)
 @[simp] theorem relCongruences.equivCongrenceOfMemVariety_apply
     {V : Set (Bundled.{w} L.Structure)} (hV : IsEquationalVariety V) {A : Type w} [L.Structure A]
     (hA : Bundled.of (c := L.Structure) A ∈ V) (c : relCongruences V A) :
-    relCongruences.equivCongrenceOfMemVariety hV hA c = c.1 := rfl
+    relCongruences.equivCongrenceOfMemVariety hV hA c = c.val := rfl
 
 @[simp] theorem relCongruences.equivCongrenceOfMemVariety_symm_apply
     {V : Set (Bundled.{w} L.Structure)} (hV : IsEquationalVariety V) {A : Type w} [L.Structure A]
     (hA : Bundled.of (c := L.Structure) A ∈ V) (θ : L.Congruence A) :
-    ((relCongruences.equivCongrenceOfMemVariety hV hA).symm θ : relCongruences V A).1 = θ := rfl
+    ((relCongruences.equivCongrenceOfMemVariety hV hA).symm θ : relCongruences V A).val = θ := rfl
 
 /-- Relative Fourth Isomorphism (Lattice Correspondence) Theorem: for `c : relCongruences K A`,
 `{d : relCongruences K A // c ≤ d} ≃o relCongruences K c.1.Quotient`. -/
 def relCongruences.correspondence {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A : Type w} [L.Structure A]
     (c : relCongruences K A) :
-    {d : relCongruences K A // c ≤ d} ≃o relCongruences K c.1.Quotient where
-  toFun d := ⟨Congruence.quotCongruence d.2,
-    hsub (relCongruences.quotCongruence_mem_equivAlgSemantics d.2
-      (subset_equivAlgSemantics K d.1.2))⟩
+    {d : relCongruences K A // c ≤ d} ≃o relCongruences K c.val.Quotient where
+  toFun d := ⟨Congruence.quotCongruence d.property,
+    hsub (relCongruences.quotCongruence_mem_equivAlgSemantics d.property
+      (subset_equivAlgSemantics K d.val.property))⟩
   invFun η :=
-    ⟨relCongruences.comap hsub c.1.quotMk η, fun x y hxy ↦ by
-      rw [relCongruences.comap_rel, Congruence.quotMk_eq_iff.mpr hxy]; exact η.1.refl _⟩
-  left_inv d := Subtype.ext (relCongruences_ext fun x y ↦ Congruence.quotCongruence_quotMk d.2 x y)
+    ⟨relCongruences.comap hsub c.val.quotMk η, fun x y hxy ↦ by
+      rw [relCongruences.comap_rel, Congruence.quotMk_eq_iff.mpr hxy]; exact η.val.refl _⟩
+  left_inv d := Subtype.ext
+      (relCongruences_ext fun x y ↦ Congruence.quotCongruence_quotMk d.property x y)
   right_inv η := relCongruences_ext fun q₁ q₂ ↦ by
     induction q₁ using Congruence.induction_on with | h x
     induction q₂ using Congruence.induction_on with | h y
-    have hle : c.1 ≤ (relCongruences.comap hsub c.1.quotMk η).1 := fun a b hab ↦ by
-      rw [relCongruences.comap_rel, Congruence.quotMk_eq_iff.mpr hab]; exact η.1.refl _
-    change Congruence.quotCongruence hle (c.1.toQuotient x) (c.1.toQuotient y) ↔
-      η.1 (c.1.toQuotient x) (c.1.toQuotient y)
+    have hle : c.val ≤ (relCongruences.comap hsub c.val.quotMk η).val := fun a b hab ↦ by
+      rw [relCongruences.comap_rel, Congruence.quotMk_eq_iff.mpr hab]; exact η.val.refl _
+    change Congruence.quotCongruence hle (c.val.toQuotient x) (c.val.toQuotient y) ↔
+      η.val (c.val.toQuotient x) (c.val.toQuotient y)
     rw [Congruence.quotCongruence_toQuotient]; rfl
   map_rel_iff' {d₁ d₂} :=
     ⟨fun h x y hxy ↦
-        (Congruence.quotCongruence_quotMk d₂.2 x y).mp
-          (h ((Congruence.quotCongruence_quotMk d₁.2 x y).mpr hxy)),
+        (Congruence.quotCongruence_quotMk d₂.property x y).mp
+          (h ((Congruence.quotCongruence_quotMk d₁.property x y).mpr hxy)),
       fun h q₁ q₂ hq ↦ by
         induction q₁ using Congruence.induction_on with | h x
         induction q₂ using Congruence.induction_on with | h y
-        exact (Congruence.quotCongruence_toQuotient d₂.2 x y).mpr
-          (h ((Congruence.quotCongruence_toQuotient d₁.2 x y).mp hq))⟩
+        exact (Congruence.quotCongruence_toQuotient d₂.property x y).mpr
+          (h ((Congruence.quotCongruence_toQuotient d₁.property x y).mp hq))⟩
 
 end RelCongruenceClosure
 
@@ -436,13 +448,13 @@ noncomputable def relCongruences.completeLattice {K : Set (Bundled.{w} L.Structu
     CompleteLattice (relCongruences K A) :=
   let _ : Top (relCongruences K A) := ⟨⟨⊤, hsub (relCongruences.top_mem_equivAlgSemantics K A)⟩⟩
   let _ : Min (relCongruences K A) :=
-    ⟨fun c d ↦ ⟨c.1 ⊓ d.1, hsub (relCongruences.inf_mem_equivAlgSemantics
-      (subset_equivAlgSemantics K c.2) (subset_equivAlgSemantics K d.2))⟩⟩
+    ⟨fun c d ↦ ⟨c.val ⊓ d.val, hsub (relCongruences.inf_mem_equivAlgSemantics
+      (subset_equivAlgSemantics K c.property) (subset_equivAlgSemantics K d.property))⟩⟩
   let _ : InfSet (relCongruences K A) :=
     ⟨fun S ↦ ⟨sInf (Subtype.val '' S), hsub (relCongruences.sInf_mem_equivAlgSemantics <| by
-      rintro _ ⟨c, _, rfl⟩; exact subset_equivAlgSemantics K c.2)⟩⟩
+      rintro _ ⟨c, _, rfl⟩; exact subset_equivAlgSemantics K c.property)⟩⟩
   { __ := completeLatticeOfInf (relCongruences K A) fun _ ↦
-      ⟨fun c hc _ _ h ↦ h c.1 ⟨c, hc, rfl⟩, fun _ hle _ _ h _ ⟨_, hd, hEq⟩ ↦ hEq ▸ hle hd h⟩
+      ⟨fun c hc _ _ h ↦ h c.val ⟨c, hc, rfl⟩, fun _ hle _ _ h _ ⟨_, hd, hEq⟩ ↦ hEq ▸ hle hd h⟩
     inf := (· ⊓ ·)
     inf_le_left := fun _ _ _ _ h ↦ h.1
     inf_le_right := fun _ _ _ _ h ↦ h.2
@@ -473,29 +485,29 @@ noncomputable def IsEquationalVariety.completeLatticeRelCongruences
 @[simp] theorem relCongruences.coe_top_of_completeLattice {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) (A : Type w) [L.Structure A] :
     let _ := relCongruences.completeLattice hsub A
-    ((⊤ : relCongruences K A).1 : L.Congruence A) = ⊤ := rfl
+    ((⊤ : relCongruences K A).val : L.Congruence A) = ⊤ := rfl
 
 @[simp] theorem relCongruences.coe_inf_of_completeLattice {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A : Type w} [L.Structure A]
     (c d : relCongruences K A) :
     let _ := relCongruences.completeLattice hsub A
-    ((c ⊓ d).1 : L.Congruence A) = c.1 ⊓ d.1 := rfl
+    ((c ⊓ d).val : L.Congruence A) = c.val ⊓ d.val := rfl
 
 @[simp] theorem relCongruences.coe_sInf_of_completeLattice {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A : Type w} [L.Structure A]
     (S : Set (relCongruences K A)) :
     let _ := relCongruences.completeLattice hsub A
-    ((sInf S).1 : L.Congruence A) = sInf (Subtype.val '' S) := rfl
+    ((sInf S).val : L.Congruence A) = sInf (Subtype.val '' S) := rfl
 
 @[simp] theorem relCongruences.coe_iInf_of_completeLattice {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) {A : Type w} [L.Structure A] {ι : Sort*}
     (f : ι → relCongruences K A) :
     let _ := relCongruences.completeLattice hsub A
-    ((⨅ i, f i).1 : L.Congruence A) = ⨅ i, (f i).1 := by
+    ((⨅ i, f i).val : L.Congruence A) = ⨅ i, (f i).val := by
   let _ := relCongruences.completeLattice hsub A
-  ext x y; change (sInf (Subtype.val '' Set.range f)) x y ↔ (⨅ i, (f i).1) x y
+  ext x y; change (sInf (Subtype.val '' Set.range f)) x y ↔ (⨅ i, (f i).val) x y
   rw [Congruence.sInf_rel, Congruence.iInf_rel]
-  exact ⟨fun h i ↦ h (f i).1 ⟨f i, ⟨i, rfl⟩, rfl⟩, fun h _ ⟨_, ⟨i, hi⟩, hd⟩ ↦ hd ▸ hi ▸ h i⟩
+  exact ⟨fun h i ↦ h (f i).val ⟨f i, ⟨i, rfl⟩, rfl⟩, fun h _ ⟨_, ⟨i, hi⟩, hd⟩ ↦ hd ▸ hi ▸ h i⟩
 
 /-- Relative `K`-congruence generation `conGen hsub R` on `A` when
 `equivAlgSemantics.{u, v, w, w} K ⊆ K`. -/
@@ -503,24 +515,24 @@ noncomputable def relCongruences.conGen {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) (A : Type w) [L.Structure A]
     (R : A → A → Prop) : relCongruences K A :=
   let _ := relCongruences.completeLattice hsub A
-  sInf {c : relCongruences K A | ∀ x y, R x y → c.1 x y}
+  sInf {c : relCongruences K A | ∀ x y, R x y → c.val x y}
 
 theorem relCongruences.conGen_def {K : Set (Bundled.{w} L.Structure)}
     (hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K) (A : Type w) [L.Structure A]
     (R : A → A → Prop) :
     relCongruences.conGen hsub A R =
       let _ := relCongruences.completeLattice hsub A
-      sInf {c : relCongruences K A | ∀ x y, R x y → c.1 x y} := rfl
+      sInf {c : relCongruences K A | ∀ x y, R x y → c.val x y} := rfl
 
 @[simp, grind =] theorem relCongruences.conGen_le_iff {K : Set (Bundled.{w} L.Structure)}
     {hsub : equivAlgSemantics.{u, v, w, w} K ⊆ K} {A : Type w} [L.Structure A]
     {R : A → A → Prop} {c : relCongruences K A} :
     @LE.le (relCongruences K A) (relCongruences.completeLattice hsub A).toLE
         (relCongruences.conGen hsub A R) c ↔
-      ∀ x y, R x y → c.1 x y := by
+      ∀ x y, R x y → c.val x y := by
   let _ := relCongruences.completeLattice hsub A
   refine ⟨fun h x y hxy ↦ h ?_, fun hc ↦ sInf_le hc⟩
-  change (sInf (Subtype.val '' {d : relCongruences K A | ∀ u v, R u v → d.1 u v})) x y
+  change (sInf (Subtype.val '' {d : relCongruences K A | ∀ u v, R u v → d.val u v})) x y
   rw [Congruence.sInf_rel]; rintro _ ⟨d, hd, rfl⟩; exact hd x y hxy
 
 /-- Relative `K`-congruence generation by a set of pairs `R : Set (A × A)` when
@@ -535,7 +547,7 @@ noncomputable def relCongruences.conGenSet {K : Set (Bundled.{w} L.Structure)}
     {R : Set (A × A)} {c : relCongruences K A} :
     @LE.le (relCongruences K A) (relCongruences.completeLattice hsub A).toLE
         (relCongruences.conGenSet hsub A R) c ↔
-      ∀ p ∈ R, c.1 p.1 p.2 := by
+      ∀ p ∈ R, c.val p.1 p.2 := by
   change @LE.le (relCongruences K A) (relCongruences.completeLattice hsub A).toLE
     (relCongruences.conGen hsub A fun x y ↦ (x, y) ∈ R) c ↔ _
   rw [relCongruences.conGen_le_iff]
@@ -551,7 +563,7 @@ noncomputable def relCongruences.conGenSetEquivAlg (K : Set (Bundled.{w} L.Struc
 @[simp, grind =] theorem relCongruences.conGenSetEquivAlg_le_iff
     {K : Set (Bundled.{w} L.Structure)} {A : Type w'} [L.Structure A] {R : Set (A × A)}
     {c : relCongruences (equivAlgSemantics.{u, v, w, w'} K) A} :
-    relCongruences.conGenSetEquivAlg K A R ≤ c ↔ ∀ p ∈ R, c.1 p.1 p.2 :=
+    relCongruences.conGenSetEquivAlg K A R ≤ c ↔ ∀ p ∈ R, c.val p.1 p.2 :=
   relCongruences.conGenSet_le_iff
 
 end CompleteLatticeInstances
@@ -883,9 +895,9 @@ def filterEquivAlgOrderIso (h : HasAlgebraizingPair S K τ Δ) (A : Type w') [L.
     DeductiveFilter S A ≃o
       relCongruences (_root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w'} K) A where
   toFun F := ⟨phiCong S Δ h.isCongruenceFormulas F, h.phiCong_mem_equivAlgSemantics F⟩
-  invFun c := h.psiFilter c.1 c.2
+  invFun c := h.psiFilter c.val c.property
   left_inv F := h.psiFilter_phiCong F
-  right_inv c := Subtype.ext (h.phiCong_psiFilter c.2)
+  right_inv c := Subtype.ext (h.phiCong_psiFilter c.property)
   map_rel_iff' {_ G} :=
     ⟨fun hle ↦ (h.phiCong_le_iff_le_psiFilter (h.phiCong_mem_equivAlgSemantics G)).mp hle |>.trans
         (le_of_eq (h.psiFilter_phiCong G)),
@@ -894,14 +906,14 @@ def filterEquivAlgOrderIso (h : HasAlgebraizingPair S K τ Δ) (A : Type w') [L.
 @[simp] theorem filterEquivAlgOrderIso_apply_coe (h : HasAlgebraizingPair S K τ Δ)
     (A : Type w') [L.Structure A] (F : DeductiveFilter S A) :
     ((h.filterEquivAlgOrderIso A F :
-        relCongruences (_root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w'} K) A).1 :
+        relCongruences (_root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w'} K) A).val :
           L.Congruence A) =
       phiCong S Δ h.isCongruenceFormulas F := rfl
 
 @[simp] theorem filterEquivAlgOrderIso_symm_apply (h : HasAlgebraizingPair S K τ Δ)
     (A : Type w') [L.Structure A]
     (c : relCongruences (_root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w'} K) A) :
-    (h.filterEquivAlgOrderIso A).symm c = h.psiFilter c.1 c.2 := rfl
+    (h.filterEquivAlgOrderIso A).symm c = h.psiFilter c.val c.property := rfl
 
 /-- Complete-lattice homomorphism `DeductiveFilter S A → CompleteLatticeHom` into
 `relCongruences (equivAlgSemantics K) A`. -/
@@ -909,7 +921,7 @@ noncomputable def filterEquivAlgCompleteLatticeHom (h : HasAlgebraizingPair S K 
     (A : Type w') [L.Structure A] :
     CompleteLatticeHom (DeductiveFilter S A)
       (relCongruences (_root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w'} K) A) :=
-  CompleteLatticeHom.OrderIso.toCompleteLatticeHom (h.filterEquivAlgOrderIso A)
+  OrderIso.toCompleteLatticeHom (h.filterEquivAlgOrderIso A)
 
 /-- Naturality of `filterEquivAlgOrderIso` on `DeductiveFilter.comap` across universes. -/
 theorem filterEquivAlgOrderIso_comap (h : HasAlgebraizingPair S K τ Δ) {A : Type w₁}
@@ -924,7 +936,7 @@ theorem filterEquivAlgOrderIso_symm_comap (h : HasAlgebraizingPair S K τ Δ) {A
     (c : relCongruences (_root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w₂} K) B) :
     (h.filterEquivAlgOrderIso A).symm (relCongruences.comapEquivAlg K f c) =
       DeductiveFilter.comap f ((h.filterEquivAlgOrderIso B).symm c) :=
-  h.psiFilter_comap f c.2
+  h.psiFilter_comap f c.property
 
 /-- **Blok–Pigozzi Isomorphism Theorem** for any class `K` in universe `w` satisfying
 `equivAlgSemantics.{u, v, w, w} K ⊆ K`. -/
@@ -932,9 +944,9 @@ def filterOrderIsoOfSubset (h : HasAlgebraizingPair S K τ Δ)
     (hsub : _root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w} K ⊆ K)
     (A : Type w) [L.Structure A] : DeductiveFilter S A ≃o relCongruences K A where
   toFun F := ⟨phiCong S Δ h.isCongruenceFormulas F, h.phiCong_mem hsub F⟩
-  invFun c := h.psiFilter c.1 (subset_equivAlgSemantics K c.2)
+  invFun c := h.psiFilter c.val (subset_equivAlgSemantics K c.property)
   left_inv F := h.psiFilter_phiCong F
-  right_inv c := Subtype.ext (h.phiCong_psiFilter (subset_equivAlgSemantics K c.2))
+  right_inv c := Subtype.ext (h.phiCong_psiFilter (subset_equivAlgSemantics K c.property))
   map_rel_iff' {_ G} :=
     ⟨fun hle ↦ (h.phiCong_le_iff_le_psiFilter (h.phiCong_mem_equivAlgSemantics G)).mp hle |>.trans
         (le_of_eq (h.psiFilter_phiCong G)),
@@ -943,14 +955,14 @@ def filterOrderIsoOfSubset (h : HasAlgebraizingPair S K τ Δ)
 @[simp] theorem filterOrderIsoOfSubset_apply_coe (h : HasAlgebraizingPair S K τ Δ)
     (hsub : _root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w} K ⊆ K)
     (A : Type w) [L.Structure A] (F : DeductiveFilter S A) :
-    ((h.filterOrderIsoOfSubset hsub A F : relCongruences K A).1 : L.Congruence A) =
+    ((h.filterOrderIsoOfSubset hsub A F : relCongruences K A).val : L.Congruence A) =
       phiCong S Δ h.isCongruenceFormulas F := rfl
 
 @[simp] theorem filterOrderIsoOfSubset_symm_apply (h : HasAlgebraizingPair S K τ Δ)
     (hsub : _root_.FirstOrder.Language.equivAlgSemantics.{u, v, w, w} K ⊆ K)
     (A : Type w) [L.Structure A] (c : relCongruences K A) :
     (h.filterOrderIsoOfSubset hsub A).symm c =
-      h.psiFilter c.1 (subset_equivAlgSemantics K c.2) := rfl
+      h.psiFilter c.val (subset_equivAlgSemantics K c.property) := rfl
 
 /-- Naturality of `filterOrderIsoOfSubset` along any `L`-homomorphism `f : A →[L] B`. -/
 theorem filterOrderIsoOfSubset_comap (h : HasAlgebraizingPair S K τ Δ)
@@ -966,7 +978,7 @@ theorem filterOrderIsoOfSubset_symm_comap (h : HasAlgebraizingPair S K τ Δ)
     {A B : Type w} [L.Structure A] [L.Structure B] (f : A →[L] B) (c : relCongruences K B) :
     (h.filterOrderIsoOfSubset hsub A).symm (relCongruences.comap hsub f c) =
       DeductiveFilter.comap f ((h.filterOrderIsoOfSubset hsub B).symm c) :=
-  h.psiFilter_comap f (subset_equivAlgSemantics K c.2)
+  h.psiFilter_comap f (subset_equivAlgSemantics K c.property)
 
 /-- `filterOrderIsoOfSubset` preserves arbitrary meets `sInf` into
 `relCongruences.completeLattice`. -/
@@ -996,12 +1008,13 @@ def filterOrderIso (h : HasAlgebraizingPair S K τ Δ) (hK : IsEquivAlgSemantics
 
 @[simp] theorem filterOrderIso_apply_coe (h : HasAlgebraizingPair S K τ Δ)
     (hK : IsEquivAlgSemantics S K) (A : Type w) [L.Structure A] (F : DeductiveFilter S A) :
-    ((h.filterOrderIso hK A F : relCongruences K A).1 : L.Congruence A) =
+    ((h.filterOrderIso hK A F : relCongruences K A).val : L.Congruence A) =
       phiCong S Δ h.isCongruenceFormulas F := rfl
 
 @[simp] theorem filterOrderIso_symm_apply (h : HasAlgebraizingPair S K τ Δ)
     (hK : IsEquivAlgSemantics S K) (A : Type w) [L.Structure A] (c : relCongruences K A) :
-    (h.filterOrderIso hK A).symm c = h.psiFilter c.1 (subset_equivAlgSemantics K c.2) := rfl
+    (h.filterOrderIso hK A).symm c =
+        h.psiFilter c.val (subset_equivAlgSemantics K c.property) := rfl
 
 /-- **Blok–Pigozzi Isomorphism Theorem** over an algebraizing equational variety `K`:
 `DeductiveFilter S A ≃o relCongruences K A`. -/
@@ -1059,7 +1072,7 @@ theorem IsEquivAlgSemantics.filterOrderIso_apply_eq_phiCong {S : SententialLogic
     {K : Set (Bundled.{w} L.Structure)} (hK : IsEquivAlgSemantics S K)
     {τ : Set (L.Term (Fin 1) × L.Term (Fin 1))} {Δ : Set (L.Term (Fin 2))}
     (h : HasAlgebraizingPair S K τ Δ) (A : Type w) [L.Structure A] (F : DeductiveFilter S A) :
-    (hK.filterOrderIso A F).1 = phiCong S Δ h.isCongruenceFormulas F :=
+    (hK.filterOrderIso A F).val = phiCong S Δ h.isCongruenceFormulas F :=
   phiCong_eq_of_isCongruenceFormulas hK.1.choose_spec.choose_spec.isCongruenceFormulas
     h.isCongruenceFormulas F
 
@@ -1067,9 +1080,9 @@ theorem IsEquivAlgSemantics.filterOrderIso_symm_apply_eq_psiFilter {S : Sententi
     {K : Set (Bundled.{w} L.Structure)} (hK : IsEquivAlgSemantics S K)
     {τ : Set (L.Term (Fin 1) × L.Term (Fin 1))} {Δ : Set (L.Term (Fin 2))}
     (h : HasAlgebraizingPair S K τ Δ) {A : Type w} [L.Structure A] (c : relCongruences K A) :
-    (hK.filterOrderIso A).symm c = h.psiFilter c.1 (subset_equivAlgSemantics K c.2) :=
+    (hK.filterOrderIso A).symm c = h.psiFilter c.val (subset_equivAlgSemantics K c.property) :=
   HasAlgebraizingPair.psiFilter_eq_of_hasAlgebraizingPair hK.1.choose_spec.choose_spec h
-    (subset_equivAlgSemantics K c.2) (subset_equivAlgSemantics K c.2)
+    (subset_equivAlgSemantics K c.property) (subset_equivAlgSemantics K c.property)
 
 /-- Naturality of `IsEquivAlgSemantics.filterOrderIso` on `DeductiveFilter.comap`. -/
 theorem IsEquivAlgSemantics.filterOrderIso_comap {S : SententialLogic L}

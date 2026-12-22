@@ -29,6 +29,11 @@ and concrete non-vacuity and sharpness benchmarks on genuine ZFC sets `ZFSet.{u}
   `ZFSet.exists_isContinuousElementaryChain_aleph_two`,
   `ZFSet.exists_big_set_and_maximal_disjoint_witness`: concrete non-vacuity and sharpness
   benchmarks in `H_ ℵ₁` and `H_ ℵ₂`.
+
+## References
+
+* Nathan Bowler, Attila Joó, *Circuit-partition of infinite matroids*, arXiv:2406.12811 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,11 +60,12 @@ theorem exists_isElementarySubmodel_hereditarilyLt_card_eq {Θ μ : Cardinal.{u}
     (hμ : Cardinal.aleph0 ≤ μ) (hμΘ : μ < Θ) {seed : ZFSet.{u}}
     (hsub : seed ⊆ H_ Θ) (hcard : seed.card ≤ μ) :
     ∃ ℰ : ZFSet.{u}, IsElementarySubmodel ℰ (H_ Θ) ∧ seed ⊆ ℰ ∧ ℰ.card = μ := by
-  let s : Set (H_ Θ).toSubstructure := {y : (H_ Θ).toSubstructure | y.1 ∈ seed}
+  let s : Set (H_ Θ).toSubstructure := {y : (H_ Θ).toSubstructure | y.val ∈ seed}
   have hs_mk : #s = Cardinal.lift.{u + 1, u} seed.card := by
     rw [← ZFSet.cardinalMk_coe_sort]
     exact Cardinal.mk_congr
-      { toFun := fun y ↦ ⟨y.1.1, y.2⟩, invFun := fun z ↦ ⟨⟨z.1, hsub z.2⟩, z.2⟩
+      { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+        invFun := fun z ↦ ⟨⟨z.val, hsub z.property⟩, z.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl }
   have hΘ_le : Θ ≤ (H_ Θ).card := by
     have hsub_ord : Θ.ord.toZFSet ⊆ H_ Θ := fun z hz ↦ by
@@ -145,7 +151,7 @@ private lemma le_ordinalHeight_one_add {Θ : Cardinal.{u}} {δ : Ordinal.{u}}
           mem_sep.mpr ⟨hysub hz, hyord.mem hz, (hyord.subset_of_mem hz).trans hysub⟩,
         fun _ hy ↦ (mem_sep.mp hy).2.1⟩
     have hsub_def : (submodelSubstructure (H_ Θ) (ℰ (α + 1)) : Set (H_ Θ).toSubstructure).Definable
-        Language.setTheory {v : Fin 1 → (H_ Θ).toSubstructure | (v 0).1 ⊆ ℰ α} := by
+        Language.setTheory {v : Fin 1 → (H_ Θ).toSubstructure | (v 0).val ⊆ ℰ α} := by
       refine definable_of_iff (fun v ↦ ?_)
         (definable_ball_mem 0 (definable_mem_const (Fin.last 1) (hE'.subset hmem) hmem))
       simp only [Set.mem_ofPred_eq, Fin.snoc_last, subset_def]
@@ -194,7 +200,7 @@ private noncomputable def chainStep (Θ lam : Cardinal.{u}) (x : ZFSet.{u})
     @dite _ (α = 1) (Classical.dec _)
       (fun _ ↦ nextElemModel Θ lam ({x} ∪ lam.ord.toZFSet)) fun _ ↦
       @dite _ (Order.IsSuccLimit α) (Classical.dec _)
-        (fun _ ↦ ⋃ i : α.ToType, f i.toOrd.1 (Set.mem_Iio.mp i.toOrd.2)) fun _ ↦
+        (fun _ ↦ ⋃ i : α.ToType, f i.toOrd.val (Set.mem_Iio.mp i.toOrd.property)) fun _ ↦
         @dite _ (∃ β, α = β + 1) (Classical.dec _)
           (fun hs ↦
             let β := Classical.choose hs
@@ -215,7 +221,7 @@ private lemma chainRec_one (Θ lam : Cardinal.{u}) (x : ZFSet.{u}) :
 
 private lemma chainRec_of_isSuccLimit (Θ lam : Cardinal.{u}) (x : ZFSet.{u})
     {δ : Ordinal.{u}} (hδ : Order.IsSuccLimit δ) :
-    chainRec Θ lam x δ = ⋃ i : δ.ToType, chainRec Θ lam x i.toOrd.1 := by
+    chainRec Θ lam x δ = ⋃ i : δ.ToType, chainRec Θ lam x i.toOrd.val := by
   have h0 : δ ≠ 0 := hδ.ne_bot
   have h1 : δ ≠ 1 := fun h ↦ Order.not_isSuccLimit_succ (0 : Ordinal.{u})
     (by simpa [Order.succ_eq_add_one, h] using hδ)
@@ -250,22 +256,22 @@ private lemma isElementarySubmodel_iUnion_chain {Θ : Cardinal.{u}} {δ : Ordina
     (hlim : Order.IsSuccLimit δ) {ℰ : Ordinal.{u} → ZFSet.{u}}
     (helem : ∀ α, 1 ≤ α → α < δ → IsElementarySubmodel (ℰ α) (H_ Θ))
     (hmono : ∀ α β, α ≤ β → β < δ → ℰ α ⊆ ℰ β) :
-    IsElementarySubmodel (⋃ i : δ.ToType, ℰ i.toOrd.1) (H_ Θ) := by
-  let U : ZFSet.{u} := ⋃ i : δ.ToType, ℰ i.toOrd.1
+    IsElementarySubmodel (⋃ i : δ.ToType, ℰ i.toOrd.val) (H_ Θ) := by
+  let U : ZFSet.{u} := ⋃ i : δ.ToType, ℰ i.toOrd.val
   have h1lt : (1 : Ordinal.{u}) < δ := by simpa using hlim.add_one_lt hlim.bot_lt
   have hU_sub : U ⊆ H_ Θ := fun z hz ↦ by
     obtain ⟨i, hi⟩ := mem_iUnion.mp hz
-    rcases eq_or_lt_of_le (show (0 : Ordinal.{u}) ≤ i.toOrd.1 from zero_le) with h0 | hpos
+    rcases eq_or_lt_of_le (show (0 : Ordinal.{u}) ≤ i.toOrd.val from zero_le) with h0 | hpos
     · exact (helem 1 le_rfl h1lt).subset
-        (hmono i.toOrd.1 1 (h0.symm ▸ (zero_le : (0 : Ordinal.{u}) ≤ 1)) h1lt hi)
-    · have h1i : (1 : Ordinal.{u}) ≤ i.toOrd.1 := by
+        (hmono i.toOrd.val 1 (h0.symm ▸ (zero_le : (0 : Ordinal.{u}) ≤ 1)) h1lt hi)
+    · have h1i : (1 : Ordinal.{u}) ≤ i.toOrd.val := by
         simpa [Order.succ_eq_add_one] using Order.succ_le_of_lt hpos
-      exact (helem i.toOrd.1 h1i i.toOrd.2).subset hi
+      exact (helem i.toOrd.val h1i i.toOrd.property).subset hi
   refine isElementarySubmodel_iff.mpr
     ⟨hU_sub, Substructure.isElementary_of_exists _ fun n φ x a hφ ↦ ?_⟩
   have hex : ∀ j : Fin n, ∃ α < δ, (x j : ZFSet.{u}) ∈ ℰ α := fun j ↦ by
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (mem_submodelSubstructure_iff.mp (x j).2)
-    exact ⟨i.toOrd.1, i.toOrd.2, hi⟩
+    obtain ⟨i, hi⟩ := mem_iUnion.mp (mem_submodelSubstructure_iff.mp (x j).property)
+    exact ⟨i.toOrd.val, i.toOrd.property, hi⟩
   choose αs hαs_lt hαs_mem using hex
   have hmax_ex : ∀ m (f : Fin m → Ordinal.{u}), (∀ j, f j < δ) →
       ∃ γ < δ, 1 ≤ γ ∧ ∀ j, f j ≤ γ := fun m ↦ by
@@ -278,7 +284,7 @@ private lemma isElementarySubmodel_iUnion_chain {Θ : Cardinal.{u}} {δ : Ordina
           Fin.lastCases (le_max_right _ _) fun j ↦ (hle j).trans (le_max_left _ _)⟩
   obtain ⟨γ, hγ_lt, h1γ, hαs_le⟩ := hmax_ex n αs hαs_lt
   let E := (helem γ h1γ hγ_lt).toElementarySubstructure
-  let xE : Fin n → E := fun j ↦ ⟨(x j).1, hmono (αs j) γ (hαs_le j) hγ_lt (hαs_mem j)⟩
+  let xE : Fin n → E := fun j ↦ ⟨(x j).val, hmono (αs j) γ (hαs_le j) hγ_lt (hαs_mem j)⟩
   have hx_eq : E.subtype ∘ xE =
       ((↑) : submodelSubstructure (H_ Θ) U → (H_ Θ).toSubstructure) ∘ x := rfl
   have hexM : φ.ex.Realize (E.subtype ∘ Empty.elim) (E.subtype ∘ xE) :=
@@ -288,10 +294,11 @@ private lemma isElementarySubmodel_iUnion_chain {Θ : Cardinal.{u}} {δ : Ordina
     BoundedFormula.realize_ex.mp ((E.subtype.map_boundedFormula φ.ex Empty.elim xE).mp hexM)
   have hcM := (E.subtype.map_boundedFormula φ Empty.elim (Fin.snoc xE c)).mpr hc
   rw [Fin.comp_snoc, hx_eq] at hcM
-  have hcγ : (c.1 : ZFSet.{u}) ∈ ℰ γ := c.2
-  have hcU : (c.1 : ZFSet.{u}) ∈ U := mem_iUnion.mpr ⟨Ordinal.ToType.mk ⟨γ, Set.mem_Iio.mpr hγ_lt⟩,
-    by simpa [Ordinal.ToType.mk.symm_apply_apply] using hcγ⟩
-  exact ⟨⟨c.1, hcU⟩, by rwa [Subsingleton.elim default (E.subtype ∘ Empty.elim)]⟩
+  have hcγ : (c.val : ZFSet.{u}) ∈ ℰ γ := c.property
+  have hcU : (c.val : ZFSet.{u}) ∈ U :=
+    mem_iUnion.mpr ⟨Ordinal.ToType.mk ⟨γ, Set.mem_Iio.mpr hγ_lt⟩,
+      by simpa [Ordinal.ToType.mk.symm_apply_apply] using hcγ⟩
+  exact ⟨⟨c.val, hcU⟩, by rwa [Subsingleton.elim default (E.subtype ∘ Empty.elim)]⟩
 
 private lemma chainRec_one_step {Θ κ lam : Cardinal.{u}} {x : ZFSet.{u}}
     (hlam : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) (hκΘ : κ < Θ) (hx : x ∈ H_ Θ) :
@@ -325,9 +332,10 @@ private lemma chainRec_limit_card_and_ord {Θ lam : Cardinal.{u}} {x : ZFSet.{u}
     simpa [Ordinal.card_omega0] using Ordinal.card_le_card (Ordinal.omega0_le_of_isSuccLimit hlim)
   have hcard_le : (chainRec Θ lam x δ).card ≤ δ.card * lam := by
     rw [hδdef]; refine (Cardinal.lift_id _ ▸ lift_card_iUnion_le_sum_card.{u, u}).trans ?_
-    have hterm : ∀ i : δ.ToType, (chainRec Θ lam x i.toOrd.1).card ≤ δ.card * lam := fun i ↦
-      (hcard i.toOrd.1 i.toOrd.2).le.trans (mul_le_mul' (Ordinal.card_le_card i.toOrd.2.le) le_rfl)
-    calc (Cardinal.sum fun i : δ.ToType ↦ (chainRec Θ lam x i.toOrd.1).card)
+    have hterm : ∀ i : δ.ToType, (chainRec Θ lam x i.toOrd.val).card ≤ δ.card * lam := fun i ↦
+      (hcard i.toOrd.val i.toOrd.property).le.trans
+        (mul_le_mul' (Ordinal.card_le_card i.toOrd.property.le) le_rfl)
+    calc (Cardinal.sum fun i : δ.ToType ↦ (chainRec Θ lam x i.toOrd.val).card)
         ≤ Cardinal.sum fun _ : δ.ToType ↦ δ.card * lam := Cardinal.sum_le_sum _ _ hterm
       _ = #δ.ToType * (δ.card * lam) := by simp
       _ = (δ.card * δ.card) * lam := by rw [Cardinal.mk_toType, mul_assoc]
@@ -337,18 +345,19 @@ private lemma chainRec_limit_card_and_ord {Θ lam : Cardinal.{u}} {x : ZFSet.{u}
     rw [Cardinal.mul_eq_max hδ_inf hlam, max_le_iff]
     refine ⟨?_, ?_⟩
     · have hinj : Function.Injective (fun i : ULift.{u + 1} δ.ToType ↦
-          (⟨chainRec Θ lam x i.down.toOrd.1,
-            hδ_mono (i.down.toOrd.1 + 1) (hlim.add_one_lt i.down.toOrd.2)
-              (hmem_succ i.down.toOrd.1 i.down.toOrd.2)⟩ :
+          (⟨chainRec Θ lam x i.down.toOrd.val,
+            hδ_mono (i.down.toOrd.val + 1) (hlim.add_one_lt i.down.toOrd.property)
+              (hmem_succ i.down.toOrd.val i.down.toOrd.property)⟩ :
             (chainRec Θ lam x δ : Type (u + 1)))) := fun i j hij ↦ by
-        have heq : chainRec Θ lam x i.down.toOrd.1 = chainRec Θ lam x j.down.toOrd.1 :=
+        have heq : chainRec Θ lam x i.down.toOrd.val = chainRec Θ lam x j.down.toOrd.val :=
           congrArg Subtype.val hij
-        rcases lt_trichotomy i.down.toOrd.1 j.down.toOrd.1 with hlt | hordeq | hgt
-        · exact (mem_irrefl _ (heq ▸ hmono _ _ (Order.succ_le_of_lt hlt) j.down.toOrd.2
-            (hmem_succ i.down.toOrd.1 i.down.toOrd.2))).elim
+        rcases lt_trichotomy i.down.toOrd.val j.down.toOrd.val with hlt | hordeq | hgt
+        · exact (mem_irrefl _ (heq ▸ hmono _ _ (Order.succ_le_of_lt hlt) j.down.toOrd.property
+            (hmem_succ i.down.toOrd.val i.down.toOrd.property))).elim
         · exact congrArg ULift.up (Ordinal.ToType.mk.symm.injective (Subtype.ext hordeq))
-        · exact (mem_irrefl _ (heq.symm ▸ hmono _ _ (Order.succ_le_of_lt hgt) i.down.toOrd.2
-            (hmem_succ j.down.toOrd.1 j.down.toOrd.2))).elim
+        · exact (mem_irrefl _ (heq.symm ▸
+            hmono _ _ (Order.succ_le_of_lt hgt) i.down.toOrd.property
+              (hmem_succ j.down.toOrd.val j.down.toOrd.property))).elim
       have hmk := Cardinal.mk_le_of_injective hinj
       rwa [Cardinal.mk_uLift, Cardinal.mk_toType, ZFSet.cardinalMk_coe_sort,
         Cardinal.lift_le] at hmk
@@ -469,7 +478,7 @@ theorem exists_isContinuousElementaryChain {Θ κ lam : Cardinal.{u}} {x : ZFSet
     h1step.2.1 (mem_union.mpr (Or.inl (mem_singleton.mpr rfl))), ?_,
     fun α hα ↦ (hmain α hα).2.2.2.1, fun α hα ↦ (hmain α hα).2.2.2.2.1⟩
   · intro δ hδlim _ z; rw [chainRec_of_isSuccLimit Θ lam x hδlim, mem_iUnion]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.toOrd.1, i.toOrd.2, hi⟩,
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.toOrd.val, i.toOrd.property, hi⟩,
       fun ⟨α, hα, hz⟩ ↦ ⟨Ordinal.ToType.mk ⟨α, hα⟩,
         by simpa [Ordinal.ToType.mk.symm_apply_apply] using hz⟩⟩
   · intro α hα; have hα1 : α + 1 < κ.ord := hκ_lim.add_one_lt hα
@@ -493,17 +502,18 @@ theorem existsUnique_lt_mem_succ_sdiff {Θ κ lam : Cardinal.{u}} {x U : ZFSet.{
   have h1_lt : (1 : Ordinal.{u}) < κ.ord := by simpa using hκ_lim.add_one_lt hκ_lim.bot_lt
   obtain ⟨b, hb_mem, hb⟩ := (helem 1 le_rfl h1_lt).exists_isZFBijection_mem hΘ hU
   rw [hUcard] at hb; let e := hb.toEquiv; intro u hu; let ξ0 := e.symm ⟨u, hu⟩
-  obtain ⟨ξ, hξ_lt, hξ_eq⟩ := Ordinal.mem_toZFSet_iff.mp ξ0.2
+  obtain ⟨ξ, hξ_lt, hξ_eq⟩ := Ordinal.mem_toZFSet_iff.mp ξ0.property
   have h1ξ1_lt : 1 + ξ + 1 < κ.ord := hκ_lim.add_one_lt (one_add_lt_of_isSuccLimit hκ_lim hξ_lt)
   have h1_le : 1 ≤ 1 + ξ + 1 := le_self_add.trans (Order.le_succ (1 + ξ))
   have hξ_in : ξ.toZFSet ∈ ℰ (1 + ξ + 1) :=
     le_ordinalHeight_one_add hκ_lim helem hmono
       (fun α hα ↦ (hstep α hα).2 (mem_union.mpr (Or.inr (mem_singleton.mpr rfl)))) ξ hξ_lt
   have hu_in : u ∈ ℰ (1 + ξ + 1) := by
-    have hu_eq : (e ξ0).1 = u := congrArg Subtype.val (e.apply_symm_apply ⟨u, hu⟩)
+    have hu_eq : (e ξ0).val = u := congrArg Subtype.val (e.apply_symm_apply ⟨u, hu⟩)
     rw [← hu_eq]
     exact (helem _ h1_le h1ξ1_lt).mem_of_isZFBijection_mem hΘ (hmono 1 _ h1_le h1ξ1_lt hb_mem)
-      (hmono 1 _ h1_le h1ξ1_lt hU) hb ξ0.2 (hξ_eq ▸ hξ_in) (e ξ0).2 (hb.pair_toEquiv_mem ξ0)
+      (hmono 1 _ h1_le h1ξ1_lt hU) hb ξ0.property (hξ_eq ▸ hξ_in) (e ξ0).property
+      (hb.pair_toEquiv_mem ξ0)
   let S : Set Ordinal.{u} := {β : Ordinal.{u} | β < κ.ord ∧ u ∈ ℰ β}
   let β := sInf S
   have hβ_mem : β ∈ S := csInf_mem ⟨1 + ξ + 1, h1ξ1_lt, hu_in⟩
@@ -571,10 +581,10 @@ theorem exists_big_set_and_maximal_disjoint_witness :
     Cardinal.aleph_lt_aleph.mpr (by exact_mod_cast (by decide : (1 : ℕ) < 2))
   have h02 : (Cardinal.aleph0 : Cardinal.{u}) ≤ Cardinal.aleph 2 := h01.le.trans h12.le
   let 𝒳 : ZFSet.{u} :=
-    ZFSet.range fun i : (Ordinal.omega 1).ToType ↦ ({i.toOrd.1.toZFSet} : ZFSet.{u})
+    ZFSet.range fun i : (Ordinal.omega 1).ToType ↦ ({i.toOrd.val.toZFSet} : ZFSet.{u})
   have h𝒳_mem : ∀ X, X ∈ 𝒳 ↔ ∃ α < Ordinal.omega 1, X = {α.toZFSet} := fun X ↦ by
     rw [mem_range]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.toOrd.1, i.toOrd.2, hi.symm⟩,
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.toOrd.val, i.toOrd.property, hi.symm⟩,
       fun ⟨α, hα, hX⟩ ↦ ⟨Ordinal.ToType.mk ⟨α, hα⟩,
         by simpa [Ordinal.ToType.mk.symm_apply_apply] using hX.symm⟩⟩
   have h𝒳_H : 𝒳 ∈ H_ (Cardinal.aleph 2) := by
@@ -585,7 +595,7 @@ theorem exists_big_set_and_maximal_disjoint_witness :
       (fun hy ↦ mem_union.mpr (Or.inr ((isOrdinal_toZFSet _).isTransitive.mem_trans hz hy)))
     have h𝒳_card : 𝒳.card ≤ Cardinal.aleph 1 := by
       have h := Cardinal.lift_le.mp (lift_card_range_le.{u, u}
-        (f := fun i : (Ordinal.omega 1).ToType ↦ ({i.toOrd.1.toZFSet} : ZFSet.{u})))
+        (f := fun i : (Ordinal.omega 1).ToType ↦ ({i.toOrd.val.toZFSet} : ZFSet.{u})))
       simpa [Cardinal.mk_toType, Ordinal.card_omega] using h
     exact mem_hereditarilyLt_iff.mpr ((card_mono (transitiveClosure_subset hT_tr
       (fun _ h ↦ mem_union.mpr (Or.inl h)))).trans_lt (card_union_le.trans_lt

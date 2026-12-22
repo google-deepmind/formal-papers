@@ -53,6 +53,12 @@ MISO vector determinant into pleiotropic and coincidental homeostasis factors:
   `Dynamics.misoWitness_pleiotropic_and_coincidental_factors`,
   `Dynamics.misoPleiotropicWitness_admissible_stable_and_homeostatic`,
   `Dynamics.misoCoincidentalWitness_admissible_stable_and_homeostatic`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -100,9 +106,9 @@ theorem mem_misoCoreVertexSet_input_of_isDownstream {G : Digraph V} {ι : InIdx 
 private lemma isDownstream_augmentedDigraph_of_chain
     (G : Digraph V) (ι : InIdx → V) (S : Set InIdx) (v : V) :
     ∀ L : List (Option V), ∀ u : V,
-      L.IsChain (augmentedDigraph G (fun m : S ↦ ι m.1)).Adj →
+      L.IsChain (augmentedDigraph G (fun m : S ↦ ι m.val)).Adj →
       L.head? = some (some u) → L.getLast? = some (some v) → IsDownstream G u v := by
-  let ιS : S → V := fun m ↦ ι m.1
+  let ιS : S → V := fun m ↦ ι m.val
   intro L
   induction L with
   | nil => intro _ _ h0; simp at h0
@@ -122,9 +128,9 @@ private lemma isDownstream_augmentedDigraph_of_chain
 
 private lemma isDownstream_augmentedDigraph_some_iff
     (G : Digraph V) (ι : InIdx → V) (S : Set InIdx) (u v : V) :
-    IsDownstream (augmentedDigraph G (fun m : S ↦ ι m.1)) (some u) (some v) ↔
+    IsDownstream (augmentedDigraph G (fun m : S ↦ ι m.val)) (some u) (some v) ↔
       IsDownstream G u v := by
-  let ιS : S → V := fun m ↦ ι m.1
+  let ιS : S → V := fun m ↦ ι m.val
   refine ⟨fun h ↦ ?_, fun h ↦ h.lift some fun _ _ hadj ↦
     (augmentedDigraph_adj_some_some G ιS _ _).mpr hadj⟩
   obtain ⟨p⟩ := Digraph.nonempty_arrowWalk_iff_reflTransGen.mpr h
@@ -134,9 +140,9 @@ private lemma isDownstream_augmentedDigraph_some_iff
 
 private lemma isDownstream_augmentedDigraph_sub_iff
     (G : Digraph V) (ι : InIdx → V) (S : Set InIdx) (v : V) :
-    IsDownstream (augmentedDigraph G (fun m : S ↦ ι m.1)) none (some v) ↔
+    IsDownstream (augmentedDigraph G (fun m : S ↦ ι m.val)) none (some v) ↔
       ∃ m ∈ S, IsDownstream G (ι m) v := by
-  let ιS : S → V := fun m ↦ ι m.1
+  let ιS : S → V := fun m ↦ ι m.val
   constructor
   · intro h
     obtain ⟨p⟩ := Digraph.nonempty_arrowWalk_iff_reflTransGen.mpr h
@@ -170,8 +176,8 @@ private lemma isDownstream_augmentedDigraph_sub_iff
 private lemma isMatrixCompatible_augmentedJacobian {R : Type*} [CommRing R]
     (G : Digraph V) (ι : InIdx → V) (S : Set InIdx) (J : Matrix V V R) (a : R) (b : V → R)
     (hComp : IsMatrixCompatible G J) (hb : ∀ v : V, v ∉ ι '' S → b v = 0) :
-    IsMatrixCompatible (augmentedDigraph G (fun m : S ↦ ι m.1)) (augmentedJacobian J a b) := by
-  let ιS : S → V := fun m ↦ ι m.1
+    IsMatrixCompatible (augmentedDigraph G (fun m : S ↦ ι m.val)) (augmentedJacobian J a b) := by
+  let ιS : S → V := fun m ↦ ι m.val
   intro r c hne hnadj
   rcases r with _ | i <;> rcases c with _ | j
   · exact absurd rfl hne
@@ -193,7 +199,7 @@ theorem det_generalizedHomeostasisMatrix_eq_zero_of_misoCoreVertexSet_empty {R :
     (hEmpty : misoCoreVertexSet G ι S o = ∅) :
     (generalizedHomeostasisMatrix J b o).det = 0 := by
   classical
-  let ιS : S → V := fun m ↦ ι m.1
+  let ιS : S → V := fun m ↦ ι m.val
   let Gaug := augmentedDigraph G ιS
   have hNotDown : ¬ IsDownstream Gaug none (some o) := by
     intro hdown
@@ -203,7 +209,7 @@ theorem det_generalizedHomeostasisMatrix_eq_zero_of_misoCoreVertexSet_empty {R :
   have hFdet0 := det_formalHomeostasisMatrix_eq_zero_of_not_isDownstream hNotDown
   let Jaug : Matrix (Option V) (Option V) R := augmentedJacobian J (0 : R) b
   have hCompAug := isMatrixCompatible_augmentedJacobian G ι S J (0 : R) b hComp hb
-  let φ : FormalEntryVar Gaug → R := fun e ↦ Jaug e.1.1 e.1.2
+  let φ : FormalEntryVar Gaug → R := fun e ↦ Jaug e.val.1 e.val.2
   let ev : MvPolynomial (FormalEntryVar Gaug) ℤ →+* R :=
     { toFun := MvPolynomial.eval₂ (Int.castRingHom R) φ
       map_one' := MvPolynomial.eval₂_one (Int.castRingHom R) φ
@@ -268,14 +274,14 @@ private lemma det_sisoHomeostasisMatrix_congr {W₁ W₂ R : Type*}
   ext r c
   simp only [Matrix.submatrix_apply, sisoHomeostasisMatrix_apply, Equiv.subtypeEquiv_symm,
     Equiv.subtypeEquiv_apply, eSub]
-  have hr : e (e.symm r.1) = r.1 := e.apply_symm_apply r.1
+  have hr : e (e.symm r.val) = r.val := e.apply_symm_apply r.val
   rw [hr]
-  refine congrArg (M r.1) ?_
-  rcases eq_or_ne (e.symm c.1) ι₁ with h1 | h1
-  · have hc1 : c.1 = e ι₁ := e.symm_apply_eq.mp h1
+  refine congrArg (M r.val) ?_
+  rcases eq_or_ne (e.symm c.val) ι₁ with h1 | h1
+  · have hc1 : c.val = e ι₁ := e.symm_apply_eq.mp h1
     rw [h1, hc1, Equiv.swap_apply_left, Equiv.swap_apply_left]
-  · rcases eq_or_ne (e.symm c.1) o₁ with h2 | h2
-    · have hc2 : c.1 = e o₁ := e.symm_apply_eq.mp h2
+  · rcases eq_or_ne (e.symm c.val) o₁ with h2 | h2
+    · have hc2 : c.val = e o₁ := e.symm_apply_eq.mp h2
       rw [h2, hc2, Equiv.swap_apply_right, Equiv.swap_apply_right]
     · rw [Equiv.swap_apply_of_ne_of_ne h1 h2,
         Equiv.swap_apply_of_ne_of_ne (fun h ↦ h1 (e.symm_apply_eq.mpr h))
@@ -285,10 +291,10 @@ private lemma augmented_core_siso_det {R : Type*}
     [CommRing R] [DecidableEq V]
     (G : Digraph V) (ι : InIdx → V) (S : Set InIdx) (o : V)
     (J : Matrix V V R) (b : V → R)
-    (hDownAug : IsDownstream (augmentedDigraph G (fun m : S ↦ ι m.1)) none (some o))
-    [Fintype (coreVertexSet (augmentedDigraph G (fun m : S ↦ ι m.1)) none (some o))]
+    (hDownAug : IsDownstream (augmentedDigraph G (fun m : S ↦ ι m.val)) none (some o))
+    [Fintype (coreVertexSet (augmentedDigraph G (fun m : S ↦ ι m.val)) none (some o))]
     [Fintype (misoCoreVertexSet G ι S o)] :
-    let ιS : S → V := fun m ↦ ι m.1
+    let ιS : S → V := fun m ↦ ι m.val
     let Gaug := augmentedDigraph G ιS
     let Jaug : Matrix (Option V) (Option V) R := augmentedJacobian J (0 : R) b
     let Vc := misoCoreVertexSet G ι S o
@@ -307,9 +313,9 @@ private lemma augmented_core_siso_det {R : Type*}
   let eAugC : Option Vc ≃ coreVertexSet Gaug none (some o) :=
     { toFun := fun r ↦ match r with
         | none => ⟨none, isDownstream_refl Gaug none, hDownAug⟩
-        | some v => ⟨some v.1,
-            (isDownstream_augmentedDigraph_sub_iff G ι S v.1).mpr v.2.1,
-            (isDownstream_augmentedDigraph_some_iff G ι S v.1 o).mpr v.2.2⟩
+        | some v => ⟨some v.val,
+            (isDownstream_augmentedDigraph_sub_iff G ι S v.val).mpr v.property.1,
+            (isDownstream_augmentedDigraph_some_iff G ι S v.val o).mpr v.property.2⟩
       invFun := fun w ↦ match w with
         | ⟨none, _⟩ => none
         | ⟨some v, hw⟩ => some ⟨v,
@@ -377,27 +383,31 @@ theorem core_reduction_det_miso {R : Type*}
     have hadj : G.Adj v u := by by_contra hn; exact hnz (hComp u v huv hn)
     obtain ⟨m, hm, hmv⟩ := not_not.mp hv
     exact hu ⟨m, hm, hmv.trans (isDownstream_of_adj hadj)⟩
-  let eW1 : V₁ ≃ {v : W // IsUpstream G o v.1} :=
-    { toFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2.2 h.1⟩, v.2.1⟩
-      invFun := fun x ↦ ⟨x.1.1, x.2, fun hd ↦ x.1.2 ⟨hd, x.2⟩⟩
+  let eW1 : V₁ ≃ {v : W // IsUpstream G o v.val} :=
+    { toFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property.2 h.1⟩, v.property.1⟩
+      invFun := fun x ↦ ⟨x.val.val, x.property, fun hd ↦ x.val.property ⟨hd, x.property⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  let eW3 : V₃ ≃ {v : W // ¬ IsUpstream G o v.1} :=
-    { toFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2 h.2⟩, v.2⟩
-      invFun := fun x ↦ ⟨x.1.1, x.2⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+  let eW3 : V₃ ≃ {v : W // ¬ IsUpstream G o v.val} :=
+    { toFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property h.2⟩, v.property⟩
+      invFun := fun x ↦ ⟨x.val.val, x.property⟩
+      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hJW13 : JW.det = JV₁.det * JV₃.det :=
-    det_submatrix_two_blocks_equiv JW (fun v : W ↦ IsUpstream G o v.1) eW1 eW3
-      (fun u v hu hv ↦ hUpClosed u.1 v.1 hu hv)
-  let eWA1 : A₁ ≃ {v : W // ¬ (∃ m ∈ S, IsDownstream G (ι m) v.1)} :=
-    { toFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2 h.1⟩, v.2⟩
-      invFun := fun x ↦ ⟨x.1.1, x.2⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  let eWA3 : A₃ ≃ {v : W // ¬ ¬ (∃ m ∈ S, IsDownstream G (ι m) v.1)} :=
-    { toFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2.2 h.2⟩, not_not.mpr v.2.1⟩
-      invFun := fun x ↦ ⟨x.1.1, not_not.mp x.2, fun hu ↦ x.1.2 ⟨not_not.mp x.2, hu⟩⟩
+    det_submatrix_two_blocks_equiv JW (fun v : W ↦ IsUpstream G o v.val) eW1 eW3
+      (fun u v hu hv ↦ hUpClosed u.val v.val hu hv)
+  let eWA1 : A₁ ≃ {v : W // ¬ (∃ m ∈ S, IsDownstream G (ι m) v.val)} :=
+    { toFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property h.1⟩, v.property⟩
+      invFun := fun x ↦ ⟨x.val.val, x.property⟩
+      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+  let eWA3 : A₃ ≃ {v : W // ¬ ¬ (∃ m ∈ S, IsDownstream G (ι m) v.val)} :=
+    { toFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property.2 h.2⟩, not_not.mpr v.property.1⟩
+      invFun := fun x ↦
+        ⟨x.val.val, not_not.mp x.property, fun hu ↦ x.val.property ⟨not_not.mp x.property, hu⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hJWA : JW.det = JA₁.det * JA₃.det :=
-    det_submatrix_two_blocks_equiv JW (fun v : W ↦ ¬ (∃ m ∈ S, IsDownstream G (ι m) v.1)) eWA1 eWA3
-      (fun u v hu hv ↦ hDownClosed u.1 v.1 hu hv)
-  let ιS : S → V := fun m ↦ ι m.1
+    det_submatrix_two_blocks_equiv JW
+      (fun v : W ↦ ¬ (∃ m ∈ S, IsDownstream G (ι m) v.val)) eWA1 eWA3
+      (fun u v hu hv ↦ hDownClosed u.val v.val hu hv)
+  let ιS : S → V := fun m ↦ ι m.val
   let Gaug := augmentedDigraph G ιS
   let Jaug : Matrix (Option V) (Option V) R := augmentedJacobian J (0 : R) b
   have hCompAug := isMatrixCompatible_augmentedJacobian G ι S J (0 : R) b hComp hb
@@ -410,8 +420,8 @@ theorem core_reduction_det_miso {R : Type*}
     { toFun := fun w ↦ match w with
         | ⟨none, hw⟩ => False.elim (hw (isDownstream_refl Gaug none))
         | ⟨some v, hw⟩ => ⟨v, fun hd ↦ hw ((isDownstream_augmentedDigraph_sub_iff G ι S v).mpr hd)⟩
-      invFun := fun v ↦ ⟨some v.1, fun hd ↦
-        v.2 ((isDownstream_augmentedDigraph_sub_iff G ι S v.1).mp hd)⟩
+      invFun := fun v ↦ ⟨some v.val, fun hd ↦
+        v.property ((isDownstream_augmentedDigraph_sub_iff G ι S v.val).mp hd)⟩
       left_inv := fun w ↦ by
         rcases w with ⟨_ | v, hw⟩
         · exact False.elim (hw (isDownstream_refl Gaug none))
@@ -422,8 +432,9 @@ theorem core_reduction_det_miso {R : Type*}
         | ⟨none, hw⟩ => False.elim (hw.2 hDownAug)
         | ⟨some v, hw⟩ => ⟨v, (isDownstream_augmentedDigraph_sub_iff G ι S v).mp hw.1,
             fun hu ↦ hw.2 ((isDownstream_augmentedDigraph_some_iff G ι S v o).mpr hu)⟩
-      invFun := fun v ↦ ⟨some v.1, (isDownstream_augmentedDigraph_sub_iff G ι S v.1).mpr v.2.1,
-        fun hu ↦ v.2.2 ((isDownstream_augmentedDigraph_some_iff G ι S v.1 o).mp hu)⟩
+      invFun := fun v ↦
+        ⟨some v.val, (isDownstream_augmentedDigraph_sub_iff G ι S v.val).mpr v.property.1,
+          fun hu ↦ v.property.2 ((isDownstream_augmentedDigraph_some_iff G ι S v.val o).mp hu)⟩
       left_inv := fun w ↦ by rcases w with ⟨_ | v, hw⟩; exacts [False.elim (hw.2 hDownAug), rfl]
       right_inv := fun _ ↦ rfl }
   have hDetAug1 :
@@ -443,17 +454,17 @@ theorem core_reduction_det_miso {R : Type*}
         hDownClosed
     let JnotA1 : Matrix {v : V // ¬ (v ∈ A₁)} {v : V // ¬ (v ∈ A₁)} R :=
       J.submatrix Subtype.val Subtype.val
-    let eC : Vc ≃ {x : {v : V // ¬ (v ∈ A₁)} // IsUpstream G o x.1} :=
-      { toFun := fun v ↦ ⟨⟨v.1, not_not.mpr v.2.1⟩, v.2.2⟩
-        invFun := fun x ↦ ⟨x.1.1, not_not.mp x.1.2, x.2⟩
+    let eC : Vc ≃ {x : {v : V // ¬ (v ∈ A₁)} // IsUpstream G o x.val} :=
+      { toFun := fun v ↦ ⟨⟨v.val, not_not.mpr v.property.1⟩, v.property.2⟩
+        invFun := fun x ↦ ⟨x.val.val, not_not.mp x.val.property, x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-    let e3 : A₃ ≃ {x : {v : V // ¬ (v ∈ A₁)} // ¬ IsUpstream G o x.1} :=
-      { toFun := fun v ↦ ⟨⟨v.1, not_not.mpr v.2.1⟩, v.2.2⟩
-        invFun := fun x ↦ ⟨x.1.1, not_not.mp x.1.2, x.2⟩
+    let e3 : A₃ ≃ {x : {v : V // ¬ (v ∈ A₁)} // ¬ IsUpstream G o x.val} :=
+      { toFun := fun v ↦ ⟨⟨v.val, not_not.mpr v.property.1⟩, v.property.2⟩
+        invFun := fun x ↦ ⟨x.val.val, not_not.mp x.val.property, x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have hA2 : JnotA1.det = JVc.det * JA₃.det :=
-      det_submatrix_two_blocks_equiv JnotA1 (fun x ↦ IsUpstream G o x.1) eC e3
-        (fun u v hu hv ↦ hUpClosed u.1 v.1 hu hv)
+      det_submatrix_two_blocks_equiv JnotA1 (fun x ↦ IsUpstream G o x.val) eC e3
+        (fun u v hu hv ↦ hUpClosed u.val v.val hu hv)
     rw [hA1, hA2, hJWA]; ring
   refine ⟨hJW13, hJ_eq, ε₀, hε₀, ?_⟩
   have hgen : (generalizedHomeostasisMatrix J b o).det =
@@ -600,7 +611,7 @@ theorem misoVectorDet_ne_zero_of_nonempty [Fintype V] [DecidableEq V]
   let bc : Vc → MvPolynomial (FormalMISOEntryVar G ι S) ℤ :=
     formalMISOInputSensitivity G ι S M ∘ Subtype.val
   let oc : Vc := ⟨o, mem_misoCoreVertexSet_output_of_nonempty hM⟩
-  let ιS : S M → V := fun m ↦ ι m.1
+  let ιS : S M → V := fun m ↦ ι m.val
   let Gaug := augmentedDigraph G ιS
   have hDownAug : IsDownstream Gaug none (some o) := by
     rw [isDownstream_augmentedDigraph_sub_iff]
@@ -653,14 +664,14 @@ theorem misoVectorDet_ne_zero_of_nonempty [Fintype V] [DecidableEq V]
     by_cases hco : c = oc
     · subst hco
       rw [generalizedHomeostasisMatrix_apply_same, generalizedHomeostasisMatrix_apply_same]
-      by_cases hr : r.1 ∈ ι '' S M
+      by_cases hr : r.val ∈ ι '' S M
       · simp [bc, formalMISOInputSensitivity_apply_pos G ι S M hr, φ, baugV]
       · simp only [bc, formalMISOInputSensitivity_apply_neg G ι S M hr, map_zero, neg_zero,
           Function.comp_apply, baugV]
-        have hnadj : ¬ ((some r.1 : Option V) = none ∨ Gaug.Adj none (some r.1)) := by
+        have hnadj : ¬ ((some r.val : Option V) = none ∨ Gaug.Adj none (some r.val)) := by
           rintro (h | h)
-          · exact Option.some_ne_none r.1 h
-          · obtain ⟨⟨m, hm⟩, hm_eq⟩ := (augmentedDigraph_adj_none_some G ιS r.1).mp h
+          · exact Option.some_ne_none r.val h
+          · obtain ⟨⟨m, hm⟩, hm_eq⟩ := (augmentedDigraph_adj_none_some G ιS r.val).mp h
             exact hr ⟨m, hm, hm_eq⟩
         rw [formalJacobian_apply_neg Gaug hnadj, neg_zero]
     · have hco' : c ≠ ⟨o, by
@@ -669,14 +680,15 @@ theorem misoVectorDet_ne_zero_of_nonempty [Fintype V] [DecidableEq V]
           exact ⟨h, isUpstream_refl G o⟩⟩ := fun h ↦ hco (Subtype.ext (congrArg Subtype.val h))
       rw [generalizedHomeostasisMatrix_apply_ne _ _ hco,
         generalizedHomeostasisMatrix_apply_ne _ _ hco']
-      by_cases hadj : r.1 = c.1 ∨ G.Adj c.1 r.1
+      by_cases hadj : r.val = c.val ∨ G.Adj c.val r.val
       · simp [Jc, formalMISOJacobian_apply_pos G ι S hadj, φ, JaugV]
       · simp only [Jc, formalMISOJacobian_apply_neg G ι S hadj, map_zero, Matrix.submatrix_apply,
           JaugV, Matrix.of_apply]
-        have hnadj : ¬ ((some r.1 : Option V) = some c.1 ∨ Gaug.Adj (some c.1) (some r.1)) := by
+        have hnadj :
+            ¬ ((some r.val : Option V) = some c.val ∨ Gaug.Adj (some c.val) (some r.val)) := by
           rintro (h | h)
           · exact hadj (Or.inl (Option.some.inj h))
-          · exact hadj (Or.inr ((augmentedDigraph_adj_some_some G ιS c.1 r.1).mp h))
+          · exact hadj (Or.inr ((augmentedDigraph_adj_some_some G ιS c.val r.val).mp h))
         exact (formalJacobian_apply_neg Gaug hnadj).symm
   intro h0
   have hev0 :
@@ -855,7 +867,7 @@ lemma misoEvalVal_def [Fintype V] [Fintype ParamIdx]
     (G : Digraph V) (ι : InIdx → V) (S : ParamIdx → Set InIdx)
     (F : EuclideanSpace ℝ V × EuclideanSpace ℝ ParamIdx → EuclideanSpace ℝ V)
     (X₀ : EuclideanSpace ℝ V) (I₀ : EuclideanSpace ℝ ParamIdx) (e : FormalEntryVar G) :
-    misoEvalVal G ι S F X₀ I₀ (Sum.inl e) = misoSpatialJacobian F X₀ I₀ e.1.1 e.1.2 := rfl
+    misoEvalVal G ι S F X₀ I₀ (Sum.inl e) = misoSpatialJacobian F X₀ I₀ e.val.1 e.val.2 := rfl
 
 /-- Evaluation of `Dynamics.misoEvalVal` on input sensitivity entries. -/
 @[simp, grind =] theorem misoEvalVal_inr [Fintype V] [Fintype ParamIdx]
@@ -863,7 +875,7 @@ lemma misoEvalVal_def [Fintype V] [Fintype ParamIdx]
     (F : EuclideanSpace ℝ V × EuclideanSpace ℝ ParamIdx → EuclideanSpace ℝ V)
     (X₀ : EuclideanSpace ℝ V) (I₀ : EuclideanSpace ℝ ParamIdx)
     (p : {p : ParamIdx × V // p.2 ∈ ι '' S p.1}) :
-    misoEvalVal G ι S F X₀ I₀ (Sum.inr p) = misoInputSensitivity F X₀ I₀ p.1.1 p.1.2 := rfl
+    misoEvalVal G ι S F X₀ I₀ (Sum.inr p) = misoInputSensitivity F X₀ I₀ p.val.1 p.val.2 := rfl
 
 /-- **Dynamical pleiotropic vs. coincidental homeostasis theorem**: at a linearly stable equilibrium
 `(X₀, I₀)` of an admissible MISO vector field `F` with `supp(∂_{I_M} F) ⊆ ι '' S M` and
@@ -928,18 +940,19 @@ theorem fderiv_output_eq_zero_iff_pleiotropic_or_coincidental
     by_cases hco : c = oc
     · subst hco
       rw [generalizedHomeostasisMatrix_apply_same, generalizedHomeostasisMatrix_apply_same]
-      by_cases hr : r.1 ∈ ι '' S M
+      by_cases hr : r.val ∈ ι '' S M
       · simp [formalMISOInputSensitivity_apply_pos G ι S M hr, b]
       · rw [Function.comp_apply, formalMISOInputSensitivity_apply_neg G ι S M hr, neg_zero,
           map_zero]
-        dsimp only [b]; rw [Function.comp_apply, hSupp M r.1 hr, neg_zero]
+        dsimp only [b]; rw [Function.comp_apply, hSupp M r.val hr, neg_zero]
     · rw [generalizedHomeostasisMatrix_apply_ne _ _ hco,
         generalizedHomeostasisMatrix_apply_ne _ _ hco]
-      by_cases hadj : r.1 = c.1 ∨ G.Adj c.1 r.1
+      by_cases hadj : r.val = c.val ∨ G.Adj c.val r.val
       · simp [formalMISOJacobian_apply_pos G ι S hadj, JVc, J]
       · push Not at hadj
         rw [Matrix.submatrix_apply, formalMISOJacobian_apply_neg G ι S (not_or.mpr hadj), map_zero]
-        dsimp only [JVc, J]; rw [Matrix.submatrix_apply, hAdm.2.2.1 r.1 c.1 hadj.1.symm hadj.2]
+        dsimp only [JVc, J]
+        rw [Matrix.submatrix_apply, hAdm.2.2.1 r.val c.val hadj.1.symm hadj.2]
   have heval_det :
       MvPolynomial.aeval (misoEvalVal G ι S F X₀ I₀) (misoVectorDet G ι S o M) =
         (generalizedHomeostasisMatrix JVc (b ∘ Subtype.val) oc).det := by
@@ -1158,7 +1171,7 @@ private lemma isLinearlyStableMatrix_fin4_block (J : Matrix (Fin 4) (Fin 4) ℝ)
   obtain ⟨v, hv_mem, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hμ
   rw [Module.End.mem_eigenspace_iff] at hv_mem
   have hrow : ∀ i : Fin 4, ∑ j : Fin 4, (J i j : ℂ) * v j = μ * v i := fun i ↦ by
-    simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct] using congrFun hv_mem i
+    simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using congrFun hv_mem i
   have h0eq : (μ + 1) * v 0 = 0 := by
     have hr := hrow 0
     rw [Fin.sum_univ_four, h0.1, h0.2.1, h0.2.2.1, h0.2.2.2] at hr

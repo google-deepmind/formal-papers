@@ -46,6 +46,11 @@ renewal squeeze theorem `ProbabilityTheory.tendsto_integral_div_cumulativeAoI`:
 - `ProbabilityTheory.tendsto_integral_timeAvg_mm1StationaryPathMeasure`,
   `ProbabilityTheory.tendsto_integral_timeAvg_mm1StationaryPathMeasure_norm`,
   `ProbabilityTheory.mm1AverageAoI_half_one`.
+
+## References
+
+* Jixiang Zhang, Yinfei Xu, *On Discrete Age of Information of Infinite Size Status Updating
+  System*, arXiv:2204.11532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

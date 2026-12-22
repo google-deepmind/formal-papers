@@ -6,6 +6,7 @@ import PaperLib.Analysis.Contour.HigherOrderPole
 import PaperLib.Analysis.Contour.SeriesSummation
 import Mathlib.Analysis.PSeries
 import Mathlib.Topology.Algebra.InfiniteSum.ConditionalInt
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 
@@ -45,6 +46,12 @@ corollary for integer-order Bessel functions of the first kind:
   derivative inequality `|deriv (Real.besselJ n) x| ≤ ⨆ y : ℝ, |Real.besselJ n y|`.
 * `Complex.bernstein_sin_sharpness_witness`, `Real.bernstein_sin_sharpness_witness`: sharpness
   witnesses showing equality at `0` for `sin`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -343,13 +350,6 @@ theorem rieszBoas_deriv_eq_tsum {f : ℂ → ℂ} (hf : Differentiable ℂ f)
         rintro z ⟨-, hzT⟩
         refine pow_ne_zero 2 (sub_ne_zero.mpr fun hz ↦ hzT ?_)
         exact Finset.mem_coe.mpr (hz ▸ Finset.mem_insert_self _ _)
-    have hF_mero (s : ℂ) : MeromorphicAt F s := by
-      have hsin_an : AnalyticAt ℂ (fun w : ℂ ↦ Complex.sin ((Real.pi : ℂ) * w)) s :=
-        Complex.analyticAt_sin.comp_of_eq (AnalyticAt.fun_mul analyticAt_const analyticAt_id) rfl
-      exact MeromorphicAt.fun_mul
-        (MeromorphicAt.fun_div analyticAt_const.meromorphicAt hsin_an.meromorphicAt)
-        (MeromorphicAt.fun_div (hg_an s).meromorphicAt
-          ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt)
     have hhalf_in : (1 / 2 : ℂ) ∈ Ioo (halfIntSquareLower N).re (halfIntSquareUpper N).re ×ℂ
         Ioo (halfIntSquareLower N).im (halfIntSquareUpper N).im := by
       have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
@@ -372,8 +372,9 @@ theorem rieszBoas_deriv_eq_tsum {f : ℂ → ℂ} (hf : Differentiable ℂ f)
         exact notMem_intCast_of_mem_frontier_halfIntSquare hfr n hn_eq.symm
     have hcrt := classicalResidueTheorem_nullHomologous (γ := halfIntSquareBoundary N)
       (isOpen_Ioo.reProdIm isOpen_Ioo) hF_diff
-      (fun s _ _ ↦ hF_mero s)
-      (by rw [halfIntSquareBoundary_def]; exact Complex.isPiecewiseC1On_rectBoundary _ _)
+      (by
+        rw [halfIntSquareBoundary_def]
+        exact (Complex.isPiecewiseC1On_rectBoundary _ _).absolutelyContinuousOnInterval)
       (fun t _ ↦ hQ_sub (by
         rw [halfIntSquareBoundary_def, halfIntSquare_def]
         exact Complex.rectBoundary_mem_rectangle t))
@@ -381,10 +382,11 @@ theorem rieszBoas_deriv_eq_tsum {f : ℂ → ℂ} (hf : Differentiable ℂ f)
       (by
         rw [halfIntSquareBoundary_def]
         exact isNullHomologous_rectBoundary (halfIntSquare_def N ▸ hQ_sub))
-    rw [hcrt, inv_mul_cancel_left₀ Complex.two_pi_I_ne_zero, hT_def,
+    rw [hcrt, smul_eq_mul, inv_mul_cancel_left₀ Complex.two_pi_I_ne_zero, hT_def,
       Finset.sum_insert hhalf_notin]
     congr 1
-    · rw [halfIntSquareBoundary_def, windingNumber_rectBoundary_eq_one hhalf_in, one_mul, hres_half]
+    · rw [halfIntSquareBoundary_def, windingNumber_rectBoundary_eq_one hhalf_in, one_smul,
+        hres_half]
     · rw [Finset.sum_image (fun a _ b _ hab ↦ Int.cast_injective hab)]
       refine Finset.sum_congr rfl fun n hn ↦ ?_
       have hin := Complex.mem_Ioo_reProdIm_of_mem_rectangle
@@ -395,7 +397,7 @@ theorem rieszBoas_deriv_eq_tsum {f : ℂ → ℂ} (hf : Differentiable ℂ f)
       have hq_an : AnalyticAt ℂ (fun w : ℂ ↦ g w / (w - 1 / 2) ^ 2) (n : ℂ) :=
         (hg_an (n : ℂ)).div ((analyticAt_id.sub analyticAt_const).pow 2)
           (pow_ne_zero 2 (sub_ne_zero.mpr (hhalf_ne_int n).symm))
-      rw [halfIntSquareBoundary_def, windingNumber_rectBoundary_eq_one hin, one_mul,
+      rw [halfIntSquareBoundary_def, windingNumber_rectBoundary_eq_one hin, one_smul,
         residue_pi_div_sin_pi_mul_mul_intCast n hq_an]
       ring
   -- Contour integral vanishes as N → ∞

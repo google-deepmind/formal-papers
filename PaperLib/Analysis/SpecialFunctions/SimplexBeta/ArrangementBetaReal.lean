@@ -41,6 +41,11 @@ real Stokes row-sum identity.
 * `Complex.regArrangementBetaEntry_ofReal_eq`, `Complex.arrangementPairProd_ofReal_eq`,
   `Real.sum_arrangementBetaEntry_eq_zero`: real-complex compatibility for $a_k > 1$ with unit ray
   branches, and the real Stokes row-sum identity.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,19 +74,19 @@ theorem arrangementMasterFn_apply {n : ℕ} (z a : Fin n → ℝ) (t : ℝ) :
 $a_r \int_{z_j}^{z_{j+1}} \Phi_{\mathbb{R}}(t) / (t - z_r)\,dt$. -/
 noncomputable def arrangementBetaEntry {n : ℕ} (z a : Fin n → ℝ) (j : Fin (n - 1))
     (r : Fin n) : ℝ :=
-  a r * ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+  a r * ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
     arrangementMasterFn z a t / (t - z r)
 
 theorem arrangementBetaEntry_def {n : ℕ} (z a : Fin n → ℝ) :
     arrangementBetaEntry z a = fun (j : Fin (n - 1)) (r : Fin n) ↦
-      a r * ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+      a r * ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
         arrangementMasterFn z a t / (t - z r) := by
   rfl
 
 theorem arrangementBetaEntry_apply {n : ℕ} (z a : Fin n → ℝ) (j : Fin (n - 1))
     (r : Fin n) :
     arrangementBetaEntry z a j r =
-      a r * ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+      a r * ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
         arrangementMasterFn z a t / (t - z r) := by
   rfl
 
@@ -321,8 +326,8 @@ private lemma intervalIntegrable_finset_sum_real {ι : Type*} (s : Finset ι) {f
 
 private lemma arrangementMasterFn_ofReal_eqOn {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (a : Fin n → ℝ) (j : Fin (n - 1)) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     ∀ t ∈ Ioo (z j₀) (z j₁),
       arrangementMasterFn z (fun k ↦ (a k : ℂ)) 1 1 t =
         (Real.arrangementMasterFn z a t : ℂ) := by
@@ -350,8 +355,8 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
     {a : Fin n → ℝ} (ha : ∀ k, 1 < a k) (j : Fin (n - 1)) (r : Fin n) :
     regArrangementBetaEntry z (fun k ↦ (a k : ℂ)) 1 1 j r =
       (Real.arrangementBetaEntry z a j r : ℂ) := by
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
   have hzab : z j₀ < z j₁ := hz (by simp [j₀, j₁, Fin.lt_def])
   have hΦ : ∀ t ∈ Ioo (z j₀) (z j₁),
       arrangementMasterFn z (fun k ↦ (a k : ℂ)) 1 1 t =
@@ -375,7 +380,7 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
     · rw [hΦ t ht]
       push_cast
       rfl
-  have hint_mul_div (c : ℝ) {k : Fin n} (hk₀ : k.1 ≠ j.1) (hk₁ : k.1 ≠ j.1 + 1) :
+  have hint_mul_div (c : ℝ) {k : Fin n} (hk₀ : k.val ≠ j.val) (hk₁ : k.val ≠ j.val + 1) :
       ∫ t in z j₀..z j₁, arrangementMasterFn z (fun m ↦ (a m : ℂ)) 1 1 t *
           ((t - c : ℝ) : ℂ) / ((t - z k : ℝ) : ℂ) =
         ((∫ t in z j₀..z j₁, Real.arrangementMasterFn z a t * (t - c) / (t - z k) : ℝ) : ℂ) := by
@@ -390,9 +395,9 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
         rcases lt_or_gt_of_ne (show k ≠ j₀ by simp [Fin.ext_iff, j₀, hk₀]) with hlt | hgt
         · linarith [hz hlt, ht.1]
         · have h1k : j₁ < k := Fin.lt_def.mpr <| by
-            have hgt' : j₀.1 < k.1 := Fin.lt_def.mp hgt
-            change j.1 + 1 < k.1
-            change j.1 < k.1 at hgt'
+            have hgt' : j₀.val < k.val := Fin.lt_def.mp hgt
+            change j.val + 1 < k.val
+            change j.val < k.val at hgt'
             omega
           linarith [hz h1k, ht.2]
       exact ((hcont_Φ.intervalIntegrable _ _).mul_continuousOn hcont_k).congr fun t _ ↦ by ring
@@ -402,7 +407,7 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
     · rw [hΦ t ht]
       push_cast
       ring
-  by_cases hr : r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1
+  by_cases hr : r.val ≠ j.val ∧ r.val ≠ j.val + 1
   · rw [regArrangementBetaEntry_of_ne z _ 1 1 j hr.1 hr.2, arrangementBetaEntry_apply,
       Real.arrangementBetaEntry_apply]
     change (a r : ℂ) * _ = _
@@ -479,7 +484,7 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
       have htc : t - z c ≠ 0 := by rcases hc with rfl | rfl <;> linarith [ht.1, ht.2]
       field_simp [htc]
     have hz_ne : z j₁ - z j₀ ≠ 0 := sub_ne_zero.mpr hzab.ne'
-    by_cases hr₁ : r.1 = j.1 + 1
+    by_cases hr₁ : r.val = j.val + 1
     · have hibp0 := hibp j₀ (Or.inl rfl)
       have hterm0 : ∫ t in z j₀..z j₁, Real.arrangementMasterFn z a t * (t - z j₀) / (t - z j₀) =
           ∫ t in z j₀..z j₁, Real.arrangementMasterFn z a t := hterm_self j₀ (Or.inl rfl)
@@ -521,8 +526,8 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
         rw [Complex.ofReal_sum]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
         rw [Finset.mem_erase, Finset.mem_erase] at hk
-        have hk₀ : k.1 ≠ j.1 := fun h ↦ hk.2.1 (Fin.ext h)
-        have hk₁ : k.1 ≠ j.1 + 1 := fun h ↦ hk.1 (Fin.ext h)
+        have hk₀ : k.val ≠ j.val := fun h ↦ hk.2.1 (Fin.ext h)
+        have hk₁ : k.val ≠ j.val + 1 := fun h ↦ hk.1 (Fin.ext h)
         rw [hint_mul_div (z j₀) hk₀ hk₁, Complex.ofReal_mul]
       rw [hsum_c]
       change -(((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) * _ = _
@@ -539,7 +544,7 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
       congr 1
       field_simp [hz_ne]
       rfl
-    · have hr₀ : r.1 = j.1 := by tauto
+    · have hr₀ : r.val = j.val := by tauto
       have hibp1 := hibp j₁ (Or.inr rfl)
       have hterm1 : ∫ t in z j₀..z j₁, Real.arrangementMasterFn z a t * (t - z j₁) / (t - z j₁) =
           ∫ t in z j₀..z j₁, Real.arrangementMasterFn z a t := hterm_self j₁ (Or.inr rfl)
@@ -581,8 +586,8 @@ theorem regArrangementBetaEntry_ofReal_eq {n : ℕ} {z : Fin n → ℝ} (hz : St
         rw [Complex.ofReal_sum]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
         rw [Finset.mem_erase, Finset.mem_erase] at hk
-        have hk₀ : k.1 ≠ j.1 := fun h ↦ hk.2.1 (Fin.ext h)
-        have hk₁ : k.1 ≠ j.1 + 1 := fun h ↦ hk.1 (Fin.ext h)
+        have hk₀ : k.val ≠ j.val := fun h ↦ hk.2.1 (Fin.ext h)
+        have hk₁ : k.val ≠ j.val + 1 := fun h ↦ hk.1 (Fin.ext h)
         rw [hint_mul_div (z j₁) hk₀ hk₁, Complex.ofReal_mul]
       rw [hsum_c]
       rw [show (((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *

@@ -69,6 +69,12 @@ Banach- and seminormed-space Clarke variational geometry and nonsmooth calculus:
   `PaperLib.VariationalAnalysis.exists_weights_clarkeSubdiff_max_linear_zero`,
   `PaperLib.VariationalAnalysis.not_exists_slater_sq_zero`,
   `PaperLib.VariationalAnalysis.not_dualClarkeNormalCone_inter_sq_le_zero_subset`.
+
+## References
+
+* Ta Quang Son, Nguyen Van Tuyen, Ching-Feng Wen, *Optimality conditions for approximate Pareto
+  solutions of a nonsmooth vector optimization problem with an infinite number of constraints*,
+  arXiv:1808.10100 (2018) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set VariationalAnalysis
@@ -169,7 +175,9 @@ theorem isClosed_preimage_toStrongDual_dualPolarCone (A : Set E) :
   have heq : (WeakDual.toStrongDual (𝕜 := ℝ) (E := E)) ⁻¹' dualPolarCone A =
       ⋂ x ∈ A, {η : WeakDual ℝ E | η x ≤ 0} := by
     ext η; simp [mem_dualPolarCone_iff, WeakDual.toStrongDual_apply]
-  rw [heq]; exact isClosed_biInter fun x _ ↦ isClosed_Iic.preimage (WeakDual.eval_continuous x)
+  rw [heq]
+  exact isClosed_biInter fun x _ ↦
+    isClosed_Iic.preimage (WeakDual.continuous_eval continuous_id x)
 
 /-- `dualPolarCone A` is norm-closed in `StrongDual ℝ E`. -/
 theorem isClosed_dualPolarCone (A : Set E) : IsClosed (dualPolarCone A) :=
@@ -649,8 +657,10 @@ theorem isClosed_preimage_toStrongDual_clarkeSubdiff (f : E → ℝ) (x : E) :
   have heq : (WeakDual.toStrongDual (𝕜 := ℝ) (E := E)) ⁻¹' clarkeSubdiff f x =
       ⋂ v : E, {ξ : WeakDual ℝ E | (ξ v : EReal) ≤ clarkeDirDeriv f x v} := by
     ext ξ; simp [mem_clarkeSubdiff_iff, WeakDual.toStrongDual_apply]
-  rw [heq]; exact isClosed_iInter fun v ↦
-    isClosed_le (continuous_coe_real_ereal.comp (WeakDual.eval_continuous v)) continuous_const
+  rw [heq]
+  exact isClosed_iInter fun v ↦
+    isClosed_le (continuous_coe_real_ereal.comp (WeakDual.continuous_eval continuous_id v))
+      continuous_const
 
 /-- Under `IsLocallyLipschitzWithAt K f x`, the weak-* image of `clarkeSubdiff f x` is compact
 in `WeakDual ℝ E`. -/
@@ -865,7 +875,7 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
   let Δ : Set (I₀ → ℝ) :=
     (Set.univ.pi fun _ : I₀ ↦ Set.Icc (0 : ℝ) 1) ∩ {w : I₀ → ℝ | ∑ i : I₀, w i = 1}
   let K_str : Set (StrongDual ℝ E) := {η | ∃ (w : I₀ → ℝ) (z : I₀ → StrongDual ℝ E),
-    w ∈ Δ ∧ (∀ i : I₀, z i ∈ clarkeSubdiff (φ i.1) x) ∧ η = ∑ i : I₀, w i • z i}
+    w ∈ Δ ∧ (∀ i : I₀, z i ∈ clarkeSubdiff (φ i.val) x) ∧ η = ∑ i : I₀, w i • z i}
   have hK_conv : Convex ℝ K_str := by
     rintro _ ⟨w₁, z₁, hw₁, hz₁, rfl⟩ _ ⟨w₂, z₂, hw₂, hz₂, rfl⟩ a b ha hb hab
     let w : I₀ → ℝ := fun i ↦ a * w₁ i + b * w₂ i
@@ -877,7 +887,7 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
          have h1 : ∑ i : I₀, w₁ i = 1 := hw₁.2
          have h2 : ∑ i : I₀, w₂ i = 1 := hw₂.2
          rw [h1, h2, mul_one, mul_one, hab]⟩
-    have hz_ex : ∀ i : I₀, ∃ zi ∈ clarkeSubdiff (φ i.1) x,
+    have hz_ex : ∀ i : I₀, ∃ zi ∈ clarkeSubdiff (φ i.val) x,
         w i • zi = (a * w₁ i) • z₁ i + (b * w₂ i) • z₂ i := fun i ↦ by
       rcases eq_or_lt_of_le (hw_mem.1 i trivial).1 with hwi0 | hwi_pos
       · have h1 : a * w₁ i = 0 := by
@@ -888,7 +898,7 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
           dsimp [w] at hwi0; linarith
         exact ⟨z₁ i, hz₁ i, by rw [← hwi0, zero_smul, h1, h2, zero_smul, zero_smul, add_zero]⟩
       · refine ⟨((a * w₁ i) / w i) • z₁ i + ((b * w₂ i) / w i) • z₂ i,
-          convex_clarkeSubdiff (φ i.1) x (hz₁ i) (hz₂ i)
+          convex_clarkeSubdiff (φ i.val) x (hz₁ i) (hz₂ i)
             (div_nonneg (mul_nonneg ha (hw₁.1 i trivial).1) hwi_pos.le)
             (div_nonneg (mul_nonneg hb (hw₂.1 i trivial).1) hwi_pos.le)
             (by dsimp [w] at *; rw [← add_div, div_self hwi_pos.ne']), ?_⟩
@@ -899,9 +909,10 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
     rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul, smul_smul, hz_eq i]
   have hK_closed : IsClosed ((WeakDual.toStrongDual (𝕜 := ℝ) (E := E)) ⁻¹' K_str) := by
-    let W : I₀ → Set (WeakDual ℝ E) := fun i ↦ StrongDual.toWeakDual '' clarkeSubdiff (φ i.1) x
+    let W : I₀ → Set (WeakDual ℝ E) := fun i ↦ StrongDual.toWeakDual '' clarkeSubdiff (φ i.val) x
     have hW_comp : ∀ i : I₀, IsCompact (W i) := fun i ↦
-      let ⟨_, hKi⟩ := hφ i.1 (Finset.mem_filter.1 i.2).1; isCompact_toWeakDual_clarkeSubdiff hKi
+      let ⟨_, hKi⟩ :=
+          hφ i.val (Finset.mem_filter.1 i.property).1; isCompact_toWeakDual_clarkeSubdiff hKi
     have hΔ_comp : IsCompact Δ := (isCompact_univ_pi fun _ ↦ isCompact_Icc).inter_right
       (isClosed_eq (continuous_finsetSum _ fun i _ ↦ continuous_apply i) continuous_const)
     let Φ : (I₀ → ℝ) × (I₀ → WeakDual ℝ E) → WeakDual ℝ E := fun p ↦ ∑ i : I₀, p.1 i • p.2 i
@@ -927,9 +938,10 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
     by_contra hnot; rw [← weakStarClosure_eq_self_of_isClosed hK_closed] at hnot
     obtain ⟨v, u, hlt, hu_lt⟩ := exists_weakStar_sep_of_notMem_weakStarClosure hK_conv hnot
     rw [weakStarClosure_eq_self_of_isClosed hK_closed] at hlt
-    choose zDef hzDef using fun j : I₀ ↦ (hφ j.1 (Finset.mem_filter.1 j.2).1).nonempty_clarkeSubdiff
-    have hi_lt : ∀ i : I₀, (clarkeDirDeriv (φ i.1) x v).toReal < u := fun i ↦ by
-      obtain ⟨_, hKi⟩ := hφ i.1 (Finset.mem_filter.1 i.2).1
+    choose zDef hzDef using fun j : I₀ ↦ (hφ j.val
+        (Finset.mem_filter.1 j.property).1).nonempty_clarkeSubdiff
+    have hi_lt : ∀ i : I₀, (clarkeDirDeriv (φ i.val) x v).toReal < u := fun i ↦ by
+      obtain ⟨_, hKi⟩ := hφ i.val (Finset.mem_filter.1 i.property).1
       obtain ⟨η, hη, heq⟩ := hKi.exists_mem_clarkeSubdiff_apply_eq v
       let w : I₀ → ℝ := fun j ↦ if j = i then 1 else 0
       let z : I₀ → StrongDual ℝ E := fun j ↦ if j = i then η else zDef j
@@ -959,7 +971,7 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
           fun i _ hi ↦ dite_eq_right (fun h ↦ absurd h hi)).symm
       _ = ∑ i : I₀, w₀ i := by
           rw [← Finset.sum_coe_sort I₀]
-          exact Finset.sum_congr rfl fun i _ ↦ by simp [w, i.2]
+          exact Finset.sum_congr rfl fun i _ ↦ by simp [w, i.property]
       _ = 1 := hw₀.2
   · dsimp [w]; split_ifs with hi
     · rw [(Finset.mem_filter.1 hi).2, sub_self, mul_zero]
@@ -968,7 +980,7 @@ theorem clarkeSubdiff_sup'_subset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
   · rw [hsum₀]
     calc ∑ i : I₀, w₀ i • z₀ i = ∑ i ∈ I₀, w i • z i := by
           rw [← Finset.sum_coe_sort I₀]
-          exact Finset.sum_congr rfl fun i _ ↦ by simp [w, z, i.2]
+          exact Finset.sum_congr rfl fun i _ ↦ by simp [w, z, i.property]
       _ = ∑ i ∈ s, w i • z i := Finset.sum_subset (Finset.filter_subset _ s)
           fun i _ hi ↦ by dsimp [w]; rw [dite_eq_right (fun h ↦ absurd h hi), zero_smul]
 
@@ -1218,8 +1230,9 @@ theorem dualClarkeNormalCone_inter_le_zero_subset {Ω : Set E} {G : E → ℝ} {
       let H : Set (WeakDual ℝ E) := {φ : WeakDual ℝ E | φ₀ dBar - 1 ≤ φ dBar}
       have hφ₀_UH : φ₀ ∈ closure ((WN + WC) ∩ H) := mem_closure_iff_nhds.2 fun V hV ↦ by
         obtain ⟨y, hyVU, hyW⟩ := mem_closure_iff_nhds.1 hφ₀ (V ∩ U)
-          (Filter.inter_mem hV ((isOpen_Ioi.preimage (WeakDual.eval_continuous dBar)).mem_nhds
-            (show φ₀ dBar - 1 < φ₀ dBar by linarith)))
+          (Filter.inter_mem hV
+            ((isOpen_Ioi.preimage (WeakDual.continuous_eval continuous_id dBar)).mem_nhds
+              (show φ₀ dBar - 1 < φ₀ dBar by linarith)))
         exact ⟨y, hyVU.1, hyW, show φ₀ dBar - 1 ≤ y dBar from le_of_lt hyVU.2⟩
       set δ : ℝ := -(clarkeDirDeriv G x dBar).toReal
       have hδ : 0 < δ := by
@@ -1233,7 +1246,7 @@ theorem dualClarkeNormalCone_inter_le_zero_subset {Ω : Set E} {G : E → ℝ} {
       have hWKR_cl : IsClosed ((WN + KR) ∩ H) :=
         (hWN_cl.add_right_of_isCompact ((isCompact_Icc.prod
           (isCompact_toWeakDual_clarkeSubdiff hKG)).image continuous_smul)).inter
-          (isClosed_Ici.preimage (WeakDual.eval_continuous dBar))
+          (isClosed_Ici.preimage (WeakDual.continuous_eval continuous_id dBar))
       have heq_inter : (WN + WC) ∩ H = (WN + KR) ∩ H := by
         refine Subset.antisymm (fun φ ⟨⟨ν, hν, ζ, hζ, hsum⟩, hH⟩ ↦ ⟨?_, hH⟩)
           (fun φ ⟨⟨ν, hν, ζ, hζ, hsum⟩, hH⟩ ↦ ⟨⟨ν, hν, ζ, ?_, hsum⟩, hH⟩)

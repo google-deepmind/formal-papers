@@ -49,6 +49,12 @@ All declarations live in namespace `SimpleGraph`:
   `isMetricBasis_barycentricSubdivision_completeBipartiteGraph_one_two`,
   `metricDim_barycentricSubdivision_completeBipartiteGraph_two_two`,
   `not_isMetricGenerator_barycentricSubdivision_completeBipartiteGraph_two_two_singleton`.
+
+## References
+
+* Vidya S, Prasanna Poojary, Bilal Ahmad Rather, Vadiraja Bhatta G R, *Metric Bases of
+  Barycentric and Matching Subdivisions of Zero-Divisor Graphs*, arXiv:2609.09896 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +73,7 @@ theorem bsBipartiteEdge_def (a b : ℕ) (i : Fin a) (j : Fin b) :
     bsBipartiteEdge a b i j = ⟨s(.inl i, .inr j), by simp⟩ := rfl
 
 @[simp, grind =] theorem bsBipartiteEdge_val (a b : ℕ) (i : Fin a) (j : Fin b) :
-    (bsBipartiteEdge a b i j).1 = s(.inl i, .inr j) := rfl
+    (bsBipartiteEdge a b i j).val = s(.inl i, .inr j) := rfl
 
 @[simp, grind =] theorem bsBipartiteEdge_inj {a b : ℕ} {i₁ i₂ : Fin a} {j₁ j₂ : Fin b} :
     bsBipartiteEdge a b i₁ j₁ = bsBipartiteEdge a b i₂ j₂ ↔ i₁ = i₂ ∧ j₁ = j₂ := by
@@ -76,14 +82,14 @@ theorem bsBipartiteEdge_def (a b : ℕ) (i : Fin a) (j : Fin b) :
   exacts [⟨Sum.inl.inj h1, Sum.inr.inj h2⟩, False.elim (Sum.inl_ne_inr h1)]
 
 @[grind =] theorem mem_bsBipartiteEdge_iff {a b : ℕ} {u : Fin a ⊕ Fin b}
-    {i : Fin a} {j : Fin b} : u ∈ (bsBipartiteEdge a b i j).1 ↔ u = .inl i ∨ u = .inr j := by
+    {i : Fin a} {j : Fin b} : u ∈ (bsBipartiteEdge a b i j).val ↔ u = .inl i ∨ u = .inr j := by
   simp [bsBipartiteEdge_val, Sym2.mem_iff]
 
 theorem inl_mem_bsBipartiteEdge_iff {a b : ℕ} {i' i : Fin a} {j : Fin b} :
-    (.inl i' : Fin a ⊕ Fin b) ∈ (bsBipartiteEdge a b i j).1 ↔ i' = i := by simp
+    (.inl i' : Fin a ⊕ Fin b) ∈ (bsBipartiteEdge a b i j).val ↔ i' = i := by simp
 
 theorem inr_mem_bsBipartiteEdge_iff {a b : ℕ} {j' : Fin b} {i : Fin a} {j : Fin b} :
-    (.inr j' : Fin a ⊕ Fin b) ∈ (bsBipartiteEdge a b i j).1 ↔ j' = j := by simp
+    (.inr j' : Fin a ⊕ Fin b) ∈ (bsBipartiteEdge a b i j).val ↔ j' = j := by simp
 
 /-- Equivalence between `Fin a × Fin b` and `(completeBipartiteGraph (Fin a) (Fin b)).edgeSet`. -/
 @[expose] def bsBipartiteEdgeEquiv (a b : ℕ) :
@@ -93,10 +99,10 @@ theorem inr_mem_bsBipartiteEdge_iff {a b : ℕ} {j' : Fin b} {i : Fin a} {j : Fi
     let fn : Fin a ⊕ Fin b → Fin a ⊕ Fin b → Option (Fin a × Fin b)
       | .inl i, .inr j => some (i, j) | .inr j, .inl i => some (i, j) | _, _ => none
     have hsymm : ∀ u v, fn u v = fn v u := by rintro (i | j) (i' | j') <;> rfl
-    have hsome : (e.1.lift ⟨fn, hsymm⟩).isSome := by
+    have hsome : (e.val.lift ⟨fn, hsymm⟩).isSome := by
       rcases e with ⟨s, hs⟩; induction s using Sym2.ind with | _ u v =>
         rw [mem_edgeSet] at hs; rcases u with i | j <;> rcases v with i' | j' <;> simp_all [fn]
-    (e.1.lift ⟨fn, hsymm⟩).get hsome
+    (e.val.lift ⟨fn, hsymm⟩).get hsome
   left_inv _ := rfl
   right_inv e := by
     rcases e with ⟨s, hs⟩; induction s using Sym2.ind with | _ u v =>
@@ -355,14 +361,14 @@ theorem connected_barycentricSubdivision_completeBipartiteGraph {a b : ℕ}
   connected_completeBipartiteGraph.barycentricSubdivision
 
 private lemma cb_edgeDist_inl {a b : ℕ} (i i' : Fin a) (j' : Fin b) :
-    (completeBipartiteGraph (Fin a) (Fin b)).edgeDist (.inl i) (bsBipartiteEdge a b i' j').1 =
+    (completeBipartiteGraph (Fin a) (Fin b)).edgeDist (.inl i) (bsBipartiteEdge a b i' j').val =
       if i = i' then 0 else 1 := by
   rw [bsBipartiteEdge_val, edgeDist_mk, dist_completeBipartiteGraph_inl_inr]
   by_cases hi : i = i'; · subst hi; simp
   · have : Nonempty (Fin b) := ⟨j'⟩; rw [dist_completeBipartiteGraph_inl_inl_of_ne hi]; simp [hi]
 
 private lemma cb_edgeDist_inr {a b : ℕ} (j : Fin b) (i' : Fin a) (j' : Fin b) :
-    (completeBipartiteGraph (Fin a) (Fin b)).edgeDist (.inr j) (bsBipartiteEdge a b i' j').1 =
+    (completeBipartiteGraph (Fin a) (Fin b)).edgeDist (.inr j) (bsBipartiteEdge a b i' j').val =
       if j = j' then 0 else 1 := by
   rw [bsBipartiteEdge_val, edgeDist_mk, dist_completeBipartiteGraph_inr_inl]
   by_cases hj : j = j'; · subst hj; simp
@@ -825,22 +831,22 @@ theorem sub_one_le_metricDim_barycentricSubdivision_completeBipartiteGraph {a b 
 
 private def barycentricBigWitness (a b : ℕ) :
     Finset ((Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) :=
-  (Finset.univ.filter fun j : Fin b ↦ j.1 < b - 1).image fun j ↦
-    if j.1 = 0 then .inl (.inr j)
-    else if h : (j.1 + 1) / 2 < a then .inr (bsBipartiteEdge a b ⟨(j.1 + 1) / 2, h⟩ j)
+  (Finset.univ.filter fun j : Fin b ↦ j.val < b - 1).image fun j ↦
+    if j.val = 0 then .inl (.inr j)
+    else if h : (j.val + 1) / 2 < a then .inr (bsBipartiteEdge a b ⟨(j.val + 1) / 2, h⟩ j)
     else .inl (.inr j)
 
 private lemma barycentricBigWitness_elem_mem (a b : ℕ) (j : Fin b) :
-    (if j.1 = 0 then
+    (if j.val = 0 then
       (.inl (.inr j) : (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet)
-     else if h : (j.1 + 1) / 2 < a then .inr (bsBipartiteEdge a b ⟨(j.1 + 1) / 2, h⟩ j)
+     else if h : (j.val + 1) / 2 < a then .inr (bsBipartiteEdge a b ⟨(j.val + 1) / 2, h⟩ j)
      else .inl (.inr j)) ∈
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.closedNeighborSet
         (.inl (.inr j)) := by
   split_ifs with h0 h
   · exact
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.self_mem_closedNeighborSet _
-  · exact mem_Np.mpr (Or.inr ⟨⟨(j.1 + 1) / 2, h⟩, rfl⟩)
+  · exact mem_Np.mpr (Or.inr ⟨⟨(j.val + 1) / 2, h⟩, rfl⟩)
   · exact
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.self_mem_closedNeighborSet _
 
@@ -848,7 +854,7 @@ private lemma card_barycentricBigWitness {a b : ℕ} (hb : 1 ≤ b) :
     (barycentricBigWitness a b).card = b - 1 := by
   rw [barycentricBigWitness, Finset.card_image_of_injective _
     (col_fn_inj _ (barycentricBigWitness_elem_mem a b))]
-  have hfilt : (Finset.univ.filter fun j : Fin b ↦ j.1 < b - 1) =
+  have hfilt : (Finset.univ.filter fun j : Fin b ↦ j.val < b - 1) =
       Finset.univ.erase ⟨b - 1, by omega⟩ := by
     ext j; have hj := j.isLt
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, ne_eq,
@@ -866,23 +872,23 @@ private lemma isMetricGenerator_barycentricBigWitness {a b : ℕ} (ha : 1 ≤ a)
         (barycentricBigWitness a b : Set _) :=
     Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨p₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp [p₀]; omega⟩, by simp [p₀]⟩)
-  have hcol : ∀ k : Fin b, k.1 < b - 1 → ∃ w ∈ (barycentricBigWitness a b : Set _),
+  have hcol : ∀ k : Fin b, k.val < b - 1 → ∃ w ∈ (barycentricBigWitness a b : Set _),
       w ∈ (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.closedNeighborSet
         (.inl (.inr k)) := fun k hk ↦
     ⟨_, Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩, rfl⟩),
       barycentricBigWitness_elem_mem a b k⟩
-  have hrow : ∀ m : Fin a, 1 ≤ m.1 →
+  have hrow : ∀ m : Fin a, 1 ≤ m.val →
       2 ≤ (barycentricRow a b m ∩ (barycentricBigWitness a b : Set _)).ncard := fun m hm1 ↦ by
-    let j₁ : Fin b := ⟨2 * m.1 - 1, by omega⟩; let j₂ : Fin b := ⟨2 * m.1, by omega⟩
-    have hmem_j : ∀ j : Fin b, j.1 < b - 1 → j.1 ≠ 0 → (j.1 + 1) / 2 = m.1 →
+    let j₁ : Fin b := ⟨2 * m.val - 1, by omega⟩; let j₂ : Fin b := ⟨2 * m.val, by omega⟩
+    have hmem_j : ∀ j : Fin b, j.val < b - 1 → j.val ≠ 0 → (j.val + 1) / 2 = m.val →
         (.inr (bsBipartiteEdge a b m j) :
             (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) ∈
           barycentricRow a b m ∩ (barycentricBigWitness a b : Set _) :=
         fun j hjlt hjnz hdiv ↦ by
       refine ⟨(inr_bsBipartiteEdge_mem_barycentricRow_iff a b m m j).mpr rfl, Finset.mem_coe.mpr
         (Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjlt⟩, ?_⟩)⟩
-      have hlt : (j.1 + 1) / 2 < a := hdiv.symm ▸ m.isLt
+      have hlt : (j.val + 1) / 2 < a := hdiv.symm ▸ m.isLt
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h hjnz]; split_ifs
       exact congrArg
         (fun k ↦ (Sum.inr (bsBipartiteEdge a b k j) :
@@ -899,7 +905,7 @@ private lemma isMetricGenerator_barycentricBigWitness {a b : ℕ} (ha : 1 ≤ a)
       have := congrArg Fin.val (bsBipartiteEdge_inj.mp (Sum.inr.inj h)).2
       dsimp [j₁, j₂] at this; omega
     simpa [Set.ncard_pair hne12] using Set.ncard_le_ncard hpair (Set.toFinite _)
-  have hdiff_uu : ∀ (a₁ a₂ : Fin a) (b₁ b₂ : Fin b), a₁ ≠ a₂ → 1 ≤ a₁.1 →
+  have hdiff_uu : ∀ (a₁ a₂ : Fin a) (b₁ b₂ : Fin b), a₁ ≠ a₂ → 1 ≤ a₁.val →
       (.inr (bsBipartiteEdge a b a₁ b₁) :
           (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) ∉
         (barycentricBigWitness a b : Set _) →
@@ -920,8 +926,8 @@ private lemma isMetricGenerator_barycentricBigWitness {a b : ℕ} (ha : 1 ≤ a)
       | hq m₁ => induction y using bsBipartiteVertex_elim with
         | hq m₂ =>
           have hmne : m₁ ≠ m₂ := fun h ↦ hxy (h ▸ rfl)
-          obtain ⟨m, hmm, hm1⟩ : ∃ m, (m = m₁ ∨ m = m₂) ∧ 1 ≤ m.1 :=
-            if h0 : m₁.1 = 0 then ⟨m₂, Or.inr rfl, Nat.pos_of_ne_zero fun h ↦
+          obtain ⟨m, hmm, hm1⟩ : ∃ m, (m = m₁ ∨ m = m₂) ∧ 1 ≤ m.val :=
+            if h0 : m₁.val = 0 then ⟨m₂, Or.inr rfl, Nat.pos_of_ne_zero fun h ↦
               hmne (Fin.ext (h0.trans h.symm))⟩ else ⟨m₁, Or.inl rfl, Nat.pos_of_ne_zero h0⟩
           obtain ⟨s, -, hsW⟩ := exists_two_in_row (hrow m hm1) p₀
           refine ⟨.inr (bsBipartiteEdge a b m s), hsW, ?_⟩
@@ -937,10 +943,10 @@ private lemma isMetricGenerator_barycentricBigWitness {a b : ℕ} (ha : 1 ≤ a)
           rw [d_pp ha (show p₀ ≠ j₁ from fun h ↦ hxW (h ▸ hp₀)), d_pq]; decide
         | hp j₂ =>
           have hjne : j₁ ≠ j₂ := fun h ↦ hxy (h ▸ rfl)
-          obtain ⟨k, hkj, hk_lt⟩ : ∃ k : Fin b, (k = j₁ ∨ k = j₂) ∧ k.1 < b - 1 :=
-            if h1 : j₁.1 < b - 1 then ⟨j₁, Or.inl rfl, h1⟩ else ⟨j₂, Or.inr rfl, by
+          obtain ⟨k, hkj, hk_lt⟩ : ∃ k : Fin b, (k = j₁ ∨ k = j₂) ∧ k.val < b - 1 :=
+            if h1 : j₁.val < b - 1 then ⟨j₁, Or.inl rfl, h1⟩ else ⟨j₂, Or.inr rfl, by
               have := j₁.isLt; have := j₂.isLt
-              have : j₁.1 ≠ j₂.1 := fun h ↦ hjne (Fin.ext h); omega⟩
+              have : j₁.val ≠ j₂.val := fun h ↦ hjne (Fin.ext h); omega⟩
           obtain ⟨w, hwW, hwN⟩ := hcol k hk_lt
           rcases mem_Np.mp hwN with rfl | ⟨r, rfl⟩
           · rcases hkj with rfl | rfl; exacts [False.elim (hxW hwW), False.elim (hyW hwW)]
@@ -958,10 +964,10 @@ private lemma isMetricGenerator_barycentricBigWitness {a b : ℕ} (ha : 1 ≤ a)
         | hu m₂ j₂ =>
           by_cases hm : m₁ = m₂
           · subst hm; have hjne : j₁ ≠ j₂ := fun h ↦ hxy (h ▸ rfl)
-            obtain ⟨k, hkj, hk_lt⟩ : ∃ k : Fin b, (k = j₁ ∨ k = j₂) ∧ k.1 < b - 1 :=
-              if h1 : j₁.1 < b - 1 then ⟨j₁, Or.inl rfl, h1⟩ else ⟨j₂, Or.inr rfl, by
+            obtain ⟨k, hkj, hk_lt⟩ : ∃ k : Fin b, (k = j₁ ∨ k = j₂) ∧ k.val < b - 1 :=
+              if h1 : j₁.val < b - 1 then ⟨j₁, Or.inl rfl, h1⟩ else ⟨j₂, Or.inr rfl, by
                 have := j₁.isLt; have := j₂.isLt
-                have : j₁.1 ≠ j₂.1 := fun h ↦ hjne (Fin.ext h); omega⟩
+                have : j₁.val ≠ j₂.val := fun h ↦ hjne (Fin.ext h); omega⟩
             obtain ⟨w, hwW, hwN⟩ := hcol k hk_lt
             rcases mem_Np.mp hwN with rfl | ⟨t, rfl⟩
             · refine ⟨.inl (.inr k), hwW, ?_⟩
@@ -969,7 +975,7 @@ private lemma isMetricGenerator_barycentricBigWitness {a b : ℕ} (ha : 1 ≤ a)
             · have htm : t ≠ m₁ := fun h ↦ by subst h; rcases hkj with rfl | rfl <;> contradiction
               refine ⟨.inr (bsBipartiteEdge a b t k), hwW, ?_⟩
               rw [d_uu, d_uu]; rcases hkj with rfl | rfl <;> simp [htm, hjne, hjne.symm]
-          · by_cases h0 : m₁.1 = 0
+          · by_cases h0 : m₁.val = 0
             · obtain ⟨w, hwW, hd⟩ := hdiff_uu m₂ m₁ j₂ j₁ (Ne.symm hm)
                 (Nat.pos_of_ne_zero fun h ↦ hm (Fin.ext (h0.trans h.symm))) hyW
               exact ⟨w, hwW, hd.symm⟩
@@ -1167,10 +1173,10 @@ private lemma two_mul_le_of_isMetricGenerator_card_sub_one {a b : ℕ} (ha : 1 �
         obtain ⟨kn, hpkn, hrn, hcn⟩ := row_le_one_witness hj₀ huniq hn
         have hk_ne : km ≠ kn := fun h ↦ by
           subst h; rcases not_and_or.mp hboth0 with hmne | hnne
-          · obtain ⟨_, hwR, hwW⟩ := Set.nonempty_iff_ne_empty.mpr hmne
+          · obtain ⟨_, hwR, hwW⟩ := Set.ne_empty_iff_nonempty.mp hmne
             obtain ⟨s, rfl⟩ := mem_barycentricRow_iff.mp hwR
             have hsk := hrm s hwW; subst hsk; exact hmn (hcn m hwW)
-          · obtain ⟨_, hwR, hwW⟩ := Set.nonempty_iff_ne_empty.mpr hnne
+          · obtain ⟨_, hwR, hwW⟩ := Set.ne_empty_iff_nonempty.mp hnne
             obtain ⟨s, rfl⟩ := mem_barycentricRow_iff.mp hwR
             have hsk := hrn s hwW; subst hsk; exact hmn (hcm n hwW).symm
         refine not_isMetricGenerator_of_exists_ne_dist_eq ha (by omega)
@@ -1247,17 +1253,17 @@ theorem le_metricDim_barycentricSubdivision_completeBipartiteGraph_of_lt_two_mul
 private def barycentricThrWitness (a b : ℕ) :
     Finset ((Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) :=
   Finset.univ.image fun j : Fin b ↦
-    if h : j.1 / 2 + 1 < a then .inr (bsBipartiteEdge a b ⟨j.1 / 2 + 1, h⟩ j) else .inl (.inr j)
+    if h : j.val / 2 + 1 < a then .inr (bsBipartiteEdge a b ⟨j.val / 2 + 1, h⟩ j) else .inl (.inr j)
 
 private lemma barycentricThrWitness_elem_mem (a b : ℕ) (j : Fin b) :
-    (if h : j.1 / 2 + 1 < a then
-      (.inr (bsBipartiteEdge a b ⟨j.1 / 2 + 1, h⟩ j) :
+    (if h : j.val / 2 + 1 < a then
+      (.inr (bsBipartiteEdge a b ⟨j.val / 2 + 1, h⟩ j) :
         (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet)
      else .inl (.inr j)) ∈
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.closedNeighborSet
         (.inl (.inr j)) := by
   split_ifs with h
-  · exact mem_Np.mpr (Or.inr ⟨⟨j.1 / 2 + 1, h⟩, rfl⟩)
+  · exact mem_Np.mpr (Or.inr ⟨⟨j.val / 2 + 1, h⟩, rfl⟩)
   · exact
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.self_mem_closedNeighborSet _
 
@@ -1272,14 +1278,14 @@ private lemma isMetricGenerator_barycentricThrWitness {a b : ℕ}
   have hconn := conn_BS (by omega : 1 ≤ a) (by omega : 1 ≤ b)
   rw [hconn.isMetricGenerator_iff_dist]
   have hmem : ∀ j : Fin b,
-      (.inr (bsBipartiteEdge a b ⟨j.1 / 2 + 1, by have := j.isLt; omega⟩ j) :
+      (.inr (bsBipartiteEdge a b ⟨j.val / 2 + 1, by have := j.isLt; omega⟩ j) :
           (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) ∈
         (barycentricThrWitness a b : Set _) := fun j ↦ Finset.mem_coe.mpr (Finset.mem_image.mpr
-      ⟨j, Finset.mem_univ j, by simp [show j.1 / 2 + 1 < a by have := j.isLt; omega]⟩)
-  have hrow : ∀ m : Fin a, 1 ≤ m.1 → 2 ≤ (barycentricRow a b m ∩
+      ⟨j, Finset.mem_univ j, by simp [show j.val / 2 + 1 < a by have := j.isLt; omega]⟩)
+  have hrow : ∀ m : Fin a, 1 ≤ m.val → 2 ≤ (barycentricRow a b m ∩
       (barycentricThrWitness a b : Set _)).ncard := fun m hm1 ↦ by
-    let j₁ : Fin b := ⟨2 * m.1 - 2, by have := m.isLt; omega⟩
-    let j₂ : Fin b := ⟨2 * m.1 - 1, by have := m.isLt; omega⟩
+    let j₁ : Fin b := ⟨2 * m.val - 2, by have := m.isLt; omega⟩
+    let j₂ : Fin b := ⟨2 * m.val - 1, by have := m.isLt; omega⟩
     have hm_pair : ({.inr (bsBipartiteEdge a b m j₁), .inr (bsBipartiteEdge a b m j₂)} : Set _) ⊆
         barycentricRow a b m ∩ (barycentricThrWitness a b : Set _) := fun z hz ↦ by
       rcases Set.mem_insert_iff.mp hz with rfl | hz2
@@ -1294,12 +1300,12 @@ private lemma isMetricGenerator_barycentricThrWitness {a b : ℕ}
       have := congrArg Fin.val (bsBipartiteEdge_inj.mp (Sum.inr.inj h)).2
       dsimp [j₁, j₂] at this; omega
     simpa [Set.ncard_pair hne12] using Set.ncard_le_ncard hm_pair (Set.toFinite _)
-  have hex_row : ∀ m : Fin a, 1 ≤ m.1 → ∀ j : Fin b, ∃ s : Fin b, s ≠ j ∧
+  have hex_row : ∀ m : Fin a, 1 ≤ m.val → ∀ j : Fin b, ∃ s : Fin b, s ≠ j ∧
       (.inr (bsBipartiteEdge a b m s) :
           (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) ∈
         (barycentricThrWitness a b : Set _) :=
     fun m hm j ↦ exists_two_in_row (hrow m hm) j
-  let j₀ : Fin b := ⟨0, by omega⟩; let i₀ : Fin a := ⟨j₀.1 / 2 + 1, by have := j₀.isLt; omega⟩
+  let j₀ : Fin b := ⟨0, by omega⟩; let i₀ : Fin a := ⟨j₀.val / 2 + 1, by have := j₀.isLt; omega⟩
   have hodd_even : ∀ (v : Fin a ⊕ Fin b) (i : Fin a) (j : Fin b),
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.dist
           (.inr (bsBipartiteEdge a b i₀ j₀)) (.inl v) ≠
@@ -1310,12 +1316,12 @@ private lemma isMetricGenerator_barycentricThrWitness {a b : ℕ}
       (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.dist w (.inl (.inl m)) ≠
         (completeBipartiteGraph (Fin a) (Fin b)).barycentricSubdivision.dist
           w (.inl (.inr j)) := fun m j ↦ by
-    let i : Fin a := ⟨j.1 / 2 + 1, by have := j.isLt; omega⟩
+    let i : Fin a := ⟨j.val / 2 + 1, by have := j.isLt; omega⟩
     by_cases him : i = m
     · subst him; obtain ⟨k, hkj, hkW⟩ := hex_row i (by dsimp [i]; omega) j
       refine ⟨.inr (bsBipartiteEdge a b i k), hkW, ?_⟩; rw [d_uq, d_up]; simp [hkj.symm]
     · refine ⟨.inr (bsBipartiteEdge a b i j), hmem j, ?_⟩; rw [d_uq, d_up]; simp [Ne.symm him]
-  have hdiff_uu : ∀ (a₁ a₂ : Fin a) (b₁ b₂ : Fin b), a₁ ≠ a₂ → 1 ≤ a₁.1 →
+  have hdiff_uu : ∀ (a₁ a₂ : Fin a) (b₁ b₂ : Fin b), a₁ ≠ a₂ → 1 ≤ a₁.val →
       (.inr (bsBipartiteEdge a b a₁ b₁) :
           (Fin a ⊕ Fin b) ⊕ (completeBipartiteGraph (Fin a) (Fin b)).edgeSet) ∉
         (barycentricThrWitness a b : Set _) →
@@ -1335,8 +1341,8 @@ private lemma isMetricGenerator_barycentricThrWitness {a b : ℕ}
       | hq m₁ => induction y using bsBipartiteVertex_elim with
         | hq m₂ =>
           have hmne : m₁ ≠ m₂ := fun h ↦ hxy (h ▸ rfl)
-          obtain ⟨m, hmm, hm1⟩ : ∃ m, (m = m₁ ∨ m = m₂) ∧ 1 ≤ m.1 :=
-            if h0 : m₁.1 = 0 then ⟨m₂, Or.inr rfl, Nat.pos_of_ne_zero fun h ↦
+          obtain ⟨m, hmm, hm1⟩ : ∃ m, (m = m₁ ∨ m = m₂) ∧ 1 ≤ m.val :=
+            if h0 : m₁.val = 0 then ⟨m₂, Or.inr rfl, Nat.pos_of_ne_zero fun h ↦
               hmne (Fin.ext (h0.trans h.symm))⟩ else ⟨m₁, Or.inl rfl, Nat.pos_of_ne_zero h0⟩
           obtain ⟨s, -, hsW⟩ := hex_row m hm1 j₀; refine ⟨.inr (bsBipartiteEdge a b m s), hsW, ?_⟩
           rw [d_uq, d_uq]; rcases hmm with rfl | rfl <;> simp [hmne, hmne.symm]
@@ -1345,7 +1351,7 @@ private lemma isMetricGenerator_barycentricThrWitness {a b : ℕ}
       | hp j₁ => induction y using bsBipartiteVertex_elim with
         | hq m => obtain ⟨w, hwW, hd⟩ := hsep_lr m j₁; exact ⟨w, hwW, hd.symm⟩
         | hp j₂ =>
-          refine ⟨.inr (bsBipartiteEdge a b ⟨j₁.1 / 2 + 1, by have := j₁.isLt; omega⟩ j₁),
+          refine ⟨.inr (bsBipartiteEdge a b ⟨j₁.val / 2 + 1, by have := j₁.isLt; omega⟩ j₁),
             hmem j₁, ?_⟩; rw [d_up, d_up]; simp [show j₁ ≠ j₂ from fun h ↦ hxy (h ▸ rfl), eq_comm]
         | hu m j => exact ⟨_, hmem j₀, hodd_even (.inr j₁) m j⟩
       | hu m₁ j₁ => induction y using bsBipartiteVertex_elim with
@@ -1354,12 +1360,12 @@ private lemma isMetricGenerator_barycentricThrWitness {a b : ℕ}
         | hu m₂ j₂ =>
           by_cases hm : m₁ = m₂
           · subst hm
-            have hne_i : (⟨j₁.1 / 2 + 1, by have := j₁.isLt; omega⟩ : Fin a) ≠ m₁ := fun h ↦
+            have hne_i : (⟨j₁.val / 2 + 1, by have := j₁.isLt; omega⟩ : Fin a) ≠ m₁ := fun h ↦
               hxW (by convert hmem j₁ using 2; exact congrArg (bsBipartiteEdge a b · j₁) h.symm)
-            refine ⟨.inr (bsBipartiteEdge a b ⟨j₁.1 / 2 + 1, by have := j₁.isLt; omega⟩ j₁),
+            refine ⟨.inr (bsBipartiteEdge a b ⟨j₁.val / 2 + 1, by have := j₁.isLt; omega⟩ j₁),
               hmem j₁, ?_⟩
             rw [d_uu, d_uu]; simp [hne_i, show j₁ ≠ j₂ from fun h ↦ hxy (h ▸ rfl)]
-          · by_cases h0 : m₁.1 = 0
+          · by_cases h0 : m₁.val = 0
             · obtain ⟨w, hwW, hd⟩ := hdiff_uu m₂ m₁ j₂ j₁ (Ne.symm hm)
                 (Nat.pos_of_ne_zero fun h ↦ hm (Fin.ext (h0.trans h.symm))) hyW
               exact ⟨w, hwW, hd.symm⟩

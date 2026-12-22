@@ -59,6 +59,8 @@ equilibrium on the unit Euclidean ball and hypothesis-sharpness counterexamples.
   Springer, 2001, DOI `10.1007/978-3-642-61798-0`.
 * J. Prüss and G. Simonett, *Moving Interfaces and Quasilinear Parabolic Evolution Equations*,
   Birkhäuser, 2016, DOI `10.1007/978-3-319-27698-4`.
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

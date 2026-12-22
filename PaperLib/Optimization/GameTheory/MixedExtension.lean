@@ -58,6 +58,12 @@ arbitrary measurable action spaces `X : ι → Type*` with finite player index t
   `GameTheory.isMixedNashEquilibriumOn_intervalCenterPayoff`,
   `GameTheory.not_isMixedEpsNashEquilibriumOn_intervalCenterPayoff_zero`: non-vacuity and `2 * δ`
   sharpness witnesses on `[0, 1]^2`.
+
+## References
+
+* Aloïs Duguet, Margarida Carvalho, Gabriele Dragotto, Sandra Ulrich Ngueveu, *Computing
+  Approximate Nash Equilibria for Integer Programming Games*, arXiv:2402.04250 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +229,7 @@ private lemma measurePreserving_splitUpdateEquiv [DecidableEq ι]
     have hμeq : (fun j : {j : ι // ¬ (j = i)} ↦ μ j) =
         (fun j : {j : ι // j ≠ i} ↦ (σ j : Measure (X j))) := by
       ext1 j
-      simp [μ, j.2]
+      simp [μ, j.property]
     rw [hμeq]
     exact MeasurePreserving.id _
   change MeasurePreserving (splitUpdateEquiv X i) (Measure.pi μ) _

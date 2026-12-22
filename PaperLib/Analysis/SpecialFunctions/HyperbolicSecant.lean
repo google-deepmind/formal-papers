@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -40,8 +42,8 @@ and off-real period integrals over `[-π, π]`.
   `Complex.sech_I_mul_sub_I_mul_pi_div_two`, `Complex.sinh_half_pow_four_mul_csch_pow_three`:
   Pythagorean, imaginary-shift, and half-angle identities.
 * `Real.hasDerivAt_sech`, `Real.deriv_sech`, `Real.contDiff_sech`, `Real.tendsto_sech_atTop`,
-  `Real.tendsto_sech_atBot`, `Complex.hasDerivAt_sech`, `Complex.hasDerivAt_tanh`,
-  `Complex.hasDerivAt_csc`, `Complex.hasDerivAt_cot`: calculus and asymptotic decay.
+  `Real.tendsto_sech_atBot`, `Complex.hasDerivAt_sech`,
+  `Complex.hasDerivAt_csc`: calculus and asymptotic decay.
 * `Real.deriv_deriv_sech`, `Complex.deriv_deriv_sech`, `Real.deriv_deriv_sech_mul_tanh`,
   `Complex.deriv_deriv_sech_mul_tanh`, `Real.deriv_three_sech_sq`,
   `Real.deriv_three_two_mul_sech_sq`, `Complex.deriv_deriv_csc`,
@@ -54,6 +56,11 @@ and off-real period integrals over `[-π, π]`.
   `Complex.integral_sech_pow_four_mul_tanh_pow_four`: shifted-line improper integrals over `ℝ`.
 * `Complex.intervalIntegrable_csc_pow_mul_cot_pow`, `Complex.integral_csc_pow_mul_cot`,
   `Complex.integral_csc_pow_two_mul`: off-real period integrals over `[-π, π]`.
+
+## References
+
+* Julia Cen, Francisco Correa, Andreas Fring, Takanobu Taira, *Stability in integrable nonlocal
+  nonlinear equations*, arXiv:2112.12206 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -527,20 +534,6 @@ theorem hasDerivAt_sech {z : ℂ} (hz : cosh z ≠ 0) :
   rw [sech_def, tanh_eq_sinh_div_cosh]
   field_simp [hz]
 
-/-- Complex derivative of `Complex.tanh` where `cosh z ≠ 0`. -/
-theorem hasDerivAt_tanh {z : ℂ} (hz : cosh z ≠ 0) :
-    HasDerivAt tanh (sech z ^ 2) z := by
-  have h : HasDerivAt (fun w ↦ sinh w / cosh w)
-      ((cosh z * cosh z - sinh z * sinh z) / cosh z ^ 2) z :=
-    (hasDerivAt_sinh z).div (hasDerivAt_cosh z) hz
-  rw [← funext tanh_eq_sinh_div_cosh] at h
-  convert h using 1
-  rw [sech_def, inv_pow]
-  have hsq : cosh z * cosh z - sinh z * sinh z = 1 := by
-    have := cosh_sq_sub_sinh_sq z
-    linear_combination this
-  rw [hsq, one_div]
-
 /-- Complex derivative of `Complex.csc` where `sin z ≠ 0`. -/
 theorem hasDerivAt_csc {z : ℂ} (hz : sin z ≠ 0) :
     HasDerivAt csc (-csc z * cot z) z := by
@@ -551,20 +544,6 @@ theorem hasDerivAt_csc {z : ℂ} (hz : sin z ≠ 0) :
   rw [csc_def, cot_eq_cos_div_sin]
   field_simp [hz]
 
-/-- Complex derivative of `Complex.cot` where `sin z ≠ 0`. -/
-theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) :
-    HasDerivAt cot (-csc z ^ 2) z := by
-  have h : HasDerivAt (fun w ↦ cos w / sin w)
-      ((-sin z * sin z - cos z * cos z) / sin z ^ 2) z :=
-    (hasDerivAt_cos z).div (hasDerivAt_sin z) hz
-  rw [← funext cot_eq_cos_div_sin] at h
-  convert h using 1
-  rw [csc_def, inv_pow]
-  have hsq : -sin z * sin z - cos z * cos z = -1 := by
-    have := sin_sq_add_cos_sq z
-    linear_combination -this
-  rw [hsq, neg_div, one_div]
-
 /-- Complex second derivative of `Complex.sech` on `{w | cosh w ≠ 0}`:
 `sech'' z = sech z - 2 * sech z ^ 3`. -/
 theorem deriv_deriv_sech {z : ℂ} (hz : cosh z ≠ 0) :
@@ -572,9 +551,11 @@ theorem deriv_deriv_sech {z : ℂ} (hz : cosh z ≠ 0) :
   have hopen : IsOpen {w : ℂ | cosh w ≠ 0} := isOpen_ne.preimage continuous_cosh
   have heq : EqOn (deriv sech) (fun w ↦ -sech w * tanh w) {w : ℂ | cosh w ≠ 0} :=
     fun w hw ↦ (hasDerivAt_sech hw).deriv
+  have htanh : HasDerivAt tanh (sech z ^ 2) z :=
+    (hasDerivAt_tanh z hz).congr_deriv (by rw [sech_def, inv_pow, one_div])
   have hd : HasDerivAt (fun w ↦ -sech w * tanh w)
       (-(-sech z * tanh z) * tanh z + -sech z * sech z ^ 2) z :=
-    (hasDerivAt_sech hz).neg.mul (hasDerivAt_tanh hz)
+    (hasDerivAt_sech hz).neg.mul htanh
   rw [(hd.congr_of_eventuallyEq (heq.eventuallyEq_of_mem (hopen.mem_nhds hz))).deriv]
   have hsq : tanh z ^ 2 = 1 - sech z ^ 2 := by
     linear_combination -one_sub_tanh_sq_eq_sech_sq hz
@@ -613,9 +594,11 @@ theorem deriv_deriv_csc {z : ℂ} (hz : sin z ≠ 0) :
   have hopen : IsOpen {w : ℂ | sin w ≠ 0} := isOpen_ne.preimage continuous_sin
   have heq : EqOn (deriv csc) (fun w ↦ -csc w * cot w) {w : ℂ | sin w ≠ 0} :=
     fun w hw ↦ (hasDerivAt_csc hw).deriv
+  have hcot : HasDerivAt cot (-csc z ^ 2) z :=
+    (hasDerivAt_cot hz).congr_deriv (by rw [csc_def, inv_pow, neg_div, one_div])
   have hd : HasDerivAt (fun w ↦ -csc w * cot w)
       (-(-csc z * cot z) * cot z + -csc z * (-csc z ^ 2)) z :=
-    (hasDerivAt_csc hz).neg.mul (hasDerivAt_cot hz)
+    (hasDerivAt_csc hz).neg.mul hcot
   rw [(hd.congr_of_eventuallyEq (heq.eventuallyEq_of_mem (hopen.mem_nhds hz))).deriv]
   have hsq : cot z ^ 2 = csc z ^ 2 - 1 := by
     linear_combination cot_sq_add_one hz
@@ -667,7 +650,7 @@ private lemma continuous_tanh_line {a : ℝ} {b : ℂ} (hb : Real.cos b.im ≠ 0
   have hne : cosh (a * x + b) ≠ 0 :=
     cosh_ne_zero_of_cos_im_ne_zero (by simpa using hb)
   have haff : ContinuousAt (fun t : ℝ ↦ (a : ℂ) * t + b) x := by fun_prop
-  exact (hasDerivAt_tanh hne).continuousAt.comp (f := fun t : ℝ ↦ (a : ℂ) * t + b) haff
+  exact (hasDerivAt_tanh _ hne).continuousAt.comp (f := fun t : ℝ ↦ (a : ℂ) * t + b) haff
 
 /-- Uniform exponential decay bound
 `‖Complex.sech (u + v * I)‖ ≤ (4 / |Real.cos v|) * Real.exp (-|u|)` when `Real.cos v ≠ 0`. -/
@@ -1030,9 +1013,9 @@ private lemma hasDerivAt_tanh_line {a : ℝ} (b : ℂ) (hb : Real.cos b.im ≠ 0
   have hne : cosh (a * x + b) ≠ 0 := cosh_ne_zero_of_cos_im_ne_zero (by simpa using hb)
   have hlin : HasDerivAt (fun t : ℝ ↦ (a : ℂ) * t + b) a x := by
     simpa using ((hasDerivAt_id x).ofReal_comp.const_mul (a : ℂ)).add_const b
-  have hd := ((hasDerivAt_tanh hne).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt x hlin
+  have hd := ((hasDerivAt_tanh _ hne).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt x hlin
   refine hd.congr_deriv ?_
-  simp
+  simp [sech_def, inv_pow, one_div]
 
 private lemma hasDerivAt_sech_line {a : ℝ} (b : ℂ) (hb : Real.cos b.im ≠ 0) (x : ℝ) :
     HasDerivAt (fun t : ℝ ↦ sech (a * t + b)) (-a * sech (a * x + b) * tanh (a * x + b)) x := by
@@ -1357,7 +1340,7 @@ private lemma hasDerivAt_cot_line {b : ℂ} (hb : b.im ≠ 0) (x : ℝ) :
     simpa using (hasDerivAt_id x).ofReal_comp.add_const b
   have hd := ((hasDerivAt_cot hne).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt x hlin
   refine hd.congr_deriv ?_
-  simp
+  simp [csc_def, inv_pow, neg_div, one_div]
 
 /-- Vanishing of the period integral `∫ x in (-π)..π, csc (x + b) ^ (2 * n) * cot (x + b) = 0`
 for `b.im ≠ 0` and `n ≥ 1`. -/

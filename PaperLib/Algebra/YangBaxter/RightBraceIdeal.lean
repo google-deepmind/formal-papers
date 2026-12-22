@@ -52,6 +52,12 @@ proved under standard Lean axioms.
   `YangBaxter.RightBrace.isSimple_trivialRightBrace_zmod2`,
   `YangBaxter.RightBrace.zmod4Op_socle_ne_bot_and_ne_top`,
   `YangBaxter.RightBrace.zmod4Op_module_act_ne_zero`: concrete witnesses.
+
+## References
+
+* Pravin Bhandari, Miguel Córdoba, Jamie Henderson, Scott Warrander, *On the extraordinary
+  construction of cycle sets by Wolfgang Rump*, arXiv:2106.05149 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -351,13 +357,13 @@ instance instRightBraceQuotient (I : Subgroup A) [IsRightIdeal I] [hN : I.Normal
     rw [addLeftRel_iff_mul_inv_mem I] at hab ⊢
     have heq : a⁻¹ * b⁻¹⁻¹ = a⁻¹ * (a * b⁻¹)⁻¹ * a⁻¹⁻¹ := by group
     rw [heq]; exact hN.conj_mem _ (I.inv_mem hab) a⁻¹
-  mul_assoc x y z := Quotient.inductionOn₃' x y z fun a b c ↦
+  mul_assoc x y z := Quotient.inductionOn₃ x y z fun a b c ↦
     congr_arg QuotientAddGroup.mk (mul_assoc a b c)
-  one_mul x := Quotient.inductionOn' x fun a ↦ congr_arg QuotientAddGroup.mk (one_mul a)
-  mul_one x := Quotient.inductionOn' x fun a ↦ congr_arg QuotientAddGroup.mk (mul_one a)
-  inv_mul_cancel x := Quotient.inductionOn' x fun a ↦
+  one_mul x := Quotient.inductionOn x fun a ↦ congr_arg QuotientAddGroup.mk (one_mul a)
+  mul_one x := Quotient.inductionOn x fun a ↦ congr_arg QuotientAddGroup.mk (mul_one a)
+  inv_mul_cancel x := Quotient.inductionOn x fun a ↦
     congr_arg QuotientAddGroup.mk (inv_mul_cancel a)
-  add_mul_add_self x y z := Quotient.inductionOn₃' x y z fun a b c ↦
+  add_mul_add_self x y z := Quotient.inductionOn₃ x y z fun a b c ↦
     congr_arg QuotientAddGroup.mk (add_mul_add_self a b c)
 
 /-- Canonical surjective right brace homomorphism $A \to A / I_{\mathrm{add}}$. -/
@@ -558,14 +564,14 @@ instance instModuleSelf {A : Type*} [RightBrace A] : Module A A where
 via `RightBrace.ringMul`. -/
 instance IsRightIdeal.instModule {A : Type*} [RightBrace A] (I : Subgroup A) [IsRightIdeal I] :
     Module A (IsRightIdeal.toAddSubgroup I) where
-  act x a := ⟨ringMul x.1 a, IsRightIdeal.ringMul_mem x.2 a⟩
-  add_act x y a := Subtype.ext (ringMul_add_left x.1 y.1 a)
-  act_mul x a b := Subtype.ext (Module.act_mul (A := A) (M := A) x.1 a b)
-  act_zero x := Subtype.ext (Module.act_zero (A := A) (M := A) x.1)
+  act x a := ⟨ringMul x.val a, IsRightIdeal.ringMul_mem x.property a⟩
+  add_act x y a := Subtype.ext (ringMul_add_left x.val y.val a)
+  act_mul x a b := Subtype.ext (Module.act_mul (A := A) (M := A) x.val a b)
+  act_zero x := Subtype.ext (Module.act_zero (A := A) (M := A) x.val)
 
 @[simp, grind =] theorem IsRightIdeal.coe_module_act {A : Type*} [RightBrace A]
     (I : Subgroup A) [IsRightIdeal I] (x : IsRightIdeal.toAddSubgroup I) (a : A) :
-    (Module.act x a : A) = ringMul x.1 a := rfl
+    (Module.act x a : A) = ringMul x.val a := rfl
 
 end RightBrace
 

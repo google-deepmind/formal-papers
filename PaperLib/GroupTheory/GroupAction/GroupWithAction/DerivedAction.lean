@@ -981,7 +981,7 @@ def pullback (f : GroupWithActionHom B' B) (S : SplitExtension B A) : SplitExten
         map_act' := fun _ _ ↦ Subtype.ext
           (Prod.ext (by dsimp; rw [map_groupWithAction_act, map_groupWithAction_act]) rfl) }
     proj_comp_inl := by ext; rfl
-    inl_injective := fun _ _ h ↦ S.inl_injective (congrArg (fun z ↦ z.1.1) h)
+    inl_injective := fun _ _ h ↦ S.inl_injective (congrArg (fun z ↦ z.val.1) h)
     exact_ker := fun ⟨⟨e, b'⟩, hp⟩ hb' ↦ by
       have hb0 : b' = 0 := hb'
       have he0 : S.proj e = 0 := by have hpe : S.proj e = f b' := hp; rw [hpe, hb0, map_zero]

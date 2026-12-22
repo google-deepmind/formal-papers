@@ -15,6 +15,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Meixner Polynomials
@@ -46,6 +47,12 @@ and both the exponential and ordinary complex analytic generating functions.
 * `Polynomial.hasSum_meixner_exp_gf`, `Polynomial.hasSum_meixner_ordinary_gf`.
 * `Polynomial.meixner_witness_one`, `Polynomial.meixner_witness_two`,
   `Polynomial.meixner_recurrence_witness`: concrete non-vacuity witnesses over `ℚ`.
+
+## References
+
+* Khalid Ahbli, *Closed-form expressions, generating function and Mehler-Heine type formula for
+  the associated Meixner polynomials and some applications*, arXiv:2103.08367 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,9 +291,9 @@ theorem eval_meixner_eq_pfaff (β : K) {c : K} (hc : c ≠ 0) (x : K) (n : ℕ) 
       ∑ k ∈ range (j + 1), (j.choose k : K) * (-1 : K) ^ k *
         (ascPochhammer K k).eval (-x) * (ascPochhammer K (j - k)).eval (β + k) := by
     intro j
-    have h := sum_choose_neg_one_pow_ascPochhammer (R := K) (β + x) β j
-    rw [show β - (β + x) = -x by ring] at h
-    exact h.symm
+    have h := (TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer (R := K) j (-x) β).symm
+    rw [sub_neg_eq_add] at h
+    exact h.trans (sum_congr rfl fun k _ ↦ by ring)
   have hstep1 :
       ∑ j ∈ range (n + 1),
         (n.choose j : K) * (c - 1) ^ j * (ascPochhammer K j).eval (β + x) *
@@ -1176,7 +1183,7 @@ private lemma hasSum_meixner_ordinary_gf_small (β : ℂ) {c : ℂ} (hc : c ≠ 
   have hF_col : ∀ k : ℕ, Summable (fun m : ℕ ↦ F (k, m)) := fun k ↦
     hF_sum.comp_injective (Prod.mk_right_injective k)
   let e : (Σ n : ℕ, Fin (n + 1)) ≃ ℕ × ℕ :=
-    { toFun := fun s ↦ (s.2.1, s.1 - s.2.1)
+    { toFun := fun s ↦ (s.2.val, s.1 - s.2.val)
       invFun := fun p ↦ ⟨p.1 + p.2, ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 p.2)⟩⟩
       left_inv := fun ⟨n, ⟨k, hk⟩⟩ ↦ by
         have hn : k + (n - k) = n := Nat.add_sub_of_le (Nat.lt_succ_iff.mp hk)
@@ -1276,7 +1283,7 @@ theorem hasSum_meixner_ordinary_gf (β : ℂ) {c : ℂ} (hc : c ≠ 0) (x t : �
     have hr_lt : (r : ℝ) < min 1 ‖c‖ := by rw [hr_val]; linarith
     have hw_lt_r : ‖w‖ < (r : ℝ) := by rw [hr_val]; linarith
     have hsum_r : Summable (fun n : ℕ ↦ ‖p n‖ * (r : ℝ) ^ n) := by
-      refine (summable_meixner_div_ascPochhammer_mul_rpow β hc x hβ r.2
+      refine (summable_meixner_div_ascPochhammer_mul_rpow β hc x hβ r.val_nonneg
         (lt_of_lt_of_le hr_lt (min_le_left _ _))
         (lt_of_lt_of_le hr_lt (min_le_right _ _))).congr fun n ↦ ?_
       rw [FormalMultilinearSeries.ofScalars_norm]

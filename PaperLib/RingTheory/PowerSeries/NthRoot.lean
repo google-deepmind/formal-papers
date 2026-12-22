@@ -38,6 +38,11 @@ ring `R` whenever `D ^ k = f`, `E ^ k = f`, `constantCoeff D = constantCoeff E`,
   `PowerSeries.rescale_posNthRoot`, `PowerSeries.expand_posNthRoot`,
   `PowerSeries.posNthRoot_two_eq_posSqrt`: algebraic, functorial, and square-root compatibility
   identities.
+
+## References
+
+* Shakuan Frankson, *Finding an Isomorphism between the Riordan Group and a Subgroup of the
+  Double Riordan Group*, arXiv:2410.10709 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,10 +90,10 @@ noncomputable def posNthRootCoeff (k : ℕ) [NeZero k] [Invertible (k : R)] (f :
     ⅟(k : R) * (coeff (n + 1) f -
       coeff (n + 1)
         ((∑ i ∈ (Finset.range (n + 1)).attach,
-          C (posNthRootCoeff k f i.1) * X ^ i.1) ^ k))
+          C (posNthRootCoeff k f i.val) * X ^ i.val) ^ k))
 termination_by n => n
 decreasing_by
-  exact Finset.mem_range.mp i.2
+  exact Finset.mem_range.mp i.property
 
 /-- The degree-`0` coefficient of `PowerSeries.posNthRootCoeff k f` is `1`. -/
 @[simp, grind =]

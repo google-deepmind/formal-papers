@@ -18,11 +18,12 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Compact
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Ext
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Classification
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Schur
@@ -77,46 +78,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J ∞ N]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
 
-omit [I.Boundaryless] [T2Space M] [J.Boundaryless] [T2Space N] in
-/-- A local Riemannian isometry carries a geodesic with initial data `(p, v)` to a geodesic with
-initial data `(f p, df_p v)`. -/
-private theorem IsLocalRiemannianIsometry.isGeodesicCurveOnFrom_comp' {f : M → N}
-    (hf : IsLocalRiemannianIsometry I J f)
-    {γ : ℝ → M} {s : Set ℝ} {p : M} {v : TangentSpace I p}
-    (h : IsGeodesicCurveOnFrom I γ s p v) :
-    IsGeodesicCurveOnFrom J (f ∘ γ) s (f p) (mfderiv I J f p v) := by
-  let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  let _ : IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  refine ⟨hf.isGeodesicCurveOn_comp h.isGeodesicCurveOn, h.zero_mem, ?_⟩
-  have hinitial := congrArg (tangentMap I J f) h.initial_eq
-  calc
-    TotalSpace.mk' F ((f ∘ γ) 0) (curveVelocityWithin J (f ∘ γ) s 0) =
-        curveVelocityLiftWithin J (f ∘ γ) s 0 :=
-      (curveVelocityLiftWithin_apply (I := J) (f ∘ γ) s 0).symm
-    _ = tangentMap I J f (curveVelocityLiftWithin I γ s 0) :=
-      (tangentMap_curveVelocityLiftWithin (hf.mdifferentiableAt (γ 0))
-        (h.isGeodesicCurveOn.mdifferentiableOn 0 h.zero_mem)
-        (h.isGeodesicCurveOn.uniqueDiffOn 0 h.zero_mem).uniqueMDiffWithinAt).symm
-    _ = tangentMap I J f (TotalSpace.mk' E p v) := by
-      simpa only [curveVelocityLiftWithin_apply] using hinitial
-    _ = TotalSpace.mk' F (f p) (mfderiv I J f p v) :=
-      TotalSpace.ext tangentMap_proj (heq_of_eq tangentMap_snd)
-
-/-- On the exponential domain of `M`, a local Riemannian isometry intertwines exponential maps:
-`exp_{f p} (df_p v) = f (exp_p v)`. -/
-private theorem IsLocalRiemannianIsometry.riemannianExp_mfderiv_of_mem_expDomain {f : M → N}
-    (hf : IsLocalRiemannianIsometry I J f) {p : M} {v : TangentSpace I p}
-    (hv : v ∈ expDomain I M p) :
-    riemannianExp J N (f p) (mfderiv I J f p v) = f (riemannianExp I M p v) := by
-  have h1 : (1 : ℝ) ∈ geodesicInterval I M p v := mem_expDomain_iff.1 hv
-  obtain ⟨γ, a, b, hγ, h1ab⟩ := (mem_geodesicInterval_iff (I := I) (M := M)).1 h1
-  rw [riemannianExp_def, riemannianExp_def,
-    hγ.eqOn_maximalGeodesic h1ab,
-    (hf.isGeodesicCurveOnFrom_comp' hγ).eqOn_maximalGeodesic h1ab,
-    Function.comp_apply]
-
 /-- Two local Riemannian isometries with the same value and differential at `p` agree on a
 neighbourhood of `p`. -/
 theorem IsLocalRiemannianIsometry.eventuallyEq_of_mfderiv_eq {f g : M → N}
@@ -127,8 +88,8 @@ theorem IsLocalRiemannianIsometry.eventuallyEq_of_mfderiv_eq {f g : M → N}
   filter_upwards [hr.image_mem_nhds] with q hq
   obtain ⟨v, hv, rfl⟩ := hq
   have hvdom : v ∈ expDomain I M p := hr.subset_expDomain hv
-  rw [← hf.riemannianExp_mfderiv_of_mem_expDomain hvdom,
-    ← hg.riemannianExp_mfderiv_of_mem_expDomain hvdom, hp, hd]
+  rw [← hf.riemannianExp_mfderiv_of_mem hvdom,
+    ← hg.riemannianExp_mfderiv_of_mem hvdom, hp, hd]
 
 /-- Two local Riemannian isometries with the same value and differential at `p` agree on the
 connected component of `p`. -/
@@ -143,7 +104,7 @@ theorem IsLocalRiemannianIsometry.eqOn_connectedComponent_of_mfderiv_eq {f g : M
     intro x hx
     refine ⟨congrArg TotalSpace.proj (hx 0), ?_⟩
     ext v
-    exact congrArg (fun z : TangentBundle J N ↦ (z.2 : F)) (hx v)
+    exact congrArg (fun z : TangentBundle J N ↦ (z.snd : F)) (hx v)
   have hmem : ∀ x, f x = g x → mfderiv I J f x = mfderiv I J g x → x ∈ S := by
     intro x hx hxd v
     exact TotalSpace.ext hx (heq_of_eq (DFunLike.congr_fun hxd v))
@@ -299,7 +260,7 @@ private theorem riemannianExp_sphere_surjOn_compl_neg (q₀ : sphere (0 : E₀) 
     rw [coe_riemannianExp_sphere, hv_norm, hcosθ]
     have hdv : mvfderiv (𝓡 n) ((↑) : sphere (0 : E₀) 1 → E₀) q₀ v =
         (θ / Real.sin θ) • wE := by
-      rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_sphereTangentEquiv_apply]
+      rw [mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv]
       simp only [v, LinearIsometryEquiv.apply_symm_apply, uE]
     rw [hdv, smul_smul, show (Real.sin θ / θ) * (θ / Real.sin θ) = 1 by
       field_simp [hθpos.ne', hsin_pos.ne'], one_smul]
@@ -360,8 +321,8 @@ private def sphereExpBallDiffeomorph (q₀ : sphere (0 : E₀) 1) :
       sphereComplNeg q₀ := by
   have hfin : FiniteDimensional ℝ E₀ := .of_fact_finrank_eq_succ n
   let f : tangentBallPi (n := n) q₀ → sphereComplNeg q₀ := fun v ↦
-    ⟨riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀ v.1,
-      riemannianExp_sphere_ne_neg q₀ (mem_ball_zero_iff.mp v.2)⟩
+    ⟨riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀ v.val,
+      riemannianExp_sphere_ne_neg q₀ (mem_ball_zero_iff.mp v.property)⟩
   have hexp : ContMDiff 𝓘(ℝ, TangentSpace (𝓡 n) q₀) (𝓡 n) ∞
       (riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀) := by
     rw [← contMDiffOn_univ,
@@ -369,7 +330,7 @@ private def sphereExpBallDiffeomorph (q₀ : sphere (0 : E₀) 1) :
     exact contMDiffOn_riemannianExp q₀
   have hf_smooth : ContMDiff 𝓘(ℝ, TangentSpace (𝓡 n) q₀) (𝓡 n) ∞ f := by
     have hval : ContMDiff 𝓘(ℝ, TangentSpace (𝓡 n) q₀) (𝓡 n) ∞ (Subtype.val ∘ f) :=
-      hexp.comp contMDiff_subtype_val
+      hexp.comp contMDiff_subtypeVal
     exact (TauCeti.ContMDiff.subtypeVal_comp_iff (sphereComplNeg q₀) f).mp hval
   have hf_inv : ∀ v : tangentBallPi (n := n) q₀,
       (mfderiv 𝓘(ℝ, TangentSpace (𝓡 n) q₀) (𝓡 n) f v).IsInvertible := by
@@ -377,16 +338,16 @@ private def sphereExpBallDiffeomorph (q₀ : sphere (0 : E₀) 1) :
     have hcomp : Subtype.val ∘ f =
         (riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀) ∘ Subtype.val := rfl
     have hexp_diff : MDifferentiableAt 𝓘(ℝ, TangentSpace (𝓡 n) q₀) (𝓡 n)
-        (riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀) v.1 :=
+        (riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀) v.val :=
       hexp.mdifferentiableAt (by simp)
-    have h1 := mfderiv_comp v ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+    have h1 := mfderiv_comp v ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
       (hf_smooth.mdifferentiableAt (by simp))
     have h2 := mfderiv_comp v hexp_diff
-      ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+      ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
     rw [hcomp] at h1
     have hEq := h1.symm.trans h2
     rw [Manifold.mfderiv_subtype_val, Manifold.mfderiv_subtype_val] at hEq
-    obtain ⟨A, hA⟩ := isInvertible_mfderiv_riemannianExp_sphere q₀ (mem_ball_zero_iff.mp v.2)
+    obtain ⟨A, hA⟩ := isInvertible_mfderiv_riemannianExp_sphere q₀ (mem_ball_zero_iff.mp v.property)
     refine ⟨((Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, TangentSpace (𝓡 n) q₀)) v).trans A).trans
       (Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) (f v)).symm, ?_⟩
     ext u
@@ -397,8 +358,9 @@ private def sphereExpBallDiffeomorph (q₀ : sphere (0 : E₀) 1) :
     rw [hu, ← hA]; rfl
   have hf_bij : Bijective f := by
     refine ⟨fun v₁ v₂ h ↦ Subtype.ext <|
-      riemannianExp_sphere_injOn_ball q₀ v₁.2 v₂.2 (congrArg Subtype.val h), fun y ↦ ?_⟩
-    obtain ⟨v, hv, hvy⟩ := riemannianExp_sphere_surjOn_compl_neg (n := n) q₀ y.2
+      riemannianExp_sphere_injOn_ball q₀ v₁.property v₂.property
+          (congrArg Subtype.val h), fun y ↦ ?_⟩
+    obtain ⟨v, hv, hvy⟩ := riemannianExp_sphere_surjOn_compl_neg (n := n) q₀ y.property
     exact ⟨⟨v, hv⟩, Subtype.ext hvy⟩
   exact (isLocalDiffeomorph_of_mfderiv_eq hf_smooth
     (WithTop.coe_le_coe.mpr le_top) hf_inv).diffeomorphOfBijective hf_bij
@@ -406,18 +368,18 @@ private def sphereExpBallDiffeomorph (q₀ : sphere (0 : E₀) 1) :
 private theorem sphereExpBallDiffeomorph_apply (q₀ : sphere (0 : E₀) 1)
     (v : tangentBallPi (n := n) q₀) :
     ((sphereExpBallDiffeomorph (n := n) q₀ v : sphereComplNeg q₀) : sphere (0 : E₀) 1) =
-      riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀ v.1 := by
+      riemannianExp (𝓡 n) (sphere (0 : E₀) 1) q₀ v.val := by
   dsimp only [sphereExpBallDiffeomorph]
   exact congrArg Subtype.val (congrFun (IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _) v)
 
 private theorem sphereExpBallDiffeomorph_symm_self (q₀ : sphere (0 : E₀) 1) :
     ((sphereExpBallDiffeomorph (n := n) q₀).symm
-      ⟨q₀, (ne_neg_of_mem_unit_sphere ℝ q₀)⟩ : tangentBallPi (n := n) q₀).1 = 0 := by
+      ⟨q₀, (ne_neg_of_mem_unit_sphere ℝ q₀)⟩ : tangentBallPi (n := n) q₀).val = 0 := by
   have h0 : sphereExpBallDiffeomorph (n := n) q₀ ⟨0, by simp [Real.pi_pos]⟩ =
       ⟨q₀, ne_neg_of_mem_unit_sphere ℝ q₀⟩ := by
     apply Subtype.ext
     simpa only [sphereExpBallDiffeomorph_apply] using riemannianExp_zero (I := 𝓡 n) q₀
-  have h := congrArg (fun z : tangentBallPi (n := n) q₀ ↦ z.1)
+  have h := congrArg (fun z : tangentBallPi (n := n) q₀ ↦ z.val)
     ((sphereExpBallDiffeomorph (n := n) q₀).symm_apply_eq.mpr h0.symm)
   exact h
 
@@ -505,8 +467,8 @@ private theorem exists_localIsometry_of_expDiffeomorph
       (isMetricCompatible_leviCivitaConnection I) 1)
     (q₀ : M₁) {B : Opens (TangentSpace I₁ q₀)} {U : Opens M₁} (hq₀ : q₀ ∈ U)
     (Φ : Diffeomorph 𝓘(ℝ, TangentSpace I₁ q₀) I₁ B U ∞)
-    (hΦ_apply : ∀ z : B, (Φ z).1 = riemannianExp I₁ M₁ q₀ z.1)
-    (hΦ_symm0 : (Φ.symm ⟨q₀, hq₀⟩).1 = 0)
+    (hΦ_apply : ∀ z : B, (Φ z).val = riemannianExp I₁ M₁ q₀ z.val)
+    (hΦ_symm0 : (Φ.symm ⟨q₀, hq₀⟩).val = 0)
     (x₀ : M) (A : TangentSpace I₁ q₀ ≃ₗᵢ[ℝ] TangentSpace I x₀) :
     ∃ p : U → M,
       IsLocalRiemannianIsometry I₁ I p ∧
@@ -516,7 +478,7 @@ private theorem exists_localIsometry_of_expDiffeomorph
           A (Manifold.tangentSpaceOpenEquiv (I := I₁) ⟨q₀, hq₀⟩ u) := by
   let A_clm : TangentSpace I₁ q₀ →L[ℝ] TangentSpace I x₀ :=
     A.toContinuousLinearEquiv.toContinuousLinearMap
-  let gA : U → TangentSpace I x₀ := fun y ↦ A (Φ.symm y).1
+  let gA : U → TangentSpace I x₀ := fun y ↦ A (Φ.symm y).val
   let p : U → M := riemannianExp I M x₀ ∘ gA
   have hgA_eq : gA = (A_clm : TangentSpace I₁ q₀ → TangentSpace I x₀) ∘
       ((Subtype.val : B → TangentSpace I₁ q₀) ∘ Φ.symm) := rfl
@@ -528,14 +490,14 @@ private theorem exists_localIsometry_of_expDiffeomorph
     exact contMDiffOn_riemannianExp q₀
   have hvalΦ : ContMDiff I₁ 𝓘(ℝ, TangentSpace I₁ q₀) ∞
       ((Subtype.val : B → TangentSpace I₁ q₀) ∘ Φ.symm) :=
-    (contMDiff_subtype_val (n := ∞)).comp Φ.symm.contMDiff
+    (contMDiff_subtypeVal (n := ∞)).comp Φ.symm.contMDiff
   have hgA_smooth : ContMDiff I₁ 𝓘(ℝ, TangentSpace I x₀) ∞ gA := by
     rw [hgA_eq]
     exact (A_clm.contDiff (n := ∞)).contMDiff.comp hvalΦ
   have hp_smooth : ContMDiff I₁ I ∞ p := hexpM.comp hgA_smooth
   have hdp_eq (y : U) (u : TangentSpace I₁ y) :
       mfderiv I₁ I p y u =
-        mfderiv 𝓘(ℝ, TangentSpace I x₀) I (riemannianExp I M x₀) (A (Φ.symm y).1)
+        mfderiv 𝓘(ℝ, TangentSpace I x₀) I (riemannianExp I M x₀) (A (Φ.symm y).val)
           (A (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, TangentSpace I₁ q₀)) (Φ.symm y)
             (mfderiv I₁ 𝓘(ℝ, TangentSpace I₁ q₀) Φ.symm y u))) := by
     have h1 := mfderiv_comp_apply y
@@ -543,7 +505,7 @@ private theorem exists_localIsometry_of_expDiffeomorph
     have h2 := mfderiv_clm_comp A_clm ((Subtype.val : B → TangentSpace I₁ q₀) ∘ Φ.symm) y
       (hvalΦ.mdifferentiableAt (by simp))
     have h3 := mfderiv_comp y
-      ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+      ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
       (Φ.symm.contMDiff.mdifferentiableAt (by simp))
     rw [Manifold.mfderiv_subtype_val] at h3
     have h2' : mfderiv I₁ 𝓘(ℝ, TangentSpace I x₀) gA y u =
@@ -553,18 +515,18 @@ private theorem exists_localIsometry_of_expDiffeomorph
     exact h1.trans (congrArg _ h2')
   have hdS_eq (y : U) (u : TangentSpace I₁ y) :
       (Manifold.tangentSpaceOpenEquiv (I := I₁) y u : E₁) =
-        (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ (riemannianExp I₁ M₁ q₀) (Φ.symm y).1
+        (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ (riemannianExp I₁ M₁ q₀) (Φ.symm y).val
           (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, TangentSpace I₁ q₀)) (Φ.symm y)
             (mfderiv I₁ 𝓘(ℝ, TangentSpace I₁ q₀) Φ.symm y u)) : E₁) := by
     have hcomp2 : (Subtype.val : U → M₁) ∘ Φ = riemannianExp I₁ M₁ q₀ ∘ Subtype.val :=
       funext hΦ_apply
     let w := mfderiv I₁ 𝓘(ℝ, TangentSpace I₁ q₀) Φ.symm y u
     have h1 := mfderiv_comp_apply (Φ.symm y)
-      ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+      ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
       (Φ.contMDiff.mdifferentiableAt (by simp)) w
     have h2 := mfderiv_comp_apply (Φ.symm y)
       (hexpS.mdifferentiableAt (by simp))
-      ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp)) w
+      ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp)) w
     have h12 := mfderiv_apply_of_eq (I₁ := 𝓘(ℝ, TangentSpace I₁ q₀)) (I₂ := I₁)
       hcomp2 (Φ.symm y) w
     have hΦu : (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ Φ (Φ.symm y) w : E₁) = (u : E₁) := by
@@ -577,7 +539,7 @@ private theorem exists_localIsometry_of_expDiffeomorph
       exact ha.symm.trans hb
     have h4 : (mfderiv I₁ I₁ (Subtype.val : U → M₁) (Φ (Φ.symm y))
           (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ Φ (Φ.symm y) w) : E₁) =
-        (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ (riemannianExp I₁ M₁ q₀) (Φ.symm y).1
+        (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ (riemannianExp I₁ M₁ q₀) (Φ.symm y).val
           (mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) 𝓘(ℝ, TangentSpace I₁ q₀)
             (Subtype.val : B → TangentSpace I₁ q₀) (Φ.symm y) w) : E₁) :=
       h1.symm.trans (h12.trans h2)
@@ -587,7 +549,7 @@ private theorem exists_localIsometry_of_expDiffeomorph
     exact hΦu.symm.trans h4
   have hinner_eq (y : U) (u w : TangentSpace I₁ y) :
       ⟪mfderiv I₁ I p y u, mfderiv I₁ I p y w⟫_ℝ = ⟪u, w⟫_ℝ := by
-    let v : TangentSpace I₁ q₀ := (Φ.symm y).1
+    let v : TangentSpace I₁ q₀ := (Φ.symm y).val
     let u' : TangentSpace I₁ q₀ :=
       Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, TangentSpace I₁ q₀)) (Φ.symm y)
         (mfderiv I₁ 𝓘(ℝ, TangentSpace I₁ q₀) Φ.symm y u)
@@ -604,11 +566,11 @@ private theorem exists_localIsometry_of_expDiffeomorph
           mfderiv 𝓘(ℝ, TangentSpace I₁ q₀) I₁ (riemannianExp I₁ M₁ q₀) v w'⟫_ℝ =
         ⟪Manifold.tangentSpaceOpenEquiv (I := I₁) y u,
           Manifold.tangentSpaceOpenEquiv (I := I₁) y w⟫_ℝ := by
-      have heq_y : riemannianExp I₁ M₁ q₀ v = y.1 := by
+      have heq_y : riemannianExp I₁ M₁ q₀ v = y.val := by
         simpa only [v, hΦ_apply] using congrArg Subtype.val (Φ.apply_symm_apply y)
       have hinner_eq_pt :
           ∀ a b : TangentSpace I₁ (riemannianExp I₁ M₁ q₀ v),
-          ∀ a' b' : TangentSpace I₁ y.1,
+          ∀ a' b' : TangentSpace I₁ y.val,
             (a : E₁) = a' → (b : E₁) = b' → ⟪a, b⟫_ℝ = ⟪a', b'⟫_ℝ := by
         intro a b a' b' ha hb
         generalize hq : riemannianExp I₁ M₁ q₀ v = q at a b ha hb heq_y
@@ -632,7 +594,7 @@ private theorem exists_localIsometry_of_expDiffeomorph
     have hbij : Bijective (mfderiv I₁ I p y).toLinearMap :=
       ⟨hinj, LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim |>.mp hinj⟩
     exact ⟨(LinearEquiv.ofBijective _ hbij).toContinuousLinearEquiv, rfl⟩
-  · change riemannianExp I M x₀ (A (Φ.symm ⟨q₀, hq₀⟩).1) = x₀
+  · change riemannianExp I M x₀ (A (Φ.symm ⟨q₀, hq₀⟩).val) = x₀
     rw [hΦ_symm0, map_zero, riemannianExp_zero]
   · intro u
     have hdp := hdp_eq ⟨q₀, hq₀⟩ u
@@ -695,41 +657,6 @@ private theorem isConnected_compl_two_points_sphere {n : ℕ} (hn : 2 ≤ n)
       (e b)
   exact hconn.image e.symm (e.continuousOn_invFun.mono (by simp [e]))
 
-/-- The restriction inclusion `W → U` between nested open submanifolds is a local Riemannian
-isometry for the inherited restricted Riemannian bundles. -/
-private theorem isLocalRiemannianIsometry_openInclusion
-    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F' H'}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-    {W U : Opens N} (hWU : (W : Set N) ⊆ (U : Set N)) :
-    IsLocalRiemannianIsometry J J (fun y : W ↦ (⟨y.1, hWU y.2⟩ : U)) := by
-  let ι : W → U := fun y ↦ ⟨y.1, hWU y.2⟩
-  have hι_smooth : ContMDiff J J ∞ ι :=
-    (TauCeti.ContMDiff.subtypeVal_comp_iff U ι).mp contMDiff_subtype_val
-  have hmf (y : W) :
-      mfderiv J J ι y =
-        ((Manifold.tangentSpaceOpenEquiv (I := J) y).trans
-          (Manifold.tangentSpaceOpenEquiv (I := J) (ι y)).symm).toContinuousLinearMap := by
-    have hcomp : (Subtype.val : U → N) ∘ ι = (Subtype.val : W → N) := rfl
-    have h1 := mfderiv_comp y ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
-      (hι_smooth.mdifferentiableAt (by simp))
-    rw [hcomp, Manifold.mfderiv_subtype_val, Manifold.mfderiv_subtype_val] at h1
-    ext v
-    apply (Manifold.tangentSpaceOpenEquiv (I := J) (ι y)).injective
-    have hv := DFunLike.congr_fun h1 v
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply] at hv ⊢
-    exact hv.symm
-  refine ⟨hι_smooth, fun y ↦ ?_, fun y v w ↦ ?_⟩
-  · rw [hmf y]
-    exact ⟨(Manifold.tangentSpaceOpenEquiv (I := J) y).trans
-      (Manifold.tangentSpaceOpenEquiv (I := J) (ι y)).symm, rfl⟩
-  · rw [hmf y, Manifold.inner_tangentSpace_open (I := J) U (ι y),
-      Manifold.inner_tangentSpace_open (I := J) W y]
-    simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearEquiv.apply_symm_apply, ι]
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- If a map `p : N → M` agrees on an open submanifold `U ⊆ N` with a local Riemannian isometry
@@ -741,7 +668,7 @@ private theorem isLocalRiemannianIsometryAt_of_restrictOpen
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
     {p : N → M} {U : Opens N} {q : U → M}
     (hq_isom : IsLocalRiemannianIsometry J I q)
-    (heq : ∀ z : U, p z.1 = q z) (y : N) (hy : y ∈ U) :
+    (heq : ∀ z : U, p z.val = q z) (y : N) (hy : y ∈ U) :
     ContMDiffAt J I ∞ p y ∧ (mfderiv J I p y).IsInvertible ∧
     ∀ v w : TangentSpace J y,
       ⟪mfderiv J I p y v, mfderiv J I p y w⟫_ℝ = ⟪v, w⟫_ℝ := by
@@ -751,7 +678,7 @@ private theorem isLocalRiemannianIsometryAt_of_restrictOpen
   have hp_sm : ContMDiffAt J I ∞ p y :=
     (contMDiffAt_subtype_iff (U := U) (f := p) (x := yU)).mp hq_isom.contMDiff.contMDiffAt
   have hmf := mfderiv_comp yU (hp_sm.mdifferentiableAt (by simp))
-    ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+    ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
   rw [Manifold.mfderiv_subtype_val] at hmf
   have hmf_p : mfderiv J I p y =
       (mfderiv J I (p ∘ (Subtype.val : U → N)) yU).comp
@@ -809,15 +736,15 @@ private theorem exists_deck_subgroup_of_sphere_localIsometry [ConnectedSpace M]
         rw [← RiemannianIsometry.mul_apply, mul_inv_cancel, RiemannianIsometry.one_apply]) }
   have hcancel : IsCancelSMul Γ S := by
     refine ⟨fun γ₁ γ₂ y h ↦ ?_⟩
-    let g : Isom (𝓡 n) S := γ₂.1⁻¹ * γ₁.1
+    let g : Isom (𝓡 n) S := γ₂.val⁻¹ * γ₁.val
     have hfix : g y = y := by
-      have h' : γ₁.1 y = γ₂.1 y := h
+      have h' : γ₁.val y = γ₂.val y := h
       dsimp only [g]
       rw [RiemannianIsometry.mul_apply, h', ← RiemannianIsometry.mul_apply, inv_mul_cancel,
         RiemannianIsometry.one_apply]
     have hfix1 : g y = (1 : Isom (𝓡 n) S) y := by
       rw [hfix, RiemannianIsometry.one_apply]
-    have hmem : ∀ z, p (g z) = p z := (γ₂⁻¹ * γ₁).2
+    have hmem : ∀ z, p (g z) = p z := (γ₂⁻¹ * γ₁).property
     have hcomp : p ∘ g = p := funext hmem
     have hmf_one : mfderiv (𝓡 n) (𝓡 n) (1 : Isom (𝓡 n) S) y =
         ContinuousLinearMap.id ℝ (TangentSpace (𝓡 n) y) := by
@@ -835,7 +762,7 @@ private theorem exists_deck_subgroup_of_sphere_localIsometry [ConnectedSpace M]
         rw [hfix]
       rw [← hgy, ← h1, hmf_one]
       rfl
-    have heq1 : γ₂.1⁻¹ * γ₁.1 = 1 :=
+    have heq1 : γ₂.val⁻¹ * γ₁.val = 1 :=
       RiemannianIsometry.ext_of_mfderiv_eq g 1 hfix1 hmf_eq
     exact Subtype.ext (eq_of_inv_mul_eq_one heq1).symm
   have hfib : ∀ x y : S, p x = p y ↔ MulAction.orbitRel Γ S x y := by
@@ -907,7 +834,7 @@ private theorem exists_deck_subgroup_of_sphere_localIsometry [ConnectedSpace M]
       have hwz : w ∈ U z ∩ F := ⟨hwU, hw⟩
       rw [(hUF z (htF hz)).2, mem_singleton_iff] at hwz
       rwa [hwz]
-    have hinj : Injective (fun γ : Γ ↦ (⟨γ • q₀, γ.2 q₀⟩ : F)) := fun γ₁ γ₂ h ↦
+    have hinj : Injective (fun γ : Γ ↦ (⟨γ • q₀, γ.property q₀⟩ : F)) := fun γ₁ γ₂ h ↦
       IsCancelSMul.right_cancel γ₁ γ₂ q₀ (congrArg Subtype.val h)
     have : Finite F := hF_finite.to_subtype
     exact Finite.of_injective _ hinj
@@ -996,21 +923,23 @@ theorem exists_spherical_covering_of_isConstantCurvatureTensor [ConnectedSpace M
   let W : Opens S := ⟨{-q₀}ᶜ ∩ {-q₁}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩
   have hW_conn : ConnectedSpace W :=
     isConnected_iff_connectedSpace.mp (isConnected_compl_two_points_sphere hn (-q₀) (-q₁) hneg_ne)
-  let ι₀ : W → U₀ := fun y ↦ ⟨y.1, y.2.1⟩
-  let ι₁ : W → U₁ := fun y ↦ ⟨y.1, y.2.2⟩
+  let ι₀ : W → U₀ := fun y ↦ ⟨y.val, y.property.1⟩
+  let ι₁ : W → U₁ := fun y ↦ ⟨y.val, y.property.2⟩
   have hagree : ∀ y : W, p₀ (ι₀ y) = p₁ (ι₁ y) := by
     have hf₀ : IsLocalRiemannianIsometry (𝓡 n) I (p₀ ∘ ι₀) :=
-      hp₀_isom.comp (isLocalRiemannianIsometry_openInclusion (J := 𝓡 n) inter_subset_left)
+      hp₀_isom.comp (IsLocalRiemannianIsometry.inclusion (I := 𝓡 n) (U := W) (V := U₀)
+        inter_subset_left)
     have hf₁ : IsLocalRiemannianIsometry (𝓡 n) I (p₁ ∘ ι₁) :=
-      hp₁_isom.comp (isLocalRiemannianIsometry_openInclusion (J := 𝓡 n) inter_subset_right)
+      hp₁_isom.comp (IsLocalRiemannianIsometry.inclusion (I := 𝓡 n) (U := W) (V := U₁)
+        inter_subset_right)
     let q₁W : W := ⟨q₁, hq1_ne_neg_q0, ne_neg_of_mem_unit_sphere ℝ q₁⟩
     have hval : (p₀ ∘ ι₀) q₁W = (p₁ ∘ ι₁) q₁W := hp₁_val.symm
     have hder : mfderiv (𝓡 n) I (p₀ ∘ ι₀) q₁W = mfderiv (𝓡 n) I (p₁ ∘ ι₁) q₁W := by
       ext u
       have hι₀_s : ContMDiff (𝓡 n) (𝓡 n) ∞ ι₀ :=
-        (TauCeti.ContMDiff.subtypeVal_comp_iff U₀ ι₀).mp contMDiff_subtype_val
+        (TauCeti.ContMDiff.subtypeVal_comp_iff U₀ ι₀).mp contMDiff_subtypeVal
       have hι₁_s : ContMDiff (𝓡 n) (𝓡 n) ∞ ι₁ :=
-        (TauCeti.ContMDiff.subtypeVal_comp_iff U₁ ι₁).mp contMDiff_subtype_val
+        (TauCeti.ContMDiff.subtypeVal_comp_iff U₁ ι₁).mp contMDiff_subtypeVal
       have hd0 := mfderiv_comp_apply q₁W
         (hp₀_isom.contMDiff.mdifferentiableAt (by simp))
         (hι₀_s.mdifferentiableAt (by simp)) u
@@ -1021,7 +950,7 @@ theorem exists_spherical_covering_of_isConstantCurvatureTensor [ConnectedSpace M
           (mfderiv (𝓡 n) (𝓡 n) ι₀ q₁W u) =
           Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) q₁W u := by
         have hc := mfderiv_comp_apply q₁W
-          ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+          ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
           (hι₀_s.mdifferentiableAt (by simp)) u
         change mfderiv (𝓡 n) (𝓡 n) (Subtype.val : W → S) q₁W u =
           mfderiv (𝓡 n) (𝓡 n) (Subtype.val : U₀ → S) (ι₀ q₁W)
@@ -1032,7 +961,7 @@ theorem exists_spherical_covering_of_isConstantCurvatureTensor [ConnectedSpace M
           (mfderiv (𝓡 n) (𝓡 n) ι₁ q₁W u) =
           Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) q₁W u := by
         have hc := mfderiv_comp_apply q₁W
-          ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+          ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
           (hι₁_s.mdifferentiableAt (by simp)) u
         change mfderiv (𝓡 n) (𝓡 n) (Subtype.val : W → S) q₁W u =
           mfderiv (𝓡 n) (𝓡 n) (Subtype.val : U₁ → S) (ι₁ q₁W)
@@ -1059,15 +988,15 @@ theorem exists_spherical_covering_of_isConstantCurvatureTensor [ConnectedSpace M
   let p : S → M := fun y ↦
     if h : y ≠ -q₀ then p₀ ⟨y, h⟩
     else p₁ ⟨y, by intro h1; exact hneg_ne ((not_ne_iff.mp h).symm.trans h1)⟩
-  have hp_eq_p0 : ∀ y : U₀, p y.1 = p₀ y := fun y ↦ by
+  have hp_eq_p0 : ∀ y : U₀, p y.val = p₀ y := fun y ↦ by
     dsimp only [p]
-    exact dite_eq_left y.2
-  have hp_eq_p1 : ∀ y : U₁, p y.1 = p₁ y := by
+    exact dite_eq_left y.property
+  have hp_eq_p1 : ∀ y : U₁, p y.val = p₁ y := by
     intro y
     dsimp only [p]
-    by_cases h0 : y.1 ≠ -q₀
+    by_cases h0 : y.val ≠ -q₀
     · rw [dite_eq_left h0]
-      exact hagree ⟨y.1, h0, y.2⟩
+      exact hagree ⟨y.val, h0, y.property⟩
     · exact dite_eq_right h0
   -- Verify `p : Sⁿ → M` is a global `IsLocalRiemannianIsometry`.
   have hp_isom : IsLocalRiemannianIsometry (𝓡 n) I p := by

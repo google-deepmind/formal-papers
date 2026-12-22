@@ -1414,18 +1414,18 @@ private lemma eigenvalues₀_congr {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
   subst h; rfl
 
 private lemma hermPart_eq_self {n : ℕ} {M : Matrix (Fin n) (Fin n) ℂ} (hM : M.IsHermitian) :
-    (hermPart M).1 = M := by
+    (hermPart M).val = M := by
   ext i j
   have hij := congr_fun (congr_fun hM.eq i) j
   simp only [hermPart, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, hij]
   push_cast; ring
 
 private lemma eigenvalues₀_hermPart {n : ℕ} {M : Matrix (Fin n) (Fin n) ℂ} (hM : M.IsHermitian) :
-    (hermPart M).2.eigenvalues₀ = hM.eigenvalues₀ :=
-  eigenvalues₀_congr (hermPart M).2 hM (hermPart_eq_self hM)
+    (hermPart M).property.eigenvalues₀ = hM.eigenvalues₀ :=
+  eigenvalues₀_congr (hermPart M).property hM (hermPart_eq_self hM)
 
 private lemma measurable_hermEv (n : ℕ) :
-    Measurable (fun M : Matrix (Fin n) (Fin n) ℂ ↦ (hermPart M).2.eigenvalues₀) := by
+    Measurable (fun M : Matrix (Fin n) (Fin n) ℂ ↦ (hermPart M).property.eigenvalues₀) := by
   have hcont : Continuous (hermPart (n := n)) := by
     refine Continuous.subtype_mk ?_ _
     exact (continuous_const : Continuous fun _ : Matrix (Fin n) (Fin n) ℂ ↦
@@ -1437,7 +1437,7 @@ under `tridiagMeasure n`. -/
 theorem map_eigenvalues₀_unscaledGueMatrix_eq_tridiag (n : ℕ) (hn : 1 ≤ n) :
     (gaussianMatrixMeasure n).map (fun g ↦ (isHermitian_unscaledGueMatrix n g).eigenvalues₀) =
       (tridiagMeasure n).map (fun p ↦ (isHermitian_realTridiagMatrix n p.1 p.2).eigenvalues₀) := by
-  let ev := fun M : Matrix (Fin n) (Fin n) ℂ ↦ (hermPart M).2.eigenvalues₀
+  let ev := fun M : Matrix (Fin n) (Fin n) ℂ ↦ (hermPart M).property.eigenvalues₀
   have hmeas_ev : Measurable ev := measurable_hermEv n
   have hmeas_g : Measurable (fun g ↦ tridiagConj n (unscaledGueMatrix n g)) :=
     (measurable_tridiagConj n).comp (continuous_unscaledGueMatrix n).measurable
@@ -1479,14 +1479,14 @@ theorem map_eigenvalues₀_gaussianEnsemble_two_eq_tridiag (n : ℕ) (hn : 1 ≤
       fun i ↦ (Real.sqrt n)⁻¹ * v i) := by fun_prop
   have hmeas_un : Measurable (fun g ↦ (isHermitian_unscaledGueMatrix n g).eigenvalues₀) := by
     rw [show (fun g ↦ (isHermitian_unscaledGueMatrix n g).eigenvalues₀) =
-        (fun M ↦ (hermPart M).2.eigenvalues₀) ∘ unscaledGueMatrix n from
+        (fun M ↦ (hermPart M).property.eigenvalues₀) ∘ unscaledGueMatrix n from
       funext fun g ↦ (eigenvalues₀_hermPart (isHermitian_unscaledGueMatrix n g)).symm]
     exact (measurable_hermEv n).comp (continuous_unscaledGueMatrix n).measurable
   have hmeas_tr : Measurable (fun p : (Fin n → ℝ) × (Fin (n - 1) → ℝ) ↦
       (isHermitian_realTridiagMatrix n p.1 p.2).eigenvalues₀) := by
     rw [show (fun p : (Fin n → ℝ) × (Fin (n - 1) → ℝ) ↦
           (isHermitian_realTridiagMatrix n p.1 p.2).eigenvalues₀) =
-        (fun M ↦ (hermPart M).2.eigenvalues₀) ∘ (fun p ↦ realTridiagMatrix n p.1 p.2) from
+        (fun M ↦ (hermPart M).property.eigenvalues₀) ∘ (fun p ↦ realTridiagMatrix n p.1 p.2) from
       funext fun p ↦ (eigenvalues₀_hermPart (isHermitian_realTridiagMatrix n p.1 p.2)).symm]
     exact (measurable_hermEv n).comp (continuous_realTridiagMatrix n).measurable
   rw [hscale, ← Measure.map_map hmeas_sc hmeas_un,

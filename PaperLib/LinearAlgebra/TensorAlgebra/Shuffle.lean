@@ -43,6 +43,11 @@ action of matrices on word functionals:
   `Matrix.shufSum_mapWordFun`.
 - `List.shuffleWords_fin_two_zero_one`, `List.shufSum_fin_two_indicator_ne_zero`,
   `List.exists_shufSum_fin_two_int_ne_zero`.
+
+## References
+
+* Pierre J. Clavier, Dorian Perrot, *Generalisations of multiple zeta values to rooted forests*,
+  arXiv:2202.00611 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

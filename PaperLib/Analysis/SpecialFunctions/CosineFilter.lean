@@ -48,6 +48,12 @@ optimality, and Nyquist aliasing failure.
   `Real.optimalDiscreteFilterAlpha_pi_div_three`, `Real.optimalDiscreteFilterAlpha_pi_div_two`,
   `Real.discreteCosineFilter_uniformTrap_nyquist_witness`: concrete non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Francis Appiah, Daniel Appelö, Jeffrey W. Banks, Cassandra Carrick, William D. Henshaw, et
+  al., *A Multi-Frequency Helmholtz Solver Based on the WaveHoltz Algorithm*, arXiv:2507.23613
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

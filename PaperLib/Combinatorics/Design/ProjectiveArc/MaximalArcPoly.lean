@@ -66,6 +66,8 @@ in odd characteristic under standard Lean axioms.
   exist*, Combinatorica **17** (1997), no. 1, 31–41.
 * S. Ball and A. Blokhuis, *An easier proof of the maximal arcs conjecture*, Proc. Amer. Math. Soc.
   **126** (1998), no. 11, 3377–3380.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,15 +143,11 @@ theorem exists_pow_of_coeff_eq_zero {E : Type*} [Field E] [Finite E] {p : ℕ}
     have hhj : h.coeff j = φ.symm (g.coeff (j * p ^ e)) := by
       dsimp only [h]
       rw [Polynomial.finsetSum_coeff]
-      have hterm : ∀ b : ℕ, (Polynomial.monomial b (φ.symm (g.coeff (b * p ^ e)))).coeff j =
-          if b = j then φ.symm (g.coeff (b * p ^ e)) else 0 := fun b ↦ by
-        rw [Polynomial.coeff_monomial]
-        exact Finsupp.single_apply
-      simp_rw [hterm]
+      simp_rw [Polynomial.coeff_monomial_apply]
       by_cases hj : j ∈ Finset.range (g.natDegree / p ^ e + 1)
-      · rw [Finset.sum_eq_single j (fun b _ hbj ↦ ite_eq_right hbj) (fun h' ↦ absurd hj h'),
+      · rw [Finset.sum_eq_single j (fun b _ hbj ↦ ite_eq_right hbj.symm) (fun h' ↦ absurd hj h'),
           ite_eq_left rfl]
-      · rw [Finset.sum_eq_zero (fun b hb ↦ ite_eq_right fun hbj : b = j ↦ hj (hbj ▸ hb))]
+      · rw [Finset.sum_eq_zero (fun b hb ↦ ite_eq_right fun hjb : j = b ↦ hj (hjb ▸ hb))]
         rw [Finset.mem_range, not_lt] at hj
         have hgt : g.natDegree < j * p ^ e :=
           (Nat.div_lt_iff_lt_mul (pow_pos hp.pos e)).mp (by omega)
@@ -345,7 +343,7 @@ theorem exists_affine_arc_in_quad_ext {F E : Type*} [Field F] [Finite F]
   let ι : E → (Fin 3 → F) := fun z ↦ (e₀ z : Fin 3 → F) + v₂
   have hι_notMem : ∀ z : E, ι z ∉ H₀.submodule := fun z hmem ↦
     hv₂ (by
-      have hsub := H₀.submodule.sub_mem hmem (e₀ z).2
+      have hsub := H₀.submodule.sub_mem hmem (e₀ z).property
       rwa [add_sub_cancel_left] at hsub)
   have hι_ne : ∀ z : E, ι z ≠ 0 := fun z h0 ↦ hι_notMem z (h0 ▸ H₀.submodule.zero_mem)
   let emb : E → ℙ F (Fin 3 → F) := fun z ↦ mk F (ι z) (hι_ne z)
@@ -361,7 +359,7 @@ theorem exists_affine_arc_in_quad_ext {F E : Type*} [Field F] [Finite F]
           _ = ((e₀ z₁ : Fin 3 → F) + v₂) - v₂ - c • (e₀ z₂ : Fin 3 → F) := by rw [hc]
           _ = (e₀ z₁ : Fin 3 → F) - c • (e₀ z₂ : Fin 3 → F) := by abel
       rw [hrew]
-      exact H₀.submodule.sub_mem (e₀ z₁).2 (H₀.submodule.smul_mem c (e₀ z₂).2)
+      exact H₀.submodule.sub_mem (e₀ z₁).property (H₀.submodule.smul_mem c (e₀ z₂).property)
     have hc1 : c = 1 := by
       by_contra hne
       have hc0 : c - 1 ≠ 0 := sub_ne_zero.mpr hne
@@ -442,7 +440,8 @@ theorem exists_affine_arc_in_quad_ext {F E : Type*} [Field F] [Finite F]
                 rw [smul_add, inv_smul_smul₀ ha_ne, add_sub_cancel_right]
             _ = -(a⁻¹ • b • w₂) := by rw [hab, smul_zero, zero_sub]
         rw [heq]
-        exact H₀.submodule.neg_mem (H₀.submodule.smul_mem a⁻¹ (H₀.submodule.smul_mem b (e₀ u).2))
+        exact H₀.submodule.neg_mem (H₀.submodule.smul_mem a⁻¹ (H₀.submodule.smul_mem b
+            (e₀ u).property))
       exact hι_notMem x₀ hw₁_mem
     rw [ha0, zero_smul, zero_add] at hab
     exact ⟨ha0, (smul_eq_zero.mp hab).resolve_right hw₂_ne⟩
@@ -481,8 +480,8 @@ theorem exists_affine_arc_in_quad_ext {F E : Type*} [Field F] [Finite F]
               _ = (e₀ z : Fin 3 → F) - a • (e₀ x₀ : Fin 3 → F) - b • w₂ := by abel
           rw [hrew]
           exact H₀.submodule.sub_mem
-            (H₀.submodule.sub_mem (e₀ z).2 (H₀.submodule.smul_mem a (e₀ x₀).2))
-            (H₀.submodule.smul_mem b (e₀ u).2)
+            (H₀.submodule.sub_mem (e₀ z).property (H₀.submodule.smul_mem a (e₀ x₀).property))
+            (H₀.submodule.smul_mem b (e₀ u).property)
         have ha0 : a - 1 ≠ 0 := sub_ne_zero.mpr hne
         have hv₂' := H₀.submodule.smul_mem (a - 1)⁻¹ ha_sub
         rw [inv_smul_smul₀ ha0] at hv₂'

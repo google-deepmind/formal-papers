@@ -48,6 +48,11 @@ Foundational infrastructure for monoid presentations, generating rank of monoids
   `Semigroup.instFintypeZeroFixSubmonoid`, `Semigroup.zeroFixSubmonoidCongr`,
   `Semigroup.zeroFixSubmonoidCongr_apply_unop`.
 - `Monoid.isPresentation_zmod3`, `Monoid.monoidRank_zmod3`.
+
+## References
+
+* Vitor H. Fernandes, Jörg Koppitz, Tiwadee Musunthia, *Presentations for monoids of
+  endomorphisms of a star graph*, arXiv:2501.00222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,7 +330,7 @@ theorem isPresentation_of_enatCard_le_of_surjective [Finite M] {f : ι → M}
     IsPresentation f R ∧ Nat.card W = Nat.card M := by
   have hW_lt : ENat.card W < ⊤ := lt_of_le_of_lt hcard ENat.card_lt_top_of_finite
   have hfinW : Finite W := ENat.card_lt_top.mp hW_lt
-  let g : W → PresentedMonoid R := fun w ↦ PresentedMonoid.mk R w.1
+  let g : W → PresentedMonoid R := fun w ↦ PresentedMonoid.mk R w.val
   have hg_surj : Function.Surjective g := fun q ↦ by
     obtain ⟨w, rfl⟩ := PresentedMonoid.surjective_mk q
     obtain ⟨w', hw', hrel⟩ := hW w
@@ -409,7 +414,7 @@ theorem bijOn_lift_of_card_le [Fintype M] {f : ι → M}
     obtain ⟨w, rfl⟩ := hpres.surjective_lift m
     obtain ⟨w', hw', hrel⟩ := hW w
     exact ⟨w', hw', hpres.lift_eq_iff.mpr hrel.symm⟩
-  have hbij : Function.Bijective (fun w : W ↦ FreeMonoid.lift f w.1) :=
+  have hbij : Function.Bijective (fun w : W ↦ FreeMonoid.lift f w.val) :=
     (Fintype.bijective_iff_surjective_and_card _).mpr
       ⟨fun m ↦ let ⟨w, hw, hm⟩ := hsurj (Set.mem_univ m); ⟨⟨w, hw⟩, hm⟩,
         by rw [Fintype.card_coe, hcard_eq]⟩
@@ -605,36 +610,36 @@ monoid isomorphism `zeroFixSubmonoid X x₀ ≃* zeroFixSubmonoid Y y₀`. -/
 def zeroFixSubmonoidCongr {X Y : Type*} {x₀ : X} {y₀ : Y} (e : X ≃ Y) (he : e x₀ = y₀) :
     zeroFixSubmonoid X x₀ ≃* zeroFixSubmonoid Y y₀ where
   toFun α :=
-    let f : X → X := α.1.unop
+    let f : X → X := α.val.unop
     ⟨MulOpposite.op (fun y ↦ e (f (e.symm y))), by
       change e (f (e.symm y₀)) = y₀
       rw [← he, e.symm_apply_apply]
-      exact congrArg e (mem_zeroFixSubmonoid_iff.mp α.2)⟩
+      exact congrArg e (mem_zeroFixSubmonoid_iff.mp α.property)⟩
   invFun β :=
-    let g : Y → Y := β.1.unop
+    let g : Y → Y := β.val.unop
     ⟨MulOpposite.op (fun x ↦ e.symm (g (e x))), by
       change e.symm (g (e x₀)) = x₀
       rw [he, e.symm_apply_eq, he]
-      exact mem_zeroFixSubmonoid_iff.mp β.2⟩
+      exact mem_zeroFixSubmonoid_iff.mp β.property⟩
   left_inv α := Subtype.ext (MulOpposite.unop_injective (funext fun x ↦ by
-    let f : X → X := α.1.unop
+    let f : X → X := α.val.unop
     change e.symm (e (f (e.symm (e x)))) = f x
     simp only [Equiv.symm_apply_apply]))
   right_inv β := Subtype.ext (MulOpposite.unop_injective (funext fun y ↦ by
-    let g : Y → Y := β.1.unop
+    let g : Y → Y := β.val.unop
     change e (e.symm (g (e (e.symm y)))) = g y
     simp only [Equiv.apply_symm_apply]))
   map_mul' α β := Subtype.ext (MulOpposite.unop_injective (funext fun y ↦ by
-    let f₁ : X → X := α.1.unop
-    let f₂ : X → X := β.1.unop
+    let f₁ : X → X := α.val.unop
+    let f₂ : X → X := β.val.unop
     change e (f₂ (f₁ (e.symm y))) = e (f₂ (e.symm (e (f₁ (e.symm y)))))
     simp only [Equiv.symm_apply_apply]))
 
 @[simp, grind =]
 lemma zeroFixSubmonoidCongr_apply_unop {X Y : Type*} {x₀ : X} {y₀ : Y} (e : X ≃ Y)
     (he : e x₀ = y₀) (α : zeroFixSubmonoid X x₀) (y : Y) :
-    ((zeroFixSubmonoidCongr e he α).1.unop : Y → Y) y =
-      e ((α.1.unop : X → X) (e.symm y)) := rfl
+    ((zeroFixSubmonoidCongr e he α).val.unop : Y → Y) y =
+      e ((α.val.unop : X → X) (e.symm y)) := rfl
 
 end Semigroup
 

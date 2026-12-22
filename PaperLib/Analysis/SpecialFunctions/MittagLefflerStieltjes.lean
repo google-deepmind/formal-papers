@@ -43,6 +43,12 @@ Mittag-Leffler functions on $[0, \infty)$:
 ## Formalization Notes
 
 None.
+
+## References
+
+* Dakang Cen, Caixia Ou, Seakweng Vong, Zhibo Wang, *Some new numerical schemes for delay
+  sub-diffusion equations via the idea of symmetry*, arXiv:2609.33406 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

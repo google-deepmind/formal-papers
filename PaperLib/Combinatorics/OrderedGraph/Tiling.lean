@@ -30,6 +30,11 @@ General theory of unordered and ordered `H`-tilings (`SpansCopy`, `SpansOrderedC
   `SimpleGraph.lo_markstrom_ordered_absorbing`
 - `SimpleGraph.hasPerfectOrderedTiling_pathGraph_two_top_fin_four`,
   `SimpleGraph.isOrderedAbsorbingSet_top_fin_two_fin_four`
+
+## References
+
+* Andrea Freschi, Andrew Treglown, *Dirac-type results for tilings and coverings in ordered
+  graphs*, arXiv:2112.02909 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,11 +360,12 @@ theorem HasPerfectOrderedTilingOn.iff_induce [DecidableEq V] {U : Finset V} :
       ext u; simp only [Set.mem_range, Finset.mem_coe, liftS, Finset.mem_filter, Finset.mem_univ,
         true_and]
       exact ⟨fun ⟨w, hw⟩ ↦ by
-          have hval : f w = u.1 := congrArg Subtype.val hw
+          have hval : f w = u.val := congrArg Subtype.val hw
           exact hval ▸ Finset.mem_coe.mp (hf ▸ Set.mem_range_self w),
         fun hu ↦ let ⟨w, hw⟩ := hf.symm ▸ (Finset.mem_coe.mpr hu); ⟨w, Subtype.ext hw⟩⟩
     · ext u; simp only [Finset.mem_biUnion, Finset.mem_image, id_eq, Finset.mem_univ, iff_true]
-      rcases Finset.mem_biUnion.mp (by rw [hU]; exact Finset.mem_coe.mp u.2) with ⟨S, hS, huS⟩
+      rcases Finset.mem_biUnion.mp
+          (by rw [hU]; exact Finset.mem_coe.mp u.property) with ⟨S, hS, huS⟩
       exact ⟨liftS S, ⟨S, hS, rfl⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, huS⟩⟩
   · rintro ⟨ℳ, hℳ, hU⟩
     let dropS (S : Finset (U : Set V)) : Finset V := S.image Subtype.val
@@ -379,11 +385,12 @@ theorem HasPerfectOrderedTilingOn.iff_induce [DecidableEq V] {U : Finset V} :
         fun ⟨u, hu, hvu⟩ ↦ let ⟨w, hw⟩ := hf.symm ▸ (Finset.mem_coe.mpr hu)
           ⟨w, (congrArg Subtype.val hw).trans hvu⟩⟩
     · ext v; simp only [Finset.mem_biUnion, Finset.mem_image, id_eq]
-      refine ⟨fun ⟨_, ⟨S, _, rfl⟩, hv⟩ ↦ let ⟨u, _, hEq⟩ := Finset.mem_image.mp hv; hEq ▸ u.2,
-        fun hv ↦ ?_⟩
-      let u : (U : Set V) := ⟨v, Finset.mem_coe.mpr hv⟩
-      rcases Finset.mem_biUnion.mp (hU.symm ▸ Finset.mem_univ u) with ⟨S, hS, huS⟩
-      exact ⟨dropS S, ⟨S, hS, rfl⟩, Finset.mem_image.mpr ⟨u, huS, rfl⟩⟩
+      refine ⟨fun ⟨_, ⟨S, _, rfl⟩, hv⟩ ↦ ?_, fun hv ↦ ?_⟩
+      · rcases Finset.mem_image.mp hv with ⟨u, _, rfl⟩
+        exact u.property
+      · let u : (U : Set V) := ⟨v, Finset.mem_coe.mpr hv⟩
+        rcases Finset.mem_biUnion.mp (hU.symm ▸ Finset.mem_univ u) with ⟨S, hS, huS⟩
+        exact ⟨dropS S, ⟨S, hS, rfl⟩, Finset.mem_image.mpr ⟨u, huS, rfl⟩⟩
 /-- Every perfect ordered `H`-tiling induces an ordered `H`-cover. -/
 theorem HasPerfectOrderedTiling.hasOrderedCover [Fintype V] [DecidableEq V]
     (h : H.HasPerfectOrderedTiling G) : H.HasOrderedCover G := fun v ↦
@@ -742,14 +749,14 @@ private lemma card_valid_chain_tails_ge {h n m : ℕ} {ξ : ℝ} (hm : 1 ≤ m) 
     (v : Fin h → Fin n) (u : Fin (h - 1) → Fin n) (r : ℕ) (hr : r ≤ h - 1) :
     ((ξ / 2) * (n : ℝ) ^ m) ^ r ≤
       (#(Finset.univ.filter fun f : Fin r → Finset (Fin n) ↦
-        (∀ j : Fin r, f j ∈ H.orderedChains G m (v ⟨j.1 + 1, by omega⟩) (u ⟨j.1, by omega⟩) ∧
+        (∀ j : Fin r, f j ∈ H.orderedChains G m (v ⟨j.val + 1, by omega⟩) (u ⟨j.val, by omega⟩) ∧
           Disjoint (f j) T ∧ Disjoint (f j) X₀) ∧
         (∀ j₁ j₂ : Fin r, j₁ ≠ j₂ → Disjoint (f j₁) (f j₂))) : ℝ) := by
   classical
   induction r with
   | zero =>
     set S := Finset.univ.filter fun f : Fin 0 → Finset (Fin n) ↦
-      (∀ j : Fin 0, f j ∈ H.orderedChains G m (v ⟨j.1 + 1, by omega⟩) (u ⟨j.1, by omega⟩) ∧
+      (∀ j : Fin 0, f j ∈ H.orderedChains G m (v ⟨j.val + 1, by omega⟩) (u ⟨j.val, by omega⟩) ∧
         Disjoint (f j) T ∧ Disjoint (f j) X₀) ∧
       (∀ j₁ j₂ : Fin 0, j₁ ≠ j₂ → Disjoint (f j₁) (f j₂))
     have h1 : 1 ≤ #S := Finset.Nonempty.card_pos
@@ -758,7 +765,7 @@ private lemma card_valid_chain_tails_ge {h n m : ℕ} {ξ : ℝ} (hm : 1 ≤ m) 
   | succ r ih =>
     have hr' : r ≤ h - 1 := by omega
     set prev := Finset.univ.filter fun f : Fin r → Finset (Fin n) ↦
-      (∀ j : Fin r, f j ∈ H.orderedChains G m (v ⟨j.1 + 1, by omega⟩) (u ⟨j.1, by omega⟩) ∧
+      (∀ j : Fin r, f j ∈ H.orderedChains G m (v ⟨j.val + 1, by omega⟩) (u ⟨j.val, by omega⟩) ∧
         Disjoint (f j) T ∧ Disjoint (f j) X₀) ∧
       (∀ j₁ j₂ : Fin r, j₁ ≠ j₂ → Disjoint (f j₁) (f j₂))
     let extSet (f : Fin r → Finset (Fin n)) :=
@@ -780,7 +787,7 @@ private lemma card_valid_chain_tails_ge {h n m : ℕ} {ξ : ℝ} (hm : 1 ≤ m) 
         Fin (r + 1) → Finset (Fin n) := Fin.snoc p.1 p.2
     have hmem : ∀ p ∈ prev.sigma extSet, snocFn p ∈ Finset.univ.filter fun f ↦
         (∀ j : Fin (r + 1),
-          f j ∈ H.orderedChains G m (v ⟨j.1 + 1, by omega⟩) (u ⟨j.1, by omega⟩) ∧
+          f j ∈ H.orderedChains G m (v ⟨j.val + 1, by omega⟩) (u ⟨j.val, by omega⟩) ∧
           Disjoint (f j) T ∧ Disjoint (f j) X₀) ∧
         (∀ j₁ j₂ : Fin (r + 1), j₁ ≠ j₂ → Disjoint (f j₁) (f j₂)) := by
       rintro ⟨f, X⟩ hp; rcases Finset.mem_sigma.mp hp with ⟨hf, hX⟩
@@ -841,19 +848,19 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
   let chooseU (X₀ : Finset (Fin n)) (hX₀ : X₀ ∈ S₀) := (splitSpec X₀ hX₀).choose_spec.choose
   let tailSet (X₀ : Finset (Fin n)) (hX₀ : X₀ ∈ S₀) : Finset (Fin (h - 1) → Finset (Fin n)) :=
     Finset.univ.filter fun f ↦
-      (∀ j : Fin (h - 1), f j ∈ H.orderedChains G m (v ⟨j.1 + 1, by omega⟩) (chooseU X₀ hX₀ j) ∧
+      (∀ j : Fin (h - 1), f j ∈ H.orderedChains G m (v ⟨j.val + 1, by omega⟩) (chooseU X₀ hX₀ j) ∧
         Disjoint (f j) T ∧ Disjoint (f j) X₀) ∧
       (∀ j₁ j₂ : Fin (h - 1), j₁ ≠ j₂ → Disjoint (f j₁) (f j₂))
   let allSeqs : Finset (Σ _X₀ : Finset (Fin n), Fin (h - 1) → Finset (Fin n)) :=
-    S₀.attach.biUnion fun p ↦ (tailSet p.1 p.2).image fun f ↦ ⟨p.1, f⟩
+    S₀.attach.biUnion fun p ↦ (tailSet p.val p.property).image fun f ↦ ⟨p.val, f⟩
   have hallSeqs_card : (ξ / 2) ^ h * (n : ℝ) ^ k ≤ (#allSeqs : ℝ) := by
     have hdisj_att : (S₀.attach : Set { X₀ // X₀ ∈ S₀ }).PairwiseDisjoint
-        (fun p ↦ (tailSet p.1 p.2).image fun f ↦ (⟨p.1, f⟩ : Σ _, _)) := by
+        (fun p ↦ (tailSet p.val p.property).image fun f ↦ (⟨p.val, f⟩ : Σ _, _)) := by
       rintro ⟨X₁, _⟩ _ ⟨X₂, _⟩ _ hne; refine Finset.disjoint_left.mpr fun q hq₁ hq₂ ↦ ?_
       rcases Finset.mem_image.mp hq₁ with ⟨_, _, rfl⟩
       rcases Finset.mem_image.mp hq₂ with ⟨_, _, hEq⟩
       exact hne (Subtype.ext (congrArg Sigma.fst hEq).symm)
-    have hcardEq : #allSeqs = ∑ p ∈ S₀.attach, #(tailSet p.1 p.2) := by
+    have hcardEq : #allSeqs = ∑ p ∈ S₀.attach, #(tailSet p.val p.property) := by
       rw [Finset.card_biUnion hdisj_att]
       exact Finset.sum_congr rfl fun p _ ↦
         Finset.card_image_of_injective _ fun _ _ hEq ↦ eq_of_heq (Sigma.mk.inj_iff.mp hEq).2
@@ -872,12 +879,12 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
             mul_le_mul_of_nonneg_right hS₀_card (by positivity)
       _ = ∑ _p ∈ S₀.attach, ((ξ / 2) * (n : ℝ) ^ m) ^ (h - 1) := by
             rw [Finset.sum_const, Finset.card_attach, nsmul_eq_mul]
-      _ ≤ ∑ p ∈ S₀.attach, (#(tailSet p.1 p.2) : ℝ) := Finset.sum_le_sum fun p _ ↦
+      _ ≤ ∑ p ∈ S₀.attach, (#(tailSet p.val p.property) : ℝ) := Finset.sum_le_sum fun p _ ↦
             card_valid_chain_tails_ge hm_pos hξ hT
-              (mem_orderedChains.mp (Finset.mem_filter.mp p.2).1).1 hbd hchain v
-              (fun j ↦ chooseU p.1 p.2 j) (h - 1) le_rfl
+              (mem_orderedChains.mp (Finset.mem_filter.mp p.property).1).1 hbd hchain v
+              (fun j ↦ chooseU p.val p.property j) (h - 1) le_rfl
   let blockSet (p : Σ _X₀ : Finset (Fin n), Fin (h - 1) → Finset (Fin n)) (j : Fin h) :=
-    if hj : j.1 = 0 then p.1 else p.2 ⟨j.1 - 1, by omega⟩
+    if hj : j.val = 0 then p.1 else p.2 ⟨j.val - 1, by omega⟩
   have hmem_allSeqs : ∀ p ∈ allSeqs, ∃ hX₀ : p.1 ∈ S₀, p.2 ∈ tailSet p.1 hX₀ := by
     rintro ⟨X₀, f⟩ hp; rcases Finset.mem_biUnion.mp hp with ⟨⟨X₀', hX₀'⟩, _, hmem⟩
     rcases Finset.mem_image.mp hmem with ⟨f', hf', hEq⟩
@@ -887,7 +894,7 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
       (j : Fin h) : #(blockSet p j) = m := by
     rcases hmem_allSeqs p hp with ⟨hX₀, hf⟩; dsimp only [blockSet]; split_ifs with hj
     · exact (mem_orderedChains.mp (Finset.mem_filter.mp hX₀).1).1
-    · exact (mem_orderedChains.mp ((Finset.mem_filter.mp hf).2.1 ⟨j.1 - 1, by omega⟩).1).1
+    · exact (mem_orderedChains.mp ((Finset.mem_filter.mp hf).2.1 ⟨j.val - 1, by omega⟩).1).1
   let encode (p : Σ _X₀ : Finset (Fin n), Fin (h - 1) → Finset (Fin n)) (i : Fin k) : Fin n :=
     let jt := finProdFinEquiv.symm i; let bj := blockSet p jt.1
     if hc : #bj = m then bj.orderEmbOfFin hc jt.2 else ⟨0, by exact_mod_cast hn_pos⟩
@@ -902,14 +909,14 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
     have hblock_disj : ∀ j₁ j₂ : Fin h, j₁ ≠ j₂ → Disjoint (blockSet p j₁) (blockSet p j₂) := by
       intro j₁ j₂ hne; dsimp only [blockSet]; split_ifs with h₁ h₂
       · exact (hne (Fin.ext (by omega))).elim
-      · exact (hf_props ⟨j₂.1 - 1, by omega⟩).2.2.symm
-      · exact (hf_props ⟨j₁.1 - 1, by omega⟩).2.2
-      · exact hf_disj ⟨j₁.1 - 1, by omega⟩ ⟨j₂.1 - 1, by omega⟩
+      · exact (hf_props ⟨j₂.val - 1, by omega⟩).2.2.symm
+      · exact (hf_props ⟨j₁.val - 1, by omega⟩).2.2
+      · exact hf_disj ⟨j₁.val - 1, by omega⟩ ⟨j₂.val - 1, by omega⟩
           (fun hEq' ↦ hne (Fin.ext (by have := congrArg Fin.val hEq'; dsimp at this; omega)))
     have hblock_T (j : Fin h) : Disjoint (blockSet p j) T := by
       dsimp only [blockSet]; split_ifs with hj
       · exact hX₀T
-      · exact (hf_props ⟨j.1 - 1, by omega⟩).2.1
+      · exact (hf_props ⟨j.val - 1, by omega⟩).2.1
     have hinj : Function.Injective (encode p) := fun i₁ i₂ hEq ↦ by
       rcases finProdFinEquiv.surjective i₁ with ⟨⟨j₁, t₁⟩, rfl⟩
       rcases finProdFinEquiv.surjective i₂ with ⟨⟨j₂, t₂⟩, rfl⟩
@@ -942,15 +949,15 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
           · rcases Finset.mem_union.mp ((Finset.ext_iff.mp hR₀_spec.2.2 w).mp hw) with hwR | hwu
             · exact Or.inl hwR
             · rcases Finset.mem_image.mp hwu with ⟨r, _, rfl⟩; exact Or.inr ⟨r, Or.inl rfl⟩
-          · exact Or.inr ⟨⟨j.1 - 1, by omega⟩, Or.inr hw⟩
+          · exact Or.inr ⟨⟨j.val - 1, by omega⟩, Or.inr hw⟩
         · rcases h with hwR | ⟨r, rfl | hwf⟩
           · exact ⟨⟨0, by omega⟩, by
               dsimp only [blockSet]; simp only [↓reduceDIte]
               exact (Finset.ext_iff.mp hR₀_spec.2.2 w).mpr (Finset.mem_union_left _ hwR)⟩
           · exact ⟨⟨0, by omega⟩, by
               dsimp only [blockSet]; simp only [↓reduceDIte]; exact huX₀ r⟩
-          · exact ⟨⟨r.1 + 1, by omega⟩, by
-              dsimp only [blockSet]; have hne0 : ¬ (r.1 + 1 = 0) := by omega
+          · exact ⟨⟨r.val + 1, by omega⟩, by
+              dsimp only [blockSet]; have hne0 : ¬ (r.val + 1 = 0) := by omega
               simp only [hne0, ↓reduceDIte]; simpa using hwf⟩
       have hsub_disj : ((Finset.univ : Finset (Fin (h - 1))) : Set (Fin (h - 1))).PairwiseDisjoint
           (fun j : Fin (h - 1) ↦ insert (chooseU p.1 hX₀ j) (p.2 j)) := fun j₁ _ j₂ _ hne ↦
@@ -989,8 +996,8 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
       rw [hdecomp]; refine HasPerfectOrderedTilingOn.biUnion hsub_disj fun j _ ↦ ?_
       dsimp only [blockSet]; split_ifs with hj
       · rw [show v j = v₀ from congrArg v (Fin.ext hj)]; exact (mem_orderedChains.mp hX₀c).2.1
-      · rw [show j = ⟨(j.1 - 1) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
-        exact (mem_orderedChains.mp (hf_props ⟨j.1 - 1, by omega⟩).1).2.1
+      · rw [show j = ⟨(j.val - 1) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
+        exact (mem_orderedChains.mp (hf_props ⟨j.val - 1, by omega⟩).1).2.1
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hinj,
       hrange_eq ▸ Finset.disjoint_left.mpr fun w hw hwT ↦ by
         rcases Finset.mem_biUnion.mp hw with ⟨j, _, hwj⟩
@@ -1005,8 +1012,8 @@ private lemma card_absorbingTuples_ge {h s n : ℕ} {ξ : ℝ}
       rw [hrec _ hp₁, hrec _ hp₂, hEq]
     have hXEq : X₁ = X₂ := by simpa [blockSet] using hblocks ⟨0, by omega⟩
     subst hXEq; have hfEq : f₁ = f₂ := funext fun r ↦ by
-      have hne0 : ¬ (r.1 + 1 = 0) := by omega
-      simpa [blockSet, hne0] using hblocks ⟨r.1 + 1, by omega⟩
+      have hne0 : ¬ (r.val + 1 = 0) := by omega
+      simpa [blockSet, hne0] using hblocks ⟨r.val + 1, by omega⟩
     subst hfEq; rfl
   exact hallSeqs_card.trans
     (by exact_mod_cast Finset.card_le_card_of_injOn encode hencode_mem hencode_inj)
@@ -1028,7 +1035,7 @@ private lemma card_overlappingPairs_le (k n : ℕ) (hk : 1 ≤ k) :
       ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, hi.trans hj.symm⟩⟩
   have hslice_card : ∀ ij : Fin k × Fin k, #(slice ij) ≤ n ^ (2 * k - 1) := fun ⟨i, j⟩ ↦ by
     let J := { r : Fin k // r ≠ j }
-    let ψ : ι × ι → ι × (J → Fin n) := fun ab ↦ (ab.1, fun r ↦ ab.2 r.1)
+    let ψ : ι × ι → ι × (J → Fin n) := fun ab ↦ (ab.1, fun r ↦ ab.2 r.val)
     have hψ_inj : Set.InjOn ψ (slice (i, j)) := fun ⟨a₁, b₁⟩ h₁ ⟨a₂, b₂⟩ h₂ hEq ↦ by
       have ha : a₁ = a₂ := congrArg Prod.fst hEq; subst ha
       have hb_j := (Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2
@@ -1066,11 +1073,12 @@ private lemma exists_partition_of_dvd {α : Type*} [DecidableEq α] {h : ℕ}
 
 private lemma exists_inj_absorber_choice {α β : Type*} (s : Finset α) (cand : α → Finset β)
     (hcard : ∀ t ∈ s, #s ≤ #(cand t)) :
-    ∃ f : { t // t ∈ s } → β, (∀ t, f t ∈ cand t.1) ∧ Function.Injective f := by
+    ∃ f : { t // t ∈ s } → β, (∀ t, f t ∈ cand t.val) ∧ Function.Injective f := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact ⟨fun t ↦ (Finset.notMem_empty t.1 t.2).elim,
-      fun t ↦ (Finset.notMem_empty t.1 t.2).elim, fun t ↦ (Finset.notMem_empty t.1 t.2).elim⟩
+  | empty => exact ⟨fun t ↦ (Finset.notMem_empty t.val t.property).elim,
+      fun t ↦ (Finset.notMem_empty t.val t.property).elim, fun t ↦
+          (Finset.notMem_empty t.val t.property).elim⟩
   | @insert a t ha ih =>
     rcases ih (fun x hx ↦ by
         have h1 := hcard x (Finset.mem_insert_of_mem hx)
@@ -1083,7 +1091,7 @@ private lemma exists_inj_absorber_choice {α β : Type*} (s : Finset α) (cand :
       have := Finset.le_card_sdiff used (cand a); omega) with ⟨b₀, hb₀⟩
     rcases Finset.mem_sdiff.mp hb₀ with ⟨hb₀_cand, hb₀_unused⟩
     let g (x : { x // x ∈ insert a t }) : β :=
-      if hx : x.1 = a then b₀ else f ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+      if hx : x.val = a then b₀ else f ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
     refine ⟨g, fun x ↦ ?_, fun x₁ x₂ hEq ↦ ?_⟩
     · dsimp only [g]; split_ifs with hx
       · rw [hx]; exact hb₀_cand
@@ -1266,7 +1274,7 @@ private lemma greedy_absorb_of_disjoint_family {h k n : ℕ} (hh : 1 ≤ h) {H :
   rcases exists_inj_absorber_choice part (fun T ↦ ℱ' ∩ absorbingTuples (k := k) H G T) hpart_le
     with ⟨f, hf_mem, hf_inj⟩
   let used := Finset.univ.image f
-  let U₁ := Finset.univ.biUnion fun T : { T // T ∈ part } ↦ T.1 ∪ tupleRange (f T)
+  let U₁ := Finset.univ.biUnion fun T : { T // T ∈ part } ↦ T.val ∪ tupleRange (f T)
   let U₂ := (ℱ' \ used).biUnion tupleRange
   have hU_eq : W ∪ M = U₁ ∪ U₂ := by
     ext v; simp only [Finset.mem_union, U₁, U₂, M, Finset.mem_biUnion, Finset.mem_univ,
@@ -1279,18 +1287,18 @@ private lemma greedy_absorb_of_disjoint_family {h k n : ℕ} (hh : 1 ≤ h) {H :
         · rcases Finset.mem_image.mp hau with ⟨T, _, rfl⟩; exact Or.inl ⟨T, Or.inr hva⟩
         · exact Or.inr ⟨a, ⟨haℱ', hau⟩, hva⟩
     · rintro (⟨T, hvT | hvf⟩ | ⟨a, ⟨haℱ', _⟩, hva⟩)
-      · exact Or.inl (hpart_union ▸ Finset.mem_biUnion.mpr ⟨T.1, T.2, hvT⟩)
+      · exact Or.inl (hpart_union ▸ Finset.mem_biUnion.mpr ⟨T.val, T.property, hvT⟩)
       · exact Or.inr ⟨f T, (Finset.mem_inter.mp (hf_mem T)).1, hvf⟩
       · exact Or.inr ⟨a, haℱ', hva⟩
   have hU₁_disj : ((Finset.univ : Finset { T // T ∈ part }) :
       Set { T // T ∈ part }).PairwiseDisjoint
-      (fun T : { T // T ∈ part } ↦ T.1 ∪ tupleRange (f T)) := fun T₁ _ T₂ _ hne ↦ by
-    have hTR (A B : { T // T ∈ part }) : Disjoint A.1 (tupleRange (f B)) :=
-      Disjoint.mono (hpart_union ▸ Finset.subset_biUnion_of_mem id A.2)
+      (fun T : { T // T ∈ part } ↦ T.val ∪ tupleRange (f T)) := fun T₁ _ T₂ _ hne ↦ by
+    have hTR (A B : { T // T ∈ part }) : Disjoint A.val (tupleRange (f B)) :=
+      Disjoint.mono (hpart_union ▸ Finset.subset_biUnion_of_mem id A.property)
         (Finset.subset_biUnion_of_mem tupleRange (Finset.mem_inter.mp (hf_mem B)).1) hWdisj
     exact Finset.disjoint_union_left.mpr
       ⟨Finset.disjoint_union_right.mpr
-          ⟨hpart_disj T₁.2 T₂.2 (fun h ↦ hne (Subtype.ext h)), hTR T₁ T₂⟩,
+          ⟨hpart_disj T₁.property T₂.property (fun h ↦ hne (Subtype.ext h)), hTR T₁ T₂⟩,
         Finset.disjoint_union_right.mpr ⟨(hTR T₂ T₁).symm,
           hℱ'_disj (Finset.mem_inter.mp (hf_mem T₁)).1 (Finset.mem_inter.mp (hf_mem T₂)).1
             (fun h ↦ hne (hf_inj h))⟩⟩
@@ -1299,7 +1307,8 @@ private lemma greedy_absorb_of_disjoint_family {h k n : ℕ} (hh : 1 ≤ h) {H :
     rcases Finset.mem_biUnion.mp hv₂ with ⟨a, ha, hva⟩
     rcases Finset.mem_sdiff.mp ha with ⟨haℱ', ha_nu⟩
     rcases Finset.mem_union.mp hvT with hvT' | hvf
-    · exact Finset.disjoint_left.mp hWdisj (hpart_union ▸ Finset.mem_biUnion.mpr ⟨T.1, T.2, hvT'⟩)
+    · exact Finset.disjoint_left.mp hWdisj
+        (hpart_union ▸ Finset.mem_biUnion.mpr ⟨T.val, T.property, hvT'⟩)
         (Finset.mem_biUnion.mpr ⟨a, haℱ', hva⟩)
     · exact Finset.disjoint_left.mp (hℱ'_disj (Finset.mem_inter.mp (hf_mem T)).1 haℱ'
         (fun h ↦ ha_nu (h ▸ Finset.mem_image.mpr ⟨T, Finset.mem_univ _, rfl⟩))) hvf hva

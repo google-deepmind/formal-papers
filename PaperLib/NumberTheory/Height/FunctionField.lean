@@ -59,6 +59,12 @@ total archimedean weight `0`.
   `RatFunc.mulHeight_tuple_algebraMap_eq_exp_iSup_natDegree`,
   `RatFunc.projectivization_logHeight_algebraMap_eq_iSup_natDegree`: canonical instances and
   explicit polynomial-degree height formulas on `RatFunc k`.
+
+## References
+
+* Allysa Lumley, *Complex Moments and the distribution of Values of $L(1,\chi_D)$ over Function
+  Fields with Applications to Class Numbers*, arXiv:1804.09847 (2018) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ open IntermediateField Polynomial
 
 namespace TauCeti
 
-/-! ### Normalized Place Absolute Values (`\label{def:height-function-field-absval}`(a)) -/
+/-! ### Normalized Place Absolute Values ( (a)) -/
 
 section PlaceAbsVal
 
@@ -231,7 +237,7 @@ end PlaceAbsVal
 
 /-!
 ### Admissible Family and Product Formula
-(`\label{thm:height-function-field-product-formula}`(a))
+( (a))
 -/
 
 namespace IsFunctionField
@@ -344,7 +350,7 @@ theorem totalWeight_eq_zero (hF : IsFunctionField k F) :
 
 /-!
 ### Divisor-Degree Height Formulas and Kronecker Criterion
-(`\label{thm:height-function-field-product-formula}`(b))
+( (b))
 -/
 
 /-- Multiplicative Weil height of `x : F` as a product over `Place k F`. -/
@@ -536,7 +542,7 @@ theorem mulHeight₁_algebraMap (hF : IsFunctionField k F) (c : k) :
 
 /-!
 ### Ultrametric Sum Law and Northcott Dichotomy
-(`\label{thm:height-function-field-product-formula}`(c))
+( (c))
 -/
 
 /-- **Ultrametric sum bound (multiplicative height)**: for nonempty `s`,
@@ -653,7 +659,7 @@ end IsFunctionField
 
 end TauCeti
 
-/-! ### Explicit Degree Height Formulas on `RatFunc k` (`\label{thm:height-ratfunc-explicit}`) -/
+/-! ### Explicit Degree Height Formulas on `RatFunc k` -/
 
 namespace RatFunc
 
@@ -783,7 +789,7 @@ theorem mulHeight₁_eq_one_iff_mem_range_C {f : RatFunc k} :
 
 /-!
 ### Coprime Polynomial Tuples and Projective Heights
-(`\label{thm:height-ratfunc-explicit}`(b))
+( (b))
 -/
 
 /-- A nonzero family `p : ι → k[X]` has no common irreducible factor in `k[X]` if and only if

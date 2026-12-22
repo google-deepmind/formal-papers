@@ -50,6 +50,11 @@ This module develops unrooted quartets (`SimpleGraph.Quartet`), quartet display 
 
 Unrooted quartet and edge-distinguishing APIs for `PaperLib.Combinatorics.UnrootedPhylogeny`,
 building on `PaperLib.Combinatorics.UnrootedPhylogeny.Defs`.
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,7 @@ noncomputable instance instFintype {X : Type*} [Fintype X] : Fintype (Quartet X)
   exact Fintype.ofEquiv
     { z : Sym2 (Sym2 X) //
       (∀ p ∈ z, ¬p.IsDiag) ∧ ∀ p₁ p₂, z = s(p₁, p₂) → ∀ x, x ∈ p₁ → x ∉ p₂ }
-    { toFun := fun z ↦ ⟨z.1, z.2.1, z.2.2⟩
+    { toFun := fun z ↦ ⟨z.val, z.property.1, z.property.2⟩
       invFun := fun q ↦ ⟨q.toSym2, q.not_isDiag_mem, q.disjoint_sides⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -571,11 +576,11 @@ section QuartetWitnesses
 
 /-- Leaf embedding `Fin 4 ↪ Fin 6` into `quartetTree` sending `0, 1, 2, 3` to `2, 3, 4, 5`. -/
 def quartetLeaf : Fin 4 ↪ Fin 6 where
-  toFun i := ⟨i.1 + 2, by omega⟩
+  toFun i := ⟨i.val + 2, by omega⟩
   inj' i j h := Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega)
 
 @[simp]
-theorem quartetLeaf_apply (i : Fin 4) : quartetLeaf i = ⟨i.1 + 2, by omega⟩ := rfl
+theorem quartetLeaf_apply (i : Fin 4) : quartetLeaf i = ⟨i.val + 2, by omega⟩ := rfl
 
 private theorem quartetTree_isTerminalVertex_iff (v : Fin 6) :
     quartetTree.IsTerminalVertex v ↔ v = 2 ∨ v = 3 ∨ v = 4 ∨ v = 5 := by

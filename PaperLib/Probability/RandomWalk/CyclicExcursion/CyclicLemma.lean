@@ -64,6 +64,11 @@ integer-valued random walks `Fin n → ℤ`:
   `ProbabilityTheory.cyclicShiftFin_isStrictPosPrefix_witness_fin3`,
   `ProbabilityTheory.cyclicShiftFin_isFirstHitNeg_sharpness_fin2`,
   `ProbabilityTheory.cyclicShiftFin_isFirstHitNeg_one_unbounded_fin2`.
+
+## References
+
+* Etienne Bellin, *Asymptotic behaviour of the first positions of uniform parking functions*,
+  arXiv:2108.08661 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,17 +84,17 @@ section CyclicShift
 /-- Cyclic shift of a finite tuple `x : Fin n → α` left by `r : Fin n`, sending index `i` to
 `x ((r + i) mod n)`. -/
 def cyclicShiftFin {α : Type*} {n : ℕ} (x : Fin n → α) (r : Fin n) : Fin n → α :=
-  fun i ↦ x ⟨(r.1 + i.1) % n, Nat.mod_lt _ (Fin.pos i)⟩
+  fun i ↦ x ⟨(r.val + i.val) % n, Nat.mod_lt _ (Fin.pos i)⟩
 
 /-- Definitional expansion of `ProbabilityTheory.cyclicShiftFin`. -/
 theorem cyclicShiftFin_def {α : Type*} {n : ℕ} (x : Fin n → α) (r : Fin n) :
-    cyclicShiftFin x r = fun i ↦ x ⟨(r.1 + i.1) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
+    cyclicShiftFin x r = fun i ↦ x ⟨(r.val + i.val) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
   rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.cyclicShiftFin`. -/
 @[simp, grind =]
 theorem cyclicShiftFin_apply {α : Type*} {n : ℕ} (x : Fin n → α) (r i : Fin n) :
-    cyclicShiftFin x r i = x ⟨(r.1 + i.1) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
+    cyclicShiftFin x r i = x ⟨(r.val + i.val) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
   rfl
 
 /-- Cyclic shift by `0` is the identity. -/
@@ -111,29 +116,29 @@ theorem cyclicShiftFin_add {α : Type*} {n : ℕ} (x : Fin n → α) (r s : Fin 
 
 /-- The cyclic shift index permutation `i ↦ (r + i) mod n` on `Fin n`. -/
 def cyclicShiftFinPerm {n : ℕ} (r : Fin n) : Equiv.Perm (Fin n) where
-  toFun i := ⟨(r.1 + i.1) % n, Nat.mod_lt _ (Fin.pos i)⟩
-  invFun i := ⟨(i.1 + (n - r.1)) % n, Nat.mod_lt _ (Fin.pos i)⟩
+  toFun i := ⟨(r.val + i.val) % n, Nat.mod_lt _ (Fin.pos i)⟩
+  invFun i := ⟨(i.val + (n - r.val)) % n, Nat.mod_lt _ (Fin.pos i)⟩
   left_inv i := by
     ext
     dsimp only
-    rw [Nat.mod_add_mod, show r.1 + i.1 + (n - r.1) = i.1 + n by omega,
+    rw [Nat.mod_add_mod, show r.val + i.val + (n - r.val) = i.val + n by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
   right_inv i := by
     ext
     dsimp only
-    rw [Nat.add_mod_mod, show r.1 + (i.1 + (n - r.1)) = i.1 + n by omega,
+    rw [Nat.add_mod_mod, show r.val + (i.val + (n - r.val)) = i.val + n by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
 
 /-- Definitional expansion of `ProbabilityTheory.cyclicShiftFinPerm`. -/
 theorem cyclicShiftFinPerm_def {n : ℕ} (r : Fin n) :
     (cyclicShiftFinPerm r : Fin n → Fin n) =
-      fun i ↦ ⟨(r.1 + i.1) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
+      fun i ↦ ⟨(r.val + i.val) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
   rfl
 
 /-- Evaluation of `ProbabilityTheory.cyclicShiftFinPerm`. -/
 @[simp, grind =]
 theorem cyclicShiftFinPerm_apply {n : ℕ} (r i : Fin n) :
-    cyclicShiftFinPerm r i = ⟨(r.1 + i.1) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
+    cyclicShiftFinPerm r i = ⟨(r.val + i.val) % n, Nat.mod_lt _ (Fin.pos i)⟩ :=
   rfl
 
 /-- `cyclicShiftFin x r` is precomposition of `x` with `cyclicShiftFinPerm r`. -/
@@ -172,11 +177,11 @@ section WalkPrefix
 
 /-- Clamped prefix sum `∑_{i < k} x i` of a finite integer-valued walk `x : Fin n → ℤ`. -/
 def walkPrefixSum {n : ℕ} (x : Fin n → ℤ) (k : ℕ) : ℤ :=
-  ∑ i : Fin n, if i.1 < k then x i else 0
+  ∑ i : Fin n, if i.val < k then x i else 0
 
 /-- Definitional expansion of `ProbabilityTheory.walkPrefixSum`. -/
 theorem walkPrefixSum_def {n : ℕ} (x : Fin n → ℤ) (k : ℕ) :
-    walkPrefixSum x k = ∑ i : Fin n, if i.1 < k then x i else 0 :=
+    walkPrefixSum x k = ∑ i : Fin n, if i.val < k then x i else 0 :=
   rfl
 
 /-- At time `0`, the walk prefix sum is `0`. -/
@@ -191,14 +196,14 @@ theorem walkPrefixSum_succ {n : ℕ} (x : Fin n → ℤ) {k : ℕ} (hk : k < n) 
   rw [show x ⟨k, hk⟩ = ∑ i : Fin n, if i = ⟨k, hk⟩ then x i else 0 by simp,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hik : i.1 < k
+  by_cases hik : i.val < k
   · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by simp [h] at hik
-    have hik1 : i.1 < k + 1 := Nat.lt_succ_of_lt hik
+    have hik1 : i.val < k + 1 := Nat.lt_succ_of_lt hik
     simp [hik, hik1, hne]
   · by_cases heq : i = ⟨k, hk⟩
     · subst heq; simp
-    · have hnot : ¬ i.1 < k + 1 := fun hlt ↦ heq (Fin.ext (by
-        have hne : i.1 ≠ k := fun he ↦ heq (Fin.ext he)
+    · have hnot : ¬ i.val < k + 1 := fun hlt ↦ heq (Fin.ext (by
+        have hne : i.val ≠ k := fun he ↦ heq (Fin.ext he)
         omega))
       simp [hik, hnot, heq]
 
@@ -219,9 +224,9 @@ theorem walkPrefixSum_self {n : ℕ} (x : Fin n → ℤ) :
 theorem measurable_walkPrefixSum {n : ℕ} (k : ℕ) :
     Measurable (fun x : Fin n → ℤ ↦ walkPrefixSum x k) := by
   classical
-  change Measurable (fun x : Fin n → ℤ ↦ ∑ i : Fin n, if i.1 < k then x i else 0)
+  change Measurable (fun x : Fin n → ℤ ↦ ∑ i : Fin n, if i.val < k then x i else 0)
   refine Finset.measurable_sum _ fun i _ ↦ ?_
-  by_cases hi : i.1 < k
+  by_cases hi : i.val < k
   · simp [hi, measurable_pi_apply]
   · simp [hi, measurable_const]
 
@@ -246,9 +251,9 @@ theorem isFirstHitNeg_iff {n : ℕ} (x : Fin n → ℤ) (m : ℤ) :
 instance instDecidableIsFirstHitNeg {n : ℕ} (x : Fin n → ℤ) (m : ℤ) :
     Decidable (IsFirstHitNeg x m) :=
   decidable_of_iff
-    ((∀ k : Fin n, 1 ≤ k.1 → -m < walkPrefixSum x k.1) ∧ walkPrefixSum x n = -m)
+    ((∀ k : Fin n, 1 ≤ k.val → -m < walkPrefixSum x k.val) ∧ walkPrefixSum x n = -m)
     ⟨fun ⟨h1, h2⟩ ↦ ⟨fun k hk1 hkn ↦ h1 ⟨k, hkn⟩ hk1, h2⟩,
-      fun ⟨h1, h2⟩ ↦ ⟨fun k hk1 ↦ h1 k.1 hk1 k.isLt, h2⟩⟩
+      fun ⟨h1, h2⟩ ↦ ⟨fun k hk1 ↦ h1 k.val hk1 k.isLt, h2⟩⟩
 
 /-- Predicate expressing that every positive-time prefix sum `1 ≤ k ≤ n` of `x : Fin n → ℤ` is
 strictly positive. -/
@@ -270,11 +275,11 @@ theorem isStrictPosPrefix_iff {n : ℕ} (x : Fin n → ℤ) :
 instance instDecidableIsStrictPosPrefix {n : ℕ} (x : Fin n → ℤ) :
     Decidable (IsStrictPosPrefix x) :=
   decidable_of_iff
-    (∀ k : Fin n, 0 < walkPrefixSum x (k.1 + 1))
+    (∀ k : Fin n, 0 < walkPrefixSum x (k.val + 1))
     ⟨fun h k hk1 hkn ↦ by
       have hk := h ⟨k - 1, by omega⟩
       rwa [show (k - 1) + 1 = k by omega] at hk,
-      fun h k ↦ h (k.1 + 1) (Nat.succ_pos k.1) k.isLt⟩
+      fun h k ↦ h (k.val + 1) (Nat.succ_pos k.val) k.isLt⟩
 
 private lemma measurableSet_isFirstHitNeg {n : ℕ} (m : ℤ) :
     MeasurableSet {x : Fin n → ℤ | IsFirstHitNeg x m} := by
@@ -329,10 +334,12 @@ private lemma periodicSum_add_period {n : ℕ} (hn : 0 < n) (x : Fin n → ℤ) 
 
 private lemma walkPrefixSum_cyclicShiftFin {n : ℕ} (hn : 0 < n) (x : Fin n → ℤ) (r : Fin n)
     {k : ℕ} (hk : k ≤ n) :
-    walkPrefixSum (cyclicShiftFin x r) k = periodicSum hn x (r.1 + k) - periodicSum hn x r.1 := by
+    walkPrefixSum (cyclicShiftFin x r) k =
+        periodicSum hn x (r.val + k) - periodicSum hn x r.val := by
   rw [periodicSum_add, add_sub_cancel_left, walkPrefixSum]
   simp_rw [cyclicShiftFin_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i < k then x ⟨(r.1 + i) % n, Nat.mod_lt _ hn⟩ else 0) n,
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i < k then x ⟨(r.val +
+      i) % n, Nat.mod_lt _ hn⟩ else 0) n,
     ← Finset.sum_filter]
   congr 1
   ext i
@@ -342,31 +349,31 @@ private lemma walkPrefixSum_cyclicShiftFin {n : ℕ} (hn : 0 < n) (x : Fin n →
 private lemma isFirstHitNeg_cyclicShiftFin_iff {n : ℕ} (hn : 0 < n) (x : Fin n → ℤ)
     {m : ℤ} (hm : 1 ≤ m) (h_sum : ∑ i : Fin n, x i = -m) (r : Fin n) :
     IsFirstHitNeg (cyclicShiftFin x r) m ↔
-      ∀ u : ℕ, u < r.1 + n → periodicSum hn x (r.1 + n) < periodicSum hn x u := by
+      ∀ u : ℕ, u < r.val + n → periodicSum hn x (r.val + n) < periodicSum hn x u := by
   rw [isFirstHitNeg_iff]
-  have hper : periodicSum hn x (r.1 + n) = periodicSum hn x r.1 - m := by
+  have hper : periodicSum hn x (r.val + n) = periodicSum hn x r.val - m := by
     rw [periodicSum_add_period, h_sum]; ring
   constructor
   · intro ⟨hpre, _⟩ u hu
-    rcases lt_trichotomy u r.1 with hur | rfl | hur
-    · have hk1 : 1 ≤ u + n - r.1 := by omega
-      have hkn : u + n - r.1 < n := by omega
-      have hp := hpre (u + n - r.1) hk1 hkn
+    rcases lt_trichotomy u r.val with hur | rfl | hur
+    · have hk1 : 1 ≤ u + n - r.val := by omega
+      have hkn : u + n - r.val < n := by omega
+      have hp := hpre (u + n - r.val) hk1 hkn
       rw [walkPrefixSum_cyclicShiftFin hn x r hkn.le,
-        show r.1 + (u + n - r.1) = u + n by omega,
+        show r.val + (u + n - r.val) = u + n by omega,
         periodicSum_add_period, h_sum] at hp
       linarith
     · linarith
-    · have hk1 : 1 ≤ u - r.1 := by omega
-      have hkn : u - r.1 < n := by omega
-      have hp := hpre (u - r.1) hk1 hkn
+    · have hk1 : 1 ≤ u - r.val := by omega
+      have hkn : u - r.val < n := by omega
+      have hp := hpre (u - r.val) hk1 hkn
       rw [walkPrefixSum_cyclicShiftFin hn x r hkn.le,
-        show r.1 + (u - r.1) = u by omega] at hp
+        show r.val + (u - r.val) = u by omega] at hp
       linarith
   · intro hall
     refine ⟨fun k hk1 hkn ↦ ?_, ?_⟩
     · rw [walkPrefixSum_cyclicShiftFin hn x r hkn.le]
-      have hlt := hall (r.1 + k) (by omega)
+      have hlt := hall (r.val + k) (by omega)
       linarith
     · rw [walkPrefixSum_self, sum_cyclicShiftFin, h_sum]
 
@@ -385,14 +392,14 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg {n : ℕ} (hn : 1 ≤ n) {x : F
     simp only [S, periodicSum_succ]
     linarith [h_ge ⟨t % n, Nat.mod_lt t hn_pos⟩]
   obtain ⟨j₀, _, hj₀⟩ := Finset.exists_mem_eq_inf'
-    (s := (Finset.univ : Finset (Fin n))) ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩ (fun j ↦ S j.1)
+    (s := (Finset.univ : Finset (Fin n))) ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩ (fun j ↦ S j.val)
   let L : ℤ := (Finset.univ : Finset (Fin n)).inf' ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩
-    (fun j ↦ S j.1)
-  have hL_eq : L = S j₀.1 := hj₀
-  have hL_le : ∀ j : Fin n, L ≤ S j.1 := fun j ↦ Finset.inf'_le _ (Finset.mem_univ j)
-  let v : Fin m → ℤ := fun k ↦ L - 1 - (k.1 : ℤ)
+    (fun j ↦ S j.val)
+  have hL_eq : L = S j₀.val := hj₀
+  have hL_le : ∀ j : Fin n, L ≤ S j.val := fun j ↦ Finset.inf'_le _ (Finset.mem_univ j)
+  let v : Fin m → ℤ := fun k ↦ L - 1 - (k.val : ℤ)
   have hex : ∀ k : Fin m, ∃ t : ℕ, S t ≤ v k := fun k ↦
-    ⟨j₀.1 + n, by rw [hS_per, ← hL_eq]; dsimp [v]; omega⟩
+    ⟨j₀.val + n, by rw [hS_per, ← hL_eq]; dsimp [v]; omega⟩
   let t₀ : Fin m → ℕ := fun k ↦ Nat.find (hex k)
   have ht₀_le : ∀ k : Fin m, S (t₀ k) ≤ v k := fun k ↦ Nat.find_spec (hex k)
   have ht₀_min : ∀ k : Fin m, ∀ u < t₀ k, v k < S u := fun k u hu ↦
@@ -404,9 +411,9 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg {n : ℕ} (hn : 1 ≤ n) {x : F
     dsimp [v] at h1
     omega
   have ht₀_lt_2n : ∀ k : Fin m, t₀ k < 2 * n := fun k ↦ by
-    have hle : t₀ k ≤ j₀.1 + n := Nat.find_min' (hex k) (show S (j₀.1 + n) ≤ v k by
+    have hle : t₀ k ≤ j₀.val + n := Nat.find_min' (hex k) (show S (j₀.val + n) ≤ v k by
       rw [hS_per, ← hL_eq]; dsimp [v]; omega)
-    have hj0_lt : j₀.1 < n := j₀.isLt
+    have hj0_lt : j₀.val < n := j₀.isLt
     omega
   have ht₀_eq : ∀ k : Fin m, S (t₀ k) = v k := fun k ↦ by
     have hpos : 1 ≤ t₀ k := le_trans hn (ht₀_ge_n k)
@@ -415,7 +422,7 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg {n : ℕ} (hn : 1 ≤ n) {x : F
     rw [show t₀ k - 1 + 1 = t₀ k by omega] at hstep
     exact le_antisymm (ht₀_le k) (by omega)
   let f : Fin m → Fin n := fun k ↦ ⟨t₀ k - n, by have := ht₀_lt_2n k; omega⟩
-  have hf_add : ∀ k : Fin m, (f k).1 + n = t₀ k := fun k ↦ by
+  have hf_add : ∀ k : Fin m, (f k).val + n = t₀ k := fun k ↦ by
     dsimp [f]; exact Nat.sub_add_cancel (ht₀_ge_n k)
   have hf_mem : ∀ k ∈ (Finset.univ : Finset (Fin m)),
       f k ∈ Finset.univ.filter fun r : Fin n ↦ IsFirstHitNeg (cyclicShiftFin x r) m := by
@@ -440,19 +447,19 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg {n : ℕ} (hn : 1 ≤ n) {x : F
     intro r hr
     rw [Finset.mem_filter] at hr
     have hall := (isFirstHitNeg_cyclicShiftFin_iff hn_pos x hm_int h_sum r).mp hr.2
-    have hlt_L : S (r.1 + n) < L := by
+    have hlt_L : S (r.val + n) < L := by
       rw [hL_eq]
-      exact hall j₀.1 (by omega)
-    have hge_L : L - (m : ℤ) ≤ S (r.1 + n) := by
+      exact hall j₀.val (by omega)
+    have hge_L : L - (m : ℤ) ≤ S (r.val + n) := by
       have hrL := hL_le r
-      rw [hS_per r.1]
+      rw [hS_per r.val]
       omega
-    let k₀ : Fin m := ⟨(L - 1 - S (r.1 + n)).toNat, by omega⟩
-    have hv_eq : v k₀ = S (r.1 + n) := by dsimp [v, k₀]; omega
-    have ht_eq : t₀ k₀ = r.1 + n := by
+    let k₀ : Fin m := ⟨(L - 1 - S (r.val + n)).toNat, by omega⟩
+    have hv_eq : v k₀ = S (r.val + n) := by dsimp [v, k₀]; omega
+    have ht_eq : t₀ k₀ = r.val + n := by
       refine le_antisymm (Nat.find_min' (hex k₀) (by rw [hv_eq])) ?_
       by_contra hlt
-      have hbad : S (r.1 + n) < S (t₀ k₀) := hall (t₀ k₀) (Nat.lt_of_not_ge hlt)
+      have hbad : S (r.val + n) < S (t₀ k₀) := hall (t₀ k₀) (Nat.lt_of_not_ge hlt)
       rw [ht₀_eq k₀, hv_eq] at hbad
       exact lt_irrefl _ hbad
     refine ⟨k₀, Finset.mem_univ _, ?_⟩
@@ -481,28 +488,28 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg_one {n : ℕ} (hn : 1 ≤ n) {x
     rw [Finset.mem_filter] at hr₁ hr₂
     have ha₁ := (isFirstHitNeg_cyclicShiftFin_iff hn_pos x le_rfl h_sum r₁).mp hr₁.2
     have ha₂ := (isFirstHitNeg_cyclicShiftFin_iff hn_pos x le_rfl h_sum r₂).mp hr₂.2
-    rcases lt_trichotomy r₁.1 r₂.1 with h12 | h12 | h21
+    rcases lt_trichotomy r₁.val r₂.val with h12 | h12 | h21
     · exfalso
-      have hA : S (r₂.1 + n) < S (r₁.1 + n) := ha₂ (r₁.1 + n) (by omega)
-      have hB : S (r₁.1 + n) < S r₂.1 := ha₁ r₂.1 (by omega)
-      rw [hS_per r₂.1] at hA
+      have hA : S (r₂.val + n) < S (r₁.val + n) := ha₂ (r₁.val + n) (by omega)
+      have hB : S (r₁.val + n) < S r₂.val := ha₁ r₂.val (by omega)
+      rw [hS_per r₂.val] at hA
       omega
     · exact Fin.ext h12
     · exfalso
-      have hA : S (r₁.1 + n) < S (r₂.1 + n) := ha₁ (r₂.1 + n) (by omega)
-      have hB : S (r₂.1 + n) < S r₁.1 := ha₂ r₁.1 (by omega)
-      rw [hS_per r₁.1] at hA
+      have hA : S (r₁.val + n) < S (r₂.val + n) := ha₁ (r₂.val + n) (by omega)
+      have hB : S (r₂.val + n) < S r₁.val := ha₂ r₁.val (by omega)
+      rw [hS_per r₁.val] at hA
       omega
   let M : ℤ := (Finset.univ : Finset (Fin n)).inf' ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩
-    (fun j ↦ S j.1)
-  have hM_le : ∀ j : Fin n, M ≤ S j.1 := fun j ↦ Finset.inf'_le _ (Finset.mem_univ j)
+    (fun j ↦ S j.val)
+  have hM_le : ∀ j : Fin n, M ≤ S j.val := fun j ↦ Finset.inf'_le _ (Finset.mem_univ j)
   have hex : ∃ t : ℕ, t < n ∧ S t = M := by
     obtain ⟨j, _, hj⟩ := Finset.exists_mem_eq_inf'
-      (s := (Finset.univ : Finset (Fin n))) ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩ (fun j ↦ S j.1)
-    exact ⟨j.1, j.isLt, hj.symm⟩
+      (s := (Finset.univ : Finset (Fin n))) ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩ (fun j ↦ S j.val)
+    exact ⟨j.val, j.isLt, hj.symm⟩
   let r₀ : Fin n := ⟨Nat.find hex, (Nat.find_spec hex).1⟩
-  have hr₀_eq : S r₀.1 = M := (Nat.find_spec hex).2
-  have hr₀_min : ∀ u < r₀.1, M < S u := fun u hu ↦ by
+  have hr₀_eq : S r₀.val = M := (Nat.find_spec hex).2
+  have hr₀_min : ∀ u < r₀.val, M < S u := fun u hu ↦ by
     have hnot := Nat.find_min hex hu
     push Not at hnot
     exact lt_of_le_of_ne (hM_le ⟨u, lt_trans hu r₀.isLt⟩) (Ne.symm (hnot (lt_trans hu r₀.isLt)))
@@ -510,9 +517,9 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg_one {n : ℕ} (hn : 1 ≤ n) {x
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ _, (isFirstHitNeg_cyclicShiftFin_iff hn_pos x le_rfl h_sum r₀).mpr
       fun u hu ↦ ?_⟩
-    change S (r₀.1 + n) < S u
-    rw [hS_per r₀.1, hr₀_eq]
-    by_cases hur : u < r₀.1
+    change S (r₀.val + n) < S u
+    rw [hS_per r₀.val, hr₀_eq]
+    by_cases hur : u < r₀.val
     · exact lt_trans (by omega) (hr₀_min u hur)
     · by_cases hun : u < n
       · have hle : M ≤ S u := hM_le ⟨u, hun⟩
@@ -520,7 +527,7 @@ theorem card_filter_cyclicShiftFin_isFirstHitNeg_one {n : ℕ} (hn : 1 ≤ n) {x
       · have hsub := hM_le ⟨u - n, by omega⟩
         have hper' := hS_per (u - n)
         rw [show u - n + n = u by omega] at hper'
-        have hlt_r : u - n < r₀.1 := by omega
+        have hlt_r : u - n < r₀.val := by omega
         have hgt := hr₀_min (u - n) hlt_r
         omega
   exact le_antisymm h_le_one (Finset.one_le_card.mpr ⟨r₀, hr₀_mem⟩)
@@ -543,7 +550,7 @@ theorem existsUnique_cyclicShiftFin_isFirstHitNeg_one {n : ℕ} (hn : 1 ≤ n) {
 private lemma isStrictPosPrefix_cyclicShiftFin_iff {n : ℕ} (hn : 0 < n) (x : Fin n → ℤ)
     (r : Fin n) :
     IsStrictPosPrefix (cyclicShiftFin x r) ↔
-      ∀ k : ℕ, 1 ≤ k → k ≤ n → periodicSum hn x r.1 < periodicSum hn x (r.1 + k) := by
+      ∀ k : ℕ, 1 ≤ k → k ≤ n → periodicSum hn x r.val < periodicSum hn x (r.val + k) := by
   rw [isStrictPosPrefix_iff]
   refine forall₃_congr fun k hk1 hkn ↦ ?_
   rw [walkPrefixSum_cyclicShiftFin hn x r hkn, sub_pos]
@@ -573,25 +580,25 @@ theorem card_filter_cyclicShiftFin_isStrictPosPrefix_le {n : ℕ} (hn : 1 ≤ n)
   let S : ℕ → ℤ := periodicSum hn_pos x
   have hS_per : ∀ t, S (t + n) = S t + ∑ i : Fin n, x i := fun t ↦ by
     simp only [S, periodicSum_add_period]
-  have h_lt : ∀ r₁ ∈ A, ∀ r₂ ∈ A, r₁.1 < r₂.1 → S r₁.1 < S r₂.1 := by
+  have h_lt : ∀ r₁ ∈ A, ∀ r₂ ∈ A, r₁.val < r₂.val → S r₁.val < S r₂.val := by
     intro r₁ hr₁ r₂ _ h12
     rw [Finset.mem_filter] at hr₁
-    have hpos := (isStrictPosPrefix_cyclicShiftFin_iff hn_pos x r₁).mp hr₁.2 (r₂.1 - r₁.1)
+    have hpos := (isStrictPosPrefix_cyclicShiftFin_iff hn_pos x r₁).mp hr₁.2 (r₂.val - r₁.val)
       (by omega) (by omega)
-    rwa [show r₁.1 + (r₂.1 - r₁.1) = r₂.1 by omega] at hpos
+    rwa [show r₁.val + (r₂.val - r₁.val) = r₂.val by omega] at hpos
   have h_le_sum : A.card ≤ (∑ i : Fin n, x i).toNat := by
     by_cases hA_empty : A = ∅
     · simp [hA_empty]
-    obtain ⟨r₀, hr₀⟩ := Finset.nonempty_iff_ne_empty.mpr hA_empty
+    obtain ⟨r₀, hr₀⟩ := Finset.ne_empty_iff_nonempty.mp hA_empty
     let m₀ : Fin n := A.min' ⟨r₀, hr₀⟩
     have hm₀_mem : m₀ ∈ A := Finset.min'_mem A ⟨r₀, hr₀⟩
-    have hm₀_le : ∀ r ∈ A, m₀.1 ≤ r.1 := fun r hr ↦ Finset.min'_le A r hr
-    let T : Finset ℤ := Finset.Ico (S m₀.1) (S m₀.1 + ∑ i : Fin n, x i)
+    have hm₀_le : ∀ r ∈ A, m₀.val ≤ r.val := fun r hr ↦ Finset.min'_le A r hr
+    let T : Finset ℤ := Finset.Ico (S m₀.val) (S m₀.val + ∑ i : Fin n, x i)
     have hT_card : T.card = (∑ i : Fin n, x i).toNat := by
       simp only [T, Int.card_Ico]
       omega
     rw [← hT_card]
-    refine Finset.card_le_card_of_injOn (fun r ↦ S r.1) ?_ ?_
+    refine Finset.card_le_card_of_injOn (fun r ↦ S r.val) ?_ ?_
     · intro r hr
       simp only [T, Finset.mem_coe, Finset.mem_Ico]
       refine ⟨?_, ?_⟩
@@ -599,16 +606,16 @@ theorem card_filter_cyclicShiftFin_isStrictPosPrefix_le {n : ℕ} (hn : 1 ≤ n)
         · rw [Fin.ext h_eq]
         · exact (h_lt m₀ hm₀_mem r hr h_lt').le
       · have hr' : r ∈ A := hr
-        have hm₀_r : m₀.1 ≤ r.1 := hm₀_le r hr
-        have hr_lt : r.1 < n := r.isLt
+        have hm₀_r : m₀.val ≤ r.val := hm₀_le r hr
+        have hr_lt : r.val < n := r.isLt
         rw [Finset.mem_filter] at hr'
         have hpos := (isStrictPosPrefix_cyclicShiftFin_iff hn_pos x r).mp hr'.2
-          (m₀.1 + n - r.1) (by omega) (by omega)
-        change S r.1 < S (r.1 + (m₀.1 + n - r.1)) at hpos
-        rw [show r.1 + (m₀.1 + n - r.1) = m₀.1 + n by omega, hS_per m₀.1] at hpos
+          (m₀.val + n - r.val) (by omega) (by omega)
+        change S r.val < S (r.val + (m₀.val + n - r.val)) at hpos
+        rw [show r.val + (m₀.val + n - r.val) = m₀.val + n by omega, hS_per m₀.val] at hpos
         exact hpos
     · intro r₁ hr₁ r₂ hr₂ heq
-      rcases lt_trichotomy r₁.1 r₂.1 with h12 | h12 | h21
+      rcases lt_trichotomy r₁.val r₂.val with h12 | h12 | h21
       · exact False.elim ((h_lt r₁ hr₁ r₂ hr₂ h12).ne heq)
       · exact Fin.ext h12
       · exact False.elim ((h_lt r₂ hr₂ r₁ hr₁ h21).ne heq.symm)

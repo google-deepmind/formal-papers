@@ -29,6 +29,11 @@ the Cauchy–Schwarz induced hyperedge lower bound, and the resulting upper boun
 - `Nat.card_edges_sidonQuadSubHypergraph_ge`,
   `Nat.unscaledCodegreeFunctional_sidonQuadSubHypergraph_le`
 - `Nat.sidonQuadHypergraph_five_edge_witness`, `Nat.sidonQuadHypergraph_five_weakIndep_witness`
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ theorem card_edges_sidonQuadSubHypergraph_eq (n : ℕ) (C : Finset (Fin n)) :
   · intro e' he'
     rcases mem_sidonQuadSubHypergraph_edges_iff.mp he' with ⟨_, hmem⟩
     refine TauCeti.UniformHypergraph.mem_induce_edges_iff.mpr ⟨hmem, fun x hx ↦ ?_⟩
-    rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2
+    rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property
   · intro e₁ _ e₂ _ hEq
     exact Finset.map_injective ⟨Subtype.val, Subtype.val_injective⟩ hEq
   · intro e he
@@ -249,11 +254,12 @@ private lemma quad_sum_cases {n : ℕ} {a b c d u v z w : Fin n}
 private lemma codegree_three_subHypergraph_le {n : ℕ} (C : Finset (Fin n)) (S : Finset ↥C)
     (hS : #S = 3) : (sidonQuadSubHypergraph n C).codegree S ≤ 3 := by
   rcases Finset.card_eq_three.mp hS with ⟨u, v, z, huv, huz, hvz, rfl⟩
-  let vals : Finset ℕ := {(u.1 : ℕ) + v.1 - z.1, (u.1 : ℕ) + z.1 - v.1, (v.1 : ℕ) + z.1 - u.1}
+  let vals : Finset ℕ :=
+      {(u.val : ℕ) + v.val - z.val, (u.val : ℕ) + z.val - v.val, (v.val : ℕ) + z.val - u.val}
   have hvals : #vals ≤ 3 := (Finset.card_insert_le _ _).trans (Nat.succ_le_succ Finset.card_le_two)
   rw [TauCeti.UniformHypergraph.codegree_def]
   set E := (sidonQuadSubHypergraph n C).edges.filter ({u, v, z} ⊆ ·)
-  have hmap : E.image (fun e' : Finset ↥C ↦ ∑ x ∈ e' \ {u, v, z}, (x.1 : ℕ)) ⊆ vals := by
+  have hmap : E.image (fun e' : Finset ↥C ↦ ∑ x ∈ e' \ {u, v, z}, (x.val : ℕ)) ⊆ vals := by
     intro y hy; rcases Finset.mem_image.mp hy with ⟨e', he', rfl⟩
     rcases Finset.mem_filter.mp he' with ⟨he'E, hsub⟩
     rcases mem_sidonQuadSubHypergraph_edges_iff.mp he'E with ⟨he'4, hmem⟩
@@ -271,17 +277,18 @@ private lemma codegree_three_subHypergraph_le {n : ℕ} (C : Finset (Fin n)) (S 
       ext x; rw [hcard_eq]; simp only [Finset.mem_insert, Finset.mem_singleton]
       exact ⟨by rintro (rfl | rfl | rfl | rfl) <;> simp,
         by rintro (rfl | rfl | rfl | rfl) <;> simp⟩
-    have hsum_eq : ∑ x ∈ e' \ {u, v, z}, (x.1 : ℕ) = (w.1 : ℕ) := by rw [hw, Finset.sum_singleton]
+    have hsum_eq : ∑ x ∈ e' \ {u, v, z}, (x.val : ℕ) = (w.val : ℕ) := by
+        rw [hw, Finset.sum_singleton]
     have hmap_eq : e'.map ⟨Subtype.val, Subtype.val_injective⟩ =
-        ({u.1, v.1, z.1, w.1} : Finset (Fin n)) := by
+        ({u.val, v.val, z.val, w.val} : Finset (Fin n)) := by
       rw [he'_eq]; simp only [Finset.map_insert, Finset.map_singleton, Function.Embedding.coeFn_mk]
     have hcases := quad_sum_cases (hmap_eq ▸ hmap4) (hset.trans hmap_eq) hsum
     rw [hsum_eq]
     rcases hcases with h | h | h
-    · rw [show (w.1 : ℕ) = (u.1 : ℕ) + (v.1 : ℕ) - (z.1 : ℕ) by omega]; simp [vals]
-    · rw [show (w.1 : ℕ) = (u.1 : ℕ) + (z.1 : ℕ) - (v.1 : ℕ) by omega]; simp [vals]
-    · rw [show (w.1 : ℕ) = (v.1 : ℕ) + (z.1 : ℕ) - (u.1 : ℕ) by omega]; simp [vals]
-  have hinj : Set.InjOn (fun e' : Finset ↥C ↦ ∑ x ∈ e' \ {u, v, z}, (x.1 : ℕ))
+    · rw [show (w.val : ℕ) = (u.val : ℕ) + (v.val : ℕ) - (z.val : ℕ) by omega]; simp [vals]
+    · rw [show (w.val : ℕ) = (u.val : ℕ) + (z.val : ℕ) - (v.val : ℕ) by omega]; simp [vals]
+    · rw [show (w.val : ℕ) = (v.val : ℕ) + (z.val : ℕ) - (u.val : ℕ) by omega]; simp [vals]
+  have hinj : Set.InjOn (fun e' : Finset ↥C ↦ ∑ x ∈ e' \ {u, v, z}, (x.val : ℕ))
       (E : Set (Finset ↥C)) := by
     intro e₁ he₁ e₂ he₂ hEq; dsimp only at hEq
     rcases Finset.mem_filter.mp he₁ with ⟨he₁E, hsub₁⟩

@@ -38,6 +38,12 @@ convexity/concavity properties for `Real.sigmoid`:
 - `Real.strictConvexOn_Iic_zero_sigmoid`
 - `Real.strictConcaveOn_Ici_zero_sigmoid`
 - `Real.sigmoid_tangent_lt_of_nonpos`
+
+## References
+
+* Biqian Feng, Chenyuan Feng, Daquan Feng, Yongpeng Wu, Xiang-Gen Xia, *Proactive Content
+  Caching Scheme in Urban Vehicular Networks*, arXiv:2305.07584 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

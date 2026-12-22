@@ -53,6 +53,11 @@ variables `g k ~ N(0, 1)`.
   `ProbabilityTheory.counterexample_realGaussianMatrixSeries_missing_two`: concrete `Fin 2`
   non-vacuity witness and sharpness counterexample showing the factor `2` in the denominator
   `2 v(A)` cannot be omitted.
+
+## References
+
+* Albert Senen-Cerda, *The suboptimality ratio of projective measurements restricted to low-rank
+  subspaces*, arXiv:2412.12413 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

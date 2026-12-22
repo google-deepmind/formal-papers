@@ -4,14 +4,7 @@ public import PaperLib.Probability.BrownianMotion.Bridge
 public import PaperLib.Probability.Concentration.TusnadyPathTail
 public import PaperLib.Probability.FunctionalLimit.Donsker
 
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.Blumenthal
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.FirstPassage
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.IncrementTail
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.Persistence
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.PostHitDisintegration
 import PaperLib.Probability.BrownianMotion.ReflectionHitting.ReflectionLaw
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.SignChanges
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.TimeInversion
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Independence.InfinitePi
@@ -53,57 +46,59 @@ private instance : Nonempty RatUnit := ⟨⟨0, by norm_num⟩⟩
 private noncomputable def finiteRatDev (n : ℕ) (p : (Fin n → ℝ) × C(unitInterval, ℝ)) : ℝ :=
   ⨆ q : RatUnit,
     |Real.sqrt (n : ℝ) *
-        (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
-          (q.1 : ℝ)) -
-      ((p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0))|
+        (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
+          (q.val : ℝ)) -
+      ((p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0))|
 
 private lemma bddAbove_finiteRatDev (n : ℕ) (p : (Fin n → ℝ) × C(unitInterval, ℝ)) :
     BddAbove (Set.range fun q : RatUnit ↦
       |Real.sqrt (n : ℝ) *
-          (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
-            (q.1 : ℝ)) -
-        ((p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0))|) := by
+          (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
+            (q.val : ℝ)) -
+        ((p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0))|) := by
   refine ⟨Real.sqrt (n : ℝ) * 2 + 4 * ‖p.2‖, ?_⟩
   rintro _ ⟨q, rfl⟩
-  have hind_nn : 0 ≤ ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) :=
+  have hind_nn : 0 ≤ ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) :=
     Finset.sum_nonneg fun i _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
-  have hind_le : ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) ≤ (n : ℝ) := by
-    calc ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)
+  have hind_le : ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) ≤ (n : ℝ) := by
+    calc ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)
         ≤ ∑ _i : Fin n, (1 : ℝ) := Finset.sum_le_sum fun i _ ↦ by
-            by_cases h : p.1 i ∈ Iic (q.1 : ℝ) <;> simp [h]
+            by_cases h : p.1 i ∈ Iic (q.val : ℝ) <;> simp [h]
       _ = (n : ℝ) := by simp
   have havg_nn :
-      0 ≤ (n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) :=
+      0 ≤ (n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) :=
     mul_nonneg (by positivity) hind_nn
   have havg_le :
-      (n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) ≤ 1 := by
+      (n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i) ≤ 1 := by
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
-    · calc (n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)
+    · calc (n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)
           ≤ (n : ℝ)⁻¹ * (n : ℝ) := mul_le_mul_of_nonneg_left hind_le (by positivity)
         _ = 1 := inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hn.ne')
-  have hemp : |((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
-      (q.1 : ℝ)| ≤ 2 := by
-    rw [abs_le]; constructor <;> linarith [q.2.1, q.2.2]
+  have hemp : |((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
+      (q.val : ℝ)| ≤ 2 := by
+    rw [abs_le]; constructor <;> linarith [q.property.1, q.property.2]
   have hpt : ∀ t : unitInterval, |p.2 t| ≤ ‖p.2‖ := fun t ↦ by
     simpa only [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm p.2 t
-  have hbr : |(p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0)| ≤ 4 * ‖p.2‖ := by
-    have h1 : |p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0| ≤ 2 * ‖p.2‖ := by
-      linarith [abs_sub (p.2 ⟨(q.1 : ℝ), q.2⟩) (p.2 0), hpt ⟨(q.1 : ℝ), q.2⟩, hpt 0]
-    have h2 : |(q.1 : ℝ) * (p.2 1 - p.2 0)| ≤ 2 * ‖p.2‖ := by
-      rw [abs_mul, abs_of_nonneg q.2.1]
+  have hbr : |(p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0)| ≤
+      4 * ‖p.2‖ := by
+    have h1 : |p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0| ≤ 2 * ‖p.2‖ := by
+      linarith [abs_sub (p.2 ⟨(q.val : ℝ), q.property⟩)
+          (p.2 0), hpt ⟨(q.val : ℝ), q.property⟩, hpt 0]
+    have h2 : |(q.val : ℝ) * (p.2 1 - p.2 0)| ≤ 2 * ‖p.2‖ := by
+      rw [abs_mul, abs_of_nonneg q.property.1]
       have hdiff : |p.2 1 - p.2 0| ≤ 2 * ‖p.2‖ := by
         linarith [abs_sub (p.2 1) (p.2 0), hpt 1, hpt 0]
-      exact (mul_le_of_le_one_left (abs_nonneg _) q.2.2).trans hdiff
-    linarith [abs_sub (p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) ((q.1 : ℝ) * (p.2 1 - p.2 0))]
+      exact (mul_le_of_le_one_left (abs_nonneg _) q.property.2).trans hdiff
+    linarith [abs_sub (p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) ((q.val : ℝ) * (p.2 1 - p.2 0))]
   calc |Real.sqrt (n : ℝ) *
-          (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
-            (q.1 : ℝ)) -
-        ((p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0))|
+          (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
+            (q.val : ℝ)) -
+        ((p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0))|
       ≤ |Real.sqrt (n : ℝ) *
-          (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
-            (q.1 : ℝ))| +
-        |(p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0)| := abs_sub _ _
+          (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
+            (q.val : ℝ))| +
+        |(p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0)| := abs_sub _ _
     _ ≤ Real.sqrt (n : ℝ) * 2 + 4 * ‖p.2‖ := by
         rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
         exact add_le_add (mul_le_mul_of_nonneg_left hemp (Real.sqrt_nonneg _)) hbr
@@ -111,21 +106,22 @@ private lemma bddAbove_finiteRatDev (n : ℕ) (p : (Fin n → ℝ) × C(unitInte
 private lemma measurable_finiteRatDev (n : ℕ) : Measurable (finiteRatDev n) := by
   let g : RatUnit → ((Fin n → ℝ) × C(unitInterval, ℝ)) → ℝ := fun q p ↦
     |Real.sqrt (n : ℝ) *
-        (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
-          (q.1 : ℝ)) -
-      ((p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0))|
+        (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) -
+          (q.val : ℝ)) -
+      ((p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0))|
   have hg_meas : ∀ q : RatUnit, Measurable (g q) := fun q ↦ by
     have hsum : Measurable (fun p : (Fin n → ℝ) × C(unitInterval, ℝ) ↦
-        ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) :=
+        ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (p.1 i)) :=
       Finset.measurable_sum _ fun i _ ↦
         (measurable_const.indicator measurableSet_Iic).comp
           ((measurable_pi_apply i).comp measurable_fst)
     have hbr : Measurable (fun p : (Fin n → ℝ) × C(unitInterval, ℝ) ↦
-        (p.2 ⟨(q.1 : ℝ), q.2⟩ - p.2 0) - (q.1 : ℝ) * (p.2 1 - p.2 0)) := by
+        (p.2 ⟨(q.val : ℝ), q.property⟩ - p.2 0) - (q.val : ℝ) * (p.2 1 - p.2 0)) := by
       have hm : ∀ t : unitInterval,
           Measurable (fun p : (Fin n → ℝ) × C(unitInterval, ℝ) ↦ p.2 t) := fun t ↦
         (ContinuousMap.measurable_eval t).comp measurable_snd
-      exact ((hm ⟨(q.1 : ℝ), q.2⟩).sub (hm 0)).sub (measurable_const.mul ((hm 1).sub (hm 0)))
+      exact ((hm ⟨(q.val : ℝ), q.property⟩).sub (hm 0)).sub (measurable_const.mul ((hm 1).sub
+          (hm 0)))
     exact continuous_abs.measurable.comp
       ((measurable_const.mul ((measurable_const.mul hsum).sub measurable_const)).sub hbr)
   have heq : finiteRatDev n = fun p ↦ (⨆ q : RatUnit, ENNReal.ofReal (g q p)).toReal := by
@@ -170,7 +166,7 @@ private lemma gaussianReal_abs_ge_le_var {v : ℝ≥0} (hv : 0 < v) {a : ℝ} (h
   have hσ_pos : 0 < σ := Real.sqrt_pos.mpr hv_pos
   have hmap : (gaussianReal 0 1).map (σ * ·) = gaussianReal 0 v := by
     rw [gaussianReal_map_const_mul σ, mul_zero, mul_one]
-    congr 1; apply Subtype.ext; exact Real.sq_sqrt hv_pos.le
+    congr 1; exact NNReal.eq (Real.sq_sqrt hv_pos.le)
   have hmeas : MeasurableSet {y : ℝ | a ≤ |y|} :=
     measurableSet_le measurable_const continuous_abs.measurable
   rw [← hmap, measureReal_def, Measure.map_apply (measurable_const_mul σ) hmeas, ← measureReal_def]
@@ -184,9 +180,9 @@ private lemma gaussianReal_abs_ge_le_var {v : ℝ≥0} (hv : 0 < v) {a : ℝ} (h
   rw [div_pow, Real.sq_sqrt hv_pos.le]; ring
 
 private lemma gluedWienerProcess_unit_eq (ω : ℕ → C(unitInterval, ℝ)) (t : unitInterval) :
-    gluedWienerProcess ⟨t.1, t.2.1⟩ ω = ω 0 t - ω 0 0 := by
-  let t0 : ℝ≥0 := ⟨t.1, t.2.1⟩
-  have hle : t0 ≤ (1 : ℝ≥0) := t.2.2
+    gluedWienerProcess ⟨t.val, t.property.1⟩ ω = ω 0 t - ω 0 0 := by
+  let t0 : ℝ≥0 := ⟨t.val, t.property.1⟩
+  have hle : t0 ≤ (1 : ℝ≥0) := t.property.2
   have hgl := gluedWienerProcess_eq_on_Icc 0 (t := t0)
     ⟨by simp, by simpa using hle⟩ ω
   change gluedWienerProcess t0 ω = ω 0 t - ω 0 0
@@ -199,10 +195,12 @@ private lemma wiener_rat_interval_osc_tail (s : unitInterval) {h : ℝ} (hh : 0 
     (stdWienerMeasure : Measure C(unitInterval, ℝ)).real
         (⋃ q : {q : ℚ // (s : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ (s : ℝ) + h},
           {γ : C(unitInterval, ℝ) |
-            a < |γ ⟨(q.1 : ℝ), ⟨s.2.1.trans q.2.1, q.2.2.trans hsh⟩⟩ - γ s|}) ≤
+            a < |γ ⟨(q.val : ℝ), ⟨s.property.1.trans q.property.1, q.property.2.trans hsh⟩⟩ -
+                γ s|}) ≤
       4 * Real.exp (-a ^ 2 / (2 * h)) := by
   let Q := {q : ℚ // (s : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ (s : ℝ) + h}
-  let qPt : Q → unitInterval := fun q ↦ ⟨(q.1 : ℝ), ⟨s.2.1.trans q.2.1, q.2.2.trans hsh⟩⟩
+  let qPt : Q → unitInterval :=
+      fun q ↦ ⟨(q.val : ℝ), ⟨s.property.1.trans q.property.1, q.property.2.trans hsh⟩⟩
   let E : Set C(unitInterval, ℝ) := ⋃ q : Q, {γ | a < |γ (qPt q) - γ s|}
   have hE_meas : MeasurableSet E := MeasurableSet.iUnion fun q ↦
     measurableSet_lt measurable_const (continuous_abs.measurable.comp
@@ -213,7 +211,7 @@ private lemma wiener_rat_interval_osc_tail (s : unitInterval) {h : ℝ} (hh : 0 
     exact measurePreserving_eval_infinitePi
       (fun _ : ℕ ↦ (stdWienerMeasure : Measure C(unitInterval, ℝ))) 0
   rw [← hmp0.measureReal_preimage hE_meas.nullMeasurableSet]
-  let s0 : ℝ≥0 := ⟨s.1, s.2.1⟩
+  let s0 : ℝ≥0 := ⟨s.val, s.property.1⟩
   let h0 : ℝ≥0 := ⟨h, hh.le⟩
   have hh0_pos : (0 : ℝ≥0) < h0 := NNReal.coe_lt_coe.mp hh
   let B : ℝ≥0 → (ℕ → C(unitInterval, ℝ)) → ℝ :=
@@ -232,14 +230,14 @@ private lemma wiener_rat_interval_osc_tail (s : unitInterval) {h : ℝ} (hh : 0 
     intro ω hω
     simp only [Set.mem_preimage, E, Set.mem_iUnion, Set.mem_ofPred_eq] at hω
     rcases hω with ⟨q, hq⟩
-    let u : ℝ≥0 := ⟨(q.1 : ℝ) - (s : ℝ), sub_nonneg.mpr q.2.1⟩
+    let u : ℝ≥0 := ⟨(q.val : ℝ) - (s : ℝ), sub_nonneg.mpr q.property.1⟩
     have hu_mem : u ∈ Set.Icc (0 : ℝ≥0) h0 :=
-      ⟨bot_le, NNReal.coe_le_coe.mp (sub_le_iff_le_add'.mpr q.2.2)⟩
+      ⟨bot_le, NNReal.coe_le_coe.mp (sub_le_iff_le_add'.mpr q.property.2)⟩
     have hBu : B u ω = ω 0 (qPt q) - ω 0 s := by
       dsimp only [B]
-      have hsu_eq : s0 + u = ⟨(qPt q : ℝ), (qPt q).2.1⟩ := Subtype.ext (by
-        change (s : ℝ) + ((q.1 : ℝ) - (s : ℝ)) = (q.1 : ℝ); ring)
-      have hs_eq : s0 = ⟨(s : ℝ), s.2.1⟩ := rfl
+      have hsu_eq : s0 + u = ⟨(qPt q : ℝ), (qPt q).property.1⟩ := NNReal.eq (by
+        change (s : ℝ) + ((q.val : ℝ) - (s : ℝ)) = (q.val : ℝ); ring)
+      have hs_eq : s0 = ⟨(s : ℝ), s.property.1⟩ := rfl
       rw [hsu_eq, hs_eq, gluedWienerProcess_unit_eq, gluedWienerProcess_unit_eq]; ring
     rw [← hBu] at hq
     rcases le_total 0 (B u ω) with hnn | hnp
@@ -289,11 +287,11 @@ private lemma dyadic_grid_identity (n L : ℕ) (hn : 1 ≤ n)
               (dyadicUniforms n L ((haarZ L γ, p), v) i)) -
           (m : ℝ) / (2 ^ L : ℝ)) -
       (γ (dyadicUnitPt L m hm.le) - ((m : ℝ) / (2 ^ L : ℝ)) * γ 1) =
-    (∑ j : Fin L, schauderWeight L j.1 m *
-      ((dyadicSplit (dyadicTreeCount n (haarZ L γ) j.1 (m / 2 ^ (L - j.1)))
+    (∑ j : Fin L, schauderWeight L j.val m *
+      ((dyadicSplit (dyadicTreeCount n (haarZ L γ) j.val (m / 2 ^ (L - j.val)))
           (pathProj L hm (haarZ L γ) j) : ℝ) -
-        (dyadicTreeCount n (haarZ L γ) j.1 (m / 2 ^ (L - j.1)) : ℝ) / 2 -
-        Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L hm (haarZ L γ) j)) /
+        (dyadicTreeCount n (haarZ L γ) j.val (m / 2 ^ (L - j.val)) : ℝ) / 2 -
+        Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L hm (haarZ L γ) j)) /
       Real.sqrt (n : ℝ) := by
   let z := haarZ L γ
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -323,99 +321,99 @@ private lemma dyadic_grid_identity (n L : ℕ) (hn : 1 ≤ n)
       apply Subtype.ext; simp [dyadicUnitPt_coe]
     simp [G, h1]
   have hresE : ∀ j : Fin L,
-      dyadicMidResidual L E j.1 (m / 2 ^ (L - j.1)) =
-        (dyadicSplit (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)))
+      dyadicMidResidual L E j.val (m / 2 ^ (L - j.val)) =
+        (dyadicSplit (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)))
           (pathProj L hm z j) : ℝ) -
-        (dyadicTreeCount n z j.1 (m / 2 ^ (L - j.1)) : ℝ) / 2 := by
+        (dyadicTreeCount n z j.val (m / 2 ^ (L - j.val)) : ℝ) / 2 := by
     intro j
-    set k := m / 2 ^ (L - j.1)
-    have hk : k < 2 ^ j.1 := Nat.div_lt_of_lt_mul (by
-      rw [← pow_add, show (L - j.1) + j.1 = L by omega]; exact hm)
+    set k := m / 2 ^ (L - j.val)
+    have hk : k < 2 ^ j.val := Nat.div_lt_of_lt_mul (by
+      rw [← pow_add, show (L - j.val) + j.val = L by omega]; exact hm)
     let F : ℕ → ℝ := fun r ↦ ∑ i ∈ Finset.range r, (dyadicTreeCount n z L i : ℝ)
     have hE_eq : E = fun r ↦ F r - ((n : ℝ) / (2 ^ L : ℝ)) * (r : ℝ) := by
       ext r; dsimp only [E, F]; ring
-    rw [hE_eq, dyadicMidResidual_sub, dyadicMidResidual_linear L _ j.2 k, sub_zero,
+    rw [hE_eq, dyadicMidResidual_sub, dyadicMidResidual_linear L _ j.isLt k, sub_zero,
       dyadicMidResidual_def]
-    have hpow : 2 ^ (L - j.1) = 2 * 2 ^ (L - (j.1 + 1)) := by
-      rw [show L - j.1 = (L - (j.1 + 1)) + 1 by omega, pow_succ]; ring
-    have hlo_le_mid : k * 2 ^ (L - j.1) ≤ (2 * k + 1) * 2 ^ (L - (j.1 + 1)) := by
+    have hpow : 2 ^ (L - j.val) = 2 * 2 ^ (L - (j.val + 1)) := by
+      rw [show L - j.val = (L - (j.val + 1)) + 1 by omega, pow_succ]; ring
+    have hlo_le_mid : k * 2 ^ (L - j.val) ≤ (2 * k + 1) * 2 ^ (L - (j.val + 1)) := by
       rw [hpow, ← mul_assoc, mul_comm k 2]
       exact Nat.mul_le_mul_right _ (Nat.le_succ (2 * k))
-    have hlo_le_hi : k * 2 ^ (L - j.1) ≤ (k + 1) * 2 ^ (L - j.1) :=
+    have hlo_le_hi : k * 2 ^ (L - j.val) ≤ (k + 1) * 2 ^ (L - j.val) :=
       Nat.mul_le_mul_right _ (Nat.le_succ k)
-    have hdiff1 : F ((2 * k + 1) * 2 ^ (L - (j.1 + 1))) - F (k * 2 ^ (L - j.1)) =
-        (dyadicTreeCount n z (j.1 + 1) (2 * k) : ℝ) := by
+    have hdiff1 : F ((2 * k + 1) * 2 ^ (L - (j.val + 1))) - F (k * 2 ^ (L - j.val)) =
+        (dyadicTreeCount n z (j.val + 1) (2 * k) : ℝ) := by
       dsimp only [F]
       rw [← Nat.Ico_zero_eq_range, ← Nat.Ico_zero_eq_range,
         ← Finset.sum_Ico_consecutive _ (Nat.zero_le _) hlo_le_mid, add_sub_cancel_left]
-      have hleft_eq : k * 2 ^ (L - j.1) = (2 * k) * 2 ^ (L - (j.1 + 1)) := by rw [hpow]; ring
+      have hleft_eq : k * 2 ^ (L - j.val) = (2 * k) * 2 ^ (L - (j.val + 1)) := by rw [hpow]; ring
       rw [hleft_eq, ← Nat.cast_sum]
-      have hbl := dyadicTreeCount_sum_block n z (L - (j.1 + 1)) (j.1 + 1) (2 * k) (by omega)
+      have hbl := dyadicTreeCount_sum_block n z (L - (j.val + 1)) (j.val + 1) (2 * k) (by omega)
         (by rw [pow_succ]; omega)
-      rw [show j.1 + 1 + (L - (j.1 + 1)) = L by omega] at hbl
+      rw [show j.val + 1 + (L - (j.val + 1)) = L by omega] at hbl
       exact_mod_cast hbl
-    have hdiff2 : F ((k + 1) * 2 ^ (L - j.1)) - F (k * 2 ^ (L - j.1)) =
-        (dyadicTreeCount n z j.1 k : ℝ) := by
+    have hdiff2 : F ((k + 1) * 2 ^ (L - j.val)) - F (k * 2 ^ (L - j.val)) =
+        (dyadicTreeCount n z j.val k : ℝ) := by
       dsimp only [F]
       rw [← Nat.Ico_zero_eq_range, ← Nat.Ico_zero_eq_range,
         ← Finset.sum_Ico_consecutive _ (Nat.zero_le _) hlo_le_hi, add_sub_cancel_left,
         ← Nat.cast_sum]
-      have hbl := dyadicTreeCount_sum_block n z (L - j.1) j.1 k (by omega) hk
-      rw [show j.1 + (L - j.1) = L by omega] at hbl
+      have hbl := dyadicTreeCount_sum_block n z (L - j.val) j.val k (by omega) hk
+      rw [show j.val + (L - j.val) = L by omega] at hbl
       exact_mod_cast hbl
-    have halg : F ((2 * k + 1) * 2 ^ (L - (j.1 + 1))) -
-          (F (k * 2 ^ (L - j.1)) + F ((k + 1) * 2 ^ (L - j.1))) / 2 =
-        (F ((2 * k + 1) * 2 ^ (L - (j.1 + 1))) - F (k * 2 ^ (L - j.1))) -
-          (F ((k + 1) * 2 ^ (L - j.1)) - F (k * 2 ^ (L - j.1))) / 2 := by ring
-    rw [halg, hdiff1, hdiff2, dyadicTreeCount_left n j.2 hk z, pathProj_apply]
+    have halg : F ((2 * k + 1) * 2 ^ (L - (j.val + 1))) -
+          (F (k * 2 ^ (L - j.val)) + F ((k + 1) * 2 ^ (L - j.val))) / 2 =
+        (F ((2 * k + 1) * 2 ^ (L - (j.val + 1))) - F (k * 2 ^ (L - j.val))) -
+          (F ((k + 1) * 2 ^ (L - j.val)) - F (k * 2 ^ (L - j.val))) / 2 := by ring
+    rw [halg, hdiff1, hdiff2, dyadicTreeCount_left n j.isLt hk z, pathProj_apply]
   have hresG : ∀ j : Fin L,
-      dyadicMidResidual L G j.1 (m / 2 ^ (L - j.1)) =
-        Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L hm z j := by
+      dyadicMidResidual L G j.val (m / 2 ^ (L - j.val)) =
+        Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L hm z j := by
     intro j
-    set k := m / 2 ^ (L - j.1)
-    have hk : k < 2 ^ j.1 := Nat.div_lt_of_lt_mul (by
-      rw [← pow_add, show (L - j.1) + j.1 = L by omega]; exact hm)
-    have hle_m : (2 * k + 1) * 2 ^ (L - (j.1 + 1)) ≤ 2 ^ L := calc
-      (2 * k + 1) * 2 ^ (L - (j.1 + 1)) ≤ 2 ^ (j.1 + 1) * 2 ^ (L - (j.1 + 1)) :=
+    set k := m / 2 ^ (L - j.val)
+    have hk : k < 2 ^ j.val := Nat.div_lt_of_lt_mul (by
+      rw [← pow_add, show (L - j.val) + j.val = L by omega]; exact hm)
+    have hle_m : (2 * k + 1) * 2 ^ (L - (j.val + 1)) ≤ 2 ^ L := calc
+      (2 * k + 1) * 2 ^ (L - (j.val + 1)) ≤ 2 ^ (j.val + 1) * 2 ^ (L - (j.val + 1)) :=
         Nat.mul_le_mul_right _ (by rw [pow_succ]; omega)
-      _ = 2 ^ L := by rw [← pow_add, Nat.add_sub_of_le j.2]
-    have hle_lo : k * 2 ^ (L - j.1) ≤ 2 ^ L := calc
-      k * 2 ^ (L - j.1) ≤ 2 ^ j.1 * 2 ^ (L - j.1) := Nat.mul_le_mul_right _ hk.le
-      _ = 2 ^ L := by rw [← pow_add, Nat.add_sub_of_le j.2.le]
-    have hle_hi : (k + 1) * 2 ^ (L - j.1) ≤ 2 ^ L := calc
-      (k + 1) * 2 ^ (L - j.1) ≤ 2 ^ j.1 * 2 ^ (L - j.1) := Nat.mul_le_mul_right _ hk
-      _ = 2 ^ L := by rw [← pow_add, Nat.add_sub_of_le j.2.le]
+      _ = 2 ^ L := by rw [← pow_add, Nat.add_sub_of_le j.isLt]
+    have hle_lo : k * 2 ^ (L - j.val) ≤ 2 ^ L := calc
+      k * 2 ^ (L - j.val) ≤ 2 ^ j.val * 2 ^ (L - j.val) := Nat.mul_le_mul_right _ hk.le
+      _ = 2 ^ L := by rw [← pow_add, Nat.add_sub_of_le j.isLt.le]
+    have hle_hi : (k + 1) * 2 ^ (L - j.val) ≤ 2 ^ L := calc
+      (k + 1) * 2 ^ (L - j.val) ≤ 2 ^ j.val * 2 ^ (L - j.val) := Nat.mul_le_mul_right _ hk
+      _ = 2 ^ L := by rw [← pow_add, Nat.add_sub_of_le j.isLt.le]
     rw [dyadicMidResidual_def]
     dsimp only [G]
     rw [dite_eq_left hle_m, dite_eq_left hle_lo, dite_eq_left hle_hi,
-      ← dyadicUnitPt_refine (j.1 + 1) L (2 * k + 1) j.2 (by rw [pow_succ]; omega),
-      ← dyadicUnitPt_refine j.1 L k j.2.le hk.le,
-      ← dyadicUnitPt_refine j.1 L (k + 1) j.2.le hk]
-    have hpow : 2 ^ (L - j.1) = 2 * 2 ^ (L - (j.1 + 1)) := by
-      rw [show L - j.1 = (L - (j.1 + 1)) + 1 by omega, pow_succ]; ring
-    have hlin : (((2 * k + 1) * 2 ^ (L - (j.1 + 1)) : ℕ) : ℝ) / (2 ^ L : ℝ) -
-        ((((k * 2 ^ (L - j.1) : ℕ) : ℝ) / (2 ^ L : ℝ)) +
-          (((k + 1) * 2 ^ (L - j.1) : ℕ) : ℝ) / (2 ^ L : ℝ)) / 2 = 0 := by
+      ← dyadicUnitPt_refine (j.val + 1) L (2 * k + 1) j.isLt (by rw [pow_succ]; omega),
+      ← dyadicUnitPt_refine j.val L k j.isLt.le hk.le,
+      ← dyadicUnitPt_refine j.val L (k + 1) j.isLt.le hk]
+    have hpow : 2 ^ (L - j.val) = 2 * 2 ^ (L - (j.val + 1)) := by
+      rw [show L - j.val = (L - (j.val + 1)) + 1 by omega, pow_succ]; ring
+    have hlin : (((2 * k + 1) * 2 ^ (L - (j.val + 1)) : ℕ) : ℝ) / (2 ^ L : ℝ) -
+        ((((k * 2 ^ (L - j.val) : ℕ) : ℝ) / (2 ^ L : ℝ)) +
+          (((k + 1) * 2 ^ (L - j.val) : ℕ) : ℝ) / (2 ^ L : ℝ)) / 2 = 0 := by
       rw [hpow]; push_cast; ring
     have hcancel :
-        Real.sqrt (n : ℝ) * (γ (dyadicUnitPt (j.1 + 1) (2 * k + 1) (by rw [pow_succ]; omega)) -
-            (((2 * k + 1) * 2 ^ (L - (j.1 + 1)) : ℕ) : ℝ) / (2 ^ L : ℝ) * γ 1) -
-          (Real.sqrt (n : ℝ) * (γ (dyadicUnitPt j.1 k hk.le) -
-              ((k * 2 ^ (L - j.1) : ℕ) : ℝ) / (2 ^ L : ℝ) * γ 1) +
-            Real.sqrt (n : ℝ) * (γ (dyadicUnitPt j.1 (k + 1) hk) -
-              (((k + 1) * 2 ^ (L - j.1) : ℕ) : ℝ) / (2 ^ L : ℝ) * γ 1)) / 2 =
+        Real.sqrt (n : ℝ) * (γ (dyadicUnitPt (j.val + 1) (2 * k + 1) (by rw [pow_succ]; omega)) -
+            (((2 * k + 1) * 2 ^ (L - (j.val + 1)) : ℕ) : ℝ) / (2 ^ L : ℝ) * γ 1) -
+          (Real.sqrt (n : ℝ) * (γ (dyadicUnitPt j.val k hk.le) -
+              ((k * 2 ^ (L - j.val) : ℕ) : ℝ) / (2 ^ L : ℝ) * γ 1) +
+            Real.sqrt (n : ℝ) * (γ (dyadicUnitPt j.val (k + 1) hk) -
+              (((k + 1) * 2 ^ (L - j.val) : ℕ) : ℝ) / (2 ^ L : ℝ) * γ 1)) / 2 =
         Real.sqrt (n : ℝ) *
-          (γ (dyadicUnitPt (j.1 + 1) (2 * k + 1) (by rw [pow_succ]; omega)) -
-            (γ (dyadicUnitPt j.1 k hk.le) + γ (dyadicUnitPt j.1 (k + 1) hk)) / 2) := by
+          (γ (dyadicUnitPt (j.val + 1) (2 * k + 1) (by rw [pow_succ]; omega)) -
+            (γ (dyadicUnitPt j.val k hk.le) + γ (dyadicUnitPt j.val (k + 1) hk)) / 2) := by
       have := congrArg (fun t ↦ Real.sqrt (n : ℝ) * γ 1 * t) hlin
       simp only [mul_zero] at this
       linarith
     rw [hcancel, pathProj_apply, show z = haarZ L γ from rfl, haarZ_apply]
-    have hsq2 : Real.sqrt ((2 : ℝ) ^ (j.1 + 2)) = 2 * Real.sqrt ((2 : ℝ) ^ j.1) := by
+    have hsq2 : Real.sqrt ((2 : ℝ) ^ (j.val + 2)) = 2 * Real.sqrt ((2 : ℝ) ^ j.val) := by
       rw [pow_add, Real.sqrt_mul (by positivity),
         Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2), mul_comm]
     rw [Real.sqrt_div hn_pos.le, hsq2]
-    have hsq_ne : Real.sqrt ((2 : ℝ) ^ j.1) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
+    have hsq_ne : Real.sqrt ((2 : ℝ) ^ j.val) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
     field_simp [hsq_ne]
     ring
   have hsch := dyadic_schauder_expansion L (fun r ↦ E r - G r) hm
@@ -472,7 +470,7 @@ private lemma pow_two_mul_exp_neg_two_le_one (L : ℕ) :
     exact (div_le_one (Real.exp_pos 2)).mpr he2
   calc (2 ^ L : ℝ) * Real.exp (-2 * (L : ℝ))
       = ((2 : ℝ) * Real.exp (-2)) ^ L := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
     _ ≤ 1 ^ L := pow_le_pow_left₀ (by positivity) h1 L
     _ = 1 := one_pow L
 
@@ -578,23 +576,23 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
       exact h1.and h2
     let A : Fin (2 ^ L) → Set ((C(unitInterval, ℝ) × Fin (n.factorial)) × (Fin n → ℝ)) := fun m ↦
       {ω | 763 * (L : ℝ) + y <
-        |∑ j : Fin L, schauderWeight L j.1 m.1 *
-          ((dyadicSplit (dyadicTreeCount n (haarZ L ω.1.1) j.1 (m.1 / 2 ^ (L - j.1)))
-              (pathProj L m.2 (haarZ L ω.1.1) j) : ℝ) -
-            (dyadicTreeCount n (haarZ L ω.1.1) j.1 (m.1 / 2 ^ (L - j.1)) : ℝ) / 2 -
-            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L m.2 (haarZ L ω.1.1) j)|}
+        |∑ j : Fin L, schauderWeight L j.val m.val *
+          ((dyadicSplit (dyadicTreeCount n (haarZ L ω.1.1) j.val (m.val / 2 ^ (L - j.val)))
+              (pathProj L m.isLt (haarZ L ω.1.1) j) : ℝ) -
+            (dyadicTreeCount n (haarZ L ω.1.1) j.val (m.val / 2 ^ (L - j.val)) : ℝ) / 2 -
+            Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L m.isLt (haarZ L ω.1.1) j)|}
     let B : Fin (2 ^ L) → Set ((C(unitInterval, ℝ) × Fin (n.factorial)) × (Fin n → ℝ)) := fun m ↦
-      {ω | 2 * (L : ℝ) + y - 1 ≤ (dyadicTreeCount n (haarZ L ω.1.1) L m.1 : ℝ)}
+      {ω | 2 * (L : ℝ) + y - 1 ≤ (dyadicTreeCount n (haarZ L ω.1.1) L m.val : ℝ)}
     let Cset : Fin (2 ^ L) → Set ((C(unitInterval, ℝ) × Fin (n.factorial)) × (Fin n → ℝ)) :=
-      fun m ↦ Y ⁻¹' (⋃ q : {q : ℚ // (dyadicUnitPt L m.1 m.2.le : ℝ) ≤ (q : ℝ) ∧
-            (q : ℝ) ≤ (dyadicUnitPt L m.1 m.2.le : ℝ) + 1 / (2 ^ L : ℝ)},
+      fun m ↦ Y ⁻¹' (⋃ q : {q : ℚ // (dyadicUnitPt L m.val m.isLt.le : ℝ) ≤ (q : ℝ) ∧
+            (q : ℝ) ≤ (dyadicUnitPt L m.val m.isLt.le : ℝ) + 1 / (2 ^ L : ℝ)},
         {γ : C(unitInterval, ℝ) |
           (2 * (L : ℝ) + y) / Real.sqrt (n : ℝ) <
-            |γ ⟨(q.1 : ℝ), ⟨(dyadicUnitPt L m.1 m.2.le).2.1.trans q.2.1,
-                q.2.2.trans (by
+            |γ ⟨(q.val : ℝ), ⟨(dyadicUnitPt L m.val m.isLt.le).property.1.trans q.property.1,
+                q.property.2.trans (by
                   simp only [dyadicUnitPt_coe, ← add_div]
-                  exact (div_le_one (by positivity)).mpr (by exact_mod_cast m.2))⟩⟩ -
-              γ (dyadicUnitPt L m.1 m.2.le)|})
+                  exact (div_le_one (by positivity)).mpr (by exact_mod_cast m.isLt))⟩⟩ -
+              γ (dyadicUnitPt L m.val m.isLt.le)|})
     let D : Set ((C(unitInterval, ℝ) × Fin (n.factorial)) × (Fin n → ℝ)) :=
       {ω | y ≤ |ω.1.1 1|}
     have hincl : ∀ ω, (2301 * Real.log (n : ℝ) + x) / Real.sqrt (n : ℝ) <
@@ -609,127 +607,128 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
           (767 * (L : ℝ) + x) / Real.sqrt (n : ℝ) <
             |Real.sqrt (n : ℝ) *
                 (((n : ℝ)⁻¹ * ∑ i : Fin n,
-                    (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (X ω i)) - (q.1 : ℝ)) -
-              ((ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 0) - (q.1 : ℝ) * (ω.1.1 1 - ω.1.1 0))| := by
+                    (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (X ω i)) - (q.val : ℝ)) -
+              ((ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 0) - (q.val : ℝ) * (ω.1.1 1 -
+                  ω.1.1 0))| := by
         by_contra hnone; push Not at hnone
         exact not_lt_of_ge (ciSup_le hnone) hlt'
       rcases hexq with ⟨q, hq⟩
-      let mNat : ℕ := min ⌊(q.1 : ℝ) * (2 ^ L : ℝ)⌋₊ (2 ^ L - 1)
+      let mNat : ℕ := min ⌊(q.val : ℝ) * (2 ^ L : ℝ)⌋₊ (2 ^ L - 1)
       have hm_lt : mNat < 2 ^ L := by
         have h2pos : 0 < 2 ^ L := by positivity
         exact lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt h2pos Nat.one_pos)
       let m : Fin (2 ^ L) := ⟨mNat, hm_lt⟩
       have h2L_pos : (0 : ℝ) < (2 ^ L : ℝ) := by positivity
-      have hmq_lo : (m.1 : ℝ) / (2 ^ L : ℝ) ≤ (q.1 : ℝ) := by
+      have hmq_lo : (m.val : ℝ) / (2 ^ L : ℝ) ≤ (q.val : ℝ) := by
         rw [div_le_iff₀ h2L_pos]
         exact (Nat.cast_le.mpr (min_le_left _ _)).trans
-          (Nat.floor_le (mul_nonneg q.2.1 h2L_pos.le))
-      have hmq_hi : (q.1 : ℝ) ≤ (m.1 : ℝ) / (2 ^ L : ℝ) + 1 / (2 ^ L : ℝ) := by
+          (Nat.floor_le (mul_nonneg q.property.1 h2L_pos.le))
+      have hmq_hi : (q.val : ℝ) ≤ (m.val : ℝ) / (2 ^ L : ℝ) + 1 / (2 ^ L : ℝ) := by
         rw [← add_div, le_div_iff₀ h2L_pos]
-        by_cases hfl : ⌊(q.1 : ℝ) * (2 ^ L : ℝ)⌋₊ ≤ 2 ^ L - 1
-        · have hm_eq : m.1 = ⌊(q.1 : ℝ) * (2 ^ L : ℝ)⌋₊ := min_eq_left hfl
+        by_cases hfl : ⌊(q.val : ℝ) * (2 ^ L : ℝ)⌋₊ ≤ 2 ^ L - 1
+        · have hm_eq : m.val = ⌊(q.val : ℝ) * (2 ^ L : ℝ)⌋₊ := min_eq_left hfl
           rw [hm_eq]; exact (Nat.lt_floor_add_one _).le
-        · have hm_eq : m.1 = 2 ^ L - 1 := min_eq_right (by omega)
+        · have hm_eq : m.val = 2 ^ L - 1 := min_eq_right (by omega)
           have h2L_ge : 1 ≤ 2 ^ L := Nat.one_le_pow L 2 zero_lt_two
           rw [hm_eq, Nat.cast_sub h2L_ge, Nat.cast_one, sub_add_cancel]
-          push_cast; nlinarith [q.2.2]
-      have hq_sub_le : (q.1 : ℝ) - (m.1 : ℝ) / (2 ^ L : ℝ) ≤ 1 / (2 ^ L : ℝ) := by linarith
-      set t_m : ℝ := (m.1 : ℝ) / (2 ^ L : ℝ)
+          push_cast; nlinarith [q.property.2]
+      have hq_sub_le : (q.val : ℝ) - (m.val : ℝ) / (2 ^ L : ℝ) ≤ 1 / (2 ^ L : ℝ) := by linarith
+      set t_m : ℝ := (m.val : ℝ) / (2 ^ L : ℝ)
       let α : ℝ → ℝ := fun t ↦ Real.sqrt (n : ℝ) *
         (((n : ℝ)⁻¹ * ∑ i : Fin n, (Iic t).indicator (fun _ ↦ (1 : ℝ)) (X ω i)) - t)
-      have htri : |α (q.1 : ℝ) - ((ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 0) -
-            (q.1 : ℝ) * (ω.1.1 1 - ω.1.1 0))| ≤
-          |α t_m - (ω.1.1 (dyadicUnitPt L m.1 m.2.le) - t_m * ω.1.1 1)| +
-          |α (q.1 : ℝ) - α t_m| +
-          |ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 (dyadicUnitPt L m.1 m.2.le)| +
-          |((q.1 : ℝ) - t_m) * ω.1.1 1| := by
+      have htri : |α (q.val : ℝ) - ((ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 0) -
+            (q.val : ℝ) * (ω.1.1 1 - ω.1.1 0))| ≤
+          |α t_m - (ω.1.1 (dyadicUnitPt L m.val m.isLt.le) - t_m * ω.1.1 1)| +
+          |α (q.val : ℝ) - α t_m| +
+          |ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 (dyadicUnitPt L m.val m.isLt.le)| +
+          |((q.val : ℝ) - t_m) * ω.1.1 1| := by
         rw [hγ0, sub_zero, sub_zero]
-        have hsplit : α (q.1 : ℝ) - (ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - (q.1 : ℝ) * ω.1.1 1) =
-            (α t_m - (ω.1.1 (dyadicUnitPt L m.1 m.2.le) - t_m * ω.1.1 1)) +
-            (α (q.1 : ℝ) - α t_m) -
-            (ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 (dyadicUnitPt L m.1 m.2.le)) +
-            ((q.1 : ℝ) - t_m) * ω.1.1 1 := by ring
+        have hsplit : α (q.val : ℝ) - (ω.1.1 ⟨(q.val : ℝ), q.property⟩ - (q.val : ℝ) * ω.1.1 1) =
+            (α t_m - (ω.1.1 (dyadicUnitPt L m.val m.isLt.le) - t_m * ω.1.1 1)) +
+            (α (q.val : ℝ) - α t_m) -
+            (ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 (dyadicUnitPt L m.val m.isLt.le)) +
+            ((q.val : ℝ) - t_m) * ω.1.1 1 := by ring
         rw [hsplit]
         have h1 := abs_add_le
-          ((α t_m - (ω.1.1 (dyadicUnitPt L m.1 m.2.le) - t_m * ω.1.1 1)) +
-            (α (q.1 : ℝ) - α t_m) -
-            (ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 (dyadicUnitPt L m.1 m.2.le)))
-          (((q.1 : ℝ) - t_m) * ω.1.1 1)
+          ((α t_m - (ω.1.1 (dyadicUnitPt L m.val m.isLt.le) - t_m * ω.1.1 1)) +
+            (α (q.val : ℝ) - α t_m) -
+            (ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 (dyadicUnitPt L m.val m.isLt.le)))
+          (((q.val : ℝ) - t_m) * ω.1.1 1)
         have h2 := abs_sub
-          ((α t_m - (ω.1.1 (dyadicUnitPt L m.1 m.2.le) - t_m * ω.1.1 1)) +
-            (α (q.1 : ℝ) - α t_m))
-          (ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 (dyadicUnitPt L m.1 m.2.le))
+          ((α t_m - (ω.1.1 (dyadicUnitPt L m.val m.isLt.le) - t_m * ω.1.1 1)) +
+            (α (q.val : ℝ) - α t_m))
+          (ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 (dyadicUnitPt L m.val m.isLt.le))
         have h3 := abs_add_le
-          (α t_m - (ω.1.1 (dyadicUnitPt L m.1 m.2.le) - t_m * ω.1.1 1))
-          (α (q.1 : ℝ) - α t_m)
+          (α t_m - (ω.1.1 (dyadicUnitPt L m.val m.isLt.le) - t_m * ω.1.1 1))
+          (α (q.val : ℝ) - α t_m)
         linarith
       by_contra hnot
       simp only [Set.mem_union, Set.mem_iUnion, not_or, not_exists] at hnot
       rcases hnot with ⟨⟨⟨hA, hB⟩, hC⟩, hD⟩
-      have hterm1 : |α t_m - (ω.1.1 (dyadicUnitPt L m.1 m.2.le) - t_m * ω.1.1 1)| ≤
+      have hterm1 : |α t_m - (ω.1.1 (dyadicUnitPt L m.val m.isLt.le) - t_m * ω.1.1 1)| ≤
           (763 * (L : ℝ) + y) / Real.sqrt (n : ℝ) := by
-        have hAm : |∑ j : Fin L, schauderWeight L j.1 m.1 *
-            ((dyadicSplit (dyadicTreeCount n (haarZ L ω.1.1) j.1 (m.1 / 2 ^ (L - j.1)))
-                (pathProj L m.2 (haarZ L ω.1.1) j) : ℝ) -
-              (dyadicTreeCount n (haarZ L ω.1.1) j.1 (m.1 / 2 ^ (L - j.1)) : ℝ) / 2 -
-              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L m.2 (haarZ L ω.1.1) j)| ≤
+        have hAm : |∑ j : Fin L, schauderWeight L j.val m.val *
+            ((dyadicSplit (dyadicTreeCount n (haarZ L ω.1.1) j.val (m.val / 2 ^ (L - j.val)))
+                (pathProj L m.isLt (haarZ L ω.1.1) j) : ℝ) -
+              (dyadicTreeCount n (haarZ L ω.1.1) j.val (m.val / 2 ^ (L - j.val)) : ℝ) / 2 -
+              Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L m.isLt (haarZ L ω.1.1) j)| ≤
             763 * (L : ℝ) + y := not_lt.mp (hA m)
-        rw [dyadic_grid_identity n L (by omega) ω.1.1 hγ0 ω.1.2 hv m.2, abs_div,
+        rw [dyadic_grid_identity n L (by omega) ω.1.1 hγ0 ω.1.2 hv m.isLt, abs_div,
           abs_of_pos hsqrt_pos]
         exact div_le_div_of_nonneg_right hAm hsqrt_pos.le
-      have hterm2 : |α (q.1 : ℝ) - α t_m| ≤ (2 * (L : ℝ) + y) / Real.sqrt (n : ℝ) := by
-        have hBm : (dyadicTreeCount n (haarZ L ω.1.1) L m.1 : ℝ) < 2 * (L : ℝ) + y - 1 :=
+      have hterm2 : |α (q.val : ℝ) - α t_m| ≤ (2 * (L : ℝ) + y) / Real.sqrt (n : ℝ) := by
+        have hBm : (dyadicTreeCount n (haarZ L ω.1.1) L m.val : ℝ) < 2 * (L : ℝ) + y - 1 :=
           not_le.mp (hB m)
         let S : ℝ → ℝ := fun t ↦
           ∑ i : Fin n, (Iic t).indicator (fun _ ↦ (1 : ℝ)) (X ω i)
         have hS_mono : ∀ {a b : ℝ}, a ≤ b → S a ≤ S b := fun {a b} hab ↦
           Finset.sum_le_sum fun i _ ↦ Set.indicator_le_indicator_of_subset
             (Set.Iic_subset_Iic.mpr hab) (fun _ ↦ zero_le_one) (X ω i)
-        have hS_lo : S t_m ≤ S (q.1 : ℝ) := hS_mono hmq_lo
-        have hS_hi : S (q.1 : ℝ) ≤ S (((m.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) := by
+        have hS_lo : S t_m ≤ S (q.val : ℝ) := hS_mono hmq_lo
+        have hS_hi : S (q.val : ℝ) ≤ S (((m.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) := by
           refine hS_mono ?_
           simpa only [Nat.cast_add, Nat.cast_one, add_div] using hmq_hi
-        have hS_diff : S (((m.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) - S t_m =
-            (dyadicTreeCount n (haarZ L ω.1.1) L m.1 : ℝ) := by
+        have hS_diff : S (((m.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) - S t_m =
+            (dyadicTreeCount n (haarZ L ω.1.1) L m.val : ℝ) := by
           dsimp only [S, t_m, X]
-          rw [dyadicUniforms_empirical_count n L (haarZ L ω.1.1) ω.1.2 hv m.2,
-            dyadicUniforms_empirical_count n L (haarZ L ω.1.1) ω.1.2 hv m.2.le,
+          rw [dyadicUniforms_empirical_count n L (haarZ L ω.1.1) ω.1.2 hv m.isLt,
+            dyadicUniforms_empirical_count n L (haarZ L ω.1.1) ω.1.2 hv m.isLt.le,
             Finset.sum_range_succ, add_sub_cancel_left]
-        have hS_bd : 0 ≤ S (q.1 : ℝ) - S t_m ∧
-            S (q.1 : ℝ) - S t_m ≤ (dyadicTreeCount n (haarZ L ω.1.1) L m.1 : ℝ) :=
+        have hS_bd : 0 ≤ S (q.val : ℝ) - S t_m ∧
+            S (q.val : ℝ) - S t_m ≤ (dyadicTreeCount n (haarZ L ω.1.1) L m.val : ℝ) :=
           ⟨sub_nonneg.mpr hS_lo, by linarith⟩
-        have hdrift_bd : 0 ≤ (n : ℝ) * ((q.1 : ℝ) - t_m) ∧ (n : ℝ) * ((q.1 : ℝ) - t_m) ≤ 1 := by
+        have hdrift_bd : 0 ≤ (n : ℝ) * ((q.val : ℝ) - t_m) ∧ (n : ℝ) * ((q.val : ℝ) - t_m) ≤ 1 := by
           refine ⟨mul_nonneg hn_pos.le (sub_nonneg.mpr hmq_lo), ?_⟩
           have hn2L : (n : ℝ) ≤ (2 ^ L : ℝ) := by exact_mod_cast hn_le
-          calc (n : ℝ) * ((q.1 : ℝ) - t_m)
+          calc (n : ℝ) * ((q.val : ℝ) - t_m)
               ≤ (n : ℝ) * (1 / (2 ^ L : ℝ)) := mul_le_mul_of_nonneg_left hq_sub_le hn_pos.le
             _ = (n : ℝ) / (2 ^ L : ℝ) := by ring
             _ ≤ 1 := (div_le_one h2L_pos).mpr hn2L
-        have hα_diff : α (q.1 : ℝ) - α t_m =
-            ((S (q.1 : ℝ) - S t_m) - (n : ℝ) * ((q.1 : ℝ) - t_m)) / Real.sqrt (n : ℝ) := by
+        have hα_diff : α (q.val : ℝ) - α t_m =
+            ((S (q.val : ℝ) - S t_m) - (n : ℝ) * ((q.val : ℝ) - t_m)) / Real.sqrt (n : ℝ) := by
           dsimp only [α, S]
           have hmul_sq : Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) = (n : ℝ) :=
             Real.mul_self_sqrt hn_pos.le
           rw [eq_div_iff hsqrt_pos.ne']
-          calc (Real.sqrt (n : ℝ) * ((n : ℝ)⁻¹ * S (q.1 : ℝ) - (q.1 : ℝ)) -
+          calc (Real.sqrt (n : ℝ) * ((n : ℝ)⁻¹ * S (q.val : ℝ) - (q.val : ℝ)) -
                 Real.sqrt (n : ℝ) * ((n : ℝ)⁻¹ * S t_m - t_m)) * Real.sqrt (n : ℝ)
               = (Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ)) *
-                  ((n : ℝ)⁻¹ * (S (q.1 : ℝ) - S t_m) - ((q.1 : ℝ) - t_m)) := by ring
-            _ = (n : ℝ) * ((n : ℝ)⁻¹ * (S (q.1 : ℝ) - S t_m) - ((q.1 : ℝ) - t_m)) := by
+                  ((n : ℝ)⁻¹ * (S (q.val : ℝ) - S t_m) - ((q.val : ℝ) - t_m)) := by ring
+            _ = (n : ℝ) * ((n : ℝ)⁻¹ * (S (q.val : ℝ) - S t_m) - ((q.val : ℝ) - t_m)) := by
                   rw [hmul_sq]
-            _ = (S (q.1 : ℝ) - S t_m) - (n : ℝ) * ((q.1 : ℝ) - t_m) := by
+            _ = (S (q.val : ℝ) - S t_m) - (n : ℝ) * ((q.val : ℝ) - t_m) := by
                   rw [mul_sub, ← mul_assoc, mul_inv_cancel₀ hn_pos.ne', one_mul]
         rw [hα_diff, abs_div, abs_of_pos hsqrt_pos]
         refine div_le_div_of_nonneg_right ?_ hsqrt_pos.le
         rw [abs_le]; constructor <;> linarith
-      have hterm3 : |ω.1.1 ⟨(q.1 : ℝ), q.2⟩ - ω.1.1 (dyadicUnitPt L m.1 m.2.le)| ≤
+      have hterm3 : |ω.1.1 ⟨(q.val : ℝ), q.property⟩ - ω.1.1 (dyadicUnitPt L m.val m.isLt.le)| ≤
           (2 * (L : ℝ) + y) / Real.sqrt (n : ℝ) := by
         have hCm := hC m
         simp only [Cset, Set.mem_preimage, Set.mem_iUnion, Set.mem_ofPred_eq, not_exists,
           not_lt, Y] at hCm
-        exact hCm ⟨q.1, ⟨by simpa only [dyadicUnitPt_coe] using hmq_lo,
+        exact hCm ⟨q.val, ⟨by simpa only [dyadicUnitPt_coe] using hmq_lo,
           by simpa only [dyadicUnitPt_coe] using hmq_hi⟩⟩
-      have hterm4 : |((q.1 : ℝ) - t_m) * ω.1.1 1| ≤ y / Real.sqrt (n : ℝ) := by
+      have hterm4 : |((q.val : ℝ) - t_m) * ω.1.1 1| ≤ y / Real.sqrt (n : ℝ) := by
         have hDm : |ω.1.1 1| < y := not_le.mp hD
         rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr hmq_lo)]
         have h1_le_sqrt : (1 : ℝ) ≤ Real.sqrt (n : ℝ) := by
@@ -740,7 +739,7 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
                 le_mul_of_one_le_right hsqrt_pos.le h1_le_sqrt
             _ = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
             _ ≤ (2 ^ L : ℝ) := by exact_mod_cast hn_le
-        calc ((q.1 : ℝ) - t_m) * |ω.1.1 1|
+        calc ((q.val : ℝ) - t_m) * |ω.1.1 1|
             ≤ (1 / (2 ^ L : ℝ)) * y :=
               mul_le_mul hq_sub_le hDm.le (abs_nonneg _) (by positivity)
           _ ≤ (1 / Real.sqrt (n : ℝ)) * y := mul_le_mul_of_nonneg_right hstep_le hy
@@ -756,33 +755,33 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
         intro m
         let S_m : Set (DyadicIdx L → ℝ) :=
           {z | 763 * (L : ℝ) + y <
-            |∑ j : Fin L, schauderWeight L j.1 m.1 *
-              ((dyadicSplit (dyadicTreeCount n z j.1 (m.1 / 2 ^ (L - j.1)))
-                  (pathProj L m.2 z j) : ℝ) -
-                (dyadicTreeCount n z j.1 (m.1 / 2 ^ (L - j.1)) : ℝ) / 2 -
-                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.1) / 2 * pathProj L m.2 z j)|}
+            |∑ j : Fin L, schauderWeight L j.val m.val *
+              ((dyadicSplit (dyadicTreeCount n z j.val (m.val / 2 ^ (L - j.val)))
+                  (pathProj L m.isLt z j) : ℝ) -
+                (dyadicTreeCount n z j.val (m.val / 2 ^ (L - j.val)) : ℝ) / 2 -
+                Real.sqrt ((n : ℝ) / (2 : ℝ) ^ j.val) / 2 * pathProj L m.isLt z j)|}
         have hSm_meas : MeasurableSet S_m := by
           refine measurableSet_lt measurable_const (continuous_abs.measurable.comp
             (Finset.measurable_sum _ fun j _ ↦ measurable_const.mul ?_))
           have hm_tc : Measurable (fun z : DyadicIdx L → ℝ ↦
-              dyadicTreeCount n z j.1 (m.1 / 2 ^ (L - j.1))) :=
-            measurable_dyadicTreeCount n L j.1 (m.1 / 2 ^ (L - j.1))
-          have hm_pp : Measurable (fun z : DyadicIdx L → ℝ ↦ pathProj L m.2 z j) := by
-            have : (fun z : DyadicIdx L → ℝ ↦ pathProj L m.2 z j) =
-                fun z ↦ z ⟨j, ⟨m.1 / 2 ^ (L - j.1), Nat.div_lt_of_lt_mul (by
-                  rw [← pow_add, show (L - j.1) + j.1 = L by omega]; exact m.2)⟩⟩ := by
-              ext z; exact pathProj_apply L m.2 z j
+              dyadicTreeCount n z j.val (m.val / 2 ^ (L - j.val))) :=
+            measurable_dyadicTreeCount n L j.val (m.val / 2 ^ (L - j.val))
+          have hm_pp : Measurable (fun z : DyadicIdx L → ℝ ↦ pathProj L m.isLt z j) := by
+            have : (fun z : DyadicIdx L → ℝ ↦ pathProj L m.isLt z j) =
+                fun z ↦ z ⟨j, ⟨m.val / 2 ^ (L - j.val), Nat.div_lt_of_lt_mul (by
+                  rw [← pow_add, show (L - j.val) + j.val = L by omega]; exact m.isLt)⟩⟩ := by
+              ext z; exact pathProj_apply L m.isLt z j
             rw [this]; exact measurable_pi_apply _
           have hm_sp : Measurable (fun z : DyadicIdx L → ℝ ↦
-              dyadicSplit (dyadicTreeCount n z j.1 (m.1 / 2 ^ (L - j.1)))
-                (pathProj L m.2 z j)) :=
+              dyadicSplit (dyadicTreeCount n z j.val (m.val / 2 ^ (L - j.val)))
+                (pathProj L m.isLt z j)) :=
             measurable_uncurry_dyadicSplit.comp (hm_tc.prodMk hm_pp)
           exact (((measurable_of_countable _).comp hm_sp).sub
             (((measurable_of_countable _).comp hm_tc).div_const 2)).sub
             (measurable_const.mul hm_pp)
         have hpre : A m = (fun ω ↦ haarZ L ω.1.1) ⁻¹' S_m := rfl
         rw [hpre, hZ_mp.measureReal_preimage hSm_meas.nullMeasurableSet]
-        exact dyadic_grid_point_tail L n m.2 hy
+        exact dyadic_grid_point_tail L n m.isLt hy
       calc μ.real (⋃ m : Fin (2 ^ L), A m)
           ≤ ∑ m : Fin (2 ^ L), μ.real (A m) := measureReal_iUnion_fintype_le _
         _ ≤ ∑ _m : Fin (2 ^ L), (4 * Real.exp (-2 * (L : ℝ) - y / 288)) :=
@@ -801,10 +800,10 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
       have hterm : ∀ m : Fin (2 ^ L), μ.real (B m) ≤ Real.exp (3 - 2 * (L : ℝ) - y) := by
         intro m
         let S_m : Set (DyadicIdx L → ℝ) :=
-          {z | 2 * (L : ℝ) + y - 1 ≤ (dyadicTreeCount n z L m.1 : ℝ)}
+          {z | 2 * (L : ℝ) + y - 1 ≤ (dyadicTreeCount n z L m.val : ℝ)}
         have hSm_meas : MeasurableSet S_m :=
           measurableSet_le measurable_const
-            ((measurable_of_countable _).comp (measurable_dyadicTreeCount n L L m.1))
+            ((measurable_of_countable _).comp (measurable_dyadicTreeCount n L L m.val))
         have hpre : B m = (fun ω ↦ haarZ L ω.1.1) ⁻¹' S_m := rfl
         rw [hpre, hZ_mp.measureReal_preimage hSm_meas.nullMeasurableSet]
         exact (dyadicTreeMeasure_leaf_ge_le hn_le m (2 * (L : ℝ) + y - 1)).trans_eq
@@ -831,24 +830,24 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
           μ.real (Cset m) ≤ 4 * Real.exp (1 / 2 - 2 * (L : ℝ) - y) := by
         intro m
         have hmeas_c : MeasurableSet
-            (⋃ q : {q : ℚ // (dyadicUnitPt L m.1 m.2.le : ℝ) ≤ (q : ℝ) ∧
-                  (q : ℝ) ≤ (dyadicUnitPt L m.1 m.2.le : ℝ) + 1 / (2 ^ L : ℝ)},
+            (⋃ q : {q : ℚ // (dyadicUnitPt L m.val m.isLt.le : ℝ) ≤ (q : ℝ) ∧
+                  (q : ℝ) ≤ (dyadicUnitPt L m.val m.isLt.le : ℝ) + 1 / (2 ^ L : ℝ)},
               {γ : C(unitInterval, ℝ) |
                 (2 * (L : ℝ) + y) / Real.sqrt (n : ℝ) <
-                  |γ ⟨(q.1 : ℝ),
-                      ⟨(dyadicUnitPt L m.1 m.2.le).2.1.trans q.2.1,
-                        q.2.2.trans (by
+                  |γ ⟨(q.val : ℝ),
+                      ⟨(dyadicUnitPt L m.val m.isLt.le).property.1.trans q.property.1,
+                        q.property.2.trans (by
                           simp only [dyadicUnitPt_coe, ← add_div]
-                          exact (div_le_one (by positivity)).mpr (by exact_mod_cast m.2))⟩⟩ -
-                    γ (dyadicUnitPt L m.1 m.2.le)|}) :=
+                          exact (div_le_one (by positivity)).mpr (by exact_mod_cast m.isLt))⟩⟩ -
+                    γ (dyadicUnitPt L m.val m.isLt.le)|}) :=
           MeasurableSet.iUnion fun q ↦ measurableSet_lt measurable_const
             (continuous_abs.measurable.comp
               ((ContinuousMap.measurable_eval _).sub (ContinuousMap.measurable_eval _)))
         rw [hmpY.measureReal_preimage hmeas_c.nullMeasurableSet]
-        have hosc := wiener_rat_interval_osc_tail (dyadicUnitPt L m.1 m.2.le)
+        have hosc := wiener_rat_interval_osc_tail (dyadicUnitPt L m.val m.isLt.le)
           (h := 1 / (2 ^ L : ℝ)) (by positivity)
           (by simp only [dyadicUnitPt_coe, ← add_div]
-              exact (div_le_one (by positivity)).mpr (by exact_mod_cast m.2))
+              exact (div_le_one (by positivity)).mpr (by exact_mod_cast m.isLt))
           (a := (2 * (L : ℝ) + y) / Real.sqrt (n : ℝ)) (by positivity)
         refine hosc.trans ?_
         refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by norm_num)
@@ -881,8 +880,8 @@ private theorem exists_finite_kmt_coupling (n : ℕ) (hn : 2 ≤ n) :
         _ = 4 * Real.exp (1 / 2) * Real.exp (-(1 / 1152 : ℝ) * x) := by ring
     have hD_bd : μ.real D ≤ 2 * Real.exp (1 / 2) * Real.exp (-(1 / 1152 : ℝ) * x) := by
       have hmpY : MeasurePreserving Y μ W := measurePreserving_fst.comp measurePreserving_fst
-      have hvar1 : (1 : ℝ≥0) * ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).2.1⟩ = 1 :=
-        Subtype.ext (by change (1 : ℝ) * (1 : ℝ) = 1; ring)
+      have hvar1 : (1 : ℝ≥0) * ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).property.1⟩ = 1 :=
+        NNReal.eq (by change (1 : ℝ) * (1 : ℝ) = 1; ring)
       have hlaw1 : HasLaw (fun ω : (C(unitInterval, ℝ) × Fin (n.factorial)) × (Fin n → ℝ) ↦
           ω.1.1 1) (gaussianReal 0 1) μ := by
         have h := (hW.hasLaw_eval 1).comp hmpY.hasLaw
@@ -980,8 +979,7 @@ private lemma measurePreserving_natCons {α : Type*} [MeasurableSpace α]
       (μ.prod (Measure.infinitePi fun _ : ℕ ↦ μ))
       (Measure.infinitePi fun _ : ℕ ↦ μ) := by
   refine ⟨measurable_natCons, Measure.eq_infinitePi (fun _ : ℕ ↦ μ) fun s t ht ↦ ?_⟩
-  rw [Measure.map_apply measurable_natCons
-    (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i)]
+  rw [Measure.map_apply measurable_natCons (MeasurableSet.pi s.countable_toSet ht)]
   let s' : Finset ℕ := s.preimage Nat.succ (Nat.succ_injective.injOn)
   have hpre : (fun p : α × (ℕ → α) ↦ natCons p.1 p.2) ⁻¹' (s : Set ℕ).pi t =
       (if 0 ∈ s then t 0 else Set.univ) ×ˢ (s' : Set ℕ).pi (fun k ↦ t (k + 1)) := by
@@ -998,7 +996,8 @@ private lemma measurePreserving_natCons {α : Type*} [MeasurableSpace α]
       cases k with
       | zero => simpa [hk] using h0
       | succ k => exact htail k hk
-  rw [hpre, Measure.prod_prod, Measure.infinitePi_pi _ fun k _ ↦ ht (k + 1)]
+  rw [hpre, Measure.prod_prod,
+    Measure.infinitePi_pi _ fun k hk ↦ ht (Nat.succ k) (Finset.mem_preimage.mp hk)]
   have hprod_s' : ∏ k ∈ s', μ (t (k + 1)) = ∏ m ∈ s.erase 0, μ (t m) := by
     refine Finset.prod_bij (fun k _ ↦ k + 1) ?_ ?_ ?_ ?_
     · intro k hk
@@ -1018,36 +1017,37 @@ private lemma measurePreserving_natCons {α : Type*} [MeasurableSpace α]
 
 private lemma measurePreserving_takeFin {α : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
-    MeasurePreserving (fun (x : ℕ → α) (i : Fin n) ↦ x i.1)
+    MeasurePreserving (fun (x : ℕ → α) (i : Fin n) ↦ x i.val)
       (Measure.infinitePi fun _ : ℕ ↦ μ) (Measure.pi fun _ : Fin n ↦ μ) := by
-  have hmeas : Measurable (fun (x : ℕ → α) (i : Fin n) ↦ x i.1) :=
-    Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+  have hmeas : Measurable (fun (x : ℕ → α) (i : Fin n) ↦ x i.val) :=
+    Measurable.of_eval fun i ↦ measurable_pi_apply i.val
   refine ⟨hmeas, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
   rw [Measure.map_apply hmeas (MeasurableSet.univ_pi hs)]
   let t : ℕ → Set α := fun k ↦ if h : k < n then s ⟨k, h⟩ else Set.univ
-  have hpre : (fun (x : ℕ → α) (i : Fin n) ↦ x i.1) ⁻¹' Set.univ.pi s =
+  have hpre : (fun (x : ℕ → α) (i : Fin n) ↦ x i.val) ⁻¹' Set.univ.pi s =
       ((Finset.range n : Finset ℕ) : Set ℕ).pi t := by
     ext x
     simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, true_implies, Finset.mem_coe,
       Finset.mem_range, t]
     constructor
     · intro h k hk; rw [dite_eq_left hk]; exact h ⟨k, hk⟩
-    · intro h i; simpa [i.2] using h i.1 i.2
+    · intro h i; simpa [i.isLt] using h i.val i.isLt
   rw [hpre, Measure.infinitePi_pi _ fun k _ ↦ by dsimp only [t]; split_ifs; exacts [hs _, .univ]]
   rw [← Fin.prod_univ_eq_prod_range (fun k ↦ μ (t k))]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  simp [t, i.2]
+  simp [t, i.isLt]
 
 private lemma brownianBridge_gluedWienerProcess_natCons_eq (γ : C(unitInterval, ℝ))
     (tail : ℕ → C(unitInterval, ℝ)) (q : RatUnit) :
-    brownianBridge 1 (fun t ω ↦ gluedWienerProcess t ω) ⟨(q.1 : ℝ), q.2.1⟩ (natCons γ tail) =
-      (γ ⟨(q.1 : ℝ), q.2⟩ - γ 0) - (q.1 : ℝ) * (γ 1 - γ 0) := by
-  set t : ℝ≥0 := ⟨(q.1 : ℝ), q.2.1⟩
-  have ht_le : t ≤ (1 : ℝ≥0) := q.2.2
+    brownianBridge 1 (fun t ω ↦ gluedWienerProcess t ω) ⟨(q.val : ℝ), q.property.1⟩
+        (natCons γ tail) =
+      (γ ⟨(q.val : ℝ), q.property⟩ - γ 0) - (q.val : ℝ) * (γ 1 - γ 0) := by
+  set t : ℝ≥0 := ⟨(q.val : ℝ), q.property.1⟩
+  have ht_le : t ≤ (1 : ℝ≥0) := q.property.2
   rw [brownianBridge_of_le zero_lt_one ht_le, NNReal.coe_one, div_one]
-  have h1_eq : (1 : ℝ≥0) = ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).2.1⟩ := rfl
-  have ht_eq : t = ⟨((⟨(q.1 : ℝ), q.2⟩ : unitInterval) : ℝ), q.2.1⟩ := rfl
-  rw [show (t : ℝ) = (q.1 : ℝ) from rfl, ht_eq, gluedWienerProcess_unit_eq,
+  have h1_eq : (1 : ℝ≥0) = ⟨((1 : unitInterval) : ℝ), (1 : unitInterval).property.1⟩ := rfl
+  have ht_eq : t = ⟨((⟨(q.val : ℝ), q.property⟩ : unitInterval) : ℝ), q.property.1⟩ := rfl
+  rw [show (t : ℝ) = (q.val : ℝ) from rfl, ht_eq, gluedWienerProcess_unit_eq,
     h1_eq, gluedWienerProcess_unit_eq, natCons_zero]
 
 /-- **Universal KMT empirical-bridge coupling over rationals in `[0, 1]`**: constructs a single
@@ -1066,8 +1066,8 @@ theorem tusnady_empirical_bridge_coupling :
               ⨆ q : {q : ℚ // (0 : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ 1},
                 |Real.sqrt (n : ℝ) *
                     (((n : ℝ)⁻¹ * ∑ k ∈ Finset.range n,
-                        (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U k ω)) - (q.1 : ℝ)) -
-                  brownianBridge 1 (W n) ⟨(q.1 : ℝ), q.2.1⟩ ω|} ≤
+                        (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U k ω)) - (q.val : ℝ)) -
+                  brownianBridge 1 (W n) ⟨(q.val : ℝ), q.property.1⟩ ω|} ≤
             K * Real.exp (-lam * x) := by
   let ν : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
   have _ : IsProbabilityMeasure ν :=
@@ -1092,7 +1092,7 @@ theorem tusnady_empirical_bridge_coupling :
     fun n hn ↦ (exists_finite_kmt_coupling n hn).choose_spec
   let W : ℕ → ℝ≥0 → Ω → ℝ := fun n t ω ↦
     if h : 2 ≤ n then
-      gluedWienerProcess t (natCons (f n h (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n)) ω.2)
+      gluedWienerProcess t (natCons (f n h (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n)) ω.2)
     else
       gluedWienerProcess t ω.2
   have hmp1 : MeasurePreserving (fun ω : Ω ↦ ω.1.1) P P₁ :=
@@ -1117,9 +1117,9 @@ theorem tusnady_empirical_bridge_coupling :
   have hW_bm : ∀ n, IsBrownianReal (W n) P := fun n ↦ by
     by_cases h : 2 ≤ n
     · let g : (ℕ → ℝ) × (ℕ → unitInterval) → C(unitInterval, ℝ) :=
-        fun p ↦ f n h (fun i : Fin n ↦ p.1 i.1) (p.2 n)
+        fun p ↦ f n h (fun i : Fin n ↦ p.1 i.val) (p.2 n)
       have hpair_mp : MeasurePreserving
-          (fun p : (ℕ → ℝ) × (ℕ → unitInterval) ↦ ((fun i : Fin n ↦ p.1 i.1), p.2 n))
+          (fun p : (ℕ → ℝ) × (ℕ → unitInterval) ↦ ((fun i : Fin n ↦ p.1 i.val), p.2 n))
           (P₁.prod P₂) ((Measure.pi fun _ : Fin n ↦ ν).prod (volume : Measure unitInterval)) :=
         (measurePreserving_takeFin ν n).prod
           (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ (volume : Measure unitInterval)) n)
@@ -1127,7 +1127,8 @@ theorem tusnady_empirical_bridge_coupling :
           (stdWienerMeasure : Measure C(unitInterval, ℝ)) := by
         refine ⟨(hf_spec n h).1.comp hpair_mp.measurable, ?_⟩
         rw [show g = Function.uncurry (f n h) ∘
-              (fun p : (ℕ → ℝ) × (ℕ → unitInterval) ↦ ((fun i : Fin n ↦ p.1 i.1), p.2 n)) from rfl,
+              (fun p : (ℕ → ℝ) × (ℕ → unitInterval) ↦
+                ((fun i : Fin n ↦ p.1 i.val), p.2 n)) from rfl,
           ← Measure.map_map (hf_spec n h).1 hpair_mp.measurable, hpair_mp.map_eq]
         exact (hf_spec n h).2.1
       let φ : Ω → (ℕ → C(unitInterval, ℝ)) := fun ω ↦ natCons (g ω.1) ω.2
@@ -1158,7 +1159,7 @@ theorem tusnady_empirical_bridge_coupling :
     fun n hn x hx ↦ ?_⟩
   by_cases h2 : 2 ≤ n
   · have hmp_in : MeasurePreserving
-        (fun ω : Ω ↦ ((fun i : Fin n ↦ ω.1.1 i.1), ω.1.2 n)) P
+        (fun ω : Ω ↦ ((fun i : Fin n ↦ ω.1.1 i.val), ω.1.2 n)) P
         ((Measure.pi fun _ : Fin n ↦ ν).prod (volume : Measure unitInterval)) :=
       ((measurePreserving_takeFin ν n).prod
         (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ (volume : Measure unitInterval)) n)).comp
@@ -1167,23 +1168,23 @@ theorem tusnady_empirical_bridge_coupling :
         (⨆ q : RatUnit,
           |Real.sqrt (n : ℝ) *
               (((n : ℝ)⁻¹ * ∑ k ∈ Finset.range n,
-                  (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U k ω)) - (q.1 : ℝ)) -
-            brownianBridge 1 (W n) ⟨(q.1 : ℝ), q.2.1⟩ ω|) =
+                  (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U k ω)) - (q.val : ℝ)) -
+            brownianBridge 1 (W n) ⟨(q.val : ℝ), q.property.1⟩ ω|) =
         finiteRatDev n
-          ((fun i : Fin n ↦ ω.1.1 i.1), f n h2 (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n)) := by
+          ((fun i : Fin n ↦ ω.1.1 i.val), f n h2 (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n)) := by
       intro ω
       refine iSup_congr fun q ↦ ?_
-      have hsum : ∑ k ∈ Finset.range n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U k ω) =
-          ∑ i : Fin n, (Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (ω.1.1 i.1) := by
+      have hsum : ∑ k ∈ Finset.range n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U k ω) =
+          ∑ i : Fin n, (Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (ω.1.1 i.val) := by
         dsimp only [U]; rw [← Fin.sum_univ_eq_sum_range]
-      have hbr : brownianBridge 1 (W n) ⟨(q.1 : ℝ), q.2.1⟩ ω =
-          (f n h2 (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n) ⟨(q.1 : ℝ), q.2⟩ -
-            f n h2 (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n) 0) -
-          (q.1 : ℝ) * (f n h2 (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n) 1 -
-            f n h2 (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n) 0) := by
+      have hbr : brownianBridge 1 (W n) ⟨(q.val : ℝ), q.property.1⟩ ω =
+          (f n h2 (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n) ⟨(q.val : ℝ), q.property⟩ -
+            f n h2 (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n) 0) -
+          (q.val : ℝ) * (f n h2 (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n) 1 -
+            f n h2 (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n) 0) := by
         have hWeq : W n = fun t ω' ↦
             gluedWienerProcess t
-              (natCons (f n h2 (fun i : Fin n ↦ ω'.1.1 i.1) (ω'.1.2 n)) ω'.2) := by
+              (natCons (f n h2 (fun i : Fin n ↦ ω'.1.1 i.val) (ω'.1.2 n)) ω'.2) := by
           ext t ω'; simp [W, h2]
         rw [hWeq]
         exact brownianBridge_gluedWienerProcess_natCons_eq _ ω.2 q
@@ -1196,9 +1197,9 @@ theorem tusnady_empirical_bridge_coupling :
       measurableSet_lt measurable_const
         ((measurable_finiteRatDev n).comp (measurable_fst.prodMk (hf_spec n h2).1))
     have hpre : {ω : Ω | (2301 * Real.log (n : ℝ) + x) / Real.sqrt (n : ℝ) <
-          finiteRatDev n ((fun i : Fin n ↦ ω.1.1 i.1),
-            f n h2 (fun i : Fin n ↦ ω.1.1 i.1) (ω.1.2 n))} =
-        (fun ω : Ω ↦ ((fun i : Fin n ↦ ω.1.1 i.1), ω.1.2 n)) ⁻¹' S_x := rfl
+          finiteRatDev n ((fun i : Fin n ↦ ω.1.1 i.val),
+            f n h2 (fun i : Fin n ↦ ω.1.1 i.val) (ω.1.2 n))} =
+        (fun ω : Ω ↦ ((fun i : Fin n ↦ ω.1.1 i.val), ω.1.2 n)) ⁻¹' S_x := rfl
     rw [hpre, hmp_in.measureReal_preimage hSx_meas.nullMeasurableSet]
     exact (hf_spec n h2).2.2 x hx
   · have hn1 : n = 1 := by omega
@@ -1216,16 +1217,17 @@ theorem tusnady_empirical_bridge_coupling :
       rw [hW1_eq]; exact ((measurable_gluedWienerProcess t).comp measurable_snd).stronglyMeasurable
     have hpt1 : ∀ ω : Ω,
         (⨆ q : RatUnit,
-          |((Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ)) -
-            brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω|) ≤
+          |((Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ)) -
+            brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω|) ≤
         1 + 2 * max (processRunningMax (W 1) 1 ω) (processRunningMax (-W 1) 1 ω) := by
       intro ω
       refine ciSup_le fun q ↦ ?_
-      have hα : |(Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ)| ≤ 1 := by
-        by_cases hu : U 0 ω ∈ Iic (q.1 : ℝ)
-        · simp only [Set.indicator_of_mem hu]; rw [abs_le]; constructor <;> linarith [q.2.1, q.2.2]
-        · simp only [Set.indicator_of_notMem hu, zero_sub, abs_neg, abs_of_nonneg q.2.1]
-          exact q.2.2
+      have hα : |(Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ)| ≤ 1 := by
+        by_cases hu : U 0 ω ∈ Iic (q.val : ℝ)
+        · simp only [Set.indicator_of_mem hu]; rw [abs_le]; constructor <;> linarith
+            [q.property.1, q.property.2]
+        · simp only [Set.indicator_of_notMem hu, zero_sub, abs_neg, abs_of_nonneg q.property.1]
+          exact q.property.2
       have hM_abs : ∀ t ∈ Set.Icc (0 : ℝ≥0) 1,
           |W 1 t ω| ≤ max (processRunningMax (W 1) 1 ω) (processRunningMax (-W 1) 1 ω) := by
         intro t ht
@@ -1235,10 +1237,10 @@ theorem tusnady_empirical_bridge_coupling :
           le_csSup (isCompact_Icc.image (hW1_cont ω).neg).bddAbove ⟨t, ht, rfl⟩
         have hm2 := le_max_right (processRunningMax (W 1) 1 ω) (processRunningMax (-W 1) 1 ω)
         exact abs_le.mpr ⟨by linarith, h1.trans (le_max_left _ _)⟩
-      have hB : |brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω| ≤
+      have hB : |brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω| ≤
           2 * max (processRunningMax (W 1) 1 ω) (processRunningMax (-W 1) 1 ω) := by
-        set t : ℝ≥0 := ⟨(q.1 : ℝ), q.2.1⟩
-        have ht_le : t ≤ (1 : ℝ≥0) := q.2.2
+        set t : ℝ≥0 := ⟨(q.val : ℝ), q.property.1⟩
+        have ht_le : t ≤ (1 : ℝ≥0) := q.property.2
         rw [brownianBridge_of_le zero_lt_one ht_le, NNReal.coe_one, div_one]
         have hmul : |(t : ℝ) * W 1 1 ω| ≤ |W 1 1 ω| := by
           rw [abs_mul, abs_of_nonneg t.coe_nonneg]
@@ -1246,8 +1248,8 @@ theorem tusnady_empirical_bridge_coupling :
         have h1 := hM_abs t ⟨bot_le, ht_le⟩
         have h2 := hM_abs 1 ⟨bot_le, le_rfl⟩
         linarith [abs_sub (W 1 t ω) ((t : ℝ) * W 1 1 ω)]
-      linarith [abs_sub ((Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ))
-        (brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω)]
+      linarith [abs_sub ((Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ))
+        (brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω)]
     have hK_ge : 4 * Real.exp 1 ≤ 4 + Real.exp 3 + 6 * Real.exp (1 / 2) := by
       have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
       have h4e : 4 * Real.exp 1 ≤ Real.exp 3 := by
@@ -1256,21 +1258,21 @@ theorem tusnady_empirical_bridge_coupling :
         rw [this]; nlinarith [Real.exp_pos 1]
       linarith [Real.exp_pos (1 / 2 : ℝ)]
     have h1step : P.real {ω | x < ⨆ q : RatUnit,
-          |((Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ)) -
-            brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω|} ≤
+          |((Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ)) -
+            brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω|} ≤
         (4 * Real.exp 1) * Real.exp (-(1 / 2 : ℝ) * x) := by
       rcases le_or_gt x 1 with hx1 | hx1
       · have hle1 : P.real {ω | x < ⨆ q : RatUnit,
-              |((Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ)) -
-                brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω|} ≤ 1 :=
+              |((Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ)) -
+                brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω|} ≤ 1 :=
           (measureReal_mono (Set.subset_univ _)).trans_eq probReal_univ
         rw [mul_assoc, ← Real.exp_add]
         linarith [Real.one_le_exp (show 0 ≤ 1 + -(1 / 2 : ℝ) * x by linarith)]
       · let a : ℝ := (x - 1) / 2
         have ha : 0 ≤ a := by dsimp only [a]; linarith
         have hsub : {ω | x < ⨆ q : RatUnit,
-              |((Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ)) -
-                brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω|} ⊆
+              |((Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ)) -
+                brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω|} ⊆
             {ω | a ≤ processRunningMax (W 1) 1 ω} ∪
             {ω | a ≤ processRunningMax (-W 1) 1 ω} := fun ω hω ↦
           (lt_max_iff.mp (show a < max (processRunningMax (W 1) 1 ω)
@@ -1295,8 +1297,8 @@ theorem tusnady_empirical_bridge_coupling :
             ← measureReal_def,
             (hW1_pre.neg.hasLaw_eval 1).measureReal_eq (p := fun y : ℝ ↦ a ≤ |y|) hmeas_abs]
         calc P.real {ω | x < ⨆ q : RatUnit,
-                |((Iic (q.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.1 : ℝ)) -
-                  brownianBridge 1 (W 1) ⟨(q.1 : ℝ), q.2.1⟩ ω|}
+                |((Iic (q.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (U 0 ω) - (q.val : ℝ)) -
+                  brownianBridge 1 (W 1) ⟨(q.val : ℝ), q.property.1⟩ ω|}
             ≤ P.real {ω | a ≤ processRunningMax (W 1) 1 ω} +
               P.real {ω | a ≤ processRunningMax (-W 1) 1 ω} :=
                 (measureReal_mono hsub).trans (measureReal_union_le _ _)

@@ -11,6 +11,8 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 public import TauCeti.Analysis.Meromorphic.Counting.Jensen
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
+
 /-!
 # Partial-Fraction Expansion and Bounds for `-ζ'/ζ`
 
@@ -112,7 +114,7 @@ theorem neg_logDeriv_riemannZeta_eq_hadamard {s : ℂ}
 theorem summable_re_inv_sub_zetaZeroVal {s : ℂ} (hs : 1 < s.re) :
     Summable (fun i : ZetaZeroIdx ↦ ((s - zetaZeroVal i)⁻¹).re) := by
   have hξ : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
-    zetaEntireCompletion_ne_zero_of_one_le_re hs.le
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hs.le
   have hpair : Summable (fun i : ZetaZeroIdx ↦
       ((s - zetaZeroVal i)⁻¹ + (s - (1 - zetaZeroVal i))⁻¹).re) :=
     Complex.reCLM.summable (summable_zetaZero_pair hξ)
@@ -142,9 +144,9 @@ theorem re_neg_logDeriv_riemannZeta_eq_tsum {s : ℂ} (hs : 1 < s.re) :
     linarith [Nat.cast_nonneg (α := ℝ) n]
   have hs1 : s ≠ 1 := fun h ↦ by simp [h] at hs
   have hξ : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
-    zetaEntireCompletion_ne_zero_of_one_le_re hs.le
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hs.le
   have hζ : riemannZeta s ≠ 0 :=
-    (zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero (by linarith) hs1).not.mp hξ
+    fun h0 ↦ hξ (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mpr ⟨h0, by linarith⟩)
   have hhad := congrArg Complex.re (neg_logDeriv_riemannZeta_eq_hadamard hnp hs1 hζ)
   have htsum_re : ((1 / 2 : ℂ) * ∑' i : ZetaZeroIdx,
         ((s - zetaZeroVal i)⁻¹ + (s - (1 - zetaZeroVal i))⁻¹)).re =
@@ -197,39 +199,7 @@ theorem re_neg_logDeriv_riemannZeta_eq_stechkin {s : ℂ} (hs : 1 < s.re) :
 series. -/
 theorem norm_neg_logDeriv_riemannZeta_le_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) :
     ‖-logDeriv riemannZeta s‖ ≤ (-logDeriv riemannZeta 2).re := by
-  have hs1 : 1 < s.re := by linarith
-  have h2 : (1 : ℝ) < (2 : ℂ).re := by norm_num
-  have hL_s : -logDeriv riemannZeta s = LSeries (↗ArithmeticFunction.vonMangoldt) s := by
-    rw [ArithmeticFunction.LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs1, logDeriv_apply,
-      neg_div]
-  have hL_2 : -logDeriv riemannZeta 2 = LSeries (↗ArithmeticFunction.vonMangoldt) 2 := by
-    rw [ArithmeticFunction.LSeries_vonMangoldt_eq_deriv_riemannZeta_div h2, logDeriv_apply,
-      neg_div]
-  have hsum_s := ArithmeticFunction.LSeriesSummable_vonMangoldt hs1
-  have hsum_2 := ArithmeticFunction.LSeriesSummable_vonMangoldt h2
-  have hre_2 : (LSeries (↗ArithmeticFunction.vonMangoldt) 2).re =
-      ∑' n : ℕ, (LSeries.term (↗ArithmeticFunction.vonMangoldt) 2 n).re := by
-    rw [LSeries, ← Complex.reCLM_apply, Complex.reCLM.map_tsum hsum_2]
-    rfl
-  rw [hL_s, hL_2, hre_2]
-  refine (norm_tsum_le_tsum_norm hsum_s.norm).trans ?_
-  refine hsum_s.norm.tsum_le_tsum (fun n ↦ ?_) (Complex.reCLM.summable hsum_2)
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [LSeries.term]
-  · have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr (Nat.pos_of_ne_zero hn)
-    simp only [LSeries.term_of_ne_zero hn, norm_div, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg, Complex.norm_natCast_cpow_of_pos
-        (Nat.pos_of_ne_zero hn)]
-    have h2term : ((ArithmeticFunction.vonMangoldt n : ℂ) / (n : ℂ) ^ (2 : ℂ)).re =
-        ArithmeticFunction.vonMangoldt n / (n : ℝ) ^ (2 : ℝ) := by
-      have hpow : ((n : ℂ) ^ (2 : ℂ)) = (((n : ℝ) ^ (2 : ℝ) : ℝ) : ℂ) := by
-        rw [show (2 : ℂ) = ((2 : ℕ) : ℂ) by norm_num, cpow_natCast,
-          show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-        norm_cast
-      rw [hpow, ← ofReal_div, ofReal_re]
-    rw [h2term]
-    exact div_le_div_of_nonneg_left ArithmeticFunction.vonMangoldt_nonneg (by positivity)
-      (Real.rpow_le_rpow_of_exponent_le hn_ge1 hs)
+  simpa using TauCeti.norm_logDeriv_riemannZeta_le_of_le_re (σ := 2) (by norm_num) hs
 
 /-! ### Local Zero-Density Bounds in Unit Horizontal Strips -/
 
@@ -670,9 +640,9 @@ theorem exists_horizontal_neg_logDeriv_riemannZeta_bound :
     exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by simpa using hs_np 0)
       (sub_ne_zero.mpr hs_ne1)) (Gammaℝ_ne_zero_of_ne_neg_two_mul hs_np)) hs_ζ
   have hξ_s₂ : TauCeti.LFunctions.zetaEntireCompletion s₂ ≠ 0 :=
-    zetaEntireCompletion_ne_zero_of_one_le_re (by simp [s₂])
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re (by simp [s₂])
   have hs₂_ζ : riemannZeta s₂ ≠ 0 :=
-    (zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero (by simp [s₂]) hs₂_ne1).not.mp hξ_s₂
+    fun h0 ↦ hξ_s₂ (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mpr ⟨h0, by simp [s₂]⟩)
   let term : ZetaZeroIdx → ℂ := fun i ↦ (s - zetaZeroVal i)⁻¹ - (s₂ - zetaZeroVal i)⁻¹
   have hfin_bd : ∀ G : Finset ZetaZeroIdx,
       ∑ i ∈ G, ‖term i‖ ≤ (C_near + C_far) * (Real.log T') ^ 2 := by

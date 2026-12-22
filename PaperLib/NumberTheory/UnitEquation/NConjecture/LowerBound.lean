@@ -240,7 +240,7 @@ theorem quality_nConjectureTuples_eq_zero_of_lt_three {n : ℕ} (hn : n < 3) :
 private noncomputable def bbTuple (m : ℕ) (x : ℤ) : Fin (m + 3) → ℤ :=
   Fin.cons (x ^ (2 * m + 1))
     (Fin.cons (-(x - 1) ^ (2 * m + 1))
-      fun j : Fin (m + 1) ↦ -(girardWaringPoly (2 * m + 1)).coeff j.1 * (x * (x - 1)) ^ j.1)
+      fun j : Fin (m + 1) ↦ -(girardWaringPoly (2 * m + 1)).coeff j.val * (x * (x - 1)) ^ j.val)
 
 private lemma sum_bbTuple (m : ℕ) (x : ℤ) : ∑ i, bbTuple m x i = 0 := by
   have heval := girardWaringPoly_eval_mul_sub_one (2 * m + 1) x
@@ -265,10 +265,10 @@ private lemma bbTuple_mem_nConjectureTuples (m : ℕ) {x : ℤ} (hx : 2 ≤ x) :
     · simp only [bbTuple, Fin.cons_succ, Fin.cons_zero]
       exact neg_lt_zero.mpr (pow_pos hx1_pos (2 * m + 1))
     · simp only [bbTuple, Fin.cons_succ]
-      have hcoeff : 1 ≤ (girardWaringPoly (2 * m + 1)).coeff j.1 :=
+      have hcoeff : 1 ≤ (girardWaringPoly (2 * m + 1)).coeff j.val :=
         one_le_coeff_girardWaringPoly (by omega)
-      have hpow : 0 < (x * (x - 1)) ^ j.1 := pow_pos hprod_pos j.1
-      have hmul : 0 < (girardWaringPoly (2 * m + 1)).coeff j.1 * (x * (x - 1)) ^ j.1 :=
+      have hpow : 0 < (x * (x - 1)) ^ j.val := pow_pos hprod_pos j.val
+      have hmul : 0 < (girardWaringPoly (2 * m + 1)).coeff j.val * (x * (x - 1)) ^ j.val :=
         mul_pos (zero_lt_one.trans_le hcoeff) hpow
       linarith
   have hssc : SSC (bbTuple m x) := (ssc_of_unique_pos hsum h0_pos hneg).2
@@ -285,12 +285,12 @@ private lemma bbTuple_mem_nConjectureTuples (m : ℕ) {x : ℤ} (hx : 2 ≤ x) :
 
 private lemma prod_bbTuple (m : ℕ) (x : ℤ) :
     ∏ i, bbTuple m x i =
-      (-(∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.1)) *
-        x ^ (2 * m + 1 + ∑ j : Fin (m + 1), j.1) *
-        (x - 1) ^ (2 * m + 1 + ∑ j : Fin (m + 1), j.1) := by
+      (-(∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.val)) *
+        x ^ (2 * m + 1 + ∑ j : Fin (m + 1), j.val) *
+        (x - 1) ^ (2 * m + 1 + ∑ j : Fin (m + 1), j.val) := by
   simp only [bbTuple, Fin.prod_cons, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-  set P : ℤ := ∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.1
-  set S : ℕ := ∑ j : Fin (m + 1), j.1
+  set P : ℤ := ∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.val
+  set S : ℕ := ∑ j : Fin (m + 1), j.val
   rw [mul_pow, pow_add x (2 * m + 1) S, pow_add (x - 1) (2 * m + 1) S]
   ring
 
@@ -304,8 +304,8 @@ private lemma quality_nConjectureTuples_add_three_ge (m : ℕ) :
       (Nat.lt_two_pow_self (n := k)).le.trans (Nat.pow_le_pow_right (by decide) (by omega))
     change (k : ℝ) ≤ (2 : ℝ) ^ (k + 2)
     exact_mod_cast hk
-  set P : ℤ := -(∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.1)
-  set S : ℕ := ∑ j : Fin (m + 1), j.1
+  set P : ℤ := -(∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.val)
+  set S : ℕ := ∑ j : Fin (m + 1), j.val
   set E : ℕ := 2 * m + 1 + S
   have hE : E ≠ 0 := by omega
   set C : ℝ := ((2 * radical P : ℤ) : ℝ)
@@ -313,9 +313,9 @@ private lemma quality_nConjectureTuples_add_three_ge (m : ℕ) :
     have hradP : 0 < radical P := Int.radical_pos P
     exact Int.cast_pos.mpr (by omega)
   have hP_ne : P ≠ 0 := by
-    have hprod_ne : (∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.1) ≠ 0 := by
+    have hprod_ne : (∏ j : Fin (m + 1), -(girardWaringPoly (2 * m + 1)).coeff j.val) ≠ 0 := by
       refine Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_
-      have hj := one_le_coeff_girardWaringPoly (k := 2 * m + 1) (j := j.1) (by omega)
+      have hj := one_le_coeff_girardWaringPoly (k := 2 * m + 1) (j := j.val) (by omega)
       omega
     exact neg_ne_zero.mpr hprod_ne
   have hmem : ∀ᶠ k in Filter.atTop, bbTuple m (xZ k) ∈ nConjectureTuples (m + 3) := by

@@ -48,6 +48,12 @@ conservation, dihedral reflection-reversal symmetries, and Hill-region confineme
   `Dynamics.IsHillLeviCivitaSolutionOn.planarSwap_time_rev`,
   `Dynamics.IsHillLeviCivitaSolutionOn.norm_lt_inv_sqrt_two`: globally nonsingular regularized Hill
   system, symmetries (including diagonal swap time-reversal), and Hill confinement.
+
+## References
+
+* Tere M-Seara, Mercè Ollé, Óscar Rodríguez, Jaume Soler, *Generalised analytical results on
+  $n$-ejection-collision orbits in the RTBP. Analysis of bifurcations*, arXiv:2203.02950 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

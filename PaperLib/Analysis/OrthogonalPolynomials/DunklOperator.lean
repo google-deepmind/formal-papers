@@ -9,10 +9,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -61,7 +61,7 @@ by parts and second-order operator symmetry on symmetric intervals `[-R, R]`.
   `Polynomial.dunklAnalyticOp`, `Polynomial.dunklAnalyticOp_def`,
   `Polynomial.dunklAnalyticOp_of_ne_zero`, `Polynomial.dunklAnalyticOp_zero_at`,
   `Polynomial.eval_dunklOp_eq_dunklAnalyticOp`, `Polynomial.dunklAnalyticOp_mul_even`,
-  `Polynomial.intervalIntegrable_abs_rpow`, `Polynomial.intervalIntegrable_abs_rpow_mul`,
+  `Polynomial.intervalIntegrable_abs_rpow_mul`,
   `Polynomial.integral_abs_rpow_mul_dunklWeighted_ibp`,
   `Polynomial.integral_abs_rpow_mul_dunklOp_add_eq`,
   `Polynomial.integral_abs_rpow_mul_dunklSecondOrder_eq`,
@@ -567,24 +567,12 @@ theorem dunklAnalyticOp_mul_even (μ : ℝ) {w f : ℝ → ℝ} (hw_even : ∀ t
 
 /-! #### Weighted interval integrability and Dunkl integration by parts on `[-R, R]` -/
 
-/-- For `-1 < r`, the singular power weight `x ↦ |x| ^ r` is interval integrable on `[a, b]`. -/
-theorem intervalIntegrable_abs_rpow {r : ℝ} (hr : -1 < r) (a b : ℝ) :
-    IntervalIntegrable (fun x : ℝ ↦ |x| ^ r) volume a b := by
-  suffices h0 : ∀ c : ℝ, IntervalIntegrable (fun x : ℝ ↦ |x| ^ r) volume 0 c from
-    (h0 a).symm.trans (h0 b)
-  intro c; rcases le_total 0 c with hc | hc
-  · refine (intervalIntegral.intervalIntegrable_rpow' hr (a := 0) (b := c)).congr fun x hx ↦ ?_
-    rw [Set.uIoc_of_le hc] at hx; rw [abs_of_pos hx.1]
-  · rw [IntervalIntegrable.iff_comp_neg, neg_zero]
-    refine (intervalIntegral.intervalIntegrable_rpow' hr (a := 0) (b := -c)).congr fun x hx ↦ ?_
-    rw [Set.uIoc_of_le (by linarith)] at hx; simp only [abs_neg, abs_of_pos hx.1]
-
 /-- For `-1 < r` and `φ : ℝ → ℝ` continuous on `Set.uIcc a b`, `x ↦ |x| ^ r * φ x` is interval
 integrable on `[a, b]`. -/
 theorem intervalIntegrable_abs_rpow_mul {r : ℝ} (hr : -1 < r) {a b : ℝ} {φ : ℝ → ℝ}
     (hφ : ContinuousOn φ (Set.uIcc a b)) :
     IntervalIntegrable (fun x : ℝ ↦ |x| ^ r * φ x) volume a b :=
-  (intervalIntegrable_abs_rpow hr a b).mul_continuousOn hφ
+  (TauCeti.intervalIntegrable_abs_rpow hr a b).mul_continuousOn hφ
 
 private lemma hasDerivAt_abs_rpow_of_ne_zero {r x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun t : ℝ ↦ |t| ^ r) (r * |x| ^ r / x) x := by
@@ -763,7 +751,7 @@ theorem integral_abs_rpow_mul_dunklWeighted_ibp {μ R : ℝ} (hμ : -1 / 2 < μ)
         filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
         simp only [w'odd, hx, ↓reduceIte]
       rw [intervalIntegral.integral_congr_ae_restrict hae]
-      refine intervalIntegral.integral_eq_zero_of_odd (fun x ↦ ?_) R
+      refine intervalIntegral.integral_eq_zero_of_odd (Eventually.of_forall fun x ↦ ?_) R
       have hpe : u.eval (-x) * v.eval (-x) = u.eval x * v.eval x := by
         simpa only [eval_mul] using hprod_even.eval_neg x
       by_cases hx : x ∈ Set.Ioo (-R) R
@@ -773,7 +761,8 @@ theorem integral_abs_rpow_mul_dunklWeighted_ibp {μ R : ℝ} (hμ : -1 / 2 < μ)
       · have hnx : -x ∉ Set.Ioo (-R) R := fun h ↦ hx ⟨by linarith [h.2], by linarith [h.1]⟩
         simp only [w'odd, hx, hnx, ↓reduceIte, mul_zero, zero_mul, neg_zero]
     rw [intervalIntegral.integral_add (hint_main u v) (hint_w' u v),
-      intervalIntegral.integral_eq_zero_of_odd h1_odd R, h2_zero, add_zero]
+      intervalIntegral.integral_eq_zero_of_odd (Eventually.of_forall fun x ↦ h1_odd x) R,
+      h2_zero, add_zero]
     have hR_eq : u.eval (-R) * v.eval (-R) = u.eval R * v.eval R := by
       simpa only [eval_mul] using hprod_even.eval_neg R
     rw [hR_eq, sub_self, mul_zero]
@@ -924,10 +913,10 @@ theorem integral_even_weight_mul_parityProj_symm {R : ℝ} {W : ℝ → ℝ}
         c₁ * (∫ x in (-R)..R, W x * (u.oddPart.eval x * v.oddPart.eval x)) := by
     intro u v
     have heo : ∫ x in (-R)..R, W x * (u.evenPart.eval x * v.oddPart.eval x) = 0 :=
-      intervalIntegral.integral_eq_zero_of_odd (fun x ↦ by
+      intervalIntegral.integral_eq_zero_of_odd (Eventually.of_forall fun x ↦ by
         rw [hW_even x, eval_evenPart_neg, eval_oddPart_neg]; ring) R
     have hoe : ∫ x in (-R)..R, W x * (u.oddPart.eval x * v.evenPart.eval x) = 0 :=
-      intervalIntegral.integral_eq_zero_of_odd (fun x ↦ by
+      intervalIntegral.integral_eq_zero_of_odd (Eventually.of_forall fun x ↦ by
         rw [hW_even x, eval_oddPart_neg, eval_evenPart_neg]; ring) R
     have h1 := ((hint u.evenPart v.evenPart).const_mul c₀).add
       ((hint u.evenPart v.oddPart).const_mul c₀)

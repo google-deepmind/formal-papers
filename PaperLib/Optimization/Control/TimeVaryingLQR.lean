@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Optimization.Control.Riccati.Basic
+public import PaperLib.Optimization.Control.Riccati.TimeVarying
 
 import Mathlib.Algebra.Order.Star.Real
 
@@ -11,7 +11,8 @@ Finite-horizon discrete-time linear time-varying (LTV) linear-quadratic regulati
 time-varying Riccati recursion, completion of squares, closed-loop optimal feedback control,
 reference trajectory tracking, and one-indexed horizon bridges on canonical `Matrix` carriers over
 $\mathbb{R}$, handling empty index types (`IsEmpty n`, `IsEmpty m`) uniformly without extra
-hypotheses.
+hypotheses. Core LTV trajectories, costs, backward Riccati recursions, and dynamic programming are
+factored onto the cross-term LTV LQR layer in `PaperLib.Optimization.Control.Riccati.TimeVarying`.
 
 ## Main declarations
 
@@ -43,26 +44,34 @@ hypotheses.
   `Matrix.ltvLqrIcoTrackingCost_ltvLqrTrackingOptimalControl_le`,
   `Matrix.ltvLqrIcoTrackingCost_eq_optimal_iff`,
   `Matrix.ltvLqrShiftedCost_Ico_eq_ltvLqrCost`.
-- `Matrix.ltvLqr_fin_two_witness`, `Matrix.ltvLqrTracking_fin_two_witness`.
+
+## References
+
+* Jihoon Hong, Alice Chan, Qiyue Dai, Julian Skifstad, Glen Chou, *Activation Steering of Video
+  Generation Models via Reduced-Order Linear Optimal Control*, arXiv:2606.04775 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
 namespace Matrix
 
-section PrivateHelpers
-private lemma posSemidef_quad_nonneg {m : Type*} [Fintype m] {S : Matrix m m ℝ}
-    (hS : S.PosSemidef) (v : m → ℝ) : 0 ≤ v ⬝ᵥ (S *ᵥ v) := by
-  simpa only [star_trivial] using hS.dotProduct_mulVec_nonneg v
+private lemma truncStageBlock_posSemidef {n m : Type*} [Finite n] [Finite m] [DecidableEq m]
+    {Q : ℕ → Matrix n n ℝ} {R : ℕ → Matrix m m ℝ} {H : ℕ}
+    (hQ : ∀ k < H, (Q k).PosSemidef) (hR : ∀ k < H, (R k).PosDef) (t : ℕ) :
+    (stageCostBlock (if t < H then Q t else 0) 0 (if t < H then R t else 1)).PosSemidef := by
+  by_cases ht : t < H
+  · simpa [ht] using posSemidef_stageCostBlock_zero_cross (hQ t ht) (hR t ht).posSemidef
+  · simpa [ht] using posSemidef_stageCostBlock_zero_cross PosSemidef.zero PosDef.one.posSemidef
 
-private lemma posDef_quad_eq_zero_iff {m : Type*} [Fintype m] {S : Matrix m m ℝ}
-    (hS : S.PosDef) (v : m → ℝ) : v ⬝ᵥ (S *ᵥ v) = 0 ↔ v = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  have hSv : S *ᵥ v = 0 := hS.posSemidef.dotProduct_mulVec_zero_iff.mp (by simpa using h)
-  exact hS.mulVec_injective (by simpa using hSv)
-end PrivateHelpers
+private lemma truncR_posDef {m : Type*} [DecidableEq m] {R : ℕ → Matrix m m ℝ} {H : ℕ}
+    (hR : ∀ k < H, (R k).PosDef) (t : ℕ) :
+    (if t < H then R t else (1 : Matrix m m ℝ)).PosDef := by
+  by_cases ht : t < H
+  · simp only [ht, ↓reduceIte]; exact hR t ht
+  · simp only [ht, ↓reduceIte]; exact Matrix.PosDef.one
 
 /-! ### Linear time-varying trajectories -/
 
@@ -73,19 +82,9 @@ variable {n m : Type*} [Fintype n] [Fintype m]
 time-indexed state matrices $A_k \in M_n(\mathbb{R})$, input matrices $B_k \in
 M_{n \times m}(\mathbb{R})$, and control sequence $u : \mathbb{N} \to \mathbb{R}^m$, defined by
 $x(0) = x_0$ and $x(k + 1) = A_k x(k) + B_k u(k)$. -/
-def ltvTrajectory (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ)
-    (u : ℕ → m → ℝ) : ℕ → n → ℝ
-  | 0 => x₀
-  | k + 1 => A k *ᵥ ltvTrajectory A B x₀ u k + B k *ᵥ u k
-
-/-- Structural recursion characterization of `Matrix.ltvTrajectory`. -/
-theorem ltvTrajectory_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ)
-    (u : ℕ → m → ℝ) :
-    ltvTrajectory A B x₀ u = Nat.rec x₀ (fun k xk ↦ A k *ᵥ xk + B k *ᵥ u k) := by
-  funext k
-  induction k with
-  | zero => rfl
-  | succ k ih => simp only [ltvTrajectory, ih]
+@[expose] def ltvTrajectory (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ)
+    (u : ℕ → m → ℝ) : ℕ → n → ℝ :=
+  ltvControlTrajectory A B 0 x₀ u
 
 /-- At time step $0$, `Matrix.ltvTrajectory A B x₀ u` equals the initial state $x_0$. -/
 @[simp, grind =]
@@ -98,55 +97,57 @@ $x(k + 1) = A_k x(k) + B_k u(k)$. -/
 @[simp, grind =]
 lemma ltvTrajectory_succ (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ)
     (u : ℕ → m → ℝ) (k : ℕ) :
-    ltvTrajectory A B x₀ u (k + 1) = A k *ᵥ ltvTrajectory A B x₀ u k + B k *ᵥ u k := rfl
+    ltvTrajectory A B x₀ u (k + 1) = A k *ᵥ ltvTrajectory A B x₀ u k + B k *ᵥ u k :=
+  ltvControlTrajectory_succ_of_le A B (Nat.zero_le k) x₀ u
+
+/-- Structural recursion characterization of `Matrix.ltvTrajectory`. -/
+theorem ltvTrajectory_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ)
+    (u : ℕ → m → ℝ) :
+    ltvTrajectory A B x₀ u = Nat.rec x₀ (fun k xk ↦ A k *ᵥ xk + B k *ᵥ u k) := by
+  funext k
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [ltvTrajectory_succ, ih]
 
 /-- From zero initial state under zero control, `Matrix.ltvTrajectory` vanishes identically. -/
 theorem ltvTrajectory_zero_init_zero_control (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (k : ℕ) :
-    ltvTrajectory A B 0 0 k = 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [ih]
+    ltvTrajectory A B 0 0 k = 0 :=
+  ltvControlTrajectory_zero_init_zero_control A B 0 k
 
 /-- Joint additivity of `Matrix.ltvTrajectory` in the initial state and control sequence. -/
 theorem ltvTrajectory_add (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ y₀ : n → ℝ)
     (u v : ℕ → m → ℝ) (k : ℕ) :
     ltvTrajectory A B (x₀ + y₀) (u + v) k =
-      ltvTrajectory A B x₀ u k + ltvTrajectory A B y₀ v k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [ltvTrajectory_succ, ih, Pi.add_apply, mulVec_add]
-    abel
+      ltvTrajectory A B x₀ u k + ltvTrajectory A B y₀ v k :=
+  ltvControlTrajectory_add A B 0 x₀ y₀ u v k
 
 /-- Joint scalar homogeneity of `Matrix.ltvTrajectory` in the initial state and control
 sequence. -/
 theorem ltvTrajectory_smul (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (c : ℝ) (x₀ : n → ℝ)
     (u : ℕ → m → ℝ) (k : ℕ) :
-    ltvTrajectory A B (c • x₀) (c • u) k = c • ltvTrajectory A B x₀ u k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp only [ltvTrajectory_succ, ih, Pi.smul_apply, mulVec_smul, smul_add]
+    ltvTrajectory A B (c • x₀) (c • u) k = c • ltvTrajectory A B x₀ u k :=
+  ltvControlTrajectory_smul A B 0 c x₀ u k
 
 /-- Joint negation of `Matrix.ltvTrajectory` in the initial state and control sequence. -/
 theorem ltvTrajectory_neg (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ)
     (u : ℕ → m → ℝ) (k : ℕ) :
-    ltvTrajectory A B (-x₀) (-u) k = -ltvTrajectory A B x₀ u k := by
-  simpa using ltvTrajectory_smul A B (-1 : ℝ) x₀ u k
+    ltvTrajectory A B (-x₀) (-u) k = -ltvTrajectory A B x₀ u k :=
+  ltvControlTrajectory_neg A B 0 x₀ u k
 
 /-- Joint subtraction of `Matrix.ltvTrajectory` in the initial state and control sequence. -/
 theorem ltvTrajectory_sub (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ y₀ : n → ℝ)
     (u v : ℕ → m → ℝ) (k : ℕ) :
     ltvTrajectory A B (x₀ - y₀) (u - v) k =
-      ltvTrajectory A B x₀ u k - ltvTrajectory A B y₀ v k := by
-  rw [sub_eq_add_neg, sub_eq_add_neg, ltvTrajectory_add, ltvTrajectory_neg, ← sub_eq_add_neg]
+      ltvTrajectory A B x₀ u k - ltvTrajectory A B y₀ v k :=
+  ltvControlTrajectory_sub A B 0 x₀ y₀ u v k
 
 /-- Superposition decomposition of `Matrix.ltvTrajectory` into unforced response plus zero-state
 forced response. -/
 theorem ltvTrajectory_eq_zero_control_add_zero_init (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (x₀ : n → ℝ) (u : ℕ → m → ℝ) (k : ℕ) :
-    ltvTrajectory A B x₀ u k = ltvTrajectory A B x₀ 0 k + ltvTrajectory A B 0 u k := by
-  simpa using ltvTrajectory_add A B x₀ 0 0 u k
+    ltvTrajectory A B x₀ u k = ltvTrajectory A B x₀ 0 k + ltvTrajectory A B 0 u k :=
+  ltvControlTrajectory_eq_zero_control_add_zero_init A B 0 x₀ u k
 
 /-- Time-shift semigroup law for `Matrix.ltvTrajectory` under shifted system matrices and
 controls. -/
@@ -154,56 +155,38 @@ theorem ltvTrajectory_add_time (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix 
     (u : ℕ → m → ℝ) (N k : ℕ) :
     ltvTrajectory A B x₀ u (N + k) =
       ltvTrajectory (fun j ↦ A (N + j)) (fun j ↦ B (N + j)) (ltvTrajectory A B x₀ u N)
-        (fun j ↦ u (N + j)) k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [← Nat.add_assoc, ltvTrajectory_succ, ltvTrajectory_succ, ih]
+        (fun j ↦ u (N + j)) k :=
+  ltvControlTrajectory_add_time A B x₀ u N k
 
 /-- Locality (causality) of `Matrix.ltvTrajectory`: the state at step $N$ depends only on the
 control inputs $u(0), \dots, u(N - 1)$. -/
 theorem ltvTrajectory_congr {A : ℕ → Matrix n n ℝ} {B : ℕ → Matrix n m ℝ} {x₀ : n → ℝ}
     {u v : ℕ → m → ℝ} {N : ℕ} (huv : ∀ k < N, u k = v k) :
-    ltvTrajectory A B x₀ u N = ltvTrajectory A B x₀ v N := by
-  induction N with
-  | zero => rfl
-  | succ N ih =>
-    rw [ltvTrajectory_succ, ltvTrajectory_succ,
-      ih (fun k hk ↦ huv k (Nat.lt_succ_of_lt hk)), huv N (Nat.lt_succ_self N)]
+    ltvTrajectory A B x₀ u N = ltvTrajectory A B x₀ v N :=
+  ltvControlTrajectory_congr fun k _ hk ↦ huv k hk
 
 /-- Congruence of `Matrix.ltvTrajectory` under agreement of system matrices and controls on
 `0 ≤ k < N`. -/
 theorem ltvTrajectory_congr_sys {A₁ A₂ : ℕ → Matrix n n ℝ} {B₁ B₂ : ℕ → Matrix n m ℝ}
     {x₀ : n → ℝ} {u₁ u₂ : ℕ → m → ℝ} {N : ℕ}
     (hA : ∀ k < N, A₁ k = A₂ k) (hB : ∀ k < N, B₁ k = B₂ k) (hu : ∀ k < N, u₁ k = u₂ k) :
-    ltvTrajectory A₁ B₁ x₀ u₁ N = ltvTrajectory A₂ B₂ x₀ u₂ N := by
-  induction N with
-  | zero => rfl
-  | succ N ih =>
-    rw [ltvTrajectory_succ, ltvTrajectory_succ,
-      ih (fun k hk ↦ hA k (Nat.lt_succ_of_lt hk)) (fun k hk ↦ hB k (Nat.lt_succ_of_lt hk))
-        (fun k hk ↦ hu k (Nat.lt_succ_of_lt hk)),
-      hA N (Nat.lt_succ_self N), hB N (Nat.lt_succ_self N), hu N (Nat.lt_succ_self N)]
+    ltvTrajectory A₁ B₁ x₀ u₁ N = ltvTrajectory A₂ B₂ x₀ u₂ N :=
+  ltvControlTrajectory_congr_sys (fun k _ hk ↦ hA k hk) (fun k _ hk ↦ hB k hk)
+    (fun k _ hk ↦ hu k hk)
 
 /-- Specialization of `Matrix.ltvTrajectory` to time-invariant matrices $(A, B)$ recovers
 `Matrix.controlTrajectory`. -/
 theorem ltvTrajectory_const_eq_controlTrajectory (A : Matrix n n ℝ) (B : Matrix n m ℝ)
     (x₀ : n → ℝ) (u : ℕ → m → ℝ) (k : ℕ) :
-    ltvTrajectory (fun _ ↦ A) (fun _ ↦ B) x₀ u k = controlTrajectory A B x₀ u k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [ltvTrajectory_succ, controlTrajectory_succ, ih]
+    ltvTrajectory (fun _ ↦ A) (fun _ ↦ B) x₀ u k = controlTrajectory A B x₀ u k :=
+  congrFun (ltvControlTrajectory_const_eq A B x₀ u) k
 
 /-- Any sequence $z$ satisfying the LTV recurrence $z_{k+1} = A_k z_k + B_k u_k$ for all $k < H$
 agrees with `Matrix.ltvTrajectory A B (z 0) u k` for all $k \le H$. -/
 theorem ltvTrajectory_eq_of_rec {A : ℕ → Matrix n n ℝ} {B : ℕ → Matrix n m ℝ} {u : ℕ → m → ℝ}
     {z : ℕ → n → ℝ} {H : ℕ} (hz : ∀ k < H, z (k + 1) = A k *ᵥ z k + B k *ᵥ u k) :
-    ∀ k ≤ H, z k = ltvTrajectory A B (z 0) u k := by
-  intro k hk
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have hk' : k < H := Nat.lt_of_succ_le hk
-    rw [hz k hk', ltvTrajectory_succ, ih hk'.le]
+    ∀ k ≤ H, z k = ltvTrajectory A B (z 0) u k :=
+  ltvControlTrajectory_eq_of_rec hz
 
 end LTVTrajectory
 
@@ -215,12 +198,9 @@ variable {n m : Type*} [Fintype n] [Fintype m]
 /-- The **$H$-step finite-horizon LTV LQR cost functional**
 $J_H(x_0, u; Q_f) = \sum_{k=0}^{H-1} (x_k \cdot Q_k x_k + u(k) \cdot R_k u(k)) +
 x_H \cdot Q_f x_H$. -/
-def ltvLqrCost (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ)
+@[expose] def ltvLqrCost (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ)
     (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ) (u : ℕ → m → ℝ) : ℝ :=
-  (∑ k ∈ Finset.range H,
-      (ltvTrajectory A B x₀ u k ⬝ᵥ (Q k *ᵥ ltvTrajectory A B x₀ u k) +
-        u k ⬝ᵥ (R k *ᵥ u k))) +
-    ltvTrajectory A B x₀ u H ⬝ᵥ (Qf *ᵥ ltvTrajectory A B x₀ u H)
+  tvLqrFiniteCost A B Q (fun _ ↦ 0) R Qf 0 H x₀ u
 
 /-- Definitional sum formula for `Matrix.ltvLqrCost`. -/
 theorem ltvLqrCost_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ)
@@ -229,13 +209,16 @@ theorem ltvLqrCost_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
       (∑ k ∈ Finset.range H,
           (ltvTrajectory A B x₀ u k ⬝ᵥ (Q k *ᵥ ltvTrajectory A B x₀ u k) +
             u k ⬝ᵥ (R k *ᵥ u k))) +
-        ltvTrajectory A B x₀ u H ⬝ᵥ (Qf *ᵥ ltvTrajectory A B x₀ u H) := rfl
+        ltvTrajectory A B x₀ u H ⬝ᵥ (Qf *ᵥ ltvTrajectory A B x₀ u H) := by
+  simp only [ltvLqrCost, ltvTrajectory, tvLqrFiniteCost_def, Nat.Ico_zero_eq_range,
+    stageQuadCost_zero_cross]
 
 /-- At horizon $0$, `Matrix.ltvLqrCost` reduces to the terminal cost $x_0 \cdot (Q_f x_0)$. -/
 @[simp, grind =]
 lemma ltvLqrCost_zero (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ)
     (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
-    ltvLqrCost A B Q R Qf 0 x₀ u = x₀ ⬝ᵥ (Qf *ᵥ x₀) := by simp [ltvLqrCost]
+    ltvLqrCost A B Q R Qf 0 x₀ u = x₀ ⬝ᵥ (Qf *ᵥ x₀) :=
+  tvLqrFiniteCost_of_le A B Q (fun _ ↦ 0) R Qf le_rfl x₀ u
 
 /-- One-step horizon extension formula for `Matrix.ltvLqrCost` at `H + 1`. -/
 theorem ltvLqrCost_succ (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ)
@@ -254,12 +237,8 @@ cost. -/
 theorem ltvLqrCost_congr {A : ℕ → Matrix n n ℝ} {B : ℕ → Matrix n m ℝ} {Q : ℕ → Matrix n n ℝ}
     {R : ℕ → Matrix m m ℝ} {Qf : Matrix n n ℝ} {H : ℕ} {x₀ : n → ℝ} {u v : ℕ → m → ℝ}
     (huv : ∀ k < H, u k = v k) :
-    ltvLqrCost A B Q R Qf H x₀ u = ltvLqrCost A B Q R Qf H x₀ v := by
-  rw [ltvLqrCost_def, ltvLqrCost_def, ltvTrajectory_congr huv]
-  congr 1
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hkH : k < H := Finset.mem_range.mp hk
-  rw [huv k hkH, ltvTrajectory_congr fun j hj ↦ huv j (lt_trans hj hkH)]
+    ltvLqrCost A B Q R Qf H x₀ u = ltvLqrCost A B Q R Qf H x₀ v :=
+  tvLqrFiniteCost_congr fun k _ hk ↦ huv k hk
 
 /-- Specialization of `Matrix.ltvLqrCost` to time-invariant data recovers
 `Matrix.lqrFiniteCost`. -/
@@ -267,9 +246,8 @@ theorem ltvLqrCost_const_eq_lqrFiniteCost (A : Matrix n n ℝ) (B : Matrix n m �
     (Q : Matrix n n ℝ) (R : Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ)
     (u : ℕ → m → ℝ) :
     ltvLqrCost (fun _ ↦ A) (fun _ ↦ B) (fun _ ↦ Q) (fun _ ↦ R) Qf H x₀ u =
-      lqrFiniteCost A B Q R Qf H x₀ u := by
-  rw [ltvLqrCost_def, lqrFiniteCost_def]
-  simp only [ltvTrajectory_const_eq_controlTrajectory]
+      lqrFiniteCost A B Q R Qf H x₀ u :=
+  tvLqrFiniteCost_const_zero_cross_eq A B Q R Qf H x₀ u
 
 /-- Nonnegativity of `Matrix.ltvLqrCost` when $Q_k \succeq 0$, $R_k \succeq 0$ for all $k < H$,
 and $Q_f \succeq 0$. -/
@@ -277,40 +255,27 @@ theorem ltvLqrCost_nonneg (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m �
     {Q : ℕ → Matrix n n ℝ} {R : ℕ → Matrix m m ℝ} {Qf : Matrix n n ℝ} {H : ℕ}
     (hQ : ∀ k < H, (Q k).PosSemidef) (hR : ∀ k < H, (R k).PosSemidef) (hQf : Qf.PosSemidef)
     (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
-    0 ≤ ltvLqrCost A B Q R Qf H x₀ u := by
-  rw [ltvLqrCost_def]
-  refine add_nonneg (Finset.sum_nonneg fun k hk ↦ ?_) (posSemidef_quad_nonneg hQf _)
-  have hkH : k < H := Finset.mem_range.mp hk
-  exact add_nonneg (posSemidef_quad_nonneg (hQ k hkH) _) (posSemidef_quad_nonneg (hR k hkH) _)
+    0 ≤ ltvLqrCost A B Q R Qf H x₀ u :=
+  tvLqrFiniteCost_nonneg A B
+    (fun k _ hk ↦ posSemidef_stageCostBlock_zero_cross (hQ k hk) (hR k hk)) hQf x₀ u
 
 section RiccatiAndGain
 variable [DecidableEq m]
 
 /-- **Backward LTV Riccati value recursion** $P_k$ initialized at terminal matrix $P_H = Q_f$,
 defined by applying $(H - k)$ backward steps of `Matrix.riccatiStep` from $Q_f$. -/
-noncomputable def ltvRiccatiValue (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+@[expose] noncomputable def ltvRiccatiValue (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H k : ℕ) :
     Matrix n n ℝ :=
-  Nat.rec Qf
-    (fun j Pj ↦ riccatiStep (A (H - 1 - j)) (B (H - 1 - j)) (Q (H - 1 - j)) (R (H - 1 - j)) Pj)
-    (H - k)
-
-/-- Definitional recursion formula for `Matrix.ltvRiccatiValue`. -/
-theorem ltvRiccatiValue_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
-    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H k : ℕ) :
-    ltvRiccatiValue A B Q R Qf H k =
-      Nat.rec Qf
-        (fun j Pj ↦
-          riccatiStep (A (H - 1 - j)) (B (H - 1 - j)) (Q (H - 1 - j)) (R (H - 1 - j)) Pj)
-        (H - k) := rfl
+  tvRiccatiMatrix A B Q (fun _ ↦ 0) R Qf H k
 
 /-- Terminal boundary value of `Matrix.ltvRiccatiValue`: for $H \le k$, $P_k = Q_f$. -/
 @[simp, grind =]
 lemma ltvRiccatiValue_self (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) {H k : ℕ}
     (hk : H ≤ k) :
-    ltvRiccatiValue A B Q R Qf H k = Qf := by
-  simp [ltvRiccatiValue, Nat.sub_eq_zero_of_le hk]
+    ltvRiccatiValue A B Q R Qf H k = Qf :=
+  tvRiccatiMatrix_of_le A B Q (fun _ ↦ 0) R Qf hk
 
 /-- One-step backward recursion for `Matrix.ltvRiccatiValue`: for $k < H$,
 $P_k = \mathcal{T}_{A_k, B_k, Q_k, R_k}(P_{k + 1})$. -/
@@ -319,13 +284,31 @@ theorem ltvRiccatiValue_lt (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m 
     (hk : k < H) :
     ltvRiccatiValue A B Q R Qf H k =
       riccatiStep (A k) (B k) (Q k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1)) := by
-  have hsub : H - k = (H - (k + 1)) + 1 := by omega
-  have hidx : H - 1 - (H - (k + 1)) = k := by omega
-  rw [ltvRiccatiValue_def, hsub]
-  change riccatiStep (A (H - 1 - (H - (k + 1)))) (B (H - 1 - (H - (k + 1))))
-      (Q (H - 1 - (H - (k + 1)))) (R (H - 1 - (H - (k + 1))))
-      (ltvRiccatiValue A B Q R Qf H (k + 1)) = _
-  rw [hidx]
+  rw [ltvRiccatiValue, ltvRiccatiValue, tvRiccatiMatrix_of_lt A B Q (fun _ ↦ 0) R Qf hk,
+    tvRiccatiStep_zero_cross]
+
+/-- Structural recursion characterization of `Matrix.ltvRiccatiValue`. -/
+theorem ltvRiccatiValue_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H k : ℕ) :
+    ltvRiccatiValue A B Q R Qf H k =
+      Nat.rec Qf
+        (fun j Pj ↦
+          riccatiStep (A (H - 1 - j)) (B (H - 1 - j)) (Q (H - 1 - j)) (R (H - 1 - j)) Pj)
+        (H - k) := by
+  suffices ∀ d k, H - k = d → ltvRiccatiValue A B Q R Qf H k =
+      Nat.rec Qf
+        (fun j Pj ↦
+          riccatiStep (A (H - 1 - j)) (B (H - 1 - j)) (Q (H - 1 - j)) (R (H - 1 - j)) Pj) d from
+    this (H - k) k rfl
+  intro d; induction d with
+  | zero =>
+    intro k hk; exact ltvRiccatiValue_self A B Q R Qf (Nat.sub_eq_zero_iff_le.mp hk)
+  | succ d ih =>
+    intro k hk; have hkH : k < H := by omega
+    rw [ltvRiccatiValue_lt A B Q R Qf hkH, ih (k + 1) (by omega)]
+    change riccatiStep (A k) (B k) (Q k) (R k) _ =
+      riccatiStep (A (H - 1 - d)) (B (H - 1 - d)) (Q (H - 1 - d)) (R (H - 1 - d)) _
+    rw [show H - 1 - d = k by omega]
 
 /-- Congruence of `Matrix.ltvRiccatiValue` at step $k$: $P_k$ depends only on the system and cost
 matrices on $k \le j < H$. -/
@@ -333,32 +316,8 @@ theorem ltvRiccatiValue_congr {A₁ A₂ : ℕ → Matrix n n ℝ} {B₁ B₂ : 
     {Q₁ Q₂ : ℕ → Matrix n n ℝ} {R₁ R₂ : ℕ → Matrix m m ℝ} (Qf : Matrix n n ℝ) {H k : ℕ}
     (hA : ∀ j, k ≤ j → j < H → A₁ j = A₂ j) (hB : ∀ j, k ≤ j → j < H → B₁ j = B₂ j)
     (hQ : ∀ j, k ≤ j → j < H → Q₁ j = Q₂ j) (hR : ∀ j, k ≤ j → j < H → R₁ j = R₂ j) :
-    ltvRiccatiValue A₁ B₁ Q₁ R₁ Qf H k = ltvRiccatiValue A₂ B₂ Q₂ R₂ Qf H k := by
-  suffices ∀ d k, H - k = d →
-      (∀ j, k ≤ j → j < H → A₁ j = A₂ j) → (∀ j, k ≤ j → j < H → B₁ j = B₂ j) →
-      (∀ j, k ≤ j → j < H → Q₁ j = Q₂ j) → (∀ j, k ≤ j → j < H → R₁ j = R₂ j) →
-      ltvRiccatiValue A₁ B₁ Q₁ R₁ Qf H k = ltvRiccatiValue A₂ B₂ Q₂ R₂ Qf H k from
-    this (H - k) k rfl hA hB hQ hR
-  intro d
-  induction d with
-  | zero =>
-    intro k hk _ _ _ _
-    have hle : H ≤ k := Nat.sub_eq_zero_iff_le.mp hk
-    rw [ltvRiccatiValue_self _ _ _ _ _ hle, ltvRiccatiValue_self _ _ _ _ _ hle]
-  | succ d ih =>
-    intro k hk hAk hBk hQk hRk
-    have hkH : k < H := by omega
-    rw [ltvRiccatiValue_lt _ _ _ _ _ hkH, ltvRiccatiValue_lt _ _ _ _ _ hkH,
-      hAk k le_rfl hkH, hBk k le_rfl hkH, hQk k le_rfl hkH, hRk k le_rfl hkH,
-      ih (k + 1) (by omega)
-        (fun j hj₁ hj₂ ↦ hAk j (Nat.le_of_succ_le hj₁) hj₂)
-        (fun j hj₁ hj₂ ↦ hBk j (Nat.le_of_succ_le hj₁) hj₂)
-        (fun j hj₁ hj₂ ↦ hQ_aux hQk j hj₁ hj₂)
-        (fun j hj₁ hj₂ ↦ hRk j (Nat.le_of_succ_le hj₁) hj₂)]
-where
-  hQ_aux {Q₁ Q₂ : ℕ → Matrix n n ℝ} {H k : ℕ} (hQk : ∀ j, k ≤ j → j < H → Q₁ j = Q₂ j)
-      (j : ℕ) (hj₁ : k + 1 ≤ j) (hj₂ : j < H) : Q₁ j = Q₂ j :=
-    hQk j (Nat.le_of_succ_le hj₁) hj₂
+    ltvRiccatiValue A₁ B₁ Q₁ R₁ Qf H k = ltvRiccatiValue A₂ B₂ Q₂ R₂ Qf H k :=
+  tvRiccatiMatrix_congr Qf hA hB hQ (fun _ _ _ ↦ rfl) hR
 
 /-- Specialization of `Matrix.ltvRiccatiValue` to time-invariant data recovers
 `Matrix.riccatiIter` at step $H - k$. -/
@@ -376,19 +335,16 @@ terminal weight matrices are symmetric. -/
 theorem isSymm_ltvRiccatiValue (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     {Q : ℕ → Matrix n n ℝ} {R : ℕ → Matrix m m ℝ} {Qf : Matrix n n ℝ} {H : ℕ}
     (hQ : ∀ k < H, (Q k).IsSymm) (hR : ∀ k < H, (R k).IsSymm) (hQf : Qf.IsSymm) (k : ℕ) :
-    (ltvRiccatiValue A B Q R Qf H k).IsSymm := by
-  suffices ∀ d k, H - k = d → (ltvRiccatiValue A B Q R Qf H k).IsSymm from this (H - k) k rfl
-  intro d
-  induction d with
-  | zero =>
-    intro k hk
-    rw [ltvRiccatiValue_self _ _ _ _ _ (Nat.sub_eq_zero_iff_le.mp hk)]
-    exact hQf
-  | succ d ih =>
-    intro k hk
-    have hkH : k < H := by omega
-    rw [ltvRiccatiValue_lt _ _ _ _ _ hkH]
-    exact isSymm_riccatiStep (A k) (B k) (hQ k hkH) (hR k hkH) (ih (k + 1) (by omega))
+    (ltvRiccatiValue A B Q R Qf H k).IsSymm :=
+  isSymm_tvRiccatiMatrix A B (fun _ ↦ 0) hQ hR hQf k
+
+private lemma ltvRiccatiValue_eq_trunc (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H k : ℕ) :
+    ltvRiccatiValue A B Q R Qf H k =
+      tvRiccatiMatrix A B (fun j ↦ if j < H then Q j else 0) (fun _ ↦ 0)
+        (fun j ↦ if j < H then R j else 1) Qf H k :=
+  tvRiccatiMatrix_congr Qf (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    (fun j _ hj ↦ by simp [hj]) (fun _ _ _ ↦ rfl) (fun j _ hj ↦ by simp [hj])
 
 /-- Positive semidefiniteness of every backward LTV Riccati matrix `Matrix.ltvRiccatiValue` when
 $Q_k \succeq 0$ and $R_k \succ 0$ for $k < H$, and $Q_f \succeq 0$. -/
@@ -397,31 +353,22 @@ theorem posSemidef_ltvRiccatiValue (A : ℕ → Matrix n n ℝ) (B : ℕ → Mat
     (hQ : ∀ k < H, (Q k).PosSemidef) (hR : ∀ k < H, (R k).PosDef) (hQf : Qf.PosSemidef)
     (k : ℕ) :
     (ltvRiccatiValue A B Q R Qf H k).PosSemidef := by
-  suffices ∀ d k, H - k = d → (ltvRiccatiValue A B Q R Qf H k).PosSemidef from
-    this (H - k) k rfl
-  intro d
-  induction d with
-  | zero =>
-    intro k hk
-    rw [ltvRiccatiValue_self _ _ _ _ _ (Nat.sub_eq_zero_iff_le.mp hk)]
-    exact hQf
-  | succ d ih =>
-    intro k hk
-    have hkH : k < H := by omega
-    rw [ltvRiccatiValue_lt _ _ _ _ _ hkH]
-    exact posSemidef_riccatiStep (A k) (B k) (hQ k hkH) (hR k hkH) (ih (k + 1) (by omega))
+  rw [ltvRiccatiValue_eq_trunc]
+  exact posSemidef_tvRiccatiMatrix A B _ _ _ Qf (truncStageBlock_posSemidef hQ hR)
+    (truncR_posDef hR) hQf H k
 
 /-- Time-varying Kalman–LQR feedback gain $K_k = K^\star(A_k, B_k, R_k, P_{k+1})$. -/
-noncomputable def ltvLqrGain (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+@[expose] noncomputable def ltvLqrGain (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H k : ℕ) :
     Matrix m n ℝ :=
-  lqrGain (A k) (B k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1))
+  -tvLqrGain (A k) (B k) 0 (R k) (ltvRiccatiValue A B Q R Qf H (k + 1))
 
 /-- Definitional formula for `Matrix.ltvLqrGain`. -/
 theorem ltvLqrGain_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H k : ℕ) :
     ltvLqrGain A B Q R Qf H k =
-      lqrGain (A k) (B k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1)) := rfl
+      lqrGain (A k) (B k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1)) := by
+  rw [ltvLqrGain, tvLqrGain_zero_cross, neg_neg]
 
 /-- Entrywise evaluation of `Matrix.ltvLqrGain`. -/
 @[simp, grind =]
@@ -459,6 +406,44 @@ end LTVDefinitions
 section LTVDynamicProgramming
 variable {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
 
+private lemma tvLqrOptimalControl_eq_trunc (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ) :
+    tvLqrOptimalControl A B Q (fun _ ↦ 0) R Qf 0 H x₀ =
+      tvLqrOptimalControl A B (fun j ↦ if j < H then Q j else 0) (fun _ ↦ 0)
+        (fun j ↦ if j < H then R j else 1) Qf 0 H x₀ := by
+  let Q' : ℕ → Matrix n n ℝ := fun j ↦ if j < H then Q j else 0
+  let R' : ℕ → Matrix m m ℝ := fun j ↦ if j < H then R j else 1
+  have hS : ∀ k, tvRiccatiMatrix A B Q (fun _ ↦ 0) R Qf H k =
+      tvRiccatiMatrix A B Q' (fun _ ↦ 0) R' Qf H k := fun k ↦
+    ltvRiccatiValue_eq_trunc A B Q R Qf H k
+  have htraj : ∀ k ≤ H,
+      tvLqrOptimalTrajectory A B Q (fun _ ↦ 0) R Qf 0 H x₀ k =
+        tvLqrOptimalTrajectory A B Q' (fun _ ↦ 0) R' Qf 0 H x₀ k := by
+    intro k hk; induction k with
+    | zero => rfl
+    | succ k ih =>
+      have hkH : k < H := Nat.lt_of_succ_le hk
+      rw [tvLqrOptimalTrajectory_succ, tvLqrOptimalTrajectory_succ]
+      simp only [Nat.not_lt_zero, ↓reduceIte, hkH, ih hkH.le, hS (k + 1)]
+      simp only [R', hkH, ↓reduceIte]
+  funext k
+  rw [tvLqrOptimalControl_def, tvLqrOptimalControl_def]
+  by_cases hk : 0 ≤ k ∧ k < H
+  · simp only [hk, and_self, ↓reduceIte, htraj k hk.2.le, hS (k + 1), Q', R']
+  · simp only [hk, ↓reduceIte]
+
+private lemma ltvLqrCost_eq_trunc (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ)
+    (u : ℕ → m → ℝ) :
+    ltvLqrCost A B Q R Qf H x₀ u =
+      tvLqrFiniteCost A B (fun j ↦ if j < H then Q j else 0) (fun _ ↦ 0)
+        (fun j ↦ if j < H then R j else 1) Qf 0 H x₀ u := by
+  simp only [ltvLqrCost, tvLqrFiniteCost_def, stageQuadCost_zero_cross]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkH : k < H := (Finset.mem_Ico.mp hk).2
+  simp [hkH]
+
 /-- **Finite-horizon LTV LQR completion-of-squares identity**: for any horizon $H$, initial
 state $x_0$, and control sequence $u$, $J_H(x_0, u; Q_f)$ equals $x_0 \cdot (P_0 x_0)$ plus the
 sum of stage-wise quadratic control-deviation penalties over $0 \le k < H$. -/
@@ -472,76 +457,29 @@ theorem ltvLqrCost_eq_completion_of_squares (A : ℕ → Matrix n n ℝ) (B : �
           (u k + ltvLqrGain A B Q R Qf H k *ᵥ ltvTrajectory A B x₀ u k) ⬝ᵥ
             (lqrControlHessian (B k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1)) *ᵥ
               (u k + ltvLqrGain A B Q R Qf H k *ᵥ ltvTrajectory A B x₀ u k)) := by
-  let x := ltvTrajectory A B x₀ u
-  let P := ltvRiccatiValue A B Q R Qf H
-  have hstep : ∀ k < H,
-      (x k ⬝ᵥ (Q k *ᵥ x k) + u k ⬝ᵥ (R k *ᵥ u k)) =
-        (x k ⬝ᵥ (P k *ᵥ x k) - x (k + 1) ⬝ᵥ (P (k + 1) *ᵥ x (k + 1))) +
-          (u k + ltvLqrGain A B Q R Qf H k *ᵥ x k) ⬝ᵥ
-            (lqrControlHessian (B k) (R k) (P (k + 1)) *ᵥ
-              (u k + ltvLqrGain A B Q R Qf H k *ᵥ x k)) := fun k hk ↦ by
-    have hcomp := lqr_step_completion_of_squares (A k) (B k) (Q k) (hR k hk)
-      (posSemidef_ltvRiccatiValue A B hQ hR hQf (k + 1)) (x k) (u k)
-    have hxsucc : x (k + 1) = A k *ᵥ x k + B k *ᵥ u k := ltvTrajectory_succ A B x₀ u k
-    have hPk : P k = riccatiStep (A k) (B k) (Q k) (R k) (P (k + 1)) :=
-      ltvRiccatiValue_lt A B Q R Qf hk
-    rw [← ltvLqrGain_def A B Q R Qf H k] at hcomp
-    rw [hxsucc, hPk]
-    linarith
-  have htele : ∀ M : ℕ,
-      (∑ k ∈ Finset.range M,
-          (x k ⬝ᵥ (P k *ᵥ x k) - x (k + 1) ⬝ᵥ (P (k + 1) *ᵥ x (k + 1)))) =
-        x 0 ⬝ᵥ (P 0 *ᵥ x 0) - x M ⬝ᵥ (P M *ᵥ x M) := by
-    intro M
-    induction M with
-    | zero => simp
-    | succ M ih => rw [Finset.sum_range_succ, ih]; ring
-  have hsum_eq :
-      (∑ k ∈ Finset.range H, (x k ⬝ᵥ (Q k *ᵥ x k) + u k ⬝ᵥ (R k *ᵥ u k))) =
-        (∑ k ∈ Finset.range H,
-            (x k ⬝ᵥ (P k *ᵥ x k) - x (k + 1) ⬝ᵥ (P (k + 1) *ᵥ x (k + 1)))) +
-          ∑ k ∈ Finset.range H,
-            (u k + ltvLqrGain A B Q R Qf H k *ᵥ x k) ⬝ᵥ
-              (lqrControlHessian (B k) (R k) (P (k + 1)) *ᵥ
-                (u k + ltvLqrGain A B Q R Qf H k *ᵥ x k)) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun k hk ↦ hstep k (Finset.mem_range.mp hk)
-  rw [ltvLqrCost_def]
-  change (∑ k ∈ Finset.range H, (x k ⬝ᵥ (Q k *ᵥ x k) + u k ⬝ᵥ (R k *ᵥ u k))) +
-      x H ⬝ᵥ (Qf *ᵥ x H) = _
-  rw [hsum_eq, htele H]
-  have hx0 : x 0 = x₀ := ltvTrajectory_zero A B x₀ u
-  have hPH : P H = Qf := ltvRiccatiValue_self A B Q R Qf le_rfl
-  rw [hx0, hPH]; ring
+  let Q' : ℕ → Matrix n n ℝ := fun j ↦ if j < H then Q j else 0
+  let R' : ℕ → Matrix m m ℝ := fun j ↦ if j < H then R j else 1
+  rw [ltvLqrCost_eq_trunc, tvLqrFiniteCost_eq_completion_of_squares A B Q' (fun _ ↦ 0) R' Qf
+    (truncStageBlock_posSemidef hQ hR) (truncR_posDef hR) hQf (Nat.zero_le H) x₀ u,
+    ← ltvRiccatiValue_eq_trunc, Nat.Ico_zero_eq_range]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkH : k < H := Finset.mem_range.mp hk
+  have hK : -tvLqrGain (A k) (B k) 0 (R' k) (tvRiccatiMatrix A B Q' (fun _ ↦ 0) R' Qf H (k + 1)) =
+      ltvLqrGain A B Q R Qf H k := by
+    rw [ltvLqrGain, ← ltvRiccatiValue_eq_trunc]; simp [R', hkH]
+  have hH : tvLqrControlHessian (B k) (R' k)
+        (tvRiccatiMatrix A B Q' (fun _ ↦ 0) R' Qf H (k + 1)) =
+      lqrControlHessian (B k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1)) := by
+    rw [← ltvRiccatiValue_eq_trunc]; simp [tvLqrControlHessian_def, lqrControlHessian_def, R', hkH]
+  rw [hH, ← hK, neg_mulVec, sub_eq_add_neg]; rfl
 
 /-- Optimal finite-horizon LTV closed-loop state trajectory $x^\star_k$ for horizon $H$, evolving
 under feedback $-K_k x^\star_k$ for $k < H$ and free dynamics $A_k x^\star_k$ for $k \ge H$. -/
-noncomputable def ltvLqrOptimalTrajectory (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+@[expose] noncomputable def ltvLqrOptimalTrajectory (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ) :
-    ℕ → n → ℝ
-  | 0 => x₀
-  | k + 1 =>
-      let xk := ltvLqrOptimalTrajectory A B Q R Qf H x₀ k
-      if k < H then A k *ᵥ xk + B k *ᵥ (-(ltvLqrGain A B Q R Qf H k *ᵥ xk))
-      else A k *ᵥ xk
-
-/-- Structural recursion characterization of `Matrix.ltvLqrOptimalTrajectory`. -/
-theorem ltvLqrOptimalTrajectory_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
-    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ) :
-    ltvLqrOptimalTrajectory A B Q R Qf H x₀ =
-      Nat.rec x₀ (fun k xk ↦
-        if k < H then A k *ᵥ xk + B k *ᵥ (-(ltvLqrGain A B Q R Qf H k *ᵥ xk))
-        else A k *ᵥ xk) := by
-  funext k
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    change (if k < H then
-        A k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k +
-          B k *ᵥ (-(ltvLqrGain A B Q R Qf H k *ᵥ
-            ltvLqrOptimalTrajectory A B Q R Qf H x₀ k))
-      else A k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k) = _
-    rw [ih]
+    ℕ → n → ℝ :=
+  tvLqrOptimalTrajectory A B Q (fun _ ↦ 0) R Qf 0 H x₀
 
 /-- At time step $0$, `Matrix.ltvLqrOptimalTrajectory` equals the initial state $x_0$. -/
 @[simp, grind =]
@@ -559,14 +497,30 @@ lemma ltvLqrOptimalTrajectory_succ (A : ℕ → Matrix n n ℝ) (B : ℕ → Mat
         A k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k +
           B k *ᵥ (-(ltvLqrGain A B Q R Qf H k *ᵥ
             ltvLqrOptimalTrajectory A B Q R Qf H x₀ k))
-      else A k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k := rfl
+      else A k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k := by
+  rw [ltvLqrOptimalTrajectory, tvLqrOptimalTrajectory_succ]
+  simp only [Nat.not_lt_zero, ↓reduceIte, ltvLqrGain, ltvRiccatiValue]
+  by_cases hk : k < H
+  · simp [hk, add_mulVec, mulVec_mulVec, mulVec_neg, neg_mulVec]
+  · simp [hk]
+
+/-- Structural recursion characterization of `Matrix.ltvLqrOptimalTrajectory`. -/
+theorem ltvLqrOptimalTrajectory_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ) :
+    ltvLqrOptimalTrajectory A B Q R Qf H x₀ =
+      Nat.rec x₀ (fun k xk ↦
+        if k < H then A k *ᵥ xk + B k *ᵥ (-(ltvLqrGain A B Q R Qf H k *ᵥ xk))
+        else A k *ᵥ xk) := by
+  funext k; induction k with
+  | zero => rfl
+  | succ k ih => rw [ltvLqrOptimalTrajectory_succ, ih]
 
 /-- Optimal finite-horizon LTV closed-loop control sequence $u^\star(k) = -K_k x^\star_k$ for
 $k < H$ and $0$ for $k \ge H$. -/
-noncomputable def ltvLqrOptimalControl (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+@[expose] noncomputable def ltvLqrOptimalControl (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ)
     (k : ℕ) : m → ℝ :=
-  if k < H then -(ltvLqrGain A B Q R Qf H k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k) else 0
+  tvLqrOptimalControl A B Q (fun _ ↦ 0) R Qf 0 H x₀ k
 
 /-- Definitional piecewise formula for `Matrix.ltvLqrOptimalControl`. -/
 theorem ltvLqrOptimalControl_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
@@ -574,7 +528,9 @@ theorem ltvLqrOptimalControl_def (A : ℕ → Matrix n n ℝ) (B : ℕ → Matri
     (k : ℕ) :
     ltvLqrOptimalControl A B Q R Qf H x₀ k =
       if k < H then -(ltvLqrGain A B Q R Qf H k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k)
-      else 0 := rfl
+      else 0 := by
+  simp only [ltvLqrOptimalControl, tvLqrOptimalControl_def, Nat.zero_le, true_and, ltvLqrGain,
+    ltvRiccatiValue, ltvLqrOptimalTrajectory, neg_mulVec, neg_neg]
 
 /-- For $k < H$, `Matrix.ltvLqrOptimalControl` applies the backward-Riccati feedback gain $-K_k$
 to `Matrix.ltvLqrOptimalTrajectory` at step $k$. -/
@@ -584,7 +540,7 @@ lemma ltvLqrOptimalControl_of_lt (A : ℕ → Matrix n n ℝ) (B : ℕ → Matri
     {k : ℕ} (hk : k < H) :
     ltvLqrOptimalControl A B Q R Qf H x₀ k =
       -(ltvLqrGain A B Q R Qf H k *ᵥ ltvLqrOptimalTrajectory A B Q R Qf H x₀ k) := by
-  simp [ltvLqrOptimalControl, hk]
+  simp [ltvLqrOptimalControl_def, hk]
 
 /-- For $k \ge H$, `Matrix.ltvLqrOptimalControl` vanishes. -/
 @[simp, grind =]
@@ -592,7 +548,7 @@ lemma ltvLqrOptimalControl_of_le (A : ℕ → Matrix n n ℝ) (B : ℕ → Matri
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ)
     {k : ℕ} (hk : H ≤ k) :
     ltvLqrOptimalControl A B Q R Qf H x₀ k = 0 := by
-  simp [ltvLqrOptimalControl, not_lt_of_ge hk]
+  simp [ltvLqrOptimalControl_def, not_lt_of_ge hk]
 
 /-- For every step $k \in \mathbb{N}$, the LTV state trajectory generated by
 `Matrix.ltvLqrOptimalControl` equals `Matrix.ltvLqrOptimalTrajectory`. -/
@@ -600,12 +556,13 @@ theorem ltvTrajectory_ltvLqrOptimalControl (A : ℕ → Matrix n n ℝ) (B : ℕ
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ)
     (k : ℕ) :
     ltvTrajectory A B x₀ (ltvLqrOptimalControl A B Q R Qf H x₀) k =
-      ltvLqrOptimalTrajectory A B Q R Qf H x₀ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [ltvTrajectory_succ, ih, ltvLqrOptimalTrajectory_succ]
-    by_cases hk : k < H <;> simp [hk, not_lt.mp]
+      ltvLqrOptimalTrajectory A B Q R Qf H x₀ k :=
+  ltvControlTrajectory_tvLqrOptimalControl A B Q (fun _ ↦ 0) R Qf 0 H x₀ k
+
+private lemma ltvLqrOptimalControl_eq_tv (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ) (x₀ : n → ℝ) :
+    ltvLqrOptimalControl A B Q R Qf H x₀ = tvLqrOptimalControl A B Q (fun _ ↦ 0) R Qf 0 H x₀ :=
+  rfl
 
 /-- The $H$-step LTV LQR cost of `Matrix.ltvLqrOptimalControl` equals $x_0 \cdot (P_0 x_0)$. -/
 theorem ltvLqrCost_ltvLqrOptimalControl (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
@@ -614,10 +571,12 @@ theorem ltvLqrCost_ltvLqrOptimalControl (A : ℕ → Matrix n n ℝ) (B : ℕ �
     (x₀ : n → ℝ) :
     ltvLqrCost A B Q R Qf H x₀ (ltvLqrOptimalControl A B Q R Qf H x₀) =
       x₀ ⬝ᵥ (ltvRiccatiValue A B Q R Qf H 0 *ᵥ x₀) := by
-  rw [ltvLqrCost_eq_completion_of_squares A B hQ hR hQf x₀ (ltvLqrOptimalControl A B Q R Qf H x₀),
-    Finset.sum_eq_zero fun k hk ↦ ?_, add_zero]
-  rw [ltvLqrOptimalControl_of_lt A B Q R Qf H x₀ (Finset.mem_range.mp hk),
-    ltvTrajectory_ltvLqrOptimalControl, neg_add_cancel, zero_dotProduct]
+  let Q' : ℕ → Matrix n n ℝ := fun j ↦ if j < H then Q j else 0
+  let R' : ℕ → Matrix m m ℝ := fun j ↦ if j < H then R j else 1
+  rw [ltvLqrCost_eq_trunc, ltvLqrOptimalControl_eq_tv, tvLqrOptimalControl_eq_trunc,
+    tvLqrFiniteCost_lqrOptimalControl A B Q' (fun _ ↦ 0) R' Qf
+      (truncStageBlock_posSemidef hQ hR) (truncR_posDef hR) hQf (Nat.zero_le H) x₀,
+    ← ltvRiccatiValue_eq_trunc]
 
 /-- **Global optimality of finite-horizon LTV LQR feedback**: for every control sequence $u$,
 $J_H(x_0, u^\star; Q_f) \le J_H(x_0, u; Q_f)$. -/
@@ -627,10 +586,12 @@ theorem ltvLqrCost_ltvLqrOptimalControl_le (A : ℕ → Matrix n n ℝ) (B : ℕ
     (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
     ltvLqrCost A B Q R Qf H x₀ (ltvLqrOptimalControl A B Q R Qf H x₀) ≤
       ltvLqrCost A B Q R Qf H x₀ u := by
-  rw [ltvLqrCost_ltvLqrOptimalControl A B hQ hR hQf x₀,
-    ltvLqrCost_eq_completion_of_squares A B hQ hR hQf x₀ u]
-  exact le_add_of_nonneg_right (Finset.sum_nonneg fun k hk ↦ posSemidef_quad_nonneg
-    (posDef_lqrControlHessian_ltvRiccatiValue A B (Finset.mem_range.mp hk) hQ hR hQf).posSemidef _)
+  let Q' : ℕ → Matrix n n ℝ := fun j ↦ if j < H then Q j else 0
+  let R' : ℕ → Matrix m m ℝ := fun j ↦ if j < H then R j else 1
+  rw [ltvLqrCost_eq_trunc, ltvLqrCost_eq_trunc, ltvLqrOptimalControl_eq_tv,
+    tvLqrOptimalControl_eq_trunc]
+  exact tvLqrFiniteCost_lqrOptimalControl_le A B Q' (fun _ ↦ 0) R' Qf
+    (truncStageBlock_posSemidef hQ hR) (truncR_posDef hR) hQf (Nat.zero_le H) x₀ u
 
 /-- **Uniqueness of the finite-horizon LTV LQR optimal control**:
 $J_H(x_0, u; Q_f) = J_H(x_0, u^\star; Q_f)$ if and only if $u(k) = u^\star(k)$ for all
@@ -642,47 +603,12 @@ theorem ltvLqrCost_eq_optimal_iff (A : ℕ → Matrix n n ℝ) (B : ℕ → Matr
     ltvLqrCost A B Q R Qf H x₀ u =
         ltvLqrCost A B Q R Qf H x₀ (ltvLqrOptimalControl A B Q R Qf H x₀) ↔
       ∀ k < H, u k = ltvLqrOptimalControl A B Q R Qf H x₀ k := by
-  rw [ltvLqrCost_ltvLqrOptimalControl A B hQ hR hQf x₀,
-    ltvLqrCost_eq_completion_of_squares A B hQ hR hQf x₀ u, add_eq_left]
-  let v : ℕ → m → ℝ := fun k ↦
-    u k + ltvLqrGain A B Q R Qf H k *ᵥ ltvTrajectory A B x₀ u k
-  let S : ℕ → Matrix m m ℝ := fun k ↦
-    lqrControlHessian (B k) (R k) (ltvRiccatiValue A B Q R Qf H (k + 1))
-  have hS_pos : ∀ k < H, (S k).PosDef := fun k hk ↦
-    posDef_lqrControlHessian_ltvRiccatiValue A B hk hQ hR hQf
-  have hnn : ∀ k ∈ Finset.range H, 0 ≤ v k ⬝ᵥ (S k *ᵥ v k) := fun k hk ↦
-    posSemidef_quad_nonneg (hS_pos k (Finset.mem_range.mp hk)).posSemidef (v k)
-  change (∑ k ∈ Finset.range H, v k ⬝ᵥ (S k *ᵥ v k)) = 0 ↔ _
-  rw [Finset.sum_eq_zero_iff_of_nonneg hnn]
-  refine ⟨fun h ↦ ?_, fun h k hk ↦ ?_⟩
-  · have hv0 : ∀ k < H, v k = 0 := fun k hk ↦
-      (posDef_quad_eq_zero_iff (hS_pos k hk) (v k)).mp (h k (Finset.mem_range.mpr hk))
-    have htraj : ∀ k ≤ H,
-        ltvTrajectory A B x₀ u k = ltvLqrOptimalTrajectory A B Q R Qf H x₀ k := by
-      intro k hkH
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        have hk_lt : k < H := Nat.lt_of_succ_le hkH
-        have ihk := ih (Nat.le_of_lt hk_lt)
-        have hvk : u k = -(ltvLqrGain A B Q R Qf H k *ᵥ
-            ltvLqrOptimalTrajectory A B Q R Qf H x₀ k) := by
-          have := add_eq_zero_iff_eq_neg.mp (hv0 k hk_lt)
-          rwa [ihk] at this
-        rw [ltvTrajectory_succ, ihk, hvk, ltvLqrOptimalTrajectory_succ]
-        simp [hk_lt]
-    intro k hk
-    have hvk := add_eq_zero_iff_eq_neg.mp (hv0 k hk)
-    rw [htraj k (Nat.le_of_lt hk)] at hvk
-    rwa [ltvLqrOptimalControl_of_lt A B Q R Qf H x₀ hk]
-  · have hk' : k < H := Finset.mem_range.mp hk
-    have htraj : ltvTrajectory A B x₀ u k =
-        ltvTrajectory A B x₀ (ltvLqrOptimalControl A B Q R Qf H x₀) k :=
-      ltvTrajectory_congr fun j hj ↦ h j (lt_trans hj hk')
-    rw [posDef_quad_eq_zero_iff (hS_pos k hk')]
-    dsimp only [v]
-    rw [h k hk', htraj, ltvTrajectory_ltvLqrOptimalControl,
-      ltvLqrOptimalControl_of_lt A B Q R Qf H x₀ hk', neg_add_cancel]
+  let Q' : ℕ → Matrix n n ℝ := fun j ↦ if j < H then Q j else 0
+  let R' : ℕ → Matrix m m ℝ := fun j ↦ if j < H then R j else 1
+  rw [ltvLqrCost_eq_trunc, ltvLqrCost_eq_trunc, ltvLqrOptimalControl_eq_tv,
+    tvLqrOptimalControl_eq_trunc, tvLqrFiniteCost_eq_optimal_iff A B Q' (fun _ ↦ 0) R' Qf
+      (truncStageBlock_posSemidef hQ hR) (truncR_posDef hR) hQf (Nat.zero_le H) x₀ u]
+  simp only [Q', R', Nat.zero_le, forall_true_left, ← tvLqrOptimalControl_eq_trunc]
 
 end LTVDynamicProgramming
 
@@ -698,7 +624,7 @@ $J_H^{\mathrm{trk}}(z_0, u; \bar{z}, \bar{u}) = \sum_{k=0}^{H-1}
 \bigl((z_k - \bar{z}_k) \cdot Q_k (z_k - \bar{z}_k) +
 (u(k) - \bar{u}(k)) \cdot R_k (u(k) - \bar{u}(k))\bigr) +
 (z_H - \bar{z}_H) \cdot Q_f (z_H - \bar{z}_H)$. -/
-def ltvLqrTrackingCost (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+@[expose] def ltvLqrTrackingCost (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ)
     (z₀ : n → ℝ) (zBar : ℕ → n → ℝ) (uBar : ℕ → m → ℝ) (u : ℕ → m → ℝ) : ℝ :=
   (∑ k ∈ Finset.range H,
@@ -764,7 +690,7 @@ variable [DecidableEq m]
 /-- Optimal finite-horizon LTV closed-loop tracking state trajectory $z^\star_k$ for reference
 $(\bar{z}, \bar{u})$, applying feedback $\bar{u}(k) - K_k (z^\star_k - \bar{z}_k)$ for $k < H$
 and reference input $\bar{u}(k)$ for $k \ge H$. -/
-noncomputable def ltvLqrTrackingOptimalTrajectory (A : ℕ → Matrix n n ℝ)
+@[expose] noncomputable def ltvLqrTrackingOptimalTrajectory (A : ℕ → Matrix n n ℝ)
     (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ)
     (Qf : Matrix n n ℝ) (H : ℕ) (z₀ : n → ℝ) (zBar : ℕ → n → ℝ) (uBar : ℕ → m → ℝ) :
     ℕ → n → ℝ
@@ -821,8 +747,8 @@ lemma ltvLqrTrackingOptimalTrajectory_succ (A : ℕ → Matrix n n ℝ) (B : ℕ
 /-- Optimal finite-horizon LTV closed-loop tracking control sequence
 $u^\star_{\mathrm{trk}}(k) = \bar{u}(k) - K_k (z^\star_k - \bar{z}_k)$ for $k < H$ and
 $\bar{u}(k)$ for $k \ge H$. -/
-noncomputable def ltvLqrTrackingOptimalControl (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
-    (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ)
+@[expose] noncomputable def ltvLqrTrackingOptimalControl (A : ℕ → Matrix n n ℝ)
+    (B : ℕ → Matrix n m ℝ) (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ)
     (z₀ : n → ℝ) (zBar : ℕ → n → ℝ) (uBar : ℕ → m → ℝ) (k : ℕ) : m → ℝ :=
   if k < H then
     uBar k - ltvLqrGain A B Q R Qf H k *ᵥ
@@ -980,7 +906,7 @@ section OneIndexedBridges
 /-- Interior-state finite-horizon LTV tracking cost summing state penalties strictly over
 $k \in \{1, \dots, H - 1\}$ (`Finset.Ico 1 H`), control penalties over $k \in \{0, \dots, H - 1\}$,
 and the terminal penalty at $k = H$. -/
-def ltvLqrIcoTrackingCost (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
+@[expose] def ltvLqrIcoTrackingCost (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
     (Q : ℕ → Matrix n n ℝ) (R : ℕ → Matrix m m ℝ) (Qf : Matrix n n ℝ) (H : ℕ)
     (z₀ : n → ℝ) (zBar : ℕ → n → ℝ) (uBar : ℕ → m → ℝ) (u : ℕ → m → ℝ) : ℝ :=
   (∑ k ∈ Finset.Ico 1 H,
@@ -1294,7 +1220,7 @@ horizon $H = 2$: the system and stage cost matrices are strictly time-varying
 ($A_0 \ne A_1$, $B_0 \ne B_1$, $Q_0 \ne Q_1$, $R_0 \ne R_1$) and satisfy the positivity
 hypotheses, the Riccati matrices $P_1, P_0$ and gains $K_1, K_0$ match exact closed forms, the
 optimal control from $x_0 = (1, 0)^\top$ achieves cost $7$, and zero control incurs cost $15$. -/
-theorem ltvLqr_fin_two_witness :
+private theorem ltvLqr_fin_two_witness :
     let A : ℕ → Matrix (Fin 2) (Fin 2) ℝ
       | 0 => Matrix.of ![![2, 0], ![0, 1]]
       | _ => Matrix.of ![![1, 1], ![0, 1]]
@@ -1344,7 +1270,7 @@ theorem ltvLqr_fin_two_witness :
 horizon $H = 2$: from $z_0 = (1, 1)^\top$ tracking $(\bar{z}, \bar{u})$, the optimal tracking
 controller achieves exact cost $7$, strictly beating both the open-loop reference control $\bar{u}$
 (cost $15$) and the zero control $0$ (cost $8$). -/
-theorem ltvLqrTracking_fin_two_witness :
+private theorem ltvLqrTracking_fin_two_witness :
     let A : ℕ → Matrix (Fin 2) (Fin 2) ℝ
       | 0 => Matrix.of ![![2, 0], ![0, 1]]
       | _ => Matrix.of ![![1, 1], ![0, 1]]

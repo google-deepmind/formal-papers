@@ -6,6 +6,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 
 /-!
 # Simplicial Contiguity Realizations, Categorical Product Polyhedra, and Relative TC
@@ -29,6 +30,11 @@ with `TauCeti`'s weak-topology `AbstractSimplicialComplex.Realization` and
   `realizationRangeHomeomorph`, `openNeighborhood_hasHomotopySectionOn_relativeDiag`,
   `AbstractSimplicialComplex.relativeTopologicalComplexity_le_of_simplicialCover`,
   `PreAbstractSimplicialComplex.relativeTopologicalComplexity_le_of_simplicialCover`.
+
+## References
+
+* Ameneh Babaee, Hanieh Mirebrahimi, Hamid Torabi, Soheila Fahimi, *On Targeted Complexity of
+  Discrete Motion*, arXiv:2508.07052 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +58,7 @@ variable {P : PreAbstractSimplicialComplex γ}
   toPreAbstractSimplicialComplex := K.comap Subtype.val
   singleton_mem v := by
     change ({v} : Finset K.vertices).image Subtype.val ∈ K
-    rw [Finset.image_singleton]; exact v.2
+    rw [Finset.image_singleton]; exact v.property
 
 theorem toPreAbstractSimplicialComplex_vertexComplex (K : PreAbstractSimplicialComplex α) :
     K.vertexComplex.toPreAbstractSimplicialComplex = K.comap Subtype.val := rfl
@@ -68,13 +74,14 @@ theorem vertexComplex_faces_finite (hK : K.IsFinite) : K.vertexComplex.faces.Fin
 @[expose] def SimplicialMap.onVertexComplex [DecidableEq β] (f : SimplicialMap K L) :
     SimplicialMap K.vertexComplex.toPreAbstractSimplicialComplex
       L.vertexComplex.toPreAbstractSimplicialComplex where
-  toFun v := ⟨f v.1, f.map_mem_vertices v.2⟩
+  toFun v := ⟨f v.val, f.map_mem_vertices v.property⟩
   map_face' σ hσ := by
-    change (σ.image fun v ↦ (⟨f v.1, f.map_mem_vertices v.2⟩ : L.vertices)).image Subtype.val ∈ L
+    change (σ.image fun v ↦
+        (⟨f v.val, f.map_mem_vertices v.property⟩ : L.vertices)).image Subtype.val ∈ L
     simpa only [Finset.image_image, Function.comp_def] using f.map_face hσ
 
 @[simp] theorem SimplicialMap.onVertexComplex_apply [DecidableEq β] (f : SimplicialMap K L)
-    (v : K.vertices) : f.onVertexComplex v = ⟨f v.1, f.map_mem_vertices v.2⟩ := rfl
+    (v : K.vertices) : f.onVertexComplex v = ⟨f v.val, f.map_mem_vertices v.property⟩ := rfl
 
 @[simp] theorem SimplicialMap.onVertexComplex_id (K : PreAbstractSimplicialComplex α) :
     (SimplicialMap.id K).onVertexComplex =
@@ -126,7 +133,7 @@ theorem IsStronglyCollapsible.vertexComplex (h : K.IsStronglyCollapsible) :
 
 @[simp] theorem vertexComplexInclusion_apply (K : AbstractSimplicialComplex α)
     {Ω : PreAbstractSimplicialComplex α} (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex)
-    (v : Ω.vertices) : vertexComplexInclusion K hΩ v = v.1 := rfl
+    (v : Ω.vertices) : vertexComplexInclusion K hΩ v = v.val := rfl
 
 end VertexComplex
 end PreAbstractSimplicialComplex
@@ -145,34 +152,34 @@ private theorem image_subtype_val_of_mem {σ : Finset α} (hσ : σ ∈ Ω)
     Finset.subtype_map_of_mem (s := σ) (p := (· ∈ Ω.vertices))
       (fun _ hv ↦ mem_vertices_of_mem hσ hv)
 
-private theorem comapDomain_mem_vertexComplex (z : {z : Realization K // z.1.support ∈ Ω}) :
-    Finsupp.comapDomain Subtype.val z.1.1 Subtype.val_injective.injOn ∈
+private theorem comapDomain_mem_vertexComplex (z : {z : Realization K // z.val.support ∈ Ω}) :
+    Finsupp.comapDomain Subtype.val z.val.val Subtype.val_injective.injOn ∈
       (standardGeometricComplex Ω.vertexComplex).space := by
   classical
-  let σ : Finset Ω.vertices := z.1.1.support.subtype (· ∈ Ω.vertices)
+  let σ : Finset Ω.vertices := z.val.val.support.subtype (· ∈ Ω.vertices)
   refine mem_realization_iff.mpr
-    ⟨σ, mem_vertexComplex.mpr ((image_subtype_val_of_mem z.2).symm ▸ z.2), ?_⟩
-  let c : Ω.vertices →₀ ℝ := Finsupp.comapDomain Subtype.val z.1.1 Subtype.val_injective.injOn
+    ⟨σ, mem_vertexComplex.mpr ((image_subtype_val_of_mem z.property).symm ▸ z.property), ?_⟩
+  let c : Ω.vertices →₀ ℝ := Finsupp.comapDomain Subtype.val z.val.val Subtype.val_injective.injOn
   have hmem : c ∈ convexHull ℝ ((fun v : Ω.vertices ↦ Finsupp.single v (1 : ℝ)) '' (σ : Set _)) :=
-    mem_standardSimplex_iff.mpr ⟨fun v ↦ Realization.nonneg K z.1 v.1, by
+    mem_standardSimplex_iff.mpr ⟨fun v ↦ Realization.nonneg K z.val v.val, by
       have hsum : c.sum (fun _ r ↦ r) = (Finsupp.mapDomain Subtype.val c).sum (fun _ r ↦ r) :=
         (Finsupp.sum_mapDomain_index_addMonoidHom (fun _ ↦ AddMonoidHom.id ℝ)).symm
-      rw [hsum, Finsupp.mapDomain_comapDomain Subtype.val Subtype.val_injective z.1.1
-          fun v hv ↦ ⟨⟨v, mem_vertices_of_mem z.2 hv⟩, rfl⟩]
-      exact Realization.sum_eq_one K z.1, fun v hv ↦ by
+      rw [hsum, Finsupp.mapDomain_comapDomain Subtype.val Subtype.val_injective z.val.val
+          fun v hv ↦ ⟨⟨v, mem_vertices_of_mem z.property hv⟩, rfl⟩]
+      exact Realization.sum_eq_one K z.val, fun v hv ↦ by
       rw [Finsupp.mem_support_iff, Finsupp.comapDomain_apply] at hv
       exact Finset.mem_subtype.mpr (Finsupp.mem_support_iff.mpr hv)⟩
   simpa only [Finset.coe_image] using hmem
 
 private theorem support_vertexComplexInclusion_mem (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex)
     (x : Realization Ω.vertexComplex) :
-    ((vertexComplexInclusion K hΩ).realizationMap x).1.support ∈ Ω := by
+    ((vertexComplexInclusion K hΩ).realizationMap x).val.support ∈ Ω := by
   rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap]
   exact support_mem Ω.vertexComplex x
 
 private theorem continuous_comapDomain_vertexComplex (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex) :
-    Continuous (fun z : {z : Realization K // z.1.support ∈ Ω} ↦
-      (⟨Finsupp.comapDomain Subtype.val z.1.1 Subtype.val_injective.injOn,
+    Continuous (fun z : {z : Realization K // z.val.support ∈ Ω} ↦
+      (⟨Finsupp.comapDomain Subtype.val z.val.val Subtype.val_injective.injOn,
         comapDomain_mem_vertexComplex z⟩ : Realization Ω.vertexComplex)) := by
   classical
   rw [continuous_subtype_iff_faceInclusion hΩ]; intro τ hτ
@@ -182,7 +189,7 @@ private theorem continuous_comapDomain_vertexComplex (hΩ : Ω ≤ K.toPreAbstra
   have hτ' : τ' ∈ Ω.vertexComplex := mem_vertexComplex.mpr ((image_subtype_val_of_mem hτ).symm ▸ hτ)
   have hcomp : Continuous (faceInclusion Ω.vertexComplex ⟨τ', hτ'⟩ ∘
       (fun y : StandardSimplex τ ↦ StandardSimplex.comap
-        (f := Function.Embedding.subtype (· ∈ Ω.vertices)) ⟨y.1, hτ_eq.symm ▸ y.2⟩)) :=
+        (f := Function.Embedding.subtype (· ∈ Ω.vertices)) ⟨y.val, hτ_eq.symm ▸ y.property⟩)) :=
     (continuous_faceInclusion Ω.vertexComplex ⟨τ', hτ'⟩).comp
       ((StandardSimplex.continuous_comap (Function.Embedding.subtype (· ∈ Ω.vertices))).comp
         (continuous_induced_rng.mpr continuous_induced_dom))
@@ -192,32 +199,32 @@ private theorem continuous_comapDomain_vertexComplex (hΩ : Ω ≤ K.toPreAbstra
 /-- **Canonical subcomplex polyhedron homeomorphism**: for `Ω ≤ K.toPreAbstractSimplicialComplex`,
 `Realization Ω.vertexComplex ≃ₜ {z : Realization K // z.1.support ∈ Ω}`. -/
 def subcomplexPolyhedronHomeomorph (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex) :
-    Realization Ω.vertexComplex ≃ₜ {z : Realization K // z.1.support ∈ Ω} where
+    Realization Ω.vertexComplex ≃ₜ {z : Realization K // z.val.support ∈ Ω} where
   toFun x := ⟨(vertexComplexInclusion K hΩ).realizationMap x,
     support_vertexComplexInclusion_mem hΩ x⟩
-  invFun z := ⟨Finsupp.comapDomain Subtype.val z.1.1 Subtype.val_injective.injOn,
+  invFun z := ⟨Finsupp.comapDomain Subtype.val z.val.val Subtype.val_injective.injOn,
     comapDomain_mem_vertexComplex z⟩
   left_inv x := Subtype.ext <| by
     simpa only [SimplicialMap.realizationMap_val, coe_vertexComplexInclusion] using
-      Finsupp.comapDomain_mapDomain Subtype.val Subtype.val_injective x.1
+      Finsupp.comapDomain_mapDomain Subtype.val Subtype.val_injective x.val
   right_inv z := Subtype.ext <| Subtype.ext <| by
     rw [SimplicialMap.realizationMap_val, coe_vertexComplexInclusion]
-    exact Finsupp.mapDomain_comapDomain Subtype.val Subtype.val_injective z.1.1 fun v hv ↦
-      ⟨⟨v, mem_vertices_of_mem z.2 hv⟩, rfl⟩
+    exact Finsupp.mapDomain_comapDomain Subtype.val Subtype.val_injective z.val.val fun v hv ↦
+      ⟨⟨v, mem_vertices_of_mem z.property hv⟩, rfl⟩
   continuous_toFun := (vertexComplexInclusion K hΩ).realizationMap.continuous.subtype_mk
     (support_vertexComplexInclusion_mem hΩ)
   continuous_invFun := continuous_comapDomain_vertexComplex hΩ
 
 @[simp] theorem subcomplexPolyhedronHomeomorph_apply_val
     (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex) (x : Realization Ω.vertexComplex) :
-    ((subcomplexPolyhedronHomeomorph hΩ x : {z : Realization K // z.1.support ∈ Ω}) :
+    ((subcomplexPolyhedronHomeomorph hΩ x : {z : Realization K // z.val.support ∈ Ω}) :
         Realization K) = (vertexComplexInclusion K hΩ).realizationMap x := by
   simp only [subcomplexPolyhedronHomeomorph, Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk]
 
 @[simp] theorem subcomplexPolyhedronHomeomorph_symm_val (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex)
-    (z : {z : Realization K // z.1.support ∈ Ω}) :
-    ((subcomplexPolyhedronHomeomorph hΩ).symm z).1 =
-      Finsupp.comapDomain Subtype.val z.1.1 Subtype.val_injective.injOn := by
+    (z : {z : Realization K // z.val.support ∈ Ω}) :
+    ((subcomplexPolyhedronHomeomorph hΩ).symm z).val =
+      Finsupp.comapDomain Subtype.val z.val.val Subtype.val_injective.injOn := by
   unfold subcomplexPolyhedronHomeomorph; rfl
 
 /-- Composing `|(vertexComplexInclusion K hΩ)|` with `(subcomplexPolyhedronHomeomorph hΩ).symm`
@@ -225,11 +232,10 @@ recovers the subtype inclusion into `Realization K`. -/
 @[simp] theorem vertexComplexInclusion_realizationMap_comp_symm
     (hΩ : Ω ≤ K.toPreAbstractSimplicialComplex) :
     (vertexComplexInclusion K hΩ).realizationMap.comp
-        ((subcomplexPolyhedronHomeomorph hΩ).symm :
-          C({z : Realization K // z.1.support ∈ Ω}, Realization Ω.vertexComplex)) =
-      ContinuousMap.subtypeVal {z : Realization K | z.1.support ∈ Ω} :=
+        (subcomplexPolyhedronHomeomorph hΩ).symm.toContinuousMap =
+      ContinuousMap.subtypeVal {z : Realization K | z.val.support ∈ Ω} :=
   ContinuousMap.ext fun z ↦ by
-    rw [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, ContinuousMap.subtypeVal_apply,
+    rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, ContinuousMap.subtypeVal_apply,
       ← subcomplexPolyhedronHomeomorph_apply_val hΩ, Homeomorph.apply_symm_apply]
 
 end SubcomplexPolyhedron
@@ -245,51 +251,15 @@ open AbstractSimplicialComplex
 variable {α β : Type*} [DecidableEq β]
 variable {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
 
-private theorem lineMap_mapDomain_mem_union {σ : Finset α} (f g : α → β)
-    (x : StandardSimplex σ) (t : unitInterval) :
-    AffineMap.lineMap (Finsupp.mapDomain f x.1) (Finsupp.mapDomain g x.1) (t : ℝ) ∈
-      convexHull ℝ ((σ.image f ∪ σ.image g).image (fun b ↦ Finsupp.single b (1 : ℝ)) : Set _) := by
-  have hmem (h : α → β) (hsub : σ.image h ⊆ σ.image f ∪ σ.image g) : Finsupp.mapDomain h x.1 ∈
-      convexHull ℝ ((σ.image f ∪ σ.image g).image (fun b ↦ Finsupp.single b (1 : ℝ)) : Set _) := by
-    rw [← StandardSimplex.map_val x h]
-    simpa only [Finset.coe_image] using
-      convexHull_mono (Finset.coe_subset.mpr (Finset.image_mono _ hsub))
-        (by simpa only [Finset.coe_image] using (StandardSimplex.map x h).2)
-  exact (convex_convexHull ℝ _).lineMap_mem (hmem f Finset.subset_union_left)
-    (hmem g Finset.subset_union_right) t.2
-
-private theorem continuous_standardSimplex_map_apply {σ : Finset α} (f : α → β) (b : β) :
-    Continuous (fun p : unitInterval × StandardSimplex σ ↦ (StandardSimplex.map p.2 f).1 b) :=
-  ((continuous_apply b).comp
-    ((continuous_induced_dom (f := fun z : StandardSimplex (σ.image f) ↦ (z.1 : β → ℝ))).comp
-      (StandardSimplex.continuous_map f))).comp continuous_snd
-
 /-- Straight-line homotopy on weak realizations between contiguous simplicial maps, with no
 finiteness assumption on `K` or `L`. -/
 def AreContiguous.realizationHomotopy
     {f g : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex}
     (hfg : AreContiguous f g) : f.realizationMap.Homotopy g.realizationMap :=
-  homotopyOfFaces K (fun σ ↦
-    { toFun := fun p ↦ faceInclusion L ⟨σ.1.image f ∪ σ.1.image g, hfg σ.2⟩
-        ⟨AffineMap.lineMap (Finsupp.mapDomain f p.2.1) (Finsupp.mapDomain g p.2.1) (p.1 : ℝ),
-          by simpa only [Finset.coe_image] using lineMap_mapDomain_mem_union f g p.2 p.1⟩
-      continuous_toFun := (continuous_faceInclusion L ⟨σ.1.image f ∪ σ.1.image g, hfg σ.2⟩).comp <|
-        continuous_induced_rng.mpr (continuous_pi fun b ↦ by
-          have ht : Continuous (fun p : unitInterval × StandardSimplex σ.1 ↦ (p.1 : ℝ)) :=
-            continuous_subtype_val.comp continuous_fst
-          exact (((continuous_const (y := (1 : ℝ))).sub ht).mul
-            (continuous_standardSimplex_map_apply f b)).add
-            (ht.mul (continuous_standardSimplex_map_apply g b)) |>.congr fun p ↦ by
-              simp [Function.comp_apply, AffineMap.lineMap_apply_module, Finsupp.add_apply,
-                Finsupp.smul_apply, smul_eq_mul])
-      map_zero_left := fun x ↦ Subtype.ext <| by simp [SimplicialMap.realizationMap_val]
-      map_one_left := fun x ↦ Subtype.ext <| by simp [SimplicialMap.realizationMap_val] })
-    (fun _ _ x y hxy t ↦ Subtype.ext <| by
-      have hval : x.1 = y.1 := by simpa only [faceInclusion_val] using congrArg Subtype.val hxy
-      change (faceInclusion L _ _ : β →₀ ℝ) = (faceInclusion L _ _ : β →₀ ℝ)
-      simp only [faceInclusion_val]
-      exact congrArg
-        (fun z ↦ AffineMap.lineMap (Finsupp.mapDomain f z) (Finsupp.mapDomain g z) (t : ℝ)) hval)
+  affineHomotopy f.realizationMap g.realizationMap fun x ↦ by
+    rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
+      TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap]
+    exact hfg (support_mem K x)
 
 /-- Contiguous simplicial maps induce homotopic continuous maps on weak realizations. -/
 theorem AreContiguous.homotopic_realizationMap
@@ -333,9 +303,9 @@ def IsStrongHomotopyEquiv.realizationHomotopyEquiv [DecidableEq α]
   rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_const, ContinuousMap.const_apply,
     vertex_val, Finsupp.mapDomain, Finsupp.sum_apply]
   simp only [Finsupp.single_apply]
-  by_cases hvw : v = w
-  · subst hvw; simpa [Finsupp.sum] using Realization.sum_eq_one K x
-  · simp [Finsupp.sum, hvw]
+  by_cases hwv : w = v
+  · subst hwv; simpa [Finsupp.sum] using Realization.sum_eq_one K x
+  · simp [Finsupp.sum, hwv]
 
 /-- **Strong collapsibility implies contractibility (abstract complex)**: if
 `K : AbstractSimplicialComplex α` is strongly collapsible, its weak realization is contractible. -/
@@ -424,13 +394,13 @@ def prodProjMap (K : AbstractSimplicialComplex α) (L : AbstractSimplicialComple
 
 @[simp] theorem prodProjMap_apply_fst_val (K : AbstractSimplicialComplex α)
     (L : AbstractSimplicialComplex β) (z : Realization (K.categoricalProd L)) :
-    ((prodProjMap K L z).1 : α →₀ ℝ) = Finsupp.mapDomain Prod.fst z.1 :=
+    ((prodProjMap K L z).1 : α →₀ ℝ) = Finsupp.mapDomain Prod.fst z.val :=
   SimplicialMap.realizationMap_val (K := K.categoricalProd L)
     (SimplicialMap.fst K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex) z
 
 @[simp] theorem prodProjMap_apply_snd_val (K : AbstractSimplicialComplex α)
     (L : AbstractSimplicialComplex β) (z : Realization (K.categoricalProd L)) :
-    ((prodProjMap K L z).2 : β →₀ ℝ) = Finsupp.mapDomain Prod.snd z.1 :=
+    ((prodProjMap K L z).2 : β →₀ ℝ) = Finsupp.mapDomain Prod.snd z.val :=
   SimplicialMap.realizationMap_val (K := K.categoricalProd L)
     (SimplicialMap.snd K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex) z
 
@@ -447,73 +417,75 @@ private theorem prodFinsupp_support (x : α →₀ ℝ) (y : β →₀ ℝ) :
 omit [DecidableEq α] [DecidableEq β] in
 private theorem prodFinsupp_mem_standardSimplex {σ : Finset α} {τ : Finset β}
     (x : StandardSimplex σ) (y : StandardSimplex τ) :
-    prodFinsupp x.1 y.1 ∈
+    prodFinsupp x.val y.val ∈
       convexHull ℝ ((fun p ↦ Finsupp.single p (1 : ℝ)) '' ((σ ×ˢ τ : Finset (α × β)) : Set _)) := by
   rw [mem_standardSimplex_iff]
   refine ⟨fun p ↦ mul_nonneg (StandardSimplex.nonneg x p.1) (StandardSimplex.nonneg y p.2), ?_, ?_⟩
   · rw [Finsupp.sum, prodFinsupp_support, Finset.sum_product]
     simp only [prodFinsupp, Finsupp.onFinset_apply, ← Finset.mul_sum, ← Finset.sum_mul]
-    rw [show ∑ a ∈ x.1.support, x.1 a = 1 from StandardSimplex.sum_eq_one x,
-      show ∑ b ∈ y.1.support, y.1 b = 1 from StandardSimplex.sum_eq_one y, mul_one]
+    rw [show ∑ a ∈ x.val.support, x.val a = 1 from StandardSimplex.sum_eq_one x,
+      show ∑ b ∈ y.val.support, y.val b = 1 from StandardSimplex.sum_eq_one y, mul_one]
   · rw [prodFinsupp_support]
     exact Finset.product_subset_product (StandardSimplex.support_subset x)
       (StandardSimplex.support_subset y)
 
 private theorem prodFinsupp_mem_realization (K : AbstractSimplicialComplex α)
     (L : AbstractSimplicialComplex β) (x : Realization K) (y : Realization L) :
-    prodFinsupp x.1 y.1 ∈ (standardGeometricComplex (K.categoricalProd L)).space :=
-  mem_realization_iff.mpr ⟨(carrier K x).1 ×ˢ (carrier L y).1,
-    product_mem_categoricalProd (carrier K x).2 (carrier L y).2, by
+    prodFinsupp x.val y.val ∈ (standardGeometricComplex (K.categoricalProd L)).space :=
+  mem_realization_iff.mpr ⟨(carrier K x).val ×ˢ (carrier L y).val,
+    product_mem_categoricalProd (carrier K x).property (carrier L y).property, by
     simpa only [Finset.coe_image] using prodFinsupp_mem_standardSimplex
-      ⟨x.1, mem_convexHull_carrier K x⟩ ⟨y.1, mem_convexHull_carrier L y⟩⟩
+      ⟨x.val, mem_convexHull_carrier K x⟩ ⟨y.val, mem_convexHull_carrier L y⟩⟩
 
 /-- Canonical continuous section `|K| × |L| → |K ∏ L|` sending `(x, y)` to `(a, b) ↦ x a * y b`
 in the weak topology whenever `K.faces.Finite`. -/
 def prodSectionMap (K : AbstractSimplicialComplex α) (L : AbstractSimplicialComplex β)
     (hK : K.faces.Finite) :
     C(Realization K × Realization L, Realization (K.categoricalProd L)) where
-  toFun q := ⟨prodFinsupp q.1.1 q.2.1, prodFinsupp_mem_realization K L q.1 q.2⟩
+  toFun q := ⟨prodFinsupp q.1.val q.2.val, prodFinsupp_mem_realization K L q.1 q.2⟩
   continuous_toFun := by
     have : CompactSpace (Realization K) := K.compactSpace_realization_of_finite_faces hK
     rw [continuous_prod_iff_faceInclusion]; intro τ
-    suffices hswap : Continuous (fun p : StandardSimplex τ.1 × Realization K ↦
-        (⟨prodFinsupp p.2.1 (faceInclusion L τ p.1).1,
+    suffices hswap : Continuous (fun p : StandardSimplex τ.val × Realization K ↦
+        (⟨prodFinsupp p.2.val (faceInclusion L τ p.1).val,
           prodFinsupp_mem_realization K L p.2 (faceInclusion L τ p.1)⟩ :
           Realization (K.categoricalProd L))) from hswap.comp continuous_swap
     rw [continuous_prod_iff_faceInclusion]; intro σ
-    let g : StandardSimplex τ.1 × StandardSimplex σ.1 → StandardSimplex (σ.1 ×ˢ τ.1) :=
-      fun p ↦ ⟨prodFinsupp p.2.1 p.1.1,
+    let g : StandardSimplex τ.val × StandardSimplex σ.val → StandardSimplex (σ.val ×ˢ τ.val) :=
+      fun p ↦ ⟨prodFinsupp p.2.val p.1.val,
         by simpa only [Finset.coe_image] using prodFinsupp_mem_standardSimplex p.2 p.1⟩
     have hg : Continuous g := continuous_induced_rng.mpr (continuous_pi fun ⟨a, b⟩ ↦ by
-      have hx' : Continuous (fun x : StandardSimplex σ.1 ↦ (x.1 : α → ℝ)) := continuous_induced_dom
-      have hy' : Continuous (fun y : StandardSimplex τ.1 ↦ (y.1 : β → ℝ)) := continuous_induced_dom
+      have hx' : Continuous (fun x : StandardSimplex σ.val ↦ (x.val : α → ℝ)) :=
+          continuous_induced_dom
+      have hy' : Continuous (fun y : StandardSimplex τ.val ↦ (y.val : β → ℝ)) :=
+          continuous_induced_dom
       exact ((((continuous_apply a).comp hx').comp continuous_snd).mul
         (((continuous_apply b).comp hy').comp continuous_fst)).congr fun _ ↦ rfl)
     exact ((continuous_faceInclusion (K.categoricalProd L)
-      ⟨σ.1 ×ˢ τ.1, product_mem_categoricalProd σ.2 τ.2⟩).comp hg).congr fun p ↦
+      ⟨σ.val ×ˢ τ.val, product_mem_categoricalProd σ.property τ.property⟩).comp hg).congr fun p ↦
       Subtype.ext (by simp [g, faceInclusion_val])
 
 @[simp] theorem prodSectionMap_apply_val (K : AbstractSimplicialComplex α)
     (L : AbstractSimplicialComplex β) (hK : K.faces.Finite)
     (x : Realization K) (y : Realization L) (a : α) (b : β) :
-    (prodSectionMap K L hK (x, y) : (α × β) →₀ ℝ) (a, b) = x.1 a * y.1 b := by
+    (prodSectionMap K L hK (x, y) : (α × β) →₀ ℝ) (a, b) = x.val a * y.val b := by
   simp only [prodSectionMap, ContinuousMap.coe_mk, prodFinsupp, Finsupp.onFinset_apply]
 
 @[simp] theorem support_prodSectionMap (K : AbstractSimplicialComplex α)
     (L : AbstractSimplicialComplex β) (hK : K.faces.Finite)
     (x : Realization K) (y : Realization L) :
-    (prodSectionMap K L hK (x, y)).1.support = x.1.support ×ˢ y.1.support :=
-  prodFinsupp_support x.1 y.1
+    (prodSectionMap K L hK (x, y)).val.support = x.val.support ×ˢ y.val.support :=
+  prodFinsupp_support x.val y.val
 
 private theorem sum_ite_mul_eq {ι κ : Type*} [DecidableEq ι] (x : ι →₀ ℝ) (y : κ →₀ ℝ)
     (hy : y.sum (fun _ r ↦ r) = 1) (a : ι) :
-    (∑ a' ∈ x.support, ∑ b' ∈ y.support, if a' = a then x a' * y b' else 0) = x a := by
-  trans ∑ a' ∈ x.support, if a' = a then x a' else 0
+    (∑ a' ∈ x.support, ∑ b' ∈ y.support, if a = a' then x a' * y b' else 0) = x a := by
+  trans ∑ a' ∈ x.support, if a = a' then x a' else 0
   · refine Finset.sum_congr rfl fun a' _ ↦ ?_
     split_ifs with ha
     · rw [← Finset.mul_sum, show ∑ b' ∈ y.support, y b' = 1 from hy, mul_one]
     · simp
-  · rw [Finset.sum_ite_eq']; by_cases ha : a ∈ x.support
+  · rw [Finset.sum_ite_eq]; by_cases ha : a ∈ x.support
     · simp [ha]
     · simp only [ha, ↓reduceIte]; exact (Finsupp.notMem_support_iff.mp ha).symm
 
@@ -527,12 +499,12 @@ private theorem sum_ite_mul_eq {ι κ : Type*} [DecidableEq ι] (x : ι →₀ �
   · rw [ContinuousMap.comp_apply, ContinuousMap.id_apply, prodProjMap_apply_fst_val,
       Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum, support_prodSectionMap, Finset.sum_product]
     simpa only [Finsupp.single_apply, prodSectionMap_apply_val] using
-      sum_ite_mul_eq x.1 y.1 (Realization.sum_eq_one L y) a
+      sum_ite_mul_eq x.val y.val (Realization.sum_eq_one L y) a
   · rw [ContinuousMap.comp_apply, ContinuousMap.id_apply, prodProjMap_apply_snd_val,
       Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum, support_prodSectionMap,
       Finset.sum_product_right]
-    simpa only [Finsupp.single_apply, prodSectionMap_apply_val, mul_comm (x.1 _)] using
-      sum_ite_mul_eq y.1 x.1 (Realization.sum_eq_one K x) b
+    simpa only [Finsupp.single_apply, prodSectionMap_apply_val, mul_comm (x.val _)] using
+      sum_ite_mul_eq y.val x.val (Realization.sum_eq_one K x) b
 
 /-- The preimage of `openSimplicialNeighborhood Ω` under `prodSectionMap` is open in `|K| × |L|`. -/
 theorem isOpen_preimage_openSimplicialNeighborhood (K : AbstractSimplicialComplex α)
@@ -546,7 +518,7 @@ theorem isOpen_preimage_openSimplicialNeighborhood (K : AbstractSimplicialComple
 theorem setOf_support_mem_subset_preimage_openSimplicialNeighborhood
     (K : AbstractSimplicialComplex α) (L : AbstractSimplicialComplex β) (hK : K.faces.Finite)
     (Ω : PreAbstractSimplicialComplex (α × β)) :
-    {q : Realization K × Realization L | (prodSectionMap K L hK q).1.support ∈ Ω} ⊆
+    {q : Realization K × Realization L | (prodSectionMap K L hK q).val.support ∈ Ω} ⊆
       prodSectionMap K L hK ⁻¹' (K.categoricalProd L).openSimplicialNeighborhood Ω :=
   fun _ hq ↦ (K.categoricalProd L).setOf_support_mem_subset_openSimplicialNeighborhood Ω hq
 
@@ -604,11 +576,11 @@ theorem openNeighborhood_hasHomotopySectionOn_graph {K : AbstractSimplicialCompl
   let W : Set (Realization P) := P.openSimplicialNeighborhood Ω
   let U : Set (Realization K × Realization L) := u ⁻¹' W
   let uU : C(U, W) :=
-    ⟨fun q ↦ ⟨u q.1, q.2⟩, (u.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun q ↦ ⟨u q.val, q.property⟩, (u.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let rW := P.openSimplicialNeighborhoodRetraction Ω
   let inclW := ContinuousMap.inclusion (P.setOf_support_mem_subset_openSimplicialNeighborhood Ω)
   let toΩ : C(U, Realization Ω.vertexComplex) :=
-    ((subcomplexPolyhedronHomeomorph hΩ).symm : C(_, _)).comp (rW.comp uU)
+    (subcomplexPolyhedronHomeomorph hΩ).symm.toContinuousMap.comp (rW.comp uU)
   refine ⟨s.realizationMap.comp toΩ, ?_⟩
   have hstep1 : ((v.comp graphSimp.realizationMap).comp (s.realizationMap.comp toΩ)).Homotopic
       (v.comp ((vertexComplexInclusion P hΩ).realizationMap.comp toΩ)) := by
@@ -625,7 +597,7 @@ theorem openNeighborhood_hasHomotopySectionOn_graph {K : AbstractSimplicialCompl
   have hstep3 := (Homotopic.refl (v.comp (subtypeVal W))).comp (hdef.comp (Homotopic.refl uU))
   rw [show (v.comp (subtypeVal W)).comp ((ContinuousMap.id W).comp uU) = subtypeVal U from
     ContinuousMap.ext fun q ↦ ContinuousMap.congr_fun
-      (prodProjMap_comp_prodSectionMap K L hK) q.1] at hstep3
+      (prodProjMap_comp_prodSectionMap K L hK) q.val] at hstep3
   exact hstep1.trans (hstep2 ▸ hstep3)
 
 /-- **Open-neighborhood simplicial-to-continuous homotopy section transfer**: for `L ≤ K` with
@@ -770,14 +742,14 @@ theorem relativeTopologicalComplexity_le_of_simplicialCover {K L : PreAbstractSi
   refine relativeTopologicalComplexity_le_of_simplicialCover_embedding
     (vertexComplex_faces_finite hK) ι hemb Ω' hΩ' hcov' fun i ↦ ?_
   obtain ⟨s, hs⟩ := hsec i
-  have hvmem : ∀ v : (Ω' i).vertices, π v.1 ∈ (Ω i).vertices := fun v ↦ by
-    have hv : ({v.1} : Finset (K.vertices × L.vertices)).image π ∈ Ω i := v.2
+  have hvmem : ∀ v : (Ω' i).vertices, π v.val ∈ (Ω i).vertices := fun v ↦ by
+    have hv : ({v.val} : Finset (K.vertices × L.vertices)).image π ∈ Ω i := v.property
     rwa [Finset.image_singleton] at hv
   let φ : SimplicialMap (Ω' i).vertexComplex.toPreAbstractSimplicialComplex
       (Ω i).vertexComplex.toPreAbstractSimplicialComplex :=
-    { toFun := fun v ↦ ⟨π v.1, hvmem v⟩
+    { toFun := fun v ↦ ⟨π v.val, hvmem v⟩
       map_face' := fun σ hσ ↦ by
-        change (σ.image fun v ↦ (⟨π v.1, hvmem v⟩ : (Ω i).vertices)).image Subtype.val ∈ Ω i
+        change (σ.image fun v ↦ (⟨π v.val, hvmem v⟩ : (Ω i).vertices)).image Subtype.val ∈ Ω i
         have hσ' : (σ.image Subtype.val).image π ∈ Ω i := hσ
         simpa only [Finset.image_image, Function.comp_def] using hσ' }
   refine ⟨s.onVertexComplex.comp φ, ?_⟩

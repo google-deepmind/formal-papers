@@ -2,7 +2,10 @@ module
 
 public import PaperLib.Geometry.Convex.ProjectionBody
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
@@ -66,7 +69,7 @@ private lemma mem_shadow_iff_exists_line {S : Set E} {u : E} {y : (ℝ ∙ u)ᗮ
     rw [hxy, Submodule.orthogonal_orthogonal] at hsub
     obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hsub
     exact ⟨t, by rwa [show (y : E) + t • u = x by rw [ht]; abel]⟩
-  · rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2,
+  · rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property,
       Submodule.starProjection_orthogonalComplement_singleton_eq_zero, smul_zero, add_zero]
 
 private lemma shadow_eq_image_proj (S : Set E) (u : E) :
@@ -87,7 +90,7 @@ private lemma isOpen_shadow_of_isOpen [FiniteDimensional ℝ E] {U : Set E} (hU 
   (shadow_eq_image_proj U u).symm ▸
     (((ℝ ∙ u)ᗮ.starProjection.toLinearMap).codRestrict _ (Submodule.starProjection_apply_mem _)
       ).isOpenMap_of_finiteDimensional
-        (fun y ↦ ⟨(y : E), Subtype.ext (Submodule.starProjection_eq_self_iff.mpr y.2)⟩) U hU
+        (fun y ↦ ⟨(y : E), Subtype.ext (Submodule.starProjection_eq_self_iff.mpr y.property)⟩) U hU
 
 private lemma exists_Icc_slice {K : ConvexBody E} {u : E} (hu : ‖u‖ = 1) {y : (ℝ ∙ u)ᗮ}
     (hy : y ∈ shadow (K : Set E) u) :
@@ -165,7 +168,7 @@ private lemma integrable_mul_inner_outerNormal (K : ConvexBody E) {u : E} (hu : 
     Integrable (fun x : (⊤ : Opens E) ↦ φ x * ⟪u, TauCeti.outerNormal volume ⊤ (K : Set E) x⟫_ℝ)
       (TauCeti.variationMeasure volume ⊤ ((K : Set E).indicator 1)) := by
   have := isFiniteMeasure_variationMeasure K
-  refine Integrable.of_bound ((hφc.comp continuous_subtype_val).aestronglyMeasurable.mul
+  refine Integrable.of_bound ((hφc.comp continuous_subtypeVal).aestronglyMeasurable.mul
     (aestronglyMeasurable_const.inner
       (TauCeti.measurable_polarDensity.neg.aestronglyMeasurable.congr
         (TauCeti.ae_outerNormal_eq.mono fun _ h ↦ h.symm)))) C ?_
@@ -296,7 +299,7 @@ private lemma integral_abs_inner_outerNormal_le (K : ConvexBody E) {u : E} (hu :
   obtain ⟨g, hg_cpt, hg_L1, hg_cont, hg_int⟩ :=
     hs_int.exists_hasCompactSupport_integral_sub_le (half_pos hε)
   let gc (x : E) : ℝ := max (-1 : ℝ) (min 1 (g ⟨x, trivial⟩))
-  have hK_cpt := hg_cpt.isCompact.image continuous_subtype_val
+  have hK_cpt := hg_cpt.isCompact.image continuous_subtypeVal
   have hgc_supp : tsupport gc ⊆ Subtype.val '' tsupport g := by
     have hsub : Function.support gc ⊆ Subtype.val '' Function.support g := fun x hx ↦
       ⟨⟨x, trivial⟩, fun hg0 ↦ hx (by simp [gc, hg0]), rfl⟩
@@ -443,10 +446,10 @@ private lemma two_mul_volume_real_le_integral_abs_inner_of_compact_subset (K : C
   let h (x : E) : ℝ := 2 * Real.smoothTransition ((⟪u, x⟫_ℝ - m (P_u x) + δ) / (2 * δ)) - 1
   have hPu (y : (ℝ ∙ u)ᗮ) (s : ℝ) : P_u ((y : E) + s • u) = y := Subtype.ext <| by
     change (ℝ ∙ u)ᗮ.starProjection ((y : E) + s • u) = (y : E)
-    rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2,
+    rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property,
       Submodule.starProjection_orthogonalComplement_singleton_eq_zero, smul_zero, add_zero]
   have hinner (y : (ℝ ∙ u)ᗮ) (s : ℝ) : ⟪u, (y : E) + s • u⟫_ℝ = s := by
-    rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2, zero_add,
+    rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property, zero_add,
       inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one]
   obtain ⟨R, hR_pos, hKR⟩ := K.isBounded.exists_pos_norm_le
   let θ : ContDiffBump (0 : E) := ⟨R, R + 1, hR_pos, by linarith⟩
@@ -534,9 +537,10 @@ private lemma integral_sphere_abs_inner_eq_of_norm_eq {v w : E} (hvw : ‖v‖ =
       by rw [T.map_toSphere volume, T.measurePreserving.map_eq]⟩
   let gH : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1 :=
     ⟨⟨g, Subtype.map T.symm fun _ hx ↦ by simpa using hx,
-      fun u ↦ Subtype.ext (T.symm_apply_apply u.1), fun u ↦ Subtype.ext (T.apply_symm_apply u.1)⟩,
-      (T.continuous.comp continuous_subtype_val).subtype_mk _,
-      (T.symm.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      fun u ↦ Subtype.ext (T.symm_apply_apply u.val), fun u ↦ Subtype.ext
+          (T.apply_symm_apply u.val)⟩,
+      (T.continuous.comp continuous_subtypeVal).subtype_mk _,
+      (T.symm.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   rw [← hg_mp.integral_comp gH.measurableEmbedding fun u : sphere (0 : E) 1 ↦ |⟪(u : E), w⟫_ℝ|]
   exact integral_congr_ae (ae_of_all _ fun u ↦ by
     change |⟪(u : E), v⟫_ℝ| = |⟪T (u : E), w⟫_ℝ|
@@ -557,7 +561,7 @@ private lemma integral_sphere_abs_inner_mul_perimeter_toReal
   have hF_int : Integrable (fun p : sphere (0 : E) 1 × (⊤ : Opens E) ↦
       |⟪(p.1 : E), ν p.2⟫_ℝ|) (σ.prod lam) := by
     refine Integrable.of_bound (continuous_abs.comp_aestronglyMeasurable
-      ((continuous_subtype_val.comp continuous_fst).measurable.aestronglyMeasurable.inner
+      ((continuous_subtypeVal.comp continuous_fst).measurable.aestronglyMeasurable.inner
         (TauCeti.measurable_polarDensity.neg.comp measurable_snd).aestronglyMeasurable)) 1 ?_
     filter_upwards [QuasiMeasurePreserving.ae Measure.quasiMeasurePreserving_snd hν_norm] with p hp
     rw [Real.norm_eq_abs, abs_abs]
@@ -699,7 +703,7 @@ theorem exists_projArea_eq_zero_of_interior_eq_empty (hdim : 2 ≤ finrank ℝ E
   have hv_orth : v ∈ (ℝ ∙ ξ)ᗮ := by
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
       show ⟪ξ, v⟫_ℝ = ‖(ξ₀ : E)‖⁻¹ * ⟪(ξ₀ : E), v⟫_ℝ by simp [ξ, inner_smul_left],
-      real_inner_comm v (ξ₀ : E), Submodule.mem_orthogonal_singleton_iff_inner_right.mp ξ₀.2,
+      real_inner_comm v (ξ₀ : E), Submodule.mem_orthogonal_singleton_iff_inner_right.mp ξ₀.property,
       mul_zero]
   let v' : (ℝ ∙ ξ)ᗮ := ⟨v, hv_orth⟩
   let y₀ : (ℝ ∙ ξ)ᗮ := ⟨(ℝ ∙ ξ)ᗮ.starProjection x₀, Submodule.starProjection_apply_mem _ x₀⟩
@@ -738,10 +742,10 @@ theorem perimeter_le_of_forall_projArea_le_of_nonempty_interior [Nontrivial E]
   · rw [perimeter_eq_ofReal_cauchySurfaceAreaFormula K hK,
       perimeter_eq_ofReal_cauchySurfaceAreaFormula L hL]
     exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (integral_mono
-      (((K.continuous_projArea hK).comp continuous_subtype_val).integrable_of_hasCompactSupport
+      (((K.continuous_projArea hK).comp continuous_subtypeVal).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _))
-      (((L.continuous_projArea hL).comp continuous_subtype_val).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)) fun u ↦ h u.1 u.2)
+      (((L.continuous_projArea hL).comp continuous_subtypeVal).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)) fun u ↦ h u.val u.property)
       (inv_nonneg.mpr measureReal_nonneg))
 
 /-- **Monotonicity of perimeter from projection areas in dimension `≥ 2`**: no nonempty-interior
@@ -768,8 +772,8 @@ theorem projArea_le_of_exists_affine_starProjection_subset {K L : ConvexBody E} 
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hy ⊢; rw [← hψ, ψ.inner_map_map, hy]
   have hsymm : φ.symm ξ = ξ := (by simpa using congrArg φ.symm hφ : ξ = φ.symm ξ).symm
   let φ_perp : (ℝ ∙ ξ)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ ξ)ᗮ :=
-    { toFun := fun y ↦ ⟨φ (y : E), hmaps hφ y y.2⟩
-      invFun := fun y ↦ ⟨φ.symm (y : E), hmaps hsymm y y.2⟩
+    { toFun := fun y ↦ ⟨φ (y : E), hmaps hφ y y.property⟩
+      invFun := fun y ↦ ⟨φ.symm (y : E), hmaps hsymm y y.property⟩
       left_inv := fun y ↦ Subtype.ext (φ.symm_apply_apply (y : E))
       right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply (y : E))
       map_add' := fun x y ↦ Subtype.ext (map_add φ (x : E) (y : E))

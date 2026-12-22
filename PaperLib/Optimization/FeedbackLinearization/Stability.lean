@@ -64,6 +64,11 @@ completing `PaperLib.Optimization.FeedbackLinearization.NormalForm`:
   `Dynamics.sqrtActuatorInput`, `Dynamics.sqrtActuatorOutput`, `Dynamics.sqrtActuatorInternal`,
   `Dynamics.sqrtActuatorNormalDiffeo`, `Dynamics.sqrtActuator_relDegThree`,
   `Dynamics.sqrtActuator_internalDynamics`, `Dynamics.sqrtActuator_concrete_witness`.
+
+## References
+
+* Alexey Starykh, *Nonlinear Control Synthesis for a Self-energizing Electro-Hydraulic Brake*,
+  arXiv:1005.2694 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -97,15 +102,15 @@ private lemma fderiv_normalOutputCoord_eq_pi
     (hrf : 1 < r → ((r - 1 : ℕ) : ℕ∞ω) ≤ nf) (hrh : (r : ℕ∞ω) ≤ nh)
     {x : E} (hx : x ∈ U) :
     fderiv ℝ (normalOutputCoord f h r) x =
-      ContinuousLinearMap.pi fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x := by
+      ContinuousLinearMap.pi fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x := by
   have hpi : HasFDerivAt (normalOutputCoord f h r)
-      (ContinuousLinearMap.pi fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x) x := by
+      (ContinuousLinearMap.pi fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x) x := by
     rw [hasFDerivAt_pi]
     intro i
-    have heq : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.1 h :=
+    have heq : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.val h :=
       funext fun y ↦ normalOutputCoord_def f h r y i
     rw [heq]
-    refine (differentiableAt_iteratedLieDeriv_of_contDiffOn hU hx hf hh i.1
+    refine (differentiableAt_iteratedLieDeriv_of_contDiffOn hU hx hf hh i.val
       (fun _ ↦ le_trans (Nat.cast_le.mpr (by omega)) (hrf (by omega)))
       (le_trans (Nat.cast_le.mpr (by omega)) hrh)).hasFDerivAt
   exact hpi.fderiv
@@ -138,7 +143,7 @@ theorem fderiv_normalOutputCoord_bijective_of_finrank_eq
     Function.Bijective (fderiv ℝ (normalOutputCoord f h r) x) := by
   rw [fderiv_normalOutputCoord_eq_pi hU hf hh hrf hrh hx]
   have hli := linearIndependent_fderiv_iteratedLieDeriv hr hU hf hg hh hrf hrg (fun _ ↦ hrh) hx
-  let DH : Fin r → (E →L[ℝ] ℝ) := fun i ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x
+  let DH : Fin r → (E →L[ℝ] ℝ) := fun i ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x
   let d : Fin r → Module.Dual ℝ E := fun i ↦ (DH i : E →ₗ[ℝ] ℝ)
   have hd_li : LinearIndependent ℝ d :=
     hli.map' (ContinuousLinearMap.coeLM ℝ) (LinearMap.ker_eq_bot.mpr fun _ _ hxy ↦
@@ -176,7 +181,7 @@ theorem exists_diffeomorph_normalOutputCoord_of_finrank_eq
     ∃ (U₀ : TopologicalSpace.Opens E) (V₀ : TopologicalSpace.Opens (Fin r → ℝ))
       (Φ : U₀ ≃ₘ^(m : ℕ∞ω)⟮𝓘(ℝ, E), 𝓘(ℝ, Fin r → ℝ)⟯ V₀),
       x₀ ∈ U₀ ∧ (U₀ : Set E) ⊆ U ∧
-        ∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).1 = normalOutputCoord f h r x := by
+        ∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).val = normalOutputCoord f h r x := by
   have hcomp : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   obtain ⟨hrf1, hrh1⟩ := relDeg_reg_le_one hm hr.pos hrf hrh
   have hH_cd : ContDiffOn ℝ (m : ℕ∞ω) (normalOutputCoord f h r) U :=
@@ -198,8 +203,8 @@ private lemma submodule_basis_of_finrank_eq
     (C' : Submodule ℝ V) {k : ℕ} (hC'_fin : Module.finrank ℝ C' = k) :
     ∃ b : Fin k → V, (∀ j, b j ∈ C') ∧ Submodule.span ℝ (Set.range b) = C' := by
   let bC := Module.finBasisOfFinrankEq ℝ C' hC'_fin
-  refine ⟨fun j ↦ (bC j : V), fun j ↦ (bC j).2, le_antisymm ?_ ?_⟩
-  · rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩; exact (bC j).2
+  refine ⟨fun j ↦ (bC j : V), fun j ↦ (bC j).property, le_antisymm ?_ ?_⟩
+  · rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩; exact (bC j).property
   · intro w hw
     have hw_span : (⟨w, hw⟩ : C') ∈ Submodule.span ℝ (Set.range bC) := by
       rw [bC.span_eq]; exact Submodule.mem_top
@@ -244,7 +249,7 @@ private lemma exists_submodule_basis_compl
 theorem exists_annihilator_extension_bijective
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {r : ℕ} (hr : 0 < r) {DH : Fin r → (E →L[ℝ] ℝ)} (hli : LinearIndependent ℝ DH)
-    {v₀ : E} (hv₀_lt : ∀ i : Fin r, i.1 < r - 1 → DH i v₀ = 0)
+    {v₀ : E} (hv₀_lt : ∀ i : Fin r, i.val < r - 1 → DH i v₀ = 0)
     (hv₀_last : DH ⟨r - 1, Nat.sub_lt hr zero_lt_one⟩ v₀ ≠ 0) :
     ∃ M : E →L[ℝ] (Fin (Module.finrank ℝ E - r) → ℝ),
       M v₀ = 0 ∧ Function.Bijective (M.prod (ContinuousLinearMap.pi DH)) := by
@@ -266,14 +271,14 @@ theorem exists_annihilator_extension_bijective
     rw [LinearMap.range_eq_top.mpr heval_surj, finrank_top, Module.finrank_self,
       Subspace.dual_finrank_eq] at hrank
     change 1 + Module.finrank ℝ W₀ = n at hrank; omega
-  let d_minus : Fin (r - 1) → Module.Dual ℝ E := fun i ↦ d ⟨i.1, by omega⟩
+  let d_minus : Fin (r - 1) → Module.Dual ℝ E := fun i ↦ d ⟨i.val, by omega⟩
   have hd_minus_li : LinearIndependent ℝ d_minus :=
     hd_li.comp _ fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)
   let S_minus : Submodule ℝ (Module.Dual ℝ E) := Submodule.span ℝ (Set.range d_minus)
   have hS_minus_le : S_minus ≤ W₀ := by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact hv₀_lt ⟨i.1, by omega⟩ i.2
+    exact hv₀_lt ⟨i.val, by omega⟩ i.isLt
   have hS_minus_fin : Module.finrank ℝ S_minus = r - 1 := by
     rw [finrank_span_eq_card hd_minus_li, Fintype.card_fin]
   obtain ⟨C', b, hC'_le, hdisj_minus, hC'_fin, hb_mem, hb_span⟩ :=
@@ -284,7 +289,7 @@ theorem exists_annihilator_extension_bijective
   refine ⟨M, funext fun j ↦ hC'_le (hb_mem j), ?_⟩
   let S_H : Submodule ℝ (Module.Dual ℝ E) := Submodule.span ℝ (Set.range d)
   have hS_H_fin : Module.finrank ℝ S_H = r := by rw [finrank_span_eq_card hd_li, Fintype.card_fin]
-  have hd0 : ∀ i : Fin r, i.1 < r - 1 → d i v₀ = 0 := hv₀_lt
+  have hd0 : ∀ i : Fin r, i.val < r - 1 → d i v₀ = 0 := hv₀_lt
   have hdisj : S_H ⊓ C' = ⊥ := by
     rw [eq_bot_iff]
     intro α hα
@@ -302,8 +307,8 @@ theorem exists_annihilator_extension_bijective
         rw [Finset.sum_eq_single ⟨r - 1, Nat.sub_lt hr zero_lt_one⟩]
         · intro i _ hi
           have hi_lt := i.isLt
-          have hilt : i.1 < r - 1 := by
-            have : i.1 ≠ r - 1 := fun heq ↦ hi (Fin.ext heq)
+          have hilt : i.val < r - 1 := by
+            have : i.val ≠ r - 1 := fun heq ↦ hi (Fin.ext heq)
             omega
           rw [hd0 i hilt, mul_zero]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
@@ -312,8 +317,8 @@ theorem exists_annihilator_extension_bijective
     have hmem_S_minus : (∑ i : Fin r, c i • d i) ∈ S_minus := by
       refine Submodule.sum_mem _ fun i _ ↦ ?_
       have hi_lt := i.isLt
-      by_cases hilt : i.1 < r - 1
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i.1, hilt⟩, rfl⟩)
+      by_cases hilt : i.val < r - 1
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i.val, hilt⟩, rfl⟩)
       · have heq : i = ⟨r - 1, Nat.sub_lt hr zero_lt_one⟩ := Fin.ext (by dsimp only; omega)
         rw [heq, hlast0, zero_smul]; exact Submodule.zero_mem _
     exact (eq_bot_iff.mp hdisj_minus) ⟨hmem_S_minus, hα.2⟩
@@ -368,11 +373,11 @@ theorem exists_diffeomorph_normalForm_local
       T x₀ = 0 ∧
         (∃ M : E →L[ℝ] (Fin (Module.finrank ℝ E - r) → ℝ), ∀ x, T x = M (x - x₀)) ∧
         x₀ ∈ U₀ ∧ (U₀ : Set E) ⊆ U ∧
-        ∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x) := by
+        ∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x) := by
   have hcomp : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   obtain ⟨hrf1, hrh1⟩ := relDeg_reg_le_one hm hr.pos hrf hrh
   have hli := linearIndependent_fderiv_iteratedLieDeriv hr hU hf hg hh hrf1 hrg (fun _ ↦ hrh1) hx₀
-  let DH : Fin r → (E →L[ℝ] ℝ) := fun i ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x₀
+  let DH : Fin r → (E →L[ℝ] ℝ) := fun i ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x₀
   obtain ⟨M, _, hbij⟩ := exists_annihilator_extension_bijective hr.pos hli (v₀ := g x₀)
     (fun i hi ↦ by simpa only [DH, ← lieDeriv_def] using hr.lieDeriv_g_eq_zero hi hx₀)
     (by simpa only [DH, ← lieDeriv_def] using hr.decoupling_ne_zero hx₀)
@@ -423,7 +428,7 @@ theorem exists_diffeomorph_normalForm_flowBox
       (V₀ : TopologicalSpace.Opens ((Fin (Module.finrank ℝ E - r) → ℝ) × (Fin r → ℝ)))
       (Φ : U₀ ≃ₘ^(m : ℕ∞ω)⟮𝓘(ℝ, E), 𝓘(ℝ, (Fin (Module.finrank ℝ E - r) → ℝ) × (Fin r → ℝ))⟯ V₀),
       x₀ ∈ U₀ ∧ (U₀ : Set E) ⊆ U ∧
-        (∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x)) ∧
+        (∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x)) ∧
         (∀ x ∈ U₀, lieDeriv g T x = 0) := by
   have hcomp : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hm1 : (1 : ℕ∞ω) ≤ (m : ℕ∞ω) := by exact_mod_cast hm
@@ -449,15 +454,13 @@ theorem exists_diffeomorph_normalForm_flowBox
     have heq := fderiv_comp (ψ x₀) hdiff_at hψ_symm_diff
     rw [hev.fderiv_eq, fderiv_id, ψ.left_inv hx₀ψ] at heq
     exact heq.symm
-  let Λ₀ : E ≃L[ℝ] E := ContinuousLinearEquiv.equivOfInverse (fderiv ℝ ψ x₀)
-    (fderiv ℝ ψ.symm (ψ x₀))
-    (fun v ↦ by simpa using DFunLike.congr_fun hleft_id v)
-    (fun v ↦ by simpa using DFunLike.congr_fun hright_id v)
+  let Λ₀ : E ≃L[ℝ] E := ContinuousLinearEquiv.ofContinuousLinearMap (fderiv ℝ ψ x₀)
+    (fderiv ℝ ψ.symm (ψ x₀)) hright_id hleft_id
   have hΛ₀_symm_g : Λ₀.symm (g x₀) = g x₀ :=
     Λ₀.symm_apply_eq.mpr (hψ_deriv x₀ hx₀ψ).symm
   obtain ⟨hrf1, hrh1⟩ := relDeg_reg_le_one hm hr.pos hrf hrh
   have hli := linearIndependent_fderiv_iteratedLieDeriv hr hU hf hg hh hrf1 hrg (fun _ ↦ hrh1) hx₀
-  let DH : Fin r → (E →L[ℝ] ℝ) := fun i ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x₀
+  let DH : Fin r → (E →L[ℝ] ℝ) := fun i ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x₀
   obtain ⟨M, hMg, hbij⟩ := exists_annihilator_extension_bijective hr.pos hli (v₀ := g x₀)
     (fun i hi ↦ by simpa only [DH, ← lieDeriv_def] using hr.lieDeriv_g_eq_zero hi hx₀)
     (by simpa only [DH, ← lieDeriv_def] using hr.decoupling_ne_zero hx₀)
@@ -520,7 +523,7 @@ theorem exists_diffeomorph_normalForm_flowBox_of_contDiffOn
       (Φ : U₀ ≃ₘ^((1 : ℕ∞) : ℕ∞ω)⟮𝓘(ℝ, E),
         𝓘(ℝ, (Fin (Module.finrank ℝ E - r) → ℝ) × (Fin r → ℝ))⟯ V₀),
       x₀ ∈ U₀ ∧ (U₀ : Set E) ⊆ U ∧
-        (∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x)) ∧
+        (∀ (x : E) (hx : x ∈ U₀), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x)) ∧
         (∀ x ∈ U₀, lieDeriv g T x = 0) := by
   have hrpos := hr.pos
   have h1 : ((1 : ℕ∞) : ℕ∞ω) = ((1 : ℕ) : ℕ∞ω) := rfl
@@ -872,7 +875,7 @@ theorem exists_ball_lyapunov_expDecay_of_zeroDynamics
     have h2 : ‖η t‖ ^ 2 ≤ (C_P / c₁) * ‖η 0‖ ^ 2 * Real.exp (-μ * t) := by
       rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc₁]; linarith
     have hsq_exp : (Real.exp (-α * t)) ^ 2 = Real.exp (-μ * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; dsimp [α]; ring
+      rw [← Real.exp_natCast_mul]; congr 1; dsimp [α]; ring
     have hKsq : C_P / c₁ ≤ K ^ 2 := by
       have := pow_le_pow_left₀ (Real.sqrt_nonneg _) (le_max_right (1 : ℝ) (Real.sqrt (C_P / c₁))) 2
       rwa [Real.sq_sqrt (div_pos hC_P hc₁).le] at this
@@ -1114,11 +1117,11 @@ noncomputable def sqrtActuatorNormalDiffeo (α p₀ T₀ T₁ : ℝ) (hT₁ : T�
 theorem coe_sqrtActuatorNormalDiffeo_apply (α p₀ T₀ T₁ : ℝ) (hT₁ : T₁ ≠ 0)
     (x : sqrtActuatorDomain α p₀) :
     ((sqrtActuatorNormalDiffeo α p₀ T₀ T₁ hT₁ x : sqrtActuatorTarget α p₀) : ℝ × (Fin 3 → ℝ)) =
-      (x.1 0,
-        ![x.1 1,
-          T₁ * x.1 3 * Real.sqrt (x.1 1 - x.1 0 - α * p₀),
-          T₁ * x.1 2 * Real.sqrt (x.1 1 - x.1 0 - α * p₀) +
-            (1 / 2 : ℝ) * T₁ * (T₁ - T₀) * x.1 3 ^ 2]) :=
+      (x.val 0,
+        ![x.val 1,
+          T₁ * x.val 3 * Real.sqrt (x.val 1 - x.val 0 - α * p₀),
+          T₁ * x.val 2 * Real.sqrt (x.val 1 - x.val 0 - α * p₀) +
+            (1 / 2 : ℝ) * T₁ * (T₁ - T₀) * x.val 3 ^ 2]) :=
   Diffeomorph.coe_ofContDiffOn_apply (sqrtActuatorDomain α p₀) (sqrtActuatorTarget α p₀)
     _ _ _ _ _ _ _ _ x
 

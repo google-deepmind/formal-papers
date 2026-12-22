@@ -58,6 +58,10 @@ sharp equality characterization (`PaperLib.Polynomial.posRaySlopeInf`).
   conjectures*, Proc. 38th ACM Symp. Theory Comput. (STOC), 2006, 417–426.
 - D. G. Wagner, *Multivariate stable polynomials: theory and applications*, Bull. Amer. Math. Soc.
   **48** (2011), 53–84.
+* Alessia Andò, Simone De Reggi, Francesca Scarabel, Rossana Vermiglio, Jianhong Wu,
+  *Behavior-induced oscillations in epidemic outbreaks with distributed memory: beyond the
+  linear chain trick using numerical methods*, arXiv:2511.21199 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

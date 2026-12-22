@@ -34,6 +34,11 @@ satisfiability of disjoint Boolean extensions `janiczExt B C`, and finite base-`
 - **Configurations**: `RawCfg`, `JaniczakConfig`, `JaniczakConfig.ext`,
   `JaniczakConfig.ofRelations`, `JaniczakConfig.allConfigs`, `JaniczakConfig.restrict`,
   `JaniczakConfig.classCount_le`, `JaniczakConfig.janiczakConfig_two_exact_one`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -668,7 +673,7 @@ abbrev JaniczakCarrier (S : Set ℕ) : Type :=
 
 /-- Equivalence-class identifier for elements of `JaniczakCarrier S`. -/
 def JaniczakCarrier.classId {S : Set ℕ} : JaniczakCarrier S → ℕ ⊕ ℕ
-  | .inl p => .inl p.1.1 | .inr q => .inr q.1
+  | .inl p => .inl p.val.1 | .inr q => .inr q.1
 
 instance instStructureJaniczakCarrier (S : Set ℕ) : langEquiv.Structure (JaniczakCarrier S) :=
   structureOfEquiv fun x y ↦ JaniczakCarrier.classId x = JaniczakCarrier.classId y
@@ -688,7 +693,8 @@ private lemma janiczakCarrier_hasClassGe_inl {S : Set ℕ} {k r : ℕ}
       cases hfi : f i with
       | inl p =>
         simp only [hfi, JaniczakCarrier.classId, Sum.inl.injEq] at hi
-        exact ⟨p.1.2, hi ▸ p.2, by congr 1; exact Subtype.ext (Prod.ext (by simp [← hi]) rfl)⟩
+        exact ⟨p.val.2, hi ▸ p.property, by congr 1; exact Subtype.ext (Prod.ext
+            (by simp [← hi]) rfl)⟩
       | inr q => simp [hfi, JaniczakCarrier.classId] at hi
     choose g hg1 hg2 using hval
     have hg' : Function.Injective (fun i ↦ (⟨g i, (hg1 i).2⟩ : Fin (k + 1))) := fun a b hab ↦
@@ -696,7 +702,7 @@ private lemma janiczakCarrier_hasClassGe_inl {S : Set ℕ} {k r : ℕ}
     simpa using Fintype.card_le_of_injective _ hg'
   · intro hm; refine ⟨fun i ↦ Sum.inl ⟨(k, i.val), hk.1, lt_of_lt_of_le i.isLt hm⟩,
       fun a b hab ↦ Fin.ext (congrArg (fun z : JaniczakCarrier S ↦ match z with
-        | .inl p => p.1.2 | .inr _ => 0) hab), fun _ ↦ rfl⟩
+        | .inl p => p.val.2 | .inr _ => 0) hab), fun _ ↦ rfl⟩
 
 private lemma janiczakCarrier_hasClassExact_inl {S : Set ℕ} {k r : ℕ}
     (hk : k ∈ S ∧ r < k + 1) (m : ℕ) :
@@ -1202,9 +1208,9 @@ theorem mem_allConfigs {n k : ℕ} (C : JaniczakConfig n k) : C ∈ allConfigs n
 theorem map_raw_allConfigs (n k : ℕ) :
     (allConfigs n k).map JaniczakConfig.raw = allRawConfigs n k := by
   rw [allConfigs, List.map_filterMap]
-  trans (allRawConfigs n k).attach.filterMap fun x ↦ some x.1
+  trans (allRawConfigs n k).attach.filterMap fun x ↦ some x.val
   · congr 1; funext ⟨r, hr⟩; simp [(List.mem_filter.1 hr).2]
-  · have hfm : ∀ l : List RawCfg, l.attach.filterMap (fun x ↦ some x.1) = l := fun l ↦ by
+  · have hfm : ∀ l : List RawCfg, l.attach.filterMap (fun x ↦ some x.val) = l := fun l ↦ by
       induction l with
       | nil => rfl | cons a t ih =>
         simp only [List.attach_cons, List.filterMap_cons, List.filterMap_map]

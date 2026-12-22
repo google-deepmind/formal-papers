@@ -59,6 +59,8 @@ $m + 2$ in $E^3$.
 
 * D. Bartoli, M. Giulietti, G. Marino, and O. Polverino, *Maximum scattered linear sets and
   complete caps in Galois spaces*, Combinatorica 38 (2018), no. 2, 255–278, Theorem 1.2 ($r = 3$).
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,15 +278,15 @@ private lemma isUnit_det_cyclicShiftMat {R : Type*} [CommRing R] (t : ℕ) [NeZe
 
 private noncomputable def shiftMatX (R : Type*) [Semiring R] (t : ℕ) [NeZero t] :
     Matrix (Fin t) (Fin t) R[X] :=
-  fun i j ↦ if i + 1 = j then (if i.1 + 1 < t then 1 else X) else 0
+  fun i j ↦ if i + 1 = j then (if i.val + 1 < t then 1 else X) else 0
 
 private noncomputable def frobDiagMat (F K : Type*) [Field F] [Field K] [Algebra F K]
     (a : K) : Matrix (Fin (Module.finrank F K)) (Fin (Module.finrank F K)) K :=
-  Matrix.diagonal fun i ↦ a ^ (Nat.card F ^ i.1)
+  Matrix.diagonal fun i ↦ a ^ (Nat.card F ^ i.val)
 
 private noncomputable def frobDiagPoly (F K : Type*) [Field F] [Field K] [Algebra F K]
     (a : K) : Matrix (Fin (Module.finrank F K)) (Fin (Module.finrank F K)) K[X] :=
-  Matrix.diagonal fun i ↦ C (a ^ (Nat.card F ^ i.1))
+  Matrix.diagonal fun i ↦ C (a ^ (Nat.card F ^ i.val))
 
 private noncomputable def bandedPolyMat (F K : Type*) [Field F] [Field K] [Algebra F K]
     [NeZero (Module.finrank F K)] (a₀ a₁ a₂ : K) :
@@ -294,17 +296,17 @@ private noncomputable def bandedPolyMat (F K : Type*) [Field F] [Field K] [Algeb
     frobDiagPoly F K a₂ * shiftMatX K (Module.finrank F K) ^ 2
 
 private lemma val_add_one_eq {t : ℕ} [NeZero t] (i : Fin t) :
-    (i + 1 : Fin t).1 = if i.1 + 1 < t then i.1 + 1 else 0 := by
-  have hi : i.1 < t := i.2
-  have hval : (i + 1 : Fin t).1 = (i.1 + 1) % t := by simp [Fin.val_add]
+    (i + 1 : Fin t).val = if i.val + 1 < t then i.val + 1 else 0 := by
+  have hi : i.val < t := i.isLt
+  have hval : (i + 1 : Fin t).val = (i.val + 1) % t := by simp [Fin.val_add]
   rw [hval]
   split_ifs with h
   · exact Nat.mod_eq_of_lt h
-  · rw [show i.1 + 1 = t by omega, Nat.mod_self]
+  · rw [show i.val + 1 = t by omega, Nat.mod_self]
 
 private lemma shiftMatX_map_expand_mul_diag {K : Type*} [CommRing K] (t : ℕ) [NeZero t] :
     let φ : K[X] →+* K[X] := Polynomial.eval₂RingHom C (X ^ t)
-    let W : Matrix (Fin t) (Fin t) K[X] := Matrix.diagonal fun i ↦ X ^ i.1
+    let W : Matrix (Fin t) (Fin t) K[X] := Matrix.diagonal fun i ↦ X ^ i.val
     (shiftMatX K t).map φ * W = W * ((X : K[X]) • cyclicShiftMat K[X] t) := by
   intro φ W
   refine Matrix.ext fun i j ↦ ?_
@@ -314,13 +316,13 @@ private lemma shiftMatX_map_expand_mul_diag {K : Type*} [CommRing K] (t : ℕ) [
   · simp only [↓reduceIte]
     split_ifs with h1 h2
     · rw [map_one, one_mul, mul_one]
-      have hj : j.1 = i.1 + 1 := by
+      have hj : j.val = i.val + 1 := by
         rw [← h1, val_add_one_eq, ite_eq_left_iff.mpr fun h ↦ (h h2).elim]
       rw [hj, pow_succ]
     · have hφX : φ X = X ^ t := Polynomial.eval₂_X _ _
       rw [hφX, mul_one]
-      have hj : j.1 = 0 := by rw [← h1, val_add_one_eq, ite_eq_right_iff.mpr fun h ↦ (h2 h).elim]
-      rw [hj, pow_zero, mul_one, ← pow_succ, show i.1 + 1 = t by omega]
+      have hj : j.val = 0 := by rw [← h1, val_add_one_eq, ite_eq_right_iff.mpr fun h ↦ (h2 h).elim]
+      rw [hj, pow_zero, mul_one, ← pow_succ, show i.val + 1 = t by omega]
     · simp
   · intro k _ hki; simp [Ne.symm hki]
   · intro hi; exact (hi (Finset.mem_univ i)).elim
@@ -397,11 +399,12 @@ private lemma frobDiagPoly_map_frob_mul_cyclic {F K : Type*} [Field F] [Field K]
       congr 1
       simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, frobPowAlgHom_apply, pow_one,
         ← pow_mul, ← pow_succ]
-      by_cases hi : i.1 + 1 < t
-      · rw [show j.1 = i.1 + 1 by
+      by_cases hi : i.val + 1 < t
+      · rw [show j.val = i.val + 1 by
           rw [← h1, val_add_one_eq, ite_eq_left_iff.mpr fun h ↦ (h hi).elim]]
-      · have hj : j.1 = 0 := by rw [← h1, val_add_one_eq, ite_eq_right_iff.mpr fun h ↦ (hi h).elim]
-        rw [hj, show i.1 + 1 = t by omega, pow_zero, pow_one]
+      · have hj : j.val = 0 := by
+          rw [← h1, val_add_one_eq, ite_eq_right_iff.mpr fun h ↦ (hi h).elim]
+        rw [hj, show i.val + 1 = t by omega, pow_zero, pow_one]
         exact pow_natCard_pow_finrank a
     · simp
   · intro k _ hkj; simp [hkj]
@@ -437,7 +440,7 @@ private lemma det_bandedPolyMat_quadratic {F K : Type*} [Field F] [Field K] [Alg
   set B := bandedPolyMat F K a₀ a₁ a₂
   set f : K[X] := B.det
   let φ : K[X] →+* K[X] := Polynomial.eval₂RingHom C (X ^ t)
-  let W : Matrix (Fin t) (Fin t) K[X] := Matrix.diagonal fun i ↦ X ^ i.1
+  let W : Matrix (Fin t) (Fin t) K[X] := Matrix.diagonal fun i ↦ X ^ i.val
   let Cmat : Matrix (Fin t) (Fin t) K[X] := cyclicShiftMat K[X] t
   let D₀ := frobDiagPoly F K a₀
   let D₁ := frobDiagPoly F K a₁
@@ -470,7 +473,7 @@ private lemma det_bandedPolyMat_quadratic {F K : Type*} [Field F] [Field K] [Alg
       Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_add]
   have hWdet : W.det ≠ 0 := by
     rw [Matrix.det_diagonal]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero i.1 Polynomial.X_ne_zero
+    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero i.val Polynomial.X_ne_zero
   have hf_comp : f.comp (X ^ t) = A.det := by
     have hdet := congrArg Matrix.det hBW
     rw [Matrix.det_mul, Matrix.det_mul, mul_comm W.det A.det, det_matrix_map] at hdet
@@ -681,7 +684,7 @@ private lemma linearIndependent_one_xi {F E : Type*} [Field F] [Field E] [Algebr
     have hξeq : ξ = ((-g 0 / g 1 : K) : E) := by
       rw [IntermediateField.coe_div, IntermediateField.coe_neg]
       exact (eq_div_iff h1E).mpr (by rw [mul_comm]; exact eq_neg_of_add_eq_zero_right hg')
-    exact hξ (hξeq ▸ (-g 0 / g 1).2)
+    exact hξ (hξeq ▸ (-g 0 / g 1).property)
   have hg0 : g 0 = 0 := by
     have : (g 0 : E) = 0 := by simpa [hg1, Algebra.smul_def] using hg
     exact_mod_cast this
@@ -787,11 +790,11 @@ private lemma eq_zero_of_smul_evenDegreeScatteredMap {F E : Type*} [Field F] [Fi
       have hξ0 : ξ ≠ 0 := fun h0 ↦ hξ (h0 ▸ K.zero_mem)
       have hfac : ξ * (ξ - (s : E)) = 0 := by
         rw [hr, IntermediateField.coe_zero, zero_add] at hξ2; linear_combination hξ2
-      exact hξ ((sub_eq_zero.mp ((mul_eq_zero.mp hfac).resolve_left hξ0)) ▸ s.2)
+      exact hξ ((sub_eq_zero.mp ((mul_eq_zero.mp hfac).resolve_left hξ0)) ▸ s.property)
     obtain ⟨u, d, hlam_eq⟩ := exists_decomp_one_xi K hEK hξ lam
     have hd0 : d ≠ 0 := fun hd ↦ by
       rw [hd, IntermediateField.coe_zero, mul_zero, add_zero] at hlam_eq
-      exact hlamK (hlam_eq ▸ u.2)
+      exact hlamK (hlam_eq ▸ u.property)
     set v1 : Fin 3 → K := fun j ↦ (v j) ^ q
     set v2 : Fin 3 → K := fun j ↦ (v j) ^ (q ^ 2)
     set w1 : Fin 3 → K := fun j ↦ (w j) ^ q
@@ -886,10 +889,10 @@ private lemma eq_zero_of_smul_evenDegreeScatteredMap {F E : Type*} [Field F] [Fi
       rw [hP1, hP2] at hmul
       exact hmul
     set N := frobeniusNormMatrix F K M
-    let Y : Fin t → (Fin 3 → K) := fun i ↦ y i.1
+    let Y : Fin t → (Fin 3 → K) := fun i ↦ y i.val
     have hshift_act : ∀ (Z : Fin t → (Fin 3 → K)) (z : ℕ → (Fin 3 → K)),
-        (∀ i : Fin t, Z i = z i.1) → (∀ k : ℕ, z (t + k) = N.mulVec (z k)) →
-        ∀ i : Fin t, polyMatAct N (shiftMatX K t) Z i = z (i.1 + 1) := by
+        (∀ i : Fin t, Z i = z i.val) → (∀ k : ℕ, z (t + k) = N.mulVec (z k)) →
+        ∀ i : Fin t, polyMatAct N (shiftMatX K t) Z i = z (i.val + 1) := by
       intro Z z hZ hz i
       simp only [polyMatAct, shiftMatX]
       rw [Finset.sum_eq_single (i + 1)]
@@ -898,13 +901,13 @@ private lemma eq_zero_of_smul_evenDegreeScatteredMap {F E : Type*} [Field F] [Fi
         · simp only [map_one, Matrix.one_mulVec, hZ]
           rw [val_add_one_eq, ite_eq_left_iff.mpr fun h ↦ (h hi).elim]
         · simp only [Polynomial.aeval_X, hZ]
-          rw [val_add_one_eq, ite_eq_right_iff.mpr fun h ↦ (hi h).elim, show i.1 + 1 = t by omega]
+          rw [val_add_one_eq, ite_eq_right_iff.mpr fun h ↦ (hi h).elim, show i.val + 1 = t by omega]
           simpa using (hz 0).symm
       · intro j _ hji; simp [Ne.symm hji]
       · intro hi; exact (hi (Finset.mem_univ (i + 1))).elim
-    have hS1 : ∀ i : Fin t, polyMatAct N (shiftMatX K t) Y i = y (i.1 + 1) :=
+    have hS1 : ∀ i : Fin t, polyMatAct N (shiftMatX K t) Y i = y (i.val + 1) :=
       hshift_act Y y (fun _ ↦ rfl) hy_shift
-    have hS2 : ∀ i : Fin t, polyMatAct N (shiftMatX K t ^ 2) Y i = y (i.1 + 2) := fun i ↦ by
+    have hS2 : ∀ i : Fin t, polyMatAct N (shiftMatX K t ^ 2) Y i = y (i.val + 2) := fun i ↦ by
       rw [sq, polyMatAct_mul]
       exact hshift_act (polyMatAct N (shiftMatX K t) Y) (fun k ↦ y (k + 1)) hS1
         (fun k ↦ by rw [Nat.add_assoc]; exact hy_shift (k + 1)) i
@@ -914,7 +917,7 @@ private lemma eq_zero_of_smul_evenDegreeScatteredMap {F E : Type*} [Field F] [Fi
       simp only [B, bandedPolyMat, polyMatAct_add, polyMatAct_mul, frobDiagPoly,
         Pi.add_apply, Pi.zero_apply]
       rw [polyMatAct_diagonal, polyMatAct_diagonal, polyMatAct_diagonal, hS1, hS2]
-      exact congrFun (hrec i.1) r
+      exact congrFun (hrec i.val) r
     have hdetY : polyMatAct N (B.det • (1 : Matrix (Fin t) (Fin t) K[X])) Y = 0 := by
       rw [← Matrix.adjugate_mul B, polyMatAct_mul, hBY, polyMatAct_zero]
     have hdetv : (Polynomial.aeval N B.det).mulVec v = 0 := by
@@ -1108,7 +1111,7 @@ private lemma exists_frobeniusNormMatrix_of_three_dvd (F K : Type*) [Field F] [F
   rw [hdiag, Matrix.det_diagonal]
   have hbase : algebraMap F K c₀ + algebraMap F K c₁ * (α : K) +
       algebraMap F K c₂ * (α : K) ^ 2 ≠ 0 :=
-    quadratic_ne_zero_of_finrank_three hK₃ α.2 hαF hc₂
+    quadratic_ne_zero_of_finrank_three hK₃ α.property hαF hc₂
   have hconj : ∀ s : ℕ,
       algebraMap F K c₀ + algebraMap F K c₁ * (α : K) ^ (q ^ s) +
         algebraMap F K c₂ * ((α : K) ^ (q ^ s)) ^ 2 ≠ 0 := fun s ↦ by
@@ -1184,7 +1187,7 @@ private lemma exists_frobeniusNormMatrix_of_coprime_aux (F K : Type*) [Field F] 
         Algebra.smul_def, mul_one] at hval
       simpa using hval
     have hg2 : g 2 = 0 := by
-      by_contra h2; exact quadratic_ne_zero_of_finrank_three hK₃ α.2 hαF h2 hgL
+      by_contra h2; exact quadratic_ne_zero_of_finrank_three hK₃ α.property hαF h2 hgL
     have hg1 : g 1 = 0 := by
       by_contra h1
       rw [hg2, map_zero, zero_mul, add_zero] at hgL
@@ -1217,7 +1220,7 @@ private lemma exists_frobeniusNormMatrix_of_coprime_aux (F K : Type*) [Field F] 
     intro i; exact eK.injective (by simpa using hli_Ksub (eK ∘ g) hg' i)
   let b : Module.Basis (Fin 3) K L :=
     basisOfLinearIndependentOfCardEqFinrank hli_K (by rw [Fintype.card_fin, hKL])
-  have hb_apply : ∀ i : Fin 3, b i = (α : L) ^ i.1 := fun i ↦ by
+  have hb_apply : ∀ i : Fin 3, b i = (α : L) ^ i.val := fun i ↦ by
     have hcoe : b i = (![(1 : L), (α : L), (α : L) ^ 2] : Fin 3 → L) i :=
       congrFun (coe_basisOfLinearIndependentOfCardEqFinrank hli_K
         (by rw [Fintype.card_fin, hKL])) i
@@ -1276,12 +1279,12 @@ private lemma exists_frobeniusNormMatrix_of_coprime_aux (F K : Type*) [Field F] 
       rw [Finset.sum_eq_single j] at hj
       · simp only [↓reduceIte, mul_one] at hj
         exact hj.symm
-      · intro r _ hrj; simp [Ne.symm hrj]
+      · intro r _ hrj; simp [hrj]
       · intro hj'; exact (hj' (Finset.mem_univ j)).elim
     rw [hrepr, Algebra.smul_def]
   have hα_fix : ∀ k : ℕ, (α : L) ^ (q ^ (3 * (e * k))) = (α : L) := fun k ↦ by
     have hα3 : (α : L) ^ (q ^ 3) = (α : L) :=
-      (IntermediateField.mem_frobeniusPow (K := F) (L := L)).mp α.2
+      (IntermediateField.mem_frobeniusPow (K := F) (L := L)).mp α.property
     induction (e * k) with
     | zero => simp
     | succ m ih => rw [mul_add, mul_one, pow_add, pow_mul, ih, hα3]
@@ -1301,7 +1304,7 @@ private lemma exists_frobeniusNormMatrix_of_coprime_aux (F K : Type*) [Field F] 
       have h0 := congrArg (frobPowAlgHom F L (3 * (e * k))) (hμ_spec γ j)
       simp only [map_mul, map_sum, frobPowAlgHom_apply] at h0
       have hbfix : ∀ i : Fin 3, (b i) ^ (q ^ (3 * (e * k))) = b i := fun i ↦ by
-        rw [hb_apply, ← pow_mul, mul_comm i.1, pow_mul, hα_fix k]
+        rw [hb_apply, ← pow_mul, mul_comm i.val, pow_mul, hα_fix k]
       rw [hbfix j] at h0
       rw [h0]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [hbfix i, hK_pow]
@@ -1335,7 +1338,7 @@ private lemma exists_frobeniusNormMatrix_of_coprime_aux (F K : Type*) [Field F] 
         Algebra.algebraMap_eq_smul_one]
     rw [hF c₀, hF c₁, hF c₂]; simp
   rw [hpoly]
-  exact hisUnit_μ _ (quadratic_ne_zero_of_finrank_three hK₃ α.2 hαF hc₂)
+  exact hisUnit_μ _ (quadratic_ne_zero_of_finrank_three hK₃ α.property hαF hc₂)
 
 /-- For every finite field extension $K / F$, there exists an invertible $3 \times 3$ matrix
 $M \in \mathrm{GL}_3(K)$ such that $c_0 I_3 + c_1 N(M) + c_2 N(M)^2 \in \mathrm{GL}_3(K)$ for all

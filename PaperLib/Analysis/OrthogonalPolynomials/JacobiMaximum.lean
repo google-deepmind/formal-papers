@@ -38,6 +38,12 @@ complementary regime `max α β < -1 / 2`.
 * `Polynomial.exists_abs_eval_jacobiPoly_gt_choose_max_of_lt_neg_half`: sharpness counterexample
   at `α = β = -3 / 4`, `n = 2`, `x = 0` showing that the condition `-1 / 2 ≤ max α β` cannot be
   dropped.
+
+## References
+
+* Henrik Garde, Markus Hirvensalo, Nuutti Hyvönen, *Infinite-dimensional Lipschitz stability in
+  the Calderón problem and general Zernike bases*, arXiv:2502.16264 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

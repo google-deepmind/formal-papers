@@ -43,6 +43,11 @@ differential form carrier `V → V [⋀^Fin ℓ]→L[ℝ] ℝ` and exterior deri
 * `ExteriorCalculus.extDeriv_mem_homogPolyFormAt`, `ExteriorCalculus.extDeriv_mem_polyForm`,
   `ExteriorCalculus.extDeriv_extDeriv_of_mem_polyForm`, `ExteriorCalculus.extDerivPolyL`:
   exterior derivative on polynomial differential forms.
+
+## References
+
+* Francesco Bonaldi, Daniele A. Di Pietro, Jerome Droniou, Kaibo Hu, *An exterior calculus
+  framework for polytopal methods*, arXiv:2303.11093 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -599,9 +604,9 @@ theorem mem_polyForm_iff [FiniteDimensional ℝ V] {r ℓ : ℕ}
         (fun c _ _ hu ↦ Submodule.smul_mem _ c hu) (hS ▸ Submodule.mem_top : b.coord i ∈ S)
       rintro _ ⟨v, rfl⟩; exact hω v
     rw [show ω = ∑ i, fun x ↦ b.coord i (ω x) • b i by
-      ext x v; rw [Finset.sum_apply, ContinuousAlternatingMap.sum_apply]
+      ext x v; rw [Finset.sum_apply, sum_apply]
       conv_lhs => rw [← b.sum_repr (ω x)]
-      rw [ContinuousAlternatingMap.sum_apply]; rfl]
+      rw [sum_apply]; rfl]
     exact Submodule.sum_mem _ fun i _ ↦ smul_mem_polyForm (hcoord_mem i) (b i)
 
 instance instFiniteDimensionalPolyForm [FiniteDimensional ℝ V] (r ℓ : ℕ) :
@@ -611,23 +616,23 @@ instance instFiniteDimensionalPolyForm [FiniteDimensional ℝ V] (r ℓ : ℕ) :
   let bA := Module.finBasis ℝ (V [⋀^Fin ℓ]→L[ℝ] ℝ)
   let gen : (Fin (Module.finrank ℝ (polyScalar V r)) ×
       Fin (Module.finrank ℝ (V [⋀^Fin ℓ]→L[ℝ] ℝ))) → (V → V [⋀^Fin ℓ]→L[ℝ] ℝ) :=
-    fun p x ↦ (bF p.1).1 x • bA p.2
+    fun p x ↦ (bF p.1).val x • bA p.2
   let S : Finset (V → V [⋀^Fin ℓ]→L[ℝ] ℝ) := (Finset.univ ×ˢ Finset.univ).image gen
   have hle : polyForm V r ℓ ≤ Submodule.span ℝ (S : Set (V → V [⋀^Fin ℓ]→L[ℝ] ℝ)) := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨f, hf, α, rfl⟩
     rw [show (fun x ↦ f x • α) =
         ∑ p ∈ (Finset.univ ×ˢ Finset.univ), (bF.coord p.1 ⟨f, hf⟩ * bA.coord p.2 α) • gen p by
-      ext x v; rw [Finset.sum_apply, ContinuousAlternatingMap.sum_apply]
-      have hf' : f x = ∑ i, bF.coord i ⟨f, hf⟩ * (bF i).1 x := by
+      ext x v; rw [Finset.sum_apply, sum_apply]
+      have hf' : f x = ∑ i, bF.coord i ⟨f, hf⟩ * (bF i).val x := by
         simpa only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
           smul_eq_mul, Module.Basis.coord_apply] using
-          congrArg (fun g : polyScalar V r ↦ g.1 x) (bF.sum_repr ⟨f, hf⟩).symm
+          congrArg (fun g : polyScalar V r ↦ g.val x) (bF.sum_repr ⟨f, hf⟩).symm
       have hα' : α v = ∑ j, bA.coord j α * bA j v := by
-        simpa only [ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply,
+        simpa only [sum_apply, smul_apply,
           smul_eq_mul, Module.Basis.coord_apply] using
           congrArg (fun β : V [⋀^Fin ℓ]→L[ℝ] ℝ ↦ β v) (bA.sum_repr α).symm
-      simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hf', hα', Pi.smul_apply, gen]
+      simp only [smul_apply, smul_eq_mul, hf', hα', Pi.smul_apply, gen]
       rw [Finset.sum_mul, Finset.sum_product]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ by ring]
@@ -691,12 +696,12 @@ theorem iSupIndep_homogPolyFormAt (x₀ : V) (ℓ : ℕ) :
       refine Set.infinite_univ.mono fun t _ ↦ ?_
       change Polynomial.evalRingHom t P = 0
       have hsum_t : (∑ q ∈ s, f q) (x₀ + t • (x - x₀)) u = 0 := by rw [hsum]; rfl
-      rw [Finset.sum_apply, ContinuousAlternatingMap.sum_apply] at hsum_t
+      rw [Finset.sum_apply, sum_apply] at hsum_t
       rw [_root_.map_sum, ← hsum_t]
       refine Finset.sum_congr rfl fun q hq ↦ ?_
       have hscl := eval_add_smul_of_mem_homogPolyFormAt (hf q hq) (x - x₀) t
       rw [add_sub_cancel] at hscl
-      rw [hscl, ContinuousAlternatingMap.smul_apply, smul_eq_mul, Polynomial.coe_evalRingHom,
+      rw [hscl, smul_apply, smul_eq_mul, Polynomial.coe_evalRingHom,
         Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, mul_comm]
     exact hinf (P.roots.toFinset.finite_toSet.subset fun t ht ↦
       Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr ht))
@@ -877,13 +882,12 @@ theorem extDeriv_mem_homogPolyFormAt {x₀ : V} {p ℓ : ℕ}
       rw [fderiv_smul_const (hasFDerivAt_prod_clm x₀ L x).differentiableAt,
         (hasFDerivAt_prod_clm x₀ L x).fderiv]
       ext u w
-      simp only [ContinuousLinearMap.smulRight_apply, FunLike.coe_sum, Finset.sum_apply,
-        ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply, smul_apply,
-        smul_eq_mul, prod_erase_eq_prod_succAbove]
+      simp only [ContinuousLinearMap.smulRight_apply, sum_apply,
+        smul_apply, smul_eq_mul, prod_erase_eq_prod_succAbove]
       rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ ↦ by ring
     rw [extDeriv, hfd, ← hclm, _root_.map_sum]
     simp only [hclm, ContinuousAlternatingMap.alternatizeUncurryFin_smul, Finset.sum_apply,
-      ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply]]
+      sum_apply, smul_apply]]
   exact Submodule.sum_mem _ fun i _ ↦
     smul_mem_homogPolyFormAt (prod_mem_homogPolyScalarAt x₀ fun k ↦ L (i.succAbove k)) _
 
@@ -909,15 +913,15 @@ variable (V) in
 `(ℓ + 1)`-forms. -/
 def extDerivPolyL (r ℓ : ℕ) :
     polyForm V r ℓ →ₗ[ℝ] (V → V [⋀^Fin (ℓ + 1)]→L[ℝ] ℝ) where
-  toFun ω := extDeriv ω.1
+  toFun ω := extDeriv ω.val
   map_add' ω₁ ω₂ := funext fun x ↦
-    extDeriv_add ((contDiff_of_mem_polyForm ω₁.2).differentiable (by simp) x)
-      ((contDiff_of_mem_polyForm ω₂.2).differentiable (by simp) x)
-  map_smul' c ω := funext fun _ ↦ extDeriv_smul c ω.1
+    extDeriv_add ((contDiff_of_mem_polyForm ω₁.property).differentiable (by simp) x)
+      ((contDiff_of_mem_polyForm ω₂.property).differentiable (by simp) x)
+  map_smul' c ω := funext fun _ ↦ extDeriv_smul c ω.val
 
 @[simp]
 theorem extDerivPolyL_apply (r ℓ : ℕ) (ω : polyForm V r ℓ) :
-    extDerivPolyL V r ℓ ω = extDeriv ω.1 := rfl
+    extDerivPolyL V r ℓ ω = extDeriv ω.val := rfl
 
 end ExtDerivPoly
 

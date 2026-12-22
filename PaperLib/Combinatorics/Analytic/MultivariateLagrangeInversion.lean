@@ -3,13 +3,13 @@ module
 public import PaperLib.Combinatorics.Analytic.MultivariateLagrangePicard
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.MvPowerSeries.Derivative
 import Mathlib.Tactic
 
 /-!
@@ -30,9 +30,14 @@ is Good's Jacobian matrix.
   Good's multivariate Lagrange inversion theorem for general substituted series and coordinate
   series.
 - `MvPowerSeries.coeff_multivariateLagrange_finOne_catalan`,
-  `MvPowerSeries.coeff_multivariateLagrange_finOne_catalan_three`,
-  `MvPowerSeries.coeff_multivariateLagrange_finTwo_witness`:
-  concrete univariate Catalan and bivariate coupled-tree coefficient witnesses.
+  `MvPowerSeries.coeff_multivariateLagrange_finOne_catalan_three`:
+  concrete univariate Catalan coefficient witnesses (plus a private bivariate witness).
+
+## References
+
+* Jochem Hoogendijk, Ivan Kryven, Camillo Schenone, *Gelation and localization in multicomponent
+  coagulation with multiplicative kernel through branching processes*, arXiv:2401.12844 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +113,7 @@ private lemma prodXErase_eq_monomial {σ R : Type*} [Fintype σ] [DecidableEq σ
   ext a
   have ha : (single j 1 + ∑ x ∈ Finset.univ.erase j, single x 1 : σ →₀ ℕ) a = onesFinsupp σ a :=
     congr_arg (fun f : σ →₀ ℕ ↦ f a) h
-  rw [Finsupp.tsub_apply, ← ha, Finsupp.add_apply]
+  rw [Finsupp.tsub_apply, ← ha, add_apply]
   omega
 
 private lemma prodX_mem_nonZeroDivisors (σ R : Type*) [Fintype σ] [CommRing R] :
@@ -586,12 +591,12 @@ private lemma ibp_lagrange {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommRin
     dsimp only [invProd]
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
       ← Finset.mul_prod_erase Finset.univ (fun a ↦ wInv a ^ (m a + 1)) (Finset.mem_univ i),
-      Finsupp.add_apply, single_eq_same, pow_succ']
+      add_apply, single_eq_same, pow_succ']
     have herase :
         (∏ a ∈ Finset.univ.erase i, wInv a ^ ((m + (single i 1 : σ →₀ ℕ)) a + 1)) =
         ∏ a ∈ Finset.univ.erase i, wInv a ^ (m a + 1) := by
       refine Finset.prod_congr rfl fun a ha ↦ ?_
-      rw [Finsupp.add_apply, single_eq_of_ne (Finset.ne_of_mem_erase ha), add_zero]
+      rw [add_apply, single_eq_of_ne (Finset.ne_of_mem_erase ha), add_zero]
     rw [herase]; ring
   have hres0 : res (∑ k : σ, pderivLoc k (ι (G.subst w) * ι (W.adjugate k i) * invProd m)) =
       0 := by
@@ -1115,7 +1120,7 @@ private lemma coeff_one_add_X1_pow_mul_one_add_X0_pow (m₁ m₀ a b : ℕ) :
 For $\Phi_0(X_0, X_1) = 1 + X_1$ and $\Phi_1(X_0, X_1) = (1 + X_0)^2$ over $\mathbb{Q}$, the
 coupled system $w_0 = X_0 (1 + w_1)$, $w_1 = X_1 (1 + w_0)^2$ has
 $[X_0^3 X_1^2] w_0 = \binom{3}{2}\binom{4}{2} - 2\binom{2}{1}\binom{3}{1} = 6$. -/
-theorem coeff_multivariateLagrange_finTwo_witness :
+private theorem coeff_multivariateLagrange_finTwo_witness :
     let Φ : Fin 2 → MvPowerSeries (Fin 2) ℚ := ![1 + X 1, (1 + X 0) ^ 2]
     coeff (3 • single 0 1 + 2 • single 1 1) (multivariateLagrange Φ 0) = 6 := by
   intro Φ

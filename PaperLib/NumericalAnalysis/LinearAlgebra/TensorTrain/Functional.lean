@@ -39,6 +39,12 @@ equations over commutative rings, and maximum-volume (`maxvol`) submatrix row-sw
   `Matrix.exists_kronecker3_generalized_diag_ne_of_not_congr_one_fin_two`,
   `Matrix.exists_maxvolCoeff_abs_le_one_fin_two`, `Matrix.exists_maxvolCoeff_abs_gt_one_fin_two`,
   `TensorTrain.exists_fttEval_and_hasDerivAt_fin_two`.
+
+## References
+
+* Sergey Dolgov, Dante Kalise, Luca Saluzzi, *Data-driven Tensor Train Gradient Cross
+  Approximation for Hamilton-Jacobi-Bellman Equations*, arXiv:2205.05109 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +68,8 @@ variable {d : ℕ} {X : Fin d → Type*} {n : Fin d → ℕ} {r : Fin (d + 1) �
 /-- The `p`-th functional tensor-train core matrix `∑ s, Φ p s x_p • H.slice p s`. -/
 def fttCoreSlice (Φ : (p : Fin d) → Fin (n p) → X p → R) (H : TTDecomposition d n r R)
     (p : Fin d) (x_p : X p) :
-    Matrix (Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩)) (Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) R :=
+    Matrix (Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩)) (Fin (r ⟨p.val +
+        1, Nat.succ_lt_succ p.isLt⟩)) R :=
   ∑ s : Fin (n p), Φ p s x_p • H.slice p s
 
 /-- Definitional expansion of `TensorTrain.fttCoreSlice`. -/
@@ -73,7 +80,8 @@ theorem fttCoreSlice_def (Φ : (p : Fin d) → Fin (n p) → X p → R) (H : TTD
 /-- Entrywise evaluation of `TensorTrain.fttCoreSlice`. -/
 @[simp, grind =] theorem fttCoreSlice_apply (Φ : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (p : Fin d) (x_p : X p)
-    (α : Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩)) (β : Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) :
+    (α : Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩)) (β : Fin (r ⟨p.val +
+        1, Nat.succ_lt_succ p.isLt⟩)) :
     fttCoreSlice Φ H p x_p α β = ∑ s : Fin (n p), Φ p s x_p * H.cores p α s β := by
   simp [fttCoreSlice, Matrix.sum_apply]
 
@@ -101,7 +109,7 @@ def fttSuffixMat (Φ : (p : Fin d) → Fin (n p) → X p → R) (H : TTDecomposi
     (k : ℕ) (hk : k ≤ d) (x : (p : Fin d) → X p) :
     Matrix (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) (Fin (r ⟨d, Nat.lt_succ_self d⟩)) R :=
   if hlt : k < d then fttCoreSlice Φ H ⟨k, hlt⟩ (x ⟨k, hlt⟩) * fttSuffixMat Φ H (k + 1) hlt x
-  else Matrix.of fun α β ↦ if α.1 = β.1 then 1 else 0
+  else Matrix.of fun α β ↦ if α.val = β.val then 1 else 0
 termination_by d - k
 decreasing_by omega
 
@@ -129,14 +137,15 @@ theorem fttPrefixMat_mul_fttSuffixMat (Φ : (p : Fin d) → Fin (n p) → X p �
 /-- Single-core split contraction isolating functional core `p` between prefix and suffix chains. -/
 theorem fttPrefixMat_mul_fttCoreSlice_mul_fttSuffixMat (Φ : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (p : Fin d) (x : (q : Fin d) → X q) :
-    fttPrefixMat Φ H p.1 p.2.le x * fttCoreSlice Φ H p (x p) *
-      fttSuffixMat Φ H (p.1 + 1) p.2 x = fttPrefixMat Φ H d le_rfl x := by
-  rw [← fttPrefixMat_succ Φ H p.1 p.2 x]; exact fttPrefixMat_mul_fttSuffixMat Φ H (p.1 + 1) p.2 x
+    fttPrefixMat Φ H p.val p.isLt.le x * fttCoreSlice Φ H p (x p) *
+      fttSuffixMat Φ H (p.val + 1) p.isLt x = fttPrefixMat Φ H d le_rfl x := by
+  rw [← fttPrefixMat_succ Φ H p.val p.isLt x]; exact fttPrefixMat_mul_fttSuffixMat Φ H (p.val +
+      1) p.isLt x
 
 /-- The `k`-th functional prefix matrix chain depends only on coordinates `q < k`. -/
 theorem fttPrefixMat_eq_of_eq_lt (Φ : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) {x y : (p : Fin d) → X p}
-    (h : ∀ q : Fin d, q.1 < k → x q = y q) :
+    (h : ∀ q : Fin d, q.val < k → x q = y q) :
     fttPrefixMat Φ H k hk x = fttPrefixMat Φ H k hk y := by
   induction k with
   | zero => rfl
@@ -148,9 +157,9 @@ theorem fttPrefixMat_eq_of_eq_lt (Φ : (p : Fin d) → Fin (n p) → X p → R)
 /-- The `k`-th functional suffix matrix chain depends only on coordinates `q ≥ k`. -/
 theorem fttSuffixMat_eq_of_eq_ge (Φ : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) {x y : (p : Fin d) → X p}
-    (h : ∀ q : Fin d, k ≤ q.1 → x q = y q) :
+    (h : ∀ q : Fin d, k ≤ q.val → x q = y q) :
     fttSuffixMat Φ H k hk x = fttSuffixMat Φ H k hk y := by
-  refine suffix_induction (fun k hk ↦ (∀ q : Fin d, k ≤ q.1 → x q = y q) →
+  refine suffix_induction (fun k hk ↦ (∀ q : Fin d, k ≤ q.val → x q = y q) →
       fttSuffixMat Φ H k hk x = fttSuffixMat Φ H k hk y)
     (fun _ ↦ by simp) (fun k hlt ih h' ↦ ?_) k hk h
   rw [fttSuffixMat_of_lt Φ H k hlt x, fttSuffixMat_of_lt Φ H k hlt y, h' ⟨k, hlt⟩ le_rfl,
@@ -158,7 +167,7 @@ theorem fttSuffixMat_eq_of_eq_ge (Φ : (p : Fin d) → Fin (n p) → X p → R)
 
 /-- Updating a coordinate `p ≥ k` leaves the `k`-th functional prefix matrix chain unchanged. -/
 theorem fttPrefixMat_update_of_ge (Φ : (p : Fin d) → Fin (n p) → X p → R)
-    (H : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) {p : Fin d} (hkp : k ≤ p.1)
+    (H : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) {p : Fin d} (hkp : k ≤ p.val)
     (x : (q : Fin d) → X q) (v : X p) :
     fttPrefixMat Φ H k hk (Function.update x p v) = fttPrefixMat Φ H k hk x :=
   fttPrefixMat_eq_of_eq_lt Φ H k hk fun q hq ↦ by
@@ -166,7 +175,7 @@ theorem fttPrefixMat_update_of_ge (Φ : (p : Fin d) → Fin (n p) → X p → R)
 
 /-- Updating a coordinate `p < k` leaves the `k`-th functional suffix matrix chain unchanged. -/
 theorem fttSuffixMat_update_of_lt (Φ : (p : Fin d) → Fin (n p) → X p → R)
-    (H : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) {p : Fin d} (hpk : p.1 < k)
+    (H : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) {p : Fin d} (hpk : p.val < k)
     (x : (q : Fin d) → X q) (v : X p) :
     fttSuffixMat Φ H k hk (Function.update x p v) = fttSuffixMat Φ H k hk x :=
   fttSuffixMat_eq_of_eq_ge Φ H k hk fun q hq ↦ by
@@ -198,7 +207,8 @@ theorem fttEval_eq_prefix_core_suffix [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ : (p : Fin d) → Fin (n p) → X p → R) (H : TTDecomposition d n r R) (p : Fin d)
     (x : (q : Fin d) → X q) :
     fttEval Φ H x =
-      (fttPrefixMat Φ H p.1 p.2.le x * fttCoreSlice Φ H p (x p) * fttSuffixMat Φ H (p.1 + 1) p.2 x)
+      (fttPrefixMat Φ H p.val p.isLt.le x * fttCoreSlice Φ H p (x p) * fttSuffixMat Φ H (p.val +
+          1) p.isLt x)
         ⟨0, NeZero.pos (r 0)⟩ ⟨0, NeZero.pos (r (Fin.last d))⟩ := by
   rw [fttEval_def, fttPrefixMat_mul_fttCoreSlice_mul_fttSuffixMat Φ H p x]
 
@@ -395,7 +405,7 @@ section FTTDerivatives
 theorem fttPrefixMat_succ_eq_of_eq_lt {d : ℕ} {X : Fin d → Type*} {n : Fin d → ℕ}
     {r : Fin (d + 1) → ℕ} {R : Type*} [Semiring R] (Φ : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (k : ℕ) (hk : k + 1 ≤ d) {x y : (p : Fin d) → X p}
-    {z : X ⟨k, hk⟩} (hx : ∀ q : Fin d, q.1 < k → y q = x q) (hz : y ⟨k, hk⟩ = z) :
+    {z : X ⟨k, hk⟩} (hx : ∀ q : Fin d, q.val < k → y q = x q) (hz : y ⟨k, hk⟩ = z) :
     fttPrefixMat Φ H (k + 1) hk y =
       fttPrefixMat Φ H k (Nat.le_of_succ_le hk) x * fttCoreSlice Φ H ⟨k, hk⟩ z := by
   rw [fttPrefixMat_succ, fttPrefixMat_eq_of_eq_lt Φ H k (Nat.le_of_succ_le hk) hx, hz]
@@ -408,7 +418,8 @@ at `x_k`, then `t ↦ fttCoreSlice Φ H k t α β` has derivative `(∑ s, Φ' s
 theorem hasDerivAt_fttCoreSlice_apply (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜)
     (H : TTDecomposition d n r 𝕜) (k : Fin d) {Φ' : Fin (n k) → 𝕜} {x_k : 𝕜}
     (hΦ : ∀ s : Fin (n k), HasDerivAt (Φ k s) (Φ' s) x_k)
-    (α : Fin (r ⟨k.1, Nat.lt_succ_of_le k.2.le⟩)) (β : Fin (r ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩)) :
+    (α : Fin (r ⟨k.val, Nat.lt_succ_of_le k.isLt.le⟩)) (β : Fin (r ⟨k.val +
+        1, Nat.succ_lt_succ k.isLt⟩)) :
     HasDerivAt (fun t ↦ fttCoreSlice Φ H k t α β) ((∑ s, Φ' s • H.slice k s) α β) x_k := by
   simp only [fttCoreSlice_apply, Matrix.sum_apply, Matrix.smul_apply, TTDecomposition.slice_apply,
     smul_eq_mul]
@@ -418,7 +429,8 @@ theorem hasDerivAt_fttCoreSlice_apply (Φ : (p : Fin d) → Fin (n p) → 𝕜 �
 theorem deriv_fttCoreSlice_apply (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜)
     (H : TTDecomposition d n r 𝕜) (k : Fin d) {Φ' : Fin (n k) → 𝕜} {x_k : 𝕜}
     (hΦ : ∀ s : Fin (n k), HasDerivAt (Φ k s) (Φ' s) x_k)
-    (α : Fin (r ⟨k.1, Nat.lt_succ_of_le k.2.le⟩)) (β : Fin (r ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩)) :
+    (α : Fin (r ⟨k.val, Nat.lt_succ_of_le k.isLt.le⟩)) (β : Fin (r ⟨k.val +
+        1, Nat.succ_lt_succ k.isLt⟩)) :
     deriv (fun t ↦ fttCoreSlice Φ H k t α β) x_k = (∑ s : Fin (n k), Φ' s • H.slice k s) α β :=
   (hasDerivAt_fttCoreSlice_apply Φ H k hΦ α β).deriv
 
@@ -428,21 +440,24 @@ theorem hasDerivAt_fttEval_update [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜) (H : TTDecomposition d n r 𝕜) (k : Fin d)
     (x : Fin d → 𝕜) {Φ' : Fin (n k) → 𝕜} (hΦ : ∀ s : Fin (n k), HasDerivAt (Φ k s) (Φ' s) (x k)) :
     HasDerivAt (fun t ↦ fttEval Φ H (Function.update x k t))
-      ((fttPrefixMat Φ H k.1 k.2.le x * (∑ s : Fin (n k), Φ' s • H.slice k s) *
-          fttSuffixMat Φ H (k.1 + 1) k.2 x)
+      ((fttPrefixMat Φ H k.val k.isLt.le x * (∑ s : Fin (n k), Φ' s • H.slice k s) *
+          fttSuffixMat Φ H (k.val + 1) k.isLt x)
         ⟨0, NeZero.pos (r 0)⟩ ⟨0, NeZero.pos (r (Fin.last d))⟩) (x k) := by
   let z0 : Fin (r ⟨0, Nat.zero_lt_succ d⟩) := ⟨0, NeZero.pos (r 0)⟩
   let zd : Fin (r ⟨d, Nat.lt_succ_self d⟩) := ⟨0, NeZero.pos (r (Fin.last d))⟩
   have hfun : (fun t ↦ fttEval Φ H (Function.update x k t)) = fun t ↦ ∑ α, ∑ β,
-      fttPrefixMat Φ H k.1 k.2.le x z0 α * fttCoreSlice Φ H k t α β *
-        fttSuffixMat Φ H (k.1 + 1) k.2 x β zd := by
+      fttPrefixMat Φ H k.val k.isLt.le x z0 α * fttCoreSlice Φ H k t α β *
+        fttSuffixMat Φ H (k.val + 1) k.isLt x β zd := by
     ext t; rw [fttEval_eq_prefix_core_suffix Φ H k (Function.update x k t),
-      fttPrefixMat_update_of_ge Φ H k.1 k.2.le le_rfl x t,
-      fttSuffixMat_update_of_lt Φ H (k.1 + 1) k.2 (Nat.lt_succ_self k.1) x t, Function.update_self]
+      fttPrefixMat_update_of_ge Φ H k.val k.isLt.le le_rfl x t,
+      fttSuffixMat_update_of_lt Φ H (k.val +
+          1) k.isLt (Nat.lt_succ_self k.val) x t, Function.update_self]
     simp only [Matrix.mul_apply, Finset.sum_mul, z0, zd]; rw [Finset.sum_comm]
-  have htarget : ((fttPrefixMat Φ H k.1 k.2.le x * (∑ s : Fin (n k), Φ' s • H.slice k s) *
-      fttSuffixMat Φ H (k.1 + 1) k.2 x) z0 zd) = ∑ α, ∑ β, fttPrefixMat Φ H k.1 k.2.le x z0 α *
-        ((∑ s : Fin (n k), Φ' s • H.slice k s) α β) * fttSuffixMat Φ H (k.1 + 1) k.2 x β zd := by
+  have htarget : ((fttPrefixMat Φ H k.val k.isLt.le x * (∑ s : Fin (n k), Φ' s • H.slice k s) *
+      fttSuffixMat Φ H (k.val + 1) k.isLt x) z0 zd) =
+          ∑ α, ∑ β, fttPrefixMat Φ H k.val k.isLt.le x z0 α *
+        ((∑ s : Fin (n k), Φ' s • H.slice k s) α β) * fttSuffixMat Φ H (k.val +
+            1) k.isLt x β zd := by
     simp only [Matrix.mul_apply, Finset.sum_mul]; rw [Finset.sum_comm]
   rw [hfun, htarget]
   exact HasDerivAt.fun_sum fun α _ ↦ HasDerivAt.fun_sum fun β _ ↦
@@ -453,8 +468,8 @@ theorem deriv_fttEval_update [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜) (H : TTDecomposition d n r 𝕜) (k : Fin d)
     (x : Fin d → 𝕜) {Φ' : Fin (n k) → 𝕜} (hΦ : ∀ s : Fin (n k), HasDerivAt (Φ k s) (Φ' s) (x k)) :
     deriv (fun t ↦ fttEval Φ H (Function.update x k t)) (x k) =
-      (fttPrefixMat Φ H k.1 k.2.le x * (∑ s : Fin (n k), Φ' s • H.slice k s) *
-          fttSuffixMat Φ H (k.1 + 1) k.2 x)
+      (fttPrefixMat Φ H k.val k.isLt.le x * (∑ s : Fin (n k), Φ' s • H.slice k s) *
+          fttSuffixMat Φ H (k.val + 1) k.isLt x)
         ⟨0, NeZero.pos (r 0)⟩ ⟨0, NeZero.pos (r (Fin.last d))⟩ :=
   (hasDerivAt_fttEval_update Φ H k x hΦ).deriv
 
@@ -463,8 +478,8 @@ theorem deriv_fttEval_update [NeZero (r 0)] [NeZero (r (Fin.last d))]
 with `x` on `< k` with `y ⟨k, hk⟩ = z`, then `t ↦ fttPrefixMat Φ H (k + 1) hk (update y i t) α β`
 has derivative `(P' * fttCoreSlice Φ H ⟨k, hk⟩ z) α β` at `x i`. -/
 theorem hasDerivAt_fttPrefixMat_succ_of_lt (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜)
-    (H : TTDecomposition d n r 𝕜) (k : ℕ) (hk : k + 1 ≤ d) {i : Fin d} (hik : i.1 < k)
-    {x y : Fin d → 𝕜} {z : 𝕜} (hx : ∀ q : Fin d, q.1 < k → y q = x q) (hz : y ⟨k, hk⟩ = z)
+    (H : TTDecomposition d n r 𝕜) (k : ℕ) (hk : k + 1 ≤ d) {i : Fin d} (hik : i.val < k)
+    {x y : Fin d → 𝕜} {z : 𝕜} (hx : ∀ q : Fin d, q.val < k → y q = x q) (hz : y ⟨k, hk⟩ = z)
     {P' : Matrix (Fin (r ⟨0, Nat.zero_lt_succ d⟩))
       (Fin (r ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩)) 𝕜}
     (hP : ∀ α γ, HasDerivAt
@@ -473,12 +488,14 @@ theorem hasDerivAt_fttPrefixMat_succ_of_lt (Φ : (p : Fin d) → Fin (n p) → �
     (α : Fin (r ⟨0, Nat.zero_lt_succ d⟩)) (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
     HasDerivAt (fun t ↦ fttPrefixMat Φ H (k + 1) hk (Function.update y i t) α β)
       ((P' * fttCoreSlice Φ H ⟨k, hk⟩ z) α β) (x i) := by
-  have hik_ne : (⟨k, hk⟩ : Fin d) ≠ i := fun h ↦ by have hv : k = i.1 := congr_arg Fin.val h; omega
+  have hik_ne : (⟨k, hk⟩ : Fin d) ≠ i := fun h ↦ by
+    have hv : k = i.val := congr_arg Fin.val h
+    omega
   have hfun : (fun t ↦ fttPrefixMat Φ H (k + 1) hk (Function.update y i t) α β) = fun t ↦ ∑ γ,
       fttPrefixMat Φ H k (Nat.le_of_succ_le hk) (Function.update x i t) α γ *
         fttCoreSlice Φ H ⟨k, hk⟩ z γ β := by
     ext t
-    have heq_lt : ∀ q : Fin d, q.1 < k → Function.update y i t q = Function.update x i t q := by
+    have heq_lt : ∀ q : Fin d, q.val < k → Function.update y i t q = Function.update x i t q := by
       intro q hq; by_cases hqi : q = i
       · subst hqi; simp
       · simp [Function.update, hqi, hx q hq]
@@ -489,8 +506,8 @@ theorem hasDerivAt_fttPrefixMat_succ_of_lt (Φ : (p : Fin d) → Fin (n p) → �
 
 /-- `deriv` form of `TensorTrain.hasDerivAt_fttPrefixMat_succ_of_lt`. -/
 theorem deriv_fttPrefixMat_succ_of_lt (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜)
-    (H : TTDecomposition d n r 𝕜) (k : ℕ) (hk : k + 1 ≤ d) {i : Fin d} (hik : i.1 < k)
-    {x y : Fin d → 𝕜} {z : 𝕜} (hx : ∀ q : Fin d, q.1 < k → y q = x q) (hz : y ⟨k, hk⟩ = z)
+    (H : TTDecomposition d n r 𝕜) (k : ℕ) (hk : k + 1 ≤ d) {i : Fin d} (hik : i.val < k)
+    {x y : Fin d → 𝕜} {z : 𝕜} (hx : ∀ q : Fin d, q.val < k → y q = x q) (hz : y ⟨k, hk⟩ = z)
     {P' : Matrix (Fin (r ⟨0, Nat.zero_lt_succ d⟩))
       (Fin (r ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩)) 𝕜}
     (hP : ∀ α γ, HasDerivAt
@@ -507,7 +524,7 @@ theorem deriv_fttPrefixMat_succ_of_lt (Φ : (p : Fin d) → Fin (n p) → 𝕜 �
 `(fttPrefixMat Φ H k _ x * ∑ s, Φ' s • H.slice ⟨k, hk⟩ s) α β` at `z`. -/
 theorem hasDerivAt_fttPrefixMat_succ_self (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜)
     (H : TTDecomposition d n r 𝕜) (k : ℕ) (hk : k + 1 ≤ d) {x y : Fin d → 𝕜} {z : 𝕜}
-    (hx : ∀ q : Fin d, q.1 < k → y q = x q) {Φ' : Fin (n ⟨k, hk⟩) → 𝕜}
+    (hx : ∀ q : Fin d, q.val < k → y q = x q) {Φ' : Fin (n ⟨k, hk⟩) → 𝕜}
     (hΦ : ∀ s : Fin (n ⟨k, hk⟩), HasDerivAt (Φ ⟨k, hk⟩ s) (Φ' s) z)
     (α : Fin (r ⟨0, Nat.zero_lt_succ d⟩)) (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
     HasDerivAt (fun t ↦ fttPrefixMat Φ H (k + 1) hk (Function.update y ⟨k, hk⟩ t) α β)
@@ -516,8 +533,8 @@ theorem hasDerivAt_fttPrefixMat_succ_self (Φ : (p : Fin d) → Fin (n p) → �
   have hfun : (fun t ↦ fttPrefixMat Φ H (k + 1) hk (Function.update y ⟨k, hk⟩ t) α β) = fun t ↦
       ∑ γ, fttPrefixMat Φ H k (Nat.le_of_succ_le hk) x α γ * fttCoreSlice Φ H ⟨k, hk⟩ t γ β := by
     ext t
-    have heq_lt : ∀ q : Fin d, q.1 < k → Function.update y ⟨k, hk⟩ t q = x q := fun q hq ↦ by
-      rw [Function.update_of_ne (fun h ↦ by have hv : q.1 = k := congr_arg Fin.val h; omega),
+    have heq_lt : ∀ q : Fin d, q.val < k → Function.update y ⟨k, hk⟩ t q = x q := fun q hq ↦ by
+      rw [Function.update_of_ne (fun h ↦ by have hv : q.val = k := congr_arg Fin.val h; omega),
         hx q hq]
     rw [fttPrefixMat_succ_eq_of_eq_lt Φ H k hk heq_lt (Function.update_self ⟨k, hk⟩ t y),
       Matrix.mul_apply]
@@ -527,7 +544,7 @@ theorem hasDerivAt_fttPrefixMat_succ_self (Φ : (p : Fin d) → Fin (n p) → �
 /-- `deriv` form of `TensorTrain.hasDerivAt_fttPrefixMat_succ_self`. -/
 theorem deriv_fttPrefixMat_succ_self (Φ : (p : Fin d) → Fin (n p) → 𝕜 → 𝕜)
     (H : TTDecomposition d n r 𝕜) (k : ℕ) (hk : k + 1 ≤ d) {x y : Fin d → 𝕜} {z : 𝕜}
-    (hx : ∀ q : Fin d, q.1 < k → y q = x q) {Φ' : Fin (n ⟨k, hk⟩) → 𝕜}
+    (hx : ∀ q : Fin d, q.val < k → y q = x q) {Φ' : Fin (n ⟨k, hk⟩) → 𝕜}
     (hΦ : ∀ s : Fin (n ⟨k, hk⟩), HasDerivAt (Φ ⟨k, hk⟩ s) (Φ' s) z)
     (α : Fin (r ⟨0, Nat.zero_lt_succ d⟩)) (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
     deriv (fun t ↦ fttPrefixMat Φ H (k + 1) hk (Function.update y ⟨k, hk⟩ t) α β) z =

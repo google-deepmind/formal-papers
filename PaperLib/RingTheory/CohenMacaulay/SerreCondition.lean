@@ -6,6 +6,8 @@ import PaperLib.RingTheory.Gorenstein.MCMCategory
 import Mathlib.RingTheory.Int.Basic
 import TauCeti.RingTheory.CohenMacaulay.Height
 import TauCeti.RingTheory.CohenMacaulay.Localization
+import TauCeti.RingTheory.Depth.Basic
+import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.SerreCondition.Localization
 
@@ -41,6 +43,11 @@ strictly stronger: `ZMod 2` over `ℤ` satisfies `Module.SatisfiesSerreS 1 ℤ (
   `Module.IsMaximalCohenMacaulay.satisfiesAmbientSerreS`.
 * `Module.satisfiesAmbientSerreS_int_self`, `Module.satisfiesSerreS_one_zmod_two`,
   `Module.not_satisfiesAmbientSerreS_one_zmod_two`.
+
+## References
+
+* Cinzia Casagrande, *Fano 4-folds with $b_2>12$ are products of surfaces*, arXiv:2301.11953
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,14 +253,15 @@ theorem satisfiesAmbientSerreS_one_iff :
   refine ⟨fun h p hp ↦ ?_, fun h p _ ↦ ?_⟩
   · have := hp.isPrime
     have h1 := h p
-    rw [TauCeti.depth_localizedModule_eq_zero_iff.2 hp, WithBot.coe_zero, min_le_iff] at h1
+    rw [(Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian p)).2 hp,
+      WithBot.coe_zero, min_le_iff] at h1
     have hht : p.height ≤ 0 := by exact_mod_cast h1.resolve_left (by decide)
     exact Ideal.height_eq_zero_iff.1 (le_antisymm hht zero_le)
   · by_cases hp : p ∈ associatedPrimes R M
     · rw [Ideal.height_eq_zero_iff.2 (h hp)]
       exact (min_le_right _ _).trans (by exact_mod_cast zero_le)
     · refine (min_le_left _ _).trans ?_
-      exact_mod_cast TauCeti.one_le_depth_localizedModule_iff.2 hp
+      exact_mod_cast (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian p)).2 hp
 
 /-- A finite module `M` over a Noetherian ring `R` satisfies ambient `(S_n)` for every `n` if and
 only if its localization `M_p` at every prime `p` is maximal Cohen–Macaulay over `R_p`. -/
@@ -295,8 +303,9 @@ theorem satisfiesAmbientSerreS_one_iff_isMaximalCohenMacaulay [Module.Finite R M
     exact_mod_cast zero_le
   · have hmass : maximalIdeal R ∉ associatedPrimes R M :=
       fun hmem ↦ hm (satisfiesAmbientSerreS_one_iff.1 h hmem)
-    have hpos : 1 ≤ depth (ModuleCat.of R M) :=
-      Order.one_le_iff_ne_zero.2 (mt depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.1 hmass)
+    have hfg : (maximalIdeal R).FG := IsNoetherian.noetherian _
+    have hpos : 1 ≤ depth (ModuleCat.of R M) := Order.one_le_iff_ne_zero.2 <|
+      mt hfg.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.1 hmass
     exact hdim.trans (by exact_mod_cast hpos)
 
 end LocalMCM

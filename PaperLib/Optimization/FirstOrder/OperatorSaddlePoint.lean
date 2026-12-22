@@ -63,6 +63,11 @@ $K : X \to Y$ between real Hilbert spaces:
   `PrimalDualSplitting.exists_isSaddlePoint_abs_sq_real`,
   `PrimalDualSplitting.exists_not_isProperPotential_tiltedIndicator`,
   `PrimalDualSplitting.exists_not_mem_subdifferential_abs`.
+
+## References
+
+* Xiyan Hu, Titus Parker, Connor Phillips, Yifa Yu, *Accelerating a Linear Programming Algorithm
+  on AMD GPUs*, arXiv:2508.16806 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

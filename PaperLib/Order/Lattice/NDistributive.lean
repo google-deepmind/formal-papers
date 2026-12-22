@@ -52,6 +52,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   ISBN `978-3-0348-0018-1`, `doi:10.1007/978-3-0348-0018-1`, MR2768581.
 - Garrett Birkhoff, *Lattice Theory*, Colloquium Publications 25, American Mathematical Society,
   1940.
+* Christian Herrmann, Dale R. Worley, *S-Glued sums of lattices*, arXiv:2409.10738 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,7 +287,8 @@ theorem IsNDistributive.icc {L : Type*} [Lattice L] {n : ℕ}
   (h.sublattice { carrier := Set.Icc a b
                   supClosed' := fun _ hx _ hy ↦ ⟨le_sup_of_le_left hx.1, sup_le hx.2 hy.2⟩
                   infClosed' := fun _ hx _ hy ↦ ⟨le_inf hx.1 hy.1, inf_le_left.trans hx.2⟩ }
-    ).orderIso ⟨⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
+    ).orderIso ⟨⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
 
 /-- Any bounded modular lattice of Krull dimension at most `n` is $n$-distributive. -/
 theorem isNDistributive_of_krullDim_le {L : Type*} [Lattice L] [BoundedOrder L]
@@ -786,7 +789,7 @@ private lemma sup'_erase_split {L : Type*} [Lattice L] {k : ℕ} {d : L}
     (Finset.univ.erase m).sup' (finEraseNonempty m) g =
       g i ⊔ boolSetJoin d g ((Finset.univ.erase m).erase i) := by
   have hmem : i ∈ Finset.univ.erase m := Finset.mem_erase.mpr ⟨hmi.symm, Finset.mem_univ i⟩
-  rw [← boolSetJoin_nonempty (finEraseNonempty m)]
+  rw [← boolSetJoin_nonempty (u := d) (finEraseNonempty m)]
   conv_lhs => rw [show Finset.univ.erase m = {i} ∪ ((Finset.univ.erase m).erase i) by
     ext j; by_cases hji : j = i <;> simp [hji, hmem]]
   rw [boolSetJoin_union hd, boolSetJoin_nonempty (Finset.singleton_nonempty i),

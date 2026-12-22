@@ -27,6 +27,11 @@ polynomial recurrence `genDyckCharPoly_succ`, the generating-series recurrence
   `Combinatorics.genDyckHeightSeries_eq_one_of_lt`,
   `Combinatorics.genDyckHeightSeries_recurrence`,
   `Combinatorics.genDyckCharPoly_mul_genDyckHeightSeries`.
+
+## References
+
+* Adam Sanitt, John Talbot, *The density Tur\'an problem for hypergraphs*, arXiv:2108.13709
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ theorem genDyckHeightSeries_eq_one_of_lt {m h : ℕ} (hm : 1 ≤ m) (hh : h < m)
     rw [GenDyckPath.fallCount_def, Finset.card_pos] at hfpos
     obtain ⟨i, hi⟩ := hfpos; rw [Finset.mem_filter] at hi
     have hmi := p.le_height_of_step_fall i.isLt hi.2
-    have hih := hbd i.1 i.isLt.le; omega
+    have hih := hbd i.val i.isLt.le; omega
 
 /-! ### First-return and last-visit decomposition -/
 
@@ -386,7 +391,7 @@ private theorem archLen_sum_eq (m : ℕ) (k : Fin (m + 1) → ℕ) :
   let sFun : ℕ → ℕ := fun j ↦ if hj : j < m then k ⟨j, by omega⟩ * (m + 1) else 0
   rw [archLen, ← Fin.sum_univ_eq_sum_range (fun j ↦ 1 + sFun j), Finset.sum_add_distrib,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one, Finset.sum_mul]
-  have hcongr : ∑ x : Fin m, sFun x.1 = ∑ x : Fin m, k x.castSucc * (m + 1) :=
+  have hcongr : ∑ x : Fin m, sFun x.val = ∑ x : Fin m, k x.castSucc * (m + 1) :=
     Finset.sum_congr rfl fun x _ ↦ by simp only [sFun, x.isLt, ↓reduceDIte]; rfl
   rw [hcongr]; omega
 
@@ -482,9 +487,9 @@ private theorem steps_buildArch_at_archLen (m : ℕ) (s : ℕ → ℕ)
 private theorem steps_buildArch_segment (m : ℕ) (s : ℕ → ℕ)
     (f : ∀ j : ℕ, GenDyckPath m (s j) 0 0) (c : ℕ) (i : Fin (s c)) :
     (buildArch m s f (c + 1)).steps
-        ⟨archLen s c + 1 + i.1, by rw [archLen_succ]; omega⟩ = (f c).steps i := by
+        ⟨archLen s c + 1 + i.val, by rw [archLen_succ]; omega⟩ = (f c).steps i := by
   rw [buildArch, GenDyckPath.steps_cast]
-  have hcast : (⟨archLen s c + 1 + i.1, by rw [archLen_succ]; omega⟩ :
+  have hcast : (⟨archLen s c + 1 + i.val, by rw [archLen_succ]; omega⟩ :
         Fin (archLen s (c + 1))).cast (archLen_succ s c) =
       Fin.natAdd (archLen s c) (Fin.natAdd 1 i) := Fin.ext (by simp; omega)
   rw [hcast, GenDyckPath.steps_append_natAdd, GenDyckPath.steps_append_natAdd,
@@ -505,15 +510,15 @@ private theorem coeff_prod_fin_succ (m t : ℕ) (F : Fin (m + 1) → ℝ⟦X⟧)
         fun _ _ ↦ Finset.mem_univ _⟩, rfl⟩)
     (fun _ _ ↦ rfl)
 
-private def heightCap (m h : ℕ) (i : Fin (m + 1)) : ℕ := if i.1 < m then h - (i.1 + 1) else h
+private def heightCap (m h : ℕ) (i : Fin (m + 1)) : ℕ := if i.val < m then h - (i.val + 1) else h
 
 private theorem prod_heightSeries_eq (m h : ℕ) :
     (∏ j ∈ Finset.Icc 1 m, genDyckHeightSeries m (h - j)) * genDyckHeightSeries m h =
       ∏ i : Fin (m + 1), genDyckHeightSeries m (heightCap m h i) := by
   have hprod : (∏ j ∈ Finset.Icc 1 m, genDyckHeightSeries m (h - j)) =
       ∏ j : Fin m, genDyckHeightSeries m (heightCap m h j.castSucc) := by
-    refine (Finset.prod_bij (fun (j : Fin m) _ ↦ j.1 + 1)
-      (fun j _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos j.1, j.isLt⟩)
+    refine (Finset.prod_bij (fun (j : Fin m) _ ↦ j.val + 1)
+      (fun j _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos j.val, j.isLt⟩)
       (fun _ _ _ _ heq ↦ Fin.ext (by omega))
       (fun j hj ↦ ⟨⟨j - 1, by
         have h1 := (Finset.mem_Icc.mp hj).1; have h2 := (Finset.mem_Icc.mp hj).2; omega⟩,
@@ -525,7 +530,7 @@ private noncomputable def decomposeCore (m t : ℕ) (hm : 1 ≤ m)
     (p : GenDyckPath m ((t + 1) * (m + 1)) 0 0) :
     Σ k : { k : Fin (m + 1) → ℕ //
         k ∈ Finset.piAntidiag (Finset.univ : Finset (Fin (m + 1))) t },
-      Π i : Fin (m + 1), GenDyckPath m (k.1 i * (m + 1)) 0 0 := by
+      Π i : Fin (m + 1), GenDyckPath m (k.val i * (m + 1)) 0 0 := by
   let s := (t + 1) * (m + 1)
   have hs : 0 < s := Nat.mul_pos (Nat.succ_pos t) (Nat.succ_pos m)
   let T := firstReturn p hs
@@ -537,12 +542,13 @@ private noncomputable def decomposeCore (m t : ℕ) (hm : 1 ≤ m)
   have ha_prim : ∀ k, 1 ≤ k → k < T → 0 < a.height k := fun k hk1 hkT ↦ by
     rw [GenDyckPath.height_cast, GenDyckPath.height_take _ _ _ hkT.le]
     exact pos_height_of_lt_firstReturn p hs hk1 hkT
-  let seg : ∀ j : Fin m, GenDyckPath m (lastVisit a hm hTm (j.1 + 1) -
-      (lastVisit a hm hTm j.1 + 1)) 0 0 := fun j ↦ lastVisitSeg a hm hTm ha_prim j.1 j.isLt
+  let seg : ∀ j : Fin m, GenDyckPath m (lastVisit a hm hTm (j.val + 1) -
+      (lastVisit a hm hTm j.val + 1)) 0 0 := fun j ↦ lastVisitSeg a hm hTm ha_prim j.val j.isLt
   let kFun : Fin (m + 1) → ℕ := Fin.lastCases q.fallCount (fun j : Fin m ↦ (seg j).fallCount)
   have hk_sum : ∑ i : Fin (m + 1), kFun i = t := by
     have hmul_sum : (∑ i : Fin (m + 1), kFun i) * (m + 1) =
-        (∑ j : Fin m, (lastVisit a hm hTm (j.1 + 1) - (lastVisit a hm hTm j.1 + 1))) + (s - T) := by
+        (∑ j : Fin m, (lastVisit a hm hTm (j.val + 1) - (lastVisit a hm hTm j.val + 1))) +
+            (s - T) := by
       rw [Finset.sum_mul, Fin.sum_univ_castSucc]
       simp only [kFun, Fin.lastCases_castSucc, Fin.lastCases_last]
       congr 1
@@ -556,8 +562,8 @@ private noncomputable def decomposeCore (m t : ℕ) (hm : 1 ≤ m)
       | succ c ih =>
         have := lastVisit_add_one_le_succ a hm hTm hc
         rw [Finset.sum_range_succ]; have := ih (by omega); omega
-    have hseg_sum : (∑ j : Fin m, (lastVisit a hm hTm (j.1 + 1) -
-          (lastVisit a hm hTm j.1 + 1))) + m = T - 1 := by
+    have hseg_sum : (∑ j : Fin m, (lastVisit a hm hTm (j.val + 1) -
+          (lastVisit a hm hTm j.val + 1))) + m = T - 1 := by
       have hm' := htele m le_rfl
       rw [← Fin.sum_univ_eq_sum_range
         (fun j ↦ lastVisit a hm hTm (j + 1) - (lastVisit a hm hTm j + 1))] at hm'
@@ -568,12 +574,12 @@ private noncomputable def decomposeCore (m t : ℕ) (hm : 1 ≤ m)
       rw [hmul_sum]; omega
     exact Nat.eq_of_mul_eq_mul_right (Nat.succ_pos m) hsum2
   refine ⟨⟨kFun, Finset.mem_piAntidiag.mpr ⟨hk_sum, fun i _ ↦ Finset.mem_univ i⟩⟩, fun i ↦ ?_⟩
-  by_cases hi : i.1 < m
-  · let j : Fin m := ⟨i.1, hi⟩
+  by_cases hi : i.val < m
+  · let j : Fin m := ⟨i.val, hi⟩
     have hkj : kFun i = (seg j).fallCount := by
       rw [show i = j.castSucc from Fin.ext rfl]; simp [kFun]
     exact (seg j).cast (by
-      change lastVisit a hm hTm (j.1 + 1) - (lastVisit a hm hTm j.1 + 1) = kFun i * (m + 1)
+      change lastVisit a hm hTm (j.val + 1) - (lastVisit a hm hTm j.val + 1) = kFun i * (m + 1)
       rw [hkj, mul_comm, (seg j).mul_add_one_fallCount_eq]) rfl rfl
   · have him : i = Fin.last m := Fin.ext (by simp; have := i.isLt; omega)
     have hki : kFun i = q.fallCount := by rw [him]; simp [kFun]
@@ -592,28 +598,28 @@ private theorem isHeightBounded_decomposeCore {m h t : ℕ} (hm : 1 ≤ m)
   let a : GenDyckPath m T 0 0 := (p.take T hTs).cast rfl rfl (height_firstReturn p hs)
   intro r hr
   dsimp only [decomposeCore]; split_ifs with hi
-  · let j : Fin m := ⟨i.1, hi⟩
-    have hjm : j.1 + 1 ≤ m := by omega
+  · let j : Fin m := ⟨i.val, hi⟩
+    have hjm : j.val + 1 ≤ m := by omega
     have hu1 := lastVisit_add_one_le_succ a hm hTm j.isLt
     have hbd2 := (lastVisit_bounds a hm hTm (by omega) hjm).2
-    have hlen : lastVisit a hm hTm (j.1 + 1) - (lastVisit a hm hTm j.1 + 1) =
-        (decomposeCore m t hm p).1.1 i * (m + 1) := by
+    have hlen : lastVisit a hm hTm (j.val + 1) - (lastVisit a hm hTm j.val + 1) =
+        (decomposeCore m t hm p).1.val i * (m + 1) := by
       dsimp only [decomposeCore]
       rw [show i = j.castSucc from Fin.ext rfl, Fin.lastCases_castSucc, mul_comm,
         GenDyckPath.mul_add_one_fallCount_eq]
-    have hlen' : r ≤ (decomposeCore m t hm p).1.1 i * (m + 1) := hr
-    have hlt2 : lastVisit a hm hTm j.1 + 1 + r ≤ lastVisit a hm hTm (j.1 + 1) := by omega
+    have hlen' : r ≤ (decomposeCore m t hm p).1.val i * (m + 1) := hr
+    have hlt2 : lastVisit a hm hTm j.val + 1 + r ≤ lastVisit a hm hTm (j.val + 1) := by omega
     rw [GenDyckPath.height_cast]; dsimp only [lastVisitSeg]
     rw [GenDyckPath.height_shiftDown, GenDyckPath.height_cast, GenDyckPath.height_drop,
       GenDyckPath.height_take _ _ _ hlt2, GenDyckPath.height_cast,
       GenDyckPath.height_take _ _ _ (by omega)]
-    have hbp := hp (lastVisit a hm hTm j.1 + 1 + r) (by omega)
+    have hbp := hp (lastVisit a hm hTm j.val + 1 + r) (by omega)
     simp only [heightCap, hi, ↓reduceIte]; omega
   · have him : i = Fin.last m := Fin.ext (by simp; have := i.isLt; omega)
-    have hlen : s - T = (decomposeCore m t hm p).1.1 i * (m + 1) := by
+    have hlen : s - T = (decomposeCore m t hm p).1.val i * (m + 1) := by
       dsimp only [decomposeCore]; rw [him, Fin.lastCases_last, mul_comm,
         GenDyckPath.mul_add_one_fallCount_eq]
-    have hlen' : r ≤ (decomposeCore m t hm p).1.1 i * (m + 1) := hr
+    have hlen' : r ≤ (decomposeCore m t hm p).1.val i * (m + 1) := hr
     have hr' : r ≤ s - T := hlen'.trans_eq hlen.symm
     rw [GenDyckPath.height_cast, GenDyckPath.height_cast, GenDyckPath.height_drop]
     dsimp only [s] at hr'
@@ -659,11 +665,11 @@ private theorem heq_path {m s₁ s₂ : ℕ} (hs : s₁ = s₂)
     {p₁ : GenDyckPath m s₁ 0 0} {p₂ : GenDyckPath m s₂ 0 0}
     (hp : ∀ r (hr₁ : r < s₁), p₁.steps ⟨r, hr₁⟩ = p₂.steps ⟨r, hs ▸ hr₁⟩) :
     HEq p₁ p₂ := by
-  subst hs; exact heq_of_eq (GenDyckPath.ext (funext fun r ↦ hp r.1 r.2))
+  subst hs; exact heq_of_eq (GenDyckPath.ext (funext fun r ↦ hp r.val r.isLt))
 
 private theorem recomposeCore_decomposeCore (m t : ℕ) (hm : 1 ≤ m)
     (p : GenDyckPath m ((t + 1) * (m + 1)) 0 0) :
-    recomposeCore m t (decomposeCore m t hm p).1.1 (decomposeCore m t hm p).1.2
+    recomposeCore m t (decomposeCore m t hm p).1.val (decomposeCore m t hm p).1.property
       (decomposeCore m t hm p).2 = p := by
   ext r
   let dec := decomposeCore m t hm p
@@ -673,7 +679,7 @@ private theorem recomposeCore_decomposeCore (m t : ℕ) (hm : 1 ≤ m)
   have hTs : T ≤ s := firstReturn_le p hs
   have hTm : m + 1 ≤ T := m_add_one_le_firstReturn p hs
   let a : GenDyckPath m T 0 0 := (p.take T hTs).cast rfl rfl (height_firstReturn p hs)
-  let sFun : ℕ → ℕ := fun j ↦ if hj : j < m then dec.1.1 ⟨j, by omega⟩ * (m + 1) else 0
+  let sFun : ℕ → ℕ := fun j ↦ if hj : j < m then dec.1.val ⟨j, by omega⟩ * (m + 1) else 0
   have hdec_sFun : ∀ j (hj : j < m),
       sFun j = lastVisit a hm hTm (j + 1) - (lastVisit a hm hTm j + 1) := fun j hj ↦ by
     dsimp only [sFun, dec, decomposeCore]; simp only [hj, ↓reduceDIte]
@@ -709,10 +715,10 @@ private theorem recomposeCore_decomposeCore (m t : ℕ) (hm : 1 ≤ m)
         have hd : d < sFun c := by rw [archLen_succ] at hu; omega
         rw [steps_buildArch_segment m sFun fFun c ⟨d, hd⟩]
         dsimp only [fFun]; split_ifs with hcm
-        · have hsc : sFun c = dec.1.1 ⟨c, by omega⟩ * (m + 1) := by
+        · have hsc : sFun c = dec.1.val ⟨c, by omega⟩ * (m + 1) := by
             dsimp only [sFun]; split_ifs; rfl
-          have hd' : d < (decomposeCore m t hm p).1.1 ⟨c, by omega⟩ * (m + 1) := by
-            change d < dec.1.1 ⟨c, by omega⟩ * (m + 1); rw [← hsc]; exact hd
+          have hd' : d < (decomposeCore m t hm p).1.val ⟨c, by omega⟩ * (m + 1) := by
+            change d < dec.1.val ⟨c, by omega⟩ * (m + 1); rw [← hsc]; exact hd
           have hcast_d : (⟨d, hd⟩ : Fin (sFun c)).cast hsc = ⟨d, hd'⟩ := Fin.ext rfl
           rw [GenDyckPath.steps_cast, hcast_d]
           have hstep_dec : (dec.2 ⟨c, by omega⟩).steps ⟨d, hd'⟩ =
@@ -727,15 +733,15 @@ private theorem recomposeCore_decomposeCore (m t : ℕ) (hm : 1 ≤ m)
           exact hstep_dec.trans (congrArg a.steps (Fin.ext (by simp [harchLen c (by omega)])))
         · exact absurd hc hcm
   dsimp only [recomposeCore]; rw [GenDyckPath.steps_cast]
-  rcases lt_or_ge r.1 T with hrT | hTr
-  · have hr_arch : r.1 < archLen sFun m + 1 := by omega
-    rw [show r.cast _ = Fin.castAdd _ ⟨r.1, hr_arch⟩ from Fin.ext rfl,
+  rcases lt_or_ge r.val T with hrT | hTr
+  · have hr_arch : r.val < archLen sFun m + 1 := by omega
+    rw [show r.cast _ = Fin.castAdd _ ⟨r.val, hr_arch⟩ from Fin.ext rfl,
       GenDyckPath.steps_append_castAdd]
-    rcases lt_or_eq_of_le (by omega : r.1 ≤ archLen sFun m) with hrlt | hreq
-    · rw [show (⟨r.1, hr_arch⟩ : Fin (archLen sFun m + 1)) = Fin.castAdd 1 ⟨r.1, hrlt⟩ from
-        Fin.ext rfl, GenDyckPath.steps_append_castAdd, hbuild m le_rfl r.1 hrlt]
+    rcases lt_or_eq_of_le (by omega : r.val ≤ archLen sFun m) with hrlt | hreq
+    · rw [show (⟨r.val, hr_arch⟩ : Fin (archLen sFun m + 1)) = Fin.castAdd 1 ⟨r.val, hrlt⟩ from
+        Fin.ext rfl, GenDyckPath.steps_append_castAdd, hbuild m le_rfl r.val hrlt]
       simp [a, GenDyckPath.steps_cast, GenDyckPath.steps_take]
-    · rw [show (⟨r.1, hr_arch⟩ : Fin (archLen sFun m + 1)) = Fin.natAdd (archLen sFun m) 0 from
+    · rw [show (⟨r.val, hr_arch⟩ : Fin (archLen sFun m + 1)) = Fin.natAdd (archLen sFun m) 0 from
         Fin.ext (by simp [hreq]), GenDyckPath.steps_append_natAdd, GenDyckPath.steps_cast,
         GenDyckPath.steps_singleFall]
       have hpred := steps_pred_of_closed (by omega : 2 ≤ T) a
@@ -743,16 +749,16 @@ private theorem recomposeCore_decomposeCore (m t : ℕ) (hm : 1 ≤ m)
         dsimp only [a]; rw [GenDyckPath.steps_cast, GenDyckPath.steps_take]
         exact congrArg p.steps (Fin.ext (by simp; omega))
       exact hpred.symm.trans ha_eq
-  · have hlen_last : dec.1.1 (Fin.last m) * (m + 1) = s - T := by
+  · have hlen_last : dec.1.val (Fin.last m) * (m + 1) = s - T := by
       dsimp only [dec, decomposeCore]
       rw [Fin.lastCases_last, mul_comm, GenDyckPath.mul_add_one_fallCount_eq]
     have hr_lt := r.isLt
-    have hr_sub : r.1 - (archLen sFun m + 1) < dec.1.1 (Fin.last m) * (m + 1) := by
+    have hr_sub : r.val - (archLen sFun m + 1) < dec.1.val (Fin.last m) * (m + 1) := by
       dsimp only [s] at hlen_last; omega
-    rw [show r.cast _ = Fin.natAdd (archLen sFun m + 1) ⟨r.1 - (archLen sFun m + 1), hr_sub⟩
+    rw [show r.cast _ = Fin.natAdd (archLen sFun m + 1) ⟨r.val - (archLen sFun m + 1), hr_sub⟩
         from Fin.ext (by simp; omega), GenDyckPath.steps_append_natAdd]
     dsimp only [dec, decomposeCore]
-    have hnot : ¬ (Fin.last m : Fin (m + 1)).1 < m := by simp
+    have hnot : ¬ (Fin.last m : Fin (m + 1)).val < m := by simp
     simp only [hnot, ↓reduceDIte, GenDyckPath.steps_cast, GenDyckPath.steps_drop]
     exact congrArg p.steps (Fin.ext (by simp [harchLen_m]; omega))
 
@@ -827,48 +833,49 @@ private theorem decomposeCore_recomposeCore (m t : ℕ) (hm : 1 ≤ m)
     have h2 : (⟨u, by omega⟩ : Fin (archLen sFun m + 1)) = Fin.castAdd 1 ⟨u, hu⟩ := Fin.ext rfl
     change ((arch.append (f (Fin.last m))).steps (Fin.cast _ ⟨u, hu.trans_le (by omega)⟩)) = _
     rw [h1, GenDyckPath.steps_append_castAdd, h2]; exact GenDyckPath.steps_append_castAdd _ _ _
-  have hseg_eq : ∀ j : Fin m, ∀ r (hr : r < sFun j.1),
-      a.steps ⟨lastVisit a hm hTm j.1 + 1 + r, by
+  have hseg_eq : ∀ j : Fin m, ∀ r (hr : r < sFun j.val),
+      a.steps ⟨lastVisit a hm hTm j.val + 1 + r, by
         have := archLen_mono sFun (Nat.succ_le_of_lt j.isLt)
-        rw [hlast j.1 j.isLt.le, archLen_succ] at *; omega⟩ =
+        rw [hlast j.val j.isLt.le, archLen_succ] at *; omega⟩ =
       (f j.castSucc).steps ⟨r, by
         dsimp only [sFun] at hr; split_ifs at hr with hj'
         · exact hr
         · exact absurd j.isLt hj'⟩ := by
     intro j r hr
-    have h1 := hlast j.1 j.isLt.le
-    have hlt_j : archLen sFun j.1 + 1 + r < archLen sFun (j.1 + 1) := by rw [archLen_succ]; omega
-    have hlt_m : archLen sFun j.1 + 1 + r < archLen sFun m :=
+    have h1 := hlast j.val j.isLt.le
+    have hlt_j : archLen sFun j.val + 1 + r < archLen sFun (j.val + 1) := by
+        rw [archLen_succ]; omega
+    have hlt_m : archLen sFun j.val + 1 + r < archLen sFun m :=
       hlt_j.trans_le (archLen_mono sFun j.isLt)
     dsimp only [a]; rw [GenDyckPath.steps_cast, GenDyckPath.steps_take]
-    rw [show Fin.castLE hTs (Fin.cast rfl ⟨lastVisit a hm hTm j.1 + 1 + r, by rw [h1]; omega⟩) =
-        ⟨archLen sFun j.1 + 1 + r, hlt_m.trans_le (by omega)⟩ from Fin.ext (by simp [h1]),
+    rw [show Fin.castLE hTs (Fin.cast rfl ⟨lastVisit a hm hTm j.val + 1 + r, by rw [h1]; omega⟩) =
+        ⟨archLen sFun j.val + 1 + r, hlt_m.trans_le (by omega)⟩ from Fin.ext (by simp [h1]),
       hp_arch_step _ hlt_m, steps_buildArch_eq_of_lt m sFun fFun j.isLt hlt_j,
-      steps_buildArch_segment m sFun fFun j.1 ⟨r, hr⟩]
+      steps_buildArch_segment m sFun fFun j.val ⟨r, hr⟩]
     dsimp only [fFun]; split_ifs with hj'
     · rw [GenDyckPath.steps_cast]; rfl
     · exact absurd j.isLt hj'
   let dec := decomposeCore m t hm p
   have hk_eq : dec.1 = ⟨k, hk⟩ := by
     apply Subtype.ext; ext i
-    rcases lt_or_ge i.1 m with hi | him
-    · let j : Fin m := ⟨i.1, hi⟩
+    rcases lt_or_ge i.val m with hi | him
+    · let j : Fin m := ⟨i.val, hi⟩
       have hieq : i = j.castSucc := Fin.ext rfl
-      have hlhs : dec.1.1 i * (m + 1) =
-          lastVisit a hm hTm (j.1 + 1) - (lastVisit a hm hTm j.1 + 1) := by
+      have hlhs : dec.1.val i * (m + 1) =
+          lastVisit a hm hTm (j.val + 1) - (lastVisit a hm hTm j.val + 1) := by
         dsimp only [dec, decomposeCore]
         rw [hieq, Fin.lastCases_castSucc, mul_comm, GenDyckPath.mul_add_one_fallCount_eq]
-      have hrhs : lastVisit a hm hTm (j.1 + 1) - (lastVisit a hm hTm j.1 + 1) =
+      have hrhs : lastVisit a hm hTm (j.val + 1) - (lastVisit a hm hTm j.val + 1) =
           k i * (m + 1) := by
-        rw [hlast j.1 hi.le, hlast (j.1 + 1) hi, archLen_succ]
-        have hsj : sFun j.1 = k i * (m + 1) := by
+        rw [hlast j.val hi.le, hlast (j.val + 1) hi, archLen_succ]
+        have hsj : sFun j.val = k i * (m + 1) := by
           dsimp only [sFun]; split_ifs with hi'
           · rw [hieq]; rfl
           · exact absurd hi hi'
         omega
       exact Nat.eq_of_mul_eq_mul_right (Nat.succ_pos m) (hlhs.trans hrhs)
     · have him' : i = Fin.last m := Fin.ext (by simp; have := i.isLt; omega)
-      have hlhs : dec.1.1 i * (m + 1) = s - T := by
+      have hlhs : dec.1.val i * (m + 1) = s - T := by
         dsimp only [dec, decomposeCore]
         rw [him', Fin.lastCases_last, mul_comm, GenDyckPath.mul_add_one_fallCount_eq]
       have hrhs : s - T = k i * (m + 1) := by
@@ -878,19 +885,19 @@ private theorem decomposeCore_recomposeCore (m t : ℕ) (hm : 1 ≤ m)
       exact Nat.eq_of_mul_eq_mul_right (Nat.succ_pos m) (hlhs.trans hrhs)
   refine Sigma.ext hk_eq (Function.hfunext rfl fun i i' hii' ↦ ?_)
   subst hii'
-  have hki : dec.1.1 i = k i := congrFun (congrArg Subtype.val hk_eq) i
+  have hki : dec.1.val i = k i := congrFun (congrArg Subtype.val hk_eq) i
   refine heq_path (by rw [hki]) fun r hr ↦ ?_
-  rcases lt_or_ge i.1 m with hi | him
-  · let j : Fin m := ⟨i.1, hi⟩
-    have hsr : r < sFun j.1 := by
+  rcases lt_or_ge i.val m with hi | him
+  · let j : Fin m := ⟨i.val, hi⟩
+    have hsr : r < sFun j.val := by
       dsimp only [sFun]; split_ifs with hi'
-      · have hhr : r < dec.1.1 i * (m + 1) := hr
+      · have hhr : r < dec.1.val i * (m + 1) := hr
         rw [hki] at hhr; exact hhr
       · exact absurd hi hi'
     have hieq : i = j.castSucc := Fin.ext rfl
-    have hstep_dec : (dec.2 i).steps ⟨r, hr⟩ = a.steps ⟨lastVisit a hm hTm j.1 + 1 + r, by
+    have hstep_dec : (dec.2 i).steps ⟨r, hr⟩ = a.steps ⟨lastVisit a hm hTm j.val + 1 + r, by
         have := archLen_mono sFun (Nat.succ_le_of_lt j.isLt)
-        rw [hlast j.1 j.isLt.le, archLen_succ] at *; omega⟩ := by
+        rw [hlast j.val j.isLt.le, archLen_succ] at *; omega⟩ := by
       change ((decomposeCore m t hm p).2 i).steps ⟨r, hr⟩ = _
       dsimp only [decomposeCore]
       split_ifs with hi'
@@ -899,12 +906,12 @@ private theorem decomposeCore_recomposeCore (m t : ℕ) (hm : 1 ≤ m)
     rw [hstep_dec, hseg_eq j r hsr]
     have hcongr : ∀ {x : Fin (m + 1)} (hx : j.castSucc = x)
         {r₁ : Fin (k j.castSucc * (m + 1))} {r₂ : Fin (k x * (m + 1))},
-        r₁.1 = r₂.1 → (f j.castSucc).steps r₁ = (f x).steps r₂ := by
+        r₁.val = r₂.val → (f j.castSucc).steps r₁ = (f x).steps r₂ := by
       intro x hx r₁ r₂ hrr; subst hx; cases Fin.ext hrr; rfl
     exact hcongr hieq.symm rfl
   · have him' : i = Fin.last m := Fin.ext (by simp; have := i.isLt; omega)
     have hhr : r < k (Fin.last m) * (m + 1) := by
-      have hr' : r < dec.1.1 i * (m + 1) := hr; rwa [hki, him'] at hr'
+      have hr' : r < dec.1.val i * (m + 1) := hr; rwa [hki, him'] at hr'
     have hTr : T + r < s := by
       have hT' : T = T_arch := hfirst; rw [hT', ← htot]; dsimp only [T_arch]; omega
     have hstep_dec : (dec.2 i).steps ⟨r, hr⟩ = p.steps ⟨T + r, hTr⟩ := by
@@ -935,9 +942,9 @@ private theorem heq_path_subtype {m h₁ h₂ s₁ s₂ : ℕ} (hs : s₁ = s₂
     HEq (⟨p₁, hp₁⟩ : { p : GenDyckPath m s₁ 0 0 // p.IsHeightBounded h₁ })
       (⟨p₂, hp₂⟩ : { p : GenDyckPath m s₂ 0 0 // p.IsHeightBounded h₂ }) := by
   subst hs hh
-  exact heq_of_eq (Subtype.ext (GenDyckPath.ext (funext fun r ↦ hp r.1 r.2)))
+  exact heq_of_eq (Subtype.ext (GenDyckPath.ext (funext fun r ↦ hp r.val r.isLt)))
 
-/-- First-return generating function recurrence (`\label{thm:gendyck-height-gf}`(a)). -/
+/-- First-return generating function recurrence ( (a)). -/
 theorem genDyckHeightSeries_recurrence {m h : ℕ} (hm : 1 ≤ m) (hh : m ≤ h) :
     genDyckHeightSeries m h =
       1 + PowerSeries.X *
@@ -955,28 +962,28 @@ theorem genDyckHeightSeries_recurrence {m h : ℕ} (hm : 1 ≤ m) (hh : m ≤ h)
         Σ k : { k : Fin (m + 1) → ℕ //
             k ∈ Finset.piAntidiag (Finset.univ : Finset (Fin (m + 1))) t },
           Π i : Fin (m + 1),
-            { p : GenDyckPath m (k.1 i * (m + 1)) 0 0 //
+            { p : GenDyckPath m (k.val i * (m + 1)) 0 0 //
               p.IsHeightBounded (heightCap m h i) } :=
-      { toFun x := ⟨(decomposeCore m t hm x.1).1,
-          fun i ↦ ⟨(decomposeCore m t hm x.1).2 i, isHeightBounded_decomposeCore hm x.2 i⟩⟩
-        invFun y := ⟨recomposeCore m t y.1.1 y.1.2 (fun i ↦ (y.2 i).1),
-          isHeightBounded_recomposeCore hh y.1.2 (fun i ↦ (y.2 i).2)⟩
-        left_inv x := Subtype.ext (recomposeCore_decomposeCore m t hm x.1)
+      { toFun x := ⟨(decomposeCore m t hm x.val).1,
+          fun i ↦ ⟨(decomposeCore m t hm x.val).2 i, isHeightBounded_decomposeCore hm x.property i⟩⟩
+        invFun y := ⟨recomposeCore m t y.1.val y.1.property (fun i ↦ (y.2 i).val),
+          isHeightBounded_recomposeCore hh y.1.property (fun i ↦ (y.2 i).property)⟩
+        left_inv x := Subtype.ext (recomposeCore_decomposeCore m t hm x.val)
         right_inv y := by
           rcases y with ⟨⟨k, hk⟩, f⟩
           dsimp only
-          have hcore := decomposeCore_recomposeCore m t hm k hk (fun i ↦ (f i).1)
-          have hfst : (decomposeCore m t hm (recomposeCore m t k hk (fun i ↦ (f i).1))).1 =
+          have hcore := decomposeCore_recomposeCore m t hm k hk (fun i ↦ (f i).val)
+          have hfst : (decomposeCore m t hm (recomposeCore m t k hk (fun i ↦ (f i).val))).1 =
               ⟨k, hk⟩ := congrArg Sigma.fst hcore
           refine Sigma.ext hfst (Function.hfunext rfl fun i i' hii' ↦ ?_)
           subst hii'
-          have hk1 : (decomposeCore m t hm (recomposeCore m t k hk (fun i ↦ (f i).1))).1.1 i *
+          have hk1 : (decomposeCore m t hm (recomposeCore m t k hk (fun i ↦ (f i).val))).1.val i *
               (m + 1) = k i * (m + 1) := by
             rw [congrFun (congrArg Subtype.val hfst) i]
           exact heq_path_subtype hk1 rfl fun r hr ↦
             steps_eq_of_sigma_eq (L := fun (z : { k : Fin (m + 1) → ℕ //
                 k ∈ Finset.piAntidiag (Finset.univ : Finset (Fin (m + 1))) t }) i ↦
-              z.1 i * (m + 1)) hcore i r hr (by rwa [← hk1]) }
+              z.val i * (m + 1)) hcore i r hr (by rwa [← hk1]) }
     have hcard := Fintype.card_congr e
     rw [Fintype.card_sigma] at hcard
     have hcard_lhs : Fintype.card { p : GenDyckPath m ((t + 1) * (m + 1)) 0 0 //
@@ -986,7 +993,7 @@ theorem genDyckHeightSeries_recurrence {m h : ℕ} (hm : 1 ≤ m) (hh : m ≤ h)
     have hcard_rhs : (∑ k : { k : Fin (m + 1) → ℕ //
           k ∈ Finset.piAntidiag (Finset.univ : Finset (Fin (m + 1))) t },
         Fintype.card (Π i : Fin (m + 1),
-          { p : GenDyckPath m (k.1 i * (m + 1)) 0 0 //
+          { p : GenDyckPath m (k.val i * (m + 1)) 0 0 //
             p.IsHeightBounded (heightCap m h i) })) =
         ∑ k ∈ Finset.piAntidiag (Finset.univ : Finset (Fin (m + 1))) t,
           ∏ i : Fin (m + 1),
@@ -994,10 +1001,10 @@ theorem genDyckHeightSeries_recurrence {m h : ℕ} (hm : 1 ≤ m) (hh : m ≤ h)
       have h1 : ∀ k : { k : Fin (m + 1) → ℕ //
             k ∈ Finset.piAntidiag (Finset.univ : Finset (Fin (m + 1))) t },
           Fintype.card (Π i : Fin (m + 1),
-            { p : GenDyckPath m (k.1 i * (m + 1)) 0 0 //
+            { p : GenDyckPath m (k.val i * (m + 1)) 0 0 //
               p.IsHeightBounded (heightCap m h i) }) =
             ∏ i : Fin (m + 1),
-              (genDyckFinset m (k.1 i * (m + 1)) 0 0 (some (heightCap m h i)) none).card := by
+              (genDyckFinset m (k.val i * (m + 1)) 0 0 (some (heightCap m h i)) none).card := by
         intro k; rw [Fintype.card_pi]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         rw [genDyckFinset_def, Fintype.card_subtype]; congr 1; ext p; simp
@@ -1008,8 +1015,8 @@ theorem genDyckHeightSeries_recurrence {m h : ℕ} (hm : 1 ≤ m) (hh : m ≤ h)
     rw [hcard_lhs, hcard_rhs] at hcard
     exact_mod_cast hcard
 
-/-- Rational polynomial ratio identity (`\label{thm:gendyck-height-gf}`(b)):
-`P_{m, h + 1}(X) * R_h(X) = P_{m, h}(X)` in `ℝ⟦X⟧` for all `m ≥ 1` and `h : ℕ`. -/
+/-- Rational polynomial ratio identity ( (b)):
+`P_{m, h + 1}(X) * R_h(X) = P_{m, h}(X)` in `ℝ⟦X⟧` for all `m ≥ 1` and `h: ℕ`. -/
 theorem genDyckCharPoly_mul_genDyckHeightSeries {m : ℕ} (hm : 1 ≤ m) (h : ℕ) :
     (genDyckCharPoly m (h + 1) : ℝ⟦X⟧) * genDyckHeightSeries m h =
       (genDyckCharPoly m h : ℝ⟦X⟧) := by

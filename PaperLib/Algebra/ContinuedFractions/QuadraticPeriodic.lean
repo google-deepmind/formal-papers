@@ -49,6 +49,11 @@ transfer-matrix and Binet asymptotics of `PaperLib.Algebra.ContinuedFractions.Pe
   `GenContFract.exists_cfDigit_le_of_isEventuallyPeriodicFrom`,
   `GenContFract.cfDenSeq_mul_distInt_sub_le`,
   `Real.IsQuadraticIrrational.exists_periodic_exp_rep`.
+
+## References
+
+* Ciprian Demeter, Ruixiang Zhang, *On the $N$-set occupancy problem*, arXiv:2403.10678 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

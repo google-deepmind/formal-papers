@@ -50,6 +50,11 @@ compositionality under weak pullback preservation, and coalgebra bisimulations
   `PaperLib.CategoryTheory.Endofunctor.Coalgebra.isBarrBisimulation_graph_iff`: Barr and
   Aczel--Mendler span bisimulations between `F`-coalgebras on `Type u`, their equivalence, and the
   graph characterization of coalgebra morphisms.
+
+## References
+
+* David I. Spivak, *Kleisli Database Instances*, arXiv:1209.1011 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 public section
@@ -104,27 +109,27 @@ variable {X : Type*} {Y : Type*} {Z : Type*}
 
 /-- First canonical span projection `R → X` sending `p : R` to `p.1.1`. -/
 @[expose]
-def proj₁ (R : SetRel X Y) (p : R) : X := p.1.1
+def proj₁ (R : SetRel X Y) (p : R) : X := p.val.1
 
 /-- Definitional characterization of the first canonical span projection
 `PaperLib.SetRel.proj₁`. -/
-lemma proj₁_def (R : SetRel X Y) : proj₁ R = fun p : R ↦ p.1.1 := rfl
+lemma proj₁_def (R : SetRel X Y) : proj₁ R = fun p : R ↦ p.val.1 := rfl
 
 /-- Evaluation of `PaperLib.SetRel.proj₁` on a pair `p : R`. -/
 @[simp, grind =]
-lemma proj₁_apply (R : SetRel X Y) (p : R) : proj₁ R p = p.1.1 := rfl
+lemma proj₁_apply (R : SetRel X Y) (p : R) : proj₁ R p = p.val.1 := rfl
 
 /-- Second canonical span projection `R → Y` sending `p : R` to `p.1.2`. -/
 @[expose]
-def proj₂ (R : SetRel X Y) (p : R) : Y := p.1.2
+def proj₂ (R : SetRel X Y) (p : R) : Y := p.val.2
 
 /-- Definitional characterization of the second canonical span projection
 `PaperLib.SetRel.proj₂`. -/
-lemma proj₂_def (R : SetRel X Y) : proj₂ R = fun p : R ↦ p.1.2 := rfl
+lemma proj₂_def (R : SetRel X Y) : proj₂ R = fun p : R ↦ p.val.2 := rfl
 
 /-- Evaluation of `PaperLib.SetRel.proj₂` on a pair `p : R`. -/
 @[simp, grind =]
-lemma proj₂_apply (R : SetRel X Y) (p : R) : proj₂ R p = p.1.2 := rfl
+lemma proj₂_apply (R : SetRel X Y) (p : R) : proj₂ R p = p.val.2 := rfl
 
 /-- Canonical span factorization
 `(PaperLib.Function.cograph (proj₁ R)).comp (Function.graph (proj₂ R)) = R` of any binary relation
@@ -667,7 +672,7 @@ theorem exists_not_preservesWeakPullbacks : ∃ F : Type u ⥤ Type u, ¬ Preser
   obtain ⟨w, hw₁, hw₂⟩ := hElem f g a b hfg
   have hproj : (Limits.Types.pullbackCone (↾f) (↾g)).fst =
       (Limits.Types.pullbackCone (↾f) (↾g)).snd :=
-    TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun p ↦ Bool.noConfusion (ULift.up.inj p.2)
+    TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun p ↦ Bool.noConfusion (ULift.up.inj p.property)
   have hab : a = b := hw₁.symm.trans ((congrArg (fun k ↦ F.map k w) hproj).trans hw₂)
   have ha : ({ULift.up true} : Set (ULift.{u} Bool)) ∈ a :=
     ⟨rfl, fun h ↦ Bool.noConfusion (ULift.up.inj h)⟩
@@ -721,7 +726,7 @@ theorem barrLifting_mono {R S : SetRel X Y} (h : R ≤ S) :
   rintro ⟨a, b⟩ hab
   rw [mem_barrLifting] at hab ⊢
   obtain ⟨w, rfl, rfl⟩ := hab
-  let incl : R → S := fun p ↦ ⟨p.1, h p.2⟩
+  let incl : R → S := fun p ↦ ⟨p.val, h p.property⟩
   refine ⟨F.map (↾incl) w, ?_, ?_⟩
   · rw [← map_ofHom_comp_apply]; rfl
   · rw [← map_ofHom_comp_apply]; rfl
@@ -735,7 +740,7 @@ theorem barrLifting_inv (R : SetRel X Y) : barrLifting F R.inv = (barrLifting F 
     rw [_root_.SetRel.mem_inv, mem_barrLifting] at hab
     rw [mem_barrLifting]
     obtain ⟨w, rfl, rfl⟩ := hab
-    let sw : T → T.inv := fun p ↦ ⟨p.1.swap, p.2⟩
+    let sw : T → T.inv := fun p ↦ ⟨p.val.swap, p.property⟩
     refine ⟨F.map (↾sw) w, ?_, ?_⟩
     · rw [← map_ofHom_comp_apply]; rfl
     · rw [← map_ofHom_comp_apply]; rfl
@@ -795,14 +800,14 @@ theorem barrLifting_comp_le (R : SetRel X Y) (S : SetRel Y Z) :
   classical
   let s : ↥(R.comp S) →
       Limits.Types.PullbackObj (↾PaperLib.SetRel.proj₂ R) (↾PaperLib.SetRel.proj₁ S) := fun p ↦
-    ⟨(⟨(p.1.1, Classical.choose p.2), (Classical.choose_spec p.2).1⟩,
-      ⟨(Classical.choose p.2, p.1.2), (Classical.choose_spec p.2).2⟩), rfl⟩
+    ⟨(⟨(p.val.1, Classical.choose p.property), (Classical.choose_spec p.property).1⟩,
+      ⟨(Classical.choose p.property, p.val.2), (Classical.choose_spec p.property).2⟩), rfl⟩
   let fst :
       Limits.Types.PullbackObj (↾PaperLib.SetRel.proj₂ R) (↾PaperLib.SetRel.proj₁ S) → R :=
-    fun q ↦ q.1.1
+    fun q ↦ q.val.1
   let snd :
       Limits.Types.PullbackObj (↾PaperLib.SetRel.proj₂ R) (↾PaperLib.SetRel.proj₁ S) → S :=
-    fun q ↦ q.1.2
+    fun q ↦ q.val.2
   refine ⟨F.map (↾(PaperLib.SetRel.proj₂ R ∘ fst ∘ s)) w, ?_, ?_⟩
   · rw [mem_barrLifting]
     refine ⟨F.map (↾(fst ∘ s)) w, ?_, ?_⟩
@@ -835,15 +840,15 @@ theorem barrLifting_comp (F : Type u ⥤ Type u) [PreservesWeakPullbacks F] {X Y
   let toComp :
       Limits.Types.PullbackObj (↾PaperLib.SetRel.proj₂ R) (↾PaperLib.SetRel.proj₁ S) →
         ↥(R.comp S) := fun p ↦
-    ⟨(p.1.1.1.1, p.1.2.1.2), ⟨p.1.1.1.2, p.1.1.2, by
-      have hp : p.1.1.1.2 = p.1.2.1.1 := p.2
-      exact hp.symm ▸ p.1.2.2⟩⟩
+    ⟨(p.val.1.val.1, p.val.2.val.2), ⟨p.val.1.val.2, p.val.1.property, by
+      have hp : p.val.1.val.2 = p.val.2.val.1 := p.property
+      exact hp.symm ▸ p.val.2.property⟩⟩
   let fst :
       Limits.Types.PullbackObj (↾PaperLib.SetRel.proj₂ R) (↾PaperLib.SetRel.proj₁ S) → R :=
-    fun p ↦ p.1.1
+    fun p ↦ p.val.1
   let snd :
       Limits.Types.PullbackObj (↾PaperLib.SetRel.proj₂ R) (↾PaperLib.SetRel.proj₁ S) → S :=
-    fun p ↦ p.1.2
+    fun p ↦ p.val.2
   refine ⟨F.map (↾toComp) w, ?_, ?_⟩
   · rw [← map_ofHom_comp_apply,
       show PaperLib.SetRel.proj₁ (R.comp S) ∘ toComp = PaperLib.SetRel.proj₁ R ∘ fst from rfl,
@@ -922,9 +927,9 @@ theorem isSpanBisimulation_iff_isBarrBisimulation
     classical
     have hw : ∀ p : R,
         ∃ w : F.obj R,
-          F.map (↾PaperLib.SetRel.proj₁ R) w = α.str p.1.1 ∧
-            F.map (↾PaperLib.SetRel.proj₂ R) w = β.str p.1.2 :=
-      fun p ↦ PaperLib.CategoryTheory.Functor.mem_barrLifting.mp (h p.2)
+          F.map (↾PaperLib.SetRel.proj₁ R) w = α.str p.val.1 ∧
+            F.map (↾PaperLib.SetRel.proj₂ R) w = β.str p.val.2 :=
+      fun p ↦ PaperLib.CategoryTheory.Functor.mem_barrLifting.mp (h p.property)
     refine ⟨↾fun p ↦ Classical.choose (hw p), ?_, ?_⟩
     · exact TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun p ↦ (Classical.choose_spec (hw p)).1
     · exact TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun p ↦ (Classical.choose_spec (hw p)).2
@@ -963,10 +968,10 @@ theorem not_isBarrBisimulation_swap_constFalse :
       {(ULift.up false, ULift.up true), (ULift.up true, ULift.up false)} := by
   intro h
   obtain ⟨w, hw₁, hw₂⟩ := h (Or.inl rfl)
-  rcases w.2 with h₀ | h₁
-  · have htrue : w.1.2 = ULift.up true := (Prod.mk.inj h₀).2
+  rcases w.property with h₀ | h₁
+  · have htrue : w.val.2 = ULift.up true := (Prod.mk.inj h₀).2
     exact Bool.noConfusion (ULift.up.inj (htrue.symm.trans hw₂))
-  · have htrue : w.1.1 = ULift.up true := (Prod.mk.inj (Set.mem_singleton_iff.mp h₁)).1
+  · have htrue : w.val.1 = ULift.up true := (Prod.mk.inj (Set.mem_singleton_iff.mp h₁)).1
     exact Bool.noConfusion (ULift.up.inj (htrue.symm.trans hw₁))
 
 /-- Positive non-vacuity witness for `IsBarrBisimulation` on `ULift.{u} Bool` coalgebras of

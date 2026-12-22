@@ -63,6 +63,11 @@ $\zeta(s)^z = \exp(z\,\mathcal{L}_\zeta(s))$ of the Riemann zeta function on $\m
   `ArithmeticFunction.LSeries_divisorPow_eulerProduct_tprod`,
   `ArithmeticFunction.LSeries_divisorPow_eq_riemannZetaPow`,
   `ArithmeticFunction.re_LSeries_divisorPow_ofReal`
+
+## References
+
+* Lawrence C. Washington, *Sums of Powers of Primes II*, arXiv:2209.12845 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,12 +195,12 @@ theorem isMultiplicative_divisorPow (z : R) : IsMultiplicative (divisorPow z) :=
     have hpn : p ∉ n.primeFactors := Finset.disjoint_left.mp hmn.disjoint_primeFactors hp
     have h0 : n.factorization p = 0 :=
       Finsupp.notMem_support_iff.mp (by rwa [Nat.support_factorization])
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, h0, add_zero]
+    rw [Nat.factorization_mul hm hn, add_apply, h0, add_zero]
   · refine Finset.prod_congr rfl fun p hp ↦ ?_
     have hpm : p ∉ m.primeFactors := Finset.disjoint_right.mp hmn.disjoint_primeFactors hp
     have h0 : m.factorization p = 0 :=
       Finsupp.notMem_support_iff.mp (by rwa [Nat.support_factorization])
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, h0, zero_add]
+    rw [Nat.factorization_mul hm hn, add_apply, h0, zero_add]
 
 /-- Multiplicativity of `divisorPow z` on coprime natural numbers. -/
 theorem divisorPow_mul_of_coprime (z : R) {m n : ℕ} (hmn : m.Coprime n) :
@@ -752,8 +757,7 @@ theorem LSeries_divisorPow_eulerProduct_hasProd (z : ℂ) {s : ℂ} (hs : 1 < s.
     · simp [f]
     simp only [f, LSeries.term_of_ne_zero (mul_ne_zero hm hn), LSeries.term_of_ne_zero hm,
       LSeries.term_of_ne_zero hn, divisorPow_mul_of_coprime z hmn, Nat.cast_mul]
-    rw [← Complex.ofReal_natCast m, ← Complex.ofReal_natCast n,
-      Complex.mul_cpow_ofReal_nonneg m.cast_nonneg n.cast_nonneg s, div_mul_div_comm]
+    rw [Complex.natCast_mul_cpow, div_mul_div_comm]
   have hprod :=
     EulerProduct.eulerProduct_hasProd hf₁ hmul (LSeriesSummable_divisorPow z hs).norm hf₀
   suffices hfun :

@@ -59,6 +59,12 @@ operators on `L²(𝕋, ℂᵏ)`, together with canonical Hilbert-space sequence
   `Toeplitz.isFredholm_conj_linearIsometryEquiv`, `Toeplitz.index_conj_linearIsometryEquiv`,
   `Toeplitz.spectrum_conj_linearIsometryEquiv`,
   `Toeplitz.essentialSpectrum_conj_linearIsometryEquiv`.
+
+## References
+
+* Habib Ammari, Silvio Barandun, Yannick De Bruijn, Ping Liu, Clemens Thalhammer, *Spectra and
+  pseudo-spectra of tridiagonal $k$-Toeplitz matrices and the topological origin of the
+  non-Hermitian skin effect*, arXiv:2401.12626 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +213,7 @@ private lemma lp_coeFn_sum {α E ι : Type*} [MeasurableSpace α] {μ : Measure 
       (Filter.eventually_all.mpr hall).mono fun t ht ↦ Finset.sum_congr rfl fun r _ ↦ ht r
   refine (coeFn_continuousMatrixToLinf_apply (f * g) i j).trans ?_
   exact (EventuallyEq.of_eq <| funext fun t ↦ by
-    simp [ContinuousMap.mul_apply, Matrix.mul_apply]).trans hsum.symm
+    simp [Matrix.mul_apply]).trans hsum.symm
 
 /-- Entrywise `L^∞` conversion commutes with pointwise conjugate transposition. -/
 theorem continuousMatrixToLinf_conjTranspose {k : ℕ}
@@ -1086,7 +1092,7 @@ private lemma tendsto_toLp_smul_circleWavePacket (t₀ : UnitAddCircle)
   have hind_ae : ⇑(circleIndTop t₀ n) =ᵐ[μ] (circleAnnulus t₀ n).indicator fun _ ↦ (1 : ℂ) :=
     indicatorConstLp_coeFn
   have hbound : ‖G * circleIndTop t₀ n‖ ≤ ε / 2 := by
-    refine Lp.norm_top_le_of_ae_bound (half_pos hε).le ?_
+    refine Lp.norm_le_of_ae_bound_top (half_pos hε).le ?_
     filter_upwards [Lp.coeFn_mul G (circleIndTop t₀ n),
       ContinuousMap.coeFn_toLp (μ := μ) (𝕜 := ℂ) (p := ∞) g, hind_ae] with x hmul hg_ae hind
     rw [hmul, Pi.mul_apply, hg_ae, hind]
@@ -1292,7 +1298,7 @@ private lemma repr_piLpHilbertBasis_repr_symm {H ι κ : Type*} [NormedAddCommGr
   simpa using (piLpHilbertBasis_repr_apply b e ((piLpHilbertBasis b e).repr.symm x) (e (r, i))).symm
 
 private def finProdNatEquiv {k : ℕ} (hk : 0 < k) : Fin k × ℕ ≃ ℕ where
-  toFun p := p.2 * k + p.1.1
+  toFun p := p.2 * k + p.1.val
   invFun n := (⟨n % k, Nat.mod_lt n hk⟩, n / k)
   left_inv := fun ⟨⟨r, hr⟩, m⟩ ↦ by
     have hmod : (m * k + r) % k = r := by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
@@ -1302,7 +1308,7 @@ private def finProdNatEquiv {k : ℕ} (hk : 0 < k) : Fin k × ℕ ≃ ℕ where
   right_inv n := by simpa [mul_comm] using Nat.div_add_mod n k
 
 private def finProdIntEquiv {k : ℕ} (hk : 0 < k) : Fin k × ℤ ≃ ℤ where
-  toFun p := p.2 * (k : ℤ) + (p.1.1 : ℤ)
+  toFun p := p.2 * (k : ℤ) + (p.1.val : ℤ)
   invFun n :=
     (⟨(n.emod (k : ℤ)).toNat, by
         have hkZ : (0 : ℤ) < (k : ℤ) := Nat.cast_pos.mpr hk
@@ -1339,18 +1345,18 @@ def hardyVecEquivLp {k : ℕ} (hk : 0 < k) :
 
 @[simp] theorem hardyVecEquivLp_symm_apply {k : ℕ} (hk : 0 < k)
     (x : lp (fun _ : ℕ ↦ ℂ) 2) (r : Fin k) (m : ℕ) :
-    TauCeti.hardyBasis.repr ((hardyVecEquivLp hk).symm x r) m = x (m * k + r.1) :=
+    TauCeti.hardyBasis.repr ((hardyVecEquivLp hk).symm x r) m = x (m * k + r.val) :=
   repr_piLpHilbertBasis_repr_symm TauCeti.hardyBasis (finProdNatEquiv hk) x r m
 
 /-- Interleaving unitary equivalence `L²(𝕋, ℂᵏ) ≃ₗᵢ[ℂ] ℓ²(ℤ, ℂ)` for `0 < k`, sending `g` to the
 bilateral sequence `n ↦ (g_{n mod k})^(n / k)` in the circle Fourier basis. -/
 def circleL2VecEquivLp {k : ℕ} (hk : 0 < k) :
     CircleL2VecSpace k ≃ₗᵢ[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
-  (piLpHilbertBasis (fourierBasis (T := 1)) (finProdIntEquiv hk)).repr
+  (piLpHilbertBasis (AddCircle.fourierBasis (T := 1)) (finProdIntEquiv hk)).repr
 
 @[simp] theorem circleL2VecEquivLp_apply {k : ℕ} (hk : 0 < k) (g : CircleL2VecSpace k) (n : ℤ) :
     circleL2VecEquivLp hk g n =
-      (fourierBasis (T := 1)).repr
+      (AddCircle.fourierBasis (T := 1)).repr
         (g ⟨(n.emod (k : ℤ)).toNat, by
             have hkZ : (0 : ℤ) < (k : ℤ) := Nat.cast_pos.mpr hk
             have := Int.emod_nonneg n hkZ.ne'
@@ -1358,13 +1364,13 @@ def circleL2VecEquivLp {k : ℕ} (hk : 0 < k) :
             change (n % (k : ℤ)).toNat < k
             omega⟩)
         (n.ediv (k : ℤ)) :=
-  piLpHilbertBasis_repr_apply (fourierBasis (T := 1)) (finProdIntEquiv hk) g n
+  piLpHilbertBasis_repr_apply (AddCircle.fourierBasis (T := 1)) (finProdIntEquiv hk) g n
 
 @[simp] theorem circleL2VecEquivLp_symm_apply {k : ℕ} (hk : 0 < k)
     (x : lp (fun _ : ℤ ↦ ℂ) 2) (r : Fin k) (m : ℤ) :
-    (fourierBasis (T := 1)).repr ((circleL2VecEquivLp hk).symm x r) m =
-      x (m * (k : ℤ) + (r.1 : ℤ)) :=
-  repr_piLpHilbertBasis_repr_symm (fourierBasis (T := 1)) (finProdIntEquiv hk) x r m
+    (AddCircle.fourierBasis (T := 1)).repr ((circleL2VecEquivLp hk).symm x r) m =
+      x (m * (k : ℤ) + (r.val : ℤ)) :=
+  repr_piLpHilbertBasis_repr_symm (AddCircle.fourierBasis (T := 1)) (finProdIntEquiv hk) x r m
 
 /-! ### 6. Unitary Conjugation Invariance of Fredholmness, Index, and Spectra -/
 

@@ -21,7 +21,7 @@ constraints in both primal blocks), extending `PaperLib.Optimization.ADMM.Pointw
   `ADMM.ext_admm_residual_tendsto_zero`, `ADMM.ext_admm_objective_tendsto`,
   `ADMM.isAdmmSaddlePoint_of_ext_lam_subseq`, `ADMM.exists_isAdmmSaddlePoint_tendsto_ext_lam`,
   and `ADMM.ext_admm_pointwise_convergence`.
-- **Concrete two-block constrained witness**: `ADMM.box_ext_admm_pointwise_witness` on
+- **Concrete two-block constrained trajectory**: an unnamed `example` on
   `EuclideanSpace ℝ (Fin 2)` with proper `EReal` domains on both `f` and `g`.
 
 ## Main declarations
@@ -32,7 +32,12 @@ constraints in both primal blocks), extending `PaperLib.Optimization.ADMM.Pointw
 - `ADMM.ext_admm_residual_tendsto_zero`, `ADMM.ext_admm_objective_tendsto`.
 - `ADMM.isAdmmSaddlePoint_of_ext_lam_subseq`, `ADMM.exists_isAdmmSaddlePoint_tendsto_ext_lam`,
   `ADMM.ext_admm_pointwise_convergence`.
-- `ADMM.box_ext_admm_pointwise_witness`.
+
+## References
+
+* Lei Xie, Hengtao He, Jun Tong, Fan Liu, Shenghui Song, *Sensing Mutual Information for
+  Communication Signal with Deterministic Pilots and Random Data Payloads*, arXiv:2601.11149
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped InnerProductSpace
@@ -103,7 +108,8 @@ private lemma ext_lagrangian_gap_nonneg_of_saddle {f : H₁ → EReal} {g : H₂
   have hle := (isAdmmSaddlePoint_iff.mp hsad).2 xBar zBar
   rw [admmLagrangian_of_feasible _ _ hpf.2.2.2.2, admmLagrangian_def,
     ← EReal.coe_toReal hpf.2.1 hpf.1, ← EReal.coe_toReal hpf.2.2.2.1 hpf.2.2.1,
-    ← EReal.coe_toReal hxBar_top (hf_bot xBar), ← EReal.coe_toReal hzBar_top (hg_bot zBar)] at hle
+    ← EReal.coe_toReal hxBar_top (hf_bot xBar),
+    ← EReal.coe_toReal hzBar_top (hg_bot zBar)] at hle
   simp only [← EReal.coe_add, EReal.coe_le_coe_iff] at hle
   linarith
 
@@ -125,7 +131,8 @@ private lemma admmLyapunovEnergy_ext_raw_succ_le {f : H₁ → EReal} {g : H₂ 
   have hpf := hsad.primal_feasible hf_bot hg_bot ⟨x₀, z₀, hx₀, hz₀⟩
   have hx_top : f (x (m + 1)) ≠ ⊤ := htraj.x_ne_top hpf.2.1 m
   have hz_top : g (z (m + 1)) ≠ ⊤ := htraj.z_ne_top hpf.2.2.2.1 m
-  have hnonneg := ext_lagrangian_gap_nonneg_of_saddle hf_bot hg_bot ⟨x₀, hx₀⟩ ⟨z₀, hz₀⟩
+  have hnonneg :=
+    ext_lagrangian_gap_nonneg_of_saddle hf_bot hg_bot ⟨x₀, hx₀⟩ ⟨z₀, hz₀⟩
     hsad hx_top hz_top
   have hvar := ext_admm_step_variational_le hρ hf_conv hf_bot hg_conv hg_bot htraj
     hpf.2.2.2.2 hpf.2.1 hpf.2.2.2.1 μ m
@@ -158,8 +165,8 @@ theorem admmLyapunovEnergy_ext_step_zero_le {f : H₁ → EReal} {g : H₂ → E
   have hnonneg : 0 ≤ ρ * ‖A (x 1) + B (z 0) - c‖ ^ 2 := by positivity
   linarith
 
-/-- **One-step Lyapunov descent with squared primal residual and step difference for
-extended-real ADMM**: `V_{k+2}(μ) + ρ‖r_{k+2}‖² + ρ‖B(z_{k+2} - z_{k+1})‖² ≤ V_{k+1}(μ)`. -/
+/-- **One-step Lyapunov descent with squared primal residual and step difference for extended-real
+ADMM**: `V_{k+2}(μ) + ρ‖r_{k+2}‖² + ρ‖B(z_{k+2} - z_{k+1})‖² ≤ V_{k+1}(μ)`. -/
 theorem admmLyapunovEnergy_ext_step_le {f : H₁ → EReal} {g : H₂ → EReal}
     {A : H₁ →L[ℝ] H₃} {B : H₂ →L[ℝ] H₃} {c : H₃} {ρ : ℝ} (hρ : 0 < ρ)
     (hf_conv : Convex ℝ {p : H₁ × ℝ | f p.1 ≤ (p.2 : EReal)})
@@ -220,7 +227,8 @@ theorem admmLyapunovEnergy_ext_tendsto {f : H₁ → EReal} {g : H₂ → EReal}
   have hanti := admmLyapunovEnergy_ext_antitone hρ hf_conv hf_bot hf_dom
     hg_conv hg_bot hg_dom htraj hsad
   have hbdd : BddBelow (Set.range fun k ↦ admmLyapunovEnergy B ρ zStar μ (z k) (lam k)) :=
-    ⟨0, Set.forall_mem_range.mpr fun k ↦ admmLyapunovEnergy_nonneg hρ.le B zStar μ (z k) (lam k)⟩
+    ⟨0, Set.forall_mem_range.mpr fun k ↦
+      admmLyapunovEnergy_nonneg hρ.le B zStar μ (z k) (lam k)⟩
   exact ⟨_, tendsto_atTop_ciInf hanti hbdd⟩
 
 /-- **Pointwise residual convergence and Lyapunov stability of extended-real ADMM** (without
@@ -318,12 +326,14 @@ theorem ext_admm_objective_tendsto {f : H₁ → EReal} {g : H₂ → EReal}
   set r : ℕ → H₃ := fun k ↦ A (x k) + B (z k) - c
   set d : ℕ → H₃ := fun k ↦ B (z (k + 1) - z k)
   set pStar : ℝ := (f xStar).toReal + (g zStar).toReal
-  have hlyap_bdd : ∀ k : ℕ, ‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ M₀ := fun k ↦
+  have hlyap_bdd :
+      ∀ k : ℕ, ‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ M₀ := fun k ↦
     (norm_add_mul_norm_le_sqrt_admmLyapunovEnergy hρ B zStar lamStar (z k) (lam k)).trans
       (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hunif k)) (by positivity))
   have hgap_lower : ∀ k : ℕ, -⟪lamStar, r (k + 1)⟫_ℝ ≤
       ((f (x (k + 1))).toReal + (g (z (k + 1))).toReal) - pStar := fun k ↦ by
-    have hnn := ext_lagrangian_gap_nonneg_of_saddle hf_bot hg_bot ⟨x₀, hx₀⟩ ⟨z₀, hz₀⟩ hsad
+    have hnn :=
+      ext_lagrangian_gap_nonneg_of_saddle hf_bot hg_bot ⟨x₀, hx₀⟩ ⟨z₀, hz₀⟩ hsad
       (hx_ne_top k) (hz_ne_top k)
     dsimp only [r, pStar]; linarith
   have hgap_upper : ∀ k : ℕ, ((f (x (k + 1))).toReal + (g (z (k + 1))).toReal) - pStar ≤
@@ -362,10 +372,13 @@ theorem ext_admm_objective_tendsto {f : H₁ → EReal} {g : H₂ → EReal}
     have hBz_norm : ρ * ‖B (z (k + 1) - zStar)‖ ≤ M₀ := by
       have : 0 ≤ ‖lam (k + 1) - lamStar‖ := norm_nonneg _
       linarith [hlyap_bdd (k + 1)]
-    have hterm1 : ⟪lam (k + 1), -r (k + 1)⟫_ℝ ≤ (‖lamStar‖ + M₀) * ‖r (k + 1)‖ := by
-      calc ⟪lam (k + 1), -r (k + 1)⟫_ℝ ≤ ‖lam (k + 1)‖ * ‖-r (k + 1)‖ := real_inner_le_norm _ _
+    have hterm1 :
+        ⟪lam (k + 1), -r (k + 1)⟫_ℝ ≤ (‖lamStar‖ + M₀) * ‖r (k + 1)‖ := by
+      calc ⟪lam (k + 1), -r (k + 1)⟫_ℝ
+          ≤ ‖lam (k + 1)‖ * ‖-r (k + 1)‖ := real_inner_le_norm _ _
         _ = ‖lam (k + 1)‖ * ‖r (k + 1)‖ := by rw [norm_neg]
-        _ ≤ (‖lamStar‖ + M₀) * ‖r (k + 1)‖ := mul_le_mul_of_nonneg_right hlam_norm (norm_nonneg _)
+        _ ≤ (‖lamStar‖ + M₀) * ‖r (k + 1)‖ :=
+            mul_le_mul_of_nonneg_right hlam_norm (norm_nonneg _)
     have hterm2 : ρ * ⟪d k, r (k + 1)⟫_ℝ ≤ ρ * ‖d k‖ * ‖r (k + 1)‖ := by
       nlinarith [hρ.le, real_inner_le_norm (d k) (r (k + 1))]
     have hterm3 : -ρ * ⟪d k, B (z (k + 1) - zStar)⟫_ℝ ≤ M₀ * ‖d k‖ := by
@@ -380,7 +393,8 @@ theorem ext_admm_objective_tendsto {f : H₁ → EReal} {g : H₂ → EReal}
     tendsto_zero_iff_norm_tendsto_zero.mp hr_succ
   have hd_norm : Filter.Tendsto (fun k ↦ ‖d k‖) Filter.atTop (nhds 0) :=
     tendsto_zero_iff_norm_tendsto_zero.mp hd_zero
-  have hlower_zero : Filter.Tendsto (fun k ↦ -⟪lamStar, r (k + 1)⟫_ℝ) Filter.atTop (nhds 0) := by
+  have hlower_zero :
+      Filter.Tendsto (fun k ↦ -⟪lamStar, r (k + 1)⟫_ℝ) Filter.atTop (nhds 0) := by
     simpa using ((tendsto_const_nhds (x := lamStar)).inner (𝕜 := ℝ) hr_succ).neg
   have hupper_zero : Filter.Tendsto
       (fun k ↦ (‖lamStar‖ + M₀ + ρ * ‖d k‖) * ‖r (k + 1)‖ + M₀ * ‖d k‖)
@@ -398,8 +412,8 @@ theorem ext_admm_objective_tendsto {f : H₁ → EReal} {g : H₂ → EReal}
   exact ⟨hx_ne_top, hz_ne_top, hobj_succ, (Filter.tendsto_add_atTop_iff_nat 1).mp hobj_succ⟩
 
 /-- **Dual cluster-point saddle optimality for extended-real ADMM** (without finite-dimensionality
-on `H₃`): if `lam ∘ φ → μ` for strictly increasing `φ`, then `(xStar, zStar, μ)` is a saddle
-point. -/
+on `H₃`): if `lam ∘ φ → μ` for strictly increasing `φ`, then `(xStar, zStar, μ)` is a
+saddle point. -/
 theorem isAdmmSaddlePoint_of_ext_lam_subseq {f : H₁ → EReal} {g : H₂ → EReal}
     {A : H₁ →L[ℝ] H₃} {B : H₂ →L[ℝ] H₃} {c : H₃} {ρ : ℝ} (hρ : 0 < ρ)
     (hf_conv : Convex ℝ {p : H₁ × ℝ | f p.1 ≤ (p.2 : EReal)})
@@ -473,7 +487,8 @@ theorem isAdmmSaddlePoint_of_ext_lam_subseq {f : H₁ → EReal} {g : H₂ → E
           rw [inner_sub_left, real_inner_smul_left]
           have hleft : ⟪lam (k + 1), A (x' - x (k + 1))⟫_ℝ -
               ρ * ⟪d k, A (x' - x (k + 1))⟫_ℝ + ⟪lam (k + 1), B (z' - z (k + 1))⟫_ℝ =
-              (⟪lam (k + 1), A (x' - x (k + 1))⟫_ℝ + ⟪lam (k + 1), B (z' - z (k + 1))⟫_ℝ) -
+              (⟪lam (k + 1), A (x' - x (k + 1))⟫_ℝ +
+                  ⟪lam (k + 1), B (z' - z (k + 1))⟫_ℝ) -
                 ρ * ⟪d k, A (x' - x (k + 1))⟫_ℝ := by ring
           rw [hleft, hadd_dir, hAx_split, inner_add_right]; ring
         linarith
@@ -490,7 +505,8 @@ theorem isAdmmSaddlePoint_of_ext_lam_subseq {f : H₁ → EReal} {g : H₂ → E
         hlam_succ_lim.inner (𝕜 := ℝ) (by
           simpa using (tendsto_const_nhds (x := A x' + B z' - c)).sub (hr_succ.comp hφ_top))
       have hterm2_lim : Filter.Tendsto
-          (fun j ↦ ρ * ⟪d (φ j), A (x' - xStar) - r (φ j + 1)⟫_ℝ) Filter.atTop (nhds 0) := by
+          (fun j ↦ ρ * ⟪d (φ j), A (x' - xStar) - r (φ j + 1)⟫_ℝ)
+          Filter.atTop (nhds 0) := by
         have hA := (by simpa using tendsto_const_nhds.sub (hr_succ.comp hφ_top) :
           Filter.Tendsto (fun j ↦ A (x' - xStar) - r (φ j + 1))
             Filter.atTop (nhds (A (x' - xStar))))
@@ -569,7 +585,8 @@ theorem exists_isAdmmSaddlePoint_tendsto_ext_lam {f : H₁ → EReal} {g : H₂ 
       have h1 : (1 / ρ) * ‖lam k - lamStar‖ ^ 2 ≤ V₀ := by linarith
       have h2 := mul_le_mul_of_nonneg_left h1 hρ.le
       rwa [← mul_assoc, mul_one_div_cancel hρ.ne', one_mul] at h2
-    calc ‖lam k - lamStar‖ = √(‖lam k - lamStar‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
+    calc ‖lam k - lamStar‖
+        = √(‖lam k - lamStar‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
       _ ≤ R := Real.sqrt_le_sqrt hlam_sq
   have hcompact : IsCompact (Metric.closedBall lamStar R) := isCompact_closedBall lamStar R
   obtain ⟨lamLimit, _, φ₀, hφ₀, hlim₀⟩ := hcompact.tendsto_subseq hmem_ball
@@ -585,23 +602,29 @@ theorem exists_isAdmmSaddlePoint_tendsto_ext_lam {f : H₁ → EReal} {g : H₂ 
     have hdiff_id : ∀ k : ℕ,
         admmLyapunovEnergy B ρ zStar μ (z k) (lam k) -
           admmLyapunovEnergy B ρ zStar lamLimit (z k) (lam k) =
-        (1 / ρ) * (2 * ⟪lam k, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2) := fun k ↦ by
+        (1 / ρ) *
+          (2 * ⟪lam k, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2) := fun k ↦ by
       rw [admmLyapunovEnergy_def, admmLyapunovEnergy_def]
       calc (1 / ρ) * ‖lam k - μ‖ ^ 2 + ρ * ‖B (z k - zStar)‖ ^ 2 -
             ((1 / ρ) * ‖lam k - lamLimit‖ ^ 2 + ρ * ‖B (z k - zStar)‖ ^ 2)
           = (1 / ρ) * (‖lam k - μ‖ ^ 2 - ‖lam k - lamLimit‖ ^ 2) := by ring
         _ = _ := by rw [ext_norm_sub_sq_sub]
     have hdiff_lim : Filter.Tendsto
-        (fun k ↦ (1 / ρ) * (2 * ⟪lam k, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
+        (fun k ↦
+          (1 / ρ) * (2 * ⟪lam k, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
         Filter.atTop (nhds (L₁ - L₂)) := by
       simpa only [hdiff_id] using hL₁.sub hL₂
     have heval_μ : Filter.Tendsto
-        (fun j ↦ (1 / ρ) * (2 * ⟪lam (φ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
+        (fun j ↦
+          (1 / ρ) * (2 * ⟪lam (φ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
         Filter.atTop (nhds (-(1 / ρ) * ‖μ - lamLimit‖ ^ 2)) := by
       have hcont : Filter.Tendsto
-          (fun j ↦ (1 / ρ) * (2 * ⟪lam (φ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
+          (fun j ↦
+            (1 / ρ) *
+              (2 * ⟪lam (φ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
           Filter.atTop
-          (nhds ((1 / ρ) * (2 * ⟪μ, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))) :=
+          (nhds ((1 / ρ) *
+            (2 * ⟪μ, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))) :=
         tendsto_const_nhds.mul (((tendsto_const_nhds.mul
           (hlim.inner (tendsto_const_nhds (x := lamLimit - μ)))).add
           tendsto_const_nhds).sub tendsto_const_nhds)
@@ -609,12 +632,16 @@ theorem exists_isAdmmSaddlePoint_tendsto_ext_lam {f : H₁ → EReal} {g : H₂ 
       have hid := ext_norm_sub_sq_sub μ μ lamLimit
       rw [sub_self, norm_zero, zero_pow two_ne_zero, zero_sub] at hid; rw [← hid]; ring
     have heval_lim : Filter.Tendsto
-        (fun j ↦ (1 / ρ) * (2 * ⟪lam (φ₀ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
+        (fun j ↦ (1 / ρ) *
+          (2 * ⟪lam (φ₀ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
         Filter.atTop (nhds ((1 / ρ) * ‖μ - lamLimit‖ ^ 2)) := by
       have hcont : Filter.Tendsto
-          (fun j ↦ (1 / ρ) * (2 * ⟪lam (φ₀ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
+          (fun j ↦
+            (1 / ρ) *
+              (2 * ⟪lam (φ₀ j), lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))
           Filter.atTop
-          (nhds ((1 / ρ) * (2 * ⟪lamLimit, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))) :=
+          (nhds ((1 / ρ) *
+            (2 * ⟪lamLimit, lamLimit - μ⟫_ℝ + ‖μ‖ ^ 2 - ‖lamLimit‖ ^ 2))) :=
         tendsto_const_nhds.mul (((tendsto_const_nhds.mul
           (hlim₀.inner (tendsto_const_nhds (x := lamLimit - μ)))).add
           tendsto_const_nhds).sub tendsto_const_nhds)
@@ -761,12 +788,9 @@ private lemma box_ext_step_z_min (x lam : EuclideanSpace ℝ (Fin 2)) :
   · dsimp only [g]; rw [VariationalAnalysis.charIndicator_of_notMem hw, EReal.top_add_coe]
     exact le_top
 
-/-- **Concrete extended-real constrained two-block ADMM pointwise convergence witness** on
-`EuclideanSpace ℝ (Fin 2)` with proper `EReal` domains on both `f` (half-space `u 0 ≤ 1`) and `g`
-(half-space `1 ≤ w 0`): `x k - z k → 0`, `z (k + 1) - z k → 0`, both iterates remain strictly
-inside the effective domains `S₁` and `S₂`, `(f (x k)).toReal + (g (z k)).toReal → 1`, and
-`lam k → (-2 : ℝ) • e₀`. -/
-theorem box_ext_admm_pointwise_witness :
+/- Concrete extended-real constrained two-block ADMM pointwise convergence trajectory on
+`EuclideanSpace ℝ (Fin 2)` with domains `u 0 ≤ 1` (`f`) and `1 ≤ w 0` (`g`). -/
+example :
     let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 (1 : ℝ)
     let e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 (1 : ℝ)
     let S₁ : Set (EuclideanSpace ℝ (Fin 2)) := {u | u 0 ≤ 1}
@@ -838,7 +862,8 @@ theorem box_ext_admm_pointwise_witness :
       have hle : ‖a • u + b • v‖ ≤ a * ‖u‖ + b * ‖v‖ :=
         (norm_add_le _ _).trans (by rw [norm_smul, norm_smul, Real.norm_of_nonneg ha,
           Real.norm_of_nonneg hb])
-      nlinarith [sq_nonneg (‖u‖ - ‖v‖), norm_nonneg (a • u + b • v), mul_nonneg ha hb]⟩
+      nlinarith [sq_nonneg (‖u‖ - ‖v‖),
+        norm_nonneg (a • u + b • v), mul_nonneg ha hb]⟩
   have hf_mem : ∀ {u}, u ∈ S₁ → f u = ((‖u‖ ^ 2 : ℝ) : EReal) := fun hu ↦
     ite_eq_left_iff.mpr fun h ↦ absurd hu h
   have hf_notMem : ∀ {u}, u ∉ S₁ → f u = ⊤ := fun hu ↦
@@ -889,12 +914,14 @@ theorem box_ext_admm_pointwise_witness :
     · exfalso; dsimp only [Set.mem_ofPred_eq, g] at hp
       rw [VariationalAnalysis.charIndicator_of_notMem hw₁] at hp
       exact not_le_of_gt (EReal.coe_lt_top r₁) hp
-  have he₀_norm : ‖e₀‖ = 1 := (EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 2)).1 0
+  have he₀_norm : ‖e₀‖ = 1 :=
+    (EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 2)).1 0
   have he₀_0 : e₀ 0 = 1 := by simp [e₀]
   have he₀_1 : e₀ 1 = 0 := by simp [e₀]
   have he₀_mem1 : e₀ ∈ S₁ := by simp [S₁, he₀_0]
   have he₀_mem2 : e₀ ∈ S₂ := by simp [S₂, he₀_0]
-  have hf_dom : ∃ x₀, f x₀ ≠ ⊤ := ⟨e₀, by rw [hf_mem he₀_mem1]; exact EReal.coe_ne_top _⟩
+  have hf_dom : ∃ x₀, f x₀ ≠ ⊤ :=
+    ⟨e₀, by rw [hf_mem he₀_mem1]; exact EReal.coe_ne_top _⟩
   have hg_dom : ∃ z₀, g z₀ ≠ ⊤ :=
     ⟨e₀, by dsimp only [g]; rw [VariationalAnalysis.charIndicator_of_mem he₀_mem2]; simp⟩
   have hsad : IsAdmmSaddlePoint f g A B 0 e₀ e₀ ((-2 : ℝ) • e₀) := by
@@ -909,7 +936,8 @@ theorem box_ext_admm_pointwise_witness :
           simp only [A, B, ContinuousLinearMap.id_apply, neg_apply, sub_zero, ← sub_eq_add_neg,
             add_zero, sub_self, inner_zero_right, he₀_norm, one_pow, EReal.coe_zero]
           rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-          have hnorm : ∀ v : EuclideanSpace ℝ (Fin 2), ‖v‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 := fun v ↦ by
+          have hnorm :
+              ∀ v : EuclideanSpace ℝ (Fin 2), ‖v‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 := fun v ↦ by
             rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; simp [Real.norm_eq_abs, sq_abs]
           have hinn : ⟪(-2 : ℝ) • e₀, u - w⟫_ℝ = -2 * (u 0 - w 0) := by
             simp only [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two,
@@ -969,7 +997,8 @@ theorem box_ext_admm_pointwise_witness :
         ring
   have hlam_lim : Filter.Tendsto lam Filter.atTop (nhds ((-2 : ℝ) • e₀)) := by
     rw [← Filter.tendsto_add_atTop_iff_nat 1, tendsto_iff_norm_sub_tendsto_zero]
-    have hnorm_eq : (fun m : ℕ ↦ ‖lam (m + 1) - (-2 : ℝ) • e₀‖) = fun m ↦ (2 / 3 : ℝ) ^ m := by
+    have hnorm_eq : (fun m : ℕ ↦ ‖lam (m + 1) - (-2 : ℝ) • e₀‖) =
+        fun m ↦ (2 / 3 : ℝ) ^ m := by
       funext m
       have hsq : ‖lam (m + 1) - (-2 : ℝ) • e₀‖ ^ 2 = ((2 / 3 : ℝ) ^ m) ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]

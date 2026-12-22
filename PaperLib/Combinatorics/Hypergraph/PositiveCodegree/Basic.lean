@@ -42,6 +42,11 @@ codimension-`1` codegree neighborhoods, iterated shadows, and `r`-partite unifor
   `shadowGraph_adj_iff_mem_iterShadow`
 - `TauCeti.UniformHypergraph.IsRPartite`, `isRPartite_three_iff_isTripartite3`,
   `exists_card_coNeighborhood_le_div_of_isRPartite`, `completeRPartite`
+
+## References
+
+* Xizhi Liu, Sijie Ren, Jian Wang, *Positive codegree Andr\'{a}sfai--Erd\H{o}s--S\'{o}s theorem
+  for the generalized triangle*, arXiv:2411.07090 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -362,15 +367,15 @@ theorem isRPartite_iff_exists_coloring (H : UniformHypergraph r V) :
   · rintro ⟨c, hc⟩
     refine ⟨fun v ↦ c ⟨v, (H.toHypergraph_vertexSet).symm ▸ Set.mem_univ v⟩, fun e he i ↦ ?_⟩
     obtain ⟨v, ⟨hve, hcv⟩, hvuniq⟩ := hc (e : Set V) (coe_mem_toHypergraph_edgeSet.mpr he) i
-    exact ⟨v.1, ⟨hve, hcv⟩, fun w ⟨hwe, hcw⟩ ↦
+    exact ⟨v.val, ⟨hve, hcv⟩, fun w ⟨hwe, hcw⟩ ↦
       congrArg Subtype.val
         (hvuniq ⟨w, (H.toHypergraph_vertexSet).symm ▸ Set.mem_univ w⟩ ⟨hwe, hcw⟩)⟩
   · rintro ⟨c, hc⟩
-    refine ⟨fun v ↦ c v.1, fun e he i ↦ ?_⟩
+    refine ⟨fun v ↦ c v.val, fun e he i ↦ ?_⟩
     rcases (toHypergraph_edgeSet H) ▸ he with ⟨f, hf, rfl⟩
     obtain ⟨v, ⟨hvf, hcv⟩, hvuniq⟩ := hc f hf i
     exact ⟨⟨v, (H.toHypergraph_vertexSet).symm ▸ Set.mem_univ v⟩, ⟨hvf, hcv⟩, fun w ⟨hwf, hcw⟩ ↦
-      Subtype.ext (hvuniq w.1 ⟨hwf, hcw⟩)⟩
+      Subtype.ext (hvuniq w.val ⟨hwf, hcw⟩)⟩
 
 /-- Injectivity characterization of `H.IsRPartite`: there exists `c : V → Fin r` that is
 injective on every hyperedge of `H`. -/
@@ -379,18 +384,19 @@ theorem isRPartite_iff_exists_injOn (H : UniformHypergraph r V) :
   classical
   rw [isRPartite_iff_exists_coloring]
   refine exists_congr fun c ↦ forall₂_congr fun e he ↦ ?_
-  have hbij : (∀ i : Fin r, ∃! v : e, c v.1 = i) ↔ Function.Bijective (fun v : e ↦ c v.1) :=
-    Function.bijective_iff_existsUnique (fun v : e ↦ c v.1) |>.symm
+  have hbij : (∀ i : Fin r, ∃! v : e, c v.val = i) ↔ Function.Bijective (fun v : e ↦ c v.val) :=
+    Function.bijective_iff_existsUnique (fun v : e ↦ c v.val) |>.symm
   have hcard : Fintype.card e = Fintype.card (Fin r) := by
     rw [Fintype.card_coe, Fintype.card_fin, H.edge_card e he]
-  have hbij2 : Function.Bijective (fun v : e ↦ c v.1) ↔ Function.Injective (fun v : e ↦ c v.1) :=
+  have hbij2 : Function.Bijective (fun v : e ↦ c v.val) ↔
+      Function.Injective (fun v : e ↦ c v.val) :=
     (Fintype.bijective_iff_injective_and_card _).trans (and_iff_left hcard)
   rw [Set.injOn_iff_injective]
   refine Iff.trans ?_ (hbij.trans hbij2)
   constructor
   · intro h i
     obtain ⟨v, ⟨hve, hcv⟩, hvuniq⟩ := h i
-    exact ⟨⟨v, hve⟩, hcv, fun w hcw ↦ Subtype.ext (hvuniq w.1 ⟨w.2, hcw⟩)⟩
+    exact ⟨⟨v, hve⟩, hcv, fun w hcw ↦ Subtype.ext (hvuniq w.val ⟨w.property, hcw⟩)⟩
   · intro h i
     obtain ⟨⟨v, hve⟩, hcv, hvuniq⟩ := h i
     exact ⟨v, ⟨hve, hcv⟩, fun w ⟨hwe, hcw⟩ ↦ congrArg Subtype.val (hvuniq ⟨w, hwe⟩ hcw)⟩
@@ -644,7 +650,7 @@ def completeRPartite (r n : ℕ) : UniformHypergraph r (Fin n) where
   edges :=
     if 1 ≤ r then
       (univ.powersetCard r).filter fun e ↦
-        ∀ i : Fin r, #(e.filter fun v : Fin n ↦ v.1 % r = i.1) = 1
+        ∀ i : Fin r, #(e.filter fun v : Fin n ↦ v.val % r = i.val) = 1
     else ∅
   edge_card e he := by
     split_ifs at he
@@ -654,7 +660,7 @@ def completeRPartite (r n : ℕ) : UniformHypergraph r (Fin n) where
 /-- Membership characterization for hyperedges of `completeRPartite r n`. -/
 @[simp, grind =] lemma mem_edges_completeRPartite_iff {r n : ℕ} {e : Finset (Fin n)} :
     e ∈ (completeRPartite r n).edges ↔
-      1 ≤ r ∧ #e = r ∧ ∀ i : Fin r, #(e.filter fun v : Fin n ↦ v.1 % r = i.1) = 1 := by
+      1 ≤ r ∧ #e = r ∧ ∀ i : Fin r, #(e.filter fun v : Fin n ↦ v.val % r = i.val) = 1 := by
   dsimp [completeRPartite]
   split_ifs with hr
   · simp [hr, mem_powersetCard]
@@ -664,7 +670,7 @@ def completeRPartite (r n : ℕ) : UniformHypergraph r (Fin n) where
 theorem isRPartite_completeRPartite {r : ℕ} (hr : 1 ≤ r) (n : ℕ) :
     (completeRPartite r n).IsRPartite := by
   rw [isRPartite_iff_exists_coloring]
-  refine ⟨fun v ↦ ⟨v.1 % r, Nat.mod_lt v.1 hr⟩, fun e he i ↦ ?_⟩
+  refine ⟨fun v ↦ ⟨v.val % r, Nat.mod_lt v.val hr⟩, fun e he i ↦ ?_⟩
   rcases mem_edges_completeRPartite_iff.mp he with ⟨_, _, hpart⟩
   obtain ⟨v, hv⟩ := card_eq_one.mp (hpart i)
   have hv_mem := mem_filter.mp (hv.symm ▸ mem_singleton_self v)
@@ -674,18 +680,18 @@ theorem isRPartite_completeRPartite {r : ℕ} (hr : 1 ≤ r) (n : ℕ) :
   exact mem_singleton.mp hw_mem
 
 private lemma card_div_le_mod_part {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (i : Fin r) :
-    n / r ≤ #(univ.filter fun v : Fin n ↦ v.1 % r = i.1) :=
+    n / r ≤ #(univ.filter fun v : Fin n ↦ v.val % r = i.val) :=
   (card_univ.trans (Fintype.card_fin (n / r))).symm.trans_le
     (card_le_card_of_injOn (s := (univ : Finset (Fin (n / r))))
-      (t := univ.filter fun v : Fin n ↦ v.1 % r = i.1)
-      (fun k : Fin (n / r) ↦ (⟨k.1 * r + i.1, by
-        have h1 : (k.1 + 1) * r ≤ (n / r) * r := Nat.mul_le_mul_right r k.isLt
+      (t := univ.filter fun v : Fin n ↦ v.val % r = i.val)
+      (fun k : Fin (n / r) ↦ (⟨k.val * r + i.val, by
+        have h1 : (k.val + 1) * r ≤ (n / r) * r := Nat.mul_le_mul_right r k.isLt
         have h2 : (n / r) * r ≤ n := Nat.div_mul_le_self n r
-        have h3 : (k.1 + 1) * r = k.1 * r + r := by ring
+        have h3 : (k.val + 1) * r = k.val * r + r := by ring
         omega⟩ : Fin n))
       (fun k _ ↦ by
         simp only [mem_coe, mem_filter, mem_univ, true_and, Nat.add_comm,
-          Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.2])
+          Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt])
       (fun k₁ _ k₂ _ hEq ↦ by
         have hval := Fin.ext_iff.mp hEq
         dsimp at hval
@@ -694,10 +700,10 @@ private lemma card_div_le_mod_part {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (i : Fin r
 private lemma coNeighborhood_completeRPartite_eq {r : ℕ} (hr : 1 ≤ r) {n : ℕ}
     {e : Finset (Fin n)} (he : e ∈ (completeRPartite r n).shadow) :
     ∃ i₀ : Fin r,
-      (completeRPartite r n).coNeighborhood e = univ.filter fun v : Fin n ↦ v.1 % r = i₀.1 := by
+      (completeRPartite r n).coNeighborhood e = univ.filter fun v : Fin n ↦ v.val % r = i₀.val := by
   rcases mem_shadow_iff_exists_erase.mp he with ⟨E, hE, u, huE, rfl⟩
   rcases mem_edges_completeRPartite_iff.mp hE with ⟨_, hcardE, hparts⟩
-  let i₀ : Fin r := ⟨u.1 % r, Nat.mod_lt u.1 hr⟩
+  let i₀ : Fin r := ⟨u.val % r, Nat.mod_lt u.val hr⟩
   refine ⟨i₀, ?_⟩
   ext w
   rw [mem_coNeighborhood_iff, mem_edges_completeRPartite_iff]
@@ -705,7 +711,7 @@ private lemma coNeighborhood_completeRPartite_eq {r : ℕ} (hr : 1 ≤ r) {n : �
   constructor
   · rintro ⟨_, hcard_ins, hw_parts⟩
     by_contra hw_ne
-    let iw : Fin r := ⟨w.1 % r, Nat.mod_lt w.1 hr⟩
+    let iw : Fin r := ⟨w.val % r, Nat.mod_lt w.val hr⟩
     have hiw_ne : iw ≠ i₀ := fun h ↦ hw_ne (Fin.ext_iff.mp h)
     obtain ⟨z, hz⟩ := card_eq_one.mp (hparts iw)
     have hz_mem := mem_filter.mp (hz.symm ▸ mem_singleton_self z)
@@ -738,7 +744,7 @@ private lemma coNeighborhood_completeRPartite_eq {r : ℕ} (hr : 1 ≤ r) {n : �
       rcases mem_filter.mp hz with ⟨hz_ins, hzi₀⟩
       rcases mem_insert.mp hz_ins with rfl | hz_er
       · rfl
-      · obtain ⟨q, hq⟩ := card_eq_one.mp (hparts ⟨u.1 % r, Nat.mod_lt u.1 hr⟩)
+      · obtain ⟨q, hq⟩ := card_eq_one.mp (hparts ⟨u.val % r, Nat.mod_lt u.val hr⟩)
         have h1 : z = q := mem_singleton.mp (hq ▸ mem_filter.mpr ⟨(mem_erase.mp hz_er).2, hzi₀⟩)
         have h2 : u = q := mem_singleton.mp (hq ▸ mem_filter.mpr ⟨huE, rfl⟩)
         exact absurd (h1.trans h2.symm) (mem_erase.mp hz_er).1
@@ -767,57 +773,57 @@ neighborhood has size `n / r`. -/
 theorem exists_card_coNeighborhood_completeRPartite_eq {r : ℕ} (hr : 1 ≤ r) {n : ℕ} (hn : r ≤ n) :
     ∃ e ∈ (completeRPartite r n).shadow,
       #((completeRPartite r n).coNeighborhood e) = n / r := by
-  let part (i : Fin r) : Finset (Fin n) := univ.filter fun v : Fin n ↦ v.1 % r = i.1
+  let part (i : Fin r) : Finset (Fin n) := univ.filter fun v : Fin n ↦ v.val % r = i.val
   have hpart_le_last : #(part ⟨n % r, Nat.mod_lt n hr⟩) ≤ n / r := by
-    refine (card_le_card_of_injOn (fun v : Fin n ↦ v.1 / r) (fun v hv ↦ ?_)
+    refine (card_le_card_of_injOn (fun v : Fin n ↦ v.val / r) (fun v hv ↦ ?_)
       (fun v₁ hv₁ v₂ hv₂ hEq ↦ ?_)).trans_eq (card_range _)
     · simp only [part, mem_coe, mem_filter, mem_univ, true_and] at hv
       rw [mem_coe, mem_range]
       have hvn := v.isLt
-      have hdiv := Nat.div_add_mod v.1 r
+      have hdiv := Nat.div_add_mod v.val r
       rw [hv] at hdiv
       have hdiv_n := Nat.div_add_mod n r
       by_contra hge
       rw [not_lt] at hge
-      have hmul : r * (n / r) ≤ r * (v.1 / r) := Nat.mul_le_mul_left r hge
+      have hmul : r * (n / r) ≤ r * (v.val / r) := Nat.mul_le_mul_left r hge
       omega
-    · have h1 : v₁.1 % r = n % r := (mem_filter.mp (mem_coe.mp hv₁)).2
-      have h2 : v₂.1 % r = n % r := (mem_filter.mp (mem_coe.mp hv₂)).2
-      have hd1 := Nat.div_add_mod v₁.1 r
-      have hd2 := Nat.div_add_mod v₂.1 r
+    · have h1 : v₁.val % r = n % r := (mem_filter.mp (mem_coe.mp hv₁)).2
+      have h2 : v₂.val % r = n % r := (mem_filter.mp (mem_coe.mp hv₂)).2
+      have hd1 := Nat.div_add_mod v₁.val r
+      have hd2 := Nat.div_add_mod v₂.val r
       dsimp at hEq
       rw [h1] at hd1
       rw [h2] at hd2
       rw [hEq] at hd1
       exact Fin.ext (hd1.symm.trans hd2)
-  let mkEdge : Finset (Fin n) := univ.image fun i : Fin r ↦ ⟨i.1, lt_of_lt_of_le i.2 hn⟩
+  let mkEdge : Finset (Fin n) := univ.image fun i : Fin r ↦ ⟨i.val, lt_of_lt_of_le i.isLt hn⟩
   have hmkEdge : mkEdge ∈ (completeRPartite r n).edges := by
     refine mem_edges_completeRPartite_iff.mpr ⟨hr, ?_, fun i ↦ ?_⟩
     · rw [card_image_of_injective (s := univ)
-        (f := fun i : Fin r ↦ (⟨i.1, lt_of_lt_of_le i.2 hn⟩ : Fin n))
+        (f := fun i : Fin r ↦ (⟨i.val, lt_of_lt_of_le i.isLt hn⟩ : Fin n))
         (fun i j h ↦ Fin.ext ((Fin.ext_iff (n := n)).mp h)), card_univ, Fintype.card_fin]
-    · refine card_eq_one.mpr ⟨⟨i.1, lt_of_lt_of_le i.2 hn⟩,
+    · refine card_eq_one.mpr ⟨⟨i.val, lt_of_lt_of_le i.isLt hn⟩,
         eq_singleton_iff_unique_mem.mpr ⟨?_, fun w hw ↦ ?_⟩⟩
-      · simp [mkEdge, Nat.mod_eq_of_lt i.2]
+      · simp [mkEdge, Nat.mod_eq_of_lt i.isLt]
       · simp only [mkEdge, mem_filter, mem_image, mem_univ, true_and] at hw
         rcases hw with ⟨⟨j, rfl⟩, hj⟩
-        rw [Nat.mod_eq_of_lt j.2] at hj
+        rw [Nat.mod_eq_of_lt j.isLt] at hj
         exact Fin.ext hj
   let i_last : Fin r := ⟨n % r, Nat.mod_lt n hr⟩
-  let v_last : Fin n := ⟨i_last.1, lt_of_lt_of_le i_last.2 hn⟩
+  let v_last : Fin n := ⟨i_last.val, lt_of_lt_of_le i_last.isLt hn⟩
   have hv_last : v_last ∈ mkEdge := mem_image_of_mem _ (mem_univ i_last)
   have he_min_sh : mkEdge.erase v_last ∈ (completeRPartite r n).shadow :=
     erase_mem_shadow hmkEdge hv_last
   obtain ⟨j₀, hj₀⟩ := coNeighborhood_completeRPartite_eq hr he_min_sh
   have hj₀_eq : j₀ = i_last := by
     by_contra hne
-    have hv_mem : (⟨j₀.1, lt_of_lt_of_le j₀.2 hn⟩ : Fin n) ∈ mkEdge.erase v_last :=
+    have hv_mem : (⟨j₀.val, lt_of_lt_of_le j₀.isLt hn⟩ : Fin n) ∈ mkEdge.erase v_last :=
       mem_erase.mpr ⟨fun h ↦ hne (Fin.ext (by simpa [v_last] using Fin.ext_iff.mp h)),
         mem_image_of_mem _ (mem_univ j₀)⟩
-    have hcon : (⟨j₀.1, lt_of_lt_of_le j₀.2 hn⟩ : Fin n) ∈
+    have hcon : (⟨j₀.val, lt_of_lt_of_le j₀.isLt hn⟩ : Fin n) ∈
         (completeRPartite r n).coNeighborhood (mkEdge.erase v_last) := by
       rw [hj₀]
-      simp [Nat.mod_eq_of_lt j₀.2]
+      simp [Nat.mod_eq_of_lt j₀.isLt]
     exact notMem_coNeighborhood_of_card hr (card_eq_of_mem_shadow he_min_sh) hcon hv_mem
   refine ⟨mkEdge.erase v_last, he_min_sh, le_antisymm ?_
     (div_le_card_coNeighborhood_completeRPartite hr n he_min_sh)⟩

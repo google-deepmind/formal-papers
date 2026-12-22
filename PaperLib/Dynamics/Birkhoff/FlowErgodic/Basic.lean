@@ -38,6 +38,12 @@ unit-block remainder (`MeasureTheory.flowOrbitalIntegral`, `MeasureTheory.flowBi
   `MeasureTheory.norm_rem_le_flowNormIntegral_one_iterate`,
   `MeasureTheory.ae_tendsto_inv_mul_norm_rem_semiflow`: Fubini integrability, $L^1$ contraction,
   invariant-set integral preservation, and remainder decay.
+
+## References
+
+* Ian Melbourne, Nicolò Paviato, Dalia Terhesiu, *Nonexistence of spectral gaps in Hölder spaces
+  for continuous time dynamical systems*, arXiv:2104.04608 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -129,11 +135,11 @@ $\mathcal{I}_\phi = \bigcap_{t \ge 0} \mathcal{I}_{\phi_t}$ of measurable sets $
 satisfying $\phi_t^{-1}(A) = A$ for all $t \ge 0$. -/
 @[instance_reducible]
 def semiflowInvariants [MeasurableSpace Ω] (φ : ℝ → Ω → Ω) : MeasurableSpace Ω :=
-  ⨅ t : {t : ℝ // 0 ≤ t}, MeasurableSpace.invariants (φ t.1)
+  ⨅ t : {t : ℝ // 0 ≤ t}, MeasurableSpace.invariants (φ t.val)
 
 /-- Definitional expansion of `MeasureTheory.semiflowInvariants`. -/
 lemma semiflowInvariants_def [MeasurableSpace Ω] (φ : ℝ → Ω → Ω) :
-    semiflowInvariants φ = ⨅ t : {t : ℝ // 0 ≤ t}, MeasurableSpace.invariants (φ t.1) := rfl
+    semiflowInvariants φ = ⨅ t : {t : ℝ // 0 ≤ t}, MeasurableSpace.invariants (φ t.val) := rfl
 
 /-- `semiflowInvariants φ` is a sub-$\sigma$-algebra of the ambient measurable space on $\Omega$. -/
 lemma semiflowInvariants_le [m₀ : MeasurableSpace Ω] (φ : ℝ → Ω → Ω) :
@@ -143,7 +149,7 @@ lemma semiflowInvariants_le [m₀ : MeasurableSpace Ω] (φ : ℝ → Ω → Ω)
 /-- For $t \ge 0$, `semiflowInvariants φ` is contained in `MeasurableSpace.invariants (φ t)`. -/
 lemma semiflowInvariants_le_invariants [MeasurableSpace Ω] {φ : ℝ → Ω → Ω} {t : ℝ} (ht : 0 ≤ t) :
     semiflowInvariants φ ≤ MeasurableSpace.invariants (φ t) :=
-  iInf_le (fun s : {s : ℝ // 0 ≤ s} ↦ MeasurableSpace.invariants (φ s.1)) ⟨t, ht⟩
+  iInf_le (fun s : {s : ℝ // 0 ≤ s} ↦ MeasurableSpace.invariants (φ s.val)) ⟨t, ht⟩
 
 /-- A set $A \subseteq \Omega$ is measurable for `MeasureTheory.semiflowInvariants φ` if and only
 if $A$ is ambient-measurable and satisfies $\phi_t^{-1}(A) = A$ for all $t \ge 0$. -/

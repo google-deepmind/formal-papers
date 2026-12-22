@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.Topology.Algebra.Order.Polynomial
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
 /-!
@@ -90,6 +91,11 @@ and cubic Jury–Schur–Cohn criteria, and spectral/block-triangular/Frobenius-
   `Polynomial.exists_hasRootsInClosedUnitDisk_quadratic_sharpness`,
   `Matrix.exists_isSchurStable_fin_two_witnesses`,
   `Matrix.exists_isSchurStable_fin_three_witnesses`.
+
+## References
+
+* Yogesh Trivedi, Ram Singh, Anushaya Mohapatra, *The evolutionary stability of partial
+  migration with Allee effects*, arXiv:2203.00321 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

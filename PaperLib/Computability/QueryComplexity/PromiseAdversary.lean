@@ -63,6 +63,8 @@ bound for promise functions under standard Lean axioms.
   35(4) (2006), 804–824, doi:10.1137/S0097539704447237.
 - Harry Buhrman and Ronald de Wolf, *Complexity measures and decision tree complexity: a survey*,
   Theoretical Computer Science 288(1) (2002), 21–43, doi:10.1016/S0304-3975(01)00144-X.
+* Zekun Ye, Yunqi Huang, Lvzhou Li, Yuyi Wang, *Query complexity of generalized Simon's
+  problem*, arXiv:1907.07367 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,17 +436,17 @@ namespace NonadaptiveAlg
 
 /-- Evaluates a nonadaptive query algorithm `alg` on an input oracle $x : I \to A$. -/
 def eval (alg : NonadaptiveAlg I A O) (x : I → A) : O :=
-  alg.decide fun i ↦ x i.1
+  alg.decide fun i ↦ x i.val
 
 /-- Evaluation formula for `PaperLib.QueryComplexity.NonadaptiveAlg.eval`. -/
 lemma eval_eq_decide (alg : NonadaptiveAlg I A O) (x : I → A) :
-    alg.eval x = alg.decide fun i ↦ x i.1 := by
+    alg.eval x = alg.decide fun i ↦ x i.val := by
   rfl
 
 /-- Constructor unfolding of `PaperLib.QueryComplexity.NonadaptiveAlg.eval`. -/
 @[simp, grind =]
 lemma eval_mk (S : Finset I) (d : (S → A) → O) (x : I → A) :
-    (NonadaptiveAlg.mk S d).eval x = d fun i ↦ x i.1 := by
+    (NonadaptiveAlg.mk S d).eval x = d fun i ↦ x i.val := by
   rfl
 
 /-- If two input oracles $x, y : I \to A$ agree on `alg.querySet`, then `alg` produces the same
@@ -453,7 +455,7 @@ lemma eval_eq_of_eqOn (alg : NonadaptiveAlg I A O) {x y : I → A}
     (h : ∀ i ∈ alg.querySet, x i = y i) : alg.eval x = alg.eval y := by
   rw [eval_eq_decide, eval_eq_decide]
   congr 1
-  exact funext fun i ↦ h i.1 i.2
+  exact funext fun i ↦ h i.val i.property
 
 /-- Total number of queries issued by a nonadaptive algorithm `alg`, equal to
 `alg.querySet.card`. -/
@@ -475,7 +477,7 @@ lemma queryCount_mk (S : Finset I) (d : (S → A) → O) :
 decision tree by querying `alg.querySet.toList` sequentially and applying `alg.decide`. -/
 noncomputable def toDTree [DecidableEq I] (alg : NonadaptiveAlg I A O) : DTree I A O :=
   queryList alg.querySet.toList fun f ↦
-    alg.decide fun i ↦ f i.1 (Finset.mem_toList.mpr i.2)
+    alg.decide fun i ↦ f i.val (Finset.mem_toList.mpr i.property)
 
 /-- Evaluating the compiled decision tree `alg.toDTree` on $x$ agrees with `alg.eval x`. -/
 @[simp, grind =]

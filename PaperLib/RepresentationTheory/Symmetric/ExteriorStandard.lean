@@ -16,9 +16,9 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.LinearAlgebra.Charpoly.Permutation
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.CharacterTable.Determined
+import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 import TauCeti.RepresentationTheory.Symmetric.Specht.MurnaghanNakayama
 
@@ -78,6 +78,11 @@ the symmetric group $S_n$ with hook Specht modules over $\mathbb{Q}$ and $\mathb
   `FDRep.nonempty_iso_exteriorPower_two_spechtModuleℂ_four_one`,
   `FDRep.finrank_exteriorPower_two_spechtModuleℂ_four_one`: non-vacuity and sharpness witnesses
   on $S_3$ and $S_4$.
+
+## References
+
+* John Cullinan, *Unisingular Specht Modules*, arXiv:2406.16558 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

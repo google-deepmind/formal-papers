@@ -25,6 +25,21 @@ filtrations, and the finite model property of minimal normal modal logic over ar
   `SetRel.minFiltration`, `SetRel.maxFiltration`, `SetRel.IsFiltration.satisfies_iff`,
   `SetRel.card_filtrationQuotient_le`, `ModalFormula.exists_finite_model_of_satisfies`,
   `ModalFormula.validOnAllFrames_iff_validOnFiniteFrames`.
+
+## References
+
+* Patrick Blackburn, Maarten de Rijke, and Yde Venema (2001), Modal Logic, Cambridge University
+  Press (standard textbook for frame correspondence, bounded morphisms, generated subframes, and
+  filtrations.
+* Alexander Chagrov and Michael Zakharyaschev (1997), Modal Logic, Oxford University Press
+  (standard textbook for Kripke correspondence and the finite model property via filtrations.
+* E. J. Lemmon and Dana Scott (1977), An Introduction to Modal Logic, Blackwell (classical
+  source for normal modal logic correspondence and filtrations.
+* Saul A. Kripke (1963), Semantical Analysis of Modal Logic I: Normal Modal Propositional
+  Calculi, Zeitschrift für mathematische Logik und Grundlagen der Mathematik 9(5–6):67–96
+  (foundational reference for Kripke frame validity.
+* Filip D. Jevtić, Slobodan Vujošević, *Logic of the Ontological Argument*, arXiv:2205.10632
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -506,15 +521,15 @@ lemma isUpwardClosed_def (R : SetRel W W) (U : Set W) :
     R.IsUpwardClosed U ↔ ∀ ⦃w v : W⦄, w ∈ U → (w, v) ∈ R → v ∈ U := Iff.rfl
 
 /-- Homogeneous binary relation $R \upharpoonright U$ induced on a subset $U \subseteq W$. -/
-def induce (R : SetRel W W) (U : Set W) : SetRel U U := {p : U × U | (p.1.1, p.2.1) ∈ R}
+def induce (R : SetRel W W) (U : Set W) : SetRel U U := {p : U × U | (p.1.val, p.2.val) ∈ R}
 
 /-- Definitional expansion of `SetRel.induce`. -/
 lemma induce_def (R : SetRel W W) (U : Set W) :
-    R.induce U = {p : U × U | (p.1.1, p.2.1) ∈ R} := rfl
+    R.induce U = {p : U × U | (p.1.val, p.2.val) ∈ R} := rfl
 
 /-- Two elements $u, v \in U$ are related in `R.induce U` iff `(u.1, v.1) ∈ R`. -/
 @[simp, grind =] theorem mem_induce_iff {R : SetRel W W} {U : Set W} {u v : U} :
-    (u, v) ∈ R.induce U ↔ (u.1, v.1) ∈ R := Iff.rfl
+    (u, v) ∈ R.induce U ↔ (u.val, v.val) ∈ R := Iff.rfl
 
 /-- Atomic valuation $V \upharpoonright U$ restricted to $U \subseteq W$ via subtype coercion. -/
 def restrictVal (U : Set W) (V : K → Set W) (k : K) : Set U := Subtype.val ⁻¹' V k
@@ -525,13 +540,13 @@ lemma restrictVal_def (U : Set W) (V : K → Set W) (k : K) :
 
 /-- An element $u \in U$ satisfies atom $k$ under `SetRel.restrictVal U V` iff $u \in V(k)$. -/
 @[simp, grind =] theorem mem_restrictVal_iff {U : Set W} {V : K → Set W} {k : K} {u : U} :
-    u ∈ restrictVal U V k ↔ u.1 ∈ V k := Iff.rfl
+    u ∈ restrictVal U V k ↔ u.val ∈ V k := Iff.rfl
 
 /-- Subtype inclusion $\iota_U : U \hookrightarrow W$ is a frame bounded morphism when $U$ is
 $R$-upward closed. -/
 theorem IsUpwardClosed.isFrameBoundedMorphism_subtypeVal {R : SetRel W W} {U : Set W}
     (hU : R.IsUpwardClosed U) : (R.induce U).IsFrameBoundedMorphism R Subtype.val :=
-  ⟨fun _ _ h ↦ h, fun u v h ↦ ⟨⟨v, hU u.2 h⟩, h, rfl⟩⟩
+  ⟨fun _ _ h ↦ h, fun u v h ↦ ⟨⟨v, hU u.property h⟩, h, rfl⟩⟩
 
 /-- Subtype inclusion $\iota_U : U \hookrightarrow W$ is a bounded morphism when $U$ is $R$-upward
 closed. -/
@@ -543,7 +558,7 @@ theorem IsUpwardClosed.isBoundedMorphism_subtypeVal {R : SetRel W W} {U : Set W}
 /-- Satisfaction invariance for $R$-upward closed subframes. -/
 theorem IsUpwardClosed.satisfies_induce_iff {R : SetRel W W} {U : Set W}
     (hU : R.IsUpwardClosed U) (V : K → Set W) (u : U) (φ : ModalFormula K) :
-    φ.Satisfies (R.induce U) (restrictVal U V) u ↔ φ.Satisfies R V u.1 :=
+    φ.Satisfies (R.induce U) (restrictVal U V) u ↔ φ.Satisfies R V u.val :=
   (hU.isBoundedMorphism_subtypeVal V).satisfies_iff u φ
 
 /-- Frame validity is preserved under passing to any $R$-upward closed induced subframe. -/
@@ -553,7 +568,7 @@ theorem IsUpwardClosed.validOnFrame_induce {R : SetRel W W} {U : Set W}
   intro V_U u
   let V₁ : K → Set W := fun k ↦ Subtype.val '' V_U k
   have hres : restrictVal U V₁ = V_U := by funext k; ext x; simp [V₁]
-  exact hres ▸ (hU.satisfies_induce_iff V₁ u φ).mpr (hφ V₁ u.1)
+  exact hres ▸ (hU.satisfies_induce_iff V₁ u φ).mpr (hφ V₁ u.val)
 
 /-- Carrier $R^*(X) = \{v \in W \mid \exists w \in X,\, (w, v) \in R^*\}$ of the subframe generated
 by $X \subseteq W$. -/
@@ -939,13 +954,15 @@ theorem IsFiltration.satisfies_iff {R : SetRel W W} {V : K → Set W} {S : Set (
 formulas in $S$ satisfied at $w$. -/
 def filtrationTruthAssignment (R : SetRel W W) (V : K → Set W) (S : Set (ModalFormula K)) :
     R.FiltrationQuotient V S → Set S :=
-  Quotient.lift (fun w ↦ {φ : S | φ.1.Satisfies R V w}) fun _ _ h ↦ by ext φ; exact h φ.1 φ.2
+  Quotient.lift (fun w ↦ {φ : S | φ.val.Satisfies R V w}) fun _ _ h ↦
+    by ext φ; exact h φ.val φ.property
 
 /-- Evaluating `SetRel.filtrationTruthAssignment` on `R.filtrationProj V S w` yields the subset of
 formulas in $S$ satisfied at $w$. -/
 @[simp, grind =] theorem filtrationTruthAssignment_proj (R : SetRel W W) (V : K → Set W)
     (S : Set (ModalFormula K)) (w : W) :
-    R.filtrationTruthAssignment V S (R.filtrationProj V S w) = {φ : S | φ.1.Satisfies R V w} := rfl
+    R.filtrationTruthAssignment V S (R.filtrationProj V S w) = {φ : S | φ.val.Satisfies R V w} :=
+      rfl
 
 /-- `SetRel.filtrationTruthAssignment` is injective for every set $S$ of modal formulas. -/
 theorem filtrationTruthAssignment_injective (R : SetRel W W) (V : K → Set W)

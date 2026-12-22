@@ -4,9 +4,10 @@ public import PaperLib.Analysis.OperatorSpace.Choi
 public import PaperLib.InformationTheory.QuantumChannel.Channel
 public import PaperLib.InformationTheory.QuantumChannel.Tensor
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.Vec
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
 /-!
@@ -15,12 +16,11 @@ import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 This module develops the finite-dimensional theory of sequential $m$-slot quantum combs on
 matrix C⋆-algebras `CStarMatrix n n ℂ`:
 
-1. **Unitary channels, density-matrix prepending, basis reindexing, and Choi vectorization**:
+1. **Unitary channels, density-matrix prepending, basis reindexing, and Choi projectors**:
    `QuantumInformation.QuantumChannel.ofUnitary`,
    `QuantumInformation.QuantumChannel.prependDensity`,
-   `QuantumInformation.QuantumChannel.reindex`, `QuantumInformation.choiVec`, and
-   `QuantumInformation.choiVecProj`, together with composition, Kronecker, pure-state,
-   partial-trace factorization, and flattened-Choi laws.
+   `QuantumInformation.QuantumChannel.reindex`, and `QuantumInformation.choiVecProj`, together with
+   composition, Kronecker, pure-state, partial-trace factorization, and flattened-Choi laws.
 2. **Sequential $m$-slot quantum combs**: `QuantumInformation.combInWire`,
    `QuantumInformation.combOutWire`, `QuantumInformation.SequentialComb`,
    `QuantumInformation.SequentialComb.composeChain`, `QuantumInformation.SequentialComb.eval`,
@@ -39,8 +39,8 @@ matrix C⋆-algebras `CStarMatrix n n ℂ`:
 
 - `QuantumInformation.QuantumChannel.ofUnitary`,
   `QuantumInformation.QuantumChannel.prependDensity`,
-  `QuantumInformation.QuantumChannel.reindex`, `QuantumInformation.choiVec`,
-  `QuantumInformation.choiVecProj`, `QuantumInformation.block_choiMatrix_ofUnitary`.
+  `QuantumInformation.QuantumChannel.reindex`, `QuantumInformation.choiVecProj`,
+  `QuantumInformation.block_choiMatrix_ofUnitary`.
 - `QuantumInformation.combInWire`, `QuantumInformation.combOutWire`,
   `QuantumInformation.combOutWireCastEquiv`, `QuantumInformation.combOutWireLastEquiv`,
   `QuantumInformation.SequentialComb`, `QuantumInformation.SequentialComb.composeChain`,
@@ -50,6 +50,12 @@ matrix C⋆-algebras `CStarMatrix n n ℂ`:
   `QuantumInformation.SequentialComb.eval_ofUnitaryTeeth`,
   `QuantumInformation.SequentialComb.idComb`,
   `QuantumInformation.exists_sequentialComb_fin_two_unitary_witness`.
+
+## References
+
+* Yin Mo, Lei Zhang, Yu-Ao Chen, Yingjian Liu, Tengxiang Lin, et al., *Parameterized quantum
+  comb and simpler circuits for reversing unknown qubit-unitary operations*, arXiv:2403.03761
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +105,7 @@ theorem QuantumChannel.ofUnitary_one (n : Type*) [Fintype n] [DecidableEq n] :
   refine QuantumChannel.ext fun X ↦ ?_
   rw [QuantumChannel.ofUnitary_apply, QuantumChannel.id_apply]
   apply CStarMatrix.ofMatrix.symm.injective
-  simp [CStarMatrix.ofMatrix_symm_mul, ofMatrix_symm_conjTranspose]
+  simp [CStarMatrix.ofMatrix_symm_mul]
 
 /-- Composition of unitary channels equals the channel of the product unitary. -/
 theorem QuantumChannel.ofUnitary_comp {n : Type*} [Fintype n] [DecidableEq n]
@@ -109,8 +115,7 @@ theorem QuantumChannel.ofUnitary_comp {n : Type*} [Fintype n] [DecidableEq n]
   refine QuantumChannel.ext fun X ↦ ?_
   simp only [QuantumChannel.comp_apply, QuantumChannel.ofUnitary_apply]
   apply CStarMatrix.ofMatrix.symm.injective
-  simp [CStarMatrix.ofMatrix_symm_mul, ofMatrix_symm_conjTranspose, Matrix.conjTranspose_mul,
-    mul_assoc]
+  simp [CStarMatrix.ofMatrix_symm_mul, Matrix.conjTranspose_mul, mul_assoc]
 
 /-- Tensor product of unitary channels equals the channel of the Kronecker product unitary. -/
 theorem QuantumChannel.ofUnitary_kronecker {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
@@ -127,8 +132,7 @@ theorem QuantumChannel.ofUnitary_kronecker {n₁ n₂ : Type*} [Fintype n₁] [F
     rw [QuantumChannel.kronecker_ofMatrix_kronecker, QuantumChannel.ofUnitary_apply,
       QuantumChannel.ofUnitary_apply, QuantumChannel.ofUnitary_apply]
     apply CStarMatrix.ofMatrix.symm.injective
-    simp [CStarMatrix.ofMatrix_symm_mul, ofMatrix_symm_conjTranspose,
-      Matrix.conjTranspose_kronecker, Matrix.mul_kronecker_mul]
+    simp [CStarMatrix.ofMatrix_symm_mul, Matrix.conjTranspose_kronecker, Matrix.mul_kronecker_mul]
   rw [CStarMatrix.matrix_eq_sum_stdBasis X]
   simp_rw [map_sum, map_smul]
   refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
@@ -228,10 +232,6 @@ theorem QuantumChannel.prependDensity_apply {a n : Type*} [Fintype a] [Fintype n
   simp only [Equiv.apply_symm_apply, QuantumChannel.replace_apply, QuantumChannel.id_apply,
     CStarMatrix.trace_ofMatrix, Matrix.trace_one, Fintype.card_unit, Nat.cast_one, one_smul]
 
-private lemma reindexₐ_entry {m n : Type*} [Fintype m] [Fintype n] (e : m ≃ n)
-    (M : CStarMatrix m m ℂ) (i j : n) :
-    CStarMatrix.reindexₐ ℂ ℂ e M i j = M (e.symm i) (e.symm j) := rfl
-
 private def reindexLinearMap {m n : Type*} [Fintype m] [Fintype n] (e : m ≃ n) :
     CStarMatrix m m ℂ →ₗ[ℂ] CStarMatrix n n ℂ where
   toFun := CStarMatrix.reindexₐ ℂ ℂ e
@@ -246,9 +246,7 @@ private lemma reindexLinearMap_nonneg_of {m n : Type*} [Fintype m] [Fintype n] (
   have hflat : CStarMatrix.blockNonUnitalStarAlgEquiv (M.map (reindexLinearMap e)) =
       CStarMatrix.reindexₐ ℂ ℂ e' (CStarMatrix.blockNonUnitalStarAlgEquiv M) := by
     ext ⟨p, i⟩ ⟨q, j⟩
-    rw [reindexₐ_entry]
     simp [CStarMatrix.blockNonUnitalStarAlgEquiv_apply, CStarMatrix.map_apply, reindexLinearMap, e']
-    rfl
   rw [hflat]
   exact map_nonneg (CStarMatrix.reindexₐ ℂ ℂ e') hM
 
@@ -259,10 +257,7 @@ private def reindexChannel {m n : Type*} [Fintype m] [Fintype n] (e : m ≃ n) :
    fun X ↦ by
      change CStarMatrix.trace (CStarMatrix.reindexₐ ℂ ℂ e X) = CStarMatrix.trace X
      simp only [CStarMatrix.trace_def, Matrix.trace, Matrix.diag_apply,
-       CStarMatrix.ofMatrix_symm_apply]
-     have heq : ∀ i : n, CStarMatrix.reindexₐ ℂ ℂ e X i i = X (e.symm i) (e.symm i) :=
-       fun i ↦ reindexₐ_entry e X i i
-     simp_rw [heq]
+       CStarMatrix.ofMatrix_symm_apply, CStarMatrix.reindexₐ_apply_apply]
      exact Equiv.sum_comp e.symm (fun k ↦ X k k)⟩
 
 /-- Reindex input and output Hilbert space bases of a `QuantumChannel` along equivalences. -/
@@ -294,36 +289,20 @@ theorem QuantumChannel.reindex_refl {A B : Type*} [Fintype A] [Fintype B]
     (Φ : QuantumChannel A B) : Φ.reindex (Equiv.refl A) (Equiv.refl B) = Φ := by
   refine QuantumChannel.ext fun X ↦ ?_
   have hrA : CStarMatrix.reindexₐ ℂ ℂ (Equiv.refl A) X = X := by
-    ext i j; rw [reindexₐ_entry]; rfl
+    ext i j; simp
   have hrB : CStarMatrix.reindexₐ ℂ ℂ (Equiv.refl B) (Φ X) = Φ X := by
-    ext i j; rw [reindexₐ_entry]; rfl
+    ext i j; simp
   rw [QuantumChannel.reindex_apply, Equiv.refl_symm, hrA, hrB]
 
-/-- Choi vectorization
-$|U\rangle\!\rangle = \sum_j |j\rangle \otimes (U|j\rangle) \in \mathbb{C}^{a \times b}$
-of `U : Matrix b a ℂ` (`choiVec U (i, j) = U j i`, matching `(id ⊗ U)|Ψ⟩`). -/
-def choiVec {a b : Type*} (U : Matrix b a ℂ) : a × b → ℂ :=
-  fun p ↦ U p.2 p.1
-
-/-- Definitional unfolding of `choiVec`. -/
-theorem choiVec_def {a b : Type*} (U : Matrix b a ℂ) :
-    choiVec U = fun p ↦ U p.2 p.1 := by
-  rfl
-
-/-- Entrywise evaluation of `choiVec`. -/
-@[simp, grind =]
-theorem choiVec_apply {a b : Type*} (U : Matrix b a ℂ) (i : a) (j : b) :
-    choiVec U (i, j) = U j i := by
-  rfl
-
 /-- Rank-one Choi projector
-$|U\rangle\!\rangle\langle\!\langle U| \in M_{a \times b}(\mathbb{C})$. -/
+$|U\rangle\!\rangle\langle\!\langle U| \in M_{a \times b}(\mathbb{C})$ built from the column
+vectorization `Matrix.vec U`. -/
 def choiVecProj {a b : Type*} (U : Matrix b a ℂ) : CStarMatrix (a × b) (a × b) ℂ :=
-  CStarMatrix.pureState (choiVec U)
+  CStarMatrix.pureState (Matrix.vec U)
 
 /-- Definitional unfolding of `choiVecProj`. -/
 theorem choiVecProj_def {a b : Type*} (U : Matrix b a ℂ) :
-    choiVecProj U = CStarMatrix.pureState (choiVec U) := by
+    choiVecProj U = CStarMatrix.pureState (Matrix.vec U) := by
   rfl
 
 /-- Entrywise evaluation of `choiVecProj`. -/
@@ -335,7 +314,7 @@ theorem choiVecProj_apply {a b : Type*} (U : Matrix b a ℂ) (p q : a × b) :
 /-- `choiVecProj U` is positive in `CStarMatrix (a × b) (a × b) ℂ`. -/
 theorem choiVecProj_nonneg {a b : Type*} [Fintype a] [Fintype b] (U : Matrix b a ℂ) :
     0 ≤ choiVecProj U :=
-  CStarMatrix.pureState_nonneg (choiVec U)
+  CStarMatrix.pureState_nonneg (Matrix.vec U)
 
 /-- Flattened Choi matrix of `QuantumChannel.ofUnitary U hU` equals `choiVecProj U`. -/
 theorem block_choiMatrix_ofUnitary {n : Type*} [Fintype n] [DecidableEq n]
@@ -767,7 +746,7 @@ private lemma composeChain_ofUnitaryTeeth {m : ℕ} {A : Type v} {S : Type u} [F
                   (CStarMatrix.ofMatrix A₂))) =
                 slots j (CStarMatrix.reindexₐ ℂ ℂ (combOutWireCastEquiv (fun _ ↦ S) S j)
                   (CStarMatrix.ofMatrix A₂)) := by
-              ext s₁ s₂; rw [reindexₐ_entry]; rfl
+              ext s₁ s₂; simp
             rw [hr1]
             congr 2
           classical
@@ -789,7 +768,7 @@ private lemma composeChain_ofUnitaryTeeth {m : ℕ} {A : Type v} {S : Type u} [F
                 (CStarMatrix.reindexₐ ℂ ℂ (eOut j.castSucc)
                   (CStarMatrix.ofMatrix
                     (Matrix.single p.1 q.1 1 ⊗ₖ Matrix.single p.2 q.2 1))) := by
-            ext a b; rw [reindexₐ_entry]; rfl
+            ext a b; simp
           exact hrr.symm
         have hslot :
             ((QuantumChannel.id A).kronecker
@@ -812,13 +791,13 @@ private lemma composeChain_ofUnitaryTeeth {m : ℕ} {A : Type v} {S : Type u} [F
               CStarMatrix.ofMatrix (unitaryChainOpPrefix V U k (Nat.le_of_succ_le hk) *
                 CStarMatrix.ofMatrix.symm Z *
                 (unitaryChainOpPrefix V U k (Nat.le_of_succ_le hk))ᴴ) := by
-            ext p q; rw [reindexₐ_entry, reindexₐ_entry]; simp
+            rw [CStarMatrix.reindexₐ_symm, StarAlgEquiv.apply_symm_apply]
           have h2 : ∀ M : CStarMatrix (A × S) (A × S) ℂ,
               CStarMatrix.reindexₐ ℂ ℂ (Equiv.refl (A × S)) M = M := by
-            intro M; ext p q; rw [reindexₐ_entry]; rfl
+            intro M; ext p q; simp
           rw [h1, h2, QuantumChannel.ofUnitary_apply]
           apply congrArg CStarMatrix.ofMatrix
-          simp [CStarMatrix.ofMatrix_symm_mul, ofMatrix_symm_conjTranspose]
+          simp [CStarMatrix.ofMatrix_symm_mul]
         have htoothj : ∀ W : CStarMatrix (A × S) (A × S) ℂ,
             (c.tooth j.succ) W =
               CStarMatrix.reindexₐ ℂ ℂ (eOut j.succ).symm
@@ -857,14 +836,14 @@ private lemma composeChain_ofUnitaryTeeth {m : ℕ} {A : Type v} {S : Type u} [F
         exact hstep1'
   rw [SequentialComb.composeChain, QuantumChannel.reindex_apply, Equiv.refl_symm]
   have hreflY : CStarMatrix.reindexₐ ℂ ℂ (Equiv.refl (A × S)) Y = Y := by
-    ext p q; rw [reindexₐ_entry]; rfl
+    ext p q; simp
   rw [hreflY, hprefix m le_rfl Y]
   have hcast : ∀ s : S, combOutWireConstEquiv S m ⟨m, Nat.lt_succ_self m⟩
       ((combOutWireLastEquiv (fun _ ↦ S) S).symm s) = s := fun s ↦ by
     change Equiv.cast _ (Equiv.cast _ s) = s
     simp
   ext ⟨a₁, s₁⟩ ⟨a₂, s₂⟩
-  rw [reindexₐ_entry, reindexₐ_entry]
+  rw [CStarMatrix.reindexₐ_apply_apply, CStarMatrix.reindexₐ_apply_apply]
   simp only [Equiv.symm_symm, Equiv.prodCongr_symm, Equiv.refl_symm,
     Equiv.prodCongr_apply, Equiv.refl_apply, Prod.map_apply, eOut, hcast]
   rfl

@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Topology.MetricSpace.Contracting
 
+import Mathlib.Dynamics.FixedPoints.Topology
 import PaperLib.Topology.FixedPoint.Geraghty
 
 /-!
@@ -32,6 +34,12 @@ Beg–Abbas fixed-point theorem for weakly contractive and weakly compatible pai
   `absDivDoubleMap`, `doubleAbsMap`, `exists_nontrivial_isWeaklyContractiveWrt_commonFixedPt`:
   Beg–Abbas weakly contractive pairs, existence and uniqueness of a common fixed point under weak
   compatibility and range completeness, and a concrete nontrivial non-commuting witness.
+
+## References
+
+* Babu G. V. R., Ratna Babu D, Alemayehu Negash, *Common Fixed Point Theorems Of Weakly
+  Compatible Maps Satisfying (f,g)-Weakly Contractive Condition And Invariant Approximation
+  Results*, arXiv:2510.16268 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +98,7 @@ theorem weaklyCompatible_id_right {X : Type*} (T : X → X) : WeaklyCompatible T
 theorem WeaklyCompatible.restrict {X : Type*} {T f : X → X} (h : WeaklyCompatible T f)
     {s : Set X} (hT : Set.MapsTo T s s) (hf : Set.MapsTo f s s) :
     WeaklyCompatible (hT.restrict T s s) (hf.restrict f s s) :=
-  fun x hx ↦ Subtype.ext (h x.1 (congr_arg Subtype.val hx))
+  fun x hx ↦ Subtype.ext (h x.val (congr_arg Subtype.val hx))
 
 /-- Every commuting pair of self-maps is weakly compatible. -/
 theorem Commute.weaklyCompatible {X : Type*} {T f : X → X} (h : Function.Commute T f) :
@@ -366,7 +374,7 @@ theorem IsWeaklyContractiveOn.isWeaklyContractive_restrict {X : Type*} [PseudoMe
     {K : Set X} {T : X → X} (h : IsWeaklyContractiveOn K T) :
     IsWeaklyContractive (h.mapsTo.restrict T K K) := by
   obtain ⟨_, _, ψ, hψ, hdist⟩ := h
-  exact ⟨ψ, hψ, fun x y ↦ hdist x.1 x.2 y.1 y.2⟩
+  exact ⟨ψ, hψ, fun x y ↦ hdist x.val x.property y.val y.property⟩
 
 /-- Every Banach `ContractingWith` self-map on a metric space is Rhoades weakly contractive with
 control function $t \mapsto (1 - K) t$. -/
@@ -494,7 +502,7 @@ theorem IsWeaklyContractiveOn.existsUnique_fixedPt {X : Type*} [MetricSpace X] {
   have : CompleteSpace K := hK.completeSpace_coe
   have : Nonempty K := hT.nonempty.to_subtype
   obtain ⟨z, hz, huniq⟩ := hT.isWeaklyContractive_restrict.existsUnique_fixedPt
-  refine ⟨z.1, ⟨z.2, congr_arg Subtype.val hz⟩, fun w ⟨hwK, hwfix⟩ ↦ ?_⟩
+  refine ⟨z.val, ⟨z.property, congr_arg Subtype.val hz⟩, fun w ⟨hwK, hwfix⟩ ↦ ?_⟩
   exact congr_arg Subtype.val (huniq ⟨w, hwK⟩ (Subtype.ext hwfix))
 
 /-- On a metric space, every Picard orbit starting in a complete invariant subset $K$ on which $T$
@@ -508,26 +516,26 @@ theorem IsWeaklyContractiveOn.tendsto_iterate_of_mem {X : Type*} [MetricSpace X]
   let z := hres.fixedPoint
   have htend : Tendsto (fun n ↦ (hT.mapsTo.restrict T K K)^[n] ⟨x₀, hx₀⟩) atTop (𝓝 z) :=
     hres.tendsto_iterate ⟨x₀, hx₀⟩
-  refine ⟨z.1, z.2, congr_arg Subtype.val hres.isFixedPt_fixedPoint, ?_⟩
+  refine ⟨z.val, z.property, congr_arg Subtype.val hres.isFixedPt_fixedPoint, ?_⟩
   rw [show (fun n ↦ T^[n] x₀) = Subtype.val ∘ (fun n ↦ (hT.mapsTo.restrict T K K)^[n] ⟨x₀, hx₀⟩)
     from funext fun n ↦ by simp [MapsTo.iterate_restrict]]
-  exact (continuous_subtype_val.tendsto z).comp htend
+  exact (continuous_subtypeVal.tendsto z).comp htend
 
 /-- Rhoades's rational non-Banach weakly contractive mapping $T(x) = x / (1 + x)$ on $[0, \infty)$.
 -/
 noncomputable def rhoadesRationalMap (x : Ici (0 : ℝ)) : Ici (0 : ℝ) :=
-  ⟨x.1 / (1 + x.1), mem_Ici.mpr (by have hx : 0 ≤ x.1 := x.2; positivity)⟩
+  ⟨x.val / (1 + x.val), mem_Ici.mpr (by have hx : 0 ≤ x.val := x.property; positivity)⟩
 
 /-- Unfolding identity for `rhoadesRationalMap`. -/
 lemma rhoadesRationalMap_def :
     rhoadesRationalMap = fun x : Ici (0 : ℝ) ↦
-      ⟨x.1 / (1 + x.1), mem_Ici.mpr (by have hx : 0 ≤ x.1 := x.2; positivity)⟩ :=
+      ⟨x.val / (1 + x.val), mem_Ici.mpr (by have hx : 0 ≤ x.val := x.property; positivity)⟩ :=
   rfl
 
 /-- Underlying real value of `rhoadesRationalMap x`. -/
 @[simp, grind =]
 lemma coe_rhoadesRationalMap (x : Ici (0 : ℝ)) :
-    (rhoadesRationalMap x : ℝ) = x.1 / (1 + x.1) :=
+    (rhoadesRationalMap x : ℝ) = x.val / (1 + x.val) :=
   rfl
 
 /-- $0$ is a fixed point of `rhoadesRationalMap`. -/
@@ -541,12 +549,13 @@ $d(Tx, Ty) \le d(x, y) - d(x, y)^2 / (1 + d(x, y))$ for all $x, y \in [0, \infty
 theorem dist_rhoadesRationalMap_le (x y : Ici (0 : ℝ)) :
     dist (rhoadesRationalMap x) (rhoadesRationalMap y) ≤
       dist x y - dist x y ^ 2 / (1 + dist x y) := by
-  have hx0 : 0 ≤ x.1 := x.2
-  have hy0 : 0 ≤ y.1 := y.2
-  have hdenx : 0 < 1 + x.1 := by linarith
-  have hdeny : 0 < 1 + y.1 := by linarith
-  have hden_xy : 0 < (1 + x.1) * (1 + y.1) := mul_pos hdenx hdeny
-  have hdiff : x.1 / (1 + x.1) - y.1 / (1 + y.1) = (x.1 - y.1) / ((1 + x.1) * (1 + y.1)) := by
+  have hx0 : 0 ≤ x.val := x.property
+  have hy0 : 0 ≤ y.val := y.property
+  have hdenx : 0 < 1 + x.val := by linarith
+  have hdeny : 0 < 1 + y.val := by linarith
+  have hden_xy : 0 < (1 + x.val) * (1 + y.val) := mul_pos hdenx hdeny
+  have hdiff : x.val / (1 + x.val) - y.val / (1 + y.val) =
+    (x.val - y.val) / ((1 + x.val) * (1 + y.val)) := by
     field_simp
     ring
   have hsub : dist x y - dist x y ^ 2 / (1 + dist x y) = dist x y / (1 + dist x y) := by
@@ -555,8 +564,8 @@ theorem dist_rhoadesRationalMap_le (x y : Ici (0 : ℝ)) :
     ring
   rw [hsub, Subtype.dist_eq, Subtype.dist_eq, coe_rhoadesRationalMap, coe_rhoadesRationalMap,
     Real.dist_eq, Real.dist_eq, hdiff, abs_div, abs_of_pos hden_xy]
-  have hle_prod : 1 + |x.1 - y.1| ≤ (1 + x.1) * (1 + y.1) := by
-    have habs : |x.1 - y.1| ≤ x.1 + y.1 :=
+  have hle_prod : 1 + |x.val - y.val| ≤ (1 + x.val) * (1 + y.val) := by
+    have habs : |x.val - y.val| ≤ x.val + y.val :=
       abs_le.mpr ⟨by linarith, by linarith⟩
     nlinarith
   exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) hle_prod
@@ -779,9 +788,9 @@ theorem not_dist_le_mul_absDivDoubleMap_doubleAbsMap :
         k * dist (doubleAbsMap x) (doubleAbsMap y) := by
   intro k hk hle
   refine not_dist_le_mul_rhoadesRationalMap k hk fun x y ↦ ?_
-  have hx : 0 ≤ x.1 / 2 := by linarith [mem_Ici.mp x.2]
-  have hy : 0 ≤ y.1 / 2 := by linarith [mem_Ici.mp y.2]
-  have h := hle (x.1 / 2) (y.1 / 2)
+  have hx : 0 ≤ x.val / 2 := by linarith [mem_Ici.mp x.property]
+  have hy : 0 ≤ y.val / 2 := by linarith [mem_Ici.mp y.property]
+  have h := hle (x.val / 2) (y.val / 2)
   simpa [Subtype.dist_eq, abs_of_nonneg hx, abs_of_nonneg hy, mul_div_cancel₀] using h
 
 /-- Nontrivial non-commuting witness for the Beg–Abbas common fixed-point theorem with $f \ne

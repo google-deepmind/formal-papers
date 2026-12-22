@@ -36,6 +36,11 @@ external semidirect-product bounds, plus sharpness witnesses on `Equiv.Perm (Fin
   `SemidirectProduct.kazhdanConstant_union_ge`: subgroup, quotient, and semidirect-product bounds.
 * `Group.kazhdanConstant_perm_fin_two`, `Group.kazhdanConstant_perm_eq_zero_of_lt_two`,
   `Group.kazhdanConstant_perm_swap_finRotate_le`: base-case and sharpness witnesses on `Perm`.
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,7 +546,7 @@ theorem _root_.ContRepresentation.IsAlmostInvariant.exists_invariant_norm_sub_lt
     ∃ ξ₁ ∈ π.invariants, ‖ξ - ξ₁‖ < (ε / Group.kazhdanConstant G S) * ‖ξ‖ := by
   classical
   let := Fintype.ofFinite G
-  have hS : S.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦ by simp [h] at hκ
+  have hS : S.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦ by simp [h] at hκ
   let ξ₁ : V := (Fintype.card G : ℂ)⁻¹ • ∑ g : G, π g ξ
   have hξ₁_inv : ξ₁ ∈ π.invariants :=
     π.invariants.smul_mem _ (ContRepresentation.sum_orbit_mem_invariants π ξ)
@@ -612,7 +617,7 @@ theorem kazhdanConstant_subgroup_inter_union_le
     · exact (hξS.mono_eps hε_le) g hgS
     · exact hξH ⟨g, hgH⟩ (Set.mem_univ _)
   have hSU_ne : (S ∪ (H : Set G)).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr fun h ↦ hκ₁_pos.ne' (by simp [κ₁, h])
+    Set.ne_empty_iff_nonempty.mp fun h ↦ hκ₁_pos.ne' (by simp [κ₁, h])
   obtain ⟨g, hg, hbound⟩ := exists_mem_kazhdanConstant_mul_norm_le_of_finite hSU_ne π hπ hinv ξ
   have hlt_g : κ₁ * ‖ξ‖ < (2 * (ε / κ₂)) * ‖ξ‖ := hbound.trans_lt (hξ_union g hg)
   rw [hξ1, mul_one, mul_one, mul_div_assoc', lt_div_iff₀ hκ₂_pos] at hlt_g
@@ -651,7 +656,7 @@ theorem kazhdanConstant_quotient_le
           (sqrt_two_le_kazhdanConstant_univ N)
       have hκN_pos : 0 < kazhdanConstant N Set.univ := by linarith
       have hξN : (π.restrict N.subtype).IsAlmostInvariant Set.univ ε ξ :=
-        fun n _ ↦ hξ_union (n : G) (Or.inr n.2)
+        fun n _ ↦ hξ_union (n : G) (Or.inr n.property)
       obtain ⟨ξ₁, hξ₁_inv, hξ₁_lt⟩ :=
         hξN.exists_invariant_norm_sub_lt (hπ.restrict N.subtype) hκN_pos
       rw [hξ1, mul_one] at hξ₁_lt
@@ -688,7 +693,7 @@ theorem kazhdanConstant_quotient_le
     exact (htri.trans_lt (by linarith)).trans
       (hnum_lt.trans (mul_lt_mul_of_pos_left hnorm_ξ₁ hκQ_pos))
   have hQS_ne : (QuotientGroup.mk '' S : Set (G ⧸ N)).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr fun h ↦ hκQ_pos.ne' (by simp [κQ, h])
+    Set.ne_empty_iff_nonempty.mp fun h ↦ hκQ_pos.ne' (by simp [κQ, h])
   obtain ⟨q, hq, hbound⟩ :=
     exists_mem_kazhdanConstant_mul_norm_le_of_finite hQS_ne πQ hπQ_unit hπQ_inv ξ₁W
   exact (hξ₁Q q hq).not_ge hbound
@@ -822,7 +827,7 @@ theorem kazhdanConstant_perm_swap_finRotate_le {n : ℕ} (hn : 2 ≤ n) :
   let ζ : ℂ := Complex.exp (Complex.I * (θ : ℂ))
   have hζ_norm : ‖ζ‖ = 1 := by simp only [ζ, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I]
   have hζ_pow_n : ζ ^ n = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hn_ne_c : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     rw [show (n : ℂ) * (Complex.I * (θ : ℂ)) = 2 * Real.pi * Complex.I by
       simp only [θ, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat,

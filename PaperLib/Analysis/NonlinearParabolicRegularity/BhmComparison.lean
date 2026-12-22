@@ -190,7 +190,7 @@ private lemma laplacian_comp_cylCrossProj (hn : 0 < n)
   rw [h2]
   have hPj : P (EuclideanSpace.basisFun (Fin n) ℝ (e j.succ)) =
       EuclideanSpace.basisFun (Fin (n - 1)) ℝ j := by
-    have hidx : e j.succ = ⟨j.1 + 1, by omega⟩ := Fin.ext rfl
+    have hidx : e j.succ = ⟨j.val + 1, by omega⟩ := Fin.ext rfl
     rw [hidx, EuclideanSpace.basisFun_apply, EuclideanSpace.basisFun_apply]
     ext i
     simp only [P, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
@@ -198,7 +198,7 @@ private lemma laplacian_comp_cylCrossProj (hn : 0 < n)
       EuclideanSpace.single, WithLp.ofLp_toLp]
     by_cases hij : i = j
     · subst hij; simp
-    · have hne : (⟨i.1 + 1, by omega⟩ : Fin n) ≠ ⟨j.1 + 1, by omega⟩ := fun h ↦
+    · have hne : (⟨i.val + 1, by omega⟩ : Fin n) ≠ ⟨j.val + 1, by omega⟩ := fun h ↦
         hij (Fin.ext (by simpa using congrArg Fin.val h))
       simp [hij, hne]
   rw [hPj, ← hP_eq]

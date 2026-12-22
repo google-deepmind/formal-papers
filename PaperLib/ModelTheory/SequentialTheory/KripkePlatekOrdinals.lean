@@ -62,7 +62,7 @@ private lemma fin_snoc_triple {α : Type*} (a b c d : α) :
   ext i; fin_cases i <;> rfl
 
 private lemma fin_snoc_eq_ite {n : ℕ} {α : Type*} (xs : Fin n → α) (a : α) (i : Fin (n + 1)) :
-    Fin.snoc (α := fun _ ↦ α) xs a i = if h : i.1 < n then xs ⟨i.1, h⟩ else a := by
+    Fin.snoc (α := fun _ ↦ α) xs a i = if h : i.val < n then xs ⟨i.val, h⟩ else a := by
   refine Fin.lastCases (by simp) (fun j ↦ by simp [Fin.snoc_castSucc, j.isLt]) i
 
 private lemma realize_bvar_M {M : Type*} [Language.setTheory.Structure M] {k : ℕ}

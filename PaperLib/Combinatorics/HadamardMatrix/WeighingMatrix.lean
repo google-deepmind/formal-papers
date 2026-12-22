@@ -56,6 +56,12 @@ their foundational structural theory:
 - `Matrix.skewHadamardFour`, `Matrix.isSkewHadamard_skewHadamardFour`,
   `Matrix.isWeighingMatrix_skewHadamardFour_sub_one`, `Matrix.not_isWeighingMatrix_ones_fin_four`,
   `Matrix.not_isSkewHadamard_hadamardFour`: concrete positive and sharpness witnesses.
+
+## References
+
+* Adrián Macías-Quintero, *Explicit weighing matrices $W(n,k)$ for all $n \equiv 0 \pmod 4$ with
+  $4 \le n \le 108$, and all $1 \le k \le n$*, arXiv:2610.33976 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -1,55 +1,59 @@
 module
 
-public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ComplexSummation
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Connection
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
-import Mathlib.Analysis.Complex.RemovableSingularity
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Cut-Plane Analytic Continuation of Gauss's Hypergeometric Function `₂F₁`
 
-This module constructs the canonical analytic continuation of Gauss's ordinary hypergeometric
-function `₂F₁(a, b; c; z)` from the open unit disk `‖z‖ < 1` to the slit complex plane
-`{z : ℂ | 1 - z ∈ Complex.slitPlane}` (`ℂ \ [1, ∞)`) via Euler's Beta integral, together with its
-real-variable specialization on `(-∞, 1)`:
+This module specializes TauCeti's normalized Euler integral `Complex.eulerIntegral` to Gauss's
+ordinary hypergeometric function `₂F₁(a, b; c; z)` on the slit complex plane
+`{z : ℂ | 1 - z ∈ Complex.slitPlane}` (`ℂ \ [1, ∞)`), and develops its real-variable
+specialization on `(-∞, 1)`:
 
-1. **Complex cut-plane Euler continuation (`Complex.eulerHypergeometric`)**:
-   definition via `Γ(c) / (Γ(b) * Γ(c - b)) * ∫ t in Ioo 0 1, t^(b - 1) * (1 - t)^(c - b - 1) *
-   (1 - t * z)^(-a)`, origin evaluation `Complex.eulerHypergeometric_zero`, coincidence with
-   `ordinaryHypergeometric` on `Metric.ball 0 1`
-   (`Complex.eulerHypergeometric_eq_ordinaryHypergeometric`),
-   complex differentiability on `{z : ℂ | 1 - z ∈ Complex.slitPlane}`
-   (`Complex.differentiableOn_eulerHypergeometric`), upper-parameter symmetry on the cut plane
-   (`Complex.eulerHypergeometric_symm`), and identity-theorem uniqueness
-   (`Complex.eq_eulerHypergeometric_of_analyticOnNhd`).
+1. **Complex cut-plane Euler continuation via `Complex.eulerIntegral`**:
+   one-variable analyticity (`Complex.analyticOnNhd_eulerIntegral_right`) and holomorphy
+   (`Complex.differentiableOn_eulerIntegral`) on `{z : ℂ | 1 - z ∈ Complex.slitPlane}`,
+   coincidence of `Γ(c) * Complex.eulerIntegral a b c z` with `ordinaryHypergeometric a b c z`
+   on `Metric.ball 0 1` (`Complex.Gamma_mul_eulerIntegral_eq_ordinaryHypergeometric`), origin
+   evaluation (`Complex.Gamma_mul_eulerIntegral_zero`), identity-theorem uniqueness on connected
+   cut-plane domains (`Complex.eqOn_Gamma_mul_eulerIntegral_of_analyticOnNhd`), and upper-parameter
+   symmetry of `Complex.eulerIntegral` on the cut plane (`Complex.eulerIntegral_symm`).
 2. **Real cut-plane hypergeometric function (`Real.hypergeometric2F1`)**:
-   real-valued continuation on `(-∞, 1)`, coincidence with `ordinaryHypergeometric` on `|x| < 1`
+   real-valued continuation on `(-∞, 1)` defined via `Complex.Gamma c * Complex.eulerIntegral`,
+   coincidence with `ordinaryHypergeometric` on `|x| < 1`
    (`Real.hypergeometric2F1_eq_ordinaryHypergeometric`), real Euler Beta integral
    (`Real.hypergeometric2F1_eq_euler_integral`), upper-parameter symmetry
    (`Real.hypergeometric2F1_symm`), left boundary limit at `1⁻`
    (`Real.tendsto_hypergeometric2F1_one_left`), and nontrivial evaluation and boundary sharpness
-   witnesses (`x = -1`).
+   witnesses (`x = -1` and `x → 1⁻`).
 
 ## Main declarations
 
-* `Complex.eulerHypergeometric`, `Complex.eulerHypergeometric_def`,
-  `Complex.eulerHypergeometric_zero`, `Complex.eulerHypergeometric_eq_ordinaryHypergeometric`,
-  `Complex.differentiableOn_eulerHypergeometric`, `Complex.eulerHypergeometric_symm`,
-  `Complex.eq_eulerHypergeometric_of_analyticOnNhd`.
+* `Complex.analyticOnNhd_eulerIntegral_right`, `Complex.differentiableOn_eulerIntegral`,
+  `Complex.Gamma_mul_eulerIntegral_eq_ordinaryHypergeometric`,
+  `Complex.Gamma_mul_eulerIntegral_zero`,
+  `Complex.eqOn_Gamma_mul_eulerIntegral_of_analyticOnNhd`, `Complex.eulerIntegral_symm`.
 * `Real.hypergeometric2F1`, `Real.hypergeometric2F1_def`,
   `Real.hypergeometric2F1_eq_ordinaryHypergeometric`,
   `Real.hypergeometric2F1_eq_euler_integral`, `Real.hypergeometric2F1_symm`,
   `Real.tendsto_hypergeometric2F1_one_left`,
   `Real.hypergeometric2F1_one_one_two_neg_one`,
   `Real.tendsto_hypergeometric2F1_one_one_three_one_left`.
+
+## References
+
+* Conrad J. Burden, Robert C. Griffiths, *The Feller diffusion as the limit of a coalescent
+  point process*, arXiv:2601.03599 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,268 +65,74 @@ open scoped Interval Real
 
 namespace Complex
 
-section Helpers
-
-private lemma one_sub_ofReal_mul_mem_slitPlane {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) {z : ℂ}
-    (hz : 1 - z ∈ slitPlane) : 1 - (t : ℂ) * z ∈ slitPlane := by
-  have h1t : 0 < 1 - t := sub_pos.mpr ht1
-  have hsplit : 1 - (t : ℂ) * z = ((1 - t : ℝ) : ℂ) + (t : ℂ) * (1 - z) := by push_cast; ring
-  rw [mem_slitPlane_iff] at hz
-  rw [hsplit, mem_slitPlane_iff]
-  rcases hz with hre | him
-  · left
-    simp only [add_re, ofReal_re, mul_re, ofReal_im, zero_mul, sub_zero]
-    nlinarith
-  · right
-    simp only [add_im, ofReal_im, mul_im, ofReal_re, zero_mul, add_zero, zero_add]
-    exact mul_ne_zero ht0.ne' him
-
-private lemma one_sub_ofReal_mul_mem_slitPlane_of_mem_Icc {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
-    {z : ℂ} (hz : 1 - z ∈ slitPlane) : 1 - (t : ℂ) * z ∈ slitPlane := by
-  rcases eq_or_lt_of_le ht0 with rfl | ht0'
-  · simp [mem_slitPlane_iff]
-  · rcases eq_or_lt_of_le ht1 with rfl | ht1'
-    · simpa using hz
-    · exact one_sub_ofReal_mul_mem_slitPlane ht0' ht1' hz
-
-private lemma hasDerivAt_eulerKernel (a : ℂ) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) {z : ℂ}
-    (hz : 1 - z ∈ slitPlane) :
-    HasDerivAt (fun w : ℂ ↦ (1 - (t : ℂ) * w) ^ (-a))
-      ((t : ℂ) * a * (1 - (t : ℂ) * z) ^ (-a - 1)) z := by
-  have hlin : HasDerivAt (fun w : ℂ ↦ 1 - (t : ℂ) * w) (-(t : ℂ)) z := by
-    simpa using ((hasDerivAt_id z).const_mul (t : ℂ)).const_sub (1 : ℂ)
-  have hslit := one_sub_ofReal_mul_mem_slitPlane ht0 ht1 hz
-  refine (hlin.cpow_const hslit).congr_deriv ?_
-  ring
-
-private lemma isOpen_slitCut : IsOpen {z : ℂ | 1 - z ∈ slitPlane} :=
-  isOpen_slitPlane.preimage (continuous_const.sub continuous_id)
-
-private lemma isPreconnected_slitCut : IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} := by
-  intro U V hU hV hsub ⟨x, hx, hxU⟩ ⟨y, hy, hyV⟩
-  have h0 : (0 : ℂ) ∈ {z : ℂ | 1 - z ∈ slitPlane} := by simp [mem_slitPlane_iff]
-  have hseg : ∀ z ∈ {w : ℂ | 1 - w ∈ slitPlane},
-      IsPreconnected ((fun t : ℝ ↦ (t : ℂ) * z) '' Icc (0 : ℝ) 1) := fun z _ ↦
-    isPreconnected_Icc.image _ (continuous_ofReal.mul continuous_const).continuousOn
-  have hseg_sub : ∀ z ∈ {w : ℂ | 1 - w ∈ slitPlane},
-      ((fun t : ℝ ↦ (t : ℂ) * z) '' Icc (0 : ℝ) 1) ⊆ {w : ℂ | 1 - w ∈ slitPlane} := by
-    rintro z hz _ ⟨t, ht, rfl⟩
-    exact one_sub_ofReal_mul_mem_slitPlane_of_mem_Icc ht.1 ht.2 hz
-  rcases hsub h0 with h0U | h0V
-  · obtain ⟨w, hw_seg, hwU, hwV⟩ := hseg y hy U V hU hV ((hseg_sub y hy).trans hsub)
-      ⟨0, ⟨0, left_mem_Icc.mpr zero_le_one, by simp⟩, h0U⟩
-      ⟨y, ⟨1, right_mem_Icc.mpr zero_le_one, by simp⟩, hyV⟩
-    exact ⟨w, hseg_sub y hy hw_seg, hwU, hwV⟩
-  · obtain ⟨w, hw_seg, hwU, hwV⟩ := hseg x hx U V hU hV ((hseg_sub x hx).trans hsub)
-      ⟨x, ⟨1, right_mem_Icc.mpr zero_le_one, by simp⟩, hxU⟩
-      ⟨0, ⟨0, left_mem_Icc.mpr zero_le_one, by simp⟩, h0V⟩
-    exact ⟨w, hseg_sub x hx hw_seg, hwU, hwV⟩
-
-private lemma exists_closedBall_bounds_eulerKernel (a : ℂ) {z₀ : ℂ}
-    (hz₀ : 1 - z₀ ∈ slitPlane) :
-    ∃ r > 0, Metric.closedBall z₀ r ⊆ {z : ℂ | 1 - z ∈ slitPlane} ∧
-      ∃ M : ℝ, 0 ≤ M ∧ ∀ z ∈ Metric.closedBall z₀ r, ∀ t ∈ Icc (0 : ℝ) 1,
-        ‖(t : ℂ) * a * (1 - (t : ℂ) * z) ^ (-a - 1)‖ ≤ M := by
-  obtain ⟨r, hr0, hr_sub⟩ := Metric.isOpen_iff.mp isOpen_slitCut z₀ hz₀
-  set r' := r / 2
-  have hr'0 : 0 < r' := half_pos hr0
-  have hr'_sub : Metric.closedBall z₀ r' ⊆ {z : ℂ | 1 - z ∈ slitPlane} :=
-    (Metric.closedBall_subset_ball (half_lt_self hr0)).trans hr_sub
-  let K : Set (ℝ × ℂ) := Icc (0 : ℝ) 1 ×ˢ Metric.closedBall z₀ r'
-  have hK_cpct : IsCompact K := isCompact_Icc.prod (isCompact_closedBall z₀ r')
-  have hK_ne : K.Nonempty := ⟨(0, z₀), left_mem_Icc.mpr zero_le_one,
-    Metric.mem_closedBall_self hr'0.le⟩
-  let g : ℝ × ℂ → ℝ := fun p ↦ ‖(p.1 : ℂ) * a * (1 - (p.1 : ℂ) * p.2) ^ (-a - 1)‖
-  have hg_cont : ContinuousOn g K := by
-    refine ContinuousOn.norm (ContinuousOn.mul ?_ ?_)
-    · exact ((continuous_ofReal.comp continuous_fst).mul continuous_const).continuousOn
-    · refine ContinuousOn.cpow ?_ continuousOn_const ?_
-      · exact (continuous_const.sub
-          ((continuous_ofReal.comp continuous_fst).mul continuous_snd)).continuousOn
-      · intro p hp
-        exact one_sub_ofReal_mul_mem_slitPlane_of_mem_Icc hp.1.1 hp.1.2 (hr'_sub hp.2)
-  obtain ⟨p₀, _, hp₀⟩ := hK_cpct.exists_isMaxOn hK_ne hg_cont
-  refine ⟨r', hr'0, hr'_sub, g p₀, norm_nonneg _, fun z hz t ht ↦ ?_⟩
-  exact hp₀ (Set.mk_mem_prod ht hz)
-
-private lemma integrableOn_betaWeight_Ioo {b c : ℂ} (hb : 0 < b.re) (hcb : 0 < (c - b).re) :
-    IntegrableOn (fun t : ℝ ↦ ‖(t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1)‖)
-      (Ioo (0 : ℝ) 1) volume := by
-  have hint := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hb hcb
-    ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
-  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one] at hint
-  refine hint.congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
-  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht.1,
-    norm_cpow_eq_rpow_re_of_pos (sub_pos.mpr ht.2)]
-  simp
-
-private lemma differentiableOn_eulerIntegral {a b c : ℂ} (hb : 0 < b.re) (hcb : 0 < (c - b).re) :
-    DifferentiableOn ℂ
-      (fun z : ℂ ↦ ∫ t in Ioo (0 : ℝ) 1,
-        (t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1) * (1 - (t : ℂ) * z) ^ (-a))
-      {z : ℂ | 1 - z ∈ slitPlane} := by
-  intro z₀ hz₀
-  obtain ⟨r, hr0, hr_sub, M, hM0, hM⟩ := exists_closedBall_bounds_eulerKernel a hz₀
-  let F : ℂ → ℝ → ℂ := fun z t ↦
-    (t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1) * (1 - (t : ℂ) * z) ^ (-a)
-  let F' : ℂ → ℝ → ℂ := fun z t ↦
-    (t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1) *
-      ((t : ℂ) * a * (1 - (t : ℂ) * z) ^ (-a - 1))
-  let bound : ℝ → ℝ := fun t ↦
-    ‖(t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1)‖ * M
-  have hF_meas : ∀ᶠ z in 𝓝 z₀, AEStronglyMeasurable (F z) (volume.restrict (Ioo (0 : ℝ) 1)) := by
-    filter_upwards [Metric.closedBall_mem_nhds z₀ hr0] with z hz
-    have hcont : ContinuousOn (F z) (Ioo (0 : ℝ) 1) := by
-      refine ContinuousOn.mul ?_ ?_
-      · refine ContinuousOn.mul ?_ ?_
-        · refine ContinuousOn.cpow continuous_ofReal.continuousOn continuousOn_const ?_
-          intro t ht; exact ofReal_mem_slitPlane.mpr ht.1
-        · refine ContinuousOn.cpow
-            (continuous_ofReal.comp (continuous_const.sub continuous_id)).continuousOn
-            continuousOn_const ?_
-          intro t ht; exact ofReal_mem_slitPlane.mpr (sub_pos.mpr ht.2)
-      · refine ContinuousOn.cpow
-          (continuousOn_const.sub (continuous_ofReal.continuousOn.mul continuousOn_const))
-          continuousOn_const ?_
-        intro t ht
-        exact one_sub_ofReal_mul_mem_slitPlane ht.1 ht.2 (hr_sub hz)
-    exact hcont.aestronglyMeasurable measurableSet_Ioo
-  have hF_int : Integrable (F z₀) (volume.restrict (Ioo (0 : ℝ) 1)) := by
-    have hM1 : Integrable (fun t : ℝ ↦
-        ‖(t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1)‖ *
-          ‖(1 - (t : ℂ) * z₀) ^ (-a)‖) (volume.restrict (Ioo (0 : ℝ) 1)) := by
-      let K0 : Set ℝ := Icc (0 : ℝ) 1
-      let g0 : ℝ → ℝ := fun t ↦ ‖(1 - (t : ℂ) * z₀) ^ (-a)‖
-      have hg0_cont : ContinuousOn g0 K0 := by
-        refine ContinuousOn.norm (ContinuousOn.cpow ?_ continuousOn_const ?_)
-        · exact (continuousOn_const.sub
-            (continuous_ofReal.continuousOn.mul continuousOn_const))
-        · intro t ht
-          exact one_sub_ofReal_mul_mem_slitPlane_of_mem_Icc ht.1 ht.2 hz₀
-      obtain ⟨t₀, _, ht₀⟩ := isCompact_Icc.exists_isMaxOn
-        ⟨0, left_mem_Icc.mpr zero_le_one⟩ hg0_cont
-      refine ((integrableOn_betaWeight_Ioo hb hcb).mul_const (g0 t₀)).mono'
-        (((integrableOn_betaWeight_Ioo hb hcb).aestronglyMeasurable).mul
-          ((hg0_cont.mono Ioo_subset_Icc_self).aestronglyMeasurable measurableSet_Ioo)) ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
-      exact mul_le_mul_of_nonneg_left (ht₀ (Ioo_subset_Icc_self ht)) (norm_nonneg _)
-    refine Integrable.mono' hM1 (hF_meas.self_of_nhds) ?_
-    · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t _
-      dsimp only [F]; rw [norm_mul]
-  have hF'_meas : AEStronglyMeasurable (F' z₀) (volume.restrict (Ioo (0 : ℝ) 1)) := by
-    have hcont : ContinuousOn (F' z₀) (Ioo (0 : ℝ) 1) := by
-      refine ContinuousOn.mul ?_ ?_
-      · refine ContinuousOn.mul ?_ ?_
-        · refine ContinuousOn.cpow continuous_ofReal.continuousOn continuousOn_const ?_
-          intro t ht; exact ofReal_mem_slitPlane.mpr ht.1
-        · refine ContinuousOn.cpow
-            (continuous_ofReal.comp (continuous_const.sub continuous_id)).continuousOn
-            continuousOn_const ?_
-          intro t ht; exact ofReal_mem_slitPlane.mpr (sub_pos.mpr ht.2)
-      · refine ContinuousOn.mul
-          (continuous_ofReal.continuousOn.mul continuousOn_const)
-          (ContinuousOn.cpow
-            (continuousOn_const.sub (continuous_ofReal.continuousOn.mul continuousOn_const))
-            continuousOn_const ?_)
-        intro t ht
-        exact one_sub_ofReal_mul_mem_slitPlane ht.1 ht.2 hz₀
-    exact hcont.aestronglyMeasurable measurableSet_Ioo
-  have h_bound : ∀ᵐ t ∂(volume.restrict (Ioo (0 : ℝ) 1)),
-      ∀ z ∈ Metric.ball z₀ r, ‖F' z t‖ ≤ bound t := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht z hz
-    dsimp only [F', bound]
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left
-      (hM z (Metric.ball_subset_closedBall hz) t (Ioo_subset_Icc_self ht)) (norm_nonneg _)
-  have bound_integrable : Integrable bound (volume.restrict (Ioo (0 : ℝ) 1)) :=
-    (integrableOn_betaWeight_Ioo hb hcb).mul_const M
-  have h_diff : ∀ᵐ t ∂(volume.restrict (Ioo (0 : ℝ) 1)),
-      ∀ z ∈ Metric.ball z₀ r, HasDerivAt (fun w ↦ F w t) (F' z t) z := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht z hz
-    dsimp only [F, F']
-    exact (hasDerivAt_eulerKernel a ht.1 ht.2
-      (hr_sub (Metric.ball_subset_closedBall hz))).const_mul _
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds z₀ hr0)
-    hF_meas hF_int hF'_meas h_bound bound_integrable h_diff).2.differentiableAt
-    |>.differentiableWithinAt
-
-end Helpers
-
 /-! ### 1. Complex Cut-Plane Euler Analytic Continuation -/
 
 section ComplexCutPlane
 
-/-- Euler Beta integral analytic continuation of Gauss's ordinary hypergeometric function
-`₂F₁(a, b; c; z)` on the cut complex plane `{z : ℂ | 1 - z ∈ Complex.slitPlane}` (`ℂ \ [1, ∞)`):
-`Γ(c) / (Γ(b) * Γ(c - b)) *`
-`∫ t in Ioo 0 1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - t * z) ^ (-a)`. -/
-def eulerHypergeometric (a b c z : ℂ) : ℂ :=
-  Gamma c / (Gamma b * Gamma (c - b)) *
-    ∫ t in Ioo (0 : ℝ) 1,
-      (t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1) * (1 - (t : ℂ) * z) ^ (-a)
+/-- One-variable analyticity of `Complex.eulerIntegral a b c` on `{z : ℂ | 1 - z ∈ slitPlane}`
+when `0 < b.re < c.re`. -/
+theorem analyticOnNhd_eulerIntegral_right (a : ℂ) {b c : ℂ} (hb : 0 < b.re) (hbc : b.re < c.re) :
+    AnalyticOnNhd ℂ (eulerIntegral a b c) {z : ℂ | 1 - z ∈ slitPlane} := by
+  intro z hz
+  exact (analyticOnNhd_eulerIntegral hb hbc (a, z) hz).comp
+    (analyticAt_const.prod analyticAt_id)
 
-/-- Definitional unfolding of `Complex.eulerHypergeometric`. -/
-theorem eulerHypergeometric_def (a b c z : ℂ) :
-    eulerHypergeometric a b c z =
-      Gamma c / (Gamma b * Gamma (c - b)) *
-        ∫ t in Ioo (0 : ℝ) 1,
-          (t : ℂ) ^ (b - 1) * ((1 - t : ℝ) : ℂ) ^ (c - b - 1) * (1 - (t : ℂ) * z) ^ (-a) :=
-  rfl
+/-- **Holomorphy on the cut plane**: when `0 < b.re` and `b.re < c.re`,
+`Complex.eulerIntegral a b c` is complex-differentiable throughout
+`{z : ℂ | 1 - z ∈ Complex.slitPlane}` (`ℂ \ [1, ∞)`). -/
+theorem differentiableOn_eulerIntegral (a : ℂ) {b c : ℂ} (hb : 0 < b.re) (hbc : b.re < c.re) :
+    DifferentiableOn ℂ (eulerIntegral a b c) {z : ℂ | 1 - z ∈ slitPlane} :=
+  (analyticOnNhd_eulerIntegral_right a hb hbc).differentiableOn
 
-/-- Coincidence with the power series `ordinaryHypergeometric a b c z` on the open unit disk
-`‖z‖ < 1` when `0 < b.re` and `0 < (c - b).re`. -/
-theorem eulerHypergeometric_eq_ordinaryHypergeometric {a b c z : ℂ} (hz : ‖z‖ < 1)
-    (hb : 0 < b.re) (hcb : 0 < (c - b).re) :
-    eulerHypergeometric a b c z = ordinaryHypergeometric a b c z :=
-  (ordinaryHypergeometric_eq_gamma_mul_betaIntegral hz hb hcb).symm
+/-- Coincidence of `Γ(c) * Complex.eulerIntegral a b c z` with the power series
+`ordinaryHypergeometric a b c z` on the open unit disk `‖z‖ < 1` when `0 < b.re` and
+`b.re < c.re`. -/
+theorem Gamma_mul_eulerIntegral_eq_ordinaryHypergeometric {a b c z : ℂ} (hz : ‖z‖ < 1)
+    (hb : 0 < b.re) (hbc : b.re < c.re) :
+    Gamma c * eulerIntegral a b c z = ordinaryHypergeometric a b c z := by
+  have hc : ∀ k : ℕ, c ≠ -k := fun k hk ↦ by
+    have hre : c.re = -(k : ℝ) := by simpa using congrArg Complex.re hk
+    linarith [hb.trans hbc, Nat.cast_nonneg (α := ℝ) k]
+  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hz, Gamma_mul_regularizedGaussHGFun hc]
 
-/-- Origin evaluation `Complex.eulerHypergeometric a b c 0 = 1` when `0 < b.re` and
-`0 < (c - b).re`. -/
-theorem eulerHypergeometric_zero (a : ℂ) {b c : ℂ} (hb : 0 < b.re) (hcb : 0 < (c - b).re) :
-    eulerHypergeometric a b c 0 = 1 := by
-  rw [eulerHypergeometric_eq_ordinaryHypergeometric (by simp) hb hcb,
+/-- Origin evaluation `Γ(c) * Complex.eulerIntegral a b c 0 = 1` when `0 < b.re` and
+`b.re < c.re`. -/
+theorem Gamma_mul_eulerIntegral_zero (a : ℂ) {b c : ℂ} (hb : 0 < b.re) (hbc : b.re < c.re) :
+    Gamma c * eulerIntegral a b c 0 = 1 := by
+  rw [Gamma_mul_eulerIntegral_eq_ordinaryHypergeometric (by simp) hb hbc,
     ordinaryHypergeometric_zero]
 
-/-- **Holomorphy on the cut plane**: when `0 < b.re` and `0 < (c - b).re`,
-`Complex.eulerHypergeometric a b c` is complex-differentiable throughout
-`{z : ℂ | 1 - z ∈ Complex.slitPlane}` (`ℂ \ [1, ∞)`). -/
-theorem differentiableOn_eulerHypergeometric (a : ℂ) {b c : ℂ} (hb : 0 < b.re)
-    (hcb : 0 < (c - b).re) :
-    DifferentiableOn ℂ (eulerHypergeometric a b c) {z : ℂ | 1 - z ∈ slitPlane} :=
-  (differentiableOn_eulerIntegral hb hcb).const_mul _
-
-/-- **Identity-theorem uniqueness on connected cut-plane domains**: if `U` is a connected open
-subset of `{z : ℂ | 1 - z ∈ Complex.slitPlane}` containing `0`, and `F : ℂ → ℂ` is analytic on
-`U` and coincides with `ordinaryHypergeometric a b c` near `0`, then `F` agrees with
-`Complex.eulerHypergeometric a b c` throughout `U`. -/
-theorem eq_eulerHypergeometric_of_analyticOnNhd {a b c : ℂ} (hb : 0 < b.re)
-    (hcb : 0 < (c - b).re) {U : Set ℂ} (hU_open : IsOpen U) (hU_conn : IsPreconnected U)
+/-- **Identity-theorem uniqueness on connected cut-plane domains**: if `U` is a connected subset of
+`{z : ℂ | 1 - z ∈ Complex.slitPlane}` containing `0`, and `F : ℂ → ℂ` is analytic on `U` and
+coincides with `ordinaryHypergeometric a b c` near `0`, then `F` agrees with
+`z ↦ Γ(c) * Complex.eulerIntegral a b c z` throughout `U`. -/
+theorem eqOn_Gamma_mul_eulerIntegral_of_analyticOnNhd {a b c : ℂ} (hb : 0 < b.re)
+    (hbc : b.re < c.re) {U : Set ℂ} (hU_conn : IsPreconnected U)
     (hU_sub : U ⊆ {z : ℂ | 1 - z ∈ slitPlane}) (h0 : (0 : ℂ) ∈ U) {F : ℂ → ℂ}
     (hF : AnalyticOnNhd ℂ F U) (hF0 : F =ᶠ[𝓝 0] ordinaryHypergeometric a b c) :
-    EqOn F (eulerHypergeometric a b c) U := by
-  have hE_ana : AnalyticOnNhd ℂ (eulerHypergeometric a b c) U :=
-    ((differentiableOn_eulerHypergeometric a hb hcb).mono hU_sub).analyticOnNhd hU_open
-  have heq0 : F =ᶠ[𝓝 0] eulerHypergeometric a b c := by
+    EqOn F (fun z ↦ Gamma c * eulerIntegral a b c z) U := by
+  have hE_ana : AnalyticOnNhd ℂ (fun z ↦ Gamma c * eulerIntegral a b c z) U :=
+    (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right a hb hbc)).mono hU_sub
+  have heq0 : F =ᶠ[𝓝 0] fun z ↦ Gamma c * eulerIntegral a b c z := by
     filter_upwards [hF0, Metric.ball_mem_nhds (0 : ℂ) zero_lt_one] with z hz hball
     rw [Metric.mem_ball, dist_zero_right] at hball
-    rw [hz, eulerHypergeometric_eq_ordinaryHypergeometric hball hb hcb]
+    rw [hz, Gamma_mul_eulerIntegral_eq_ordinaryHypergeometric hball hb hbc]
   exact hF.eqOn_of_preconnected_of_frequently_eq hE_ana hU_conn h0
     (heq0.filter_mono nhdsWithin_le_nhds).frequently
 
-/-- **Upper-parameter symmetry on the cut plane**: when `0 < a.re < c.re` and `0 < b.re < c.re`,
-`Complex.eulerHypergeometric a b c z = Complex.eulerHypergeometric b a c z` for all `z` with
-`1 - z ∈ Complex.slitPlane`. -/
-theorem eulerHypergeometric_symm {a b c z : ℂ} (ha : 0 < a.re) (hac : 0 < (c - a).re)
-    (hb : 0 < b.re) (hbc : 0 < (c - b).re) (hz : 1 - z ∈ slitPlane) :
-    eulerHypergeometric a b c z = eulerHypergeometric b a c z := by
-  have heq0 : eulerHypergeometric b a c =ᶠ[𝓝 0] ordinaryHypergeometric a b c := by
-    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) zero_lt_one] with w hw
-    rw [Metric.mem_ball, dist_zero_right] at hw
-    rw [eulerHypergeometric_eq_ordinaryHypergeometric hw ha hac, ordinaryHypergeometric_symm]
-  exact (eq_eulerHypergeometric_of_analyticOnNhd hb hbc isOpen_slitCut isPreconnected_slitCut
-    Subset.rfl (by simp [mem_slitPlane_iff])
-    ((differentiableOn_eulerHypergeometric b ha hac).analyticOnNhd isOpen_slitCut) heq0 hz).symm
+/-- **Upper-parameter symmetry of `Complex.eulerIntegral` on the cut plane**: when `0 < a.re < c.re`
+and `0 < b.re < c.re`, `Complex.eulerIntegral a b c z = Complex.eulerIntegral b a c z` for all `z`
+with `1 - z ∈ Complex.slitPlane`. -/
+theorem eulerIntegral_symm {a b c z : ℂ} (ha : 0 < a.re) (hac : a.re < c.re)
+    (hb : 0 < b.re) (hbc : b.re < c.re) (hz : 1 - z ∈ slitPlane) :
+    eulerIntegral a b c z = eulerIntegral b a c z := by
+  refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (analyticOnNhd_eulerIntegral_right a hb hbc)
+    (analyticOnNhd_eulerIntegral_right b ha hac) (fun w hw ↦ ?_) hz
+  rw [Metric.mem_ball, dist_zero_right] at hw
+  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hw,
+    ← regularizedGaussHGFun_eq_eulerIntegral b ha hac hw,
+    regularizedGaussHGFun_symm]
 
 end ComplexCutPlane
 
@@ -335,13 +145,14 @@ namespace Real
 section RealCutPlane
 
 /-- Real-valued analytic continuation of Gauss's ordinary hypergeometric function
-`₂F₁(a, b; c; x)` to `x < 1` via `Complex.eulerHypergeometric`. -/
+`₂F₁(a, b; c; x)` to `x < 1` via `Complex.Gamma c * Complex.eulerIntegral`. -/
 def hypergeometric2F1 (a b c x : ℝ) : ℝ :=
-  (Complex.eulerHypergeometric a b c x).re
+  (Complex.Gamma (c : ℂ) * Complex.eulerIntegral (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)).re
 
 /-- Definitional unfolding of `Real.hypergeometric2F1`. -/
 theorem hypergeometric2F1_def (a b c x : ℝ) :
-    hypergeometric2F1 a b c x = (Complex.eulerHypergeometric a b c x).re :=
+    hypergeometric2F1 a b c x =
+      (Complex.Gamma (c : ℂ) * Complex.eulerIntegral (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)).re :=
   rfl
 
 /-- Coincidence with the power series `ordinaryHypergeometric a b c x` on `|x| < 1` when
@@ -351,8 +162,8 @@ theorem hypergeometric2F1_eq_ordinaryHypergeometric {a b c x : ℝ} (hx : |x| < 
     hypergeometric2F1 a b c x = ordinaryHypergeometric a b c x := by
   have hzc : ‖(x : ℂ)‖ < 1 := by simpa [Complex.norm_real, Real.norm_eq_abs] using hx
   have hb' : 0 < (b : ℂ).re := by simpa using hb
-  have hcb' : 0 < ((c : ℂ) - (b : ℂ)).re := by simpa using sub_pos.mpr hbc
-  have h := Complex.eulerHypergeometric_eq_ordinaryHypergeometric (a := (a : ℂ)) hzc hb' hcb'
+  have hbc' : (b : ℂ).re < (c : ℂ).re := by simpa using hbc
+  have h := Complex.Gamma_mul_eulerIntegral_eq_ordinaryHypergeometric (a := (a : ℂ)) hzc hb' hbc'
   have hcast : ordinaryHypergeometric (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) =
       ((ordinaryHypergeometric a b c x : ℝ) : ℂ) := by
     simp only [ordinaryHypergeometric, FormalMultilinearSeries.sum,
@@ -377,11 +188,12 @@ theorem hypergeometric2F1_eq_euler_integral (a b c : ℝ) {x : ℝ} (hx : x < 1)
     hypergeometric2F1 a b c x =
       Real.Gamma c / (Real.Gamma b * Real.Gamma (c - b)) *
         ∫ t in (0 : ℝ)..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - x * t) ^ (-a) := by
-  rw [hypergeometric2F1_def, Complex.eulerHypergeometric_def,
-    intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+  rw [hypergeometric2F1_def, Complex.eulerIntegral_def, ← mul_assoc, ← div_eq_mul_inv,
+    intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
+    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
   have hcongr : EqOn
-      (fun t : ℝ ↦ (t : ℂ) ^ ((b : ℂ) - 1) * ((1 - t : ℝ) : ℂ) ^ ((c : ℂ) - (b : ℂ) - 1) *
-        (1 - (t : ℂ) * (x : ℂ)) ^ (-(a : ℂ)))
+      (fun t : ℝ ↦ (t : ℂ) ^ ((b : ℂ) - 1) * (1 - (t : ℂ)) ^ ((c : ℂ) - (b : ℂ) - 1) *
+        (1 - (x : ℂ) * (t : ℂ)) ^ (-(a : ℂ)))
       (fun t : ℝ ↦ ((t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - x * t) ^ (-a) : ℝ) : ℂ))
       (Ioo (0 : ℝ) 1) := by
     intro t ht
@@ -390,11 +202,11 @@ theorem hypergeometric2F1_eq_euler_integral (a b c : ℝ) {x : ℝ} (hx : x < 1)
     have h1xt : 0 < 1 - x * t := by nlinarith [ht.1, ht.2]
     have h1 : (t : ℂ) ^ ((b : ℂ) - 1) = ((t ^ (b - 1) : ℝ) : ℂ) := by
       rw [Complex.ofReal_cpow ht.1.le]; push_cast; rfl
-    have h2 : ((1 - t : ℝ) : ℂ) ^ ((c : ℂ) - (b : ℂ) - 1) =
+    have h2 : (1 - (t : ℂ)) ^ ((c : ℂ) - (b : ℂ) - 1) =
         (((1 - t) ^ (c - b - 1) : ℝ) : ℂ) := by
-      rw [Complex.ofReal_cpow h1t.le]; push_cast; rfl
-    have h3 : (1 - (t : ℂ) * (x : ℂ)) ^ (-(a : ℂ)) = (((1 - x * t) ^ (-a) : ℝ) : ℂ) := by
-      have heq : (1 : ℂ) - (t : ℂ) * (x : ℂ) = ((1 - x * t : ℝ) : ℂ) := by push_cast; ring
+      rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.ofReal_cpow h1t.le]; push_cast; rfl
+    have h3 : (1 - (x : ℂ) * (t : ℂ)) ^ (-(a : ℂ)) = (((1 - x * t) ^ (-a) : ℝ) : ℂ) := by
+      have heq : (1 : ℂ) - (x : ℂ) * (t : ℂ) = ((1 - x * t : ℝ) : ℂ) := by push_cast; ring
       rw [heq, Complex.ofReal_cpow h1xt.le]; push_cast; rfl
     rw [h1, h2, h3]; push_cast; rfl
   rw [setIntegral_congr_fun measurableSet_Ioo hcongr, integral_complex_ofReal]
@@ -413,8 +225,8 @@ theorem hypergeometric2F1_symm {a b c x : ℝ} (ha : 0 < a) (hac : a < c) (hb : 
     rw [← Complex.ofReal_one, ← Complex.ofReal_sub]
     exact Complex.ofReal_mem_slitPlane.mpr (sub_pos.mpr hx)
   rw [hypergeometric2F1_def, hypergeometric2F1_def,
-    Complex.eulerHypergeometric_symm (by simpa using ha) (by simpa using sub_pos.mpr hac)
-      (by simpa using hb) (by simpa using sub_pos.mpr hbc) hz]
+    Complex.eulerIntegral_symm (by simpa using ha) (by simpa using hac)
+      (by simpa using hb) (by simpa using hbc) hz]
 
 /-- **Left boundary limit of `Real.hypergeometric2F1` at `x = 1`**: when `0 < b < c` and
 `0 < c - a - b`, `Real.hypergeometric2F1 a b c x` tends to
@@ -423,11 +235,37 @@ theorem tendsto_hypergeometric2F1_one_left {a b c : ℝ} (hb : 0 < b) (hbc : b <
     (hcab : 0 < c - a - b) :
     Tendsto (hypergeometric2F1 a b c) (𝓝[<] 1)
       (𝓝 (Real.Gamma c * Real.Gamma (c - a - b) / (Real.Gamma (c - a) * Real.Gamma (c - b)))) := by
-  have hc : ∀ n : ℕ, c + n ≠ 0 := fun n ↦ by linarith [hb.trans hbc, Nat.cast_nonneg (α := ℝ) n]
-  refine (tendsto_ordinaryHypergeometric_one_left hc hcab).congr' ?_
+  have habc : ((a : ℂ) + (b : ℂ)).re < (c : ℂ).re := by
+    simp only [Complex.add_re, Complex.ofReal_re]
+    linarith
+  have hofReal : Tendsto (Complex.ofReal : ℝ → ℂ) (𝓝[<] 1) (𝓝[Metric.ball (0 : ℂ) 1] 1) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+    · exact (Complex.continuous_ofReal.tendsto 1).mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
+      rw [Metric.mem_ball, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hx.1]
+      exact hx.2
+  have hlim := ((Complex.tendsto_regularizedGaussHGFun_nhdsWithin_ball_one habc).comp hofReal)
+    |>.const_mul (Complex.Gamma (c : ℂ))
+  have hre := Complex.continuous_re.continuousAt.tendsto.comp hlim
+  have hval :
+      (Complex.Gamma (c : ℂ) *
+        (Complex.Gamma ((c : ℂ) - (a : ℂ) - (b : ℂ)) /
+          (Complex.Gamma ((c : ℂ) - (a : ℂ)) * Complex.Gamma ((c : ℂ) - (b : ℂ))))).re =
+        Real.Gamma c * Real.Gamma (c - a - b) / (Real.Gamma (c - a) * Real.Gamma (c - b)) := by
+    rw [← Complex.ofReal_sub, ← Complex.ofReal_sub, ← Complex.ofReal_sub,
+      Complex.Gamma_ofReal, Complex.Gamma_ofReal, Complex.Gamma_ofReal, Complex.Gamma_ofReal,
+      ← Complex.ofReal_mul, ← Complex.ofReal_div, ← Complex.ofReal_mul, Complex.ofReal_re,
+      mul_div_assoc']
+  rw [hval] at hre
+  refine hre.congr' ?_
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
-  have hx' : |x| < 1 := by rw [abs_of_pos hx.1]; exact hx.2
-  exact (hypergeometric2F1_eq_ordinaryHypergeometric hx' hb hbc).symm
+  have hnorm : ‖(x : ℂ)‖ < 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hx.1]
+    exact hx.2
+  have hb' : 0 < (b : ℂ).re := by simpa using hb
+  have hbc' : (b : ℂ).re < (c : ℂ).re := by simpa using hbc
+  simp only [Function.comp_apply, hypergeometric2F1_def,
+    Complex.regularizedGaussHGFun_eq_eulerIntegral (a : ℂ) hb' hbc' hnorm]
 
 /-- **Cut-plane evaluation witness at `x = -1` (outside the open unit disk)**:
 `Real.hypergeometric2F1 1 1 2 (-1) = Real.log 2`. -/
@@ -440,9 +278,8 @@ theorem hypergeometric2F1_one_one_two_neg_one :
   have heq : EqOn
       (fun t : ℝ ↦ t ^ ((1 : ℝ) - 1) * (1 - t) ^ ((2 : ℝ) - 1 - 1) * (1 - (-1) * t) ^ (-(1 : ℝ)))
       (fun t : ℝ ↦ (t + 1)⁻¹) (Ioc (0 : ℝ) 1) := by
-    intro t ht
+    intro t _
     dsimp only
-    have hpos : 0 < t + 1 := by linarith [ht.1]
     have h211 : (2 : ℝ) - 1 - 1 = 0 := by norm_num
     simp only [sub_self, h211, Real.rpow_zero, one_mul, neg_mul, sub_neg_eq_add, Real.rpow_neg_one,
       add_comm]

@@ -200,7 +200,7 @@ theorem reflTransGen_adjVertex (hne : T.cone.Nonempty)
         let w : Fin N → ℝ := fun m ↦ if hm : m ∈ K then b.repr c ⟨m, hm⟩ else 0
         have hc_sum : c = ∑ m ∈ K, w m • T.normals m := by
           rw [← b.sum_repr c, ← Finset.sum_coe_sort K (fun m ↦ w m • T.normals m)]
-          exact Finset.sum_congr rfl fun j _ ↦ by simp [w, j.2, b, vertexBasis_apply]
+          exact Finset.sum_congr rfl fun j _ ↦ by simp [w, j.property, b, vertexBasis_apply]
         linarith [T.inner_le_vertexPoint_of_normalCone hK
           (fun m ↦ by by_cases hm : m ∈ K <;> simp [w, hm, hall]) hc_sum
           (T.vertexPoint_mem_halfspacePolytope hh hM)]
@@ -536,7 +536,7 @@ private lemma volume_real_halfspacePolytope_eq_sum_facet_pos (hn : 2 ≤ n) {h :
       rw [finrank_span_singleton hne, finrank_euclideanSpace_fin] at h1; omega
     have hinner_t : ∀ (y : (ℝ ∙ T.normals i)ᗮ) (t : ℝ),
         ⟪(y : EuclideanSpace ℝ (Fin n)) + t • T.normals i, T.normals i⟫ = t := fun y t ↦ by
-      rw [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2, zero_add,
+      rw [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property, zero_add,
         real_inner_smul_left, real_inner_self_eq_norm_sq, T.norm_normals i]; ring
     have hslice_empty : ∀ t : ℝ, t ∉ Set.Icc (0 : ℝ) (h i) →
         {y : (ℝ ∙ T.normals i)ᗮ |
@@ -678,7 +678,7 @@ theorem hasDerivAt_volume_real_halfspacePolytope_update (hn : 2 ≤ n) {h : Fin 
       sec s := by
     intro t s hs; ext y; simp only [sec, Set.mem_ofPred_eq, mem_halfspacePolytope_iff]
     have hself : ⟪(y : EuclideanSpace ℝ (Fin n)) + s • T.normals i, T.normals i⟫ = s := by
-      rw [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2, zero_add,
+      rw [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property, zero_add,
         real_inner_smul_left, real_inner_self_eq_norm_sq, T.norm_normals i]; ring
     refine ⟨fun hx j ↦ ?_, fun hx j ↦ ?_⟩ <;> by_cases hji : j = i
     · rw [hji, hself, hht_i]; ring_nf; exact le_rfl
@@ -814,7 +814,7 @@ section SquareWitness
 
 private lemma squareNormals_linIndep {a b : Fin 4} (hab : a ≠ b) (ha : a = 0 ∨ a = 1)
     (hb : b = 2 ∨ b = 3) :
-    LinearIndependent ℝ (fun i : ({a, b} : Finset (Fin 4)) ↦ squareNormals i.1) := by
+    LinearIndependent ℝ (fun i : ({a, b} : Finset (Fin 4)) ↦ squareNormals i.val) := by
   rw [Fintype.linearIndependent_iff]; intro g hsum
   have hpair : g ⟨a, by simp⟩ • squareNormals a + g ⟨b, by simp⟩ • squareNormals b = 0 := by
     rw [Finset.univ_eq_attach, show ({a, b} : Finset (Fin 4)).attach = {⟨a, by simp⟩, ⟨b, by simp⟩}

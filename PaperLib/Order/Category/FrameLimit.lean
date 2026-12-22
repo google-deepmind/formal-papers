@@ -43,6 +43,11 @@ empty colimits by `forget Frm` and `forget CompleteLat`.
   `Frm.not_preservesColimitsOfShape_empty_forget`: universe-lifted frame instances, terminal frame
   `PUnit`, initial two-element frame `ULift Prop`, nontriviality of the initial frame, and failure
   of `forget Frm` to preserve empty colimits.
+
+## References
+
+* Partha Pratim Ghosh, *Internal Neighbourhood Structures III: Finite Sum of Subobjects*,
+  arXiv:2012.03125 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,7 +447,7 @@ section Isomorphisms
 bounded distributive lattice structure. -/
 instance instHasForgetToBddDistLat : HasForget₂ Frm.{u} BddDistLat.{u} where
   forget₂.obj X := BddDistLat.of X
-  forget₂.map f := BddDistLat.ofHom f.hom
+  forget₂.map f := BddDistLat.ofHom (BoundedLatticeHom.ofClass f.hom)
 
 /-- Forgetting from `Frm` to `BddDistLat` and then through `BddLat` to `Lat` agrees with the direct
 forgetful functor `forget₂ Frm Lat`. -/
@@ -499,15 +504,15 @@ theorem isIso_iff_bijective {X Y : Frm.{u}} (f : X ⟶ Y) :
 /-- Preimage under Boolean negation on the four-element Boolean frame `Set Bool` is a non-identity
 isomorphism in `Frm`. -/
 theorem isIso_setPreimage_not :
-    IsIso (Frm.ofHom (CompleteLatticeHom.setPreimage (!·) : FrameHom (Set Bool) (Set Bool))) :=
+    IsIso (Frm.ofHom (FrameHom.ofClass (CompleteLatticeHom.setPreimage (!·)))) :=
   (isIso_iff_bijective _).mpr
     (Function.Involutive.bijective fun S ↦ by ext b; cases b <;> simp)
 
 /-- Preimage under a constant map on the nontrivial four-element frame `Set Bool` is not an
 isomorphism in `Frm`. -/
 theorem not_isIso_setPreimage_const :
-    ¬ IsIso (Frm.ofHom (CompleteLatticeHom.setPreimage (fun _ : Bool ↦ true) :
-      FrameHom (Set Bool) (Set Bool))) := by
+    ¬ IsIso (Frm.ofHom (FrameHom.ofClass
+      (CompleteLatticeHom.setPreimage (fun _ : Bool ↦ true)))) := by
   rw [isIso_iff_bijective]
   intro hf
   have heq : ({true} : Set Bool) = Set.univ :=

@@ -35,6 +35,11 @@ Lean axioms:
 * `MeasureTheory.PDE.exists_nontrivial_critical_of_ambrosettiRabinowitz`
 * `MeasureTheory.PDE.cubicAbsNonlinear`,
   `MeasureTheory.PDE.exists_nontrivial_critical_cubicAbsNonlinear`
+
+## References
+
+* Joshua M. Siktar, *Existence of Solutions for Fractional Optimal Control Problems with
+  Superlinear-subcritical Controls*, arXiv:2408.09586 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,29 +211,31 @@ private lemma exists_weak_subseq_hilbert {u : ℕ → H} {R : ℝ} (hR : 0 ≤ R
   choose step hstep_mono hstep_lim using hdiag
   let chain : ℕ → { f : ℕ → ℕ // StrictMono f } :=
     Nat.rec ⟨id, strictMono_id⟩ fun m ih ↦
-      ⟨ih.1 ∘ step m ih.1 ih.2, ih.2.comp (hstep_mono m ih.1 ih.2)⟩
-  have hchain_le : ∀ {m b : ℕ}, m ≤ b → ∀ x : ℕ, (chain m).1 x ≤ (chain b).1 x := fun hmb x ↦ by
-    induction hmb with
-    | refl => exact le_rfl
-    | @step b _ ih =>
-      exact ih.trans ((chain b).2.monotone ((hstep_mono b (chain b).1 (chain b).2).id_le x))
+      ⟨ih.val ∘ step m ih.val ih.property, ih.property.comp (hstep_mono m ih.val ih.property)⟩
+  have hchain_le : ∀ {m b : ℕ}, m ≤ b → ∀ x : ℕ, (chain m).val x ≤ (chain b).val x :=
+    fun hmb x ↦ by
+      induction hmb with
+      | refl => exact le_rfl
+      | @step b _ ih =>
+        exact ih.trans ((chain b).property.monotone
+          ((hstep_mono b (chain b).val (chain b).property).id_le x))
   have hchain_sub : ∀ {m b : ℕ}, m ≤ b → ∀ a : ℕ,
-      ∃ j : ℕ, a ≤ j ∧ (chain b).1 a = (chain m).1 j := fun hmb ↦ by
+      ∃ j : ℕ, a ≤ j ∧ (chain b).val a = (chain m).val j := fun hmb ↦ by
     induction hmb with
     | refl => intro a; exact ⟨a, le_rfl, rfl⟩
     | @step b _ ih =>
       intro a
-      obtain ⟨j, hj, heq⟩ := ih (step b (chain b).1 (chain b).2 a)
-      exact ⟨j, ((hstep_mono b (chain b).1 (chain b).2).id_le a).trans hj, heq⟩
-  let σ : ℕ → ℕ := fun k ↦ (chain k).1 k
+      obtain ⟨j, hj, heq⟩ := ih (step b (chain b).val (chain b).property a)
+      exact ⟨j, ((hstep_mono b (chain b).val (chain b).property).id_le a).trans hj, heq⟩
+  let σ : ℕ → ℕ := fun k ↦ (chain k).val k
   have hσ_mono : StrictMono σ := fun a b hab ↦
-    (hchain_le hab.le a).trans_lt ((chain b).2 hab)
+    (hchain_le hab.le a).trans_lt ((chain b).property hab)
   have hlim_gen : ∀ m : ℕ, ∃ L : ℝ, Tendsto (fun k ↦ inner ℝ (u (σ k)) (u m)) atTop (𝓝 L) := by
-    intro m; obtain ⟨L, hL⟩ := hstep_lim m (chain m).1 (chain m).2; refine ⟨L, ?_⟩
+    intro m; obtain ⟨L, hL⟩ := hstep_lim m (chain m).val (chain m).property; refine ⟨L, ?_⟩
     rw [tendsto_atTop'] at hL ⊢; intro s hs; obtain ⟨N, hN⟩ := hL s hs
     refine ⟨max (m + 1) N, fun k hk ↦ ?_⟩
     obtain ⟨j, hkj, heq⟩ := hchain_sub ((le_max_left (m + 1) N).trans hk) k
-    have heq' : σ k = (chain m).1 (step m (chain m).1 (chain m).2 j) := heq
+    have heq' : σ k = (chain m).val (step m (chain m).val (chain m).property j) := heq
     rw [heq']; exact hN j (((le_max_right (m + 1) N).trans hk).trans hkj)
   let K₀ : Submodule ℝ H := Submodule.span ℝ (Set.range u)
   let K : Submodule ℝ H := K₀.topologicalClosure

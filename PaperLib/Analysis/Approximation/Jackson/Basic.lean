@@ -183,7 +183,7 @@ theorem circleFejerKernel_mem_trigPolySubspace {T : ℝ} {m : ℕ} (hm : 1 ≤ m
       trigPolySubspace T (m - 1) := by
   rw [show (⟨circleFejerKernel m, continuous_circleFejerKernel m⟩ : C(AddCircle T, ℂ)) =
       ∑ k ∈ Finset.Ioo (-(m : ℤ)) m, ((1 - |(k : ℝ)| / m : ℝ) : ℂ) • fourier (T := T) k by
-    ext x; rw [ContinuousMap.coe_mk, circleFejerKernel_def, ContinuousMap.coe_sum, Finset.sum_apply]
+    ext x; rw [ContinuousMap.coe_mk, circleFejerKernel_def, FunLike.coe_sum, Finset.sum_apply]
     simp [smul_eq_mul]]
   refine Submodule.sum_mem _ fun k hk ↦ Submodule.smul_mem _ _ ?_
   rw [Finset.mem_Ioo] at hk; exact fourier_mem_trigPolySubspace (abs_le.mpr ⟨by omega, by omega⟩)
@@ -223,7 +223,7 @@ theorem trigCosine_def (T : ℝ) (N : ℕ) :
 
 @[simp, grind =] theorem trigCosine_coe {T : ℝ} (N : ℕ) (x : ℝ) :
     trigCosine T N (x : AddCircle T) = (Real.cos (2 * Real.pi * (N : ℝ) * x / T) : ℂ) := by
-  rw [trigCosine_def, ContinuousMap.smul_apply, ContinuousMap.add_apply,
+  rw [trigCosine_def, smul_apply, add_apply,
     fourier_coe_apply, fourier_coe_apply]
   set θ : ℂ := ((2 * Real.pi * (N : ℝ) * x / T : ℝ) : ℂ)
   rw [show 2 * (Real.pi : ℂ) * Complex.I * ((N : ℕ) : ℤ) * x / T = θ * Complex.I by
@@ -258,16 +258,16 @@ theorem rieszWeight_def (N m : ℕ) : rieszWeight N m = (-1 : ℝ) ^ m /
 
 /-- Explicit bijection `Fin (2 * N + 1) ≃ Finset.Icc (-(N : ℤ)) N` sending `i ↦ i - N`. -/
 def finEquivIcc (N : ℕ) : Fin (2 * N + 1) ≃ Finset.Icc (-(N : ℤ)) N where
-  toFun i := ⟨(i.1 : ℤ) - N, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
-  invFun k := ⟨(k.1 + N).toNat, by have := Finset.mem_Icc.mp k.2; omega⟩
+  toFun i := ⟨(i.val : ℤ) - N, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+  invFun k := ⟨(k.val + N).toNat, by have := Finset.mem_Icc.mp k.property; omega⟩
   left_inv i := by ext; simp
-  right_inv k := by have := Finset.mem_Icc.mp k.2; ext; simp; omega
+  right_inv k := by have := Finset.mem_Icc.mp k.property; ext; simp; omega
 
 @[simp, grind =] theorem coe_finEquivIcc (N : ℕ) (i : Fin (2 * N + 1)) :
-    (finEquivIcc N i).1 = (i.1 : ℤ) - N := by rfl
+    (finEquivIcc N i).val = (i.val : ℤ) - N := by rfl
 
 @[simp, grind =] theorem val_finEquivIcc_symm (N : ℕ) (k : Finset.Icc (-(N : ℤ)) N) :
-    ((finEquivIcc N).symm k).1 = (k.1 + N).toNat := by rfl
+    ((finEquivIcc N).symm k).val = (k.val + N).toNat := by rfl
 
 end TrigPolyGeneral
 
@@ -350,7 +350,7 @@ theorem circleJacksonMean_def (m : ℕ) (f : C(AddCircle T, ℂ)) : circleJackso
 @[simp, grind =] theorem circleJacksonMean_zero_right (m : ℕ) :
     circleJacksonMean m (0 : C(AddCircle T, ℂ)) = 0 := by
   ext x; change circleConv (circleJacksonKernel m) (0 : C(AddCircle T, ℂ)) x = 0
-  rw [ContinuousMap.coe_zero, circleConv_zero_right]; rfl
+  rw [FunLike.coe_zero, circleConv_zero_right]; rfl
 
 @[simp, grind =] theorem circleJacksonMean_one_left (f : C(AddCircle T, ℂ)) (x : AddCircle T) :
     circleJacksonMean 1 f x = fourierCoeff f 0 := by
@@ -360,24 +360,24 @@ theorem circleJacksonMean_def (m : ℕ) (f : C(AddCircle T, ℂ)) : circleJackso
 
 private lemma fourierCoeff_sum_Icc {N : ℕ} (c : Finset.Icc (-(N : ℤ)) N → ℂ)
     (k : Finset.Icc (-(N : ℤ)) N) :
-    fourierCoeff (⇑(∑ j : Finset.Icc (-(N : ℤ)) N, c j • fourier (T := T) j.1) : AddCircle T → ℂ)
-      k.1 = c k := by
+    fourierCoeff (⇑(∑ j : Finset.Icc (-(N : ℤ)) N, c j • fourier (T := T) j.val) : AddCircle T → ℂ)
+      k.val = c k := by
   have hcont (j : Finset.Icc (-(N : ℤ)) N) :
-      Integrable (fun x : AddCircle T ↦ c j * fourier (T := T) j.1 x) haarAddCircle :=
-    (continuous_const.mul (fourier j.1).continuous).integrable_of_hasCompactSupport
+      Integrable (fun x : AddCircle T ↦ c j * fourier (T := T) j.val x) haarAddCircle :=
+    (continuous_const.mul (fourier j.val).continuous).integrable_of_hasCompactSupport
       (.of_compactSpace _)
-  rw [show (⇑(∑ j : Finset.Icc (-(N : ℤ)) N, c j • fourier (T := T) j.1) : AddCircle T → ℂ) =
-      ∑ j ∈ Finset.univ, fun x : AddCircle T ↦ c j * fourier (T := T) j.1 x by
+  rw [show (⇑(∑ j : Finset.Icc (-(N : ℤ)) N, c j • fourier (T := T) j.val) : AddCircle T → ℂ) =
+      ∑ j ∈ Finset.univ, fun x : AddCircle T ↦ c j * fourier (T := T) j.val x by
         ext x; simp [smul_eq_mul],
-    congr_fun (fourierCoeff.sum Finset.univ _ fun j _ ↦ hcont j) k.1, Finset.sum_apply]
-  simp_rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+    congr_fun (fourierCoeff_sum Finset.univ _ fun j _ ↦ hcont j) k.val, Finset.sum_apply]
+  simp_rw [fourierCoeff_const_mul, fourierCoeff_fourier, Pi.single_apply]
   rw [Finset.sum_eq_single k
-    (fun j _ hkj ↦ by simp [show k.1 ≠ j.1 from Subtype.coe_ne_coe.mpr hkj.symm])
+    (fun j _ hkj ↦ by simp [show k.val ≠ j.val from Subtype.coe_ne_coe.mpr hkj.symm])
     (fun hk ↦ absurd (Finset.mem_univ k) hk)]; simp
 
 /-- **Linear independence of `{fourier k : -N ≤ k ≤ N}`** in `C(AddCircle T, ℂ)`. -/
 theorem linearIndependent_fourier_Icc (N : ℕ) :
-    LinearIndependent ℂ (fun k : Finset.Icc (-(N : ℤ)) N ↦ fourier (T := T) k.1) := by
+    LinearIndependent ℂ (fun k : Finset.Icc (-(N : ℤ)) N ↦ fourier (T := T) k.val) := by
   rw [Fintype.linearIndependent_iff]; intro c hc j
   rw [← fourierCoeff_sum_Icc (T := T) c j, hc]; simp [fourierCoeff]
 
@@ -392,14 +392,14 @@ theorem trigPolyBasis_def (N : ℕ) : trigPolyBasis (T := T) N =
       (LinearEquiv.ofEq _ _ (by rw [trigPolySubspace_def]; congr 1; ext f; simp)) := by rfl
 
 @[simp, grind =] theorem coe_trigPolyBasis (N : ℕ) (k : Finset.Icc (-(N : ℤ)) N) :
-    (trigPolyBasis (T := T) N k : C(AddCircle T, ℂ)) = fourier (T := T) k.1 := by
+    (trigPolyBasis (T := T) N k : C(AddCircle T, ℂ)) = fourier (T := T) k.val := by
   simp [trigPolyBasis, Module.Basis.span_apply]
 
 @[simp, grind =] theorem trigPolyBasis_repr_apply (N : ℕ) (P : trigPolySubspace T N)
     (k : Finset.Icc (-(N : ℤ)) N) :
-    (trigPolyBasis (T := T) N).repr P k = fourierCoeff (P : C(AddCircle T, ℂ)) k.1 := by
+    (trigPolyBasis (T := T) N).repr P k = fourierCoeff (P : C(AddCircle T, ℂ)) k.val := by
   have hsum : (P : C(AddCircle T, ℂ)) = ∑ j : Finset.Icc (-(N : ℤ)) N,
-      (trigPolyBasis (T := T) N).repr P j • fourier (T := T) j.1 :=
+      (trigPolyBasis (T := T) N).repr P j • fourier (T := T) j.val :=
     (congrArg Subtype.val ((trigPolyBasis (T := T) N).sum_repr P).symm).trans (by simp)
   rw [hsum, fourierCoeff_sum_Icc]
 
@@ -413,12 +413,12 @@ theorem trigPolyEquivFin_def (N : ℕ) : trigPolyEquivFin (T := T) N =
 
 @[simp, grind =] theorem trigPolyEquivFin_apply (N : ℕ) (P : trigPolySubspace T N)
     (i : Fin (2 * N + 1)) : trigPolyEquivFin (T := T) N P i =
-      fourierCoeff (P : C(AddCircle T, ℂ)) ((i.1 : ℤ) - N) := by
+      fourierCoeff (P : C(AddCircle T, ℂ)) ((i.val : ℤ) - N) := by
   simp [trigPolyEquivFin_def, Module.Basis.equivFun_apply]
 
 @[simp, grind =] theorem coe_trigPolyEquivFin_symm (N : ℕ) (c : Fin (2 * N + 1) → ℂ) :
     ((trigPolyEquivFin (T := T) N).symm c : C(AddCircle T, ℂ)) =
-      ∑ i : Fin (2 * N + 1), c i • fourier (T := T) ((i.1 : ℤ) - N) := by
+      ∑ i : Fin (2 * N + 1), c i • fourier (T := T) ((i.val : ℤ) - N) := by
   simp [trigPolyEquivFin_def, Module.Basis.equivFun_symm_apply]
 
 /-- Finite-dimensionality of `trigPolySubspace T N` over `ℂ`. -/

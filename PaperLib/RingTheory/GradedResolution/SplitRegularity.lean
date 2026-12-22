@@ -42,6 +42,11 @@ splitting regularity lemmas:
   regularity additivity.
 * `TauCeti.witness_hoaTam_disjointMul_bot_sharp_rat`,
   `TauCeti.witness_disjointSupport_finThree_rat`: concrete witnesses over `ℚ`.
+
+## References
+
+* Jiawen Shan, Dancheng Lu, *Regularity of powers of path ideals of line graphs*,
+  arXiv:2305.00670 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,23 +197,25 @@ noncomputable def tensorOfIdealIso
   let bil : M₁ →ₗ[k] M₂ →ₗ[k] ↥(J₁ * J₂) :=
     { toFun := fun a ↦
         { toFun := fun b ↦
-            ⟨MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr b.1,
-              Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ a.2) (Ideal.mem_map_of_mem _ b.2)⟩
+            ⟨MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr b.val,
+              Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ a.property)
+                  (Ideal.mem_map_of_mem _ b.property)⟩
           map_add' := fun b₁ b₂ ↦ Subtype.ext (by
-            change MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr (b₁.1 + b₂.1) = _
+            change MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr (b₁.val +
+                b₂.val) = _
             rw [map_add, mul_add]; rfl)
           map_smul' := fun c b ↦ Subtype.ext (by
             simp only [RingHom.id_apply]
-            change MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr (c • b.1) =
-              c • (MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr b.1)
+            change MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr (c • b.val) =
+              c • (MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr b.val)
             rw [map_smul, mul_smul_comm]) }
       map_add' := fun a₁ a₂ ↦ LinearMap.ext fun b ↦ Subtype.ext (by
-        change MvPolynomial.rename Sum.inl (a₁.1 + a₂.1) * _ = _
+        change MvPolynomial.rename Sum.inl (a₁.val + a₂.val) * _ = _
         rw [map_add, add_mul]; rfl)
       map_smul' := fun c a ↦ LinearMap.ext fun b ↦ Subtype.ext (by
         simp only [RingHom.id_apply]
-        change MvPolynomial.rename Sum.inl (c • a.1) * MvPolynomial.rename Sum.inr b.1 =
-          c • (MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr b.1)
+        change MvPolynomial.rename Sum.inl (c • a.val) * MvPolynomial.rename Sum.inr b.val =
+          c • (MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr b.val)
         rw [map_smul, smul_mul_assoc]) }
   let φk : M₁ ⊗[k] M₂ →ₗ[k] ↥(J₁ * J₂) := TensorProduct.lift bil
   have hφ_smul : ∀ (s : MvPolynomial (V₁ ⊕ V₂) k) (z : tensorGradedObj M₁ M₂),
@@ -224,9 +231,9 @@ noncomputable def tensorOfIdealIso
             ((a ⊗ₜ[k] b : M₁ ⊗[k] M₂) : tensorGradedObj M₁ M₂)) = _
           rw [tensorModuleOfSum_smul_tmul (V₁ := V₁) (V₂ := V₂) c d a b]
           apply Subtype.ext
-          change MvPolynomial.rename Sum.inl (c * a.1) * MvPolynomial.rename Sum.inr (d * b.1) =
+          change MvPolynomial.rename Sum.inl (c * a.val) * MvPolynomial.rename Sum.inr (d * b.val) =
             MvPolynomial.tensorEquivSum k V₁ V₂ k (c ⊗ₜ[k] d) *
-              (MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr b.1)
+              (MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr b.val)
           rw [tensorEquivSum_tmul', map_mul, map_mul]; ring
   let φ : tensorGradedObj M₁ M₂ ⟶ ofIdealObj (V₁ ⊕ V₂) k (J₁ * J₂) hJ := GradedModuleCat.ofHom
     { toFun := φk, map_add' := map_add φk,
@@ -250,16 +257,16 @@ noncomputable def tensorOfIdealIso
       (MvPolynomial.tensorEquivSum k V₁ V₂ k).injective.comp
         ((Module.Flat.lTensor_preserves_injective_linearMap ι₂ Subtype.val_injective).comp
           (Module.Flat.rTensor_preserves_injective_linearMap ι₁ Subtype.val_injective))
-    have hfac : ∀ z : M₁ ⊗[k] M₂, (φ.hom z).1 =
+    have hfac : ∀ z : M₁ ⊗[k] M₂, (φ.hom z).val =
         (MvPolynomial.tensorEquivSum k V₁ V₂ k).toLinearMap.comp
           ((ι₂.lTensor (MvPolynomial V₁ k)).comp (ι₁.rTensor M₂)) z := fun z ↦ by
       induction z using TensorProduct.inductionOn with
       | add _ _ hu hv => simp [map_add, hu, hv]
       | tmul a b =>
           simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul]
-          change MvPolynomial.rename Sum.inl a.1 * MvPolynomial.rename Sum.inr b.1 =
-            MvPolynomial.tensorEquivSum k V₁ V₂ k (a.1 ⊗ₜ[k] b.1)
-          exact (tensorEquivSum_tmul' a.1 b.1).symm
+          change MvPolynomial.rename Sum.inl a.val * MvPolynomial.rename Sum.inr b.val =
+            MvPolynomial.tensorEquivSum k V₁ V₂ k (a.val ⊗ₜ[k] b.val)
+          exact (tensorEquivSum_tmul' a.val b.val).symm
     exact fun z₁ z₂ hz ↦
       hcomp_inj ((hfac z₁).symm.trans ((congrArg Subtype.val hz).trans (hfac z₂)))
   have hsurj : Function.Surjective φ.hom := by
@@ -319,14 +326,14 @@ private lemma le_idealOfVars_of_ne_top {W : Type u} {I : Ideal (MvPolynomial W k
           (DirectSum.decompose (mvPolynomialGrade W k) f p : MvPolynomial W k) = 0 :=
         (Submodule.eq_bot_iff _).mp (mvPolynomialResidueObj_piece_eq_bot W k hp0) _
           ((mem_quotientIdealGrading_piece_iff W k (isHomogeneous_idealOfVars W k)).mpr
-            ⟨_, (DirectSum.decompose (mvPolynomialGrade W k) f p).2, rfl⟩)
+            ⟨_, (DirectSum.decompose (mvPolynomialGrade W k) f p).property, rfl⟩)
       exact RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := W) (R := k)).symm ▸
         Ideal.Quotient.eq_zero_iff_mem.mp hq0)
     · intro hnot; simp [DFinsupp.notMem_support_iff.mp hnot]
   have h0' : (DirectSum.decompose (mvPolynomialGrade W k) f 0 : MvPolynomial W k) ∈
       MvPolynomial.homogeneousSubmodule W k 0 := by
     rw [← mvPolynomialGrade_natCast W k 0]
-    exact (DirectSum.decompose (mvPolynomialGrade W k) f 0).2
+    exact (DirectSum.decompose (mvPolynomialGrade W k) f 0).property
   have hdeg0 :
       (DirectSum.decompose (mvPolynomialGrade W k) f 0 : MvPolynomial W k).IsHomogeneous 0 :=
     (MvPolynomial.mem_homogeneousSubmodule 0 _).mp h0'
@@ -414,7 +421,7 @@ private theorem isHomogeneous_comap_rename {V₁ V₂ : Type u} (f : V₁ → V�
       MvPolynomial.rename f
         (DirectSum.decompose (mvPolynomialGrade V₁ k) x i : MvPolynomial V₁ k) ∈
         mvPolynomialGrade V₂ k i := fun i _ ↦
-    rename_mem_mvPolynomialGrade f (DirectSum.decompose (mvPolynomialGrade V₁ k) x i).2
+    rename_mem_mvPolynomialGrade f (DirectSum.decompose (mvPolynomialGrade V₁ k) x i).property
   by_cases hp : p ∈ (DirectSum.decompose (mvPolynomialGrade V₁ k) x).support
   · have hdec_fin : ∀ t : Finset ℤ,
         (∀ i ∈ t, MvPolynomial.rename f

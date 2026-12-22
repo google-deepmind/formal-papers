@@ -34,9 +34,14 @@ together with a concrete harmonic eigenvalue witness on `Fin 4 → ZMod 2`.
   `kneserOp_apply_of_mem_harmonicSubspace`, `disjOp_eq_zero_of_mem_harmonicSubspace_of_lt`,
   `disjOp_comp_disjOp_apply_of_mem_harmonicSubspace`,
   `exists_mem_harmonicSubspace_ne_zero_fin_four_zmod_two`.
+
+## References
+
+* Jiaqi Liao, Hong Liu, Guiying Yan, *Isodiametric inequality for vector spaces*,
+  arXiv:2503.19239 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 private lemma card_filter_univ_eq_natCard {α : Type*} [Fintype α] (P : α → Prop)
     [DecidablePred P] : (Finset.univ.filter P).card = Nat.card {x : α // P x} := by
@@ -177,7 +182,7 @@ abbrev Slice (F V : Type*) [DivisionRing F] [AddCommGroup V] [Module F V] (k : �
   {A : Submodule F V // Module.finrank F A = k}
 
 /-- Finite-type instance on `Grassmann.Slice F V k` over a finite division ring. -/
-noncomputable instance (priority := 2000) instFintypeSlice (F V : Type*) [DivisionRing F]
+noncomputable instance instFintypeSlice (F V : Type*) [DivisionRing F]
     [Finite F] [AddCommGroup V] [Module F V] [FiniteDimensional F V] (k : ℕ) :
     Fintype (Slice F V k) :=
   have : Finite V := Module.finite_of_finite F
@@ -209,7 +214,7 @@ theorem inner_space_eq {k : ℕ} (x y : Space F V k) :
   exact sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- Linear operator `Space F V b →ₗ[ℝ] Space F V a` induced by a real kernel `K`. -/
-noncomputable def kernelOp {a b : ℕ} (K : Slice F V a → Slice F V b → ℝ) :
+@[expose] noncomputable def kernelOp {a b : ℕ} (K : Slice F V a → Slice F V b → ℝ) :
     Space F V b →ₗ[ℝ] Space F V a where
   toFun g := WithLp.toLp 2 fun A ↦ ∑ B : Slice F V b, K A B * g B
   map_add' f g := by ext A; simp only [WithLp.ofLp_add, Pi.add_apply, mul_add, sum_add_distrib]
@@ -225,54 +230,54 @@ theorem kernelOp_def {a b : ℕ} (K : Slice F V a → Slice F V b → ℝ) (g : 
 
 /-- Inclusion operator `D_{i, k} : Space F V i →ₗ[ℝ] Space F V k` summing `(D_{i, k} f)(A)` over
 `i`-dimensional subspaces `I ≤ A`. -/
-noncomputable def inclOp (i k : ℕ) : Space F V i →ₗ[ℝ] Space F V k :=
-  kernelOp F V fun A I ↦ @ite ℝ (I.1 ≤ A.1) (Classical.propDecidable _) 1 0
+@[expose] noncomputable def inclOp (i k : ℕ) : Space F V i →ₗ[ℝ] Space F V k :=
+  kernelOp F V fun A I ↦ @ite ℝ (I.val ≤ A.val) (Classical.propDecidable _) 1 0
 
 /-- Adjoint upward inclusion operator `U_{k, i} : Space F V k →ₗ[ℝ] Space F V i` summing
 `(U_{k, i} g)(I)` over `k`-dimensional subspaces `A ≥ I`. -/
-noncomputable def inclOpAdj (i k : ℕ) : Space F V k →ₗ[ℝ] Space F V i :=
-  kernelOp F V fun I A ↦ @ite ℝ (I.1 ≤ A.1) (Classical.propDecidable _) 1 0
+@[expose] noncomputable def inclOpAdj (i k : ℕ) : Space F V k →ₗ[ℝ] Space F V i :=
+  kernelOp F V fun I A ↦ @ite ℝ (I.val ≤ A.val) (Classical.propDecidable _) 1 0
 
 /-- Bipartite disjointness operator `K_{a, b} : Space F V b →ₗ[ℝ] Space F V a` summing
 `(K_{a, b} g)(A)` over `b`-dimensional subspaces `B` disjoint from `A`. -/
-noncomputable def disjOp (a b : ℕ) : Space F V b →ₗ[ℝ] Space F V a :=
-  kernelOp F V fun A B ↦ @ite ℝ (Disjoint A.1 B.1) (Classical.propDecidable _) 1 0
+@[expose] noncomputable def disjOp (a b : ℕ) : Space F V b →ₗ[ℝ] Space F V a :=
+  kernelOp F V fun A B ↦ @ite ℝ (Disjoint A.val B.val) (Classical.propDecidable _) 1 0
 
 /-- Adjacency operator `K_{k, k}` of the $q$-Kneser graph on `Grassmann.Space F V k`. -/
-noncomputable def kneserOp (k : ℕ) : Space F V k →ₗ[ℝ] Space F V k := disjOp F V k k
+@[expose] noncomputable def kneserOp (k : ℕ) : Space F V k →ₗ[ℝ] Space F V k := disjOp F V k k
 
 theorem inclOp_def (i k : ℕ) : inclOp F V i k =
-    kernelOp F V fun A I ↦ @ite ℝ (I.1 ≤ A.1) (Classical.propDecidable _) 1 0 := rfl
+    kernelOp F V fun A I ↦ @ite ℝ (I.val ≤ A.val) (Classical.propDecidable _) 1 0 := rfl
 
 theorem inclOpAdj_def (i k : ℕ) : inclOpAdj F V i k =
-    kernelOp F V fun I A ↦ @ite ℝ (I.1 ≤ A.1) (Classical.propDecidable _) 1 0 := rfl
+    kernelOp F V fun I A ↦ @ite ℝ (I.val ≤ A.val) (Classical.propDecidable _) 1 0 := rfl
 
 theorem disjOp_def (a b : ℕ) : disjOp F V a b =
-    kernelOp F V fun A B ↦ @ite ℝ (Disjoint A.1 B.1) (Classical.propDecidable _) 1 0 := rfl
+    kernelOp F V fun A B ↦ @ite ℝ (Disjoint A.val B.val) (Classical.propDecidable _) 1 0 := rfl
 
 theorem kneserOp_def (k : ℕ) : kneserOp F V k = disjOp F V k k := rfl
 
 @[simp, grind =] theorem inclOp_apply (i k : ℕ) (f : Space F V i) (A : Slice F V k) :
     inclOp F V i k f A =
-      ∑ I : Slice F V i, @ite ℝ (I.1 ≤ A.1) (Classical.propDecidable _) (f I) 0 := by
+      ∑ I : Slice F V i, @ite ℝ (I.val ≤ A.val) (Classical.propDecidable _) (f I) 0 := by
   rw [inclOp_def, kernelOp_apply]
-  exact sum_congr rfl fun I _ ↦ by by_cases h : I.1 ≤ A.1 <;> simp [h]
+  exact sum_congr rfl fun I _ ↦ by by_cases h : I.val ≤ A.val <;> simp [h]
 
 @[simp, grind =] theorem inclOpAdj_apply (i k : ℕ) (g : Space F V k) (I : Slice F V i) :
     inclOpAdj F V i k g I =
-      ∑ A : Slice F V k, @ite ℝ (I.1 ≤ A.1) (Classical.propDecidable _) (g A) 0 := by
+      ∑ A : Slice F V k, @ite ℝ (I.val ≤ A.val) (Classical.propDecidable _) (g A) 0 := by
   rw [inclOpAdj_def, kernelOp_apply]
-  exact sum_congr rfl fun A _ ↦ by by_cases h : I.1 ≤ A.1 <;> simp [h]
+  exact sum_congr rfl fun A _ ↦ by by_cases h : I.val ≤ A.val <;> simp [h]
 
 @[simp, grind =] theorem disjOp_apply (a b : ℕ) (g : Space F V b) (A : Slice F V a) :
     disjOp F V a b g A =
-      ∑ B : Slice F V b, @ite ℝ (Disjoint A.1 B.1) (Classical.propDecidable _) (g B) 0 := by
+      ∑ B : Slice F V b, @ite ℝ (Disjoint A.val B.val) (Classical.propDecidable _) (g B) 0 := by
   rw [disjOp_def, kernelOp_apply]
-  exact sum_congr rfl fun B _ ↦ by by_cases h : Disjoint A.1 B.1 <;> simp [h]
+  exact sum_congr rfl fun B _ ↦ by by_cases h : Disjoint A.val B.val <;> simp [h]
 
 @[simp, grind =] theorem kneserOp_apply (k : ℕ) (g : Space F V k) (A : Slice F V k) :
     kneserOp F V k g A =
-      ∑ B : Slice F V k, @ite ℝ (Disjoint A.1 B.1) (Classical.propDecidable _) (g B) 0 := by
+      ∑ B : Slice F V k, @ite ℝ (Disjoint A.val B.val) (Classical.propDecidable _) (g B) 0 := by
   rw [kneserOp_def, disjOp_apply]
 
 /-- Adjointness `⟪inclOp F V i k f, g⟫ = ⟪f, inclOpAdj F V i k g⟫`. -/
@@ -280,16 +285,16 @@ theorem inner_inclOp_eq_inner_inclOpAdj (i k : ℕ) (f : Space F V i) (g : Space
     ⟪inclOp F V i k f, g⟫ = ⟪f, inclOpAdj F V i k g⟫ := by
   simp only [inner_space_eq, inclOp_apply, inclOpAdj_apply, sum_mul, mul_sum]; rw [sum_comm]
   refine sum_congr rfl fun I _ ↦ sum_congr rfl fun A _ ↦ ?_
-  by_cases h : I.1 ≤ A.1 <;> simp [h, mul_comm]
+  by_cases h : I.val ≤ A.val <;> simp [h, mul_comm]
 
 /-- Adjointness `⟪disjOp F V a b g, f⟫ = ⟪g, disjOp F V b a f⟫`. -/
 theorem inner_disjOp_eq (a b : ℕ) (g : Space F V b) (f : Space F V a) :
     ⟪disjOp F V a b g, f⟫ = ⟪g, disjOp F V b a f⟫ := by
   simp only [inner_space_eq, disjOp_apply, sum_mul, mul_sum]; rw [sum_comm]
   refine sum_congr rfl fun B _ ↦ sum_congr rfl fun A _ ↦ ?_
-  by_cases h : Disjoint A.1 B.1
+  by_cases h : Disjoint A.val B.val
   · simp [h, h.symm]
-  · simp [h, show ¬ Disjoint B.1 A.1 from fun hd ↦ h hd.symm]
+  · simp [h, show ¬ Disjoint B.val A.val from fun hd ↦ h hd.symm]
 
 /-- The $q$-Kneser adjacency operator `kneserOp F V k` is symmetric on `Grassmann.Space F V k`. -/
 theorem kneserOp_isSymmetric (k : ℕ) : (kneserOp F V k).IsSymmetric := fun x y ↦ by
@@ -300,8 +305,8 @@ theorem inclOp_zero_apply (k : ℕ) (f : Space F V 0) (A : Slice F V k) :
     inclOp F V 0 k f A = f ⟨⊥, finrank_bot F V⟩ := by
   let b₀ : Slice F V 0 := ⟨⊥, finrank_bot F V⟩
   rw [inclOp_apply, sum_eq_single b₀
-    (fun I _ hI ↦ absurd (Subtype.ext (Submodule.finrank_eq_zero.mp I.2)) hI)
-    (fun h ↦ absurd (mem_univ _) h)]; simp [show b₀.1 ≤ A.1 from bot_le, b₀]
+    (fun I _ hI ↦ absurd (Subtype.ext (Submodule.finrank_eq_zero.mp I.property)) hI)
+    (fun h ↦ absurd (mem_univ _) h)]; simp [show b₀.val ≤ A.val from bot_le, b₀]
 
 /-- Composition law `D_{m, k} ∘ D_{j, m} = qBinom q (k - j) (m - j) • D_{j, k}` for `j ≤ m`. -/
 theorem inclOp_comp_inclOp {j m k : ℕ} (hjm : j ≤ m) (f : Space F V j) :
@@ -310,26 +315,29 @@ theorem inclOp_comp_inclOp {j m k : ℕ} (hjm : j ≤ m) (f : Space F V j) :
   classical
   ext A; simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, inclOp_apply, mul_sum]
   have hswap : ∀ M : Slice F V m,
-      (if M.1 ≤ A.1 then ∑ J : Slice F V j, if J.1 ≤ M.1 then f J else 0 else 0) =
-      ∑ J : Slice F V j, if J.1 ≤ M.1 ∧ M.1 ≤ A.1 then f J else 0 := fun M ↦ by
-    by_cases hMA : M.1 ≤ A.1 <;> simp [hMA]
+      (if M.val ≤ A.val then ∑ J : Slice F V j, if J.val ≤ M.val then f J else 0 else 0) =
+      ∑ J : Slice F V j, if J.val ≤ M.val ∧ M.val ≤ A.val then f J else 0 := fun M ↦ by
+    by_cases hMA : M.val ≤ A.val <;> simp [hMA]
   simp_rw [hswap]; rw [sum_comm]
   refine sum_congr rfl fun J _ ↦ ?_
-  by_cases hJA : J.1 ≤ A.1
+  by_cases hJA : J.val ≤ A.val
   · simp only [hJA, ↓reduceIte, ← sum_filter, sum_const, nsmul_eq_mul]
     congr 1; rw [card_filter_univ_eq_natCard]
-    have hcard : Nat.card {M : Slice F V m // J.1 ≤ M.1 ∧ M.1 ≤ A.1} =
+    have hcard : Nat.card {M : Slice F V m // J.val ≤ M.val ∧ M.val ≤ A.val} =
         Nat.card {M : Submodule F V //
-          J.1 ≤ M ∧ M ≤ A.1 ∧ Module.finrank F M = Module.finrank F J.1 + (m - j)} :=
+          J.val ≤ M ∧ M ≤ A.val ∧ Module.finrank F M = Module.finrank F J.val + (m - j)} :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.2.1, x.2.2, by rw [x.1.2, J.2, Nat.add_sub_of_le hjm]⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property.1, x.property.2, by rw [x.val.property,
+            J.property, Nat.add_sub_of_le hjm]⟩
           invFun := fun y ↦
-            ⟨⟨y.1, y.2.2.2.trans (by rw [J.2, Nat.add_sub_of_le hjm])⟩, y.2.1, y.2.2.1⟩
+            ⟨⟨y.val, y.property.2.2.trans
+                (by rw [J.property, Nat.add_sub_of_le hjm])⟩, y.property.1, y.property.2.1⟩
           left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl }
-    rw [hcard, Submodule.natCard_le_and_le_and_finrank_eq hJA (m - j), A.2, J.2, qBinom_natCast]
+    rw [hcard, Submodule.natCard_le_and_le_and_finrank_eq hJA (m -
+        j), A.property, J.property, qBinom_natCast]
   · simp only [hJA, ↓reduceIte, mul_zero]
     exact sum_eq_zero fun M _ ↦ by
-      simp [show ¬ (J.1 ≤ M.1 ∧ M.1 ≤ A.1) from fun h ↦ hJA (h.1.trans h.2)]
+      simp [show ¬ (J.val ≤ M.val ∧ M.val ≤ A.val) from fun h ↦ hJA (h.1.trans h.2)]
 
 /-- Adjoint composition law `U_{m, j} ∘ U_{k, m} = qBinom q (k - j) (m - j) • U_{k, j}`
 (`j ≤ m`). -/
@@ -346,8 +354,8 @@ theorem inclOpAdj_comp_inclOpAdj {j m k : ℕ} (hjm : j ≤ m) (g : Space F V k)
 
 @[simp] theorem inclOp_self_eq_id (k : ℕ) (f : Space F V k) : inclOp F V k k f = f := by
   ext A; rw [inclOp_apply, sum_eq_single A (fun I _ hIA ↦ by
-    simp [show ¬ I.1 ≤ A.1 from fun h ↦
-      hIA (Subtype.ext (Submodule.eq_of_le_of_finrank_eq h (by rw [I.2, A.2])))])
+    simp [show ¬ I.val ≤ A.val from fun h ↦
+      hIA (Subtype.ext (Submodule.eq_of_le_of_finrank_eq h (by rw [I.property, A.property])))])
     (fun h ↦ absurd (mem_univ A) h)]; simp
 
 @[simp] theorem inclOpAdj_self_eq_id (k : ℕ) (g : Space F V k) : inclOpAdj F V k k g = g := by
@@ -361,19 +369,19 @@ theorem inclOp_eq_zero_of_lt {i k : ℕ} (hki : k < i) (f : Space F V i) :
     inclOp F V i k f = 0 := by
   ext A; rw [inclOp_apply]; simp only [WithLp.ofLp_zero, Pi.zero_apply]
   refine sum_eq_zero fun I _ ↦ ?_
-  have hnot : ¬ I.1 ≤ A.1 := fun h ↦ by
-    have hle := Submodule.finrank_mono h; rw [I.2, A.2] at hle; omega
+  have hnot : ¬ I.val ≤ A.val := fun h ↦ by
+    have hle := Submodule.finrank_mono h; rw [I.property, A.property] at hle; omega
   simp [hnot]
 
 /-! ### 2. Inclusion Subspaces and Orthogonal Harmonic Decomposition -/
 
 /-- The `i`-th inclusion subspace `W_{k, i} = range (inclOp F V i k)` of `Grassmann.Space F V k`. -/
-noncomputable def inclSubspace (k i : ℕ) : Submodule ℝ (Space F V k) :=
+@[expose] noncomputable def inclSubspace (k i : ℕ) : Submodule ℝ (Space F V k) :=
   LinearMap.range (inclOp F V i k)
 
 /-- The `i`-th harmonic subspace `V_{k, i}` of `Grassmann.Space F V k`, defined by
 `V_{k, 0} = W_{k, 0}` and `V_{k, i + 1} = W_{k, i + 1} ⊓ (W_{k, i})ᗮ`. -/
-noncomputable def harmonicSubspace (k : ℕ) : ℕ → Submodule ℝ (Space F V k)
+@[expose] noncomputable def harmonicSubspace (k : ℕ) : ℕ → Submodule ℝ (Space F V k)
   | 0 => inclSubspace F V k 0
   | i + 1 => inclSubspace F V k (i + 1) ⊓ (inclSubspace F V k i)ᗮ
 
@@ -459,9 +467,9 @@ theorem harmonicSubspace_orthogonal {k i j : ℕ} (hik : i ≤ k) (hjk : j ≤ k
 theorem exists_decomp_inclSubspace {k m : ℕ} (hmk : m ≤ k) {g : Space F V k}
     (hg : g ∈ inclSubspace F V k m) :
     ∃ h : Fin (m + 1) → Space F V k,
-      (∀ i : Fin (m + 1), h i ∈ harmonicSubspace F V k i.1) ∧ g = ∑ i : Fin (m + 1), h i := by
+      (∀ i : Fin (m + 1), h i ∈ harmonicSubspace F V k i.val) ∧ g = ∑ i : Fin (m + 1), h i := by
   induction m generalizing g with
-  | zero => exact ⟨fun _ ↦ g, fun i ↦ by rw [Nat.lt_one_iff.mp i.2]; exact hg, by simp⟩
+  | zero => exact ⟨fun _ ↦ g, fun i ↦ by rw [Nat.lt_one_iff.mp i.isLt]; exact hg, by simp⟩
   | succ m ih =>
     let g₁ : Space F V k := (inclSubspace F V k m).starProjection g
     have hg₁ : g₁ ∈ inclSubspace F V k m := Submodule.starProjection_apply_mem _ g
@@ -475,25 +483,25 @@ theorem exists_decomp_inclSubspace {k m : ℕ} (hmk : m ≤ k) {g : Space F V k}
 
 /-- Pythagorean identity for any orthogonal harmonic decomposition in `Grassmann.Space F V k`. -/
 theorem norm_sq_eq_sum_of_decomp {k : ℕ} {g : Space F V k} {h : Fin (k + 1) → Space F V k}
-    (hh : ∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.1) (hg : g = ∑ i : Fin (k + 1), h i) :
+    (hh : ∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.val) (hg : g = ∑ i : Fin (k + 1), h i) :
     ‖g‖ ^ 2 = ∑ i : Fin (k + 1), ‖h i‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq]; conv_lhs => rw [hg]
   rw [sum_inner]; refine sum_congr rfl fun i _ ↦ ?_
   rw [inner_sum, sum_eq_single i (fun j _ hji ↦
-    harmonicSubspace_orthogonal (Nat.lt_succ_iff.mp i.2) (Nat.lt_succ_iff.mp j.2)
+    harmonicSubspace_orthogonal (Nat.lt_succ_iff.mp i.isLt) (Nat.lt_succ_iff.mp j.isLt)
       (Fin.val_ne_of_ne hji.symm) (hh i) (hh j)) (fun hi ↦ absurd (mem_univ i) hi)]
   exact real_inner_self_eq_norm_sq (h i)
 
 /-- Orthogonal harmonic decomposition of `Grassmann.Space F V k` with Pythagorean norm identity. -/
 theorem exists_decomp_space (k : ℕ) (g : Space F V k) :
-    ∃ h : Fin (k + 1) → Space F V k, (∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.1) ∧
+    ∃ h : Fin (k + 1) → Space F V k, (∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.val) ∧
       g = ∑ i : Fin (k + 1), h i ∧ ‖g‖ ^ 2 = ∑ i : Fin (k + 1), ‖h i‖ ^ 2 := by
   obtain ⟨h, hh, hg⟩ := exists_decomp_inclSubspace le_rfl (by simp : g ∈ inclSubspace F V k k)
   exact ⟨h, hh, hg, norm_sq_eq_sum_of_decomp hh hg⟩
 
 /-- Exact squared-norm formula for the degree-`0` harmonic component `h 0` (`k ≤ finrank F V`). -/
 theorem norm_sq_harmonic_zero {k : ℕ} (hkV : k ≤ Module.finrank F V) {g : Space F V k}
-    {h : Fin (k + 1) → Space F V k} (hh : ∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.1)
+    {h : Fin (k + 1) → Space F V k} (hh : ∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.val)
     (hg : g = ∑ i : Fin (k + 1), h i) :
     ‖h 0‖ ^ 2 =
       (∑ A : Slice F V k, g A) ^ 2 / (qBinom (Nat.card F) (Module.finrank F V) k : ℝ) := by
@@ -503,7 +511,7 @@ theorem norm_sq_harmonic_zero {k : ℕ} (hkV : k ≤ Module.finrank F V) {g : Sp
   have hc_eq : h 0 = c • e₀ := by ext A; simp [e₀, hc A]
   have hinner_g : ⟪e₀, g⟫ = c * ⟪e₀, e₀⟫ := by
     rw [hg, inner_sum, sum_eq_single (0 : Fin (k + 1))
-      (fun i _ hi0 ↦ harmonicSubspace_orthogonal (Nat.zero_le k) (Nat.lt_succ_iff.mp i.2)
+      (fun i _ hi0 ↦ harmonicSubspace_orthogonal (Nat.zero_le k) (Nat.lt_succ_iff.mp i.isLt)
         (fun hval ↦ hi0 (Fin.ext hval.symm)) he₀_mem (hh i))
       (fun h0 ↦ absurd (mem_univ _) h0), hc_eq, inner_smul_right]
   have he₀_sum : ⟪e₀, g⟫ = ∑ A : Slice F V k, g A := by rw [inner_space_eq]; simp [e₀]
@@ -557,7 +565,7 @@ disjoint from a fixed `a`-subspace `A` when `Disjoint I A`:
 $q^{a(b - i)} \binom{\dim_F V - a - i}{b - i}_q$. -/
 theorem natCard_slice_le_and_disjoint {i a b : ℕ} (hib : i ≤ b) {I A : Submodule F V}
     (hI : Module.finrank F I = i) (hA : Module.finrank F A = a) (hIA : Disjoint I A) :
-    Nat.card {B : Slice F V b // I ≤ B.1 ∧ Disjoint B.1 A} =
+    Nat.card {B : Slice F V b // I ≤ B.val ∧ Disjoint B.val A} =
       (Nat.card F) ^ (a * (b - i)) *
         qBinom (Nat.card F) (Module.finrank F V - a - i) (b - i) := by
   let W₀ : Submodule F (V ⧸ I) := (I ⊔ A).map I.mkQ
@@ -582,23 +590,25 @@ theorem natCard_slice_le_and_disjoint {i a b : ℕ} (hib : i ≤ b) {I A : Submo
       exact hIA.le_bot ⟨hInt ▸ Submodule.mem_inf.mpr ⟨hxB, Submodule.mem_sup_right hxA⟩, hxA⟩
   have hmap_self : ∀ U : Submodule F (V ⧸ I), (U.comap I.mkQ).map I.mkQ = U := fun U ↦
     Submodule.map_comap_eq_self ((Submodule.range_mkQ I).symm ▸ le_top)
-  have hbij : Nat.card {B : Slice F V b // I ≤ B.1 ∧ Disjoint B.1 A} =
+  have hbij : Nat.card {B : Slice F V b // I ≤ B.val ∧ Disjoint B.val A} =
       Nat.card {U : Submodule F (V ⧸ I) //
         Module.finrank F U = Module.finrank F (⊥ : Submodule F (V ⧸ I)) + (b - i) ∧ U ⊓ W₀ = ⊥} :=
     Nat.card_congr
-      { toFun := fun B ↦ ⟨B.1.1.map I.mkQ,
-          by rw [Submodule.finrank_map_mkQ_eq B.2.1, B.1.2, hI, finrank_bot, zero_add],
-          (hdisj_iff B.2.1).mp B.2.2⟩
-        invFun := fun U ↦ ⟨⟨U.1.comap I.mkQ, by
-          have h1 := Submodule.finrank_map_mkQ_eq (Submodule.le_comap_mkQ I U.1)
-          have h2 := Submodule.finrank_mono (Submodule.le_comap_mkQ I U.1)
-          have hU : Module.finrank F U.1 = b - i := U.2.1.trans (by rw [finrank_bot, zero_add])
-          rw [hmap_self U.1, hU, hI] at h1; rw [hI] at h2; omega⟩,
-          Submodule.le_comap_mkQ I U.1, by
-            rw [hdisj_iff (Submodule.le_comap_mkQ I U.1), hmap_self U.1]; exact U.2.2⟩
+      { toFun := fun B ↦ ⟨B.val.val.map I.mkQ,
+          by rw [Submodule.finrank_map_mkQ_eq B.property.1, B.val.property, hI, finrank_bot,
+              zero_add],
+          (hdisj_iff B.property.1).mp B.property.2⟩
+        invFun := fun U ↦ ⟨⟨U.val.comap I.mkQ, by
+          have h1 := Submodule.finrank_map_mkQ_eq (Submodule.le_comap_mkQ I U.val)
+          have h2 := Submodule.finrank_mono (Submodule.le_comap_mkQ I U.val)
+          have hU : Module.finrank F U.val = b - i :=
+              U.property.1.trans (by rw [finrank_bot, zero_add])
+          rw [hmap_self U.val, hU, hI] at h1; rw [hI] at h2; omega⟩,
+          Submodule.le_comap_mkQ I U.val, by
+            rw [hdisj_iff (Submodule.le_comap_mkQ I U.val), hmap_self U.val]; exact U.property.2⟩
         left_inv := fun B ↦ Subtype.ext (Subtype.ext
-          (by simpa [Submodule.comap_map_mkQ I] using sup_eq_right.mpr B.2.1))
-        right_inv := fun U ↦ Subtype.ext (hmap_self U.1) }
+          (by simpa [Submodule.comap_map_mkQ I] using sup_eq_right.mpr B.property.1))
+        right_inv := fun U ↦ Subtype.ext (hmap_self U.val) }
   rw [hbij, Submodule.natCard_finrank_eq_add_and_inf_eq W₀ ⊥ bot_le (b - i),
     finrank_bot, hW₀, hquot_dim, Nat.sub_zero, mul_comm,
     show Module.finrank F V - i - a = Module.finrank F V - a - i by omega]
@@ -611,19 +621,20 @@ theorem disjOp_comp_inclOp_eq_smul_disjOp {a b i : ℕ} (hib : i ≤ b) (f : Spa
         (qBinom (Nat.card F) (Module.finrank F V - a - i) (b - i) : ℝ)) • disjOp F V a i f := by
   classical
   ext A; simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, disjOp_apply, mul_sum]
-  have hswap : ∀ B : Slice F V b, (if Disjoint A.1 B.1 then inclOp F V i b f B else 0) =
-      ∑ I : Slice F V i, if I.1 ≤ B.1 ∧ Disjoint B.1 A.1 then f I else 0 := fun B ↦ by
-    rw [inclOp_apply]; by_cases hAB : Disjoint A.1 B.1
+  have hswap : ∀ B : Slice F V b, (if Disjoint A.val B.val then inclOp F V i b f B else 0) =
+      ∑ I : Slice F V i, if I.val ≤ B.val ∧ Disjoint B.val A.val then f I else 0 := fun B ↦ by
+    rw [inclOp_apply]; by_cases hAB : Disjoint A.val B.val
     · simp [hAB, hAB.symm]
-    · simp [hAB, show ¬ Disjoint B.1 A.1 from fun h ↦ hAB h.symm]
+    · simp [hAB, show ¬ Disjoint B.val A.val from fun h ↦ hAB h.symm]
   simp_rw [hswap]; rw [sum_comm]; refine sum_congr rfl fun I _ ↦ ?_
-  by_cases hAI : Disjoint A.1 I.1
+  by_cases hAI : Disjoint A.val I.val
   · simp only [hAI, ↓reduceIte, ← sum_filter, sum_const, nsmul_eq_mul]
-    congr 1; rw [card_filter_univ_eq_natCard, natCard_slice_le_and_disjoint hib I.2 A.2 hAI.symm]
+    congr 1; rw [card_filter_univ_eq_natCard, natCard_slice_le_and_disjoint hib I.property
+        A.property hAI.symm]
     push_cast; rw [qBinom_natCast]
   · simp only [hAI, ↓reduceIte, mul_zero]
     refine sum_eq_zero fun B _ ↦ ?_
-    have hnot : ¬ (I.1 ≤ B.1 ∧ Disjoint B.1 A.1) :=
+    have hnot : ¬ (I.val ≤ B.val ∧ Disjoint B.val A.val) :=
       fun ⟨hIB, hBA⟩ ↦ hAI (hBA.symm.mono_right hIB)
     simp [hnot]
 
@@ -633,35 +644,36 @@ theorem disjOp_eq_sum_inclOp_comp_inclOpAdj (a b : ℕ) (g : Space F V b) :
       ((-1 : ℝ) ^ j * (Nat.card F : ℝ) ^ (j.choose 2)) • inclOp F V j a (inclOpAdj F V j b g) := by
   classical
   ext A; rw [disjOp_apply, space_sum_apply]
-  have hmob : ∀ B : Slice F V b, (if Disjoint A.1 B.1 then g B else 0) =
+  have hmob : ∀ B : Slice F V b, (if Disjoint A.val B.val then g B else 0) =
       ∑ j ∈ range (b + 1), (-1 : ℝ) ^ j * (Nat.card F : ℝ) ^ (j.choose 2) *
-        (∑ J : Slice F V j, if J.1 ≤ B.1 ∧ J.1 ≤ A.1 then g B else 0) := fun B ↦ by
-    have hm := sum_qMobius_inf_eq_ite_disjoint B.1 A.1; rw [B.2] at hm
-    have hdisj_eq : (if Disjoint A.1 B.1 then g B else 0) =
-        (if Disjoint B.1 A.1 then (1 : ℝ) else 0) * g B := by
-      by_cases h : Disjoint A.1 B.1
+        (∑ J : Slice F V j, if J.val ≤ B.val ∧ J.val ≤ A.val then g B else 0) := fun B ↦ by
+    have hm := sum_qMobius_inf_eq_ite_disjoint B.val A.val; rw [B.property] at hm
+    have hdisj_eq : (if Disjoint A.val B.val then g B else 0) =
+        (if Disjoint B.val A.val then (1 : ℝ) else 0) * g B := by
+      by_cases h : Disjoint A.val B.val
       · simp [h, h.symm]
-      · simp [h, show ¬ Disjoint B.1 A.1 from fun hd ↦ h hd.symm]
+      · simp [h, show ¬ Disjoint B.val A.val from fun hd ↦ h hd.symm]
     rw [hdisj_eq, ← hm, sum_mul]; refine sum_congr rfl fun j _ ↦ ?_
     have hJcard :
-        (Nat.card {J : Submodule F V // J ≤ B.1 ⊓ A.1 ∧ Module.finrank F J = j} : ℝ) * g B =
-          ∑ J : Slice F V j, if J.1 ≤ B.1 ∧ J.1 ≤ A.1 then g B else 0 := by
+        (Nat.card {J : Submodule F V // J ≤ B.val ⊓ A.val ∧ Module.finrank F J = j} : ℝ) * g B =
+          ∑ J : Slice F V j, if J.val ≤ B.val ∧ J.val ≤ A.val then g B else 0 := by
       rw [← sum_filter, sum_const, nsmul_eq_mul, card_filter_univ_eq_natCard]
       congr 1; exact congr_arg Nat.cast (Nat.card_congr
-        { toFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, le_inf_iff.mp x.2.1⟩
-          invFun := fun y ↦ ⟨y.1.1, le_inf_iff.mpr y.2, y.1.2⟩
+        { toFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, le_inf_iff.mp x.property.1⟩
+          invFun := fun y ↦ ⟨y.val.val, le_inf_iff.mpr y.property, y.val.property⟩
           left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) })
     rw [mul_assoc (_ * _), hJcard]
   simp_rw [hmob]; rw [sum_comm]; refine sum_congr rfl fun j _ ↦ ?_
   simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, inclOp_apply, inclOpAdj_apply]
   rw [← mul_sum]; congr 1
   have hpull : ∀ B : Slice F V b,
-      (∑ J : Slice F V j, if J.1 ≤ B.1 ∧ J.1 ≤ A.1 then g B else 0) =
-        ∑ J : Slice F V j, if J.1 ≤ A.1 then (if J.1 ≤ B.1 then g B else 0) else 0 := fun B ↦
+      (∑ J : Slice F V j, if J.val ≤ B.val ∧ J.val ≤ A.val then g B else 0) =
+        ∑ J : Slice F V j, if J.val ≤ A.val then (if J.val ≤ B.val then g B else 0) else 0 :=
+            fun B ↦
     sum_congr rfl fun J _ ↦ by
-      by_cases hJA : J.1 ≤ A.1 <;> by_cases hJB : J.1 ≤ B.1 <;> simp [hJA, hJB]
+      by_cases hJA : J.val ≤ A.val <;> by_cases hJB : J.val ≤ B.val <;> simp [hJA, hJB]
   simp_rw [hpull]; rw [sum_comm]
-  exact sum_congr rfl fun J _ ↦ by by_cases hJA : J.1 ≤ A.1 <;> simp [hJA]
+  exact sum_congr rfl fun J _ ↦ by by_cases hJA : J.val ≤ A.val <;> simp [hJA]
 
 /-- Action of `disjOp F V a b` on the degree-`0` inclusion subspace `inclOp F V 0 b`. -/
 theorem disjOp_inclOp_zero (a b : ℕ) (f : Space F V 0) :
@@ -873,15 +885,15 @@ theorem exists_mem_harmonicSubspace_ne_zero_fin_four_zmod_two :
   let g := inclOp (ZMod 2) V₂₄ 1 2 (d₀ - d₁)
   have hd_apply : ∀ (L : Slice (ZMod 2) V₂₄ 1) (A : Slice (ZMod 2) V₂₄ 2),
       inclOp (ZMod 2) V₂₄ 1 2 (WithLp.toLp 2 (Pi.single L (1 : ℝ))) A =
-        if L.1 ≤ A.1 then 1 else 0 := fun L A ↦ by
+        if L.val ≤ A.val then 1 else 0 := fun L A ↦ by
     rw [inclOp_apply, Finset.sum_eq_single L]
     · simp
     · intro J _ hJL; simp [Pi.single_eq_of_ne hJL]
     · intro hL; exact absurd (Finset.mem_univ L) hL
   have hgP : g P₀₂ = 1 := by
     dsimp only [g]; rw [map_sub, PiLp.sub_apply, hd_apply L₀ P₀₂, hd_apply L₁ P₀₂]
-    have h0 : L₀.1 ≤ P₀₂.1 := le_sup_left
-    have h1 : ¬ L₁.1 ≤ P₀₂.1 := not_coordLine₂₄_le_coordPlane₂₄ (by decide) (by decide)
+    have h0 : L₀.val ≤ P₀₂.val := le_sup_left
+    have h1 : ¬ L₁.val ≤ P₀₂.val := not_coordLine₂₄_le_coordPlane₂₄ (by decide) (by decide)
     simp [h0, h1]
   have hg_ne : g ≠ 0 := fun hg0 ↦ by
     have h0 : g P₀₂ = 0 := congr_fun (congr_arg WithLp.ofLp hg0) P₀₂; linarith
@@ -896,15 +908,16 @@ theorem exists_mem_harmonicSubspace_ne_zero_fin_four_zmod_two :
       rw [inner_space_eq, Finset.sum_eq_single L]
       · simp only [Pi.single_eq_same, one_mul, inclOpAdj_apply, e₂]
         have hcnt := natCard_slice_le_and_disjoint (F := ZMod 2) (V := V₂₄) (b := 2)
-          (by decide : 1 ≤ 2) L.2 (finrank_bot (ZMod 2) V₂₄) disjoint_bot_right
+          (by decide : 1 ≤ 2) L.property (finrank_bot (ZMod 2) V₂₄) disjoint_bot_right
         rw [Nat.card_zmod, Module.finrank_fin_fun] at hcnt
         rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one,
           card_filter_univ_eq_natCard]
-        have heq_card : Nat.card {A : Slice (ZMod 2) V₂₄ 2 // L.1 ≤ A.1} =
+        have heq_card : Nat.card {A : Slice (ZMod 2) V₂₄ 2 // L.val ≤ A.val} =
             Nat.card {A : Slice (ZMod 2) V₂₄ 2 //
-              L.1 ≤ A.1 ∧ Disjoint A.1 (⊥ : Submodule (ZMod 2) V₂₄)} :=
+              L.val ≤ A.val ∧ Disjoint A.val (⊥ : Submodule (ZMod 2) V₂₄)} :=
           Nat.card_congr
-            { toFun := fun x ↦ ⟨x.1, x.2, disjoint_bot_right⟩, invFun := fun y ↦ ⟨y.1, y.2.1⟩
+            { toFun := fun x ↦ ⟨x.val, x.property, disjoint_bot_right⟩, invFun :=
+                fun y ↦ ⟨y.val, y.property.1⟩
               left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
         rw [heq_card, hcnt]; norm_num [qBinom_natCast]
       · intro J _ hJL; simp [Pi.single_eq_of_ne hJL]

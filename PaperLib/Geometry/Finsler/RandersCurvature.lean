@@ -25,6 +25,11 @@ Closed-form projective-change decomposition of the Finsler Riemann curvature end
 - `riemannCurvature_randersMetric_of_closed`: Riemann curvature endomorphism of a closed-drift
   Randers metric.
 - `ricciCurvature_randersMetric_of_closed`: Ricci curvature of a closed-drift Randers metric.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *The Funk-Finsler Structure in the
+  Constant Curvature Spaces*, arXiv:2502.16149 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

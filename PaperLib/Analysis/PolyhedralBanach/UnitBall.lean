@@ -273,7 +273,7 @@ private lemma exists_basis_in_spanning_set {V : Type*} [AddCommGroup V] [Module 
   have : Finite t := Module.Finite.finite_basis b; let : Fintype t := Fintype.ofFinite t
   let e : Fin (Module.finrank ℝ V) ≃ t :=
     (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm).symm
-  exact ⟨fun i ↦ (e i).1, htli.comp e e.injective, fun i ↦ htS (e i).2⟩
+  exact ⟨fun i ↦ (e i).val, htli.comp e e.injective, fun i ↦ htS (e i).property⟩
 
 private lemma eq_of_agree_on_linearIndependent {n : ℕ} {v : Fin n → X}
     (hv : LinearIndependent ℝ v) (hn : n = Module.finrank ℝ X) {f g : StrongDual ℝ X}
@@ -332,23 +332,24 @@ theorem IsPolyhedral.dual (hX : IsPolyhedral X) : IsPolyhedral (StrongDual ℝ X
   have : FiniteDimensional ℝ (StrongDual ℝ X) := finiteDim_strongDual X
   obtain ⟨S, hS⟩ := hX.isPolytope_closedBall; let e := S.equivFin
   let l : Fin (2 * S.card) → StrongDual ℝ (StrongDual ℝ X) := fun k ↦
-    if h : k.1 < S.card then NormedSpace.inclusionInDoubleDual ℝ X (e.symm ⟨k.1, h⟩).1
-    else -(NormedSpace.inclusionInDoubleDual ℝ X (e.symm ⟨k.1 - S.card, by omega⟩).1)
+    if h : k.val < S.card then NormedSpace.inclusionInDoubleDual ℝ X (e.symm ⟨k.val, h⟩).val
+    else -(NormedSpace.inclusionInDoubleDual ℝ X (e.symm ⟨k.val - S.card, by omega⟩).val)
   have hball : closedBall (0 : StrongDual ℝ X) 1 = ⋂ k, (l k).supportingHalfspace 1 := by
     ext f; rw [mem_closedBall_zero_iff, norm_le_one_dual_iff_of_convexHull hS.symm, mem_iInter]
     simp only [ContinuousLinearMap.mem_supportingHalfspace_iff]
     refine ⟨fun h k ↦ ?_, fun h s hs ↦ ?_⟩
-    · by_cases hk : k.1 < S.card
-      · simpa [l, hk, inclusionInDoubleDual] using (h _ (e.symm ⟨k.1, hk⟩).2).1
-      · simpa [l, hk, inclusionInDoubleDual] using (h _ (e.symm ⟨k.1 - S.card, by omega⟩).2).2
+    · by_cases hk : k.val < S.card
+      · simpa [l, hk, inclusionInDoubleDual] using (h _ (e.symm ⟨k.val, hk⟩).property).1
+      · simpa [l, hk, inclusionInDoubleDual] using (h _ (e.symm ⟨k.val -
+          S.card, by omega⟩).property).2
     · let i := e ⟨s, hs⟩
-      have h1 := h ⟨i.1, by omega⟩; have h2 := h ⟨i.1 + S.card, by omega⟩
-      have he1 : (e.symm i).1 = s := congrArg Subtype.val (e.symm_apply_apply ⟨s, hs⟩)
-      have he2 : (e.symm ⟨i.1 + S.card - S.card, by omega⟩).1 = s := by
+      have h1 := h ⟨i.val, by omega⟩; have h2 := h ⟨i.val + S.card, by omega⟩
+      have he1 : (e.symm i).val = s := congrArg Subtype.val (e.symm_apply_apply ⟨s, hs⟩)
+      have he2 : (e.symm ⟨i.val + S.card - S.card, by omega⟩).val = s := by
         simpa [Nat.add_sub_cancel] using he1
-      simp only [l, i.2, ↓reduceDIte, not_lt.mpr (Nat.le_add_left S.card i.1), neg_apply,
+      simp only [l, i.isLt, ↓reduceDIte, not_lt.mpr (Nat.le_add_left S.card i.val), neg_apply,
         inclusionInDoubleDual] at h1 h2
-      exact ⟨by rwa [show (e.symm ⟨i.1, i.2⟩).1 = s from he1] at h1, by rwa [he2] at h2⟩
+      exact ⟨by rwa [show (e.symm ⟨i.val, i.isLt⟩).val = s from he1] at h1, by rwa [he2] at h2⟩
   exact isPolyhedral_iff.mpr (Convex.isCompactPolyhedron_iff_nonempty_and_isPolytope.mp
     (Convex.isCompactPolyhedron_iff_exists_halfspace.mpr
       ⟨⟨0, mem_closedBall_self zero_le_one⟩, isCompact_closedBall 0 1,
@@ -566,8 +567,8 @@ noncomputable def IsPolyhedral.normExposedFaceEquivFacet [Nontrivial X] (hX : Is
       {F : Set X // Convex.IsFacet (Metric.closedBall (0 : X) 1) F} := by
   have : Nontrivial (StrongDual ℝ X) := nontrivial_strongDual
   refine Equiv.ofBijective
-    (fun f ↦ ⟨f.1.normExposedFace, (normExposedFace_isFacet_iff_mem_extremePoints_dual hX
-      (extremePoints_closedBall_subset_sphere f.2)).mpr f.2⟩) ⟨?_, ?_⟩
+    (fun f ↦ ⟨f.val.normExposedFace, (normExposedFace_isFacet_iff_mem_extremePoints_dual hX
+      (extremePoints_closedBall_subset_sphere f.property)).mpr f.property⟩) ⟨?_, ?_⟩
   · intro ⟨f₁, hf₁⟩ ⟨f₂, hf₂⟩ hEq
     obtain ⟨_, _, huniq⟩ := existsUnique_dual_of_isFacet hX
       ((normExposedFace_isFacet_iff_mem_extremePoints_dual hX
@@ -581,7 +582,7 @@ noncomputable def IsPolyhedral.normExposedFaceEquivFacet [Nontrivial X] (hX : Is
 @[simp]
 theorem IsPolyhedral.normExposedFaceEquivFacet_apply [Nontrivial X] (hX : IsPolyhedral X)
     (f : (Metric.closedBall (0 : StrongDual ℝ X) 1).extremePoints ℝ) :
-    (hX.normExposedFaceEquivFacet f : Set X) = f.1.normExposedFace := by rfl
+    (hX.normExposedFaceEquivFacet f : Set X) = f.val.normExposedFace := by rfl
 
 /-- The number of facets of the closed unit ball equals the number of extreme points of the dual
 closed unit ball. -/
@@ -883,7 +884,7 @@ theorem natCard_extremePoints_closedBall_fin_two :
   let e : (Fin 2 → Bool) ≃ ((Metric.closedBall (0 : Fin 2 → ℝ) 1).extremePoints ℝ) :=
     { toFun := fun b ↦ ⟨fun i ↦ if b i then (1 : ℝ) else -1,
         mem_extremePoints_closedBall_pi_iff.mpr fun i ↦ by cases b i <;> simp⟩
-      invFun := fun x i ↦ decide (0 ≤ x.1 i)
+      invFun := fun x i ↦ decide (0 ≤ x.val i)
       left_inv := fun b ↦ funext fun i ↦ by cases h : b i <;> simp [h]
       right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| funext fun i ↦ by
         have hi : |x i| = 1 := by

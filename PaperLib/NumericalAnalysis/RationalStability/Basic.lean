@@ -83,6 +83,11 @@ linear ordinary differential equation time-stepping schemes $\dot{x} = A x$:
   `NumericalAnalysis.matrixTwizellPropagator_mulVec_eigen`,
   `NumericalAnalysis.hasDerivAt_exp_smul_mulVec`,
   `NumericalAnalysis.exp_add_smul_mulVec`.
+
+## References
+
+* Alexander Köhler, Michael Breuß, *Towards Efficient Time Stepping for Numerical Shape
+  Correspondence*, arXiv:2312.13841 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

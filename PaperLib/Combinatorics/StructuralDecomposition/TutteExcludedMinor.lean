@@ -54,6 +54,11 @@ together with their `@[megatheorem_corollary]` consequences.
   `isRegular_iff_not_hasIsoMinor_excluded`, `IsRegular.exists_isTotallyUnimodular_matrix`,
   `tfae_isRegular`, `isGraphic_of_not_hasIsoMinor_excluded`,
   `isGraphic_iff_not_hasIsoMinor_excluded`, `isCographic_iff_not_hasIsoMinor_excluded`.
+
+## References
+
+* Dillon Mayhew, Andrew Probert, *Supersolvable saturated matroids and chordal graphs*,
+  arXiv:2301.03776 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,24 +86,24 @@ theorem IsRepresentableOver.of_ringHom {K L : Type*} [Field K] [Field L] {M : Ma
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
   constructor
   · intro hli; refine linearIndependent_iff'.mpr fun s d hsum x₀ hx₀ ↦ ?_
-    let S : Finset M.E := s.biUnion fun x ↦ (v x.1).support
-    let B : Matrix S s K := Matrix.of fun r x ↦ v x.1 r.1
+    let S : Finset M.E := s.biUnion fun x ↦ (v x.val).support
+    let B : Matrix S s K := Matrix.of fun r x ↦ v x.val r.val
     have hB_inj : Injective B.mulVecLin := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro c hc; ext x
-      simpa [x.2] using linearIndependent_iff'.mp hli s
+      simpa [x.property] using linearIndependent_iff'.mp hli s
         (fun y ↦ if hy : y ∈ s then c ⟨y, hy⟩ else 0) (by
           ext r; by_cases hr : r ∈ S
           · have hcr := congr_fun hc ⟨r, hr⟩
             simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, B, Matrix.of_apply,
               Pi.zero_apply] at hcr
-            rw [Finsupp.finsetSum_apply, Finsupp.coe_zero, Pi.zero_apply, ← hcr]
+            rw [sum_apply, FunLike.coe_zero, Pi.zero_apply, ← hcr]
             exact (Finset.sum_attach s _).symm.trans (Finset.sum_congr rfl fun y _ ↦ by
-              simp [y.2, mul_comm])
-          · rw [Finsupp.finsetSum_apply, Finsupp.coe_zero, Pi.zero_apply]
+              simp [y.property, mul_comm])
+          · rw [sum_apply, FunLike.coe_zero, Pi.zero_apply]
             refine Finset.sum_eq_zero fun y hy ↦ ?_
-            have hvr : v y.1 r = 0 := Finsupp.notMem_support_iff.mp fun hsup ↦
+            have hvr : v y.val r = 0 := Finsupp.notMem_support_iff.mp fun hsup ↦
               hr (Finset.mem_biUnion.mpr ⟨y, hy, hsup⟩)
-            simp [hy, hvr]) x.1 x.2
+            simp [hy, hvr]) x.val x.property
     obtain ⟨LC, hCB⟩ :=
       B.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hB_inj)
     let C : Matrix s S K := Matrix.of fun x r ↦ LC (Pi.single r 1) x
@@ -118,22 +123,22 @@ theorem IsRepresentableOver.of_ringHom {K L : Type*} [Field K] [Field L] {M : Ma
       simp only [Matrix.mul_apply, Matrix.one_apply, map_sum, map_mul, apply_ite φ, map_one,
         map_zero] at hxy
       simpa only [Matrix.mul_apply, Matrix.map_apply, Matrix.one_apply] using hxy
-    have hd_mul : (B.map φ) *ᵥ (fun x : s ↦ d x.1) = 0 := by
-      ext r; have hr := Finsupp.ext_iff.mp hsum r.1
-      simp only [Finsupp.finsetSum_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-        Finsupp.coe_zero, Pi.zero_apply, w, Finsupp.mapRange_apply] at hr
+    have hd_mul : (B.map φ) *ᵥ (fun x : s ↦ d x.val) = 0 := by
+      ext r; have hr := Finsupp.ext_iff.mp hsum r.val
+      simp only [sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        FunLike.coe_zero, Pi.zero_apply, w, Finsupp.mapRange_apply] at hr
       simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, B, Matrix.of_apply, Pi.zero_apply]
       rw [← hr, ← Finset.sum_attach s _]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-    have h0 : (fun x : s ↦ d x.1) = 0 := by
-      rw [← Matrix.one_mulVec (fun x : s ↦ d x.1), ← hCB_map, ← Matrix.mulVec_mulVec, hd_mul,
+    have h0 : (fun x : s ↦ d x.val) = 0 := by
+      rw [← Matrix.one_mulVec (fun x : s ↦ d x.val), ← hCB_map, ← Matrix.mulVec_mulVec, hd_mul,
         Matrix.mulVec_zero]
     exact congr_fun h0 ⟨x₀, hx₀⟩
   · intro hli; refine linearIndependent_iff'.mpr fun s c hsum x₀ hx₀ ↦ ?_
-    have hsum' : ∑ x ∈ s, φ (c x) • w x.1 = 0 := by
+    have hsum' : ∑ x ∈ s, φ (c x) • w x.val = 0 := by
       ext r; have hr := congr_arg φ (Finsupp.ext_iff.mp hsum r)
-      simp only [Finsupp.finsetSum_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-        Finsupp.coe_zero, Pi.zero_apply, map_sum, map_mul, map_zero] at hr
-      simpa [w, Finsupp.finsetSum_apply, Finsupp.mapRange_apply] using hr
+      simp only [sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        FunLike.coe_zero, Pi.zero_apply, map_sum, map_mul, map_zero] at hr
+      simpa [w, sum_apply, Finsupp.mapRange_apply] using hr
     exact φ.injective (by
       rw [map_zero]; exact linearIndependent_iff'.mp hli s (fun x ↦ φ (c x)) hsum' x₀ hx₀)
 
@@ -206,7 +211,7 @@ private lemma fanoMatroid_isCircuit_triple' {a b c : Fin 7} (hab : a ≠ b) (hac
   rw [vectorMatroid_indep_iff, and_iff_right (subset_univ C)]
   intro hli
   let s : Finset C := {⟨a, by simp [C]⟩, ⟨b, by simp [C]⟩, ⟨c, by simp [C]⟩}
-  have h0 : ∑ x ∈ s, (1 : ZMod 2) • fanoVec x.1 = 0 := by
+  have h0 : ∑ x ∈ s, (1 : ZMod 2) • fanoVec x.val = 0 := by
     simp only [s, one_smul]; rw [Finset.sum_insert (by simp [Subtype.ext_iff, hab, hac]),
       Finset.sum_insert (by simp [Subtype.ext_iff, hbc]), Finset.sum_singleton]
     simpa [add_assoc] using hsum
@@ -248,15 +253,15 @@ theorem fanoMatroid_isRepresentableOver_iff {K : Type*} [Field K] :
   · have hv' : fanoMatroid = vectorMatroid K v Set.univ := hv
     let e : Fin 3 ≃ ({0, 1, 2} : Set (Fin 7)) :=
       { toFun := fun | 0 => ⟨0, by simp⟩ | 1 => ⟨1, by simp⟩ | 2 => ⟨2, by simp⟩
-        invFun := fun ⟨x, hx⟩ ↦ ⟨x.1, by rcases hx with rfl | rfl | rfl <;> decide⟩
+        invFun := fun ⟨x, hx⟩ ↦ ⟨x.val, by rcases hx with rfl | rfl | rfl <;> decide⟩
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun ⟨_, hx⟩ ↦ by rcases hx with rfl | rfl | rfl <;> rfl }
-    have h012_li : LinearIndependent K (fun i : Fin 3 ↦ v (e i).1) := by
+    have h012_li : LinearIndependent K (fun i : Fin 3 ↦ v (e i).val) := by
       have hind : (vectorMatroid K v Set.univ).Indep ({0, 1, 2} : Set (Fin 7)) := by
         rw [← hv']; change (vectorMatroid (ZMod 2) fanoVec Set.univ).Indep _
         rw [vectorMatroid_indep_iff, and_iff_right (subset_univ _), ← linearIndependent_equiv e]
         refine Fintype.linearIndependent_iff.mpr fun c hsum i ↦ ?_
-        have hfv : ∀ j k : Fin 3, fanoVec (e j).1 k = if j = k then 1 else 0 := by decide
+        have hfv : ∀ j k : Fin 3, fanoVec (e j).val k = if j = k then 1 else 0 := by decide
         have hi := congr_fun hsum i; fin_cases i <;> simpa [Fin.sum_univ_three, hfv] using hi
       exact hind.2.comp e e.injective
     have hcoeff_eq : ∀ {x₀ x₁ x₂ y₀ y₁ y₂ : K},
@@ -580,7 +585,7 @@ private lemma not_isGraphic_of_forall_isCocircuit_ncard_ge {M : Matroid β} [M.F
   have hWfin : W.Finite := by
     have : Finite M.E := M.ground_finite.to_subtype
     choose x y hxy using fun e : M.E ↦
-      G.exists_isLink_of_mem_edgeSet (by rw [← Graph.cycleMatroid_ground, ← hG]; exact e.2)
+      G.exists_isLink_of_mem_edgeSet (by rw [← Graph.cycleMatroid_ground, ← hG]; exact e.property)
     exact (finite_iUnion fun e : M.E ↦ (finite_singleton (y e)).insert (x e)).subset
       fun v ⟨_, e, heG, hv⟩ ↦ by
         have heM : e ∈ M.E := by rw [hG, Graph.cycleMatroid_ground]; exact heG
@@ -591,16 +596,16 @@ private lemma not_isGraphic_of_forall_isCocircuit_ncard_ge {M : Matroid β} [M.F
     exact ⟨x, hxy.left_mem⟩
   have hH_loopless : H.Loopless := ⟨fun e x hl ↦ hloopless e (hEH ▸ hl.edge_mem)
     (hH_mat ▸ Graph.cycleMatroid_isLoop_iff_exists_isLoopAt.mpr ⟨x, hl⟩)⟩
-  have hdeg_ge : ∀ v : V(H), d ≤ H.degree v.1 := fun v ↦ by
-    obtain ⟨e, heG, w, hvw⟩ := v.2.2
-    have hlink : H.IsLink e v.1 w := ⟨hvw, v.2, ⟨hvw.right_mem, e, heG, hvw.inc_right⟩⟩
-    have hvw_ne : v.1 ≠ w := fun h ↦ hH_loopless.not_isLoopAt e v.1 (h ▸ hlink)
-    let S : Set β := H.incidenceSet v.1
+  have hdeg_ge : ∀ v : V(H), d ≤ H.degree v.val := fun v ↦ by
+    obtain ⟨e, heG, w, hvw⟩ := v.property.2
+    have hlink : H.IsLink e v.val w := ⟨hvw, v.property, ⟨hvw.right_mem, e, heG, hvw.inc_right⟩⟩
+    have hvw_ne : v.val ≠ w := fun h ↦ hH_loopless.not_isLoopAt e v.val (h ▸ hlink)
+    let S : Set β := H.incidenceSet v.val
     have hSE : S ⊆ M✶.E := fun f hf ↦ by rw [dual_ground, ← hEH]; exact hf.edge_mem
     have hdep : M✶.Dep S := by
       rw [dep_iff, and_iff_left hSE, ← hH_mat, ← Graph.bondMatroid_def, Graph.bondMatroid_indep_iff]
       rintro ⟨_, hreach⟩
-      obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp ((hreach (x := v.1) (y := w)).mpr hlink.reachable)
+      obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp ((hreach (x := v.val) (y := w)).mpr hlink.reachable)
       cases p with
       | nil => exact hvw_ne rfl
       | cons f hf _ => rw [Graph.deleteEdges_isLink] at hf; exact hf.2 hf.1.inc_left
@@ -617,7 +622,7 @@ private lemma not_isGraphic_of_forall_isCocircuit_ncard_ge {M : Matroid β} [M.F
   have hsum : d * V(H).ncard ≤ 2 * M.E.ncard := by
     calc d * V(H).ncard = ∑ _v : V(H), d := by
           rw [Finset.sum_const, Finset.card_univ, Set.fintypeCard_eq_ncard, smul_eq_mul, mul_comm]
-      _ ≤ ∑ v : V(H), H.degree v.1 := Finset.sum_le_sum fun v _ ↦ hdeg_ge v
+      _ ≤ ∑ v : V(H), H.degree v.val := Finset.sum_le_sum fun v _ ↦ hdeg_ge v
       _ = 2 * M.E.ncard := by rw [H.sum_degree_eq_two_mul_ncard_edgeSet, hEH]
   have hmul : d * (M.rank + 1) ≤ d * V(H).ncard := Nat.mul_le_mul_left d hVge
   omega
@@ -653,7 +658,7 @@ private lemma bondMatroid_ofSimpleGraph_rank {V : Type*} [Fintype V]
     have : Unique G.toSimpleGraph.ConnectedComponent :=
       ⟨⟨G.toSimpleGraph.connectedComponentMk ⟨v₀, hv₀⟩⟩, fun C ↦ C.ind fun v ↦
         Graph.toSimpleGraph_connectedComponentMk_eq_iff.mpr
-          ((SimpleGraph.reachable_ofSimpleGraph_iff H v.1 v₀).mpr (hconn v.1 v₀))⟩
+          ((SimpleGraph.reachable_ofSimpleGraph_iff H v.val v₀).mpr (hconn v.val v₀))⟩
     exact Nat.card_unique
   have hrk : G.cycleMatroid.rank = Fintype.card V - 1 := by
     have h := G.cycleMatroid_rank_add_componentCount
@@ -1051,7 +1056,7 @@ private lemma isBinary_of_not_hasIsoMinor_unif_two_four_aux (n : ℕ) :
       obtain ⟨y₀, hy₀P2⟩ := hP2_ne
       have hv_sum_ne : v e + v x₀ ≠ 0 := fun h0 ↦ hv_ne.2.2 <| by
         ext i; have hi := congr_arg (fun f : N.E →₀ ZMod 2 ↦ f i) h0
-        simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.coe_zero, Pi.zero_apply] at hi
+        simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_zero, Pi.zero_apply] at hi
         exact (by decide : ∀ u w : ZMod 2, u + w = 0 → u = w) _ _ hi
       have hclP1 : N.closure {x₀} = P₁ := by
         ext z; rw [hv, mem_vectorMatroid_closure_iff, inter_eq_self_of_subset_left

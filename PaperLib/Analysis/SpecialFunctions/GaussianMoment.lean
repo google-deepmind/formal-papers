@@ -45,6 +45,11 @@ and sharpness witnesses.
   `Real.gaussianTailMoment_one_zero_zero`, `Real.gaussianTailMoment_one_one_zero`,
   `Real.exists_gaussianTailMoment_gt_of_lt`, `Real.exists_gaussianTailMoment_gt_of_lt_nat`:
   concrete moment evaluations at `j = 0, 1` and threshold sharpness witnesses.
+
+## References
+
+* Xiao-Min Huang, Yu Lin, Xiang-Sheng Wang, R. Wong, *Error bounds for the asymptotic expansions
+  of the Jacobi polynomials*, arXiv:2508.04520 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -530,7 +535,7 @@ theorem pow_mul_exp_neg_mul_le (p : ℕ) {a t : ℝ} (ha : 0 < a) (ht : 0 ≤ t)
     have hpow : (y * Real.exp (-y)) ^ p ≤ (Real.exp (-1)) ^ p :=
       pow_le_pow_left₀ (mul_nonneg hy_nonneg (exp_pos _).le) hy_le p
     have hexp_pow : (Real.exp (-y)) ^ p = Real.exp (-a * t) := by
-      rw [← exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       dsimp [y]
       field_simp [hp_pos.ne']
@@ -559,7 +564,7 @@ theorem pow_mul_exp_neg_mul_self (p : ℕ) {a : ℝ} (ha : 0 < a) :
   | succ m =>
     have harg : -a * (((m + 1 : ℕ) : ℝ) / a) = -((m + 1 : ℕ) : ℝ) := by
       field_simp [ha.ne']
-    rw [harg, ← neg_one_mul (((m + 1 : ℕ) : ℝ)), mul_comm (-1 : ℝ), exp_nat_mul, ← mul_pow,
+    rw [harg, ← neg_one_mul (((m + 1 : ℕ) : ℝ)), mul_comm (-1 : ℝ), exp_natCast_mul, ← mul_pow,
       exp_neg, div_mul_eq_div_div, div_eq_mul_inv, div_eq_mul_inv]
 
 /-! ### Concrete moment evaluations and sharpness witnesses -/
@@ -670,7 +675,7 @@ theorem exists_gaussianTailMoment_gt_of_lt_nat :
       calc
         (3 / 4 : ℝ) ^ 16 ≤ (Real.exp (-(1 / 4 : ℝ))) ^ 16 := pow_le_pow_left₀ (by norm_num) h4 16
         _ = Real.exp (-4) := by
-          rw [← Real.exp_nat_mul]
+          rw [← exp_natCast_mul]
           norm_num
     have hnum : (1 / 256 : ℝ) ≤ (3 / 4 : ℝ) ^ 16 := by norm_num
     exact hnum.trans hpow16

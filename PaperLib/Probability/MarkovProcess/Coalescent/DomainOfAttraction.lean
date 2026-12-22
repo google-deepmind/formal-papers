@@ -61,6 +61,11 @@ discrete-time coalescent chains on `ℕ → FinPartition n`:
 ## Formalization notes
 
 None.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,7 +392,7 @@ theorem IsCoalescentProbFamily.abs_sub_alternatingSum_le_simultaneous :
       have hperm := hΦ.perm (s + 1) σ
         (Fin.cons (α := fun _ ↦ ℕ) m (Function.update (fun _ : Fin s ↦ 1) r 2))
       rw [← hperm]
-      have h2le : 2 ≤ s + 1 := by have := r.2; omega
+      have h2le : 2 ≤ s + 1 := by have := r.isLt; omega
       refine hΦ.mono h2le (fun i ↦ by fin_cases i <;> norm_num) (fun i ↦ hkpos (σ i)) ?_
       rintro ⟨i, hi⟩
       rcases i with _ | i

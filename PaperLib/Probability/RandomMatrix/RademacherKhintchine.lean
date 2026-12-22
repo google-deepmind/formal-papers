@@ -57,6 +57,11 @@ Lieb bound `Matrix.integral_trace_exp_add_sum_le`):
   `Matrix.rademacher_bool_sum_l2_opNorm_le_ten`
 * `Matrix.exists_rademacher_khintchine_fin_two_witness`,
   `Matrix.not_rademacher_khintchine_card_one`
+
+## References
+
+* Jop Briët, Davi Castro-Silva, *On the threshold for Szemer\'edi's theorem with random
+  differences*, arXiv:2304.03234 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

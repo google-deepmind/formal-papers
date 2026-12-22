@@ -38,6 +38,11 @@ high-probability oracle inequality for sparse signals in the sub-Gaussian sequen
   $1 - \exp(-\delta) \le \mu.\mathrm{real}\{\omega \mid \forall j, |w_j(\omega)| \le \lambda\}$,
   and simultaneous oracle adaptation, $8 \sigma^2 |S| (\log(2 |J|) + \delta)$ sparsity rate,
   false-positive exclusion, and exact signed support recovery.
+
+## References
+
+* Anqi Dong, Amirhossein Taghvaei, Tryphon T. Georgiou, *Lasso formulation of the shortest path
+  problem*, arXiv:2005.09152 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -809,7 +814,7 @@ theorem exists_rademacher_fin_two_sequence_shrinkage_witness :
           calc
             (5 / 3 : ℝ) ^ 3 < (Real.exp (2 / 3)) ^ 3 :=
               pow_lt_pow_left₀ (by linarith) (by norm_num) (by norm_num)
-            _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+            _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
         norm_num at hcube
         linarith
       exact (Real.log_lt_iff_lt_exp (by norm_num)).mpr hexp

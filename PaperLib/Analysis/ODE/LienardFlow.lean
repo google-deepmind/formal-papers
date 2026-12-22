@@ -5,6 +5,7 @@ public import PaperLib.Analysis.ODE.Caratheodory
 public import PaperLib.Analysis.ODE.CompactExit
 
 import PaperLib.Analysis.ODE.Bendixson
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
@@ -53,6 +54,12 @@ $\ddot{x} + \mu h(x)\dot{x} + V'(x) = F(t)$ on `EuclideanSpace ℝ (Fin 2)`:
 * `ODE.vanDerPolDamping`, `ODE.vanDerPolPotential`, `ODE.isLienard_vanDerPol`,
   `ODE.lienardDampingZero_vanDerPol`, `ODE.not_isLienard_of_damping_nonneg`,
   `ODE.not_exists_nonconst_periodic_lienard_of_damping_pos`.
+
+## References
+
+* C. Ríos-Monje, C. A. Plata, D. Guéry-Odelin, A. Prados, *Time-optimal synchronisation to
+  self-sustained oscillations under bounded control*, arXiv:2507.19560 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

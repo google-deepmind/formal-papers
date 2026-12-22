@@ -555,9 +555,9 @@ theorem isAsymptoticWignerMatrix_interpWigner {H : Ω → Matrix (Fin N) (Fin N)
   refine ⟨hc₁, by linarith, by linarith, isHermitian_interpWigner hH P u,
     measurable_interpWigner_apply hN hmeasH P u, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hpair := iIndepFun_prod_pair hindH hindG
-      (fun p ↦ hmeasH p.1.1 p.1.2) (fun p ↦ hmeasG p.1.1 p.1.2)
+      (fun p ↦ hmeasH p.val.1 p.val.2) (fun p ↦ hmeasG p.val.1 p.val.2)
     let φ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℂ × ℂ → ℂ := fun p xy ↦
-      (interpCoeff H P u p.1.1 p.1.2 : ℂ) * xy.1 + (u : ℂ) * xy.2
+      (interpCoeff H P u p.val.1 p.val.2 : ℂ) * xy.1 + (u : ℂ) * xy.2
     have hcomp := hpair.comp φ fun p ↦
       (measurable_const.mul measurable_fst).add (measurable_const.mul measurable_snd)
     refine hcomp.congr fun p ↦ .of_forall fun ωg ↦ ?_
@@ -725,7 +725,7 @@ theorem isAsymptoticWignerMatrix_rescaled_divisibleBase {H : Ω → Matrix (Fin 
     fun i j ↦ measurable_const.mul (measurable_divisibleBase_apply hmeasH P i j),
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · let φ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℂ → ℂ := fun p z ↦
-      (s : ℂ) * ((interpCoeff H P (Real.sqrt (divisibleTime N)) p.1.1 p.1.2 : ℂ) * z)
+      (s : ℂ) * ((interpCoeff H P (Real.sqrt (divisibleTime N)) p.val.1 p.val.2 : ℂ) * z)
     have hcomp := hindH.comp φ fun _ ↦ measurable_const.mul (measurable_const.mul measurable_id)
     refine hcomp.congr fun p ↦ .of_forall fun ω ↦ ?_
     simp [φ, divisibleBase_apply]

@@ -649,13 +649,15 @@ private lemma nonempty_sdiff_of_card_lt_continuum {F S : Set ℝ} (hF : #F = �
 def michalskiPrevSat (α : Cardinal.continuum.{0}.ord.ToType)
     (prev : ∀ β : Cardinal.continuum.{0}.ord.ToType, β < α → ℝ × ℝ) : Set ℝ :=
   range fun p : ({β : Cardinal.continuum.{0}.ord.ToType // β < α} × ℚ) × Bool ↦
-    (if p.2 then (prev p.1.1.1 p.1.1.2).1 else (prev p.1.1.1 p.1.1.2).2) + (p.1.2 : ℝ)
+    (if p.2 then (prev p.1.1.val p.1.1.property).1 else (prev p.1.1.val p.1.1.property).2) +
+        (p.1.2 : ℝ)
 
 lemma michalskiPrevSat_def (α : Cardinal.continuum.{0}.ord.ToType)
     (prev : ∀ β : Cardinal.continuum.{0}.ord.ToType, β < α → ℝ × ℝ) :
     michalskiPrevSat α prev =
       range fun p : ({β : Cardinal.continuum.{0}.ord.ToType // β < α} × ℚ) × Bool ↦
-        (if p.2 then (prev p.1.1.1 p.1.1.2).1 else (prev p.1.1.1 p.1.1.2).2) + (p.1.2 : ℝ) :=
+        (if p.2 then (prev p.1.1.val p.1.1.property).1 else (prev p.1.1.val p.1.1.property).2) +
+            (p.1.2 : ℝ) :=
   rfl
 
 /-- Existence of a coset-disjoint pair inside `(bernsteinEnumClosed α).carrier` outside prior
@@ -672,7 +674,7 @@ lemma michalskiStep_exists (α : Cardinal.continuum.{0}.ord.ToType)
     card_Iio_continuum_ord_toType_lt α
   have hrat : #ℚ < 𝔠 := Cardinal.mk_le_aleph0.trans_lt Cardinal.aleph0_lt_continuum
   have hbool : #Bool < 𝔠 :=
-    (Cardinal.lt_aleph0_of_finite Bool).trans Cardinal.aleph0_lt_continuum
+    (mk_lt_aleph0 Bool).trans Cardinal.aleph0_lt_continuum
   have hU : #(michalskiPrevSat α prev) < 𝔠 := by
     calc #(michalskiPrevSat α prev)
         ≤ #(({β : Cardinal.continuum.{0}.ord.ToType // β < α} × ℚ) × Bool) :=

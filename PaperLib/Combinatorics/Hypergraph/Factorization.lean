@@ -20,13 +20,22 @@ theory of `1`-factors and structured `1`-factorizations of `k`-uniform hypergrap
   `finsetUnion`, `IsOneFactor`, `isOneFactor_iff_degree`, `IsOneFactor.disjoint_of_ne`,
   `IsOneFactor.mul_card_edges`, `IsOneFactor.dvd_card_vert`.
 - `TauCeti.UniformHypergraph.IsOneFactorization`, `IsOneFactorization.existsUnique_mem`,
-  `IsOneFactorization.card_mul_card_vert`, `IsOneFactorization.card_eq_of_complete_three`.
+  `IsOneFactorization.card_mul_card_vert`, `IsOneFactorization.card_eq_of_complete_three`,
+  `IsOneFactorable`, `isOneFactorable_def`, `isOneFactorable_iff`,
+  `isOneFactorable_of_edges_eq_empty`, `IsOneFactorable.dvd_card_vert_of_nonempty`,
+  `isOneFactorable_mapEquiv_iff`.
 - `IsConnectedOneFactorization`, `IsUniformOneFactorization`,
   `isUniformOneFactorization_iff_pairwise_isIso`, `IsUniformConnectedOneFactorization`,
   `isUniformConnectedOneFactorization_iff_of_isConnected`,
   `isUniformConnectedOneFactorization_iff_of_two_le_card`, `IsHamiltonBergeOneFactorization`,
   `IsHamiltonBergeOneFactorization.isConnected_finsetUnion`,
   `exists_factorization_witnesses_fin_three`, `exists_factorization_witnesses_fin_six`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -72,14 +81,14 @@ theorem HasHamiltonBergeCycle.isConnected {H : Hypergraph V} (h : H.HasHamiltonB
 
 private lemma val_mem_vertices_walkMap_iff {H₁ : Hypergraph U} {H₂ : Hypergraph V}
     (e : H₁.Iso H₂) {a b : U} (p : H₁.Walk a b) (x : V(H₁)) :
-    (e.toEquiv x).1 ∈ (e.walkMap p).vertices ↔ x.1 ∈ p.vertices := by
-  have heq : ∀ y : V(H₁), (e.toEquiv x).1 = (e.toEquiv y).1 ↔ x.1 = y.1 := fun y ↦
+    (e.toEquiv x).val ∈ (e.walkMap p).vertices ↔ x.val ∈ p.vertices := by
+  have heq : ∀ y : V(H₁), (e.toEquiv x).val = (e.toEquiv y).val ↔ x.val = y.val := fun y ↦
     ⟨fun h ↦ congrArg Subtype.val (e.toEquiv.injective (Subtype.ext h)),
-      fun h ↦ congrArg (fun z : V(H₁) ↦ (e.toEquiv z).1) (Subtype.ext h)⟩
+      fun h ↦ congrArg (fun z : V(H₁) ↦ (e.toEquiv z).val) (Subtype.ext h)⟩
   induction p with
-  | nil ha => change (e.toEquiv x).1 ∈ [(e.toEquiv ⟨_, ha⟩).1] ↔ _; simp [heq ⟨_, ha⟩]
+  | nil ha => change (e.toEquiv x).val ∈ [(e.toEquiv ⟨_, ha⟩).val] ↔ _; simp [heq ⟨_, ha⟩]
   | cons f hf ha _ _ q ih =>
-    change (e.toEquiv x).1 ∈ (e.toEquiv ⟨_, H₁.mem_vertexSet_of_mem_edgeSet hf ha⟩).1 ::
+    change (e.toEquiv x).val ∈ (e.toEquiv ⟨_, H₁.mem_vertexSet_of_mem_edgeSet hf ha⟩).val ::
       (e.walkMap q).vertices ↔ _
     rw [Walk.vertices_cons, List.mem_cons, List.mem_cons]
     exact or_congr (heq ⟨_, H₁.mem_vertexSet_of_mem_edgeSet hf ha⟩) ih
@@ -109,13 +118,13 @@ private lemma hasHamiltonBergeCycle_of_iso {H₁ : Hypergraph U} {H₂ : Hypergr
     let w₀ : H₁.Walk u u := Walk.cons f hf hu hv hne p
     have hvt : (e.walkMap w₀).vertices.tail = (e.walkMap p).vertices := rfl
     have hed : (e.walkMap w₀).edges = mapSet e.toEquiv f :: (e.walkMap p).edges := rfl
-    refine ⟨(e.toEquiv ⟨u, w₀.start_mem⟩).1, e.walkMap w₀, ?_, fun y hy ↦ ?_⟩
+    refine ⟨(e.toEquiv ⟨u, w₀.start_mem⟩).val, e.walkMap w₀, ?_, fun y hy ↦ ?_⟩
     · rw [Walk.isCycle_iff, e.length_walkMap, hvt, hed, List.nodup_cons,
         mapSet_mem_edges_walkMap_iff e p (H₁.subset_vertexSet_of_mem_edgeSet hf)]
       exact ⟨hlen, hmp.1, hedges_nd.1, hmp.2⟩
     · rw [hvt]; let x : V(H₁) := e.toEquiv.symm ⟨y, hy⟩
-      have hyx : (e.toEquiv x).1 = y := congrArg Subtype.val (e.toEquiv.apply_symm_apply ⟨y, hy⟩)
-      exact hyx ▸ (val_mem_vertices_walkMap_iff e p x).mpr (hspan x.1 x.2)
+      have hyx : (e.toEquiv x).val = y := congrArg Subtype.val (e.toEquiv.apply_symm_apply ⟨y, hy⟩)
+      exact hyx ▸ (val_mem_vertices_walkMap_iff e p x).mpr (hspan x.val x.property)
 
 /-- Hypergraph isomorphisms preserve and reflect `HasHamiltonBergeCycle`. -/
 theorem Iso.hasHamiltonBergeCycle_iff {H₁ : Hypergraph U} {H₂ : Hypergraph V} (e : H₁.Iso H₂) :
@@ -147,24 +156,25 @@ scoped instance instDecidableEq [DecidableEq V] : DecidableEq (UniformHypergraph
 private lemma mem_toHypergraph_vertexSet {H : UniformHypergraph k V} (x : V) :
     x ∈ V(H.toHypergraph) := by simp
 
-private def Iso.toHypergraphEquiv {F : UniformHypergraph k U} {H : UniformHypergraph k V}
-    (φ : F.Iso H) : V(F.toHypergraph) ≃ V(H.toHypergraph) where
-  toFun x := ⟨φ x.1, mem_toHypergraph_vertexSet _⟩
-  invFun y := ⟨φ.toEquiv.symm y.1, mem_toHypergraph_vertexSet _⟩
-  left_inv x := Subtype.ext (φ.toEquiv.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (φ.toEquiv.apply_symm_apply y.1)
-
 /-- Canonical set-based `Hypergraph.Iso` induced by a `UniformHypergraph.Iso`. -/
+@[expose]
 def Iso.toHypergraphIso {F : UniformHypergraph k U} {H : UniformHypergraph k V}
     (φ : F.Iso H) : F.toHypergraph.Iso H.toHypergraph where
-  toEquiv := φ.toHypergraphEquiv
+  toEquiv :=
+    { toFun := fun x ↦ ⟨φ x.val, H.toHypergraph_vertexSet ▸ Set.mem_univ _⟩
+      invFun := fun y ↦ ⟨φ.toEquiv.symm y.val, F.toHypergraph_vertexSet ▸ Set.mem_univ _⟩
+      left_inv := fun x ↦ Subtype.ext (φ.toEquiv.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.toEquiv.apply_symm_apply y.val) }
   map_edgeSet' := by
-    have hmap : ∀ e : Finset U, Hypergraph.mapSet φ.toHypergraphEquiv (e : Set U) =
+    have hmap : ∀ e : Finset U, Hypergraph.mapSet
+        ⟨fun x ↦ ⟨φ x.val, H.toHypergraph_vertexSet ▸ Set.mem_univ _⟩,
+          fun y ↦ ⟨φ.toEquiv.symm y.val, F.toHypergraph_vertexSet ▸ Set.mem_univ _⟩,
+          fun x ↦ Subtype.ext (φ.toEquiv.symm_apply_apply x.val),
+          fun y ↦ Subtype.ext (φ.toEquiv.apply_symm_apply y.val)⟩ (e : Set U) =
         ((e.map φ.toEquiv.toEmbedding) : Set V) := fun e ↦ by
       ext y; rw [Hypergraph.mem_mapSet_iff]
-      simp only [Iso.toHypergraphEquiv, Equiv.coe_fn_mk, mem_coe, mem_map,
-        Equiv.coe_toEmbedding, Iso.coe_toEquiv]
-      exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨x.1, hx, hxy⟩,
+      simp only [Equiv.coe_fn_mk, mem_coe, mem_map, Equiv.coe_toEmbedding, Iso.coe_toEquiv]
+      exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨x.val, hx, hxy⟩,
         fun ⟨u, hu, huy⟩ ↦ ⟨⟨u, mem_toHypergraph_vertexSet u⟩, hu, huy⟩⟩
     ext t; simp only [Set.mem_image, toHypergraph_edgeSet, Set.mem_ofPred_eq]
     constructor
@@ -515,6 +525,48 @@ theorem isOneFactorization_mapEquiv_iff [DecidableEq W] {σ : V ≃ W}
   · rw [mem_mapEquiv_edges_iff, hcov]
     simp only [mem_image, exists_exists_and_eq_and, mem_mapEquiv_edges_iff]
 
+/-- A `k`-uniform hypergraph `H` on `V` is *`1`-factorable* if it admits a finite `1`-factorization
+`ℱ : Finset (UniformHypergraph k V)` satisfying `H.IsOneFactorization ℱ`. -/
+@[expose]
+def IsOneFactorable (H : UniformHypergraph k V) : Prop :=
+  ∃ ℱ : Finset (UniformHypergraph k V), H.IsOneFactorization ℱ
+
+/-- Definitional unfolding of `H.IsOneFactorable`. -/
+lemma isOneFactorable_def (H : UniformHypergraph k V) :
+    H.IsOneFactorable = ∃ ℱ : Finset (UniformHypergraph k V), H.IsOneFactorization ℱ := rfl
+
+/-- Logical characterization of `H.IsOneFactorable`. -/
+lemma isOneFactorable_iff {H : UniformHypergraph k V} :
+    H.IsOneFactorable ↔ ∃ ℱ : Finset (UniformHypergraph k V), H.IsOneFactorization ℱ := Iff.rfl
+
+/-- Any `k`-uniform hypergraph with empty hyperedge finset is `1`-factorable (via `ℱ = ∅`). -/
+theorem isOneFactorable_of_edges_eq_empty {H : UniformHypergraph k V} (h : H.edges = ∅) :
+    H.IsOneFactorable := by
+  refine ⟨∅, ?_⟩
+  rw [isOneFactorization_iff]
+  refine ⟨fun _ hF ↦ (notMem_empty _ hF).elim, by simp, fun e ↦ ?_⟩
+  simp [h]
+
+/-- If `H` is `1`-factorable and has at least one hyperedge, then `k ∣ Fintype.card V`. -/
+theorem IsOneFactorable.dvd_card_vert_of_nonempty [Fintype V] {H : UniformHypergraph k V}
+    (h : H.IsOneFactorable) (hne : H.edges.Nonempty) : k ∣ Fintype.card V := by
+  rcases h with ⟨ℱ, hℱ⟩
+  rcases hne with ⟨e, he⟩
+  rcases ((isOneFactorization_iff.mp hℱ).2.2 e).mp he with ⟨F, hF, _⟩
+  exact ((isOneFactorization_iff.mp hℱ).1 F hF).dvd_card_vert
+
+/-- Pushing forward along a bijection `σ : V ≃ W` preserves and reflects `IsOneFactorable`. -/
+theorem isOneFactorable_mapEquiv_iff {σ : V ≃ W} {H : UniformHypergraph k V} :
+    (H.mapEquiv σ).IsOneFactorable ↔ H.IsOneFactorable := by
+  classical
+  constructor
+  · rintro ⟨ℱ, hℱ⟩
+    refine ⟨ℱ.image (mapEquiv σ.symm), ?_⟩
+    have h' := (isOneFactorization_mapEquiv_iff (σ := σ.symm)).mpr hℱ
+    rwa [mapEquiv_trans, Equiv.self_trans_symm, mapEquiv_id] at h'
+  · rintro ⟨ℱ, hℱ⟩
+    exact ⟨ℱ.image (mapEquiv σ), (isOneFactorization_mapEquiv_iff (σ := σ)).mpr hℱ⟩
+
 /-! ### Connected, uniform, uniform-connected, and Hamilton–Berge `1`-factorizations -/
 
 private lemma iff_of_mapEquiv [DecidableEq V] [DecidableEq W] {σ : V ≃ W}
@@ -803,7 +855,7 @@ private lemma not_isConnected_of_closed_finset {k : ℕ} {V : Type*} [DecidableE
     intro x y hr hx; induction hr with
     | refl => exact hx
     | tail _ hadj ih =>
-      rcases hadj with ⟨_, he, hze, hye⟩; rw [toHypergraph_edgeSet] at he
+      rcases hadj with ⟨_, _, he, hze, hye⟩; rw [toHypergraph_edgeSet] at he
       rcases he with ⟨f, hf, rfl⟩
       exact hcl f hf ⟨_, mem_inter.mpr ⟨mem_coe.mp hze, ih⟩⟩ (mem_coe.mp hye)
   exact hv (hmem hrel hu)

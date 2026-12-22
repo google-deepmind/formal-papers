@@ -58,6 +58,11 @@ anisotropic grid spacings `hx, hy, hz : ℝ` and homogeneous Neumann reflection 
   `Matrix.neumannLaplacian3D_two_mulVec_alt`,
   `Matrix.not_posDef_one_sub_half_neumannLaplacian3D_two`,
   `Matrix.neumannLaplacian3D_two_degenerate_hx_mulVec_alt`.
+
+## References
+
+* Yingxi Miao, Changjian Xie, *Improved Energy Stable Symmetric Gauss-Seidel Projection Method
+  for Micromagnetics Simulations*, arXiv:2606.28113 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ theorem posSemidef_neumannLaplacian1DScaled (N : ℕ) (h : ℝ) :
 `v ⬝ᵥ (neumannLaplacian1DScaled N h *ᵥ v) = (1 / h ^ 2) * ∑ i, (v_{i+1} - v_i) ^ 2`. -/
 theorem dotProduct_neumannLaplacian1DScaled_mulVec (N : ℕ) (h : ℝ) (v : Fin N → ℝ) :
     dotProduct v (neumannLaplacian1DScaled N h *ᵥ v) =
-      (1 / h ^ 2) * ∑ i : Fin (N - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+      (1 / h ^ 2) * ∑ i : Fin (N - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
   rw [neumannLaplacian1DScaled_def, smul_mulVec, dotProduct_smul, smul_eq_mul,
     dotProduct_neumannLaplacian1D_mulVec]
 
@@ -216,7 +221,7 @@ private lemma one_kronecker_mulVec {m₁ l₂ m₂ : Type*} [Fintype m₁] [Fint
 theorem neumannDiffX3D_mulVec (Nx Ny Nz : ℕ) (u : Fin Nx × Fin Ny × Fin Nz → ℝ)
     (i : Fin (Nx - 1)) (j : Fin Ny) (k : Fin Nz) :
     (neumannDiffX3D Nx Ny Nz *ᵥ u) (i, j, k) =
-      u (⟨i.1 + 1, by omega⟩, j, k) - u (⟨i.1, by omega⟩, j, k) := by
+      u (⟨i.val + 1, by omega⟩, j, k) - u (⟨i.val, by omega⟩, j, k) := by
   rw [neumannDiffX3D_def, one_kronecker_one, kronecker_one_mulVec, neumannDiffMatrix_mulVec]
 
 /-- Action of `Matrix.neumannDiffY3D` on a 3D grid vector `u`:
@@ -224,7 +229,7 @@ theorem neumannDiffX3D_mulVec (Nx Ny Nz : ℕ) (u : Fin Nx × Fin Ny × Fin Nz �
 theorem neumannDiffY3D_mulVec (Nx Ny Nz : ℕ) (u : Fin Nx × Fin Ny × Fin Nz → ℝ)
     (i : Fin Nx) (j : Fin (Ny - 1)) (k : Fin Nz) :
     (neumannDiffY3D Nx Ny Nz *ᵥ u) (i, j, k) =
-      u (i, ⟨j.1 + 1, by omega⟩, k) - u (i, ⟨j.1, by omega⟩, k) := by
+      u (i, ⟨j.val + 1, by omega⟩, k) - u (i, ⟨j.val, by omega⟩, k) := by
   rw [neumannDiffY3D_def, one_kronecker_mulVec, kronecker_one_mulVec, neumannDiffMatrix_mulVec]
 
 /-- Action of `Matrix.neumannDiffZ3D` on a 3D grid vector `u`:
@@ -232,7 +237,7 @@ theorem neumannDiffY3D_mulVec (Nx Ny Nz : ℕ) (u : Fin Nx × Fin Ny × Fin Nz �
 theorem neumannDiffZ3D_mulVec (Nx Ny Nz : ℕ) (u : Fin Nx × Fin Ny × Fin Nz → ℝ)
     (i : Fin Nx) (j : Fin Ny) (k : Fin (Nz - 1)) :
     (neumannDiffZ3D Nx Ny Nz *ᵥ u) (i, j, k) =
-      u (i, j, ⟨k.1 + 1, by omega⟩) - u (i, j, ⟨k.1, by omega⟩) := by
+      u (i, j, ⟨k.val + 1, by omega⟩) - u (i, j, ⟨k.val, by omega⟩) := by
   rw [neumannDiffZ3D_def, one_kronecker_mulVec, one_kronecker_mulVec, neumannDiffMatrix_mulVec]
 
 /-- The 3D discrete Neumann Laplacian on the box `Fin Nx × Fin Ny × Fin Nz` with anisotropic grid
@@ -365,7 +370,7 @@ private lemma eq_zero_of_sum_sq_eq_zero {α : Type*} [Fintype α] {f : α → �
     (Finset.mem_univ p))
 
 private lemma fin_chain_const {N : ℕ} (v : Fin (N + 1) → ℝ)
-    (hstep : ∀ i : Fin N, v ⟨i.1 + 1, by omega⟩ = v ⟨i.1, by omega⟩) (i : Fin (N + 1)) :
+    (hstep : ∀ i : Fin N, v ⟨i.val + 1, by omega⟩ = v ⟨i.val, by omega⟩) (i : Fin (N + 1)) :
     v i = v 0 := by
   obtain ⟨r, hr⟩ := i
   induction r with
@@ -416,18 +421,18 @@ theorem neumannLaplacian3D_mulVec_eq_zero_iff_const (Nx Ny Nz : ℕ) {hx hy hz :
           have hz_sum : ∑ p, (neumannDiffZ3D (nx + 1) (ny + 1) (nz + 1) *ᵥ u) p ^ 2 = 0 :=
             (mul_eq_zero.mp hz_mul).resolve_left (by positivity)
           have hx_step : ∀ j k, ∀ i : Fin nx,
-              u (⟨i.1 + 1, by omega⟩, j, k) = u (⟨i.1, by omega⟩, j, k) := fun j k i ↦ by
-            have h0 := eq_zero_of_sum_sq_eq_zero hx_sum (⟨i.1, by omega⟩, j, k)
+              u (⟨i.val + 1, by omega⟩, j, k) = u (⟨i.val, by omega⟩, j, k) := fun j k i ↦ by
+            have h0 := eq_zero_of_sum_sq_eq_zero hx_sum (⟨i.val, by omega⟩, j, k)
             rw [neumannDiffX3D_mulVec] at h0
             exact sub_eq_zero.mp h0
           have hy_step : ∀ i k, ∀ j : Fin ny,
-              u (i, ⟨j.1 + 1, by omega⟩, k) = u (i, ⟨j.1, by omega⟩, k) := fun i k j ↦ by
-            have h0 := eq_zero_of_sum_sq_eq_zero hy_sum (i, ⟨j.1, by omega⟩, k)
+              u (i, ⟨j.val + 1, by omega⟩, k) = u (i, ⟨j.val, by omega⟩, k) := fun i k j ↦ by
+            have h0 := eq_zero_of_sum_sq_eq_zero hy_sum (i, ⟨j.val, by omega⟩, k)
             rw [neumannDiffY3D_mulVec] at h0
             exact sub_eq_zero.mp h0
           have hz_step : ∀ i j, ∀ k : Fin nz,
-              u (i, j, ⟨k.1 + 1, by omega⟩) = u (i, j, ⟨k.1, by omega⟩) := fun i j k ↦ by
-            have h0 := eq_zero_of_sum_sq_eq_zero hz_sum (i, j, ⟨k.1, by omega⟩)
+              u (i, j, ⟨k.val + 1, by omega⟩) = u (i, j, ⟨k.val, by omega⟩) := fun i j k ↦ by
+            have h0 := eq_zero_of_sum_sq_eq_zero hz_sum (i, j, ⟨k.val, by omega⟩)
             rw [neumannDiffZ3D_mulVec] at h0
             exact sub_eq_zero.mp h0
           ext ⟨i, j, k⟩
@@ -468,13 +473,14 @@ theorem dotProduct_one_add_smul_neumannLaplacian3D_ge (Nx Ny Nz : ℕ) (hx hy hz
 
 private lemma neumannLaplacian1D_mulVec_reflect (N : ℕ) (v : Fin N → ℝ) (i : Fin N) :
     (neumannLaplacian1D N *ᵥ v) i =
-      2 * v i - v (if 0 < i.1 then ⟨i.1 - 1, by omega⟩ else i) -
-        v (if hi : i.1 + 1 < N then ⟨i.1 + 1, hi⟩ else i) := by
+      2 * v i - v (if 0 < i.val then ⟨i.val - 1, by omega⟩ else i) -
+        v (if hi : i.val + 1 < N then ⟨i.val + 1, hi⟩ else i) := by
   have hpt : ∀ j : Fin N,
       neumannLaplacian1D N i j * v j =
-        (if j = i then (if N ≤ 1 then 0 else if i.1 = 0 ∨ i.1 + 1 = N then 1 else 2) * v j else 0) +
-          (if h1 : 0 < i.1 then (if j = ⟨i.1 - 1, by omega⟩ then -v j else 0) else 0) +
-          (if h2 : i.1 + 1 < N then (if j = ⟨i.1 + 1, h2⟩ then -v j else 0) else 0) := by
+        (if j = i then (if N ≤ 1 then 0 else if i.val = 0 ∨
+            i.val + 1 = N then 1 else 2) * v j else 0) +
+          (if h1 : 0 < i.val then (if j = ⟨i.val - 1, by omega⟩ then -v j else 0) else 0) +
+          (if h2 : i.val + 1 < N then (if j = ⟨i.val + 1, h2⟩ then -v j else 0) else 0) := by
     intro j
     rw [neumannLaplacian1D_apply]
     split_ifs <;> try (simp only [Fin.ext_iff] at *; omega)
@@ -482,18 +488,19 @@ private lemma neumannLaplacian1D_mulVec_reflect (N : ℕ) (v : Fin N → ℝ) (i
   simp only [mulVec, dotProduct]
   simp_rw [hpt, Finset.sum_add_distrib]
   have hs0 : (∑ j : Fin N,
-      if j = i then (if N ≤ 1 then 0 else if i.1 = 0 ∨ i.1 + 1 = N then 1 else 2) * v j else 0) =
-      (if N ≤ 1 then 0 else if i.1 = 0 ∨ i.1 + 1 = N then 1 else 2) * v i := by
+      if j = i then (if N ≤ 1 then 0 else if i.val = 0 ∨
+          i.val + 1 = N then 1 else 2) * v j else 0) =
+      (if N ≤ 1 then 0 else if i.val = 0 ∨ i.val + 1 = N then 1 else 2) * v i := by
     simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have hs1 : (∑ j : Fin N,
-      if h1 : 0 < i.1 then (if j = ⟨i.1 - 1, by omega⟩ then -v j else 0) else 0) =
-      if h1 : 0 < i.1 then -v ⟨i.1 - 1, by omega⟩ else 0 := by
+      if h1 : 0 < i.val then (if j = ⟨i.val - 1, by omega⟩ then -v j else 0) else 0) =
+      if h1 : 0 < i.val then -v ⟨i.val - 1, by omega⟩ else 0 := by
     split_ifs with h1
     · simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     · simp
   have hs2 : (∑ j : Fin N,
-      if h2 : i.1 + 1 < N then (if j = ⟨i.1 + 1, h2⟩ then -v j else 0) else 0) =
-      if h2 : i.1 + 1 < N then -v ⟨i.1 + 1, h2⟩ else 0 := by
+      if h2 : i.val + 1 < N then (if j = ⟨i.val + 1, h2⟩ then -v j else 0) else 0) =
+      if h2 : i.val + 1 < N then -v ⟨i.val + 1, h2⟩ else 0 := by
     split_ifs with h2
     · simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     · simp
@@ -507,12 +514,12 @@ theorem neumannLaplacian3D_mulVec (Nx Ny Nz : ℕ) (hx hy hz : ℝ)
     (u : Fin Nx × Fin Ny × Fin Nz → ℝ) (i : Fin Nx) (j : Fin Ny) (k : Fin Nz) :
     (neumannLaplacian3D Nx Ny Nz hx hy hz *ᵥ u) (i, j, k) =
       (2 / hx ^ 2 + 2 / hy ^ 2 + 2 / hz ^ 2) * u (i, j, k) -
-        (1 / hx ^ 2) * (u (if 0 < i.1 then ⟨i.1 - 1, by omega⟩ else i, j, k) +
-          u (if hi : i.1 + 1 < Nx then ⟨i.1 + 1, hi⟩ else i, j, k)) -
-        (1 / hy ^ 2) * (u (i, if 0 < j.1 then ⟨j.1 - 1, by omega⟩ else j, k) +
-          u (i, if hj : j.1 + 1 < Ny then ⟨j.1 + 1, hj⟩ else j, k)) -
-        (1 / hz ^ 2) * (u (i, j, if 0 < k.1 then ⟨k.1 - 1, by omega⟩ else k) +
-          u (i, j, if hk : k.1 + 1 < Nz then ⟨k.1 + 1, hk⟩ else k)) := by
+        (1 / hx ^ 2) * (u (if 0 < i.val then ⟨i.val - 1, by omega⟩ else i, j, k) +
+          u (if hi : i.val + 1 < Nx then ⟨i.val + 1, hi⟩ else i, j, k)) -
+        (1 / hy ^ 2) * (u (i, if 0 < j.val then ⟨j.val - 1, by omega⟩ else j, k) +
+          u (i, if hj : j.val + 1 < Ny then ⟨j.val + 1, hj⟩ else j, k)) -
+        (1 / hz ^ 2) * (u (i, j, if 0 < k.val then ⟨k.val - 1, by omega⟩ else k) +
+          u (i, j, if hk : k.val + 1 < Nz then ⟨k.val + 1, hk⟩ else k)) := by
   rw [neumannLaplacian3D_eq_kroneckerSum, add_mulVec, add_mulVec, Pi.add_apply, Pi.add_apply,
     one_kronecker_one, kronecker_one_mulVec, one_kronecker_mulVec, kronecker_one_mulVec,
     one_kronecker_mulVec, one_kronecker_mulVec]

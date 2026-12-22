@@ -4,6 +4,7 @@ public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Analytic.ExtractZeros
 

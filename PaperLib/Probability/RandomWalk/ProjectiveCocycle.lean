@@ -42,6 +42,12 @@ measures, and Steinhaus-type open interiors for support squares of Borel probabi
 * `ProbabilityTheory.exists_open_nonempty_subset_of_closed_ae_mul`: nonempty open subset inside
   any closed subset of `GL (Fin d) ℝ` containing `(μ ⊗ μ)`-almost every product `q.1 * q.2` for
   an absolutely continuous probability law `μ`.
+
+## References
+
+* Constantin Kogler, Tassilo Schwarz, Samuel Kittle, *Optimal Initialization in Depth: Lyapunov
+  Initialization and Limit Theorems for Deep Leaky ReLU Networks*, arXiv:2602.10949 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,25 +239,26 @@ theorem isAdditiveCocycle_projectiveNormCocycle (d : ℕ) :
         Prod.map id (Projectivization.mk' ℝ) =
         fun q : Matrix.GeneralLinearGroup (Fin d) ℝ × {v : Fin d → ℝ // v ≠ 0} ↦
           Real.log (‖Matrix.toEuclideanCLM (n := Fin d) (𝕜 := ℝ)
-              (q.1 : Matrix (Fin d) (Fin d) ℝ) (WithLp.toLp 2 q.2.1)‖ /
-            ‖WithLp.toLp 2 q.2.1‖) := by
+              (q.1 : Matrix (Fin d) (Fin d) ℝ) (WithLp.toLp 2 q.2.val)‖ /
+            ‖WithLp.toLp 2 q.2.val‖) := by
       ext ⟨W, v, hv⟩
       change projectiveNormCocycle d W (Projectivization.mk ℝ v hv) = _
       rw [projectiveNormCocycle_mk, Matrix.toEuclideanCLM_toLp]
     rw [heq]
     have hv_cont : Continuous
         (fun q : Matrix.GeneralLinearGroup (Fin d) ℝ × {v : Fin d → ℝ // v ≠ 0} ↦
-          WithLp.toLp 2 q.2.1) :=
+          WithLp.toLp 2 q.2.val) :=
       (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin d ↦ ℝ)).symm.continuous.comp
-        (continuous_subtype_val.comp continuous_snd)
+        (continuous_subtypeVal.comp continuous_snd)
     have hnum_cont := (Matrix.continuous_uncurry_toEuclideanCLM.comp
       ((Units.continuous_val.comp continuous_fst).prodMk hv_cont)).norm
     have hden_ne : ∀ q : Matrix.GeneralLinearGroup (Fin d) ℝ × {v : Fin d → ℝ // v ≠ 0},
-        ‖WithLp.toLp 2 q.2.1‖ ≠ 0 :=
-      fun q ↦ norm_ne_zero_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr q.2.2)
+        ‖WithLp.toLp 2 q.2.val‖ ≠ 0 :=
+      fun q ↦ norm_ne_zero_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr q.2.property)
     refine Continuous.log (hnum_cont.div hv_cont.norm hden_ne) fun q ↦ div_ne_zero ?_ (hden_ne q)
     rw [Matrix.toEuclideanCLM_toLp]
-    exact norm_ne_zero_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr (gl_mulVec_ne_zero q.1 q.2.2))
+    exact norm_ne_zero_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr
+        (gl_mulVec_ne_zero q.1 q.2.property))
   map_mul := projectiveNormCocycle_mul d
 
 /-- Pointwise bound `|projectiveNormCocycle d W p| ≤ Real.log (matrixBidirNorm W)`. -/
@@ -311,18 +318,18 @@ theorem integrable_cocycleSupNorm_projectiveNormCocycle {d : ℕ} [NeZero d]
     have : Nonempty s := hs_dense.nonempty.to_subtype
     have : Countable s := hs_cnt
     have heq : cocycleSupNorm (projectiveNormCocycle d) =
-        fun W ↦ ⨆ x : s, |projectiveNormCocycle d W x.1| := by
+        fun W ↦ ⨆ x : s, |projectiveNormCocycle d W x.val| := by
       ext W; rw [cocycleSupNorm_def]
-      refine le_antisymm ?_ (ciSup_le fun x ↦ hc.abs_apply_le_cocycleSupNorm W x.1)
+      refine le_antisymm ?_ (ciSup_le fun x ↦ hc.abs_apply_le_cocycleSupNorm W x.val)
       obtain ⟨M, hM⟩ := hc.bddAbove_range_abs W
-      have hbdd : BddAbove (range fun x : s ↦ |projectiveNormCocycle d W x.1|) :=
-        ⟨M, by rintro _ ⟨x, rfl⟩; exact hM ⟨x.1, rfl⟩⟩
+      have hbdd : BddAbove (range fun x : s ↦ |projectiveNormCocycle d W x.val|) :=
+        ⟨M, by rintro _ ⟨x, rfl⟩; exact hM ⟨x.val, rfl⟩⟩
       refine ciSup_le fun p ↦ isClosed_Iic.closure_subset_iff.mpr
         (by rintro _ ⟨q, hqs, rfl⟩; exact le_ciSup hbdd ⟨q, hqs⟩)
         (image_closure_subset_closure_image (hc.continuous_right W).abs
           (mem_image_of_mem _ (hs_dense p)))
     rw [heq]
-    exact Measurable.iSup fun x ↦ (hc.continuous_left x.1).abs.measurable
+    exact Measurable.iSup fun x ↦ (hc.continuous_left x.val).abs.measurable
   refine hint.mono' hmeas.aestronglyMeasurable (.of_forall fun W ↦ ?_)
   rw [Real.norm_eq_abs, abs_of_nonneg (hc.cocycleSupNorm_nonneg W)]
   exact cocycleSupNorm_projectiveNormCocycle_le W
@@ -374,7 +381,7 @@ private lemma isClosed_projectiveSubspace {d : ℕ} (V : Submodule ℝ (Fin d �
       (Subtype.val : {v : Fin d → ℝ // v ≠ 0} → Fin d → ℝ) ⁻¹' (V : Set (Fin d → ℝ)) := by
     ext ⟨v, hv⟩; exact mem_submodule_rep_iff V hv
   rw [hpre]
-  exact V.isClosed_of_finiteDimensional.preimage continuous_subtype_val
+  exact V.isClosed_of_finiteDimensional.preimage continuous_subtypeVal
 
 private lemma isAddHaarMeasure_volume_matrix (d : ℕ) :
     (volume : Measure (Matrix (Fin d) (Fin d) ℝ)).IsAddHaarMeasure := by

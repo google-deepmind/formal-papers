@@ -28,6 +28,11 @@ converge to `T` in the inductive-limit topology of `Distribution.LeftSupported`
 * `Distribution.LeftSupported.exists_seq_isFiniteStepFunction_tendsto`,
   `Distribution.LeftSupported.exists_seq_isFiniteStepFunction_tendsto_apply`: sequential density of
   left-supported finite step functions in `LeftSupported`.
+
+## References
+
+* Ceren Özden, Arran Fernandez, *Unique axiomatisation of fractional integral operators on the
+  real line*, arXiv:2608.00021 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ theorem tendsto_mul_causalMollifier (T : LeftSupported) :
   rintro ⟨K, ε⟩ ⟨hK, hε⟩
   obtain ⟨L₀, R₀, hLR⟩ := exists_tsupport_subset_Icc_of_isCompact_testFunction hK
   let J : Compacts ℝ := ⟨Icc (L₀ - 1) R₀, isCompact_Icc⟩
-  obtain ⟨N₀, C, hC0, hT_ord⟩ := T.toDistribution.exists_norm_apply_le (K := J) (subset_univ _)
+  obtain ⟨N₀, C, _, hC0, hT_ord⟩ := T.toDistribution.exists_norm_apply_le (K := J) (subset_univ _)
   have hderiv_bdd : ∀ m : ℕ, ∃ B : ℝ, 0 ≤ B ∧
       ∀ φ ∈ K, ∀ z : ℝ, ‖iteratedDeriv (m + 1) (φ : ℝ → ℝ) z‖ ≤ B := fun m ↦ by
     let Dm := iteratedDerivBCFCLM' (m + 1)

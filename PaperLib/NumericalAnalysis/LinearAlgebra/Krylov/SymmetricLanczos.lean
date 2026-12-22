@@ -56,6 +56,11 @@ solvers (such as MINRES, SYMMLQ, and MINARES) in `namespace Matrix`:
   `Matrix.isUnit_lanczosTridiag_grade_iff_mem_range`,
   `Matrix.isUnit_lanczosTridiag_grade_iff_exists_eq`,
   `Matrix.exists_lanczos_consistent_and_inconsistent_fin_three`.
+
+## References
+
+* Alexis Montoison, Dominique Orban, Michael A. Saunders, *MinAres: An Iterative Solver for
+  Symmetric Linear Systems*, arXiv:2310.01757 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,7 +231,7 @@ theorem det_symReflect {p q : I} (hpq : p ≠ q) {c s : ℝ} (hcs : c ^ 2 + s ^ 
   let e := (Equiv.sumCompl (fun i : I ↦ i = p ∨ i = q)).symm
   let e₂ : Fin 2 ≃ {i : I // i = p ∨ i = q} :=
     { toFun := fun k ↦ if k = 0 then ⟨p, Or.inl rfl⟩ else ⟨q, Or.inr rfl⟩
-      invFun := fun x ↦ if x.1 = p then 0 else 1
+      invFun := fun x ↦ if x.val = p then 0 else 1
       left_inv := fun k ↦ by fin_cases k <;> simp [hpq.symm]
       right_inv := fun ⟨x, hx⟩ ↦ by rcases hx with rfl | rfl <;> simp [hpq.symm] }
   let eFull := (Equiv.sumCongr e₂ (Equiv.refl _)).trans e.symm
@@ -236,12 +241,15 @@ theorem det_symReflect {p q : I} (hpq : p ≠ q) {c s : ℝ} (hcs : c ^ 2 + s ^ 
     ext (i | i) (j | j)
     · fin_cases i <;> fin_cases j <;> simp [eFull, e, e₂, B, symReflect, hpq.symm]
     · fin_cases i <;> simp [eFull, e, e₂, symReflect,
-        show j.1 ≠ p from fun h ↦ j.2 (Or.inl h), show j.1 ≠ q from fun h ↦ j.2 (Or.inr h)]
+        show j.val ≠ p from fun h ↦ j.property (Or.inl h), show j.val ≠ q from fun h ↦ j.property
+            (Or.inr h)]
     · fin_cases j <;> simp [eFull, e, e₂, symReflect,
-        show i.1 ≠ p from fun h ↦ i.2 (Or.inl h), show i.1 ≠ q from fun h ↦ i.2 (Or.inr h)]
+        show i.val ≠ p from fun h ↦ i.property (Or.inl h), show i.val ≠ q from fun h ↦ i.property
+            (Or.inr h)]
     · rw [reindex_apply, Equiv.symm_symm, submatrix_apply, fromBlocks_apply₂₂, Matrix.one_apply]
       simp [eFull, e, symReflect, Subtype.ext_iff,
-        show i.1 ≠ p from fun h ↦ i.2 (Or.inl h), show i.1 ≠ q from fun h ↦ i.2 (Or.inr h)]
+        show i.val ≠ p from fun h ↦ i.property (Or.inl h), show i.val ≠ q from fun h ↦ i.property
+            (Or.inr h)]
   rw [← det_reindex_self eFull.symm, hre, det_fromBlocks_zero₂₁, det_one, mul_one, det_fin_two]
   have hB : B 0 0 = c ∧ B 0 1 = s ∧ B 1 0 = s ∧ B 1 1 = -c := ⟨rfl, rfl, rfl, rfl⟩
   rw [hB.1, hB.2.1, hB.2.2.1, hB.2.2.2]; linarith
@@ -1169,7 +1177,8 @@ theorem lanczosRectTridiag_mulVec_injective {A : Matrix I I ℝ} (hA : A.IsSymm)
 /-- For `k < lanczosGrade A b`, `lanczosRectTridiag A b k` has full column rank `k`. -/
 theorem rank_lanczosRectTridiag {A : Matrix I I ℝ} (hA : A.IsSymm) {b : EuclideanSpace ℝ I}
     (hb : b ≠ 0) {k : ℕ} (hk : k < lanczosGrade A b) : (lanczosRectTridiag A b k).rank = k := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj (lanczosRectTridiag_mulVec_injective hA hb hk),
+  rw [← Matrix.finrank_range_mulVecLin,
+    LinearMap.finrank_range_of_inj (lanczosRectTridiag_mulVec_injective hA hb hk),
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
 /-- Any nonzero nullvector `z` of `lanczosTridiag A b (lanczosGrade A b)` has `z 0 ≠ 0`. -/
@@ -1211,18 +1220,18 @@ theorem rank_lanczosTridiag_grade_ge {A : Matrix I I ℝ} (hA : A.IsSymm) {b : E
   let f : (Fin ℓ → ℝ) →ₗ[ℝ] (Fin ℓ → ℝ) := (lanczosTridiag A b ℓ).mulVecLin
   have hker_le : Module.finrank ℝ (LinearMap.ker f) ≤ 1 := by
     let ev0 : LinearMap.ker f →ₗ[ℝ] ℝ :=
-      { toFun := fun z ↦ z.1 ⟨0, hℓ⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun z ↦ z.val ⟨0, hℓ⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective ev0 := fun z₁ z₂ h12 ↦ Subtype.ext <| by
       by_contra hne
-      have hsub_ker : lanczosTridiag A b ℓ *ᵥ (z₁.1 - z₂.1) = 0 := by
-        rw [mulVec_sub, show lanczosTridiag A b ℓ *ᵥ z₁.1 = 0 from z₁.2,
-          show lanczosTridiag A b ℓ *ᵥ z₂.1 = 0 from z₂.2, sub_self]
+      have hsub_ker : lanczosTridiag A b ℓ *ᵥ (z₁.val - z₂.val) = 0 := by
+        rw [mulVec_sub, show lanczosTridiag A b ℓ *ᵥ z₁.val = 0 from z₁.property,
+          show lanczosTridiag A b ℓ *ᵥ z₂.val = 0 from z₂.property, sub_self]
       exact lanczosTridiag_grade_mulVec_eq_zero_first_ne_zero hA hb hsub_ker
         (sub_ne_zero.mpr hne) (sub_eq_zero.mpr h12)
     exact (LinearMap.finrank_le_finrank_of_injective hinj).trans (by rw [Module.finrank_self])
   have hrn := LinearMap.finrank_range_add_finrank_ker f
-  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrn
-  change (lanczosTridiag A b ℓ).rank + Module.finrank ℝ (LinearMap.ker f) = ℓ at hrn; omega
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrn
+  omega
 
 /-- Rank dichotomy at grade $\ell$: `(lanczosTridiag A b ℓ).rank = ℓ ∨ rank = ℓ - 1`. -/
 theorem rank_lanczosTridiag_grade_eq {A : Matrix I I ℝ} (hA : A.IsSymm) {b : EuclideanSpace ℝ I}
@@ -1423,9 +1432,8 @@ theorem exists_lanczos_consistent_and_inconsistent_fin_three :
       · exfalso; apply hnot_unit
         rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]; intro hdet0
         have hrn := LinearMap.finrank_range_add_finrank_ker (lanczosTridiag A b 2).mulVecLin
-        rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrn
-        change (lanczosTridiag A b 2).rank +
-          Module.finrank ℝ (LinearMap.ker (lanczosTridiag A b 2).mulVecLin) = 2 at hrn
+        rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card,
+          Fintype.card_fin] at hrn
         have hinj : Function.Injective (lanczosTridiag A b 2).mulVecLin :=
           LinearMap.ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by omega))
         obtain ⟨z, hz_ne, hz⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet0

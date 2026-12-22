@@ -4,6 +4,7 @@ public import PaperLib.LinearAlgebra.Matrix.CrossApproximation
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Householder
 public import PaperLib.Probability.Concentration.LeverageScoreSampling
 
+import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -18,7 +19,7 @@ for low-rank matrix completion and tensor recovery.
 
 - `PaperLib.Submodule.coherence`, `PaperLib.Submodule.coherence_def`,
   `PaperLib.Submodule.coherence_bot`, `PaperLib.Submodule.coherence_nonneg`,
-  `PaperLib.Submodule.coherence_top`, `PaperLib.Submodule.sum_norm_sq_starProjection_single`,
+  `PaperLib.Submodule.coherence_top`,
   `PaperLib.Submodule.one_le_coherence`, `PaperLib.Submodule.coherence_le_card_div_finrank`,
   `PaperLib.Submodule.norm_sq_starProjection_single_le`,
   `PaperLib.Submodule.norm_starProjection_mono`, `PaperLib.Submodule.norm_sq_starProjection_mono`,
@@ -51,6 +52,12 @@ for low-rank matrix completion and tensor recovery.
   `PaperLib.Matrix.witnessTwoThree`, `PaperLib.Matrix.colPivotPerm_witness_fin_two_three`,
   `PaperLib.Matrix.exists_qr_colPivot_witness_fin_two_three`: concrete `Fin 2` / `Fin 3` sharpness
   and non-vacuity witnesses.
+
+## References
+
+* Cullen Haselby, Santhosh Karnik, Mark Iwen, *Tensor Sandwich: Tensor Completion for Low
+  CP-Rank Tensors via Adaptive Random Sampling*, arXiv:2307.01297 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -165,32 +172,6 @@ theorem coherence_top [Nonempty ι] :
   simp_rw [hsingle]
   exact Finset.sup'_const Finset.univ_nonempty (1 : ℝ)
 
-/-- **Trace identity for orthogonal coordinate projections**: the sum of squared norms of
-`U.starProjection (EuclideanSpace.single i 1)` over all `i : ι` equals `Module.finrank 𝕜 U`. -/
-theorem sum_norm_sq_starProjection_single (U : Submodule 𝕜 (EuclideanSpace 𝕜 ι)) :
-    ∑ i : ι, ‖U.starProjection (EuclideanSpace.single i (1 : 𝕜))‖ ^ 2 =
-      (Module.finrank 𝕜 U : ℝ) := by
-  let b : OrthonormalBasis (Fin (Module.finrank 𝕜 U)) 𝕜 U := stdOrthonormalBasis 𝕜 U
-  have hterm (i : ι) :
-      ‖U.starProjection (EuclideanSpace.single i (1 : 𝕜))‖ ^ 2 =
-        ∑ k : Fin (Module.finrank 𝕜 U), ‖((b k : U) : EuclideanSpace 𝕜 ι).ofLp i‖ ^ 2 := by
-    have hnorm : ‖U.starProjection (EuclideanSpace.single i (1 : 𝕜))‖ =
-        ‖U.orthogonalProjectionOnto (EuclideanSpace.single i (1 : 𝕜))‖ := by
-      rw [Submodule.starProjection_apply, Submodule.norm_coe]
-    rw [hnorm, ← b.sum_sq_norm_inner_right]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
-      EuclideanSpace.inner_single_right, one_mul, RCLike.norm_conj]
-  simp_rw [hterm]
-  rw [Finset.sum_comm]
-  have hbk (k : Fin (Module.finrank 𝕜 U)) :
-      ∑ i : ι, ‖((b k : U) : EuclideanSpace 𝕜 ι).ofLp i‖ ^ 2 = 1 := by
-    rw [← EuclideanSpace.norm_sq_eq]
-    have hb1 : ‖((b k : U) : EuclideanSpace 𝕜 ι)‖ = 1 := by
-      rw [Submodule.norm_coe]; exact b.orthonormal.1 k
-    rw [hb1, one_pow]
-  simp [hbk]
-
 /-- Any nontrivial subspace `U ≠ ⊥` has coherence at least `1`. -/
 theorem one_le_coherence {U : Submodule 𝕜 (EuclideanSpace 𝕜 ι)} (hU : U ≠ ⊥) :
     1 ≤ coherence U := by
@@ -202,7 +183,9 @@ theorem one_le_coherence {U : Submodule 𝕜 (EuclideanSpace 𝕜 ι)} (hU : U �
   set M : ℝ := Finset.univ.sup' Finset.univ_nonempty
     (fun i : ι ↦ ‖U.starProjection (EuclideanSpace.single i (1 : 𝕜))‖ ^ 2)
   have hsum_le : (Module.finrank 𝕜 U : ℝ) ≤ (Fintype.card ι : ℝ) * M := by
-    rw [← sum_norm_sq_starProjection_single U]
+    have hsum := U.sum_norm_sq_starProjection (EuclideanSpace.basisFun ι 𝕜)
+    simp_rw [EuclideanSpace.basisFun_apply] at hsum
+    rw [← hsum]
     calc ∑ i : ι, ‖U.starProjection (EuclideanSpace.single i (1 : 𝕜))‖ ^ 2
         ≤ ∑ _i : ι, M := Finset.sum_le_sum fun i hi ↦ Finset.le_sup'
           (f := fun j : ι ↦ ‖U.starProjection (EuclideanSpace.single j (1 : 𝕜))‖ ^ 2) hi
@@ -378,7 +361,7 @@ theorem coherence_range_toEuclideanLin_of_isUnitaryCols
           (fun i : ι ↦ Q.leverageScore i) := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (lt_of_lt_of_le Fintype.card_pos hQ.card_le)
   have hfin : Module.finrank 𝕜 (LinearMap.range Q.toEuclideanLin) = Fintype.card κ := by
-    rw [finrank_range_toEuclideanLin_eq_rank, hQ.rank_eq_card]
+    rw [← Matrix.rank_eq_finrank_range_toEuclideanLin, hQ.rank_eq_card]
   have hne_bot : LinearMap.range Q.toEuclideanLin ≠ ⊥ := fun hbot ↦ by
     rw [hbot, finrank_bot] at hfin
     exact Fintype.card_ne_zero hfin.symm
@@ -677,10 +660,10 @@ private lemma rank_block_upper_succ {m N : ℕ} {r₀₀ : ℝ} (hr₀₀ : r₀
   have hdim0 : Module.finrank ℝ S₀ = 1 := finrank_span_singleton (by
     intro h0; have h1 := congr_fun h0 0; simp [e0] at h1)
   have hdim1 : Module.finrank ℝ S₁ = R₁.rank := by
-    rw [Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin]
     exact ((LinearMap.range R₁.mulVecLin).equivMapOfInjective ins hins_inj).finrank_eq.symm
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq S₀ S₁
-  rw [hdisj, finrank_bot, add_zero, ← hrange, hdim0, hdim1] at hsup
+  rw [hdisj, finrank_bot, add_zero, ← hrange, Matrix.finrank_range_mulVecLin, hdim0, hdim1] at hsup
   exact hsup
 
 private lemma exists_qr_colPivot_step {m N : ℕ}
@@ -697,8 +680,9 @@ private lemma exists_qr_colPivot_step {m N : ℕ}
     (hR₁_trap : R₁.IsUpperTrapezoidal)
     (hR₁_diag : ∀ i : Fin m, ∀ j : Fin N, (i : ℕ) = (j : ℕ) → 0 ≤ R₁ i j)
     (hR₁_pos : ∀ k : Fin B₁.rank,
-      0 < R₁ ⟨k.1, Nat.lt_of_lt_of_le k.2 (B₁.rank_le_card_height.trans_eq (Fintype.card_fin m))⟩
-        ⟨k.1, Nat.lt_of_lt_of_le k.2 (B₁.rank_le_card_width.trans_eq (Fintype.card_fin N))⟩)
+      0 < R₁ ⟨k.val, Nat.lt_of_lt_of_le k.isLt (B₁.rank_le_card_height.trans_eq
+          (Fintype.card_fin m))⟩
+        ⟨k.val, Nat.lt_of_lt_of_le k.isLt (B₁.rank_le_card_width.trans_eq (Fintype.card_fin N))⟩)
     (hB₁ : B₁.submatrix id (colPivotPerm B₁) = Q₁ * R₁) :
     ∃ (Q : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ)
       (R : Matrix (Fin (m + 1)) (Fin (N + 1)) ℝ),
@@ -706,8 +690,9 @@ private lemma exists_qr_colPivot_step {m N : ℕ}
       R.IsUpperTrapezoidal ∧
       (∀ i : Fin (m + 1), ∀ j : Fin (N + 1), (i : ℕ) = (j : ℕ) → 0 ≤ R i j) ∧
       (∀ k : Fin M.rank,
-        0 < R ⟨k.1, Nat.lt_of_lt_of_le k.2 (M.rank_le_card_height.trans_eq (Fintype.card_fin _))⟩
-          ⟨k.1, Nat.lt_of_lt_of_le k.2 (M.rank_le_card_width.trans_eq (Fintype.card_fin _))⟩) ∧
+        0 < R ⟨k.val, Nat.lt_of_lt_of_le k.isLt (M.rank_le_card_height.trans_eq
+            (Fintype.card_fin _))⟩
+          ⟨k.val, Nat.lt_of_lt_of_le k.isLt (M.rank_le_card_width.trans_eq (Fintype.card_fin _))⟩) ∧
       M.submatrix id (colPivotPerm M) = Q * R := by
   let σ₀ : Equiv.Perm (Fin (N + 1)) := Equiv.swap 0 j₀
   let Msw := M.submatrix id σ₀
@@ -786,7 +771,7 @@ private lemma exists_qr_colPivot_step {m N : ℕ}
       have ha := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ sq_nonneg _)).mp hj_sum i
         (Finset.mem_univ i)
       exact sq_eq_zero_iff.mp ha
-    exact Nat.not_lt_zero k.1 (lt_of_lt_of_eq k.2 (by rw [hM0, rank_zero]))
+    exact Nat.not_lt_zero k.val (lt_of_lt_of_eq k.isLt (by rw [hM0, rank_zero]))
   · have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
     have hR_rank : R.rank = 1 + R₁.rank :=
       rank_block_upper_succ hnorm_pos.ne' (fun j ↦ R 0 j.succ) R₁ hR00 (fun _ ↦ rfl) hRs0 hRss
@@ -836,18 +821,20 @@ theorem exists_qr_colPivot :
         R.IsUpperTrapezoidal ∧
         (∀ i : Fin m, ∀ j : Fin N, (i : ℕ) = (j : ℕ) → 0 ≤ R i j) ∧
         (∀ k : Fin M.rank,
-          0 < R ⟨k.1, Nat.lt_of_lt_of_le k.2 (M.rank_le_card_height.trans_eq (Fintype.card_fin m))⟩
-            ⟨k.1, Nat.lt_of_lt_of_le k.2 (M.rank_le_card_width.trans_eq (Fintype.card_fin N))⟩) ∧
+          0 < R ⟨k.val, Nat.lt_of_lt_of_le k.isLt (M.rank_le_card_height.trans_eq
+              (Fintype.card_fin m))⟩
+            ⟨k.val, Nat.lt_of_lt_of_le k.isLt (M.rank_le_card_width.trans_eq
+                (Fintype.card_fin N))⟩) ∧
         M.submatrix id (colPivotPerm M) = Q * R
   | 0, _, M => by
     have hr : M.rank = 0 := Nat.eq_zero_of_le_zero (by simpa using M.rank_le_card_height)
     refine ⟨1, M, Submonoid.one_mem _, isUpperTrapezoidal_iff.mpr (fun i ↦ Fin.elim0 i),
-      fun i ↦ Fin.elim0 i, fun k ↦ False.elim (Nat.not_lt_zero k.1 (lt_of_lt_of_eq k.2 hr)),
+      fun i ↦ Fin.elim0 i, fun k ↦ False.elim (Nat.not_lt_zero k.val (lt_of_lt_of_eq k.isLt hr)),
       by simp⟩
   | _ + 1, 0, M => by
     have hr : M.rank = 0 := Nat.eq_zero_of_le_zero (by simpa using M.rank_le_card_width)
     refine ⟨1, M, Submonoid.one_mem _, isUpperTrapezoidal_iff.mpr (fun _ j ↦ Fin.elim0 j),
-      fun _ j ↦ Fin.elim0 j, fun k ↦ False.elim (Nat.not_lt_zero k.1 (lt_of_lt_of_eq k.2 hr)),
+      fun _ j ↦ Fin.elim0 j, fun k ↦ False.elim (Nat.not_lt_zero k.val (lt_of_lt_of_eq k.isLt hr)),
       by simp⟩
   | m + 1, N + 1, M => by
     let j₀ := argmaxFin (fun j : Fin (N + 1) ↦ ∑ i : Fin (m + 1), M i j ^ 2)
@@ -887,8 +874,8 @@ theorem mulVec_injective_transpose_submatrix_colPivot {N r p : ℕ}
   have hR_lead_tri : R_lead.IsUpperTriangular := fun i j hji ↦
     isUpperTrapezoidal_iff.mp hR_trap i (Fin.castLE hpN (Fin.castLE hrp j)) (by simpa using hji)
   have hR_lead_pos : ∀ k : Fin r, 0 < R_lead k k := fun k ↦ by
-    have hk : k.1 < Aᵀ.rank := by rw [hrank]; exact k.2
-    exact hR_pos ⟨k.1, hk⟩
+    have hk : k.val < Aᵀ.rank := by rw [hrank]; exact k.isLt
+    exact hR_pos ⟨k.val, hk⟩
   have hR_lead_det : R_leadᵀ.det ≠ 0 := by
     rw [det_transpose, det_of_isUpperTriangular hR_lead_tri]
     exact Finset.prod_ne_zero_iff.mpr fun k _ ↦ (hR_lead_pos k).ne'

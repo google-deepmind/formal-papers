@@ -60,6 +60,11 @@ in $G(n, p)$, proved completely under standard Lean axioms:
 - **Concrete evaluations and threshold divergence**: `SimpleGraph.twoDensity_top_fin_two`,
   `SimpleGraph.twoDensity_top_fin_three`,
   `SimpleGraph.tendsto_expected_copy_scale_of_tendsto_twoDensity`.
+
+## References
+
+* Noga Alon, Michael Krivelevich, Wojciech Samotij, *Largest subgraph from a hereditary property
+  in a random graph*, arXiv:2210.12754 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

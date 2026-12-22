@@ -55,6 +55,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   **43** (2002), 297–302.
 - J. Bochnak, M. Coste, and M.-F. Roy, *Real Algebraic Geometry*, Ergebnisse der Mathematik und
   ihrer Grenzgebiete (3) **36**, Springer, Berlin, 1998, `doi:10.1007/978-3-662-03718-8`.
+* Zehua Lai, Lek-Heng Lim, Yucong Liu, *Attention is a smoothed cubic spline*, arXiv:2408.09624
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -956,12 +958,12 @@ theorem isSemialgebraicSpline_one_exists_max_min_linear {σ : Type*} [Finite σ]
   let e𝒮 := 𝒮.equivFin
   let P := 𝒮.sup Finset.card
   refine ⟨m, P, fun i j ↦ ?_, fun i j ↦ ?_, fun x ↦ ?_⟩
-  · let S : Finset ((σ → ℝ) →ᵃ[ℝ] ℝ) := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).1
-    have hSne : S.Nonempty := (h𝒮sub S (e𝒮.symm _).2).2
+  · let S : Finset ((σ → ℝ) →ᵃ[ℝ] ℝ) := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).val
+    have hSne : S.Nonempty := (h𝒮sub S (e𝒮.symm _).property).2
     let kIdx : Fin S.card := ⟨min j.val (S.card - 1), by
       have : 0 < S.card := Finset.card_pos.mpr hSne
       omega⟩
-    exact affineToLinearMvPoly ((S.equivFin.symm kIdx).1)
+    exact affineToLinearMvPoly ((S.equivFin.symm kIdx).val)
   · exact totalDegree_affineToLinearMvPoly _
   · rw [hrep x (Set.mem_univ x)]
     refine le_antisymm ?_ ?_
@@ -972,21 +974,21 @@ theorem isSemialgebraicSpline_one_exists_max_min_linear {σ : Type*} [Finite σ]
       refine le_trans ?_ (Finset.le_sup' _ (Finset.mem_univ i))
       refine Finset.le_inf' _ _ fun j _ ↦ ?_
       rw [eval_affineToLinearMvPoly]
-      let Si := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).1
+      let Si := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).val
       have hSi_eq : Si = S := by
         change (e𝒮.symm (((e𝒮 ⟨S, hS⟩).cast (Nat.sub_add_cancel hm).symm).cast
-          (Nat.sub_add_cancel hm))).1 = S
+          (Nat.sub_add_cancel hm))).val = S
         simp
-      have hSi_ne : Si.Nonempty := (h𝒮sub Si (e𝒮.symm _).2).2
+      have hSi_ne : Si.Nonempty := (h𝒮sub Si (e𝒮.symm _).property).2
       let kIdx : Fin Si.card := ⟨min j.val (Si.card - 1), by
         have : 0 < Si.card := Finset.card_pos.mpr hSi_ne
         omega⟩
-      have hmemS : ((Si.equivFin.symm kIdx).1) ∈ S :=
-        hSi_eq ▸ (Si.equivFin.symm kIdx).2
+      have hmemS : ((Si.equivFin.symm kIdx).val) ∈ S :=
+        hSi_eq ▸ (Si.equivFin.symm kIdx).property
       exact Finset.inf'_le (fun φ : (σ → ℝ) →ᵃ[ℝ] ℝ ↦ φ x) hmemS
     · refine Finset.sup'_le _ _ fun i _ ↦ ?_
-      let S : Finset ((σ → ℝ) →ᵃ[ℝ] ℝ) := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).1
-      have hSmem : S ∈ 𝒮 := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).2
+      let S : Finset ((σ → ℝ) →ᵃ[ℝ] ℝ) := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).val
+      have hSmem : S ∈ 𝒮 := (e𝒮.symm (i.cast (Nat.sub_add_cancel hm))).property
       have hSne : S.Nonempty := (h𝒮sub S hSmem).2
       refine le_trans ?_ (Finset.le_sup' _ hSmem)
       simp only [hSne, ↓reduceDIte]
@@ -1000,7 +1002,7 @@ theorem isSemialgebraicSpline_one_exists_max_min_linear {σ : Type*} [Finite σ]
         dsimp [j]
         omega
       have hφeq : (S.equivFin.symm ⟨min j.val (S.card - 1), by
-          have : 0 < S.card := Finset.card_pos.mpr hSne; omega⟩).1 = φ := by
+          have : 0 < S.card := Finset.card_pos.mpr hSne; omega⟩).val = φ := by
         have hfin : (⟨min j.val (S.card - 1), by
             have : 0 < S.card := Finset.card_pos.mpr hSne; omega⟩ : Fin S.card) = idxS :=
           Fin.ext hjmin

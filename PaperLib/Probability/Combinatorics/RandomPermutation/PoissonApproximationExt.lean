@@ -37,6 +37,11 @@ Non-asymptotic total-variation approximation of the truncated cycle-count law
   `Equiv.Perm.probTvDist_map_cycleVec_poissonCycleMeasure_le`,
   `Equiv.Perm.tendsto_log_arratiaTavareBound_div_mul_log`.
 - `Equiv.Perm.exists_measurableSpace_perm_fin_three_poisson_witness`.
+
+## References
+
+* Yihong Wu, Jiaming Xu, Sophie H. Yu, *Testing correlation of unlabeled random graphs*,
+  arXiv:2008.10097 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ private lemma pinsker_exp_div_rpow {x t : ℝ} (ht0 : 0 < t) (htx : t < x) :
     have hnn : 0 ≤ (p : ℝ) * log ((p : ℝ) / q) +
         (1 - (p : ℝ)) * log ((1 - (p : ℝ)) / (1 - q)) := by
       by_contra hlt; push Not at hlt
-      rw [ENNReal.ofReal_of_nonpos hlt.le, le_zero_iff, ENNReal.ofReal_eq_zero] at hkl
+      rw [ENNReal.ofReal_of_nonpos hlt.le, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hkl
       have h0 : (p : ℝ) = 1 / 2 := by dsimp [q] at hkl; nlinarith [sq_nonneg ((p : ℝ) - 1 / 2)]
       simp [q, h0] at hlt
     have hr := (ENNReal.ofReal_le_ofReal_iff hnn).mp hkl
@@ -311,10 +316,11 @@ theorem probTvDist_map_cycleVec_poissonCycleMeasure_eq (V : Type*) [Fintype V] [
   rw [← (summable_abs_measureReal_singleton_sub (μ := (uniformMeasure V).map (cycleVec b))
       (ν := poissonCycleMeasure b)).sum_add_tsum_compl (s := cycleBox b n), add_comm]; congr 1
   · have htail_pt (a : {x : Fin b → ℕ // x ∉ cycleBox b n}) :
-        |((uniformMeasure V).map (cycleVec b)).real {a.1} - (poissonCycleMeasure b).real {a.1}| =
-          (poissonCycleMeasure b).real {a.1} := by
-      have hgt : n < ∑ j : Fin b, (j.val + 1) * a.1 j := by
-        have := mem_cycleBox.not.mp a.2; rw [cycleSum_def] at this; omega
+        |((uniformMeasure V).map (cycleVec b)).real {a.val} -
+            (poissonCycleMeasure b).real {a.val}| =
+          (poissonCycleMeasure b).real {a.val} := by
+      have hgt : n < ∑ j : Fin b, (j.val + 1) * a.val j := by
+        have := mem_cycleBox.not.mp a.property; rw [cycleSum_def] at this; omega
       rw [hpt_map, uniformMeasure_real_cycleVec_eq_zero_of_lt V hgt, zero_sub, abs_neg,
         abs_of_nonneg measureReal_nonneg]
     simp_rw [htail_pt]
@@ -439,8 +445,8 @@ private lemma integral_decayH_pinsker_le {x : ℝ} (hx6 : 6 < x) :
       have h1 : (32 : ℝ) ≤ exp (7 / 2) := by
         have h27 : (27 / 10 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
         have hsq : (32 : ℝ) ^ 2 ≤ (exp (7 / 2)) ^ 2 := by
-          rw [← exp_nat_mul, show ((2 : ℕ) : ℝ) * (7 / 2) = ((7 : ℕ) : ℝ) * 1 by norm_num,
-            exp_nat_mul]
+          rw [← exp_natCast_mul, show ((2 : ℕ) : ℝ) * (7 / 2) = ((7 : ℕ) : ℝ) * 1 by norm_num,
+            exp_natCast_mul]
           exact (by norm_num : (32 : ℝ) ^ 2 ≤ (27 / 10) ^ 7).trans
             (pow_le_pow_left₀ (by norm_num) h27 7)
         exact le_of_pow_le_pow_left₀ (by norm_num) (exp_pos _).le hsq

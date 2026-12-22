@@ -43,6 +43,11 @@ completeness of `v` or compact invariant sets).
   `neg_id_perronFrobeniusOp_ae_eq` (complete isometric group for `v(x) = -x`) and
   `sq_perronFrobeniusOp_indicator_Ioo_eq_zero` (finite-time escape obstruction to injectivity on
   `v(x) = x ^ 2`).
+
+## References
+
+* Pietro Lorenzetti, George Weiss, *The strong stability of the Perron-Frobenius semigroup and
+  almost global attractivity*, arXiv:2607.07331 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,7 +114,7 @@ theorem eq_rnDerivL1_of_forall_setIntegral_eq (m ν : Measure α) [SigmaFinite m
     (hg : ∀ A : Set α, MeasurableSet A → ν.real A = ∫ x in A, g x ∂m) :
     g = ν.rnDerivL1 m := by
   ext1
-  refine Lp.ae_eq_of_forall_setIntegral_eq g (ν.rnDerivL1 m) one_ne_zero ENNReal.coe_ne_top
+  refine Lp.ae_eq_of_forall_setIntegral_eq g (ν.rnDerivL1 m) ENNReal.one_ne_top
     (fun _ _ _ ↦ (memLp_one_iff_integrable.mp (Lp.memLp g)).integrableOn)
     (fun _ _ _ ↦ (memLp_one_iff_integrable.mp (Lp.memLp _)).integrableOn)
     fun A hA _ ↦ ?_
@@ -565,8 +570,7 @@ theorem eq_perronFrobeniusOp_of_setIntegral_eq {v : E → E} (hv : ContDiff ℝ 
       ∫ x in A, g x ∂(μ.restrict s) = ∫ x in flowPreimage (I := 𝓘(ℝ, E)) v t (A ∩ s), ρ x ∂μ) :
     g = perronFrobeniusOp μ v hv hs t ht ρ := by
   ext1
-  refine Lp.ae_eq_of_forall_setIntegral_eq g (perronFrobeniusOp μ v hv hs t ht ρ) one_ne_zero
-    ENNReal.coe_ne_top
+  refine Lp.ae_eq_of_forall_setIntegral_eq g (perronFrobeniusOp μ v hv hs t ht ρ) ENNReal.one_ne_top
     (fun _ _ _ ↦ (memLp_one_iff_integrable.mp (Lp.memLp g)).integrableOn)
     (fun _ _ _ ↦ (memLp_one_iff_integrable.mp (Lp.memLp _)).integrableOn)
     fun A hA _ ↦ ?_
@@ -790,7 +794,7 @@ theorem flowSlice_eq_univ_of_pos_of_flowSlice_eq_univ {v : E → E} (hv : ContDi
     induction k with
     | zero =>
       intro x
-      simpa only [Nat.cast_zero, zero_mul] using mem_flowDomain_zero hv_m x
+      simpa only [Nat.cast_zero, zero_mul] using mem_flowDomain_zero (hv_m x)
     | succ k ih =>
       intro x
       have hkx := ih x
@@ -816,7 +820,7 @@ theorem flowSlice_eq_univ_of_neg_of_flowSlice_eq_univ {v : E → E} (hv : ContDi
     induction k with
     | zero =>
       intro x
-      simpa only [Nat.cast_zero, zero_mul] using mem_flowDomain_zero hv_m x
+      simpa only [Nat.cast_zero, zero_mul] using mem_flowDomain_zero (hv_m x)
     | succ k ih =>
       intro x
       have hkx := ih x
@@ -961,7 +965,7 @@ private lemma tendsto_integral_abs_perronFrobeniusFun_sub {v : E → E} (hv : Co
   have hlim : ∀ᵐ x ∂(μ.restrict s),
       Tendsto (fun i ↦ |perronFrobeniusFun v (τ i) h x - h x|) l (𝓝 0) := by
     refine Eventually.of_forall fun x ↦ ?_
-    have h0 : ((0 : ℝ), x) ∈ flowDomain (I := 𝓘(ℝ, E)) v := mem_flowDomain_zero hv_m x
+    have h0 : ((0 : ℝ), x) ∈ flowDomain (I := 𝓘(ℝ, E)) v := mem_flowDomain_zero (hv_m x)
     have hpair : Tendsto (fun i ↦ (-τ i, x)) l (𝓝 ((0 : ℝ), x)) := by
       rw [nhds_prod_eq]
       simpa only [neg_zero] using hτ.neg.prodMk (tendsto_const_nhds (x := x))
@@ -1047,30 +1051,32 @@ def perronFrobeniusSemigroup (v : E → E) (hv : ContDiff ℝ 1 v) {s : Set E}
     (hs : MeasurableSet s)
     (hinv : ∀ t : ℝ, 0 ≤ t → flowPreimage (I := 𝓘(ℝ, E)) v t s ⊆ s) :
     ContractionSemigroup (Lp ℝ 1 (μ.restrict s)) where
-  toFun t := perronFrobeniusOp μ v hv hs t.1 (hinv t.1 t.2)
+  toFun t := perronFrobeniusOp μ v hv hs t.val (hinv t.val t.val_nonneg)
   map_zero' :=
     (perronFrobeniusOp_congr_time μ hv hs NNReal.coe_zero _ (hinv 0 le_rfl)).trans
       (perronFrobeniusOp_zero μ hv hs (hinv 0 le_rfl))
   map_add' t₁ t₂ :=
     (perronFrobeniusOp_congr_time μ hv hs (NNReal.coe_add t₁ t₂) _
-      (hinv (t₁.1 + t₂.1) (add_nonneg t₁.2 t₂.2))).trans
-      (perronFrobeniusOp_comp_of_mul_nonneg μ hv hs t₁.1 t₂.1 (mul_nonneg t₁.2 t₂.2)
-        (hinv t₁.1 t₁.2) (hinv t₂.1 t₂.2) (hinv (t₁.1 + t₂.1) (add_nonneg t₁.2 t₂.2)))
+      (hinv (t₁.val + t₂.val) (add_nonneg t₁.val_nonneg t₂.val_nonneg))).trans
+      (perronFrobeniusOp_comp_of_mul_nonneg μ hv hs t₁.val t₂.val
+        (mul_nonneg t₁.val_nonneg t₂.val_nonneg)
+        (hinv t₁.val t₁.val_nonneg) (hinv t₂.val t₂.val_nonneg)
+        (hinv (t₁.val + t₂.val) (add_nonneg t₁.val_nonneg t₂.val_nonneg)))
   continuousAt_zero' ρ :=
     continuousAt_zero_perronFrobenius_dense μ hv hs NNReal.continuous_coe rfl
       ((perronFrobeniusOp_congr_time μ hv hs NNReal.coe_zero _ (hinv 0 le_rfl)).trans
         (perronFrobeniusOp_zero μ hv hs (hinv 0 le_rfl)))
-      (fun t ↦ norm_perronFrobeniusOp_le μ hv hs t.1 (hinv t.1 t.2))
-      (fun t ↦ coeFn_perronFrobeniusOp μ hv hs t.1 (hinv t.1 t.2))
-      (fun t ↦ hinv t.1 t.2) ρ
-  contracting t := norm_perronFrobeniusOp_le μ hv hs t.1 (hinv t.1 t.2)
+      (fun t ↦ norm_perronFrobeniusOp_le μ hv hs t.val (hinv t.val t.val_nonneg))
+      (fun t ↦ coeFn_perronFrobeniusOp μ hv hs t.val (hinv t.val t.val_nonneg))
+      (fun t ↦ hinv t.val t.val_nonneg) ρ
+  contracting t := norm_perronFrobeniusOp_le μ hv hs t.val (hinv t.val t.val_nonneg)
 
 /-- Function-level unfolding of `perronFrobeniusSemigroup`. -/
 theorem perronFrobeniusSemigroup_def (v : E → E) (hv : ContDiff ℝ 1 v) {s : Set E}
     (hs : MeasurableSet s)
     (hinv : ∀ t : ℝ, 0 ≤ t → flowPreimage (I := 𝓘(ℝ, E)) v t s ⊆ s) :
     ⇑(perronFrobeniusSemigroup μ v hv hs hinv) =
-      fun t : ℝ≥0 ↦ perronFrobeniusOp μ v hv hs t.1 (hinv t.1 t.2) := by
+      fun t : ℝ≥0 ↦ perronFrobeniusOp μ v hv hs t.val (hinv t.val t.val_nonneg) := by
   funext t
   rw [perronFrobeniusSemigroup]
   rfl
@@ -1081,7 +1087,7 @@ theorem perronFrobeniusSemigroup_apply (v : E → E) (hv : ContDiff ℝ 1 v) {s 
     (hs : MeasurableSet s)
     (hinv : ∀ t : ℝ, 0 ≤ t → flowPreimage (I := 𝓘(ℝ, E)) v t s ⊆ s) (t : ℝ≥0) :
     perronFrobeniusSemigroup μ v hv hs hinv t =
-      perronFrobeniusOp μ v hv hs t.1 (hinv t.1 t.2) := by
+      perronFrobeniusOp μ v hv hs t.val (hinv t.val t.val_nonneg) := by
   rw [perronFrobeniusSemigroup]
   rfl
 
@@ -1102,37 +1108,37 @@ theorem perronFrobeniusSemigroup_nonneg (v : E → E) (hv : ContDiff ℝ 1 v) {s
     (hinv : ∀ t : ℝ, 0 ≤ t → flowPreimage (I := 𝓘(ℝ, E)) v t s ⊆ s) (t : ℝ≥0)
     {ρ : Lp ℝ 1 (μ.restrict s)} (hρ : 0 ≤ ρ) :
     0 ≤ perronFrobeniusSemigroup μ v hv hs hinv t ρ :=
-  perronFrobeniusOp_nonneg μ hv hs t.1 (hinv t.1 t.2) hρ
+  perronFrobeniusOp_nonneg μ hv hs t.val (hinv t.val t.val_nonneg) hρ
 
 /-- The backward Perron–Frobenius contraction semigroup `t ↦ T_{-t}` (`t ≥ 0`) on `L¹(univ, μ)`. -/
 def perronFrobeniusBackwardSemigroup (v : E → E) (hv : ContDiff ℝ 1 v) :
     ContractionSemigroup (Lp ℝ 1 (μ.restrict univ)) where
-  toFun t := perronFrobeniusOp μ v hv MeasurableSet.univ (-t.1) (fun _ _ ↦ mem_univ _)
+  toFun t := perronFrobeniusOp μ v hv MeasurableSet.univ (-t.val) (fun _ _ ↦ mem_univ _)
   map_zero' :=
     (perronFrobeniusOp_congr_time μ hv MeasurableSet.univ (by simp) _ _).trans
       (perronFrobeniusOp_zero μ hv MeasurableSet.univ (fun _ _ ↦ mem_univ _))
   map_add' t₁ t₂ :=
-    have hm : 0 ≤ (-t₁.1) * (-t₂.1) :=
-      mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr t₁.2) (neg_nonpos.mpr t₂.2)
+    have hm : 0 ≤ (-t₁.val) * (-t₂.val) :=
+      mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr t₁.val_nonneg) (neg_nonpos.mpr t₂.val_nonneg)
     (perronFrobeniusOp_congr_time μ hv MeasurableSet.univ (by simp [NNReal.coe_add]; ring)
         _ _).trans
-      (perronFrobeniusOp_comp_of_mul_nonneg μ hv MeasurableSet.univ (-t₁.1) (-t₂.1) hm
+      (perronFrobeniusOp_comp_of_mul_nonneg μ hv MeasurableSet.univ (-t₁.val) (-t₂.val) hm
         (fun _ _ ↦ mem_univ _) (fun _ _ ↦ mem_univ _) (fun _ _ ↦ mem_univ _))
   continuousAt_zero' ρ :=
     continuousAt_zero_perronFrobenius_dense μ hv MeasurableSet.univ
       NNReal.continuous_coe.neg (by simp)
       ((perronFrobeniusOp_congr_time μ hv MeasurableSet.univ (by simp) _ _).trans
         (perronFrobeniusOp_zero μ hv MeasurableSet.univ (fun _ _ ↦ mem_univ _)))
-      (fun t ↦ norm_perronFrobeniusOp_le μ hv MeasurableSet.univ (-t.1) (fun _ _ ↦ mem_univ _))
-      (fun t ↦ coeFn_perronFrobeniusOp μ hv MeasurableSet.univ (-t.1) (fun _ _ ↦ mem_univ _))
+      (fun t ↦ norm_perronFrobeniusOp_le μ hv MeasurableSet.univ (-t.val) (fun _ _ ↦ mem_univ _))
+      (fun t ↦ coeFn_perronFrobeniusOp μ hv MeasurableSet.univ (-t.val) (fun _ _ ↦ mem_univ _))
       (fun _ _ _ ↦ mem_univ _) ρ
-  contracting t := norm_perronFrobeniusOp_le μ hv MeasurableSet.univ (-t.1) (fun _ _ ↦ mem_univ _)
+  contracting t := norm_perronFrobeniusOp_le μ hv MeasurableSet.univ (-t.val) (fun _ _ ↦ mem_univ _)
 
 /-- Function-level unfolding of `perronFrobeniusBackwardSemigroup`. -/
 theorem perronFrobeniusBackwardSemigroup_def (v : E → E) (hv : ContDiff ℝ 1 v) :
     ⇑(perronFrobeniusBackwardSemigroup μ v hv) =
       fun t : ℝ≥0 ↦
-        perronFrobeniusOp μ v hv MeasurableSet.univ (-t.1) (fun _ _ ↦ mem_univ _) := by
+        perronFrobeniusOp μ v hv MeasurableSet.univ (-t.val) (fun _ _ ↦ mem_univ _) := by
   funext t
   rw [perronFrobeniusBackwardSemigroup]
   rfl
@@ -1141,7 +1147,7 @@ theorem perronFrobeniusBackwardSemigroup_def (v : E → E) (hv : ContDiff ℝ 1 
 @[simp, grind =]
 theorem perronFrobeniusBackwardSemigroup_apply (v : E → E) (hv : ContDiff ℝ 1 v) (t : ℝ≥0) :
     perronFrobeniusBackwardSemigroup μ v hv t =
-      perronFrobeniusOp μ v hv MeasurableSet.univ (-t.1) (fun _ _ ↦ mem_univ _) := by
+      perronFrobeniusOp μ v hv MeasurableSet.univ (-t.val) (fun _ _ ↦ mem_univ _) := by
   rw [perronFrobeniusBackwardSemigroup]
   rfl
 

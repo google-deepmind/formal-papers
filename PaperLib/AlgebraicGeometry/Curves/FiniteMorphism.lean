@@ -3,11 +3,17 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.Curves.HomOfAlgHom
 public import TauCeti.AlgebraicGeometry.Curves.PlaneCurve.KleinQuartic
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.EffectiveDivisors
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.SeparatingCover
 public import TauCeti.FieldTheory.FunctionField.Different.Tame
 public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
 
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.FlatDegree
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.FieldTheory.FunctionField.Automorphism.HurwitzBound
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
@@ -674,7 +680,8 @@ theorem IsSeparable.of_isIso (f : X ⟶ Y) [IsIso f] : IsSeparable f := by
       (by rw [← functionFieldAlgHom_comp, IsIso.hom_inv_id, functionFieldAlgHom_id])
       (by rw [← functionFieldAlgHom_comp, IsIso.inv_hom_id, functionFieldAlgHom_id])).toRingEquiv
   exact AlgEquiv.Algebra.isSeparable
-    ({ e with commutes' := fun _ ↦ rfl } : Y.toScheme.functionField ≃ₐ[Y.toScheme.functionField] _)
+    ({ e with map_smul' := fun r x ↦ e.map_mul r x } :
+      Y.toScheme.functionField ≃ₐ[Y.toScheme.functionField] _)
 
 /-- Composition of separable dominant morphisms of regular proper curves is separable. -/
 theorem IsSeparable.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsSeparable f) (hg : IsSeparable g) :
@@ -1058,7 +1065,8 @@ theorem isIntegrallyClosedIn_projectiveLineCurve :
   have : FiniteDimensional F (RatFunc k) :=
     Module.Finite.of_equiv_equiv (RingEquiv.refl F) e.toRingEquiv (RingHom.ext fun _ ↦ rfl)
   have : Algebra.IsSeparable F (RatFunc k) :=
-    AlgEquiv.Algebra.isSeparable ({ e.toRingEquiv with commutes' := fun _ ↦ rfl } : F ≃ₐ[F] _)
+    AlgEquiv.Algebra.isSeparable
+      ({ e.toRingEquiv with map_smul' := fun r x ↦ e.toRingEquiv.map_mul r x } : F ≃ₐ[F] _)
   rw [genus_toScheme_eq_genus_functionField (projectiveLineCurve k)
     isIntegrallyClosedIn_projectiveLineCurve]
   exact Nat.eq_zero_of_le_zero ((TauCeti.genus_le_genus (isFunctionField (projectiveLineCurve k))

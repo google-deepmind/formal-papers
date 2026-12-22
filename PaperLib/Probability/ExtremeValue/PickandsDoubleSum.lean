@@ -17,6 +17,12 @@ Gaussian process over pairs of short intervals of length `S * u ^ (-(2 / α))` (
 double-sum estimates for far separated blocks and near non-adjacent blocks), together with the
 summability and vanishing-limit estimates for the near-block geometric-tail series and concrete
 instantiations on the stationary Ornstein–Uhlenbeck process under standard Lean axioms.
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

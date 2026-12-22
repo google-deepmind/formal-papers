@@ -286,7 +286,7 @@ theorem strongLocal_stage0_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (h
   have hW₀n : 0 ≤ W₀ := by positivity
   have hR₀n : 0 ≤ R₀ := by positivity
   let idx := Fin (ME + 1) × Fin (Mη + 1)
-  let Bconc (p : idx) : Set Ω := let z : ℂ := ⟨Eg p.1.1, ηg p.2.1⟩
+  let Bconc (p : idx) : Set Ω := let z : ℂ := ⟨Eg p.1.val, ηg p.2.val⟩
     let Γ := (resolventTransform (semicircleReal 0 1) z).im + 2 * Λm
     let Ψc := 100 * (c₂ + 1) * M₀ * r ^ 2 * (Real.sqrt (Γ / ((N : ℝ) * z.im)) + B + (N : ℝ)⁻¹)
     {ω | (∀ a b : Fin N, ‖(H ω - z • 1)⁻¹ a b -
@@ -340,10 +340,10 @@ theorem strongLocal_stage0_bad_le {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (h
     (add_le_add le_rfl ((measureReal_iUnion_fintype_le _).trans ?_))
   refine (Finset.sum_le_sum (g := fun _ : idx ↦ 16 * (N : ℝ) ^ 2 * Real.exp (-r / 40)) fun p _ ↦
     strongLocal_point_bad_le hN hW hreal hB hB1 hbd hM₀
-      (hηm.trans_le (hηr p.2.1 (Nat.lt_succ_iff.mp p.2.2)).1)
-      (hNη.trans (mul_le_mul_of_nonneg_left (hηr p.2.1 (Nat.lt_succ_iff.mp p.2.2)).1
+      (hηm.trans_le (hηr p.2.val (Nat.lt_succ_iff.mp p.2.isLt)).1)
+      (hNη.trans (mul_le_mul_of_nonneg_left (hηr p.2.val (Nat.lt_succ_iff.mp p.2.isLt)).1
         (Nat.cast_nonneg N)))
-      (hm_lo p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2.1 (Nat.lt_succ_iff.mp p.2.2)) hΛn
+      (hm_lo p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2.val (Nat.lt_succ_iff.mp p.2.isLt)) hΛn
       (hΛl.trans (min_le_right _ _)) hr).trans ?_
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
     nsmul_eq_mul]; push_cast; rfl

@@ -32,6 +32,11 @@ Borwein–Erdélyi (*Polynomials and Polynomial Inequalities*, GTM 161, §3.4).
   on closed disks in `ℂ`.
 * `Polynomial.grace_witness_quadratic`, `Polynomial.szegoComposition_sign_sharp`: concrete
   inhabitation and sign-sharpness theorems under standard Lean axioms.
+
+## References
+
+* Roberto S. Costas-Santos, *On Polar Jacobi Polynomials*, arXiv:2409.04502 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section

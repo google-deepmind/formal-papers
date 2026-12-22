@@ -149,6 +149,8 @@ boundaryless manifolds and flat tori `UnitAddTorus ι`:
 - M. Qian, J.-S. Xie, and S. Zhu (2009), *Smooth Ergodic Theory for Endomorphisms*,
   Lecture Notes in Mathematics **1978**, Springer-Verlag, Berlin
   (DOI: `10.1007/978-3-642-01954-8`, ISBN `978-0-642-01953-1`).
+* Martin Andersson, Pablo D. Carrasco, Radu Saghin, *Non-uniformly hyperbolic endomorphisms*,
+  arXiv:2206.08295 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1336,7 +1338,7 @@ theorem exists_totallyErgodic_not_isBernoulli_addLeft_unitAddTorus :
           (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) '' univ := by
         ext x
         exact ⟨fun hx ↦ ⟨x, trivial, AddCircle.equivIco_coe_of_mem (by simpa using hx)⟩,
-          fun ⟨θ, _, hθ⟩ ↦ hθ ▸ by simpa using (AddCircle.equivIco 1 0 θ).2⟩
+          fun ⟨θ, _, hθ⟩ ↦ hθ ▸ by simpa using (AddCircle.equivIco 1 0 θ).property⟩
       rw [heq]
       exact hcnt.image _
     have hzero : volume (Ico (0 : ℝ) 1) = 0 := hIco.measure_zero volume

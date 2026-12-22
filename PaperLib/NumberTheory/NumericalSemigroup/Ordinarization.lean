@@ -36,6 +36,11 @@ with their implications under standard Lean axioms.
   `AddSubmonoid.brasAmorosMonotoneConjecture_of_ordinarization`,
   `AddSubmonoid.brasAmorosMonotoneConjecture_iff_sum_effectivity`: Bras-Amorós conjectures and
   their logical relationships under standard Lean axioms.
+
+## References
+
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +237,7 @@ theorem numericalGaps_subset_Iio_two_mul {g : ℕ} {S : AddSubmonoid ℕ}
     (hS : S ∈ numericalSemigroupsOfGenus g) : S.numericalGaps ⊆ Set.Iio (2 * g) := by
   intro n hn
   have hlt := Set.mem_Iio.mp (numericalGaps_subset_Iio_numericalConductor hS.1 hn)
-  have hle := numericalConductor_le_two_mul_numericalGenus hS.1
+  have hle := numericalConductor_le_two_mul_numericalGenus S
   have hg := hS.2; exact Set.mem_Iio.mpr (by omega)
 
 /-- For every `g : ℕ`, `numericalSemigroupsOfGenus g` is finite. -/
@@ -552,14 +557,14 @@ private lemma adjoinFrobenius_eraseMinimalGenerator {g s : ℕ} {S : AddSubmonoi
 /-- The **semigroup tree bijection** `(S, s) ↦ S \ {s}` identifying `(Σ S : 𝒮_g, eg(S))` with
 `𝒮_{g+1}`, with inverse `T ↦ (T ∪ {F(T)}, F(T))`. -/
 noncomputable def semigroupTreeEquiv (g : ℕ) :
-    (Σ S : numericalSemigroupsOfGenus g, S.1.effectiveGenerators) ≃
+    (Σ S : numericalSemigroupsOfGenus g, S.val.effectiveGenerators) ≃
       numericalSemigroupsOfGenus (g + 1) where
-  toFun p := ⟨eraseMinimalGenerator p.1.1 p.2.1,
-    (eraseMinimalGenerator_mem_and_numericalFrobenius_eq p.1.2 p.2.2).1⟩
-  invFun T := ⟨⟨adjoinFrobenius T.1,
-      (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.2).1⟩,
-    ⟨T.1.numericalFrobenius.toNat,
-      (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.2).2⟩⟩
+  toFun p := ⟨eraseMinimalGenerator p.1.val p.2.val,
+    (eraseMinimalGenerator_mem_and_numericalFrobenius_eq p.1.property p.2.property).1⟩
+  invFun T := ⟨⟨adjoinFrobenius T.val,
+      (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.property).1⟩,
+    ⟨T.val.numericalFrobenius.toNat,
+      (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.property).2⟩⟩
   left_inv := by
     rintro ⟨⟨S, hS⟩, ⟨s, hs⟩⟩
     have hstep := eraseMinimalGenerator_mem_and_numericalFrobenius_eq hS hs
@@ -575,16 +580,17 @@ noncomputable def semigroupTreeEquiv (g : ℕ) :
 
 /-- Forward evaluation of `AddSubmonoid.semigroupTreeEquiv`. -/
 @[simp, grind =] theorem semigroupTreeEquiv_apply (g : ℕ)
-    (p : Σ S : numericalSemigroupsOfGenus g, S.1.effectiveGenerators) :
-    (semigroupTreeEquiv g p : AddSubmonoid ℕ) = eraseMinimalGenerator p.1.1 p.2.1 := rfl
+    (p : Σ S : numericalSemigroupsOfGenus g, S.val.effectiveGenerators) :
+    (semigroupTreeEquiv g p : AddSubmonoid ℕ) = eraseMinimalGenerator p.1.val p.2.val := rfl
 
 /-- Inverse evaluation of `AddSubmonoid.semigroupTreeEquiv`. -/
 @[simp, grind =] theorem semigroupTreeEquiv_symm_apply (g : ℕ)
     (T : numericalSemigroupsOfGenus (g + 1)) :
     (semigroupTreeEquiv g).symm T =
-      ⟨⟨adjoinFrobenius T.1, (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.2).1⟩,
-        ⟨T.1.numericalFrobenius.toNat,
-          (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.2).2⟩⟩ := rfl
+      ⟨⟨adjoinFrobenius T.val,
+          (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.property).1⟩,
+        ⟨T.val.numericalFrobenius.toNat,
+          (adjoinFrobenius_mem_and_toNat_mem_effectiveGenerators T.property).2⟩⟩ := rfl
 
 /-- Summing effectivities over `S ∈ 𝒮_g` counts `𝒮_{g+1}` (`∑_{S ∈ 𝒮_g} h(S) = N(g + 1)`). -/
 theorem sum_numericalEffectivity_eq_genusCount_succ (g : ℕ) :

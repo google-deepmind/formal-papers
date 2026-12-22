@@ -382,7 +382,7 @@ lemma cuculescuProj_mem (hmono : Monotone subalg) (x : M) (hx : 0 ≤ x) (lam : 
         H →L[ℂ] H) = (spectralProjLe ySub hySub lam : H →L[ℂ] H) := by
       rfl
     rw [cuculescuProj_succ, MulMemClass.coe_mul, hspec]
-    exact mul_mem hqk_mem (spectralProjLe ySub hySub lam).2
+    exact mul_mem hqk_mem (spectralProjLe ySub hySub lam).property
 
 /-- **Cuculescu step properties:** for every $k \ge 1$, $q_k \in \mathcal{P}(M_k)$,
 $q_k \le_{\mathrm{proj}} q_{k-1}$, $p_k \in \mathcal{P}(M_k)$, $q_k x_k q_k \le \lambda q_k$,
@@ -658,7 +658,7 @@ $M \subseteq \mathcal{B}(H)$ is *normal* (ultraweakly continuous) if it is conti
 to the ultraweak operator topology restricted to $M$. -/
 def IsNormal (τ : M →ₚ[ℂ] ℂ) : Prop :=
   Continuous fun a : {A : ContinuousLinearMapUltraweak ℂ H H // A.toCLM ∈ M} ↦
-    τ ⟨a.1.toCLM, a.2⟩
+    τ ⟨a.val.toCLM, a.property⟩
 
 /-- Cesàro ergodic average $A_n(x) \coloneqq n^{-1} \sum_{k=0}^{n-1} T^k(x)$ of $T : M \to M$. -/
 noncomputable def cesaroAvg (T : M →ₚ[ℂ] M) (n : ℕ) (x : M) : M :=
@@ -741,9 +741,9 @@ private lemma split_by_proj_of_commute {a p : M} (hp : IsStarProjection p) (hcom
   have h : p * a * p = p * a := by rw [← hcomm.eq, mul_assoc, hp.isIdempotentElem.eq]
   rw [sub_mul, one_mul, mul_sub, mul_one, sub_mul, hcomm.eq, h]; abel
 private abbrev WotSub (M : VonNeumannAlgebra H) := {A : H →WOT[ℂ] H // A.toCLM ∈ M}
-private abbrev toVN {M : VonNeumannAlgebra H} (a : WotSub M) : M := ⟨a.1.toCLM, a.2⟩
+private abbrev toVN {M : VonNeumannAlgebra H} (a : WotSub M) : M := ⟨a.val.toCLM, a.property⟩
 private abbrev ofVN {M : VonNeumannAlgebra H} (x : M) : WotSub M :=
-  ⟨ContinuousLinearMapWOT.ofCLM (x : H →L[ℂ] H), x.2⟩
+  ⟨ContinuousLinearMapWOT.ofCLM (x : H →L[ℂ] H), x.property⟩
 private lemma isNormal_tendsto_of_tendsto_wot {τ : M →ₚ[ℂ] ℂ} (hnorm : IsNormal τ)
     {α : Type*} {l : Filter α} {f : α → M} {x : M} {C : ℝ}
     (hbdd : ∀ᶠ a in l, ‖(f a : H →L[ℂ] H)‖ ≤ C)
@@ -757,9 +757,9 @@ private lemma isNormal_tendsto_of_tendsto_wot {τ : M →ₚ[ℂ] ℂ} (hnorm : 
     (ContinuousLinearMapUltraweak.tendsto_iff_tendsto_toWOT_of_eventually_norm_le
       (f := fuw) (A := xuw) hbdd).2 hwot
   have hsub : Filter.Tendsto
-      (fun a ↦ (⟨fuw a, (f a).2⟩ : {A : ContinuousLinearMapUltraweak ℂ H H // A.toCLM ∈ M}))
-      l (nhds ⟨xuw, x.2⟩) := tendsto_subtype_rng.2 huw
-  exact (hnorm.tendsto ⟨xuw, x.2⟩).comp hsub
+      (fun a ↦ (⟨fuw a, (f a).property⟩ : {A : ContinuousLinearMapUltraweak ℂ H H // A.toCLM ∈ M}))
+      l (nhds ⟨xuw, x.property⟩) := tendsto_subtype_rng.2 huw
+  exact (hnorm.tendsto ⟨xuw, x.property⟩).comp hsub
 private lemma isNormal_tendsto_mul_right_of_tendsto_wot {τ : M →ₚ[ℂ] ℂ} (hnorm : IsNormal τ)
     {α : Type*} {l : Filter α} {f : α → M} {x : M} (y : M) {C : ℝ}
     (hbdd : ∀ᶠ a in l, ‖(f a : H →L[ℂ] H)‖ ≤ C)
@@ -795,38 +795,38 @@ private lemma isCompact_wot_unitInterval (M : VonNeumannAlgebra H) :
     rw [show {a : WotSub M | 0 ≤ toVN a} =
         Subtype.val ⁻¹' {A : H →WOT[ℂ] H | (0 : H →L[ℂ] H) ≤ A.toCLM} from Set.ext fun _ ↦ by
       simp only [Set.mem_preimage, Set.mem_ofPred_eq]; exact Subtype.coe_le_coe.symm]
-    exact isClosed_wot_nonneg.preimage continuous_subtype_val
+    exact isClosed_wot_nonneg.preimage continuous_subtypeVal
   have hc2 : IsClosed {a : WotSub M | toVN a ≤ 1} := by
     rw [show {a : WotSub M | toVN a ≤ 1} =
-        (fun a : WotSub M ↦ ContinuousLinearMapWOT.ofCLM (1 : H →L[ℂ] H) - a.1) ⁻¹'
+        (fun a : WotSub M ↦ ContinuousLinearMapWOT.ofCLM (1 : H →L[ℂ] H) - a.val) ⁻¹'
           {A : H →WOT[ℂ] H | (0 : H →L[ℂ] H) ≤ A.toCLM} from
       Set.ext fun _ ↦ by
         simp only [Set.mem_preimage, Set.mem_ofPred_eq]
         rw [← sub_nonneg, ← Subtype.coe_le_coe]; rfl]
-    exact isClosed_wot_nonneg.preimage (continuous_const.sub continuous_subtype_val)
-  exact hB.of_isClosed_subset (hc1.inter hc2) fun a ha ↦ ⟨a.1.toCLM, ⟨a.2, by
+    exact isClosed_wot_nonneg.preimage (continuous_const.sub continuous_subtypeVal)
+  exact hB.of_isClosed_subset (hc1.inter hc2) fun a ha ↦ ⟨a.val.toCLM, ⟨a.property, by
     rw [Metric.mem_closedBall, dist_zero_right]; exact norm_le_one_of_nonneg_le_one ha.1 ha.2⟩,
-    ContinuousLinearMapWOT.ofCLM_toCLM a.1⟩
+    ContinuousLinearMapWOT.ofCLM_toCLM a.val⟩
 
 private lemma isCompact_wot_simplex (M : VonNeumannAlgebra H) (N : ℕ) :
     IsCompact {f : Fin N → WotSub M | (∀ i, 0 ≤ toVN (f i)) ∧ (∑ i : Fin N, toVN (f i)) ≤ 1} := by
   have hc1 : IsClosed {f : Fin N → WotSub M | ∀ i, 0 ≤ toVN (f i)} := by
     rw [show {f : Fin N → WotSub M | ∀ i, 0 ≤ toVN (f i)} =
-        ⋂ i : Fin N, (fun f : Fin N → WotSub M ↦ (f i).1) ⁻¹'
+        ⋂ i : Fin N, (fun f : Fin N → WotSub M ↦ (f i).val) ⁻¹'
           {A : H →WOT[ℂ] H | (0 : H →L[ℂ] H) ≤ A.toCLM} from Set.ext fun _ ↦ by
       simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage]
       exact forall_congr' fun _ ↦ Subtype.coe_le_coe.symm]
     exact isClosed_iInter fun i ↦ isClosed_wot_nonneg.preimage
-      (continuous_subtype_val.comp (continuous_apply i))
+      (continuous_subtypeVal.comp (continuous_apply i))
   have hc2 : IsClosed {f : Fin N → WotSub M | (∑ i : Fin N, toVN (f i)) ≤ 1} := by
-    have hsum : Continuous (fun f : Fin N → WotSub M ↦ ∑ i : Fin N, (f i).1) :=
-      continuous_finsetSum Finset.univ fun i _ ↦ continuous_subtype_val.comp (continuous_apply i)
+    have hsum : Continuous (fun f : Fin N → WotSub M ↦ ∑ i : Fin N, (f i).val) :=
+      continuous_finsetSum Finset.univ fun i _ ↦ continuous_subtypeVal.comp (continuous_apply i)
     rw [show {f : Fin N → WotSub M | (∑ i : Fin N, toVN (f i)) ≤ 1} =
         (fun f : Fin N → WotSub M ↦
-          ContinuousLinearMapWOT.ofCLM (1 : H →L[ℂ] H) - ∑ i : Fin N, (f i).1) ⁻¹'
+          ContinuousLinearMapWOT.ofCLM (1 : H →L[ℂ] H) - ∑ i : Fin N, (f i).val) ⁻¹'
           {A : H →WOT[ℂ] H | (0 : H →L[ℂ] H) ≤ A.toCLM} from Set.ext fun f ↦ by
       simp only [Set.mem_preimage, Set.mem_ofPred_eq]; rw [← sub_nonneg, ← Subtype.coe_le_coe]
-      have hcoe : ((∑ i : Fin N, toVN (f i) : M) : H →L[ℂ] H) = (∑ i : Fin N, (f i).1).toCLM :=
+      have hcoe : ((∑ i : Fin N, toVN (f i) : M) : H →L[ℂ] H) = (∑ i : Fin N, (f i).val).toCLM :=
         Finset.induction_on Finset.univ rfl fun a s ha ih ↦ by
           rw [Finset.sum_insert ha, Finset.sum_insert ha, ContinuousLinearMapWOT.toCLM_add, ← ih]
           rfl
@@ -843,7 +843,7 @@ private lemma tendsto_spectralProjGt_apply (a : M) (ha : 0 ≤ a) (c : ℝ) (v :
   let a₀ : H →L[ℂ] H := a; have ha₀ : 0 ≤ a₀ := Subtype.coe_le_coe.mpr ha
   let _ : IsStarNormal a₀ := ha₀.isSelfAdjoint.isStarNormal
   have hnonneg : ∀ z : spectrum ℂ a₀, 0 ≤ (z : ℂ).re := fun z ↦ by
-    rcases (ha₀.isSelfAdjoint.spectrumRestricts.algebraMap_image.symm ▸ z.2 :
+    rcases (ha₀.isSelfAdjoint.spectrumRestricts.algebraMap_image.symm ▸ z.property :
       (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a₀) with ⟨r, hr, hrz⟩
     exact (by rw [← hrz]; simp : (z : ℂ).re = r) ▸ spectrum_nonneg_of_nonneg ha₀ hr
   let P := a₀.spectralPVM; let B := (spectralSetLe a₀ c)ᶜ
@@ -1023,7 +1023,7 @@ private lemma isClosed_toGNS_unitInterval {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsT
       isNormal_tendsto_mul_right_of_tendsto_wot hnorm (f := toVN) (x := toVN a) (star b) (C := 1)
         (Filter.eventually_of_mem self_mem_nhdsWithin fun _ hp ↦
           norm_le_one_of_nonneg_le_one hp.1 hp.2)
-        ((continuous_subtype_val.tendsto a).mono_left nhdsWithin_le_nhds)
+        ((continuous_subtypeVal.tendsto a).mono_left nhdsWithin_le_nhds)
     have hnb : Filter.NeBot (nhdsWithin a S1 ⊓ Filter.map f Filter.atTop) := by
       rwa [nhdsWithin, inf_assoc, inf_eq_right.mpr hf]
     have hcl_val : ClusterPt (τ (toVN a * star b))
@@ -1264,22 +1264,22 @@ theorem yeadon_maximal_ergodic {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracialState
       rw [sub_self, map_zero]
       exact mul_nonneg (Complex.zero_le_real.mpr (inv_nonneg.mpr hlam.le)) (map_nonneg τ hx)⟩
   let s : Fin (M₀ + 1) → M := fun i ↦
-    (∑ k ∈ Finset.range (i.1 + 1), (T.toLinearMap ^ k) x) -
-      ((((i.1 + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M)
+    (∑ k ∈ Finset.range (i.val + 1), (T.toLinearMap ^ k) x) -
+      ((((i.val + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M)
   have hs_sa : ∀ i : Fin (M₀ + 1), IsSelfAdjoint (s i) := fun i ↦
     (Finset.sum_nonneg fun k _ ↦ pow_positiveLinearMap_nonneg T k hx).isSelfAdjoint.sub
       (by rw [IsSelfAdjoint, star_smul, star_one]; simp)
   have hs_step : ∀ j : Fin M₀, s j.succ ≤ (x - (lam : ℂ) • (1 : M)) + T (s j.castSucc) := fun j ↦ by
-    have hsum_succ : ∑ k ∈ Finset.range (j.1 + 2), (T.toLinearMap ^ k) x =
-        x + T (∑ k ∈ Finset.range (j.1 + 1), (T.toLinearMap ^ k) x) := by
+    have hsum_succ : ∑ k ∈ Finset.range (j.val + 2), (T.toLinearMap ^ k) x =
+        x + T (∑ k ∈ Finset.range (j.val + 1), (T.toLinearMap ^ k) x) := by
       rw [Finset.sum_range_succ', map_sum]
       simp only [pow_zero, one_apply_eq_self, pow_succ', mul_apply_eq_comp]; rw [add_comm]; rfl
-    have hcoef : ((((j.1 + 2 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M) =
-        (lam : ℂ) • (1 : M) + ((((j.1 + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M) := by
+    have hcoef : ((((j.val + 2 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M) =
+        (lam : ℂ) • (1 : M) + ((((j.val + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M) := by
       rw [← add_smul]; congr 1; push_cast; ring
     rw [← sub_nonneg, show ((x - (lam : ℂ) • (1 : M)) + T (s j.castSucc)) - s j.succ =
-        ((((j.1 + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M) -
-          ((((j.1 + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • T 1 by
+        ((((j.val + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • (1 : M) -
+          ((((j.val + 1 : ℕ) : ℝ) * lam : ℝ) : ℂ) • T 1 by
       dsimp only [s]
       rw [Fin.val_castSucc, Fin.val_succ, map_sub, map_smul, hsum_succ, hcoef]; abel]
     exact sub_nonneg.mpr
@@ -1296,7 +1296,7 @@ theorem yeadon_maximal_ergodic {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracialState
         (by filter_upwards [self_mem_nhdsWithin] with g hg
             exact norm_le_one_of_nonneg_le_one (hg.1 i)
               ((Finset.single_le_sum (fun j _ ↦ hg.1 j) (Finset.mem_univ i)).trans hg.2))
-        (((continuous_subtype_val.comp (continuous_apply i)).tendsto f).mono_left
+        (((continuous_subtypeVal.comp (continuous_apply i)).tendsto f).mono_left
           nhdsWithin_le_nhds)
   obtain ⟨f₀, hf₀_mem, hf₀_max⟩ :=
     (isCompact_wot_simplex M (M₀ + 1)).exists_isMaxOn hSN_ne hΦ_cont
@@ -1412,7 +1412,7 @@ theorem yeadon_maximal_ergodic {τ : M →ₚ[ℂ] ℂ} (hτ : τ.IsTracialState
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
     have hces : cesaroAvg T n x - (lam : ℂ) • (1 : M) = (((n : ℝ)⁻¹ : ℝ) : ℂ) • s m := by
       rw [cesaroAvg_def]; dsimp only [s]
-      rw [show m.1 + 1 = n by dsimp [m]; omega, smul_sub, smul_smul, ← Complex.ofReal_mul]
+      rw [show m.val + 1 = n by dsimp [m]; omega, smul_sub, smul_smul, ← Complex.ofReal_mul]
       congr 2; field_simp [hn_pos.ne']
     have h0 : e * ((((n : ℝ)⁻¹ : ℝ) : ℂ) • s m) * e ≤ 0 := by
       rw [mul_smul_comm, smul_mul_assoc]
@@ -1455,7 +1455,7 @@ noncomputable def twoDimVectorState (i : Fin 2)
 lemma isNormal_twoDimVectorState (i : Fin 2) (M : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) :
     IsNormal (twoDimVectorState i M) :=
   ContinuousLinearMapWOT.continuous_inner_apply
-    (ContinuousLinearMapUltraweak.continuous_toWOT.comp continuous_subtype_val)
+    (ContinuousLinearMapUltraweak.continuous_toWOT.comp continuous_subtypeVal)
     (PiLp.single 2 i 1) (PiLp.single 2 i 1)
 
 /-- Identity $C^*$-conditional expectation along `inclusion le_rfl`. -/
@@ -1478,7 +1478,8 @@ theorem exists_isTracialFiltration_and_not_isTracialFiltration_twoDim :
     refine ⟨?_, monotone_const, fun _ _ ↦ rfl, fun _ _ _ _ ↦ rfl⟩
     rw [PositiveLinearMap.isTracialState_iff]; refine ⟨?_, fun x y ↦ ?_⟩
     · rw [twoDimVectorState_apply]; simp
-    · rw [show x * y = y * x from Subtype.ext (mul_comm_of_mem_diagVonNeumannAlgebra x.2 y.2)]
+    · rw [show x * y =
+        y * x from Subtype.ext (mul_comm_of_mem_diagVonNeumannAlgebra x.property y.property)]
   · intro hF
     let u : EuclideanSpace ℂ (Fin 2) := PiLp.single 2 0 1
     let v : EuclideanSpace ℂ (Fin 2) := PiLp.single 2 1 1

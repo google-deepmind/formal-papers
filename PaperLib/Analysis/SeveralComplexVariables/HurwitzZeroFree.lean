@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.MvPolynomial
 
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 
@@ -672,7 +673,7 @@ theorem MvPolynomial.not_hurwitz_real_univariate :
         tendsto_one_div_add_atTop_nhds_zero_nat
       simpa using tendsto_const_nhds.add h0
     · have hterm : ∀ k, (p k).coeff m = q.coeff m := fun k ↦ by
-        simp [p, q, MvPolynomial.coeff_C, Ne.symm hm]
+        simp [p, q, MvPolynomial.coeff_C, hm]
       simp_rw [hterm]
       exact tendsto_const_nhds
   · intro k x

@@ -71,6 +71,12 @@ dual `E →L[ℝ] ℝ`:
 - **Nontrivial sharpness witnesses**: `Optimization.isLSmoothOn_half_norm_sq`,
   `Optimization.not_isLSmoothOn_half_norm_sq_of_lt_one`, `Optimization.isLSmoothOn_cube_Icc`,
   `Optimization.not_isLSmoothOn_cube_univ`.
+
+## References
+
+* Ruihan Xu, Jiajin Li, Yiping Lu, *On the Width Scaling of Neural Optimizers Under Matrix
+  Operator Norms I: Row/Column Normalization and Hyperparameter Transfer*, arXiv:2603.09952
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

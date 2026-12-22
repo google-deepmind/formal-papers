@@ -22,6 +22,12 @@ exchangeable pairs.
     kolmogorovSmirnovDist_map_gaussianReal_le_of_abs_sub_le`
   provide the Shao–Zhang unbounded-increment and bounded-increment Kolmogorov–Smirnov normal
   approximation bounds.
+
+## References
+
+* Lê Vǎn Thành, Nguyen Ngoc Tu, *Error bounds in normal approximation for the squared-length of
+  total spin in the mean field classical $N$-vector models*, arXiv:1903.02216 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section

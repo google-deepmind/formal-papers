@@ -35,6 +35,11 @@ reusing `Real.relu` from `PaperLib.Analysis.Approximation.BarronRidge`).
   `Real.hasDerivAt_standardNormalCDF`, `Real.gelu`, `Real.gelu_def`, `Real.gelu_zero`,
   `Real.abs_gelu_le`, `Real.hasDerivAt_gelu`, `Real.one_lt_deriv_gelu_one`,
   `Real.not_lipschitzWith_one_gelu`.
+
+## References
+
+* Maksym Shamrai, *Closed-Form Robustness Bounds for Second-Order Pruning of Neural Controller
+  Policies*, arXiv:2507.02953 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

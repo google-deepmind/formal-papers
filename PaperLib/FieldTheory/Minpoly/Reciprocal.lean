@@ -200,7 +200,7 @@ theorem inv_units_of_isIntegrallyClosed {R A : Type*} [CommRing R] [IsDomain R]
     rw [map_mul, aeval_inv_units_reverse_eq_zero, mul_zero]
   have hu_inv : IsIntegral R (↑u⁻¹ : A) := isIntegral_inv_units_of_isUnit_coeff_zero hc
   have hdvd : minpoly R (↑u⁻¹ : A) ∣ g :=
-    TauCeti.minpoly.isIntegrallyClosed_dvd_of_isTorsionFree hu_inv hg_eval
+    (TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree hu_inv).mpr hg_eval
   have hdeg_eq : (minpoly R (↑u⁻¹ : A)).natDegree = f.natDegree :=
     natDegree_inv_units_of_isUnit_coeff_zero hu hc
   exact (eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hu_inv) hg_mon hdvd
@@ -372,24 +372,7 @@ theorem smul {K A : Type*} [Field K] [Ring A] [Algebra K A]
     {c : K} (hc : c ≠ 0) (x : A) :
     minpoly K (c • x) = (minpoly K x).scaleRoots c := by
   by_cases hx : IsIntegral K x
-  · have hcx : IsIntegral K (c • x) := (isIntegral_smul_iff hc).mpr hx
-    have hmon : ((minpoly K x).scaleRoots c).Monic :=
-      (monic_scaleRoots_iff c).mpr (minpoly.monic hx)
-    have haev : Polynomial.aeval (c • x) ((minpoly K x).scaleRoots c) = 0 := by
-      rw [Algebra.smul_def]; exact scaleRoots_aeval_eq_zero (minpoly.aeval K x)
-    have haev_inv : Polynomial.aeval x ((minpoly K (c • x)).scaleRoots c⁻¹) = 0 := by
-      have h1 := scaleRoots_aeval_eq_zero (r := c⁻¹) (minpoly.aeval K (c • x))
-      rwa [← Algebra.smul_def, inv_smul_smul₀ hc] at h1
-    have hdeg1 : (minpoly K (c • x)).natDegree ≤ (minpoly K x).natDegree := by
-      simpa using natDegree_le_of_dvd (minpoly.dvd K (c • x) haev) hmon.ne_zero
-    have hmon_inv : ((minpoly K (c • x)).scaleRoots c⁻¹).Monic :=
-      (monic_scaleRoots_iff c⁻¹).mpr (minpoly.monic hcx)
-    have hdeg2 : (minpoly K x).natDegree ≤ (minpoly K (c • x)).natDegree := by
-      simpa using natDegree_le_of_dvd (minpoly.dvd K x haev_inv) hmon_inv.ne_zero
-    symm
-    refine minpoly.unique_of_degree_le_degree_minpoly K (c • x) hmon haev ?_
-    rw [degree_eq_natDegree hmon.ne_zero, degree_eq_natDegree (minpoly.ne_zero hcx),
-      natDegree_scaleRoots, le_antisymm hdeg2 hdeg1]
+  · exact TauCeti.minpoly.isIntegrallyClosed_smul_of_isTorsionFree hc hx
   · rw [minpoly.eq_zero hx, minpoly.eq_zero ((isIntegral_smul_iff hc).not.mpr hx), zero_scaleRoots]
 
 /-- Unconditional minimal polynomial of an affine shift `c • x + algebraMap K A d` (`c ≠ 0`) in any

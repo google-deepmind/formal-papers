@@ -60,6 +60,11 @@ arbitrary partially ordered set `P` anchored at `x₀ : P` (with specialization 
 - `Order.not_exists_ordConnected_chain_top_finset_fin_two`,
   `Order.exists_ne_monotone_lift_finset_fin_one_two`,
   `Order.map_inter_singleton_finset_fin_two`.
+
+## References
+
+* Brendan Mallery, Adélie Garin, Justin Curry, *A Lattice-Theoretic Perspective on the
+  Persistence Map*, arXiv:2203.00643 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -789,20 +794,20 @@ theorem endpoint_ofCoveringList {y : P} {l : List P} (hl : IsCoveringChain x₀ 
 noncomputable def equivCoveringList :
     BasedPath x₀ ≃ {l : List P // l.IsChain (· ⋖ ·) ∧ l.head? = some x₀} where
   toFun γ := ⟨γ.toList, γ.isChain_covBy_toList, γ.head?_toList⟩
-  invFun l := ofCoveringList l.1 l.2.1 l.2.2
+  invFun l := ofCoveringList l.val l.property.1 l.property.2
   left_inv γ := γ.ofCoveringList_toList
-  right_inv l := Subtype.ext (toList_ofCoveringList l.1 l.2.1 l.2.2)
+  right_inv l := Subtype.ext (toList_ofCoveringList l.val l.property.1 l.property.2)
 
 @[simp, grind =]
 theorem equivCoveringList_apply_coe (γ : BasedPath x₀) :
-    (equivCoveringList γ).1 = γ.toList := by rw [equivCoveringList]; rfl
+    (equivCoveringList γ).val = γ.toList := by rw [equivCoveringList]; rfl
 
 /-- Bridge equivalence between `Order.BasedPath x₀` and endpoint-indexed saturated covering chains
 `{p : Σ y : Set.Ici x₀, List P // IsCoveringChain x₀ p.1.1 p.2}`. -/
 noncomputable def equivCoveringChain :
-    BasedPath x₀ ≃ {p : Σ _ : Set.Ici x₀, List P // IsCoveringChain x₀ p.1.1 p.2} where
+    BasedPath x₀ ≃ {p : Σ _ : Set.Ici x₀, List P // IsCoveringChain x₀ p.1.val p.2} where
   toFun γ := ⟨⟨⟨γ.endpoint, γ.base_le_endpoint⟩, γ.toList⟩, γ.isCoveringChain_toList⟩
-  invFun p := ofCoveringList p.1.2 p.2.1 p.2.2.1
+  invFun p := ofCoveringList p.val.2 p.property.1 p.property.2.1
   left_inv γ := γ.ofCoveringList_toList
   right_inv p := by
     rcases p with ⟨⟨⟨_, _⟩, l⟩, hl⟩
@@ -811,11 +816,11 @@ noncomputable def equivCoveringChain :
 
 @[simp, grind =]
 theorem equivCoveringChain_fst (γ : BasedPath x₀) :
-    (equivCoveringChain γ).1.1.1 = γ.endpoint := by rw [equivCoveringChain]; rfl
+    (equivCoveringChain γ).val.1.val = γ.endpoint := by rw [equivCoveringChain]; rfl
 
 @[simp, grind =]
 theorem equivCoveringChain_snd (γ : BasedPath x₀) :
-    (equivCoveringChain γ).1.2 = γ.toList := by rw [equivCoveringChain]; rfl
+    (equivCoveringChain γ).val.2 = γ.toList := by rw [equivCoveringChain]; rfl
 
 /-- Any based path with endpoint `⊤` is a maximal element of `Order.BasedPath x₀`. -/
 theorem isMax_of_endpoint_eq_top [OrderTop P] {γ : BasedPath x₀} (h : γ.endpoint = ⊤) :
@@ -874,8 +879,8 @@ theorem isMaxChain_of_endpoint_eq_top [BoundedOrder P] {γ : BotPath P} (h : γ.
 (maximal chains) `Flag P`. -/
 noncomputable def maxBotPathEquivFlag [BoundedOrder P] [Finite P] :
     {γ : BotPath P // IsMax γ} ≃ Flag P where
-  toFun γ := Flag.ofIsMaxChain (γ.1 : Set P)
-    (isMaxChain_of_endpoint_eq_top (isMax_iff_endpoint_eq_top_of_finite.mp γ.2))
+  toFun γ := Flag.ofIsMaxChain (γ.val : Set P)
+    (isMaxChain_of_endpoint_eq_top (isMax_iff_endpoint_eq_top_of_finite.mp γ.property))
   invFun F :=
     let hfin : (F : Set P).Finite := (F : Set P).toFinite
     ⟨{ carrier := hfin.toFinset
@@ -897,17 +902,17 @@ noncomputable def maxBotPathEquivFlag [BoundedOrder P] [Finite P] :
      isMax_of_endpoint_eq_top <| endpoint_eq_iff.mpr <|
        ⟨hfin.mem_toFinset.mpr F.top_mem, fun ⦃_⦄ _ ↦ le_top⟩⟩
   left_inv γ := Subtype.ext <| ext fun x ↦ by
-    change x ∈ ((Flag.ofIsMaxChain (γ.1 : Set P) _ : Set P).toFinite).toFinset ↔ x ∈ γ.1
+    change x ∈ ((Flag.ofIsMaxChain (γ.val : Set P) _ : Set P).toFinite).toFinset ↔ x ∈ γ.val
     rw [Set.Finite.mem_toFinset]; rfl
   right_inv F := Flag.ext <| Set.Finite.coe_toFinset (F : Set P).toFinite
 
 @[simp]
 theorem coe_maxBotPathEquivFlag [BoundedOrder P] [Finite P] (γ : {γ : BotPath P // IsMax γ}) :
-    (maxBotPathEquivFlag γ : Set P) = (γ.1 : Set P) := by rw [maxBotPathEquivFlag]; rfl
+    (maxBotPathEquivFlag γ : Set P) = (γ.val : Set P) := by rw [maxBotPathEquivFlag]; rfl
 
 @[simp]
 theorem coe_maxBotPathEquivFlag_symm [BoundedOrder P] [Finite P] (F : Flag P) :
-    (((maxBotPathEquivFlag.symm F).1 : BotPath P) : Set P) = (F : Set P) := by
+    (((maxBotPathEquivFlag.symm F).val : BotPath P) : Set P) = (F : Set P) := by
   rw [maxBotPathEquivFlag]; exact Set.Finite.coe_toFinset _
 
 end LocallyFiniteAndChains
@@ -1085,7 +1090,7 @@ private noncomputable def liftAux (f : P →o Q) {x₀ : P} {y₀ : Q}
         have hcard := congrArg (fun η ↦ η.carrier.card) hex.choose_spec.choose_spec
         rw [card_carrier_extend] at hcard; omega
       let prev := rec hex.choose hlt
-      ⟨prev.1.append (step hex.choose.endpoint γ.endpoint) prev.2,
+      ⟨prev.val.append (step hex.choose.endpoint γ.endpoint) prev.property,
         by rw [endpoint_append, hstep _ _ hex.choose_spec.choose]⟩
 
 private lemma liftAux_extend (f : P →o Q) {x₀ : P} {y₀ : Q}
@@ -1093,9 +1098,9 @@ private lemma liftAux_extend (f : P →o Q) {x₀ : P} {y₀ : Q}
     (step : (a : P) → P → BasedPath (f a))
     (hstep : ∀ a b : P, a ⋖ b → (step a b).endpoint = f b)
     (γ : BasedPath x₀) (y : P) (h : γ.endpoint ⋖ y) :
-    (liftAux f δ₀ hδ₀ step hstep (γ.extend y h)).1 =
-      (liftAux f δ₀ hδ₀ step hstep γ).1.append (step γ.endpoint y)
-        (liftAux f δ₀ hδ₀ step hstep γ).2 := by
+    (liftAux f δ₀ hδ₀ step hstep (γ.extend y h)).val =
+      (liftAux f δ₀ hδ₀ step hstep γ).val.append (step γ.endpoint y)
+        (liftAux f δ₀ hδ₀ step hstep γ).property := by
   classical
   have hne : γ.extend y h ≠ ⊥ := γ.extend_ne_bot y h
   conv_lhs => rw [liftAux, WellFounded.fix_eq]
@@ -1103,9 +1108,9 @@ private lemma liftAux_extend (f : P →o Q) {x₀ : P} {y₀ : Q}
   set hex := exists_extend_of_ne_bot hne
   obtain ⟨hγ₀, _⟩ := extend_inj hex.choose_spec.choose_spec.symm
   have hend : (γ.extend y h).endpoint = y := γ.endpoint_extend y h
-  change ((liftAux f δ₀ hδ₀ step hstep hex.choose).1.append
+  change ((liftAux f δ₀ hδ₀ step hstep hex.choose).val.append
       (step hex.choose.endpoint (γ.extend y h).endpoint)
-      (liftAux f δ₀ hδ₀ step hstep hex.choose).2) = _
+      (liftAux f δ₀ hδ₀ step hstep hex.choose).property) = _
   ext q
   rw [mem_append, mem_append, hγ₀, hend]
 
@@ -1125,8 +1130,8 @@ theorem exists_monotone_lift [LocallyFiniteOrder Q] (f : P →o Q) {x₀ : P} {y
     dsimp only [step]
     simp only [hle, ↓reduceDIte]
     exact (endpoint_surjective_of_locallyFinite hle).choose_spec
-  refine ⟨⟨fun γ ↦ (liftAux f δ₀ hδ₀ step hstep γ).1, ?_⟩,
-    fun γ ↦ (liftAux f δ₀ hδ₀ step hstep γ).2⟩
+  refine ⟨⟨fun γ ↦ (liftAux f δ₀ hδ₀ step hstep γ).val, ?_⟩,
+    fun γ ↦ (liftAux f δ₀ hδ₀ step hstep γ).property⟩
   intro γ₁ γ₂ hle
   induction γ₂ using BasedPath.induction with
   | bot => rw [le_bot_iff.mp hle]

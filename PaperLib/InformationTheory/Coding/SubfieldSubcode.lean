@@ -1,10 +1,13 @@
 module
 
 public import PaperLib.InformationTheory.Coding.ReedSolomon
-public import Mathlib.FieldTheory.Finite.Basic
 
+import Mathlib.Algebra.Algebra.Operations
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.LinearAlgebra.Matrix.Rank
+import PaperLib.InformationTheory.Coding.SchurProduct
+import PaperLib.InformationTheory.Coding.StarProduct
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.InformationTheory.Coding.GeneratorParityCheck
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -12,10 +15,11 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 /-!
 # Subfield Subcodes, Scalar Extensions, Frobenius Images, and Galois Descent
 
-This module formalizes Schur (component-wise) products and squares of linear codes, subfield
-subcodes, scalar extensions, Frobenius images over finite field extensions, Randriambololona's
-commutation theorems between scalar extension and coding-theoretic operations, and Galois descent
-for Frobenius-invariant linear codes.
+This module formalizes Schur (component-wise) products and squares of linear codes (factored onto
+Pointwise submodule multiplication `C * D` and `C ^ 2`), subfield subcodes, scalar extensions,
+Frobenius images over finite field extensions, Randriambololona's commutation theorems between
+scalar extension and coding-theoretic operations, and Galois descent for Frobenius-invariant
+linear codes.
 
 ## Main declarations
 
@@ -35,6 +39,11 @@ for Frobenius-invariant linear codes.
 * `TauCeti.LinearCode.extendScalars_subfieldSubcode_eq_of_frobeniusImage_eq`: Galois descent
   identifying Frobenius-invariant codes over finite field extensions with scalar extensions of
   their subfield subcodes.
+
+## References
+
+* Rocco Mora, *On the matrix code of quadratic relationships for a Goppa code*, arXiv:2310.20497
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,7 +51,7 @@ public section
 noncomputable section
 
 open Polynomial
-open scoped Matrix
+open scoped Matrix Pointwise
 
 namespace TauCeti.LinearCode
 
@@ -55,87 +64,69 @@ section SchurProduct
 variable {F ι : Type*} [Field F]
 
 /-- The **component-wise (Schur) product** `schurMul C D` of two linear codes `C, D ≤ ι → F`,
-defined as the `F`-linear span of all coordinatewise products `c * d` with `c ∈ C` and `d ∈ D`. -/
-def schurMul (C D : LinearCode F ι) : LinearCode F ι :=
-  Submodule.span F {x : ι → F | ∃ c ∈ C, ∃ d ∈ D, x = c * d}
+defined as the Pointwise submodule product `C * D`. -/
+def schurMul (C D : LinearCode F ι) : LinearCode F ι := C * D
 
-/-- Defining equation for `schurMul`. -/
+/-- Identification of `TauCeti.LinearCode.schurMul` with `C * D`. -/
+theorem schurMul_eq_mul (C D : LinearCode F ι) : schurMul C D = C * D := by
+  rw [schurMul]
+
+/-- Span characterization of `schurMul`. -/
 theorem schurMul_def (C D : LinearCode F ι) :
-    schurMul C D = Submodule.span F {x : ι → F | ∃ c ∈ C, ∃ d ∈ D, x = c * d} := (rfl)
+    schurMul C D = Submodule.span F {x : ι → F | ∃ c ∈ C, ∃ d ∈ D, x = c * d} :=
+  Submodule.mul_eq_span_pointwise C D
 
 /-- Every coordinatewise product `c * d` of codewords `c ∈ C` and `d ∈ D` belongs to
 `schurMul C D`. -/
 theorem mul_mem_schurMul {C D : LinearCode F ι} {c d : ι → F} (hc : c ∈ C) (hd : d ∈ D) :
     c * d ∈ schurMul C D :=
-  Submodule.subset_span ⟨c, hc, d, hd, rfl⟩
+  Submodule.mul_mem_mul hc hd
 
 /-- The Schur product of linear codes is commutative. -/
-theorem schurMul_comm (C D : LinearCode F ι) : schurMul C D = schurMul D C := by
-  simp only [schurMul_def]
-  congr 1
-  ext x
-  constructor <;> rintro ⟨a, ha, b, hb, rfl⟩ <;> exact ⟨b, hb, a, ha, mul_comm a b⟩
+theorem schurMul_comm (C D : LinearCode F ι) : schurMul C D = schurMul D C :=
+  mul_comm C D
 
 /-- The Schur product is monotone in both code arguments. -/
 theorem schurMul_mono {C C' D D' : LinearCode F ι} (hC : C ≤ C') (hD : D ≤ D') :
-    schurMul C D ≤ schurMul C' D' := by
-  refine Submodule.span_mono ?_
-  rintro _ ⟨c, hc, d, hd, rfl⟩
-  exact ⟨c, hC hc, d, hD hd, rfl⟩
+    schurMul C D ≤ schurMul C' D' :=
+  mul_le_mul' hC hD
 
 /-- Left distributivity of the Schur product over code sums. -/
 theorem schurMul_sup_left (C₁ C₂ D : LinearCode F ι) :
-    schurMul (C₁ ⊔ C₂) D = schurMul C₁ D ⊔ schurMul C₂ D := by
-  refine le_antisymm ?_ (sup_le (schurMul_mono le_sup_left le_rfl)
-    (schurMul_mono le_sup_right le_rfl))
-  rw [schurMul_def, Submodule.span_le]
-  rintro _ ⟨c, hc, d, hd, rfl⟩
-  rcases Submodule.mem_sup.1 hc with ⟨c₁, hc₁, c₂, hc₂, rfl⟩
-  rw [add_mul]
-  exact Submodule.add_mem _ (Submodule.mem_sup_left (mul_mem_schurMul hc₁ hd))
-    (Submodule.mem_sup_right (mul_mem_schurMul hc₂ hd))
+    schurMul (C₁ ⊔ C₂) D = schurMul C₁ D ⊔ schurMul C₂ D :=
+  Submodule.sup_mul C₁ C₂ D
 
 /-- Right distributivity of the Schur product over code sums. -/
 theorem schurMul_sup_right (C D₁ D₂ : LinearCode F ι) :
-    schurMul C (D₁ ⊔ D₂) = schurMul C D₁ ⊔ schurMul C D₂ := by
-  rw [schurMul_comm, schurMul_sup_left, schurMul_comm D₁ C, schurMul_comm D₂ C]
+    schurMul C (D₁ ⊔ D₂) = schurMul C D₁ ⊔ schurMul C D₂ :=
+  Submodule.mul_sup C D₁ D₂
 
 /-- The Schur product of two spanned submodules is the span of pairwise products of generators. -/
 theorem schurMul_span (s t : Set (ι → F)) :
     schurMul (Submodule.span F s) (Submodule.span F t) =
       Submodule.span F {x : ι → F | ∃ a ∈ s, ∃ b ∈ t, x = a * b} := by
-  refine le_antisymm ?_ (Submodule.span_mono ?_)
-  · rw [schurMul_def, Submodule.span_le]
-    rintro _ ⟨c, hc, d, hd, rfl⟩
-    induction hc using Submodule.span_induction with
-    | mem a ha =>
-      induction hd using Submodule.span_induction with
-      | mem b hb => exact Submodule.subset_span ⟨a, ha, b, hb, rfl⟩
-      | zero => simp
-      | add x y _ _ hx hy => rw [mul_add]; exact Submodule.add_mem _ hx hy
-      | smul r x _ hx => rw [mul_smul_comm]; exact Submodule.smul_mem _ r hx
-    | zero => simp
-    | add x y _ _ hx hy => rw [add_mul]; exact Submodule.add_mem _ hx hy
-    | smul r x _ hx => rw [smul_mul_assoc]; exact Submodule.smul_mem _ r hx
-  · rintro _ ⟨a, ha, b, hb, rfl⟩
-    exact ⟨a, Submodule.subset_span ha, b, Submodule.subset_span hb, rfl⟩
+  rw [schurMul_eq_mul, Submodule.span_mul_span]
+  congr 1; ext x; simp [Set.mem_mul, eq_comm]
 
-/-- The **square code** `schurSquare C = schurMul C C` of a linear code `C`. -/
-def schurSquare (C : LinearCode F ι) : LinearCode F ι :=
-  schurMul C C
+/-- The **square code** `schurSquare C := C ^ 2` of a linear code `C`. -/
+def schurSquare (C : LinearCode F ι) : LinearCode F ι := C ^ 2
+
+/-- Identification of `TauCeti.LinearCode.schurSquare` with `C ^ 2`. -/
+theorem schurSquare_eq_pow (C : LinearCode F ι) : schurSquare C = C ^ 2 := by
+  rw [schurSquare]
 
 /-- Defining equation for `schurSquare`. -/
-theorem schurSquare_def (C : LinearCode F ι) : schurSquare C = schurMul C C := (rfl)
+theorem schurSquare_def (C : LinearCode F ι) : schurSquare C = schurMul C C := pow_two C
 
 /-- Every coordinatewise square `c * c` of a codeword `c ∈ C` belongs to `schurSquare C`. -/
 theorem mul_self_mem_schurSquare {C : LinearCode F ι} {c : ι → F} (hc : c ∈ C) :
-    c * c ∈ schurSquare C :=
-  mul_mem_schurMul hc hc
+    c * c ∈ schurSquare C := by
+  rw [schurSquare_def]; exact mul_mem_schurMul hc hc
 
 /-- The square code operation is monotone. -/
 theorem schurSquare_mono {C D : LinearCode F ι} (hCD : C ≤ D) :
-    schurSquare C ≤ schurSquare D :=
-  schurMul_mono hCD hCD
+    schurSquare C ≤ schurSquare D := by
+  rw [schurSquare_def, schurSquare_def]; exact schurMul_mono hCD hCD
 
 /-- If `v : Fin k → ι → F` spans `C`, then `schurSquare C` is spanned by the `k * (k + 1) / 2`
 pairwise products `v p.1 * v p.2` with `p.1 ≤ p.2`. -/
@@ -143,7 +134,7 @@ theorem schurSquare_eq_span_upperTri {C : LinearCode F ι} {k : ℕ} {v : Fin k 
     (hv : Submodule.span F (Set.range v) = C) :
     schurSquare C =
       Submodule.span F (Set.range fun p : {p : Fin k × Fin k // p.1 ≤ p.2} ↦
-        v p.1.1 * v p.1.2) := by
+        v p.val.1 * v p.val.2) := by
   rw [← hv, schurSquare_def, schurMul_span]
   refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_mono ?_)
   · rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
@@ -158,64 +149,9 @@ theorem finrank_schurSquare_le [Finite ι] (C : LinearCode F ι) :
     Module.finrank F (schurSquare C) ≤ Nat.choose (Module.finrank F C + 1) 2 := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
-  let k := Module.finrank F C
-  let b := Module.finBasis F C
-  let v : Fin k → ι → F := fun i ↦ (b i : ι → F)
-  have hv : Submodule.span F (Set.range v) = C := by
-    have hrange : Set.range v = (C.subtype : C → ι → F) '' Set.range b := by
-      rw [← Set.range_comp]
-      rfl
-    rw [hrange, Submodule.span_image C.subtype, b.span_eq, Submodule.map_top,
-      Submodule.range_subtype]
-  rw [schurSquare_eq_span_upperTri hv]
-  have hle := finrank_span_le_card (R := F)
-    (Set.range fun p : {p : Fin k × Fin k // p.1 ≤ p.2} ↦ v p.1.1 * v p.1.2)
-  refine hle.trans ?_
-  have hcard : Fintype.card {p : Fin k × Fin k // p.1 ≤ p.2} = Nat.choose (k + 1) 2 := by
-    have hbij : Fintype.card {p : Fin k × Fin k // p.1 ≤ p.2} =
-        Finset.card (Finset.univ.filter fun p : Fin k × Fin k ↦ p.1 ≤ p.2) := by
-      rw [Fintype.card_subtype]
-    rw [hbij]
-    clear hbij
-    induction k with
-    | zero => simp
-    | succ n ih =>
-      rw [Nat.choose_succ_succ, add_comm (Nat.choose (n + 1) 1) (Nat.choose (n + 1) 2),
-        ← ih, Nat.choose_one_right]
-      let e : {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2} ≃
-          {p : Fin n × Fin n // p.1 ≤ p.2} ⊕ Fin (n + 1) :=
-        { toFun := fun ⟨⟨i, j⟩, hij⟩ ↦
-            if hj : (j : ℕ) < n then
-              Sum.inl ⟨⟨⟨i, lt_of_le_of_lt hij hj⟩, ⟨j, hj⟩⟩, hij⟩
-            else
-              Sum.inr i
-          invFun := Sum.elim
-            (fun ⟨⟨i, j⟩, hij⟩ ↦ ⟨⟨i.castSucc, j.castSucc⟩, hij⟩)
-            (fun i ↦ ⟨⟨i, Fin.last n⟩, Fin.le_last i⟩)
-          left_inv := by
-            rintro ⟨⟨i, j⟩, hij⟩
-            by_cases hj : (j : ℕ) < n
-            · simp [hj]
-            · have hjlast : j = Fin.last n := by
-                ext
-                simp only [Fin.val_last]
-                have hjlt : (j : ℕ) < n + 1 := j.isLt
-                omega
-              subst hjlast
-              simp
-          right_inv := by
-            rintro (⟨⟨i, j⟩, hij⟩ | i)
-            · simp [j.isLt]
-            · simp }
-      have h1 : Finset.card (Finset.univ.filter fun p : Fin (n + 1) × Fin (n + 1) ↦ p.1 ≤ p.2) =
-          Fintype.card {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2} :=
-        (Fintype.card_subtype _).symm
-      have h2 : Finset.card (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 ≤ p.2) =
-          Fintype.card {p : Fin n × Fin n // p.1 ≤ p.2} :=
-        (Fintype.card_subtype _).symm
-      rw [h1, h2, Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
-  rw [Set.toFinset_card]
-  exact (Fintype.card_range_le _).trans (by rw [hcard])
+  refine (finrank_sq_le C).trans ?_
+  rw [min_le_iff]; right
+  rw [Nat.choose_two_right, Nat.add_sub_cancel, mul_comm]
 
 end SchurProduct
 
@@ -400,7 +336,7 @@ theorem extendScalars_le_iff [Finite ι] {C C' : LinearCode F ι} :
     have hcc' := Submodule.euclideanDual_antitone hsub hcc
     rw [Submodule.euclideanDual_euclideanDual] at hcc'
     exact hc' hcc'
-  rw [IsConcreteLE.not_le_iff_exists] at hdual_not
+  rw [not_le_iff_exists_mem_notMem] at hdual_not
   obtain ⟨y, hyC', hyc⟩ := hdual_not
   rw [Submodule.mem_euclideanDual_span] at hyc
   push Not at hyc
@@ -477,8 +413,8 @@ theorem extendScalars_schurMul (C C' : LinearCode F ι) :
 /-- Scalar extension commutes with squaring codes:
 `extendScalars E (schurSquare C) = schurSquare (extendScalars E C)`. -/
 theorem extendScalars_schurSquare (C : LinearCode F ι) :
-    extendScalars E (schurSquare C) = schurSquare (extendScalars E C) :=
-  extendScalars_schurMul E C C
+    extendScalars E (schurSquare C) = schurSquare (extendScalars E C) := by
+  rw [schurSquare_def, schurSquare_def]; exact extendScalars_schurMul E C C
 
 end SubfieldAndExtension
 
@@ -765,7 +701,7 @@ theorem extendScalars_subfieldSubcode_eq_of_frobeniusImage_eq
       intro a u hu
       rw [mem_subfieldSubcode_iff]
       have hsum_eq : embedCodeword F E ι (fun i ↦ Algebra.trace F E (a * u i)) =
-          ∑ j : Fin m, frobeniusWordMap (Fintype.card F ^ j.1) E ι (a • u) := by
+          ∑ j : Fin m, frobeniusWordMap (Fintype.card F ^ j.val) E ι (a • u) := by
         ext i
         simp only [embedCodeword_apply, Finset.sum_apply, frobeniusWordMap_apply, Pi.smul_apply,
           smul_eq_mul]
@@ -773,7 +709,7 @@ theorem extendScalars_subfieldSubcode_eq_of_frobeniusImage_eq
           Nat.card_eq_fintype_card]
       rw [hsum_eq]
       refine Submodule.sum_mem U fun j _ ↦ ?_
-      rw [← hU_iter j.1, mem_frobeniusImage_iff]
+      rw [← hU_iter j.val, mem_frobeniusImage_iff]
       exact ⟨a • u, U.smul_mem a hu, rfl⟩
     let b : Module.Basis (Fin m) F E := Module.finBasis F E
     let Φ : E →ₗ[F] (Fin m → F) :=

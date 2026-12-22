@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Optimization.Convex.McCormickEnvelope
 public import PaperLib.Optimization.IntegerProgramming.MultilinearGrid
 public import Mathlib.Data.EReal.Basic
 
@@ -29,7 +30,9 @@ relaxations of multilinear tensor-product weights over rectangular breakpoint gr
 2. **Convex hull characterization and bivariate McCormick equivalence**: `multilinearVertexPair`,
    `marginalFace`, `marginalCellFace`, proving `convexHull ℝ (Set.range multilinearVertexPair) =
    marginalFace` and its cell-restricted refinement `convexHull ℝ ... = marginalCellFace` for every
-   binary selector `ζ`, together with `IsMcCormickOn` and the exact equivalence
+   binary selector `ζ`, together with `IsMcCormickOn` (factored onto `Optimization.mccormickUnder`
+   and `Optimization.mccormickOver` from `PaperLib.Optimization.Convex.McCormickEnvelope`),
+   `isMcCormickProduct_iff_isMcCormickOn`, and the exact equivalence
    `isMcCormickOn_iff_exists_marginal` on arbitrary `2 × 2` grid cells `[a₀, b₀] × [a₁, b₁]`.
 3. **Extended-real infimal value API (`erealInf`)**: universe-polymorphic extended-real infima on
    `EReal` (`⊤` = empty/infeasible, `⊥` = unbounded below, finite coercion at global minimizers,
@@ -48,12 +51,18 @@ relaxations of multilinear tensor-product weights over rectangular breakpoint gr
 - **Convex hull & McCormick envelopes**: `multilinearVertexPair`, `marginalFace`,
   `marginalCellFace`, `convexHull_multilinearVertexPair_eq_marginalFace`,
   `convexHull_multilinearCellVertexPair_eq_marginalCellFace`, `IsMcCormickOn`,
-  `isMcCormickOn_def`, `isMcCormickOn_iff`, `IsMcCormickOn.of_mul`,
-  `isMcCormickOn_iff_exists_marginal`.
+  `isMcCormickOn_def`, `isMcCormickOn_iff`, `isMcCormickProduct_iff_isMcCormickOn`,
+  `IsMcCormickOn.of_mul`, `isMcCormickOn_iff_exists_marginal`.
 - **Extended-real infima**: `erealInf`, `erealInf_def`, `erealInf_empty`, `erealInf_eq_top_iff`,
   `erealInf_eq_bot_iff`, `erealInf_le`, `le_erealInf`, `erealInf_eq_coe_of_isMinOn`,
   `erealInf_le_erealInf_of_subset`, `erealInf_le_erealInf_of_map`, `erealInf_eq_coe_sInf`,
   `exists_nontrivial_marginalConstraints_not_isProdFactorization`.
+
+## References
+
+* Bruno Machado Pacheco, Pedro Marcolin Antunes, Eduardo Camponogara, Laio Oriel Seman, Vinícius
+  Ramos Rosa, et al., *A relax-fix-and-exclude algorithm for an MINLP problem with multilinear
+  interpolations*, arXiv:2502.21249 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +446,7 @@ theorem convexHull_multilinearCellVertexPair_eq_marginalCellFace {n : ℕ} (dims
     · subst hij
       rw [Pi.single_eq_same, hι j]
     · rw [Pi.single_eq_of_ne hij]
-      exact (hζ j i).nonneg
+      exact (hζ j i).elim (fun h ↦ le_of_eq h.symm) (fun h ↦ h ▸ zero_le_one)
   · rintro ⟨ξ, lam⟩ hcell
     rw [mem_marginalCellFace_iff, mem_marginalFace_iff] at hcell
     rcases hcell with ⟨hmem, hle⟩
@@ -463,7 +472,7 @@ theorem convexHull_multilinearCellVertexPair_eq_marginalCellFace {n : ℕ} (dims
         exact Finset.single_le_sum (fun r _ ↦ hmem.1 r)
           (Finset.mem_filter.mpr ⟨Finset.mem_univ k, rfl⟩)
       have hpos_zeta : 0 < ζ j (k j) := lt_of_lt_of_le hpos (le_trans hle_xi (hle j (k j)))
-      exact (hζ j (k j)).eq_one_of_ne_zero hpos_zeta.ne'
+      exact (hζ j (k j)).resolve_left hpos_zeta.ne'
     have hcm : supp.centerMass lam (multilinearVertexPair (dims := dims)) ∈
         convexHull ℝ {p | ∃ ι : MultiIdx dims, (∀ j : Fin n, ζ j (ι j) = 1) ∧
           p = multilinearVertexPair ι} :=
@@ -475,12 +484,25 @@ theorem convexHull_multilinearCellVertexPair_eq_marginalCellFace {n : ℕ} (dims
         exact hnot) hsum hmem.2.2
     rwa [hEq] at hcm
 
-/-- McCormick relaxation envelope for `w = u * v` on the rectangle `[lo₁, hi₁] × [lo₂, hi₂]`. -/
+/-- McCormick relaxation envelope for `w = u * v` on the rectangle `[lo₁, hi₁] × [lo₂, hi₂]`,
+factored onto `Optimization.mccormickUnder` and `Optimization.mccormickOver`. -/
 def IsMcCormickOn (lo₁ hi₁ lo₂ hi₂ u v w : ℝ) : Prop :=
-  (lo₁ * v + u * lo₂ - lo₁ * lo₂ ≤ w) ∧
-  (hi₁ * v + u * hi₂ - hi₁ * hi₂ ≤ w) ∧
-  (w ≤ hi₁ * v + u * lo₂ - hi₁ * lo₂) ∧
-  (w ≤ lo₁ * v + u * hi₂ - lo₁ * hi₂)
+  Optimization.mccormickUnder lo₁ hi₁ lo₂ hi₂ u v ≤ w ∧
+    w ≤ Optimization.mccormickOver lo₁ hi₁ lo₂ hi₂ u v
+
+@[simp, grind =]
+lemma isMcCormickOn_iff {lo₁ hi₁ lo₂ hi₂ u v w : ℝ} :
+    IsMcCormickOn lo₁ hi₁ lo₂ hi₂ u v w ↔
+      (lo₁ * v + u * lo₂ - lo₁ * lo₂ ≤ w) ∧
+      (hi₁ * v + u * hi₂ - hi₁ * hi₂ ≤ w) ∧
+      (w ≤ hi₁ * v + u * lo₂ - hi₁ * lo₂) ∧
+      (w ≤ lo₁ * v + u * hi₂ - lo₁ * hi₂) := by
+  rw [IsMcCormickOn, Optimization.mccormickUnder_le_iff, Optimization.le_mccormickOver_iff]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  · rintro ⟨h1, h2, h3, h4⟩
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
 
 /-- Definitional equality for `IsMcCormickOn`. -/
 lemma isMcCormickOn_def (lo₁ hi₁ lo₂ hi₂ u v w : ℝ) :
@@ -489,27 +511,20 @@ lemma isMcCormickOn_def (lo₁ hi₁ lo₂ hi₂ u v w : ℝ) :
        (hi₁ * v + u * hi₂ - hi₁ * hi₂ ≤ w) ∧
        (w ≤ hi₁ * v + u * lo₂ - hi₁ * lo₂) ∧
        (w ≤ lo₁ * v + u * hi₂ - lo₁ * hi₂)) :=
-  by rfl
+  propext isMcCormickOn_iff
 
-@[simp, grind =]
-lemma isMcCormickOn_iff {lo₁ hi₁ lo₂ hi₂ u v w : ℝ} :
-    IsMcCormickOn lo₁ hi₁ lo₂ hi₂ u v w ↔
-      (lo₁ * v + u * lo₂ - lo₁ * lo₂ ≤ w) ∧
-      (hi₁ * v + u * hi₂ - hi₁ * hi₂ ≤ w) ∧
-      (w ≤ hi₁ * v + u * lo₂ - hi₁ * lo₂) ∧
-      (w ≤ lo₁ * v + u * hi₂ - lo₁ * hi₂) :=
-  by rfl
+/-- Bridge equivalence between `Optimization.IsMcCormickProduct` and `IsMcCormickOn`. -/
+theorem isMcCormickProduct_iff_isMcCormickOn {lo₁ hi₁ lo₂ hi₂ u v w : ℝ} :
+    Optimization.IsMcCormickProduct lo₁ hi₁ lo₂ hi₂ u v w ↔
+      lo₁ ≤ u ∧ u ≤ hi₁ ∧ lo₂ ≤ v ∧ v ≤ hi₂ ∧ IsMcCormickOn lo₁ hi₁ lo₂ hi₂ u v w :=
+  Optimization.isMcCormickProduct_iff
 
 /-- Every exact product `w = u * v` on `[lo₁, hi₁] × [lo₂, hi₂]` satisfies `IsMcCormickOn`. -/
 theorem IsMcCormickOn.of_mul {lo₁ hi₁ lo₂ hi₂ u v : ℝ}
     (hu : u ∈ Set.Icc lo₁ hi₁) (hv : v ∈ Set.Icc lo₂ hi₂) :
-    IsMcCormickOn lo₁ hi₁ lo₂ hi₂ u v (u * v) := by
-  rw [isMcCormickOn_iff]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · nlinarith [hu.1, hv.1]
-  · nlinarith [hu.2, hv.2]
-  · nlinarith [hu.2, hv.1]
-  · nlinarith [hu.1, hv.2]
+    IsMcCormickOn lo₁ hi₁ lo₂ hi₂ u v (u * v) :=
+  ⟨Optimization.mccormickUnder_le_mul hu.1 hu.2 hv.1 hv.2,
+    Optimization.mul_le_mccormickOver hu.1 hu.2 hv.1 hv.2⟩
 
 private lemma sum_multiIdx_fin2_eq (g : MultiIdx (fun _ : Fin 2 ↦ 1) → ℝ) :
     ∑ k : MultiIdx (fun _ : Fin 2 ↦ 1), g k =
@@ -666,8 +681,10 @@ theorem isMcCormickOn_iff_exists_marginal (G : RectGrid 2 (fun _ ↦ 1))
     rw [isMcCormickOn_iff]
     have hw₀ : ξ 0 = (G.axis 0).gridWeights (x 0) := (gridWeights_eq_of_isGridWeights (hξ 0)).symm
     have hw₁ : ξ 1 = (G.axis 1).gridWeights (x 1) := (gridWeights_eq_of_isGridWeights (hξ 1)).symm
-    have hseg₀ := gridWeights_segment (G.axis 0) 0 (by simpa [a₀, b₀] using hx.1)
-    have hseg₁ := gridWeights_segment (G.axis 1) 0 (by simpa [a₁, b₁] using hx.2)
+    have hseg₀ :=
+      PaperLib.Optimization.gridWeights_segment (G.axis 0) 0 (by simpa [a₀, b₀] using hx.1)
+    have hseg₁ :=
+      PaperLib.Optimization.gridWeights_segment (G.axis 1) 0 (by simpa [a₁, b₁] using hx.2)
     let u : ℝ := (x 0 - a₀) / (b₀ - a₀)
     let v : ℝ := (x 1 - a₁) / (b₁ - a₁)
     have hb₀a₀ : b₀ - a₀ ≠ 0 := (sub_pos.mpr hlt₀).ne'

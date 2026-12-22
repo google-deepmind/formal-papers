@@ -39,6 +39,11 @@ boundaryless `C¹` Riemannian manifolds.
   curve-modulus and linewise absolute-continuity differentiation yielding an `L^p` weak directional
   derivative in chart coordinates bounded a.e. by the weak upper gradient times the directional
   speed.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,11 +103,11 @@ private lemma measurePreserving_chartEuclidEquiv_symm :
   have hpar : μ (Module.finBasis ℝ E).parallelepiped = 1 := by
     rw [Measure.map_apply hmeas (Module.finBasis ℝ E).parallelepiped.isCompact.measurableSet]
     have hpre : L.symm ⁻¹' ((Module.finBasis ℝ E).parallelepiped : Set E) =
-        _root_.parallelepiped
+        _root_.parallelepiped ℝ
           (EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ).toBasis := by
       rw [Module.Basis.coe_parallelepiped,
-        show L.symm ⁻¹' _root_.parallelepiped (Module.finBasis ℝ E) =
-          L.toLinearMap '' _root_.parallelepiped (Module.finBasis ℝ E) by
+        show L.symm ⁻¹' _root_.parallelepiped ℝ (Module.finBasis ℝ E) =
+          L.toLinearMap '' _root_.parallelepiped ℝ (Module.finBasis ℝ E) by
           ext z
           refine ⟨fun hz ↦ ⟨L.symm z, hz, L.apply_symm_apply z⟩, ?_⟩
           rintro ⟨x, hx, rfl⟩; simpa using hx,
@@ -587,7 +592,7 @@ theorem ae_chartEuclidParam_image_of_ae [IsManifold I 1 M]
         exact hz (hzz' ▸ hz'.2)
       simp [Set.indicator_of_notMem hnotS]
     rw [lintegral_congr_ae hae, lintegral_zero]
-  rw [ae_iff]
+  rw [MeasureTheory.ae_iff]
   refine measure_mono_null (fun x hx ↦ ?_) hS0
   simp only [mem_ofPred_eq, not_imp] at hx
   obtain ⟨z, hzΩ, rfl⟩ := hx.1
@@ -866,7 +871,7 @@ theorem chartBall_weakLineDeriv_of_isWeakUpperGradient {p : ℝ} (hp : 1 ≤ p) 
       rw [← hz₀_eq]; simp [sub_smul]; abel
     have horth : inner ℝ (((y - y₀ : (ℝ ∙ e)ᗮ) : F)) ((t - t₀) • e) = 0 := by
       rw [real_inner_comm]
-      exact (Submodule.mem_orthogonal _ _).1 (y - y₀).2 _
+      exact (Submodule.mem_orthogonal _ _).1 (y - y₀).property _
         (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e))
     rw [hsplit, norm_add_sq_real, horth, mul_zero, add_zero, norm_smul, Real.norm_eq_abs, he,
       mul_one, sq_abs]
@@ -1040,11 +1045,11 @@ theorem chartBall_weakLineDeriv_of_isWeakUpperGradient {p : ℝ} (hp : 1 ≤ p) 
         isOpen_ball h2r_cpt hball hu_lp.aestronglyMeasurable.ae_eq_mk))
   have hu_loc_lp : MemLp u_loc (ENNReal.ofReal p) (volume.restrict (Ω : Set F)) := by
     change MemLp u_loc (ENNReal.ofReal p) (volume.restrict (Metric.ball z₀ r))
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top (hu_loc_aesm.mono_measure (Measure.restrict_mono hr_sub le_rfl)),
       ENNReal.toReal_ofReal hp0.le]
     have hfin_u : ∫⁻ x, ‖u x‖ₑ ^ p ∂dV < ⊤ := by
-      have h2 := memLp_iff.1 hu_lp
+      have h2 := hu_lp.eLpNorm_lt_top
       rwa [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
         ENNReal.ofReal_ne_top hu_lp.aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le] at h2
     exact (lintegral_mono_set hr_sub).trans_lt
@@ -1066,12 +1071,12 @@ theorem chartBall_weakLineDeriv_of_isWeakUpperGradient {p : ℝ} (hp : 1 ≤ p) 
     rw [measure_toMeasurable]
     have hEq : ∀ᵐ z ∂(volume.restrict (Metric.ball z₀ (2 * r))), u_loc z = u_loc_m z :=
       hu_loc_aesm.ae_eq_mk
-    rw [ae_iff, Measure.restrict_apply' isOpen_ball.measurableSet] at hEq
+    rw [MeasureTheory.ae_iff, Measure.restrict_apply' isOpen_ball.measurableSet] at hEq
     convert hEq using 2; ext z; simp [and_comm]
   have hae_N_y : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, ∀ᵐ t : ℝ ∂volume, (y : F) + t • e ∉ N := by
     filter_upwards [(TauCeti.volume_eq_zero_iff_ae_volume_lineSection_eq_zero e he
       (measurableSet_toMeasurable _ _).nullMeasurableSet).1 hN_zero] with y hy
-    rw [ae_iff]; simpa only [not_not] using hy
+    rw [MeasureTheory.ae_iff]; simpa only [not_not] using hy
   have hae_y_full : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, y ∈ Q →
       AbsolutelyContinuousOnInterval (fun t ↦ u_loc ((y : F) + t • e)) a b ∧
         ∀ᵐ t ∂volume.restrict (Ioc a b),
@@ -1138,7 +1143,7 @@ theorem chartBall_weakLineDeriv_of_isWeakUpperGradient {p : ℝ} (hp : 1 ≤ p) 
           (isOpen_chartEuclidTarget (I := I) α) e).mono
           (hr_sub.trans h2r_t))).domRestrict.measurable
     · rw [show (Metric.ball z₀ r)ᶜ.domRestrict g_rhs = 0 by
-        ext z; simp [g_rhs, Set.domRestrict_apply, indicator_of_notMem z.2] ]
+        ext z; simp [g_rhs, Set.domRestrict_apply, indicator_of_notMem z.property] ]
       exact measurable_const
   have hmp_orth := TauCeti.measurePreserving_orthogonalLineEquiv e he
   have hbound_ae : ∀ᵐ z ∂(volume.restrict (Ω : Set F)),
@@ -1173,7 +1178,7 @@ theorem chartBall_weakLineDeriv_of_isWeakUpperGradient {p : ℝ} (hp : 1 ≤ p) 
     filter_upwards [hvol] with z hz hmem
     simpa only [g_rhs, indicator_of_mem hmem] using hz hmem
   have hw_lp : MemLp w_e (ENNReal.ofReal p) (volume.restrict (Ω : Set F)) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hw_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le]
     have hle1 : ∫⁻ z in (Ω : Set F), ‖w_e z‖ₑ ^ p ∂volume ≤
         ENNReal.ofReal C_v ^ p * ∫⁻ z in Metric.ball z₀ (2 * r), h_m (Φ z) ^ p ∂volume := by

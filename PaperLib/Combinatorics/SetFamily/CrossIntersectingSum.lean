@@ -35,6 +35,11 @@ estimates for `x ↦ Ring.choose x K - Ring.choose x a`.
   `Finset.card_add_card_le_choose_of_crossIntersecting_univ`,
   `Finset.card_add_card_le_choose_of_crossIntersecting_zero_right_univ`, and `[Nontrivial]` `Fin 5`
   witnesses `Finset.exists_crossIntersecting_witness_fin_five`.
+
+## References
+
+* Andrey Kupavskii, *Intersecting families with covering number $3$*, arXiv:2405.02621 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

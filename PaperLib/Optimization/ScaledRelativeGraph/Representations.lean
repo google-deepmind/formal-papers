@@ -22,6 +22,11 @@ infinity realizations, and the nonnegative-homogeneous representation criterion 
   `MonotoneOperator.isSRGFull_of_representsClass`, `MonotoneOperator.RepresentsClass.inter_max`,
   `MonotoneOperator.not_isSRGFull_monotoneClass_union_neg`,
   `MonotoneOperator.not_representsClass_min_monotoneClass_union_neg`
+
+## References
+
+* Ernest K. Ryu, Robert Hannah, Wotao Yin, *Scaled Relative Graphs: Nonexpansive operators via
+  2D Euclidean Geometry*, arXiv:1902.09788 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

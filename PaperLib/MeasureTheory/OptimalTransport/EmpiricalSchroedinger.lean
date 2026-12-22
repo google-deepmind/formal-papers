@@ -40,6 +40,9 @@ standard Lean axioms.
   Learning, now Publishers, 2019, `doi:10.1561/9781680835519`.
 - C. Villani, *Optimal Transport: Old and New*, Grundlehren der mathematischen Wissenschaften 338,
   Springer-Verlag, Berlin, 2009, `doi:10.1007/978-3-540-71050-9`.
+* Eustasio del Barrio, Alberto Gonzalez-Sanz, Jean-Michel Loubes, Jonathan Niles-Weed, *An
+  improved central limit theorem and fast convergence rates for entropic transportation costs*,
+  arXiv:2204.09105 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,26 +93,28 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
   choose sub hsub_mono hsub_P using h_step
   let seq : ℕ → {η : ℕ → ℕ // StrictMono η} :=
     Nat.rec ⟨id, strictMono_id⟩ fun R ih ↦
-      ⟨ih.1 ∘ sub R (φ₀ ∘ ih.1) (hφ₀.comp ih.2), ih.2.comp (hsub_mono R _ _)⟩
-  let ψ : ℕ → ℕ := fun n ↦ (seq (n + 1)).1 n
+      ⟨ih.val ∘ sub R (φ₀ ∘ ih.val) (hφ₀.comp ih.property),
+        ih.property.comp (hsub_mono R _ _)⟩
+  let ψ : ℕ → ℕ := fun n ↦ (seq (n + 1)).val n
   have hψ_mono : StrictMono ψ := strictMono_nat_of_lt_succ fun n ↦ by
-    change (seq (n + 1)).1 n < (seq (n + 1)).1
-      (sub (n + 1) (φ₀ ∘ (seq (n + 1)).1) (hφ₀.comp (seq (n + 1)).2) (n + 1))
-    exact (seq (n + 1)).2 (Nat.lt_of_lt_of_le (Nat.lt_succ_self n)
+    change (seq (n + 1)).val n < (seq (n + 1)).val
+      (sub (n + 1) (φ₀ ∘ (seq (n + 1)).val) (hφ₀.comp (seq (n + 1)).property) (n + 1))
+    exact (seq (n + 1)).property (Nat.lt_of_lt_of_le (Nat.lt_succ_self n)
       ((hsub_mono _ _ _).id_le (n + 1)))
-  have hlink : ∀ a d : ℕ, ∃ η : ℕ → ℕ, StrictMono η ∧ (seq (a + d)).1 = (seq a).1 ∘ η := by
+  have hlink : ∀ a d : ℕ, ∃ η : ℕ → ℕ, StrictMono η ∧ (seq (a + d)).val = (seq a).val ∘ η := by
     intro a d
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨η, hη, heq⟩ := ih
-      refine ⟨η ∘ sub (a + d) (φ₀ ∘ (seq (a + d)).1) (hφ₀.comp (seq (a + d)).2),
+      refine ⟨η ∘ sub (a + d) (φ₀ ∘ (seq (a + d)).val) (hφ₀.comp (seq (a + d)).property),
         hη.comp (hsub_mono _ _ _), ?_⟩
-      exact congr_arg (· ∘ sub (a + d) (φ₀ ∘ (seq (a + d)).1) (hφ₀.comp (seq (a + d)).2)) heq
+      exact congr_arg
+        (· ∘ sub (a + d) (φ₀ ∘ (seq (a + d)).val) (hφ₀.comp (seq (a + d)).property)) heq
   refine ⟨ψ, hψ_mono, fun R ↦ ?_⟩
   choose link _ hlink_eq using fun d : ℕ ↦ hlink (R + 1) d
   let θ : ℕ → ℕ := fun k ↦ if k ≤ R then k else link (k - R) k
-  have hθ_val : ∀ k ≥ R, (seq (R + 1)).1 (θ k) = ψ k := fun k hk ↦ by
+  have hθ_val : ∀ k ≥ R, (seq (R + 1)).val (θ k) = ψ k := fun k hk ↦ by
     by_cases hkR : k = R
     · subst hkR; simp [θ, ψ]
     · have hgt : R < k := lt_of_le_of_ne hk (Ne.symm hkR)
@@ -123,11 +128,12 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     · have hk' : k ≤ R := by omega
       simp [θ, hk, hk']
     · have hk_ge : R ≤ k := by omega
-      exact (seq (R + 1)).2.lt_iff_lt.1 (by
+      exact (seq (R + 1)).property.lt_iff_lt.1 (by
         rw [hθ_val k hk_ge, hθ_val (k + 1) (by omega)]
         exact hψ_mono (Nat.lt_succ_self k))
-  have hPR : P R (φ₀ ∘ (seq (R + 1)).1) := hsub_P R (φ₀ ∘ (seq R).1) (hφ₀.comp (seq R).2)
-  exact h_tail R (φ₁ := (φ₀ ∘ (seq (R + 1)).1) ∘ θ) (fun k hk ↦ congr_arg φ₀ (hθ_val k hk))
+  have hPR : P R (φ₀ ∘ (seq (R + 1)).val) :=
+    hsub_P R (φ₀ ∘ (seq R).val) (hφ₀.comp (seq R).property)
+  exact h_tail R (φ₁ := (φ₀ ∘ (seq (R + 1)).val) ∘ θ) (fun k hk ↦ congr_arg φ₀ (hθ_val k hk))
     (h_hered R hθ_mono hPR)
 
 private lemma arzela_ascoli_closedBall_subseq {d : ℕ} (R : ℝ)
@@ -139,26 +145,26 @@ private lemma arzela_ascoli_closedBall_subseq {d : ℕ} (R : ℝ)
     ∃ (ψ : ℕ → ℕ) (w : Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) R →ᵇ ℝ),
       StrictMono ψ ∧
       ∀ ε > 0, ∀ᶠ k in atTop, ∀ x : Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) R,
-        |u (φ (ψ k)) x.1 - w x| < ε := by
+        |u (φ (ψ k)) x.val - w x| < ε := by
   let E := EuclideanSpace ℝ (Fin d)
   let B := Metric.closedBall (0 : E) R
   have : CompactSpace B := isCompact_iff_compactSpace.1 (isCompact_closedBall (0 : E) R)
   let g : ℕ → (B →ᵇ ℝ) := fun j ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : B ↦ u j x.1, (hu_c j).continuous.comp continuous_subtype_val⟩
+    ⟨fun x : B ↦ u j x.val, (hu_c j).continuous.comp continuous_subtypeVal⟩
   have h_in_s : ∀ (f : B →ᵇ ℝ) (x : B), f ∈ range g → f x ∈ Icc (-B₀) B₀ := by
-    rintro _ x ⟨j, rfl⟩; exact abs_le.1 ((hub j x.1 x.2).1)
+    rintro _ x ⟨j, rfl⟩; exact abs_le.1 ((hub j x.val x.property).1)
   have h_equi : Equicontinuous ((↑) : range g → B → ℝ) := fun x ↦
     Metric.equicontinuousAt_iff.2 fun ε hε ↦ by
     refine ⟨ε / (B₁ + 1), by positivity, fun y hxy ⟨_, j, rfl⟩ ↦ ?_⟩
-    change dist (u j x.1) (u j y.1) < ε
+    change dist (u j x.val) (u j y.val) < ε
     rw [Real.dist_eq, ← Real.norm_eq_abs]
-    have hmv : ‖u j x.1 - u j y.1‖ ≤ B₁ * ‖x.1 - y.1‖ :=
+    have hmv : ‖u j x.val - u j y.val‖ ≤ B₁ * ‖x.val - y.val‖ :=
       (convex_closedBall (0 : E) R).norm_image_sub_le_of_norm_hasFDerivWithin_le
         (fun z _ ↦ ((hu_c j).differentiable one_ne_zero z).hasFDerivAt.hasFDerivWithinAt)
-        (fun z hz ↦ (hub j z hz).2) y.2 x.2
-    have hdist : ‖x.1 - y.1‖ < ε / (B₁ + 1) := by
+        (fun z hz ↦ (hub j z hz).2) y.property x.property
+    have hdist : ‖x.val - y.val‖ < ε / (B₁ + 1) := by
       simpa [Subtype.dist_eq, dist_eq_norm, norm_sub_rev] using hxy
-    calc ‖u j x.1 - u j y.1‖
+    calc ‖u j x.val - u j y.val‖
       _ ≤ B₁ * (ε / (B₁ + 1)) := hmv.trans (mul_le_mul_of_nonneg_left hdist.le hB₁)
       _ < (B₁ + 1) * (ε / (B₁ + 1)) :=
           mul_lt_mul_of_pos_right (lt_add_one B₁) (by positivity)
@@ -175,7 +181,7 @@ private lemma continuous_and_unif_of_closedBall_limits {d : ℕ}
     (w_ball : ∀ N : ℕ, Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) ((N + 1 : ℕ) : ℝ) →ᵇ ℝ)
     (hw_ball : ∀ N : ℕ, ∀ ε' > 0, ∀ᶠ k in atTop,
       ∀ x : Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) ((N + 1 : ℕ) : ℝ),
-        |w k x.1 - w_ball N x| < ε') :
+        |w k x.val - w_ball N x| < ε') :
     ∃ w_lim : EuclideanSpace ℝ (Fin d) → ℝ,
       Continuous w_lim ∧
       ∀ R' : ℝ, 0 < R' → ∀ ε' > 0, ∀ᶠ k in atTop,
@@ -188,15 +194,15 @@ private lemma continuous_and_unif_of_closedBall_limits {d : ℕ}
       linarith [Nat.le_ceil ‖x‖]
   let w_lim : E → ℝ := fun x ↦ w_ball (Nat.ceil ‖x‖) ⟨x, hmem_ceil x⟩
   have hw_agree : ∀ (N : ℕ) (x : Metric.closedBall (0 : E) ((N + 1 : ℕ) : ℝ)),
-      w_ball N x = w_lim x.1 := fun N x ↦ by
-    have ht1 : Tendsto (fun k ↦ w k x.1) atTop (𝓝 (w_ball N x)) :=
+      w_ball N x = w_lim x.val := fun N x ↦ by
+    have ht1 : Tendsto (fun k ↦ w k x.val) atTop (𝓝 (w_ball N x)) :=
       Metric.tendsto_atTop.2 fun ε' hε' ↦
         let ⟨K₀, hK₀⟩ := eventually_atTop.1 (hw_ball N ε' hε')
         ⟨K₀, fun k hk ↦ by rw [Real.dist_eq]; exact hK₀ k hk x⟩
-    have ht2 : Tendsto (fun k ↦ w k x.1) atTop (𝓝 (w_lim x.1)) :=
+    have ht2 : Tendsto (fun k ↦ w k x.val) atTop (𝓝 (w_lim x.val)) :=
       Metric.tendsto_atTop.2 fun ε' hε' ↦
-        let ⟨K₀, hK₀⟩ := eventually_atTop.1 (hw_ball (Nat.ceil ‖x.1‖) ε' hε')
-        ⟨K₀, fun k hk ↦ by rw [Real.dist_eq]; exact hK₀ k hk ⟨x.1, hmem_ceil x.1⟩⟩
+        let ⟨K₀, hK₀⟩ := eventually_atTop.1 (hw_ball (Nat.ceil ‖x.val‖) ε' hε')
+        ⟨K₀, fun k hk ↦ by rw [Real.dist_eq]; exact hK₀ k hk ⟨x.val, hmem_ceil x.val⟩⟩
     exact tendsto_nhds_unique ht1 ht2
   refine ⟨w_lim, continuous_iff_continuousAt.2 fun x₀ ↦ ?_, fun R' _ ε' hε' ↦ ?_⟩
   · let N := Nat.ceil ‖x₀‖
@@ -780,10 +786,10 @@ theorem tendsto_isNormalizedSchroedingerPair_of_weak_subgaussian {d : ℕ} [NeZe
     let P_diag (N : ℕ) (η : ℕ → ℕ) : Prop :=
       (∃ wu : Metric.closedBall (0 : E) ((N + 1 : ℕ) : ℝ) →ᵇ ℝ,
         ∀ ε' > 0, ∀ᶠ k in atTop, ∀ x : Metric.closedBall (0 : E) ((N + 1 : ℕ) : ℝ),
-          |u (η k) x.1 - wu x| < ε') ∧
+          |u (η k) x.val - wu x| < ε') ∧
       (∃ wv : Metric.closedBall (0 : E) ((N + 1 : ℕ) : ℝ) →ᵇ ℝ,
         ∀ ε' > 0, ∀ᶠ k in atTop, ∀ x : Metric.closedBall (0 : E) ((N + 1 : ℕ) : ℝ),
-          |v (η k) x.1 - wv x| < ε')
+          |v (η k) x.val - wv x| < ε')
     obtain ⟨ψ, hψ, hP_all⟩ := exists_diagonal_subseq (P := P_diag)
       (fun N {_ ψ'} hψ' ⟨⟨wu, hwu⟩, ⟨wv, hwv⟩⟩ ↦
         ⟨⟨wu, fun ε' hε' ↦ hψ'.tendsto_atTop.eventually (hwu ε' hε')⟩,

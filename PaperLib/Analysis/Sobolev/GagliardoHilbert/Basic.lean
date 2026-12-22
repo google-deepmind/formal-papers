@@ -37,6 +37,12 @@ space structure (`NormedAddCommGroup`, `InnerProductSpace ℝ`, `CompleteSpace`)
   `MeasureTheory.GagliardoH.instNormedAddCommGroup`,
   `MeasureTheory.GagliardoH.instInnerProductSpace`, `MeasureTheory.GagliardoH.instCompleteSpace`:
   linear isometric difference-graph embedding and real Hilbert space structure on `H^s(Ω)`.
+
+## References
+
+* Hafida Abbas, Abdelhalim Azzouz, Gauhar Rahman, Khidir Shaib Mohamed, *A fractional
+  variational problem on a continuous-discrete time scale: coercivity and weak solvability*,
+  arXiv:2603.14178 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,36 +129,39 @@ instance instInhabited {s : ℝ} {Ω : Set E} : Inhabited (GagliardoH s Ω) := �
 instance instAdd {s : ℝ} {Ω : Set E} : Add (GagliardoH s Ω) :=
   ⟨fun u v ↦ ⟨u.toLp + v.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mp
     ((gagliardoHSubmodule s Ω).add_mem
-      ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.2)
-      ((mem_gagliardoHSubmodule_iff s Ω _).mpr v.2))⟩⟩
+      ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top')
+      ((mem_gagliardoHSubmodule_iff s Ω _).mpr v.gagliardoEnergy_ne_top'))⟩⟩
 
 /-- Negation on `GagliardoH s Ω`. -/
 instance instNeg {s : ℝ} {Ω : Set E} : Neg (GagliardoH s Ω) :=
   ⟨fun u ↦ ⟨-u.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mp
-    ((gagliardoHSubmodule s Ω).neg_mem ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.2))⟩⟩
+    ((gagliardoHSubmodule s Ω).neg_mem
+        ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top'))⟩⟩
 
 /-- Subtraction on `GagliardoH s Ω`. -/
 instance instSub {s : ℝ} {Ω : Set E} : Sub (GagliardoH s Ω) :=
   ⟨fun u v ↦ ⟨u.toLp - v.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mp
     ((gagliardoHSubmodule s Ω).sub_mem
-      ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.2)
-      ((mem_gagliardoHSubmodule_iff s Ω _).mpr v.2))⟩⟩
+      ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top')
+      ((mem_gagliardoHSubmodule_iff s Ω _).mpr v.gagliardoEnergy_ne_top'))⟩⟩
 
 /-- Natural-number scalar multiplication on `GagliardoH s Ω`. -/
 instance instSMulNat {s : ℝ} {Ω : Set E} : SMul ℕ (GagliardoH s Ω) :=
   ⟨fun n u ↦ ⟨n • u.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mp
-    ((gagliardoHSubmodule s Ω).nsmul_mem ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.2) n)⟩⟩
+    ((gagliardoHSubmodule s Ω).nsmul_mem
+        ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top') n)⟩⟩
 
 /-- Integer scalar multiplication on `GagliardoH s Ω`. -/
 instance instSMulInt {s : ℝ} {Ω : Set E} : SMul ℤ (GagliardoH s Ω) :=
   ⟨fun z u ↦ ⟨z • u.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mp
     ((gagliardoHSubmodule s Ω).toAddSubgroup.zsmul_mem
-      ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.2) z)⟩⟩
+      ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top') z)⟩⟩
 
 /-- Real scalar multiplication on `GagliardoH s Ω`. -/
 instance instSMulReal {s : ℝ} {Ω : Set E} : SMul ℝ (GagliardoH s Ω) :=
   ⟨fun c u ↦ ⟨c • u.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mp
-    ((gagliardoHSubmodule s Ω).smul_mem c ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.2))⟩⟩
+    ((gagliardoHSubmodule s Ω).smul_mem c
+        ((mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top'))⟩⟩
 
 @[simp, grind =] theorem toLp_zero {s : ℝ} {Ω : Set E} : (0 : GagliardoH s Ω).toLp = 0 := by rfl
 
@@ -195,7 +204,7 @@ theorem toLpₗ_apply (s : ℝ) (Ω : Set E) (u : GagliardoH s Ω) : toLpₗ s �
 /-- Canonical `ℝ`-linear equivalence between `GagliardoH s Ω` and `gagliardoHSubmodule s Ω`. -/
 def equivSubmodule (s : ℝ) (Ω : Set E) : GagliardoH s Ω ≃ₗ[ℝ] gagliardoHSubmodule s Ω where
   toFun u := ⟨u.toLp, (mem_gagliardoHSubmodule_iff s Ω _).mpr u.gagliardoEnergy_ne_top'⟩
-  invFun v := ⟨v.1, (mem_gagliardoHSubmodule_iff s Ω _).mp v.2⟩
+  invFun v := ⟨v.val, (mem_gagliardoHSubmodule_iff s Ω _).mp v.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -207,7 +216,7 @@ theorem coe_equivSubmodule (s : ℝ) (Ω : Set E) (u : GagliardoH s Ω) :
 
 @[simp, grind =]
 theorem equivSubmodule_symm_toLp (s : ℝ) (Ω : Set E) (v : gagliardoHSubmodule s Ω) :
-    ((equivSubmodule s Ω).symm v).toLp = v.1 := by rfl
+    ((equivSubmodule s Ω).symm v).toLp = v.val := by rfl
 
 end GagliardoH
 
@@ -328,11 +337,11 @@ theorem aestronglyMeasurable_diff {s : ℝ} {Ω : Set E} (u : GagliardoH s Ω) :
 to `L²(gagliardoProdMeasure s Ω)`. -/
 theorem memLp_diff {s : ℝ} {Ω : Set E} (u : GagliardoH s Ω) :
     MemLp (fun z : E × E ↦ u.toLp z.1 - u.toLp z.2) 2 (gagliardoProdMeasure s Ω) := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
       u.aestronglyMeasurable_diff,
     ENNReal.toReal_ofNat,
     lintegral_enorm_sub_sq_gagliardoProdMeasure (Lp.aestronglyMeasurable u.toLp).aemeasurable]
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) u.gagliardoEnergy_ne_top'
+  exact u.gagliardoEnergy_ne_top'.lt_top
 
 /-- The `ℝ`-linear pairwise difference operator
 `GagliardoH s Ω →ₗ[ℝ] Lp ℝ 2 (gagliardoProdMeasure s Ω)` sending `u` to the equivalence class of

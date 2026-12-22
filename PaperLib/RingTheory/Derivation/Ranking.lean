@@ -37,6 +37,12 @@ differential rankings, leaders, initials, separants, and the Ritt–Kolchin prol
   `MvPolynomial.DifferentialRanking.ritt_kolchin_prolongation`,
   `MvPolynomial.DifferentialRanking.ritt_kolchin_prolongation_polyDeriv`: linear leader criterion
   and Ritt–Kolchin prolongation theorem (relative, twisted, and iterated).
+
+## References
+
+* C. Valencia-Negrete, J. Flores, M. Perez, M. Romero de Terreros, M. Favela, *A Differential
+  Algebraic Framework for Boundary Layer $α$-Models*, arXiv:2609.16442 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,7 +255,7 @@ theorem leaderOpt_def (rk : DifferentialRanking ι) (P : MvPolynomial (ι × ℕ
 theorem leaderOpt_eq_none_iff (rk : DifferentialRanking ι) (P : MvPolynomial (ι × ℕ) R) :
     rk.leaderOpt P = none ↔ P.vars = ∅ := by
   rw [leaderOpt_def]; split_ifs with h
-  · simp [Finset.nonempty_iff_ne_empty.mp h]
+  · simp [Finset.ne_empty_iff_nonempty.mpr h]
   · simp [Finset.not_nonempty_iff_eq_empty.mp h]
 
 /-- Predicate asserting that $u \in \iota \times \mathbb{N}$ is the leader of $P \in R\{Y_\iota\}$

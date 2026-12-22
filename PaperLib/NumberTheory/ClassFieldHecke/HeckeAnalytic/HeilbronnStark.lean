@@ -247,8 +247,8 @@ theorem heilbronnChar_apply_eq_sum_zpowers
   set C := Subgroup.zpowers g
   let _ : CommGroup C :=
     { mul_comm := fun a b ↦ by
-        obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp a.2
-        obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp b.2
+        obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp a.property
+        obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp b.property
         apply Subtype.ext
         change (a : Gal(L/F)) * b = b * a
         rw [← hm, ← hn, ← zpow_add, ← zpow_add, add_comm] }
@@ -567,7 +567,7 @@ theorem heilbronnStark_quadratic_subfield_descent
     by_cases hH : H ≤ χ₀.ker
     · simp only [hH, ite_true]
       have h1 (h : H) : ((χ₀.comp H.subtype) h⁻¹ : ℂ) = 1 := by
-        have hmem : (h : Gal(L/F)) ∈ χ₀.ker := hH h.2
+        have hmem : (h : Gal(L/F)) ∈ χ₀.ker := hH h.property
         simp [MonoidHom.mem_ker.mp hmem]
       simp_rw [h1] at havg
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, ← Nat.card_eq_fintype_card,
@@ -717,17 +717,17 @@ private theorem transfer_quadratic_descent.{u, v}
     nlinarith
   let eGal : (L ≃ₐ[F] L) ≃ (L₀ ≃ₐ[F₀] L₀) :=
     { toFun := fun σ ↦
-        { (eL.toRingEquiv.trans (σ.toRingEquiv.trans eL.symm.toRingEquiv)) with
-          commutes' := fun a ↦ by
+        AlgEquiv.ofCommutes (eL.toRingEquiv.trans (σ.toRingEquiv.trans eL.symm.toRingEquiv))
+          fun a ↦ by
             change eL.symm (σ (eL (algebraMap F₀ L₀ a))) = algebraMap F₀ L₀ a
-            rw [heFL_inv, σ.commutes, ← heFL_inv, eL.symm_apply_apply] }
+            rw [heFL_inv, σ.commutes, ← heFL_inv, eL.symm_apply_apply]
       invFun := fun τ ↦
-        { (eL.symm.toRingEquiv.trans (τ.toRingEquiv.trans eL.toRingEquiv)) with
-          commutes' := fun a ↦ by
+        AlgEquiv.ofCommutes (eL.symm.toRingEquiv.trans (τ.toRingEquiv.trans eL.toRingEquiv))
+          fun a ↦ by
             change eL (τ (eL.symm (algebraMap F L a))) = algebraMap F L a
             have h1 : eL.symm (algebraMap F L a) = algebraMap F₀ L₀ (eF a) := by
               rw [← heFL, eL.symm_apply_apply]
-            rw [h1, τ.commutes, heFL] }
+            rw [h1, τ.commutes, heFL]
       left_inv := fun σ ↦ by ext x; simp
       right_inv := fun τ ↦ by ext x; simp }
   let _ : IsGalois F₀ L₀ := IsGalois.of_card_aut_eq_finrank F₀ L₀ <| by
@@ -740,18 +740,19 @@ private theorem transfer_quadratic_descent.{u, v}
     { (E₀.toSubfield.map eL.toRingHom) with
       algebraMap_mem' := fun x ↦ ⟨algebraMap F₀ L₀ (eF x), E₀.algebraMap_mem (eF x), heFL x⟩ }
   let eE : E₀ ≃ₐ[ℚ] E :=
-    { toFun := fun y ↦ ⟨eL y.1, ⟨y.1, y.2, rfl⟩⟩
-      invFun := fun y ↦
-        ⟨eL.symm y.1, by
-          rcases y.2 with ⟨x, hx, hxy⟩
-          have : eL.symm y.1 = x := by
-            rw [← hxy]; exact eL.symm_apply_apply x
-          rwa [this]⟩
-      left_inv := fun y ↦ Subtype.ext (eL.symm_apply_apply y.1)
-      right_inv := fun y ↦ Subtype.ext (eL.apply_symm_apply y.1)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul eL a.1 b.1)
-      map_add' := fun a b ↦ Subtype.ext (map_add eL a.1 b.1)
-      commutes' := fun q ↦ Subtype.ext (eL.commutes q) }
+    AlgEquiv.ofCommutes
+      { toFun := fun y ↦ ⟨eL y.val, ⟨y.val, y.property, rfl⟩⟩
+        invFun := fun y ↦
+          ⟨eL.symm y.val, by
+            rcases y.property with ⟨x, hx, hxy⟩
+            have : eL.symm y.val = x := by
+              rw [← hxy]; exact eL.symm_apply_apply x
+            rwa [this]⟩
+        left_inv := fun y ↦ Subtype.ext (eL.symm_apply_apply y.val)
+        right_inv := fun y ↦ Subtype.ext (eL.apply_symm_apply y.val)
+        map_mul' := fun a b ↦ Subtype.ext (map_mul eL a.val b.val)
+        map_add' := fun a b ↦ Subtype.ext (map_add eL a.val b.val) }
+      fun q ↦ Subtype.ext (eL.commutes q)
   have hfin : Module.finrank F E = Module.finrank F₀ E₀ := by
     have ht1 := Module.finrank_mul_finrank ℚ F E
     have ht2 := Module.finrank_mul_finrank ℚ F₀ E₀
@@ -799,7 +800,7 @@ theorem heilbronnStark_quadratic_subfield_descent_univ.{u, v}
     refine ⟨fun x y h ↦ ?_, fun ⟨y, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩⟩
     exact (algebraMap F L).injective (eL.symm.injective (congrArg Subtype.val h))
   let eF : F ≃ₐ[ℚ] F₀ :=
-    AlgEquiv.ofRingEquiv (f := RingEquiv.ofBijective eF_hom heF_bij) fun q ↦ by
+    AlgEquiv.ofCommutes (RingEquiv.ofBijective eF_hom heF_bij) fun q ↦ by
       apply Subtype.ext
       change eL.symm (algebraMap F L (algebraMap ℚ F q)) = algebraMap ℚ L₀ q
       rw [← IsScalarTower.algebraMap_apply ℚ F L, AlgEquiv.commutes]

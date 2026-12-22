@@ -38,6 +38,11 @@ distance law and degree-$2n$ inversion Jacobian, and verifies concrete witnesses
 * `LocalFieldAnalysis.Unramified.unramifiedQuadratic_coordEquiv_witness`,
   `LocalFieldAnalysis.Unramified.unramifiedQuadratic_kelvinInversion_witness`: concrete
   witnesses on $\mathbb{Q}_2(\zeta_3)$ over $\mathbb{Q}_2$.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +224,7 @@ theorem localAddHaar_map_inv [MeasurableSpace L] [BorelSpace L] :
         (((normalizedAbsoluteValue L z : ℝ≥0)⁻¹ ^ 2 : ℝ≥0) : ℝ≥0∞) := by
   have hne0 : ∀ᵐ z ∂(localAddHaar L), z ≠ 0 := by
     rw [ae_iff]
-    simpa using addHaar_singleton_eq_zero_of_isNonarchimedeanLocalField (localAddHaar L) 0
+    simp
   refine Measure.ext fun S hS ↦ ?_
   rw [Measure.map_apply measurable_inv hS, withDensity_apply _ hS]
   have hind : (Inv.inv ⁻¹' S : Set L).indicator (1 : L → ℝ≥0∞) =

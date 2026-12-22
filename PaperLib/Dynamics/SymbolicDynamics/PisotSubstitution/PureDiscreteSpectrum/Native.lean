@@ -40,7 +40,8 @@ theorem two_le {alphabetCard : ℕ} [AlphabetSize alphabetCard]
 end AlphabetSize
 
 scoped instance {alphabetCard : ℕ} [AlphabetSize alphabetCard] :
-    NeZero (AlphabetSize.card) := ⟨(AlphabetSize.positiveCard (alphabetCard := alphabetCard)).2.ne'⟩
+    NeZero (AlphabetSize.card) := ⟨(AlphabetSize.positiveCard (alphabetCard :=
+      alphabetCard)).property.ne'⟩
 
 variable {alphabetCard : ℕ} [AlphabetSize alphabetCard]
 

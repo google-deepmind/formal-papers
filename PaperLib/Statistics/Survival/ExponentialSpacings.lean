@@ -56,6 +56,12 @@ gaps.
   `ProbabilityTheory.bivariateOrderGap_witness_four`,
   `ProbabilityTheory.not_indepFun_ithOrderStat_one_two_pi_expMeasure`: future order-statistic gap
   laws, independence, and positive/negative witnesses.
+
+## References
+
+* Akbar Asgharzadeh, Éric Marchand, Ali Saadati Nik, *Bayesian prediction regions and density
+  estimation with type-2 censored data*, arXiv:2403.06718 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -114,14 +120,14 @@ theorem orderStatSpacings_def {n : ℕ} (x : Fin n → ℝ) :
 
 /-- Normalized order-statistic spacings `W_i = (n - i) D_i` of `x : Fin n → ℝ`. -/
 noncomputable def normalizedOrderStatSpacings {n : ℕ} (x : Fin n → ℝ) : Fin n → ℝ :=
-  fun i ↦ ((n - i.1 : ℕ) : ℝ) * orderStatSpacings x i
+  fun i ↦ ((n - i.val : ℕ) : ℝ) * orderStatSpacings x i
 
 theorem normalizedOrderStatSpacings_def {n : ℕ} (x : Fin n → ℝ) :
     normalizedOrderStatSpacings x =
-      fun i ↦ ((n - i.1 : ℕ) : ℝ) * orderStatSpacings x i := by rfl
+      fun i ↦ ((n - i.val : ℕ) : ℝ) * orderStatSpacings x i := by rfl
 
 @[simp, grind =] theorem normalizedOrderStatSpacings_apply {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
-    normalizedOrderStatSpacings x i = ((n - i.1 : ℕ) : ℝ) * orderStatSpacings x i := by rfl
+    normalizedOrderStatSpacings x i = ((n - i.val : ℕ) : ℝ) * orderStatSpacings x i := by rfl
 
 /-- The zeroth spacing of a nonempty tuple equals its minimum order statistic `X_{1:n}`. -/
 @[simp] theorem orderStatSpacings_zero {n : ℕ} [NeZero n] (x : Fin n → ℝ) :
@@ -144,24 +150,24 @@ theorem orderStatistic_eq_sum_orderStatSpacings {n : ℕ} (x : Fin n → ℝ) (i
 
 private theorem orderStatistic_cast_eq_partialSums {n m : ℕ} (hm : m ≤ n)
     (x : Fin n → ℝ) (i : Fin m) :
-    TauCeti.orderStatistic ⟨i.1, by omega⟩ x =
-      TauCeti.partialSumsLinearEquiv ℝ m (fun j ↦ orderStatSpacings x ⟨j.1, by omega⟩) i := by
+    TauCeti.orderStatistic ⟨i.val, by omega⟩ x =
+      TauCeti.partialSumsLinearEquiv ℝ m (fun j ↦ orderStatSpacings x ⟨j.val, by omega⟩) i := by
   rw [orderStatistic_eq_sum_orderStatSpacings, partialSumsLinearEquiv_eq_sum_Iic]
   symm
-  refine Finset.sum_bij (fun (j : Fin m) _ ↦ (⟨j.1, by omega⟩ : Fin n)) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (j : Fin m) _ ↦ (⟨j.val, by omega⟩ : Fin n)) ?_ ?_ ?_ ?_
   · intro j hj
     exact Finset.mem_Iic.mpr (Fin.mk_le_mk.mpr (Fin.le_iff_val_le_val.mp (Finset.mem_Iic.mp hj)))
   · intro _ _ _ _ h; exact Fin.ext (Fin.mk.inj h)
   · intro k hk
-    have hki : k.1 ≤ i.1 := Fin.le_iff_val_le_val.mp (Finset.mem_Iic.mp hk)
-    exact ⟨⟨k.1, by omega⟩, Finset.mem_Iic.mpr (Fin.mk_le_mk.mpr hki), rfl⟩
+    have hki : k.val ≤ i.val := Fin.le_iff_val_le_val.mp (Finset.mem_Iic.mp hk)
+    exact ⟨⟨k.val, by omega⟩, Finset.mem_Iic.mpr (Fin.mk_le_mk.mpr hki), rfl⟩
   · intro _ _; rfl
 
 /-- Telescoping representation of `X_{s:n} - X_{r:n}` (`1 ≤ r ≤ s ≤ n`) as a sum of spacings. -/
 theorem ithOrderStat_sub_ithOrderStat {n r s : ℕ} (hr : 1 ≤ r) (hrs : r ≤ s) (hs : s ≤ n)
     (x : Fin n → ℝ) :
     ithOrderStat s x - ithOrderStat r x =
-      ∑ j : Fin (s - r), orderStatSpacings x ⟨r + j.1, by omega⟩ := by
+      ∑ j : Fin (s - r), orderStatSpacings x ⟨r + j.val, by omega⟩ := by
   induction s, hrs using Nat.le_induction with
   | base => simp
   | succ k hkr ih =>
@@ -206,20 +212,20 @@ theorem ithOrderStat_sub_ithOrderStat {n r s : ℕ} (hr : 1 ≤ r) (hrs : r ≤ 
 `∑_{i=1}^m X_{i:n} + (n - m) X_{m:n}` for `1 ≤ m ≤ n`, and `0` out of range. -/
 noncomputable def totalTimeOnTest {n : ℕ} (m : ℕ) (x : Fin n → ℝ) : ℝ :=
   if hm : 1 ≤ m ∧ m ≤ n then
-    (∑ i : Fin m, TauCeti.orderStatistic ⟨i.1, by omega⟩ x) +
+    (∑ i : Fin m, TauCeti.orderStatistic ⟨i.val, by omega⟩ x) +
       ((n - m : ℕ) : ℝ) * TauCeti.orderStatistic ⟨m - 1, by omega⟩ x
   else 0
 
 theorem totalTimeOnTest_def {n : ℕ} (m : ℕ) (x : Fin n → ℝ) :
     totalTimeOnTest m x =
       if hm : 1 ≤ m ∧ m ≤ n then
-        (∑ i : Fin m, TauCeti.orderStatistic ⟨i.1, by omega⟩ x) +
+        (∑ i : Fin m, TauCeti.orderStatistic ⟨i.val, by omega⟩ x) +
           ((n - m : ℕ) : ℝ) * TauCeti.orderStatistic ⟨m - 1, by omega⟩ x
       else 0 := by rfl
 
 @[simp, grind =] theorem totalTimeOnTest_of_mem {n m : ℕ} (hm₁ : 1 ≤ m) (hm₂ : m ≤ n)
     (x : Fin n → ℝ) : totalTimeOnTest m x =
-      (∑ i : Fin m, TauCeti.orderStatistic ⟨i.1, by omega⟩ x) +
+      (∑ i : Fin m, TauCeti.orderStatistic ⟨i.val, by omega⟩ x) +
         ((n - m : ℕ) : ℝ) * TauCeti.orderStatistic ⟨m - 1, by omega⟩ x := by
   simp [totalTimeOnTest_def, hm₁, hm₂]
 
@@ -227,7 +233,7 @@ theorem totalTimeOnTest_def {n : ℕ} (m : ℕ) (x : Fin n → ℝ) :
     Measurable (totalTimeOnTest m : (Fin n → ℝ) → ℝ) := by
   by_cases hm : 1 ≤ m ∧ m ≤ n
   · have h : (totalTimeOnTest m : (Fin n → ℝ) → ℝ) = fun x ↦
-        (∑ i : Fin m, TauCeti.orderStatistic ⟨i.1, by omega⟩ x) +
+        (∑ i : Fin m, TauCeti.orderStatistic ⟨i.val, by omega⟩ x) +
           ((n - m : ℕ) : ℝ) * TauCeti.orderStatistic ⟨m - 1, by omega⟩ x :=
       funext (totalTimeOnTest_of_mem hm.1 hm.2)
     rw [h]; fun_prop
@@ -241,7 +247,7 @@ theorem totalTimeOnTest_eq_sum_Icc_ithOrderStat {n m : ℕ} (hm₁ : 1 ≤ m) (h
       (∑ i ∈ Finset.Icc 1 m, ithOrderStat i x) + ((n - m : ℕ) : ℝ) * ithOrderStat m x := by
   rw [totalTimeOnTest_of_mem hm₁ hm₂, ithOrderStat_of_mem hm₁ hm₂]
   congr 1
-  refine Finset.sum_bij (fun (i : Fin m) _ ↦ i.1 + 1)
+  refine Finset.sum_bij (fun (i : Fin m) _ ↦ i.val + 1)
     (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
     (fun i₁ _ i₂ _ h ↦ by ext; omega)
     (fun k hk ↦ ⟨⟨k - 1, by rw [Finset.mem_Icc] at hk; omega⟩, Finset.mem_univ _,
@@ -252,31 +258,31 @@ private theorem sum_add_sub_mul_partialSumsLinearEquiv {n m : ℕ} (hm₁ : 1 �
     (z : Fin m → ℝ) :
     (∑ i : Fin m, TauCeti.partialSumsLinearEquiv ℝ m z i) +
         ((n - m : ℕ) : ℝ) * TauCeti.partialSumsLinearEquiv ℝ m z ⟨m - 1, by omega⟩ =
-      ∑ j : Fin m, ((n - j.1 : ℕ) : ℝ) * z j := by
+      ∑ j : Fin m, ((n - j.val : ℕ) : ℝ) * z j := by
   simp_rw [partialSumsLinearEquiv_eq_sum_Iic]
   have hlast : Finset.Iic (⟨m - 1, by omega⟩ : Fin m) = Finset.univ := by
     ext j; simp only [Finset.mem_Iic, Finset.mem_univ, iff_true, Fin.le_iff_val_le_val]; omega
   have hdouble :
-      (∑ i : Fin m, ∑ j ∈ Finset.Iic i, z j) = ∑ j : Fin m, ((m - j.1 : ℕ) : ℝ) * z j := by
+      (∑ i : Fin m, ∑ j ∈ Finset.Iic i, z j) = ∑ j : Fin m, ((m - j.val : ℕ) : ℝ) * z j := by
     calc (∑ i : Fin m, ∑ j ∈ Finset.Iic i, z j)
         = ∑ i : Fin m, ∑ j : Fin m, if j ≤ i then z j else 0 :=
           Finset.sum_congr rfl fun i _ ↦ by rw [← Finset.sum_filter]; congr 1; ext j; simp
       _ = ∑ j : Fin m, ∑ i : Fin m, if j ≤ i then z j else 0 := Finset.sum_comm
-      _ = ∑ j : Fin m, ((m - j.1 : ℕ) : ℝ) * z j := Finset.sum_congr rfl fun j _ ↦ by
+      _ = ∑ j : Fin m, ((m - j.val : ℕ) : ℝ) * z j := Finset.sum_congr rfl fun j _ ↦ by
           have hfilt : (Finset.univ.filter fun i : Fin m ↦ j ≤ i) = Finset.Ici j := by ext i; simp
           rw [← Finset.sum_filter, hfilt, Finset.sum_const, Fin.card_Ici, nsmul_eq_mul]
   rw [hlast, hdouble, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hnat : (m - j.1) + (n - m) = n - j.1 := by omega
-  calc ((m - j.1 : ℕ) : ℝ) * z j + ((n - m : ℕ) : ℝ) * z j
-      = (((m - j.1) + (n - m) : ℕ) : ℝ) * z j := by push_cast; ring
-    _ = ((n - j.1 : ℕ) : ℝ) * z j := by rw [hnat]
+  have hnat : (m - j.val) + (n - m) = n - j.val := by omega
+  calc ((m - j.val : ℕ) : ℝ) * z j + ((n - m : ℕ) : ℝ) * z j
+      = (((m - j.val) + (n - m) : ℕ) : ℝ) * z j := by push_cast; ring
+    _ = ((n - j.val : ℕ) : ℝ) * z j := by rw [hnat]
 
 /-- **Abel summation / spacing decomposition of Total Time on Test**: for `1 ≤ m ≤ n` and any
 `x : Fin n → ℝ`, `totalTimeOnTest m x` equals the sum of the first `m` normalized spacings. -/
 theorem totalTimeOnTest_eq_sum_normalizedOrderStatSpacings {n m : ℕ} (hm₁ : 1 ≤ m) (hm₂ : m ≤ n)
     (x : Fin n → ℝ) :
-    totalTimeOnTest m x = ∑ i : Fin m, normalizedOrderStatSpacings x ⟨i.1, by omega⟩ := by
+    totalTimeOnTest m x = ∑ i : Fin m, normalizedOrderStatSpacings x ⟨i.val, by omega⟩ := by
   rw [totalTimeOnTest_of_mem hm₁ hm₂]
   simp_rw [orderStatistic_cast_eq_partialSums hm₂ x]
   have hlast := orderStatistic_cast_eq_partialSums hm₂ x ⟨m - 1, by omega⟩
@@ -286,14 +292,15 @@ theorem totalTimeOnTest_eq_sum_normalizedOrderStatSpacings {n m : ℕ} (hm₁ : 
 /-- Explicit unnormalized spacing form of `totalTimeOnTest_eq_sum_normalizedOrderStatSpacings`. -/
 theorem totalTimeOnTest_eq_sum_orderStatSpacings {n m : ℕ} (hm₁ : 1 ≤ m) (hm₂ : m ≤ n)
     (x : Fin n → ℝ) : totalTimeOnTest m x =
-      ∑ i : Fin m, ((n - i.1 : ℕ) : ℝ) * orderStatSpacings x ⟨i.1, by omega⟩ :=
+      ∑ i : Fin m, ((n - i.val : ℕ) : ℝ) * orderStatSpacings x ⟨i.val, by omega⟩ :=
   totalTimeOnTest_eq_sum_normalizedOrderStatSpacings hm₁ hm₂ x
 
 /-- Uncensored case (`m = n`, `1 ≤ n`): `totalTimeOnTest n x = ∑ i : Fin n, x i`. -/
 theorem totalTimeOnTest_self {n : ℕ} (hn : 1 ≤ n) (x : Fin n → ℝ) :
     totalTimeOnTest n x = ∑ i : Fin n, x i := by
   rw [totalTimeOnTest_of_mem hn le_rfl, Nat.sub_self, Nat.cast_zero, zero_mul, add_zero,
-    show (fun i : Fin n ↦ TauCeti.orderStatistic ⟨i.1, i.2⟩ x) = fun i ↦ x (Tuple.sort x i) from
+    show (fun i : Fin n ↦ TauCeti.orderStatistic ⟨i.val, i.isLt⟩ x) =
+      fun i ↦ x (Tuple.sort x i) from
       funext fun i ↦ TauCeti.orderStatistic_def i x]
   exact Equiv.sum_comp (Tuple.sort x) x
 
@@ -304,8 +311,8 @@ end DeterministicSpacings
 section SukhatmeRenyi
 
 private theorem prod_sub_val_eq_factorial_div {n m : ℕ} (hm : m ≤ n) :
-    (∏ j : Fin m, ((n - j.1 : ℕ) : ℝ)) = (n.factorial : ℝ) / ((n - m).factorial : ℝ) := by
-  have hmul : (∏ j : Fin m, (n - j.1)) * (n - m).factorial = n.factorial := by
+    (∏ j : Fin m, ((n - j.val : ℕ) : ℝ)) = (n.factorial : ℝ) / ((n - m).factorial : ℝ) := by
+  have hmul : (∏ j : Fin m, (n - j.val)) * (n - m).factorial = n.factorial := by
     induction m with
     | zero => simp
     | succ k ih =>
@@ -366,10 +373,10 @@ private theorem pi_expMeasure_eq_withDensity {m : ℕ} {r : Fin m → ℝ} (hr :
 
 private theorem prod_exponentialPDF_falling {M k : ℕ} (hk : k ≤ M) {θ : ℝ} (hθ : 0 < θ)
     {z : Fin k → ℝ} (hz_ne : ∀ j, z j ≠ 0) :
-    (∏ j : Fin k, exponentialPDF (((M - j.1 : ℕ) : ℝ) * θ) (z j)) =
+    (∏ j : Fin k, exponentialPDF (((M - j.val : ℕ) : ℝ) * θ) (z j)) =
       ENNReal.ofReal (if ∀ j, 0 < z j then
         ((M.factorial : ℝ) / ((M - k).factorial : ℝ)) * θ ^ k *
-          Real.exp (-θ * ∑ j : Fin k, ((M - j.1 : ℕ) : ℝ) * z j)
+          Real.exp (-θ * ∑ j : Fin k, ((M - j.val : ℕ) : ℝ) * z j)
       else 0) := by
   by_cases hz : ∀ j : Fin k, 0 < z j
   · rw [ite_eq_left hz, Finset.prod_congr rfl fun j _ ↦ exponentialPDF_of_nonneg (hz j).le,
@@ -389,7 +396,7 @@ private theorem prod_exponentialPDF_falling {M k : ℕ} (hk : k ≤ M) {θ : ℝ
 `(expMeasure θ)^⊗n` forward by `orderStatSpacings` yields `⨂ i, expMeasure ((n - i) * θ)`. -/
 theorem map_orderStatSpacings_pi_expMeasure {n : ℕ} {θ : ℝ} (hθ : 0 < θ) :
     (Measure.pi fun _ : Fin n ↦ expMeasure θ).map orderStatSpacings =
-      Measure.pi fun i : Fin n ↦ expMeasure (((n - i.1 : ℕ) : ℝ) * θ) := by
+      Measure.pi fun i : Fin n ↦ expMeasure (((n - i.val : ℕ) : ℝ) * θ) := by
   let _ : IsProbabilityMeasure (expMeasure θ) := isProbabilityMeasure_expMeasure hθ
   let _ : NullSingletonClass (expMeasure θ) := TauCeti.Probability.nullSingletonClass_expMeasure θ
   let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
@@ -401,7 +408,7 @@ theorem map_orderStatSpacings_pi_expMeasure {n : ℕ} {θ : ℝ} (hθ : 0 < θ) 
   rw [he, ← Measure.map_map e.measurable (by fun_prop),
     TauCeti.Probability.map_orderStatistics_pi, pi_expMeasure_eq_withDensity (fun _ ↦ hθ),
     pi_expMeasure_eq_withDensity (fun i : Fin n ↦
-      mul_pos (by exact_mod_cast Nat.sub_pos_of_lt i.2) hθ)]
+      mul_pos (by exact_mod_cast Nat.sub_pos_of_lt i.isLt) hθ)]
   have hS : MeasurableSet {y : Fin n → ℝ | StrictMono y} := TauCeti.measurableSet_setOf_strictMono
   have hnsmul : n.factorial • (volume : Measure (Fin n → ℝ)).withDensity
       ({y | StrictMono y}.indicator fun z ↦ ∏ j, exponentialPDF θ (z j)) =
@@ -425,7 +432,7 @@ theorem map_orderStatSpacings_pi_expMeasure {n : ℕ} {θ : ℝ} (hθ : 0 < θ) 
       ← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ by positivity),
       ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
     congr 1
-    have hsum_y : ∑ i : Fin n, y i = ∑ i : Fin n, ((n - i.1 : ℕ) : ℝ) * z i := by
+    have hsum_y : ∑ i : Fin n, y i = ∑ i : Fin n, ((n - i.val : ℕ) : ℝ) * z i := by
       rcases Nat.eq_zero_or_pos n with rfl | hn
       · simp
       · simpa [y] using sum_add_sub_mul_partialSumsLinearEquiv hn le_rfl z
@@ -453,20 +460,20 @@ invariant. -/
 theorem map_normalizedOrderStatSpacings_pi_expMeasure {n : ℕ} {θ : ℝ} (hθ : 0 < θ) :
     (Measure.pi fun _ : Fin n ↦ expMeasure θ).map normalizedOrderStatSpacings =
       Measure.pi fun _ : Fin n ↦ expMeasure θ := by
-  let scale : (Fin n → ℝ) → (Fin n → ℝ) := fun z i ↦ ((n - i.1 : ℕ) : ℝ) * z i
+  let scale : (Fin n → ℝ) → (Fin n → ℝ) := fun z i ↦ ((n - i.val : ℕ) : ℝ) * z i
   have hcomp : (normalizedOrderStatSpacings : (Fin n → ℝ) → (Fin n → ℝ)) =
       scale ∘ orderStatSpacings := by ext x i; rfl
-  let _ (i : Fin n) : IsProbabilityMeasure (expMeasure (((n - i.1 : ℕ) : ℝ) * θ)) :=
-    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt i.2) hθ)
+  let _ (i : Fin n) : IsProbabilityMeasure (expMeasure (((n - i.val : ℕ) : ℝ) * θ)) :=
+    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt i.isLt) hθ)
   let _ (i : Fin n) : IsProbabilityMeasure
-      ((expMeasure (((n - i.1 : ℕ) : ℝ) * θ)).map (fun t : ℝ ↦ ((n - i.1 : ℕ) : ℝ) * t)) :=
+      ((expMeasure (((n - i.val : ℕ) : ℝ) * θ)).map (fun t : ℝ ↦ ((n - i.val : ℕ) : ℝ) * t)) :=
     (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
   rw [hcomp, ← Measure.map_map (by fun_prop) measurable_orderStatSpacings,
     map_orderStatSpacings_pi_expMeasure hθ]
-  refine (Measure.pi_map_pi (μ := fun i : Fin n ↦ expMeasure (((n - i.1 : ℕ) : ℝ) * θ))
-    (f := fun (i : Fin n) (t : ℝ) ↦ ((n - i.1 : ℕ) : ℝ) * t) (fun _ ↦ by fun_prop)).trans ?_
+  refine (Measure.pi_map_pi (μ := fun i : Fin n ↦ expMeasure (((n - i.val : ℕ) : ℝ) * θ))
+    (f := fun (i : Fin n) (t : ℝ) ↦ ((n - i.val : ℕ) : ℝ) * t) (fun _ ↦ by fun_prop)).trans ?_
   congr 1; ext i
-  have hc : (0 : ℝ) < ((n - i.1 : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt i.2
+  have hc : (0 : ℝ) < ((n - i.val : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt i.isLt
   rw [TauCeti.Probability.expMeasure_map_const_mul hc, mul_div_cancel_left₀ _ hc.ne']
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -474,7 +481,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 private theorem hasLaw_orderStatSpacings_vec {n : ℕ} {θ : ℝ} {X : Fin n → Ω → ℝ}
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P) (hθ : 0 < θ) :
     HasLaw (fun ω ↦ orderStatSpacings (fun j ↦ X j ω))
-      (Measure.pi fun i : Fin n ↦ expMeasure (((n - i.1 : ℕ) : ℝ) * θ)) P := by
+      (Measure.pi fun i : Fin n ↦ expMeasure (((n - i.val : ℕ) : ℝ) * θ)) P := by
   rw [← map_orderStatSpacings_pi_expMeasure hθ]
   exact (hasLaw_map measurable_orderStatSpacings.aemeasurable).fun_comp (hindep.hasLaw_pi hlaw)
 
@@ -483,9 +490,9 @@ variables (`0 < θ`) has law `expMeasure ((n - i) * θ)`. -/
 theorem hasLaw_orderStatSpacings {n : ℕ} {θ : ℝ} {X : Fin n → Ω → ℝ}
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P) (hθ : 0 < θ)
     (i : Fin n) : HasLaw (fun ω ↦ orderStatSpacings (fun j ↦ X j ω) i)
-      (expMeasure (((n - i.1 : ℕ) : ℝ) * θ)) P := by
-  let _ (k : Fin n) : IsProbabilityMeasure (expMeasure (((n - k.1 : ℕ) : ℝ) * θ)) :=
-    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt k.2) hθ)
+      (expMeasure (((n - i.val : ℕ) : ℝ) * θ)) P := by
+  let _ (k : Fin n) : IsProbabilityMeasure (expMeasure (((n - k.val : ℕ) : ℝ) * θ)) :=
+    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt k.isLt) hθ)
   exact (measurePreserving_eval _ i).fun_comp_hasLaw (hasLaw_orderStatSpacings_vec hindep hlaw hθ)
 
 /-- **Sukhatme's Theorem (mutual independence)**: the `n` consecutive order-statistic spacings of
@@ -544,8 +551,8 @@ private theorem indepFun_of_disjoint_orderStatSpacings
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P) (hθ : 0 < θ)
     (A B : Finset (Fin n)) (hAB : Disjoint A B)
     {φ : (A → ℝ) → α} {ψ : (B → ℝ) → β} (hφ : Measurable φ) (hψ : Measurable ψ) :
-    IndepFun (fun ω ↦ φ (fun i : A ↦ orderStatSpacings (fun k ↦ X k ω) i.1))
-      (fun ω ↦ ψ (fun j : B ↦ orderStatSpacings (fun k ↦ X k ω) j.1)) P :=
+    IndepFun (fun ω ↦ φ (fun i : A ↦ orderStatSpacings (fun k ↦ X k ω) i.val))
+      (fun ω ↦ ψ (fun j : B ↦ orderStatSpacings (fun k ↦ X k ω) j.val)) P :=
   ((iIndepFun_orderStatSpacings hindep hlaw hθ).indepFun_finset₀ A B hAB
     fun k ↦ (hasLaw_orderStatSpacings hindep hlaw hθ k).aemeasurable).comp hφ hψ
 
@@ -556,7 +563,7 @@ theorem hasLaw_totalTimeOnTest {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P)
     (hθ : 0 < θ) (hm₁ : 1 ≤ m) (hm₂ : m ≤ n) :
     HasLaw (fun ω ↦ totalTimeOnTest m (fun j ↦ X j ω)) (gammaMeasure m θ) P := by
-  let emb : Fin m → Fin n := fun i ↦ ⟨i.1, by omega⟩
+  let emb : Fin m → Fin n := fun i ↦ ⟨i.val, by omega⟩
   have hemb : Function.Injective emb := fun _ _ h ↦ Fin.ext (Fin.mk.inj h)
   let _ : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
   have hsum := TauCeti.Probability.iIndepFun.hasLaw_sum_expMeasure
@@ -596,7 +603,7 @@ theorem typeIICensoredPrefixStat_def (m : ℕ) (u : Fin m → ℝ) (n : ℕ) :
 `totalTimeOnTest m x`. -/
 theorem typeIICensoredPrefixStat_orderStatistic {n m : ℕ} (hm₁ : 1 ≤ m) (hm₂ : m ≤ n)
     (x : Fin n → ℝ) :
-    typeIICensoredPrefixStat m (fun i : Fin m ↦ TauCeti.orderStatistic ⟨i.1, by omega⟩ x) n =
+    typeIICensoredPrefixStat m (fun i : Fin m ↦ TauCeti.orderStatistic ⟨i.val, by omega⟩ x) n =
       totalTimeOnTest m x := by
   rw [typeIICensoredPrefixStat_of_one_le hm₁, totalTimeOnTest_of_mem hm₁ hm₂]
 
@@ -699,19 +706,19 @@ the joint law of the first `m` order statistics under `(expMeasure θ)^⊗n` has
 theorem map_orderStatistic_prefix_pi_expMeasure {n m : ℕ} (hm₁ : 1 ≤ m) (hm₂ : m ≤ n)
     {θ : ℝ} (hθ : 0 < θ) :
     (Measure.pi fun _ : Fin n ↦ expMeasure θ).map
-        (fun x (i : Fin m) ↦ TauCeti.orderStatistic ⟨i.1, by omega⟩ x) =
+        (fun x (i : Fin m) ↦ TauCeti.orderStatistic ⟨i.val, by omega⟩ x) =
       volume.withDensity (fun u ↦ ENNReal.ofReal (typeIICensoredPrefixPDFReal n m θ u)) := by
-  let emb : Fin m → Fin n := fun j ↦ ⟨j.1, by omega⟩
+  let emb : Fin m → Fin n := fun j ↦ ⟨j.val, by omega⟩
   have hemb : Function.Injective emb := fun _ _ h ↦ Fin.ext (Fin.mk.inj h)
   let proj : (Fin n → ℝ) → (Fin m → ℝ) := fun z j ↦ z (emb j)
   let ps : (Fin m → ℝ) ≃ᵐ (Fin m → ℝ) :=
     (TauCeti.partialSumsLinearEquiv ℝ m).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
   have hps_symm (u : Fin m → ℝ) : ps.symm u = (TauCeti.partialSumsLinearEquiv ℝ m).symm u := rfl
-  have hpref : (fun (x : Fin n → ℝ) (i : Fin m) ↦ TauCeti.orderStatistic ⟨i.1, by omega⟩ x) =
+  have hpref : (fun (x : Fin n → ℝ) (i : Fin m) ↦ TauCeti.orderStatistic ⟨i.val, by omega⟩ x) =
       ps ∘ proj ∘ orderStatSpacings :=
     funext fun x ↦ funext (orderStatistic_cast_eq_partialSums hm₂ x)
-  let _ (k : Fin n) : IsProbabilityMeasure (expMeasure (((n - k.1 : ℕ) : ℝ) * θ)) :=
-    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt k.2) hθ)
+  let _ (k : Fin n) : IsProbabilityMeasure (expMeasure (((n - k.val : ℕ) : ℝ) * θ)) :=
+    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt k.isLt) hθ)
   have hproj_meas : Measurable proj := by fun_prop
   have hvol_ps : (volume : Measure (Fin m → ℝ)).map ps = volume :=
     (TauCeti.measurePreserving_partialSumsLinearEquiv m).map_eq
@@ -723,7 +730,7 @@ theorem map_orderStatistic_prefix_pi_expMeasure {n m : ℕ} (hm₁ : 1 ≤ m) (h
     map_orderStatSpacings_pi_expMeasure hθ, map_precomp_pi hemb]
   simp only [emb]
   rw [pi_expMeasure_eq_withDensity (fun j : Fin m ↦
-    mul_pos (by exact_mod_cast (by omega : 0 < n - j.1)) hθ),
+    mul_pos (by exact_mod_cast (by omega : 0 < n - j.val)) hθ),
     MeasurableEquiv.map_withDensity, hvol_ps]
   refine withDensity_congr_ae ?_
   filter_upwards [hae_symm] with u hu_ne
@@ -746,14 +753,15 @@ theorem map_orderStatistic_prefix_pi_expMeasure {n m : ℕ} (hm₁ : 1 ≤ m) (h
 /-- Vector of the next `N` consecutive future spacings
 `Z_j = X_{m + j + 1 : n} - X_{m + j : n}` (`j : Fin N`) after the `m`-th failure. -/
 noncomputable def futureSpacingsVec {n : ℕ} (m N : ℕ) (x : Fin n → ℝ) : Fin N → ℝ :=
-  fun j ↦ ithOrderStat (m + j.1 + 1) x - ithOrderStat (m + j.1) x
+  fun j ↦ ithOrderStat (m + j.val + 1) x - ithOrderStat (m + j.val) x
 
 theorem futureSpacingsVec_def {n : ℕ} (m N : ℕ) (x : Fin n → ℝ) :
     futureSpacingsVec m N x =
-      fun j ↦ ithOrderStat (m + j.1 + 1) x - ithOrderStat (m + j.1) x := by rfl
+      fun j ↦ ithOrderStat (m + j.val + 1) x - ithOrderStat (m + j.val) x := by rfl
 
 @[simp, grind =] theorem futureSpacingsVec_apply {n : ℕ} (m N : ℕ) (x : Fin n → ℝ) (j : Fin N) :
-    futureSpacingsVec m N x j = ithOrderStat (m + j.1 + 1) x - ithOrderStat (m + j.1) x := by rfl
+    futureSpacingsVec m N x j = ithOrderStat (m + j.val + 1) x - ithOrderStat (m + j.val) x := by
+      rfl
 
 @[fun_prop] theorem measurable_futureSpacingsVec {n : ℕ} (m N : ℕ) :
     Measurable (futureSpacingsVec m N : (Fin n → ℝ) → (Fin N → ℝ)) := by
@@ -766,9 +774,9 @@ theorem futureSpacingsVec_def {n : ℕ} (m N : ℕ) (x : Fin n → ℝ) :
 /-- For `1 ≤ m` and `m + N ≤ n`, `futureSpacingsVec m N x j = orderStatSpacings x ⟨m + j, _⟩`. -/
 theorem futureSpacingsVec_eq_orderStatSpacings {n m N : ℕ} (hm : 1 ≤ m) (hmN : m + N ≤ n)
     (x : Fin n → ℝ) (j : Fin N) :
-    futureSpacingsVec m N x j = orderStatSpacings x ⟨m + j.1, by omega⟩ := by
+    futureSpacingsVec m N x j = orderStatSpacings x ⟨m + j.val, by omega⟩ := by
   rw [futureSpacingsVec_apply, ithOrderStat_sub_ithOrderStat (by omega) (by omega) (by omega) x]
-  have h1 : 1 = m + j.1 + 1 - (m + j.1) := by omega
+  have h1 : 1 = m + j.val + 1 - (m + j.val) := by omega
   rw [← (finCongr h1).sum_comp]; simp
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -780,13 +788,13 @@ theorem indepFun_futureSpacingsVec_totalTimeOnTest {n m N : ℕ} {θ : ℝ} {X :
     (hθ : 0 < θ) (hm : 1 ≤ m) (hmN : m + N ≤ n) :
     IndepFun (fun ω ↦ futureSpacingsVec m N (fun k ↦ X k ω))
       (fun ω ↦ totalTimeOnTest m (fun k ↦ X k ω)) P := by
-  let A : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ m ≤ k.1)
-  let B : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ k.1 < m)
+  let A : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ m ≤ k.val)
+  let B : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ k.val < m)
   have hAB : Disjoint A B := Finset.disjoint_left.mpr fun k hkA hkB ↦ by
     simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hkA hkB; omega
   have h := indepFun_of_disjoint_orderStatSpacings hindep hlaw hθ A B hAB
-    (φ := fun (u : A → ℝ) (j : Fin N) ↦ u ⟨⟨m + j.1, by omega⟩, by simp [A]⟩)
-    (ψ := fun v : B → ℝ ↦ ∑ i : Fin m, ((n - i.1 : ℕ) : ℝ) * v ⟨⟨i.1, by omega⟩, by simp [B]⟩)
+    (φ := fun (u : A → ℝ) (j : Fin N) ↦ u ⟨⟨m + j.val, by omega⟩, by simp [A]⟩)
+    (ψ := fun v : B → ℝ ↦ ∑ i : Fin m, ((n - i.val : ℕ) : ℝ) * v ⟨⟨i.val, by omega⟩, by simp [B]⟩)
     (by fun_prop) (by fun_prop)
   convert h using 1
   · ext ω j; exact futureSpacingsVec_eq_orderStatSpacings hm hmN (fun k ↦ X k ω) j
@@ -798,7 +806,7 @@ theorem iIndepFun_futureSpacingsVec {n m N : ℕ} {θ : ℝ} {X : Fin n → Ω �
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P)
     (hθ : 0 < θ) (hm : 1 ≤ m) (hmN : m + N ≤ n) :
     iIndepFun (fun j ω ↦ futureSpacingsVec m N (fun k ↦ X k ω) j) P := by
-  have hemb : Function.Injective (fun j : Fin N ↦ (⟨m + j.1, by omega⟩ : Fin n)) :=
+  have hemb : Function.Injective (fun j : Fin N ↦ (⟨m + j.val, by omega⟩ : Fin n)) :=
     fun _ _ h ↦ by ext; have hv := Fin.mk.inj h; omega
   convert (iIndepFun_orderStatSpacings hindep hlaw hθ).precomp hemb using 1
   ext j ω; exact futureSpacingsVec_eq_orderStatSpacings hm hmN (fun k ↦ X k ω) j
@@ -809,9 +817,9 @@ theorem hasLaw_futureSpacingsVec_apply {n m N : ℕ} {θ : ℝ} {X : Fin n → �
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P)
     (hθ : 0 < θ) (hm : 1 ≤ m) (hmN : m + N ≤ n) (j : Fin N) :
     HasLaw (fun ω ↦ futureSpacingsVec m N (fun k ↦ X k ω) j)
-      (expMeasure (((n - m - j.1 : ℕ) : ℝ) * θ)) P := by
-  have h := hasLaw_orderStatSpacings hindep hlaw hθ ⟨m + j.1, by omega⟩
-  simp only [show n - (m + j.1) = n - m - j.1 by omega] at h
+      (expMeasure (((n - m - j.val : ℕ) : ℝ) * θ)) P := by
+  have h := hasLaw_orderStatSpacings hindep hlaw hθ ⟨m + j.val, by omega⟩
+  simp only [show n - (m + j.val) = n - m - j.val by omega] at h
   exact h.congr (Filter.Eventually.of_forall fun ω ↦
     futureSpacingsVec_eq_orderStatSpacings hm hmN (fun k ↦ X k ω) j)
 
@@ -819,7 +827,7 @@ private theorem hasLaw_futureSpacingsVec {n m N : ℕ} {θ : ℝ} {X : Fin n →
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (expMeasure θ) P)
     (hθ : 0 < θ) (hm : 1 ≤ m) (hmN : m + N ≤ n) :
     HasLaw (fun ω ↦ futureSpacingsVec m N (fun k ↦ X k ω))
-      (Measure.pi fun j : Fin N ↦ expMeasure (((n - m - j.1 : ℕ) : ℝ) * θ)) P :=
+      (Measure.pi fun j : Fin N ↦ expMeasure (((n - m - j.val : ℕ) : ℝ) * θ)) P :=
   (iIndepFun_futureSpacingsVec hindep hlaw hθ hm hmN).hasLaw_pi
     fun j ↦ hasLaw_futureSpacingsVec_apply hindep hlaw hθ hm hmN j
 
@@ -834,14 +842,15 @@ theorem hasLaw_futureSpacingsVec_withDensity {n m N : ℕ} {θ : ℝ} {X : Fin n
       (volume.withDensity fun z : Fin N → ℝ ↦
         ENNReal.ofReal (if ∀ j, 0 < z j then
           (((n - m).factorial : ℝ) / ((n - m - N).factorial : ℝ)) * θ ^ N *
-            Real.exp (-θ * ∑ j : Fin N, ((n - m - j.1 : ℕ) : ℝ) * z j)
+            Real.exp (-θ * ∑ j : Fin N, ((n - m - j.val : ℕ) : ℝ) * z j)
         else 0)) P := by
   set target : Measure (Fin N → ℝ) := volume.withDensity _
   have hvec := hasLaw_futureSpacingsVec hindep hlaw hθ hm hmN
-  suffices hdens : (Measure.pi fun j : Fin N ↦ expMeasure (((n - m - j.1 : ℕ) : ℝ) * θ)) = target by
+  suffices hdens : (Measure.pi fun j : Fin N ↦ expMeasure (((n - m - j.val : ℕ) : ℝ) * θ)) =
+    target by
     rwa [← hdens]
   rw [pi_expMeasure_eq_withDensity (fun j : Fin N ↦
-    mul_pos (by exact_mod_cast (by omega : 0 < n - m - j.1)) hθ)]
+    mul_pos (by exact_mod_cast (by omega : 0 < n - m - j.val)) hθ)]
   refine withDensity_congr_ae ?_
   filter_upwards [ae_forall_ne_zero_volume_pi N] with z hz_ne
   exact prod_exponentialPDF_falling (by omega : N ≤ n - m) hθ hz_ne
@@ -1009,11 +1018,11 @@ theorem hasLaw_ithOrderStat_sub_eq_map_ithOrderStat {n m r : ℕ} {θ : ℝ} {X 
       (futureSpacingsVec_eq_orderStatSpacings hm (by omega) (fun k ↦ X k ω) j).symm
   have hLHS : HasLaw (fun ω ↦ ithOrderStat r (fun k ↦ X k ω) - ithOrderStat m (fun k ↦ X k ω))
       ((Measure.pi fun j : Fin (r - m) ↦
-        expMeasure (((n - m - j.1 : ℕ) : ℝ) * θ)).map sumFn) P := by
+        expMeasure (((n - m - j.val : ℕ) : ℝ) * θ)).map sumFn) P := by
     rw [hY_eq]
     exact (hasLaw_map hsum_meas.aemeasurable).comp
       (hasLaw_futureSpacingsVec hindep hlaw hθ hm (by omega))
-  let emb : Fin (r - m) → Fin (n - m) := fun j ↦ ⟨j.1, by omega⟩
+  let emb : Fin (r - m) → Fin (n - m) := fun j ↦ ⟨j.val, by omega⟩
   have hemb : Function.Injective emb := fun _ _ h ↦ Fin.ext (Fin.mk.inj h)
   let proj : (Fin (n - m) → ℝ) → (Fin (r - m) → ℝ) := fun z j ↦ z (emb j)
   have hproj_meas : Measurable proj := by fun_prop
@@ -1027,11 +1036,11 @@ theorem hasLaw_ithOrderStat_sub_eq_map_ithOrderStat {n m r : ℕ} {θ : ℝ} {X 
       ext j; simp only [Finset.mem_Iic, Finset.mem_univ, iff_true, Fin.le_iff_val_le_val]; omega
     rw [hiic]
   let _ (k : Fin (n - m)) : IsProbabilityMeasure
-      (expMeasure (((n - m - k.1 : ℕ) : ℝ) * θ)) :=
-    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt k.2) hθ)
+      (expMeasure (((n - m - k.val : ℕ) : ℝ) * θ)) :=
+    isProbabilityMeasure_expMeasure (mul_pos (by exact_mod_cast Nat.sub_pos_of_lt k.isLt) hθ)
   have hRHS_eq : ((Measure.pi fun _ : Fin (n - m) ↦ expMeasure θ).map (ithOrderStat (r - m))) =
       (Measure.pi fun j : Fin (r - m) ↦
-        expMeasure (((n - m - j.1 : ℕ) : ℝ) * θ)).map sumFn := by
+        expMeasure (((n - m - j.val : ℕ) : ℝ) * θ)).map sumFn := by
     rw [hrhs_fn, ← Measure.map_map hsum_meas (hproj_meas.comp measurable_orderStatSpacings),
       ← Measure.map_map hproj_meas measurable_orderStatSpacings,
       map_orderStatSpacings_pi_expMeasure hθ, map_precomp_pi hemb]
@@ -1183,7 +1192,7 @@ theorem hasLaw_ithOrderStat_sub_withDensity {n m r : ℕ} {θ : ℝ} {X : Fin n 
       expOrderGapStdPDF_of_pos (by omega) (by omega) hψt_pos, hθψ, neg_neg, Real.exp_log ht0]
     congr 1
     rw [show -((n - r + 1 : ℕ) : ℝ) * (-Real.log t) = ((n - r + 1 : ℕ) : ℝ) * Real.log t by ring,
-      Real.exp_nat_mul, Real.exp_log ht0,
+      Real.exp_natCast_mul, Real.exp_log ht0,
       show a - 1 = ((n - r : ℕ) : ℝ) from sub_eq_of_eq_add
         (by dsimp [a]; exact_mod_cast (by omega : n - r + 1 = (n - r) + 1)),
       show b - 1 = ((r - m - 1 : ℕ) : ℝ) from sub_eq_of_eq_add
@@ -1210,15 +1219,15 @@ theorem indepFun_bivariateOrderGap_totalTimeOnTest {n m r s : ℕ} {θ : ℝ} {X
       (fun ω ↦ (ithOrderStat r (fun k ↦ X k ω) - ithOrderStat m (fun k ↦ X k ω),
         ithOrderStat s (fun k ↦ X k ω) - ithOrderStat r (fun k ↦ X k ω)))
       (fun ω ↦ totalTimeOnTest m (fun k ↦ X k ω)) P := by
-  let A : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ m ≤ k.1)
-  let B : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ k.1 < m)
+  let A : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ m ≤ k.val)
+  let B : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ k.val < m)
   have hAB : Disjoint A B := Finset.disjoint_left.mpr fun k hkA hkB ↦ by
     simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hkA hkB; omega
   have h := indepFun_of_disjoint_orderStatSpacings hindep hlaw hθ A B hAB
     (φ := fun u : A → ℝ ↦
-      (∑ j : Fin (r - m), u ⟨⟨m + j.1, by omega⟩, by simp [A]⟩,
-        ∑ j : Fin (s - r), u ⟨⟨r + j.1, by omega⟩, by simp [A]; omega⟩))
-    (ψ := fun v : B → ℝ ↦ ∑ i : Fin m, ((n - i.1 : ℕ) : ℝ) * v ⟨⟨i.1, by omega⟩, by simp [B]⟩)
+      (∑ j : Fin (r - m), u ⟨⟨m + j.val, by omega⟩, by simp [A]⟩,
+        ∑ j : Fin (s - r), u ⟨⟨r + j.val, by omega⟩, by simp [A]; omega⟩))
+    (ψ := fun v : B → ℝ ↦ ∑ i : Fin m, ((n - i.val : ℕ) : ℝ) * v ⟨⟨i.val, by omega⟩, by simp [B]⟩)
     (by fun_prop) (by fun_prop)
   convert h using 1
   · ext ω
@@ -1234,13 +1243,13 @@ theorem indepFun_ithOrderStat_sub_ithOrderStat_sub {n m r s : ℕ} {θ : ℝ} {X
     IndepFun
       (fun ω ↦ ithOrderStat r (fun k ↦ X k ω) - ithOrderStat m (fun k ↦ X k ω))
       (fun ω ↦ ithOrderStat s (fun k ↦ X k ω) - ithOrderStat r (fun k ↦ X k ω)) P := by
-  let A : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ m ≤ k.1 ∧ k.1 < r)
-  let B : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ r ≤ k.1 ∧ k.1 < s)
+  let A : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ m ≤ k.val ∧ k.val < r)
+  let B : Finset (Fin n) := Finset.univ.filter (fun k : Fin n ↦ r ≤ k.val ∧ k.val < s)
   have hAB : Disjoint A B := Finset.disjoint_left.mpr fun k hkA hkB ↦ by
     simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hkA hkB; omega
   have h := indepFun_of_disjoint_orderStatSpacings hindep hlaw hθ A B hAB
-    (φ := fun u : A → ℝ ↦ ∑ j : Fin (r - m), u ⟨⟨m + j.1, by omega⟩, by simp [A]; omega⟩)
-    (ψ := fun v : B → ℝ ↦ ∑ j : Fin (s - r), v ⟨⟨r + j.1, by omega⟩, by simp [B]; omega⟩)
+    (φ := fun u : A → ℝ ↦ ∑ j : Fin (r - m), u ⟨⟨m + j.val, by omega⟩, by simp [A]; omega⟩)
+    (ψ := fun v : B → ℝ ↦ ∑ j : Fin (s - r), v ⟨⟨r + j.val, by omega⟩, by simp [B]; omega⟩)
     (by fun_prop) (by fun_prop)
   convert h using 1
   · ext ω; exact ithOrderStat_sub_ithOrderStat hm hmr.le (by omega) (fun k ↦ X k ω)
@@ -1333,7 +1342,7 @@ theorem hasLaw_cumulativeOrderGap_withDensity {n m r s : ℕ} {θ : ℝ} {X : Fi
       show Real.exp (-θ * u) - Real.exp (-θ * v) =
         Real.exp (-θ * u) * (1 - Real.exp (-(θ * (v - u)))) by
         rw [mul_sub, mul_one, ← Real.exp_add]; congr 2; ring,
-      mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+      mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
     have hexp_comb :
         Real.exp (((s - r - 1 : ℕ) : ℝ) * (-θ * u)) *
           Real.exp (((n - s : ℕ) : ℝ) * (-θ * v)) * Real.exp (-θ * (u + v)) =

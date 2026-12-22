@@ -1,11 +1,9 @@
 module
 
-public import CslibFrontier.Computability.Communication.Nondeterministic.CoverNumber
-public import CslibFrontier.Computability.Communication.Rank
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Data.ENat.Lattice
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
-import CslibFrontier.Computability.Communication.AhoUllmanYannakakis
-import CslibFrontier.Foundations.Data.ENat.IInf
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.Linarith
@@ -53,9 +51,358 @@ rows and columns of `±1` sign matrices over fields.
 
 public section
 
-namespace PaperLib.Communication
+namespace PaperLib.Communication.MonochromaticCover
 
-open Cslib.Communication Finset
+open Finset
+
+section DetachedCarriers
+
+variable {X Y Z : Type*}
+
+/-- Deterministic two-party binary communication protocol tree. -/
+inductive Protocol (X Y Z : Type*) where
+  /-- Leaf outputting `z : Z`. -/
+  | output (z : Z) : Protocol X Y Z
+  /-- Alice sends a bit and branches. -/
+  | alice (send : X → Bool) (p₀ p₁ : Protocol X Y Z) : Protocol X Y Z
+  /-- Bob sends a bit and branches. -/
+  | bob (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) : Protocol X Y Z
+
+namespace Protocol
+
+/-- Output computed by `p` on `(x, y)`. -/
+@[expose]
+def run : Protocol X Y Z → X → Y → Z
+  | .output z, _, _ => z
+  | .alice send p₀ p₁, x, y => if send x then p₁.run x y else p₀.run x y
+  | .bob send p₀ p₁, x, y => if send y then p₁.run x y else p₀.run x y
+
+/-- Worst-case communication depth of `p`. -/
+@[expose]
+def depth : Protocol X Y Z → ℕ
+  | .output _ => 0
+  | .alice _ p₀ p₁ => max p₀.depth p₁.depth + 1
+  | .bob _ p₀ p₁ => max p₀.depth p₁.depth + 1
+
+/-- Number of leaves of `p`. -/
+@[expose]
+def leafCount : Protocol X Y Z → ℕ
+  | .output _ => 1
+  | .alice _ p₀ p₁ => p₀.leafCount + p₁.leafCount
+  | .bob _ p₀ p₁ => p₀.leafCount + p₁.leafCount
+
+private theorem leafCount_le_two_pow_depth : ∀ p : Protocol X Y Z, p.leafCount ≤ 2 ^ p.depth
+  | .output _ => by simp [leafCount, depth]
+  | .alice _ p₀ p₁ => by
+    have h0 := p₀.leafCount_le_two_pow_depth
+    have h1 := p₁.leafCount_le_two_pow_depth
+    have hm0 : 2 ^ p₀.depth ≤ 2 ^ max p₀.depth p₁.depth :=
+      Nat.pow_le_pow_right (by norm_num) (le_max_left _ _)
+    have hm1 : 2 ^ p₁.depth ≤ 2 ^ max p₀.depth p₁.depth :=
+      Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)
+    simp only [leafCount, depth, pow_succ]
+    omega
+  | .bob _ p₀ p₁ => by
+    have h0 := p₀.leafCount_le_two_pow_depth
+    have h1 := p₁.leafCount_le_two_pow_depth
+    have hm0 : 2 ^ p₀.depth ≤ 2 ^ max p₀.depth p₁.depth :=
+      Nat.pow_le_pow_right (by norm_num) (le_max_left _ _)
+    have hm1 : 2 ^ p₁.depth ≤ 2 ^ max p₀.depth p₁.depth :=
+      Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)
+    simp only [leafCount, depth, pow_succ]
+    omega
+
+/-- Deterministic communication complexity `D(f)` in `ℕ∞`. -/
+@[expose]
+noncomputable def ecomplexityFun (f : X → Y → Z) : ℕ∞ :=
+  ⨅ (p : Protocol X Y Z) (_ : p.run = f), (p.depth : ℕ∞)
+
+private theorem ecomplexityFun_le_iff {f : X → Y → Z} {k : ℕ} :
+    ecomplexityFun f ≤ (k : ℕ∞) ↔ ∃ p : Protocol X Y Z, p.run = f ∧ p.depth ≤ k := by
+  constructor
+  · intro h
+    by_contra hnone
+    push Not at hnone
+    have hge : ((k + 1 : ℕ) : ℕ∞) ≤ ecomplexityFun f :=
+      le_iInf fun p ↦ le_iInf fun hp ↦ Nat.cast_le.mpr (Nat.succ_le_of_lt (hnone p hp))
+    have hlt : (k : ℕ∞) < ((k + 1 : ℕ) : ℕ∞) := Nat.cast_lt.mpr (Nat.lt_succ_self k)
+    exact (lt_of_lt_of_le hlt (hge.trans h)).false
+  · rintro ⟨p, rfl, hdepth⟩
+    exact (iInf_le _ p).trans ((iInf_le _ rfl).trans (Nat.cast_le.mpr hdepth))
+
+private def sendAllBob [DecidableEq Y] (l : List Y) (f : Y → Z) (d : Z) : Protocol X Y Z :=
+  match l with
+  | [] => .output d
+  | y₀ :: ys => .bob (fun y ↦ decide (y = y₀)) (sendAllBob ys f d) (.output (f y₀))
+
+private theorem run_sendAllBob [DecidableEq Y] (l : List Y) (f : Y → Z) (d : Z) (x : X) (y : Y)
+    (hy : y ∈ l) : (sendAllBob (X := X) l f d).run x y = f y := by
+  induction l with
+  | nil => cases hy
+  | cons y₀ ys ih =>
+    simp only [sendAllBob, run]
+    by_cases heq : y = y₀
+    · subst heq; simp
+    · simp only [decide_eq_true_eq, heq, ↓reduceIte]
+      exact ih ((List.mem_cons.mp hy).resolve_left heq)
+
+private def sendAllAlice [DecidableEq X] [DecidableEq Y] (lx : List X) (ly : List Y)
+    (f : X → Y → Z) (d : Z) : Protocol X Y Z :=
+  match lx with
+  | [] => .output d
+  | x₀ :: xs =>
+    .alice (fun x ↦ decide (x = x₀))
+      (sendAllAlice xs ly f d)
+      (sendAllBob ly (f x₀) d)
+
+private theorem run_sendAllAlice [DecidableEq X] [DecidableEq Y] (lx : List X) (ly : List Y)
+    (f : X → Y → Z) (d : Z) (x : X) (y : Y) (hx : x ∈ lx) (hy : y ∈ ly) :
+    (sendAllAlice lx ly f d).run x y = f x y := by
+  induction lx with
+  | nil => cases hx
+  | cons x₀ xs ih =>
+    simp only [sendAllAlice, run]
+    by_cases heq : x = x₀
+    · subst heq; simp [run_sendAllBob ly (f x) d x y hy]
+    · simp only [decide_eq_true_eq, heq, ↓reduceIte]
+      exact ih ((List.mem_cons.mp hx).resolve_left heq)
+
+private theorem ecomplexityFun_ne_top [Finite X] [Finite Y] [Nonempty Z] (f : X → Y → Z) :
+    ecomplexityFun f ≠ ⊤ := by
+  classical
+  let _ := Fintype.ofFinite X
+  let _ := Fintype.ofFinite Y
+  let d : Z := Classical.arbitrary Z
+  let p := sendAllAlice (Finset.univ : Finset X).toList (Finset.univ : Finset Y).toList f d
+  have hrun : p.run = f := funext fun x ↦ funext fun y ↦
+    run_sendAllAlice _ _ f d x y (by simp) (by simp)
+  exact ne_top_of_le_ne_top (ENat.natCast_ne_top p.depth)
+    (ecomplexityFun_le_iff.mpr ⟨p, hrun, le_rfl⟩)
+
+end Protocol
+
+/-- A monochromatic disjoint rectangle partition (tiling) of `X × Y` computing `run : X → Y → Z`. -/
+structure RectanglePartition (X Y Z : Type*) where
+  /-- Number of rectangles in the partition. -/
+  size : ℕ
+  /-- Alice side of each rectangle. -/
+  alice : Fin size → Set X
+  /-- Bob side of each rectangle. -/
+  bob : Fin size → Set Y
+  /-- Output value on each rectangle. -/
+  output : Fin size → Z
+  /-- Function computed by the partition. -/
+  run : X → Y → Z
+  /-- Partition index of each input pair. -/
+  part : X → Y → Fin size
+  /-- Every `(x, y)` lies in its assigned rectangle. -/
+  part_mem : ∀ x y, x ∈ alice (part x y) ∧ y ∈ bob (part x y)
+  /-- Rectangles are monochromatic with value `output i`. -/
+  run_eq_output : ∀ {i x y}, x ∈ alice i → y ∈ bob i → run x y = output i
+
+/-- Disjoint monochromatic tiling number `χ(f)` in `ℕ∞`. -/
+@[expose]
+noncomputable def tilingNumber (f : X → Y → Z) : ℕ∞ :=
+  ⨅ (p : RectanglePartition X Y Z) (_ : p.run = f), (p.size : ℕ∞)
+
+private theorem le_tilingNumber_iff {f : X → Y → Z} {c : ℕ∞} :
+    c ≤ tilingNumber f ↔ ∀ p : RectanglePartition X Y Z, p.run = f → c ≤ p.size := by
+  simp [tilingNumber]
+
+private theorem exists_minimal_tiling [Finite X] [Finite Y] (f : X → Y → Z) :
+    ∃ p : RectanglePartition X Y Z, p.run = f ∧ (p.size : ℕ∞) = tilingNumber f := by
+  classical
+  let _ := Fintype.ofFinite X
+  let _ := Fintype.ofFinite Y
+  let e := Fintype.equivFin (X × Y)
+  let triv : RectanglePartition X Y Z :=
+    { size := Fintype.card (X × Y)
+      alice := fun i ↦ {(e.symm i).1}
+      bob := fun i ↦ {(e.symm i).2}
+      output := fun i ↦ f (e.symm i).1 (e.symm i).2
+      run := f
+      part := fun x y ↦ e (x, y)
+      part_mem := fun x y ↦ by simp
+      run_eq_output := fun {i x y} hx hy ↦ by
+        simp only [Set.mem_singleton_iff] at hx hy
+        rw [hx, hy] }
+  have hne : tilingNumber f ≠ ⊤ :=
+    ne_top_of_le_ne_top (ENat.natCast_ne_top triv.size)
+      ((iInf_le _ triv).trans (iInf_le _ rfl))
+  obtain ⟨r, hr⟩ := ENat.ne_top_iff_exists.mp hne
+  have hex : ∃ p : RectanglePartition X Y Z, p.run = f ∧ p.size ≤ r := by
+    by_contra hnone
+    push Not at hnone
+    have hge : ((r + 1 : ℕ) : ℕ∞) ≤ tilingNumber f :=
+      le_tilingNumber_iff.mpr fun p hp ↦ Nat.cast_le.mpr (Nat.succ_le_of_lt (hnone p hp))
+    have hlt : (r : ℕ∞) < ((r + 1 : ℕ) : ℕ∞) := Nat.cast_lt.mpr (Nat.lt_succ_self r)
+    exact (lt_of_lt_of_le hlt (hge.trans hr.ge)).false
+  obtain ⟨p, hrun, hle⟩ := hex
+  have hge : (r : ℕ∞) ≤ p.size := hr ▸ le_tilingNumber_iff.mp le_rfl p hrun
+  exact ⟨p, hrun, le_antisymm ((Nat.cast_le.mpr hle).trans hr.le) (hr.symm ▸ hge)⟩
+
+private theorem Protocol.exists_partition (p : Protocol X Y Z) :
+    ∃ t : RectanglePartition X Y Z, t.run = p.run ∧ t.size = p.leafCount := by
+  induction p with
+  | output z =>
+    refine ⟨{
+      size := 1, alice := fun _ ↦ Set.univ, bob := fun _ ↦ Set.univ, output := fun _ ↦ z,
+      run := fun _ _ ↦ z, part := fun _ _ ↦ 0, part_mem := fun _ _ ↦ ⟨trivial, trivial⟩,
+      run_eq_output := fun _ _ ↦ rfl }, rfl, rfl⟩
+  | alice send p₀ p₁ ih₀ ih₁ =>
+    obtain ⟨t₀, hrun₀, hsz₀⟩ := ih₀
+    obtain ⟨t₁, hrun₁, hsz₁⟩ := ih₁
+    refine ⟨{
+      size := t₀.size + t₁.size
+      alice := fun i ↦
+        if h : i.val < t₀.size then {x | send x = false} ∩ t₀.alice ⟨i.val, h⟩
+        else {x | send x = true} ∩ t₁.alice ⟨i.val - t₀.size, by omega⟩
+      bob := fun i ↦
+        if h : i.val < t₀.size then t₀.bob ⟨i.val, h⟩
+        else t₁.bob ⟨i.val - t₀.size, by omega⟩
+      output := fun i ↦
+        if h : i.val < t₀.size then t₀.output ⟨i.val, h⟩
+        else t₁.output ⟨i.val - t₀.size, by omega⟩
+      run := (Protocol.alice send p₀ p₁).run
+      part := fun x y ↦
+        if send x then ⟨t₀.size + (t₁.part x y).val, by omega⟩
+        else ⟨(t₀.part x y).val, by omega⟩
+      part_mem := fun x y ↦ by
+        cases hx : send x
+        · simp only [Bool.false_eq_true, ↓reduceIte, Fin.is_lt, ↓reduceDIte, Set.mem_inter_iff,
+            Set.mem_ofPred_eq, hx, true_and]
+          exact t₀.part_mem x y
+        · have hnot : ¬ (t₀.size + (t₁.part x y).val < t₀.size) := by omega
+          simp only [↓reduceIte, hnot, ↓reduceDIte, Set.mem_inter_iff, Set.mem_ofPred_eq, hx,
+            true_and, Nat.add_sub_cancel_left]
+          exact t₁.part_mem x y
+      run_eq_output := fun {i x y} hx hy ↦ by
+        by_cases h : i.val < t₀.size
+        · simp only [h, ↓reduceDIte, Set.mem_inter_iff, Set.mem_ofPred_eq] at hx hy ⊢
+          simp only [Protocol.run, hx.1, Bool.false_eq_true, ↓reduceIte]
+          rw [← congrFun (congrFun hrun₀ x) y]
+          exact t₀.run_eq_output hx.2 hy
+        · simp only [h, ↓reduceDIte, Set.mem_inter_iff, Set.mem_ofPred_eq] at hx hy ⊢
+          simp only [Protocol.run, hx.1, ↓reduceIte]
+          rw [← congrFun (congrFun hrun₁ x) y]
+          exact t₁.run_eq_output hx.2 hy }, rfl, by simp [Protocol.leafCount, hsz₀, hsz₁]⟩
+  | bob send p₀ p₁ ih₀ ih₁ =>
+    obtain ⟨t₀, hrun₀, hsz₀⟩ := ih₀
+    obtain ⟨t₁, hrun₁, hsz₁⟩ := ih₁
+    refine ⟨{
+      size := t₀.size + t₁.size
+      alice := fun i ↦
+        if h : i.val < t₀.size then t₀.alice ⟨i.val, h⟩
+        else t₁.alice ⟨i.val - t₀.size, by omega⟩
+      bob := fun i ↦
+        if h : i.val < t₀.size then {y | send y = false} ∩ t₀.bob ⟨i.val, h⟩
+        else {y | send y = true} ∩ t₁.bob ⟨i.val - t₀.size, by omega⟩
+      output := fun i ↦
+        if h : i.val < t₀.size then t₀.output ⟨i.val, h⟩
+        else t₁.output ⟨i.val - t₀.size, by omega⟩
+      run := (Protocol.bob send p₀ p₁).run
+      part := fun x y ↦
+        if send y then ⟨t₀.size + (t₁.part x y).val, by omega⟩
+        else ⟨(t₀.part x y).val, by omega⟩
+      part_mem := fun x y ↦ by
+        cases hy : send y
+        · simp only [Bool.false_eq_true, ↓reduceIte, Fin.is_lt, ↓reduceDIte, Set.mem_inter_iff,
+            Set.mem_ofPred_eq, hy, true_and]
+          exact t₀.part_mem x y
+        · have hnot : ¬ (t₀.size + (t₁.part x y).val < t₀.size) := by omega
+          simp only [↓reduceIte, hnot, ↓reduceDIte, Set.mem_inter_iff, Set.mem_ofPred_eq, hy,
+            true_and, Nat.add_sub_cancel_left]
+          exact t₁.part_mem x y
+      run_eq_output := fun {i x y} hx hy ↦ by
+        by_cases h : i.val < t₀.size
+        · simp only [h, ↓reduceDIte, Set.mem_inter_iff, Set.mem_ofPred_eq] at hx hy ⊢
+          simp only [Protocol.run, hy.1, Bool.false_eq_true, ↓reduceIte]
+          rw [← congrFun (congrFun hrun₀ x) y]
+          exact t₀.run_eq_output hx hy.2
+        · simp only [h, ↓reduceDIte, Set.mem_inter_iff, Set.mem_ofPred_eq] at hx hy ⊢
+          simp only [Protocol.run, hy.1, ↓reduceIte]
+          rw [← congrFun (congrFun hrun₁ x) y]
+          exact t₁.run_eq_output hx hy.2 }, rfl, by simp [Protocol.leafCount, hsz₀, hsz₁]⟩
+
+private theorem Protocol.tilingNumber_le_leafCount (p : Protocol X Y Z) :
+    tilingNumber p.run ≤ p.leafCount := by
+  obtain ⟨t, hrun, hsz⟩ := p.exists_partition
+  exact ((iInf_le _ t).trans (iInf_le _ hrun)).trans_eq (by rw [hsz])
+
+namespace Nondeterministic
+
+/-- Family of `b`-monochromatic rectangles covering `A × B` pairs with `R x y b`. -/
+@[expose]
+def IsCover (b : Z) (R : X → Y → Z → Prop) (A : Set X) (B : Set Y) {κ : Type*}
+    (C : κ → Set X × Set Y) : Prop :=
+  (∀ i x, x ∈ A → x ∈ (C i).1 → ∀ y, y ∈ B → y ∈ (C i).2 → R x y b) ∧
+    ∀ x, x ∈ A → ∀ y, y ∈ B → R x y b → ∃ i, x ∈ (C i).1 ∧ y ∈ (C i).2
+
+/-- Nondeterministic `b`-cover number `C^b(f)` restricted to `A × B`. -/
+@[expose]
+noncomputable def coverNumberFun (b : Z) (f : X → Y → Z) (A : Set X) (B : Set Y) : ℕ∞ :=
+  ⨅ r : {r : ℕ // ∃ C : Fin r → Set X × Set Y, IsCover b (fun x y z ↦ f x y = z) A B C},
+    (r.val : ℕ∞)
+
+private theorem isCover_fun_iff {b : Z} {f : X → Y → Z} {A : Set X} {B : Set Y}
+    {κ : Type*} {C : κ → Set X × Set Y} :
+    IsCover b (fun x y z ↦ f x y = z) A B C ↔
+      (∀ i x, x ∈ A → x ∈ (C i).1 → ∀ y, y ∈ B → y ∈ (C i).2 → f x y = b) ∧
+        ∀ x, x ∈ A → ∀ y, y ∈ B → f x y = b → ∃ i, x ∈ (C i).1 ∧ y ∈ (C i).2 :=
+  Iff.rfl
+
+private theorem IsCover.of_embedding {b : Z} {R : X → Y → Z → Prop} {A : Set X} {B : Set Y}
+    {κ κ' : Type*} {C : κ → Set X × Set Y} (hC : IsCover b R A B C) (e : κ ↪ κ') :
+    IsCover b R A B (Function.extend e C fun _ ↦ (∅, ∅)) := by
+  refine ⟨fun j x hxA hx y hyB hy ↦ ?_, fun x hxA y hyB hR ↦ ?_⟩
+  · by_cases hj : ∃ i, e i = j
+    · obtain ⟨i, rfl⟩ := hj
+      rw [e.injective.extend_apply] at hx hy
+      exact hC.1 i x hxA hx y hyB hy
+    · rw [Function.extend_apply' _ _ _ hj] at hx
+      exact hx.elim
+  · obtain ⟨i, hxy⟩ := hC.2 x hxA y hyB hR
+    exact ⟨e i, by rwa [e.injective.extend_apply]⟩
+
+private theorem IsCover.coverNumberFun_le {b : Z} {f : X → Y → Z} {A : Set X} {B : Set Y}
+    {κ : Type*} [Fintype κ] {C : κ → Set X × Set Y}
+    (hC : IsCover b (fun x y z ↦ f x y = z) A B C) :
+    coverNumberFun b f A B ≤ Fintype.card κ := by
+  classical
+  let s : {r : ℕ // ∃ C : Fin r → Set X × Set Y, IsCover b (fun x y z ↦ f x y = z) A B C} :=
+    ⟨Fintype.card κ, _, hC.of_embedding (Fintype.equivFin κ).toEmbedding⟩
+  exact iInf_le (fun r ↦ (r.val : ℕ∞)) s
+
+private theorem coverNumberFun_le_iff {b : Z} {f : X → Y → Z} {A : Set X} {B : Set Y} {r : ℕ} :
+    coverNumberFun b f A B ≤ r ↔
+      ∃ C : Fin r → Set X × Set Y, IsCover b (fun x y z ↦ f x y = z) A B C := by
+  constructor
+  · intro h
+    by_contra hnone
+    have hge : ((r + 1 : ℕ) : ℕ∞) ≤ coverNumberFun b f A B := by
+      refine le_iInf fun s ↦ ?_
+      by_contra hlt
+      have hs : s.val ≤ r := by
+        have hlt' : (s.val : ℕ∞) < ((r + 1 : ℕ) : ℕ∞) := not_le.mp hlt
+        have hlt'' : s.val < r + 1 := Nat.cast_lt.mp hlt'
+        omega
+      obtain ⟨C, hC⟩ := s.property
+      exact hnone ⟨_, hC.of_embedding (Fin.castLEEmb hs)⟩
+    have hlt : (r : ℕ∞) < ((r + 1 : ℕ) : ℕ∞) := Nat.cast_lt.mpr (Nat.lt_succ_self r)
+    exact (lt_of_lt_of_le hlt (hge.trans h)).false
+  · rintro ⟨C, hC⟩
+    let s : {k : ℕ // ∃ C : Fin k → Set X × Set Y, IsCover b (fun x y z ↦ f x y = z) A B C} :=
+      ⟨r, C, hC⟩
+    exact iInf_le (fun k ↦ (k.val : ℕ∞)) s
+
+end Nondeterministic
+
+/-- The `±1` sign matrix of a Boolean function `f : X → Y → Bool` over a ring `K`. -/
+@[expose]
+def signMatrix (K : Type*) [Ring K] (f : X → Y → Bool) : Matrix X Y K :=
+  Matrix.of fun x y ↦ if f x y then (-1 : K) else 1
+
+end DetachedCarriers
 
 section MonochromaticCover
 
@@ -133,31 +480,44 @@ theorem IsMonochromaticCover.of_embedding {f : X → Y → Z} {κ κ' : Type*}
 /-- Minimum number of monochromatic rectangles needed to cover `X × Y`, or `⊤` if no finite
 monochromatic cover exists. -/
 noncomputable def monochromaticCoverNumber (f : X → Y → Z) : ℕ∞ :=
-  ⨅ r : {r : ℕ // ∃ C : Fin r → Set X × Set Y, IsMonochromaticCover f C}, (r.1 : ℕ∞)
+  ⨅ r : {r : ℕ // ∃ C : Fin r → Set X × Set Y, IsMonochromaticCover f C}, (r.val : ℕ∞)
 
 /-- Any finite monochromatic cover indexed by `κ` bounds `monochromaticCoverNumber f` by `|κ|`. -/
 theorem IsMonochromaticCover.monochromaticCoverNumber_le {f : X → Y → Z} {κ : Type*} [Fintype κ]
     {C : κ → Set X × Set Y} (hC : IsMonochromaticCover f C) :
     monochromaticCoverNumber f ≤ Fintype.card κ := by
   classical
-  exact ENat.iInf_subtype_natCast_le (d := id)
-    ⟨_, hC.of_embedding (Fintype.equivFin κ).toEmbedding⟩
+  let s : {r : ℕ // ∃ C : Fin r → Set X × Set Y, IsMonochromaticCover f C} :=
+    ⟨Fintype.card κ, _, hC.of_embedding (Fintype.equivFin κ).toEmbedding⟩
+  exact iInf_le (fun r ↦ (r.val : ℕ∞)) s
 
 /-- Lower bounds on `monochromaticCoverNumber f` are lower bounds on every finite cover. -/
 theorem le_monochromaticCoverNumber_iff {f : X → Y → Z} {c : ℕ∞} :
     c ≤ monochromaticCoverNumber f ↔
-      ∀ r (C : Fin r → Set X × Set Y), IsMonochromaticCover f C → c ≤ r :=
-  (ENat.le_iInf_subtype_natCast_iff (d := id)).trans
-    ⟨fun h r C hC ↦ h r ⟨C, hC⟩, fun h r ⟨C, hC⟩ ↦ h r C hC⟩
+      ∀ r (C : Fin r → Set X × Set Y), IsMonochromaticCover f C → c ≤ r := by
+  simp only [monochromaticCoverNumber, le_iInf_iff, Subtype.forall]
+  exact ⟨fun h r C hC ↦ h r ⟨C, hC⟩, fun h r ⟨C, hC⟩ ↦ h r C hC⟩
 
 /-- `monochromaticCoverNumber f ≤ r` iff `f` admits a monochromatic cover of `r` rectangles. -/
 theorem monochromaticCoverNumber_le_iff {f : X → Y → Z} {r : ℕ} :
     monochromaticCoverNumber f ≤ r ↔
       ∃ C : Fin r → Set X × Set Y, IsMonochromaticCover f C := by
-  classical
-  exact (ENat.iInf_subtype_natCast_le_natCast_iff (d := id)).trans
-    ⟨fun ⟨_, ⟨C, hC⟩, hsr⟩ ↦ ⟨_, hC.of_embedding (Fin.castLEEmb hsr)⟩,
-      fun ⟨C, hC⟩ ↦ ⟨r, ⟨C, hC⟩, le_rfl⟩⟩
+  constructor
+  · intro h
+    by_contra hnone
+    have hge : ((r + 1 : ℕ) : ℕ∞) ≤ monochromaticCoverNumber f := by
+      refine le_monochromaticCoverNumber_iff.mpr fun s C hC ↦ ?_
+      by_contra hlt
+      have hs : s ≤ r := by
+        have hlt' : (s : ℕ∞) < ((r + 1 : ℕ) : ℕ∞) := not_le.mp hlt
+        have hlt'' : s < r + 1 := Nat.cast_lt.mp hlt'
+        omega
+      exact hnone ⟨_, hC.of_embedding (Fin.castLEEmb hs)⟩
+    have hlt : (r : ℕ∞) < ((r + 1 : ℕ) : ℕ∞) := Nat.cast_lt.mpr (Nat.lt_succ_self r)
+    exact (lt_of_lt_of_le hlt (hge.trans h)).false
+  · rintro ⟨C, hC⟩
+    let s : {k : ℕ // ∃ C : Fin k → Set X × Set Y, IsMonochromaticCover f C} := ⟨r, C, hC⟩
+    exact iInf_le (fun k ↦ (k.val : ℕ∞)) s
 
 /-- Pulling back inputs along `a : X' → X` and `b : Y' → Y` cannot increase the monochromatic
 cover number. -/
@@ -228,12 +588,9 @@ theorem logb_monochromaticCoverNumber_le_ecomplexityFun [Finite X] [Finite Y] [N
     (f : X → Y → Z) :
     Real.logb 2 ((monochromaticCoverNumber f).toNat : ℝ) ≤
       ((Protocol.ecomplexityFun f).toNat : ℝ) := by
-  let := Fintype.ofFinite X
-  let := Fintype.ofFinite Y
-  have hfin_e : Protocol.ecomplexityFun f ≠ ⊤ := by
-    obtain ⟨p, hp, _⟩ := exists_minimal_tiling f
-    rw [← hp]
-    exact ne_top_of_le_ne_top (ENat.natCast_ne_top _) p.ecomplexityFun_run_le
+  let _ := Fintype.ofFinite X
+  let _ := Fintype.ofFinite Y
+  have hfin_e : Protocol.ecomplexityFun f ≠ ⊤ := Protocol.ecomplexityFun_ne_top f
   obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp hfin_e
   obtain ⟨p, hp_run, hp_depth⟩ := Protocol.ecomplexityFun_le_iff.mp hd.ge
   obtain ⟨r, _, _, hr⟩ := exists_minimal_monochromaticCover f
@@ -289,7 +646,7 @@ theorem monochromaticCoverNumber_bool_eq_add (f : X → Y → Bool) :
     let S₁ : Finset (Fin r) := univ.filter fun i ↦ ∃ x ∈ (C i).1, ∃ y ∈ (C i).2, f x y = true
     let S₀ : Finset (Fin r) := univ \ S₁
     have hcov₁ : Nondeterministic.IsCover true (fun x y b ↦ f x y = b) Set.univ Set.univ
-        (fun i : S₁ ↦ C i.1) := by
+        (fun i : S₁ ↦ C i.val) := by
       refine Nondeterministic.isCover_fun_iff.mpr ⟨fun ⟨i, hi⟩ x _ hx y _ hy ↦ ?_,
         fun x _ y _ hxy ↦ ?_⟩
       · simp only [S₁, mem_filter, mem_univ, true_and] at hi
@@ -298,7 +655,7 @@ theorem monochromaticCoverNumber_bool_eq_add (f : X → Y → Bool) :
       · obtain ⟨i, hx, hy⟩ := hC.2 x y
         exact ⟨⟨i, mem_filter.mpr ⟨mem_univ i, x, hx, y, hy, hxy⟩⟩, hx, hy⟩
     have hcov₀ : Nondeterministic.IsCover false (fun x y b ↦ f x y = b) Set.univ Set.univ
-        (fun i : S₀ ↦ C i.1) := by
+        (fun i : S₀ ↦ C i.val) := by
       refine Nondeterministic.isCover_fun_iff.mpr ⟨fun ⟨i, hi⟩ x _ hx y _ hy ↦ ?_,
         fun x _ y _ hxy ↦ ?_⟩
       · simp only [S₀, S₁, mem_sdiff, mem_univ, true_and, mem_filter] at hi
@@ -365,18 +722,19 @@ section SignMatrixRows
 
 /-- **Distinct rows of a `±1` sign matrix**: over any field `K`, `signMatrix K f` has at most
 `2 ^ (signMatrix K f).rank` distinct rows. -/
-theorem card_image_signMatrix_le_two_pow_rank {X Y : Type*} [Fintype X] [Fintype Y]
+theorem card_image_signMatrix_le_two_pow_rank {X Y : Type*} [Fintype X] [Finite Y]
     (K : Type*) [Field K] [DecidableEq (Y → K)] (f : X → Y → Bool) :
     #(univ.image (signMatrix K f)) ≤ 2 ^ (signMatrix K f).rank := by
   classical
+  let _ := Fintype.ofFinite Y
   set M := signMatrix K f
   obtain ⟨b, hbsub, hbspan, hbli⟩ := exists_linearIndependent K (Set.range M.col)
   have hbfin : b.Finite := (Set.finite_range _).subset hbsub
   let _ : Fintype b := hbfin.fintype
   have hcard : Fintype.card b = M.rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, ← hbspan, finrank_span_set_eq_card hbli,
+    rw [← Matrix.finrank_span_range_col, ← hbspan, finrank_span_set_eq_card hbli,
       Set.toFinset_card]
-  choose c hc using fun v : b ↦ hbsub v.2
+  choose c hc using fun v : b ↦ hbsub v.property
   have hdet : ∀ x x' : X, (∀ v : b, f x (c v) = f x' (c v)) → M x = M x' := by
     intro x x' h
     let φ : (X → K) →ₗ[K] K :=
@@ -386,7 +744,7 @@ theorem card_image_signMatrix_le_two_pow_rank {X Y : Type*} [Fintype X] [Fintype
       rw [SetLike.mem_coe, LinearMap.mem_ker]
       have hw' : w = M.col (c ⟨w, hw⟩) := (hc ⟨w, hw⟩).symm
       rw [hw']
-      simp [φ, M, h ⟨w, hw⟩]
+      simp [φ, M, signMatrix, Function.swap, h ⟨w, hw⟩]
     funext y
     have hy : M.col y ∈ LinearMap.ker φ :=
       Submodule.span_le.mpr hb (hbspan ▸ Submodule.subset_span (Set.mem_range_self y))
@@ -412,7 +770,7 @@ theorem card_image_signMatrix_le_two_pow_rank {X Y : Type*} [Fintype X] [Fintype
 
 /-- Over any field `K` of characteristic not `2`, a Boolean function `f` has at most
 `2 ^ (signMatrix K f).rank` distinct rows. -/
-theorem card_rows_le_two_pow_rank_signMatrix {X Y : Type*} [Fintype X] [Fintype Y]
+theorem card_rows_le_two_pow_rank_signMatrix {X Y : Type*} [Fintype X] [Finite Y]
     (K : Type*) [Field K] [NeZero (2 : K)] [DecidableEq (Y → Bool)] (f : X → Y → Bool) :
     #(univ.image f) ≤ 2 ^ (signMatrix K f).rank := by
   classical
@@ -451,4 +809,4 @@ theorem card_cols_le_two_pow_rank_signMatrix {X Y : Type*} [Finite X] [Fintype Y
 
 end SignMatrixRows
 
-end PaperLib.Communication
+end PaperLib.Communication.MonochromaticCover

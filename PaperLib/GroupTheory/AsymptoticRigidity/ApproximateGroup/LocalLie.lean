@@ -901,7 +901,7 @@ theorem exists_exp_localHomeomorph [FirstCountableTopology G] (D : GleasonFrame 
   have hK_comp : IsCompact K := isCompact_closedBall_radius D r₀
   let e : K ≃ E := Equiv.Set.imageOfInjOn exp K hr₀_inj
   have he_cont : Continuous e :=
-    Continuous.subtype_mk ((continuous_exp D).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((continuous_exp D).comp continuous_subtypeVal) _
   have hK_compSpace : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   let hHomeo : K ≃ₜ E := @Continuous.homeoOfEquivCompactToT2 K E _ _ hK_compSpace _ e he_cont
   have hpre_open : IsOpen (exp ⁻¹' interior E) := isOpen_interior.preimage (continuous_exp D)
@@ -932,7 +932,7 @@ theorem exists_exp_localHomeomorph [FirstCountableTopology G] (D : GleasonFrame 
           (lt_of_le_of_lt (min_le_left _ _) (by linarith))
         linarith)
     let S : Set K := (Subtype.val : K → LieSpace D) ⁻¹' Metric.ball (0 : LieSpace D) r'
-    have hS_open : IsOpen S := Metric.isOpen_ball.preimage continuous_subtype_val
+    have hS_open : IsOpen S := Metric.isOpen_ball.preimage continuous_subtypeVal
     have himg_open : IsOpen (hHomeo '' S) := hHomeo.isOpenMap S hS_open
     rw [isOpen_induced_iff] at himg_open
     obtain ⟨W, hW_open, hW_eq⟩ := himg_open
@@ -969,15 +969,15 @@ theorem exists_exp_localHomeomorph [FirstCountableTopology G] (D : GleasonFrame 
   have hr_fin_le1 : r_fin ≤ r₁ := min_le_left _ _
   have hr_fin_le_r₀ : r_fin ≤ r₀ := le_trans hr_fin_le1 hr₁_le_r₀
   classical
-  let log : G → LieSpace D := fun g ↦ if hg : g ∈ E then (hHomeo.symm ⟨g, hg⟩).1 else 0
+  let log : G → LieSpace D := fun g ↦ if hg : g ∈ E then (hHomeo.symm ⟨g, hg⟩).val else 0
   have hlog_exp : ∀ x ∈ K, log (exp x) = x := fun x hx ↦ by
     have hxE : exp x ∈ E := ⟨x, hx, rfl⟩
-    have hlg : log (exp x) = (hHomeo.symm ⟨exp x, hxE⟩).1 := by simp [log, hxE]
+    have hlg : log (exp x) = (hHomeo.symm ⟨exp x, hxE⟩).val := by simp [log, hxE]
     rw [hlg]
     have h1 : (⟨exp x, hxE⟩ : E) = hHomeo ⟨x, hx⟩ := rfl
     rw [h1, hHomeo.symm_apply_apply]
   have hexp_log : ∀ g ∈ E, exp (log g) = g := fun g hg ↦ by
-    have hlg : log g = (hHomeo.symm ⟨g, hg⟩).1 := by simp [log, hg]
+    have hlg : log g = (hHomeo.symm ⟨g, hg⟩).val := by simp [log, hg]
     rw [hlg]
     exact congrArg Subtype.val (hHomeo.apply_symm_apply ⟨g, hg⟩)
   have hlog_cont : ContinuousOn log E := by
@@ -986,7 +986,7 @@ theorem exists_exp_localHomeomorph [FirstCountableTopology G] (D : GleasonFrame 
       funext ⟨g, hg⟩
       simp [Set.domRestrict, log, hg]
     rw [heq]
-    exact continuous_subtype_val.comp hHomeo.symm.continuous
+    exact continuous_subtypeVal.comp hHomeo.symm.continuous
   have hsub_K_fin : Metric.closedBall (0 : LieSpace D) r_fin ⊆ K :=
     Metric.closedBall_subset_closedBall hr_fin_le_r₀
   have hsub_E_fin : exp '' Metric.closedBall (0 : LieSpace D) r_fin ⊆ E :=

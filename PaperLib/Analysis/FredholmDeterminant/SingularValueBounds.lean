@@ -50,6 +50,11 @@ on `EuclideanSpace ℂ (Fin 2)` and `ℓ²(ℕ, ℂ)`.
 - `ContinuousLinearMap.exists_fin2_eigenvalue_eq_singularValue_fredholmDet_bound`,
   `ContinuousLinearMap.exists_infiniteRank_schatten_two_pow_nuclear_and_fredholmDet_bound`:
   concrete witnesses on `EuclideanSpace ℂ (Fin 2)` and `ℓ²(ℕ, ℂ)`.
+
+## References
+
+* Maksim V. Kukushkin, *Schatten-von Neumann classes with more subtle asymptotics than one of
+  the power type*, arXiv:2303.11627 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +173,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 private lemma norm_ringInverse_eq_max_finSubmodule {W : Submodule ℂ H}
     [FiniteDimensional ℂ W] [W.HasOrthogonalProjection] [CompleteSpace H]
     (M : W →L[ℂ] W) (T : H →L[ℂ] H)
-    (hTW : ∀ x : W, T x.1 = (M x : H))
+    (hTW : ∀ x : W, T x.val = (M x : H))
     (hTWperp : ∀ y : H, y ∈ Wᗮ → T y = y)
     (huT : IsUnit T) :
     IsUnit M ∧ ‖Ring.inverse T‖ ≤ max ‖Ring.inverse M‖ 1 := by
@@ -177,7 +182,7 @@ private lemma norm_ringInverse_eq_max_finSubmodule {W : Submodule ℂ H}
   have hM_inj : Function.Injective M := fun x y hxy ↦ Subtype.ext <|
     hbijT.1 (by rw [hTW x, hTW y, hxy])
   have hM_mem_range (y : W) : ∃ x : W, M x = y := by
-    obtain ⟨v, hv⟩ := hbijT.2 y.1
+    obtain ⟨v, hv⟩ := hbijT.2 y.val
     let xW : W := W.orthogonalProjectionOnto v
     let xP : H := Wᗮ.starProjection v
     have hv_split : v = (xW : H) + xP := by
@@ -187,7 +192,7 @@ private lemma norm_ringInverse_eq_max_finSubmodule {W : Submodule ℂ H}
     have hTv : T v = (M xW : H) + xP := by
       rw [hv_split, map_add, hTW xW, hTWperp xP hxP_mem]
     have hy_sub : (y : H) - (M xW : H) = xP := by rw [← hv, hTv]; abel
-    have hxP_in_W : xP ∈ W := hy_sub ▸ W.sub_mem y.2 (M xW).2
+    have hxP_in_W : xP ∈ W := hy_sub ▸ W.sub_mem y.property (M xW).property
     have hxP0 : xP = 0 := (Submodule.disjoint_def.1 W.orthogonal_disjoint) xP hxP_in_W hxP_mem
     refine ⟨xW, Subtype.ext ?_⟩
     have : (M xW : H) - (y : H) = -xP := by rw [← hy_sub]; abel
@@ -213,7 +218,7 @@ private lemma norm_ringInverse_eq_max_finSubmodule {W : Submodule ℂ H}
   have hTinv_v : Ring.inverse T v = (Ring.inverse M vW : H) + vP := by
     rw [hv_split, map_add, hTinv_W vW, hTinv_Wperp hvP_mem]
   have horth : ⟪(Ring.inverse M vW : H), vP⟫_ℂ = 0 :=
-    (W.mem_orthogonal vP).1 hvP_mem _ (Ring.inverse M vW).2
+    (W.mem_orthogonal vP).1 hvP_mem _ (Ring.inverse M vW).property
   have hsq_out : ‖Ring.inverse T v‖ ^ 2 = ‖Ring.inverse M vW‖ ^ 2 + ‖vP‖ ^ 2 := by
     rw [hTinv_v]
     have hsum : ‖(Ring.inverse M vW : H) + vP‖ ^ 2 =
@@ -254,7 +259,7 @@ private lemma norm_det_mul_max_norm_ringInverse_le_prod_singularValue {W : Type*
     have hsv_pos (i : Fin d) : 0 < (M.singularValue i : ℝ) := by
       rw [M.singularValue_eq_linearMap_singularValues]
       have hinj : Function.Injective M.toLinearMap := (isUnit_iff_bijective.1 huM).1
-      exact M.toLinearMap.injective_iff_forall_lt_finrank_singularValues_pos.1 hinj i.1 i.2
+      exact M.toLinearMap.injective_iff_forall_lt_finrank_singularValues_pos.1 hinj i.val i.isLt
     have hcoercive (x : W) : (M.singularValue kLast : ℝ) * ‖x‖ ≤ ‖M x‖ := by
       let A := M.toLinearMap
       let v := A.rightSingularBasis
@@ -263,7 +268,7 @@ private lemma norm_det_mul_max_norm_ringInverse_le_prod_singularValue {W : Type*
         intro i hi
         exfalso
         apply hi
-        change i.1 ≤ d - 1
+        change i.val ≤ d - 1
         omega
       have hmin := A.singularValues_mul_norm_le_norm_apply (n := d - 1) hx
       rwa [← M.singularValue_eq_linearMap_singularValues] at hmin
@@ -356,9 +361,9 @@ theorem norm_fredholmDet_mul_inv_le_tprod [CompleteSpace H] {A : H →L[ℂ] H}
   let F_W : W S →L[ℂ] W S := (W S).orthogonalProjectionOnto ∘L A ∘L (W S).subtypeL
   let M : W S →L[ℂ] W S := 1 - z • F_W
   let T : H →L[ℂ] H := 1 + P S ∘L ((-z) • A) ∘L P S
-  have hTW (x : W S) : T x.1 = (M x : H) := by
-    have hPx : P S x.1 = x.1 := Submodule.starProjection_eq_self_iff.2 x.2
-    change x.1 + P S (((-z) • A) (P S x.1)) = x.1 - z • (W S).starProjection (A x.1)
+  have hTW (x : W S) : T x.val = (M x : H) := by
+    have hPx : P S x.val = x.val := Submodule.starProjection_eq_self_iff.2 x.property
+    change x.val + P S (((-z) • A) (P S x.val)) = x.val - z • (W S).starProjection (A x.val)
     rw [hPx, smul_apply, neg_smul, map_neg, map_smul, sub_eq_add_neg]
   have hTWperp (y : H) (hy : y ∈ (W S)ᗮ) : T y = y := by
     have hPy : P S y = 0 := by
@@ -452,14 +457,14 @@ theorem memSchatten_pow_of_memSchatten {T : E →L[𝕜] E} {p : ℝ} (hT : T.Me
   have hq_mul : ((m : ℝ) + 1) * q = p := by
     dsimp only [q]; exact mul_div_cancel₀ _ hm_pos.ne'
   have hterm (k : ℕ) (r : Fin (m + 1)) :
-      ((T ^ (m + 1)).singularValue ((m + 1) * k + r.1) : ℝ≥0∞) ^ q ≤
+      ((T ^ (m + 1)).singularValue ((m + 1) * k + r.val) : ℝ≥0∞) ^ q ≤
         (T.singularValue k : ℝ≥0∞) ^ p := by
-    have h1 : (T ^ (m + 1)).singularValue ((m + 1) * k + r.1) ≤
+    have h1 : (T ^ (m + 1)).singularValue ((m + 1) * k + r.val) ≤
         (T ^ (m + 1)).singularValue ((m + 1) * k) :=
       (T ^ (m + 1)).antitone_singularValue (Nat.le_add_right _ _)
     have h2 : (T ^ (m + 1)).singularValue ((m + 1) * k) ≤ T.singularValue k ^ (m + 1) :=
       singularValue_pow_mul_le T m k
-    calc ((T ^ (m + 1)).singularValue ((m + 1) * k + r.1) : ℝ≥0∞) ^ q
+    calc ((T ^ (m + 1)).singularValue ((m + 1) * k + r.val) : ℝ≥0∞) ^ q
         ≤ (T.singularValue k ^ (m + 1) : ℝ≥0∞) ^ q := by
           exact ENNReal.rpow_le_rpow (by exact_mod_cast h1.trans h2) hq_pos.le
       _ = (((T.singularValue k : ℝ≥0∞) ^ ((m + 1 : ℕ) : ℝ)) ^ q) := by
@@ -467,9 +472,9 @@ theorem memSchatten_pow_of_memSchatten {T : E →L[𝕜] E} {p : ℝ} (hT : T.Me
       _ = (T.singularValue k : ℝ≥0∞) ^ p := by
           rw [← ENNReal.rpow_mul]; push_cast; rw [hq_mul]
   let block : ℕ → ℝ≥0∞ := fun k ↦
-    ∑ r : Fin (m + 1), ((T ^ (m + 1)).singularValue ((m + 1) * k + r.1) : ℝ≥0∞) ^ q
+    ∑ r : Fin (m + 1), ((T ^ (m + 1)).singularValue ((m + 1) * k + r.val) : ℝ≥0∞) ^ q
   let e : ℕ × Fin (m + 1) ≃ ℕ :=
-    { toFun := fun ⟨k, r⟩ ↦ (m + 1) * k + r.1
+    { toFun := fun ⟨k, r⟩ ↦ (m + 1) * k + r.val
       invFun := fun n ↦ ⟨n / (m + 1), ⟨n % (m + 1), Nat.mod_lt n (Nat.succ_pos m)⟩⟩
       left_inv := fun ⟨k, r⟩ ↦ by
         ext
@@ -481,7 +486,7 @@ theorem memSchatten_pow_of_memSchatten {T : E →L[𝕜] E} {p : ℝ} (hT : T.Me
   have htsum_eq : ∑' n : ℕ, ((T ^ (m + 1)).singularValue n : ℝ≥0∞) ^ q = ∑' k : ℕ, block k := by
     rw [← e.tsum_eq (fun n ↦ ((T ^ (m + 1)).singularValue n : ℝ≥0∞) ^ q)]
     change ∑' p : ℕ × Fin (m + 1),
-      ((T ^ (m + 1)).singularValue ((m + 1) * p.1 + p.2.1) : ℝ≥0∞) ^ q = ∑' k : ℕ, block k
+      ((T ^ (m + 1)).singularValue ((m + 1) * p.1 + p.2.val) : ℝ≥0∞) ^ q = ∑' k : ℕ, block k
     rw [tsum_prod']
     refine tsum_congr fun k ↦ ?_
     exact tsum_fintype _
@@ -565,28 +570,28 @@ private lemma eigenvector_span_invariant_subset {T : H →L[ℂ] H} {n : ℕ} {�
     (U : Submodule ℂ H) (hU : ∀ i, v i ∈ U)
     (hinv : ∀ x ∈ U, T x ∈ U) (s : Set (Fin n)) (w : U)
     (hw : w ∈ Submodule.span ℂ ((fun i ↦ (⟨v i, hU i⟩ : U)) '' s)) :
-    (⟨T (w : H), hinv (w : H) w.2⟩ : U) ∈
+    (⟨T (w : H), hinv (w : H) w.property⟩ : U) ∈
       Submodule.span ℂ ((fun i ↦ (⟨v i, hU i⟩ : U)) '' s) := by
   let vU : Fin n → U := fun i ↦ ⟨v i, hU i⟩
   refine Submodule.span_induction
-    (p := fun (y : U) _ ↦ (⟨T (y : H), hinv (y : H) y.2⟩ : U) ∈ Submodule.span ℂ (vU '' s))
+    (p := fun (y : U) _ ↦ (⟨T (y : H), hinv (y : H) y.property⟩ : U) ∈ Submodule.span ℂ (vU '' s))
     (by
       rintro _ ⟨k, hk, rfl⟩
-      have hTk : (⟨T (vU k : H), hinv (vU k : H) (vU k).2⟩ : U) = μ k • vU k :=
+      have hTk : (⟨T (vU k : H), hinv (vU k : H) (vU k).property⟩ : U) = μ k • vU k :=
         Subtype.ext (hv_eq k)
       rw [hTk]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, hk, rfl⟩))
     (by
-      have h0 : (⟨T ((0 : U) : H), hinv _ (0 : U).2⟩ : U) = 0 := Subtype.ext (map_zero T)
+      have h0 : (⟨T ((0 : U) : H), hinv _ (0 : U).property⟩ : U) = 0 := Subtype.ext (map_zero T)
       rw [h0]; exact Submodule.zero_mem _)
     (fun x y _ _ hx hy ↦ by
-      have hadd : (⟨T ((x + y : U) : H), hinv _ (x + y).2⟩ : U) =
-          ⟨T (x : H), hinv (x : H) x.2⟩ + ⟨T (y : H), hinv (y : H) y.2⟩ :=
+      have hadd : (⟨T ((x + y : U) : H), hinv _ (x + y).property⟩ : U) =
+          ⟨T (x : H), hinv (x : H) x.property⟩ + ⟨T (y : H), hinv (y : H) y.property⟩ :=
         Subtype.ext (map_add T (x : H) (y : H))
       rw [hadd]; exact Submodule.add_mem _ hx hy)
     (fun c x _ hx ↦ by
-      have hsmul : (⟨T ((c • x : U) : H), hinv _ (c • x).2⟩ : U) =
-          c • ⟨T (x : H), hinv (x : H) x.2⟩ := Subtype.ext (map_smul T c (x : H))
+      have hsmul : (⟨T ((c • x : U) : H), hinv _ (c • x).property⟩ : U) =
+          c • ⟨T (x : H), hinv (x : H) x.property⟩ := Subtype.ext (map_smul T c (x : H))
       rw [hsmul]; exact Submodule.smul_mem _ _ hx)
     hw
 
@@ -677,7 +682,7 @@ theorem prod_eigenvalue_le_prod_singularValue (T : H →L[ℂ] H) {n : ℕ} (μ 
     let rU : U := v' - c • u i
     have hr_orth : ⟪u i, rU⟫_ℂ = 0 :=
       inner_gramSchmidt_eq_zero_of_mem_span hcard vU (Set.Iio i) (fun _ hk ↦ hk) hdiff_Iio
-    have hTr_orth : ⟪u i, (⟨T (rU : H), hinv (rU : H) rU.2⟩ : U)⟫_ℂ = 0 :=
+    have hTr_orth : ⟪u i, (⟨T (rU : H), hinv (rU : H) rU.property⟩ : U)⟫_ℂ = 0 :=
       inner_gramSchmidt_eq_zero_of_mem_span hcard vU (Set.Iio i) (fun _ hk ↦ hk)
         (eigenvector_span_invariant_subset hv_eq U hv_mem hinv (Set.Iio i) rU hdiff_Iio)
     have hvu : (v i : H) = c • (u i : H) + (rU : H) := by
@@ -744,10 +749,10 @@ theorem isLittleO_eigenvalue_of_isLittleO_singularValue (T : H →L[ℂ] H) {α 
   have hm_ge_N₀ : N₀ ≤ m := le_trans hnN₀ (Nat.le_succ n)
   have hm_r : (0 : ℝ) < m := Nat.cast_pos.2 hm_pos
   have hweyl : ∏ i ∈ Finset.range m, ‖μ i‖ ≤ ∏ i ∈ Finset.range m, (T.singularValue i : ℝ) := by
-    have hinj_fin : Function.Injective (fun i : Fin m ↦ μ i.1) := fun i j hij ↦
+    have hinj_fin : Function.Injective (fun i : Fin m ↦ μ i.val) := fun i j hij ↦
       Fin.ext (hμ_inj hij)
-    have hfin := prod_eigenvalue_le_prod_singularValue T (fun i : Fin m ↦ μ i.1)
-      hinj_fin (fun i ↦ heig i.1)
+    have hfin := prod_eigenvalue_le_prod_singularValue T (fun i : Fin m ↦ μ i.val)
+      hinj_fin (fun i ↦ heig i.val)
     rwa [Fin.prod_univ_eq_prod_range (fun i ↦ ‖μ i‖),
       Fin.prod_univ_eq_prod_range (fun i ↦ (T.singularValue i : ℝ))] at hfin
   have hμ_pow : ‖μ n‖ ^ m ≤ ∏ i ∈ Finset.range m, ‖μ i‖ := by

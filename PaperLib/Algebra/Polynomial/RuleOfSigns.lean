@@ -3,15 +3,16 @@ module
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.Algebra.Polynomial.Splits
 
+import TauCeti.Algebra.Polynomial.Coeff.SignVariations
+import TauCeti.Algebra.Polynomial.CompNegX
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
-import TauCeti.Data.List.SignVariations
 
 /-!
 # Exact Descartes' Rule of Signs and Derivative Sign Variations for Split Polynomials
 
 This module extends `Mathlib.Algebra.Polynomial.RuleOfSigns`,
-`TauCeti.Data.List.SignVariations`, and `TauCeti.Algebra.Polynomial.Taylor` with the
+`TauCeti.Algebra.Polynomial.Coeff.SignVariations`, and `TauCeti.Algebra.Polynomial.Taylor` with the
 variation–reflection bound, exact Descartes' rule of signs for split univariate polynomials, the
 ascending coefficient-list and leading-zero-count root-signature formula, and exact shifted
 root counting via iterated derivatives over linearly ordered strict ordered commutative rings.
@@ -39,7 +40,7 @@ root counting via iterated derivatives over linearly ordered strict ordered comm
   `Polynomial.roots_countP_pos_sub_countP_neg_eq_of_card_roots`,
   `Polynomial.roots_countP_pos_sub_countP_neg_eq_of_splits`: ascending coefficient-sign list,
   leading-zero multiplicity at `0`, and monic split root-signature identity.
-* `Polynomial.roots_taylor`, `Polynomial.splits_taylor_iff`,
+* `Polynomial.roots_taylor`,
   `Polynomial.sign_eval_iterate_derivative_eq_sign_coeff_taylor`,
   `Polynomial.roots_countP_gt_eq_signVariations_of_card_roots`,
   `Polynomial.roots_countP_gt_eq_signVariations_of_splits`,
@@ -52,6 +53,12 @@ root counting via iterated derivatives over linearly ordered strict ordered comm
   `Polynomial.not_splits_quadratic_signVariations_witness`,
   `Polynomial.strict_signVariations_reflection_bound_witness`: concrete split polynomial
   witnesses and sharpness counterexamples.
+
+## References
+
+* Hoon Hong, Daniel Profili, J. Rafael Sendra, *Conditions for eigenvalue configurations of two
+  real symmetric matrices (signature approach)*, arXiv:2401.00866 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,24 +204,6 @@ namespace Polynomial
 /-! ### 1. Reflection `X ↦ -X` and Variation–Reflection Bound -/
 
 section ReflectionBound
-
-/-- Composing with `-X` preserves `natDegree` over any ring. -/
-@[simp]
-theorem natDegree_comp_neg_X {R : Type*} [Ring R] (P : R[X]) :
-    (P.comp (-X)).natDegree = P.natDegree := by
-  simp only [natDegree, degree_comp_neg_X]
-
-/-- Erasing the leading term commutes with the substitution `X ↦ -X` over any ring. -/
-theorem eraseLead_comp_neg_X {R : Type*} [Ring R] (P : R[X]) :
-    (P.comp (-X)).eraseLead = P.eraseLead.comp (-X) := by
-  have hneg : (-X : R[X]) = C (-1) * X := by simp
-  ext i
-  rw [eraseLead_coeff, natDegree_comp_neg_X]
-  simp only [hneg, comp_C_mul_X_coeff]
-  split_ifs with hi
-  · subst hi
-    simp
-  · rw [eraseLead_coeff_of_ne i hi]
 
 /-- When `P.eraseLead ≠ 0`, erasing the leading term preserves `natTrailingDegree`. -/
 theorem natTrailingDegree_eraseLead_eq {R : Type*} [Semiring R] {P : R[X]}
@@ -422,13 +411,6 @@ end ExactDescartes
 
 section AscendingListAndSignature
 
-/-- For any nonzero polynomial `P`, `P.signVariations` equals the sign variations of its ascending
-coefficient list `[P.coeff 0, ..., P.coeff P.natDegree]`. -/
-theorem signVariations_eq_signVariations_map_coeff {R : Type*} [Semiring R] [LinearOrder R]
-    {P : R[X]} (hP : P ≠ 0) :
-    P.signVariations = ((List.range (P.natDegree + 1)).map P.coeff).signVariations := by
-  rw [signVariations, coeffList_of_ne_zero hP, List.map_reverse, List.signVariations_reverse]
-
 /-- For a monic polynomial `P` of degree `n` over a linearly ordered strict ordered semiring,
 `P.signVariations` equals the sign variations of the ascending coefficient-sign list
 `(List.ofFn fun j : Fin n ↦ SignType.sign (P.coeff j.val)) ++ [1]`. -/
@@ -436,7 +418,6 @@ theorem signVariations_eq_signVariations_ofFn_append_one {R : Type*} [Semiring R
     [IsStrictOrderedRing R] {P : R[X]} {n : ℕ} (hmon : P.Monic) (hdeg : P.natDegree = n) :
     List.signVariations ((List.ofFn fun j : Fin n ↦ SignType.sign (P.coeff j.val)) ++ [1]) =
       P.signVariations := by
-  have hP : P ≠ 0 := hmon.ne_zero
   have hn : P.coeff n = 1 := by
     rw [← hdeg]
     exact hmon.leadingCoeff
@@ -448,7 +429,7 @@ theorem signVariations_eq_signVariations_ofFn_append_one {R : Type*} [Semiring R
     rcases lt_or_eq_of_le hi_le with hi | rfl
     · simp [hi]
     · simp [hn]
-  rw [signVariations_eq_signVariations_map_coeff hP, hdeg,
+  rw [signVariations_eq_signVariations_map_coeff_range hdeg.le,
     ← List.signVariations_map_sign ((List.range (n + 1)).map P.coeff), hmap]
 
 /-- For a monic polynomial `P` of degree `n` over a linearly ordered strict ordered ring,
@@ -461,11 +442,7 @@ theorem signVariations_comp_neg_X_eq_signVariations_ofFn {R : Type*} [Ring R] [L
         ((List.ofFn fun j : Fin n ↦ (-1 : SignType) ^ j.val * SignType.sign (P.coeff j.val)) ++
           [(-1 : SignType) ^ n]) =
       (P.comp (-X)).signVariations := by
-  have hP_neg : P.comp (-X) ≠ 0 := mt comp_neg_X_eq_zero_iff.mp hmon.ne_zero
   have hdeg_neg : (P.comp (-X)).natDegree = n := by rw [natDegree_comp_neg_X, hdeg]
-  have hcoeff (k : ℕ) : (P.comp (-X)).coeff k = (-1 : R) ^ k * P.coeff k := by
-    have hneg : (-X : R[X]) = C (-1) * X := by simp
-    rw [hneg, comp_C_mul_X_coeff, ((Commute.neg_one_left (P.coeff k)).pow_left k).eq]
   have hn : P.coeff n = 1 := by rw [← hdeg]; exact hmon.leadingCoeff
   have hmap :
       ((List.range (n + 1)).map (P.comp (-X)).coeff).map SignType.sign =
@@ -474,10 +451,10 @@ theorem signVariations_comp_neg_X_eq_signVariations_ofFn {R : Type*} [Ring R] [L
     refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
     have hi_le : i ≤ n := Nat.le_of_lt_succ (by simpa using hi₁)
     rcases lt_or_eq_of_le hi_le with hi | heq
-    · simp [hi, hcoeff i, sign_neg_one_pow_mul]
+    · simp [hi, coeff_comp_neg_X, sign_neg_one_pow_mul]
     · subst heq
-      simp [hcoeff i, hn, sign_pow]
-  rw [signVariations_eq_signVariations_map_coeff hP_neg, hdeg_neg,
+      simp [coeff_comp_neg_X, hn, sign_pow]
+  rw [signVariations_eq_signVariations_map_coeff_range hdeg_neg.le,
     ← List.signVariations_map_sign ((List.range (n + 1)).map (P.comp (-X)).coeff), hmap]
 
 /-- For a monic polynomial `P` of degree `n` over a linearly ordered strict ordered semiring, the
@@ -562,16 +539,6 @@ theorem roots_taylor {R : Type*} [CommRing R] [IsDomain R] (b : R) (P : R[X]) :
     (taylor b P).roots = P.roots.map (· - b) := by
   simpa [taylor_apply, C_1, one_mul, Ring.inverse_one] using
     roots_comp_C_mul_X_add_C P 1 b isUnit_one
-
-/-- `Polynomial.taylor b P` splits if and only if `P` splits. -/
-@[simp]
-theorem splits_taylor_iff {R : Type*} [CommRing R] (b : R) (P : R[X]) :
-    (taylor b P).Splits ↔ P.Splits := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.taylor b⟩
-  have hback : taylor (-b) (taylor b P) = P := by
-    rw [taylor_taylor, neg_add_cancel, taylor_zero]
-  rw [← hback]
-  exact h.taylor (-b)
 
 /-- Over a linearly ordered strict ordered ring, the sign of `(derivative^[k] P).eval b` equals
 the sign of the `k`-th coefficient of `Polynomial.taylor b P`. -/
@@ -901,7 +868,7 @@ theorem not_splits_quadratic_signVariations_witness {R : Type*} [CommRing R] [Li
       have hs1 : SignType.sign (-2 : R) = -1 := sign_neg (neg_lt_zero.mpr two_pos)
       have hs2 : SignType.sign (1 : R) = 1 := sign_one
       simp [hc0, hc1, hc2, hs0, hs1, hs2]
-    rw [signVariations_eq_signVariations_map_coeff hmon.ne_zero, ← List.signVariations_map_sign,
+    rw [signVariations_eq_signVariations_map_coeff_range le_rfl, ← List.signVariations_map_sign,
       hlist]
     decide
   have hne : Q.roots.countP (0 < ·) ≠ Q.signVariations := by rw [hcount, hV]; decide
@@ -922,7 +889,6 @@ theorem strict_signVariations_reflection_bound_witness {R : Type*} [CommRing R] 
     dsimp [Q]; rw [natDegree_add_eq_left_of_natDegree_lt (by simp), natDegree_X_pow]
   have htrail : Q.natTrailingDegree = 0 := natTrailingDegree_eq_zero.mpr (Or.inr (by simp [Q]))
   have hV : Q.signVariations = 0 := by
-    have hmon : Q.Monic := by dsimp [Q]; exact monic_X_pow_add (by simp)
     have hlist :
         ((List.range (Q.natDegree + 1)).map Q.coeff).map SignType.sign = [1, 0, 1] := by
       rw [hdeg, List.range_succ, List.range_succ, List.range_one]
@@ -931,7 +897,7 @@ theorem strict_signVariations_reflection_bound_witness {R : Type*} [CommRing R] 
       have hc1 : Q.coeff 1 = 0 := by rw [hQ_C, coeff_add, coeff_X_pow, coeff_C]; simp
       have hc2 : Q.coeff 2 = 1 := by rw [hQ_C, coeff_add, coeff_X_pow, coeff_C]; simp
       simp [hc0, hc1, hc2]
-    rw [signVariations_eq_signVariations_map_coeff hmon.ne_zero, ← List.signVariations_map_sign,
+    rw [signVariations_eq_signVariations_map_coeff_range le_rfl, ← List.signVariations_map_sign,
       hlist]
     decide
   rw [hQ_neg, hV, hdeg, htrail]; omega

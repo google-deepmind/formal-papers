@@ -25,6 +25,7 @@ import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Potential
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Mollification
 import TauCeti.Analysis.Sobolev.W1p.Restriction
@@ -61,7 +62,7 @@ private abbrev ESp (m : ℕ) := EuclideanSpace ℝ (Fin (m + 3))
 
 variable {m : ℕ}
 
-local instance :
+local instance instIsAddHaarMeasureVolumeRestrictTop :
     ((volume : Measure (EuclideanSpace ℝ (Fin (m + 3)))).restrict
       ((⊤ : Opens (EuclideanSpace ℝ (Fin (m + 3)))) : Set _)).IsAddHaarMeasure := by
   rw [Opens.coe_top, Measure.restrict_univ]; infer_instance
@@ -88,7 +89,7 @@ private lemma w1p_sub_value_ae {u v : W1p (volume : Measure (ESp m)) (unitBallOp
     W1p.value (u - v) =ᵐ[volume.restrict (ball 0 1)] fun x => f x - g x := by
   have hsub : ⇑(W1p.value (u - v)) =ᵐ[volume.restrict (unitBallOpen m : Set _)]
       ⇑(W1p.value u) - ⇑(W1p.value v) := by
-    simpa only [← W1p.valueL_apply, map_sub] using Lp.coeFn_sub (W1p.value u) (W1p.value v)
+    simpa only [map_sub] using Lp.coeFn_sub (W1p.value u) (W1p.value v)
   filter_upwards [hsub, hu, hv] with x h1 h2 h3; rw [h1, Pi.sub_apply, h2, h3]
 
 section Clamping
@@ -105,11 +106,11 @@ private lemma norm_gradient_clamp_le {U : Opens E} (w : W1p mu U 2)
   intro hp w₁ w₂
   have hsm : ⇑(W1p.gradient w₂) =ᵐ[mu.restrict (U : Set E)]
       c⁻¹ • ⇑(W1p.gradient (w₁ - W1p.posPartAbove hp hc.le w₁)) := by
-    simpa only [w₂, ← W1p.gradientL_apply, map_smul] using
+    simpa only [w₂, map_smul] using
       Lp.coeFn_smul c⁻¹ (W1p.gradient (w₁ - W1p.posPartAbove hp hc.le w₁))
   have hsub : ⇑(W1p.gradient (w₁ - W1p.posPartAbove hp hc.le w₁)) =ᵐ[mu.restrict (U : Set E)]
       ⇑(W1p.gradient w₁) - ⇑(W1p.gradient (W1p.posPartAbove hp hc.le w₁)) := by
-    simpa only [← W1p.gradientL_apply, map_sub] using
+    simpa only [map_sub] using
       Lp.coeFn_sub (W1p.gradient w₁) (W1p.gradient (W1p.posPartAbove hp hc.le w₁))
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [hsm, hsub, W1p.gradient_posPartAbove_ae hp hε w,
@@ -132,10 +133,10 @@ private lemma norm_gradient_min_one_le {U : Opens E} (u : W1p mu U 2) {s : ℝ} 
   have hsub : ⇑(W1p.gradient (u_s - W1p.posPartAbove hp zero_le_one u_s))
       =ᵐ[mu.restrict (U : Set E)]
       ⇑(W1p.gradient u_s) - ⇑(W1p.gradient (W1p.posPartAbove hp zero_le_one u_s)) := by
-    simpa only [← W1p.gradientL_apply, map_sub] using
+    simpa only [map_sub] using
       Lp.coeFn_sub (W1p.gradient u_s) (W1p.gradient (W1p.posPartAbove hp zero_le_one u_s))
   have hsm : ⇑(W1p.gradient u_s) =ᵐ[mu.restrict (U : Set E)] s • ⇑(W1p.gradient u) := by
-    simpa only [u_s, ← W1p.gradientL_apply, map_smul] using Lp.coeFn_smul s (W1p.gradient u)
+    simpa only [u_s, map_smul] using Lp.coeFn_smul s (W1p.gradient u)
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [hsub, hsm, W1p.gradient_posPartAbove_ae hp zero_le_one u_s] with x h1 h2 h3
   rw [h1, Pi.sub_apply, h3]
@@ -164,11 +165,11 @@ private lemma value_clamp_ae {U : Opens E} {w : W1p mu U 2}
   intro hp w₁ w₂
   have hsm : ⇑(W1p.value w₂) =ᵐ[mu.restrict (U : Set E)]
       c⁻¹ • ⇑(W1p.value (w₁ - W1p.posPartAbove hp hc.le w₁)) := by
-    simpa only [w₂, ← W1p.valueL_apply, map_smul] using
+    simpa only [w₂, map_smul] using
       Lp.coeFn_smul c⁻¹ (W1p.value (w₁ - W1p.posPartAbove hp hc.le w₁))
   have hsub : ⇑(W1p.value (w₁ - W1p.posPartAbove hp hc.le w₁)) =ᵐ[mu.restrict (U : Set E)]
       ⇑(W1p.value w₁) - ⇑(W1p.value (W1p.posPartAbove hp hc.le w₁)) := by
-    simpa only [← W1p.valueL_apply, map_sub] using
+    simpa only [map_sub] using
       Lp.coeFn_sub (W1p.value w₁) (W1p.value (W1p.posPartAbove hp hc.le w₁))
   filter_upwards [hsm, hsub, W1p.value_posPartAbove_ae hp hε w,
     W1p.value_posPartAbove_ae hp hc.le w₁, hw] with x h1 h2 h3 h4 h5
@@ -218,7 +219,8 @@ private lemma dirichletCapacity_le_energy_eps
   have hc : 0 < c := by linarith only [hε4]
   have hp2 : (2 : ℝ≥0∞) ≠ ⊤ := by norm_num
   let w₁ : W1p mu B 2 := W1p.posPartAbove hp2 hε.le (w : W1p mu B 2)
-  have hw₁_mem : w₁ ∈ w1p0Submodule mu B 2 := W1p.posPartAbove_mem_w1p0Submodule hp2 hε.le w.2
+  have hw₁_mem : w₁ ∈ w1p0Submodule mu B 2 :=
+      W1p.posPartAbove_mem_w1p0Submodule hp2 hε.le w.property
   let w₂_raw : W1p mu B 2 := w₁ - W1p.posPartAbove hp2 hc.le w₁
   let w₂ : W1p0 mu B 2 :=
     ⟨c⁻¹ • w₂_raw, (w1p0Submodule mu B 2).smul_mem c⁻¹
@@ -428,11 +430,11 @@ private lemma CapacitaryPotential.energy_eq_dirichletCapacity
   have hw_ae : W1p.value w =ᵐ[volume.restrict (ball 0 1)] fun x => min ((1 + δ) * φ x) 1 := by
     have hsub : ⇑(W1p.value w) =ᵐ[volume.restrict (unitBallOpen m : Set _)]
         ⇑(W1p.value φ_δ) - ⇑(W1p.value (W1p.posPartAbove hp2 zero_le_one φ_δ)) := by
-      simpa only [w, ← W1p.valueL_apply, map_sub] using
+      simpa only [w, map_sub] using
         Lp.coeFn_sub (W1p.value φ_δ) (W1p.value (W1p.posPartAbove hp2 zero_le_one φ_δ))
     have hsm : ⇑(W1p.value φ_δ) =ᵐ[volume.restrict (unitBallOpen m : Set _)]
         (1 + δ) • ⇑(W1p.value φSob) := by
-      simpa only [φ_δ, ← W1p.valueL_apply, map_smul] using Lp.coeFn_smul (1 + δ) (W1p.value φSob)
+      simpa only [φ_δ, map_smul] using Lp.coeFn_smul (1 + δ) (W1p.value φSob)
     filter_upwards [hsub, hsm, W1p.value_posPartAbove_ae hp2 zero_le_one φ_δ,
       W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := unitBallOpen m) (p := 2) φ]
       with x h1 h2 h3 h4
@@ -457,7 +459,7 @@ private lemma CapacitaryPotential.energy_eq_dirichletCapacity
     simp only [TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner] at horth ⊢
     have hdiff : W1p.gradient (w - (D.uSob : W1p volume (unitBallOpen m) 2)) =
         W1p.gradient w - W1p.gradient (D.uSob : W1p volume (unitBallOpen m) 2) := by
-      simp only [← W1p.gradientL_apply, map_sub]
+      simp only [map_sub]
     rw [hdiff] at horth; exact inner_self_le_of_orth horth
   refine hEu_le_Ew.trans ?_
   rw [TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq,
@@ -478,20 +480,17 @@ private lemma CapacitaryPotential.energy_eq_dirichletCapacity
 @[simp] theorem CapacitaryPotential.equilFun_add {s : Finset (EuclideanSpace ℝ (Fin (m + 3)) × ℝ)}
     (D : CapacitaryPotential m s) (ψ₁ ψ₂ : 𝓓(unitBallOpen m, ℝ)) :
     D.equilFun (ψ₁ + ψ₂) = D.equilFun ψ₁ + D.equilFun ψ₂ := by
-  simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, map_add,
-    ← W1p.gradientL_apply, inner_add_right]
+  simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, map_add, inner_add_right]
 
 @[simp] theorem CapacitaryPotential.equilFun_smul {s : Finset (EuclideanSpace ℝ (Fin (m + 3)) × ℝ)}
     (D : CapacitaryPotential m s) (c : ℝ) (ψ : 𝓓(unitBallOpen m, ℝ)) :
     D.equilFun (c • ψ) = c * D.equilFun ψ := by
-  simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, map_smul,
-    ← W1p.gradientL_apply, inner_smul_right]
+  simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, map_smul, inner_smul_right]
 
 @[simp] theorem CapacitaryPotential.equilFun_sub {s : Finset (EuclideanSpace ℝ (Fin (m + 3)) × ℝ)}
     (D : CapacitaryPotential m s) (ψ₁ ψ₂ : 𝓓(unitBallOpen m, ℝ)) :
     D.equilFun (ψ₁ - ψ₂) = D.equilFun ψ₁ - D.equilFun ψ₂ := by
-  simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, map_sub,
-    ← W1p.gradientL_apply, inner_sub_right]
+  simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner, map_sub, inner_sub_right]
 
 private lemma CapacitaryPotential.equilFun_nonneg {s : Finset (ESp m × ℝ)}
     (hs : isFiniteClosedBallUnionIn s (ball 0 1)) (D : CapacitaryPotential m s)
@@ -514,11 +513,11 @@ private lemma CapacitaryPotential.equilFun_nonneg {s : Finset (ESp m × ℝ)}
     have hadd : ⇑(W1p.value (w : W1p volume (unitBallOpen m) 2)) =ᵐ[
         volume.restrict (unitBallOpen m : Set _)]
         ⇑(W1p.value (D.uSob : W1p volume (unitBallOpen m) 2)) + ⇑(W1p.value (t • ψSob)) := by
-      simpa only [w, Submodule.coe_add, Submodule.coe_smul, ← W1p.valueL_apply, map_add] using
+      simpa only [w, Submodule.coe_add, Submodule.coe_smul, map_add] using
         Lp.coeFn_add (W1p.value (D.uSob : W1p volume (unitBallOpen m) 2)) (W1p.value (t • ψSob))
     have hsm : ⇑(W1p.value (t • ψSob)) =ᵐ[volume.restrict (unitBallOpen m : Set _)]
         t • ⇑(W1p.value ψSob) := by
-      simpa only [← W1p.valueL_apply, map_smul] using Lp.coeFn_smul t (W1p.value ψSob)
+      simpa only [map_smul] using Lp.coeFn_smul t (W1p.value ψSob)
     filter_upwards [hadd, hsm, D.value_ae,
       W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := unitBallOpen m) (p := 2) ψ]
       with x h1 h2 h3 h4
@@ -537,7 +536,7 @@ private lemma CapacitaryPotential.equilFun_nonneg {s : Finset (ESp m × ℝ)}
   have hgrad_w : W1p.gradient (w : W1p volume (unitBallOpen m) 2) =
       W1p.gradient (D.uSob : W1p volume (unitBallOpen m) 2) + t • W1p.gradient ψSob := by
     change W1p.gradient ((D.uSob : W1p volume (unitBallOpen m) 2) + t • ψSob) = _
-    simp only [← W1p.gradientL_apply, map_add, map_smul]
+    simp only [map_add, map_smul]
   rw [hgrad_w] at hle
   have hL : D.equilFun ψ =
       ⟪W1p.gradient (D.uSob : W1p volume (unitBallOpen m) 2), W1p.gradient ψSob⟫_ℝ :=
@@ -576,7 +575,7 @@ theorem CapacitaryPotential.equilFun_eq_cap_of_eq_one_on
   simp only [equilFun, TauCeti.PDE.energyFormH1_one_zero_zero_eq_inner] at hdiff_zero ⊢
   have hgrad : W1p.gradient (ηSob - (D.uSob : W1p volume (unitBallOpen m) 2)) =
       W1p.gradient ηSob - W1p.gradient (D.uSob : W1p volume (unitBallOpen m) 2) := by
-    simp only [← W1p.gradientL_apply, map_sub]
+    simp only [map_sub]
   rw [hgrad, inner_sub_right, sub_eq_zero] at hdiff_zero
   exact hdiff_zero
 
@@ -601,12 +600,12 @@ theorem CapacitaryPotential.equilFun_mono_on {s : Finset (EuclideanSpace ℝ (Fi
   intro ε hε
   let δ_fun : 𝓓(unitBallOpen m, ℝ) := ψ₂ + ε • χ - ψ₁
   let W : Set (ESp m) := ball 0 1 ∩ {x | 0 < δ_fun x}
+  have hW_mem : W ∈ 𝓝ˢ (closedBallUnion s) :=
+    (isOpen_ball.inter (isOpen_lt continuous_const δ_fun.contDiff.continuous)).mem_nhdsSet.mpr
+      fun x hx => ⟨hF_sub hx, by
+        change 0 < ψ₂ x + ε * χ x - ψ₁ x; rw [hχ_on x hx, mul_one]; linarith [h x hx]⟩
   obtain ⟨η, hη01, hη1, hηsupp⟩ := TestFunction.exists_cutoff_tsupport_subset (n := (⊤ : ℕ∞))
-    (Ω := unitBallOpen m) hF_cpt
-    (isOpen_ball.inter (isOpen_lt continuous_const δ_fun.contDiff.continuous))
-    (fun x hx => ⟨hF_sub hx, by
-      change 0 < ψ₂ x + ε * χ x - ψ₁ x; rw [hχ_on x hx, mul_one]; linarith [h x hx]⟩)
-    inter_subset_left
+    (Ω := unitBallOpen m) hF_cpt hW_mem hF_sub
   let prod_fun : 𝓓(unitBallOpen m, ℝ) :=
     ⟨fun x => η x * δ_fun x, η.contDiff.mul δ_fun.contDiff,
       η.hasCompactSupport.mul_right, tsupport_mul_subset_left.trans η.tsupport_subset⟩
@@ -676,10 +675,8 @@ theorem newtonianKernel_nonneg (m : ℕ) (x : EuclideanSpace ℝ (Fin (m + 3))) 
   exact mul_nonneg (newtonConst_pos m).le (Real.rpow_nonneg (norm_nonneg x) _)
 
 theorem ballGreenCorrector_nonneg (m : ℕ) (x y : EuclideanSpace ℝ (Fin (m + 3))) :
-    0 ≤ ballGreenCorrector (m + 3) x y := by
-  rw [ballGreenCorrector_eq_newtonConst_mul]
-  exact mul_nonneg (newtonConst_pos m).le (Real.rpow_nonneg (by
-    have hcs := real_inner_le_norm x y; nlinarith [sq_nonneg (‖x‖ * ‖y‖ - 1)]) _)
+    0 ≤ ballGreenCorrector (m + 3) x y :=
+  TauCeti.ballGreenCorrector_nonneg (by omega) x y
 
 private def radialSmoothBump (x : ESp m) (ρ : ℝ) (z : ESp m) : ℝ :=
   Real.smoothTransition ((ρ ^ 2 - ‖z - x‖ ^ 2) / (ρ ^ 2 - (ρ / 2) ^ 2))
@@ -1003,7 +1000,7 @@ theorem CapacitaryPotential.integral_mul_eq_equilFun_greenSmooth
         W1p.ofTestFunctionₗ volume (unitBallOpen m) 2 ψ) =
         W1p.gradient (Gζ : W1p volume (unitBallOpen m) 2) -
           W1p.gradient (W1p.ofTestFunctionₗ volume (unitBallOpen m) 2 ψ) := by
-      simp only [← W1p.gradientL_apply, map_sub]
+      simp only [map_sub]
     rw [hgrad, inner_sub_right, sub_eq_zero] at hdiff_zero; exact hdiff_zero
   have hΔ_mem : MemLp (Δ (greenSmooth m ζ)) 2 (volume.restrict (unitBallOpen m : Set (ESp m))) :=
     ((Lp.memLp (W1p.value (W1p.ofTestFunctionₗ volume (unitBallOpen m) 2 ζ))).ae_eq
@@ -1156,7 +1153,7 @@ theorem exists_ballAverage_le_rpow_mul_cap (m : ℕ) :
       integral_mono ((hpi.sub hci).congr (.of_forall fun z => by
         simp only [Pi.sub_apply, ballGreenKernel_def, sub_mul])) hpi fun z => by
           rw [ballGreenKernel_def, sub_mul]
-          nlinarith [ballGreenCorrector_nonneg m z y, hζ_nn z]
+          nlinarith [TauCeti.ballGreenCorrector_nonneg (n := m + 3) (by omega) z y, hζ_nn z]
     have hind_ball : ∀ z, (ball (0 : ESp m) r).indicator (newtonianKernel (m + 3)) (y - z) =
         (ball y r).indicator (fun z => newtonianKernel (m + 3) (y - z)) z := fun z => by
       by_cases hz : z ∈ ball y r

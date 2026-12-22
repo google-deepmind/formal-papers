@@ -11,6 +11,7 @@ import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Baire.BaireMeasurable
 import Mathlib.Topology.Baire.CompleteMetrizable
+import Mathlib.Topology.MetricSpace.CantorScheme
 import TauCeti.Topology.Baire.Mycielski
 import TauCeti.Topology.Constructions.Pi
 import TauCeti.Topology.MetricSpace.Perfect
@@ -61,6 +62,8 @@ and sharpness witnesses on `ℝ` and `ℕ`. All results are proved under standar
   Springer-Verlag, New York, 1995, ISBN 0-387-94374-9, doi:10.1007/978-1-4612-4190-4.
 - S. M. Srivastava, *A Course on Borel Sets*, Graduate Texts in Mathematics **180**,
   Springer-Verlag, New York, 1998, doi:10.1007/b98956.
+* Jian Li, Xinsheng Wang, Jianjie Zhao, *Mean Li-Yorke chaos for a sequence of operators on
+  Banach spaces*, arXiv:2511.06207 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,14 +140,15 @@ section SigmaMycielski
 /-- The set of active tree nodes `(m, l)` at stage `j`, satisfying `m + l.length = j`, is finite. -/
 private lemma finite_active_nodes (j : ℕ) :
     Finite {p : ℕ × List Bool // p.1 + p.2.length = j} := by
-  have : ∀ m : Fin (j + 1), Finite {l : List Bool // l.length = j - m.1} :=
-    fun m ↦ (List.finite_length_eq Bool (j - m.1)).to_subtype
+  have : ∀ m : Fin (j + 1), Finite {l : List Bool // l.length = j - m.val} :=
+    fun m ↦ (List.finite_length_eq Bool (j - m.val)).to_subtype
   let φ : {p : ℕ × List Bool // p.1 + p.2.length = j} →
-      Σ m : Fin (j + 1), {l : List Bool // l.length = j - m.1} :=
-    fun p ↦ ⟨⟨p.1.1, by have := p.2; omega⟩, ⟨p.1.2, by have := p.2; dsimp only; omega⟩⟩
+      Σ m : Fin (j + 1), {l : List Bool // l.length = j - m.val} :=
+    fun p ↦ ⟨⟨p.val.1, by have := p.property; omega⟩,
+      ⟨p.val.2, by have := p.property; dsimp only; omega⟩⟩
   refine Finite.of_injective φ ?_
   rintro ⟨⟨pm, pl⟩, hp⟩ ⟨⟨qm, ql⟩, hq⟩ hpq
-  have hpm : pm = qm := congrArg (fun z ↦ z.1.1) hpq
+  have hpm : pm = qm := congrArg (fun z ↦ z.1.val) hpq
   subst hpm
   have hpl : pl = ql := congrArg Subtype.val (eq_of_heq (Sigma.mk.inj_iff.mp hpq).2)
   exact Subtype.ext (Prod.ext rfl hpl)
@@ -176,12 +180,12 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
     (hSo : ∀ m l, m + l.length = j → IsOpen (S m l))
     (hSne : ∀ m l, m + l.length = j → (S m l).Nonempty)
     (hSdisj : Pairwise fun p q : {p : ℕ × List Bool // p.1 + p.2.length = j} ↦
-      Disjoint (S p.1.1 p.1.2) (S q.1.1 q.1.2)) :
+      Disjoint (S p.val.1 p.val.2) (S q.val.1 q.val.2)) :
     ∃ S' : ℕ → List Bool → Set X,
       (∀ m l, m + l.length = j + 1 → IsOpen (S' m l)) ∧
       (∀ m l, m + l.length = j + 1 → (S' m l).Nonempty) ∧
       (Pairwise fun p q : {p : ℕ × List Bool // p.1 + p.2.length = j + 1} ↦
-        Disjoint (S' p.1.1 p.1.2) (S' q.1.1 q.1.2)) ∧
+        Disjoint (S' p.val.1 p.val.2) (S' q.val.1 q.val.2)) ∧
       S' (j + 1) [] ⊆ U (j + 1) ∧
       (∀ m l b, m + l.length = j → closure (S' m (b :: l)) ⊆ S m l) ∧
       (∀ m l b, m + l.length = j → Metric.ediam (S' m (b :: l)) ≤ ((j : ℝ≥0∞) + 1)⁻¹) ∧
@@ -195,7 +199,7 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
   have : Finite I' := finite_active_nodes (j + 1)
   have : Fintype I := Fintype.ofFinite I
   -- Step 1: Pick one witness in each stage-`j` node and a fresh center `q ∈ U (j + 1)`.
-  choose pt hpt using fun a : I ↦ hSne a.1.1 a.1.2 a.2
+  choose pt hpt using fun a : I ↦ hSne a.val.1 a.val.2 a.property
   obtain ⟨q, hqU, hq_not_pt⟩ :=
     exists_mem_sdiff_finite_of_isOpen (hUo (j + 1)) (hUne (j + 1)) (finite_range pt)
   have hq_ne : ∀ a : I, q ≠ pt a := fun a h ↦ hq_not_pt ⟨a, h.symm⟩
@@ -203,7 +207,7 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
   -- `U (j + 1)` and each `S a.1.1 a.1.2`.
   obtain ⟨r₀, hr₀, hr₀_sub⟩ := Metric.isOpen_iff.mp (hUo (j + 1)) q hqU
   choose r hr_pos hr_sub using fun a : I ↦
-    Metric.isOpen_iff.mp (hSo a.1.1 a.1.2 a.2) (pt a) (hpt a)
+    Metric.isOpen_iff.mp (hSo a.val.1 a.val.2 a.property) (pt a) (hpt a)
   let aInit : I := ⟨(j, []), by simp⟩
   obtain ⟨a₀, -, ha₀⟩ := Finset.univ.exists_min_image
     (fun a : I ↦ min (r a) (dist q (pt a))) ⟨aInit, Finset.mem_univ _⟩
@@ -234,10 +238,10 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
     (Metric.isOpen_ball (x := pt a) (ε := δ)).exists_disjoint_closure_subset
       (Metric.nonempty_ball.mpr hδ_pos) (ε := ((j : ℝ≥0∞) + 1)⁻¹) (by simp)
   let W : I' → Set X := fun p ↦
-    match hl : p.1.2 with
+    match hl : p.val.2 with
     | [] => Metric.ball q δ
-    | b :: l => child ⟨(p.1.1, l), by
-        have := p.2; simp only [hl, List.length_cons] at this; dsimp only; omega⟩ b
+    | b :: l => child ⟨(p.val.1, l), by
+        have := p.property; simp only [hl, List.length_cons] at this; dsimp only; omega⟩ b
   have hWo : ∀ p : I', IsOpen (W p) := by
     rintro ⟨⟨m, l⟩, hl⟩
     cases l with
@@ -250,7 +254,7 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
     | cons b l => exact hchild_ne _ b
   have hW_ball_sub : ∀ (a : I) (b : Bool), child a b ⊆ Metric.ball (pt a) δ :=
     fun a b ↦ subset_closure.trans (hchild_cl a b)
-  have hW_S_sub : ∀ (a : I) (b : Bool), child a b ⊆ S a.1.1 a.1.2 :=
+  have hW_S_sub : ∀ (a : I) (b : Bool), child a b ⊆ S a.val.1 a.val.2 :=
     fun a b ↦ (hW_ball_sub a b).trans ((Metric.ball_subset_ball (hδ_le_r a)).trans (hr_sub a))
   have hWdisj : Pairwise fun p q : I' ↦ Disjoint (W p) (W q) := by
     rintro ⟨⟨m₁, l₁⟩, h₁⟩ ⟨⟨m₂, l₂⟩, h₂⟩ hne
@@ -272,8 +276,8 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
         let a₁ : I := ⟨(m₁, l₁), by dsimp only at h₁ ⊢; simp only [List.length_cons] at h₁; omega⟩
         let a₂ : I := ⟨(m₂, l₂), by dsimp only at h₂ ⊢; simp only [List.length_cons] at h₂; omega⟩
         by_cases ha : a₁ = a₂
-        · have hm : m₁ = m₂ := congrArg (fun z : I ↦ z.1.1) ha
-          have hl : l₁ = l₂ := congrArg (fun z : I ↦ z.1.2) ha
+        · have hm : m₁ = m₂ := congrArg (fun z : I ↦ z.val.1) ha
+          have hl : l₁ = l₂ := congrArg (fun z : I ↦ z.val.2) ha
           have hb : b₁ ≠ b₂ := fun hbeq ↦
             hne (Subtype.ext (Prod.ext hm (congrArg₂ List.cons hbeq hl)))
           change Disjoint (child a₁ b₁) (child a₂ b₂)
@@ -296,7 +300,7 @@ private theorem sigma_mycielski_step {X : Type*} [MetricSpace X] [PerfectSpace X
     exact hW'W _
   refine ⟨S', fun m l h ↦ hS' m l h ▸ hW'o _, fun m l h ↦ hS' m l h ▸ hW'ne _, ?_, ?_, ?_, ?_, ?_⟩
   · intro p q hpq
-    exact (hWdisj hpq).mono (hS'W p.1.1 p.1.2 p.2) (hS'W q.1.1 q.1.2 q.2)
+    exact (hWdisj hpq).mono (hS'W p.val.1 p.val.2 p.property) (hS'W q.val.1 q.val.2 q.property)
   · have hsub : S' (j + 1) [] ⊆ Metric.ball q δ := hS'W (j + 1) [] (by simp)
     exact hsub.trans ((Metric.ball_subset_ball hδ_le_r₀).trans hr₀_sub)
   · intro m l b hml
@@ -330,7 +334,7 @@ private theorem exists_sigma_mycielski_scheme {X : Type*} [MetricSpace X] [Perfe
       (∀ m, CantorScheme.Disjoint (A m)) ∧
       (∀ m, A m [] ⊆ U m) ∧
       (∀ j, Pairwise fun p q : {p : ℕ × List Bool // p.1 + p.2.length = j} ↦
-        Disjoint (A p.1.1 p.1.2) (A q.1.1 q.1.2)) ∧
+        Disjoint (A p.val.1 p.val.2) (A q.val.1 q.val.2)) ∧
       ∀ n r j, n < j → r < j → ∀ t : Fin (k n) → ℕ × List Bool, Injective t →
         (∀ i, (t i).1 + (t i).2.length = j) →
           univ.pi (fun i ↦ A (t i).1 (t i).2) ⊆ D n r := by
@@ -342,14 +346,14 @@ private theorem exists_sigma_mycielski_scheme {X : Type*} [MetricSpace X] [Perfe
       (∀ m l, m + l.length = j → IsOpen (lvl j m l)) ∧
       (∀ m l, m + l.length = j → (lvl j m l).Nonempty) ∧
       (Pairwise fun p q : {p : ℕ × List Bool // p.1 + p.2.length = j} ↦
-        Disjoint (lvl j p.1.1 p.1.2) (lvl j q.1.1 q.1.2)) := by
+        Disjoint (lvl j p.val.1 p.val.2) (lvl j q.val.1 q.val.2)) := by
     induction j with
     | zero =>
       refine ⟨fun _ _ _ ↦ hUo 0, fun _ _ _ ↦ hUne 0, fun p q hpq ↦ False.elim (hpq ?_)⟩
-      have hp1 : p.1.1 = 0 := by have := p.2; omega
-      have hq1 : q.1.1 = 0 := by have := q.2; omega
-      have hp2 : p.1.2 = [] := List.length_eq_zero_iff.mp (by have := p.2; omega)
-      have hq2 : q.1.2 = [] := List.length_eq_zero_iff.mp (by have := q.2; omega)
+      have hp1 : p.val.1 = 0 := by have := p.property; omega
+      have hq1 : q.val.1 = 0 := by have := q.property; omega
+      have hp2 : p.val.2 = [] := List.length_eq_zero_iff.mp (by have := p.property; omega)
+      have hq2 : q.val.2 = [] := List.length_eq_zero_iff.mp (by have := q.property; omega)
       exact Subtype.ext (Prod.ext (hp1.trans hq1.symm) (hp2.trans hq2.symm))
     | succ j ih =>
       exact ⟨hlvl j ▸ hnexto j _ ih.1 ih.2.1 ih.2.2,
@@ -379,7 +383,7 @@ private theorem exists_sigma_mycielski_scheme {X : Type*} [MetricSpace X] [Perfe
       ⟨(m, b₁ :: l), by simp only [List.length_cons]; omega⟩
     let p₂ : {p : ℕ × List Bool // p.1 + p.2.length = m + l.length + 1} :=
       ⟨(m, b₂ :: l), by simp only [List.length_cons]; omega⟩
-    have hpne : p₁ ≠ p₂ := fun h ↦ hne (List.cons.inj (congrArg (fun z ↦ z.1.2) h)).1
+    have hpne : p₁ ≠ p₂ := fun h ↦ hne (List.cons.inj (congrArg (fun z ↦ z.val.2) h)).1
     have hdisj := (hgood (m + l.length + 1)).2.2 hpne
     simpa [A, p₁, p₂, Nat.add_assoc] using hdisj
   · cases m with
@@ -389,7 +393,7 @@ private theorem exists_sigma_mycielski_scheme {X : Type*} [MetricSpace X] [Perfe
       rw [hlvl]
       exact hnextU m (lvl m) (hgood m).1 (hgood m).2.1 (hgood m).2.2
   · have h := (hgood j).2.2 hpq
-    simpa [A, p.2, q.2] using h
+    simpa [A, p.property, q.property] using h
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : j ≠ 0)
     have h := hnextD j (lvl j) (hgood j).1 (hgood j).2.1 (hgood j).2.2 n (by omega) r (by omega)
       t ht htl
@@ -441,7 +445,7 @@ theorem mycielski_sigmaCantor {X : Type*} [TopologicalSpace X]
       ⟨(m₁, PiNat.res x₁ (m₂ - m₁)), by simp only [PiNat.res_length]; omega⟩
     let p₂ : {p : ℕ × List Bool // p.1 + p.2.length = m₂} := ⟨(m₂, []), by simp⟩
     have hpne : p₁ ≠ p₂ := fun h ↦ by
-      have hm : m₁ = m₂ := congrArg (fun z ↦ z.1.1) h
+      have hm : m₁ = m₂ := congrArg (fun z ↦ z.val.1) h
       omega
     have hx₁ : f m₁ x₁ ∈ A m₁ (PiNat.res x₁ (m₂ - m₁)) := map_mem ⟨x₁, hdom m₁ x₁⟩ (m₂ - m₁)
     have hx₂ : f m₂ x₂ ∈ A m₂ [] := map_mem ⟨x₂, hdom m₂ x₂⟩ 0

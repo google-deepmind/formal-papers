@@ -59,6 +59,11 @@ We proceed in four stages:
   `NormedSpace.isLindenstraussSpace_zeroAtInfty_nat`, `NormedSpace.isLindenstraussSpace_real`,
   `NormedSpace.not_isLindenstraussSpace_euclideanSpace_fin_two`: canonical witnesses and Euclidean
   plane counterexample.
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,19 +112,19 @@ noncomputable def toLpCountLinearIsometryEquiv :
     lp (fun _ : α ↦ E) p ≃ₗᵢ[𝕜] Lp E p (Measure.count : Measure α) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hmem (f : lp (fun _ : α ↦ E) p) : MemLp (⇑f) p (Measure.count : Measure α) :=
-    (memℓp_iff_eLpNorm_count_lt_top hp0).mp (lp.memℓp f)
+    (memLp_iff_eLpNorm_of_ne_zero hp0).mpr ((memℓp_iff_eLpNorm_count_lt_top hp0).mp (lp.memℓp f))
   refine LinearIsometryEquiv.ofSurjective
     { toFun := fun f ↦ (hmem f).toLp (⇑f)
       map_add' := fun f g ↦ Lp.ext <| by
         filter_upwards [(hmem (f + g)).coeFn_toLp,
           Lp.coeFn_add ((hmem f).toLp ⇑f) ((hmem g).toLp ⇑g),
           (hmem f).coeFn_toLp, (hmem g).coeFn_toLp] with i hfg hadd hf hg
-        rw [hfg, hadd, Pi.add_apply, hf, hg, lp.coeFn_add, Pi.add_apply]
+        rw [hfg, hadd, Pi.add_apply, hf, hg, FunLike.coe_add, Pi.add_apply]
       map_smul' := fun c f ↦ Lp.ext <| by
         simp only [RingHom.id_apply]
         filter_upwards [(hmem (c • f)).coeFn_toLp,
           Lp.coeFn_smul c ((hmem f).toLp ⇑f), (hmem f).coeFn_toLp] with i hcf hsmul hf
-        rw [hcf, hsmul, Pi.smul_apply, hf, lp.coeFn_smul, Pi.smul_apply]
+        rw [hcf, hsmul, Pi.smul_apply, hf, FunLike.coe_smul, Pi.smul_apply]
       norm_map' := fun f ↦ by
         change ‖(hmem f).toLp (⇑f)‖ = ‖f‖
         rw [Lp.norm_toLp, lp.eLpNorm_count, toReal_eNorm] }
@@ -133,7 +138,7 @@ theorem toLpCountLinearIsometryEquiv_apply (f : lp (fun _ : α ↦ E) p) (i : α
     (toLpCountLinearIsometryEquiv 𝕜 f : α → E) i = f i := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hmem : MemLp (⇑f) p (Measure.count : Measure α) :=
-    (memℓp_iff_eLpNorm_count_lt_top hp0).mp (lp.memℓp f)
+    (memLp_iff_eLpNorm_of_ne_zero hp0).mpr ((memℓp_iff_eLpNorm_count_lt_top hp0).mp (lp.memℓp f))
   have hae : (toLpCountLinearIsometryEquiv 𝕜 f : α → E) =ᵐ[Measure.count] ⇑f :=
     hmem.coeFn_toLp
   exact (Measure.ae_count_iff.mp hae) i
@@ -337,21 +342,21 @@ theorem nonempty_biInter_ball_add_of_doubleDual {X : Type*} [NormedAddCommGroup 
   classical
   obtain ⟨Φstar, hΦstar⟩ := hbidual
   have hΦbound : ∀ i : s, ∀ f : StrongDual ℝ X,
-      |Φstar f - f (x i.1)| ≤ r i.1 * ‖f‖ := fun i f ↦ by
-    have hi : Φstar ∈ closedBall (inclusionInDoubleDual ℝ X (x i.1)) (r i.1) :=
-      mem_iInter₂.mp hΦstar i.1 i.2
+      |Φstar f - f (x i.val)| ≤ r i.val * ‖f‖ := fun i f ↦ by
+    have hi : Φstar ∈ closedBall (inclusionInDoubleDual ℝ X (x i.val)) (r i.val) :=
+      mem_iInter₂.mp hΦstar i.val i.property
     rw [mem_closedBall, dist_eq_norm] at hi
-    calc |Φstar f - f (x i.1)|
-        = ‖(Φstar - inclusionInDoubleDual ℝ X (x i.1)) f‖ := by
+    calc |Φstar f - f (x i.val)|
+        = ‖(Φstar - inclusionInDoubleDual ℝ X (x i.val)) f‖ := by
             rw [Real.norm_eq_abs]; rfl
-      _ ≤ ‖Φstar - inclusionInDoubleDual ℝ X (x i.1)‖ * ‖f‖ :=
+      _ ≤ ‖Φstar - inclusionInDoubleDual ℝ X (x i.val)‖ * ‖f‖ :=
             ContinuousLinearMap.le_opNorm _ f
-      _ ≤ r i.1 * ‖f‖ := mul_le_mul_of_nonneg_right hi (norm_nonneg f)
+      _ ≤ r i.val * ‖f‖ := mul_le_mul_of_nonneg_right hi (norm_nonneg f)
   by_contra hemp
   rw [Set.not_nonempty_iff_eq_empty] at hemp
-  let B : Set (s → X) := Set.pi Set.univ fun i : s ↦ ball (x i.1) (r i.1 + ε)
+  let B : Set (s → X) := Set.pi Set.univ fun i : s ↦ ball (x i.val) (r i.val + ε)
   let Δ : Submodule ℝ (s → X) := LinearMap.range (LinearMap.pi fun _ : s ↦ LinearMap.id)
-  have hB_conv : Convex ℝ B := convex_pi fun i _ ↦ convex_ball (x i.1) (r i.1 + ε)
+  have hB_conv : Convex ℝ B := convex_pi fun i _ ↦ convex_ball (x i.val) (r i.val + ε)
   have hB_open : IsOpen B := isOpen_set_pi Set.finite_univ fun i _ ↦ isOpen_ball
   have hdisj : Disjoint B (Δ : Set (s → X)) := by
     rw [Set.disjoint_left]
@@ -381,22 +386,22 @@ theorem nonempty_biInter_ball_add_of_doubleDual {X : Type*} [NormedAddCommGroup 
   have hsum_f_zero : ∑ i : s, f i = 0 := by
     ext z
     rw [FunLike.coe_sum, Finset.sum_apply, zero_apply, ← hF_decomp (fun _ : s ↦ z), hF_diag z]
-  have hcenter_mem : (fun i : s ↦ x i.1) ∈ B := fun i _ ↦ by
-    rw [mem_ball, dist_self]; linarith [hr i.1 i.2]
+  have hcenter_mem : (fun i : s ↦ x i.val) ∈ B := fun i _ ↦ by
+    rw [mem_ball, dist_self]; linarith [hr i.val i.property]
   have hF_ne : ∑ i : s, ‖f i‖ ≠ 0 := by
     intro h0
     have hfi0 : ∀ i : s, f i = 0 := fun i ↦ norm_eq_zero.mp <|
       le_antisymm ((Finset.single_le_sum (fun j _ ↦ norm_nonneg (f j))
         (Finset.mem_univ i)).trans_eq h0) (norm_nonneg _)
-    have hFx : F (fun i : s ↦ x i.1) = 0 := by simp [hF_decomp, hfi0]
+    have hFx : F (fun i : s ↦ x i.val) = 0 := by simp [hF_decomp, hfi0]
     linarith [hFB _ hcenter_mem]
   have hS_pos : 0 < ∑ i : s, ‖f i‖ :=
     (Finset.sum_nonneg fun i _ ↦ norm_nonneg (f i)).lt_of_ne' hF_ne
-  have hR_pos : 0 < (∑ i : s, (r i.1 + ε / 2)) + 1 := by
-    have : 0 ≤ ∑ i : s, (r i.1 + ε / 2) :=
-      Finset.sum_nonneg fun i _ ↦ by linarith [hr i.1 i.2]
+  have hR_pos : 0 < (∑ i : s, (r i.val + ε / 2)) + 1 := by
+    have : 0 ≤ ∑ i : s, (r i.val + ε / 2) :=
+      Finset.sum_nonneg fun i _ ↦ by linarith [hr i.val i.property]
     linarith
-  let δ : ℝ := (ε / 4) * (∑ i : s, ‖f i‖) / ((∑ i : s, (r i.1 + ε / 2)) + 1)
+  let δ : ℝ := (ε / 4) * (∑ i : s, ‖f i‖) / ((∑ i : s, (r i.val + ε / 2)) + 1)
   have hδ_pos : 0 < δ := div_pos (mul_pos (by linarith) hS_pos) hR_pos
   have hw_exists : ∀ i : s, ∃ w : X, ‖w‖ ≤ 1 ∧ ‖f i‖ - δ ≤ f i w := fun i ↦ by
     by_cases hfi : ‖f i‖ ≤ δ
@@ -425,40 +430,40 @@ theorem nonempty_biInter_ball_add_of_doubleDual {X : Type*} [NormedAddCommGroup 
             exact mul_le_mul_of_nonneg_right habs hz_pos.le
       linarith
   choose w hw_norm hw_val using hw_exists
-  let y : s → X := fun i ↦ x i.1 + (r i.1 + ε / 2) • w i
+  let y : s → X := fun i ↦ x i.val + (r i.val + ε / 2) • w i
   have hyB : y ∈ B := fun i _ ↦ by
-    have hri : 0 ≤ r i.1 + ε / 2 := by linarith [hr i.1 i.2]
-    rw [mem_ball, dist_eq_norm, show y i - x i.1 = (r i.1 + ε / 2) • w i by simp [y],
+    have hri : 0 ≤ r i.val + ε / 2 := by linarith [hr i.val i.property]
+    rw [mem_ball, dist_eq_norm, show y i - x i.val = (r i.val + ε / 2) • w i by simp [y],
       norm_smul, Real.norm_eq_abs, abs_of_nonneg hri]
-    calc (r i.1 + ε / 2) * ‖w i‖ ≤ (r i.1 + ε / 2) * 1 :=
+    calc (r i.val + ε / 2) * ‖w i‖ ≤ (r i.val + ε / 2) * 1 :=
           mul_le_mul_of_nonneg_left (hw_norm i) hri
-      _ < r i.1 + ε := by linarith
+      _ < r i.val + ε := by linarith
   have hFy_lt : F y < 0 := (hFB y hyB).trans_le hu0
-  have hcenter_lb : -(∑ i : s, r i.1 * ‖f i‖) ≤ ∑ i : s, f i (x i.1) := by
+  have hcenter_lb : -(∑ i : s, r i.val * ‖f i‖) ≤ ∑ i : s, f i (x i.val) := by
     have hΦ0 : ∑ i : s, Φstar (f i) = 0 := by rw [← map_sum, hsum_f_zero, map_zero]
-    have hsum_le : ∑ i : s, (Φstar (f i) - f i (x i.1)) ≤ ∑ i : s, r i.1 * ‖f i‖ :=
+    have hsum_le : ∑ i : s, (Φstar (f i) - f i (x i.val)) ≤ ∑ i : s, r i.val * ‖f i‖ :=
       Finset.sum_le_sum fun i _ ↦ (le_abs_self _).trans (hΦbound i (f i))
     rw [Finset.sum_sub_distrib, hΦ0, zero_sub] at hsum_le
     linarith
-  have hpert_lb : ∑ i : s, ((r i.1 + ε / 2) * ‖f i‖ - (r i.1 + ε / 2) * δ) ≤
-      ∑ i : s, f i ((r i.1 + ε / 2) • w i) := by
+  have hpert_lb : ∑ i : s, ((r i.val + ε / 2) * ‖f i‖ - (r i.val + ε / 2) * δ) ≤
+      ∑ i : s, f i ((r i.val + ε / 2) • w i) := by
     refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [map_smul, smul_eq_mul, ← mul_sub]
-    exact mul_le_mul_of_nonneg_left (hw_val i) (by linarith [hr i.1 i.2])
-  have hFy_eq : F y = (∑ i : s, f i (x i.1)) + ∑ i : s, f i ((r i.1 + ε / 2) • w i) := by
+    exact mul_le_mul_of_nonneg_left (hw_val i) (by linarith [hr i.val i.property])
+  have hFy_eq : F y = (∑ i : s, f i (x i.val)) + ∑ i : s, f i ((r i.val + ε / 2) • w i) := by
     rw [hF_decomp, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ map_add (f i) _ _
-  have hδ_sum : (∑ i : s, (r i.1 + ε / 2)) * δ ≤ (ε / 4) * ∑ i : s, ‖f i‖ := by
+  have hδ_sum : (∑ i : s, (r i.val + ε / 2)) * δ ≤ (ε / 4) * ∑ i : s, ‖f i‖ := by
     dsimp only [δ]
     rw [mul_div_assoc', div_le_iff₀ hR_pos]
-    have hle : ∑ i : s, (r i.1 + ε / 2) ≤ (∑ i : s, (r i.1 + ε / 2)) + 1 := by linarith
-    calc (∑ i : s, (r i.1 + ε / 2)) * ((ε / 4) * ∑ i : s, ‖f i‖)
-        = ((ε / 4) * ∑ i : s, ‖f i‖) * ∑ i : s, (r i.1 + ε / 2) := mul_comm _ _
-      _ ≤ ((ε / 4) * ∑ i : s, ‖f i‖) * ((∑ i : s, (r i.1 + ε / 2)) + 1) :=
+    have hle : ∑ i : s, (r i.val + ε / 2) ≤ (∑ i : s, (r i.val + ε / 2)) + 1 := by linarith
+    calc (∑ i : s, (r i.val + ε / 2)) * ((ε / 4) * ∑ i : s, ‖f i‖)
+        = ((ε / 4) * ∑ i : s, ‖f i‖) * ∑ i : s, (r i.val + ε / 2) := mul_comm _ _
+      _ ≤ ((ε / 4) * ∑ i : s, ‖f i‖) * ((∑ i : s, (r i.val + ε / 2)) + 1) :=
           mul_le_mul_of_nonneg_left hle (mul_nonneg (by linarith) hS_pos.le)
-  have hsimp : ∑ i : s, ((r i.1 + ε / 2) * ‖f i‖ - (r i.1 + ε / 2) * δ) =
-      (∑ i : s, r i.1 * ‖f i‖) + (ε / 2) * (∑ i : s, ‖f i‖) -
-        (∑ i : s, (r i.1 + ε / 2)) * δ := by
+  have hsimp : ∑ i : s, ((r i.val + ε / 2) * ‖f i‖ - (r i.val + ε / 2) * δ) =
+      (∑ i : s, r i.val * ‖f i‖) + (ε / 2) * (∑ i : s, ‖f i‖) -
+        (∑ i : s, (r i.val + ε / 2)) * δ := by
     rw [Finset.sum_sub_distrib, ← Finset.sum_mul]
     congr 1
     simp only [add_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
@@ -520,14 +525,14 @@ section CompactBallIntersection
 pairwise intersecting. -/
 private def admissibleRadii {X : Type*} [SeminormedAddCommGroup X] (K : Set X) (r : X → ℝ) :
     Set (K → ℝ) :=
-  {ρ : K → ℝ | (∀ c : K, 0 ≤ ρ c ∧ ρ c ≤ r c.1) ∧ ∀ c c' : K, ‖(c : X) - c'‖ ≤ ρ c + ρ c'}
+  {ρ : K → ℝ | (∀ c : K, 0 ≤ ρ c ∧ ρ c ≤ r c.val) ∧ ∀ c c' : K, ‖(c : X) - c'‖ ≤ ρ c + ρ c'}
 
 /-- Zorn existence of a pointwise minimal admissible radius profile below `r`. -/
 private lemma exists_minimal_admissibleRadii {X : Type*} [SeminormedAddCommGroup X]
-    {K : Set X} {r : X → ℝ} (hr0 : ∀ c : K, 0 ≤ r c.1)
-    (hpair : ∀ c c' : K, ‖(c : X) - c'‖ ≤ r c.1 + r c'.1) :
+    {K : Set X} {r : X → ℝ} (hr0 : ∀ c : K, 0 ≤ r c.val)
+    (hpair : ∀ c c' : K, ‖(c : X) - c'‖ ≤ r c.val + r c'.val) :
     ∃ ρ : K → ℝ, Minimal (· ∈ admissibleRadii K r) ρ := by
-  have hr_mem : (fun c : K ↦ r c.1) ∈ admissibleRadii K r :=
+  have hr_mem : (fun c : K ↦ r c.val) ∈ admissibleRadii K r :=
     ⟨fun c ↦ ⟨hr0 c, le_rfl⟩, hpair⟩
   obtain ⟨ρ, -, hmin⟩ := @zorn_le_nonempty₀ (K → ℝ)ᵒᵈ _ (admissibleRadii K r)
     (fun C hC hchain y hy ↦ by
@@ -550,7 +555,7 @@ private lemma exists_minimal_admissibleRadii {X : Type*} [SeminormedAddCommGroup
         le_csInf (hne c') fun _ ⟨g₂, hg₂, hval⟩ ↦
           hval ▸ sub_le_iff_le_add'.mpr (sub_le_iff_le_add.mp (hstep g₂ hg₂))
       linarith)
-    (fun c : K ↦ r c.1) hr_mem
+    (fun c : K ↦ r c.val) hr_mem
   exact ⟨ρ, hmin.1, fun σ hσ hσρ ↦ hmin.2 hσ hσρ⟩
 
 /-- A minimal admissible radius profile satisfies the extremal identity
@@ -624,7 +629,7 @@ private lemma exists_finset_cover_of_isCompact {X : Type*} [PseudoMetricSpace X]
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun c : K ↦ ball (c : X) η)
     (fun _ ↦ isOpen_ball) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self hη⟩
   have hcov : ∀ c : K, ∃ d ∈ t, dist (c : X) (d : X) < η := fun c ↦ by
-    obtain ⟨d, hdt, hdc⟩ := mem_iUnion₂.mp (ht c.2)
+    obtain ⟨d, hdt, hdc⟩ := mem_iUnion₂.mp (ht c.property)
     exact ⟨d, hdt, mem_ball.mp hdc⟩
   obtain ⟨x₀, hx₀⟩ := hKne
   obtain ⟨d₀, hd₀, -⟩ := hcov ⟨x₀, hx₀⟩
@@ -640,10 +645,10 @@ theorem IsLindenstraussSpace.nonempty_biInter_closedBall_of_isCompact
     (⋂ c ∈ K, closedBall c (r c)).Nonempty := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · exact ⟨0, by simp⟩
-  have hr0 : ∀ c : K, 0 ≤ r c.1 := fun c ↦
-    (nonempty_closedBall_inter_closedBall_iff.mp (hinter c.1 c.2 c.1 c.2)).1
-  have hpair : ∀ c c' : K, ‖(c : X) - c'‖ ≤ r c.1 + r c'.1 := fun c c' ↦
-    (nonempty_closedBall_inter_closedBall_iff.mp (hinter c.1 c.2 c'.1 c'.2)).2.2
+  have hr0 : ∀ c : K, 0 ≤ r c.val := fun c ↦
+    (nonempty_closedBall_inter_closedBall_iff.mp (hinter c.val c.property c.val c.property)).1
+  have hpair : ∀ c c' : K, ‖(c : X) - c'‖ ≤ r c.val + r c'.val := fun c c' ↦
+    (nonempty_closedBall_inter_closedBall_iff.mp (hinter c.val c.property c'.val c'.property)).2.2
   obtain ⟨ρ, hmin⟩ := exists_minimal_admissibleRadii hr0 hpair
   have hρ := hmin.prop
   obtain ⟨-, hlip⟩ := minimal_admissibleRadii_lipschitz hKne hmin
@@ -733,12 +738,12 @@ theorem IsLindenstraussSpace.nonempty_biInter_closedBall_of_isCompact
       linarith
   let seq : ∀ n : ℕ, {w : X // ∀ c : K, ‖w - c‖ ≤ ρ c + (1 / 2 : ℝ) ^ n} :=
     Nat.rec ⟨hbase.choose, hbase.choose_spec⟩ fun n p ↦
-      ⟨(hstep n p.1 p.2).choose, (hstep n p.1 p.2).choose_spec.1⟩
-  let u : ℕ → X := fun n ↦ (seq n).1
+      ⟨(hstep n p.val p.property).choose, (hstep n p.val p.property).choose_spec.1⟩
+  let u : ℕ → X := fun n ↦ (seq n).val
   have hu_ball : ∀ (n : ℕ) (c : K), ‖u n - c‖ ≤ ρ c + (1 / 2 : ℝ) ^ n :=
-    fun n c ↦ (seq n).2 c
+    fun n c ↦ (seq n).property c
   have hu_step : ∀ n : ℕ, dist (u n) (u (n + 1)) ≤ (3 / 2 : ℝ) * (1 / 2 : ℝ) ^ n := fun n ↦ by
-    have h := (hstep n (seq n).1 (seq n).2).choose_spec.2
+    have h := (hstep n (seq n).val (seq n).property).choose_spec.2
     rw [dist_comm, dist_eq_norm]
     exact h.trans_eq (by ring)
   have hcauchy : CauchySeq u :=

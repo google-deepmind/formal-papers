@@ -300,9 +300,10 @@ theorem totalDegree_swapDividedDiff_le {a b : σ} (hab : a ≠ b) (f : MvPolynom
   · have hhom : MvPolynomial.IsHomogeneous
         (swapDividedDiff hab (homogeneousComponent (d + 1) f)) d := by
       rw [← mem_homogeneousSubmodule]
-      refine TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_isLeftRegular (homogeneousSubmodule σ R)
+      refine TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
+        (homogeneousSubmodule σ R)
         (Submodule.sub_mem _ (isHomogeneous_X R a) (isHomogeneous_X R b))
-        (isLeftRegular_X_sub_X hab) ?_
+        (isLeftRegular_X_sub_X hab).mem_nonZeroDivisorsLeft ?_
       have hf := homogeneousComponent_isHomogeneous (d + 1) f
       rw [mul_swapDividedDiff, add_comm 1 d]
       exact Submodule.sub_mem _ hf hf.rename_isHomogeneous

@@ -42,6 +42,11 @@ $L^p$ Hardy inequality for all exponents `1 < p` over `[RCLike 𝕜]`:
   `SequenceSpace.discrete_fkp_hardy_of_summable`, `SequenceSpace.summable_fkpHardyWeight_mul`.
 * `SequenceSpace.fkpHardyWeight_gt`, `SequenceSpace.fkpHardyWeight_pos`,
   `SequenceSpace.summable_fkpHardyWeight`, `SequenceSpace.tsum_fkpHardyWeight_le_one`.
+
+## References
+
+* Bikram Das, Atanu Manna, *On the improvements of Hardy and Copson inequalities*,
+  arXiv:2209.02612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

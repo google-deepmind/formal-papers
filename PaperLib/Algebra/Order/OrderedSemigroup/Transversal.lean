@@ -46,6 +46,8 @@ semigroup ideals in commutative regular ordered semigroups possessing an absorbi
   DOI `10.1007/b139095`.
 - J. M. Howie, *Fundamentals of Semigroup Theory*, Oxford University Press, 1995,
   DOI `10.1093/oso/9780198511946.001.0001`.
+* P. K. Minnumol, P. G. Romeo, *Ordered semigroups and ideal categories of principal ideal
+  rings*, arXiv:2605.25184 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +59,7 @@ section InverseTransversal
 /-- Induced multiplication on a subset `S₀ : Set S` closed under multiplication. -/
 abbrev mulOfMulClosed {S : Type*} [Mul S] {S₀ : Set S}
     (hMul : ∀ ⦃a b⦄, a ∈ S₀ → b ∈ S₀ → a * b ∈ S₀) : Mul S₀ :=
-  ⟨fun a b ↦ ⟨a.1 * b.1, hMul a.2 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val * b.val, hMul a.property b.property⟩⟩
 
 /-- Multiplication induced by `mulOfMulClosed` agrees with multiplication in `S`. -/
 @[simp]
@@ -71,19 +73,19 @@ abbrev semigroupOfMulClosed {S : Type*} [Semigroup S] {S₀ : Set S}
     (hMul : ∀ ⦃a b⦄, a ∈ S₀ → b ∈ S₀ → a * b ∈ S₀) : Semigroup S₀ :=
   let instMul := mulOfMulClosed hMul
   { toMul := instMul
-    mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.1 b.1 c.1) }
+    mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.val b.val c.val) }
 
 /-- Induced left-monotone multiplication on a subset `S₀ : Set S` closed under multiplication. -/
 abbrev mulLeftMonoOfMulClosed {S : Type*} [Mul S] [Preorder S] [MulLeftMono S]
     {S₀ : Set S} (hMul : ∀ ⦃a b⦄, a ∈ S₀ → b ∈ S₀ → a * b ∈ S₀) :
     @MulLeftMono S₀ (mulOfMulClosed hMul) _ :=
-  ⟨fun a _ _ hbc ↦ Subtype.coe_le_coe.mp (mul_le_mul_right (α := S) hbc a.1)⟩
+  ⟨fun a _ _ hbc ↦ Subtype.coe_le_coe.mp (mul_le_mul_right (α := S) hbc a.val)⟩
 
 /-- Induced right-monotone multiplication on a subset `S₀ : Set S` closed under multiplication. -/
 abbrev mulRightMonoOfMulClosed {S : Type*} [Mul S] [Preorder S] [MulRightMono S]
     {S₀ : Set S} (hMul : ∀ ⦃a b⦄, a ∈ S₀ → b ∈ S₀ → a * b ∈ S₀) :
     @MulRightMono S₀ (mulOfMulClosed hMul) _ :=
-  ⟨fun a _ _ hbc ↦ Subtype.coe_le_coe.mp (mul_le_mul_left (α := S) hbc a.1)⟩
+  ⟨fun a _ _ hbc ↦ Subtype.coe_le_coe.mp (mul_le_mul_left (α := S) hbc a.val)⟩
 
 /-- A subset `S₀` of a regular ordered semigroup `S` is an *inverse transversal* if:
 1. `S₀` is closed under multiplication and forms an inverse ordered semigroup under the induced
@@ -145,14 +147,14 @@ theorem isInverseTransversal_univ {S : Type*} [Semigroup S] [PartialOrder S] [Mu
     let instRight := mulRightMonoOfMulClosed (S₀ := (Set.univ : Set S)) (fun _ _ _ _ ↦ trivial)
     let instReg : IsRegularOrderedSemigroup (Set.univ : Set S) :=
       { orderedRegular := fun a ↦ by
-          obtain ⟨x, hx⟩ := IsRegularOrderedSemigroup.orderedRegular a.1
+          obtain ⟨x, hx⟩ := IsRegularOrderedSemigroup.orderedRegular a.val
           exact ⟨⟨x, trivial⟩, Subtype.coe_le_coe.mpr hx⟩ }
     refine
       { toIsRegularOrderedSemigroup := instReg
         greenH_of_mem_orderedInverses := fun {a a' a''} ha' ha'' ↦ ?_ }
-    have ha'S : (a' : S) ∈ orderedInverses a.1 :=
+    have ha'S : (a' : S) ∈ orderedInverses a.val :=
       ⟨Subtype.coe_le_coe.mp ha'.1, Subtype.coe_le_coe.mp ha'.2⟩
-    have ha''S : (a'' : S) ∈ orderedInverses a.1 :=
+    have ha''S : (a'' : S) ∈ orderedInverses a.val :=
       ⟨Subtype.coe_le_coe.mp ha''.1, Subtype.coe_le_coe.mp ha''.2⟩
     have hH : greenH (a' : S) (a'' : S) :=
       IsInverseOrderedSemigroup.greenH_of_mem_orderedInverses ha'S ha''S
@@ -171,7 +173,7 @@ theorem isInverseTransversal_univ {S : Type*} [Semigroup S] [PartialOrder S] [Mu
     let instRight := mulRightMonoOfMulClosed (S₀ := (Set.univ : Set S)) (fun _ _ _ _ ↦ trivial)
     let instReg : IsRegularOrderedSemigroup (Set.univ : Set S) :=
       { orderedRegular := fun x ↦ by
-          obtain ⟨y, hy⟩ := IsRegularOrderedSemigroup.orderedRegular x.1
+          obtain ⟨y, hy⟩ := IsRegularOrderedSemigroup.orderedRegular x.val
           exact ⟨⟨y, trivial⟩, Subtype.coe_le_coe.mpr hy⟩ }
     have hH : greenH (a' : S) (a'' : S) :=
       IsInverseOrderedSemigroup.greenH_of_mem_orderedInverses ha' ha''
@@ -229,7 +231,7 @@ theorem exists_isInverseTransversal_not_isInverseOrderedSemigroup :
       refine
         { orderedRegular := fun a ↦ ⟨a, le_rfl⟩
           greenH_of_mem_orderedInverses := fun {a a' a''} _ _ ↦ ?_ }
-      have hsub : a' = a'' := Subtype.ext (a'.2.trans a''.2.symm)
+      have hsub : a' = a'' := Subtype.ext (a'.property.trans a''.property.symm)
       subst hsub
       exact greenH_refl a'
     · intro x y hxy hx
@@ -239,7 +241,7 @@ theorem exists_isInverseTransversal_not_isInverseOrderedSemigroup :
     · intro a
       exact ⟨false, ⟨le_rfl, le_rfl⟩, rfl⟩
     · intro _ a' a'' _ _
-      have hsub : a' = a'' := Subtype.ext (a'.2.trans a''.2.symm)
+      have hsub : a' = a'' := Subtype.ext (a'.property.trans a''.property.symm)
       subst hsub
       exact @greenH_refl ({false} : Set Bool) (mulOfMulClosed hMul) _ a'
 

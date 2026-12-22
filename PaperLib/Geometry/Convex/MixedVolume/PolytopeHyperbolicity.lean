@@ -69,9 +69,9 @@ private lemma eventually_sigPos_le {Q : ℝ → _root_.QuadraticForm ℝ W}
     (hcont : Continuous fun p : ℝ × W ↦ Q p.1 p.2) (t₀ : ℝ) :
     ∀ᶠ t in 𝓝 t₀, _root_.sigPos (Q t₀) ≤ _root_.sigPos (Q t) := by
   obtain ⟨U, hU_dim, hU_pos⟩ := exists_finrank_eq_sigPos_and_posDef (Q t₀)
-  let G : Set (ℝ × U) := {p | 0 < Q p.1 p.2.1}
+  let G : Set (ℝ × U) := {p | 0 < Q p.1 p.2.val}
   have hG_open : IsOpen G := isOpen_lt continuous_const
-    (hcont.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
+    (hcont.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
   have hsub : ({t₀} : Set ℝ) ×ˢ Metric.sphere (0 : U) 1 ⊆ G := by
     rintro ⟨t, u⟩ ⟨ht, hu⟩
     rw [Set.mem_singleton_iff] at ht; subst ht
@@ -87,7 +87,7 @@ private lemma eventually_sigPos_le {Q : ℝ → _root_.QuadraticForm ℝ W}
   have hu_sph : u ∈ Metric.sphere (0 : U) 1 := by
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnv.le),
       inv_mul_cancel₀ hnv.ne']
-  have hQu : 0 < Q t u.1 := @hprod (t, u) ⟨ht, hSV₂ hu_sph⟩
+  have hQu : 0 < Q t u.val := @hprod (t, u) ⟨ht, hSV₂ hu_sph⟩
   have hv_eq : v = ‖v‖ • u := by rw [smul_smul, mul_inv_cancel₀ hnv.ne', one_smul]
   rw [QuadraticMap.restrict_apply, hv_eq, Submodule.coe_smul_of_tower, (Q t).map_smul, smul_eq_mul]
   exact mul_pos (mul_pos hnv hnv) hQu
@@ -99,20 +99,22 @@ theorem sigPos_eq_of_continuous_nondegenerate_Icc {Q : ℝ → _root_.QuadraticF
     (hcont : Continuous fun p : ℝ × W ↦ Q p.1 p.2)
     (hnondeg : ∀ t ∈ Set.Icc (0 : ℝ) 1, (Q t).Nondegenerate) :
     _root_.sigPos (Q 0) = _root_.sigPos (Q 1) := by
-  let f : Set.Icc (0 : ℝ) 1 → ℕ := fun t ↦ _root_.sigPos (Q t.1)
+  let f : Set.Icc (0 : ℝ) 1 → ℕ := fun t ↦ _root_.sigPos (Q t.val)
   have hlc : IsLocallyConstant f := by
     rw [IsLocallyConstant.iff_eventually_eq]; intro t₀
-    have hpos := continuous_subtype_val.continuousAt.eventually (eventually_sigPos_le hcont t₀.1)
+    have hpos := continuous_subtypeVal.continuousAt.eventually (eventually_sigPos_le hcont t₀.val)
     let Qneg : ℝ → _root_.QuadraticForm ℝ W := fun t ↦ -Q t
     have hcont_neg : Continuous fun p : ℝ × W ↦ Qneg p.1 p.2 := by
       simpa [Qneg] using hcont.neg
     have hneg : ∀ᶠ t : Set.Icc (0 : ℝ) 1 in 𝓝 t₀,
-        _root_.sigNeg (Q t₀.1) ≤ _root_.sigNeg (Q t.1) := by
+        _root_.sigNeg (Q t₀.val) ≤ _root_.sigNeg (Q t.val) := by
       simpa only [Qneg, sigPos_neg] using
-        continuous_subtype_val.continuousAt.eventually (eventually_sigPos_le hcont_neg t₀.1)
+        continuous_subtypeVal.continuousAt.eventually (eventually_sigPos_le hcont_neg t₀.val)
     filter_upwards [hpos, hneg] with t hle_pos hle_neg
-    have hsum_t := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t.1) (hnondeg t.1 t.2)
-    have hsum_0 := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t₀.1) (hnondeg t₀.1 t₀.2)
+    have hsum_t := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t.val)
+        (hnondeg t.val t.property)
+    have hsum_0 := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t₀.val)
+        (hnondeg t₀.val t₀.property)
     dsimp only [f]; omega
   have : ConnectedSpace (Set.Icc (0 : ℝ) 1) :=
     Subtype.connectedSpace ⟨Set.nonempty_Icc.mpr zero_le_one, isPreconnected_Icc⟩
@@ -150,7 +152,7 @@ private lemma sum_powerset_neg_one_pow_card_aux {α : Type*} [DecidableEq α] (s
         rw [← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun t ht ↦ ?_
         rw [Finset.card_insert_of_notMem fun h ↦ ha (Finset.mem_powerset.mp ht h), pow_succ]; ring
-      rw [hneg, add_neg_cancel, ite_eq_right_iff.mpr fun h ↦ (Finset.insert_ne_empty a s h).elim]
+      rw [hneg, add_neg_cancel, ite_eq_right (Finset.insert_nonempty a s).ne_empty]
     · intro x hx y hy hxy
       simpa [Finset.erase_insert fun h ↦ ha (Finset.mem_powerset.mp hx h),
         Finset.erase_insert fun h ↦ ha (Finset.mem_powerset.mp hy h)] using congrArg (·.erase a) hxy
@@ -478,7 +480,7 @@ theorem mixedVolForm_eq_sum_facet {n N : ℕ} (T : SimplePolytopeType n N) (hn :
     T.mixedVolForm x =
       (1 / (n : ℝ)) * ∑ i : Fin N, x ⟨0, by omega⟩ i *
         (T.facetType hn i).mixedVolForm
-          (fun k : Fin (n - 1) ↦ T.facetHeightMap hn i (x ⟨k.1 + 1, by omega⟩)) := by
+          (fun k : Fin (n - 1) ↦ T.facetHeightMap hn i (x ⟨k.val + 1, by omega⟩)) := by
   rcases n with _ | _ | m
   · omega
   · omega
@@ -726,12 +728,12 @@ section MixedBilinForm
 (`2 ≤ n`). -/
 def mixedBilinTuple {n N : ℕ} (hn : 2 ≤ n) (x y : Fin N → ℝ)
     (a : Fin (n - 2) → Fin N → ℝ) (k : Fin n) : Fin N → ℝ :=
-  if hk0 : k.1 = 0 then x else if hk1 : k.1 = 1 then y else a ⟨k.1 - 2, by omega⟩
+  if hk0 : k.val = 0 then x else if hk1 : k.val = 1 then y else a ⟨k.val - 2, by omega⟩
 
 theorem mixedBilinTuple_def {n N : ℕ} (hn : 2 ≤ n) (x y : Fin N → ℝ)
     (a : Fin (n - 2) → Fin N → ℝ) :
     mixedBilinTuple hn x y a = fun k : Fin n ↦
-      if hk0 : k.1 = 0 then x else if hk1 : k.1 = 1 then y else a ⟨k.1 - 2, by omega⟩ := by
+      if hk0 : k.val = 0 then x else if hk1 : k.val = 1 then y else a ⟨k.val - 2, by omega⟩ := by
   rfl
 
 @[simp]
@@ -755,14 +757,14 @@ private lemma mixedBilinTuple_eq_update_zero {n N : ℕ} (hn : 2 ≤ n) (x y : F
     mixedBilinTuple hn x y a = Function.update (mixedBilinTuple hn 0 y a) ⟨0, by omega⟩ x := by
   ext k; by_cases hk : k = ⟨0, by omega⟩
   · subst hk; simp
-  · simp [hk, mixedBilinTuple, show k.1 ≠ 0 from fun h0 ↦ hk (Fin.ext h0)]
+  · simp [hk, mixedBilinTuple, show k.val ≠ 0 from fun h0 ↦ hk (Fin.ext h0)]
 
 private lemma mixedBilinTuple_eq_update_one {n N : ℕ} (hn : 2 ≤ n) (x y : Fin N → ℝ)
     (a : Fin (n - 2) → Fin N → ℝ) :
     mixedBilinTuple hn x y a = Function.update (mixedBilinTuple hn x 0 a) ⟨1, by omega⟩ y := by
   ext k; by_cases hk : k = ⟨1, by omega⟩
   · subst hk; simp
-  · simp [hk, mixedBilinTuple, show k.1 ≠ 1 from fun h1 ↦ hk (Fin.ext h1)]
+  · simp [hk, mixedBilinTuple, show k.val ≠ 1 from fun h1 ↦ hk (Fin.ext h1)]
 
 /-- The polytope mixed-volume bilinear form `(x, y) ↦ V(x, y, a_1, ..., a_{n-2})` on
 `Fin N → ℝ` (`2 ≤ n`). -/
@@ -824,7 +826,8 @@ theorem isSymm_mixedBilinForm {n N : ℕ} (T : SimplePolytopeType n N) (hn : 2 �
     · by_cases hk1 : k = i₁
       · subst hk1; simp [i₀, i₁, mixedBilinTuple]
       · simp [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hk0 hk1, mixedBilinTuple,
-          show k.1 ≠ 0 from fun h0 ↦ hk0 (Fin.ext h0), show k.1 ≠ 1 from fun h1 ↦ hk1 (Fin.ext h1)]
+          show k.val ≠ 0 from fun h0 ↦ hk0 (Fin.ext h0), show k.val ≠ 1 from fun h1 ↦ hk1
+              (Fin.ext h1)]
   rw [mixedBilinForm_apply, mixedBilinForm_apply, hswap, T.mixedVolForm_comp_perm hne]
 
 /-- `translationSubspace T.normals` lies in the kernel of `T.mixedBilinForm hn a`. -/
@@ -860,7 +863,7 @@ theorem isHyperbolicForm_mixedBilinForm_const {n N : ℕ} (T : SimplePolytopeTyp
     refine congrArg T.mixedVolForm (funext fun j ↦ ?_)
     by_cases hj0 : j = i₀
     · subst hj0; simp [i₀]
-    · have hj0_val : j.1 ≠ 0 := fun h0 ↦ hj0 (Fin.ext h0)
+    · have hj0_val : j.val ≠ 0 := fun h0 ↦ hj0 (Fin.ext h0)
       have hmb : mixedBilinTuple hn v q (fun _ ↦ q) j = q := by
         dsimp only [mixedBilinTuple]; split_ifs with h0
         · exact absurd h0 hj0_val
@@ -894,8 +897,8 @@ theorem isHyperbolicForm_mixedBilinForm_const {n N : ℕ} (T : SimplePolytopeTyp
         have hnot2 : σ j ≠ k₂ := fun heq ↦ hj1 (σ.injective (heq.trans hσ1.symm))
         rw [Function.comp_apply, Finset.piecewise_eq_of_notMem _ (fun _ ↦ v) (fun _ ↦ q)
           (by simp [hnot1, hnot2])]
-        simp [mixedBilinTuple, show j.1 ≠ 0 from fun h0 ↦ hj0 (Fin.ext h0),
-          show j.1 ≠ 1 from fun h1 ↦ hj1 (Fin.ext h1)]
+        simp [mixedBilinTuple, show j.val ≠ 0 from fun h0 ↦ hj0 (Fin.ext h0),
+          show j.val ≠ 1 from fun h1 ↦ hj1 (Fin.ext h1)]
   let S₂ : Finset (Finset (Fin n)) := Finset.univ.filter fun s ↦ s.card = 2
   let S₃ : Finset (Finset (Fin n)) := Finset.univ.filter fun s ↦ 3 ≤ s.card
   have hS₂_pos : 0 < (S₂.card : ℝ) := Nat.cast_pos.mpr <| Finset.card_pos.mpr
@@ -1152,11 +1155,11 @@ private theorem ker_and_isHyperbolicForm_succ_succ :
     let Qpath : ℝ → _root_.QuadraticForm ℝ W := fun t ↦ (Bpath t).toQuadraticMap
     have hcont : Continuous fun p : ℝ × W ↦ Qpath p.1 p.2 := by
       rw [show (fun p : ℝ × W ↦ Qpath p.1 p.2) = fun p : ℝ × W ↦
-        T.mixedVolForm (mixedBilinTuple hn p.2.1 p.2.1 (aPath p.1)) from rfl]
+        T.mixedVolForm (mixedBilinTuple hn p.2.val p.2.val (aPath p.1)) from rfl]
       refine (continuous_multilinearMap_pi T.mixedVolForm).comp (continuous_pi fun k ↦ ?_)
       dsimp only [mixedBilinTuple]; split_ifs
-      · exact continuous_subtype_val.comp continuous_snd
-      · exact continuous_subtype_val.comp continuous_snd
+      · exact continuous_subtypeVal.comp continuous_snd
+      · exact continuous_subtypeVal.comp continuous_snd
       · dsimp only [aPath]; fun_prop
     have : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
     have hnondeg : ∀ t ∈ Set.Icc (0 : ℝ) 1, (Qpath t).Nondegenerate := fun t ht ↦ by
@@ -1192,9 +1195,10 @@ private theorem ker_and_isHyperbolicForm_succ_succ :
         simpa [projW, sw, add_comm] using
           (LinearMap.congr_fun (Submodule.subtype_comp_projectionOnto_add_eq_id hcompl) w).symm
       have h1 : T.mixedBilinForm hn a su w = 0 :=
-        LinearMap.congr_fun (hker_a.symm.le (Submodule.projectionOnto S W hcompl u).2) w
+        LinearMap.congr_fun (hker_a.symm.le (Submodule.projectionOnto S W hcompl u).property) w
       have h2 : T.mixedBilinForm hn a (projW u) sw = 0 := (hsym_a.eq _ _).trans
-        (LinearMap.congr_fun (hker_a.symm.le (Submodule.projectionOnto S W hcompl w).2) (projW u))
+        (LinearMap.congr_fun (hker_a.symm.le (Submodule.projectionOnto S W hcompl w).property)
+            (projW u))
       conv_lhs => rw [hu_dec]
       rw [map_add, LinearMap.add_apply, h1, add_zero]
       conv_lhs => rw [hw_dec]
@@ -1303,14 +1307,14 @@ private lemma squareSimplePolytopeType_edgeLengthLM_apply (h : Fin 4 → ℝ) :
       (fun j ↦ squareSimplePolytopeType.facetHeightMap (le_refl 2) i h (e.symm j))
       fun _ ↦ by simp [e]
     have hterm : ∀ j : squareSimplePolytopeType.neighborFinset i,
-        squareSimplePolytopeType.facetHeightMap (le_refl 2) i h (e.symm j) = h j.1 := fun j ↦ by
-      let m : Fin 4 := j.1
-      have hm : m ∈ squareSimplePolytopeType.neighborFinset i := j.2
+        squareSimplePolytopeType.facetHeightMap (le_refl 2) i h (e.symm j) = h j.val := fun j ↦ by
+      let m : Fin 4 := j.val
+      have hm : m ∈ squareSimplePolytopeType.neighborFinset i := j.property
       rw [hnb] at hm
-      have hjab : j.1 = a ∨ j.1 = b := by simpa [m] using hm
+      have hjab : j.val = a ∨ j.val = b := by simpa [m] using hm
       rw [SimplePolytopeType.facetHeightMap_apply]
       have hidx := squareSimplePolytopeType.neighborIdx_symm_apply i j
-      have hin0 : ⟪squareSimplePolytopeType.normals j.1,
+      have hin0 : ⟪squareSimplePolytopeType.normals j.val,
           squareSimplePolytopeType.normals i⟫ = 0 := by
         rcases hjab with hj | hj <;> rw [hj]
         · exact ha0
@@ -1321,7 +1325,7 @@ private lemma squareSimplePolytopeType_edgeLengthLM_apply (h : Fin 4 → ℝ) :
               ⟪squareSimplePolytopeType.normals (squareSimplePolytopeType.neighborIdx i (e.symm j)),
                 squareSimplePolytopeType.normals i⟫ • squareSimplePolytopeType.normals i‖ := rfl
         rw [hdef, hidx, hin0, zero_smul, sub_zero]
-        exact squareSimplePolytopeType.norm_normals j.1
+        exact squareSimplePolytopeType.norm_normals j.val
       rw [hscale, inv_one, one_mul, hidx, hin0, mul_zero, sub_zero]
     rw [hsum, Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_coe_sort, hnb,
       Finset.sum_pair hab.ne]

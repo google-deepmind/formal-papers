@@ -40,6 +40,12 @@ an external Hessian norm bound `κ_B`.
   `PaperLib.Optimization.eq_mfnInterpQuadratic_of_isQuadUnisolvent`,
   `PaperLib.Optimization.isLambdaPoised_of_isQuadUnisolvent`,
   `PaperLib.Optimization.norm_grad_sub_inexact_quadratic_determined`.
+
+## References
+
+* Anderson E. Schwertner, Francisco N. C. Sobral, *A derivative-free trust-region approach for
+  Low Order-Value Optimization problems*, arXiv:2511.20783 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -691,7 +697,7 @@ private lemma finrank_symmFrobenius_fin (n : ℕ) :
     Module.finrank ℝ (Matrix.SymmFrobenius (Fin n)) = n * (n + 1) / 2 := by
   let U : Type := { p : Fin n × Fin n // p.1 ≤ p.2 }
   let basisMap : (U → ℝ) →ₗ[ℝ] Matrix.SymmFrobenius (Fin n) :=
-    { toFun := fun c ↦ ∑ p : U, c p • Matrix.SymmFrobenius.symmSingle p.1.1 p.1.2
+    { toFun := fun c ↦ ∑ p : U, c p • Matrix.SymmFrobenius.symmSingle p.val.1 p.val.2
       map_add' := fun a b ↦ by
         simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' := fun r a ↦ by
@@ -702,7 +708,7 @@ private lemma finrank_symmFrobenius_fin (n : ℕ) :
       Matrix.SymmFrobenius.toMatrix.map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
       Matrix.SymmFrobenius.toMatrix_symmSingle_apply]
     have hterm : ∀ p : U,
-        c p * (if (i = p.1.1 ∧ j = p.1.2) ∨ (i = p.1.2 ∧ j = p.1.1) then (1 : ℝ) else 0) =
+        c p * (if (i = p.val.1 ∧ j = p.val.2) ∨ (i = p.val.2 ∧ j = p.val.1) then (1 : ℝ) else 0) =
           if p = ⟨(i, j), hij⟩ then c ⟨(i, j), hij⟩ else 0 := fun ⟨⟨p1, p2⟩, hp12⟩ ↦ by
       have hiff : ((i = p1 ∧ j = p2) ∨ (i = p2 ∧ j = p1)) ↔
           (⟨(p1, p2), hp12⟩ : U) = ⟨(i, j), hij⟩ := by
@@ -725,11 +731,11 @@ private lemma finrank_symmFrobenius_fin (n : ℕ) :
     · funext ⟨⟨i, j⟩, hij⟩
       have h := congrArg (fun Y : Matrix.SymmFrobenius (Fin n) ↦ Y.toMatrix i j) hab
       rwa [hcoeff a i j hij, hcoeff b i j hij] at h
-    · refine ⟨fun p ↦ X.toMatrix p.1.1 p.1.2, Matrix.SymmFrobenius.ext fun i j ↦ ?_⟩
+    · refine ⟨fun p ↦ X.toMatrix p.val.1 p.val.2, Matrix.SymmFrobenius.ext fun i j ↦ ?_⟩
       wlog hij : i ≤ j generalizing i j
       · rw [(basisMap _).toMatrix_apply_comm i j, X.toMatrix_apply_comm i j]
         exact this j i (le_of_not_ge hij)
-      · exact hcoeff (fun p ↦ X.toMatrix p.1.1 p.1.2) i j hij
+      · exact hcoeff (fun p ↦ X.toMatrix p.val.1 p.val.2) i j hij
   have e : (U → ℝ) ≃ₗ[ℝ] Matrix.SymmFrobenius (Fin n) := LinearEquiv.ofBijective basisMap hbij
   rw [← e.finrank_eq, Module.finrank_fintype_fun_eq_card]
   have hcard : Fintype.card U = upperTriCard n := by

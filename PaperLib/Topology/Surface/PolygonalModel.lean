@@ -208,20 +208,20 @@ theorem isClosed_tfae :
 
 /-- Dart reversal restricts to a self-inverse equivalence on `S.boundaryDarts`. -/
 def boundaryDartRevEquiv : S.boundaryDarts ≃ S.boundaryDarts where
-  toFun x := ⟨S.graph.rev x.1, rev_mem_boundaryDarts_iff.2 x.2⟩
-  invFun x := ⟨S.graph.rev x.1, rev_mem_boundaryDarts_iff.2 x.2⟩
-  left_inv x := Subtype.ext (S.graph.rev_rev x.1)
-  right_inv x := Subtype.ext (S.graph.rev_rev x.1)
+  toFun x := ⟨S.graph.rev x.val, rev_mem_boundaryDarts_iff.2 x.property⟩
+  invFun x := ⟨S.graph.rev x.val, rev_mem_boundaryDarts_iff.2 x.property⟩
+  left_inv x := Subtype.ext (S.graph.rev_rev x.val)
+  right_inv x := Subtype.ext (S.graph.rev_rev x.val)
 
 /-- Evaluation of `boundaryDartRevEquiv` on a boundary dart subtype element. -/
 theorem boundaryDartRevEquiv_apply (x : S.boundaryDarts) :
-    S.boundaryDartRevEquiv x = ⟨S.graph.rev x.1, rev_mem_boundaryDarts_iff.2 x.2⟩ := by
+    S.boundaryDartRevEquiv x = ⟨S.graph.rev x.val, rev_mem_boundaryDarts_iff.2 x.property⟩ := by
   rfl
 
 /-- Coercion to `S.graph.E` of `boundaryDartRevEquiv` sends a boundary dart to its reverse. -/
 @[simp, grind =]
 theorem coe_boundaryDartRevEquiv_apply (x : S.boundaryDarts) :
-    (S.boundaryDartRevEquiv x : S.graph.E) = S.graph.rev x.1 := by
+    (S.boundaryDartRevEquiv x : S.graph.E) = S.graph.rev x.val := by
   rfl
 
 /-- The boundary-dart reversal equivalence is equal to its own inverse equivalence. -/
@@ -242,7 +242,7 @@ theorem boundaryDartRevEquiv_involutive : Function.Involutive S.boundaryDartRevE
 /-- The boundary-dart reversal equivalence has no fixed points. -/
 theorem boundaryDartRevEquiv_ne_self (x : S.boundaryDarts) :
     S.boundaryDartRevEquiv x ≠ x :=
-  fun h ↦ S.graph.rev_ne x.1 (congrArg Subtype.val h)
+  fun h ↦ S.graph.rev_ne x.val (congrArg Subtype.val h)
 
 /-- The `Nat.card` of the boundary darts of any polygonal surface model is even. -/
 theorem even_natCard_boundaryDarts : Even (Nat.card S.boundaryDarts) := by
@@ -657,8 +657,8 @@ private lemma orientableGenusBlock_inj_mod {g : ℕ} {i₁ i₂ : Fin g} {r₁ r
 private lemma orientableGenusWord_injective {g : ℕ} :
     Function.Injective fun k : Fin (orientableGenusWord g).length ↦ (orientableGenusWord g)[k] := by
   intro k₁ k₂ heq
-  have hk₁ : (k₁ : ℕ) < 4 * g := by simpa using k₁.2
-  have hk₂ : (k₂ : ℕ) < 4 * g := by simpa using k₂.2
+  have hk₁ : (k₁ : ℕ) < 4 * g := by simpa using k₁.isLt
+  have hk₂ : (k₂ : ℕ) < 4 * g := by simpa using k₂.isLt
   simp only [Fin.getElem_fin, getElem_orientableGenusWord hk₁,
     getElem_orientableGenusWord hk₂] at heq
   have hdiv : (k₁ : ℕ) / 4 = (k₂ : ℕ) / 4 := by

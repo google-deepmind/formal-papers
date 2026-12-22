@@ -61,6 +61,12 @@ All declarations are proved under standard Lean axioms.
   `SimpleGraph.nonempty_iso_generalizedKneserGraph_fin_five_three_one`,
   `SimpleGraph.exists_generalizedKneserGraph_adj_nontrivial`,
   `SimpleGraph.exists_not_generalizedKneserGraph_adj_nontrivial`
+
+## References
+
+* Hau-Yi Lin, Wu-Hsiung Lin, Gerard Jennhwa Chang, *The zero blocking numbers of generalized
+  Kneser graphs and generalized Johnson graphs*, arXiv:2508.02125 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -80,43 +86,43 @@ distinct `k`-subsets `s` and `t` are adjacent if and only if `(s.1 ∩ t.1).card
 `s ≠ t` ensures looplessness when `k ≤ a`. -/
 def generalizedKneserGraph (V : Type*) [DecidableEq V] (k a : ℕ) :
     SimpleGraph {s : Finset V // s.card = k} where
-  Adj s t := s ≠ t ∧ (s.1 ∩ t.1).card ≤ a
+  Adj s t := s ≠ t ∧ (s.val ∩ t.val).card ≤ a
   symm.symm _ _ h := ⟨h.1.symm, by rw [Finset.inter_comm]; exact h.2⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `SimpleGraph.generalizedKneserGraph` adjacency. -/
 theorem generalizedKneserGraph_def (V : Type*) [DecidableEq V] (k a : ℕ) :
-    (generalizedKneserGraph V k a).Adj = fun s t ↦ s ≠ t ∧ (s.1 ∩ t.1).card ≤ a := by rfl
+    (generalizedKneserGraph V k a).Adj = fun s t ↦ s ≠ t ∧ (s.val ∩ t.val).card ≤ a := by rfl
 
 /-- Adjacency characterization for `SimpleGraph.generalizedKneserGraph`. -/
 @[simp, grind =] theorem generalizedKneserGraph_adj [DecidableEq V] (k a : ℕ)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedKneserGraph V k a).Adj s t ↔ s ≠ t ∧ (s.1 ∩ t.1).card ≤ a := by rfl
+    (generalizedKneserGraph V k a).Adj s t ↔ s ≠ t ∧ (s.val ∩ t.val).card ≤ a := by rfl
 
 /-- Decidable adjacency for `SimpleGraph.generalizedKneserGraph`. -/
 instance instDecidableRelGeneralizedKneserGraphAdj [DecidableEq V] (k a : ℕ) :
     DecidableRel (generalizedKneserGraph V k a).Adj :=
-  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ (s.1 ∩ t.1).card ≤ a))
+  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ (s.val ∩ t.val).card ≤ a))
 
 /-- When `a < k`, adjacency in `generalizedKneserGraph V k a` reduces to `(s.1 ∩ t.1).card ≤ a`
 without an explicit inequality side condition. -/
 theorem generalizedKneserGraph_adj_iff_of_lt [DecidableEq V] {k a : ℕ} (hlt : a < k)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedKneserGraph V k a).Adj s t ↔ (s.1 ∩ t.1).card ≤ a := by
+    (generalizedKneserGraph V k a).Adj s t ↔ (s.val ∩ t.val).card ≤ a := by
   rw [generalizedKneserGraph_adj]
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun heq ↦ ?_, h⟩⟩
   subst heq
-  rw [Finset.inter_self, s.2] at h
+  rw [Finset.inter_self, s.property] at h
   omega
 
 /-- When `a < k`, two `k`-subsets are adjacent in `generalizedKneserGraph V k a` if and only if
 `2 * k ≤ (s.1 ∪ t.1).card + a`. -/
 theorem generalizedKneserGraph_adj_iff_card_union_ge [DecidableEq V] {k a : ℕ} (hlt : a < k)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedKneserGraph V k a).Adj s t ↔ 2 * k ≤ (s.1 ∪ t.1).card + a := by
+    (generalizedKneserGraph V k a).Adj s t ↔ 2 * k ≤ (s.val ∪ t.val).card + a := by
   rw [generalizedKneserGraph_adj_iff_of_lt hlt]
-  have h := Finset.card_union_add_card_inter s.1 t.1
-  rw [s.2, t.2] at h
+  have h := Finset.card_union_add_card_inter s.val t.val
+  rw [s.property, t.property] at h
   omega
 
 end Core
@@ -141,13 +147,13 @@ variable {V : Type*}
   simp only [generalizedKneserGraph_adj, top_adj, and_iff_left_iff_imp]
   intro hne
   by_contra! hgt
-  have hle : (s.1 ∩ t.1).card ≤ a + 1 :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-  have heq : (s.1 ∩ t.1).card = a + 1 := by omega
-  have hs : s.1 ∩ t.1 = s.1 :=
-    Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [heq, s.2])
-  have ht : s.1 ∩ t.1 = t.1 :=
-    Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [heq, t.2])
+  have hle : (s.val ∩ t.val).card ≤ a + 1 :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+  have heq : (s.val ∩ t.val).card = a + 1 := by omega
+  have hs : s.val ∩ t.val = s.val :=
+    Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [heq, s.property])
+  have ht : s.val ∩ t.val = t.val :=
+    Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [heq, t.property])
   exact hne (Subtype.ext (hs.symm.trans ht))
 
 /-- Whenever `k ≤ a`, `generalizedKneserGraph V k a` is complete (`⊤`). -/
@@ -156,7 +162,7 @@ theorem generalizedKneserGraph_eq_top_of_le (V : Type*) [DecidableEq V] {k a : �
   ext s t
   simp only [generalizedKneserGraph_adj, top_adj, and_iff_left_iff_imp]
   intro _
-  exact ((Finset.card_le_card Finset.inter_subset_left).trans_eq s.2).trans hle
+  exact ((Finset.card_le_card Finset.inter_subset_left).trans_eq s.property).trans hle
 
 /-- For `1 ≤ k`, `generalizedKneserGraph V k (k - 1)` is complete (`⊤`). -/
 theorem generalizedKneserGraph_pred (V : Type*) [DecidableEq V] {k : ℕ} (hk : 1 ≤ k) :
@@ -187,10 +193,10 @@ theorem generalizedKneserGraph_eq_bot_of_card_le [Fintype V] [DecidableEq V] {k 
   ext s t
   simp only [generalizedKneserGraph_adj, bot_adj, iff_false, not_and]
   intro hne _
-  have hs : s.1 = Finset.univ :=
-    Finset.eq_univ_of_card s.1 (by have := s.1.card_le_univ; have := s.2; omega)
-  have ht : t.1 = Finset.univ :=
-    Finset.eq_univ_of_card t.1 (by have := t.1.card_le_univ; have := t.2; omega)
+  have hs : s.val = Finset.univ :=
+    Finset.eq_univ_of_card s.val (by have := s.val.card_le_univ; have := s.property; omega)
+  have ht : t.val = Finset.univ :=
+    Finset.eq_univ_of_card t.val (by have := t.val.card_le_univ; have := t.property; omega)
   exact hne (Subtype.ext (hs.trans ht.symm))
 
 /-- Whenever `Fintype.card V + a < 2 * k`, `generalizedKneserGraph V k a` is edgeless (`⊥`). -/
@@ -199,9 +205,9 @@ theorem generalizedKneserGraph_eq_bot_of_two_mul_gt_add [Fintype V] [DecidableEq
   ext s t
   simp only [generalizedKneserGraph_adj, bot_adj, iff_false, not_and]
   intro _ hcard
-  have hu := Finset.card_union_add_card_inter s.1 t.1
-  have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
-  rw [s.2, t.2] at hu
+  have hu := Finset.card_union_add_card_inter s.val t.val
+  have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
+  rw [s.property, t.property] at hu
   omega
 
 /-- At the threshold `Fintype.card V + a = 2 * k`, `generalizedKneserGraph V k a` coincides with
@@ -212,9 +218,9 @@ theorem generalizedKneserGraph_eq_generalizedJohnsonGraph_of_card_eq [Fintype V]
   ext s t
   rw [generalizedKneserGraph_adj, generalizedJohnsonGraph_adj]
   refine ⟨fun ⟨hne, hle⟩ ↦ ⟨hne, ?_⟩, fun ⟨hne, hcard⟩ ↦ ⟨hne, hcard.le⟩⟩
-  have hu := Finset.card_union_add_card_inter s.1 t.1
-  have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
-  rw [s.2, t.2] at hu
+  have hu := Finset.card_union_add_card_inter s.val t.val
+  have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
+  rw [s.property, t.property] at hu
   omega
 
 /-- Under the sharp feasibility bounds `a < k` and `2 * k ≤ Fintype.card V + a`, every `k`-subset
@@ -237,13 +243,13 @@ variable {V W U : Type*}
 `generalizedKneserGraph V k a ↪g generalizedKneserGraph W k a` from `f : V ↪ W`. -/
 def generalizedKneserGraphMap [DecidableEq V] [DecidableEq W] (f : V ↪ W) (k a : ℕ) :
     generalizedKneserGraph V k a ↪g generalizedKneserGraph W k a where
-  toFun s := ⟨s.1.map f, by simp [s.2]⟩
+  toFun s := ⟨s.val.map f, by simp [s.property]⟩
   inj' _ _ h := Subtype.ext (Finset.map_injective f (congrArg Subtype.val h))
   map_rel_iff' {s t} := by
-    change (generalizedKneserGraph W k a).Adj ⟨s.1.map f, _⟩ ⟨t.1.map f, _⟩ ↔
+    change (generalizedKneserGraph W k a).Adj ⟨s.val.map f, _⟩ ⟨t.val.map f, _⟩ ↔
       (generalizedKneserGraph V k a).Adj s t
     rw [generalizedKneserGraph_adj, generalizedKneserGraph_adj]
-    have hcard : (s.1.map f ∩ t.1.map f).card = (s.1 ∩ t.1).card := by
+    have hcard : (s.val.map f ∩ t.val.map f).card = (s.val ∩ t.val).card := by
       rw [← Finset.map_inter, Finset.card_map]
     rw [hcard]
     simp [Subtype.ext_iff, Finset.map_inj]
@@ -251,7 +257,7 @@ def generalizedKneserGraphMap [DecidableEq V] [DecidableEq W] (f : V ↪ W) (k a
 /-- Underlying finset of `generalizedKneserGraphMap f k a s`. -/
 @[simp, grind =] theorem generalizedKneserGraphMap_apply_val [DecidableEq V] [DecidableEq W]
     (f : V ↪ W) (k a : ℕ) (s : {s : Finset V // s.card = k}) :
-    (generalizedKneserGraphMap f k a s).1 = s.1.map f := by rfl
+    (generalizedKneserGraphMap f k a s).val = s.val.map f := by rfl
 
 /-- Identity functoriality for `generalizedKneserGraphMap`. -/
 @[simp] theorem generalizedKneserGraphMap_id [DecidableEq V] (k a : ℕ) :
@@ -271,8 +277,8 @@ def generalizedKneserGraphMap [DecidableEq V] [DecidableEq W] (f : V ↪ W) (k a
 `generalizedKneserGraph V k a ≃g generalizedKneserGraph W k a` from `e : V ≃ W`. -/
 def generalizedKneserGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) (k a : ℕ) :
     generalizedKneserGraph V k a ≃g generalizedKneserGraph W k a where
-  toFun s := ⟨s.1.map e.toEmbedding, by simp [s.2]⟩
-  invFun t := ⟨t.1.map e.symm.toEmbedding, by simp [t.2]⟩
+  toFun s := ⟨s.val.map e.toEmbedding, by simp [s.property]⟩
+  invFun t := ⟨t.val.map e.symm.toEmbedding, by simp [t.property]⟩
   left_inv _ := by ext x; simp
   right_inv _ := by ext y; simp
   map_rel_iff' := (generalizedKneserGraphMap e.toEmbedding k a).map_rel_iff'
@@ -280,12 +286,12 @@ def generalizedKneserGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) (k a
 /-- Underlying finset of `generalizedKneserGraphIso e k a s`. -/
 @[simp, grind =] theorem generalizedKneserGraphIso_apply_val [DecidableEq V] [DecidableEq W]
     (e : V ≃ W) (k a : ℕ) (s : {s : Finset V // s.card = k}) :
-    (generalizedKneserGraphIso e k a s).1 = s.1.map e.toEmbedding := by rfl
+    (generalizedKneserGraphIso e k a s).val = s.val.map e.toEmbedding := by rfl
 
 /-- Underlying finset of `(generalizedKneserGraphIso e k a).symm t`. -/
 @[simp, grind =] theorem generalizedKneserGraphIso_symm_apply_val [DecidableEq V] [DecidableEq W]
     (e : V ≃ W) (k a : ℕ) (t : {t : Finset W // t.card = k}) :
-    ((generalizedKneserGraphIso e k a).symm t).1 = t.1.map e.symm.toEmbedding := by rfl
+    ((generalizedKneserGraphIso e k a).symm t).val = t.val.map e.symm.toEmbedding := by rfl
 
 /-- Identity functoriality for `generalizedKneserGraphIso`. -/
 @[simp] theorem generalizedKneserGraphIso_refl [DecidableEq V] (k a : ℕ) :
@@ -311,40 +317,40 @@ def generalizedKneserGraphComplIso [Fintype V] [DecidableEq V] {k a : ℕ}
     (hk : k ≤ Fintype.card V) (ha : 2 * k ≤ Fintype.card V + a) :
     generalizedKneserGraph V k a ≃g
       generalizedKneserGraph V (Fintype.card V - k) (Fintype.card V + a - 2 * k) where
-  toFun s := ⟨s.1ᶜ, by rw [Finset.card_compl, s.2]⟩
-  invFun t := ⟨t.1ᶜ, by rw [Finset.card_compl, t.2]; omega⟩
-  left_inv s := Subtype.ext (compl_compl s.1)
-  right_inv t := Subtype.ext (compl_compl t.1)
+  toFun s := ⟨s.valᶜ, by rw [Finset.card_compl, s.property]⟩
+  invFun t := ⟨t.valᶜ, by rw [Finset.card_compl, t.property]; omega⟩
+  left_inv s := Subtype.ext (compl_compl s.val)
+  right_inv t := Subtype.ext (compl_compl t.val)
   map_rel_iff' {s t} := by
     change (generalizedKneserGraph V (Fintype.card V - k) (Fintype.card V + a - 2 * k)).Adj
-        ⟨s.1ᶜ, _⟩ ⟨t.1ᶜ, _⟩ ↔ (generalizedKneserGraph V k a).Adj s t
+        ⟨s.valᶜ, _⟩ ⟨t.valᶜ, _⟩ ↔ (generalizedKneserGraph V k a).Adj s t
     rw [generalizedKneserGraph_adj, generalizedKneserGraph_adj]
-    have hne_iff : (⟨s.1ᶜ, by rw [Finset.card_compl, s.2]⟩ :
+    have hne_iff : (⟨s.valᶜ, by rw [Finset.card_compl, s.property]⟩ :
         {u : Finset V // u.card = Fintype.card V - k}) ≠
-        ⟨t.1ᶜ, by rw [Finset.card_compl, t.2]⟩ ↔ s ≠ t := by
+        ⟨t.valᶜ, by rw [Finset.card_compl, t.property]⟩ ↔ s ≠ t := by
       simp [Subtype.ext_iff]
-    have hcomp : s.1ᶜ ∩ t.1ᶜ = (s.1 ∪ t.1)ᶜ := (Finset.compl_union s.1 t.1).symm
-    have hcard_c : (s.1ᶜ ∩ t.1ᶜ).card = Fintype.card V - (s.1 ∪ t.1).card := by
+    have hcomp : s.valᶜ ∩ t.valᶜ = (s.val ∪ t.val)ᶜ := (Finset.compl_union s.val t.val).symm
+    have hcard_c : (s.valᶜ ∩ t.valᶜ).card = Fintype.card V - (s.val ∪ t.val).card := by
       rw [hcomp, Finset.card_compl]
-    have hcard_ui := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hcard_ui
-    have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
-    have hcard_iff : (s.1ᶜ ∩ t.1ᶜ).card ≤ Fintype.card V + a - 2 * k ↔
-        (s.1 ∩ t.1).card ≤ a := by
+    have hcard_ui := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hcard_ui
+    have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
+    have hcard_iff : (s.valᶜ ∩ t.valᶜ).card ≤ Fintype.card V + a - 2 * k ↔
+        (s.val ∩ t.val).card ≤ a := by
       omega
     exact and_congr hne_iff hcard_iff
 
 /-- Underlying finset of `generalizedKneserGraphComplIso hk ha s`. -/
 @[simp, grind =] theorem generalizedKneserGraphComplIso_apply_val [Fintype V] [DecidableEq V]
     {k a : ℕ} (hk : k ≤ Fintype.card V) (ha : 2 * k ≤ Fintype.card V + a)
-    (s : {s : Finset V // s.card = k}) : (generalizedKneserGraphComplIso hk ha s).1 = s.1ᶜ := by
+    (s : {s : Finset V // s.card = k}) : (generalizedKneserGraphComplIso hk ha s).val = s.valᶜ := by
   rfl
 
 /-- Underlying finset of `(generalizedKneserGraphComplIso hk ha).symm t`. -/
 @[simp, grind =] theorem generalizedKneserGraphComplIso_symm_apply_val [Fintype V] [DecidableEq V]
     {k a : ℕ} (hk : k ≤ Fintype.card V) (ha : 2 * k ≤ Fintype.card V + a)
     (t : {t : Finset V // t.card = Fintype.card V - k}) :
-    ((generalizedKneserGraphComplIso hk ha).symm t).1 = t.1ᶜ := by rfl
+    ((generalizedKneserGraphComplIso hk ha).symm t).val = t.valᶜ := by rfl
 
 end SymmetryAndFunctoriality
 

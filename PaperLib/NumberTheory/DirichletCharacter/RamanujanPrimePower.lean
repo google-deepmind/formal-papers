@@ -227,7 +227,7 @@ theorem intRamanujanSum_prime_pow_eq_padicValNat {p : ℕ} (hp : p.Prime) (k : �
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
   have hpv_ne : p ^ padicValNat p a ≠ 0 := pow_ne_zero _ hp.ne_zero
   have hv_pow : padicValNat p (p ^ padicValNat p a) = padicValNat p a := by
-    rw [Nat.padicValNat_def, Nat.multiplicity_prime_pow (hp := ⟨hp⟩)]
+    rw [Nat.padicValNat_def, multiplicity_base_pow hp.one_lt]
   have hgcd_eq : Int.gcd (a : ℤ) ((p ^ k : ℕ) : ℤ) =
       Int.gcd (p ^ padicValNat p a : ℤ) ((p ^ k : ℕ) : ℤ) := by
     rw [← Nat.cast_pow]

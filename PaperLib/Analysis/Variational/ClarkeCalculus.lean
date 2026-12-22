@@ -48,6 +48,12 @@ defined on open subsets of real seminormed and normed spaces:
   `TauCeti.lebourg_mvt_of_convex`.
 * `TauCeti.clarkeSubdiff_abs_zero`, `TauCeti.not_continuousAt_clarkeDirDeriv_abs_zero_one`,
   `TauCeti.clarkeSubdiff_sq`, `TauCeti.not_locallyLipschitzOn_sqrt_abs`.
+
+## References
+
+* Min Jiang, Rui Shen, Zhiqing Meng, Chuangyin Dang, *Optimization Conditions and Decomposable
+  Algorithms for Convertible Nonconvex Optimization*, arXiv:2202.07316 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

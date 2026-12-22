@@ -57,6 +57,11 @@ in both real and complex normed spaces.
 * `NormedSpace.linftyFin2_segment_mem_maximalConvexSphereSubsets`,
   `NormedSpace.linftyFin2_singleton_notMem_maximalConvexSphereSubsets`: nontrivial witness and
   maximality sharpness example on `Fin 2 → ℝ`.
+
+## References
+
+* Osamu Hatori, *The Mazur–Ulam property for uniform algebras*, arXiv:2107.01515 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ theorem nonempty_of_mem_maximalConvexSphereSubsets [Nontrivial E] {F : Set E}
   rw [not_nonempty_iff_eq_empty] at hne
   subst hne
   have := hF.2.2 {x} (convex_singleton x) (singleton_subset_iff.mpr hx_sph) (empty_subset _)
-  exact singleton_ne_empty x this
+  exact (singleton_nonempty x).ne_empty this
 
 /-- The negation `-F` is a maximal convex subset of the unit sphere if and only if `F` is. -/
 theorem neg_mem_maximalConvexSphereSubsets_iff {F : Set E} :
@@ -187,7 +192,7 @@ theorem antipodalDual_eq_neg_of_mem_maximalConvexSphereSubsets {F : Set E}
     · have hcontr : ({-y} : Set E) = ∅ :=
         hF.2.2 {-y} (convex_singleton (-y)) (singleton_subset_iff.mpr (by
           simpa [mem_sphere_zero_iff_norm] using hy_sph)) (empty_subset _)
-      exact (singleton_ne_empty (-y) hcontr).elim
+      exact ((singleton_nonempty (-y)).ne_empty hcontr).elim
     · let G : Set E :=
         {z : E | ∃ t ∈ Icc (0 : ℝ) 1, ∃ x ∈ F, z = t • x + (1 - t) • (-y)}
       have hG_conv : Convex ℝ G := by
@@ -285,7 +290,7 @@ theorem sphereImage_def (T : sphere (0 : E) 1 → sphere (0 : F) 1) (C : Set E) 
 
 @[simp, grind =]
 theorem mem_sphereImage_iff {T : sphere (0 : E) 1 → sphere (0 : F) 1} {C : Set E} {y : F} :
-    y ∈ sphereImage T C ↔ ∃ x : sphere (0 : E) 1, x.1 ∈ C ∧ (T x).1 = y := by
+    y ∈ sphereImage T C ↔ ∃ x : sphere (0 : E) 1, x.val ∈ C ∧ (T x).val = y := by
   rw [sphereImage_def]
   constructor
   · rintro ⟨w, ⟨x, hxC, rfl⟩, rfl⟩
@@ -297,7 +302,7 @@ theorem sphereImage_subset_sphere (T : sphere (0 : E) 1 → sphere (0 : F) 1) (C
     sphereImage T C ⊆ sphere (0 : F) 1 := by
   rintro y hy
   obtain ⟨x, -, rfl⟩ := mem_sphereImage_iff.mp hy
-  exact (T x).2
+  exact (T x).property
 
 theorem sphereImage_symm_sphereImage (T : sphere (0 : E) 1 ≃ᵢ sphere (0 : F) 1)
     {C : Set E} (hC : C ⊆ sphere (0 : E) 1) :
@@ -310,7 +315,7 @@ theorem sphereImage_symm_sphereImage (T : sphere (0 : E) 1 ≃ᵢ sphere (0 : F)
     obtain ⟨x₀, hx₀, hy_eq⟩ := hy
     have hy' : y = T x₀ := Subtype.ext hy_eq.symm
     subst hy'
-    have hx' : x = x₀.1 := by rw [← hyx, T.symm_apply_apply]
+    have hx' : x = x₀.val := by rw [← hyx, T.symm_apply_apply]
     rwa [hx']
   · intro hx
     refine ⟨T ⟨x, hC hx⟩, (mem_sphereImage_iff).mpr ⟨⟨x, hC hx⟩, hx, rfl⟩, ?_⟩
@@ -353,10 +358,10 @@ private lemma convexComb_sphereImage_mem_sphere (T : sphere (0 : E) 1 ≃ᵢ sph
     (hw_sum : ∑ i, w i = 1) {y : ι → F} (hy : ∀ i, y i ∈ sphereImage T C) :
     ∑ i, w i • y i ∈ sphere (0 : F) 1 := by
   choose x hxC hxy using fun i ↦ (mem_sphereImage_iff).mp (hy i)
-  let x₀ : E := ∑ i, w i • (x i).1
+  let x₀ : E := ∑ i, w i • (x i).val
   have hx₀C : x₀ ∈ C :=
     hC_conv.sum_mem (fun i _ ↦ (hw_pos i).le) hw_sum fun i _ ↦ hxC i
-  let y₀ : F := (T ⟨x₀, hC_sph hx₀C⟩).1
+  let y₀ : F := (T ⟨x₀, hC_sph hx₀C⟩).val
   let F₀ : Submodule ℝ F := Submodule.span ℝ (insert y₀ (Set.range y))
   have hfin : (insert y₀ (Set.range y)).Finite := (Set.finite_range y).insert y₀
   have _ : FiniteDimensional ℝ F₀ := FiniteDimensional.span_of_finite ℝ hfin
@@ -371,31 +376,31 @@ private lemma convexComb_sphereImage_mem_sphere (T : sphere (0 : E) 1 ≃ᵢ sph
     simpa [AddSubgroupClass.coe_norm] using hsum_sph
   have hy₀'_sph : y₀' ∈ sphere (0 : F₀) 1 := by
     rw [mem_sphere_zero_iff_norm]
-    exact mem_sphere_zero_iff_norm.mp (T ⟨x₀, hC_sph hx₀C⟩).2
+    exact mem_sphere_zero_iff_norm.mp (T ⟨x₀, hC_sph hx₀C⟩).property
   have hy'_sph : ∀ i, y' i ∈ sphere (0 : F₀) 1 := fun i ↦ by
     rw [mem_sphere_zero_iff_norm]
     change ‖y i‖ = 1
     rw [← hxy i]
-    exact mem_sphere_zero_iff_norm.mp (T (x i)).2
+    exact mem_sphere_zero_iff_norm.mp (T (x i)).property
   have hdist_ineq : ∀ z ∈ sphere (0 : F₀) 1, ‖z - y₀'‖ ≤ ∑ i, w i * ‖z - y' i‖ := by
     intro z hz
     have hzF : (z : F) ∈ sphere (0 : F) 1 := by
       simpa [mem_sphere_zero_iff_norm] using hz
     let v : sphere (0 : E) 1 := T.symm ⟨(z : F), hzF⟩
-    have hvz : (T v).1 = (z : F) := by simp [v]
-    have hdx₀ : ‖z - y₀'‖ = ‖v.1 - x₀‖ := by
-      change ‖(z : F) - y₀‖ = ‖v.1 - x₀‖
+    have hvz : (T v).val = (z : F) := by simp [v]
+    have hdx₀ : ‖z - y₀'‖ = ‖v.val - x₀‖ := by
+      change ‖(z : F) - y₀‖ = ‖v.val - x₀‖
       rw [← dist_eq_norm, ← dist_eq_norm, ← hvz]
       change dist (T v) (T ⟨x₀, hC_sph hx₀C⟩) = dist v ⟨x₀, hC_sph hx₀C⟩
       exact T.isometry.dist_eq v ⟨x₀, hC_sph hx₀C⟩
-    have hdxi : ∀ i, ‖z - y' i‖ = ‖v.1 - (x i).1‖ := fun i ↦ by
-      change ‖(z : F) - y i‖ = ‖v.1 - (x i).1‖
+    have hdxi : ∀ i, ‖z - y' i‖ = ‖v.val - (x i).val‖ := fun i ↦ by
+      change ‖(z : F) - y i‖ = ‖v.val - (x i).val‖
       rw [← dist_eq_norm, ← dist_eq_norm, ← hvz, ← hxy i]
       change dist (T v) (T (x i)) = dist v (x i)
       exact T.isometry.dist_eq v (x i)
     rw [hdx₀]
     simp_rw [hdxi]
-    have hv_sum : v.1 - x₀ = ∑ i, w i • (v.1 - (x i).1) := by
+    have hv_sum : v.val - x₀ = ∑ i, w i • (v.val - (x i).val) := by
       simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw_sum, one_smul, x₀]
     rw [hv_sum]
     refine (norm_sum_le _ _).trans_eq ?_
@@ -521,15 +526,15 @@ theorem convexHull_sphereImage_subset_sphere (T : sphere (0 : E) 1 ≃ᵢ sphere
   rw [mem_convexHull_iff_exists_fintype] at hy
   obtain ⟨ι, _, w, z, hw0, hwsum, hz, rfl⟩ := hy
   let s : Finset ι := Finset.univ.filter fun i ↦ 0 < w i
-  let w' : s → ℝ := fun i ↦ w i.1
-  let z' : s → F := fun i ↦ z i.1
-  have hw'pos : ∀ i : s, 0 < w' i := fun i ↦ (Finset.mem_filter.mp i.2).2
+  let w' : s → ℝ := fun i ↦ w i.val
+  let z' : s → F := fun i ↦ z i.val
+  have hw'pos : ∀ i : s, 0 < w' i := fun i ↦ (Finset.mem_filter.mp i.property).2
   have hw'sum : ∑ i : s, w' i = 1 := by
     rw [Finset.sum_coe_sort s w, ← hwsum]
     refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_
     rw [Finset.mem_filter] at hi
     exact le_antisymm (not_lt.mp fun h ↦ hi ⟨Finset.mem_univ _, h⟩) (hw0 i)
-  have hz' : ∀ i : s, z' i ∈ sphereImage T C := fun i ↦ hz i.1
+  have hz' : ∀ i : s, z' i ∈ sphereImage T C := fun i ↦ hz i.val
   have hsum_eq : ∑ i : ι, w i • z i = ∑ i : s, w' i • z' i := by
     rw [Finset.sum_coe_sort s (fun i ↦ w i • z i)]
     refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).symm
@@ -578,20 +583,20 @@ theorem sphereImage_neg_eq_neg (T : sphere (0 : E) 1 ≃ᵢ sphere (0 : F) 1)
   rw [mem_sphereImage_iff, mem_antipodalDual_iff]
   constructor
   · rintro ⟨x, ⟨_, hdist⟩, rfl⟩
-    refine ⟨(T x).2, fun z hz ↦ ?_⟩
+    refine ⟨(T x).property, fun z hz ↦ ?_⟩
     rw [mem_sphereImage_iff] at hz
     obtain ⟨w, hwC, rfl⟩ := hz
     change dist (T w) (T x) = 2
     rw [T.isometry.dist_eq w x, dist_comm]
-    change dist x.1 w.1 = 2
+    change dist x.val w.val = 2
     rw [dist_comm]
-    exact hdist w.1 hwC
+    exact hdist w.val hwC
   · rintro ⟨hy_sph, hdist⟩
-    refine ⟨T.symm ⟨y, hy_sph⟩, ⟨(T.symm ⟨y, hy_sph⟩).2, fun w hwC ↦ ?_⟩, by simp⟩
-    have hTw : (T ⟨w, hC.2.1 hwC⟩).1 ∈ sphereImage T C :=
+    refine ⟨T.symm ⟨y, hy_sph⟩, ⟨(T.symm ⟨y, hy_sph⟩).property, fun w hwC ↦ ?_⟩, by simp⟩
+    have hTw : (T ⟨w, hC.2.1 hwC⟩).val ∈ sphereImage T C :=
       (mem_sphereImage_iff).mpr ⟨⟨w, hC.2.1 hwC⟩, hwC, rfl⟩
-    have hd : dist (T ⟨w, hC.2.1 hwC⟩).1 y = 2 := hdist (T ⟨w, hC.2.1 hwC⟩).1 hTw
-    have hy_eq : y = (T (T.symm ⟨y, hy_sph⟩)).1 := by simp
+    have hd : dist (T ⟨w, hC.2.1 hwC⟩).val y = 2 := hdist (T ⟨w, hC.2.1 hwC⟩).val hTw
+    have hy_eq : y = (T (T.symm ⟨y, hy_sph⟩)).val := by simp
     rw [hy_eq] at hd
     change dist (T ⟨w, hC.2.1 hwC⟩) (T (T.symm ⟨y, hy_sph⟩)) = 2 at hd
     rw [T.isometry.dist_eq] at hd
@@ -734,10 +739,11 @@ theorem exists_extremeDual_real {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   have hK_comp : IsCompact K := by
     have hclosed : IsClosed {φ : WeakDual ℝ E | ∀ x ∈ F, φ x = 1} := by
       have heq : {φ : WeakDual ℝ E | ∀ x ∈ F, φ x = 1} =
-          ⋂ x : F, {φ : WeakDual ℝ E | φ x.1 = 1} := by
+          ⋂ x : F, {φ : WeakDual ℝ E | φ x.val = 1} := by
         ext φ; simp
       rw [heq]
-      exact isClosed_iInter fun x ↦ isClosed_eq (WeakDual.eval_continuous x.1) continuous_const
+      exact isClosed_iInter fun x ↦
+        isClosed_eq (WeakDual.continuous_eval continuous_id x.val) continuous_const
     have hball_comp : IsCompact (WeakDual.toStrongDual ⁻¹' closedBall (0 : StrongDual ℝ E) 1) :=
       WeakDual.isCompact_closedBall (0 : StrongDual ℝ E) 1
     exact hball_comp.of_isClosed_subset (hball_comp.isClosed.inter hclosed) fun _ h ↦ h.1

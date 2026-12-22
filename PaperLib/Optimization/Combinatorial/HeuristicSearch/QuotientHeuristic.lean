@@ -56,6 +56,11 @@ ordered commutative additive monoid `K` extended to `WithTop K`, covering:
   `PaperLib.Quiver.finThreeHeuristicCost`, `PaperLib.Quiver.finThreeExactHeuristic`,
   `PaperLib.Quiver.isConsistentHeuristic_fin3`,
   `PaperLib.Quiver.not_isAdmissibleHeuristic_omitted_arc_fin3`.
+
+## References
+
+* Benedikt Lienkamp, Maximilian Schiffer, *Optimizing intermodal transportation networks at
+  scale via column generation*, arXiv:2210.09190 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,7 +240,7 @@ theorem IsOutgoingClosed.mem_end {S : V → Prop} (hS : IsOutgoingClosed S) {u v
 /-- Private local quiver structure on `Subtype P` for internal path-lifting proofs. -/
 @[instance_reducible]
 private def inducedQuiver {U : Type u} [Quiver.{v'} U] (P : U → Prop) : Quiver (Subtype P) :=
-  ⟨fun a b ↦ a.1 ⟶ b.1⟩
+  ⟨fun a b ↦ a.val ⟶ b.val⟩
 
 section OutgoingClosedLift
 attribute [local instance] inducedQuiver
@@ -258,7 +263,7 @@ private lemma addWeight_liftPathOfOutgoingClosed {K : Type*} [AddMonoid K]
 
 /-- Forgetful projection of a walk in the induced subquiver on `Subtype S` back to `V`. -/
 private def forgetSubquiverPath {S : V → Prop} {u : Subtype S} :
-    ∀ {v : Subtype S}, Path u v → Path u.1 v.1
+    ∀ {v : Subtype S}, Path u v → Path u.val v.val
   | _, .nil => .nil
   | _, .cons p e => (forgetSubquiverPath p).cons e
 
@@ -278,21 +283,21 @@ subquiver shortest-path distance equals `shortestPathDist c u.1 v.1` identically
 theorem shortestPathDist_inducedSubquiver_eq {K : Type*} [AddMonoid K] [PartialOrder K]
     {S : V → Prop} (hS : IsOutgoingClosed S) (c : ∀ {a b : V}, (a ⟶ b) → K)
     (u v : Subtype S) :
-    @shortestPathDist (Subtype S) ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _ (fun {_ _} e ↦ c e) u v =
-      shortestPathDist c u.1 v.1 := by
+    @shortestPathDist (Subtype S) ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _ (fun {_ _} e ↦ c e) u v =
+      shortestPathDist c u.val v.val := by
   have hrange :
       (Set.range fun q : @Path (Subtype S) (inducedQuiver S) u v ↦
         ((@Path.addWeight (Subtype S) (inducedQuiver S) K _
           (fun {_ _} e ↦ c e) u v q : K) : WithTop K)) =
-      (Set.range fun p : Path u.1 v.1 ↦ ((p.addWeight c : K) : WithTop K)) := by
+      (Set.range fun p : Path u.val v.val ↦ ((p.addWeight c : K) : WithTop K)) := by
     ext d
     simp only [Set.mem_range]
     refine ⟨fun ⟨q, hq⟩ ↦ ⟨forgetSubquiverPath q, ?_⟩, fun ⟨p, hp⟩ ↦ ?_⟩
     · exact (congrArg WithTop.some (addWeight_forgetSubquiverPath c q)).trans hq
-    · exact ⟨liftPathOfOutgoingClosed hS u.2 p,
-        (congrArg WithTop.some (addWeight_liftPathOfOutgoingClosed hS c u.2 p)).trans hp⟩
+    · exact ⟨liftPathOfOutgoingClosed hS u.property p,
+        (congrArg WithTop.some (addWeight_liftPathOfOutgoingClosed hS c u.property p)).trans hp⟩
   change @shortestPathDist (Subtype S) (inducedQuiver S) K _ _ (fun {_ _} e ↦ c e) u v =
-    shortestPathDist c u.1 v.1
+    shortestPathDist c u.val v.val
   rw [@shortestPathDist_def (Subtype S) (inducedQuiver S), shortestPathDist_def, hrange]
 
 end OutgoingClosed
@@ -315,9 +320,9 @@ theorem isConsistentHeuristic_inducedSubquiver_of_quotient
     (hle : ∀ ⦃u v : V⦄ (e : u ⟶ v), c e ≤ c' e)
     (hcH : ∀ ⦃x y : V_H⦄ (e : x ⟶ y), 0 ≤ c_H e)
     (η : Subtype S → V_H) (t : Subtype S)
-    (hlift : ∀ (u v : Subtype S) (e : u.1 ⟶ v.1),
+    (hlift : ∀ (u v : Subtype S) (e : u.val ⟶ v.val),
       η u = η v ∨ ∃ e_H : η u ⟶ η v, c_H e_H ≤ c e) :
-    @IsConsistentHeuristic (Subtype S) ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _ _
+    @IsConsistentHeuristic (Subtype S) ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _ _
       (fun {_ _} e ↦ c' e) t (fun u ↦ shortestPathDist c_H (η u) (η t)) := by
   have hcH_cons : IsConservativeWeight c_H := isConservativeWeight_of_nonneg hcH
   refine ⟨hcH_cons.shortestPathDist_self (η t), fun u v e ↦ ?_⟩
@@ -348,17 +353,18 @@ theorem isAdmissibleHeuristic_of_quotient
     (hle : ∀ ⦃u v : V⦄ (e : u ⟶ v), c e ≤ c' e)
     (hcH : ∀ ⦃x y : V_H⦄ (e : x ⟶ y), 0 ≤ c_H e)
     (η : Subtype S → V_H) (t : Subtype S)
-    (hlift : ∀ (u v : Subtype S) (e : u.1 ⟶ v.1),
+    (hlift : ∀ (u v : Subtype S) (e : u.val ⟶ v.val),
       η u = η v ∨ ∃ e_H : η u ⟶ η v, c_H e_H ≤ c e) :
     shortestPathDist c_H (η t) (η t) = 0 ∧
-      ∀ (u : V) (hu : S u), shortestPathDist c_H (η ⟨u, hu⟩) (η t) ≤ shortestPathDist c' u t.1 := by
+      ∀ (u : V) (hu : S u), shortestPathDist c_H (η ⟨u, hu⟩) (η t) ≤
+          shortestPathDist c' u t.val := by
   have hcons := isConsistentHeuristic_inducedSubquiver_of_quotient hc hle hcH η t hlift
-  have hc'_sub : @IsConservativeWeight (Subtype S) ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _
+  have hc'_sub : @IsConservativeWeight (Subtype S) ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _
       (fun {_ _} e ↦ c' e) :=
-    @isConservativeWeight_of_nonneg (Subtype S) ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _ _
+    @isConservativeWeight_of_nonneg (Subtype S) ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _ _
       (fun {_ _} e ↦ c' e) (fun _ _ e ↦ (hc e).trans (hle e))
-  have hadm := @IsConsistentHeuristic.isAdmissible (Subtype S) ⟨fun a b ↦ a.1 ⟶ b.1⟩ K
-    inferInstance (fun a b ↦ ‹∀ u v : V, Finite (u ⟶ v)› a.1 b.1) _ _ _
+  have hadm := @IsConsistentHeuristic.isAdmissible (Subtype S) ⟨fun a b ↦ a.val ⟶ b.val⟩ K
+    inferInstance (fun a b ↦ ‹∀ u v : V, Finite (u ⟶ v)› a.val b.val) _ _ _
     (fun {_ _} e ↦ c' e) t (fun u ↦ shortestPathDist c_H (η u) (η t)) hcons hc'_sub
   refine ⟨hadm.1, fun u hu ↦ ?_⟩
   have hle_sub := hadm.2 ⟨u, hu⟩
@@ -420,21 +426,21 @@ shortest-path distances between vertices in `V_H \ D` unchanged. -/
 theorem shortestPathDist_sinkCompl_eq {K : Type*} [AddMonoid K] [PartialOrder K]
     {D : V_H → Prop} (hD : IsSinkSet D) (c_H : ∀ {x y : V_H}, (x ⟶ y) → K)
     (i q : {v : V_H // ¬ D v}) :
-    shortestPathDist c_H i.1 q.1 =
-      @shortestPathDist {v : V_H // ¬ D v} ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _
+    shortestPathDist c_H i.val q.val =
+      @shortestPathDist {v : V_H // ¬ D v} ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _
         (fun {_ _} e ↦ c_H e) i q := by
   have hrange :
-      (Set.range fun p : Path i.1 q.1 ↦ ((p.addWeight c_H : K) : WithTop K)) =
+      (Set.range fun p : Path i.val q.val ↦ ((p.addWeight c_H : K) : WithTop K)) =
       (Set.range fun r : @Path {v : V_H // ¬ D v} (inducedQuiver (fun v ↦ ¬ D v)) i q ↦
         ((@Path.addWeight {v : V_H // ¬ D v} (inducedQuiver (fun v ↦ ¬ D v)) K _
           (fun {_ _} e ↦ c_H e) i q r : K) : WithTop K)) := by
     ext d
     simp only [Set.mem_range]
     refine ⟨fun ⟨p, hp⟩ ↦ ?_, fun ⟨r, hr⟩ ↦ ⟨forgetSubquiverPath r, ?_⟩⟩
-    · exact ⟨liftPathOfSinkCompl hD p q.2,
-        (congrArg WithTop.some (addWeight_liftPathOfSinkCompl hD c_H p q.2)).trans hp⟩
+    · exact ⟨liftPathOfSinkCompl hD p q.property,
+        (congrArg WithTop.some (addWeight_liftPathOfSinkCompl hD c_H p q.property)).trans hp⟩
     · exact (congrArg WithTop.some (addWeight_forgetSubquiverPath c_H r)).trans hr
-  change shortestPathDist c_H i.1 q.1 =
+  change shortestPathDist c_H i.val q.val =
     @shortestPathDist {v : V_H // ¬ D v} (inducedQuiver (fun v ↦ ¬ D v)) K _ _
       (fun {_ _} e ↦ c_H e) i q
   rw [shortestPathDist_def,
@@ -453,10 +459,10 @@ theorem isGLB_shortestPathDist_sink_preprocessing
     {c_H : ∀ {x y : V_H}, (x ⟶ y) → K}
     (hcH : ∀ ⦃x y : V_H⦄ (e : x ⟶ y), 0 ≤ c_H e)
     (i : {v : V_H // ¬ D v}) {t : V_H} (ht : D t) :
-    IsGLB (Set.range fun qe : (Σ q : {v : V_H // ¬ D v}, q.1 ⟶ t) ↦
-        @shortestPathDist {v : V_H // ¬ D v} ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _
+    IsGLB (Set.range fun qe : (Σ q : {v : V_H // ¬ D v}, q.val ⟶ t) ↦
+        @shortestPathDist {v : V_H // ¬ D v} ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _
           (fun {_ _} e ↦ c_H e) i qe.1 + (c_H qe.2 : WithTop K))
-      (shortestPathDist c_H i.1 t) := by
+      (shortestPathDist c_H i.val t) := by
   have hcH_cons : IsConservativeWeight c_H := isConservativeWeight_of_nonneg hcH
   rw [isGLB_iff_le_iff]
   intro y
@@ -464,9 +470,9 @@ theorem isGLB_shortestPathDist_sink_preprocessing
   refine ⟨fun hy _ ⟨⟨q, e⟩, hqe⟩ ↦ ?_, fun hy p ↦ ?_⟩
   · subst hqe
     have hcomp := shortestPathDist_sinkCompl_eq hD c_H i q
-    suffices hgoal : y ≤ shortestPathDist c_H i.1 q.1 + (c_H e : WithTop K) from
+    suffices hgoal : y ≤ shortestPathDist c_H i.val q.val + (c_H e : WithTop K) from
       hgoal.trans_eq (congrArg (· + (c_H e : WithTop K)) hcomp)
-    by_cases hreach : Nonempty (Path i.1 q.1)
+    by_cases hreach : Nonempty (Path i.val q.val)
     · classical
       let _ := Fintype.ofFinite V_H
       obtain ⟨p₀, -, -, hp₀⟩ := hcH_cons.exists_lt_card_addWeight_eq_shortestPathDist hreach
@@ -475,10 +481,10 @@ theorem isGLB_shortestPathDist_sink_preprocessing
     · rw [hcH_cons.shortestPathDist_eq_top_iff.mpr (not_nonempty_iff.mp hreach), WithTop.top_add]
       exact le_top
   · cases p with
-    | nil => exact False.elim (i.2 ht)
+    | nil => exact False.elim (i.property ht)
     | @cons q _ p₀ e =>
       have hq : ¬ D q := fun hqd ↦ (hD q t hqd).elim e
-      have hbound : y ≤ shortestPathDist c_H i.1 q + (c_H e : WithTop K) := by
+      have hbound : y ≤ shortestPathDist c_H i.val q + (c_H e : WithTop K) := by
         have hb := hy _ ⟨⟨⟨q, hq⟩, e⟩, rfl⟩
         have hcomp := shortestPathDist_sinkCompl_eq hD c_H i ⟨q, hq⟩
         exact hb.trans_eq (congrArg (· + (c_H e : WithTop K)) hcomp.symm)
@@ -491,13 +497,13 @@ equals `Finset.univ.inf` over `Σ q : {v : V_H // ¬ D v}, q.1 ⟶ t` of
 `d^{H'}(i, q) + c_H(e)` in `WithTop K` (returning `⊤` when no incoming path exists). -/
 theorem shortestPathDist_sink_eq_inf
     {D : V_H → Prop} (hD : IsSinkSet D) {t : V_H} (ht : D t)
-    [Fintype {v : V_H // ¬ D v}] [∀ q : {v : V_H // ¬ D v}, Fintype (q.1 ⟶ t)]
+    [Fintype {v : V_H // ¬ D v}] [∀ q : {v : V_H // ¬ D v}, Fintype (q.val ⟶ t)]
     {c_H : ∀ {x y : V_H}, (x ⟶ y) → K}
     (hcH : ∀ ⦃x y : V_H⦄ (e : x ⟶ y), 0 ≤ c_H e)
     (i : {v : V_H // ¬ D v}) :
-    shortestPathDist c_H i.1 t =
-      Finset.univ.inf fun qe : (Σ q : {v : V_H // ¬ D v}, q.1 ⟶ t) ↦
-        @shortestPathDist {v : V_H // ¬ D v} ⟨fun a b ↦ a.1 ⟶ b.1⟩ K _ _
+    shortestPathDist c_H i.val t =
+      Finset.univ.inf fun qe : (Σ q : {v : V_H // ¬ D v}, q.val ⟶ t) ↦
+        @shortestPathDist {v : V_H // ¬ D v} ⟨fun a b ↦ a.val ⟶ b.val⟩ K _ _
           (fun {_ _} e ↦ c_H e) i qe.1 + (c_H qe.2 : WithTop K) := by
   have hglb := isGLB_shortestPathDist_sink_preprocessing hD hcH i ht
   refine le_antisymm ?_ ?_
@@ -522,12 +528,12 @@ lemma finThreeHeuristicQuiver_def :
 /-- Omitted-arc 3-vertex quotient graph on `Fin 3` retaining only `1 ⟶ 2` and `0 ⟶ 2` (omitting
 the cross-quotient arc `0 ⟶ 1`). -/
 @[expose, instance_reducible] def finThreeOmittedArcQuiver : Quiver (Fin 3) where
-  Hom u v := PLift ((u.1 = 1 ∧ v.1 = 2) ∨ (u.1 = 0 ∧ v.1 = 2))
+  Hom u v := PLift ((u.val = 1 ∧ v.val = 2) ∨ (u.val = 0 ∧ v.val = 2))
 
 /-- Definitional formula for `PaperLib.Quiver.finThreeOmittedArcQuiver`. -/
 lemma finThreeOmittedArcQuiver_def :
     finThreeOmittedArcQuiver =
-      ⟨fun u v : Fin 3 ↦ PLift ((u.1 = 1 ∧ v.1 = 2) ∨ (u.1 = 0 ∧ v.1 = 2))⟩ := rfl
+      ⟨fun u v : Fin 3 ↦ PLift ((u.val = 1 ∧ v.val = 2) ∨ (u.val = 0 ∧ v.val = 2))⟩ := rfl
 
 section Fin3HeuristicWitness
 attribute [local instance] finThreeHeuristicQuiver
@@ -535,21 +541,22 @@ attribute [local instance] finThreeHeuristicQuiver
 /-- Arc weights on `finThreeHeuristicQuiver`: `1` on `0 ⟶ 1`, `2` on `1 ⟶ 2`, and `5` on
 `0 ⟶ 2`. -/
 def finThreeHeuristicCost {u v : Fin 3} (_ : u ⟶ v) : ℤ :=
-  if u.1 = 0 ∧ v.1 = 1 then 1 else if u.1 = 1 ∧ v.1 = 2 then 2 else 5
+  if u.val = 0 ∧ v.val = 1 then 1 else if u.val = 1 ∧ v.val = 2 then 2 else 5
 
 /-- Pointwise evaluation of `PaperLib.Quiver.finThreeHeuristicCost`. -/
 @[simp, grind =] lemma finThreeHeuristicCost_apply {u v : Fin 3} (e : u ⟶ v) :
     finThreeHeuristicCost e =
-      if u.1 = 0 ∧ v.1 = 1 then 1 else if u.1 = 1 ∧ v.1 = 2 then 2 else 5 := by rfl
+      if u.val = 0 ∧ v.val = 1 then 1 else if u.val = 1 ∧ v.val = 2 then 2 else 5 := by rfl
 
 /-- Exact heuristic on `Fin 3` for target `2`: `h(0) = 3`, `h(1) = 2`, `h(2) = 0`. -/
 def finThreeExactHeuristic (v : Fin 3) : WithTop ℤ :=
-  if v.1 = 0 then ((3 : ℤ) : WithTop ℤ) else if v.1 = 1 then ((2 : ℤ) : WithTop ℤ) else 0
+  if v.val = 0 then ((3 : ℤ) : WithTop ℤ) else if v.val = 1 then ((2 : ℤ) : WithTop ℤ) else 0
 
 /-- Pointwise evaluation of `PaperLib.Quiver.finThreeExactHeuristic`. -/
 @[simp, grind =] lemma finThreeExactHeuristic_apply (v : Fin 3) :
     finThreeExactHeuristic v =
-      if v.1 = 0 then ((3 : ℤ) : WithTop ℤ) else if v.1 = 1 then ((2 : ℤ) : WithTop ℤ) else 0 := by
+      if v.val = 0 then ((3 : ℤ) : WithTop ℤ) else if v.val =
+          1 then ((2 : ℤ) : WithTop ℤ) else 0 := by
   rfl
 
 /-- Concrete `Fin 3` witness: `finThreeExactHeuristic` (`h(0) = 3, h(1) = 2, h(2) = 0`) is
@@ -563,11 +570,12 @@ theorem isConsistentHeuristic_fin3 :
     change Finite (PLift (u < v)); infer_instance
   have hcons : IsConsistentHeuristic finThreeHeuristicCost (2 : Fin 3) finThreeExactHeuristic := by
     refine ⟨by simp, fun u v e ↦ ?_⟩
-    have hlt : u.1 < v.1 := e.down
-    have hu : u.1 < 3 := u.2
-    have hv : v.1 < 3 := v.2
+    have hlt : u.val < v.val := e.down
+    have hu : u.val < 3 := u.isLt
+    have hv : v.val < 3 := v.isLt
     rcases (show (u = 0 ∧ v = 1) ∨ (u = 0 ∧ v = 2) ∨ (u = 1 ∧ v = 2) from by
-      rcases (show (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 0 ∧ v.1 = 2) ∨ (u.1 = 1 ∧ v.1 = 2) by omega) with
+      rcases (show (u.val = 0 ∧ v.val = 1) ∨ (u.val = 0 ∧ v.val = 2) ∨ (u.val = 1 ∧
+          v.val = 2) by omega) with
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact Or.inl ⟨Fin.ext h1, Fin.ext h2⟩
       · exact Or.inr (Or.inl ⟨Fin.ext h1, Fin.ext h2⟩)
@@ -598,7 +606,7 @@ omitting the arc `0 ⟶ 1` from the quotient graph raises the quotient distance 
 `3` to `5 > 3 = d_c(0, 2)`, so the resulting pulled-back heuristic fails admissibility at `0`. -/
 theorem not_isAdmissibleHeuristic_omitted_arc_fin3 :
     let c_H : ∀ {u v : Fin 3}, @_root_.Quiver.Hom (Fin 3) finThreeOmittedArcQuiver u v → ℤ :=
-      fun {u v} _ ↦ if u.1 = 1 ∧ v.1 = 2 then 2 else 5
+      fun {u v} _ ↦ if u.val = 1 ∧ v.val = 2 then 2 else 5
     @shortestPathDist (Fin 3) finThreeOmittedArcQuiver ℤ _ _ c_H 0 2 = ((5 : ℤ) : WithTop ℤ) ∧
       ¬ IsAdmissibleHeuristic finThreeHeuristicCost (2 : Fin 3)
           (fun u ↦ @shortestPathDist (Fin 3) finThreeOmittedArcQuiver ℤ _ _ c_H u 2) := by

@@ -32,6 +32,12 @@ witnesses on `SimpleGraph (Fin 2)`.
   fibering theorem.
 * `SimpleGraph.isLegalSystem_bot_fin_two`, `SimpleGraph.virtuallyFibers_bot_fin_two`,
   `SimpleGraph.not_virtuallyFibers_top_fin_two`, `SimpleGraph.not_isLegalSystem_top_fin_two`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,13 +107,14 @@ theorem VirtuallyFibers.of_mulEquiv {G G' : Type*} [Group G] [Group G']
   obtain ⟨H, _, φ, hφ, _⟩ := hG
   let H' : Subgroup G' := H.comap e.symm.toMonoidHom
   let eH : H' ≃* H :=
-    { toFun := fun x ↦ ⟨e.symm x.1, x.2⟩, invFun := fun y ↦ ⟨e y.1, by simp [H', y.2]⟩,
+    { toFun := fun x ↦ ⟨e.symm x.val, x.property⟩, invFun :=
+        fun y ↦ ⟨e y.val, by simp [H', y.property]⟩,
       left_inv := fun _ ↦ by ext; simp, right_inv := fun _ ↦ by ext; simp,
       map_mul' := fun _ _ ↦ by ext; simp }
   let φ' : H' →* Multiplicative ℤ := φ.comp eH.toMonoidHom
   let eKer : φ.ker ≃* φ'.ker :=
-    { toFun := fun y ↦ ⟨eH.symm y.1, by simpa [φ'] using MonoidHom.mem_ker.mp y.2⟩,
-      invFun := fun z ↦ ⟨eH z.1, z.2⟩,
+    { toFun := fun y ↦ ⟨eH.symm y.val, by simpa [φ'] using MonoidHom.mem_ker.mp y.property⟩,
+      invFun := fun z ↦ ⟨eH z.val, z.property⟩,
       left_inv := fun _ ↦ by ext; simp, right_inv := fun _ ↦ by ext; simp,
       map_mul' := fun _ _ ↦ by ext; simp }
   exact ⟨H', inferInstance, φ', hφ.comp eH.surjective,
@@ -164,7 +171,7 @@ theorem IsLegalState.nonempty_one {Γ : SimpleGraph V} {φ : V → ZMod 2}
 
 /-- A graph admitting a legal state has a nonempty vertex type. -/
 theorem IsLegalState.nonempty {Γ : SimpleGraph V} {φ : V → ZMod 2} (h : Γ.IsLegalState φ) :
-    Nonempty V := ⟨h.nonempty_zero.some.1⟩
+    Nonempty V := ⟨h.nonempty_zero.some.val⟩
 
 /-- Flipping all values of a legal state preserves legality. -/
 theorem IsLegalState.add_one {Γ : SimpleGraph V} {φ : V → ZMod 2} (h : Γ.IsLegalState φ) :
@@ -239,8 +246,8 @@ variable {V V' : Type*} {Γ : SimpleGraph V} {Γ' : SimpleGraph V'}
 
 private def induceIsoOfIso (e : Γ ≃g Γ') {U : Set V} {U' : Set V'}
     (hU : ∀ v, v ∈ U ↔ e v ∈ U') : Γ.induce U ≃g Γ'.induce U' where
-  toFun x := ⟨e x.1, (hU x.1).mp x.2⟩
-  invFun y := ⟨e.symm y.1, (hU (e.symm y.1)).mpr (by simp [y.2])⟩
+  toFun x := ⟨e x.val, (hU x.val).mp x.property⟩
+  invFun y := ⟨e.symm y.val, (hU (e.symm y.val)).mpr (by simp [y.property])⟩
   left_inv _ := by ext; simp
   right_inv _ := by ext; simp
   map_rel_iff' := fun {_ _} ↦ e.map_rel_iff
@@ -422,67 +429,69 @@ private lemma height_mul_of_mem_ker (hsys : Γ.IsLegalSystem S m)
 
 private def heightChar (hsys : Γ.IsLegalSystem S m) :
     (moveHom Γ m).ker →* Multiplicative ℤ where
-  toFun h := Multiplicative.ofAdd (height Γ S m hsys h.1)
+  toFun h := Multiplicative.ofAdd (height Γ S m hsys h.val)
   map_one' := by simp [height_one]
   map_mul' h₁ h₂ :=
-    (congrArg Multiplicative.ofAdd (height_mul_of_mem_ker Γ S m hsys h₁.2 h₂.1)).trans
+    (congrArg Multiplicative.ofAdd (height_mul_of_mem_ker Γ S m hsys h₁.property h₂.val)).trans
       (ofAdd_add _ _)
 
 private lemma heightChar_apply (hsys : Γ.IsLegalSystem S m) (h : (moveHom Γ m).ker) :
-    heightChar Γ S m hsys h = Multiplicative.ofAdd (height Γ S m hsys h.1) := rfl
+    heightChar Γ S m hsys h = Multiplicative.ofAdd (height Γ S m hsys h.val) := rfl
 
 private noncomputable def walkPairWord {U : Set V} :
     ∀ {a b : U}, (Γ.induce U).Walk a b → List V
   | _, _, .nil => []
-  | a, _, .cons (v := b) _ w => b.1 :: a.1 :: walkPairWord w
+  | a, _, .cons (v := b) _ w => b.val :: a.val :: walkPairWord w
 
 private lemma wordProd_walkPairWord {U : Set V} :
     ∀ {a b : U} (w : (Γ.induce U).Walk a b),
       Γ.rightAngledCoxeterSystem.wordProd (walkPairWord Γ w) =
-        Γ.racgSimple a.1 * Γ.racgSimple b.1
+        Γ.racgSimple a.val * Γ.racgSimple b.val
   | a, _, .nil => by simp [walkPairWord]
   | a, _, .cons (v := b) hadj w => by
-    have hcomm : Γ.racgSimple b.1 * Γ.racgSimple a.1 = Γ.racgSimple a.1 * Γ.racgSimple b.1 :=
+    have hcomm : Γ.racgSimple b.val * Γ.racgSimple a.val =
+        Γ.racgSimple a.val * Γ.racgSimple b.val :=
       (Γ.commute_racgSimple_of_adj hadj.symm).eq
     rw [walkPairWord, CoxeterSystem.wordProd_cons, CoxeterSystem.wordProd_cons,
       wordProd_walkPairWord w, ← Γ.racgSimple_def, ← Γ.racgSimple_def, ← mul_assoc, hcomm,
-      mul_assoc, ← mul_assoc (Γ.racgSimple b.1), racgSimple_mul_self, one_mul]
+      mul_assoc, ← mul_assoc (Γ.racgSimple b.val), racgSimple_mul_self, one_mul]
 
 private lemma height_walkPairWord_take (hsys : Γ.IsLegalSystem S m)
     {q : Γ.RightAngledCoxeterGroup} {c : ZMod 2} :
     ∀ {a b : {v | (S + (moveHom Γ m q).toAdd) v = c}}
       (w : (Γ.induce {v | (S + (moveHom Γ m q).toAdd) v = c}).Walk a b) (k : ℕ),
-      height Γ S m hsys (q * Γ.racgSimple a.1 *
+      height Γ S m hsys (q * Γ.racgSimple a.val *
           Γ.rightAngledCoxeterSystem.wordProd ((walkPairWord Γ w).take k)) =
         height Γ S m hsys q + deltaVal c ∨
-      height Γ S m hsys (q * Γ.racgSimple a.1 *
+      height Γ S m hsys (q * Γ.racgSimple a.val *
           Γ.rightAngledCoxeterSystem.wordProd ((walkPairWord Γ w).take k)) =
         height Γ S m hsys q + 2 * deltaVal c
   | a, _, .nil, _ => by
     left; simp only [walkPairWord, List.take_nil, CoxeterSystem.wordProd_nil, mul_one]
-    rw [height_mul_racgSimple, a.2]
+    rw [height_mul_racgSimple, a.property]
   | a, _, .cons (v := b) hadj w, 0 => by
     left; simp only [List.take_zero, CoxeterSystem.wordProd_nil, mul_one]
-    rw [height_mul_racgSimple, a.2]
+    rw [height_mul_racgSimple, a.property]
   | a, _, .cons (v := b) hadj w, 1 => by
     right
-    have hma : m a.1 b.1 = 0 := (hsys.isMove a.1).apply_of_adj hadj.symm
-    have hb' : (S + (moveHom Γ m (q * Γ.racgSimple a.1)).toAdd) b.1 = c := by
+    have hma : m a.val b.val = 0 := (hsys.isMove a.val).apply_of_adj hadj.symm
+    have hb' : (S + (moveHom Γ m (q * Γ.racgSimple a.val)).toAdd) b.val = c := by
       rw [map_mul, moveHom_racgSimple, toAdd_mul, toAdd_ofAdd, Pi.add_apply, Pi.add_apply,
-        ← add_assoc, ← Pi.add_apply, b.2, hma, add_zero]
+        ← add_assoc, ← Pi.add_apply, b.property, hma, add_zero]
     simp only [walkPairWord, List.take_succ_cons, List.take_zero, CoxeterSystem.wordProd_singleton,
       ← Γ.racgSimple_def]
-    rw [height_mul_racgSimple, hb', height_mul_racgSimple, a.2]; ring
+    rw [height_mul_racgSimple, hb', height_mul_racgSimple, a.property]; ring
   | a, _, .cons (v := b) hadj w, k + 2 => by
-    have hcomm : Γ.racgSimple b.1 * Γ.racgSimple a.1 = Γ.racgSimple a.1 * Γ.racgSimple b.1 :=
+    have hcomm : Γ.racgSimple b.val * Γ.racgSimple a.val =
+        Γ.racgSimple a.val * Γ.racgSimple b.val :=
       (Γ.commute_racgSimple_of_adj hadj.symm).eq
-    have hstep : q * Γ.racgSimple a.1 *
+    have hstep : q * Γ.racgSimple a.val *
         Γ.rightAngledCoxeterSystem.wordProd ((walkPairWord Γ (.cons hadj w)).take (k + 2)) =
-        q * Γ.racgSimple b.1 *
+        q * Γ.racgSimple b.val *
           Γ.rightAngledCoxeterSystem.wordProd ((walkPairWord Γ w).take k) := by
       simp only [walkPairWord, List.take_succ_cons, CoxeterSystem.wordProd_cons,
         ← Γ.racgSimple_def, ← mul_assoc]
-      rw [mul_assoc q, ← hcomm, ← mul_assoc q, mul_assoc (q * Γ.racgSimple b.1),
+      rw [mul_assoc q, ← hcomm, ← mul_assoc q, mul_assoc (q * Γ.racgSimple b.val),
         racgSimple_mul_self, mul_one]
     rw [hstep]; exact height_walkPairWord_take hsys w k
 
@@ -740,10 +749,10 @@ section FiniteV
 variable [Finite V]
 
 private lemma exists_pos_height_mem_ker (hsys : Γ.IsLegalSystem S m) :
-    ∃ h : (moveHom Γ m).ker, 0 < height Γ S m hsys h.1 := by
+    ∃ h : (moveHom Γ m).ker, 0 < height Γ S m hsys h.val := by
   classical
   let nextV (p : Γ.RightAngledCoxeterGroup) : V :=
-    ((isLegalState_add_moveHom Γ S m hsys p).nonempty_zero).some.1
+    ((isLegalState_add_moveHom Γ S m hsys p).nonempty_zero).some.val
   let w : ℕ → Γ.RightAngledCoxeterGroup :=
     Nat.rec 1 fun _ prev ↦ prev * Γ.racgSimple (nextV prev)
   have hw_height : ∀ k : ℕ, height Γ S m hsys (w k) = (k : ℤ) := fun k ↦ by
@@ -751,7 +760,7 @@ private lemma exists_pos_height_mem_ker (hsys : Γ.IsLegalSystem S m) :
     | zero => exact height_one Γ S m hsys
     | succ k ih =>
       have hv : (S + (moveHom Γ m (w k)).toAdd) (nextV (w k)) = 0 :=
-        ((isLegalState_add_moveHom Γ S m hsys (w k)).nonempty_zero).some.2
+        ((isLegalState_add_moveHom Γ S m hsys (w k)).nonempty_zero).some.property
       change height Γ S m hsys (w k * Γ.racgSimple (nextV (w k))) = (k + 1 : ℕ)
       rw [height_mul_racgSimple, hv, ih]; simp [deltaVal]
   have : Finite (Multiplicative (V → ZMod 2)) :=
@@ -772,7 +781,7 @@ private lemma exists_addEquiv_int_of_nontrivial_addSubgroup (A : AddSubgroup ℤ
     obtain ⟨x, hx⟩ := exists_ne (0 : A); obtain ⟨n, hn⟩ := hg x
     dsimp only at hn; rw [h0, zsmul_zero] at hn; exact hx hn.symm
   have hinj : Function.Injective (zmultiplesHom A g) := fun n₁ n₂ hn ↦ by
-    have hn' : (n₁ • g : A).1 = (n₂ • g : A).1 := congrArg Subtype.val hn
+    have hn' : (n₁ • g : A).val = (n₂ • g : A).val := congrArg Subtype.val hn
     simp only [AddSubgroup.coe_zsmul, smul_eq_mul] at hn'
     exact mul_right_cancel₀ (fun h ↦ hg0 (Subtype.ext h)) hn'
   exact ⟨(AddEquiv.ofBijective (zmultiplesHom A g) ⟨hinj, fun x ↦ hg x⟩).symm⟩
@@ -816,31 +825,32 @@ private lemma fg_ker_heightChar (hsys : Γ.IsLegalSystem S m) :
   have : Finite (Multiplicative (V → ZMod 2)) :=
     Equiv.finite_iff Multiplicative.toAdd |>.mpr inferInstance
   let rep : BandKey → Γ.RightAngledCoxeterGroup := fun p ↦
-    if p.1 = 1 ∧ p.2.1 = 0 then 1
+    if p.1 = 1 ∧ p.2.val = 0 then 1
     else if h : ∃ w : Γ.RightAngledCoxeterGroup,
-        moveHom Γ m w = p.1 ∧ height Γ S m hsys w = p.2.1
+        moveHom Γ m w = p.1 ∧ height Γ S m hsys w = p.2.val
       then Classical.choose h else 1
   have hrep_spec : ∀ {w : Γ.RightAngledCoxeterGroup} (hw : (height Γ S m hsys w).natAbs ≤ 1),
       let k : BandKey := (moveHom Γ m w, ⟨height Γ S m hsys w, hw⟩)
       moveHom Γ m (rep k) = moveHom Γ m w ∧
         height Γ S m hsys (rep k) = height Γ S m hsys w := by
-    intro w hw k; by_cases hk0 : k.1 = 1 ∧ k.2.1 = 0
+    intro w hw k; by_cases hk0 : k.1 = 1 ∧ k.2.val = 0
     · simp only [rep, hk0, and_self, ↓reduceIte, map_one, height_one]
       exact ⟨hk0.1.symm, hk0.2.symm⟩
-    · have hex : ∃ u, moveHom Γ m u = k.1 ∧ height Γ S m hsys u = k.2.1 := ⟨w, rfl, rfl⟩
+    · have hex : ∃ u, moveHom Γ m u = k.1 ∧ height Γ S m hsys u = k.2.val := ⟨w, rfl, rfl⟩
       simp only [rep, hk0, ↓reduceIte, hex, ↓reduceDIte]; exact Classical.choose_spec hex
   have hrep_one : rep (1, ⟨0, by decide⟩) = 1 := by simp [rep]
   let Sgen : Set (heightChar Γ S m hsys).ker :=
     {g : (heightChar Γ S m hsys).ker | ∃ (p₁ p₂ : BandKey) (v : V),
-      (g.1.1 : Γ.RightAngledCoxeterGroup) = rep p₁ * Γ.racgSimple v * (rep p₂)⁻¹}
+      (g.val.val : Γ.RightAngledCoxeterGroup) = rep p₁ * Γ.racgSimple v * (rep p₂)⁻¹}
   have hSgen_fin : Sgen.Finite := ((Set.finite_range
     (fun x : BandKey × V × BandKey ↦ rep x.1 * Γ.racgSimple x.2.1 * (rep x.2.2)⁻¹)).preimage
       (Subtype.coe_injective.comp Subtype.coe_injective).injOn).subset
     fun _ ⟨p₁, p₂, v, hg⟩ ↦ ⟨⟨p₁, v, p₂⟩, hg.symm⟩
   rw [Group.fg_iff]; refine ⟨Sgen, le_antisymm le_top fun g _ ↦ ?_, hSgen_fin⟩
-  let h := g.1.1; have hh_ker := g.1.2
+  let h := g.val.val; have hh_ker := g.val.property
   have hh_height : height Γ S m hsys h = 0 :=
-    Multiplicative.ofAdd.injective (by simpa [heightChar_apply] using MonoidHom.mem_ker.mp g.2)
+    Multiplicative.ofAdd.injective
+        (by simpa [heightChar_apply] using MonoidHom.mem_ker.mp g.property)
   obtain ⟨L, hLh⟩ := Γ.rightAngledCoxeterSystem.wordProd_surjective h
   obtain ⟨L', hL'h, hL'bound⟩ := peak_reduction Γ S m hsys L (by simp [hLh, hh_height])
   rw [hLh] at hL'h
@@ -909,7 +919,8 @@ section Witnesses
 private lemma fin_two_connected_singleton {Γ : SimpleGraph (Fin 2)} {U : Set (Fin 2)}
     (a : Fin 2) (hU : U = {a}) : (Γ.induce U).Connected := by
   subst hU; have : Nonempty ({a} : Set (Fin 2)) := ⟨⟨a, rfl⟩⟩
-  have : Subsingleton ({a} : Set (Fin 2)) := ⟨fun x y ↦ Subtype.ext (x.2.trans y.2.symm)⟩
+  have : Subsingleton ({a} : Set (Fin 2)) :=
+      ⟨fun x y ↦ Subtype.ext (x.property.trans y.property.symm)⟩
   exact Connected.of_subsingleton
 
 /-- On the edgeless graph `⊥ : SimpleGraph (Fin 2)`, the initial state `![0, 1]` and constant move

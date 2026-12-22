@@ -47,6 +47,11 @@ dimension `d = m + 1`, typically `1 ≤ m`):
   `MeasureTheory.volume_inter_eq_zero_of_ne_mem_hpGrid`,
   `MeasureTheory.card_hpGridCollection_le`: covering, almost-everywhere disjointness, and
   cardinality bound `# Γ_α(R⁻¹) ≤ 5^m ∏ R^{α_i}`.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -531,7 +536,7 @@ theorem mem_hpHorizProj_Icc_of_mem_hpNbhd {m : ℕ} {v : Fin m → ℝ} {δ : �
   obtain ⟨h0, h1⟩ := mem_hpUnitCube_iff.mp hη' i
   exact ⟨by linarith, by linarith⟩
 
-/-- Euclidean-to-vertical neighborhood comparison (`\label{lem:hp-nbhd-equiv}(a)`):
+/-- Euclidean-to-vertical neighborhood comparison (`(a)`):
 if `0 ≤ δ ≤ 1` and `ξ ∈ hpNbhd v δ`, then `|ξ_d - Q_v(ξ')| ≤ (1 + 3√m) δ`. -/
 theorem abs_sub_hpQuadForm_le_of_mem_hpNbhd {m : ℕ} {v : Fin m → ℝ} (hv : IsSignVec v)
     {δ : ℝ} (hδ1 : δ ≤ 1) {ξ : EuclideanSpace ℝ (Fin (m + 1))} (hξ : ξ ∈ hpNbhd v δ) :
@@ -587,7 +592,7 @@ theorem abs_sub_hpQuadForm_le_of_mem_hpNbhd {m : ℕ} {v : Fin m → ℝ} (hv : 
     _ ≤ δ + 3 * Real.sqrt m * δ := add_le_add hlast hquad
     _ = (1 + 3 * Real.sqrt m) * δ := by ring
 
-/-- Vertical-to-Euclidean neighborhood inclusion (`\label{lem:hp-nbhd-equiv}(b)`):
+/-- Vertical-to-Euclidean neighborhood inclusion (`(b)`):
 if `ξ' ∈ [0, 1]^m` and `|t - Q_v(ξ')| ≤ δ`, then `hpSnoc ξ' t ∈ hpNbhd v δ`. -/
 theorem hpSnoc_mem_hpNbhd_of_abs_le {m : ℕ} {v : Fin m → ℝ} {δ : ℝ}
     {ξ' : EuclideanSpace ℝ (Fin m)} (hξ' : ξ' ∈ hpUnitCube m) {t : ℝ}
@@ -773,7 +778,7 @@ theorem subset_hpNbhd_of_mem_hpGridCollection {m : ℕ} {v : Fin m → ℝ} {α 
   rcases hθ with ⟨_, _, rfl⟩
   exact Set.inter_subset_right
 
-/-- Covering property (`\label{prop:hp-grid-properties}(b)`): the union of `hpGridCollection v α R`
+/-- Covering property (`(b)`): the union of `hpGridCollection v α R`
 equals `hpNbhd v R⁻¹`. -/
 theorem hpGridCollection_biUnion_eq {m : ℕ} (v : Fin m → ℝ) (α : Fin m → ℝ) {R : ℝ}
     (hR : 0 < R) :
@@ -814,7 +819,7 @@ private theorem volume_coord_eq_const_zero {d : ℕ} (j : Fin d) (a : ℝ) :
   refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
   simp
 
-/-- Almost-everywhere disjointness (`\label{prop:hp-grid-properties}(c)`): distinct pieces in
+/-- Almost-everywhere disjointness (`(c)`): distinct pieces in
 `hpGridCollection v α R` have Lebesgue-null intersection. -/
 theorem volume_inter_eq_zero_of_ne_mem_hpGrid {m : ℕ} {v : Fin m → ℝ} {α : Fin m → ℝ} {R : ℝ}
     {θ₁ θ₂ : Set (EuclideanSpace ℝ (Fin (m + 1)))}
@@ -852,7 +857,7 @@ theorem volume_inter_eq_zero_of_ne_mem_hpGrid {m : ℕ} {v : Fin m → ℝ} {α 
       exact le_antisymm (h2b.trans h3) h1
     exact measure_mono_null hsub (volume_coord_eq_const_zero i.castSucc _)
 
-/-- Cardinality bound (`\label{prop:hp-grid-properties}(a)`): for `1 ≤ R` and
+/-- Cardinality bound (`(a)`): for `1 ≤ R` and
 `α ∈ [0, 1]^m`, `# Γ_α(R⁻¹) ≤ 5^m ∏ i, R^{α_i}`. -/
 theorem card_hpGridCollection_le {m : ℕ} (v : Fin m → ℝ) {α : Fin m → ℝ}
     (hα : ∀ i : Fin m, α i ∈ Set.Icc (0 : ℝ) 1) {R : ℝ} (hR : 1 ≤ R) :

@@ -46,6 +46,12 @@ evaluations across pairs from $\{\ell_1, \ell_2, \mathrm{RMS}, \ell_\infty\}$:
   `Matrix.inducedMatOpNorm_l1_l2`, `Matrix.inducedMatOpNorm_l1_rms`,
   `Matrix.inducedMatOpNorm_l2_linfty`, `Matrix.inducedMatOpNorm_rms_linfty`,
   `Matrix.inducedMatOpNorm_l1_l1`, `Matrix.inducedMatOpNorm_linfty_linfty`.
+
+## References
+
+* Thomas Pethick, Wanyun Xie, Kimon Antonakopoulos, Zhenyu Zhu, Antonio Silveti-Falls, et al.,
+  *Training Deep Learning Models with Norm-Constrained LMOs*, arXiv:2502.07529 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -28,6 +28,11 @@ double transpositions.
   `Equiv.Perm.IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_three`,
   `Equiv.Perm.IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_two`:
   overlap classification for pairs of double transpositions.
+
+## References
+
+* Coen del Valle, Nick Gill, Pablo Spiga, *On the maximum relational complexity of affine
+  groups*, arXiv:2610.20077 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,10 +159,10 @@ theorem IsDoubleTransposition.conj {σ : Perm α} (hσ : σ.IsDoubleTranspositio
 theorem IsDoubleTransposition.support_eq [Fintype α] {σ : Perm α}
     {a b c d : α} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
     (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) (hσ : σ = Equiv.swap a b * Equiv.swap c d) :
-    σ.support = {a, b, c, d} := by
+    σ.supportFinset = {a, b, c, d} := by
   subst hσ
   ext x
-  simp only [mem_support, mem_insert, mem_singleton]
+  simp only [mem_supportFinset_iff, mem_insert, mem_singleton]
   by_cases hxc : x = c
   · subst hxc; rw [doubleSwap_apply_c had hbd]; simp [hcd.symm]
   · by_cases hxd : x = d
@@ -169,7 +174,7 @@ theorem IsDoubleTransposition.support_eq [Fintype α] {σ : Perm α}
         · rw [doubleSwap_apply_other hxa hxb hxc hxd]; simp [hxa, hxb, hxc, hxd]
 
 theorem IsDoubleTransposition.card_support_eq_four [Fintype α] {σ : Perm α}
-    (hσ : σ.IsDoubleTransposition) : σ.support.card = 4 := by
+    (hσ : σ.IsDoubleTransposition) : σ.supportFinset.card = 4 := by
   rcases hσ with ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd, rfl⟩
   rw [IsDoubleTransposition.support_eq hab hac had hbc hbd hcd rfl]
   simp [hab, hac, had, hbc, hbd, hcd]
@@ -187,32 +192,32 @@ theorem IsDoubleTransposition.mem_alternatingGroup [Fintype α] {σ : Perm α}
 /-- A permutation of a finite type is a double transposition if and only if it is an involution
 with support of cardinality $4$. -/
 theorem isDoubleTransposition_iff_sq_eq_one_and_card_support [Fintype α] {σ : Perm α} :
-    σ.IsDoubleTransposition ↔ σ ^ 2 = 1 ∧ σ.support.card = 4 := by
+    σ.IsDoubleTransposition ↔ σ ^ 2 = 1 ∧ σ.supportFinset.card = 4 := by
   refine ⟨fun h ↦ ⟨h.sq_eq_one, h.card_support_eq_four⟩, ?_⟩
   rintro ⟨hsq, hcard⟩
   have hinv : ∀ x, σ (σ x) = x := fun x ↦ by
     have := DFunLike.congr_fun hsq x; simpa [sq, Perm.mul_apply] using this
-  obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < σ.support.card)
+  obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < σ.supportFinset.card)
   set b := σ a
-  have hab : a ≠ b := (mem_support.mp ha).symm
-  have hb : b ∈ σ.support := by rw [mem_support, hinv a]; exact hab
-  have hrem : (σ.support \ {a, b}).card = 2 := by
-    have hsub : ({a, b} : Finset α) ⊆ σ.support := by
+  have hab : a ≠ b := (mem_supportFinset_iff.mp ha).symm
+  have hb : b ∈ σ.supportFinset := by rw [mem_supportFinset_iff, hinv a]; exact hab
+  have hrem : (σ.supportFinset \ {a, b}).card = 2 := by
+    have hsub : ({a, b} : Finset α) ⊆ σ.supportFinset := by
       intro x hx
       simp only [mem_insert, mem_singleton] at hx
       rcases hx with rfl | rfl <;> assumption
     rw [card_sdiff_of_subset hsub, hcard, card_pair hab]
-  obtain ⟨c, hc⟩ := card_pos.mp (by omega : 0 < (σ.support \ {a, b}).card)
+  obtain ⟨c, hc⟩ := card_pos.mp (by omega : 0 < (σ.supportFinset \ {a, b}).card)
   rw [mem_sdiff, mem_insert, mem_singleton, not_or] at hc
   rcases hc with ⟨hc_supp, hca', hcb'⟩
   have hca : c ≠ a := hca'
   have hcb : c ≠ b := hcb'
   set d := σ c
-  have hcd : c ≠ d := (mem_support.mp hc_supp).symm
+  have hcd : c ≠ d := (mem_supportFinset_iff.mp hc_supp).symm
   have hda : d ≠ a := fun h ↦ hcb (by rw [← hinv c, show σ c = d from rfl, h])
   have hdb : d ≠ b := fun h ↦ hca (by rw [← hinv c, show σ c = d from rfl, h, hinv a])
-  have hd : d ∈ σ.support := by rw [mem_support, hinv c]; exact hcd
-  have hsupp_eq : σ.support = {a, b, c, d} := by
+  have hd : d ∈ σ.supportFinset := by rw [mem_supportFinset_iff, hinv c]; exact hcd
+  have hsupp_eq : σ.supportFinset = {a, b, c, d} := by
     symm
     refine eq_of_subset_of_card_le ?_ ?_
     · intro x hx; simp only [mem_insert, mem_singleton] at hx
@@ -231,8 +236,8 @@ theorem isDoubleTransposition_iff_sq_eq_one_and_card_support [Fintype α] {σ : 
       · subst hxc; rw [doubleSwap_apply_c hda.symm hdb.symm]
       · by_cases hxd : x = d
         · subst hxd; rw [doubleSwap_apply_d hca.symm hcb.symm, hinv c]
-        · have hx_not : x ∉ σ.support := by rw [hsupp_eq]; simp [hxa, hxb, hxc, hxd]
-          rw [notMem_support.mp hx_not, doubleSwap_apply_other hxa hxb hxc hxd]
+        · have hx_not : x ∉ σ.supportFinset := by rw [hsupp_eq]; simp [hxa, hxb, hxc, hxd]
+          rw [notMem_supportFinset_iff.mp hx_not, doubleSwap_apply_other hxa hxb hxc hxd]
 
 end Basic
 
@@ -245,7 +250,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 /-- Two points form a $2$-cycle of a double transposition `σ` iff `σ` swaps them and they are
 distinct. -/
 private lemma exists_pair_of_mem_support {σ : Perm α} (hσ : σ.IsDoubleTransposition)
-    {a : α} (ha : a ∈ σ.support) :
+    {a : α} (ha : a ∈ σ.supportFinset) :
     ∃ c d : α, a ≠ σ a ∧ a ≠ c ∧ a ≠ d ∧ σ a ≠ c ∧ σ a ≠ d ∧ c ≠ d ∧
       σ = Equiv.swap a (σ a) * Equiv.swap c d := by
   rcases hσ with ⟨x, y, z, w, hxy, hxz, hxw, hyz, hyw, hzw, rfl⟩
@@ -293,10 +298,10 @@ private lemma isCycle_and_card_five_of_action {σ : Perm α} {x₀ x₁ x₂ x�
     (h23 : x₂ ≠ x₃) (h24 : x₂ ≠ x₄) (h34 : x₃ ≠ x₄)
     (h0 : σ x₀ = x₁) (h1 : σ x₁ = x₂) (h2 : σ x₂ = x₃) (h3 : σ x₃ = x₄) (h4 : σ x₄ = x₀)
     (hfix : ∀ z, z ≠ x₀ → z ≠ x₁ → z ≠ x₂ → z ≠ x₃ → z ≠ x₄ → σ z = z) :
-    σ.IsCycle ∧ σ.support.card = 5 := by
-  have hsupp : σ.support = {x₀, x₁, x₂, x₃, x₄} := by
+    σ.IsCycle ∧ σ.supportFinset.card = 5 := by
+  have hsupp : σ.supportFinset = {x₀, x₁, x₂, x₃, x₄} := by
     ext z
-    simp only [mem_support, mem_insert, mem_singleton]
+    simp only [mem_supportFinset_iff, mem_insert, mem_singleton]
     constructor
     · intro hz; by_contra h; push Not at h
       exact hz (hfix z h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2)
@@ -307,7 +312,7 @@ private lemma isCycle_and_card_five_of_action {σ : Perm α} {x₀ x₁ x₂ x�
       · rw [h3]; exact h34.symm
       · rw [h4]; exact h04
   refine ⟨⟨x₀, by rw [h0]; exact h01.symm, fun z hz ↦ ?_⟩, ?_⟩
-  · have hzm : z ∈ σ.support := mem_support.mpr hz
+  · have hzm : z ∈ σ.supportFinset := mem_supportFinset_iff.mpr hz
     rw [hsupp, mem_insert, mem_insert, mem_insert, mem_insert, mem_singleton] at hzm
     rcases hzm with rfl | rfl | rfl | rfl | rfl
     · exact ⟨0, rfl⟩
@@ -322,18 +327,18 @@ private lemma isCycle_and_card_five_of_action {σ : Perm α} {x₀ x₁ x₂ x�
 single point, then `(x * y) ^ 2` is a $3$-cycle. -/
 theorem IsDoubleTransposition.isThreeCycle_mul_sq_of_card_inter_eq_one
     {x y : Perm α} (hx : x.IsDoubleTransposition) (hy : y.IsDoubleTransposition)
-    (hinter : (x.support ∩ y.support).card = 1) :
+    (hinter : (x.supportFinset ∩ y.supportFinset).card = 1) :
     ((x * y) ^ 2).IsThreeCycle := by
   obtain ⟨a, ha⟩ := card_eq_one.mp hinter
-  have ha_mem : a ∈ x.support ∩ y.support := by rw [ha]; exact mem_singleton_self a
+  have ha_mem : a ∈ x.supportFinset ∩ y.supportFinset := by rw [ha]; exact mem_singleton_self a
   obtain ⟨c, d, hab, hac, had, hbc, hbd, hcd, hx_eq⟩ :=
     exists_pair_of_mem_support hx (mem_inter.mp ha_mem).1
   obtain ⟨f, g, hae, haf, hag, hef, heg, hfg, hy_eq⟩ :=
     exists_pair_of_mem_support hy (mem_inter.mp ha_mem).2
   set b := x a; set e := y a
-  have hx_supp : x.support = {a, b, c, d} :=
+  have hx_supp : x.supportFinset = {a, b, c, d} :=
     IsDoubleTransposition.support_eq hab hac had hbc hbd hcd hx_eq
-  have hy_supp : y.support = {a, e, f, g} :=
+  have hy_supp : y.supportFinset = {a, e, f, g} :=
     IsDoubleTransposition.support_eq hae haf hag hef heg hfg hy_eq
   have hdisj : ∀ u ∈ ({b, c, d} : Finset α), ∀ v ∈ ({e, f, g} : Finset α), u ≠ v := by
     intro u hu v hv huv; subst huv
@@ -395,36 +400,37 @@ theorem IsDoubleTransposition.isThreeCycle_mul_sq_of_card_inter_eq_one
 $3$ points, then `x * y` is either a $3$-cycle or a $5$-cycle. -/
 theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_three
     {x y : Perm α} (hx : x.IsDoubleTransposition) (hy : y.IsDoubleTransposition)
-    (hinter : (x.support ∩ y.support).card = 3) :
-    (x * y).IsThreeCycle ∨ ((x * y).IsCycle ∧ (x * y).support.card = 5) := by
-  have hx4 : x.support.card = 4 := hx.card_support_eq_four
-  have hy4 : y.support.card = 4 := hy.card_support_eq_four
-  have hsdiff_x : (x.support \ y.support).card = 1 := by
-    have := card_sdiff_add_card_inter x.support y.support; omega
-  have hsdiff_y : (y.support \ x.support).card = 1 := by
-    have := card_sdiff_add_card_inter y.support x.support; rw [inter_comm] at this; omega
+    (hinter : (x.supportFinset ∩ y.supportFinset).card = 3) :
+    (x * y).IsThreeCycle ∨ ((x * y).IsCycle ∧ (x * y).supportFinset.card = 5) := by
+  have hx4 : x.supportFinset.card = 4 := hx.card_support_eq_four
+  have hy4 : y.supportFinset.card = 4 := hy.card_support_eq_four
+  have hsdiff_x : (x.supportFinset \ y.supportFinset).card = 1 := by
+    have := card_sdiff_add_card_inter x.supportFinset y.supportFinset; omega
+  have hsdiff_y : (y.supportFinset \ x.supportFinset).card = 1 := by
+    have :=
+      card_sdiff_add_card_inter y.supportFinset x.supportFinset; rw [inter_comm] at this; omega
   obtain ⟨b, hb_eq⟩ := card_eq_one.mp hsdiff_x
   obtain ⟨e, he_eq⟩ := card_eq_one.mp hsdiff_y
   rcases mem_sdiff.mp (hb_eq ▸ mem_singleton_self b) with ⟨hbx, hby⟩
   rcases mem_sdiff.mp (he_eq ▸ mem_singleton_self e) with ⟨hey, hex⟩
   obtain ⟨c, d, hba, hbc, hbd, hac, had, hcd, hx_eq⟩ := exists_pair_of_mem_support hx hbx
   set a := x b
-  have hx_supp : x.support = {b, a, c, d} :=
+  have hx_supp : x.supportFinset = {b, a, c, d} :=
     IsDoubleTransposition.support_eq hba hbc hbd hac had hcd hx_eq
-  have hax : a ∈ x.support := by rw [hx_supp]; simp
-  have hcx : c ∈ x.support := by rw [hx_supp]; simp
-  have hdx : d ∈ x.support := by rw [hx_supp]; simp
-  have hnot_sd : ∀ u ∈ x.support, u ≠ b → u ∈ y.support := fun u hu hub ↦ by
+  have hax : a ∈ x.supportFinset := by rw [hx_supp]; simp
+  have hcx : c ∈ x.supportFinset := by rw [hx_supp]; simp
+  have hdx : d ∈ x.supportFinset := by rw [hx_supp]; simp
+  have hnot_sd : ∀ u ∈ x.supportFinset, u ≠ b → u ∈ y.supportFinset := fun u hu hub ↦ by
     by_contra huy
     exact hub (mem_singleton.mp (hb_eq ▸ mem_sdiff.mpr ⟨hu, huy⟩))
-  have hay : a ∈ y.support := hnot_sd a hax hba.symm
-  have hcy : c ∈ y.support := hnot_sd c hcx hbc.symm
-  have hdy : d ∈ y.support := hnot_sd d hdx hbd.symm
+  have hay : a ∈ y.supportFinset := hnot_sd a hax hba.symm
+  have hcy : c ∈ y.supportFinset := hnot_sd c hcx hbc.symm
+  have hdy : d ∈ y.supportFinset := hnot_sd d hdx hbd.symm
   have heb : e ≠ b := fun h ↦ hex (h ▸ hbx)
   have hea : e ≠ a := fun h ↦ hex (h ▸ hax)
   have hec : e ≠ c := fun h ↦ hex (h ▸ hcx)
   have hed : e ≠ d := fun h ↦ hex (h ▸ hdx)
-  have hy_supp : y.support = {a, c, d, e} := by
+  have hy_supp : y.supportFinset = {a, c, d, e} := by
     symm
     refine eq_of_subset_of_card_le ?_ ?_
     · intro u hu; simp only [mem_insert, mem_singleton] at hu
@@ -435,23 +441,25 @@ theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_thr
       omega
   have hinv_y : ∀ z, y (y z) = z := hy.apply_apply
   have hye_mem : y e ∈ ({a, c, d} : Finset α) := by
-    have h1 : y e ∈ y.support := by rw [mem_support, hinv_y e]; exact (mem_support.mp hey).symm
+    have h1 : y e ∈ y.supportFinset := by
+      rw [mem_supportFinset_iff, hinv_y e]; exact (mem_supportFinset_iff.mp hey).symm
     rw [hy_supp, mem_insert, mem_insert, mem_insert, mem_singleton] at h1
     rcases h1 with h | h | h | h
     · simp [h]
     · simp [h]
     · simp [h]
-    · exact False.elim ((mem_support.mp hey) h)
+    · exact False.elim ((mem_supportFinset_iff.mp hey) h)
   have hfix_y : ∀ z, z ≠ a → z ≠ c → z ≠ d → z ≠ e → y z = z := fun z hza hzc hzd hze ↦
-    notMem_support.mp (by rw [hy_supp]; simp [hza, hzc, hzd, hze])
+    notMem_supportFinset_iff.mp (by rw [hy_supp]; simp [hza, hzc, hzd, hze])
   simp only [mem_insert, mem_singleton] at hye_mem
   rcases hye_mem with hye | hye | hye
   · have hyc : y c = d := by
-      have hc_s : y c ∈ y.support := by rw [mem_support, hinv_y c]; exact (mem_support.mp hcy).symm
+      have hc_s : y c ∈ y.supportFinset := by
+        rw [mem_supportFinset_iff, hinv_y c]; exact (mem_supportFinset_iff.mp hcy).symm
       rw [hy_supp] at hc_s; simp only [mem_insert, mem_singleton] at hc_s
       rcases hc_s with h | h | h | h
       · exact False.elim (hec (by rw [← hinv_y e, hye, ← h, hinv_y c]))
-      · exact False.elim ((mem_support.mp hcy) h)
+      · exact False.elim ((mem_supportFinset_iff.mp hcy) h)
       · exact h
       · exact False.elim (hac (by rw [← hye, ← h, hinv_y c]))
     have hyd : y d = c := by rw [← hyc, hinv_y]
@@ -460,7 +468,7 @@ theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_thr
     refine isThreeCycle_of_action hea.symm hba.symm heb
       (by rw [Perm.mul_apply, hya, hx_eq, doubleSwap_apply_other heb hea hec hed])
       (by rw [Perm.mul_apply, hye, hx_eq, doubleSwap_apply_b hac had])
-      (by rw [Perm.mul_apply, notMem_support.mp hby, hx_eq, doubleSwap_apply_a hbc hbd])
+      (by rw [Perm.mul_apply, notMem_supportFinset_iff.mp hby, hx_eq, doubleSwap_apply_a hbc hbd])
       (fun z hza hze hzb ↦ ?_)
     by_cases hzc : z = c
     · subst hzc; rw [Perm.mul_apply, hyc, hx_eq, doubleSwap_apply_d hbc hac]
@@ -469,10 +477,11 @@ theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_thr
       · rw [Perm.mul_apply, hfix_y z hza hzc hzd hze, hx_eq,
           doubleSwap_apply_other hzb hza hzc hzd]
   · have hya : y a = d := by
-      have ha_s : y a ∈ y.support := by rw [mem_support, hinv_y a]; exact (mem_support.mp hay).symm
+      have ha_s : y a ∈ y.supportFinset := by
+        rw [mem_supportFinset_iff, hinv_y a]; exact (mem_supportFinset_iff.mp hay).symm
       rw [hy_supp] at ha_s; simp only [mem_insert, mem_singleton] at ha_s
       rcases ha_s with h | h | h | h
-      · exact False.elim ((mem_support.mp hay) h)
+      · exact False.elim ((mem_supportFinset_iff.mp hay) h)
       · exact False.elim (hea (by rw [← hinv_y e, hye, ← h, hinv_y a]))
       · exact h
       · exact False.elim (hac (by rw [← hye, ← h, hinv_y a]))
@@ -480,7 +489,7 @@ theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_thr
     have hyc : y c = e := by rw [← hye, hinv_y]
     right
     refine isCycle_and_card_five_of_action hba hbc heb.symm hbd hac hea.symm had hec.symm hcd hed
-      (by rw [Perm.mul_apply, notMem_support.mp hby, hx_eq, doubleSwap_apply_a hbc hbd])
+      (by rw [Perm.mul_apply, notMem_supportFinset_iff.mp hby, hx_eq, doubleSwap_apply_a hbc hbd])
       (by rw [Perm.mul_apply, hya, hx_eq, doubleSwap_apply_d hbc hac])
       (by rw [Perm.mul_apply, hyc, hx_eq, doubleSwap_apply_other heb hea hec hed])
       (by rw [Perm.mul_apply, hye, hx_eq, doubleSwap_apply_c hbd had])
@@ -489,10 +498,11 @@ theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_thr
         rw [Perm.mul_apply, hfix_y z hza hzc hzd hze, hx_eq,
           doubleSwap_apply_other hzb hza hzc hzd])
   · have hya : y a = c := by
-      have ha_s : y a ∈ y.support := by rw [mem_support, hinv_y a]; exact (mem_support.mp hay).symm
+      have ha_s : y a ∈ y.supportFinset := by
+        rw [mem_supportFinset_iff, hinv_y a]; exact (mem_supportFinset_iff.mp hay).symm
       rw [hy_supp] at ha_s; simp only [mem_insert, mem_singleton] at ha_s
       rcases ha_s with h | h | h | h
-      · exact False.elim ((mem_support.mp hay) h)
+      · exact False.elim ((mem_supportFinset_iff.mp hay) h)
       · exact h
       · exact False.elim (hea (by rw [← hinv_y e, hye, ← h, hinv_y a]))
       · exact False.elim (had (by rw [← hye, ← h, hinv_y a]))
@@ -501,7 +511,7 @@ theorem IsDoubleTransposition.isThreeCycle_or_fiveCycle_mul_of_card_inter_eq_thr
     right
     refine isCycle_and_card_five_of_action hba hbd heb.symm hbc had hea.symm hac hed.symm hcd.symm
       hec
-      (by rw [Perm.mul_apply, notMem_support.mp hby, hx_eq, doubleSwap_apply_a hbc hbd])
+      (by rw [Perm.mul_apply, notMem_supportFinset_iff.mp hby, hx_eq, doubleSwap_apply_a hbc hbd])
       (by rw [Perm.mul_apply, hya, hx_eq, doubleSwap_apply_c hbd had])
       (by rw [Perm.mul_apply, hyd, hx_eq, doubleSwap_apply_other heb hea hec hed])
       (by rw [Perm.mul_apply, hye, hx_eq, doubleSwap_apply_d hbc hac])
@@ -518,7 +528,7 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
     {x y : Perm α} {a b c d : α}
     (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d)
     (hx : x = Equiv.swap a b * Equiv.swap c d) (hy : y.IsDoubleTransposition)
-    (hinter : (x.support ∩ y.support).card = 2) :
+    (hinter : (x.supportFinset ∩ y.supportFinset).card = 2) :
     (∃ u v p q r s : α, u ≠ v ∧ p ≠ q ∧ r ≠ s ∧
       Equiv.swap u v * Equiv.swap p q ∈ Subgroup.closure ({x, y} : Set (Perm α)) ∧
       Equiv.swap u v * Equiv.swap r s ∈ Subgroup.closure ({x, y} : Set (Perm α)) ∧
@@ -526,9 +536,9 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
       (Equiv.swap u v * Equiv.swap r s).IsDoubleTransposition ∧
       Equiv.swap u v * Equiv.swap p q ≠ Equiv.swap u v * Equiv.swap r s) ∨
     (∃ u ∈ ({a, b} : Finset α), ∃ v ∈ ({c, d} : Finset α), ∃ e f : α,
-      e ∉ x.support ∧ f ∉ x.support ∧ e ≠ f ∧
+      e ∉ x.supportFinset ∧ f ∉ x.supportFinset ∧ e ≠ f ∧
       y = Equiv.swap u e * Equiv.swap v f) := by
-  have hx_supp : x.support = {a, b, c, d} :=
+  have hx_supp : x.supportFinset = {a, b, c, d} :=
     IsDoubleTransposition.support_eq hab hac had hbc hbd hcd hx
   have hx_dt : x.IsDoubleTransposition := ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd, hx⟩
   have hx_cl : x ∈ Subgroup.closure ({x, y} : Set (Perm α)) :=
@@ -538,20 +548,20 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
   have hinv_x : ∀ z, x (x z) = z := hx_dt.apply_apply
   have hinv_y : ∀ z, y (y z) = z := hy.apply_apply
   obtain ⟨p, q, hpq, hinter_eq⟩ := card_eq_two.mp hinter
-  rcases mem_inter.mp (hinter_eq ▸ by simp : p ∈ x.support ∩ y.support) with ⟨hpx, hpy⟩
-  rcases mem_inter.mp (hinter_eq ▸ by simp : q ∈ x.support ∩ y.support) with ⟨hqx, hqy⟩
+  rcases mem_inter.mp (hinter_eq ▸ by simp : p ∈ x.supportFinset ∩ y.supportFinset) with ⟨hpx, hpy⟩
+  rcases mem_inter.mp (hinter_eq ▸ by simp : q ∈ x.supportFinset ∩ y.supportFinset) with ⟨hqx, hqy⟩
   by_cases hypq : y p = q
   · obtain ⟨e, f, _, hpe, hpf, hqe, hqf, hef, hy_eq⟩ := exists_pair_of_mem_support hy hpy
     rw [hypq] at hqe hqf hy_eq
-    have hy_supp : y.support = {p, q, e, f} :=
+    have hy_supp : y.supportFinset = {p, q, e, f} :=
       IsDoubleTransposition.support_eq hpq hpe hpf hqe hqf hef hy_eq
-    have he_not_x : e ∉ x.support := fun hex ↦ by
+    have he_not_x : e ∉ x.supportFinset := fun hex ↦ by
       have : e ∈ ({p, q} : Finset α) := hinter_eq ▸ mem_inter.mpr ⟨hex, by rw [hy_supp]; simp⟩
       simp only [mem_insert, mem_singleton] at this
       rcases this with rfl | rfl
       · exact hpe rfl
       · exact hqe rfl
-    have hf_not_x : f ∉ x.support := fun hfx ↦ by
+    have hf_not_x : f ∉ x.supportFinset := fun hfx ↦ by
       have : f ∈ ({p, q} : Finset α) := hinter_eq ▸ mem_inter.mpr ⟨hfx, by rw [hy_supp]; simp⟩
       simp only [mem_insert, mem_singleton] at this
       rcases this with rfl | rfl
@@ -563,18 +573,21 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
       left
       refine ⟨p, q, r, s, e, f, hpq, hrs, hef, hx_eq' ▸ hx_cl, hy_eq ▸ hy_cl,
         hx_eq' ▸ hx_dt, hy_eq ▸ hy, fun heq ↦ he_not_x ?_⟩
-      have he_in : e ∈ (Equiv.swap p q * Equiv.swap r s).support := by
+      have he_in : e ∈ (Equiv.swap p q * Equiv.swap r s).supportFinset := by
         rw [heq, ← hy_eq, hy_supp]; simp
       rwa [← hx_eq'] at he_in
     · have hconj_eq : x * y * x⁻¹ = Equiv.swap (x p) (x q) * Equiv.swap e f := by
         rw [hy_eq]
         have h1 : x * (Equiv.swap p q * Equiv.swap e f) * x⁻¹ =
             (x * Equiv.swap p q * x⁻¹) * (x * Equiv.swap e f * x⁻¹) := by group
-        rw [h1, conj_swap_eq, conj_swap_eq, notMem_support.mp he_not_x, notMem_support.mp hf_not_x]
+        rw [h1, conj_swap_eq, conj_swap_eq, notMem_supportFinset_iff.mp he_not_x,
+          notMem_supportFinset_iff.mp hf_not_x]
       have hcomm1 : Equiv.swap p q * Equiv.swap e f = Equiv.swap e f * Equiv.swap p q :=
         (disjoint_swap_of_ne hpe hpf hqe hqf).commute.eq
-      have hxp_s : x p ∈ x.support := by rw [mem_support, hinv_x p]; exact (mem_support.mp hpx).symm
-      have hxq_s : x q ∈ x.support := by rw [mem_support, hinv_x q]; exact (mem_support.mp hqx).symm
+      have hxp_s : x p ∈ x.supportFinset := by
+        rw [mem_supportFinset_iff, hinv_x p]; exact (mem_supportFinset_iff.mp hpx).symm
+      have hxq_s : x q ∈ x.supportFinset := by
+        rw [mem_supportFinset_iff, hinv_x q]; exact (mem_supportFinset_iff.mp hqx).symm
       have hcomm2 : Equiv.swap (x p) (x q) * Equiv.swap e f =
           Equiv.swap e f * Equiv.swap (x p) (x q) :=
         (disjoint_swap_of_ne (a := x p) (b := x q) (c := e) (d := f)
@@ -588,18 +601,18 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
         hcomm1 ▸ hy_eq ▸ hy, hcomm2 ▸ hconj_eq ▸ (hy.conj x), fun heq ↦ ?_⟩
       rw [← hcomm1, ← hy_eq, ← hcomm2, ← hconj_eq] at heq
       have hp_eq : y p = (x * y * x⁻¹) p := congrFun (congrArg DFunLike.coe heq) p
-      rw [hypq, hconj_eq, doubleSwap_apply_other (mem_support.mp hpx).symm
+      rw [hypq, hconj_eq, doubleSwap_apply_other (mem_supportFinset_iff.mp hpx).symm
         (fun h ↦ hxpq (by rw [h, hinv_x q])) hpe hpf] at hp_eq
       exact hpq hp_eq.symm
   · set e := y p; set f := y q
-    have hpe : p ≠ e := (mem_support.mp hpy).symm
-    have hqf : q ≠ f := (mem_support.mp hqy).symm
+    have hpe : p ≠ e := (mem_supportFinset_iff.mp hpy).symm
+    have hqf : q ≠ f := (mem_supportFinset_iff.mp hqy).symm
     have hqe : q ≠ e := fun h ↦ hypq h.symm
     have hpf : p ≠ f := fun h ↦ hypq (by have := congrArg y h; rwa [hinv_y q] at this)
     have hef : e ≠ f := y.injective.ne hpq
-    have hey : e ∈ y.support := by rw [mem_support, hinv_y p]; exact hpe
-    have hfy : f ∈ y.support := by rw [mem_support, hinv_y q]; exact hqf
-    have hy_supp : y.support = {p, e, q, f} := by
+    have hey : e ∈ y.supportFinset := by rw [mem_supportFinset_iff, hinv_y p]; exact hpe
+    have hfy : f ∈ y.supportFinset := by rw [mem_supportFinset_iff, hinv_y q]; exact hqf
+    have hy_supp : y.supportFinset = {p, e, q, f} := by
       symm
       refine eq_of_subset_of_card_le ?_ ?_
       · intro z hz; simp only [mem_insert, mem_singleton] at hz
@@ -618,15 +631,15 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
           · subst hzq; rw [doubleSwap_apply_c hpf hef]
           · by_cases hzf : z = f
             · subst hzf; rw [doubleSwap_apply_d hpq hqe.symm, hinv_y q]
-            · have hz_not : z ∉ y.support := by rw [hy_supp]; simp [hzp, hze, hzq, hzf]
-              rw [notMem_support.mp hz_not, doubleSwap_apply_other hzp hze hzq hzf]
-    have he_not_x : e ∉ x.support := fun hex ↦ by
+            · have hz_not : z ∉ y.supportFinset := by rw [hy_supp]; simp [hzp, hze, hzq, hzf]
+              rw [notMem_supportFinset_iff.mp hz_not, doubleSwap_apply_other hzp hze hzq hzf]
+    have he_not_x : e ∉ x.supportFinset := fun hex ↦ by
       have : e ∈ ({p, q} : Finset α) := hinter_eq ▸ mem_inter.mpr ⟨hex, hey⟩
       simp only [mem_insert, mem_singleton] at this
       rcases this with h | h
       · exact hpe h.symm
       · exact hqe h.symm
-    have hf_not_x : f ∉ x.support := fun hfx ↦ by
+    have hf_not_x : f ∉ x.supportFinset := fun hfx ↦ by
       have : f ∈ ({p, q} : Finset α) := hinter_eq ▸ mem_inter.mpr ⟨hfx, hfy⟩
       simp only [mem_insert, mem_singleton] at this
       rcases this with h | h
@@ -635,16 +648,16 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
     by_cases hxpq : x p = q
     · obtain ⟨r, s, _, hpr, hps, hqr, hqs, hrs, hx_eq'⟩ := exists_pair_of_mem_support hx_dt hpx
       rw [hxpq] at hqr hqs hx_eq'
-      have hx_supp' : x.support = {p, q, r, s} :=
+      have hx_supp' : x.supportFinset = {p, q, r, s} :=
         IsDoubleTransposition.support_eq hpq hpr hps hqr hqs hrs hx_eq'
-      have hr_not_y : r ∉ y.support := fun hry ↦ by
+      have hr_not_y : r ∉ y.supportFinset := fun hry ↦ by
         have : r ∈ ({p, q} : Finset α) :=
           hinter_eq ▸ mem_inter.mpr ⟨by rw [hx_supp']; simp, hry⟩
         simp only [mem_insert, mem_singleton] at this
         rcases this with h | h
         · exact hpr h.symm
         · exact hqr h.symm
-      have hs_not_y : s ∉ y.support := fun hsy ↦ by
+      have hs_not_y : s ∉ y.supportFinset := fun hsy ↦ by
         have : s ∈ ({p, q} : Finset α) :=
           hinter_eq ▸ mem_inter.mpr ⟨by rw [hx_supp']; simp, hsy⟩
         simp only [mem_insert, mem_singleton] at this
@@ -655,7 +668,8 @@ theorem IsDoubleTransposition.exists_shared_swap_or_parallel_of_card_inter_eq_tw
         rw [hx_eq']
         have h1 : y * (Equiv.swap p q * Equiv.swap r s) * y⁻¹ =
             (y * Equiv.swap p q * y⁻¹) * (y * Equiv.swap r s * y⁻¹) := by group
-        rw [h1, conj_swap_eq, conj_swap_eq, notMem_support.mp hr_not_y, notMem_support.mp hs_not_y]
+        rw [h1, conj_swap_eq, conj_swap_eq, notMem_supportFinset_iff.mp hr_not_y,
+          notMem_supportFinset_iff.mp hs_not_y]
       have hcomm1 : Equiv.swap p q * Equiv.swap r s = Equiv.swap r s * Equiv.swap p q :=
         (disjoint_swap_of_ne hpr hps hqr hqs).commute.eq
       have hcomm2 : Equiv.swap e f * Equiv.swap r s = Equiv.swap r s * Equiv.swap e f :=

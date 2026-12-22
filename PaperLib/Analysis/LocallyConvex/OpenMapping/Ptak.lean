@@ -6,7 +6,9 @@ public import Mathlib.Analysis.Normed.Module.WeakDual
 import PaperLib.Analysis.LocallyConvex.Bornological
 import Mathlib.Analysis.LocallyConvex.ContinuousOfBounded
 import TauCeti.Analysis.LocallyConvex.Bipolar
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.LocallyConvex.WeakDual.Annihilator
+public import TauCeti.Analysis.LocallyConvex.WeakDual.BanachAlaoglu
 
 /-!
 # Pták B-Completeness and the Pták Open Mapping Theorem
@@ -106,14 +108,14 @@ theorem LinearMap.isNearlyOpen_iff_of_surjective {T : E →ₗ[𝕜] F} (hT : Su
         exact hr ▸ isOpen_univ }
   refine forall₂_congr fun U _ ↦ ⟨fun h ↦ mem_of_superset
     (by simpa using hopen.isOpenMap.image_mem_nhds h) (image_preimage_subset _ _),
-    fun h ↦ continuous_subtype_val.continuousAt.preimage_mem_nhds (by simpa using h)⟩
+    fun h ↦ continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using h)⟩
 
 /-- Every open linear map between topological modules is nearly open. -/
 theorem LinearMap.IsNearlyOpen.of_isOpenMap {T : E →ₗ[𝕜] F} (hT : IsOpenMap T) :
     T.IsNearlyOpen := by
   intro U hU
   have hmem : T '' U ∈ 𝓝 (0 : F) := by simpa using hT.image_mem_nhds hU
-  exact continuous_subtype_val.continuousAt.preimage_mem_nhds
+  exact continuous_subtypeVal.continuousAt.preimage_mem_nhds
     (mem_of_superset (by simpa using hmem) subset_closure)
 
 end NearlyOpen
@@ -174,43 +176,6 @@ end Definitions
 
 section PtakOpenMapping
 
-/-- **Banach--Alaoglu Theorem for General Topological Vector Spaces**: for any $0$-neighborhood
-$U \subseteq E$ in a topological vector space over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, the
-polar `WeakDual.polar 𝕜 U` is compact in `WeakDual 𝕜 E`. -/
-theorem WeakDual.isCompact_polar_of_mem_nhds {𝕜 E : Type*} [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousSMul 𝕜 E] {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
-    IsCompact (WeakDual.polar 𝕜 U) := by
-  have hemb : Topology.IsEmbedding ((↑) : WeakDual 𝕜 E → E → 𝕜) :=
-    WeakBilin.isEmbedding ContinuousLinearMap.coe_injective
-  rw [hemb.isCompact_iff]
-  have habs : Absorbent 𝕜 U := absorbent_nhds_zero hU
-  choose r hr_pos hr using fun x : E ↦ (habs x).exists_pos
-  let K : Set (E → 𝕜) := Set.pi univ fun x ↦ Metric.closedBall (0 : 𝕜) (r x)
-  have hK_cpt : IsCompact K :=
-    isCompact_univ_pi fun x ↦ ProperSpace.isCompact_closedBall (0 : 𝕜) (r x)
-  let S : Set (E → 𝕜) :=
-    Set.range ((↑) : (E →ₗ[𝕜] 𝕜) → E → 𝕜) ∩ {f : E → 𝕜 | ∀ x ∈ U, ‖f x‖ ≤ 1}
-  have hS_closed : IsClosed S := by
-    refine (LinearMap.isClosed_range_coe E 𝕜 (.id 𝕜)).inter ?_
-    have heq : {f : E → 𝕜 | ∀ x ∈ U, ‖f x‖ ≤ 1} = ⋂ x ∈ U, {f : E → 𝕜 | ‖f x‖ ≤ 1} := by ext; simp
-    exact heq ▸ isClosed_biInter fun x _ ↦ isClosed_le (continuous_apply x).norm continuous_const
-  have himg_eq : ((↑) : WeakDual 𝕜 E → E → 𝕜) '' WeakDual.polar 𝕜 U = S := by
-    ext f; simp only [S, mem_image, mem_inter_iff, mem_range, mem_ofPred_eq]
-    refine ⟨fun ⟨φ, hφ, h⟩ ↦ h ▸ ⟨⟨φ.toStrongDual.toLinearMap, rfl⟩, fun x hx ↦ hφ x hx⟩, ?_⟩
-    rintro ⟨⟨g, rfl⟩, hgU⟩
-    exact ⟨StrongDual.toWeakDual (g.clmOfExistsBoundedImage ⟨U, hU,
-      (NormedSpace.isVonNBounded_iff 𝕜).mpr (isBounded_iff_forall_norm_le.mpr
-        ⟨1, forall_mem_image.mpr hgU⟩)⟩), hgU, rfl⟩
-  rw [himg_eq]
-  refine hK_cpt.of_isClosed_subset hS_closed ?_
-  rintro _ ⟨⟨g, rfl⟩, hgU⟩ x -
-  obtain ⟨u, hu, hxu⟩ := hr x (r x) (by simp [abs_of_pos (hr_pos x)]) (mem_singleton x)
-  have hgx : g x = (r x : 𝕜) • g u := (congr_arg g hxu.symm).trans (g.map_smul (r x : 𝕜) u)
-  rw [Metric.mem_closedBall, dist_zero_right, hgx, norm_smul, RCLike.norm_ofReal,
-    abs_of_pos (hr_pos x)]
-  exact mul_le_of_le_one_right (hr_pos x).le (hgU u hu)
-
 /-- Every surjective $\mathbb{K}$-linear map from a locally convex space $E$ onto a barrelled space
 $F$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ is nearly open. -/
 theorem LinearMap.isNearlyOpen_of_barrelledSpace {𝕜 E F : Type*} [RCLike 𝕜]
@@ -219,7 +184,7 @@ theorem LinearMap.isNearlyOpen_of_barrelledSpace {𝕜 E F : Type*} [RCLike 𝕜
     [AddCommGroup F] [Module 𝕜 F] [Module ℝ F] [IsScalarTower ℝ 𝕜 F]
     [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [BarrelledSpace 𝕜 F]
     {T : E →ₗ[𝕜] F} (hT : Surjective T) : T.IsNearlyOpen := by
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   rw [LinearMap.isNearlyOpen_iff_of_surjective hT]
   intro U hU
   obtain ⟨V, ⟨hV_nhds, hV_abs⟩, hVU⟩ := (nhds_hasBasis_absConvex 𝕜 E).mem_iff.mp hU
@@ -249,9 +214,9 @@ private lemma isClosedEmbedding_quotientWeakDualEmbed {𝕜 E : Type*} [RCLike �
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] (N : Submodule 𝕜 E) :
     Topology.IsClosedEmbedding (quotientWeakDualEmbed N) := by
   have he₁ : Topology.IsEmbedding ((↑) : WeakDual 𝕜 (E ⧸ N) → (E ⧸ N) → 𝕜) :=
-    WeakBilin.isEmbedding ContinuousLinearMap.coe_injective
+    WeakDual.isWeak.isEmbedding ContinuousLinearMap.coe_injective
   have he₂ : Topology.IsEmbedding ((↑) : WeakDual 𝕜 E → E → 𝕜) :=
-    WeakBilin.isEmbedding ContinuousLinearMap.coe_injective
+    WeakDual.isWeak.isEmbedding ContinuousLinearMap.coe_injective
   have hpi : Topology.IsInducing (fun g : (E ⧸ N) → 𝕜 ↦ g ∘ N.mkQ) := by
     rw [Topology.isInducing_iff, Pi.topologicalSpace, Pi.topologicalSpace, induced_iInf]
     refine le_antisymm (le_iInf fun x ↦ by rw [induced_compose]; exact iInf_le _ (N.mkQ x))
@@ -316,7 +281,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 private lemma isOpenMap_of_bijective_isNearlyOpen
     {T : E →ₗ[𝕜] F} (hT_cont : Continuous T) (hT_bij : Bijective T) (hT_near : T.IsNearlyOpen) :
     IsOpenMap T := by
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have hnear' := (LinearMap.isNearlyOpen_iff_of_surjective hT_bij.2).mp hT_near
   let T_clm : E →L[𝕜] F := ⟨T, hT_cont⟩
   let transpose : StrongDual 𝕜 F →ₗ[𝕜] StrongDual 𝕜 E :=
@@ -324,7 +289,7 @@ private lemma isOpenMap_of_bijective_isNearlyOpen
   let transposeW : WeakDual 𝕜 F → WeakDual 𝕜 E := fun ψ ↦
     StrongDual.toWeakDual (transpose ψ.toStrongDual)
   have htransposeW_cont : Continuous transposeW :=
-    WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (T x)
+    WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.continuous_eval continuous_id (T x)
   let Q : Submodule 𝕜 (StrongDual 𝕜 E) := LinearMap.range transpose
   have hQ_closed : IsClosed (StrongDual.toWeakDual '' (Q : Set (StrongDual 𝕜 E))) :=
     PtakSpace.isClosed_of_isAlmostWeakStarClosed Q fun U hU ↦ by

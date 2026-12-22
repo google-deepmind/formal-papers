@@ -74,6 +74,8 @@ under standard Lean axioms.
 * T. Hoefler, D. Alistarh, T. Ben-Nun, N. Dryden, and A. Peste, *Sparsity in Deep Learning:
   Pruning and Growth for Efficient Inference and Training in Neural Networks*, Journal of Machine
   Learning Research 22 (2021), no. 241, 1–124.
+* Mee Seong Im, Venkat R. Dasari, *Computational complexity reduction of deep neural networks*,
+  arXiv:2207.14620 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

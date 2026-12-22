@@ -212,7 +212,8 @@ private lemma mdifferentiableAt_clmAt_trivializationAt_pullback
     (hs : MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) x) :
     MDifferentiableAt I 𝓘(𝕜, F)
       (fun y ↦ (trivializationAt F V (f x)).continuousLinearMapAt 𝕜 (f y) (s y)) x := by
-  refine ((mdifferentiableAt_section (IB := I) (F := F) (s := s)).mp hs).congr_of_eventuallyEq ?_
+  refine ((mdifferentiableAt_section_iff (IB := I) (F := F) (s := s)).mp hs).congr_of_eventuallyEq
+    ?_
   filter_upwards [(map_continuous f).continuousAt.preimage_mem_nhds
     ((trivializationAt F V (f x)).open_baseSet.mem_nhds
       (FiberBundle.mem_baseSet_trivializationAt F V (f x)))] with y hy
@@ -311,7 +312,7 @@ private lemma pullbackLocal_comp (cov : CovariantDerivative J F V) (f : K)
   rw [TauCeti.Manifold.covariantDerivative_eq_add_christoffelForm (I := J) b
       (cov.isCovariantDerivativeOn (s := e.baseSet)) hx hσ,
     TauCeti.Manifold.frameCovariantDerivative_eq_symmL_comp (I := J) b
-      hσ_coord.hasMFDerivAt hcoeff hx]
+      hσ_coord.hasMFDerivAt hcoeff]
   exact congrArg (fun v ↦ e.symmL 𝕜 (f x) v + _) (mvfderiv_comp_apply x hσ_coord hf u)
 
 variable (I) in
@@ -363,8 +364,8 @@ private lemma mdifferentiableAt_pullback_section (f : K) {σ : Π z : N, V z} {x
     MDifferentiableAt I (I.prod 𝓘(𝕜, F))
       (fun y ↦ TotalSpace.mk' F (E := (f : M → N) *ᵖ V) y (σ (f y))) x := by
   let s : Π y : M, ((f : M → N) *ᵖ V) y := fun y ↦ σ (f y)
-  rw [mdifferentiableAt_section (IB := I) (F := F) (E := (f : M → N) *ᵖ V) (s := s)]
-  exact ((mdifferentiableAt_section (IB := J) (F := F) (s := σ)).mp hσ).comp x hf
+  rw [mdifferentiableAt_section_iff (IB := I) (F := F) (E := (f : M → N) *ᵖ V) (s := s)]
+  exact ((mdifferentiableAt_section_iff (IB := J) (F := F) (s := σ)).mp hσ).comp x hf
 
 omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
   [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul 𝕜 (V y)] in
@@ -423,8 +424,7 @@ private lemma cov_pullback_eq_sum_localFrame (f : K)
     simp only [Finset.sum_apply]
     exact b.eq_sum_repr_continuousLinearMapAt_smul_localFrame (e := e) hy (s y : V (f y))
   rw [cov'.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hs hsum_mdiff Filter.univ_mem heq,
-    TauCeti.Manifold.covariantDerivative_sum cov'.isCovariantDerivativeOnUniv (Set.mem_univ x)
-      (fun i _ ↦ hterm i)]
+    cov'.isCovariantDerivativeOnUniv.sum (fun i _ ↦ hterm i) (Set.mem_univ x)]
   exact Finset.sum_congr rfl fun i _ ↦ cov'.isCovariantDerivativeOnUniv.leibniz (hfr i) (hc i)
 
 /-- **Trivialization independence**: at any point where `f` and `s` are differentiable, `f^* ∇`
@@ -467,7 +467,7 @@ theorem pullback_eq_of_mem_baseSet (cov : CovariantDerivative J F V) (f : K)
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hcd : mvfderiv I (fun y ↦ b.coord i (g₂ y)) x u = b.coord i (mvfderiv I g₂ x u) :=
       (LinearMap.toContinuousLinearMap (b.coord i)).mvfderiv_comp_apply hg₂ u
-    rw [hcd, map_smul, TauCeti.Manifold.symmL_basis_eq_localFrame b hx i, Basis.coord_apply]
+    rw [hcd, map_smul, TauCeti.Manifold.symmL_basis_eq_localFrame b i, Basis.coord_apply]
   · rw [TauCeti.Manifold.christoffelForm_apply b
       (cov.isCovariantDerivativeOn (s := e.baseSet)) hx (s x : V (f x))]
     simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply]
@@ -1148,7 +1148,7 @@ private lemma pushforward_section_coord_data (f : K) {x : M} (hf : ContMDiffAt I
   let s : Π y : M, ((f : M → N) *ᵖ (TangentSpace J : N → Type _)) y :=
     fun y ↦ mfderiv I J f y (W y)
   have hs_diff : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y)) x := by
-    rw [mdifferentiableAt_section]; refine hψW_diff.congr_of_eventuallyEq ?_
+    rw [mdifferentiableAt_section_iff]; refine hψW_diff.congr_of_eventuallyEq ?_
     filter_upwards [h_eq, hf.continuousAt.preimage_mem_nhds
       (e_N.open_baseSet.mem_nhds hmem_base)] with y hy hyb
     change (e_N ⟨f y, mfderiv I J f y (W y)⟩).2 = mvfderiv I ψ y (W y)

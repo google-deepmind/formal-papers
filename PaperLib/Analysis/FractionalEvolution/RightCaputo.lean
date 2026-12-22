@@ -38,6 +38,12 @@ Fubini fractional adjointness, and $C^1([0, T], H)$ Caputo integration by parts.
   `MeasureTheory.integral_inner_caputoDeriv_sub_rightCaputoDeriv`: causal Young $L^p$/$L^2$
   estimates, $L^2$ fractional integral boundedness, a.e. semigroup and injectivity, Fubini
   fractional adjointness, and $C^1([0, T], H)$ Caputo integration by parts.
+
+## References
+
+* Kedarnath Buda, B. V. Rathish Kumar, Anil Rathi, *Nash Equilibrium of Bi-objective Optimal
+  Control of Fractional Space-Time Parabolic PDE*, arXiv:2512.07327 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -545,7 +551,7 @@ private lemma integral_sq_le_of_eLpNorm_two_le
     (hle : eLpNorm g 2 μ ≤ ENNReal.ofReal C * eLpNorm f 2 μ) :
     ∫ t, ‖g t‖ ^ 2 ∂μ ≤ C ^ 2 * ∫ t, ‖f t‖ ^ 2 ∂μ := by
   have hfin : ENNReal.ofReal C * eLpNorm f 2 μ ≠ ⊤ :=
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf).ne
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top).ne
   have htoReal : (eLpNorm g 2 μ).toReal ≤ C * (eLpNorm f 2 μ).toReal := by
     simpa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using ENNReal.toReal_mono hfin hle
   rw [integral_norm_sq_eq_eLpNorm_two_sq hg, integral_norm_sq_eq_eLpNorm_two_sq hf, ← mul_pow]
@@ -563,8 +569,9 @@ theorem MemLp.causalConv_Ioo {K : ℝ → ℝ} {T C : ℝ} {p : ℝ≥0∞} {f :
     (hK_int : IntegrableOn K (Ioo 0 T)) (hK_le : ∫ u in Ioo 0 T, K u ≤ C)
     (hf : MemLp f p (volume.restrict (Ioo 0 T))) :
     MemLp (fun t ↦ ∫ s in Ioo 0 t, K (t - s) • f s) p (volume.restrict (Ioo 0 T)) :=
-  (causalConv_eLpNorm_le hp hK_meas hK_nn hK_int hK_le hf.aestronglyMeasurable).2.trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 <|
+    (causalConv_eLpNorm_le hp hK_meas hK_nn hK_int hK_le hf.aestronglyMeasurable).2.trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- Squared $L^2(0, T)$ Young bound for causal convolution `t ↦ ∫ s in Ioo 0 t, K (t - s) • f s`. -/
 theorem integral_norm_sq_causalConv_le {K : ℝ → ℝ} {T C : ℝ} {f : ℝ → E}
@@ -595,8 +602,9 @@ theorem eLpNorm_riemannLiouvilleIntegral_Ioo_le {α T : ℝ} {p : ℝ≥0∞} {f
 theorem MemLp.riemannLiouvilleIntegral_Ioo {α T : ℝ} {p : ℝ≥0∞} {f : ℝ → E}
     (hα : 0 < α) (hT : 0 < T) (hp : 1 ≤ p) (hf : MemLp f p (volume.restrict (Ioo 0 T))) :
     MemLp (MeasureTheory.riemannLiouvilleIntegral α 0 f) p (volume.restrict (Ioo 0 T)) :=
-  (eLpNorm_riemannLiouvilleIntegral_Ioo_le hα hT hp hf.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 <|
+    (eLpNorm_riemannLiouvilleIntegral_Ioo_le hα hT hp hf.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- `eLpNorm` bound for `rightRiemannLiouvilleIntegral α T f` on `Ioo 0 T` (`0 < α`, `0 < T`,
 `1 ≤ p ≤ ∞`). -/
@@ -630,8 +638,9 @@ theorem eLpNorm_rightRiemannLiouvilleIntegral_le {α T : ℝ} {p : ℝ≥0∞} {
 theorem MemLp.rightRiemannLiouvilleIntegral {α T : ℝ} {p : ℝ≥0∞} {f : ℝ → E}
     (hα : 0 < α) (hT : 0 < T) (hp : 1 ≤ p) (hf : MemLp f p (volume.restrict (Ioo 0 T))) :
     MemLp (MeasureTheory.rightRiemannLiouvilleIntegral α T f) p (volume.restrict (Ioo 0 T)) :=
-  (eLpNorm_rightRiemannLiouvilleIntegral_le hα hT hp hf.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 <|
+    (eLpNorm_rightRiemannLiouvilleIntegral_le hα hT hp hf.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- Explicit squared $L^2(0, T)$ norm bound for `riemannLiouvilleIntegral α 0 f`. -/
 theorem integral_norm_sq_riemannLiouvilleIntegral_le {α T : ℝ} {f : ℝ → E}
@@ -1014,7 +1023,7 @@ theorem integral_inner_riemannLiouvilleIntegral_Ioo_eq
       rw [eLpNorm_eNorm f hf.aestronglyMeasurable]
       exact ENNReal.mul_lt_top
         (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)
-          (ENNReal.rpow_lt_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)) hf
+          (ENNReal.rpow_lt_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)) hf.eLpNorm_lt_top
     refine lt_of_le_of_lt (ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
       hU_meas hg.aestronglyMeasurable.eNorm) ?_
     have h1 : (∫⁻ t, U t ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) = eLpNorm U 2 μ := by
@@ -1023,7 +1032,7 @@ theorem integral_inner_riemannLiouvilleIntegral_Ioo_eq
     have h2 : (∫⁻ t, ‖g t‖ₑ ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) = eLpNorm g 2 μ := by
       simpa using (eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
         hg.aestronglyMeasurable).symm
-    rw [h1, h2]; exact ENNReal.mul_lt_top hU_L2 hg
+    rw [h1, h2]; exact ENNReal.mul_lt_top hU_L2 hg.eLpNorm_lt_top
   have hae_g : ∀ᵐ s ∂μ, RightRiemannLiouvilleIntegrable α T g s := by
     have hmp : MeasurePreserving (fun u : ℝ ↦ T - u) μ μ := by
       simpa [μ, sub_self, sub_zero] using measurePreserving_sub_left_Ioo T 0 T

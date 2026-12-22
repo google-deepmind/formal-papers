@@ -43,6 +43,12 @@ closed-form formulas for the first two moments and variance of `max W 0` for `W 
   `ProbabilityTheory.integral_sq_max_zero_gaussianReal_zero_var`: moments at `σ = 0`.
 * `ProbabilityTheory.tendsto_rectifiedGaussian_mean_zero_var`,
   `ProbabilityTheory.tendsto_rectifiedGaussian_secondMoment_zero_var`: zero-variance limits.
+
+## References
+
+* Andrew Thompson, Miles McCrory, *Uncertainty propagation through trained multi-layer
+  perceptrons: Exact analytical results*, arXiv:2601.16830 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -214,7 +220,7 @@ theorem integral_Iic_sq_mul_gaussianPDFReal_zero_one (c : ℝ) :
     simp only [id_eq, sub_zero, div_one]
     ring
   have hbot : Tendsto (fun t ↦ -(t * gaussianPDFReal 0 1 t)) atBot (𝓝 0) := by
-    simpa using (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atBot_le_cocompact).neg
+    simpa using ((tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left atBot_le_cocompact).neg
   have hint : IntegrableOn (fun x ↦ x ^ 2 * gaussianPDFReal 0 1 x - gaussianPDFReal 0 1 x)
       (Iic c) :=
     (integrable_sq_mul_gaussianPDFReal_zero_one.sub (integrable_gaussianPDFReal 0 1)).integrableOn
@@ -239,7 +245,7 @@ theorem integral_Ioi_sq_mul_gaussianPDFReal_zero_one (c : ℝ) :
     simp only [id_eq, sub_zero, div_one]
     ring
   have htop : Tendsto (fun t ↦ -(t * gaussianPDFReal 0 1 t)) atTop (𝓝 0) := by
-    simpa using (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atTop_le_cocompact).neg
+    simpa using ((tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left atTop_le_cocompact).neg
   have hint : IntegrableOn (fun x ↦ x ^ 2 * gaussianPDFReal 0 1 x - gaussianPDFReal 0 1 x)
       (Ioi c) :=
     (integrable_sq_mul_gaussianPDFReal_zero_one.sub (integrable_gaussianPDFReal 0 1)).integrableOn
@@ -522,7 +528,7 @@ theorem memLp_two_max_zero_coord_of_hasLaw_multivariateGaussian
       eLpNorm_map_measure (by fun_prop : Measurable fun x : ℝ ↦ max x 0).aestronglyMeasurable
         hcoord.aemeasurable]
     rfl
-  rw [MemLp, heq]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), heq]
   exact (memLp_two_max_zero_gaussianReal (μ i) ⟨S i i, hS.diag_nonneg⟩).eLpNorm_lt_top
 
 /-- For `W ~ N(μ, S)` (`S.PosSemidef`), `max (W i) 0` is `P`-integrable. -/
@@ -543,7 +549,7 @@ theorem integral_max_zero_coord_of_hasLaw_multivariateGaussian
         μ i * cdf (gaussianReal 0 1) (μ i / √(S i i)) := by
   have hcoord := hasLaw_coord_of_hasLaw_multivariateGaussian hW hS i
   have hv : (⟨S i i, hS.diag_nonneg⟩ : ℝ≥0) = ⟨(√(S i i)) ^ 2, sq_nonneg _⟩ :=
-    Subtype.ext (Real.sq_sqrt hi.le).symm
+    Nonneg.ext (Real.sq_sqrt hi.le).symm
   have hcoord' : HasLaw (fun ω ↦ W ω i)
       (gaussianReal (μ i) ⟨(√(S i i)) ^ 2, sq_nonneg _⟩) P := hv ▸ hcoord
   rw [← integral_map (f := fun x : ℝ ↦ max x 0) hcoord'.aemeasurable (by fun_prop),
@@ -560,7 +566,7 @@ theorem integral_sq_max_zero_coord_of_hasLaw_multivariateGaussian
         (μ i ^ 2 + S i i) * cdf (gaussianReal 0 1) (μ i / √(S i i)) := by
   have hcoord := hasLaw_coord_of_hasLaw_multivariateGaussian hW hS i
   have hv : (⟨S i i, hS.diag_nonneg⟩ : ℝ≥0) = ⟨(√(S i i)) ^ 2, sq_nonneg _⟩ :=
-    Subtype.ext (Real.sq_sqrt hi.le).symm
+    Nonneg.ext (Real.sq_sqrt hi.le).symm
   have hcoord' : HasLaw (fun ω ↦ W ω i)
       (gaussianReal (μ i) ⟨(√(S i i)) ^ 2, sq_nonneg _⟩) P := hv ▸ hcoord
   have hsq_sq : (√(S i i)) ^ 2 = S i i := Real.sq_sqrt hi.le
@@ -575,7 +581,7 @@ theorem integral_max_zero_coord_of_var_zero
     ∫ ω, max (W ω i) 0 ∂P = max (μ i) 0 ∧
       ∫ ω, (max (W ω i) 0) ^ 2 ∂P = (max (μ i) 0) ^ 2 := by
   have hcoord := hasLaw_coord_of_hasLaw_multivariateGaussian hW hS i
-  have hv : (⟨S i i, hS.diag_nonneg⟩ : ℝ≥0) = 0 := Subtype.ext hi
+  have hv : (⟨S i i, hS.diag_nonneg⟩ : ℝ≥0) = 0 := Nonneg.ext hi
   have hcoord0 : HasLaw (fun ω ↦ W ω i) (gaussianReal (μ i) 0) P := hv ▸ hcoord
   refine ⟨?_, ?_⟩
   · rw [← integral_map (f := fun x : ℝ ↦ max x 0) hcoord0.aemeasurable (by fun_prop),

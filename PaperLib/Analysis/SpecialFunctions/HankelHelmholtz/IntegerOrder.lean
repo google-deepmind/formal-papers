@@ -29,6 +29,11 @@ Exact Watson representation of `Complex.hankelH1Int` (`m : ℕ`, `0 < x`), all-i
   `Complex.exists_norm_besselJ_mul_deriv_deriv_hankelH1Int_div_le`,
   `Complex.exists_sqrt_mul_norm_besselJ_mul_hankelH1Int_div_le`,
   `Complex.exists_sqrt_mul_norm_besselJ_mul_deriv_hankelH1Int_div_le`
+
+## References
+
+* Anıl Zenginoğlu, *A null infinity layer for wave scattering*, arXiv:2111.14217 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -590,7 +595,7 @@ theorem exists_norm_hankelH1Int_sub_le (n : ℤ) :
         (-1 : ℂ) ^ (m : ℤ) * exp (I * ((x - (m : ℝ) * Real.pi / 2 - Real.pi / 4 : ℝ) : ℂ)) := by
       rw [show I * ((x - ((-(m : ℤ) : ℤ) : ℝ) * Real.pi / 2 - Real.pi / 4 : ℝ) : ℂ) =
           (m : ℕ) * (Real.pi * I) + I * ((x - (m : ℝ) * Real.pi / 2 - Real.pi / 4 : ℝ) : ℂ) by
-        push_cast; ring, exp_add, exp_nat_mul, exp_pi_mul_I, zpow_natCast]
+        push_cast; ring, exp_add, exp_natCast_mul, exp_pi_mul_I, zpow_natCast]
     rw [hankelH1Int_neg_int, hexp, show (Real.sqrt (2 / (Real.pi * x)) : ℂ) *
         ((-1 : ℂ) ^ (m : ℤ) * exp (I * ((x - (m : ℝ) * Real.pi / 2 - Real.pi / 4 : ℝ) : ℂ))) =
         (-1 : ℂ) ^ (m : ℤ) * ((Real.sqrt (2 / (Real.pi * x)) : ℂ) *

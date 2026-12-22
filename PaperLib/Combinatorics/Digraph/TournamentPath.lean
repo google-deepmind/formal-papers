@@ -44,6 +44,11 @@ Eulerian, OrientedPathCycle, DirectedPathCycle}`:
 - `Digraph.IsTournament.natCard_copy_orientedPath_eq_reverse`,
   `Digraph.IsTournament.containsCopy_orientedPath_reverse_iff`,
   `Digraph.IsTournament.containsCopy_isOrientedPath_reverse_iff`
+
+## References
+
+* Charbel Bou Hanna, *Paths in tournaments a simple proof of Rosenfeld's Conjecture*,
+  arXiv:2011.14394 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -363,18 +368,18 @@ private def copyEquivSubtype (D : Digraph V) (k : ℕ) (dirs : Fin k → Bool) :
         exact c.map_adj ((orientedPath_adj k dirs i.castSucc i.succ).mpr
           (.inl ⟨i.isLt, by simp, hd⟩))⟩
   invFun f :=
-    ⟨⟨f.1, fun {u v} huv ↦ by
+    ⟨⟨f.val, fun {u v} huv ↦ by
       rw [orientedPath_adj] at huv
       rcases huv with ⟨hu, hv1, hd⟩ | ⟨hv, hu1, hd⟩
-      · have hstep := f.2 ⟨u.val, hu⟩
+      · have hstep := f.property ⟨u.val, hu⟩
         simp only [stepAdj, hd, ↓reduceIte] at hstep
         simpa [show (⟨u.val, hu⟩ : Fin k).castSucc = u from Fin.ext rfl,
           show (⟨u.val, hu⟩ : Fin k).succ = v from Fin.ext hv1.symm] using hstep
-      · have hstep := f.2 ⟨v.val, hv⟩
+      · have hstep := f.property ⟨v.val, hv⟩
         simp only [stepAdj, hd, Bool.false_eq_true, ↓reduceIte] at hstep
         simpa [show (⟨v.val, hv⟩ : Fin k).castSucc = v from Fin.ext rfl,
           show (⟨v.val, hv⟩ : Fin k).succ = u from Fin.ext hu1.symm] using hstep⟩,
-      f.1.injective⟩
+      f.val.injective⟩
   left_inv c := by ext; rfl
   right_inv f := by ext; rfl
 
@@ -563,7 +568,7 @@ private lemma sum_prod_eps_eq_zero_of_odd_card [Fintype V]
         (fun j hj ↦ ⟨τ_fun j, hτ_mem j hj, hτ_inv j⟩) (fun _ _ ↦ rfl)
     have hsigns : ∏ i ∈ S, (if a ≤ i.val ∧ i.val ≤ b then (-1 : ℤ) else 1) = -1 := by
       let emb : ↥(Finset.Icc a b) ↪ Fin k :=
-        ⟨fun x ↦ ⟨x.1, by have := (Finset.mem_Icc.mp x.2).2; omega⟩,
+        ⟨fun x ↦ ⟨x.val, by have := (Finset.mem_Icc.mp x.property).2; omega⟩,
           fun x y h ↦ Subtype.ext (Fin.mk.inj h)⟩
       have hfilt : S.filter (fun i : Fin k ↦ a ≤ i.val ∧ i.val ≤ b) =
           (Finset.Icc a b).attach.map emb := by

@@ -26,21 +26,26 @@ and shifted minimal excludants.
 - `YoungDiagram.joinParts`, `YoungDiagram.sdiffParts`, `YoungDiagram.shiftedStaircase`,
   `YoungDiagram.staircase`, `YoungDiagram.mexFrom`, `YoungDiagram.mex`,
   `Nat.Partition.mexFrom`, `Nat.Partition.mex`, `YoungDiagram.IsOddMexFrom`.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 open scoped BigOperators Finset
 namespace YoungDiagram
 
 /-! ### Frobenius Arms, Legs, Top/Bottom Sets, and Bijective Reconstruction -/
 
 /-- The `i`-th Frobenius arm length `a_i(μ) = μ.rowLen i - 1 - i` of a Young diagram `μ`. -/
-def frobeniusArm (μ : YoungDiagram) (i : ℕ) : ℕ := μ.armLength (i, i)
+@[expose] def frobeniusArm (μ : YoungDiagram) (i : ℕ) : ℕ := μ.armLength (i, i)
 
 theorem frobeniusArm_def (μ : YoungDiagram) (i : ℕ) : μ.frobeniusArm i = μ.armLength (i, i) := rfl
 
 /-- The `i`-th Frobenius leg length `b_i(μ) = μ.colLen i - 1 - i` of a Young diagram `μ`. -/
-def frobeniusLeg (μ : YoungDiagram) (i : ℕ) : ℕ := μ.legLength (i, i)
+@[expose] def frobeniusLeg (μ : YoungDiagram) (i : ℕ) : ℕ := μ.legLength (i, i)
 
 theorem frobeniusLeg_def (μ : YoungDiagram) (i : ℕ) : μ.frobeniusLeg i = μ.legLength (i, i) := rfl
 
@@ -99,12 +104,14 @@ theorem strictAntiOn_frobeniusLeg (μ : YoungDiagram) :
   frobeniusLeg_lt_frobeniusLeg hij hj
 
 /-- The finite set of top-row Frobenius symbol entries `{a_0(μ), ..., a_{d-1}(μ)}`. -/
+@[expose]
 def frobeniusTop (μ : YoungDiagram) : Finset ℕ := (Finset.range μ.durfee).image μ.frobeniusArm
 
 theorem frobeniusTop_def (μ : YoungDiagram) :
     μ.frobeniusTop = (Finset.range μ.durfee).image μ.frobeniusArm := rfl
 
 /-- The finite set of bottom-row Frobenius symbol entries `{b_0(μ), ..., b_{d-1}(μ)}`. -/
+@[expose]
 def frobeniusBot (μ : YoungDiagram) : Finset ℕ := (Finset.range μ.durfee).image μ.frobeniusLeg
 
 theorem frobeniusBot_def (μ : YoungDiagram) :
@@ -199,7 +206,7 @@ theorem colLen_zero_ofBetaSet_le (B : Finset ℕ) : (ofBetaSet B).colLen 0 ≤ B
 
 /-- Reconstructs a Young diagram from equal-cardinality finite sets `A` (top Frobenius row) and
 `B` (bottom Frobenius row) via the Durfee square decomposition. -/
-def ofFrobeniusSets (A B : Finset ℕ) (hAB : A.card = B.card) : YoungDiagram :=
+@[expose] def ofFrobeniusSets (A B : Finset ℕ) (hAB : A.card = B.card) : YoungDiagram :=
   ofDurfeeDecomp A.card (ofBetaSet A).transpose (ofBetaSet B).transpose
     (by simpa [rowLen_transpose] using colLen_zero_ofBetaSet_le A)
     (by simpa [rowLen_transpose, hAB] using colLen_zero_ofBetaSet_le B)
@@ -257,7 +264,7 @@ private theorem ofBetaSet_frobeniusTop_eq (μ : YoungDiagram) :
       frobeniusArm_eq_durfeeRightArm_add hi]; omega
   · have hi' : μ.frobeniusTop.card ≤ i := by simpa using Nat.not_lt.mp hi
     rw [rowLen_ofBetaSet_ge μ.frobeniusTop hi']
-    exact (rowLen_eq_zero_of_colLen_le (by simpa [colLen_transpose] using
+    exact (rowLen_eq_zero_iff.mpr (by simpa [colLen_transpose] using
       μ.durfeeRightArm_rowLen_zero_le.trans (Nat.not_lt.mp hi))).symm
 
 @[simp] theorem ofFrobeniusSets_frobenius (μ : YoungDiagram) :
@@ -282,9 +289,10 @@ theorem eq_of_frobeniusTop_eq_and_frobeniusBot_eq {μ ν : YoungDiagram}
 
 /-- **Bijective Frobenius symbol equivalence**: Young diagrams correspond bijectively to pairs
 `(A, B)` of finite subsets of `ℕ` of equal cardinality. -/
+@[expose]
 def equivFrobeniusSets : YoungDiagram ≃ {p : Finset ℕ × Finset ℕ // p.1.card = p.2.card} where
   toFun μ := ⟨(μ.frobeniusTop, μ.frobeniusBot), by simp⟩
-  invFun p := ofFrobeniusSets p.1.1 p.1.2 p.2
+  invFun p := ofFrobeniusSets p.val.1 p.val.2 p.property
   left_inv μ := ofFrobeniusSets_frobenius μ
   right_inv p := by
     ext1; exact Prod.ext (frobeniusTop_ofFrobeniusSets _ _ _) (frobeniusBot_ofFrobeniusSets _ _ _)
@@ -294,7 +302,7 @@ def equivFrobeniusSets : YoungDiagram ≃ {p : Finset ℕ × Finset ℕ // p.1.c
 
 @[simp] theorem equivFrobeniusSets_symm_apply
     (p : {p : Finset ℕ × Finset ℕ // p.1.card = p.2.card}) :
-    equivFrobeniusSets.symm p = ofFrobeniusSets p.1.1 p.1.2 p.2 := rfl
+    equivFrobeniusSets.symm p = ofFrobeniusSets p.val.1 p.val.2 p.property := rfl
 
 /-- Size formula for a Young diagram reconstructed from equal-cardinality Frobenius sets `A, B`. -/
 theorem card_ofFrobeniusSets (A B : Finset ℕ) (hAB : A.card = B.card) :
@@ -329,7 +337,7 @@ theorem rowLen_zero_ofFrobeniusSets {A B : Finset ℕ} (hAB : A.card = B.card) (
 /-! ### Konan's Critical Index -/
 
 /-- Konan's critical index `d_s(μ) = #{i | (i, i + s) ∈ μ}`. -/
-def frobeniusCritIdx (μ : YoungDiagram) (s : ℕ) : ℕ :=
+@[expose] def frobeniusCritIdx (μ : YoungDiagram) (s : ℕ) : ℕ :=
   #{i ∈ Finset.range (μ.colLen 0) | (i, i + s) ∈ μ}
 
 theorem frobeniusCritIdx_def (μ : YoungDiagram) (s : ℕ) :
@@ -393,7 +401,7 @@ theorem mem_frobeniusTop_iff_frobeniusCritIdx {μ : YoungDiagram} {s : ℕ} :
 /-! ### Frobenius-Arm Avoidance and the Frobenius-Arm Lift Bijection -/
 
 /-- Predicate `μ ∈ F_r`: `r ∉ μ.frobeniusTop`. -/
-def AvoidsFrobeniusTop (μ : YoungDiagram) (r : ℕ) : Prop := r ∉ μ.frobeniusTop
+@[expose] def AvoidsFrobeniusTop (μ : YoungDiagram) (r : ℕ) : Prop := r ∉ μ.frobeniusTop
 
 theorem avoidsFrobeniusTop_def (μ : YoungDiagram) (r : ℕ) :
     μ.AvoidsFrobeniusTop r ↔ r ∉ μ.frobeniusTop := Iff.rfl
@@ -406,7 +414,7 @@ instance instDecidableAvoidsFrobeniusTop (μ : YoungDiagram) (r : ℕ) :
     Decidable (μ.AvoidsFrobeniusTop r) := inferInstanceAs (Decidable (r ∉ μ.frobeniusTop))
 
 /-- Domain `D_r` of the Frobenius-arm lift: `r ∉ μ.frobeniusTop ∧ r - 1 ∈ μ.frobeniusTop`. -/
-def MemFrobeniusLiftDom (μ : YoungDiagram) (r : ℕ) : Prop :=
+@[expose] def MemFrobeniusLiftDom (μ : YoungDiagram) (r : ℕ) : Prop :=
   r ∉ μ.frobeniusTop ∧ r - 1 ∈ μ.frobeniusTop
 
 theorem memFrobeniusLiftDom_def (μ : YoungDiagram) (r : ℕ) :
@@ -421,7 +429,7 @@ instance instDecidableMemFrobeniusLiftDom (μ : YoungDiagram) (r : ℕ) :
   inferInstanceAs (Decidable (r ∉ μ.frobeniusTop ∧ r - 1 ∈ μ.frobeniusTop))
 
 /-- Codomain `E_r` of the Frobenius-arm lift: `r - 1 ∉ μ.frobeniusTop ∧ r ∈ μ.frobeniusTop`. -/
-def MemFrobeniusLiftCod (μ : YoungDiagram) (r : ℕ) : Prop :=
+@[expose] def MemFrobeniusLiftCod (μ : YoungDiagram) (r : ℕ) : Prop :=
   r - 1 ∉ μ.frobeniusTop ∧ r ∈ μ.frobeniusTop
 
 theorem memFrobeniusLiftCod_def (μ : YoungDiagram) (r : ℕ) :
@@ -443,7 +451,7 @@ private theorem card_insert_erase_eq {S : Finset ℕ} {x y : ℕ} (hx : x ∈ S)
 
 /-- **Frobenius-arm lift `U_r`**: for `1 ≤ r` and `μ ∈ D_r`, replaces `r - 1` by `r` in
 `μ.frobeniusTop` while leaving `μ.frobeniusBot` unchanged (and acts as identity otherwise). -/
-def frobeniusArmLift (r : ℕ) (μ : YoungDiagram) : YoungDiagram :=
+@[expose] def frobeniusArmLift (r : ℕ) (μ : YoungDiagram) : YoungDiagram :=
   if h : 1 ≤ r ∧ μ.MemFrobeniusLiftDom r then
     ofFrobeniusSets (insert r (μ.frobeniusTop.erase (r - 1))) μ.frobeniusBot
       (by rw [card_insert_erase_eq h.2.2 h.2.1, card_frobeniusTop, card_frobeniusBot])
@@ -457,7 +465,7 @@ theorem frobeniusArmLift_def (r : ℕ) (μ : YoungDiagram) : frobeniusArmLift r 
 
 /-- Inverse **Frobenius-arm lowering** operator: for `1 ≤ r` and `μ ∈ E_r`, replaces `r` by
 `r - 1` in `μ.frobeniusTop` while leaving `μ.frobeniusBot` unchanged. -/
-def frobeniusArmLower (r : ℕ) (μ : YoungDiagram) : YoungDiagram :=
+@[expose] def frobeniusArmLower (r : ℕ) (μ : YoungDiagram) : YoungDiagram :=
   if h : 1 ≤ r ∧ μ.MemFrobeniusLiftCod r then
     ofFrobeniusSets (insert (r - 1) (μ.frobeniusTop.erase r)) μ.frobeniusBot
       (by rw [card_insert_erase_eq h.2.2 h.2.1, card_frobeniusTop, card_frobeniusBot])
@@ -525,21 +533,21 @@ theorem frobeniusArmLift_frobeniusArmLower {r : ℕ} {μ : YoungDiagram} (hr : 1
   exact insert_erase_insert_erase hcod.2 hcod.1
 
 /-- **Frobenius-arm lift bijection `U_r : D_r ≃ E_r`** for every `r ≥ 1`. -/
-def frobeniusArmLiftEquiv {r : ℕ} (hr : 1 ≤ r) :
+@[expose] def frobeniusArmLiftEquiv {r : ℕ} (hr : 1 ≤ r) :
     {μ : YoungDiagram // μ.MemFrobeniusLiftDom r} ≃
       {μ : YoungDiagram // μ.MemFrobeniusLiftCod r} where
-  toFun μ := ⟨frobeniusArmLift r μ.1, memFrobeniusLiftCod_frobeniusArmLift hr μ.2⟩
-  invFun μ := ⟨frobeniusArmLower r μ.1, memFrobeniusLiftDom_frobeniusArmLower hr μ.2⟩
-  left_inv μ := Subtype.ext (frobeniusArmLower_frobeniusArmLift hr μ.2)
-  right_inv μ := Subtype.ext (frobeniusArmLift_frobeniusArmLower hr μ.2)
+  toFun μ := ⟨frobeniusArmLift r μ.val, memFrobeniusLiftCod_frobeniusArmLift hr μ.property⟩
+  invFun μ := ⟨frobeniusArmLower r μ.val, memFrobeniusLiftDom_frobeniusArmLower hr μ.property⟩
+  left_inv μ := Subtype.ext (frobeniusArmLower_frobeniusArmLift hr μ.property)
+  right_inv μ := Subtype.ext (frobeniusArmLift_frobeniusArmLower hr μ.property)
 
 @[simp] theorem frobeniusArmLiftEquiv_apply {r : ℕ} (hr : 1 ≤ r)
     (μ : {μ : YoungDiagram // μ.MemFrobeniusLiftDom r}) :
-    (frobeniusArmLiftEquiv hr μ : YoungDiagram) = frobeniusArmLift r μ.1 := rfl
+    (frobeniusArmLiftEquiv hr μ : YoungDiagram) = frobeniusArmLift r μ.val := rfl
 
 @[simp] theorem frobeniusArmLiftEquiv_symm_apply {r : ℕ} (hr : 1 ≤ r)
     (μ : {μ : YoungDiagram // μ.MemFrobeniusLiftCod r}) :
-    ((frobeniusArmLiftEquiv hr).symm μ : YoungDiagram) = frobeniusArmLower r μ.1 := rfl
+    ((frobeniusArmLiftEquiv hr).symm μ : YoungDiagram) = frobeniusArmLower r μ.val := rfl
 
 /-- Applying `frobeniusArmLift r` on `D_r` (`1 ≤ r`) increases cell count by `1`. -/
 theorem card_frobeniusArmLift {r : ℕ} {μ : YoungDiagram} (hr : 1 ≤ r)
@@ -570,8 +578,8 @@ theorem card_frobeniusArmLift {r : ℕ} {μ : YoungDiagram} (hr : 1 ≤ r)
       rw [frobeniusBot_frobeniusArmLift, mem_frobeniusBot_iff]; exact ⟨0, h0, rfl⟩
     exact le_antisymm (le_frobeniusLeg_zero h1) (le_frobeniusLeg_zero h2)
 
-/-- Concrete witness for the Frobenius symbol and arm lift `U_4` on `(7, 5, 4, 2, 1)`. -/
-theorem frobeniusArmLift_witness :
+-- Concrete witness for the Frobenius symbol and arm lift `U_4` on `(7, 5, 4, 2, 1)`.
+private theorem frobeniusArmLift_witness :
     let μ := ofRowLensFin ![7, 5, 4, 2, 1] (Fin.antitone_iff_succ_le.mpr (by decide))
     let ν := ofRowLensFin ![7, 6, 4, 2, 1] (Fin.antitone_iff_succ_le.mpr (by decide))
     μ.durfee = 3 ∧ μ.frobeniusTop = {6, 3, 1} ∧ μ.frobeniusBot = {4, 2, 0} ∧
@@ -615,7 +623,7 @@ theorem frobeniusArmLift_witness :
 /-! ### Multiset Part Union/Removal, Staircases, and Shifted Minimal Excludants -/
 
 /-- Multiset union of parts `μ ⊔ ν` on Young diagrams. -/
-def joinParts (μ ν : YoungDiagram) : YoungDiagram :=
+@[expose] def joinParts (μ ν : YoungDiagram) : YoungDiagram :=
   ofRowLens (((μ.rowLens : Multiset ℕ) + (ν.rowLens : Multiset ℕ)).sort (· ≥ ·))
     (Multiset.pairwise_sort _ (· ≥ ·)).sortedGE
 
@@ -624,7 +632,7 @@ theorem joinParts_def (μ ν : YoungDiagram) : joinParts μ ν = ofRowLens
     (Multiset.pairwise_sort _ (· ≥ ·)).sortedGE := rfl
 
 /-- Multiset difference of parts `μ \ ν` on Young diagrams. -/
-def sdiffParts (μ ν : YoungDiagram) : YoungDiagram :=
+@[expose] def sdiffParts (μ ν : YoungDiagram) : YoungDiagram :=
   ofRowLens (((μ.rowLens : Multiset ℕ) - (ν.rowLens : Multiset ℕ)).sort (· ≥ ·))
     (Multiset.pairwise_sort _ (· ≥ ·)).sortedGE
 
@@ -711,14 +719,14 @@ theorem shiftedStaircase_anti (r t : ℕ) : Antitone (fun i : Fin t ↦ r + (t -
   fun _ _ hij ↦ by dsimp only; omega
 
 /-- Shifted staircase Young diagram `Δ_{r, t} = (r + t, r + t - 1, ..., r + 1)`. -/
-def shiftedStaircase (r t : ℕ) : YoungDiagram :=
+@[expose] def shiftedStaircase (r t : ℕ) : YoungDiagram :=
   ofRowLensFin (fun i : Fin t ↦ r + (t - (i : ℕ))) (shiftedStaircase_anti r t)
 
 theorem shiftedStaircase_def (r t : ℕ) : shiftedStaircase r t =
     ofRowLensFin (fun i : Fin t ↦ r + (t - (i : ℕ))) (shiftedStaircase_anti r t) := rfl
 
 /-- Standard staircase Young diagram `δ_r = (r, r - 1, ..., 1)`. -/
-def staircase (r : ℕ) : YoungDiagram := shiftedStaircase 0 r
+@[expose] def staircase (r : ℕ) : YoungDiagram := shiftedStaircase 0 r
 
 theorem staircase_def (r : ℕ) : staircase r = shiftedStaircase 0 r := rfl
 
@@ -792,14 +800,14 @@ theorem exists_gt_and_rowMult_eq_zero (r : ℕ) (μ : YoungDiagram) : ∃ m, r <
   ⟨max r (μ.rowLen 0) + 1, by omega, rowMult_eq_zero_of_rowLen_zero_lt (by omega)⟩
 
 /-- Shifted minimal excludant `mex_r(μ) = min {t > r : μ.rowMult t = 0}`. -/
-noncomputable def mexFrom (r : ℕ) (μ : YoungDiagram) : ℕ :=
+@[expose] noncomputable def mexFrom (r : ℕ) (μ : YoungDiagram) : ℕ :=
   Nat.find (exists_gt_and_rowMult_eq_zero r μ)
 
 theorem mexFrom_def (r : ℕ) (μ : YoungDiagram) :
     μ.mexFrom r = Nat.find (exists_gt_and_rowMult_eq_zero r μ) := rfl
 
 /-- Ordinary minimal excludant `mex(μ) = min {t ≥ 1 : μ.rowMult t = 0}`. -/
-noncomputable def mex (μ : YoungDiagram) : ℕ := μ.mexFrom 0
+@[expose] noncomputable def mex (μ : YoungDiagram) : ℕ := μ.mexFrom 0
 
 theorem mex_def (μ : YoungDiagram) : μ.mex = μ.mexFrom 0 := rfl
 
@@ -907,7 +915,7 @@ theorem mexFrom_eq_add_two_mul_add_one_iff {r t : ℕ} {μ : YoungDiagram} :
     exact ⟨by omega, h0, fun _ _ _ ↦ by omega⟩
 
 /-- Predicate `μ ∈ M_r`: `Odd (μ.mexFrom r - r)`. -/
-def IsOddMexFrom (μ : YoungDiagram) (r : ℕ) : Prop := Odd (μ.mexFrom r - r)
+@[expose] def IsOddMexFrom (μ : YoungDiagram) (r : ℕ) : Prop := Odd (μ.mexFrom r - r)
 
 theorem isOddMexFrom_def (μ : YoungDiagram) (r : ℕ) :
     μ.IsOddMexFrom r ↔ Odd (μ.mexFrom r - r) := Iff.rfl
@@ -920,8 +928,8 @@ theorem isOddMexFrom_def (μ : YoungDiagram) (r : ℕ) :
 theorem isOddMexFrom_bot (r : ℕ) : (⊥ : YoungDiagram).IsOddMexFrom r := by
   simp [isOddMexFrom_iff]
 
-/-- Concrete witness for shifted minimal excludants on `(7, 5, 4, 2, 1)`. -/
-theorem mex_witness :
+-- Concrete witness for shifted minimal excludants on `(7, 5, 4, 2, 1)`.
+private theorem mex_witness :
     let μ := ofRowLensFin ![7, 5, 4, 2, 1] (Fin.antitone_iff_succ_le.mpr (by decide))
     μ.mexFrom 1 = 3 ∧ μ.mexFrom 2 = 3 ∧ μ.IsOddMexFrom 2 ∧ ¬ μ.IsOddMexFrom 1 := by
   let μ := ofRowLensFin ![7, 5, 4, 2, 1] (Fin.antitone_iff_succ_le.mpr (by decide))
@@ -944,14 +952,14 @@ end YoungDiagram
 
 namespace Nat.Partition
 /-- Shifted minimal excludant `mex_r(p) = (YoungDiagram.ofPartition p).mexFrom r`. -/
-noncomputable def mexFrom {n : ℕ} (r : ℕ) (p : n.Partition) : ℕ :=
+@[expose] noncomputable def mexFrom {n : ℕ} (r : ℕ) (p : n.Partition) : ℕ :=
   (YoungDiagram.ofPartition p).mexFrom r
 
 theorem mexFrom_def {n : ℕ} (r : ℕ) (p : n.Partition) :
     p.mexFrom r = (YoungDiagram.ofPartition p).mexFrom r := rfl
 
 /-- Ordinary minimal excludant `mex(p) = p.mexFrom 0`. -/
-noncomputable def mex {n : ℕ} (p : n.Partition) : ℕ := p.mexFrom 0
+@[expose] noncomputable def mex {n : ℕ} (p : n.Partition) : ℕ := p.mexFrom 0
 
 theorem mex_def {n : ℕ} (p : n.Partition) : p.mex = p.mexFrom 0 := rfl
 

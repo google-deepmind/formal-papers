@@ -109,7 +109,7 @@ private lemma collar_c2beta_gluing
       (hQ_bdd.closure.subset inter_subset_right)
   by_cases hKne : K_comp.Nonempty
   · have hloc : ∀ p : K_comp, ∃ (W : Set (EuclideanSpace ℝ (Fin n))) (r β C₂ : ℝ),
-        IsOpen W ∧ p.1 ∈ W ∧ 0 < r ∧ 0 < β ∧ β < 1 ∧ 0 ≤ C₂ ∧
+        IsOpen W ∧ p.val ∈ W ∧ 0 < r ∧ 0 < β ∧ β < 1 ∧ 0 ≤ C₂ ∧
         ∀ T > 0, ∀ u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ,
           (∀ z ∈ (U_collar ∩ closure Q) ×ˢ Icc 0 T, ContDiffAt ℝ ∞ (uncurry u) z) →
           (∀ x ∈ U_collar ∩ Q, ∀ t ∈ Ioc 0 T, deriv (u x) t = qlOp a b_ql u x t) →
@@ -123,15 +123,15 @@ private lemma collar_c2beta_gluing
             MemParabolicHolderC2Beta β C₂
               ((W ∩ closure Q) ×ˢ (Icc 0 T ∩ Icc (t₀ - r ^ 2) t₀)) u := by
       intro p
-      by_cases hpQ : p.1 ∈ Q
+      by_cases hpQ : p.val ∈ Q
       · obtain ⟨W, r, β, C₂, hWo, hpW, hr, hβ0, hβ1, hC, hbd⟩ :=
           exists_interior_point_c2beta_bound hn hQ_open hU ha_sm ha_symm hb_sm hu₀_sm
-            hlam hLam hM₁ hpar₀ ⟨hsub p.2, hpQ⟩
+            hlam hLam hM₁ hpar₀ ⟨hsub p.property, hpQ⟩
         exact ⟨W, r, β, C₂, hWo, hpW, hr, hβ0, hβ1, hC,
           fun T hT u h1 h2 h3 _ h5 h6 t₀ ht₀ ↦ hbd T hT u h1 h2 h3 h5 h6 t₀ ht₀⟩
-      · have hp_fr : p.1 ∈ frontier Q := ⟨p.2.2, by rwa [hQ_open.interior_eq]⟩
+      · have hp_fr : p.val ∈ frontier Q := ⟨p.property.2, by rwa [hQ_open.interior_eq]⟩
         exact exists_boundary_point_c2beta_bound hn hQ hU ha_sm ha_symm hb_sm hg_sm hu₀_sm
-          hcompat hlam hLam hM₁ hpar₀ ⟨hsub p.2, hp_fr⟩
+          hcompat hlam hLam hM₁ hpar₀ ⟨hsub p.property, hp_fr⟩
     choose W r_loc β_loc C_loc hW_open hp_W hr_loc hβ_pos hβ_lt hC_nn hbd_loc using hloc
     obtain ⟨s, hs_cov⟩ := hK_comp.elim_finite_subcover W hW_open fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, hp_W ⟨x, hx⟩⟩
@@ -153,12 +153,12 @@ private lemma collar_c2beta_gluing
       obtain ⟨p₀, hp₀⟩ := hs_ne
       exact (hC_nn p₀).trans (Finset.le_sup' C_loc hp₀)
     have hC_le_B : ∀ p ∈ s, C_loc p ≤ B := fun p hp ↦ Finset.le_sup' C_loc hp
-    have hs_cov_sub : K_comp ⊆ ⋃ q : {p // p ∈ s}, W q.1 := by
+    have hs_cov_sub : K_comp ⊆ ⋃ q : {p // p ∈ s}, W q.val := by
       intro x hx
       obtain ⟨p, hp_s, hxW⟩ := mem_iUnion₂.mp (hs_cov hx)
       exact mem_iUnion.mpr ⟨⟨p, hp_s⟩, hxW⟩
     obtain ⟨δ_leb, hδ_leb, hleb⟩ :=
-      lebesgue_number_lemma_of_metric hK_comp (fun q : {p // p ∈ s} ↦ hW_open q.1) hs_cov_sub
+      lebesgue_number_lemma_of_metric hK_comp (fun q : {p // p ∈ s} ↦ hW_open q.val) hs_cov_sub
     let ρ : ℝ := min δ_leb r_min
     have hρ_pos : 0 < ρ := lt_min hδ_leb hr_min_pos
     let C₂ : ℝ := max (2 * B) (max (2 * B / ρ ^ β) (2 * B / (r_min ^ 2) ^ ((1 + β) / 2)))
@@ -359,7 +359,7 @@ private lemma collar_iteratedFDeriv_gluing
     Metric.isCompact_of_isClosed_isBounded (isClosed_closure.inter isClosed_closure)
       (hQ_bdd.closure.subset inter_subset_right)
   have hloc : ∀ p : K_comp, ∃ (W : Set (EuclideanSpace ℝ (Fin n))) (C_m : ℝ),
-      IsOpen W ∧ p.1 ∈ W ∧ 0 ≤ C_m ∧
+      IsOpen W ∧ p.val ∈ W ∧ 0 ≤ C_m ∧
       ∀ T > 0, ∀ u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ,
         (∀ z ∈ (U_collar ∩ closure Q) ×ˢ Icc 0 T, ContDiffAt ℝ ∞ (uncurry u) z) →
         (∀ x ∈ U_collar ∩ Q, ∀ t ∈ Ioc 0 T, deriv (u x) t = qlOp a b_ql u x t) →
@@ -371,15 +371,15 @@ private lemma collar_iteratedFDeriv_gluing
           |u x t| + ‖gradient (fun y ↦ u y t) x‖ + |deriv (u x) t| ≤ M₁) →
         ∀ z ∈ (W ∩ closure Q) ×ˢ Icc 0 T, ‖iteratedFDeriv ℝ m (uncurry u) z‖ ≤ C_m := by
     intro p
-    by_cases hpQ : p.1 ∈ Q
+    by_cases hpQ : p.val ∈ Q
     · obtain ⟨W, C_m, hWo, hpW, hC, hbd⟩ :=
         exists_interior_point_iteratedFDeriv_bound hn hQ_open hU ha_sm ha_symm hb_sm hu₀_sm
-          hlam hLam hM₁ hpar₀ ⟨hsub p.2, hpQ⟩ m
+          hlam hLam hM₁ hpar₀ ⟨hsub p.property, hpQ⟩ m
       exact ⟨W, C_m, hWo, hpW, hC,
         fun T hT u h1 h2 h3 _ h5 h6 z hz ↦ hbd T hT u h1 h2 h3 h5 h6 z hz⟩
-    · have hp_fr : p.1 ∈ frontier Q := ⟨p.2.2, by rwa [hQ_open.interior_eq]⟩
+    · have hp_fr : p.val ∈ frontier Q := ⟨p.property.2, by rwa [hQ_open.interior_eq]⟩
       exact exists_boundary_point_iteratedFDeriv_bound hn hQ hU ha_sm ha_symm hb_sm hg_sm hu₀_sm
-        hcompat hlam hLam hM₁ hpar₀ ⟨hsub p.2, hp_fr⟩ m
+        hcompat hlam hLam hM₁ hpar₀ ⟨hsub p.property, hp_fr⟩ m
   choose W C_loc hW_open hp_W hC_nn hbd_loc using hloc
   obtain ⟨s, hs_cov⟩ := hK_comp.elim_finite_subcover W hW_open fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, hp_W ⟨x, hx⟩⟩

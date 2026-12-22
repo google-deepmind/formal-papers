@@ -10,7 +10,7 @@ chosen subspace complements, adapted finite-dimensional basis extensions, quotie
 and finite-dimensional range splittings across semirings, rings, domains, and division rings:
 
 1. **Preimage lifts and lifted range bases over a semiring**
-   (`\label{def:la-basis-complement-lift}`, `\label{prop:la-basis-complement-lift-props}`):
+:
    preimage range lifts `LinearMap.liftRange`
    (`LinearMap.liftRange_def`, `LinearMap.apply_liftRange`), linear independence and kernel
    disjointness (`LinearIndependent.comp_liftRange`, `LinearIndependent.liftRange`,
@@ -19,7 +19,7 @@ and finite-dimensional range splittings across semirings, rings, domains, and di
    `LinearIndependent.liftRangeBasis_apply`, `LinearIndependent.subtype_apply_liftRangeBasis`,
    `LinearIndependent.repr_liftRangeBasis_apply`).
 2. **Disjoint sums, complementary basis coordinates, and kernel criteria over a ring**
-   (`\label{def:la-basis-complement-lift}`, `\label{prop:la-basis-complement-lift-props}`):
+:
    disjoint linear-independence sums (`Disjoint.linearIndependent_sum`), complementary submodule
    basis extensions `Module.Basis.extendBasis` (`Module.Basis.extendBasis_def`,
    `Module.Basis.map_prodEquivOfIsCompl_symm_extendBasis`, `Module.Basis.repr_extendBasis`,
@@ -27,13 +27,13 @@ and finite-dimensional range splittings across semirings, rings, domains, and di
    `Module.Basis.repr_extendBasis_inl`, `Module.Basis.repr_extendBasis_inr`), and kernel and
    quotient linear-independence equivalences (`LinearMap.linearIndependent_comp_iff`,
    `Submodule.linearIndependent_mkQ_comp_of_disjoint`, `Submodule.linearIndependent_mkQ_comp_iff`).
-3. **Singleton line bases over a domain** (`\label{def:la-basis-complement-lift}`,
-   `\label{prop:la-basis-complement-lift-props}`): canonical `Fin 1`-indexed line bases
+3. **Singleton line bases over a domain** (
+ ): canonical `Fin 1`-indexed line bases
    `Module.Basis.spanSingletonFinOne` (`Module.Basis.spanSingletonFinOne_def`,
    `Module.Basis.coe_spanSingletonFinOne_zero`, `Module.Basis.repr_spanSingletonFinOne_self`).
 4. **Division-ring complements, adapted finite-dimensional extensions, quotient preimage planes,
-   and finite range lifts** (`\label{def:la-basis-complement-lift}`,
-   `\label{prop:la-basis-complement-lift-props}`): chosen subspace complements
+   and finite range lifts** (
+ ): chosen subspace complements
    `Submodule.complement`
    (`Submodule.isCompl_complement`, `Submodule.finrank_add_finrank_complement`,
    `Submodule.add_finrank_complement_of_basis`), adapted basis extensions `Submodule.extendBasis`
@@ -88,11 +88,11 @@ namespace LinearMap
 /-- Over a semiring $R$, `LinearMap.liftRange` chooses preimages in $U$ of an indexed family
 $v : \iota \to \mathrm{im}\,f$ along an $R$-linear map $f : U \to W$. -/
 noncomputable def liftRange (f : U →ₗ[R] W) (v : ι → LinearMap.range f) (i : ι) : U :=
-  (v i).2.choose
+  (v i).property.choose
 
 /-- Definitional unfolding of `LinearMap.liftRange` at index $i \in \iota$. -/
 theorem liftRange_def (f : U →ₗ[R] W) (v : ι → LinearMap.range f) (i : ι) :
-    f.liftRange v i = (v i).2.choose :=
+    f.liftRange v i = (v i).property.choose :=
   rfl
 
 /-- Over a semiring $R$, applying an $R$-linear map $f : U \to W$ to the $i$-th vector of
@@ -100,7 +100,7 @@ theorem liftRange_def (f : U →ₗ[R] W) (v : ι → LinearMap.range f) (i : ι
 @[simp, grind =]
 theorem apply_liftRange (f : U →ₗ[R] W) (v : ι → LinearMap.range f) (i : ι) :
     f (f.liftRange v i) = (v i : W) :=
-  (v i).2.choose_spec
+  (v i).property.choose_spec
 
 end LinearMap
 
@@ -200,10 +200,10 @@ theorem Disjoint.linearIndependent_sum {p q : Submodule R V} (hd : Disjoint p q)
     (hv₂.map' q.subtype q.ker_subtype) (hd.mono ?_ ?_)
   · rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact (v₁ i).2
+    exact (v₁ i).property
   · rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    exact (v₂ j).2
+    exact (v₂ j).property
 
 namespace Module.Basis
 

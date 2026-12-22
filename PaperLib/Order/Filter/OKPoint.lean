@@ -325,8 +325,8 @@ private lemma exists_sep_kunenPrefixTrace (S : Finset (Set ℕ)) :
     ∃ K : ℕ, ∀ m : ℕ, K ≤ m → InjOn (kunenPrefixTrace m) (S : Set (Set ℕ)) := by
   classical
   refine Finset.induction_on S ⟨0, by simp⟩ fun X T hXT ⟨K₀, hK₀⟩ ↦ ?_
-  have hdiff : ∀ Y : T, ∃ a : ℕ, ¬ (a ∈ X ↔ a ∈ Y.1) := fun Y ↦ by
-    by_contra! hall; exact hXT ((Set.ext hall) ▸ Y.2)
+  have hdiff : ∀ Y : T, ∃ a : ℕ, ¬ (a ∈ X ↔ a ∈ Y.val) := fun Y ↦ by
+    by_contra! hall; exact hXT ((Set.ext hall) ▸ Y.property)
   choose wit hwit using hdiff
   refine ⟨max K₀ ((Finset.univ.image wit).sup id + 1), fun m hm A hA B hB htr ↦ ?_⟩
   have hm₀ : K₀ ≤ m := (le_max_left _ _).trans hm
@@ -345,8 +345,8 @@ private lemma exists_sep_kunenPrefixTrace (S : Finset (Set ℕ)) :
 
 private lemma finite_kunenCode_fst_lt (K : ℕ) : {y : ℕ | (kunenCodeEquiv y).1 < K}.Finite := by
   classical
-  let f : (Σ m : Fin K, (Finset (Fin m.1) → Finset (Finset (Fin m.1)))) → ℕ :=
-    fun p ↦ kunenCodeEquiv.symm ⟨p.1.1, p.2⟩
+  let f : (Σ m : Fin K, (Finset (Fin m.val) → Finset (Finset (Fin m.val)))) → ℕ :=
+    fun p ↦ kunenCodeEquiv.symm ⟨p.1.val, p.2⟩
   refine (Set.finite_range f).subset fun y (hy : (kunenCodeEquiv y).1 < K) ↦ ?_
   rcases hcy : kunenCodeEquiv y with ⟨m, Ψ⟩
   have hmK : m < K := by rwa [hcy] at hy
@@ -570,7 +570,7 @@ private lemma kunen_ok_step {F : Filter ℕ} {I : Set (Set ℕ)}
     exact finite_biInter_kunenLinkedSet ξ (r + 1) (by omega)
   · rcases Filter.mem_inf_iff.mp hW with ⟨X, hXF, T, hTB, rfl⟩
     rcases Filter.mem_generate_iff.mp hTB with ⟨u, hu_sub, hu_fin, huT⟩
-    choose idx hidx using fun b : u ↦ hu_sub b.2
+    choose idx hidx using fun b : u ↦ hu_sub b.property
     have : Fintype u := hu_fin.fintype
     let H₀ : Finset (Set ℕ) := Finset.univ.image idx
     have hinterB_sub_T : (⋂ γ ∈ H₀, B γ) ⊆ T := fun x hx ↦
@@ -612,16 +612,16 @@ private lemma kunen_ok_step {F : Filter ℕ} {I : Set (Set ℕ)}
 
 private lemma card_sub_lt_continuum (b : (𝔠 : Cardinal.{0}).ord.ToType) :
     #{s : (𝔠 : Cardinal.{0}).ord.ToType // s < b} < 𝔠 := by
-  let o : Ordinal.{0} := (Ordinal.ToType.mk.symm b).1
-  have ho : o < (𝔠 : Cardinal.{0}).ord := (Ordinal.ToType.mk.symm b).2
+  let o : Ordinal.{0} := (Ordinal.ToType.mk.symm b).val
+  have ho : o < (𝔠 : Cardinal.{0}).ord := (Ordinal.ToType.mk.symm b).property
   have hcard : o.card < 𝔠 := Cardinal.lt_ord.mp ho
   have heq : #{s : (𝔠 : Cardinal.{0}).ord.ToType // s < b} = #o.ToType := Cardinal.mk_congr
-    { toFun := fun x ↦ Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x.1).1,
-        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.2⟩
-      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).1,
-        (Ordinal.ToType.mk.symm y).2.trans ho⟩, by
+    { toFun := fun x ↦ Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x.val).val,
+        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.property⟩
+      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).val,
+        (Ordinal.ToType.mk.symm y).property.trans ho⟩, by
         rw [← Ordinal.ToType.mk.apply_symm_apply b, Ordinal.ToType.mk.lt_iff_lt]
-        exact (Ordinal.ToType.mk.symm y).2⟩
+        exact (Ordinal.ToType.mk.symm y).property⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun y ↦ by simp }
   simpa [Cardinal.mk_toType, heq] using hcard
@@ -638,7 +638,7 @@ private lemma nonempty_compl_iUnion_finset_of_card_lt {I : Type} (hI : #I < 𝔠
     rw [Cardinal.mk_sigma]
     calc
       Cardinal.sum (fun i : I ↦ #(D i)) ≤ Cardinal.sum (fun _ : I ↦ (ℵ₀ : Cardinal.{0})) :=
-        Cardinal.sum_le_sum _ _ fun _ ↦ (Cardinal.lt_aleph0_iff_fintype.mpr ⟨inferInstance⟩).le
+        Cardinal.sum_le_sum _ _ fun _ ↦ (Cardinal.mk_lt_aleph0_iff.mpr inferInstance).le
       _ = #I * ℵ₀ := Cardinal.sum_const' I ℵ₀
       _ ≤ max #I ℵ₀ * max #I ℵ₀ := mul_le_mul' (le_max_left _ _) (le_max_right _ _)
       _ = max #I ℵ₀ := Cardinal.mul_eq_self (le_max_right #I ℵ₀)
@@ -651,9 +651,9 @@ private lemma exists_gt_of_seq_ord_continuum (β : ℕ → (𝔠 : Cardinal.{0})
   have hcof : #ℕ < (𝔠 : Cardinal.{0}).ord.cof := by
     rw [Cardinal.mk_nat, ← Cardinal.two_power_aleph0]
     exact Cardinal.lt_cof_ord_power le_rfl one_lt_two
-  let f : ℕ → Ordinal.{0} := fun n ↦ (Ordinal.ToType.mk.symm (β n)).1
+  let f : ℕ → Ordinal.{0} := fun n ↦ (Ordinal.ToType.mk.symm (β n)).val
   have hsup : ⨆ n : ℕ, f n + 1 < (𝔠 : Cardinal.{0}).ord :=
-    Ordinal.iSup_add_one_lt_of_lt_cof hcof fun n ↦ (Ordinal.ToType.mk.symm (β n)).2
+    Ordinal.iSup_add_one_lt_of_lt_cof hcof fun n ↦ (Ordinal.ToType.mk.symm (β n)).property
   refine ⟨Ordinal.ToType.mk ⟨_, hsup⟩, fun n ↦ ?_⟩
   rw [← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]
   exact Subtype.coe_lt_coe.mp
@@ -670,10 +670,10 @@ private abbrev KunenTask : Type := Set ℕ ⊕ ((ℕ → Set ℕ) × KunenStageI
 private noncomputable def kunenStep (taskEquiv : KunenStageIdx ≃ KunenTask) (t : KunenStageIdx)
     (rec : ∀ s < t, Set (Set ℕ) × Finset (Set ℕ)) : Set (Set ℕ) × Finset (Set ℕ) := by
   classical
-  let Gprev : Set (Set ℕ) := ⋃ s : {s : KunenStageIdx // s < t}, (rec s.1 s.2).1
+  let Gprev : Set (Set ℕ) := ⋃ s : {s : KunenStageIdx // s < t}, (rec s.val s.property).1
   let Fprev : Filter ℕ := kunenBaseFilter ⊓ Filter.generate Gprev
   let Iprev : Set (Set ℕ) :=
-    (⋃ s : {s : KunenStageIdx // s < t}, ((rec s.1 s.2).2 : Set (Set ℕ)))ᶜ
+    (⋃ s : {s : KunenStageIdx // s < t}, ((rec s.val s.property).2 : Set (Set ℕ)))ᶜ
   exact
     if hcompat : IsKunenCompatible Fprev Iprev then
       match taskEquiv t with
@@ -684,7 +684,7 @@ private noncomputable def kunenStep (taskEquiv : KunenStageIdx ≃ KunenTask) (t
         if ∀ n : ℕ, A n ∈ Fprev then
           let hne : Iprev.Nonempty :=
             nonempty_compl_iUnion_finset_of_card_lt (card_sub_lt_continuum t)
-              (fun s : {s : KunenStageIdx // s < t} ↦ (rec s.1 s.2).2)
+              (fun s : {s : KunenStageIdx // s < t} ↦ (rec s.val s.property).2)
           let ξ : Set ℕ := hne.some
           (Set.range (kunenDiagSet A ξ), {ξ})
         else (∅, ∅)
@@ -698,11 +698,11 @@ private noncomputable def kunenStage (taskEquiv : KunenStageIdx ≃ KunenTask) :
 
 private def kunenFilterLt (stage : KunenStageIdx → Set (Set ℕ) × Finset (Set ℕ))
     (t : KunenStageIdx) : Filter ℕ :=
-  kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1)
+  kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1)
 
 private def kunenUnusedLt (stage : KunenStageIdx → Set (Set ℕ) × Finset (Set ℕ))
     (t : KunenStageIdx) : Set (Set ℕ) :=
-  (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.1).2 : Set (Set ℕ)))ᶜ
+  (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.val).2 : Set (Set ℕ)))ᶜ
 
 private lemma isKunenCompatible_kunenStage (taskEquiv : KunenStageIdx ≃ KunenTask)
     (t : KunenStageIdx) :
@@ -732,35 +732,39 @@ private lemma isKunenCompatible_kunenStage (taskEquiv : KunenStageIdx ≃ KunenT
         ext Z; simpa [uF, hu_emp] using (hu_fin.mem_toFinset (a := Z)).symm
       have hT₀_univ : T₀ = Set.univ := eq_univ_of_forall fun x ↦ huT (by simp [hu_empty])
       simpa [hT₀_univ] using isKunenCompatible_kunenBaseFilter X₀ hX₀ S (subset_univ _) H
-    · choose s_of hs_of using fun Z : uF ↦ mem_iUnion.mp (hu_sub (hu_fin.mem_toFinset.mp Z.2))
+    · choose s_of hs_of using fun Z : uF ↦ mem_iUnion.mp (hu_sub
+        (hu_fin.mem_toFinset.mp Z.property))
       let img : Finset {s : KunenStageIdx // s < t} := Finset.univ.image s_of
       have himg_ne : img.Nonempty :=
         ⟨s_of ⟨Z₀, hZ₀⟩, Finset.mem_image_of_mem s_of (Finset.mem_univ _)⟩
       let r : {s : KunenStageIdx // s < t} := img.max' himg_ne
-      have hu_le_r : u ⊆ (⋃ s : {s : KunenStageIdx // s < r.1}, (stage s.1).1) ∪ (stage r.1).1 := by
+      have hu_le_r : u ⊆ (⋃ s : {s : KunenStageIdx // s < r.val}, (stage s.val).1) ∪
+          (stage r.val).1 := by
         intro Z hZu
         let Zsub : uF := ⟨Z, hu_fin.mem_toFinset.mpr hZu⟩
         have hs_le : s_of Zsub ≤ r :=
           img.le_max' (s_of Zsub) (Finset.mem_image_of_mem s_of (Finset.mem_univ Zsub))
         rcases lt_or_eq_of_le (Subtype.coe_le_coe.mpr hs_le) with hlt | hEq
-        · exact Or.inl (mem_iUnion.mpr ⟨⟨(s_of Zsub).1, hlt⟩, hs_of Zsub⟩)
+        · exact Or.inl (mem_iUnion.mpr ⟨⟨(s_of Zsub).val, hlt⟩, hs_of Zsub⟩)
         · exact Or.inr (hEq ▸ hs_of Zsub)
-      have hT₀_mem : T₀ ∈ Filter.generate (⋃ s : {s : KunenStageIdx // s < r.1}, (stage s.1).1) ⊓
-          Filter.generate (stage r.1).1 := by
+      have hT₀_mem : T₀ ∈ Filter.generate (⋃ s : {s : KunenStageIdx // s < r.val},
+          (stage s.val).1) ⊓
+          Filter.generate (stage r.val).1 := by
         rw [← Filter.generate_union]
         exact Filter.mem_generate_iff.mpr ⟨u, hu_le_r, hu_fin, huT⟩
-      have hW_r : X₀ ∩ T₀ ∈ kunenFilterLt stage r.1 ⊓ Filter.generate (stage r.1).1 := by
+      have hW_r : X₀ ∩ T₀ ∈ kunenFilterLt stage r.val ⊓ Filter.generate (stage r.val).1 := by
         rw [kunenFilterLt, inf_assoc]; exact Filter.inter_mem_inf hX₀ hT₀_mem
-      have hSI_r : (S : Set (Set ℕ)) ⊆ kunenUnusedLt stage r.1 \ ((stage r.1).2 : Set (Set ℕ)) := by
+      have hSI_r : (S : Set (Set ℕ)) ⊆ kunenUnusedLt stage r.val \ ((stage r.val).2 : Set
+          (Set ℕ)) := by
         refine hSI.trans fun ξ hξ ↦ ⟨fun hmem ↦ hξ ?_, fun hmem ↦ hξ (mem_iUnion.mpr ⟨r, hmem⟩)⟩
         rcases mem_iUnion.mp hmem with ⟨q, hq⟩
-        exact mem_iUnion.mpr ⟨⟨q.1, q.2.trans r.2⟩, hq⟩
-      exact (ih r.1 r.2).2 (X₀ ∩ T₀) hW_r S hSI_r H
+        exact mem_iUnion.mpr ⟨⟨q.val, q.property.trans r.property⟩, hq⟩
+      exact (ih r.val r.property).2 (X₀ ∩ T₀) hW_r S hSI_r H
   refine ⟨hlt_compat, ?_⟩
   have hst : stage t = kunenStep taskEquiv t (fun s _ ↦ stage s) := hstage_eq t
   have hlt_c : IsKunenCompatible
-      (kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1))
-      (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.1).2 : Set (Set ℕ)))ᶜ := hlt_compat
+      (kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1))
+      (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.val).2 : Set (Set ℕ)))ᶜ := hlt_compat
   dsimp only [kunenStep] at hst
   rw [dite_eq_left hlt_c] at hst
   cases htask : taskEquiv t with
@@ -774,17 +778,17 @@ private lemma isKunenCompatible_kunenStage (taskEquiv : KunenStageIdx ≃ KunenT
     rw [htask] at hst; dsimp only at hst
     by_cases hA : ∀ n : ℕ, A n ∈ kunenFilterLt stage t
     · have hA' : ∀ n : ℕ, A n ∈ kunenBaseFilter ⊓
-          Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1) := hA
+          Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1) := hA
       rw [ite_eq_left hA'] at hst
       let hne : (kunenUnusedLt stage t).Nonempty :=
         nonempty_compl_iUnion_finset_of_card_lt (card_sub_lt_continuum t)
-          (fun s : {s : KunenStageIdx // s < t} ↦ (stage s.1).2)
+          (fun s : {s : KunenStageIdx // s < t} ↦ (stage s.val).2)
       have h_ok := kunen_ok_step (inf_le_left.trans kunenBaseFilter_le_cofinite)
         hlt_compat hne.some_mem hA
       rw [congrArg Prod.fst hst, congrArg Prod.snd hst, Finset.coe_singleton]
       exact h_ok.2.2
     · have hA' : ¬ ∀ n : ℕ, A n ∈ kunenBaseFilter ⊓
-          Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1) := hA
+          Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1) := hA
       rw [ite_eq_right hA'] at hst
       rw [congrArg Prod.fst hst, congrArg Prod.snd hst]
       simpa [Filter.generate_empty] using hlt_compat
@@ -811,14 +815,14 @@ theorem exists_isContinuumOK_and_not_isPPoint :
     rcases Filter.mem_inf_iff.mp hW with ⟨X₀, hX₀, T₀, hT₀, rfl⟩
     rcases Filter.mem_generate_iff.mp hT₀ with ⟨u, hu_sub, hu_fin, huT⟩
     let uF : Finset (Set ℕ) := hu_fin.toFinset
-    choose t_of ht_of using fun Z : uF ↦ mem_iUnion.mp (hu_sub (hu_fin.mem_toFinset.mp Z.2))
+    choose t_of ht_of using fun Z : uF ↦ mem_iUnion.mp (hu_sub (hu_fin.mem_toFinset.mp Z.property))
     have : Infinite KunenStageIdx := Cardinal.infinite_iff.mpr (by
       rw [Cardinal.mk_ord_toType]; exact le_of_lt Cardinal.aleph0_lt_continuum)
     obtain ⟨t₀⟩ : Nonempty KunenStageIdx := inferInstance
     let all_t : Finset KunenStageIdx := insert t₀ (Finset.univ.image t_of)
     let tmax : KunenStageIdx := all_t.max' (Finset.insert_nonempty _ _)
     obtain ⟨b, hb_gt⟩ := exists_gt_of_seq_ord_continuum (fun _ ↦ tmax)
-    have hu_lt_b : u ⊆ ⋃ s : {s : KunenStageIdx // s < b}, (stage s.1).1 := fun Z hZu ↦ by
+    have hu_lt_b : u ⊆ ⋃ s : {s : KunenStageIdx // s < b}, (stage s.val).1 := fun Z hZu ↦ by
       let Zsub : uF := ⟨Z, hu_fin.mem_toFinset.mpr hZu⟩
       have ht_le : t_of Zsub ≤ tmax := all_t.le_max' (t_of Zsub)
         (Finset.mem_insert_of_mem (Finset.mem_image_of_mem t_of (Finset.mem_univ Zsub)))
@@ -834,14 +838,14 @@ theorem exists_isContinuumOK_and_not_isPPoint :
     refine inf_le_inf_left kunenBaseFilter (Filter.le_generate_iff.mpr ?_)
     rintro X (hXlt | hXeq)
     · rcases mem_iUnion.mp hXlt with ⟨s, hs⟩
-      exact Filter.mem_generate_of_mem (mem_iUnion.mpr ⟨s.1, hs⟩)
+      exact Filter.mem_generate_of_mem (mem_iUnion.mpr ⟨s.val, hs⟩)
     · exact Filter.mem_generate_of_mem (mem_iUnion.mpr ⟨t, hXeq⟩)
   have hFall_ultra : ∀ Y : Set ℕ, Y ∈ Fall ∨ Yᶜ ∈ Fall := fun Y ↦ by
     let t : KunenStageIdx := taskEquiv.symm (Sum.inl Y)
     have hst : stage t = kunenStep taskEquiv t (fun s _ ↦ stage s) := hstage_eq t
     have hlt_c : IsKunenCompatible
-        (kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1))
-        (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.1).2 : Set (Set ℕ)))ᶜ :=
+        (kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1))
+        (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.val).2 : Set (Set ℕ)))ᶜ :=
       (isKunenCompatible_kunenStage taskEquiv t).1
     dsimp only [kunenStep] at hst
     rw [dite_eq_left hlt_c, taskEquiv.apply_symm_apply] at hst
@@ -884,22 +888,22 @@ theorem exists_isContinuumOK_and_not_isPPoint :
       have hle_filt : kunenFilterLt stage t ≤ kunenFilterLt stage (β n) :=
         inf_le_inf_left kunenBaseFilter (Filter.le_generate_iff.mpr fun Z hZ ↦ by
           rcases mem_iUnion.mp hZ with ⟨s, hs⟩
-          exact Filter.mem_generate_of_mem (mem_iUnion.mpr ⟨⟨s.1, s.2.trans hβt⟩, hs⟩))
+          exact Filter.mem_generate_of_mem (mem_iUnion.mpr ⟨⟨s.val, s.property.trans hβt⟩, hs⟩))
       exact hle_filt (hβ n)
     have hst : stage t = kunenStep taskEquiv t (fun s _ ↦ stage s) := hstage_eq t
     have hlt_c : IsKunenCompatible
-        (kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1))
-        (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.1).2 : Set (Set ℕ)))ᶜ :=
+        (kunenBaseFilter ⊓ Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1))
+        (⋃ s : {s : KunenStageIdx // s < t}, ((stage s.val).2 : Set (Set ℕ)))ᶜ :=
       (isKunenCompatible_kunenStage taskEquiv t).1
     have hA_c : ∀ n : ℕ, A n ∈ kunenBaseFilter ⊓
-        Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.1).1) := hA_lt_t
+        Filter.generate (⋃ s : {s : KunenStageIdx // s < t}, (stage s.val).1) := hA_lt_t
     dsimp only [kunenStep] at hst
     rw [dite_eq_left hlt_c, taskEquiv.apply_symm_apply] at hst
     dsimp only at hst
     rw [ite_eq_left hA_c] at hst
     let hne : (kunenUnusedLt stage t).Nonempty :=
       nonempty_compl_iUnion_finset_of_card_lt (card_sub_lt_continuum t)
-        (fun s : {s : KunenStageIdx // s < t} ↦ (stage s.1).2)
+        (fun s : {s : KunenStageIdx // s < t} ↦ (stage s.val).2)
     have h_ok := kunen_ok_step (inf_le_left.trans kunenBaseFilter_le_cofinite)
       hlt_c hne.some_mem hA_lt_t
     have hc : #(Set ℕ) = 𝔠 := by simp

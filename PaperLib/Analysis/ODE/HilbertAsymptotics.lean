@@ -10,15 +10,20 @@ public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 
 import PaperLib.Analysis.Variational.DirectMethod
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Hilbert-Space Regularity, Shifted Global Flows, Asymptotic Limits, and Continuous-Time Opial
@@ -89,6 +94,11 @@ spaces:
   `ODE.isGlobalODESolutionIciOn_lp_witness`, `ODE.opial_lp_weak_not_strong_witness`,
   `ODE.opial_sharpness_without_norm_conv_witness`,
   `ODE.opial_sharpness_without_cluster_mem_witness`.
+
+## References
+
+* Radu Ioan Boț, Mikhail A. Karapetyants, *A fast continuous time approach with time scaling for
+  nonsmooth convex optimization*, arXiv:2203.00711 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -280,27 +290,27 @@ theorem exists_intervalIntegrable_ae_hasDerivAt_of_lipschitzOnWith
   have hφ_ac : ∀ i : w, AbsolutelyContinuousOnInterval (φ i) a b := fun i ↦
     (hφ_lip i).absolutelyContinuousOnInterval
   have : Countable W₀ := hW₀_count.to_subtype
-  have hae_diff : ∀ᵐ t ∂volume.restrict (Icc a b), ∀ i : W₀, DifferentiableAt ℝ (φ i.1) t := by
+  have hae_diff : ∀ᵐ t ∂volume.restrict (Icc a b), ∀ i : W₀, DifferentiableAt ℝ (φ i.val) t := by
     rw [ae_all_iff]
     intro i
     rw [ae_restrict_iff' measurableSet_Icc]
-    filter_upwards [(hφ_ac i.1).ae_differentiableAt] with t ht htab
+    filter_upwards [(hφ_ac i.val).ae_differentiableAt] with t ht htab
     exact ht (by rwa [uIcc_of_le hab])
-  let e : W₀ → H := fun i ↦ b_hilb i.1
+  let e : W₀ → H := fun i ↦ b_hilb i.val
   have he_ortho : Orthonormal ℝ e := b_hilb.orthonormal.comp Subtype.val Subtype.val_injective
-  have hsum_sq_le : ∀ t ∈ Ioo a b, (∀ i : W₀, DifferentiableAt ℝ (φ i.1) t) →
-      ∀ F : Finset W₀, ∑ i ∈ F, (deriv (φ i.1) t) ^ 2 ≤ (K : ℝ) ^ 2 := by
+  have hsum_sq_le : ∀ t ∈ Ioo a b, (∀ i : W₀, DifferentiableAt ℝ (φ i.val) t) →
+      ∀ F : Finset W₀, ∑ i ∈ F, (deriv (φ i.val) t) ^ 2 ≤ (K : ℝ) ^ 2 := by
     intro t ht hdiff F
-    have hlim : Tendsto (fun s : ℝ ↦ ∑ i ∈ F, ((φ i.1 s - φ i.1 t) / (s - t)) ^ 2)
-        (𝓝[≠] t) (𝓝 (∑ i ∈ F, (deriv (φ i.1) t) ^ 2)) := by
+    have hlim : Tendsto (fun s : ℝ ↦ ∑ i ∈ F, ((φ i.val s - φ i.val t) / (s - t)) ^ 2)
+        (𝓝[≠] t) (𝓝 (∑ i ∈ F, (deriv (φ i.val) t) ^ 2)) := by
       induction F using Finset.induction_on with
       | empty => simp
       | insert a F ha ih =>
         simp only [Finset.sum_insert ha]
-        have hslope : Tendsto (fun s : ℝ ↦ (φ a.1 s - φ a.1 t) / (s - t))
-            (𝓝[≠] t) (𝓝 (deriv (φ a.1) t)) :=
+        have hslope : Tendsto (fun s : ℝ ↦ (φ a.val s - φ a.val t) / (s - t))
+            (𝓝[≠] t) (𝓝 (deriv (φ a.val) t)) :=
           (hasDerivAt_iff_tendsto_slope.mp (hdiff a).hasDerivAt).congr
-            fun s ↦ slope_def_field (φ a.1) t s
+            fun s ↦ slope_def_field (φ a.val) t s
         exact (hslope.pow 2).add ih
     refine le_of_tendsto hlim ?_
     filter_upwards [nhdsWithin_le_nhds (Ioo_mem_nhds ht.1 ht.2), self_mem_nhdsWithin]
@@ -312,7 +322,7 @@ theorem exists_intervalIntegrable_ae_hasDerivAt_of_lipschitzOnWith
         t (Ioo_subset_Icc_self ht)
       rw [dist_eq_norm, Real.dist_eq] at hdist
       exact pow_le_pow_left₀ (norm_nonneg _) hdist 2
-    have hsum_eq : ∑ i ∈ F, ((φ i.1 s - φ i.1 t) / (s - t)) ^ 2 =
+    have hsum_eq : ∑ i ∈ F, ((φ i.val s - φ i.val t) / (s - t)) ^ 2 =
         (∑ i ∈ F, ‖⟪e i, γ s - γ t⟫_ℝ‖ ^ 2) / (s - t) ^ 2 := by
       rw [Finset.sum_div]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -323,62 +333,62 @@ theorem exists_intervalIntegrable_ae_hasDerivAt_of_lipschitzOnWith
       _ ≤ ‖γ s - γ t‖ ^ 2 := hbes
       _ ≤ ((K : ℝ) * |s - t|) ^ 2 := hlip_st
       _ = (K : ℝ) ^ 2 * (s - t) ^ 2 := by rw [mul_pow, sq_abs]
-  have hsab : ∀ t ∈ Ioo a b, (∀ i : W₀, DifferentiableAt ℝ (φ i.1) t) →
-      Summable (fun i : W₀ ↦ deriv (φ i.1) t • e i) := by
+  have hsab : ∀ t ∈ Ioo a b, (∀ i : W₀, DifferentiableAt ℝ (φ i.val) t) →
+      Summable (fun i : W₀ ↦ deriv (φ i.val) t • e i) := by
     intro t ht hdiff
-    have hrew : (fun i : W₀ ↦ deriv (φ i.1) t • e i) =
-        fun i ↦ LinearIsometry.toSpanSingleton ℝ H (he_ortho.1 i) (deriv (φ i.1) t) := rfl
+    have hrew : (fun i : W₀ ↦ deriv (φ i.val) t • e i) =
+        fun i ↦ LinearIsometry.toSpanSingleton ℝ H (he_ortho.1 i) (deriv (φ i.val) t) := rfl
     rw [hrew, he_ortho.orthogonalFamily.summable_iff_norm_sq_summable]
     refine summable_of_sum_le (c := (K : ℝ) ^ 2) (fun _ ↦ sq_nonneg _) fun F ↦ ?_
     simpa only [Real.norm_eq_abs, sq_abs] using hsum_sq_le t ht hdiff F
-  let v : ℝ → H := fun t ↦ ∑' i : W₀, deriv (φ i.1) t • e i
+  let v : ℝ → H := fun t ↦ ∑' i : W₀, deriv (φ i.val) t • e i
   have hv_ae_prop : ∀ᵐ t ∂volume.restrict (Icc a b),
       ‖v t‖ ≤ (K : ℝ) ∧
         (∀ j : w, (hj : j ∈ W₀) → ⟪b_hilb j, v t⟫_ℝ = deriv (φ j) t) ∧
         (∀ j : w, j ∉ W₀ → ⟪b_hilb j, v t⟫_ℝ = 0) := by
     rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
     have hae_Ioo : ∀ᵐ t ∂volume.restrict (Ioo a b),
-        ∀ i : W₀, DifferentiableAt ℝ (φ i.1) t :=
+        ∀ i : W₀, DifferentiableAt ℝ (φ i.val) t :=
       ae_restrict_of_ae_restrict_of_subset Ioo_subset_Icc_self hae_diff
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hae_Ioo] with t ht hdiff
-    have hsum_v : HasSum (fun i : W₀ ↦ deriv (φ i.1) t • e i) (v t) :=
+    have hsum_v : HasSum (fun i : W₀ ↦ deriv (φ i.val) t • e i) (v t) :=
       (hsab t ht hdiff).hasSum
     have hnorm_le : ‖v t‖ ≤ (K : ℝ) := by
-      have hlim : Tendsto (fun F : Finset W₀ ↦ ‖∑ i ∈ F, deriv (φ i.1) t • e i‖)
+      have hlim : Tendsto (fun F : Finset W₀ ↦ ‖∑ i ∈ F, deriv (φ i.val) t • e i‖)
           atTop (𝓝 ‖v t‖) := (continuous_norm.tendsto _).comp hsum_v
       refine le_of_tendsto hlim (Eventually.of_forall fun F ↦ ?_)
-      have hsq : ‖∑ i ∈ F, deriv (φ i.1) t • e i‖ ^ 2 ≤ (K : ℝ) ^ 2 := by
-        have hor := he_ortho.orthogonalFamily.norm_sum (fun i ↦ deriv (φ i.1) t) F
+      have hsq : ‖∑ i ∈ F, deriv (φ i.val) t • e i‖ ^ 2 ≤ (K : ℝ) ^ 2 := by
+        have hor := he_ortho.orthogonalFamily.norm_sum (fun i ↦ deriv (φ i.val) t) F
         simp only [LinearIsometry.toSpanSingleton_apply] at hor
         have hsum_sq :
-            ∑ i ∈ F, ‖deriv (φ i.1) t‖ ^ 2 = ∑ i ∈ F, (deriv (φ i.1) t) ^ 2 := by
+            ∑ i ∈ F, ‖deriv (φ i.val) t‖ ^ 2 = ∑ i ∈ F, (deriv (φ i.val) t) ^ 2 := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Real.norm_eq_abs, sq_abs]
         exact (hor.trans hsum_sq).trans_le (hsum_sq_le t ht hdiff F)
-      exact le_of_sq_le_sq hsq K.2
+      exact le_of_sq_le_sq hsq K.val_nonneg
     refine ⟨hnorm_le, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-    · have hinner_sum : HasSum (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.1) t • e i⟫_ℝ)
+    · have hinner_sum : HasSum (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.val) t • e i⟫_ℝ)
           ⟪b_hilb j, v t⟫_ℝ := (innerSL ℝ (b_hilb j)).hasSum hsum_v
-      have hsingle : HasSum (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.1) t • e i⟫_ℝ)
+      have hsingle : HasSum (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.val) t • e i⟫_ℝ)
           (deriv (φ j) t) := by
-        have hfn : (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.1) t • e i⟫_ℝ) =
+        have hfn : (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.val) t • e i⟫_ℝ) =
             fun i ↦ if i = ⟨j, hj⟩ then deriv (φ j) t else 0 := by
           ext i
-          rw [inner_smul_right, orthonormal_iff_ite.mp b_hilb.orthonormal j i.1]
+          rw [inner_smul_right, orthonormal_iff_ite.mp b_hilb.orthonormal j i.val]
           by_cases hij : i = ⟨j, hj⟩
           · subst hij; simp
-          · have hne : j ≠ i.1 := fun heq ↦ hij (Subtype.ext heq.symm)
+          · have hne : j ≠ i.val := fun heq ↦ hij (Subtype.ext heq.symm)
             rw [ite_eq_right (fun h ↦ absurd h hij), ite_eq_right (fun h ↦ absurd h hne),
               mul_zero]
         rw [hfn]
         exact hasSum_ite_eq (⟨j, hj⟩ : W₀) (deriv (φ j) t)
       exact hinner_sum.unique hsingle
-    · have hinner_sum : HasSum (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.1) t • e i⟫_ℝ)
+    · have hinner_sum : HasSum (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.val) t • e i⟫_ℝ)
           ⟪b_hilb j, v t⟫_ℝ := (innerSL ℝ (b_hilb j)).hasSum hsum_v
-      have hzero_term : (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.1) t • e i⟫_ℝ) = fun _ ↦ 0 := by
+      have hzero_term : (fun i : W₀ ↦ ⟪b_hilb j, deriv (φ i.val) t • e i⟫_ℝ) = fun _ ↦ 0 := by
         ext i
-        have hne : j ≠ i.1 := fun heq ↦ hj (heq ▸ i.2)
-        rw [inner_smul_right, orthonormal_iff_ite.mp b_hilb.orthonormal j i.1,
+        have hne : j ≠ i.val := fun heq ↦ hj (heq ▸ i.property)
+        rw [inner_smul_right, orthonormal_iff_ite.mp b_hilb.orthonormal j i.val,
           ite_eq_right (fun h ↦ absurd h hne), mul_zero]
       rw [hzero_term] at hinner_sum
       exact hinner_sum.unique hasSum_zero
@@ -392,14 +402,14 @@ theorem exists_intervalIntegrable_ae_hasDerivAt_of_lipschitzOnWith
       refine ⟨F.sup (fun i ↦ ι i + 1), fun n hn i hi ↦ ?_⟩
       rw [Set.Finite.mem_toFinset, mem_preimage, Finset.mem_coe, Finset.mem_range]
       exact (Nat.lt_succ_self _).trans_le ((Finset.le_sup hi).trans hn)
-    let vN : ℕ → ℝ → H := fun N t ↦ ∑ i ∈ s N, deriv (φ i.1) t • e i
+    let vN : ℕ → ℝ → H := fun N t ↦ ∑ i ∈ s N, deriv (φ i.val) t • e i
     have hvN_sm : ∀ N, StronglyMeasurable (vN N) := fun N ↦
       Finset.stronglyMeasurable_fun_sum (s N) fun i _ ↦
-        (stronglyMeasurable_deriv (φ i.1)).smul_const (e i)
+        (stronglyMeasurable_deriv (φ i.val)).smul_const (e i)
     refine aestronglyMeasurable_of_tendsto_ae atTop (fun N ↦ (hvN_sm N).aestronglyMeasurable) ?_
     rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
     have hae_Ioo : ∀ᵐ t ∂volume.restrict (Ioo a b),
-        ∀ i : W₀, DifferentiableAt ℝ (φ i.1) t :=
+        ∀ i : W₀, DifferentiableAt ℝ (φ i.val) t :=
       ae_restrict_of_ae_restrict_of_subset Ioo_subset_Icc_self hae_diff
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hae_Ioo] with t ht hdiff
     exact (hsab t ht hdiff).hasSum.comp hs_tend
@@ -414,7 +424,7 @@ theorem exists_intervalIntegrable_ae_hasDerivAt_of_lipschitzOnWith
     funext j
     have hv_at : IntervalIntegrable v volume a t :=
       hv_int.mono_set (uIcc_subset_uIcc left_mem_uIcc (by rwa [uIcc_of_le hab]))
-    rw [map_add, lp.coeFn_add, Pi.add_apply, b_hilb.repr_apply_apply, b_hilb.repr_apply_apply,
+    rw [map_add, FunLike.coe_add, Pi.add_apply, b_hilb.repr_apply_apply, b_hilb.repr_apply_apply,
       b_hilb.repr_apply_apply]
     rw [← innerSL_apply_apply (𝕜 := ℝ) (b_hilb j) (∫ s in a..t, v s),
       ← (innerSL ℝ (b_hilb j)).intervalIntegral_comp_comm hv_at]

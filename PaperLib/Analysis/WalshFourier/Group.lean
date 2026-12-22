@@ -34,6 +34,12 @@ I_M$.
 * `MeasureTheory.WalshFourier.compl_originCylinder_eq_biUnion_diff`,
   `MeasureTheory.WalshFourier.compl_originCylinder_eq_biUnion_cylinder`: the disjoint cylinder
   decompositions of $\overline{I_M}$.
+
+## References
+
+* Nika Areshidze, Davit Baramidze, Lars-Erik Persson, George Tephnadze, *Weighted maximal
+  operators of Fej\'er means of Walsh-Fourier series in the martingale Hardy space $H_{1/2}$*,
+  arXiv:2302.12302 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,11 +185,11 @@ theorem measurePreserving_add_left (x : DyadicGroup) :
     ext y
     simp
   have hpi : MeasurableSet (Set.pi (s : Set ℕ) t) :=
-    MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i
+    MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi
   rw [Measure.map_apply (measurable_add_left_dyadic x) hpi, hpre,
     Measure.infinitePi_pi _ (fun i _ ↦ DiscreteMeasurableSpace.forall_measurableSet _)]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [← Measure.map_apply (measurable_of_countable _) (ht i), bitHaar_map_add_left]
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rw [← Measure.map_apply (measurable_of_countable _) (ht i hi), bitHaar_map_add_left]
 
 /-- Right translation by any `x : DyadicGroup` preserves `haarMeasure`. -/
 theorem measurePreserving_add_right (x : DyadicGroup) :

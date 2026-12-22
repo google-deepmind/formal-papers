@@ -40,6 +40,11 @@ exact sphere entropy sequence and strict monotonicity, and the class of generic 
 - `MeasureTheory.standardShrinkerCylinder`, `MeasureTheory.IsGenericShrinkerSet`,
   `MeasureTheory.IsGenericShrinkerSet.image_linearIsometryEquiv`,
   `MeasureTheory.IsGenericShrinkerSet.isClosed`, `MeasureTheory.zero_notMem_of_isGenericShrinkerSet`
+
+## References
+
+* Otis Chodosh, Christos Mantoulidis, Felix Schulze, *Mean curvature flow with generic
+  low-entropy initial data II*, arXiv:2309.03856 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

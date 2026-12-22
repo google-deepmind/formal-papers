@@ -4,7 +4,18 @@ public import PaperLib.Statistics.InferentialModel.Calibration
 public import PaperLib.Statistics.InferentialModel.Efficiency
 public import TauCeti.Probability.Distributions.Uniform.Basic
 
-import TauCeti.Probability.StochasticOrder
+import TauCeti.Probability.StochasticOrder.Basic
+import TauCeti.Probability.StochasticOrder.Conditional
+import TauCeti.Probability.StochasticOrder.Coupling
+import TauCeti.Probability.StochasticOrder.Density
+import TauCeti.Probability.StochasticOrder.Dispersive
+import TauCeti.Probability.StochasticOrder.HazardRate
+import TauCeti.Probability.StochasticOrder.Integral
+import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Probability.StochasticOrder.Mixture
+import TauCeti.Probability.StochasticOrder.Sequential
+import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.Probability.StochasticOrder.WeakLimit
 
 /-!
 # False Confidence, Strict Stochastic Dominance, and Consonant Contour Immunity
@@ -74,11 +85,11 @@ possibility (consonant contour) inferential models following Balch, Martin, and 
 
 ## Source correspondence
 
-- `\label{def:im_false_confidence_and_validity}` — `ProbabilityTheory.HasFalseConfidenceAt`,
+- — `ProbabilityTheory.HasFalseConfidenceAt`,
   `ProbabilityTheory.hasFalseConfidenceAt_iff`, `ProbabilityTheory.HasFalseConfidence`,
   `ProbabilityTheory.hasFalseConfidence_iff`, `ProbabilityTheory.IsCalibratedLowerProbIM`,
   `ProbabilityTheory.isCalibratedLowerProbIM_iff`
-- `\label{prop:im_validity_implies_no_false_confidence}` —
+- —
   `ProbabilityTheory.HasFalseConfidenceAt.mono_lowerProb`,
   `ProbabilityTheory.HasFalseConfidence.mono_lowerProb`,
   `ProbabilityTheory.IsCalibratedLowerProbIM.anti_lowerProb`,
@@ -88,7 +99,7 @@ possibility (consonant contour) inferential models following Balch, Martin, and 
   `ProbabilityTheory.IsCalibratedLowerProbIM.not_hasFalseConfidence`,
   `ProbabilityTheory.IsCalibratedIM.not_hasFalseConfidenceAt_belief`,
   `ProbabilityTheory.IsCalibratedIM.not_hasFalseConfidence_belief`
-- `\label{thm:im_strict_stochastic_dominance_false_confidence}` —
+- —
   `ProbabilityTheory.StrictStochasticallyLt`, `ProbabilityTheory.StrictStochasticallyLt.irrefl`,
   `ProbabilityTheory.StrictStochasticallyLt.trans_stochasticallyLe`,
   `ProbabilityTheory.StochasticallyLe.trans_strictStochasticallyLt`,
@@ -96,7 +107,7 @@ possibility (consonant contour) inferential models following Balch, Martin, and 
   `ProbabilityTheory.strictStochasticallyLt_iff_stochasticallyLe_and_ne`,
   `ProbabilityTheory.alpha_lt_measureReal_ge_of_cdf_lt`,
   `ProbabilityTheory.hasFalseConfidenceAt_of_strictStochasticallyLt_uniform`
-- `\label{thm:im_precise_false_confidence_theorem}` —
+- —
   `ProbabilityTheory.measureReal_compl_singleton_ge_eq_one_of_ae_singleton_eq_zero`,
   `ProbabilityTheory.hasFalseConfidenceAt_compl_singleton_of_ae_singleton_eq_zero`,
   `ProbabilityTheory.measureReal_compl_singleton_ge_eq_one_of_nullSingletonClass`,
@@ -108,15 +119,20 @@ possibility (consonant contour) inferential models following Balch, Martin, and 
   `ProbabilityTheory.Kernel.measurableSet_compl_closedBall_ge`,
   `ProbabilityTheory.Kernel.exists_pos_measureReal_compl_closedBall_gt`,
   `ProbabilityTheory.Kernel.exists_pos_hasFalseConfidenceAt_compl_closedBall`
-- `\label{def:im_contour_plausibility_and_belief}` — `ProbabilityTheory.contourPlausibility`,
+- — `ProbabilityTheory.contourPlausibility`,
   `ProbabilityTheory.contourBelief`
-- `\label{thm:im_contour_consonant_validity}` — `ProbabilityTheory.contourPlausibility_empty`,
+- — `ProbabilityTheory.contourPlausibility_empty`,
   `ProbabilityTheory.contourPlausibility_singleton`, `ProbabilityTheory.le_contourPlausibility`,
   `ProbabilityTheory.contourPlausibility_mono`, `ProbabilityTheory.contourPlausibility_union`,
   `ProbabilityTheory.contourBelief_univ`, `ProbabilityTheory.contourBelief_mono`,
   `ProbabilityTheory.contourBelief_inter`,
   `ProbabilityTheory.isCalibratedLowerProbIM_contourBelief`,
   `ProbabilityTheory.not_hasFalseConfidence_contourBelief`
+
+## References
+
+* Ryan Martin, *Which statistical hypotheses are afflicted with false confidence?*,
+  arXiv:2404.16228 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -24,6 +24,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 Foundational manifold theory of Berwald connections, global and local pseudo-Riemannian
 metrizability, affine Ricci flatness, and the symmetrized Finsler-Ricci identity under standard
 Lean axioms.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,21 +237,21 @@ private lemma exists_local_ambient_extension_section (U : Opens M)
   let f₀ : U → E := fun y ↦ (eU ⟨y, Y y⟩).2
   let f : M → E := fun z ↦ if hz : z ∈ U then f₀ ⟨z, hz⟩ else 0
   have hf : MDiffAt f (x : M) := mdifferentiableAt_comp_subtype_val_iff.1 <| by
-    rw [show f ∘ (Subtype.val : U → M) = f₀ from funext fun y ↦ dite_eq_left y.2]
-    simpa only [mdifferentiableAt_section] using hY
+    rw [show f ∘ (Subtype.val : U → M) = f₀ from funext fun y ↦ dite_eq_left y.property]
+    simpa only [mdifferentiableAt_section_iff] using hY
   have hZ : MDiffAt (T% (fun z ↦ eM.symm z (f z))) (x : M) := by
-    rw [mdifferentiableAt_section]
+    rw [mdifferentiableAt_section_iff]
     refine hf.congr_of_eventuallyEq ?_
     filter_upwards [eM.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ (x : M))] with z hz
     exact congrArg Prod.snd (eM.apply_mk_symm hz (f z))
   refine ⟨fun z ↦ eM.symm z (f z), hZ, ?_⟩
   filter_upwards [eU.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ x),
-    continuousAt_subtype_val.eventually (eM.open_baseSet.mem_nhds
+    continuousAt_subtypeVal.eventually (eM.open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt E _ (x : M))),
     eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x] with y hyU hyM hs
   have hYeq : eU.symmL ℝ y (f₀ y) = Y y := by
     simpa only [f₀, eU.symmL_apply hyU] using eU.symm_apply_apply_mk hyU (Y y)
-  dsimp only [f]; rw [← hYeq, hs (f₀ y), dite_eq_left y.2, eM.symmL_apply hyM]
+  dsimp only [f]; rw [← hYeq, hs (f₀ y), dite_eq_left y.property, eM.symmL_apply hyM]
 
 private lemma isLeviCivitaConnection_restrictCovariantDerivative
     {g : ContMDiffNondegenerateMetric (I := I) (M := M)}

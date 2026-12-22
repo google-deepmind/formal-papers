@@ -59,6 +59,11 @@ open conjecture `Matroid.DowlingKinserConjecture` with its universe-lifting coro
   `Matroid.dowlingGeometryIsoOfMulEquiv`.
 - **Open conjecture**: `Matroid.DowlingKinserConjecture`,
   `Matroid.dowlingKinserConjecture_def`, `Matroid.DowlingKinserConjecture.for_group`.
+
+## References
+
+* Amanda Cameron, *Kinser inequalities and related matroids*, arXiv:1401.0500 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -260,7 +265,7 @@ theorem dowlingGeometry_isRepresentableOver_of_subsingleton (r : ℕ) {G : Type 
           | nil => simp
           | cons p' a ih =>
             rw [SerreGraph.pathGain_cons, ih (fun d hd ↦ hp d (by simp [hd])), one_mul]
-            have haS : a.1 ∈ Γ₁.edgePreimageDarts S := hp a.1 (by simp)
+            have haS : a.val ∈ Γ₁.edgePreimageDarts S := hp a.val (by simp)
             rcases a with ⟨⟨e, b⟩, _, _⟩
             cases e with
             | loop u =>
@@ -340,7 +345,7 @@ theorem dowlingGeometry_isRepresentableOver_of_hom (r : ℕ) {G : Type u} [Group
           | nil => simp
           | cons p' a ih =>
             obtain ⟨ih1, ih2⟩ := ih fun d hd ↦ hp d (by simp [hd])
-            obtain ⟨u, v, huv, g, b, ha⟩ := hlink a.1 (hp a.1 (by simp))
+            obtain ⟨u, v, huv, g, b, ha⟩ := hlink a.val (hp a.val (by simp))
             rw [SerreGraph.pathGain_cons, SerreGraph.pathGain_cons, ih1, ha]
             cases b <;> simp [ψF, gF, ih2]
         constructor <;> intro hb u c hc <;> obtain ⟨hc1, hc2⟩ := hpath u u c hc
@@ -379,7 +384,7 @@ private lemma linearIndependent_three_of_indep {α V F : Type*} [DivisionRing F]
   rw [linearIndependent_iff'] at hli3
   let g : Fin 3 → F | 0 => c₀ | 1 => c₁ | 2 => c₂
   have hsum3 : ∑ i ∈ (Finset.univ : Finset (Fin 3)), g i • ((fun y : ↥({x₀, x₁, x₂} : Set α) ↦
-      v y.1) ∘ f) i = 0 := by
+      v y.val) ∘ f) i = 0 := by
     simp only [Fin.sum_univ_three, g, f, Function.comp_apply]
     exact hsum
   have hg := hli3 Finset.univ g hsum3
@@ -701,7 +706,7 @@ theorem dowlingGeometry_rank_two_counterexample :
         exact rankTwoZModFiveVec_det_ne_zero _ _ hne' hdet
     · intro hli
       let _ : Fintype I := Set.Finite.fintype (Set.toFinite I)
-      have hli' : LinearIndependent (ZMod 5) (fun x : I ↦ v x.1) := hli
+      have hli' : LinearIndependent (ZMod 5) (fun x : I ↦ v x.val) := hli
       have hcard : Fintype.card I ≤ 2 := by
         simpa [Module.finrank_fin_fun] using hli'.fintype_card_le_finrank
       rw [← (Set.toFinite I).cast_ncard_eq, ncard_eq_toFinset_card' I, toFinset_card]

@@ -31,9 +31,14 @@ Hopkins--Sellers--Yee combinatorial equivalence `crank(λ) ≤ -j ↔ ω(λ) ≥
   `Nat.Partition.crankCount`:
   graded integer-partition crank statistics, Andrews--Garvan signed crank counts $C(m, n)$, bridge
   lemmas to `YoungDiagram.ofPartition`, and concrete witnesses.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset
 
@@ -42,7 +47,7 @@ namespace YoungDiagram
 /-! ### Dyson's Crank Statistics on Young Diagrams -/
 
 /-- Number of parts equal to `1` in the Young diagram `μ`, denoted `ω(μ)`. -/
-def onesCount (μ : YoungDiagram) : ℕ := μ.rowMult 1
+@[expose] def onesCount (μ : YoungDiagram) : ℕ := μ.rowMult 1
 
 /-- Definitional unfolding of `YoungDiagram.onesCount`. -/
 theorem onesCount_def (μ : YoungDiagram) : μ.onesCount = μ.rowMult 1 := rfl
@@ -61,23 +66,12 @@ theorem onesCount_le_colLen_zero (μ : YoungDiagram) : μ.onesCount ≤ μ.colLe
   rw [onesCount_def, rowMult_def]
   exact (Finset.card_filter_le _ _).trans (by simp)
 
-private theorem colLen_zero_le_card (μ : YoungDiagram) : μ.colLen 0 ≤ μ.card := by
-  rw [card_eq_sum_range_rowLen μ le_rfl]
-  calc μ.colLen 0 = ∑ _i ∈ Finset.range (μ.colLen 0), 1 := by simp
-    _ ≤ ∑ i ∈ Finset.range (μ.colLen 0), μ.rowLen i :=
-      Finset.sum_le_sum fun i hi ↦
-        mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr (Finset.mem_range.mp hi))
-
-private theorem rowLen_le_card (μ : YoungDiagram) (i : ℕ) : μ.rowLen i ≤ μ.card := by
-  rw [μ.rowLen_eq_card]
-  exact Finset.card_le_card (Finset.filter_subset _ _)
-
 /-- `μ.onesCount` is bounded above by the size `μ.card`. -/
 theorem onesCount_le_card (μ : YoungDiagram) : μ.onesCount ≤ μ.card :=
-  μ.onesCount_le_colLen_zero.trans (colLen_zero_le_card μ)
+  μ.onesCount_le_colLen_zero.trans (μ.colLen_le_card 0)
 
 /-- Number of parts of `μ` strictly exceeding `μ.onesCount`, denoted `η(μ)`. -/
-def gtOnesCount (μ : YoungDiagram) : ℕ :=
+@[expose] def gtOnesCount (μ : YoungDiagram) : ℕ :=
   #{i ∈ Finset.range (μ.colLen 0) | μ.onesCount < μ.rowLen i}
 
 /-- Definitional unfolding of `YoungDiagram.gtOnesCount`. -/
@@ -132,7 +126,7 @@ theorem gtOnesCount_add_onesCount_le_colLen_zero (μ : YoungDiagram) :
 
 /-- Dyson's crank of a Young diagram `μ`: `μ.rowLen 0` when `μ.onesCount = 0`, and
 `μ.gtOnesCount - μ.onesCount` when `0 < μ.onesCount` (with `(⊥ : YoungDiagram).crank = 0`). -/
-def crank (μ : YoungDiagram) : ℤ :=
+@[expose] def crank (μ : YoungDiagram) : ℤ :=
   if μ.onesCount = 0 then (μ.rowLen 0 : ℤ) else (μ.gtOnesCount : ℤ) - (μ.onesCount : ℤ)
 
 /-- Definitional unfolding of `YoungDiagram.crank`. -/
@@ -169,7 +163,7 @@ theorem crank_le_card (μ : YoungDiagram) : μ.crank ≤ μ.card := by
     exact_mod_cast rowLen_le_card μ 0
   · rw [crank_of_onesCount_pos (Nat.pos_of_ne_zero h0)]
     have hadd := gtOnesCount_add_onesCount_le_colLen_zero μ
-    have hcol := colLen_zero_le_card μ
+    have hcol := μ.colLen_le_card 0
     omega
 
 /-! ### Unit-Step Differences of the Shifted Frobenius Critical Index and Hopkins--Sellers--Yee -/
@@ -289,7 +283,7 @@ namespace Nat.Partition
 /-! ### Dyson's Crank and Signed Crank Counts on `Nat.Partition` -/
 
 /-- Number of parts equal to `1` in a partition `p : n.Partition`, denoted `ω(p)`. -/
-def onesCount {n : ℕ} (p : n.Partition) : ℕ := p.parts.count 1
+@[expose] def onesCount {n : ℕ} (p : n.Partition) : ℕ := p.parts.count 1
 
 /-- Definitional unfolding of `Nat.Partition.onesCount`. -/
 theorem onesCount_def {n : ℕ} (p : n.Partition) : p.onesCount = p.parts.count 1 := rfl
@@ -297,6 +291,34 @@ theorem onesCount_def {n : ℕ} (p : n.Partition) : p.onesCount = p.parts.count 
 @[simp, grind =]
 theorem onesCount_zero (p : Partition 0) : p.onesCount = 0 := by
   simp [onesCount_def]
+
+@[simp, grind =]
+theorem onesCount_one (p : Partition 1) : p.onesCount = 1 := by
+  rw [onesCount_def, partition_one_parts p]
+  simp
+
+/-- Number of ones in `indiscrete n`: `1` when `n = 1`, and `0` otherwise. -/
+@[simp, grind =]
+theorem onesCount_indiscrete (n : ℕ) :
+    (indiscrete n).onesCount = if n = 1 then 1 else 0 := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  · rcases eq_or_ne n 1 with rfl | hn1
+    · simp
+    · simp [onesCount_def, indiscrete_parts hn0, hn1, hn1.symm]
+
+/-- The all-ones partition `ones n` has `n` ones. -/
+@[simp, grind =]
+theorem onesCount_ones (n : ℕ) : (TauCeti.Nat.Partition.ones n).onesCount = n := by
+  simp [onesCount_def, TauCeti.Nat.Partition.ones_parts]
+
+/-- `p.onesCount` is bounded above by the number of parts `p.parts.card`. -/
+theorem onesCount_le_card_parts {n : ℕ} (p : n.Partition) : p.onesCount ≤ p.parts.card :=
+  Multiset.count_le_card 1 p.parts
+
+/-- `p.onesCount` is bounded above by the weight `n`. -/
+theorem onesCount_le {n : ℕ} (p : n.Partition) : p.onesCount ≤ n :=
+  p.onesCount_le_card_parts.trans p.card_parts_le
 
 /-- `p.onesCount` agrees with `(YoungDiagram.ofPartition p).onesCount`. -/
 @[simp, grind =]
@@ -311,7 +333,7 @@ theorem onesCount_toPartition {n : ℕ} (μ : YoungDiagram) (h : μ.card = n) :
   rw [← onesCount_ofPartition, YoungDiagram.ofPartition_toPartition]
 
 /-- Number of parts of `p : n.Partition` strictly exceeding `p.onesCount`, denoted `η(p)`. -/
-def gtOnesCount {n : ℕ} (p : n.Partition) : ℕ :=
+@[expose] def gtOnesCount {n : ℕ} (p : n.Partition) : ℕ :=
   (p.parts.filter (p.onesCount < ·)).card
 
 /-- Definitional unfolding of `Nat.Partition.gtOnesCount`. -/
@@ -321,6 +343,32 @@ theorem gtOnesCount_def {n : ℕ} (p : n.Partition) :
 @[simp, grind =]
 theorem gtOnesCount_zero (p : Partition 0) : p.gtOnesCount = 0 := by
   simp [gtOnesCount_def]
+
+@[simp, grind =]
+theorem gtOnesCount_one (p : Partition 1) : p.gtOnesCount = 0 := by
+  rw [gtOnesCount_def, onesCount_one, partition_one_parts p]
+  simp
+
+/-- `gtOnesCount` of `indiscrete n`: `0` when `n ≤ 1`, and `1` when `n ≥ 2`. -/
+@[simp, grind =]
+theorem gtOnesCount_indiscrete (n : ℕ) :
+    (indiscrete n).gtOnesCount = if n ≤ 1 then 0 else 1 := by
+  rcases le_or_gt n 1 with hle | hgt
+  · have : n = 0 ∨ n = 1 := by omega
+    rcases this with rfl | rfl <;> simp
+  · have hn0 : n ≠ 0 := by omega
+    have h1 : (indiscrete n).onesCount = 0 := by simp [show n ≠ 1 by omega]
+    simp [gtOnesCount_def, h1, indiscrete_parts hn0, Multiset.filter_singleton,
+      show ¬ n ≤ 1 by omega, show 0 < n by omega]
+
+/-- The all-ones partition `ones n` has no parts strictly exceeding `n`. -/
+@[simp, grind =]
+theorem gtOnesCount_ones (n : ℕ) : (TauCeti.Nat.Partition.ones n).gtOnesCount = 0 := by
+  rw [gtOnesCount_def, onesCount_ones, TauCeti.Nat.Partition.ones_parts,
+    Multiset.filter_eq_nil.mpr (fun a ha ↦ by
+      have ⟨hn, ha1⟩ := Multiset.mem_replicate.mp ha
+      omega),
+    Multiset.card_zero]
 
 /-- `p.gtOnesCount` agrees with `(YoungDiagram.ofPartition p).gtOnesCount`. -/
 @[simp, grind =]
@@ -337,13 +385,23 @@ theorem gtOnesCount_toPartition {n : ℕ} (μ : YoungDiagram) (h : μ.card = n) 
 
 /-- Dyson's crank of a partition `p : n.Partition`: `p.largestPart` when `p.onesCount = 0`, and
 `p.gtOnesCount - p.onesCount` when `0 < p.onesCount`. -/
-def crank {n : ℕ} (p : n.Partition) : ℤ :=
+@[expose] def crank {n : ℕ} (p : n.Partition) : ℤ :=
   if p.onesCount = 0 then (p.largestPart : ℤ) else (p.gtOnesCount : ℤ) - (p.onesCount : ℤ)
 
 /-- Definitional unfolding of `Nat.Partition.crank`. -/
 theorem crank_def {n : ℕ} (p : n.Partition) :
     p.crank = if p.onesCount = 0 then (p.largestPart : ℤ)
       else (p.gtOnesCount : ℤ) - (p.onesCount : ℤ) := rfl
+
+/-- Evaluation of `p.crank` when `p.onesCount = 0`. -/
+theorem crank_of_onesCount_eq_zero {n : ℕ} {p : n.Partition} (h : p.onesCount = 0) :
+    p.crank = (p.largestPart : ℤ) := by
+  simp [crank_def, h]
+
+/-- Evaluation of `p.crank` when `0 < p.onesCount`. -/
+theorem crank_of_onesCount_pos {n : ℕ} {p : n.Partition} (h : 0 < p.onesCount) :
+    p.crank = (p.gtOnesCount : ℤ) - (p.onesCount : ℤ) := by
+  simp [crank_def, h.ne']
 
 /-- `p.crank` agrees with `(YoungDiagram.ofPartition p).crank`. -/
 @[simp, grind =]
@@ -362,6 +420,10 @@ theorem crank_toPartition {n : ℕ} (μ : YoungDiagram) (h : μ.card = n) :
 theorem crank_zero (p : Partition 0) : p.crank = 0 := by
   rw [crank_def, onesCount_zero, ite_eq_left rfl, largestPart_zero]
   rfl
+
+@[simp, grind =]
+theorem crank_one (p : Partition 1) : p.crank = -1 := by
+  simp [crank_def]
 
 /-- Crank of the indiscrete partition `(n)`: `0` at `n = 0`, `-1` at `n = 1`, and `n` for
 `n ≥ 2`. -/
@@ -409,6 +471,12 @@ theorem crank_le {n : ℕ} (p : n.Partition) : p.crank ≤ n := by
   simpa only [crank_ofPartition, YoungDiagram.card_ofPartition] using
     (YoungDiagram.ofPartition p).crank_le_card
 
+/-- Absolute value bound `p.crank.natAbs ≤ n` for every `p : n.Partition`. -/
+theorem natAbs_crank_le {n : ℕ} (p : n.Partition) : p.crank.natAbs ≤ n := by
+  have hlo := p.neg_le_crank
+  have hhi := p.crank_le
+  omega
+
 /-- **Hopkins--Sellers--Yee crank--Durfee lemma** on `Nat.Partition n`. -/
 theorem crank_le_neg_iff_frobeniusCritIdx {n : ℕ} (p : n.Partition) (j : ℕ) :
     p.crank ≤ -(j : ℤ) ↔ (YoungDiagram.ofPartition p).frobeniusCritIdx j + j ≤ p.onesCount := by
@@ -427,7 +495,7 @@ theorem crank_eq_neg_iff_frobeniusCritIdx {n : ℕ} (p : n.Partition) (j : ℕ) 
 
 /-- Andrews--Garvan signed crank count `C(m, n)`: equals the number of partitions of `n` with
 crank `m` except for the `(m, n) = (1, 1)` and `(0, 1)` conventions `C(1, 1) = -C(0, 1) = 1`. -/
-def crankCount (m : ℤ) (n : ℕ) : ℤ :=
+@[expose] def crankCount (m : ℤ) (n : ℕ) : ℤ :=
   if n = 1 then
     if m = 1 then 1 else if m = 0 then -1 else if m = -1 then 1 else 0
   else (#{p : n.Partition | p.crank = m} : ℤ)
@@ -447,6 +515,12 @@ theorem crankCount_zero_one : crankCount 0 1 = -1 := by simp [crankCount_def]
 
 @[simp, grind =]
 theorem crankCount_neg_one_one : crankCount (-1) 1 = 1 := by simp [crankCount_def]
+
+/-- Evaluation of `crankCount m 1`. -/
+theorem crankCount_one (m : ℤ) :
+    crankCount m 1 =
+      if m = 1 then 1 else if m = 0 then -1 else if m = -1 then 1 else 0 := by
+  rw [crankCount_def, ite_eq_left rfl]
 
 /-- Evaluation of `crankCount m 0`. -/
 @[simp]
@@ -468,10 +542,15 @@ theorem crankCount_zero (m : ℤ) : crankCount m 0 = if m = 0 then 1 else 0 := b
       exact hm hp.2.symm
     rw [hcard]; rfl
 
+/-- For `n ≠ 1`, `crankCount m n` is the number of partitions of `n` with crank `m`. -/
+theorem crankCount_of_ne_one {n : ℕ} (hn : n ≠ 1) (m : ℤ) :
+    crankCount m n = (#{p : n.Partition | p.crank = m} : ℤ) := by
+  rw [crankCount_def, ite_eq_right hn]
+
 /-- For `2 ≤ n`, `crankCount m n` is the number of partitions of `n` with crank `m`. -/
 theorem crankCount_of_two_le {n : ℕ} (hn : 2 ≤ n) (m : ℤ) :
-    crankCount m n = (#{p : n.Partition | p.crank = m} : ℤ) := by
-  rw [crankCount_def, ite_eq_right (by omega)]
+    crankCount m n = (#{p : n.Partition | p.crank = m} : ℤ) :=
+  crankCount_of_ne_one (by omega) m
 
 /-- `crankCount m n = 0` whenever `n < |m|`. -/
 theorem crankCount_eq_zero_of_lt {m : ℤ} {n : ℕ} (hm : (n : ℤ) < |m|) :
@@ -513,7 +592,7 @@ theorem sum_Icc_crankCount (n : ℕ) :
 
 /-- Concrete witnesses for `onesCount`, `gtOnesCount`, `crank`, `crankCount`, the `n = 1`
 signed-count exception, and the Hopkins--Sellers--Yee characterization. -/
-theorem crank_witnesses :
+private theorem crank_witnesses :
     let p1 : Partition 1 := indiscrete 1
     let p2 : Partition 2 := indiscrete 2
     let p21 : Partition 3 := ofSums 3 {2, 1} rfl

@@ -576,7 +576,7 @@ theorem nonNormalConjClassCount_eq_one {p q n : ℕ} (hp : p.Prime) (hq : q.Prim
     have hcard : Nat.card K = Nat.card (K.map (SemidirectProduct.rightHom
         (φ := action p (q ^ n) u hu))) := by
       refine Nat.card_congr (Equiv.ofBijective
-        (fun x : K ↦ (⟨x.1.right, ⟨x.1, x.2, rfl⟩⟩ :
+        (fun x : K ↦ (⟨x.val.right, ⟨x.val, x.property, rfl⟩⟩ :
           K.map (SemidirectProduct.rightHom (φ := action p (q ^ n) u hu))))
         ⟨fun x y h ↦ hinj (congrArg Subtype.val h), fun ⟨_, x, hx, hxy⟩ ↦
           ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩)
@@ -646,7 +646,7 @@ theorem nonNormalConjClassCount_eq_one {p q n : ℕ} (hp : p.Prime) (hq : q.Prim
           action_apply_toAdd, hu_kr, Units.val_one, one_mul, mul_zero, add_zero]
       exact Subgroup.normal_of_le_center hK_le_center
   have hfact : (Nat.card (SplitMetacyclicGroup p (q ^ n) u hu)).factorization q = n := by
-    rw [nat_card, Nat.factorization_mul hp.ne_zero hqn_pos.ne', Finsupp.add_apply,
+    rw [nat_card, Nat.factorization_mul hp.ne_zero hqn_pos.ne', add_apply,
       hp.factorization, Finsupp.single_eq_of_ne hpq_ne.symm, Nat.Prime.factorization_pow hq,
       Finsupp.single_eq_same, zero_add]
   let PS : Sylow q (SplitMetacyclicGroup p (q ^ n) u hu) :=
@@ -789,7 +789,7 @@ theorem nonNormalConjClassCount_eq_one {p k : ℕ} (hp : p.Prime) (h : p ≠ 2 �
       (φ := SplitMetacyclicGroup.action (p ^ (k + 2)) p (scaleUnit p k)
         (scaleUnit_pow p k)))) :=
     Nat.card_congr (Equiv.ofBijective
-      (fun x : K ↦ (⟨x.1.right, ⟨x.1, x.2, rfl⟩⟩ :
+      (fun x : K ↦ (⟨x.val.right, ⟨x.val, x.property, rfl⟩⟩ :
         K.map (SemidirectProduct.rightHom
           (φ := SplitMetacyclicGroup.action (p ^ (k + 2)) p (scaleUnit p k)
             (scaleUnit_pow p k)))))

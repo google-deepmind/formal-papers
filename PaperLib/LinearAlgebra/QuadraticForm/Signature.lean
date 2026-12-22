@@ -16,9 +16,8 @@ This module extends `Mathlib.LinearAlgebra.QuadraticForm.Signature`,
 with bilinear-form and block-matrix indices of inertia (`sigPos`, `sigNeg`, `Matrix.signature`)
 over commutative rings and linearly ordered fields:
 
-- **Basis invariance and totally isotropic bounds** (`LinearMap.BilinForm.sigPos_toMatrix`,
-  complementing `LinearMap.BilinForm.sigNeg_toMatrix` from `TauCeti`, together with
-  `LinearMap.BilinForm.sigPos_add_sigNeg_of_nondegenerate`,
+- **Totally isotropic bounds and inertia sum**
+  (`LinearMap.BilinForm.sigPos_add_sigNeg_of_nondegenerate`,
   `LinearMap.BilinForm.finrank_le_sigPos_of_isTotallyIsotropic`,
   `LinearMap.BilinForm.finrank_le_sigNeg_of_isTotallyIsotropic`, and
   `LinearMap.BilinForm.finrank_le_sigPos_and_sigNeg_of_isTotallyIsotropic`).
@@ -43,9 +42,6 @@ over commutative rings and linearly ordered fields:
 
 ## Main declarations
 
-* `LinearMap.BilinForm.sigPos_toMatrix`: the positive index of inertia of a bilinear form agrees
-  with that of its Gram matrix in any finite basis (companion to `TauCeti`'s
-  `LinearMap.BilinForm.sigNeg_toMatrix`).
 * `LinearMap.BilinForm.sigPos_add_sigNeg_of_nondegenerate`: for a symmetric nondegenerate bilinear
   form over a linearly ordered field, `sigPos + sigNeg = finrank`.
 * `LinearMap.BilinForm.finrank_le_sigPos_of_isTotallyIsotropic`,
@@ -84,25 +80,6 @@ over commutative rings and linearly ordered fields:
 
 namespace LinearMap.BilinForm
 
-section BasisInertia
-
-variable {R M I : Type*} [CommRing R] [LinearOrder R] [AddCommGroup M] [Module R M]
-  [Fintype I] [DecidableEq I]
-
-/-- The positive index of inertia of a bilinear form agrees with that of its Gram matrix in any
-finite basis. (Companion to `TauCeti`'s `LinearMap.BilinForm.sigNeg_toMatrix`.) -/
-@[simp]
-theorem sigPos_toMatrix (b : Module.Basis I R M) (B : LinearMap.BilinForm R M) :
-    _root_.sigPos (B.toMatrix b).toQuadraticForm' = _root_.sigPos B.toQuadraticMap := by
-  apply QuadraticMap.Equivalent.sigPos_eq
-  refine ⟨{
-    toLinearEquiv := b.equivFun.symm
-    map_app' := fun v ↦ ?_ }⟩
-  rw [Matrix.toQuadraticForm'_apply, LinearMap.BilinMap.toQuadraticMap_apply]
-  exact (B.dotProduct_toMatrix_mulVec b v v).symm
-
-end BasisInertia
-
 section OrthogonalIsometry
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
@@ -115,9 +92,9 @@ noncomputable def isometryEquivOfIsComplOrthogonal {B : LinearMap.BilinForm R M}
       B.toQuadraticMap where
   toLinearEquiv := Submodule.prodEquivOfIsCompl S T hST
   map_app' p := by
-    change B (p.1.1 + p.2.1) (p.1.1 + p.2.1) = B p.1.1 p.1.1 + B p.2.1 p.2.1
-    simp only [map_add, LinearMap.add_apply, hO p.1.1 p.1.2 p.2.1 p.2.2,
-      hBs.eq p.2.1 p.1.1]
+    change B (p.1.val + p.2.val) (p.1.val + p.2.val) = B p.1.val p.1.val + B p.2.val p.2.val
+    simp only [map_add, LinearMap.add_apply, hO p.1.val p.1.property p.2.val p.2.property,
+      hBs.eq p.2.val p.1.val]
     ring
 
 @[simp]

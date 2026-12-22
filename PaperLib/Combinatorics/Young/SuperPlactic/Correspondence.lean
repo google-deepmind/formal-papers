@@ -41,6 +41,11 @@ correspondence over any signed totally ordered alphabet $(\alpha, \varepsilon)$:
   `SuperPlactic.SuperTableau.rsEquiv`, `SuperPlactic.SuperTableau.rsFinEquiv`,
   `SuperPlactic.SuperTableau.ofWord_colReading_apply`: diagram-level insertion, left insertion,
   column-reading recovery, and the super Robinson--Schensted bijection.
+
+## References
+
+* Nohra Hage, *A super Robinson-Schensted-Knuth correspondence with symmetry and the super
+  Littlewood-Richardson rule*, arXiv:2206.15451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,7 +196,7 @@ noncomputable def superRSEquiv (ε : α → ZMod 2) :
       p.1.IsSuperTableauRows ε ∧ p.2.IsLatticeWord ∧ ∀ i, (p.1.getD i []).length = p.2.count i } :=
   Equiv.ofBijective (fun w ↦ ⟨superRS ε w, (exists_superRS_eq_iff ε).mp ⟨w, rfl⟩⟩)
     ⟨fun _ _ h ↦ superRS_injective ε (congrArg Subtype.val h),
-      fun p ↦ ((exists_superRS_eq_iff ε).mpr p.2).imp fun _ hw ↦ Subtype.ext hw⟩
+      fun p ↦ ((exists_superRS_eq_iff ε).mpr p.property).imp fun _ hw ↦ Subtype.ext hw⟩
 
 @[simp]
 theorem superRSEquiv_apply_coe (ε : α → ZMod 2) (w : List α) :
@@ -236,7 +241,7 @@ omit [LinearOrder α] in
 private theorem unTagPos_stdTag (ε : α → ZMod 2) (x : α) (k : ℤ) :
     unTagPos ε (stdTag ε x k) = k := by
   rcases zmod2_cases (ε x) with hx | hx <;>
-    simp [stdTag_def, unTagPos, hx, zmod2_one_ne_zero]
+    simp [stdTag_def, unTagPos, hx]
 
 omit [LinearOrder α] in
 private theorem stdTag_unTagPos (ε : α → ZMod 2) (t : α ×ₗ ℤ) :
@@ -245,7 +250,7 @@ private theorem stdTag_unTagPos (ε : α → ZMod 2) (t : α ×ₗ ℤ) :
   apply Prod.ext
   · rfl
   · rcases zmod2_cases (ε (ofLex t).1) with hx | hx <;>
-      simp [stdTag_def, unTagPos, hx, zmod2_one_ne_zero]
+      simp [stdTag_def, unTagPos, hx]
 
 omit [LinearOrder α] in
 private theorem stdWord_append_singleton (ε : α → ZMod 2) (w : List α) (x : α) :

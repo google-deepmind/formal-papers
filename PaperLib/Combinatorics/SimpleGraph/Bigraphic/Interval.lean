@@ -79,6 +79,8 @@ maximum-flow / minimum-cut reduction on a six-layer auxiliary circulation networ
   ISBN:9780444874894, doi:10.1016/s0924-6509(08)x7007-2.
 * M. Aigner, *Combinatorial Theory*, Springer, 1997, ISBN:3540617876,
   doi:10.1007/978-3-642-59101-3.
+* Jiyun Guo, Yuqin Zhang, *Optimal conditions for $(L_1;L_2)$ to be forcibly bigraphic*,
+  arXiv:2104.13068 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

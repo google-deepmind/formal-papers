@@ -70,6 +70,7 @@ $H_n(x \mid q)$ and the unrescaled continuous $q$-Hermite polynomials $h_n(x \mi
   integral*, European J. Combin. 8, 379–392.
 * Koekoek–Swarttouw (1998), *The Askey-scheme of hypergeometric orthogonal polynomials and its
   $q$-analogue*, Section 3.26 (Continuous $q$-Hermite polynomials).
+* arXiv:math_0009023 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -918,7 +919,7 @@ private lemma continuousQHermite_qBinom_orthog_sum_ne_zero {q : ℝ} (hq : q ≠
         · rcases eq_or_lt_of_le hm_lt with rfl | hl_lt
           · simp only [sub_self, neg_zero, zero_mul, Int.zero_ediv, zpow_zero, one_mul,
               mul_one, Nat.succ_ne_zero, ↓reduceIte, and_true, true_and, zero_add]
-            rw [TauCeti.qPochhammer_one_left_succ q n', add_zero, sub_zero, zpow_one]
+            rw [TauCeti.qPochhammer_one_left q n', add_zero, sub_zero, zpow_one]
           · have hl_le : l ≤ n' := by omega
             have hvan1 : TauCeti.qPochhammer (q ^ (1 - (((n' + 1 : ℕ) : ℤ) - (l : ℤ))))
                 q (n' + 1) = 0 := by

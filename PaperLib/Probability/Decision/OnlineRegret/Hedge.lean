@@ -25,6 +25,11 @@ horizon-tuned Hedge regret bounds.
   `ProbabilityTheory.optimalHedgeRate_pos`,
   `ProbabilityTheory.externalRegret_hedgeForecaster_optimalHedgeRate_le`: relative-entropy and
   optimal-rate Hedge regret bounds.
+
+## References
+
+* Ke Shi, Chao Xu, *Almost optimum $\ell$-covering of $\mathbb{Z}_n$*, arXiv:2207.05017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

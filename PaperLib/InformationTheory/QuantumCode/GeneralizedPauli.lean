@@ -43,6 +43,11 @@ separation witnesses.
   `weylX_three_mul_weylZ_three_ne`, `not_isHermitian_weylX_three`,
   `not_isHermitian_weylZ_three`, `weylPauliMat_three_one_one_map_star`,
   `weylPauliMat_three_one_one_map_star_ne`, `conjIdx_weylPauliMat_three_one_one`.
+
+## References
+
+* ChunJun Cao, Brad Lackey, *Quantum Weight Enumerators and Tensor Networks*, arXiv:2211.02756
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

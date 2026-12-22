@@ -950,21 +950,28 @@ private lemma isPoissonRandomMeasure_canonicalMarked (Q : Measure ℝ) [IsProbab
         ((measurable_pi_apply n).comp measurable_snd)
     have hinv : (P_E.prod P_U).map (fun p n ↦ (p.1 n, p.2 n)) = P_can :=
       Measure.eq_infinitePi _ fun s t ht ↦ by
-        rw [Measure.map_apply hsplit (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i),
-          Measure.prod_apply ((MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i).preimage hsplit)]
+        let t' : ℕ → Set (ℝ≥0 × ℝ) := fun i ↦ if i ∈ s then t i else Set.univ
+        have ht' : ∀ i, MeasurableSet (t' i) := fun i ↦ by
+          by_cases hi : i ∈ s <;> simp [t', hi, ht]
+        have hpi_eq : Set.pi (s : Set ℕ) t = Set.pi (s : Set ℕ) t' :=
+          Set.pi_congr rfl fun i hi ↦ by simp [t', Finset.mem_coe.mp hi]
+        rw [hpi_eq, Measure.map_apply hsplit (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht' i),
+          Measure.prod_apply ((MeasurableSet.pi s.countable_toSet fun i _ ↦ ht' i).preimage hsplit)]
         simp_rw [show ∀ e : ℕ → ℝ≥0, P_U (Prod.mk e ⁻¹'
-            ((fun p : (ℕ → ℝ≥0) × (ℕ → ℝ) ↦ fun n ↦ (p.1 n, p.2 n)) ⁻¹' Set.pi s t)) =
-            ∏ i ∈ s, Q (Prod.mk (e i) ⁻¹' t i) from fun e ↦ by
+            ((fun p : (ℕ → ℝ≥0) × (ℕ → ℝ) ↦ fun n ↦ (p.1 n, p.2 n)) ⁻¹' Set.pi s t')) =
+            ∏ i ∈ s, Q (Prod.mk (e i) ⁻¹' t' i) from fun e ↦ by
           rw [show Prod.mk e ⁻¹' ((fun p : (ℕ → ℝ≥0) × (ℕ → ℝ) ↦ fun n ↦ (p.1 n, p.2 n)) ⁻¹'
-                Set.pi s t) = Set.pi s fun i ↦ Prod.mk (e i) ⁻¹' t i by ext u; simp,
-            Measure.infinitePi_pi _ fun i _ ↦ (ht i).preimage measurable_prodMk_left]]
+                Set.pi s t') = Set.pi s fun i ↦ Prod.mk (e i) ⁻¹' t' i by ext u; simp,
+            Measure.infinitePi_pi _ fun i _ ↦ (ht' i).preimage measurable_prodMk_left]]
         rw [lintegral_prod_eq_prod_lintegral_of_indepFun (μ := P_E) s
-            (fun i (e : ℕ → ℝ≥0) ↦ Q (Prod.mk (e i) ⁻¹' t i))
-            ((iIndepFun_eval_infinitePi _).comp _ fun i ↦ measurable_measure_prodMk_left (ht i))
-            (fun i ↦ (measurable_measure_prodMk_left (ht i)).comp (measurable_pi_apply i))]
-        exact Finset.prod_congr rfl fun i _ ↦ by
+            (fun i (e : ℕ → ℝ≥0) ↦ Q (Prod.mk (e i) ⁻¹' t' i))
+            ((iIndepFun_eval_infinitePi _).comp _ fun i ↦ measurable_measure_prodMk_left (ht' i))
+            (fun i ↦ (measurable_measure_prodMk_left (ht' i)).comp (measurable_pi_apply i))]
+        exact Finset.prod_congr rfl fun i hi ↦ by
           rw [(measurePreserving_eval_infinitePi _ i).lintegral_comp
-            (measurable_measure_prodMk_left (ht i)), Measure.prod_apply (ht i)]
+            (measurable_measure_prodMk_left (ht' i))]
+          simp only [t', hi, ↓reduceIte]
+          exact (Measure.prod_apply (ht i hi)).symm
     have hmap : P_can.map (fun w ↦ (fun n ↦ (w n).1, fun n ↦ (w n).2)) = P_E.prod P_U := by
       rw [← hinv, Measure.map_map (h1m.prodMk h2m) hsplit]; exact Measure.map_id
     have hm1 : P_can.map (fun w n ↦ (w n).1) = P_E := by

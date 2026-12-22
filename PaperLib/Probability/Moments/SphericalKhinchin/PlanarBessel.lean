@@ -46,6 +46,11 @@ $|J_0(u)| \le \frac{1}{2}$ for $u \ge \frac{12}{5}$.
   `ProbabilityTheory.integral_Ioi_one_sub_sq_besselJ_zero_div_sq`,
   `ProbabilityTheory.abs_besselJ_zero_le_half`: exact $L^2$ Fourier--Bessel integral and
   tail bound $|J_0(u)| \le 1/2$ for $u \ge 12/5$.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -965,14 +970,14 @@ private lemma abs_besselJ_zero_le_of_scaled {p r m c d : ℕ} (hr : 0 < r) (hd :
 
 private lemma bessel_grid_cert_A :
     ∀ k : Fin 11,
-      (12 : ℤ) * (|besselScaledSum (2 * (k.1 + 9) + 1) 16 8 8| +
-          ((2 * (k.1 + 9) + 1) ^ 16 : ℕ)) ≤
+      (12 : ℤ) * (|besselScaledSum (2 * (k.val + 9) + 1) 16 8 8| +
+          ((2 * (k.val + 9) + 1) ^ 16 : ℕ)) ≤
         (5 : ℤ) * (besselScaledDen 16 8 : ℤ) := by decide
 
 private lemma bessel_grid_cert_B :
     ∀ k : Fin 14,
-      (3 : ℤ) * (|besselScaledSum (2 * (k.1 + 10) + 1) 8 16 16| +
-          ((2 * (k.1 + 10) + 1) ^ 32 : ℕ)) ≤
+      (3 : ℤ) * (|besselScaledSum (2 * (k.val + 10) + 1) 8 16 16| +
+          ((2 * (k.val + 10) + 1) ^ 32 : ℕ)) ≤
         (1 : ℤ) * (besselScaledDen 8 16 : ℤ) := by decide
 
 private lemma abs_besselJ_zero_le_of_lip {u v B δ : ℝ} (hdist : |u - v| ≤ δ)
@@ -991,8 +996,8 @@ private lemma abs_besselJ_zero_le_half_of_grid {u : ℝ} {s k0 n m c d : ℕ} (h
     (hm : 2 * (k0 + n) + 1 ≤ 4 * s * (2 * m + 1))
     (hsum_le : (c : ℝ) / (d : ℝ) + (2 / 3) * (1 / (2 * (s : ℝ))) ≤ 1 / 2)
     (hcert : ∀ j : Fin n,
-      (d : ℤ) * (|besselScaledSum (2 * (j.1 + k0) + 1) (4 * s) (2 * m) (2 * m)| +
-          ((2 * (j.1 + k0) + 1) ^ (2 * (2 * m)) : ℕ)) ≤
+      (d : ℤ) * (|besselScaledSum (2 * (j.val + k0) + 1) (4 * s) (2 * m) (2 * m)| +
+          ((2 * (j.val + k0) + 1) ^ (2 * (2 * m)) : ℕ)) ≤
         (c : ℤ) * (besselScaledDen (4 * s) (2 * m) : ℤ)) :
     |Real.besselJ 0 u| ≤ 1 / 2 := by
   have hs_pos : (0 : ℝ) < (s : ℝ) := Nat.cast_pos.mpr hs

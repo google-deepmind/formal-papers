@@ -34,6 +34,11 @@ or identical-distribution assumption.
   standard Lean axioms)
   constructing a repeated-row ensemble with $|\xi_{i,j}|_\infty = 1/2$ and row-wise mutually
   independent entries whose singularity probability equals $1$ for every $n \ge 2$.
+
+## References
+
+* Samuel Orellana Mateo, John Urschel, Nicholas West, *LU Factorization of Discrete Random
+  Matrices*, arXiv:2608.08998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,20 +184,17 @@ theorem exists_repeatedRow_singularity_without_indep {n : ℕ} (hn : 2 ≤ n) :
       (∀ i j : Fin n, maxPointMassRV P (fun ω ↦ M ω i j) = 1 / 2) ∧
       (∀ i : Fin n, iIndepFun (fun j : Fin n ↦ fun ω ↦ M ω i j) P) ∧
       P.real {ω | (M ω).det = 0} = 1 := by
-  have hber : IsProbabilityMeasure (realBernoulliMeasure (1 / 2)) :=
-    isProbabilityMeasure_realBernoulliMeasure (by norm_num) (by norm_num)
-  let P : Measure (Fin n → ℝ) := iidVecMeasure (Fin n) (realBernoulliMeasure (1 / 2))
+  let μ : Measure ℝ := bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num⟩
+  let P : Measure (Fin n → ℝ) := iidVecMeasure (Fin n) μ
   let M : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ := fun ω ↦ Matrix.of fun _ j ↦ ω j
-  have hVec : IsIIDVec P id (realBernoulliMeasure (1 / 2)) :=
-    isIIDVec_iidVecMeasure (realBernoulliMeasure (1 / 2))
+  have hVec : IsIIDVec P id μ := isIIDVec_iidVecMeasure μ
   refine ⟨P, inferInstance, M, ?_, ?_, ?_, ?_⟩
   · intro _ j
     exact measurable_pi_apply j
   · intro _ j
     calc
-      maxPointMassRV P (fun ω ↦ M ω _ j) = maxPointMass (realBernoulliMeasure (1 / 2)) :=
-        hVec.maxPointMassRV_coord j
-      _ = 1 / 2 := maxPointMass_realBernoulliMeasure_half
+      maxPointMassRV P (fun ω ↦ M ω _ j) = maxPointMass μ := hVec.maxPointMassRV_coord j
+      _ = 1 / 2 := maxPointMass_bernoulliMeasure_half one_ne_zero
   · intro _
     exact hVec.indep_coords
   · have hdet_zero : ∀ ω : Fin n → ℝ, (M ω).det = 0 := fun ω ↦ by

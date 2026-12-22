@@ -87,6 +87,9 @@ for `m : ℕ` and `-1 < γ`.
 * NIST *Digital Library of Mathematical Functions*, §19.2, §19.4, §19.7.5,
   <https://dlmf.nist.gov/19>.
 * B. C. Carlson, *Special Functions of Applied Mathematics*, Academic Press, 1977, Chapter 9.
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

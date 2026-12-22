@@ -74,6 +74,8 @@ abelian topological groups, and concrete examples on `ℝ`, `ℤ`, `ℚ`, `Circl
   SSSR Ser. Mat. 10, 513–528, `Zbl 0061.04206`.
 * [N. Bourbaki, *Elements of Mathematics. General Topology, Part 1*][bourbaki1966] (1966),
   Hermann / Addison-Wesley, `MR205210`, `Zbl 0301.54001`.
+* Ol'ga V. Sipacheva, Mikhail G. Tkachenko, *The completeness of free Boolean topological
+  groups*, arXiv:2507.12289 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -362,14 +364,14 @@ private lemma exists_symm_antitone_nhds_one_cube_subset {G : Type*} [Group G] [T
     ⟨U ∩ U⁻¹, inter_mem hU (inv_mem_nhds_one G hU), by ext x; simp [and_comm]⟩
   let step : { S : Set G // S ∈ 𝓝 (1 : G) ∧ S⁻¹ = S } →
       { S : Set G // S ∈ 𝓝 (1 : G) ∧ S⁻¹ = S } := fun S ↦
-    let h := exists_symm_nhds_one_cube_subset S.2.1
+    let h := exists_symm_nhds_one_cube_subset S.property.1
     ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
   let seq : ℕ → { S : Set G // S ∈ 𝓝 (1 : G) ∧ S⁻¹ = S } := Nat.rec S₀ (fun _ ↦ step)
-  let V : ℕ → Set G := fun n ↦ (seq n).1
-  have hV_nhds : ∀ n, V n ∈ 𝓝 (1 : G) := fun n ↦ (seq n).2.1
-  have hV_symm : ∀ n, (V n)⁻¹ = V n := fun n ↦ (seq n).2.2
+  let V : ℕ → Set G := fun n ↦ (seq n).val
+  have hV_nhds : ∀ n, V n ∈ 𝓝 (1 : G) := fun n ↦ (seq n).property.1
+  have hV_symm : ∀ n, (V n)⁻¹ = V n := fun n ↦ (seq n).property.2
   have hV_cube : ∀ n, V (n + 1) * V (n + 1) * V (n + 1) ⊆ V n := fun n ↦
-    (exists_symm_nhds_one_cube_subset (seq n).2.1).choose_spec.2.2
+    (exists_symm_nhds_one_cube_subset (seq n).property.1).choose_spec.2.2
   have hV_anti : Antitone V := antitone_nat_of_succ_le fun n x hx ↦ by
     have h1 : (1 : G) ∈ V (n + 1) := mem_of_mem_nhds (hV_nhds (n + 1))
     simpa only [mul_one] using hV_cube n (Set.mul_mem_mul (Set.mul_mem_mul hx h1) h1)
@@ -610,7 +612,7 @@ theorem cauchy_tendsto_or_exists_disjoint_add_nhds {G : Type*} [AddCommGroup G]
         𝓝 (x : G) :=
       (Filter.map_mono hx_nhds).trans Filter.map_comap_le
     exact hmap_ne.mono (le_inf hmap_le_nhds hmap_le_𝒢)
-  exact ⟨x, x.2, hℱ_le_𝒢.trans (le_nhds_of_cauchy_adhp h𝒢_cauchy hcluster)⟩
+  exact ⟨x, x.property, hℱ_le_𝒢.trans (le_nhds_of_cauchy_adhp h𝒢_cauchy hcluster)⟩
 
 end TopologicalAddGroup
 

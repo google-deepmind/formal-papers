@@ -608,13 +608,13 @@ private lemma minorResolvent_sub_conjTranspose_eq_left {A : Matrix (Fin N) (Fin 
             have hmem : k ∈ T := not_not.mp (Finset.mem_filter.mp hk).2
             rw [minorResolvent_apply_of_mem_left A T z hmem a, star_zero, zero_mul]
         rw [hzero, add_zero]
-        refine (Finset.sum_bij (fun (k : {x : Fin N // x ∉ T}) _ ↦ k.1)
-          (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩)
+        refine (Finset.sum_bij (fun (k : {x : Fin N // x ∉ T}) _ ↦ k.val)
+          (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun k hk ↦ ⟨⟨k, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
           (fun k _ ↦ by
-            rw [minorResolvent_apply_of_notMem A T z k.2 ha,
-              minorResolvent_apply_of_notMem A T z k.2 hb])).symm
+            rw [minorResolvent_apply_of_notMem A T z k.property ha,
+              minorResolvent_apply_of_notMem A T z k.property hb])).symm
       rw [hsum, minorResolvent_apply_of_notMem A T z ha hb,
         minorResolvent_apply_of_notMem A T z hb ha]
       linear_combination -hent
@@ -660,13 +660,13 @@ private lemma minorResolvent_sub_conjTranspose_eq_right {A : Matrix (Fin N) (Fin
             have hmem : k ∈ T := not_not.mp (Finset.mem_filter.mp hk).2
             rw [minorResolvent_apply_of_mem_right A T z a hmem, zero_mul]
         rw [hzero, add_zero]
-        refine (Finset.sum_bij (fun (k : {x : Fin N // x ∉ T}) _ ↦ k.1)
-          (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩)
+        refine (Finset.sum_bij (fun (k : {x : Fin N // x ∉ T}) _ ↦ k.val)
+          (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun k hk ↦ ⟨⟨k, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
           (fun k _ ↦ by
-            rw [minorResolvent_apply_of_notMem A T z ha k.2,
-              minorResolvent_apply_of_notMem A T z hb k.2])).symm
+            rw [minorResolvent_apply_of_notMem A T z ha k.property,
+              minorResolvent_apply_of_notMem A T z hb k.property])).symm
       rw [hsum, minorResolvent_apply_of_notMem A T z ha hb,
         minorResolvent_apply_of_notMem A T z hb ha]
       exact hent
@@ -816,14 +816,14 @@ theorem isoQuadMinor_eq_spectral_sum {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.Is
     let U : Matrix {a : Fin N // a ∉ T} {a : Fin N // a ∉ T} ℂ := hB.eigenvectorUnitary
     isoQuadMinor A T z v =
       ∑ k : {a : Fin N // a ∉ T},
-        ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 : ℝ) : ℂ) *
+        ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 : ℝ) : ℂ) *
           ((hB.eigenvalues k : ℂ) - z)⁻¹ := by
   intro hB U
   have hspec : z ∉ spectrum ℂ (minorSubmatrix A T) :=
     hB.notMem_spectrum_of_im_ne_zero (by simpa using hz)
   have hdrop : isoQuadMinor A T z v =
       ∑ a : {a : Fin N // a ∉ T}, ∑ b : {a : Fin N // a ∉ T},
-        star (v a.1) * (minorSubmatrix A T - z • 1)⁻¹ a b * v b.1 := by
+        star (v a.val) * (minorSubmatrix A T - z • 1)⁻¹ a b * v b.val := by
     rw [isoQuadMinor, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin N ↦ a ∉ T)]
     have hz1 : ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ ¬ a ∉ T),
         ∑ b : Fin N, star (v a) * minorResolvent A T z a b * v b = 0 :=
@@ -831,49 +831,51 @@ theorem isoQuadMinor_eq_spectral_sum {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.Is
         rw [minorResolvent_apply_of_mem_left A T z (not_not.mp (Finset.mem_filter.mp ha).2) b]
         ring
     rw [hz1, add_zero]
-    refine (Finset.sum_bij (fun (a : {x : Fin N // x ∉ T}) _ ↦ a.1)
-      (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+    refine (Finset.sum_bij (fun (a : {x : Fin N // x ∉ T}) _ ↦ a.val)
+      (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
       fun a _ ↦ ?_).symm
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun b : Fin N ↦ b ∉ T)]
     have hz2 : ∑ b ∈ Finset.univ.filter (fun b : Fin N ↦ ¬ b ∉ T),
-        star (v a.1) * minorResolvent A T z a.1 b * v b = 0 :=
+        star (v a.val) * minorResolvent A T z a.val b * v b = 0 :=
       Finset.sum_eq_zero fun b hb ↦ by
-        rw [minorResolvent_apply_of_mem_right A T z a.1 (not_not.mp (Finset.mem_filter.mp hb).2)]
+        rw [minorResolvent_apply_of_mem_right A T z a.val (not_not.mp (Finset.mem_filter.mp hb).2)]
         ring
     rw [hz2, add_zero]
-    refine Finset.sum_bij (fun (b : {x : Fin N // x ∉ T}) _ ↦ b.1)
-      (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩)
+    refine Finset.sum_bij (fun (b : {x : Fin N // x ∉ T}) _ ↦ b.val)
+      (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
-      fun b _ ↦ by rw [minorResolvent_apply_of_notMem A T z a.2 b.2]
+      fun b _ ↦ by rw [minorResolvent_apply_of_notMem A T z a.property b.property]
   rw [hdrop]
   have hterm (a b : {x : Fin N // x ∉ T}) :
-      star (v a.1) * (minorSubmatrix A T - z • 1)⁻¹ a b * v b.1 =
+      star (v a.val) * (minorSubmatrix A T - z • 1)⁻¹ a b * v b.val =
         ∑ k : {x : Fin N // x ∉ T},
           ((hB.eigenvalues k : ℂ) - z)⁻¹ *
-            (star (star (U a k) * v a.1) * (star (U b k) * v b.1)) := by
+            (star (star (U a k) * v a.val) * (star (U b k) * v b.val)) := by
     rw [hB.inv_sub_smul_one_apply hspec a b, Finset.mul_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [Complex.coe_algebraMap, star_mul, star_star]
     dsimp only [U]; ring
   simp_rw [hterm]
   calc ∑ a : {x : Fin N // x ∉ T}, ∑ b : {x : Fin N // x ∉ T}, ∑ k : {x : Fin N // x ∉ T},
-        ((hB.eigenvalues k : ℂ) - z)⁻¹ * (star (star (U a k) * v a.1) * (star (U b k) * v b.1))
+        ((hB.eigenvalues k : ℂ) - z)⁻¹ * (star (star (U a k) * v a.val) * (star (U b k) * v b.val))
       = ∑ a : {x : Fin N // x ∉ T}, ∑ k : {x : Fin N // x ∉ T}, ∑ b : {x : Fin N // x ∉ T},
-          ((hB.eigenvalues k : ℂ) - z)⁻¹ * (star (star (U a k) * v a.1) * (star (U b k) * v b.1)) :=
+          ((hB.eigenvalues k : ℂ) -
+              z)⁻¹ * (star (star (U a k) * v a.val) * (star (U b k) * v b.val)) :=
         Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
     _ = ∑ k : {x : Fin N // x ∉ T}, ∑ a : {x : Fin N // x ∉ T}, ∑ b : {x : Fin N // x ∉ T},
-          ((hB.eigenvalues k : ℂ) - z)⁻¹ * (star (star (U a k) * v a.1) * (star (U b k) * v b.1)) :=
+          ((hB.eigenvalues k : ℂ) -
+              z)⁻¹ * (star (star (U a k) * v a.val) * (star (U b k) * v b.val)) :=
         Finset.sum_comm
     _ = ∑ k : {x : Fin N // x ∉ T},
-          ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 : ℝ) : ℂ) *
+          ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 : ℝ) : ℂ) *
             ((hB.eigenvalues k : ℂ) - z)⁻¹ := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hstar : star (∑ a : {x : Fin N // x ∉ T}, star (U a k) * v a.1) *
-            (∑ b : {x : Fin N // x ∉ T}, star (U b k) * v b.1) =
-            ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 : ℝ) : ℂ) := by
+        have hstar : star (∑ a : {x : Fin N // x ∉ T}, star (U a k) * v a.val) *
+            (∑ b : {x : Fin N // x ∉ T}, star (U b k) * v b.val) =
+            ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 : ℝ) : ℂ) := by
           rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
         rw [← hstar, mul_comm _ ((hB.eigenvalues k : ℂ) - z)⁻¹, star_sum, Finset.sum_mul,
           Finset.mul_sum]
@@ -924,58 +926,58 @@ theorem norm_isoQuadMinor_le {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitia
   let hB := isHermitian_minorSubmatrix hA T
   let U : Matrix {a : Fin N // a ∉ T} {a : Fin N // a ∉ T} ℂ := hB.eigenvectorUnitary
   have hsum_c : ∑ k : {a : Fin N // a ∉ T},
-      ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 =
-      ∑ a : {a : Fin N // a ∉ T}, ‖v a.1‖ ^ 2 := by
-    have hU : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hB.eigenvectorUnitary.2
+      ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 =
+      ∑ a : {a : Fin N // a ∉ T}, ‖v a.val‖ ^ 2 := by
+    have hU : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hB.eigenvectorUnitary.property
     have hC : (((∑ k : {a : Fin N // a ∉ T},
-        ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2) : ℝ) : ℂ) =
-        (((∑ a : {a : Fin N // a ∉ T}, ‖v a.1‖ ^ 2) : ℝ) : ℂ) := by
+        ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2) : ℝ) : ℂ) =
+        (((∑ a : {a : Fin N // a ∉ T}, ‖v a.val‖ ^ 2) : ℝ) : ℂ) := by
       have hstar (x : ℂ) : star x * x = ((‖x‖ ^ 2 : ℝ) : ℂ) := by
         rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
       rw [Complex.ofReal_sum, Complex.ofReal_sum]
       simp_rw [← hstar, star_sum, Finset.sum_mul, Finset.mul_sum]
       calc ∑ k : {a : Fin N // a ∉ T}, ∑ a : {a : Fin N // a ∉ T}, ∑ b : {a : Fin N // a ∉ T},
-            star (star (U a k) * v a.1) * (star (U b k) * v b.1)
+            star (star (U a k) * v a.val) * (star (U b k) * v b.val)
           = ∑ a : {a : Fin N // a ∉ T}, ∑ k : {a : Fin N // a ∉ T}, ∑ b : {a : Fin N // a ∉ T},
-              star (star (U a k) * v a.1) * (star (U b k) * v b.1) := Finset.sum_comm
+              star (star (U a k) * v a.val) * (star (U b k) * v b.val) := Finset.sum_comm
         _ = ∑ a : {a : Fin N // a ∉ T}, ∑ b : {a : Fin N // a ∉ T}, ∑ k : {a : Fin N // a ∉ T},
-              star (star (U a k) * v a.1) * (star (U b k) * v b.1) :=
+              star (star (U a k) * v a.val) * (star (U b k) * v b.val) :=
             Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
         _ = ∑ a : {a : Fin N // a ∉ T}, ∑ b : {a : Fin N // a ∉ T},
-              star (v a.1) * v b.1 * (U * Uᴴ) a b := by
+              star (v a.val) * v b.val * (U * Uᴴ) a b := by
             refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
             rw [Matrix.mul_apply, Finset.mul_sum]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             rw [Matrix.conjTranspose_apply, star_mul, star_star]; ring
-        _ = ∑ a : {a : Fin N // a ∉ T}, star (v a.1) * v a.1 := by
+        _ = ∑ a : {a : Fin N // a ∉ T}, star (v a.val) * v a.val := by
             refine Finset.sum_congr rfl fun a _ ↦ ?_
             rw [hU]
             simp [Matrix.one_apply]
     exact Complex.ofReal_injective hC
-  have hsub_le : ∑ a : {a : Fin N // a ∉ T}, ‖v a.1‖ ^ 2 ≤ ∑ a : Fin N, ‖v a‖ ^ 2 := by
-    have heq : ∑ a : {a : Fin N // a ∉ T}, ‖v a.1‖ ^ 2 =
+  have hsub_le : ∑ a : {a : Fin N // a ∉ T}, ‖v a.val‖ ^ 2 ≤ ∑ a : Fin N, ‖v a‖ ^ 2 := by
+    have heq : ∑ a : {a : Fin N // a ∉ T}, ‖v a.val‖ ^ 2 =
         ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ a ∉ T), ‖v a‖ ^ 2 :=
-      Finset.sum_bij (fun (a : {x : Fin N // x ∉ T}) _ ↦ a.1)
-        (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+      Finset.sum_bij (fun (a : {x : Fin N // x ∉ T}) _ ↦ a.val)
+        (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [heq]
     exact Finset.sum_le_univ_sum_of_nonneg fun a ↦ sq_nonneg _
   calc ‖∑ k : {a : Fin N // a ∉ T},
-          ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 : ℝ) : ℂ) *
+          ((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 : ℝ) : ℂ) *
             ((hB.eigenvalues k : ℂ) - z)⁻¹‖
       ≤ ∑ k : {a : Fin N // a ∉ T},
-          ‖((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 : ℝ) : ℂ) *
+          ‖((‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 : ℝ) : ℂ) *
             ((hB.eigenvalues k : ℂ) - z)⁻¹‖ := norm_sum_le _ _
     _ ≤ ∑ k : {a : Fin N // a ∉ T},
-          ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2 * |z.im|⁻¹ := by
+          ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2 * |z.im|⁻¹ := by
         refine Finset.sum_le_sum fun k _ ↦ ?_
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg _), norm_inv]
         refine mul_le_mul_of_nonneg_left (inv_anti₀ (abs_pos.mpr hz) ?_) (sq_nonneg _)
         simpa using Complex.abs_im_le_norm ((hB.eigenvalues k : ℂ) - z)
     _ = (∑ k : {a : Fin N // a ∉ T},
-          ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.1‖ ^ 2) * |z.im|⁻¹ :=
+          ‖∑ a : {a : Fin N // a ∉ T}, star (U a k) * v a.val‖ ^ 2) * |z.im|⁻¹ :=
         (Finset.sum_mul _ _ _).symm
     _ ≤ (∑ a : Fin N, ‖v a‖ ^ 2) / |z.im| := by
         rw [hsum_c, div_eq_mul_inv]

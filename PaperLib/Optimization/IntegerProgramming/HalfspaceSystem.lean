@@ -44,6 +44,11 @@ witness under standard Lean axioms.
   `Optimization.intHalfspaceFeasibleZeroVars_inP`,
   `Optimization.exists_realPolyhedron_nonempty_and_not_isFeasible`: unconditional polynomial-time
   base cases and integrality-gap sharpness witness proved under standard Lean axioms.
+
+## References
+
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,9 +110,11 @@ theorem IntHalfspaceProblem.mem_realPolyhedron_iff {P : IntHalfspaceProblem}
   rfl
 
 /-- Every integer half-space system `P` cuts out a rational polyhedron in `Fin P.numVars → ℝ`
-with respect to the standard integer lattice `Pi.isIntegralLatticeInt (Fin P.numVars)`. -/
+with respect to the standard integer lattice
+`TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin P.numVars)`. -/
 theorem IntHalfspaceProblem.isRationalPolyhedron_realPolyhedron (P : IntHalfspaceProblem) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin P.numVars)) P.realPolyhedron := by
+    TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin P.numVars)) P.realPolyhedron := by
   exact isRationalPolyhedron_int_halfspacePolyhedron P.A P.b
 
 /-- An integer half-space system `P` is feasible if and only if its real relaxation polyhedron
@@ -129,8 +136,9 @@ theorem IntHalfspaceProblem.isFeasible_iff_realPolyhedron_inter_intPoints_nonemp
   · rintro ⟨y, hyP, ⟨x, rfl⟩⟩
     refine ⟨x, fun i ↦ ?_⟩
     have hi := P.mem_realPolyhedron_iff.mp hyP i
-    have hrow : ((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ Pi.intCastAddMonoidHom (Fin P.numVars) x) i =
-        ((P.A *ᵥ x) i : ℝ) := by
+    have hrow :
+        ((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ ((Int.castAddHom ℝ).compLeft (Fin P.numVars)) x) i =
+          ((P.A *ᵥ x) i : ℝ) := by
       simp [Matrix.mulVec, dotProduct]
     rw [hrow] at hi
     exact Int.cast_le.mp hi
@@ -152,23 +160,23 @@ def IntHalfspaceProblem.ofEqAndBox {mEq n : ℕ}
   numRows := 2 * mEq + 2 * n
   numVars := n
   A := Matrix.of fun i j ↦
-    if h₁ : i.1 < mEq then
-      Aeq ⟨i.1, h₁⟩ j
-    else if _ : i.1 < 2 * mEq then
-      -Aeq ⟨i.1 - mEq, by omega⟩ j
-    else if _ : i.1 < 2 * mEq + n then
-      if j.1 = i.1 - 2 * mEq then -1 else 0
+    if h₁ : i.val < mEq then
+      Aeq ⟨i.val, h₁⟩ j
+    else if _ : i.val < 2 * mEq then
+      -Aeq ⟨i.val - mEq, by omega⟩ j
+    else if _ : i.val < 2 * mEq + n then
+      if j.val = i.val - 2 * mEq then -1 else 0
     else
-      if j.1 = i.1 - (2 * mEq + n) then 1 else 0
+      if j.val = i.val - (2 * mEq + n) then 1 else 0
   b := fun i ↦
-    if h₁ : i.1 < mEq then
-      beq ⟨i.1, h₁⟩
-    else if _ : i.1 < 2 * mEq then
-      -beq ⟨i.1 - mEq, by omega⟩
-    else if _ : i.1 < 2 * mEq + n then
-      -ℓ ⟨i.1 - 2 * mEq, by omega⟩
+    if h₁ : i.val < mEq then
+      beq ⟨i.val, h₁⟩
+    else if _ : i.val < 2 * mEq then
+      -beq ⟨i.val - mEq, by omega⟩
+    else if _ : i.val < 2 * mEq + n then
+      -ℓ ⟨i.val - 2 * mEq, by omega⟩
     else
-      u ⟨i.1 - (2 * mEq + n), by omega⟩
+      u ⟨i.val - (2 * mEq + n), by omega⟩
 
 /-- Number of inequality rows of `IntHalfspaceProblem.ofEqAndBox`. -/
 @[simp]
@@ -191,15 +199,15 @@ theorem IntHalfspaceProblem.ofEqAndBox_A {mEq n : ℕ}
     (i : Fin (IntHalfspaceProblem.ofEqAndBox Aeq beq ℓ u).numRows)
     (j : Fin (IntHalfspaceProblem.ofEqAndBox Aeq beq ℓ u).numVars) :
     (IntHalfspaceProblem.ofEqAndBox Aeq beq ℓ u).A i j =
-      if h₁ : i.1 < mEq then
-        Aeq ⟨i.1, h₁⟩ ⟨j.1, j.2.trans_eq (ofEqAndBox_numVars Aeq beq ℓ u)⟩
-      else if _ : i.1 < 2 * mEq then
-        -Aeq ⟨i.1 - mEq, by omega⟩
-          ⟨j.1, j.2.trans_eq (ofEqAndBox_numVars Aeq beq ℓ u)⟩
-      else if _ : i.1 < 2 * mEq + n then
-        if j.1 = i.1 - 2 * mEq then -1 else 0
+      if h₁ : i.val < mEq then
+        Aeq ⟨i.val, h₁⟩ ⟨j.val, j.isLt.trans_eq (ofEqAndBox_numVars Aeq beq ℓ u)⟩
+      else if _ : i.val < 2 * mEq then
+        -Aeq ⟨i.val - mEq, by omega⟩
+          ⟨j.val, j.isLt.trans_eq (ofEqAndBox_numVars Aeq beq ℓ u)⟩
+      else if _ : i.val < 2 * mEq + n then
+        if j.val = i.val - 2 * mEq then -1 else 0
       else
-        if j.1 = i.1 - (2 * mEq + n) then 1 else 0 := by
+        if j.val = i.val - (2 * mEq + n) then 1 else 0 := by
   rfl
 
 /-- Right-hand side entry formula for `IntHalfspaceProblem.ofEqAndBox`. -/
@@ -208,15 +216,15 @@ theorem IntHalfspaceProblem.ofEqAndBox_b {mEq n : ℕ}
     (Aeq : Matrix (Fin mEq) (Fin n) ℤ) (beq : Fin mEq → ℤ) (ℓ u : Fin n → ℤ)
     (i : Fin (IntHalfspaceProblem.ofEqAndBox Aeq beq ℓ u).numRows) :
     (IntHalfspaceProblem.ofEqAndBox Aeq beq ℓ u).b i =
-      if h₁ : i.1 < mEq then
-        beq ⟨i.1, h₁⟩
-      else if _ : i.1 < 2 * mEq then
-        -beq ⟨i.1 - mEq, by omega⟩
-      else if _ : i.1 < 2 * mEq + n then
-        -ℓ ⟨i.1 - 2 * mEq, by omega⟩
+      if h₁ : i.val < mEq then
+        beq ⟨i.val, h₁⟩
+      else if _ : i.val < 2 * mEq then
+        -beq ⟨i.val - mEq, by omega⟩
+      else if _ : i.val < 2 * mEq + n then
+        -ℓ ⟨i.val - 2 * mEq, by omega⟩
       else
-        u ⟨i.1 - (2 * mEq + n),
-          by have := i.2.trans_eq (ofEqAndBox_numRows Aeq beq ℓ u); omega⟩ := by
+        u ⟨i.val - (2 * mEq + n),
+          by have := i.isLt.trans_eq (ofEqAndBox_numRows Aeq beq ℓ u); omega⟩ := by
   rfl
 
 /-- Feasibility of `IntHalfspaceProblem.ofEqAndBox Aeq beq ℓ u` is equivalent to existence of an
@@ -232,108 +240,108 @@ theorem IntHalfspaceProblem.isFeasible_ofEqAndBox_iff {mEq n : ℕ}
   change (∃ y : Fin n → ℤ, A *ᵥ y ≤ b) ↔ _
   refine exists_congr fun y ↦ ?_
   have hpos (r : Fin mEq) :
-      (A *ᵥ y) ⟨r.1, by omega⟩ = (Aeq *ᵥ y) r := by
-    simp [A, IntHalfspaceProblem.ofEqAndBox, r.2, Matrix.mulVec, dotProduct]
+      (A *ᵥ y) ⟨r.val, by omega⟩ = (Aeq *ᵥ y) r := by
+    simp [A, IntHalfspaceProblem.ofEqAndBox, r.isLt, Matrix.mulVec, dotProduct]
   have hneg (r : Fin mEq) :
-      (A *ᵥ y) ⟨mEq + r.1, by omega⟩ = -(Aeq *ᵥ y) r := by
-    have h1 : ¬ mEq + r.1 < mEq := by omega
-    have h2 : mEq + r.1 < 2 * mEq := by omega
+      (A *ᵥ y) ⟨mEq + r.val, by omega⟩ = -(Aeq *ᵥ y) r := by
+    have h1 : ¬ mEq + r.val < mEq := by omega
+    have h2 : mEq + r.val < 2 * mEq := by omega
     simp [A, IntHalfspaceProblem.ofEqAndBox, h1, h2, Matrix.mulVec, dotProduct,
       ← Finset.sum_neg_distrib]
   have hlow (k : Fin n) :
-      (A *ᵥ y) ⟨2 * mEq + k.1, by omega⟩ = -y k := by
-    have h1 : ¬ 2 * mEq + k.1 < mEq := by omega
-    have h2 : ¬ 2 * mEq + k.1 < 2 * mEq := by omega
-    have h3 : 2 * mEq + k.1 < 2 * mEq + n := by omega
-    have hsub : 2 * mEq + k.1 - 2 * mEq = k.1 := by omega
+      (A *ᵥ y) ⟨2 * mEq + k.val, by omega⟩ = -y k := by
+    have h1 : ¬ 2 * mEq + k.val < mEq := by omega
+    have h2 : ¬ 2 * mEq + k.val < 2 * mEq := by omega
+    have h3 : 2 * mEq + k.val < 2 * mEq + n := by omega
+    have hsub : 2 * mEq + k.val - 2 * mEq = k.val := by omega
     simp only [A, IntHalfspaceProblem.ofEqAndBox, Matrix.mulVec, dotProduct, Matrix.of_apply,
       h1, h2, h3, ↓reduceDIte, hsub]
-    have hterm : (fun j : Fin n ↦ (if j.1 = k.1 then (-1 : ℤ) else 0) * y j) =
+    have hterm : (fun j : Fin n ↦ (if j.val = k.val then (-1 : ℤ) else 0) * y j) =
         fun j : Fin n ↦ if j = k then -y k else 0 := by
       ext j
       by_cases hjk : j = k
       · subst hjk; simp
-      · have hval : j.1 ≠ k.1 := fun hv ↦ hjk (Fin.ext hv)
+      · have hval : j.val ≠ k.val := fun hv ↦ hjk (Fin.ext hv)
         simp [hjk, hval]
     rw [hterm]
     simp
   have hupp (k : Fin n) :
-      (A *ᵥ y) ⟨2 * mEq + n + k.1, by omega⟩ = y k := by
-    have h1 : ¬ 2 * mEq + n + k.1 < mEq := by omega
-    have h2 : ¬ 2 * mEq + n + k.1 < 2 * mEq := by omega
-    have h3 : ¬ 2 * mEq + n + k.1 < 2 * mEq + n := by omega
-    have hsub : 2 * mEq + n + k.1 - (2 * mEq + n) = k.1 := by omega
+      (A *ᵥ y) ⟨2 * mEq + n + k.val, by omega⟩ = y k := by
+    have h1 : ¬ 2 * mEq + n + k.val < mEq := by omega
+    have h2 : ¬ 2 * mEq + n + k.val < 2 * mEq := by omega
+    have h3 : ¬ 2 * mEq + n + k.val < 2 * mEq + n := by omega
+    have hsub : 2 * mEq + n + k.val - (2 * mEq + n) = k.val := by omega
     simp only [A, IntHalfspaceProblem.ofEqAndBox, Matrix.mulVec, dotProduct, Matrix.of_apply,
       h1, h2, h3, ↓reduceDIte, hsub]
-    have hterm : (fun j : Fin n ↦ (if j.1 = k.1 then (1 : ℤ) else 0) * y j) =
+    have hterm : (fun j : Fin n ↦ (if j.val = k.val then (1 : ℤ) else 0) * y j) =
         fun j : Fin n ↦ if j = k then y k else 0 := by
       ext j
       by_cases hjk : j = k
       · subst hjk; simp
-      · have hval : j.1 ≠ k.1 := fun hv ↦ hjk (Fin.ext hv)
+      · have hval : j.val ≠ k.val := fun hv ↦ hjk (Fin.ext hv)
         simp [hjk, hval]
     rw [hterm]
     simp
   constructor
   · intro hy
     refine ⟨funext fun r ↦ ?_, fun k ↦ ⟨?_, ?_⟩⟩
-    · have hbp : b ⟨r.1, by omega⟩ = beq r := by
-        simp [b, IntHalfspaceProblem.ofEqAndBox, r.2]
-      have hbn : b ⟨mEq + r.1, by omega⟩ = -beq r := by
-        have h1 : ¬ mEq + r.1 < mEq := by omega
-        have h2 : mEq + r.1 < 2 * mEq := by omega
+    · have hbp : b ⟨r.val, by omega⟩ = beq r := by
+        simp [b, IntHalfspaceProblem.ofEqAndBox, r.isLt]
+      have hbn : b ⟨mEq + r.val, by omega⟩ = -beq r := by
+        have h1 : ¬ mEq + r.val < mEq := by omega
+        have h2 : mEq + r.val < 2 * mEq := by omega
         simp [b, IntHalfspaceProblem.ofEqAndBox, h1, h2]
       have hp : (Aeq *ᵥ y) r ≤ beq r :=
-        ((hpos r).symm.trans_le (hy ⟨r.1, by omega⟩)).trans_eq hbp
+        ((hpos r).symm.trans_le (hy ⟨r.val, by omega⟩)).trans_eq hbp
       have hn : -(Aeq *ᵥ y) r ≤ -beq r :=
-        ((hneg r).symm.trans_le (hy ⟨mEq + r.1, by omega⟩)).trans_eq hbn
+        ((hneg r).symm.trans_le (hy ⟨mEq + r.val, by omega⟩)).trans_eq hbn
       exact le_antisymm hp (neg_le_neg_iff.mp hn)
-    · have hbl : b ⟨2 * mEq + k.1, by omega⟩ = -ℓ k := by
-        have h1 : ¬ 2 * mEq + k.1 < mEq := by omega
-        have h2 : ¬ 2 * mEq + k.1 < 2 * mEq := by omega
-        have h3 : 2 * mEq + k.1 < 2 * mEq + n := by omega
+    · have hbl : b ⟨2 * mEq + k.val, by omega⟩ = -ℓ k := by
+        have h1 : ¬ 2 * mEq + k.val < mEq := by omega
+        have h2 : ¬ 2 * mEq + k.val < 2 * mEq := by omega
+        have h3 : 2 * mEq + k.val < 2 * mEq + n := by omega
         simp [b, IntHalfspaceProblem.ofEqAndBox, h1, h2, h3]
       have hl : -y k ≤ -ℓ k :=
-        ((hlow k).symm.trans_le (hy ⟨2 * mEq + k.1, by omega⟩)).trans_eq hbl
+        ((hlow k).symm.trans_le (hy ⟨2 * mEq + k.val, by omega⟩)).trans_eq hbl
       exact neg_le_neg_iff.mp hl
-    · have hbu : b ⟨2 * mEq + n + k.1, by omega⟩ = u k := by
-        have h1 : ¬ 2 * mEq + n + k.1 < mEq := by omega
-        have h2 : ¬ 2 * mEq + n + k.1 < 2 * mEq := by omega
-        have h3 : ¬ 2 * mEq + n + k.1 < 2 * mEq + n := by omega
-        have hsub : 2 * mEq + n + k.1 - (2 * mEq + n) = k.1 := by omega
+    · have hbu : b ⟨2 * mEq + n + k.val, by omega⟩ = u k := by
+        have h1 : ¬ 2 * mEq + n + k.val < mEq := by omega
+        have h2 : ¬ 2 * mEq + n + k.val < 2 * mEq := by omega
+        have h3 : ¬ 2 * mEq + n + k.val < 2 * mEq + n := by omega
+        have hsub : 2 * mEq + n + k.val - (2 * mEq + n) = k.val := by omega
         simp [b, IntHalfspaceProblem.ofEqAndBox, h1, h2, h3, hsub]
-      exact ((hupp k).symm.trans_le (hy ⟨2 * mEq + n + k.1, by omega⟩)).trans_eq hbu
+      exact ((hupp k).symm.trans_le (hy ⟨2 * mEq + n + k.val, by omega⟩)).trans_eq hbu
   · rintro ⟨heq, hbox⟩ i
-    by_cases h1 : i.1 < mEq
-    · let r : Fin mEq := ⟨i.1, h1⟩
-      have hi : i = ⟨r.1, by dsimp [r]; omega⟩ := rfl
+    by_cases h1 : i.val < mEq
+    · let r : Fin mEq := ⟨i.val, h1⟩
+      have hi : i = ⟨r.val, by dsimp [r]; omega⟩ := rfl
       rw [hi, hpos r, heq]
-      simp [b, IntHalfspaceProblem.ofEqAndBox, r.2]
-    · by_cases h2 : i.1 < 2 * mEq
-      · let r : Fin mEq := ⟨i.1 - mEq, by omega⟩
-        have hi : i = ⟨mEq + r.1, by dsimp [r]; omega⟩ := Fin.ext (by dsimp [r]; omega)
+      simp [b, IntHalfspaceProblem.ofEqAndBox, r.isLt]
+    · by_cases h2 : i.val < 2 * mEq
+      · let r : Fin mEq := ⟨i.val - mEq, by omega⟩
+        have hi : i = ⟨mEq + r.val, by dsimp [r]; omega⟩ := Fin.ext (by dsimp [r]; omega)
         rw [hi, hneg r, heq]
-        have hn1 : ¬ mEq + r.1 < mEq := by omega
-        have hn2 : mEq + r.1 < 2 * mEq := by omega
+        have hn1 : ¬ mEq + r.val < mEq := by omega
+        have hn2 : mEq + r.val < 2 * mEq := by omega
         simp [b, IntHalfspaceProblem.ofEqAndBox, hn1, hn2]
-      · by_cases h3 : i.1 < 2 * mEq + n
-        · let k : Fin n := ⟨i.1 - 2 * mEq, by omega⟩
-          have hi : i = ⟨2 * mEq + k.1, by dsimp [k]; omega⟩ := Fin.ext (by dsimp [k]; omega)
+      · by_cases h3 : i.val < 2 * mEq + n
+        · let k : Fin n := ⟨i.val - 2 * mEq, by omega⟩
+          have hi : i = ⟨2 * mEq + k.val, by dsimp [k]; omega⟩ := Fin.ext (by dsimp [k]; omega)
           rw [hi, hlow k]
-          have hk1 : ¬ 2 * mEq + k.1 < mEq := by omega
-          have hk2 : ¬ 2 * mEq + k.1 < 2 * mEq := by omega
-          have hk3 : 2 * mEq + k.1 < 2 * mEq + n := by omega
-          have hbl : b ⟨2 * mEq + k.1, by omega⟩ = -ℓ k := by
+          have hk1 : ¬ 2 * mEq + k.val < mEq := by omega
+          have hk2 : ¬ 2 * mEq + k.val < 2 * mEq := by omega
+          have hk3 : 2 * mEq + k.val < 2 * mEq + n := by omega
+          have hbl : b ⟨2 * mEq + k.val, by omega⟩ = -ℓ k := by
             simp [b, IntHalfspaceProblem.ofEqAndBox, hk1, hk2, hk3]
           exact (neg_le_neg (hbox k).1).trans_eq hbl.symm
-        · let k : Fin n := ⟨i.1 - (2 * mEq + n), by omega⟩
-          have hi : i = ⟨2 * mEq + n + k.1, by dsimp [k]; omega⟩ := Fin.ext (by dsimp [k]; omega)
+        · let k : Fin n := ⟨i.val - (2 * mEq + n), by omega⟩
+          have hi : i = ⟨2 * mEq + n + k.val, by dsimp [k]; omega⟩ := Fin.ext (by dsimp [k]; omega)
           rw [hi, hupp k]
-          have hk1 : ¬ 2 * mEq + n + k.1 < mEq := by omega
-          have hk2 : ¬ 2 * mEq + n + k.1 < 2 * mEq := by omega
-          have hk3 : ¬ 2 * mEq + n + k.1 < 2 * mEq + n := by omega
-          have hsub : 2 * mEq + n + k.1 - (2 * mEq + n) = k.1 := by omega
-          have hbu : b ⟨2 * mEq + n + k.1, by omega⟩ = u k := by
+          have hk1 : ¬ 2 * mEq + n + k.val < mEq := by omega
+          have hk2 : ¬ 2 * mEq + n + k.val < 2 * mEq := by omega
+          have hk3 : ¬ 2 * mEq + n + k.val < 2 * mEq + n := by omega
+          have hsub : 2 * mEq + n + k.val - (2 * mEq + n) = k.val := by omega
+          have hbu : b ⟨2 * mEq + n + k.val, by omega⟩ = u k := by
             simp [b, IntHalfspaceProblem.ofEqAndBox, hk1, hk2, hk3, hsub]
           rw [hbu]
           exact (hbox k).2
@@ -371,12 +379,12 @@ theorem IntHalfspaceProblem.length_toIntList (P : IntHalfspaceProblem) :
 private lemma finRange_split_flatMap {α : Type*} {N a b : ℕ} (hN : N = a + b)
     (f : Fin N → List α) :
     (List.finRange N).flatMap f =
-      (List.finRange a).flatMap (fun i ↦ f ⟨i.1, by omega⟩) ++
-        (List.finRange b).flatMap (fun i ↦ f ⟨a + i.1, by omega⟩) := by
+      (List.finRange a).flatMap (fun i ↦ f ⟨i.val, by omega⟩) ++
+        (List.finRange b).flatMap (fun i ↦ f ⟨a + i.val, by omega⟩) := by
   subst hN
   have hmap : (List.finRange (a + b)).map f =
-      (List.finRange a).map (fun i ↦ f ⟨i.1, by omega⟩) ++
-        (List.finRange b).map (fun i ↦ f ⟨a + i.1, by omega⟩) := by
+      (List.finRange a).map (fun i ↦ f ⟨i.val, by omega⟩) ++
+        (List.finRange b).map (fun i ↦ f ⟨a + i.val, by omega⟩) := by
     refine List.ext_getElem (by simp) fun k h₁ h₂ ↦ ?_
     rw [List.getElem_map, List.getElem_finRange]
     by_cases hk : k < a
@@ -412,34 +420,34 @@ theorem IntHalfspaceProblem.ofEqAndBox_toIntList {mEq n : ℕ}
   simp only [List.append_assoc]
   congr 1
   · refine List.flatMap_congr fun r _ ↦ ?_
-    simp [r.2]
+    simp [r.isLt]
   congr 1
   · refine List.flatMap_congr fun r _ ↦ ?_
-    have h1 : ¬ mEq + r.1 < mEq := by omega
-    have h2 : mEq + r.1 < 2 * mEq := by omega
+    have h1 : ¬ mEq + r.val < mEq := by omega
+    have h2 : mEq + r.val < 2 * mEq := by omega
     simp [h1, h2]
   congr 1
   · refine List.flatMap_congr fun k _ ↦ ?_
-    have h1 : ¬ 2 * mEq + k.1 < mEq := by omega
-    have h2 : ¬ 2 * mEq + k.1 < 2 * mEq := by omega
-    have h3 : 2 * mEq + k.1 < 2 * mEq + n := by omega
-    have hsub : 2 * mEq + k.1 - 2 * mEq = k.1 := by omega
+    have h1 : ¬ 2 * mEq + k.val < mEq := by omega
+    have h2 : ¬ 2 * mEq + k.val < 2 * mEq := by omega
+    have h3 : 2 * mEq + k.val < 2 * mEq + n := by omega
+    have hsub : 2 * mEq + k.val - 2 * mEq = k.val := by omega
     simp only [Matrix.of_apply, h1, h2, h3, ↓reduceDIte, hsub, List.cons.injEq, true_and]
     refine List.map_congr_left fun j _ ↦ ?_
     by_cases hjk : j = k
     · subst hjk; simp
-    · have hval : j.1 ≠ k.1 := fun hv ↦ hjk (Fin.ext hv)
+    · have hval : j.val ≠ k.val := fun hv ↦ hjk (Fin.ext hv)
       simp [hjk, hval]
   · refine List.flatMap_congr fun k _ ↦ ?_
-    have h1 : ¬ 2 * mEq + (n + k.1) < mEq := by omega
-    have h2 : ¬ 2 * mEq + (n + k.1) < 2 * mEq := by omega
-    have h3 : ¬ 2 * mEq + (n + k.1) < 2 * mEq + n := by omega
-    have hsub : 2 * mEq + (n + k.1) - (2 * mEq + n) = k.1 := by omega
+    have h1 : ¬ 2 * mEq + (n + k.val) < mEq := by omega
+    have h2 : ¬ 2 * mEq + (n + k.val) < 2 * mEq := by omega
+    have h3 : ¬ 2 * mEq + (n + k.val) < 2 * mEq + n := by omega
+    have hsub : 2 * mEq + (n + k.val) - (2 * mEq + n) = k.val := by omega
     simp only [Matrix.of_apply, h1, h2, h3, ↓reduceDIte, hsub, List.cons.injEq, true_and]
     refine List.map_congr_left fun j _ ↦ ?_
     by_cases hjk : j = k
     · subst hjk; simp
-    · have hval : j.1 ≠ k.1 := fun hv ↦ hjk (Fin.ext hv)
+    · have hval : j.val ≠ k.val := fun hv ↦ hjk (Fin.ext hv)
       simp [hjk, hval]
 
 /-- Canonical prefix-free binary encoding of an integer half-space system `P`, defined as
@@ -554,10 +562,10 @@ theorem IntHalfspaceProblem.isFeasible_of_numRows_eq_zero {P : IntHalfspaceProbl
 feasibility belongs to `Computability.InP` under standard Lean axioms. -/
 theorem intHalfspaceFeasibleZeroRows_inP :
     Computability.InP (encodeIntHalfspaceProblem ∘ Subtype.val)
-      {P : {P : IntHalfspaceProblem // P.numRows = 0} | P.1.IsFeasible} := by
+      {P : {P : IntHalfspaceProblem // P.numRows = 0} | P.val.IsFeasible} := by
   have huniv :
-      {P : {P : IntHalfspaceProblem // P.numRows = 0} | P.1.IsFeasible} = Set.univ :=
-    Set.eq_univ_of_forall fun P ↦ IntHalfspaceProblem.isFeasible_of_numRows_eq_zero P.2
+      {P : {P : IntHalfspaceProblem // P.numRows = 0} | P.val.IsFeasible} = Set.univ :=
+    Set.eq_univ_of_forall fun P ↦ IntHalfspaceProblem.isFeasible_of_numRows_eq_zero P.property
   rw [huniv]
   exact Computability.InP.univ (encodeIntHalfspaceProblem ∘ Subtype.val)
 
@@ -767,7 +775,7 @@ private lemma computableInPolyTime_allTokensNonnegBool :
 feasibility belongs to `Computability.InP` under standard Lean axioms. -/
 theorem intHalfspaceFeasibleZeroVars_inP :
     Computability.InP (encodeIntHalfspaceProblem ∘ Subtype.val)
-      {P : {P : IntHalfspaceProblem // P.numVars = 0} | P.1.IsFeasible} := by
+      {P : {P : IntHalfspaceProblem // P.numVars = 0} | P.val.IsFeasible} := by
   let eSub : {P : IntHalfspaceProblem // P.numVars = 0} → List Bool :=
     encodeIntHalfspaceProblem ∘ Subtype.val
   have heSub : ComputableInPolyTime eSub (id : List Bool → List Bool) eSub :=
@@ -776,14 +784,14 @@ theorem intHalfspaceFeasibleZeroVars_inP :
   have hdec : ComputableInPolyTime eSub encodeBool (fun P ↦ allTokensNonnegBool (eSub P)) :=
     heSub.comp computableInPolyTime_allTokensNonnegBool
   have heq :
-      {P : {P : IntHalfspaceProblem // P.numVars = 0} | P.1.IsFeasible} =
+      {P : {P : IntHalfspaceProblem // P.numVars = 0} | P.val.IsFeasible} =
         {P : {P : IntHalfspaceProblem // P.numVars = 0} | allTokensNonnegBool (eSub P) = true} := by
     ext P
     simp only [Set.mem_ofPred_eq, eSub, Function.comp_apply, encodeIntHalfspaceProblem_def,
       allTokensNonnegBool_encodeBinaryIntList,
-      IntHalfspaceProblem.isFeasible_of_numVars_eq_zero_iff P.2]
-    have hlist : P.1.toIntList =
-        (P.1.numRows : ℤ) :: 0 :: (List.finRange P.1.numRows).map P.1.b := by
+      IntHalfspaceProblem.isFeasible_of_numVars_eq_zero_iff P.property]
+    have hlist : P.val.toIntList =
+        (P.val.numRows : ℤ) :: 0 :: (List.finRange P.val.numRows).map P.val.b := by
       rcases P with ⟨⟨m, n, A, b⟩, hn⟩
       dsimp only at hn
       subst hn
@@ -795,7 +803,7 @@ theorem intHalfspaceFeasibleZeroVars_inP :
     rw [hlist]
     simp only [List.forall_mem_cons, List.mem_map, List.mem_finRange, true_and,
       forall_exists_index, forall_apply_eq_imp_iff]
-    exact ⟨fun hb ↦ ⟨Nat.cast_nonneg P.1.numRows, le_rfl, hb⟩, fun ⟨_, _, hb⟩ ↦ hb⟩
+    exact ⟨fun hb ↦ ⟨Nat.cast_nonneg P.val.numRows, le_rfl, hb⟩, fun ⟨_, _, hb⟩ ↦ hb⟩
   rw [heq]
   exact Computability.InP.of_bool_computableInPolyTime _ hdec
 
@@ -808,8 +816,8 @@ theorem exists_realPolyhedron_nonempty_and_not_isFeasible :
   let P : IntHalfspaceProblem :=
     { numRows := 2
       numVars := 1
-      A := Matrix.of fun i _ ↦ if i.1 = 0 then (2 : ℤ) else (-2 : ℤ)
-      b := fun i ↦ if i.1 = 0 then (1 : ℤ) else (-1 : ℤ) }
+      A := Matrix.of fun i _ ↦ if i.val = 0 then (2 : ℤ) else (-2 : ℤ)
+      b := fun i ↦ if i.val = 0 then (1 : ℤ) else (-1 : ℤ) }
   refine ⟨P, rfl, rfl, ⟨fun _ ↦ (1 / 2 : ℝ), ?_⟩, ?_⟩
   · rw [P.mem_realPolyhedron_iff, Pi.le_def]
     intro i

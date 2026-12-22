@@ -32,6 +32,11 @@ Aczel inside any model `(V : Type u) [Language.set.Structure V]` of `zfcMinusThe
   `isBisimGraphRelSentence`, `afaSim1Sentence`, `afaSim2Sentence`, `afaSimSentence`.
 * `FirstOrder.Language.BA1`, `ba1Sentence`, `FAFA`, `fafaSentence`.
 * `FirstOrder.Language.rootExt`, `starIso`, `maxBisim`, `AFA`, `afaSentence`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

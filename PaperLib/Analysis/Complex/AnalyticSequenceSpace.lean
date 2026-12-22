@@ -38,6 +38,11 @@ Elements are represented simultaneously as holomorphic functions `z ↦ ∑' n, 
   `Complex.AnalyticEllpSpace.conjPowMap`, `Complex.AnalyticEllpSpace.isBirkhoffOrthogonal_iff`,
   `Complex.AnalyticEllpSpace.dualEquiv`: exponent inclusions, strict decay, Birkhoff--James
   orthogonality criterion, isometric duality, and sharpness/asymmetry witnesses.
+
+## References
+
+* Raymond Cheng, Christopher Felder, *On the geometry of the multiplier space of $\ell_A^p$*,
+  arXiv:2111.02558 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -617,7 +622,7 @@ theorem norm_apply_le_holder {p q : ℝ≥0∞} [Fact (1 ≤ p)] [q.HolderConjug
   have hnorm : Summable (fun n : ℕ ↦ ‖f.coeff n * z ^ n‖) :=
     summable_norm_mul_pow_of_memℓp f.memℓp_coeff hz
   have hrew : (fun n : ℕ ↦ ‖f.coeff n * z ^ n‖) = fun n : ℕ ↦ ‖toLp f n‖ * ‖g n‖ := by
-    ext n; rw [norm_mul, toLp_apply]
+    ext n; rw [norm_mul, toLp_apply]; rfl
   calc
     ‖f z‖ = ‖∑' n : ℕ, f.coeff n * z ^ n‖ := by rw [f.apply_of_mem hz]
     _ ≤ ∑' n : ℕ, ‖f.coeff n * z ^ n‖ := norm_tsum_le_tsum_norm hnorm

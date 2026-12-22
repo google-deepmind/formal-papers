@@ -68,6 +68,8 @@ Lean axioms:
   North-Holland, Amsterdam, 1971 (`ISBN 978-0-7204-2451-5`).
 - H. H. Schaefer, *Banach Lattices and Positive Operators*, Grundlehren der mathematischen
   Wissenschaften, Vol. 215, Springer-Verlag, Berlin, 1974 (`doi:10.1007/978-3-642-65970-6`).
+* Mohamed Habibi, Hamza Hafsi, *On the Transfer of Completeness and Projection Properties in
+  Truncated Vector Lattices*, arXiv:2505.24484 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -463,7 +465,7 @@ theorem isDedekindComplete_iff_monotone_net.{u} {E : Type u} [AddCommGroup E] [L
   have hx_le : ∀ α : ↥T, x α ≤ (v - s₀)⁺ := fun ⟨_, F, hF, _, hy⟩ ↦ by
     dsimp [x]
     rw [hy]
-    exact sup_le_sup_right (Finset.sup'_le hF _ fun z _ ↦ sub_le_sub_right (hv z.2) s₀) 0
+    exact sup_le_sup_right (Finset.sup'_le hF _ fun z _ ↦ sub_le_sub_right (hv z.property) s₀) 0
   obtain ⟨a, ha⟩ := hNet x (v - s₀)⁺ hx0 (fun _ _ h ↦ h) hx_le
   refine ⟨a + s₀, ?_, ?_⟩
   · intro s hs
@@ -474,7 +476,7 @@ theorem isDedekindComplete_iff_monotone_net.{u} {E : Type u} [AddCommGroup E] [L
   · intro w hw
     refine add_le_of_le_sub_right (ha.2 ?_)
     rintro _ ⟨⟨_, F, hF, _, rfl⟩, rfl⟩
-    exact sup_le (Finset.sup'_le hF _ fun z _ ↦ sub_le_sub_right (hw z.2) s₀)
+    exact sup_le (Finset.sup'_le hF _ fun z _ ↦ sub_le_sub_right (hw z.property) s₀)
       (sub_nonneg.mpr (hw hs₀))
 
 /-! ### Non-Vacuity and Separation Witnesses -/

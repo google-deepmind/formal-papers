@@ -38,6 +38,11 @@ factorizations on top of `PaperLib.LinearAlgebra.TensorProduct.Rank` and
 * `Matrix.posDef_modeKronOp_fin_two`, `Matrix.tuckerDecomp_add_fin_two`,
   `Matrix.modeUnfold_multilinearContract_fin_two`, `Matrix.exists_not_posDef_sepKronOp_fin_two`:
   concrete `2 × 2` positive and negative witnesses.
+
+## References
+
+* Misha E. Kilmer, Arvind K. Saibaba, *Structured Matrix Approximations via Tensor
+  Decompositions*, arXiv:2105.01170 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,29 +60,29 @@ variable {R : Type*}
 def concatCols {m s₁ s₂ : ℕ} (F : Matrix (Fin m) (Fin s₁) R) (G : Matrix (Fin m) (Fin s₂) R) :
     Matrix (Fin m) (Fin (s₁ + s₂)) R :=
   Matrix.of fun i j ↦
-    if h : j.1 < s₁ then F i ⟨j.1, h⟩ else G i ⟨j.1 - s₁, by have := j.2; omega⟩
+    if h : j.val < s₁ then F i ⟨j.val, h⟩ else G i ⟨j.val - s₁, by have := j.isLt; omega⟩
 
 /-- Definitional expansion of `Matrix.concatCols`. -/
 theorem concatCols_def {m s₁ s₂ : ℕ} (F : Matrix (Fin m) (Fin s₁) R)
     (G : Matrix (Fin m) (Fin s₂) R) :
     concatCols F G = Matrix.of fun i j ↦
-      if h : j.1 < s₁ then F i ⟨j.1, h⟩ else G i ⟨j.1 - s₁, by have := j.2; omega⟩ := rfl
+      if h : j.val < s₁ then F i ⟨j.val, h⟩ else G i ⟨j.val - s₁, by have := j.isLt; omega⟩ := rfl
 
 /-- Entrywise evaluation of `Matrix.concatCols`. -/
 @[simp, grind =] theorem concatCols_apply {m s₁ s₂ : ℕ} (F : Matrix (Fin m) (Fin s₁) R)
     (G : Matrix (Fin m) (Fin s₂) R) (i : Fin m) (j : Fin (s₁ + s₂)) :
     concatCols F G i j =
-      if h : j.1 < s₁ then F i ⟨j.1, h⟩ else G i ⟨j.1 - s₁, by have := j.2; omega⟩ := rfl
+      if h : j.val < s₁ then F i ⟨j.val, h⟩ else G i ⟨j.val - s₁, by have := j.isLt; omega⟩ := rfl
 
 /-- Evaluating `Matrix.concatCols F G` on a left-block column index `j.1 < s₁`. -/
 theorem concatCols_apply_lt {m s₁ s₂ : ℕ} (F : Matrix (Fin m) (Fin s₁) R)
-    (G : Matrix (Fin m) (Fin s₂) R) (i : Fin m) {j : Fin (s₁ + s₂)} (hj : j.1 < s₁) :
-    concatCols F G i j = F i ⟨j.1, hj⟩ := by simp [hj]
+    (G : Matrix (Fin m) (Fin s₂) R) (i : Fin m) {j : Fin (s₁ + s₂)} (hj : j.val < s₁) :
+    concatCols F G i j = F i ⟨j.val, hj⟩ := by simp [hj]
 
 /-- Evaluating `Matrix.concatCols F G` on a right-block column index `s₁ ≤ j.1`. -/
 theorem concatCols_apply_ge {m s₁ s₂ : ℕ} (F : Matrix (Fin m) (Fin s₁) R)
-    (G : Matrix (Fin m) (Fin s₂) R) (i : Fin m) {j : Fin (s₁ + s₂)} (hj : s₁ ≤ j.1) :
-    concatCols F G i j = G i ⟨j.1 - s₁, by have := j.2; omega⟩ := by
+    (G : Matrix (Fin m) (Fin s₂) R) (i : Fin m) {j : Fin (s₁ + s₂)} (hj : s₁ ≤ j.val) :
+    concatCols F G i j = G i ⟨j.val - s₁, by have := j.isLt; omega⟩ := by
   simp [Nat.not_lt_of_ge hj]
 
 /-- Horizontal column concatenation of an `ℓ`-indexed family of `m × s` matrices into an
@@ -108,26 +113,26 @@ handles all orders `d : ℕ` uniformly, including `d = 0` where both branches ho
 def tenBlkDiag (G₁ : ((k : Fin d) → Fin (r₁ k)) → R) (G₂ : ((k : Fin d) → Fin (r₂ k)) → R) :
     ((k : Fin d) → Fin (r₁ k + r₂ k)) → R :=
   fun idx ↦
-    (if h : ∀ k, (idx k).1 < r₁ k then G₁ (fun k ↦ ⟨(idx k).1, h k⟩) else 0) +
-    (if h : ∀ k, r₁ k ≤ (idx k).1 then
-      G₂ (fun k ↦ ⟨(idx k).1 - r₁ k, by have := (idx k).2; have := h k; omega⟩) else 0)
+    (if h : ∀ k, (idx k).val < r₁ k then G₁ (fun k ↦ ⟨(idx k).val, h k⟩) else 0) +
+    (if h : ∀ k, r₁ k ≤ (idx k).val then
+      G₂ (fun k ↦ ⟨(idx k).val - r₁ k, by have := (idx k).isLt; have := h k; omega⟩) else 0)
 
 /-- Definitional expansion of `Matrix.tenBlkDiag`. -/
 theorem tenBlkDiag_def (G₁ : ((k : Fin d) → Fin (r₁ k)) → R)
     (G₂ : ((k : Fin d) → Fin (r₂ k)) → R) :
     tenBlkDiag G₁ G₂ = fun idx ↦
-      (if h : ∀ k, (idx k).1 < r₁ k then G₁ (fun k ↦ ⟨(idx k).1, h k⟩) else 0) +
-      (if h : ∀ k, r₁ k ≤ (idx k).1 then
-        G₂ (fun k ↦ ⟨(idx k).1 - r₁ k, by have := (idx k).2; have := h k; omega⟩) else 0) :=
+      (if h : ∀ k, (idx k).val < r₁ k then G₁ (fun k ↦ ⟨(idx k).val, h k⟩) else 0) +
+      (if h : ∀ k, r₁ k ≤ (idx k).val then
+        G₂ (fun k ↦ ⟨(idx k).val - r₁ k, by have := (idx k).isLt; have := h k; omega⟩) else 0) :=
   rfl
 
 /-- Coordinate evaluation of `Matrix.tenBlkDiag`. -/
 @[simp, grind =] theorem tenBlkDiag_apply (G₁ : ((k : Fin d) → Fin (r₁ k)) → R)
     (G₂ : ((k : Fin d) → Fin (r₂ k)) → R) (idx : (k : Fin d) → Fin (r₁ k + r₂ k)) :
     tenBlkDiag G₁ G₂ idx =
-      (if h : ∀ k, (idx k).1 < r₁ k then G₁ (fun k ↦ ⟨(idx k).1, h k⟩) else 0) +
-      (if h : ∀ k, r₁ k ≤ (idx k).1 then
-        G₂ (fun k ↦ ⟨(idx k).1 - r₁ k, by have := (idx k).2; have := h k; omega⟩) else 0) :=
+      (if h : ∀ k, (idx k).val < r₁ k then G₁ (fun k ↦ ⟨(idx k).val, h k⟩) else 0) +
+      (if h : ∀ k, r₁ k ≤ (idx k).val then
+        G₂ (fun k ↦ ⟨(idx k).val - r₁ k, by have := (idx k).isLt; have := h k; omega⟩) else 0) :=
   rfl
 
 /-- Exact sum of two Tucker decompositions via block-diagonal core concatenation and column
@@ -165,14 +170,14 @@ theorem TuckerDecomp.eval_add (T₁ : TuckerDecomp d n r₁ R) (T₂ : TuckerDec
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image f₁))]
     · rw [Finset.sum_image (fun a _ b _ h ↦ hinj h)]
       refine Finset.sum_congr rfl fun idx _ ↦ ?_
-      have hlt : ∀ k, (f₁ idx k).1 < r₁ k := fun k ↦ (idx k).2
+      have hlt : ∀ k, (f₁ idx k).val < r₁ k := fun k ↦ (idx k).isLt
       rw [dite_eq_left hlt]
       refine congr_arg (· * T₁.core idx) ?_
       exact Finset.prod_congr rfl fun k _ ↦ concatCols_apply_lt _ _ _ (hlt k)
     · intro idx _ hnot
-      have hnotlt : ¬ ∀ k, (idx k).1 < r₁ k := fun hlt ↦
+      have hnotlt : ¬ ∀ k, (idx k).val < r₁ k := fun hlt ↦
         hnot (Finset.mem_image.mpr
-          ⟨fun k ↦ ⟨(idx k).1, hlt k⟩, Finset.mem_univ _, funext fun k ↦ Fin.ext rfl⟩)
+          ⟨fun k ↦ ⟨(idx k).val, hlt k⟩, Finset.mem_univ _, funext fun k ↦ Fin.ext rfl⟩)
       rw [dite_eq_right hnotlt, mul_zero]
   · let f₂ : ((k : Fin d) → Fin (r₂ k)) → ((k : Fin d) → Fin (r₁ k + r₂ k)) :=
       fun idx k ↦ Fin.natAdd (r₁ k) (idx k)
@@ -181,18 +186,18 @@ theorem TuckerDecomp.eval_add (T₁ : TuckerDecomp d n r₁ R) (T₂ : TuckerDec
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image f₂))]
     · rw [Finset.sum_image (fun a _ b _ h ↦ hinj h)]
       refine Finset.sum_congr rfl fun idx _ ↦ ?_
-      have hge : ∀ k, r₁ k ≤ (f₂ idx k).1 := fun k ↦ Nat.le_add_right (r₁ k) (idx k).1
+      have hge : ∀ k, r₁ k ≤ (f₂ idx k).val := fun k ↦ Nat.le_add_right (r₁ k) (idx k).val
       rw [dite_eq_left hge]
       congr 1
       · refine Finset.prod_congr rfl fun k _ ↦ ?_
         rw [concatCols_apply_ge _ _ _ (hge k)]
-        exact congr_arg (T₂.factors k (i k)) (Fin.ext (Nat.add_sub_cancel_left (r₁ k) (idx k).1))
+        exact congr_arg (T₂.factors k (i k)) (Fin.ext (Nat.add_sub_cancel_left (r₁ k) (idx k).val))
       · exact congr_arg T₂.core
-          (funext fun k ↦ Fin.ext (Nat.add_sub_cancel_left (r₁ k) (idx k).1))
+          (funext fun k ↦ Fin.ext (Nat.add_sub_cancel_left (r₁ k) (idx k).val))
     · intro idx _ hnot
-      have hnotge : ¬ ∀ k, r₁ k ≤ (idx k).1 := fun hge ↦
+      have hnotge : ¬ ∀ k, r₁ k ≤ (idx k).val := fun hge ↦
         hnot (Finset.mem_image.mpr
-          ⟨fun k ↦ ⟨(idx k).1 - r₁ k, by have := (idx k).2; have := hge k; omega⟩,
+          ⟨fun k ↦ ⟨(idx k).val - r₁ k, by have := (idx k).isLt; have := hge k; omega⟩,
             Finset.mem_univ _,
             funext fun k ↦ Fin.ext (Nat.add_sub_cancel' (hge k))⟩)
       rw [dite_eq_right hnotge, mul_zero]
@@ -426,9 +431,9 @@ theorem sq_frobeniusNorm_sub_multilinearContract_comp_proj_eq_sum
       frobeniusNorm (X - multilinearContract (fun k ↦ (U k * M k) * (U k * M k)ᵀ) X) ^ 2 =
         ∑ k : Fin d,
           frobeniusNorm
-            (multilinearContract (prefixProjMatrix (fun j ↦ U j * M j) k.1) X -
+            (multilinearContract (prefixProjMatrix (fun j ↦ U j * M j) k.val) X -
               modeEndo k ((U k * M k) * (U k * M k)ᵀ)
-                (multilinearContract (prefixProjMatrix (fun j ↦ U j * M j) k.1) X)) ^ 2 := by
+                (multilinearContract (prefixProjMatrix (fun j ↦ U j * M j) k.val) X)) ^ 2 := by
   have hUM : ∀ k : Fin d, (U k * M k).IsOrthonormalCols := fun k ↦ (hU k).mul (hM k)
   exact ⟨hUM, sq_frobeniusNorm_sub_multilinearContract_proj_eq_sum hUM X⟩
 
@@ -716,15 +721,15 @@ theorem modeUnfold_multilinearContract (k : Fin d)
     (U : (j : Fin d) → Matrix (Fin (m j)) (Fin (n j)) R)
     (G : ((j : Fin d) → Fin (n j)) → R) :
     modeUnfold k (multilinearContract U G) =
-      U k * modeUnfold k G * (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ U j.1))ᵀ := by
+      U k * modeUnfold k G * (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ U j.val))ᵀ := by
   ext i rest
   rw [modeUnfold_apply, multilinearContract_apply, Matrix.mul_apply]
   have hrhs :
       (∑ col : (j : {j : Fin d // j ≠ k}) → Fin (n j),
           (U k * modeUnfold k G) i col *
-            (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ U j.1))ᵀ col rest) =
+            (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ U j.val))ᵀ col rest) =
         ∑ p : Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j)),
-          U k i p.1 * (∏ j : {j : Fin d // j ≠ k}, U j.1 (rest j) (p.2 j)) *
+          U k i p.1 * (∏ j : {j : Fin d // j ≠ k}, U j.val (rest j) (p.2 j)) *
             G (fun j ↦ if h : j = k then h ▸ p.1 else p.2 ⟨j, h⟩) := by
     rw [Fintype.sum_prod_type_right]
     refine Finset.sum_congr rfl fun col _ ↦ ?_
@@ -758,7 +763,7 @@ theorem modeUnfold_sepKronOp_mulVec {κ : Type*} [Fintype κ] (k : Fin d)
     (G : ((j : Fin d) → Fin (n j)) → R) :
     modeUnfold k (sepKronOp A *ᵥ G) =
       ∑ h : κ, A h k * modeUnfold k G *
-        (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ A h j.1))ᵀ := by
+        (modeKronOp (fun j : {j : Fin d // j ≠ k} ↦ A h j.val))ᵀ := by
   have hunf_sum : ∀ (F : κ → ((j : Fin d) → Fin (m j)) → R),
       modeUnfold k (∑ h : κ, F h) = ∑ h : κ, modeUnfold k (F h) := fun F ↦ by
     ext i rest; simp [Matrix.sum_apply]
@@ -841,7 +846,7 @@ theorem modeUnfold_multilinearContract_fin_two :
       fun k ↦ match k with | ⟨0, _⟩ => givensFinTwo | ⟨1, _⟩ => givensFinTwo
     modeUnfold (0 : Fin 2) (multilinearContract U idTensorFinTwo) =
       U 0 * modeUnfold (0 : Fin 2) idTensorFinTwo *
-        (modeKronOp (fun j : {j : Fin 2 // j ≠ 0} ↦ U j.1))ᵀ ∧
+        (modeKronOp (fun j : {j : Fin 2 // j ≠ 0} ↦ U j.val))ᵀ ∧
       modeUnfold (0 : Fin 2) (multilinearContract U idTensorFinTwo) ≠ 0 := by
   intro U
   refine ⟨modeUnfold_multilinearContract (0 : Fin 2) U idTensorFinTwo, ?_⟩
@@ -850,7 +855,7 @@ theorem modeUnfold_multilinearContract_fin_two :
     fin_cases k <;> exact isOrthonormalCols_givensFinTwo
   have hXzero : multilinearContract U idTensorFinTwo = 0 := by
     ext i
-    let rest : (j : {j : Fin 2 // j ≠ 0}) → Fin (![2, 2] j) := fun j ↦ i j.1
+    let rest : (j : {j : Fin 2 // j ≠ 0}) → Fin (![2, 2] j) := fun j ↦ i j.val
     have hval := congr_fun (congr_fun hzero (i 0)) rest
     simp only [modeUnfold_apply] at hval
     have hi : (fun j : Fin 2 ↦ if h : j = 0 then h ▸ i 0 else rest ⟨j, h⟩) = i :=

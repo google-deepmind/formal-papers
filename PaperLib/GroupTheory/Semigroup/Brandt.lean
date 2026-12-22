@@ -415,9 +415,9 @@ lemma mk_mem_diagSubsemigroup [Mul G] (i : I) (g : G) :
 def diagMulEquiv [Mul G] (i : I) : G ≃* diagSubsemigroup (G := G) i where
   toFun g := ⟨mk i g i, mk_mem_diagSubsemigroup i g⟩
   invFun x :=
-    match h : x.1 with
+    match h : x.val with
     | zero =>
-      False.elim (by rcases x.2 with ⟨g, hg⟩; exact mk_ne_zero i g i (hg.symm.trans h))
+      False.elim (by rcases x.property with ⟨g, hg⟩; exact mk_ne_zero i g i (hg.symm.trans h))
     | mk _ g _ => g
   left_inv _ := rfl
   right_inv x := by
@@ -591,7 +591,7 @@ def maximalSubgroupMulEquiv (i : I) :
     match h : (x : BrandtSemigroup G I) with
     | zero =>
       False.elim (by
-        rcases mem_maximalSubgroup_idem_iff.mp x.2 with ⟨g, hg⟩
+        rcases mem_maximalSubgroup_idem_iff.mp x.property with ⟨g, hg⟩
         exact mk_ne_zero i g i (hg.symm.trans h))
     | mk _ g _ => g
   left_inv _ := rfl

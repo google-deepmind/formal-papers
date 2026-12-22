@@ -27,11 +27,10 @@ Reusable geometry-of-numbers volume and lattice-point estimates under standard L
   to its central fiber and coordinate projection.
 - `PaperLib.ZLattice.volume_real_euclideanUnitBall_le`: explicit factorial upper bound
   $\omega_d \le (4 \pi e / d)^{d / 2}$ on the Euclidean unit-ball volume (`EuclideanMinkowski`).
-- `PaperLib.ZLattice.covolume_sublattice_ge`,
-  `PaperLib.ZLattice.two_mul_covolume_le_of_strict_sublattice`,
+- `PaperLib.ZLattice.two_mul_covolume_le_of_strict_sublattice`,
   `PaperLib.ZLattice.covolume_eq_relIndex_of_le_euclideanColLattice_one`,
-  `PaperLib.ZLattice.one_le_covolume_of_le_euclideanColLattice_one`: sublattice covolume index
-  monotonicity and integer covolume for sublattices of $\mathbb{Z}^d$.
+  `PaperLib.ZLattice.one_le_covolume_of_le_euclideanColLattice_one`: strict sublattice covolume
+  index bound and integer covolume for sublattices of $\mathbb{Z}^d$.
 
 ## Main declarations
 
@@ -39,7 +38,6 @@ Reusable geometry-of-numbers volume and lattice-point estimates under standard L
 - `PaperLib.ZLattice.volume_convex_ge_fiber_proj`
 - `PaperLib.ZLattice.volume_convex_symm_ge_fiber_proj`
 - `PaperLib.ZLattice.volume_real_euclideanUnitBall_le`
-- `PaperLib.ZLattice.covolume_sublattice_ge`
 - `PaperLib.ZLattice.two_mul_covolume_le_of_strict_sublattice`
 - `PaperLib.ZLattice.covolume_eq_relIndex_of_le_euclideanColLattice_one`
 - `PaperLib.ZLattice.one_le_covolume_of_le_euclideanColLattice_one`
@@ -138,7 +136,7 @@ private lemma closedBall_inter_le_babai_aux {d : ℕ}
     rw [hsub_eq, ZSpan.mem_fundamentalDomain]
     refine forall_congr' fun i ↦ ?_
     have hrepr : eStar.repr (r + (1 / 2 : ℝ) • ∑ j, eStar j) i = eStar.repr r i + 1 / 2 := by
-      simp [map_add, map_smul, map_sum, Finsupp.coe_add, Finsupp.coe_smul]
+      simp [map_add, map_smul, map_sum]
     rw [hrepr, Set.mem_Ico, Set.mem_Ico]
     constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> linarith
   have hF_meas : MeasurableSet F := by
@@ -164,12 +162,12 @@ private lemma closedBall_inter_le_babai_aux {d : ℕ}
       have hbStar_eq : ∀ k, ZLattice.gsoVec bR k = eStar k := fun k ↦ (heStar_coe k).symm
       rw [ZLattice.eq_gsoVec_add_sum bR i, hbStar_eq i, map_add, eStar.coord_apply,
         eStar.repr_self, Finsupp.single_apply,
-          ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hij'.ne'),
+          ite_eq_right_iff.mpr (fun h ↦ absurd h hij'.ne'),
         zero_add, map_sum]
       refine Finset.sum_eq_zero fun k hk ↦ ?_
       have hki : k < i := Finset.mem_Iio.mp hk
       rw [hbStar_eq k, map_smul, smul_eq_mul, eStar.coord_apply, eStar.repr_self,
-        Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h.symm (hki.trans hij').ne'),
+        Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h (hki.trans hij').ne'),
         mul_zero]
     have hM_diag : ∀ i, M i i = 1 := by
       intro i
@@ -185,7 +183,7 @@ private lemma closedBall_inter_le_babai_aux {d : ℕ}
         refine Finset.sum_eq_zero fun k hk ↦ ?_
         have hki : k < i := Finset.mem_Iio.mp hk
         rw [hbStar_eq k, map_smul, smul_eq_mul, eStar.coord_apply, eStar.repr_self,
-          Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hki.ne), mul_zero]
+          Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hki.ne'), mul_zero]
       rw [hsum0, add_zero]
     have hdet : eStar.det (Subtype.val ∘ ⇑b) = 1 := by
       have hfn : (Subtype.val ∘ ⇑b : Fin (Module.finrank ℝ V) → V) = ⇑(b.ofZLatticeBasis ℝ L) :=
@@ -300,7 +298,7 @@ private lemma closedBall_inter_le_babai_aux {d : ℕ}
       have hr_exp : r₂ - r₁ = ∑ j, (eStar.repr r₂ j - eStar.repr r₁ j) • bStar j := by
         conv_lhs => rw [← eStar.sum_repr (r₂ - r₁)]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [map_sub, Finsupp.coe_sub, Pi.sub_apply, heStar_coe]
+        rw [map_sub, FunLike.coe_sub, Pi.sub_apply, heStar_coe]
       rw [hr_exp, sum_inner, Finset.sum_eq_single i₀]
       · rw [inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq]
       · intro j _ hji
@@ -334,7 +332,7 @@ private lemma closedBall_inter_le_babai_aux {d : ℕ}
     intro v₁ hv₁ v₂ hv₂ hne
     have hv₁L : v₁ ∈ L := (hfin.mem_toFinset.mp hv₁).2
     have hv₂L : v₂ ∈ L := (hfin.mem_toFinset.mp hv₂).2
-    exact hdisj (fun h ↦ hne (congrArg Subtype.val h : (⟨v₁, hv₁L⟩ : L).1 = (⟨v₂, hv₂L⟩ : L).1))
+    exact hdisj (fun h ↦ hne (congrArg Subtype.val h : (⟨v₁, hv₁L⟩ : L).val = (⟨v₂, hv₂L⟩ : L).val))
   have hvol_union : (s.card : ℝ) * volume.real F ≤ volume.real (Metric.closedBall (0 : V) R) := by
     have hle : (∑ v ∈ s, volume (v +ᵥ F)) ≤ volume (Metric.closedBall (0 : V) R) := by
       rw [← measure_biUnion_finset hs_disj fun v _ ↦ hF_meas.const_vadd v]
@@ -449,9 +447,9 @@ theorem card_ellipsoid_inter_le_babai {d : ℕ} (_hd : 1 ≤ d)
     have hF_dom : IsAddFundamentalDomain L (ZSpan.fundamentalDomain bR) volume :=
       ZLattice.isAddFundamentalDomain b volume
     let eL : L ≃ₗ[ℤ] L' :=
-      { toFun := fun x ↦ ⟨T x, (x : V), x.2, rfl⟩
+      { toFun := fun x ↦ ⟨T x, (x : V), x.property, rfl⟩
         invFun := fun y ↦ ⟨T.symm y, by
-          rcases y.2 with ⟨x, hx, hxy⟩
+          rcases y.property with ⟨x, hx, hxy⟩
           have heq : T.symm (y : V) = x := by
             rw [← hxy]
             exact T.symm_apply_apply x
@@ -696,7 +694,7 @@ private lemma factorial_ge_div_exp_pow (n : ℕ) :
   · simp
   have hexp := Real.pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
   have hexp_eq : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
   rw [hexp_eq, div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos n))] at hexp
   rw [div_pow, div_le_iff₀ (pow_pos (Real.exp_pos 1) n), mul_comm (n.factorial : ℝ)]
   exact hexp
@@ -876,25 +874,6 @@ end FiberAndBall
 
 section SublatticeCovolume
 
-/-- **Sublattice Covolume Monotonicity**: if `L₁ ≤ L₂` are full discrete `ℤ`-lattices in a
-finite-dimensional real inner product space `E`, then `covolume L₂ ≤ covolume L₁`. -/
-theorem covolume_sublattice_ge {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (L₁ L₂ : Submodule ℤ E) [DiscreteTopology L₁] [IsZLattice ℝ L₁]
-    [DiscreteTopology L₂] [IsZLattice ℝ L₂] (h : L₁ ≤ L₂) :
-    ZLattice.covolume L₂ volume ≤ ZLattice.covolume L₁ volume := by
-  have hdiv := ZLattice.covolume_div_covolume_eq_relIndex' L₁ L₂ h
-  have hpos1 : 0 < ZLattice.covolume L₁ volume := ZLattice.covolume_pos L₁ volume
-  have hpos2 : 0 < ZLattice.covolume L₂ volume := ZLattice.covolume_pos L₂ volume
-  have hidx_ne : L₁.toAddSubgroup.relIndex L₂.toAddSubgroup ≠ 0 := by
-    intro h0
-    rw [h0, Nat.cast_zero] at hdiv
-    exact (div_pos hpos1 hpos2).ne' hdiv
-  have hidx_ge : (1 : ℝ) ≤ (L₁.toAddSubgroup.relIndex L₂.toAddSubgroup : ℝ) := by
-    exact_mod_cast Nat.pos_of_ne_zero hidx_ne
-  rw [← hdiv] at hidx_ge
-  exact (one_le_div hpos2).mp hidx_ge
-
 /-- **Strict Sublattice Covolume Index Bound**: if `L₁ < L₂` are full discrete `ℤ`-lattices in a
 finite-dimensional real inner product space `E`, then `2 * covolume L₂ ≤ covolume L₁`. -/
 theorem two_mul_covolume_le_of_strict_sublattice {E : Type*} [NormedAddCommGroup E]
@@ -913,7 +892,7 @@ theorem two_mul_covolume_le_of_strict_sublattice {E : Type*} [NormedAddCommGroup
       L₁.toAddSubgroup.relIndex L₂.toAddSubgroup := rfl
   have hfin : Finite (L₂ ⧸ L₁.submoduleOf L₂) :=
     Nat.finite_of_card_ne_zero (hcard_eq.symm ▸ hidx_ne)
-  obtain ⟨x, hx₂, hx₁⟩ := IsConcreteLE.exists_of_lt h
+  obtain ⟨x, hx₂, hx₁⟩ := exists_mem_notMem_of_lt h
   let q0 : L₂ ⧸ L₁.submoduleOf L₂ := 0
   let qx : L₂ ⧸ L₁.submoduleOf L₂ := Submodule.Quotient.mk ⟨x, hx₂⟩
   have hne : qx ≠ q0 := by
@@ -957,8 +936,8 @@ theorem one_le_covolume_of_le_euclideanColLattice_one {d : ℕ}
     Matrix.discreteTopology_euclideanColLattice h1
   have : IsZLattice ℝ (1 : Matrix (Fin d) (Fin d) ℝ).euclideanColLattice :=
     Matrix.isZLattice_euclideanColLattice h1
-  simpa [Matrix.covolume_euclideanColLattice_one d] using
-    covolume_sublattice_ge L (1 : Matrix (Fin d) (Fin d) ℝ).euclideanColLattice h
+  rw [← Matrix.covolume_euclideanColLattice_one d]
+  exact ZLattice.covolume_le_covolume_of_le h
 
 end SublatticeCovolume
 

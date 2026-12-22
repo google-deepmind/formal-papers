@@ -45,6 +45,11 @@ separation witness on `ℕ`.
   `SchurMultiplier.livshitsBlockKernel`,
   `SchurMultiplier.not_isDiscreteSchurMultiplier_livshitsBlockKernel`,
   `SchurMultiplier.exists_bounded_entries_not_isDiscreteSchurMultiplier_nat`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ theorem norm_entry_le_discreteSchurNorm {Φ : ι → κ → ℂ} (hΦ : IsDiscre
   have hle := ((isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff Φ
     (discreteSchurNorm_nonneg Φ)).mp ⟨hΦ, le_rfl⟩) {i} {j}
   simpa using (Matrix.norm_entry_le_schurMultiplierNorm
-    (Matrix.of fun (a : ({i} : Finset ι)) (b : ({j} : Finset κ)) ↦ Φ a.1 b.1)
+    (Matrix.of fun (a : ({i} : Finset ι)) (b : ({j} : Finset κ)) ↦ Φ a.val b.val)
     ⟨i, Finset.mem_singleton_self i⟩ ⟨j, Finset.mem_singleton_self j⟩).trans hle
 
 /-- The zero kernel is a discrete Schur multiplier. -/
@@ -336,7 +341,7 @@ variable {ι κ : Type*}
 private lemma submatrix_schurMultiplierNorm_le [DecidableEq κ] {Φ : ι → κ → ℂ} {C : ℝ}
     (hΦ : IsDiscreteSchurMultiplier Φ) (hle : discreteSchurNorm Φ ≤ C)
     (s : Finset ι) (t : Finset κ) :
-    (Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1).schurMultiplierNorm ≤ C :=
+    (Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val).schurMultiplierNorm ≤ C :=
   ((isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff Φ
     ((discreteSchurNorm_nonneg Φ).trans hle)).mp ⟨hΦ, hle⟩) s t
 
@@ -347,10 +352,10 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_comp {ι' κ' : Type*} {Φ :
   classical
   refine (isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff
     (fun i' j' ↦ Φ (f i') (g j')) (discreteSchurNorm_nonneg Φ)).mpr fun s' t' ↦ ?_
-  let f' : s' → s'.image f := fun i' ↦ ⟨f i'.1, Finset.mem_image_of_mem f i'.2⟩
-  let g' : t' → t'.image g := fun j' ↦ ⟨g j'.1, Finset.mem_image_of_mem g j'.2⟩
-  have hsub : Matrix.of (fun (i' : s') (j' : t') ↦ Φ (f i'.1) (g j'.1)) =
-      (Matrix.of fun (i : s'.image f) (j : t'.image g) ↦ Φ i.1 j.1).submatrix f' g' := by
+  let f' : s' → s'.image f := fun i' ↦ ⟨f i'.val, Finset.mem_image_of_mem f i'.property⟩
+  let g' : t' → t'.image g := fun j' ↦ ⟨g j'.val, Finset.mem_image_of_mem g j'.property⟩
+  have hsub : Matrix.of (fun (i' : s') (j' : t') ↦ Φ (f i'.val) (g j'.val)) =
+      (Matrix.of fun (i : s'.image f) (j : t'.image g) ↦ Φ i.val j.val).submatrix f' g' := by
     ext i' j'; rfl
   rw [hsub]
   exact (Matrix.schurMultiplierNorm_submatrix_le _ f' g').trans
@@ -395,10 +400,10 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_integral_of_bound
   rw [Matrix.l2_opNorm_def]
   refine ContinuousLinearMap.opNorm_le_bound _ hg_int_nonneg fun y ↦ ?_
   let w (i : s) (j : t) (x : ω) : EuclideanSpace ℂ s :=
-    (K x i.1 j.1 * (B i j * y.ofLp j)) • PiLp.single 2 i (1 : ℂ)
+    (K x i.val j.val * (B i j * y.ofLp j)) • PiLp.single 2 i (1 : ℂ)
   let v : ω → EuclideanSpace ℂ s := fun x ↦ ∑ i : s, ∑ j : t, w i j x
   have hv_eq (x : ω) :
-      v x = ((Matrix.of fun (i : s) (j : t) ↦ K x i.1 j.1) ⊙ B).toEuclideanLin y := by
+      v x = ((Matrix.of fun (i : s) (j : t) ↦ K x i.val j.val) ⊙ B).toEuclideanLin y := by
     ext i
     simp only [v, w, WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_smul, Pi.smul_apply,
       PiLp.ofLp_single, smul_eq_mul, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct,
@@ -408,16 +413,16 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_integral_of_bound
     · intro i' _ hi'; exact Finset.sum_eq_zero fun j _ ↦ by rw [Pi.single_eq_of_ne hi'.symm]; simp
     · intro hi; exact absurd (Finset.mem_univ i) hi
   have hterm_int (i : s) (j : t) : MeasureTheory.Integrable (w i j) μ :=
-    ((hK_entry_int i.1 j.1).mul_const (B i j * y.ofLp j)).smul_const _
+    ((hK_entry_int i.val j.val).mul_const (B i j * y.ofLp j)).smul_const _
   have hsum_int (i : s) : MeasureTheory.Integrable (fun x ↦ ∑ j : t, w i j x) μ :=
     MeasureTheory.integrable_finsetSum Finset.univ fun j _ ↦ hterm_int i j
   have hv_int : MeasureTheory.Integrable v μ :=
     MeasureTheory.integrable_finsetSum Finset.univ fun i _ ↦ hsum_int i
   have hv_int_eq :
       ∫ x, v x ∂μ =
-        ((Matrix.of fun (i : s) (j : t) ↦ ∫ x, K x i.1 j.1 ∂μ) ⊙ B).toEuclideanLin y := by
+        ((Matrix.of fun (i : s) (j : t) ↦ ∫ x, K x i.val j.val ∂μ) ⊙ B).toEuclideanLin y := by
     have hint_sum : ∫ x, v x ∂μ =
-        ∑ i : s, ∑ j : t, (∫ x, K x i.1 j.1 * (B i j * y.ofLp j) ∂μ) •
+        ∑ i : s, ∑ j : t, (∫ x, K x i.val j.val * (B i j * y.ofLp j) ∂μ) •
           (PiLp.single 2 i (1 : ℂ) : EuclideanSpace ℂ s) := by
       calc
         ∫ x, v x ∂μ = ∑ i : s, ∫ x, ∑ j : t, w i j x ∂μ :=
@@ -425,7 +430,7 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_integral_of_bound
         _ = ∑ i : s, ∑ j : t, ∫ x, w i j x ∂μ :=
           Finset.sum_congr rfl fun i _ ↦
             MeasureTheory.integral_finsetSum Finset.univ fun j _ ↦ hterm_int i j
-        _ = ∑ i : s, ∑ j : t, (∫ x, K x i.1 j.1 * (B i j * y.ofLp j) ∂μ) •
+        _ = ∑ i : s, ∑ j : t, (∫ x, K x i.val j.val * (B i j * y.ofLp j) ∂μ) •
               (PiLp.single 2 i (1 : ℂ) : EuclideanSpace ℂ s) :=
           Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
             _root_.integral_smul_const _ _
@@ -439,7 +444,7 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_integral_of_bound
       exact Finset.sum_congr rfl fun j _ ↦ by rw [MeasureTheory.integral_mul_const, mul_assoc]
     · intro i' _ hi'; exact Finset.sum_eq_zero fun j _ ↦ by rw [Pi.single_eq_of_ne hi'.symm]; simp
     · intro hi; exact absurd (Finset.mem_univ i) hi
-  change ‖((Matrix.of fun (i : s) (j : t) ↦ ∫ x, K x i.1 j.1 ∂μ) ⊙ B).toEuclideanLin y‖ ≤
+  change ‖((Matrix.of fun (i : s) (j : t) ↦ ∫ x, K x i.val j.val ∂μ) ⊙ B).toEuclideanLin y‖ ≤
     (∫ x, g x ∂μ) * ‖y‖
   rw [← hv_int_eq, ← MeasureTheory.integral_mul_const]
   refine (MeasureTheory.norm_integral_le_integral_norm v).trans ?_
@@ -447,9 +452,10 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_integral_of_bound
   filter_upwards [hK_mult, hK_le] with x hx_mult hx_le
   rw [hv_eq x]
   calc
-    ‖((Matrix.of fun (i : s) (j : t) ↦ K x i.1 j.1) ⊙ B).toEuclideanLin y‖
-      ≤ ‖(Matrix.of fun (i : s) (j : t) ↦ K x i.1 j.1) ⊙ B‖ * ‖y‖ := Matrix.l2_opNorm_mulVec _ y
-    _ ≤ (Matrix.of fun (i : s) (j : t) ↦ K x i.1 j.1).schurMultiplierNorm * ‖y‖ :=
+    ‖((Matrix.of fun (i : s) (j : t) ↦ K x i.val j.val) ⊙ B).toEuclideanLin y‖
+      ≤ ‖(Matrix.of fun (i : s) (j : t) ↦ K x i.val j.val) ⊙ B‖ * ‖y‖ :=
+        Matrix.l2_opNorm_mulVec _ y
+    _ ≤ (Matrix.of fun (i : s) (j : t) ↦ K x i.val j.val).schurMultiplierNorm * ‖y‖ :=
         mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_hadamard_le_schurMultiplierNorm hB)
           (norm_nonneg y)
     _ ≤ g x * ‖y‖ :=
@@ -521,23 +527,23 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_of_tendsto {α : Type*} {l :
   rw [Matrix.l2_opNorm_def]
   refine ContinuousLinearMap.opNorm_le_bound _ hC fun y ↦ ?_
   let v : α → EuclideanSpace ℂ s := fun a ↦
-    ((Matrix.of fun (i : s) (j : t) ↦ K a i.1 j.1) ⊙ B).toEuclideanLin y
+    ((Matrix.of fun (i : s) (j : t) ↦ K a i.val j.val) ⊙ B).toEuclideanLin y
   let vΦ : EuclideanSpace ℂ s :=
-    ((Matrix.of fun (i : s) (j : t) ↦ Φ i.1 j.1) ⊙ B).toEuclideanLin y
+    ((Matrix.of fun (i : s) (j : t) ↦ Φ i.val j.val) ⊙ B).toEuclideanLin y
   have hv_tend : Filter.Tendsto v l (𝓝 vΦ) := by
     have hcoord : Filter.Tendsto (fun a ↦ WithLp.ofLp (v a)) l (𝓝 (WithLp.ofLp vΦ)) := by
       refine tendsto_pi_nhds.mpr fun i ↦ ?_
       simp only [v, vΦ, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.hadamard_apply,
         Matrix.of_apply, WithLp.ofLp_toLp]
       exact tendsto_finsetSum Finset.univ fun j _ ↦
-        ((h_tend i.1 j.1).mul_const (B i j)).mul_const (y.ofLp j)
+        ((h_tend i.val j.val).mul_const (B i j)).mul_const (y.ofLp j)
     exact (PiLp.continuous_toLp 2 (fun _ : s ↦ ℂ)).continuousAt.tendsto.comp hcoord
   have hv_ev : ∀ᶠ a in l, ‖v a‖ ≤ C * ‖y‖ := by
     filter_upwards [hK_mult, hK_le] with a ha_mult ha_le
     calc
-      ‖v a‖ ≤ ‖(Matrix.of fun (i : s) (j : t) ↦ K a i.1 j.1) ⊙ B‖ * ‖y‖ :=
+      ‖v a‖ ≤ ‖(Matrix.of fun (i : s) (j : t) ↦ K a i.val j.val) ⊙ B‖ * ‖y‖ :=
         Matrix.l2_opNorm_mulVec _ y
-      _ ≤ (Matrix.of fun (i : s) (j : t) ↦ K a i.1 j.1).schurMultiplierNorm * ‖y‖ :=
+      _ ≤ (Matrix.of fun (i : s) (j : t) ↦ K a i.val j.val).schurMultiplierNorm * ‖y‖ :=
         mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_hadamard_le_schurMultiplierNorm hB)
           (norm_nonneg y)
       _ ≤ C * ‖y‖ :=
@@ -727,8 +733,8 @@ theorem livshitsCornerPow_zero_or_one (m : ℕ) (i j : Fin (2 ^ m)) :
       split_ifs <;> simp
 
 private lemma livshitsCornerPow_eq_of_eq {m₁ m₂ : ℕ} (hm : m₁ = m₂)
-    {i₁ : Fin (2 ^ m₁)} {i₂ : Fin (2 ^ m₂)} (hi : i₁.1 = i₂.1)
-    {j₁ : Fin (2 ^ m₁)} {j₂ : Fin (2 ^ m₂)} (hj : j₁.1 = j₂.1) :
+    {i₁ : Fin (2 ^ m₁)} {i₂ : Fin (2 ^ m₂)} (hi : i₁.val = i₂.val)
+    {j₁ : Fin (2 ^ m₁)} {j₂ : Fin (2 ^ m₂)} (hj : j₁.val = j₂.val) :
     livshitsCornerPow m₁ i₁ j₁ = livshitsCornerPow m₂ i₂ j₂ := by
   subst hm
   congr 1 <;> exact Fin.ext ‹_›
@@ -755,14 +761,14 @@ theorem norm_livshitsBlockKernel_le_one (i j : ℕ) : ‖livshitsBlockKernel i j
   rcases livshitsBlockKernel_zero_or_one i j with h | h <;> simp [h]
 
 private lemma livshitsBlockKernel_block_eq (m : ℕ) (a b : Fin (2 ^ m)) :
-    livshitsBlockKernel (2 ^ m - 1 + a.1) (2 ^ m - 1 + b.1) = livshitsCornerPow m a b := by
+    livshitsBlockKernel (2 ^ m - 1 + a.val) (2 ^ m - 1 + b.val) = livshitsCornerPow m a b := by
   have h1 : 1 ≤ 2 ^ m := Nat.one_le_two_pow
-  have ha_log : Nat.log 2 (2 ^ m - 1 + a.1 + 1) = m := by
-    rw [show 2 ^ m - 1 + a.1 + 1 = 2 ^ m + a.1 by omega]
+  have ha_log : Nat.log 2 (2 ^ m - 1 + a.val + 1) = m := by
+    rw [show 2 ^ m - 1 + a.val + 1 = 2 ^ m + a.val by omega]
     exact (Nat.log_eq_iff (Or.inr (by norm_num))).mpr
       ⟨Nat.le_add_right _ _, by rw [pow_succ, mul_two]; omega⟩
-  have hb_log : Nat.log 2 (2 ^ m - 1 + b.1 + 1) = m := by
-    rw [show 2 ^ m - 1 + b.1 + 1 = 2 ^ m + b.1 by omega]
+  have hb_log : Nat.log 2 (2 ^ m - 1 + b.val + 1) = m := by
+    rw [show 2 ^ m - 1 + b.val + 1 = 2 ^ m + b.val by omega]
     exact (Nat.log_eq_iff (Or.inr (by norm_num))).mpr
       ⟨Nat.le_add_right _ _, by rw [pow_succ, mul_two]; omega⟩
   dsimp [livshitsBlockKernel]
@@ -780,10 +786,10 @@ theorem not_isDiscreteSchurMultiplier_livshitsBlockKernel :
     have hsqrt3 : Real.sqrt 3 < 2 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
     exact (one_lt_div (Real.sqrt_pos.mpr (by norm_num))).mpr hsqrt3
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (discreteSchurNorm livshitsBlockKernel) hbase
-  let s : Finset ℕ := Finset.univ.image fun a : Fin (2 ^ m) ↦ 2 ^ m - 1 + a.1
+  let s : Finset ℕ := Finset.univ.image fun a : Fin (2 ^ m) ↦ 2 ^ m - 1 + a.val
   let f : Fin (2 ^ m) → s :=
-    fun a ↦ ⟨2 ^ m - 1 + a.1, Finset.mem_image_of_mem _ (Finset.mem_univ a)⟩
-  have hsub : (Matrix.of fun (a : s) (b : s) ↦ livshitsBlockKernel a.1 b.1).submatrix f f =
+    fun a ↦ ⟨2 ^ m - 1 + a.val, Finset.mem_image_of_mem _ (Finset.mem_univ a)⟩
+  have hsub : (Matrix.of fun (a : s) (b : s) ↦ livshitsBlockKernel a.val b.val).submatrix f f =
       livshitsCornerPow m := by
     ext a b; exact livshitsBlockKernel_block_eq m a b
   have hfin := ((isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff livshitsBlockKernel
@@ -792,9 +798,9 @@ theorem not_isDiscreteSchurMultiplier_livshitsBlockKernel :
     calc
       (2 / Real.sqrt 3) ^ m ≤ (livshitsCornerPow m).schurMultiplierNorm :=
         two_div_sqrt_three_pow_le_schurMultiplierNorm_livshitsCornerPow m
-      _ = ((Matrix.of fun (a : s) (b : s) ↦ livshitsBlockKernel a.1 b.1).submatrix
+      _ = ((Matrix.of fun (a : s) (b : s) ↦ livshitsBlockKernel a.val b.val).submatrix
             f f).schurMultiplierNorm := by rw [hsub]
-      _ ≤ (Matrix.of fun (a : s) (b : s) ↦ livshitsBlockKernel a.1 b.1).schurMultiplierNorm :=
+      _ ≤ (Matrix.of fun (a : s) (b : s) ↦ livshitsBlockKernel a.val b.val).schurMultiplierNorm :=
           Matrix.schurMultiplierNorm_submatrix_le _ f f
       _ ≤ discreteSchurNorm livshitsBlockKernel := hfin
   linarith

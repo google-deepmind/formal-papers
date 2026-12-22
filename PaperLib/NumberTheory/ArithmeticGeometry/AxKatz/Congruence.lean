@@ -3,7 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.RationalPoint.Basic
 public import PaperLib.NumberTheory.ArithmeticGeometry.AxKatz.Basic
 
-import TauCeti.FieldTheory.Finite.PowerSums
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.Complex
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -31,6 +31,11 @@ the affine-scheme specialization for `Spec (F[X_i] / (f_j))`.
   `MvPolynomial.card_le_natCard_solutions_of_sum_lt`,
   `MvPolynomial.card_le_natCard_solutions_of_constantCoeff_eq_zero`
 - `MvPolynomial.natCard_pow_axKatzExponent_dvd_numberOfRationalPoints_spec_quotient`
+
+## References
+
+* Julian Lawrence Demeio, *Ramified descent*, arXiv:2112.00843 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -38,13 +43,6 @@ public section
 namespace MvPolynomial
 section AxKatz
 open NumberField
-
-private lemma addChar_map_sum_eq_prod {ι A M : Type*} [AddCommMonoid A] [CommMonoid M]
-    (ψ : AddChar A M) (s : Finset ι) (g : ι → A) : ψ (∑ i ∈ s, g i) = ∏ i ∈ s, ψ (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih => rw [Finset.sum_insert ha, AddChar.map_add_eq_mul, ih, Finset.prod_insert ha]
 
 private lemma sum_pow_mulChar_eq_ite {F R : Type*} [Field F] [Fintype F] [CommRing R] [IsDomain R]
     {P : Ideal R} [P.IsMaximal] {φ : F →+* R ⧸ P} {ω : MulChar F R}
@@ -73,8 +71,8 @@ private lemma sum_pow_mulChar_eq_ite {F R : Type*} [Field F] [Fintype F] [CommRi
           · rw [MulChar.one_apply hz.isUnit, FiniteField.pow_card_sub_one_eq_one z hz]; simp,
       ← map_sum] at hsum_eq
     have hF_eq := φ.injective hsum_eq
-    rw [TauCeti.FiniteField.sum_pow_of_pos (Nat.pos_of_ne_zero hu0), ite_eq_right hdvd,
-      TauCeti.FiniteField.sum_pow_of_pos (by omega), ite_eq_left dvd_rfl] at hF_eq
+    rw [FiniteField.sum_pow_of_ne_zero F _ hu0, ite_eq_right hdvd,
+      FiniteField.sum_pow_of_ne_zero F _ (by omega), ite_eq_left dvd_rfl] at hF_eq
     exact one_ne_zero (neg_eq_zero.mp hF_eq.symm)
 
 private lemma ideal_prod_mem_pow_sum {ι R : Type*} [CommRing R] (P : Ideal R) (s : Finset ι)
@@ -104,20 +102,21 @@ private lemma fourier_teichmuller_term_factor {F σ ι R : Type*} [Field F] [Fin
     [Fintype σ] [Fintype ι] [CommRing R] (ω : MulChar F R) (ψ : AddChar F R)
     {M : ι → Type*} [∀ j, Fintype (M j)] (b : (j : ι) → M j → F) (m : (j : ι) → M j → σ → ℕ)
     (c : (Σ j : ι, M j) → Fin (Fintype.card F)) (x : σ → F) (t : ι → F) :
-    (∏ u : Σ j : ι, M j, ω.teichmullerFourierCoeff ψ (c u).1 *
-        ω (t u.1 * (b u.1 u.2 * ∏ i : σ, x i ^ m u.1 u.2 i)) ^ (c u).1) =
-      (∏ j : ι, ∏ ν : M j, ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).1 * ω (b j ν) ^ (c ⟨j, ν⟩).1) *
-      ((∏ j : ι, ω (t j) ^ (∑ ν : M j, (c ⟨j, ν⟩).1)) *
-        (∏ i : σ, ω (x i) ^ (∑ j : ι, ∑ ν : M j, (c ⟨j, ν⟩).1 * m j ν i))) := by
+    (∏ u : Σ j : ι, M j, ω.teichmullerFourierCoeff ψ (c u).val *
+        ω (t u.1 * (b u.1 u.2 * ∏ i : σ, x i ^ m u.1 u.2 i)) ^ (c u).val) =
+      (∏ j : ι, ∏ ν : M j, ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).val * ω (b j ν) ^
+          (c ⟨j, ν⟩).val) *
+      ((∏ j : ι, ω (t j) ^ (∑ ν : M j, (c ⟨j, ν⟩).val)) *
+        (∏ i : σ, ω (x i) ^ (∑ j : ι, ∑ ν : M j, (c ⟨j, ν⟩).val * m j ν i))) := by
   rw [← Finset.univ_sigma_univ, Finset.prod_sigma]
-  simp_rw [show ∀ (j : ι) (ν : M j), ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).1 *
-          ω (t j * (b j ν * ∏ i : σ, x i ^ m j ν i)) ^ (c ⟨j, ν⟩).1 =
-        (ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).1 * ω (b j ν) ^ (c ⟨j, ν⟩).1) *
-        (ω (t j) ^ (c ⟨j, ν⟩).1 * ∏ i : σ, ω (x i) ^ ((c ⟨j, ν⟩).1 * m j ν i)) from fun j ν ↦ by
+  simp_rw [show ∀ (j : ι) (ν : M j), ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).val *
+          ω (t j * (b j ν * ∏ i : σ, x i ^ m j ν i)) ^ (c ⟨j, ν⟩).val =
+        (ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).val * ω (b j ν) ^ (c ⟨j, ν⟩).val) *
+        (ω (t j) ^ (c ⟨j, ν⟩).val * ∏ i : σ, ω (x i) ^ ((c ⟨j, ν⟩).val * m j ν i)) from fun j ν ↦ by
       rw [map_mul, map_mul, mul_pow, mul_pow, map_prod, ← Finset.prod_pow]
       simp_rw [map_pow, ← pow_mul, mul_comm (m j ν _)]; ring, Finset.prod_mul_distrib]
   congr 1; congr 1; · exact Finset.prod_congr rfl fun _ _ ↦ Finset.prod_pow_eq_pow_sum _ _ _
-  trans (∏ i : σ, ∏ j : ι, ∏ ν : M j, ω (x i) ^ ((c ⟨j, ν⟩).1 * m j ν i))
+  trans (∏ i : σ, ∏ j : ι, ∏ ν : M j, ω (x i) ^ ((c ⟨j, ν⟩).val * m j ν i))
   · rw [Finset.prod_comm]; exact Finset.prod_congr rfl fun _ _ ↦ Finset.prod_comm
   · exact Finset.prod_congr rfl fun _ _ ↦ by
       rw [Finset.prod_congr rfl fun _ _ ↦ Finset.prod_pow_eq_pow_sum _ _ _,
@@ -135,9 +134,10 @@ private lemma fourier_teichmuller_abstract_eq {p : ℕ} [Fact p.Prime]
     ((Fintype.card F - 1 : ℕ) : R) ^ (∑ j : ι, Fintype.card (M j)) *
         (Fintype.card F : R) ^ Fintype.card ι * (Nat.card {x : σ → F // ∀ j, ev x j = 0} : R) =
       ∑ c : (Σ j : ι, M j) → Fin (Fintype.card F),
-        (∏ j : ι, ∏ ν : M j, ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).1 * ω (b j ν) ^ (c ⟨j, ν⟩).1) *
-        (∏ j : ι, ∑ t_j : F, ω t_j ^ (∑ ν : M j, (c ⟨j, ν⟩).1)) *
-        (∏ i : σ, ∑ x_i : F, ω x_i ^ (∑ j : ι, ∑ ν : M j, (c ⟨j, ν⟩).1 * m j ν i)) := by
+        (∏ j : ι, ∏ ν : M j, ω.teichmullerFourierCoeff ψ (c ⟨j, ν⟩).val * ω (b j ν) ^
+            (c ⟨j, ν⟩).val) *
+        (∏ j : ι, ∑ t_j : F, ω t_j ^ (∑ ν : M j, (c ⟨j, ν⟩).val)) *
+        (∏ i : σ, ∑ x_i : F, ω x_i ^ (∑ j : ι, ∑ ν : M j, (c ⟨j, ν⟩).val * m j ν i)) := by
   classical
   have h_orth_x : ∀ x : σ → F, ∑ t : ι → F, ∏ j : ι, ψ (t j * ev x j) =
       if ∀ j : ι, ev x j = 0 then (Fintype.card F : R) ^ Fintype.card ι else 0 := fun x ↦ by
@@ -153,7 +153,7 @@ private lemma fourier_teichmuller_abstract_eq {p : ℕ} [Fact p.Prime]
   have h_prod_M : ∀ (x : σ → F) (t : ι → F) (j : ι),
       ∏ ν : M j, ((Fintype.card F - 1 : ℕ) : R) * ψ (t j * (b j ν * ∏ i : σ, x i ^ m j ν i)) =
         ((Fintype.card F - 1 : ℕ) : R) ^ Fintype.card (M j) * ψ (t j * ev x j) := fun x t j ↦ by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← addChar_map_sum_eq_prod,
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← AddChar.map_sum_eq_prod,
       ← Finset.mul_sum, hev]
   rw [show ((Fintype.card F - 1 : ℕ) : R) ^ (∑ j : ι, Fintype.card (M j)) *
         (Fintype.card F : R) ^ Fintype.card ι * (Nat.card {x : σ → F // ∀ j, ev x j = 0} : R) =
@@ -169,8 +169,8 @@ private lemma fourier_teichmuller_abstract_eq {p : ℕ} [Fact p.Prime]
       (∏ j : ι, ∏ ν : M j, ((Fintype.card F - 1 : ℕ) : R) *
           ψ (t j * (b j ν * ∏ i : σ, x i ^ m j ν i))) =
         ∑ c : (Σ j : ι, M j) → Fin (Fintype.card F), ∏ u : Σ j : ι, M j,
-          ω.teichmullerFourierCoeff ψ (c u).1 *
-            ω (t u.1 * (b u.1 u.2 * ∏ i : σ, x i ^ m u.1 u.2 i)) ^ (c u).1 from fun x t ↦ by
+          ω.teichmullerFourierCoeff ψ (c u).val *
+            ω (t u.1 * (b u.1 u.2 * ∏ i : σ, x i ^ m u.1 u.2 i)) ^ (c u).val from fun x t ↦ by
     rw [show (∏ j : ι, ∏ ν : M j, ((Fintype.card F - 1 : ℕ) : R) *
             ψ (t j * (b j ν * ∏ i : σ, x i ^ m j ν i))) =
           ∏ u : Σ j : ι, M j, ((Fintype.card F - 1 : ℕ) : R) *
@@ -182,9 +182,9 @@ private lemma fourier_teichmuller_abstract_eq {p : ℕ} [Fact p.Prime]
   rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun c _ ↦ ?_
   simp_rw [fourier_teichmuller_term_factor ω ψ b m c, ← Finset.mul_sum]
   rw [← Finset.sum_mul,
-    ← Fintype.prod_sum (fun (j : ι) (t_j : F) ↦ ω t_j ^ (∑ ν : M j, (c ⟨j, ν⟩).1)),
+    ← Fintype.prod_sum (fun (j : ι) (t_j : F) ↦ ω t_j ^ (∑ ν : M j, (c ⟨j, ν⟩).val)),
     ← Fintype.prod_sum (fun (i : σ) (x_i : F) ↦
-      ω x_i ^ (∑ j : ι, ∑ ν : M j, (c ⟨j, ν⟩).1 * m j ν i)), mul_assoc]
+      ω x_i ^ (∑ j : ι, ∑ ν : M j, (c ⟨j, ν⟩).val * m j ν i)), mul_assoc]
 
 private lemma stickelberger_abstract_mem_pow {p f_deg : ℕ} [hp : Fact p.Prime]
     {F σ ι : Type*} [Field F] [Fintype F] [Algebra (ZMod p) F] [Fintype σ] [Fintype ι]
@@ -214,7 +214,7 @@ private lemma stickelberger_abstract_mem_pow {p f_deg : ℕ} [hp : Fact p.Prime]
   have hp_pow : (Fintype.card F : R) ∈ P ^ (f_deg * (p - 1)) := by
     rw [hq_eq, Nat.cast_pow]; exact hp_k f_deg
   rw [fourier_teichmuller_abstract_eq hω hζ1 hψ hψ_prim b m ev hev]
-  refine Ideal.sum_mem _ fun c _ ↦ ?_; let c_fn : (j : ι) → M j → ℕ := fun j ν ↦ (c ⟨j, ν⟩).1
+  refine Ideal.sum_mem _ fun c _ ↦ ?_; let c_fn : (j : ι) → M j → ℕ := fun j ν ↦ (c ⟨j, ν⟩).val
   by_cases hC_all : ∀ j : ι, p ^ f_deg - 1 ∣ ∑ ν : M j, c_fn j ν; swap
   · push Not at hC_all; obtain ⟨j₀, hj₀⟩ := hC_all
     have hp0 : (∏ j : ι, ∑ t_j : F, ω t_j ^ (∑ ν : M j, c_fn j ν)) = 0 :=
@@ -232,12 +232,13 @@ private lemma stickelberger_abstract_mem_pow {p f_deg : ℕ} [hp : Fact p.Prime]
     change (_ * _ * (∏ i : σ, ∑ x_i : F, ω x_i ^ (∑ j : ι, ∑ ν : M j, c_fn j ν * m j ν i))) ∈ _
     rw [hp0, mul_zero]; exact Ideal.zero_mem _
   have hc_le : ∀ j (ν : M j), c_fn j ν ≤ p ^ f_deg - 1 := fun j ν ↦ by
-    have hlt : c_fn j ν < p ^ f_deg := hq_eq ▸ (c ⟨j, ν⟩).2; omega
+    have hlt : c_fn j ν < p ^ f_deg := hq_eq ▸ (c ⟨j, ν⟩).isLt; omega
   have hA_mem := ideal_prod_mem_pow_sum P Finset.univ _ _ fun j _ ↦
     ideal_prod_mem_pow_sum P Finset.univ
       (fun ν : M j ↦ ω.teichmullerFourierCoeff ψ (c_fn j ν) * ω (b j ν) ^ (c_fn j ν))
       (fun ν : M j ↦ (Nat.digits p (c_fn j ν)).sum) fun ν _ ↦
-        Ideal.mul_mem_right _ _ (MulChar.teichmullerFourierCoeff_mem_pow hω hψ hp_mem (c ⟨j, ν⟩).2)
+        Ideal.mul_mem_right _ _ (MulChar.teichmullerFourierCoeff_mem_pow hω hψ hp_mem
+            (c ⟨j, ν⟩).isLt)
   set z₀ := (Finset.univ.filter fun j : ι ↦ ∑ ν : M j, c_fn j ν = 0).card
   set s_act := (Finset.univ.filter fun i : σ ↦ 0 < ∑ j : ι, ∑ ν : M j, c_fn j ν * m j ν i).card
   have : s_act ≤ Fintype.card σ := Finset.card_le_univ _
@@ -356,8 +357,9 @@ theorem card_pow_axKatzExponent_dvd_natCard_solutions_univ
   let M : ι → Type _ := fun j ↦ {ν : σ →₀ ℕ // ν ∈ (f j).support}
   have h_lhs_mem := stickelberger_abstract_mem_pow hq_eq hω (hζ.ne_one hp.one_lt) hψ
     hψ_prim ((w.intValuation_le_pow_iff_mem _ (p - 1)).mp hvw_p.le)
-    (M := M) (fun j ν ↦ (f j).coeff ν.1) (fun j ν i ↦ ν.1 i) (fun j ↦ (f j).totalDegree)
-    (fun j ν ↦ (Finsupp.sum_fintype ν.1 _ (fun _ ↦ rfl)).symm.trans_le (le_totalDegree ν.2))
+    (M := M) (fun j ν ↦ (f j).coeff ν.val) (fun j ν i ↦ ν.val i) (fun j ↦ (f j).totalDegree)
+    (fun j ν ↦ (Finsupp.sum_fintype ν.val _ (fun _ ↦ rfl)).symm.trans_le
+        (le_totalDegree ν.property))
     (fun x j ↦ eval x (f j)) (fun x j ↦ by
       rw [eval_eq']
       exact (Finset.sum_coe_sort (f j).support (fun d ↦ (f j).coeff d * ∏ i : σ, x i ^ d i)).symm)
@@ -390,14 +392,15 @@ theorem card_pow_axKatzExponent_dvd_natCard_solutions
     Fintype.card F ^ Nat.axKatzExponent (Fintype.card σ) (∑ j ∈ s, (f j).totalDegree)
         (s.sup fun j ↦ (f j).totalDegree) ∣
       Nat.card {x : σ → F // ∀ j ∈ s, eval x (f j) = 0} := by
-  have hsup : (Finset.univ.sup fun j : s ↦ (f j.1).totalDegree) = s.sup fun j ↦ (f j).totalDegree :=
-    le_antisymm (Finset.sup_le fun j _ ↦ Finset.le_sup (f := fun k ↦ (f k).totalDegree) j.2)
+  have hsup : (Finset.univ.sup fun j : s ↦ (f j.val).totalDegree) =
+      s.sup fun j ↦ (f j).totalDegree :=
+    le_antisymm (Finset.sup_le fun j _ ↦ Finset.le_sup (f := fun k ↦ (f k).totalDegree) j.property)
       (Finset.sup_le fun j hj ↦
-        Finset.le_sup (f := fun k : s ↦ (f k.1).totalDegree) (Finset.mem_univ (⟨j, hj⟩ : s)))
+        Finset.le_sup (f := fun k : s ↦ (f k.val).totalDegree) (Finset.mem_univ (⟨j, hj⟩ : s)))
   rw [← Finset.sum_coe_sort s (fun j ↦ (f j).totalDegree), ← hsup,
     ← Nat.card_congr (Equiv.subtypeEquivRight fun (x : σ → F) ↦
-      ⟨fun (h : ∀ j : s, eval x (f j.1) = 0) j hj ↦ h ⟨j, hj⟩, fun h ⟨j, hj⟩ ↦ h j hj⟩)]
-  exact card_pow_axKatzExponent_dvd_natCard_solutions_univ (fun j : s ↦ f j.1)
+      ⟨fun (h : ∀ j : s, eval x (f j.val) = 0) j hj ↦ h ⟨j, hj⟩, fun h ⟨j, hj⟩ ↦ h j hj⟩)]
+  exact card_pow_axKatzExponent_dvd_natCard_solutions_univ (fun j : s ↦ f j.val)
 
 /-- `Fintype.card` version of `card_pow_axKatzExponent_dvd_natCard_solutions`. -/
 theorem card_pow_axKatzExponent_dvd_card_solutions
@@ -485,9 +488,9 @@ theorem natCard_pow_axKatzExponent_dvd_numberOfRationalPoints_spec_quotient
           aeval (fun i ↦ φ (Ideal.Quotient.mk I (X i))) from algHom_ext fun _ ↦ by simp) (f j)
         simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, hfj, map_zero,
           aeval_eq_eval] at hval; exact hval.symm⟩
-      invFun := fun x ↦ Ideal.Quotient.liftₐ I (aeval x.1) fun g hg ↦
+      invFun := fun x ↦ Ideal.Quotient.liftₐ I (aeval x.val) fun g hg ↦
         Submodule.span_induction
-          (fun _ ⟨j, hj, hfj⟩ ↦ by rw [← hfj, aeval_eq_eval]; exact x.2 j hj) (map_zero _)
+          (fun _ ⟨j, hj, hfj⟩ ↦ by rw [← hfj, aeval_eq_eval]; exact x.property j hj) (map_zero _)
           (fun _ _ _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
           (fun _ _ _ hb ↦ by rw [Algebra.smul_def, map_mul, hb, mul_zero]) hg
       left_inv := fun _ ↦ Ideal.Quotient.algHom_ext F (algHom_ext fun _ ↦ by simp)

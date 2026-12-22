@@ -56,6 +56,11 @@ non-invariance of `IP*`-sets:
   `Ultrafilter.isLeftIdeal_closure_addIdempotentSet_pnat`,
   `Ultrafilter.exists_mem_closure_addIdempotentSet_and_mul_self_pnat`.
 - `Set.exists_isIPStar_forall_not_isIPStar_leftAddPreimageSet`.
+
+## References
+
+* Pintu Debnath, Sayan Goswami, *Combined exponential patterns in multiplicative $IP^{\star}$
+  sets*, arXiv:2310.18873 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,14 +301,14 @@ theorem isInjMulIPSet_iff_exists_remainder_idempotent {A : Set ℕ+} :
         · exact ha_pre s hs
     let seqPack : (r : ℕ) → Pack r := Nat.rec pack0 packStep
     have hcompat : ∀ r : ℕ, ∀ i : Fin (r + 1),
-        (seqPack (r + 1)).1 i.castSucc = (seqPack r).1 i := by
+        (seqPack (r + 1)).val i.castSucc = (seqPack r).val i := by
       intro r i
-      change (packStep r (seqPack r)).1 i.castSucc = (seqPack r).1 i
+      change (packStep r (seqPack r)).val i.castSucc = (seqPack r).val i
       rcases seqPack r with ⟨tuple, h1, h2, h3⟩
       dsimp only [packStep]
       exact Fin.snoc_castSucc (α := fun _ ↦ ℕ+) _ tuple i
     have hcompat_le : ∀ {r₁ r₂ : ℕ} (hle : r₁ ≤ r₂) (i : Fin (r₁ + 1)),
-        (seqPack r₂).1 (Fin.castLE (Nat.add_le_add_right hle 1) i) = (seqPack r₁).1 i := by
+        (seqPack r₂).val (Fin.castLE (Nat.add_le_add_right hle 1) i) = (seqPack r₁).val i := by
       intro r₁ r₂ hle
       induction hle with
       | refl => intro i; rfl
@@ -313,32 +318,32 @@ theorem isInjMulIPSet_iff_exists_remainder_idempotent {A : Set ℕ+} :
             Fin.castLE (Nat.add_le_add_right (Nat.le_succ_of_le hle) 1) i =
               (Fin.castLE (Nat.add_le_add_right hle 1) i).castSucc := rfl
         rw [hcast, hcompat m, ih i]
-    let x : Stream' ℕ+ := fun n ↦ (seqPack n).1 (Fin.last n)
-    have hx_prefix : ∀ (r : ℕ) (i : Fin (r + 1)), x.get i.1 = (seqPack r).1 i := by
+    let x : Stream' ℕ+ := fun n ↦ (seqPack n).val (Fin.last n)
+    have hx_prefix : ∀ (r : ℕ) (i : Fin (r + 1)), x.get i.val = (seqPack r).val i := by
       intro r i
-      have hle : i.1 ≤ r := Nat.lt_succ_iff.mp i.2
-      have heq := hcompat_le hle (Fin.last i.1)
-      have hfin : Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last i.1) = i := Fin.ext rfl
+      have hle : i.val ≤ r := Nat.lt_succ_iff.mp i.isLt
+      have heq := hcompat_le hle (Fin.last i.val)
+      have hfin : Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last i.val) = i := Fin.ext rfl
       rw [hfin] at heq
       exact heq.symm
     have hx_strict : StrictMono x := by
       refine strictMono_nat_of_lt_succ fun n ↦ ?_
-      have h0 : x.get n = (seqPack (n + 1)).1 (Fin.castSucc (Fin.last n)) :=
+      have h0 : x.get n = (seqPack (n + 1)).val (Fin.castSucc (Fin.last n)) :=
         hx_prefix (n + 1) (Fin.castSucc (Fin.last n))
-      have h1 : x.get (n + 1) = (seqPack (n + 1)).1 (Fin.last (n + 1)) :=
+      have h1 : x.get (n + 1) = (seqPack (n + 1)).val (Fin.last (n + 1)) :=
         hx_prefix (n + 1) (Fin.last (n + 1))
       change x.get n < x.get (n + 1)
       rw [h0, h1]
-      exact (seqPack (n + 1)).2.1 (Fin.castSucc_lt_last (Fin.last n))
+      exact (seqPack (n + 1)).property.1 (Fin.castSucc_lt_last (Fin.last n))
     refine ⟨x, hx_strict.injective, fun m hm ↦ hAstar_sub ?_⟩
     obtain ⟨r, hr⟩ := Hindman.fp_iff_exists_fpFin.mp hm
     rcases r with _ | r
     · exact False.elim (Hindman.not_fpFin_zero _ _ hr)
-    · have hfun : (fun i : Fin (r + 1) ↦ x.get i.1) = (seqPack r).1 := by
+    · have hfun : (fun i : Fin (r + 1) ↦ x.get i.val) = (seqPack r).val := by
         funext i
         exact hx_prefix r i
       rw [hfun] at hr
-      exact (seqPack r).2.2.2 m hr
+      exact (seqPack r).property.2.2 m hr
 
 /-- Injective-sequence multiplicative `IP*`-sets in `ℕ+` are characterized by membership in every
 nonprincipal multiplicative idempotent ultrafilter (`p ∈ remainderSet ℕ+` with `p * p = p`). -/
@@ -632,21 +637,21 @@ theorem IsIPStar.exists_isSumSubsystem_fs_union_fp_subset {A : Set ℕ+} (hA : A
       · exact hyr_mul u hu
   let seqState : (r : ℕ) → State r := Nat.rec state0 stateStep
   have hy_compat : ∀ (r : ℕ) (i : Fin (r + 1)),
-      (seqState (r + 1)).1.1 i.castSucc = (seqState r).1.1 i := by
+      (seqState (r + 1)).val.1 i.castSucc = (seqState r).val.1 i := by
     intro r i
-    change (stateStep r (seqState r)).1.1 i.castSucc = (seqState r).1.1 i
+    change (stateStep r (seqState r)).val.1 i.castSucc = (seqState r).val.1 i
     rcases seqState r with ⟨⟨ytup, Htup, M⟩, h1, h2, h3, h4, h5, h6⟩
     dsimp only [stateStep]
     exact Fin.snoc_castSucc (α := fun _ ↦ ℕ+) _ ytup i
   have hH_compat : ∀ (r : ℕ) (i : Fin (r + 1)),
-      (seqState (r + 1)).1.2.1 i.castSucc = (seqState r).1.2.1 i := by
+      (seqState (r + 1)).val.2.1 i.castSucc = (seqState r).val.2.1 i := by
     intro r i
-    change (stateStep r (seqState r)).1.2.1 i.castSucc = (seqState r).1.2.1 i
+    change (stateStep r (seqState r)).val.2.1 i.castSucc = (seqState r).val.2.1 i
     rcases seqState r with ⟨⟨ytup, Htup, M⟩, h1, h2, h3, h4, h5, h6⟩
     dsimp only [stateStep]
     exact Fin.snoc_castSucc (α := fun _ ↦ Finset ℕ) _ Htup i
   have hy_compat_le : ∀ {r₁ r₂ : ℕ} (hle : r₁ ≤ r₂) (i : Fin (r₁ + 1)),
-      (seqState r₂).1.1 (Fin.castLE (Nat.add_le_add_right hle 1) i) = (seqState r₁).1.1 i := by
+      (seqState r₂).val.1 (Fin.castLE (Nat.add_le_add_right hle 1) i) = (seqState r₁).val.1 i := by
     intro r₁ r₂ hle
     induction hle with
     | refl => intro _; rfl
@@ -657,8 +662,8 @@ theorem IsIPStar.exists_isSumSubsystem_fs_union_fp_subset {A : Set ℕ+} (hA : A
             (Fin.castLE (Nat.add_le_add_right hle 1) i).castSucc := rfl
       rw [hcast, hy_compat m, ih i]
   have hH_compat_le : ∀ {r₁ r₂ : ℕ} (hle : r₁ ≤ r₂) (i : Fin (r₁ + 1)),
-      (seqState r₂).1.2.1 (Fin.castLE (Nat.add_le_add_right hle 1) i) =
-        (seqState r₁).1.2.1 i := by
+      (seqState r₂).val.2.1 (Fin.castLE (Nat.add_le_add_right hle 1) i) =
+        (seqState r₁).val.2.1 i := by
     intro r₁ r₂ hle
     induction hle with
     | refl => intro _; rfl
@@ -668,47 +673,47 @@ theorem IsIPStar.exists_isSumSubsystem_fs_union_fp_subset {A : Set ℕ+} (hA : A
           Fin.castLE (Nat.add_le_add_right (Nat.le_succ_of_le hle) 1) i =
             (Fin.castLE (Nat.add_le_add_right hle 1) i).castSucc := rfl
       rw [hcast, hH_compat m, ih i]
-  let y : Stream' ℕ+ := fun n ↦ (seqState n).1.1 (Fin.last n)
-  let H : ℕ → Finset ℕ := fun n ↦ (seqState n).1.2.1 (Fin.last n)
-  have hy_prefix : ∀ (r : ℕ) (i : Fin (r + 1)), y.get i.1 = (seqState r).1.1 i := by
+  let y : Stream' ℕ+ := fun n ↦ (seqState n).val.1 (Fin.last n)
+  let H : ℕ → Finset ℕ := fun n ↦ (seqState n).val.2.1 (Fin.last n)
+  have hy_prefix : ∀ (r : ℕ) (i : Fin (r + 1)), y.get i.val = (seqState r).val.1 i := by
     intro r i
-    have hle : i.1 ≤ r := Nat.lt_succ_iff.mp i.2
-    have heq := hy_compat_le hle (Fin.last i.1)
-    have hfin : Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last i.1) = i := Fin.ext rfl
+    have hle : i.val ≤ r := Nat.lt_succ_iff.mp i.isLt
+    have heq := hy_compat_le hle (Fin.last i.val)
+    have hfin : Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last i.val) = i := Fin.ext rfl
     rw [hfin] at heq
     exact heq.symm
-  have hH_prefix : ∀ (r : ℕ) (i : Fin (r + 1)), H i.1 = (seqState r).1.2.1 i := by
+  have hH_prefix : ∀ (r : ℕ) (i : Fin (r + 1)), H i.val = (seqState r).val.2.1 i := by
     intro r i
-    have hle : i.1 ≤ r := Nat.lt_succ_iff.mp i.2
-    have heq := hH_compat_le hle (Fin.last i.1)
-    have hfin : Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last i.1) = i := Fin.ext rfl
+    have hle : i.val ≤ r := Nat.lt_succ_iff.mp i.isLt
+    have heq := hH_compat_le hle (Fin.last i.val)
+    have hfin : Fin.castLE (Nat.add_le_add_right hle 1) (Fin.last i.val) = i := Fin.ext rfl
     rw [hfin] at heq
     exact heq.symm
-  refine ⟨y, ⟨H, fun n ↦ (seqState n).2.1 (Fin.last n), ?_,
-    fun n ↦ (seqState n).2.2.2.2.1 (Fin.last n)⟩, ?_⟩
+  refine ⟨y, ⟨H, fun n ↦ (seqState n).property.1 (Fin.last n), ?_,
+    fun n ↦ (seqState n).property.2.2.2.1 (Fin.last n)⟩, ?_⟩
   · intro i j hij
     let R := max i j
     let fi : Fin (R + 1) := ⟨i, Nat.lt_succ_of_le (le_max_left i j)⟩
     let fj : Fin (R + 1) := ⟨j, Nat.lt_succ_of_le (le_max_right i j)⟩
-    have hfi : H i = (seqState R).1.2.1 fi := hH_prefix R fi
-    have hfj : H j = (seqState R).1.2.1 fj := hH_prefix R fj
+    have hfi : H i = (seqState R).val.2.1 fi := hH_prefix R fi
+    have hfj : H j = (seqState R).val.2.1 fj := hH_prefix R fj
     rw [hfi, hfj]
-    exact (seqState R).2.2.1 fi fj fun h ↦ hij (congrArg Fin.val h)
+    exact (seqState R).property.2.1 fi fj fun h ↦ hij (congrArg Fin.val h)
   · rintro s (hsFS | hsFP)
     · obtain ⟨r, hr⟩ := Hindman.fs_iff_exists_fsFin.mp hsFS
       rcases r with _ | r
       · exact False.elim (Hindman.not_fsFin_zero _ _ hr)
-      · have hfun : (fun i : Fin (r + 1) ↦ y.get i.1) = (seqState r).1.1 := by
+      · have hfun : (fun i : Fin (r + 1) ↦ y.get i.val) = (seqState r).val.1 := by
           funext i; exact hy_prefix r i
         rw [hfun] at hr
-        exact hAstar_sub ((seqState r).2.2.2.2.2.1 s hr)
+        exact hAstar_sub ((seqState r).property.2.2.2.2.1 s hr)
     · obtain ⟨r, hr⟩ := Hindman.fp_iff_exists_fpFin.mp hsFP
       rcases r with _ | r
       · exact False.elim (Hindman.not_fpFin_zero _ _ hr)
-      · have hfun : (fun i : Fin (r + 1) ↦ y.get i.1) = (seqState r).1.1 := by
+      · have hfun : (fun i : Fin (r + 1) ↦ y.get i.val) = (seqState r).val.1 := by
           funext i; exact hy_prefix r i
         rw [hfun] at hr
-        exact (seqState r).2.2.2.2.2.2 s hr
+        exact (seqState r).property.2.2.2.2.2 s hr
 
 end BergelsonHindman
 
@@ -817,7 +822,7 @@ private lemma dyadicCode_injective :
   dsimp only [dyadicCode] at h
   have hv : ∀ (n : ℕ+) (k : ℕ), (2 ^ (n : ℕ) * (2 * k + 1)).factorization 2 = (n : ℕ) := by
     intro n k
-    rw [Nat.factorization_mul (by positivity) (by omega), Finsupp.add_apply,
+    rw [Nat.factorization_mul (by positivity) (by omega), add_apply,
       Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same]
     have hodd : ¬ 2 ∣ (2 * k + 1) := by omega
     rw [Nat.factorization_eq_zero_of_not_dvd hodd, add_zero]

@@ -846,7 +846,7 @@ private lemma exists_distinct_ord_riemannRochSpace {Fq F : Type*} [Field Fq] [Fi
       have hlt_sub : riemannRochSpace Dn < riemannRochSpace Dn1 := by
         rw [Divisor.dim_def, Divisor.dim_def] at hlt
         exact Submodule.lt_of_le_of_finrank_lt_finrank hle_sub hlt
-      obtain ⟨f, hf_mem, hf_not⟩ := IsConcreteLE.exists_of_lt hlt_sub
+      obtain ⟨f, hf_mem, hf_not⟩ := exists_mem_notMem_of_lt hlt_sub
       have hf0 : f ≠ 0 := fun h0 ↦ hf_not (h0 ▸ zero_mem _)
       have hf_spec := (mem_riemannRochSpace_zsmul_ofPoint_iff hf0).mp hf_mem
       have hf_ord : P₀.ord f = -((n + 1 : ℕ) : ℤ) := by
@@ -898,7 +898,7 @@ theorem ncard_degree_one_le_bombieri {Fq F : Type*} [Field Fq] [Field F]
   · rw [show ({P : Place Fq F | P.degree = 1} : Set (Place Fq F)) = S1 from rfl,
       hS1_empty, Set.ncard_empty]
     exact Nat.zero_le _
-  obtain ⟨P₀, hP₀⟩ := Set.nonempty_iff_ne_empty.mpr hS1_empty
+  obtain ⟨P₀, hP₀⟩ := Set.ne_empty_iff_nonempty.mp hS1_empty
   have hP₀_deg : P₀.degree = 1 := hP₀
   change (g + 1) ^ 2 < q at hq_gt
   have hsq_ge1 : 1 ≤ (g + 1) ^ 2 := Nat.one_le_pow 2 (g + 1) (Nat.succ_pos g)
@@ -932,7 +932,7 @@ theorem ncard_degree_one_le_bombieri {Fq F : Type*} [Field Fq] [Field F]
       (x : F) * (v j) ^ q ∈ riemannRochSpace Dcod := by
     have hvq : (v j) ^ q ∈ riemannRochSpace ((q : ℤ) • Dn) :=
       pow_mem_riemannRochSpace_zsmul (hv_mem j) q
-    have hmul := mul_mem_riemannRochSpace_add x.2 hvq
+    have hmul := mul_mem_riemannRochSpace_add x.property hvq
     have hdiv_eq : Dm + (q : ℤ) • Dn = Dcod := by
       simp only [Dm, Dn, Dcod, smul_smul, ← add_smul]
       congr 1
@@ -1017,7 +1017,7 @@ theorem ncard_degree_one_le_bombieri {Fq F : Type*} [Field Fq] [Field F]
   have hf_mem_aux : f ∈ riemannRochSpace Daux := by
     refine sum_mem fun j _ ↦ ?_
     have hwq : (w j : F) ^ q ∈ riemannRochSpace ((q : ℤ) • Dm) :=
-      pow_mem_riemannRochSpace_zsmul (w j).2 q
+      pow_mem_riemannRochSpace_zsmul (w j).property q
     have hmul := mul_mem_riemannRochSpace_add hwq (hv_mem j)
     have hdiv_eq : (q : ℤ) • Dm + Dn = Daux := by
       simp only [Dm, Dn, Daux, smul_smul, ← add_smul]
@@ -1093,7 +1093,7 @@ theorem ncard_degree_one_le_bombieri {Fq F : Type*} [Field Fq] [Field F]
       by_cases h0 : (w j : F) = 0
       · rw [h0]; exact zero_mem _
       · exact P.mem_integers_iff_ord_nonneg.mpr
-          (((mem_riemannRochSpace_zsmul_ofPoint_iff h0).mp (w j).2).2 P hP_ne)
+          (((mem_riemannRochSpace_zsmul_ofPoint_iff h0).mp (w j).property).2 P hP_ne)
     have hv_int (j : Fin s) : v j ∈ P.integers :=
       P.mem_integers_iff_ord_nonneg.mpr
         (((mem_riemannRochSpace_zsmul_ofPoint_iff (hv_ne j)).mp (hv_mem j)).2 P hP_ne)

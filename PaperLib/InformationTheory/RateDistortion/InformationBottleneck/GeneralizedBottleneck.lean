@@ -46,6 +46,11 @@ and extended-real infinity characterizations.
 * `PaperLib.InformationTheory.gibObjectiveEReal_eq_top_of_infinite_mi`,
   `PaperLib.InformationTheory.gibObjectiveEReal_eq_bot_of_infinite_feature_mi`: extended-real
   regime characterizations under infinite target or feature-subset mutual information.
+
+## References
+
+* Charles Westphal, Stephen Hailes, Mirco Musolesi, *A Generalized Information Bottleneck Theory
+  of Deep Learning*, arXiv:2509.26327 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

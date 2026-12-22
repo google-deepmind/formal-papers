@@ -5,6 +5,8 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.Preconditioning
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+
 /-!
 # Two-Level Schur-Complement Multigrid, Prolongator Smoothing, and Local Kernel Reproduction
 
@@ -52,6 +54,11 @@ weighted-Jacobi prolongator smoothing on partitioned index spaces `C ⊕ F`.
   `Matrix.jacobiProlongation_local_kernel_reproduction_symmSupportGraph`,
   `Matrix.exists_schurMultigrid_posDef_witness`,
   `Matrix.exists_jacobiProlongation_local_kernel_witness`.
+
+## References
+
+* Kumar Kaushik Ranjan, *Learned smoothing in operator-adapted multigrid: controlled accuracy
+  gains and computational limits*, arXiv:2610.30692 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,7 +448,7 @@ theorem PosDef.schurComplement₂₂_posDef {C F : Type*} [Fintype F] [Decidable
       (A_FC.submatrix id ι) A_FF⁻¹).PosDef := by
     rw [← idealProlongation_transpose_mul_idealProlongation _ _ hFF_unit, ← amgCoarseMatrix_def]
     exact hA_s.galerkinCoarse_fromRows_one _
-  let x_s : s → ℝ := fun c ↦ x c.1
+  let x_s : s → ℝ := fun c ↦ x c.val
   have hx_s : x_s ≠ 0 := by
     obtain ⟨c₀, hc₀⟩ := Finsupp.support_nonempty_iff.mpr hx
     exact fun h0 ↦ (Finsupp.mem_support_iff.mp hc₀) (congr_fun h0 ⟨c₀, hc₀⟩)

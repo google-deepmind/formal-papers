@@ -53,6 +53,8 @@ for $\mathrm{BV}^{\mathbb{A}}(\Omega)$ on bounded Lipschitz domains:
 
 * F. Gmeineder and B. Raiță, *Embeddings for $\mathbb{A}$-weakly differentiable functions on
   domains*, J. Funct. Anal. 277 (2019), no. 12, 108278.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +384,7 @@ theorem exists_finset_starShaped_cover_of_isBoundedLipschitzDomain {d : ℕ}
   have hK : IsCompact (closure (Ω : Set (EuclideanSpace ℝ (Fin d)))) := hbdd.isCompact_closure
   have hpoint : ∀ z : closure (Ω : Set (EuclideanSpace ℝ (Fin d))),
       ∃ (U : Opens (EuclideanSpace ℝ (Fin d))) (V : Set (EuclideanSpace ℝ (Fin d))),
-        IsOpen V ∧ z.1 ∈ V ∧ U ≤ Ω ∧
+        IsOpen V ∧ z.val ∈ V ∧ U ≤ Ω ∧
         Bornology.IsBounded (U : Set (EuclideanSpace ℝ (Fin d))) ∧
         (∃ x₀ ρ, IsStarShapedWrtBall (U : Set (EuclideanSpace ℝ (Fin d))) x₀ ρ) ∧
         V ∩ (Ω : Set _) ⊆ (U : Set (EuclideanSpace ℝ (Fin d))) := by

@@ -440,19 +440,19 @@ private lemma empiricalCorrelationSum_succ_prod {N : ℕ} (A : Matrix (Fin N) (F
           intro r hr
           exact Fin.castSucc_ne_last r (f.injective hr)⟩
       invFun := fun p ↦
-        ⟨Fin.snoc (α := fun _ ↦ Fin N) p.1.1 p.1.2, by
+        ⟨Fin.snoc (α := fun _ ↦ Fin N) p.val.1 p.val.2, by
           intro a b
           refine Fin.lastCases ?_ (fun r ↦ ?_) a
           · refine Fin.lastCases (fun _ ↦ rfl) (fun s hs ↦ ?_) b
             exfalso
             rw [Fin.snoc_last, Fin.snoc_castSucc] at hs
-            exact p.2 (Finset.mem_image.mpr ⟨s, Finset.mem_univ s, hs.symm⟩)
+            exact p.property (Finset.mem_image.mpr ⟨s, Finset.mem_univ s, hs.symm⟩)
           · refine Fin.lastCases (fun hs ↦ ?_) (fun s hs ↦ ?_) b
             · exfalso
               rw [Fin.snoc_castSucc, Fin.snoc_last] at hs
-              exact p.2 (Finset.mem_image.mpr ⟨r, Finset.mem_univ r, hs⟩)
+              exact p.property (Finset.mem_image.mpr ⟨r, Finset.mem_univ r, hs⟩)
             · rw [Fin.snoc_castSucc, Fin.snoc_castSucc] at hs
-              exact congrArg Fin.castSucc (p.1.1.injective hs)⟩
+              exact congrArg Fin.castSucc (p.val.1.injective hs)⟩
       left_inv := fun f ↦ by
         ext a
         refine Fin.lastCases ?_ (fun r ↦ ?_) a
@@ -472,7 +472,7 @@ private lemma empiricalCorrelationSum_succ_prod {N : ℕ} (A : Matrix (Fin N) (F
       ∑ g : Fin k ↪ Fin N, ∑ j ∈ Finset.univ \ Finset.univ.image g,
         (∏ r : Fin k, φ r.castSucc (u (g r))) * φ (Fin.last k) (u j) := by
     rw [empiricalCorrelationSum_def,
-      Fintype.sum_equiv e _ (fun p ↦ F p.1) fun f ↦ by
+      Fintype.sum_equiv e _ (fun p ↦ F p.val) fun f ↦ by
         dsimp only [e, F, u, Function.Embedding.trans_apply, Fin.castSuccEmb_apply]
         exact Fin.prod_univ_castSucc (fun r ↦ φ r (u (f r))),
       ← Finset.sum_subtype (Finset.univ.filter fun p : (Fin k ↪ Fin N) × Fin N ↦
@@ -660,7 +660,7 @@ private lemma exists_tensor_list_of_mem_adjoin_coord {k : ℕ}
       rw [List.mem_append] at ht
       exact ht.elim (fun h ↦ hL₁c t h r) (fun h ↦ hL₂c t h r)
     · intro x
-      rw [ContinuousMap.add_apply, hL₁e x, hL₂e x, List.map_append, List.sum_append]
+      rw [add_apply, hL₁e x, hL₂e x, List.map_append, List.sum_append]
   | mul f₁ f₂ _ _ ih₁ ih₂ =>
     obtain ⟨L₁, hL₁c, hL₁e⟩ := ih₁
     obtain ⟨L₂, hL₂c, hL₂e⟩ := ih₂
@@ -673,7 +673,7 @@ private lemma exists_tensor_list_of_mem_adjoin_coord {k : ℕ}
       obtain ⟨t₂, ht₂, rfl⟩ := ht'
       exact (hL₁c t₁ ht₁ r).mul (hL₂c t₂ ht₂ r)
     · intro x
-      rw [ContinuousMap.mul_apply, hL₁e x, hL₂e x, list_sum_mul, list_sum_flatMap]
+      rw [mul_apply, hL₁e x, hL₂e x, list_sum_mul, list_sum_flatMap]
       congr 1
       refine List.map_congr_left fun t₁ _ ↦ ?_
       rw [list_mul_sum, List.map_map]

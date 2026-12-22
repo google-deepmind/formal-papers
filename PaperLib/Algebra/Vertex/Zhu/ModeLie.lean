@@ -61,6 +61,11 @@ Borcherds `LieQuotient` of the tensor product formal vertex algebra
   `VertexAlgebra.modeLieNonposToZhuHom`,
   `VertexAlgebra.modeLieNonposToZhuHom_modeLie_of_eq`,
   `VertexAlgebra.modeLieNonposToZhuHom_modeLie_of_lt`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,7 +270,7 @@ private def modeLieBilin (W : FormalVertexModule A M) :
     | C_mul_T n r =>
       have hc : (C r * T n : R[T;T⁻¹]).coeff = Finsupp.single n r := by
         rw [← single_eq_C_mul_T]; exact AddMonoidAlgebra.coeff_single n r
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         AddMonoidAlgebra.coeffLinearEquiv_apply, hc, Finsupp.lsum_single,
         LinearMap.toSpanSingleton_apply, LinearMap.add_apply, map_add, Pi.add_apply, smul_add]
   map_smul' r a := LinearMap.ext fun p ↦ by
@@ -276,7 +281,7 @@ private def modeLieBilin (W : FormalVertexModule A M) :
     | C_mul_T n c =>
       have hc : (C c * T n : R[T;T⁻¹]).coeff = Finsupp.single n c := by
         rw [← single_eq_C_mul_T]; exact AddMonoidAlgebra.coeff_single n c
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         AddMonoidAlgebra.coeffLinearEquiv_apply, hc, Finsupp.lsum_single,
         LinearMap.toSpanSingleton_apply, RingHom.id_apply, LinearMap.smul_apply, map_smul,
         Pi.smul_apply]
@@ -290,7 +295,7 @@ private lemma modeLieBilin_apply_T (W : FormalVertexModule A M) (a : V) (n : ℤ
   have hc : (T n : R[T;T⁻¹]).coeff = Finsupp.single n 1 := by
     rw [hT]; exact AddMonoidAlgebra.coeff_single n 1
   simp only [modeLieBilin, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply, hc, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply, hc, Finsupp.lsum_single,
     LinearMap.toSpanSingleton_apply, one_smul]
 
 private def modeLieLinear (W : FormalVertexModule A M) :
@@ -321,7 +326,7 @@ private def modeLieLinear (W : FormalVertexModule A M) :
 
 private lemma modeLieLinear_modeLie (W : FormalVertexModule A M) (a : V) (n : ℤ) :
     modeLieLinear W (modeLie A n a) = (W.field a)[[n]] := by
-  rw [modeLieLinear, LinearMap.comp_apply, modeLie_def, LinearEquiv.coe_coe,
+  rw [modeLieLinear, LinearMap.comp_apply, modeLie_def, LinearEquiv.coe_toLinearMap,
     FormalVertexAxioms.lieQuotientEquiv_apply, FormalVertexAxioms.val_lieQuotientMk,
     Submodule.liftQ_apply, TensorProduct.lift.tmul, modeLieBilin_apply_T]
 
@@ -375,7 +380,7 @@ private lemma laurentNegEuler_T (n : ℤ) :
     rw [single_eq_C_mul_T, map_one, one_mul]
   have hc : (T n : K[T;T⁻¹]).coeff = Finsupp.single n 1 := by
     rw [hT]; exact AddMonoidAlgebra.coeff_single n 1
-  rw [laurentNegEuler, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [laurentNegEuler, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AddMonoidAlgebra.coeffLinearEquiv_apply, hc, Finsupp.lsum_single, LinearMap.smul_apply,
     AddMonoidAlgebra.lsingle_apply, hT]
 
@@ -450,7 +455,7 @@ $D_0(a_{[n]}) = (k - n - 1) a_{[n]}$. -/
 theorem modeLieDegreeOp_modeLie (hgr : A.IsGradingRestricted L0 weight) {k : ℤ} {a : V}
     (ha : a ∈ weight k) (n : ℤ) :
     modeLieDegreeOp hgr (modeLie A n a) = ((k - n - 1 : ℤ) : K) • modeLie A n a := by
-  rw [modeLieDegreeOp, LinearMap.comp_apply, modeLie_def, LinearEquiv.coe_coe,
+  rw [modeLieDegreeOp, LinearMap.comp_apply, modeLie_def, LinearEquiv.coe_toLinearMap,
     FormalVertexAxioms.lieQuotientEquiv_apply, FormalVertexAxioms.val_lieQuotientMk,
     Submodule.liftQ_apply, LinearMap.comp_apply, loopDegreeOp_tmul, hgr.eigenspace k ha,
     ← TensorProduct.smul_tmul', map_add, map_smul, map_zsmul, lieQuotientMk_tmul_T,
@@ -701,17 +706,17 @@ private def modeLieToZhuBilin (hgr : A.IsGradingRestricted L0 weight) :
   DirectSum.toModule K ℤ (K[T;T⁻¹] →ₗ[K] ZhuAlgebra hgr)
     (fun k ↦
       { toFun := fun a ↦
-          { toFun := fun p ↦ p.coeff (k - 1) • zhuMk hgr a.1
+          { toFun := fun p ↦ p.coeff (k - 1) • zhuMk hgr a.val
             map_add' := fun p q ↦ by
-              rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_smul]
+              rw [AddMonoidAlgebra.coeff_add, add_apply, add_smul]
             map_smul' := fun r p ↦ by
-              rw [RingHom.id_apply, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+              rw [RingHom.id_apply, AddMonoidAlgebra.coeff_smul, smul_apply,
                 smul_eq_mul, mul_smul] }
         map_add' := fun a b ↦ LinearMap.ext fun p ↦ by
           simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, Submodule.coe_add,
             map_add, smul_add]
         map_smul' := fun r a ↦ LinearMap.ext fun p ↦ by
-          change p.coeff (k - 1) • zhuMk hgr (r • a.1) = r • (p.coeff (k - 1) • zhuMk hgr a.1)
+          change p.coeff (k - 1) • zhuMk hgr (r • a.val) = r • (p.coeff (k - 1) • zhuMk hgr a.val)
           rw [map_smul, smul_comm] }) ∘ₗ
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap weight) hgr.isInternal).symm.toLinearMap
 
@@ -723,7 +728,8 @@ private lemma modeLieToZhuBilin_of_mem (hgr : A.IsGradingRestricted L0 weight) {
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap weight) hgr.isInternal).injective <| by
       rw [LinearEquiv.apply_symm_apply]
       exact (DirectSum.coeLinearMap_lof (fun i ↦ weight i) k ⟨a, ha⟩).symm
-  rw [modeLieToZhuBilin, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm, DirectSum.toModule_lof]
+  rw [modeLieToZhuBilin, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm,
+      DirectSum.toModule_lof]
   rfl
 
 /-- Surjective `K`-linear map `ModeLieAlgebra A →ₗ[K] ZhuAlgebra hgr` sending degree-$0$ generators
@@ -759,12 +765,14 @@ theorem modeLieToZhuLinear_modeLie (hgr : A.IsGradingRestricted L0 weight) {k : 
     modeLieToZhuLinear hgr (modeLie A n a) = if n = k - 1 then zhuMk hgr a else 0 := by
   have hT : (T n : K[T;T⁻¹]) = AddMonoidAlgebra.single n 1 := by
     rw [single_eq_C_mul_T, map_one, one_mul]
-  rw [modeLieToZhuLinear, LinearMap.comp_apply, modeLie_def, LinearEquiv.coe_coe,
+  rw [modeLieToZhuLinear, LinearMap.comp_apply, modeLie_def, LinearEquiv.coe_toLinearMap,
     FormalVertexAxioms.lieQuotientEquiv_apply, FormalVertexAxioms.val_lieQuotientMk,
     Submodule.liftQ_apply, TensorProduct.lift.tmul, modeLieToZhuBilin_of_mem hgr ha, hT,
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  split_ifs
+  split_ifs with h1 h2 h2
   · exact one_smul K _
+  · exact absurd h1.symm h2
+  · exact absurd h2.symm h1
   · exact zero_smul K _
 
 /-- `modeLieToZhuLinear hgr` vanishes on every nonzero homogeneous component `modeLieWeight hgr d`
@@ -844,7 +852,7 @@ def modeLieNonposToZhuHom (hgr : A.IsGradingRestricted L0 weight) :
       · rw [modeLieToZhuLinear_eq_zero_of_ne_zero hgr (by omega : d₁ + d₂ ≠ 0)
             (lie_mem_modeLieWeight hgr hu' hv'),
           modeLieToZhuLinear_eq_zero_of_ne_zero hgr (by omega : d₁ ≠ 0) hu', zero_lie]
-    exact hmem x.1 y.1 x.2 y.2
+    exact hmem x.val y.val x.property y.property
 
 /-- Evaluating `modeLieNonposToZhuHom hgr` on a degree-$0$ generator $a_{[k - 1]}$
 ($a \in V_{(k)}$) returns `zhuMk hgr a`. -/

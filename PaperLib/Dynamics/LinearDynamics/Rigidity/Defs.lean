@@ -28,6 +28,11 @@ and uniform rigidity of continuous linear operators $T : X \to_L[\mathbb{K}] X$.
   `Dynamics.exists_isRigidCLM`, `Dynamics.exists_not_isRigidCLM`,
   `Dynamics.exists_isUniformlyRigidCLM`, `Dynamics.exists_not_isUniformlyRigidCLM`:
   positive and negative `[Nontrivial]` realizations.
+
+## References
+
+* Otmane Benchiheb, Fatimaezzahra Sadek, Mohamed Amouch, *On super-rigid and uniformly
+  super-rigid operators*, arXiv:2108.01424 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

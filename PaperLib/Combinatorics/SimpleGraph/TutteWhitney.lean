@@ -20,7 +20,8 @@ This module specializes the Tutte polynomial and Whitney rank generating functio
 via the graphic cycle matroid (`Graph.tuttePoly`, `Graph.whitneyPoly`), develops multigraph
 deletion--contraction recurrences and multiplicativity over disjoint unions and vertex `1`-sums,
 and establishes the Fortuin--Kasteleyn random-cluster expansion and Ising--Potts bridge on finite
-multigraphs (`Graph.badEdges`, `Graph.goodEdges`, `Graph.pottsPartition`, `Graph.edgeSpinProd`,
+multigraphs (`Graph.badEdges`, `Graph.goodEdges`, `PaperLib.Combinatorics.pottsPartition`,
+`Graph.edgeSpinProd`,
 `Graph.isingPartition`).
 
 ## Main declarations
@@ -38,7 +39,8 @@ multigraphs (`Graph.badEdges`, `Graph.goodEdges`, `Graph.pottsPartition`, `Graph
   `Graph.tuttePoly_of_not_isLoopAt_of_not_isBridge`, `Graph.disjointUnion_tuttePoly`,
   `Graph.oneSum_tuttePoly`, `Graph.disjointUnion_whitneyPoly`, `Graph.oneSum_whitneyPoly`:
   graphic deletion--contraction recurrences and block multiplicativity.
-* `Graph.badEdges`, `Graph.goodEdges`, `Graph.pottsPartition`, `Graph.edgeSpinProd`,
+* `Graph.badEdges`, `Graph.goodEdges`, `PaperLib.Combinatorics.pottsPartition`,
+  `Graph.edgeSpinProd`,
   `Graph.isingPartition`, `Graph.pottsPartition_eq_finsum_powerset`,
   `Graph.pottsPartition_eq_whitneyPoly_eval`, `Graph.isingPartition_eq_finsum_bad_sub_good`,
   `Graph.isingPartition_eq_exp_mul_finsum_good`, `Graph.isingPartition_eq_exp_mul_pottsPartition`:
@@ -46,6 +48,11 @@ multigraphs (`Graph.badEdges`, `Graph.goodEdges`, `Graph.pottsPartition`, `Graph
 * `Graph.banana_univ_tuttePoly`, `Graph.banana_univ_whitneyPoly`,
   `Graph.banana_univ_pottsPartition`, `Graph.banana_univ_isingPartition`: concrete evaluations on
   the two-edge loopless digon `Graph.banana false true (Set.univ : Set Bool)`.
+
+## References
+
+* Graham Farr, Kerri Morgan, *Graph polynomials: some questions on the edge*, arXiv:2406.15746
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,12 +323,13 @@ private lemma goodEdges_comp_injective {C' : Type*} {φ : C → C'} (hφ : Injec
   · exact iff_of_false (fun h ↦ hd h.1) (fun h ↦ hd h.1)
 
 /-- The `q`-state Potts partition function $Z_{\mathrm{Potts}}(G; K, q)$ at coupling `K : ℝ`. -/
-noncomputable def pottsPartition (G : Graph α β) (K : ℝ) (q : ℕ) : ℝ :=
+noncomputable def _root_.PaperLib.Combinatorics.pottsPartition (G : Graph α β) (K : ℝ) (q : ℕ) : ℝ
+  :=
   ∑ᶠ f : V(G) → Fin q, Real.exp (-K * ((G.goodEdges f).ncard : ℝ))
 
-/-- Unfolded definition of `Graph.pottsPartition`. -/
-theorem pottsPartition_def (G : Graph α β) (K : ℝ) (q : ℕ) :
-    G.pottsPartition K q =
+/-- Unfolded definition of `PaperLib.Combinatorics.pottsPartition`. -/
+theorem _root_.PaperLib.Combinatorics.pottsPartition_def (G : Graph α β) (K : ℝ) (q : ℕ) :
+    (PaperLib.Combinatorics.pottsPartition G) K q =
       ∑ᶠ f : V(G) → Fin q, Real.exp (-K * ((G.goodEdges f).ncard : ℝ)) := by rfl
 
 private lemma add_one_pow_ncard_eq_sum_powerset {S : Set β} (hS : S.Finite) (x : ℝ) :
@@ -387,14 +395,15 @@ private noncomputable def subsetBadEdgesEquiv {A : Set β} (hA : A ⊆ E(G)) (q 
       {f : V(G) → Fin q // A ⊆ G.badEdges f} := by
   let H := G.restrict A
   let π : V(G) → H.toSimpleGraph.ConnectedComponent :=
-    fun u ↦ H.toSimpleGraph.connectedComponentMk ⟨u.1, (vertexSet_restrict G A).symm.subset u.2⟩
+    fun u ↦ H.toSimpleGraph.connectedComponentMk ⟨u.val,
+        (vertexSet_restrict G A).symm.subset u.property⟩
   refine
     { toFun := fun g ↦ ⟨g ∘ π, (subset_badEdges_iff_forall_reachable hA (g ∘ π)).mpr
         fun _ _ _ _ hr ↦ congrArg g (toSimpleGraph_connectedComponentMk_eq_iff.mpr hr)⟩
       invFun := fun f ↦ SimpleGraph.ConnectedComponent.lift
-        (fun z ↦ f.1 ⟨z.1, (vertexSet_restrict G A).subset z.2⟩)
-        (fun z w p _ ↦ (subset_badEdges_iff_forall_reachable hA f.1).mp f.2
-          ((vertexSet_restrict G A).subset z.2) ((vertexSet_restrict G A).subset w.2)
+        (fun z ↦ f.val ⟨z.val, (vertexSet_restrict G A).subset z.property⟩)
+        (fun z w p _ ↦ (subset_badEdges_iff_forall_reachable hA f.val).mp f.property
+          ((vertexSet_restrict G A).subset z.property) ((vertexSet_restrict G A).subset w.property)
           (toSimpleGraph_reachable_iff.mp p.reachable))
       left_inv := fun g ↦ funext fun C ↦ C.ind fun _ ↦ rfl
       right_inv := fun f ↦ Subtype.ext (funext fun _ ↦ rfl) }
@@ -404,14 +413,14 @@ private noncomputable def subsetBadEdgesEquiv {A : Set β} (hA : A ⊆ E(G)) (q 
 $Z_{\mathrm{Potts}}(G; K, q) = e^{-K |E(G)|} \sum_{A \subseteq E(G)} q^{c(G \upharpoonright A)}
 (e^K - 1)^{|A|}$. -/
 theorem pottsPartition_eq_finsum_powerset [Finite V(G)] [Finite E(G)] (K : ℝ) (q : ℕ) :
-    G.pottsPartition K q =
+    (PaperLib.Combinatorics.pottsPartition G) K q =
       Real.exp (-K * (E(G).ncard : ℝ)) *
         ∑ᶠ A ∈ 𝒫 E(G),
           (q : ℝ) ^ (G.restrict A).componentCount * (Real.exp K - 1) ^ A.ncard := by
   classical
   let _ : Fintype V(G) := Fintype.ofFinite V(G)
   have hE : E(G).Finite := Set.toFinite E(G)
-  rw [pottsPartition_def, finsum_eq_sum_of_fintype,
+  rw [PaperLib.Combinatorics.pottsPartition_def, finsum_eq_sum_of_fintype,
     finsum_mem_eq_finite_toFinset_sum _ hE.powerset]
   have hexp : ∀ f : V(G) → Fin q,
       Real.exp (-K * ((G.goodEdges f).ncard : ℝ)) =
@@ -423,7 +432,7 @@ theorem pottsPartition_eq_finsum_powerset [Finite V(G)] [Finite E(G)] (K : ℝ) 
       exact_mod_cast (G.ncard_badEdges_add_ncard_goodEdges f).symm
     have hsplit : -K * ((G.goodEdges f).ncard : ℝ) =
         -K * (E(G).ncard : ℝ) + ((G.badEdges f).ncard : ℝ) * K := by rw [hcard]; ring
-    rw [hsplit, Real.exp_add, Real.exp_nat_mul]; congr 1
+    rw [hsplit, Real.exp_add, Real.exp_natCast_mul]; congr 1
     have hBf : (G.badEdges f).Finite := hE.subset (G.badEdges_subset_edgeSet f)
     have hpow := add_one_pow_ncard_eq_sum_powerset hBf (Real.exp K - 1)
     rw [sub_add_cancel] at hpow; rw [hpow]
@@ -459,7 +468,7 @@ $Z_{\mathrm{Potts}}(G; K, q) = q^{c(G)} (e^K - 1)^{r(M(G))} e^{-K |E(G)|}
 R_G\bigl(q / (e^K - 1),\, e^K - 1\bigr)$. -/
 theorem pottsPartition_eq_whitneyPoly_eval [Finite V(G)] [Finite E(G)] {K : ℝ} (hK : K ≠ 0)
     (q : ℕ) :
-    G.pottsPartition K q =
+    (PaperLib.Combinatorics.pottsPartition G) K q =
       (q : ℝ) ^ G.componentCount * (Real.exp K - 1) ^ G.cycleMatroid.rank *
         Real.exp (-K * (E(G).ncard : ℝ)) *
         MvPolynomial.aeval ![(q : ℝ) / (Real.exp K - 1), Real.exp K - 1] G.whitneyPoly := by
@@ -625,8 +634,9 @@ private def unitsIntEquivFinTwo : ℤˣ ≃ Fin 2 where
 /-- **Ising--Potts Bridge**: for every finite multigraph `G` and coupling `K : ℝ`,
 $Z_{\mathrm{Ising}}(G; K) = e^{K |E(G)|} Z_{\mathrm{Potts}}(G; 2K, 2)$. -/
 theorem isingPartition_eq_exp_mul_pottsPartition [Finite V(G)] [Finite E(G)] (K : ℝ) :
-    G.isingPartition K = Real.exp (K * (E(G).ncard : ℝ)) * G.pottsPartition (2 * K) 2 := by
-  rw [G.isingPartition_eq_exp_mul_finsum_good K, pottsPartition_def]
+    G.isingPartition K = Real.exp (K * (E(G).ncard : ℝ)) * (PaperLib.Combinatorics.pottsPartition G)
+      (2 * K) 2 := by
+  rw [G.isingPartition_eq_exp_mul_finsum_good K, PaperLib.Combinatorics.pottsPartition_def]
   congr 1
   let φ : (V(G) → ℤˣ) ≃ (V(G) → Fin 2) :=
     Equiv.arrowCongr (Equiv.refl V(G)) unitsIntEquivFinTwo
@@ -702,7 +712,7 @@ theorem banana_univ_whitneyPoly :
 /-- Concrete benchmark on `Bool`: the `q`-state Potts partition function of the 2-edge digon
 `Graph.banana false true (Set.univ : Set Bool)` equals $q + q(q - 1) e^{-2K}$. -/
 theorem banana_univ_pottsPartition (K : ℝ) (q : ℕ) :
-    (Graph.banana false true (Set.univ : Set Bool)).pottsPartition K q =
+    (PaperLib.Combinatorics.pottsPartition (Graph.banana false true (Set.univ : Set Bool))) K q =
       (q : ℝ) + (q : ℝ) * ((q : ℝ) - 1) * Real.exp (-2 * K) := by
   let G : Graph Bool Bool := Graph.banana false true Set.univ
   have hv_card : V(G).ncard = 2 := by
@@ -712,7 +722,9 @@ theorem banana_univ_pottsPartition (K : ℝ) (q : ℕ) :
     subst hK; let _ : Fintype V(G) := Fintype.ofFinite V(G)
     have hfcard : Fintype.card V(G) = 2 := by
       rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hv_card]
-    change G.pottsPartition 0 q = _; rw [G.pottsPartition_def, finsum_eq_sum_of_fintype]
+    change
+      (PaperLib.Combinatorics.pottsPartition
+      G) 0 q = _; rw [(PaperLib.Combinatorics.pottsPartition_def G), finsum_eq_sum_of_fintype]
     simp only [neg_zero, zero_mul, Real.exp_zero, Finset.sum_const, Finset.card_univ,
       Fintype.card_fun, Fintype.card_fin, hfcard, nsmul_eq_mul, mul_one, mul_zero, Nat.cast_pow]
     ring
@@ -725,7 +737,7 @@ theorem banana_univ_pottsPartition (K : ℝ) (q : ℕ) :
     simp only [pow_one, map_add, map_ofNat, MvPolynomial.aeval_X, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, Nat.cast_ofNat]
     have hexp2 : Real.exp (-2 * K) * (Real.exp K) ^ 2 = 1 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       rw [show -2 * K + (2 : ℕ) * K = 0 by push_cast; ring, Real.exp_zero]
     rw [show Real.exp (-K * 2) = Real.exp (-2 * K) by ring_nf]
     linear_combination (q : ℝ) * Real.exp (-2 * K) * mul_div_cancel₀ (q : ℝ) hv_ne +

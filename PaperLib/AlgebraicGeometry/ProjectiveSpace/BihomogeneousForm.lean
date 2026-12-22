@@ -367,26 +367,24 @@ noncomputable def bihomMonomialBasis (d₁ d₂ : ℕ) :
 /-- Coordinates of a bihomogeneous form in `bihomMonomialBasis R d₁ d₂` are its coefficients. -/
 @[simp, grind =] theorem bihomMonomialBasis_repr (d₁ d₂ : ℕ) (F : bihomSubmodule R d₁ d₂)
     (e : {e : Fin 3 ⊕ Fin 3 →₀ ℕ // bihomLeftDeg e = d₁ ∧ bihomRightDeg e = d₂}) :
-    (bihomMonomialBasis R d₁ d₂).repr F e = (F : BihomPoly R).coeff e.1 := rfl
+    (bihomMonomialBasis R d₁ d₂).repr F e = (F : BihomPoly R).coeff e.val := rfl
 
 /-- Evaluation of `bihomMonomialBasis R d₁ d₂` on an exponent returns the corresponding monomial. -/
 @[simp, grind =] theorem bihomMonomialBasis_apply (d₁ d₂ : ℕ)
     (e : {e : Fin 3 ⊕ Fin 3 →₀ ℕ // bihomLeftDeg e = d₁ ∧ bihomRightDeg e = d₂}) :
     ((bihomMonomialBasis R d₁ d₂ e : bihomSubmodule R d₁ d₂) : BihomPoly R) =
-      MvPolynomial.monomial e.1 1 := by
+      MvPolynomial.monomial e.val 1 := by
   ext d
   by_cases hd : bihomLeftDeg d = d₁ ∧ bihomRightDeg d = d₂
   · have h := bihomMonomialBasis_repr R d₁ d₂ (bihomMonomialBasis R d₁ d₂ e) ⟨d, hd⟩
     rw [Module.Basis.repr_self, Finsupp.single_apply] at h
     rw [← h, MvPolynomial.coeff_monomial]
-    by_cases hde : e.1 = d
-    · subst hde; simp
-    · simp [hde, Subtype.ext_iff]
+    simp [Subtype.ext_iff]
   · have h0 : ((bihomMonomialBasis R d₁ d₂ e : bihomSubmodule R d₁ d₂) : BihomPoly R).coeff d =
         0 := by
       by_contra hne
-      exact hd ((bihomMonomialBasis R d₁ d₂ e).2 hne)
-    simp [h0, MvPolynomial.coeff_monomial, show e.1 ≠ d from fun h ↦ hd (h ▸ e.2)]
+      exact hd ((bihomMonomialBasis R d₁ d₂ e).property hne)
+    simp [h0, MvPolynomial.coeff_monomial, show d ≠ e.val from fun h ↦ hd (h ▸ e.property)]
 
 instance bihomSubmodule_moduleFree (d₁ d₂ : ℕ) :
     Module.Free R (bihomSubmodule R d₁ d₂) :=
@@ -396,10 +394,10 @@ private noncomputable def bihomExpEquiv (d₁ d₂ : ℕ) :
     {e : Fin 3 ⊕ Fin 3 →₀ ℕ // bihomLeftDeg e = d₁ ∧ bihomRightDeg e = d₂} ≃
       {a : Fin 3 →₀ ℕ // a.degree = d₁} × {b : Fin 3 →₀ ℕ // b.degree = d₂} where
   toFun e :=
-    (⟨(Finsupp.sumFinsuppEquivProdFinsupp e.1).1, by
-        rw [Finsupp.degree_eq_sum]; simpa [bihomLeftDeg_def] using e.2.1⟩,
-      ⟨(Finsupp.sumFinsuppEquivProdFinsupp e.1).2, by
-        rw [Finsupp.degree_eq_sum]; simpa [bihomRightDeg_def] using e.2.2⟩)
+    (⟨(Finsupp.sumFinsuppEquivProdFinsupp e.val).1, by
+        rw [Finsupp.degree_eq_sum]; simpa [bihomLeftDeg_def] using e.property.1⟩,
+      ⟨(Finsupp.sumFinsuppEquivProdFinsupp e.val).2, by
+        rw [Finsupp.degree_eq_sum]; simpa [bihomRightDeg_def] using e.property.2⟩)
   invFun := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦
     ⟨Finsupp.sumFinsuppEquivProdFinsupp.symm (a, b),
       ⟨by rw [bihomLeftDeg_def, ← ha, Finsupp.degree_eq_sum]; simp,

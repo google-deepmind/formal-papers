@@ -73,6 +73,12 @@ All results are proved under standard Lean axioms.
   `GameTheory.fermiFixationProb_swapped_lt_of_isStrictMultiplayerRiskDominant_of_bound`,
   `GameTheory.exists_fermiFixationProb_lt_of_isStrictMultiplayerRiskDominant`,
   `GameTheory.exists_fermiFixationProb_swapped_lt_of_isStrictMultiplayerRiskDominant`
+
+## References
+
+* Ogbo Ndidi Bianca, Aiman Elgarig, The Anh Han, *Evolution of Coordination in Pairwise and
+  Multi-player Interactions via Prior Commitments*, arXiv:2009.11727 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

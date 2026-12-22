@@ -51,7 +51,7 @@ private lemma isClosed_connectedComponentIn_of_isClosed {X : Type*} [Topological
       Subtype.val '' connectedComponent (⟨z, hz⟩ : M) := by
     rw [connectedComponentIn_eq_image hz]
   rw [heq]
-  exact hM.isClosedMap_subtype_val _ isClosed_connectedComponent
+  exact hM.isClosedMap_subtypeVal _ isClosed_connectedComponent
 
 /-- Given `L` points in pairwise distinct connected components of a closed regular 1-manifold
 `M = {z | g z = ε}`, there exists a basepoint `z₀ ∈ ℝ^{n+1}` and `L` pairwise distinct points
@@ -419,7 +419,7 @@ private lemma eq_of_integral_curves_eq_at {n : ℕ}
       (s := fun _ ↦ U) (K := K) (Eventually.of_forall fun _ ↦ hLipU) hα_ev hβ_ev ha_eq
   have huniv : S = Set.univ :=
     (isClopen_iff.1 ⟨hS_closed, hS_open⟩).resolve_left
-      (Set.nonempty_iff_ne_empty.1 ⟨t₀, h0⟩)
+      (Set.ne_empty_iff_nonempty.2 ⟨t₀, h0⟩)
   intro t
   have : t ∈ S := by rw [huniv]; trivial
   exact this
@@ -587,14 +587,14 @@ private lemma card_le_of_inj_bound {α : Type*} {Z : Set α} {K : ℕ}
     by_contra hinf
     obtain ⟨s, hsZ, hscard⟩ := Set.Infinite.exists_subset_card_eq hinf (K + 1)
     let e : Fin (K + 1) ≃ s := (s.equivFinOfCardEq hscard).symm
-    have hle := h (K + 1) (fun k ↦ (e k).1) (fun _ _ heq ↦ e.injective (Subtype.ext heq))
-      (fun k ↦ hsZ (e k).2)
+    have hle := h (K + 1) (fun k ↦ (e k).val) (fun _ _ heq ↦ e.injective (Subtype.ext heq))
+      (fun k ↦ hsZ (e k).property)
     omega
   refine ⟨hfin, ?_⟩
   let e : Fin hfin.toFinset.card ≃ hfin.toFinset := hfin.toFinset.equivFin.symm
   rw [Set.ncard_eq_toFinset_card Z hfin]
-  exact h hfin.toFinset.card (fun k ↦ (e k).1) (fun _ _ heq ↦ e.injective (Subtype.ext heq))
-    (fun k ↦ (hfin.mem_toFinset).1 (e k).2)
+  exact h hfin.toFinset.card (fun k ↦ (e k).val) (fun _ _ heq ↦ e.injective (Subtype.ext heq))
+    (fun k ↦ (hfin.mem_toFinset).1 (e k).property)
 
 private lemma exists_pos_neg_between_zeros {φ h c : ℝ → ℝ} {u v : ℝ}
     (huv : u < v) (hφu : φ u = 0) (hφv : φ v = 0)
@@ -1042,7 +1042,7 @@ theorem exists_khovanskii_nonsingular_bound (n r d : ℕ) (hr : r ≤ n) :
         · simp only [liftVar, Fin.lastCases_castSucc, Sum.elim_inr, Function.comp_apply, liftPt]
           congr 1
           exact Fin.snoc_castSucc (α := fun _ ↦ ℝ) (Real.exp (x idxRn)) x
-            ⟨k.1, k.2.trans hr_lt_n⟩
+            ⟨k.val, k.isLt.trans hr_lt_n⟩
     have hlift_fderiv : ∀ x, HasFDerivAt liftPt
         (ContinuousLinearMap.pi fun j : Fin (n + 1) ↦
           Fin.lastCases
@@ -1143,9 +1143,9 @@ theorem exists_khovanskii_nonsingular_bound (n r d : ℕ) (hr : r ≤ n) :
       Finset.univ.image (fun k : Fin K ↦ connectedComponentIn M (b k))
     let L : ℕ := S_cc.card
     let eCC : Fin L ≃ S_cc := S_cc.equivFin.symm
-    have hrep : ∀ l : Fin L, ∃ k : Fin K, connectedComponentIn M (b k) = (eCC l).1 := by
+    have hrep : ∀ l : Fin L, ∃ k : Fin K, connectedComponentIn M (b k) = (eCC l).val := by
       intro l
-      obtain ⟨k, _, hk⟩ := Finset.mem_image.1 (eCC l).2
+      obtain ⟨k, _, hk⟩ := Finset.mem_image.1 (eCC l).property
       exact ⟨k, hk⟩
     choose kRep hkRep using hrep
     let z : Fin L → Fin (n + 1) → ℝ := fun l ↦ b (kRep l)
@@ -1288,32 +1288,32 @@ theorem exists_khovanskii_nonsingular_bound (n r d : ℕ) (hr : r ≤ n) :
         omega
       · have hIdx_ne : (Finset.univ : Finset Idx).Nonempty :=
           Finset.univ_nonempty_iff.2 (not_isEmpty_iff.1 hEmpty)
-        let uPt : Idx → ℝ := fun p ↦ (ordT p.1 ⟨p.2.1, by omega⟩).1
-        let vPt : Idx → ℝ := fun p ↦ (ordT p.1 ⟨p.2.1 + 1, by omega⟩).1
+        let uPt : Idx → ℝ := fun p ↦ (ordT p.1 ⟨p.2.val, by omega⟩).val
+        let vPt : Idx → ℝ := fun p ↦ (ordT p.1 ⟨p.2.val + 1, by omega⟩).val
         have huv : ∀ p : Idx, uPt p < vPt p := fun p ↦
-          (ordT p.1).strictMono (show (⟨p.2.1, by omega⟩ : Fin (I p.1).card) <
-            ⟨p.2.1 + 1, by omega⟩ from Nat.lt_succ_self _)
+          (ordT p.1).strictMono (show (⟨p.2.val, by omega⟩ : Fin (I p.1).card) <
+            ⟨p.2.val + 1, by omega⟩ from Nat.lt_succ_self _)
         have hIoo_sub : ∀ p : Idx, Ioo (uPt p) (vPt p) ⊆ D p.1 := by
           intro p
           have huD : uPt p ∈ D p.1 := by
-            obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.1, by omega⟩).2
-            change (ordT p.1 ⟨p.2.1, by omega⟩).1 ∈ D p.1
+            obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.val, by omega⟩).property
+            change (ordT p.1 ⟨p.2.val, by omega⟩).val ∈ D p.1
             rw [← hkeq]; exact (hτ_mem p.1 k hk).1
           have hvD : vPt p ∈ D p.1 := by
-            obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.1 + 1, by omega⟩).2
-            change (ordT p.1 ⟨p.2.1 + 1, by omega⟩).1 ∈ D p.1
+            obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.val + 1, by omega⟩).property
+            change (ordT p.1 ⟨p.2.val + 1, by omega⟩).val ∈ D p.1
             rw [← hkeq]; exact (hτ_mem p.1 k hk).1
           exact Ioo_subset_Icc_self.trans ((hDconv p.1).ordConnected.out huD hvD)
         have hEndZero : ∀ p : Idx,
             φ (γ p.1 (uPt p)) = 0 ∧ φ (γ p.1 (vPt p)) = 0 ∧ h (γ p.1 (uPt p)) ≠ 0 := by
           intro p
-          obtain ⟨ku, hku, hkequ⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.1, by omega⟩).2
-          obtain ⟨kv, hkv, hkeqv⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.1 + 1, by omega⟩).2
+          obtain ⟨ku, hku, hkequ⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.val, by omega⟩).property
+          obtain ⟨kv, hkv, hkeqv⟩ := Finset.mem_image.1 (ordT p.1 ⟨p.2.val + 1, by omega⟩).property
           have hγu : γ p.1 (uPt p) = b ku := by
-            change γ p.1 (ordT p.1 ⟨p.2.1, by omega⟩).1 = b ku
+            change γ p.1 (ordT p.1 ⟨p.2.val, by omega⟩).val = b ku
             rw [← hkequ]; exact (hτ_mem p.1 ku hku).2
           have hγv : γ p.1 (vPt p) = b kv := by
-            change γ p.1 (ordT p.1 ⟨p.2.1 + 1, by omega⟩).1 = b kv
+            change γ p.1 (ordT p.1 ⟨p.2.val + 1, by omega⟩).val = b kv
             rw [← hkeqv]; exact (hτ_mem p.1 kv hkv).2
           refine ⟨by rw [hγu]; exact (hb_prop ku).2.1,
             by rw [hγv]; exact (hb_prop kv).2.1, ?_⟩
@@ -1419,12 +1419,12 @@ theorem exists_khovanskii_nonsingular_bound (n r d : ℕ) (hr : r ≤ n) :
               by_contra hjne
               rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjne) with hlt | hgt
               · have hle : vPt ⟨l₁, j₁⟩ ≤ uPt ⟨l₁, j₂⟩ :=
-                  (ordT l₁).monotone (show (⟨j₁.1 + 1, by omega⟩ : Fin (I l₁).card) ≤
-                    ⟨j₂.1, by omega⟩ from Nat.succ_le_of_lt hlt)
+                  (ordT l₁).monotone (show (⟨j₁.val + 1, by omega⟩ : Fin (I l₁).card) ≤
+                    ⟨j₂.val, by omega⟩ from Nat.succ_le_of_lt hlt)
                 linarith [(hwPt_Ioo ⟨l₁, j₁⟩).2, (hwPt_Ioo ⟨l₁, j₂⟩).1, hw_eq]
               · have hle : vPt ⟨l₁, j₂⟩ ≤ uPt ⟨l₁, j₁⟩ :=
-                  (ordT l₁).monotone (show (⟨j₂.1 + 1, by omega⟩ : Fin (I l₁).card) ≤
-                    ⟨j₁.1, by omega⟩ from Nat.succ_le_of_lt hgt)
+                  (ordT l₁).monotone (show (⟨j₂.val + 1, by omega⟩ : Fin (I l₁).card) ≤
+                    ⟨j₁.val, by omega⟩ from Nat.succ_le_of_lt hgt)
                 linarith [(hwPt_Ioo ⟨l₁, j₂⟩).2, (hwPt_Ioo ⟨l₁, j₁⟩).1, hw_eq]
         have hpts_mem : ∀ p : Idx,
             (∀ i, evalExpPoly hr' (Hsys i) (pts p) = 0) ∧

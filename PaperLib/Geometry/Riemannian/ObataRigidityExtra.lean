@@ -11,10 +11,15 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 
 import PaperLib.Geometry.Riemannian.SpaceForm
-import PaperLib.Geometry.Riemannian.SphereLaplacian
 import PaperLib.Geometry.Riemannian.SphericalRigidity
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -29,40 +34,48 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 import TauCeti.Geometry.Manifold.Riemannian.Lichnerowicz.Equality
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
 # Obata's Sphere Rigidity and the Lichnerowicz–Obata Eigenvalue Rigidity Theorem
 
-Proves Obata's Hessian sphere rigidity theorem (1962) and the Lichnerowicz–Obata first-eigenvalue
-rigidity theorem on compact, connected, boundaryless smooth Riemannian `n`-manifolds (`2 ≤ n`),
-together with concrete realization on `S² ⊂ ℝ³` and sharpness witnesses on `ℝ²` and `ℝ`.
+Formalizes Obata's Hessian sphere rigidity theorem (Obata 1962), the Lichnerowicz–Obata
+first-eigenvalue rigidity theorem (Lichnerowicz 1958; Obata 1962), and the two-dimensional
+constant-scalar-curvature eigenfunction characterization (Bishop–Goldberg 1966) on compact,
+connected, boundaryless smooth Riemannian `n`-manifolds (`2 ≤ n`), under standard Lean axioms,
+together with a private `S² ⊂ ℝ³` realization and sharpness witnesses on `ℝ²` and `ℝ`.
 
 ## Main declarations
 
-* `TauCeti.Manifold.mgradient_norm_sq_add_mul_sq_eq_zero_of_hessian_eq`,
-  `TauCeti.Manifold.norm_sq_mgradient_add_mul_sq_eq_of_hessian_eq`,
-  `TauCeti.Manifold.exists_max_min_eq_neg_of_hessian_eq`: Obata energy conservation and extrema.
-* `TauCeti.Manifold.apply_riemannianExp_smul_eq_cos_of_hessian_eq`,
-  `TauCeti.Manifold.apply_riemannianExp_eq_cos_norm_of_hessian_eq`,
-  `TauCeti.Manifold.mgradient_riemannianExp_smul_add_sin_smul_eq_zero_of_hessian_eq`: cosine law.
-* `TauCeti.Manifold.mfderiv_riemannianExp_smul_eq_sin_div_sqrt_smul_of_hessian_eq`,
+* `TauCeti.Manifold.exists_max_min_eq_neg_of_hessian_eq`: Obata energy conservation and extrema.
+* `TauCeti.Manifold.apply_riemannianExp_eq_cos_norm_of_hessian_eq`,
   `TauCeti.Manifold.inner_mfderiv_riemannianExp_of_hessian_eq`,
-  `TauCeti.Manifold.isNormalDomain_ball_pi_div_sqrt_of_hessian_eq`,
-  `TauCeti.Manifold.hasSectionalCurvatureAt_on_ball_of_hessian_eq`: pullback metric & curvature `k`.
-* `TauCeti.Manifold.exists_antipode_and_hasSectionalCurvatureAt_of_hessian_eq`: antipode & cover.
-* `TauCeti.Manifold.exists_riemannianIsometry_sphereRoundMetricOfRadius_of_hessian_eq`:
-  **Obata's Hessian sphere rigidity theorem**.
-* `TauCeti.Manifold.exists_riemannianIsometry_sphereRoundMetricOfRadius_of_laplaceBeltrami_eq`:
-  **Lichnerowicz–Obata eigenvalue rigidity theorem**.
-* `Riemannian.unitTwoSphere_coordZero_obata_witness`,
-  `Riemannian.euclideanPlane_coordZero_hessian_eq_zero_not_compactSpace`,
-  `Riemannian.real_cos_hessian_eq_neg_not_compactSpace`: `S²` witness and `ℝ²` / `ℝ` sharpness.
+  `TauCeti.Manifold.hasSectionalCurvatureAt_on_ball_of_hessian_eq`,
+  `TauCeti.Manifold.exists_antipode_and_hasSectionalCurvatureAt_of_hessian_eq`: radial cosine law,
+  pullback metric, normal hemisphere, and antipode.
+* `TauCeti.Manifold.exists_riemannianIsometry_sphereRoundMetricOfRadius_of_hessian_eq`,
+  `TauCeti.Manifold.exists_riemannianIsometry_sphereRoundMetricOfRadius_of_laplaceBeltrami_eq`,
+  `TauCeti.Manifold.exists_sphereIsometry_of_finrank_eq_two_of_eigenfunction`: Obata,
+  Lichnerowicz–Obata, and Bishop–Goldberg spherical rigidity theorems.
+* `Riemannian.euclideanPlane_coordZero_hessian_eq_zero_not_compactSpace`,
+  `Riemannian.real_cos_hessian_eq_neg_not_compactSpace`: `ℝ²` and `ℝ` sharpness witnesses.
+
+## References
+
+* M. Obata, J. Math. Soc. Japan 14 (1962), 333–340; A. Lichnerowicz, Dunod, Paris, 1958;
+  R. L. Bishop and S. I. Goldberg, Bull. Amer. Math. Soc. 72 (1966), 122–124;
+  I. Chavel, *Eigenvalues in Riemannian Geometry*, Elsevier, 1984.
+* Absos Ali Shaikh, Chandan Kumar Mondal, *Some results on $\eta$-Ricci Soliton and gradient
+  $\rho$-Einstein soliton in a complete Riemannian manifold*, arXiv:1808.04789 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Bundle CovariantDerivative Filter Function Manifold Metric Module Set TopologicalSpace
 open scoped ContDiff ENNReal EuclideanSpace Gradient InnerProductSpace Manifold
@@ -76,17 +89,25 @@ namespace TauCeti.Manifold
 
 section Helpers
 
-private def tCastIso {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {q₁ q₂ : M} (hq : q₁ = q₂) :
+section
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+private def tCastIso {q₁ q₂ : M} (hq : q₁ = q₂) :
     TangentSpace I q₁ ≃ₗᵢ[ℝ] TangentSpace I q₂ := by subst hq; exact LinearIsometryEquiv.refl ℝ _
 
-private theorem tCastIso_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {q₁ q₂ : M} (hq : q₁ = q₂)
-    (u : TangentSpace I q₁) : tCastIso (I := I) hq u = u := by subst hq; rfl
+private theorem tCastIso_apply {q₁ q₂ : M} (hq : q₁ = q₂) (u : TangentSpace I q₁) :
+    tCastIso (I := I) hq u = u := by subst hq; rfl
+
+private theorem isLocalRiemannianIsometry_subtypeVal_open (U : Opens M) :
+    IsLocalRiemannianIsometry I I (Subtype.val : U → M) :=
+  ⟨contMDiff_subtypeVal,
+    fun x ↦ ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩,
+    fun x _ _ ↦ by rw [mfderiv_subtype_val, inner_tangentSpace_open]; rfl⟩
+
+end
 
 private theorem norm_inv_smul_unit {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {v : V} (hv : 0 < ‖v‖) : ‖‖v‖⁻¹ • v‖ = 1 := by
@@ -100,15 +121,6 @@ private theorem norm_cos_sin_unit {V : Type*} [NormedAddCommGroup V] [InnerProdu
       real_inner_smul_left, real_inner_smul_right, hvw, hv, hw]
     simp only [mul_one, mul_zero, add_zero, sq_abs]; nlinarith).resolve_right
     (by linarith [norm_nonneg (a • v + b • w)])
-
-private theorem isLocalRiemannianIsometry_subtypeVal_open
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (U : Opens M) :
-    IsLocalRiemannianIsometry I I (Subtype.val : U → M) :=
-  ⟨contMDiff_subtype_val, fun x ↦ ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩,
-    fun x _ _ ↦ by rw [mfderiv_subtype_val, inner_tangentSpace_open]; rfl⟩
 
 end Helpers
 
@@ -154,12 +166,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-private theorem leviCivitaConnection_mgradient_of_hessian_eq {k : ℝ} {u : M → ℝ}
-    (hhess : ∀ (x : M) (v w : TangentSpace I x), hessian I u x v w = -k * u x * ⟪v, w⟫_ℝ)
-    (x : M) (v : TangentSpace I x) :
-    (leviCivitaConnection I M) (mgradient I u) x v = (-k * u x) • v :=
-  ext_inner_right ℝ fun w ↦ by rw [← hessian_def, hhess, real_inner_smul_left]
-
 private theorem mfderiv_norm_sq_mgradient_add_mul_sq_eq_zero {k : ℝ} {u : M → ℝ}
     (hu : ContMDiff I 𝓘(ℝ) ∞ u)
     (hhess : ∀ (x : M) (v w : TangentSpace I x), hessian I u x v w = -k * u x * ⟪v, w⟫_ℝ)
@@ -179,7 +185,7 @@ private theorem mfderiv_norm_sq_mgradient_add_mul_sq_eq_zero {k : ℝ} {u : M �
   have hm := (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq
     (FiberBundle.extend E v) hGu hGu
   simp only [FiberBundle.extend_apply_self] at hm
-  rw [leviCivitaConnection_mgradient_of_hessian_eq hhess x v, real_inner_smul_left,
+  rw [leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (hhess x) v, real_inner_smul_left,
     real_inner_smul_right, inner_mgradient_right, inner_mgradient] at hm
   have hm2 : mvfderiv I g₂ x v = k * (mvfderiv I u x v * u x + u x * mvfderiv I u x v) := by
     dsimp [g₂]; rw [mvfderiv_mul mdifferentiableAt_const (hu_md.mul hu_md), mvfderiv_const,
@@ -303,7 +309,7 @@ private theorem alongCurve_mgradient_expRay {k : ℝ} {f : M → ℝ} (hf : Cont
         (((isGeodesicCurve_expRay p v).contMDiff_infty s).mdifferentiableAt (by simp)))
       ((contMDiff_mgradient (n := (∞ : ℕ∞ω)) (by simpa using hf) (γ s)).mdifferentiableAt
         (by simp)),
-    leviCivitaConnection_mgradient_of_hessian_eq hhess]
+    leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (hhess _)]
 
 /-- **Obata radial cosine law**: if `f : M → ℝ` is smooth on a compact boundaryless Riemannian
 manifold with `f p = 1`, `mgradient I f p = 0`, and `Hess f = -k f g` (`k > 0`), then along every
@@ -487,7 +493,7 @@ private theorem sin_smul_alongCurve_mfderiv_riemannianExp_eq
         (hasMFDerivAt_curveVelocity hσ_md)
         ((contMDiff_mgradient (n := (∞ : ℕ∞ω)) (by simpa using hf) (σ 0)).mdifferentiableAt
           (by simp)),
-      leviCivitaConnection_mgradient_of_hessian_eq hhess,
+      leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (hhess _),
       show f (σ 0) = Real.cos (Real.sqrt k * t) from by
         change f (F 0 t) = _; rw [hF0]
         exact apply_riemannianExp_smul_eq_cos_of_hessian_eq hk hf hfp hgp hhess hv t]
@@ -853,7 +859,7 @@ theorem isNormalDomain_ball_pi_div_sqrt_of_hessian_eq
         |>.curveVelocityLiftWithin_eqOn (isGeodesicCurveOn_univ.mpr (isGeodesicCurve_expRay p v₂))
         isPreconnected_univ (mem_univ t) hlift_t) (mem_univ 0)
       have hv_eq : (curveVelocity I γ₁ 0 : E) = curveVelocity I γ₂ 0 := by
-        have h0' := congrArg (fun z : TangentBundle I M ↦ (z.2 : E)) hlift_0
+        have h0' := congrArg (fun z : TangentBundle I M ↦ (z.snd : E)) hlift_0
         rwa [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
           curveVelocityWithin_univ, curveVelocityWithin_univ] at h0'
       rw [curveVelocity_riemannianExp_smul_zero, curveVelocity_riemannianExp_smul_zero] at hv_eq
@@ -921,36 +927,38 @@ private theorem exists_riemannianIsometry_normalBall_of_pullback
       (Metric.ball (0 : TangentSpace I p) r) :=
     fun v hv ↦ by rw [mem_ball_zero_iff, L.symm.norm_map]; exact mem_ball_zero_iff.mp hv
   let fMap : U_M → U_N := fun x ↦ ⟨riemannianExp J N p₀
-    (φL (riemannianLog I M p (Metric.ball 0 r) x.1)),
-    mem_image_of_mem _ (hL_ball (riemannianLog_mem x.2))⟩
+    (φL (riemannianLog I M p (Metric.ball 0 r) x.val)),
+    mem_image_of_mem _ (hL_ball (riemannianLog_mem x.property))⟩
   let gMap : U_N → U_M := fun y ↦ ⟨riemannianExp I M p
-    (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.1)),
-    mem_image_of_mem _ (hLs_ball (riemannianLog_mem y.2))⟩
+    (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.val)),
+    mem_image_of_mem _ (hLs_ball (riemannianLog_mem y.property))⟩
   have hf_sm : ContMDiff I J ∞ fMap := (ContMDiff.subtypeVal_comp_iff U_N fMap).1 <|
     ((contMDiffOn_riemannianExp p₀).mono hU₀.subset_expDomain).comp_contMDiff
-      (φL.contMDiff.comp (hU.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtype_val
-        fun x ↦ x.2)) fun x ↦ hL_ball (riemannianLog_mem x.2)
+      (φL.contMDiff.comp (hU.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtypeVal
+        fun x ↦ x.property)) fun x ↦ hL_ball (riemannianLog_mem x.property)
   have hg_sm : ContMDiff J I ∞ gMap := (ContMDiff.subtypeVal_comp_iff U_M gMap).1 <|
     ((contMDiffOn_riemannianExp p).mono hU.subset_expDomain).comp_contMDiff
       (L.symm.toContinuousLinearEquiv.toContinuousLinearMap.contMDiff.comp
-        (hU₀.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtype_val fun y ↦ y.2))
-      fun y ↦ hLs_ball (riemannianLog_mem y.2)
+        (hU₀.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property))
+      fun y ↦ hLs_ball (riemannianLog_mem y.property)
   have hleft (x : U_M) : gMap (fMap x) = x := Subtype.ext <| by
     change riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r)
-      (riemannianExp J N p₀ (L (riemannianLog I M p (Metric.ball 0 r) x.1))))) = x.1
-    rw [hU₀.riemannianLog_riemannianExp (hL_ball (riemannianLog_mem x.2)), L.symm_apply_apply,
-      riemannianExp_riemannianLog x.2]
+      (riemannianExp J N p₀ (L (riemannianLog I M p (Metric.ball 0 r) x.val))))) = x.val
+    rw [hU₀.riemannianLog_riemannianExp (hL_ball
+        (riemannianLog_mem x.property)), L.symm_apply_apply,
+      riemannianExp_riemannianLog x.property]
   have hright (y : U_N) : fMap (gMap y) = y := Subtype.ext <| by
     change riemannianExp J N p₀ (L (riemannianLog I M p (Metric.ball 0 r)
-      (riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.1))))) = y.1
-    rw [hU.riemannianLog_riemannianExp (hLs_ball (riemannianLog_mem y.2)), L.apply_symm_apply,
-      riemannianExp_riemannianLog y.2]
+      (riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.val))))) = y.val
+    rw [hU.riemannianLog_riemannianExp (hLs_ball
+        (riemannianLog_mem y.property)), L.apply_symm_apply,
+      riemannianExp_riemannianLog y.property]
   refine ⟨⟨⟨⟨fMap, gMap, hleft, hright⟩, hf_sm, hg_sm⟩, fun x u₁ u₂ ↦ ?_⟩⟩
-  set v := riemannianLog I M p (Metric.ball 0 r) x.1
-  have hv := riemannianLog_mem x.2; have hv_exp := riemannianExp_riemannianLog x.2
+  set v := riemannianLog I M p (Metric.ball 0 r) x.val
+  have hv := riemannianLog_mem x.property; have hv_exp := riemannianExp_riemannianLog x.property
   have hLv := hL_ball hv
   let w : TangentSpace I x → TangentSpace I p := fun u ↦
-    mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p (Metric.ball 0 r)) x.1
+    mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p (Metric.ball 0 r)) x.val
       (mfderiv I I (Subtype.val : U_M → M) x u)
   have hval_M (u : TangentSpace I x) : tCastIso (I := I) hv_exp
       (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v (w u)) =
@@ -970,8 +978,8 @@ private theorem exists_riemannianIsometry_normalBall_of_pullback
       mfderiv J J (Subtype.val : U_N → N) (fMap x) (mfderiv I J fMap x u) =
         mfderiv 𝓘(ℝ, TangentSpace J p₀) J (riemannianExp J N p₀) (L v) (L (w u)) := by
     have hd1 : MDifferentiableAt I I (Subtype.val : U_M → M) x :=
-      (contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp)
-    have hd2 := hU.mdifferentiableAt_riemannianLog x.2
+      (contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp)
+    have hd2 := hU.mdifferentiableAt_riemannianLog x.property
     have hd3 : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J p₀) φL v :=
       (φL.contMDiff (n := ∞)).mdifferentiableAt (by simp)
     have hd4 : MDifferentiableAt 𝓘(ℝ, TangentSpace J p₀) J (riemannianExp J N p₀) (φL v) :=
@@ -979,7 +987,7 @@ private theorem exists_riemannianIsometry_normalBall_of_pullback
         ((isOpen_expDomain p₀).mem_nhds (hU₀.subset_expDomain hLv))).mdifferentiableAt (by simp)
     have hL_d : mfderiv 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J p₀) φL v (w u) = L (w u) := by
       rw [mfderiv_eq_fderiv, ContinuousLinearMap.fderiv]; rfl
-    exact (mfderiv_comp_apply x ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))
+    exact (mfderiv_comp_apply x ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))
         (hf_sm.mdifferentiableAt (by simp)) u).symm.trans
       ((mfderiv_comp_apply x hd4 (hd3.comp x (hd2.comp x hd1)) u).trans (by
         rw [mfderiv_comp_apply x hd3 (hd2.comp x hd1) u, mfderiv_comp_apply x hd2 hd1 u]
@@ -1042,7 +1050,7 @@ theorem hasSectionalCurvatureAt_on_ball_of_hessian_eq
     ⟨riemannianExp (𝓡 (d + 1)) _ p₀ '' Metric.ball 0 r, hU₀.isOpen_image⟩
   have h1 := (hasSectionalCurvatureAt_iff_of_isLocalRiemannianIsometry
     (isLocalRiemannianIsometry_subtypeVal_open U_N) (Φ ⟨q, hq⟩) k).mp
-    (hK₀.hasSectionalCurvatureAt (Φ ⟨q, hq⟩).1)
+    (hK₀.hasSectionalCurvatureAt (Φ ⟨q, hq⟩).val)
   exact (hasSectionalCurvatureAt_iff_of_isLocalRiemannianIsometry
     (isLocalRiemannianIsometry_subtypeVal_open U_M) ⟨q, hq⟩ k).mpr
     ((Φ.hasSectionalCurvatureAt_map_iff ⟨q, hq⟩ k).mp h1)
@@ -1331,41 +1339,60 @@ theorem exists_riemannianIsometry_sphereRoundMetricOfRadius_of_laplaceBeltrami_e
 
 end GlobalRigidity
 
+/-- **Two-dimensional constant-scalar-curvature eigenfunction rigidity (Bishop–Goldberg 1966).**
+If a closed, connected, boundaryless smooth Riemannian surface (`dim M = 2`) has constant positive
+scalar curvature `R > 0` and admits a non-constant smooth eigenfunction with `Δ f = -R f`, then
+`(M, g)` is globally smoothly isometric to the round `2`-sphere of radius `1 / √(R / 2)`. -/
+theorem exists_sphereIsometry_of_finrank_eq_two_of_eigenfunction
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [CompactSpace M]
+    [ConnectedSpace M] [IsManifold I ∞ M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    (hdim : Module.finrank ℝ E = 2) {R : ℝ} (hR : 0 < R) {f : M → ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hnc : ∃ x y : M, f x ≠ f y)
+    (hScal : ∀ x : M, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x = R)
+    (heig : ∀ x : M, laplaceBeltrami I f x = -R * f x) :
+    Nonempty (RiemannianIsometry I (𝓡 2) M
+      (TauCeti.WithMetric (TauCeti.sphereRoundMetricOfRadius
+        (E := EuclideanSpace ℝ (Fin 3)) (n := 2)
+        (1 / Real.sqrt (R / 2)) (one_div_pos.mpr (Real.sqrt_pos.mpr (half_pos hR)))))) := by
+  let _ : IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+  have hRic : ∀ (x : M) (v : TangentSpace I x),
+      ((Module.finrank ℝ E : ℝ) - 1) * (R / 2) * ‖v‖ ^ 2 ≤
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v := fun x v ↦ by
+    have hx : Module.finrank ℝ (TangentSpace I x) = 2 := by
+      rw [TauCeti.finrank_tangentSpace, hdim]
+    have hsec := (leviCivitaConnection I M).hasSectionalCurvatureAt_scalarCurvature_div_two
+      (isMetricCompatible_leviCivitaConnection I) hx
+    rw [hScal x] at hsec
+    have happ := LinearMap.congr_fun
+      (LinearMap.congr_fun (hsec.ricciTensor_eq (torsion_leviCivitaConnection_eq_zero I)) v) v
+    simp only [LinearMap.smul_apply, smul_eq_mul, innerₗ_apply_apply,
+      real_inner_self_eq_norm_sq, hx] at happ
+    rw [happ, hdim]
+  let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  let _ : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
+  have hres := exists_riemannianIsometry_sphereRoundMetricOfRadius_of_laplaceBeltrami_eq
+    hdim.ge (half_pos hR) hRic hf hnc (fun x ↦ by rw [heig x, hdim]; push_cast; ring)
+  generalize Module.finrank ℝ E = n at hres hdim; subst hdim; exact hres
+
 end TauCeti.Manifold
 
 /-! ### 5. Concrete Realization on `S²` and Sharpness Witnesses -/
 
 namespace Riemannian
 
-section Witnesses
-
 open TauCeti TauCeti.Manifold
 
-private theorem unitTwoSphere_coordZero_hessian_eq (p : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-    (v₁ v₂ : TangentSpace (𝓡 2) p) :
-    hessian (𝓡 2) (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-      (x : EuclideanSpace ℝ (Fin 3)) 0) p v₁ v₂ =
-      -1 * ((p : EuclideanSpace ℝ (Fin 3)) 0) * ⟪v₁, v₂⟫_ℝ := by
-  let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) :=
-    ⟨finrank_euclideanSpace_fin⟩
-  let L : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 3 ↦ ℝ) 0
-  have hF : ContDiff ℝ ∞ L := L.contDiff
-  rw [show (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ (x : EuclideanSpace ℝ (Fin 3)) 0) =
-      L ∘ Subtype.val from rfl,
-    TauCeti.hessian_comp_coe_sphere (n := 2) (hF.contDiffAt.of_le (by simp))]
-  have hD2F : fderiv ℝ (fderiv ℝ L) (p : EuclideanSpace ℝ (Fin 3)) = 0 := by
-    rw [show (fderiv ℝ L : EuclideanSpace ℝ (Fin 3) → _) = fun _ ↦ L from funext fun _ ↦ L.fderiv,
-      fderiv_const_apply]
-  rw [hD2F, zero_apply, zero_apply, zero_sub, L.fderiv]
-  change -(⟪v₁, v₂⟫_ℝ * (p : EuclideanSpace ℝ (Fin 3)) 0) = _; ring
-
-/-- **Positive Obata & Lichnerowicz–Obata witness on `S² ⊂ ℝ³` (`n = 2`, `k = 1`)**: the
-coordinate function `u(x) = x 0` is smooth and non-constant on `S²`, satisfies `Hess u = -u g` and
-`Δu = -2 u`, and `S²` is globally smoothly isometric to `S²(1 / √1)`. -/
-theorem unitTwoSphere_coordZero_obata_witness :
+private theorem unitTwoSphere_coordZero_obata_witness :
     let u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ :=
       fun x ↦ (x : EuclideanSpace ℝ (Fin 3)) 0
-    ContMDiff (𝓡 2) 𝓘(ℝ) ∞ u ∧ (∃ x y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, u x ≠ u y) ∧
+    ContMDiff (𝓡 2) 𝓘(ℝ) ∞ u ∧
+    (∃ x y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, u x ≠ u y) ∧
     (∀ (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v w : TangentSpace (𝓡 2) x),
       hessian (𝓡 2) u x v w = -1 * u x * ⟪v, w⟫_ℝ) ∧
     (∀ x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, laplaceBeltrami (𝓡 2) u x = -2 * u x) ∧
@@ -1373,38 +1400,42 @@ theorem unitTwoSphere_coordZero_obata_witness :
       (TauCeti.WithMetric (TauCeti.sphereRoundMetricOfRadius
         (E := EuclideanSpace ℝ (Fin 3)) (n := 2)
         (1 / Real.sqrt 1) (one_div_pos.mpr (Real.sqrt_pos.mpr one_pos))))) := by
-  let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) :=
-    ⟨finrank_euclideanSpace_fin⟩
-  let L : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 3 ↦ ℝ) 0
-  let u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ := fun x ↦ (x : EuclideanSpace ℝ (Fin 3)) 0
-  have hu_sm : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ u := L.contDiff.contMDiff.comp contMDiff_coe_sphere
+  let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
   let b := EuclideanSpace.basisFun (Fin 3) ℝ
-  let p₀ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-    ⟨b 0, mem_sphere_zero_iff_norm.mpr (b.orthonormal.1 0)⟩
+  let u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ := fun x ↦ (x : EuclideanSpace ℝ (Fin 3)) 0
+  have hu_sm : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ u :=
+    (PiLp.proj 2 (fun _ : Fin 3 ↦ ℝ) 0).contDiff.contMDiff.comp contMDiff_coe_sphere
   have hnc : ∃ x y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, u x ≠ u y :=
-    ⟨p₀, -p₀, by simp [u, p₀, b]; norm_num⟩
+    ⟨⟨b 0, mem_sphere_zero_iff_norm.mpr (b.orthonormal.1 0)⟩,
+      ⟨-(b 0), mem_sphere_zero_iff_norm.mpr (by rw [norm_neg]; exact b.orthonormal.1 0)⟩,
+      by simp [u, b]; norm_num⟩
+  have hhess (p : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v₁ v₂ : TangentSpace (𝓡 2) p) :
+      hessian (𝓡 2) u p v₁ v₂ = -1 * u p * ⟪v₁, v₂⟫_ℝ := by
+    let L : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 3 ↦ ℝ) 0
+    rw [show u = L ∘ Subtype.val from rfl,
+      TauCeti.hessian_comp_coe_sphere (n := 2) (L.contDiff (n := 2)).contDiffAt]
+    have hD2F : fderiv ℝ (fderiv ℝ L) (p : EuclideanSpace ℝ (Fin 3)) = 0 := by
+      rw [show (fderiv ℝ L : EuclideanSpace ℝ (Fin 3) → _) = fun _ ↦ L from
+        funext fun _ ↦ L.fderiv, fderiv_const_apply]
+    rw [iteratedFDeriv_two_apply, hD2F, zero_apply, zero_apply, zero_sub,
+      inner_gradient_left, L.fderiv]
+    change -(u p * ⟪v₁, v₂⟫_ℝ) = -1 * u p * ⟪v₁, v₂⟫_ℝ; ring
   have hΔ (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) : laplaceBeltrami (𝓡 2) u x = -2 * u x := by
     have heq := laplaceBeltrami_eq_finrank_mul_of_hessian_eq_mul_inner (I := 𝓡 2) (f := u)
-      (x := x) (c := -1 * u x) (unitTwoSphere_coordZero_hessian_eq x)
+      (x := x) (c := -1 * u x) (hhess x)
     rw [finrank_euclideanSpace_fin] at heq; push_cast at heq; linarith
   let _ : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
     TauCeti.connectedSpace_euclideanSphere (by decide)
   let _ : MetricSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
     TauCeti.MetricSpace.ofRiemannianMetric (𝓡 2) (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-  have hisom := exists_riemannianIsometry_sphereRoundMetricOfRadius_of_hessian_eq
-    (E := EuclideanSpace ℝ (Fin 2)) (I := 𝓡 2)
-    (by rw [finrank_euclideanSpace_fin]) one_pos hu_sm hnc unitTwoSphere_coordZero_hessian_eq
+  have hisom := exists_riemannianIsometry_sphereRoundMetricOfRadius_of_hessian_eq (I := 𝓡 2)
+    (E := EuclideanSpace ℝ (Fin 2)) (by rw [finrank_euclideanSpace_fin]) one_pos hu_sm hnc hhess
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := finrank_euclideanSpace_fin
-  have hisom' : Nonempty (RiemannianIsometry (𝓡 2) (𝓡 2) (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-      (TauCeti.WithMetric (TauCeti.sphereRoundMetricOfRadius
-        (E := EuclideanSpace ℝ (Fin 3)) (n := 2)
-        (1 / Real.sqrt 1) (one_div_pos.mpr (Real.sqrt_pos.mpr one_pos))))) := by
-    generalize hn : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = n at hisom hfin
-    subst hfin; exact hisom
-  exact ⟨hu_sm, hnc, unitTwoSphere_coordZero_hessian_eq, hΔ, hisom'⟩
+  generalize hn : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = n at hisom hfin
+  subst hfin; exact ⟨hu_sm, hnc, hhess, hΔ, hisom⟩
 
-/-- **Sharpness witness for `0 < k` and compactness on `ℝ²`**: on `EuclideanSpace ℝ (Fin 2)`, the
-coordinate projection `x ↦ x 0` is smooth, non-constant, and satisfies `Hess u = 0` (`k = 0`),
+/-- **Sharpness witness for `0 < k` and compactness on `ℝ²`**: on `EuclideanSpace ℝ (Fin 2)`,
+the coordinate projection `x ↦ x 0` is smooth, non-constant, and satisfies `Hess u = 0` (`k = 0`),
 while `EuclideanSpace ℝ (Fin 2)` is non-compact. -/
 theorem euclideanPlane_coordZero_hessian_eq_zero_not_compactSpace :
     let u : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ x 0
@@ -1436,7 +1467,8 @@ theorem real_cos_hessian_eq_neg_not_compactSpace :
     Module.finrank ℝ ℝ = 1 ∧ ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ Real.cos ∧
     (∃ x y : ℝ, Real.cos x ≠ Real.cos y) ∧
     (∀ (x : ℝ) (v w : TangentSpace 𝓘(ℝ, ℝ) x),
-      hessian 𝓘(ℝ, ℝ) Real.cos x v w = -1 * Real.cos x * ⟪v, w⟫_ℝ) ∧ ¬ CompactSpace ℝ := by
+      hessian 𝓘(ℝ, ℝ) Real.cos x v w = -1 * Real.cos x * ⟪v, w⟫_ℝ) ∧
+    ¬ CompactSpace ℝ := by
   have hhess (x : ℝ) (v w : TangentSpace 𝓘(ℝ, ℝ) x) :
       hessian 𝓘(ℝ, ℝ) Real.cos x v w = -1 * Real.cos x * ⟪v, w⟫_ℝ := by
     have hgrad : ∇ Real.cos = fun y ↦ -Real.sin y :=
@@ -1454,8 +1486,5 @@ theorem real_cos_hessian_eq_neg_not_compactSpace :
   exact ⟨Module.finrank_self ℝ, Real.contDiff_cos.contMDiff, ⟨0, Real.pi, by norm_num⟩,
     hhess, fun _ ↦ noncompact_univ ℝ isCompact_univ⟩
 
-end Witnesses
-
 end Riemannian
-
 end

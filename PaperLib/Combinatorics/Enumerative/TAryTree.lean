@@ -49,6 +49,11 @@ Lagrange–Bürmann inversion.
   `Combinatorics.TAryTree.fintypeCard_numNodes_eq_raneyCatalan`: exact Lagrange–Bürmann power and
   binomial-product enumeration formulas for single $t$-ary trees and ordered $m$-tuples of
   nonempty $t$-ary trees, plus the Fuss–Catalan specialization.
+
+## References
+
+* Helmut Prodinger, *Counting edges according to edge-type in $t$-ary trees*, arXiv:2205.13374
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,8 +280,8 @@ private def rootCode (n : ℕ) :
 
 private theorem rootCode_injective (n : ℕ) : Function.Injective (rootCode (t := t) n) := by
   let decode : Unit ⊕ (Fin t → { tr : TAryTree t // tr.numNodes ≤ n }) → TAryTree t :=
-    Sum.elim (fun _ ↦ .nil) (fun f ↦ .node fun i ↦ (f i).1)
-  have hdec : ∀ x : { tr : TAryTree t // tr.numNodes ≤ n + 1 }, decode (rootCode n x) = x.1 := by
+    Sum.elim (fun _ ↦ .nil) (fun f ↦ .node fun i ↦ (f i).val)
+  have hdec : ∀ x : { tr : TAryTree t // tr.numNodes ≤ n + 1 }, decode (rootCode n x) = x.val := by
     rintro ⟨tr, htr⟩
     cases tr <;> rfl
   intro x y hxy
@@ -288,8 +293,8 @@ instance instFiniteNumNodesLe (t n : ℕ) : Finite { tr : TAryTree t // tr.numNo
   | zero =>
     have hsub : Subsingleton { tr : TAryTree t // tr.numNodes ≤ 0 } :=
       ⟨fun a b ↦ Subtype.ext (by
-        have ha : a.1 = .nil := (numNodes_eq_zero_iff a.1).mp (Nat.le_zero.mp a.2)
-        have hb : b.1 = .nil := (numNodes_eq_zero_iff b.1).mp (Nat.le_zero.mp b.2)
+        have ha : a.val = .nil := (numNodes_eq_zero_iff a.val).mp (Nat.le_zero.mp a.property)
+        have hb : b.val = .nil := (numNodes_eq_zero_iff b.val).mp (Nat.le_zero.mp b.property)
         exact ha.trans hb.symm)⟩
     infer_instance
   | succ n ih =>
@@ -300,7 +305,7 @@ instance instFiniteNumNodesLe (t n : ℕ) : Finite { tr : TAryTree t // tr.numNo
 instance instFiniteNumNodesEq (t n : ℕ) : Finite { tr : TAryTree t // tr.numNodes = n } :=
   Finite.of_injective
     (fun x : { tr : TAryTree t // tr.numNodes = n } ↦
-      (⟨x.1, x.2.le⟩ : { tr : TAryTree t // tr.numNodes ≤ n }))
+      (⟨x.val, x.property.le⟩ : { tr : TAryTree t // tr.numNodes ≤ n }))
     (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
 
 /-- `Fintype` instance for ordered $t$-ary trees with `n` internal nodes. -/
@@ -313,7 +318,7 @@ instance instFiniteNumNodesPred (t n : ℕ) (P : TAryTree t → Prop) :
     Finite { tr : TAryTree t // tr.numNodes = n ∧ P tr } :=
   Finite.of_injective
     (fun x : { tr : TAryTree t // tr.numNodes = n ∧ P tr } ↦
-      (⟨x.1, x.2.1⟩ : { tr : TAryTree t // tr.numNodes = n }))
+      (⟨x.val, x.property.1⟩ : { tr : TAryTree t // tr.numNodes = n }))
     (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
 
 /-- `Fintype` instance for subsets of `n`-node $t$-ary trees cut out by a predicate `P`. -/
@@ -323,7 +328,7 @@ noncomputable instance instFintypeNumNodesPred (t n : ℕ) (P : TAryTree t → P
 
 instance instUniqueNumNodesZero (t : ℕ) : Unique { tr : TAryTree t // tr.numNodes = 0 } where
   default := ⟨.nil, rfl⟩
-  uniq x := Subtype.ext ((numNodes_eq_zero_iff x.1).mp x.2)
+  uniq x := Subtype.ext ((numNodes_eq_zero_iff x.val).mp x.property)
 
 /-- For `t = 0`, the unique tree with `1` internal node is `corolla 0`. -/
 theorem eq_corolla_zero_of_numNodes_eq {tr : TAryTree 0} (hn : tr.numNodes = 1) :
@@ -484,19 +489,19 @@ profile `a` and those with permuted profile `a ∘ π⁻¹`. -/
 def permuteChildrenEquiv (π : Equiv.Perm (Fin t)) (n : ℕ) (a : Fin t → ℕ) :
     { tr : TAryTree t // tr.numNodes = n ∧ tr.edgeCounts = a } ≃
       { tr : TAryTree t // tr.numNodes = n ∧ tr.edgeCounts = a ∘ π.symm } where
-  toFun x := ⟨x.1.permuteChildren π, by
-    refine ⟨by simp [x.2.1], ?_⟩
-    rw [edgeCounts_permuteChildren, x.2.2]⟩
-  invFun y := ⟨y.1.permuteChildren π⁻¹, by
-    refine ⟨by simp [y.2.1], ?_⟩
-    rw [edgeCounts_permuteChildren, y.2.2]
+  toFun x := ⟨x.val.permuteChildren π, by
+    refine ⟨by simp [x.property.1], ?_⟩
+    rw [edgeCounts_permuteChildren, x.property.2]⟩
+  invFun y := ⟨y.val.permuteChildren π⁻¹, by
+    refine ⟨by simp [y.property.1], ?_⟩
+    rw [edgeCounts_permuteChildren, y.property.2]
     ext i
     simp [Equiv.Perm.inv_def]⟩
   left_inv x := Subtype.ext (by
-    change (x.1.permuteChildren π).permuteChildren π⁻¹ = x.1
+    change (x.val.permuteChildren π).permuteChildren π⁻¹ = x.val
     rw [← permuteChildren_mul, inv_mul_cancel, permuteChildren_one])
   right_inv y := Subtype.ext (by
-    change (y.1.permuteChildren π⁻¹).permuteChildren π = y.1
+    change (y.val.permuteChildren π⁻¹).permuteChildren π = y.val
     rw [← permuteChildren_mul, mul_inv_cancel, permuteChildren_one])
 
 /-- Helper for node-dependent slot permutations along output-tree paths `p : List (Fin t)`. -/
@@ -619,23 +624,23 @@ of $t$-ary trees with `numNodes = n` and standard edge-type profile `a` with the
 def nodePermuteChildrenEquiv (σ : List (Fin t) → Equiv.Perm (Fin t)) (n : ℕ) (a : Fin t → ℕ) :
     { tr : TAryTree t // tr.numNodes = n ∧ tr.edgeCounts = a } ≃
       { tr : TAryTree t // tr.numNodes = n ∧ permEdgeCounts σ tr = a } where
-  toFun x := ⟨nodePermuteChildren σ x.1, by
-    refine ⟨by simp [x.2.1], ?_⟩
+  toFun x := ⟨nodePermuteChildren σ x.val, by
+    refine ⟨by simp [x.property.1], ?_⟩
     ext i
     rw [permEdgeCounts, nodePermuteChildren, permEdgeCountAux_nodePermuteChildrenAux]
-    exact congrFun x.2.2 i⟩
-  invFun y := ⟨nodePermuteInvAux σ [] y.1, by
-    have hinv : nodePermuteChildren σ (nodePermuteInvAux σ [] y.1) = y.1 :=
-      nodePermuteChildrenAux_nodePermuteInvAux σ [] y.1
+    exact congrFun x.property.2 i⟩
+  invFun y := ⟨nodePermuteInvAux σ [] y.val, by
+    have hinv : nodePermuteChildren σ (nodePermuteInvAux σ [] y.val) = y.val :=
+      nodePermuteChildrenAux_nodePermuteInvAux σ [] y.val
     refine ⟨?_, ?_⟩
-    · rw [← numNodes_nodePermuteChildren σ (nodePermuteInvAux σ [] y.1), hinv, y.2.1]
+    · rw [← numNodes_nodePermuteChildren σ (nodePermuteInvAux σ [] y.val), hinv, y.property.1]
     · ext i
-      have he := permEdgeCountAux_nodePermuteChildrenAux σ [] (nodePermuteInvAux σ [] y.1) i
+      have he := permEdgeCountAux_nodePermuteChildrenAux σ [] (nodePermuteInvAux σ [] y.val) i
       rw [← nodePermuteChildren_def, hinv] at he
       rw [edgeCounts_apply, ← he]
-      exact congrFun y.2.2 i⟩
-  left_inv x := Subtype.ext (nodePermuteInvAux_nodePermuteChildrenAux σ [] x.1)
-  right_inv y := Subtype.ext (nodePermuteChildrenAux_nodePermuteInvAux σ [] y.1)
+      exact congrFun y.property.2 i⟩
+  left_inv x := Subtype.ext (nodePermuteInvAux_nodePermuteChildrenAux σ [] x.val)
+  right_inv y := Subtype.ext (nodePermuteChildrenAux_nodePermuteInvAux σ [] y.val)
 
 /-- In particular, node-dependent slot permutations preserve the exact count of $t$-ary trees by
 internal-node count and edge-type multiplicities. -/
@@ -706,14 +711,14 @@ $G(X; y_0, \dots, y_{t-1}) := \sum_{n \ge 1} X^n \sum_{|T| = n} \prod_{i=0}^{t-1
 counting nonempty ordered $t$-ary trees by internal nodes and edge types. -/
 noncomputable def tAryTreeEdgeSeries : (MvPolynomial (Fin t) R)⟦X⟧ :=
   PowerSeries.mk fun n ↦
-    if n = 0 then 0 else ∑ tr : { tr : TAryTree t // tr.numNodes = n }, tAryTreeWeight R tr.1
+    if n = 0 then 0 else ∑ tr : { tr : TAryTree t // tr.numNodes = n }, tAryTreeWeight R tr.val
 
 /-- Unfolding formula for `PowerSeries.tAryTreeEdgeSeries`. -/
 theorem tAryTreeEdgeSeries_def :
     tAryTreeEdgeSeries t R =
       PowerSeries.mk fun n ↦
         if n = 0 then 0
-        else ∑ tr : { tr : TAryTree t // tr.numNodes = n }, tAryTreeWeight R tr.1 := rfl
+        else ∑ tr : { tr : TAryTree t // tr.numNodes = n }, tAryTreeWeight R tr.val := rfl
 
 @[simp, grind =]
 theorem coeff_tAryTreeEdgeSeries_zero :
@@ -723,12 +728,12 @@ theorem coeff_tAryTreeEdgeSeries_zero :
 @[simp, grind =]
 theorem coeff_tAryTreeEdgeSeries_succ (n : ℕ) :
     coeff (n + 1) (tAryTreeEdgeSeries t R) =
-      ∑ tr : { tr : TAryTree t // tr.numNodes = n + 1 }, tAryTreeWeight R tr.1 := by
+      ∑ tr : { tr : TAryTree t // tr.numNodes = n + 1 }, tAryTreeWeight R tr.val := by
   simp [tAryTreeEdgeSeries]
 
 theorem coeff_tAryTreeEdgeSeries_of_pos {n : ℕ} (hn : 0 < n) :
     coeff n (tAryTreeEdgeSeries t R) =
-      ∑ tr : { tr : TAryTree t // tr.numNodes = n }, tAryTreeWeight R tr.1 := by
+      ∑ tr : { tr : TAryTree t // tr.numNodes = n }, tAryTreeWeight R tr.val := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   exact coeff_tAryTreeEdgeSeries_succ t R m
 
@@ -773,7 +778,7 @@ theorem subst_tAryTreeStepPoly :
 private noncomputable def nodeSumChildrenEquiv (n : ℕ) :
     { tr : TAryTree t // tr.numNodes = n + 1 } ≃
       Σ k : { k : Fin t → ℕ // ∑ i : Fin t, k i = n },
-        ∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.1 i } where
+        ∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.val i } where
   toFun tr :=
     match tr with
     | ⟨.nil, h⟩ => absurd h (by simp)
@@ -784,11 +789,11 @@ private noncomputable def nodeSumChildrenEquiv (n : ℕ) :
           exact Nat.add_left_cancel h'⟩,
         fun i ↦ ⟨cs i, rfl⟩⟩
   invFun s :=
-    ⟨.node fun i ↦ (s.2 i).1, by
+    ⟨.node fun i ↦ (s.2 i).val, by
       simp only [numNodes_node]
-      have hsum : ∑ i : Fin t, (s.2 i).1.numNodes = ∑ i : Fin t, s.1.1 i :=
-        Finset.sum_congr rfl fun i _ ↦ (s.2 i).2
-      rw [hsum, s.1.2, add_comm]⟩
+      have hsum : ∑ i : Fin t, (s.2 i).val.numNodes = ∑ i : Fin t, s.1.val i :=
+        Finset.sum_congr rfl fun i _ ↦ (s.2 i).property
+      rw [hsum, s.1.property, add_comm]⟩
   left_inv tr := by
     rcases tr with ⟨tr, h⟩
     cases tr with
@@ -796,34 +801,34 @@ private noncomputable def nodeSumChildrenEquiv (n : ℕ) :
     | node cs => rfl
   right_inv s := by
     rcases s with ⟨⟨k, hk⟩, f⟩
-    have hfst : (⟨fun i ↦ (f i).1.numNodes, by
-        have hsum : ∑ i : Fin t, (f i).1.numNodes = n := by
-          simp_rw [fun i ↦ (f i).2]
+    have hfst : (⟨fun i ↦ (f i).val.numNodes, by
+        have hsum : ∑ i : Fin t, (f i).val.numNodes = n := by
+          simp_rw [fun i ↦ (f i).property]
           exact hk
         exact hsum⟩ : { k : Fin t → ℕ // ∑ i : Fin t, k i = n }) = ⟨k, hk⟩ := by
       ext i
-      exact (f i).2
+      exact (f i).property
     refine Sigma.ext hfst (Function.hfunext rfl fun i j hij ↦ ?_)
     subst hij
     exact Subtype.heq_iff_coe_eq (fun _ ↦ by
-      rw [show (⟨fun m ↦ (f m).1.numNodes, _⟩ : { k : Fin t → ℕ // ∑ m : Fin t, k m = n }).1 i =
-        k i from (f i).2]) |>.mpr rfl
+      rw [show (⟨fun m ↦ (f m).val.numNodes, _⟩ : { k : Fin t → ℕ // ∑ m : Fin t, k m = n }).val i =
+        k i from (f i).property]) |>.mpr rfl
 
 private theorem coeff_one_add_X_mul_tAryTreeEdgeSeries (i : Fin t) (m : ℕ) :
     coeff m (1 + C (MvPolynomial.X i : MvPolynomial (Fin t) R) * tAryTreeEdgeSeries t R) =
       ∑ tr : { tr : TAryTree t // tr.numNodes = m },
-        (if tr.1 = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R tr.1) := by
+        (if tr.val = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R tr.val) := by
   cases m with
   | zero =>
     rw [map_add, coeff_one, ite_eq_left rfl, coeff_C_mul, coeff_tAryTreeEdgeSeries_zero,
       mul_zero, add_zero, Fintype.sum_unique]
-    have hnil : (default : { tr : TAryTree t // tr.numNodes = 0 }).1 = .nil := rfl
+    have hnil : (default : { tr : TAryTree t // tr.numNodes = 0 }).val = .nil := rfl
     rw [ite_eq_left hnil]
   | succ k =>
     rw [map_add, coeff_one, ite_eq_right (Nat.succ_ne_zero k), zero_add, coeff_C_mul,
       coeff_tAryTreeEdgeSeries_succ, Finset.mul_sum]
     refine Finset.sum_congr rfl fun tr _ ↦ ?_
-    have hne : tr.1 ≠ .nil := (numNodes_pos_iff_ne_nil tr.1).mp (by omega)
+    have hne : tr.val ≠ .nil := (numNodes_pos_iff_ne_nil tr.val).mp (by omega)
     rw [ite_eq_right hne]
 
 /-- **Functional equation for the $t$-ary tree edge-type series:**
@@ -848,13 +853,14 @@ theorem tAryTreeEdgeSeries_eq_X_mul_prod :
         Finset.single_le_sum (f := k) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
       omega
     let eAnt : ↥((Finset.univ : Finset (Fin t)).finsuppAntidiag n) ≃ ↥S :=
-      { toFun d := ⟨fun i ↦ d.1 i, by
-          have hd := Finset.mem_finsuppAntidiag.mp d.2
+      { toFun d := ⟨fun i ↦ d.val i, by
+          have hd := Finset.mem_finsuppAntidiag.mp d.property
           rw [hS]
           simpa [Finsupp.sum_fintype] using hd.1⟩
-        invFun k := ⟨Finsupp.equivFunOnFinite.symm k.1, by
+        invFun k := ⟨Finsupp.equivFunOnFinite.symm k.val, by
           rw [Finset.mem_finsuppAntidiag]
-          exact ⟨by simpa [Finsupp.sum_fintype] using (hS k.1).mp k.2, fun i _ ↦ Finset.mem_univ i⟩⟩
+          exact ⟨by simpa [Finsupp.sum_fintype] using
+              (hS k.val).mp k.property, fun i _ ↦ Finset.mem_univ i⟩⟩
         left_inv d := by ext i; simp
         right_inv k := by ext i; rfl }
     have hprod_eq :
@@ -864,48 +870,49 @@ theorem tAryTreeEdgeSeries_eq_X_mul_prod :
               (1 + C (MvPolynomial.X i : MvPolynomial (Fin t) R) * tAryTreeEdgeSeries t R)) =
         ∑ k : ↥S,
           ∏ i : Fin t,
-            ∑ tr : { tr : TAryTree t // tr.numNodes = k.1 i },
-              (if tr.1 = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R tr.1) := by
+            ∑ tr : { tr : TAryTree t // tr.numNodes = k.val i },
+              (if tr.val = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R tr.val) := by
       rw [← Finset.sum_coe_sort ((Finset.univ : Finset (Fin t)).finsuppAntidiag n)]
       refine Fintype.sum_equiv eAnt _ _ fun d ↦ Finset.prod_congr rfl fun i _ ↦ ?_
-      exact coeff_one_add_X_mul_tAryTreeEdgeSeries t R i (d.1 i)
+      exact coeff_one_add_X_mul_tAryTreeEdgeSeries t R i (d.val i)
     rw [hprod_eq]
     let eK : { k : Fin t → ℕ // ∑ i : Fin t, k i = n } ≃ ↥S :=
-      { toFun k := ⟨k.1, (hS k.1).mpr k.2⟩
-        invFun k := ⟨k.1, (hS k.1).mp k.2⟩
+      { toFun k := ⟨k.val, (hS k.val).mpr k.property⟩
+        invFun k := ⟨k.val, (hS k.val).mp k.property⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     let equivAll : { tr : TAryTree t // tr.numNodes = n + 1 } ≃
-        Σ k : ↥S, ∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.1 i } :=
+        Σ k : ↥S, ∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.val i } :=
       (nodeSumChildrenEquiv (t := t) n).trans
         (Equiv.sigmaCongrLeft' eK)
     have hnode :
-        (∑ tr : { tr : TAryTree t // tr.numNodes = n + 1 }, tAryTreeWeight R tr.1) =
+        (∑ tr : { tr : TAryTree t // tr.numNodes = n + 1 }, tAryTreeWeight R tr.val) =
           ∑ k : ↥S,
-            ∑ f : (∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.1 i }),
+            ∑ f : (∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.val i }),
               ∏ i : Fin t,
-                (if (f i).1 = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R (f i).1) := by
+                (if (f i).val =
+                    .nil then 1 else MvPolynomial.X i * tAryTreeWeight R (f i).val) := by
       rw [← equivAll.symm.sum_comp,
         Fintype.sum_sigma (ι := ↥S)
-          (α := fun k : ↥S ↦ ∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.1 i })]
+          (α := fun k : ↥S ↦ ∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.val i })]
       refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun f _ ↦ ?_
-      have heqv : (equivAll.symm ⟨k, f⟩).1 = TAryTree.node fun i ↦ (f i).1 := rfl
+      have heqv : (equivAll.symm ⟨k, f⟩).val = TAryTree.node fun i ↦ (f i).val := rfl
       rw [heqv]
-      exact tAryTreeWeight_node R (fun i ↦ (f i).1)
+      exact tAryTreeWeight_node R (fun i ↦ (f i).val)
     rw [hnode]
     have hsum_eq :
         (∑ k : ↥S,
-          ∑ f : (∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.1 i }),
+          ∑ f : (∀ i : Fin t, { tr : TAryTree t // tr.numNodes = k.val i }),
             ∏ i : Fin t,
-              (if (f i).1 = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R (f i).1)) =
+              (if (f i).val = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R (f i).val)) =
         ∑ k : ↥S,
           ∏ i : Fin t,
-            ∑ tr : { tr : TAryTree t // tr.numNodes = k.1 i },
-              (if tr.1 = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R tr.1) := by
+            ∑ tr : { tr : TAryTree t // tr.numNodes = k.val i },
+              (if tr.val = .nil then 1 else MvPolynomial.X i * tAryTreeWeight R tr.val) := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      exact (Fintype.prod_sum (fun i (tr : { tr : TAryTree t // tr.numNodes = k.1 i }) ↦
-        if tr.1 = .nil then (1 : MvPolynomial (Fin t) R)
-        else MvPolynomial.X i * tAryTreeWeight R tr.1)).symm
+      exact (Fintype.prod_sum (fun i (tr : { tr : TAryTree t // tr.numNodes = k.val i }) ↦
+        if tr.val = .nil then (1 : MvPolynomial (Fin t) R)
+        else MvPolynomial.X i * tAryTreeWeight R tr.val)).symm
     rw [hsum_eq]
 
 /-- Functional equation in Lagrange substitution form:
@@ -965,16 +972,16 @@ theorem coeff_tAryTreeStepPoly_pow (N k : ℕ) :
   let S := (Fintype.piFinset fun _ : Fin t ↦ Finset.range (k + 1)).filter
     (fun f : Fin t → ℕ ↦ ∑ i : Fin t, f i = k)
   let e : ↥((Finset.univ : Finset (Fin t)).finsuppAntidiag k) ≃ ↥S :=
-    { toFun d := ⟨fun i ↦ d.1 i, by
-        have hd := Finset.mem_finsuppAntidiag.mp d.2
-        have hsum : ∑ i : Fin t, d.1 i = k := by simpa [Finsupp.sum_fintype] using hd.1
+    { toFun d := ⟨fun i ↦ d.val i, by
+        have hd := Finset.mem_finsuppAntidiag.mp d.property
+        have hsum : ∑ i : Fin t, d.val i = k := by simpa [Finsupp.sum_fintype] using hd.1
         refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr ?_,
           hsum⟩
-        have hle : d.1 i ≤ ∑ j : Fin t, d.1 j :=
-          Finset.single_le_sum (f := fun j ↦ d.1 j) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
+        have hle : d.val i ≤ ∑ j : Fin t, d.val j :=
+          Finset.single_le_sum (f := fun j ↦ d.val j) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
         omega⟩
-      invFun f := ⟨Finsupp.equivFunOnFinite.symm f.1, by
-        have hf := Finset.mem_filter.mp f.2
+      invFun f := ⟨Finsupp.equivFunOnFinite.symm f.val, by
+        have hf := Finset.mem_filter.mp f.property
         rw [Finset.mem_finsuppAntidiag]
         exact ⟨by simpa [Finsupp.sum_fintype] using hf.2, fun i _ ↦ Finset.mem_univ i⟩⟩
       left_inv d := by ext i; simp
@@ -991,28 +998,29 @@ theorem mvCoeff_coeff_tAryTreeEdgeSeries {n : ℕ} (hn : 0 < n) (a : Fin t → �
       (Fintype.card { tr : TAryTree t // tr.numNodes = n ∧ tr.edgeCounts = a } : R) := by
   rw [coeff_tAryTreeEdgeSeries_of_pos t R hn, MvPolynomial.coeff_sum]
   have hterm : ∀ tr : { tr : TAryTree t // tr.numNodes = n },
-      (tAryTreeWeight R tr.1).coeff (Finsupp.equivFunOnFinite.symm a) =
-        if tr.1.edgeCounts = a then (1 : R) else 0 := by
+      (tAryTreeWeight R tr.val).coeff (Finsupp.equivFunOnFinite.symm a) =
+        if tr.val.edgeCounts = a then (1 : R) else 0 := by
     intro tr
-    have hmon : tAryTreeWeight R tr.1 =
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm tr.1.edgeCounts) (1 : R) := by
+    have hmon : tAryTreeWeight R tr.val =
+        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm tr.val.edgeCounts) (1 : R) := by
       rw [tAryTreeWeight_def, MvPolynomial.monomial_eq, map_one, one_mul]
       simp [Finsupp.prod_fintype, edgeCounts_apply]
     rw [hmon, MvPolynomial.coeff_monomial]
-    by_cases ha : tr.1.edgeCounts = a
-    · have heq : Finsupp.equivFunOnFinite.symm tr.1.edgeCounts =
-          Finsupp.equivFunOnFinite.symm a := by rw [ha]
+    by_cases ha : tr.val.edgeCounts = a
+    · have heq : Finsupp.equivFunOnFinite.symm a =
+          Finsupp.equivFunOnFinite.symm tr.val.edgeCounts := by rw [ha]
       rw [ite_eq_left heq, ite_eq_left ha]
-    · have heq : Finsupp.equivFunOnFinite.symm tr.1.edgeCounts ≠
-          Finsupp.equivFunOnFinite.symm a := fun h ↦ ha (Finsupp.equivFunOnFinite.symm.injective h)
+    · have heq : Finsupp.equivFunOnFinite.symm a ≠
+          Finsupp.equivFunOnFinite.symm tr.val.edgeCounts :=
+        fun h ↦ ha (Finsupp.equivFunOnFinite.symm.injective h.symm)
       rw [ite_eq_right heq, ite_eq_right ha]
   simp_rw [hterm]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
   congr 1
-  let e : { x : { tr : TAryTree t // tr.numNodes = n } // x.1.edgeCounts = a } ≃
+  let e : { x : { tr : TAryTree t // tr.numNodes = n } // x.val.edgeCounts = a } ≃
       { tr : TAryTree t // tr.numNodes = n ∧ tr.edgeCounts = a } :=
-    { toFun x := ⟨x.1.1, x.1.2, x.2⟩
-      invFun y := ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+    { toFun x := ⟨x.val.val, x.val.property, x.property⟩
+      invFun y := ⟨⟨y.val, y.property.1⟩, y.property.2⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [← Fintype.card_subtype]
@@ -1044,8 +1052,8 @@ theorem mvCoeff_coeff_tAryTreeStepPoly_pow (N k : ℕ) (a : Fin t → ℕ) :
     by_cases hga : g = a
     · subst hga
       rw [ite_eq_left rfl, ite_eq_left rfl]
-    · have heq : Finsupp.equivFunOnFinite.symm g ≠ Finsupp.equivFunOnFinite.symm a :=
-        fun h ↦ hga (Finsupp.equivFunOnFinite.symm.injective h)
+    · have heq : Finsupp.equivFunOnFinite.symm a ≠ Finsupp.equivFunOnFinite.symm g :=
+        fun h ↦ hga (Finsupp.equivFunOnFinite.symm.injective h.symm)
       rw [ite_eq_right heq, ite_eq_right hga]
   rw [Finset.sum_congr rfl hterm]
   split_ifs with ha
@@ -1109,11 +1117,12 @@ theorem coeff_tAryTreeEdgeSeries_pow (m n : ℕ) :
   rw [← Finset.sum_filter_of_ne (p := fun d : Fin m →₀ ℕ ↦ (fun r : Fin m ↦ d r) ∈ S)
     (fun d hd hne ↦ by by_contra hnot; exact hne (hzero d hd hnot))]
   let e : ↥(A.filter fun d ↦ (fun r : Fin m ↦ d r) ∈ S) ≃ ↥S :=
-    { toFun d := ⟨fun r ↦ d.1 r, (Finset.mem_filter.mp d.2).2⟩
-      invFun d := ⟨Finsupp.equivFunOnFinite.symm d.1, by
-        have hd := Finset.mem_filter.mp d.2
+    { toFun d := ⟨fun r ↦ d.val r, (Finset.mem_filter.mp d.property).2⟩
+      invFun d := ⟨Finsupp.equivFunOnFinite.symm d.val, by
+        have hd := Finset.mem_filter.mp d.property
         rw [Finset.mem_filter, Finset.mem_finsuppAntidiag]
-        exact ⟨⟨by simpa [Finsupp.sum_fintype] using hd.2, fun r _ ↦ Finset.mem_univ r⟩, d.2⟩⟩
+        exact ⟨⟨by simpa [Finsupp.sum_fintype] using hd.2, fun r _ ↦ Finset.mem_univ r⟩,
+            d.property⟩⟩
       left_inv d := by ext r; simp
       right_inv d := by ext r; rfl }
   rw [← Finset.sum_coe_sort (A.filter fun d ↦ (fun r : Fin m ↦ d r) ∈ S),
@@ -1137,9 +1146,9 @@ instance instFiniteTupleNonemptyNumNodesEq (t m n : ℕ) :
   let f : { fs : Fin m → TAryTree t //
         (∀ r : Fin m, fs r ≠ .nil) ∧ (∑ r : Fin m, (fs r).numNodes) = n } →
       (Fin m → { tr : TAryTree t // tr.numNodes ≤ n }) :=
-    fun fs r ↦ ⟨fs.1 r, by
-      have hle : (fs.1 r).numNodes ≤ ∑ s : Fin m, (fs.1 s).numNodes :=
-        Finset.single_le_sum (f := fun s ↦ (fs.1 s).numNodes) (fun _ _ ↦ Nat.zero_le _)
+    fun fs r ↦ ⟨fs.val r, by
+      have hle : (fs.val r).numNodes ≤ ∑ s : Fin m, (fs.val s).numNodes :=
+        Finset.single_le_sum (f := fun s ↦ (fs.val s).numNodes) (fun _ _ ↦ Nat.zero_le _)
           (Finset.mem_univ r)
       omega⟩
   refine Finite.of_injective f ?_
@@ -1164,7 +1173,7 @@ instance instFiniteTupleNonemptyEdgeCountsEq (t m n : ℕ) (b : Fin t → ℕ) :
       (∀ r : Fin m, fs r ≠ .nil) ∧
       (∑ r : Fin m, (fs r).numNodes) = n ∧
       (fun i ↦ ∑ r : Fin m, (fs r).edgeCount i) = b } ↦
-      (⟨x.1, x.2.1, x.2.2.1⟩ : { fs : Fin m → TAryTree t //
+      (⟨x.val, x.property.1, x.property.2.1⟩ : { fs : Fin m → TAryTree t //
         (∀ r : Fin m, fs r ≠ .nil) ∧ (∑ r : Fin m, (fs r).numNodes) = n }))
     (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
 
@@ -1180,50 +1189,50 @@ private noncomputable def tupleDecompEquiv (t m n : ℕ) :
         (∀ r : Fin m, fs r ≠ .nil) ∧ (∑ r : Fin m, (fs r).numNodes) = n } ≃
       Σ d : ↥((Fintype.piFinset fun _ : Fin m ↦ Finset.Icc 1 n).filter
           (fun d : Fin m → ℕ ↦ ∑ r : Fin m, d r = n)),
-        ∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.1 r } where
+        ∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.val r } where
   toFun fs :=
-    ⟨⟨fun r ↦ (fs.1 r).numNodes, by
+    ⟨⟨fun r ↦ (fs.val r).numNodes, by
         refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun r ↦ Finset.mem_Icc.mpr ?_,
-          fs.2.2⟩
-        have hpos : 0 < (fs.1 r).numNodes := (numNodes_pos_iff_ne_nil _).mpr (fs.2.1 r)
-        have hle : (fs.1 r).numNodes ≤ ∑ s : Fin m, (fs.1 s).numNodes :=
-          Finset.single_le_sum (f := fun s ↦ (fs.1 s).numNodes) (fun _ _ ↦ Nat.zero_le _)
+          fs.property.2⟩
+        have hpos : 0 < (fs.val r).numNodes := (numNodes_pos_iff_ne_nil _).mpr (fs.property.1 r)
+        have hle : (fs.val r).numNodes ≤ ∑ s : Fin m, (fs.val s).numNodes :=
+          Finset.single_le_sum (f := fun s ↦ (fs.val s).numNodes) (fun _ _ ↦ Nat.zero_le _)
             (Finset.mem_univ r)
         omega⟩,
-      fun r ↦ ⟨fs.1 r, rfl⟩⟩
+      fun r ↦ ⟨fs.val r, rfl⟩⟩
   invFun s :=
-    ⟨fun r ↦ (s.2 r).1, by
-      have hd := Finset.mem_filter.mp s.1.2
+    ⟨fun r ↦ (s.2 r).val, by
+      have hd := Finset.mem_filter.mp s.1.property
       have hIcc := Fintype.mem_piFinset.mp hd.1
       refine ⟨fun r ↦ ?_, ?_⟩
-      · rw [← numNodes_pos_iff_ne_nil, (s.2 r).2]
+      · rw [← numNodes_pos_iff_ne_nil, (s.2 r).property]
         exact (Finset.mem_Icc.mp (hIcc r)).1
-      · simp_rw [fun r ↦ (s.2 r).2]
+      · simp_rw [fun r ↦ (s.2 r).property]
         exact hd.2⟩
   left_inv _ := rfl
   right_inv s := by
     rcases s with ⟨⟨d, hd⟩, f⟩
-    have hfst : (⟨fun r ↦ (f r).1.numNodes, by
+    have hfst : (⟨fun r ↦ (f r).val.numNodes, by
         refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun r ↦ Finset.mem_Icc.mpr ?_,
-          by simp_rw [fun r ↦ (f r).2]; exact (Finset.mem_filter.mp hd).2⟩
-        have hpos : 0 < (f r).1.numNodes := by
-          rw [(f r).2]
+          by simp_rw [fun r ↦ (f r).property]; exact (Finset.mem_filter.mp hd).2⟩
+        have hpos : 0 < (f r).val.numNodes := by
+          rw [(f r).property]
           exact (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp (Finset.mem_filter.mp hd).1 r)).1
-        have hle : (f r).1.numNodes ≤ ∑ s : Fin m, (f s).1.numNodes :=
-          Finset.single_le_sum (f := fun s ↦ (f s).1.numNodes) (fun _ _ ↦ Nat.zero_le _)
+        have hle : (f r).val.numNodes ≤ ∑ s : Fin m, (f s).val.numNodes :=
+          Finset.single_le_sum (f := fun s ↦ (f s).val.numNodes) (fun _ _ ↦ Nat.zero_le _)
             (Finset.mem_univ r)
-        have hsum : ∑ s : Fin m, (f s).1.numNodes = n := by
-          simp_rw [fun s ↦ (f s).2]
+        have hsum : ∑ s : Fin m, (f s).val.numNodes = n := by
+          simp_rw [fun s ↦ (f s).property]
           exact (Finset.mem_filter.mp hd).2
         omega⟩ : ↥((Fintype.piFinset fun _ : Fin m ↦ Finset.Icc 1 n).filter
           (fun d : Fin m → ℕ ↦ ∑ r : Fin m, d r = n))) = ⟨d, hd⟩ := by
       ext r
-      exact (f r).2
+      exact (f r).property
     refine Sigma.ext hfst (Function.hfunext rfl fun r r' hr ↦ ?_)
     subst hr
     exact Subtype.heq_iff_coe_eq (fun _ ↦ by
-      rw [show (⟨fun s ↦ (f s).1.numNodes, _⟩ : ↥((Fintype.piFinset _).filter _)).1 r = d r from
-        (f r).2]) |>.mpr rfl
+      rw [show (⟨fun s ↦ (f s).val.numNodes, _⟩ : ↥((Fintype.piFinset _).filter _)).val r = d r from
+        (f r).property]) |>.mpr rfl
 
 private theorem mvCoeff_coeff_tAryTreeEdgeSeries_pow {t : ℕ} (R : Type*) [CommRing R]
     (m n : ℕ) (b : Fin t → ℕ) :
@@ -1238,43 +1247,43 @@ private theorem mvCoeff_coeff_tAryTreeEdgeSeries_pow {t : ℕ} (R : Type*) [Comm
       ∑ fs : { fs : Fin m → TAryTree t //
           (∀ r : Fin m, fs r ≠ .nil) ∧ (∑ r : Fin m, (fs r).numNodes) = n },
         ∏ i : Fin t, (MvPolynomial.X i : MvPolynomial (Fin t) R) ^
-          (∑ r : Fin m, (fs.1 r).edgeCount i) := by
+          (∑ r : Fin m, (fs.val r).edgeCount i) := by
     rw [coeff_tAryTreeEdgeSeries_pow]
     have hsum_eq :
         (∑ d ∈ S, ∏ r : Fin m, coeff (d r) (tAryTreeEdgeSeries t R)) =
-          ∑ d : ↥S, ∑ f : (∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.1 r }),
-            ∏ r : Fin m, tAryTreeWeight R (f r).1 := by
+          ∑ d : ↥S, ∑ f : (∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.val r }),
+            ∏ r : Fin m, tAryTreeWeight R (f r).val := by
       rw [← Finset.sum_coe_sort S]
       refine Finset.sum_congr rfl fun d _ ↦ ?_
-      have hpos : ∀ r : Fin m, 0 < d.1 r := fun r ↦
-        (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp (Finset.mem_filter.mp d.2).1 r)).1
+      have hpos : ∀ r : Fin m, 0 < d.val r := fun r ↦
+        (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp (Finset.mem_filter.mp d.property).1 r)).1
       simp_rw [fun r ↦ coeff_tAryTreeEdgeSeries_of_pos t R (hpos r)]
-      exact Fintype.prod_sum (fun r (tr : { tr : TAryTree t // tr.numNodes = d.1 r }) ↦
-        tAryTreeWeight R tr.1)
+      exact Fintype.prod_sum (fun r (tr : { tr : TAryTree t // tr.numNodes = d.val r }) ↦
+        tAryTreeWeight R tr.val)
     have hsigma :
-        (∑ d : ↥S, ∑ f : (∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.1 r }),
-            ∏ r : Fin m, tAryTreeWeight R (f r).1) =
-          ∑ x : (Σ d : ↥S, ∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.1 r }),
-            ∏ r : Fin m, tAryTreeWeight R (x.2 r).1 :=
+        (∑ d : ↥S, ∑ f : (∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.val r }),
+            ∏ r : Fin m, tAryTreeWeight R (f r).val) =
+          ∑ x : (Σ d : ↥S, ∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.val r }),
+            ∏ r : Fin m, tAryTreeWeight R (x.2 r).val :=
       (Fintype.sum_sigma (f := fun x : (Σ d : ↥S,
-          ∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.1 r }) ↦
-        ∏ r : Fin m, tAryTreeWeight R (x.2 r).1)).symm
+          ∀ r : Fin m, { tr : TAryTree t // tr.numNodes = d.val r }) ↦
+        ∏ r : Fin m, tAryTreeWeight R (x.2 r).val)).symm
     rw [hsum_eq, hsigma, ← (tupleDecompEquiv t m n).sum_comp]
     refine Finset.sum_congr rfl fun fs _ ↦ ?_
     simp only [tupleDecompEquiv, Equiv.coe_fn_mk, tAryTreeWeight_def]
     rw [Finset.prod_comm (f := fun (r : Fin m) (i : Fin t) ↦
-      (MvPolynomial.X i : MvPolynomial (Fin t) R) ^ (fs.1 r).edgeCount i)]
+      (MvPolynomial.X i : MvPolynomial (Fin t) R) ^ (fs.val r).edgeCount i)]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     exact Finset.prod_pow_eq_pow_sum (s := Finset.univ)
-      (f := fun r ↦ (fs.1 r).edgeCount i) (MvPolynomial.X i : MvPolynomial (Fin t) R)
+      (f := fun r ↦ (fs.val r).edgeCount i) (MvPolynomial.X i : MvPolynomial (Fin t) R)
   rw [hcoeff, MvPolynomial.coeff_sum]
   have hterm : ∀ fs : { fs : Fin m → TAryTree t //
         (∀ r : Fin m, fs r ≠ .nil) ∧ (∑ r : Fin m, (fs r).numNodes) = n },
       (∏ i : Fin t, (MvPolynomial.X i : MvPolynomial (Fin t) R) ^
-          (∑ r : Fin m, (fs.1 r).edgeCount i)).coeff (Finsupp.equivFunOnFinite.symm b) =
-        if (fun i ↦ ∑ r : Fin m, (fs.1 r).edgeCount i) = b then (1 : R) else 0 := by
+          (∑ r : Fin m, (fs.val r).edgeCount i)).coeff (Finsupp.equivFunOnFinite.symm b) =
+        if (fun i ↦ ∑ r : Fin m, (fs.val r).edgeCount i) = b then (1 : R) else 0 := by
     intro fs
-    let c : Fin t → ℕ := fun i ↦ ∑ r : Fin m, (fs.1 r).edgeCount i
+    let c : Fin t → ℕ := fun i ↦ ∑ r : Fin m, (fs.val r).edgeCount i
     have hmon :
         (∏ i : Fin t, (MvPolynomial.X i : MvPolynomial (Fin t) R) ^ c i) =
           MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm c) (1 : R) := by
@@ -1282,23 +1291,23 @@ private theorem mvCoeff_coeff_tAryTreeEdgeSeries_pow {t : ℕ} (R : Type*) [Comm
       simp [Finsupp.prod_fintype, c]
     rw [hmon, MvPolynomial.coeff_monomial]
     by_cases hc : c = b
-    · have heq : Finsupp.equivFunOnFinite.symm c = Finsupp.equivFunOnFinite.symm b := by rw [hc]
+    · have heq : Finsupp.equivFunOnFinite.symm b = Finsupp.equivFunOnFinite.symm c := by rw [hc]
       rw [ite_eq_left heq, ite_eq_left hc]
-    · have heq : Finsupp.equivFunOnFinite.symm c ≠ Finsupp.equivFunOnFinite.symm b :=
-        fun h ↦ hc (Finsupp.equivFunOnFinite.symm.injective h)
+    · have heq : Finsupp.equivFunOnFinite.symm b ≠ Finsupp.equivFunOnFinite.symm c :=
+        fun h ↦ hc (Finsupp.equivFunOnFinite.symm.injective h.symm)
       rw [ite_eq_right heq, ite_eq_right hc]
   simp_rw [hterm]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
   congr 1
   let e : { fs : { fs : Fin m → TAryTree t //
         (∀ r : Fin m, fs r ≠ .nil) ∧ (∑ r : Fin m, (fs r).numNodes) = n } //
-        (fun i ↦ ∑ r : Fin m, (fs.1 r).edgeCount i) = b } ≃
+        (fun i ↦ ∑ r : Fin m, (fs.val r).edgeCount i) = b } ≃
       { fs : Fin m → TAryTree t //
         (∀ r : Fin m, fs r ≠ .nil) ∧
         (∑ r : Fin m, (fs r).numNodes) = n ∧
         (fun i ↦ ∑ r : Fin m, (fs r).edgeCount i) = b } :=
-    { toFun x := ⟨x.1.1, x.1.2.1, x.1.2.2, x.2⟩
-      invFun y := ⟨⟨y.1, y.2.1, y.2.2.1⟩, y.2.2.2⟩
+    { toFun x := ⟨x.val.val, x.val.property.1, x.val.property.2, x.property⟩
+      invFun y := ⟨⟨y.val, y.property.1, y.property.2.1⟩, y.property.2.2⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [← Fintype.card_subtype]
@@ -1321,7 +1330,8 @@ theorem mul_fintypeCard_tuple_edgeCounts_eq {t m n : ℕ} (hm : 1 ≤ m) (hmn : 
     (nsmul_coeff_tAryTreeEdgeSeries_pow t ℤ hm hmn)
   change (n • coeff n (tAryTreeEdgeSeries t ℤ ^ m)).coeff (Finsupp.equivFunOnFinite.symm b) =
     (m • coeff (n - m) (tAryTreeStepPoly t ℤ ^ n)).coeff (Finsupp.equivFunOnFinite.symm b) at hlag
-  rw [MvPolynomial.coeff_smul, MvPolynomial.coeff_smul,
+  rw [AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_smul,
+    smul_apply, smul_apply,
     mvCoeff_coeff_tAryTreeEdgeSeries_pow ℤ m n b,
     mvCoeff_coeff_tAryTreeStepPoly_pow, ite_eq_left hb,
     nsmul_eq_mul, nsmul_eq_mul] at hlag
@@ -1361,7 +1371,8 @@ theorem mul_fintypeCard_edgeCounts_eq_prod_choose {t n : ℕ} (hn : 1 ≤ n)
   rw [pow_one, one_smul] at hlag
   change (n • coeff n (tAryTreeEdgeSeries t ℤ)).coeff (Finsupp.equivFunOnFinite.symm a) =
     (coeff (n - 1) (tAryTreeStepPoly t ℤ ^ n)).coeff (Finsupp.equivFunOnFinite.symm a) at hlag
-  rw [MvPolynomial.coeff_smul, mvCoeff_coeff_tAryTreeEdgeSeries t ℤ hn a,
+  rw [AddMonoidAlgebra.coeff_smul, smul_apply,
+    mvCoeff_coeff_tAryTreeEdgeSeries t ℤ hn a,
     mvCoeff_coeff_tAryTreeStepPoly_pow, ite_eq_left ha,
     nsmul_eq_mul] at hlag
   exact_mod_cast hlag
@@ -1435,7 +1446,7 @@ theorem fintypeCard_numNodes_eq_raneyCatalan (t n : ℕ) :
       simp only [H, map_add, coeff_one, ite_eq_right (Nat.succ_ne_zero k), zero_add,
         coeff_map, coeff_tAryTreeEdgeSeries_succ, map_sum]
       have hw : ∀ tr : { tr : TAryTree t // tr.numNodes = k + 1 },
-          evalOne (tAryTreeWeight ℤ tr.1) = 1 := fun tr ↦ by
+          evalOne (tAryTreeWeight ℤ tr.val) = 1 := fun tr ↦ by
         simp [evalOne, tAryTreeWeight_def]
       simp_rw [hw, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
     rw [heval_coeff, coeff_map, coeff_raneyCatalanSeries, Nat.coe_castRingHom] at hcoeff
@@ -1461,8 +1472,8 @@ theorem isEmpty_edgeCounts_of_sum_ne {t : ℕ}
     (a : Fin t → ℕ) (n : ℕ) (ha : ∑ i : Fin t, a i ≠ n - 1) :
     IsEmpty { tr : TAryTree t // tr.numNodes = n ∧ tr.edgeCounts = a } :=
   ⟨fun tr ↦ ha (by
-    have hsum := tr.1.sum_edgeCounts_eq_numNodes_sub_one
-    rw [tr.2.1, tr.2.2] at hsum
+    have hsum := tr.val.sum_edgeCounts_eq_numNodes_sub_one
+    rw [tr.property.1, tr.property.2] at hsum
     exact hsum)⟩
 
 end TAryTree

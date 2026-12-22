@@ -25,6 +25,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Vec
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -38,6 +39,8 @@ warped cylindrical surfaces `ℝ ×_f AddCircle p` with metric `dx² + f(x)² d�
 * M. P. do Carmo, *Differential Geometry of Curves and Surfaces*, Prentice–Hall, 1976, §4-6.
 * B. O'Neill, *Semi-Riemannian Geometry*, Academic Press, 1983, Chapter 7.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Ch. 2, 7, 8.
+* Davide Buoso, Vladimir Lotoreichik, *A note on the failure of Payne's inequality on manifolds
+  with boundary*, arXiv:2610.20097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +68,7 @@ private lemma measurableSet_extChartAt_image {E : Type*} [NormedAddCommGroup E] 
   let _ : MeasurableSpace E := TauCeti.extChartAtMeasurableSpaceE
   rw [← Set.image_domRestrict]
   exact (TauCeti.measurableEmbedding_extChartAt_restrict (I := I) α).measurableSet_image.mpr
-    (hs.preimage measurable_subtype_coe)
+    (hs.preimage measurable_subtypeVal)
 
 /-! ### Section 1: The Flat Circle `AddCircle p` -/
 
@@ -288,7 +291,7 @@ private lemma volume_addCircle_image_eq {A : Set ℝ} (hA : MeasurableSet A)
     rw [show ((↑) : ℝ → AddCircle p) '' (A ∩ I k) = e '' (Subtype.val ⁻¹' (A ∩ I k)) by
       ext y; exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨⟨x, hx.2⟩, hx, h⟩, fun ⟨⟨x, _⟩, hx, h⟩ ↦ ⟨x, hx, h⟩⟩]
     exact e.measurableEmbedding.measurableSet_image.mpr
-      ((hA.inter measurableSet_Ioc).preimage measurable_subtype_coe)
+      ((hA.inter measurableSet_Ioc).preimage measurable_subtypeVal)
   rw [show ((↑) : ℝ → AddCircle p) '' A = ⋃ k : ℤ, ((↑) : ℝ → AddCircle p) '' (A ∩ I k) by
       conv_lhs => rw [hA_eq]; exact Set.image_iUnion, measure_iUnion himg_disj himg_meas]
   conv_rhs => rw [hA_eq]

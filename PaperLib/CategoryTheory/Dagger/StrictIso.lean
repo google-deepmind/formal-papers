@@ -41,6 +41,11 @@ This module develops foundational infrastructure extending `CategoryTheory.Dagge
 - `CategoryTheory.Functor.BijectiveObj`, `CategoryTheory.Functor.imageMorphism`,
   `CategoryTheory.Functor.ImageCategory`, `CategoryTheory.Functor.imageFactor`,
   `CategoryTheory.Functor.imageIncl`, `CategoryTheory.Functor.imageStrictIso`.
+
+## References
+
+* Jean-Simon Pacaud Lemay, *Characterizing (Co)Free Dagger Categories*, arXiv:2609.14285 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

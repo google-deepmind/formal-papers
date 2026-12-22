@@ -60,6 +60,11 @@ low-degree (`p = 1, 2`) and uniform `p = 3` strictness witnesses.
   `Quadrature.abs_det_vandermonde_uniform_three_lt`,
   `Quadrature.sum_basis_sq_uniform_three_two_thirds`,
   `Quadrature.one_lt_sum_basis_sq_uniform_three_two_thirds`.
+
+## References
+
+* Ludovico Bruni Bruno, Wolfgang Erb, *The Fekete problem in segmental polynomial
+  interpolation*, arXiv:2403.09378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -973,7 +978,7 @@ private lemma fejer_deriv_zero_and_endpoints {p : ℕ} (hp : 1 ≤ p)
     rw [eval_derivative_basis_self_eq_sum hz_mono.injective 0] at h0
     have hneg : ∑ j ∈ Finset.univ.erase (0 : Fin (p + 1)), (z 0 - z j)⁻¹ < 0 :=
       Finset.sum_neg
-        (fun j hj ↦ inv_neg''.mpr (sub_neg.mpr
+        (fun j hj ↦ inv_neg_iff.mpr (sub_neg.mpr
           (hz_mono (Fin.pos_of_ne_zero (Finset.mem_erase.mp hj).1))))
         ⟨Fin.last p, Finset.mem_erase.mpr ⟨hlast_pos.ne', Finset.mem_univ _⟩⟩
     linarith

@@ -49,6 +49,11 @@ elementary implications, and directed cycle blowup tightness witnesses:
 - `Digraph.BurrOrientedTreeConjecture`, `Digraph.burrOrientedTreeConjecture_iff_fintype`
 - `Digraph.not_containsCopy_antipath_directedCycleBlowup`
 - `Digraph.directedCycleBlowup_tight_for_antipath`
+
+## References
+
+* Andrzej Grzesik, Marek Skrzypczyk, *Antidirected paths in oriented graphs*, arXiv:2506.11866
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

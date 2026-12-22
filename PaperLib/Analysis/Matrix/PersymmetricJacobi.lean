@@ -12,7 +12,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.Tactic.FinCases
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Persymmetric Jacobi Matrices: Hochstadt Uniqueness and Kay's Perfect State Transfer Criterion
@@ -44,6 +46,11 @@ persymmetric (centrosymmetric) Jacobi matrices:
    `Matrix.exp_neg_I_smul_smul_add_smul_one`.
 4. **Witnesses**: `Matrix.persymmetricJacobiWitnessFin2` and
    `Matrix.not_isPersymmetricJacobiMatrix_jacobiWitnessFin3`.
+
+## References
+
+* Mia Gabriella Escobar, Valentin Garcia, Anastasiia Minenkova, *Early State Exclusion in
+  7-Qubit Spin Chains*, arXiv:2507.18767 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,17 +102,17 @@ strictly positive and both `a` and `b` are palindromic (`a i = a i.rev` and
 theorem isPersymmetricJacobiMatrix_symTridiag_iff {n : ℕ} (a : Fin n → ℝ) (b : Fin (n - 1) → ℝ) :
     (symTridiag n a b).IsPersymmetricJacobiMatrix ↔
       (∀ i : Fin (n - 1), 0 < b i) ∧ (∀ i : Fin n, a i = a i.rev) ∧
-        (∀ i : Fin (n - 1), b i = b ⟨n - 2 - i.1, by omega⟩) := by
+        (∀ i : Fin (n - 1), b i = b ⟨n - 2 - i.val, by omega⟩) := by
   rw [isPersymmetricJacobiMatrix_iff, isJacobiMatrix_symTridiag_iff]
   constructor
   · rintro ⟨hb, hcent⟩
     refine ⟨hb, fun i ↦ ?_, fun i ↦ ?_⟩
     · simpa only [symTridiag_apply_self] using hcent.apply i i
-    · let k : Fin (n - 1) := ⟨n - 2 - i.1, by omega⟩
-      have h := hcent.apply ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩
-      have hi1 : Fin.rev (⟨i.1, by omega⟩ : Fin n) = ⟨k.1 + 1, by omega⟩ :=
+    · let k : Fin (n - 1) := ⟨n - 2 - i.val, by omega⟩
+      have h := hcent.apply ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
+      have hi1 : Fin.rev (⟨i.val, by omega⟩ : Fin n) = ⟨k.val + 1, by omega⟩ :=
         Fin.ext (by simp [k]; omega)
-      have hi2 : Fin.rev (⟨i.1 + 1, by omega⟩ : Fin n) = ⟨k.1, by omega⟩ :=
+      have hi2 : Fin.rev (⟨i.val + 1, by omega⟩ : Fin n) = ⟨k.val, by omega⟩ :=
         Fin.ext (by simp [k]; omega)
       rw [symTridiag_succ, hi1, hi2, symTridiag_pred] at h
       exact h
@@ -113,26 +120,26 @@ theorem isPersymmetricJacobiMatrix_symTridiag_iff {n : ℕ} (a : Fin n → ℝ) 
     refine ⟨hb, fun i j ↦ ?_⟩
     by_cases hij : i = j
     · subst hij; rw [symTridiag_apply_self, symTridiag_apply_self, ha i]
-    · by_cases h1 : i.1 + 1 = j.1
-      · let k : Fin (n - 1) := ⟨i.1, by omega⟩
-        let r : Fin (n - 1) := ⟨n - 2 - k.1, by omega⟩
+    · by_cases h1 : i.val + 1 = j.val
+      · let k : Fin (n - 1) := ⟨i.val, by omega⟩
+        let r : Fin (n - 1) := ⟨n - 2 - k.val, by omega⟩
         have hL : symTridiag n a b i j = b k := by
-          simpa only [show i = ⟨k.1, by omega⟩ from rfl,
-            show j = ⟨k.1 + 1, by omega⟩ from Fin.ext h1.symm] using symTridiag_succ a b k
+          simpa only [show i = ⟨k.val, by omega⟩ from rfl,
+            show j = ⟨k.val + 1, by omega⟩ from Fin.ext h1.symm] using symTridiag_succ a b k
         have hR : symTridiag n a b i.rev j.rev = b r := by
-          simpa only [show i.rev = ⟨r.1 + 1, by omega⟩ from Fin.ext (by simp [r, k]; omega),
-            show j.rev = ⟨r.1, by omega⟩ from Fin.ext (by simp [r, k]; omega)] using
+          simpa only [show i.rev = ⟨r.val + 1, by omega⟩ from Fin.ext (by simp [r, k]; omega),
+            show j.rev = ⟨r.val, by omega⟩ from Fin.ext (by simp [r, k]; omega)] using
             symTridiag_pred a b r
         rw [hL, hR]; exact hbrev k
-      · by_cases h2 : j.1 + 1 = i.1
-        · let k : Fin (n - 1) := ⟨j.1, by omega⟩
-          let r : Fin (n - 1) := ⟨n - 2 - k.1, by omega⟩
+      · by_cases h2 : j.val + 1 = i.val
+        · let k : Fin (n - 1) := ⟨j.val, by omega⟩
+          let r : Fin (n - 1) := ⟨n - 2 - k.val, by omega⟩
           have hL : symTridiag n a b i j = b k := by
-            simpa only [show i = ⟨k.1 + 1, by omega⟩ from Fin.ext h2.symm,
-              show j = ⟨k.1, by omega⟩ from rfl] using symTridiag_pred a b k
+            simpa only [show i = ⟨k.val + 1, by omega⟩ from Fin.ext h2.symm,
+              show j = ⟨k.val, by omega⟩ from rfl] using symTridiag_pred a b k
           have hR : symTridiag n a b i.rev j.rev = b r := by
-            simpa only [show i.rev = ⟨r.1, by omega⟩ from Fin.ext (by simp [r, k]; omega),
-              show j.rev = ⟨r.1 + 1, by omega⟩ from Fin.ext (by simp [r, k]; omega)] using
+            simpa only [show i.rev = ⟨r.val, by omega⟩ from Fin.ext (by simp [r, k]; omega),
+              show j.rev = ⟨r.val + 1, by omega⟩ from Fin.ext (by simp [r, k]; omega)] using
               symTridiag_succ a b r
           rw [hL, hR]; exact hbrev k
         · rw [symTridiag_eq_zero_of_dist_gt_one _ _ hij h1 h2,
@@ -193,7 +200,7 @@ theorem IsPersymmetricJacobiMatrix.orderedEigenvector_rev {N : ℕ}
     {J : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ} (hJ : J.IsPersymmetricJacobiMatrix)
     (k i : Fin (N + 1)) :
     hJ.isJacobiMatrix.orderedEigenvector k i.rev =
-      (-1 : ℝ) ^ (N - k.1) * hJ.isJacobiMatrix.orderedEigenvector k i := by
+      (-1 : ℝ) ^ (N - k.val) * hJ.isJacobiMatrix.orderedEigenvector k i := by
   set hJac := hJ.isJacobiMatrix
   set u := hJac.orderedEigenvector k
   set v : Fin (N + 1) → ℝ := ⇑u ∘ Fin.rev
@@ -221,14 +228,14 @@ theorem IsPersymmetricJacobiMatrix.orderedEigenvector_rev {N : ℕ}
     sq_pos_of_ne_zero (hJac.mulVec_eq_smul_single_zero_ne_zero
       (hJac.orderedEigenvector_mulVec k) hu_ne)
   have hR_pos := orderedEigenvector_endpoint_ratio_pos hJac k
-  have heq : c * (u 0) ^ 2 = (-1 : ℝ) ^ (N - k.1) *
+  have heq : c * (u 0) ^ 2 = (-1 : ℝ) ^ (N - k.val) *
       ((∏ m : Fin N, J m.castSucc m.succ) /
         ∏ m ∈ Finset.univ.erase k, |hJac.orderedEigenvalues k - hJac.orderedEigenvalues m|) := by
     rw [show c * (u 0) ^ 2 = u 0 * u (Fin.last N) by rw [hv0]; ring]
     exact hJac.eigenvector_endpoint_sign k
-  have hcs : c = (-1 : ℝ) ^ (N - k.1) := by
+  have hcs : c = (-1 : ℝ) ^ (N - k.val) := by
     rcases hc_pm with rfl | rfl <;>
-      rcases neg_one_pow_eq_one_or_neg_one (N - k.1) with hs | hs
+      rcases neg_one_pow_eq_one_or_neg_one (N - k.val) with hs | hs
     · exact hs.symm
     · rw [hs] at heq; linarith
     · rw [hs] at heq; linarith
@@ -363,14 +370,14 @@ theorem IsPersymmetricJacobiMatrix.orderedEigenvector_sq_zero {N : ℕ}
   have hrev := hJ.orderedEigenvector_rev k 0
   rw [hrev0] at hrev
   have hsign := hJac.eigenvector_endpoint_sign k
-  have hmul : (-1 : ℝ) ^ (N - k.1) * (hJac.orderedEigenvector k 0) ^ 2 =
-      (-1 : ℝ) ^ (N - k.1) *
+  have hmul : (-1 : ℝ) ^ (N - k.val) * (hJac.orderedEigenvector k 0) ^ 2 =
+      (-1 : ℝ) ^ (N - k.val) *
         ((∏ i : Fin N, J i.castSucc i.succ) * jacobiWeight hJac.orderedEigenvalues k) := by
     calc
-      (-1 : ℝ) ^ (N - k.1) * (hJac.orderedEigenvector k 0) ^ 2
+      (-1 : ℝ) ^ (N - k.val) * (hJac.orderedEigenvector k 0) ^ 2
           = hJac.orderedEigenvector k 0 * hJac.orderedEigenvector k (Fin.last N) := by
             rw [hrev]; ring
-      _ = (-1 : ℝ) ^ (N - k.1) *
+      _ = (-1 : ℝ) ^ (N - k.val) *
             ((∏ i : Fin N, J i.castSucc i.succ) * jacobiWeight hJac.orderedEigenvalues k) := by
             simpa only [jacobiWeight_def, div_eq_mul_inv] using hsign
   exact mul_left_cancel₀ (pow_ne_zero _ (by norm_num)) hmul
@@ -480,7 +487,7 @@ theorem jacobiRecPoly_jacobiPolyNormSq_eq {N : ℕ} (a : Fin (N + 1) → ℝ) (b
     (hJ : (symTridiag (N + 1) a b).IsJacobiMatrix) {r : ℕ} (hr : r ≤ N) :
     jacobiPolyNormSq hJ.orderedEigenvalues
       (fun k ↦ (hJ.orderedEigenvector k 0) ^ 2) (jacobiRecPoly a b r) =
-      (∏ m : Fin r, b ⟨m.1, by omega⟩) ^ 2 := by
+      (∏ m : Fin r, b ⟨m.val, by omega⟩) ^ 2 := by
   rw [jacobiPolyNormSq_def, ← hJ.dotProduct_aeval_single_zero,
     aeval_jacobiRecPoly_mulVec_single_zero a b (by omega : r < N + 1),
     smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, single_dotProduct, one_mul,
@@ -577,13 +584,13 @@ theorem deBoorGolubOffDiag_def {n : ℕ} (lam w : Fin n → ℝ) (k : ℕ) :
 /-- The `n × n` symmetric tridiagonal matrix reconstructed from `(lam, w)` by the Stieltjes /
 de Boor--Golub procedure. -/
 noncomputable def deBoorGolubMatrix {n : ℕ} (lam w : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
-  symTridiag n (fun i ↦ deBoorGolubDiag lam w i.1) (fun i ↦ deBoorGolubOffDiag lam w i.1)
+  symTridiag n (fun i ↦ deBoorGolubDiag lam w i.val) (fun i ↦ deBoorGolubOffDiag lam w i.val)
 
 /-- Definitional expansion of `Matrix.deBoorGolubMatrix`. -/
 theorem deBoorGolubMatrix_def {n : ℕ} (lam w : Fin n → ℝ) :
     deBoorGolubMatrix lam w =
-      symTridiag n (fun i ↦ deBoorGolubDiag lam w i.1)
-        (fun i ↦ deBoorGolubOffDiag lam w i.1) := rfl
+      symTridiag n (fun i ↦ deBoorGolubDiag lam w i.val)
+        (fun i ↦ deBoorGolubOffDiag lam w i.val) := rfl
 
 private lemma jacobiPolyInner_X_mul_jacobiRecPoly {N : ℕ} (a : Fin (N + 1) → ℝ) (b : Fin N → ℝ)
     (hJ : (symTridiag (N + 1) a b).IsJacobiMatrix) (c : ℝ) {k : ℕ} (hk : k ≤ N) :
@@ -631,7 +638,7 @@ private lemma jacobiPolyNormSq_recPoly_pos {N : ℕ} (a : Fin (N + 1) → ℝ) (
   rw [jacobiPolyNormSq_smul_weights, jacobiRecPoly_jacobiPolyNormSq_eq a b hJ hk]
   have hb := (isJacobiMatrix_symTridiag_iff (N + 1) a b).mp hJ
   exact mul_pos hc (sq_pos_of_ne_zero (Finset.prod_ne_zero_iff.mpr fun m _ ↦
-    (hb ⟨m.1, by omega⟩).ne'))
+    (hb ⟨m.val, by omega⟩).ne'))
 
 private lemma jacobiPolyNormSq_recPoly_succ_eq_mul {N : ℕ} (a : Fin (N + 1) → ℝ) (b : Fin N → ℝ)
     (hJ : (symTridiag (N + 1) a b).IsJacobiMatrix) (c : ℝ) {m : ℕ} (hm : m < N) :
@@ -643,8 +650,8 @@ private lemma jacobiPolyNormSq_recPoly_succ_eq_mul {N : ℕ} (a : Fin (N + 1) �
   rw [jacobiPolyNormSq_smul_weights, jacobiPolyNormSq_smul_weights,
     jacobiRecPoly_jacobiPolyNormSq_eq a b hJ hm,
     jacobiRecPoly_jacobiPolyNormSq_eq a b hJ hm.le]
-  have hprod : (∏ r : Fin (m + 1), b ⟨r.1, by omega⟩) =
-      (∏ r : Fin m, b ⟨r.1, by omega⟩) * b ⟨m, hm⟩ := by
+  have hprod : (∏ r : Fin (m + 1), b ⟨r.val, by omega⟩) =
+      (∏ r : Fin m, b ⟨r.val, by omega⟩) * b ⟨m, hm⟩ := by
     simp [Fin.prod_univ_castSucc]
   rw [hprod, mul_pow]; ring
 
@@ -698,22 +705,22 @@ theorem IsJacobiMatrix.eq_deBoorGolubMatrix_of_weights {N : ℕ}
   set w0 := c • fun k ↦ (hJ.orderedEigenvector k 0) ^ 2
   have hpoly : ∀ k : ℕ, k ≤ N → deBoorGolubPoly lam w0 k = jacobiRecPoly a b k := fun k hk ↦ by
     rw [deBoorGolubPoly_def, deBoorGolubRec_eq_jacobiRecPoly a b hJ hc k hk]
-  have hdiag : (fun i : Fin (N + 1) ↦ deBoorGolubDiag lam w0 i.1) = a := by
+  have hdiag : (fun i : Fin (N + 1) ↦ deBoorGolubDiag lam w0 i.val) = a := by
     ext i
-    rw [deBoorGolubDiag_def, hpoly i.1 (Nat.le_of_lt_succ i.2),
-      jacobiPolyInner_X_mul_jacobiRecPoly a b hJ c (Nat.le_of_lt_succ i.2),
+    rw [deBoorGolubDiag_def, hpoly i.val (Nat.le_of_lt_succ i.isLt),
+      jacobiPolyInner_X_mul_jacobiRecPoly a b hJ c (Nat.le_of_lt_succ i.isLt),
       mul_div_cancel_right₀ _
-        (jacobiPolyNormSq_recPoly_pos a b hJ hc (Nat.le_of_lt_succ i.2)).ne']
-  have hoff : (fun i : Fin N ↦ deBoorGolubOffDiag lam w0 i.1) = b := by
+        (jacobiPolyNormSq_recPoly_pos a b hJ hc (Nat.le_of_lt_succ i.isLt)).ne']
+  have hoff : (fun i : Fin N ↦ deBoorGolubOffDiag lam w0 i.val) = b := by
     ext i
-    have hpos_i := jacobiPolyNormSq_recPoly_pos a b hJ hc i.2.le
-    rw [deBoorGolubOffDiag_def, hpoly i.1 i.2.le, hpoly (i.1 + 1) i.2,
-      jacobiPolyNormSq_recPoly_succ_eq_mul a b hJ c i.2, Real.sqrt_mul (sq_nonneg (b i)),
+    have hpos_i := jacobiPolyNormSq_recPoly_pos a b hJ hc i.isLt.le
+    rw [deBoorGolubOffDiag_def, hpoly i.val i.isLt.le, hpoly (i.val + 1) i.isLt,
+      jacobiPolyNormSq_recPoly_succ_eq_mul a b hJ c i.isLt, Real.sqrt_mul (sq_nonneg (b i)),
       Real.sqrt_sq ((isJacobiMatrix_symTridiag_iff (N + 1) a b).mp hJ i).le,
       mul_div_cancel_right₀ _ (Real.sqrt_pos.mpr hpos_i).ne']
   rw [deBoorGolubMatrix_def, hdiag]
   change symTridiag (N + 1) a b =
-    symTridiag (N + 1) a (fun i : Fin N ↦ deBoorGolubOffDiag lam w0 i.1)
+    symTridiag (N + 1) a (fun i : Fin N ↦ deBoorGolubOffDiag lam w0 i.val)
   rw [hoff]
 
 /-- **Persymmetric de Boor--Golub Reconstruction**: every persymmetric Jacobi matrix `J` is
@@ -850,18 +857,18 @@ theorem IsPersymmetricJacobiMatrix.diag_eq_zero_of_isSymmetricSpectrum {n : ℕ}
   set lam := hJ.isJacobiMatrix.orderedEigenvalues
   set w := jacobiWeight lam
   have hw_rev : ∀ j : Fin n, w j.rev = w j := jacobiWeight_rev_of_neg hsym
-  have hp_par : ∀ x : ℝ, (deBoorGolubPoly lam w i.1).eval (-x) =
-      (-1 : ℝ) ^ i.1 * (deBoorGolubPoly lam w i.1).eval x :=
-    fun x ↦ by rw [deBoorGolubPoly_def]; exact (deBoorGolubRec_parity hsym hw_rev i.1).1 x
-  have hXp_par : ∀ x : ℝ, (X * deBoorGolubPoly lam w i.1).eval (-x) =
-      (-((-1 : ℝ) ^ i.1)) * (X * deBoorGolubPoly lam w i.1).eval x := fun x ↦ by
+  have hp_par : ∀ x : ℝ, (deBoorGolubPoly lam w i.val).eval (-x) =
+      (-1 : ℝ) ^ i.val * (deBoorGolubPoly lam w i.val).eval x :=
+    fun x ↦ by rw [deBoorGolubPoly_def]; exact (deBoorGolubRec_parity hsym hw_rev i.val).1 x
+  have hXp_par : ∀ x : ℝ, (X * deBoorGolubPoly lam w i.val).eval (-x) =
+      (-((-1 : ℝ) ^ i.val)) * (X * deBoorGolubPoly lam w i.val).eval x := fun x ↦ by
     rw [eval_mul, eval_X, hp_par x, eval_mul, eval_X]; ring
-  have hs : (-((-1 : ℝ) ^ i.1)) * ((-1 : ℝ) ^ i.1) = -1 := by
-    have hsq : ((-1 : ℝ) ^ i.1) * ((-1 : ℝ) ^ i.1) = 1 := by
+  have hs : (-((-1 : ℝ) ^ i.val)) * ((-1 : ℝ) ^ i.val) = -1 := by
+    have hsq : ((-1 : ℝ) ^ i.val) * ((-1 : ℝ) ^ i.val) = 1 := by
       rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
     linarith
-  have hnum : jacobiPolyInner lam w (X * deBoorGolubPoly lam w i.1)
-      (deBoorGolubPoly lam w i.1) = 0 :=
+  have hnum : jacobiPolyInner lam w (X * deBoorGolubPoly lam w i.val)
+      (deBoorGolubPoly lam w i.val) = 0 :=
     jacobiPolyInner_eq_zero_of_opposite_parity hsym hw_rev hXp_par hp_par hs
   rw [hJ.eq_deBoorGolubMatrix, deBoorGolubMatrix_def, symTridiag_apply_self, deBoorGolubDiag_def,
     hnum, zero_div]
@@ -946,13 +953,13 @@ theorem IsPersymmetricJacobiMatrix.exp_neg_I_smul_mulVec_single_zero_apply_last 
     (NormedSpace.exp ((-Complex.I * (t : ℂ)) • J.map Complex.ofReal) *ᵥ Pi.single 0 1)
         (Fin.last N) =
       ∑ k : Fin (N + 1),
-        ((-1 : ℝ) ^ (N - k.1) * (hJ.isJacobiMatrix.orderedEigenvector k 0) ^ 2 : ℂ) *
+        ((-1 : ℝ) ^ (N - k.val) * (hJ.isJacobiMatrix.orderedEigenvector k 0) ^ 2 : ℂ) *
           Complex.exp (-Complex.I * (t : ℂ) * (hJ.isJacobiMatrix.orderedEigenvalues k : ℂ)) := by
   rw [hJ.isJacobiMatrix.exp_neg_I_smul_mulVec_single_zero_apply t (Fin.last N)]
   have hrev0 : Fin.last N = (0 : Fin (N + 1)).rev := Fin.ext (by simp)
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [hrev0, hJ.orderedEigenvector_rev k 0, mul_comm ((-1 : ℝ) ^ (N - k.1)), ← mul_assoc, ← sq,
-    mul_comm _ ((-1 : ℝ) ^ (N - k.1))]
+  rw [hrev0, hJ.orderedEigenvector_rev k 0, mul_comm ((-1 : ℝ) ^ (N - k.val)), ← mul_assoc, ← sq,
+    mul_comm _ ((-1 : ℝ) ^ (N - k.val))]
   push_cast; rfl
 
 private lemma complex_exp_odd_pi_mul_I (m : ℕ) :
@@ -960,7 +967,7 @@ private lemma complex_exp_odd_pi_mul_I (m : ℕ) :
   have harg : Complex.I * (((2 * (m : ℝ) + 1) * Real.pi : ℝ) : ℂ) =
       Real.pi * Complex.I + (m : ℕ) * (2 * Real.pi * Complex.I) := by
     push_cast; ring
-  rw [harg, Complex.exp_add, Complex.exp_pi_mul_I, Complex.exp_nat_mul,
+  rw [harg, Complex.exp_add, Complex.exp_pi_mul_I, Complex.exp_natCast_mul,
     Complex.exp_two_pi_mul_I, one_pow, mul_one]
 
 private lemma exp_neg_I_mul_orderedEigenvalues_of_gaps {N : ℕ}
@@ -1050,7 +1057,7 @@ private lemma endpoint_eq_of_dot_eq {N : ℕ} {J : Matrix (Fin (N + 1)) (Fin (N 
     (k : Fin (N + 1)) :
     (hJ.orderedEigenvector k (Fin.last N)) ^ 2 = (hJ.orderedEigenvector k 0) ^ 2 ∧
       hJ.orderedEigenvector k (Fin.last N) =
-        (-1 : ℝ) ^ (N - k.1) * hJ.orderedEigenvector k 0 := by
+        (-1 : ℝ) ^ (N - k.val) * hJ.orderedEigenvector k 0 := by
   set u := hJ.orderedEigenvector
   set lam := hJ.orderedEigenvalues
   have hsq : (u k (Fin.last N)) ^ 2 = (u k 0) ^ 2 := by
@@ -1072,22 +1079,22 @@ private lemma endpoint_eq_of_dot_eq {N : ℕ} {J : Matrix (Fin (N + 1)) (Fin (N 
   have hR_pos := orderedEigenvector_endpoint_ratio_pos hJ k
   have hsign := hJ.eigenvector_endpoint_sign k
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with heq | heq
-  · have hprod : (u k 0) ^ 2 = (-1 : ℝ) ^ (N - k.1) *
+  · have hprod : (u k 0) ^ 2 = (-1 : ℝ) ^ (N - k.val) *
         ((∏ m : Fin N, J m.castSucc m.succ) /
           ∏ m ∈ Finset.univ.erase k, |lam k - lam m|) := by
       calc
         (u k 0) ^ 2 = u k 0 * u k (Fin.last N) := by rw [heq, sq]
-        _ = (-1 : ℝ) ^ (N - k.1) * ((∏ m : Fin N, J m.castSucc m.succ) /
+        _ = (-1 : ℝ) ^ (N - k.val) * ((∏ m : Fin N, J m.castSucc m.succ) /
               ∏ m ∈ Finset.univ.erase k, |lam k - lam m|) := hsign
-    rcases neg_one_pow_eq_one_or_neg_one (N - k.1) with hs | hs
+    rcases neg_one_pow_eq_one_or_neg_one (N - k.val) with hs | hs
     · rw [hs, one_mul, heq]
     · rw [hs] at hprod; linarith
-  · have hprod : -(u k 0) ^ 2 = (-1 : ℝ) ^ (N - k.1) *
+  · have hprod : -(u k 0) ^ 2 = (-1 : ℝ) ^ (N - k.val) *
         ((∏ m : Fin N, J m.castSucc m.succ) /
           ∏ m ∈ Finset.univ.erase k, |lam k - lam m|) := by
       rw [show -(u k 0) ^ 2 = u k 0 * u k (Fin.last N) by rw [heq]; ring]
       exact hsign
-    rcases neg_one_pow_eq_one_or_neg_one (N - k.1) with hs | hs
+    rcases neg_one_pow_eq_one_or_neg_one (N - k.val) with hs | hs
     · rw [hs] at hprod; linarith
     · rw [hs, heq]; ring
 
@@ -1166,11 +1173,11 @@ theorem IsJacobiMatrix.realizesPST_iff_isPersymmetric_and_gaps {N : ℕ}
     have hdot := realizesPST_eigenvector_dot hJ hPST
     have hend : ∀ k : Fin (N + 1),
         (u k (Fin.last N)) ^ 2 = (u k 0) ^ 2 ∧
-          u k (Fin.last N) = (-1 : ℝ) ^ (N - k.1) * u k 0 :=
+          u k (Fin.last N) = (-1 : ℝ) ^ (N - k.val) * u k 0 :=
       fun k ↦ endpoint_eq_of_dot_eq hJ hdot k
     have hexp_k : ∀ k : Fin (N + 1),
         Complex.exp (-Complex.I * (T : ℂ) * (lam k : ℂ)) =
-          ((-1 : ℝ) ^ (N - k.1) : ℂ) * Complex.exp (Complex.I * (φ : ℂ)) := fun k ↦ by
+          ((-1 : ℝ) ^ (N - k.val) : ℂ) * Complex.exp (Complex.I * (φ : ℂ)) := fun k ↦ by
       have hu0_ne : (u k 0 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr
         (hJ.mulVec_eq_smul_single_zero_ne_zero (hJ.orderedEigenvector_mulVec k)
           (orderedEigenvector_ofLp_ne_zero hJ k))
@@ -1190,9 +1197,9 @@ theorem IsJacobiMatrix.realizesPST_iff_isPersymmetric_and_gaps {N : ℕ}
             (-Complex.I * (T : ℂ) * (lam k.succ : ℂ)) := by
         push_cast; ring
       rw [harg, Complex.exp_sub, hexp_k k.castSucc, hexp_k k.succ]
-      have hpow_ne : ((-1 : ℝ) ^ (N - k.succ.1) : ℂ) * Complex.exp (Complex.I * (φ : ℂ)) ≠ 0 :=
+      have hpow_ne : ((-1 : ℝ) ^ (N - k.succ.val) : ℂ) * Complex.exp (Complex.I * (φ : ℂ)) ≠ 0 :=
         mul_ne_zero (by push_cast; exact pow_ne_zero _ (by norm_num)) (Complex.exp_ne_zero _)
-      have hpow_eq : N - k.castSucc.1 = (N - k.succ.1) + 1 := by
+      have hpow_eq : N - k.castSucc.val = (N - k.succ.val) + 1 := by
         simp only [Fin.val_castSucc, Fin.val_succ]; omega
       rw [hpow_eq, pow_succ, div_eq_iff hpow_ne]
       push_cast; ring
@@ -1215,9 +1222,10 @@ theorem IsJacobiMatrix.realizesPST_iff_isPersymmetric_and_gaps {N : ℕ}
     have hPJ : J.IsPersymmetricJacobiMatrix := ⟨hJ, hcent⟩
     have hexp_k : ∀ k : Fin (N + 1),
         Complex.exp (-Complex.I * (T : ℂ) * (lam k : ℂ)) =
-          ((-1 : ℝ) ^ (N - k.1) : ℂ) * Complex.exp (Complex.I * (φ : ℂ)) := fun k ↦ by
-      have h := exp_neg_I_mul_orderedEigenvalues_of_gaps hJ hgaps hT (N - k.1) (Nat.sub_le N k.1)
-      have hk : (⟨N - (N - k.1), by omega⟩ : Fin (N + 1)) = k := Fin.ext (by dsimp; omega)
+          ((-1 : ℝ) ^ (N - k.val) : ℂ) * Complex.exp (Complex.I * (φ : ℂ)) := fun k ↦ by
+      have h := exp_neg_I_mul_orderedEigenvalues_of_gaps hJ hgaps hT (N - k.val)
+        (Nat.sub_le N k.val)
+      have hk : (⟨N - (N - k.val), by omega⟩ : Fin (N + 1)) = k := Fin.ext (by dsimp; omega)
       simpa only [hk] using h
     ext q
     rw [hJ.exp_neg_I_smul_mulVec_single_zero_apply T q]
@@ -1246,20 +1254,23 @@ theorem IsJacobiMatrix.orderedEigenvalues_smul_add_smul_one {n : ℕ}
   have hT := isSymmetric_toEuclideanLin_iff.mpr hJ.isHermitian
   set b := hT.eigenvectorBasis finrank_euclideanSpace
   have heig : ∀ m : Fin (Fintype.card (Fin n)),
-      (c • J + μ • (1 : Matrix (Fin n) (Fin n) ℝ)).toEuclideanLin (b m) =
-        (c * hJ.isHermitian.eigenvalues₀ m + μ) • b m := fun m ↦ by
+      (c • J + μ • (1 : Matrix (Fin n) (Fin n) ℝ)).toEuclideanLin (b.toBasis m) =
+        (c * hJ.isHermitian.eigenvalues₀ m + μ) • b.toBasis m := fun m ↦ by
     have hbm := hT.apply_eigenvectorBasis finrank_euclideanSpace m
     have h1 : (1 : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin (b m) = b m := by
       simp [toEuclideanLin]
     rw [map_add, map_smul, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      LinearMap.smul_apply, h1, show J.toEuclideanLin (b m) =
-        hJ.isHermitian.eigenvalues₀ m • b m from hbm, smul_smul, ← add_smul]
+      LinearMap.smul_apply]
+    change (c • J.toEuclideanLin (b m) + μ • (1 : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin (b m)) =
+      (c * hJ.isHermitian.eigenvalues₀ m + μ) • b m
+    rw [h1, show J.toEuclideanLin (b m) =
+      hJ.isHermitian.eigenvalues₀ m • b m from hbm, smul_smul, ← add_smul]
   have hanti : Antitone (fun m : Fin (Fintype.card (Fin n)) ↦
       c * hJ.isHermitian.eigenvalues₀ m + μ) := fun m₁ m₂ hm ↦ by
     dsimp only; linarith [mul_le_mul_of_nonneg_left (hJ.isHermitian.eigenvalues₀_antitone hm) hc.le]
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (hJ.smul_add_smul_one hc μ).isHermitian)
-    finrank_euclideanSpace b hanti heig
+    finrank_euclideanSpace b.toBasis hanti heig
   rw [IsJacobiMatrix.orderedEigenvalues_def, IsJacobiMatrix.orderedEigenvalues_def]
   exact congrFun heq (Fin.cast (Fintype.card_fin n).symm k.rev)
 

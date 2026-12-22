@@ -10,6 +10,7 @@ import PaperLib.RepresentationTheory.CharacterTable.LinearDegree
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.RepresentationTheory.Symmetric.Specht.AbsoluteIrreducibility
 import TauCeti.RepresentationTheory.Symmetric.Specht.Completeness
+import TauCeti.RingTheory.Jacobson.TNilpotent
 import TauCeti.RingTheory.Semisimple.Wedderburn.Blocks
 
 /-!
@@ -60,12 +61,12 @@ class IsSchurSplit : Prop where
 /-- Definitional equality for `Algebra.IsSchurSplit`. -/
 theorem isSchurSplit_def : IsSchurSplit k A =
     (∀ 𝔪 : Ideal A, IsSimpleModule A (A ⧸ 𝔪) → Module.IsSchurSplit k A (A ⧸ 𝔪)) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.isSchurSplit_quotient, fun h ↦ ⟨h⟩⟩
 
 @[simp, grind =]
 theorem isSchurSplit_iff : IsSchurSplit k A ↔
     ∀ 𝔪 : Ideal A, IsSimpleModule A (A ⧸ 𝔪) → Module.IsSchurSplit k A (A ⧸ 𝔪) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isSchurSplit_quotient, fun h ↦ ⟨h⟩⟩
 
 end Predicate
 
@@ -522,7 +523,7 @@ private theorem idealMap_includeRight_eq_range (I : Ideal A) :
           induction w using TensorProduct.inductionOn with
           | add x y hx hy => rw [map_add, smul_eq_mul, mul_add]; exact R.add_mem hx hy
           | tmul d x =>
-            exact ⟨(c * d) ⊗ₜ ⟨a * x.1, I.mul_mem_left a x.2⟩, by
+            exact ⟨(c * d) ⊗ₜ ⟨a * x.val, I.mul_mem_left a x.property⟩, by
               simp [Algebra.TensorProduct.tmul_mul_tmul]⟩ }
   refine le_antisymm ?_ ?_
   · change Ideal.map (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom I ≤ R_ideal
@@ -531,11 +532,11 @@ private theorem idealMap_includeRight_eq_range (I : Ideal A) :
   induction w using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
   | tmul c x =>
-    change c ⊗ₜ[k] x.1 ∈
+    change c ⊗ₜ[k] x.val ∈
       Ideal.map (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom I
-    rw [show c ⊗ₜ[k] x.1 = (c ⊗ₜ[k] (1 : A)) * ((1 : L) ⊗ₜ[k] x.1) by
+    rw [show c ⊗ₜ[k] x.val = (c ⊗ₜ[k] (1 : A)) * ((1 : L) ⊗ₜ[k] x.val) by
       simp [Algebra.TensorProduct.tmul_mul_tmul]]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ x.2)
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ x.property)
 
 private theorem isTwoSided_idealMap_includeRight (I : Ideal A) [I.IsTwoSided] :
     (Ideal.map (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom I).IsTwoSided := by
@@ -553,7 +554,7 @@ private theorem isTwoSided_idealMap_includeRight (I : Ideal A) [I.IsTwoSided] :
     induction a using TensorProduct.inductionOn with
     | add u v hu hv => rw [mul_add]; exact Submodule.add_mem _ hu hv
     | tmul d y =>
-      exact ⟨(c * d) ⊗ₜ ⟨x.1 * y, Ideal.mul_mem_right y I x.2⟩, by
+      exact ⟨(c * d) ⊗ₜ ⟨x.val * y, Ideal.mul_mem_right y I x.property⟩, by
         simp [Algebra.TensorProduct.tmul_mul_tmul]⟩
 
 private theorem idealMap_includeRight_pow_le (I : Ideal A) :
@@ -584,7 +585,7 @@ private theorem idealMap_includeRight_pow_le (I : Ideal A) :
       induction v using TensorProduct.inductionOn with
       | add r s hr hs => rw [map_add, mul_add]; exact Submodule.add_mem _ hr hs
       | tmul d q =>
-        exact ⟨(c * d) ⊗ₜ ⟨p.1 * q.1, Ideal.mul_mem_mul p.2 q.2⟩, by
+        exact ⟨(c * d) ⊗ₜ ⟨p.val * q.val, Ideal.mul_mem_mul p.property q.property⟩, by
           simp [Algebra.TensorProduct.tmul_mul_tmul]⟩
 
 private theorem le_jacobson_of_isNilpotent {R : Type*} [Ring R] {I : Ideal R}
@@ -604,21 +605,16 @@ private noncomputable def tensorPiMatrixAlgEquiv {n : ℕ} (d : Fin n → ℕ) :
   let mapMat : (∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k) →ₐ[k]
       ∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) L :=
     AlgHom.pi fun i ↦ (Algebra.ofId k L).mapMatrix.comp (Pi.evalAlgHom k _ i)
-  let φk : L ⊗[k] (∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k) →ₐ[k]
-      ∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) L :=
-    Algebra.TensorProduct.lift
-      ((Algebra.ofId L (∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) L)).restrictScalars k) mapMat
-      fun c x ↦ by
-        rw [AlgHom.restrictScalars_apply, Algebra.ofId_apply]
-        exact Algebra.commute_algebraMap_left c (mapMat x)
   let ψL : L ⊗[k] (∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k) →ₐ[L]
       ∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) L :=
-    { φk with
-      commutes' := fun c ↦ by
-        simp [φk, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self] }
+    Algebra.TensorProduct.lift
+      (Algebra.ofId L (∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) L)) mapMat
+      fun c x ↦ by
+        rw [Algebra.ofId_apply]
+        exact Algebra.commute_algebraMap_left c (mapMat x)
   have hψL_tmul (c : L) (X : ∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k) :
       ψL (c ⊗ₜ[k] X) = c • mapMat X := by
-    simp [ψL, φk, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+    simp [ψL, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
   have hsurj : Function.Surjective ψL := fun M ↦ by
     let entry (j : Fin n) (u v : Fin (d j)) : L := M j u v
     refine ⟨∑ i : Fin n, ∑ r : Fin (d i), ∑ s : Fin (d i),
@@ -739,7 +735,7 @@ theorem TauCeti.IsProjectiveCover.centralBaseChange [Module.Finite k A] [Algebra
   | tmul c x =>
     rw [Submodule.mem_comap, TauCeti.CentralBaseChange.map_tmul]
     change c ⊗ₜ[k] (x : P) ∈ Ring.jacobson (L ⊗[k] A) • (⊤ : Submodule (L ⊗[k] A) (L ⊗[k] P))
-    have hxJ : (x : P) ∈ Ring.jacobson A • (⊤ : Submodule A P) := hkerJ x.2
+    have hxJ : (x : P) ∈ Ring.jacobson A • (⊤ : Submodule A P) := hkerJ x.property
     rw [← Algebra.IsSchurSplit.map_jacobson_includeRight (k := k) (L := L) (A := A)]
     refine Submodule.smul_induction_on (p := fun y ↦ c ⊗ₜ[k] y ∈ _) hxJ
       (fun r hr p _ ↦ ?_) (fun u v hu hv ↦ ?_)
@@ -764,7 +760,7 @@ private theorem isPrimitiveIdempotent_includeRight_of_isPrimitiveIdempotent [Mod
       map_smul' := fun r x ↦ Subtype.ext (mul_assoc r x e) }
   have : Module.Projective A P :=
     Module.Projective.of_split P.subtype projP <| LinearMap.ext fun x ↦
-      Subtype.ext ((TauCeti.mem_span_singleton_iff_mul_eq_self he.isIdempotentElem).mp x.2)
+      Subtype.ext ((TauCeti.mem_span_singleton_iff_mul_eq_self he.isIdempotentElem).mp x.property)
   have hPfin : IsFiniteLength A P :=
     isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
   have : IsSimpleModule A (P ⧸ Ring.jacobson A • (⊤ : Submodule A P)) :=
@@ -789,7 +785,8 @@ private theorem isPrimitiveIdempotent_includeRight_of_isPrimitiveIdempotent [Mod
           induction z using TensorProduct.inductionOn with
           | add x y hx hy => rw [map_add]; exact PL.add_mem hx hy
           | tmul c x =>
-            have hx_eq := (TauCeti.mem_span_singleton_iff_mul_eq_self he.isIdempotentElem).mp x.2
+            have hx_eq := (TauCeti.mem_span_singleton_iff_mul_eq_self he.isIdempotentElem).mp
+                x.property
             exact (TauCeti.mem_span_singleton_iff_mul_eq_self heL).mpr
               (by simp [ιP, eL, Algebra.TensorProduct.tmul_mul_tmul, hx_eq])⟩
       map_add' := fun x y ↦ Subtype.ext (map_add ιP x y)
@@ -823,36 +820,36 @@ noncomputable def centralIdempotentsIncludeRightOrderIso [Module.Finite k A] [Is
   have hinj : Function.Injective ιR := fun x y hxy ↦
     one_tmul_injective (k := k) (L := L) (by simpa [ιR] using hxy)
   have hmem : ∀ c : TauCeti.centralIdempotents A,
-      ιR c.1 ∈ TauCeti.centralIdempotents (L ⊗[k] A) := fun c ↦ by
+      ιR c.val ∈ TauCeti.centralIdempotents (L ⊗[k] A) := fun c ↦ by
     rw [TauCeti.mem_centralIdempotents]
-    refine ⟨(TauCeti.isIdempotentElem_of_mem_centralIdempotents c.2).map ιR,
+    refine ⟨(TauCeti.isIdempotentElem_of_mem_centralIdempotents c.property).map ιR,
       Subring.mem_center_iff.mpr fun z ↦ ?_⟩
     induction z using TensorProduct.inductionOn with
     | add x y hx hy => rw [add_mul, mul_add, hx, hy]
     | tmul d a =>
       simp [ιR, Algebra.TensorProduct.tmul_mul_tmul,
-        TauCeti.mul_comm_of_mem_centralIdempotents c.2 a]
+        TauCeti.mul_comm_of_mem_centralIdempotents c.property a]
   have hsurj : ∀ b : TauCeti.centralIdempotents (L ⊗[k] A),
-      ∃ c : TauCeti.centralIdempotents A, ιR c.1 = b.1 := fun b ↦ by
+      ∃ c : TauCeti.centralIdempotents A, ιR c.val = b.val := fun b ↦ by
     have : IsArtinianRing A := isArtinian_of_tower k inferInstance
     obtain ⟨n, e, he_comp, he_prim⟩ :=
       TauCeti.exists_completeOrthogonalIdempotents_isPrimitiveIdempotent A
-    have hb_idem := TauCeti.isIdempotentElem_of_mem_centralIdempotents b.2
-    have hchoice : ∀ i : Fin n, b.1 * ιR (e i) = 0 ∨ b.1 * ιR (e i) = ιR (e i) := fun i ↦ by
+    have hb_idem := TauCeti.isIdempotentElem_of_mem_centralIdempotents b.property
+    have hchoice : ∀ i : Fin n, b.val * ιR (e i) = 0 ∨ b.val * ιR (e i) = ιR (e i) := fun i ↦ by
       have hprimL := isPrimitiveIdempotent_includeRight_of_isPrimitiveIdempotent
         (k := k) (L := L) (he_prim i)
       have heL := hprimL.isIdempotentElem
-      have hcomm := TauCeti.mul_comm_of_mem_centralIdempotents b.2 (ιR (e i))
-      have hf : IsIdempotentElem (b.1 * ιR (e i)) := by
+      have hcomm := TauCeti.mul_comm_of_mem_centralIdempotents b.property (ιR (e i))
+      have hf : IsIdempotentElem (b.val * ιR (e i)) := by
         rw [IsIdempotentElem, mul_assoc, ← mul_assoc (ιR (e i)), ← hcomm, mul_assoc, heL.eq,
           ← mul_assoc, hb_idem.eq]
       exact hprimL.eq_zero_or_eq hf (by rw [← mul_assoc, ← hcomm, mul_assoc, heL.eq])
         (by rw [mul_assoc, heL.eq])
-    let S : Finset (Fin n) := Finset.univ.filter fun i ↦ b.1 * ιR (e i) = ιR (e i)
+    let S : Finset (Fin n) := Finset.univ.filter fun i ↦ b.val * ιR (e i) = ιR (e i)
     let c₀ : A := ∑ i ∈ S, e i
-    have hιc : ιR c₀ = b.1 := by
+    have hιc : ιR c₀ = b.val := by
       calc ιR c₀ = ∑ i ∈ S, ιR (e i) := map_sum ιR e S
-        _ = ∑ i : Fin n, b.1 * ιR (e i) := by
+        _ = ∑ i : Fin n, b.val * ιR (e i) := by
           rw [Finset.sum_filter]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rcases hchoice i with h0 | h1
@@ -860,27 +857,27 @@ noncomputable def centralIdempotentsIncludeRightOrderIso [Module.Finite k A] [Is
               (he_prim i).ne_zero (hinj (h.trans (map_zero ιR).symm))
             simp [h0, hne.symm]
           · simp [h1]
-        _ = b.1 * ιR (∑ i : Fin n, e i) := by rw [map_sum, Finset.mul_sum]
-        _ = b.1 := by rw [he_comp.complete, map_one, mul_one]
+        _ = b.val * ιR (∑ i : Fin n, e i) := by rw [map_sum, Finset.mul_sum]
+        _ = b.val := by rw [he_comp.complete, map_one, mul_one]
     have hc_mem : c₀ ∈ TauCeti.centralIdempotents A := by
       rw [TauCeti.mem_centralIdempotents]
       refine ⟨hinj (by rw [map_mul, hιc, hb_idem.eq]), Subring.mem_center_iff.mpr fun a ↦ hinj ?_⟩
       rw [map_mul, map_mul, hιc]
-      exact (TauCeti.mul_comm_of_mem_centralIdempotents b.2 (ιR a)).symm
+      exact (TauCeti.mul_comm_of_mem_centralIdempotents b.property (ιR a)).symm
     exact ⟨⟨c₀, hc_mem⟩, hιc⟩
   exact
-    { toEquiv := Equiv.ofBijective (fun c ↦ ⟨ιR c.1, hmem c⟩)
+    { toEquiv := Equiv.ofBijective (fun c ↦ ⟨ιR c.val, hmem c⟩)
         ⟨fun c₁ c₂ h ↦ Subtype.ext (hinj (congrArg Subtype.val h)),
          fun b ↦ let ⟨c, hc⟩ := hsurj b; ⟨c, Subtype.ext hc⟩⟩
       map_rel_iff' := fun {c₁ c₂} ↦ by
-        change ιR c₁.1 * ιR c₂.1 = ιR c₁.1 ↔ c₁.1 * c₂.1 = c₁.1
+        change ιR c₁.val * ιR c₂.val = ιR c₁.val ↔ c₁.val * c₂.val = c₁.val
         rw [← map_mul, hinj.eq_iff] }
 
 @[simp, grind =]
 theorem coe_centralIdempotentsIncludeRightOrderIso_apply [Module.Finite k A] [IsSchurSplit k A]
     (c : TauCeti.centralIdempotents A) :
     (centralIdempotentsIncludeRightOrderIso (k := k) (L := L) (A := A) c : L ⊗[k] A) =
-      Algebra.TensorProduct.includeRight c.1 := (rfl)
+      Algebra.TensorProduct.includeRight c.val := (rfl)
 
 end Algebra.IsSchurSplit
 
@@ -895,11 +892,11 @@ theorem Ring.isBlockIdempotent_includeRight_iff [Module.Finite k A] [Algebra.IsS
     fun x y hxy ↦ one_tmul_injective (k := k) (L := L) (by simpa using hxy)
   rw [Ring.isBlockIdempotent_iff_exists_isAtom, Ring.isBlockIdempotent_iff_exists_isAtom]
   refine ⟨fun ⟨hbL, hatomL⟩ ↦ ?_, fun ⟨hb, hatom⟩ ↦
-    ⟨(iso ⟨b, hb⟩).2, (iso.isAtom_iff ⟨b, hb⟩).mpr hatom⟩⟩
+    ⟨(iso ⟨b, hb⟩).property, (iso.isAtom_iff ⟨b, hb⟩).mpr hatom⟩⟩
   let c := iso.symm ⟨_, hbL⟩
-  have hc_eq : c.1 = b := hinj (congrArg Subtype.val (iso.apply_symm_apply ⟨_, hbL⟩))
-  refine ⟨hc_eq ▸ c.2, ?_⟩
-  rw [show (⟨b, hc_eq ▸ c.2⟩ : TauCeti.centralIdempotents A) = c from Subtype.ext hc_eq.symm]
+  have hc_eq : c.val = b := hinj (congrArg Subtype.val (iso.apply_symm_apply ⟨_, hbL⟩))
+  refine ⟨hc_eq ▸ c.property, ?_⟩
+  rw [show (⟨b, hc_eq ▸ c.property⟩ : TauCeti.centralIdempotents A) = c from Subtype.ext hc_eq.symm]
   exact (iso.symm.isAtom_iff ⟨_, hbL⟩).mpr hatomL
 
 end JacobsonAndBlocks

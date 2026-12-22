@@ -51,6 +51,8 @@ criteria, and inverse branches on closures of wake pieces.
   A K Peters/CRC Press, 2009, pp. 3–130 (DOI: 10.1201/b10617-3).
 - D. Schleicher, *Internal Addresses of the Mandelbrot Set and Galois Groups of Polynomials*,
   Arnold Math. J. 3 (2016), no. 1, 1–35 (DOI: 10.1007/s40598-016-0042-x).
+* Yutaka Ishii, Thomas Richards, *Pseudo-monodromy and the Mandelbrot set*, arXiv:2405.02204
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +230,7 @@ private lemma coe_mem_image_iff_of_subset_Ico {p x : ℝ} {s : Set ℝ}
 
 private lemma exists_lift_Ico (p : ℝ) (z : UnitAddCircle) :
     ∃ x ∈ Ico p (p + 1), (x : UnitAddCircle) = z :=
-  ⟨(AddCircle.equivIco (1 : ℝ) p z : ℝ), (AddCircle.equivIco (1 : ℝ) p z).2,
+  ⟨(AddCircle.equivIco (1 : ℝ) p z : ℝ), (AddCircle.equivIco (1 : ℝ) p z).property,
     AddCircle.coe_equivIco⟩
 
 private lemma disjoint_circleIoo_circleIcc_of_bounds {u v s t : ℝ}
@@ -1048,24 +1050,26 @@ noncomputable def wakeBranchHomeomorph {a b : ℝ} (hab : a < b) (hba : b - a < 
   @Continuous.homeoOfEquivCompactToT2 _ _ _ _
     (isCompact_iff_compactSpace.mp isClosed_closure.isCompact) _
     (Equiv.ofBijective
-      (fun z : closure (wakePiece a b c) ↦ (⟨circleMulMap 2 z.1,
-        image_circleMulMap_closure_wakePiece hba c ▸ ⟨z.1, z.2, rfl⟩⟩ : circleIcc b (a + 1)))
-      ⟨fun z₁ z₂ h ↦ Subtype.ext (injOn_circleMulMap_closure_wakePiece hab hba c z₁.2
-          z₂.2 (congr_arg Subtype.val h)),
+      (fun z : closure (wakePiece a b c) ↦ (⟨circleMulMap 2 z.val,
+        image_circleMulMap_closure_wakePiece hba c ▸ ⟨z.val, z.property, rfl⟩⟩ :
+          circleIcc b (a + 1)))
+      ⟨fun z₁ z₂ h ↦ Subtype.ext (injOn_circleMulMap_closure_wakePiece hab hba c z₁.property
+          z₂.property (congr_arg Subtype.val h)),
         fun y ↦ by
-          obtain ⟨x, hx, hxy⟩ := (image_circleMulMap_closure_wakePiece hba c).symm.subset y.2
+          obtain ⟨x, hx, hxy⟩ :=
+            (image_circleMulMap_closure_wakePiece hba c).symm.subset y.property
           exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩)
-    (((continuous_circleMulMap 2).comp continuous_subtype_val).subtype_mk _)
+    (((continuous_circleMulMap 2).comp continuous_subtypeVal).subtype_mk _)
 
 lemma wakeBranchHomeomorph_def {a b : ℝ} (hab : a < b) (hba : b - a < 1) (c : BinarySymbol) :
     ⇑(wakeBranchHomeomorph hab hba c) = fun z : closure (wakePiece a b c) ↦
-      (⟨circleMulMap 2 z.1,
-        image_circleMulMap_closure_wakePiece hba c ▸ ⟨z.1, z.2, rfl⟩⟩ :
+      (⟨circleMulMap 2 z.val,
+        image_circleMulMap_closure_wakePiece hba c ▸ ⟨z.val, z.property, rfl⟩⟩ :
           circleIcc b (a + 1)) := by rfl
 
 @[simp, grind =] lemma wakeBranchHomeomorph_apply {a b : ℝ} (hab : a < b) (hba : b - a < 1)
     (c : BinarySymbol) (z : closure (wakePiece a b c)) :
-    (wakeBranchHomeomorph hab hba c z : UnitAddCircle) = circleMulMap 2 z.1 := by rfl
+    (wakeBranchHomeomorph hab hba c z : UnitAddCircle) = circleMulMap 2 z.val := by rfl
 
 /-- On $x \in [b, a + 1]$, `(wakeBranchHomeomorph hab hba c).symm` coincides with
 `wakeInvBranch c x`. -/
@@ -1080,7 +1084,7 @@ theorem wakeBranchHomeomorph_symm_coe {a b : ℝ} (hab : a < b) (hba : b - a < 1
       first | exact (bijOn_wakeInvBranch_A a b).mapsTo hx
             | exact (bijOn_wakeInvBranch_B a b).mapsTo hx, rfl⟩
   refine injOn_circleMulMap_closure_wakePiece hab hba c
-    ((wakeBranchHomeomorph hab hba c).symm _).2 hmem ?_
+    ((wakeBranchHomeomorph hab hba c).symm _).property hmem ?_
   rw [← wakeBranchHomeomorph_apply hab hba c, Homeomorph.apply_symm_apply,
     circleMulMap_two_wakeInvBranch]
 end BranchHomeomorphisms

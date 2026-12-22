@@ -41,6 +41,11 @@ product coincidence and the Euclidean uncountable separation theorem.
   `MeasurableSpace.upperSet_nnreal_prod_ne_prod_upperSet`: general cardinality obstruction and
   strict product $\sigma$-algebra separation on $\mathbb{R} \times \mathbb{R}$ and
   $\mathbb{R}_{\ge 0} \times \mathbb{R}_{\ge 0}$.
+
+## References
+
+* Yujun Huang, Marius Furter, Gioele Zardini, *On Composable and Parametric Uncertainty in
+  Systems Co-Design*, arXiv:2504.02766 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -92,6 +92,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.1007/978-1-4419-8638-2.
 - A. L. T. Paterson, *Amenability*, Mathematical Surveys and Monographs 29, American Mathematical
   Society, 1988, doi:10.1090/surv/029.
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -118,7 +120,7 @@ def normUCB (f : ComplexUCB G) : UCB G :=
   ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x ↦ ‖(f : G →ᵇ ℂ) x‖)
       (continuous_norm.comp (f : G →ᵇ ℂ).continuous) ‖f‖ fun x ↦ by
         simpa using (f : G →ᵇ ℂ).norm_coe_le_norm x,
-    mem_ucb_iff.2 fun ε hε ↦ (mem_complexUCB_iff.1 f.2 ε hε).mono fun u hu x ↦
+    mem_ucb_iff.2 fun ε hε ↦ (mem_complexUCB_iff.1 f.property ε hε).mono fun u hu x ↦
       (abs_norm_sub_norm_le _ _).trans_lt (hu x)⟩
 
 /-- Definitional characterization of `ComplexUCB.normUCB`. -/

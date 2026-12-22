@@ -8,9 +8,17 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.RatFunc.Basic
 import TauCeti.Algebra.MvPolynomial.Units
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
-import TauCeti.RingTheory.Polynomial.GaussLemma
+import Mathlib.FieldTheory.Perfect
+import TauCeti.RingTheory.Polynomial.Localization
+import TauCeti.RingTheory.Polynomial.Radical
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.RingTheory.Polynomial.Subresultant.GCD
 
 /-!
@@ -37,6 +45,11 @@ and the `d(d - 1)` singular-point bound for irreducible affine plane curves.
   `MvPolynomial.Irreducible.finite_singularAffineZeros`,
   `MvPolynomial.Irreducible.natCard_singularAffineZeros_le`: affine/projective Bézout bounds,
   irreducible dichotomy, and `d(d - 1)` singular-point bound.
+
+## References
+
+* Adriano De Santana, Rene Baltazar, Robson Vinciguerra, Wilian De Araujo, *On Isotropy Groups
+  of Quantum Plane*, arXiv:2505.19295 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +158,7 @@ private lemma isRelPrime_map_mapRingHom {k L : Type*} [Field k] [Field L] [Algeb
   obtain ⟨u₁, v₁, huv₁⟩ := (show _root_.IsRelPrime P.content Q.content from fun d hdP hdQ ↦
     Polynomial.isUnit_C.mp (hPQ (Polynomial.dvd_content_iff_C_dvd.mp hdP)
       (Polynomial.dvd_content_iff_C_dvd.mp hdQ))).isCoprime
-  obtain ⟨A₀, B₀, hAB₀⟩ := (hPQ.map_fraction_map (K := RatFunc k)).isCoprime
+  obtain ⟨A₀, B₀, hAB₀⟩ := (hPQ.map_localization_map (S := RatFunc k) (Polynomial k)⁰).isCoprime
   obtain ⟨dA, hdA, hA_lift⟩ := IsLocalization.integerNormalization_spec (Polynomial k)⁰ A₀
   obtain ⟨dB, hdB, hB_lift⟩ := IsLocalization.integerNormalization_spec (Polynomial k)⁰ B₀
   set A₁ : k[X][Y] := IsLocalization.integerNormalization (Polynomial k)⁰ A₀
@@ -252,13 +265,6 @@ private lemma exists_irreducible_common_factor_of_not_isRelPrime {α : Type*}
     (ne_zero_of_dvd_ne_zero ha hda)
   exact hall w hw_irr (dvd_trans hwd hda) (dvd_trans hwd hdb)
 
-private noncomputable def linearSubstAlgEquiv {R σ : Type*} [CommSemiring R] [Fintype σ]
-    [DecidableEq σ] (M N : Matrix σ σ R) (hMN : M * N = 1) (hNM : N * M = 1) :
-    MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
-  AlgEquiv.ofAlgHom (linearSubst M) (linearSubst N)
-    (algHom_ext fun i ↦ by rw [AlgHom.comp_apply, ← linearSubst_mul_apply, hNM]; simp)
-    (algHom_ext fun i ↦ by rw [AlgHom.comp_apply, ← linearSubst_mul_apply, hMN]; simp)
-
 private lemma bivariate_coeff_natDegree_le {R : Type*} [CommSemiring R]
     (Q : MvPolynomial (Fin 2) R) {D r : ℕ} (hQ : Q.totalDegree ≤ D) :
     (((Polynomial.Bivariate.equivMvPolynomial R).symm Q).coeff r).natDegree ≤ D - r := by
@@ -281,23 +287,6 @@ private lemma bivariate_coeff_natDegree_le {R : Type*} [CommSemiring R]
     exact (Polynomial.natDegree_C_mul_le _ _).trans
       ((Polynomial.natDegree_X_pow_le _).trans (by omega))
   · simp
-
-private lemma totalDegree_linearSubst_le {R σ : Type*} [CommSemiring R] [Fintype σ]
-    (M : Matrix σ σ R) (P : MvPolynomial σ R) :
-    (linearSubst M P).totalDegree ≤ P.totalDegree := by
-  classical
-  rw [P.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
-  have htot := le_totalDegree hs
-  have hlin (i : σ) : (∑ j, C (M i j) * X j).totalDegree ≤ 1 :=
-    (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ ↦
-      (isHomogeneous_C_mul_X (M i j) j).totalDegree_le)
-  rw [linearSubst_eq_aeval, aeval_monomial, algebraMap_eq]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  exact (totalDegree_finsetProd _ _).trans
-    ((Finset.sum_le_sum fun i _ ↦ (totalDegree_pow _ _).trans
-      (Nat.mul_le_mul_left (s i) (hlin i))).trans (by simpa [Finsupp.sum, mul_one] using htot))
 
 private lemma shear_bivariate_coeff_deg {K : Type*} [Field K] (t : K)
     (P : MvPolynomial (Fin 2) K) :
@@ -399,8 +388,9 @@ private lemma finset_card_commonAffineZeros_le_algClosed {K : Type*} [Field K] [
   let e := (Polynomial.Bivariate.equivMvPolynomial K).symm
   let P : K[X][Y] := e (linearSubst M f)
   let Q : K[X][Y] := e (linearSubst M g)
-  have hPQ_rel : _root_.IsRelPrime P Q :=
-    isRelPrime_algEquiv ((linearSubstAlgEquiv M Minv hM_inv hMinv_M).trans e) hfg
+  have hPQ_rel : _root_.IsRelPrime P Q := by
+    simpa only [AlgEquiv.trans_apply, linearSubstAlgEquiv_apply] using
+      isRelPrime_algEquiv ((linearSubstAlgEquiv ⟨M, Minv, hM_inv, hMinv_M⟩).trans e) hfg
   obtain ⟨hP_wdeg, hP_lead, hP_deg_le⟩ := shear_bivariate_coeff_deg t f
   obtain ⟨hQ_wdeg, hQ_lead, hQ_deg_le⟩ := shear_bivariate_coeff_deg t g
   have hP_deg : P.natDegree = m := Polynomial.natDegree_eq_of_le_of_coeff_ne_zero hP_deg_le
@@ -412,7 +402,7 @@ private lemma finset_card_commonAffineZeros_le_algClosed {K : Type*} [Field K] [
   have hR_ne : R_res ≠ 0 := by
     let ι : Polynomial K →+* RatFunc K := algebraMap (Polynomial K) (RatFunc K)
     have hPQ_rat : IsCoprime (P.map ι) (Q.map ι) :=
-      (hPQ_rel.map_fraction_map (K := RatFunc K)).isCoprime
+      (hPQ_rel.map_localization_map (S := RatFunc K) (Polynomial K)⁰).isCoprime
     have hgcd_deg : (EuclideanDomain.gcd (P.map ι) (Q.map ι)).natDegree = 0 :=
       Polynomial.natDegree_eq_zero_of_isUnit (EuclideanDomain.gcd_isUnit_iff.mpr hPQ_rat)
     have hP_rat_deg : (P.map ι).natDegree = m := by
@@ -640,8 +630,9 @@ private lemma finset_card_inter_projectiveZeroSet_le_algClosed {K : Type*} [Fiel
   let G' : MvPolynomial (Fin 3) K := linearSubst M G
   have hF'_hom : F'.IsHomogeneous d₁ := hF.linearSubst M
   have hG'_hom : G'.IsHomogeneous d₂ := hG.linearSubst M
-  have hFG' : _root_.IsRelPrime F' G' :=
-    isRelPrime_algEquiv (linearSubstAlgEquiv M Minv hM_Minv hMinv_M) hFG
+  have hFG' : _root_.IsRelPrime F' G' := by
+    simpa only [linearSubstAlgEquiv_apply] using
+      isRelPrime_algEquiv (linearSubstAlgEquiv ⟨M, Minv, hM_Minv, hMinv_M⟩) hFG
   let f2 : MvPolynomial (Fin 2) K := TauCeti.dehomogenize 2 F'
   let g2 : MvPolynomial (Fin 2) K := TauCeti.dehomogenize 2 G'
   have hf2g2_rel : _root_.IsRelPrime f2 g2 :=
@@ -809,8 +800,8 @@ theorem Irreducible.natCard_singularAffineZeros_le {k : Type*} [Field k] (L : Ty
     (IsRelPrime.finite_commonAffineZeros L hrel).to_subtype
   let incl : {x : Fin 2 → L // aeval x f = 0 ∧ ∀ j : Fin 2, aeval x (pderiv j f) = 0} →
       {x : Fin 2 → L // aeval x f = 0 ∧ aeval x (pderiv i f) = 0} :=
-    fun x ↦ ⟨x.1, x.2.1, x.2.2 i⟩
-  have hincl : Function.Injective incl := fun _ _ hxy ↦ Subtype.ext (congrArg (fun z ↦ z.1) hxy)
+    fun x ↦ ⟨x.val, x.property.1, x.property.2 i⟩
+  have hincl : Function.Injective incl := fun _ _ hxy ↦ Subtype.ext (congrArg (fun z ↦ z.val) hxy)
   exact (Nat.card_le_card_of_injective incl hincl).trans
     ((IsRelPrime.natCard_commonAffineZeros_le L hrel).trans
       (Nat.mul_le_mul_left _ (totalDegree_pderiv_le i f)))

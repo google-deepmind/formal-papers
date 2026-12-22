@@ -2,9 +2,11 @@ module
 
 public import PaperLib.Algebra.Coalgebra.Basic
 public import Mathlib.Algebra.DualNumber
-public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.CoalgHom
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Basic
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Primitives
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Data.Sym.Basic
 
 /-!
@@ -26,6 +28,11 @@ and `TauCeti.TensorWords`.
   `TauCeti.TensorWords.symmetricSubmodule`,
   `TauCeti.TensorWords.comm_comul_of_mem_symmetricSubmodule`,
   `TauCeti.TensorWords.symmetricSubcoalgebra`, `TauCeti.TensorWords.nonSymmetricFinTwoWitness`.
+
+## References
+
+* Felix Lotter, Rosa Preiß, *Cyclic polytopes through the lens of iterated integrals*,
+  arXiv:2412.11283 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +171,7 @@ noncomputable def mapCoalgEquiv (e : M ≃ₗ[R] N) : TensorWords R M ≃ₗc[R]
 
 /-- The underlying coalgebra homomorphism of `mapCoalgEquiv e` is `mapCoalgHom e.toLinearMap`. -/
 theorem mapCoalgEquiv_def (e : M ≃ₗ[R] N) :
-    (mapCoalgEquiv e : TensorWords R M →ₗc[R] TensorWords R N) = mapCoalgHom e.toLinearMap := (rfl)
+    (mapCoalgEquiv e).toCoalgHom = mapCoalgHom e.toLinearMap := (rfl)
 
 /-- Pointwise evaluation of `mapCoalgEquiv e` coincides with `TensorWords.map e.toLinearMap`. -/
 @[simp, grind =] theorem mapCoalgEquiv_apply (e : M ≃ₗ[R] N) (w : TensorWords R M) :
@@ -357,12 +364,13 @@ noncomputable def primitiveEquiv :
   toFun m := ⟨ofLetter R M m, Coalgebra.mem_skewPrimitive.mpr (isPrimitiveElem_ofLetter m)⟩
   map_add' x y := Subtype.ext (map_add (ofLetter R M) x y)
   map_smul' r x := Subtype.ext (map_smul (ofLetter R M) r x)
-  invFun x := letter R M x.1
+  invFun x := letter R M x.val
   left_inv m := letter_ofLetter m
   right_inv x := by
-    obtain ⟨m, hm⟩ := (isSkewPrimitiveElem_one_iff R M).mp (Coalgebra.mem_skewPrimitive.mp x.2)
+    obtain ⟨m, hm⟩ :=
+        (isSkewPrimitiveElem_one_iff R M).mp (Coalgebra.mem_skewPrimitive.mp x.property)
     apply Subtype.ext
-    change ofLetter R M (letter R M x.1) = x.1
+    change ofLetter R M (letter R M x.val) = x.val
     rw [← hm, letter_ofLetter]
 
 /-- Definitional forward action of `primitiveEquiv R M` on `m : M`. -/
@@ -378,7 +386,7 @@ theorem primitiveEquiv_def (m : M) :
 `letter R M x.1`. -/
 @[simp, grind =] theorem primitiveEquiv_symm_apply
     (x : Coalgebra.skewPrimitive R (1 : TensorWords R M) 1) :
-    (primitiveEquiv R M).symm x = letter R M x.1 := (rfl)
+    (primitiveEquiv R M).symm x = letter R M x.val := (rfl)
 
 end PrimitivesOverRing
 
@@ -559,8 +567,8 @@ theorem exists_mem_filtration (x : TensorWords R M) : ∃ n : ℕ, x ∈ filtrat
 private lemma deconcatenationComponent_eq_sum (n : ℕ) (z : TensorPower R n M) :
     deconcatenationComponent R M n z =
       ∑ i : Fin (n + 1),
-        TensorProduct.map (of R M i.1) (of R M (n - i.1))
-          (TensorPower.splitAt R M n i.1 (by have := i.isLt; omega) z) := by
+        TensorProduct.map (of R M i.val) (of R M (n - i.val))
+          (TensorPower.splitAt R M n i.val (by have := i.isLt; omega) z) := by
   induction z using PiTensorProduct.induction_on with
   | smul_tprod r x =>
     rw [map_smul, deconcatenationComponent_tprod, Finset.smul_sum]
@@ -582,11 +590,11 @@ theorem comul_mem_range_filtration {n : ℕ} {x : TensorWords R M} (hx : x ∈ f
     rw [Submodule.mem_comap, comul_eq_deconcatenation, deconcatenation_of,
       deconcatenationComponent_eq_sum]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    let g₁ := (of R M i.1).codRestrict (filtration R M n)
+    let g₁ := (of R M i.val).codRestrict (filtration R M n)
       (of_mem_filtration R M (by have := i.isLt; omega))
-    let g₂ := (of R M (k - i.1)).codRestrict (filtration R M n) (of_mem_filtration R M (by omega))
+    let g₂ := (of R M (k - i.val)).codRestrict (filtration R M n) (of_mem_filtration R M (by omega))
     exact ⟨TensorProduct.map g₁ g₂
-      (TensorPower.splitAt R M k i.1 (by have := i.isLt; omega) z),
+      (TensorPower.splitAt R M k i.val (by have := i.isLt; omega) z),
       by rw [← LinearMap.comp_apply, ← TensorProduct.map_comp]; rfl⟩
   exact hle hx
 
@@ -664,14 +672,14 @@ section SymmetricCocomm
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 private def blockSwapPerm {n : ℕ} (k : ℕ) (hk : k ≤ n) : Equiv.Perm (Fin n) where
-  toFun i := if h : i.1 < n - k then ⟨k + i.1, by omega⟩ else ⟨i.1 - (n - k), by omega⟩
-  invFun j := if h : j.1 < k then ⟨n - k + j.1, by omega⟩ else ⟨j.1 - k, by omega⟩
+  toFun i := if h : i.val < n - k then ⟨k + i.val, by omega⟩ else ⟨i.val - (n - k), by omega⟩
+  invFun j := if h : j.val < k then ⟨n - k + j.val, by omega⟩ else ⟨j.val - k, by omega⟩
   left_inv i := by
-    apply Fin.ext; by_cases h : i.1 < n - k
+    apply Fin.ext; by_cases h : i.val < n - k
     · simp only [dite_eq_left h]; rw [dite_eq_right (by omega)]; dsimp only; omega
     · simp only [dite_eq_right h]; rw [dite_eq_left (by omega)]; dsimp only; omega
   right_inv j := by
-    apply Fin.ext; by_cases h : j.1 < k
+    apply Fin.ext; by_cases h : j.val < k
     · simp only [dite_eq_left h]; rw [dite_eq_right (by omega)]; dsimp only; omega
     · simp only [dite_eq_right h]; rw [dite_eq_left (by omega)]; dsimp only; omega
 
@@ -695,22 +703,22 @@ private lemma comm_map_splitAt_reindex_blockSwapPerm {n : ℕ} (k : ℕ) (hk : k
       TensorProduct.map (of R M (n - k)) (of R M (n - (n - k))) ∘ₗ
         TensorPower.splitAt R M n (n - k) (Nat.sub_le n k) from LinearMap.congr_fun h t
   apply PiTensorProduct.ext; ext v
-  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.reindex_tprod, TensorPower.splitAt_tprod, TensorProduct.map_tmul,
     TensorProduct.comm_tmul]
   congr 1
   · refine of_tprod_congr R M fun j ↦ congrArg v (Fin.ext ?_)
-    have hval : (blockSwapPerm k hk).symm ⟨k + j.1, by omega⟩ = ⟨j.1, by omega⟩ := by
-      change (if h : k + j.1 < k then _ else _) = _
+    have hval : (blockSwapPerm k hk).symm ⟨k + j.val, by omega⟩ = ⟨j.val, by omega⟩ := by
+      change (if h : k + j.val < k then _ else _) = _
       rw [dite_eq_right (by omega)]; exact Fin.ext (by dsimp only; omega)
     exact congrArg Fin.val hval
   · have hlen : k = n - (n - k) := by omega
     rw [← of_cast_eq k (n - (n - k)) hlen, TensorPower.cast_tprod]
     refine of_tprod_congr R M fun j ↦ congrArg v (Fin.ext ?_)
-    have hj : (Fin.castLE hk (Fin.cast hlen.symm j)).1 < k := (Fin.cast hlen.symm j).isLt
+    have hj : (Fin.castLE hk (Fin.cast hlen.symm j)).val < k := (Fin.cast hlen.symm j).isLt
     have hval : (blockSwapPerm k hk).symm (Fin.castLE hk (Fin.cast hlen.symm j)) =
-        ⟨n - k + j.1, by omega⟩ := by
-      change (if h : (Fin.castLE hk (Fin.cast hlen.symm j)).1 < k then _ else _) = _
+        ⟨n - k + j.val, by omega⟩ := by
+      change (if h : (Fin.castLE hk (Fin.cast hlen.symm j)).val < k then _ else _) = _
       rw [dite_eq_left hj]; exact Fin.ext (by simp)
     exact congrArg Fin.val hval
 
@@ -721,15 +729,15 @@ theorem comm_comul_of_mem_symmetricTensors {n : ℕ} {t : TensorPower R n M}
         (Coalgebra.comul (R := R) (of R M n t)) =
       Coalgebra.comul (R := R) (of R M n t) := by
   rw [comul_eq_deconcatenation, deconcatenation_of, deconcatenationComponent_eq_sum R M, map_sum]
-  refine Finset.sum_bij (fun i _ ↦ (⟨n - i.1, by omega⟩ : Fin (n + 1)))
+  refine Finset.sum_bij (fun i _ ↦ (⟨n - i.val, by omega⟩ : Fin (n + 1)))
     (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
   · intro i₁ _ i₂ _ h; have h' := congrArg Fin.val h
     exact Fin.ext (by have := i₁.isLt; have := i₂.isLt; dsimp at h'; omega)
   · intro j _
-    exact ⟨⟨n - j.1, by omega⟩, Finset.mem_univ _, Fin.ext (by have := j.isLt; dsimp; omega)⟩
-  · intro i _; dsimp only; have hi : i.1 ≤ n := by omega
-    conv_lhs => rw [← (TensorPower.mem_symmetricTensors.mp ht) (blockSwapPerm i.1 hi)]
-    exact comm_map_splitAt_reindex_blockSwapPerm i.1 hi t
+    exact ⟨⟨n - j.val, by omega⟩, Finset.mem_univ _, Fin.ext (by have := j.isLt; dsimp; omega)⟩
+  · intro i _; dsimp only; have hi : i.val ≤ n := by omega
+    conv_lhs => rw [← (TensorPower.mem_symmetricTensors.mp ht) (blockSwapPerm i.val hi)]
+    exact comm_map_splitAt_reindex_blockSwapPerm i.val hi t
 
 /-- Universal cocommutativity on `symmetricSubmodule R M` over any commutative semiring `R`. -/
 theorem comm_comul_of_mem_symmetricSubmodule {x : TensorWords R M}
@@ -752,8 +760,8 @@ private lemma orbitTensor_repr_apply {κ : Type*} [DecidableEq κ] (b : Module.B
     (S : Finset κ) (s : Sym κ d) (w : Fin d → κ) :
     (Basis.piTensorProduct fun _ : Fin d ↦ b).repr (orbitTensor b S s) w =
       if (∀ i, w i ∈ S) ∧ Sym.ofFn w = s then 1 else 0 := by
-  simp only [orbitTensor, map_sum, Finsupp.finsetSum_apply, Module.Basis.repr_self,
-    Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_filter, Fintype.mem_piFinset]
+  simp only [orbitTensor, map_sum, sum_apply, Module.Basis.repr_self,
+    Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_filter, Fintype.mem_piFinset]
 
 private lemma orbitTensor_mem_symmetricTensors {κ : Type*} [DecidableEq κ] (b : Module.Basis κ R M)
     {d : ℕ} (S : Finset κ) (s : Sym κ d) :
@@ -813,26 +821,26 @@ private lemma mulEquiv_symm_mem_range_symmetricTensors {κ : Type*} (b : Module.
       exact ⟨fun h ↦ ⟨funext fun i ↦ by simpa using congrFun h (Fin.castAdd q i),
           funext fun j ↦ by simpa using congrFun h (Fin.natAdd p j)⟩,
         fun ⟨hu, hv⟩ ↦ by rw [hu, hv]⟩
-    rw [hm, Module.Basis.repr_self, Finsupp.single_apply, if_congr happ_eq rfl rfl]
+    rw [hm, Module.Basis.repr_self, Finsupp.single_apply, if_congr (eq_comm.trans happ_eq) rfl rfl]
   have hmul_orb (sp : Sym κ p) (sq : Sym κ q) :
       bn.repr (TensorPower.mulEquiv (orbitTensor b S sp ⊗ₜ[R] orbitTensor b S sq)) w =
         (if (∀ i, u i ∈ S) ∧ Sym.ofFn u = sp then 1 else 0) *
           (if (∀ j, v j ∈ S) ∧ Sym.ofFn v = sq then 1 else 0) := by
-    simp only [orbitTensor, TensorProduct.sum_tmul, map_sum, Finsupp.finsetSum_apply]
+    simp only [orbitTensor, TensorProduct.sum_tmul, map_sum, sum_apply]
     have hinner (u' : Fin p → κ) :
         bn.repr (TensorPower.mulEquiv
           (Basis.piTensorProduct (fun _ ↦ b) u' ⊗ₜ[R]
             ∑ v' ∈ Fintype.piFinset (fun _ : Fin q ↦ S) with Sym.ofFn v' = sq,
               Basis.piTensorProduct (fun _ ↦ b) v')) w =
         (if u' = u then 1 else 0) * (if (∀ j, v j ∈ S) ∧ Sym.ofFn v = sq then 1 else 0) := by
-      simp only [TensorProduct.tmul_sum, map_sum, Finsupp.finsetSum_apply, hmul_basis]
+      simp only [TensorProduct.tmul_sum, map_sum, sum_apply, hmul_basis]
       by_cases hu' : u' = u
       · subst hu'; simp only [true_and, ite_true, one_mul, Finset.sum_ite_eq',
           Finset.mem_filter, Fintype.mem_piFinset]
       · simp [hu']
     simp only [hinner, ← Finset.sum_mul, Finset.sum_ite_eq', Finset.mem_filter,
       Fintype.mem_piFinset]
-  simp only [cand, map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
+  simp only [cand, map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul,
     hmul_orb]
   by_cases huvS : (∀ i, u i ∈ S) ∧ (∀ j, v j ∈ S)
   · rw [Finset.sum_eq_single (Sym.ofFn u)]
@@ -880,23 +888,24 @@ theorem comul_mem_range_symmetricSubmodule [Module.Free R M] {x : TensorWords R 
   rw [← hsum, map_sum]; refine Submodule.sum_mem _ fun n _ ↦ ?_
   rw [comul_eq_deconcatenation, deconcatenation_of, deconcatenationComponent_eq_sum]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
-  have hi : i.1 ≤ n := by have := i.isLt; omega
-  have hsplit_eq : TensorPower.splitAt R M n i.1 hi (component R M n x) =
-      (TensorPower.mulEquiv (R := R) (M := M) (n := i.1) (m := n - i.1)).symm
+  have hi : i.val ≤ n := by have := i.isLt; omega
+  have hsplit_eq : TensorPower.splitAt R M n i.val hi (component R M n x) =
+      (TensorPower.mulEquiv (R := R) (M := M) (n := i.val) (m := n - i.val)).symm
         (TensorPower.cast R M (Nat.add_sub_of_le hi).symm (component R M n x)) :=
     TensorPower.mulEquiv.injective
       (by rw [TensorPower.mulEquiv_splitAt, LinearEquiv.apply_symm_apply])
-  obtain ⟨z, hz⟩ := mulEquiv_symm_mem_range_symmetricTensors b i.1 (n - i.1)
+  obtain ⟨z, hz⟩ := mulEquiv_symm_mem_range_symmetricTensors b i.val (n - i.val)
     (cast_mem_symmetricTensors (Nat.add_sub_of_le hi).symm
       ((mem_symmetricSubmodule_iff R M).mp hx n))
-  let g₁ := (of R M i.1 ∘ₗ (TensorPower.symmetricTensors R M i.1).subtype).codRestrict
-    (symmetricSubmodule R M) fun u ↦ (of_mem_symmetricSubmodule_iff R M).mpr u.2
-  let g₂ := (of R M (n - i.1) ∘ₗ (TensorPower.symmetricTensors R M (n - i.1)).subtype).codRestrict
-    (symmetricSubmodule R M) fun v ↦ (of_mem_symmetricSubmodule_iff R M).mpr v.2
+  let g₁ := (of R M i.val ∘ₗ (TensorPower.symmetricTensors R M i.val).subtype).codRestrict
+    (symmetricSubmodule R M) fun u ↦ (of_mem_symmetricSubmodule_iff R M).mpr u.property
+  let g₂ := (of R M (n - i.val) ∘ₗ (TensorPower.symmetricTensors R M (n -
+      i.val)).subtype).codRestrict
+    (symmetricSubmodule R M) fun v ↦ (of_mem_symmetricSubmodule_iff R M).mpr v.property
   have hg₁ : (symmetricSubmodule R M).subtype ∘ₗ g₁ =
-      of R M i.1 ∘ₗ (TensorPower.symmetricTensors R M i.1).subtype := rfl
+      of R M i.val ∘ₗ (TensorPower.symmetricTensors R M i.val).subtype := rfl
   have hg₂ : (symmetricSubmodule R M).subtype ∘ₗ g₂ =
-      of R M (n - i.1) ∘ₗ (TensorPower.symmetricTensors R M (n - i.1)).subtype := rfl
+      of R M (n - i.val) ∘ₗ (TensorPower.symmetricTensors R M (n - i.val)).subtype := rfl
   exact ⟨TensorProduct.map g₁ g₂ z, by
     rw [hsplit_eq, ← hz, ← LinearMap.comp_apply (TensorProduct.map _ _), ← TensorProduct.map_comp,
       hg₁, hg₂, TensorProduct.map_comp, LinearMap.comp_apply]⟩

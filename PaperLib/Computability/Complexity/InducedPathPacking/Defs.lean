@@ -36,6 +36,11 @@ membership).
   `computableInPolyTime_{graph,target,numVertices}_inducedP3Packing`,
   `hasNoAdjacentTrueTwinsFinGraphLanguage` (`_def`, `mem_*_iff`),
   `inP_hasNoAdjacentTrueTwinsFinGraphLanguage`.
+
+## References
+
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *Geodesic packing in graphs*, arXiv:2210.15325
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -268,7 +273,7 @@ theorem hasNoAdjacentTrueTwins_of_isBipartite_of_forall_adj_exists_nontrivial
   have htri : ∀ {a b d : V}, G.Adj a b → G.Adj a d → ¬ G.Adj b d := fun {a b d} hab had hbd ↦ by
     have h1 := Fin.val_ne_of_ne (c.valid hab); have h2 := Fin.val_ne_of_ne (c.valid had)
     have h3 := Fin.val_ne_of_ne (c.valid hbd)
-    have ha := (c a).2; have hb := (c b).2; have hd := (c d).2; omega
+    have ha := (c a).isLt; have hb := (c b).isLt; have hd := (c d).isLt; omega
   rcases hdeg u v hadj with ⟨w, huw, hwv⟩ | ⟨w, hvw, hwu⟩
   · exact ⟨w, Or.inl ⟨huw, hwv, htri hadj huw⟩⟩
   · exact ⟨w, Or.inr ⟨hvw, hwu, htri hadj.symm hvw⟩⟩
@@ -412,7 +417,7 @@ theorem yesWitnessSubcubicBipartiteP3_mem :
     yesWitnessSubcubicBipartiteP3 ∈ subcubicBipartiteNoK2P3PackingLanguage := by
   rw [yesWitnessSubcubicBipartiteP3_def, mem_subcubicBipartiteNoK2P3PackingLanguage_iff]
   have hbip : (SimpleGraph.pathGraph 3).IsBipartite :=
-    ⟨SimpleGraph.Coloring.mk (fun v ↦ ⟨v.1 % 2, Nat.mod_lt _ (by decide)⟩) fun {u v} hadj ↦ by
+    ⟨SimpleGraph.Coloring.mk (fun v ↦ ⟨v.val % 2, Nat.mod_lt _ (by decide)⟩) fun {u v} hadj ↦ by
       fin_cases u <;> fin_cases v <;> simp_all [SimpleGraph.pathGraph_adj]⟩
   have hdeg : (⟨3, SimpleGraph.pathGraph 3⟩ : SimpleGraph.FinGraph) ∈
       maxDegLeFinGraphLanguage 3 := by
@@ -423,10 +428,10 @@ theorem yesWitnessSubcubicBipartiteP3_mem :
   have htwin : (SimpleGraph.pathGraph 3).HasNoAdjacentTrueTwins := by
     apply SimpleGraph.hasNoAdjacentTrueTwins_of_isBipartite_of_forall_adj_exists_nontrivial hbip
     intro u v hadj; rw [SimpleGraph.pathGraph_adj] at hadj
-    by_cases hu1 : u.1 = 1
-    · exact Or.inl ⟨⟨2 - v.1, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
+    by_cases hu1 : u.val = 1
+    · exact Or.inl ⟨⟨2 - v.val, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
         fun h ↦ by have hv := congrArg Fin.val h; dsimp at hv; omega⟩
-    · exact Or.inr ⟨⟨2 - u.1, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
+    · exact Or.inr ⟨⟨2 - u.val, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
         fun h ↦ by have hu := congrArg Fin.val h; dsimp at hu; omega⟩
   have hpack : ((⟨3, SimpleGraph.pathGraph 3⟩, 1) : InducedP3PackingInstance) ∈
       inducedP3PackingLanguage := by
@@ -504,11 +509,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def,
-    getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+    getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     ((List.range n).filter (fun u ↦ if h : u < n then p ⟨u, h⟩ else false)).length =
@@ -519,7 +524,7 @@ private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     congr 1; ext x; simp
   rw [← hlen, show List.range n = (List.finRange n).map Fin.val from
     List.ext_getElem (by simp) fun i hi _ ↦ by simp, List.filter_map, List.length_map]
-  congr 1; exact List.filter_congr fun u _ ↦ by simp [u.2]
+  congr 1; exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 private lemma div_mod_stride {B N b i : ℕ} (hb : b < B) (hi : i < N) :
     b * N + i < B * N ∧ (b * N + i) / N = b ∧ (b * N + i) % N = i := by
@@ -633,62 +638,62 @@ theorem inducedP3PackingLanguage_inNP :
       have hle := hcard ▸ SimpleGraph.card_le_inducedP3PackingNum hℱ
       rw [Fintype.card_fin] at h3; omega
     let e : Fin k ≃ ℱ := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard])).symm
-    let vtx : Fin k → Fin 3 → Fin n := fun i s ↦ (e i).1.2.2.getVert s.1
+    let vtx : Fin k → Fin 3 → Fin n := fun i s ↦ (e i).val.2.2.getVert s.val
     have hvtx_inj : ∀ {i₁ i₂ : Fin k} {s₁ s₂ : Fin 3},
         vtx i₁ s₁ = vtx i₂ s₂ → i₁ = i₂ ∧ s₁ = s₂ := fun {i₁ i₂ s₁ s₂} heq ↦ by
-      have h1 := ((SimpleGraph.isInducedP3Packing_def G _).mp hℱ).1 _ (e i₁).2
+      have h1 := ((SimpleGraph.isInducedP3Packing_def G _).mp hℱ).1 _ (e i₁).property
       by_cases hi : i₁ = i₂
       · subst hi
         exact ⟨rfl, Fin.ext (h1.1.isPath.getVert_injOn
-          (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) heq)⟩
-      · exact (((SimpleGraph.isInducedP3Packing_def G _).mp hℱ).2 (e i₁).2 (e i₂).2
+          (by rw [Set.mem_Iic, h1.2]; omega) (by rw [Set.mem_Iic, h1.2]; omega) heq)⟩
+      · exact (((SimpleGraph.isInducedP3Packing_def G _).mp hℱ).2 (e i₁).property (e i₂).property
           (fun h ↦ hi (e.injective (Subtype.ext h))) (vtx i₁ s₁)
-          (SimpleGraph.Walk.getVert_mem_support _ s₁.1)
-          (heq ▸ SimpleGraph.Walk.getVert_mem_support _ s₂.1)).elim
+          (SimpleGraph.Walk.getVert_mem_support _ s₁.val)
+          (heq ▸ SimpleGraph.Walk.getVert_mem_support _ s₂.val)).elim
     let slotVert : Fin (3 * k) → Fin n := fun t ↦
-      vtx ⟨t.1 / 3, (Nat.div_lt_iff_lt_mul (by omega)).mpr (by have := t.2; omega)⟩
-        ⟨t.1 % 3, Nat.mod_lt _ (by omega)⟩
+      vtx ⟨t.val / 3, (Nat.div_lt_iff_lt_mul (by omega)).mpr (by have := t.isLt; omega)⟩
+        ⟨t.val % 3, Nat.mod_lt _ (by omega)⟩
     have hslot_inj : Function.Injective slotVert := fun t₁ t₂ h ↦ by
       obtain ⟨hi, hs⟩ := hvtx_inj h
-      have hq : t₁.1 / 3 = t₂.1 / 3 := congrArg Fin.val hi
-      have hr : t₁.1 % 3 = t₂.1 % 3 := congrArg Fin.val hs
-      exact Fin.ext (by have := Nat.div_add_mod t₁.1 3; have := Nat.div_add_mod t₂.1 3; omega)
+      have hq : t₁.val / 3 = t₂.val / 3 := congrArg Fin.val hi
+      have hr : t₁.val % 3 = t₂.val % 3 := congrArg Fin.val hs
+      exact Fin.ext (by have := Nat.div_add_mod t₁.val 3; have := Nat.div_add_mod t₂.val 3; omega)
     let w : List Bool := (List.range (3 * k * n)).map fun idx ↦
-      if h : idx / n < 3 * k then decide (idx % n = (slotVert ⟨idx / n, h⟩).1) else false
+      if h : idx / n < 3 * k then decide (idx % n = (slotVert ⟨idx / n, h⟩).val) else false
     have hw_len : w.length ≤ n * n + k := by
       simp only [w, List.length_map, List.length_range]
       have hsq : 3 * k * n ≤ n * n := Nat.mul_le_mul_right n h3k; omega
     have hw_getD : ∀ (t : ℕ) (ht : t < 3 * k) (v : ℕ) (hv : v < n),
-        w.getD (t * n + v) false = decide (v = (slotVert ⟨t, ht⟩).1) := fun t ht v hv ↦ by
+        w.getD (t * n + v) false = decide (v = (slotVert ⟨t, ht⟩).val) := fun t ht v hv ↦ by
       have hp := div_mod_stride ht hv
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [w, hp.1])]
       simp [w, hp.2.1, hp.2.2, ht]
     refine ⟨w, hw_len, ⟨⟨⟨h3k, fun t ht ↦ ?_⟩, fun v hv ↦ ?_⟩, fun i hi u hu v hv ↦ ?_⟩⟩
     · rw [show (List.range n).filter (fun x ↦ w.getD (t * n + x) false) = (List.range n).filter
-            (fun x ↦ if hx : x < n then decide (x = (slotVert ⟨t, ht⟩).1) else false) from
+            (fun x ↦ if hx : x < n then decide (x = (slotVert ⟨t, ht⟩).val) else false) from
           List.filter_congr fun x hx ↦ by
             have h := List.mem_range.mp hx; rw [hw_getD t ht x h]; simp [h],
-        count_range_finset_filter n (fun x ↦ decide (x.1 = (slotVert ⟨t, ht⟩).1)),
+        count_range_finset_filter n (fun x ↦ decide (x.val = (slotVert ⟨t, ht⟩).val)),
         show ((Finset.univ : Finset (Fin n)).filter
-          (fun x ↦ decide (x.1 = (slotVert ⟨t, ht⟩).1) = true)) = {slotVert ⟨t, ht⟩} by
+          (fun x ↦ decide (x.val = (slotVert ⟨t, ht⟩).val) = true)) = {slotVert ⟨t, ht⟩} by
           ext x; simp [Fin.ext_iff], Finset.card_singleton]
     · rw [show (List.range (3 * k)).filter (fun t ↦ w.getD (t * n + v) false) =
             (List.range (3 * k)).filter
-              (fun t ↦ if ht : t < 3 * k then decide (v = (slotVert ⟨t, ht⟩).1) else false) from
+              (fun t ↦ if ht : t < 3 * k then decide (v = (slotVert ⟨t, ht⟩).val) else false) from
           List.filter_congr fun t ht ↦ by
             have h := List.mem_range.mp ht; rw [hw_getD t h v hv]; simp [h],
-        count_range_finset_filter (3 * k) (fun t ↦ decide (v = (slotVert t).1)),
+        count_range_finset_filter (3 * k) (fun t ↦ decide (v = (slotVert t).val)),
         Finset.card_le_one]
       intro t₁ ht₁ t₂ ht₂
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq] at ht₁ ht₂
       exact hslot_inj (Fin.ext (ht₁.symm.trans ht₂))
     · have hget_slot : ∀ (s : ℕ) (hs : s < 3) (x : ℕ) (hx : x < n),
-          w.getD ((3 * i + s) * n + x) false = decide (x = (vtx ⟨i, hi⟩ ⟨s, hs⟩).1) :=
+          w.getD ((3 * i + s) * n + x) false = decide (x = (vtx ⟨i, hi⟩ ⟨s, hs⟩).val) :=
         fun s hs x hx ↦ by
           rw [hw_getD (3 * i + s) (by omega) x hx]; congr 2; dsimp only [slotVert]
           simp [show (3 * i + s) / 3 = i by omega, show (3 * i + s) % 3 = s by omega]
-      have hpi := ((SimpleGraph.isInducedP3Packing_def G _).mp hℱ).1 _ (e ⟨i, hi⟩).2
-      have hlen2 : (e ⟨i, hi⟩).1.2.2.length = 2 := hpi.2
+      have hpi := ((SimpleGraph.isInducedP3Packing_def G _).mp hℱ).1 _ (e ⟨i, hi⟩).property
+      have hlen2 : (e ⟨i, hi⟩).val.2.2.length = 2 := hpi.2
       have hbit_imp : ∀ (s₁ s₂ : ℕ) (hs₁ : s₁ < 3) (hs₂ : s₂ < 3) (b : Bool),
           (let _ := Classical.decRel G.Adj
            decide (G.Adj (vtx ⟨i, hi⟩ ⟨s₁, hs₁⟩) (vtx ⟨i, hi⟩ ⟨s₂, hs₂⟩))) = b →
@@ -696,8 +701,8 @@ theorem inducedP3PackingLanguage_inNP :
             w.getD ((3 * i + s₂) * n + v) false = false) ∨
             (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD (u * n + v) false = b := by
         intro s₁ s₂ hs₁ hs₂ b hb
-        by_cases hbu : u = (vtx ⟨i, hi⟩ ⟨s₁, hs₁⟩).1
-        · by_cases hbv : v = (vtx ⟨i, hi⟩ ⟨s₂, hs₂⟩).1
+        by_cases hbu : u = (vtx ⟨i, hi⟩ ⟨s₁, hs₁⟩).val
+        · by_cases hbv : v = (vtx ⟨i, hi⟩ ⟨s₂, hs₂⟩).val
           · right
             rwa [encodeFinGraph_getD_entry ⟨n, G⟩ ⟨u, hu⟩ ⟨v, hv⟩,
               show (⟨u, hu⟩ : Fin n) = vtx ⟨i, hi⟩ ⟨s₁, hs₁⟩ from Fin.ext hbu,
@@ -714,35 +719,35 @@ theorem inducedP3PackingLanguage_inNP :
           have hc := (hpi.1.adj_getVert_iff (i := 0) (j := 2) (by omega) (by omega)).mp h
           omega)⟩
   · rintro ⟨w, _, ⟨⟨h3k, huniq⟩, hdisj⟩, hpath⟩
-    have hex_vert : ∀ t : Fin (3 * k), ∃ v : Fin n, w.getD (t.1 * n + v.1) false = true :=
+    have hex_vert : ∀ t : Fin (3 * k), ∃ v : Fin n, w.getD (t.val * n + v.val) false = true :=
       fun t ↦ by
-        have hlen := huniq t.1 t.2
-        have hne : ((List.range n).filter fun v ↦ w.getD (t.1 * n + v) false) ≠ [] :=
+        have hlen := huniq t.val t.isLt
+        have hne : ((List.range n).filter fun v ↦ w.getD (t.val * n + v) false) ≠ [] :=
           fun h ↦ by rw [h] at hlen; cases hlen
         obtain ⟨v, hv⟩ := List.exists_mem_of_ne_nil _ hne
         rw [List.mem_filter, List.mem_range] at hv; exact ⟨⟨v, hv.1⟩, hv.2⟩
     let vert : Fin (3 * k) → Fin n := fun t ↦ Classical.choose (hex_vert t)
-    have hvert : ∀ t : Fin (3 * k), w.getD (t.1 * n + (vert t).1) false = true :=
+    have hvert : ∀ t : Fin (3 * k), w.getD (t.val * n + (vert t).val) false = true :=
       fun t ↦ Classical.choose_spec (hex_vert t)
     have hvert_inj : Function.Injective vert := fun t₁ t₂ heq ↦ by_contra fun hne ↦ by
-      let L := (List.range (3 * k)).filter fun t ↦ w.getD (t * n + (vert t₁).1) false
-      have hsub : ({t₁.1, t₂.1} : Finset ℕ) ⊆ L.toFinset := fun x hx ↦ by
+      let L := (List.range (3 * k)).filter fun t ↦ w.getD (t * n + (vert t₁).val) false
+      have hsub : ({t₁.val, t₂.val} : Finset ℕ) ⊆ L.toFinset := fun x hx ↦ by
         rcases Finset.mem_insert.mp hx with rfl | hx
-        · exact List.mem_toFinset.mpr (List.mem_filter.mpr ⟨List.mem_range.mpr t₁.2, hvert t₁⟩)
+        · exact List.mem_toFinset.mpr (List.mem_filter.mpr ⟨List.mem_range.mpr t₁.isLt, hvert t₁⟩)
         · obtain rfl := Finset.mem_singleton.mp hx
           exact List.mem_toFinset.mpr (List.mem_filter.mpr
-            ⟨List.mem_range.mpr t₂.2, heq ▸ hvert t₂⟩)
+            ⟨List.mem_range.mpr t₂.isLt, heq ▸ hvert t₂⟩)
       have h2 : 2 ≤ L.length := by
         rw [← List.toFinset_card_of_nodup (List.nodup_range.filter _)]
         exact (Finset.card_pair (Fin.val_ne_of_ne hne)) ▸ Finset.card_le_card hsub
-      have h1 : L.length ≤ 1 := hdisj (vert t₁).1 (vert t₁).2; omega
-    let slot (i : Fin k) (s : Fin 3) : Fin (3 * k) := ⟨3 * i.1 + s.1, by omega⟩
+      have h1 : L.length ≤ 1 := hdisj (vert t₁).val (vert t₁).isLt; omega
+    let slot (i : Fin k) (s : Fin 3) : Fin (3 * k) := ⟨3 * i.val + s.val, by omega⟩
     let sv (i : Fin k) (s : Fin 3) : Fin n := vert (slot i s)
     have hadj_of : ∀ (i : Fin k) (s₁ s₂ : Fin 3),
-        ((w.getD ((slot i s₁).1 * n + (sv i s₁).1) false = false ∨
-          w.getD ((slot i s₂).1 * n + (sv i s₂).1) false = false) ∨
+        ((w.getD ((slot i s₁).val * n + (sv i s₁).val) false = false ∨
+          w.getD ((slot i s₂).val * n + (sv i s₂).val) false = false) ∨
           (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD
-            ((sv i s₁).1 * n + (sv i s₂).1) false = true) →
+            ((sv i s₁).val * n + (sv i s₂).val) false = true) →
         G.Adj (sv i s₁) (sv i s₂) := fun i s₁ s₂ hbit ↦ by
       rcases hbit with (h | h) | h
       · exact False.elim (Bool.noConfusion (h.symm.trans (hvert (slot i s₁))))
@@ -750,10 +755,10 @@ theorem inducedP3PackingLanguage_inNP :
       · rwa [encodeFinGraph_getD_entry ⟨n, G⟩, decide_eq_true_eq] at h
     let mkP3 : Fin k → Σ u v : Fin n, G.Walk u v := fun i ↦
       ⟨sv i 0, sv i 2,
-        SimpleGraph.Walk.cons (hadj_of i 0 1 (hpath i.1 i.2
-            (sv i 0).1 (sv i 0).2 (sv i 1).1 (sv i 1).2).1.1)
-          (SimpleGraph.Walk.cons (hadj_of i 1 2 (hpath i.1 i.2
-              (sv i 1).1 (sv i 1).2 (sv i 2).1 (sv i 2).2).1.2) .nil)⟩
+        SimpleGraph.Walk.cons (hadj_of i 0 1 (hpath i.val i.isLt
+            (sv i 0).val (sv i 0).isLt (sv i 1).val (sv i 1).isLt).1.1)
+          (SimpleGraph.Walk.cons (hadj_of i 1 2 (hpath i.val i.isLt
+              (sv i 1).val (sv i 1).isLt (sv i 2).val (sv i 2).isLt).1.2) .nil)⟩
     have hmkP3_inj : Function.Injective mkP3 := fun i₁ i₂ heq ↦ by
       have hv := congrArg Fin.val (hvert_inj (congrArg Sigma.fst heq))
       dsimp [slot] at hv; exact Fin.ext (by omega)
@@ -765,7 +770,8 @@ theorem inducedP3PackingLanguage_inNP :
       refine ⟨?_, rfl⟩; rw [SimpleGraph.Walk.isInducedPath_cons_cons_nil_iff]
       refine ⟨fun h02 ↦ by
           have h := congrArg Fin.val (hvert_inj h02); dsimp [slot] at h; omega, ?_⟩
-      rcases (hpath i.1 i.2 (sv i 0).1 (sv i 0).2 (sv i 2).1 (sv i 2).2).2 with (h | h) | h
+      rcases (hpath i.val i.isLt (sv i 0).val (sv i 0).isLt (sv i 2).val (sv i 2).isLt).2 with
+          (h | h) | h
       · exact False.elim (Bool.noConfusion (h.symm.trans (hvert (slot i 0))))
       · exact False.elim (Bool.noConfusion (h.symm.trans (hvert (slot i 2))))
       · rwa [encodeFinGraph_getD_entry ⟨n, G⟩, decide_eq_false_iff_not] at h
@@ -843,10 +849,10 @@ theorem inP_hasNoAdjacentTrueTwinsFinGraphLanguage :
   simp only [hasNoAdjTrueTwinsBool, List.all_eq_true, List.mem_range, Bool.or_eq_true,
     Bool.not_eq_true', List.any_eq_true, Bool.and_eq_true, decide_eq_false_iff_not]
   have hbitT (a b : Fin I.1) :
-      (SimpleGraph.encodeFinGraph I).getD (a.1 * I.1 + b.1) false = true ↔ I.2.Adj a b := by
+      (SimpleGraph.encodeFinGraph I).getD (a.val * I.1 + b.val) false = true ↔ I.2.Adj a b := by
     rw [encodeFinGraph_getD_entry I a b, decide_eq_true_eq]
   have hbitF (a b : Fin I.1) :
-      (SimpleGraph.encodeFinGraph I).getD (a.1 * I.1 + b.1) false = false ↔ ¬ I.2.Adj a b := by
+      (SimpleGraph.encodeFinGraph I).getD (a.val * I.1 + b.val) false = false ↔ ¬ I.2.Adj a b := by
     rw [encodeFinGraph_getD_entry I a b, decide_eq_false_iff_not]
   constructor
   · intro h u hu v hv

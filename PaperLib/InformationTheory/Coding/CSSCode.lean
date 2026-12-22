@@ -87,6 +87,11 @@ This module develops:
   `InformationTheory.nonCommutingHX`, `InformationTheory.nonCommutingHZ`,
   `InformationTheory.nonCommuting_mul_transpose_ne_zero`,
   `InformationTheory.not_exists_cssCode_nonCommuting`.
+
+## References
+
+* Mohammad Rowshan, *Bias-Aware BP Decoding of Quantum Codes via Directional Degeneracy*,
+  arXiv:2601.07240 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -602,7 +607,7 @@ private lemma finrank_quotient_le_ncard_compl_union
       intro i hiB
       by_cases hiA : i ∈ A
       · have hxi : (x : ι → F) i = 0 :=
-          mem_coordSupportSubmodule.mp x.2.2 i (by simpa using hiA)
+          mem_coordSupportSubmodule.mp x.property.2 i (by simpa using hiA)
         exact hxi
       · have hiE : i ∈ E := by simp [E, hiA, hiB]
         exact congrFun hx ⟨i, hiE⟩
@@ -610,10 +615,10 @@ private lemma finrank_quotient_le_ncard_compl_union
       by_contra hxS
       have hmem : (x : ι → F) ∈ ((C_Z : Set (ι → F)) \ S_X) ∪
           ((S_X.euclideanDual : Set (ι → F)) \ C_Z.euclideanDual) :=
-        Or.inl ⟨x.2.1, hxS⟩
-      have hwt := (hd x.1 hmem).trans (hammingNorm_le_ncard_of_mem_coordSupportSubmodule hxB)
+        Or.inl ⟨x.property.1, hxS⟩
+      have hwt := (hd x.val hmem).trans (hammingNorm_le_ncard_of_mem_coordSupportSubmodule hxB)
       omega
-    change Submodule.Quotient.mk (⟨x.1, x.2.1⟩ : C_Z) = 0
+    change Submodule.Quotient.mk (⟨x.val, x.property.1⟩ : C_Z) = 0
     rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
     exact hxS
   have hφ_rn := φ.finrank_range_add_finrank_ker
@@ -763,13 +768,13 @@ section Witnesses
 /-- The `[7, 4, 3]` binary Hamming parity-check matrix used for both `X` and `Z` checks of the
 Steane `⟦7, 1, 3⟧` CSS code; column `j` encodes `j + 1` in binary. -/
 def steaneParityCheck : Matrix (Fin 3) (Fin 7) (ZMod 2) :=
-  Matrix.of fun i j ↦ if (j.1 + 1).testBit i.1 then 1 else 0
+  Matrix.of fun i j ↦ if (j.val + 1).testBit i.val then 1 else 0
 
 /-- Definitional unfolding of `steaneParityCheck`. -/
 theorem steaneParityCheck_def :
     steaneParityCheck =
       Matrix.of fun (i : Fin 3) (j : Fin 7) ↦
-        if (j.1 + 1).testBit i.1 then (1 : ZMod 2) else 0 := rfl
+        if (j.val + 1).testBit i.val then (1 : ZMod 2) else 0 := rfl
 
 private lemma steaneParityCheck_rank : steaneParityCheck.rank = 3 := by
   have hle : steaneParityCheck.rank ≤ 3 := by
@@ -1021,11 +1026,11 @@ theorem quantumSingleton_eq_fourTwoTwoCSSCode :
 
 /-- First matrix `[1, 1, 0]` of a non-commuting CSS check-matrix pair over any field `F`. -/
 def nonCommutingHX (F : Type*) [Field F] : Matrix (Fin 1) (Fin 3) F :=
-  Matrix.of fun _ j ↦ if j.1 < 2 then 1 else 0
+  Matrix.of fun _ j ↦ if j.val < 2 then 1 else 0
 
 /-- Second matrix `[0, 1, 1]` of a non-commuting CSS check-matrix pair over any field `F`. -/
 def nonCommutingHZ (F : Type*) [Field F] : Matrix (Fin 1) (Fin 3) F :=
-  Matrix.of fun _ j ↦ if 0 < j.1 then 1 else 0
+  Matrix.of fun _ j ↦ if 0 < j.val then 1 else 0
 
 /-- Negative witness: `nonCommutingHX F` and `nonCommutingHZ F` overlap on one coordinate, so
 they fail the CSS orthogonality condition `hX * hZᵀ = 0` over every field `F`. -/

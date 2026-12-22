@@ -16,10 +16,9 @@ axioms.
 
 1. **Column-length characterization of interlacing and size difference**: proves
    `PaperLib.YoungDiagram.interlacedBy_iff_colLen` (`μ.InterlacedBy ν ↔ ∀ k, ν.colLen k ≤
-   μ.colLen k ∧ μ.colLen k ≤ ν.colLen k + 1`), bounds `InterlacedBy.colLen_le`,
-   `InterlacedBy.le_colLen_add_one`, and `InterlacedBy.colLen_sub_le_one`, and establishes the
-   column-difference cardinality identity `InterlacedBy.card_sub_eq_sum_colLen_sub` (and
-   `card_sub_eq_sum_colLen_sub_of_le`).
+   μ.colLen k ∧ μ.colLen k ≤ ν.colLen k + 1`), bounds `InterlacedBy.colLen_le` and
+   `InterlacedBy.colLen_sub_le_one`, and establishes the column-difference cardinality identity
+   `InterlacedBy.card_sub_eq_sum_colLen_sub` (and `card_sub_eq_sum_colLen_sub_of_le`).
 2. **Column-prefix energy (`PaperLib.YoungDiagram.colPrefixSum`)**: defines
    `colPrefixSum μ k = ∑ l ∈ Finset.range k, μ.colLen l`, proves boundary, step, monotonicity,
    stabilization (`colPrefixSum_eq_card_of_rowLen_zero_le`), dual row-truncation identities
@@ -49,7 +48,6 @@ axioms.
 ## Main results
 
 - `PaperLib.YoungDiagram.interlacedBy_iff_colLen`, `PaperLib.YoungDiagram.InterlacedBy.colLen_le`,
-  `PaperLib.YoungDiagram.InterlacedBy.le_colLen_add_one`,
   `PaperLib.YoungDiagram.InterlacedBy.colLen_sub_le_one`,
   `PaperLib.YoungDiagram.InterlacedBy.card_sub_eq_sum_colLen_sub_of_le`,
   `PaperLib.YoungDiagram.InterlacedBy.card_sub_eq_sum_colLen_sub`: column-length characterization
@@ -78,6 +76,9 @@ axioms.
   (1970), no. 3, 709–727, doi:10.2140/pjm.1970.34.709.
 - A. Nakayashiki and Y. Yamada, *Kostka polynomials and energy functions in solvable lattice
   models*, Selecta Math. (N.S.) **3** (1997), no. 4, 547–599, doi:10.1007/s000290050020.
+* Matteo Mucciconi, Makiko Sasada, Tomohiro Sasamoto, Hayate Suda, *Relationships between two
+  linearizations of the box-ball system : Kerov-Kirillov-Reshetikhin bijection and slot
+  configuration*, arXiv:2301.00132 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,7 +95,7 @@ namespace PaperLib.YoungDiagram
 private theorem colLen_eq_zero_of_rowLen_zero_le {μ : YoungDiagram} {k : ℕ}
     (hk : μ.rowLen 0 ≤ k) : μ.colLen k = 0 := by
   rw [← μ.rowLen_transpose]
-  exact YoungDiagram.rowLen_eq_zero_of_colLen_le
+  exact YoungDiagram.rowLen_eq_zero_iff.mpr
     (by simpa only [YoungDiagram.colLen_transpose] using hk)
 
 /-- Two Young diagrams are equal as soon as all their column lengths agree. -/
@@ -126,17 +127,11 @@ theorem InterlacedBy.colLen_le {μ ν : YoungDiagram} (h : μ.InterlacedBy ν) (
     ν.colLen k ≤ μ.colLen k :=
   (interlacedBy_iff_colLen.mp h k).1
 
-/-- If `μ` is interlaced by `ν`, every column of `μ` is at most one cell longer than the
-corresponding column of `ν`. -/
-theorem InterlacedBy.le_colLen_add_one {μ ν : YoungDiagram} (h : μ.InterlacedBy ν) (k : ℕ) :
-    μ.colLen k ≤ ν.colLen k + 1 :=
-  (interlacedBy_iff_colLen.mp h k).2
-
 /-- If `μ` is interlaced by `ν`, every column-length difference `μ.colLen k - ν.colLen k` is at
 most `1`. -/
 theorem InterlacedBy.colLen_sub_le_one {μ ν : YoungDiagram} (h : μ.InterlacedBy ν) (k : ℕ) :
     μ.colLen k - ν.colLen k ≤ 1 := by
-  have hhi := InterlacedBy.le_colLen_add_one h k
+  have hhi := h.colLen_le_colLen_add_one k
   omega
 
 /-- If `μ` is interlaced by `ν`, then `μ.card - ν.card` equals the sum of column-length differences
@@ -314,7 +309,7 @@ theorem InterlacedBy.colLen_eq_add_one_of_lt_interlacedUpIndex {μ ν : YoungDia
     μ.colLen l = ν.colLen l + 1 := by
   have hne : μ.colLen l ≠ ν.colLen l := (lt_interlacedUpIndex_iff.mp hl) l le_rfl
   have hlo := InterlacedBy.colLen_le h l
-  have hhi := InterlacedBy.le_colLen_add_one h l
+  have hhi := h.colLen_le_colLen_add_one l
   omega
 
 /-- If `μ` is interlaced by `ν`, then `k = interlacedUpIndex μ ν` satisfies the column-addability
@@ -376,7 +371,7 @@ theorem InterlacedBy.colLen_eq_add_one_of_interlacedDownIndex_eq_coe {μ ν : Yo
   rw [interlacedDownIndex_def] at hk₀
   have hmem := (mem_of_sInf_image_natCast_eq_coe hk₀).1
   simp only [Set.mem_ofPred_eq] at hmem
-  have hhi := InterlacedBy.le_colLen_add_one h k₀
+  have hhi := h.colLen_le_colLen_add_one k₀
   omega
 
 /-- If `μ` is interlaced by `ν` and `interlacedDownIndex μ ν = (k₀ : ℕ∞)`, then
@@ -554,7 +549,7 @@ theorem InterlacedBy.incrementCol_interlacedBy {μ ν : YoungDiagram} (h : μ.In
   · subst hl
     rw [colLen_interlacedUpIndex]
     omega
-  · exact ⟨InterlacedBy.colLen_le h l, InterlacedBy.le_colLen_add_one h l⟩
+  · exact ⟨InterlacedBy.colLen_le h l, h.colLen_le_colLen_add_one l⟩
 
 /-- **Downward preservation of interlacing.** If `μ` is interlaced by `ν` and
 `interlacedDownIndex μ ν = (k₀ : ℕ∞)`, then `μ` is interlaced by `incrementCol ν k₀`. -/
@@ -569,7 +564,7 @@ theorem InterlacedBy.interlacedBy_incrementCol {μ ν : YoungDiagram} {k₀ : �
     have heq := InterlacedBy.colLen_eq_add_one_of_interlacedDownIndex_eq_coe h hk₀
     omega
   · exact ⟨by simpa using InterlacedBy.colLen_le h l,
-      by simpa using InterlacedBy.le_colLen_add_one h l⟩
+      by simpa using h.colLen_le_colLen_add_one l⟩
 
 /-! ### Non-vacuity and sharpness witnesses -/
 

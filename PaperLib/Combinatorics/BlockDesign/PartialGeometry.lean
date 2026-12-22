@@ -64,6 +64,11 @@ $\mathrm{SRG}(15, 8, 4, 4)$.
   `BlockIncidence.not_exists_isPartialGeometry_one_one_three`: concrete $\alpha = 2$ partial
   geometry $\mathrm{pg}(4, 1, 2)$ realizing $\mathrm{SRG}(15, 8, 4, 4)$, separation from
   generalized quadrangles, and parameter-divisibility nonexistence witness.
+
+## References
+
+* Ferdinand Ihringer, *Switching for Small Strongly Regular Graphs*, arXiv:2012.08390 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,7 +151,8 @@ lemma isPartialGeometry_iff {P L : Type*} [Fintype L]
       (∀ ⦃l₁ l₂ : L⦄, l₁ ≠ l₂ → ((blocks l₁ : Set P) ∩ (blocks l₂ : Set P)).Subsingleton) ∧
       ∀ (x : P) (l : L), x ∉ blocks l →
         (collinearOnLine blocks x l).card = α :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.lines_nonempty, h.α_pos, h.card_lines, h.card_pointPencil,
+      h.inter_lines_subsingleton, h.card_collinearOnLine⟩,
     fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 end BlockIncidence
@@ -661,16 +667,16 @@ namespace BlockIncidence
 /-- Line family of the classical partial geometry `pg(4, 1, 2)` on the `15` `2`-element subsets of
 `Fin 6`, indexed by `Fin 6`: line `i` consists of all `2`-subsets containing `i`. -/
 def triangularSixPGLines (i : Fin 6) : Finset {e : Finset (Fin 6) // e.card = 2} :=
-  Finset.univ.filter (fun e ↦ i ∈ e.1)
+  Finset.univ.filter (fun e ↦ i ∈ e.val)
 
 /-- Definitional unfolding of `BlockIncidence.triangularSixPGLines`. -/
 lemma triangularSixPGLines_def (i : Fin 6) :
-    triangularSixPGLines i = Finset.univ.filter (fun e ↦ i ∈ e.1) := rfl
+    triangularSixPGLines i = Finset.univ.filter (fun e ↦ i ∈ e.val) := rfl
 
 /-- Membership characterization for `BlockIncidence.triangularSixPGLines`. -/
 @[simp, grind =]
 lemma mem_triangularSixPGLines {i : Fin 6} {e : {e : Finset (Fin 6) // e.card = 2}} :
-    e ∈ triangularSixPGLines i ↔ i ∈ e.1 := by
+    e ∈ triangularSixPGLines i ↔ i ∈ e.val := by
   simp [triangularSixPGLines_def]
 
 /-- The `2`-subset incidence structure on `Fin 6` realizes Bose's partial geometry `pg(4, 1, 2)`
@@ -695,39 +701,39 @@ instance instIsPartialGeometryTriangularSix :
       rcases Finset.mem_insert.mp hmem with rfl | hj₁₂
       · exact False.elim ((Finset.mem_erase.mp hj₁).1 rfl)
       · exact Finset.mem_singleton.mp hj₁₂
-    · have hi : i ∈ e.1 := mem_triangularSixPGLines.mp he
-      have hcard1 : (e.1.erase i).card = 1 := by
-        rw [Finset.card_erase_of_mem hi, e.2]
+    · have hi : i ∈ e.val := mem_triangularSixPGLines.mp he
+      have hcard1 : (e.val.erase i).card = 1 := by
+        rw [Finset.card_erase_of_mem hi, e.property]
       obtain ⟨j, hj⟩ := Finset.card_eq_one.mp hcard1
-      have hj_mem : j ∈ e.1.erase i := hj ▸ Finset.mem_singleton_self j
+      have hj_mem : j ∈ e.val.erase i := hj ▸ Finset.mem_singleton_self j
       refine ⟨j, Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hj_mem).1, Finset.mem_univ j⟩, ?_⟩
       ext k
-      change k ∈ ({i, j} : Finset (Fin 6)) ↔ k ∈ e.1
+      change k ∈ ({i, j} : Finset (Fin 6)) ↔ k ∈ e.val
       rw [← hj, Finset.insert_erase hi]
   card_pointPencil e := by
-    have hp : pointPencil triangularSixPGLines e = e.1 := by
+    have hp : pointPencil triangularSixPGLines e = e.val := by
       ext i
       simp
-    rw [hp, e.2]
+    rw [hp, e.property]
   inter_lines_subsingleton i₁ i₂ hne e₁ he₁ e₂ he₂ := by
     simp only [Set.mem_inter_iff, Finset.mem_coe, mem_triangularSixPGLines] at he₁ he₂
-    have hsub₁ : ({i₁, i₂} : Finset (Fin 6)) ⊆ e₁.1 := by
+    have hsub₁ : ({i₁, i₂} : Finset (Fin 6)) ⊆ e₁.val := by
       intro k hk
       rcases Finset.mem_insert.mp hk with rfl | hk'
       · exact he₁.1
       · exact (Finset.mem_singleton.mp hk') ▸ he₁.2
-    have hsub₂ : ({i₁, i₂} : Finset (Fin 6)) ⊆ e₂.1 := by
+    have hsub₂ : ({i₁, i₂} : Finset (Fin 6)) ⊆ e₂.val := by
       intro k hk
       rcases Finset.mem_insert.mp hk with rfl | hk'
       · exact he₂.1
       · exact (Finset.mem_singleton.mp hk') ▸ he₂.2
     have hpair : ({i₁, i₂} : Finset (Fin 6)).card = 2 := Finset.card_pair hne
-    have heq₁ := Finset.eq_of_subset_of_card_le hsub₁ (by rw [e₁.2, hpair])
-    have heq₂ := Finset.eq_of_subset_of_card_le hsub₂ (by rw [e₂.2, hpair])
+    have heq₁ := Finset.eq_of_subset_of_card_le hsub₁ (by rw [e₁.property, hpair])
+    have heq₂ := Finset.eq_of_subset_of_card_le hsub₂ (by rw [e₂.property, hpair])
     exact Subtype.ext (heq₁.symm.trans heq₂)
   card_collinearOnLine e i hei := by
-    have hi_not : i ∉ e.1 := by simpa [mem_triangularSixPGLines] using hei
-    refine Eq.trans ?_ e.2
+    have hi_not : i ∉ e.val := by simpa [mem_triangularSixPGLines] using hei
+    refine Eq.trans ?_ e.property
     symm
     refine Finset.card_bij
       (fun j hj ↦ ⟨{i, j}, Finset.card_pair (fun h ↦ hi_not (h ▸ hj))⟩)
@@ -746,20 +752,21 @@ instance instIsPartialGeometryTriangularSix :
     · obtain ⟨hfi, j, hje, hjf⟩ := mem_collinearOnLine.mp hf
       rw [mem_triangularSixPGLines] at hfi hje hjf
       have hij : i ≠ j := fun h ↦ hi_not (h ▸ hje)
-      have hsub : ({i, j} : Finset (Fin 6)) ⊆ f.1 := by
+      have hsub : ({i, j} : Finset (Fin 6)) ⊆ f.val := by
         intro k hk
         rcases Finset.mem_insert.mp hk with rfl | hk'
         · exact hfi
         · exact (Finset.mem_singleton.mp hk') ▸ hjf
       refine ⟨j, hje, Subtype.ext ?_⟩
-      exact Finset.eq_of_subset_of_card_le hsub (by rw [f.2, Finset.card_pair hij])
+      exact Finset.eq_of_subset_of_card_le hsub (by rw [f.property, Finset.card_pair hij])
 
 /-- Two `2`-subsets of `Fin 6` are adjacent in `collinearityGraph triangularSixPGLines` (the
 triangular graph `T(6)`) iff they are distinct and share an element. -/
 @[grind =]
 theorem collinearityGraph_triangularSixPGLines_adj
     (e₁ e₂ : {e : Finset (Fin 6) // e.card = 2}) :
-    (collinearityGraph triangularSixPGLines).Adj e₁ e₂ ↔ e₁ ≠ e₂ ∧ (e₁.1 ∩ e₂.1).Nonempty := by
+    (collinearityGraph triangularSixPGLines).Adj e₁ e₂ ↔
+      e₁ ≠ e₂ ∧ (e₁.val ∩ e₂.val).Nonempty := by
   simp [collinearityGraph_adj, collinear_iff, Finset.Nonempty]
 
 /-- The collinearity graph of `BlockIncidence.triangularSixPGLines` (the triangular graph `T(6)`)

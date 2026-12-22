@@ -78,6 +78,8 @@ Topological and algebraic foundations of `Ultrafilter S` (`βS`) and filter clos
 - N. Hindman and D. Strauss, *Algebra in the Stone–Čech Compactification*, 2nd ed., De Gruyter,
   Berlin, 2011. DOI: `10.1515/9783110258356`.
 - N. Bourbaki, *Elements of Mathematics: General Topology, Part 1*, Hermann / Addison-Wesley, 1966.
+* Conner Griffin, *A characterization of piecewise $\mathcal{F}$-syndetic sets*,
+  arXiv:2311.09436 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,6 +43,12 @@ mutual-information API (`PaperLib.InformationTheory.KullbackLeibler.MutualInform
 * `InformationTheory.condMutualInfoRV_eq_ofReal_condMutualInfoRVReal`,
   `InformationTheory.toReal_condMutualInfoRV_eq_condMutualInfoRVReal`
 * `InformationTheory.exists_real_mutualInfoRV_self_zero_and_top`
+
+## References
+
+* Jan Østergaard, Sangeeth Geetha Jayaprakash, Rodrigo Ordoñez, *Rate-Distortion under Neural
+  Tracking of Speech: A Directed Redundancy Approach*, arXiv:2501.16762 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -75,6 +75,8 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
 * H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I*, Cambridge University
   Press, 2006, `doi:10.1017/cbo9780511618314`.
 * R. K. Guy, *Unsolved Problems in Number Theory*, 3rd ed., Section A1, Springer, 2004.
+* Shohei Satake, *On cyclotomic nearly-doubly-regular tournaments*, arXiv:2502.12090 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

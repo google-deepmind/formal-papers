@@ -29,6 +29,12 @@ weights, and concrete `Fin 2` witnesses.
   low-rank truncation.
 - `Matrix.weightedLowRank_witness_fin_two`,
   `Matrix.not_mem_weightedLowRankTangent_witness_fin_two`: concrete `Fin 2` witnesses.
+
+## References
+
+* Joy Saha, Jun Yang, Peimeng Yin, *Low-cost non-iterative Sylvester solvers for dynamical
+  low-rank approximation of reaction-diffusion equations*, arXiv:2610.18419 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

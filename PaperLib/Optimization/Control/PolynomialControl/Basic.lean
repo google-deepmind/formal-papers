@@ -84,6 +84,9 @@ order-$(d + 1)$ cubical tensor $\mathcal{A}$, proved under standard Lean axioms:
   and Sub-Riemannian Geometry*, Springer, 2014, `doi:10.1007/978-3-319-02132-4`.
 - R. W. Brockett, *Finite Dimensional Linear Systems*, SIAM, 2015,
   `doi:10.1137/1.9781611973884`.
+* Xin Mao, Anqi Dong, Ziqin He, Yidan Mei, Shenghan Mei, et al., *Tensor-based homogeneous
+  polynomial dynamical system analysis from data*, arXiv:2503.17774 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -754,23 +757,23 @@ theorem iterConstLieBracket_succ_apply {n k : ℕ} (v : Fin (k + 1) → Fin n �
 and `x` in the remaining slots of `Fin d`. -/
 private def mixedSlotTuple {d k n : ℕ} (v : Fin k → Fin n → ℝ) (x : Fin n → ℝ) (p : Fin d) :
     Fin n → ℝ :=
-  if hp : p.1 < k then v ⟨p.1, hp⟩ else x
+  if hp : p.val < k then v ⟨p.val, hp⟩ else x
 
 private lemma hasFDerivAt_mixedSlotTerm {d k n : ℕ} (𝒜 : (Fin (d + 1) → Fin n) → ℝ)
     (v : Fin k → Fin n → ℝ) (x : Fin n → ℝ) (i : Fin n) (idx : Fin d → Fin n) :
     HasFDerivAt
       (fun y : Fin n → ℝ ↦ 𝒜 (Fin.snoc idx i) * ∏ p : Fin d, mixedSlotTuple (d := d) v y p (idx p))
       (𝒜 (Fin.snoc idx i) •
-        ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k),
+        ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k),
           (∏ q ∈ Finset.univ.erase p, mixedSlotTuple (d := d) v x q (idx q)) •
             ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) (idx p)) x := by
   have hprod := HasFDerivAt.finsetProd (𝕜 := ℝ) (E := Fin n → ℝ) (u := Finset.univ)
     (g := fun (p : Fin d) (y : Fin n → ℝ) ↦ mixedSlotTuple (d := d) v y p (idx p))
     (g' := fun p : Fin d ↦
-      if p.1 < k then (0 : (Fin n → ℝ) →L[ℝ] ℝ)
+      if p.val < k then (0 : (Fin n → ℝ) →L[ℝ] ℝ)
       else ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) (idx p))
     (x := x) fun p _ ↦ by
-      by_cases hp : p.1 < k
+      by_cases hp : p.val < k
       · simp only [mixedSlotTuple, hp, ↓reduceDIte, ite_true]
         exact hasFDerivAt_const _ _
       · simp only [mixedSlotTuple, hp, ↓reduceDIte, ite_false]
@@ -781,14 +784,14 @@ private lemma hasFDerivAt_mixedSlotTerm {d k n : ℕ} (𝒜 : (Fin (d + 1) → F
   congr 1
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  by_cases hp : p.1 < k <;> simp [hp]
+  by_cases hp : p.val < k <;> simp [hp]
 
 private lemma hasFDerivAt_mixedSlotEval {d k n : ℕ} (𝒜 : (Fin (d + 1) → Fin n) → ℝ)
     (v : Fin k → Fin n → ℝ) (x : Fin n → ℝ) :
     HasFDerivAt (fun y ↦ polyMultilinearEval 𝒜 (mixedSlotTuple (d := d) v y))
       (ContinuousLinearMap.pi fun i ↦
         ∑ idx : Fin d → Fin n, 𝒜 (Fin.snoc idx i) •
-          ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k),
+          ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k),
             (∏ q ∈ Finset.univ.erase p, mixedSlotTuple (d := d) v x q (idx q)) •
               ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) (idx p)) x := by
   rw [hasFDerivAt_pi]
@@ -798,7 +801,7 @@ private lemma hasFDerivAt_mixedSlotEval {d k n : ℕ} (𝒜 : (Fin (d + 1) → F
       𝒜 (Fin.snoc idx i) * ∏ p : Fin d, mixedSlotTuple (d := d) v y p (idx p))
     (A' := fun idx : Fin d → Fin n ↦
       𝒜 (Fin.snoc idx i) •
-        ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k),
+        ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k),
           (∏ q ∈ Finset.univ.erase p, mixedSlotTuple (d := d) v x q (idx q)) •
             ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) (idx p))
     (x := x) fun idx _ ↦ hasFDerivAt_mixedSlotTerm 𝒜 v x i idx
@@ -814,10 +817,10 @@ private lemma fderiv_mixedSlotEval_apply_of_symm {d k n : ℕ} (hk : k < d)
   have hsum :
       (ContinuousLinearMap.pi fun i ↦
         ∑ idx : Fin d → Fin n, 𝒜 (Fin.snoc idx i) •
-          ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k),
+          ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k),
             (∏ q ∈ Finset.univ.erase p, mixedSlotTuple (d := d) (Fin.tail v) x q (idx q)) •
               ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) (idx p)) (v 0) =
-      ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k),
+      ∑ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k),
         polyMultilinearEval 𝒜
           (Function.update (mixedSlotTuple (d := d) (Fin.tail v) x) p (v 0)) := by
     ext i
@@ -838,12 +841,12 @@ private lemma fderiv_mixedSlotEval_apply_of_symm {d k n : ℕ} (hk : k < d)
     rw [hrest]
     ring
   rw [hsum]
-  have hterm : ∀ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k),
+  have hterm : ∀ p ∈ Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k),
       polyMultilinearEval 𝒜
           (Function.update (mixedSlotTuple (d := d) (Fin.tail v) x) p (v 0)) =
         polyMultilinearEval 𝒜 (mixedSlotTuple (d := d) v x) := by
     intro p hp
-    have hpk : k ≤ p.1 := not_lt.mp (Finset.mem_filter.mp hp).2
+    have hpk : k ≤ p.val := not_lt.mp (Finset.mem_filter.mp hp).2
     let pk : Fin d := ⟨k, hk⟩
     have hstep1 :
         polyMultilinearEval 𝒜
@@ -859,8 +862,8 @@ private lemma fderiv_mixedSlotEval_apply_of_symm {d k n : ℕ} (hk : k < d)
         simp [Equiv.swap_apply_left]
       · by_cases hqp2 : q = p
         · subst hqp2
-          have hnotlt1 : ¬ pk.1 < k := lt_irrefl k
-          have hnotlt2 : ¬ q.1 < k := not_lt.mpr hpk
+          have hnotlt1 : ¬ pk.val < k := lt_irrefl k
+          have hnotlt2 : ¬ q.val < k := not_lt.mpr hpk
           rw [Equiv.swap_apply_right, Function.update_of_ne hqp,
             Function.update_of_ne (Ne.symm hqp)]
           simp [mixedSlotTuple, hnotlt1, hnotlt2]
@@ -868,66 +871,66 @@ private lemma fderiv_mixedSlotEval_apply_of_symm {d k n : ℕ} (hk : k < d)
             Function.update_of_ne hqp]
     rw [hstep1]
     let σfun : Fin d → Fin d := fun q ↦
-      if q.1 = 0 then pk
-      else if hle : q.1 ≤ k then
-        ⟨q.1 - 1, lt_of_le_of_lt (Nat.sub_le q.1 1) (lt_of_le_of_lt hle hk)⟩
+      if q.val = 0 then pk
+      else if hle : q.val ≤ k then
+        ⟨q.val - 1, lt_of_le_of_lt (Nat.sub_le q.val 1) (lt_of_le_of_lt hle hk)⟩
       else q
     let σinv : Fin d → Fin d := fun q ↦
-      if hlt : q.1 < k then ⟨q.1 + 1, lt_of_le_of_lt (Nat.succ_le_of_lt hlt) hk⟩
-      else if q.1 = k then ⟨0, Nat.zero_lt_of_lt hk⟩
+      if hlt : q.val < k then ⟨q.val + 1, lt_of_le_of_lt (Nat.succ_le_of_lt hlt) hk⟩
+      else if q.val = k then ⟨0, Nat.zero_lt_of_lt hk⟩
       else q
     let σ : Equiv.Perm (Fin d) :=
       { toFun := σfun
         invFun := σinv
         left_inv := fun q ↦ by
           apply Fin.ext
-          by_cases h0 : q.1 = 0
+          by_cases h0 : q.val = 0
           · simp [σfun, σinv, h0, pk]
-          · by_cases hle : q.1 ≤ k
-            · have hlt : q.1 - 1 < k := by omega
+          · by_cases hle : q.val ≤ k
+            · have hlt : q.val - 1 < k := by omega
               simp only [σfun, h0, ite_false, hle, ↓reduceDIte, σinv, hlt]
               omega
-            · have hnotlt : ¬ q.1 < k := by omega
-              have hnek : q.1 ≠ k := by omega
+            · have hnotlt : ¬ q.val < k := by omega
+              have hnek : q.val ≠ k := by omega
               simp [σfun, σinv, h0, hle, hnotlt, hnek]
         right_inv := fun q ↦ by
           apply Fin.ext
-          by_cases hlt : q.1 < k
-          · have hne0 : q.1 + 1 ≠ 0 := by omega
-            have hle : q.1 + 1 ≤ k := by omega
+          by_cases hlt : q.val < k
+          · have hne0 : q.val + 1 ≠ 0 := by omega
+            have hle : q.val + 1 ≤ k := by omega
             simp only [σinv, hlt, ↓reduceDIte, σfun, hne0, ite_false, hle]
             omega
-          · by_cases heq : q.1 = k
+          · by_cases heq : q.val = k
             · simp [σinv, σfun, heq, pk]
-            · have hne0 : q.1 ≠ 0 := by omega
-              have hnotle : ¬ q.1 ≤ k := by omega
+            · have hne0 : q.val ≠ 0 := by omega
+              have hnotle : ¬ q.val ≤ k := by omega
               simp [σinv, σfun, hlt, heq, hne0, hnotle] }
     rw [← polyMultilinearEval_comp_perm h𝒜 _ σ]
     congr 1
     ext q j
     change Function.update (mixedSlotTuple (d := d) (Fin.tail v) x) pk (v 0) (σfun q) j =
       mixedSlotTuple (d := d) v x q j
-    by_cases h0 : q.1 = 0
+    by_cases h0 : q.val = 0
     · have hσq : σfun q = pk := by simp [σfun, h0]
-      have hqlt : q.1 < k + 1 := by omega
-      have hq_zero : (⟨q.1, hqlt⟩ : Fin (k + 1)) = 0 := Fin.ext h0
+      have hqlt : q.val < k + 1 := by omega
+      have hq_zero : (⟨q.val, hqlt⟩ : Fin (k + 1)) = 0 := Fin.ext h0
       rw [hσq, Function.update_self]
       simp [mixedSlotTuple, hqlt, hq_zero]
-    · by_cases hle : q.1 ≤ k
-      · have hσq : σfun q = ⟨q.1 - 1,
-            lt_of_le_of_lt (Nat.sub_le q.1 1) (lt_of_le_of_lt hle hk)⟩ := by
+    · by_cases hle : q.val ≤ k
+      · have hσq : σfun q = ⟨q.val - 1,
+            lt_of_le_of_lt (Nat.sub_le q.val 1) (lt_of_le_of_lt hle hk)⟩ := by
           simp [σfun, h0, hle]
-        have hne : (⟨q.1 - 1,
-            lt_of_le_of_lt (Nat.sub_le q.1 1) (lt_of_le_of_lt hle hk)⟩ : Fin d) ≠ pk := by
+        have hne : (⟨q.val - 1,
+            lt_of_le_of_lt (Nat.sub_le q.val 1) (lt_of_le_of_lt hle hk)⟩ : Fin d) ≠ pk := by
           intro hc
           have hv1 := congrArg Fin.val hc
           dsimp [pk] at hv1
           omega
-        have hlt1 : q.1 - 1 < k := by omega
-        have hlt2 : q.1 < k + 1 := by omega
+        have hlt1 : q.val - 1 < k := by omega
+        have hlt2 : q.val < k + 1 := by omega
         rw [hσq, Function.update_of_ne hne]
         simp only [mixedSlotTuple, hlt1, hlt2, ↓reduceDIte, Fin.tail]
-        have hidx : (⟨q.1 - 1, hlt1⟩ : Fin k).succ = ⟨q.1, hlt2⟩ := by
+        have hidx : (⟨q.val - 1, hlt1⟩ : Fin k).succ = ⟨q.val, hlt2⟩ := by
           apply Fin.ext
           simp
           omega
@@ -938,25 +941,25 @@ private lemma fderiv_mixedSlotEval_apply_of_symm {d k n : ℕ} (hk : k < d)
           have hv1 := congrArg Fin.val hc
           dsimp [pk] at hv1
           omega
-        have hnotlt1 : ¬ q.1 < k := by omega
-        have hnotlt2 : ¬ q.1 < k + 1 := by omega
+        have hnotlt1 : ¬ q.val < k := by omega
+        have hnotlt2 : ¬ q.val < k + 1 := by omega
         rw [hσq, Function.update_of_ne hne]
         simp [mixedSlotTuple, hnotlt1, hnotlt2]
-  have hcard : (Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k)).card = d - k := by
+  have hcard : (Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k)).card = d - k := by
     let emb : Fin (d - k) ↪ Fin d :=
-      ⟨fun r ↦ ⟨k + r.1, by omega⟩, fun a b hab ↦ by
+      ⟨fun r ↦ ⟨k + r.val, by omega⟩, fun a b hab ↦ by
         apply Fin.ext
-        have hval : k + a.1 = k + b.1 := congrArg Fin.val hab
+        have hval : k + a.val = k + b.val := congrArg Fin.val hab
         omega⟩
-    have hbij : Finset.univ.filter (fun p : Fin d ↦ ¬ p.1 < k) = Finset.map emb Finset.univ := by
+    have hbij : Finset.univ.filter (fun p : Fin d ↦ ¬ p.val < k) = Finset.map emb Finset.univ := by
       ext p
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Finset.mem_map]
-      refine ⟨fun hkp ↦ ⟨⟨p.1 - k, by omega⟩, ?_⟩, ?_⟩
+      refine ⟨fun hkp ↦ ⟨⟨p.val - k, by omega⟩, ?_⟩, ?_⟩
       · apply Fin.ext
-        change k + (p.1 - k) = p.1
+        change k + (p.val - k) = p.val
         omega
       · rintro ⟨r, rfl⟩
-        change k ≤ k + r.1
+        change k ≤ k + r.val
         omega
     rw [hbij, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, hcard]

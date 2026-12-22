@@ -60,8 +60,8 @@ section Basic
 variable {R A α : Type*} [CommRing R] [Monoid A] [LinearOrder α] {s : Finset α}
 
 private lemma card_lt_of_mem_parts_of_ne_top {π : NoncrossingPartition s} (hπ : π ≠ ⊤)
-    {B : Finset α} (hB : B ∈ π.1.parts) : #B < #s := by
-  refine card_lt_card (ssubset_of_subset_of_ne (π.1.le hB) fun hBs ↦ hπ ?_)
+    {B : Finset α} (hB : B ∈ π.val.parts) : #B < #s := by
+  refine card_lt_card (ssubset_of_subset_of_ne (π.val.le hB) fun hBs ↦ hπ ?_)
   exact Subtype.ext ((Finpartition.eq_top_of_mem_parts (hBs ▸ hB)).trans
     NoncrossingPartition.coe_top.symm)
 
@@ -71,12 +71,13 @@ def cFreeCumulant (φ ψ : A → R) (a : α → A) (s : Finset α) : R :=
   if s.Nonempty then
     φ (s.sort.map a).prod -
       ∑ π ∈ ((univ : Finset (NoncrossingPartition s)).erase ⊤).attach,
-        (∏ B ∈ π.1.1.outerBlocks.attach, cFreeCumulant φ ψ a B.1) *
-          (∏ B ∈ π.1.1.innerBlocks, freeCumulant ψ a B)
+        (∏ B ∈ π.val.val.outerBlocks.attach, cFreeCumulant φ ψ a B.val) *
+          (∏ B ∈ π.val.val.innerBlocks, freeCumulant ψ a B)
   else 1
 termination_by #s
 decreasing_by
-  exact card_lt_of_mem_parts_of_ne_top (mem_erase.1 π.2).1 (π.1.1.outerBlocks_subset_parts B.2)
+  exact card_lt_of_mem_parts_of_ne_top (mem_erase.1 π.property).1
+      (π.val.val.outerBlocks_subset_parts B.property)
 
 /-- The *inner–outer partition cumulant* $K_{\varphi, \psi, \pi}(a)$ of `π : Finpartition s`,
 multiplying `cFreeCumulant φ ψ` over outer blocks and `freeCumulant ψ` over inner blocks. -/
@@ -105,14 +106,14 @@ theorem cFreeCumulant_def (φ ψ : A → R) (a : α → A) (s : Finset α) :
     cFreeCumulant φ ψ a s =
       if s.Nonempty then
         φ (s.sort.map a).prod -
-          ∑ π ∈ (univ : Finset (NoncrossingPartition s)).erase ⊤, partitionCFreeCumulant φ ψ a π.1
+          ∑ π ∈ (univ : Finset (NoncrossingPartition s)).erase ⊤, partitionCFreeCumulant φ ψ a π.val
       else 1 := by
   conv_lhs => rw [cFreeCumulant]
   split_ifs
   · refine congrArg (φ (s.sort.map a).prod - ·) ?_
     rw [← sum_attach ((univ : Finset (NoncrossingPartition s)).erase ⊤)]
     exact sum_congr rfl fun π _ ↦ by
-      rw [partitionCFreeCumulant_def, prod_attach π.1.1.outerBlocks (cFreeCumulant φ ψ a)]
+      rw [partitionCFreeCumulant_def, prod_attach π.val.val.outerBlocks (cFreeCumulant φ ψ a)]
   · rfl
 
 /-- The conditionally free cumulant of the empty set is `1`. -/
@@ -161,10 +162,10 @@ theorem cFreeCumulant_congr (φ ψ : A → R) {a b : α → A} (h : Set.EqOn a b
     rw [partitionCFreeCumulant_def, partitionCFreeCumulant_def]
     exact congrArg₂ (· * ·)
       (prod_congr rfl fun B hB ↦ ih #B
-        (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 (π.1.outerBlocks_subset_parts hB))
-        (h.mono (π.1.le (π.1.outerBlocks_subset_parts hB))) rfl)
+        (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 (π.val.outerBlocks_subset_parts hB))
+        (h.mono (π.val.le (π.val.outerBlocks_subset_parts hB))) rfl)
       (prod_congr rfl fun B hB ↦
-        freeCumulant_congr ψ (h.mono (π.1.le (π.1.innerBlocks_subset_parts hB))))
+        freeCumulant_congr ψ (h.mono (π.val.le (π.val.innerBlocks_subset_parts hB))))
   · rfl
 
 /-- `partitionCFreeCumulant φ ψ a π` depends only on the values of `a` on `s`. -/
@@ -179,7 +180,7 @@ theorem partitionCFreeCumulant_congr (φ ψ : A → R) {a b : α → A} (h : Set
 
 /-- The *conditionally free moment–cumulant formula* on a nonempty finite set `s`. -/
 theorem apply_prod_eq_sum_partitionCFreeCumulant (φ ψ : A → R) (a : α → A) (hs : s.Nonempty) :
-    φ (s.sort.map a).prod = ∑ π : NoncrossingPartition s, partitionCFreeCumulant φ ψ a π.1 := by
+    φ (s.sort.map a).prod = ∑ π : NoncrossingPartition s, partitionCFreeCumulant φ ψ a π.val := by
   rw [← sum_erase_add _ _ (mem_univ (⊤ : NoncrossingPartition s)),
     NoncrossingPartition.coe_top, partitionCFreeCumulant_top, cFreeCumulant_def, ite_eq_left hs,
     add_sub_cancel]
@@ -188,14 +189,14 @@ theorem apply_prod_eq_sum_partitionCFreeCumulant (φ ψ : A → R) (a : α → A
 theorem apply_prod_ofFn_eq_sum_partitionCFreeCumulant (φ ψ : A → R) {n : ℕ} (hn : n ≠ 0)
     (a : Fin n → A) :
     φ (List.ofFn a).prod =
-      ∑ π : NoncrossingPartition (univ : Finset (Fin n)), partitionCFreeCumulant φ ψ a π.1 := by
+      ∑ π : NoncrossingPartition (univ : Finset (Fin n)), partitionCFreeCumulant φ ψ a π.val := by
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
   rw [← apply_prod_eq_sum_partitionCFreeCumulant φ ψ a univ_nonempty, Fin.sort_univ,
     List.ofFn_eq_map]
 
 /-- The conditionally free moment–cumulant formula for powers of `x : A`. -/
 theorem apply_pow_card_eq_sum_partitionCFreeCumulant (φ ψ : A → R) (x : A) (hs : s.Nonempty) :
-    φ (x ^ #s) = ∑ π : NoncrossingPartition s, partitionCFreeCumulant φ ψ (fun _ ↦ x) π.1 := by
+    φ (x ^ #s) = ∑ π : NoncrossingPartition s, partitionCFreeCumulant φ ψ (fun _ ↦ x) π.val := by
   simpa [List.map_const', List.prod_replicate] using
     apply_prod_eq_sum_partitionCFreeCumulant φ ψ (fun _ ↦ x) hs
 
@@ -205,7 +206,7 @@ theorem cFreeCumulant_eq_of_forall_apply_prod_eq_sum (φ ψ : A → R) (a : α �
     (hf : ∀ X ⊆ s, X.Nonempty →
       φ (X.sort.map a).prod =
         ∑ π : NoncrossingPartition X,
-          (∏ B ∈ π.1.outerBlocks, f B) * (∏ B ∈ π.1.innerBlocks, freeCumulant ψ a B))
+          (∏ B ∈ π.val.outerBlocks, f B) * (∏ B ∈ π.val.innerBlocks, freeCumulant ψ a B))
     (hs : s.Nonempty) :
     cFreeCumulant φ ψ a s = f s := by
   induction hn : #s using Nat.strong_induction_on generalizing s with | _ n ih =>
@@ -213,13 +214,13 @@ theorem cFreeCumulant_eq_of_forall_apply_prod_eq_sum (φ ψ : A → R) (a : α �
   have h2 := hf s Subset.rfl hs
   rw [← sum_erase_add _ _ (mem_univ (⊤ : NoncrossingPartition s))] at h1 h2
   have heq : (∑ π ∈ (univ : Finset (NoncrossingPartition s)).erase ⊤,
-      partitionCFreeCumulant φ ψ a π.1) =
+      partitionCFreeCumulant φ ψ a π.val) =
     ∑ π ∈ (univ : Finset (NoncrossingPartition s)).erase ⊤,
-      (∏ B ∈ π.1.outerBlocks, f B) * (∏ B ∈ π.1.innerBlocks, freeCumulant ψ a B) :=
+      (∏ B ∈ π.val.outerBlocks, f B) * (∏ B ∈ π.val.innerBlocks, freeCumulant ψ a B) :=
     sum_congr rfl fun π hπ ↦ congrArg (· * _) (prod_congr rfl fun B hB ↦ by
-      have hBp := π.1.outerBlocks_subset_parts hB
+      have hBp := π.val.outerBlocks_subset_parts hB
       exact ih #B (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 hBp)
-        (fun X hXB ↦ hf X (hXB.trans (π.1.le hBp))) (π.1.nonempty_of_mem_parts hBp) rfl)
+        (fun X hXB ↦ hf X (hXB.trans (π.val.le hBp))) (π.val.nonempty_of_mem_parts hBp) rfl)
   rw [heq, NoncrossingPartition.coe_top, partitionCFreeCumulant_top] at h1
   have htop := Finpartition.isIntervalPartition_top s
   rw [NoncrossingPartition.coe_top, Finpartition.innerBlocks_eq_empty_of_isIntervalPartition htop,
@@ -231,7 +232,7 @@ theorem cFreeCumulant_eq_of_forall_apply_prod_eq_sum (φ ψ : A → R) (a : α �
 theorem cFreeCumulant_pair (φ ψ : A → R) (a : α → A) {i j : α} (hij : i < j) :
     cFreeCumulant φ ψ a {i, j} = φ (a i * a j) - φ (a i) * φ (a j) := by
   have h := apply_prod_eq_sum_partitionCFreeCumulant φ ψ a (insert_nonempty i {j})
-  rw [NoncrossingPartition.univ_eq_bot_top_of_pair,
+  rw [NoncrossingPartition.univ_eq_bot_top_of_card_le_two card_le_two,
     sum_pair (NoncrossingPartition.bot_ne_top_of_one_lt_card (by rw [card_pair hij.ne]; omega)),
     NoncrossingPartition.coe_bot, NoncrossingPartition.coe_top, partitionCFreeCumulant_bot,
     partitionCFreeCumulant_top, prod_pair hij.ne, sort_pair _ hij.le hij.ne] at h
@@ -255,8 +256,8 @@ theorem cFreeCumulant_self (ψ : A → R) (a : α → A) (s : Finset α) :
       (fun X _ hX ↦ ?_) hs
     rw [apply_prod_eq_sum_prod_freeCumulant ψ a hX]
     exact sum_congr rfl fun π _ ↦ by
-      rw [← prod_union π.1.disjoint_innerBlocks_outerBlocks.symm,
-        union_comm, π.1.innerBlocks_union_outerBlocks]
+      rw [← prod_union π.val.disjoint_innerBlocks_outerBlocks.symm,
+        union_comm, π.val.innerBlocks_union_outerBlocks]
 
 /-- *Boolean specialization*: if every nonempty inner `ψ`-cumulant along `s` vanishes, then
 `cFreeCumulant φ ψ a s` coincides with `booleanCumulant φ a s`. -/
@@ -269,21 +270,21 @@ theorem cFreeCumulant_eq_booleanCumulant_of_freeCumulant_eq_zero (φ ψ : A → 
       (fun X hXs hX ↦ ?_) hs
     rw [apply_prod_eq_sum_prod_booleanCumulant φ a hX]; symm
     rw [← sum_filter_add_sum_filter_not (univ : Finset (NoncrossingPartition X))
-      (fun π : NoncrossingPartition X ↦ π.1.IsIntervalPartition)]
-    have hzero : (∑ π : NoncrossingPartition X with ¬ π.1.IsIntervalPartition,
-        (∏ B ∈ π.1.outerBlocks, booleanCumulant φ a B) *
-          (∏ B ∈ π.1.innerBlocks, freeCumulant ψ a B)) = 0 :=
+      (fun π : NoncrossingPartition X ↦ π.val.IsIntervalPartition)]
+    have hzero : (∑ π : NoncrossingPartition X with ¬ π.val.IsIntervalPartition,
+        (∏ B ∈ π.val.outerBlocks, booleanCumulant φ a B) *
+          (∏ B ∈ π.val.innerBlocks, freeCumulant ψ a B)) = 0 :=
       sum_eq_zero fun π hπ ↦ by
-        obtain ⟨B, hB⟩ := nonempty_iff_ne_empty.2
-          (mt π.2.innerBlocks_eq_empty_iff_isIntervalPartition.1 (mem_filter.1 hπ).2)
-        have hBp := π.1.innerBlocks_subset_parts hB
-        rw [prod_eq_zero hB (hψ B ((π.1.le hBp).trans hXs) (π.1.nonempty_of_mem_parts hBp)),
+        obtain ⟨B, hB⟩ := ne_empty_iff_nonempty.1
+          (mt π.property.innerBlocks_eq_empty_iff_isIntervalPartition.1 (mem_filter.1 hπ).2)
+        have hBp := π.val.innerBlocks_subset_parts hB
+        rw [prod_eq_zero hB (hψ B ((π.val.le hBp).trans hXs) (π.val.nonempty_of_mem_parts hBp)),
           mul_zero]
     rw [hzero, add_zero, sum_congr rfl fun π hπ ↦ by
       have hint := (mem_filter.1 hπ).2
       rw [Finpartition.innerBlocks_eq_empty_of_isIntervalPartition hint,
         Finpartition.outerBlocks_eq_parts_of_isIntervalPartition hint, prod_empty, mul_one]]
-    exact sum_nbij (fun π : NoncrossingPartition X ↦ π.1)
+    exact sum_nbij (fun π : NoncrossingPartition X ↦ π.val)
       (fun π hπ ↦ mem_filter.2 ⟨mem_univ _, (mem_filter.1 hπ).2⟩)
       (fun _ _ _ _ heq ↦ Subtype.ext heq)
       (fun P hP ↦ ⟨⟨P, (mem_filter.1 hP).2.isNoncrossing⟩,
@@ -333,15 +334,15 @@ theorem cFreeCumulant_update_add {i : α} (hi : i ∈ s) (x y : A) :
     simpa only [partitionMoment_top _ _ hs] using
       partitionMoment_update_add φ a (⊤ : Finpartition s) hi x y
   have hpart : ∀ π ∈ (univ : Finset (NoncrossingPartition s)).erase ⊤,
-      partitionCFreeCumulant φ ψ (update a i (x + y)) π.1 =
-        partitionCFreeCumulant φ ψ (update a i x) π.1 +
-          partitionCFreeCumulant φ ψ (update a i y) π.1 := fun π hπ ↦ by
-    simp only [partitionCFreeCumulant_update_eq_mul _ _ a π.1 hi, ← add_mul]
+      partitionCFreeCumulant φ ψ (update a i (x + y)) π.val =
+        partitionCFreeCumulant φ ψ (update a i x) π.val +
+          partitionCFreeCumulant φ ψ (update a i y) π.val := fun π hπ ↦ by
+    simp only [partitionCFreeCumulant_update_eq_mul _ _ a π.val hi, ← add_mul]
     congr 1; split_ifs
-    · exact ih #(π.1.part i)
-        (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 (π.1.part_mem.2 hi))
-        (π.1.mem_part hi) rfl
-    · exact freeCumulant_update_add ψ a (π.1.mem_part hi) x y
+    · exact ih #(π.val.part i)
+        (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 (π.val.part_mem.2 hi))
+        (π.val.mem_part hi) rfl
+    · exact freeCumulant_update_add ψ a (π.val.mem_part hi) x y
   simp only [cFreeCumulant_def, ite_eq_left hs, hmom]
   rw [sum_congr rfl hpart, sum_add_distrib]; ring
 
@@ -387,14 +388,14 @@ theorem cFreeCumulant_update_smul {i : α} (hi : i ∈ s) (c : R) (x : A) :
     simpa only [partitionMoment_top _ _ hs] using
       partitionMoment_update_smul φ a (⊤ : Finpartition s) hi c x
   have hpart : ∀ π ∈ (univ : Finset (NoncrossingPartition s)).erase ⊤,
-      partitionCFreeCumulant φ ψ (update a i (c • x)) π.1 =
-        c * partitionCFreeCumulant φ ψ (update a i x) π.1 := fun π hπ ↦ by
-    simp only [partitionCFreeCumulant_update_eq_mul _ _ a π.1 hi, ← mul_assoc]
+      partitionCFreeCumulant φ ψ (update a i (c • x)) π.val =
+        c * partitionCFreeCumulant φ ψ (update a i x) π.val := fun π hπ ↦ by
+    simp only [partitionCFreeCumulant_update_eq_mul _ _ a π.val hi, ← mul_assoc]
     congr 1; split_ifs
-    · exact ih #(π.1.part i)
-        (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 (π.1.part_mem.2 hi))
-        (π.1.mem_part hi) rfl
-    · exact freeCumulant_update_smul ψ a (π.1.mem_part hi) c x
+    · exact ih #(π.val.part i)
+        (hn ▸ card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1 (π.val.part_mem.2 hi))
+        (π.val.mem_part hi) rfl
+    · exact freeCumulant_update_smul ψ a (π.val.mem_part hi) c x
   simp only [cFreeCumulant_def, ite_eq_left hs, hmom]
   rw [sum_congr rfl hpart, ← mul_sum, mul_sub]
 
@@ -429,30 +430,32 @@ section UnitVanishing
 variable {R A α : Type*} [CommRing R] [LinearOrder α] {s : Finset α}
 
 private lemma isInnerBlock_singletonPartEquiv_iff {i : α} (hi : i ∈ s)
-    (π : {π : NoncrossingPartition s // {i} ∈ π.1.parts}) {B : Finset α}
-    (hB : B ∈ (NoncrossingPartition.singletonPartEquiv hi π).1.parts) :
-    (NoncrossingPartition.singletonPartEquiv hi π).1.IsInnerBlock B ↔ π.1.1.IsInnerBlock B := by
+    (π : {π : NoncrossingPartition s // {i} ∈ π.val.parts}) {B : Finset α}
+    (hB : B ∈ (NoncrossingPartition.singletonPartEquiv hi π).val.parts) :
+    (NoncrossingPartition.singletonPartEquiv hi π).val.IsInnerBlock B ↔
+        π.val.val.IsInnerBlock B := by
   set τ := NoncrossingPartition.singletonPartEquiv hi π
   have hτparts := NoncrossingPartition.parts_singletonPartEquiv_apply hi π
-  rw [τ.2.isInnerBlock_iff_forall, π.1.2.isInnerBlock_iff_forall]
+  rw [τ.property.isInnerBlock_iff_forall, π.val.property.isInnerBlock_iff_forall]
   refine ⟨fun ⟨_, A, hA, hAB, u, hu, v, hv, hfor⟩ ↦
       ⟨(mem_erase.1 (hτparts ▸ hB)).2, A, (mem_erase.1 (hτparts ▸ hA)).2, hAB, u, hu, v, hv, hfor⟩,
     fun ⟨_, A, hA, hAB, u, hu, v, hv, hfor⟩ ↦ ⟨hB, A, ?_, hAB, u, hu, v, hv, hfor⟩⟩
   rw [hτparts, mem_erase]
   refine ⟨fun hAi ↦ ?_, hA⟩
-  obtain ⟨j, hj⟩ := τ.1.nonempty_of_mem_parts hB
+  obtain ⟨j, hj⟩ := τ.val.nonempty_of_mem_parts hB
   obtain ⟨huj, hjv⟩ := hfor j hj
   exact lt_irrefl i ((mem_singleton.1 (hAi ▸ hu) ▸ huj).trans (mem_singleton.1 (hAi ▸ hv) ▸ hjv))
 
 private lemma partitionCFreeCumulant_singletonPartEquiv [Monoid A] (φ ψ : A → R)
     (hφ1 : φ 1 = 1) (hψ1 : ψ 1 = 1) (a : α → A) {i : α} (hai : a i = 1) (hi : i ∈ s)
-    (π : {π : NoncrossingPartition s // {i} ∈ π.1.parts}) :
-    partitionCFreeCumulant φ ψ a π.1.1 =
-      partitionCFreeCumulant φ ψ a (NoncrossingPartition.singletonPartEquiv hi π).1 := by
+    (π : {π : NoncrossingPartition s // {i} ∈ π.val.parts}) :
+    partitionCFreeCumulant φ ψ a π.val.val =
+      partitionCFreeCumulant φ ψ a (NoncrossingPartition.singletonPartEquiv hi π).val := by
   have hτparts := NoncrossingPartition.parts_singletonPartEquiv_apply hi π
   rw [partitionCFreeCumulant_eq_prod_parts, partitionCFreeCumulant_eq_prod_parts,
-    ← mul_prod_erase _ _ π.2, ← hτparts,
-    show (if π.1.1.IsOuterBlock {i} then cFreeCumulant φ ψ a {i} else freeCumulant ψ a {i}) = 1 by
+    ← mul_prod_erase _ _ π.property, ← hτparts,
+    show (if π.val.val.IsOuterBlock {i} then cFreeCumulant φ ψ a {i} else freeCumulant ψ a {i}) =
+        1 by
       split_ifs <;> simp [hai, hφ1, hψ1], one_mul]
   refine prod_congr rfl fun B hB ↦ if_congr ?_ rfl rfl
   simp only [Finpartition.isOuterBlock_iff, hB, (mem_erase.1 (hτparts ▸ hB)).2, true_and]
@@ -468,32 +471,32 @@ theorem cFreeCumulant_eq_zero_of_apply_eq_one [Monoid A] (φ ψ : A → R) (a : 
   have hmom : φ ((s.erase i).sort.map a).prod = φ (s.sort.map a).prod := by
     rw [sort_erase, List.prod_map_erase_of_eq_one _ _ hai]
   have hsing :
-      (∑ π : NoncrossingPartition s with {i} ∈ π.1.parts, partitionCFreeCumulant φ ψ a π.1) =
-        ∑ τ : NoncrossingPartition (s.erase i), partitionCFreeCumulant φ ψ a τ.1 := by
+      (∑ π : NoncrossingPartition s with {i} ∈ π.val.parts, partitionCFreeCumulant φ ψ a π.val) =
+        ∑ τ : NoncrossingPartition (s.erase i), partitionCFreeCumulant φ ψ a τ.val := by
     rw [sum_subtype _ fun π ↦ by rw [mem_filter, and_iff_right (mem_univ π)]]
     exact Fintype.sum_equiv (NoncrossingPartition.singletonPartEquiv hi) _ _ fun π ↦
       partitionCFreeCumulant_singletonPartEquiv φ ψ hφ1 hψ1 a hai hi π
   have hnot :
-      (∑ π : NoncrossingPartition s with {i} ∉ π.1.parts, partitionCFreeCumulant φ ψ a π.1) =
+      (∑ π : NoncrossingPartition s with {i} ∉ π.val.parts, partitionCFreeCumulant φ ψ a π.val) =
         cFreeCumulant φ ψ a s := by
     refine (sum_eq_single_of_mem ⊤ (mem_filter.2 ⟨mem_univ _, fun h ↦ ?_⟩)
       fun π hπ hπtop ↦ ?_).trans (by rw [NoncrossingPartition.coe_top, partitionCFreeCumulant_top])
     · rw [NoncrossingPartition.coe_top,
         Finpartition.parts_top (card_pos.1 (by omega)).ne_empty, mem_singleton] at h
       exact lt_irrefl 1 (h ▸ hs)
-    · have hpart := π.1.part_mem.2 hi
-      have hipart := π.1.mem_part hi
-      have hcard : 1 < #(π.1.part i) := one_lt_card_iff_nontrivial.2
+    · have hpart := π.val.part_mem.2 hi
+      have hipart := π.val.mem_part hi
+      have hcard : 1 < #(π.val.part i) := one_lt_card_iff_nontrivial.2
         ((nontrivial_iff_ne_singleton hipart).2 fun he ↦ (mem_filter.1 hπ).2 (he ▸ hpart))
       rw [partitionCFreeCumulant_eq_prod_parts]
       refine prod_eq_zero hpart ?_
       split_ifs
-      · exact ih #(π.1.part i) (hn ▸ card_lt_of_mem_parts_of_ne_top hπtop hpart) hipart hcard rfl
+      · exact ih #(π.val.part i) (hn ▸ card_lt_of_mem_parts_of_ne_top hπtop hpart) hipart hcard rfl
       · exact freeCumulant_eq_zero_of_apply_eq_one ψ a hψ1 hai hipart hcard
   rw [apply_prod_eq_sum_partitionCFreeCumulant φ ψ a hs',
     apply_prod_eq_sum_partitionCFreeCumulant φ ψ a (hs'.mono (erase_subset i s)),
     ← sum_filter_add_sum_filter_not (univ : Finset (NoncrossingPartition s))
-      (fun π : NoncrossingPartition s ↦ {i} ∈ π.1.parts), hsing, hnot] at hmom
+      (fun π : NoncrossingPartition s ↦ {i} ∈ π.val.parts), hsing, hnot] at hmom
   exact add_eq_left.1 hmom.symm
 
 /-- *Scalar-shift invariance*: for normalized `φ, ψ : A →ₗ[R] R` and `1 < #s`, shifting entries by

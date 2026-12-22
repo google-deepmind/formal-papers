@@ -50,6 +50,12 @@ homogeneous Cauchy-problem, and global gluing corollaries:
   `LinearEvolution.IsGlobalKatoEvolutionFamily.unique`,
   `LinearEvolution.exists_global_katoEvolutionFamily`: global half-line Kato evolution family on
   `0 ≤ s ≤ t` obtained by gluing finite-horizon evolution families, with global uniqueness.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Boumediène Chentouf, Victor H. Gonzalez Martinez, Juan Ricardo
+  Muñoz, *On the boundary stabilization of the KdV-KdV system with time-dependent delay*,
+  arXiv:2305.15532 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -329,10 +335,10 @@ theorem exists_global_katoEvolutionFamily
   have hex_fam : ∃ (CF mF : {T : ℝ // 0 < T} → ℝ)
       (WF : {T : ℝ // 0 < T} → ℝ → ℝ → (H →L[ℝ] H)),
       ∀ T : {T : ℝ // 0 < T},
-        IsKatoEvolutionFamily T.1 A hA₀ (fun t ht ↦ hA t ht.1) (fun t ht ↦ hdom t ht.1)
+        IsKatoEvolutionFamily T.val A hA₀ (fun t ht ↦ hA t ht.1) (fun t ht ↦ hdom t ht.1)
           (CF T) (mF T) (WF T) := by
     have hex : ∀ T : {T : ℝ // 0 < T}, ∃ p : ℝ × ℝ × (ℝ → ℝ → (H →L[ℝ] H)),
-        IsKatoEvolutionFamily T.1 A hA₀ (fun t ht ↦ hA t ht.1) (fun t ht ↦ hdom t ht.1)
+        IsKatoEvolutionFamily T.val A hA₀ (fun t ht ↦ hA t ht.1) (fun t ht ↦ hdom t ht.1)
           p.1 p.2.1 p.2.2 := by
       rintro ⟨T, hT⟩
       obtain ⟨C, m, hstab⟩ := hstable T hT
@@ -343,16 +349,16 @@ theorem exists_global_katoEvolutionFamily
     exact ⟨fun T ↦ (p T).1, fun T ↦ (p T).2.1, fun T ↦ (p T).2.2, hp⟩
   obtain ⟨CF, mF, WF, hWF⟩ := hex_fam
   have hcompat : ∀ (T₁ T₂ : {T : ℝ // 0 < T}) (t s : ℝ),
-      0 ≤ s → s ≤ t → t ≤ T₁.1 → t ≤ T₂.1 → WF T₁ t s = WF T₂ t s := by
+      0 ≤ s → s ≤ t → t ≤ T₁.val → t ≤ T₂.val → WF T₁ t s = WF T₂ t s := by
     intro T₁ T₂ t s hs hst ht₁ ht₂
-    rcases le_total T₁.1 T₂.1 with hle | hle
+    rcases le_total T₁.val T₂.val with hle | hle
     · exact (hWF T₁).unique hdense (isKatoEvolutionFamily_restrict hle (hWF T₂)) hs hst ht₁
     · exact ((hWF T₂).unique hdense (isKatoEvolutionFamily_restrict hle (hWF T₁)) hs hst ht₂).symm
   -- Glue via `W t s := WF ⟨max t 1, _⟩ t s`.
   let W : ℝ → ℝ → (H →L[ℝ] H) :=
     fun t s ↦ WF ⟨max t 1, lt_of_lt_of_le zero_lt_one (le_max_right t 1)⟩ t s
   have hW_eq : ∀ (T : {T : ℝ // 0 < T}) (t s : ℝ),
-      0 ≤ s → s ≤ t → t ≤ T.1 → W t s = WF T t s :=
+      0 ≤ s → s ≤ t → t ≤ T.val → W t s = WF T t s :=
     fun T t s hs hst ht ↦ hcompat ⟨max t 1, lt_of_lt_of_le zero_lt_one (le_max_right t 1)⟩ T
       t s hs hst (le_max_left t 1) ht
   have hW_on : ∀ (T : ℝ) (hT : 0 < T),
@@ -374,10 +380,10 @@ theorem exists_global_katoEvolutionFamily
     · intro x t ht
       have ht0 : 0 ≤ t := mem_Ici.mp ht
       let T : {T : ℝ // 0 < T} := ⟨t + 1, by linarith⟩
-      have hcontT : ContinuousOn (fun r ↦ W r 0 x) (Icc (0 : ℝ) T.1) :=
-        ((hW_on T.1 T.2).strong_continuousOn x).comp
+      have hcontT : ContinuousOn (fun r ↦ W r 0 x) (Icc (0 : ℝ) T.val) :=
+        ((hW_on T.val T.property).strong_continuousOn x).comp
           (continuous_id.prodMk continuous_const).continuousOn
-          fun r (hr : r ∈ Icc (0 : ℝ) T.1) ↦ ⟨le_rfl, hr.1, hr.2⟩
+          fun r (hr : r ∈ Icc (0 : ℝ) T.val) ↦ ⟨le_rfl, hr.1, hr.2⟩
       exact (hcontT t ⟨ht0, by simp [T]⟩).mono_of_mem_nhdsWithin (Icc_mem_nhdsWithin_Ici t)
     · intro z₀
       let uz : ℝ → GraphSpace (A 0) := fun t ↦
@@ -386,7 +392,7 @@ theorem exists_global_katoEvolutionFamily
         intro t ht
         let T : {T : ℝ // 0 < T} := ⟨max t 1, lt_of_lt_of_le zero_lt_one (le_max_right t 1)⟩
         exact (hWF T).graphInclL_graphOp le_rfl ht (le_max_left t 1) z₀
-      have huz_eq_T : ∀ (T : {T : ℝ // 0 < T}) (t : ℝ), t ∈ Icc (0 : ℝ) T.1 →
+      have huz_eq_T : ∀ (T : {T : ℝ // 0 < T}) (t : ℝ), t ∈ Icc (0 : ℝ) T.val →
           uz t = (hWF T).graphOp t 0 z₀ := fun T t ht ↦
         graphInclL_injective (A 0) <| by
           rw [huz_eq_W t ht.1, hW_eq T t 0 le_rfl ht.1 ht.2,
@@ -395,10 +401,10 @@ theorem exists_global_katoEvolutionFamily
         intro t ht
         have ht0 : 0 ≤ t := mem_Ici.mp ht
         let T : {T : ℝ // 0 < T} := ⟨t + 1, by linarith⟩
-        have hcontT : ContinuousOn (fun r ↦ (hWF T).graphOp r 0 z₀) (Icc (0 : ℝ) T.1) :=
+        have hcontT : ContinuousOn (fun r ↦ (hWF T).graphOp r 0 z₀) (Icc (0 : ℝ) T.val) :=
           ((hWF T).graphOp_continuousOn z₀).comp
             (continuous_id.prodMk continuous_const).continuousOn
-            fun r (hr : r ∈ Icc (0 : ℝ) T.1) ↦ ⟨le_rfl, hr.1, hr.2⟩
+            fun r (hr : r ∈ Icc (0 : ℝ) T.val) ↦ ⟨le_rfl, hr.1, hr.2⟩
         have hc := (hcontT.congr fun r hr ↦ huz_eq_T T r hr) t ⟨ht0, by simp [T]⟩
         exact hc.mono_of_mem_nhdsWithin (Icc_mem_nhdsWithin_Ici t)
       let u' : ℝ → H := fun t ↦
@@ -410,13 +416,13 @@ theorem exists_global_katoEvolutionFamily
         intro t ht
         have ht0 : 0 ≤ t := mem_Ici.mp ht
         let T : {T : ℝ // 0 < T} := ⟨t + 1, by linarith⟩
-        obtain ⟨L, hL_nn, hLip⟩ := (hderiv T.1 T.2).exists_opNorm_sub_le
+        obtain ⟨L, hL_nn, hLip⟩ := (hderiv T.val T.property).exists_opNorm_sub_le
         let AopT : ℝ → GraphSpace (A 0) →L[ℝ] H := fun r ↦
-          if hr : r ∈ Icc (0 : ℝ) T.1 then operatorOnGraphL hA₀ (hA r hr.1) (hdom r hr.1) else 0
-        have hAopT_eq : ∀ (r : ℝ) (hr : r ∈ Icc (0 : ℝ) T.1),
+          if hr : r ∈ Icc (0 : ℝ) T.val then operatorOnGraphL hA₀ (hA r hr.1) (hdom r hr.1) else 0
+        have hAopT_eq : ∀ (r : ℝ) (hr : r ∈ Icc (0 : ℝ) T.val),
             AopT r = operatorOnGraphL hA₀ (hA r hr.1) (hdom r hr.1) :=
           fun r hr ↦ by simp only [AopT, hr, ↓reduceDIte]
-        have hAopT_cont : ContinuousOn AopT (Icc (0 : ℝ) T.1) := by
+        have hAopT_cont : ContinuousOn AopT (Icc (0 : ℝ) T.val) := by
           rw [Metric.continuousOn_iff]
           intro r hr ε hε
           refine ⟨ε / (L + 1), div_pos hε (by linarith), fun s hs hdist ↦ ?_⟩
@@ -429,18 +435,18 @@ theorem exists_global_katoEvolutionFamily
             _ < (L + 1) * (ε / (L + 1)) := by
                 nlinarith [div_pos hε (show (0 : ℝ) < L + 1 by linarith)]
             _ = ε := mul_div_cancel₀ ε (by linarith)
-        have hcontT : ContinuousOn (fun r ↦ AopT r (uz r)) (Icc (0 : ℝ) T.1) :=
+        have hcontT : ContinuousOn (fun r ↦ AopT r (uz r)) (Icc (0 : ℝ) T.val) :=
           hAopT_cont.clm_apply (huz_cont.mono Icc_subset_Ici_self)
-        have hcongr : EqOn u' (fun r ↦ AopT r (uz r)) (Icc (0 : ℝ) T.1) := fun r hr ↦ by
+        have hcongr : EqOn u' (fun r ↦ AopT r (uz r)) (Icc (0 : ℝ) T.val) := fun r hr ↦ by
           dsimp only; rw [hu'_eq r hr.1, hAopT_eq r hr]
         exact ((hcontT.congr hcongr) t ⟨ht0, by simp [T]⟩).mono_of_mem_nhdsWithin
           (Icc_mem_nhdsWithin_Ici t)
       refine ⟨uz, huz_cont, huz_eq_W, u', hu'_cont, fun t ht ↦ ⟨?_, hu'_eq t ht⟩⟩
       let T : {T : ℝ // 0 < T} := ⟨t + 1, by linarith⟩
-      have hT_mem : t ∈ Icc (0 : ℝ) T.1 := ⟨ht, by simp [T]⟩
-      have hd := (hWF T).hasDerivWithinAt_right z₀ le_rfl T.2.le hT_mem
+      have hT_mem : t ∈ Icc (0 : ℝ) T.val := ⟨ht, by simp [T]⟩
+      have hd := (hWF T).hasDerivWithinAt_right z₀ le_rfl T.property.le hT_mem
       have hhd : HasDerivWithinAt (fun r ↦ W r 0 (graphInclL (A 0) z₀))
-          (u' t) (Icc (0 : ℝ) T.1) t := by
+          (u' t) (Icc (0 : ℝ) T.val) t := by
         rw [hu'_eq t ht, huz_eq_T T t hT_mem]
         exact hd.congr (fun r hr ↦ by rw [hW_eq T r 0 le_rfl hr.1 hr.2])
           (by rw [hW_eq T t 0 le_rfl ht hT_mem.2])

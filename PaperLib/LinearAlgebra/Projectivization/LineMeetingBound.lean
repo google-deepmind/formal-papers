@@ -66,6 +66,12 @@ of a projective line.
 
 All results in this module are proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Klaus Metsch, *The chromatic number of a two families of generalized Kneser graphs related to
+  finite generalized quadrangles and finite projective 3-spaces*, arXiv:2102.06688 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,18 +112,18 @@ private lemma two_le_natCard_field {F : Type*} [Field F] [Finite F] : 2 ≤ Nat.
   Finite.one_lt_card
 
 private lemma natCard_subtype_and {α : Type*} (p q : α → Prop) :
-    Nat.card {x : {a : α // p a} // q x.1} = Nat.card {a : α // p a ∧ q a} :=
+    Nat.card {x : {a : α // p a} // q x.val} = Nat.card {a : α // p a ∧ q a} :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
 private lemma natCard_subtype_and_comm {α : Type*} (p q : α → Prop) :
     Nat.card {a : α // p a ∧ q a} = Nat.card {a : α // q a ∧ p a} :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1, x.2.2, x.2.1⟩
-      invFun := fun y ↦ ⟨y.1, y.2.2, y.2.1⟩
+    { toFun := fun x ↦ ⟨x.val, x.property.2, x.property.1⟩
+      invFun := fun y ↦ ⟨y.val, y.property.2, y.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -178,7 +184,7 @@ private lemma natCard_prod_ne (α : Type*) [Finite α] :
     exact Nat.card_congr (Equiv.sumCompl (fun p : α × α ↦ p.1 = p.2))
   have hdiag : Nat.card {p : α × α // p.1 = p.2} = Nat.card α :=
     Nat.card_congr
-      { toFun := fun p ↦ p.1.1
+      { toFun := fun p ↦ p.val.1
         invFun := fun a ↦ ⟨(a, a), rfl⟩
         left_inv := fun ⟨⟨_, _⟩, hab⟩ ↦ Subtype.ext (Prod.ext rfl hab)
         right_inv := fun _ ↦ rfl }
@@ -267,8 +273,8 @@ private lemma natCard_finrank_eq_and_ge [FiniteDimensional F V] {U : Submodule F
   rw [finrank_top] at h
   rw [← h]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1, x.2.2, le_top, x.2.1⟩
-      invFun := fun y ↦ ⟨y.1, y.2.2.2, y.2.1⟩
+    { toFun := fun x ↦ ⟨x.val, x.property.2, le_top, x.property.1⟩
+      invFun := fun y ↦ ⟨y.val, y.property.2.2, y.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -323,8 +329,8 @@ theorem natCard_finrank_two_between_point_plane (hV : Module.finrank F V = 4)
   rw [hH, hP, (by omega : 3 - 1 = 2), qBinom_two_one_nat] at h
   rw [← h]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1, x.2.2.1, x.2.2.2, by omega⟩
-      invFun := fun y ↦ ⟨y.1, by omega, y.2.1, y.2.2.1⟩
+    { toFun := fun x ↦ ⟨x.val, x.property.2.1, x.property.2.2, by omega⟩
+      invFun := fun y ↦ ⟨y.val, by omega, y.property.1, y.property.2.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -353,25 +359,25 @@ variable {F V : Type*} [Field F] [Finite F] [AddCommGroup V] [Module F V]
 theorem finsum_natCard_points_le_line (hV : Module.finrank F V = 4)
     {A : Set (Submodule F V)} (hA : ∀ P ∈ A, Module.finrank F P = 1) :
     ∑ᶠ L : {L : Submodule F V // Module.finrank F L = 2},
-      Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1} =
+      Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val} =
       Nat.card A * (Nat.card F ^ 2 + Nat.card F + 1) := by
   have := finiteDimensional_of_finrank_four hV
   have : Finite V := Module.finite_of_finite F
   have hrel := finsum_natCard_rel (α := A) (β := {L : Submodule F V // Module.finrank F L = 2})
-    (fun P L ↦ P.1 ≤ L.1)
+    (fun P L ↦ P.val ≤ L.val)
   have hlhs :
       (∑ᶠ L : {L : Submodule F V // Module.finrank F L = 2},
-        Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1}) =
+        Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val}) =
       ∑ᶠ L : {L : Submodule F V // Module.finrank F L = 2},
-        Nat.card {P : A // P.1 ≤ L.1} := by
-    congr 1; ext L; exact (natCard_subtype_and (· ∈ A) (· ≤ L.1)).symm
+        Nat.card {P : A // P.val ≤ L.val} := by
+    congr 1; ext L; exact (natCard_subtype_and (· ∈ A) (· ≤ L.val)).symm
   rw [hlhs, hrel]
   have hrhs :
-      (∑ᶠ P : A, Nat.card {L : {L : Submodule F V // Module.finrank F L = 2} // P.1 ≤ L.1}) =
+      (∑ᶠ P : A, Nat.card {L : {L : Submodule F V // Module.finrank F L = 2} // P.val ≤ L.val}) =
       ∑ᶠ _ : A, (Nat.card F ^ 2 + Nat.card F + 1) := by
     congr 1; ext P
-    rw [natCard_subtype_and (fun L : Submodule F V ↦ Module.finrank F L = 2) (P.1 ≤ ·)]
-    exact natCard_finrank_two_ge_of_finrank_four hV (hA P.1 P.2)
+    rw [natCard_subtype_and (fun L : Submodule F V ↦ Module.finrank F L = 2) (P.val ≤ ·)]
+    exact natCard_finrank_two_ge_of_finrank_four hV (hA P.val P.property)
   rw [hrhs, finsum_const_of_finite]
 
 /-- Second-moment point–line double counting in $\mathrm{PG}(3, q)$: summing
@@ -379,45 +385,48 @@ $|A \cap L|(|A \cap L| - 1)$ over all 2-dimensional subspaces $L$ yields $|A|(|A
 theorem finsum_natCard_points_le_line_mul_sub_one (hV : Module.finrank F V = 4)
     {A : Set (Submodule F V)} (hA : ∀ P ∈ A, Module.finrank F P = 1) :
     ∑ᶠ L : {L : Submodule F V // Module.finrank F L = 2},
-      Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1} *
-        (Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1} - 1) =
+      Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val} *
+        (Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val} - 1) =
       Nat.card A * (Nat.card A - 1) := by
   have := finiteDimensional_of_finrank_four hV
   have : Finite V := Module.finite_of_finite F
   let Pair := {p : A × A // p.1 ≠ p.2}
   let Line := {L : Submodule F V // Module.finrank F L = 2}
   have hrel := finsum_natCard_rel (α := Pair) (β := Line)
-    (fun p L ↦ p.1.1.1 ≤ L.1 ∧ p.1.2.1 ≤ L.1)
+    (fun p L ↦ p.val.1.val ≤ L.val ∧ p.val.2.val ≤ L.val)
   have hlhs :
       (∑ᶠ L : Line,
-        Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1} *
-          (Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1} - 1)) =
-      ∑ᶠ L : Line, Nat.card {p : Pair // p.1.1.1 ≤ L.1 ∧ p.1.2.1 ≤ L.1} := by
+        Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val} *
+          (Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val} - 1)) =
+      ∑ᶠ L : Line, Nat.card {p : Pair // p.val.1.val ≤ L.val ∧ p.val.2.val ≤ L.val} := by
     congr 1
     ext L
-    rw [← natCard_prod_ne {P : Submodule F V // P ∈ A ∧ P ≤ L.1}]
+    rw [← natCard_prod_ne {P : Submodule F V // P ∈ A ∧ P ≤ L.val}]
     exact Nat.card_congr
-      { toFun := fun x ↦ ⟨⟨(⟨x.1.1.1, x.1.1.2.1⟩, ⟨x.1.2.1, x.1.2.2.1⟩),
-          fun h ↦ x.2 (Subtype.ext (Subtype.mk.inj h))⟩, ⟨x.1.1.2.2, x.1.2.2.2⟩⟩
-        invFun := fun y ↦ ⟨(⟨y.1.1.1.1, y.1.1.1.2, y.2.1⟩, ⟨y.1.1.2.1, y.1.1.2.2, y.2.2⟩),
-          fun h ↦ y.1.2 (Subtype.ext (Subtype.mk.inj h))⟩
+      { toFun := fun x ↦ ⟨⟨(⟨x.val.1.val, x.val.1.property.1⟩, ⟨x.val.2.val, x.val.2.property.1⟩),
+          fun h ↦ x.property (Subtype.ext
+              (Subtype.mk.inj h))⟩, ⟨x.val.1.property.2, x.val.2.property.2⟩⟩
+        invFun := fun y ↦ ⟨(⟨y.val.val.1.val, y.val.val.1.property, y.property.1⟩,
+            ⟨y.val.val.2.val, y.val.val.2.property, y.property.2⟩),
+          fun h ↦ y.val.property (Subtype.ext (Subtype.mk.inj h))⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hlhs, hrel]
   have hrhs :
-      (∑ᶠ p : Pair, Nat.card {L : Line // p.1.1.1 ≤ L.1 ∧ p.1.2.1 ≤ L.1}) =
+      (∑ᶠ p : Pair, Nat.card {L : Line // p.val.1.val ≤ L.val ∧ p.val.2.val ≤ L.val}) =
       ∑ᶠ _ : Pair, (1 : ℕ) := by
     congr 1
     ext p
-    have hne : p.1.1.1 ≠ p.1.2.1 := fun h ↦ p.2 (Subtype.ext h)
-    have hP1 := hA p.1.1.1 p.1.1.2
-    have hP2 := hA p.1.2.1 p.1.2.2
-    have : Unique {L : Line // p.1.1.1 ≤ L.1 ∧ p.1.2.1 ≤ L.1} :=
-      { default := ⟨⟨p.1.1.1 ⊔ p.1.2.1, finrank_sup_of_finrank_one_ne hP1 hP2 hne⟩,
+    have hne : p.val.1.val ≠ p.val.2.val := fun h ↦ p.property (Subtype.ext h)
+    have hP1 := hA p.val.1.val p.val.1.property
+    have hP2 := hA p.val.2.val p.val.2.property
+    have : Unique {L : Line // p.val.1.val ≤ L.val ∧ p.val.2.val ≤ L.val} :=
+      { default := ⟨⟨p.val.1.val ⊔ p.val.2.val, finrank_sup_of_finrank_one_ne hP1 hP2 hne⟩,
           ⟨le_sup_left, le_sup_right⟩⟩
         uniq := fun L ↦ by
           ext1; ext1
-          exact (eq_sup_of_finrank_two_of_points hP1 hP2 hne L.1.2 L.2.1 L.2.2).symm }
+          exact (eq_sup_of_finrank_two_of_points hP1 hP2 hne L.val.property L.property.1
+              L.property.2).symm }
     exact Nat.card_unique
   rw [hrhs, finsum_const_of_finite, mul_one, natCard_prod_ne]
 
@@ -426,25 +435,25 @@ theorem finsum_natCard_points_le_line_mul_sub_one (hV : Module.finrank F V = 4)
 theorem finsum_natCard_points_le_plane (hV : Module.finrank F V = 4)
     {A : Set (Submodule F V)} (hA : ∀ P ∈ A, Module.finrank F P = 1) :
     ∑ᶠ H : {H : Submodule F V // Module.finrank F H = 3},
-      Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H.1} =
+      Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H.val} =
       Nat.card A * (Nat.card F ^ 2 + Nat.card F + 1) := by
   have := finiteDimensional_of_finrank_four hV
   have : Finite V := Module.finite_of_finite F
   have hrel := finsum_natCard_rel (α := A) (β := {H : Submodule F V // Module.finrank F H = 3})
-    (fun P H ↦ P.1 ≤ H.1)
+    (fun P H ↦ P.val ≤ H.val)
   have hlhs :
       (∑ᶠ H : {H : Submodule F V // Module.finrank F H = 3},
-        Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H.1}) =
+        Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H.val}) =
       ∑ᶠ H : {H : Submodule F V // Module.finrank F H = 3},
-        Nat.card {P : A // P.1 ≤ H.1} := by
-    congr 1; ext H; exact (natCard_subtype_and (· ∈ A) (· ≤ H.1)).symm
+        Nat.card {P : A // P.val ≤ H.val} := by
+    congr 1; ext H; exact (natCard_subtype_and (· ∈ A) (· ≤ H.val)).symm
   rw [hlhs, hrel]
   have hrhs :
-      (∑ᶠ P : A, Nat.card {H : {H : Submodule F V // Module.finrank F H = 3} // P.1 ≤ H.1}) =
+      (∑ᶠ P : A, Nat.card {H : {H : Submodule F V // Module.finrank F H = 3} // P.val ≤ H.val}) =
       ∑ᶠ _ : A, (Nat.card F ^ 2 + Nat.card F + 1) := by
     congr 1; ext P
-    rw [natCard_subtype_and (fun H : Submodule F V ↦ Module.finrank F H = 3) (P.1 ≤ ·)]
-    exact natCard_finrank_three_ge_of_finrank_four hV (hA P.1 P.2)
+    rw [natCard_subtype_and (fun H : Submodule F V ↦ Module.finrank F H = 3) (P.val ≤ ·)]
+    exact natCard_finrank_three_ge_of_finrank_four hV (hA P.val P.property)
   rw [hrhs, finsum_const_of_finite]
 
 /-- Avoiding-line–plane double counting in $\mathrm{PG}(3, q)$: summing the number of lines in $H$
@@ -453,31 +462,31 @@ missing $A$. -/
 theorem finsum_natCard_lines_le_plane_avoiding (hV : Module.finrank F V = 4)
     (A : Set (Submodule F V)) :
     ∑ᶠ H : {H : Submodule F V // Module.finrank F H = 3},
-      Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H.1 ∧ ∀ P ∈ A, ¬ P ≤ L} =
+      Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H.val ∧ ∀ P ∈ A, ¬ P ≤ L} =
       (Nat.card F + 1) *
         Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ ∀ P ∈ A, ¬ P ≤ L} := by
   have := finiteDimensional_of_finrank_four hV
   have : Finite V := Module.finite_of_finite F
   let Avoid := {L : Submodule F V // Module.finrank F L = 2 ∧ ∀ P ∈ A, ¬ P ≤ L}
   let Plane := {H : Submodule F V // Module.finrank F H = 3}
-  have hrel := finsum_natCard_rel (α := Avoid) (β := Plane) (fun L H ↦ L.1 ≤ H.1)
+  have hrel := finsum_natCard_rel (α := Avoid) (β := Plane) (fun L H ↦ L.val ≤ H.val)
   have hlhs :
       (∑ᶠ H : Plane,
-        Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H.1 ∧ ∀ P ∈ A, ¬ P ≤ L}) =
-      ∑ᶠ H : Plane, Nat.card {L : Avoid // L.1 ≤ H.1} := by
+        Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H.val ∧ ∀ P ∈ A, ¬ P ≤ L}) =
+      ∑ᶠ H : Plane, Nat.card {L : Avoid // L.val ≤ H.val} := by
     congr 1
     ext H
     exact Nat.card_congr
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1, x.2.2.2⟩, x.2.2.1⟩
-        invFun := fun y ↦ ⟨y.1.1, y.1.2.1, y.2, y.1.2.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1, x.property.2.2⟩, x.property.2.1⟩
+        invFun := fun y ↦ ⟨y.val.val, y.val.property.1, y.property, y.val.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hlhs, hrel]
   have hrhs :
-      (∑ᶠ L : Avoid, Nat.card {H : Plane // L.1 ≤ H.1}) = ∑ᶠ _ : Avoid, (Nat.card F + 1) := by
+      (∑ᶠ L : Avoid, Nat.card {H : Plane // L.val ≤ H.val}) = ∑ᶠ _ : Avoid, (Nat.card F + 1) := by
     congr 1; ext L
-    rw [natCard_subtype_and (fun H : Submodule F V ↦ Module.finrank F H = 3) (L.1 ≤ ·)]
-    exact natCard_finrank_three_ge_line_of_finrank_four hV L.2.1
+    rw [natCard_subtype_and (fun H : Submodule F V ↦ Module.finrank F H = 3) (L.val ≤ ·)]
+    exact natCard_finrank_three_ge_line_of_finrank_four hV L.property.1
   rw [hrhs, finsum_const_of_finite, mul_comm]
 
 end DoubleCounting
@@ -496,16 +505,16 @@ private lemma natCard_lines_meeting_add_avoiding (hV : Module.finrank F V = 4)
   have := finiteDimensional_of_finrank_four hV
   have : Finite V := Module.finite_of_finite F
   let Line := {L : Submodule F V // Module.finrank F L = 2}
-  have hsplit := natCard_subtype_split (α := Line) (fun L ↦ ∃ P ∈ A, P ≤ L.1)
-  have h1 : Nat.card {L : Line // ∃ P ∈ A, P ≤ L.1} =
+  have hsplit := natCard_subtype_split (α := Line) (fun L ↦ ∃ P ∈ A, P ≤ L.val)
+  have h1 : Nat.card {L : Line // ∃ P ∈ A, P ≤ L.val} =
       Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ ∃ P ∈ A, P ≤ L} :=
     natCard_subtype_and (fun L : Submodule F V ↦ Module.finrank F L = 2)
       (fun L ↦ ∃ P ∈ A, P ≤ L)
-  have h2 : Nat.card {L : Line // ¬ ∃ P ∈ A, P ≤ L.1} =
+  have h2 : Nat.card {L : Line // ¬ ∃ P ∈ A, P ≤ L.val} =
       Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ ∀ P ∈ A, ¬ P ≤ L} :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, fun P hP hPL ↦ x.2 ⟨P, hP, hPL⟩⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun ⟨P, hP, hPL⟩ ↦ y.2.2 P hP hPL⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property, fun P hP hPL ↦ x.property ⟨P, hP, hPL⟩⟩
+        invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun ⟨P, hP, hPL⟩ ↦ y.property.2 P hP hPL⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [h1, h2, natCard_finrank_two_of_finrank_four hV] at hsplit
@@ -545,93 +554,98 @@ theorem natCard_lines_meeting_le_of_exists_plane_ge (hV : Module.finrank F V = 4
   set c := Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H}
   set b := Nat.card {P : Submodule F V // P ∈ A ∧ ¬ P ≤ H}
   have hcb : c + b = Nat.card A := by
-    have hsplit := natCard_subtype_split (α := A) (fun P ↦ P.1 ≤ H)
+    have hsplit := natCard_subtype_split (α := A) (fun P ↦ P.val ≤ H)
     rw [natCard_subtype_and (· ∈ A) (· ≤ H), natCard_subtype_and (· ∈ A) (¬ · ≤ H)] at hsplit
     exact hsplit
   have hb_le : b ≤ q ^ 2 := by omega
   let OutPt := {P : Submodule F V // Module.finrank F P = 1 ∧ P ≤ H ∧ P ∉ A}
   have hOutPt : Nat.card OutPt + c = θ₂ := by
     let HPt := {P : Submodule F V // Module.finrank F P = 1 ∧ P ≤ H}
-    have hsplit := natCard_subtype_split (α := HPt) (fun P ↦ P.1 ∈ A)
-    have h1 : Nat.card {P : HPt // P.1 ∈ A} = c :=
+    have hsplit := natCard_subtype_split (α := HPt) (fun P ↦ P.val ∈ A)
+    have h1 : Nat.card {P : HPt // P.val ∈ A} = c :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.2, x.1.2.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, hA y.1 y.2.1, y.2.2⟩, y.2.1⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property, x.val.property.2⟩
+          invFun := fun y ↦ ⟨⟨y.val, hA y.val y.property.1, y.property.2⟩, y.property.1⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-    have h2 : Nat.card {P : HPt // ¬ P.1 ∈ A} = Nat.card OutPt :=
+    have h2 : Nat.card {P : HPt // ¬ P.val ∈ A} = Nat.card OutPt :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.1.2.1, x.1.2.2, x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, y.2.1, y.2.2.1⟩, y.2.2.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.val.property.1, x.val.property.2, x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, y.property.1, y.property.2.1⟩, y.property.2.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     have hHPt : Nat.card HPt = θ₂ := natCard_finrank_eq_one_le_plane hH
     rw [h1, h2, hHPt] at hsplit
     omega
   let Avoid := {L : Submodule F V // Module.finrank F L = 2 ∧ ∀ P ∈ A, ¬ P ≤ L}
-  have hfiber : ∀ P : OutPt, q ^ 2 - b ≤ Nat.card {L : Avoid // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H} := by
+  have hfiber : ∀ P : OutPt, q ^ 2 - b ≤ Nat.card {L : Avoid // P.val ≤ L.val ∧ ¬ L.val ≤ H} := by
     intro P
-    let S := {L : Submodule F V // Module.finrank F L = 2 ∧ P.1 ≤ L ∧ ¬ L ≤ H}
+    let S := {L : Submodule F V // Module.finrank F L = 2 ∧ P.val ≤ L ∧ ¬ L ≤ H}
     have hS : Nat.card S = q ^ 2 :=
-      natCard_finrank_two_ge_point_not_le_plane hV P.2.1 hH P.2.2.1
-    have hsplit := natCard_subtype_split (α := S) (fun L ↦ ∃ Q ∈ A, Q ≤ L.1)
-    have hhit_le : Nat.card {L : S // ∃ Q ∈ A, Q ≤ L.1} ≤ b := by
-      let g : {L : S // ∃ Q ∈ A, Q ≤ L.1} → {Q : Submodule F V // Q ∈ A ∧ ¬ Q ≤ H} :=
+      natCard_finrank_two_ge_point_not_le_plane hV P.property.1 hH P.property.2.1
+    have hsplit := natCard_subtype_split (α := S) (fun L ↦ ∃ Q ∈ A, Q ≤ L.val)
+    have hhit_le : Nat.card {L : S // ∃ Q ∈ A, Q ≤ L.val} ≤ b := by
+      let g : {L : S // ∃ Q ∈ A, Q ≤ L.val} → {Q : Submodule F V // Q ∈ A ∧ ¬ Q ≤ H} :=
         fun L ↦
-          let Q := Classical.choose L.2
-          have hQ : Q ∈ A ∧ Q ≤ L.1.1 := Classical.choose_spec L.2
+          let Q := Classical.choose L.property
+          have hQ : Q ∈ A ∧ Q ≤ L.val.val := Classical.choose_spec L.property
           have hQnotH : ¬ Q ≤ H := by
             intro hQH
-            have hne : P.1 ≠ Q := fun h ↦ P.2.2.2 (h ▸ hQ.1)
-            have hEq : P.1 ⊔ Q = L.1.1 :=
-              eq_sup_of_finrank_two_of_points P.2.1 (hA Q hQ.1) hne L.1.2.1 L.1.2.2.1 hQ.2
-            exact L.1.2.2.2 (hEq ▸ sup_le P.2.2.1 hQH)
+            have hne : P.val ≠ Q := fun h ↦ P.property.2.2 (h ▸ hQ.1)
+            have hEq : P.val ⊔ Q = L.val.val :=
+              eq_sup_of_finrank_two_of_points P.property.1
+                  (hA Q hQ.1) hne L.val.property.1 L.val.property.2.1 hQ.2
+            exact L.val.property.2.2 (hEq ▸ sup_le P.property.2.1 hQH)
           ⟨Q, hQ.1, hQnotH⟩
       have hginj : Function.Injective g := by
         intro L₁ L₂ hEq
-        have hQ₁ := Classical.choose_spec L₁.2
-        have hQ₂ := Classical.choose_spec L₂.2
-        have hQeq : Classical.choose L₁.2 = Classical.choose L₂.2 := congrArg Subtype.val hEq
-        have hne₁ : P.1 ≠ Classical.choose L₁.2 := fun h ↦ P.2.2.2 (h ▸ hQ₁.1)
-        have hne₂ : P.1 ≠ Classical.choose L₂.2 := fun h ↦ P.2.2.2 (h ▸ hQ₂.1)
-        have h1 : P.1 ⊔ Classical.choose L₁.2 = L₁.1.1 :=
-          eq_sup_of_finrank_two_of_points P.2.1 (hA _ hQ₁.1) hne₁ L₁.1.2.1 L₁.1.2.2.1 hQ₁.2
-        have h2 : P.1 ⊔ Classical.choose L₂.2 = L₂.1.1 :=
-          eq_sup_of_finrank_two_of_points P.2.1 (hA _ hQ₂.1) hne₂ L₂.1.2.1 L₂.1.2.2.1 hQ₂.2
+        have hQ₁ := Classical.choose_spec L₁.property
+        have hQ₂ := Classical.choose_spec L₂.property
+        have hQeq : Classical.choose L₁.property = Classical.choose L₂.property :=
+            congrArg Subtype.val hEq
+        have hne₁ : P.val ≠ Classical.choose L₁.property := fun h ↦ P.property.2.2 (h ▸ hQ₁.1)
+        have hne₂ : P.val ≠ Classical.choose L₂.property := fun h ↦ P.property.2.2 (h ▸ hQ₂.1)
+        have h1 : P.val ⊔ Classical.choose L₁.property = L₁.val.val :=
+          eq_sup_of_finrank_two_of_points P.property.1
+              (hA _ hQ₁.1) hne₁ L₁.val.property.1 L₁.val.property.2.1 hQ₁.2
+        have h2 : P.val ⊔ Classical.choose L₂.property = L₂.val.val :=
+          eq_sup_of_finrank_two_of_points P.property.1
+              (hA _ hQ₂.1) hne₂ L₂.val.property.1 L₂.val.property.2.1 hQ₂.2
         ext1; ext1
         rw [← h1, ← h2, hQeq]
       exact Nat.card_le_card_of_injective g hginj
-    have havoid_eq : Nat.card {L : S // ¬ ∃ Q ∈ A, Q ≤ L.1} =
-        Nat.card {L : Avoid // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H} :=
+    have havoid_eq : Nat.card {L : S // ¬ ∃ Q ∈ A, Q ≤ L.val} =
+        Nat.card {L : Avoid // P.val ≤ L.val ∧ ¬ L.val ≤ H} :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨⟨x.1.1, x.1.2.1, fun Q hQ hQL ↦ x.2 ⟨Q, hQ, hQL⟩⟩,
-            x.1.2.2.1, x.1.2.2.2⟩
-          invFun := fun y ↦ ⟨⟨y.1.1, y.1.2.1, y.2.1, y.2.2⟩,
-            fun ⟨Q, hQ, hQL⟩ ↦ y.1.2.2 Q hQ hQL⟩
+        { toFun := fun x ↦ ⟨⟨x.val.val, x.val.property.1, fun Q hQ hQL ↦ x.property ⟨Q, hQ, hQL⟩⟩,
+            x.val.property.2.1, x.val.property.2.2⟩
+          invFun := fun y ↦ ⟨⟨y.val.val, y.val.property.1, y.property.1, y.property.2⟩,
+            fun ⟨Q, hQ, hQL⟩ ↦ y.val.property.2 Q hQ hQL⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [hS, havoid_eq] at hsplit
     omega
   have hsum_le :
-      ∑ᶠ P : OutPt, Nat.card {L : Avoid // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H} ≤ Nat.card Avoid := by
-    rw [← finsum_natCard_rel (α := OutPt) (β := Avoid) (fun P L ↦ P.1 ≤ L.1 ∧ ¬ L.1 ≤ H)]
-    have hle1 : ∀ L : Avoid, Nat.card {P : OutPt // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H} ≤ 1 := by
+      ∑ᶠ P : OutPt, Nat.card {L : Avoid // P.val ≤ L.val ∧ ¬ L.val ≤ H} ≤ Nat.card Avoid := by
+    rw [← finsum_natCard_rel (α := OutPt) (β := Avoid) (fun P L ↦ P.val ≤ L.val ∧ ¬ L.val ≤ H)]
+    have hle1 : ∀ L : Avoid, Nat.card {P : OutPt // P.val ≤ L.val ∧ ¬ L.val ≤ H} ≤ 1 := by
       intro L
-      have : Subsingleton {P : OutPt // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H} :=
+      have : Subsingleton {P : OutPt // P.val ≤ L.val ∧ ¬ L.val ≤ H} :=
         ⟨fun P₁ P₂ ↦ by
           by_contra hne
-          have hne' : P₁.1.1 ≠ P₂.1.1 := fun h ↦ hne (Subtype.ext (Subtype.ext h))
-          have hEq : P₁.1.1 ⊔ P₂.1.1 = L.1 :=
-            eq_sup_of_finrank_two_of_points P₁.1.2.1 P₂.1.2.1 hne' L.2.1 P₁.2.1 P₂.2.1
-          exact P₁.2.2 (hEq ▸ sup_le P₁.1.2.2.1 P₂.1.2.2.1)⟩
+          have hne' : P₁.val.val ≠ P₂.val.val := fun h ↦ hne (Subtype.ext (Subtype.ext h))
+          have hEq : P₁.val.val ⊔ P₂.val.val = L.val :=
+            eq_sup_of_finrank_two_of_points P₁.val.property.1 P₂.val.property.1 hne' L.property.1
+                P₁.property.1 P₂.property.1
+          exact P₁.property.2 (hEq ▸ sup_le P₁.val.property.2.1 P₂.val.property.2.1)⟩
       exact natCard_le_one_of_subsingleton
-    calc ∑ᶠ L : Avoid, Nat.card {P : OutPt // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H}
+    calc ∑ᶠ L : Avoid, Nat.card {P : OutPt // P.val ≤ L.val ∧ ¬ L.val ≤ H}
         ≤ ∑ᶠ _ : Avoid, (1 : ℕ) := finsum_le_finsum_of_finite hle1
       _ = Nat.card Avoid := by rw [finsum_const_of_finite, mul_one]
   have hM_ge : Nat.card OutPt * (q ^ 2 - b) ≤ Nat.card Avoid := by
     calc Nat.card OutPt * (q ^ 2 - b)
         = ∑ᶠ _ : OutPt, (q ^ 2 - b) := (finsum_const_of_finite _).symm
-      _ ≤ ∑ᶠ P : OutPt, Nat.card {L : Avoid // P.1 ≤ L.1 ∧ ¬ L.1 ≤ H} :=
+      _ ≤ ∑ᶠ P : OutPt, Nat.card {L : Avoid // P.val ≤ L.val ∧ ¬ L.val ≤ H} :=
           finsum_le_finsum_of_finite hfiber
       _ ≤ Nat.card Avoid := hsum_le
   have htot : Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ ∃ P ∈ A, P ≤ L} +
@@ -664,20 +678,21 @@ theorem natCard_lines_meeting_le_of_natCard_le (hV : Module.finrank F V = 4)
   set a := Nat.card A
   let Line := {L : Submodule F V // Module.finrank F L = 2}
   let Meet := {L : Submodule F V // Module.finrank F L = 2 ∧ ∃ P ∈ A, P ≤ L}
-  let k : Line → ℕ := fun L ↦ Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1}
+  let k : Line → ℕ := fun L ↦ Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val}
   classical
   have hpt : ∀ L : Line,
-      (if ∃ P ∈ A, P ≤ L.1 then q + 1 else 0) + k L * (k L - 1) ≤ (q + 1) * k L := by
+      (if ∃ P ∈ A, P ≤ L.val then q + 1 else 0) + k L * (k L - 1) ≤ (q + 1) * k L := by
     intro L
     split_ifs with h
     · obtain ⟨P, hPA, hPL⟩ := h
       have hk_pos : 1 ≤ k L := by
-        have : Nonempty {P : Submodule F V // P ∈ A ∧ P ≤ L.1} := ⟨⟨P, hPA, hPL⟩⟩
+        have : Nonempty {P : Submodule F V // P ∈ A ∧ P ≤ L.val} := ⟨⟨P, hPA, hPL⟩⟩
         exact Nat.card_pos
       have hk_le : k L ≤ q + 1 := by
-        rw [← natCard_finrank_eq_one_le_line L.2]
+        rw [← natCard_finrank_eq_one_le_line L.property]
         exact Nat.card_le_card_of_injective
-          (fun x : {P : Submodule F V // P ∈ A ∧ P ≤ L.1} ↦ ⟨x.1, hA x.1 x.2.1, x.2.2⟩)
+          (fun x : {P : Submodule F V // P ∈ A ∧
+              P ≤ L.val} ↦ ⟨x.val, hA x.val x.property.1, x.property.2⟩)
           (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
       cases hm : k L with
       | zero => omega
@@ -686,7 +701,7 @@ theorem natCard_lines_meeting_le_of_natCard_le (hV : Module.finrank F V = 4)
         have hm_le : m ≤ q := by omega
         nlinarith
     · have hk0 : k L = 0 :=
-        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ h ⟨x.1, x.2.1, x.2.2⟩⟩)
+        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ h ⟨x.val, x.property.1, x.property.2⟩⟩)
       simp [hk0]
   have hsum := finsum_le_finsum_of_finite hpt
   rw [finsum_add_of_finite, finsum_mul_left_of_finite, finsum_ite_const_of_finite,
@@ -728,47 +743,48 @@ private lemma natCard_add_mul_points_le_line (hV : Module.finrank F V = 4)
   let Off := {P : Submodule F V // P ∈ A ∧ ¬ P ≤ L}
   let PlaneL := {H : Submodule F V // Module.finrank F H = 3 ∧ L ≤ H}
   have hsplitA : k + Nat.card Off = Nat.card A := by
-    have hsplit := natCard_subtype_split (α := A) (fun P ↦ P.1 ≤ L)
+    have hsplit := natCard_subtype_split (α := A) (fun P ↦ P.val ≤ L)
     rw [natCard_subtype_and (· ∈ A) (· ≤ L), natCard_subtype_and (· ∈ A) (¬ · ≤ L)] at hsplit
     exact hsplit
-  have hrel := finsum_natCard_rel (α := Off) (β := PlaneL) (fun P H ↦ P.1 ≤ H.1)
+  have hrel := finsum_natCard_rel (α := Off) (β := PlaneL) (fun P H ↦ P.val ≤ H.val)
   have hOff_sum :
-      (∑ᶠ H : PlaneL, Nat.card {P : Off // P.1 ≤ H.1}) = Nat.card Off := by
+      (∑ᶠ H : PlaneL, Nat.card {P : Off // P.val ≤ H.val}) = Nat.card Off := by
     rw [hrel]
-    have hrhs : (∑ᶠ P : Off, Nat.card {H : PlaneL // P.1 ≤ H.1}) = ∑ᶠ _ : Off, (1 : ℕ) := by
+    have hrhs : (∑ᶠ P : Off, Nat.card {H : PlaneL // P.val ≤ H.val}) = ∑ᶠ _ : Off, (1 : ℕ) := by
       congr 1
       ext P
-      have hP1 := hA P.1 P.2.1
-      have hdim : Module.finrank F ↥(L ⊔ P.1) = 3 := by
-        have := finrank_sup_of_finrank_eq_one (U := L) (P := P.1) hP1 P.2.2
+      have hP1 := hA P.val P.property.1
+      have hdim : Module.finrank F ↥(L ⊔ P.val) = 3 := by
+        have := finrank_sup_of_finrank_eq_one (U := L) (P := P.val) hP1 P.property.2
         omega
-      have : Unique {H : PlaneL // P.1 ≤ H.1} :=
-        { default := ⟨⟨L ⊔ P.1, hdim, le_sup_left⟩, le_sup_right⟩
+      have : Unique {H : PlaneL // P.val ≤ H.val} :=
+        { default := ⟨⟨L ⊔ P.val, hdim, le_sup_left⟩, le_sup_right⟩
           uniq := fun H ↦ by
             ext1; ext1
-            have hH3 : Module.finrank F H.1.1 = 3 := H.1.2.1
-            have : FiniteDimensional F H.1.1 := Module.finite_of_finrank_pos (by omega)
-            exact (Submodule.eq_of_le_of_finrank_eq (sup_le H.1.2.2 H.2) (by omega)).symm }
+            have hH3 : Module.finrank F H.val.val = 3 := H.val.property.1
+            have : FiniteDimensional F H.val.val := Module.finite_of_finrank_pos (by omega)
+            exact (Submodule.eq_of_le_of_finrank_eq (sup_le H.val.property.2 H.property)
+                (by omega)).symm }
       exact Nat.card_unique
     rw [hrhs, finsum_const_of_finite, mul_one]
-  have hbound : ∀ H : PlaneL, Nat.card {P : Off // P.1 ≤ H.1} + k ≤ q := by
+  have hbound : ∀ H : PlaneL, Nat.card {P : Off // P.val ≤ H.val} + k ≤ q := by
     intro H
-    let AH := {P : Submodule F V // P ∈ A ∧ P ≤ H.1}
-    have hsplitH := natCard_subtype_split (α := AH) (fun P ↦ P.1 ≤ L)
-    have h1 : Nat.card {P : AH // P.1 ≤ L} = k :=
+    let AH := {P : Submodule F V // P ∈ A ∧ P ≤ H.val}
+    have hsplitH := natCard_subtype_split (α := AH) (fun P ↦ P.val ≤ L)
+    have h1 : Nat.card {P : AH // P.val ≤ L} = k :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.1.2.1, x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, y.2.1, y.2.2.trans H.2.2⟩, y.2.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.val.property.1, x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, y.property.1, y.property.2.trans H.property.2⟩, y.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-    have h2 : Nat.card {P : AH // ¬ P.1 ≤ L} = Nat.card {P : Off // P.1 ≤ H.1} :=
+    have h2 : Nat.card {P : AH // ¬ P.val ≤ L} = Nat.card {P : Off // P.val ≤ H.val} :=
       Nat.card_congr
-        { toFun := fun x ↦ ⟨⟨x.1.1, x.1.2.1, x.2⟩, x.1.2.2⟩
-          invFun := fun y ↦ ⟨⟨y.1.1, y.1.2.1, y.2⟩, y.1.2.2⟩
+        { toFun := fun x ↦ ⟨⟨x.val.val, x.val.property.1, x.property⟩, x.val.property.2⟩
+          invFun := fun y ↦ ⟨⟨y.val.val, y.val.property.1, y.property⟩, y.val.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [h1, h2] at hsplitH
-    have hHle : Nat.card AH ≤ q := hplanes H.1 H.2.1
+    have hHle : Nat.card AH ≤ q := hplanes H.val H.property.1
     omega
   have hsum := finsum_le_finsum_of_finite hbound
   rw [finsum_add_of_finite, hOff_sum, finsum_const_of_finite, finsum_const_of_finite,
@@ -814,18 +830,18 @@ theorem natCard_lines_meeting_le_of_forall_plane_le_of_gt (hV : Module.finrank F
   have ha_le : a ≤ q ^ 2 + q := by omega
   let Line := {L : Submodule F V // Module.finrank F L = 2}
   let Meet := {L : Submodule F V // Module.finrank F L = 2 ∧ ∃ P ∈ A, P ≤ L}
-  let k : Line → ℕ := fun L ↦ Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.1}
+  let k : Line → ℕ := fun L ↦ Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ L.val}
   classical
   have hpt : ∀ L : Line,
-      (if ∃ P ∈ A, P ≤ L.1 then D else 0) + q * (k L * (k L - 1)) ≤ D * k L := by
+      (if ∃ P ∈ A, P ≤ L.val then D else 0) + q * (k L * (k L - 1)) ≤ D * k L := by
     intro L
     split_ifs with h
     · obtain ⟨P, hPA, hPL⟩ := h
-      have hcap : a + q * k L ≤ q ^ 2 + q := natCard_add_mul_points_le_line hV hA hplanes L.2
+      have hcap : a + q * k L ≤ q ^ 2 + q := natCard_add_mul_points_le_line hV hA hplanes L.property
       have hqk : q * k L ≤ D := by omega
       cases hm : k L with
       | zero =>
-        have : Nonempty {P : Submodule F V // P ∈ A ∧ P ≤ L.1} := ⟨⟨P, hPA, hPL⟩⟩
+        have : Nonempty {P : Submodule F V // P ∈ A ∧ P ≤ L.val} := ⟨⟨P, hPA, hPL⟩⟩
         have hpos : 0 < k L := Nat.card_pos
         omega
       | succ m =>
@@ -834,7 +850,7 @@ theorem natCard_lines_meeting_le_of_forall_plane_le_of_gt (hV : Module.finrank F
         have hmul : q * (m + 1) * m ≤ D * m := Nat.mul_le_mul_right m hqk'
         nlinarith
     · have hk0 : k L = 0 :=
-        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ h ⟨x.1, x.2.1, x.2.2⟩⟩)
+        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ h ⟨x.val, x.property.1, x.property.2⟩⟩)
       simp [hk0]
   have hsum := finsum_le_finsum_of_finite hpt
   rw [finsum_add_of_finite, finsum_mul_left_of_finite, finsum_mul_left_of_finite,
@@ -896,23 +912,25 @@ theorem natCard_lines_le_plane_avoiding_ge (hV : Module.finrank F V = 4)
   set q := Nat.card F
   set x := Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H}
   let LineH := {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H}
-  have hsplit := natCard_subtype_split (α := LineH) (fun L ↦ ∃ P ∈ A, P ≤ L.1)
+  have hsplit := natCard_subtype_split (α := LineH) (fun L ↦ ∃ P ∈ A, P ≤ L.val)
   have htot : Nat.card LineH = q ^ 2 + q + 1 := natCard_finrank_two_le_plane hV hH
-  have havoid : Nat.card {L : LineH // ¬ ∃ P ∈ A, P ≤ L.1} =
+  have havoid : Nat.card {L : LineH // ¬ ∃ P ∈ A, P ≤ L.val} =
       Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H ∧ ∀ P ∈ A, ¬ P ≤ L} :=
     Nat.card_congr
-      { toFun := fun y ↦ ⟨y.1.1, y.1.2.1, y.1.2.2, fun P hP hPL ↦ y.2 ⟨P, hP, hPL⟩⟩
-        invFun := fun z ↦ ⟨⟨z.1, z.2.1, z.2.2.1⟩, fun ⟨P, hP, hPL⟩ ↦ z.2.2.2 P hP hPL⟩
+      { toFun := fun y ↦ ⟨y.val.val, y.val.property.1, y.val.property.2, fun P hP hPL ↦ y.property
+          ⟨P, hP, hPL⟩⟩
+        invFun := fun z ↦ ⟨⟨z.val, z.property.1, z.property.2.1⟩, fun ⟨P, hP, hPL⟩ ↦
+            z.property.2.2 P hP hPL⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-  suffices hhit : Nat.card {L : LineH // ∃ P ∈ A, P ≤ L.1} ≤ q * x + 1 by
+  suffices hhit : Nat.card {L : LineH // ∃ P ∈ A, P ≤ L.val} ≤ q * x + 1 by
     rw [htot, havoid] at hsplit
     nlinarith
   by_cases hx : x = 0
-  · have hemp : IsEmpty {L : LineH // ∃ P ∈ A, P ≤ L.1} :=
+  · have hemp : IsEmpty {L : LineH // ∃ P ∈ A, P ≤ L.val} :=
       ⟨fun ⟨L, P, hPA, hPL⟩ ↦ by
         have hpos : 0 < x := by
-          have : Nonempty {P : Submodule F V // P ∈ A ∧ P ≤ H} := ⟨⟨P, hPA, hPL.trans L.2.2⟩⟩
+          have : Nonempty {P : Submodule F V // P ∈ A ∧ P ≤ H} := ⟨⟨P, hPA, hPL.trans L.property.2⟩⟩
           exact Nat.card_pos
         omega⟩
     rw [Nat.card_eq_zero.mpr (Or.inl hemp)]
@@ -921,68 +939,73 @@ theorem natCard_lines_le_plane_avoiding_ge (hV : Module.finrank F V = 4)
       (Nat.card_pos_iff.mp (Nat.pos_of_ne_zero hx)).1
     obtain ⟨⟨P₀, hP₀A, hP₀H⟩⟩ := hne
     have hP₀dim : Module.finrank F P₀ = 1 := hA P₀ hP₀A
-    let HitH := {L : LineH // ∃ P ∈ A, P ≤ L.1}
-    have hsplit0 := natCard_subtype_split (α := HitH) (fun L ↦ P₀ ≤ L.1.1)
-    have hthrough0 : Nat.card {L : HitH // P₀ ≤ L.1.1} ≤ q + 1 := by
+    let HitH := {L : LineH // ∃ P ∈ A, P ≤ L.val}
+    have hsplit0 := natCard_subtype_split (α := HitH) (fun L ↦ P₀ ≤ L.val.val)
+    have hthrough0 : Nat.card {L : HitH // P₀ ≤ L.val.val} ≤ q + 1 := by
       rw [← natCard_finrank_two_between_point_plane hV hP₀dim hH hP₀H]
       exact Nat.card_le_card_of_injective
-        (fun L : {L : HitH // P₀ ≤ L.1.1} ↦ ⟨L.1.1.1, L.1.1.2.1, L.2, L.1.1.2.2⟩)
+        (fun L : {L : HitH // P₀ ≤
+            L.val.val} ↦ ⟨L.val.val.val, L.val.val.property.1, L.property, L.val.val.property.2⟩)
         (fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.ext (Subtype.mk.inj h))))
     let RestPt := {Q : Submodule F V // Q ∈ A ∧ Q ≤ H ∧ Q ≠ P₀}
     have hRestPt : Nat.card RestPt + 1 = x := by
       let AH := {P : Submodule F V // P ∈ A ∧ P ≤ H}
-      have hsp := natCard_subtype_split (α := AH) (fun P ↦ P.1 = P₀)
-      have h1 : Nat.card {P : AH // P.1 = P₀} = 1 := by
-        have : Unique {P : AH // P.1 = P₀} :=
+      have hsp := natCard_subtype_split (α := AH) (fun P ↦ P.val = P₀)
+      have h1 : Nat.card {P : AH // P.val = P₀} = 1 := by
+        have : Unique {P : AH // P.val = P₀} :=
           { default := ⟨⟨P₀, hP₀A, hP₀H⟩, rfl⟩
-            uniq := fun y ↦ Subtype.ext (Subtype.ext y.2) }
+            uniq := fun y ↦ Subtype.ext (Subtype.ext y.property) }
         exact Nat.card_unique
-      have h2 : Nat.card {P : AH // P.1 ≠ P₀} = Nat.card RestPt :=
+      have h2 : Nat.card {P : AH // P.val ≠ P₀} = Nat.card RestPt :=
         Nat.card_congr
-          { toFun := fun y ↦ ⟨y.1.1, y.1.2.1, y.1.2.2, y.2⟩
-            invFun := fun z ↦ ⟨⟨z.1, z.2.1, z.2.2.1⟩, z.2.2.2⟩
+          { toFun := fun y ↦ ⟨y.val.val, y.val.property.1, y.val.property.2, y.property⟩
+            invFun := fun z ↦ ⟨⟨z.val, z.property.1, z.property.2.1⟩, z.property.2.2⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       rw [h1, h2] at hsp
       change 1 + Nat.card RestPt = x at hsp
       omega
-    let NotP0 := {L : HitH // ¬ P₀ ≤ L.1.1}
+    let NotP0 := {L : HitH // ¬ P₀ ≤ L.val.val}
     have hnot0 : Nat.card NotP0 ≤ Nat.card RestPt * q := by
-      have hle_sum : Nat.card NotP0 ≤ ∑ᶠ L : NotP0, Nat.card {Q : RestPt // Q.1 ≤ L.1.1.1} := by
-        have hpos : ∀ L : NotP0, 1 ≤ Nat.card {Q : RestPt // Q.1 ≤ L.1.1.1} := by
+      have hle_sum : Nat.card NotP0 ≤ ∑ᶠ L : NotP0, Nat.card {Q : RestPt // Q.val ≤
+          L.val.val.val} := by
+        have hpos : ∀ L : NotP0, 1 ≤ Nat.card {Q : RestPt // Q.val ≤ L.val.val.val} := by
           intro L
-          obtain ⟨Q, hQA, hQL⟩ := L.1.2
-          have hQH : Q ≤ H := hQL.trans L.1.1.2.2
-          have hQne : Q ≠ P₀ := fun h ↦ L.2 (h ▸ hQL)
-          have : Nonempty {Q : RestPt // Q.1 ≤ L.1.1.1} := ⟨⟨⟨Q, hQA, hQH, hQne⟩, hQL⟩⟩
+          obtain ⟨Q, hQA, hQL⟩ := L.val.property
+          have hQH : Q ≤ H := hQL.trans L.val.val.property.2
+          have hQne : Q ≠ P₀ := fun h ↦ L.property (h ▸ hQL)
+          have : Nonempty {Q : RestPt // Q.val ≤ L.val.val.val} := ⟨⟨⟨Q, hQA, hQH, hQne⟩, hQL⟩⟩
           exact Nat.card_pos
         calc Nat.card NotP0 = ∑ᶠ _ : NotP0, (1 : ℕ) := by rw [finsum_const_of_finite, mul_one]
-          _ ≤ ∑ᶠ L : NotP0, Nat.card {Q : RestPt // Q.1 ≤ L.1.1.1} :=
+          _ ≤ ∑ᶠ L : NotP0, Nat.card {Q : RestPt // Q.val ≤ L.val.val.val} :=
               finsum_le_finsum_of_finite hpos
-      rw [finsum_natCard_rel (α := RestPt) (β := NotP0) (fun Q L ↦ Q.1 ≤ L.1.1.1)] at hle_sum
-      have hQdeg : ∀ Q : RestPt, Nat.card {L : NotP0 // Q.1 ≤ L.1.1.1} ≤ q := by
+      rw [finsum_natCard_rel (α := RestPt) (β :=
+          NotP0) (fun Q L ↦ Q.val ≤ L.val.val.val)] at hle_sum
+      have hQdeg : ∀ Q : RestPt, Nat.card {L : NotP0 // Q.val ≤ L.val.val.val} ≤ q := by
         intro Q
-        let LineQ := {L : Submodule F V // Module.finrank F L = 2 ∧ Q.1 ≤ L ∧ L ≤ H}
-        have hQdim : Module.finrank F Q.1 = 1 := hA Q.1 Q.2.1
+        let LineQ := {L : Submodule F V // Module.finrank F L = 2 ∧ Q.val ≤ L ∧ L ≤ H}
+        have hQdim : Module.finrank F Q.val = 1 := hA Q.val Q.property.1
         have hLQ : Nat.card LineQ = q + 1 :=
-          natCard_finrank_two_between_point_plane hV hQdim hH Q.2.2.1
-        have hsp := natCard_subtype_split (α := LineQ) (fun L ↦ P₀ ≤ L.1)
-        have hjoin_pos : 1 ≤ Nat.card {L : LineQ // P₀ ≤ L.1} := by
-          have hdim : Module.finrank F ↥(P₀ ⊔ Q.1) = 2 :=
-            finrank_sup_of_finrank_one_ne hP₀dim hQdim Q.2.2.2.symm
-          have : Nonempty {L : LineQ // P₀ ≤ L.1} :=
-            ⟨⟨⟨P₀ ⊔ Q.1, hdim, le_sup_right, sup_le hP₀H Q.2.2.1⟩, le_sup_left⟩⟩
+          natCard_finrank_two_between_point_plane hV hQdim hH Q.property.2.1
+        have hsp := natCard_subtype_split (α := LineQ) (fun L ↦ P₀ ≤ L.val)
+        have hjoin_pos : 1 ≤ Nat.card {L : LineQ // P₀ ≤ L.val} := by
+          have hdim : Module.finrank F ↥(P₀ ⊔ Q.val) = 2 :=
+            finrank_sup_of_finrank_one_ne hP₀dim hQdim Q.property.2.2.symm
+          have : Nonempty {L : LineQ // P₀ ≤ L.val} :=
+            ⟨⟨⟨P₀ ⊔ Q.val, hdim, le_sup_right, sup_le hP₀H Q.property.2.1⟩, le_sup_left⟩⟩
           exact Nat.card_pos
-        have hinj : Nat.card {L : NotP0 // Q.1 ≤ L.1.1.1} ≤ Nat.card {L : LineQ // ¬ P₀ ≤ L.1} :=
+        have hinj : Nat.card {L : NotP0 // Q.val ≤ L.val.val.val} ≤
+            Nat.card {L : LineQ // ¬ P₀ ≤ L.val} :=
           Nat.card_le_card_of_injective
-            (fun L : {L : NotP0 // Q.1 ≤ L.1.1.1} ↦
-              ⟨⟨L.1.1.1.1, L.1.1.1.2.1, L.2, L.1.1.1.2.2⟩, L.1.2⟩)
+            (fun L : {L : NotP0 // Q.val ≤ L.val.val.val} ↦
+              ⟨⟨L.val.val.val.val, L.val.val.val.property.1, L.property,
+                  L.val.val.val.property.2⟩, L.val.property⟩)
             (fun _ _ h ↦
               Subtype.ext (Subtype.ext (Subtype.ext (Subtype.ext
-                (congrArg (fun x : {L : LineQ // ¬ P₀ ≤ L.1} ↦ x.1.1) h)))))
+                (congrArg (fun x : {L : LineQ // ¬ P₀ ≤ L.val} ↦ x.val.val) h)))))
         omega
       calc Nat.card NotP0
-          ≤ ∑ᶠ Q : RestPt, Nat.card {L : NotP0 // Q.1 ≤ L.1.1.1} := hle_sum
+          ≤ ∑ᶠ Q : RestPt, Nat.card {L : NotP0 // Q.val ≤ L.val.val.val} := hle_sum
         _ ≤ ∑ᶠ _ : RestPt, q := finsum_le_finsum_of_finite hQdeg
         _ = Nat.card RestPt * q := finsum_const_of_finite q
     have hx_pos : 1 ≤ x := Nat.pos_of_ne_zero hx
@@ -1008,9 +1031,9 @@ theorem two_mul_natCard_lines_meeting_le_of_two_mul_le (hV : Module.finrank F V 
   let Plane := {H : Submodule F V // Module.finrank F H = 3}
   have hpt : ∀ H : Plane,
       q * (q + 1) ≤
-        Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H.1 ∧ ∀ P ∈ A, ¬ P ≤ L} +
-          q * Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H.1} :=
-    fun H ↦ natCard_lines_le_plane_avoiding_ge hV hA H.2
+        Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ L ≤ H.val ∧ ∀ P ∈ A, ¬ P ≤ L} +
+          q * Nat.card {P : Submodule F V // P ∈ A ∧ P ≤ H.val} :=
+    fun H ↦ natCard_lines_le_plane_avoiding_ge hV hA H.property
   have hsum := finsum_le_finsum_of_finite hpt
   rw [finsum_const_of_finite, natCard_finrank_three_of_finrank_four hV,
     finsum_add_of_finite, finsum_mul_left_of_finite,
@@ -1092,17 +1115,17 @@ theorem two_mul_natCard_lines_le_planes_le (hV : Module.finrank F V = 4)
           Module.finrank F L' = 2 ∧ ∃ P ∈ A, P ≤ L'} :=
     Nat.card_congr
       { toFun := fun L ↦
-          ⟨L.1.dualAnnihilator,
-            by have h := _root_.Subspace.finrank_add_finrank_dualAnnihilator_eq L.1
-               have hL := L.2.1; omega,
-            by obtain ⟨H, hHB, hLH⟩ := L.2.2
+          ⟨L.val.dualAnnihilator,
+            by have h := _root_.Subspace.finrank_add_finrank_dualAnnihilator_eq L.val
+               have hL := L.property.1; omega,
+            by obtain ⟨H, hHB, hLH⟩ := L.property.2
                exact ⟨H.dualAnnihilator, ⟨H, hHB, rfl⟩,
                  _root_.Subspace.dualAnnihilator_le_dualAnnihilator_iff.mpr hLH⟩⟩
         invFun := fun L' ↦
-          ⟨L'.1.dualCoannihilator,
-            by have h := _root_.Subspace.finrank_add_finrank_dualCoannihilator_eq L'.1
-               have hL' := L'.2.1; omega,
-            by obtain ⟨P, ⟨H, hHB, rfl⟩, hPL'⟩ := L'.2.2
+          ⟨L'.val.dualCoannihilator,
+            by have h := _root_.Subspace.finrank_add_finrank_dualCoannihilator_eq L'.val
+               have hL' := L'.property.1; omega,
+            by obtain ⟨P, ⟨H, hHB, rfl⟩, hPL'⟩ := L'.property.2
                refine ⟨H, hHB, ?_⟩
                rw [← _root_.Subspace.dualAnnihilator_le_dualAnnihilator_iff,
                  _root_.Subspace.dualCoannihilator_dualAnnihilator_eq]
@@ -1124,38 +1147,38 @@ theorem natCard_lines_meeting_line_eq (hV : Module.finrank F V = 4)
   have : Finite V := Module.finite_of_finite F
   let MeetL₀ := {L : Submodule F V // Module.finrank F L = 2 ∧
       ∃ P : Submodule F V, Module.finrank F P = 1 ∧ P ≤ L₀ ∧ P ≤ L}
-  have hsplit := natCard_subtype_split (α := MeetL₀) (fun L ↦ Module.finrank F ↥(L.1 ⊓ L₀) = 2)
-  have h2 : Nat.card {L : MeetL₀ // Module.finrank F ↥(L.1 ⊓ L₀) = 2} =
+  have hsplit := natCard_subtype_split (α := MeetL₀) (fun L ↦ Module.finrank F ↥(L.val ⊓ L₀) = 2)
+  have h2 : Nat.card {L : MeetL₀ // Module.finrank F ↥(L.val ⊓ L₀) = 2} =
       Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ Module.finrank F ↥(L ⊓ L₀) = 2} :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property.1, x.property⟩
         invFun := fun y ↦
-          ⟨⟨y.1, y.2.1, by
-            have hy := y.2.2
-            obtain ⟨P, hPL, hP1⟩ := exists_le_and_finrank_eq (y.1 ⊓ L₀) (h := 1) (by omega)
-            exact ⟨P, hP1, hPL.trans inf_le_right, hPL.trans inf_le_left⟩⟩, y.2.2⟩
+          ⟨⟨y.val, y.property.1, by
+            have hy := y.property.2
+            obtain ⟨P, hPL, hP1⟩ := exists_le_and_finrank_eq (y.val ⊓ L₀) (h := 1) (by omega)
+            exact ⟨P, hP1, hPL.trans inf_le_right, hPL.trans inf_le_left⟩⟩, y.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-  have h1 : Nat.card {L : MeetL₀ // Module.finrank F ↥(L.1 ⊓ L₀) ≠ 2} =
+  have h1 : Nat.card {L : MeetL₀ // Module.finrank F ↥(L.val ⊓ L₀) ≠ 2} =
       Nat.card {L : Submodule F V // Module.finrank F L = 2 ∧ Module.finrank F ↥(L ⊓ L₀) = 1} :=
     Nat.card_congr
       { toFun := fun x ↦
-          ⟨x.1.1, x.1.2.1, by
-            obtain ⟨P, hP1, hPL₀, hPL⟩ := x.1.2.2
-            have hge : 1 ≤ Module.finrank F ↥(x.1.1 ⊓ L₀) := by
+          ⟨x.val.val, x.val.property.1, by
+            obtain ⟨P, hP1, hPL₀, hPL⟩ := x.val.property.2
+            have hge : 1 ≤ Module.finrank F ↥(x.val.val ⊓ L₀) := by
               have := finrank_mono (le_inf hPL hPL₀)
               omega
-            have hle : Module.finrank F ↥(x.1.1 ⊓ L₀) ≤ 2 := by
-              have := finrank_mono (inf_le_right : x.1.1 ⊓ L₀ ≤ L₀)
+            have hle : Module.finrank F ↥(x.val.val ⊓ L₀) ≤ 2 := by
+              have := finrank_mono (inf_le_right : x.val.val ⊓ L₀ ≤ L₀)
               omega
-            have hne := x.2
+            have hne := x.property
             omega⟩
         invFun := fun y ↦
-          ⟨⟨y.1, y.2.1, by
-            have hy := y.2.2
-            obtain ⟨P, hPL, hP1⟩ := exists_le_and_finrank_eq (y.1 ⊓ L₀) (h := 1) (by omega)
+          ⟨⟨y.val, y.property.1, by
+            have hy := y.property.2
+            obtain ⟨P, hPL, hP1⟩ := exists_le_and_finrank_eq (y.val ⊓ L₀) (h := 1) (by omega)
             exact ⟨P, hP1, hPL.trans inf_le_right, hPL.trans inf_le_left⟩⟩,
-            by dsimp only; have := y.2.2; omega⟩
+            by dsimp only; have := y.property.2; omega⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [h2, h1, natCard_finrank_eq_and_finrank_inf_eq L₀ (by omega : 2 ≤ 2),

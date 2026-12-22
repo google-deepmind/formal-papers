@@ -194,7 +194,8 @@ lemma dyadicLinInterp_succ_sub (L : ℕ) (f : ℕ → ℝ) {j : ℕ} (hj : j < L
 over `j : Fin L`. -/
 theorem dyadic_schauder_expansion (L : ℕ) (f : ℕ → ℝ) {m : ℕ} (hm : m < 2 ^ L)
     (hf0 : f 0 = 0) (hf1 : f (2 ^ L) = 0) :
-    f m = ∑ j : Fin L, schauderWeight L j.1 m * dyadicMidResidual L f j.1 (m / 2 ^ (L - j.1)) := by
+    f m = ∑ j : Fin L, schauderWeight L j.val m * dyadicMidResidual L f j.val (m / 2 ^ (L -
+        j.val)) := by
   have htel :
       ∑ j ∈ Finset.range L, (dyadicLinInterp L f (j + 1) m - dyadicLinInterp L f j m) =
         dyadicLinInterp L f L m - dyadicLinInterp L f 0 m :=
@@ -212,7 +213,7 @@ end FiniteSchauder
 section DyadicTreeLaw
 
 /-- Index set of internal nodes `(j, k)` with `0 ≤ j < L` and `0 ≤ k < 2^j`. -/
-abbrev DyadicIdx (L : ℕ) : Type := Σ j : Fin L, Fin (2 ^ j.1)
+abbrev DyadicIdx (L : ℕ) : Type := Σ j : Fin L, Fin (2 ^ j.val)
 
 /-- Product of i.i.d. standard Gaussians indexed by all internal nodes of the depth-`L` tree. -/
 noncomputable def dyadicTreeMeasure (L : ℕ) : Measure (DyadicIdx L → ℝ) :=
@@ -237,7 +238,7 @@ noncomputable def dyadicTreeCount (n : ℕ) {L : ℕ} (z : DyadicIdx L → ℝ) 
 
 /-- Leaf-level count vector at depth `L`. -/
 noncomputable def dyadicLeaves (n L : ℕ) (z : DyadicIdx L → ℝ) : Fin (2 ^ L) → ℕ :=
-  fun r ↦ dyadicTreeCount n z L r.1
+  fun r ↦ dyadicTreeCount n z L r.val
 
 @[simp]
 lemma dyadicTreeCount_zero_zero (n : ℕ) {L : ℕ} (z : DyadicIdx L → ℝ) :
@@ -324,7 +325,7 @@ lemma measurable_dyadicTreeCount (n L : ℕ) :
     · exact measurable_const
 
 lemma measurable_dyadicLeaves (n L : ℕ) : Measurable (dyadicLeaves n L) :=
-  Measurable.of_eval fun r ↦ measurable_dyadicTreeCount n L L r.1
+  Measurable.of_eval fun r ↦ measurable_dyadicTreeCount n L L r.val
 
 private lemma prod_measureReal_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     (μ : Measure α) (ν : Measure β) [SFinite ν] (s : Set α) (t : Set β) :
@@ -333,8 +334,8 @@ private lemma prod_measureReal_prod {α β : Type*} [MeasurableSpace α] [Measur
 
 private def dyadicIdxSplitEquiv (L : ℕ) : DyadicIdx (L + 1) ≃ DyadicIdx L ⊕ Fin (2 ^ L) where
   toFun p :=
-    if h : p.1.1 < L then Sum.inl ⟨⟨p.1.1, h⟩, p.2⟩
-    else Sum.inr (p.2.cast (by rw [show p.1.1 = L by omega]))
+    if h : p.1.val < L then Sum.inl ⟨⟨p.1.val, h⟩, p.2⟩
+    else Sum.inr (p.2.cast (by rw [show p.1.val = L by omega]))
   invFun
     | Sum.inl q => ⟨q.1.castSucc, q.2⟩
     | Sum.inr k => ⟨Fin.last L, k⟩
@@ -404,8 +405,8 @@ theorem dyadicTreeMeasure_leaves_eq_multinomial :
     have hmp : MeasurePreserving e
         ((dyadicTreeMeasure L).prod (Measure.pi fun _ : Fin (2 ^ L) ↦ gaussianReal 0 1))
         (dyadicTreeMeasure (L + 1)) := hmp₁.comp hmp₂
-    let cL : Fin (2 ^ L) → ℕ := fun k ↦ c ⟨2 * k.1, by rw [pow_succ]; omega⟩
-    let cR : Fin (2 ^ L) → ℕ := fun k ↦ c ⟨2 * k.1 + 1, by rw [pow_succ]; omega⟩
+    let cL : Fin (2 ^ L) → ℕ := fun k ↦ c ⟨2 * k.val, by rw [pow_succ]; omega⟩
+    let cR : Fin (2 ^ L) → ℕ := fun k ↦ c ⟨2 * k.val + 1, by rw [pow_succ]; omega⟩
     let p : Fin (2 ^ L) → ℕ := fun k ↦ cL k + cR k
     have hp_sum : ∑ k : Fin (2 ^ L), p k = n := by
       rw [← hsum]
@@ -413,11 +414,11 @@ theorem dyadicTreeMeasure_leaves_eq_multinomial :
         have h1 : ∑ r : Fin (2 ^ (L + 1)), c r =
             ∑ r ∈ Finset.range (2 ^ (L + 1)), if h : r < 2 ^ (L + 1) then c ⟨r, h⟩ else 0 := by
           rw [← Fin.sum_univ_eq_sum_range]
-          exact Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
+          exact Finset.sum_congr rfl fun r _ ↦ by simp [r.isLt]
         have h2 : ∑ k : Fin (2 ^ L), p k =
             ∑ k ∈ Finset.range (2 ^ L), if h : k < 2 ^ L then p ⟨k, h⟩ else 0 := by
           rw [← Fin.sum_univ_eq_sum_range]
-          exact Finset.sum_congr rfl fun k _ ↦ by simp [k.2]
+          exact Finset.sum_congr rfl fun k _ ↦ by simp [k.isLt]
         rw [h1, h2]
         have hstep : ∀ m ≤ 2 ^ L,
             ∑ r ∈ Finset.range (2 * m), (if h : r < 2 ^ (L + 1) then c ⟨r, h⟩ else 0) =
@@ -454,8 +455,9 @@ theorem dyadicTreeMeasure_leaves_eq_multinomial :
       simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_prod, Set.mem_pi, Set.mem_univ,
         true_implies]
       have hagree : ∀ k : Fin (2 ^ L),
-          dyadicTreeCount n (e (z_top, z_bot)) L k.1 = dyadicTreeCount n z_top L k.1 := fun k ↦ by
-        have := dyadicTreeCount_split_agree n L z_top z_bot L k.1 le_rfl
+          dyadicTreeCount n (e (z_top, z_bot)) L k.val = dyadicTreeCount n z_top L k.val :=
+              fun k ↦ by
+        have := dyadicTreeCount_split_agree n L z_top z_bot L k.val le_rfl
         convert this using 2; ext idx; exact he_apply (z_top, z_bot) idx
       have hbot : ∀ k : Fin (2 ^ L),
           e (z_top, z_bot) ⟨⟨L, Nat.lt_succ_self L⟩, k⟩ = z_bot k := fun k ↦ by
@@ -464,31 +466,31 @@ theorem dyadicTreeMeasure_leaves_eq_multinomial :
       · intro hleaves
         have htop : dyadicLeaves n L z_top = p := by
           ext k
-          have hadd := dyadicTreeCount_add_children n (Nat.lt_succ_self L) k.2 (e (z_top, z_bot))
-          have h1 : dyadicTreeCount n (e (z_top, z_bot)) (L + 1) (2 * k.1) = cL k :=
-            congrFun hleaves ⟨2 * k.1, by rw [pow_succ]; omega⟩
-          have h2 : dyadicTreeCount n (e (z_top, z_bot)) (L + 1) (2 * k.1 + 1) = cR k :=
-            congrFun hleaves ⟨2 * k.1 + 1, by rw [pow_succ]; omega⟩
+          have hadd := dyadicTreeCount_add_children n (Nat.lt_succ_self L) k.isLt (e (z_top, z_bot))
+          have h1 : dyadicTreeCount n (e (z_top, z_bot)) (L + 1) (2 * k.val) = cL k :=
+            congrFun hleaves ⟨2 * k.val, by rw [pow_succ]; omega⟩
+          have h2 : dyadicTreeCount n (e (z_top, z_bot)) (L + 1) (2 * k.val + 1) = cR k :=
+            congrFun hleaves ⟨2 * k.val + 1, by rw [pow_succ]; omega⟩
           simpa only [dyadicLeaves, hagree k, p, h1, h2] using hadd.symm
         refine ⟨htop, fun k ↦ ?_⟩
-        have hl := dyadicTreeCount_left n (Nat.lt_succ_self L) k.2 (e (z_top, z_bot))
-        have h1 : dyadicTreeCount n (e (z_top, z_bot)) (L + 1) (2 * k.1) = cL k :=
-          congrFun hleaves ⟨2 * k.1, by rw [pow_succ]; omega⟩
-        rw [hagree k, show dyadicTreeCount n z_top L k.1 = p k from congrFun htop k,
+        have hl := dyadicTreeCount_left n (Nat.lt_succ_self L) k.isLt (e (z_top, z_bot))
+        have h1 : dyadicTreeCount n (e (z_top, z_bot)) (L + 1) (2 * k.val) = cL k :=
+          congrFun hleaves ⟨2 * k.val, by rw [pow_succ]; omega⟩
+        rw [hagree k, show dyadicTreeCount n z_top L k.val = p k from congrFun htop k,
           hbot k] at hl
         exact hl.symm.trans h1
       · rintro ⟨htop, hsp⟩
         ext ⟨r, hr⟩
         let k : Fin (2 ^ L) := ⟨r / 2, by rw [pow_succ] at hr; omega⟩
         by_cases hpar : r % 2 = 0
-        · have hr_eq : r = 2 * k.1 := by dsimp only [k]; omega
-          have hl := dyadicTreeCount_left n (Nat.lt_succ_self L) k.2 (e (z_top, z_bot))
-          rw [hagree k, show dyadicTreeCount n z_top L k.1 = p k from congrFun htop k,
+        · have hr_eq : r = 2 * k.val := by dsimp only [k]; omega
+          have hl := dyadicTreeCount_left n (Nat.lt_succ_self L) k.isLt (e (z_top, z_bot))
+          rw [hagree k, show dyadicTreeCount n z_top L k.val = p k from congrFun htop k,
             hbot k, hsp k] at hl
           simpa only [dyadicLeaves, hr_eq] using hl
-        · have hr_eq : r = 2 * k.1 + 1 := by dsimp only [k]; omega
-          have hrr := dyadicTreeCount_right n (Nat.lt_succ_self L) k.2 (e (z_top, z_bot))
-          rw [hagree k, show dyadicTreeCount n z_top L k.1 = p k from congrFun htop k,
+        · have hr_eq : r = 2 * k.val + 1 := by dsimp only [k]; omega
+          have hrr := dyadicTreeCount_right n (Nat.lt_succ_self L) k.isLt (e (z_top, z_bot))
+          rw [hagree k, show dyadicTreeCount n z_top L k.val = p k from congrFun htop k,
             hbot k, hsp k] at hrr
           have hsub : p k - cL k = cR k := by dsimp only [p]; omega
           rw [hsub] at hrr
@@ -528,12 +530,12 @@ theorem dyadicTreeMeasure_leaves_eq_multinomial :
           ∏ r ∈ Finset.range (2 ^ (L + 1)),
             if h : r < 2 ^ (L + 1) then ((c ⟨r, h⟩).factorial : ℝ) else 1 := by
         rw [← Fin.prod_univ_eq_prod_range]
-        exact Finset.prod_congr rfl fun r _ ↦ by simp [r.2]
+        exact Finset.prod_congr rfl fun r _ ↦ by simp [r.isLt]
       have h2 : (∏ k : Fin (2 ^ L), (((cL k).factorial : ℝ) * ((cR k).factorial : ℝ))) =
           ∏ k ∈ Finset.range (2 ^ L), if h : k < 2 ^ L then
             ((cL ⟨k, h⟩).factorial : ℝ) * ((cR ⟨k, h⟩).factorial : ℝ) else 1 := by
         rw [← Fin.prod_univ_eq_prod_range]
-        exact Finset.prod_congr rfl fun k _ ↦ by simp [k.2]
+        exact Finset.prod_congr rfl fun k _ ↦ by simp [k.isLt]
       rw [h1, h2]
       have hstep : ∀ m ≤ 2 ^ L,
           (∏ k ∈ Finset.range m, if h : k < 2 ^ L then
@@ -617,7 +619,7 @@ lemma sortedBin_le_iff {M n : ℕ} [NeZero M] {c : Fin M → ℕ} (hsum : ∑ r 
     have hsub : Finset.Iic k ⊆ F := fun u hu ↦ by
       simp only [F, Finset.mem_filter, Finset.mem_univ, true_and]
       exact (hS_mono (Finset.mem_Iic.mp hu)).trans hSk
-    have hcard_Iic : (Finset.Iic k).card = k.1 + 1 := by rw [Fin.card_Iic]
+    have hcard_Iic : (Finset.Iic k).card = k.val + 1 := by rw [Fin.card_Iic]
     have := Finset.card_le_card hsub
     omega
   · intro hlt
@@ -629,13 +631,13 @@ lemma sortedBin_le_iff {M n : ℕ} [NeZero M] {c : Fin M → ℕ} (hsum : ∑ r 
       have hSki : S k ≤ i := (hS_mono hku).trans hSu
       dsimp only [S] at hSki
       omega
-    have hcard_Iio : (Finset.Iio k).card = k.1 := by rw [Fin.card_Iio]
+    have hcard_Iio : (Finset.Iio k).card = k.val := by rw [Fin.card_Iio]
     have := Finset.card_le_card hsub
     omega
 
 lemma card_sortedBin_eq {M n : ℕ} [NeZero M] {c : Fin M → ℕ} (hsum : ∑ r : Fin M, c r = n)
     (k : Fin M) :
-    ((Finset.univ : Finset (Fin n)).filter (fun i ↦ sortedBin M c i.1 = k)).card = c k := by
+    ((Finset.univ : Finset (Fin n)).filter (fun i ↦ sortedBin M c i.val = k)).card = c k := by
   let S : Fin M → ℕ := fun u ↦ ∑ r ∈ Finset.Iic u, c r
   let T : Fin M → ℕ := fun u ↦ ∑ r ∈ Finset.Iio u, c r
   have hST : T k + c k = S k := by
@@ -646,27 +648,29 @@ lemma card_sortedBin_eq {M n : ℕ} [NeZero M] {c : Fin M → ℕ} (hsum : ∑ r
     rw [← hunion, Finset.sum_union hdisj, Finset.sum_singleton]
   have hSk_le : S k ≤ n := by
     rw [← hsum]; exact Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-  have hiff : ∀ i : Fin n, sortedBin M c i.1 = k ↔ T k ≤ i.1 ∧ i.1 < S k := fun i ↦ by
-    rcases eq_or_ne k.1 0 with hk0 | hk0
+  have hiff : ∀ i : Fin n, sortedBin M c i.val = k ↔ T k ≤ i.val ∧ i.val < S k := fun i ↦ by
+    rcases eq_or_ne k.val 0 with hk0 | hk0
     · have hk_zero : k = 0 := Fin.ext hk0
       subst hk_zero
       have hT0 : T 0 = 0 := by simp [T]
-      have hle0 : sortedBin M c i.1 = 0 ↔ sortedBin M c i.1 ≤ 0 :=
+      have hle0 : sortedBin M c i.val = 0 ↔ sortedBin M c i.val ≤ 0 :=
         ⟨le_of_eq, fun h ↦ Fin.ext (Nat.eq_zero_of_le_zero h)⟩
-      rw [hT0, hle0, sortedBin_le_iff hsum i.2 0]
+      rw [hT0, hle0, sortedBin_le_iff hsum i.isLt 0]
       simp only [Nat.zero_le, true_and, S]
-    · let k' : Fin M := ⟨k.1 - 1, by omega⟩
+    · let k' : Fin M := ⟨k.val - 1, by omega⟩
       have hIic' : Finset.Iic k' = Finset.Iio k := by
         ext u; simp only [Finset.mem_Iic, Finset.mem_Iio, Fin.le_iff_val_le_val, Fin.lt_def, k']
         omega
       have hTk : T k = S k' := by simp only [T, S, hIic']
-      have hle_eq : sortedBin M c i.1 = k ↔ sortedBin M c i.1 ≤ k ∧ ¬ sortedBin M c i.1 ≤ k' := by
+      have hle_eq : sortedBin M c i.val = k ↔
+          sortedBin M c i.val ≤ k ∧ ¬ sortedBin M c i.val ≤ k' := by
         simp only [Fin.ext_iff, Fin.le_iff_val_le_val, k']; omega
-      rw [hle_eq, sortedBin_le_iff hsum i.2 k, sortedBin_le_iff hsum i.2 k', hTk, not_lt, and_comm]
+      rw [hle_eq, sortedBin_le_iff hsum i.isLt k, sortedBin_le_iff hsum i.isLt k', hTk, not_lt,
+          and_comm]
   have hbij :
-      ((Finset.univ : Finset (Fin n)).filter (fun i ↦ sortedBin M c i.1 = k)).card =
+      ((Finset.univ : Finset (Fin n)).filter (fun i ↦ sortedBin M c i.val = k)).card =
         (Finset.Ico (T k) (S k)).card := by
-    refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, hiff] at hi
       exact Finset.mem_Ico.mpr hi
@@ -686,7 +690,7 @@ noncomputable def permOfFin (n : ℕ) : Fin (n.factorial) ≃ Equiv.Perm (Fin n)
 permutation index `p : Fin (n!)`. -/
 noncomputable def dyadicBins (n L : ℕ) (pair : (DyadicIdx L → ℝ) × Fin (n.factorial)) :
     Fin n → Fin (2 ^ L) :=
-  fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L pair.1) (permOfFin n pair.2 i).1
+  fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L pair.1) (permOfFin n pair.2 i).val
 
 private lemma card_perm_comp_eq {M n : ℕ} (f g : Fin n → Fin M)
     (hcard : ∀ k : Fin M,
@@ -707,23 +711,23 @@ private lemma card_perm_comp_eq {M n : ℕ} (f g : Fin n → Fin M)
           left_inv := fun ⟨i, _⟩ ↦ Subtype.ext (π.symm_apply_apply i)
           right_inv := fun ⟨j, _⟩ ↦ Subtype.ext (π.apply_symm_apply j) }
       invFun := fun ψ ↦
-        ⟨{ toFun := fun i ↦ (ψ (g i) ⟨i, rfl⟩).1
-           invFun := fun j ↦ ((ψ (f j)).symm ⟨j, rfl⟩).1
+        ⟨{ toFun := fun i ↦ (ψ (g i) ⟨i, rfl⟩).val
+           invFun := fun j ↦ ((ψ (f j)).symm ⟨j, rfl⟩).val
            left_inv := fun i ↦ by
-             have haux : ∀ (k₁ k₂ : Fin M) (h1 : f (ψ (g i) ⟨i, rfl⟩).1 = k₁)
+             have haux : ∀ (k₁ k₂ : Fin M) (h1 : f (ψ (g i) ⟨i, rfl⟩).val = k₁)
                  (h2 : g i = k₂) (hk : k₂ = k₁),
-                 ψ k₂ ⟨i, h2⟩ = ⟨(ψ (g i) ⟨i, rfl⟩).1, hk ▸ h1⟩ →
-                   ((ψ k₁).symm ⟨(ψ (g i) ⟨i, rfl⟩).1, h1⟩).1 = i := by
+                 ψ k₂ ⟨i, h2⟩ = ⟨(ψ (g i) ⟨i, rfl⟩).val, hk ▸ h1⟩ →
+                   ((ψ k₁).symm ⟨(ψ (g i) ⟨i, rfl⟩).val, h1⟩).val = i := by
                rintro k _ h1 h2 rfl hv; rw [← hv, Equiv.symm_apply_apply]
-             exact haux _ _ rfl rfl (ψ (g i) ⟨i, rfl⟩).2.symm (Subtype.ext rfl)
+             exact haux _ _ rfl rfl (ψ (g i) ⟨i, rfl⟩).property.symm (Subtype.ext rfl)
            right_inv := fun j ↦ by
-             have haux : ∀ (k₁ k₂ : Fin M) (h1 : g ((ψ (f j)).symm ⟨j, rfl⟩).1 = k₁)
+             have haux : ∀ (k₁ k₂ : Fin M) (h1 : g ((ψ (f j)).symm ⟨j, rfl⟩).val = k₁)
                  (h2 : f j = k₂) (hk : k₂ = k₁),
-                 (ψ k₂).symm ⟨j, h2⟩ = ⟨((ψ (f j)).symm ⟨j, rfl⟩).1, hk ▸ h1⟩ →
-                   (ψ k₁ ⟨((ψ (f j)).symm ⟨j, rfl⟩).1, h1⟩).1 = j := by
+                 (ψ k₂).symm ⟨j, h2⟩ = ⟨((ψ (f j)).symm ⟨j, rfl⟩).val, hk ▸ h1⟩ →
+                   (ψ k₁ ⟨((ψ (f j)).symm ⟨j, rfl⟩).val, h1⟩).val = j := by
                rintro k _ h1 h2 rfl hv; rw [← hv, Equiv.apply_symm_apply]
-             exact haux _ _ rfl rfl ((ψ (f j)).symm ⟨j, rfl⟩).2.symm (Subtype.ext rfl) },
-          fun i ↦ (ψ (g i) ⟨i, rfl⟩).2⟩
+             exact haux _ _ rfl rfl ((ψ (f j)).symm ⟨j, rfl⟩).property.symm (Subtype.ext rfl) },
+          fun i ↦ (ψ (g i) ⟨i, rfl⟩).property⟩
       left_inv := fun ⟨π, _⟩ ↦ Subtype.ext (Equiv.ext fun _ ↦ rfl)
       right_inv := fun ψ ↦ funext fun k ↦ Equiv.ext fun ⟨i, hi⟩ ↦ by
         subst hi; rfl }
@@ -740,7 +744,7 @@ lemma measurable_dyadicBins (n L : ℕ) : Measurable (dyadicBins n L) := by
   refine Measurable.of_eval fun i ↦ ?_
   have hcomp : (fun p : (DyadicIdx L → ℝ) × Fin (n.factorial) ↦ dyadicBins n L p i) =
       (fun q : (Fin (2 ^ L) → ℕ) × Fin (n.factorial) ↦
-        sortedBin (2 ^ L) q.1 (permOfFin n q.2 i).1) ∘
+        sortedBin (2 ^ L) q.1 (permOfFin n q.2 i).val) ∘
       (fun p ↦ (dyadicLeaves n L p.1, p.2)) := rfl
   rw [hcomp]
   exact (measurable_of_countable _).comp
@@ -764,7 +768,7 @@ theorem hasLaw_dyadicBins (n L : ℕ) :
     simpa [c] using this.symm
   have hpre : dyadicBins n L ⁻¹' {g} =
       {z | dyadicLeaves n L z = c} ×ˢ
-        {p : Fin (n.factorial) | ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).1 = g i} := by
+        {p : Fin (n.factorial) | ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).val = g i} := by
     ext ⟨z, p⟩
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_prod, Set.mem_ofPred_eq]
     constructor
@@ -773,7 +777,7 @@ theorem hasLaw_dyadicBins (n L : ℕ) :
         ext k
         have hfib : ((Finset.univ : Finset (Fin n)).filter (fun i ↦ g i = k)).card =
             ((Finset.univ : Finset (Fin n)).filter
-              (fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L z) i.1 = k)).card := by
+              (fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L z) i.val = k)).card := by
           refine Finset.card_bij (fun i _ ↦ permOfFin n p i) ?_ ?_ ?_
           · intro i hi
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
@@ -798,25 +802,25 @@ theorem hasLaw_dyadicBins (n L : ℕ) :
   rw [hpre, prod_measureReal_prod, dyadicTreeMeasure_leaves_eq_multinomial L n c hc_sum]
   have hperm_real :
       (uniformFin n.factorial).real
-          {p : Fin (n.factorial) | ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).1 = g i} =
+          {p : Fin (n.factorial) | ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).val = g i} =
         (∏ k : Fin (2 ^ L), ((c k).factorial : ℝ)) / (n.factorial : ℝ) := by
     rw [measureReal_def, uniformFin, Measure.uniformOfFinset_apply]
     have hcard_eq :
         ((Finset.univ : Finset (Fin (n.factorial))).filter
-            (fun p ↦ ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).1 = g i)).card =
+            (fun p ↦ ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).val = g i)).card =
           ∏ k : Fin (2 ^ L), (c k).factorial := by
       have h1 :
           ((Finset.univ : Finset (Fin (n.factorial))).filter
-              (fun p ↦ ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).1 = g i)).card =
+              (fun p ↦ ∀ i : Fin n, sortedBin (2 ^ L) c (permOfFin n p i).val = g i)).card =
             ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter
-              (fun π ↦ ∀ i : Fin n, sortedBin (2 ^ L) c (π i).1 = g i)).card := by
+              (fun π ↦ ∀ i : Fin n, sortedBin (2 ^ L) c (π i).val = g i)).card := by
         refine Finset.card_bij (fun p _ ↦ permOfFin n p) ?_ ?_ ?_
         · intro p hp; simpa using hp
         · intro p₁ _ p₂ _ h; exact (permOfFin n).injective h
         · intro π hπ
           exact ⟨(permOfFin n).symm π, by simpa using hπ, (permOfFin n).apply_symm_apply π⟩
       rw [h1]
-      exact card_perm_comp_eq (fun i : Fin n ↦ sortedBin (2 ^ L) c i.1) g
+      exact card_perm_comp_eq (fun i : Fin n ↦ sortedBin (2 ^ L) c i.val) g
         (fun k ↦ card_sortedBin_eq hc_sum k)
     rw [Finset.card_univ, Fintype.card_fin, ENNReal.toReal_div, ENNReal.toReal_natCast,
       ENNReal.toReal_natCast]
@@ -845,20 +849,20 @@ theorem hasLaw_dyadicBins (n L : ℕ) :
 /-- Direct MGF tail bound for a single leaf bin count `dyadicTreeCount n z L k`: whenever `n ≤ 2^L`,
 `P(dyadicTreeCount n z L k ≥ a) ≤ exp (2 - a)`. -/
 theorem dyadicTreeMeasure_leaf_ge_le {n L : ℕ} (hnL : n ≤ 2 ^ L) (k : Fin (2 ^ L)) (a : ℝ) :
-    (dyadicTreeMeasure L).real {z | a ≤ (dyadicTreeCount n z L k.1 : ℝ)} ≤
+    (dyadicTreeMeasure L).real {z | a ≤ (dyadicTreeCount n z L k.val : ℝ)} ≤
       Real.exp (2 - a) := by
   have _ : NeZero n.factorial := ⟨Nat.factorial_ne_zero n⟩
   have _ : NeZero (2 ^ L) := ⟨by positivity⟩
   have hM_pos : (0 : ℝ) < (2 ^ L : ℝ) := by positivity
   -- Relate leaf count to bin count of `dyadicBins n L`
   have hcount_eq : ∀ z : DyadicIdx L → ℝ, ∀ p : Fin (n.factorial),
-      dyadicTreeCount n z L k.1 =
+      dyadicTreeCount n z L k.val =
         ((Finset.univ : Finset (Fin n)).filter (fun i ↦ dyadicBins n L (z, p) i = k)).card := by
     intro z p
     have hfib :
         ((Finset.univ : Finset (Fin n)).filter (fun i ↦ dyadicBins n L (z, p) i = k)).card =
           ((Finset.univ : Finset (Fin n)).filter
-            (fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L z) i.1 = k)).card := by
+            (fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L z) i.val = k)).card := by
       refine Finset.card_bij (fun i _ ↦ permOfFin n p i) ?_ ?_ ?_
       · intro i hi
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩
@@ -872,15 +876,15 @@ theorem dyadicTreeMeasure_leaf_ge_le {n L : ℕ} (hnL : n ≤ 2 ^ L) (k : Fin (2
   let N_bin : (Fin n → Fin (2 ^ L)) → ℕ :=
     fun g ↦ ((Finset.univ : Finset (Fin n)).filter (fun i ↦ g i = k)).card
   have hlaw_N :
-      (dyadicTreeMeasure L).real {z | a ≤ (dyadicTreeCount n z L k.1 : ℝ)} =
+      (dyadicTreeMeasure L).real {z | a ≤ (dyadicTreeCount n z L k.val : ℝ)} =
         μ_bins.real {g | a ≤ (N_bin g : ℝ)} := by
     have hprod :
-        (dyadicTreeMeasure L).real {z | a ≤ (dyadicTreeCount n z L k.1 : ℝ)} =
+        (dyadicTreeMeasure L).real {z | a ≤ (dyadicTreeCount n z L k.val : ℝ)} =
           ((dyadicTreeMeasure L).prod (uniformFin n.factorial)).real
             {pair | a ≤ (N_bin (dyadicBins n L pair) : ℝ)} := by
       have hset : {pair : (DyadicIdx L → ℝ) × Fin (n.factorial) |
             a ≤ (N_bin (dyadicBins n L pair) : ℝ)} =
-          {z | a ≤ (dyadicTreeCount n z L k.1 : ℝ)} ×ˢ Set.univ := by
+          {z | a ≤ (dyadicTreeCount n z L k.val : ℝ)} ×ˢ Set.univ := by
         ext ⟨z, p⟩; simp only [Set.mem_ofPred_eq, Set.mem_prod, Set.mem_univ, and_true, N_bin,
           ← hcount_eq z p]
       rw [hset, prod_measureReal_prod, probReal_univ, mul_one]
@@ -970,7 +974,7 @@ theorem dyadicTreeMeasure_leaf_ge_le {n L : ℕ} (hnL : n ≤ 2 ^ L) (k : Fin (2
         have : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
         positivity)
       (Real.add_one_le_exp ((Real.exp 1 - 1) / (2 ^ L : ℝ))) n
-    rw [add_comm, ← Real.exp_nat_mul] at h1
+    rw [add_comm, ← Real.exp_natCast_mul] at h1
     refine h1.trans (Real.exp_le_exp.mpr ?_)
     have he1 : Real.exp 1 - 1 ≤ 2 := by linarith [Real.exp_one_lt_d9]
     have hdiv : (n : ℝ) / (2 ^ L : ℝ) ≤ 1 := (div_le_one hM_pos).mpr (by exact_mod_cast hnL)
@@ -999,10 +1003,10 @@ theorem dyadicTreeMeasure_leaf_ge_le {n L : ℕ} (hnL : n ≤ 2 ^ L) (k : Fin (2
 /-- Combine a discrete bin index `k : Fin M` and an independent `[0, 1]` jitter `v` into
 `(k + v) / M`. -/
 noncomputable def combineBin (M : ℕ) (p : Fin M × ℝ) : ℝ :=
-  ((p.1.1 : ℝ) + p.2) / (M : ℝ)
+  ((p.1.val : ℝ) + p.2) / (M : ℝ)
 
 lemma measurable_combineBin (M : ℕ) : Measurable (combineBin M) :=
-  (((measurable_of_countable (fun k : Fin M ↦ (k.1 : ℝ))).comp measurable_fst).add
+  (((measurable_of_countable (fun k : Fin M ↦ (k.val : ℝ))).comp measurable_fst).add
     measurable_snd).div_const (M : ℝ)
 
 /-- **1D bin + uniform jitter law**: under `(uniformFin M).prod (volume.restrict (Icc 0 1))`,
@@ -1023,7 +1027,7 @@ theorem hasLaw_combineBin (M : ℕ) [NeZero M] :
   have hterm : ∀ k : Fin M,
       ((M : ℝ≥0∞)⁻¹ *
           (volume.restrict (Icc (0 : ℝ) 1)) (Prod.mk k ⁻¹' (combineBin M ⁻¹' s))) =
-        volume (s ∩ Ioc ((k.1 : ℝ) / (M : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (M : ℝ))) := fun k ↦ by
+        volume (s ∩ Ioc ((k.val : ℝ) / (M : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (M : ℝ))) := fun k ↦ by
     have hpre_meas : MeasurableSet (Prod.mk k ⁻¹' (combineBin M ⁻¹' s)) :=
       ((measurable_combineBin M).comp (measurable_const.prodMk measurable_id)) hs
     rw [Measure.restrict_apply hpre_meas]
@@ -1039,8 +1043,8 @@ theorem hasLaw_combineBin (M : ℕ) [NeZero M] :
       · rintro ⟨h1, h2, h3⟩; exact ⟨h1, h2.le, h3⟩
     rw [hIcc_Ioc]
     have haff : (Prod.mk k ⁻¹' (combineBin M ⁻¹' s)) ∩ Ioc (0 : ℝ) 1 =
-        (fun v : ℝ ↦ ((M : ℝ)⁻¹) * ((k.1 : ℝ) + v)) ⁻¹'
-          (s ∩ Ioc ((k.1 : ℝ) / (M : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (M : ℝ))) := by
+        (fun v : ℝ ↦ ((M : ℝ)⁻¹) * ((k.val : ℝ) + v)) ⁻¹'
+          (s ∩ Ioc ((k.val : ℝ) / (M : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (M : ℝ))) := by
       ext v
       simp only [Set.mem_inter_iff, Set.mem_preimage, combineBin, Set.mem_Ioc, div_eq_inv_mul]
       constructor
@@ -1054,37 +1058,37 @@ theorem hasLaw_combineBin (M : ℕ) [NeZero M] :
         · have := le_of_mul_le_mul_left hv1 (inv_pos.mpr hM_rpos); push_cast at this; linarith
     have hadd_meas : MeasurableSet
         ((fun x : ℝ ↦ (M : ℝ)⁻¹ * x) ⁻¹'
-          (s ∩ Ioc ((k.1 : ℝ) / (M : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (M : ℝ)))) :=
+          (s ∩ Ioc ((k.val : ℝ) / (M : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (M : ℝ)))) :=
       (measurable_const_mul _) (hs.inter measurableSet_Ioc)
-    rw [haff, show (fun v : ℝ ↦ (M : ℝ)⁻¹ * ((k.1 : ℝ) + v)) =
-        (fun x : ℝ ↦ (M : ℝ)⁻¹ * x) ∘ (fun v : ℝ ↦ (k.1 : ℝ) + v) from rfl,
+    rw [haff, show (fun v : ℝ ↦ (M : ℝ)⁻¹ * ((k.val : ℝ) + v)) =
+        (fun x : ℝ ↦ (M : ℝ)⁻¹ * x) ∘ (fun v : ℝ ↦ (k.val : ℝ) + v) from rfl,
       Set.preimage_comp,
-      (measurePreserving_add_left volume (k.1 : ℝ)).measure_preimage hadd_meas.nullMeasurableSet,
+      (measurePreserving_add_left volume (k.val : ℝ)).measure_preimage hadd_meas.nullMeasurableSet,
       Real.volume_preimage_mul_left (inv_ne_zero hM_rpos.ne'), inv_inv,
       abs_of_pos hM_rpos, ENNReal.ofReal_natCast, ← mul_assoc,
       ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr hM_pos.ne') (ENNReal.natCast_ne_top M), one_mul]
   simp_rw [hterm]
   have hdisj : Pairwise fun k₁ k₂ : Fin M ↦
-      Disjoint (s ∩ Ioc ((k₁.1 : ℝ) / (M : ℝ)) (((k₁.1 + 1 : ℕ) : ℝ) / (M : ℝ)))
-        (s ∩ Ioc ((k₂.1 : ℝ) / (M : ℝ)) (((k₂.1 + 1 : ℕ) : ℝ) / (M : ℝ))) := by
+      Disjoint (s ∩ Ioc ((k₁.val : ℝ) / (M : ℝ)) (((k₁.val + 1 : ℕ) : ℝ) / (M : ℝ)))
+        (s ∩ Ioc ((k₂.val : ℝ) / (M : ℝ)) (((k₂.val + 1 : ℕ) : ℝ) / (M : ℝ))) := by
     intro k₁ k₂ hne
     refine Disjoint.mono Set.inter_subset_right Set.inter_subset_right ?_
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
     · exact Set.disjoint_left.mpr fun x hx1 hx2 ↦ by
-        have hle : ((k₁.1 + 1 : ℕ) : ℝ) ≤ (k₂.1 : ℝ) := Nat.cast_le.mpr (by omega)
-        have hdiv : ((k₁.1 + 1 : ℕ) : ℝ) / (M : ℝ) ≤ (k₂.1 : ℝ) / (M : ℝ) :=
+        have hle : ((k₁.val + 1 : ℕ) : ℝ) ≤ (k₂.val : ℝ) := Nat.cast_le.mpr (by omega)
+        have hdiv : ((k₁.val + 1 : ℕ) : ℝ) / (M : ℝ) ≤ (k₂.val : ℝ) / (M : ℝ) :=
           div_le_div_of_nonneg_right hle hM_rpos.le
         linarith [hx1.2, hx2.1]
     · exact Set.disjoint_left.mpr fun x hx1 hx2 ↦ by
-        have hle : ((k₂.1 + 1 : ℕ) : ℝ) ≤ (k₁.1 : ℝ) := Nat.cast_le.mpr (by omega)
-        have hdiv : ((k₂.1 + 1 : ℕ) : ℝ) / (M : ℝ) ≤ (k₁.1 : ℝ) / (M : ℝ) :=
+        have hle : ((k₂.val + 1 : ℕ) : ℝ) ≤ (k₁.val : ℝ) := Nat.cast_le.mpr (by omega)
+        have hdiv : ((k₂.val + 1 : ℕ) : ℝ) / (M : ℝ) ≤ (k₁.val : ℝ) / (M : ℝ) :=
           div_le_div_of_nonneg_right hle hM_rpos.le
         linarith [hx2.2, hx1.1]
   rw [← measure_biUnion_finset (fun k₁ _ k₂ _ hne ↦ hdisj hne)
       (fun k _ ↦ hs.inter measurableSet_Ioc)]
   have hunion :
       (⋃ k ∈ (Finset.univ : Finset (Fin M)),
-          s ∩ Ioc ((k.1 : ℝ) / (M : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (M : ℝ))) =
+          s ∩ Ioc ((k.val : ℝ) / (M : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (M : ℝ))) =
         s ∩ Ioc (0 : ℝ) 1 := by
     ext x
     simp only [Set.mem_iUnion, Finset.mem_univ, exists_true_left, Set.mem_inter_iff, Set.mem_Ioc]
@@ -1181,36 +1185,36 @@ lemma dyadicUniforms_empirical_count (n L : ℕ)
   have hM_pos : (0 : ℝ) < (2 ^ L : ℝ) := by positivity
   have hiff : ∀ i : Fin n,
       dyadicUniforms n L ((z, p), v) i ≤ (m : ℝ) / (2 ^ L : ℝ) ↔
-        (dyadicBins n L (z, p) i).1 < m := fun i ↦ by
+        (dyadicBins n L (z, p) i).val < m := fun i ↦ by
     simp only [dyadicUniforms, combineBin, Nat.cast_pow, Nat.cast_ofNat]
     rw [div_le_div_iff_of_pos_right hM_pos]
     obtain ⟨hv0, hv1⟩ := hv i
     constructor
     · intro hle
-      have hlt : ((dyadicBins n L (z, p) i).1 : ℝ) < (m : ℝ) := by linarith
+      have hlt : ((dyadicBins n L (z, p) i).val : ℝ) < (m : ℝ) := by linarith
       exact Nat.cast_lt.mp hlt
     · intro hlt
-      have hle_nat : (dyadicBins n L (z, p) i).1 + 1 ≤ m := hlt
-      have hle_r : ((dyadicBins n L (z, p) i).1 : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hle_nat
+      have hle_nat : (dyadicBins n L (z, p) i).val + 1 ≤ m := hlt
+      have hle_r : ((dyadicBins n L (z, p) i).val : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hle_nat
       linarith
   have hsum_ind :
       ∑ i : Fin n,
           (Iic ((m : ℝ) / (2 ^ L : ℝ))).indicator (fun _ ↦ (1 : ℝ))
             (dyadicUniforms n L ((z, p), v) i) =
         (((Finset.univ : Finset (Fin n)).filter
-          (fun i ↦ (dyadicBins n L (z, p) i).1 < m)).card : ℝ) := by
+          (fun i ↦ (dyadicBins n L (z, p) i).val < m)).card : ℝ) := by
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [Set.indicator, Set.mem_Iic, hiff i]
     split_ifs <;> simp
   rw [hsum_ind]
   have hcard :
-      ((Finset.univ : Finset (Fin n)).filter (fun i ↦ (dyadicBins n L (z, p) i).1 < m)).card =
+      ((Finset.univ : Finset (Fin n)).filter (fun i ↦ (dyadicBins n L (z, p) i).val < m)).card =
         ∑ r ∈ Finset.range m, dyadicTreeCount n z L r := by
     have hperm :
-        ((Finset.univ : Finset (Fin n)).filter (fun i ↦ (dyadicBins n L (z, p) i).1 < m)).card =
+        ((Finset.univ : Finset (Fin n)).filter (fun i ↦ (dyadicBins n L (z, p) i).val < m)).card =
           ((Finset.univ : Finset (Fin n)).filter
-            (fun i ↦ (sortedBin (2 ^ L) (dyadicLeaves n L z) i.1).1 < m)).card := by
+            (fun i ↦ (sortedBin (2 ^ L) (dyadicLeaves n L z) i.val).val < m)).card := by
       refine Finset.card_bij (fun i _ ↦ permOfFin n p i) ?_ ?_ ?_
       · intro i hi
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩
@@ -1220,26 +1224,26 @@ lemma dyadicUniforms_empirical_count (n L : ℕ)
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         simpa only [dyadicBins, Equiv.apply_symm_apply] using (Finset.mem_filter.mp hj).2
     rw [hperm]
-    let f : Fin n → Fin (2 ^ L) := fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L z) i.1
-    let T : Finset (Fin (2 ^ L)) := Finset.univ.filter (fun r : Fin (2 ^ L) ↦ r.1 < m)
+    let f : Fin n → Fin (2 ^ L) := fun i ↦ sortedBin (2 ^ L) (dyadicLeaves n L z) i.val
+    let T : Finset (Fin (2 ^ L)) := Finset.univ.filter (fun r : Fin (2 ^ L) ↦ r.val < m)
     have hfib := Finset.card_eq_sum_card_fiberwise (f := f)
-      (s := (Finset.univ : Finset (Fin n)).filter (fun i ↦ (f i).1 < m)) (t := T)
+      (s := (Finset.univ : Finset (Fin n)).filter (fun i ↦ (f i).val < m)) (t := T)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩)
     rw [hfib]
     have hcongr :
-        ∑ r ∈ T, ((Finset.univ.filter (fun i : Fin n ↦ (f i).1 < m)).filter
+        ∑ r ∈ T, ((Finset.univ.filter (fun i : Fin n ↦ (f i).val < m)).filter
             (fun i ↦ f i = r)).card =
-          ∑ r ∈ T, dyadicTreeCount n z L r.1 := by
+          ∑ r ∈ T, dyadicTreeCount n z L r.val := by
       refine Finset.sum_congr rfl fun r hr ↦ ?_
-      have hrm : r.1 < m := (Finset.mem_filter.mp hr).2
-      have hfilt : (Finset.univ.filter (fun i : Fin n ↦ (f i).1 < m)).filter (fun i ↦ f i = r) =
+      have hrm : r.val < m := (Finset.mem_filter.mp hr).2
+      have hfilt : (Finset.univ.filter (fun i : Fin n ↦ (f i).val < m)).filter (fun i ↦ f i = r) =
           Finset.univ.filter (fun i : Fin n ↦ f i = r) := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ hrm, h⟩⟩
       rw [hfilt]
       exact card_sortedBin_eq (dyadicTreeCount_sum_leaves n L z) r
     rw [hcongr]
-    refine Finset.sum_bij (fun r _ ↦ r.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun r _ ↦ r.val) ?_ ?_ ?_ ?_
     · intro r hr; exact Finset.mem_range.mpr (Finset.mem_filter.mp hr).2
     · intro r₁ _ r₂ _ h; exact Fin.ext h
     · intro r hr

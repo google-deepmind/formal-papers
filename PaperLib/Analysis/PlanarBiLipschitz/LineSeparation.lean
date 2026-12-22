@@ -25,6 +25,11 @@ unbounded components sharing `range ξ` as their common frontier.
   injective real curves.
 - `EuclideanSpace.exists_compl_components_of_symmBiLipschitzWith`: planar separation by globally
   symmetrically `L`-bi-Lipschitz real curves.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,11 +86,11 @@ theorem exists_compl_components_of_isProperMap_injective
   have hOpen_complℂ : IsOpen (range ξℂ)ᶜ := hclosed_ξℂ.isOpen_compl
   let φ : ↥(range ξℂ)ᶜ ≃ₜ ↥Jᶜ :=
     { toFun := fun w ↦ ⟨(w : ℂ), by
-        have hw : (w : ℂ) ∉ range ξℂ := w.2
+        have hw : (w : ℂ) ∉ range ξℂ := w.property
         simpa [J] using hw⟩
-      invFun := fun z ↦ ⟨z.1.elim 0 id, by
-        have hz : z.1 ∈ Jᶜ := z.2
-        cases hz1 : z.1 with
+      invFun := fun z ↦ ⟨z.val.elim 0 id, by
+        have hz : z.val ∈ Jᶜ := z.property
+        cases hz1 : z.val with
         | infty => exact (hz (hz1 ▸ hinf_mem)).elim
         | coe w =>
             intro hw
@@ -93,16 +98,16 @@ theorem exists_compl_components_of_isProperMap_injective
       left_inv := fun w ↦ by ext; rfl
       right_inv := fun z ↦ by
         ext
-        cases hz1 : z.1 with
-        | infty => exact (z.2 (hz1 ▸ hinf_mem)).elim
+        cases hz1 : z.val with
+        | infty => exact (z.property (hz1 ▸ hinf_mem)).elim
         | coe w => simp [hz1]
       continuous_toFun :=
-        Continuous.subtype_mk (OnePoint.continuous_coe.comp continuous_subtype_val)
+        Continuous.subtype_mk (OnePoint.continuous_coe.comp continuous_subtypeVal)
           (fun x ↦ by
             intro hx
             rcases mem_insert_iff.mp hx with h | ⟨t, ht, hteq⟩
             · exact OnePoint.coe_ne_infty _ h
-            · exact x.2 (OnePoint.coe_eq_coe.mp hteq ▸ ht))
+            · exact x.property (OnePoint.coe_eq_coe.mp hteq ▸ ht))
       continuous_invFun := by
         refine Continuous.subtype_mk ?_ _
         have hcont : ContinuousOn (fun z : OnePoint ℂ ↦ z.elim 0 id)
@@ -118,9 +123,9 @@ theorem exists_compl_components_of_isProperMap_injective
           exact (OnePoint.isOpenEmbedding_coe.toHomeomorph).symm.continuous
         have hsub : ∀ x : ↥Jᶜ, (x : OnePoint ℂ) ∈ range ((↑) : ℂ → OnePoint ℂ) := fun x ↦ by
           cases hx : (x : OnePoint ℂ) with
-          | infty => exact (x.2 (hx ▸ hinf_mem)).elim
+          | infty => exact (x.property (hx ▸ hinf_mem)).elim
           | coe w => exact mem_range_self w
-        exact hcont.comp_continuous continuous_subtype_val hsub }
+        exact hcont.comp_continuous continuous_subtypeVal hsub }
   have hcard_zero : Nat.card (ZerothHomotopy ↥(range ξℂ)ᶜ) = 2 := by
     rw [← hcard_J]
     exact Nat.card_congr φ.zerothHomotopyCongr
@@ -131,14 +136,14 @@ theorem exists_compl_components_of_isProperMap_injective
   obtain ⟨c₁, c₂, hc_ne, hc_univ⟩ := Nat.card_eq_two_iff.mp hcard_conn
   obtain ⟨x₁, hx₁⟩ := ConnectedComponents.surjective_coe c₁
   obtain ⟨x₂, hx₂⟩ := ConnectedComponents.surjective_coe c₂
-  let W₁ℂ : Set ℂ := connectedComponentIn (range ξℂ)ᶜ x₁.1
-  let W₂ℂ : Set ℂ := connectedComponentIn (range ξℂ)ᶜ x₂.1
-  have hW₁_ne : W₁ℂ.Nonempty := ⟨x₁.1, mem_connectedComponentIn x₁.2⟩
-  have hW₂_ne : W₂ℂ.Nonempty := ⟨x₂.1, mem_connectedComponentIn x₂.2⟩
+  let W₁ℂ : Set ℂ := connectedComponentIn (range ξℂ)ᶜ x₁.val
+  let W₂ℂ : Set ℂ := connectedComponentIn (range ξℂ)ᶜ x₂.val
+  have hW₁_ne : W₁ℂ.Nonempty := ⟨x₁.val, mem_connectedComponentIn x₁.property⟩
+  have hW₂_ne : W₂ℂ.Nonempty := ⟨x₂.val, mem_connectedComponentIn x₂.property⟩
   have hW₁_open : IsOpen W₁ℂ := hOpen_complℂ.connectedComponentIn
   have hW₂_open : IsOpen W₂ℂ := hOpen_complℂ.connectedComponentIn
-  have hW₁_conn : IsConnected W₁ℂ := isConnected_connectedComponentIn_iff.mpr x₁.2
-  have hW₂_conn : IsConnected W₂ℂ := isConnected_connectedComponentIn_iff.mpr x₂.2
+  have hW₁_conn : IsConnected W₁ℂ := isConnected_connectedComponentIn_iff.mpr x₁.property
+  have hW₂_conn : IsConnected W₂ℂ := isConnected_connectedComponentIn_iff.mpr x₂.property
   have hW₁_pconn : IsPathConnected W₁ℂ :=
     (hW₁_open.isConnected_iff_isPathConnected).mp hW₁_conn
   have hW₂_pconn : IsPathConnected W₂ℂ :=
@@ -146,13 +151,14 @@ theorem exists_compl_components_of_isProperMap_injective
   have hW_disj : Disjoint W₁ℂ W₂ℂ := by
     rw [disjoint_left]
     intro z hz₁ hz₂
-    have h1 : connectedComponentIn (range ξℂ)ᶜ x₁.1 = connectedComponentIn (range ξℂ)ᶜ z :=
+    have h1 : connectedComponentIn (range ξℂ)ᶜ x₁.val = connectedComponentIn (range ξℂ)ᶜ z :=
       connectedComponentIn_eq hz₁
-    have h2 : connectedComponentIn (range ξℂ)ᶜ x₂.1 = connectedComponentIn (range ξℂ)ᶜ z :=
+    have h2 : connectedComponentIn (range ξℂ)ᶜ x₂.val = connectedComponentIn (range ξℂ)ᶜ z :=
       connectedComponentIn_eq hz₂
-    have heq : connectedComponentIn (range ξℂ)ᶜ x₁.1 = connectedComponentIn (range ξℂ)ᶜ x₂.1 :=
+    have heq : connectedComponentIn (range ξℂ)ᶜ x₁.val = connectedComponentIn (range ξℂ)ᶜ x₂.val :=
       h1.trans h2.symm
-    rw [(ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq x₁.2 x₂.2).symm] at heq
+    rw [(ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq x₁.property x₂.property).symm]
+        at heq
     rw [hx₁, hx₂] at heq
     exact hc_ne heq
   have hW_union : W₁ℂ ∪ W₂ℂ = (range ξℂ)ᶜ := by
@@ -160,15 +166,15 @@ theorem exists_compl_components_of_isProperMap_injective
       (connectedComponentIn_subset _ _)) fun z hz ↦ ?_
     have hmem : ConnectedComponents.mk ⟨z, hz⟩ ∈ ({c₁, c₂} : Set _) := hc_univ ▸ mem_univ _
     rcases mem_insert_iff.mp hmem with h1 | h2
-    · rw [← hx₁, ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz x₁.2] at h1
+    · rw [← hx₁, ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz x₁.property] at h1
       exact Or.inl (by
-        change z ∈ connectedComponentIn (range ξℂ)ᶜ x₁.1
+        change z ∈ connectedComponentIn (range ξℂ)ᶜ x₁.val
         rw [← h1]
         exact mem_connectedComponentIn hz)
     · rw [mem_singleton_iff, ← hx₂,
-        ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz x₂.2] at h2
+        ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz x₂.property] at h2
       exact Or.inr (by
-        change z ∈ connectedComponentIn (range ξℂ)ᶜ x₂.1
+        change z ∈ connectedComponentIn (range ξℂ)ᶜ x₂.val
         rw [← h2]
         exact mem_connectedComponentIn hz)
   have hinv_props : ∀ (A B : Set ℂ), IsOpen A → IsOpen B → IsConnected A → IsConnected B →

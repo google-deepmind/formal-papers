@@ -94,9 +94,10 @@ theorem isCoverRefinement_actionDynSetCover_of_subset [SMul G X] {K₁ K₂ : Se
   rcases K₁.eq_empty_or_nonempty with rfl | hK₁
   · rw [actionDynSetCover_empty]; exact fun E _ ↦ ⟨Set.univ, mem_singleton _, subset_univ E⟩
   · intro E hE; obtain ⟨A, hAC, rfl⟩ := (mem_actionDynSetCover_of_nonempty (hK₁.mono hK)).mp hE
-    exact ⟨⋂ g : K₁, (fun x ↦ (g : G) • x) ⁻¹' A ⟨g.1, hK g.2⟩,
-      (mem_actionDynSetCover_of_nonempty hK₁).mpr ⟨_, fun g ↦ hAC ⟨g.1, hK g.2⟩, Eq.refl _⟩,
-      fun x hx ↦ mem_iInter.mpr fun g ↦ (mem_iInter.mp hx) ⟨g.1, hK g.2⟩⟩
+    exact ⟨⋂ g : K₁, (fun x ↦ (g : G) • x) ⁻¹' A ⟨g.val, hK g.property⟩,
+      (mem_actionDynSetCover_of_nonempty hK₁).mpr ⟨_, fun g ↦ hAC ⟨g.val, hK g.property⟩, Eq.refl
+          _⟩,
+      fun x hx ↦ mem_iInter.mpr fun g ↦ (mem_iInter.mp hx) ⟨g.val, hK g.property⟩⟩
 
 /-- Monotonicity of `subcoverMincard` in `K`: `K₁ ⊆ K₂ → N(S, C_G^{(K₁)}) ≤ N(S, C_G^{(K₂)})`. -/
 theorem subcoverMincard_actionDynSetCover_mono [SMul G X] (S : Set X) {K₁ K₂ : Set G}
@@ -126,8 +127,8 @@ theorem coverPreimage_actionDynSetCover [Group G] [MulAction G X] {K : Set G} (h
   rw [mem_coverPreimage_iff, mem_actionDynSetCover_of_nonempty (hK.mul (singleton_nonempty g))]
   refine ⟨?_, ?_⟩
   · rintro ⟨_, hF, rfl⟩; obtain ⟨A, hAC, rfl⟩ := (mem_actionDynSetCover_of_nonempty hK).mp hF
-    refine ⟨fun h ↦ A ⟨h.1 * g⁻¹, by
-      obtain ⟨k, hk, _, h1, h2⟩ := Set.mem_mul.mp h.2
+    refine ⟨fun h ↦ A ⟨h.val * g⁻¹, by
+      obtain ⟨k, hk, _, h1, h2⟩ := Set.mem_mul.mp h.property
       rw [mem_singleton_iff.mp h1] at h2; simpa [← h2, mul_assoc] using hk⟩, fun _ ↦ hAC _, by
       ext x; simp only [Set.mem_preimage, mem_iInter]
       refine ⟨fun hx ⟨h, hh⟩ ↦ ?_, fun hx ⟨k, hk⟩ ↦ ?_⟩
@@ -135,7 +136,8 @@ theorem coverPreimage_actionDynSetCover [Group G] [MulAction G X] {K : Set G} (h
         rw [mem_singleton_iff.mp h1] at h2; subst h2; simpa [mul_assoc, mul_smul] using hx ⟨k, hk⟩
       · simpa [mul_assoc, mul_smul] using hx ⟨k * g, Set.mul_mem_mul hk (mem_singleton g)⟩⟩
   · rintro ⟨B, hBC, rfl⟩
-    refine ⟨⋂ k : K, (fun x ↦ (k : G) • x) ⁻¹' B ⟨k.1 * g, Set.mul_mem_mul k.2 (mem_singleton g)⟩,
+    refine ⟨⋂ k : K, (fun x ↦ (k : G) • x) ⁻¹' B ⟨k.val * g, Set.mul_mem_mul k.property
+        (mem_singleton g)⟩,
       (mem_actionDynSetCover_of_nonempty hK).mpr ⟨_, fun _ ↦ hBC _, rfl⟩, by
         ext x; simp only [Set.mem_preimage, mem_iInter]
         refine ⟨fun hx ⟨h, hh⟩ ↦ ?_, fun hx ⟨k, hk⟩ ↦ ?_⟩
@@ -157,14 +159,14 @@ theorem isCoverRefinement_coverJoin_actionDynSetCover [SMul G X] (K₁ K₂ : Se
   rintro E ⟨E₁, hE₁, E₂, hE₂, rfl⟩
   obtain ⟨A₁, hA₁, rfl⟩ := (mem_actionDynSetCover_of_nonempty hK₁).mp hE₁
   obtain ⟨A₂, hA₂, rfl⟩ := (mem_actionDynSetCover_of_nonempty hK₂).mp hE₂
-  let D : ↥(K₁ ∪ K₂) → Set X := fun g ↦ if hg : g.1 ∈ K₁ then A₁ ⟨g.1, hg⟩
-    else A₂ ⟨g.1, (mem_union g.1 K₁ K₂).mp g.2 |>.resolve_left hg⟩
+  let D : ↥(K₁ ∪ K₂) → Set X := fun g ↦ if hg : g.val ∈ K₁ then A₁ ⟨g.val, hg⟩
+    else A₂ ⟨g.val, (mem_union g.val K₁ K₂).mp g.property |>.resolve_left hg⟩
   refine ⟨⋂ g : ↥(K₁ ∪ K₂), (fun x ↦ (g : G) • x) ⁻¹' D g,
     (mem_actionDynSetCover_of_nonempty (hK₁.mono subset_union_left)).mpr ⟨D, fun g ↦ by
-      dsimp only [D]; split_ifs with hg; exacts [hA₁ ⟨g.1, hg⟩, hA₂ _], rfl⟩, fun x hx ↦ ?_⟩
+      dsimp only [D]; split_ifs with hg; exacts [hA₁ ⟨g.val, hg⟩, hA₂ _], rfl⟩, fun x hx ↦ ?_⟩
   simp only [mem_inter_iff, mem_iInter, Set.mem_preimage] at hx ⊢
   intro g; dsimp only [D]; split_ifs with hg
-  exacts [hx.1 ⟨g.1, hg⟩, hx.2 ⟨g.1, (mem_union g.1 K₁ K₂).mp g.2 |>.resolve_left hg⟩]
+  exacts [hx.1 ⟨g.val, hg⟩, hx.2 ⟨g.val, (mem_union g.val K₁ K₂).mp g.property |>.resolve_left hg⟩]
 
 /-- Submultiplicativity of `subcoverMincard` over unions of acting sets. -/
 theorem subcoverMincard_actionDynSetCover_union_le [SMul G X] (S : Set X) (K₁ K₂ : Set G)
@@ -212,16 +214,16 @@ theorem actionDynSetCover_subgroup [Group G] [MulAction G X] (L : Subgroup G) (K
   constructor
   · rintro ⟨A, hAC, rfl⟩
     choose σ hσ using fun h : ↥((Subtype.val : L → G) '' K) ↦
-      show ∃ k : K, (k.1 : G) = h.1 from by rcases h with ⟨_, k, hk, rfl⟩; exact ⟨⟨k, hk⟩, rfl⟩
+      show ∃ k : K, (k.val : G) = h.val from by rcases h with ⟨_, k, hk, rfl⟩; exact ⟨⟨k, hk⟩, rfl⟩
     refine ⟨fun h ↦ A (σ h), fun h ↦ hAC (σ h), by
       ext x; simp only [mem_iInter, Set.mem_preimage]
-      refine ⟨fun hx h ↦ (show (h : G) • x = ((σ h : K).1 : G) • x from hσ h ▸ rfl) ▸ hx (σ h),
+      refine ⟨fun hx h ↦ (show (h : G) • x = ((σ h : K).val : G) • x from hσ h ▸ rfl) ▸ hx (σ h),
         fun hx k ↦ ?_⟩
-      let h : ↥((Subtype.val : L → G) '' K) := ⟨(k.1 : G), k.1, k.2, rfl⟩
-      exact (show (h : G) • x = (k.1 : L) • x from rfl) ▸
+      let h : ↥((Subtype.val : L → G) '' K) := ⟨(k.val : G), k.val, k.property, rfl⟩
+      exact (show (h : G) • x = (k.val : L) • x from rfl) ▸
         (Subtype.ext (Subtype.ext (hσ h)) : σ h = k) ▸ hx h⟩
   · rintro ⟨B, hBC, rfl⟩
-    refine ⟨fun k ↦ B ⟨(k.1 : G), k.1, k.2, rfl⟩, fun _ ↦ hBC _, by
+    refine ⟨fun k ↦ B ⟨(k.val : G), k.val, k.property, rfl⟩, fun _ ↦ hBC _, by
       ext x; simp only [mem_iInter, Set.mem_preimage]
       exact ⟨fun hx ⟨k, hk⟩ ↦ hx ⟨(k : G), k, hk, rfl⟩, fun hx ⟨_, k, hk, rfl⟩ ↦ hx ⟨k, hk⟩⟩⟩
 
@@ -237,11 +239,11 @@ theorem actionDynSetCover_coverPreimage_of_equivariant [SMul G X] [SMul G Y] {φ
     exact ⟨⋂ g : K, (fun y ↦ (g : G) • y) ⁻¹' B g,
       (mem_actionDynSetCover_of_nonempty hK).mpr ⟨B, hBV, rfl⟩, by
         ext x; simp only [Set.mem_preimage, mem_iInter]
-        exact forall_congr' fun g ↦ by rw [← hconj g.1 x, ← Set.mem_preimage, hB_eq g]⟩
+        exact forall_congr' fun g ↦ by rw [← hconj g.val x, ← Set.mem_preimage, hB_eq g]⟩
   · rintro ⟨_, hF, rfl⟩; obtain ⟨B, hBV, rfl⟩ := (mem_actionDynSetCover_of_nonempty hK).mp hF
     exact ⟨fun g ↦ φ ⁻¹' B g, fun g ↦ ⟨B g, hBV g, rfl⟩, by
       ext x; simp only [Set.mem_preimage, mem_iInter]
-      exact forall_congr' fun g ↦ by rw [hconj g.1 x]⟩
+      exact forall_congr' fun g ↦ by rw [hconj g.val x]⟩
 
 /-- Semiconjugacy identity for `subcoverMincard` of `actionDynSetCover`. -/
 theorem subcoverMincard_actionDynSetCover_of_equivariant [SMul G X] [SMul G Y] {φ : X → Y}
@@ -499,11 +501,11 @@ theorem actionSepMaxcard_le_actionSpanMincard_half (S : Set X) (K : Set G) (ε :
     actionSepMaxcard S K ε ≤ actionSpanMincard S K (ε / 2) := by
   classical
   refine iSup₂_le fun s hs ↦ le_iInf₂ fun t ht ↦ ?_
-  choose φ hφ using fun x : s ↦ show ∃ z : t, x.1 ∈ actionBowenBall K z.1 (ε / 2) from
-    let ⟨z, hzt, hxz⟩ := ht x.1 (hs.1 x.2); ⟨⟨z, Finset.mem_coe.mp hzt⟩, hxz⟩
+  choose φ hφ using fun x : s ↦ show ∃ z : t, x.val ∈ actionBowenBall K z.val (ε / 2) from
+    let ⟨z, hzt, hxz⟩ := ht x.val (hs.1 x.property); ⟨⟨z, Finset.mem_coe.mp hzt⟩, hxz⟩
   have hinj : Function.Injective φ := fun x₁ x₂ heq ↦ by
-    by_contra hne; obtain ⟨g, hg, hge⟩ := hs.2 x₁.2 x₂.2 (fun h ↦ hne (Subtype.ext h))
-    linarith [dist_triangle_right (g • x₁.1) (g • x₂.1) (g • (φ x₁).1),
+    by_contra hne; obtain ⟨g, hg, hge⟩ := hs.2 x₁.property x₂.property (fun h ↦ hne (Subtype.ext h))
+    linarith [dist_triangle_right (g • x₁.val) (g • x₂.val) (g • (φ x₁).val),
       mem_actionBowenBall_iff.mp (hφ x₁) g hg, mem_actionBowenBall_iff.mp (heq ▸ hφ x₂) g hg]
   exact WithTop.coe_le_coe.mpr (by simpa using Fintype.card_le_of_injective φ hinj)
 
@@ -563,7 +565,7 @@ theorem exists_pos_subcoverMincard_actionDynSetCover_le_actionSpanMincard [Compa
     exact ⟨⋂ g : K, (fun y ↦ (g : G) • y) ⁻¹' A g,
       (mem_actionDynSetCover_of_nonempty hKne).mpr ⟨A, hAV, Eq.refl _⟩, fun y hy ↦
         mem_iInter.mpr fun g ↦ hA_sub g (Metric.mem_ball.mpr
-          (mem_actionBowenBall_iff.mp hy g.1 g.2))⟩
+          (mem_actionBowenBall_iff.mp hy g.val g.property))⟩
   choose! f hf_mem hf_sub using h_ball
   exact (subcoverMincard_le_card (G := s.image f)
     (fun E hE ↦ by rcases Finset.mem_image.mp hE with ⟨x, hxs, rfl⟩; exact hf_mem x hxs)
@@ -733,8 +735,8 @@ theorem isCoverRefinement_actionDynSetCover_mul_of_refinement {G X : Type*}
     let ⟨_, hEt, hsub⟩ := hW (A t) (hAW t)
     let ⟨B, hBU, hEt_eq⟩ := (mem_actionDynSetCover_of_nonempty hCne).mp hEt; ⟨B, hBU, hEt_eq ▸ hsub⟩
   choose c_of t_of hct_eq using fun g : ↥(C * T) ↦ show ∃ (c : C) (t : T),
-      (c : G) * (t : G) = g.1 from
-    let ⟨c, hc, t, ht, hct⟩ := Set.mem_mul.mp g.2; ⟨⟨c, hc⟩, ⟨t, ht⟩, hct⟩
+      (c : G) * (t : G) = g.val from
+    let ⟨c, hc, t, ht, hct⟩ := Set.mem_mul.mp g.property; ⟨⟨c, hc⟩, ⟨t, ht⟩, hct⟩
   refine ⟨⋂ g : ↥(C * T), (fun x : X ↦ (g : G) • x) ⁻¹' B (t_of g) (c_of g),
     (mem_actionDynSetCover_of_nonempty (hCne.mul hTne)).mpr
       ⟨fun g ↦ B (t_of g) (c_of g), fun g ↦ hBU (t_of g) (c_of g), Eq.refl _⟩, fun x hx ↦
@@ -767,21 +769,21 @@ theorem exists_openCover_le_mul_actionCoverEntropyOf_lattice {G X : Type*}
     rcases K.eq_empty_or_nonempty with rfl | hKne
     · exact ⟨Set.univ, isOpen_univ, mem_univ x, Set.univ, by simp, Subset.rfl⟩
     choose V_g W_g A_g hV_open hk_V hW_open hx_W hA_U hVW_sub using fun k : K ↦
-      show ∃ (Vk : Set G) (Wk Ak : Set X), IsOpen Vk ∧ k.1 ∈ Vk ∧ IsOpen Wk ∧ x ∈ Wk ∧ Ak ∈ U ∧
+      show ∃ (Vk : Set G) (Wk Ak : Set X), IsOpen Vk ∧ k.val ∈ Vk ∧ IsOpen Wk ∧ x ∈ Wk ∧ Ak ∈ U ∧
           ∀ g ∈ Vk, ∀ y ∈ Wk, g • y ∈ Ak from by
-        obtain ⟨Ak, hAkU, hkx⟩ := mem_sUnion.mp (hU.2 (mem_univ (k.1 • x)))
+        obtain ⟨Ak, hAkU, hkx⟩ := mem_sUnion.mp (hU.2 (mem_univ (k.val • x)))
         obtain ⟨Vk, Wk, hVk, hWk, hkV, hxW, hsub⟩ :=
-          isOpen_prod_iff.mp ((hU.1 Ak hAkU).preimage continuous_smul) k.1 x hkx
+          isOpen_prod_iff.mp ((hU.1 Ak hAkU).preimage continuous_smul) k.val x hkx
         exact ⟨Vk, Wk, Ak, hVk, hkV, hWk, hxW, hAkU, fun g hg y hy ↦ hsub (mk_mem_prod hg hy)⟩
     obtain ⟨t, ht_cov⟩ :=
       hK.elim_finite_subcover V_g hV_open fun g hg ↦ mem_iUnion.mpr ⟨⟨g, hg⟩, hk_V ⟨g, hg⟩⟩
-    choose κ hκ_t hκ_V using fun g : K ↦ show ∃ k : K, k ∈ t ∧ g.1 ∈ V_g k from
-      let ⟨k, hkt, hgk⟩ := mem_iUnion₂.mp (ht_cov g.2); ⟨k, hkt, hgk⟩
+    choose κ hκ_t hκ_V using fun g : K ↦ show ∃ k : K, k ∈ t ∧ g.val ∈ V_g k from
+      let ⟨k, hkt, hgk⟩ := mem_iUnion₂.mp (ht_cov g.property); ⟨k, hkt, hgk⟩
     exact ⟨⋂ k ∈ t, W_g k, isOpen_biInter_finset fun k _ ↦ hW_open k,
       mem_iInter₂.mpr fun k _ ↦ hx_W k, ⋂ g : K, (fun y ↦ (g : G) • y) ⁻¹' A_g (κ g),
       (mem_actionDynSetCover_of_nonempty hKne).mpr ⟨_, fun g ↦ hA_U (κ g), rfl⟩,
       fun y hy ↦ mem_iInter.mpr fun g ↦
-        hVW_sub (κ g) g.1 (hκ_V g) y ((mem_iInter₂.mp hy) (κ g) (hκ_t g))⟩
+        hVW_sub (κ g) g.val (hκ_V g) y ((mem_iInter₂.mp hy) (κ g) (hκ_t g))⟩
   choose Wx hWx_open hx_Wx Ex hEx_mem hWx_sub using hKU_cov
   refine ⟨Set.range Wx, ⟨by rintro _ ⟨x, rfl⟩; exact hWx_open x,
     fun x _ ↦ mem_sUnion.mpr ⟨Wx x, ⟨x, rfl⟩, hx_Wx x⟩⟩, ?_⟩
@@ -942,12 +944,12 @@ theorem IsIndependenceSet.mul_singleton {G X : Type*} [Group G] [MulAction G X]
     rcases Finset.mem_map.mp hh with ⟨g, hgI, rfl⟩
     obtain ⟨j, hjJ, _, ht_eq, hmul⟩ := Set.mem_mul.mp (hIJ hgI)
     rw [mem_singleton_iff.mp ht_eq] at hmul; simpa [emb, ← hmul, mul_assoc] using hjJ
-  let s' : I' → Bool := fun h ↦ s ⟨h.1 * t, by
-    rcases Finset.mem_map.mp h.2 with ⟨g, hgI, heq⟩
-    exact (by simpa [emb, mul_assoc] using congr_arg (· * t) heq : g = h.1 * t) ▸ hgI⟩
+  let s' : I' → Bool := fun h ↦ s ⟨h.val * t, by
+    rcases Finset.mem_map.mp h.property with ⟨g, hgI, heq⟩
+    exact (by simpa [emb, mul_assoc] using congr_arg (· * t) heq : g = h.val * t) ▸ hgI⟩
   obtain ⟨y, hy⟩ := hJ hIne.map hI'_sub s'
   refine ⟨t⁻¹ • y, fun g ↦ ?_⟩
-  let h : I' := ⟨g.1 * t⁻¹, Finset.mem_map.mpr ⟨g.1, g.2, rfl⟩⟩
+  let h : I' := ⟨g.val * t⁻¹, Finset.mem_map.mpr ⟨g.val, g.property, rfl⟩⟩
   rw [show (g : G) • (t⁻¹ • y) = (h : G) • y by simp [h, mul_smul],
     show s g = s' h by dsimp only [s', h]; congr 1; ext; simp [mul_assoc]]
   exact hy h
@@ -959,7 +961,7 @@ theorem isIndependenceSet_iUnion_of_monotone {G X : Type*} [SMul G X] {A₀ A₁
     IsIndependenceSet A₀ A₁ (⋃ n, J n) := by
   classical
   intro I hIne hI_sub s
-  choose idx hidx using fun g : I ↦ mem_iUnion.mp (hI_sub g.2)
+  choose idx hidx using fun g : I ↦ mem_iUnion.mp (hI_sub g.property)
   exact hJ (Finset.univ.sup idx) hIne
     (fun g hg ↦ hmono (Finset.le_sup (Finset.mem_univ (⟨g, hg⟩ : I))) (hidx ⟨g, hg⟩)) s
 
@@ -982,10 +984,10 @@ theorem IsIndependenceSet.exists_orbit_realization {G X : Type*} [TopologicalSpa
     · obtain ⟨x₀⟩ := ‹Nonempty X›; exact ⟨x₀, by simp⟩
     · let I : Finset G := u.map ⟨Subtype.val, Subtype.val_injective⟩
       have hIJ : (I : Set G) ⊆ J := fun g hg ↦ by
-        rcases Finset.mem_map.mp hg with ⟨j, _, rfl⟩; exact j.2
-      obtain ⟨x, hx⟩ := hJ hune.map hIJ (fun g ↦ s ⟨g.1, hIJ g.2⟩)
+        rcases Finset.mem_map.mp hg with ⟨j, _, rfl⟩; exact j.property
+      obtain ⟨x, hx⟩ := hJ hune.map hIJ (fun g ↦ s ⟨g.val, hIJ g.property⟩)
       refine ⟨x, mem_univ x, mem_iInter₂.mpr fun j hju ↦ ?_⟩
-      simpa [K] using hx ⟨j.1, Finset.mem_map.mpr ⟨j, hju, rfl⟩⟩
+      simpa [K] using hx ⟨j.val, Finset.mem_map.mpr ⟨j, hju, rfl⟩⟩
   obtain ⟨x, _, hx⟩ := isCompact_univ.inter_iInter_nonempty K hK_closed hfip
   exact ⟨x, fun j ↦ mem_iInter.mp hx j⟩
 
@@ -1145,7 +1147,7 @@ theorem actionCoverEntropy_trivial_fin_two_and_not_isIndependenceSet :
       (by simpa using ENat.toENNReal_mono (one_le_subcoverMincard_iff.mpr Set.univ_nonempty)))
       (EReal.coe_nonneg.mpr ENNReal.toReal_nonneg)
   · obtain ⟨x, hx⟩ := hInd (I := ({0, 1} : Finset ℤ)) ⟨0, by simp⟩ (by simp)
-      (fun g ↦ decide (g.1 = 1))
+      (fun g ↦ decide (g.val = 1))
     have h0 := hx ⟨0, by simp⟩; have h1 := hx ⟨1, by simp⟩
     change x ∈ if decide ((0 : ℤ) = 1) then ({1} : Set (Fin 2)) else ({0} : Set (Fin 2)) at h0
     change x ∈ if decide ((1 : ℤ) = 1) then ({1} : Set (Fin 2)) else ({0} : Set (Fin 2)) at h1

@@ -334,17 +334,17 @@ $b_{-i}$. -/
 noncomputable def grovesPayment (f : (ι → α → ℝ) → α)
     (h : ∀ i : ι, ({j : ι // j ≠ i} → α → ℝ) → ℝ) (b : ι → α → ℝ) (i : ι) : ℝ := by
   classical
-  exact h i (fun j ↦ b j.1) - ∑ j ∈ Finset.univ.erase i, b j (f b)
+  exact h i (fun j ↦ b j.val) - ∑ j ∈ Finset.univ.erase i, b j (f b)
 
 theorem grovesPayment_def [DecidableEq ι] (f : (ι → α → ℝ) → α)
     (h : ∀ i : ι, ({j : ι // j ≠ i} → α → ℝ) → ℝ) (b : ι → α → ℝ) (i : ι) :
-    grovesPayment f h b i = h i (fun j ↦ b j.1) - ∑ j ∈ Finset.univ.erase i, b j (f b) := by
+    grovesPayment f h b i = h i (fun j ↦ b j.val) - ∑ j ∈ Finset.univ.erase i, b j (f b) := by
   unfold grovesPayment; congr!
 
 @[grind =]
 theorem grovesPayment_apply [DecidableEq ι] (f : (ι → α → ℝ) → α)
     (h : ∀ i : ι, ({j : ι // j ≠ i} → α → ℝ) → ℝ) (b : ι → α → ℝ) (i : ι) :
-    grovesPayment f h b i = h i (fun j ↦ b j.1) - ∑ j ∈ Finset.univ.erase i, b j (f b) :=
+    grovesPayment f h b i = h i (fun j ↦ b j.val) - ∑ j ∈ Finset.univ.erase i, b j (f b) :=
   grovesPayment_def f h b i
 
 /-- Payoff alignment identity for Groves payments: agent $i$'s quasilinear utility equals total
@@ -354,7 +354,7 @@ theorem quasilinearUtility_grovesPayment [DecidableEq ι] (f : (ι → α → �
     (h : ∀ i : ι, ({j : ι // j ≠ i} → α → ℝ) → ℝ)
     (v_i : α → ℝ) (b : ι → α → ℝ) (i : ι) :
     quasilinearUtility f (grovesPayment f h) v_i b i =
-      (v_i (f b) + ∑ j ∈ Finset.univ.erase i, b j (f b)) - h i (fun j ↦ b j.1) := by
+      (v_i (f b) + ∑ j ∈ Finset.univ.erase i, b j (f b)) - h i (fun j ↦ b j.val) := by
   rw [quasilinearUtility_apply, grovesPayment_apply]; ring
 
 /-- A mechanism $(f, p)$ is a *Vickrey–Clarke–Groves (VCG) mechanism* on $\prod_{i \in \iota} V_i$
@@ -461,10 +461,10 @@ theorem isDSICOn_of_isVCGMechanismOn {f : (ι → α → ℝ) → α} {p : (ι �
     rcases eq_or_ne j i with rfl | hne
     · simpa only [bDev, Function.update_self] using hb'_i
     · simpa only [bDev, Function.update_of_ne hne] using hb j
-  have hsubTrue : (fun j : {j : ι // j ≠ i} ↦ bTrue j.1) = fun j ↦ b j.1 := by
-    ext j a; exact congr_fun (Function.update_of_ne j.2 v_i b) a
-  have hsubDev : (fun j : {j : ι // j ≠ i} ↦ bDev j.1) = fun j ↦ b j.1 := by
-    ext j a; exact congr_fun (Function.update_of_ne j.2 b'_i b) a
+  have hsubTrue : (fun j : {j : ι // j ≠ i} ↦ bTrue j.val) = fun j ↦ b j.val := by
+    ext j a; exact congr_fun (Function.update_of_ne j.property v_i b) a
+  have hsubDev : (fun j : {j : ι // j ≠ i} ↦ bDev j.val) = fun j ↦ b j.val := by
+    ext j a; exact congr_fun (Function.update_of_ne j.property b'_i b) a
   have hsumTrue : v_i (f bTrue) + ∑ j ∈ Finset.univ.erase i, bTrue j (f bTrue) =
       ∑ j : ι, bTrue j (f bTrue) := by
     have hi : v_i (f bTrue) = bTrue i (f bTrue) := by simp only [bTrue, Function.update_self]
@@ -524,7 +524,7 @@ theorem clarkePivot_def [DecidableEq ι] (i : ι) (b_other : {j : ι // j ≠ i}
 /-- Evaluating `clarkePivot` on the restricted profile $j \mapsto b_j$ equals
 $\max_{a \in \alpha} \sum_{j \in \mathrm{univ}.\mathrm{erase}(i)} b_j(a)$. -/
 theorem clarkePivot_restrict_eq [DecidableEq ι] (b : ι → α → ℝ) (i : ι) :
-    clarkePivot i (fun j : {j : ι // j ≠ i} ↦ b j.1) =
+    clarkePivot i (fun j : {j : ι // j ≠ i} ↦ b j.val) =
       Finset.univ.sup' Finset.univ_nonempty (fun a ↦ ∑ j ∈ Finset.univ.erase i, b j a) := by
   rw [clarkePivot_def]
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun a _ ↦ ?_

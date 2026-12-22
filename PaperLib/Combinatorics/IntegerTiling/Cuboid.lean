@@ -38,6 +38,11 @@ $\Phi_N(X)$.
 * `ZMod.isClassicCuboid_and_not_isClassicCuboid_zmod_six`,
   `ZMod.exists_isCuboidNull_and_ne_zero_zmod_six`, `ZMod.exists_not_isCuboidNull_zmod_six`:
   nontrivial positive and negative witnesses on $\mathbb{Z}/6\mathbb{Z}$.
+
+## References
+
+* Izabella Laba, Itay Londner, *The Coven–Meyerowitz tiling conditions for 3 odd prime factors*,
+  arXiv:2106.14044 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

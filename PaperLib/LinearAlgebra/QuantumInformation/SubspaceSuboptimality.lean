@@ -5,9 +5,12 @@ public import PaperLib.LinearAlgebra.QuantumInformation.ProjectiveMeasurement
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import Mathlib.Analysis.InnerProductSpace.Spectrum
 
+import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
 /-!
 # Suboptimality Ratio of Subspace-Restricted Projective Measurements
@@ -50,11 +53,15 @@ $R(n, r)$, and Conjecture 5 of Senen-Cerda (2024).
 - `QuantumInformation.subspaceSuboptimalityRatio`,
   `QuantumInformation.ambientPMOpt_le_subspaceSuboptimalityRatio_mul`,
   `QuantumInformation.re_trace_mul_pmChannel_le_subspaceSuboptimalityRatio_mul`,
-  `QuantumInformation.SubspacePMSuboptimalityConjecture`,
-  `QuantumInformation.exists_subspaceSuboptimality_fin_two_witness`
+  `QuantumInformation.SubspacePMSuboptimalityConjecture`
+
+## References
+
+* Albert Senen-Cerda, *The suboptimality ratio of projective measurements restricted to low-rank
+  subspaces*, arXiv:2412.12413 (2024) (CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Module
 open scoped InnerProductSpace ComplexOrder ComplexConjugate
@@ -69,7 +76,7 @@ variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [NormedAddCommGroup K] [InnerProductSpace ℂ K]
 
 /-- Conjugation $e \circ A \circ e^{-1}$ of an endomorphism along a `LinearIsometryEquiv`. -/
-def conjOp (e : H ≃ₗᵢ[ℂ] K) (A : H →ₗ[ℂ] H) : K →ₗ[ℂ] K :=
+@[expose] def conjOp (e : H ≃ₗᵢ[ℂ] K) (A : H →ₗ[ℂ] H) : K →ₗ[ℂ] K :=
   e.toLinearMap ∘ₗ A ∘ₗ e.symm.toLinearMap
 
 theorem conjOp_def (e : H ≃ₗᵢ[ℂ] K) (A : H →ₗ[ℂ] H) :
@@ -118,7 +125,7 @@ theorem isDensityOperator_conjOp_iff [FiniteDimensional ℂ H] [FiniteDimensiona
     LinearMap.isPositive_linearIsometryEquiv_conj_iff, ← conjOp_def, trace_conjOp]
 
 /-- Conjugation of an operator family by a `LinearIsometryEquiv`. -/
-def conjUnitary {ι : Type*} (e : H ≃ₗᵢ[ℂ] K) (P : ι → (H →ₗ[ℂ] H)) : ι → (K →ₗ[ℂ] K) :=
+@[expose] def conjUnitary {ι : Type*} (e : H ≃ₗᵢ[ℂ] K) (P : ι → (H →ₗ[ℂ] H)) : ι → (K →ₗ[ℂ] K) :=
   fun i ↦ conjOp e (P i)
 
 theorem conjUnitary_def {ι : Type*} (e : H ≃ₗᵢ[ℂ] K) (P : ι → (H →ₗ[ℂ] H)) :
@@ -132,7 +139,7 @@ end ConjOp
 
 /-- A finite family $P : \iota \to (H \to_{\mathbb{C}} H)$ of rank-one orthogonal projections
 summing to $1$ with pairwise orthogonal ranges. -/
-def IsRankOnePMFamily {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+@[expose] def IsRankOnePMFamily {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [FiniteDimensional ℂ H] [Fintype ι] (P : ι → (H →ₗ[ℂ] H)) : Prop :=
   (∀ i, IsStarProjection (P i)) ∧ (∀ i, Module.finrank ℂ (LinearMap.range (P i)) = 1) ∧
     (∀ ⦃i j⦄, i ≠ j → P i * P j = 0) ∧ (∑ i, P i = 1)
@@ -156,7 +163,7 @@ variable {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Fintyp
 
 /-- Rank-one projective measurement family $i \mapsto |b_i\rangle\langle b_i|$ from an
 orthonormal basis. -/
-noncomputable def ofOrthonormalBasis (b : OrthonormalBasis ι ℂ H) : ι → (H →ₗ[ℂ] H) :=
+@[expose] noncomputable def ofOrthonormalBasis (b : OrthonormalBasis ι ℂ H) : ι → (H →ₗ[ℂ] H) :=
   fun i ↦ (InnerProductSpace.rankOne ℂ (b i) (b i) : H →ₗ[ℂ] H)
 
 theorem ofOrthonormalBasis_def (b : OrthonormalBasis ι ℂ H) :
@@ -167,7 +174,7 @@ theorem ofOrthonormalBasis_apply (b : OrthonormalBasis ι ℂ H) (i : ι) :
     ofOrthonormalBasis b i = (InnerProductSpace.rankOne ℂ (b i) (b i) : H →ₗ[ℂ] H) := rfl
 
 /-- Conversion of a finite-indexed operator family to `Finsupp`. -/
-noncomputable def toFinsupp (P : ι → (H →ₗ[ℂ] H)) : ι →₀ (H →ₗ[ℂ] H) :=
+@[expose] noncomputable def toFinsupp (P : ι → (H →ₗ[ℂ] H)) : ι →₀ (H →ₗ[ℂ] H) :=
   Finsupp.equivFunOnFinite.symm P
 
 theorem toFinsupp_def (P : ι → (H →ₗ[ℂ] H)) : toFinsupp P = Finsupp.equivFunOnFinite.symm P := rfl
@@ -327,7 +334,7 @@ end RankOnePMProps
 section PMChannelAndProcrustes
 
 /-- Nonselective projective measurement channel $\mathcal{P}[A] = \sum_i P_i A P_i$. -/
-def pmChannel {H ι : Type*} [AddCommMonoid H] [Module ℂ H] [Fintype ι]
+@[expose] def pmChannel {H ι : Type*} [AddCommMonoid H] [Module ℂ H] [Fintype ι]
     (P : ι → (H →ₗ[ℂ] H)) (A : H →ₗ[ℂ] H) : H →ₗ[ℂ] H :=
   ∑ i, P i * A * P i
 
@@ -447,12 +454,22 @@ section FrobeniusAndProcrustes
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
 
-/-- Squared Hilbert–Schmidt (Frobenius) norm $\|A\|_F^2 = \mathrm{Re}\,\mathrm{Tr}(A A^\dagger)$. -/
+/-- Squared Hilbert–Schmidt (Frobenius) norm $\|A\|_F^2 = \mathrm{Re}\,\mathrm{Tr}(A A^\dagger)$,
+factored onto `TauCeti.UnitarilyInvariantSeminorm.frobenius`. -/
 noncomputable def frobeniusNormSq (A : H →ₗ[ℂ] H) : ℝ :=
-  (LinearMap.trace ℂ H (A * LinearMap.adjoint A)).re
+  TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ H H A ^ 2
 
 theorem frobeniusNormSq_def (A : H →ₗ[ℂ] H) :
-    frobeniusNormSq A = (LinearMap.trace ℂ H (A * LinearMap.adjoint A)).re := rfl
+    frobeniusNormSq A = (LinearMap.trace ℂ H (A * LinearMap.adjoint A)).re := by
+  have hsq :
+      ((TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ H H A ^ 2 : ℝ) : ℂ) =
+        LinearMap.trace ℂ H (A * LinearMap.adjoint A) := by
+    have h1 := congrArg ((↑) : ℝ → ℂ)
+      (TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply (stdOrthonormalBasis ℂ H) A)
+    have h2 := LinearMap.trace_adjoint_comp_self_eq_sum_norm_apply_sq A (stdOrthonormalBasis ℂ H)
+    simp only [← Module.End.mul_eq_comp, LinearMap.trace_mul_comm] at h2
+    exact h1.trans (by simpa [Complex.ofReal_sum] using h2.symm)
+  rw [frobeniusNormSq, ← hsq, Complex.ofReal_re]
 
 @[simp, grind =]
 theorem frobeniusNormSq_zero : frobeniusNormSq (0 : H →ₗ[ℂ] H) = 0 := by simp [frobeniusNormSq_def]
@@ -463,13 +480,8 @@ theorem frobeniusNormSq_adjoint (A : H →ₗ[ℂ] H) :
   rw [frobeniusNormSq_def, frobeniusNormSq_def, LinearMap.adjoint_adjoint,
     LinearMap.trace_mul_comm]
 
-theorem frobeniusNormSq_nonneg (A : H →ₗ[ℂ] H) : 0 ≤ frobeniusNormSq A := by
-  rw [frobeniusNormSq_def, LinearMap.trace_mul_comm]
-  have hpos : (LinearMap.adjoint A * A).IsPositive :=
-    ⟨LinearMap.isSymmetric_adjoint_mul_self A, fun x ↦ by
-      rw [(LinearMap.isSymmetric_adjoint_mul_self A) _ x]
-      exact LinearMap.re_inner_adjoint_mul_self_nonneg A x⟩
-  exact (Complex.nonneg_iff.mp hpos.trace_nonneg).1
+theorem frobeniusNormSq_nonneg (A : H →ₗ[ℂ] H) : 0 ≤ frobeniusNormSq A :=
+  sq_nonneg _
 
 /-- Frobenius expansion against a rank-one orthogonal projection:
 $\|\tau - P\|_F^2 = \|\tau\|_F^2 + 1 - 2\,\mathrm{Re}\,\mathrm{Tr}(\tau P)$. -/
@@ -520,7 +532,7 @@ section SubspaceRestrictionAndExtension
 
 /-- An operator $\rho : H \to_{\mathbb{C}} H$ is supported on $\mathcal{S} \le H$ if $\rho$
 vanishes on $\mathcal{S}^\perp$. -/
-def IsSupportedOnSubspace {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+@[expose] def IsSupportedOnSubspace {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (S : Submodule ℂ H) (ρ : H →ₗ[ℂ] H) : Prop :=
   ∀ v ∈ Sᗮ, ρ v = 0
 
@@ -579,7 +591,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- Compression $\rho|_{\mathcal{S}} = j_{\mathcal{S}}^\dagger \circ \rho \circ j_{\mathcal{S}}$
 to a subspace $\mathcal{S} \le H$. -/
-noncomputable def restrictSubmodule (S : Submodule ℂ H) [S.HasOrthogonalProjection]
+@[expose] noncomputable def restrictSubmodule (S : Submodule ℂ H) [S.HasOrthogonalProjection]
     (ρ : H →ₗ[ℂ] H) : S →ₗ[ℂ] S :=
   S.orthogonalProjectionOnto.toLinearMap ∘ₗ ρ ∘ₗ S.subtype
 
@@ -590,8 +602,7 @@ theorem restrictSubmodule_def (S : Submodule ℂ H) [S.HasOrthogonalProjection] 
 theorem restrictSubmodule_apply (S : Submodule ℂ H) [S.HasOrthogonalProjection]
     (ρ : H →ₗ[ℂ] H) (x : S) : restrictSubmodule S ρ x = S.orthogonalProjectionOnto (ρ x) := rfl
 
-@[simp]
-theorem restrictSubmodule_zero (S : Submodule ℂ H) [S.HasOrthogonalProjection] :
+@[simp] theorem restrictSubmodule_zero (S : Submodule ℂ H) [S.HasOrthogonalProjection] :
     restrictSubmodule S (0 : H →ₗ[ℂ] H) = 0 := LinearMap.ext fun _ ↦ by simp
 
 theorem inner_restrictSubmodule (S : Submodule ℂ H) [S.HasOrthogonalProjection]
@@ -626,7 +637,7 @@ theorem isDensityOperator_restrictSubmodule [FiniteDimensional ℂ H] (S : Submo
 
 /-- Zero-extension $\sigma \mapsto j_{\mathcal{S}} \circ \sigma \circ j_{\mathcal{S}}^\dagger$
 from $\mathcal{S}$ to $H$. -/
-noncomputable def liftSubmodule (S : Submodule ℂ H) [S.HasOrthogonalProjection]
+@[expose] noncomputable def liftSubmodule (S : Submodule ℂ H) [S.HasOrthogonalProjection]
     (σ : S →ₗ[ℂ] S) : H →ₗ[ℂ] H :=
   S.subtype ∘ₗ σ ∘ₗ S.orthogonalProjectionOnto.toLinearMap
 
@@ -637,12 +648,10 @@ theorem liftSubmodule_def (S : Submodule ℂ H) [S.HasOrthogonalProjection] (σ 
 theorem liftSubmodule_apply (S : Submodule ℂ H) [S.HasOrthogonalProjection]
     (σ : S →ₗ[ℂ] S) (x : H) : liftSubmodule S σ x = (σ (S.orthogonalProjectionOnto x) : H) := rfl
 
-@[simp]
-theorem liftSubmodule_zero (S : Submodule ℂ H) [S.HasOrthogonalProjection] :
+@[simp] theorem liftSubmodule_zero (S : Submodule ℂ H) [S.HasOrthogonalProjection] :
     liftSubmodule S (0 : S →ₗ[ℂ] S) = 0 := LinearMap.ext fun _ ↦ by simp
 
-@[simp]
-theorem liftSubmodule_one (S : Submodule ℂ H) [S.HasOrthogonalProjection] :
+@[simp] theorem liftSubmodule_one (S : Submodule ℂ H) [S.HasOrthogonalProjection] :
     liftSubmodule S (1 : S →ₗ[ℂ] S) = S.starProjection.toLinearMap := LinearMap.ext fun _ ↦ rfl
 
 theorem liftSubmodule_mul (S : Submodule ℂ H) [S.HasOrthogonalProjection] (σ₁ σ₂ : S →ₗ[ℂ] S) :
@@ -707,7 +716,7 @@ private lemma liftSubmodule_orthogonal_mul (S : Submodule ℂ H)
 
 /-- Aligned extension of a rank-one PM family on $\mathcal{S}$ by the standard basis PM on
 $\mathcal{S}^\perp$ to a rank-one PM family on $H$. -/
-noncomputable def subspaceExtendPM (S : Submodule ℂ H)
+@[expose] noncomputable def subspaceExtendPM (S : Submodule ℂ H)
     (Q : Fin (Module.finrank ℂ S) → (S →ₗ[ℂ] S)) :
     Fin (Module.finrank ℂ H) → (H →ₗ[ℂ] H) :=
   fun k ↦ Sum.elim (fun i ↦ liftSubmodule S (Q i))
@@ -742,7 +751,7 @@ private lemma finrank_range_liftSubmodule {U : Submodule ℂ H} (T : U →ₗ[�
     Module.finrank ℂ (LinearMap.range (liftSubmodule U T)) =
       Module.finrank ℂ (LinearMap.range T) := by
   have hproj : LinearMap.range U.orthogonalProjectionOnto.toLinearMap = ⊤ :=
-    eq_top_iff.mpr fun y _ ↦ ⟨(y : H), Subtype.ext (U.starProjection_eq_self_iff.mpr y.2)⟩
+    eq_top_iff.mpr fun y _ ↦ ⟨(y : H), Subtype.ext (U.starProjection_eq_self_iff.mpr y.property)⟩
   have hrange : LinearMap.range (liftSubmodule U T) = (LinearMap.range T).map U.subtype := by
     rw [liftSubmodule_def, LinearMap.range_comp, LinearMap.range_comp, hproj, Submodule.map_top]
   rw [hrange, (Submodule.equivMapOfInjective U.subtype U.subtype_injective
@@ -797,7 +806,7 @@ theorem re_trace_mul_pmChannel_subspaceExtendPM (S : Submodule ℂ H)
   let e := finSumFinEquiv.trans
     (Fin.castOrderIso (Submodule.finrank_add_finrank_orthogonal S)).toEquiv
   have hperp : restrictSubmodule Sᗮ ρ = 0 :=
-    LinearMap.ext fun y ↦ by simp [hsupp.apply_eq_zero_of_mem_orthogonal y.2]
+    LinearMap.ext fun y ↦ by simp [hsupp.apply_eq_zero_of_mem_orthogonal y.property]
   have hpm : pmChannel (subspaceExtendPM S Q) ρ =
       liftSubmodule S (pmChannel Q (restrictSubmodule S ρ)) := by
     rw [pmChannel_def, Fintype.sum_equiv e.symm _
@@ -822,7 +831,7 @@ end SubspaceRestrictionAndExtension
 
 /-- Maximum expected overlap $\sup_{\mathcal{P}} \mathrm{Re}\,\mathrm{Tr}(\tau\,\mathcal{P}[\rho])$
 over all rank-one projective measurement families $\mathcal{P}$ on $H$. -/
-noncomputable def ambientPMOpt (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+@[expose] noncomputable def ambientPMOpt (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [FiniteDimensional ℂ H] (ρ τ : H →ₗ[ℂ] H) : ℝ :=
   sSup { r : ℝ | ∃ P : Fin (Module.finrank ℂ H) → (H →ₗ[ℂ] H),
     IsRankOnePMFamily P ∧ r = (LinearMap.trace ℂ H (τ * pmChannel P ρ)).re }
@@ -835,7 +844,7 @@ theorem ambientPMOpt_def (H : Type*) [NormedAddCommGroup H] [InnerProductSpace �
 /-- Maximum expected overlap $\sup_{\mathcal{Q}}
 \mathrm{Re}\,\mathrm{Tr}(\tau|_{\mathcal{S}}\,\mathcal{Q}[\rho|_{\mathcal{S}}])$ over all
 rank-one projective measurement families $\mathcal{Q}$ on $\mathcal{S} \le H$. -/
-noncomputable def subspacePMOpt (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+@[expose] noncomputable def subspacePMOpt (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [FiniteDimensional ℂ H] (S : Submodule ℂ H) (ρ τ : H →ₗ[ℂ] H) : ℝ :=
   sSup { r : ℝ | ∃ Q : Fin (Module.finrank ℂ S) → (S →ₗ[ℂ] S),
     IsRankOnePMFamily Q ∧
@@ -925,14 +934,12 @@ theorem ambientPMOpt_zero_left (τ : H →ₗ[ℂ] H) : ambientPMOpt H 0 τ = 0 
 theorem ambientPMOpt_zero_right (ρ : H →ₗ[ℂ] H) : ambientPMOpt H ρ 0 = 0 :=
   ambientPMOpt_eq_zero_of_forall fun _ ↦ by simp
 
-@[simp, grind =]
-theorem subspacePMOpt_zero_left (S : Submodule ℂ H) (τ : H →ₗ[ℂ] H) :
+@[simp, grind =] theorem subspacePMOpt_zero_left (S : Submodule ℂ H) (τ : H →ₗ[ℂ] H) :
     subspacePMOpt H S 0 τ = 0 := by
   rw [subspacePMOpt_eq_ambientPMOpt_restrictSubmodule, restrictSubmodule_zero,
     ambientPMOpt_zero_left]
 
-@[simp, grind =]
-theorem subspacePMOpt_zero_right (S : Submodule ℂ H) (ρ : H →ₗ[ℂ] H) :
+@[simp, grind =] theorem subspacePMOpt_zero_right (S : Submodule ℂ H) (ρ : H →ₗ[ℂ] H) :
     subspacePMOpt H S ρ 0 = 0 := by
   rw [subspacePMOpt_eq_ambientPMOpt_restrictSubmodule, restrictSubmodule_zero,
     ambientPMOpt_zero_right]
@@ -1021,8 +1028,9 @@ theorem ambientPMOpt_map_linearIsometryEquiv {K : Type*} [NormedAddCommGroup K]
 
 private def submoduleMapEquiv {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     (e : H ≃ₗᵢ[ℂ] K) (S : Submodule ℂ H) : S ≃ₗᵢ[ℂ] S.map e.toLinearMap where
-  toFun x := ⟨e x, Submodule.mem_map_of_mem x.2⟩
-  invFun y := ⟨e.symm y, by rcases Submodule.mem_map.mp y.2 with ⟨x, hx, hxy⟩; simp [← hxy, hx]⟩
+  toFun x := ⟨e x, Submodule.mem_map_of_mem x.property⟩
+  invFun y := ⟨e.symm y, by rcases Submodule.mem_map.mp y.property with ⟨x, hx, hxy⟩; simp [← hxy,
+      hx]⟩
   map_add' x y := Subtype.ext (e.map_add x y)
   map_smul' c x := Subtype.ext (e.map_smul c x)
   left_inv x := Subtype.ext (e.symm_apply_apply x)
@@ -1158,13 +1166,13 @@ private lemma dftFun_orthonormal {E : Type*} [NormedAddCommGroup E] [InnerProduc
         rw [← Complex.ofReal_mul, one_div_mul_one_div, Real.mul_self_sqrt (Nat.cast_nonneg r)]
       have hexp : Complex.exp (-(2 * Real.pi * Complex.I * (k : ℕ) * (j : ℕ) / r)) *
           Complex.exp (2 * Real.pi * Complex.I * (m : ℕ) * (j : ℕ) / r) = ζ ^ (j : ℕ) := by
-        rw [← Complex.exp_add, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+        rw [← Complex.exp_add, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
       rw [hconj, mul_mul_mul_comm, hscale, hexp]
   rw [Finset.sum_congr rfl fun j _ ↦ hterm j, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range]
   by_cases hkm : k = m
   · subst hkm; have hζ1 : ζ = 1 := (by simp [ζ]); rw [hζ1]; simp [hr_ne]
   · have hζ_pow : ζ ^ r = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (r : ℂ) * (2 * Real.pi * Complex.I * ((m : ℤ) - (k : ℤ)) / r) =
           ((m : ℤ) - (k : ℤ) : ℤ) * (2 * Real.pi * Complex.I) := by
         rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast]; field_simp [hr_ne]
@@ -1277,7 +1285,7 @@ section SuboptimalityRatioAndConjecture
 
 /-- Worst-case ratio $R(n, r)$ between ambient and subspace-restricted rank-one PM optima over
 $r$-dimensional subspaces $\mathcal{S} \le \mathbb{C}^n$ and states supported on $\mathcal{S}$. -/
-noncomputable def subspaceSuboptimalityRatio (n r : ℕ) : ℝ :=
+@[expose] noncomputable def subspaceSuboptimalityRatio (n r : ℕ) : ℝ :=
   sSup { q : ℝ | ∃ (S : Submodule ℂ (EuclideanSpace ℂ (Fin n)))
     (ρ τ : EuclideanSpace ℂ (Fin n) →ₗ[ℂ] EuclideanSpace ℂ (Fin n)),
     Module.finrank ℂ S = r ∧ IsDensityOperator ρ ∧ IsSupportedOnSubspace S ρ ∧
@@ -1392,7 +1400,7 @@ theorem re_trace_mul_pmChannel_le_subspaceSuboptimalityRatio_mul {H ι : Type*}
 
 /-- Canonical open conjecture predicate (Senen-Cerda 2024, Conjecture 5):
 there exists a universal constant $C \ge 1$ such that $R(n, r) \le C$ for all $1 \le r \le n$. -/
-def SubspacePMSuboptimalityConjecture : Prop :=
+@[expose] def SubspacePMSuboptimalityConjecture : Prop :=
   ∃ C : ℝ, 1 ≤ C ∧ ∀ n r : ℕ, 1 ≤ r → r ≤ n → subspaceSuboptimalityRatio n r ≤ C
 
 theorem subspaceSuboptimalityConjecture_def : SubspacePMSuboptimalityConjecture =
@@ -1474,21 +1482,15 @@ theorem subspaceSuboptimalityRatio_one {n : ℕ} (hn : 1 ≤ n) :
     hsub ▸ (subspacePMOpt_eq_ambientPMOpt_of_finrank_eq_one S hS_dim hρ hρ_supp hτ hτ_supp).symm
   rw [hamb, hsub, div_one]
 
-/-- Concrete $\mathbb{C}^2$ non-vacuity and separation witness showing
-$1 \le \mathrm{subspacePMOpt}$ and $R(2, 2) = R(2, 1) = 1$. -/
-theorem exists_subspaceSuboptimality_fin_two_witness :
-    ∃ (S : Submodule ℂ (EuclideanSpace ℂ (Fin 2)))
-      (ρ τ : EuclideanSpace ℂ (Fin 2) →ₗ[ℂ] EuclideanSpace ℂ (Fin 2)),
-      IsDensityOperator ρ ∧ IsSupportedOnSubspace S ρ ∧
-      IsDensityOperator τ ∧ IsSupportedOnSubspace S τ ∧
-      1 ≤ subspacePMOpt (EuclideanSpace ℂ (Fin 2)) S ρ τ ∧
-      subspaceSuboptimalityRatio 2 2 = 1 ∧
-      subspaceSuboptimalityRatio 2 1 = 1 := by
+-- Concrete $\mathbb{C}^2$ non-vacuity witness showing $R(2, 2) = R(2, 1) = 1$.
+example : ∃ (S : Submodule ℂ (EuclideanSpace ℂ (Fin 2)))
+    (ρ τ : EuclideanSpace ℂ (Fin 2) →ₗ[ℂ] EuclideanSpace ℂ (Fin 2)),
+    IsDensityOperator ρ ∧ IsSupportedOnSubspace S ρ ∧ IsDensityOperator τ ∧
+    IsSupportedOnSubspace S τ ∧ 1 ≤ subspacePMOpt (EuclideanSpace ℂ (Fin 2)) S ρ τ ∧
+    subspaceSuboptimalityRatio 2 2 = 1 ∧ subspaceSuboptimalityRatio 2 1 = 1 := by
   obtain ⟨S, ρ, hS_dim, hρ, hρ_supp⟩ := exists_coordSubspace_pureState 2 1 le_rfl (by decide)
   exact ⟨S, ρ, ρ, hρ, hρ_supp, hρ, hρ_supp,
     (subspacePMOpt_eq_one_of_finrank_eq_one S hS_dim hρ hρ_supp hρ hρ_supp).ge,
     subspaceSuboptimalityRatio_self (by decide), subspaceSuboptimalityRatio_one (by decide)⟩
-
 end SuboptimalityRatioAndConjecture
-
 end QuantumInformation

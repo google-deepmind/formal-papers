@@ -30,6 +30,11 @@ Supporting analytic approximation tools for multidimensional Euclidean `C²` It�
 * `ProbabilityTheory.exists_mvPolynomial_approx_contDiff_two_euclidean`,
   `ProbabilityTheory.exists_contDiff_clamp`,
   `ProbabilityTheory.exists_exhaustion_contDiff_bdd_eqOn_euclidean`.
+
+## References
+
+* Jingdong Zhang, Luan Yang, Qunxi Zhu, Wei Lin, *FESSNC: Fast Exponentially Stable and Safe
+  Neural Controller*, arXiv:2405.11406 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,15 +71,15 @@ theorem exists_mvPolynomial_approx_contDiff_two_euclidean {d : ℕ}
     {F : EuclideanSpace ℝ (Fin d) → ℝ} (hF : ContDiff ℝ 2 F) {M : ℝ} (hM : 0 < M) :
     ∃ Pn : ℕ → MvPolynomial (Fin d) ℝ,
       Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ k, |x k| ≤ M},
-        |F ((WithLp.equiv 2 (Fin d → ℝ)).symm x.1) - MvPolynomial.eval x.1 (Pn n)|)
+        |F ((WithLp.equiv 2 (Fin d → ℝ)).symm x.val) - MvPolynomial.eval x.val (Pn n)|)
         atTop (𝓝 0) ∧
       (∀ i : Fin d, Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ k, |x k| ≤ M},
-        |fderiv ℝ F ((WithLp.equiv 2 (Fin d → ℝ)).symm x.1) (EuclideanSpace.single i 1) -
-          MvPolynomial.eval x.1 (MvPolynomial.pderiv i (Pn n))|) atTop (𝓝 0)) ∧
+        |fderiv ℝ F ((WithLp.equiv 2 (Fin d → ℝ)).symm x.val) (EuclideanSpace.single i 1) -
+          MvPolynomial.eval x.val (MvPolynomial.pderiv i (Pn n))|) atTop (𝓝 0)) ∧
       (∀ i j : Fin d, Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ k, |x k| ≤ M},
-        |fderiv ℝ (fderiv ℝ F) ((WithLp.equiv 2 (Fin d → ℝ)).symm x.1)
+        |fderiv ℝ (fderiv ℝ F) ((WithLp.equiv 2 (Fin d → ℝ)).symm x.val)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) -
-          MvPolynomial.eval x.1 (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n)))|)
+          MvPolynomial.eval x.val (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n)))|)
         atTop (𝓝 0)) := by
   classical
   obtain ⟨χ, hχ_cd, -, hχ_zero, hχ_one⟩ :=
@@ -139,8 +144,8 @@ theorem exists_mvPolynomial_approx_contDiff_two_euclidean {d : ℕ}
   refine ⟨Pn, ?_, ?_, ?_⟩
   · refine (tendsto_iSup_multidimLandauConv hM hFtil_cd.continuous hFtil_supp).congr fun n ↦ ?_
     congr 1 with x
-    rw [eval_multidimLandauPoly hM.le hR n hFtil_cd.continuous hFtil_supp x.1,
-      hFtil_eq x.1 fun k ↦ by linarith [x.2 k]]; rfl
+    rw [eval_multidimLandauPoly hM.le hR n hFtil_cd.continuous hFtil_supp x.val,
+      hFtil_eq x.val fun k ↦ by linarith [x.property k]]; rfl
   · intro i
     let Gi : (Fin d → ℝ) → ℝ := fun y ↦ fderiv ℝ Ftil y (Pi.single i 1)
     have hGi_cd : ContDiff ℝ 1 Gi :=
@@ -152,15 +157,15 @@ theorem exists_mvPolynomial_approx_contDiff_two_euclidean {d : ℕ}
       simp [Gi, hev.fderiv_eq]
     refine (tendsto_iSup_multidimLandauConv hM hGi_cd.continuous hGi_supp).congr fun n ↦ ?_
     congr 1 with x
-    have hev_p1 : MvPolynomial.eval x.1 (MvPolynomial.pderiv i (Pn n)) =
-        multidimLandauConv n R Gi x.1 :=
+    have hev_p1 : MvPolynomial.eval x.val (MvPolynomial.pderiv i (Pn n)) =
+        multidimLandauConv n R Gi x.val :=
       eval_pderiv_eq_multidimLandauConv hM hR (hFtil_cd.of_le one_le_two) hFtil_supp n
         (r := 0) (by norm_num)
         (fun z _ ↦ eval_multidimLandauPoly hM.le hR n hFtil_cd.continuous hFtil_supp z)
-        i (fun k ↦ (x.2 k).trans_eq (add_zero M).symm)
-    have hGi_eq : Gi x.1 =
-        fderiv ℝ F ((WithLp.equiv 2 (Fin d → ℝ)).symm x.1) (EuclideanSpace.single i 1) :=
-      hfderiv_Ftil (fun k ↦ by linarith [x.2 k]) i
+        i (fun k ↦ (x.property k).trans_eq (add_zero M).symm)
+    have hGi_eq : Gi x.val =
+        fderiv ℝ F ((WithLp.equiv 2 (Fin d → ℝ)).symm x.val) (EuclideanSpace.single i 1) :=
+      hfderiv_Ftil (fun k ↦ by linarith [x.property k]) i
     rw [hev_p1, hGi_eq]
   · intro i j
     let Gj : (Fin d → ℝ) → ℝ := fun y ↦ fderiv ℝ Ftil y (Pi.single j 1)
@@ -187,13 +192,13 @@ theorem exists_mvPolynomial_approx_contDiff_two_euclidean {d : ℕ}
         (r := 1 / 4) le_rfl
         (fun w _ ↦ eval_multidimLandauPoly hM.le hR n hFtil_cd.continuous hFtil_supp w)
         j (fun k ↦ by linarith [hz k])
-    have hev_p2 : MvPolynomial.eval x.1 (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n))) =
-        multidimLandauConv n R Gij x.1 :=
+    have hev_p2 : MvPolynomial.eval x.val (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n))) =
+        multidimLandauConv n R Gij x.val :=
       eval_pderiv_eq_multidimLandauConv hM hR hGj_cd hGj_supp n (r := 0) (by norm_num) hQ1 i
-        (fun k ↦ (x.2 k).trans_eq (add_zero M).symm)
-    have hGij_eq : Gij x.1 = fderiv ℝ (fderiv ℝ F) ((WithLp.equiv 2 (Fin d → ℝ)).symm x.1)
+        (fun k ↦ (x.property k).trans_eq (add_zero M).symm)
+    have hGij_eq : Gij x.val = fderiv ℝ (fderiv ℝ F) ((WithLp.equiv 2 (Fin d → ℝ)).symm x.val)
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) :=
-      hfderiv2_Ftil x.2 i j
+      hfderiv2_Ftil x.property i j
     rw [hev_p2, hGij_eq]
 
 end MultidimPolyApprox

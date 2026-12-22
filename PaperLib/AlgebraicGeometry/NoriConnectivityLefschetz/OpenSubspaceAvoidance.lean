@@ -16,6 +16,7 @@ import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 import Mathlib.Algebra.Homology.ShortComplex.Homology
 import Mathlib.Algebra.Homology.ShortComplex.LeftHomology
 import Mathlib.Analysis.Convex.Contractible
+import TauCeti.AlgebraicTopology.Singular.Basic
 import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.DirectedUnion
 import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Relative
@@ -62,6 +63,11 @@ rings `R`:
 * `AlgebraicGeometry.epi_singularHomologyMap_inclusion_of_isOpen_of_coveredByDiff`,
   `AlgebraicGeometry.isIso_singularHomologyMap_inclusion_of_isOpen_of_coveredByDiff`:
   surjectivity and isomorphism on `H_q(-; R)` for the inclusion `O \ Z ↪ O`.
+
+## References
+
+* Yuliy Baryshnikov, Joseph Root, *A Topological Proof of The Gibbard-Satterthwaite Theorem*,
+  arXiv:2309.03123 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,12 +189,12 @@ theorem pathConnectedSpace_openConvex_sdiff_of_coveredByDiff {E : Type 0}
   have hvy : ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • y ∈ C \ Z :=
     hseg y hy.1 (fun h ↦ hv₀ (Or.inr h))
   let γ₁ : Path (⟨v₀, hv₀CZ⟩ : ↥(C \ Z)) ⟨x, hx⟩ :=
-    { toFun := fun t ↦ ⟨(1 - (t : ℝ)) • v₀ + (t : ℝ) • x, hvx t t.2⟩
+    { toFun := fun t ↦ ⟨(1 - (t : ℝ)) • v₀ + (t : ℝ) • x, hvx t t.property⟩
       continuous_toFun := by fun_prop
       source' := by apply Subtype.ext; simp
       target' := by apply Subtype.ext; simp }
   let γ₂ : Path (⟨v₀, hv₀CZ⟩ : ↥(C \ Z)) ⟨y, hy⟩ :=
-    { toFun := fun t ↦ ⟨(1 - (t : ℝ)) • v₀ + (t : ℝ) • y, hvy t t.2⟩
+    { toFun := fun t ↦ ⟨(1 - (t : ℝ)) • v₀ + (t : ℝ) • y, hvy t t.property⟩
       continuous_toFun := by fun_prop
       source' := by apply Subtype.ext; simp
       target' := by apply Subtype.ext; simp }
@@ -201,7 +207,7 @@ private def selfConvexRetract (E : Type 0) [NormedAddCommGroup E] [NormedSpace �
   convex := convex_univ
   embed := ContinuousMap.id E
   embed_mem _ := trivial
-  retraction := ⟨Subtype.val, continuous_subtype_val⟩
+  retraction := ⟨Subtype.val, continuous_subtypeVal⟩
   retraction_embed _ := rfl
 
 /-- The affine subcomplex of `TopCat.toSSet.obj (TopCat.of ↥U)` consisting of singular simplices
@@ -212,9 +218,9 @@ private def affineSubcomplex {E : Type 0} [NormedAddCommGroup E] [NormedSpace �
     (hP : ∀ {n m : SimplexCategoryᵒᵖ} (θ : n ⟶ m) (v : Fin (n.unop.len + 1) → ↥U),
       P v → P (v ∘ θ.unop.toOrderHom)) :
     (TopCat.toSSet.obj (TopCat.of ↥U)).Subcomplex where
-  obj n := { σ | (∀ t, ((TopCat.of ↥U).toSSetObjEquiv n σ t).1 =
+  obj n := { σ | (∀ t, ((TopCat.of ↥U).toSSetObjEquiv n σ t).val =
         (selfConvexRetract E).affineSimplex
-          (fun i ↦ ((TopCat.of ↥U).toSSetObjEquiv n σ (.single i)).1) t) ∧
+          (fun i ↦ ((TopCat.of ↥U).toSSetObjEquiv n σ (.single i)).val) t) ∧
       P (fun i ↦ (TopCat.of ↥U).toSSetObjEquiv n σ (.single i)) }
   map {n m} θ σ hσ := by
     have hnat (t) : (TopCat.of ↥U).toSSetObjEquiv m ((TopCat.toSSet.obj (TopCat.of ↥U)).map θ σ) t =
@@ -230,7 +236,7 @@ private def affineSubcomplex {E : Type 0} [NormedAddCommGroup E] [NormedSpace �
     · rw [hnat, hσ.1, (selfConvexRetract E).affineSimplex_map]
       congr 1
       ext i
-      exact (congrFun (congrArg (fun f j ↦ (f j).1) hverts) i).symm
+      exact (congrFun (congrArg (fun f j ↦ (f j).val) hverts) i).symm
     · rw [hverts]
       exact hP θ _ hσ.2
 
@@ -278,26 +284,28 @@ private lemma mono_sigmaConst_map_of_injective {R : Type u} [Ring R] (M : Module
 /-- A star-shaped subset `W ⊆ U` around `v₀ ∈ W` is contractible. -/
 private lemma contractibleSpace_starShaped {E : Type 0}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {U : Set E} {v₀ : E} (hv₀ : v₀ ∈ U) :
-    ContractibleSpace ↥({x | ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • x.1 ∈ U} : Set ↥U) := by
-  let W : Set ↥U := {x | ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • x.1 ∈ U}
+    ContractibleSpace ↥({x | ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • x.val ∈ U} : Set ↥U) := by
+  let W : Set ↥U := {x | ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • x.val ∈ U}
   have hv₀W : (⟨v₀, hv₀⟩ : ↥U) ∈ W := fun r _ ↦ by
     have : (1 - r) • v₀ + r • v₀ = v₀ := by rw [← add_smul, sub_add_cancel, one_smul]
     rwa [this]
   have hmem : ∀ (t : unitInterval) (x : ↥W),
-      (1 - (t : ℝ)) • v₀ + (t : ℝ) • x.1.1 ∈ U := fun t x ↦ x.2 t t.2
+      (1 - (t : ℝ)) • v₀ + (t : ℝ) • x.val.val ∈ U := fun t x ↦ x.property t t.property
   have hmemW : ∀ (t : unitInterval) (x : ↥W),
-      (⟨(1 - (t : ℝ)) • v₀ + (t : ℝ) • x.1.1, hmem t x⟩ : ↥U) ∈ W := by
+      (⟨(1 - (t : ℝ)) • v₀ + (t : ℝ) • x.val.val, hmem t x⟩ : ↥U) ∈ W := by
     intro t x r hr
-    have hcalc : (1 - r) • v₀ + r • ((1 - (t : ℝ)) • v₀ + (t : ℝ) • x.1.1) =
-        (1 - r * (t : ℝ)) • v₀ + (r * (t : ℝ)) • x.1.1 := by
+    have hcalc : (1 - r) • v₀ + r • ((1 - (t : ℝ)) • v₀ + (t : ℝ) • x.val.val) =
+        (1 - r * (t : ℝ)) • v₀ + (r * (t : ℝ)) • x.val.val := by
       rw [smul_add, smul_smul, smul_smul, ← add_assoc, ← add_smul]
       congr 2
       ring
     rw [hcalc]
-    exact x.2 (r * t) ⟨mul_nonneg hr.1 t.2.1, by nlinarith [hr.1, hr.2, t.2.1, t.2.2]⟩
+    exact x.property (r * t) ⟨mul_nonneg hr.1 t.property.1, by nlinarith [hr.1, hr.2,
+        t.property.1, t.property.2]⟩
   let H : ContinuousMap.Homotopy (ContinuousMap.const ↥W (⟨⟨v₀, hv₀⟩, hv₀W⟩ : ↥W))
       (ContinuousMap.id ↥W) :=
-    { toFun := fun p ↦ ⟨⟨(1 - (p.1 : ℝ)) • v₀ + (p.1 : ℝ) • p.2.1.1, hmem p.1 p.2⟩, hmemW p.1 p.2⟩
+    { toFun := fun p ↦ ⟨⟨(1 - (p.1 : ℝ)) • v₀ +
+        (p.1 : ℝ) • p.2.val.val, hmem p.1 p.2⟩, hmemW p.1 p.2⟩
       continuous_toFun := by
         refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
         fun_prop
@@ -314,7 +322,8 @@ private lemma contractibleSpace_starShaped {E : Type 0}
 private abbrev FiniteSubset (α : Type 0) := { V : Set α // V.Finite }
 
 private instance (α : Type 0) : IsDirectedOrder (FiniteSubset α) :=
-  ⟨fun A B ↦ ⟨⟨A.1 ∪ B.1, A.2.union B.2⟩, Set.subset_union_left, Set.subset_union_right⟩⟩
+  ⟨fun A B ↦ ⟨⟨A.val ∪ B.val, A.property.union B.property⟩, Set.subset_union_left,
+      Set.subset_union_right⟩⟩
 
 private instance (α : Type 0) : Nonempty (FiniteSubset α) := ⟨⟨∅, Set.finite_empty⟩⟩
 
@@ -336,13 +345,13 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
   let XU : TopCat.{0} := TopCat.of ↥U
   let Rret := selfConvexRetract E
   -- 1. Open cover of `U` by open convex balls inside `U`.
-  let ι := { b : ↥U × ℝ // 0 < b.2 ∧ Metric.ball b.1.1 b.2 ⊆ U }
-  let ℬ : ι → Set XU := fun b ↦ Subtype.val ⁻¹' Metric.ball b.1.1.1 b.1.2
+  let ι := { b : ↥U × ℝ // 0 < b.2 ∧ Metric.ball b.1.val b.2 ⊆ U }
+  let ℬ : ι → Set XU := fun b ↦ Subtype.val ⁻¹' Metric.ball b.val.1.val b.val.2
   have hℬ_open : ∀ b, IsOpen (ℬ b) := fun b ↦
-    Metric.isOpen_ball.preimage continuous_subtype_val
+    Metric.isOpen_ball.preimage continuous_subtypeVal
   have hℬ_cov : ⋃ b, ℬ b = Set.univ := by
     refine Set.eq_univ_of_forall fun x ↦ ?_
-    obtain ⟨r, hr0, hball⟩ := Metric.isOpen_iff.1 hCZ x.1 x.2
+    obtain ⟨r, hr0, hball⟩ := Metric.isOpen_iff.1 hCZ x.val x.property
     exact Set.mem_iUnion.2 ⟨⟨(x, r), hr0, hball⟩, Metric.mem_ball_self hr0⟩
   let S : (TopCat.toSSet.obj XU).Subcomplex := XU.smallSingularSubcomplex ℬ
   have hS_iso : IsIso (HomologicalComplex.homologyMap (SSet.chainComplexMap S.ι RMod) p) :=
@@ -352,43 +361,43 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
   let S_aff : (TopCat.toSSet.obj XU).Subcomplex :=
     affineSubcomplex U (fun _ ↦ True) (fun _ _ _ ↦ trivial)
   let S_aff_V (V : FiniteSubset ↥U) : (TopCat.toSSet.obj XU).Subcomplex :=
-    affineSubcomplex U (fun v ↦ ∀ i, v i ∈ V.1) (fun _ _ hv j ↦ hv _)
+    affineSubcomplex U (fun v ↦ ∀ i, v i ∈ V.val) (fun _ _ hv j ↦ hv _)
   let S_skel_V (V : FiniteSubset ↥U) : (TopCat.toSSet.obj XU).Subcomplex :=
     affineSubcomplex U
-      (fun v ↦ (∀ i, v i ∈ V.1) ∧ ∃ w : Fin (p + 1) → ↥V.1, ∀ i, ∃ j, v i = (w j).1)
+      (fun v ↦ (∀ i, v i ∈ V.val) ∧ ∃ w : Fin (p + 1) → ↥V.val, ∀ i, ∃ j, v i = (w j).val)
       (fun θ v hv ↦ ⟨fun j ↦ hv.1 _,
         let ⟨w, hw⟩ := hv.2
         ⟨w, fun j ↦ hw (θ.unop.toOrderHom j)⟩⟩)
   -- 3. Straightening on `S` and straight-line homotopy `𝟙 S ≃ strS`, factoring through `S_aff`.
   have hball_aff : ∀ {n : SimplexCategoryᵒᵖ} (σ : (S : SSet).obj n) (b : ι),
-      Set.range (XU.toSSetObjEquiv n σ.1) ⊆ ℬ b →
-      ∀ t, Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n σ.1 (.single i)).1) t ∈
-        Metric.ball b.1.1.1 b.1.2 := by
+      Set.range (XU.toSSetObjEquiv n σ.val) ⊆ ℬ b →
+      ∀ t, Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n σ.val (.single i)).val) t ∈
+        Metric.ball b.val.1.val b.val.2 := by
     intro n σ b hb t
     rw [Rret.affineSimplex_def]
-    exact (convex_ball b.1.1.1 b.1.2).sum_mem (fun i _ ↦ t.nonneg i) (by simp)
+    exact (convex_ball b.val.1.val b.val.2).sum_mem (fun i _ ↦ t.nonneg i) (by simp)
       fun i _ ↦ hb ⟨.single i, rfl⟩
   have hball_cyl : ∀ {n : SimplexCategoryᵒᵖ} (σ : (S : SSet).obj n) (b : ι),
-      Set.range (XU.toSSetObjEquiv n σ.1) ⊆ ℬ b →
+      Set.range (XU.toSSetObjEquiv n σ.val) ⊆ ℬ b →
       ∀ (α : Fin (n.unop.len + 1) → Fin 2) (t),
-      (1 - (t.map α).weights 1) • (XU.toSSetObjEquiv n σ.1 t).1 +
+      (1 - (t.map α).weights 1) • (XU.toSSetObjEquiv n σ.val t).val +
         (t.map α).weights 1 •
-          Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n σ.1 (.single i)).1) t ∈
-        Metric.ball b.1.1.1 b.1.2 := by
+          Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n σ.val (.single i)).val) t ∈
+        Metric.ball b.val.1.val b.val.2 := by
     intro n σ b hb α t
-    exact (convex_ball b.1.1.1 b.1.2) (hb ⟨t, rfl⟩) (hball_aff σ b hb t)
+    exact (convex_ball b.val.1.val b.val.2) (hb ⟨t, rfl⟩) (hball_aff σ b hb t)
       (sub_nonneg.2 (StdSimplex.weights_apply_le_one _ _)) ((t.map α).nonneg 1)
       (sub_add_cancel 1 _)
   let strRaw (n : SimplexCategoryᵒᵖ) (σ : (S : SSet).obj n) :
       (TopCat.toSSet.obj XU).obj n :=
     (XU.toSSetObjEquiv n).symm
-      ⟨fun t ↦ ⟨Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n σ.1 (.single i)).1) t,
-          let ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ σ.1).1 σ.2
-          b.2.2 (hball_aff σ b hb t)⟩,
+      ⟨fun t ↦ ⟨Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n σ.val (.single i)).val) t,
+          let ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ σ.val).1 σ.property
+          b.property.2 (hball_aff σ b hb t)⟩,
         (Rret.continuous_affineSimplex _).subtype_mk _⟩
   have hstr_memS : ∀ n (σ : (S : SSet).obj n), strRaw n σ ∈ S.obj n := by
     intro n σ
-    obtain ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ σ.1).1 σ.2
+    obtain ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ σ.val).1 σ.property
     refine (TopCat.mem_smallSingularSubcomplex_iff XU ℬ _).2 ⟨b, ?_⟩
     rintro _ ⟨t, rfl⟩
     simp only [strRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk]
@@ -396,8 +405,8 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
   have hstr_memAff : ∀ n (σ : (S : SSet).obj n), strRaw n σ ∈ S_aff.obj n := by
     intro n σ
     refine ⟨fun t ↦ ?_, trivial⟩
-    change (XU.toSSetObjEquiv n (strRaw n σ) t).1 =
-      Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n (strRaw n σ) (.single i)).1) t
+    change (XU.toSSetObjEquiv n (strRaw n σ) t).val =
+      Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n (strRaw n σ) (.single i)).val) t
     simp only [strRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk, Rret.affineSimplex_single]
     rfl
   let strS : (S : SSet) ⟶ (S : SSet) :=
@@ -410,20 +419,20 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
         have hnat : XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ (strRaw n σ)) t =
             XU.toSSetObjEquiv n (strRaw n σ) (t.map θ.unop.toOrderHom) :=
           TopCat.toSSetObjEquiv_naturality_apply θ.unop (strRaw n σ) t
-        have hnatσ : ∀ i, XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ σ.1) (.single i) =
-            XU.toSSetObjEquiv n σ.1 (.single (θ.unop.toOrderHom i)) := fun i ↦
-          (TopCat.toSSetObjEquiv_naturality_apply θ.unop σ.1 (.single i)).trans
+        have hnatσ : ∀ i, XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ σ.val) (.single i) =
+            XU.toSSetObjEquiv n σ.val (.single (θ.unop.toOrderHom i)) := fun i ↦
+          (TopCat.toSSetObjEquiv_naturality_apply θ.unop σ.val (.single i)).trans
             (by rw [StdSimplex.map_single]; rfl)
         simp only [TypeCat.Fun.toFun_apply, types_comp_apply, TypeCat.ofHom_apply]
-        change (XU.toSSetObjEquiv m (strRaw m ((S : SSet).map θ σ)) t).1 =
-          (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ (strRaw n σ)) t).1
+        change (XU.toSSetObjEquiv m (strRaw m ((S : SSet).map θ σ)) t).val =
+          (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ (strRaw n σ)) t).val
         rw [hnat]
         simp only [strRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk,
           Rret.affineSimplex_map]
-        have hv : (fun i ↦ (XU.toSSetObjEquiv m ((S : SSet).map θ σ).1 (.single i)).1) =
-            (fun i ↦ (XU.toSSetObjEquiv n σ.1 (.single i)).1) ∘ θ.unop.toOrderHom := by
+        have hv : (fun i ↦ (XU.toSSetObjEquiv m ((S : SSet).map θ σ).val (.single i)).val) =
+            (fun i ↦ (XU.toSSetObjEquiv n σ.val (.single i)).val) ∘ θ.unop.toOrderHom := by
           ext i
-          change (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ σ.1) (.single i)).1 = _
+          change (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ σ.val) (.single i)).val = _
           rw [hnatσ]; rfl
         rw [hv] }
   let strS_aff : (S : SSet) ⟶ (S_aff : SSet) :=
@@ -431,7 +440,7 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
       naturality := fun n m θ ↦ by
         ext σ
         apply Subtype.ext
-        exact congrArg (fun f : (S : SSet).obj n ⟶ (S : SSet).obj m ↦ (f σ).1)
+        exact congrArg (fun f : (S : SSet).obj n ⟶ (S : SSet).obj m ↦ (f σ).val)
           (strS.naturality θ) }
   have hstr_fac : strS_aff ≫ S_aff.ι = strS ≫ S.ι := by
     ext n σ; rfl
@@ -439,16 +448,16 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
       (TopCat.toSSet.obj XU).obj n :=
     (XU.toSSetObjEquiv n).symm
       ⟨fun t ↦ ⟨(1 - (t.map (SSet.stdSimplex.objEquiv q.2).toOrderHom).weights 1) •
-            (XU.toSSetObjEquiv n q.1.1 t).1 +
+            (XU.toSSetObjEquiv n q.1.val t).val +
           (t.map (SSet.stdSimplex.objEquiv q.2).toOrderHom).weights 1 •
-            Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n q.1.1 (.single i)).1) t,
-          let ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ q.1.1).1 q.1.2
-          b.2.2 (hball_cyl q.1 b hb _ t)⟩, by
+            Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n q.1.val (.single i)).val) t,
+          let ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ q.1.val).1 q.1.property
+          b.property.2 (hball_cyl q.1 b hb _ t)⟩, by
         refine Continuous.subtype_mk ?_ _
-        have h1 : Continuous (fun t ↦ (XU.toSSetObjEquiv n q.1.1 t).1) :=
-          continuous_subtype_val.comp (XU.toSSetObjEquiv n q.1.1).continuous
+        have h1 : Continuous (fun t ↦ (XU.toSSetObjEquiv n q.1.val t).val) :=
+          continuous_subtypeVal.comp (XU.toSSetObjEquiv n q.1.val).continuous
         have h2 : Continuous
-            (Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n q.1.1 (.single i)).1)) :=
+            (Rret.affineSimplex (fun i ↦ (XU.toSSetObjEquiv n q.1.val (.single i)).val)) :=
           Rret.continuous_affineSimplex _
         have hw : Continuous (fun t : StdSimplex ℝ (Fin (n.unop.len + 1)) ↦
             (t.map (SSet.stdSimplex.objEquiv q.2).toOrderHom).weights 1) :=
@@ -456,7 +465,7 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
         exact ((continuous_const.sub hw).smul h1).add (hw.smul h2)⟩
   have hcyl_memS : ∀ n (q : ((S : SSet) ⊗ Δ[1]).obj n), cylRaw n q ∈ S.obj n := by
     intro n q
-    obtain ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ q.1.1).1 q.1.2
+    obtain ⟨b, hb⟩ := (TopCat.mem_smallSingularSubcomplex_iff XU ℬ q.1.val).1 q.1.property
     refine (TopCat.mem_smallSingularSubcomplex_iff XU ℬ _).2 ⟨b, ?_⟩
     rintro _ ⟨t, rfl⟩
     simp only [cylRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk]
@@ -471,27 +480,28 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
         have hnat : XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ (cylRaw n q)) t =
             XU.toSSetObjEquiv n (cylRaw n q) (t.map θ.unop.toOrderHom) :=
           TopCat.toSSetObjEquiv_naturality_apply θ.unop (cylRaw n q) t
-        have hnatσ : ∀ s, XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ q.1.1) s =
-            XU.toSSetObjEquiv n q.1.1 (s.map θ.unop.toOrderHom) := fun s ↦
-          TopCat.toSSetObjEquiv_naturality_apply θ.unop q.1.1 s
+        have hnatσ : ∀ s, XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ q.1.val) s =
+            XU.toSSetObjEquiv n q.1.val (s.map θ.unop.toOrderHom) := fun s ↦
+          TopCat.toSSetObjEquiv_naturality_apply θ.unop q.1.val s
         have hα : ⇑(SSet.stdSimplex.objEquiv
             (((S : SSet) ⊗ Δ[1]).map θ q).2).toOrderHom =
             ⇑(SSet.stdSimplex.objEquiv q.2).toOrderHom ∘ ⇑(ConcreteCategory.hom θ.unop) := rfl
         simp only [TypeCat.Fun.toFun_apply, types_comp_apply, TypeCat.ofHom_apply]
-        change (XU.toSSetObjEquiv m (cylRaw m (((S : SSet) ⊗ Δ[1]).map θ q)) t).1 =
-          (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ (cylRaw n q)) t).1
+        change (XU.toSSetObjEquiv m (cylRaw m (((S : SSet) ⊗ Δ[1]).map θ q)) t).val =
+          (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ (cylRaw n q)) t).val
         rw [hnat]
         simp only [cylRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk,
           StdSimplex.map_map, Rret.affineSimplex_map]
-        have hv : (fun i ↦ (XU.toSSetObjEquiv m (((S : SSet) ⊗ Δ[1]).map θ q).1.1 (.single i)).1) =
-            (fun i ↦ (XU.toSSetObjEquiv n q.1.1 (.single i)).1) ∘ θ.unop.toOrderHom := by
+        have hv : (fun i ↦ (XU.toSSetObjEquiv m (((S : SSet) ⊗ Δ[1]).map θ q).1.val
+            (.single i)).val) =
+            (fun i ↦ (XU.toSSetObjEquiv n q.1.val (.single i)).val) ∘ θ.unop.toOrderHom := by
           ext i
-          change (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ q.1.1) (.single i)).1 = _
+          change (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ q.1.val) (.single i)).val = _
           rw [hnatσ, StdSimplex.map_single]
           rfl
-        have htσ : (XU.toSSetObjEquiv m (((S : SSet) ⊗ Δ[1]).map θ q).1.1 t).1 =
-            (XU.toSSetObjEquiv n q.1.1 (t.map θ.unop.toOrderHom)).1 := by
-          change (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ q.1.1) t).1 = _
+        have htσ : (XU.toSSetObjEquiv m (((S : SSet) ⊗ Δ[1]).map θ q).1.val t).val =
+            (XU.toSSetObjEquiv n q.1.val (t.map θ.unop.toOrderHom)).val := by
+          change (XU.toSSetObjEquiv m ((TopCat.toSSet.obj XU).map θ q.1.val) t).val = _
           rw [hnatσ]
         rw [hv, htσ, hα]
         rfl }
@@ -499,27 +509,25 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
     SSet.Homotopy.mk' cylS
       (by
         ext n σ
-        apply Subtype.ext
         apply (XU.toSSetObjEquiv n).injective
         ext t
         have hα : ⇑(SSet.stdSimplex.objEquiv (SSet.ι₀.app n σ).2).toOrderHom = fun _ ↦ 0 := rfl
         simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply,
           NatTrans.id_app, types_id_apply]
-        change (XU.toSSetObjEquiv n (cylRaw n (SSet.ι₀.app n σ)) t).1 =
-          (XU.toSSetObjEquiv n σ.1 t).1
+        change (XU.toSSetObjEquiv n (cylRaw n (SSet.ι₀.app n σ)) t).val =
+          (XU.toSSetObjEquiv n σ.val t).val
         simp only [cylRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk, hα]
         have h0 : (t.map (fun _ : Fin (n.unop.len + 1) ↦ (0 : Fin 2))).weights 1 = 0 := by
           rw [StdSimplex.map_const]; simp
         rw [h0]; simp; rfl)
       (by
         ext n σ
-        apply Subtype.ext
         apply (XU.toSSetObjEquiv n).injective
         ext t
         have hα : ⇑(SSet.stdSimplex.objEquiv (SSet.ι₁.app n σ).2).toOrderHom = fun _ ↦ 1 := rfl
         simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply]
-        change (XU.toSSetObjEquiv n (cylRaw n (SSet.ι₁.app n σ)) t).1 =
-          (XU.toSSetObjEquiv n (strRaw n σ) t).1
+        change (XU.toSSetObjEquiv n (cylRaw n (SSet.ι₁.app n σ)) t).val =
+          (XU.toSSetObjEquiv n (strRaw n σ) t).val
         simp only [cylRaw, strRaw, Equiv.apply_symm_apply, ContinuousMap.coe_mk, hα]
         have h1 : (t.map (fun _ : Fin (n.unop.len + 1) ↦ (1 : Fin 2))).weights 1 = 1 := by
           rw [StdSimplex.map_const]; simp
@@ -546,12 +554,12 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
     evaluationJointlyReflectsColimits _ fun n ↦ by
       refine Types.FilteredColimit.isColimitOf' _ _ (fun σ ↦ ?_) (fun V x y hxy ↦ ?_)
       · let V : FiniteSubset ↥U :=
-          ⟨Set.range fun i ↦ XU.toSSetObjEquiv n σ.1 (.single i), Set.finite_range _⟩
-        refine ⟨V, ⟨σ.1, σ.2.1, fun i ↦ ⟨i, rfl⟩⟩, ?_⟩
+          ⟨Set.range fun i ↦ XU.toSSetObjEquiv n σ.val (.single i), Set.finite_range _⟩
+        refine ⟨V, ⟨σ.val, σ.property.1, fun i ↦ ⟨i, rfl⟩⟩, ?_⟩
         apply Subtype.ext; rfl
       · refine ⟨V, 𝟙 V, ?_⟩
         change x = y
-        exact Subtype.ext (congrArg (fun z : (S_aff : SSet).obj n ↦ z.1) hxy)
+        exact Subtype.ext (congrArg (fun z : (S_aff : SSet).obj n ↦ z.val) hxy)
   have hH_colim : IsColimit (HFun.mapCocone c_aff) :=
     isColimitOfPreserves HFun hc_colim
   -- 5. Show `H_p(S_aff.ι) = 0` by checking on each finite-vertex piece `S_aff_V V`.
@@ -564,81 +572,83 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
       refine epi_homologyMap_of_isIso_of_mono (SSet.chainComplexMap j_V RMod) hp ?_ ?_
       · have hbij : Function.Bijective (j_V.app (Opposite.op ⦋p⦌)) := by
           refine ⟨fun a b h ↦ Subtype.ext (congrArg (fun z : (S_aff_V V : SSet).obj
-              (Opposite.op ⦋p⦌) ↦ z.1) h), fun σ ↦ ?_⟩
-          let w : Fin (p + 1) → ↥V.1 := fun i ↦
-            ⟨XU.toSSetObjEquiv (Opposite.op ⦋p⦌) σ.1 (.single i), σ.2.2 i⟩
-          exact ⟨⟨σ.1, σ.2.1, σ.2.2, w, fun i ↦ ⟨i, rfl⟩⟩, Subtype.ext rfl⟩
+              (Opposite.op ⦋p⦌) ↦ z.val) h), fun σ ↦ ?_⟩
+          let w : Fin (p + 1) → ↥V.val := fun i ↦
+            ⟨XU.toSSetObjEquiv (Opposite.op ⦋p⦌) σ.val (.single i), σ.property.2 i⟩
+          exact ⟨⟨σ.val, σ.property.1, σ.property.2, w, fun i ↦ ⟨i, rfl⟩⟩, Subtype.ext rfl⟩
         have : IsIso (j_V.app (Opposite.op ⦋p⦌)) := (isIso_iff_bijective _).2 hbij
         exact inferInstanceAs (IsIso ((sigmaConst.obj RMod).map (j_V.app (Opposite.op ⦋p⦌))))
       · have hinj : Function.Injective (j_V.app (Opposite.op ⦋p - 1⦌)) :=
           fun a b h ↦ Subtype.ext
-            (congrArg (fun z : (S_aff_V V : SSet).obj (Opposite.op ⦋p - 1⦌) ↦ z.1) h)
+            (congrArg (fun z : (S_aff_V V : SSet).obj (Opposite.op ⦋p - 1⦌) ↦ z.val) h)
         exact mono_sigmaConst_map_of_injective RMod (j_V.app (Opposite.op ⦋p - 1⦌)) hinj
     apply (cancel_epi (HFun.map j_V)).1
     rw [comp_zero]
-    have : Finite ↥V.1 := V.2.to_subtype
-    let tuples := { v : Fin (p + 1) → ↥V.1 //
-      ∀ t : StdSimplex ℝ (Fin (p + 1)), (∑ i, t.weights i • (v i).1.1) ∉ Z }
+    have : Finite ↥V.val := V.property.to_subtype
+    let tuples := { v : Fin (p + 1) → ↥V.val //
+      ∀ t : StdSimplex ℝ (Fin (p + 1)), (∑ i, t.weights i • (v i).val.val) ∉ Z }
     have : Finite tuples := Subtype.finite
     have hbad : CoveredByDiff
         (⋃ v : tuples, ({w | ∃ t : StdSimplex ℝ (Fin (p + 1)),
           ∃ r ∈ Set.Icc (0 : ℝ) 1,
-            (1 - r) • w + r • (∑ i, t.weights i • (v.1 i).1.1) ∈ Z} : Set E)) (m + p + 1) :=
-      CoveredByDiff.iUnion fun v ↦ coveredByDiff_coneShadow hcov (fun i ↦ (v.1 i).1.1) v.2
+            (1 - r) • w + r • (∑ i, t.weights i • (v.val i).val.val) ∈ Z} : Set E)) (m + p + 1) :=
+      CoveredByDiff.iUnion fun v ↦ coveredByDiff_coneShadow hcov (fun i ↦
+          (v.val i).val.val) v.property
     obtain ⟨v₀, hv₀U, hv₀⟩ := hbad.exists_notMem_of_isOpen (by omega) hCZ hUne
-    have hv₀_cone : ∀ (v : Fin (p + 1) → ↥V.1),
-        (∀ t : StdSimplex ℝ (Fin (p + 1)), (∑ i, t.weights i • (v i).1.1) ∉ Z) →
+    have hv₀_cone : ∀ (v : Fin (p + 1) → ↥V.val),
+        (∀ t : StdSimplex ℝ (Fin (p + 1)), (∑ i, t.weights i • (v i).val.val) ∉ Z) →
         ∀ (t : StdSimplex ℝ (Fin (p + 1))) (r : ℝ), r ∈ Set.Icc (0 : ℝ) 1 →
-        (1 - r) • v₀ + r • (∑ i, t.weights i • (v i).1.1) ∉ Z := by
+        (1 - r) • v₀ + r • (∑ i, t.weights i • (v i).val.val) ∉ Z := by
       intro v hv t r hr hZmem
       exact hv₀ (Set.mem_iUnion.2 ⟨⟨v, hv⟩, t, r, hr, hZmem⟩)
-    let W : Set ↥U := {x | ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • x.1 ∈ U}
+    let W : Set ↥U := {x | ∀ r ∈ Set.Icc (0 : ℝ) 1, (1 - r) • v₀ + r • x.val ∈ U}
     have hW_contr : ContractibleSpace ↥W := contractibleSpace_starShaped hv₀U
     have hskel_in_W : ∀ {n : SimplexCategoryᵒᵖ} (σ : (S_skel_V V : SSet).obj n) (t),
-        XU.toSSetObjEquiv n σ.1 t ∈ W := by
+        XU.toSSetObjEquiv n σ.val t ∈ W := by
       intro n σ t r hr
-      let verts := fun i ↦ XU.toSSetObjEquiv n σ.1 (.single i)
-      obtain ⟨w, hw⟩ := σ.2.2.2
+      let verts := fun i ↦ XU.toSSetObjEquiv n σ.val (.single i)
+      obtain ⟨w, hw⟩ := σ.property.2.2
       have hμ_ex : ∀ k : Fin (p + 1), ∃ i : Fin (n.unop.len + 1),
-          (∃ i', verts i' = (w k).1) → verts i = (w k).1 := fun k ↦ by
-        by_cases h : ∃ i', verts i' = (w k).1
+          (∃ i', verts i' = (w k).val) → verts i = (w k).val := fun k ↦ by
+        by_cases h : ∃ i', verts i' = (w k).val
         · obtain ⟨i, hi⟩ := h
           exact ⟨i, fun _ ↦ hi⟩
         · exact ⟨0, fun h' ↦ (h h').elim⟩
       let μ : Fin (p + 1) → Fin (n.unop.len + 1) := fun k ↦ (hμ_ex k).choose
-      have hμ : ∀ k, (∃ i', verts i' = (w k).1) → verts (μ k) = (w k).1 :=
+      have hμ : ∀ k, (∃ i', verts i' = (w k).val) → verts (μ k) = (w k).val :=
         fun k ↦ (hμ_ex k).choose_spec
-      let v : Fin (p + 1) → ↥V.1 := fun k ↦ ⟨verts (μ k), σ.2.2.1 (μ k)⟩
-      have hκ_ex : ∀ i, ∃ k, (v k).1 = verts i := fun i ↦ by
+      let v : Fin (p + 1) → ↥V.val := fun k ↦ ⟨verts (μ k), σ.property.2.1 (μ k)⟩
+      have hκ_ex : ∀ i, ∃ k, (v k).val = verts i := fun i ↦ by
         obtain ⟨k, hk⟩ := hw i
         exact ⟨k, (hμ k ⟨i, hk⟩).trans hk.symm⟩
       let κ : Fin (n.unop.len + 1) → Fin (p + 1) := fun i ↦ (hκ_ex i).choose
-      have hκ : ∀ i, (v (κ i)).1 = verts i := fun i ↦ (hκ_ex i).choose_spec
+      have hκ : ∀ i, (v (κ i)).val = verts i := fun i ↦ (hκ_ex i).choose_spec
       have hv_good : ∀ s : StdSimplex ℝ (Fin (p + 1)),
-          (∑ k, s.weights k • (v k).1.1) ∉ Z := by
+          (∑ k, s.weights k • (v k).val.val) ∉ Z := by
         intro s
-        have hEq : ∑ k, s.weights k • (v k).1.1 = (XU.toSSetObjEquiv n σ.1 (s.map μ)).1 := by
-          rw [σ.2.1 (s.map μ), Rret.affineSimplex_map, Rret.affineSimplex_def]
+        have hEq : ∑ k, s.weights k • (v k).val.val =
+            (XU.toSSetObjEquiv n σ.val (s.map μ)).val := by
+          rw [σ.property.1 (s.map μ), Rret.affineSimplex_map, Rret.affineSimplex_def]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           simp [v, Rret, selfConvexRetract, verts]; rfl
         rw [hEq]
-        exact (XU.toSSetObjEquiv n σ.1 (s.map μ)).2.2
-      have hpt : (XU.toSSetObjEquiv n σ.1 t).1 = ∑ k, (t.map κ).weights k • (v k).1.1 := by
-        rw [σ.2.1 t, Rret.affineSimplex_def]
-        have hmap := Rret.affineSimplex_map κ (fun k ↦ (v k).1.1) t
+        exact (XU.toSSetObjEquiv n σ.val (s.map μ)).property.2
+      have hpt : (XU.toSSetObjEquiv n σ.val t).val = ∑ k, (t.map κ).weights k • (v k).val.val := by
+        rw [σ.property.1 t, Rret.affineSimplex_def]
+        have hmap := Rret.affineSimplex_map κ (fun k ↦ (v k).val.val) t
         rw [Rret.affineSimplex_def, Rret.affineSimplex_def] at hmap
         refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans hmap.symm
-        change t.weights i • (verts i).1 = t.weights i • (v (κ i)).1.1
+        change t.weights i • (verts i).val = t.weights i • (v (κ i)).val.val
         rw [hκ i]
-      refine ⟨hCconv hv₀U.1 (XU.toSSetObjEquiv n σ.1 t).2.1
+      refine ⟨hCconv hv₀U.1 (XU.toSSetObjEquiv n σ.val t).property.1
         (sub_nonneg.2 hr.2) hr.1 (sub_add_cancel 1 r), ?_⟩
       rw [hpt]
       exact hv₀_cone v hv_good (t.map κ) r hr
-    let inclW : TopCat.of ↥W ⟶ XU := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+    let inclW : TopCat.of ↥W ⟶ XU := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
     let facW : (S_skel_V V : SSet) ⟶ TopCat.toSSet.obj (TopCat.of ↥W) :=
       { app := fun n ↦ ↾fun σ ↦ ((TopCat.of ↥W).toSSetObjEquiv n).symm
-          ⟨fun t ↦ ⟨XU.toSSetObjEquiv n σ.1 t, hskel_in_W σ t⟩,
-            (XU.toSSetObjEquiv n σ.1).continuous.subtype_mk _⟩
+          ⟨fun t ↦ ⟨XU.toSSetObjEquiv n σ.val t, hskel_in_W σ t⟩,
+            (XU.toSSetObjEquiv n σ.val).continuous.subtype_mk _⟩
         naturality := fun n m θ ↦ by
           ext σ
           apply ((TopCat.of ↥W).toSSetObjEquiv m).injective
@@ -647,10 +657,10 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
             Equiv.apply_symm_apply]
           have h1 := TopCat.toSSetObjEquiv_naturality_apply (X := TopCat.of ↥W) θ.unop
             (((TopCat.of ↥W).toSSetObjEquiv n).symm
-              ⟨fun s ↦ ⟨XU.toSSetObjEquiv n σ.1 s, hskel_in_W σ s⟩,
-                (XU.toSSetObjEquiv n σ.1).continuous.subtype_mk _⟩) t
-          have h2 := TopCat.toSSetObjEquiv_naturality_apply (X := XU) θ.unop σ.1 t
-          exact (congrArg (fun x : ↥W ↦ x.1.1) h1).trans
+              ⟨fun s ↦ ⟨XU.toSSetObjEquiv n σ.val s, hskel_in_W σ s⟩,
+                (XU.toSSetObjEquiv n σ.val).continuous.subtype_mk _⟩) t
+          have h2 := TopCat.toSSetObjEquiv_naturality_apply (X := XU) θ.unop σ.val t
+          exact (congrArg (fun x : ↥W ↦ x.val.val) h1).trans
             (congrArg Subtype.val h2).symm }
     have hfacW : j_V ≫ c_aff.ι.app V ≫ S_aff.ι = facW ≫ TopCat.toSSet.map inclW := by
       ext n σ
@@ -684,16 +694,6 @@ theorem isZero_singularHomology_openConvex_sdiff_of_coveredByDiff {E : Type 0}
   rw [IsZero.iff_id_eq_zero]
   exact (cancel_epi (HFun.map S.ι)).1 (by rw [Category.comp_id, comp_zero, hSι_zero])
 
-/-- Singular homology of an empty topological space vanishes in every degree. -/
-private lemma isZero_singularHomology_of_isEmpty {R : Type u} [Ring R] (M : ModuleCat.{u} R)
-    (X : TopCat.{0}) [IsEmpty X] (n : ℕ) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{u} R) n).obj M).obj X) := by
-  cases n with
-  | zero => exact TauCeti.isZero_singularHomologyFunctor_zero_of_isEmpty M X
-  | succ k =>
-    exact (TauCeti.isZero_reducedSingularHomologyFunctor_of_isEmpty M X (k + 1)).of_iso
-      ((TauCeti.reducedSingularHomologySuccIso M k).app X).symm
-
 /-- **Open convex relative homology vanishing**: if `C ⊆ E` is open and convex (possibly empty),
 `C \ Z` is open, `CoveredByDiff Z m`, and `m + q < dim_ℝ E`, then `H_q(C, C \ Z; R) = 0` for
 every ring `R`. -/
@@ -707,15 +707,15 @@ theorem isZero_relHomology_openConvex_of_coveredByDiff {E : Type 0}
   let RMod : ModuleCat.{u} R := ModuleCat.of R R
   let P := TopPair.ofInclusion (X := TopCat.of E) (Set.sdiff_subset (s := C) (t := Z))
   rcases C.eq_empty_or_nonempty with rfl | hCne
-  · have : IsEmpty P.fst := ⟨fun x ↦ x.2⟩
-    have : IsEmpty P.snd := ⟨fun x ↦ x.2.1⟩
+  · have : IsEmpty P.fst := ⟨fun x ↦ x.property⟩
+    have : IsEmpty P.snd := ⟨fun x ↦ x.property.1⟩
     cases q with
     | zero =>
-      have h0 := isZero_singularHomology_of_isEmpty RMod P.fst 0
+      have h0 := TauCeti.isZero_singularHomology_of_isEmpty RMod P.fst 0
       exact IsZero.of_epi_eq_zero (P.singularHomologyπ RMod 0) (h0.eq_of_src _ _)
     | succ k =>
-      have h1 := isZero_singularHomology_of_isEmpty RMod P.fst (k + 1)
-      have h3 := isZero_singularHomology_of_isEmpty RMod P.snd k
+      have h1 := TauCeti.isZero_singularHomology_of_isEmpty RMod P.fst (k + 1)
+      have h3 := TauCeti.isZero_singularHomology_of_isEmpty RMod P.snd k
       exact (P.singularHomology_exact_relative RMod (k + 1) k rfl).isZero_X₂
         (h1.eq_of_src _ _) (h3.eq_of_tgt _ _)
   · have hC_contr : ContractibleSpace ↥P.fst := hCconv.contractibleSpace hCne
@@ -860,8 +860,8 @@ theorem isZero_relHomology_finUnion_openConvex_of_coveredByDiff {E : Type 0}
       tauto
     have hUnion := TopCat.isZero_singularHomology_ofInclusion_union (X := TopCat.of E)
       RMod (Set.sdiff_subset (s := U) (t := Z)) (Set.sdiff_subset (s := V) (t := Z))
-      (hUopen.preimage continuous_subtype_val) (hVopen.preimage continuous_subtype_val)
-      (hUZopen.preimage continuous_subtype_val) (hVZopen.preimage continuous_subtype_val)
+      (hUopen.preimage continuous_subtypeVal) (hVopen.preimage continuous_subtypeVal)
+      (hUZopen.preimage continuous_subtypeVal) (hVZopen.preimage continuous_subtypeVal)
       hAC hBD fun k hk ↦ by
         rw [← TopPair.isZero_singularHomology_ofInclusion_congr RMod
           (Set.sdiff_subset (s := ⋃ i, D i) (t := Z))
@@ -889,8 +889,8 @@ theorem isZero_relHomology_of_isOpen_of_coveredByDiff {E : Type 0}
       (Set.sdiff_subset (s := O) (t := Z))).singularHomology (ModuleCat.of R R) q) := by
   let RMod : ModuleCat.{u} R := ModuleCat.of R R
   let BallInO := { b : E × ℝ // 0 < b.2 ∧ Metric.ball b.1 b.2 ⊆ O }
-  let U : Finset BallInO → Set E := fun F ↦ ⋃ b ∈ F, Metric.ball b.1.1 b.1.2
-  have hUO : ∀ F, U F ⊆ O := fun F ↦ Set.iUnion₂_subset fun b _ ↦ b.2.2
+  let U : Finset BallInO → Set E := fun F ↦ ⋃ b ∈ F, Metric.ball b.val.1 b.val.2
+  have hUO : ∀ F, U F ⊆ O := fun F ↦ Set.iUnion₂_subset fun b _ ↦ b.property.2
   have hUmono : Monotone U := fun _ _ h ↦ Set.biUnion_subset_biUnion_left h
   let 𝒟 : Finset BallInO ⥤ TopPair.{0} :=
     { obj := fun F ↦ TopPair.ofInclusion (X := TopCat.of E) (Set.sdiff_subset (s := U F) (t := Z))
@@ -947,34 +947,34 @@ theorem isZero_relHomology_of_isOpen_of_coveredByDiff {E : Type 0}
         exact TopPair.ofInclusionMap_fst_apply (ContinuousMap.inclusion (hUO F)) _ x
       rw [heq]
       exact Topology.IsEmbedding.inclusion (hUO F)
-    · let B : BallInO → Set ↥O := fun b ↦ (Subtype.val : ↥O → E) ⁻¹' Metric.ball b.1.1 b.1.2
+    · let B : BallInO → Set ↥O := fun b ↦ (Subtype.val : ↥O → E) ⁻¹' Metric.ball b.val.1 b.val.2
       have hBopen : ∀ b, IsOpen (B b) := fun b ↦
-        Metric.isOpen_ball.preimage continuous_subtype_val
+        Metric.isOpen_ball.preimage continuous_subtypeVal
       have hBcov : ∀ x ∈ K, ∃ b : BallInO, x ∈ B b := fun x _ ↦ by
-        obtain ⟨r, hr0, hrO⟩ := Metric.isOpen_iff.1 hO x.1 x.2
-        exact ⟨⟨(x.1, r), hr0, hrO⟩, Metric.mem_ball_self hr0⟩
+        obtain ⟨r, hr0, hrO⟩ := Metric.isOpen_iff.1 hO x.val x.property
+        exact ⟨⟨(x.val, r), hr0, hrO⟩, Metric.mem_ball_self hr0⟩
       obtain ⟨F, hKF⟩ := hK.elim_finite_subcover B hBopen fun x hx ↦ Set.mem_iUnion.2 (hBcov x hx)
       refine ⟨F, fun x hx ↦ ?_⟩
       obtain ⟨b, hbF, hxb⟩ := Set.mem_iUnion₂.1 (hKF hx)
-      exact ⟨⟨x.1, Set.mem_iUnion₂.2 ⟨b, hbF, hxb⟩⟩,
+      exact ⟨⟨x.val, Set.mem_iUnion₂.2 ⟨b, hbF, hxb⟩⟩,
         TopPair.ofInclusionMap_fst_apply (ContinuousMap.inclusion (hUO F)) _ _⟩
     · let B' : BallInO → Set ↥(O \ Z) :=
-        fun b ↦ (Subtype.val : ↥(O \ Z) → E) ⁻¹' Metric.ball b.1.1 b.1.2
+        fun b ↦ (Subtype.val : ↥(O \ Z) → E) ⁻¹' Metric.ball b.val.1 b.val.2
       have hB'open : ∀ b, IsOpen (B' b) := fun b ↦
-        Metric.isOpen_ball.preimage continuous_subtype_val
+        Metric.isOpen_ball.preimage continuous_subtypeVal
       have hB'cov : ∀ x ∈ K, ∃ b : BallInO, x ∈ B' b := fun x _ ↦ by
-        obtain ⟨r, hr0, hrO⟩ := Metric.isOpen_iff.1 hO x.1 x.2.1
-        exact ⟨⟨(x.1, r), hr0, hrO⟩, Metric.mem_ball_self hr0⟩
+        obtain ⟨r, hr0, hrO⟩ := Metric.isOpen_iff.1 hO x.val x.property.1
+        exact ⟨⟨(x.val, r), hr0, hrO⟩, Metric.mem_ball_self hr0⟩
       obtain ⟨F, hKF⟩ := hK.elim_finite_subcover B' hB'open
         fun x hx ↦ Set.mem_iUnion.2 (hB'cov x hx)
       refine ⟨F, fun x hx ↦ ?_⟩
       obtain ⟨b, hbF, hxb⟩ := Set.mem_iUnion₂.1 (hKF hx)
-      exact ⟨⟨x.1, ⟨Set.mem_iUnion₂.2 ⟨b, hbF, hxb⟩, x.2.2⟩⟩,
+      exact ⟨⟨x.val, ⟨Set.mem_iUnion₂.2 ⟨b, hbF, hxb⟩, x.property.2⟩⟩,
         Subtype.ext (TopPair.ofInclusionMap_snd_apply (ContinuousMap.inclusion (hUO F)) _ _)⟩
   have hF : ∀ F : Finset BallInO, IsZero ((𝒟.obj F).singularHomology RMod q) := by
     intro F
     let e : Fin F.card ≃ F := F.equivFin.symm
-    let C : Fin F.card → Set E := fun i ↦ Metric.ball (e i).1.1.1 (e i).1.1.2
+    let C : Fin F.card → Set E := fun i ↦ Metric.ball (e i).val.val.1 (e i).val.val.2
     have hCopen : ∀ i, IsOpen (C i) := fun _ ↦ Metric.isOpen_ball
     have hCconv : ∀ i, Convex ℝ (C i) := fun _ ↦ convex_ball _ _
     have hC_eq : (⋃ i, C i) = U F := by
@@ -982,7 +982,7 @@ theorem isZero_relHomology_of_isOpen_of_coveredByDiff {E : Type 0}
       simp only [C, U, Set.mem_iUnion]
       constructor
       · rintro ⟨i, hi⟩
-        exact ⟨e i, (e i).2, hi⟩
+        exact ⟨e i, (e i).property, hi⟩
       · rintro ⟨b, hbF, hxb⟩
         exact ⟨e.symm ⟨b, hbF⟩, by simpa using hxb⟩
     have hCZ_eq : (⋃ i, C i) \ Z = (⋃ i, C i) ∩ (O \ Z) := by

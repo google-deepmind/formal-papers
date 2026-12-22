@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.RingTheory.Depth.Grade
-public import PaperLib.RingTheory.MvPolynomial.MonomialIdeal
+public import PaperLib.RingTheory.StanleyReisner.Defs
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.MvPolynomial.Ideal
@@ -36,10 +36,8 @@ the irrelevant maximal ideal along arbitrary field extensions `K ↪ L`:
   monomial membership.
 - **Weakly regular sequences under flat base change**
   (`PaperLib.TensorProduct.lTensorModule`, `PaperLib.TensorProduct.lTensorModule_smul_tmul`,
-  `PaperLib.RingTheory.Sequence.isWeaklyRegular_lTensor`,
-  `PaperLib.RingTheory.Sequence.isWeaklyRegular_map_algebraMap`): tensoring on the left with a
-  flat `K`-module `L` preserves weakly regular sequences for any `S`-module `N`, and pushing
-  forward along `algebraMap S SL` preserves weak regularity.
+  `PaperLib.RingTheory.Sequence.isWeaklyRegular_lTensor`): tensoring on the left with a
+  flat `K`-module `L` preserves weakly regular sequences for any `S`-module `N`.
 - **Field base-change monotonicity for grade**
   (`PaperLib.MvPolynomial.depth_idealOfVars_baseChange`): for any field extension
   `[Field K] [Field L] [Algebra K L]` and finite variable type `V`, extending scalars gives
@@ -56,8 +54,7 @@ All results are proved unconditionally under standard Lean axioms.
 * `PaperLib.MvPolynomial.monomial_mem_map_algebraMap_iff`,
   `PaperLib.MvPolynomial.isMonomialIdeal_map_algebraMap`
 * `PaperLib.TensorProduct.lTensorModule`, `PaperLib.TensorProduct.lTensorModule_smul_tmul`,
-  `PaperLib.RingTheory.Sequence.isWeaklyRegular_lTensor`,
-  `PaperLib.RingTheory.Sequence.isWeaklyRegular_map_algebraMap`
+  `PaperLib.RingTheory.Sequence.isWeaklyRegular_lTensor`
 * `PaperLib.MvPolynomial.depth_idealOfVars_baseChange`
 
 ## References
@@ -67,6 +64,8 @@ All results are proved unconditionally under standard Lean axioms.
 * J. Herzog and T. Hibi, *Monomial Ideals*, Graduate Texts in Mathematics 260, Springer, 2011.
 * H. Matsumura, *Commutative Ring Theory*, Cambridge Studies in Advanced Mathematics 8,
   Cambridge University Press, 1987.
+* Dorin Popescu, Andrei Zarojanu, *Depth of some special monomial ideals*, arXiv:1301.5171
+  (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -90,12 +89,12 @@ private noncomputable def monomialSubquotientToF {F : Type u} {V : Type v} [Comm
     (I : Submodule (MvPolynomial V F) (MvPolynomial V F)) →ₗ[F]
       (↥{α : V →₀ ℕ | monomial α (1 : F) ∈ I ∧ monomial α (1 : F) ∉ J} →₀ F) where
   toFun f :=
-    { support := f.1.support.preimage Subtype.val Subtype.val_injective.injOn
-      toFun := fun α ↦ f.1.coeff α.1
+    { support := f.val.support.preimage Subtype.val Subtype.val_injective.injOn
+      toFun := fun α ↦ f.val.coeff α.val
       mem_support_toFun := fun α ↦ by simp [mem_support_iff] }
   map_add' f g := by
     ext α
-    change (f.1 + g.1).coeff α.1 = f.1.coeff α.1 + g.1.coeff α.1
+    change (f.val + g.val).coeff α.val = f.val.coeff α.val + g.val.coeff α.val
     simp
   map_smul' c f := by
     ext α
@@ -113,9 +112,9 @@ private noncomputable def monomialSubquotientFwd {F : Type u} {V : Type v} [Comm
     have hfJ' : f ∈ J := hfJ
     rw [LinearMap.mem_ker]
     ext α
-    change f.coeff α.1 = 0
+    change f.coeff α.val = 0
     by_contra hne
-    exact α.2.2 (hJ.mem_iff.mp hfJ' α.1 (mem_support_iff.mpr hne))
+    exact α.property.2 (hJ.mem_iff.mp hfJ' α.val (mem_support_iff.mpr hne))
 
 /-- Over any commutative ring `F`, the `F`-module `I / (I ⊓ J)` for monomial ideals `I, J` in
 `MvPolynomial V F` is linearly equivalent to finitely supported functions on the exponents
@@ -133,15 +132,15 @@ noncomputable def monomialSubquotientEquivFinsupp {F : Type u} {V : Type v} [Com
   let toF := monomialSubquotientToF (F := F) (V := V) (I := I) (J := J)
   let fwd := monomialSubquotientFwd (F := F) (V := V) (I := I) hJ
   let invFun : (↥A →₀ F) →ₗ[F] ((I : Submodule S S) ⧸ Jsub) :=
-    { toFun := fun c ↦ Submodule.Quotient.mk ⟨c.sum fun α a ↦ monomial α.1 a,
+    { toFun := fun c ↦ Submodule.Quotient.mk ⟨c.sum fun α a ↦ monomial α.val a,
         I.sum_mem fun α _ ↦ by
           dsimp only
           rw [← mul_one (c α), ← C_mul_monomial]
-          exact I.mul_mem_left (C (c α)) α.2.1⟩
+          exact I.mul_mem_left (C (c α)) α.property.1⟩
       map_add' := fun c₁ c₂ ↦ by
         congr 1; apply Subtype.ext
-        change (c₁ + c₂).sum (fun α a ↦ monomial α.1 a) =
-          (c₁.sum fun α a ↦ monomial α.1 a) + (c₂.sum fun α a ↦ monomial α.1 a)
+        change (c₁ + c₂).sum (fun α a ↦ monomial α.val a) =
+          (c₁.sum fun α a ↦ monomial α.val a) + (c₂.sum fun α a ↦ monomial α.val a)
         exact Finsupp.sum_add_index' (fun _ ↦ monomial_zero)
           (fun _ _ _ ↦ map_add (monomial _) _ _)
       map_smul' := fun r c ↦ by
@@ -149,7 +148,7 @@ noncomputable def monomialSubquotientEquivFinsupp {F : Type u} {V : Type v} [Com
         change Submodule.Quotient.mk _ = r • Submodule.Quotient.mk _
         rw [← Submodule.Quotient.mk_smul]
         congr 1; apply Subtype.ext
-        change (r • c).sum (fun α a ↦ monomial α.1 a) = r • c.sum fun α a ↦ monomial α.1 a
+        change (r • c).sum (fun α a ↦ monomial α.val a) = r • c.sum fun α a ↦ monomial α.val a
         rw [Finsupp.sum_smul_index' (fun _ ↦ monomial_zero), Finsupp.smul_sum]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         dsimp only
@@ -162,18 +161,18 @@ noncomputable def monomialSubquotientEquivFinsupp {F : Type u} {V : Type v} [Com
         symm
         change Submodule.Quotient.mk x = Submodule.Quotient.mk _
         rw [Submodule.Quotient.eq]
-        change x.1 - ((toF x).sum fun α a ↦ monomial α.1 a) ∈ J
-        have hdiff : x.1 - ((toF x).sum fun α a ↦ monomial α.1 a) =
-            ∑ m ∈ x.1.support, if m ∈ A then 0 else monomial m (x.1.coeff m) := by
-          conv_lhs => rw [x.1.as_sum]
-          have hsum_A : ((toF x).sum fun α a ↦ monomial α.1 a) =
-              ∑ m ∈ x.1.support, if m ∈ A then monomial m (x.1.coeff m) else 0 := by
+        change x.val - ((toF x).sum fun α a ↦ monomial α.val a) ∈ J
+        have hdiff : x.val - ((toF x).sum fun α a ↦ monomial α.val a) =
+            ∑ m ∈ x.val.support, if m ∈ A then 0 else monomial m (x.val.coeff m) := by
+          conv_lhs => rw [x.val.as_sum]
+          have hsum_A : ((toF x).sum fun α a ↦ monomial α.val a) =
+              ∑ m ∈ x.val.support, if m ∈ A then monomial m (x.val.coeff m) else 0 := by
             rw [Finsupp.sum]
-            have himg : x.1.support.filter (· ∈ A) = (toF x).support.image Subtype.val := by
+            have himg : x.val.support.filter (· ∈ A) = (toF x).support.image Subtype.val := by
               ext m
               simp only [Finset.mem_filter, Finset.mem_image, Finsupp.mem_support_iff]
               refine ⟨fun ⟨hm, hmA⟩ ↦ ⟨⟨m, hmA⟩, mem_support_iff.mp hm, rfl⟩,
-                fun ⟨α, hα, heq⟩ ↦ heq ▸ ⟨mem_support_iff.mpr hα, α.2⟩⟩
+                fun ⟨α, hα, heq⟩ ↦ heq ▸ ⟨mem_support_iff.mpr hα, α.property⟩⟩
             rw [← Finset.sum_filter, himg,
               Finset.sum_image (fun a _ b _ hab ↦ Subtype.val_injective hab)]
             rfl
@@ -184,26 +183,26 @@ noncomputable def monomialSubquotientEquivFinsupp {F : Type u} {V : Type v} [Com
         refine J.sum_mem fun m hm ↦ ?_
         split_ifs with hmA
         · exact J.zero_mem
-        · have hmI : monomial m (1 : F) ∈ I := hI.mem_iff.mp x.2 m hm
+        · have hmI : monomial m (1 : F) ∈ I := hI.mem_iff.mp x.property m hm
           have hmJ : monomial m (1 : F) ∈ J := by
             by_contra hnot
             exact hmA ⟨hmI, hnot⟩
-          rw [← mul_one (x.1.coeff m), ← C_mul_monomial]
+          rw [← mul_one (x.val.coeff m), ← C_mul_monomial]
           exact J.mul_mem_left _ hmJ
       right_inv := fun c ↦ by
         change fwd (invFun c) = c
         ext α
-        change (c.sum fun β b ↦ monomial β.1 b).coeff α.1 = c α
+        change (c.sum fun β b ↦ monomial β.val b).coeff α.val = c α
         rw [Finsupp.sum, coeff_sum]
         by_cases hα : α ∈ c.support
         · rw [Finset.sum_eq_single α]
           · simp
-          · intro β _ hβα; simp [Subtype.coe_injective.ne hβα]
+          · intro β _ hβα; simp [Subtype.coe_injective.ne hβα.symm]
           · exact fun hnot ↦ absurd hα hnot
         · rw [Finset.sum_eq_zero, Finsupp.notMem_support_iff.mp hα]
           intro β hβ
           have hne : β ≠ α := fun heq ↦ hα (heq ▸ hβ)
-          simp [Subtype.coe_injective.ne hne] }
+          simp [Subtype.coe_injective.ne hne.symm] }
 
 /-- Forward coordinate evaluation of `PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp`. -/
 @[simp, grind =]
@@ -211,7 +210,7 @@ theorem monomialSubquotientEquivFinsupp_apply {F : Type u} {V : Type v} [CommRin
     {I J : Ideal (MvPolynomial V F)} (hI : IsMonomialIdeal I) (hJ : IsMonomialIdeal J)
     (x : (I : Submodule (MvPolynomial V F) (MvPolynomial V F)))
     (α : ↥{α : V →₀ ℕ | monomial α (1 : F) ∈ I ∧ monomial α (1 : F) ∉ J}) :
-    monomialSubquotientEquivFinsupp hI hJ (Submodule.Quotient.mk x) α = x.1.coeff α.1 := by
+    monomialSubquotientEquivFinsupp hI hJ (Submodule.Quotient.mk x) α = x.val.coeff α.val := by
   rfl
 
 /-- Inverse evaluation of `PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp` on finitely
@@ -220,11 +219,11 @@ theorem monomialSubquotientEquivFinsupp_symm_apply {F : Type u} {V : Type v} [Co
     {I J : Ideal (MvPolynomial V F)} (hI : IsMonomialIdeal I) (hJ : IsMonomialIdeal J)
     (c : ↥{α : V →₀ ℕ | monomial α (1 : F) ∈ I ∧ monomial α (1 : F) ∉ J} →₀ F) :
     (monomialSubquotientEquivFinsupp hI hJ).symm c =
-      Submodule.Quotient.mk ⟨c.sum fun α a ↦ monomial α.1 a,
+      Submodule.Quotient.mk ⟨c.sum fun α a ↦ monomial α.val a,
         I.sum_mem fun α _ ↦ by
           dsimp only
           rw [← mul_one (c α), ← C_mul_monomial]
-          exact I.mul_mem_left (C (c α)) α.2.1⟩ := by
+          exact I.mul_mem_left (C (c α)) α.property.1⟩ := by
   rfl
 
 /-- Evaluation of `PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp` on the class of a
@@ -238,15 +237,7 @@ theorem monomialSubquotientEquivFinsupp_mk_monomial {F : Type u} {V : Type v} [C
   classical
   ext β
   rw [monomialSubquotientEquivFinsupp_apply, coeff_monomial, Finsupp.single_apply]
-  by_cases h : α = β.1
-  · have hβ :
-        (⟨α, hαI, hαJ⟩ : ↥{γ : V →₀ ℕ | monomial γ (1 : F) ∈ I ∧ monomial γ (1 : F) ∉ J}) =
-          β := Subtype.ext h
-    simp [h]
-  · have hβ :
-        (⟨α, hαI, hαJ⟩ : ↥{γ : V →₀ ℕ | monomial γ (1 : F) ∈ I ∧ monomial γ (1 : F) ∉ J}) ≠
-          β := fun h' ↦ h (congrArg Subtype.val h')
-    simp [h, hβ]
+  simp [Subtype.ext_iff]
 
 end MonomialBasis
 
@@ -283,7 +274,9 @@ theorem monomial_mem_map_algebraMap_iff {K L V : Type*} [CommSemiring K] [CommSe
   have hsupp : α ∈ (monomial α (1 : L)).support := by
     classical rw [support_monomial, ite_eq_right one_ne_zero]; exact Finset.mem_singleton_self _
   obtain ⟨β, hβ, hβα⟩ := hmem α hsupp
-  exact monomial_one_mem_of_le hβα hβ
+  have hmul : monomial (α - β) (1 : K) * monomial β (1 : K) = monomial α (1 : K) := by
+    rw [monomial_mul_monomial, one_mul, tsub_add_cancel_of_le hβα]
+  exact hmul ▸ I.mul_mem_left _ hβ
 
 /-- Extending scalars of a monomial ideal along `MvPolynomial.map (algebraMap K L)` yields a
 monomial ideal. -/
@@ -465,62 +458,6 @@ theorem isWeaklyRegular_lTensor {K L S : Type*} [CommRing K]
     rw [_root_.RingTheory.Sequence.isWeaklyRegular_cons_iff]
     exact ⟨hregLN, (eQ.symm.isWeaklyRegular_congr rs).mp hrsQ⟩
 
-private lemma isWeaklyRegular_of_linearEquiv {R M₁ M₂ : Type*} [CommRing R]
-    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
-    (e : M₁ ≃ₗ[R] M₂) {rs : List R}
-    (h : _root_.RingTheory.Sequence.IsWeaklyRegular M₁ rs) :
-    _root_.RingTheory.Sequence.IsWeaklyRegular M₂ rs :=
-  (e.isWeaklyRegular_congr rs).mp h
-
-/-- Pushing a weakly regular sequence forward along `algebraMap S SL` preserves weak regularity on
-any `SL`-module `N` with compatible `S`-scalar tower. -/
-theorem isWeaklyRegular_map_algebraMap {S SL : Type*} [CommRing S] [CommRing SL] [Algebra S SL]
-    (rs : List S) :
-    ∀ (N : Type*) [AddCommGroup N] [Module S N] [Module SL N] [IsScalarTower S SL N],
-      _root_.RingTheory.Sequence.IsWeaklyRegular N rs →
-      _root_.RingTheory.Sequence.IsWeaklyRegular N (rs.map (algebraMap S SL)) := by
-  intro N _ _ _ _ hreg
-  induction rs generalizing N with
-  | nil =>
-    exact _root_.RingTheory.Sequence.IsWeaklyRegular.nil SL N
-  | cons r rs ih =>
-    rw [_root_.RingTheory.Sequence.isWeaklyRegular_cons_iff] at hreg
-    rw [List.map_cons, _root_.RingTheory.Sequence.isWeaklyRegular_cons_iff]
-    obtain ⟨hr, hrs⟩ := hreg
-    refine ⟨fun x y hxy ↦ hr ?_, ?_⟩
-    · change r • x = r • y
-      rw [← algebraMap_smul SL r x, ← algebraMap_smul SL r y]
-      exact hxy
-    · let U : Submodule S N := r • (⊤ : Submodule S N)
-      let UL : Submodule SL N := algebraMap S SL r • (⊤ : Submodule SL N)
-      have hU_eq : ∀ n : N, n ∈ U ↔ n ∈ UL := fun n ↦ by
-        simp only [U, UL, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
-        exact ⟨fun ⟨m, hm⟩ ↦ ⟨m, by rwa [algebraMap_smul]⟩,
-          fun ⟨m, hm⟩ ↦ ⟨m, by rwa [← algebraMap_smul SL]⟩⟩
-      let fwdQ : QuotSMulTop r N →ₗ[S] QuotSMulTop (algebraMap S SL r) N :=
-        U.liftQ (UL.mkQ.restrictScalars S) fun n hn ↦ by
-          rw [LinearMap.mem_ker, LinearMap.coe_restrictScalars, Submodule.mkQ_apply,
-            Submodule.Quotient.mk_eq_zero]
-          exact (hU_eq n).mp hn
-      let invQ : QuotSMulTop (algebraMap S SL r) N →ₗ[S] QuotSMulTop r N :=
-        { toFun := QuotientAddGroup.lift UL.toAddSubgroup U.mkQ.toAddMonoidHom fun n hn ↦ by
-            change U.mkQ n = 0
-            rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-            exact (hU_eq n).mpr hn
-          map_add' := fun x y ↦ map_add _ x y
-          map_smul' := fun s x ↦ by
-            rw [RingHom.id_apply]
-            induction x using Submodule.Quotient.induction_on with | H n =>
-            change U.mkQ (s • n) = s • U.mkQ n
-            rfl }
-      let eQ : QuotSMulTop r N ≃ₗ[S] QuotSMulTop (algebraMap S SL r) N :=
-        LinearEquiv.ofLinearMap fwdQ invQ
-          (LinearMap.ext fun x ↦ by
-            induction x using Submodule.Quotient.induction_on with | H n => rfl)
-          (LinearMap.ext fun x ↦ by
-            induction x using Submodule.Quotient.induction_on with | H n => rfl)
-      exact ih (QuotSMulTop (algebraMap S SL r) N) (isWeaklyRegular_of_linearEquiv eQ hrs)
-
 end WeaklyRegularBaseChange
 
 end RingTheory.Sequence
@@ -583,8 +520,8 @@ theorem depth_idealOfVars_baseChange {K : Type u} {V : Type v} {L : Type w}
     let eK : M ≃ₗ[K] (↥A →₀ K) := monomialSubquotientEquivFinsupp hI hJ
     let eL : ML ≃ₗ[L] (↥AL →₀ L) := monomialSubquotientEquivFinsupp hIL hJL
     let eA_eq : ↥A ≃ ↥AL :=
-      { toFun := fun α ↦ ⟨α.1, hA_eq ▸ α.2⟩
-        invFun := fun α ↦ ⟨α.1, hA_eq.symm ▸ α.2⟩
+      { toFun := fun α ↦ ⟨α.val, hA_eq ▸ α.property⟩
+        invFun := fun α ↦ ⟨α.val, hA_eq.symm ▸ α.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     let eA : (↥A →₀ L) ≃ₗ[L] (↥AL →₀ L) := Finsupp.domLCongr eA_eq
@@ -660,7 +597,7 @@ theorem depth_idealOfVars_baseChange {K : Type u} {V : Type v} {L : Type w}
           induction m using Submodule.Quotient.induction_on with | H x =>
           rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul]
           congr 1; apply Subtype.ext
-          change C c * x.1 = c • x.1
+          change C c * x.val = c • x.val
           rw [smul_eq_C_mul]
         have hLHS : (C c : S) • (l ⊗ₜ[K] m) = algebraMap K L c • (l ⊗ₜ[K] m) := by
           rw [PaperLib.TensorProduct.lTensorModule_smul_tmul, hcM,
@@ -673,7 +610,7 @@ theorem depth_idealOfVars_baseChange {K : Type u} {V : Type v} {L : Type w}
           induction eBaseL (l ⊗ₜ[K] m) using Submodule.Quotient.induction_on with | H y =>
           rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul]
           congr 1; apply Subtype.ext
-          change C (algebraMap K L c) * y.1 = algebraMap K L c • y.1
+          change C (algebraMap K L c) * y.val = algebraMap K L c • y.val
           rw [smul_eq_C_mul]
         rw [hLHS, hRHS, map_smul]
     have hBase_X_one : ∀ (v : V) (m : M),
@@ -681,33 +618,33 @@ theorem depth_idealOfVars_baseChange {K : Type u} {V : Type v} {L : Type w}
       intro v m
       have h_single : ∀ (α : ↥A),
           eBaseL ((X v : S) •
-              ((1 : L) ⊗ₜ[K] Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩)) =
+              ((1 : L) ⊗ₜ[K] Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩)) =
             (X v : S) • eBaseL ((1 : L) ⊗ₜ[K]
-              Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩) := by
+              Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩) := by
         intro α
-        have hXv_monK : (X v : S) * monomial α.1 (1 : K) =
-            monomial (Finsupp.single v 1 + α.1) (1 : K) := by
+        have hXv_monK : (X v : S) * monomial α.val (1 : K) =
+            monomial (Finsupp.single v 1 + α.val) (1 : K) := by
           rw [X, monomial_mul_monomial, one_mul]
-        have hXv_monL : (X v : SL) * monomial α.1 (1 : L) =
-            monomial (Finsupp.single v 1 + α.1) (1 : L) := by
+        have hXv_monL : (X v : SL) * monomial α.val (1 : L) =
+            monomial (Finsupp.single v 1 + α.val) (1 : L) := by
           rw [X, monomial_mul_monomial, one_mul]
-        have hmK : (X v : S) • (Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩ : M) =
-            Submodule.Quotient.mk ⟨monomial (Finsupp.single v 1 + α.1) (1 : K),
-              hXv_monK ▸ I.mul_mem_left (X v) α.2.1⟩ := by
+        have hmK : (X v : S) • (Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩ : M) =
+            Submodule.Quotient.mk ⟨monomial (Finsupp.single v 1 + α.val) (1 : K),
+              hXv_monK ▸ I.mul_mem_left (X v) α.property.1⟩ := by
           rw [← Submodule.Quotient.mk_smul]
           congr 1; apply Subtype.ext; exact hXv_monK
-        have hmL : (X v : S) • (Submodule.Quotient.mk ⟨monomial α.1 (1 : L),
-              (monomial_mem_map_algebraMap_iff hI α.1).mpr α.2.1⟩ : ML) =
-            Submodule.Quotient.mk ⟨monomial (Finsupp.single v 1 + α.1) (1 : L),
-              (monomial_mem_map_algebraMap_iff hI (Finsupp.single v 1 + α.1)).mpr
-                (hXv_monK ▸ I.mul_mem_left (X v) α.2.1)⟩ := by
-          have hact : (X v : S) • (Submodule.Quotient.mk ⟨monomial α.1 (1 : L),
-                (monomial_mem_map_algebraMap_iff hI α.1).mpr α.2.1⟩ : ML) =
-              φ (X v) • Submodule.Quotient.mk ⟨monomial α.1 (1 : L),
-                (monomial_mem_map_algebraMap_iff hI α.1).mpr α.2.1⟩ := rfl
+        have hmL : (X v : S) • (Submodule.Quotient.mk ⟨monomial α.val (1 : L),
+              (monomial_mem_map_algebraMap_iff hI α.val).mpr α.property.1⟩ : ML) =
+            Submodule.Quotient.mk ⟨monomial (Finsupp.single v 1 + α.val) (1 : L),
+              (monomial_mem_map_algebraMap_iff hI (Finsupp.single v 1 + α.val)).mpr
+                (hXv_monK ▸ I.mul_mem_left (X v) α.property.1)⟩ := by
+          have hact : (X v : S) • (Submodule.Quotient.mk ⟨monomial α.val (1 : L),
+                (monomial_mem_map_algebraMap_iff hI α.val).mpr α.property.1⟩ : ML) =
+              φ (X v) • Submodule.Quotient.mk ⟨monomial α.val (1 : L),
+                (monomial_mem_map_algebraMap_iff hI α.val).mpr α.property.1⟩ := rfl
           rw [hact, ← Submodule.Quotient.mk_smul]
           congr 1; apply Subtype.ext
-          change φ (X v) * monomial α.1 (1 : L) = _
+          change φ (X v) * monomial α.val (1 : L) = _
           dsimp only [φ]
           rw [MvPolynomial.map_X, hXv_monL]
         rw [PaperLib.TensorProduct.lTensorModule_smul_tmul, hmK, heBaseL_one_mon,
@@ -722,25 +659,25 @@ theorem depth_idealOfVars_baseChange {K : Type u} {V : Type v} {L : Type w}
           smul_add]
       | single α c =>
         have hc_eq : eK.symm (Finsupp.single α c) =
-            c • (Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩ : M) := by
+            c • (Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩ : M) := by
           conv_lhs => rw [← mul_one c, ← smul_eq_mul, ← Finsupp.smul_single]
           rw [map_smul]
           congr 1
           exact eK.symm_apply_eq.mpr
-            (monomialSubquotientEquivFinsupp_mk_monomial hI hJ α.2.1 α.2.2).symm
+            (monomialSubquotientEquivFinsupp_mk_monomial hI hJ α.property.1 α.property.2).symm
         rw [hc_eq]
         have hLHS : (X v : S) • ((1 : L) ⊗ₜ[K]
-              (c • (Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩ : M))) =
+              (c • (Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩ : M))) =
             algebraMap K L c • ((X v : S) • ((1 : L) ⊗ₜ[K]
-              (Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩ : M))) := by
+              (Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩ : M))) := by
           rw [PaperLib.TensorProduct.lTensorModule_smul_tmul,
             PaperLib.TensorProduct.lTensorModule_smul_tmul, smul_comm (X v : S) c,
             ← _root_.TensorProduct.smul_tmul, Algebra.smul_def, ← smul_eq_mul,
             ← _root_.TensorProduct.smul_tmul']
         have hRHS : (1 : L) ⊗ₜ[K]
-              (c • (Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩ : M)) =
+              (c • (Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩ : M)) =
             algebraMap K L c • ((1 : L) ⊗ₜ[K]
-              (Submodule.Quotient.mk ⟨monomial α.1 (1 : K), α.2.1⟩ : M)) := by
+              (Submodule.Quotient.mk ⟨monomial α.val (1 : K), α.property.1⟩ : M)) := by
           rw [← _root_.TensorProduct.smul_tmul, Algebra.smul_def, ← smul_eq_mul,
             ← _root_.TensorProduct.smul_tmul']
         rw [hLHS, map_smul, h_single α, hRHS, map_smul, hsmul_comm_ML]
@@ -771,8 +708,7 @@ theorem depth_idealOfVars_baseChange {K : Type u} {V : Type v} {L : Type w}
     have hreg_ML_S : _root_.RingTheory.Sequence.IsWeaklyRegular ML rs :=
       (eBaseS.isWeaklyRegular_congr rs).mp hreg_LM
     have hreg_ML : _root_.RingTheory.Sequence.IsWeaklyRegular ML (rs.map φ) :=
-      PaperLib.RingTheory.Sequence.isWeaklyRegular_map_algebraMap (S := S) (SL := SL) rs ML
-        hreg_ML_S
+      (_root_.RingTheory.Sequence.isWeaklyRegular_map_algebraMap_iff SL ML rs).mpr hreg_ML_S
     have hmap_m : (idealOfVars V K).map φ = idealOfVars V L := by
       rw [idealOfVars, Ideal.map_span, idealOfVars]
       congr 1; ext p

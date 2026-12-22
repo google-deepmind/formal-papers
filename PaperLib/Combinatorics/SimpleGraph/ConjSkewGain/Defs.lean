@@ -59,6 +59,11 @@ finiteness assumptions, and concrete witnesses on `K₂` and `K₃`.
 * Concrete witnesses on `completeGraph (Fin 2)` and `completeGraph (Fin 3)`:
   `SimpleGraph.witnessGainFinTwo`, `SimpleGraph.witnessBalancedFinThree`, and
   `SimpleGraph.witnessUnbalancedFinThree`.
+
+## References
+
+* Shahul Hameed K, Ramakrishnan K O, Biju K, *Distance Matrices for Conjugate Skew Gain Graphs*,
+  arXiv:2307.05718 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

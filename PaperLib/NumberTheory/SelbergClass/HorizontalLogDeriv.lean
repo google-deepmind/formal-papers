@@ -32,6 +32,11 @@ $L$-functions $F$ in the Selberg class $\mathcal{S}$:
   $$\|(\xi_F'/\xi_F)(x \pm i T)\| \le C \log^2(k + 4) \qquad (-1 \le x \le 2),$$
   proved via vertical Stirling bounds, Phragmén–Lindelöf on $[-5, 6]$, Borel–Carathéodory on
   a locally logarithm-free factorization of $\xi_F$, and pigeonhole separation from zeros.
+
+## References
+
+* Michael Farmer, *Strong multiplicity one for the Selberg class*, arXiv:2101.02771 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,7 +55,7 @@ variable {F : SelbergLFunction}
 private lemma one_le_two_mul_log_add_two (t : ℝ) : (1 : ℝ) ≤ 2 * Real.log (|t| + 2) := by
   have hexp : Real.exp (1 / 2 : ℝ) ≤ |t| + 2 := by
     have hsq : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+      rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ), abs_nonneg t]
   linarith [(Real.le_log_iff_exp_le (by positivity)).mpr hexp]
 

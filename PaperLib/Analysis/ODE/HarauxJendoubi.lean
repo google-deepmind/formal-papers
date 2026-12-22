@@ -60,6 +60,11 @@ The proof combines:
 * `ODE.haraux_jendoubi_unbounded_potential_not_convergent`:
   sharpness counterexample for $U(y) = -y_0$ showing that compact confinement cannot be dropped
   even for real-analytic $U$ with $m > 0$ and $c > 0$.
+
+## References
+
+* Hemanta Ban, Seddik M. Djouadi, Kevin Tomsovic, *Distributed Attraction-Repulsion Potential
+  for Multi-Agent Formation Control*, arXiv:2605.01161 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,11 @@ Moré–Wild simplex-gradient-normalized data profiles (linear and base-2 logari
   `logDataProfile_eq_successRate_of_forall_logb_le`.
 - `Fin 2` witnesses & sharpness: `maxSolvedPerfRatio_fin2_witness`, `logPerfProfile_fin2_witness`,
   `logPerfProfile_beta_one_sharpness`, `dataProfile_fin2_witness`.
+
+## References
+
+* Anugrah Jo Joshy, John T. Hwang, *OpenSQP: A Reconfigurable Open-Source SQP Algorithm in
+  Python for Nonlinear Optimization*, arXiv:2512.05392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

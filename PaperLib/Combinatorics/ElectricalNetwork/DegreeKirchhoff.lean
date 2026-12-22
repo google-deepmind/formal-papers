@@ -12,6 +12,7 @@ import PaperLib.Combinatorics.MatrixTree.Laplacian
 import PaperLib.Combinatorics.SpectralGraph.NormalizedAdjacency
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Multiplicative Degree-Kirchhoff Index and Normalized-Laplacian Spanning-Tree Formulas
@@ -82,6 +83,11 @@ formula, and concrete witnesses on $K_2$, $K_3$, $C_4$, and $2K_1$:
   `SimpleGraph.degreeKirchhoff_top_fin_three_witness`,
   `SimpleGraph.degreeKirchhoff_cycleGraph_four_witness`,
   `SimpleGraph.rank_normLapMatrix_bot_fin_two_witness`.
+
+## References
+
+* Hao Li, Xinyi Chen, Hao Liu, *Hexagonal and k-hexagonal graph's normalized Laplacian spectrum
+  and applications*, arXiv:2504.12781 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,13 +106,11 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 `Fintype.card V - 1`. -/
 theorem rank_normLapMatrix_of_connected {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) : G.normLapMatrix.rank = Fintype.card V - 1 := by
-  have hker_eq : G.normLapMatrix.toLin' = G.normLapMatrix.mulVecLin :=
-    LinearMap.ext fun x ↦ Matrix.toLin'_apply G.normLapMatrix x
   have hnull : Module.finrank ℝ (LinearMap.ker G.normLapMatrix.mulVecLin) = 1 := by
-    rw [← hker_eq, G.finrank_ker_normLapMatrix_eq_card_connectedComponent,
+    rw [← Matrix.toLin'_apply', G.finrank_ker_normLapMatrix_eq_card_connectedComponent,
       ← Nat.card_eq_fintype_card, G.card_connectedComponent_eq_one_iff.mpr hG]
   have hrk := G.normLapMatrix.mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, hnull, Module.finrank_fintype_fun_eq_card] at hrk
+  rw [Matrix.finrank_range_mulVecLin, hnull, Module.finrank_fintype_fun_eq_card] at hrk
   omega
 
 /-- On any connected finite simple graph `G`, the smallest sorted eigenvalue
@@ -121,10 +125,10 @@ theorem eigenvalues₀_normLapMatrix_last_eq_zero_of_connected {G : SimpleGraph 
 /-- On any connected finite simple graph `G`, the first `|V| - 1` sorted eigenvalues of
 `G.normLapMatrix` are strictly positive. -/
 theorem eigenvalues₀_normLapMatrix_pos_of_connected {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.Connected) {i : Fin (Fintype.card V)} (hi : i.1 < Fintype.card V - 1) :
+    (hG : G.Connected) {i : Fin (Fintype.card V)} (hi : i.val < Fintype.card V - 1) :
     0 < G.isHermitian_normLapMatrix.eigenvalues₀ i := by
   refine (G.eigenvalues₀_normLapMatrix_nonneg i).lt_of_ne' fun h0 ↦ ?_
-  have hrank : G.normLapMatrix.rank ≤ i.1 := by
+  have hrank : G.normLapMatrix.rank ≤ i.val := by
     rw [G.posSemidef_normLapMatrix.rank_le_iff_eigenvalues₀_eq_zero]
     intro j hj
     exact le_antisymm
@@ -138,8 +142,8 @@ normalized-Laplacian eigenvalues is strictly positive. -/
 theorem prod_eigenvalues₀_normLapMatrix_pos_of_connected {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) :
     0 < ∏ i : Fin (Fintype.card V - 1),
-      G.isHermitian_normLapMatrix.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩ :=
-  Finset.prod_pos fun i _ ↦ eigenvalues₀_normLapMatrix_pos_of_connected hG i.2
+      G.isHermitian_normLapMatrix.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩ :=
+  Finset.prod_pos fun i _ ↦ eigenvalues₀_normLapMatrix_pos_of_connected hG i.isLt
 
 /-- **Normalized-Laplacian spectral formula for Kemeny's constant.** On any connected finite
 simple graph `G`, `G.kemenyConstant` equals the sum of reciprocals of the first `|V| - 1` sorted
@@ -149,7 +153,7 @@ theorem kemenyConstant_eq_sum_inv_eigenvalues₀_normLapMatrix {G : SimpleGraph 
     G.kemenyConstant =
       ∑ i : Fin (Fintype.card V - 1),
         (G.isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)⁻¹ := by
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)⁻¹ := by
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hG.nonempty
   have hcard : Fintype.card V - 1 + 1 = Fintype.card V := Nat.sub_add_cancel hpos
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
@@ -172,7 +176,7 @@ theorem kemenyConstant_eq_sum_inv_eigenvalues₀_normLapMatrix {G : SimpleGraph 
         Fin.sum_univ_castSucc _
     _ = ∑ i : Fin (Fintype.card V - 1),
           (G.isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)⁻¹ := by
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)⁻¹ := by
         have hlast_idx :
             finCongr hcard (Fin.last (Fintype.card V - 1)) =
               ⟨Fintype.card V - 1, Nat.sub_lt hpos Nat.one_pos⟩ := Fin.ext rfl
@@ -355,7 +359,7 @@ theorem multiplicativeDegreeKirchhoff_eq_two_mul_card_edges_mul_sum_inv [Decidab
       2 * (G.edgeFinset.card : ℝ) *
         ∑ i : Fin (Fintype.card V - 1),
           (G.isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)⁻¹ := by
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)⁻¹ := by
   rw [multiplicativeDegreeKirchhoff_eq_two_mul_card_edges_mul_kemenyConstant hG,
     kemenyConstant_eq_sum_inv_eigenvalues₀_normLapMatrix hG]
 
@@ -436,7 +440,7 @@ theorem det_normLapMatrix_add_X_smul_one {G : SimpleGraph V} [DecidableRel G.Adj
         ∏ i : Fin (Fintype.card V - 1),
           (Polynomial.X +
             Polynomial.C (G.isHermitian_normLapMatrix.eigenvalues₀
-              ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)) := by
+              ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)) := by
   let hL := G.isHermitian_normLapMatrix
   let U : Matrix V V ℝ := ↑hL.eigenvectorUnitary
   have hUU : U * star U = 1 := Unitary.coe_mul_star_self hL.eigenvectorUnitary
@@ -497,7 +501,7 @@ theorem det_normLapMatrix_add_X_smul_one {G : SimpleGraph V} [DecidableRel G.Adj
     _ = Polynomial.X *
           ∏ i : Fin (Fintype.card V - 1),
             (Polynomial.X +
-              Polynomial.C (hL.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)) := by
+              Polynomial.C (hL.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)) := by
         have hlast_idx :
             finCongr hcard (Fin.last (Fintype.card V - 1)) =
               ⟨Fintype.card V - 1, Nat.sub_lt hpos Nat.one_pos⟩ := Fin.ext rfl
@@ -582,10 +586,10 @@ private noncomputable def coneSingleRootsEquivProdSpanningTree (G : SimpleGraph 
 omit [DecidableEq V] in
 private lemma coneSingleRootsEquivProdSpanningTree_coneRoots (G : SimpleGraph V)
     (T : {T : (coneGraph G).SpanningTree // (coneRoots T).card = 1}) :
-    coneRoots T.1 = {(coneSingleRootsEquivProdSpanningTree G T).1} := by
+    coneRoots T.val = {(coneSingleRootsEquivProdSpanningTree G T).1} := by
   dsimp only [coneSingleRootsEquivProdSpanningTree, Equiv.trans_apply, Equiv.sigmaCongrRight_apply,
     Equiv.sigmaEquivProd_apply]
-  exact (Finset.card_eq_one.mp T.2).choose_spec
+  exact (Finset.card_eq_one.mp T.property).choose_spec
 
 /-- **Chen–Zhang normalized-Laplacian spanning-tree formula.** For any connected finite simple
 graph `G` with `m = G.edgeFinset.card` edges and `τ(G) = Fintype.card G.SpanningTree` spanning
@@ -596,7 +600,7 @@ theorem two_mul_card_edges_mul_card_spanningTree_eq_prod_degree_mul_prod_eigenva
       (∏ v : V, (G.degree v : ℝ)) *
         ∏ i : Fin (Fintype.card V - 1),
           G.isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩ := by
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩ := by
   let P_lhs : ℝ[X] :=
     ((G.sqrtDegMatrix.map Polynomial.C) *
       (G.normLapMatrix.map Polynomial.C + (Polynomial.X : ℝ[X]) • 1) *
@@ -612,7 +616,7 @@ theorem two_mul_card_edges_mul_card_spanningTree_eq_prod_degree_mul_prod_eigenva
           ∏ i : Fin (Fintype.card V - 1),
             (Polynomial.X +
               Polynomial.C (G.isHermitian_normLapMatrix.eigenvalues₀
-                ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩))) := by
+                ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩))) := by
     have hsqrt_det : G.sqrtDegMatrix.det * G.sqrtDegMatrix.det = ∏ v : V, (G.degree v : ℝ) := by
       rw [G.sqrtDegMatrix_def, Matrix.det_diagonal, ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun v _ ↦ Real.mul_self_sqrt (Nat.cast_nonneg _)
@@ -623,7 +627,7 @@ theorem two_mul_card_edges_mul_card_spanningTree_eq_prod_degree_mul_prod_eigenva
     set Q : ℝ[X] := ∏ i : Fin (Fintype.card V - 1),
       (Polynomial.X +
         Polynomial.C (G.isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩))
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩))
     calc Polynomial.C d * (Polynomial.X * Q) * Polynomial.C d
         = (Polynomial.C d * Polynomial.C d) * (Polynomial.X * Q) := by ring
       _ = Polynomial.C (d * d) * (Polynomial.X * Q) := by rw [map_mul]
@@ -632,7 +636,7 @@ theorem two_mul_card_edges_mul_card_spanningTree_eq_prod_degree_mul_prod_eigenva
       (∏ v : V, (G.degree v : ℝ)) *
         ∏ i : Fin (Fintype.card V - 1),
           G.isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩ := by
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩ := by
     rw [hP_lhs_eq, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul,
       Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_prod]
     simp
@@ -663,13 +667,13 @@ theorem two_mul_card_edges_mul_card_spanningTree_eq_prod_degree_mul_prod_eigenva
     let φ := coneSingleRootsEquivProdSpanningTree G
     have hsub : (∑ T : {T : (coneGraph G).SpanningTree // T ∈ Finset.univ.filter
           (fun T : (coneGraph G).SpanningTree ↦ (coneRoots T).card = 1)},
-          ∏ i ∈ coneRoots T.1, (G.degree i : ℝ)) =
+          ∏ i ∈ coneRoots T.val, (G.degree i : ℝ)) =
         ∑ T : {T : (coneGraph G).SpanningTree // (coneRoots T).card = 1},
-          ∏ i ∈ coneRoots T.1, (G.degree i : ℝ) :=
+          ∏ i ∈ coneRoots T.val, (G.degree i : ℝ) :=
       Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ by simp) _ _ fun _ ↦ rfl
     rw [hsub]
     calc ∑ T : {T : (coneGraph G).SpanningTree // (coneRoots T).card = 1},
-            ∏ i ∈ coneRoots T.1, (G.degree i : ℝ)
+            ∏ i ∈ coneRoots T.val, (G.degree i : ℝ)
         = ∑ T : {T : (coneGraph G).SpanningTree // (coneRoots T).card = 1},
             (G.degree (φ T).1 : ℝ) := by
           refine Finset.sum_congr rfl fun T _ ↦ ?_
@@ -695,7 +699,7 @@ theorem card_spanningTree_eq_prod_degree_mul_prod_eigenvalues₀_div
       ((∏ v : V, (G.degree v : ℝ)) *
         ∏ i : Fin (Fintype.card V - 1),
           G.isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) /
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) /
         (2 * (G.edgeFinset.card : ℝ)) := by
   have hm_pos : (0 : ℝ) < G.edgeFinset.card :=
     Nat.cast_pos.mpr (card_edgeFinset_pos_of_connected_nontrivial hG)
@@ -765,9 +769,9 @@ theorem degreeKirchhoff_top_fin_two_witness :
   have hK : (⊤ : SimpleGraph (Fin 2)).kemenyConstant = 1 / 2 := by
     have hsum : (∑ i : Fin (Fintype.card (Fin 2) - 1),
         ((⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)⁻¹) =
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)⁻¹) =
         ∑ j : Fin 1,
-          ((⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.1, by simp⟩)⁻¹ :=
+          ((⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.val, by simp⟩)⁻¹ :=
       Fintype.sum_equiv (finCongr (by simp : Fintype.card (Fin 2) - 1 = 1)) _ _ fun _ ↦ rfl
     rw [kemenyConstant_eq_sum_inv_eigenvalues₀_normLapMatrix hconn, hsum, Fin.sum_univ_one,
       eigenvalues₀_normLapMatrix_top_fin_two]
@@ -783,12 +787,12 @@ theorem degreeKirchhoff_top_fin_two_witness :
       simp
     have heig : (∏ i : Fin (Fintype.card (Fin 2) - 1),
         (⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) = 2 := by
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) = 2 := by
       have hprod : (∏ i : Fin (Fintype.card (Fin 2) - 1),
           (⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) =
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) =
           ∏ j : Fin 1,
-            (⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.1, by simp⟩ :=
+            (⊤ : SimpleGraph (Fin 2)).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.val, by simp⟩ :=
         Fintype.prod_equiv (finCongr (by simp : Fintype.card (Fin 2) - 1 = 1)) _ _ fun _ ↦ rfl
       rw [hprod, Fin.prod_univ_one, eigenvalues₀_normLapMatrix_top_fin_two]
       rfl
@@ -806,10 +810,10 @@ theorem degreeKirchhoff_top_fin_three_witness :
   have hK : (⊤ : SimpleGraph (Fin 3)).kemenyConstant = 4 / 3 := by
     have hsum : (∑ i : Fin (Fintype.card (Fin 3) - 1),
         ((⊤ : SimpleGraph (Fin 3)).isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)⁻¹) =
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)⁻¹) =
         ∑ j : Fin 2,
           ((⊤ : SimpleGraph (Fin 3)).isHermitian_normLapMatrix.eigenvalues₀
-            ⟨j.1, by simp; omega⟩)⁻¹ :=
+            ⟨j.val, by simp; omega⟩)⁻¹ :=
       Fintype.sum_equiv (finCongr (by simp : Fintype.card (Fin 3) - 1 = 2)) _ _ fun _ ↦ rfl
     rw [kemenyConstant_eq_sum_inv_eigenvalues₀_normLapMatrix hconn, hsum, Fin.sum_univ_two,
       eigenvalues₀_normLapMatrix_top_fin_three]
@@ -826,13 +830,13 @@ theorem degreeKirchhoff_top_fin_three_witness :
       norm_num
     have heig : (∏ i : Fin (Fintype.card (Fin 3) - 1),
         (⊤ : SimpleGraph (Fin 3)).isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) = 9 / 4 := by
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) = 9 / 4 := by
       have hprod : (∏ i : Fin (Fintype.card (Fin 3) - 1),
           (⊤ : SimpleGraph (Fin 3)).isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) =
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) =
           ∏ j : Fin 2,
             (⊤ : SimpleGraph (Fin 3)).isHermitian_normLapMatrix.eigenvalues₀
-              ⟨j.1, by simp; omega⟩ :=
+              ⟨j.val, by simp; omega⟩ :=
         Fintype.prod_equiv (finCongr (by simp : Fintype.card (Fin 3) - 1 = 2)) _ _ fun _ ↦ rfl
       rw [hprod, Fin.prod_univ_two, eigenvalues₀_normLapMatrix_top_fin_three]
       change (3 / 2 : ℝ) * (3 / 2 : ℝ) = 9 / 4
@@ -857,9 +861,9 @@ theorem degreeKirchhoff_cycleGraph_four_witness :
   have hK : (cycleGraph 4).kemenyConstant = 5 / 2 := by
     have hsum : (∑ i : Fin (Fintype.card (Fin 4) - 1),
         ((cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)⁻¹) =
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)⁻¹) =
         ∑ j : Fin 3,
-          ((cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.1, by simp; omega⟩)⁻¹ :=
+          ((cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.val, by simp; omega⟩)⁻¹ :=
       Fintype.sum_equiv (finCongr (by simp : Fintype.card (Fin 4) - 1 = 3)) _ _ fun _ ↦ rfl
     rw [kemenyConstant_eq_sum_inv_eigenvalues₀_normLapMatrix hconn, hsum, Fin.sum_univ_three,
       eigenvalues₀_normLapMatrix_cycleGraph_four]
@@ -881,12 +885,12 @@ theorem degreeKirchhoff_cycleGraph_four_witness :
       simp [hreg]; norm_num
     have heig : (∏ i : Fin (Fintype.card (Fin 4) - 1),
         (cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) = 2 := by
+          ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) = 2 := by
       have hprod : (∏ i : Fin (Fintype.card (Fin 4) - 1),
           (cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀
-            ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩) =
+            ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩) =
           ∏ j : Fin 3,
-            (cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.1, by simp; omega⟩ :=
+            (cycleGraph 4).isHermitian_normLapMatrix.eigenvalues₀ ⟨j.val, by simp; omega⟩ :=
         Fintype.prod_equiv (finCongr (by simp : Fintype.card (Fin 4) - 1 = 3)) _ _ fun _ ↦ rfl
       rw [hprod, Fin.prod_univ_three, eigenvalues₀_normLapMatrix_cycleGraph_four]
       change (2 : ℝ) * 1 * 1 = 2

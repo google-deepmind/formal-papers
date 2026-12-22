@@ -56,6 +56,11 @@ modules (Mohamed–Müller), and ejective modules (Akalan–Birkenmeier–Tercan
   `Module.not_isRelEjective_int_zmod_two_zmod_four`,
   `Module.not_isRelativelyInjective_int_zmod_two_zmod_four`,
   `Module.not_isRelOjective_int_zmod_two_int`.
+
+## References
+
+* Yongduo Wang, Dejun Wu, *When an $\mathscr{S}$-closed submodule is a direct summand*,
+  arXiv:1005.0132 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -219,28 +224,28 @@ theorem Module.isRelativelyInjective_prod_right_iff :
     h.of_injective_right (LinearMap.inr_injective (R := R) (M := A) (M₂ := B))⟩,
     fun ⟨hA, hB⟩ K f ↦ ?_⟩
   let K₁ : Submodule R A := K.comap (.inl R A B)
-  let j₁ : K₁ →ₗ[R] K := ((LinearMap.inl R A B) ∘ₗ K₁.subtype).codRestrict K fun x ↦ x.2
+  let j₁ : K₁ →ₗ[R] K := ((LinearMap.inl R A B) ∘ₗ K₁.subtype).codRestrict K fun x ↦ x.property
   obtain ⟨g₁, hg₁⟩ := hA K₁ (f ∘ₗ j₁)
   let f' : K →ₗ[R] E := f - g₁ ∘ₗ (.fst R A B) ∘ₗ K.subtype
   let K₂ : Submodule R B := K.map (.snd R A B)
   let π : K →ₗ[R] K₂ :=
-    ((LinearMap.snd R A B) ∘ₗ K.subtype).codRestrict K₂ fun x ↦ ⟨x.1, x.2, rfl⟩
+    ((LinearMap.snd R A B) ∘ₗ K.subtype).codRestrict K₂ fun x ↦ ⟨x.val, x.property, rfl⟩
   have hπ_surj : Function.Surjective π := fun ⟨_, ⟨p, hpK, rfl⟩⟩ ↦ ⟨⟨p, hpK⟩, rfl⟩
   have hker : LinearMap.ker π ≤ LinearMap.ker f' := fun x hx ↦ by
-    have hx2 : x.1.2 = 0 := congrArg Subtype.val hx
-    have hx1_mem : x.1.1 ∈ K₁ :=
-      (Prod.ext rfl hx2.symm : (x.1.1, (0 : B)) = x.1) ▸ x.2
-    have hj₁ : j₁ ⟨x.1.1, hx1_mem⟩ = x := Subtype.ext (Prod.ext rfl hx2.symm)
-    have hg₁_eq : g₁ x.1.1 = f x :=
-      (LinearMap.congr_fun hg₁ ⟨x.1.1, hx1_mem⟩).trans (congrArg f hj₁)
+    have hx2 : x.val.2 = 0 := congrArg Subtype.val hx
+    have hx1_mem : x.val.1 ∈ K₁ :=
+      (Prod.ext rfl hx2.symm : (x.val.1, (0 : B)) = x.val) ▸ x.property
+    have hj₁ : j₁ ⟨x.val.1, hx1_mem⟩ = x := Subtype.ext (Prod.ext rfl hx2.symm)
+    have hg₁_eq : g₁ x.val.1 = f x :=
+      (LinearMap.congr_fun hg₁ ⟨x.val.1, hx1_mem⟩).trans (congrArg f hj₁)
     exact LinearMap.mem_ker.mpr (sub_eq_zero.mpr hg₁_eq.symm)
   let eπ : (K ⧸ LinearMap.ker π) ≃ₗ[R] K₂ := π.quotKerEquivOfSurjective hπ_surj
   obtain ⟨g₂, hg₂⟩ := hB K₂ (((LinearMap.ker π).liftQ f' hker) ∘ₗ eπ.symm.toLinearMap)
   refine ⟨g₁.coprod g₂, LinearMap.ext fun x ↦ ?_⟩
   have hπ_symm : eπ.symm (π x) = Submodule.Quotient.mk x := eπ.injective (by simp [eπ])
-  have hg₂_eq : g₂ x.1.2 = f' x := (LinearMap.congr_fun hg₂ (π x)).trans
-    (by rw [LinearMap.comp_apply, LinearEquiv.coe_coe, hπ_symm, Submodule.liftQ_apply])
-  change g₁ x.1.1 + g₂ x.1.2 = f x; rw [hg₂_eq]; exact add_sub_cancel (g₁ x.1.1) (f x)
+  have hg₂_eq : g₂ x.val.2 = f' x := (LinearMap.congr_fun hg₂ (π x)).trans
+    (by rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hπ_symm, Submodule.liftQ_apply])
+  change g₁ x.val.1 + g₂ x.val.2 = f x; rw [hg₂_eq]; exact add_sub_cancel (g₁ x.val.1) (f x)
 
 /-- Internal direct-sum decomposition in the target argument of `Module.IsRelativelyInjective`. -/
 theorem Module.isRelativelyInjective_of_isCompl_left_iff {D₁ D₂ : Submodule R E}
@@ -348,7 +353,7 @@ private lemma orderIso_prodEquiv_inl {A B : Submodule R M} (hAB : IsCompl A B) :
     Submodule.orderIsoMapComap (A.prodEquivOfIsCompl B hAB)
         (LinearMap.range (LinearMap.inl R A B)) = A := by
   ext x; simp only [Submodule.orderIsoMapComap_apply, Submodule.mem_map, LinearMap.mem_range,
-    LinearEquiv.coe_coe, Submodule.coe_prodEquivOfIsCompl']
+    LinearEquiv.coe_toLinearMap, Submodule.coe_prodEquivOfIsCompl']
   refine ⟨?_, fun hx ↦ ⟨(⟨x, hx⟩, 0), ⟨⟨x, hx⟩, rfl⟩, add_zero x⟩⟩
   rintro ⟨_, ⟨a, rfl⟩, hx⟩; rw [← hx]; simp
 
@@ -356,7 +361,7 @@ private lemma orderIso_prodEquiv_inr {A B : Submodule R M} (hAB : IsCompl A B) :
     Submodule.orderIsoMapComap (A.prodEquivOfIsCompl B hAB)
         (LinearMap.range (LinearMap.inr R A B)) = B := by
   ext x; simp only [Submodule.orderIsoMapComap_apply, Submodule.mem_map, LinearMap.mem_range,
-    LinearEquiv.coe_coe, Submodule.coe_prodEquivOfIsCompl']
+    LinearEquiv.coe_toLinearMap, Submodule.coe_prodEquivOfIsCompl']
   refine ⟨?_, fun hx ↦ ⟨(0, ⟨x, hx⟩), ⟨⟨x, hx⟩, rfl⟩, zero_add x⟩⟩
   rintro ⟨_, ⟨b, rfl⟩, hx⟩; rw [← hx]; simp
 
@@ -367,7 +372,7 @@ private lemma orderIso_prodCongr_inl {N₁ N₁' N₂ N₂' : Type*}
     Submodule.orderIsoMapComap (e₁.prodCongr e₂) (LinearMap.range (LinearMap.inl R N₁ N₂)) =
       LinearMap.range (LinearMap.inl R N₁' N₂') := by
   ext ⟨a', b'⟩; simp only [Submodule.orderIsoMapComap_apply, Submodule.mem_map, LinearMap.mem_range,
-    LinearEquiv.coe_coe, LinearEquiv.prodCongr_apply, LinearMap.inl_apply, Prod.mk.injEq]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.prodCongr_apply, LinearMap.inl_apply, Prod.mk.injEq]
   exact ⟨fun ⟨_, ⟨a, rfl⟩, ha, hb⟩ ↦ ⟨e₁ a, ha, (map_zero e₂).symm.trans hb⟩,
     fun ⟨_, _, hb⟩ ↦ ⟨(e₁.symm a', 0), ⟨e₁.symm a', rfl⟩, e₁.apply_symm_apply a',
       (map_zero e₂).trans hb⟩⟩
@@ -379,7 +384,7 @@ private lemma orderIso_prodCongr_inr {N₁ N₁' N₂ N₂' : Type*}
     Submodule.orderIsoMapComap (e₁.prodCongr e₂) (LinearMap.range (LinearMap.inr R N₁ N₂)) =
       LinearMap.range (LinearMap.inr R N₁' N₂') := by
   ext ⟨a', b'⟩; simp only [Submodule.orderIsoMapComap_apply, Submodule.mem_map, LinearMap.mem_range,
-    LinearEquiv.coe_coe, LinearEquiv.prodCongr_apply, LinearMap.inr_apply, Prod.mk.injEq]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.prodCongr_apply, LinearMap.inr_apply, Prod.mk.injEq]
   exact ⟨fun ⟨_, ⟨b, rfl⟩, ha, hb⟩ ↦ ⟨e₂ b, (map_zero e₁).symm.trans ha, hb⟩,
     fun ⟨_, ha, _⟩ ↦ ⟨(0, e₂.symm b'), ⟨e₂.symm b', rfl⟩, (map_zero e₁).trans ha,
       e₂.apply_symm_apply b'⟩⟩
@@ -459,7 +464,7 @@ theorem Submodule.IsClosedSubmodule.maximal_disjoint_of_isEssential_sup {X B : S
     rw [Submodule.eq_bot_iff]; rintro z ⟨hzXB, ⟨w, hwW, rfl⟩⟩
     obtain ⟨x, hxX, b, hbB, hxb⟩ := Submodule.mem_sup.mp hzXB
     have hb0 : b = 0 := Submodule.disjoint_def.mp hBL b hbB
-      ((eq_sub_of_add_eq' hxb) ▸ sub_mem w.2 (hXL hxX))
+      ((eq_sub_of_add_eq' hxb) ▸ sub_mem w.property (hXL hxX))
     rw [hb0, add_zero] at hxb
     have hw_mem : w ∈ X.comap L.subtype ⊓ W := ⟨Submodule.mem_comap.mpr (hxb ▸ hxX), hwW⟩
     rw [hW, Submodule.mem_bot] at hw_mem; simp [hw_mem]
@@ -486,7 +491,7 @@ private lemma isClosedSubmodule_prod_top {C : Submodule R A} (hC : C.IsClosedSub
 private lemma isClosedSubmodule_prod_bot {C : Submodule R A} (hC : C.IsClosedSubmodule) :
     (C.prod (⊥ : Submodule R B)).IsClosedSubmodule := by
   let ftop : A ≃ₗ[R] (⊤ : Submodule R A).prod (⊥ : Submodule R B) :=
-    { toFun a := ⟨(a, 0), ⟨Submodule.mem_top, rfl⟩⟩, invFun x := x.1.1
+    { toFun a := ⟨(a, 0), ⟨Submodule.mem_top, rfl⟩⟩, invFun x := x.val.1
       left_inv _ := rfl, right_inv := fun ⟨⟨_, b⟩, _, hb⟩ ↦ Subtype.ext (Prod.ext rfl hb.symm)
       map_add' _ _ := Subtype.ext (Prod.ext rfl (add_zero 0).symm)
       map_smul' _ _ := Subtype.ext (Prod.ext rfl (smul_zero _).symm) }
@@ -758,11 +763,11 @@ theorem Module.IsRelOjective.exists_isCompl_of_isClosedSubmodule {A B Y : Submod
       (A₁.comap N.subtype).prodEquivOfIsCompl (B.comap N.subtype) hA₁B_compl_N
     rw [← TauCeti.isEssential_map_equiv_iff φ.symm]
     refine (isEssential_prod (E₁ := K.comap D₁.subtype) hessK
-      (TauCeti.isEssential_top (M := B))).mono ?_
+      (TauCeti.isEssential_top (α := Submodule R B))).mono ?_
     rintro ⟨d₁, b⟩ ⟨hd₁K, -⟩; refine ⟨φ (d₁, b), ?_, φ.symm_apply_apply (d₁, b)⟩
     have hd₁_mem : ((d₁ : A) : M) ∈ K.map A.subtype := Submodule.mem_map_of_mem hd₁K
     rw [hK_map] at hd₁_mem; change ((d₁ : A) : M) + (b : M) ∈ Y ⊔ B
-    exact add_mem hd₁_mem.1 (Submodule.mem_sup_right b.2)
+    exact add_mem hd₁_mem.1 (Submodule.mem_sup_right b.property)
   have hY_max_N : Maximal (Disjoint (B.comap N.subtype)) (Y.comap N.subtype) := by
     have hsup_N : Y.comap N.subtype ⊔ B.comap N.subtype = (Y ⊔ B).comap N.subtype :=
       le_antisymm (sup_le (Submodule.comap_mono le_sup_left) (Submodule.comap_mono le_sup_right))
@@ -953,7 +958,7 @@ private lemma isEssential_inf_comap_equiv_iff {N₁ N₂ : Type*} [AddCommGroup 
   suffices h : ((K ⊓ P).comap K.subtype).map eK.toLinearMap =
       ((K.map φ.toLinearMap) ⊓ (P.map φ.toLinearMap)).comap (K.map φ.toLinearMap).subtype by rw [h]
   ext ⟨_, x, hxK, rfl⟩; simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.mem_inf,
-    Submodule.coe_subtype, LinearEquiv.coe_coe, eK]
+    Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, eK]
   exact ⟨fun ⟨⟨x', _⟩, ⟨_, hx'P⟩, hxx'⟩ ↦ ⟨⟨x, hxK, rfl⟩, ⟨x', hx'P, congrArg Subtype.val hxx'⟩⟩,
     fun ⟨_, x', hx'P, hxx'⟩ ↦ ⟨⟨x, hxK⟩, ⟨hxK, (φ.injective hxx'.symm) ▸ hx'P⟩, rfl⟩⟩
 
@@ -1088,7 +1093,7 @@ private lemma snd_subtype_injective_of_disjoint {K : Submodule R (M₁ × M₂)}
     ⟨m₁, Prod.ext rfl (LinearMap.mem_ker.mp hx : m₂ = 0).symm⟩)
 
 private lemma isRelEjective_of_graph_extension (K : Submodule R (M₁ × M₂))
-    (g : M₂ →ₗ[R] M₁) (hg : ∀ x : K, g x.1.2 = x.1.1) :
+    (g : M₂ →ₗ[R] M₁) (hg : ∀ x : K, g x.val.2 = x.val.1) :
     ∃ M₃ : Submodule R (M₁ × M₂), IsCompl (LinearMap.range (LinearMap.inl R M₁ M₂)) M₃ ∧
       TauCeti.IsEssential ((K ⊓ M₃).comap K.subtype) := by
   let M₃ : Submodule R (M₁ × M₂) := LinearMap.range (g.prod LinearMap.id)
@@ -1110,7 +1115,7 @@ theorem Module.IsRelativelyInjective.isRelEjective (h : Module.IsRelativelyInjec
   obtain ⟨g, hg⟩ := h (LinearMap.range π₂)
     ((LinearMap.fst R M₁ M₂) ∘ₗ K.subtype ∘ₗ eN.symm.toLinearMap)
   exact isRelEjective_of_graph_extension K g fun x ↦ by
-    have hval : ((LinearMap.range π₂).subtype (eN x) : M₂) = x.1.2 := rfl
+    have hval : ((LinearMap.range π₂).subtype (eN x) : M₂) = x.val.2 := rfl
     simpa [LinearMap.comp_apply, hval] using LinearMap.congr_fun hg (eN x)
 
 /-- **Semisimple target implies ejectivity**: if `M₂` is semisimple (`[IsSemisimpleModule R M₂]`),
@@ -1297,7 +1302,7 @@ section IntWitnesses
 /-- Over `ℤ`, the divisible module `ℚ` is `(ZMod n)`-injective for every `n : ℕ`. -/
 theorem Module.isRelativelyInjective_int_rat_zmod (n : ℕ) :
     Module.IsRelativelyInjective ℤ ℚ (ZMod n) :=
-  have : Module.Injective ℤ ℚ := (Module.Baer.of_divisible ℚ).injective
+  have : Module.Injective ℤ ℚ := (Module.Baer.of_isDivisibleBy ℚ).injective
   Module.IsRelativelyInjective.of_injective
 
 /-- Over `ℤ`, `ℚ` is `(ZMod n)`-ojective for every `n : ℕ`. -/

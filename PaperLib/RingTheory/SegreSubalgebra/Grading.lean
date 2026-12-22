@@ -4,8 +4,6 @@ public import PaperLib.RingTheory.SegreSubalgebra.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
-import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Subsemiring
-
 /-!
 # Homogeneous Grading and Diagonal Bidegree Decomposition of the Segre Subalgebra
 
@@ -73,13 +71,13 @@ def diagonalSubmodule (n : ℕ) : Submodule R (MvPolynomial (σ ⊕ τ) R) where
   carrier := {p | ∀ ⦃d : σ ⊕ τ →₀ ℕ⦄, p.coeff d ≠ 0 → degLeft d = n ∧ degRight d = n}
   zero_mem' _ hd := False.elim (hd (by simp))
   add_mem' {p q} hp hq d hd := by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hd
+    rw [AddMonoidAlgebra.coeff_add, add_apply] at hd
     by_cases hp0 : p.coeff d = 0
     · rw [hp0, zero_add] at hd
       exact hq hd
     · exact hp hp0
   smul_mem' _ _ hp d hd := by
-    rw [coeff_smul, smul_eq_mul] at hd
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hd
     exact hp (right_ne_zero_of_mul hd)
 
 /-- Unfolding equation for the underlying set of `diagonalSubmodule`. -/
@@ -182,24 +180,13 @@ theorem segreGen_mem_diagonalSubmodule (i : σ) (j : τ) :
   exact SegreSubalgebra.monomial_mem_diagonalSubmodule 1
     (degLeft_segreExponent (i, j)) (degRight_segreExponent (i, j))
 
-private lemma isHomogeneous_adjoin_of_isHomogeneousElem {A : Type*} [CommSemiring A]
-    [Algebra R A] (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜] {s : Set A}
-    (hs : ∀ x ∈ s, SetLike.IsHomogeneousElem 𝒜 x) :
-    DirectSum.SetLike.IsHomogeneous 𝒜 (Algebra.adjoin R s) := by
-  change DirectSum.SetLike.IsHomogeneous 𝒜 (Algebra.adjoin R s).toSubsemiring
-  rw [Algebra.adjoin_toSubsemiring]
-  refine _root_.IsHomogeneous.subsemiringClosure_of_isHomogeneousElem ?_
-  rintro x (⟨r, rfl⟩ | hx)
-  · exact ⟨0, SetLike.algebraMap_mem_graded 𝒜 r⟩
-  · exact hs x hx
-
 attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- `segreSubalgebra R σ τ` is a homogeneous subalgebra of `MvPolynomial (σ ⊕ τ) R` with respect
 to the standard total-degree grading `homogeneousSubmodule (σ ⊕ τ) R`. -/
 theorem isHomogeneous_segreSubalgebra :
     DirectSum.SetLike.IsHomogeneous (homogeneousSubmodule (σ ⊕ τ) R) (segreSubalgebra R σ τ) := by
   rw [segreSubalgebra_def]
-  refine isHomogeneous_adjoin_of_isHomogeneousElem (homogeneousSubmodule (σ ⊕ τ) R) ?_
+  refine Algebra.isHomogeneous_adjoin (𝒜 := homogeneousSubmodule (σ ⊕ τ) R) ?_
   rintro _ ⟨⟨i, j⟩, rfl⟩
   exact ⟨2, isHomogeneous_segreGen i j⟩
 
@@ -211,7 +198,7 @@ theorem isWeightedHomogeneous_left_segreSubalgebra :
       (weightedHomogeneousSubmodule R (Sum.elim (1 : σ → ℕ) (0 : τ → ℕ)))
       (segreSubalgebra R σ τ) := by
   rw [segreSubalgebra_def]
-  refine isHomogeneous_adjoin_of_isHomogeneousElem _ ?_
+  refine Algebra.isHomogeneous_adjoin ?_
   rintro _ ⟨⟨i, j⟩, rfl⟩
   exact ⟨1, isWeightedHomogeneous_left_segreGen i j⟩
 
@@ -223,7 +210,7 @@ theorem isWeightedHomogeneous_right_segreSubalgebra :
       (weightedHomogeneousSubmodule R (Sum.elim (0 : σ → ℕ) (1 : τ → ℕ)))
       (segreSubalgebra R σ τ) := by
   rw [segreSubalgebra_def]
-  refine isHomogeneous_adjoin_of_isHomogeneousElem _ ?_
+  refine Algebra.isHomogeneous_adjoin ?_
   rintro _ ⟨⟨i, j⟩, rfl⟩
   exact ⟨1, isWeightedHomogeneous_right_segreGen i j⟩
 
@@ -362,7 +349,7 @@ private lemma degLeft_eq_degRight_of_mem_segreSubalgebra {a : MvPolynomial (σ �
     · exact False.elim (hd rfl)
   | add x y _ _ hx hy =>
     intro d hd
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hd
+    rw [AddMonoidAlgebra.coeff_add, add_apply] at hd
     by_cases hx0 : x.coeff d = 0
     · rw [hx0, zero_add] at hd
       exact hy hd
@@ -382,7 +369,7 @@ theorem homogeneousComponent_odd_of_mem_segreSubalgebra {a : MvPolynomial (σ �
     (ha : a ∈ segreSubalgebra R σ τ) (n : ℕ) :
     homogeneousComponent (2 * n + 1) a = 0 := by
   ext d
-  rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with hd
   · by_contra ha0
     have hbal := degLeft_eq_degRight_of_mem_segreSubalgebra ha ha0
@@ -448,7 +435,7 @@ private lemma exists_add_segreExponent_of_pos {d : σ ⊕ τ →₀ ℕ}
   obtain ⟨j, hj⟩ := hR0
   have hle : segreExponent (i, j) ≤ d := by
     intro v
-    rw [segreExponent_def, Finsupp.add_apply]
+    rw [segreExponent_def, add_apply]
     cases v with
     | inl i' =>
       simp only [Finsupp.single_apply, Sum.inl.injEq, reduceCtorEq, ↓reduceIte, add_zero]
@@ -483,7 +470,7 @@ theorem diagonalSubmodule_zero : diagonalSubmodule R σ τ 0 = 1 := by
       rfl
     · symm
       by_contra hne
-      exact hd (eq_zero_iff_degLeft_eq_zero_and_degRight_eq_zero.mpr (hp hne)).symm
+      exact hd (eq_zero_iff_degLeft_eq_zero_and_degRight_eq_zero.mpr (hp hne))
   · rw [Submodule.one_le]
     simpa only [monomial_zero', C_1] using
       monomial_mem_diagonalSubmodule (R := R) (d := (0 : σ ⊕ τ →₀ ℕ)) 1
@@ -613,7 +600,7 @@ theorem grading_homogeneousSubmodule_odd (n : ℕ) :
   intro a ha
   rw [Submodule.mem_bot]
   refine Subtype.ext ?_
-  rw [ZeroMemClass.coe_zero, ← homogeneousComponent_odd_of_mem_segreSubalgebra a.2 n]
+  rw [ZeroMemClass.coe_zero, ← homogeneousComponent_odd_of_mem_segreSubalgebra a.property n]
   exact (homogeneousComponent_eq_self (Subalgebra.mem_grading_iff _ _ |>.mp ha)).symm
 
 /-- Pushing forward the `(2 * n)`-th induced total-degree piece of `segreSubalgebra R σ τ` along

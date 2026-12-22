@@ -101,6 +101,12 @@ the first kind `Polynomial.Chebyshev.T`:
 * Witnesses: `Polynomial.Chebyshev.eval_T_interior_sharpness_witness`,
   `Polynomial.Chebyshev.chebyshevExterior_concrete_witness`,
   `Polynomial.Chebyshev.chebyshevExterior_sharpness_witness`.
+
+## References
+
+* Adam Kurpisz, Aaron Potechin, Elias Wirth, *SoS Certification for Symmetric Quadratic
+  Functions and Its Connection to Constrained Boolean Hypercube Optimization*, arXiv:2107.04100
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -6,8 +6,10 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 import PaperLib.Analysis.Matrix.UnitarySVD
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
 
 /-!
@@ -54,6 +56,11 @@ sums, and Bhatia's uniform unitary-orbit average theorem under spectral majoriza
 - **Witnesses & sharpness**: `Matrix.posSemidef_fromBlocks_nondiag_witness_fin_two`,
   `Matrix.exists_isHermitian_fromBlocks_not_exists_isometry_sum`,
   `Matrix.not_exists_isometry_fin_one_fin_two`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *A Pythagorean theorem for partitioned matrices*,
+  arXiv:2011.13261 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,21 +338,17 @@ section SingularValuesIsometry
 
 variable {𝕜 l m n : Type*} [RCLike 𝕜] [Fintype l] [Fintype m] [Fintype n]
 
-private def toEuclideanLinearIsometry [DecidableEq m] {U : Matrix l m 𝕜} (hU : Uᴴ * U = 1) :
-    EuclideanSpace 𝕜 m →ₗᵢ[𝕜] EuclideanSpace 𝕜 l :=
-  { U.toEuclideanLin with
-    norm_map' := fun x ↦ by
-      refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-      rw [norm_toEuclideanLin_sq_eq_re_inner_gram U x, hU, toEuclideanLin, toLpLin_one,
-        LinearMap.id_apply, inner_self_eq_norm_sq] }
-
 /-- Left multiplication by an isometric matrix `U` (`Uᴴ * U = 1`) preserves all singular values. -/
 theorem singularValues_isometry_mul [DecidableEq m] [DecidableEq n] {U : Matrix l m 𝕜}
     (hU : Uᴴ * U = 1) (A : Matrix m n 𝕜) (k : ℕ) :
     (U * A).toEuclideanLin.singularValues k = A.toEuclideanLin.singularValues k := by
+  have hlin : (toEuclideanLinearIsometry hU).toLinearMap = U.toEuclideanLin := by
+    ext x
+    simp
   have hcomp : (U * A).toEuclideanLin =
-      (toEuclideanLinearIsometry hU).toLinearMap ∘ₗ A.toEuclideanLin :=
-    toLpLin_mul_same (p := 2) U A
+      (toEuclideanLinearIsometry hU).toLinearMap ∘ₗ A.toEuclideanLin := by
+    rw [hlin]
+    exact toLpLin_mul_same (p := 2) U A
   rw [hcomp]
   exact DFunLike.congr_fun
     (LinearMap.singularValues_linearIsometry_comp (toEuclideanLinearIsometry hU) _) k
@@ -355,15 +358,14 @@ matrix `B`. -/
 theorem singularValues_isometry_conj [DecidableEq m] [DecidableEq n] {B : Matrix n n 𝕜}
     {U : Matrix m n 𝕜} (hU : Uᴴ * U = 1) (k : ℕ) :
     (U * B * Uᴴ).toEuclideanLin.singularValues k = B.toEuclideanLin.singularValues k := by
+  have hlin : (toEuclideanLinearIsometry hU).toLinearMap = U.toEuclideanLin := by
+    ext x
+    simp
   have hcomp : (U * B * Uᴴ).toEuclideanLin =
       ((toEuclideanLinearIsometry hU).toLinearMap ∘ₗ B.toEuclideanLin) ∘ₗ
         LinearMap.adjoint (toEuclideanLinearIsometry hU).toLinearMap := by
-    have h1 : (U * B * Uᴴ).toEuclideanLin = (U * B).toEuclideanLin ∘ₗ (Uᴴ).toEuclideanLin :=
-      toLpLin_mul_same (p := 2) (U * B) Uᴴ
-    have h2 : (U * B).toEuclideanLin =
-        (toEuclideanLinearIsometry hU).toLinearMap ∘ₗ B.toEuclideanLin :=
-      toLpLin_mul_same (p := 2) U B
-    rw [h1, h2, toEuclideanLin_conjTranspose_eq_adjoint]; rfl
+    rw [hlin, toLpLin_mul_same (p := 2) (U * B) Uᴴ, toLpLin_mul_same (p := 2) U B,
+      toEuclideanLin_conjTranspose_eq_adjoint]
   rw [hcomp, LinearMap.singularValues_comp_adjoint_linearIsometry,
     LinearMap.singularValues_linearIsometry_comp]
 
@@ -406,12 +408,12 @@ theorem exists_isometry_mul_matrixAbs (A : Matrix m n 𝕜)
     simp [k, Nat.add_sub_of_le hmn]
   let e : n ⊕ Fin k ≃ m := Fintype.equivOfCardEq hcard
   obtain ⟨W, V, σ, hσ, hsvd⟩ := exists_unitary_tall_svd (A.submatrix e id)
-  let Wm : Matrix (n ⊕ Fin k) (n ⊕ Fin k) 𝕜 := W.1
-  let Vm : Matrix n n 𝕜 := V.1
+  let Wm : Matrix (n ⊕ Fin k) (n ⊕ Fin k) 𝕜 := W.val
+  let Vm : Matrix n n 𝕜 := V.val
   let D : Matrix n n 𝕜 := diagonal fun i ↦ (σ i : 𝕜)
   let W₁ : Matrix m n 𝕜 := Wm.submatrix e.symm Sum.inl
   have hW₁ : W₁ᴴ * W₁ = 1 := by
-    have hWl : Wmᴴ * Wm = 1 := mem_unitaryGroup_iff'.mp W.2
+    have hWl : Wmᴴ * Wm = 1 := mem_unitaryGroup_iff'.mp W.property
     ext i j
     have hij := congr_fun₂ hWl (Sum.inl i) (Sum.inl j)
     simp only [Matrix.one_apply, Sum.inl.injEq] at hij
@@ -435,8 +437,8 @@ theorem exists_isometry_mul_matrixAbs (A : Matrix m n 𝕜)
   let P : Matrix n n 𝕜 := Vm * D * Vmᴴ
   have hP_psd : P.PosSemidef :=
     (posSemidef_unitary_mul_diagonal_mul_conjTranspose_iff V σ).mpr hσ
-  have hVl : Vmᴴ * Vm = 1 := mem_unitaryGroup_iff'.mp V.2
-  have hVr : Vm * Vmᴴ = 1 := mem_unitaryGroup_iff.mp V.2
+  have hVl : Vmᴴ * Vm = 1 := mem_unitaryGroup_iff'.mp V.property
+  have hVr : Vm * Vmᴴ = 1 := mem_unitaryGroup_iff.mp V.property
   have hDh : Dᴴ = D := by
     rw [diagonal_conjTranspose]; congr 1; ext i; simp [RCLike.star_def]
   have hPP : P * P = Aᴴ * A := by
@@ -559,8 +561,8 @@ theorem exists_mem_unitaryGroup_submatrix_inl_eq {U₁ : Matrix (n ⊕ m) n 𝕜
   let w₀ : n ⊕ m → EuclideanSpace 𝕜 (n ⊕ m) := Sum.elim v 0
   let s : Set (n ⊕ m) := Set.range Sum.inl
   have hs : Orthonormal 𝕜 (s.domRestrict w₀) := by
-    let f : s → n := fun x ↦ Classical.choose x.2
-    have hf_spec (x : s) : Sum.inl (f x) = x.1 := Classical.choose_spec x.2
+    let f : s → n := fun x ↦ Classical.choose x.property
+    have hf_spec (x : s) : Sum.inl (f x) = x.val := Classical.choose_spec x.property
     have hf_inj : Function.Injective f := fun x y hxy ↦
       Subtype.ext (by rw [← hf_spec x, ← hf_spec y, hxy])
     have heq : s.domRestrict w₀ = v ∘ f := by
@@ -575,7 +577,7 @@ theorem exists_mem_unitaryGroup_submatrix_inl_eq {U₁ : Matrix (n ⊕ m) n 𝕜
   have hi : w (Sum.inl i) = v i := hw (Sum.inl i) ⟨i, rfl⟩
   rw [submatrix_apply, id_eq]
   dsimp only [U]
-  rw [LinearMap.toMatrix_apply, LinearEquiv.coe_coe]
+  rw [LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap]
   have heb : e.toLinearEquiv (b.toBasis (Sum.inl i)) = w (Sum.inl i) := by
     change e (b.toBasis (Sum.inl i)) = w (Sum.inl i)
     simp [e, OrthonormalBasis.coe_toBasis]
@@ -717,7 +719,7 @@ private lemma avg_roots_of_unity_phase_fin {r : ℕ} (hr : 0 < r) (k₁ k₂ : F
     have hq_exp : q = Complex.exp
         (((k₁.val : ℂ) - (k₂.val : ℂ)) * (2 * Real.pi * Complex.I / r)) := by
       change ω ^ k₁.val * (star ω) ^ k₂.val = _
-      rw [hstar_ω, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [hstar_ω, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1; dsimp [θ]; push_cast; ring
     have hq_ne_one : q ≠ 1 := by
       rw [hq_exp, Ne, Complex.exp_eq_one_iff]
@@ -739,7 +741,7 @@ private lemma avg_roots_of_unity_phase_fin {r : ℕ} (hr : 0 < r) (k₁ k₂ : F
       rw [hm0, zero_mul, sub_eq_zero] at hint
       exact hne (Fin.ext (Int.ofNat.inj hint))
     have hqr : q ^ r = 1 := by
-      rw [hq_exp, ← Complex.exp_nat_mul]
+      rw [hq_exp, ← Complex.exp_natCast_mul]
       have hexp_eq : (r : ℂ) * (((k₁.val : ℂ) - (k₂.val : ℂ)) * (2 * Real.pi * Complex.I / r)) =
           (((k₁.val : ℤ) - (k₂.val : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
         push_cast; field_simp [hr_ne]
@@ -859,10 +861,11 @@ theorem PosSemidef.exists_isometry_blockDiagonal'_eq_avg (hr : 0 < r)
     rfl
   obtain ⟨V₀, hV₀, hV₀_gram⟩ := exists_isometry_conj_gram S hcard
   let Ω := blockPhaseUnitary β
-  refine ⟨fun j ↦ (Ω j).1 * V₀, fun j ↦ ?_, ?_⟩
-  · have hΩl : ((Ω j).1 : Matrix _ _ ℂ)ᴴ * (Ω j).1 = 1 := mem_unitaryGroup_iff'.mp (Ω j).2
-    calc ((Ω j).1 * V₀)ᴴ * ((Ω j).1 * V₀)
-        = V₀ᴴ * (((Ω j).1 : Matrix _ _ ℂ)ᴴ * (Ω j).1) * V₀ := by
+  refine ⟨fun j ↦ (Ω j).val * V₀, fun j ↦ ?_, ?_⟩
+  · have hΩl : ((Ω j).val : Matrix _ _ ℂ)ᴴ * (Ω j).val = 1 :=
+      mem_unitaryGroup_iff'.mp (Ω j).property
+    calc ((Ω j).val * V₀)ᴴ * ((Ω j).val * V₀)
+        = V₀ᴴ * (((Ω j).val : Matrix _ _ ℂ)ᴴ * (Ω j).val) * V₀ := by
           simp only [conjTranspose_mul, Matrix.mul_assoc]
       _ = 1 := by rw [hΩl, Matrix.mul_one, hV₀]
   · have hpinch := blockDiagonal'_submatrix_eq_avg_blockPhaseUnitary hr (S * Sᴴ)

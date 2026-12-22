@@ -42,6 +42,12 @@ optimality and approximation guarantees.
   `Optimization.adaptiveRefinement_ensure_bounds`,
   `Optimization.exists_terminating_optimalAdaptiveRefinement`.
 - **Sharpness**: `Optimization.not_terminates_at_zero_tol`.
+
+## References
+
+* Viktoriya Nikitina, Sergejs Rogovs, Matthias Gerdts, *Piecewise linear value function
+  approximations in nonlinear dynamic scheduling problems with VTOLs*, arXiv:2303.03351 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

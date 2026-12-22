@@ -28,6 +28,11 @@ Carroll group `Carr(n)`, and canonical top-degree volume forms and polyvectors:
    `orientation_ofTopForm_volumeForm`, and smooth canonical rank-1 tensor `kTildeTensor = ξ̃ ⊗ ξ̃`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Marián Fecko, *Galilean and Carrollian Hodge star operators*, arXiv:2206.09788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,7 +295,6 @@ theorem isCarrollianAdaptedBasisAt_iff_changeOfBasis {n : ℕ}
       have h1 : e.repr (eHat 0) b = e.repr (e 0) b := by rw [h0', he.2.1]
       change (e.toMatrix eHat) b 0 = if b = 0 then 1 else 0
       rw [Basis.toMatrix_apply, h1, Basis.repr_self, Finsupp.single_apply]
-      by_cases hb : b = 0 <;> simp [hb, eq_comm]
     have h00 : A 0 0 = 1 := by simpa using hcol0 0
     have hi0 : ∀ i : Fin n, A i.succ 0 = 0 := fun i ↦ by
       simpa [Fin.succ_ne_zero] using hcol0 i.succ
@@ -427,7 +431,7 @@ private lemma exists_adaptedBasis_of_posSemidef {m : ℕ}
     have hmem_span : c 0 • xiTilde x ∈ Submodule.span ℝ {xiTilde x} :=
       Submodule.smul_mem _ _ (Submodule.subset_span rfl)
     have hmem_W : (∑ i : Fin (m + 1), c i.succ • (bW_W i : V)) ∈ W :=
-      Submodule.sum_mem W fun i _ ↦ Submodule.smul_mem W _ (bW_W i).2
+      Submodule.sum_mem W fun i _ ↦ Submodule.smul_mem W _ (bW_W i).property
     have heq_neg : c 0 • xiTilde x = -(∑ i : Fin (m + 1), c i.succ • (bW_W i : V)) :=
       eq_neg_of_add_eq_zero_left hc
     have hc0_vec : c 0 • xiTilde x = 0 :=
@@ -477,7 +481,7 @@ private lemma exists_adaptedBasis_of_posSemidef {m : ℕ}
       ext a b
       rw [Basis.toMatrix_apply, Basis.unitsSMul_apply, Units.smul_def, map_smul, Basis.repr_self,
         Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply, Matrix.diagonal_apply]
-      by_cases hab : a = b <;> simp [hab, eq_comm]
+      by_cases hab : a = b <;> simp [hab]
     rw [hmat, Matrix.det_diagonal, Fin.prod_univ_succ]
     simp only [w, Fin.cases_zero, Fin.cases_succ, Units.val_one, one_mul]
     rw [Fin.prod_univ_succ]
@@ -492,10 +496,10 @@ private lemma exists_adaptedBasis_of_posSemidef {m : ℕ}
       have hne : e₀.orientation ≠ e.orientation := fun h ↦ by
         rw [e₀.orientation_eq_iff_det_pos e, e₀.det_apply] at h; linarith
       rcases _root_.Orientation.eq_or_eq_neg (o.orientationAt x) e₀.orientation
-          (by rw [Fintype.card_fin, hVdim]) with h1 | h2
+          (by rw [Nat.card_fin, hVdim]) with h1 | h2
       · exact absurd h1.symm hsame
       · rcases _root_.Orientation.eq_or_eq_neg e.orientation e₀.orientation
-            (by rw [Fintype.card_fin, hVdim]) with h3 | h4
+            (by rw [Nat.card_fin, hVdim]) with h3 | h4
         · exact absurd h3.symm hne
         · exact h4.trans h2.symm
   refine ⟨e, hor, ?_, fun a b ↦ ?_⟩
@@ -816,7 +820,6 @@ theorem kTildeTensor_adapted {x : M} {e : Basis (Fin (n + 1)) ℝ (TangentSpace 
   have heval (c : Fin (n + 1)) :
       ManifoldFrame.continuousDualBasis e c (C.xiTilde x) = if c = 0 then 1 else 0 := by
     rw [← he.2.1, ManifoldFrame.continuousDualBasis_apply, Basis.repr_self, Finsupp.single_apply]
-    by_cases hc : c = 0 <;> simp [hc, eq_comm]
   simp only [kTildeTensor, heval]
   by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> simp [ha, hb]
 

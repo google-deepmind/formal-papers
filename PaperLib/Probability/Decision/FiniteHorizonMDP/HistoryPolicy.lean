@@ -23,6 +23,12 @@ mass functions (`PMF`):
    `fhMarkovV`, `fhMarkovQ`, `fhTrajValue_additive_eq`,
    `fhTrajValue_additive_sub_eq_sum_advantage`, `fhOptV`, `fhOptPolicy`,
    `fhTrajValue_additive_le_fhOptV`, and `fhTrajValue_sub_le_sum_reach_subopt`.
+
+## References
+
+* Wenhao Zhan, Masatoshi Uehara, Nathan Kallus, Jason D. Lee, Wen Sun, *Provable Offline
+  Preference-Based Reinforcement Learning*, arXiv:2305.14816 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -242,12 +248,12 @@ private def fhTailTrajPMF (H : ℕ) (P : FhTransition S A) (π : FhHistoryPolicy
     (t : ℕ) (h : FhHistory S A t) : PMF (Fin H → S × A) :=
   if _ : t < H then (π t h).bind fun a ↦ (P.step t h.2 a).bind fun s' ↦
     fhTailTrajPMF H P π (t + 1) (h.snoc a s')
-  else PMF.pure (fun i : Fin H ↦ h.1 ⟨i.1, by omega⟩)
+  else PMF.pure (fun i : Fin H ↦ h.1 ⟨i.val, by omega⟩)
 termination_by H - t
 
 private lemma fhTailTrajPMF_of_le (H : ℕ) (P : FhTransition S A) (π : FhHistoryPolicy S A)
     {t : ℕ} (ht : H ≤ t) (h : FhHistory S A t) :
-    fhTailTrajPMF H P π t h = PMF.pure (fun i : Fin H ↦ h.1 ⟨i.1, by omega⟩) := by
+    fhTailTrajPMF H P π t h = PMF.pure (fun i : Fin H ↦ h.1 ⟨i.val, by omega⟩) := by
   rw [fhTailTrajPMF]; simp [not_lt.mpr ht]
 
 private lemma fhTailTrajPMF_lt (H : ℕ) (P : FhTransition S A) (π : FhHistoryPolicy S A)
@@ -293,22 +299,22 @@ private lemma fhTrajPMF_eq_init_bind_fhTailTrajPMF (H : ℕ) (P : FhTransition S
 
 private lemma fhTailTrajPMF_coord_of_lt (H : ℕ) (P : FhTransition S A) (π : FhHistoryPolicy S A) :
     ∀ {t : ℕ}, t ≤ H → ∀ (h : FhHistory S A t) (τ : Fin H → S × A),
-      τ ∈ (fhTailTrajPMF H P π t h).support → ∀ (i : Fin H) (hi : i.1 < t),
-        τ i = h.1 ⟨i.1, hi⟩ := by
+      τ ∈ (fhTailTrajPMF H P π t h).support → ∀ (i : Fin H) (hi : i.val < t),
+        τ i = h.1 ⟨i.val, hi⟩ := by
   intro t ht
   refine nat_le_backward_ind (P := fun m ↦ ∀ (h : FhHistory S A m) (τ : Fin H → S × A),
-      τ ∈ (fhTailTrajPMF H P π m h).support → ∀ (i : Fin H) (hi : i.1 < m),
-        τ i = h.1 ⟨i.1, hi⟩) H ?_ (fun m hm ih h τ hτ i hi ↦ ?_) ht
+      τ ∈ (fhTailTrajPMF H P π m h).support → ∀ (i : Fin H) (hi : i.val < m),
+        τ i = h.1 ⟨i.val, hi⟩) H ?_ (fun m hm ih h τ hτ i hi ↦ ?_) ht
   · intro h τ hτ i hi
     rw [fhTailTrajPMF_of_le H P π le_rfl h, PMF.mem_support_iff] at hτ
-    have hτ' : τ = fun j : Fin H ↦ h.1 ⟨j.1, by omega⟩ := by
+    have hτ' : τ = fun j : Fin H ↦ h.1 ⟨j.val, by omega⟩ := by
       by_contra hne; exact hτ (PMF.pure_apply_of_ne _ _ hne)
     subst hτ'; rfl
   · rw [fhTailTrajPMF_lt H P π hm h] at hτ
     rcases (PMF.mem_support_bind_iff _ _ _).mp hτ with ⟨a, _, ha⟩
     rcases (PMF.mem_support_bind_iff _ _ _).mp ha with ⟨s', _, hs'⟩
     rw [ih (h.snoc a s') τ hs' i (by omega), FhHistory.snoc_apply]
-    change (Fin.snoc h.1 (h.2, a) : Fin (m + 1) → S × A) (Fin.castSucc ⟨i.1, hi⟩) = _
+    change (Fin.snoc h.1 (h.2, a) : Fin (m + 1) → S × A) (Fin.castSucc ⟨i.val, hi⟩) = _
     rw [Fin.snoc_castSucc]
 
 private lemma fhTailTrajPMF_snoc_coord (H : ℕ) (P : FhTransition S A)
@@ -333,21 +339,21 @@ lemma fhVisitationPMF_def (H : ℕ) (P : FhTransition S A) (π : FhHistoryPolicy
 lemma fhVisitationPMF_eq_bind_prefix (H : ℕ) (P : FhTransition S A) (π : FhHistoryPolicy S A)
     (h : Fin H) :
     fhVisitationPMF H P π h =
-      (fhPrefixPMF P π h.1).bind fun hist ↦ (π h.1 hist).map fun a ↦ (hist.2, a) := by
+      (fhPrefixPMF P π h.val).bind fun hist ↦ (π h.val hist).map fun a ↦ (hist.2, a) := by
   classical
   rw [fhVisitationPMF_def, ← fhPrefixPMF_bind_fhTailTrajPMF_eq H P π (Nat.le_of_lt h.isLt),
     PMF.map_bind]
-  refine congrArg (PMF.bind (fhPrefixPMF P π h.1)) (funext fun hist ↦ ?_)
+  refine congrArg (PMF.bind (fhPrefixPMF P π h.val)) (funext fun hist ↦ ?_)
   rw [fhTailTrajPMF_lt H P π h.isLt hist, PMF.map_bind]
-  refine congrArg (PMF.bind (π h.1 hist)) (funext fun a ↦ ?_); rw [PMF.map_bind]
+  refine congrArg (PMF.bind (π h.val hist)) (funext fun a ↦ ?_); rw [PMF.map_bind]
   have hinner : ∀ s' : S,
-      (fhTailTrajPMF H P π (h.1 + 1) (hist.snoc a s')).map (fun τ ↦ τ h) =
+      (fhTailTrajPMF H P π (h.val + 1) (hist.snoc a s')).map (fun τ ↦ τ h) =
         PMF.pure (hist.2, a) := fun s' ↦ by
     ext x; rw [PMF.map_apply]
     trans (∑' τ, if x = (hist.2, a) then
-        fhTailTrajPMF H P π (h.1 + 1) (hist.snoc a s') τ else 0)
+        fhTailTrajPMF H P π (h.val + 1) (hist.snoc a s') τ else 0)
     · refine tsum_congr fun τ ↦ ?_
-      by_cases hmem : τ ∈ (fhTailTrajPMF H P π (h.1 + 1) (hist.snoc a s')).support
+      by_cases hmem : τ ∈ (fhTailTrajPMF H P π (h.val + 1) (hist.snoc a s')).support
       · rw [fhTailTrajPMF_snoc_coord H P π h.isLt hist a s' hmem]; split_ifs <;> rfl
       · rw [PMF.mem_support_iff, not_not] at hmem; simp only [hmem, ite_self]
     · by_cases hx : x = (hist.2, a)
@@ -373,10 +379,10 @@ lemma fhStateVisitationPMF_eq_map_fst (H : ℕ) (P : FhTransition S A)
 /-- State visitation at stage `h` equals the terminal-state marginal of `fhPrefixPMF P π h.1`. -/
 lemma fhStateVisitationPMF_eq_prefix_map_snd (H : ℕ) (P : FhTransition S A)
     (π : FhHistoryPolicy S A) (h : Fin H) :
-    fhStateVisitationPMF H P π h = (fhPrefixPMF P π h.1).map Prod.snd := by
+    fhStateVisitationPMF H P π h = (fhPrefixPMF P π h.val).map Prod.snd := by
   rw [fhStateVisitationPMF_eq_map_fst, fhVisitationPMF_eq_bind_prefix, PMF.map_bind]
-  have hconst : (fun hist : FhHistory S A h.1 ↦
-      ((π h.1 hist).map fun a ↦ (hist.2, a)).map Prod.fst) = fun hist ↦ PMF.pure hist.2 := by
+  have hconst : (fun hist : FhHistory S A h.val ↦
+      ((π h.val hist).map fun a ↦ (hist.2, a)).map Prod.fst) = fun hist ↦ PMF.pure hist.2 := by
     funext hist; rw [PMF.map_comp]; exact PMF.map_const _ _
   rw [hconst]; rfl
 
@@ -401,24 +407,24 @@ lemma fhStateVisitationPMF_succ {H : ℕ} (P : FhTransition S A) (π : FhHistory
 lemma fhVisitationPMF_markov (H : ℕ) (P : FhTransition S A) (π : FhMarkovPolicy S A)
     (h : Fin H) :
     fhVisitationPMF H P π.toHistoryPolicy h =
-      (fhStateVisitationPMF H P π.toHistoryPolicy h).bind fun s ↦ (π h.1 s).map (Prod.mk s) := by
+      (fhStateVisitationPMF H P π.toHistoryPolicy h).bind fun s ↦ (π h.val s).map (Prod.mk s) := by
   rw [fhVisitationPMF_eq_bind_prefix, fhStateVisitationPMF_eq_prefix_map_snd, PMF.bind_map]; rfl
 
 /-- Real-valued point mass of state-action visitation under a deterministic Markov policy. -/
 lemma fhVisitationPMF_det_toReal [DecidableEq A] (H : ℕ) (P : FhTransition S A)
     (π : FhDetMarkovPolicy S A) (h : Fin H) (s : S) (a : A) :
     (fhVisitationPMF H P π.toHistoryPolicy h (s, a)).toReal =
-      if a = π h.1 s then (fhStateVisitationPMF H P π.toHistoryPolicy h s).toReal else 0 := by
+      if a = π h.val s then (fhStateVisitationPMF H P π.toHistoryPolicy h s).toReal else 0 := by
   classical
   have hvis : fhVisitationPMF H P π.toHistoryPolicy h =
-      (fhStateVisitationPMF H P π.toHistoryPolicy h).bind fun s' ↦ PMF.pure (s', π h.1 s') := by
+      (fhStateVisitationPMF H P π.toHistoryPolicy h).bind fun s' ↦ PMF.pure (s', π h.val s') := by
     rw [FhDetMarkovPolicy.toHistoryPolicy_def, fhVisitationPMF_markov]
     exact congrArg (PMF.bind (fhStateVisitationPMF H P π.toHistoryPolicy h)) (funext fun s' ↦
       by rw [FhDetMarkovPolicy.toMarkovPolicy_apply, PMF.pure_map])
   rw [hvis, PMF.bind_apply, tsum_eq_single s]
   · simp only [PMF.pure_apply, Prod.mk.injEq, true_and]; split_ifs <;> simp
   · intro s' hs'
-    have hne : (s, a) ≠ (s', π h.1 s') := fun hp ↦ hs' (congrArg Prod.fst hp).symm
+    have hne : (s, a) ≠ (s', π h.val s') := fun hp ↦ hs' (congrArg Prod.fst hp).symm
     simp [PMF.pure_apply_of_ne _ _ hne]
 
 end PrefixAndVisitation
@@ -677,8 +683,9 @@ theorem abs_fhTrajValue_sub_le_sum_l1 (H : ℕ) (P P' : FhTransition S A)
     (π : FhHistoryPolicy S A) (r : (Fin H → S × A) → ℝ) (M : ℝ) (hr : ∀ τ, |r τ| ≤ M) :
     |fhTrajValue H r P π - fhTrajValue H r P' π| ≤
       M * ((if 0 < H then ∑ s : S, |(P.init s).toReal - (P'.init s).toReal| else 0) +
-        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.1, by omega⟩ sa).toReal *
-          ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal|) := by
+        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.val, by omega⟩ sa).toReal *
+          ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal -
+            (P'.step k.val sa.1 sa.2 s').toReal|) := by
   cases H with
   | zero => simp [fhTrajValue_zero]
   | succ m =>
@@ -697,17 +704,18 @@ theorem abs_fhTrajValue_sub_le_sum_l1 (H : ℕ) (P P' : FhTransition S A)
         |fhTrajValue (m + 1) r (fhHybridTransition P P' 1) π -
           fhTrajValue (m + 1) r (fhHybridTransition P P' 0) π| +
         ∑ k : Fin m,
-          |fhTrajValue (m + 1) r (fhHybridTransition P P' (k.1 + 2)) π -
-            fhTrajValue (m + 1) r (fhHybridTransition P P' (k.1 + 1)) π| := by
+          |fhTrajValue (m + 1) r (fhHybridTransition P P' (k.val + 2)) π -
+            fhTrajValue (m + 1) r (fhHybridTransition P P' (k.val + 1)) π| := by
       rw [Finset.sum_range_succ', Fin.sum_univ_eq_sum_range
         (fun k ↦ |fhTrajValue (m + 1) r (fhHybridTransition P P' (k + 2)) π -
           fhTrajValue (m + 1) r (fhHybridTransition P P' (k + 1)) π|) m]; ring
     have hstep : ∑ k : Fin m,
-        |fhTrajValue (m + 1) r (fhHybridTransition P P' (k.1 + 2)) π -
-          fhTrajValue (m + 1) r (fhHybridTransition P P' (k.1 + 1)) π| ≤
+        |fhTrajValue (m + 1) r (fhHybridTransition P P' (k.val + 2)) π -
+          fhTrajValue (m + 1) r (fhHybridTransition P P' (k.val + 1)) π| ≤
         M * ∑ k : Fin m, ∑ sa : S × A,
-          (fhVisitationPMF (m + 1) P π ⟨k.1, by omega⟩ sa).toReal *
-            ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal| := by
+          (fhVisitationPMF (m + 1) P π ⟨k.val, by omega⟩ sa).toReal *
+            ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal -
+              (P'.step k.val sa.1 sa.2 s').toReal| := by
       rw [Finset.mul_sum]; exact Finset.sum_le_sum fun k _ ↦
         abs_fhTrajValue_hybrid_succ_sub_le (m + 1) r P P' π hr (by omega)
     simp only [Nat.succ_pos', ↓reduceIte]; rw [htele, mul_add]
@@ -719,8 +727,8 @@ theorem fhTrajValue_sub_le_sum_l1 (H : ℕ) (P P' : FhTransition S A) (π : FhHi
     (r : (Fin H → S × A) → ℝ) (M : ℝ) (hr : ∀ τ, |r τ| ≤ M) :
     fhTrajValue H r P π - fhTrajValue H r P' π ≤
       M * ((if 0 < H then ∑ s : S, |(P.init s).toReal - (P'.init s).toReal| else 0) +
-        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.1, by omega⟩ sa).toReal *
-          ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal|) :=
+        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.val, by omega⟩ sa).toReal *
+          ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal - (P'.step k.val sa.1 sa.2 s').toReal|) :=
   (le_abs_self _).trans (abs_fhTrajValue_sub_le_sum_l1 H P P' π r M hr)
 
 /-- Sharpened simulation bound for `0 ≤ r τ ≤ M` improving the leading factor to `M / 2`. -/
@@ -729,8 +737,9 @@ theorem abs_fhTrajValue_sub_le_half_sum_l1 (H : ℕ) (P P' : FhTransition S A)
     (hr : ∀ τ, 0 ≤ r τ ∧ r τ ≤ M) :
     |fhTrajValue H r P π - fhTrajValue H r P' π| ≤
       (M / 2) * ((if 0 < H then ∑ s : S, |(P.init s).toReal - (P'.init s).toReal| else 0) +
-        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.1, by omega⟩ sa).toReal *
-          ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal|) := by
+        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.val, by omega⟩ sa).toReal *
+          ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal -
+            (P'.step k.val sa.1 sa.2 s').toReal|) := by
   have hshift : fhTrajValue H r P π - fhTrajValue H r P' π =
       fhTrajValue H (fun τ ↦ r τ - M / 2) P π - fhTrajValue H (fun τ ↦ r τ - M / 2) P' π := by
     rw [← fhTrajValue_sub, ← fhTrajValue_sub, fhTrajValue_const, fhTrajValue_const]; ring
@@ -743,13 +752,14 @@ theorem abs_fhTrajValue_sub_le_sum_l1_of_nonneg (H : ℕ) (P P' : FhTransition S
     (hr : ∀ τ, 0 ≤ r τ ∧ r τ ≤ M) :
     |fhTrajValue H r P π - fhTrajValue H r P' π| ≤
       M * ((if 0 < H then ∑ s : S, |(P.init s).toReal - (P'.init s).toReal| else 0) +
-        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.1, by omega⟩ sa).toReal *
-          ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal|) := by
+        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.val, by omega⟩ sa).toReal *
+          ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal -
+            (P'.step k.val sa.1 sa.2 s').toReal|) := by
   obtain ⟨τ₀, _⟩ := (fhTrajPMF H P π).support_nonempty
   have hnonneg : 0 ≤
       ((if 0 < H then ∑ s : S, |(P.init s).toReal - (P'.init s).toReal| else 0) +
-        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.1, by omega⟩ sa).toReal *
-          ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal|) :=
+        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.val, by omega⟩ sa).toReal *
+          ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal - (P'.step k.val sa.1 sa.2 s').toReal|) :=
     add_nonneg (by split_ifs <;> positivity) (Finset.sum_nonneg fun k _ ↦ Finset.sum_nonneg
       fun sa _ ↦ mul_nonneg ENNReal.toReal_nonneg (Finset.sum_nonneg fun s' _ ↦ abs_nonneg _))
   exact (abs_fhTrajValue_sub_le_half_sum_l1 H P P' π r M hr).trans
@@ -761,8 +771,8 @@ theorem fhTrajValue_sub_le_sum_l1_of_nonneg (H : ℕ) (P P' : FhTransition S A)
     (hr : ∀ τ, 0 ≤ r τ ∧ r τ ≤ M) :
     fhTrajValue H r P π - fhTrajValue H r P' π ≤
       M * ((if 0 < H then ∑ s : S, |(P.init s).toReal - (P'.init s).toReal| else 0) +
-        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.1, by omega⟩ sa).toReal *
-          ∑ s' : S, |(P.step k.1 sa.1 sa.2 s').toReal - (P'.step k.1 sa.1 sa.2 s').toReal|) :=
+        ∑ k : Fin (H - 1), ∑ sa : S × A, (fhVisitationPMF H P π ⟨k.val, by omega⟩ sa).toReal *
+          ∑ s' : S, |(P.step k.val sa.1 sa.2 s').toReal - (P'.step k.val sa.1 sa.2 s').toReal|) :=
   (le_abs_self _).trans (abs_fhTrajValue_sub_le_sum_l1_of_nonneg H P P' π r M hr)
 
 end SimulationLemma
@@ -777,23 +787,23 @@ variable {S : Type u} {A : Type v}
 
 /-- Cumulative additive stagewise trajectory reward $\sum_{h=0}^{H-1} r_h(s_h, a_h)$. -/
 def fhAdditiveReward (H : ℕ) (r : ℕ → S → A → ℝ) (τ : Fin H → S × A) : ℝ :=
-  ∑ h : Fin H, r h.1 (τ h).1 (τ h).2
+  ∑ h : Fin H, r h.val (τ h).1 (τ h).2
 
 /-- Definitional unfolding of `ProbabilityTheory.fhAdditiveReward`. -/
 lemma fhAdditiveReward_def (H : ℕ) (r : ℕ → S → A → ℝ) :
-    fhAdditiveReward H r = fun τ ↦ ∑ h : Fin H, r h.1 (τ h).1 (τ h).2 := by
+    fhAdditiveReward H r = fun τ ↦ ∑ h : Fin H, r h.val (τ h).1 (τ h).2 := by
   funext τ; rw [fhAdditiveReward]
 
 /-- Pointwise evaluation of `ProbabilityTheory.fhAdditiveReward`. -/
 @[simp] lemma fhAdditiveReward_apply (H : ℕ) (r : ℕ → S → A → ℝ) (τ : Fin H → S × A) :
-    fhAdditiveReward H r τ = ∑ h : Fin H, r h.1 (τ h).1 (τ h).2 := by rw [fhAdditiveReward]
+    fhAdditiveReward H r τ = ∑ h : Fin H, r h.val (τ h).1 (τ h).2 := by rw [fhAdditiveReward]
 
 /-- Horizon-$0$ additive reward vanishes identically. -/
 lemma fhAdditiveReward_zero (r : ℕ → S → A → ℝ) (τ : Fin 0 → S × A) :
     fhAdditiveReward 0 r τ = 0 := by simp
 
 private def fhTailReward (H t : ℕ) (r : ℕ → S → A → ℝ) (τ : Fin H → S × A) : ℝ :=
-  ∑ i ∈ Finset.univ.filter (fun i : Fin H ↦ t ≤ i.1), r i.1 (τ i).1 (τ i).2
+  ∑ i ∈ Finset.univ.filter (fun i : Fin H ↦ t ≤ i.val), r i.val (τ i).1 (τ i).2
 
 private lemma fhTailReward_of_le {H t : ℕ} (ht : H ≤ t) (r : ℕ → S → A → ℝ)
     (τ : Fin H → S × A) : fhTailReward H t r τ = 0 := by
@@ -809,8 +819,8 @@ private lemma fhTailReward_lt {H t : ℕ} (ht : t < H) (r : ℕ → S → A → 
     (τ : Fin H → S × A) :
     fhTailReward H t r τ = r t (τ ⟨t, ht⟩).1 (τ ⟨t, ht⟩).2 + fhTailReward H (t + 1) r τ := by
   rw [fhTailReward, fhTailReward]
-  have hpart : Finset.univ.filter (fun i : Fin H ↦ t ≤ i.1) =
-      insert ⟨t, ht⟩ (Finset.univ.filter (fun i : Fin H ↦ t + 1 ≤ i.1)) := by
+  have hpart : Finset.univ.filter (fun i : Fin H ↦ t ≤ i.val) =
+      insert ⟨t, ht⟩ (Finset.univ.filter (fun i : Fin H ↦ t + 1 ≤ i.val)) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
@@ -818,7 +828,7 @@ private lemma fhTailReward_lt {H t : ℕ} (ht : t < H) (r : ℕ → S → A → 
 
 private lemma fhPrefixPMF_det_congr (P : FhTransition S A) (π₁ π₂ : FhDetMarkovPolicy S A) :
     ∀ (t : ℕ) (h : FhHistory S A t),
-      (∀ i : Fin t, π₁ i.1 (h.1 i).1 = π₂ i.1 (h.1 i).1) →
+      (∀ i : Fin t, π₁ i.val (h.1 i).1 = π₂ i.val (h.1 i).1) →
       fhPrefixPMF P π₁.toHistoryPolicy t h = fhPrefixPMF P π₂.toHistoryPolicy t h := by
   intro t; induction t with
   | zero => intro h _; simp
@@ -847,7 +857,7 @@ private lemma fhPrefixPMF_det_congr (P : FhTransition S A) (π₁ π₂ : FhDetM
 
 private lemma fhTrajPMF_det_congr (H : ℕ) (P : FhTransition S A)
     (π₁ π₂ : FhDetMarkovPolicy S A) (τ : Fin H → S × A)
-    (hagree : ∀ h : Fin H, π₁ h.1 (τ h).1 = π₂ h.1 (τ h).1) :
+    (hagree : ∀ h : Fin H, π₁ h.val (τ h).1 = π₂ h.val (τ h).1) :
     fhTrajPMF H P π₁.toHistoryPolicy τ = fhTrajPMF H P π₂.toHistoryPolicy τ := by
   cases H with
   | zero => simp
@@ -995,7 +1005,7 @@ theorem fhTrajValue_additive_sub_eq_sum_advantage (H : ℕ) (P : FhTransition S 
     fhTrajValue H (fhAdditiveReward H r) P π.toHistoryPolicy -
         fhTrajValue H (fhAdditiveReward H r) P π'.toHistoryPolicy =
       ∑ h : Fin H, ∑ s : S, (fhStateVisitationPMF H P π'.toHistoryPolicy h s).toReal *
-        ∑ a : A, ((π h.1 s a).toReal - (π' h.1 s a).toReal) * fhMarkovQ H P r π h.1 s a := by
+        ∑ a : A, ((π h.val s a).toReal - (π' h.val s a).toReal) * fhMarkovQ H P r π h.val s a := by
   cases H with
   | zero => simp
   | succ m =>
@@ -1040,7 +1050,7 @@ theorem fhTrajValue_additive_sub_eq_sum_advantage (H : ℕ) (P : FhTransition S 
       simp_rw [fhMarkovV_of_le (m + 1) P r _ le_rfl, sub_self, mul_zero, Finset.sum_const_zero]
     rw [← h0, ← sub_zero (Φ 0), ← hm1, (Finset.sum_range_sub' Φ (m + 1)).symm,
       ← Fin.sum_univ_eq_sum_range _ (m + 1)]
-    exact Finset.sum_congr rfl fun h _ ↦ hstep h.1 h.isLt
+    exact Finset.sum_congr rfl fun h _ ↦ hstep h.val h.isLt
 
 /-- Performance difference identity when `π'` is a deterministic Markov policy. -/
 theorem fhTrajValue_additive_sub_det_eq (H : ℕ) (P : FhTransition S A) (r : ℕ → S → A → ℝ)
@@ -1048,7 +1058,7 @@ theorem fhTrajValue_additive_sub_det_eq (H : ℕ) (P : FhTransition S A) (r : �
     fhTrajValue H (fhAdditiveReward H r) P π.toHistoryPolicy -
         fhTrajValue H (fhAdditiveReward H r) P π'.toHistoryPolicy =
       ∑ h : Fin H, ∑ s : S, (fhStateVisitationPMF H P π'.toHistoryPolicy h s).toReal *
-        (fhMarkovV H P r π h.1 s - fhMarkovQ H P r π h.1 s (π' h.1 s)) := by
+        (fhMarkovV H P r π h.val s - fhMarkovQ H P r π h.val s (π' h.val s)) := by
   rw [FhDetMarkovPolicy.toHistoryPolicy_def, fhTrajValue_additive_sub_eq_sum_advantage]
   refine Finset.sum_congr rfl fun h _ ↦ Finset.sum_congr rfl fun s _ ↦ congrArg _ ?_
   simp_rw [sub_mul, Finset.sum_sub_distrib, FhDetMarkovPolicy.toMarkovPolicy_apply,
@@ -1060,8 +1070,8 @@ theorem fhTrajValue_additive_sub_det_det_eq (H : ℕ) (P : FhTransition S A)
     fhTrajValue H (fhAdditiveReward H r) P π.toHistoryPolicy -
         fhTrajValue H (fhAdditiveReward H r) P π'.toHistoryPolicy =
       ∑ h : Fin H, ∑ s : S, (fhStateVisitationPMF H P π'.toHistoryPolicy h s).toReal *
-        (fhMarkovQ H P r π.toMarkovPolicy h.1 s (π h.1 s) -
-          fhMarkovQ H P r π.toMarkovPolicy h.1 s (π' h.1 s)) := by
+        (fhMarkovQ H P r π.toMarkovPolicy h.val s (π h.val s) -
+          fhMarkovQ H P r π.toMarkovPolicy h.val s (π' h.val s)) := by
   rw [FhDetMarkovPolicy.toHistoryPolicy_def, fhTrajValue_additive_sub_det_eq]
   refine Finset.sum_congr rfl fun h _ ↦ Finset.sum_congr rfl fun s _ ↦ congrArg _ ?_
   simp_rw [fhMarkovV_eq_sum_fhMarkovQ H P r π.toMarkovPolicy h.isLt s,
@@ -1261,23 +1271,23 @@ theorem fhTrajValue_sub_le_sum_reach_subopt (H : ℕ) (P : FhTransition S A)
     (hOpt : ∀ h s, fhMarkovV H P r πStar.toMarkovPolicy h s = fhOptV H P r h s)
     (hUniq : ∀ h : Fin H, ∀ s : S,
       0 < (fhStateVisitationPMF H P πStar.toHistoryPolicy h s).toReal →
-      ∀ a ≠ πStar h.1 s, fhOptQ H P r h.1 s a < fhOptV H P r h.1 s)
+      ∀ a ≠ πStar h.val s, fhOptQ H P r h.val s a < fhOptV H P r h.val s)
     (hr : ∀ τ : Fin H → S × A,
       0 ≤ fhAdditiveReward H r τ ∧ fhAdditiveReward H r τ ≤ rMax) :
     fhTrajValue H (fhAdditiveReward H r) P πStar.toHistoryPolicy -
         fhTrajValue H (fhAdditiveReward H r) P πHat.toHistoryPolicy ≤
       rMax * ∑ h : Fin H, ∑ s : S,
         (fhStateVisitationPMF H P πStar.toHistoryPolicy h s).toReal *
-          (if fhOptQ H P r h.1 s (πHat h.1 s) < fhOptQ H P r h.1 s (πStar h.1 s)
+          (if fhOptQ H P r h.val s (πHat h.val s) < fhOptQ H P r h.val s (πStar h.val s)
             then 1 else 0) := by
   classical
   have hMax := (fhMarkovV_eq_fhOptV_iff_fhOptQ_eq H P r πStar).mp hOpt
   obtain ⟨τ₀, _⟩ := (fhTrajPMF H P πStar.toHistoryPolicy).support_nonempty
   have hrMax : 0 ≤ rMax := (hr τ₀).1.trans (hr τ₀).2
   let ind : Fin H → S → ℝ := fun h s ↦
-    if fhOptQ H P r h.1 s (πHat h.1 s) < fhOptQ H P r h.1 s (πStar h.1 s) then 1 else 0
+    if fhOptQ H P r h.val s (πHat h.val s) < fhOptQ H P r h.val s (πStar h.val s) then 1 else 0
   let Good : Finset (Fin H → S × A) :=
-    Finset.univ.filter fun τ ↦ ∀ h : Fin H, πHat h.1 (τ h).1 = πStar h.1 (τ h).1
+    Finset.univ.filter fun τ ↦ ∀ h : Fin H, πHat h.val (τ h).1 = πStar h.val (τ h).1
   have hgood_le : ∑ τ ∈ Good,
       (fhTrajPMF H P πStar.toHistoryPolicy τ).toReal * fhAdditiveReward H r τ ≤
       fhTrajValue H (fhAdditiveReward H r) P πHat.toHistoryPolicy := by
@@ -1293,7 +1303,7 @@ theorem fhTrajValue_sub_le_sum_reach_subopt (H : ℕ) (P : FhTransition S A)
       fhAdditiveReward H r τ ≤ rMax * ((fhTrajPMF H P πStar.toHistoryPolicy τ).toReal *
         ∑ h : Fin H, ind h (τ h).1) := by
     intro τ hτ
-    have hnot : ¬ ∀ h : Fin H, πHat h.1 (τ h).1 = πStar h.1 (τ h).1 :=
+    have hnot : ¬ ∀ h : Fin H, πHat h.val (τ h).1 = πStar h.val (τ h).1 :=
       fun hall ↦ hτ (Finset.mem_filter.mpr ⟨Finset.mem_univ τ, hall⟩)
     push Not at hnot; rcases hnot with ⟨h₀, hne⟩
     by_cases hp : (fhTrajPMF H P πStar.toHistoryPolicy τ).toReal = 0
@@ -1301,10 +1311,10 @@ theorem fhTrajValue_sub_le_sum_reach_subopt (H : ℕ) (P : FhTransition S A)
     · have hvis : 0 < (fhStateVisitationPMF H P πStar.toHistoryPolicy h₀ (τ h₀).1).toReal :=
         (lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hp)).trans_le
           (fhTrajPMF_toReal_le_stateVisitation H P πStar.toHistoryPolicy τ h₀)
-      have hlt : fhOptQ H P r h₀.1 (τ h₀).1 (πHat h₀.1 (τ h₀).1) <
-          fhOptQ H P r h₀.1 (τ h₀).1 (πStar h₀.1 (τ h₀).1) := by
-        rw [hMax h₀.1 h₀.isLt (τ h₀).1]
-        exact hUniq h₀ (τ h₀).1 hvis (πHat h₀.1 (τ h₀).1) hne
+      have hlt : fhOptQ H P r h₀.val (τ h₀).1 (πHat h₀.val (τ h₀).1) <
+          fhOptQ H P r h₀.val (τ h₀).1 (πStar h₀.val (τ h₀).1) := by
+        rw [hMax h₀.val h₀.isLt (τ h₀).1]
+        exact hUniq h₀ (τ h₀).1 hvis (πHat h₀.val (τ h₀).1) hne
       have h1 : ind h₀ (τ h₀).1 = 1 := ite_eq_left_iff.mpr fun h ↦ absurd hlt h
       have hnonneg : ∀ h : Fin H, 0 ≤ ind h (τ h).1 := fun h ↦ by
         dsimp only [ind]
@@ -1368,7 +1378,7 @@ theorem exists_nontrivial_fhMDP_history_witness :
       (∀ h s, fhMarkovV 2 P r πStar.toMarkovPolicy h s = fhOptV 2 P r h s) ∧
       (∀ h : Fin 2, ∀ s : Fin 2,
         0 < (fhStateVisitationPMF 2 P πStar.toHistoryPolicy h s).toReal →
-        ∀ a ≠ πStar h.1 s, fhOptQ 2 P r h.1 s a < fhOptV 2 P r h.1 s) ∧
+        ∀ a ≠ πStar h.val s, fhOptQ 2 P r h.val s a < fhOptV 2 P r h.val s) ∧
       (∀ τ : Fin 2 → Fin 2 × Fin 2,
         0 ≤ fhAdditiveReward 2 r τ ∧ fhAdditiveReward 2 r τ ≤ 3) ∧
       fhTrajValue 2 (fhAdditiveReward 2 r) P πStar.toHistoryPolicy = 3 ∧
@@ -1420,7 +1430,7 @@ theorem exists_nontrivial_fhMDP_history_witness :
     rw [fhStateVisitationPMF_succ P πStar.toHistoryPolicy (by decide), hv0_vis, PMF.pure_bind]
   have hUniq : ∀ h : Fin 2, ∀ s : Fin 2,
       0 < (fhStateVisitationPMF 2 P πStar.toHistoryPolicy h s).toReal →
-      ∀ a ≠ πStar h.1 s, fhOptQ 2 P r h.1 s a < fhOptV 2 P r h.1 s := by
+      ∀ a ≠ πStar h.val s, fhOptQ 2 P r h.val s a < fhOptV 2 P r h.val s := by
     intro h s hpos a ha; rcases hfin2 h with rfl | rfl
     · rcases hfin2 a with rfl | rfl
       · simp [(hq0 s).1, hv0 s]

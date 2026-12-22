@@ -53,6 +53,11 @@ its canonical idempotent-cone order structure and Dedekind-complete lattice calc
 * `PaperLib.SplitComplex.hasSum_iff_idemp`, `PaperLib.SplitComplex.summable_iff_idemp`,
   `PaperLib.SplitComplex.hasSum_dyadic`, `PaperLib.SplitComplex.pseudoInv`: series comparison,
   dyadic series, and zero-divisor-safe idempotent pseudoinverse.
+
+## References
+
+* Akshay S. Rane, Mandar Thatte, *Zabreiko's Lemma with Bicomplex and hyperbolic scalars and its
+  applications*, arXiv:2402.06631 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ def idempEquiv : SplitComplex ℝ ≃ₐ[ℝ] ℝ × ℝ where
   right_inv p := by ext <;> simp [idempPlus_def, idempMinus_def] <;> ring
   map_mul' _ _ := by ext <;> simp
   map_add' _ _ := by ext <;> simp
-  commutes' _ := by ext <;> simp
+  map_smul' _ _ := by ext <;> simp
 
 @[simp, grind =] lemma idempEquiv_apply (α : SplitComplex ℝ) :
     idempEquiv α = (idempPlus α, idempMinus α) := by rfl

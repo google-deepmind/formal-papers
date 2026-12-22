@@ -36,6 +36,11 @@ contraction and gluing proof (1983).
 - `SimpleGraph.completeGraph_fin_three_half_notMem_matchingPolytope`,
   `SimpleGraph.completeGraph_fin_three_matchingIndicatorSet_card`: sharpness of odd-set
   constraints and concrete extreme-point witness on $K_3$.
+
+## References
+
+* Aleksey Bolotnikov, *On a matching arrangement of a graph and LP-orientations of a matching
+  polyhedron*, arXiv:2212.13749 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +54,7 @@ universe u
 
 private lemma sum_subtype_map' {α : Type*} {p : α → Prop}
     (s : Finset {a : α // p a}) (f : α → ℝ) :
-    ∑ a ∈ s, f a.1 = ∑ a ∈ s.map ⟨Subtype.val, Subtype.val_injective⟩, f a := by
+    ∑ a ∈ s, f a.val = ∑ a ∈ s.map ⟨Subtype.val, Subtype.val_injective⟩, f a := by
   rw [Finset.sum_map]; rfl
 
 private lemma multigraphMatchingPolytope_subset_convexHull_aux :
@@ -77,10 +82,10 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
       by_cases hzero : ∃ e₀ : E, x e₀ = 0
       · obtain ⟨e₀, he₀⟩ := hzero
         let E' := {e : E // e ≠ e₀}
-        let ends' : E' → Sym2 V := fun e ↦ ends e.1
-        have hloop' : ∀ e : E', ¬(ends' e).IsDiag := fun e ↦ hloop e.1
-        have hx' : (fun e : E' ↦ x e.1) ∈ multigraphMatchingPolytope ends' := by
-          refine mem_multigraphMatchingPolytope_iff.mpr ⟨fun e ↦ hx_nn e.1, fun v ↦ ?_,
+        let ends' : E' → Sym2 V := fun e ↦ ends e.val
+        have hloop' : ∀ e : E', ¬(ends' e).IsDiag := fun e ↦ hloop e.val
+        have hx' : (fun e : E' ↦ x e.val) ∈ multigraphMatchingPolytope ends' := by
+          refine mem_multigraphMatchingPolytope_iff.mpr ⟨fun e ↦ hx_nn e.val, fun v ↦ ?_,
             fun S hS ↦ ?_⟩
           · have hinj : (multigraphIncEdges ends' v).map ⟨Subtype.val, Subtype.val_injective⟩ ⊆
                 multigraphIncEdges ends v := by
@@ -105,7 +110,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
           { toFun := fun y e ↦ if h : e = e₀ then 0 else y ⟨e, h⟩
             map_add' := fun y z ↦ by ext e; dsimp; split_ifs <;> simp
             map_smul' := fun r y ↦ by ext e; dsimp; split_ifs <;> simp }
-        have hmap_x : extMap (fun e : E' ↦ x e.1) = x := by
+        have hmap_x : extMap (fun e : E' ↦ x e.val) = x := by
           ext e; dsimp [extMap]; split_ifs with h
           · rw [h, he₀]
           · rfl
@@ -142,10 +147,10 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
             exact Finset.sum_le_sum_of_subset_of_nonneg hpair fun f _ _ ↦ hx_nn f
           linarith [hx_deg v, hx_pos e]
         let E' := {e : E // e ≠ e₀}
-        let ends' : E' → Sym2 V := fun e ↦ ends e.1
-        have hloop' : ∀ e : E', ¬(ends' e).IsDiag := fun e ↦ hloop e.1
-        have hx' : (fun e : E' ↦ x e.1) ∈ multigraphMatchingPolytope ends' := by
-          refine mem_multigraphMatchingPolytope_iff.mpr ⟨fun e ↦ hx_nn e.1, fun v ↦ ?_,
+        let ends' : E' → Sym2 V := fun e ↦ ends e.val
+        have hloop' : ∀ e : E', ¬(ends' e).IsDiag := fun e ↦ hloop e.val
+        have hx' : (fun e : E' ↦ x e.val) ∈ multigraphMatchingPolytope ends' := by
+          refine mem_multigraphMatchingPolytope_iff.mpr ⟨fun e ↦ hx_nn e.val, fun v ↦ ?_,
             fun S hS ↦ ?_⟩
           · have hinj : (multigraphIncEdges ends' v).map ⟨Subtype.val, Subtype.val_injective⟩ ⊆
                 multigraphIncEdges ends v := by
@@ -173,7 +178,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
                 map_add' := fun y z ↦ by ext e; dsimp; split_ifs <;> simp
                 map_smul' := fun r y ↦ by ext e; dsimp; split_ifs <;> simp }
             map_vadd' := fun p v ↦ by ext e; dsimp; split_ifs <;> simp }
-        have hmap_x : extAff (fun e : E' ↦ x e.1) = x := by
+        have hmap_x : extAff (fun e : E' ↦ x e.val) = x := by
           ext e; dsimp [extAff]; split_ifs with h
           · rw [h, he₀]
           · rfl
@@ -189,7 +194,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
                 rw [Finset.mem_singleton]; by_contra hene
                 obtain ⟨e', _, rfl⟩ := Finset.mem_map.mp
                   ((Finset.mem_insert.mp (Finset.mem_filter.mp he).1).resolve_left hene)
-                exact hdisj_e e'.1 e'.2 v hv (Finset.mem_filter.mp he).2
+                exact hdisj_e e'.val e'.property v hv (Finset.mem_filter.mp he).2
               exact (Finset.card_le_card hsub).trans (by simp)
             · have heq : (M.filter fun e ↦ v ∈ ends e) =
                   (M'.filter fun e ↦ v ∈ ends' e).map ⟨Subtype.val, Subtype.val_injective⟩ := by
@@ -227,7 +232,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
           have : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨v₀⟩; omega
         let L : ({e : E // ∀ u ∈ ends e, u ≠ v₀} → ℝ) →ₗ[ℝ] (E → ℝ) :=
           (LinearEquiv.piCongrLeft ℝ (fun _ ↦ ℝ) eEquiv).toLinearMap
-        have hL_x : L (fun e ↦ x e.1) = x := by ext e; rfl
+        have hL_x : L (fun e ↦ x e.val) = x := by ext e; rfl
         have hL_set : L '' multigraphMatchingIndicatorSet ends' ⊆
             multigraphMatchingIndicatorSet ends := by
           rintro _ ⟨y, hy, rfl⟩
@@ -268,7 +273,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
       have hdeg_pos : ∀ v : V, 0 < (multigraphIncEdges ends v).card := fun v ↦
         Finset.card_pos.mpr (hiso v)
       have hV_ne : Nonempty V := by
-        obtain ⟨e⟩ := hE_ne; cases h : ends e with | h a _ => exact ⟨a⟩
+        obtain ⟨e⟩ := hE_ne; cases h : ends e with | mk a _ => exact ⟨a⟩
       -- Case 4: Disconnected underlying graph
       by_cases hconn : ¬(multigraphSimpleGraph ends hloop).Connected
       · classical
@@ -287,7 +292,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
           exact (hr u).symm.trans (hr v)
         have hno_cross : ∀ e : E, (∀ u ∈ ends e, u ∈ A) ∨ (∀ u ∈ ends e, u ∉ A) := fun e ↦ by
           cases h : ends e with
-          | h a b =>
+          | mk a b =>
             have hab : H.Adj a b := multigraphSimpleGraph_adj.mpr ⟨e, h⟩
             by_cases ha : a ∈ A
             · left; intro u hu; rcases Sym2.mem_iff.mp hu with rfl | rfl
@@ -369,7 +374,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
               constructor
               · rintro ⟨⟨e₁', he₁', rfl⟩ | ⟨e₂', _, rfl⟩, hve⟩
                 · exact ⟨e₁', ⟨he₁', (mem_inducedEnds_iff ends (· ∈ A) e₁' _).mpr hve⟩, rfl⟩
-                · exact (e₂'.2 v hve hv).elim
+                · exact (e₂'.property v hve hv).elim
               · rintro ⟨e₁', ⟨he₁', hve⟩, rfl⟩
                 exact ⟨Or.inl ⟨e₁', he₁', rfl⟩, (mem_inducedEnds_iff ends (· ∈ A) e₁' _).mp hve⟩
             rw [heq, Finset.card_map]
@@ -381,7 +386,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
                 Function.Embedding.coeFn_mk]
               constructor
               · rintro ⟨⟨e₁', _, rfl⟩ | ⟨e₂', he₂', rfl⟩, hve⟩
-                · exact (hv (e₁'.2 v hve)).elim
+                · exact (hv (e₁'.property v hve)).elim
                 · exact ⟨e₂', ⟨he₂', (mem_inducedEnds_iff ends (· ∉ A) e₂' _).mpr hve⟩, rfl⟩
               · rintro ⟨e₂', ⟨he₂', hve⟩, rfl⟩
                 exact ⟨Or.inr ⟨e₂', he₂', rfl⟩, (mem_inducedEnds_iff ends (· ∉ A) e₂' _).mp hve⟩
@@ -394,9 +399,9 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
               constructor
               · rintro (⟨e₁', he₁', rfl⟩ | ⟨e₂', _, rfl⟩)
                 · exact he₁'
-                · obtain ⟨u, hu⟩ : ∃ u : V, u ∈ ends e₂'.1 := by
-                    cases he : ends e₂'.1 with | h a _ => exact ⟨a, by simp⟩
-                  exact (e₂'.2 u hu (h u hu)).elim
+                · obtain ⟨u, hu⟩ : ∃ u : V, u ∈ ends e₂'.val := by
+                    cases he : ends e₂'.val with | mk a _ => exact ⟨a, by simp⟩
+                  exact (e₂'.property u hu (h u hu)).elim
               · intro h1; exact Or.inl ⟨⟨e, h⟩, h1, rfl⟩
             simp only [multigraphMatchingIndicator_apply, hiff]
           · have hiff : e ∈ M ↔
@@ -404,7 +409,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
               simp only [M, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk]
               constructor
               · rintro (⟨e₁', _, rfl⟩ | ⟨e₂', he₂', rfl⟩)
-                · exact (h e₁'.2).elim
+                · exact (h e₁'.property).elim
                 · exact he₂'
               · intro h2; exact Or.inr ⟨⟨e, (hno_cross e).resolve_left h⟩, h2, rfl⟩
             simp only [multigraphMatchingIndicator_apply, hiff]
@@ -485,7 +490,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
         let Φ : (E → ℝ) →ₗ[ℝ] (Option W → ℝ) :=
           { toFun := fun w o ↦ match o with
               | none => ∑ e : E, w e
-              | some v => ∑ e ∈ multigraphIncEdges ends v.1, w e
+              | some v => ∑ e ∈ multigraphIncEdges ends v.val, w e
             map_add' := fun w₁ w₂ ↦ by ext o; cases o <;> simp [Finset.sum_add_distrib]
             map_smul' := fun r w ↦ by ext o; cases o <;> simp [← Finset.mul_sum] }
         have hΦ_inj : Function.Injective Φ := by
@@ -518,7 +523,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
         have hcut_col : ∀ b : Bool, ∀ e : E,
             ((Finset.univ.filter fun v ↦ col v = b).filter fun v ↦ v ∈ ends e).card = 1 := by
           intro b e; cases h : ends e with
-          | h u v =>
+          | mk u v =>
             have hne := hcol e u v h
             have hfilt : ((Finset.univ.filter fun w ↦ col w = b).filter fun w ↦ w ∈ s(u, v)) =
                 if col u = b then {u} else {v} := by
@@ -550,7 +555,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
           have : (A.card : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hA_le
           linarith⟩
         let Ψ : (E → ℝ) →ₗ[ℝ] (W → ℝ) :=
-          { toFun := fun w v ↦ ∑ e ∈ multigraphIncEdges ends v.1, w e
+          { toFun := fun w v ↦ ∑ e ∈ multigraphIncEdges ends v.val, w e
             map_add' := fun w₁ w₂ ↦ by ext v; simp [Finset.sum_add_distrib]
             map_smul' := fun r w ↦ by ext v; simp [← Finset.mul_sum] }
         have hΨ_inj : Function.Injective Ψ := by
@@ -567,7 +572,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
           simpa [Module.finrank_pi, Fintype.card_coe] using this
         omega
       · let Ψ : (E → ℝ) →ₗ[ℝ] (W → ℝ) :=
-          { toFun := fun w v ↦ ∑ e ∈ multigraphIncEdges ends v.1, w e
+          { toFun := fun w v ↦ ∑ e ∈ multigraphIncEdges ends v.val, w e
             map_add' := fun w₁ w₂ ↦ by ext v; simp [Finset.sum_add_distrib]
             map_smul' := fun r w ↦ by ext v; simp [← Finset.mul_sum] }
         have hΨ_inj : Function.Injective Ψ := by
@@ -624,7 +629,7 @@ private lemma multigraphMatchingPolytope_subset_convexHull_aux :
           rcases Nat.even_or_odd (Fintype.card V) with heven | hodd
           · obtain ⟨w, hw_ne, hw_ker⟩ :=
               exists_nonzero_kernel_of_two_regular_even hloop hconn hreg heven
-            exact hw_ne (hΨ_inj ((show Ψ w = 0 by ext v; exact hw_ker v.1).trans
+            exact hw_ne (hΨ_inj ((show Ψ w = 0 by ext v; exact hw_ker v.val).trans
               (map_zero Ψ).symm))
           · have hsum_x : 2 * ∑ e : E, x e = (Fintype.card V : ℝ) := by
               rw [← sum_multigraphIncEdges_univ hloop]
@@ -679,18 +684,18 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 
 /-- The characteristic vector in `G.edgeSet → ℝ` of an edge finset `M : Finset (Sym2 V)`. -/
 def matchingIndicator (M : Finset (Sym2 V)) : G.edgeSet → ℝ :=
-  fun e ↦ if e.1 ∈ M then 1 else 0
+  fun e ↦ if e.val ∈ M then 1 else 0
 
 omit [Fintype V] in
 /-- Definitional unfolding of `SimpleGraph.matchingIndicator`. -/
 theorem matchingIndicator_def (M : Finset (Sym2 V)) :
-    G.matchingIndicator M = fun e : G.edgeSet ↦ if e.1 ∈ M then (1 : ℝ) else 0 := by rfl
+    G.matchingIndicator M = fun e : G.edgeSet ↦ if e.val ∈ M then (1 : ℝ) else 0 := by rfl
 
 omit [Fintype V] in
 /-- Evaluation of `SimpleGraph.matchingIndicator` at an edge. -/
 @[simp, grind =]
 theorem matchingIndicator_apply (M : Finset (Sym2 V)) (e : G.edgeSet) :
-    G.matchingIndicator M e = if e.1 ∈ M then 1 else 0 := by rfl
+    G.matchingIndicator M e = if e.val ∈ M then 1 else 0 := by rfl
 
 /-- The set of characteristic vectors in `G.edgeSet → ℝ` of all matchings of `G`. -/
 noncomputable def matchingIndicatorSet : Set (G.edgeSet → ℝ) :=
@@ -713,9 +718,9 @@ blossom constraints $\sum_{e \subseteq S} x_e \le (|S| - 1)/2$ for all odd $S \s
 def matchingPolytope [DecidableRel G.Adj] : Set (G.edgeSet → ℝ) :=
   {x : G.edgeSet → ℝ |
     (∀ e : G.edgeSet, 0 ≤ x e) ∧
-    (∀ v : V, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.1), x e ≤ 1) ∧
+    (∀ v : V, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.val), x e ≤ 1) ∧
     (∀ S : Finset V, Odd S.card →
-      ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ ∀ u ∈ e.1, u ∈ S), x e ≤
+      ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ ∀ u ∈ e.val, u ∈ S), x e ≤
         (((S.card - 1) / 2 : ℕ) : ℝ))}
 
 /-- Definitional unfolding of `SimpleGraph.matchingPolytope`. -/
@@ -723,9 +728,9 @@ theorem matchingPolytope_def [DecidableRel G.Adj] :
     G.matchingPolytope =
       {x : G.edgeSet → ℝ |
         (∀ e : G.edgeSet, 0 ≤ x e) ∧
-        (∀ v : V, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.1), x e ≤ 1) ∧
+        (∀ v : V, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.val), x e ≤ 1) ∧
         (∀ S : Finset V, Odd S.card →
-          ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ ∀ u ∈ e.1, u ∈ S), x e ≤
+          ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ ∀ u ∈ e.val, u ∈ S), x e ≤
             (((S.card - 1) / 2 : ℕ) : ℝ))} := by rfl
 
 /-- Membership characterization of `SimpleGraph.matchingPolytope`. -/
@@ -733,9 +738,9 @@ theorem matchingPolytope_def [DecidableRel G.Adj] :
 theorem mem_matchingPolytope_iff [DecidableRel G.Adj] {x : G.edgeSet → ℝ} :
     x ∈ G.matchingPolytope ↔
       (∀ e : G.edgeSet, 0 ≤ x e) ∧
-      (∀ v : V, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.1), x e ≤ 1) ∧
+      (∀ v : V, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.val), x e ≤ 1) ∧
       (∀ S : Finset V, Odd S.card →
-        ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ ∀ u ∈ e.1, u ∈ S), x e ≤
+        ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ ∀ u ∈ e.val, u ∈ S), x e ≤
           (((S.card - 1) / 2 : ℕ) : ℝ)) := by rfl
 
 /-- Distinct matchings of `G` have distinct indicator vectors in `G.edgeSet → ℝ`. -/
@@ -759,14 +764,15 @@ theorem matchingIndicator_injOn :
 /-- Canonical bijection between `G.matchingFinsets` and `G.matchingIndicatorSet`. -/
 noncomputable def matchingIndicatorEquiv : G.matchingFinsets ≃ G.matchingIndicatorSet :=
   Equiv.ofBijective
-    (fun M ↦ ⟨G.matchingIndicator M.1, ⟨M.1, M.2, rfl⟩⟩)
-    ⟨fun M₁ M₂ h ↦ Subtype.ext <| G.matchingIndicator_injOn M₁.2 M₂.2 (congrArg Subtype.val h),
+    (fun M ↦ ⟨G.matchingIndicator M.val, ⟨M.val, M.property, rfl⟩⟩)
+    ⟨fun M₁ M₂ h ↦ Subtype.ext <| G.matchingIndicator_injOn M₁.property M₂.property
+        (congrArg Subtype.val h),
      fun ⟨_, M, hM, hx⟩ ↦ ⟨⟨M, hM⟩, Subtype.ext hx⟩⟩
 
 /-- Application formula for `SimpleGraph.matchingIndicatorEquiv`. -/
 @[simp]
 theorem matchingIndicatorEquiv_apply (M : G.matchingFinsets) :
-    (G.matchingIndicatorEquiv M : G.edgeSet → ℝ) = G.matchingIndicator M.1 := by rfl
+    (G.matchingIndicatorEquiv M : G.edgeSet → ℝ) = G.matchingIndicator M.val := by rfl
 
 end Definitions
 
@@ -775,19 +781,19 @@ section MainTheorems
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 private lemma matchingPolytope_eq_multigraph :
-    G.matchingPolytope = Optimization.multigraphMatchingPolytope (fun e : G.edgeSet ↦ e.1) := by
+    G.matchingPolytope = Optimization.multigraphMatchingPolytope (fun e : G.edgeSet ↦ e.val) := by
   ext x
   simp [matchingPolytope_def, Optimization.mem_multigraphMatchingPolytope_iff,
     Optimization.multigraphIncEdges_def, Optimization.multigraphInnerEdges_def]
 
 private lemma matchingIndicatorSet_eq_multigraph :
     G.matchingIndicatorSet =
-      Optimization.multigraphMatchingIndicatorSet (fun e : G.edgeSet ↦ e.1) := by
+      Optimization.multigraphMatchingIndicatorSet (fun e : G.edgeSet ↦ e.val) := by
   ext x
   simp only [mem_matchingIndicatorSet_iff, Optimization.mem_multigraphMatchingIndicatorSet_iff]
   refine ⟨fun ⟨M, hM, hEq⟩ ↦ ?_, fun ⟨M', hM', hEq⟩ ↦ ?_⟩
   · subst hEq
-    let M' : Finset G.edgeSet := Finset.univ.filter fun e : G.edgeSet ↦ e.1 ∈ M
+    let M' : Finset G.edgeSet := Finset.univ.filter fun e : G.edgeSet ↦ e.val ∈ M
     have hM_set := (G.mem_matchingFinsets M).mp hM
     refine ⟨M', Optimization.isMultigraphMatching_iff.mpr fun v ↦
       Finset.card_le_one.mpr fun e₁ he₁ e₂ he₂ ↦ ?_,
@@ -801,7 +807,7 @@ private lemma matchingIndicatorSet_eq_multigraph :
     let M : Finset (Sym2 V) := M'.map ⟨Subtype.val, Subtype.val_injective⟩
     refine ⟨M, (G.mem_matchingFinsets M).mpr ⟨fun e he ↦ ?_, fun e₁ he₁ e₂ he₂ hne ↦ ?_⟩,
       by ext e; simp [matchingIndicator_apply, Optimization.multigraphMatchingIndicator_apply, M]⟩
-    · obtain ⟨e', _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he); exact e'.2
+    · obtain ⟨e', _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he); exact e'.property
     · obtain ⟨e₁', h1, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he₁)
       obtain ⟨e₂', h2, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he₂)
       rw [Set.disjoint_left]; intro v hv₁ hv₂
@@ -813,12 +819,12 @@ private lemma matchingIndicatorSet_eq_multigraph :
 theorem matchingIndicator_mem_matchingPolytope {M : Finset (Sym2 V)}
     (hM : M ∈ G.matchingFinsets) : G.matchingIndicator M ∈ G.matchingPolytope := by
   have hmem : G.matchingIndicator M ∈
-      Optimization.multigraphMatchingIndicatorSet (fun e : G.edgeSet ↦ e.1) :=
+      Optimization.multigraphMatchingIndicatorSet (fun e : G.edgeSet ↦ e.val) :=
     G.matchingIndicatorSet_eq_multigraph ▸ ⟨M, hM, rfl⟩
   obtain ⟨M', hM', hEq⟩ := Optimization.mem_multigraphMatchingIndicatorSet_iff.mp hmem
   rw [G.matchingPolytope_eq_multigraph, ← hEq]
   exact Optimization.multigraphMatchingIndicator_mem_polytope
-    (fun e ↦ G.not_isDiag_of_mem_edgeSet e.2) hM'
+    (fun e ↦ G.not_isDiag_of_mem_edgeSet e.property) hM'
 
 /-- The matching indicator set is contained in `G.matchingPolytope`. -/
 theorem matchingIndicatorSet_subset_matchingPolytope :
@@ -828,12 +834,12 @@ theorem matchingIndicatorSet_subset_matchingPolytope :
 /-- `G.matchingPolytope` is convex. -/
 theorem convex_matchingPolytope : Convex ℝ G.matchingPolytope :=
   G.matchingPolytope_eq_multigraph ▸
-    Optimization.convex_multigraphMatchingPolytope (fun e : G.edgeSet ↦ e.1)
+    Optimization.convex_multigraphMatchingPolytope (fun e : G.edgeSet ↦ e.val)
 
 /-- `G.matchingPolytope` is compact in `G.edgeSet → ℝ`. -/
 theorem isCompact_matchingPolytope : IsCompact G.matchingPolytope :=
   G.matchingPolytope_eq_multigraph ▸
-    Optimization.isCompact_multigraphMatchingPolytope (fun e : G.edgeSet ↦ e.1)
+    Optimization.isCompact_multigraphMatchingPolytope (fun e : G.edgeSet ↦ e.val)
 
 /-- Every entry of `x ∈ G.matchingPolytope` lies in `[0, 1]`. -/
 theorem mem_Icc_of_mem_matchingPolytope {x : G.edgeSet → ℝ} (hx : x ∈ G.matchingPolytope)
@@ -848,7 +854,7 @@ theorem matchingPolytope_eq_convexHull :
     G.matchingPolytope = convexHull ℝ G.matchingIndicatorSet := by
   rw [G.matchingPolytope_eq_multigraph, G.matchingIndicatorSet_eq_multigraph]
   exact Optimization.multigraphMatchingPolytope_eq_convexHull
-    (fun e : G.edgeSet ↦ G.not_isDiag_of_mem_edgeSet e.2)
+    (fun e : G.edgeSet ↦ G.not_isDiag_of_mem_edgeSet e.property)
 
 /-- `G.matchingPolytope` is a convex polytope (`Convex.IsPolytope`). -/
 theorem isPolytope_matchingPolytope : Convex.IsPolytope G.matchingPolytope := by
@@ -870,7 +876,7 @@ theorem extremePoints_matchingPolytope :
     have hz01 := G.mem_Icc_of_mem_matchingPolytope hz e
     have he := congrFun hcomb e
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, matchingIndicator_apply] at he ⊢
-    by_cases h : e.1 ∈ M
+    by_cases h : e.val ∈ M
     · simp only [h, ↓reduceIte] at he ⊢; nlinarith [hy01.2, hz01.2]
     · simp only [h, ↓reduceIte] at he ⊢; nlinarith [hy01.1, hz01.1]
 
@@ -887,11 +893,12 @@ theorem completeGraph_fin_three_half_notMem_matchingPolytope :
     let G : SimpleGraph (Fin 3) := ⊤
     let x : G.edgeSet → ℝ := fun _ ↦ 1 / 2
     (∀ e : G.edgeSet, 0 ≤ x e) ∧
-    (∀ v : Fin 3, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.1), x e ≤ 1) ∧
+    (∀ v : Fin 3, ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.val), x e ≤ 1) ∧
     x ∉ G.matchingPolytope := by
   intro G x
   have hcardE : Fintype.card G.edgeSet = 3 := by decide
-  have hdeg : ∀ v : Fin 3, (Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.1)).card = 2 := by decide
+  have hdeg : ∀ v : Fin 3, (Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.val)).card = 2 := by
+      decide
   refine ⟨fun _ ↦ by norm_num [x], fun v ↦ ?_, fun hx ↦ ?_⟩
   · simp only [x, Finset.sum_const, nsmul_eq_mul, hdeg v]; norm_num
   · have h3 := hx.2.2 Finset.univ (by decide)

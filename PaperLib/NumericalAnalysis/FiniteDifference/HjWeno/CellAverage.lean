@@ -63,6 +63,11 @@ WENO weights (`wenoRawWeight`, `wenoWeights`, `wenoRecon`) and optimal linear we
   `hjLaxFriedrichsHamiltonian2D_consistent`, `hjLaxFriedrichsHamiltonian2D_antitone_uxPos`,
   `hjLaxFriedrichsHamiltonian2D_monotone_uxNeg`, `hjLaxFriedrichsHamiltonian2D_antitone_uyPos`,
   `hjLaxFriedrichsHamiltonian2D_monotone_uyNeg`, `abs_hjLaxFriedrichsHamiltonian2D_sub_le`.
+
+## References
+
+* Samala Rathan, Biswarup Biswas, *Arc length based WENO scheme for Hamilton-Jacobi Equations*,
+  arXiv:1909.13263 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -839,7 +844,7 @@ theorem wenoWeights_lt_one_of_add_pos {r : ℕ} (hr : 1 < r) {ε : ℝ} {d β : 
     (hd : ∀ l, 0 < d l) (hβ : ∀ l, 0 < ε + β l) (k : Fin r) :
     wenoWeights ε d β k < 1 := by
   have hsum := sum_wenoWeights_eq_one_of_add_pos (by omega : 0 < r) hd hβ
-  let l : Fin r := if hk : k.1 = 0 then ⟨1, hr⟩ else ⟨0, by omega⟩
+  let l : Fin r := if hk : k.val = 0 then ⟨1, hr⟩ else ⟨0, by omega⟩
   have hlk : l ≠ k := by
     dsimp [l]; split_ifs with hk
     · simp [Fin.ext_iff, hk]

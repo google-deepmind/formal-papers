@@ -52,6 +52,8 @@ of a polycyclic generating set, extending
   World Scientific, 1998, doi:10.1142/3645.
 - A. L. T. Paterson, *Groupoids, Inverse Semigroups, and their Operator Algebras*,
   Progress in Mathematics, Birkhäuser, 1999, doi:10.1007/978-1-4612-1774-9.
+* Serhii Bardyla, *Classifying locally compact semitopological polycyclic monoids*,
+  arXiv:1609.02865 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +294,7 @@ theorem mem_wordPrefixes_star_mul_iff {u v : posSubmonoid Λ} {x : S} :
       exact Subtype.ext hab)
   refine or_congr ⟨?_, ?_⟩ ⟨?_, ?_⟩
   · rintro ⟨u', ⟨u'', hu''⟩, rfl⟩
-    refine ⟨w u', (w u').2, ⟨w u'', (w u'').2, (hmul_pos hu'').trans
+    refine ⟨w u', (w u').property, ⟨w u'', (w u'').property, (hmul_pos hu'').trans
       (congrArg Subtype.val (w.apply_symm_apply u))⟩, ?_⟩
     rw [polycyclicEvalMulEquiv_elem, map_one, mul_one, coe_posSubmonoidMulEquiv]
   · rintro ⟨u's, hu's, ⟨u''s, hu''s, hmul⟩, rfl⟩
@@ -300,7 +302,7 @@ theorem mem_wordPrefixes_star_mul_iff {u v : posSubmonoid Λ} {x : S} :
     rw [polycyclicEvalMulEquiv_elem, map_one, mul_one, ← coe_posSubmonoidMulEquiv hΛ,
       _root_.MulEquiv.apply_symm_apply]
   · rintro ⟨v', ⟨v'', hv''⟩, rfl⟩
-    refine ⟨w v', (w v').2, ⟨w v'', (w v'').2, (hmul_pos hv'').trans
+    refine ⟨w v', (w v').property, ⟨w v'', (w v'').property, (hmul_pos hv'').trans
       (congrArg Subtype.val (w.apply_symm_apply v))⟩, ?_⟩
     rw [polycyclicEvalMulEquiv_elem, ← coe_posSubmonoidMulEquiv hΛ,
       _root_.MulEquiv.apply_symm_apply, coe_posSubmonoidMulEquiv]
@@ -333,13 +335,14 @@ theorem mem_wordPrefixes_of_mem_posSubmonoid_iff {a : S} (ha : a ∈ posSubmonoi
 theorem one_mem_wordPrefixes_of_ne_zero {a : S} (ha : a ≠ 0) : (1 : S) ∈ wordPrefixes hΛ a := by
   obtain ⟨⟨u, v⟩, huv, -⟩ := existsUnique_posSubmonoid_normalForm hΛ ha
   rw [← huv, mem_wordPrefixes_star_mul_iff hΛ]
-  exact Or.inl ⟨1, Submonoid.one_mem _, ⟨u.1, u.2, mul_one u.1⟩, (star_one (R := S)).symm⟩
+  exact Or.inl ⟨1, Submonoid.one_mem _, ⟨u.val, u.property, mul_one u.val⟩, (star_one (R :=
+      S)).symm⟩
 
 /-- Every nonzero element $a \in S$ belongs to its own word prefix set ${\downarrow} a$. -/
 theorem self_mem_wordPrefixes_of_ne_zero {a : S} (ha : a ≠ 0) : a ∈ wordPrefixes hΛ a := by
   obtain ⟨⟨u, v⟩, huv, -⟩ := existsUnique_posSubmonoid_normalForm hΛ ha
   rw [← huv, mem_wordPrefixes_star_mul_iff hΛ]
-  exact Or.inr ⟨v.1, v.2, ⟨1, Submonoid.one_mem _, mul_one v.1⟩, rfl⟩
+  exact Or.inr ⟨v.val, v.property, ⟨1, Submonoid.one_mem _, mul_one v.val⟩, rfl⟩
 
 /-- Every element $a \in S^+$ belongs to its own word prefix set ${\downarrow} a$. -/
 theorem self_mem_wordPrefixes_of_mem_posSubmonoid {a : S} (ha : a ∈ posSubmonoid Λ) :
@@ -366,7 +369,8 @@ theorem mem_wordPrefixes_of_mul_mem {u g a : S} (hu : u ∈ posSubmonoid Λ)
     have hu1 : (⟨u, hu⟩ : posSubmonoid Λ) = 1 := (posSubmonoidMulEquiv hΛ).symm.injective
       ((eq_one_of_mul_eq_one' hu0g0).1.trans (map_one _).symm)
     rw [show u = 1 from congrArg Subtype.val hu1]
-    exact Or.inl ⟨1, Submonoid.one_mem _, ⟨w.1, w.2, mul_one w.1⟩, (star_one (R := S)).symm⟩
+    exact Or.inl ⟨1, Submonoid.one_mem _, ⟨w.val, w.property, mul_one w.val⟩, (star_one (R :=
+        S)).symm⟩
   · have h_nf : star ((1 : posSubmonoid Λ) : S) * (hug_pos : S) =
         star (w : S) * (⟨v', hv'⟩ : posSubmonoid Λ) := by
       simpa only [OneMemClass.coe_one, star_one, one_mul] using hug_eq
@@ -509,7 +513,8 @@ instance instZeroPolycyclicSubmonoid {S : Type u} [InverseMonoidWithZero S] (F :
 
 /-- Induced `Star` instance on `PaperLib.Semigroup.polycyclicSubmonoid F`. -/
 instance instStarPolycyclicSubmonoid {S : Type u} [InverseMonoidWithZero S] (F : Set S) :
-    Star (polycyclicSubmonoid F) := ⟨fun x ↦ ⟨star x.1, star_mem_polycyclicSubmonoid F x.2⟩⟩
+    Star (polycyclicSubmonoid F) :=
+        ⟨fun x ↦ ⟨star x.val, star_mem_polycyclicSubmonoid F x.property⟩⟩
 
 /-- Coercion of `0 : polycyclicSubmonoid F` to `S` is `0`. -/
 @[simp] theorem coe_zero_polycyclicSubmonoid {S : Type u} [InverseMonoidWithZero S]
@@ -523,11 +528,11 @@ instance instStarPolycyclicSubmonoid {S : Type u} [InverseMonoidWithZero S] (F :
 /-- Canonical `InverseMonoidWithZero` structure on `PaperLib.Semigroup.polycyclicSubmonoid F`. -/
 noncomputable instance instInverseMonoidWithZeroPolycyclicSubmonoid {S : Type u}
     [InverseMonoidWithZero S] (F : Set S) : InverseMonoidWithZero (polycyclicSubmonoid F) where
-  zero_mul x := Subtype.ext (zero_mul x.1)
-  mul_zero x := Subtype.ext (mul_zero x.1)
-  star_involutive x := Subtype.ext (star_star x.1)
-  star_mul x y := Subtype.ext (star_mul x.1 y.1)
-  mul_star_mul_self x := Subtype.ext (InverseSemigroup.mul_star_mul_self x.1)
+  zero_mul x := Subtype.ext (zero_mul x.val)
+  mul_zero x := Subtype.ext (mul_zero x.val)
+  star_involutive x := Subtype.ext (star_star x.val)
+  star_mul x y := Subtype.ext (star_mul x.val y.val)
+  mul_star_mul_self x := Subtype.ext (InverseSemigroup.mul_star_mul_self x.val)
   comm_of_idempotent he hf := Subtype.ext <|
     InverseSemigroup.comm_of_idempotent (congrArg Subtype.val he) (congrArg Subtype.val hf)
 
@@ -544,10 +549,10 @@ private lemma freeMonoidLift_mul_star_eq_zero {S : Type u} [InverseMonoidWithZer
 private lemma mem_submonoid_closure_iff_forall_mem {S : Type u} [InverseMonoidWithZero S]
     {Λ F : Set S} (hΛ : IsPolycyclicGeneratingSet Λ) (hF : F ⊆ Λ) {u : posSubmonoid Λ} :
     (u : S) ∈ Submonoid.closure F ↔
-      ∀ c ∈ ((posSubmonoidMulEquiv hΛ).symm u).toList, c.1 ∈ F := by
+      ∀ c ∈ ((posSubmonoidMulEquiv hΛ).symm u).toList, c.val ∈ F := by
   refine ⟨fun hu ↦ ?_, fun hlist ↦ ?_⟩
   · have hsub : ∀ x ∈ Submonoid.closure F, ∃ w : FreeMonoid Λ,
-        (∀ c ∈ w.toList, c.1 ∈ F) ∧ FreeMonoid.lift Subtype.val w = x := fun x hx ↦ by
+        (∀ c ∈ w.toList, c.val ∈ F) ∧ FreeMonoid.lift Subtype.val w = x := fun x hx ↦ by
       induction hx using Submonoid.closure_induction with
       | mem y hy => exact ⟨FreeMonoid.of ⟨y, hF hy⟩, fun c hc ↦ by
           rw [FreeMonoid.toList_of, List.mem_singleton] at hc; exact hc ▸ hy, rfl⟩
@@ -558,14 +563,14 @@ private lemma mem_submonoid_closure_iff_forall_mem {S : Type u} [InverseMonoidWi
         exact ⟨w₁ * w₂, fun c hc ↦ by
           rw [FreeMonoid.toList_mul, List.mem_append] at hc; exact hc.elim (hw₁ c) (hw₂ c),
           by rw [map_mul, hx₁, hx₂]⟩
-    obtain ⟨w, hw, hwx⟩ := hsub u.1 hu
+    obtain ⟨w, hw, hwx⟩ := hsub u.val hu
     have hw_eq : (posSubmonoidMulEquiv hΛ).symm u = w := (posSubmonoidMulEquiv hΛ).injective (by
       rw [_root_.MulEquiv.apply_symm_apply]
       exact Subtype.ext (by simpa only [coe_posSubmonoidMulEquiv] using hwx.symm))
     rwa [hw_eq]
   · rw [show (u : S) = FreeMonoid.lift Subtype.val ((posSubmonoidMulEquiv hΛ).symm u) by
       rw [← coe_posSubmonoidMulEquiv hΛ, _root_.MulEquiv.apply_symm_apply]]
-    have hmem : ∀ w : FreeMonoid Λ, (∀ c ∈ w.toList, c.1 ∈ F) →
+    have hmem : ∀ w : FreeMonoid Λ, (∀ c ∈ w.toList, c.val ∈ F) →
         FreeMonoid.lift Subtype.val w ∈ Submonoid.closure F := fun w hw ↦ by
       induction w using FreeMonoid.inductionOn' with
       | one => rw [map_one]; exact Submonoid.one_mem _
@@ -757,13 +762,13 @@ theorem exists_finite_superset_mem_polycyclicSubmonoid {S : Type u} [InverseMono
     let D : Set S := F ∪ (Lu ∪ Lw) ∪ {g₁, g₂}
     have hD_sub : D ⊆ Λ := by
       refine Set.union_subset (Set.union_subset hF (Set.union_subset ?_ ?_)) ?_
-      · rintro _ ⟨i, rfl⟩; exact (u₀.toList[i]).2
-      · rintro _ ⟨i, rfl⟩; exact (w₀.toList[i]).2
+      · rintro _ ⟨i, rfl⟩; exact (u₀.toList[i]).property
+      · rintro _ ⟨i, rfl⟩; exact (w₀.toList[i]).property
       · rintro x (rfl | rfl) <;> assumption
     have hD_fin : D.Finite := (hFfin.union ((Set.finite_range _).union (Set.finite_range _))).union
       ((Set.finite_singleton g₁).union (Set.finite_singleton g₂))
     have mem_L : ∀ (a : posSubmonoid Λ) (L : Set S),
-        (∀ c ∈ ((posSubmonoidMulEquiv hΛ).symm a).toList, c.1 ∈ L) → L ⊆ D →
+        (∀ c ∈ ((posSubmonoidMulEquiv hΛ).symm a).toList, c.val ∈ L) → L ⊆ D →
         (a : S) ∈ Submonoid.closure D := fun a L hL hLD ↦
       (mem_submonoid_closure_iff_forall_mem hΛ hD_sub).mpr fun c hc ↦ hLD (hL c hc)
     have hu_mem : (u : S) ∈ Submonoid.closure D := mem_L u Lu (fun c hc ↦ by
@@ -776,7 +781,7 @@ theorem exists_finite_superset_mem_polycyclicSubmonoid {S : Type u} [InverseMono
       (Set.subset_union_right.trans (Set.subset_union_right.trans Set.subset_union_left))
     exact ⟨D, hD_sub, hD_fin, Set.subset_union_left.trans Set.subset_union_left,
       ⟨g₁, Or.inr (Or.inl rfl), g₂, Or.inr (Or.inr rfl), hg⟩,
-      (mem_polycyclicSubmonoid_iff hΛ hD_sub).mpr (Or.inr ⟨u.1, hu_mem, w.1, hw_mem, huw.symm⟩)⟩
+      (mem_polycyclicSubmonoid_iff hΛ hD_sub).mpr (Or.inr ⟨u.val, hu_mem, w.val, hw_mem, huw.symm⟩)⟩
 end RestrictedSubmonoid
 end Semigroup
 

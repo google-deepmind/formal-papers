@@ -98,54 +98,54 @@ vector `α`, restricting `dirichletMeasure α` to `I` produces the product of an
 `dirichletMeasure (fun i : I ↦ α i.1)`. -/
 public theorem map_restrict_dirichletMeasure_factorization {α : ι → ℝ} (hα : ∀ i, 0 < α i)
     {I : Finset ι} (hI : I.Nonempty) (hIc : Iᶜ.Nonempty) :
-    (dirichletMeasure α).map (fun d (i : I) ↦ d i.1) =
+    (dirichletMeasure α).map (fun d (i : I) ↦ d i.val) =
       ((betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)).prod
-        (dirichletMeasure fun i : I ↦ α i.1)).map (fun p (i : I) ↦ p.1 * p.2 i) := by
+        (dirichletMeasure fun i : I ↦ α i.val)).map (fun p (i : I) ↦ p.1 * p.2 i) := by
   have _ : Nonempty ι := ⟨hI.choose⟩
   have _ : Nonempty I := hI.to_subtype
   have hnotI_ne : Nonempty {j : ι // j ∉ I} := by
     obtain ⟨j, hj⟩ := hIc
     exact ⟨⟨j, Finset.mem_compl.mp hj⟩⟩
-  have hαI : ∀ i : I, 0 < α i.1 := fun i ↦ hα i.1
-  have hαIc : ∀ j : {j : ι // j ∉ I}, 0 < α j.1 := fun j ↦ hα j.1
-  have hαI_sum : ∑ i : I, α i.1 = ∑ i ∈ I, α i := Finset.sum_coe_sort I α
-  have hαIc_sum : ∑ j : {j : ι // j ∉ I}, α j.1 = ∑ i ∈ Iᶜ, α i := by
+  have hαI : ∀ i : I, 0 < α i.val := fun i ↦ hα i.val
+  have hαIc : ∀ j : {j : ι // j ∉ I}, 0 < α j.val := fun j ↦ hα j.val
+  have hαI_sum : ∑ i : I, α i.val = ∑ i ∈ I, α i := Finset.sum_coe_sort I α
+  have hαIc_sum : ∑ j : {j : ι // j ∉ I}, α j.val = ∑ i ∈ Iᶜ, α i := by
     symm
     exact Finset.sum_subtype Iᶜ (fun _ ↦ Finset.mem_compl) α
   have hsumI_pos : 0 < ∑ i ∈ I, α i := Finset.sum_pos (fun i _ ↦ hα i) hI
   have hsumIc_pos : 0 < ∑ i ∈ Iᶜ, α i := Finset.sum_pos (fun i _ ↦ hα i) hIc
   have _ : ∀ i : ι, IsProbabilityMeasure (gammaMeasure (α i) 1) :=
     fun i ↦ isProbabilityMeasure_gammaMeasure (hα i) one_pos
-  have _ : IsProbabilityMeasure (dirichletMeasure fun i : I ↦ α i.1) :=
+  have _ : IsProbabilityMeasure (dirichletMeasure fun i : I ↦ α i.val) :=
     isProbabilityMeasure_dirichletMeasure hαI
   have : IsProbabilityMeasure (gammaMeasure (∑ i ∈ I, α i) 1) :=
     isProbabilityMeasure_gammaMeasure hsumI_pos one_pos
   have : IsProbabilityMeasure (gammaMeasure (∑ i ∈ Iᶜ, α i) 1) :=
     isProbabilityMeasure_gammaMeasure hsumIc_pos one_pos
-  set μI : Measure (I → ℝ) := Measure.pi fun i : I ↦ gammaMeasure (α i.1) 1
+  set μI : Measure (I → ℝ) := Measure.pi fun i : I ↦ gammaMeasure (α i.val) 1
   set μIc : Measure ({j : ι // j ∉ I} → ℝ) :=
-    Measure.pi fun j : {j : ι // j ∉ I} ↦ gammaMeasure (α j.1) 1
+    Measure.pi fun j : {j : ι // j ∉ I} ↦ gammaMeasure (α j.val) 1
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ∈ I)
   have hsplit : (μI.prod μIc).map e.symm = Measure.pi fun i : ι ↦ gammaMeasure (α i) 1 := by
     have hmp := (measurePreserving_piEquivPiSubtypeProd
       (fun i : ι ↦ gammaMeasure (α i) 1) (· ∈ I)).symm.map_eq
     have hI_eq : μI = @Measure.pi I (fun _ ↦ ℝ) (Subtype.fintype (· ∈ I)) _
-        (fun i ↦ gammaMeasure (α i.1) 1) := by
+        (fun i ↦ gammaMeasure (α i.val) 1) := by
       suffices ∀ (f₁ f₂ : Fintype I),
-          @Measure.pi I (fun _ ↦ ℝ) f₁ _ (fun i ↦ gammaMeasure (α i.1) 1) =
-            @Measure.pi I (fun _ ↦ ℝ) f₂ _ (fun i ↦ gammaMeasure (α i.1) 1) from this _ _
+          @Measure.pi I (fun _ ↦ ℝ) f₁ _ (fun i ↦ gammaMeasure (α i.val) 1) =
+            @Measure.pi I (fun _ ↦ ℝ) f₂ _ (fun i ↦ gammaMeasure (α i.val) 1) from this _ _
       intro f₁ f₂; cases Subsingleton.elim f₁ f₂; rfl
     have hIc_eq : μIc = @Measure.pi {j : ι // j ∉ I} (fun _ ↦ ℝ)
-        (Subtype.fintype (fun x ↦ ¬ x ∈ I)) _ (fun j ↦ gammaMeasure (α j.1) 1) := by
+        (Subtype.fintype (fun x ↦ ¬ x ∈ I)) _ (fun j ↦ gammaMeasure (α j.val) 1) := by
       suffices ∀ (f₁ f₂ : Fintype {j : ι // j ∉ I}),
-          @Measure.pi {j : ι // j ∉ I} (fun _ ↦ ℝ) f₁ _ (fun j ↦ gammaMeasure (α j.1) 1) =
-            @Measure.pi {j : ι // j ∉ I} (fun _ ↦ ℝ) f₂ _ (fun j ↦ gammaMeasure (α j.1) 1) from
+          @Measure.pi {j : ι // j ∉ I} (fun _ ↦ ℝ) f₁ _ (fun j ↦ gammaMeasure (α j.val) 1) =
+            @Measure.pi {j : ι // j ∉ I} (fun _ ↦ ℝ) f₂ _ (fun j ↦ gammaMeasure (α j.val) 1) from
         this _ _
       intro f₁ f₂; cases Subsingleton.elim f₁ f₂; rfl
     rw [hI_eq, hIc_eq]
     exact hmp
   have hfacI : μI.map (fun g ↦ (dirichletNormalize g, ∑ i : I, g i)) =
-      (dirichletMeasure fun i : I ↦ α i.1).prod (gammaMeasure (∑ i ∈ I, α i) 1) := by
+      (dirichletMeasure fun i : I ↦ α i.val).prod (gammaMeasure (∑ i ∈ I, α i) 1) := by
     rw [← hαI_sum]
     exact map_dirichletNormalize_sum_pi_gammaMeasure hαI one_pos
   have hsumIc : μIc.map (fun g ↦ ∑ j : {j : ι // j ∉ I}, g j) =
@@ -153,31 +153,32 @@ public theorem map_restrict_dirichletMeasure_factorization {α : ι → ℝ} (h�
     have hindep : iIndepFun (fun (j : {j : ι // j ∉ I}) (g : {j : ι // j ∉ I} → ℝ) ↦ g j) μIc :=
       iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id
     have hlaw : ∀ j : {j : ι // j ∉ I},
-        HasLaw (fun g : {j : ι // j ∉ I} → ℝ ↦ g j) (gammaMeasure (α j.1) 1) μIc :=
-      fun j ↦ (measurePreserving_eval (fun k : {j : ι // j ∉ I} ↦ gammaMeasure (α k.1) 1) j).hasLaw
+        HasLaw (fun g : {j : ι // j ∉ I} → ℝ ↦ g j) (gammaMeasure (α j.val) 1) μIc :=
+      fun j ↦ (measurePreserving_eval
+        (fun k : {j : ι // j ∉ I} ↦ gammaMeasure (α k.val) 1) j).hasLaw
     rw [← hαIc_sum]
     exact (hindep.hasLaw_sum_gammaMeasure one_pos Finset.univ_nonempty
       (fun j _ ↦ hαIc j) (fun j _ ↦ hlaw j)).map_eq
   have h_ae : ∀ᵐ p ∂(μI.prod μIc),
-      (fun d : EuclideanSpace ℝ ι ↦ fun i : I ↦ d i.1) (dirichletNormalize (e.symm p)) =
+      (fun d : EuclideanSpace ℝ ι ↦ fun i : I ↦ d i.val) (dirichletNormalize (e.symm p)) =
         (fun z : (EuclideanSpace ℝ I × ℝ) × ℝ ↦
           fun i : I ↦ (z.1.2 / (z.1.2 + z.2)) * z.1.1 i)
           ((dirichletNormalize p.1, ∑ i : I, p.1 i), ∑ j : {j : ι // j ∉ I}, p.2 j) := by
     have hpos1 : ∀ᵐ p ∂(μI.prod μIc), 0 < ∑ i : I, p.1 i :=
       (Measure.quasiMeasurePreserving_fst (ν := μIc)).ae
-        (ae_pos_sum_pi_gammaMeasure (fun i : I ↦ α i.1) (fun _ ↦ 1))
+        (ae_pos_sum_pi_gammaMeasure (fun i : I ↦ α i.val) (fun _ ↦ 1))
     filter_upwards [hpos1] with p hS1
     ext i
-    change dirichletNormalize (e.symm p) i.1 =
+    change dirichletNormalize (e.symm p) i.val =
       (∑ k : I, p.1 k) / ((∑ k : I, p.1 k) + ∑ j : {j : ι // j ∉ I}, p.2 j) *
         dirichletNormalize p.1 i
     rw [dirichletNormalize_apply, dirichletNormalize_apply]
-    have he_in : ∀ k : I, e.symm p k.1 = p.1 k := fun k ↦ by
-      change (Equiv.piEquivPiSubtypeProd (· ∈ I) (fun _ : ι ↦ ℝ)).symm p k.1 = p.1 k
-      rw [Equiv.piEquivPiSubtypeProd_symm_apply, dite_eq_left k.2]
-    have he_out : ∀ j : {j : ι // j ∉ I}, e.symm p j.1 = p.2 j := fun j ↦ by
-      change (Equiv.piEquivPiSubtypeProd (· ∈ I) (fun _ : ι ↦ ℝ)).symm p j.1 = p.2 j
-      rw [Equiv.piEquivPiSubtypeProd_symm_apply, dite_eq_right j.2]
+    have he_in : ∀ k : I, e.symm p k.val = p.1 k := fun k ↦ by
+      change (Equiv.piEquivPiSubtypeProd (· ∈ I) (fun _ : ι ↦ ℝ)).symm p k.val = p.1 k
+      rw [Equiv.piEquivPiSubtypeProd_symm_apply, dite_eq_left k.property]
+    have he_out : ∀ j : {j : ι // j ∉ I}, e.symm p j.val = p.2 j := fun j ↦ by
+      change (Equiv.piEquivPiSubtypeProd (· ∈ I) (fun _ : ι ↦ ℝ)).symm p j.val = p.2 j
+      rw [Equiv.piEquivPiSubtypeProd_symm_apply, dite_eq_right j.property]
     have hsum_eq : ∑ k : ι, e.symm p k = (∑ k : I, p.1 k) + ∑ j : {j : ι // j ∉ I}, p.2 j := by
       rw [← Finset.sum_add_sum_compl I (fun k ↦ e.symm p k)]
       congr 1
@@ -192,23 +193,23 @@ public theorem map_restrict_dirichletMeasure_factorization {α : ι → ℝ} (h�
     Measure.map_map (by fun_prop) e.symm.measurable]
   calc
     (μI.prod μIc).map
-        (((fun d : EuclideanSpace ℝ ι ↦ fun i : I ↦ d i.1) ∘ dirichletNormalize) ∘ e.symm)
+        (((fun d : EuclideanSpace ℝ ι ↦ fun i : I ↦ d i.val) ∘ dirichletNormalize) ∘ e.symm)
         = (μI.prod μIc).map
             ((fun z : (EuclideanSpace ℝ I × ℝ) × ℝ ↦
                 fun i : I ↦ (z.1.2 / (z.1.2 + z.2)) * z.1.1 i) ∘
               Prod.map (fun g ↦ (dirichletNormalize g, ∑ i : I, g i))
                 (fun g ↦ ∑ j : {j : ι // j ∉ I}, g j)) := Measure.map_congr h_ae
-    _ = (((dirichletMeasure fun i : I ↦ α i.1).prod (gammaMeasure (∑ i ∈ I, α i) 1)).prod
+    _ = (((dirichletMeasure fun i : I ↦ α i.val).prod (gammaMeasure (∑ i ∈ I, α i) 1)).prod
           (gammaMeasure (∑ i ∈ Iᶜ, α i) 1)).map
             (fun z ↦ fun i : I ↦ (z.1.2 / (z.1.2 + z.2)) * z.1.1 i) := by
           rw [← Measure.map_map (by fun_prop) (by fun_prop),
             ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), hfacI, hsumIc]
-    _ = (((dirichletMeasure fun i : I ↦ α i.1).prod (gammaMeasure (∑ i ∈ I, α i) 1)).prod
+    _ = (((dirichletMeasure fun i : I ↦ α i.val).prod (gammaMeasure (∑ i ∈ I, α i) 1)).prod
           (gammaMeasure (∑ i ∈ Iᶜ, α i) 1)).map
             ((fun p : ℝ × EuclideanSpace ℝ I ↦ fun i : I ↦ p.1 * p.2 i) ∘
               (fun z : (EuclideanSpace ℝ I × ℝ) × ℝ ↦ (z.1.2 / (z.1.2 + z.2), z.1.1))) := rfl
     _ = ((betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)).prod
-          (dirichletMeasure fun i : I ↦ α i.1)).map (fun p (i : I) ↦ p.1 * p.2 i) := by
+          (dirichletMeasure fun i : I ↦ α i.val)).map (fun p (i : I) ↦ p.1 * p.2 i) := by
           rw [← Measure.map_map (by fun_prop) (by fun_prop),
             map_prod_prod_gammaMeasure_div_add_left _ hsumI_pos hsumIc_pos]
 
@@ -263,33 +264,33 @@ vector to a proper nonempty index subset `I` yields a generalized symmetrized Di
 with shape `α|_I` and radial law `√B`, where `B ~ Beta(∑_{i ∈ I} α_i, ∑_{i ∉ I} α_i)`. -/
 public theorem map_restrict_symmDirichletMeasure {α : ι → ℝ} (hα : ∀ i, 0 < α i)
     {I : Finset ι} (hI : I.Nonempty) (hIc : Iᶜ.Nonempty) :
-    (symmDirichletMeasure α).map (fun u (i : I) ↦ u i.1) =
-      genSymmDirichletMeasure (fun i : I ↦ α i.1)
+    (symmDirichletMeasure α).map (fun u (i : I) ↦ u i.val) =
+      genSymmDirichletMeasure (fun i : I ↦ α i.val)
         ((betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)).map Real.sqrt) := by
   have _ : Nonempty ι := ⟨hI.choose⟩
   have _ : Nonempty I := hI.to_subtype
-  have hαI : ∀ i : I, 0 < α i.1 := fun i ↦ hα i.1
+  have hαI : ∀ i : I, 0 < α i.val := fun i ↦ hα i.val
   have hsumI_pos : 0 < ∑ i ∈ I, α i := Finset.sum_pos (fun i _ ↦ hα i) hI
   have hsumIc_pos : 0 < ∑ i ∈ Iᶜ, α i := Finset.sum_pos (fun i _ ↦ hα i) hIc
   have _ : IsProbabilityMeasure (dirichletMeasure α) := isProbabilityMeasure_dirichletMeasure hα
-  have _ : IsProbabilityMeasure (dirichletMeasure fun i : I ↦ α i.1) :=
+  have _ : IsProbabilityMeasure (dirichletMeasure fun i : I ↦ α i.val) :=
     isProbabilityMeasure_dirichletMeasure hαI
   have : IsProbabilityMeasure (betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)) :=
     isProbabilityMeasureBeta hsumI_pos hsumIc_pos
-  have hrad_proj : (Measure.pi fun _ : ι ↦ rademacherMeasure).map (fun s (i : I) ↦ s i.1) =
+  have hrad_proj : (Measure.pi fun _ : ι ↦ rademacherMeasure).map (fun s (i : I) ↦ s i.val) =
       Measure.pi fun _ : I ↦ rademacherMeasure :=
     (TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι ↦ rademacherMeasure)
       (Function.Embedding.subtype (· ∈ I))).map_eq
   set μS : Measure (I → ℝ) := Measure.pi fun _ : I ↦ rademacherMeasure
   set μB : Measure ℝ := betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)
-  set μD : Measure (EuclideanSpace ℝ I) := dirichletMeasure fun i : I ↦ α i.1
-  have hstep1 : (symmDirichletMeasure α).map (fun u (i : I) ↦ u i.1) =
+  set μD : Measure (EuclideanSpace ℝ I) := dirichletMeasure fun i : I ↦ α i.val
+  have hstep1 : (symmDirichletMeasure α).map (fun u (i : I) ↦ u i.val) =
       (μS.prod (μB.prod μD)).map
         (fun p (i : I) ↦ p.1 i * Real.sqrt (p.2.1 * p.2.2 i)) := by
     rw [symmDirichletMeasure_def, Measure.map_map (by fun_prop) (by fun_prop)]
     change ((Measure.pi fun _ : ι ↦ rademacherMeasure).prod (dirichletMeasure α)).map
         ((fun p : (I → ℝ) × (I → ℝ) ↦ fun i : I ↦ p.1 i * Real.sqrt (p.2 i)) ∘
-          Prod.map (fun s (i : I) ↦ s i.1) (fun d (i : I) ↦ d i.1)) = _
+          Prod.map (fun s (i : I) ↦ s i.val) (fun d (i : I) ↦ d i.val)) = _
     rw [← Measure.map_map (by fun_prop) (by fun_prop),
       ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), hrad_proj,
       map_restrict_dirichletMeasure_factorization hα hI hIc]
@@ -335,17 +336,17 @@ Dirichlet vector `X ~ GSD(α, μR)` to a proper nonempty subset `I` gives
 `GSD(α|_I, subvectorRadialMeasure (∑_{i ∈ I} α_i) (∑_{i ∉ I} α_i) μR)`. -/
 public theorem map_restrict_genSymmDirichletMeasure {α : ι → ℝ} (hα : ∀ i, 0 < α i)
     (μR : Measure ℝ) {I : Finset ι} (hI : I.Nonempty) (hIc : Iᶜ.Nonempty) :
-    (genSymmDirichletMeasure α μR).map (fun x (i : I) ↦ x i.1) =
-      genSymmDirichletMeasure (fun i : I ↦ α i.1)
+    (genSymmDirichletMeasure α μR).map (fun x (i : I) ↦ x i.val) =
+      genSymmDirichletMeasure (fun i : I ↦ α i.val)
         (subvectorRadialMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i) μR) := by
   have _ : Nonempty ι := ⟨hI.choose⟩
   have _ : Nonempty I := hI.to_subtype
-  have hαI : ∀ i : I, 0 < α i.1 := fun i ↦ hα i.1
+  have hαI : ∀ i : I, 0 < α i.val := fun i ↦ hα i.val
   have hsumI_pos : 0 < ∑ i ∈ I, α i := Finset.sum_pos (fun i _ ↦ hα i) hI
   have hsumIc_pos : 0 < ∑ i ∈ Iᶜ, α i := Finset.sum_pos (fun i _ ↦ hα i) hIc
   have _ : IsProbabilityMeasure (symmDirichletMeasure α) :=
     isProbabilityMeasure_symmDirichletMeasure hα
-  have _ : IsProbabilityMeasure (symmDirichletMeasure fun i : I ↦ α i.1) :=
+  have _ : IsProbabilityMeasure (symmDirichletMeasure fun i : I ↦ α i.val) :=
     isProbabilityMeasure_symmDirichletMeasure hαI
   have : IsProbabilityMeasure (betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)) :=
     isProbabilityMeasureBeta hsumI_pos hsumIc_pos
@@ -353,10 +354,10 @@ public theorem map_restrict_genSymmDirichletMeasure {α : ι → ℝ} (hα : ∀
     ⟨by rw [Measure.map_apply Real.continuous_sqrt.measurable MeasurableSet.univ,
       preimage_univ, measure_univ]⟩
   set μB : Measure ℝ := betaMeasure (∑ i ∈ I, α i) (∑ i ∈ Iᶜ, α i)
-  set μU : Measure (I → ℝ) := symmDirichletMeasure fun i : I ↦ α i.1
-  have h1 : μR.prod (genSymmDirichletMeasure (fun i : I ↦ α i.1) (μB.map Real.sqrt)) =
+  set μU : Measure (I → ℝ) := symmDirichletMeasure fun i : I ↦ α i.val
+  have h1 : μR.prod (genSymmDirichletMeasure (fun i : I ↦ α i.val) (μB.map Real.sqrt)) =
       (μR.prod (μB.prod μU)).map (Prod.map id fun q ↦ Real.sqrt q.1 • q.2) := by
-    have hinner : genSymmDirichletMeasure (fun i : I ↦ α i.1) (μB.map Real.sqrt) =
+    have hinner : genSymmDirichletMeasure (fun i : I ↦ α i.val) (μB.map Real.sqrt) =
         (μB.prod μU).map fun q ↦ Real.sqrt q.1 • q.2 := by
       rw [genSymmDirichletMeasure_def]
       have hprod : (μB.map Real.sqrt).prod μU = (μB.prod μU).map (Prod.map Real.sqrt id) := by
@@ -371,7 +372,7 @@ public theorem map_restrict_genSymmDirichletMeasure {α : ι → ℝ} (hα : ∀
       Measure.map_id]
   rw [genSymmDirichletMeasure_def, Measure.map_map (by fun_prop) (by fun_prop)]
   change (μR.prod (symmDirichletMeasure α)).map
-      ((fun p : ℝ × (I → ℝ) ↦ p.1 • p.2) ∘ Prod.map id (fun u (i : I) ↦ u i.1)) = _
+      ((fun p : ℝ × (I → ℝ) ↦ p.1 • p.2) ∘ Prod.map id (fun u (i : I) ↦ u i.val)) = _
   rw [← Measure.map_map (by fun_prop) (by fun_prop),
     ← Measure.map_prod_map _ _ measurable_id (by fun_prop), Measure.map_id,
     map_restrict_symmDirichletMeasure hα hI hIc, h1, Measure.map_map (by fun_prop) (by fun_prop)]
@@ -695,18 +696,18 @@ of `X ~ GSD(α, μR)`. -/
   let αbar := ∑ i, α i
   let αIbar := ∑ i ∈ I, α i
   let q := x ⬝ᵥ ((Aᵀ * A)⁻¹ *ᵥ x)
-  (Real.Gamma αbar / ((∏ i : I, Real.Gamma (α i.1)) * Real.Gamma (αbar - αIbar) *
+  (Real.Gamma αbar / ((∏ i : I, Real.Gamma (α i.val)) * Real.Gamma (αbar - αIbar) *
       Real.sqrt (Aᵀ * A).det)) *
-    (∏ i : I, |((Aᵀ)⁻¹ *ᵥ x) i| ^ (2 * α i.1 - 1)) *
+    (∏ i : I, |((Aᵀ)⁻¹ *ᵥ x) i| ^ (2 * α i.val - 1)) *
     ∫ r in Ioi (Real.sqrt q), (r ^ 2 - q) ^ (αbar - αIbar - 1) * r ^ (-2 * (αbar - 1)) ∂μR
 
 /-- Unfolding identity for `subvectorLinearPDFReal`. -/
 public theorem subvectorLinearPDFReal_def (α : ι → ℝ) (I : Finset ι) (μR : Measure ℝ)
     (A : Matrix I I ℝ) (x : I → ℝ) :
     subvectorLinearPDFReal α I μR A x =
-      (Real.Gamma (∑ i, α i) / ((∏ i : I, Real.Gamma (α i.1)) *
+      (Real.Gamma (∑ i, α i) / ((∏ i : I, Real.Gamma (α i.val)) *
         Real.Gamma ((∑ i, α i) - ∑ i ∈ I, α i) * Real.sqrt (Aᵀ * A).det)) *
-        (∏ i : I, |((Aᵀ)⁻¹ *ᵥ x) i| ^ (2 * α i.1 - 1)) *
+        (∏ i : I, |((Aᵀ)⁻¹ *ᵥ x) i| ^ (2 * α i.val - 1)) *
         ∫ r in Ioi (Real.sqrt (x ⬝ᵥ ((Aᵀ * A)⁻¹ *ᵥ x))),
           (r ^ 2 - x ⬝ᵥ ((Aᵀ * A)⁻¹ *ᵥ x)) ^ ((∑ i, α i) - (∑ i ∈ I, α i) - 1) *
             r ^ (-2 * ((∑ i, α i) - 1)) ∂μR :=
@@ -720,14 +721,14 @@ public theorem map_mulVec_transpose_subvector_eq_withDensity {α : ι → ℝ} (
     (μR : Measure ℝ) [IsProbabilityMeasure μR] (hR : ∀ᵐ r ∂μR, 0 < r)
     {I : Finset ι} (hI : I.Nonempty) (hIc : Iᶜ.Nonempty)
     {A : Matrix I I ℝ} (hA : IsUnit A.det) :
-    ((genSymmDirichletMeasure α μR).map (fun x (i : I) ↦ x i.1)).map (fun y ↦ Aᵀ *ᵥ y) =
+    ((genSymmDirichletMeasure α μR).map (fun x (i : I) ↦ x i.val)).map (fun y ↦ Aᵀ *ᵥ y) =
       volume.withDensity fun x ↦ ENNReal.ofReal (subvectorLinearPDFReal α I μR A x) := by
   have _ : Nonempty I := hI.to_subtype
-  set αI : I → ℝ := fun i ↦ α i.1
+  set αI : I → ℝ := fun i ↦ α i.val
   set αbar : ℝ := ∑ i, α i
   set αIbar : ℝ := ∑ i ∈ I, α i
   set αIcbar : ℝ := ∑ i ∈ Iᶜ, α i
-  have hαI : ∀ i : I, 0 < αI i := fun i ↦ hα i.1
+  have hαI : ∀ i : I, 0 < αI i := fun i ↦ hα i.val
   have hαI_sum : ∑ i : I, αI i = αIbar := Finset.sum_coe_sort I α
   have hsum_split : αIbar + αIcbar = αbar := Finset.sum_add_sum_compl I α
   have hdiff : αbar - αIbar = αIcbar := by linarith
@@ -828,13 +829,13 @@ public theorem map_mulVec_transpose_castSucc_genSymmDirichletMeasure_one {k : �
   let e : Fin k ≃ I :=
     { toFun := fun i ↦ ⟨i.castSucc, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
       invFun := fun j ↦
-        (Finset.mem_image.mp j.2).choose
+        (Finset.mem_image.mp j.property).choose
       left_inv := fun i ↦ by
         have h := (Finset.mem_image.mp (Finset.mem_image_of_mem Fin.castSucc
           (Finset.mem_univ i))).choose_spec.2
         exact Fin.castSucc_injective k h
-      right_inv := fun j ↦ Subtype.ext (Finset.mem_image.mp j.2).choose_spec.2 }
-  have he_val : ∀ i : Fin k, (e i).1 = i.castSucc := fun _ ↦ rfl
+      right_inv := fun j ↦ Subtype.ext (Finset.mem_image.mp j.property).choose_spec.2 }
+  have he_val : ∀ i : Fin k, (e i).val = i.castSucc := fun _ ↦ rfl
   have hreindex_inv : ∀ (M : Matrix (Fin k) (Fin k) ℝ), IsUnit M.det →
       (M.reindex e e)⁻¹ = M⁻¹.reindex e e := fun M hM ↦ by
     refine Matrix.inv_eq_right_inv ?_
@@ -864,7 +865,7 @@ public theorem map_mulVec_transpose_castSucc_genSymmDirichletMeasure_one {k : �
   have hreidx_symm : ∀ x : Fin k → ℝ, ∀ j : I, reidx.symm x j = x (e.symm j) := fun x j ↦ by
     simp [reidx, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft]
   have hcomm : (fun x : Fin (k + 1) → ℝ ↦ Aᵀ *ᵥ (fun i : Fin k ↦ x i.castSucc)) =
-      reidx ∘ (fun y : I → ℝ ↦ AIᵀ *ᵥ y) ∘ (fun x (j : I) ↦ x j.1) := by
+      reidx ∘ (fun y : I → ℝ ↦ AIᵀ *ᵥ y) ∘ (fun x (j : I) ↦ x j.val) := by
     funext x; ext i
     simp only [Function.comp_def, hreidx_apply, Matrix.mulVec, dotProduct, hAI_trans,
       Matrix.reindex_apply, Matrix.submatrix_apply]
@@ -887,7 +888,7 @@ public theorem map_mulVec_transpose_castSucc_genSymmDirichletMeasure_one {k : �
     rw [Finset.sum_image (fun a _ b _ hab ↦ Fin.castSucc_injective k hab)]
     simp
   have hprod_I :
-      ∏ j : I, Real.Gamma (Fin.snoc (α := fun _ ↦ ℝ) α (1 : ℝ) j.1) =
+      ∏ j : I, Real.Gamma (Fin.snoc (α := fun _ ↦ ℝ) α (1 : ℝ) j.val) =
         ∏ i : Fin k, Real.Gamma (α i) := by
     rw [← Equiv.prod_comp e]
     simp [he_val]
@@ -899,7 +900,7 @@ public theorem map_mulVec_transpose_castSucc_genSymmDirichletMeasure_one {k : �
     simp
   have hprod_abs :
       ∏ j : I, |((AIᵀ)⁻¹ *ᵥ y) j| ^
-          (2 * Fin.snoc (α := fun _ ↦ ℝ) α (1 : ℝ) j.1 - 1) =
+          (2 * Fin.snoc (α := fun _ ↦ ℝ) α (1 : ℝ) j.val - 1) =
         ∏ i : Fin k, |((Aᵀ)⁻¹ *ᵥ x) i| ^ (2 * α i - 1) := by
     rw [← Equiv.prod_comp e]
     simp [hmulVec_inv, he_val]

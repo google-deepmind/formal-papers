@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.PDF
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.FirstKind
@@ -29,6 +29,12 @@ $$Q_1(a, b) = \int_b^\infty x \exp\!\left(-\frac{x^2 + a^2}{2}\right) I_0(ax)\,d
   $\frac{\partial}{\partial b} Q_1(a, b) = -b \exp(-(a^2 + b^2)/2) I_0(ab)$.
 * `Real.regularizedHGFun_zero_one_re_eq_besselI`: connection between the regularized confluent
   hypergeometric function ${}_0\tilde{F}_1(; 1; z)$ and $I_0(2\sqrt{z})$ for $z \ge 0$.
+
+## References
+
+* Hussein A. Ammar, Raviraj Adve, Shahram Shahbazpanahi, Gary Boudreau, *Optimizing RRH
+  Placement Under a Noise-Limited Point-to-Point Wireless Backhaul*, arXiv:2102.02970 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -352,7 +352,7 @@ theorem QuadraticMap.exists_ne_zero_eq_zero_fin_five {Fq K : Type*} [Field Fq] [
     have hi : ψ (y₁ - y₂) i = 0 := by rw [hsub]; rfl
     simp only [ψ, LinearMap.coe_mk, AddHom.coe_mk, Pi.sub_apply] at hi
     have hcoord := congr_arg (fun z : K ↦ b.repr z k) hi
-    rw [b.repr_sum_self, map_zero, Finsupp.zero_apply] at hcoord
+    rw [b.repr_sum_self, map_zero, zero_apply] at hcoord
     exact sub_eq_zero.mp hcoord
   let q : Fin d → QuadraticForm (RatFunc Fq) (Fin (5 * d) → RatFunc Fq) :=
     fun l ↦ ((b.coord l).compQuadraticMap' Q).comp ψ
@@ -586,18 +586,18 @@ private lemma zmod3_sq_add_sq_natDegree {a b : (ZMod 3)[X]} (hab : a ≠ 0 ∨ b
 /-- Weight vector $(1, 1, X, X)$ defining a four-dimensional diagonal quadratic form over
 $(\mathbb{Z}/3\mathbb{Z})(X)$. -/
 noncomputable def RatFunc.zmod3FourQuadWeights : Fin 4 → RatFunc (ZMod 3) :=
-  fun i ↦ if i.1 < 2 then 1 else RatFunc.X
+  fun i ↦ if i.val < 2 then 1 else RatFunc.X
 
 /-- Definitional unfolding of the four-dimensional weight vector
 `RatFunc.zmod3FourQuadWeights`. -/
 theorem RatFunc.zmod3FourQuadWeights_def :
-    RatFunc.zmod3FourQuadWeights = fun i : Fin 4 ↦ if i.1 < 2 then 1 else RatFunc.X :=
+    RatFunc.zmod3FourQuadWeights = fun i : Fin 4 ↦ if i.val < 2 then 1 else RatFunc.X :=
   rfl
 
 /-- Entrywise evaluation of `RatFunc.zmod3FourQuadWeights` at index $i \in \mathrm{Fin}\,4$. -/
 @[simp, grind =]
 theorem RatFunc.zmod3FourQuadWeights_apply (i : Fin 4) :
-    RatFunc.zmod3FourQuadWeights i = if i.1 < 2 then 1 else RatFunc.X :=
+    RatFunc.zmod3FourQuadWeights i = if i.val < 2 then 1 else RatFunc.X :=
   rfl
 
 /-- The $0$-th weight of `RatFunc.zmod3FourQuadWeights` is $1$. -/

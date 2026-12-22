@@ -51,6 +51,11 @@ translation equivariance, explicit circular filament solutions, and sharpness co
   `VortexFilament.not_isPeriodicBinormalSolution_reflection_circularEvolution`,
   `VortexFilament.not_isArclengthPeriodicCurve_two_smul_circularProfile`,
   `VortexFilament.not_isPeriodicBinormalSolution_two_smul_circularEvolution`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Stability of the Shape for Circular Vortex Filaments under
+  Non-Symmetric Perturbations*, arXiv:2602.18155 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,15 +181,16 @@ theorem l2Inner_eq_intervalIntegral (L : ℝ) [hL : Fact (0 < L)] {s : ℝ} (hs 
     let gᵢ : C(AddCircle L, ℂ) := ⟨fun θ ↦ pᵢ (G θ), pᵢ.continuous.comp G.continuous⟩
     let Fᵢ := ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ fᵢ
     let Gᵢ := ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ gᵢ
-    have hparseval := lp.hasSum_inner (𝕜 := ℂ) (fourierBasis.repr Fᵢ) (fourierBasis.repr Gᵢ)
+    have hparseval := lp.hasSum_inner (𝕜 := ℂ)
+      (AddCircle.fourierBasis.repr Fᵢ) (AddCircle.fourierBasis.repr Gᵢ)
     rw [LinearIsometryEquiv.inner_map_map] at hparseval
-    have hreprF (n : ℤ) : fourierBasis.repr Fᵢ n = u.coeff n i := by
-      rw [fourierBasis_repr, fourierCoeff_toLp]
+    have hreprF (n : ℤ) : AddCircle.fourierBasis.repr Fᵢ n = u.coeff n i := by
+      rw [AddCircle.fourierBasis_repr, AddCircle.fourierCoeff_toLp]
       exact (pᵢ.fourierCoeff_comp (F.continuous.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)) n).trans
         (congrArg (fun z : E₃ ↦ z i) (fourierCoeff_toContinuousMap L hs u n))
-    have hreprG (n : ℤ) : fourierBasis.repr Gᵢ n = v.coeff n i := by
-      rw [fourierBasis_repr, fourierCoeff_toLp]
+    have hreprG (n : ℤ) : AddCircle.fourierBasis.repr Gᵢ n = v.coeff n i := by
+      rw [AddCircle.fourierBasis_repr, AddCircle.fourierCoeff_toLp]
       exact (pᵢ.fourierCoeff_comp (G.continuous.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)) n).trans
         (congrArg (fun z : E₃ ↦ z i) (fourierCoeff_toContinuousMap L hs v n))
@@ -487,7 +493,7 @@ theorem IsPeriodicBinormalSolution.fluidImpulse_eq (L : ℝ) [hL : Fact (0 < L)]
         rw [crossR3_crossR3_self U V, hUnorm, one_pow, one_smul, hUV_orth, zero_smul, sub_zero]
       rw [hint_eq]
       have hf0 := fourierCoeff_toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 2) v 0
-      rw [fourierCoeff_eq_intervalIntegral _ 0 0, zero_add] at hf0
+      rw [AddCircle.fourierCoeff_eq_intervalIntegral _ 0 0, zero_add] at hf0
       have hv0 : v.coeff 0 = 0 := by simp [v]
       rw [hv0] at hf0
       simp at hf0

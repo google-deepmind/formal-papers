@@ -6,6 +6,8 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
+import Mathlib.Data.Fintype.CardEmbedding
+
 /-!
 # Determinantal Correlation Identities and Affine Rescaling
 
@@ -374,7 +376,7 @@ private lemma exists_perm_comp_castLE {N r : ℕ} (hr : r ≤ N) (ι : Fin r ↪
     exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.isLt, fun hx ↦ ⟨⟨x.val, hx⟩, Fin.ext rfl⟩⟩
   let toFun : Fin N → Fin N := fun x ↦
     if hx : x.val < r then ι ⟨x.val, hx⟩
-    else (eCompl ⟨x, by rw [Finset.mem_compl, hS_iff]; exact hx⟩).1
+    else (eCompl ⟨x, by rw [Finset.mem_compl, hS_iff]; exact hx⟩).val
   have hinj : Function.Injective toFun := by
     intro x y hxy
     dsimp only [toFun] at hxy
@@ -383,13 +385,13 @@ private lemma exists_perm_comp_castLE {N r : ℕ} (hr : r ≤ N) (ι : Fin r ↪
       exact Fin.ext (congrArg (Fin.val : Fin r → ℕ) h)
     · exfalso
       have hmem : ι ⟨x.val, hx⟩ ∈ T := Finset.mem_map.mpr ⟨⟨x.val, hx⟩, Finset.mem_univ _, rfl⟩
-      have hnot : (eCompl ⟨y, by rw [Finset.mem_compl, hS_iff]; exact hy⟩).1 ∈ Tᶜ :=
-        (eCompl ⟨y, by rw [Finset.mem_compl, hS_iff]; exact hy⟩).2
+      have hnot : (eCompl ⟨y, by rw [Finset.mem_compl, hS_iff]; exact hy⟩).val ∈ Tᶜ :=
+        (eCompl ⟨y, by rw [Finset.mem_compl, hS_iff]; exact hy⟩).property
       exact (Finset.mem_compl.mp hnot) (hxy ▸ hmem)
     · exfalso
       have hmem : ι ⟨y.val, hy⟩ ∈ T := Finset.mem_map.mpr ⟨⟨y.val, hy⟩, Finset.mem_univ _, rfl⟩
-      have hnot : (eCompl ⟨x, by rw [Finset.mem_compl, hS_iff]; exact hx⟩).1 ∈ Tᶜ :=
-        (eCompl ⟨x, by rw [Finset.mem_compl, hS_iff]; exact hx⟩).2
+      have hnot : (eCompl ⟨x, by rw [Finset.mem_compl, hS_iff]; exact hx⟩).val ∈ Tᶜ :=
+        (eCompl ⟨x, by rw [Finset.mem_compl, hS_iff]; exact hx⟩).property
       exact (Finset.mem_compl.mp hnot) (hxy.symm ▸ hmem)
     · exact congrArg Subtype.val (eCompl.injective (Subtype.ext hxy))
   refine ⟨Equiv.ofBijective toFun (Finite.injective_iff_bijective.mp hinj), fun a ↦ ?_⟩
@@ -413,27 +415,27 @@ private lemma card_perm_restrict_eq {N r : ℕ} (hr : r ≤ N) (j : Fin r ↪ Fi
   have hF_eq : F.card = Fintype.card (Equiv.Perm {i : Fin N // i ∈ S}) := by
     refine Finset.card_bij
       (fun σ hσ ↦ {
-        toFun := fun x ↦ ⟨(σ₀.symm * σ) x.1, by
+        toFun := fun x ↦ ⟨(σ₀.symm * σ) x.val, by
           simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
           by_contra hlt; push Not at hlt
           have hmem : ∀ a : Fin r, σ (Fin.castLE hr a) = j a := (Finset.mem_filter.mp hσ).2
-          set y : Fin N := (σ₀.symm * σ) x.1
-          have hy : σ₀ y = σ x.1 := by simp [y]
+          set y : Fin N := (σ₀.symm * σ) x.val
+          have hy : σ₀ y = σ x.val := by simp [y]
           have hy' : σ₀ (Fin.castLE hr ⟨y.val, hlt⟩) = σ (Fin.castLE hr ⟨y.val, hlt⟩) := by
             rw [hσ₀, hmem]
-          have hx_eq : x.1 = Fin.castLE hr ⟨y.val, hlt⟩ := σ.injective (hy.symm.trans hy')
-          have hxS : r ≤ x.1.val := (Finset.mem_filter.mp x.2).2
+          have hx_eq : x.val = Fin.castLE hr ⟨y.val, hlt⟩ := σ.injective (hy.symm.trans hy')
+          have hxS : r ≤ x.val.val := (Finset.mem_filter.mp x.property).2
           rw [hx_eq] at hxS; exact not_le_of_gt hlt hxS⟩
-        invFun := fun x ↦ ⟨(σ.symm * σ₀) x.1, by
+        invFun := fun x ↦ ⟨(σ.symm * σ₀) x.val, by
           simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
           by_contra hlt; push Not at hlt
           have hmem : ∀ a : Fin r, σ (Fin.castLE hr a) = j a := (Finset.mem_filter.mp hσ).2
-          set y : Fin N := (σ.symm * σ₀) x.1
-          have hy : σ y = σ₀ x.1 := by simp [y]
+          set y : Fin N := (σ.symm * σ₀) x.val
+          have hy : σ y = σ₀ x.val := by simp [y]
           have hy' : σ (Fin.castLE hr ⟨y.val, hlt⟩) = σ₀ (Fin.castLE hr ⟨y.val, hlt⟩) := by
             rw [hmem, hσ₀]
-          have hx_eq : x.1 = Fin.castLE hr ⟨y.val, hlt⟩ := σ₀.injective (hy.symm.trans hy')
-          have hxS : r ≤ x.1.val := (Finset.mem_filter.mp x.2).2
+          have hx_eq : x.val = Fin.castLE hr ⟨y.val, hlt⟩ := σ₀.injective (hy.symm.trans hy')
+          have hxS : r ≤ x.val.val := (Finset.mem_filter.mp x.property).2
           rw [hx_eq] at hxS; exact not_le_of_gt hlt hxS⟩
         left_inv := fun x ↦ Subtype.ext (by simp)
         right_inv := fun x ↦ Subtype.ext (by simp) })
@@ -448,18 +450,18 @@ private lemma card_perm_restrict_eq {N r : ℕ} (hr : r ≤ N) (j : Fin r ↪ Fi
           rw [hcast] at h1 h2; exact h1.trans h2.symm
         · have hiS : i ∈ S := by simp [S, not_lt.mp hi]
           exact σ₀.symm.injective
-            (congrArg (fun e : Equiv.Perm {i : Fin N // i ∈ S} ↦ (e ⟨i, hiS⟩).1) hEq))
+            (congrArg (fun e : Equiv.Perm {i : Fin N // i ∈ S} ↦ (e ⟨i, hiS⟩).val) hEq))
       (fun τ _ ↦ by
         let μ : Equiv.Perm (Fin N) :=
-          { toFun := fun i ↦ if hi : i ∈ S then (τ ⟨i, hi⟩).1 else i
-            invFun := fun i ↦ if hi : i ∈ S then (τ.symm ⟨i, hi⟩).1 else i
+          { toFun := fun i ↦ if hi : i ∈ S then (τ ⟨i, hi⟩).val else i
+            invFun := fun i ↦ if hi : i ∈ S then (τ.symm ⟨i, hi⟩).val else i
             left_inv := fun i ↦ by
               by_cases hi : i ∈ S
-              · simp [hi, (τ ⟨i, hi⟩).2]
+              · simp [hi, (τ ⟨i, hi⟩).property]
               · simp [hi]
             right_inv := fun i ↦ by
               by_cases hi : i ∈ S
-              · simp [hi, (τ.symm ⟨i, hi⟩).2]
+              · simp [hi, (τ.symm ⟨i, hi⟩).property]
               · simp [hi] }
         refine ⟨σ₀ * μ, ?_, ?_⟩
         · simp only [F, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -478,12 +480,12 @@ private lemma extend_perm_castLE {N r : ℕ} (hr : r ≤ N) (π : Equiv.Perm (Fi
   let S : Set (Fin N) := {i | i.val < r}
   let e : Fin r ≃ {i : Fin N // i ∈ S} :=
     { toFun := fun a ↦ ⟨Fin.castLE hr a, a.isLt⟩
-      invFun := fun x ↦ ⟨x.1.val, x.2⟩
+      invFun := fun x ↦ ⟨x.val.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let πN : Equiv.Perm (Fin N) := Equiv.Perm.ofSubtype (e.permCongr π)
   refine ⟨πN, fun a ↦ ?_, fun i hi ↦ ?_, ?_⟩
-  · change Equiv.Perm.ofSubtype (e.permCongr π) (e a).1 = (e (π a)).1
+  · change Equiv.Perm.ofSubtype (e.permCongr π) (e a).val = (e (π a)).val
     rw [Equiv.Perm.ofSubtype_apply_coe]; simp [e]
   · exact Equiv.Perm.ofSubtype_apply_of_not_mem _ (not_lt.mpr hi)
   · rw [Equiv.Perm.sign_ofSubtype, Equiv.Perm.sign_permCongr]
@@ -811,7 +813,7 @@ theorem memLp_rescaleOrtho {N : ℕ} {φ : Fin N → ℝ → ℝ} (hL2 : ∀ j, 
   have hmap : Measure.map (fun u : ℝ ↦ α⁻¹ * u) volume = ENNReal.ofReal α • volume := by
     simpa [inv_inv, abs_of_pos hα] using Real.map_volume_mul_left hne
   have hcomp : MemLp (fun u : ℝ ↦ φ j (β + α⁻¹ * u)) 2 volume := by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
     have haesm : AEStronglyMeasurable (fun t : ℝ ↦ φ j (β + t))
         (Measure.map (fun u : ℝ ↦ α⁻¹ * u) volume) := by
       rw [hmap]

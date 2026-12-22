@@ -53,6 +53,12 @@ Einstein, and gradient $m$-quasi-Einstein solitons on smooth pseudo-Riemannian m
   `TauCeti.Manifold.hessian_minkowskiMetric4_timeSq_e0`,
   `TauCeti.Manifold.not_isGradientEinsteinSoliton_minkowskiMetric4_timeSq`: four-dimensional
   Minkowski spacetime witnesses.
+
+## References
+
+* Krishnendu De, Young Jin Suh, Uday Chand De, *Characterizations of Perfect fluid spacetimes
+  obeying $f(\mathcal{R})$-gravity equipped with different gradient solitons*, arXiv:2202.03254
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -534,7 +540,7 @@ theorem hom_eq_of_rankOne_add_smul {Q : Π x : M, TangentSpace I x →L[ℝ] Tan
   have hρd : MDiffAt (T% ρ) x := (hρ x).mdifferentiableAt (by simp)
   have hα₁d : MDiffAt α₁ x := (hα₁ x).mdifferentiableAt (by simp)
   have hα₂d : MDiffAt α₂ x := (hα₂ x).mdifferentiableAt (by simp)
-  have hpair : MDiffAt (fun y ↦ g y (V y) (ρ y)) x := g.mdifferentiableAt_apply hV hρd
+  have hpair : MDiffAt (fun y ↦ g y (V y) (ρ y)) x := g.mdifferentiableAt_apply (by simp) hV hρd
   have hcoeff : MDiffAt (fun y ↦ α₁ y * g y (V y) (ρ y)) x := hα₁d.mul hpair
   have hQV : (fun y ↦ Q y (V y)) = (fun y ↦ α₁ y * g y (V y) (ρ y)) • ρ + α₂ • V :=
     funext fun y ↦ hQ y (V y)

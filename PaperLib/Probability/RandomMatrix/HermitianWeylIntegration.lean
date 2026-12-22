@@ -12,9 +12,13 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # Hermitian Weyl Integration Formula on Frobenius Matrix Coordinates
@@ -36,11 +40,9 @@ low-dimensional witnesses at `N = 1` and `N = 2`.
   `ProbabilityTheory.hermitianMatrixLinearEquiv_inner`: the `ℝ`-linear equivalence
   `(Fin N × Fin N → ℝ) ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℂ)` mapping
   `g ↦ gueMat g` and preserving the real Frobenius inner product.
-* `ProbabilityTheory.sum_sq_eigenvalues₀_eq_frobSq`,
-  `ProbabilityTheory.sum_sq_eigenvalues₀_eq_trace_re`: Parseval/trace-squared identity relating
-  the squared eigenvalues of a Hermitian matrix to `beyFrobSq H` and `(H * H).trace.re`.
-* `ProbabilityTheory.unitaryInvariant_eq_of_diagReal`,
-  `ProbabilityTheory.perm_invariant_diagReal_of_unitaryInvariant`: reduction of unitary-invariant
+* `ProbabilityTheory.permMatrix_mul_diagonal_mul_conjTranspose`,
+  `ProbabilityTheory.unitaryInvariant_eq_of_diagonal`,
+  `ProbabilityTheory.perm_invariant_diagonal_of_unitaryInvariant`: reduction of unitary-invariant
   Hermitian matrix observables to permutation-invariant functions on diagonal spectra.
 * `ProbabilityTheory.hermitianWeylConst`, `ProbabilityTheory.hermitianWeylConst_def`,
   `ProbabilityTheory.hermitianWeylConst_pos`,
@@ -57,6 +59,11 @@ low-dimensional witnesses at `N = 1` and `N = 2`.
   `ProbabilityTheory.integral_gueMat_gaussian_fin_two`,
   `ProbabilityTheory.integral_vandermonde_gaussian_fin_two`: exact `N = 1` reduction and `N = 2`
   Gaussian trace verification.
+
+## References
+
+* Masoud Khalkhali, Nathan Pagliaroli, Luuk S. Verhoeven, *Large N limit of fuzzy geometries
+  coupled to fermions*, arXiv:2405.05056 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +113,7 @@ private lemma mem_selfAdjoint_isHermitian {N : ℕ}
     (A : selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℂ)) :
     (A : Matrix (Fin N) (Fin N) ℂ).IsHermitian := by
   have h : star (A : Matrix (Fin N) (Fin N) ℂ) = (A : Matrix (Fin N) (Fin N) ℂ) :=
-    selfAdjoint.mem_iff.mp A.2
+    selfAdjoint.mem_iff.mp A.property
   rw [Matrix.star_eq_conjTranspose] at h
   exact h
 
@@ -204,119 +211,57 @@ theorem hermitianMatrixLinearEquiv_inner (N : ℕ) (g h : Fin N × Fin N → ℝ
   rw [coe_hermitianMatrixLinearEquiv_apply, coe_hermitianMatrixLinearEquiv_apply]
   exact frobenius_inner_gueMat N g h
 
-/-- The sum of squared eigenvalues of any Hermitian matrix equals its squared Frobenius norm
-`beyFrobSq H`. -/
-theorem sum_sq_eigenvalues₀_eq_frobSq {N : ℕ} {H : Matrix (Fin N) (Fin N) ℂ}
-    (hH : H.IsHermitian) :
-    ∑ i : Fin (Fintype.card (Fin N)), hH.eigenvalues₀ i ^ 2 = beyFrobSq H := by
-  obtain ⟨U, hU⟩ := exists_unitary_eq_conj_diagReal_eigAsc hH
-  have hfrob : beyFrobSq H = beyFrobSq (diagReal (eigAsc H hH)) := by
-    conv_lhs => rw [hU]
-    exact frobNormSq_conj_unitary U (diagReal (eigAsc H hH))
-  have hdiag : beyFrobSq (diagReal (eigAsc H hH)) = ∑ k : Fin N, eigAsc H hH k ^ 2 := by
-    rw [frobNormSq_def]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_eq_single i]
-    · simp [diagReal_apply]
-    · intro j _ hji
-      simp [diagReal_apply, hji.symm]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  let e : Fin N ≃ Fin (Fintype.card (Fin N)) :=
-    Fin.revPerm.trans (finCongr (Fintype.card_fin N).symm)
-  have he : ∀ k : Fin N, eigAsc H hH k = hH.eigenvalues₀ (e k) := fun k ↦ by
-    simp [eigAsc_def, e]
-  rw [hfrob, hdiag]
-  simp_rw [he]
-  exact (Fintype.sum_equiv e _ (fun i ↦ hH.eigenvalues₀ i ^ 2) (fun _ ↦ rfl)).symm
-
-/-- The sum of squared eigenvalues of any Hermitian matrix `H` equals `(H * H).trace.re`. -/
-theorem sum_sq_eigenvalues₀_eq_trace_re {N : ℕ} {H : Matrix (Fin N) (Fin N) ℂ}
-    (hH : H.IsHermitian) :
-    ∑ i : Fin (Fintype.card (Fin N)), hH.eigenvalues₀ i ^ 2 = (H * H).trace.re := by
-  rw [sum_sq_eigenvalues₀_eq_frobSq hH, frobNormSq_eq_trace_re, hH.eq]
-
 end FrobeniusEquivalence
 
 /-! ### Section 2: Unitary-invariant matrix observables -/
 
 section UnitaryInvariance
 
-/-- Conjugating `diagReal lam` by a permutation matrix permutes the diagonal entries by `σ`. -/
-theorem permMatrix_mul_diagReal_mul_conjTranspose {N : ℕ} (σ : Equiv.Perm (Fin N))
+/-- Conjugating a real diagonal matrix by a permutation matrix permutes the diagonal entries by
+`σ`. -/
+theorem permMatrix_mul_diagonal_mul_conjTranspose {N : ℕ} (σ : Equiv.Perm (Fin N))
     (lam : Fin N → ℝ) :
-    Equiv.Perm.permMatrix ℂ σ * diagReal lam * (Equiv.Perm.permMatrix ℂ σ)ᴴ =
-      diagReal (lam ∘ σ) := by
-  ext i j
-  rw [Matrix.mul_assoc, Matrix.mul_apply, diagReal_apply]
-  have hrow : ∀ k : Fin N,
-      (diagReal lam * (Equiv.Perm.permMatrix ℂ σ)ᴴ) k j =
-        if k = σ j then (lam k : ℂ) else 0 := fun k ↦ by
-    rw [Matrix.mul_apply, Matrix.conjTranspose_permMatrix, Finset.sum_eq_single k]
-    · simp only [diagReal_apply, ↓reduceIte, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
-        Option.mem_def, Option.some.injEq, Equiv.Perm.inv_def, Equiv.symm_apply_eq]
-      split_ifs <;> simp
-    · intro l _ hlk
-      simp [diagReal_apply, hlk.symm]
-    · intro hk
-      exact absurd (Finset.mem_univ k) hk
-  simp_rw [hrow]
-  rw [Finset.sum_eq_single (σ i)]
-  · simp only [PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, ↓reduceIte, one_mul]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · have hne : σ i ≠ σ j := fun h ↦ hij (σ.injective h)
-      simp [hij, hne]
-  · intro k _ hki
-    simp [PEquiv.toMatrix_apply, hki.symm]
-  · intro hi
-    exact absurd (Finset.mem_univ (σ i)) hi
+    Equiv.Perm.permMatrix ℂ σ * Matrix.diagonal (fun i ↦ (lam i : ℂ)) *
+        (Equiv.Perm.permMatrix ℂ σ)ᴴ =
+      Matrix.diagonal (fun i ↦ ((lam ∘ σ) i : ℂ)) := by
+  rw [Matrix.conjTranspose_permMatrix, Matrix.mul_assoc,
+    Matrix.diagonal_mul_permMatrix (R := ℂ) σ⁻¹ (fun i ↦ (lam i : ℂ)),
+    ← Matrix.mul_assoc, ← Matrix.permMatrix_mul, inv_mul_cancel, Matrix.permMatrix_one,
+    Matrix.one_mul]
+  rfl
 
 /-- Any unitary-invariant observable on `N × N` Hermitian matrices depends only on the diagonal
 matrix of eigenvalues in descending order `hH.eigenvalues₀`. -/
-theorem unitaryInvariant_eq_of_diagReal {N : ℕ} {α : Type*}
+theorem unitaryInvariant_eq_of_diagonal {N : ℕ} {α : Type*}
     (Φ : Matrix (Fin N) (Fin N) ℂ → α)
     (hinv : ∀ (U : Matrix.unitaryGroup (Fin N) ℂ) (H : Matrix (Fin N) (Fin N) ℂ),
       H.IsHermitian →
       Φ ((U : Matrix (Fin N) (Fin N) ℂ) * H * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ) = Φ H)
     {H : Matrix (Fin N) (Fin N) ℂ} (hH : H.IsHermitian) :
     Φ H =
-      Φ (diagReal (fun i ↦ hH.eigenvalues₀ (finCongr (Fintype.card_fin N).symm i))) := by
-  obtain ⟨U, hU⟩ := exists_unitary_eq_conj_diagReal_eigAsc hH
-  have h1 : Φ H = Φ (diagReal (eigAsc H hH)) := by
-    conv_lhs => rw [hU]
-    exact hinv U (diagReal (eigAsc H hH)) (isHermitian_diagReal _)
-  let P : Matrix.unitaryGroup (Fin N) ℂ :=
-    ⟨Equiv.Perm.permMatrix ℂ (Fin.revPerm (n := N)),
-      Matrix.permMatrix_mem_unitary (R := ℂ) (Fin.revPerm (n := N))⟩
-  have hconj :
-      (P : Matrix (Fin N) (Fin N) ℂ) *
-          diagReal (fun i ↦ hH.eigenvalues₀ (finCongr (Fintype.card_fin N).symm i)) *
-          (P : Matrix (Fin N) (Fin N) ℂ)ᴴ =
-        diagReal (eigAsc H hH) := by
-    rw [show (P : Matrix (Fin N) (Fin N) ℂ) = Equiv.Perm.permMatrix ℂ (Fin.revPerm (n := N))
-      from rfl, permMatrix_mul_diagReal_mul_conjTranspose]
-    congr 1
-  have h2 : Φ (diagReal (eigAsc H hH)) =
-      Φ (diagReal (fun i ↦ hH.eigenvalues₀ (finCongr (Fintype.card_fin N).symm i))) := by
-    rw [← hconj]
-    exact hinv P _ (isHermitian_diagReal _)
-  exact h1.trans h2
+      Φ (Matrix.diagonal
+        (fun i ↦ (hH.eigenvalues₀ (finCongr (Fintype.card_fin N).symm i) : ℂ))) := by
+  obtain ⟨U, hUmem, hU⟩ := hH.exists_unitary_conj_diagonal_eigenvalues₀
+  let U' : Matrix.unitaryGroup (Fin N) ℂ := ⟨U, hUmem⟩
+  conv_lhs => rw [hU]
+  exact hinv U'
+    (Matrix.diagonal (fun i ↦ (hH.eigenvalues₀ (finCongr (Fintype.card_fin N).symm i) : ℂ)))
+    (Matrix.isHermitian_diagonal_ofReal _)
 
-/-- Any unitary-invariant observable on Hermitian matrices restricts via `diagReal` to a
+/-- Any unitary-invariant observable on Hermitian matrices restricts via `Matrix.diagonal` to a
 permutation-invariant function on `Fin N → ℝ`. -/
-theorem perm_invariant_diagReal_of_unitaryInvariant {N : ℕ} {α : Type*}
+theorem perm_invariant_diagonal_of_unitaryInvariant {N : ℕ} {α : Type*}
     (Φ : Matrix (Fin N) (Fin N) ℂ → α)
     (hinv : ∀ (U : Matrix.unitaryGroup (Fin N) ℂ) (H : Matrix (Fin N) (Fin N) ℂ),
       H.IsHermitian →
       Φ ((U : Matrix (Fin N) (Fin N) ℂ) * H * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ) = Φ H)
     (σ : Equiv.Perm (Fin N)) (lam : Fin N → ℝ) :
-    Φ (diagReal (lam ∘ σ)) = Φ (diagReal lam) := by
+    Φ (Matrix.diagonal (fun i ↦ ((lam ∘ σ) i : ℂ))) =
+      Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ))) := by
   let P : Matrix.unitaryGroup (Fin N) ℂ :=
     ⟨Equiv.Perm.permMatrix ℂ σ, Matrix.permMatrix_mem_unitary (R := ℂ) σ⟩
-  rw [← permMatrix_mul_diagReal_mul_conjTranspose σ lam]
-  exact hinv P (diagReal lam) (isHermitian_diagReal lam)
+  rw [← permMatrix_mul_diagonal_mul_conjTranspose σ lam]
+  exact hinv P (Matrix.diagonal (fun i ↦ (lam i : ℂ))) (Matrix.isHermitian_diagonal_ofReal lam)
 
 end UnitaryInvariance
 
@@ -328,21 +273,21 @@ section WeylIntegration
 `(N! · ∏_{j < N} j!)⁻¹ · (2π)^{N(N - 1)/2}` appearing in the Hermitian Weyl integration formula
 on `Fin N × Fin N → ℝ`. -/
 def hermitianWeylConst (N : ℕ) : ℝ :=
-  ((N.factorial : ℝ) * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ * (2 * Real.pi) ^ (N * (N - 1) / 2)
+  ((N.factorial : ℝ) * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ * (2 * Real.pi) ^ (N * (N - 1) / 2)
 
 /-- Definitional expansion of `hermitianWeylConst`. -/
 theorem hermitianWeylConst_def (N : ℕ) :
     hermitianWeylConst N =
-      ((N.factorial : ℝ) * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+      ((N.factorial : ℝ) * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
         (2 * Real.pi) ^ (N * (N - 1) / 2) := by
   rfl
 
 /-- `hermitianWeylConst N` is strictly positive for all `N`. -/
 theorem hermitianWeylConst_pos (N : ℕ) : 0 < hermitianWeylConst N := by
   rw [hermitianWeylConst_def]
-  have hfac : 0 < (N.factorial : ℝ) * ∏ j : Fin N, (j.1.factorial : ℝ) :=
+  have hfac : 0 < (N.factorial : ℝ) * ∏ j : Fin N, (j.val.factorial : ℝ) :=
     mul_pos (Nat.cast_pos.mpr (Nat.factorial_pos N))
-      (Finset.prod_pos fun j _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos j.1))
+      (Finset.prod_pos fun j _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos j.val))
   exact mul_pos (inv_pos.mpr hfac) (pow_pos (by positivity) _)
 
 private lemma continuous_gueMat (N : ℕ) : Continuous (gueMat (N := N)) := by
@@ -350,9 +295,10 @@ private lemma continuous_gueMat (N : ℕ) : Continuous (gueMat (N := N)) := by
   simp_rw [gueMat_apply]
   split_ifs <;> fun_prop
 
-private lemma continuous_diagReal (N : ℕ) : Continuous (diagReal (N := N)) := by
+private lemma continuous_diagonal_ofReal (N : ℕ) :
+    Continuous (fun lam : Fin N → ℝ ↦ Matrix.diagonal (fun i ↦ (lam i : ℂ))) := by
   refine continuous_matrix fun i j ↦ ?_
-  simp_rw [diagReal_apply]
+  simp_rw [Matrix.diagonal_apply]
   split_ifs <;> fun_prop
 
 private lemma measurable_gueMat_eigenvalues₀ (N : ℕ) :
@@ -391,6 +337,7 @@ private lemma pow_two_add_mul_pred (N : ℕ) (hN : 1 ≤ N) :
     simp only [Nat.succ_sub_one]
     ring
 
+open scoped Matrix.Norms.Frobenius in
 private lemma prod_gaussianPDF_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) :
     (∏ p : Fin N × Fin N, gaussianPDF 0 1 (g p)) =
       ENNReal.ofReal ((Real.sqrt (2 * Real.pi))⁻¹ ^ (N ^ 2) *
@@ -403,7 +350,9 @@ private lemma prod_gaussianPDF_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) :
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_prod]
   conv_lhs => rw [Fintype.card_fin, ← sq]
   rw [← Real.exp_sum, ← Finset.sum_div, Finset.sum_neg_distrib,
-    ← frobNormSq_gueMat, ← sum_sq_eigenvalues₀_eq_frobSq (isHermitian_gueMat g)]
+    ← frobenius_norm_sq_gueMat, ← Matrix.re_trace_conjTranspose_mul_self,
+    (isHermitian_gueMat g).eq, ← sq,
+    ← (isHermitian_gueMat g).sum_eigenvalues₀_pow_eq_re_trace_pow 2]
   congr 4
   symm
   exact Fintype.sum_equiv (finCongr (Fintype.card_fin N).symm) _
@@ -501,7 +450,8 @@ theorem lintegral_gueMat_eigenvalues₀_eq_vandermonde (N : ℕ) (hN : 1 ≤ N)
         rw [eigenvalues₀_gaussianEnsemble_two_eq_mul_gueMat hN g i, ← mul_assoc,
           mul_inv_cancel₀ hs2_ne, one_mul]
       simp_rw [harg_i]
-    rw [hG_res, gaussianMatrixMeasure_def, pi_gaussianReal_eq_withDensity]
+    rw [hG_res, gaussianMatrixMeasure_def,
+      pi_gaussianReal_eq_withDensity_prod_gaussianPDF (fun _ ↦ one_ne_zero)]
     have hdens_meas : Measurable (fun g : Fin N × Fin N → ℝ ↦
         ∏ p : Fin N × Fin N, gaussianPDF 0 1 (g p)) :=
       Finset.measurable_prod _ fun p _ ↦
@@ -573,33 +523,33 @@ theorem lintegral_gueMat_eigenvalues₀_eq_vandermonde (N : ℕ) (hN : 1 ≤ N)
     have h2piN_ne : (Real.sqrt (2 * Real.pi)) ^ N ≠ 0 := pow_ne_zero N h2pi_ne
     have hreal_eq :
         ((N.factorial : ℝ)⁻¹ * (Real.sqrt 2) ^ N *
-            (((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+            (((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
               Real.exp (-(∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2) * vdm (T x))) *
           ((Real.sqrt (2 * Real.pi)) ^ (N ^ 2) *
             Real.exp ((∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2)) =
           (Real.sqrt 2) ^ N * (hermitianWeylConst N * vdm (T x)) := by
       rw [hpow_split, hermitianWeylConst_def]
       calc ((N.factorial : ℝ)⁻¹ * (Real.sqrt 2) ^ N *
-              (((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+              (((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
                 Real.exp (-(∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2) * vdm (T x))) *
             ((Real.sqrt (2 * Real.pi)) ^ N * (2 * Real.pi) ^ (N * (N - 1) / 2) *
               Real.exp ((∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2))
           = (Real.sqrt 2) ^ N *
-              ((((N.factorial : ℝ) * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+              ((((N.factorial : ℝ) * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
                 (2 * Real.pi) ^ (N * (N - 1) / 2)) * vdm (T x)) *
               (((Real.sqrt (2 * Real.pi)) ^ N)⁻¹ * (Real.sqrt (2 * Real.pi)) ^ N) *
               (Real.exp (-(∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2) *
                 Real.exp ((∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2)) := by
             rw [mul_inv, mul_inv]; ring
         _ = (Real.sqrt 2) ^ N *
-              ((((N.factorial : ℝ) * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+              ((((N.factorial : ℝ) * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
                 (2 * Real.pi) ^ (N * (N - 1) / 2)) * vdm (T x)) * 1 * 1 := by
             rw [inv_mul_cancel₀ h2piN_ne, hexp_cancel]
         _ = (Real.sqrt 2) ^ N *
-              (((N.factorial : ℝ) * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+              (((N.factorial : ℝ) * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
                 (2 * Real.pi) ^ (N * (N - 1) / 2) * vdm (T x)) := by ring
     change ENNReal.ofReal (((N.factorial : ℝ)⁻¹ * (Real.sqrt 2) ^ N *
-        (((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+        (((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
           Real.exp (-(∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2) * vdm (T x))) *
         ((Real.sqrt (2 * Real.pi)) ^ (N ^ 2) *
           Real.exp ((∑ i : Fin N, (Real.sqrt 2 * x i) ^ 2) / 2))) * F (T x) = _
@@ -799,14 +749,14 @@ private lemma unitaryInvariant_gueMat_eq {N : ℕ} {α : Type*}
       Φ ((U : Matrix (Fin N) (Fin N) ℂ) * H * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ) = Φ H) :
     (fun g : Fin N × Fin N → ℝ ↦ Φ (gueMat g)) =
       fun g : Fin N × Fin N → ℝ ↦
-        Φ (diagReal (fun i ↦
-          (isHermitian_gueMat g).eigenvalues₀ (finCongr (Fintype.card_fin N).symm i))) :=
-  funext fun g ↦ unitaryInvariant_eq_of_diagReal Φ hinv (isHermitian_gueMat g)
+        Φ (Matrix.diagonal (fun i ↦
+          ((isHermitian_gueMat g).eigenvalues₀ (finCongr (Fintype.card_fin N).symm i) : ℂ))) :=
+  funext fun g ↦ unitaryInvariant_eq_of_diagonal Φ hinv (isHermitian_gueMat g)
 
 /-- **Unitary-invariant Hermitian Weyl integration formula** (`ℝ≥0∞`-valued): for `1 ≤ N` and any
 measurable unitary-invariant `Φ : Matrix (Fin N) (Fin N) ℂ → ℝ≥0∞`, `∫⁻ g, Φ (gueMat g) ∂volume`
 equals `ENNReal.ofReal (hermitianWeylConst N) *`
-`∫⁻ lam, ENNReal.ofReal (∏_{i < j} (lam i - lam j)^2) * Φ (diagReal lam) ∂volume`. -/
+`∫⁻ lam, ENNReal.ofReal (∏_{i < j} (lam i - lam j)^2) * Φ (Matrix.diagonal (↑lam)) ∂volume`. -/
 theorem lintegral_gueMat_unitaryInvariant_eq_vandermonde (N : ℕ) (hN : 1 ≤ N)
     {Φ : Matrix (Fin N) (Fin N) ℂ → ℝ≥0∞} (hΦ_meas : Measurable Φ)
     (hinv : ∀ (U : Matrix.unitaryGroup (Fin N) ℂ) (H : Matrix (Fin N) (Fin N) ℂ),
@@ -816,11 +766,12 @@ theorem lintegral_gueMat_unitaryInvariant_eq_vandermonde (N : ℕ) (hN : 1 ≤ N
       ENNReal.ofReal (hermitianWeylConst N) *
         ∫⁻ lam : Fin N → ℝ,
           ENNReal.ofReal (∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 < p.2),
-            (lam p.1 - lam p.2) ^ 2) * Φ (diagReal lam) ∂volume := by
+            (lam p.1 - lam p.2) ^ 2) *
+            Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ))) ∂volume := by
   rw [unitaryInvariant_gueMat_eq Φ hinv]
   exact lintegral_gueMat_eigenvalues₀_eq_vandermonde N hN
-    (hΦ_meas.comp (continuous_diagReal N).measurable)
-    (perm_invariant_diagReal_of_unitaryInvariant Φ hinv)
+    (hΦ_meas.comp (continuous_diagonal_ofReal N).measurable)
+    (perm_invariant_diagonal_of_unitaryInvariant Φ hinv)
 
 /-- **Integrability equivalence for unitary-invariant observables** under the Hermitian Weyl
 formula. -/
@@ -832,17 +783,19 @@ theorem integrable_gueMat_unitaryInvariant_iff (N : ℕ) (hN : 1 ≤ N)
     Integrable (fun g : Fin N × Fin N → ℝ ↦ Φ (gueMat g)) volume ↔
       Integrable (fun lam : Fin N → ℝ ↦
         (∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 < p.2),
-          (lam p.1 - lam p.2) ^ 2) * Φ (diagReal lam)) volume := by
+          (lam p.1 - lam p.2) ^ 2) * Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ)))) volume := by
   rw [unitaryInvariant_gueMat_eq Φ hinv]
   exact integrable_gueMat_eigenvalues₀_iff N hN
-    (hΦ_meas.comp (continuous_diagReal N).measurable)
-    (perm_invariant_diagReal_of_unitaryInvariant Φ hinv)
+    (hΦ_meas.comp (continuous_diagonal_ofReal N).measurable)
+    (perm_invariant_diagonal_of_unitaryInvariant Φ hinv)
 
 /-- **Unitary-invariant Hermitian Weyl integration formula** (`ℝ`-valued Bochner integral): for
 `1 ≤ N` and any measurable unitary-invariant `Φ : Matrix (Fin N) (Fin N) ℂ → ℝ` with integrable
-Vandermonde spectral density `lam ↦ (∏_{i < j} (lam i - lam j)^2) * Φ (diagReal lam)`,
+Vandermonde spectral density
+`lam ↦ (∏_{i < j} (lam i - lam j)^2) * Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ)))`,
 `∫ g, Φ (gueMat g) ∂volume` equals
-`hermitianWeylConst N * ∫ lam, (∏_{i < j} (lam i - lam j)^2) * Φ (diagReal lam) ∂volume`. -/
+`hermitianWeylConst N *`
+`∫ lam, (∏_{i < j} (lam i - lam j)^2) * Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ))) ∂volume`. -/
 theorem integral_gueMat_unitaryInvariant_eq_vandermonde (N : ℕ) (hN : 1 ≤ N)
     {Φ : Matrix (Fin N) (Fin N) ℂ → ℝ} (hΦ_meas : Measurable Φ)
     (hinv : ∀ (U : Matrix.unitaryGroup (Fin N) ℂ) (H : Matrix (Fin N) (Fin N) ℂ),
@@ -850,16 +803,17 @@ theorem integral_gueMat_unitaryInvariant_eq_vandermonde (N : ℕ) (hN : 1 ≤ N)
       Φ ((U : Matrix (Fin N) (Fin N) ℂ) * H * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ) = Φ H)
     (hΦ_int : Integrable (fun lam : Fin N → ℝ ↦
       (∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 < p.2),
-        (lam p.1 - lam p.2) ^ 2) * Φ (diagReal lam)) volume) :
+        (lam p.1 - lam p.2) ^ 2) * Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ)))) volume) :
     ∫ g : Fin N × Fin N → ℝ, Φ (gueMat g) ∂volume =
       hermitianWeylConst N *
         ∫ lam : Fin N → ℝ,
           (∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 < p.2),
-            (lam p.1 - lam p.2) ^ 2) * Φ (diagReal lam) ∂volume := by
+            (lam p.1 - lam p.2) ^ 2) *
+            Φ (Matrix.diagonal (fun i ↦ (lam i : ℂ))) ∂volume := by
   rw [unitaryInvariant_gueMat_eq Φ hinv]
   exact integral_gueMat_eigenvalues₀_eq_vandermonde N hN
-    (hΦ_meas.comp (continuous_diagReal N).measurable)
-    (perm_invariant_diagReal_of_unitaryInvariant Φ hinv) hΦ_int
+    (hΦ_meas.comp (continuous_diagonal_ofReal N).measurable)
+    (perm_invariant_diagonal_of_unitaryInvariant Φ hinv) hΦ_int
 
 end WeylIntegration
 
@@ -1035,15 +989,16 @@ private lemma integral_sq_mul_exp_neg_sq_div_two :
     TauCeti.Probability.integral_sq_gaussianReal 0 1]
   simp
 
+open scoped Matrix.Norms.Frobenius in
 /-- **`N = 2` matrix Gaussian trace witness**:
-`∫ g : Fin 2 × Fin 2 → ℝ, exp(-beyFrobSq (gueMat g) / 2) ∂volume = (2π)²`. -/
+`∫ g : Fin 2 × Fin 2 → ℝ, exp(-‖gueMat g‖ ^ 2 / 2) ∂volume = (2π)²`. -/
 theorem integral_gueMat_gaussian_fin_two :
-    ∫ g : Fin 2 × Fin 2 → ℝ, Real.exp (-(beyFrobSq (gueMat g)) / 2) ∂volume =
+    ∫ g : Fin 2 × Fin 2 → ℝ, Real.exp (-(‖gueMat g‖ ^ 2) / 2) ∂volume =
       (2 * Real.pi) ^ 2 := by
-  have heq : (fun g : Fin 2 × Fin 2 → ℝ ↦ Real.exp (-(beyFrobSq (gueMat g)) / 2)) =
+  have heq : (fun g : Fin 2 × Fin 2 → ℝ ↦ Real.exp (-(‖gueMat g‖ ^ 2) / 2)) =
       fun g : Fin 2 × Fin 2 → ℝ ↦ ∏ p : Fin 2 × Fin 2, Real.exp (-(g p ^ 2) / 2) := by
     funext g
-    rw [frobNormSq_gueMat, ← Finset.sum_neg_distrib, Finset.sum_div, Real.exp_sum]
+    rw [frobenius_norm_sq_gueMat, ← Finset.sum_neg_distrib, Finset.sum_div, Real.exp_sum]
   rw [heq, integral_fintype_prod_volume_eq_prod (E := fun _ : Fin 2 × Fin 2 ↦ ℝ)
     (fun _ x ↦ Real.exp (-(x ^ 2) / 2))]
   simp_rw [integral_exp_neg_sq_div_two, Finset.prod_const, Finset.card_univ, Fintype.card_prod,

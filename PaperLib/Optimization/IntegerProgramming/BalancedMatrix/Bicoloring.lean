@@ -19,6 +19,11 @@ integer matrices.
   dichromatic.
 - `Matrix.IsBalanced.exists_goodColoring`: for every `k > 0`, every balanced integer matrix admits
   a `Fin k`-coloring assigning `min k (weight i)` distinct colors to row `i`.
+
+## References
+
+* G. Ravindra, Sanghita Ghosh, Abraham V. M, *Odd sun-free Triangulated Graphs are $S$-perfect*,
+  arXiv:2305.03540 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,48 +103,48 @@ private lemma weightTwoGraph_exists_bicoloring {m n : Type*} {A : Matrix m n ℤ
     obtain ⟨v, x, hadj, q, hodd', hk3, hnd⟩ :=
       exists_odd_closed_walk_nodup_tail w.length w rfl hodd
     let k := q.length + 1
-    let g : Fin k → n := fun t ↦ q.getVert t.1
+    let g : Fin k → n := fun t ↦ q.getVert t.val
     have hq_path : q.IsPath := SimpleGraph.Walk.IsPath.mk' hnd
     have hg_inj : Function.Injective g := fun t₁ t₂ heq ↦ Fin.ext <|
-      hq_path.getVert_injOn (by change t₁.1 ≤ q.length; omega)
-        (by change t₂.1 ≤ q.length; omega) heq
+      hq_path.getVert_injOn (by change t₁.val ≤ q.length; omega)
+        (by change t₂.val ≤ q.length; omega) heq
     have hadj_step : ∀ t : Fin k,
-        (weightTwoGraph A).Adj (g t) (g ⟨(t.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) := by
+        (weightTwoGraph A).Adj (g t) (g ⟨(t.val + 1) % k, Nat.mod_lt _ (by omega)⟩) := by
       intro t
-      by_cases hlast : t.1 + 1 = k
-      · have hk1 : t.1 = q.length := by omega
-        have hmod : (t.1 + 1) % k = 0 := by rw [hlast, Nat.mod_self]
-        change (weightTwoGraph A).Adj (q.getVert t.1) (q.getVert ((t.1 + 1) % k))
+      by_cases hlast : t.val + 1 = k
+      · have hk1 : t.val = q.length := by omega
+        have hmod : (t.val + 1) % k = 0 := by rw [hlast, Nat.mod_self]
+        change (weightTwoGraph A).Adj (q.getVert t.val) (q.getVert ((t.val + 1) % k))
         rw [hmod, hk1, SimpleGraph.Walk.getVert_length, SimpleGraph.Walk.getVert_zero]
         exact hadj
-      · have hlt : t.1 + 1 < k := by omega
-        have hlt_q : t.1 < q.length := by omega
-        change (weightTwoGraph A).Adj (q.getVert t.1) (q.getVert ((t.1 + 1) % k))
+      · have hlt : t.val + 1 < k := by omega
+        have hlt_q : t.val < q.length := by omega
+        change (weightTwoGraph A).Adj (q.getVert t.val) (q.getVert ((t.val + 1) % k))
         rw [Nat.mod_eq_of_lt hlt]
         exact q.adj_getVert_succ hlt_q
     choose _ hf_row using fun t : Fin k ↦ hadj_step t
     let f : Fin k → m := fun t ↦ (hf_row t).choose
     have hf_spec (t : Fin k) (j : n) :
-        A (f t) j = 1 ↔ j = g t ∨ j = g ⟨(t.1 + 1) % k, Nat.mod_lt _ (by omega)⟩ :=
+        A (f t) j = 1 ↔ j = g t ∨ j = g ⟨(t.val + 1) % k, Nat.mod_lt _ (by omega)⟩ :=
       (hf_row t).choose_spec j
     have hf_inj : Function.Injective f := by
       intro t₁ t₂ heq
       have h1 : A (f t₂) (g t₁) = 1 := heq ▸ (hf_spec t₁ (g t₁)).mpr (Or.inl rfl)
-      have h2 : A (f t₂) (g ⟨(t₁.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) = 1 :=
+      have h2 : A (f t₂) (g ⟨(t₁.val + 1) % k, Nat.mod_lt _ (by omega)⟩) = 1 :=
         heq ▸ (hf_spec t₁ _).mpr (Or.inr rfl)
       rw [hf_spec] at h1 h2
       rcases h1 with h1a | h1b <;> rcases h2 with h2a | h2b
       · exact hg_inj h1a
       · exact Fin.ext (Fin.val_eq_of_eq (hg_inj h1a))
-      · have ha : t₁.1 = (t₂.1 + 1) % k := Fin.val_eq_of_eq (hg_inj h1b)
-        have hb : (t₁.1 + 1) % k = t₂.1 := Fin.val_eq_of_eq (hg_inj h2a)
-        by_cases ht1 : t₁.1 + 1 = k <;> by_cases ht2 : t₂.1 + 1 = k
+      · have ha : t₁.val = (t₂.val + 1) % k := Fin.val_eq_of_eq (hg_inj h1b)
+        have hb : (t₁.val + 1) % k = t₂.val := Fin.val_eq_of_eq (hg_inj h2a)
+        by_cases ht1 : t₁.val + 1 = k <;> by_cases ht2 : t₂.val + 1 = k
         · omega
         · rw [ht1, Nat.mod_self] at hb; rw [Nat.mod_eq_of_lt (by omega)] at ha; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at hb; rw [ht2, Nat.mod_self] at ha; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at ha hb; omega
-      · have hb : (t₁.1 + 1) % k = (t₂.1 + 1) % k := Fin.val_eq_of_eq (hg_inj h2b)
-        by_cases ht1 : t₁.1 + 1 = k <;> by_cases ht2 : t₂.1 + 1 = k
+      · have hb : (t₁.val + 1) % k = (t₂.val + 1) % k := Fin.val_eq_of_eq (hg_inj h2b)
+        by_cases ht1 : t₁.val + 1 = k <;> by_cases ht2 : t₂.val + 1 = k
         · exact Fin.ext (by omega)
         · rw [ht1, Nat.mod_self] at hb; rw [Nat.mod_eq_of_lt (by omega)] at hb; omega
         · rw [ht2, Nat.mod_self] at hb; rw [Nat.mod_eq_of_lt (by omega)] at hb; omega
@@ -200,61 +205,61 @@ private lemma not_exists_two_in_bipartite_class {m n : Type*} {A : Matrix m n �
         simp_all [Nat.even_add_one]
   let pairs : Finset (Fin (P.length + 1) × Fin (P.length + 1)) :=
     Finset.univ.filter fun p ↦
-      p.1.1 < p.2.1 ∧ A r (P.getVert p.1.1) = 1 ∧ A r (P.getVert p.2.1) = 1
+      p.1.val < p.2.val ∧ A r (P.getVert p.1.val) = 1 ∧ A r (P.getVert p.2.val) = 1
   have hp_ne : pairs.Nonempty := ⟨(⟨0, Nat.zero_lt_succ _⟩, ⟨P.length, Nat.lt_succ_self _⟩),
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, hL_pos, by simpa using hr1, by simpa using hr2⟩⟩
-  obtain ⟨⟨a, b₀⟩, hmin_mem, hmin⟩ := pairs.exists_min_image (fun p ↦ p.2.1 - p.1.1) hp_ne
+  obtain ⟨⟨a, b₀⟩, hmin_mem, hmin⟩ := pairs.exists_min_image (fun p ↦ p.2.val - p.1.val) hp_ne
   obtain ⟨hab_lt, hra, hrb⟩ := (Finset.mem_filter.mp hmin_mem).2
-  have h_even_a : Even a.1 := by
+  have h_even_a : Even a.val := by
     by_contra hodd_a
-    have hfa : φ (P.getVert a.1) = !b := by
-      simp [hφ_alt a.1 (by omega), hodd_a]
-    exact hmiss (P.getVert a.1) (hmem_K a.1 (by omega)) hfa hra
-  have h_even_b : Even b₀.1 := by
+    have hfa : φ (P.getVert a.val) = !b := by
+      simp [hφ_alt a.val (by omega), hodd_a]
+    exact hmiss (P.getVert a.val) (hmem_K a.val (by omega)) hfa hra
+  have h_even_b : Even b₀.val := by
     by_contra hodd_b
-    have hfb : φ (P.getVert b₀.1) = !b := by
-      simp [hφ_alt b₀.1 (by omega), hodd_b]
-    exact hmiss (P.getVert b₀.1) (hmem_K b₀.1 (by omega)) hfb hrb
-  have h_no_mid : ∀ t : ℕ, a.1 < t → t < b₀.1 → A r (P.getVert t) ≠ 1 := by
+    have hfb : φ (P.getVert b₀.val) = !b := by
+      simp [hφ_alt b₀.val (by omega), hodd_b]
+    exact hmiss (P.getVert b₀.val) (hmem_K b₀.val (by omega)) hfb hrb
+  have h_no_mid : ∀ t : ℕ, a.val < t → t < b₀.val → A r (P.getVert t) ≠ 1 := by
     intro t hat htb hrt
     have ht_mem : (a, ⟨t, by omega⟩) ∈ pairs :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hat, hra, hrt⟩
     have hle := hmin _ ht_mem
     dsimp at hle
     omega
-  let k := b₀.1 - a.1 + 1
+  let k := b₀.val - a.val + 1
   have hk_odd : Odd k := by
     obtain ⟨ea, hea⟩ := h_even_a
     obtain ⟨eb, heb⟩ := h_even_b
     exact ⟨eb - ea, by omega⟩
   have hk3 : 3 ≤ k := by
-    have hlt' : a.1 < b₀.1 := hab_lt
+    have hlt' : a.val < b₀.val := hab_lt
     obtain ⟨ea, hea⟩ := h_even_a
     obtain ⟨eb, heb⟩ := h_even_b
     omega
-  let g : Fin k → n := fun s ↦ P.getVert (a.1 + s.1)
+  let g : Fin k → n := fun s ↦ P.getVert (a.val + s.val)
   have hg_inj : Function.Injective g := fun s₁ s₂ heq ↦ Fin.ext <| by
-    have h1 := hP_path.getVert_injOn (by change a.1 + s₁.1 ≤ P.length; omega)
-      (by change a.1 + s₂.1 ≤ P.length; omega) heq
+    have h1 := hP_path.getVert_injOn (by change a.val + s₁.val ≤ P.length; omega)
+      (by change a.val + s₂.val ≤ P.length; omega) heq
     omega
   have hadj_sub (t : ℕ) (ht : t + 1 < k) :
-      (weightTwoGraph A).Adj (P.getVert (a.1 + t)) (P.getVert (a.1 + t + 1)) := by
-    simpa [Nat.add_assoc] using P.adj_getVert_succ (by omega : a.1 + t < P.length)
+      (weightTwoGraph A).Adj (P.getVert (a.val + t)) (P.getVert (a.val + t + 1)) := by
+    simpa [Nat.add_assoc] using P.adj_getVert_succ (by omega : a.val + t < P.length)
   let edgeRow (t : Fin k) : m :=
-    if ht : t.1 + 1 < k then (hadj_sub t.1 ht).2.choose else r
-  have hedge_spec (t : Fin k) (ht : t.1 + 1 < k) (j : n) :
-      A (edgeRow t) j = 1 ↔ j = P.getVert (a.1 + t.1) ∨ j = P.getVert (a.1 + t.1 + 1) := by
+    if ht : t.val + 1 < k then (hadj_sub t.val ht).2.choose else r
+  have hedge_spec (t : Fin k) (ht : t.val + 1 < k) (j : n) :
+      A (edgeRow t) j = 1 ↔ j = P.getVert (a.val + t.val) ∨ j = P.getVert (a.val + t.val + 1) := by
     simp only [edgeRow, ht, ↓reduceDIte]
-    exact (hadj_sub t.1 ht).2.choose_spec j
+    exact (hadj_sub t.val ht).2.choose_spec j
   have hf_lt_ne : ∀ t₁ t₂ : Fin k, t₁ < t₂ → edgeRow t₁ ≠ edgeRow t₂ := by
     intro t₁ t₂ hlt heq
-    have ht1 : t₁.1 + 1 < k := by omega
-    by_cases ht2 : t₂.1 + 1 < k
-    · have hmem2 : A (edgeRow t₂) (g ⟨t₁.1 + 1, by omega⟩) = 1 :=
+    have ht1 : t₁.val + 1 < k := by omega
+    by_cases ht2 : t₂.val + 1 < k
+    · have hmem2 : A (edgeRow t₂) (g ⟨t₁.val + 1, by omega⟩) = 1 :=
         heq ▸ (hedge_spec t₁ ht1 _).mpr (Or.inr rfl)
       rw [hedge_spec t₂ ht2] at hmem2
       rcases hmem2 with h2a | h2b
-      · change g ⟨t₁.1 + 1, by omega⟩ = g t₂ at h2a
+      · change g ⟨t₁.val + 1, by omega⟩ = g t₂ at h2a
         have hs := Fin.val_eq_of_eq (hg_inj h2a)
         have hmem_t1 : A (edgeRow t₂) (g t₁) = 1 :=
           heq ▸ (hedge_spec t₁ ht1 _).mpr (Or.inl rfl)
@@ -263,32 +268,32 @@ private lemma not_exists_two_in_bipartite_class {m n : Type*} {A : Matrix m n �
         · change g t₁ = g t₂ at h1a
           have h1' := Fin.val_eq_of_eq (hg_inj h1a)
           omega
-        · change g t₁ = g ⟨t₂.1 + 1, ht2⟩ at h1b
+        · change g t₁ = g ⟨t₂.val + 1, ht2⟩ at h1b
           have h1' := Fin.val_eq_of_eq (hg_inj h1b)
           dsimp at h1'
           omega
-      · change g ⟨t₁.1 + 1, by omega⟩ = g ⟨t₂.1 + 1, ht2⟩ at h2b
+      · change g ⟨t₁.val + 1, by omega⟩ = g ⟨t₂.val + 1, ht2⟩ at h2b
         have h2' := Fin.val_eq_of_eq (hg_inj h2b)
         dsimp at h2'
         omega
     · have hr_eq : edgeRow t₂ = r := by simp [edgeRow, ht2]
-      by_cases ht1_0 : t₁.1 = 0
-      · have hmem : A r (P.getVert (a.1 + 1)) = 1 := by
+      by_cases ht1_0 : t₁.val = 0
+      · have hmem : A r (P.getVert (a.val + 1)) = 1 := by
           rw [← hr_eq, ← heq]
           exact (hedge_spec t₁ ht1 _).mpr (Or.inr (by simp [ht1_0]))
-        exact h_no_mid (a.1 + 1) (by omega) (by omega) hmem
-      · have hmem : A r (P.getVert (a.1 + t₁.1)) = 1 := by
+        exact h_no_mid (a.val + 1) (by omega) (by omega) hmem
+      · have hmem : A r (P.getVert (a.val + t₁.val)) = 1 := by
           rw [← hr_eq, ← heq]
           exact (hedge_spec t₁ ht1 _).mpr (Or.inl rfl)
-        exact h_no_mid (a.1 + t₁.1) (by omega) (by omega) hmem
+        exact h_no_mid (a.val + t₁.val) (by omega) (by omega) hmem
   have hf_inj : Function.Injective edgeRow := fun t₁ t₂ heq ↦ by
     rcases lt_trichotomy t₁ t₂ with hlt | rfl | hgt
     · exact absurd heq (hf_lt_ne t₁ t₂ hlt)
     · rfl
     · exact absurd heq.symm (hf_lt_ne t₂ t₁ hgt)
   refine hA.2 k edgeRow g ⟨hk_odd, hk3, hf_inj, hg_inj, fun i j ↦ ?_⟩
-  by_cases hi : i.1 + 1 < k
-  · have hmod : (i.1 + 1) % k = i.1 + 1 := Nat.mod_eq_of_lt hi
+  by_cases hi : i.val + 1 < k
+  · have hmod : (i.val + 1) % k = i.val + 1 := Nat.mod_eq_of_lt hi
     split_ifs with hcond
     · refine (hedge_spec i hi _).mpr ?_
       rcases hcond with rfl | hsucc
@@ -299,22 +304,22 @@ private lemma not_exists_two_in_bipartite_class {m n : Type*} {A : Matrix m n �
       · exfalso; apply hcond
         rcases (hedge_spec i hi _).mp h1 with heq | heq
         · exact Or.inl (hg_inj heq)
-        · change g j = g ⟨i.1 + 1, hi⟩ at heq
+        · change g j = g ⟨i.val + 1, hi⟩ at heq
           exact Or.inr (by simpa [hmod] using Fin.val_eq_of_eq (hg_inj heq))
-  · have hi_last : i.1 + 1 = k := by omega
-    have hmod : (i.1 + 1) % k = 0 := by rw [hi_last, Nat.mod_self]
+  · have hi_last : i.val + 1 = k := by omega
+    have hmod : (i.val + 1) % k = 0 := by rw [hi_last, Nat.mod_self]
     have hr_eq : edgeRow i = r := by simp [edgeRow, hi]
     rw [hr_eq]
     split_ifs with hcond
     · rcases hcond with hj_eq | hsucc
-      · dsimp [g]; rw [hj_eq, show a.1 + i.1 = b₀.1 by omega]; exact hrb
+      · dsimp [g]; rw [hj_eq, show a.val + i.val = b₀.val by omega]; exact hrb
       · dsimp [g]; rw [hmod] at hsucc; rw [hsucc, add_zero]; exact hra
     · rcases hA.isZeroOne r (g j) with h0 | h1
       · exact h0
       · exfalso; apply hcond
-        have hj0 : j.1 ≠ 0 := fun hj0 ↦ hcond (Or.inr (by rw [hj0, hmod]))
-        have hji : j.1 ≠ i.1 := fun hji ↦ hcond (Or.inl (Fin.ext hji))
-        exact False.elim (h_no_mid (a.1 + j.1) (by omega) (by omega) h1)
+        have hj0 : j.val ≠ 0 := fun hj0 ↦ hcond (Or.inr (by rw [hj0, hmod]))
+        have hji : j.val ≠ i.val := fun hji ↦ hcond (Or.inl (Fin.ext hji))
+        exact False.elim (h_no_mid (a.val + j.val) (by omega) (by omega) h1)
 
 /-- **Berge's bicoloring theorem.** Every balanced zero–one integer matrix `A : Matrix m n ℤ`
 with finite column type `n` admits a `Bool`-coloring of its columns such that every row of
@@ -434,9 +439,10 @@ theorem IsBalanced.exists_bicoloring {m n : Type*} [Fintype n]
           have h_ge2 : 2 ≤ (Finset.univ.filter fun j : n'' ↦ B'' i j = 1).card := by
             have h_eq : (Finset.univ.filter fun j : n'' ↦ B'' i j = 1).card =
                 (Finset.univ.filter fun j : n' ↦ B i j = 1 ∧ j ∉ K).card := by
-              refine Finset.card_bij (fun j _ ↦ j.1) (fun j hj ↦ ?_)
+              refine Finset.card_bij (fun j _ ↦ j.val) (fun j hj ↦ ?_)
                 (fun _ _ _ _ h ↦ Subtype.ext h) (fun j hj ↦ ?_)
-              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2, j.2⟩
+              · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+                  (Finset.mem_filter.mp hj).2, j.property⟩
               · obtain ⟨hBj, hjK⟩ := (Finset.mem_filter.mp hj).2
                 exact ⟨⟨j, hjK⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hBj⟩, rfl⟩
             have hsplit : (Finset.univ.filter fun j : n' ↦ B i j = 1).card =
@@ -449,7 +455,8 @@ theorem IsBalanced.exists_bicoloring {m n : Type*} [Fintype n]
             rw [h_eq]
             omega
           obtain ⟨⟨j₀, hB0, hc0⟩, ⟨j₁, hB1, hc1⟩⟩ := hc'' i h_ge2
-          exact ⟨⟨j₀.1, hB0, by simp [j₀.2, hc0]⟩, ⟨j₁.1, hB1, by simp [j₁.2, hc1]⟩⟩
+          exact ⟨⟨j₀.val, hB0, by simp [j₀.property, hc0]⟩, ⟨j₁.val, hB1, by simp [j₁.property,
+              hc1]⟩⟩
       · push Not at hedge
         obtain ⟨j₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card n')
         let n'' := {j : n' // j ≠ j₀}
@@ -478,9 +485,9 @@ theorem IsBalanced.exists_bicoloring {m n : Type*} [Fintype n]
         have h_ge2 : 2 ≤ (Finset.univ.filter fun j : n'' ↦ B'' i j = 1).card := by
           have h_eq : (Finset.univ.filter fun j : n'' ↦ B'' i j = 1).card =
               ((Finset.univ.filter fun j : n' ↦ B i j = 1).erase j₀).card := by
-            refine Finset.card_bij (fun j _ ↦ j.1) (fun j hj ↦ ?_)
+            refine Finset.card_bij (fun j _ ↦ j.val) (fun j hj ↦ ?_)
               (fun _ _ _ _ h ↦ Subtype.ext h) (fun j hj ↦ ?_)
-            · exact Finset.mem_erase.mpr ⟨j.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            · exact Finset.mem_erase.mpr ⟨j.property, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
                 (Finset.mem_filter.mp hj).2⟩⟩
             · obtain ⟨hj0, hjf⟩ := Finset.mem_erase.mp hj
               exact ⟨⟨j, hj0⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -490,7 +497,7 @@ theorem IsBalanced.exists_bicoloring {m n : Type*} [Fintype n]
             (a := j₀)
           omega
         obtain ⟨⟨a₀, hB0, hc0⟩, ⟨a₁, hB1, hc1⟩⟩ := hc'' i h_ge2
-        exact ⟨⟨a₀.1, hB0, by simp [a₀.2, hc0]⟩, ⟨a₁.1, hB1, by simp [a₁.2, hc1]⟩⟩
+        exact ⟨⟨a₀.val, hB0, by simp [a₀.property, hc0]⟩, ⟨a₁.val, hB1, by simp [a₁.property, hc1]⟩⟩
 
 private lemma card_image_recolor_split {n : Type*} {k : ℕ} (S : Finset n)
     (c : n → Fin k) (α β : Fin k) (b : {j : n // c j = α ∨ c j = β} → Bool) :
@@ -584,11 +591,11 @@ theorem IsBalanced.exists_goodColoring {m n : Type*} [Finite m] [Fintype n]
       by_cases hT2 : 2 ≤ (Finset.univ.filter fun u : T ↦ A_T r u = 1).card
       · obtain ⟨⟨u₀, hu₀, hbu0⟩, ⟨u₁, hu₁, hbu1⟩⟩ := hb r hT2
         have hα_in : α ∈ in_c' :=
-          Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₀.1, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, hu₀⟩, by simp [c', u₀.2, hbu0]⟩, Or.inl rfl⟩
+          Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₀.val, Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, hu₀⟩, by simp [c', u₀.property, hbu0]⟩, Or.inl rfl⟩
         have hβ_in : β ∈ in_c' :=
-          Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₁.1, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, hu₁⟩, by simp [c', u₁.2, hbu1]⟩, Or.inr rfl⟩
+          Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₁.val, Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, hu₁⟩, by simp [c', u₁.property, hbu1]⟩, Or.inr rfl⟩
         have hsub : in_c ⊆ {α, β} := fun γ hγ ↦ by
           rcases (Finset.mem_filter.mp hγ).2 with rfl | rfl <;> simp
         have hle2 : in_c.card ≤ 2 := (Finset.card_le_card hsub).trans (Finset.card_pair hαβ).le
@@ -641,11 +648,11 @@ theorem IsBalanced.exists_goodColoring {m n : Type*} [Finite m] [Fintype n]
       omega
     obtain ⟨⟨u₀, hu₀, hbu0⟩, ⟨u₁, hu₁, hbu1⟩⟩ := hb i hT2_i
     have hα_in : α ∈ in_c' :=
-      Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₀.1, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, hu₀⟩, by simp [c', u₀.2, hbu0]⟩, Or.inl rfl⟩
+      Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₀.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, hu₀⟩, by simp [c', u₀.property, hbu0]⟩, Or.inl rfl⟩
     have hβ_in : β ∈ in_c' :=
-      Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₁.1, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, hu₁⟩, by simp [c', u₁.2, hbu1]⟩, Or.inr rfl⟩
+      Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨u₁.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, hu₁⟩, by simp [c', u₁.property, hbu1]⟩, Or.inr rfl⟩
     have h1lt : 1 < in_c'.card := Finset.one_lt_card.mpr ⟨α, hα_in, β, hβ_in, hαβ⟩
     rw [hsplit_c, hsplit_c', hin_eq1, Finset.card_singleton]
     omega

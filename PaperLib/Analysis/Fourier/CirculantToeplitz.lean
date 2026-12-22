@@ -71,6 +71,13 @@ matrices for exact $O(n \log n)$ FFT-based matrix-vector multiplication (`T *ᵥ
 4. **Non-vacuity and sharpness witnesses** on `Fin 2` and `Fin 3`:
    - `Matrix.exists_nontrivial_circulant_diag`, `Matrix.exists_not_circulant_diag`,
      `Matrix.toeplitzCirculant_fin_two_witness`, `Matrix.exists_not_isToeplitz_circulantEmbed_ne`.
+
+## References
+
+* Sreeram Venkat, Milinda Fernando, Stefan Henneking, Omar Ghattas, *Fast and Scalable FFT-Based
+  GPU-Accelerated Algorithms for Block-Triangular Toeplitz Matrices with Application to Linear
+  Inverse Problems Governed by Autonomous Dynamical Systems*, arXiv:2407.13066 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -532,7 +539,7 @@ section ZeroPadHead
 private lemma sum_fin_two_mul {M : Type*} [AddCommMonoid M] (n : ℕ) (f : Fin (2 * n) → M) :
     ∑ k : Fin (2 * n), f k =
       (∑ j : Fin n, f (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) j)) +
-        ∑ j : Fin n, f ⟨n + j.1, by omega⟩ := by
+        ∑ j : Fin n, f ⟨n + j.val, by omega⟩ := by
   let e : Fin n ⊕ Fin n ≃ Fin (2 * n) :=
     finSumFinEquiv.trans (Fin.castOrderIso (two_mul n).symm).toEquiv
   rw [← e.sum_comp, Fintype.sum_sum_type]
@@ -577,7 +584,7 @@ theorem zeroPadFin_castAdd {R : Type*} [Zero R] (n : ℕ) (x : Fin n → R) (i :
 @[grind =]
 theorem zeroPadFin_natAdd {R : Type*} [Zero R] (n : ℕ) (x : Fin n → R) (i : Fin n) :
     zeroPadFin n x ((Fin.natAdd n i).cast (two_mul n).symm) = 0 :=
-  zeroPadFin_ge x (Nat.le_add_right n i.1)
+  zeroPadFin_ge x (Nat.le_add_right n i.val)
 
 @[simp]
 theorem zeroPadFin_zero {R : Type*} [Zero R] (n : ℕ) : zeroPadFin n (0 : Fin n → R) = 0 := by
@@ -626,7 +633,8 @@ theorem headFin_apply_castAdd {R : Type*} (n : ℕ) (y : Fin (2 * n) → R) (i :
 
 /-- Evaluation of `Matrix.headFin` in explicit `Fin.mk` index form. -/
 theorem headFin_apply_mk {R : Type*} (n : ℕ) (y : Fin (2 * n) → R) (i : Fin n) :
-    headFin n y i = y ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_mul_of_pos_left n zero_lt_two)⟩ := by rfl
+    headFin n y i =
+        y ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_mul_of_pos_left n zero_lt_two)⟩ := by rfl
 
 @[simp, grind =]
 theorem headFin_zeroPadFin {R : Type*} [Zero R] (n : ℕ) (x : Fin n → R) :
@@ -663,13 +671,14 @@ section ToeplitzCirculantEmbedding
 private lemma fin_two_mul_castLE_sub_castLE {n : ℕ} (i j : Fin n) :
     let i' : Fin (2 * n) := Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) i
     let j' : Fin (2 * n) := Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) j
-    (i' - j').val = if j.1 ≤ i.1 then i.1 - j.1 else 2 * n + i.1 - j.1 := by
+    (i' - j').val = if j.val ≤ i.val then i.val - j.val else 2 * n + i.val - j.val := by
   have hi := i.isLt; have hj := j.isLt
   have h2n : NeZero (2 * n) := ⟨by omega⟩
   dsimp only
   simp only [Fin.val_sub, Fin.val_castLE]
   split_ifs with hji
-  · rw [show 2 * n - j.1 + i.1 = (i.1 - j.1) + 2 * n * 1 by omega, Nat.add_mul_mod_self_left,
+  · rw [show 2 * n - j.val + i.val =
+      (i.val - j.val) + 2 * n * 1 by omega, Nat.add_mul_mod_self_left,
       Nat.mod_eq_of_lt (by omega)]
   · rw [Nat.mod_eq_of_lt (by omega)]; omega
 
@@ -682,7 +691,7 @@ private lemma fin_two_mul_natAdd_sub_natAdd {n : ℕ} (i j : Fin n) :
   apply Fin.ext
   simp only [Fin.val_sub, Fin.val_cast, Fin.val_natAdd, Fin.val_castLE]
   have hi := i.isLt; have hj := j.isLt
-  have h1 : 2 * n - (n + j.1) + (n + i.1) = 2 * n - j.1 + i.1 := by omega
+  have h1 : 2 * n - (n + j.val) + (n + i.val) = 2 * n - j.val + i.val := by omega
   rw [h1]
 
 /-- First column of the canonical `2n × 2n` circulant embedding of `Matrix.diagToeplitz n c`:
@@ -782,24 +791,24 @@ theorem toeplitzCirculant_map {R S : Type*} [Zero R] [Zero S] (n : ℕ) (f : R �
 def circulantEmbedVec {R : Type*} [Zero R] {n : ℕ} (T : Matrix (Fin n) (Fin n) R) :
     Fin (2 * n) → R :=
   fun (k : Fin (2 * n)) ↦
-    if h : k.1 < n then T ⟨k.1, h⟩ ⟨0, Nat.zero_lt_of_lt h⟩
-    else if heq : k.1 = n then 0
-    else T ⟨0, by have := k.isLt; omega⟩ ⟨2 * n - k.1, by have := k.isLt; omega⟩
+    if h : k.val < n then T ⟨k.val, h⟩ ⟨0, Nat.zero_lt_of_lt h⟩
+    else if heq : k.val = n then 0
+    else T ⟨0, by have := k.isLt; omega⟩ ⟨2 * n - k.val, by have := k.isLt; omega⟩
 
 /-- Definitional expansion of `Matrix.circulantEmbedVec`. -/
 theorem circulantEmbedVec_def {R : Type*} [Zero R] {n : ℕ} (T : Matrix (Fin n) (Fin n) R) :
     circulantEmbedVec T = fun (k : Fin (2 * n)) ↦
-      if h : k.1 < n then T ⟨k.1, h⟩ ⟨0, Nat.zero_lt_of_lt h⟩
-      else if heq : k.1 = n then 0
-      else T ⟨0, by have := k.isLt; omega⟩ ⟨2 * n - k.1, by have := k.isLt; omega⟩ := by rfl
+      if h : k.val < n then T ⟨k.val, h⟩ ⟨0, Nat.zero_lt_of_lt h⟩
+      else if heq : k.val = n then 0
+      else T ⟨0, by have := k.isLt; omega⟩ ⟨2 * n - k.val, by have := k.isLt; omega⟩ := by rfl
 
 @[simp, grind =]
 theorem circulantEmbedVec_apply {R : Type*} [Zero R] {n : ℕ} (T : Matrix (Fin n) (Fin n) R)
     (k : Fin (2 * n)) :
     circulantEmbedVec T k =
-      if h : k.1 < n then T ⟨k.1, h⟩ ⟨0, Nat.zero_lt_of_lt h⟩
-      else if heq : k.1 = n then 0
-      else T ⟨0, by have := k.isLt; omega⟩ ⟨2 * n - k.1, by have := k.isLt; omega⟩ := by rfl
+      if h : k.val < n then T ⟨k.val, h⟩ ⟨0, Nat.zero_lt_of_lt h⟩
+      else if heq : k.val = n then 0
+      else T ⟨0, by have := k.isLt; omega⟩ ⟨2 * n - k.val, by have := k.isLt; omega⟩ := by rfl
 
 /-- Evaluation of `Matrix.circulantEmbedVec T` in the lower subdiagonal range `k < n`. -/
 theorem circulantEmbedVec_lt {R : Type*} [Zero R] {n : ℕ} (T : Matrix (Fin n) (Fin n) R)
@@ -1085,7 +1094,7 @@ theorem circulant_castAdd_natAdd_eq_natAdd_castAdd {R : Type*} {n : ℕ} (v : Fi
   apply Fin.ext
   simp only [Fin.val_sub, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
   have hi := i.isLt; have hj := j.isLt
-  rw [show 2 * n - j.1 + (n + i.1) = (2 * n - (n + j.1) + i.1) + 2 * n * 1 by omega,
+  rw [show 2 * n - j.val + (n + i.val) = (2 * n - (n + j.val) + i.val) + 2 * n * 1 by omega,
     Nat.add_mul_mod_self_left]
 
 end ToeplitzCirculantEmbedding
@@ -1102,8 +1111,8 @@ private lemma headFin_mulVec_zeroPadFin_eq_submatrix {R : Type*} [NonUnitalNonAs
   ext i
   rw [headFin_apply, mulVec, dotProduct, sum_fin_two_mul]
   have hzero : ∑ j : Fin n, M (Fin.castLE (Nat.le_mul_of_pos_left n zero_lt_two) i)
-      ⟨n + j.1, by omega⟩ * zeroPadFin n x ⟨n + j.1, by omega⟩ = 0 :=
-    Finset.sum_eq_zero fun j _ ↦ by rw [zeroPadFin_ge x (Nat.le_add_right n j.1), mul_zero]
+      ⟨n + j.val, by omega⟩ * zeroPadFin n x ⟨n + j.val, by omega⟩ = 0 :=
+    Finset.sum_eq_zero fun j _ ↦ by rw [zeroPadFin_ge x (Nat.le_add_right n j.val), mul_zero]
   rw [hzero, add_zero, mulVec, dotProduct]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [submatrix_apply, zeroPadFin_castLE]
 

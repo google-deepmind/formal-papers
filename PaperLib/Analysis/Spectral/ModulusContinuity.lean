@@ -35,6 +35,12 @@ bounds for spectral source ellipsoids `M_{r, p}` relative to a diagonalizing Hil
   `modulusOfContinuity_two_mul_spectralSourceSet_two_sided_iInf`.
 * **Concrete non-vacuity and sharpness witnesses** (`HilbertBasis`):
   `stdL2_modulus_exact_witness`, `stdL2_modulus_sharpness_witness`.
+
+## References
+
+* Subhankar Mondal, M. Thamban Nair, *A source identification problem in a bi-parabolic
+  equation: convergence rates and some optimal results*, arXiv:2304.08035 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,7 +422,7 @@ theorem convex_spectralSourceSet (b : HilbertBasis ℕ ℝ H) {μ : ℕ → ℝ}
       _ ≤ s * r + t * r :=
         add_le_add (mul_le_mul_of_nonneg_left hv₁ hs) (mul_le_mul_of_nonneg_left hv₂ ht)
       _ = r := by rw [← add_mul, hst, one_mul]
-  · simp only [map_add, map_smul, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply,
+  · simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul, hc₁ n, hc₂ n]
     ring
 
@@ -540,6 +546,7 @@ theorem spectrum_diagonalCLM {ι : Type*} (b : HilbertBasis ι ℝ H) (ν : ι �
     rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply, diagonalCLM_def]
     rfl
   rw [← he, AlgEquiv.spectrum_eq, lp.spectrum_diagonalCLM]
+  simp only [d, lp.coe_mk]
 
 private lemma tendsto_abs_rpow_nhds_zero {μ : ℕ → ℝ} (hμtend : Tendsto μ atTop (𝓝 0))
     (q : ℝ) (hq : 0 < q) : Tendsto (fun n ↦ |μ n| ^ q) atTop (𝓝 0) :=
@@ -589,7 +596,7 @@ private lemma mem_spectralSourceSet_rpow_basis (b : HilbertBasis ℕ ℝ H) {μ 
   refine ⟨r • b k, ?_, fun j ↦ ?_⟩
   · rw [norm_smul, Real.norm_of_nonneg hr, b.orthonormal.1 k, mul_one]
   · classical
-    simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, b.repr_self, lp.single_apply,
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self, lp.single_apply,
       Pi.single_apply]
     by_cases hj : j = k <;> simp [hj, mul_comm]
 

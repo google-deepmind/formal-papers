@@ -67,6 +67,11 @@ keeping `Matrix.Norms.Operator` strictly inside private proof scopes:
 - `NumericalAnalysis.exists_augmentedBlockMatrix_exp_ne_zero`,
   `NumericalAnalysis.etdABWeight_two_zero_ne_phiSeries_three_zero`,
   `NumericalAnalysis.exists_etdrk4Update_ne_rk4Step`: nontriviality and separation witnesses.
+
+## References
+
+* Nathanael Bosch, Philipp Hennig, Filip Tronarp, *Probabilistic Exponential Integrators*,
+  arXiv:2305.14978 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

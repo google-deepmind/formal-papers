@@ -65,6 +65,11 @@ Sierpiński function-space admissibility on `C(X, Prop)`, and stability of quoti
   `PaperLib.exists_nontrivial_coreCompactSpace_not_regularSpace`,
   `PaperLib.exists_nontrivial_not_coreCompactSpace`: `[Nontrivial]` positive, non-regular, and
   negative witnesses on `ℝ`, `Prop`, and `ℚ`.
+
+## References
+
+* Xiaodong Jia, Michael Mislove, Vladimir Zamdzhiev, *The Central Valuations Monad*,
+  arXiv:2111.10873 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,14 +223,14 @@ theorem IsOpen.coreCompactSpace [CoreCompactSpace X] {G : Set X} (hG : IsOpen G)
   rw [coreCompactSpace_iff_forall_eq_sSup_wayBelow]
   intro U
   refine le_antisymm (fun x hxU ↦ ?_) (sSup_le fun _ hV ↦ hV.le)
-  let U' : Opens X := ⟨Subtype.val '' (U : Set G), hG.isOpenMap_subtype_val _ U.isOpen⟩
+  let U' : Opens X := ⟨Subtype.val '' (U : Set G), hG.isOpenMap_subtypeVal _ U.isOpen⟩
   obtain ⟨V', hxV', hV'U'⟩ := CoreCompactSpace.exists_wayBelow_mem (U := U') ⟨x, hxU, rfl⟩
-  let V : Opens G := Opens.comap ⟨Subtype.val, continuous_subtype_val⟩ V'
+  let V : Opens G := Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ V'
   have hVU : Order.WayBelow V U := by
     rw [Order.wayBelow_iff_sSup]
     intro D hDne hDdir hUD
     let D' : Set (Opens X) :=
-      (fun W : Opens G ↦ ⟨Subtype.val '' (W : Set G), hG.isOpenMap_subtype_val _ W.isOpen⟩) '' D
+      (fun W : Opens G ↦ ⟨Subtype.val '' (W : Set G), hG.isOpenMap_subtypeVal _ W.isOpen⟩) '' D
     have hD'dir : DirectedOn (· ≤ ·) D' := by
       rintro _ ⟨W₁, hW₁, rfl⟩ _ ⟨W₂, hW₂, rfl⟩
       obtain ⟨W₃, hW₃, h₁₃, h₂₃⟩ := hDdir W₁ hW₁ W₂ hW₂
@@ -281,7 +286,7 @@ theorem wayBelow_tfae (V U : Opens X) :
     intro hcov 𝒰 hV𝒰
     by_contra! hno
     have hex : ∀ y : U, ∃ O : Opens X, (y : X) ∈ O ∧ (O : Set X) ∉ 𝒰 := fun y ↦ by
-      have hnotle : ¬ (𝒰 : Filter X) ≤ 𝓝 (y : X) := hno y y.2
+      have hnotle : ¬ (𝒰 : Filter X) ≤ 𝓝 (y : X) := hno y y.property
       rw [(nhds_basis_opens (y : X)).ge_iff] at hnotle
       push Not at hnotle
       obtain ⟨O, ⟨hyO, hOo⟩, hO𝒰⟩ := hnotle
@@ -296,13 +301,13 @@ theorem wayBelow_tfae (V U : Opens X) :
     rw [Order.wayBelow_iff_sSup]
     intro D hDne hDdir hUD
     by_contra! hnot
-    have hex : ∀ W : D, ((V : Set X) \ (W.1 : Set X)).Nonempty := fun W ↦
-      Set.not_subset.mp (hnot W W.2)
+    have hex : ∀ W : D, ((V : Set X) \ (W.val : Set X)).Nonempty := fun W ↦
+      Set.not_subset.mp (hnot W W.property)
     obtain ⟨W₀, hW₀⟩ := hDne
     obtain ⟨x₀, _⟩ := hex ⟨W₀, hW₀⟩
     have : Nonempty X := ⟨x₀⟩
     have : Nonempty D := ⟨⟨W₀, hW₀⟩⟩
-    let f : D → Filter X := fun W ↦ 𝓟 ((V : Set X) \ (W.1 : Set X))
+    let f : D → Filter X := fun W ↦ 𝓟 ((V : Set X) \ (W.val : Set X))
     have hf_dir : Directed (· ≥ ·) f := by
       rintro ⟨W₁, hW₁⟩ ⟨W₂, hW₂⟩
       obtain ⟨W₃, hW₃, h₁₃, h₂₃⟩ := hDdir W₁ hW₁ W₂ hW₂
@@ -604,16 +609,16 @@ private structure ConjoiningCopy (X : Type u) [TopologicalSpace X]
 private instance instTopologicalSpaceConjoiningCopy {X : Type u} [TopologicalSpace X]
     (σ : {τ : TopologicalSpace C(X, Prop) // PaperLib.ContinuousMap.IsConjoiningTopology τ}) :
     TopologicalSpace (ConjoiningCopy X σ) where
-  IsOpen U := ∃ V, σ.1.IsOpen V ∧ ConjoiningCopy.val ⁻¹' V = U
-  isOpen_univ := ⟨Set.univ, σ.1.isOpen_univ, rfl⟩
+  IsOpen U := ∃ V, σ.val.IsOpen V ∧ ConjoiningCopy.val ⁻¹' V = U
+  isOpen_univ := ⟨Set.univ, σ.val.isOpen_univ, rfl⟩
   isOpen_inter _ _ := fun ⟨V₁, h₁, e₁⟩ ⟨V₂, h₂, e₂⟩ ↦
-    ⟨V₁ ∩ V₂, σ.1.isOpen_inter V₁ V₂ h₁ h₂, by rw [← e₁, ← e₂]; rfl⟩
+    ⟨V₁ ∩ V₂, σ.val.isOpen_inter V₁ V₂ h₁ h₂, by rw [← e₁, ← e₂]; rfl⟩
   isOpen_sUnion S hS := by
     choose V hV hVEq using hS
-    refine ⟨⋃ U : S, V U.1 U.2,
-      σ.1.isOpen_sUnion (Set.range fun U : S ↦ V U.1 U.2) ?_, ?_⟩
+    refine ⟨⋃ U : S, V U.val U.property,
+      σ.val.isOpen_sUnion (Set.range fun U : S ↦ V U.val U.property) ?_, ?_⟩
     · rintro _ ⟨U, rfl⟩
-      exact hV U.1 U.2
+      exact hV U.val U.property
     · ext x
       simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_sUnion, Subtype.exists]
       refine ⟨fun ⟨U, hUS, hx⟩ ↦ ⟨U, hUS, ?_⟩, fun ⟨U, hUS, hx⟩ ↦ ⟨U, hUS, ?_⟩⟩
@@ -646,12 +651,12 @@ private theorem coreCompactSpace_of_exists_splitting_conjoining_prop {X : Type u
     let T := Option D
     let tT : TopologicalSpace T :=
       { IsOpen := fun O ↦ (none : T) ∈ O →
-          ∃ W₀ : D, ∀ W : D, W₀.1 ≤ W.1 → (some W : T) ∈ O
+          ∃ W₀ : D, ∀ W : D, W₀.val ≤ W.val → (some W : T) ∈ O
         isOpen_univ := fun _ ↦ ⟨⟨hDne.some, hDne.some_mem⟩, fun _ _ ↦ trivial⟩
         isOpen_inter := fun O₁ O₂ h₁ h₂ h12 ↦ by
           obtain ⟨W₁, hW₁⟩ := h₁ h12.1
           obtain ⟨W₂, hW₂⟩ := h₂ h12.2
-          obtain ⟨W₃, hW₃, hle₁, hle₂⟩ := hDdir W₁.1 W₁.2 W₂.1 W₂.2
+          obtain ⟨W₃, hW₃, hle₁, hle₂⟩ := hDdir W₁.val W₁.property W₂.val W₂.property
           exact ⟨⟨W₃, hW₃⟩, fun W hW ↦ ⟨hW₁ W (hle₁.trans hW), hW₂ W (hle₂.trans hW)⟩⟩
         isOpen_sUnion := fun S hS ⟨O, hOS, hnone⟩ ↦ by
           obtain ⟨W₀, hW₀⟩ := hS O hOS hnone
@@ -659,7 +664,7 @@ private theorem coreCompactSpace_of_exists_splitting_conjoining_prop {X : Type u
     let g : T → C(X, Prop) := fun t ↦
       match t with
       | none => sierpinskiCharacteristic U
-      | some W => sierpinskiCharacteristic (W.1 ⊓ U)
+      | some W => sierpinskiCharacteristic (W.val ⊓ U)
     have hg_uncurry : @Continuous (T × X) Prop (@instTopologicalSpaceProd T X tT _) _
         (Function.uncurry fun t y ↦ g t y) := by
       let : TopologicalSpace T := tT
@@ -667,9 +672,9 @@ private theorem coreCompactSpace_of_exists_splitting_conjoining_prop {X : Type u
       intro t y hty
       cases t with
       | some W =>
-        have hy : y ∈ W.1 ⊓ U := by simpa [g, sierpinskiCharacteristic] using hty
-        refine ⟨{some W' | (W' : D) (_ : W.1 ≤ W'.1)}, (W.1 ⊓ U : Set X),
-          ?_, (W.1 ⊓ U).isOpen, ⟨W, le_rfl, rfl⟩, hy, ?_⟩
+        have hy : y ∈ W.val ⊓ U := by simpa [g, sierpinskiCharacteristic] using hty
+        refine ⟨{some W' | (W' : D) (_ : W.val ≤ W'.val)}, (W.val ⊓ U : Set X),
+          ?_, (W.val ⊓ U).isOpen, ⟨W, le_rfl, rfl⟩, hy, ?_⟩
         · rintro ⟨_, _, hne⟩; cases hne
         · rintro ⟨_, _⟩ ⟨⟨_, hWW', rfl⟩, hy'⟩; exact ⟨hWW' hy'.1, hy'.2⟩
       | none =>
@@ -685,9 +690,9 @@ private theorem coreCompactSpace_of_exists_splitting_conjoining_prop {X : Type u
     have hg_cont : Continuous g := hsplit.continuous_of_continuous_uncurry g hg_uncurry
     obtain ⟨W₀, hW₀⟩ := (h𝒩_open.preimage hg_cont) hχ_mem
     have hmem : g (some W₀) ∈ 𝒩 := hW₀ W₀ le_rfl
-    refine ⟨W₀.1, W₀.2, fun y hyV ↦ ?_⟩
+    refine ⟨W₀.val, W₀.property, fun y hyV ↦ ?_⟩
     have htrue : g (some W₀) y ∈ ({True} : Set Prop) := hprod (Set.mk_mem_prod hmem hyV)
-    have hyWU : y ∈ W₀.1 ⊓ U := by simpa [g, sierpinskiCharacteristic] using htrue
+    have hyWU : y ∈ W₀.val ⊓ U := by simpa [g, sierpinskiCharacteristic] using htrue
     exact hyWU.1
   exact Opens.mem_sSup.mpr ⟨V, hVU, hxV₀⟩
 
@@ -749,7 +754,8 @@ theorem coreCompactSpace_tfae (X : Type u) [TopologicalSpace X] :
     let Y : Type u := ULift.{u} Prop
     have hY : PaperLib.ContinuousMap.IsConjoiningTopology
         (PaperLib.ContinuousMap.isbellTopology : TopologicalSpace C(X, Y)) := h Y
-    let liftMap : C(X, Prop) → C(X, Y) := fun f ↦ ⟨ULift.up ∘ f, continuous_uliftUp.comp f.2⟩
+    let liftMap : C(X, Prop) → C(X, Y) :=
+        fun f ↦ ⟨ULift.up ∘ f, continuous_uliftUp.comp f.continuous_toFun⟩
     have hlift_cont : @Continuous C(X, Prop) C(X, Y)
         PaperLib.ContinuousMap.isbellTopology PaperLib.ContinuousMap.isbellTopology liftMap := by
       rw [PaperLib.ContinuousMap.isbellTopology_def, continuous_generateFrom_iff]
@@ -778,7 +784,7 @@ theorem coreCompactSpace_tfae (X : Type u) [TopologicalSpace X] :
     let A : Type u := Σ σ : 𝒯, ConjoiningCopy X σ
     let q : A → C(X, Prop) := fun a ↦ a.2.val
     let τ_q : TopologicalSpace C(X, Prop) := _root_.TopologicalSpace.coinduced q inferInstance
-    have hle_τ_q : ∀ σ : 𝒯, σ.1 ≤ τ_q := fun σ U hU ↦ by
+    have hle_τ_q : ∀ σ : 𝒯, σ.val ≤ τ_q := fun σ U hU ↦ by
       rw [isOpen_coinduced, isOpen_sigma_iff] at hU
       obtain ⟨V, hV, hVU⟩ := hU σ
       have hUV : U = V := Set.ext fun f ↦
@@ -796,13 +802,13 @@ theorem coreCompactSpace_tfae (X : Type u) [TopologicalSpace X] :
       intro W hW
       rw [isOpen_prod_iff]
       rintro ⟨σ, ⟨f⟩⟩ x hfx
-      have hσ : @Continuous (C(X, Prop) × X) Prop (@instTopologicalSpaceProd _ _ σ.1 _) _
-          (fun p ↦ p.1 p.2) := PaperLib.ContinuousMap.isConjoiningTopology_iff.mp σ.2
-      have hopen_σ : @IsOpen (C(X, Prop) × X) (@instTopologicalSpaceProd _ _ σ.1 _)
+      have hσ : @Continuous (C(X, Prop) × X) Prop (@instTopologicalSpaceProd _ _ σ.val _) _
+          (fun p ↦ p.1 p.2) := PaperLib.ContinuousMap.isConjoiningTopology_iff.mp σ.property
+      have hopen_σ : @IsOpen (C(X, Prop) × X) (@instTopologicalSpaceProd _ _ σ.val _)
           ((fun p : C(X, Prop) × X ↦ p.1 p.2) ⁻¹' W) :=
-        @IsOpen.preimage _ _ (@instTopologicalSpaceProd _ _ σ.1 _) _ _ hσ _ hW
+        @IsOpen.preimage _ _ (@instTopologicalSpaceProd _ _ σ.val _) _ _ hσ _ hW
       obtain ⟨U, V, hU, hV, hfU, hxV, hUV⟩ :=
-        (@isOpen_prod_iff C(X, Prop) X σ.1 _ _).mp hopen_σ f x hfx
+        (@isOpen_prod_iff C(X, Prop) X σ.val _ _).mp hopen_σ f x hfx
       let U' : Set (ConjoiningCopy X σ) := ConjoiningCopy.val ⁻¹' U
       have hU' : IsOpen U' := ⟨U, hU, rfl⟩
       refine ⟨Sigma.mk σ '' U', V, isOpenMap_sigmaMk _ hU', hV, ⟨⟨f⟩, hfU, rfl⟩, hxV, ?_⟩

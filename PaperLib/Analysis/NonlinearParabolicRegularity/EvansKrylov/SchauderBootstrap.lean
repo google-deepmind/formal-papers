@@ -41,17 +41,19 @@ private lemma exists_lebesgue_radius {U K : Set (Rn n)} (hU : IsOpen U) (hK : Is
     (hKU : K ⊆ U) : ∃ r₀ > 0, ∀ x ∈ K, ball x r₀ ⊆ U := by
   by_cases hKne : K.Nonempty
   · choose r hr0 hrU using fun x (hx : x ∈ K) ↦ Metric.isOpen_iff.mp hU x (hKU hx)
-    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x.1 x.2 / 2))
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x.val x.property / 2))
       (fun _ ↦ Metric.isOpen_ball) fun x hx ↦
         Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hr0 x hx))⟩
     have htne : t.Nonempty := by
       rcases hKne with ⟨x₀, hx₀⟩; rcases Set.mem_iUnion₂.mp (ht hx₀) with ⟨x, hxt, -⟩
       exact ⟨x, hxt⟩
-    refine ⟨t.inf' htne fun x ↦ r x.1 x.2 / 2,
-      (Finset.lt_inf'_iff htne).mpr fun x _ ↦ half_pos (hr0 x.1 x.2), fun x hx y hy ↦ ?_⟩
+    refine ⟨t.inf' htne fun x ↦ r x.val x.property / 2,
+      (Finset.lt_inf'_iff htne).mpr fun x _ ↦ half_pos (hr0 x.val x.property), fun x hx y hy ↦ ?_⟩
     rcases Set.mem_iUnion₂.mp (ht hx) with ⟨c, hct, hxc⟩
-    have hle : (t.inf' htne fun p : K ↦ r p.1 p.2 / 2) ≤ r c.1 c.2 / 2 := Finset.inf'_le _ hct
-    exact hrU c.1 c.2 (by rw [Metric.mem_ball] at hxc hy ⊢; linarith [dist_triangle y x c.1])
+    have hle : (t.inf' htne fun p : K ↦ r p.val p.property / 2) ≤ r c.val c.property / 2 :=
+        Finset.inf'_le _ hct
+    exact hrU c.val c.property
+        (by rw [Metric.mem_ball] at hxc hy ⊢; linarith [dist_triangle y x c.val])
   · rw [Set.not_nonempty_iff_eq_empty] at hKne; subst hKne; exact ⟨1, one_pos, by simp⟩
 
 private lemma exists_base_hasParHolder {U V : Set (Rn n)} {M₂ β C₂ ε : ℝ}

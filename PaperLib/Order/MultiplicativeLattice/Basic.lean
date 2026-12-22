@@ -45,6 +45,11 @@ Alarc\'on--Anderson--Jayaram, building directly on Mathlib's `CompleteLattice`, 
 - `MultiplicativeLattice.OfFrame`: canonical multiplicative lattice view of any `Order.Frame`
   with multiplication equal to binary meet `⊓`, plus concrete nontrivial witnesses on `Bool`,
   `Fin 3`, and `Bool × Bool`.
+
+## References
+
+* Amartya Goswami, Themba Dube, *Revisiting Baer elements*, arXiv:2405.11665 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -501,12 +506,12 @@ variable {L : Type*}
 
 /-- Underlying element of an annihilator element. -/
 @[coe]
-def val [Semigroup L] [CompleteLattice L] (x : Annihilator L) : L := x.1
+def val [Semigroup L] [CompleteLattice L] (x : Annihilator L) : L := Subtype.val x
 
 instance [Semigroup L] [CompleteLattice L] : CoeOut (Annihilator L) L := ⟨val⟩
 
 @[ext]
-lemma ext [Semigroup L] [CompleteLattice L] {x y : Annihilator L} (h : x.1 = y.1) :
+lemma ext [Semigroup L] [CompleteLattice L] {x y : Annihilator L} (h : x.val = y.val) :
     x = y := Subtype.ext h
 
 /-- Membership characterization: `x` is in `Annihilator L` iff `x = ann a` for some `a`. -/
@@ -525,14 +530,14 @@ def of [CommMonoid L] [CompleteLattice L] [IsQuantale L] (a : L) : Annihilator L
 
 @[simp, grind =]
 lemma of_val [CommMonoid L] [CompleteLattice L] [IsQuantale L] (a : L) :
-    (of a).1 = ann (ann a) := rfl
+    (of a).val = ann (ann a) := rfl
 
 instance [Semigroup L] [CompleteLattice L] : PartialOrder (Annihilator L) :=
   Subtype.partialOrder _
 
 @[simp, norm_cast]
 lemma coe_le_coe [Semigroup L] [CompleteLattice L] {x y : Annihilator L} :
-    x.1 ≤ y.1 ↔ x ≤ y := Iff.rfl
+    x.val ≤ y.val ↔ x ≤ y := Iff.rfl
 
 section Instances
 
@@ -551,27 +556,28 @@ instance instCompleteLattice [IsReduced L] : CompleteLattice (Annihilator L) whe
   top := ⟨⊤, ann_ann_top⟩
   bot_le _ := bot_le
   le_top _ := le_top
-  inf x y := ⟨x.1 ⊓ y.1, by
-    have hx : ann (ann x.1) = x.1 := x.2
-    have hy : ann (ann y.1) = y.1 := y.2
-    calc ann (ann (x.1 ⊓ y.1)) = ann (ann (x.1 * y.1)) := by rw [ann_mul_eq_ann_inf]
-      _ = ann (ann x.1) ⊓ ann (ann y.1) := (ann_ann_mul_eq_inf x.1 y.1).symm
-      _ = x.1 ⊓ y.1 := by rw [hx, hy]⟩
+  inf x y := ⟨x.val ⊓ y.val, by
+    have hx : ann (ann x.val) = x.val := x.property
+    have hy : ann (ann y.val) = y.val := y.property
+    calc ann (ann (x.val ⊓ y.val)) = ann (ann (x.val * y.val)) := by rw [ann_mul_eq_ann_inf]
+      _ = ann (ann x.val) ⊓ ann (ann y.val) := (ann_ann_mul_eq_inf x.val y.val).symm
+      _ = x.val ⊓ y.val := by rw [hx, hy]⟩
   inf_le_left _ _ := inf_le_left
   inf_le_right _ _ := inf_le_right
   le_inf _ _ _ := le_inf
-  sup x y := of (x.1 ⊔ y.1)
-  le_sup_left x y := le_sup_left.trans (le_ann_ann (x.1 ⊔ y.1))
-  le_sup_right x y := le_sup_right.trans (le_ann_ann (x.1 ⊔ y.1))
+  sup x y := of (x.val ⊔ y.val)
+  le_sup_left x y := le_sup_left.trans (le_ann_ann (x.val ⊔ y.val))
+  le_sup_right x y := le_sup_right.trans (le_ann_ann (x.val ⊔ y.val))
   sup_le x y z hxz hyz := by
-    change ann (ann (x.1 ⊔ y.1)) ≤ z.1
-    rw [← z.2]
+    have hz : ann (ann z.val) = z.val := z.property
+    change ann (ann (x.val ⊔ y.val)) ≤ z.val
+    rw [← hz]
     exact ann_ann_mono (sup_le hxz hyz)
   sInf S := ⟨sInf (Subtype.val '' S), by
     apply le_antisymm _ (le_ann_ann _)
     refine le_sInf ?_
     rintro _ ⟨x, hx, rfl⟩
-    rw [← x.2]
+    rw [← x.property]
     exact ann_ann_mono (sInf_le ⟨x, hx, rfl⟩)⟩
   isGLB_sInf S := ⟨fun x hx ↦ sInf_le ⟨x, hx, rfl⟩,
     fun z hz ↦ le_sInf (by rintro _ ⟨x, hx, rfl⟩; exact hz hx)⟩
@@ -580,36 +586,38 @@ instance instCompleteLattice [IsReduced L] : CompleteLattice (Annihilator L) whe
     ⟨fun x hx ↦
         (le_sSup (Set.mem_image_of_mem Subtype.val hx)).trans (le_ann_ann _),
       fun z hz ↦ by
-        change ann (ann (sSup (Subtype.val '' S))) ≤ z.1
-        rw [← z.2]
+        have hzp : ann (ann z.val) = z.val := z.property
+        change ann (ann (sSup (Subtype.val '' S))) ≤ z.val
+        rw [← hzp]
         exact ann_ann_mono (sSup_le (by rintro _ ⟨x, hx, rfl⟩; exact hz hx))⟩
 
 /-- In a reduced multiplicative lattice, `Annihilator L` is a `CompleteBooleanAlgebra` with
 complement `xᶜ = ann x`. -/
 instance instCompleteBooleanAlgebra [IsReduced L] : CompleteBooleanAlgebra (Annihilator L) where
   __ := instCompleteLattice
-  compl x := ⟨ann x.1, ann_ann_ann x.1⟩
-  sdiff x y := x ⊓ ⟨ann y.1, ann_ann_ann y.1⟩
-  himp x y := of (ann x.1 ⊔ y.1)
+  compl x := ⟨ann x.val, ann_ann_ann x.val⟩
+  sdiff x y := x ⊓ ⟨ann y.val, ann_ann_ann y.val⟩
+  himp x y := of (ann x.val ⊔ y.val)
   le_sup_inf x y z := by
-    change ann (ann (x.1 ⊔ y.1)) ⊓ ann (ann (x.1 ⊔ z.1)) ≤ ann (ann (x.1 ⊔ (y.1 ⊓ z.1)))
+    change ann (ann (x.val ⊔ y.val)) ⊓ ann (ann (x.val ⊔ z.val)) ≤
+      ann (ann (x.val ⊔ (y.val ⊓ z.val)))
     rw [ann_ann_mul_eq_inf]
     apply ann_ann_mono
     rw [Quantale.sup_mul_distrib, Quantale.mul_sup_distrib, Quantale.mul_sup_distrib]
-    refine sup_le (sup_le (mul_le_left x.1 x.1 |>.trans le_sup_left)
-      (mul_le_left x.1 z.1 |>.trans le_sup_left))
-      (sup_le (mul_le_right y.1 x.1 |>.trans le_sup_left)
-        ((mul_le_inf y.1 z.1).trans le_sup_right))
+    refine sup_le (sup_le (mul_le_left x.val x.val |>.trans le_sup_left)
+      (mul_le_left x.val z.val |>.trans le_sup_left))
+      (sup_le (mul_le_right y.val x.val |>.trans le_sup_left)
+        ((mul_le_inf y.val z.val).trans le_sup_right))
   inf_compl_le_bot x := by
-    change x.1 ⊓ ann x.1 ≤ ⊥
-    exact (inf_ann_self x.1).le
+    change x.val ⊓ ann x.val ≤ ⊥
+    exact (inf_ann_self x.val).le
   top_le_sup_compl x := by
-    change ⊤ ≤ ann (ann (x.1 ⊔ ann x.1))
+    change ⊤ ≤ ann (ann (x.val ⊔ ann x.val))
     rw [ann_sup, inf_ann_self, ann_bot]
   sdiff_eq _ _ := rfl
   himp_eq x y := by
     ext
-    change ann (ann (ann x.1 ⊔ y.1)) = ann (ann (y.1 ⊔ ann x.1))
+    change ann (ann (ann x.val ⊔ y.val)) = ann (ann (y.val ⊔ ann x.val))
     rw [sup_comm]
 
 end Instances

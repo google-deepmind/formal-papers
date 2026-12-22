@@ -28,6 +28,11 @@ monotonicity ($0 \le a \le b \implies a \precsim_{\mathrm{Cu}} b$).
   `CStarAlgebra.cuntzEquiv_norm_sq_smul`, `CStarAlgebra.cuntzEquiv_star_mul_self_comm`,
   `CStarAlgebra.CuntzSubequiv.of_le`: preorder calculus, functoriality, power/adjoint equivalences,
   and Loewner domination.
+
+## References
+
+* Jamie Bell, *Nonamenable groups whose reduced group C*-algebras are not pure*,
+  arXiv:2609.10653 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,12 +332,13 @@ theorem CuntzEquiv.refl {a : A} (ha : 0 ≤ a) : CuntzEquiv a a := ⟨.refl ha, 
 variable (A) in
 /-- Equivalence relation (`Setoid`) induced by `CuntzEquiv` on $\{a : A // 0 \le a\}$. -/
 def cuntzPositiveSetoid : Setoid {a : A // 0 ≤ a} where
-  r x y := CuntzEquiv x.1 y.1
-  iseqv := { refl := fun x ↦ .refl x.2, symm := fun h ↦ h.symm, trans := fun h₁ h₂ ↦ h₁.trans h₂ }
+  r x y := CuntzEquiv x.val y.val
+  iseqv := { refl := fun x ↦ .refl x.property, symm := fun h ↦ h.symm, trans :=
+    fun h₁ h₂ ↦ h₁.trans h₂ }
 
 /-- Equivalence relation characterization for `cuntzPositiveSetoid`. -/
 @[simp, grind =] lemma cuntzPositiveSetoid_rel_iff {x y : {a : A // 0 ≤ a}} :
-    (cuntzPositiveSetoid A).r x y ↔ CuntzEquiv x.1 y.1 := Iff.rfl
+    (cuntzPositiveSetoid A).r x y ↔ CuntzEquiv x.val y.val := Iff.rfl
 
 /-- Power equivalence $a \sim_{\mathrm{Cu}} a^r$ on $A_+$ for $r > 0$. -/
 theorem cuntzEquiv_rpow {a : A} (ha : 0 ≤ a) {r : ℝ} (hr : 0 < r) :
@@ -377,6 +383,7 @@ theorem cuntzEquiv_star_mul_self_comm (x : A) : CuntzEquiv (star x * x) (x * sta
         cuntzSubequiv_star_mul_mul (y * star y) y)
   exact ⟨hsub x, by simpa only [star_star] using hsub (star x)⟩
 
+open scoped ComplexOrder in
 private lemma loewner_rem_norm_sq_le {a b : A} (ha : 0 ≤ a) (hab : a ≤ b) {η : ℝ} (hη : 0 < η) :
     ‖cfcₙ (ratSatFun η) b * CFC.sqrt a - CFC.sqrt a‖ ^ 2 ≤ η / 4 := by
   have hb : 0 ≤ b := ha.trans hab; let e : A := cfcₙ (ratSatFun η) b
@@ -411,12 +418,12 @@ private lemma loewner_rem_norm_sq_le {a b : A} (ha : 0 ≤ a) (hab : a ≤ b) {�
         (((he_cont.sub continuous_const).mul continuous_id).continuousOn)
         ((he_cont.sub continuous_const).continuousOn)]
     refine cfc_congr fun t ht ↦ ?_
-    have ht0 : 0 ≤ t := spectrum_nonneg_of_nonneg (Unitization.inr_nonneg b hb) ht
+    have ht0 : 0 ≤ t := spectrum_nonneg_of_nonneg (Unitization.inr_nonneg ℂ b hb) ht
     have hden : t + η ≠ 0 := ne_of_gt (add_pos_of_nonneg_of_pos ht0 hη)
     simp only [ratSatFun, remFun, max_eq_left ht0]; field_simp; ring
   refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg
-    (hsa_e1.conjugate_le_conjugate (Unitization.inr_mono hab))
-    (hsa_e1.conjugate_nonneg (Unitization.inr_nonneg a ha))).trans ?_
+    (hsa_e1.conjugate_le_conjugate (Unitization.inr_mono ℂ hab))
+    (hsa_e1.conjugate_nonneg (Unitization.inr_nonneg ℂ a ha))).trans ?_
   rw [hrem_eq, Unitization.norm_inr]; refine norm_cfcₙ_le fun t _ ↦ ?_
   have hm : 0 ≤ max t 0 := le_max_right t 0
   rw [Real.norm_of_nonneg (by dsimp [remFun]; positivity)]; dsimp [remFun]

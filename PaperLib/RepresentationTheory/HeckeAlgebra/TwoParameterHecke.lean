@@ -90,6 +90,8 @@ semirings and rings:
   doi:10.1017/cbo9780511623646.
 * P. N. Norton, *0-Hecke algebras*, J. Austral. Math. Soc. Ser. A **27** (1979), 337–357,
   doi:10.1017/s1446788700012453.
+* Shaul Zemel, *Polynomial Divided Difference Operators Satisfying the Braid Relations*,
+  arXiv:2404.19395 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -346,20 +348,21 @@ variable (M R μ ν) in
 /-- Canonical homomorphism from `TauCeti.ArtinGroup M` to
 `(TwoParameterHeckeAlgebra M R μ (ν : R))ˣ`. -/
 def artinHom : TauCeti.ArtinGroup M →* (TwoParameterHeckeAlgebra M R μ (ν : R))ˣ :=
-  TauCeti.ArtinGroup.lift M (unitU M μ ν) fun i i' ↦ Units.ext <| by
-    have hcoe (ω : List B) :
-        (((ω.map (unitU M (R := R) μ ν)).prod :
-          (TwoParameterHeckeAlgebra M R μ (ν : R))ˣ) :
-          TwoParameterHeckeAlgebra M R μ (ν : R)) = (ω.map (u M (R := R) μ (ν : R))).prod := by
-      simpa only [List.map_map, Function.comp_def, Units.coeHom_apply, coe_unitU] using
-        (Units.coeHom (TwoParameterHeckeAlgebra M R μ (ν : R))).map_list_prod
-          (ω.map (unitU M μ ν))
-    rw [hcoe, hcoe]; exact prod_map_u_braidWord M μ (ν : R) i i'
+  TauCeti.ArtinGroup.lift M ⟨unitU M μ ν,
+    (TauCeti.ArtinGroup.isLiftable_iff M (unitU M μ ν)).mpr fun i i' ↦ Units.ext <| by
+      have hcoe (ω : List B) :
+          (((ω.map (unitU M (R := R) μ ν)).prod :
+            (TwoParameterHeckeAlgebra M R μ (ν : R))ˣ) :
+            TwoParameterHeckeAlgebra M R μ (ν : R)) = (ω.map (u M (R := R) μ (ν : R))).prod := by
+        simpa only [List.map_map, Function.comp_def, Units.coeHom_apply, coe_unitU] using
+          (Units.coeHom (TwoParameterHeckeAlgebra M R μ (ν : R))).map_list_prod
+            (ω.map (unitU M μ ν))
+      rw [hcoe, hcoe]; exact prod_map_u_braidWord M μ (ν : R) i i'⟩
 
 /-- `TwoParameterHeckeAlgebra.artinHom` maps `TauCeti.ArtinGroup.gen M i` to `unitU M μ ν i`. -/
 @[simp, grind =] theorem artinHom_gen (i : B) :
     artinHom M R μ ν (TauCeti.ArtinGroup.gen M i) = unitU M μ ν i :=
-  TauCeti.ArtinGroup.lift_gen M (unitU M μ ν) _ i
+  TauCeti.ArtinGroup.lift_apply_gen M _ i
 
 end UnitsAndArtin
 
@@ -963,7 +966,7 @@ theorem basisUw_repr_apply (x : TwoParameterHeckeAlgebra M R μ ν) :
   have h : ((basisUw μ ν cs).repr : TwoParameterHeckeAlgebra M R μ ν →ₗ[R] W →₀ R) =
       evalOne cs :=
     (basisUw μ ν cs).ext fun w ↦ by
-      rw [LinearEquiv.coe_coe, Module.Basis.repr_self]; simp [evalOne]
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.repr_self]; simp [evalOne]
   exact LinearMap.congr_fun h x
 
 /-- `uw μ ν cs` is injective over any nontrivial commutative semiring `R`. -/
@@ -1013,32 +1016,32 @@ section IwahoriBridge
 variable {B : Type*} (M : CoxeterMatrix B) (R : Type*) [CommSemiring R] (μ : R)
 
 private def toIwahori :
-    TwoParameterHeckeAlgebra M R μ 1 →ₐ[R] IwahoriHeckeAlgebra M R μ :=
-  lift M μ 1 (IwahoriHeckeAlgebra.T M μ) (fun i ↦ by simp)
-    (fun i i' ↦ IwahoriHeckeAlgebra.prod_map_T_braidWord M μ i i')
+    TwoParameterHeckeAlgebra M R μ 1 →ₐ[R] M.HeckeAlgebra μ :=
+  lift M μ 1 (CoxeterMatrix.HeckeAlgebra.T M μ) (fun i ↦ by simp)
+    (fun i i' ↦ CoxeterMatrix.HeckeAlgebra.prod_map_T_braidWord M μ i i')
 
 private def ofIwahori :
-    IwahoriHeckeAlgebra M R μ →ₐ[R] TwoParameterHeckeAlgebra M R μ 1 :=
-  IwahoriHeckeAlgebra.lift M μ (u M μ 1) (fun i ↦ by simp)
+    M.HeckeAlgebra μ →ₐ[R] TwoParameterHeckeAlgebra M R μ 1 :=
+  CoxeterMatrix.HeckeAlgebra.lift (M := M) (c := μ) (u M μ 1) (fun i ↦ by simp)
     (fun i i' ↦ prod_map_u_braidWord M μ 1 i i')
 
-/-- Canonical isomorphism `TwoParameterHeckeAlgebra M R μ 1 ≃ₐ[R] IwahoriHeckeAlgebra M R μ`. -/
+/-- Canonical isomorphism `TwoParameterHeckeAlgebra M R μ 1 ≃ₐ[R] M.HeckeAlgebra μ`. -/
 def iwahoriAlgEquiv :
-    TwoParameterHeckeAlgebra M R μ 1 ≃ₐ[R] IwahoriHeckeAlgebra M R μ :=
+    TwoParameterHeckeAlgebra M R μ 1 ≃ₐ[R] M.HeckeAlgebra μ :=
   AlgEquiv.ofAlgHom (toIwahori M R μ) (ofIwahori M R μ)
-    (IwahoriHeckeAlgebra.hom_ext fun i ↦ by simp [toIwahori, ofIwahori])
+    (CoxeterMatrix.HeckeAlgebra.hom_ext fun i ↦ by simp [toIwahori, ofIwahori])
     (hom_ext fun i ↦ by simp [toIwahori, ofIwahori])
 
 variable {M R μ}
 
-/-- `iwahoriAlgEquiv` sends `u M μ 1 i` to `IwahoriHeckeAlgebra.T M μ i`. -/
+/-- `iwahoriAlgEquiv` sends `u M μ 1 i` to `CoxeterMatrix.HeckeAlgebra.T M μ i`. -/
 @[simp, grind =] theorem iwahoriAlgEquiv_u (i : B) :
-    iwahoriAlgEquiv M R μ (u M μ 1 i) = IwahoriHeckeAlgebra.T M μ i := lift_u _ _ _ i
+    iwahoriAlgEquiv M R μ (u M μ 1 i) = CoxeterMatrix.HeckeAlgebra.T M μ i := lift_u _ _ _ i
 
-/-- Inverse of `iwahoriAlgEquiv` sends `IwahoriHeckeAlgebra.T M μ i` to `u M μ 1 i`. -/
+/-- Inverse of `iwahoriAlgEquiv` sends `CoxeterMatrix.HeckeAlgebra.T M μ i` to `u M μ 1 i`. -/
 @[simp, grind =] theorem iwahoriAlgEquiv_symm_T (i : B) :
-    (iwahoriAlgEquiv M R μ).symm (IwahoriHeckeAlgebra.T M μ i) = u M μ 1 i :=
-  IwahoriHeckeAlgebra.lift_T _ _ _ i
+    (iwahoriAlgEquiv M R μ).symm (CoxeterMatrix.HeckeAlgebra.T M μ i) = u M μ 1 i :=
+  CoxeterMatrix.HeckeAlgebra.lift_T _ _ _ i
 
 end IwahoriBridge
 
@@ -1086,7 +1089,7 @@ variable {R : Type*} [CommSemiring R]
 with `MonoidAlgebra R W` for any `cs : CoxeterSystem M W`. -/
 noncomputable def groupAlgebraEquiv :
     TwoParameterHeckeAlgebra M R 0 1 ≃ₐ[R] MonoidAlgebra R W :=
-  (iwahoriAlgEquiv M R 0).trans (IwahoriHeckeAlgebra.groupAlgebraEquiv cs rfl)
+  (iwahoriAlgEquiv M R 0).trans (CoxeterMatrix.HeckeAlgebra.groupAlgebraEquiv cs rfl)
 
 /-- `groupAlgebraEquiv` sends `u M 0 1 i` to `MonoidAlgebra.single (cs.simple i) 1`. -/
 @[simp, grind =] theorem groupAlgebraEquiv_u (i : B) :
@@ -1104,7 +1107,7 @@ def typeAAlgEquiv :
     TwoParameterHeckeAlgebra (CoxeterMatrix.A (n - 1)) R ((q : R) - ↑q⁻¹) 1 ≃ₐ[R]
       TauCeti.TypeAHeckeAlgebra R q n :=
   (iwahoriAlgEquiv (CoxeterMatrix.A (n - 1)) R ((q : R) - ↑q⁻¹)).trans
-    (IwahoriHeckeAlgebra.typeAAlgEquiv R q n)
+    (CoxeterMatrix.HeckeAlgebra.typeAAlgEquiv R q n)
 
 /-- `typeAAlgEquiv` sends `u` to `TauCeti.TypeAHeckeAlgebra.T`. -/
 @[simp, grind =] theorem typeAAlgEquiv_u (i : Fin (n - 1)) :

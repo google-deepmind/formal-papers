@@ -50,6 +50,11 @@ reverse-mex property for heap-subtraction games, building on
   `Digraph.IsReverseMexFrom`, `Digraph.isReverseMexFrom_def`, `Digraph.isReverseMexFrom_iff`,
   `Digraph.IsReverseMex`, `Digraph.isReverseMex_def`, `Digraph.isReverseMex_iff`
 - `Digraph.subtraction_withPass_witness`
+
+## References
+
+* Urban Larsson, Hikaru Manabe, Ryohei Miyadera, *A Subtraction Nim with a Pass*,
+  arXiv:2605.14321 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

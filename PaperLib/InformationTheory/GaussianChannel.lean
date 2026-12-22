@@ -11,7 +11,8 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Complex Scalar Gaussian Channels and AWGN Capacity
@@ -70,6 +71,11 @@ variational identity and multivariate Gaussian relative entropy.
   `InformationTheory.complexAWGN_sharp_witness`:
   concrete non-vacuity and sharpness witnesses at $g = 1, P = 1, \sigma^2 = 1$ alongside a
   strictly sub-capacity deterministic Dirac input.
+
+## References
+
+* Matteo Nerini, Bruno Clerckx, *Microwave Linear Analog Computer (MiLAC) for Simultaneous
+  Active and Passive Beamforming*, arXiv:2605.31549 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

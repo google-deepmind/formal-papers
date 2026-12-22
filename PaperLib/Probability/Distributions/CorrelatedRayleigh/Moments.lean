@@ -47,6 +47,11 @@ and `ProbabilityTheory.corrRayleighMeasure`.
   `ProbabilityTheory.not_isProbabilityMeasure_corrExpMeasure_of_not_param`,
   `ProbabilityTheory.corrRayleighMeasure_eq_zero_of_not_param`,
   `ProbabilityTheory.not_isProbabilityMeasure_corrRayleighMeasure_of_not_param`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, *Analysis of HARQ-IR over Time-Correlated
+  Rayleigh Fading Channels*, arXiv:2209.14767 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.LFunctions.Theta.Surface.Volume
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.RingTheory.FractionalIdeal.Norm
-import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.Basic
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.ModulusOne
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 
 /-!
@@ -146,7 +147,7 @@ private theorem integrableOn_latticeTheta_surfaceScale
   set δ := C⁻¹ * t ^ (1 / (Module.finrank ℚ K : ℝ))
   have hδ : 0 < δ := by positivity
   have hsc : Continuous fun x : normOneSurface K ↦ surfaceScale (x : realSpace K) t :=
-    continuous_surfaceScale.comp (continuous_subtype_val.prodMk continuous_const)
+    continuous_surfaceScale.comp (continuous_subtypeVal.prodMk continuous_const)
   have hcont : Continuous (fun x : normOneSurface K ↦
       latticeTheta L (surfaceScale (x : realSpace K) t)) :=
     continuous_iff_continuousAt.mpr fun x ↦
@@ -158,7 +159,7 @@ private theorem integrableOn_latticeTheta_surfaceScale
       latticeTheta L (surfaceScale (x : realSpace K) t))
       ((surfaceHaar K).restrict (Subtype.val ⁻¹' D)) := hcont.aestronglyMeasurable
   refine (integrableOn_const hfin.ne (C := ‖latticeTheta L fun _ ↦ δ‖)).mono' hmeas ?_
-  filter_upwards [ae_restrict_mem (measurable_subtype_coe hDm)] with x hx
+  filter_upwards [ae_restrict_mem (measurable_subtypeVal hDm)] with x hx
   refine norm_latticeTheta_le L (fun _ ↦ hδ) fun w ↦ ?_
   rw [surfaceScale_apply]
   exact mul_le_mul_of_nonneg_right (hC x hx x.property w).1 (by positivity)
@@ -195,12 +196,12 @@ theorem mellinKernel_eq_of_isUnitFundamentalDomain
     ((surfaceMul (unitSurfacePoint (unitSec q))) ⁻¹' (Subtype.val ⁻¹' D₁)) ∩
       (Subtype.val ⁻¹' D₂)
   have hAm (q : (𝓞 K)ˣ ⧸ Units.torsion K) : MeasurableSet (A q) :=
-    (measurable_subtype_coe hD₁.measurableSet).inter
-      ((hme q).measurableSet_image.mpr (measurable_subtype_coe hD₂.measurableSet))
+    (measurable_subtypeVal hD₁.measurableSet).inter
+      ((hme q).measurableSet_image.mpr (measurable_subtypeVal hD₂.measurableSet))
   have hBm (q : (𝓞 K)ˣ ⧸ Units.torsion K) : MeasurableSet (B q) :=
     ((surfaceMul (unitSurfacePoint (unitSec q))).continuous.measurable
-      (measurable_subtype_coe hD₁.measurableSet)).inter
-      (measurable_subtype_coe hD₂.measurableSet)
+      (measurable_subtypeVal hD₁.measurableSet)).inter
+      (measurable_subtypeVal hD₂.measurableSet)
   have hA_disj : Pairwise fun q₁ q₂ ↦ Disjoint (A q₁) (A q₂) := fun q₁ q₂ hne ↦
     (surfaceMul_unitSec_image_pairwiseDisjoint hD₂ hne).mono
       Set.inter_subset_right Set.inter_subset_right
@@ -314,13 +315,13 @@ theorem mellinKernel_eq_of_classGroup_eq {D : Set (realSpace K)}
     exact abs_ne_zero.mpr (by exact_mod_cast this)
   let e : idealLattice K I ≃ idealLattice K J :=
     { toFun := fun x ↦ ⟨mixedEmbedding K (α : K) * x, by
-        obtain ⟨a, ha, hx⟩ := (mem_idealLattice K I).mp x.2
+        obtain ⟨a, ha, hx⟩ := (mem_idealLattice K I).mp x.property
         rw [mem_idealLattice]
         refine ⟨(α : K) * a, ?_, by rw [map_mul, hx]⟩
         rw [hJval]
         exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_spanSingleton_self _ _) ha⟩
       invFun := fun y ↦ ⟨mixedEmbedding K (α⁻¹ : K) * y, by
-        obtain ⟨b, hb, hy⟩ := (mem_idealLattice K J).mp y.2
+        obtain ⟨b, hb, hy⟩ := (mem_idealLattice K J).mp y.property
         rw [hJval] at hb
         have ha : (α : K)⁻¹ * b ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := by
           have hmem := FractionalIdeal.mul_mem_mul
@@ -481,7 +482,7 @@ theorem mellinKernel_sub_kernelConst_im_eq_zero {D : Set (realSpace K)}
           Real.exp (-Real.pi * ∑ w,
             surfaceScale (x : realSpace K) (u / idealCovolume I ^ 2) w *
               normAtPlace w (a : mixedSpace K) ^ 2) : ℝ) : ℂ) := fun x ↦ by
-    rw [latticeTheta_eq_one_add _ _ (surfaceScale_pos (mem_normOneSurface.mp x.2).1 ht),
+    rw [latticeTheta_eq_one_add _ _ (surfaceScale_pos (mem_normOneSurface.mp x.property).1 ht),
       add_sub_cancel_left, Complex.ofReal_tsum]
     exact tsum_congr fun a ↦ archGaussian_apply _ _
   simp_rw [hreal]
@@ -504,7 +505,7 @@ theorem mellinKernel_sub_kernelConst_re_nonneg {D : Set (realSpace K)}
           Real.exp (-Real.pi * ∑ w,
             surfaceScale (x : realSpace K) (u / idealCovolume I ^ 2) w *
               normAtPlace w (a : mixedSpace K) ^ 2) : ℝ) : ℂ) := fun x ↦ by
-    rw [latticeTheta_eq_one_add _ _ (surfaceScale_pos (mem_normOneSurface.mp x.2).1 ht),
+    rw [latticeTheta_eq_one_add _ _ (surfaceScale_pos (mem_normOneSurface.mp x.property).1 ht),
       add_sub_cancel_left, Complex.ofReal_tsum]
     exact tsum_congr fun a ↦ archGaussian_apply _ _
   simp_rw [hreal]
@@ -512,7 +513,7 @@ theorem mellinKernel_sub_kernelConst_re_nonneg {D : Set (realSpace K)}
   have hc : ((2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ)) =
       (((2 : ℝ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℝ) : ℝ) : ℂ) := by push_cast; rfl
   rw [hc, ← Complex.ofReal_mul, Complex.ofReal_re]
-  refine mul_nonneg (by positivity) (setIntegral_nonneg (measurable_subtype_coe hD.measurableSet)
+  refine mul_nonneg (by positivity) (setIntegral_nonneg (measurable_subtypeVal hD.measurableSet)
     fun x _ ↦ tsum_nonneg fun _ ↦ (Real.exp_pos _).le)
 
 /-- Rapid decay of `mellinKernel D (idealLattice K I) u - kernelConst K` at `∞`: it is `O(u ^ r)`
@@ -555,7 +556,7 @@ theorem isBigO_mellinKernel_sub_kernelConst {D : Set (realSpace K)}
       _ ≤ ∫ _x in Subtype.val ⁻¹' D,
             (C * Real.exp (-c' * u ^ (Module.finrank ℚ K : ℝ)⁻¹)) ∂surfaceHaar K := by
           refine setIntegral_mono_on ?_ (integrableOn_const hfin.ne)
-            (measurable_subtype_coe hD.measurableSet) fun x hx ↦ ?_
+            (measurable_subtypeVal hD.measurableSet) fun x hx ↦ ?_
           · exact ((integrableOn_latticeTheta_surfaceScale _ hD.measurableSet hD.isBounded
               (div_pos hu hV2)).sub (integrableOn_const hfin.ne)).norm
           · have h1 := hu_dec x hx
@@ -590,14 +591,14 @@ private def unitQuotProdIdealSetEquiv (J : (Ideal (𝓞 K))⁰) :
       {a : idealLattice K (FractionalIdeal.mk0 K J) // a ≠ 0} := by
   classical
   have hmem_lat : ∀ b : idealSet K J,
-      (b : mixedSpace K) ∈ idealLattice K (FractionalIdeal.mk0 K J) := fun b ↦ b.2.2
+      (b : mixedSpace K) ∈ idealLattice K (FractionalIdeal.mk0 K J) := fun b ↦ b.property.2
   have hne_zero : ∀ b : idealSet K J, (b : mixedSpace K) ≠ 0 := fun b h0 ↦ by
-    have := fundamentalCone.norm_pos_of_mem b.2.1
+    have := fundamentalCone.norm_pos_of_mem b.property.1
     rw [h0, map_zero] at this
     exact lt_irrefl 0 this
   have hnorm_ne : ∀ a : idealLattice K (FractionalIdeal.mk0 K J), a ≠ 0 →
       mixedEmbedding.norm (a : mixedSpace K) ≠ 0 := fun a ha ↦ by
-    obtain ⟨x, _, hx⟩ := (mem_idealLattice K _).mp a.2
+    obtain ⟨x, _, hx⟩ := (mem_idealLattice K _).mp a.property
     have hx0 : x ≠ 0 := fun h ↦ ha (Subtype.ext (by rw [← hx, h, map_zero]; rfl))
     rw [← hx, mixedEmbedding.norm_eq_norm]
     exact Rat.cast_ne_zero.mpr
@@ -612,11 +613,11 @@ private def unitQuotProdIdealSetEquiv (J : (Ideal (𝓞 K))⁰) :
         exact hne_zero p.2 h''⟩) ⟨?_, ?_⟩
   · rintro ⟨q₁, b₁⟩ ⟨q₂, b₂⟩ h
     have hval : unitSec q₁ • (b₁ : mixedSpace K) = unitSec q₂ • (b₂ : mixedSpace K) :=
-      congrArg (fun x ↦ (x.1 : mixedSpace K)) h
+      congrArg (fun x ↦ (x.val : mixedSpace K)) h
     have hmem : ((unitSec q₂)⁻¹ * unitSec q₁) • (b₁ : mixedSpace K) ∈ fundamentalCone K := by
       rw [mul_smul, hval, inv_smul_smul]
-      exact b₂.2.1
-    have htor := (fundamentalCone.unit_smul_mem_iff_mem_torsion b₁.2.1 _).mp hmem
+      exact b₂.property.1
+    have htor := (fundamentalCone.unit_smul_mem_iff_mem_torsion b₁.property.1 _).mp hmem
     have hq : q₁ = q₂ := unitSec_inv_mul_mem_torsion_iff.mp htor
     subst hq
     have hb : (b₁ : mixedSpace K) = (b₂ : mixedSpace K) := by
@@ -634,7 +635,7 @@ private def unitQuotProdIdealSetEquiv (J : (Ideal (𝓞 K))⁰) :
       rw [mul_smul]
       exact (fundamentalCone.unit_smul_mem_iff_mem_torsion hv ζ).mpr hζ
     have hlat : (ζ * v) • (a : mixedSpace K) ∈ idealLattice K (FractionalIdeal.mk0 K J) :=
-      ((ζ * v).unitSMul_mem_idealLattice_iff _ _).mpr a.2
+      ((ζ * v).unitSMul_mem_idealLattice_iff _ _).mpr a.property
     have hmem_J : (ζ * v) • (a : mixedSpace K) ∈ idealSet K J := ⟨hmem_cone, hlat⟩
     refine ⟨(q, ⟨_, hmem_J⟩), Subtype.ext (Subtype.ext ?_)⟩
     change unitSec q • ((ζ * v) • (a : mixedSpace K)) = (a : mixedSpace K)
@@ -650,7 +651,7 @@ private theorem Gammaℝ_two_mul (s : ℂ) :
   have h2s : -(2 * s) / 2 = -s := by ring
   have h2s' : 2 * s / 2 = s := by ring
   have h2pi : (2 * (Real.pi : ℂ)) ^ (-s) = (2 : ℂ) ^ (-s) * (Real.pi : ℂ) ^ (-s) := by
-    have h := Complex.mul_cpow_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 2) Real.pi_pos.le (-s)
+    have h := Complex.ofReal_mul_cpow (by norm_num : (0 : ℝ) ≤ 2) (Real.pi : ℂ) (-s)
     simpa only [Complex.ofReal_ofNat] using h
   have h2pow : (2 : ℂ) ^ (s - 1) * 2 * (2 : ℂ) ^ (-s) = 1 := by
     have h2ne : (2 : ℂ) ≠ 0 := by norm_num
@@ -689,10 +690,10 @@ theorem mellin_mellinKernel_sub_kernelConst
   set L := idealLattice K (FractionalIdeal.mk0 K J)
   have hLcount : Countable L := by
     refine Function.Injective.countable (f := fun a : L ↦
-      Classical.choose ((mem_idealLattice K _).mp a.2)) ?_
+      Classical.choose ((mem_idealLattice K _).mp a.property)) ?_
     intro a₁ a₂ h
-    have h1 := (Classical.choose_spec ((mem_idealLattice K _).mp a₁.2)).2
-    have h2 := (Classical.choose_spec ((mem_idealLattice K _).mp a₂.2)).2
+    have h1 := (Classical.choose_spec ((mem_idealLattice K _).mp a₁.property)).2
+    have h2 := (Classical.choose_spec ((mem_idealLattice K _).mp a₂.property)).2
     exact Subtype.ext (by rw [← h1, ← h2]; exact congrArg (mixedEmbedding K) h)
   have : Countable {a : L // a ≠ 0} := inferInstance
   set V := idealCovolume (FractionalIdeal.mk0 K J)
@@ -725,7 +726,7 @@ theorem mellin_mellinKernel_sub_kernelConst
       filter_upwards [ae_multHaar_pos] with t ht
       have hVt : 0 < V ^ 2 * t := mul_pos hV2 ht
       rw [mellinKernel_sub_kernelConst hD _ hVt, mul_div_cancel_left₀ t hV2.ne',
-        Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hV2.le ht.le]
+        Complex.ofReal_mul, Complex.ofReal_mul_cpow hV2.le]
       have hVsq : ((V ^ 2 : ℝ) : ℂ) ^ (s / 2) = (V : ℂ) ^ s := by
         rw [← Real.rpow_two V, ← Complex.cpow_mul_ofReal_nonneg hV.le]
         congr 1
@@ -737,8 +738,8 @@ theorem mellin_mellinKernel_sub_kernelConst
           ∫ x in Subtype.val ⁻¹' D,
             (∑' a : {a : L // a ≠ 0}, archGaussian (surfaceScale (x : realSpace K) t) a)
             ∂surfaceHaar K := by
-        refine setIntegral_congr_fun (measurable_subtype_coe hD.measurableSet) fun x _ ↦ ?_
-        rw [latticeTheta_eq_one_add _ _ (surfaceScale_pos (mem_normOneSurface.mp x.2).1 ht),
+        refine setIntegral_congr_fun (measurable_subtypeVal hD.measurableSet) fun x _ ↦ ?_
+        rw [latticeTheta_eq_one_add _ _ (surfaceScale_pos (mem_normOneSurface.mp x.property).1 ht),
           add_sub_cancel_left]
       rw [hcongr]
       ring
@@ -752,12 +753,12 @@ theorem mellin_mellinKernel_sub_kernelConst
   set F : {a : L // a ≠ 0} → normOneSurface K × ℝ → ℂ := fun a p ↦
     archGaussian (surfaceScale (p.1 : realSpace K) p.2) (a : mixedSpace K) * (p.2 : ℂ) ^ (s / 2)
   have hΦm : Measurable (fun p : normOneSurface K × ℝ ↦ surfaceScale (p.1 : realSpace K) p.2) :=
-    continuous_surfaceScale.measurable.comp (measurable_subtype_coe.prodMap measurable_id)
+    continuous_surfaceScale.measurable.comp (measurable_subtypeVal.prodMap measurable_id)
   have hFm (a : {a : L // a ≠ 0}) : Measurable (F a) :=
     ((continuous_archGaussian _).measurable.comp hΦm).mul
       ((Complex.continuous_ofReal.measurable.comp measurable_snd).pow_const _)
   have hnorm_b (b : idealSet K J) : mixedEmbedding.norm (b : mixedSpace K) ≠ 0 :=
-    (fundamentalCone.norm_pos_of_mem b.2.1).ne'
+    (fundamentalCone.norm_pos_of_mem b.property.1).ne'
   have hae_prod_pos : ∀ᵐ p : normOneSurface K × ℝ ∂((surfaceHaar K).prod multHaar), 0 < p.2 :=
     (Measure.ae_prod_iff_ae_ae (measurableSet_lt measurable_const measurable_snd)).mpr
       (Eventually.of_forall fun _ ↦ ae_multHaar_pos)
@@ -773,7 +774,7 @@ theorem mellin_mellinKernel_sub_kernelConst
       MeasurableSet (((surfaceMul (unitSurfacePoint (unitSec q))) '' (Subtype.val ⁻¹' D)) ×ˢ
         (Set.univ : Set ℝ)) :=
     ((surfaceMul (unitSurfacePoint (unitSec q))).measurableEmbedding.measurableSet_image.mpr
-      (measurable_subtype_coe hD.measurableSet)).prod MeasurableSet.univ
+      (measurable_subtypeVal hD.measurableSet)).prod MeasurableSet.univ
   have hq_union : (⋃ q : (𝓞 K)ˣ ⧸ Units.torsion K,
       ((surfaceMul (unitSurfacePoint (unitSec q))) '' (Subtype.val ⁻¹' D)) ×ˢ
         (Set.univ : Set ℝ)) = Set.univ := by
@@ -821,7 +822,7 @@ theorem mellin_mellinKernel_sub_kernelConst
             _)).eNorm) hΦm]
       refine lintegral_congr_ae ?_
       filter_upwards [hae_prod_pos] with ⟨x, t⟩ ht
-      simp only [g_b, archNorm_surfaceScale_of_mem_normOneSurface x.2 ht.le]
+      simp only [g_b, archNorm_surfaceScale_of_mem_normOneSurface x.property ht.le]
     rw [hmap]
     have hre_pos : 0 < (s.re : ℂ).re := by simpa using hs0
     have hint_re := integrable_archGaussian_mul_archNorm_cpow (hnorm_b b) hre_pos
@@ -880,7 +881,7 @@ theorem mellin_mellinKernel_sub_kernelConst
         (Gammaℝ (s.re : ℂ) ^ nrRealPlaces K * Gammaℝ (2 * (s.re : ℂ)) ^ nrComplexPlaces K).re *
           ((mixedEmbedding.norm (b : mixedSpace K) : ℂ) ^ (-(s.re : ℂ))).re := fun b ↦ by
       have hNb : 0 < mixedEmbedding.norm (b : mixedSpace K) :=
-        fundamentalCone.norm_pos_of_mem b.2.1
+        fundamentalCone.norm_pos_of_mem b.property.1
       have hpow : (mixedEmbedding.norm (b : mixedSpace K) : ℂ) ^ (-(s.re : ℂ)) =
           ((mixedEmbedding.norm (b : mixedSpace K) ^ (-s.re) : ℝ) : ℂ) := by
         rw [Complex.ofReal_cpow hNb.le, Complex.ofReal_neg]
@@ -893,7 +894,7 @@ theorem mellin_mellinKernel_sub_kernelConst
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun b ↦ by
       rw [hterm_le]
       have hNb : 0 < mixedEmbedding.norm (b : mixedSpace K) :=
-        fundamentalCone.norm_pos_of_mem b.2.1
+        fundamentalCone.norm_pos_of_mem b.property.1
       have hpow : ((mixedEmbedding.norm (b : mixedSpace K) : ℂ) ^ (-(s.re : ℂ))).re =
           mixedEmbedding.norm (b : mixedSpace K) ^ (-s.re) := by
         rw [← Complex.ofReal_neg, ← Complex.ofReal_cpow hNb.le, Complex.ofReal_re]
@@ -955,7 +956,7 @@ theorem mellin_mellinKernel_sub_kernelConst
               _)).eNorm) hΦm]
         refine lintegral_congr_ae ?_
         filter_upwards [hae_prod_pos] with ⟨x, t⟩ ht
-        simp only [g_b, archNorm_surfaceScale_of_mem_normOneSurface x.2 ht.le]
+        simp only [g_b, archNorm_surfaceScale_of_mem_normOneSurface x.property ht.le]
       rw [hmap]
       exact hint_arch.2
     have hq_eq (q : (𝓞 K)ˣ ⧸ Units.torsion K) :
@@ -992,7 +993,7 @@ theorem mellin_mellinKernel_sub_kernelConst
       rw [integral_map hΦm.aemeasurable hint_arch.aestronglyMeasurable]
       refine integral_congr_ae ?_
       filter_upwards [hae_prod_pos] with ⟨x, t⟩ ht
-      simp only [g_b, archNorm_surfaceScale_of_mem_normOneSurface x.2 ht.le]
+      simp only [g_b, archNorm_surfaceScale_of_mem_normOneSurface x.property ht.le]
     rw [hmap, integral_archGaussian_mul_archNorm_cpow (hnorm_b b) hs0]
   -- Step E: Summability over the product `idealSet K J × ((𝓞 K)ˣ ⧸ torsion K)` and final algebra.
   have hsummable_prod_norm : Summable (fun p : idealSet K J × ((𝓞 K)ˣ ⧸ Units.torsion K) ↦
@@ -1042,7 +1043,7 @@ theorem mellin_mellinKernel_sub_kernelConst
       | zero => simp
       | succ k ih =>
         rw [pow_succ, pow_succ, Complex.ofReal_mul,
-          Complex.mul_cpow_ofReal_nonneg (by positivity) (by positivity), ih]
+          Complex.ofReal_mul_cpow (by positivity), ih]
         congr 1
         have harg : (2 : ℂ).arg ≠ Real.pi := by
           rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) from rfl,
@@ -1057,9 +1058,9 @@ theorem mellin_mellinKernel_sub_kernelConst
       push_cast
       ring
     rw [hV_eq, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg (by positivity) (Real.sqrt_nonneg _),
+      Complex.ofReal_mul_cpow (by positivity),
       Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg hJ_pos.le (by positivity),
+      Complex.ofReal_mul_cpow hJ_pos.le,
       Complex.ofReal_natCast, h2pow, hsqrt]
   rw [LSeries_rayClassCoeff_one_eq_tsum_idealSet J hJ hs, Gammaℝ_two_mul, mul_pow, hVs]
   have h2_cancel : (2 : ℂ) ^ nrComplexPlaces K * ((2 : ℂ) ^ (-s)) ^ nrComplexPlaces K *

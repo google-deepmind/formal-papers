@@ -10,6 +10,7 @@ import PaperLib.Analysis.Matrix.AscendingWeyl
 import PaperLib.Analysis.Matrix.BhatiaDavis
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Variational Theory of the Gaussian Information Bottleneck: Spectral Optimality
@@ -21,6 +22,11 @@ formulas, and concrete two-dimensional phase-transition witnesses for the Gaussi
 Bottleneck (Chechik, Globerson, Tishby, and Weiss, *Journal of Machine Learning Research* 6
 (2005), 165--188) under standard Lean axioms, building on
 `PaperLib.InformationTheory.Entropy.GaussianBottleneck`.
+
+## References
+
+* Parinaz Farajiparvar, Ahmad Beirami, Matthew Nokleby, *Information Bottleneck Methods for
+  Distributed Learning*, arXiv:1810.11499 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -540,7 +546,7 @@ private def eigFin {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ} (hM : M.IsHermitia
   hM.eigenvaluesInc (Fin.cast (Fintype.card_fin n).symm i)
 
 private def projMat (n k : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.diagonal fun i : Fin n ↦ if i.1 < k then 1 else 0
+  Matrix.diagonal fun i : Fin n ↦ if i.val < k then 1 else 0
 
 private lemma diagonal_isHermitian_real {n : ℕ} (d : Fin n → ℝ) :
     (Matrix.diagonal d).IsHermitian := by
@@ -551,27 +557,27 @@ private lemma projMat_posSemidef (n k : ℕ) : (projMat n k).PosSemidef := by
 
 private lemma one_sub_projMat_posSemidef (n k : ℕ) : (1 - projMat n k).PosSemidef := by
   rw [show (1 : Matrix (Fin n) (Fin n) ℝ) - projMat n k =
-    Matrix.diagonal fun i : Fin n ↦ if i.1 < k then 0 else 1 by
+    Matrix.diagonal fun i : Fin n ↦ if i.val < k then 0 else 1 by
       rw [projMat, ← Matrix.diagonal_one, Matrix.diagonal_sub]
       congr 1; ext i; split_ifs <;> ring,
     Matrix.posSemidef_diagonal_iff]; intro i; split_ifs <;> norm_num
 
 private lemma trace_projMat {n k : ℕ} (hk : k ≤ n) : (projMat n k).trace = (k : ℝ) := by
   rw [projMat, Matrix.trace_diagonal, Finset.sum_boole, show
-    Finset.univ.filter (fun i : Fin n ↦ i.1 < k) = Finset.univ.map
-      ⟨fun j : Fin k ↦ ⟨j.1, lt_of_lt_of_le j.2 hk⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ by
+    Finset.univ.filter (fun i : Fin n ↦ i.val < k) = Finset.univ.map
+      ⟨fun j : Fin k ↦ ⟨j.val, lt_of_lt_of_le j.isLt hk⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, by rintro ⟨j, rfl⟩; exact j.2⟩,
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, by rintro ⟨j, rfl⟩; exact j.isLt⟩,
     Finset.card_map, Finset.card_fin]
 
 private lemma eigFin_le_add_posSemidef {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.IsHermitian) (hB : B.PosSemidef) (hAB : (A + B).IsHermitian) (i : Fin n) :
     eigFin hA i ≤ eigFin hAB i := by
-  have hn : 0 < Fintype.card (Fin n) := by rw [Fintype.card_fin]; exact Nat.zero_lt_of_lt i.2
+  have hn : 0 < Fintype.card (Fin n) := by rw [Fintype.card_fin]; exact Nat.zero_lt_of_lt i.isLt
   have h1 := hA.le_eigenvaluesInc_add hB.isHermitian hAB
     (Fin.cast (Fintype.card_fin n).symm i) ⟨0, hn⟩ (Nat.zero_le _)
   have h0 := hB.eigenvaluesInc_nonneg ⟨0, hn⟩
-  have hidx : (⟨(Fin.cast (Fintype.card_fin n).symm i).1 - 0, by omega⟩ :
+  have hidx : (⟨(Fin.cast (Fintype.card_fin n).symm i).val - 0, by omega⟩ :
       Fin (Fintype.card (Fin n))) = Fin.cast (Fintype.card_fin n).symm i :=
     Fin.ext (Nat.sub_zero _)
   rw [hidx] at h1; dsimp only [eigFin]; linarith
@@ -601,12 +607,12 @@ private lemma majorizedBy_eigenvaluesInc_add_projMat {n : ℕ} {M : Matrix (Fin 
     (hM : M.IsHermitian) {k : ℕ} (hk : k ≤ n) {c : ℝ} (hc : 0 ≤ c) :
     TauCeti.MajorizedBy
       (eigFin (hM.add ((diagonal_isHermitian_real
-        fun i : Fin n ↦ if i.1 < k then 1 else 0).smul_real c)))
-      (fun i ↦ if n - k ≤ i.1 then eigFin hM i + c else eigFin hM i) := by
+        fun i : Fin n ↦ if i.val < k then 1 else 0).smul_real c)))
+      (fun i ↦ if n - k ≤ i.val then eigFin hM i + c else eigFin hM i) := by
   let hM' : (M + c • projMat n k).IsHermitian :=
-    hM.add ((diagonal_isHermitian_real fun i : Fin n ↦ if i.1 < k then 1 else 0).smul_real c)
+    hM.add ((diagonal_isHermitian_real fun i : Fin n ↦ if i.val < k then 1 else 0).smul_real c)
   change TauCeti.MajorizedBy (eigFin hM') _
-  set v : Fin n → ℝ := fun i ↦ if n - k ≤ i.1 then eigFin hM i + c else eigFin hM i
+  set v : Fin n → ℝ := fun i ↦ if n - k ≤ i.val then eigFin hM i + c else eigFin hM i
   have hm_eig : Monotone (eigFin hM) := fun _ _ h ↦
     hM.eigenvaluesInc_mono (by simpa only [Fin.le_def, Fin.val_cast] using h)
   have hm_eig' : Monotone (eigFin hM') := fun _ _ h ↦
@@ -628,15 +634,15 @@ private lemma majorizedBy_eigenvaluesInc_add_projMat {n : ℕ} {M : Matrix (Fin 
     linarith
   have hsum_eq : ∑ i : Fin n, eigFin hM' i = ∑ i : Fin n, v i := by
     have hsplit : ∑ i : Fin n, v i =
-        (∑ i : Fin n, eigFin hM i) + ∑ i : Fin n, if (Fin.rev i).1 < k then c else 0 := by
+        (∑ i : Fin n, eigFin hM i) + ∑ i : Fin n, if (Fin.rev i).val < k then c else 0 := by
       rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun i _ ↦ by
         dsimp only [v]; simp only [Fin.val_rev]; split_ifs <;> first | omega | ring
     have htrp := congrArg (fun x : ℝ ↦ c * x) (trace_projMat hk)
     simp only [projMat, Matrix.trace_diagonal, Finset.mul_sum, mul_ite, mul_one, mul_zero] at htrp
-    have hrev : (∑ i : Fin n, if (Fin.rev i).1 < k then c else 0) =
-        ∑ i : Fin n, if i.1 < k then c else 0 :=
+    have hrev : (∑ i : Fin n, if (Fin.rev i).val < k then c else 0) =
+        ∑ i : Fin n, if i.val < k then c else 0 :=
       Equiv.sum_comp (Equiv.ofBijective Fin.rev Fin.rev_bijective)
-        (fun i : Fin n ↦ if i.1 < k then c else 0)
+        (fun i : Fin n ↦ if i.val < k then c else 0)
     rw [sum_eigFin_eq_trace hM', Matrix.trace_add, Matrix.trace_smul, smul_eq_mul,
       trace_projMat hk, ← sum_eigFin_eq_trace hM, hsplit, hrev, htrp]
   rw [TauCeti.majorizedBy_iff]; refine ⟨fun m ↦ ?_, hsum_eq⟩
@@ -645,36 +651,36 @@ private lemma majorizedBy_eigenvaluesInc_add_projMat {n : ℕ} {M : Matrix (Fin 
   set m' := min m n; by_cases hcase : m' ≤ n - k
   · simp only [TauCeti.prefixSum_def]
     exact Finset.sum_le_sum fun i hi ↦ by
-      have : i.1 < m' := (Finset.mem_filter.mp hi).2
-      have hnot : ¬ n - k ≤ i.1 := by omega
+      have : i.val < m' := (Finset.mem_filter.mp hi).2
+      have hnot : ¬ n - k ≤ i.val := by omega
       simp only [v, hnot, ↓reduceIte]; exact hlo i
-  · have htail : (∑ i : Fin n with ¬ i.1 < m', eigFin hM' i) ≤
-        ∑ i : Fin n with ¬ i.1 < m', v i := Finset.sum_le_sum fun i hi ↦ by
-      have : ¬ i.1 < m' := (Finset.mem_filter.mp hi).2
-      have hyes : n - k ≤ i.1 := by omega
+  · have htail : (∑ i : Fin n with ¬ i.val < m', eigFin hM' i) ≤
+        ∑ i : Fin n with ¬ i.val < m', v i := Finset.sum_le_sum fun i hi ↦ by
+      have : ¬ i.val < m' := (Finset.mem_filter.mp hi).2
+      have hyes : n - k ≤ i.val := by omega
       simp only [v, hyes, ↓reduceIte]; exact hhi i
-    have := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.1 < m')
+    have := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.val < m')
       (eigFin hM')
-    have := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.1 < m') v
+    have := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.val < m') v
     simp only [TauCeti.prefixSum_def]; linarith
 
 private def clampedTail {n : ℕ} (d : Fin n → ℝ) (m : ℕ) (hm : m < n) : Fin n → ℝ :=
-  fun j ↦ if j.1 < m then d ⟨m, hm⟩ else d j
+  fun j ↦ if j.val < m then d ⟨m, hm⟩ else d j
 
 private lemma antitone_clampedTail {n : ℕ} {d : Fin n → ℝ} (hd : Antitone d)
     (m : ℕ) (hm : m < n) :
     Antitone (clampedTail d m hm) := fun a b hab ↦ by
   dsimp only [clampedTail]
-  by_cases ha : a.1 < m <;> by_cases hb : b.1 < m <;> simp only [ha, hb, ↓reduceIte]
+  by_cases ha : a.val < m <;> by_cases hb : b.val < m <;> simp only [ha, hb, ↓reduceIte]
   · exact le_rfl
-  · have hbm : m ≤ b.1 := by omega
+  · have hbm : m ≤ b.val := by omega
     exact hd (Fin.le_def.mpr hbm)
-  · have : a.1 ≤ b.1 := hab; omega
+  · have : a.val ≤ b.val := hab; omega
   · exact hd hab
 
 private lemma majorizedBy_add_step_tail {n : ℕ} {a b : Fin n → ℝ} (hab : TauCeti.MajorizedBy a b)
     (ha : Monotone a) (hb : Monotone b) {k : ℕ} {c : ℝ} (hc : 0 ≤ c) :
-    let step : Fin n → ℝ := fun i ↦ if n - k ≤ i.1 then c else 0
+    let step : Fin n → ℝ := fun i ↦ if n - k ≤ i.val then c else 0
     TauCeti.MajorizedBy (fun i ↦ a i + step i) (fun i ↦ b i + step i) := by
   intro step
   have hsm : Monotone step := fun _ _ h ↦ by
@@ -703,11 +709,11 @@ private lemma majorizedBy_eigenvaluesInc_diagonal_add {n : ℕ} {d : Fin n → �
         intro _; dsimp only; set m := n - 1; have hm : m < n := Nat.sub_lt hn zero_lt_one
         have hf : clampedTail d m hm = fun _ ↦ d ⟨m, hm⟩ := funext fun j ↦ by
           dsimp only [clampedTail]
-          by_cases hj : j.1 < m
+          by_cases hj : j.val < m
           · rw [ite_eq_left_iff.mpr fun h ↦ absurd hj h]
           · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hj,
               show j = ⟨m, hm⟩ from
-                Fin.ext (by change j.1 = m; have := j.isLt; dsimp only [m] at hj ⊢; omega)]
+                Fin.ext (by change j.val = m; have := j.isLt; dsimp only [m] at hj ⊢; omega)]
         have hmat : Matrix.diagonal (clampedTail d m hm) + Y =
             d ⟨m, hm⟩ • (1 : Matrix (Fin n) (Fin n) ℝ) + (1 : ℝ) • Y := by
           rw [hf, ← Matrix.diagonal_one, ← Matrix.diagonal_smul, one_smul]
@@ -736,17 +742,17 @@ private lemma majorizedBy_eigenvaluesInc_diagonal_add {n : ℕ} {d : Fin n → �
           rw [projMat, ← Matrix.diagonal_smul, Matrix.diagonal_add]; congr 1; ext j
           simp only [Pi.smul_apply, smul_eq_mul, f, f', clampedTail, c]
           change clampedTail d m hm j =
-            clampedTail d m' hm' j + c * (if j.1 < m + 1 then 1 else 0)
+            clampedTail d m' hm' j + c * (if j.val < m + 1 then 1 else 0)
           dsimp only [clampedTail, c]
-          by_cases h1 : j.1 < m
-          · have h2 : j.1 < m' := by omega
-            have h3 : j.1 < m + 1 := by omega
+          by_cases h1 : j.val < m
+          · have h2 : j.val < m' := by omega
+            have h3 : j.val < m + 1 := by omega
             simp only [h1, h2, h3, ↓reduceIte]; ring
-          · by_cases h2 : j.1 < m + 1
-            · have h3 : j.1 < m' := by omega
-              have hj_eq : j = ⟨m, hm⟩ := Fin.ext (by change j.1 = m; omega)
+          · by_cases h2 : j.val < m + 1
+            · have h3 : j.val < m' := by omega
+              have hj_eq : j = ⟨m, hm⟩ := Fin.ext (by change j.val = m; omega)
               simp only [h1, h2, h3, ↓reduceIte]; rw [hj_eq]; ring
-            · have h3 : ¬ j.1 < m' := by omega
+            · have h3 : ¬ j.val < m' := by omega
               simp only [h1, h2, h3, ↓reduceIte]; ring
         have hstep :
             Matrix.diagonal f + Y = (Matrix.diagonal f' + Y) + c • projMat n (m + 1) := by
@@ -754,11 +760,11 @@ private lemma majorizedBy_eigenvaluesInc_diagonal_add {n : ℕ} {d : Fin n → �
         let hsh : ((Matrix.diagonal f' + Y) + c • projMat n (m + 1)).IsHermitian :=
           hMk'.add ((diagonal_isHermitian_real _).smul_real c)
         have hmaj1 : TauCeti.MajorizedBy (eigFin hMk)
-            (fun i ↦ eigFin hMk' i + if n - (m + 1) ≤ i.1 then c else 0) := by
+            (fun i ↦ eigFin hMk' i + if n - (m + 1) ≤ i.val then c else 0) := by
           rw [show eigFin hMk = eigFin hsh from
               funext fun i ↦ congrFun (hMk.eigenvaluesInc_congr hstep hsh) _,
-            show (fun i : Fin n ↦ eigFin hMk' i + if n - (m + 1) ≤ i.1 then c else 0) =
-              fun i ↦ if n - (m + 1) ≤ i.1 then eigFin hMk' i + c else eigFin hMk' i from
+            show (fun i : Fin n ↦ eigFin hMk' i + if n - (m + 1) ≤ i.val then c else 0) =
+              fun i ↦ if n - (m + 1) ≤ i.val then eigFin hMk' i + c else eigFin hMk' i from
               funext fun _ ↦ by split_ifs <;> ring]
           exact majorizedBy_eigenvaluesInc_add_projMat hMk' (by omega : m + 1 ≤ n) hc
         have hmaj2 := majorizedBy_add_step_tail (ih (by omega))
@@ -769,19 +775,19 @@ private lemma majorizedBy_eigenvaluesInc_diagonal_add {n : ℕ} {d : Fin n → �
             (antitone_clampedTail hd m' hm' (Fin.rev_le_rev.mpr h))) (k := m + 1) hc
         dsimp only at hmaj2
         have hcomb : (fun i : Fin n ↦
-            eigFin hY i + clampedTail d m' hm' i.rev + if n - (m + 1) ≤ i.1 then c else 0) =
+            eigFin hY i + clampedTail d m' hm' i.rev + if n - (m + 1) ≤ i.val then c else 0) =
             fun i ↦ eigFin hY i + clampedTail d m hm i.rev := funext fun i ↦ by
           dsimp only [clampedTail, c]
-          by_cases h1 : (i.rev).1 < m
-          · have h2 : (i.rev).1 < m' := by omega
-            have h3 : n - (m + 1) ≤ i.1 := by simp only [Fin.val_rev] at h1; omega
+          by_cases h1 : (i.rev).val < m
+          · have h2 : (i.rev).val < m' := by omega
+            have h3 : n - (m + 1) ≤ i.val := by simp only [Fin.val_rev] at h1; omega
             simp only [h1, h2, h3, ↓reduceIte]; ring
-          · by_cases h3 : n - (m + 1) ≤ i.1
-            · have h2 : (i.rev).1 < m' := by simp only [Fin.val_rev]; omega
+          · by_cases h3 : n - (m + 1) ≤ i.val
+            · have h2 : (i.rev).val < m' := by simp only [Fin.val_rev]; omega
               have hrev_eq : i.rev = ⟨m, hm⟩ := Fin.ext (by
-                change (i.rev).1 = m; simp only [Fin.val_rev] at h1 ⊢; omega)
+                change (i.rev).val = m; simp only [Fin.val_rev] at h1 ⊢; omega)
               simp only [h1, h2, h3, ↓reduceIte]; rw [hrev_eq]; ring
-            · have h2 : ¬ (i.rev).1 < m' := by simp only [Fin.val_rev]; omega
+            · have h2 : ¬ (i.rev).val < m' := by simp only [Fin.val_rev]; omega
               simp only [h1, h2, h3, ↓reduceIte]; ring
         rw [hcomb] at hmaj2
         exact hmaj1.trans hmaj2

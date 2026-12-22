@@ -48,6 +48,11 @@ positive and negative witnesses separating `Derivation ℚ ℝ ℝ` from general
   reciprocal functional equations.
 - `Real.exists_derivation_ne_zero_pow_eq`, `Real.exists_addMonoidHom_not_pow_two_eq`: positive
   nontrivial derivation witness and negative Hamel additive witness.
+
+## References
+
+* Zoltán Boros, Eszter Gselmann, *Hyers--Ulam stability of derivations and linear functions*,
+  arXiv:1307.0638 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -177,7 +182,7 @@ theorem exists_derivation_ne_zero : ∃ D : Derivation ℚ ℝ ℝ, D ≠ 0 := b
   let F_s : IntermediateField ℚ ℝ := IntermediateField.adjoin ℚ (Set.range ((↑) : s → ℝ))
   let ePoly : MvPolynomial s ℚ ≃ₐ[ℚ] A_s := hs_tb.1.aevalEquiv
   let dPoly : Derivation ℚ (MvPolynomial s ℚ) (MvPolynomial s ℚ) :=
-    MvPolynomial.mkDerivation ℚ fun i : s ↦ if i.1 = t₀ then 1 else 0
+    MvPolynomial.mkDerivation ℚ fun i : s ↦ if i.val = t₀ then 1 else 0
   let dAs : Derivation ℚ A_s ℝ :=
     { toFun := fun a ↦ (ePoly (dPoly (ePoly.symm a)) : ℝ)
       map_add' := fun a b ↦ by simp only [map_add, Subalgebra.coe_add]

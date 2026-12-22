@@ -309,19 +309,19 @@ theorem isCoordPolySeq_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       rw [hRb]
       exact hzero_exp hs.length _ (fun i hi ↦ hzero_g hs n i hi) r hdr
     | inr r =>
-      have hdr : deg r.1 ≤ hs.length := by
-        have := r.2; simp only [degJoin_apply, hq, joinRawDeg_inr] at hb; omega
+      have hdr : deg r.val ≤ hs.length := by
+        have := r.property; simp only [degJoin_apply, hq, joinRawDeg_inr] at hb; omega
       have hhs_ne : hs ≠ [] := by
-        intro hnil; subst hnil; have := r.2; simp at hdr; omega
+        intro hnil; subst hnil; have := r.property; simp at hdr; omega
       have hlinL : linJoinL deg h2 (malcevToExp (cJoin deg h2 c) w) =
           malcevToExp c (iterCoordDeriv c hs (vdcLeftSeq c g h) n) := by
         rw [← hprojL_iter hs n, projL_def, malcevToExp_expToMalcev hc.strict]
       have hlinR : linJoinR deg h2 (malcevToExp (cJoin deg h2 c) w) =
           malcevToExp c (iterCoordDeriv c hs g n) := by
         rw [← hprojR_iter hs n, projR_def, malcevToExp_expToMalcev hc.strict]
-      have hLr := congrFun hlinL r.1
-      have hRr := congrFun hlinR r.1
-      simp only [linJoinL_apply, linJoinR_apply, r.2, ↓reduceDIte] at hLr hRr
+      have hLr := congrFun hlinL r.val
+      have hRr := congrFun hlinR r.val
+      simp only [linJoinL_apply, linJoinR_apply, r.property, ↓reduceDIte] at hLr hRr
       have hshift_iter : ∀ (ls : List ℤ) (f : ℤ → Fin d → ℝ) (m : ℤ),
           iterCoordDeriv c ls (fun k ↦ f (k + h)) m = iterCoordDeriv c ls f (m + h) := by
         intro ls
@@ -340,8 +340,8 @@ theorem isCoordPolySeq_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
             (malcevInv c (malcevInv c (malcevModInt c (g h)))) := by
         rw [← hshift_iter hs g n]
         exact iterCoordDeriv_conj_mul_const hc _ hs hhs_ne _ (fun m ↦ g (m + h)) n
-      have hexp_conj : malcevToExp c (iterCoordDeriv c hs (vdcLeftSeq c g h) n) r.1 =
-          malcevToExp c (iterCoordDeriv c hs g (n + h)) r.1 := by
+      have hexp_conj : malcevToExp c (iterCoordDeriv c hs (vdcLeftSeq c g h) n) r.val =
+          malcevToExp c (iterCoordDeriv c hs g (n + h)) r.val := by
         have hneg_inv : malcevToExp c (malcevInv c (malcevInv c (malcevModInt c (g h)))) =
             -malcevToExp c (malcevInv c (malcevModInt c (g h))) := by
           rw [malcevInv_def, malcevToExp_expToMalcev hc.strict]
@@ -349,11 +349,11 @@ theorem isCoordPolySeq_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
           malcevToExp_expToMalcev hc.strict, hneg_inv]
         exact bchCoord_conj_eq_of_lt hc
           (hzero_exp hs.length _ (fun i hi ↦ hzero_g hs (n + h) i hi)) hdr
-      have hexp_shift : malcevToExp c (iterCoordDeriv c hs g (n + h)) r.1 =
-          malcevToExp c (iterCoordDeriv c hs g n) r.1 := by
+      have hexp_shift : malcevToExp c (iterCoordDeriv c hs g (n + h)) r.val =
+          malcevToExp c (iterCoordDeriv c hs g n) r.val := by
         have hlen_pos : 1 ≤ hs.length := List.length_pos_iff.mpr hhs_ne
         have hdiff_zero : bchCoord c (malcevToExp c (iterCoordDeriv c hs g (n + h)))
-            (-malcevToExp c (iterCoordDeriv c hs g n)) r.1 = 0 := by
+            (-malcevToExp c (iterCoordDeriv c hs g n)) r.val = 0 := by
           have hstep_h : ∀ (ls : List ℤ) (f : ℤ → Fin d → ℝ) (m : ℤ),
               iterCoordDeriv c (ls ++ [h]) f m =
                 malcevMul c (iterCoordDeriv c ls f (m + h))
@@ -368,7 +368,7 @@ theorem isCoordPolySeq_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
           have hz_all : ∀ i : Fin d, deg i < hs.length + 1 →
               iterCoordDeriv c (hs ++ [h]) g n i = 0 := fun i hi ↦
             hzero_g (hs ++ [h]) n i (by rw [List.length_append, List.length_singleton]; exact hi)
-          have hz_exp := hzero_exp (hs.length + 1) _ hz_all r.1 (by omega)
+          have hz_exp := hzero_exp (hs.length + 1) _ hz_all r.val (by omega)
           rw [hstep_h hs g n, malcevMul_def, malcevInv_def, malcevToExp_expToMalcev hc.strict,
             malcevToExp_expToMalcev hc.strict] at hz_exp
           exact hz_exp
@@ -379,7 +379,7 @@ theorem isCoordPolySeq_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
           (fun i hi ↦ by
             rw [Pi.neg_apply, neg_eq_zero]
             exact hzero_exp hs.length _ (fun j hj ↦ hzero_g hs n j hj) i hi)
-          (r := r.1) (by omega)
+          (r := r.val) (by omega)
         rw [hadd, Pi.neg_apply] at hdiff_zero
         linarith
       linarith
@@ -900,7 +900,7 @@ theorem joinBilinearB_skew {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
 
 private lemma sum_subtype_ge_two {d : ℕ} (deg : Fin d → ℕ) (f : Fin d → ℝ)
     (hf0 : ∀ r : Fin d, ¬ (2 ≤ deg r) → f r = 0) :
-    ∑ x : {r : Fin d // 2 ≤ deg r}, f x.1 = ∑ r : Fin d, f r := by
+    ∑ x : {r : Fin d // 2 ≤ deg r}, f x.val = ∑ r : Fin d, f r := by
   rw [← Finset.sum_subtype (p := fun r : Fin d ↦ 2 ≤ deg r)
     (Finset.univ.filter fun r : Fin d ↦ 2 ≤ deg r) (fun r ↦ by simp) f]
   exact Finset.sum_subset (Finset.filter_subset _ Finset.univ) fun r _ hr ↦
@@ -929,9 +929,9 @@ theorem joinBilinearB_eq_zero_of_ge_two {s d : ℕ} {Q : ℝ} {deg : Fin d → �
   simp only [cJoin_apply, Equiv.apply_symm_apply, joinRawStruct_def] at h1
   rw [joinBilinearB, ← h1]
   have hsub_eq : ∑ x : {r : Fin d // 2 ≤ deg r},
-      (k_sq ((joinEquiv deg h2).symm (Sum.inr x)) : ℝ) * c i j x.1 =
-      ∑ x : {r : Fin d // 2 ≤ deg r}, (joinCharM deg h2 k_sq x.1 : ℝ) * c i j x.1 :=
-    Finset.sum_congr rfl fun x _ ↦ by simp [joinCharM, x.2]
+      (k_sq ((joinEquiv deg h2).symm (Sum.inr x)) : ℝ) * c i j x.val =
+      ∑ x : {r : Fin d // 2 ≤ deg r}, (joinCharM deg h2 k_sq x.val : ℝ) * c i j x.val :=
+    Finset.sum_congr rfl fun x _ ↦ by simp [joinCharM, x.property]
   rw [hsub_eq]
   exact (sum_subtype_ge_two deg (fun r ↦ (joinCharM deg h2 k_sq r : ℝ) * c i j r) fun r hr ↦ by
     simp [joinCharM, hr]).symm
@@ -947,8 +947,8 @@ theorem joinCharXi_or_joinCharM_ne_zero {d : ℕ} {deg : Fin d → ℕ}
   cases hq : joinEquiv deg h2 a with
   | inl r => exact congrFun h.1 r
   | inr r =>
-    have := congrFun h.2 r.1
-    simpa only [joinCharM, r.2, ↓reduceDIte, Pi.zero_apply] using this
+    have := congrFun h.2 r.val
+    simpa only [joinCharM, r.property, ↓reduceDIte, Pi.zero_apply] using this
 
 theorem sum_mul_bchCoord_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (hc : IsCoordMalcev s d Q deg c)
@@ -1093,7 +1093,7 @@ theorem sum_mul_bchCoord_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d →
           one_mul, iterAdPoly_zero] at hode_sum
         have hB_all : ∀ i j : Fin d, joinBilinearB c m i j = 0 := by
           intro i j
-          have heq : i = j := Fin.ext (by have := i.2; have := j.2; omega)
+          have heq : i = j := Fin.ext (by have := i.isLt; have := j.isLt; omega)
           subst heq
           have := joinBilinearB_skew hc m i i; linarith
         rw [hpd, hode_sum]
@@ -1148,7 +1148,7 @@ theorem sum_mul_malcevToExp_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d 
         (1 / 2 : ℝ) * ∑ i : Fin d, ∑ j : Fin d,
           if i < j then joinBilinearB c m i j * x i * x j else 0 := by
   have haux_deg1 : ∀ k ≤ d, ∀ i : Fin d, deg i = 1 →
-      malcevToExpAux c x k i = if i.1 < k then x i else 0 := by
+      malcevToExpAux c x k i = if i.val < k then x i else 0 := by
     intro k
     induction k with
     | zero => intro _ i _; simp [malcevToExpAux_zero]
@@ -1172,21 +1172,21 @@ theorem sum_mul_malcevToExp_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d 
         · intro h; exact absurd (Finset.mem_univ _) h
       simp only [Algebra.algebraMap_self, RingHom.id_apply, heval] at hbch
       rw [hbch, ih (Nat.le_of_lt hklt) i hi]
-      by_cases hlt : i.1 < k
-      · have hne : i ≠ ⟨k, hklt⟩ := fun h ↦ by have : i.1 = k := congrArg Fin.val h; omega
+      by_cases hlt : i.val < k
+      · have hne : i ≠ ⟨k, hklt⟩ := fun h ↦ by have : i.val = k := congrArg Fin.val h; omega
         simp [hlt, Nat.lt_succ_of_lt hlt, Pi.single_eq_of_ne hne]
-      · by_cases heq : i.1 = k
+      · by_cases heq : i.val = k
         · have hfi : i = ⟨k, hklt⟩ := Fin.ext heq
           subst hfi
           simp
         · have hne : i ≠ ⟨k, hklt⟩ := fun h ↦ heq (congrArg Fin.val h)
-          have hnot : ¬ (i.1 < k + 1) := by omega
+          have hnot : ¬ (i.val < k + 1) := by omega
           simp [hlt, hnot, Pi.single_eq_of_ne hne]
   have hstep : ∀ k ≤ d,
       ∑ r : Fin d, (m r : ℝ) * malcevToExpAux c x k r =
-        (∑ r : Fin d, if r.1 < k then (m r : ℝ) * x r else 0) +
+        (∑ r : Fin d, if r.val < k then (m r : ℝ) * x r else 0) +
         (1 / 2 : ℝ) * ∑ i : Fin d, ∑ j : Fin d,
-          if i < j ∧ j.1 < k then joinBilinearB c m i j * x i * x j else 0 := by
+          if i < j ∧ j.val < k then joinBilinearB c m i j * x i * x j else 0 := by
     intro k
     induction k with
     | zero => intro _; simp [malcevToExpAux_zero]
@@ -1212,7 +1212,7 @@ theorem sum_mul_malcevToExp_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d 
         · rw [Pi.single_eq_same]
           by_cases h1i : deg i = 1
           · rw [haux_deg1 k (Nat.le_of_lt hklt) i h1i]
-            by_cases hlt : i.1 < k
+            by_cases hlt : i.val < k
             · have hfin : i < j₀ := hlt
               simp [hlt, hfin]
             · have hfin : ¬ (i < j₀) := hlt
@@ -1222,25 +1222,25 @@ theorem sum_mul_malcevToExp_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d 
         · intro j _ hj; simp [Pi.single_eq_of_ne hj]
         · intro h; exact absurd (Finset.mem_univ _) h
       rw [hterm1, hterm2]
-      have hlin_split : (∑ r : Fin d, if r.1 < k + 1 then (m r : ℝ) * x r else 0) =
-          (∑ r : Fin d, if r.1 < k then (m r : ℝ) * x r else 0) + (m j₀ : ℝ) * x j₀ := by
+      have hlin_split : (∑ r : Fin d, if r.val < k + 1 then (m r : ℝ) * x r else 0) =
+          (∑ r : Fin d, if r.val < k then (m r : ℝ) * x r else 0) + (m j₀ : ℝ) * x j₀ := by
         have hsing : (m j₀ : ℝ) * x j₀ = ∑ r : Fin d, if r = j₀ then (m r : ℝ) * x r else 0 := by
           simp
         rw [hsing, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        by_cases hlt : r.1 < k
-        · have hne : r ≠ j₀ := fun h ↦ by have : r.1 = k := congrArg Fin.val h; omega
+        by_cases hlt : r.val < k
+        · have hne : r ≠ j₀ := fun h ↦ by have : r.val = k := congrArg Fin.val h; omega
           simp [hlt, Nat.lt_succ_of_lt hlt, hne]
         · by_cases heq : r = j₀
           · subst heq; simp [j₀]
-          · have hnot : ¬ (r.1 < k + 1) := by
-              have : r.1 ≠ k := fun h ↦ heq (Fin.ext h)
+          · have hnot : ¬ (r.val < k + 1) := by
+              have : r.val ≠ k := fun h ↦ heq (Fin.ext h)
               omega
             simp [hlt, hnot, heq]
       have hquad_split : (∑ i : Fin d, ∑ j : Fin d,
-          if i < j ∧ j.1 < k + 1 then joinBilinearB c m i j * x i * x j else 0) =
+          if i < j ∧ j.val < k + 1 then joinBilinearB c m i j * x i * x j else 0) =
           (∑ i : Fin d, ∑ j : Fin d,
-            if i < j ∧ j.1 < k then joinBilinearB c m i j * x i * x j else 0) +
+            if i < j ∧ j.val < k then joinBilinearB c m i j * x i * x j else 0) +
           ∑ i : Fin d, if i < j₀ then joinBilinearB c m i j₀ * x i * x j₀ else 0 := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -1252,22 +1252,22 @@ theorem sum_mul_malcevToExp_of_joinBilinearB {s d : ℕ} {Q : ℝ} {deg : Fin d 
           · intro h; exact absurd (Finset.mem_univ _) h
         rw [hsing, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hlt : j.1 < k
-        · have hne : j ≠ j₀ := fun h ↦ by have : j.1 = k := congrArg Fin.val h; omega
+        by_cases hlt : j.val < k
+        · have hne : j ≠ j₀ := fun h ↦ by have : j.val = k := congrArg Fin.val h; omega
           simp [hlt, Nat.lt_succ_of_lt hlt, hne]
         · by_cases heq : j = j₀
           · subst heq; simp [j₀]
-          · have hnot : ¬ (j.1 < k + 1) := by
-              have : j.1 ≠ k := fun h ↦ heq (Fin.ext h)
+          · have hnot : ¬ (j.val < k + 1) := by
+              have : j.val ≠ k := fun h ↦ heq (Fin.ext h)
               omega
             simp [hlt, hnot, heq]
       rw [hlin_split, hquad_split]; ring
   have hfull := hstep d le_rfl
   rw [malcevToExp_def, hfull]
   congr 1
-  · refine Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
+  · refine Finset.sum_congr rfl fun r _ ↦ by simp [r.isLt]
   · congr 1
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by simp [j.isLt]
 
 /-- Exact formula for a joining horizontal character evaluated along $g_h^\square(n)$,
 up to an $n$-independent constant `c0`. -/
@@ -1299,7 +1299,7 @@ theorem exists_const_sum_kJoin_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → �
   have hfract (j : Fin d) (hj : deg j = 1) : a0 j = Int.fract ((h : ℝ) * g 1 j) := by
     have h1 := malcevModInt_eq_fract hc.strict (g h) j
     have hrem : malcevMul c (truncFin j (g h))
-        (fun i ↦ (malcevRightFloorAux c (g h) j.1 i : ℝ)) j = 0 := by
+        (fun i ↦ (malcevRightFloorAux c (g h) j.val i : ℝ)) j = 0 := by
       rw [malcevMul_eq_add_of_deg_eq_one hc _ _ hj, truncFin_apply_of_le le_rfl,
         malcevRightFloorAux_eq_zero_of_le c (g h) le_rfl, Int.cast_zero, add_zero]
     rw [hrem, add_zero, coordPolySeq_deg_one_eq_mul hc hg hg0 hj h, mul_comm] at h1
@@ -1341,17 +1341,17 @@ theorem exists_const_sum_kJoin_gJoinSeq {s d : ℕ} {Q : ℝ} {deg : Fin d → �
       sum_mul_malcevToExp_of_isCoordHorizChar hc.strict hξ (g n)
   have hR_sum : ∑ r : {r : Fin d // 2 ≤ deg r},
       (k_sq ((joinEquiv deg h2).symm (Sum.inr r)) : ℝ) *
-        (malcevToExp c (vdcLeftSeq c g h n) r.1 - malcevToExp c (g n) r.1) =
+        (malcevToExp c (vdcLeftSeq c g h n) r.val - malcevToExp c (g n) r.val) =
       ∑ r : Fin d, (m r : ℝ) * malcevToExp c (vdcLeftSeq c g h n) r -
         ∑ r : Fin d, (m r : ℝ) * malcevToExp c (g n) r := by
     rw [← Finset.sum_sub_distrib]
     simp_rw [← mul_sub]
     have hsub_eq : ∑ r : {r : Fin d // 2 ≤ deg r},
         (k_sq ((joinEquiv deg h2).symm (Sum.inr r)) : ℝ) *
-          (malcevToExp c (vdcLeftSeq c g h n) r.1 - malcevToExp c (g n) r.1) =
+          (malcevToExp c (vdcLeftSeq c g h n) r.val - malcevToExp c (g n) r.val) =
         ∑ r : {r : Fin d // 2 ≤ deg r},
-          (m r.1 : ℝ) * (malcevToExp c (vdcLeftSeq c g h n) r.1 - malcevToExp c (g n) r.1) :=
-      Finset.sum_congr rfl fun r _ ↦ by simp [m, r.2]
+          (m r.val : ℝ) * (malcevToExp c (vdcLeftSeq c g h n) r.val - malcevToExp c (g n) r.val) :=
+      Finset.sum_congr rfl fun r _ ↦ by simp [m, r.property]
     rw [hsub_eq]
     exact sum_subtype_ge_two deg
       (fun r ↦ (m r : ℝ) * (malcevToExp c (vdcLeftSeq c g h n) r - malcevToExp c (g n) r))

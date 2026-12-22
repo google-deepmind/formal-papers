@@ -5,6 +5,7 @@ public import PaperLib.Analysis.ODE.NonautonomousFlow
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -34,6 +35,12 @@ and characteristic Duhamel transport for `n × n` diagonal quasilinear hyperboli
 - `DiagonalHyperbolic.dampedTransportWitness`, `DiagonalHyperbolic.stationarySinField`,
   `DiagonalHyperbolic.isCompactlyEnclosedDiagSolOn_dampedTransportWitness`,
   `DiagonalHyperbolic.not_isClassicalDiagSolOn_stationarySinField`: witness and separation.
+
+## References
+
+* Yuusuke Sugiyama, *Global existence and Blow-up for the 1D damped compressible Euler equations
+  with time and space dependent perturbation*, arXiv:2212.11072 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -378,9 +385,9 @@ theorem contDiffOn_spaceTimeSlab_of_partials {F q p : ℝ → ℝ → E} {t₀ t
   refine ⟨by simp, fun z ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (q z.1 z.2) +
       (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (p z.1 z.2), contDiffOn_zero.mpr ?_, fun z hz ↦
     hasFDerivWithinAt_spaceTimeSlab_of_partials hq_cont hq_deriv hp_deriv hz.1 z.2⟩
-  exact ((ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) E
+  exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) E
       (ContinuousLinearMap.fst ℝ ℝ ℝ)).continuous.comp_continuousOn hq_cont).add
-    ((ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) E
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) E
       (ContinuousLinearMap.snd ℝ ℝ ℝ)).continuous.comp_continuousOn hp_cont)
 
 omit [NormedSpace ℝ E] in
@@ -595,8 +602,8 @@ theorem hasDerivAt_nonautFlow_space_scalar (ht : t ∈ Icc a b) (hτ : τ ∈ Ic
         (hF_deriv p.1 hp.1 p.2).deriv, comp_apply, uncurry_apply_pair]
   have hpath := ODE.contDiff_nonautFlow_path (n := 0) ht hF_cont hF_smooth hF_iter hF_lip
   let Ψ : ℝ → C(Icc a b, ℝ) := fun y ↦ ⟨fun s : Icc a b ↦ ODE.nonautFlow F a b t y s,
-    (ODE.continuousOn_nonautFlow ht hF_cont hF_lip y).comp_continuous continuous_subtype_val
-      fun s ↦ s.2⟩
+    (ODE.continuousOn_nonautFlow ht hF_cont hF_lip y).comp_continuous continuous_subtypeVal
+      fun s ↦ s.property⟩
   have hflow_hasDeriv (y s : ℝ) (hs : s ∈ Icc a b) :
       HasDerivAt (fun z : ℝ ↦ ODE.nonautFlow F a b t z s) ((deriv Ψ y) ⟨s, hs⟩) y := by
     have hd := HasFDerivAt.comp_hasDerivAt y
@@ -647,7 +654,8 @@ theorem hasDerivAt_nonautFlow_space_scalar (ht : t ∈ Icc a b) (hτ : τ ∈ Ic
   have hg_cont : Continuous g_ext :=
     (hFₓ_cont.comp (continuousOn_id.prodMk (ODE.continuousOn_nonautFlow ht hF_cont hF_lip x))
       fun σ hσ ↦ ⟨hσ, mem_univ _⟩).comp_continuous
-      (continuous_subtype_val.comp (continuous_projIcc (h := hab))) fun r ↦ (projIcc a b hab r).2
+      (continuous_subtypeVal.comp (continuous_projIcc (h :=
+          hab))) fun r ↦ (projIcc a b hab r).property
   let G : ℝ → ℝ := fun s ↦ ∫ r in t..s, g_ext r
   have hJ_deriv : ∀ s ∈ Icc a b, HasDerivWithinAt J (g_ext s * J s) (Icc a b) s := fun s hs ↦ by
     have hgj_cont : Continuous fun r ↦ g_ext r * J r := hg_cont.mul hJ_cont

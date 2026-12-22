@@ -11,7 +11,9 @@ import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.BrownianMotion.CubicVariation
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
 import TauCeti.Probability.BrownianMotion.Martingale
-import TauCeti.Probability.BrownianMotion.QuadraticVariation
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Uniform
 
 /-!
 # Milstein Discretizations and Moment Identities on Filtered Brownian Grids
@@ -64,6 +66,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * P. E. Kloeden and T. Shardlow, *The Milstein scheme for stochastic delay differential equations
   without using anticipative calculus*, Stoch. Anal. Appl. 30 (2012), no. 2, 181–202,
   doi:10.1080/07362994.2012.628907.
+* Dominic Phillips, Charles Matthews, Benedict Leimkuhler, *Numerical Methods with Coordinate
+  Transforms for Efficient Brownian Dynamics Simulations*, arXiv:2307.02913 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ theorem integral_doubleItoIncrement {s t : ℝ≥0} (hW : IsFilteredPreBrownianR
     ∫ ω, doubleItoIncrement ((t : ℝ) - s) (W t ω - W s ω) ∂P = 0 := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure; simp_rw [doubleItoIncrement_apply]
   rw [integral_const_mul, integral_sub (f := fun ω ↦ (W t ω - W s ω) ^ 2)
-    (g := fun _ ↦ (t : ℝ) - s) ((hW.memLp_sq_sub t s).integrable one_le_two)
+    (g := fun _ ↦ (t : ℝ) - s) ((hW.memLp_pow_sub s t 2 (by simp)).integrable one_le_two)
     (integrable_const _), hW.integral_sq_sub_of_le hst, integral_const, probReal_univ, one_smul,
     sub_self, mul_zero]
 
@@ -224,8 +229,8 @@ theorem integral_doubleItoIncrement_sq {s t : ℝ≥0} (hW : IsFilteredPreBrowni
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let dt : ℝ := (t : ℝ) - s
   have h4 : Integrable (fun ω ↦ (W t ω - W s ω) ^ 4) P := by
-    simpa only [← pow_mul] using (hW.memLp_sq_sub t s).integrable_sq
-  have h2 := ((hW.memLp_sq_sub t s).integrable one_le_two).const_mul (2 * dt)
+    simpa only [← pow_mul] using (hW.memLp_pow_sub s t 2 (by simp)).integrable_sq
+  have h2 := ((hW.memLp_pow_sub s t 2 (by simp)).integrable one_le_two).const_mul (2 * dt)
   change ∫ ω, (doubleItoIncrement dt (W t ω - W s ω)) ^ 2 ∂P = (1 / 2 : ℝ) * dt ^ 2
   simp_rw [show ∀ ω, (doubleItoIncrement dt (W t ω - W s ω)) ^ 2 =
     (1 / 4 : ℝ) * (((W t ω - W s ω) ^ 4 - 2 * dt * (W t ω - W s ω) ^ 2) + dt ^ 2) from
@@ -234,14 +239,14 @@ theorem integral_doubleItoIncrement_sq {s t : ℝ≥0} (hW : IsFilteredPreBrowni
     (W t ω - W s ω) ^ 2) (g := fun _ ↦ dt ^ 2) (h4.sub h2) (integrable_const _),
     integral_sub (f := fun ω ↦ (W t ω - W s ω) ^ 4)
       (g := fun ω ↦ 2 * dt * (W t ω - W s ω) ^ 2) h4 h2,
-    hW.integral_pow_four_sub_of_le hst, integral_const_mul, hW.integral_sq_sub_of_le hst,
+    hW.integral_pow_four_sub s t, integral_const_mul, hW.integral_sq_sub_of_le hst,
     integral_const, probReal_univ, one_smul]
   dsimp [dt]; ring
 
 private lemma memLp_doubleItoIncrement_step {s t : ℝ≥0} (hW : IsFilteredPreBrownianReal ℱ W P) :
     MemLp (fun ω ↦ doubleItoIncrement ((t : ℝ) - s) (W t ω - W s ω)) 2 P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure; simp_rw [doubleItoIncrement_apply]
-  exact ((hW.memLp_sq_sub t s).sub (memLp_const _)).const_mul _
+  exact ((hW.memLp_pow_sub s t 2 (by simp)).sub (memLp_const _)).const_mul _
 
 private lemma memLp_mul_doubleItoIncrement {s t : ℝ≥0} (hW : IsFilteredPreBrownianReal ℱ W P)
     (hst : s ≤ t) {Z : Ω → ℝ} (hZm : StronglyMeasurable[ℱ s] Z) (hZ₂ : MemLp Z 2 P) :

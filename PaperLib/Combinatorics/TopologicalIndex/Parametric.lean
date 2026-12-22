@@ -58,6 +58,11 @@ decompositions, and the Hansen–Vukičević Zagreb ratio comparison on finite s
   `SimpleGraph.isHansenVukicevic_starGraph`,
   `SimpleGraph.not_isHansenVukicevic_top_fin_three_sum_starGraph`,
   `SimpleGraph.exists_nonempty_edgeFinset_not_isHansenVukicevic`.
+
+## References
+
+* Bilal Ahmad Rather, *A note on the eigenvalues of zero divisor graphs associated with
+  commutative rings*, arXiv:2401.02554 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -29,6 +29,11 @@ lowest wire satisfies a 5-element Grassmann–Plücker *Wedge Barrier* forcing `
 - `LineArrangement.exists_wiringDiagram_of_simple_chirotope`: constructs `(W, eL, eH)` with exact
   point–line incidence for any simple rank-`3` chirotope on `Fin (n + 1)` (`2 ≤ n`).
 - `LineArrangement.exists_wiringDiagram_vectorChirotope_id3`: concrete `Fin 3` non-vacuity witness.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,11 +111,11 @@ theorem exists_wiringDiagram_of_simple_chirotope
       (eH : ↥{H : Set (Fin (n + 1)) | χ₀.toMatroid.IsHyperplane H} ≃ W.VertexIndex),
       ∀ (x : Fin (n + 1))
         (H : ↥{H : Set (Fin (n + 1)) | χ₀.toMatroid.IsHyperplane H}),
-        x ∈ H.1 ↔
+        x ∈ H.val ↔
           match eH H with
           | Sum.inl t => ∃ i : Fin n, eL x = i.castSucc ∧ W.inEvent t i
           | Sum.inr s =>
-              eL x = Fin.last n ∨ ∃ i : Fin n, eL x = i.castSucc ∧ W.slope i = s.1 := by
+              eL x = Fin.last n ∨ ∃ i : Fin n, eL x = i.castSucc ∧ W.slope i = s.val := by
   classical
   obtain ⟨χ, eL, bRef, hzero_iff, hsimple, hbRef, hpar_trans, hsl_congr, hsl_trans, hinit⟩ :=
     normalizedSortedChirotope hn χ₀ hsimple₀
@@ -1013,63 +1018,64 @@ theorem exists_wiringDiagram_of_simple_chirotope
     ⟨(1, ∅), hSweepInv_init, by simp⟩
     (fun k prev ↦
       if hk : k < m then
-        let hlt : prev.1.2.card < affLines.card := by
-          rw [prev.2.2, Nat.min_eq_left hk.le]; exact hk
-        let step := hSweepStep prev.1.1 prev.1.2 prev.2.1 hlt
+        let hlt : prev.val.2.card < affLines.card := by
+          rw [prev.property.2, Nat.min_eq_left hk.le]; exact hk
+        let step := hSweepStep prev.val.1 prev.val.2 prev.property.1 hlt
         let Hk := step.choose
         let lk := step.choose_spec.choose
         let rk := step.choose_spec.choose_spec.choose
         let hrk := step.choose_spec.choose_spec.choose_spec.choose
         let hspec := step.choose_spec.choose_spec.choose_spec.choose_spec
-        ⟨(prev.1.1.trans (reverseIntervalPerm lk rk hrk), insert Hk prev.1.2),
+        ⟨(prev.val.1.trans (reverseIntervalPerm lk rk hrk), insert Hk prev.val.2),
           hspec.2.2.2.2,
           by
-            rw [Finset.card_insert_of_notMem hspec.2.1, prev.2.2,
+            rw [Finset.card_insert_of_notMem hspec.2.1, prev.property.2,
               Nat.min_eq_left hk.le, Nat.min_eq_left (Nat.succ_le_of_lt hk)]⟩
       else
-        ⟨prev.1, prev.2.1, by
+        ⟨prev.val, prev.property.1, by
           have hge : m ≤ k := Nat.le_of_not_lt hk
-          rw [prev.2.2, Nat.min_eq_right hge, Nat.min_eq_right (by omega)]⟩)
+          rw [prev.property.2, Nat.min_eq_right hge, Nat.min_eq_right (by omega)]⟩)
   let stepData : ∀ t : Fin m,
       {dat : Finset (Fin n) × ℕ × ℕ //
         ∃ hr : dat.2.2 < n,
-          dat.1 ∈ affLines ∧ dat.1 ∉ (stateSeq t.val).1.2 ∧ dat.2.1 < dat.2.2 ∧
+          dat.1 ∈ affLines ∧ dat.1 ∉ (stateSeq t.val).val.2 ∧ dat.2.1 < dat.2.2 ∧
           (∀ i : Fin n, i ∈ dat.1 ↔
-            dat.2.1 ≤ ((stateSeq t.val).1.1 i).val ∧
-              ((stateSeq t.val).1.1 i).val ≤ dat.2.2) ∧
-          (stateSeq (t.val + 1)).1 =
-            ((stateSeq t.val).1.1.trans (reverseIntervalPerm dat.2.1 dat.2.2 hr),
-              insert dat.1 (stateSeq t.val).1.2)} := fun t ↦ by
+            dat.2.1 ≤ ((stateSeq t.val).val.1 i).val ∧
+              ((stateSeq t.val).val.1 i).val ≤ dat.2.2) ∧
+          (stateSeq (t.val + 1)).val =
+            ((stateSeq t.val).val.1.trans (reverseIntervalPerm dat.2.1 dat.2.2 hr),
+              insert dat.1 (stateSeq t.val).val.2)} := fun t ↦ by
     have hk : t.val < m := t.isLt
-    have hlt : (stateSeq t.val).1.2.card < affLines.card := by
-      rw [(stateSeq t.val).2.2, Nat.min_eq_left hk.le]; exact hk
-    let step := hSweepStep (stateSeq t.val).1.1 (stateSeq t.val).1.2 (stateSeq t.val).2.1 hlt
+    have hlt : (stateSeq t.val).val.2.card < affLines.card := by
+      rw [(stateSeq t.val).property.2, Nat.min_eq_left hk.le]; exact hk
+    let step := hSweepStep (stateSeq t.val).val.1 (stateSeq t.val).val.2
+        (stateSeq t.val).property.1 hlt
     let Hk := step.choose
     let lk := step.choose_spec.choose
     let rk := step.choose_spec.choose_spec.choose
     let hrk := step.choose_spec.choose_spec.choose_spec.choose
     let hspec := step.choose_spec.choose_spec.choose_spec.choose_spec
     refine ⟨(Hk, lk, rk), hrk, hspec.1, hspec.2.1, hspec.2.2.1, hspec.2.2.2.1, ?_⟩
-    change ((if h : t.val < m then _ else _) : SweepState (t.val + 1)).1 = _
+    change ((if h : t.val < m then _ else _) : SweepState (t.val + 1)).val = _
     simp only [hk, ↓reduceDIte]
     rfl
-  let eventLine : Fin m → Finset (Fin n) := fun t ↦ (stepData t).1.1
-  let leftIdx : Fin m → ℕ := fun t ↦ (stepData t).1.2.1
-  let rightIdx : Fin m → ℕ := fun t ↦ (stepData t).1.2.2
-  have hright_lt : ∀ t : Fin m, rightIdx t < n := fun t ↦ (stepData t).2.choose
+  let eventLine : Fin m → Finset (Fin n) := fun t ↦ (stepData t).val.1
+  let leftIdx : Fin m → ℕ := fun t ↦ (stepData t).val.2.1
+  let rightIdx : Fin m → ℕ := fun t ↦ (stepData t).val.2.2
+  have hright_lt : ∀ t : Fin m, rightIdx t < n := fun t ↦ (stepData t).property.choose
   have hlt_idx : ∀ t : Fin m, leftIdx t < rightIdx t :=
-    fun t ↦ (stepData t).2.choose_spec.2.2.1
+    fun t ↦ (stepData t).property.choose_spec.2.2.1
   have hperm_eq : ∀ k ≤ m,
-      stepPermAux leftIdx rightIdx hright_lt k = (stateSeq k).1.1 := by
+      stepPermAux leftIdx rightIdx hright_lt k = (stateSeq k).val.1 := by
     intro k hk
     induction k with
     | zero => rfl
     | succ k ih =>
       have hklt : k < m := by omega
       let t : Fin m := ⟨k, hklt⟩
-      obtain ⟨hrk, -, -, -, -, hseq_succ⟩ := (stepData t).2
-      have h1 : (stateSeq (k + 1)).1.1 =
-          (stateSeq k).1.1.trans (reverseIntervalPerm (leftIdx t) (rightIdx t) hrk) :=
+      obtain ⟨hrk, -, -, -, -, hseq_succ⟩ := (stepData t).property
+      have h1 : (stateSeq (k + 1)).val.1 =
+          (stateSeq k).val.1.trans (reverseIntervalPerm (leftIdx t) (rightIdx t) hrk) :=
         congrArg Prod.fst hseq_succ
       rw [stepPermAux_succ_of_lt leftIdx rightIdx hright_lt hklt, ih hklt.le, h1]
   have hinEvent_iff : ∀ (t : Fin m) (i : Fin n),
@@ -1078,55 +1084,55 @@ theorem exists_wiringDiagram_of_simple_chirotope
       i ∈ eventLine t := by
     intro t i
     rw [hperm_eq t.val t.isLt.le]
-    exact ((stepData t).2.choose_spec.2.2.2.1 i).symm
-  have hD_mono : ∀ {a b : ℕ}, a ≤ b → b ≤ m → (stateSeq a).1.2 ⊆ (stateSeq b).1.2 := by
+    exact ((stepData t).property.choose_spec.2.2.2.1 i).symm
+  have hD_mono : ∀ {a b : ℕ}, a ≤ b → b ≤ m → (stateSeq a).val.2 ⊆ (stateSeq b).val.2 := by
     intro a b hab hbm
     obtain ⟨d, rfl⟩ : ∃ d, b = a + d := ⟨b - a, by omega⟩
     induction d with
     | zero => simp
     | succ d ih =>
       have had_lt : a + d < m := by omega
-      obtain ⟨_, -, -, -, -, hsucc⟩ := (stepData ⟨a + d, had_lt⟩).2
-      have hD_succ : (stateSeq (a + d + 1)).1.2 =
-          insert (eventLine ⟨a + d, had_lt⟩) (stateSeq (a + d)).1.2 :=
+      obtain ⟨_, -, -, -, -, hsucc⟩ := (stepData ⟨a + d, had_lt⟩).property
+      have hD_succ : (stateSeq (a + d + 1)).val.2 =
+          insert (eventLine ⟨a + d, had_lt⟩) (stateSeq (a + d)).val.2 :=
         congrArg Prod.snd hsucc
       rw [show a + (d + 1) = a + d + 1 by omega, hD_succ]
       exact (ih (by omega) (by omega)).trans (Finset.subset_insert _ _)
   have hevent_mem_D : ∀ (t : Fin m) {k : ℕ}, t.val < k → k ≤ m →
-      eventLine t ∈ (stateSeq k).1.2 := by
+      eventLine t ∈ (stateSeq k).val.2 := by
     intro t k htk hkm
-    obtain ⟨_, -, -, -, -, hsucc⟩ := (stepData t).2
-    have hD_succ : (stateSeq (t.val + 1)).1.2 =
-        insert (eventLine t) (stateSeq t.val).1.2 :=
+    obtain ⟨_, -, -, -, -, hsucc⟩ := (stepData t).property
+    have hD_succ : (stateSeq (t.val + 1)).val.2 =
+        insert (eventLine t) (stateSeq t.val).val.2 :=
       congrArg Prod.snd hsucc
     exact hD_mono htk hkm (hD_succ ▸ Finset.mem_insert_self _ _)
   have hevent_inj : Function.Injective eventLine := by
     intro t₁ t₂ hEq
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hmem : eventLine t₁ ∈ (stateSeq t₂.val).1.2 :=
+    · have hmem : eventLine t₁ ∈ (stateSeq t₂.val).val.2 :=
         hevent_mem_D t₁ (Fin.lt_def.mp hlt) t₂.isLt.le
       rw [hEq] at hmem
-      exact (stepData t₂).2.choose_spec.2.1 hmem
-    · have hmem : eventLine t₂ ∈ (stateSeq t₁.val).1.2 :=
+      exact (stepData t₂).property.choose_spec.2.1 hmem
+    · have hmem : eventLine t₂ ∈ (stateSeq t₁.val).val.2 :=
         hevent_mem_D t₂ (Fin.lt_def.mp hgt) t₁.isLt.le
       rw [← hEq] at hmem
-      exact (stepData t₁).2.choose_spec.2.1 hmem
-  have hDm_eq : (stateSeq m).1.2 = affLines := by
-    apply Finset.eq_of_subset_of_card_le (stateSeq m).2.1.1
-    rw [(stateSeq m).2.2, min_self]
+      exact (stepData t₁).property.choose_spec.2.1 hmem
+  have hDm_eq : (stateSeq m).val.2 = affLines := by
+    apply Finset.eq_of_subset_of_card_le (stateSeq m).property.1.1
+    rw [(stateSeq m).property.2, min_self]
   have hevent_surj : ∀ H ∈ affLines, ∃ t : Fin m, eventLine t = H := by
     intro H hH
-    have hmem_k : ∀ k ≤ m, H ∈ (stateSeq k).1.2 → ∃ t : Fin m, t.val < k ∧ eventLine t = H := by
+    have hmem_k : ∀ k ≤ m, H ∈ (stateSeq k).val.2 → ∃ t : Fin m, t.val < k ∧ eventLine t = H := by
       intro k
       induction k with
       | zero => intro _ h; exact False.elim (Finset.notMem_empty H h)
       | succ k ih =>
         intro hk1 hmem
         have hklt : k < m := by omega
-        obtain ⟨_, -, -, -, -, hsucc⟩ := (stepData ⟨k, hklt⟩).2
-        have hD_succ : (stateSeq (k + 1)).1.2 =
-            insert (eventLine ⟨k, hklt⟩) (stateSeq k).1.2 :=
+        obtain ⟨_, -, -, -, -, hsucc⟩ := (stepData ⟨k, hklt⟩).property
+        have hD_succ : (stateSeq (k + 1)).val.2 =
+            insert (eventLine ⟨k, hklt⟩) (stateSeq k).val.2 :=
           congrArg Prod.snd hsucc
         rw [hD_succ] at hmem
         rcases Finset.mem_insert.mp hmem with hEq | hprev
@@ -1148,7 +1154,7 @@ theorem exists_wiringDiagram_of_simple_chirotope
       parallel_disjoint := fun t i j hsl hi hj ↦ by
         by_contra hne
         have hpij : parG i j := hslope_eq_iff.mp hsl
-        have hHt_aff : eventLine t ∈ affLines := (stepData t).2.choose_spec.1
+        have hHt_aff : eventLine t ∈ affLines := (stepData t).property.choose_spec.1
         obtain ⟨u, v, huv, hEq⟩ := haffLines_spec.mp hHt_aff
         obtain ⟨hnp, -⟩ := haffLine_eq_of_mem huv hne
           (hEq ▸ (hinEvent_iff t i).mp hi) (hEq ▸ (hinEvent_iff t j).mp hj)
@@ -1162,7 +1168,7 @@ theorem exists_wiringDiagram_of_simple_chirotope
           rw [hinEvent_iff, hinEvent_iff, ht₀_eq]
           exact ⟨hmem_affLine_left i j, hmem_affLine_right i j⟩
         · apply hevent_inj
-          have hHt_aff : eventLine t ∈ affLines := (stepData t).2.choose_spec.1
+          have hHt_aff : eventLine t ∈ affLines := (stepData t).property.choose_spec.1
           obtain ⟨u, v, huv, hEq⟩ := haffLines_spec.mp hHt_aff
           obtain ⟨-, heq_ij⟩ := haffLine_eq_of_mem huv hij_ne
             (hEq ▸ (hinEvent_iff t i).mp hi) (hEq ▸ (hinEvent_iff t j).mp hj)
@@ -1172,13 +1178,13 @@ theorem exists_wiringDiagram_of_simple_chirotope
   have hW_slope : ∀ i : Fin n, W.slope i = slope i := fun _ ↦ rfl
   let setOfVertex : W.VertexIndex → Set (Fin (n + 1)) := fun v ↦
     Sum.elim (fun t ↦ Fin.castSucc '' (eventLine t : Set (Fin n)))
-      (fun s ↦ insert g (Fin.castSucc '' {i : Fin n | slope i = s.1})) v
+      (fun s ↦ insert g (Fin.castSucc '' {i : Fin n | slope i = s.val})) v
   have hsetOfVertex_isHyp : ∀ v : W.VertexIndex, χ.toMatroid.IsHyperplane (setOfVertex v) := by
     intro v
     rw [isHyperplane_iff_exists_lineSet χ hsimple]
     rcases v with ⟨tval, htlt⟩ | ⟨s, ⟨i, rfl⟩⟩
     · let t : Fin m := ⟨tval, htlt⟩
-      have hHt_aff : eventLine t ∈ affLines := (stepData t).2.choose_spec.1
+      have hHt_aff : eventLine t ∈ affLines := (stepData t).property.choose_spec.1
       obtain ⟨u, w, huw, hEq⟩ := haffLines_spec.mp hHt_aff
       refine ⟨u.castSucc, w.castSucc, Fin.castSucc_inj.not.mpr fun h ↦ huw (h ▸ hpar_refl u), ?_⟩
       change Fin.castSucc '' (eventLine t : Set (Fin n)) = _
@@ -1237,7 +1243,7 @@ theorem exists_wiringDiagram_of_simple_chirotope
           Set.mem_insert_iff, true_or, true_iff] at hS
         obtain ⟨k, _, hk⟩ := hS
         exact False.elim ((Fin.castSucc_lt_last k).ne hk)
-      · obtain ⟨i₁, hi₁⟩ := s₁.2
+      · obtain ⟨i₁, hi₁⟩ := s₁.property
         have hS := Set.ext_iff.mp (congrArg Subtype.val hEq) i₁.castSucc
         rw [hW_slope] at hi₁
         simp only [setOfVertex, Sum.elim_inr, g, Set.mem_insert_iff, (Fin.castSucc_lt_last i₁).ne,
@@ -1319,19 +1325,19 @@ theorem exists_wiringDiagram_of_simple_chirotope
       rw [hEq, hlineSet_img, eL.apply_symm_apply, eL.apply_symm_apply]
   let eMapH : ↥{H : Set (Fin (n + 1)) | χ₀.toMatroid.IsHyperplane H} ≃
       ↥{H : Set (Fin (n + 1)) | χ.toMatroid.IsHyperplane H} :=
-    { toFun := fun H ↦ ⟨eL '' H.1, (hisHyp_img H.1).mp H.2⟩
-      invFun := fun H' ↦ ⟨eL.symm '' H'.1, (hisHyp_img _).mpr (by
-        have hEq : eL '' (eL.symm '' H'.1) = H'.1 := by
+    { toFun := fun H ↦ ⟨eL '' H.val, (hisHyp_img H.val).mp H.property⟩
+      invFun := fun H' ↦ ⟨eL.symm '' H'.val, (hisHyp_img _).mpr (by
+        have hEq : eL '' (eL.symm '' H'.val) = H'.val := by
           ext y; simp
-        rw [hEq]; exact H'.2)⟩
+        rw [hEq]; exact H'.property)⟩
       left_inv := fun H ↦ Subtype.ext (by ext x; simp)
       right_inv := fun H' ↦ Subtype.ext (by ext y; simp) }
   let eH : ↥{H : Set (Fin (n + 1)) | χ₀.toMatroid.IsHyperplane H} ≃ W.VertexIndex :=
     eMapH.trans vToH.symm
   refine ⟨W, eL, eH, fun x H ↦ ?_⟩
-  have hmem_eMap : x ∈ H.1 ↔ eL x ∈ (eMapH H).1 :=
+  have hmem_eMap : x ∈ H.val ↔ eL x ∈ (eMapH H).val :=
     ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hEq⟩ ↦ eL.injective hEq ▸ hy⟩
-  have hv_eq : (vToH (eH H)).1 = (eMapH H).1 :=
+  have hv_eq : (vToH (eH H)).val = (eMapH H).val :=
     congrArg Subtype.val (vToH.apply_symm_apply (eMapH H))
   rw [hmem_eMap, ← hv_eq]
   change eL x ∈ setOfVertex (eH H) ↔ _
@@ -1352,11 +1358,11 @@ theorem exists_wiringDiagram_vectorChirotope_id3 :
       (eL : Fin 3 ≃ Fin 3)
       (eH : ↥{H : Set (Fin 3) | χ₀.toMatroid.IsHyperplane H} ≃ W.VertexIndex),
       ∀ (x : Fin 3) (H : ↥{H : Set (Fin 3) | χ₀.toMatroid.IsHyperplane H}),
-        x ∈ H.1 ↔
+        x ∈ H.val ↔
           match eH H with
           | Sum.inl t => ∃ i : Fin 2, eL x = i.castSucc ∧ W.inEvent t i
           | Sum.inr s =>
-              eL x = Fin.last 2 ∨ ∃ i : Fin 2, eL x = i.castSucc ∧ W.slope i = s.1 := by
+              eL x = Fin.last 2 ∨ ∃ i : Fin 2, eL x = i.castSucc ∧ W.slope i = s.val := by
   intro χ₀
   obtain ⟨W, eL, eH, hinc⟩ :=
     exists_wiringDiagram_of_simple_chirotope (le_rfl : 2 ≤ 2) χ₀ (simple_of_fin3_chirotope χ₀)

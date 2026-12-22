@@ -59,6 +59,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   xviii+686, Ch. 3 and Ch. 4, ISBN 0-7167-1933-9, MR1009787.
 * [N. Bourbaki, *Algebra. I. Chapters 1–3*][bourbaki1989] (1998), Elements of Mathematics,
   xxiii+709, Ch. III, §§1 and 4, ISBN 3-540-64243-9, Zbl 0904.00001.
+* David A. Towers, *Zinbiel algebras are nilpotent*, arXiv:2202.12026 (2022) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -533,12 +535,12 @@ variable (Ω : Type*) {R Z : Type*} [CommRing R] [CommRing Ω] [Algebra R Ω] [A
 /-- The `Ω`-submodule `Ω I ⊆ BaseChange Ω R Z` spanned by `{tmul R 1 x | x ∈ I}`. -/
 @[expose]
 def baseChangeSubmodule (I : Submodule R Z) : Submodule Ω (BaseChange Ω R Z) :=
-  Submodule.span Ω (Set.range fun x : I ↦ BaseChange.tmul R (1 : Ω) x.1)
+  Submodule.span Ω (Set.range fun x : I ↦ BaseChange.tmul R (1 : Ω) x.val)
 
 /-- Definitional unfolding of `baseChangeSubmodule Ω I` as an `Ω`-span. -/
 theorem baseChangeSubmodule_def (I : Submodule R Z) :
     baseChangeSubmodule Ω I =
-      Submodule.span Ω (Set.range fun x : I ↦ BaseChange.tmul R (1 : Ω) x.1) := rfl
+      Submodule.span Ω (Set.range fun x : I ↦ BaseChange.tmul R (1 : Ω) x.val) := rfl
 
 variable {Ω} in
 /-- Membership of pure tensors `tmul R ω x` (`x ∈ I`) in `baseChangeSubmodule Ω I`. -/
@@ -557,7 +559,7 @@ theorem baseChangeSubmodule_eq_span_tmul (I : Submodule R Z) :
   apply le_antisymm
   · rw [baseChangeSubmodule_def, Submodule.span_le]
     rintro _ ⟨x, rfl⟩
-    exact Submodule.subset_span ⟨1, x.1, x.2, rfl⟩
+    exact Submodule.subset_span ⟨1, x.val, x.property, rfl⟩
   · rw [Submodule.span_le]
     rintro _ ⟨ω, x, hx, rfl⟩
     exact tmul_mem_baseChangeSubmodule ω hx
@@ -567,7 +569,7 @@ variable {Ω} in
 theorem baseChangeSubmodule_le_iff {I : Submodule R Z} {K : Submodule Ω (BaseChange Ω R Z)} :
     baseChangeSubmodule Ω I ≤ K ↔ ∀ x ∈ I, BaseChange.tmul R (1 : Ω) x ∈ K := by
   rw [baseChangeSubmodule_def, Submodule.span_le]
-  exact ⟨fun h x hx ↦ h ⟨⟨x, hx⟩, rfl⟩, fun h _ ⟨x, hx⟩ ↦ hx ▸ h x.1 x.2⟩
+  exact ⟨fun h x hx ↦ h ⟨⟨x, hx⟩, rfl⟩, fun h _ ⟨x, hx⟩ ↦ hx ▸ h x.val x.property⟩
 
 variable {Ω} in
 /-- Monotonicity of `baseChangeSubmodule Ω` with respect to inclusion of `R`-submodules. -/
@@ -599,7 +601,7 @@ variable (Ω : Type*) {R Z : Type*} [CommRing R] [CommRing Ω] [Algebra R Ω]
 /-- Description of `baseChangeSubmodule Ω I` as the `Ω`-span of `includeHom Ω R Z '' I`. -/
 theorem baseChangeSubmodule_eq_span_includeHom (I : Submodule R Z) :
     baseChangeSubmodule Ω I =
-      Submodule.span Ω (Set.range fun x : I ↦ BaseChange.includeHom Ω R Z x.1) := rfl
+      Submodule.span Ω (Set.range fun x : I ↦ BaseChange.includeHom Ω R Z x.val) := rfl
 
 variable {Ω} in
 /-- For every `x ∈ I`, `includeHom Ω R Z x` belongs to `baseChangeSubmodule Ω I`. -/
@@ -698,7 +700,7 @@ theorem baseChangeSubmodule_eq_bot_iff (I : Submodule F Z) :
   rw [hbot, Submodule.mem_bot] at hmem
   have hretract := congrArg retract hmem
   simp only [retract, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_coe, BaseChange.toTensor_tmul, LinearMap.rTensor_tmul,
+    LinearEquiv.coe_toLinearMap, BaseChange.toTensor_tmul, LinearMap.rTensor_tmul,
     TensorProduct.lid_tmul, hφ, one_smul, map_zero] at hretract
   exact hretract
 

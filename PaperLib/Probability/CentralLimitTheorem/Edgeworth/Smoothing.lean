@@ -27,6 +27,11 @@ derives the first-order Edgeworth Fourier smoothing inequality
   identity for `edgeworthDensityFactor * fejerSincKernel T`.
 * `ProbabilityTheory.abs_cdf_sub_edgeworthApprox_le_smoothing`: first-order Edgeworth smoothing
   inequality over `0..T`.
+
+## References
+
+* Zoe Shapcott, *Approximating the distribution of the $L_q$-norm of a random point in a
+  $d$-dimensional cube*, arXiv:2312.05932 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory ProbabilityTheory Real Set

@@ -112,6 +112,12 @@ and orthogonal decomposition under maximum ratio transmission (MRT) beamforming:
   `PaperLib.ProbabilityTheory.indepFun_mrtProjectedGain_orthogonal_norm_sq`,
   `PaperLib.ProbabilityTheory.ae_add_orthogonal_pos`,
   `PaperLib.ProbabilityTheory.mrtProjectedGain_dual_ae_eq`
+
+## References
+
+* Hongjiang Lei, Mingxu Yang, Ki-Hong Park, Nasir Saeed, Xusheng She, et al., *Dynamic Resource
+  Management in CDRT Systems through Adaptive NOMA*, arXiv:2310.14200 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

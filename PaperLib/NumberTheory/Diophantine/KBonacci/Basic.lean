@@ -73,6 +73,8 @@ linear recurrence $F_n^{(k)} = \sum_{j = n - k}^{n - 1} F_j^{(k)}$ for $n \ge k$
 * G. Everest, A. van der Poorten, I. Shparlinski, and T. Ward, *Recurrence Sequences*,
   Mathematical Surveys and Monographs **104**, American Mathematical Society, 2003,
   `doi:10.1090/surv/104`.
+* Taboka Prince Chalebgwa, Laszlo Szalay, *Representations with k-generalized Fibonacci
+  numbers*, arXiv:2608.23193 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

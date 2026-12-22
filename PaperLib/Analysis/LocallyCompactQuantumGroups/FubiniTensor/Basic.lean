@@ -1,7 +1,8 @@
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.HilbertTensor.Basic
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.Product
 
 import TauCeti.Analysis.InnerProductSpace.L2.Product
@@ -94,7 +95,7 @@ theorem eq_zero_of_forall_inner_prodMul_eq_zero {h : Lp 𝕜 2 (μ.prod ν)}
     (horth : ∀ (f : Lp 𝕜 2 μ) (g : Lp 𝕜 2 ν), inner 𝕜 (Lp.prodMul f g) h = 0) :
     h = 0 :=
   Lp.ext <|
-    (Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num) (by norm_num)
+    (Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num)
       (fun _ _ hs' ↦ integrableOn_Lp_of_measure_ne_top h one_le_two hs'.ne)
       (fun s hs hs' ↦ TauCeti.setIntegral_eq_zero_of_forall_inner horth s hs hs')).trans
       (Lp.coeFn_zero 𝕜 2 (μ.prod ν)).symm

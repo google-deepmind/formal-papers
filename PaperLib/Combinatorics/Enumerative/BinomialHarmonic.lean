@@ -68,6 +68,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * J. Choi (2013), *Finite summation formulas involving binomial coefficients, harmonic numbers and
   generalized harmonic numbers*, Journal of Inequalities and Applications **2013** (2013),
   doi:10.1186/1029-242x-2013-49.
+* Rohit Pandey, *The mean and variance in coupons required to complete a collection*,
+  arXiv:2003.04720 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -232,12 +234,12 @@ $$\sup'_{i \in s} f(i)
 theorem sup'_eq_sum_powerset_inf' (s : Finset ι) (hs : s.Nonempty) (f : ι → α) :
     s.sup' hs f =
       ∑ t ∈ (s.powerset.filter Finset.Nonempty).attach,
-        (-1 : ℤ) ^ (t.1.card - 1) • t.1.inf' (mem_filter.mp t.2).2 f := by
+        (-1 : ℤ) ^ (t.val.card - 1) • t.val.inf' (mem_filter.mp t.property).2 f := by
   rw [sup'_eq_sum_powerset_inf'0 s hs f,
     ← sum_attach (s.powerset.filter Finset.Nonempty)
       (fun t ↦ (-1 : ℤ) ^ (t.card - 1) • inf'0 t f)]
   refine sum_congr rfl fun t _ ↦ ?_
-  rw [inf'0_eq (mem_filter.mp t.2).2 f]
+  rw [inf'0_eq (mem_filter.mp t.property).2 f]
 
 omit [LinearOrder α] in
 private lemma toDual_sum {β : Type*} (u : Finset β) (g : β → α) :
@@ -254,26 +256,26 @@ private lemma toDual_sum {β : Type*} (u : Finset β) (g : β → α) :
 theorem inf'_eq_sum_powerset_sup' (s : Finset ι) (hs : s.Nonempty) (f : ι → α) :
     s.inf' hs f =
       ∑ t ∈ (s.powerset.filter Finset.Nonempty).attach,
-        (-1 : ℤ) ^ (t.1.card - 1) • t.1.sup' (mem_filter.mp t.2).2 f := by
+        (-1 : ℤ) ^ (t.val.card - 1) • t.val.sup' (mem_filter.mp t.property).2 f := by
   have hdual : (s.sup' hs (fun i ↦ OrderDual.toDual (f i))) =
       ∑ t ∈ (s.powerset.filter Finset.Nonempty).attach,
-        (-1 : ℤ) ^ (t.1.card - 1) • t.1.inf' (mem_filter.mp t.2).2
+        (-1 : ℤ) ^ (t.val.card - 1) • t.val.inf' (mem_filter.mp t.property).2
           (fun i ↦ OrderDual.toDual (f i)) :=
     sup'_eq_sum_powerset_inf' (α := αᵒᵈ) s hs (fun i ↦ OrderDual.toDual (f i))
   change OrderDual.toDual (s.inf' hs f) =
     OrderDual.toDual (∑ t ∈ (s.powerset.filter Finset.Nonempty).attach,
-      (-1 : ℤ) ^ (t.1.card - 1) • t.1.sup' (mem_filter.mp t.2).2 f)
+      (-1 : ℤ) ^ (t.val.card - 1) • t.val.sup' (mem_filter.mp t.property).2 f)
   rw [toDual_sum]
   exact hdual
 
 /-- Cardinality-grouped maximum-of-minimums identity on finite sets. -/
 theorem sup'_eq_sum_powersetCard_inf' (s : Finset ι) (hs : s.Nonempty) (f : ι → α) :
     s.sup' hs f =
-      ∑ k ∈ (Icc 1 s.card).attach, (-1 : ℤ) ^ (k.1 - 1) •
-        ∑ t ∈ (s.powersetCard k.1).attach,
-          t.1.inf' (card_pos.mp (by
-            have hk : 1 ≤ k.1 := (mem_Icc.mp k.2).1
-            rw [(mem_powersetCard.mp t.2).2]
+      ∑ k ∈ (Icc 1 s.card).attach, (-1 : ℤ) ^ (k.val - 1) •
+        ∑ t ∈ (s.powersetCard k.val).attach,
+          t.val.inf' (card_pos.mp (by
+            have hk : 1 ≤ k.val := (mem_Icc.mp k.property).1
+            rw [(mem_powersetCard.mp t.property).2]
             exact hk)) f := by
   classical
   rw [sup'_eq_sum_powerset_inf'0 s hs f]
@@ -296,23 +298,23 @@ theorem sup'_eq_sum_powersetCard_inf' (s : Finset ι) (hs : s.Nonempty) (f : ι 
   rw [hpart, sum_biUnion hdisj, ← sum_attach (Icc 1 s.card)]
   refine sum_congr rfl fun k _ ↦ ?_
   have hcard_eq :
-      (∑ t ∈ s.powersetCard k.1, (-1 : ℤ) ^ (t.card - 1) • inf'0 t f) =
-      ∑ t ∈ s.powersetCard k.1, (-1 : ℤ) ^ (k.1 - 1) • inf'0 t f := by
+      (∑ t ∈ s.powersetCard k.val, (-1 : ℤ) ^ (t.card - 1) • inf'0 t f) =
+      ∑ t ∈ s.powersetCard k.val, (-1 : ℤ) ^ (k.val - 1) • inf'0 t f := by
     refine sum_congr rfl fun t ht ↦ ?_
     rw [(mem_powersetCard.mp ht).2]
-  rw [hcard_eq, ← sum_attach (s.powersetCard k.1)
-    (fun t ↦ (-1 : ℤ) ^ (k.1 - 1) • inf'0 t f), smul_sum]
+  rw [hcard_eq, ← sum_attach (s.powersetCard k.val)
+    (fun t ↦ (-1 : ℤ) ^ (k.val - 1) • inf'0 t f), smul_sum]
   refine sum_congr rfl fun t _ ↦ ?_
-  have hk1 : 1 ≤ k.1 := (mem_Icc.mp k.2).1
-  have htc : t.1.card = k.1 := (mem_powersetCard.mp t.2).2
-  have htne : t.1.Nonempty := card_pos.mp (by omega)
+  have hk1 : 1 ≤ k.val := (mem_Icc.mp k.property).1
+  have htc : t.val.card = k.val := (mem_powersetCard.mp t.property).2
+  have htne : t.val.Nonempty := card_pos.mp (by omega)
   rw [inf'0_eq htne f]
 
 /-- Real-valued maximum-of-minimums identity on finite sets. -/
 theorem sup'_eq_sum_powerset_inf'_real (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
     s.sup' hs f =
       ∑ t ∈ (s.powerset.filter Finset.Nonempty).attach,
-        (-1 : ℝ) ^ (t.1.card - 1) * t.1.inf' (mem_filter.mp t.2).2 f := by
+        (-1 : ℝ) ^ (t.val.card - 1) * t.val.inf' (mem_filter.mp t.property).2 f := by
   rw [sup'_eq_sum_powerset_inf' s hs f]
   refine sum_congr rfl fun t _ ↦ ?_
   rw [zsmul_eq_mul]
@@ -448,27 +450,28 @@ theorem iteratedReciprocalSum_eq_sum_nondecreasingIccTuples {n : ℕ} (hn : 1 �
     simp
   | succ r ih =>
     rw [iteratedReciprocalSum_succ_right]
-    let e : (Σ k : Icc 1 n, nondecreasingIccTuples k.1 r) ≃
+    let e : (Σ k : Icc 1 n, nondecreasingIccTuples k.val r) ≃
         nondecreasingIccTuples n (r + 1) :=
       { toFun := fun ⟨k, g⟩ ↦
-          ⟨Fin.snoc g.1 k.1, (snoc_mem_nondecreasingIccTuples_iff g.1 k.1).mpr ⟨k.2, g.2⟩⟩
+          ⟨Fin.snoc g.val k.val,
+              (snoc_mem_nondecreasingIccTuples_iff g.val k.val).mpr ⟨k.property, g.property⟩⟩
         invFun := fun f ↦
-          let hk := (snoc_mem_nondecreasingIccTuples_iff (Fin.init f.1) (f.1 (Fin.last r))).mp
-            (by simp [f.2])
-          ⟨⟨f.1 (Fin.last r), hk.1⟩, ⟨Fin.init f.1, hk.2⟩⟩
+          let hk := (snoc_mem_nondecreasingIccTuples_iff (Fin.init f.val) (f.val (Fin.last r))).mp
+            (by simp [f.property])
+          ⟨⟨f.val (Fin.last r), hk.1⟩, ⟨Fin.init f.val, hk.2⟩⟩
         left_inv := fun ⟨k, g⟩ ↦ by ext <;> simp
         right_inv := fun f ↦ by ext j; simp }
     have hsum :
         (∑ f ∈ nondecreasingIccTuples n (r + 1), ∏ j : Fin (r + 1), (f j : ℚ)⁻¹) =
-        ∑ p : (Σ k : Icc 1 n, nondecreasingIccTuples k.1 r),
-          ∏ j : Fin (r + 1), ((e p).1 j : ℚ)⁻¹ := by
+        ∑ p : (Σ k : Icc 1 n, nondecreasingIccTuples k.val r),
+          ∏ j : Fin (r + 1), ((e p).val j : ℚ)⁻¹ := by
       rw [← sum_coe_sort (nondecreasingIccTuples n (r + 1))]
       exact (Equiv.sum_comp e (fun f : nondecreasingIccTuples n (r + 1) ↦
-        ∏ j : Fin (r + 1), (f.1 j : ℚ)⁻¹)).symm
+        ∏ j : Fin (r + 1), (f.val j : ℚ)⁻¹)).symm
     rw [hsum, Fintype.sum_sigma, ← sum_coe_sort (Icc 1 n)]
     refine sum_congr rfl fun k _ ↦ ?_
-    have hk1 : 1 ≤ k.1 := (mem_Icc.mp k.2).1
-    rw [ih hk1, ← sum_coe_sort (nondecreasingIccTuples k.1 r), mul_sum]
+    have hk1 : 1 ≤ k.val := (mem_Icc.mp k.property).1
+    rw [ih hk1, ← sum_coe_sort (nondecreasingIccTuples k.val r), mul_sum]
     refine sum_congr rfl fun g _ ↦ ?_
     simp only [e, Equiv.coe_fn_mk, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
     rw [mul_comm]

@@ -238,7 +238,7 @@ theorem integral_sq_wickGaussianWeight_of_hasLaw_gaussianReal {G : Ω → ℝ} {
   have heq : (fun ω ↦ (wickGaussianWeight γ v G ω) ^ 2) =
       fun ω ↦ Real.exp (γ ^ 2 * v) * wickGaussianWeight (2 * γ) v G ω := by
     ext ω
-    rw [wickGaussianWeight_apply, wickGaussianWeight_apply, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [wickGaussianWeight_apply, wickGaussianWeight_apply, ← exp_natCast_mul, ← Real.exp_add]
     congr 1
     push_cast
     ring

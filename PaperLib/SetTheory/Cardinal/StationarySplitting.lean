@@ -235,7 +235,7 @@ theorem exists_pairwise_disjoint_isStationary_subset_cofOmegaSet [IsRegularCardi
     have hgΓ : g ∈ Γ := hg.mono fun x ⟨⟨hxS, _⟩, hax⟩ ↦ ⟨hxS, hax⟩
     exact ⟨g, hgΓ, hyg⟩
   let e : α ≃o Γ := Order.enum Γ hΓ
-  refine ⟨fun i ↦ {x ∈ S | a x n = (e i).1}, ?_, fun i ↦ ⟨fun _ hx ↦ hx.1, (e i).2⟩⟩
+  refine ⟨fun i ↦ {x ∈ S | a x n = (e i).val}, ?_, fun i ↦ ⟨fun _ hx ↦ hx.1, (e i).property⟩⟩
   intro i j hij
   rw [Function.onFun, Set.disjoint_left]
   rintro x ⟨_, hxi⟩ ⟨_, hxj⟩

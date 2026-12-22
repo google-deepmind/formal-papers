@@ -40,6 +40,12 @@ sieve extremum and maximum likelihood estimators via dyadic shell peeling.
   `isBigOInProbability_sieveMaximizer_of_log_bracketing`: Shen–Wong sieve convergence rates.
 - `not_exists_strict_centered_uniformBracket`, `exists_nontrivial_sieveMLE_witness`: sharpness and
   `[Nontrivial]` parametric sieve convergence witness.
+
+## References
+
+* Ruofan Wu, Jiawei Qiao, Mingzhe Wu, Wen Yu, Ming Zheng, et al., *Neural Frailty Machine:
+  Beyond proportional hazard assumption in neural survival regressions*, arXiv:2303.10358 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,11 +175,11 @@ theorem uniformBracketingNumber_le_card (hB : IsUniformBracketingCover Ω ε ℱ
   refine ⟨fun h0 ↦ ?_, fun h ↦ h ▸ uniformBracketingNumber_empty Ω ε⟩; by_contra hne
   have hone : (1 : ℕ∞) ≤ uniformBracketingNumber Ω ε ℱ := le_sInf fun _ ⟨B, hB, hEq⟩ ↦ hEq ▸
     Nat.cast_le.mpr
-      (Nat.succ_le_of_lt (hB.nonempty_of_nonempty (nonempty_iff_ne_empty.mpr hne)).card_pos)
+      (Nat.succ_le_of_lt (hB.nonempty_of_nonempty (ne_empty_iff_nonempty.mp hne)).card_pos)
   exact absurd (hone.trans_eq h0) (by simp)
 
 theorem uniformBracketingNumber_pos_iff : 0 < uniformBracketingNumber Ω ε ℱ ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, uniformBracketingNumber_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, uniformBracketingNumber_eq_zero_iff, ← ne_empty_iff_nonempty]
 
 theorem uniformBracketingNumber_ne_top_iff :
     uniformBracketingNumber Ω ε ℱ ≠ ⊤ ↔ ∃ B, IsUniformBracketingCover Ω ε ℱ B := by
@@ -357,7 +363,7 @@ theorem internalSupCoveringNumber_le_supCoveringNumber_half (Ω : Set α) (ε : 
   classical
   rw [supCoveringNumber_def]; refine le_iInf₂ fun 𝒩 h𝒩 ↦ ?_
   let 𝒩' := 𝒩.filter fun g ↦ ∃ f ∈ ℱ, ∀ x ∈ Ω, |f x - g x| ≤ ε / 2
-  choose φ hφ_mem hφ_dist using fun g : 𝒩' ↦ (Finset.mem_filter.mp g.2).2
+  choose φ hφ_mem hφ_dist using fun g : 𝒩' ↦ (Finset.mem_filter.mp g.property).2
   have hG : IsInternalSupNet Ω ε ℱ (𝒩'.attach.image φ) :=
     ⟨fun h hh ↦ let ⟨g, _, hEq⟩ := Finset.mem_image.mp hh; hEq ▸ hφ_mem g, fun f hf ↦ by
       obtain ⟨g, hg𝒩, hfg⟩ := h𝒩 f hf
@@ -387,7 +393,7 @@ private lemma occupied_bracket_rep_net {Ω : Set α} {ε : ℝ} {ℱ : Set (α �
     ∃ G : Finset (α → ℝ), IsInternalSupNet Ω ε ℱ G ∧ G.card ≤ B.card := by
   classical
   let B' := B.filter fun p ↦ ∃ f ∈ ℱ, ∀ x ∈ Ω, p.1 x ≤ f x ∧ f x ≤ p.2 x
-  choose ψ hψ_mem hψ_br using fun p : B' ↦ (Finset.mem_filter.mp p.2).2
+  choose ψ hψ_mem hψ_br using fun p : B' ↦ (Finset.mem_filter.mp p.property).2
   refine ⟨B'.attach.image ψ, ⟨fun g hg ↦ let ⟨p, _, hEq⟩ := Finset.mem_image.mp hg
     hEq ▸ hψ_mem p, fun f hf ↦ ?_⟩,
     Finset.card_image_le.trans (by simpa [B'] using Finset.card_filter_le B _)⟩
@@ -496,13 +502,13 @@ private lemma exists_metric_isCover_finset_card_eq {P : Type*} [PseudoMetricSpac
   obtain ⟨C₀, hC₀_sub, hC₀_cov⟩ := hex
   have : Nonempty {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C} := ⟨⟨C₀, hC₀_sub, hC₀_cov⟩⟩
   obtain ⟨⟨C, hC_sub, hC_cov⟩, hmin⟩ := ENat.exists_eq_iInf
-    (fun p : {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C} ↦ p.1.encard)
+    (fun p : {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C} ↦ p.val.encard)
   have hcard : C.encard = Metric.coveringNumber δ A := le_antisymm
     (by
-      have h1 : C.encard = ⨅ p : {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C}, p.1.encard := hmin
+      have h1 : C.encard = ⨅ p : {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C}, p.val.encard := hmin
       rw [h1, Metric.coveringNumber]
       exact le_iInf₂ fun C' hC'A ↦ le_iInf fun hC'cov ↦
-        iInf_le (fun p : {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C} ↦ p.1.encard)
+        iInf_le (fun p : {C : Set P // C ⊆ A ∧ Metric.IsCover δ A C} ↦ p.val.encard)
           ⟨C', hC'A, hC'cov⟩)
     (by rw [Metric.coveringNumber]; exact iInf₂_le_of_le C hC_sub (iInf_le _ hC_cov))
   have hfin := Set.encard_lt_top_iff.mp (hcard.symm ▸ hlt)
@@ -828,7 +834,7 @@ theorem measureReal_exists_mem_empiricalExpectation_sub_ge_le {α Ω_prob : Type
   have hB_toNat : B.card = (uniformBracketingNumber Ω_supp (t / 4) 𝒢).toNat := by
     rw [← hB_card, ENat.toNat_natCast]
   let B' := B.filter fun p ↦ ∃ g ∈ 𝒢, ∀ x ∈ Ω_supp, p.1 x ≤ g x ∧ g x ≤ p.2 x
-  choose rep hrep_mem hrep_br using fun p : B' ↦ (Finset.mem_filter.mp p.2).2
+  choose rep hrep_mem hrep_br using fun p : B' ↦ (Finset.mem_filter.mp p.property).2
   let E_null : Set Ω_prob := ⋃ i : Fin n, {ω | X i ω ∉ Ω_supp}
   have hE_null : μ E_null = 0 :=
     measure_iUnion_null fun i ↦ ae_iff.mp (ae_mem_of_compl_null (hX_meas i) (h_law i) h_supp)
@@ -1145,7 +1151,7 @@ private lemma exp_arg_shell_le (j : ℕ) {c₃ C_log M x : ℝ} (hc₃ : 0 < c�
     nlinarith
   have hcoef_nn : 0 ≤ c₃ * (4 : ℝ) ^ (j + 1) * M ^ 2 - C_log := by
     have : 0 ≤ 2 * ((j : ℝ) + 1) * (c₃ * M ^ 2) := mul_nonneg (by positivity) hc3M2_nn; linarith
-  rw [← Real.exp_add, ← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+  rw [← Real.exp_add, ← Real.exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
   have hlhs : C_log * x + -c₃ * x * ((2 : ℝ) ^ (j + 1) * M) ^ 2 =
       -((c₃ * (4 : ℝ) ^ (j + 1) * M ^ 2 - C_log) * x) := by
     calc C_log * x + -c₃ * x * ((2 : ℝ) ^ (j + 1) * M) ^ 2

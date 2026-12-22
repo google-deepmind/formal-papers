@@ -40,6 +40,11 @@ decomposition `Y = Y⁻ Y⁰ Y⁺` purely from (Y1)–(Y4).
   `Yangian.subPos_mul_subZero_subset`, `Yangian.subZero_mul_subNeg_subset`,
   `Yangian.subPos_mul_subNeg_subset`, `Yangian.triangular_span`: triangular subalgebras,
   commutativity of $Y^0$, and the triangular decomposition $Y = Y^- Y^0 Y^+$.
+
+## References
+
+* Mikhail Gradov, Aleksei Ilin, *Finite-dimensional irreducible representations of Yangians*,
+  arXiv:2610.39589 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

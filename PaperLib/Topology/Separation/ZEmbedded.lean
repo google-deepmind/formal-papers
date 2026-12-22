@@ -54,6 +54,11 @@ topological spaces together with Jones's and Mack's continuum-discrete obstructi
   `not_countablyParacompactSpace_of_separable_isClosed_isDiscrete_card_eq_continuum`,
   `TopologicalSpace.exists_separable_t0_isClosed_isDiscrete_card_eq_continuum`:
   Jones and Mack continuum-discrete obstructions and concrete witness.
+
+## References
+
+* Vitalij A. Chatyrko, *On a modification of finite-dimensional Niemytzki spaces*,
+  arXiv:2405.02708 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,7 +160,8 @@ is surjective. -/
 theorem isZEmbedded_iff_surjective_preimage {s : Set X} :
     IsZEmbedded s ↔
       Surjective (fun W : zeroSets X ↦
-        (⟨(Subtype.val : s → X) ⁻¹' W.1, preimage_subtype_mem_zeroSets W.2⟩ : zeroSets s)) := by
+        (⟨(Subtype.val : s →
+            X) ⁻¹' W.val, preimage_subtype_mem_zeroSets W.property⟩ : zeroSets s)) := by
   rw [isZEmbedded_iff]
   refine ⟨fun h ⟨Z, hZ⟩ ↦ ?_, fun h Z hZ ↦ ?_⟩
   · obtain ⟨W, hW, hpre⟩ := h Z hZ; exact ⟨⟨W, hW⟩, Subtype.ext hpre⟩
@@ -171,7 +177,7 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- The empty subset $\emptyset \subseteq X$ is $C^*$-embedded in $X$. -/
 @[simp] theorem isCStarEmbedded_empty : IsCStarEmbedded (∅ : Set X) :=
-  isCStarEmbedded_iff.mpr fun _ ↦ ⟨0, by ext x; exact False.elim x.2⟩
+  isCStarEmbedded_iff.mpr fun _ ↦ ⟨0, by ext x; exact False.elim x.property⟩
 
 /-- The whole space `Set.univ` is $C^*$-embedded in $X$. -/
 @[simp] theorem isCStarEmbedded_univ : IsCStarEmbedded (Set.univ : Set X) :=
@@ -192,9 +198,9 @@ theorem IsCStarEmbedded.isZEmbedded {s : Set X} (hs : IsCStarEmbedded s) : IsZEm
       exact ⟨le_max_left (-1) _, max_le (by norm_num) (min_le_left 1 (f y))⟩)
   obtain ⟨g, hg⟩ := isCStarEmbedded_iff.mp hs f₀
   refine ⟨g.toContinuousMap, Set.ext fun y ↦ ?_⟩
-  have hgy : g y.1 = max (-1 : ℝ) (min 1 (f y)) := DFunLike.congr_fun hg y
+  have hgy : g y.val = max (-1 : ℝ) (min 1 (f y)) := DFunLike.congr_fun hg y
   simp only [mem_preimage, ContinuousMap.mem_zeroSet_iff]
-  change g y.1 = 0 ↔ f y = 0
+  change g y.val = 0 ↔ f y = 0
   rw [hgy]
   rcases lt_trichotomy (f y) 0 with hlt | heq | hgt
   · exact ⟨fun h ↦ absurd h (max_lt (by norm_num) (min_lt_of_right_lt hlt)).ne,
@@ -214,11 +220,11 @@ theorem IsCStarEmbedded.isZEmbedded {s : Set X} (hs : IsCStarEmbedded s) : IsZEm
 theorem IsCStarEmbedded.preimage_homeomorph {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
     {s : Set Y} (hs : IsCStarEmbedded s) : IsCStarEmbedded (e ⁻¹' s) := by
   rw [isCStarEmbedded_iff]; intro f
-  let φ : C(s, e ⁻¹' s) := ⟨fun y ↦ ⟨e.symm y.1, by simp⟩,
-    (e.continuous_symm.comp continuous_subtype_val).subtype_mk fun _ ↦ by simp⟩
+  let φ : C(s, e ⁻¹' s) := ⟨fun y ↦ ⟨e.symm y.val, by simp⟩,
+    (e.continuous_symm.comp continuous_subtypeVal).subtype_mk fun _ ↦ by simp⟩
   obtain ⟨g, hg⟩ := isCStarEmbedded_iff.mp hs (f.compContinuous φ)
-  refine ⟨g.compContinuous (e : C(X, Y)), ?_⟩
-  ext x; simpa [φ] using DFunLike.congr_fun hg ⟨e x.1, x.2⟩
+  refine ⟨g.compContinuous e.toContinuousMap, ?_⟩
+  ext x; simpa [φ] using DFunLike.congr_fun hg ⟨e x.val, x.property⟩
 
 /-- Pushing forward a $C^*$-embedded subset along a homeomorphism preserves $C^*$-embeddedness. -/
 theorem IsCStarEmbedded.image_homeomorph {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
@@ -229,11 +235,11 @@ theorem IsCStarEmbedded.image_homeomorph {Y : Type*} [TopologicalSpace Y] (e : X
 theorem IsZEmbedded.preimage_homeomorph {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
     {s : Set Y} (hs : IsZEmbedded s) : IsZEmbedded (e ⁻¹' s) := by
   rw [isZEmbedded_iff_forall_continuousMap]; intro f
-  let φ : C(s, e ⁻¹' s) := ⟨fun y ↦ ⟨e.symm y.1, by simp⟩,
-    (e.continuous_symm.comp continuous_subtype_val).subtype_mk fun _ ↦ by simp⟩
+  let φ : C(s, e ⁻¹' s) := ⟨fun y ↦ ⟨e.symm y.val, by simp⟩,
+    (e.continuous_symm.comp continuous_subtypeVal).subtype_mk fun _ ↦ by simp⟩
   obtain ⟨g, hg⟩ := isZEmbedded_iff_forall_continuousMap.mp hs (f.comp φ)
-  refine ⟨g.comp (e : C(X, Y)), Set.ext fun x ↦ ?_⟩
-  simpa [φ, ContinuousMap.mem_zeroSet_iff] using Set.ext_iff.mp hg ⟨e x.1, x.2⟩
+  refine ⟨g.comp e.toContinuousMap, Set.ext fun x ↦ ?_⟩
+  simpa [φ, ContinuousMap.mem_zeroSet_iff] using Set.ext_iff.mp hg ⟨e x.val, x.property⟩
 
 /-- Pushing forward a $z$-embedded subset along a homeomorphism preserves $z$-embeddedness. -/
 theorem IsZEmbedded.image_homeomorph {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
@@ -247,13 +253,14 @@ theorem IsCStarEmbedded.trans {t s : Set X} (hts : t ⊆ s)
     IsCStarEmbedded t := by
   rw [isCStarEmbedded_iff]; intro f
   let toSub : C((Subtype.val : s → X) ⁻¹' t, t) :=
-    ⟨fun z ↦ ⟨z.1.1, z.2⟩, (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun z ↦ ⟨z.val.val, z.property⟩,
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨g₁, hg₁⟩ := isCStarEmbedded_iff.mp ht (f.compContinuous toSub)
   obtain ⟨g, hg⟩ := isCStarEmbedded_iff.mp hs g₁
   refine ⟨g, ?_⟩
   ext z
-  exact (DFunLike.congr_fun hg ⟨z.1, hts z.2⟩).trans
-    (DFunLike.congr_fun hg₁ ⟨⟨z.1, hts z.2⟩, z.2⟩)
+  exact (DFunLike.congr_fun hg ⟨z.val, hts z.property⟩).trans
+    (DFunLike.congr_fun hg₁ ⟨⟨z.val, hts z.property⟩, z.property⟩)
 
 /-- Transitivity of $z$-embeddings across nested subsets $t \subseteq s \subseteq X$: if $t$ is
 $z$-embedded in $s$ and $s$ is $z$-embedded in $X$, then $t$ is $z$-embedded in $X$. -/
@@ -262,11 +269,12 @@ theorem IsZEmbedded.trans {t s : Set X} (hts : t ⊆ s)
     IsZEmbedded t := by
   rw [isZEmbedded_iff_forall_continuousMap]; intro f
   let toSub : C((Subtype.val : s → X) ⁻¹' t, t) :=
-    ⟨fun z ↦ ⟨z.1.1, z.2⟩, (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun z ↦ ⟨z.val.val, z.property⟩,
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨g₁, hg₁⟩ := isZEmbedded_iff_forall_continuousMap.mp ht (f.comp toSub)
   obtain ⟨g, hg⟩ := isZEmbedded_iff_forall_continuousMap.mp hs g₁
-  exact ⟨g, Set.ext fun z ↦ (Set.ext_iff.mp hg ⟨z.1, hts z.2⟩).trans
-    (Set.ext_iff.mp hg₁ ⟨⟨z.1, hts z.2⟩, z.2⟩)⟩
+  exact ⟨g, Set.ext fun z ↦ (Set.ext_iff.mp hg ⟨z.val, hts z.property⟩).trans
+    (Set.ext_iff.mp hg₁ ⟨⟨z.val, hts z.property⟩, z.property⟩)⟩
 
 end HierarchyAndPermanence
 
@@ -306,14 +314,14 @@ theorem IsClopen.isCStarEmbedded {X : Type*} [TopologicalSpace X] {s : Set X} (h
     rw [continuous_iff_continuousAt]; intro x
     by_cases hx : x ∈ s
     · rw [ContinuousAt, show g₀ x = f ⟨x, hx⟩ by simp [g₀, hx], ← hs.isOpen.nhdsWithin_eq hx,
-        nhdsWithin_eq_map_subtype_coe hx, tendsto_map'_iff]
-      exact (f.continuous.tendsto ⟨x, hx⟩).congr fun y ↦ by simp [g₀, y.2]
+        nhdsWithin_eq_map_subtypeVal hx, tendsto_map'_iff]
+      exact (f.continuous.tendsto ⟨x, hx⟩).congr fun y ↦ by simp [g₀, y.property]
     · rw [ContinuousAt, show g₀ x = 0 by simp [g₀, hx]]
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [hs.isClosed.isOpen_compl.mem_nhds hx] with y hy
       have hys : y ∉ s := hy; simp [g₀, hys]
   refine ⟨BoundedContinuousFunction.ofNormedAddCommGroup g₀ hcont ‖f‖ (fun x ↦ ?_),
-    by ext x; simp [g₀, x.2]⟩
+    by ext x; simp [g₀, x.property]⟩
   dsimp [g₀]; split_ifs with hx
   · exact f.norm_coe_le_norm ⟨x, hx⟩
   · simp
@@ -364,8 +372,9 @@ $-1$ as $x \to 0^+$. -/
 theorem not_isCStarEmbedded_Ioo_real : ¬ IsCStarEmbedded (Set.Ioo (0 : ℝ) 1) := by
   intro hs
   let s : Set ℝ := Set.Ioo (0 : ℝ) 1
-  let f : s →ᵇ ℝ := BoundedContinuousFunction.ofNormedAddCommGroup (fun y : s ↦ Real.sin (1 / y.1))
-    (Real.continuous_sin.comp (continuous_const.div continuous_subtype_val fun y ↦ y.2.1.ne'))
+  let f : s →ᵇ ℝ :=
+      BoundedContinuousFunction.ofNormedAddCommGroup (fun y : s ↦ Real.sin (1 / y.val))
+    (Real.continuous_sin.comp (continuous_const.div continuous_subtypeVal fun y ↦ y.property.1.ne'))
     1 (fun y ↦ by rw [Real.norm_eq_abs]; exact Real.abs_sin_le_one _)
   obtain ⟨g, hg⟩ := isCStarEmbedded_iff.mp hs f
   let a : ℕ → ℝ := fun k ↦ Real.pi / 2 + ((k + 1 : ℕ) : ℝ) * (2 * Real.pi)
@@ -416,7 +425,7 @@ functions has cardinality at most the continuum $\mathfrak{c} = 2^{\aleph_0}$. -
 theorem card_continuousMap_real_le_continuum (X : Type u) [TopologicalSpace X] [SeparableSpace X] :
     #C(X, ℝ) ≤ Cardinal.continuum := by
   obtain ⟨D, hD_cnt, hD_dense⟩ := exists_countable_dense X
-  let res : C(X, ℝ) → (D → ULift.{u} ℝ) := fun f d ↦ ULift.up (f d.1)
+  let res : C(X, ℝ) → (D → ULift.{u} ℝ) := fun f d ↦ ULift.up (f d.val)
   have hres : Injective res := fun f g hfg ↦
     ContinuousMap.injective_restrict hD_dense <|
       DFunLike.ext _ _ fun d ↦ congrArg ULift.down (congrFun hfg d)
@@ -448,7 +457,7 @@ theorem not_isZEmbedded_of_isDiscrete_continuum_le {X : Type u} [TopologicalSpac
     ¬ IsZEmbedded Y := by
   intro hz
   have : DiscreteTopology Y := hdisc.to_subtype
-  have hsurj : Surjective (fun W : zeroSets X ↦ (Subtype.val : Y → X) ⁻¹' W.1) := fun S ↦ by
+  have hsurj : Surjective (fun W : zeroSets X ↦ (Subtype.val : Y → X) ⁻¹' W.val) := fun S ↦ by
     have hS : S ∈ zeroSets Y := by rw [zeroSets_eq_univ_of_discreteTopology Y]; trivial
     obtain ⟨W, hW, hpre⟩ := isZEmbedded_iff.mp hz S hS
     exact ⟨⟨W, hW⟩, hpre⟩
@@ -507,11 +516,12 @@ theorem not_countablyParacompactSpace_of_separable_isClosed_isDiscrete_continuum
   classical
   let ψ : Y → 𝒜 := Function.invFun e
   have hψ : ∀ a : 𝒜, ψ (e a) = a := Function.leftInverse_invFun e.injective
-  have hex : ∀ y : Y, ∃ n : ℕ, (y : X) ∉ closure ((Subtype.val : D → X) '' (ψ y).1 n) := fun y ↦ by
+  have hex : ∀ y : Y, ∃ n : ℕ, (y : X) ∉ closure ((Subtype.val : D → X) '' (ψ y).val n) :=
+      fun y ↦ by
     by_contra! hall
-    have hmem : (y : X) ∈ ⋂ n : ℕ, closure ((Subtype.val : D → X) '' (ψ y).1 n) :=
+    have hmem : (y : X) ∈ ⋂ n : ℕ, closure ((Subtype.val : D → X) '' (ψ y).val n) :=
       Set.mem_iInter.mpr hall
-    rw [(ψ y).2] at hmem; exact hmem
+    rw [(ψ y).property] at hmem; exact hmem
   choose f hf using hex
   let F : ℕ → Set X := fun n ↦ (Subtype.val : Y → X) '' {y : Y | n ≤ f y}
   have hF_closed : ∀ n : ℕ, IsClosed (F n) := fun n ↦
@@ -528,14 +538,14 @@ theorem not_countablyParacompactSpace_of_separable_isClosed_isDiscrete_continuum
   have hB_cl : ∀ n : ℕ, closure ((Subtype.val : D → X) '' B n) = closure (G n) := fun n ↦
     Subset.antisymm (closure_mono (Set.image_preimage_subset _ _))
       (isClosed_closure.closure_subset_iff.mpr
-        (hD_dense.denseRange_val.subset_closure_image_preimage_of_isOpen (hGo n)))
+        (hD_dense.denseRange_subtypeVal.subset_closure_image_preimage_of_isOpen (hGo n)))
   have hB_mem : B ∈ 𝒜 := by
     change (⋂ n : ℕ, closure ((Subtype.val : D → X) '' B n)) = ∅
     simp_rw [hB_cl]; exact hG_empty
   let y₀ : Y := e ⟨B, hB_mem⟩
-  have hy₀_ψ : (ψ y₀).1 = B := congrArg Subtype.val (hψ ⟨B, hB_mem⟩)
+  have hy₀_ψ : (ψ y₀).val = B := congrArg Subtype.val (hψ ⟨B, hB_mem⟩)
   have hy₀_F : (y₀ : X) ∈ F (f y₀) := Set.mem_image_of_mem Subtype.val (le_refl (f y₀))
-  have hy₀_mem : (y₀ : X) ∈ closure ((Subtype.val : D → X) '' (ψ y₀).1 (f y₀)) := by
+  have hy₀_mem : (y₀ : X) ∈ closure ((Subtype.val : D → X) '' (ψ y₀).val (f y₀)) := by
     rw [hy₀_ψ, hB_cl (f y₀)]; exact subset_closure (hFG (f y₀) hy₀_F)
   exact hf y₀ hy₀_mem
 

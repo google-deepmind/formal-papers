@@ -1,11 +1,12 @@
 module
 
 public import Mathlib.Topology.Algebra.PontryaginDual
+public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FreeLoop.Basic
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.FreeLoop
+public import TauCeti.Topology.Circle.Lift
 public import TauCeti.Topology.Circle.Loop
 
-import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Algebra.Module.LocallyConvex
 import TauCeti.Topology.Covering.Quotient
@@ -184,7 +185,7 @@ theorem zpowContinuousMonoidHom_apply (n : ℤ) (z : Circle) :
 
 @[simp]
 theorem toContinuousMap_zpowContinuousMonoidHom (n : ℤ) :
-    (zpowContinuousMonoidHom n : C(Circle, Circle)) = zpowContinuousMap n :=
+    (zpowContinuousMonoidHom n).toContinuousMap = zpowContinuousMap n :=
   (rfl)
 
 @[simp]
@@ -251,7 +252,7 @@ theorem conjHomeomorph_exp (t : ℝ) :
 /-- As a bundled continuous self-map, `Circle.conjHomeomorph` equals
 `Circle.zpowContinuousMap (-1)`. -/
 theorem toContinuousMap_conjHomeomorph :
-    (conjHomeomorph : C(Circle, Circle)) = zpowContinuousMap (-1) := by
+    conjHomeomorph.toContinuousMap = zpowContinuousMap (-1) := by
   ext z
   simp
 
@@ -303,7 +304,7 @@ theorem existsUnique_zpowContinuousMonoidHom (χ : ContinuousMonoidHom Circle Ci
 private theorem degree_map_zpowContinuousMonoidHom (d : ℤ) :
     Circle.degree (Circle.expLoop.map (map_continuous (zpowContinuousMonoidHom d))) = d :=
   Circle.degree_eq_of_sub_eq _ (θ := fun s : unitInterval ↦ d * (2 * π * s))
-    (continuous_const.mul (continuous_const.mul continuous_subtype_val))
+    (continuous_const.mul (continuous_const.mul continuous_subtypeVal))
     (fun s ↦ by
       rw [Circle.exp_intCast_mul, Path.map_coe, Function.comp_apply, Circle.expLoop_apply,
         zpowContinuousMonoidHom_apply])
@@ -437,11 +438,8 @@ theorem not_isCircleLift_id_zero : ¬ (ContinuousMap.id Circle).IsCircleLift (fu
 
 /-- Every continuous self-map `f : C(Circle, Circle)` admits a continuous angle lift `F : ℝ → ℝ`
 along `Circle.exp`. -/
-theorem exists_isCircleLift (f : C(Circle, Circle)) : ∃ F : ℝ → ℝ, f.IsCircleLift F := by
-  obtain ⟨e₀, he₀⟩ := Circle.exp_surjective (f 1)
-  obtain ⟨F, ⟨-, hF⟩, -⟩ := Circle.isCoveringMap_exp.existsUnique_continuousMap_lifts
-    (f.comp Circle.exp) 0 e₀ (by simpa using he₀)
-  exact ⟨F, F.continuous, fun t ↦ congrFun hF t⟩
+theorem exists_isCircleLift (f : C(Circle, Circle)) : ∃ F : ℝ → ℝ, f.IsCircleLift F :=
+  Circle.exists_lift_continuousMap f
 
 /-- Any two continuous angle lifts of the same map `f : C(Circle, Circle)` differ by a constant
 integer multiple of `2π`. -/
@@ -471,13 +469,13 @@ theorem IsCircleLift.add {f g : C(Circle, Circle)} {F G : ℝ → ℝ}
     (hF : f.IsCircleLift F) (hG : g.IsCircleLift G) :
     (f * g).IsCircleLift (fun t ↦ F t + G t) :=
   ⟨hF.continuous.add hG.continuous, fun t ↦ by
-    rw [Circle.exp_add, hF.exp_eq, hG.exp_eq, ContinuousMap.mul_apply]⟩
+    rw [Circle.exp_add, hF.exp_eq, hG.exp_eq, mul_apply]⟩
 
 /-- Negating a circle lift lifts the pointwise inverse of a continuous self-map of `Circle`. -/
 theorem IsCircleLift.neg {f : C(Circle, Circle)} {F : ℝ → ℝ} (hF : f.IsCircleLift F) :
     f⁻¹.IsCircleLift (fun t ↦ -F t) :=
   ⟨hF.continuous.neg, fun t ↦ by
-    rw [Circle.exp_neg, hF.exp_eq, ContinuousMap.inv_apply]⟩
+    rw [Circle.exp_neg, hF.exp_eq, inv_apply]⟩
 
 /-- Characterization of `ContinuousMap.circleDegree` via `Circle.expLoop`. -/
 theorem circleDegree_def (f : C(Circle, Circle)) :
@@ -488,30 +486,15 @@ theorem circleDegree_def (f : C(Circle, Circle)) :
 /-- **Quasi-periodicity of circle lifts.** Every continuous angle lift `F` of
 `f : C(Circle, Circle)` shifts by `f.circleDegree * (2 * π)` over one period `2π`. -/
 theorem IsCircleLift.add_two_pi {f : C(Circle, Circle)} {F : ℝ → ℝ} (hF : f.IsCircleLift F)
-    (t : ℝ) : F (t + 2 * π) = F t + f.circleDegree * (2 * π) := by
-  have h0 : F (2 * π) - F 0 = f.circleDegree * (2 * π) := by
-    have hsub := Circle.sub_eq_degree_mul (Circle.expLoop.map f.continuous)
-      (θ := fun s : unitInterval ↦ F (2 * π * s))
-      (hF.continuous.comp (continuous_const.mul continuous_subtype_val))
-      (fun s ↦ by
-        rw [hF.exp_eq (2 * π * s), Path.map_coe, Function.comp_apply, Circle.expLoop_apply])
-    simpa [circleDegree_def] using hsub
-  obtain ⟨m, hm⟩ := Circle.exists_int_forall_eq_add_of_exp_eq
-    (G := fun s : ℝ ↦ F (s + 2 * π)) (G' := F)
-    (hF.continuous.comp (continuous_id.add continuous_const)) hF.continuous
-    (fun s ↦ by rw [hF.exp_eq, hF.exp_eq, Circle.exp_add_two_pi])
-  have hm0 := hm 0
-  rw [zero_add] at hm0
-  linarith [hm t]
+    (t : ℝ) : F (t + 2 * π) = F t + f.circleDegree * (2 * π) :=
+  Circle.lift_add_two_pi hF.continuous hF.exp_eq t
 
 /-- Over `k` periods of `2π`, any continuous angle lift `F` of `f : C(Circle, Circle)` shifts by
 `k * f.circleDegree * (2 * π)`. -/
 theorem IsCircleLift.add_int_mul_two_pi {f : C(Circle, Circle)} {F : ℝ → ℝ}
     (hF : f.IsCircleLift F) (t : ℝ) (k : ℤ) :
     F (t + k * (2 * π)) = F t + k * f.circleDegree * (2 * π) := by
-  have hk := AddConstMapClass.map_add_zsmul
-    (⟨F, hF.add_two_pi⟩ : AddConstMap ℝ ℝ (2 * π) (f.circleDegree * (2 * π))) t k
-  simpa only [zsmul_eq_mul, AddConstMap.coe_mk, Int.cast_mul, mul_assoc] using hk
+  simpa only [mul_assoc] using Circle.lift_add_int_mul_two_pi hF.continuous hF.exp_eq t k
 
 /-- The mapping degree `f.circleDegree` can be read off from the increment `F (2 * π) - F 0` of any
 continuous angle lift `F` of `f`. -/
@@ -555,45 +538,20 @@ theorem circleDegree_one : (1 : C(Circle, Circle)).circleDegree = 0 :=
 @[simp]
 theorem circleDegree_zpowContinuousMap (n : ℤ) :
     (Circle.zpowContinuousMap n).circleDegree = n :=
-  circleDegree_eq_of_isCircleLift (F := fun t ↦ n * t)
-    ⟨continuous_const.mul continuous_id, fun t ↦ (Circle.zpowContinuousMap_exp n t).symm⟩
-    (by ring)
-
-/-- Mapping degree multiplies under composition of continuous self-maps of `Circle`. -/
-@[simp]
-theorem circleDegree_comp (f g : C(Circle, Circle)) :
-    (f.comp g).circleDegree = f.circleDegree * g.circleDegree := by
-  obtain ⟨F, hF⟩ := f.exists_isCircleLift
-  obtain ⟨G, hG⟩ := g.exists_isCircleLift
-  refine circleDegree_eq_of_isCircleLift (hF.comp hG) ?_
-  have hG0 := hG.add_two_pi 0
-  rw [zero_add] at hG0
-  simp only [Function.comp_apply, hG0, hF.add_int_mul_two_pi]
-  push_cast
-  ring
-
-/-- Mapping degree is additive under pointwise multiplication in `C(Circle, Circle)`. -/
-@[simp]
-theorem circleDegree_mul (f g : C(Circle, Circle)) :
-    (f * g).circleDegree = f.circleDegree + g.circleDegree := by
-  rw [circleDegree_def, Circle.degree_congr (Circle.expLoop.map (f * g).continuous)
-      ((Circle.expLoop.map f.continuous).mul (Circle.expLoop.map g.continuous))
-      (fun _ ↦ rfl),
-    Circle.degree_mul, ← circleDegree_def, ← circleDegree_def]
+  ContinuousMap.circleDegree_zpow n
 
 /-- Pointwise inversion on `C(Circle, Circle)` negates the mapping degree. -/
 @[simp]
-theorem circleDegree_inv (f : C(Circle, Circle)) :
+theorem _root_.PaperLib.Topology.Circle.circleDegree_inv (f : C(Circle, Circle)) :
     f⁻¹.circleDegree = -f.circleDegree := by
-  rw [circleDegree_def, Circle.degree_congr (Circle.expLoop.map f⁻¹.continuous)
-      (Circle.expLoop.map f.continuous).inv (fun _ ↦ rfl),
-    Circle.degree_inv, ← circleDegree_def]
+  have h : f⁻¹ = (Homeomorph.inv Circle).toContinuousMap.comp f := by ext; rfl
+  rw [h, circleDegree_comp, ContinuousMap.circleDegree_inv, neg_one_mul]
 
 /-- Pointwise division on `C(Circle, Circle)` subtracts mapping degrees. -/
 @[simp]
 theorem circleDegree_div (f g : C(Circle, Circle)) :
     (f / g).circleDegree = f.circleDegree - g.circleDegree := by
-  rw [div_eq_mul_inv, circleDegree_mul, circleDegree_inv, sub_eq_add_neg]
+  rw [div_eq_mul_inv, circleDegree_mul, PaperLib.Topology.Circle.circleDegree_inv, sub_eq_add_neg]
 
 /-- Mapping degree as a group homomorphism from `C(Circle, Circle)` under pointwise multiplication
 to `Multiplicative ℤ`. -/
@@ -641,23 +599,23 @@ theorem circleDegree_neg (f : C(Circle, Circle)) :
 /-- Complex conjugation `Circle.conjHomeomorph` on `Circle` has mapping degree `-1`. -/
 @[simp]
 theorem circleDegree_conjHomeomorph :
-    (Circle.conjHomeomorph : C(Circle, Circle)).circleDegree = -1 := by
-  rw [Circle.toContinuousMap_conjHomeomorph, circleDegree_zpowContinuousMap]
+    Circle.conjHomeomorph.toContinuousMap.circleDegree = -1 :=
+  ContinuousMap.circleDegree_inv
 
 /-- Under `Circle.continuousMonoidHomMulEquivInt`, any continuous character `χ` maps to
-`Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree`. -/
+`Multiplicative.ofAdd χ.toContinuousMap.circleDegree`. -/
 theorem _root_.Circle.continuousMonoidHomMulEquivInt_eq_ofAdd_circleDegree
     (χ : ContinuousMonoidHom Circle Circle) :
     Circle.continuousMonoidHomMulEquivInt χ =
-      Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree := by
+      Multiplicative.ofAdd χ.toContinuousMap.circleDegree := by
   rw [Circle.continuousMonoidHomMulEquivInt_def, ContinuousMap.circleDegree_def]
 
 /-- Under `Circle.pontryaginDualMulEquivInt`, any character `χ : PontryaginDual Circle` maps to
-`Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree`. -/
+`Multiplicative.ofAdd (ContinuousMap.ofClass χ).circleDegree`. -/
 theorem _root_.Circle.pontryaginDualMulEquivInt_eq_ofAdd_circleDegree
     (χ : PontryaginDual Circle) :
     Circle.pontryaginDualMulEquivInt χ =
-      Multiplicative.ofAdd (χ : C(Circle, Circle)).circleDegree :=
+      Multiplicative.ofAdd (ContinuousMap.ofClass χ).circleDegree :=
   Circle.continuousMonoidHomMulEquivInt_eq_ofAdd_circleDegree χ
 
 /-! ### Hopf–Brouwer homotopy classification of circle self-maps -/
@@ -677,7 +635,7 @@ theorem homotopic_zpowContinuousMap_circleDegree (f : C(Circle, Circle)) :
       Circle.exp (f.circleDegree * p.2 + (1 - (p.1 : ℝ)) * (F p.2 - f.circleDegree * p.2))) :=
     Circle.exp.continuous.comp <|
       (continuous_const.mul continuous_snd).add <|
-        (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+        (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
           ((hF.continuous.comp continuous_snd).sub (continuous_const.mul continuous_snd))
   let Φ : C(unitInterval × ℝ, Circle) :=
     ⟨fun p ↦ Circle.exp (f.circleDegree * p.2 +
@@ -740,9 +698,9 @@ namespace Homeomorph
 
 /-- The mapping degree of any self-homeomorphism `h : Circle ≃ₜ Circle` is a unit in `ℤ`. -/
 theorem isUnit_circleDegree (h : Circle ≃ₜ Circle) :
-    IsUnit (h : C(Circle, Circle)).circleDegree := by
-  refine ⟨⟨(h : C(Circle, Circle)).circleDegree,
-    (h.symm : C(Circle, Circle)).circleDegree, ?_, ?_⟩, rfl⟩
+    IsUnit h.toContinuousMap.circleDegree := by
+  refine ⟨⟨h.toContinuousMap.circleDegree,
+    h.symm.toContinuousMap.circleDegree, ?_, ?_⟩, rfl⟩
   · rw [← ContinuousMap.circleDegree_comp, h.toContinuousMap_comp_symm,
       ContinuousMap.circleDegree_id]
   · rw [← ContinuousMap.circleDegree_comp, h.symm_comp_toContinuousMap,
@@ -751,15 +709,15 @@ theorem isUnit_circleDegree (h : Circle ≃ₜ Circle) :
 /-- Every self-homeomorphism `h : Circle ≃ₜ Circle` has mapping degree `1`
 (orientation-preserving) or `-1` (orientation-reversing). -/
 theorem circleDegree_eq_one_or_neg_one (h : Circle ≃ₜ Circle) :
-    (h : C(Circle, Circle)).circleDegree = 1 ∨ (h : C(Circle, Circle)).circleDegree = -1 :=
-  Int.isUnit_iff.1 (isUnit_circleDegree h)
+    h.toContinuousMap.circleDegree = 1 ∨ h.toContinuousMap.circleDegree = -1 :=
+  h.circleDegree_eq_one_or_eq_neg_one
 
 /-- The **orientation sign homomorphism** `(Circle ≃ₜ Circle) →* ℤˣ` sending a circle
 self-homeomorphism `h` to its mapping degree `±1` inside `ℤˣ`. -/
 def circleOrientationHom : (Circle ≃ₜ Circle) →* ℤˣ where
   toFun h :=
-    { val := (h : C(Circle, Circle)).circleDegree
-      inv := (h.symm : C(Circle, Circle)).circleDegree
+    { val := h.toContinuousMap.circleDegree
+      inv := h.symm.toContinuousMap.circleDegree
       val_inv := by
         rw [← ContinuousMap.circleDegree_comp, h.toContinuousMap_comp_symm,
           ContinuousMap.circleDegree_id]
@@ -767,11 +725,11 @@ def circleOrientationHom : (Circle ≃ₜ Circle) →* ℤˣ where
         rw [← ContinuousMap.circleDegree_comp, h.symm_comp_toContinuousMap,
           ContinuousMap.circleDegree_id] }
   map_one' := Units.ext <| by
-    rw [Homeomorph.one_def]
-    exact ContinuousMap.circleDegree_id
+    change (1 : Circle ≃ₜ Circle).toContinuousMap.circleDegree = 1
+    rw [Homeomorph.one_def, Homeomorph.toContinuousMap_refl, ContinuousMap.circleDegree_id]
   map_mul' f g := Units.ext <| by
-    have hfg : ((f * g : Circle ≃ₜ Circle) : C(Circle, Circle)) =
-        (f : C(Circle, Circle)).comp (g : C(Circle, Circle)) := by
+    have hfg : (f * g : Circle ≃ₜ Circle).toContinuousMap =
+        f.toContinuousMap.comp g.toContinuousMap := by
       ext z
       rfl
     simp [hfg]
@@ -783,7 +741,7 @@ theorem circleOrientationHom_def (h : Circle ≃ₜ Circle) :
 
 @[simp, grind =]
 theorem val_circleOrientationHom (h : Circle ≃ₜ Circle) :
-    (circleOrientationHom h : ℤ) = (h : C(Circle, Circle)).circleDegree :=
+    (circleOrientationHom h : ℤ) = h.toContinuousMap.circleDegree :=
   (rfl)
 
 @[simp]
@@ -818,7 +776,7 @@ theorem circleOrientationHom_surjective : Function.Surjective circleOrientationH
 /-- Two self-homeomorphisms of `Circle` are homotopic as continuous maps if and only if they have
 the same orientation sign in `ℤˣ`. -/
 theorem homotopic_iff_circleOrientationHom_eq {h₁ h₂ : Circle ≃ₜ Circle} :
-    (h₁ : C(Circle, Circle)).Homotopic (h₂ : C(Circle, Circle)) ↔
+    h₁.toContinuousMap.Homotopic h₂.toContinuousMap ↔
       circleOrientationHom h₁ = circleOrientationHom h₂ := by
   rw [ContinuousMap.homotopic_iff_circleDegree_eq, Units.ext_iff, val_circleOrientationHom,
     val_circleOrientationHom]
@@ -826,8 +784,8 @@ theorem homotopic_iff_circleOrientationHom_eq {h₁ h₂ : Circle ≃ₜ Circle}
 /-- Every continuous angle lift `F : ℝ → ℝ` of a circle self-homeomorphism `h : Circle ≃ₜ Circle`
 is injective. -/
 theorem injective_of_isCircleLift (h : Circle ≃ₜ Circle) {F : ℝ → ℝ}
-    (hF : (h : C(Circle, Circle)).IsCircleLift F) : Function.Injective F := by
-  obtain ⟨G, hG⟩ := (h.symm : C(Circle, Circle)).exists_isCircleLift
+    (hF : h.toContinuousMap.IsCircleLift F) : Function.Injective F := by
+  obtain ⟨G, hG⟩ := h.symm.toContinuousMap.exists_isCircleLift
   have hGF : (ContinuousMap.id Circle).IsCircleLift (G ∘ F) := by
     refine ⟨hG.continuous.comp hF.continuous, fun t ↦ ?_⟩
     rw [Function.comp_apply, hG.exp_eq, hF.exp_eq]
@@ -843,27 +801,23 @@ theorem injective_of_isCircleLift (h : Circle ≃ₜ Circle) {F : ℝ → ℝ}
 /-- Every continuous angle lift `F : ℝ → ℝ` of a circle self-homeomorphism `h : Circle ≃ₜ Circle`
 is either strictly monotone or strictly antitone. -/
 theorem strictMono_or_strictAnti_of_isCircleLift (h : Circle ≃ₜ Circle) {F : ℝ → ℝ}
-    (hF : (h : C(Circle, Circle)).IsCircleLift F) : StrictMono F ∨ StrictAnti F :=
+    (hF : h.toContinuousMap.IsCircleLift F) : StrictMono F ∨ StrictAnti F :=
   hF.continuous.strictMono_of_inj (h.injective_of_isCircleLift hF)
 
 /-- A circle self-homeomorphism `h : Circle ≃ₜ Circle` is orientation-preserving
 (`circleOrientationHom h = 1`) if and only if its continuous angle lift `F` is strictly
 monotone. -/
 theorem circleOrientationHom_eq_one_iff_strictMono (h : Circle ≃ₜ Circle) {F : ℝ → ℝ}
-    (hF : (h : C(Circle, Circle)).IsCircleLift F) :
+    (hF : h.toContinuousMap.IsCircleLift F) :
     circleOrientationHom h = 1 ↔ StrictMono F := by
   have hp : (0 : ℝ) < 2 * π := by positivity
   have hper := hF.add_two_pi 0
   rw [zero_add] at hper
   constructor
   · intro horient
-    have hd : (h : C(Circle, Circle)).circleDegree = 1 := by
+    have hd : h.toContinuousMap.circleDegree = 1 := by
       simpa using congrArg Units.val horient
-    rcases h.strictMono_or_strictAnti_of_isCircleLift hF with hm | ha
-    · exact hm
-    · have hlt : F (2 * π) < F 0 := ha hp
-      rw [hd, Int.cast_one, one_mul] at hper
-      linarith
+    exact Circle.strictMono_lift hd hF.continuous hF.exp_eq
   · intro hm
     have hgt : F 0 < F (2 * π) := hm hp
     ext
@@ -877,14 +831,14 @@ theorem circleOrientationHom_eq_one_iff_strictMono (h : Circle ≃ₜ Circle) {F
 (`circleOrientationHom h = -1`) if and only if its continuous angle lift `F` is strictly
 antitone. -/
 theorem circleOrientationHom_eq_neg_one_iff_strictAnti (h : Circle ≃ₜ Circle) {F : ℝ → ℝ}
-    (hF : (h : C(Circle, Circle)).IsCircleLift F) :
+    (hF : h.toContinuousMap.IsCircleLift F) :
     circleOrientationHom h = -1 ↔ StrictAnti F := by
   have hp : (0 : ℝ) < 2 * π := by positivity
   have hper := hF.add_two_pi 0
   rw [zero_add] at hper
   constructor
   · intro horient
-    have hd : (h : C(Circle, Circle)).circleDegree = -1 := by
+    have hd : h.toContinuousMap.circleDegree = -1 := by
       simpa using congrArg Units.val horient
     rcases h.strictMono_or_strictAnti_of_isCircleLift hF with hm | ha
     · have hgt : F 0 < F (2 * π) := hm hp

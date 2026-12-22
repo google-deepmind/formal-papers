@@ -31,7 +31,7 @@ variation formulas, and continuous similarity and trace-power invariants.
 
 ## Main declarations
 
-* **Scaled Cayley transform & differentials**: `Matrix.frobeniusTopologicalSpace_eq`,
+* **Scaled Cayley transform & differentials**:
   `Matrix.scaledCayley`, `Matrix.scaledCayley_eq_mul_inv`, `Matrix.scaledCayley_eq_orthCayley`,
   `Matrix.isUnit_scaledCayley`, `Matrix.scaledCayley_neg`, `Matrix.scaledCayley_conjTranspose`,
   `Matrix.scaledCayley_mem_quadraticSubgroup`, `Matrix.dScaledCayley`,
@@ -41,7 +41,7 @@ variation formulas, and continuous similarity and trace-power invariants.
   `Matrix.dScaledCayley_mem_quadraticLieSubalgebra`,
   `Matrix.frobeniusRealInner_dScaledCayleyInv_left`,
   `Matrix.frobeniusRealInner_dScaledCayley_left`, `Matrix.dScaledCayleyInv_conj_scaledCayley`.
-* **Retraction calculus & variations**: `Matrix.hasFDerivAt_inv`,
+* **Retraction calculus & variations**: `Matrix.hasFDerivAt_inv_frobenius`,
   `Matrix.hasFDerivAt_scaledCayley`, `Matrix.hasFDerivAt_scaledCayley_rightTriv`,
   `Matrix.hasFDerivAt_scaledCayley_zero`, `Matrix.hasDerivAt_inv_apply`,
   `Matrix.rightTriv_eq_conj_neg_of_hasFDerivAt`,
@@ -49,6 +49,12 @@ variation formulas, and continuous similarity and trace-power invariants.
   `Matrix.left_retraction_variation_eq`, `Matrix.right_retraction_variation_eq`,
   `Matrix.hasDerivAt_conj_eq_zero_of_hasDerivAt_bracket`,
   `Matrix.hasDerivAt_trace_pow_eq_zero_of_bracket`.
+
+## References
+
+* Clauson Carvalho da Silva, Christian Lessig, *Variational symplectic diagonally implicit
+  Runge-Kutta methods for isospectral systems*, arXiv:2112.13721 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 open Filter Topology
@@ -65,12 +71,6 @@ private lemma conjTranspose_real_smul_scaled {n 𝕜 : Type*} [RCLike 𝕜] (r :
   ext i j
   simp only [Matrix.conjTranspose_apply, Matrix.smul_apply]
   exact star_smul r (A j i)
-
-/-- The Frobenius topology on finite matrices equals Mathlib's entrywise topology. -/
-theorem frobeniusTopologicalSpace_eq (n 𝕜 : Type*) [Fintype n] [SeminormedAddCommGroup 𝕜] :
-    Matrix.frobeniusTopologicalSpace n n 𝕜 =
-      (inferInstance : TopologicalSpace (Matrix n n 𝕜)) :=
-  rfl
 
 open scoped Matrix.Norms.Frobenius
 
@@ -401,7 +401,7 @@ attribute [local instance 1050] Matrix.frobeniusTopologicalSpace
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
 /-- Fréchet derivative of matrix inversion `X ↦ X⁻¹` at any unit `A : Matrix n n 𝕜`. -/
-theorem hasFDerivAt_inv {A : Matrix n n 𝕜} (hA : IsUnit A) :
+theorem hasFDerivAt_inv_frobenius {A : Matrix n n 𝕜} (hA : IsUnit A) :
     HasFDerivAt (Inv.inv : Matrix n n 𝕜 → Matrix n n 𝕜)
       (-ContinuousLinearMap.mulLeftRight ℝ (Matrix n n 𝕜) A⁻¹ A⁻¹) A := by
   have heq : (Inv.inv : Matrix n n 𝕜 → Matrix n n 𝕜) = Ring.inverse :=
@@ -431,7 +431,7 @@ theorem hasFDerivAt_scaledCayley {ξ : Matrix n n 𝕜} (hsub : IsUnit (1 - (1 /
       ((hasFDerivAt_id (𝕜 := ℝ) ξ).const_smul (1 / 2 : ℝ))).congr_fderiv (zero_add Ladd)
   have hinv := HasFDerivAt.comp (x := ξ)
     (g := (Inv.inv : Matrix n n 𝕜 → Matrix n n 𝕜)) (f := fun x ↦ 1 - (1 / 2 : ℝ) • x)
-    (hasFDerivAt_inv hsub) hLsub
+    (hasFDerivAt_inv_frobenius hsub) hLsub
   have hmul := hinv.mul' hLadd
   have heq : ((Inv.inv ∘ fun x : Matrix n n 𝕜 ↦ 1 - (1 / 2 : ℝ) • x) *
       fun x ↦ 1 + (1 / 2 : ℝ) • x) = scaledCayley :=
@@ -504,7 +504,7 @@ theorem hasFDerivAt_scaledCayley_zero :
 theorem hasDerivAt_inv_apply {g : ℝ → Matrix n n 𝕜} {δg : Matrix n n 𝕜} {t : ℝ}
     (hg : HasDerivAt g δg t) (hu : IsUnit (g t)) :
     HasDerivAt (fun s ↦ (g s)⁻¹) (-((g t)⁻¹ * δg * (g t)⁻¹)) t := by
-  refine ((hasFDerivAt_inv hu).comp_hasDerivAt t hg).congr_deriv ?_
+  refine ((hasFDerivAt_inv_frobenius hu).comp_hasDerivAt t hg).congr_deriv ?_
   simp [Matrix.mul_assoc]
 
 /-- **General Retraction Adjoint Identity**:

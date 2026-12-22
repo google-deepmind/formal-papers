@@ -44,6 +44,11 @@ overpartitions `(p, S)` in which only parts not divisible by `k` may be overline
   Gauss–overpartition reciprocity `\overline{P}(X) \varphi(-X) = 1` and the Ballantine–Merca
   congruences `\overline{B}_3(3k + 1) ≡ 0 (mod 2)`, `\overline{B}_3(3k + 2) ≡ 0 (mod 2)`, and
   `\overline{B}_3(3k + 2) ≡ 0 (mod 4)`.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,7 +63,7 @@ namespace Nat.Partition
 private theorem sigma_sub_left_ext {α : Type*} {f g : α → ℕ}
     {P : ∀ a, Nat.Partition (f a) → Prop}
     {x y : Σ a : α, {p : Nat.Partition (f a) // P a p} × Nat.Partition (g a)}
-    (h1 : x.1 = y.1) (h2 : x.2.1.1.parts = y.2.1.1.parts) (h3 : x.2.2.parts = y.2.2.parts) :
+    (h1 : x.1 = y.1) (h2 : x.2.1.val.parts = y.2.1.val.parts) (h3 : x.2.2.parts = y.2.2.parts) :
     x = y := by
   obtain ⟨a₁, ⟨p₁, _⟩, q₁⟩ := x; obtain ⟨a₂, ⟨p₂, _⟩, q₂⟩ := y
   dsimp at h1 h2 h3; subst h1
@@ -281,35 +286,35 @@ distinct partition formed by `S` (whose parts are not divisible by `k` and sum t
 the remaining unrestricted partition `p.parts - S.val` of `n - m`. -/
 def almostRegularOverpartitionsEquiv (k n : ℕ) :
     {x // x ∈ almostRegularOverpartitions k n} ≃
-      Σ m : Fin (n + 1), {d // d ∈ notDvdDistincts k m.1} × Nat.Partition (n - m.1) where
+      Σ m : Fin (n + 1), {d // d ∈ notDvdDistincts k m.val} × Nat.Partition (n - m.val) where
   toFun x :=
-    have hx := mem_almostRegularOverpartitions.mp x.2
-    have hS : x.1.2 ⊆ x.1.1.parts.toFinset := isOverpartition_iff.mp hx.1
-    have hle : x.1.2.val ≤ x.1.1.parts :=
-      (Multiset.le_iff_subset x.1.2.nodup).mpr fun _ ha ↦ Multiset.mem_toFinset.mp (hS ha)
-    have hsum_le : x.1.2.val.sum ≤ n := by
-      have hadd := Multiset.sum_add (x.1.1.parts - x.1.2.val) x.1.2.val
-      rw [Multiset.sub_add_cancel hle, x.1.1.parts_sum] at hadd
+    have hx := mem_almostRegularOverpartitions.mp x.property
+    have hS : x.val.2 ⊆ x.val.1.parts.toFinset := isOverpartition_iff.mp hx.1
+    have hle : x.val.2.val ≤ x.val.1.parts :=
+      (Multiset.le_iff_subset x.val.2.nodup).mpr fun _ ha ↦ Multiset.mem_toFinset.mp (hS ha)
+    have hsum_le : x.val.2.val.sum ≤ n := by
+      have hadd := Multiset.sum_add (x.val.1.parts - x.val.2.val) x.val.2.val
+      rw [Multiset.sub_add_cancel hle, x.val.1.parts_sum] at hadd
       omega
-    let m : Fin (n + 1) := ⟨x.1.2.val.sum, Nat.lt_succ_of_le hsum_le⟩
-    let d : Nat.Partition m.1 :=
-      ⟨x.1.2.val, fun hi ↦ x.1.1.parts_pos (Multiset.mem_toFinset.mp (hS hi)), rfl⟩
-    let q : Nat.Partition (n - m.1) :=
-      ⟨x.1.1.parts - x.1.2.val,
-        fun hi ↦ x.1.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi),
-        by change (x.1.1.parts - x.1.2.val).sum = n - x.1.2.val.sum
-           have hadd := Multiset.sum_add (x.1.1.parts - x.1.2.val) x.1.2.val
-           rw [Multiset.sub_add_cancel hle, x.1.1.parts_sum] at hadd
+    let m : Fin (n + 1) := ⟨x.val.2.val.sum, Nat.lt_succ_of_le hsum_le⟩
+    let d : Nat.Partition m.val :=
+      ⟨x.val.2.val, fun hi ↦ x.val.1.parts_pos (Multiset.mem_toFinset.mp (hS hi)), rfl⟩
+    let q : Nat.Partition (n - m.val) :=
+      ⟨x.val.1.parts - x.val.2.val,
+        fun hi ↦ x.val.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi),
+        by change (x.val.1.parts - x.val.2.val).sum = n - x.val.2.val.sum
+           have hadd := Multiset.sum_add (x.val.1.parts - x.val.2.val) x.val.2.val
+           rw [Multiset.sub_add_cancel hle, x.val.1.parts_sum] at hadd
            omega⟩
-    ⟨m, ⟨d, mem_notDvdDistincts.mpr ⟨fun a ha ↦ hx.2 a ha, x.1.2.nodup⟩⟩, q⟩
+    ⟨m, ⟨d, mem_notDvdDistincts.mpr ⟨fun a ha ↦ hx.2 a ha, x.val.2.nodup⟩⟩, q⟩
   invFun y :=
-    have hm : y.1.1 ≤ n := Nat.lt_succ_iff.mp y.1.2
-    have hd := mem_notDvdDistincts.mp y.2.1.2
+    have hm : y.1.val ≤ n := Nat.lt_succ_iff.mp y.1.isLt
+    have hd := mem_notDvdDistincts.mp y.2.1.property
     let p : Nat.Partition n :=
-      ⟨y.2.1.1.parts + y.2.2.parts,
-        fun hi ↦ (Multiset.mem_add.mp hi).elim y.2.1.1.parts_pos y.2.2.parts_pos,
-        by rw [Multiset.sum_add, y.2.1.1.parts_sum, y.2.2.parts_sum, Nat.add_sub_of_le hm]⟩
-    ⟨(p, y.2.1.1.parts.toFinset), mem_almostRegularOverpartitions.mpr ⟨by
+      ⟨y.2.1.val.parts + y.2.2.parts,
+        fun hi ↦ (Multiset.mem_add.mp hi).elim y.2.1.val.parts_pos y.2.2.parts_pos,
+        by rw [Multiset.sum_add, y.2.1.val.parts_sum, y.2.2.parts_sum, Nat.add_sub_of_le hm]⟩
+    ⟨(p, y.2.1.val.parts.toFinset), mem_almostRegularOverpartitions.mpr ⟨by
       rw [isOverpartition_iff]
       intro a ha; rw [Multiset.mem_toFinset] at ha ⊢; exact Multiset.mem_add.mpr (Or.inl ha),
       fun a ha ↦ hd.1 a (Multiset.mem_toFinset.mp ha)⟩⟩
@@ -334,33 +339,34 @@ def almostRegularOverpartitionsEquiv (k n : ℕ) :
 @[simp]
 theorem almostRegularOverpartitionsEquiv_apply_fst_val (k n : ℕ)
     (x : {x // x ∈ almostRegularOverpartitions k n}) :
-    (almostRegularOverpartitionsEquiv k n x).1.1 = x.1.2.sum id := by
+    (almostRegularOverpartitionsEquiv k n x).1.val = x.val.2.sum id := by
   dsimp [almostRegularOverpartitionsEquiv]
-  change x.1.2.val.sum = (x.1.2.val.map id).sum
+  change x.val.2.val.sum = (x.val.2.val.map id).sum
   rw [Multiset.map_id]
 
 @[simp]
 theorem almostRegularOverpartitionsEquiv_apply_snd_fst_parts (k n : ℕ)
     (x : {x // x ∈ almostRegularOverpartitions k n}) :
-    (almostRegularOverpartitionsEquiv k n x).2.1.1.parts = x.1.2.val := by
+    (almostRegularOverpartitionsEquiv k n x).2.1.val.parts = x.val.2.val := by
   dsimp [almostRegularOverpartitionsEquiv]
 
 @[simp]
 theorem almostRegularOverpartitionsEquiv_apply_snd_snd_parts (k n : ℕ)
     (x : {x // x ∈ almostRegularOverpartitions k n}) :
-    (almostRegularOverpartitionsEquiv k n x).2.2.parts = x.1.1.parts - x.1.2.val := by
+    (almostRegularOverpartitionsEquiv k n x).2.2.parts = x.val.1.parts - x.val.2.val := by
   dsimp [almostRegularOverpartitionsEquiv]
 
 @[simp]
 theorem almostRegularOverpartitionsEquiv_symm_apply_fst_parts (k n : ℕ)
-    (y : Σ m : Fin (n + 1), {d // d ∈ notDvdDistincts k m.1} × Nat.Partition (n - m.1)) :
-    ((almostRegularOverpartitionsEquiv k n).symm y).1.1.parts = y.2.1.1.parts + y.2.2.parts := by
+    (y : Σ m : Fin (n + 1), {d // d ∈ notDvdDistincts k m.val} × Nat.Partition (n - m.val)) :
+    ((almostRegularOverpartitionsEquiv k n).symm y).val.1.parts =
+      y.2.1.val.parts + y.2.2.parts := by
   dsimp [almostRegularOverpartitionsEquiv]
 
 @[simp]
 theorem almostRegularOverpartitionsEquiv_symm_apply_snd (k n : ℕ)
-    (y : Σ m : Fin (n + 1), {d // d ∈ notDvdDistincts k m.1} × Nat.Partition (n - m.1)) :
-    ((almostRegularOverpartitionsEquiv k n).symm y).1.2 = y.2.1.1.parts.toFinset := by
+    (y : Σ m : Fin (n + 1), {d // d ∈ notDvdDistincts k m.val} × Nat.Partition (n - m.val)) :
+    ((almostRegularOverpartitionsEquiv k n).symm y).val.2 = y.2.1.val.parts.toFinset := by
   dsimp [almostRegularOverpartitionsEquiv]
 
 /-- Cauchy convolution formula for `\overline{B}_k(n)` in antidiagonal form. -/

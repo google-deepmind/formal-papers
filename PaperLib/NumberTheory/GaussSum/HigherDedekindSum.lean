@@ -1,12 +1,13 @@
 module
 
+public import PaperLib.NumberTheory.BernoulliPolynomial.PeriodicBernoulli
 public import PaperLib.NumberTheory.GaussSum.DedekindSum
 public import PaperLib.NumberTheory.Kloosterman.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Rademacher's $\Phi$-Function, Higher-Dimensional Dedekind Sums, and Zagier's Cotangent Sums
@@ -58,83 +59,86 @@ namespace GaussSum
 section RademacherPhi
 
 /-- Rademacher's modular function $\Phi : \mathrm{SL}_2(\mathbb{Z}) \to \mathbb{Q}$, given by
-$b / d$ when $c = 0$ and $\frac{a + d}{c} - 12\,\mathrm{sign}(c)\,s(d, c)$ when $c \ne 0$. -/
+$b / d$ when $c = 0$ and $\frac{a + d}{c} - 12\,\mathrm{sign}(c)\,s(d, |c|)$ when $c \ne 0$. -/
 noncomputable def rademacherPhi (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) : ℚ :=
-  if A.1 1 0 = 0 then (A.1 0 1 : ℚ) / (A.1 1 1 : ℚ)
-  else ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) -
-    12 * ((A.1 1 0).sign : ℚ) * dedekindSum (A.1 1 1) (A.1 1 0)
+  if A.val 1 0 = 0 then (A.val 0 1 : ℚ) / (A.val 1 1 : ℚ)
+  else ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) -
+    12 * ((A.val 1 0).sign : ℚ) * TauCeti.dedekindSum (A.val 1 1) ((A.val 1 0).natAbs : ℤ)
 
 /-- Definitional unfolding of `GaussSum.rademacherPhi`. -/
 theorem rademacherPhi_def (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     rademacherPhi A =
-      if A.1 1 0 = 0 then (A.1 0 1 : ℚ) / (A.1 1 1 : ℚ)
-      else ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) -
-        12 * ((A.1 1 0).sign : ℚ) * dedekindSum (A.1 1 1) (A.1 1 0) := rfl
+      if A.val 1 0 = 0 then (A.val 0 1 : ℚ) / (A.val 1 1 : ℚ)
+      else ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) -
+        12 * ((A.val 1 0).sign : ℚ) *
+          TauCeti.dedekindSum (A.val 1 1) ((A.val 1 0).natAbs : ℤ) := rfl
 
 /-- Evaluation of `GaussSum.rademacherPhi` on upper-triangular matrices ($c = 0$). -/
 @[simp, grind =]
-theorem rademacherPhi_of_eq_zero {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : A.1 1 0 = 0) :
-    rademacherPhi A = (A.1 0 1 : ℚ) / (A.1 1 1 : ℚ) := by
+theorem rademacherPhi_of_eq_zero {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : A.val 1 0 = 0) :
+    rademacherPhi A = (A.val 0 1 : ℚ) / (A.val 1 1 : ℚ) := by
   simp [rademacherPhi_def, hc]
 
 /-- Evaluation of `GaussSum.rademacherPhi` when $c \ne 0$. -/
-theorem rademacherPhi_of_ne_zero {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : A.1 1 0 ≠ 0) :
-    rademacherPhi A = ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) -
-      12 * ((A.1 1 0).sign : ℚ) * dedekindSum (A.1 1 1) (A.1 1 0) := by
+theorem rademacherPhi_of_ne_zero {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : A.val 1 0 ≠ 0) :
+    rademacherPhi A = ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) -
+      12 * ((A.val 1 0).sign : ℚ) * TauCeti.dedekindSum (A.val 1 1) ((A.val 1 0).natAbs : ℤ) := by
   simp [rademacherPhi_def, hc]
 
 /-- Evaluation of `GaussSum.rademacherPhi` when $c > 0$. -/
-theorem rademacherPhi_of_pos {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : 0 < A.1 1 0) :
-    rademacherPhi A = ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) -
-      12 * dedekindSum (A.1 1 1) (A.1 1 0) := by
-  rw [rademacherPhi_of_ne_zero hc.ne', Int.sign_eq_one_of_pos hc, Int.cast_one, mul_one]
+theorem rademacherPhi_of_pos {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : 0 < A.val 1 0) :
+    rademacherPhi A = ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) -
+      12 * TauCeti.dedekindSum (A.val 1 1) (A.val 1 0) := by
+  rw [rademacherPhi_of_ne_zero hc.ne', Int.sign_eq_one_of_pos hc, Int.cast_one, mul_one,
+    Int.natAbs_of_nonneg hc.le]
 
 private lemma sl_det_eq_one (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-    A.1 0 0 * A.1 1 1 - A.1 0 1 * A.1 1 0 = 1 := by
-  rw [← Matrix.det_fin_two]; exact A.2
+    A.val 0 0 * A.val 1 1 - A.val 0 1 * A.val 1 0 = 1 := by
+  rw [← Matrix.det_fin_two]; exact A.property
 
 private lemma sl_mul_modEq_one_natAbs (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-    A.1 0 0 * A.1 1 1 ≡ 1 [ZMOD ((A.1 1 0).natAbs : ℤ)] := by
+    A.val 0 0 * A.val 1 1 ≡ 1 [ZMOD ((A.val 1 0).natAbs : ℤ)] := by
   rw [Int.modEq_iff_dvd]
-  refine ⟨-(A.1 0 1) * (A.1 1 0).sign, ?_⟩
-  linear_combination -(sl_det_eq_one A) + A.1 0 1 * Int.sign_mul_natAbs (A.1 1 0)
+  refine ⟨-(A.val 0 1) * (A.val 1 0).sign, ?_⟩
+  linear_combination -(sl_det_eq_one A) + A.val 0 1 * Int.sign_mul_natAbs (A.val 1 0)
 
 private lemma dedekindSum_sl_right_eq_left (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-    dedekindSum (A.1 1 1) (A.1 1 0) = dedekindSum (A.1 0 0) (A.1 1 0) := by
-  have hsym := dedekindSum_eq_of_mul_modEq_one (sl_mul_modEq_one_natAbs A)
-  rw [dedekindSum_def, dedekindSum_def] at hsym ⊢
-  exact hsym.symm
+    TauCeti.dedekindSum (A.val 1 1) ((A.val 1 0).natAbs : ℤ) =
+      TauCeti.dedekindSum (A.val 0 0) ((A.val 1 0).natAbs : ℤ) :=
+  (TauCeti.dedekindSum_eq_of_mul_modEq_one (sl_mul_modEq_one_natAbs A)).symm
 
 /-- Evaluation of `GaussSum.rademacherPhi` when $c \ne 0$, written with the upper-left entry
-$s(a, c)$ via $s(d, c) = s(a, c)$. -/
+$s(a, |c|)$ via $s(d, |c|) = s(a, |c|)$. -/
 theorem rademacherPhi_of_ne_zero_left {A : Matrix.SpecialLinearGroup (Fin 2) ℤ}
-    (hc : A.1 1 0 ≠ 0) :
-    rademacherPhi A = ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) -
-      12 * ((A.1 1 0).sign : ℚ) * dedekindSum (A.1 0 0) (A.1 1 0) := by
+    (hc : A.val 1 0 ≠ 0) :
+    rademacherPhi A = ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) -
+      12 * ((A.val 1 0).sign : ℚ) * TauCeti.dedekindSum (A.val 0 0) ((A.val 1 0).natAbs : ℤ) := by
   rw [rademacherPhi_of_ne_zero hc, dedekindSum_sl_right_eq_left]
 
 /-- Evaluation of `GaussSum.rademacherPhi` when $c > 0$, written with $s(a, c)$. -/
-theorem rademacherPhi_of_pos_left {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : 0 < A.1 1 0) :
-    rademacherPhi A = ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) -
-      12 * dedekindSum (A.1 0 0) (A.1 1 0) := by
-  rw [rademacherPhi_of_pos hc, dedekindSum_sl_right_eq_left]
+theorem rademacherPhi_of_pos_left {A : Matrix.SpecialLinearGroup (Fin 2) ℤ} (hc : 0 < A.val 1 0) :
+    rademacherPhi A = ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) -
+      12 * TauCeti.dedekindSum (A.val 0 0) (A.val 1 0) := by
+  rw [rademacherPhi_of_ne_zero_left hc.ne', Int.sign_eq_one_of_pos hc, Int.cast_one, mul_one,
+    Int.natAbs_of_nonneg hc.le]
 
 /-- Projective invariance $\Phi(-A) = \Phi(A)$ on $\mathrm{SL}_2(\mathbb{Z})$. -/
 @[simp, grind =]
 theorem rademacherPhi_neg (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     rademacherPhi (-A) = rademacherPhi A := by
-  have h : (-A).1 0 0 = -A.1 0 0 ∧ (-A).1 0 1 = -A.1 0 1 ∧
-      (-A).1 1 0 = -A.1 1 0 ∧ (-A).1 1 1 = -A.1 1 1 := ⟨rfl, rfl, rfl, rfl⟩
-  by_cases hc0 : A.1 1 0 = 0
+  have h : (-A).val 0 0 = -A.val 0 0 ∧ (-A).val 0 1 = -A.val 0 1 ∧
+      (-A).val 1 0 = -A.val 1 0 ∧ (-A).val 1 1 = -A.val 1 1 := ⟨rfl, rfl, rfl, rfl⟩
+  by_cases hc0 : A.val 1 0 = 0
   · rw [rademacherPhi_of_eq_zero (by rw [h.2.2.1, hc0, neg_zero]),
       rademacherPhi_of_eq_zero hc0, h.2.1, h.2.2.2]; push_cast; ring
   · rw [rademacherPhi_of_ne_zero (by rw [h.2.2.1]; exact neg_ne_zero.mpr hc0),
       rademacherPhi_of_ne_zero hc0, h.1, h.2.2.1, h.2.2.2,
-      dedekindSum_neg_left, dedekindSum_neg_right, Int.sign_neg]; push_cast; ring
+      Int.natAbs_neg, TauCeti.dedekindSum_neg, Int.sign_neg]; push_cast; ring
 
 private lemma twelve_mul_mul_dedekindSum_eq_add_add_mul_int (c : ℕ) (hc : 0 < c) :
     ∀ a d : ℤ, a * d ≡ 1 [ZMOD (c : ℤ)] →
-      ∃ m : ℤ, 12 * (c : ℚ) * dedekindSum a (c : ℤ) = (a : ℚ) + (d : ℚ) + (m : ℚ) * (c : ℚ) := by
+      ∃ m : ℤ, 12 * (c : ℚ) * TauCeti.dedekindSum a (c : ℤ) =
+        (a : ℚ) + (d : ℚ) + (m : ℚ) * (c : ℚ) := by
   induction c using Nat.strong_induction_on with
   | _ c ih =>
     intro a d had
@@ -171,20 +175,20 @@ private lemma twelve_mul_mul_dedekindSum_eq_add_add_mul_int (c : ℕ) (hc : 0 < 
       have hrec := dedekindSum_reciprocity_nat a₀ c ha₀_pos hc hcop
       have ha₀Q : (a₀ : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr ha₀_pos.ne'
       have hbezQ : (a₀ : ℚ) * (d : ℚ) - (b : ℚ) * (c : ℚ) = 1 := by exact_mod_cast hbez
-      have hm₀c : 12 * (a₀ : ℚ) * (c : ℚ) * dedekindSum (c : ℤ) (a₀ : ℤ) =
+      have hm₀c : 12 * (a₀ : ℚ) * (c : ℚ) * TauCeti.dedekindSum (c : ℤ) (a₀ : ℤ) =
           (c : ℚ) ^ 2 - (b : ℚ) * (c : ℚ) + (m₀ : ℚ) * (a₀ : ℚ) * (c : ℚ) := by
-        have hm₀' : 12 * (a₀ : ℚ) * dedekindSum (c : ℤ) (a₀ : ℤ) =
+        have hm₀' : 12 * (a₀ : ℚ) * TauCeti.dedekindSum (c : ℤ) (a₀ : ℤ) =
             (c : ℚ) - (b : ℚ) + (m₀ : ℚ) * (a₀ : ℚ) := by push_cast at hm₀; linarith
         linear_combination (c : ℚ) * hm₀'
-      have hclear : 12 * (a₀ : ℚ) * (c : ℚ) * dedekindSum (a₀ : ℤ) (c : ℤ) =
+      have hclear : 12 * (a₀ : ℚ) * (c : ℚ) * TauCeti.dedekindSum (a₀ : ℤ) (c : ℤ) =
           (a₀ : ℚ) * ((a₀ : ℚ) + (d : ℚ) - (3 + (m₀ : ℚ)) * (c : ℚ)) := by
         linear_combination hrec - hm₀c - hbezQ
-      have ha₀_step : 12 * (c : ℚ) * dedekindSum (a₀ : ℤ) (c : ℤ) =
+      have ha₀_step : 12 * (c : ℚ) * TauCeti.dedekindSum (a₀ : ℤ) (c : ℤ) =
           (a₀ : ℚ) + (d : ℚ) - (3 + (m₀ : ℚ)) * (c : ℚ) :=
         mul_left_cancel₀ ha₀Q (by linear_combination hclear)
       have ha_eq : a = (a₀ : ℤ) + q₁ * (c : ℤ) := by rw [ha₀_eq]; exact ha_decomp
-      have hs_eq : dedekindSum a (c : ℤ) = dedekindSum (a₀ : ℤ) (c : ℤ) := by
-        rw [ha_eq, dedekindSum_add_mul]
+      have hs_eq : TauCeti.dedekindSum a (c : ℤ) = TauCeti.dedekindSum (a₀ : ℤ) (c : ℤ) := by
+        rw [ha_eq, TauCeti.dedekindSum_add_mul_self]
       have haQ : (a : ℚ) = (a₀ : ℚ) + (q₁ : ℚ) * (c : ℚ) := by exact_mod_cast ha_eq
       exact ⟨-(q₁ + 3 + m₀), by rw [hs_eq, ha₀_step, haQ]; push_cast; ring⟩
 
@@ -192,7 +196,8 @@ private lemma twelve_mul_mul_dedekindSum_eq_add_add_mul_int (c : ℕ) (hc : 0 < 
 $12\,s(a, c) + \bigl(-(a + d) / c\bigr) \in \mathbb{Z}$. -/
 theorem twelve_mul_dedekindSum_add_eq_int {c : ℕ} (hc : 0 < c) {a d : ℤ}
     (had : a * d ≡ 1 [ZMOD (c : ℤ)]) :
-    ∃ m : ℤ, 12 * dedekindSum a (c : ℤ) + (-(((a : ℚ) + (d : ℚ)) / (c : ℚ))) = (m : ℚ) := by
+    ∃ m : ℤ, 12 * TauCeti.dedekindSum a (c : ℤ) + (-(((a : ℚ) + (d : ℚ)) / (c : ℚ))) =
+      (m : ℚ) := by
   obtain ⟨m, hm⟩ := twelve_mul_mul_dedekindSum_eq_add_add_mul_int c hc a d had
   have hcQ : (c : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
   exact ⟨m, by field_simp; linear_combination hm⟩
@@ -201,39 +206,37 @@ theorem twelve_mul_dedekindSum_add_eq_int {c : ℕ} (hc : 0 < c) {a d : ℤ}
 when $c > 0$ and $a d \equiv 1 \pmod c$. -/
 theorem exists_intCast_eq_twelve_mul_dedekindSum_sub_div {c : ℕ} (hc : 0 < c) {a d : ℤ}
     (had : a * d ≡ 1 [ZMOD (c : ℤ)]) :
-    ∃ m : ℤ, 12 * dedekindSum a (c : ℤ) = ((a : ℚ) + (d : ℚ)) / (c : ℚ) + (m : ℚ) := by
+    ∃ m : ℤ, 12 * TauCeti.dedekindSum a (c : ℤ) = ((a : ℚ) + (d : ℚ)) / (c : ℚ) + (m : ℚ) := by
   obtain ⟨m, hm⟩ := twelve_mul_dedekindSum_add_eq_int hc had
   exact ⟨m, by linarith⟩
 
 /-- For every $A \in \mathrm{SL}_2(\mathbb{Z})$, Rademacher's $\Phi(A)$ is an integer. -/
 theorem exists_intCast_eq_rademacherPhi (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     ∃ m : ℤ, (m : ℚ) = rademacherPhi A := by
-  by_cases hc0 : A.1 1 0 = 0
-  · have hdet : A.1 0 0 * A.1 1 1 = 1 := by
+  by_cases hc0 : A.val 1 0 = 0
+  · have hdet : A.val 0 0 * A.val 1 1 = 1 := by
       have := sl_det_eq_one A; rw [hc0, mul_zero, sub_zero] at this; exact this
     rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet with ⟨_, hd⟩ | ⟨_, hd⟩
-    · exact ⟨A.1 0 1, by rw [rademacherPhi_of_eq_zero hc0, hd]; simp⟩
-    · exact ⟨-(A.1 0 1), by rw [rademacherPhi_of_eq_zero hc0, hd]; simp [div_neg]⟩
-  · have hpos : 0 < (A.1 1 0).natAbs := Int.natAbs_pos.mpr hc0
+    · exact ⟨A.val 0 1, by rw [rademacherPhi_of_eq_zero hc0, hd]; simp⟩
+    · exact ⟨-(A.val 0 1), by rw [rademacherPhi_of_eq_zero hc0, hd]; simp [div_neg]⟩
+  · have hpos : 0 < (A.val 1 0).natAbs := Int.natAbs_pos.mpr hc0
     obtain ⟨m, hm⟩ := twelve_mul_dedekindSum_add_eq_int hpos (sl_mul_modEq_one_natAbs A)
-    have hsign_sq : ((A.1 1 0).sign : ℚ) ^ 2 = 1 := by
+    have hsign_sq : ((A.val 1 0).sign : ℚ) ^ 2 = 1 := by
       rcases lt_or_gt_of_ne hc0 with hlt | hgt
       · rw [Int.sign_eq_neg_one_of_neg hlt]; norm_num
       · rw [Int.sign_eq_one_of_pos hgt]; norm_num
-    have hsign_inv : ((A.1 1 0).sign : ℚ)⁻¹ = ((A.1 1 0).sign : ℚ) :=
+    have hsign_inv : ((A.val 1 0).sign : ℚ)⁻¹ = ((A.val 1 0).sign : ℚ) :=
       inv_eq_of_mul_eq_one_right (by simpa [sq] using hsign_sq)
-    have hc_eq : (A.1 1 0 : ℚ) = ((A.1 1 0).sign : ℚ) * ((A.1 1 0).natAbs : ℚ) := by
-      have h := congrArg (Int.cast : ℤ → ℚ) (Int.sign_mul_natAbs (A.1 1 0)).symm
+    have hc_eq : (A.val 1 0 : ℚ) = ((A.val 1 0).sign : ℚ) * ((A.val 1 0).natAbs : ℚ) := by
+      have h := congrArg (Int.cast : ℤ → ℚ) (Int.sign_mul_natAbs (A.val 1 0)).symm
       simpa only [Int.cast_mul, Int.cast_natCast] using h
-    have hs_eq : dedekindSum (A.1 0 0) (A.1 1 0) =
-        dedekindSum (A.1 0 0) ((A.1 1 0).natAbs : ℤ) := by
-      rw [dedekindSum_def, dedekindSum_def, Int.natAbs_natCast]
-    have h_div : ((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / (A.1 1 0 : ℚ) =
-        ((A.1 1 0).sign : ℚ) * (((A.1 0 0 : ℚ) + (A.1 1 1 : ℚ)) / ((A.1 1 0).natAbs : ℚ)) := by
+    have h_div : ((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / (A.val 1 0 : ℚ) =
+        ((A.val 1 0).sign : ℚ) *
+          (((A.val 0 0 : ℚ) + (A.val 1 1 : ℚ)) / ((A.val 1 0).natAbs : ℚ)) := by
       rw [hc_eq, mul_comm, ← div_div, div_eq_mul_inv, hsign_inv, mul_comm]
-    refine ⟨-((A.1 1 0).sign * m), ?_⟩
-    rw [rademacherPhi_of_ne_zero_left hc0, hs_eq, h_div, Int.cast_neg, Int.cast_mul]
-    linear_combination ((A.1 1 0).sign : ℚ) * hm
+    refine ⟨-((A.val 1 0).sign * m), ?_⟩
+    rw [rademacherPhi_of_ne_zero_left hc0, h_div, Int.cast_neg, Int.cast_mul]
+    linear_combination ((A.val 1 0).sign : ℚ) * hm
 
 /-- Integer-valued Rademacher $\Phi$-function $\Phi_{\mathbb{Z}} : \mathrm{SL}_2(\mathbb{Z}) \to
 \mathbb{Z}$. -/
@@ -289,12 +292,13 @@ theorem rademacherPhiInt_sl_three_witness :
   refine ⟨Int.cast_injective (α := ℚ) <| (cast_rademacherPhiInt A₁).trans ?_,
     Int.cast_injective (α := ℚ) <| (cast_rademacherPhiInt A₂).trans ?_⟩
   · rw [rademacherPhi_of_pos (by decide)]
-    have h4 : dedekindSum 4 3 = dedekindSum 1 3 := by
-      rw [show (4 : ℤ) = 1 + 1 * 3 by ring, dedekindSum_add_mul]
+    have h4 : TauCeti.dedekindSum 4 3 = TauCeti.dedekindSum 1 3 := by
+      rw [show (4 : ℤ) = 1 + 1 * 3 by ring, TauCeti.dedekindSum_add_mul_self]
     norm_num [A₁, h4, dedekindSum_one_three]
   · rw [rademacherPhi_of_ne_zero (by decide)]
-    have h2 : dedekindSum (-2) (-3) = dedekindSum 1 3 := by
-      rw [dedekindSum_neg_right, show (-2 : ℤ) = 1 + (-1) * 3 by ring, dedekindSum_add_mul]
+    have h2 : TauCeti.dedekindSum 2 3 = -TauCeti.dedekindSum 1 3 := by
+      rw [show (2 : ℤ) = -1 + 1 * 3 by ring, TauCeti.dedekindSum_add_mul_self,
+        TauCeti.dedekindSum_neg]
     have hsign : Int.sign (-3) = -1 := by decide
     norm_num [A₂, h2, hsign, dedekindSum_one_three]
 
@@ -302,7 +306,8 @@ theorem rademacherPhiInt_sl_three_witness :
 $\sum_{\alpha \in (\mathbb{Z}/c\mathbb{Z})^\times} e(12\,s(\mathrm{val}(\alpha), c)) =
 S(1, 1; c)$. -/
 theorem sum_units_stdExp_twelve_mul_dedekindSum_eq_kloostermanSum (c : ℕ) [NeZero c] :
-    ∑ α : (ZMod c)ˣ, CircleMethod.stdExp (12 * (dedekindSum ((α : ZMod c).val : ℤ) (c : ℤ) : ℝ)) =
+    ∑ α : (ZMod c)ˣ,
+        CircleMethod.stdExp (12 * (TauCeti.dedekindSum ((α : ZMod c).val : ℤ) (c : ℤ) : ℝ)) =
       Int.kloostermanSum 1 1 c := by
   rw [Int.kloostermanSum_eq_sum]
   refine Fintype.sum_congr _ _ fun α ↦ ?_
@@ -313,7 +318,7 @@ theorem sum_units_stdExp_twelve_mul_dedekindSum_eq_kloostermanSum (c : ℕ) [NeZ
       ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, ← Units.val_mul, mul_inv_cancel,
       Units.val_one, Int.cast_one]
   obtain ⟨m, hm⟩ := exists_intCast_eq_twelve_mul_dedekindSum_sub_div hc hinv
-  have hR : 12 * (dedekindSum ((α : ZMod c).val : ℤ) (c : ℤ) : ℝ) =
+  have hR : 12 * (TauCeti.dedekindSum ((α : ZMod c).val : ℤ) (c : ℤ) : ℝ) =
       ((((α : ZMod c).val : ℤ) + (((α⁻¹ : (ZMod c)ˣ) : ZMod c).val : ℤ) : ℤ) : ℝ) / (c : ℝ) +
         (m : ℝ) := by
     have h1 := congrArg (Rat.cast : ℚ → ℝ) hm; push_cast at h1 ⊢; exact h1
@@ -324,7 +329,8 @@ theorem sum_units_stdExp_twelve_mul_dedekindSum_eq_kloostermanSum (c : ℕ) [NeZ
 $\sum_{\alpha \in (\mathbb{Z}/c\mathbb{Z})^\times} e(12\,s(\mathrm{val}(\alpha), c)) =
 K(\psi_{\mathrm{std}}; 1, 1)$. -/
 theorem sum_units_stdExp_twelve_mul_dedekindSum_eq_addChar_kloostermanSum (c : ℕ) [NeZero c] :
-    ∑ α : (ZMod c)ˣ, CircleMethod.stdExp (12 * (dedekindSum ((α : ZMod c).val : ℤ) (c : ℤ) : ℝ)) =
+    ∑ α : (ZMod c)ˣ,
+        CircleMethod.stdExp (12 * (TauCeti.dedekindSum ((α : ZMod c).val : ℤ) (c : ℤ) : ℝ)) =
       AddChar.kloostermanSum ZMod.stdAddChar (1 : ZMod c) 1 := by
   rw [sum_units_stdExp_twelve_mul_dedekindSum_eq_kloostermanSum,
     ← ZMod.kloostermanSum_stdAddChar_eq_intKloostermanSum c 1 1]
@@ -334,7 +340,7 @@ theorem sum_units_stdExp_twelve_mul_dedekindSum_eq_addChar_kloostermanSum (c : �
 $\sum_{0 \le p < c,\,\gcd(p,c)=1} e(12\,s(p, c)) = S(1, 1; c)$. -/
 theorem sum_coprime_stdExp_twelve_mul_dedekindSum_eq_kloostermanSum {c : ℕ} (hc : 0 < c) :
     ∑ p ∈ (Finset.range c).filter (fun p ↦ p.Coprime c),
-        CircleMethod.stdExp (12 * (dedekindSum (p : ℤ) (c : ℤ) : ℝ)) =
+        CircleMethod.stdExp (12 * (TauCeti.dedekindSum (p : ℤ) (c : ℤ) : ℝ)) =
       Int.kloostermanSum 1 1 c := by
   have : NeZero c := ⟨hc.ne'⟩
   rw [← sum_units_stdExp_twelve_mul_dedekindSum_eq_kloostermanSum c]
@@ -372,11 +378,59 @@ theorem apostolCarlitzDedekindSum_def (i j : ℕ) (a c : ℤ) :
         Rat.periodicBernoulli i ((k : ℚ) / (c.natAbs : ℚ)) *
           Rat.periodicBernoulli j ((a : ℚ) * (k : ℚ) / (c.natAbs : ℚ)) := rfl
 
-/-- At weight $(1, 1)$, `GaussSum.apostolCarlitzDedekindSum` agrees with `GaussSum.dedekindSum`. -/
+/-- At weight $(1, 1)$, `GaussSum.apostolCarlitzDedekindSum` agrees with `TauCeti.dedekindSum`
+at modulus $|c|$. -/
 @[simp, grind =]
 theorem apostolCarlitzDedekindSum_one_one (a c : ℤ) :
-    apostolCarlitzDedekindSum 1 1 a c = dedekindSum a c := by
-  rw [apostolCarlitzDedekindSum_def, dedekindSum_def]
+    apostolCarlitzDedekindSum 1 1 a c = TauCeti.dedekindSum a (c.natAbs : ℤ) := by
+  rw [apostolCarlitzDedekindSum_def, TauCeti.dedekindSum_def]
+  set n : ℕ := c.natAbs
+  rcases eq_or_ne n 0 with hn0 | hn0
+  · simp [hn0]
+  have hn_pos : 0 < n := Nat.pos_of_ne_zero hn0
+  have hnQ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn0
+  have hrange : range n = insert 0 (Finset.Ioo 0 n) := by
+    ext k; simp only [mem_range, mem_insert, mem_Ioo]; omega
+  rw [hrange, sum_insert (by simp)]
+  simp only [Nat.cast_zero, zero_div, Rat.periodicBernoulli_one_of_fract_eq_zero Int.fract_zero,
+    zero_mul, zero_add]
+  have hterm : ∀ k ∈ Finset.Ioo 0 n,
+      Rat.periodicBernoulli 1 ((k : ℚ) / (n : ℚ)) *
+          Rat.periodicBernoulli 1 ((a : ℚ) * (k : ℚ) / (n : ℚ)) =
+        ((k : ℚ) / (n : ℚ)) * Rat.periodicBernoulli 1 ((a : ℚ) * (k : ℚ) / (n : ℚ)) -
+          (1 / 2 : ℚ) * Rat.periodicBernoulli 1 ((a : ℚ) * (k : ℚ) / (n : ℚ)) := by
+    intro k hk
+    rcases mem_Ioo.mp hk with ⟨hk0, hkn⟩
+    have hfr : Int.fract ((k : ℚ) / (n : ℚ)) = (k : ℚ) / (n : ℚ) :=
+      Int.fract_eq_self.mpr ⟨by positivity, (div_lt_one (by positivity)).mpr (mod_cast hkn)⟩
+    have hfr_ne : Int.fract ((k : ℚ) / (n : ℚ)) ≠ 0 := by rw [hfr]; positivity
+    rw [Rat.periodicBernoulli_one, ite_eq_right hfr_ne, hfr]; ring
+  rw [sum_congr rfl hterm, sum_sub_distrib, ← mul_sum]
+  have hsum0 : ∑ k ∈ Finset.Ioo 0 n, Rat.periodicBernoulli 1 ((a : ℚ) * (k : ℚ) / (n : ℚ)) = 0 := by
+    have hneg : ∑ k ∈ Finset.Ioo 0 n, Rat.periodicBernoulli 1 ((a : ℚ) * (k : ℚ) / (n : ℚ)) =
+        -(∑ k ∈ Finset.Ioo 0 n, Rat.periodicBernoulli 1 ((a : ℚ) * (k : ℚ) / (n : ℚ))) := by
+      rw [← sum_neg_distrib]
+      refine sum_nbij (fun k ↦ n - k) ?_ ?_ ?_ ?_
+      · intro k hk; rw [mem_Ioo] at hk ⊢; omega
+      · intro k₁ hk₁ k₂ hk₂ h; rw [mem_coe, mem_Ioo] at hk₁ hk₂; dsimp only at h; omega
+      · intro k hk; rw [mem_coe, mem_Ioo] at hk
+        exact ⟨n - k, mem_coe.mpr (mem_Ioo.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
+      · intro k hk
+        rw [mem_Ioo] at hk
+        have harg : (a : ℚ) * ((n - k : ℕ) : ℚ) / (n : ℚ) =
+            -((a : ℚ) * (k : ℚ) / (n : ℚ)) + (a : ℚ) := by
+          rw [Nat.cast_sub hk.2.le]; field_simp; ring
+        rw [harg, Rat.periodicBernoulli_add_intCast, Rat.periodicBernoulli_neg]; ring
+    linarith
+  rw [hsum0, mul_zero, sub_zero]
+  refine sum_nbij (Nat.cast : ℕ → ℤ) ?_ ?_ ?_ ?_
+  · intro k hk; rw [mem_Ioo] at hk ⊢; exact ⟨by exact_mod_cast hk.1, by exact_mod_cast hk.2⟩
+  · intro _ _ _ _ h; exact Int.ofNat.inj h
+  · intro r hr
+    rw [mem_coe, mem_Ioo] at hr
+    exact ⟨r.toNat, mem_coe.mpr (mem_Ioo.mpr (by omega)), Int.toNat_of_nonneg hr.1.le⟩
+  · intro k _
+    simp only [Int.cast_natCast, Rat.periodicBernoulli_one, Int.cast_mul]
 
 /-- At modulus $c = 0$, `GaussSum.apostolCarlitzDedekindSum` vanishes. -/
 @[simp, grind =]
@@ -547,9 +601,11 @@ theorem apostolDedekindSum_def (m : ℕ) (p q : ℤ) :
 theorem apostolDedekindSum_eq_apostolCarlitzDedekindSum (m : ℕ) (p q : ℤ) :
     apostolDedekindSum m p q = apostolCarlitzDedekindSum 1 m p q := rfl
 
-/-- At weight $m = 1$, `GaussSum.apostolDedekindSum` reduces to `GaussSum.dedekindSum`. -/
+/-- At weight $m = 1$, `GaussSum.apostolDedekindSum` reduces to `TauCeti.dedekindSum` at modulus
+$|q|$. -/
 @[simp, grind =]
-theorem apostolDedekindSum_one (p q : ℤ) : apostolDedekindSum 1 p q = dedekindSum p q := by
+theorem apostolDedekindSum_one (p q : ℤ) :
+    apostolDedekindSum 1 p q = TauCeti.dedekindSum p (q.natAbs : ℤ) := by
   rw [apostolDedekindSum_eq_apostolCarlitzDedekindSum, apostolCarlitzDedekindSum_one_one]
 
 /-- Vanishing of Apostol's sum $s_m(p, q)$ for every even degree $m$. -/
@@ -606,10 +662,10 @@ theorem higherDedekindSum_dim_two_eq_apostolCarlitz (m : Fin 2 → ℕ) (q : ℕ
       Rat.periodicBernoulli (m 0) ((k : ℚ) / (q : ℚ)) *
         Rat.periodicBernoulli (m 1) ((p 0 : ℚ) * (k : ℚ) / (q : ℚ)))]
 
-/-- At weight $(1, 1)$, `GaussSum.higherDedekindSum` reduces to `GaussSum.dedekindSum`. -/
+/-- At weight $(1, 1)$, `GaussSum.higherDedekindSum` reduces to `TauCeti.dedekindSum`. -/
 @[simp, grind =]
 theorem higherDedekindSum_dim_two_ones (q : ℕ) (a : ℤ) :
-    higherDedekindSum (fun _ : Fin 2 ↦ 1) q ![a] = dedekindSum a (q : ℤ) := by
+    higherDedekindSum (fun _ : Fin 2 ↦ 1) q ![a] = TauCeti.dedekindSum a (q : ℤ) := by
   rw [higherDedekindSum_dim_two_eq_apostolCarlitz]; simp
 
 /-- Coordinatewise periodicity modulo $q$: shifting $p_i$ by $r q$ leaves
@@ -1329,7 +1385,7 @@ theorem zagierDedekindSum_snoc_one_eq_neg_mul_higherDedekindSum {n q : ℕ} (hq 
 /-- Classical $2$-dimensional identification $d(q; a, 1) = -4 q\,s(a, q)$ for all $q > 0$ and
 $a \in \mathbb{Z}$. -/
 theorem zagierDedekindSum_two_eq_neg_four_mul_dedekindSum {q : ℕ} (hq : 0 < q) (a : ℤ) :
-    zagierDedekindSum q ![a, 1] = -4 * (q : ℝ) * (dedekindSum a (q : ℤ) : ℝ) := by
+    zagierDedekindSum q ![a, 1] = -4 * (q : ℝ) * (TauCeti.dedekindSum a (q : ℤ) : ℝ) := by
   have h := zagierDedekindSum_snoc_one_eq_neg_mul_higherDedekindSum hq ![a]
   have hsnoc : Fin.snoc (![a] : Fin 1 → ℤ) 1 = ![a, 1] := by ext i; fin_cases i <;> rfl
   rw [hsnoc, higherDedekindSum_dim_two_ones] at h

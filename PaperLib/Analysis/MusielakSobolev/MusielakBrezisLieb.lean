@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 /-!
 # Pratt's Lemma, Convexity-Scaling Bounds, and Musielak Brézis--Lieb Convergence
 
-Measure-theoretic and modular convergence tools for generalized $N$-functions `Φ : X → ℝ → ℝ` and
+Measure-theoretic and modular convergence tools for generalized $N$-functions `Φ: X → ℝ → ℝ` and
 Musielak--Orlicz spaces `MusielakOrliczSpace E Φ μ`:
 
 1. `pratt_tendsto_integral`: Pratt's generalized dominated convergence lemma with moving majorants.
@@ -27,10 +27,16 @@ Musielak--Orlicz spaces `MusielakOrliczSpace E Φ μ`:
 tex` and standard
 Musielak--Orlicz analysis (Harjulehto--Hästö, Springer LNM 2236, 2019; Musielak, Springer LNM 1034,
 1983):
-* `\label{thm:ms-bl-pratt}`: `pratt_tendsto_integral`, `musielak_add_sub_le_eps`.
-* `\label{thm:ms-bl-brezis-lieb}`: `tendsto_integral_abs_musielak_sub`,
+* `pratt_tendsto_integral`, `musielak_add_sub_le_eps`.
+* `tendsto_integral_abs_musielak_sub`,
   `tendsto_integral_musielak_sub`, `tendsto_musielakIntegral_of_tendsto`,
   `MusielakOrliczSpace.tendsto_of_ae_of_tendsto_musielakIntegral`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

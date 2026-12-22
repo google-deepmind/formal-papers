@@ -37,6 +37,11 @@ positivity $M_\beta(z) > 0$ for $z > 0$.
   representation via `ProbabilityTheory.stableSubDensity (2 * β) 1` and strict positivity on
   $(0, \infty)$.
 * `Real.mWright_half_zero`, `Real.mWright_one_zero`: non-vacuity and boundary witnesses.
+
+## References
+
+* Markus Kreer, *An elementary proof for dynamical scaling for certain fractional
+  non-homogeneous Poisson processes*, arXiv:2103.07381 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1090,7 +1095,7 @@ private lemma ray_term_integral_eq {β x θ : ℝ} (hβ0 : 0 < β) (hθ0 : 0 < �
   rw [hrew, hrot]
   have hneg_pow : (-Complex.exp (-((Real.pi * β / 2 : ℝ) : ℂ) * Complex.I)) ^ j =
       (-1 : ℂ) ^ j * Complex.exp (-((Real.pi * β / 2 * j : ℝ) : ℂ) * Complex.I) := by
-    rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_nat_mul]
+    rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_natCast_mul]
     congr 2; push_cast; ring
   rw [hneg_pow]
   have hexp_comb : Complex.exp (-((Real.pi * β / 2 * j : ℝ) : ℂ) * Complex.I) *
@@ -1248,7 +1253,7 @@ theorem mWright_eq_rpow_mul_stableSubDensity {β z : ℝ} (hβ0 : 0 < β) (hβ1 
       intro j
       have hexp_j : Complex.exp ((β : ℂ) * (j : ℂ) * ((Real.log r : ℂ) - (θ : ℂ) * Complex.I)) =
           (Complex.exp ((β : ℂ) * ((Real.log r : ℂ) - (θ : ℂ) * Complex.I))) ^ j := by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         congr 1; ring
       have hbase : -Complex.exp ((β : ℂ) * ((Real.log r : ℂ) - (θ : ℂ) * Complex.I) -
             ((Real.pi * β / 2 : ℝ) : ℂ) * Complex.I) =

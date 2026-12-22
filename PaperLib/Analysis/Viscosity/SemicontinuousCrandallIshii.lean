@@ -41,6 +41,12 @@ $\mathbb{R}$.
   `TauCeti.PDE.not_crandall_ishii_semijet_without_closure`, and
   `TauCeti.PDE.not_crandall_ishii_loewner_without_max`: non-vacuity and sharpness witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Isabeau Birindelli, Ariela Briani, Hitoshi Ishii, *Fully nonlinear elliptic PDEs in thin
+  domains with oblique-Dirichlet mixed boundary conditions*, arXiv:2604.05578 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -63,6 +63,11 @@ This module introduces the paper-independent theory of **locally $k$-uniform mea
   `MeasureTheory.kowalskiPreissLocallyQuadraticConjecture_def`,
   `MeasureTheory.kowalskiPreissLocallyQuadraticConjecture_iff`,
   `MeasureTheory.isLocallyUniformMeasure_affineSubspace_mem_quadraticZeroSet`
+
+## References
+
+* Max Engelstein, Ignasi Guillén-Mola, *Unique continuation for locally uniformly distributed
+  measures*, arXiv:2501.13869 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -368,7 +373,7 @@ theorem isLocallyUniformMeasure_euclideanHausdorffMeasure_affineSubspace
       exact AffineSubspace.vadd_mem_of_mem_direction hv hxP
   let T : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] W :=
     ((stdOrthonormalBasis ℝ W).reindex (finCongr hk)).repr.symm
-  have hiso : Isometry (W.subtype ∘ T) := isometry_subtype_coe.comp T.isometry
+  have hiso : Isometry (W.subtype ∘ T) := isometry_subtypeVal.comp T.isometry
   have hball_eq :
       (W : Set E) ∩ Metric.ball (0 : E) r =
         (W.subtype ∘ T) '' Metric.ball (0 : EuclideanSpace ℝ (Fin k)) r :=
@@ -617,7 +622,7 @@ theorem isLocallyUniformMeasure_affineSubspace_mem_quadraticZeroSet
     have hc0 : Q.coeff (Finsupp.single i₀ 1) = 0 := by
       rw [h0]
       simp
-    rw [MvPolynomial.coeff_sub, hsum, hs1, sub_zero] at hc0
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, hsum, hs1, sub_zero] at hc0
     exact hi₀ hc0
   have hdeg : Q.totalDegree ≤ 2 := by
     refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le ?_ ?_)
@@ -641,7 +646,7 @@ theorem isLocallyUniformMeasure_affineSubspace_mem_quadraticZeroSet
   have hxP : x ∈ (P : Set (EuclideanSpace ℝ (Fin (n + 1)))) := hcomp_sub hx
   have hinner : ⟪x -ᵥ (p₀ : EuclideanSpace ℝ (Fin (n + 1))), v⟫ = 0 := by
     have h0 := (Submodule.mem_orthogonal' _ _).mp hv_mem _
-      (AffineSubspace.vsub_mem_direction hxP p₀.2)
+      (AffineSubspace.vsub_mem_direction hxP p₀.property)
     rwa [real_inner_comm] at h0
   rw [vsub_eq_sub, inner_sub_left, sub_eq_zero] at hinner
   have heval : MvPolynomial.eval x.ofLp Q =

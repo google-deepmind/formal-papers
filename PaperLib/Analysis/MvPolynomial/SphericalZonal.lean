@@ -504,11 +504,13 @@ private lemma sphereEval_eq_poly_of_northPole_inv {n j : ℕ} (hn : 3 ≤ n)
       · subst hi1; simp [h01.symm]
       · simp [hi0, hi1]
     have hpos : sphereEval p u = eval (v r) p := by
-      rw [← hinv U₁ hU1_fix u, sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
-        hcoord U₁ r hU1_u]
+      rw [← hinv U₁ hU1_fix u, sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+      simp_rw [Algebra.algebraMap_self, RingHom.id_apply]
+      rw [hcoord U₁ r hU1_u]
     have hneg : sphereEval p u = eval (v (-r)) p := by
-      rw [← hinv U₂ hU2_fix u, sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
-        hcoord U₂ (-r) (by rw [hU2_u, neg_smul, sub_eq_add_neg])]
+      rw [← hinv U₂ hU2_fix u, sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+      simp_rw [Algebra.algebraMap_self, RingHom.id_apply]
+      rw [hcoord U₂ (-r) (by rw [hU2_u, neg_smul, sub_eq_add_neg])]
     rw [show sphereEval p u = (eval (v r) p + eval (v (-r)) p) / 2 by linarith,
       eval_eq', eval_eq', ← Finset.sum_add_distrib, Finset.sum_div, Polynomial.eval_finsetSum]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
@@ -628,7 +630,8 @@ theorem zonalHarmonic_fin_apply {n : ℕ} (hn : 3 ≤ n) (j : ℕ) (x y : 𝕊 n
     have hU : U (x : 𝔼 n) = (northPole hn : 𝔼 n) := by
       simpa only [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using congrArg Subtype.val hUx
     rw [← U.inner_map_map, hU, inner_northPole_eq]
-  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic j (northPole hn)).2 with ⟨p, hp, hpeq⟩
+  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic j
+      (northPole hn)).property with ⟨p, hp, hpeq⟩
   have hinv : ∀ U : (𝔼 n) ≃ₗᵢ[ℝ] (𝔼 n), U.unitSphereEquiv (northPole hn) = northPole hn →
       ∀ u : 𝕊 n, sphereEval p (U.unitSphereEquiv u) = sphereEval p u := fun U hU u ↦ by
     rw [hpeq]; have h := zonalHarmonic_map_linearIsometryEquiv j U (northPole hn) u; rwa [hU] at h
@@ -711,8 +714,8 @@ private lemma integral_toSphere_funkHecke_gegenbauer {n j k : ℕ} (hn : 3 ≤ n
     rw [← mul_assoc, hscalar]; ring
   · rw [Polynomial.integral_sin_rpow_mul_gegenbauerPoly_cos_mul_eq_zero hlam hkj,
       mul_zero, zero_mul, mul_zero]
-    rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic k x).2 with ⟨p, hp, hpeq⟩
-    rcases mem_sphericalHarmonicSubmodule_iff.mp Y.2 with ⟨q, hq, hqeq⟩
+    rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic k x).property with ⟨p, hp, hpeq⟩
+    rcases mem_sphericalHarmonicSubmodule_iff.mp Y.property with ⟨q, hq, hqeq⟩
     rw [← hpeq, ← hqeq,
       integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne hp hq hkj, mul_zero, mul_zero]
 
@@ -731,7 +734,8 @@ theorem integral_toSphere_funkHecke {n j : ℕ} (hn : 3 ≤ n) (x : 𝕊 n) {g :
   let ev (f : ℝ → ℝ) : ℝ := sphereSurfaceArea (n - 1) * ∫ θ in (0 : ℝ)..Real.pi,
     f (Real.cos θ) * (sphericalLegendrePoly n j).eval (Real.cos θ) * (Real.sin θ) ^ (n - 2)
   have hpoly (P : Polynomial ℝ) :
-      ∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n) = ev (fun t ↦ P.eval t) * Y.1 x := by
+      ∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n) =
+          ev (fun t ↦ P.eval t) * Y.val x := by
     obtain ⟨c, hP⟩ := exists_gegenbauer_expansion hlam P.natDegree P le_rfl
     have hev (t : ℝ) : P.eval t = ∑ k ∈ Finset.range (P.natDegree + 1),
         c k * (Polynomial.gegenbauerPoly ℝ (((n : ℝ) - 2) / 2) k).eval t := by
@@ -755,24 +759,24 @@ theorem integral_toSphere_funkHecke {n j : ℕ} (hn : 3 ≤ n) (x : 𝕊 n) {g :
       rw [integral_const_mul, integral_toSphere_funkHecke_gegenbauer hn x Y]; ring
   have hcont_g : Continuous (fun y : 𝕊 n ↦ g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫) :=
     hg.comp_continuous (by fun_prop) fun y ↦ inner_mem_Icc_sphere x y
-  obtain ⟨CY, hCY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.1.continuous.continuousOn
+  obtain ⟨CY, hCY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.val.continuous.continuousOn
   set C1 : ℝ := max CY 0
-  set M : ℝ := sphereSurfaceArea n * C1 + sphereSurfaceArea (n - 1) * Real.pi * |Y.1 x|
+  set M : ℝ := sphereSurfaceArea n * C1 + sphereSurfaceArea (n - 1) * Real.pi * |Y.val x|
   have hM0 : 0 ≤ M := by
     have := sphereSurfaceArea_pos (n := n) (by omega)
     have := sphereSurfaceArea_pos (n := n - 1) (by omega); positivity
-  let Δ (f : ℝ → ℝ) : ℝ := (∫ y : 𝕊 n, f ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n)) - ev f * Y.1 x
+  let Δ (f : ℝ → ℝ) : ℝ := (∫ y : 𝕊 n, f ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n)) - ev f * Y.val x
   suffices hΔ : ∀ ε > 0, |Δ g| ≤ ε from sub_eq_zero.mp <| by
     by_contra hne; have : 0 < |Δ g| := abs_pos.mpr hne; linarith [hΔ (|Δ g| / 2) (by positivity)]
   intro ε hε
   obtain ⟨P, hPg⟩ :=
     exists_polynomial_near_of_continuousOn (-1) 1 g hg (ε / (M + 1)) (by positivity)
-  have h1 : |(∫ y : 𝕊 n, g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n)) -
-      (∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n))| ≤
+  have h1 : |(∫ y : 𝕊 n, g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n)) -
+      (∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n))| ≤
       sphereSurfaceArea n * C1 * (ε / (M + 1)) := by
-    have hi1 : Integrable (fun y : 𝕊 n ↦ g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y) (σₛ n) :=
-      (hcont_g.mul Y.1.continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
-    have hi2 : Integrable (fun y : 𝕊 n ↦ P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y) (σₛ n) :=
+    have hi1 : Integrable (fun y : 𝕊 n ↦ g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y) (σₛ n) :=
+      (hcont_g.mul Y.val.continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
+    have hi2 : Integrable (fun y : 𝕊 n ↦ P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y) (σₛ n) :=
       Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
     rw [← integral_sub hi1 hi2]
     refine abs_integral_le_integral_abs.trans <|
@@ -782,8 +786,8 @@ theorem integral_toSphere_funkHecke {n j : ℕ} (hn : 3 ≤ n) (x : 𝕊 n) {g :
       exact mul_le_mul (by rw [abs_sub_comm]; exact (hPg _ (inner_mem_Icc_sphere x y)).le)
         ((hCY y (mem_univ y)).trans (le_max_left _ _)) (abs_nonneg _) (by positivity)
     · rw [integral_const, toSphere_volume_real_univ (by omega), smul_eq_mul]; ring
-  have h2 : |ev g * Y.1 x - ev (fun t ↦ P.eval t) * Y.1 x| ≤
-      sphereSurfaceArea (n - 1) * Real.pi * |Y.1 x| * (ε / (M + 1)) := by
+  have h2 : |ev g * Y.val x - ev (fun t ↦ P.eval t) * Y.val x| ≤
+      sphereSurfaceArea (n - 1) * Real.pi * |Y.val x| * (ε / (M + 1)) := by
     have hc1 : ContinuousOn (fun θ : ℝ ↦
         g (Real.cos θ) * (sphericalLegendrePoly n j).eval (Real.cos θ) * (Real.sin θ) ^ (n - 2))
         (Set.uIcc 0 Real.pi) :=
@@ -815,17 +819,18 @@ theorem integral_toSphere_funkHecke {n j : ℕ} (hn : 3 ≤ n) (x : 𝕊 n) {g :
         rw [abs_sub_comm]; exact (hPg _ ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩).le
       exact (by gcongr : _ ≤ |g (Real.cos θ) - P.eval (Real.cos θ)| * 1 * 1).trans (by linarith)
     have := sphereSurfaceArea_pos (n := n - 1) (by omega)
-    exact (by gcongr : _ ≤ sphereSurfaceArea (n - 1) * (Real.pi * (ε / (M + 1))) * |Y.1 x|).trans_eq
+    exact (by gcongr : _ ≤
+        sphereSurfaceArea (n - 1) * (Real.pi * (ε / (M + 1))) * |Y.val x|).trans_eq
       (by ring)
   have htri : |Δ g| ≤ M * (ε / (M + 1)) := by
     rw [← sub_zero (Δ g), ← sub_eq_zero.mpr (hpoly P),
       show Δ g - Δ (fun t ↦ P.eval t) =
-          ((∫ y : 𝕊 n, g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n)) -
-            (∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n))) -
-          (ev g * Y.1 x - ev (fun t ↦ P.eval t) * Y.1 x) by dsimp only [Δ]; ring]
-    linarith [abs_sub ((∫ y : 𝕊 n, g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n)) -
-        (∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.1 y ∂(σₛ n)))
-      (ev g * Y.1 x - ev (fun t ↦ P.eval t) * Y.1 x)]
+          ((∫ y : 𝕊 n, g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n)) -
+            (∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n))) -
+          (ev g * Y.val x - ev (fun t ↦ P.eval t) * Y.val x) by dsimp only [Δ]; ring]
+    linarith [abs_sub ((∫ y : 𝕊 n, g ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n)) -
+        (∫ y : 𝕊 n, P.eval ⟪(x : 𝔼 n), (y : 𝔼 n)⟫ * Y.val y ∂(σₛ n)))
+      (ev g * Y.val x - ev (fun t ↦ P.eval t) * Y.val x)]
   exact htri.trans <| (mul_le_mul_of_nonneg_right (by linarith) (by positivity)).trans_eq
     (mul_div_cancel₀ ε (by linarith))
 
@@ -905,8 +910,9 @@ theorem eLpNorm_zonalConvFun_le {n : ℕ} (hn : 2 ≤ n) {p : ℝ≥0∞} (hp : 
 theorem memLp_zonalConvFun {n : ℕ} (hn : 2 ≤ n) {p : ℝ≥0∞} (hp : 1 ≤ p)
     {g : ℝ → ℝ} (hg : ContinuousOn g (Set.Icc (-1 : ℝ) 1)) {f : (𝕊 n) → ℝ}
     (hf : MemLp f p (σₛ n)) : MemLp (zonalConvFun n g f) p (σₛ n) :=
-  (eLpNorm_zonalConvFun_le hn hp hg hf).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    (eLpNorm_zonalConvFun_le hn hp hg hf).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- Bounded linear zonal convolution operator on $L^p(\mathbb{S}^{n-1}, \sigma)$
 ($1 \le p \le \infty$, `2 ≤ n`) induced by a continuous profile `g` on `[-1, 1]`. -/
@@ -1067,7 +1073,7 @@ theorem zonalProjectionLp_mem_map_sphericalHarmonicSubmodule {n : ℕ} {p : ℝ�
   let Y : C(𝕊 n, ℝ) := ∑ i, (∫ y : 𝕊 n, Yb i y * f y ∂uniformSphereMeasure (𝔼 n)) • Yb i
   have hY_mem : Y ∈ sphericalHarmonicSubmodule (Fin n) j :=
     Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ ((sphericalHarmonicEquivLp j).symm (b i)).2
+      Submodule.smul_mem _ _ ((sphericalHarmonicEquivLp j).symm (b i)).property
   have hf_unif := integrable_uniformSphere_of_toSphere (by omega) (integrable_toSphere_of_lp f)
   have hpt : (Y : (𝕊 n) → ℝ) =ᵐ[σₛ n]
       fun x ↦ ∫ y : 𝕊 n, (zonalHarmonic j x : C(𝕊 n, ℝ)) y * f y ∂uniformSphereMeasure (𝔼 n) :=
@@ -1079,7 +1085,7 @@ theorem zonalProjectionLp_mem_map_sphericalHarmonicSubmodule {n : ℕ} {p : ℝ�
       simp_rw [hZ]
       rw [integral_finsetSum _ fun i _ ↦
         (integrable_continuous_mul_integrable (Yb i).continuous hf_unif).const_mul (Yb i x)]
-      simp only [Y, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [Y, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [integral_const_mul, mul_comm]
   exact ⟨Y, hY_mem, Lp.ext ((ContinuousMap.coeFn_toLp (p := p) (σₛ n) (𝕜 := ℝ) Y).trans <|
     hpt.trans (coeFn_zonalProjectionLp hn j f).symm)⟩
@@ -1101,7 +1107,8 @@ theorem zonalProjectionLp_toLp_of_mem {n j k : ℕ} {p : ℝ≥0∞} [Fact (1 �
           dsimp only; rw [hy])
     rw [hcongr]; split_ifs with hjk
     · subst hjk; exact integral_zonalHarmonic_mul j x ⟨Y, hY⟩
-    · rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic j x).2 with ⟨p₁, hp₁, hp₁eq⟩
+    · rcases mem_sphericalHarmonicSubmodule_iff.mp
+        (zonalHarmonic j x).property with ⟨p₁, hp₁, hp₁eq⟩
       rcases mem_sphericalHarmonicSubmodule_iff.mp hY with ⟨p₂, hp₂, hp₂eq⟩
       rw [← hp₁eq, ← hp₂eq]
       exact integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne hp₁ hp₂ hjk
@@ -1305,7 +1312,7 @@ theorem eq_zero_of_forall_zonalProjectionLp_eq_zero {n : ℕ} {p : ℝ≥0∞} [
         (hf_int.norm.const_mul (ε / (L + 1))) (ae_of_all _ fun y ↦ ?_)).trans ?_
     · dsimp only; rw [← sub_mul, abs_mul]
       have h1 : ‖(g - h) y‖ ≤ ‖g - h‖ := ContinuousMap.norm_coe_le_norm (g - h) y
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at h1
+      rw [sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at h1
       exact mul_le_mul_of_nonneg_right (h1.trans hgh.le) (abs_nonneg _)
     · rw [integral_const_mul]
       exact (mul_le_mul_of_nonneg_left (by linarith : L ≤ L + 1) (by positivity)).trans_eq

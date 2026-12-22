@@ -28,6 +28,11 @@ Bruggesser--Mani theorem and Newman's complementary ball theorem.
 - `PaperLib.slicePolytopalComplex`: single-hyperplane slice of a cell family along a continuous
   affine functional `g : E →ᴬ[ℝ] ℝ`.
 - `PaperLib.IsPolytopalComplex.slice`: closure of polytopal complexes under hyperplane slicing.
+
+## References
+
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

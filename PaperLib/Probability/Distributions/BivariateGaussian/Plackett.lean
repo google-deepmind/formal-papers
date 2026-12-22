@@ -46,6 +46,11 @@ with respect to the correlation parameter `ρ`:
   matching any target probability `q` between the Fréchet–Hoeffding bounds.
 * `ProbabilityTheory.bivariateStdGaussianCDF_zero_zero`: Sheppard's quadrant probability formula
   `Φ₂(0, 0; ρ) = 1 / 4 + Real.arcsin ρ / (2 * π)` for `|ρ| ≤ 1`.
+
+## References
+
+* Christian Meyer, *Estimation of inter-sector asset correlations*, arXiv:2111.15204 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

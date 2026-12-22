@@ -294,7 +294,7 @@ private theorem tensorLagrangeBasis_mem_polySpace {d : ℕ} (p : Fin d → ℕ �
       intro m hm; rw [Finset.prod_empty] at hm
       have hmeq : m = 0 := by
         by_contra hm0
-        exact MvPolynomial.mem_support_iff.mp hm (by simp [MvPolynomial.coeff_one, Ne.symm hm0])
+        exact MvPolynomial.mem_support_iff.mp hm (by simp [MvPolynomial.coeff_one, hm0])
       subst hmeq; exact ⟨fun _ hi ↦ absurd hi (Finset.notMem_empty _), fun _ _ ↦ rfl⟩
     | @insert i s hi ih =>
       intro m hm; rw [Finset.prod_insert hi] at hm
@@ -368,10 +368,11 @@ private theorem eval_boxInterpPoly_eq_of_coord_lt {d : ℕ} {p : Fin d → ℕ �
       MvPolynomial.eval (fun i ↦ p i (ν i)) (boxInterpPoly p b f) := by
   have hcollapse : ∀ (c : Fin d → ℕ) (hc : ν i₀ < c i₀),
       MvPolynomial.eval (fun i ↦ p i (ν i)) (boxInterpPoly p c f) =
-        ∑ k' : (j : {j : Fin d // j ≠ i₀}) → Fin (c j.1),
+        ∑ k' : (j : {j : Fin d // j ≠ i₀}) → Fin (c j.val),
           f (fun i ↦ if h : i = i₀ then p i (ν i) else p i (k' ⟨i, h⟩)) *
             ∏ j : {j : Fin d // j ≠ i₀},
-              (univariateLagrangeBasis (p j.1) (c j.1) (k' j)).eval (p j.1 (ν j.1)) := fun c hc ↦ by
+              (univariateLagrangeBasis (p j.val) (c j.val) (k' j)).eval (p j.val (ν j.val)) :=
+                  fun c hc ↦ by
     rw [eval_boxInterpPoly]
     let e := Equiv.piSplitAt i₀ (fun i ↦ Fin (c i))
     rw [Fintype.sum_equiv e _ (fun q ↦ f (fun i ↦ p i (e.symm q i)) *
@@ -390,23 +391,24 @@ private theorem eval_boxInterpPoly_eq_of_coord_lt {d : ℕ} {p : Fin d → ℕ �
           (p i₀ (ν i₀)) = 1 by
           simpa [e] using eval_univariateLagrangeBasis_self (hp i₀) (c i₀) ⟨ν i₀, hc⟩,
         one_mul]
-      exact (Finset.prod_nbij Subtype.val (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+      exact (Finset.prod_nbij Subtype.val
+          (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun j hj ↦ ⟨⟨j, (Finset.mem_erase.mp hj).1⟩, Finset.mem_univ _, rfl⟩)
-        (fun j _ ↦ by simp [e, j.2])).symm
+        (fun j _ ↦ by simp [e, j.property])).symm
     · intro r _ hr
       rw [Finset.prod_eq_zero (Finset.mem_univ i₀) (by
         simpa [e] using eval_univariateLagrangeBasis_of_ne (p i₀) (c i₀) (j := ⟨ν i₀, hc⟩) hr),
         mul_zero]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [hcollapse a ha, hcollapse b hb]
-  let e := Equiv.piCongrRight fun j : {j : Fin d // j ≠ i₀} ↦ finCongr (hother j.1 j.2)
+  let e := Equiv.piCongrRight fun j : {j : Fin d // j ≠ i₀} ↦ finCongr (hother j.val j.property)
   refine Fintype.sum_equiv e _ _ fun k' ↦ ?_
   rw [show (fun i ↦ if h : i = i₀ then p i (ν i) else p i (k' ⟨i, h⟩)) =
       (fun i ↦ if h : i = i₀ then p i (ν i) else p i (e k' ⟨i, h⟩)) from
       funext fun i ↦ by by_cases hi : i = i₀ <;> simp [hi, e]]; congr 1
   exact Finset.prod_congr rfl fun j _ ↦
-    eval_univariateLagrangeBasis_congr (hother j.1 j.2) (k' j) (p j.1 (ν j.1))
+    eval_univariateLagrangeBasis_congr (hother j.val j.property) (k' j) (p j.val (ν j.val))
 
 private theorem sum_fin2_split_val {d : ℕ} (i₀ : Fin d) (b : Fin 2)
     (ε' : {j : Fin d // j ≠ i₀} → Fin 2) :
@@ -414,10 +416,11 @@ private theorem sum_fin2_split_val {d : ℕ} (i₀ : Fin d) (b : Fin 2)
       (b : ℕ) + ∑ j : {j : Fin d // j ≠ i₀}, (ε' j : ℕ) := by
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
   simp only [Equiv.funSplitAt_symm_apply, ↓reduceDIte]; congr 1
-  exact (Finset.sum_nbij Subtype.val (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+  exact (Finset.sum_nbij Subtype.val
+      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun j hj ↦ ⟨⟨j, (Finset.mem_erase.mp hj).1⟩, Finset.mem_univ _, rfl⟩)
-    (fun j _ ↦ by simp [j.2])).symm
+    (fun j _ ↦ by simp [j.property])).symm
 
 private theorem sum_fin2_sign_eq_zero {d : ℕ} {R : Type*} [CommRing R] (i₀ : Fin d)
     (g : (Fin d → Fin 2) → R)
@@ -635,7 +638,7 @@ private theorem eq_zero_of_eval_lowerGrid_eq_zero :
   | 0, _, _, _, _, q, hq, heval => by
     by_contra hq0
     obtain ⟨m, hm⟩ : q.support.Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr fun h ↦ hq0 (MvPolynomial.ext _ _ fun n ↦ by
+      Finset.ne_empty_iff_nonempty.mp fun h ↦ hq0 (MvPolynomial.ext _ _ fun n ↦ by
         have hn : n ∉ q.support := by rw [h]; exact Finset.notMem_empty n
         exact (MvPolynomial.notMem_support_iff.mp hn).trans (by simp))
     have h0 := heval (fun i ↦ m i) (hq m hm)
@@ -774,12 +777,12 @@ private theorem sum_powerset_neg_one_pow {α : Type*} (S : Finset α) :
     ∑ F ∈ S.powerset, (if F.Nonempty then (-1 : ℤ) ^ (F.card + 1) else 0) =
       if S.Nonempty then 1 else 0 := by
   classical
-  have hall : ∑ F ∈ S.powerset, (-1 : ℤ) ^ F.card = if S = ∅ then 1 else 0 := by
+  have hall : ∑ F ∈ S.powerset, (-1 : ℤ) ^ F.card = if S.Nonempty then 0 else 1 := by
     induction S using Finset.induction_on with
     | empty => simp
     | @insert a s ha _ =>
       rw [Finset.powerset_insert, Finset.sum_union, Finset.sum_image]
-      · simp only [Finset.insert_ne_empty, ↓reduceIte]
+      · simp only [Finset.insert_nonempty, ↓reduceIte]
         rw [show (∑ F ∈ s.powerset, (-1 : ℤ) ^ (insert a F).card) =
             -(∑ F ∈ s.powerset, (-1 : ℤ) ^ F.card) by
           rw [← Finset.sum_neg_distrib]; refine Finset.sum_congr rfl fun F hF ↦ ?_
@@ -799,10 +802,9 @@ private theorem sum_powerset_neg_one_pow {α : Type*} (S : Finset α) :
     simp only [Finset.card_empty, pow_zero, Finset.not_nonempty_empty, ↓reduceIte, zero_add,
       sub_eq_add_neg, ← Finset.sum_neg_distrib]; congr 1
     exact Finset.sum_congr rfl fun F hF ↦ by
-      simp [Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hF).1, pow_succ]
+      simp [Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hF).1, pow_succ]
   by_cases hS : S.Nonempty
-  · simp only [hS, ↓reduceIte]
-    simp only [Finset.nonempty_iff_ne_empty.mp hS, ↓reduceIte] at hall; linarith
+  · simp only [hS, ↓reduceIte] at hall ⊢; linarith
   · simp [Finset.not_nonempty_iff_eq_empty.mp hS]
 
 /-- **Collected-box coefficient formula**: for every finite lower set `A` and every multi-index
@@ -812,13 +814,15 @@ theorem combCoeff_eq_sum_maximalElements {d : ℕ} {A : Finset (Fin d → ℕ)}
     (hA : IsLowerFinset A) (ν : Fin d → ℕ) :
     combCoeff A ν =
       ∑ F ∈ (maximalElements A).powerset.attach,
-        if hF : F.1.Nonempty then
-          if (∀ i : Fin d, F.1.inf' hF (fun μ ↦ μ i) = ν i) then (-1 : ℤ) ^ (F.1.card + 1) else 0
+        if hF : F.val.Nonempty then
+          if (∀ i : Fin d, F.val.inf' hF (fun μ ↦ μ i) =
+              ν i) then (-1 : ℤ) ^ (F.val.card + 1) else 0
         else 0 := by
   have hind : ∀ x : Fin d → ℕ, (if x ∈ A then (1 : ℤ) else 0) =
       ∑ F ∈ (maximalElements A).powerset.attach,
-        if hF : F.1.Nonempty then
-          if x ∈ boxFinset (fun i ↦ F.1.inf' hF (fun μ ↦ μ i) + 1) then (-1 : ℤ) ^ (F.1.card + 1)
+        if hF : F.val.Nonempty then
+          if x ∈ boxFinset (fun i ↦ F.val.inf' hF (fun μ ↦ μ i) +
+              1) then (-1 : ℤ) ^ (F.val.card + 1)
           else 0
         else 0 := fun x ↦ by
     let S := (maximalElements A).filter fun μ ↦ x ∈ boxFinset (fun i ↦ μ i + 1)
@@ -834,33 +838,33 @@ theorem combCoeff_eq_sum_maximalElements {d : ℕ} {A : Finset (Fin d → ℕ)}
         exact Finset.sum_congr rfl fun F hF ↦ by simp [hF],
       ← Finset.sum_attach (maximalElements A).powerset]
     refine Finset.sum_congr rfl fun F _ ↦ ?_
-    by_cases hF : F.1.Nonempty
+    by_cases hF : F.val.Nonempty
     · simp only [hF, ↓reduceDIte, ↓reduceIte]
       refine if_congr ?_ rfl rfl
       rw [mem_boxFinset_inf'_iff, Finset.mem_powerset]
       exact ⟨fun h μ hμ ↦ (Finset.mem_filter.mp (h hμ)).2, fun h μ hμ ↦
-        Finset.mem_filter.mpr ⟨Finset.mem_powerset.mp F.2 hμ, h μ hμ⟩⟩
+        Finset.mem_filter.mpr ⟨Finset.mem_powerset.mp F.property hμ, h μ hμ⟩⟩
     · simp [hF]
   rw [combCoeff_def]
   calc ∑ ε : Fin d → Fin 2,
           (if (fun i ↦ ν i + (ε i : ℕ)) ∈ A then (-1 : ℤ) ^ (∑ i, (ε i : ℕ)) else 0)
       = ∑ ε : Fin d → Fin 2, ∑ F ∈ (maximalElements A).powerset.attach,
           (-1 : ℤ) ^ (∑ i, (ε i : ℕ)) *
-            (if hF : F.1.Nonempty then
-              if (fun i ↦ ν i + (ε i : ℕ)) ∈ boxFinset (fun i ↦ F.1.inf' hF (fun μ ↦ μ i) + 1)
-              then (-1 : ℤ) ^ (F.1.card + 1) else 0
+            (if hF : F.val.Nonempty then
+              if (fun i ↦ ν i + (ε i : ℕ)) ∈ boxFinset (fun i ↦ F.val.inf' hF (fun μ ↦ μ i) + 1)
+              then (-1 : ℤ) ^ (F.val.card + 1) else 0
             else 0) :=
         Finset.sum_congr rfl fun ε _ ↦ by
           rw [← Finset.mul_sum, ← hind]; split_ifs <;> simp
     _ = _ := by
         rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun F _ ↦ ?_
-        by_cases hF : F.1.Nonempty
+        by_cases hF : F.val.Nonempty
         · simp only [hF, ↓reduceDIte]
           rw [show (∑ ε : Fin d → Fin 2, (-1 : ℤ) ^ (∑ i, (ε i : ℕ)) *
-                if (fun i ↦ ν i + (ε i : ℕ)) ∈ boxFinset (fun i ↦ F.1.inf' hF (fun μ ↦ μ i) + 1)
-                then (-1 : ℤ) ^ (F.1.card + 1) else 0) =
-              combCoeff (boxFinset (fun i ↦ F.1.inf' hF (fun μ ↦ μ i) + 1)) ν *
-                (-1 : ℤ) ^ (F.1.card + 1) by
+                if (fun i ↦ ν i + (ε i : ℕ)) ∈ boxFinset (fun i ↦ F.val.inf' hF (fun μ ↦ μ i) + 1)
+                then (-1 : ℤ) ^ (F.val.card + 1) else 0) =
+              combCoeff (boxFinset (fun i ↦ F.val.inf' hF (fun μ ↦ μ i) + 1)) ν *
+                (-1 : ℤ) ^ (F.val.card + 1) by
               rw [combCoeff_def, Finset.sum_mul]
               exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring,
             combCoeff_boxFinset, if_congr ⟨fun h i ↦ (Nat.add_right_cancel (h i)).symm,
@@ -891,33 +895,35 @@ theorem lowerInterpPoly_eq_staircaseSum {d : ℕ} (p : Fin d → ℕ → ℝ)
     {A : Finset (Fin d → ℕ)} (hA : IsLowerFinset A) (f : (Fin d → ℝ) → ℝ) :
     lowerInterpPoly p A f =
       ∑ F ∈ (maximalElements A).powerset.attach,
-        if hF : F.1.Nonempty then
-          ((-1 : ℝ) ^ (F.1.card + 1)) •
-            boxInterpPoly p (fun i ↦ F.1.inf' hF (fun μ ↦ μ i) + 1) f
+        if hF : F.val.Nonempty then
+          ((-1 : ℝ) ^ (F.val.card + 1)) •
+            boxInterpPoly p (fun i ↦ F.val.inf' hF (fun μ ↦ μ i) + 1) f
         else 0 := by
   rw [lowerInterpPoly_eq_combSum p hA f, show
       (∑ ν ∈ A, (combCoeff A ν : ℝ) • boxInterpPoly p (fun i ↦ ν i + 1) f) =
       ∑ ν ∈ A, ∑ F ∈ (maximalElements A).powerset.attach,
-        if hF : F.1.Nonempty then
-          if (∀ i : Fin d, F.1.inf' hF (fun μ ↦ μ i) = ν i) then
-            ((-1 : ℝ) ^ (F.1.card + 1)) • boxInterpPoly p (fun i ↦ ν i + 1) f
+        if hF : F.val.Nonempty then
+          if (∀ i : Fin d, F.val.inf' hF (fun μ ↦ μ i) = ν i) then
+            ((-1 : ℝ) ^ (F.val.card + 1)) • boxInterpPoly p (fun i ↦ ν i + 1) f
           else 0
         else 0 from Finset.sum_congr rfl fun ν _ ↦ by
       rw [combCoeff_eq_sum_maximalElements hA ν, Int.cast_sum, Finset.sum_smul]
       exact Finset.sum_congr rfl fun F _ ↦ by
-        by_cases hF : F.1.Nonempty <;> [simp only [hF, ↓reduceDIte]; simp [hF]]; split_ifs <;> simp,
+        by_cases hF : F.val.Nonempty <;> [simp only [hF, ↓reduceDIte]; simp [hF]]; split_ifs <;>
+            simp,
     Finset.sum_comm]
   refine Finset.sum_congr rfl fun F _ ↦ ?_
-  by_cases hF : F.1.Nonempty
+  by_cases hF : F.val.Nonempty
   · simp only [hF, ↓reduceDIte]
-    let ν₀ : Fin d → ℕ := fun i ↦ F.1.inf' hF (fun μ ↦ μ i)
+    let ν₀ : Fin d → ℕ := fun i ↦ F.val.inf' hF (fun μ ↦ μ i)
     have ⟨μ₀, hμ₀⟩ := hF
     rw [Finset.sum_eq_single ν₀]
     · simp [ν₀]
     · intro ν _ hne
-      simp [show ¬ ∀ i : Fin d, F.1.inf' hF (fun μ ↦ μ i) = ν i from
+      simp [show ¬ ∀ i : Fin d, F.val.inf' hF (fun μ ↦ μ i) = ν i from
         fun h ↦ hne (funext fun i ↦ (h i).symm)]
-    · exact fun h ↦ absurd (hA.mem_of_le (mem_maximalElements.mp (Finset.mem_powerset.mp F.2 hμ₀)).1
+    · exact fun h ↦ absurd (hA.mem_of_le (mem_maximalElements.mp
+        (Finset.mem_powerset.mp F.property hμ₀)).1
         fun i ↦ Finset.inf'_le (fun μ : Fin d → ℕ ↦ μ i) hμ₀) h
   · simp [hF]
 

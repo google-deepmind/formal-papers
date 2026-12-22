@@ -44,6 +44,11 @@ under `t ↦ t * f t`, elementary Laplace decay, holomorphy and derivative formu
   `MeasureTheory.exists_norm_integral_cexp_neg_mul_le_of_memExpW1InftyPos_continuousOn`,
   `MeasureTheory.exists_norm_deriv_integral_cexp_neg_mul_le_of_memExpW1InftyPos`:
   integration-by-parts `1 / ‖z‖` and derivative decay estimates.
+
+## References
+
+* J. Douglas Wright, *A simple model of radiating solitary waves*, arXiv:2202.06339 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

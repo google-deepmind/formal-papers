@@ -347,15 +347,15 @@ private lemma zetaZeroVal_zetaZeroConj_symm (i : Complex.ZetaZeroIdx) :
 private noncomputable def upperToLowerZetaEquiv :
     Complex.UpperHalfZetaZeroIdx ≃ {i : Complex.ZetaZeroIdx // ¬ 0 < (Complex.zetaZeroVal i).im}
     where
-  toFun i := ⟨Complex.zetaZeroConj i.1, by
-    rw [Complex.zetaZeroVal_zetaZeroConj, conj_im]; linarith [i.2]⟩
-  invFun i := ⟨Complex.zetaZeroConj.symm i.1, by
+  toFun i := ⟨Complex.zetaZeroConj i.val, by
+    rw [Complex.zetaZeroVal_zetaZeroConj, conj_im]; linarith [i.property]⟩
+  invFun i := ⟨Complex.zetaZeroConj.symm i.val, by
     rw [zetaZeroVal_zetaZeroConj_symm, conj_im]
-    have hne := (Complex.zetaZeroVal_mem_criticalStrip i.1).2.2
-    have hlt : (Complex.zetaZeroVal i.1).im < 0 := lt_of_le_of_ne (not_lt.mp i.2) hne
+    have hne := (Complex.zetaZeroVal_mem_criticalStrip i.val).2.2
+    have hlt : (Complex.zetaZeroVal i.val).im < 0 := lt_of_le_of_ne (not_lt.mp i.property) hne
     linarith⟩
-  left_inv i := Subtype.ext (Complex.zetaZeroConj.symm_apply_apply i.1)
-  right_inv i := Subtype.ext (Complex.zetaZeroConj.apply_symm_apply i.1)
+  left_inv i := Subtype.ext (Complex.zetaZeroConj.symm_apply_apply i.val)
+  right_inv i := Subtype.ext (Complex.zetaZeroConj.apply_symm_apply i.val)
 
 private lemma re_tsum_psi1_zeroTerm_eq_tsum_nat (hRH : RiemannHypothesis) {u : ℝ} :
     (∑' i : Complex.ZetaZeroIdx,
@@ -363,8 +363,8 @@ private lemma re_tsum_psi1_zeroTerm_eq_tsum_nat (hRH : RiemannHypothesis) {u : �
           (Complex.zetaZeroVal i * (Complex.zetaZeroVal i + 1))).re =
       Real.exp ((3 / 2 : ℝ) * u) *
         ∑' k : ℕ, 2 * (Complex.exp (((Complex.zetaZeroPosOrd k * u : ℝ) : ℂ) * I) /
-          (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1 *
-            (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1 + 1))).re := by
+          (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val *
+            (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val + 1))).re := by
   have hx_pos : 0 < Real.exp u := Real.exp_pos u
   have hsumm := summable_psi1_zeroTerm hx_pos
   have hre_map := Complex.reCLM.map_tsum hsumm
@@ -382,34 +382,34 @@ private lemma re_tsum_psi1_zeroTerm_eq_tsum_nat (hRH : RiemannHypothesis) {u : �
   set U : Set Complex.ZetaZeroIdx := {i | 0 < (Complex.zetaZeroVal i).im}
   have hsplit := Summable.tsum_add_tsum_compl (s := U)
     (hg_summ.subtype (· ∈ U)) (hg_summ.subtype (· ∈ Uᶜ))
-  have hsym : (∑' i : (Uᶜ : Set Complex.ZetaZeroIdx), g i.1) =
-      ∑' i : Complex.UpperHalfZetaZeroIdx, g i.1 := by
-    change (∑' i : {i : Complex.ZetaZeroIdx // ¬ 0 < (Complex.zetaZeroVal i).im}, g i.1) =
-      ∑' i : Complex.UpperHalfZetaZeroIdx, g i.1
+  have hsym : (∑' i : (Uᶜ : Set Complex.ZetaZeroIdx), g i.val) =
+      ∑' i : Complex.UpperHalfZetaZeroIdx, g i.val := by
+    change (∑' i : {i : Complex.ZetaZeroIdx // ¬ 0 < (Complex.zetaZeroVal i).im}, g i.val) =
+      ∑' i : Complex.UpperHalfZetaZeroIdx, g i.val
     rw [← upperToLowerZetaEquiv.tsum_eq]
     congr 1; ext i
-    change g (Complex.zetaZeroConj i.1) = g i.1
+    change g (Complex.zetaZeroConj i.val) = g i.val
     dsimp only [g]
-    have hconj : ((Real.exp u : ℂ) ^ (Complex.zetaZeroVal (Complex.zetaZeroConj i.1) + 1)) /
-        (Complex.zetaZeroVal (Complex.zetaZeroConj i.1) *
-          (Complex.zetaZeroVal (Complex.zetaZeroConj i.1) + 1)) =
-        starRingEnd ℂ (((Real.exp u : ℂ) ^ (Complex.zetaZeroVal i.1 + 1)) /
-          (Complex.zetaZeroVal i.1 * (Complex.zetaZeroVal i.1 + 1))) := by
+    have hconj : ((Real.exp u : ℂ) ^ (Complex.zetaZeroVal (Complex.zetaZeroConj i.val) + 1)) /
+        (Complex.zetaZeroVal (Complex.zetaZeroConj i.val) *
+          (Complex.zetaZeroVal (Complex.zetaZeroConj i.val) + 1)) =
+        starRingEnd ℂ (((Real.exp u : ℂ) ^ (Complex.zetaZeroVal i.val + 1)) /
+          (Complex.zetaZeroVal i.val * (Complex.zetaZeroVal i.val + 1))) := by
       have harg : Complex.arg (Real.exp u : ℂ) ≠ Real.pi := by
         rw [Complex.arg_ofReal_of_nonneg hx_pos.le]
         exact Real.pi_ne_zero.symm
-      have hpow : (Real.exp u : ℂ) ^ (starRingEnd ℂ (Complex.zetaZeroVal i.1) + 1) =
-          starRingEnd ℂ ((Real.exp u : ℂ) ^ (Complex.zetaZeroVal i.1 + 1)) := by
+      have hpow : (Real.exp u : ℂ) ^ (starRingEnd ℂ (Complex.zetaZeroVal i.val) + 1) =
+          starRingEnd ℂ ((Real.exp u : ℂ) ^ (Complex.zetaZeroVal i.val + 1)) := by
         rw [← map_one (starRingEnd ℂ), ← map_add, ← Complex.conj_ofReal (Real.exp u),
           ← Complex.cpow_conj _ _ harg, Complex.conj_ofReal, map_one]
       rw [Complex.zetaZeroVal_zetaZeroConj, map_div₀, map_mul, map_add, map_one, hpow]
     rw [hconj, Complex.conj_re]
   rw [← hsplit, hsym]
-  have hU_eq : (∑' i : U, g i.1) = ∑' i : Complex.UpperHalfZetaZeroIdx, g i.1 := rfl
+  have hU_eq : (∑' i : U, g i.val) = ∑' i : Complex.UpperHalfZetaZeroIdx, g i.val := rfl
   rw [hU_eq, ← two_mul, ← Complex.upperHalfZetaZeroEquivNat.tsum_eq, ← tsum_mul_left,
     ← tsum_mul_left]
   congr 1; ext k
-  set ρ := Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1
+  set ρ := Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val
   have hre_ρ : ρ.re = 1 / 2 := Complex.zetaZeroVal_re_eq_half_of_rh hRH _
   have him_ρ : ρ.im = Complex.zetaZeroPosOrd k := rfl
   have hρ_eq : ρ + 1 = ((3 / 2 : ℝ) : ℂ) + (Complex.zetaZeroPosOrd k : ℂ) * I := by
@@ -434,8 +434,8 @@ private noncomputable def psi1TrivialErr (x : ℝ) : ℝ :=
 
 private noncomputable def psi1ZeroSum (u₀ v : ℝ) : ℝ :=
   ∑' k : ℕ, 2 * (Complex.exp (((Complex.zetaZeroPosOrd k * (u₀ + v) : ℝ) : ℂ) * I) /
-    (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1 *
-      (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1 + 1))).re
+    (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val *
+      (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val + 1))).re
 
 private lemma mul_exp_neg_sq_div_two_le_one {H : ℝ} (hH : 4 ≤ H) :
     H * Real.exp (-(H ^ 2 / 2)) ≤ 1 := by
@@ -699,14 +699,14 @@ private lemma gaussian_Z_integral_bound (hRH : RiemannHypothesis) {H u₀ : ℝ}
   have hS₂_nn : 0 ≤ S₂ := tsum_nonneg fun _ ↦ by positivity
   set F : ℕ → ℝ → ℂ := fun k v ↦
     (2 : ℂ) * (Complex.exp (((Complex.zetaZeroPosOrd k * (u₀ + v) : ℝ) : ℂ) * I) /
-      (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1 *
-        (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1 + 1))) *
+      (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val *
+        (Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val + 1))) *
       (((-3 / 2 - H ^ 2 * v) * gaussianKernel H v : ℝ) : ℂ)
   have hnorm_F : ∀ k v, ‖F k v‖ ≤
       (2 / (1 / 4 + (Complex.zetaZeroPosOrd k) ^ 2)) *
         ((3 / 2 + H ^ 2 * |v|) * gaussianKernel H v) := by
     intro k v
-    set ρ := Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1
+    set ρ := Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val
     have hre_ρ : ρ.re = 1 / 2 := Complex.zetaZeroVal_re_eq_half_of_rh hRH _
     have him_ρ : ρ.im = Complex.zetaZeroPosOrd k := rfl
     have hρ_sq : 1 / 4 + (Complex.zetaZeroPosOrd k) ^ 2 = ‖ρ‖ ^ 2 := by
@@ -770,7 +770,7 @@ private lemma gaussian_Z_integral_bound (hRH : RiemannHypothesis) {H u₀ : ℝ}
         (1 / 4 + (Complex.zetaZeroPosOrd k) ^ 2) *
         Real.exp (-((Complex.zetaZeroPosOrd k) ^ 2 / (2 * H ^ 2)))) := by
     intro k
-    set ρ := Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).1
+    set ρ := Complex.zetaZeroVal (Complex.upperHalfZetaZeroEquivNat k).val
     have hre_ρ : ρ.re = 1 / 2 := Complex.zetaZeroVal_re_eq_half_of_rh hRH _
     have him_ρ : ρ.im = Complex.zetaZeroPosOrd k := rfl
     have h1 : ∫ v : ℝ, F k v = (2 : ℂ) *

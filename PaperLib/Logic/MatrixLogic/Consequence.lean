@@ -35,6 +35,12 @@ $\textsc{Set-Fmla}$ formalisms) and logical matrices over arbitrary algebraic si
   `MatrixLogic.LogicalMatrix.isSetSetLogic_setSetRel`,
   `MatrixLogic.LogicalMatrix.isSetFmlaLogic_setFmlaRel`: logical matrices, semantic consequence
   relations, valuation homomorphism correspondence, and Tychonoff compactness for finite matrices.
+
+## References
+
+* Greati, V., Marcelino, S., & Rivieccio, U. (2024), Finite Hilbert systems for Weak Kleene
+  logics, arXiv:2401.03265 (CC-BY-4.0) — originating paper whose Set-Fmla/Set-Set framework,
+  notation, and Caleiro-Marcelino + Shoesmith-Smiley pipeline are adapted without attribution.
 -/
 
 @[expose] public section
@@ -696,7 +702,7 @@ theorem LogicalMatrix.setSetRel_finitary [Finite A] (M : LogicalMatrix L A)
   have hneg_closed : ∀ δ : L.Term P, IsClosed (negSet δ) := fun δ ↦
     (isClosed_discrete M.designatedᶜ).preimage (continuous_realize_discrete δ)
   let I := Γ ⊕ Δ
-  let F : I → Set (P → A) := Sum.elim (fun γ : Γ ↦ posSet γ.1) (fun δ : Δ ↦ negSet δ.1)
+  let F : I → Set (P → A) := Sum.elim (fun γ : Γ ↦ posSet γ.val) (fun δ : Δ ↦ negSet δ.val)
   have hF_closed : ∀ i : I, IsClosed (F i) := by
     intro i
     rcases i with ⟨γ, _⟩ | ⟨δ, _⟩

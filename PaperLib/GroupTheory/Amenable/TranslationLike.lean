@@ -62,6 +62,12 @@ axioms:
 - `Group.whyte_not_hasFoelnerSets_hasTranslationLike_freeGroup`,
   `Group.not_hasFoelnerSets_iff_hasTranslationLike_freeGroup`,
   `Group.not_amenable_iff_hasTranslationLike_freeGroup`.
+
+## References
+
+* Sebastián Barbieri, Nicanor Carrasco-Vargas, Paola Rivera-Burgos, *The automorphism group of a
+  strongly irreducible subshift on a group*, arXiv:2501.14463 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

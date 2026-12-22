@@ -46,6 +46,12 @@ Stefan free-boundary problem under standard Lean axioms (zero megatheorem depend
   interface upper bound.
 - `PDE.eq_stationary_of_zero_flux`, `PDE.not_temp_ge_of_const_neg_flux`:
   stationary equilibrium uniqueness and negative-flux sharpness witness.
+
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,7 +430,7 @@ theorem IsOnePhaseStefanSolution.le_temp_on_slab_of_continuousAt_flux
   dsimp [w] at hw_le
   nlinarith [hp₀.2.1]
 
-/-- **Weak parabolic minimum principle** (`\label{thm:ops-minimum-principle}`): if $\alpha > 0$,
+/-- **Weak parabolic minimum principle**: if $\alpha > 0$,
 $k > 0$, $T_0 \ge T_{\mathrm{m}}$ on $[0, s_0]$, and $q$ is piecewise continuous and nonnegative on
 $[0, \infty)$, then $T(x, t) \ge T_{\mathrm{m}}$ for all $t \ge 0$ and $x \in [0, s(t)]$. -/
 theorem IsOnePhaseStefanSolution.le_temp_of_nonneg_flux
@@ -529,7 +535,7 @@ theorem IsOnePhaseStefanSolution.le_s_of_le_temp
   hsol.s_zero ▸ hsol.monotoneOn_s_of_le_temp hβ hT_ge (le_rfl : (0 : ℝ) ∈ Set.Ici 0) ht ht
 
 /-- Nonpositive interface temperature gradient $T_x(s(t)^-, t) \le 0$ under $T_0 \ge T_{\mathrm{m}}$
-and piecewise continuous $q \ge 0$ (`\label{cor:ops-interface-monotonicity}`). -/
+and piecewise continuous $q \ge 0$. -/
 theorem IsOnePhaseStefanSolution.derivWithin_T_interface_nonpos
     (hsol : IsOnePhaseStefanSolution α β k Tm s₀ T₀ q T s)
     (hα : 0 < α) (hk : 0 < k) (hT₀ : ∀ x ∈ Set.Icc 0 s₀, Tm ≤ T₀ x)
@@ -560,7 +566,7 @@ theorem IsOnePhaseStefanSolution.deriv_s_nonneg
   nlinarith
 
 /-- Interface monotonicity on $[0, \infty)$ under $T_0 \ge T_{\mathrm{m}}$ and piecewise continuous
-$q \ge 0$ (`\label{cor:ops-interface-monotonicity}`). -/
+$q \ge 0$. -/
 theorem IsOnePhaseStefanSolution.monotoneOn_s
     (hsol : IsOnePhaseStefanSolution α β k Tm s₀ T₀ q T s)
     (hα : 0 < α) (hβ : 0 < β) (hk : 0 < k) (hT₀ : ∀ x ∈ Set.Icc 0 s₀, Tm ≤ T₀ x)
@@ -569,7 +575,7 @@ theorem IsOnePhaseStefanSolution.monotoneOn_s
   hsol.monotoneOn_s_of_le_temp hβ.le (hsol.le_temp_of_nonneg_flux hα hk hT₀ hq_pc hq_nn)
 
 /-- Lower bound $s(t) \ge s_0$ for all $t \ge 0$ under $T_0 \ge T_{\mathrm{m}}$ and piecewise
-continuous $q \ge 0$ (`\label{cor:ops-interface-monotonicity}`). -/
+continuous $q \ge 0$. -/
 theorem IsOnePhaseStefanSolution.le_s
     (hsol : IsOnePhaseStefanSolution α β k Tm s₀ T₀ q T s)
     (hα : 0 < α) (hβ : 0 < β) (hk : 0 < k) (hT₀ : ∀ x ∈ Set.Icc 0 s₀, Tm ≤ T₀ x)
@@ -952,7 +958,7 @@ private lemma stefanTotalEnthalpy_sub_eq_of_continuousAt_Icc
         rw [hsensible]
     _ = ∫ τ in t₁..t₂, q τ := by rw [hTx_rew]; ring
 
-/-- **Global enthalpy conservation** (`\label{thm:ops-enthalpy-conservation}`): for $\alpha > 0$,
+/-- **Global enthalpy conservation**: for $\alpha > 0$,
 $\beta > 0$, $k > 0$ and any piecewise continuous boundary flux $q$ on $[0, \infty)$, every
 classical solution $(T, s)$ satisfies $H(t) - H(0) = \int_0^t q(\tau)\,\mathrm{d}\tau$ for all
 $t \ge 0$. -/
@@ -1029,7 +1035,7 @@ theorem IsOnePhaseStefanSolution.hasDerivWithinAt_stefanTotalEnthalpy_of_continu
   · linarith [hsol.stefanTotalEnthalpy_sub_zero_eq_integral hα hβ hk hq_pc ht]
 
 /-- Differential enthalpy balance $\dot{H}(t) = q(t)$ within $[0, \infty)$ when $q$ is continuous on
-$[0, \infty)$ (`\label{thm:ops-enthalpy-conservation}`). -/
+$[0, \infty)$. -/
 theorem IsOnePhaseStefanSolution.hasDerivWithinAt_stefanTotalEnthalpy
     (hsol : IsOnePhaseStefanSolution α β k Tm s₀ T₀ q T s)
     (hα : 0 < α) (hβ : 0 < β) (hk : 0 < k) (hq_cont : ContinuousOn q (Set.Ici 0))
@@ -1133,7 +1139,7 @@ private lemma eq_zero_on_Icc_of_nonneg_of_integral_eq_zero {f : ℝ → ℝ} {b 
   linarith
 
 /-- **Unconditional uniqueness of the stationary equilibrium**
-(`\label{prop:ops-equilibrium-uniqueness-and-sharpness}`(a)): for $\alpha > 0$, $\beta > 0$,
+( (a)): for $\alpha > 0$, $\beta > 0$,
 $k > 0$, $s_0 > 0$, any classical solution $(T, s)$ with $T_0 \equiv T_{\mathrm{m}}$ on $[0, s_0]$
 and $q \equiv 0$ on $[0, \infty)$ satisfies $s(t) = s_0$ for all $t \ge 0$ and
 $T(x, t) = T_{\mathrm{m}}$ for all $x \in [0, s_0]$. -/
@@ -1179,7 +1185,7 @@ theorem eq_stationary_of_zero_flux {α β k Tm s₀ : ℝ} {T : ℝ → ℝ → 
   linarith
 
 /-- **Negative-flux sharpness witness**
-(`\label{prop:ops-equilibrium-uniqueness-and-sharpness}`(b)): for $\alpha > 0$, $\beta > 0$,
+( (b)): for $\alpha > 0$, $\beta > 0$,
 $k > 0$, $s_0 > 0$, under negative constant boundary flux $q \equiv -1$, no global classical
 solution $(T, s)$ on $[0, \infty)$ with $T_0 \equiv T_{\mathrm{m}}$ can satisfy
 $T(x, t) \ge T_{\mathrm{m}}$ everywhere on $\overline{\Omega}_s$. -/

@@ -43,6 +43,11 @@ This module extends `PaperLib.Combinatorics.WordRepresentable.Basic` with:
   `SimpleGraph.isWordRepresentable_bot`, `SimpleGraph.isWordRepresentable_top`
 - `SimpleGraph.exists_isKUniform_wordRepresents`,
   `SimpleGraph.isWordRepresentable_iff_exists_wordRepresents`
+
+## References
+
+* Khyodeno Mozhui, Tithi Dwary, K. V. Krishna, *Line Graphs of Non-Word-Representable Graphs are
+  Not Always Non-Word-Representable*, arXiv:2509.03339 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

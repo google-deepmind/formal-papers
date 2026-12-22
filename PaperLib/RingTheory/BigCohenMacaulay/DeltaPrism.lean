@@ -48,12 +48,12 @@ noncomputable def mvPolyDeltaSection :
 lemma mvPolyDeltaSection_coeff_zero (f : MvPolynomial ℕ W) :
     (mvPolyDeltaSection (p := p) f).coeff 0 = f := by
   let ψ : MvPolynomial ℕ W →+* MvPolynomial ℕ W :=
-    (TruncatedWittVector.constantCoeff p 2 (MvPolynomial ℕ W)).comp (mvPolyDeltaSection (p := p))
+    TruncatedWittVector.constantCoeff.comp (mvPolyDeltaSection (p := p))
   have hψ : ψ = RingHom.id (MvPolynomial ℕ W) := by
     apply MvPolynomial.ringHom_ext
     · intro w
       simp only [ψ, RingHom.comp_apply, RingHom.id_apply, TruncatedWittVector.constantCoeff_apply,
-        mvPolyDeltaSection, MvPolynomial.eval₂Hom_C, TruncatedWittVector.coeff_map,
+        mvPolyDeltaSection, MvPolynomial.eval₂Hom_C, TruncatedWittVector.map_coeff,
         DeltaRing.wittTwoSection_coeff_zero]
     · intro n
       simp only [ψ, RingHom.comp_apply, RingHom.id_apply, TruncatedWittVector.constantCoeff_apply,
@@ -77,7 +77,7 @@ lemma mvPolyDelta_C (w : W) :
   change (mvPolyDeltaSection (p := p) (MvPolynomial.C w)).coeff 1 =
     MvPolynomial.C (DeltaRing.delta p w)
   simp only [mvPolyDeltaSection, MvPolynomial.eval₂Hom_C, RingHom.comp_apply,
-    TruncatedWittVector.coeff_map, DeltaRing.wittTwoSection_coeff_one]
+    TruncatedWittVector.map_coeff, DeltaRing.wittTwoSection_coeff_one]
 
 lemma mvPolyDelta_X (n : ℕ) :
     let _ := mvPolyDeltaRing (p := p) (W := W)

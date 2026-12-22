@@ -38,13 +38,13 @@ variable {V : Type*}
 private lemma mem_support_map_induce' {G : SimpleGraph V} {s : Set V} {a b : s}
     (q : (G.induce s).Walk a b) {x : V}
     (hx : x ∈ (q.map (Embedding.induce s).toHom).support) :
-    ∃ u : s, u ∈ q.support ∧ u.1 = x := by
+    ∃ u : s, u ∈ q.support ∧ u.val = x := by
   rw [Walk.support_map, List.mem_map] at hx
   exact hx
 
 private lemma val_mem_support_of_induce' {G : SimpleGraph V} {s : Set V} {a b : V}
     {w : G.Walk a b} {hw : ∀ z ∈ w.support, z ∈ s} {u : s}
-    (hu : u ∈ (w.induce s hw).support) : u.1 ∈ w.support := by
+    (hu : u ∈ (w.induce s hw).support) : u.val ∈ w.support := by
   induction w with
   | nil =>
     simp only [Walk.induce_nil, Walk.support_nil, List.mem_singleton] at hu ⊢
@@ -184,16 +184,16 @@ theorem initChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
           hP_L (P.length - 2) (by omega) (by omega)
         exact Set.disjoint_left.mp hLD hprev_L hprev_D
       have hD_conn2 : (G.induce D).IsVertexConnected 2 := by
-        let DB : Set Vu := {x : Vu | x.1 ∈ D}
+        let DB : Set Vu := {x : Vu | x.val ∈ D}
         have hDB_card : Nat.card DB = Nat.card D :=
-          Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.2⟩,
-            fun y ↦ ⟨⟨y.1, hD_neu y.1 y.2⟩, y.2⟩,
+          Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.property⟩,
+            fun y ↦ ⟨⟨y.val, hD_neu y.val y.property⟩, y.property⟩,
             fun x ↦ by cases x; rfl, fun y ↦ by cases y; rfl⟩
         have hDB2 : (H.induce DB).IsVertexConnected 2 :=
           IsBlock.isVertexConnected_two_of_natCard hD_block (by omega)
         let iso : H.induce DB ≃g G.induce D := {
-          toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, hD_neu y.1 y.2⟩, y.2⟩
+          toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, hD_neu y.val y.property⟩, y.property⟩
           left_inv := fun x ↦ by cases x; rfl
           right_inv := fun y ↦ by cases y; rfl
           map_rel_iff' := Iff.rfl }
@@ -267,7 +267,7 @@ theorem initChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
             rw [length_induce_eq]; exact hq_len
           exact IsBlock.no_external_path hD_block hxD hyD qH hqH_path hqH_len
             fun z hz hzx hzy ↦
-              hq_int z.1 (val_mem_support_of_induce' hz)
+              hq_int z.val (val_mem_support_of_induce' hz)
                 (fun hEq ↦ hzx (Subtype.ext hEq)) (fun hEq ↦ hzy (Subtype.ext hEq)))
         (fun hlen1 x hxD ↦ by
           have hi1_0 : i1 = 0 := by
@@ -312,7 +312,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     {γ : ∀ ⦃x y : V⦄, G.Adj x y → _root_.Path (ν x) (ν y)} {C : List V} {u v : V}
     (hG : IsCircuitGraph G ν γ C) (s : OuterBlockDecomp G ν γ C u v)
     (hpTop_len : 3 ≤ s.pTop.support.length) (hpBot_len : 3 ≤ s.pBot.support.length)
-    (hncut : ¬ ((G.induce s.B).induce ({w : s.B | w.1 ≠ s.aT} : Set s.B)).IsCutVertex
+    (hncut : ¬ ((G.induce s.B).induce ({w : s.B | w.val ≠ s.aT} : Set s.B)).IsCutVertex
       ⟨⟨v, s.v_mem_B⟩, s.hav.symm⟩) :
     ∃ s' : OuterBlockDecomp G ν γ C u v,
       s'.B ⊆ s.B ∧ s.aT ∉ s'.B ∧ 2 ≤ s'.cOut.length ∧
@@ -335,9 +335,9 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     have hsupp_eq : L_B.map Subtype.val = s.pTop.support := by rw [hLB_map, s.hpTop_supp]
     have hj' : j + 1 < s.pTop.support.length := by omega
     have hmemE := mem_edges_of_support_getElem s.pTop j hj'
-    have h1 : s.pTop.support[j]'(by omega) = (L_B[j]'(by omega)).1 := by
+    have h1 : s.pTop.support[j]'(by omega) = (L_B[j]'(by omega)).val := by
       simp only [← hsupp_eq, List.getElem_map]
-    have h2 : s.pTop.support[j + 1]'hj' = (L_B[j + 1]'hj).1 := by
+    have h2 : s.pTop.support[j + 1]'hj' = (L_B[j + 1]'hj).val := by
       simp only [← hsupp_eq, List.getElem_map]
     rw [h1, h2] at hmemE
     exact (cycleEdgeSet_map_val_iff (C := s.cB)).mp ((s.hCB_edges _).mpr (Or.inl hmemE))
@@ -432,7 +432,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     rw [List.nodup_cons] at hnodup_B
     obtain ⟨hat_notPB, hPB_nodup⟩ := hnodup_B
     let VaB : Set s.B := {w : s.B | w ≠ a_t'}
-    have hVaB_eq : ({w : s.B | w.1 ≠ s.aT} : Set s.B) = VaB := by
+    have hVaB_eq : ({w : s.B | w.val ≠ s.aT} : Set s.B) = VaB := by
       ext w; simp [VaB, a_t', Subtype.ext_iff]
     have hPB_ne_at : ∀ j (hj : j < P_B.length), P_B[j]'hj ≠ a_t' := fun j hj hEq ↦
       hat_notPB (hEq ▸ List.getElem_mem hj)
@@ -442,10 +442,10 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
           ⟨v', fun hEq ↦ s.hav (congrArg Subtype.val hEq).symm⟩ := Subtype.ext hPB_iv
       rw [hEq]
       intro hcut
-      let hiso : (G.induce s.B).induce ({w : s.B | w.1 ≠ s.aT} : Set s.B) ≃g
+      let hiso : (G.induce s.B).induce ({w : s.B | w.val ≠ s.aT} : Set s.B) ≃g
           (G.induce s.B).induce VaB := {
-        toFun := fun x ↦ ⟨x.1, fun hEq ↦ x.2 (congrArg Subtype.val hEq)⟩
-        invFun := fun y ↦ ⟨y.1, fun hEq ↦ y.2 (Subtype.ext hEq)⟩
+        toFun := fun x ↦ ⟨x.val, fun hEq ↦ x.property (congrArg Subtype.val hEq)⟩
+        invFun := fun y ↦ ⟨y.val, fun hEq ↦ y.property (Subtype.ext hEq)⟩
         left_inv := fun x ↦ by cases x; rfl
         right_inv := fun y ↦ by cases y; rfl
         map_rel_iff' := Iff.rfl }
@@ -472,7 +472,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         IsCircuitGraph (G.induce s.B) (ν ∘ Subtype.val) (fun _ _ huv ↦ γ huv) (a_t' :: P_B) :=
       hCB1_eq ▸ hB_rot
     have hPB_adj : ∀ j (hj : j + 1 < P_B.length),
-        G.Adj (P_B[j]'(by omega)).1 (P_B[j + 1]'hj).1 := by
+        G.Adj (P_B[j]'(by omega)).val (P_B[j + 1]'hj).val := by
       intro j hj
       have hadj := hB_rot'.outer.cycle.2.2 (j + 1) (by simp; omega)
       have hmod : (j + 1 + 1) % (a_t' :: P_B).length = j + 2 :=
@@ -484,7 +484,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       have hadj : ((G.induce s.B).induce VaB).Adj
           ⟨P_B[iv]'(by omega), hPB_ne_at iv (by omega)⟩
           ⟨P_B[iv - 1]'(by omega), hPB_ne_at (iv - 1) (by omega)⟩ := by
-        change G.Adj (P_B[iv]'(by omega)).1 (P_B[iv - 1]'(by omega)).1
+        change G.Adj (P_B[iv]'(by omega)).val (P_B[iv - 1]'(by omega)).val
         have h1 := hPB_adj (iv - 1) (by omega)
         have hidx : iv - 1 + 1 = iv := by omega
         exact (by simpa only [hidx] using h1 : G.Adj _ _).symm
@@ -524,37 +524,37 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         Set.ncard_insert_of_notMem (by simp [hne3]), Set.ncard_singleton] at hle
       exact hle
     let D : Set V := Subtype.val '' D_B
-    have hD_sub_B : D ⊆ s.B := by rintro _ ⟨w, -, rfl⟩; exact w.2
+    have hD_sub_B : D ⊆ s.B := by rintro _ ⟨w, -, rfl⟩; exact w.property
     have hat_notD : s.aT ∉ D := by
       rintro ⟨w, hw, hEq⟩
       exact hDB_ne w hw (Subtype.ext hEq)
     have hD_conn2 : (G.induce D).IsVertexConnected 2 := by
-      let DB_set : Set VaB := {x : VaB | x.1 ∈ D_B}
+      let DB_set : Set VaB := {x : VaB | x.val ∈ D_B}
       have hDB_card : Nat.card DB_set = Nat.card D_B :=
-        Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.2⟩,
-          fun y ↦ ⟨⟨y.1, hDB_ne y.1 y.2⟩, y.2⟩,
+        Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.property⟩,
+          fun y ↦ ⟨⟨y.val, hDB_ne y.val y.property⟩, y.property⟩,
           fun x ↦ by cases x; rfl, fun y ↦ by cases y; rfl⟩
       have hDB2 : (((G.induce s.B).induce VaB).induce DB_set).IsVertexConnected 2 :=
         IsBlock.isVertexConnected_two_of_natCard hDB_block (by omega)
       let iso : ((G.induce s.B).induce VaB).induce DB_set ≃g G.induce D := {
-        toFun := fun x ↦ ⟨x.1.1.1, ⟨x.1.1, x.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨⟨⟨y.1, hD_sub_B y.2⟩, fun hEq ↦ hat_notD (by
-            have : y.1 = s.aT := congrArg Subtype.val hEq
-            exact this ▸ y.2)⟩, by
-          obtain ⟨w, hw, hwEq⟩ := y.2
-          have : (⟨y.1, hD_sub_B y.2⟩ : s.B) = w := Subtype.ext hwEq.symm
+        toFun := fun x ↦ ⟨x.val.val.val, ⟨x.val.val, x.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨⟨⟨y.val, hD_sub_B y.property⟩, fun hEq ↦ hat_notD (by
+            have : y.val = s.aT := congrArg Subtype.val hEq
+            exact this ▸ y.property)⟩, by
+          obtain ⟨w, hw, hwEq⟩ := y.property
+          have : (⟨y.val, hD_sub_B y.property⟩ : s.B) = w := Subtype.ext hwEq.symm
           exact this ▸ hw⟩
         left_inv := fun x ↦ by cases x; rfl
         right_inv := fun y ↦ by cases y; rfl
         map_rel_iff' := Iff.rfl }
       exact iso.isVertexConnected_iff.mpr hDB2
-    have hPB0_adj : G.Adj s.aT (P_B[0]'(by omega)).1 := by
+    have hPB0_adj : G.Adj s.aT (P_B[0]'(by omega)).val := by
       have hadj := hB_rot'.outer.cycle.2.2 0 (by simp)
       have hmod : (0 + 1) % (a_t' :: P_B).length = 1 := Nat.mod_eq_of_lt (by simp; omega)
       have hadj' : (G.induce s.B).Adj a_t' (P_B[0]'(by omega)) := by
         simpa only [hmod, List.getElem_cons_zero, List.getElem_cons_succ] using hadj
       exact hadj'
-    have hPBlast_adj : G.Adj s.aT (P_B[P_B.length - 1]'(by omega)).1 := by
+    have hPBlast_adj : G.Adj s.aT (P_B[P_B.length - 1]'(by omega)).val := by
       have hadj := hB_rot'.outer.cycle.2.2 P_B.length (by simp)
       have hmod : (P_B.length + 1) % (a_t' :: P_B).length = 0 := by
         rw [List.length_cons, Nat.mod_self]
@@ -582,7 +582,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         · have hx_notDB : xB ∉ D_B := fun hm ↦ hxD ⟨xB, hm, rfl⟩
           rcases hpartB xB hxat with hxL | hxDB | hxR
           · obtain ⟨qL, hqL⟩ := hLB'_reach xB hxL
-            let qG : G.Walk (P_B[0]'(by omega)).1 x :=
+            let qG : G.Walk (P_B[0]'(by omega)).val x :=
               qL.reverse.map (Embedding.induce s.B).toHom
             refine ⟨qat.append (Walk.cons hPB0_adj qG), fun z hz ↦ ?_⟩
             rcases (Walk.mem_support_append_iff _ _).mp hz with h1 | h2
@@ -596,7 +596,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
                 exact Set.disjoint_left.mp hLDB (hqL w hw) ((Subtype.ext hEq.symm) ▸ hw')
           · exact (hx_notDB hxDB).elim
           · obtain ⟨qR, hqR⟩ := hRB'_reach xB hxR
-            let qG : G.Walk (P_B[P_B.length - 1]'(by omega)).1 x :=
+            let qG : G.Walk (P_B[P_B.length - 1]'(by omega)).val x :=
               qR.reverse.map (Embedding.induce s.B).toHom
             refine ⟨qat.append (Walk.cons hPBlast_adj qG), fun z hz ↦ ?_⟩
             rcases (Walk.mem_support_append_iff _ _).mp hz with h1 | h2
@@ -648,13 +648,13 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         rw [isVertexConnected_two_iff] at hB2
         refine @SimpleGraph.Connected.mk VaB ((G.induce s.B).induce VaB) (fun x y ↦ ?_)
           ⟨⟨v', fun hEq ↦ s.hav (congrArg Subtype.val hEq).symm⟩⟩
-        have hreach : (G.induce s.B).Reachable x.1 y.1 := hB2.2.1 x.1 y.1
+        have hreach : (G.induce s.B).Reachable x.val y.val := hB2.2.1 x.val y.val
         by_contra hno
-        have hall : ∀ p : (G.induce s.B).Walk x.1 y.1, a_t' ∈ p.support := fun p ↦ by
+        have hall : ∀ p : (G.induce s.B).Walk x.val y.val, a_t' ∈ p.support := fun p ↦ by
           by_contra hnot
           exact hno ⟨p.induce VaB fun z hz hEq ↦ hnot (hEq ▸ hz)⟩
         exact hB2.2.2 a_t' (isCutVertex_iff_exists_forall_walk_mem_support.mpr
-          ⟨x.1, y.1, x.2, y.2, hreach, hall⟩)
+          ⟨x.val, y.val, x.property, y.property, hreach, hall⟩)
       have h0_ne_v : (⟨P_B[0]'(by omega), hPB_ne_at 0 (by omega)⟩ : VaB) ≠
           ⟨P_B[iv]'(by omega), hPB_ne_at iv (by omega)⟩ := fun hEq ↦ by
         have : 0 = iv := congrArg Fin.val (List.nodup_iff_injective_getElem.mp hPB_nodup
@@ -693,12 +693,12 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       simp only [pB, Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
         or_false] at hwp
       rcases hwp with hEq | hEq
-      · exact w'.2 hEq
+      · exact w'.property hEq
       · apply hqVa
         have : w' = ⟨P_B[iv]'(by omega), hPB_ne_at iv (by omega)⟩ :=
           Subtype.ext (hEq.trans hPB_iv.symm)
         exact this ▸ hw'
-    let a_next : V := (P_B[i1]'(by omega)).1
+    let a_next : V := (P_B[i1]'(by omega)).val
     have hcard_lt : Nat.card D < Nat.card s.B := by
       rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
       exact Set.ncard_lt_ncard
@@ -757,7 +757,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
             have hadjB : ((G.induce s.B).induce VaB).Adj
                 ⟨P_B[iv]'(by omega), hPB_ne_at iv (by omega)⟩
                 ⟨⟨x, hxB⟩, fun hEq ↦ hxat (congrArg Subtype.val hEq)⟩ := by
-              change G.Adj (P_B[iv]'(by omega)).1 x; rw [hPB_iv]; exact hxv.symm
+              change G.Adj (P_B[iv]'(by omega)).val x; rw [hPB_iv]; exact hxv.symm
             exact hxD ⟨⟨x, hxB⟩,
               adj_mem_block_of_not_isCutVertex hDB_block hv_DB hncut' hadjB, rfl⟩
         · exact s.hv_out_adj x hxB hxv)
@@ -766,7 +766,7 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         · have hq_not_at : s.aT ∉ q.support := hq_noA s.aT (mem_insert _ _)
           let qB : (G.induce s.B).Walk ⟨x, hD_sub_B hxD⟩ ⟨y, hD_sub_B hyD⟩ := q.induce s.B hallB
           have hqB_ne : ∀ z ∈ qB.support, z ∈ VaB := fun z hz hEq ↦ by
-            have hz1 : z.1 = s.aT := congrArg Subtype.val hEq
+            have hz1 : z.val = s.aT := congrArg Subtype.val hEq
             exact hq_not_at (hz1 ▸ val_mem_support_of_induce' hz)
           have hxVa : (⟨x, hD_sub_B hxD⟩ : s.B) ∈ VaB := fun hEq ↦ by
             have hx1 : x = s.aT := congrArg Subtype.val hEq
@@ -793,10 +793,10 @@ theorem stepChoppingState [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
             rcases hyD with ⟨w, hw, rfl⟩; exact hw
           exact IsBlock.no_external_path hDB_block hxDB hyDB qVa hqVa_path hqVa_len
             fun z hz hzx hzy hDB ↦
-              hq_int z.1.1 (val_mem_support_of_induce' (val_mem_support_of_induce' hz))
+              hq_int z.val.val (val_mem_support_of_induce' (val_mem_support_of_induce' hz))
                 (fun hEq ↦ hzx (Subtype.ext (Subtype.ext hEq)))
                 (fun hEq ↦ hzy (Subtype.ext (Subtype.ext hEq)))
-                ⟨z.1, hDB, rfl⟩
+                ⟨z.val, hDB, rfl⟩
         · push Not at hallB
           obtain ⟨b₁, b₂, r, hb₁, hb₂, hr_path, hr_len, hr_sub, hr_int⟩ :=
             exists_subpath_outside (hD_sub_B hxD) (hD_sub_B hyD) q hq hallB

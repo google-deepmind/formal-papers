@@ -34,6 +34,11 @@ truncated-power representation with exact half-integer values.
 * `BSpline.cardinalBasis_neg_of_one_le`, `BSpline.continuous_cardinalBasis_of_one_le`,
   `BSpline.hasDerivAt_cardinalBasis_succ`, `BSpline.cardinalBasis_succ_eq_integral`,
   `BSpline.integral_cardinalBasis_eq_one`, `BSpline.cardinalBasis_succ_eq_truncated_powers`
+
+## References
+
+* Dionisio F. Yáñez, *Numerical integration rules based on B-spline bases*, arXiv:2405.11469
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

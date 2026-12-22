@@ -522,7 +522,8 @@ private lemma evalAt_log_mul_add {L : Type u} [NormedField L] [IsUltrametricDist
     rw [congrArg (fun f : L⟦X⟧ ↦ f.evalAt b) hg_eq.symm,
       show g = (aff (logOd L) : L⟦X⟧) + PowerSeries.C (-((PowerSeries.log L).evalAt a))
         by simp [g, map_neg, sub_eq_add_neg],
-      PowerSeries.OnOpenDisc.evalAt_add (PowerSeries.OnOpenDisc.mem_subring.mp (aff (logOd L)).2)
+      PowerSeries.OnOpenDisc.evalAt_add
+        (PowerSeries.OnOpenDisc.mem_subring.mp (aff (logOd L)).property)
         (PowerSeries.onOpenDisc_C _) hb, PowerSeries.evalAt_C, Algebra.algebraMap_self,
       RingHom.id_apply, ← sub_eq_add_neg,
       TauCeti.PowerSeries.OnOpenDisc.coe_affineAlgHom ha h1a1 (logOd L),
@@ -667,7 +668,7 @@ private lemma pow_mul_pow_le_factorial_div {r : ℝ} (hr : 0 < r) (hr1 : r < 1) 
       (fun _ _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self d))).trans
       (Real.sum_le_exp_of_nonneg (by positivity) (d + 1))
     rwa [show Real.exp ((m : ℝ) * (-Real.log r)) = (r ^ m)⁻¹ by
-      rw [mul_neg, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hr]] at h1
+      rw [mul_neg, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hr]] at h1
   rw [div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos d))] at hexp
   have hmul := mul_le_mul_of_nonneg_right hexp hrm.le
   rw [mul_right_comm, inv_mul_cancel₀ hrm.ne', one_mul, mul_pow] at hmul
@@ -724,9 +725,9 @@ private noncomputable def discToOd [IsAlgClosed L] : DiscAnalyticElement L L →
 private lemma norm_iota_coeff_le_matrix_sum (ι : AnalyticElement L →+* Od (AnalyticElement L))
     (hι_norm : ∀ (f : AnalyticElement L) (k : ℕ), ‖((ι f : (AnalyticElement L)⟦X⟧).coeff k)‖ ≤ ‖f‖)
     (A : Mat n (DiscAnalyticElement L L)) (i j : Fin n) (k : ℕ) :
-    ‖((ι (A i j).1 : (AnalyticElement L)⟦X⟧).coeff k)‖ ≤
+    ‖((ι (A i j).val : (AnalyticElement L)⟦X⟧).coeff k)‖ ≤
       1 + ∑ a : Fin n, ∑ b : Fin n, ‖(A a b : AnalyticElement L)‖ := by
-  have hle := (hι_norm (A i j).1 k).trans <|
+  have hle := (hι_norm (A i j).val k).trans <|
     (Finset.single_le_sum (f := fun b ↦ ‖(A i b : AnalyticElement L)‖)
       (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ j)).trans
       (Finset.single_le_sum (f := fun a ↦ ∑ b : Fin n, ‖(A a b : AnalyticElement L)‖)
@@ -817,15 +818,15 @@ private lemma formalShiftedSol_spec [CharZero L] (B : ℕ → Mat n (DiscAnalyti
     rfl
   have hmul0 := congrArg (((k + 1 : ℕ) : L) • ·) hs
   rw [smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)), one_smul] at hmul0
-  have hmul := congrArg (fun x : DiscAnalyticElement L L ↦ x.1) (congrFun (congrFun hmul0 i) j)
+  have hmul := congrArg (fun x : DiscAnalyticElement L L ↦ x.val) (congrFun (congrFun hmul0 i) j)
   have hsm : ∀ (m : ℕ) (x : DiscAnalyticElement L L),
-      ((m : L) • x).1 = (m : AnalyticElement L) * x.1 := fun m x ↦ by
-    rw [show ((m : L) • x).1 = (m : L) • x.1 from rfl, Algebra.smul_def, map_natCast]
+      ((m : L) • x).val = (m : AnalyticElement L) * x.val := fun m x ↦ by
+    rw [show ((m : L) • x).val = (m : L) • x.val from rfl, Algebra.smul_def, map_natCast]
   simp only [Matrix.smul_apply, Matrix.sub_apply, Subalgebra.coe_sub, hsm] at hmul
-  rw [show ((∑ r ∈ Finset.range (k + 1), B r * formalShiftedCoeff B (k - r)) i j).1 =
+  rw [show ((∑ r ∈ Finset.range (k + 1), B r * formalShiftedCoeff B (k - r)) i j).val =
       (∑ r ∈ Finset.range (k + 1),
         ((Matrix.of fun a b ↦ PowerSeries.mk fun m ↦ B m a b).map (PowerSeries.coeff r) *
-          (formalShiftedSol B).map (PowerSeries.coeff (k - r))) i j).1 by
+          (formalShiftedSol B).map (PowerSeries.coeff (k - r))) i j).val by
     congr 1; rw [Matrix.sum_apply]; exact Finset.sum_congr rfl fun r _ ↦ by
       rw [Matrix.mul_apply, Matrix.mul_apply]; exact Finset.sum_congr rfl fun _ _ ↦ by
         simp [formalShiftedSol]] at hmul
@@ -837,10 +838,10 @@ private lemma forward_fourier_onOpenDisc [IsAlgClosed L] (p : ℕ) [Fact p.Prime
     [NormedAlgebra ℚ_[p] L] {M : ℝ} (hM : 0 ≤ M) (U₁ : Mat n (Od (AnalyticElement L)))
     (Y : Mat n L⟦X⟧) (hY0 : Y.map PowerSeries.constantCoeff = 1)
     (hDR : ∀ (i j : Fin n) (k : ℕ),
-      ‖(U₁ i j).1.coeff k‖ ≤ M ^ (n - 1) * ((k + 1 : ℕ) : ℝ) ^ (n - 1))
+      ‖(U₁ i j).val.coeff k‖ ≤ M ^ (n - 1) * ((k + 1 : ℕ) : ℝ) ^ (n - 1))
     (U₁_at : L → Mat n (DiscAnalyticElement L L))
     (hU₁_at : ∀ {ζ : L}, ‖ζ - 1‖ < 1 → ∀ i j, (U₁_at ζ i j : AnalyticElement L) =
-        (U₁ i j).1.evalAt (algebraMap L (AnalyticElement L) (ζ - 1)))
+        (U₁ i j).val.evalAt (algebraMap L (AnalyticElement L) (ζ - 1)))
     (hU₁_at_mul_Y : ∀ {h : ℕ}, 1 ≤ h → ∀ {ζ : L}, ζ ^ (p ^ h) = 1 →
       (U₁_at ζ).map (DiscAnalyticElement.toPowerSeries fun _ ↦ rfl) * Y =
         Y.map (PowerSeries.rescale ζ)) : ∀ i j : Fin n, (Y i j).OnOpenDisc 1 := by
@@ -891,7 +892,7 @@ private lemma forward_fourier_onOpenDisc [IsAlgClosed L] (p : ℕ) [Fact p.Prime
           rw [ih r (Finset.mem_range.mp hr) (lt_trans (Finset.mem_range.mp hr) hkm), zero_mul,
             Matrix.zero_apply], zero_add, Nat.sub_self, hY0_c, mul_one] at h0
       simpa using h0
-  have hYm : (Y i j).coeff m = (M_hm i j).1.val.coeff m := by
+  have hYm : (Y i j).coeff m = (M_hm i j).val.val.coeff m := by
     have hm_eq := hprod_coeff i j m; simp only [sub_self, dvd_zero, ↓reduceIte] at hm_eq
     rw [coeff_matrix_mul, Finset.sum_range_succ, Finset.sum_eq_zero fun r hr ↦ by
         rw [hM_lt r (Finset.mem_range.mp hr), zero_mul, Matrix.zero_apply],
@@ -927,10 +928,11 @@ private lemma forward_fourier_onOpenDisc [IsAlgClosed L] (p : ℕ) [Fact p.Prime
     have hζ_le : ‖ζ - 1‖ ≤ r_h := norm_sub_one_le_of_pow_prime_eq_one p hh (hS_root ζ hζ)
     have hlt : ‖ζ - 1‖ < 1 := hζ_le.trans_lt hr_lt
     have ha : ‖algebraMap L (AnalyticElement L) (ζ - 1)‖ < 1 := by rwa [norm_algebraMap']
-    have hsum : HasSum (fun k ↦ (U₁ i j).1.coeff k *
+    have hsum : HasSum (fun k ↦ (U₁ i j).val.coeff k *
         (algebraMap L (AnalyticElement L) (ζ - 1)) ^ k) (U₁_at ζ i j : AnalyticElement L) := by
       rw [hU₁_at hlt i j]; simpa [smul_eq_mul] using
-        (PowerSeries.OnOpenDisc.mem_subring.mp (U₁ i j).2).hasSum_evalAt (A := AnalyticElement L) ha
+        (PowerSeries.OnOpenDisc.mem_subring.mp (U₁ i j).property).hasSum_evalAt
+          (A := AnalyticElement L) ha
     refine norm_hasSum_le_ultra hsum (by positivity) fun k ↦ ?_
     rw [norm_mul, norm_pow, norm_algebraMap']
     have hkr1 : ((k + 1 : ℕ) : ℝ) ^ d * r_h ^ (k + 1) ≤ (d.factorial : ℝ) / δ ^ d := by
@@ -943,7 +945,7 @@ private lemma forward_fourier_onOpenDisc [IsAlgClosed L] (p : ℕ) [Fact p.Prime
         (mul_le_mul hrh_inv_le hkr1 (by positivity) (Nat.cast_pos.mpr hp.pos).le).trans_eq (by ring)
     have hmul := mul_le_mul (hDR i j k) (pow_le_pow_left₀ (norm_nonneg _) hζ_le k)
       (by positivity) (by positivity)
-    exact (by linarith : ‖(U₁ i j).1.coeff k‖ * ‖ζ - 1‖ ^ k ≤
+    exact (by linarith : ‖(U₁ i j).val.coeff k‖ * ‖ζ - 1‖ ^ k ≤
       M ^ d * (((k + 1 : ℕ) : ℝ) ^ d * r_h ^ k)).trans <|
       (mul_le_mul_of_nonneg_left hkr (by positivity)).trans_eq (by simp [B_h]; ring)
   have hph_le : (p : ℝ) ^ h ≤ (p : ℝ) * (m : ℝ) := by
@@ -969,15 +971,15 @@ variable (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] L]
   (ι : AnalyticElement L →+* PowerSeries.OnOpenDisc.subring (AnalyticElement L) 1)
   (hι_norm : ∀ (f : AnalyticElement L) (k : ℕ), ‖((ι f : (AnalyticElement L)⟦X⟧).coeff k)‖ ≤ ‖f‖)
   (hι_disc : ∀ (g : DiscAnalyticElement L L) (k : ℕ),
-    ((ι g.1 : (AnalyticElement L)⟦X⟧).coeff k) ∈ DiscAnalyticElement L L)
+    ((ι g.val : (AnalyticElement L)⟦X⟧).coeff k) ∈ DiscAnalyticElement L L)
   (hι_coeff : ∀ (g : DiscAnalyticElement L L) (k m : ℕ),
-    (((ι g.1 : (AnalyticElement L)⟦X⟧).coeff k).val.coeff (m : ℤ)) =
-      (m.choose k : L) * g.1.val.coeff (m : ℤ))
+    (((ι g.val : (AnalyticElement L)⟦X⟧).coeff k).val.coeff (m : ℤ)) =
+      (m.choose k : L) * g.val.val.coeff (m : ℤ))
   (A : Matrix (Fin n) (Fin n) (DiscAnalyticElement L L))
   (hnil : (A.map (fun g ↦ (g : AnalyticElement L).val.coeff 0)) ^ n = 0)
 
 private noncomputable def iotaDisc (k : ℕ) : Matrix (Fin n) (Fin n) (DiscAnalyticElement L L) :=
-  Matrix.of fun i j ↦ ⟨((ι (A i j).1 : (AnalyticElement L)⟦X⟧).coeff k), hι_disc (A i j) k⟩
+  Matrix.of fun i j ↦ ⟨((ι (A i j).val : (AnalyticElement L)⟦X⟧).coeff k), hι_disc (A i j) k⟩
 
 private lemma iotaDisc_map :
     (Matrix.of fun i j ↦ PowerSeries.mk fun k ↦ iotaDisc ι hι_disc A k i j).map
@@ -1038,7 +1040,7 @@ private lemma forward_transfer
     change constE.mapMatrix (U.val * u0InvOd.val) = 1
     rw [map_mul, show constE.mapMatrix u0InvOd.val = u0⁻¹.val by
       ext i j; simp [u0InvOd, constE, constOd]]; exact u0.mul_inv
-  have hU₁_ode : (U₁.val.map fun g ↦ dX g.1) = ιA_ps * U₁.val.map Subtype.val := by
+  have hU₁_ode : (U₁.val.map fun g ↦ dX g.val) = ιA_ps * U₁.val.map Subtype.val := by
     have hU' : (U.val.map Subtype.val).map dX = ιA_ps * U.val.map Subtype.val :=
       hU.trans (map_mul subAE _ _)
     change (subAE (U.val * u0InvOd.val)).map dX = _
@@ -1066,7 +1068,7 @@ private lemma forward_transfer
       DiscAnalyticElement L L := fun k i j ↦ by
     have h := congrArg (PowerSeries.coeff k) (congrFun (congrFun hU₁_eq_Ud i) j)
     simp only [Matrix.map_apply, toAE, RingHom.mapMatrix_apply, PowerSeries.coeff_map] at h
-    rw [h]; exact ((U_d i j).coeff k).2
+    rw [h]; exact ((U_d i j).coeff k).property
   let δZ : (AnalyticElement L)⟦X⟧ →+ (AnalyticElement L)⟦X⟧ :=
     { toFun := fun f ↦ PowerSeries.mk fun k ↦ AnalyticElement.eulerDeriv (f.coeff k)
       map_zero' := by ext k; simp, map_add' := fun f g ↦ by ext k; simp }
@@ -1087,18 +1089,18 @@ private lemma forward_transfer
       Algebra.smul_def, Algebra.smul_def, map_natCast, map_natCast]; push_cast; ring
   have hδZ_ιA : ιA_ps.map δZ = ιA_ps.map dX := Matrix.ext fun i j ↦ PowerSeries.ext fun k ↦ by
     simp only [Matrix.map_apply, ιA_ps, dX, δZ, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-      PowerSeries.coeff_mk]; rw [hι_deriv (A i j).1]
-    let g' : DiscAnalyticElement L L := ⟨AnalyticElement.eulerDeriv (A i j).1,
-      DiscAnalyticElement.eulerDeriv_mem (fun _ ↦ rfl) (A i j).2⟩
+      PowerSeries.coeff_mk]; rw [hι_deriv (A i j).val]
+    let g' : DiscAnalyticElement L L := ⟨AnalyticElement.eulerDeriv (A i j).val,
+      DiscAnalyticElement.eulerDeriv_mem (fun _ ↦ rfl) (A i j).property⟩
     exact congrArg Subtype.val <| DiscAnalyticElement.toPowerSeries_injective (fun _ ↦ rfl)
-      (show toPS ⟨AnalyticElement.eulerDeriv ((ι (A i j).1 : (AnalyticElement L)⟦X⟧).coeff k),
+      (show toPS ⟨AnalyticElement.eulerDeriv ((ι (A i j).val : (AnalyticElement L)⟦X⟧).coeff k),
           DiscAnalyticElement.eulerDeriv_mem (fun _ ↦ rfl) (hι_disc (A i j) k)⟩ =
-        toPS ⟨((ι g'.1 : (AnalyticElement L)⟦X⟧).coeff k), hι_disc g' k⟩ from
+        toPS ⟨((ι g'.val : (AnalyticElement L)⟦X⟧).coeff k), hι_disc g' k⟩ from
         PowerSeries.ext fun m ↦ by
           simp only [toPS, DiscAnalyticElement.coeff_toPowerSeries, AnalyticElement.toAmice_apply,
             g', AnalyticElement.val_eulerDeriv, AmiceRing.coeff_eulerDeriv,
             hι_coeff (A i j) k m, hι_coeff g' k m]; ring)
-  let U₁_ps := U₁.val.map Subtype.val; let A_C := A.map fun g ↦ PowerSeries.C g.1
+  let U₁_ps := U₁.val.map Subtype.val; let A_C := A.map fun g ↦ PowerSeries.C g.val
   have hδZ_U₁ : U₁_ps.map δZ = ιA_ps * U₁_ps - U₁_ps * A_C := by
     let D := U₁_ps.map δZ - ιA_ps * U₁_ps + U₁_ps * A_C
     suffices hD0 : D = 0 from Matrix.ext fun i j ↦ by
@@ -1139,7 +1141,7 @@ private lemma forward_transfer
         show A_C.map dX = 0 from Matrix.ext fun a b ↦ by simp [A_C, dX], mul_zero, add_zero]
       simp only [D]; noncomm_ring
   let φ₀ := PowerSeries.constantCoeff.comp toPS.toRingHom; let W_Z0 := U_d.map (PowerSeries.map φ₀)
-  have hW_coeff (i j) (k) : (W_Z0 i j).coeff k = ((U₁.val i j).1.coeff k).val.coeff 0 := by
+  have hW_coeff (i j) (k) : (W_Z0 i j).coeff k = ((U₁.val i j).val.coeff k).val.coeff 0 := by
     have h := congrArg (PowerSeries.coeff k) (congrFun (congrFun hU₁_eq_Ud i) j)
     simp only [Matrix.map_apply, toAE, RingHom.mapMatrix_apply, PowerSeries.coeff_map] at h
     rw [h]; simp [W_Z0, φ₀, toPS, ← PowerSeries.coeff_zero_eq_constantCoeff]
@@ -1154,12 +1156,12 @@ private lemma forward_transfer
           PowerSeries.coeff_C, ← PowerSeries.coeff_zero_eq_constantCoeff]
         change (DiscAnalyticElement.toPowerSeries (fun _ ↦ rfl) _).coeff 0 = _
         rw [DiscAnalyticElement.coeff_toPowerSeries, AnalyticElement.toAmice_apply]
-        change (((ι (A i j).1 : (AnalyticElement L)⟦X⟧).coeff k).val.coeff (0 : ℕ)) = _
+        change (((ι (A i j).val : (AnalyticElement L)⟦X⟧).coeff k).val.coeff (0 : ℕ)) = _
         rw [hι_coeff (A i j) k 0]; cases k <;> simp) (expNilpotentLog_ode hnil)
   let U₁_at : L → Matrix (Fin n) (Fin n) (DiscAnalyticElement L L) := fun ζ ↦
     if hlt : ‖ζ - 1‖ < 1 then Matrix.of fun i j ↦
-      ⟨(U₁.val i j).1.evalAt (algebraMap L (AnalyticElement L) (ζ - 1)),
-        evalAt_mem_disc_of_coeff_mem (PowerSeries.OnOpenDisc.mem_subring.mp (U₁.val i j).2)
+      ⟨(U₁.val i j).val.evalAt (algebraMap L (AnalyticElement L) (ζ - 1)),
+        evalAt_mem_disc_of_coeff_mem (PowerSeries.OnOpenDisc.mem_subring.mp (U₁.val i j).property)
           (fun k ↦ hU₁_disc k i j) hlt⟩ else 0
   refine forward_fourier_onOpenDisc p (by positivity : 0 ≤ M) U₁.val Y hY0 hDR U₁_at
     (fun hlt i j ↦ by simp [U₁_at, hlt]) fun {h} hh {ζ} hζ ↦ ?_
@@ -1171,27 +1173,29 @@ private lemma forward_transfer
   let evA := PowerSeries.OnOpenDisc.evalAtHom (AnalyticElement L) (A := AnalyticElement L) ha
   let Uζ_d := U₁_at ζ; have hZ0 : Uζ_d.map (fun g ↦ (g : AnalyticElement L).val.coeff 0) = 1 := by
     ext i j; have hW_od : (W_Z0 i j).OnOpenDisc 1 := by
-      rw [hW_Z0_eq]; exact PowerSeries.OnOpenDisc.mem_subring.mp ((expNilpotent A₀ (logOd L)) i j).2
+      rw [hW_Z0_eq]
+      exact PowerSeries.OnOpenDisc.mem_subring.mp ((expNilpotent A₀ (logOd L)) i j).property
     have hev : (Uζ_d i j : AnalyticElement L).val.coeff 0 = (W_Z0 i j).evalAt (ζ - 1) := by
       simpa [Uζ_d, U₁_at, hlt] using (hasSum_coeff_evalAt_analytic
-        (PowerSeries.OnOpenDisc.mem_subring.mp (U₁.val i j).2) hlt 0).unique
+        (PowerSeries.OnOpenDisc.mem_subring.mp (U₁.val i j).property) hlt 0).unique
         (by simpa [hW_coeff i j, smul_eq_mul] using hW_od.hasSum_evalAt (A := L) hlt)
     rw [Matrix.map_apply, hev, hW_Z0_eq, Matrix.map_apply]
     simpa [PowerSeries.OnOpenDisc.evalAtHom_apply] using congrFun (congrFun
       (expNilpotent_map_eq_one A₀ (logOd L) (PowerSeries.OnOpenDisc.evalAtHom L (A := L) hlt)
         (by rw [PowerSeries.OnOpenDisc.evalAtHom_apply]
             exact evalAt_log_root_sub_one (pow_ne_zero h hp.ne_zero) hζ hlt)) i) j
-  have hev_ι : ∀ g : DiscAnalyticElement L L, evA (ι g.1) ∈ DiscAnalyticElement L L ∧
-      ∀ m : ℕ, (evA (ι g.1)).val.coeff (m : ℤ) = ζ ^ m * g.1.val.coeff (m : ℤ) := fun g ↦
+  have hev_ι : ∀ g : DiscAnalyticElement L L, evA (ι g.val) ∈ DiscAnalyticElement L L ∧
+      ∀ m : ℕ, (evA (ι g.val)).val.coeff (m : ℤ) = ζ ^ m * g.val.val.coeff (m : ℤ) := fun g ↦
     ⟨by rw [PowerSeries.OnOpenDisc.evalAtHom_apply]
-        exact evalAt_mem_disc_of_coeff_mem (PowerSeries.OnOpenDisc.mem_subring.mp (ι g.1).2)
+        exact evalAt_mem_disc_of_coeff_mem
+          (PowerSeries.OnOpenDisc.mem_subring.mp (ι g.val).property)
           (hι_disc g) hlt, fun m ↦ by
       rw [PowerSeries.OnOpenDisc.evalAtHom_apply]
       refine (hasSum_coeff_evalAt_analytic
-        (PowerSeries.OnOpenDisc.mem_subring.mp (ι g.1).2) hlt m).unique ?_
+        (PowerSeries.OnOpenDisc.mem_subring.mp (ι g.val).property) hlt m).unique ?_
       rw [← show ∑ k ∈ Finset.range (m + 1),
-          ((ι g.1 : (AnalyticElement L)⟦X⟧).coeff k).val.coeff m * (ζ - 1) ^ k =
-          ζ ^ m * g.1.val.coeff m by
+          ((ι g.val : (AnalyticElement L)⟦X⟧).coeff k).val.coeff m * (ζ - 1) ^ k =
+          ζ ^ m * g.val.val.coeff m by
         have hb := add_pow (ζ - 1) (1 : L) m; rw [sub_add_cancel] at hb; rw [hb, Finset.sum_mul]
         exact Finset.sum_congr rfl fun k _ ↦ by rw [hι_coeff g k m, one_pow, mul_one]; ring]
       exact hasSum_sum_of_ne_finset_zero fun k hk ↦ by
@@ -1200,11 +1204,11 @@ private lemma forward_transfer
   let Uζ_ps := Uζ_d.map toPS; let Aζ_ps := A_ps.map (PowerSeries.rescale ζ)
   have hUζ_ode : Uζ_ps.map eXL = Aζ_ps * Uζ_ps - Uζ_ps * A_ps := by
     let Aζ_disc : Matrix (Fin n) (Fin n) (DiscAnalyticElement L L) :=
-      Matrix.of fun a b ↦ ⟨evA (ι (A a b).1), (hev_ι (A a b)).1⟩
-    have hev_ode : (Uζ_d.map fun g ↦ AnalyticElement.eulerDeriv g.1) =
+      Matrix.of fun a b ↦ ⟨evA (ι (A a b).val), (hev_ι (A a b)).1⟩
+    have hev_ode : (Uζ_d.map fun g ↦ AnalyticElement.eulerDeriv g.val) =
         Aζ_disc.map Subtype.val * Uζ_d.map Subtype.val -
           Uζ_d.map Subtype.val * A.map Subtype.val := by
-      rw [← show evA.mapMatrix (A.map fun g ↦ constOd g.1) = A.map Subtype.val from
+      rw [← show evA.mapMatrix (A.map fun g ↦ constOd g.val) = A.map Subtype.val from
             Matrix.ext fun i j ↦ by
               simp [evA, PowerSeries.OnOpenDisc.evalAtHom_apply, constOd, PowerSeries.evalAt_C],
         ← show evA.mapMatrix ((A.map Subtype.val).map ι) = Aζ_disc.map Subtype.val from
@@ -1214,12 +1218,13 @@ private lemma forward_transfer
               simp [Uζ_d, U₁_at, hlt, evA, PowerSeries.OnOpenDisc.evalAtHom_apply],
         ← map_mul, ← map_mul, ← map_sub]
       have hsub_ae : subAE (((A.map Subtype.val).map ι) * U₁.val -
-          U₁.val * (A.map fun g ↦ constOd g.1)) = ιA_ps * U₁_ps - U₁_ps * A_C := by
+          U₁.val * (A.map fun g ↦ constOd g.val)) = ιA_ps * U₁_ps - U₁_ps * A_C := by
         rw [map_sub, map_mul, map_mul]; rfl
       refine Matrix.ext fun i j ↦ ?_
-      rw [Matrix.map_apply, show (Uζ_d i j).1 = (U₁.val i j).1.evalAt
+      rw [Matrix.map_apply, show (Uζ_d i j).val = (U₁.val i j).val.evalAt
             (algebraMap L (AnalyticElement L) (ζ - 1)) by simp [Uζ_d, U₁_at, hlt],
-        eulerDeriv_evalAt_analytic (PowerSeries.OnOpenDisc.mem_subring.mp (U₁.val i j).2) hlt]
+        eulerDeriv_evalAt_analytic
+          (PowerSeries.OnOpenDisc.mem_subring.mp (U₁.val i j).property) hlt]
       change ((U₁_ps.map δZ) i j).evalAt _ = _
       rw [congrFun (congrFun hδZ_U₁ i) j, RingHom.mapMatrix_apply, Matrix.map_apply,
         PowerSeries.OnOpenDisc.evalAtHom_apply]
@@ -1237,7 +1242,7 @@ private lemma forward_transfer
     refine Matrix.ext fun i j ↦ PowerSeries.ext fun m ↦ ?_
     have hsub := congrArg (fun x : AnalyticElement L ↦ x.val.coeff m)
       (congrFun (congrFun hev_ode i) j); rw [Matrix.map_apply] at hsub
-    rw [show (Uζ_ps.map eXL i j).coeff m = (AnalyticElement.eulerDeriv (Uζ_d i j).1).val.coeff m
+    rw [show (Uζ_ps.map eXL i j).coeff m = (AnalyticElement.eulerDeriv (Uζ_d i j).val).val.coeff m
           by simp [Uζ_ps, eXL, toPS, coeff_X_mul_derivative, AnalyticElement.val_eulerDeriv,
             AmiceRing.coeff_eulerDeriv],
       hsub, ← congrArg (PowerSeries.coeff m) (congrFun (congrFun htoPS i) j), Matrix.map_apply,
@@ -1323,7 +1328,7 @@ private lemma converse_transfer
     have hUa0 : (U_a.val.map fun g ↦ PowerSeries.constantCoeff (g : L⟦X⟧)) = 1 := by
       change φc.mapMatrix (uY_mul.val * uU₀.val * uY_ev_inv.val) = 1
       rw [map_mul, map_mul, show φc.mapMatrix uY_mul.val = evA.mapMatrix uY.val by
-          ext i j; change PowerSeries.constantCoeff (mulA (uY.val i j)).1 = evA (uY.val i j)
+          ext i j; change PowerSeries.constantCoeff (mulA (uY.val i j)).val = evA (uY.val i j)
           rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,
             show (mulA (uY.val i j) : L⟦X⟧) =
               PowerSeries.rescale a (PowerSeries.taylor a (uY.val i j : L⟦X⟧)) from
@@ -1340,15 +1345,15 @@ private lemma converse_transfer
       rwa [map_mul, map_one, show φc.mapMatrix U_a.val = 1 from hUa0, mul_one] at hm
     let A_mul := (A_od.map mulA).map Subtype.val
     let subM := (PowerSeries.OnOpenDisc.subring L 1).subtype.mapMatrix (m := Fin n)
-    have hUa_ode : (U_a.val.map fun g ↦ dXL g.1) = A_mul * U_a.val.map Subtype.val := by
+    have hUa_ode : (U_a.val.map fun g ↦ dXL g.val) = A_mul * U_a.val.map Subtype.val := by
       have hYmul_ode : (subM uY_mul.val).map dXL =
           A_mul * subM uY_mul.val - subM uY_mul.val * A₀.map PowerSeries.C := by
         have hmul_C : ∀ c : L, mulA (constOd c) = constOd c := fun c ↦
           (TauCeti.PowerSeries.OnOpenDisc.affineAlgHom ha ha1).commutes c
         let dY : Matrix (Fin n) (Fin n) (PowerSeries.OnOpenDisc.subring L 1) :=
-          Y_od.map fun g ↦ ⟨PowerSeries.X * PowerSeries.derivative g.1,
+          Y_od.map fun g ↦ ⟨PowerSeries.X * PowerSeries.derivative g.val,
             PowerSeries.OnOpenDisc.mem_subring.mpr (PowerSeries.onOpenDisc_X.mul
-              (PowerSeries.OnOpenDisc.mem_subring.mp g.2).derivative)⟩
+              (PowerSeries.OnOpenDisc.mem_subring.mp g.property).derivative)⟩
         rw [show (subM uY_mul.val).map dXL = subM (mulA.mapMatrix dY) from Matrix.ext fun i j ↦ by
               simpa [dXL, uY_mul, huY, dY, subM, mulA] using
                 OpenDiscWeierstrass.shiftedEulerDeriv_affineAlgHom ha (Y_od i j),
@@ -1370,7 +1375,7 @@ private lemma converse_transfer
           expNilpotentLog_ode hnil]
       change _ = A_mul * subM (uY_mul.val * uU₀.val * uY_ev_inv.val)
       rw [map_mul, map_mul]; noncomm_ring
-    have hUaInv_ode : (U_a⁻¹.val.map fun g ↦ dXL g.1) = -(U_a⁻¹.val.map Subtype.val * A_mul) := by
+    have hUaInv_ode : (U_a⁻¹.val.map fun g ↦ dXL g.val) = -(U_a⁻¹.val.map Subtype.val * A_mul) := by
       have h0 : (subM U_a⁻¹.val * subM U_a.val).map dXL = 0 := by
         rw [← map_mul, U_a.inv_mul, map_one]; ext i j; by_cases hij : i = j <;> simp [dXL, hij]
       rw [mul_deriv_matrix_mul, show (subM U_a.val).map dXL = A_mul * subM U_a.val from
@@ -1383,7 +1388,7 @@ private lemma converse_transfer
     have hev_hasSum : ∀ g : DiscAnalyticElement L L,
         HasSum (fun m ↦ (toPS g).coeff m * a ^ m) ((toPS g).evalAt a) := fun g ↦ by
       simpa [discToOd, toPS, smul_eq_mul] using
-        (PowerSeries.OnOpenDisc.mem_subring.mp (discToOd g).2).hasSum_evalAt (A := L) ha
+        (PowerSeries.OnOpenDisc.mem_subring.mp (discToOd g).property).hasSum_evalAt (A := L) ha
     have hAmul_eq : evM ιA_d_ps = A_mul := Matrix.ext fun i j ↦ PowerSeries.ext fun k ↦ by
       simpa [evM, ιA_d_ps, evDisc, evA, discToOd, A_mul, A_od, mulA, toPS,
         PowerSeries.OnOpenDisc.evalAtHom_apply] using
@@ -1460,10 +1465,10 @@ theorem hasGenericDiscSolution_iff_exists_onOpenDisc_uniformPart_core
     (hι_norm : ∀ (f : AnalyticElement L) (k : ℕ),
       ‖((ι f : (AnalyticElement L)⟦X⟧).coeff k)‖ ≤ ‖f‖)
     (hι_disc : ∀ (g : DiscAnalyticElement L L) (k : ℕ),
-      ((ι g.1 : (AnalyticElement L)⟦X⟧).coeff k) ∈ DiscAnalyticElement L L)
+      ((ι g.val : (AnalyticElement L)⟦X⟧).coeff k) ∈ DiscAnalyticElement L L)
     (hι_coeff : ∀ (g : DiscAnalyticElement L L) (k m : ℕ),
-      (((ι g.1 : (AnalyticElement L)⟦X⟧).coeff k).val.coeff (m : ℤ)) =
-        (m.choose k : L) * g.1.val.coeff (m : ℤ))
+      (((ι g.val : (AnalyticElement L)⟦X⟧).coeff k).val.coeff (m : ℤ)) =
+        (m.choose k : L) * g.val.val.coeff (m : ℤ))
     (A : Matrix (Fin n) (Fin n) (DiscAnalyticElement L L))
     (hnil : (A.map (fun g ↦ (g : AnalyticElement L).val.coeff 0)) ^ n = 0) :
     (∃ U : (Matrix (Fin n) (Fin n) (PowerSeries.OnOpenDisc.subring (AnalyticElement L) 1))ˣ,

@@ -55,6 +55,9 @@ finite Minkowski sums, together with planar positive, negative, and sharpness ex
 * [R. Schneider, *Convex Bodies: The Brunn-Minkowski Theory*][schneider2014] (2014), Encyclopedia of
   Mathematics and its Applications 151, Sections 1.4, 2.2, and 2.4, doi:10.1017/cbo9781139003858,
   ISBN 978-1-107-60101-7, Zbl 1287.52001.
+* Jan Snellman, *Hilbert functions over the exterior algebra and f-vectors in higher rank I:
+  Amata-Crupi monomial modules, Kozlov polytopes, and r-vectors of simplicial complexes*,
+  arXiv:2609.23605 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -175,15 +178,15 @@ private lemma exists_linearMap_strict_max_of_notMem_convexHull_sdiff {S : Finset
   let W := Submodule.span ℝ (S : Set E)
   have : FiniteDimensional ℝ W := FiniteDimensional.span_of_finite ℝ S.finite_toSet
   let e : W ≃ₗ[ℝ] (Fin (Module.finrank ℝ W) → ℝ) := (Module.finBasis ℝ W).equivFun
-  let S' := S.attach.image fun y ↦ e ⟨y.1, Submodule.subset_span y.2⟩
+  let S' := S.attach.image fun y ↦ e ⟨y.val, Submodule.subset_span y.property⟩
   let x' := e ⟨x, Submodule.subset_span hxS⟩
   have hx'not : x' ∉ convexHull ℝ ((S' : Set (Fin (Module.finrank ℝ W) → ℝ)) \ {x'}) := by
     intro hx'mem; let g := W.subtype.comp e.symm.toLinearMap
     have hg_sub : g '' ((S' : Set (Fin (Module.finrank ℝ W) → ℝ)) \ {x'}) ⊆ (S : Set E) \ {x} := by
       rintro _ ⟨z, ⟨hzS', hzne⟩, rfl⟩
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hzS') with ⟨y, -, rfl⟩
-      rw [show g (e ⟨y.1, Submodule.subset_span y.2⟩) = y.1 by simp [g]]
-      exact ⟨y.2, fun hyx ↦ hzne (congrArg e (Subtype.ext hyx))⟩
+      rw [show g (e ⟨y.val, Submodule.subset_span y.property⟩) = y.val by simp [g]]
+      exact ⟨y.property, fun hyx ↦ hzne (congrArg e (Subtype.ext hyx))⟩
     have hx_in := convexHull_mono hg_sub (g.image_convexHull _ ▸ mem_image_of_mem g hx'mem)
     rw [show g x' = x by simp [g, x']] at hx_in; exact hxnot hx_in
   obtain ⟨l, hl⟩ := exists_strongDual_strict_max_of_notMem_convexHull_sdiff hx'not

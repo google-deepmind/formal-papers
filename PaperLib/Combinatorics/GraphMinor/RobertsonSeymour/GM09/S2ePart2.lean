@@ -625,14 +625,14 @@ theorem redirectsTo_of_three_disjoint_paths {α : Type u} {β : Type v}
       ncard_insert_of_notMem (by simp [ht23]) (finite_singleton t₃), ncard_singleton]
   refine ⟨hX'_sub, hY'_sub, hcard_s.trans hcard_t.symm, ?_⟩
   let P_fam : Fin ({s₁, s₂, s₃} : Set α).ncard → Graph α β :=
-    fun i => if i.1 = 0 then R₁ else if i.1 = 1 then R₂ else R₃
+    fun i => if i.val = 0 then R₁ else if i.val = 1 then R₂ else R₃
   refine ⟨P_fam, ?_, ?_⟩
   · intro i j hij
-    have hi : i.1 < 3 := hcard_s ▸ i.2
-    have hj : j.1 < 3 := hcard_s ▸ j.2
-    have hij' : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
-    rcases ( by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ) with hi0 | hi1 | hi2 <;>
-      rcases ( by omega : j.1 = 0 ∨ j.1 = 1 ∨ j.1 = 2 ) with hj0 | hj1 | hj2 <;>
+    have hi : i.val < 3 := hcard_s ▸ i.isLt
+    have hj : j.val < 3 := hcard_s ▸ j.isLt
+    have hij' : i.val ≠ j.val := Fin.val_ne_of_ne hij
+    rcases ( by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ) with hi0 | hi1 | hi2 <;>
+      rcases ( by omega : j.val = 0 ∨ j.val = 1 ∨ j.val = 2 ) with hj0 | hj1 | hj2 <;>
       try omega
     · simp [P_fam, hi0, hj1, hd12]
     · simp [P_fam, hi0, hj2, hd13]
@@ -641,8 +641,8 @@ theorem redirectsTo_of_three_disjoint_paths {α : Type u} {β : Type v}
     · simp [P_fam, hi2, hj0, hd13.symm]
     · simp [P_fam, hi2, hj1, hd23.symm]
   · intro i
-    have hi : i.1 < 3 := hcard_s ▸ i.2
-    rcases ( by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ) with hi0 | hi1 | hi2
+    have hi : i.val < 3 := hcard_s ▸ i.isLt
+    rcases ( by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ) with hi0 | hi1 | hi2
     · exact ⟨s₁, by simp, t₁, by simp, by simp [P_fam, hi0, hR₁]⟩
     · exact ⟨s₂, by simp, t₂, by simp, by simp [P_fam, hi1, hR₂]⟩
     · exact ⟨s₃, by simp, t₃, by simp, by simp [P_fam, hi2, hR₃]⟩

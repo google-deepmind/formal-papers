@@ -35,6 +35,11 @@ the single-letter causal-state mutual informations (`causalMessageMutualInfoBits
   `InformationTheory.sum_mul_causalMessageMutualInfoBits_le_sigma`,
   `InformationTheory.sum_mul_causalJointInputStateMutualInfoBits_le_sigma`,
   `InformationTheory.causalCondStateMutualInfoBits_sigma_eq_sum`.
+
+## References
+
+* Omur Ozel, Aylin Yener, Sennur Ulukus, *State Amplification and Masking While Timely
+  Updating*, arXiv:2202.11682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

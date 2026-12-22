@@ -45,6 +45,11 @@ of complements of nonconsecutive sets:
   `Finset.card_nonconsecutiveSubsets_Icc_two_sub_one_sdiff`.
 * `Finset.intervalCount_eq_card_of_isNonconsecutive`, `Finset.two_mul_card_le_of_isNonconsecutive`,
   `Finset.intervalCount_sdiff_Icc_of_isNonconsecutive`.
+
+## References
+
+* Matt McClinton, *On the $q$-multiplicity of sums of distinct simple roots of
+  $\mathfrak{sl}_{r+1}(\mathbb{C})$*, arXiv:2603.20053 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,13 +179,13 @@ theorem nonconsecutiveSubsets_singleton (a : ℕ) :
 `U.map (addRightEmbedding k)`. -/
 def nonconsecutiveSubsetsShiftEquiv (U : Finset ℕ) (k : ℕ) :
     U.nonconsecutiveSubsets ≃ (U.map (addRightEmbedding k)).nonconsecutiveSubsets where
-  toFun s := ⟨s.1.map (addRightEmbedding k), by
+  toFun s := ⟨s.val.map (addRightEmbedding k), by
     rw [mem_nonconsecutiveSubsets_iff, isNonconsecutive_map_addRightEmbedding]
-    exact ⟨map_subset_map.mpr (mem_nonconsecutiveSubsets_iff.mp s.2).1,
-      (mem_nonconsecutiveSubsets_iff.mp s.2).2⟩⟩
-  invFun t := ⟨t.1.image (fun y ↦ y - k), by
-    have ht := mem_nonconsecutiveSubsets_iff.mp t.2
-    have hmem_iff : ∀ x, x ∈ t.1.image (fun y ↦ y - k) ↔ x + k ∈ t.1 := by
+    exact ⟨map_subset_map.mpr (mem_nonconsecutiveSubsets_iff.mp s.property).1,
+      (mem_nonconsecutiveSubsets_iff.mp s.property).2⟩⟩
+  invFun t := ⟨t.val.image (fun y ↦ y - k), by
+    have ht := mem_nonconsecutiveSubsets_iff.mp t.property
+    have hmem_iff : ∀ x, x ∈ t.val.image (fun y ↦ y - k) ↔ x + k ∈ t.val := by
       intro x
       simp only [mem_image]
       constructor
@@ -191,14 +196,14 @@ def nonconsecutiveSubsetsShiftEquiv (U : Finset ℕ) (k : ℕ) :
         rwa [hadd]
       · intro hx
         exact ⟨x + k, hx, Nat.add_sub_cancel x k⟩
-    have hsub : t.1.image (fun y ↦ y - k) ⊆ U := by
+    have hsub : t.val.image (fun y ↦ y - k) ⊆ U := by
       intro x hx
       obtain ⟨u, huU, huk⟩ := mem_map.mp (ht.1 ((hmem_iff x).mp hx))
       have hux : u = x := by
         simp only [addRightEmbedding_apply] at huk
         omega
       exact hux ▸ huU
-    have hnc : (t.1.image (fun y ↦ y - k)).IsNonconsecutive := by
+    have hnc : (t.val.image (fun y ↦ y - k)).IsNonconsecutive := by
       intro x hx hx1
       rw [hmem_iff] at hx hx1
       exact ht.2 (x + k) hx (by rwa [add_right_comm])
@@ -207,7 +212,7 @@ def nonconsecutiveSubsetsShiftEquiv (U : Finset ℕ) (k : ℕ) :
     ext x
     simp
   right_inv t := by
-    have ht := (mem_nonconsecutiveSubsets_iff.mp t.2).1
+    have ht := (mem_nonconsecutiveSubsets_iff.mp t.property).1
     ext y
     simp only [mem_map, mem_image, addRightEmbedding_apply]
     constructor
@@ -223,7 +228,7 @@ def nonconsecutiveSubsetsShiftEquiv (U : Finset ℕ) (k : ℕ) :
 @[simp]
 theorem coe_nonconsecutiveSubsetsShiftEquiv_apply (U : Finset ℕ) (k : ℕ)
     (s : U.nonconsecutiveSubsets) :
-    ((nonconsecutiveSubsetsShiftEquiv U k s : Finset ℕ)) = s.1.map (addRightEmbedding k) := by
+    ((nonconsecutiveSubsetsShiftEquiv U k s : Finset ℕ)) = s.val.map (addRightEmbedding k) := by
   simp [nonconsecutiveSubsetsShiftEquiv]
 
 /-- Shifting a finite set by `+ k` preserves the number of nonconsecutive subsets. -/
@@ -236,20 +241,22 @@ of `U ∪ V` correspond bijectively to pairs of nonconsecutive subsets of `U` an
 def nonconsecutiveSubsetsUnionEquiv {U V : Finset ℕ}
     (hsep : ∀ a ∈ U, ∀ b ∈ V, a + 1 < b) :
     U.nonconsecutiveSubsets × V.nonconsecutiveSubsets ≃ (U ∪ V).nonconsecutiveSubsets where
-  toFun p := ⟨p.1.1 ∪ p.2.1, by
-    have h1 := mem_nonconsecutiveSubsets_iff.mp p.1.2
-    have h2 := mem_nonconsecutiveSubsets_iff.mp p.2.2
+  toFun p := ⟨p.1.val ∪ p.2.val, by
+    have h1 := mem_nonconsecutiveSubsets_iff.mp p.1.property
+    have h2 := mem_nonconsecutiveSubsets_iff.mp p.2.property
     refine mem_nonconsecutiveSubsets_iff.mpr ⟨union_subset_union h1.1 h2.1,
       isNonconsecutive_union_of_separated h1.2 h2.2
         (fun a ha b hb ↦ hsep a (h1.1 ha) b (h2.1 hb))⟩⟩
   invFun w :=
-    (⟨w.1 ∩ U, mem_nonconsecutiveSubsets_iff.mpr
-      ⟨inter_subset_right, (mem_nonconsecutiveSubsets_iff.mp w.2).2.subset inter_subset_left⟩⟩,
-     ⟨w.1 ∩ V, mem_nonconsecutiveSubsets_iff.mpr
-      ⟨inter_subset_right, (mem_nonconsecutiveSubsets_iff.mp w.2).2.subset inter_subset_left⟩⟩)
+    (⟨w.val ∩ U, mem_nonconsecutiveSubsets_iff.mpr
+      ⟨inter_subset_right,
+        (mem_nonconsecutiveSubsets_iff.mp w.property).2.subset inter_subset_left⟩⟩,
+     ⟨w.val ∩ V, mem_nonconsecutiveSubsets_iff.mpr
+      ⟨inter_subset_right,
+        (mem_nonconsecutiveSubsets_iff.mp w.property).2.subset inter_subset_left⟩⟩)
   left_inv p := by
-    have h1 := (mem_nonconsecutiveSubsets_iff.mp p.1.2).1
-    have h2 := (mem_nonconsecutiveSubsets_iff.mp p.2.2).1
+    have h1 := (mem_nonconsecutiveSubsets_iff.mp p.1.property).1
+    have h2 := (mem_nonconsecutiveSubsets_iff.mp p.2.property).1
     have hdisj : Disjoint U V := disjoint_left.mpr fun x hxU hxV ↦
       absurd (hsep x hxU x hxV) (by omega)
     ext1 <;> ext x <;> simp only [mem_inter, mem_union]
@@ -266,7 +273,7 @@ def nonconsecutiveSubsetsUnionEquiv {U V : Finset ℕ}
       · intro hxt
         exact ⟨Or.inr hxt, h2 hxt⟩
   right_inv w := by
-    have hw := (mem_nonconsecutiveSubsets_iff.mp w.2).1
+    have hw := (mem_nonconsecutiveSubsets_iff.mp w.property).1
     ext x
     simp only [mem_union, mem_inter]
     constructor
@@ -280,7 +287,7 @@ def nonconsecutiveSubsetsUnionEquiv {U V : Finset ℕ}
 theorem coe_nonconsecutiveSubsetsUnionEquiv_apply {U V : Finset ℕ}
     (hsep : ∀ a ∈ U, ∀ b ∈ V, a + 1 < b)
     (p : U.nonconsecutiveSubsets × V.nonconsecutiveSubsets) :
-    ((nonconsecutiveSubsetsUnionEquiv hsep p : Finset ℕ)) = p.1.1 ∪ p.2.1 := by
+    ((nonconsecutiveSubsetsUnionEquiv hsep p : Finset ℕ)) = p.1.val ∪ p.2.val := by
   simp [nonconsecutiveSubsetsUnionEquiv]
 
 /-- The number of nonconsecutive subsets of a separated union `U ∪ V` is the product of the
@@ -849,7 +856,7 @@ theorem intervalCount_sdiff_Icc_of_isNonconsecutive {a b : ℕ} (hab : a ≤ b) 
   by_cases hs_empty : s = ∅
   · subst hs_empty
     simp [intervalCount_Icc hab]
-  · have hs_ne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs_empty
+  · have hs_ne : s.Nonempty := Finset.ne_empty_iff_nonempty.mp hs_empty
     obtain ⟨x₀, hx₀⟩ := hs_ne
     let s₁ := s.map (addRightEmbedding 1)
     have hs₁_sub : s₁ ⊆ Finset.Icc (a + 1) (b + 1) := by

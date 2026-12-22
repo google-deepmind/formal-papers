@@ -39,6 +39,12 @@ This module extends `TauCeti.UniformHypergraph` (`TauCeti.Combinatorics.Hypergra
   `hasHeteroRainbowMatching_const_iff_embeds_sigmaUnion`
 - `TauCeti.UniformHypergraph.singleEdgeFin4`, `shiftedPairFin4`, `starTwoFin3`,
   `exists_nontrivial_join_matching_rainbow_witnesses`
+
+## References
+
+* Jianfeng Hou, Heng Li, Xizhi Liu, Long-Tu Yuan, Yixiao Zhang, *A step towards a general
+  density Corr\'{a}di--Hajnal Theorem*, arXiv:2302.09849 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -89,7 +95,7 @@ lemma restrict_def [DecidableEq V] (H : UniformHypergraph r V) (S : Finset V) :
     rcases mem_induce_edges_iff.mp hf with ⟨hfH, hfS⟩
     rwa [subtype_map_eq_self hfS]
   · refine ⟨e.map (Function.Embedding.subtype _), mem_induce_edges_iff.mpr ⟨he, fun x hx ↦ ?_⟩, ?_⟩
-    · rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2
+    · rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property
     · ext ⟨x, hx⟩
       simp only [mem_subtype, mem_map, Function.Embedding.coe_subtype, Subtype.exists,
         exists_and_right, exists_eq_right]
@@ -383,19 +389,19 @@ theorem isIso_join_complete_iff [Fintype V] [DecidableEq V] {r t m : ℕ} (hr : 
           (by rw [← card_map Function.Embedding.inl, he₁_map, card_map, her]), he₁_map⟩⟩
     · have hLc_mem : ∀ v : V, v ∈ (Lᶜ : Finset V) ↔ ∃ j : Fin m, φ.toEquiv v = Sum.inr j :=
         fun v ↦ by rw [mem_compl, hLmem]; cases φ.toEquiv v <;> simp
-      let ψFun : ↥(Lᶜ : Finset V) → Fin m := fun v ↦ match hφv : φ.toEquiv v.1 with
-        | Sum.inl i => absurd ((hLmem v.1).mpr ⟨i, hφv⟩) (mem_compl.mp v.2)
+      let ψFun : ↥(Lᶜ : Finset V) → Fin m := fun v ↦ match hφv : φ.toEquiv v.val with
+        | Sum.inl i => absurd ((hLmem v.val).mpr ⟨i, hφv⟩) (mem_compl.mp v.property)
         | Sum.inr j => j
-      have hψFun : ∀ v : ↥(Lᶜ : Finset V), Sum.inr (ψFun v) = φ.toEquiv v.1 := fun v ↦ by
+      have hψFun : ∀ v : ↥(Lᶜ : Finset V), Sum.inr (ψFun v) = φ.toEquiv v.val := fun v ↦ by
         dsimp only [ψFun]; split <;> rename_i hφv
-        · exact absurd ((hLmem v.1).mpr ⟨_, hφv⟩) (mem_compl.mp v.2)
+        · exact absurd ((hLmem v.val).mpr ⟨_, hφv⟩) (mem_compl.mp v.property)
         · exact hφv.symm
       let ψ : ↥(Lᶜ : Finset V) ≃ Fin m :=
         { toFun := ψFun
           invFun := fun j ↦ ⟨φ.toEquiv.symm (Sum.inr j), (hLc_mem _).mpr ⟨j, by simp⟩⟩
           left_inv := fun v ↦ Subtype.ext <| by
-            change φ.toEquiv.symm (Sum.inr (ψFun v)) = v.1
-            rw [hψFun v]; exact φ.toEquiv.symm_apply_apply v.1
+            change φ.toEquiv.symm (Sum.inr (ψFun v)) = v.val
+            rw [hψFun v]; exact φ.toEquiv.symm_apply_apply v.val
           right_inv := fun j ↦ Sum.inr.inj <| by
             rw [hψFun]; exact φ.toEquiv.apply_symm_apply (Sum.inr j) }
       refine ⟨⟨ψ, fun e her ↦ ?_⟩⟩
@@ -415,7 +421,7 @@ theorem isIso_join_complete_iff [Fintype V] [DecidableEq V] {r t m : ℕ} (hr : 
       simp [φFun, hv]
     let φ : V ≃ Fin t ⊕ Fin m :=
       { toFun := φFun
-        invFun := Sum.elim (fun i ↦ (α.symm i).1) (fun j ↦ (ψ.toEquiv.symm j).1)
+        invFun := Sum.elim (fun i ↦ (α.symm i).val) (fun j ↦ (ψ.toEquiv.symm j).val)
         left_inv := fun v ↦ by
           by_cases hv : v ∈ L
           · rw [hφ_pos hv]; exact congrArg Subtype.val (α.symm_apply_apply ⟨v, hv⟩)
@@ -423,11 +429,11 @@ theorem isIso_join_complete_iff [Fintype V] [DecidableEq V] {r t m : ℕ} (hr : 
         right_inv := fun x ↦ by
           cases x with
           | inl i =>
-              change φFun (α.symm i).1 = Sum.inl i
-              rw [hφ_pos (α.symm i).2]; exact congrArg Sum.inl (α.apply_symm_apply i)
+              change φFun (α.symm i).val = Sum.inl i
+              rw [hφ_pos (α.symm i).property]; exact congrArg Sum.inl (α.apply_symm_apply i)
           | inr j =>
-              change φFun (ψ.toEquiv.symm j).1 = Sum.inr j
-              rw [hφ_neg (mem_compl.mp (ψ.toEquiv.symm j).2)]
+              change φFun (ψ.toEquiv.symm j).val = Sum.inr j
+              rw [hφ_neg (mem_compl.mp (ψ.toEquiv.symm j).property)]
               exact congrArg Sum.inr (ψ.toEquiv.apply_symm_apply j) }
     refine ⟨⟨φ, fun e her ↦ ?_⟩⟩
     by_cases hinter : (L ∩ e).Nonempty
@@ -439,7 +445,7 @@ theorem isIso_join_complete_iff [Fintype V] [DecidableEq V] {r t m : ℕ} (hr : 
         have he₁_map : e₁.map Function.Embedding.inl = e.map φ.toEmbedding := by
           rw [← subtype_map_eq_self hsub, Finset.map_map, Finset.map_map]
           exact congrArg ((e.subtype (· ∈ L)).map ·)
-            (Function.Embedding.ext fun y ↦ (hφ_pos y.2).symm)
+            (Function.Embedding.ext fun y ↦ (hφ_pos y.property).symm)
         exact mem_edges_join_iff.mpr ⟨by simp [her], Or.inl ⟨e₁, mem_edges_complete.mpr
           (by rw [← card_map Function.Embedding.inl, he₁_map, card_map, her]), he₁_map⟩⟩
       · rcases not_subset.mp hsub with ⟨w, hwe, hwL⟩
@@ -454,7 +460,7 @@ theorem isIso_join_complete_iff [Fintype V] [DecidableEq V] {r t m : ℕ} (hr : 
       have hφ_map :
           e.map φ.toEmbedding = (e'.map ψ.toEquiv.toEmbedding).map Function.Embedding.inr := by
         rw [← he'_map, Finset.map_map, Finset.map_map]
-        exact congrArg (e'.map ·) (Function.Embedding.ext fun v ↦ hφ_neg (mem_compl.mp v.2))
+        exact congrArg (e'.map ·) (Function.Embedding.ext fun v ↦ hφ_neg (mem_compl.mp v.property))
       rw [hφ_map, inr_map_mem_edges_join_iff hr, ← ψ.mem_edges_iff he'_card,
         mem_edges_restrict_iff, he'_map]
 
@@ -543,14 +549,15 @@ private lemma exists_emb_range_eq_of_embeds_induce [Fintype W] [DecidableEq V]
   let ψ : ↥(Aᶜ : Finset W) ≃ ↥(S \ A.image g) :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe (Aᶜ : Finset W))).trans
       (Fintype.equivFinOfCardEq ((Fintype.card_coe (S \ A.image g)).trans hcard_rem)).symm
-  let f : W → V := fun w ↦ if hw : w ∈ A then g w else (ψ ⟨w, mem_compl.mpr hw⟩).1
+  let f : W → V := fun w ↦ if hw : w ∈ A then g w else (ψ ⟨w, mem_compl.mpr hw⟩).val
   have hfinj : Function.Injective f := fun w₁ w₂ hEq ↦ by
     dsimp only [f] at hEq
     by_cases hw₁ : w₁ ∈ A <;> by_cases hw₂ : w₂ ∈ A <;> simp only [hw₁, hw₂, ↓reduceDIte] at hEq
     · exact hginj hEq
-    · exact absurd (hEq ▸ mem_image_of_mem g hw₁) (mem_sdiff.mp (ψ ⟨w₂, mem_compl.mpr hw₂⟩).2).2
+    · exact absurd (hEq ▸ mem_image_of_mem g hw₁) (mem_sdiff.mp
+        (ψ ⟨w₂, mem_compl.mpr hw₂⟩).property).2
     · exact absurd (hEq.symm ▸ mem_image_of_mem g hw₂)
-        (mem_sdiff.mp (ψ ⟨w₁, mem_compl.mpr hw₁⟩).2).2
+        (mem_sdiff.mp (ψ ⟨w₁, mem_compl.mpr hw₁⟩).property).2
     · exact congrArg Subtype.val (ψ.injective (Subtype.ext hEq))
   refine ⟨⟨f, hfinj⟩, fun _ ⟨w, hw⟩ ↦ ?_, isEmbed_of_active_agree
     (isEmbed_iff.mpr ⟨hginj, hghom.mono_right fun _ h ↦ (mem_induce_edges_iff.mp h).1⟩)
@@ -558,7 +565,7 @@ private lemma exists_emb_range_eq_of_embeds_induce [Fintype W] [DecidableEq V]
   subst hw; dsimp only [Function.Embedding.coeFn_mk, f]
   by_cases hw : w ∈ A <;> simp only [hw, ↓reduceDIte]
   · exact hAgS (mem_image_of_mem g hw)
-  · exact (mem_sdiff.mp (ψ ⟨w, mem_compl.mpr hw⟩).2).1
+  · exact (mem_sdiff.mp (ψ ⟨w, mem_compl.mpr hw⟩).property).1
 
 private lemma pairwise_disjoint_isEmbed_iff_subsets {ι : Type*} [Fintype W] [DecidableEq V]
     {F : UniformHypergraph r W} {H : ι → UniformHypergraph r V} :

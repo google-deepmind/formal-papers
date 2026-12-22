@@ -28,6 +28,11 @@ tensor-product hat factorization and Rosenthal's inequality under $1$-Lipschitz 
   `ProbabilityTheory.abs_cubeMultilinearInterp_le`.
 - **Uniform $(2l + 2)$-moment increment inequality**:
   `ProbabilityTheory.integral_abs_cubeMultilinearInterp_sub_pow_le`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -172,12 +177,12 @@ lemma cubeHatBasis_cell_split {k : ℕ} (hk : 1 ≤ k) (t : I) :
     a + 1 ≤ k ∧ (a : ℝ) ≤ (k : ℝ) * (t : ℝ) ∧ (k : ℝ) * (t : ℝ) ≤ (a : ℝ) + 1 ∧
       cubeHatBasis k a t = (a : ℝ) + 1 - (k : ℝ) * (t : ℝ) ∧
       cubeHatBasis k (a + 1) t = (k : ℝ) * (t : ℝ) - (a : ℝ) ∧
-      ∀ j : Fin (k + 1), j.1 ≠ a → j.1 ≠ a + 1 → cubeHatBasis k j.1 t = 0 := by
+      ∀ j : Fin (k + 1), j.val ≠ a → j.val ≠ a + 1 → cubeHatBasis k j.val t = 0 := by
   intro a
   have ha_lt : a + 1 ≤ k := by have := min_le_left (k - 1) ⌊(k : ℝ) * (t : ℝ)⌋₊; omega
-  have hu_nn : 0 ≤ (k : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg k) t.2.1
+  have hu_nn : 0 ≤ (k : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg k) t.property.1
   have hu_le_k : (k : ℝ) * (t : ℝ) ≤ (k : ℝ) := by
-    simpa using mul_le_mul_of_nonneg_left t.2.2 (Nat.cast_nonneg k)
+    simpa using mul_le_mul_of_nonneg_left t.property.2 (Nat.cast_nonneg k)
   have ha_le : (a : ℝ) ≤ (k : ℝ) * (t : ℝ) := by
     rcases le_or_gt (k - 1) ⌊(k : ℝ) * (t : ℝ)⌋₊ with h | h
     · rw [show a = k - 1 from min_eq_left h]
@@ -195,13 +200,13 @@ lemma cubeHatBasis_cell_split {k : ℕ} (hk : 1 ≤ k) (t : I) :
       abs_of_nonpos (by linarith), neg_sub, max_eq_right (by linarith)]; ring
   · rw [cubeHatBasis, max_eq_left_iff, sub_nonpos]
     rcases lt_or_gt_of_ne hja with hlt | hgt
-    · have hj_le : (j.1 : ℝ) + 1 ≤ (a : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+    · have hj_le : (j.val : ℝ) + 1 ≤ (a : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
       exact le_trans (by linarith) (le_abs_self _)
-    · have hj_ge : (a : ℝ) + 2 ≤ (j.1 : ℝ) := by exact_mod_cast (by omega : a + 2 ≤ j.1)
+    · have hj_ge : (a : ℝ) + 2 ≤ (j.val : ℝ) := by exact_mod_cast (by omega : a + 2 ≤ j.val)
       exact le_trans (by linarith) (neg_le_abs _)
 
 theorem sum_cubeHatBasis_eq_one (k : ℕ) (t : I) :
-    ∑ j : Fin (k + 1), cubeHatBasis k j.1 t = 1 := by
+    ∑ j : Fin (k + 1), cubeHatBasis k j.val t = 1 := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [cubeHatBasis]
   · obtain ⟨ha_lt, _, _, h_a, h_a1, h_zero⟩ := cubeHatBasis_cell_split hk t
@@ -222,13 +227,13 @@ $\mathcal{I}_k(g) \in C(\mathrm{Cube01}\;l, \mathbb{R})$ on the regular grid
 $\{0, 1/k, \dots, 1\}^l$ (reducing to the constant `g 0` when `k = 0`). -/
 def cubeMultilinearInterp {l : ℕ} (k : ℕ) (g : Cube01 l → ℝ) : C(Cube01 l, ℝ) :=
   ⟨fun x ↦ ∑ m : Fin l → Fin (k + 1),
-      (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * g (cubeGridPt k m),
+      (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * g (cubeGridPt k m),
     by fun_prop⟩
 
 theorem cubeMultilinearInterp_apply {l : ℕ} (k : ℕ) (g : Cube01 l → ℝ) (x : Cube01 l) :
     cubeMultilinearInterp k g x =
       ∑ m : Fin l → Fin (k + 1),
-        (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * g (cubeGridPt k m) := rfl
+        (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * g (cubeGridPt k m) := rfl
 
 @[simp, grind =]
 theorem cubeMultilinearInterp_zero {l : ℕ} (g : Cube01 l → ℝ) (x : Cube01 l) :
@@ -245,23 +250,23 @@ theorem cubeMultilinearInterp_gridPt {l : ℕ} {k : ℕ} (hk : 1 ≤ k) (g : Cub
     cubeMultilinearInterp k g (cubeGridPt k m) = g (cubeGridPt k m) := by
   have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hhat (i j : Fin (k + 1)) :
-      cubeHatBasis k j.1 (⟨(i.1 : ℝ) / (k : ℝ),
+      cubeHatBasis k j.val (⟨(i.val : ℝ) / (k : ℝ),
         div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
         (div_le_one (by positivity)).mpr (by exact_mod_cast Nat.le_of_lt_succ i.isLt)⟩ : I) =
         if i = j then 1 else 0 := by
     rw [cubeHatBasis_def]
-    change max 0 (1 - |(k : ℝ) * ((i.1 : ℝ) / (k : ℝ)) - (j.1 : ℝ)|) = _
+    change max 0 (1 - |(k : ℝ) * ((i.val : ℝ) / (k : ℝ)) - (j.val : ℝ)|) = _
     rw [mul_div_cancel₀ _ hk0]
     by_cases hij : i = j
     · subst hij; simp
     · simp only [hij, ↓reduceIte, max_eq_left_iff, sub_nonpos]
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-      · have hle : (i.1 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+      · have hle : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
         exact le_trans (by linarith) (neg_le_abs _)
-      · have hle : (j.1 : ℝ) + 1 ≤ (i.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
+      · have hle : (j.val : ℝ) + 1 ≤ (i.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
         exact le_trans (by linarith) (le_abs_self _)
   rw [cubeMultilinearInterp_apply, Finset.sum_eq_single m]
-  · have h1 : ∏ r : Fin l, cubeHatBasis k (m r).1 (cubeGridPt k m r) = 1 :=
+  · have h1 : ∏ r : Fin l, cubeHatBasis k (m r).val (cubeGridPt k m r) = 1 :=
       Finset.prod_eq_one fun r _ ↦ by simpa [cubeGridPt] using hhat (m r) (m r)
     rw [h1, one_mul]
   · intro m' _ hm'
@@ -281,8 +286,8 @@ theorem cubeMultilinearInterp_one {l : ℕ} {k : ℕ} (hk : 1 ≤ k) (g : Cube01
   rw [← hm₁, cubeMultilinearInterp_gridPt hk g m₁]
 
 theorem sum_prod_cubeHatBasis_eq_one {l : ℕ} (k : ℕ) (x : Cube01 l) :
-    ∑ m : Fin l → Fin (k + 1), ∏ r : Fin l, cubeHatBasis k (m r).1 (x r) = 1 := by
-  rw [← Fintype.prod_sum (fun r (j : Fin (k + 1)) ↦ cubeHatBasis k j.1 (x r))]
+    ∑ m : Fin l → Fin (k + 1), ∏ r : Fin l, cubeHatBasis k (m r).val (x r) = 1 := by
+  rw [← Fintype.prod_sum (fun r (j : Fin (k + 1)) ↦ cubeHatBasis k j.val (x r))]
   exact Finset.prod_eq_one fun r _ ↦ sum_cubeHatBasis_eq_one k (x r)
 
 theorem abs_cubeMultilinearInterp_le {l : ℕ} (k : ℕ) {g : Cube01 l → ℝ} {B : ℝ}
@@ -290,14 +295,14 @@ theorem abs_cubeMultilinearInterp_le {l : ℕ} (k : ℕ) {g : Cube01 l → ℝ} 
     |cubeMultilinearInterp k g x| ≤ B := by
   rw [cubeMultilinearInterp_apply]
   calc |∑ m : Fin l → Fin (k + 1),
-          (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * g (cubeGridPt k m)|
+          (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * g (cubeGridPt k m)|
     _ ≤ ∑ m : Fin l → Fin (k + 1),
-          |(∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * g (cubeGridPt k m)| :=
+          |(∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * g (cubeGridPt k m)| :=
         Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ m : Fin l → Fin (k + 1),
-          (∏ r : Fin l, cubeHatBasis k (m r).1 (x r)) * B :=
+          (∏ r : Fin l, cubeHatBasis k (m r).val (x r)) * B :=
         Finset.sum_le_sum fun m _ ↦ by
-          have hnn : 0 ≤ ∏ r : Fin l, cubeHatBasis k (m r).1 (x r) :=
+          have hnn : 0 ≤ ∏ r : Fin l, cubeHatBasis k (m r).val (x r) :=
             Finset.prod_nonneg fun r _ ↦ cubeHatBasis_nonneg _ _ _
           rw [abs_mul, abs_of_nonneg hnn]
           exact mul_le_mul_of_nonneg_left (hB m) hnn
@@ -310,7 +315,8 @@ end MultilinearGrid
 section RosenthalMoments
 
 private def interpInd1 (k : ℕ) (z t : I) : ℝ :=
-  ∑ j : Fin (k + 1), (if (z : ℝ) ≤ (j.1 : ℝ) / (k : ℝ) then (1 : ℝ) else 0) * cubeHatBasis k j.1 t
+  ∑ j : Fin (k + 1), (if (z : ℝ) ≤
+      (j.val : ℝ) / (k : ℝ) then (1 : ℝ) else 0) * cubeHatBasis k j.val t
 
 private lemma interpInd1_eq_clamp {k : ℕ} (hk : 1 ≤ k) (z t : I) :
     interpInd1 k z t = max 0 (min 1 ((k : ℝ) * (t : ℝ) + 1 - (⌈(k : ℝ) * (z : ℝ)⌉₊ : ℝ))) := by
@@ -321,7 +327,7 @@ private lemma interpInd1_eq_clamp {k : ℕ} (hk : 1 ≤ k) (z t : I) :
   let i₀ : Fin (k + 1) := ⟨a, by omega⟩
   let i₁ : Fin (k + 1) := ⟨a + 1, by omega⟩
   have hne : i₁ ≠ i₀ := fun h ↦ by have := congrArg Fin.val h; dsimp [i₀, i₁] at this; omega
-  have hcond (j : Fin (k + 1)) : ((z : ℝ) ≤ (j.1 : ℝ) / (k : ℝ)) ↔ c ≤ j.1 := by
+  have hcond (j : Fin (k + 1)) : ((z : ℝ) ≤ (j.val : ℝ) / (k : ℝ)) ↔ c ≤ j.val := by
     rw [le_div_iff₀ hk_pos, mul_comm, ← Nat.ceil_le]
   rw [interpInd1, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀),
     ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ i₁⟩),
@@ -329,8 +335,8 @@ private lemma interpInd1_eq_clamp {k : ℕ} (hk : 1 ≤ k) (z t : I) :
       rw [h_zero j (fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h))
         (fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)), mul_zero]]
   simp only [i₀, i₁, h_a, h_a1, add_zero]
-  change (if (z : ℝ) ≤ ((i₀.1 : ℕ) : ℝ) / (k : ℝ) then (1 : ℝ) else 0) * _ +
-      (if (z : ℝ) ≤ ((i₁.1 : ℕ) : ℝ) / (k : ℝ) then (1 : ℝ) else 0) * _ = _
+  change (if (z : ℝ) ≤ ((i₀.val : ℕ) : ℝ) / (k : ℝ) then (1 : ℝ) else 0) * _ +
+      (if (z : ℝ) ≤ ((i₁.val : ℕ) : ℝ) / (k : ℝ) then (1 : ℝ) else 0) * _ = _
   simp_rw [hcond]
   dsimp [i₀, i₁]
   by_cases hc0 : c ≤ a
@@ -376,10 +382,10 @@ private lemma interpInd1_props {k : ℕ} (hk : 1 ≤ k) (z s t : I) :
         (k : ℝ) * ((s : ℝ) - (t : ℝ)) by ring, abs_mul, abs_of_pos hk_pos]
   · set c : ℕ := ⌈(k : ℝ) * (z : ℝ)⌉₊
     have hz_pos : 0 < (z : ℝ) := by
-      refine lt_of_le_of_ne z.2.1 fun hz0 ↦ hne ?_
+      refine lt_of_le_of_ne z.property.1 fun hz0 ↦ hne ?_
       rw [interpInd1_eq_clamp hk, interpInd1_eq_clamp hk, ← hz0, mul_zero, Nat.ceil_zero,
-        Nat.cast_zero, sub_zero, min_eq_left (by linarith [mul_nonneg hk_pos.le s.2.1]),
-        min_eq_left (by linarith [mul_nonneg hk_pos.le t.2.1])]
+        Nat.cast_zero, sub_zero, min_eq_left (by linarith [mul_nonneg hk_pos.le s.property.1]),
+        min_eq_left (by linarith [mul_nonneg hk_pos.le t.property.1])]
     have hc_pos : 1 ≤ c := Nat.succ_le_of_lt (Nat.ceil_pos.mpr (mul_pos hk_pos hz_pos))
     have hc_lt : (c : ℝ) < (k : ℝ) * (z : ℝ) + 1 := by
       have hnot : ¬ (k : ℝ) * (z : ℝ) ≤ ((c - 1 : ℕ) : ℝ) := by
@@ -396,7 +402,7 @@ private lemma interpInd1_props {k : ℕ} (hk : 1 ≤ k) (z s t : I) :
     refine max_lt hz_pos ?_
     rw [sub_lt_iff_lt_add, ← mul_lt_mul_iff_right₀ hk_pos, mul_add, mul_inv_cancel₀ hk_pos.ne']
     linarith
-  · refine le_min z.2.2 ?_
+  · refine le_min z.property.2 ?_
     by_contra! hgt
     set c : ℕ := ⌈(k : ℝ) * (z : ℝ)⌉₊
     have hc_ge : (k : ℝ) * ((max s t : I) : ℝ) + 1 < (c : ℝ) := by
@@ -523,15 +529,17 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
   have hB_nn : 0 ≤ B := by positivity
   let aI : Fin l → I := fun r ↦
     ⟨max 0 (((min (x r) (y r) : I) : ℝ) - (k : ℝ)⁻¹), le_max_left 0 _,
-      max_le zero_le_one (sub_le_self _ (inv_nonneg.mpr hk_r.le) |>.trans (min (x r) (y r)).2.2)⟩
+      max_le zero_le_one (sub_le_self _ (inv_nonneg.mpr hk_r.le) |>.trans (min (x r)
+          (y r)).property.2)⟩
   let bI : Fin l → I := fun r ↦
     ⟨min 1 (((max (x r) (y r) : I) : ℝ) + (k : ℝ)⁻¹),
-      le_min zero_le_one (add_nonneg (max (x r) (y r)).2.1 (inv_nonneg.mpr hk_r.le)),
+      le_min zero_le_one (add_nonneg (max (x r) (y r)).property.1 (inv_nonneg.mpr hk_r.le)),
       min_le_left 1 _⟩
   have habI (r : Fin l) : aI r ≤ bI r := by
     change max 0 _ ≤ min 1 _
-    exact max_le (le_min zero_le_one (add_nonneg (max (x r) (y r)).2.1 (inv_nonneg.mpr hk_r.le)))
-      (le_min ((sub_le_self _ (inv_nonneg.mpr hk_r.le)).trans (min (x r) (y r)).2.2)
+    exact max_le (le_min zero_le_one (add_nonneg (max (x r) (y r)).property.1
+        (inv_nonneg.mpr hk_r.le)))
+      (le_min ((sub_le_self _ (inv_nonneg.mpr hk_r.le)).trans (min (x r) (y r)).property.2)
         (by linarith [show ((min (x r) (y r) : I) : ℝ) ≤ ((max (x r) (y r) : I) : ℝ) from
             min_le_max, inv_nonneg.mpr hk_r.le]))
   let S : Set (Cube01 l) := ⋃ r : Fin l, {z : Cube01 l | aI r < z r ∧ z r ≤ bI r}
@@ -602,9 +610,9 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
       _ = μ₀.real S * B ^ q := by simp [integral_indicator_const, hS_meas]
       _ ≤ B ^ q * ((l : ℝ) * (d + 2 * (k : ℝ)⁻¹)) := by rw [mul_comm]; gcongr
   let mφ : ℝ := ∫ z, φ z ∂μ₀
-  let ξ : Finset.range k → Ω → ℝ := fun i ω ↦ φ (U i.1 ω) - mφ
+  let ξ : Finset.range k → Ω → ℝ := fun i ω ↦ φ (U i.val ω) - mφ
   have hξ_meas (i : Finset.range k) : Measurable (ξ i) :=
-    (hφ_meas.comp (hU_meas i.1 (Finset.mem_range.mp i.2))).sub measurable_const
+    (hφ_meas.comp (hU_meas i.val (Finset.mem_range.mp i.property))).sub measurable_const
   have hξ_indep : iIndepFun ξ P :=
     (hindep.comp (fun _ z ↦ φ z - mφ) fun _ ↦ hφ_meas.sub measurable_const)
   have hφ_int : Integrable φ μ₀ :=
@@ -612,13 +620,13 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
       (ae_of_all _ fun z ↦ (Real.norm_eq_abs _).trans_le
         ((hφ_bound z).trans (Set.indicator_le_self' (fun _ _ ↦ hB_nn) z)))
   have hξ_mean (i : Finset.range k) : ∫ ω, ξ i ω ∂P = 0 := by
-    have hi_lt : i.1 < k := Finset.mem_range.mp i.2
-    have hmap_int : ∫ ω, φ (U i.1 ω) ∂P = mφ := by
-      rw [← integral_map (hU_meas i.1 hi_lt).aemeasurable hφ_meas.aestronglyMeasurable,
-        hiid i.1 hi_lt]
-    have hcomp_int : Integrable (fun ω ↦ φ (U i.1 ω)) P :=
+    have hi_lt : i.val < k := Finset.mem_range.mp i.property
+    have hmap_int : ∫ ω, φ (U i.val ω) ∂P = mφ := by
+      rw [← integral_map (hU_meas i.val hi_lt).aemeasurable hφ_meas.aestronglyMeasurable,
+        hiid i.val hi_lt]
+    have hcomp_int : Integrable (fun ω ↦ φ (U i.val ω)) P :=
       (integrable_map_measure hφ_meas.aestronglyMeasurable
-        (hU_meas i.1 hi_lt).aemeasurable).mp (hiid i.1 hi_lt ▸ hφ_int)
+        (hU_meas i.val hi_lt).aemeasurable).mp (hiid i.val hi_lt ▸ hφ_int)
     dsimp only [ξ]
     rw [integral_sub hcomp_int (integrable_const mφ), hmap_int, integral_const, probReal_univ,
       one_smul, sub_self]
@@ -628,9 +636,9 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
         calc ∫ z, |φ z| ∂μ₀ ≤ ∫ _z, B ∂μ₀ := integral_mono hφ_int.abs (integrable_const B)
               fun z ↦ (hφ_bound z).trans (Set.indicator_le_self' (fun _ _ ↦ hB_nn) z)
           _ = B := by simp
-      have hU_le : |φ (U i.1 ω)| ≤ B :=
+      have hU_le : |φ (U i.val ω)| ≤ B :=
         (hφ_bound _).trans (Set.indicator_le_self' (fun _ _ ↦ hB_nn) _)
-      rw [Real.norm_eq_abs]; dsimp [ξ]; linarith [abs_sub (φ (U i.1 ω)) mφ]
+      rw [Real.norm_eq_abs]; dsimp [ξ]; linarith [abs_sub (φ (U i.val ω)) mφ]
   have hinterp_diff (ω : Ω) :
       cubeMultilinearInterp k (cubeEmpiricalProcess k U (cubeCdf μ₀) ω) x -
         cubeMultilinearInterp k (cubeEmpiricalProcess k U (cubeCdf μ₀) ω) y =
@@ -655,7 +663,7 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
     simp only [cubeMultilinearInterp_apply, cubeEmpiricalProcess_eq_inv_sqrt_mul_sum]
     rw [hmφ_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     have hsum_comm (u : Cube01 l) :
-        (∑ m : Fin l → Fin (k + 1), (∏ r : Fin l, cubeHatBasis k (m r).1 (u r)) *
+        (∑ m : Fin l → Fin (k + 1), (∏ r : Fin l, cubeHatBasis k (m r).val (u r)) *
           ((√(k : ℝ))⁻¹ * ∑ i ∈ Finset.range k,
             (cubeQuadrantIndicator (cubeGridPt k m) (U i ω) - cubeCdf μ₀ (cubeGridPt k m)))) =
           (√(k : ℝ))⁻¹ * ((∑ i ∈ Finset.range k,
@@ -663,9 +671,9 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
               (k : ℝ) * cubeMultilinearInterp k (cubeCdf μ₀) u) := by
       simp only [cubeMultilinearInterp_apply]
       calc _ = (√(k : ℝ))⁻¹ * ∑ m : Fin l → Fin (k + 1),
-            ((∑ i ∈ Finset.range k, (∏ r : Fin l, cubeHatBasis k (m r).1 (u r)) *
+            ((∑ i ∈ Finset.range k, (∏ r : Fin l, cubeHatBasis k (m r).val (u r)) *
               cubeQuadrantIndicator (cubeGridPt k m) (U i ω)) -
-              (k : ℝ) * ((∏ r : Fin l, cubeHatBasis k (m r).1 (u r)) *
+              (k : ℝ) * ((∏ r : Fin l, cubeHatBasis k (m r).val (u r)) *
                 cubeCdf μ₀ (cubeGridPt k m))) := by
             rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ ↦ ?_
             rw [← mul_assoc, mul_comm _ (√(k : ℝ))⁻¹, mul_assoc, Finset.sum_sub_distrib,
@@ -741,19 +749,19 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
       (fun i _ ↦ hξ_Lp i 2)]
     have hterm (i : Finset.range k) : (eLpNorm (ξ i) 2 P) ^ (2 : ℝ) ≤
         ENNReal.ofReal (B ^ 2 * ((l : ℝ) * (d + 2 * (k : ℝ)⁻¹))) := by
-      have hi_lt : i.1 < k := Finset.mem_range.mp i.2
+      have hi_lt : i.val < k := Finset.mem_range.mp i.property
       rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num,
         eLpNorm_rpow_eq_ofReal_integral (by norm_num) (by simpa using hξ_Lp i 2)]
       refine ENNReal.ofReal_le_ofReal ?_
       have hvar_eq : ∫ ω, ‖ξ i ω‖ ^ (2 : ℝ) ∂P = Var[φ; μ₀] := by
-        have hsq_eq : (fun ω ↦ ‖ξ i ω‖ ^ (2 : ℝ)) = fun ω ↦ (φ (U i.1 ω) - mφ) ^ 2 := by
+        have hsq_eq : (fun ω ↦ ‖ξ i ω‖ ^ (2 : ℝ)) = fun ω ↦ (φ (U i.val ω) - mφ) ^ 2 := by
           ext ω; rw [Real.rpow_two, Real.norm_eq_abs, sq_abs]
         let g : Cube01 l → ℝ := fun z ↦ (φ z - mφ) ^ 2
         have hg_meas : Measurable g := (hφ_meas.sub measurable_const).pow_const 2
         rw [hsq_eq]
-        change ∫ ω, g (U i.1 ω) ∂P = Var[φ; μ₀]
-        rw [← integral_map (hU_meas i.1 hi_lt).aemeasurable hg_meas.aestronglyMeasurable,
-          hiid i.1 hi_lt, variance_eq_integral hφ_meas.aemeasurable]
+        change ∫ ω, g (U i.val ω) ∂P = Var[φ; μ₀]
+        rw [← integral_map (hU_meas i.val hi_lt).aemeasurable hg_meas.aestronglyMeasurable,
+          hiid i.val hi_lt, variance_eq_integral hφ_meas.aemeasurable]
       have h2eq : (fun z ↦ (φ z) ^ 2) = fun z ↦ |φ z| ^ (2 : ℕ) := by ext z; simp [sq_abs]
       exact hvar_eq.trans_le ((variance_le_expectation_sq hφ_meas.aestronglyMeasurable).trans
         (h2eq ▸ hφ_mom 2 (by omega)))
@@ -775,16 +783,16 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
       (1 / (p : ℝ)) ≤ ENNReal.ofReal (K₀ * √((k : ℝ) * d)) := by
     have hterm (i : Finset.range k) : (eLpNorm (ξ i) (ENNReal.ofReal (p : ℝ)) P) ^ (p : ℝ) ≤
         ENNReal.ofReal (2 ^ p * (B ^ p * ((l : ℝ) * (d + 2 * (k : ℝ)⁻¹)))) := by
-      have hi_lt : i.1 < k := Finset.mem_range.mp i.2
+      have hi_lt : i.val < k := Finset.mem_range.mp i.property
       rw [eLpNorm_rpow_eq_ofReal_integral hp_pos (hξ_Lp i _)]
       refine ENNReal.ofReal_le_ofReal ?_
-      have hpow_le (ω : Ω) : ‖ξ i ω‖ ^ (p : ℝ) ≤ 2 ^ (p - 1) * |φ (U i.1 ω)| ^ p +
+      have hpow_le (ω : Ω) : ‖ξ i ω‖ ^ (p : ℝ) ≤ 2 ^ (p - 1) * |φ (U i.val ω)| ^ p +
           2 ^ (p - 1) * |mφ| ^ p := by
         rw [Real.rpow_natCast, Real.norm_eq_abs]
-        calc |φ (U i.1 ω) - mφ| ^ p
-          _ ≤ (|φ (U i.1 ω)| + |mφ|) ^ p := pow_le_pow_left₀ (abs_nonneg _) (abs_sub _ _) p
-          _ ≤ 2 ^ (p - 1) * |φ (U i.1 ω)| ^ p + 2 ^ (p - 1) * |mφ| ^ p := by
-              have hconv := add_pow_le (abs_nonneg (φ (U i.1 ω))) (abs_nonneg mφ) p
+        calc |φ (U i.val ω) - mφ| ^ p
+          _ ≤ (|φ (U i.val ω)| + |mφ|) ^ p := pow_le_pow_left₀ (abs_nonneg _) (abs_sub _ _) p
+          _ ≤ 2 ^ (p - 1) * |φ (U i.val ω)| ^ p + 2 ^ (p - 1) * |mφ| ^ p := by
+              have hconv := add_pow_le (abs_nonneg (φ (U i.val ω))) (abs_nonneg mφ) p
               linarith
       have hφ_abs_meas : Measurable (fun z ↦ |φ z|) := continuous_abs.measurable.comp hφ_meas
       have hmφ_pow : |mφ| ^ p ≤ ∫ z, |φ z| ^ p ∂μ₀ := by
@@ -814,13 +822,13 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
         exact (pow_le_pow_left₀ (abs_nonneg _) h1 p).trans
           ((ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ pow_nonneg (abs_nonneg _) p)).mp
             hrpow)
-      have hU_int : ∫ ω, |φ (U i.1 ω)| ^ p ∂P = ∫ z, |φ z| ^ p ∂μ₀ := by
-        change ∫ ω, (fun z ↦ |φ z| ^ p) (U i.1 ω) ∂P = ∫ z, |φ z| ^ p ∂μ₀
-        rw [← integral_map (hU_meas i.1 hi_lt).aemeasurable
-          (hφ_abs_meas.pow_const p).aestronglyMeasurable, hiid i.1 hi_lt]
-      have hU_int_ok : Integrable (fun ω ↦ |φ (U i.1 ω)| ^ p) P :=
+      have hU_int : ∫ ω, |φ (U i.val ω)| ^ p ∂P = ∫ z, |φ z| ^ p ∂μ₀ := by
+        change ∫ ω, (fun z ↦ |φ z| ^ p) (U i.val ω) ∂P = ∫ z, |φ z| ^ p ∂μ₀
+        rw [← integral_map (hU_meas i.val hi_lt).aemeasurable
+          (hφ_abs_meas.pow_const p).aestronglyMeasurable, hiid i.val hi_lt]
+      have hU_int_ok : Integrable (fun ω ↦ |φ (U i.val ω)| ^ p) P :=
         Integrable.mono' (integrable_const (B ^ p))
-          ((hφ_abs_meas.comp (hU_meas i.1 hi_lt)).pow_const p).aestronglyMeasurable
+          ((hφ_abs_meas.comp (hU_meas i.val hi_lt)).pow_const p).aestronglyMeasurable
           (ae_of_all _ fun ω ↦ by
             rw [Real.norm_of_nonneg (pow_nonneg (abs_nonneg _) p)]
             exact pow_le_pow_left₀ (abs_nonneg _)
@@ -833,7 +841,7 @@ theorem integral_abs_cubeMultilinearInterp_sub_pow_le (l : ℕ) :
           (hξ_Lp i (ENNReal.ofReal (p : ℝ))).integrable_norm_rpow
             (ENNReal.ofReal_pos.mpr hp_pos).ne' ENNReal.ofReal_ne_top
       calc ∫ ω, ‖ξ i ω‖ ^ (p : ℝ) ∂P
-        _ ≤ ∫ ω, (2 ^ (p - 1) * |φ (U i.1 ω)| ^ p + 2 ^ (p - 1) * |mφ| ^ p) ∂P :=
+        _ ≤ ∫ ω, (2 ^ (p - 1) * |φ (U i.val ω)| ^ p + 2 ^ (p - 1) * |mφ| ^ p) ∂P :=
             integral_mono hξ_int_rpow ((hU_int_ok.const_mul _).add (integrable_const _)) hpow_le
         _ = 2 ^ (p - 1) * (∫ z, |φ z| ^ p ∂μ₀) + 2 ^ (p - 1) * |mφ| ^ p := by
             rw [integral_add (hU_int_ok.const_mul _) (integrable_const _), integral_const_mul,

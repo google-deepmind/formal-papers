@@ -35,6 +35,11 @@ bottom edges to the diagonal corners `(0, 0)` and `(1, 1)`.
 * `HomotopyPushout.nontrivial_and_pathConnectedSpace_id_punit`,
   `HomotopyPushout.nontrivial_and_not_pathConnectedSpace_pempty_punit`: positive and negative
   `[Nontrivial]` witnesses for path-connectedness.
+
+## References
+
+* Greg Langmead, *Discrete differential geometry in homotopy type theory*, arXiv:2504.20363
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,10 +99,10 @@ private def sqLo (v : I) : ℝ := min 1 (2 * (v : ℝ))
 private def sqHi (v : I) : ℝ := max 0 (2 * (v : ℝ) - 1)
 
 private lemma sqLo_mem (v : I) : sqLo v ∈ I :=
-  ⟨le_min zero_le_one (by linarith [v.2.1]), min_le_left _ _⟩
+  ⟨le_min zero_le_one (by linarith [v.property.1]), min_le_left _ _⟩
 
 private lemma sqHi_mem (v : I) : sqHi v ∈ I :=
-  ⟨le_max_left _ _, max_le zero_le_one (by linarith [v.2.2])⟩
+  ⟨le_max_left _ _, max_le zero_le_one (by linarith [v.property.2])⟩
 
 private lemma sqLo_add_sqHi (v : I) : sqLo v + sqHi v = 2 * (v : ℝ) := by
   simp only [sqLo, sqHi]
@@ -120,10 +125,10 @@ private lemma sqLo_eq_sqHi_iff (v : I) : sqLo v = sqHi v ↔ v = 0 ∨ v = 1 := 
 private def squareCollapse (q : I × I) : I × I :=
   (⟨(1 - (q.1 : ℝ)) * sqLo q.2 + (q.1 : ℝ) * sqHi q.2,
       convex_Icc (0 : ℝ) 1 (sqLo_mem q.2) (sqHi_mem q.2)
-        (sub_nonneg.2 q.1.2.2) q.1.2.1 (sub_add_cancel 1 _)⟩,
+        (sub_nonneg.2 q.1.property.2) q.1.property.1 (sub_add_cancel 1 _)⟩,
     ⟨(1 - (q.1 : ℝ)) * sqHi q.2 + (q.1 : ℝ) * sqLo q.2,
       convex_Icc (0 : ℝ) 1 (sqHi_mem q.2) (sqLo_mem q.2)
-        (sub_nonneg.2 q.1.2.2) q.1.2.1 (sub_add_cancel 1 _)⟩)
+        (sub_nonneg.2 q.1.property.2) q.1.property.1 (sub_add_cancel 1 _)⟩)
 
 private lemma continuous_squareCollapse : Continuous squareCollapse := by
   unfold squareCollapse sqLo sqHi
@@ -139,20 +144,23 @@ private lemma squareCollapse_coord_sum (q : I × I) :
 private def squareSection (p : I × I) : I × I :=
   let s : ℝ := p.1
   let t : ℝ := p.2
-  let v : I := ⟨(s + t) / 2, by linarith [p.1.2.1, p.2.2.1], by linarith [p.1.2.2, p.2.2.2]⟩
+  let v : I := ⟨(s +
+      t) / 2, by linarith [p.1.property.1, p.2.property.1], by linarith [p.1.property.2,
+          p.2.property.2]⟩
   if h1 : s + t ≤ 1 then
     if h0 : s + t = 0 then (0, v)
     else
-      have hpos : 0 < s + t := lt_of_le_of_ne (by linarith [p.1.2.1, p.2.2.1]) (Ne.symm h0)
-      (⟨t / (s + t), div_nonneg p.2.2.1 hpos.le,
-        (div_le_one hpos).2 (by linarith [p.1.2.1])⟩, v)
+      have hpos : 0 < s + t :=
+          lt_of_le_of_ne (by linarith [p.1.property.1, p.2.property.1]) (Ne.symm h0)
+      (⟨t / (s + t), div_nonneg p.2.property.1 hpos.le,
+        (div_le_one hpos).2 (by linarith [p.1.property.1])⟩, v)
   else
     if h2 : s + t = 2 then (0, v)
     else
-      have hlt2 : s + t < 2 := lt_of_le_of_ne (by linarith [p.1.2.2, p.2.2.2]) h2
+      have hlt2 : s + t < 2 := lt_of_le_of_ne (by linarith [p.1.property.2, p.2.property.2]) h2
       have hden : 0 < 2 - (s + t) := by linarith
-      (⟨(1 - s) / (2 - (s + t)), div_nonneg (by linarith [p.1.2.2]) hden.le,
-        (div_le_one hden).2 (by linarith [p.2.2.2])⟩, v)
+      (⟨(1 - s) / (2 - (s + t)), div_nonneg (by linarith [p.1.property.2]) hden.le,
+        (div_le_one hden).2 (by linarith [p.2.property.2])⟩, v)
 
 private lemma squareCollapse_section (p : I × I) : squareCollapse (squareSection p) = p := by
   rcases p with ⟨⟨s, hs0, hs1⟩, ⟨t, ht0, ht1⟩⟩
@@ -260,58 +268,58 @@ private def continuousSquareOfPathHomotopy {Z : Type z} [TopologicalSpace Z]
       rw [heq]
       exact K.continuous)
   refine ⟨⟨SFun, hSFun_cont⟩, fun t ↦ ?_, fun t ↦ ?_, fun s ↦ ?_, fun s ↦ ?_⟩
-  · let v : I := ⟨(t : ℝ) / 2, by linarith [t.2.1], by linarith [t.2.2]⟩
+  · let v : I := ⟨(t : ℝ) / 2, by linarith [t.property.1], by linarith [t.property.2]⟩
     have hcol : squareCollapse (1, v) = (0, t) := by
       refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
       · change (1 - (1 : ℝ)) * sqLo v + (1 : ℝ) * sqHi v = 0
         simp only [sqHi, v]
-        rw [max_eq_left (by linarith [t.2.2])]
+        rw [max_eq_left (by linarith [t.property.2])]
         ring
       · change (1 - (1 : ℝ)) * sqHi v + (1 : ℝ) * sqLo v = t
         simp only [sqLo, v]
-        rw [min_eq_right (by linarith [t.2.2])]
+        rw [min_eq_right (by linarith [t.property.2])]
         ring
     change SFun (0, t) = q₁ t
     rw [← hcol, hSFun_comp, K.apply_one]
     exact Path.trans_apply_of_eq_two_mul q₁ p₂ t (by simp [v]; ring)
-  · let v : I := ⟨(1 + (t : ℝ)) / 2, by linarith [t.2.1], by linarith [t.2.2]⟩
+  · let v : I := ⟨(1 + (t : ℝ)) / 2, by linarith [t.property.1], by linarith [t.property.2]⟩
     have hcol : squareCollapse (0, v) = (1, t) := by
       refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
       · change (1 - (0 : ℝ)) * sqLo v + (0 : ℝ) * sqHi v = 1
         simp only [sqLo, v]
-        rw [min_eq_left (by linarith [t.2.1])]
+        rw [min_eq_left (by linarith [t.property.1])]
         ring
       · change (1 - (0 : ℝ)) * sqHi v + (0 : ℝ) * sqLo v = t
         simp only [sqHi, v]
-        rw [max_eq_right (by linarith [t.2.1])]
+        rw [max_eq_right (by linarith [t.property.1])]
         ring
     change SFun (1, t) = q₂ t
     rw [← hcol, hSFun_comp, K.apply_zero]
     exact Path.trans_apply_of_eq_two_mul_sub_one p₁ q₂ t (by simp [v]; ring)
-  · let v : I := ⟨(s : ℝ) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩
+  · let v : I := ⟨(s : ℝ) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩
     have hcol : squareCollapse (0, v) = (s, 0) := by
       refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
       · change (1 - (0 : ℝ)) * sqLo v + (0 : ℝ) * sqHi v = s
         simp only [sqLo, v]
-        rw [min_eq_right (by linarith [s.2.2])]
+        rw [min_eq_right (by linarith [s.property.2])]
         ring
       · change (1 - (0 : ℝ)) * sqHi v + (0 : ℝ) * sqLo v = 0
         simp only [sqHi, v]
-        rw [max_eq_left (by linarith [s.2.2])]
+        rw [max_eq_left (by linarith [s.property.2])]
         ring
     change SFun (s, 0) = p₁ s
     rw [← hcol, hSFun_comp, K.apply_zero]
     exact Path.trans_apply_of_eq_two_mul p₁ q₂ s (by simp [v]; ring)
-  · let v : I := ⟨(1 + (s : ℝ)) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩
+  · let v : I := ⟨(1 + (s : ℝ)) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩
     have hcol : squareCollapse (1, v) = (s, 1) := by
       refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
       · change (1 - (1 : ℝ)) * sqLo v + (1 : ℝ) * sqHi v = s
         simp only [sqHi, v]
-        rw [max_eq_right (by linarith [s.2.1])]
+        rw [max_eq_right (by linarith [s.property.1])]
         ring
       · change (1 - (1 : ℝ)) * sqHi v + (1 : ℝ) * sqLo v = 1
         simp only [sqLo, v]
-        rw [min_eq_left (by linarith [s.2.1])]
+        rw [min_eq_left (by linarith [s.property.1])]
         ring
     change SFun (s, 1) = p₂ s
     rw [← hcol, hSFun_comp, K.apply_one]
@@ -404,17 +412,17 @@ theorem homotopic_of_pathHomotopic [DiscreteTopology A]
       ((HX.evalAt (f a)).trans ((glue f g a).map Ψ.continuous)).Homotopic
         (((glue f g a).map Φ.continuous).trans (HY.evalAt (g a)))) :
     Φ.Homotopic Ψ := by
-  let sqFam : A → C(I × I, Z) := fun a ↦ (continuousSquareOfPathHomotopy (hsq a).some).1
+  let sqFam : A → C(I × I, Z) := fun a ↦ (continuousSquareOfPathHomotopy (hsq a).some).val
   have hsqFam_cont : Continuous sqFam := continuous_of_discreteTopology
   let S : C(I × (I × A), Z) :=
     ⟨fun q ↦ sqFam q.2.2 (q.1, q.2.1),
       continuous_eval.comp ((hsqFam_cont.comp (continuous_snd.comp continuous_snd)).prodMk
         (continuous_fst.prodMk (continuous_fst.comp continuous_snd)))⟩
   refine ⟨mkHomotopy HX HY S
-    (fun t a ↦ (continuousSquareOfPathHomotopy (hsq a).some).2.1 t)
-    (fun t a ↦ (continuousSquareOfPathHomotopy (hsq a).some).2.2.1 t)
-    (fun s a ↦ (continuousSquareOfPathHomotopy (hsq a).some).2.2.2.1 s)
-    (fun s a ↦ (continuousSquareOfPathHomotopy (hsq a).some).2.2.2.2 s)⟩
+    (fun t a ↦ (continuousSquareOfPathHomotopy (hsq a).some).property.1 t)
+    (fun t a ↦ (continuousSquareOfPathHomotopy (hsq a).some).property.2.1 t)
+    (fun s a ↦ (continuousSquareOfPathHomotopy (hsq a).some).property.2.2.1 s)
+    (fun s a ↦ (continuousSquareOfPathHomotopy (hsq a).some).property.2.2.2 s)⟩
 
 /-- Inverted-edge path-over variant of `homotopic_of_pathHomotopic`: when `[DiscreteTopology A]`
 and `((Φ ∘ glue f g a).symm.trans ((HX.evalAt (f a)).trans (Ψ ∘ glue f g a)))` is homotopic rel
@@ -470,9 +478,10 @@ theorem pathConnectedSpace (f : C(A, X)) (g : C(A, Y))
     · have hleft : Joined (inl f g (f a₀)) (inl f g (f q.2)) :=
         (PathConnectedSpace.joined (f a₀) (f q.2)).map (inl f g).continuous
       refine hleft.trans ⟨{
-        toFun := fun s ↦ mkCyl f g (⟨(s : ℝ) * (q.1 : ℝ), unitInterval.mul_mem s.2 q.1.2⟩, q.2)
+        toFun := fun s ↦ mkCyl f g (⟨(s : ℝ) *
+            (q.1 : ℝ), unitInterval.mul_mem s.property q.1.property⟩, q.2)
         continuous_toFun := (mkCyl f g).continuous.comp
-          (((continuous_subtype_val.mul continuous_const).subtype_mk _).prodMk continuous_const)
+          (((continuous_subtypeVal.mul continuous_const).subtype_mk _).prodMk continuous_const)
         source' := by
           rw [← mkCyl_zero q.2]
           exact congrArg (mkCyl f g) (Prod.ext (Subtype.ext (zero_mul _)) rfl)

@@ -46,6 +46,11 @@ onto the first $m$ Stokes modes in $H$ and $V$.
   `UnitAddTorus.norm_sq_galerkinProjH1_le`, `UnitAddTorus.tendsto_galerkinProjH1`: orthogonal
   Galerkin projections in $H$ and $V$, compatibility, inverse Poincaré bound, and strong
   convergence as $m \to \infty$.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +99,7 @@ theorem isPosWavevec_or_neg {d : ℕ} {k : Fin d → ℤ} (hk : k ≠ 0) :
     IsPosWavevec k ∨ IsPosWavevec (-k) := by
   classical
   let s : Finset (Fin d) := Finset.univ.filter fun j ↦ k j ≠ 0
-  have hs : s.Nonempty := Finset.nonempty_iff_ne_empty.2 fun hne ↦
+  have hs : s.Nonempty := Finset.ne_empty_iff_nonempty.1 fun hne ↦
     hk (funext fun j ↦ by simpa [s] using Finset.eq_empty_iff_forall_notMem.1 hne j)
   let i := s.min' hs
   have hki : k i ≠ 0 := (Finset.mem_filter.1 (Finset.min'_mem s hs)).2
@@ -147,11 +152,11 @@ private abbrev StokesWaveIndex (d : ℕ) : Type :=
   {k : Fin d → ℤ // IsPosWavevec k} × Bool × Fin (d - 1)
 
 private def pol (d : ℕ) (hd : 2 ≤ d) (α : StokesWaveIndex d) (i : Fin d) : ℝ :=
-  (kPerpBasis (by omega) α.1.2.ne_zero α.2.2 : EuclideanSpace ℝ (Fin d)).ofLp i
+  (kPerpBasis (by omega) α.1.property.ne_zero α.2.2 : EuclideanSpace ℝ (Fin d)).ofLp i
 
 private theorem sum_k_mul_pol (d : ℕ) (hd : 2 ≤ d) (α : StokesWaveIndex d) :
-    ∑ i : Fin d, (α.1.1 i : ℝ) * pol d hd α i = 0 :=
-  (mem_kPerp_iff α.1.1 _).1 (kPerpBasis (by omega) α.1.2.ne_zero α.2.2).2
+    ∑ i : Fin d, (α.1.val i : ℝ) * pol d hd α i = 0 :=
+  (mem_kPerp_iff α.1.val _).1 (kPerpBasis (by omega) α.1.property.ne_zero α.2.2).property
 
 private theorem infinite_stokesWaveIndex {d : ℕ} (hd : 2 ≤ d) : Infinite (StokesWaveIndex d) :=
   have h1 : 0 < d := by omega
@@ -159,7 +164,7 @@ private theorem infinite_stokesWaveIndex {d : ℕ} (hd : 2 ≤ d) : Infinite (St
       (⟨fun i ↦ if i = ⟨0, h1⟩ then (n : ℤ) + 1 else 0,
         ⟨⟨0, h1⟩, by simp, fun j hj ↦ by simp [Fin.ne_of_lt hj]⟩⟩, false, ⟨0, by omega⟩))
     fun a b hab ↦ by
-      have h0 := congrArg (fun α : StokesWaveIndex d ↦ α.1.1 ⟨0, h1⟩) hab
+      have h0 := congrArg (fun α : StokesWaveIndex d ↦ α.1.val ⟨0, h1⟩) hab
       simp only [↓reduceIte] at h0; omega
 
 private theorem torusCoeff_realMode_ne_zero {d : ℕ} (c s : ℝ) {k : Fin d → ℤ} (hk : k ≠ 0)
@@ -267,7 +272,7 @@ private theorem scaledTorusPartDeriv_const_mul {d : ℕ} (L c : ℝ) {g : UnitAd
 
 private def rawStokesModeSmooth (d : ℕ) (hd : 2 ≤ d) (L : ℝ) (α : StokesWaveIndex d)
     (z : UnitAddTorus (Fin d)) (i : Fin d) : ℝ :=
-  (pol d hd α i * Real.sqrt (2 / L ^ d)) * mFourierTrig α.2.1 α.1.1 z
+  (pol d hd α i * Real.sqrt (2 / L ^ d)) * mFourierTrig α.2.1 α.1.val z
 
 private theorem isSmoothPeriodicTorus_rawStokesModeSmooth (d : ℕ) (hd : 2 ≤ d) {L : ℝ}
     (hL : L ≠ 0) (α : StokesWaveIndex d) (i : Fin d) :
@@ -275,36 +280,38 @@ private theorem isSmoothPeriodicTorus_rawStokesModeSmooth (d : ℕ) (hd : 2 ≤ 
   rw [isSmoothPeriodicTorus_iff_contDiff_torusLift hL]
   exact (show TauCeti.UnitAddTorus.torusLift (fun z ↦ rawStokesModeSmooth d hd L α z i) =
       fun y ↦ (pol d hd α i * Real.sqrt (2 / L ^ d)) *
-        TauCeti.UnitAddTorus.torusLift (mFourierTrig α.2.1 α.1.1) y from funext fun y ↦ by
+        TauCeti.UnitAddTorus.torusLift (mFourierTrig α.2.1 α.1.val) y from funext fun y ↦ by
       simp [TauCeti.UnitAddTorus.torusLift_apply, rawStokesModeSmooth]) ▸
-    contDiff_const.mul (contDiff_torusLift_mFourierTrig α.2.1 α.1.1)
+    contDiff_const.mul (contDiff_torusLift_mFourierTrig α.2.1 α.1.val)
 
 private theorem integral_rawStokesModeSmooth_eq_zero (d : ℕ) (hd : 2 ≤ d) {L : ℝ} (hL : 0 ≤ L)
     (α : StokesWaveIndex d) (i : Fin d) :
     ∫ z, rawStokesModeSmooth d hd L α z i ∂(periodicBoxMeasure d L) = 0 := by
   rw [integral_periodicBoxMeasure_real hL]
-  have hint : Integrable (mFourier α.1.1) (volume : Measure (UnitAddTorus (Fin d))) :=
-    (mFourier α.1.1).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hint : Integrable (mFourier α.1.val) (volume : Measure (UnitAddTorus (Fin d))) :=
+    (mFourier α.1.val).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   simp only [rawStokesModeSmooth, integral_const_mul, mFourierTrig]
   cases α.2.1
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [show (fun x ↦ (mFourier α.1.1 x).re) = fun x ↦ Complex.reCLM (mFourier α.1.1 x) from rfl,
+    rw [show (fun x ↦ (mFourier α.1.val x).re) =
+          fun x ↦ Complex.reCLM (mFourier α.1.val x) from rfl,
       Complex.reCLM.integral_comp_comm hint, TauCeti.UnitAddTorus.integral_mFourier,
-      ite_eq_right_iff.mpr (fun h ↦ absurd h α.1.2.ne_zero), map_zero, mul_zero, mul_zero]
+      ite_eq_right_iff.mpr (fun h ↦ absurd h α.1.property.ne_zero), map_zero, mul_zero, mul_zero]
   · simp only [↓reduceIte]
-    rw [show (fun x ↦ (mFourier α.1.1 x).im) = fun x ↦ Complex.imCLM (mFourier α.1.1 x) from rfl,
+    rw [show (fun x ↦ (mFourier α.1.val x).im) =
+          fun x ↦ Complex.imCLM (mFourier α.1.val x) from rfl,
       Complex.imCLM.integral_comp_comm hint, TauCeti.UnitAddTorus.integral_mFourier,
-      ite_eq_right_iff.mpr (fun h ↦ absurd h α.1.2.ne_zero), map_zero, mul_zero, mul_zero]
+      ite_eq_right_iff.mpr (fun h ↦ absurd h α.1.property.ne_zero), map_zero, mul_zero, mul_zero]
 
 private theorem scaledTorusPartDeriv_rawStokesModeSmooth (d : ℕ) (hd : 2 ≤ d) (L : ℝ)
     (α : StokesWaveIndex d) (i r : Fin d) (z : UnitAddTorus (Fin d)) :
     scaledTorusPartDeriv d L (fun w ↦ rawStokesModeSmooth d hd L α w i) r z =
-      pol d hd α i * Real.sqrt (2 / L ^ d) * (2 * Real.pi * (α.1.1 r : ℝ) / L) *
-        if α.2.1 then (mFourier α.1.1 z).re else -(mFourier α.1.1 z).im := by
-  have hc : ContDiff ℝ 1 (TauCeti.UnitAddTorus.torusLift (mFourierTrig α.2.1 α.1.1)) :=
-    (contDiff_torusLift_mFourierTrig α.2.1 α.1.1).of_le (by simp)
+      pol d hd α i * Real.sqrt (2 / L ^ d) * (2 * Real.pi * (α.1.val r : ℝ) / L) *
+        if α.2.1 then (mFourier α.1.val z).re else -(mFourier α.1.val z).im := by
+  have hc : ContDiff ℝ 1 (TauCeti.UnitAddTorus.torusLift (mFourierTrig α.2.1 α.1.val)) :=
+    (contDiff_torusLift_mFourierTrig α.2.1 α.1.val).of_le (by simp)
   change scaledTorusPartDeriv d L
-      (fun w ↦ (pol d hd α i * Real.sqrt (2 / L ^ d)) * mFourierTrig α.2.1 α.1.1 w) r z = _
+      (fun w ↦ (pol d hd α i * Real.sqrt (2 / L ^ d)) * mFourierTrig α.2.1 α.1.val w) r z = _
   rw [scaledTorusPartDeriv_const_mul L _ hc r z, scaledTorusPartDeriv_apply,
     torusPartDeriv_mFourierTrig]; ring
 
@@ -313,8 +320,8 @@ private theorem smoothPeriodicDiv_rawStokesModeSmooth (d : ℕ) (hd : 2 ≤ d) (
     smoothPeriodicDiv d L (rawStokesModeSmooth d hd L α) z = 0 := by
   rw [smoothPeriodicDiv_apply]; simp_rw [scaledTorusPartDeriv_rawStokesModeSmooth d hd L α _ _ z]
   trans (Real.sqrt (2 / L ^ d) * (2 * Real.pi / L) *
-      if α.2.1 then (mFourier α.1.1 z).re else -(mFourier α.1.1 z).im) *
-      ∑ i : Fin d, (α.1.1 i : ℝ) * pol d hd α i
+      if α.2.1 then (mFourier α.1.val z).re else -(mFourier α.1.val z).im) *
+      ∑ i : Fin d, (α.1.val i : ℝ) * pol d hd α i
   · rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
   · rw [sum_k_mul_pol, mul_zero]
 
@@ -325,9 +332,9 @@ private theorem self_convection_rawStokesModeSmooth (d : ℕ) (hd : 2 ≤ d) (L 
   simp_rw [scaledTorusPartDeriv_rawStokesModeSmooth d hd L α i _ z, rawStokesModeSmooth,
     mFourierTrig]
   trans (pol d hd α i * (Real.sqrt (2 / L ^ d) * Real.sqrt (2 / L ^ d)) * (2 * Real.pi / L) *
-      (if α.2.1 then (mFourier α.1.1 z).im else (mFourier α.1.1 z).re) *
-      (if α.2.1 then (mFourier α.1.1 z).re else -(mFourier α.1.1 z).im)) *
-      ∑ r : Fin d, (α.1.1 r : ℝ) * pol d hd α r
+      (if α.2.1 then (mFourier α.1.val z).im else (mFourier α.1.val z).re) *
+      (if α.2.1 then (mFourier α.1.val z).re else -(mFourier α.1.val z).im)) *
+      ∑ r : Fin d, (α.1.val r : ℝ) * pol d hd α r
   · rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ by ring
   · rw [sum_k_mul_pol, mul_zero]
 
@@ -357,46 +364,47 @@ private theorem torusCoeff_rawStokesMode (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL 
     (α : StokesWaveIndex d) (i : Fin d) (m : Fin d → ℤ) :
     (α.2.1 = false →
       torusCosCoeff ((rawStokesMode d hd L α).comp i) m =
-        (if m = α.1.1 ∨ m = -α.1.1 then pol d hd α i * Real.sqrt (2 / L ^ d) / 2 else 0) ∧
+        (if m = α.1.val ∨ m = -α.1.val then pol d hd α i * Real.sqrt (2 / L ^ d) / 2 else 0) ∧
       torusSinCoeff ((rawStokesMode d hd L α).comp i) m = 0) ∧
     (α.2.1 = true →
       torusCosCoeff ((rawStokesMode d hd L α).comp i) m = 0 ∧
       torusSinCoeff ((rawStokesMode d hd L α).comp i) m =
-        if m = α.1.1 then -(pol d hd α i * Real.sqrt (2 / L ^ d) / 2)
-        else if m = -α.1.1 then pol d hd α i * Real.sqrt (2 / L ^ d) / 2 else 0) := by
+        if m = α.1.val then -(pol d hd α i * Real.sqrt (2 / L ^ d) / 2)
+        else if m = -α.1.val then pol d hd α i * Real.sqrt (2 / L ^ d) / 2 else 0) := by
   have hae := (ae_periodicBoxMeasure_iff hL.out).1 (rawStokesMode_comp_ae_eq d hd L α i)
   let c := pol d hd α i * Real.sqrt (2 / L ^ d)
   refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩ <;>
     rw [torusCosCoeff_congr_ae hae, torusSinCoeff_congr_ae hae]
   · rw [show (fun z ↦ rawStokesModeSmooth d hd L α z i) =
-        fun z ↦ c * (mFourier α.1.1 z).re - (0 : ℝ) * (mFourier α.1.1 z).im from funext fun z ↦ by
+        fun z ↦ c * (mFourier α.1.val z).re - (0 : ℝ) * (mFourier α.1.val z).im from
+        funext fun z ↦ by
       simp only [rawStokesModeSmooth, mFourierTrig, hp, Bool.false_eq_true, ↓reduceIte, c, pol]
       ring]
-    simpa [c, pol] using torusCoeff_realMode_ne_zero c 0 α.1.2.ne_zero m
+    simpa [c, pol] using torusCoeff_realMode_ne_zero c 0 α.1.property.ne_zero m
   · rw [show (fun z ↦ rawStokesModeSmooth d hd L α z i) = fun z ↦
-        (0 : ℝ) * (mFourier α.1.1 z).re - (-c) * (mFourier α.1.1 z).im from funext fun z ↦ by
+        (0 : ℝ) * (mFourier α.1.val z).re - (-c) * (mFourier α.1.val z).im from funext fun z ↦ by
       simp only [rawStokesModeSmooth, mFourierTrig, hp, ↓reduceIte, c, pol]; ring]
-    simpa [c, pol, neg_div] using torusCoeff_realMode_ne_zero 0 (-c) α.1.2.ne_zero m
+    simpa [c, pol, neg_div] using torusCoeff_realMode_ne_zero 0 (-c) α.1.property.ne_zero m
 
 private theorem inner_rawStokesMode_left (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL : Fact (0 < L)]
     (α : StokesWaveIndex d) (u : PeriodicSolenoidalL2 d L) :
     ⟪rawStokesMode d hd L α, u⟫_ℝ =
       if α.2.1 then -Real.sqrt (2 * L ^ d) * ∑ i : Fin d, pol d hd α i *
-          torusSinCoeff (u.comp i) α.1.1
+          torusSinCoeff (u.comp i) α.1.val
       else Real.sqrt (2 * L ^ d) * ∑ i : Fin d, pol d hd α i *
-          torusCosCoeff (u.comp i) α.1.1 := by
+          torusCosCoeff (u.comp i) α.1.val := by
   rw [PeriodicSolenoidalL2.inner_eq]
-  have hne : α.1.1 ≠ -α.1.1 := ne_neg_of_ne_zero α.1.2.ne_zero
+  have hne : α.1.val ≠ -α.1.val := ne_neg_of_ne_zero α.1.property.ne_zero
   have hLd_pos : 0 < L ^ d := pow_pos hL.out d
   have hscale : L ^ d * Real.sqrt (2 / L ^ d) = Real.sqrt (2 * L ^ d) := by
     rw [← Real.sqrt_sq (mul_nonneg hLd_pos.le (Real.sqrt_nonneg _)), mul_pow,
       Real.sq_sqrt (by positivity)]; field_simp [hLd_pos.ne']
   have hcomp (i : Fin d) : ⟪(rawStokesMode d hd L α).comp i, u.comp i⟫_ℝ =
-      (if α.2.1 then -(Real.sqrt (2 * L ^ d) * torusSinCoeff (u.comp i) α.1.1)
-        else Real.sqrt (2 * L ^ d) * torusCosCoeff (u.comp i) α.1.1) * pol d hd α i := by
+      (if α.2.1 then -(Real.sqrt (2 * L ^ d) * torusSinCoeff (u.comp i) α.1.val)
+        else Real.sqrt (2 * L ^ d) * torusCosCoeff (u.comp i) α.1.val) * pol d hd α i := by
     have hts :=
       hasSum_inner_periodicBoxMeasure hL.out ((rawStokesMode d hd L α).comp i) (u.comp i)
-    let T : Finset (Fin d → ℤ) := {α.1.1, -α.1.1}
+    let T : Finset (Fin d → ℤ) := {α.1.val, -α.1.val}
     have hsum_eq (h0 : ∀ m ∉ T, torusCosCoeff ((rawStokesMode d hd L α).comp i) m = 0 ∧
         torusSinCoeff ((rawStokesMode d hd L α).comp i) m = 0) :
         ⟪(rawStokesMode d hd L α).comp i, u.comp i⟫_ℝ = ∑ m ∈ T, L ^ d *
@@ -407,13 +415,13 @@ private theorem inner_rawStokesMode_left (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL 
     cases hp : α.2.1
     · have hc (m) := (torusCoeff_rawStokesMode d hd L α i m).1 hp
       rw [hsum_eq fun m hm ↦ ⟨by simp [T] at hm; simp [(hc m).1, hm.1, hm.2], (hc m).2⟩,
-        Finset.sum_pair hne, (hc α.1.1).1, (hc α.1.1).2, (hc (-α.1.1)).1, (hc (-α.1.1)).2,
+        Finset.sum_pair hne, (hc α.1.val).1, (hc α.1.val).2, (hc (-α.1.val)).1, (hc (-α.1.val)).2,
         torusCosCoeff_neg]
       simp only [Bool.false_eq_true, ↓reduceIte, or_true, true_or, zero_mul, add_zero]
       rw [← hscale]; ring
     · have hs (m) := (torusCoeff_rawStokesMode d hd L α i m).2 hp
       rw [hsum_eq fun m hm ↦ ⟨(hs m).1, by simp [T] at hm; simp [(hs m).2, hm.1, hm.2]⟩,
-        Finset.sum_pair hne, (hs α.1.1).1, (hs α.1.1).2, (hs (-α.1.1)).1, (hs (-α.1.1)).2,
+        Finset.sum_pair hne, (hs α.1.val).1, (hs α.1.val).2, (hs (-α.1.val)).1, (hs (-α.1.val)).2,
         torusSinCoeff_neg]
       simp only [↓reduceIte, hne.symm, zero_mul, zero_add]; rw [← hscale]; ring
   simp_rw [hcomp]
@@ -432,7 +440,7 @@ private theorem orthonormal_rawStokesMode (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL
           Real.sqrt (2 / L ^ d) / 2) = if α₁.2.2 = α₂.2.2 then 1 else 0 := by
     have hsub : ∀ i, pol d hd α₁ i = pol d hd (α₂.1, α₂.2.1, α₁.2.2) i := fun i ↦
       congrArg (fun k : {k : Fin d → ℤ // IsPosWavevec k} ↦
-        (kPerpBasis (by omega) k.2.ne_zero α₁.2.2 : EuclideanSpace ℝ (Fin d)).ofLp i) hk
+        (kPerpBasis (by omega) k.property.ne_zero α₁.2.2 : EuclideanSpace ℝ (Fin d)).ofLp i) hk
     rw [show Real.sqrt (2 * L ^ d) * ∑ i : Fin d, pol d hd α₁ i *
           (pol d hd α₂ i * Real.sqrt (2 / L ^ d) / 2) =
         (Real.sqrt (2 * L ^ d) * (Real.sqrt (2 / L ^ d) / 2)) *
@@ -440,22 +448,23 @@ private theorem orthonormal_rawStokesMode (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL
       rw [Finset.mul_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [hsub i]; ring, hprod_sqrt, one_mul]
     have hsum : (∑ i : Fin d, pol d hd (α₂.1, α₂.2.1, α₁.2.2) i * pol d hd α₂ i) =
-        ⟪kPerpBasis (by omega : 1 ≤ d) α₂.1.2.ne_zero α₁.2.2,
-          kPerpBasis (by omega : 1 ≤ d) α₂.1.2.ne_zero α₂.2.2⟫_ℝ := by
+        ⟪kPerpBasis (by omega : 1 ≤ d) α₂.1.property.ne_zero α₁.2.2,
+          kPerpBasis (by omega : 1 ≤ d) α₂.1.property.ne_zero α₂.2.2⟫_ℝ := by
       rw [Submodule.coe_inner, PiLp.inner_apply]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       dsimp only [pol]; rw [RCLike.inner_apply, conj_trivial, mul_comm]
-    rw [hsum, orthonormal_iff_ite.1 (kPerpBasis (by omega : 1 ≤ d) α₂.1.2.ne_zero).orthonormal]
+    rw [hsum,
+      orthonormal_iff_ite.1 (kPerpBasis (by omega : 1 ≤ d) α₂.1.property.ne_zero).orthonormal]
   rw [orthonormal_iff_ite]; intro α₁ α₂; rw [inner_rawStokesMode_left]
   by_cases hk : α₁.1 = α₂.1
-  · have hkeq : α₁.1.1 = α₂.1.1 := congrArg Subtype.val hk
+  · have hkeq : α₁.1.val = α₂.1.val := congrArg Subtype.val hk
     have hne_b : ∀ {b1 b2 : Bool}, α₁.2.1 = b1 → α₂.2.1 = b2 → b1 ≠ b2 → α₁ ≠ α₂ :=
       fun h1 h2 hne heq ↦ hne (h1.symm.trans ((congrArg (fun x ↦ x.2.1) heq).trans h2))
     cases hp1 : α₁.2.1 <;> cases hp2 : α₂.2.1
     · simp only [Bool.false_eq_true, ↓reduceIte, hkeq]
-      have h0 : ∀ i, torusCosCoeff ((rawStokesMode d hd L α₂).comp i) α₂.1.1 =
+      have h0 : ∀ i, torusCosCoeff ((rawStokesMode d hd L α₂).comp i) α₂.1.val =
           pol d hd α₂ i * Real.sqrt (2 / L ^ d) / 2 := fun i ↦ by
-        rw [((torusCoeff_rawStokesMode d hd L α₂ i α₂.1.1).1 hp2).1]
+        rw [((torusCoeff_rawStokesMode d hd L α₂ i α₂.1.val).1 hp2).1]
         simp only [true_or, ↓reduceIte]
       simp_rw [h0]; rw [hkPerp_prod α₁ α₂ hk]
       by_cases hj : α₁.2.2 = α₂.2.2
@@ -464,16 +473,16 @@ private theorem orthonormal_rawStokesMode (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL
         rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hj (congrArg (fun x ↦ x.2.2) h)))]
     · simp only [Bool.false_eq_true, ↓reduceIte]
       rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hne_b hp1 hp2 Bool.false_ne_true h))]
-      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.1).2 hp2).1,
+      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.val).2 hp2).1,
         mul_zero, Finset.sum_const_zero, mul_zero]
     · simp only [↓reduceIte]
       rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hne_b hp1 hp2 Bool.false_ne_true.symm h))]
-      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.1).1 hp2).2,
+      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.val).1 hp2).2,
         mul_zero, Finset.sum_const_zero, mul_zero]
     · simp only [↓reduceIte, hkeq]
-      have h0 : ∀ i, torusSinCoeff ((rawStokesMode d hd L α₂).comp i) α₂.1.1 =
+      have h0 : ∀ i, torusSinCoeff ((rawStokesMode d hd L α₂).comp i) α₂.1.val =
           -(pol d hd α₂ i * Real.sqrt (2 / L ^ d) / 2) := fun i ↦ by
-        rw [((torusCoeff_rawStokesMode d hd L α₂ i α₂.1.1).2 hp2).2]
+        rw [((torusCoeff_rawStokesMode d hd L α₂ i α₂.1.val).2 hp2).2]
         simp only [↓reduceIte]
       simp_rw [h0, mul_neg, Finset.sum_neg_distrib]
       rw [neg_mul_neg, hkPerp_prod α₁ α₂ hk]
@@ -481,22 +490,23 @@ private theorem orthonormal_rawStokesMode (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL
       · simp only [Prod.ext hk (Prod.ext (hp1.trans hp2.symm) hj), ↓reduceIte]
       · simp only [hj, ↓reduceIte]
         rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hj (congrArg (fun x ↦ x.2.2) h)))]
-  · have hkne : α₁.1.1 ≠ α₂.1.1 := fun h ↦ hk (Subtype.ext h)
-    have hkne_neg : α₁.1.1 ≠ -α₂.1.1 := fun h ↦ α₁.1.2.not_neg (by rw [h, neg_neg]; exact α₂.1.2)
+  · have hkne : α₁.1.val ≠ α₂.1.val := fun h ↦ hk (Subtype.ext h)
+    have hkne_neg : α₁.1.val ≠ -α₂.1.val := fun h ↦
+      α₁.1.property.not_neg (by rw [h, neg_neg]; exact α₂.1.property)
     rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hk (congrArg Prod.fst h)))]
     cases hp1 : α₁.2.1 <;> cases hp2 : α₂.2.1
     · simp only [Bool.false_eq_true, ↓reduceIte]
-      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.1).1 hp2).1,
+      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.val).1 hp2).1,
         ite_eq_right_iff.mpr (fun h ↦ False.elim (not_or.2 ⟨hkne, hkne_neg⟩ h)),
         mul_zero, Finset.sum_const_zero, mul_zero]
     · simp only [Bool.false_eq_true, ↓reduceIte]
-      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.1).2 hp2).1,
+      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.val).2 hp2).1,
         mul_zero, Finset.sum_const_zero, mul_zero]
     · simp only [↓reduceIte]
-      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.1).1 hp2).2,
+      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.val).1 hp2).2,
         mul_zero, Finset.sum_const_zero, mul_zero]
     · simp only [↓reduceIte]
-      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.1).2 hp2).2,
+      simp_rw [fun i ↦ ((torusCoeff_rawStokesMode d hd L α₂ i α₁.1.val).2 hp2).2,
         ite_eq_right_iff.mpr (fun h ↦ False.elim (hkne h)),
         ite_eq_right_iff.mpr (fun h ↦ False.elim (hkne_neg h)),
         mul_zero, Finset.sum_const_zero, mul_zero]
@@ -504,7 +514,8 @@ private theorem orthonormal_rawStokesMode (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL
 private theorem orthogonal_span_rawStokesMode_eq_bot (d : ℕ) (hd : 2 ≤ d) (L : ℝ)
     [hL : Fact (0 < L)] : (Submodule.span ℝ (Set.range (rawStokesMode d hd L)))ᗮ = ⊥ := by
   rw [eq_bot_iff]; intro u hu; rw [Submodule.mem_orthogonal] at hu
-  have hu_df := (isPeriodicDivFree_iff d u.1).1 ((mem_periodicSolenoidalL2Submodule_iff _).1 u.2)
+  have hu_df := (isPeriodicDivFree_iff d u.val).1
+    ((mem_periodicSolenoidalL2Submodule_iff _).1 u.property)
   have hpos_zero (k : Fin d → ℤ) (hk : IsPosWavevec k) (i : Fin d) :
       torusCosCoeff (u.comp i) k = 0 ∧ torusSinCoeff (u.comp i) k = 0 := by
     have hsqrt : Real.sqrt (2 * L ^ d) ≠ 0 :=
@@ -557,12 +568,12 @@ private theorem finite_setOf_periodicFreqSq_le (d : ℕ) {L : ℝ} (hL : 0 < L) 
   exact Finset.mem_Icc.2 (abs_le.1 (by exact_mod_cast hki))
 
 private theorem finite_setOf_rawStokesFreq_le (d : ℕ) {L : ℝ} (hL : 0 < L) (a : ℝ) :
-    {α : StokesWaveIndex d | periodicFreqSq L α.1.1 ≤ a}.Finite := by
+    {α : StokesWaveIndex d | periodicFreqSq L α.1.val ≤ a}.Finite := by
   refine ((finite_setOf_periodicFreqSq_le d hL a).preimage' fun k _ ↦ ?_).subset fun α h ↦ h
   by_cases hk : IsPosWavevec k
   · exact (Set.finite_range fun p : Bool × Fin (d - 1) ↦ (⟨k, hk⟩, p)).subset fun
       ⟨⟨k', hk'⟩, p⟩ hp ↦ by have : k' = k := hp; subst this; exact ⟨p, rfl⟩
-  · exact Set.finite_empty.subset fun α (hα : α.1.1 = k) ↦ absurd (hα ▸ α.1.2) hk
+  · exact Set.finite_empty.subset fun α (hα : α.1.val = k) ↦ absurd (hα ▸ α.1.property) hk
 
 end EigenbasisHelpers
 
@@ -574,25 +585,25 @@ private def stokesIndexEquiv (d : ℕ) (hd : 2 ≤ d) : ℕ ≃ StokesWaveIndex 
   let _ : Infinite (StokesWaveIndex d) := infinite_stokesWaveIndex hd
   Classical.choose <|
     TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le
-      (fun α : StokesWaveIndex d ↦ periodicFreqSq (2 * Real.pi) α.1.1)
+      (fun α : StokesWaveIndex d ↦ periodicFreqSq (2 * Real.pi) α.1.val)
       (finite_setOf_rawStokesFreq_le d Real.two_pi_pos)
 
 private theorem monotone_stokesIndexEquiv (d : ℕ) (hd : 2 ≤ d) :
-    Monotone (fun n ↦ periodicFreqSq (2 * Real.pi) (stokesIndexEquiv d hd n).1.1) := by
+    Monotone (fun n ↦ periodicFreqSq (2 * Real.pi) (stokesIndexEquiv d hd n).1.val) := by
   let _ : Infinite (StokesWaveIndex d) := infinite_stokesWaveIndex hd
   exact Classical.choose_spec <|
     TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le
-      (fun α : StokesWaveIndex d ↦ periodicFreqSq (2 * Real.pi) α.1.1)
+      (fun α : StokesWaveIndex d ↦ periodicFreqSq (2 * Real.pi) α.1.val)
       (finite_setOf_rawStokesFreq_le d Real.two_pi_pos)
 
 /-- Wavevector $k_n \in K_+ \subset \mathbb{Z}^d \setminus \{0\}$ of the $n$-th Stokes
 eigenmode. -/
 def stokesEigenFreq (d : ℕ) (hd : 2 ≤ d) (n : ℕ) : Fin d → ℤ :=
-  (stokesIndexEquiv d hd n).1.1
+  (stokesIndexEquiv d hd n).1.val
 
 /-- Every `stokesEigenFreq d hd n` lies in the positive half-space `IsPosWavevec`. -/
 theorem isPosWavevec_stokesEigenFreq (d : ℕ) (hd : 2 ≤ d) (n : ℕ) :
-    IsPosWavevec (stokesEigenFreq d hd n) := (stokesIndexEquiv d hd n).1.2
+    IsPosWavevec (stokesEigenFreq d hd n) := (stokesIndexEquiv d hd n).1.property
 
 /-- Every `stokesEigenFreq d hd n` is nonzero. -/
 theorem stokesEigenFreq_ne_zero (d : ℕ) (hd : 2 ≤ d) (n : ℕ) :
@@ -729,11 +740,11 @@ def stokesEigenbasisH1 (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [Fact (0 < L)] (n : �
             have hz := torusCoeff_stokesEigenbasis_eq_zero_of_ne d hd L n hk.1 hk.2 i
             simp [hz.1, hz.2]⟩
   have hmem : IsPeriodicDivFree d (periodicVecSobolevToL2 (WithLp.toLp 2 compH1)) := by
-    have hEq : periodicVecSobolevToL2 (WithLp.toLp 2 compH1) = (stokesEigenbasis d hd L n).1 :=
+    have hEq : periodicVecSobolevToL2 (WithLp.toLp 2 compH1) = (stokesEigenbasis d hd L n).val :=
       WithLp.ofLp_injective 2 (funext fun i ↦ by
         rw [periodicVecSobolevToL2_apply, WithLp.ofLp_toLp, PeriodicSobolev.toL2_apply]
         exact PeriodicSolenoidalL2.comp_def (stokesEigenbasis d hd L n) i)
-    exact hEq ▸ (mem_periodicSolenoidalL2Submodule_iff _).1 (stokesEigenbasis d hd L n).2
+    exact hEq ▸ (mem_periodicSolenoidalL2Submodule_iff _).1 (stokesEigenbasis d hd L n).property
   ⟨WithLp.toLp 2 compH1, hmem⟩
 
 /-- Canonical `toL2` image of `stokesEigenbasisH1 d hd L n` is `stokesEigenbasis d hd L n`. -/
@@ -812,7 +823,7 @@ def stokesEigenbasisH1Normalized (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL : Fact (
     rw [eq_bot_iff]; intro u hu; rw [Submodule.mem_orthogonal] at hu
     have huL2 : u.toL2 = 0 := by
       have hrepr : (stokesEigenbasis d hd L).repr u.toL2 = 0 := by
-        ext n; simp only [lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
+        ext n; simp only [FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
         have h0 := hu (v n) (Submodule.subset_span ⟨n, rfl⟩); dsimp only [v] at h0
         rw [inner_smul_left, conj_trivial, inner_stokesEigenbasisH1_left] at h0
         have hp1 : (Real.sqrt (stokesEigenvalue d hd L n))⁻¹ ≠ 0 :=
@@ -820,7 +831,7 @@ def stokesEigenbasisH1Normalized (d : ℕ) (hd : 2 ≤ d) (L : ℝ) [hL : Fact (
         exact (mul_eq_zero.1 ((mul_eq_zero.1 h0).resolve_left hp1)).resolve_left
           (stokesEigenvalue_pos d hd hL.out.ne' n).ne'
       have hhas := (stokesEigenbasis d hd L).hasSum_repr u.toL2
-      rw [hrepr] at hhas; simp only [lp.coeFn_zero, Pi.zero_apply, zero_smul] at hhas
+      rw [hrepr] at hhas; simp only [FunLike.coe_zero, Pi.zero_apply, zero_smul] at hhas
       exact hhas.unique hasSum_zero
     exact PeriodicSolenoidalH1.toL2_injective (by simpa using huL2)
   HilbertBasis.mkOfOrthogonalEqBot horth hbot
@@ -838,8 +849,10 @@ private theorem subsingleton_periodicSolenoidalL2_of_lt_two {d : ℕ} (hd : d < 
   match d with
   | 0 => exact i.elim0
   | 1 =>
-    have hu := (isPeriodicDivFree_iff 1 u.1).1 ((mem_periodicSolenoidalL2Submodule_iff _).1 u.2)
-    have hv := (isPeriodicDivFree_iff 1 v.1).1 ((mem_periodicSolenoidalL2Submodule_iff _).1 v.2)
+    have hu := (isPeriodicDivFree_iff 1 u.val).1
+      ((mem_periodicSolenoidalL2Submodule_iff _).1 u.property)
+    have hv := (isPeriodicDivFree_iff 1 v.val).1
+      ((mem_periodicSolenoidalL2Submodule_iff _).1 v.property)
     have hk0 : ∀ {k : Fin 1 → ℤ}, k ≠ 0 → (k 0 : ℝ) ≠ 0 := fun hne h0 ↦
       hne (funext fun j ↦ by rw [Fin.fin_one_eq_zero j]; exact_mod_cast h0)
     refine eq_of_torusCoeff_eq_periodic hL.out (fun k ↦ ?_) (fun k ↦ ?_)
@@ -886,14 +899,14 @@ instance instSeparableSpacePeriodicSolenoidalH1 (d : ℕ) (L : ℝ) [Fact (0 < L
 if its index satisfies $n < 12$. -/
 theorem stokesEigenvalue_two_pi_three_eq_one_iff (hd : 2 ≤ 3) (n : ℕ) :
     stokesEigenvalue 3 hd (2 * Real.pi) n = 1 ↔ n < 12 := by
-  let A : Set (StokesWaveIndex 3) := {α | periodicFreqSq (2 * Real.pi) α.1.1 ≤ 1}
+  let A : Set (StokesWaveIndex 3) := {α | periodicFreqSq (2 * Real.pi) α.1.val ≤ 1}
   let g : Fin 3 × Bool × Fin 2 → StokesWaveIndex 3 := fun ⟨r, b, j⟩ ↦
     (⟨Pi.single r 1, ⟨r, by simp, fun i hi ↦ by simp [Fin.ne_of_lt hi]⟩⟩, b, j)
   have hg_inj : Function.Injective g := by
     rintro ⟨r₁, b₁, j₁⟩ ⟨r₂, b₂, j₂⟩ h
     have hr : r₁ = r₂ := by
       by_contra hne
-      have h1 := congrFun (congrArg (fun α : StokesWaveIndex 3 ↦ α.1.1) h) r₁
+      have h1 := congrFun (congrArg (fun α : StokesWaveIndex 3 ↦ α.1.val) h) r₁
       dsimp only [g] at h1; rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at h1; omega
     subst hr; exact Prod.ext rfl (Prod.ext (congrArg (fun α : StokesWaveIndex 3 ↦ α.2.1) h)
       (congrArg (fun α : StokesWaveIndex 3 ↦ α.2.2) h))
@@ -902,16 +915,16 @@ theorem stokesEigenvalue_two_pi_three_eq_one_iff (hd : 2 ≤ 3) (n : ℕ) :
     · rintro ⟨⟨r, b, j⟩, rfl⟩
       rw [Finset.sum_eq_single r (fun i _ hi ↦ by simp [g, Pi.single_eq_of_ne hi]) (by simp)]
       simp [g]
-    · intro hle; obtain ⟨r, hr_pos, _⟩ := α.1.2
-      have h1r : (1 : ℝ) ≤ (α.1.1 r : ℝ) := by exact_mod_cast hr_pos
-      have hi0 : ∀ i : Fin 3, i ≠ r → α.1.1 i = 0 := fun i hi ↦ by
-        have h2 := Finset.add_le_sum (f := fun t : Fin 3 ↦ (α.1.1 t : ℝ) ^ 2)
+    · intro hle; obtain ⟨r, hr_pos, _⟩ := α.1.property
+      have h1r : (1 : ℝ) ≤ (α.1.val r : ℝ) := by exact_mod_cast hr_pos
+      have hi0 : ∀ i : Fin 3, i ≠ r → α.1.val i = 0 := fun i hi ↦ by
+        have h2 := Finset.add_le_sum (f := fun t : Fin 3 ↦ (α.1.val t : ℝ) ^ 2)
           (fun t _ ↦ sq_nonneg _) (Finset.mem_univ r) (Finset.mem_univ i) hi.symm
-        exact_mod_cast sq_eq_zero_iff.1 (by nlinarith : (α.1.1 i : ℝ) ^ 2 = 0)
-      have hkr_eq : α.1.1 r = 1 := by
-        have hr_le : (α.1.1 r : ℝ) ^ 2 ≤ 1 :=
-          (Finset.single_le_sum (fun t _ ↦ sq_nonneg (α.1.1 t : ℝ)) (Finset.mem_univ r)).trans hle
-        exact_mod_cast (by nlinarith : (α.1.1 r : ℝ) = 1)
+        exact_mod_cast sq_eq_zero_iff.1 (by nlinarith : (α.1.val i : ℝ) ^ 2 = 0)
+      have hkr_eq : α.1.val r = 1 := by
+        have hr_le : (α.1.val r : ℝ) ^ 2 ≤ 1 :=
+          (Finset.single_le_sum (fun t _ ↦ sq_nonneg (α.1.val t : ℝ)) (Finset.mem_univ r)).trans hle
+        exact_mod_cast (by nlinarith : (α.1.val r : ℝ) = 1)
       refine ⟨(r, α.2.1, α.2.2), Prod.ext (Subtype.ext (funext fun i ↦ ?_)) rfl⟩
       by_cases hi : i = r <;> simp [g, hi, hkr_eq, hi0, Pi.single_eq_of_ne]
   let S : Set ℕ := {m : ℕ | stokesEigenvalue 3 hd (2 * Real.pi) m ≤ 1}

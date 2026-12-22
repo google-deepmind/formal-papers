@@ -73,6 +73,11 @@ Gauss's ordinary hypergeometric function `₂F₁`, and the generalized hypergeo
   `Hypergeometric.generalized_three_two_one_two_eq_witness`,
   `Real.not_intervalIntegrable_rpow_mul_one_sub_rpow_mul_ordinaryHypergeometric_zero`,
   `Hypergeometric.generalized_three_two_one_two_ne_of_le`.
+
+## References
+
+* Matthew LeDuc, *The Continuous Rank Probability Score of a Generalized Beta-Prime Distribution
+  and Some Special Cases*, arXiv:2603.13622 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -694,7 +699,7 @@ theorem integral_rpow_mul_one_sub_rpow_mul_ordinaryHypergeometric_witness :
   rw [integral_rpow_mul_one_sub_rpow_mul_ordinaryHypergeometric (a := 1) (b := 2) (c := 4)
     (d := 1) (e := 1) one_pos one_pos (fun n ↦ by positivity) (by norm_num)]
   have h2 : (1 : ℝ) + 1 = 2 := by norm_num
-  rw [ProbabilityTheory.beta_one_right one_pos, div_one, one_mul, h2,
+  rw [ProbabilityTheory.beta_one_right zero_le_one, div_one, one_mul, h2,
     Hypergeometric.generalized_three_two_perm_upper₀₁,
     Hypergeometric.generalized_three_two_perm_lower,
     Hypergeometric.generalized_three_two_cancel_left_eq_ordinaryHypergeometric_of_pos

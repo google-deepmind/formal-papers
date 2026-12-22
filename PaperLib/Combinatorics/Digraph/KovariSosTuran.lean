@@ -23,7 +23,7 @@ $\vec{K}_{U, W}$ and asymmetric Zarankiewicz / Kővári–Sós–Turán upper bo
    disjoint-subset characterizations `Digraph.containsCopy_completeDirectedBipartiteGraph_iff` and
    `Digraph.isFree_completeDirectedBipartiteGraph_iff` on arbitrary vertex types, together with
    automatic disjointness (`Digraph.IsLoopless.disjoint_of_forall_adj`) on loopless digraphs for all
-   `r s : ℕ`, yielding `Digraph.IsLoopless.containsCopy_completeDirectedBipartiteGraph_iff` and
+   `r s: ℕ`, yielding `Digraph.IsLoopless.containsCopy_completeDirectedBipartiteGraph_iff` and
    `Digraph.IsLoopless.isFree_completeDirectedBipartiteGraph_iff`.
 3. **Directed star counting and asymmetric Zarankiewicz / Kővári–Sós–Turán bounds**:
    direct double-counting inequalities `Digraph.sum_choose_inDegree_le_of_forall_finset_not_adj` and
@@ -36,17 +36,17 @@ $\vec{K}_{U, W}$ and asymmetric Zarankiewicz / Kővári–Sós–Turán upper bo
 4. **Outdegree / indegree specializations and sharpness benchmarks**:
    exact natural-number `r = 1` and `s = 1` bounds `Digraph.arcCount_le_of_isLoopless_of_isFree_one`
    and `Digraph.arcCount_le_of_isLoopless_of_isFree_right_one`, necessity of `IsLoopless` on
-   `⊤ : Digraph (Fin 2)` (`Digraph.exists_not_isLoopless_isFree_arcCount_gt`), and nontrivial
+   `⊤: Digraph (Fin 2)` (`Digraph.exists_not_isLoopless_isFree_arcCount_gt`), and nontrivial
    loopless extremal attainment on `Fin 3`
    (`Digraph.exists_fin_three_isLoopless_isFree_arcCount_eq`).
 
-### Boundary regimes (`\label{rem:digraph_kst_boundaries}`)
-On loopless digraphs, any subsets `A, B : Finset V` with `∀ a ∈ A, ∀ b ∈ B, D.Adj a b` are
-automatically disjoint for all `r s : ℕ` (including `r = 0` and `s = 0`), because any common element
+### Boundary regimes
+On loopless digraphs, any subsets `A, B: Finset V` with `∀ a ∈ A, ∀ b ∈ B, D.Adj a b` are
+automatically disjoint for all `r s: ℕ` (including `r = 0` and `s = 0`), because any common element
 `x ∈ A ∩ B` would force `D.Adj x x`. At `s = 0`, excluding `∀ a ∈ A, ∀ b ∈ ∅, D.Adj a b` when
 `#A = r` excludes all `r`-element subsets of `V`, forcing `Fintype.card V < r` so both sides of the
 star count vanish cleanly under truncated subtraction `0 - 1 = 0`. When self-loops are permitted,
-copy containment still enforces `Disjoint A B` via injectivity, so `(⊤ : Digraph (Fin 2))` is
+copy containment still enforces `Disjoint A B` via injectivity, so `(⊤: Digraph (Fin 2))` is
 $\vec{K}_{1, 2}$-free while exceeding the loopless Kővári–Sós–Turán bound.
 
 ## Main declarations
@@ -74,6 +74,11 @@ $\vec{K}_{1, 2}$-free while exceeding the loopless Kővári–Sós–Turán boun
   `Digraph.arcCount_le_of_isLoopless_of_isFree_right_one`,
   `Digraph.exists_not_isLoopless_isFree_arcCount_gt`,
   `Digraph.exists_fin_three_isLoopless_isFree_arcCount_eq`
+
+## References
+
+* Andrea Lucchini, *A generalization of a question asked by B. H. Neumann*, arXiv:2201.13244
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,22 +294,22 @@ theorem containsCopy_completeDirectedBipartiteGraph_iff {D : Digraph V} {r s : �
     let eA : Fin r ≃ A := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hA])).symm
     let eB : Fin s ≃ B := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hB])).symm
     let g : Fin r ⊕ Fin s → V
-      | .inl i => (eA i).1
-      | .inr j => (eB j).1
+      | .inl i => (eA i).val
+      | .inr j => (eB j).val
     refine ⟨⟨⟨g, ?_⟩, ?_⟩⟩
     · rintro (i | j) (i' | j') hxy
       · simp at hxy
-      · exact hadj (eA i).1 (eA i).2 (eB j').1 (eB j').2
+      · exact hadj (eA i).val (eA i).property (eB j').val (eB j').property
       · simp at hxy
       · simp at hxy
     · rintro (i₁ | j₁) (i₂ | j₂) heq
       · exact congrArg Sum.inl (eA.injective (Subtype.ext heq))
       · exfalso
-        change (eA i₁).1 = (eB j₂).1 at heq
-        exact Finset.disjoint_left.mp hdisj (eA i₁).2 (heq ▸ (eB j₂).2)
+        change (eA i₁).val = (eB j₂).val at heq
+        exact Finset.disjoint_left.mp hdisj (eA i₁).property (heq ▸ (eB j₂).property)
       · exfalso
-        change (eB j₁).1 = (eA i₂).1 at heq
-        exact Finset.disjoint_left.mp hdisj (heq ▸ (eA i₂).2) (eB j₁).2
+        change (eB j₁).val = (eA i₂).val at heq
+        exact Finset.disjoint_left.mp hdisj (heq ▸ (eA i₂).property) (eB j₁).property
       · exact congrArg Sum.inr (eB.injective (Subtype.ext heq))
 
 /-- A digraph `D` is free of `completeDirectedBipartiteGraph (Fin r) (Fin s)` if and only if no

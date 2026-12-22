@@ -75,12 +75,13 @@ def singleton (p : P) : NonemptyFiniteChains P where
   finset := {p}
   nonempty := Finset.singleton_nonempty p
   comparable a b := Or.inl (Subtype.ext
-    ((Finset.mem_singleton.1 a.2).trans (Finset.mem_singleton.1 b.2).symm)).le
+    ((Finset.mem_singleton.1 a.property).trans (Finset.mem_singleton.1 b.property).symm)).le
 
 /-- Unfolding formula for the singleton chain `singleton p`. -/
 lemma singleton_def (p : P) :
     singleton p = ⟨{p}, Finset.singleton_nonempty p, fun a b ↦ Or.inl (Subtype.ext
-      ((Finset.mem_singleton.1 a.2).trans (Finset.mem_singleton.1 b.2).symm)).le⟩ := rfl
+      ((Finset.mem_singleton.1 a.property).trans (Finset.mem_singleton.1 b.property).symm)).le⟩ :=
+        rfl
 
 /-- The underlying `Finset` of `singleton p` is `{p}`. -/
 @[simp, grind =]
@@ -180,7 +181,7 @@ variable {L : Type*} [LinearOrder L] [OrderBot L] [LocallyFiniteOrderBot L]
 /-- On a linearly ordered set `L` with a least element and finite principal initial segments,
 `initialSegmentOrderEmbedding` embeds `L` into `NonemptyFiniteChains L` via `x ↦ Finset.Iic x`. -/
 def initialSegmentOrderEmbedding : L ↪o NonemptyFiniteChains L where
-  toFun x := ⟨Finset.Iic x, ⟨⊥, Finset.mem_Iic.2 bot_le⟩, fun a b ↦ le_total a.1 b.1⟩
+  toFun x := ⟨Finset.Iic x, ⟨⊥, Finset.mem_Iic.2 bot_le⟩, fun a b ↦ le_total a.val b.val⟩
   inj' x y h := by
     have hfs : Finset.Iic x = Finset.Iic y := congrArg finset h
     exact le_antisymm
@@ -193,7 +194,7 @@ def initialSegmentOrderEmbedding : L ↪o NonemptyFiniteChains L where
 /-- Unfolding formula for `initialSegmentOrderEmbedding x`. -/
 lemma initialSegmentOrderEmbedding_def (x : L) :
     initialSegmentOrderEmbedding x =
-      ⟨Finset.Iic x, ⟨⊥, Finset.mem_Iic.2 bot_le⟩, fun a b ↦ le_total a.1 b.1⟩ := rfl
+      ⟨Finset.Iic x, ⟨⊥, Finset.mem_Iic.2 bot_le⟩, fun a b ↦ le_total a.val b.val⟩ := rfl
 
 /-- The underlying `Finset` of `initialSegmentOrderEmbedding x` is `Finset.Iic x`. -/
 @[simp, grind =]

@@ -33,6 +33,11 @@ Au-Yeung–Tsing path-connectedness of $S_0(M)$ and convexity of $W_{\mathbb{R}}
   `Matrix.convex_hermitianJointNumericalRange_fin_three`,
   `Matrix.hermitianJointNumericalRange_pauli_fin_two`,
   `Matrix.not_convex_hermitianJointNumericalRange_pauli_fin_two`.
+
+## References
+
+* Vadym Koval, Patryk Pagacz, *Matrix pencils with the numerical range equal to the whole
+  complex plane*, arXiv:2205.05051 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1105,10 +1110,10 @@ theorem joinedIn_isotropicCone {n : Type*} [Fintype n] [DecidableEq n]
       have he₂_in : ⟪e₂, e₂⟫_ℂ = 1 := by
         rw [inner_self_eq_norm_sq_to_K, he₂_norm, RCLike.ofReal_one, one_pow]
       have he₀₂ : ⟪e₀, e₂⟫_ℂ = 0 := by
-        rw [inner_smul_right, (Submodule.mem_orthogonal S w₀.1).mp w₀.2 e₀
+        rw [inner_smul_right, (Submodule.mem_orthogonal S w₀.val).mp w₀.property e₀
           (Submodule.subset_span (by simp [Fset])), mul_zero]
       have he₁₂ : ⟪e₁, e₂⟫_ℂ = 0 := by
-        rw [inner_smul_right, (Submodule.mem_orthogonal S w₀.1).mp w₀.2 e₁
+        rw [inner_smul_right, (Submodule.mem_orthogonal S w₀.val).mp w₀.property e₁
           (Submodule.subset_span (by simp [Fset])), mul_zero]
       have he₁₀ : ⟪e₁, e₀⟫_ℂ = 0 := by rw [← inner_conj_symm, he₀₁, map_zero]
       have he₂₀ : ⟪e₂, e₀⟫_ℂ = 0 := by rw [← inner_conj_symm, he₀₂, map_zero]

@@ -46,6 +46,11 @@ theorem (`Graph.IsBipartition.nonempty_edgeColoring_fin_iff`):
   Ryser's necessary and sufficient completion criterion in `ℕ` and `ℤ` forms.
 - `ryserBadSubrectFinThree`, `ryserGoodSubrectFinThree`, `evansSharpPartialFinThree`: concrete
   `Fin 3` subrectangle and partial Latin square completion/obstruction witnesses.
+
+## References
+
+* Amin Bahmanian, A. J. W. Hilton, *Ryser's Theorem for Symmetric $ρ$-latin Squares*,
+  arXiv:2209.06401 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,8 +139,9 @@ theorem isSubrectLatin_iff_isLatinRectangle_restrict {α β γ : Type*} {R₀ : 
   rw [isSubrectLatin_iff, isLatinRectangle_iff]
   constructor
   · rintro ⟨hrow, hcol⟩
-    refine ⟨fun r c₁ c₂ h ↦ Subtype.ext (hrow r.1 r.2 c₁.1 c₁.2 c₂.1 c₂.2 h),
-      fun c r₁ r₂ h ↦ Subtype.ext (hcol r₁.1 r₁.2 r₂.1 r₂.2 c.1 c.2 h)⟩
+    refine ⟨fun r c₁ c₂ h ↦ Subtype.ext
+        (hrow r.val r.property c₁.val c₁.property c₂.val c₂.property h),
+      fun c r₁ r₂ h ↦ Subtype.ext (hcol r₁.val r₁.property r₂.val r₂.property c.val c.property h)⟩
   · rintro ⟨hrow, hcol⟩
     refine ⟨fun r hr c₁ hc₁ c₂ hc₂ h ↦
         congrArg Subtype.val (@hrow ⟨r, hr⟩ ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ h),
@@ -517,7 +523,7 @@ theorem LatinSquare.card_add_card_le_subrectSymbolCount_add_card {α : Type*} [F
 
 private def ryserEdgePred {α : Type*} {R₀ : Finset α} (C₀ : Finset α) (M : α → α → α)
     (e : R₀ × α) : Prop :=
-  ∀ j ∈ C₀, M e.1.1 j ≠ e.2
+  ∀ j ∈ C₀, M e.1.val j ≠ e.2
 
 private def ryserMissingGraph {α : Type*} (R₀ C₀ : Finset α) (M : α → α → α) :
     Graph (R₀ ⊕ α) (R₀ × α) where
@@ -574,7 +580,7 @@ private lemma ryserMissingGraph_isBipartition {α : Type*} [Fintype α] (R₀ C�
       (congrArg Subtype.val hi).trans (congrArg Subtype.val hx).symm
     exact nomatch hEq
   mem_or_mem u := by
-    rcases h : u.1 with i | x
+    rcases h : u.val with i | x
     · exact Or.inl (Finset.mem_map.mpr ⟨i, Finset.mem_univ i, Subtype.ext h.symm⟩)
     · exact Or.inr (Finset.mem_map.mpr ⟨x, Finset.mem_univ x, Subtype.ext h.symm⟩)
   isLink {e u v} he := by
@@ -590,7 +596,7 @@ private lemma ryserMissingGraph_incidenceCount_inl {α : Type*} [Fintype α] [De
     {R₀ C₀ : Finset α} {M : α → α → α} (hM : IsSubrectLatin R₀ C₀ M) (i : R₀) :
     (ryserMissingGraph R₀ C₀ M).incidenceCount (Sum.inl i) = (Finset.univ \ C₀).card := by
   rw [Graph.incidenceCount_def]
-  let missRow : Finset α := Finset.univ \ C₀.image (M i.1)
+  let missRow : Finset α := Finset.univ \ C₀.image (M i.val)
   have hset :
       (ryserMissingGraph R₀ C₀ M).incidenceSet (Sum.inl i) =
         (fun x : α ↦ (i, x)) '' (missRow : Set α) := by
@@ -601,8 +607,8 @@ private lemma ryserMissingGraph_incidenceCount_inl {α : Type*} [Fintype α] [De
     exact ⟨fun ⟨he, hr⟩ ↦ ⟨x, fun j hj ↦ hr ▸ he j hj, hr.symm, rfl⟩,
       fun ⟨y, hy, hr, hx⟩ ↦ ⟨fun j hj ↦ hr ▸ hx ▸ hy j hj, hr.symm⟩⟩
   have hinj : Function.Injective (fun x : α ↦ (i, x)) := fun _ _ h ↦ congrArg Prod.snd h
-  have hcard_img : (C₀.image (M i.1)).card = C₀.card :=
-    Finset.card_image_of_injOn fun c₁ hc₁ c₂ hc₂ h ↦ hM.eq_of_row_eq i.2 hc₁ hc₂ h
+  have hcard_img : (C₀.image (M i.val)).card = C₀.card :=
+    Finset.card_image_of_injOn fun c₁ hc₁ c₂ hc₂ h ↦ hM.eq_of_row_eq i.property hc₁ hc₂ h
   rw [hset, Set.ncard_image_of_injective _ hinj, Set.ncard_coe_finset]
   dsimp only [missRow]
   rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_sdiff, Finset.inter_univ, hcard_img]
@@ -614,7 +620,7 @@ private lemma ryserMissingGraph_incidenceCount_inr_le {α : Type*} [Fintype α] 
     (ryserMissingGraph R₀ C₀ M).incidenceCount (Sum.inr x) ≤ (Finset.univ \ C₀).card := by
   rw [Graph.incidenceCount_def]
   let hitCol : Finset α := R₀.filter (fun r ↦ ∃ j ∈ C₀, M r j = x)
-  let missCol : Finset R₀ := Finset.univ.filter (fun r : R₀ ↦ ∀ j ∈ C₀, M r.1 j ≠ x)
+  let missCol : Finset R₀ := Finset.univ.filter (fun r : R₀ ↦ ∀ j ∈ C₀, M r.val j ≠ x)
   have hhit : hitCol.card = subrectSymbolCount R₀ C₀ M x := by
     rw [subrectSymbolCount_def]
     let F : Finset (α × α) := (R₀ ×ˢ C₀).filter (fun p ↦ M p.1 p.2 = x)
@@ -671,17 +677,17 @@ theorem IsSubrectLatin.exists_subrectLatin_univ_of_ryser {α : Type*} [Fintype �
   obtain ⟨col⟩ :=
     (ryserMissingGraph_isBipartition R₀ C₀ M).nonempty_edgeColoring_iff_forall_incidenceCount_le.mpr
       hdeg
-  let missRow : R₀ → Finset α := fun i ↦ Finset.univ \ C₀.image (M i.1)
+  let missRow : R₀ → Finset α := fun i ↦ Finset.univ \ C₀.image (M i.val)
   let edgeOf : ∀ (i : R₀) (y : missRow i), G.edgeSet := fun i y ↦
-    ⟨(i, y.1), by
-      have hy := y.2
+    ⟨(i, y.val), by
+      have hy := y.property
       simp only [missRow, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_image,
         not_exists, not_and] at hy
       exact fun j hj ↦ hy j hj⟩
   have hedge_inl : ∀ (i : R₀) (y : missRow i), G.Inc (edgeOf i y) (Sum.inl i) := fun i y ↦
-    (ryserMissingGraph_inc_inl_iff i (i, y.1)).mpr ⟨(edgeOf i y).2, rfl⟩
-  have hedge_inr : ∀ (i : R₀) (y : missRow i), G.Inc (edgeOf i y) (Sum.inr y.1) := fun i y ↦
-    (ryserMissingGraph_inc_inr_iff y.1 (i, y.1)).mpr ⟨(edgeOf i y).2, rfl⟩
+    (ryserMissingGraph_inc_inl_iff i (i, y.val)).mpr ⟨(edgeOf i y).property, rfl⟩
+  have hedge_inr : ∀ (i : R₀) (y : missRow i), G.Inc (edgeOf i y) (Sum.inr y.val) := fun i y ↦
+    (ryserMissingGraph_inc_inr_iff y.val (i, y.val)).mpr ⟨(edgeOf i y).property, rfl⟩
   have hrow_bij : ∀ i : R₀, Function.Bijective (fun y : missRow i ↦ col (edgeOf i y)) := by
     intro i
     have hinj : Function.Injective (fun y : missRow i ↦ col (edgeOf i y)) := by
@@ -692,8 +698,8 @@ theorem IsSubrectLatin.exists_subrectLatin_univ_of_ryser {α : Type*} [Fintype �
       exact col.ne_of_inc he_ne (hedge_inl i y₁) (hedge_inl i y₂) hcol
     have hcard : Fintype.card (missRow i) = Fintype.card (Fin k) := by
       rw [Fintype.card_coe, Fintype.card_fin]
-      have hcard_img : (C₀.image (M i.1)).card = C₀.card :=
-        Finset.card_image_of_injOn fun c₁ hc₁ c₂ hc₂ h ↦ hM.eq_of_row_eq i.2 hc₁ hc₂ h
+      have hcard_img : (C₀.image (M i.val)).card = C₀.card :=
+        Finset.card_image_of_injOn fun c₁ hc₁ c₂ hc₂ h ↦ hM.eq_of_row_eq i.property hc₁ hc₂ h
       dsimp only [missRow, k]
       rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_sdiff, Finset.inter_univ, hcard_img]
     exact (Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, hcard⟩
@@ -704,15 +710,15 @@ theorem IsSubrectLatin.exists_subrectLatin_univ_of_ryser {α : Type*} [Fintype �
     if hr : r ∈ R₀ then
       if hc : c ∈ C₀ then M r c
       else
-        ((rowEquiv ⟨r, hr⟩).symm (colEquiv ⟨c, Finset.mem_sdiff.mpr ⟨Finset.mem_univ c, hc⟩⟩)).1
+        ((rowEquiv ⟨r, hr⟩).symm (colEquiv ⟨c, Finset.mem_sdiff.mpr ⟨Finset.mem_univ c, hc⟩⟩)).val
     else M r c
   refine ⟨M', ?_, fun r hr c hc ↦ by simp [M', hr, hc]⟩
   rw [isSubrectLatin_iff]
   refine ⟨fun r hr c₁ _ c₂ _ heq ↦ ?_, fun r₁ hr₁ r₂ hr₂ c _ heq ↦ ?_⟩
   · simp only [M', hr, ↓reduceDIte] at heq
-    have hnot_C₀ : ∀ y : missRow ⟨r, hr⟩, ∀ j ∈ C₀, M r j ≠ y.1 := by
+    have hnot_C₀ : ∀ y : missRow ⟨r, hr⟩, ∀ j ∈ C₀, M r j ≠ y.val := by
       intro y j hj
-      have hy := y.2
+      have hy := y.property
       simp only [missRow, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_image,
         not_exists, not_and] at hy
       exact hy j hj
@@ -734,10 +740,10 @@ theorem IsSubrectLatin.exists_subrectLatin_univ_of_ryser {α : Type*} [Fintype �
       let γ : Fin k := colEquiv ⟨c, Finset.mem_sdiff.mpr ⟨Finset.mem_univ c, hc⟩⟩
       let y₁ : missRow ⟨r₁, hr₁⟩ := (rowEquiv ⟨r₁, hr₁⟩).symm γ
       let y₂ : missRow ⟨r₂, hr₂⟩ := (rowEquiv ⟨r₂, hr₂⟩).symm γ
-      have hy_eq : y₁.1 = y₂.1 := heq
+      have hy_eq : y₁.val = y₂.val := heq
       have hcol₁ : col (edgeOf ⟨r₁, hr₁⟩ y₁) = γ := (rowEquiv ⟨r₁, hr₁⟩).apply_symm_apply γ
       have hcol₂ : col (edgeOf ⟨r₂, hr₂⟩ y₂) = γ := (rowEquiv ⟨r₂, hr₂⟩).apply_symm_apply γ
-      have hinc₂ : G.Inc (edgeOf ⟨r₂, hr₂⟩ y₂) (Sum.inr y₁.1) :=
+      have hinc₂ : G.Inc (edgeOf ⟨r₂, hr₂⟩ y₂) (Sum.inr y₁.val) :=
         hy_eq ▸ hedge_inr ⟨r₂, hr₂⟩ y₂
       by_contra hne
       have he_ne : edgeOf ⟨r₁, hr₁⟩ y₁ ≠ edgeOf ⟨r₂, hr₂⟩ y₂ := fun he ↦

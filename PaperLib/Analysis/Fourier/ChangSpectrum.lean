@@ -203,7 +203,7 @@ theorem expect_exp_sum_re_le_of_addDissociated
     _ = Real.cosh t ^ #Λ := hprod_c
     _ ≤ (Real.exp (t ^ 2 / 2)) ^ #Λ :=
         pow_le_pow_left₀ (Real.cosh_pos t).le (Real.cosh_le_exp_half_sq t) #Λ
-    _ = Real.exp (t ^ 2 / 2 * (#Λ : ℝ)) := by rw [← Real.exp_nat_mul, mul_comm]
+    _ = Real.exp (t ^ 2 / 2 * (#Λ : ℝ)) := by rw [← Real.exp_natCast_mul, mul_comm]
 
 /-- **Sharp Chang cardinality bound for dissociated large-spectrum subsets.** Every dissociated
 subset $\Lambda \subseteq \mathrm{Spec}_\alpha(A)$ of a nonempty subset $A \subseteq G$ at
@@ -353,59 +353,60 @@ private lemma add_pow_le_two_pow_mul {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (
 
 private lemma expect_norm_subgroupAvg_rpow_le {G : Type*} [AddCommGroup G]
     (H K : AddSubgroup G) [Fintype H] (hKH : K ≤ H) (z : G) (h : G → ℂ) {p : ℝ} (hp : 1 ≤ p) :
-    (𝔼 v : H, ‖subgroupAvg h K (z + v.1)‖ ^ p) ≤ 𝔼 v : H, ‖h (z + v.1)‖ ^ p := by
+    (𝔼 v : H, ‖subgroupAvg h K (z + v.val)‖ ^ p) ≤ 𝔼 v : H, ‖h (z + v.val)‖ ^ p := by
   have hKfin : Finite K := Finite.Set.subset (H : Set G) hKH
   have : Fintype K := Fintype.ofFinite K
-  have hpt : ∀ x : G, ‖subgroupAvg h K x‖ ^ p ≤ 𝔼 u : K, ‖h (x + u.1)‖ ^ p := fun x ↦ by
-    have hnorm : ‖subgroupAvg h K x‖ ≤ 𝔼 u : K, ‖h (x + u.1)‖ := by
+  have hpt : ∀ x : G, ‖subgroupAvg h K x‖ ^ p ≤ 𝔼 u : K, ‖h (x + u.val)‖ ^ p := fun x ↦ by
+    have hnorm : ‖subgroupAvg h K x‖ ≤ 𝔼 u : K, ‖h (x + u.val)‖ := by
       rw [subgroupAvg_apply, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card,
         Fintype.expect_eq_sum_div_card, div_eq_inv_mul, norm_mul, norm_inv, Complex.norm_natCast]
       exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (inv_nonneg.mpr (Nat.cast_nonneg _))
     exact (Real.rpow_le_rpow (norm_nonneg _) hnorm (zero_le_one.trans hp)).trans
-      (rpow_expect_le_expect_rpow (fun u : K ↦ ‖h (x + u.1)‖) (fun _ ↦ norm_nonneg _) hp)
-  calc (𝔼 v : H, ‖subgroupAvg h K (z + v.1)‖ ^ p)
-      ≤ 𝔼 v : H, 𝔼 u : K, ‖h (z + v.1 + u.1)‖ ^ p :=
-        Finset.expect_le_expect fun v _ ↦ hpt (z + v.1)
-    _ = 𝔼 u : K, 𝔼 v : H, ‖h (z + v.1 + u.1)‖ ^ p :=
+      (rpow_expect_le_expect_rpow (fun u : K ↦ ‖h (x + u.val)‖) (fun _ ↦ norm_nonneg _) hp)
+  calc (𝔼 v : H, ‖subgroupAvg h K (z + v.val)‖ ^ p)
+      ≤ 𝔼 v : H, 𝔼 u : K, ‖h (z + v.val + u.val)‖ ^ p :=
+        Finset.expect_le_expect fun v _ ↦ hpt (z + v.val)
+    _ = 𝔼 u : K, 𝔼 v : H, ‖h (z + v.val + u.val)‖ ^ p :=
         Finset.expect_comm (s := Finset.univ) (t := Finset.univ) _
-    _ = 𝔼 _u : K, 𝔼 v : H, ‖h (z + v.1)‖ ^ p :=
+    _ = 𝔼 _u : K, 𝔼 v : H, ‖h (z + v.val)‖ ^ p :=
         Finset.expect_congr rfl fun u _ ↦
-          Fintype.expect_equiv (Equiv.addRight (⟨u.1, hKH u.2⟩ : H)) _ _ fun v ↦ by
-            change ‖h (z + v.1 + u.1)‖ ^ p = ‖h (z + (v.1 + u.1))‖ ^ p; rw [add_assoc]
-    _ = 𝔼 v : H, ‖h (z + v.1)‖ ^ p := Finset.expect_const Finset.univ_nonempty _
+          Fintype.expect_equiv (Equiv.addRight (⟨u.val, hKH u.property⟩ : H)) _ _ fun v ↦ by
+            change ‖h (z + v.val + u.val)‖ ^ p = ‖h (z + (v.val + u.val))‖ ^ p; rw [add_assoc]
+    _ = 𝔼 v : H, ‖h (z + v.val)‖ ^ p := Finset.expect_const Finset.univ_nonempty _
 
 private lemma rpow_expect_subgroupAvg_sub_le {G : Type*} [AddCommGroup G]
     (H K : AddSubgroup G) [Fintype H] (hKH : K ≤ H) (z : G) (f g : G → ℂ)
     (hg : subgroupAvg g K = g) {p : ℝ} (hp : 1 ≤ p) :
-    (𝔼 v : H, ‖subgroupAvg f K (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹ ≤
-      2 * (𝔼 v : H, ‖g (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹ := by
+    (𝔼 v : H, ‖subgroupAvg f K (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹ ≤
+      2 * (𝔼 v : H, ‖g (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹ := by
   have hp_pos : 0 < p := zero_lt_one.trans_le hp
   have hKfin : Finite K := Finite.Set.subset (H : Set G) hKH
   have hdiff : subgroupAvg f K - f = subgroupAvg (f - g) K - (f - g) := by
     rw [subgroupAvg_sub, hg]; ext x; simp
-  have hsum : 𝔼 v : H, ‖subgroupAvg f K (z + v.1) - f (z + v.1)‖ ^ p ≤
-      2 ^ p * 𝔼 v : H, ‖g (z + v.1) - f (z + v.1)‖ ^ p := by
+  have hsum : 𝔼 v : H, ‖subgroupAvg f K (z + v.val) - f (z + v.val)‖ ^ p ≤
+      2 ^ p * 𝔼 v : H, ‖g (z + v.val) - f (z + v.val)‖ ^ p := by
     have hcontr := expect_norm_subgroupAvg_rpow_le H K hKH z (f - g) hp
-    have hrev : (𝔼 v : H, ‖(f - g) (z + v.1)‖ ^ p) = 𝔼 v : H, ‖g (z + v.1) - f (z + v.1)‖ ^ p :=
+    have hrev : (𝔼 v : H, ‖(f - g) (z + v.val)‖ ^ p) =
+        𝔼 v : H, ‖g (z + v.val) - f (z + v.val)‖ ^ p :=
       Finset.expect_congr rfl fun v _ ↦ by rw [Pi.sub_apply, norm_sub_rev]
-    calc 𝔼 v : H, ‖subgroupAvg f K (z + v.1) - f (z + v.1)‖ ^ p
-        ≤ 𝔼 v : H, 2 ^ p * ((‖subgroupAvg (f - g) K (z + v.1)‖ ^ p +
-            ‖(f - g) (z + v.1)‖ ^ p) / 2) := Finset.expect_le_expect fun v _ ↦ by
-          rw [show subgroupAvg f K (z + v.1) - f (z + v.1) =
-            subgroupAvg (f - g) K (z + v.1) - (f - g) (z + v.1) from congrFun hdiff (z + v.1)]
+    calc 𝔼 v : H, ‖subgroupAvg f K (z + v.val) - f (z + v.val)‖ ^ p
+        ≤ 𝔼 v : H, 2 ^ p * ((‖subgroupAvg (f - g) K (z + v.val)‖ ^ p +
+            ‖(f - g) (z + v.val)‖ ^ p) / 2) := Finset.expect_le_expect fun v _ ↦ by
+          rw [show subgroupAvg f K (z + v.val) - f (z + v.val) =
+            subgroupAvg (f - g) K (z + v.val) - (f - g) (z + v.val) from congrFun hdiff (z + v.val)]
           exact (Real.rpow_le_rpow (norm_nonneg _) (norm_sub_le _ _) hp_pos.le).trans
             (add_rpow_le_two_rpow_mul (norm_nonneg _) (norm_nonneg _) hp)
-      _ = 2 ^ p * ((𝔼 v : H, ‖subgroupAvg (f - g) K (z + v.1)‖ ^ p) +
-            (𝔼 v : H, ‖(f - g) (z + v.1)‖ ^ p)) / 2 := by
+      _ = 2 ^ p * ((𝔼 v : H, ‖subgroupAvg (f - g) K (z + v.val)‖ ^ p) +
+            (𝔼 v : H, ‖(f - g) (z + v.val)‖ ^ p)) / 2 := by
           rw [← Finset.mul_expect, ← Finset.expect_div, Finset.expect_add_distrib, mul_div_assoc]
-      _ ≤ 2 ^ p * ((𝔼 v : H, ‖(f - g) (z + v.1)‖ ^ p) +
-            (𝔼 v : H, ‖(f - g) (z + v.1)‖ ^ p)) / 2 := by gcongr
-      _ = 2 ^ p * 𝔼 v : H, ‖g (z + v.1) - f (z + v.1)‖ ^ p := by rw [hrev]; ring
-  calc (𝔼 v : H, ‖subgroupAvg f K (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹
-      ≤ (2 ^ p * 𝔼 v : H, ‖g (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹ :=
+      _ ≤ 2 ^ p * ((𝔼 v : H, ‖(f - g) (z + v.val)‖ ^ p) +
+            (𝔼 v : H, ‖(f - g) (z + v.val)‖ ^ p)) / 2 := by gcongr
+      _ = 2 ^ p * 𝔼 v : H, ‖g (z + v.val) - f (z + v.val)‖ ^ p := by rw [hrev]; ring
+  calc (𝔼 v : H, ‖subgroupAvg f K (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹
+      ≤ (2 ^ p * 𝔼 v : H, ‖g (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹ :=
         Real.rpow_le_rpow (Finset.expect_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
           hsum (inv_nonneg.mpr hp_pos.le)
-    _ = 2 * (𝔼 v : H, ‖g (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹ := by
+    _ = 2 * (𝔼 v : H, ‖g (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹ := by
         rw [Real.mul_rpow (Real.rpow_nonneg zero_le_two _)
           (Finset.expect_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _),
           ← Real.rpow_mul zero_le_two, mul_inv_cancel₀ hp_pos.ne', Real.rpow_one]
@@ -684,8 +685,8 @@ theorem exists_finset_charKernel_coset_rpow_expect_le
     {ε p : ℝ} (hε : 0 < ε) (hp : 2 ≤ p) :
     ∃ Γ : Finset (AddChar G ℂ),
       #Γ ≤ max 1 ⌈256 * p * ε⁻¹ ^ 2⌉₊ ∧
-      (𝔼 v : H, ‖subgroupAvg f (H ⊓ charKernel (Γ : Set (AddChar G ℂ))) (z + v.1) -
-        f (z + v.1)‖ ^ p) ^ p⁻¹ ≤ ε * spectralNorm f := by
+      (𝔼 v : H, ‖subgroupAvg f (H ⊓ charKernel (Γ : Set (AddChar G ℂ))) (z + v.val) -
+        f (z + v.val)‖ ^ p) ^ p⁻¹ ≤ ε * spectralNorm f := by
   classical
   have hp_pos : 0 < p := by linarith
   have hp1 : 1 ≤ p := by linarith
@@ -720,16 +721,17 @@ theorem exists_finset_charKernel_coset_rpow_expect_le
   let g : (Fin k → AddChar G ℂ) → G → ℂ :=
     fun γ x ↦ ((M : ℂ) / (k : ℂ)) * ∑ i : Fin k, φ (γ i) * (γ i) x
   have havg_bound : ∑ γ : Fin k → AddChar G ℂ,
-      W γ * (𝔼 v : H, ‖g γ (z + v.1) - f (z + v.1)‖ ^ (2 * m)) ≤ (ε * M / 2) ^ (2 * m) :=
+      W γ * (𝔼 v : H, ‖g γ (z + v.val) - f (z + v.val)‖ ^ (2 * m)) ≤ (ε * M / 2) ^ (2 * m) :=
     calc ∑ γ : Fin k → AddChar G ℂ,
-          W γ * (𝔼 v : H, ‖g γ (z + v.1) - f (z + v.1)‖ ^ (2 * m))
-        = 𝔼 v : H, ∑ γ : Fin k → AddChar G ℂ, W γ * ‖g γ (z + v.1) - f (z + v.1)‖ ^ (2 * m) := by
+          W γ * (𝔼 v : H, ‖g γ (z + v.val) - f (z + v.val)‖ ^ (2 * m))
+        = 𝔼 v : H, ∑ γ : Fin k →
+            AddChar G ℂ, W γ * ‖g γ (z + v.val) - f (z + v.val)‖ ^ (2 * m) := by
           simp_rw [Finset.mul_expect, Finset.expect_sum_comm]
       _ ≤ 𝔼 _v : H, (ε * M / 2) ^ (2 * m) := Finset.expect_le_expect fun v _ ↦
-          empirical_pointwise_moment_le f hMpos hk_pos hε hm_le_p hk_ge rfl rfl (z + v.1)
+          empirical_pointwise_moment_le f hMpos hk_pos hε hm_le_p hk_ge rfl rfl (z + v.val)
       _ = (ε * M / 2) ^ (2 * m) := Finset.expect_const Finset.univ_nonempty _
   obtain ⟨γ₀, hγ₀⟩ : ∃ γ : Fin k → AddChar G ℂ,
-      (𝔼 v : H, ‖g γ (z + v.1) - f (z + v.1)‖ ^ (2 * m)) ≤ (ε * M / 2) ^ (2 * m) := by
+      (𝔼 v : H, ‖g γ (z + v.val) - f (z + v.val)‖ ^ (2 * m)) ≤ (ε * M / 2) ^ (2 * m) := by
     by_contra hnot; push Not at hnot
     have hexW : ∃ γ₁ : Fin k → AddChar G ℂ, 0 < W γ₁ := by
       by_contra hall; push Not at hall
@@ -739,12 +741,12 @@ theorem exists_finset_charKernel_coset_rpow_expect_le
     obtain ⟨γ₁, hγ₁⟩ := hexW
     have hgt : (ε * M / 2) ^ (2 * m) <
         ∑ γ : Fin k → AddChar G ℂ,
-          W γ * (𝔼 v : H, ‖g γ (z + v.1) - f (z + v.1)‖ ^ (2 * m)) :=
+          W γ * (𝔼 v : H, ‖g γ (z + v.val) - f (z + v.val)‖ ^ (2 * m)) :=
       calc (ε * M / 2) ^ (2 * m)
           = ∑ γ : Fin k → AddChar G ℂ, W γ * (ε * M / 2) ^ (2 * m) := by
             rw [← Finset.sum_mul, hW1, one_mul]
         _ < ∑ γ : Fin k → AddChar G ℂ,
-              W γ * (𝔼 v : H, ‖g γ (z + v.1) - f (z + v.1)‖ ^ (2 * m)) :=
+              W γ * (𝔼 v : H, ‖g γ (z + v.val) - f (z + v.val)‖ ^ (2 * m)) :=
             Finset.sum_lt_sum (fun γ _ ↦ mul_le_mul_of_nonneg_left (hnot γ).le (hW0 γ))
               ⟨γ₁, Finset.mem_univ _, mul_lt_mul_of_pos_left (hnot γ₁) hγ₁⟩
     linarith
@@ -752,19 +754,19 @@ theorem exists_finset_charKernel_coset_rpow_expect_le
   set K : AddSubgroup G := H ⊓ charKernel (Γ : Set (AddChar G ℂ))
   have hg_fixed : subgroupAvg (g γ₀) K = g γ₀ := by
     ext x
-    have hconst : ∀ u : K, g γ₀ (x + u.1) = g γ₀ x := fun u ↦ by
+    have hconst : ∀ u : K, g γ₀ (x + u.val) = g γ₀ x := fun u ↦ by
       simp only [g]; congr 1
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hi : γ₀ i ∈ (Γ : Set (AddChar G ℂ)) :=
         Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i))
-      rw [map_add_eq_mul, (mem_charKernel_iff.mp u.2.2) (γ₀ i) hi, mul_one]
+      rw [map_add_eq_mul, (mem_charKernel_iff.mp u.property.2) (γ₀ i) hi, mul_one]
     rw [subgroupAvg_apply, finsum_congr hconst]
     simpa only [subgroupAvg_apply] using congrFun (subgroupAvg_const (g γ₀ x) K) x
   have h2m_pos : (0 : ℝ) < ((2 * m : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hLp : (𝔼 v : H, ‖g γ₀ (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹ ≤ ε * M / 2 := by
-    have hnn : 0 ≤ 𝔼 v : H, ‖g γ₀ (z + v.1) - f (z + v.1)‖ ^ p :=
+  have hLp : (𝔼 v : H, ‖g γ₀ (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹ ≤ ε * M / 2 := by
+    have hnn : 0 ≤ 𝔼 v : H, ‖g γ₀ (z + v.val) - f (z + v.val)‖ ^ p :=
       Finset.expect_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-    have hj := rpow_expect_le_expect_rpow (fun v : H ↦ ‖g γ₀ (z + v.1) - f (z + v.1)‖ ^ p)
+    have hj := rpow_expect_le_expect_rpow (fun v : H ↦ ‖g γ₀ (z + v.val) - f (z + v.val)‖ ^ p)
       (fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) ((one_le_div hp_pos).mpr hp_le_2m)
     simp_rw [← Real.rpow_mul (norm_nonneg _), mul_div_cancel₀ _ hp_pos.ne',
       Real.rpow_natCast] at hj
@@ -772,8 +774,8 @@ theorem exists_finset_charKernel_coset_rpow_expect_le
     rw [← Real.rpow_mul hnn, inv_mul_eq_div, Real.rpow_natCast]
     exact hj.trans hγ₀
   refine ⟨Γ, Finset.card_image_le.trans_eq (Finset.card_fin k), ?_⟩
-  calc (𝔼 v : H, ‖subgroupAvg f K (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹
-      ≤ 2 * (𝔼 v : H, ‖g γ₀ (z + v.1) - f (z + v.1)‖ ^ p) ^ p⁻¹ :=
+  calc (𝔼 v : H, ‖subgroupAvg f K (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹
+      ≤ 2 * (𝔼 v : H, ‖g γ₀ (z + v.val) - f (z + v.val)‖ ^ p) ^ p⁻¹ :=
         rpow_expect_subgroupAvg_sub_le H K inf_le_left z f (g γ₀) hg_fixed hp1
     _ ≤ 2 * (ε * M / 2) := mul_le_mul_of_nonneg_left hLp zero_le_two
     _ = ε * spectralNorm f := by ring

@@ -42,6 +42,12 @@ criterion:
   `ProbabilityTheory.spearmanGradeCorr_eq_spearmanRho_sklarCopula`,
   `ProbabilityTheory.schweizerWolffSigma_sklarCopula_eq_zero_iff_indepFun`: Hoeffding's
   grade-correlation identity and the Schweizer–Wolff independence criterion.
+
+## References
+
+* Eric C. K. Cheung, Oscar Peralta, Jae-Kyung Woo, *Multivariate matrix-exponential affine
+  mixtures and their applications in risk theory*, arXiv:2201.11122 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -62,8 +68,8 @@ private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α
 
 private lemma integral_unitInterval_eq_setIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in Set.Icc (0 : ℝ) 1, f x := by
-  rw [← unitInterval.measurePreserving_coe.map_eq,
-    unitInterval.measurableEmbedding_coe.integral_map]
+  rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
+    unitInterval.measurableEmbedding_subtypeVal.integral_map]
 
 private lemma integral_unitInterval_eq_intervalIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in (0 : ℝ)..1, f x := by
@@ -97,14 +103,14 @@ private lemma integrable_uncurry (C : Copula) :
 private lemma continuous_sub_indep (C : Copula) :
     Continuous (fun p : unitInterval × unitInterval ↦ C p.1 p.2 - (p.1 : ℝ) * p.2) :=
   C.continuous_uncurry.sub
-    ((continuous_subtype_val.comp continuous_fst).mul (continuous_subtype_val.comp continuous_snd))
+    ((continuous_subtypeVal.comp continuous_fst).mul (continuous_subtypeVal.comp continuous_snd))
 
 private lemma exists_Ioo_subset_ball (u₀ : unitInterval) {ε : ℝ} (hε : 0 < ε) :
     ∃ α β : unitInterval, Set.Ioo α β ⊆ Metric.ball u₀ ε ∧ 0 < volume (Set.Ioo α β) := by
   let a : ℝ := max 0 ((u₀ : ℝ) - ε / 2)
   let b : ℝ := min 1 ((u₀ : ℝ) + ε / 2)
-  have hab : a < b := max_lt (lt_min zero_lt_one (by linarith [u₀.2.1]))
-    (lt_min (by linarith [u₀.2.2]) (by linarith))
+  have hab : a < b := max_lt (lt_min zero_lt_one (by linarith [u₀.property.1]))
+    (lt_min (by linarith [u₀.property.2]) (by linarith))
   refine ⟨⟨a, le_max_left _ _, hab.le.trans (min_le_left _ _)⟩,
     ⟨b, (le_max_left _ _).trans hab.le, min_le_left _ _⟩, fun x hx ↦ ?_, ?_⟩
   · rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
@@ -275,9 +281,9 @@ theorem spearmanGradeCorr_eq_spearmanRho_sklarCopula [IsProbabilityMeasure μ]
     {q | cdf π.fst q.1.1 ≤ q.2.1 ∧ cdf π.snd q.1.2 ≤ q.2.2}
   have hE_meas : MeasurableSet E :=
     (measurableSet_le ((monotone_cdf π.fst).measurable.comp (measurable_fst.comp measurable_fst))
-      (measurable_subtype_coe.comp (measurable_fst.comp measurable_snd))).inter
+      (measurable_subtypeVal.comp (measurable_fst.comp measurable_snd))).inter
       (measurableSet_le ((monotone_cdf π.snd).measurable.comp (measurable_snd.comp measurable_fst))
-        (measurable_subtype_coe.comp (measurable_snd.comp measurable_snd)))
+        (measurable_subtypeVal.comp (measurable_snd.comp measurable_snd)))
   let Ψ : (ℝ × ℝ) × (unitInterval × unitInterval) → ℝ := E.indicator 1
   have hΨ_int : Integrable Ψ (π.prod (volume : Measure (unitInterval × unitInterval))) :=
     (integrable_const (1 : ℝ)).indicator hE_meas

@@ -43,6 +43,11 @@ $\mathcal{L}^0\psi - \lambda\psi = 0$ on $(0, \infty)$:
   `ProbabilityTheory.exists_eq_add_smul_of_ode`,
   `ProbabilityTheory.tendsto_nonproportional_zero_of_pos`.
 * `ProbabilityTheory.affineWronskian_zero_drift_witness`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -78,6 +78,8 @@ left interior product `B.leftInteriorProduct`:
 - J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
   Springer, New York, 2012, `doi:10.1007/978-1-4419-9982-5`.
 - Companion blueprint:.
+* Denys Bulavka, Martin Tancer, Mykhaylo Tyomkyn, *Weak Saturation of Multipartite Hypergraphs*,
+  arXiv:2109.03703 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -498,7 +500,7 @@ theorem crossSign_eq_permOfDisjoint_sign {m n : ℕ}
     Finset.disjUnion_eq_union s.val t.val h
   rw [hval, Units.smul_def] at h2
   have heq := congrArg (fun x ↦ b.ExteriorAlgebra.repr x (s.val ∪ t.val)) (h1.symm.trans h2)
-  simp only [map_zsmul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+  simp only [map_zsmul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
     smul_eq_mul, mul_one] at heq
   exact Units.ext heq
 
@@ -523,8 +525,8 @@ theorem exteriorAlgebra_eq_sum_det_submatrix_powersetCard (e f : Module.Basis ι
     f.ExteriorAlgebra S =
       ∑ T : Set.powersetCard ι S.card,
         ((Matrix.of fun v w ↦ e.repr (f v) w).submatrix
-          (S.orderEmbOfFin rfl) (T.1.orderEmbOfFin T.2)).det •
-          e.ExteriorAlgebra T.1 := by
+          (S.orderEmbOfFin rfl) (T.val.orderEmbOfFin T.property)).det •
+          e.ExteriorAlgebra T.val := by
   let s : Set.powersetCard ι S.card := ⟨S, rfl⟩
   have hfS : f.ExteriorAlgebra S = (f.exteriorPower S.card s : _root_.ExteriorAlgebra R M) :=
     _root_.ExteriorAlgebra.basis_eq_coe_basis f s
@@ -543,12 +545,14 @@ theorem exteriorAlgebra_eq_sum_det_submatrix (e f : Module.Basis ι R M) (S : Fi
       ∑ T ∈ (Finset.univ.powersetCard S.card).attach,
         ((Matrix.of fun v w ↦ e.repr (f v) w).submatrix
           (S.orderEmbOfFin rfl)
-          (T.1.orderEmbOfFin (Finset.mem_powersetCard.mp T.2).2)).det •
-          e.ExteriorAlgebra T.1 := by
+          (T.val.orderEmbOfFin (Finset.mem_powersetCard.mp T.property).2)).det •
+          e.ExteriorAlgebra T.val := by
   rw [exteriorAlgebra_eq_sum_det_submatrix_powersetCard e f S]
-  refine Finset.sum_bij (fun T _ ↦ ⟨T.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, T.2⟩⟩)
+  refine Finset.sum_bij
+      (fun T _ ↦ ⟨T.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, T.property⟩⟩)
     (fun _ _ ↦ Finset.mem_attach _ _) (fun _ _ _ _ h ↦ Subtype.ext (by simpa using h))
-    (fun T _ ↦ ⟨⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+    (fun T _ ↦ ⟨⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩, Finset.mem_univ _, Subtype.ext
+        rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- **Change of exterior basis with an explicit transition matrix `A`**: if
@@ -559,8 +563,8 @@ theorem exteriorAlgebra_eq_sum_det_submatrix_of_eq (e f : Module.Basis ι R M) (
     (hA : ∀ v : ι, f v = ∑ w : ι, A v w • e w) (S : Finset ι) :
     f.ExteriorAlgebra S =
       ∑ T : Set.powersetCard ι S.card,
-        (A.submatrix (S.orderEmbOfFin rfl) (T.1.orderEmbOfFin T.2)).det •
-          e.ExteriorAlgebra T.1 := by
+        (A.submatrix (S.orderEmbOfFin rfl) (T.val.orderEmbOfFin T.property)).det •
+          e.ExteriorAlgebra T.val := by
   have hmat : (Matrix.of fun v w ↦ e.repr (f v) w) = A := by
     ext v w
     rw [Matrix.of_apply, hA v, map_sum]
@@ -842,7 +846,7 @@ theorem leftInteriorProduct_eq_zero_of_lt (B : LinearMap.BilinForm R M)
   | add _ _ iha ihb => rw [add_mul, map_add, LinearMap.add_apply, ← iha, ← ihb, add_zero]
   | @homogeneous p x =>
     exact (B.exteriorAlgebra_of_mem_ne (by omega : p + t ≠ s)
-      (SetLike.mul_mem_graded x.2 hg) hf).symm
+      (SetLike.mul_mem_graded x.property hg) hf).symm
 
 /-- **Homogeneous degree lowering**: if `f ∈ ⋀[R]^s M`, `g ∈ ⋀[R]^t M`, and `t ≤ s`, then
 `B.leftInteriorProduct hB hBsymm g f ∈ ⋀[R]^(s - t) M`. -/
@@ -853,25 +857,25 @@ theorem leftInteriorProduct_mem_exteriorPower (B : LinearMap.BilinForm R M)
     B.leftInteriorProduct hB hBsymm g f ∈ ⋀[R]^(s - t) M := by
   classical
   set z := B.leftInteriorProduct hB hBsymm g f
-  have hproj : ∀ k : ℕ, k ≠ s - t → TauCeti.exteriorPower.proj R M k z = 0 := by
+  have hproj : ∀ k : ℕ, k ≠ s - t → TauCeti.homogeneousProj (fun p : ℕ ↦ ⋀[R]^p M) k z = 0 := by
     intro k hk
     apply (B.bijective_exteriorPower k hB).injective
     refine LinearMap.ext fun x ↦ ?_
-    have hsymm : B.exteriorPower k (TauCeti.exteriorPower.proj R M k z) x =
-        B.exteriorPower k x (TauCeti.exteriorPower.proj R M k z) :=
-      (hBsymm.exteriorPower k).eq (TauCeti.exteriorPower.proj R M k z) x
+    have hsymm : B.exteriorPower k (TauCeti.homogeneousProj (fun p : ℕ ↦ ⋀[R]^p M) k z) x =
+        B.exteriorPower k x (TauCeti.homogeneousProj (fun p : ℕ ↦ ⋀[R]^p M) k z) :=
+      (hBsymm.exteriorPower k).eq (TauCeti.homogeneousProj (fun p : ℕ ↦ ⋀[R]^p M) k z) x
     rw [map_zero, LinearMap.zero_apply, hsymm, ← B.exteriorAlgebra_coe_left,
       B.exteriorAlgebra_leftInteriorProduct]
     exact B.exteriorAlgebra_of_mem_ne (by omega : k + t ≠ s)
-      (SetLike.mul_mem_graded x.2 hg) hf
+      (SetLike.mul_mem_graded x.property hg) hf
   rw [← DirectSum.sum_support_decompose (fun k : ℕ ↦ ⋀[R]^k M) z]
   refine Submodule.sum_mem _ fun k hk ↦ ?_
   have hkd : k = s - t := by
     by_contra hne
     exact (DFinsupp.mem_support_toFun _ _).mp hk
-      ((TauCeti.exteriorPower.proj_apply k z).symm.trans (hproj k hne))
+      ((TauCeti.homogeneousProj_apply (fun p : ℕ ↦ ⋀[R]^p M) k z).symm.trans (hproj k hne))
   subst hkd
-  exact (DirectSum.decompose (fun p : ℕ ↦ ⋀[R]^p M) z (s - t)).2
+  exact (DirectSum.decompose (fun p : ℕ ↦ ⋀[R]^p M) z (s - t)).property
 
 /-- **Left-action associativity** of the left interior product:
 `h ⨼ (g ⨼ f) = (h * g) ⨼ f`. -/
@@ -911,7 +915,7 @@ theorem leftInteriorProduct_eq_smul_one_of_mem_exteriorPower (B : LinearMap.Bili
     rcases p with _ | p
     · have hx : (x : _root_.ExteriorAlgebra R M) ∈
           (1 : Submodule R (_root_.ExteriorAlgebra R M)) := by
-        simpa [_root_.ExteriorAlgebra.exteriorPower] using x.2
+        simpa [_root_.ExteriorAlgebra.exteriorPower] using x.property
       obtain ⟨r, hr⟩ := Submodule.mem_one.mp hx
       rw [← hr, Algebra.algebraMap_eq_smul_one, map_smul, map_smul, LinearMap.smul_apply,
         B.exteriorAlgebra_one_one, smul_mul_assoc, one_mul, map_smul, LinearMap.smul_apply,
@@ -919,8 +923,9 @@ theorem leftInteriorProduct_eq_smul_one_of_mem_exteriorPower (B : LinearMap.Bili
     · have h1 : (1 : _root_.ExteriorAlgebra R M) ∈ ⋀[R]^0 M := by
         rw [_root_.ExteriorAlgebra.exteriorPower, pow_zero]
         exact Submodule.mem_one.mpr ⟨1, map_one _⟩
-      rw [map_smul, B.exteriorAlgebra_of_mem_ne (Nat.succ_ne_zero p) x.2 h1, smul_zero,
-        B.exteriorAlgebra_of_mem_ne (by omega : p + 1 + k ≠ k) (SetLike.mul_mem_graded x.2 hg) hf]
+      rw [map_smul, B.exteriorAlgebra_of_mem_ne (Nat.succ_ne_zero p) x.property h1, smul_zero,
+        B.exteriorAlgebra_of_mem_ne (by omega : p + 1 +
+            k ≠ k) (SetLike.mul_mem_graded x.property hg) hf]
 
 /-- **Same-cardinality basis contraction**: for any two bases `e, f` of `M` and sets `T, R_set` of
 equal cardinality, `f_T ⨼ e_{R_set} = B.exteriorAlgebra (f_T) (e_{R_set}) • 1`. -/

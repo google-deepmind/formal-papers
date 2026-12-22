@@ -58,6 +58,11 @@ bound `CarlesonHunt.lintegral_iSup_carlesonOp_le`.
   `ae_tendsto_symmTruncatedFourierInv_indicator_Icc_neg_one_one`,
   `ae_tendsto_angularTruncatedFourierInv_indicator_Icc_neg_one_one`,
   `not_memLp_two_const_one_real`, `symmCarlesonMaximal_const_one_zero_eq_top`.
+
+## References
+
+* Balázs Bárány, Michał Rams, *Smoothness of random self-similar measures on the line and the
+  existence of interior points*, arXiv:2412.06008 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -458,24 +463,25 @@ section MaximalInequality
 /-- The real-line symmetric Carleson maximal operator:
 `symmCarlesonMaximal g x = ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.1 g x‖ₑ`. -/
 def symmCarlesonMaximal (g : ℝ → ℂ) (x : ℝ) : ℝ≥0∞ :=
-  ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.1 g x‖ₑ
+  ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.val g x‖ₑ
 
 /-- Function-level definitional formula for `MeasureTheory.symmCarlesonMaximal`. -/
 theorem symmCarlesonMaximal_def (g : ℝ → ℂ) :
-    symmCarlesonMaximal g = fun x ↦ ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.1 g x‖ₑ := by
+    symmCarlesonMaximal g =
+        fun x ↦ ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.val g x‖ₑ := by
   unfold symmCarlesonMaximal; rfl
 
 /-- Pointwise evaluation formula for `MeasureTheory.symmCarlesonMaximal`. -/
 @[grind =]
 theorem symmCarlesonMaximal_apply (g : ℝ → ℂ) (x : ℝ) :
-    symmCarlesonMaximal g x = ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.1 g x‖ₑ := by
+    symmCarlesonMaximal g x = ⨆ R : {r : ℝ // 0 < r}, ‖symmTruncatedFourierInv R.val g x‖ₑ := by
   unfold symmCarlesonMaximal; rfl
 
 /-- Pointwise domination of `‖symmTruncatedFourierInv R g x‖ₑ` by `symmCarlesonMaximal g x` for
 `0 < R`. -/
 theorem le_symmCarlesonMaximal {R : ℝ} (hR : 0 < R) (g : ℝ → ℂ) (x : ℝ) :
     ‖symmTruncatedFourierInv R g x‖ₑ ≤ symmCarlesonMaximal g x :=
-  le_iSup (fun r : {r : ℝ // 0 < r} ↦ ‖symmTruncatedFourierInv r.1 g x‖ₑ) ⟨R, hR⟩
+  le_iSup (fun r : {r : ℝ // 0 < r} ↦ ‖symmTruncatedFourierInv r.val g x‖ₑ) ⟨R, hR⟩
 
 /-- Pointwise domination of `‖symmTruncatedFourierInv R g x‖ₑ` by `symmCarlesonMaximal g x` for
 arbitrary `R : ℝ`. -/
@@ -490,7 +496,7 @@ theorem enorm_symmTruncatedFourierInv_le_symmCarlesonMaximal (R : ℝ) (g : ℝ 
 theorem symmCarlesonMaximal_le_iff (g : ℝ → ℂ) (x : ℝ) (a : ℝ≥0∞) :
     symmCarlesonMaximal g x ≤ a ↔ ∀ R : ℝ, 0 < R → ‖symmTruncatedFourierInv R g x‖ₑ ≤ a :=
   ⟨fun h R hR ↦ (le_symmCarlesonMaximal (R := R) hR g x).trans h,
-    fun h ↦ iSup_le fun R ↦ h R.1 R.2⟩
+    fun h ↦ iSup_le fun R ↦ h R.val R.property⟩
 
 @[simp, grind =]
 theorem symmCarlesonMaximal_zero (x : ℝ) :
@@ -512,7 +518,7 @@ theorem symmCarlesonMaximal_neg (g : ℝ → ℂ) (x : ℝ) :
 theorem symmCarlesonMaximal_congr_ae {g₁ g₂ : ℝ → ℂ} (h : g₁ =ᵐ[volume] g₂) (x : ℝ) :
     symmCarlesonMaximal g₁ x = symmCarlesonMaximal g₂ x := by
   simp only [symmCarlesonMaximal_apply]
-  exact iSup_congr fun R ↦ congrArg eNorm (symmTruncatedFourierInv_congr_ae R.1 h x)
+  exact iSup_congr fun R ↦ congrArg eNorm (symmTruncatedFourierInv_congr_ae R.val h x)
 
 /-- Subadditivity of `symmCarlesonMaximal` for locally integrable functions on `ℝ`. -/
 theorem symmCarlesonMaximal_add_le {g₁ g₂ : ℝ → ℂ}
@@ -529,7 +535,7 @@ theorem lowerSemicontinuous_symmCarlesonMaximal (g : ℝ → ℂ) :
     LowerSemicontinuous (symmCarlesonMaximal g) := by
   rw [symmCarlesonMaximal_def]
   exact lowerSemicontinuous_iSup fun R ↦
-    (continuous_symmTruncatedFourierInv R.1 g).eNorm.lowerSemicontinuous
+    (continuous_symmTruncatedFourierInv R.val g).eNorm.lowerSemicontinuous
 
 /-- Borel measurability of `symmCarlesonMaximal g` on `ℝ` for every `g : ℝ → ℂ`. -/
 @[fun_prop]
@@ -542,12 +548,12 @@ theorem measurable_symmCarlesonMaximal (g : ℝ → ℂ) :
 supremum over `{q : ℚ // 0 < q}`. -/
 theorem symmCarlesonMaximal_eq_iSup_rat {g : ℝ → ℂ} (hg : LocallyIntegrable g volume) (x : ℝ) :
     symmCarlesonMaximal g x =
-      ⨆ q : {q : ℚ // 0 < q}, ‖symmTruncatedFourierInv (q.1 : ℝ) g x‖ₑ := by
-  refine le_antisymm ?_ (iSup_le fun q ↦ le_symmCarlesonMaximal (Rat.cast_pos.mpr q.2) g x)
+      ⨆ q : {q : ℚ // 0 < q}, ‖symmTruncatedFourierInv (q.val : ℝ) g x‖ₑ := by
+  refine le_antisymm ?_ (iSup_le fun q ↦ le_symmCarlesonMaximal (Rat.cast_pos.mpr q.property) g x)
   rw [symmCarlesonMaximal_le_iff]
   intro R hR
   have hchoose : ∀ n : ℕ, ∃ q : {q : ℚ // 0 < q},
-      max (R / 2) (R - 1 / ((n : ℝ) + 1)) < (q.1 : ℝ) ∧ (q.1 : ℝ) < R := fun n ↦ by
+      max (R / 2) (R - 1 / ((n : ℝ) + 1)) < (q.val : ℝ) ∧ (q.val : ℝ) < R := fun n ↦ by
     have hlt : max (R / 2) (R - 1 / ((n : ℝ) + 1)) < R :=
       max_lt (by linarith) (sub_lt_self R (by positivity))
     obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hlt
@@ -555,17 +561,17 @@ theorem symmCarlesonMaximal_eq_iSup_rat {g : ℝ → ℂ} (hg : LocallyIntegrabl
       hq1)
     exact ⟨⟨q, hq_pos⟩, hq1, hq2⟩
   choose q hq_gt hq_lt using hchoose
-  have hq_tendsto : Tendsto (fun n : ℕ ↦ ((q n).1 : ℝ)) atTop (𝓝 R) := by
+  have hq_tendsto : Tendsto (fun n : ℕ ↦ ((q n).val : ℝ)) atTop (𝓝 R) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le
       (g := fun n : ℕ ↦ R - 1 / ((n : ℝ) + 1)) (h := fun _ ↦ R) ?_ tendsto_const_nhds
       (fun n ↦ (le_max_right _ _).trans (hq_gt n).le) (fun n ↦ (hq_lt n).le)
     simpa only [sub_zero] using tendsto_const_nhds.sub
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  have hen_tendsto : Tendsto (fun n : ℕ ↦ ‖symmTruncatedFourierInv ((q n).1 : ℝ) g x‖ₑ) atTop
+  have hen_tendsto : Tendsto (fun n : ℕ ↦ ‖symmTruncatedFourierInv ((q n).val : ℝ) g x‖ₑ) atTop
       (𝓝 ‖symmTruncatedFourierInv R g x‖ₑ) :=
     ((continuous_symmTruncatedFourierInv_left hg x).eNorm.tendsto R).comp hq_tendsto
   exact le_of_tendsto hen_tendsto (.of_forall fun n ↦
-    le_iSup (fun r : {r : ℚ // 0 < r} ↦ ‖symmTruncatedFourierInv (r.1 : ℝ) g x‖ₑ) (q n))
+    le_iSup (fun r : {r : ℚ // 0 < r} ↦ ‖symmTruncatedFourierInv (r.val : ℝ) g x‖ₑ) (q n))
 
 private lemma iSup_rpow_pos {ι : Sort*} (a : ι → ℝ≥0∞) {p : ℝ} (hp : 0 < p) :
     (⨆ i, a i) ^ p = ⨆ i, (a i) ^ p := by
@@ -591,12 +597,12 @@ theorem exists_eLpNorm_symmCarlesonMaximal_fourier_le {p : ℝ≥0∞} (hp : 1 <
       2 * ⨆ r : ℚ, ‖CarlesonHunt.carlesonOp (r : ℝ) f x‖ₑ := fun x ↦ by
     rw [symmCarlesonMaximal_eq_iSup_rat hf_hat.locallyIntegrable]
     refine iSup_le fun q ↦ ?_
-    rw [symmTruncatedFourierInv_fourier_eq_carlesonOp_sub (Rat.cast_pos.mpr q.2).le hf_hat x]
-    have hneg : (-(q.1 : ℝ)) = ((-q.1 : ℚ) : ℝ) := by push_cast; rfl
+    rw [symmTruncatedFourierInv_fourier_eq_carlesonOp_sub (Rat.cast_pos.mpr q.property).le hf_hat x]
+    have hneg : (-(q.val : ℝ)) = ((-q.val : ℚ) : ℝ) := by push_cast; rfl
     rw [hneg, two_mul]
     exact eNorm_sub_le.trans
-      (add_le_add (le_iSup (fun r : ℚ ↦ ‖CarlesonHunt.carlesonOp (r : ℝ) f x‖ₑ) q.1)
-        (le_iSup (fun r : ℚ ↦ ‖CarlesonHunt.carlesonOp (r : ℝ) f x‖ₑ) (-q.1)))
+      (add_le_add (le_iSup (fun r : ℚ ↦ ‖CarlesonHunt.carlesonOp (r : ℝ) f x‖ₑ) q.val)
+        (le_iSup (fun r : ℚ ↦ ‖CarlesonHunt.carlesonOp (r : ℝ) f x‖ₑ) (-q.val)))
   have hlint : ∫⁻ x : ℝ, (symmCarlesonMaximal (𝓕 f) x) ^ p.toReal ≤
       ((2 * C₀ : ℝ≥0) : ℝ≥0∞) ^ p.toReal * ∫⁻ x : ℝ, ‖f x‖ₑ ^ p.toReal := by
     calc ∫⁻ x : ℝ, (symmCarlesonMaximal (𝓕 f) x) ^ p.toReal
@@ -689,18 +695,18 @@ private lemma exists_schwartz_approx_two {g : ℝ → ℂ} (hg : MemLp g 2 (volu
     refine hof.congr fun k ↦ ?_
     rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
     exact eLpNorm_congr_ae ((Lp.coeFn_sub G ((ψ k).toLp 2 volume)).trans
-      (hg.coeFn_toLp.sub ((ψ k).coeFn_toLp 2 volume)))
+      (hg.coeFn_toLp.sub ((ψ k).coeFn_toLp (p := 2) two_ne_zero volume)))
   · refine hnorm_sub.congr fun k ↦ ?_
     rw [Lp.norm_def]
     congr 1
     exact eLpNorm_congr_ae ((Lp.coeFn_sub ((ψ k).toLp 2 volume) G).trans
-      (((ψ k).coeFn_toLp 2 volume).sub hg.coeFn_toLp))
+      (((ψ k).coeFn_toLp (p := 2) two_ne_zero volume).sub hg.coeFn_toLp))
   · have h1 : Tendsto (fun k : ℕ ↦ ENNReal.ofReal ‖(ψ k).toLp 2 volume‖) atTop
         (𝓝 (ENNReal.ofReal ‖G‖)) :=
       (ENNReal.continuous_ofReal.tendsto _).comp hψ_tendsto.norm
     refine (h1.congr fun k ↦ ?_).trans_eq ?_
     · rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _),
-        eLpNorm_congr_ae ((ψ k).coeFn_toLp 2 volume)]
+        eLpNorm_congr_ae ((ψ k).coeFn_toLp (p := 2) two_ne_zero volume)]
     · rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _),
         eLpNorm_congr_ae hg.coeFn_toLp]
 
@@ -719,9 +725,10 @@ theorem exists_eLpNorm_symmCarlesonMaximal_two_le :
     let f : 𝓢(ℝ, ℂ) := 𝓕⁻ ψ
     have hf_fourier : 𝓕 (f : ℝ → ℂ) = (ψ : ℝ → ℂ) := by
       rw [← SchwartzMap.fourier_coe f, FourierTransform.fourier_fourierInv_eq]
-    have h1 := hC_f (f : ℝ → ℂ) f.integrable (hf_fourier ▸ ψ.integrable) (f.memLp 2 volume)
+    have h1 := hC_f (f : ℝ → ℂ) f.integrable (hf_fourier ▸ ψ.integrable)
+      (f.memLp 2 two_ne_zero volume)
     have hplan : eLpNorm (f : ℝ → ℂ) 2 volume = eLpNorm (ψ : ℝ → ℂ) 2 volume := by
-      rw [← f.integrable.eLpNorm_fourier_two_eq (f.memLp 2 volume), hf_fourier]
+      rw [← f.integrable.eLpNorm_fourier_two_eq (f.memLp 2 two_ne_zero volume), hf_fourier]
     rwa [hf_fourier, hplan] at h1
   -- Step 2: Density of `𝓢(ℝ, ℂ)` in `L²(ℝ)` + Fatou's lemma on countable rational suprema
   refine ⟨C, fun g hg ↦ ?_⟩
@@ -732,19 +739,19 @@ theorem exists_eLpNorm_symmCarlesonMaximal_two_le :
     rw [symmCarlesonMaximal_eq_iSup_rat (hg.locallyIntegrable (by norm_num)) x,
       iSup_rpow_pos _ two_pos]
     refine iSup_le fun q ↦ ?_
-    have hq_pos : 0 < (q.1 : ℝ) := Rat.cast_pos.mpr q.2
-    have hlim_q : Tendsto (fun k : ℕ ↦ symmTruncatedFourierInv (q.1 : ℝ) (ψ k : ℝ → ℂ) x)
-        atTop (𝓝 (symmTruncatedFourierInv (q.1 : ℝ) g x)) := by
+    have hq_pos : 0 < (q.val : ℝ) := Rat.cast_pos.mpr q.property
+    have hlim_q : Tendsto (fun k : ℕ ↦ symmTruncatedFourierInv (q.val : ℝ) (ψ k : ℝ → ℂ) x)
+        atTop (𝓝 (symmTruncatedFourierInv (q.val : ℝ) g x)) := by
       rw [tendsto_iff_norm_sub_tendsto_zero]
       refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-        (by simpa only [mul_zero] using hdiff_zero.const_mul (2 * (q.1 : ℝ)).sqrt)
-      rw [← symmTruncatedFourierInv_sub (q.1 : ℝ) (ψ k).continuous.locallyIntegrable
+        (by simpa only [mul_zero] using hdiff_zero.const_mul (2 * (q.val : ℝ)).sqrt)
+      rw [← symmTruncatedFourierInv_sub (q.val : ℝ) (ψ k).continuous.locallyIntegrable
         (hg.locallyIntegrable (by norm_num)) x]
       exact norm_symmTruncatedFourierInv_le_eLpNorm_two hq_pos.le
-        (((ψ k).memLp 2 volume).sub hg) x
+        (((ψ k).memLp 2 two_ne_zero volume).sub hg) x
     have hrpow_q : Tendsto
-        (fun k : ℕ ↦ ‖symmTruncatedFourierInv (q.1 : ℝ) (ψ k : ℝ → ℂ) x‖ₑ ^ (2 : ℝ)) atTop
-        (𝓝 (‖symmTruncatedFourierInv (q.1 : ℝ) g x‖ₑ ^ (2 : ℝ))) :=
+        (fun k : ℕ ↦ ‖symmTruncatedFourierInv (q.val : ℝ) (ψ k : ℝ → ℂ) x‖ₑ ^ (2 : ℝ)) atTop
+        (𝓝 (‖symmTruncatedFourierInv (q.val : ℝ) g x‖ₑ ^ (2 : ℝ))) :=
       ((ENNReal.continuous_rpow_const (y := 2)).tendsto _).comp
         ((continuous_eNorm.tendsto _).comp hlim_q)
     rw [← hrpow_q.liminf_eq]
@@ -847,8 +854,8 @@ theorem ae_tendsto_symmTruncatedFourierInv_of_memLp_two {f : ℝ → ℂ}
       let φ_hat : 𝓢(ℝ, ℂ) := 𝓕 (φ M)
       let hf_rem : ℝ → ℂ := (F : ℝ → ℂ) - (φ M : ℝ → ℂ)
       let hg_rem : ℝ → ℂ := (G : ℝ → ℂ) - (φ_hat : ℝ → ℂ)
-      have hhf_lp : MemLp hf_rem 2 volume := (Lp.memLp F).sub ((φ M).memLp 2 volume)
-      have hhg_lp : MemLp hg_rem 2 volume := (Lp.memLp G).sub (φ_hat.memLp 2 volume)
+      have hhf_lp : MemLp hf_rem 2 volume := (Lp.memLp F).sub ((φ M).memLp 2 two_ne_zero volume)
+      have hhg_lp : MemLp hg_rem 2 volume := (Lp.memLp G).sub (φ_hat.memLp 2 two_ne_zero volume)
       have hplan : eLpNorm hg_rem 2 volume = eLpNorm hf_rem 2 volume := by
         have hae_g : hg_rem =ᵐ[volume]
             ⇑(𝓕 (F - (φ M).toLp 2 volume) : Lp ℂ 2 (volume : Measure ℝ)) := by
@@ -858,11 +865,11 @@ theorem ae_tendsto_symmTruncatedFourierInv_of_memLp_two {f : ℝ → ℂ}
             rw [map_sub]
             exact congrArg (G - ·) (SchwartzMap.toLp_fourier_eq (φ M))
           exact ((EventuallyEq.rfl : (G : ℝ → ℂ) =ᵐ[volume] (G : ℝ → ℂ)).sub
-            (φ_hat.coeFn_toLp 2 volume).symm).trans
+            (φ_hat.coeFn_toLp (p := 2) two_ne_zero volume).symm).trans
             (h1 ▸ (Lp.coeFn_sub G (φ_hat.toLp 2 volume)).symm)
         have hae_f : hf_rem =ᵐ[volume] ⇑(F - (φ M).toLp 2 volume) :=
           ((EventuallyEq.rfl : (F : ℝ → ℂ) =ᵐ[volume] (F : ℝ → ℂ)).sub
-            ((φ M).coeFn_toLp 2 volume).symm).trans
+            ((φ M).coeFn_toLp (p := 2) two_ne_zero volume).symm).trans
             (Lp.coeFn_sub F ((φ M).toLp 2 volume)).symm
         rw [eLpNorm_congr_ae hae_g, eLpNorm_congr_ae hae_f,
           ← ENNReal.toReal_eq_toReal_iff' (Lp.eLpNorm_ne_top _) (Lp.eLpNorm_ne_top _),
@@ -1265,7 +1272,7 @@ theorem ae_tendsto_angularTruncatedFourierInv_indicator_Icc_neg_one_one :
 not belong to $L^2(\mathbb{R})$. -/
 theorem not_memLp_two_const_one_real :
     ¬ MemLp (fun _ : ℝ ↦ (1 : ℂ)) 2 (volume : Measure ℝ) := by
-  rw [memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top]
+  rw [memLp_const_iff ENNReal.ofNat_ne_top]
   simp
 
 /-- Pointwise blowup witness: at `x = 0`, `symmCarlesonMaximal (fun _ : ℝ ↦ (1 : ℂ)) 0 = ⊤`,

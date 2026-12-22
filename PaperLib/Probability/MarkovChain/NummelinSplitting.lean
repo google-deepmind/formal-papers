@@ -556,13 +556,13 @@ theorem markovChainLaw_nummelinSplitKernel_map_fst (κ : Kernel S S) [IsMarkovKe
     rw [nummelinLiftMeasure_def]; infer_instance
   set K := nummelinSplitKernel κ hC δ ν hmin; set P := markovChainLaw (nummelinLiftMeasure ξ hC δ) K
   set Φ := (nummelinCoinKernel hC δ).map Prod.snd
-  have hpc (n : ℕ) : P.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ (ω i.1).1), (ω n).2)) =
-      (P.map fun ω (i : Fin (n + 1)) ↦ (ω i.1).1) ⊗ₘ
+  have hpc (n : ℕ) : P.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ (ω i.val).1), (ω n).2)) =
+      (P.map fun ω (i : Fin (n + 1)) ↦ (ω i.val).1) ⊗ₘ
         Φ.comap (fun w : Fin (n + 1) → S ↦ w (Fin.last n)) (measurable_pi_apply _) := by
     refine Measure.ext_prod fun {A B} hA hB ↦ ?_
-    let pre : (ℕ → S × Bool) → (Fin (n + 1) → S) := fun ω i ↦ (ω i.1).1
+    let pre : (ℕ → S × Bool) → (Fin (n + 1) → S) := fun ω i ↦ (ω i.val).1
     have hpre : Measurable pre :=
-      measurable_pi_iff.mpr fun i ↦ measurable_fst.comp (measurable_pi_apply i.1)
+      measurable_pi_iff.mpr fun i ↦ measurable_fst.comp (measurable_pi_apply i.val)
     have hpair : Measurable fun ω : ℕ → S × Bool ↦ (pre ω, (ω n).2) :=
       hpre.prodMk (measurable_snd.comp (measurable_pi_apply n))
     rw [Measure.map_apply hpair (hA.prod hB), Measure.compProd_apply_prod hA hB,
@@ -597,12 +597,13 @@ theorem markovChainLaw_nummelinSplitKernel_map_fst (κ : Kernel S S) [IsMarkovKe
             rw [show (fun q ↦ sn q j.castSucc) = Prod.fst ∘ (fun w ↦ w j) ∘ Prod.fst from
               funext fun _ ↦ Fin.snoc_castSucc _ _ _]
             exact measurable_fst.comp ((measurable_pi_apply j).comp measurable_fst)) i
-      have hsn_eq (ω : ℕ → S × Bool) : sn ((fun i : Fin (n + 1) ↦ ω i.1), ω (n + 1)) = pre ω := by
+      have hsn_eq (ω : ℕ → S × Bool) : sn ((fun i : Fin (n + 1) ↦ ω i.val), ω (n + 1)) = pre ω := by
         funext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [sn, pre]
       let pref : (ℕ → S × Bool) → (Fin (n + 1) → S × Bool) × (S × Bool) :=
-        fun ω ↦ ((fun i : Fin (n + 1) ↦ ω i.1), ω (n + 1))
+        fun ω ↦ ((fun i : Fin (n + 1) ↦ ω i.val), ω (n + 1))
       have hpref_m : Measurable pref :=
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk (measurable_pi_apply (n + 1))
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk (measurable_pi_apply
+            (n + 1))
       have hQ : MeasurableSet (sn ⁻¹' A ∩ (fun q ↦ q.2.2) ⁻¹' B) :=
         (hA.preimage hsn_m).inter (hB.preimage (measurable_snd.comp measurable_snd))
       have hG : Measurable fun q : (Fin (n + 1) → S × Bool) × (S × Bool) ↦
@@ -654,11 +655,11 @@ theorem markovChainLaw_nummelinSplitKernel_map_fst (κ : Kernel S S) [IsMarkovKe
       ← Measure.map_map measurable_fst (measurable_pi_apply 0), markovChainLaw_map_eval_zero,
       nummelinLiftMeasure_map_fst ξ hC hmin.eps_nonneg hδ1]
   · refine Measure.ext_prod fun {A B} hA hB ↦ ?_
-    let preS : (ℕ → S) → (Fin (n + 1) → S) := fun x i ↦ x i.1
-    have hpreS : Measurable preS := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
-    let preP : (ℕ → S × Bool) → (Fin (n + 1) → S) := fun ω i ↦ (ω i.1).1
+    let preS : (ℕ → S) → (Fin (n + 1) → S) := fun x i ↦ x i.val
+    have hpreS : Measurable preS := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
+    let preP : (ℕ → S × Bool) → (Fin (n + 1) → S) := fun ω i ↦ (ω i.val).1
     have hpreP : Measurable preP :=
-      measurable_pi_iff.mpr fun i ↦ measurable_fst.comp (measurable_pi_apply i.1)
+      measurable_pi_iff.mpr fun i ↦ measurable_fst.comp (measurable_pi_apply i.val)
     have hpairP : Measurable fun ω : ℕ → S × Bool ↦ (preP ω, (ω n).2) :=
       hpreP.prodMk (measurable_snd.comp (measurable_pi_apply n))
     rw [Measure.map_map (hpreS.prodMk (measurable_pi_apply (n + 1))) hπ₁,
@@ -672,8 +673,8 @@ theorem markovChainLaw_nummelinSplitKernel_map_fst (κ : Kernel S S) [IsMarkovKe
         rfl⟩
     rw [show ((fun x : ℕ → S ↦ (preS x, x (n + 1))) ∘ π₁) ⁻¹' (A ×ˢ B) =
         preP ⁻¹' A ∩ (fun ω : ℕ → S × Bool ↦ ω (n + 1)) ⁻¹' (Prod.fst ⁻¹' B) from rfl,
-      Measure.markovChainLaw_inter_preimage_eval_succ (nummelinLiftMeasure ξ hC δ) K n
-        hpiLE (hB.preimage measurable_fst)]
+      Measure.markovChainLaw_inter_preimage_eval_add (nummelinLiftMeasure ξ hC δ) K n 1
+        hpiLE (hB.preimage measurable_fst), pow_one]
     have hKfst (p : S × Bool) : K p (Prod.fst ⁻¹' B) = nummelinStepKernel κ hC δ ν hmin p B := by
       rw [← Measure.map_apply measurable_fst hB]
       change (nummelinLiftMeasure (nummelinStepKernel κ hC δ ν hmin p) hC δ).map Prod.fst B = _
@@ -886,13 +887,13 @@ theorem splitVisit_def (k : ℕ) (ω : ℕ → S × Bool) :
 @[simp, grind =] theorem regenEpoch_one_eq_splitVisit_add_one (k : ℕ) (ω : ℕ → S × Bool) :
     regenEpoch 1 k ω = splitVisit k ω + 1 := by simp [regenEpoch_def, splitVisit_def]
 
-/-- **First regeneration length** `hittingAfter (·.2) {true} 0 ω + 1`. -/
+/-- **First regeneration length** `Function.hittingAfter (fun n ↦ (ω n).2) {true} 0 + 1`. -/
 def splitRegenTime (ω : ℕ → S × Bool) : WithTop ℕ :=
-  hittingAfter (fun n (w : ℕ → S × Bool) ↦ (w n).2) {true} 0 ω + 1
+  Function.hittingAfter (fun n ↦ (ω n).2) {true} 0 + 1
 
 /-- Definitional expansion of `ProbabilityTheory.splitRegenTime`. -/
 theorem splitRegenTime_def (ω : ℕ → S × Bool) :
-    splitRegenTime ω = hittingAfter (fun n (w : ℕ → S × Bool) ↦ (w n).2) {true} 0 ω + 1 := rfl
+    splitRegenTime ω = Function.hittingAfter (fun n ↦ (ω n).2) {true} 0 + 1 := rfl
 
 /-- **Post-regeneration shifted trajectory** starting one step after `splitVisit k`. -/
 def nummelinPostRegen (k : ℕ) (ω : ℕ → S × Bool) : ℕ → S × Bool :=

@@ -54,6 +54,12 @@ This module builds the finite-partition quotient machinery on top of
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -68,11 +74,11 @@ variable {α : Type*}
 
 /-- Union of a subset `A : Set P.parts` of parts of `P : Finpartition S`. -/
 def partitionLift {S : Set α} (P : Finpartition S) (A : Set P.parts) : Set α :=
-  ⋃ p ∈ A, p.1
+  ⋃ p ∈ A, p.val
 
 /-- Definitional unfolding of `MeasureTheory.partitionLift`. -/
 theorem partitionLift_def {S : Set α} (P : Finpartition S) (A : Set P.parts) :
-    partitionLift P A = ⋃ p ∈ A, p.1 := rfl
+    partitionLift P A = ⋃ p ∈ A, p.val := rfl
 
 @[simp]
 theorem partitionLift_empty {S : Set α} (P : Finpartition S) : partitionLift P ∅ = ∅ := by
@@ -80,7 +86,7 @@ theorem partitionLift_empty {S : Set α} (P : Finpartition S) : partitionLift P 
 
 @[simp]
 theorem partitionLift_singleton {S : Set α} (P : Finpartition S) (p : P.parts) :
-    partitionLift P {p} = p.1 := by
+    partitionLift P {p} = p.val := by
   simp [partitionLift_def]
 
 @[simp]
@@ -89,7 +95,7 @@ theorem partitionLift_univ {S : Set α} (P : Finpartition S) : partitionLift P S
   simp only [partitionLift_def, Set.mem_iUnion, Set.mem_univ, exists_true_left]
   constructor
   · rintro ⟨p, hxp⟩
-    exact P.le p.2 hxp
+    exact P.le p.property hxp
   · intro hx
     have hx' : x ∈ P.parts.sup id := P.sup_parts.symm ▸ hx
     rw [Finset.sup_id_set_eq_sUnion, Set.mem_sUnion] at hx'
@@ -119,7 +125,7 @@ theorem partitionLift_inter {S : Set α} (P : Finpartition S) (A B : Set P.parts
     exact ⟨⟨p, hpA, hxp⟩, ⟨p, hpB, hxp⟩⟩
   · rintro ⟨⟨p, hpA, hxp⟩, ⟨q, hqB, hxq⟩⟩
     have hpq : p = q :=
-      Subtype.ext (P.disjoint.elim p.2 q.2 (Set.not_disjoint_iff.mpr ⟨x, hxp, hxq⟩))
+      Subtype.ext (P.disjoint.elim p.property q.property (Set.not_disjoint_iff.mpr ⟨x, hxp, hxq⟩))
     exact ⟨p, ⟨hpA, hpq ▸ hqB⟩, hxp⟩
 
 @[simp]
@@ -131,7 +137,7 @@ theorem partitionLift_sdiff {S : Set α} (P : Finpartition S) (A B : Set P.parts
   · rintro ⟨p, ⟨hpA, hpB⟩, hxp⟩
     refine ⟨⟨p, hpA, hxp⟩, fun ⟨q, hqB, hxq⟩ ↦ ?_⟩
     have hpq : p = q :=
-      Subtype.ext (P.disjoint.elim p.2 q.2 (Set.not_disjoint_iff.mpr ⟨x, hxp, hxq⟩))
+      Subtype.ext (P.disjoint.elim p.property q.property (Set.not_disjoint_iff.mpr ⟨x, hxp, hxq⟩))
     exact hpB (hpq ▸ hqB)
   · rintro ⟨⟨p, hpA, hxp⟩, hnot⟩
     exact ⟨p, ⟨hpA, fun hpB ↦ hnot ⟨p, hpB, hxp⟩⟩, hxp⟩
@@ -148,12 +154,12 @@ theorem partitionLift_subset_iff {S : Set α} (P : Finpartition S) {A B : Set P.
     partitionLift P A ⊆ partitionLift P B ↔ A ⊆ B := by
   constructor
   · intro h p hpA
-    have hpne : p.1 ≠ ∅ := P.ne_bot p.2
-    obtain ⟨x, hxp⟩ := Set.nonempty_iff_ne_empty.mpr hpne
+    have hpne : p.val ≠ ∅ := P.ne_bot p.property
+    obtain ⟨x, hxp⟩ := Set.ne_empty_iff_nonempty.mp hpne
     have hxB : x ∈ partitionLift P B := h (Set.mem_iUnion₂.mpr ⟨p, hpA, hxp⟩)
     obtain ⟨q, hqB, hxq⟩ := Set.mem_iUnion₂.mp hxB
     have hpq : p = q :=
-      Subtype.ext (P.disjoint.elim p.2 q.2 (Set.not_disjoint_iff.mpr ⟨x, hxp, hxq⟩))
+      Subtype.ext (P.disjoint.elim p.property q.property (Set.not_disjoint_iff.mpr ⟨x, hxp, hxq⟩))
     exact hpq ▸ hqB
   · intro h x hx
     obtain ⟨p, hpA, hxp⟩ := Set.mem_iUnion₂.mp hx
@@ -191,36 +197,36 @@ theorem partitionLift_mem {ℬ : Set (Set α)} (hℬ : IsSetAlgebra ℬ) {S : Se
     partitionLift P A ∈ ℬ := by
   classical
   have hfin : A.Finite := Set.toFinite A
-  have heq : partitionLift P A = ⋃ p ∈ hfin.toFinset, p.1 := by
+  have heq : partitionLift P A = ⋃ p ∈ hfin.toFinset, p.val := by
     ext x
     simp [partitionLift_def]
   rw [heq]
-  exact hℬ.biUnion_mem _ fun p _ ↦ hP.mem p.2
+  exact hℬ.biUnion_mem _ fun p _ ↦ hP.mem p.property
 
 /-- Maps each part `q` of a refinement `Q ≤ P` to the unique part of `P` containing it. -/
 noncomputable def partitionRefineMap {S : Set α} {Q P : Finpartition S} (hQP : Q ≤ P)
     (q : Q.parts) : P.parts :=
-  ⟨(hQP q.2).choose, (hQP q.2).choose_spec.1⟩
+  ⟨(hQP q.property).choose, (hQP q.property).choose_spec.1⟩
 
 /-- Each fine part is contained in its image under `MeasureTheory.partitionRefineMap`. -/
 theorem subset_partitionRefineMap {S : Set α} {Q P : Finpartition S} (hQP : Q ≤ P)
-    (q : Q.parts) : q.1 ⊆ (partitionRefineMap hQP q).1 :=
-  (hQP q.2).choose_spec.2
+    (q : Q.parts) : q.val ⊆ (partitionRefineMap hQP q).val :=
+  (hQP q.property).choose_spec.2
 
 /-- `partitionRefineMap hQP q = p` iff `q.1 ⊆ p.1`. -/
 @[simp]
 theorem partitionRefineMap_eq_iff {S : Set α} {Q P : Finpartition S} (hQP : Q ≤ P)
     {q : Q.parts} {p : P.parts} :
-    partitionRefineMap hQP q = p ↔ q.1 ⊆ p.1 := by
+    partitionRefineMap hQP q = p ↔ q.val ⊆ p.val := by
   refine ⟨fun h ↦ h ▸ subset_partitionRefineMap hQP q, fun hqp ↦ Subtype.ext ?_⟩
-  exact P.disjoint.elim (partitionRefineMap hQP q).2 p.2 <|
-    let ⟨x, hxq⟩ := Set.nonempty_iff_ne_empty.mpr (Q.ne_bot q.2)
+  exact P.disjoint.elim (partitionRefineMap hQP q).property p.property <|
+    let ⟨x, hxq⟩ := Set.ne_empty_iff_nonempty.mp (Q.ne_bot q.property)
     Set.not_disjoint_iff.mpr ⟨x, subset_partitionRefineMap hQP q hxq, hqp hxq⟩
 
 /-- `MeasureTheory.partitionRefineMap` is surjective whenever `Q ≤ P`. -/
 theorem partitionRefineMap_surjective {S : Set α} {Q P : Finpartition S} (hQP : Q ≤ P) :
     Function.Surjective (partitionRefineMap hQP) := fun p ↦ by
-  obtain ⟨q, hq, hqp⟩ := Finpartition.exists_le_of_le hQP p.2
+  obtain ⟨q, hq, hqp⟩ := Finpartition.exists_le_of_le hQP p.property
   exact ⟨⟨q, hq⟩, (partitionRefineMap_eq_iff hQP).mpr hqp⟩
 
 /-- Pulling back `A : Set P.parts` along `partitionRefineMap` preserves `partitionLift`. -/
@@ -233,15 +239,15 @@ theorem partitionLift_preimage_partitionRefineMap {S : Set α} {Q P : Finpartiti
   · rintro ⟨q, hq, hxq⟩
     exact ⟨partitionRefineMap hQP q, hq, subset_partitionRefineMap hQP q hxq⟩
   · rintro ⟨p, hpA, hxp⟩
-    have hxS : x ∈ S := P.le p.2 hxp
+    have hxS : x ∈ S := P.le p.property hxp
     rw [← Q.sup_parts, Finset.sup_set_eq_biUnion] at hxS
     obtain ⟨q, hq, hxq⟩ := Set.mem_iUnion₂.mp hxS
     have hqp : partitionRefineMap hQP ⟨q, hq⟩ = p := by
       rw [partitionRefineMap_eq_iff]
       intro y hy
       have hsub := subset_partitionRefineMap hQP ⟨q, hq⟩
-      have hdisj : (partitionRefineMap hQP ⟨q, hq⟩).1 = p.1 :=
-        P.disjoint.elim (partitionRefineMap hQP ⟨q, hq⟩).2 p.2
+      have hdisj : (partitionRefineMap hQP ⟨q, hq⟩).val = p.val :=
+        P.disjoint.elim (partitionRefineMap hQP ⟨q, hq⟩).property p.property
           (Set.not_disjoint_iff.mpr ⟨x, hsub hxq, hxp⟩)
       exact hdisj ▸ hsub hy
     exact ⟨⟨q, hq⟩, hqp ▸ hpA, hxq⟩
@@ -622,47 +628,48 @@ theorem partitionSum_le_of_le {ℬ : Set (Set α)} (hℬ : IsSetAlgebra ℬ) {φ
   have hP : IsAlgebraPartition ℬ P := hQ.of_le hℬ hQP
   rw [partitionSum_def, partitionSum_def]
   have hfib : ∑ B ∈ Q.parts, φ B =
-      ∑ A ∈ P.parts.attach, ∑ B ∈ Q.parts.attach with partitionRefineMap hQP B = A, φ B.1 := by
-    have hQatt : ∑ B ∈ Q.parts.attach, φ B.1 = ∑ B ∈ Q.parts, φ B :=
+      ∑ A ∈ P.parts.attach, ∑ B ∈ Q.parts.attach with partitionRefineMap hQP B = A, φ B.val := by
+    have hQatt : ∑ B ∈ Q.parts.attach, φ B.val = ∑ B ∈ Q.parts, φ B :=
       Finset.sum_attach Q.parts (fun B ↦ φ B)
     rw [← hQatt]
-    exact (Finset.sum_fiberwise Finset.univ (partitionRefineMap hQP) (fun B ↦ φ B.1)).symm
+    exact (Finset.sum_fiberwise Finset.univ (partitionRefineMap hQP) (fun B ↦ φ B.val)).symm
   rw [hfib, ← Finset.sum_attach P.parts (fun A ↦ φ A)]
   refine Finset.sum_le_sum fun A _ ↦ ?_
   let F : Finset (Set α) :=
     (Q.parts.attach.filter (fun B ↦ partitionRefineMap hQP B = A)).image Subtype.val
-  have hFsum : ∑ B ∈ Q.parts.attach with partitionRefineMap hQP B = A, φ B.1 = ∑ B ∈ F, φ B := by
+  have hFsum : ∑ B ∈ Q.parts.attach with partitionRefineMap hQP B = A, φ B.val = ∑ B ∈ F, φ B := by
     rw [Finset.sum_image (fun x _ y _ h ↦ Subtype.ext h)]
   have hFℬ : ∀ B ∈ F, B ∈ ℬ := by
     intro B hB
     rw [Finset.mem_image] at hB
     obtain ⟨B', _, rfl⟩ := hB
-    exact hQ.mem B'.2
+    exact hQ.mem B'.property
   have hFdisj : (F : Set (Set α)).PairwiseDisjoint id := by
     intro B₁ hB₁ B₂ hB₂ hne
     rw [Finset.mem_coe, Finset.mem_image] at hB₁ hB₂
     obtain ⟨b₁, _, rfl⟩ := hB₁
     obtain ⟨b₂, _, rfl⟩ := hB₂
-    exact Q.disjoint b₁.2 b₂.2 hne
-  have hUeq : (⋃ B ∈ F, B) = A.1 := by
+    exact Q.disjoint b₁.property b₂.property hne
+  have hUeq : (⋃ B ∈ F, B) = A.val := by
     ext x
     simp only [F, Set.mem_iUnion, Finset.mem_image, Finset.mem_filter, Finset.mem_attach,
       true_and, exists_prop]
     constructor
     · rintro ⟨B, ⟨b, hb, rfl⟩, hxB⟩
-      have hsubA : b.1 ⊆ A.1 := (partitionRefineMap_eq_iff hQP).mp hb
+      have hsubA : b.val ⊆ A.val := (partitionRefineMap_eq_iff hQP).mp hb
       exact hsubA hxB
     · intro hxA
-      have hxS : x ∈ S := P.le A.2 hxA
+      have hxS : x ∈ S := P.le A.property hxA
       rw [← Q.sup_parts, Finset.sup_set_eq_biUnion] at hxS
       obtain ⟨B, hB, hxB⟩ := Set.mem_iUnion₂.mp hxS
       refine ⟨B, ⟨⟨B, hB⟩, ?_, rfl⟩, hxB⟩
       rw [partitionRefineMap_eq_iff]
       obtain ⟨A', hA', hBA'⟩ := hQP hB
-      have hAA' : A.1 = A' := P.disjoint.elim A.2 hA' (Set.not_disjoint_iff.mpr ⟨x, hxA, hBA' hxB⟩)
+      have hAA' : A.val = A' :=
+        P.disjoint.elim A.property hA' (Set.not_disjoint_iff.mpr ⟨x, hxA, hBA' hxB⟩)
       exact hAA' ▸ hBA'
   rw [hFsum]
-  calc φ A.1 = φ (⋃ B ∈ F, B) := by rw [hUeq]
+  calc φ A.val = φ (⋃ B ∈ F, B) := by rw [hUeq]
     _ ≤ ∑ B ∈ F, φ B := le_sum_of_pairwiseDisjoint_of_isSubmodularOn hℬ hsub h0 F hFℬ hFdisj
 
 /-- A modular function with `φ ∅ = 0` satisfies `partitionSum P φ = φ S` on every measurable

@@ -124,13 +124,13 @@ theorem ext {X Y : MulSubshift A G} (h : ∀ x, x ∈ X ↔ x ∈ Y) : X = Y := 
 @[to_additive
 /-- Restriction of the left-translation shift `shift g` to a subshift `X`. -/]
 def restrictShift (X : MulSubshift A G) (g : G) (x : X) : X :=
-  ⟨mulShift g x.1, X.mapsTo g x.2⟩
+  ⟨mulShift g x.val, X.mapsTo g x.property⟩
 
 /-- Explicit formula for `MulSubshift.restrictShift`. -/
 @[to_additive
 /-- Explicit formula for `Subshift.restrictShift`. -/]
 theorem restrictShift_def (X : MulSubshift A G) (g : G) (x : X) :
-    X.restrictShift g x = ⟨mulShift g x.1, X.mapsTo g x.2⟩ := rfl
+    X.restrictShift g x = ⟨mulShift g x.val, X.mapsTo g x.property⟩ := rfl
 
 /-- Coercion of `X.restrictShift g x` to `G → A` equals `mulShift g x`. -/
 @[to_additive (attr := simp, grind =)
@@ -143,14 +143,14 @@ theorem coe_restrictShift (X : MulSubshift A G) (g : G) (x : X) :
 /-- Shifting by `0 : G` acts as the identity on `X`. -/]
 theorem restrictShift_one (X : MulSubshift A G) (x : X) :
     X.restrictShift 1 x = x :=
-  Subtype.ext (mulShift_one x.1)
+  Subtype.ext (mulShift_one x.val)
 
 /-- Composition of restricted shifts corresponds to multiplication in `G`. -/
 @[to_additive
 /-- Composition of restricted shifts corresponds to addition in `G`. -/]
 theorem restrictShift_mul (X : MulSubshift A G) (g₁ g₂ : G) (x : X) :
     X.restrictShift (g₁ * g₂) x = X.restrictShift g₂ (X.restrictShift g₁ x) :=
-  Subtype.ext (mulShift_mul g₁ g₂ x.1)
+  Subtype.ext (mulShift_mul g₁ g₂ x.val)
 
 /-- The restricted shift map on a subshift is continuous with respect to the subspace topology. -/
 @[to_additive (attr := fun_prop)
@@ -158,7 +158,7 @@ theorem restrictShift_mul (X : MulSubshift A G) (g₁ g₂ : G) (x : X) :
 topology. -/]
 theorem continuous_restrictShift (X : MulSubshift A G) (g : G) :
     Continuous (X.restrictShift g) :=
-  ((continuous_mulShift g).comp continuous_subtype_val).subtype_mk _
+  ((continuous_mulShift g).comp continuous_subtypeVal).subtype_mk _
 
 /-- The subshift formed by taking the topological closure of a shift-invariant set of
 configurations. -/
@@ -282,7 +282,7 @@ theorem coe_eq_empty {X : MulSubshift A G} : (X : Set (G → A)) = ∅ ↔ X = �
 @[to_additive
 /-- An additive subshift is nonempty as a set if and only if it is distinct from `⊥`. -/]
 theorem coe_nonempty {X : MulSubshift A G} : (X : Set (G → A)).Nonempty ↔ X ≠ ⊥ :=
-  nonempty_iff_ne_empty.trans coe_eq_empty.not
+  ne_empty_iff_nonempty.symm.trans coe_eq_empty.not
 
 /-- Binary intersection of subshifts. -/
 @[to_additive

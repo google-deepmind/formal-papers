@@ -19,6 +19,11 @@ Kusmin--Landau first-derivative inequality to real-power monomial phases $\alpha
 - `CircleMethod.not_norm_sum_Ioc_stdExp_rpow_le_of_nat` and
   `CircleMethod.not_norm_sum_Ioc_stdExp_rpow_le_at_two`: sharpness of the non-integrality
   hypothesis at integer exponents $\theta \in \mathbb{N}$ (and $\theta = 2$).
+
+## References
+
+* Ataleshvara Bhargava, *Mean Value Estimates for a Real-Exponent Analogue of Waring's Problem*,
+  arXiv:2608.18356 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

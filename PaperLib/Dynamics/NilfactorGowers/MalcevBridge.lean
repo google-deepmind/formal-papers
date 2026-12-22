@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.NilfactorGowers.MalcevHaar
 public import PaperLib.Dynamics.NilfactorGowers.MalcevPoly
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
 import TauCeti.Geometry.Lie.Exponential.Derivative.Formula
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
@@ -47,7 +48,7 @@ private lemma basis_repr_sum_smul {ι R M : Type*} [Fintype ι] [Semiring R] [Ad
   have hsum : ∀ (s : Finset ι) (g : ι → ι →₀ R), (∑ i ∈ s, g i) r = ∑ i ∈ s, g i r := by
     intro s g
     refine Finset.induction_on s (by simp) fun a s ha ih ↦ ?_
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
   rw [map_sum, hsum, Finset.sum_eq_single r]
   · simp [map_smul, B.repr_self]
   · intro i _ hi; simp [map_smul, B.repr_self, hi]
@@ -73,7 +74,7 @@ theorem malcevStructConst_skew {d : ℕ} {G : Type*} [Group G] [TopologicalSpace
     (i j r : Fin d) :
     malcevStructConst X i j r = -malcevStructConst X j i r := by
   rw [malcevStructConst_def, malcevStructConst_def, ← lie_skew (X j) (X i), map_neg,
-    Finsupp.neg_apply, neg_neg]
+    neg_apply, neg_neg]
 
 private lemma lie_sum_smul_eq_adCoord {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
@@ -341,20 +342,20 @@ private lemma mem_malcevTailSpan_iff {d : ℕ} {G : Type*} [Group G] [Topologica
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [ContMDiffMul (𝓡 d) ∞ G]
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G))
     (j : ℕ) (v : LeftInvariantDerivation (𝓡 d) G) :
-    v ∈ malcevTailSpan X j ↔ ∀ r : Fin d, r.1 < j → X.repr v r = 0 := by
+    v ∈ malcevTailSpan X j ↔ ∀ r : Fin d, r.val < j → X.repr v r = 0 := by
   constructor
   · intro hv
     rw [malcevTailSpan_def] at hv
     refine Submodule.span_induction ?_ (by simp) (fun x y _ _ hx hy r hr ↦ by
-        rw [map_add, Finsupp.add_apply, hx r hr, hy r hr, add_zero])
-      (fun a x _ hx r hr ↦ by rw [map_smul, Finsupp.smul_apply, hx r hr, smul_zero]) hv
+        rw [map_add, add_apply, hx r hr, hy r hr, add_zero])
+      (fun a x _ hx r hr ↦ by rw [map_smul, smul_apply, hx r hr, smul_zero]) hv
     rintro _ ⟨r', hr', rfl⟩ r hr
     have hne : r' ≠ r := fun h ↦ by subst h; omega
     simp [X.repr_self, hne]
   · intro hv
     rw [← X.sum_repr v]
     refine Submodule.sum_mem _ fun r _ ↦ ?_
-    by_cases hr : j ≤ r.1
+    by_cases hr : j ≤ r.val
     · exact Submodule.smul_mem _ _ (basis_mem_malcevTailSpan X hr)
     · rw [hv r (not_le.mp hr), zero_smul]; exact Submodule.zero_mem _
 
@@ -440,7 +441,7 @@ theorem exists_isCoordMalcev_of_hasMalcevComplexityAtMost
     simp only [dimF, hi, ↓reduceDIte]; exact (Classical.choose_spec (hadapt i hi)).2
   have hmem_Fi (i : ℕ) (hi : i ≤ s + 1) (x : Fin d → ℝ) :
       lieExp (I := 𝓡 d) (∑ r : Fin d, x r • X r) ∈ F i ↔
-        ∀ r : Fin d, r.1 < d - dimF i → x r = 0 := by
+        ∀ r : Fin d, r.val < d - dimF i → x r = 0 := by
     rw [← SetLike.mem_coe, hdim_eq i hi]
     constructor
     · rintro ⟨v, hv, hveq⟩
@@ -461,7 +462,7 @@ theorem exists_isCoordMalcev_of_hasMalcevComplexityAtMost
       rw [(Group.isFiltration_iff F).mp hfilt |>.1]; trivial
     have h1 := (hmem_Fi 0 (by omega) _).mp h0 ⟨0, hd⟩
     by_contra hne
-    have hlt : (⟨0, hd⟩ : Fin d).1 < d - dimF 0 := by dsimp only; omega
+    have hlt : (⟨0, hd⟩ : Fin d).val < d - dimF 0 := by dsimp only; omega
     have := h1 hlt
     simp at this
   have hdim1 : d - dimF 1 = 0 := by
@@ -470,7 +471,7 @@ theorem exists_isCoordMalcev_of_hasMalcevComplexityAtMost
       rw [(Group.isFiltration_iff F).mp hfilt |>.2.1]; trivial
     have h2 := (hmem_Fi 1 (by omega) _).mp h1 ⟨0, hd⟩
     by_contra hne
-    have hlt : (⟨0, hd⟩ : Fin d).1 < d - dimF 1 := by dsimp only; omega
+    have hlt : (⟨0, hd⟩ : Fin d).val < d - dimF 1 := by dsimp only; omega
     have := h2 hlt
     simp at this
   have hdim_top : d - dimF (s + 1) = d := by
@@ -504,31 +505,31 @@ theorem exists_isCoordMalcev_of_hasMalcevComplexityAtMost
     have h1 := (hmem_Fi i (hij.trans hj) _).mp hmemi r0 hgt
     simp at h1
   let deg : Fin d → ℕ := fun r ↦
-    (Finset.Icc 1 s).sup fun i ↦ if d - dimF i ≤ r.1 then i else 0
+    (Finset.Icc 1 s).sup fun i ↦ if d - dimF i ≤ r.val then i else 0
   have hdeg_bounds (r : Fin d) : 1 ≤ deg r ∧ deg r ≤ s := by
     refine ⟨?_, Finset.sup_le fun i hi ↦ ?_⟩
     · have hmem1 : 1 ∈ Finset.Icc 1 s := Finset.mem_Icc.mpr ⟨le_rfl, hs⟩
-      have hle := Finset.le_sup (f := fun i ↦ if d - dimF i ≤ r.1 then i else 0) hmem1
+      have hle := Finset.le_sup (f := fun i ↦ if d - dimF i ≤ r.val then i else 0) hmem1
       simp only [hdim1, Nat.zero_le, ↓reduceIte] at hle
       exact hle
     · split_ifs
       · exact (Finset.mem_Icc.mp hi).2
       · omega
-  have hdeg_lt_iff (i : ℕ) (hi : i ≤ s + 1) (r : Fin d) : deg r < i ↔ r.1 < d - dimF i := by
+  have hdeg_lt_iff (i : ℕ) (hi : i ≤ s + 1) (r : Fin d) : deg r < i ↔ r.val < d - dimF i := by
     cases i with
     | zero =>
       rw [hdim0]; simp only [Nat.not_lt_zero]
     | succ i' =>
       by_cases his : i' + 1 = s + 1
       · rw [his, hdim_top]
-        exact ⟨fun _ ↦ r.2, fun _ ↦ Nat.lt_succ_of_le (hdeg_bounds r).2⟩
+        exact ⟨fun _ ↦ r.isLt, fun _ ↦ Nat.lt_succ_of_le (hdeg_bounds r).2⟩
       · have hi_le : i' + 1 ≤ s := by omega
         constructor
         · intro hlt
           by_contra hge
           push Not at hge
           have hmem : i' + 1 ∈ Finset.Icc 1 s := Finset.mem_Icc.mpr ⟨by omega, hi_le⟩
-          have hle := Finset.le_sup (f := fun k ↦ if d - dimF k ≤ r.1 then k else 0) hmem
+          have hle := Finset.le_sup (f := fun k ↦ if d - dimF k ≤ r.val then k else 0) hmem
           simp only [hge, ↓reduceIte] at hle
           change i' + 1 ≤ deg r at hle
           omega
@@ -539,11 +540,11 @@ theorem exists_isCoordMalcev_of_hasMalcevComplexityAtMost
           · split_ifs <;> omega
           · have hik : i' + 1 ≤ k := by omega
             have hmono := hdim_mono hik ((Finset.mem_Icc.mp hk).2.trans (Nat.le_succ s))
-            have hnot : ¬ d - dimF k ≤ r.1 := by omega
+            have hnot : ¬ d - dimF k ≤ r.val := by omega
             simp [hnot]
   have hdeg_mono : Monotone deg := fun r₁ r₂ h12 ↦
     Finset.sup_le fun i hi ↦ by
-      refine le_trans ?_ (Finset.le_sup (f := fun k ↦ if d - dimF k ≤ r₂.1 then k else 0) hi)
+      refine le_trans ?_ (Finset.le_sup (f := fun k ↦ if d - dimF k ≤ r₂.val then k else 0) hi)
       split_ifs with h1 h2
       · exact le_rfl
       · exact absurd (h1.trans h12) h2
@@ -872,7 +873,7 @@ private lemma malcevToExpAux_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d �
     {V : Fin d → Polynomial ℝ} (hV0 : ∀ a, (V a).coeff 0 = 0) (hV1 : ∀ a, (V a).coeff 1 = 0) :
     ∀ m : ℕ, (∀ r : Fin d, (malcevToExpAux c V m r).coeff 0 = 0) ∧
       (∀ r : Fin d, (malcevToExpAux c V m r).coeff 1 = 0) ∧
-      (∀ r : Fin d, (malcevToExpAux c V m r).coeff 2 = if r.1 < m then (V r).coeff 2 else 0)
+      (∀ r : Fin d, (malcevToExpAux c V m r).coeff 2 = if r.val < m then (V r).coeff 2 else 0)
   | 0 => ⟨fun _ ↦ by simp [malcevToExpAux_zero], fun _ ↦ by simp [malcevToExpAux_zero],
       fun _ ↦ by simp [malcevToExpAux_zero]⟩
   | m + 1 => by
@@ -896,21 +897,21 @@ private lemma malcevToExpAux_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d �
           rw [adCoord_def]; exact Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ by
             rw [ih1 i, mul_zero, zero_mul]
         rw [had0, mul_zero, add_zero]
-        by_cases hlt : r.1 < m
+        by_cases hlt : r.val < m
         · have hne : r ≠ ⟨m, hm⟩ := fun h ↦ by subst h; exact lt_irrefl _ hlt
           simp [hlt, Nat.lt_succ_of_lt hlt, Pi.single_eq_of_ne hne]
-        · by_cases heq : r.1 = m
+        · by_cases heq : r.val = m
           · have hreq : r = ⟨m, hm⟩ := Fin.ext heq
             subst hreq; simp
           · have hne : r ≠ ⟨m, hm⟩ := fun h ↦ heq (congrArg Fin.val h)
-            have hnot : ¬ r.1 < m + 1 := by omega
+            have hnot : ¬ r.val < m + 1 := by omega
             simp [hlt, hnot, Pi.single_eq_of_ne hne]
     · refine ⟨fun r ↦ ?_, fun r ↦ ?_, fun r ↦ ?_⟩
       · simp only [malcevToExpAux_succ, hm, ↓reduceDIte]; exact ih0 r
       · simp only [malcevToExpAux_succ, hm, ↓reduceDIte]; exact ih1 r
       · simp only [malcevToExpAux_succ, hm, ↓reduceDIte]
         rw [ih2 r]
-        have hr1 : r.1 < m := lt_of_lt_of_le r.2 (not_lt.mp hm)
+        have hr1 : r.val < m := lt_of_lt_of_le r.isLt (not_lt.mp hm)
         simp [hr1, Nat.lt_succ_of_lt hr1]
 
 private lemma expToMalcev_coeff_two {d : ℕ} {c : Fin d → Fin d → Fin d → ℝ}
@@ -921,7 +922,7 @@ private lemma expToMalcev_coeff_two {d : ℕ} {c : Fin d → Fin d → Fin d →
       (expToMalcev c U r).coeff 2 = (U r).coeff 2 := by
   have haux : ∀ m : ℕ, (∀ r : Fin d, (expToMalcevAux c U m r).coeff 0 = 0) ∧
       (∀ r : Fin d, (expToMalcevAux c U m r).coeff 1 = 0) ∧
-      (∀ r : Fin d, (expToMalcevAux c U m r).coeff 2 = if r.1 < m then (U r).coeff 2 else 0) := by
+      (∀ r : Fin d, (expToMalcevAux c U m r).coeff 2 = if r.val < m then (U r).coeff 2 else 0) := by
     intro m
     induction m with
     | zero => exact ⟨fun _ ↦ by simp [expToMalcevAux_zero], fun _ ↦ by simp [expToMalcevAux_zero],
@@ -941,21 +942,21 @@ private lemma expToMalcev_coeff_two {d : ℕ} {c : Fin d → Fin d → Fin d →
         · rw [Polynomial.coeff_sub, hU1 r, hmt.2.1 r, sub_zero]
         · exact Polynomial.coeff_zero _
       · simp only [expToMalcevAux_succ]
-        by_cases hlt : r.1 < m
-        · have hlt1 : r.1 < m + 1 := Nat.lt_succ_of_lt hlt
+        by_cases hlt : r.val < m
+        · have hlt1 : r.val < m + 1 := Nat.lt_succ_of_lt hlt
           simp only [hlt, hlt1, ↓reduceIte, ih2 r]
-        · by_cases heq : r.1 = m
-          · have hlt1 : r.1 < m + 1 := by omega
+        · by_cases heq : r.val = m
+          · have hlt1 : r.val < m + 1 := by omega
             simp only [hlt, hlt1, ↓reduceIte]
-            rw [show (if r.1 = m then U r - malcevToExpAux c (expToMalcevAux c U m) m r else 0) =
+            rw [show (if r.val = m then U r - malcevToExpAux c (expToMalcevAux c U m) m r else 0) =
                 U r - malcevToExpAux c (expToMalcevAux c U m) m r from by simp [heq],
               Polynomial.coeff_sub, hmt.2.2 r]
             simp only [hlt, ↓reduceIte, sub_zero]
-          · have hnot : ¬ r.1 < m + 1 := by omega
+          · have hnot : ¬ r.val < m + 1 := by omega
             simp only [hlt, heq, hnot, ↓reduceIte, Polynomial.coeff_zero]
   intro r
   obtain ⟨h0, h1, h2⟩ := haux d
-  exact ⟨h0 r, h1 r, by simp only [expToMalcev_def, h2 r, r.2, ↓reduceIte]⟩
+  exact ⟨h0 r, h1 r, by simp only [expToMalcev_def, h2 r, r.isLt, ↓reduceIte]⟩
 
 private lemma poly_eq_zero_of_eval_int_of_eval_zero {P : Polynomial ℝ}
     (h0 : P.eval 0 = 0) (hint : ∀ t : ℝ, ∃ m : ℤ, P.eval t = (m : ℝ)) : P = 0 := by
@@ -1135,7 +1136,7 @@ theorem coset_pullback_right_periodic {s d : ℕ} {G : Type*} [Group G] [MetricS
       Φ (QuotientGroup.mk (malcevCoordInv X t)) := by
   congr 1
   rw [malcevCoordInv_malcevMul X hstrict, QuotientGroup.eq]
-  have hmem : malcevCoordInv X (fun r ↦ (γ r : ℝ)) ∈ Γ := (malcevIntEquiv hX γ).2
+  have hmem : malcevCoordInv X (fun r ↦ (γ r : ℝ)) ∈ Γ := (malcevIntEquiv hX γ).property
   simpa [mul_assoc] using Γ.inv_mem hmem
 
 private lemma dist_list_prod_one_le {G : Type*} [Group G] [MetricSpace G]
@@ -1169,7 +1170,9 @@ theorem norm_coset_pullback_malcevMul_sub_le
   have hlip1 := hX.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   have _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
   have _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
-  have hΓ_closed : IsClosed (Γ : Set G) := Subgroup.IsUniformLattice.isClosed Γ
+  have
+    hΓ_closed
+    : IsClosed (Γ : Set G) := _root_.Subgroup.IsUniformLattice.isClosed Γ
   have hdist : dist (malcevCoordInv X (malcevMul (malcevStructConst X) ε x))
       (malcevCoordInv X x) ≤ ∑ r : Fin d, |ε r| := by
     rw [malcevCoordInv_malcevMul X hstrict]
@@ -1208,7 +1211,12 @@ theorem integral_quotient_eq_unitCubeMeasure
     fun i j r h ↦ (hcomp.2.2.2 i j r).1 h
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
   let _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
-  let _ : CompactSpace (G ⧸ Γ) := (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
+  let
+    _ :
+    CompactSpace
+    (G ⧸
+    Γ) :=
+    (_root_.Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
   let _ : SecondCountableTopology G :=
     (malcevHomeomorph hX hstrict).isInducing.secondCountableTopology
   let _ : BorelSpace ((G ⧸ Γ) × (Fin d → ℝ)) := Prod.borelSpace

@@ -32,6 +32,11 @@ pseudocomplements on `unitInterval`, upper and lower filter limits `Filter.unitL
 ## Formalization notes
 
 None.
+
+## References
+
+* Frédéric Mynard, *On (pre)-approach spaces within convergence approach spaces*,
+  arXiv:2506.10951 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -48,7 +53,7 @@ noncomputable def res (t x : unitInterval) : unitInterval :=
   ⟨if (x : ℝ) = 0 then 1 else min ((t : ℝ) / (x : ℝ)) 1, by
     split_ifs with hx
     · exact ⟨zero_le_one, le_rfl⟩
-    · refine ⟨le_min (div_nonneg t.2.1 x.2.1) zero_le_one, min_le_right _ _⟩⟩
+    · refine ⟨le_min (div_nonneg t.property.1 x.property.1) zero_le_one, min_le_right _ _⟩⟩
 
 /-- Definitional unfolding of `unitInterval.res`. -/
 lemma res_def (t x : unitInterval) :
@@ -60,7 +65,7 @@ lemma res_zero (t : unitInterval) : res t 0 = 1 := by
 
 @[simp, grind =]
 lemma res_one (t : unitInterval) : res t 1 = t := by
-  ext; simp [res_def, min_eq_left t.2.2]
+  ext; simp [res_def, min_eq_left t.property.2]
 
 @[simp, grind =]
 lemma one_res (x : unitInterval) : res 1 x = 1 := by
@@ -68,16 +73,16 @@ lemma one_res (x : unitInterval) : res 1 x = 1 := by
   rw [res_def]
   split_ifs with hx
   · rfl
-  · have hxpos : 0 < (x : ℝ) := lt_of_le_of_ne x.2.1 (Ne.symm hx)
-    rw [Set.Icc.coe_one, min_eq_right ((one_le_div hxpos).mpr x.2.2)]
+  · have hxpos : 0 < (x : ℝ) := lt_of_le_of_ne x.property.1 (Ne.symm hx)
+    rw [Set.Icc.coe_one, min_eq_right ((one_le_div hxpos).mpr x.property.2)]
 
 /-- Galois adjunction for the unit-interval quantale: `v * x ≤ y ↔ x ≤ res y v`. -/
 theorem mul_le_iff_le_res {v x y : unitInterval} : v * x ≤ y ↔ x ≤ res y v := by
   rw [← Subtype.coe_le_coe, ← Subtype.coe_le_coe, Set.Icc.coe_mul, res_def]
   by_cases hv : (v : ℝ) = 0
-  · simp [hv, y.2.1, x.2.2]
-  · have hvpos : 0 < (v : ℝ) := lt_of_le_of_ne v.2.1 (Ne.symm hv)
-    simp only [hv, ↓reduceIte, le_min_iff, x.2.2, and_true]
+  · simp [hv, y.property.1, x.property.2]
+  · have hvpos : 0 < (v : ℝ) := lt_of_le_of_ne v.property.1 (Ne.symm hv)
+    simp only [hv, ↓reduceIte, le_min_iff, x.property.2, and_true]
     rw [mul_comm, le_div_iff₀ hvpos]
 
 /-- Characterization of `res t x = 1`: `res t x = 1 ↔ x ≤ t`. -/
@@ -131,7 +136,7 @@ theorem res_sSup (v : unitInterval) (S : Set unitInterval) :
     by_cases hS : S.Nonempty
     · rw [← Subtype.coe_le_coe, Set.Icc.coe_mul, Set.Icc.coe_sSup zero_le_one hS]
       by_cases hc : ((⨅ a ∈ S, res v a : unitInterval) : ℝ) = 0
-      · simp [hc, v.2.1]
+      · simp [hc, v.property.1]
       · have hcpos : 0 < ((⨅ a ∈ S, res v a : unitInterval) : ℝ) :=
           lt_of_le_of_ne (nonneg _) (Ne.symm hc)
         rw [← le_div_iff₀ hcpos]
@@ -155,7 +160,7 @@ theorem sSup_res {S : Set unitInterval} (hS : S.Nonempty) (v : unitInterval) :
     subst hv0
     simp only [res_zero]
     exact le_antisymm (le_iSup₂ (f := fun _ _ ↦ (1 : unitInterval)) hS.some hS.some_mem) le_top
-  · have hvpos : 0 < (v : ℝ) := lt_of_le_of_ne v.2.1 (Ne.symm hv)
+  · have hvpos : 0 < (v : ℝ) := lt_of_le_of_ne v.property.1 (Ne.symm hv)
     apply le_antisymm
     · rw [← Subtype.coe_le_coe, res_def, ite_eq_right hv, Set.Icc.coe_sSup zero_le_one hS]
       by_cases hle : sSup (Subtype.val '' S) / (v : ℝ) ≤ 1
@@ -164,7 +169,7 @@ theorem sSup_res {S : Set unitInterval} (hS : S.Nonempty) (v : unitInterval) :
         rintro r ⟨a, ha, rfl⟩
         rw [← div_le_iff₀ hvpos]
         have ha_le : (a : ℝ) / (v : ℝ) ≤ 1 := hle.trans' <| div_le_div_of_nonneg_right
-          (le_csSup ⟨1, fun _ ⟨b, _, hb⟩ ↦ hb ▸ b.2.2⟩ ⟨a, ha, rfl⟩) v.2.1
+          (le_csSup ⟨1, fun _ ⟨b, _, hb⟩ ↦ hb ▸ b.property.2⟩ ⟨a, ha, rfl⟩) v.property.1
         have hres : (res a v : ℝ) = (a : ℝ) / (v : ℝ) := by
           rw [res_def, ite_eq_right hv, min_eq_left ha_le]
         rw [← hres]
@@ -216,7 +221,7 @@ theorem sInf_mul {S : Set unitInterval} (hS : S.Nonempty) (v : unitInterval) :
       subst hv0
       simp only [mul_zero]
       exact iInf₂_le hS.some hS.some_mem
-    · have hvpos : 0 < (v : ℝ) := lt_of_le_of_ne v.2.1 (Ne.symm hv)
+    · have hvpos : 0 < (v : ℝ) := lt_of_le_of_ne v.property.1 (Ne.symm hv)
       rw [← Subtype.coe_le_coe, Set.Icc.coe_mul, Set.Icc.coe_sInf zero_le_one hS]
       have hne : (Subtype.val '' S).Nonempty := hS.image Subtype.val
       rw [← div_le_iff₀ hvpos]

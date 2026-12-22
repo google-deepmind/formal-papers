@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -444,13 +445,13 @@ theorem DiffContOnCl.disc_meanValue_eq {h : ℂ → X} {c : ℂ} {r : ℝ}
     (hh : DiffContOnCl ℂ h (Metric.ball c r)) (hr : 0 < r) :
     h c = (Real.pi * r ^ 2)⁻¹ • ∫ z in Metric.ball c r, h z := by
   have hcl_eq : closure (Metric.ball c r) = Metric.closedBall c r := closure_ball c hr.ne'
-  have hcont_cl : ContinuousOn h (Metric.closedBall c r) := hcl_eq ▸ hh.2
+  have hcont_cl : ContinuousOn h (Metric.closedBall c r) := hcl_eq ▸ hh.continuousOn
   have hcircle : ∀ ρ ∈ Set.Ioo (0 : ℝ) r,
       ∫ θ in Set.Ioo (-Real.pi) Real.pi, h (circleMap c ρ θ) = (2 * Real.pi) • h c := by
     intro ρ hρ
     have hdiff_cl : DiffContOnCl ℂ h (Metric.ball c |ρ|) := by
       rw [abs_of_pos hρ.1]
-      refine ⟨hh.1.mono (Metric.ball_subset_ball hρ.2.le), ?_⟩
+      refine ⟨hh.differentiableOn.mono (Metric.ball_subset_ball hρ.2.le), ?_⟩
       rw [closure_ball c hρ.1.ne']
       exact hcont_cl.mono (Metric.closedBall_subset_closedBall hρ.2.le)
     have havg : Real.circleAverage h c ρ = h c := hdiff_cl.circleAverage
@@ -579,7 +580,7 @@ theorem DiffContOnCl.norm_sq_le_inv_pi_mul_sq_lintegral_ball {h : ℂ → X} {c 
       ENNReal.ofReal ((Real.pi * r ^ 2)⁻¹) *
         ∫⁻ z in Metric.ball c r, ENNReal.ofReal (‖h z‖ ^ 2) ∂volume := by
   have hcl_eq : closure (Metric.ball c r) = Metric.closedBall c r := closure_ball c hr.ne'
-  have hcont_cl : ContinuousOn h (Metric.closedBall c r) := hcl_eq ▸ hh.2
+  have hcont_cl : ContinuousOn h (Metric.closedBall c r) := hcl_eq ▸ hh.continuousOn
   have hint_norm : IntegrableOn (fun z : ℂ ↦ ‖h z‖) (Metric.ball c r) volume :=
     (hcont_cl.norm.integrableOn_compact (isCompact_closedBall c r)).mono_set
       Metric.ball_subset_closedBall

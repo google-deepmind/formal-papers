@@ -36,6 +36,11 @@ any model `V ⊨ zfcMinusTheory`.
   `isSubsetB`, `isPairSetB`, `isSuccB`, `isSUnionB`, `isUnionB`, `isPowersetB`, `isTripleB`,
   `isAppliedB`, `isFnB`, `isMapIntoB`: parameterized syntactic formula combinators.
 * `ZFSet.model_zfcMinusTheory`: `ZFSet.{u} ⊨ zfcMinusTheory`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

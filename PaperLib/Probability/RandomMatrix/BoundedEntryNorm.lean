@@ -45,6 +45,12 @@ every median `M` of `‖R‖`, and Talagrand's one-sided convex-Lipschitz upper-
 * `ProbabilityTheory.achlioptas_mcsherry_frob_median_le`,
   `ProbabilityTheory.achlioptas_mcsherry_sharpness_uncentered`: Frobenius base bound and centering
   sharpness witness.
+
+## References
+
+* Yukuan Hu, Mengyu Li, Xin Liu, Cheng Meng, *Sampling-Based Methods for Multi-Block
+  Optimization Problems over Transport Polytopes*, arXiv:2306.16763 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +66,7 @@ section GramTraceBound
 
 private lemma l2_opNorm_transpose_eq {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
     ‖Aᵀ‖ = ‖A‖ := by
-  simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose A
+  simp
 
 /-- For any real `m × n` matrix `A` and `k ≥ 1`, `‖A‖ ^ (2 * k) ≤ ((A * Aᵀ) ^ k).trace`. -/
 theorem l2_opNorm_pow_two_mul_le_trace_mul_transpose_pow {m n k : ℕ} (hk : 1 ≤ k)
@@ -90,7 +96,7 @@ theorem l2_opNorm_pow_two_mul_le_trace_mul_transpose_pow {m n k : ℕ} (hk : 1 �
         rw [← map_pow, Unitary.conjStarAlgAut_apply, Matrix.diagonal_pow] at hst
         simpa [RCLike.ofReal_real_eq_id, Function.comp_id] using hst
       rw [hpow_spec, Matrix.trace_mul_cycle,
-        Unitary.star_mul_self_of_mem hG_psd.isHermitian.eigenvectorUnitary.2, Matrix.one_mul,
+        Unitary.star_mul_self_of_mem hG_psd.isHermitian.eigenvectorUnitary.property, Matrix.one_mul,
         Matrix.trace_diagonal]
       simp only [Pi.pow_apply]
     have : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩

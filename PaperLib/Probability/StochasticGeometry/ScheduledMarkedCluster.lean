@@ -358,7 +358,7 @@ private lemma sum_eq_add_domRestrict_compl {X : Type*} [MeasurableSpace X]
   congr 1
   rw [← tsum_subtype_eq_of_support_subset (s := ({k}ᶜ : Set ℕ))
     (fun n hn ↦ by by_contra hnk; exact hn (by simp [show n = k by simpa using hnk]))]
-  exact tsum_congr fun j ↦ by simp [show (j : ℕ) ≠ k from j.2, Set.domRestrict]
+  exact tsum_congr fun j ↦ by simp [show (j : ℕ) ≠ k from j.property, Set.domRestrict]
 
 private lemma lintegral_mecke_const_poissonLaw {X : Type*} [MeasurableSpace X]
     (Λ : Measure X) [SigmaFinite Λ] {F : Measure X → ℝ≥0∞} (hF : Measurable F) :
@@ -458,13 +458,13 @@ distribution `(κ x)^{⊗ Fin L}` of marks in `Fin L → M` for a single-slot Ma
 `κ : Kernel X M`. -/
 def multiSlotMarkKernel (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ) :
     Kernel X (Fin L → M) :=
-  (TauCeti.MeasureTheory.iidBlockKernel L).comap κ.probabilityMeasure
+  (TauCeti.MeasureTheory.iidBlockKernel (Fin L)).comap κ.probabilityMeasure
     (Kernel.measurable_probabilityMeasure κ)
 
 /-- Unapplied defining equation for `ProbabilityTheory.multiSlotMarkKernel`. -/
 theorem multiSlotMarkKernel_def (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ) :
     multiSlotMarkKernel κ L =
-      (TauCeti.MeasureTheory.iidBlockKernel L).comap κ.probabilityMeasure
+      (TauCeti.MeasureTheory.iidBlockKernel (Fin L)).comap κ.probabilityMeasure
         (Kernel.measurable_probabilityMeasure κ) := (rfl)
 
 /-- `multiSlotMarkKernel κ L` is a Markov kernel whenever `κ` is a Markov kernel. -/
@@ -570,17 +570,17 @@ section ClusterShotNoise
 
 /-- Per-cluster additive mark `∑ i : Fin L, h (i.1 + 1) (p.2 i)` on `X × (Fin L → M)`. -/
 def clusterSlotSum {X M : Type*} (h : ℕ → M → ℝ) (L : ℕ) (p : X × (Fin L → M)) : ℝ :=
-  ∑ i : Fin L, h (i.1 + 1) (p.2 i)
+  ∑ i : Fin L, h (i.val + 1) (p.2 i)
 
 /-- Unapplied defining equation for `ProbabilityTheory.clusterSlotSum`. -/
 theorem clusterSlotSum_def {X M : Type*} (h : ℕ → M → ℝ) (L : ℕ) :
     clusterSlotSum (X := X) h L =
-      fun p : X × (Fin L → M) ↦ ∑ i : Fin L, h (i.1 + 1) (p.2 i) := (rfl)
+      fun p : X × (Fin L → M) ↦ ∑ i : Fin L, h (i.val + 1) (p.2 i) := (rfl)
 
 /-- Applied evaluation equation for `ProbabilityTheory.clusterSlotSum`. -/
 @[simp]
 theorem clusterSlotSum_apply {X M : Type*} (h : ℕ → M → ℝ) (L : ℕ) (p : X × (Fin L → M)) :
-    clusterSlotSum h L p = ∑ i : Fin L, h (i.1 + 1) (p.2 i) := (rfl)
+    clusterSlotSum h L p = ∑ i : Fin L, h (i.val + 1) (p.2 i) := (rfl)
 
 variable {X M : Type*} [MeasurableSpace X] [MeasurableSpace M]
 
@@ -603,7 +603,7 @@ private lemma measurable_clusterSlotSum {h : ℕ → M → ℝ} (hh : ∀ i, Mea
     Measurable (clusterSlotSum h L : X × (Fin L → M) → ℝ) := by
   rw [clusterSlotSum_def]
   refine Finset.measurable_sum Finset.univ fun i _ ↦ ?_
-  exact (hh (i.1 + 1)).comp ((measurable_pi_apply i).comp measurable_snd)
+  exact (hh (i.val + 1)).comp ((measurable_pi_apply i).comp measurable_snd)
 
 private lemma integrable_coord_pi (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ)
     {g : M → ℝ} (x : X) (hg_int : Integrable g (κ x)) (i : Fin L) :
@@ -615,7 +615,7 @@ private lemma integrable_coord_pi (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ
 
 private lemma integrable_clusterSlotSum_fiber (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ)
     {h : ℕ → M → ℝ}
-    (hint : ∀ (x : X) (i : Fin L), Integrable (h (i.1 + 1)) (κ x)) (x : X) :
+    (hint : ∀ (x : X) (i : Fin L), Integrable (h (i.val + 1)) (κ x)) (x : X) :
     Integrable (fun m : Fin L → M ↦ clusterSlotSum h L (x, m))
       (multiSlotMarkKernel κ L x) := by
   rw [multiSlotMarkKernel_apply]
@@ -625,9 +625,9 @@ private lemma integrable_clusterSlotSum_fiber (κ : Kernel X M) [IsMarkovKernel 
 
 private lemma integral_clusterSlotSum_fiber (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ)
     {h : ℕ → M → ℝ} (hh : ∀ i, Measurable (h i))
-    (hint : ∀ (x : X) (i : Fin L), Integrable (h (i.1 + 1)) (κ x)) (x : X) :
+    (hint : ∀ (x : X) (i : Fin L), Integrable (h (i.val + 1)) (κ x)) (x : X) :
     ∫ m : Fin L → M, clusterSlotSum h L (x, m) ∂(multiSlotMarkKernel κ L x) =
-      ∑ i : Fin L, ∫ y : M, h (i.1 + 1) y ∂(κ x) := by
+      ∑ i : Fin L, ∫ y : M, h (i.val + 1) y ∂(κ x) := by
   rw [multiSlotMarkKernel_apply]
   simp only [clusterSlotSum_apply]
   rw [integral_finsetSum Finset.univ fun i _ ↦
@@ -637,11 +637,11 @@ private lemma integral_clusterSlotSum_fiber (κ : Kernel X M) [IsMarkovKernel κ
       (Measure.pi fun _ : Fin L ↦ κ x) (κ x) :=
     measurePreserving_eval (fun _ : Fin L ↦ κ x) i
   calc
-    (∫ m : Fin L → M, h (i.1 + 1) (m i) ∂(Measure.pi fun _ : Fin L ↦ κ x))
-        = ∫ y : M, h (i.1 + 1) y ∂((Measure.pi fun _ : Fin L ↦ κ x).map (Function.eval i)) :=
+    (∫ m : Fin L → M, h (i.val + 1) (m i) ∂(Measure.pi fun _ : Fin L ↦ κ x))
+        = ∫ y : M, h (i.val + 1) y ∂((Measure.pi fun _ : Fin L ↦ κ x).map (Function.eval i)) :=
           (integral_map hmp.aemeasurable
-            (hh (i.1 + 1)).aestronglyMeasurable).symm
-    _ = ∫ y : M, h (i.1 + 1) y ∂(κ x) := by rw [hmp.map_eq]
+            (hh (i.val + 1)).aestronglyMeasurable).symm
+    _ = ∫ y : M, h (i.val + 1) y ∂(κ x) := by rw [hmp.map_eq]
 
 /-- **Campbell first-moment disintegration for multi-slot cluster shot noise.** Under
 measurability of each slot payoff `h i`, nonnegative slot payoffs, fiberwise integrability
@@ -651,17 +651,17 @@ measurability of each slot payoff `h i`, nonnegative slot payoffs, fiberwise int
 theorem integral_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
     (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ) {h : ℕ → M → ℝ}
     (hh : ∀ i, Measurable (h i)) (h0 : ∀ i m, 0 ≤ h i m)
-    (hint_fiber : ∀ (x : X) (i : Fin L), Integrable (h (i.1 + 1)) (κ x))
-    (hint_base : Integrable (fun x : X ↦ ∑ i : Fin L, ∫ m : M, h (i.1 + 1) m ∂(κ x)) Λ) :
+    (hint_fiber : ∀ (x : X) (i : Fin L), Integrable (h (i.val + 1)) (κ x))
+    (hint_base : Integrable (fun x : X ↦ ∑ i : Fin L, ∫ m : M, h (i.val + 1) m ∂(κ x)) Λ) :
     ∫ N, clusterShotNoise h L N ∂markedClusterLaw Λ κ L =
-      ∫ x, (∑ i : Fin L, ∫ m, h (i.1 + 1) m ∂(κ x)) ∂Λ := by
+      ∫ x, (∑ i : Fin L, ∫ m, h (i.val + 1) m ∂(κ x)) ∂Λ := by
   have hmeas : Measurable (clusterSlotSum h L : X × (Fin L → M) → ℝ) :=
     measurable_clusterSlotSum hh L
   have hsum_nonneg (p : X × (Fin L → M)) : 0 ≤ clusterSlotSum h L p :=
-    Finset.sum_nonneg fun i _ ↦ h0 (i.1 + 1) (p.2 i)
+    Finset.sum_nonneg fun i _ ↦ h0 (i.val + 1) (p.2 i)
   have hnorm_eq : (fun x : X ↦ ∫ m : Fin L → M, ‖clusterSlotSum h L (x, m)‖
       ∂(multiSlotMarkKernel κ L x)) =
-      fun x : X ↦ ∑ i : Fin L, ∫ m : M, h (i.1 + 1) m ∂(κ x) := by
+      fun x : X ↦ ∑ i : Fin L, ∫ m : M, h (i.val + 1) m ∂(κ x) := by
     ext x
     simp_rw [Real.norm_of_nonneg (hsum_nonneg (x, _))]
     exact integral_clusterSlotSum_fiber κ L hh hint_fiber x
@@ -682,7 +682,7 @@ theorem integral_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
     _ = ∫ x, (∫ m : Fin L → M, clusterSlotSum h L (x, m) ∂(multiSlotMarkKernel κ L x)) ∂Λ := by
           rw [markedClusterIntensity_def]
           exact Measure.integral_compProd (by simpa [markedClusterIntensity_def] using hint_prod)
-    _ = ∫ x, (∑ i : Fin L, ∫ m, h (i.1 + 1) m ∂(κ x)) ∂Λ :=
+    _ = ∫ x, (∑ i : Fin L, ∫ m, h (i.val + 1) m ∂(κ x)) ∂Λ :=
           integral_congr_ae (ae_of_all _ (integral_clusterSlotSum_fiber κ L hh hint_fiber))
 
 /-- **PGFL / Kingman Laplace-functional disintegration for multi-slot cluster shot noise.**
@@ -694,20 +694,20 @@ theorem laplace_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
     (κ : Kernel X M) [IsMarkovKernel κ] (L : ℕ) {h : ℕ → M → ℝ}
     (hh : ∀ i, Measurable (h i)) (h0 : ∀ i m, 0 ≤ h i m) {s : ℝ} (hs : 0 ≤ s)
     (hint : Integrable
-      (fun x : X ↦ 1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.1 + 1) m) ∂(κ x)) Λ) :
+      (fun x : X ↦ 1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.val + 1) m) ∂(κ x)) Λ) :
     ∫ N, Real.exp (-s * clusterShotNoise h L N) ∂markedClusterLaw Λ κ L =
       Real.exp (- ∫ x,
-        (1 - ∏ i : Fin L, ∫ m, Real.exp (-s * h (i.1 + 1) m) ∂(κ x)) ∂Λ) := by
+        (1 - ∏ i : Fin L, ∫ m, Real.exp (-s * h (i.val + 1) m) ∂(κ x)) ∂Λ) := by
   let f : X × (Fin L → M) → ℝ := fun p ↦ s * clusterSlotSum h L p
   have hf_meas : Measurable f := measurable_const.mul (measurable_clusterSlotSum hh L)
   have hf0 : ∀ p, 0 ≤ f p := fun p ↦
-    mul_nonneg hs (Finset.sum_nonneg fun i _ ↦ h0 (i.1 + 1) (p.2 i))
+    mul_nonneg hs (Finset.sum_nonneg fun i _ ↦ h0 (i.val + 1) (p.2 i))
   have hfiber_exp (x : X) :
       ∫ m : Fin L → M, (1 - Real.exp (-f (x, m))) ∂(multiSlotMarkKernel κ L x) =
-        1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.1 + 1) m) ∂(κ x) := by
+        1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.val + 1) m) ∂(κ x) := by
     have hprod_fun :
         (fun m : Fin L → M ↦ Real.exp (-f (x, m))) =
-          fun m : Fin L → M ↦ ∏ i : Fin L, Real.exp (-s * h (i.1 + 1) (m i)) := by
+          fun m : Fin L → M ↦ ∏ i : Fin L, Real.exp (-s * h (i.val + 1) (m i)) := by
       ext m
       simp only [f, clusterSlotSum_apply, Finset.mul_sum, ← Finset.sum_neg_distrib,
         Real.exp_sum]
@@ -722,7 +722,7 @@ theorem laplace_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
         exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (hf0 (x, m)))
     rw [integral_sub (integrable_const 1) hint_prod_exp, integral_const,
       probReal_univ, one_smul, hprod_fun,
-      integral_multiSlotMarkKernel_prod κ L x (fun i m ↦ Real.exp (-s * h (i.1 + 1) m))]
+      integral_multiSlotMarkKernel_prod κ L x (fun i m ↦ Real.exp (-s * h (i.val + 1) m))]
   have hone_sub_meas : Measurable (fun p : X × (Fin L → M) ↦ 1 - Real.exp (-f p)) :=
     measurable_const.sub hf_meas.neg.exp
   have hone_sub_int :
@@ -740,7 +740,7 @@ theorem laplace_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
       exact sub_le_self 1 (Real.exp_nonneg _)
     · have hnorm : (fun x : X ↦ ∫ m : Fin L → M, ‖1 - Real.exp (-f (x, m))‖
           ∂(multiSlotMarkKernel κ L x)) =
-          fun x : X ↦ 1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.1 + 1) m) ∂(κ x) := by
+          fun x : X ↦ 1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.val + 1) m) ∂(κ x) := by
         ext x
         have hnn (m : Fin L → M) : 0 ≤ 1 - Real.exp (-f (x, m)) :=
           sub_nonneg.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (hf0 (x, m))))
@@ -758,7 +758,7 @@ theorem laplace_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
     rw [neg_mul]
   have hrhs_int :
       (∫ p, (1 - Real.exp (-f p)) ∂markedClusterIntensity Λ κ L) =
-        ∫ x, (1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.1 + 1) m) ∂(κ x)) ∂Λ := by
+        ∫ x, (1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.val + 1) m) ∂(κ x)) ∂Λ := by
     calc
       (∫ p, (1 - Real.exp (-f p)) ∂markedClusterIntensity Λ κ L)
           = ∫ x, (∫ m : Fin L → M, (1 - Real.exp (-f (x, m)))
@@ -766,7 +766,7 @@ theorem laplace_clusterShotNoise (Λ : Measure X) [SigmaFinite Λ]
             rw [markedClusterIntensity_def]
             exact Measure.integral_compProd
               (by simpa [markedClusterIntensity_def] using hone_sub_int)
-      _ = ∫ x, (1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.1 + 1) m) ∂(κ x)) ∂Λ :=
+      _ = ∫ x, (1 - ∏ i : Fin L, ∫ m : M, Real.exp (-s * h (i.val + 1) m) ∂(κ x)) ∂Λ :=
             integral_congr_ae (ae_of_all _ hfiber_exp)
   rw [hlhs_eq, hlap, hrhs_int]
 
@@ -918,15 +918,15 @@ theorem scheduledClusterExponentialWitness_real :
     rw [hmgf']
     norm_num
   refine ⟨inferInstance, ?_, ?_⟩
-  · have hint_fiber : ∀ (x : ℝ) (i : Fin 2), Integrable (h (i.1 + 1)) (κ x) :=
+  · have hint_fiber : ∀ (x : ℝ) (i : Fin 2), Integrable (h (i.val + 1)) (κ x) :=
       fun _ _ ↦ hexp_int
-    have hint_base : Integrable (fun x : ℝ ↦ ∑ i : Fin 2, ∫ m : ℝ, h (i.1 + 1) m ∂(κ x)) Λ :=
-      integrable_const (∑ i : Fin 2, ∫ m : ℝ, h (i.1 + 1) m ∂(expMeasure 1))
+    have hint_base : Integrable (fun x : ℝ ↦ ∑ i : Fin 2, ∫ m : ℝ, h (i.val + 1) m ∂(κ x)) Λ :=
+      integrable_const (∑ i : Fin 2, ∫ m : ℝ, h (i.val + 1) m ∂(expMeasure 1))
     rw [integral_clusterShotNoise Λ κ 2 hh h0 hint_fiber hint_base]
     simp [κ, h, hexp_mean, Λ]
   · have hint_lap : Integrable
-        (fun x : ℝ ↦ 1 - ∏ i : Fin 2, ∫ m : ℝ, Real.exp (-1 * h (i.1 + 1) m) ∂(κ x)) Λ :=
-      integrable_const (1 - ∏ i : Fin 2, ∫ m : ℝ, Real.exp (-1 * h (i.1 + 1) m) ∂(expMeasure 1))
+        (fun x : ℝ ↦ 1 - ∏ i : Fin 2, ∫ m : ℝ, Real.exp (-1 * h (i.val + 1) m) ∂(κ x)) Λ :=
+      integrable_const (1 - ∏ i : Fin 2, ∫ m : ℝ, Real.exp (-1 * h (i.val + 1) m) ∂(expMeasure 1))
     rw [laplace_clusterShotNoise Λ κ 2 hh h0 zero_le_one hint_lap]
     simp only [κ, Kernel.const_apply, h, hexp_lap, Finset.prod_const, Finset.card_univ,
       Fintype.card_fin]

@@ -44,6 +44,11 @@ This module develops three general finite-dimensional ODE and matrix analysis to
 - `Matrix.IsSymm.maxEigenvalue_le_of_abs_le`
 - `ODE.exists_noncooperative_forward_counterexample`,
   `ODE.exists_cooperative_backward_counterexample`
+
+## References
+
+* Desmond J. Higham, Henry-Louis de Kergorlay, *Mean Field Analysis of Hypergraph Contagion
+  Models*, arXiv:2108.05451 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,7 +320,7 @@ theorem existsUnique_boxCube_sol_on_Icc
       ((hv_lip t ht).dist_le_mul _ (clampCube_mem_boxCube hlu y) _
         (clampCube_mem_boxCube hlu z)).trans <| mul_le_mul_of_nonneg_left
           (by simpa only [NNReal.coe_one, one_mul] using
-            (lipschitzWith_one_clampCube hlu).dist_le_mul y z) L.2
+            (lipschitzWith_one_clampCube hlu).dist_le_mul y z) L.val_nonneg
   obtain ⟨x, hx_cont, hxa, -, hx_deriv, -, huniq⟩ :=
     existsUnique_sol_on_Icc_of_lipschitz hab hw_cont hw_lip x₀
   have hx_box : ∀ t ∈ Icc a b, x t ∈ boxCube ι l u := by
@@ -354,7 +359,7 @@ theorem existsUnique_boxCube_globalForward
     (hv_lip.dist_le_mul _ (clampCube_mem_boxCube hlu y) _
       (clampCube_mem_boxCube hlu z)).trans <| mul_le_mul_of_nonneg_left
         (by simpa only [NNReal.coe_one, one_mul] using
-          (lipschitzWith_one_clampCube hlu).dist_le_mul y z) L.2
+          (lipschitzWith_one_clampCube hlu).dist_le_mul y z) L.val_nonneg
   let x : ℝ → EuclideanSpace ℝ ι := ODE.globalSolution w hw_lip x₀
   have hx_deriv_univ : ∀ t : ℝ, HasDerivAt x (w (x t)) t :=
     fun t ↦ ODE.hasDerivAt_globalSolution w hw_lip x₀ t

@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
@@ -7,51 +11,100 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 /-!
 # Eigenvalue–Eigenvector Identity and Cauchy-Interlacing Bounds
 
-This module develops the Denton–Parke–Tao–Zhang eigenvalue–eigenvector identity and its
-Cauchy-interlacing spectral-gap component bounds for finite-dimensional Hermitian matrices:
+This module develops the Denton–Parke–Tao–Zhang eigenvector–eigenvalue identity and its
+Cauchy-interlacing spectral-gap component bounds for finite-dimensional Hermitian matrices over an
+arbitrary `RCLike` scalar field `𝕜` (in particular `ℝ` and `ℂ`):
 
-1. **Spectral factorizations of shifted determinants and adjugates**: for any Hermitian matrix
-   `A : Matrix n n 𝕜` over `[RCLike 𝕜]`, unitary diagonalization of the shifted pencil `z • 1 - A`
-   yields the spectral factorizations of `(z • 1 - A).det` and `(z • 1 - A).adjugate`.
-2. **Denton–Parke–Tao–Zhang polynomial identity and simple-eigenvalue ratio formulas**: reading off
-   the `(j, j)` cofactor entry at `z = hA.eigenvalues i` proves the universal polynomial product
-   identity `‖hA.eigenvectorBasis i j‖ ^ 2 * ∏ k ≠ i, (λ_i - λ_k) = ∏ k, (λ_i - μ_{j,k})` relating
-   the squared coordinate modulus of `hA.eigenvectorBasis i` to the eigenvalues of the
-   codimension-one principal submatrix `A^{(j)}`. When the eigenvalue (in particular the top sorted
-   eigenvalue `hA.eigenvalues₀ 0` on `Fin (m + 2)` under `hA.eigenvalues₀ 1 < hA.eigenvalues₀ 0`)
-   is simple, every unit eigenvector `u` shares the same coordinate moduli and satisfies the exact
-   ratio identity together with two-sided Cauchy-interlacing spectral-gap bounds.
-3. **Concrete witnesses and spectral-gap sharpness**: explicit `2 × 2` complex Hermitian and
-   `3 × 3` strict-interlacing witnesses, together with the repeated-eigenvalue counterexample
-   `(1 : Matrix (Fin 2) (Fin 2) ℂ)` demonstrating sharpness of the spectral-gap hypothesis.
+1. **Adjugate conjugation and spectral factorizations**: conjugation invariance of `Matrix.adjugate`
+   under mutually inverse matrices over any commutative ring, together with the unitary spectral
+   factorizations of `(z • 1 - A).det` and `(z • 1 - A).adjugate` for a Hermitian matrix `A`.
+2. **Denton–Parke–Tao–Zhang polynomial and product identities**: reading off the `(j, j)` cofactor
+   entry yields the polynomial characteristic-minor identity
+   `χ_{M_j}(X) = ∑ i, ‖v_i(j)‖² ∏_{k ≠ i} (X - λ_k)` and the universal eigenvector–eigenvalue
+   product identity `‖v_i(j)‖² ∏_{k ≠ i} (λ_i - λ_k) = ∏_k (λ_i - μ_{j,k})` for any orthonormal
+   eigenbasis `(v, lam)`, its `Fin (n + 1)` order-preserving principal-minor specialization, and
+   its canonical specialization to `hA.eigenvectorBasis` and `hA.eigenvalues`.
+3. **Simple-eigenvalue ratio formulas and Cauchy-interlacing bounds**: when an eigenvalue (in
+   particular the top sorted eigenvalue `hA.eigenvalues₀ 0` on `Fin (m + 2)` under
+   `hA.eigenvalues₀ 1 < hA.eigenvalues₀ 0`) is simple, every unit eigenvector `u` shares the same
+   coordinate moduli and satisfies the exact ratio identity together with two-sided
+   Cauchy-interlacing spectral-gap bounds.
+4. **Repeated-eigenvalue sharpness**: the `2 × 2` identity matrix counterexample demonstrating
+   sharpness of the spectral-gap hypothesis.
+
+All proofs rely solely on standard Lean axioms.
 
 ## Main declarations
 
+* `Matrix.adjugate_conj_of_mul_eq_one`
 * `Matrix.IsHermitian.det_smul_one_sub`, `Matrix.IsHermitian.adjugate_smul_one_sub`
-* `Matrix.IsHermitian.norm_sq_eigenvectorBasis_mul_prod_sub_eigenvalues`
+* `Matrix.IsHermitian.charmatrix_adjugate_diag_eq_sum`
+* `Matrix.IsHermitian.eigenvector_eigenvalue_identity`,
+  `Matrix.IsHermitian.eigenvector_eigenvalue_identity_fin`,
+  `Matrix.IsHermitian.eigenvectorBasis_eigenvalue_identity_fin`,
+  `Matrix.IsHermitian.norm_sq_eigenvectorBasis_mul_prod_sub_eigenvalues`
 * `Matrix.IsHermitian.norm_sq_eigenvector_of_simple_eigenvalue`,
   `Matrix.IsHermitian.norm_sq_eigenvector_of_simple_top_eigenvalue`
 * `Matrix.IsHermitian.norm_sq_eigenvector_le_of_simple_top_eigenvalue`,
   `Matrix.IsHermitian.le_norm_sq_eigenvector_of_simple_top_eigenvalue`
-* `Matrix.exists_eigenvector_identity_fin_two_complex_witness`,
-  `Matrix.exists_eigenvector_identity_fin_three_strict_interlacing_witness`,
-  `Matrix.repeated_eigenvalue_one_fin_two_sharpness`
+* `Matrix.repeated_eigenvalue_one_fin_two_sharpness`
+
+## References
+
+* P. B. Denton, S. J. Parke, T. Tao, and X. Zhang, *Eigenvectors from eigenvalues: a survey of a
+  basic identity in linear algebra*, Bull. Amer. Math. Soc. (N.S.) **59** (2022), no. 1, 31–58.
+  DOI: 10.1090/bull/1722.
+* R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013.
+  DOI: 10.1017/cbo9781139020411.
+* Vivek Kaushik, *Cyclicity Analysis of the Ornstein-Uhlenbeck Process*, arXiv:2409.12102 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Unitary
-open scoped InnerProductSpace Matrix
+open scoped BigOperators InnerProductSpace Matrix Polynomial
 
 namespace Matrix
 
-/-! ### 1. Denton–Parke–Tao–Zhang Eigenvalue–Eigenvector Identity -/
+/-! ### 1. Adjugate Conjugation and Principal Minor Helpers -/
 
-section EigenvectorIdentity
+section AdjugateHelpers
+
+/-- Conjugation of any matrix `D` by mutually inverse matrices `U, V` (`U * V = 1`, `V * U = 1`)
+commutes with `Matrix.adjugate` over any commutative ring. -/
+theorem adjugate_conj_of_mul_eq_one {R : Type*} [CommRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U V D : Matrix ι ι R) (hUV : U * V = 1) (hVU : V * U = 1) :
+    adjugate (U * D * V) = U * adjugate D * V := by
+  have hAdjU : adjugate U = U.det • V := by
+    calc
+      adjugate U = adjugate U * 1 := (mul_one _).symm
+      _ = adjugate U * (U * V) := by rw [hUV]
+      _ = (adjugate U * U) * V := (Matrix.mul_assoc _ _ _).symm
+      _ = (U.det • (1 : Matrix ι ι R)) * V := by rw [adjugate_mul]
+      _ = U.det • V := by simp
+  have hAdjV : adjugate V = V.det • U := by
+    calc
+      adjugate V = adjugate V * 1 := (mul_one _).symm
+      _ = adjugate V * (V * U) := by rw [hVU]
+      _ = (adjugate V * V) * U := (Matrix.mul_assoc _ _ _).symm
+      _ = (V.det • (1 : Matrix ι ι R)) * U := by rw [adjugate_mul]
+      _ = V.det • U := by simp
+  have hDet : V.det * U.det = 1 := by
+    rw [← det_mul, hVU, det_one]
+  calc
+    adjugate (U * D * V) = adjugate V * adjugate (U * D) := adjugate_mul_distrib (U * D) V
+    _ = adjugate V * (adjugate D * adjugate U) := by rw [adjugate_mul_distrib U D]
+    _ = (V.det • U) * adjugate D * (U.det • V) := by rw [hAdjV, hAdjU, Matrix.mul_assoc]
+    _ = (V.det * U.det) • (U * adjugate D * V) := by
+          simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm]
+    _ = U * adjugate D * V := by rw [hDet, one_smul]
 
 private lemma adjugate_apply_self_eq_det_submatrix {R n : Type*} [CommRing R]
     [Fintype n] [DecidableEq n] (M : Matrix n n R) (j : n) :
-    M.adjugate j j = (M.submatrix (Subtype.val : {x : n // x ≠ j} → n) Subtype.val).det := by
+    M.adjugate j j =
+      (M.submatrix (Subtype.val : {x : n // x ≠ j} → n) Subtype.val).det := by
   let e : {x : n // x = j} ⊕ {x : n // x ≠ j} ≃ n := Equiv.sumCompl (· = j)
   have hblk : (M.updateRow j (Pi.single j 1)).submatrix e e =
       fromBlocks 1 0
@@ -64,7 +117,45 @@ private lemma adjugate_apply_self_eq_det_submatrix {R n : Type*} [CommRing R]
     · simp [e, updateRow_apply, hx]
   rw [adjugate_apply, ← det_submatrix_equiv_self e, hblk, det_fromBlocks_zero₁₂, det_one, one_mul]
 
-section ArbitraryIndex
+private lemma charpoly_submatrix_succAbove {R : Type*} [CommRing R] {n : ℕ}
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (j : Fin (n + 1)) :
+    (A.submatrix j.succAbove j.succAbove).charpoly =
+      (A.submatrix (Subtype.val : {x : Fin (n + 1) // x ≠ j} → Fin (n + 1))
+        Subtype.val).charpoly := by
+  let e : Fin n ≃ {x : Fin (n + 1) // x ≠ j} :=
+    { toFun := fun k ↦ ⟨j.succAbove k, Fin.succAbove_ne j k⟩
+      invFun := fun x ↦ (Fin.exists_succAbove_eq x.property).choose
+      left_inv := fun k ↦ Fin.succAbove_right_injective
+        (Fin.exists_succAbove_eq (Fin.succAbove_ne j k)).choose_spec
+      right_inv := fun x ↦ Subtype.ext (Fin.exists_succAbove_eq x.property).choose_spec }
+  have hsub_eq : A.submatrix j.succAbove j.succAbove =
+      (A.submatrix (Subtype.val : {x : Fin (n + 1) // x ≠ j} → Fin (n + 1))
+        Subtype.val).reindex e.symm e.symm := rfl
+  rw [hsub_eq, charpoly_reindex]
+
+private lemma smul_one_sub_conj_diagonal {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A U V : Matrix n n 𝕜} {d : n → 𝕜}
+    (hUV : U * V = 1) (hA : A = U * diagonal d * V) (z : 𝕜) :
+    z • (1 : Matrix n n 𝕜) - A = U * diagonal (fun k ↦ z - d k) * V := by
+  have hdiag : z • (1 : Matrix n n 𝕜) - diagonal d = diagonal (fun k ↦ z - d k) := by
+    ext i j
+    by_cases hij : i = j
+    · subst hij; simp
+    · simp [diagonal_apply_ne _ hij, one_apply_ne hij]
+  calc
+    z • (1 : Matrix n n 𝕜) - A
+      = U * (z • (1 : Matrix n n 𝕜) - diagonal d) * V := by
+          rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+            Matrix.mul_one, hUV, hA]
+    _ = U * diagonal (fun k ↦ z - d k) * V := by rw [hdiag]
+
+end AdjugateHelpers
+
+/-! ### 2. Denton–Parke–Tao–Zhang Eigenvalue–Eigenvector Identity -/
+
+section EigenvectorIdentity
+
+section SpectralFactorization
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
 
@@ -72,22 +163,9 @@ private lemma smul_one_sub_eq_eigenvectorUnitary_conj (hA : A.IsHermitian) (z : 
     z • (1 : Matrix n n 𝕜) - A =
       (hA.eigenvectorUnitary : Matrix n n 𝕜) *
         diagonal (fun k ↦ z - (hA.eigenvalues k : 𝕜)) *
-        star (hA.eigenvectorUnitary : Matrix n n 𝕜) := by
-  have hdiag : diagonal (fun k ↦ z - (hA.eigenvalues k : 𝕜)) =
-      z • (1 : Matrix n n 𝕜) - diagonal (RCLike.ofReal ∘ hA.eigenvalues) := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp [diagonal_apply_ne _ hij, one_apply_ne hij]
-  calc
-    z • (1 : Matrix n n 𝕜) - A
-      = conjStarAlgAut 𝕜 _ hA.eigenvectorUnitary
-          (z • (1 : Matrix n n 𝕜) - diagonal (RCLike.ofReal ∘ hA.eigenvalues)) := by
-        rw [map_sub, map_smul, map_one, ← hA.spectral_theorem]
-    _ = (hA.eigenvectorUnitary : Matrix n n 𝕜) *
-          diagonal (fun k ↦ z - (hA.eigenvalues k : 𝕜)) *
-          star (hA.eigenvectorUnitary : Matrix n n 𝕜) := by
-        rw [hdiag, conjStarAlgAut_apply]
+        star (hA.eigenvectorUnitary : Matrix n n 𝕜) :=
+  smul_one_sub_conj_diagonal (Unitary.coe_mul_star_self hA.eigenvectorUnitary)
+    (by simpa [conjStarAlgAut_apply, Function.comp_def] using hA.spectral_theorem) z
 
 /-- Spectral product formula for the characteristic determinant `(z • 1 - A).det` of a Hermitian
 matrix `A` at any scalar `z : 𝕜`. -/
@@ -106,24 +184,181 @@ theorem IsHermitian.adjugate_smul_one_sub (hA : A.IsHermitian) (z : 𝕜) :
         diagonal (fun i ↦ ∏ k ∈ Finset.univ.erase i, (z - (hA.eigenvalues k : 𝕜))) *
         star (hA.eigenvectorUnitary : Matrix n n 𝕜) := by
   let U : Matrix n n 𝕜 := hA.eigenvectorUnitary
-  let D : Matrix n n 𝕜 := diagonal (fun k ↦ z - (hA.eigenvalues k : 𝕜))
-  have hstarU_U : star U * U = 1 := Unitary.coe_star_mul_self hA.eigenvectorUnitary
-  have hU_starU : U * star U = 1 := Unitary.coe_mul_star_self hA.eigenvectorUnitary
-  have hadjU : U.adjugate = U.det • star U := by
+  have hU1 : U * star U = 1 := Unitary.coe_mul_star_self hA.eigenvectorUnitary
+  have hU2 : star U * U = 1 := Unitary.coe_star_mul_self hA.eigenvectorUnitary
+  rw [smul_one_sub_eq_eigenvectorUnitary_conj hA z,
+    adjugate_conj_of_mul_eq_one U (star U) _ hU1 hU2, adjugate_diagonal]
+
+end SpectralFactorization
+
+section GeneralEigenbasis
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+private lemma eq_unitary_mul_diagonal_of_basis {A : Matrix ι ι 𝕜}
+    (v : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (lam : ι → ℝ)
+    (hv : ∀ i : ι, A *ᵥ ⇑(v i) = (lam i : 𝕜) • ⇑(v i)) :
+    let U : Matrix ι ι 𝕜 := (EuclideanSpace.basisFun ι 𝕜).toBasis.toMatrix v.toBasis
+    U * Uᴴ = 1 ∧ Uᴴ * U = 1 ∧
+      A = U * diagonal (fun k ↦ (lam k : 𝕜)) * Uᴴ := by
+  classical
+  let U : Matrix ι ι 𝕜 := (EuclideanSpace.basisFun ι 𝕜).toBasis.toMatrix v.toBasis
+  have hUmem : U ∈ Matrix.unitaryGroup ι 𝕜 :=
+    (EuclideanSpace.basisFun ι 𝕜).toMatrix_orthonormalBasis_mem_unitary v
+  have hU1 : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hUmem
+  have hU2 : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hUmem
+  have hUentry : ∀ r k : ι, U r k = ⇑(v k) r := by
+    intro r k
+    simp only [U, Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis]
+    rfl
+  have hUcol : ∀ k : ι, U *ᵥ Pi.single k 1 = ⇑(v k) := by
+    intro k
+    ext r
+    simp [hUentry r k]
+  have hAU_col : ∀ k : ι,
+      (A * U) *ᵥ Pi.single k 1 =
+        (U * diagonal (fun r ↦ (lam r : 𝕜))) *ᵥ Pi.single k 1 := by
+    intro k
     calc
-      U.adjugate = star U * (U * U.adjugate) := by rw [← Matrix.mul_assoc, hstarU_U, Matrix.one_mul]
-      _ = U.det • star U := by rw [mul_adjugate, Matrix.mul_smul, Matrix.mul_one]
-  have hadjStarU : (star U).adjugate = (star U).det • U := by
-    calc
-      (star U).adjugate = U * (star U * (star U).adjugate) := by
-        rw [← Matrix.mul_assoc, hU_starU, Matrix.one_mul]
-      _ = (star U).det • U := by rw [mul_adjugate, Matrix.mul_smul, Matrix.mul_one]
-  have hdet : (star U).det * U.det = 1 := by rw [← det_mul, hstarU_U, det_one]
-  rw [smul_one_sub_eq_eigenvectorUnitary_conj hA z]
-  change (U * D * star U).adjugate = _
-  rw [adjugate_mul_distrib, adjugate_mul_distrib, hadjStarU, hadjU, adjugate_diagonal,
-    Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, smul_smul, hdet, one_smul,
-    Matrix.mul_assoc]
+      (A * U) *ᵥ Pi.single k 1 = A *ᵥ (U *ᵥ Pi.single k 1) := by rw [mulVec_mulVec]
+      _ = A *ᵥ ⇑(v k) := by rw [hUcol k]
+      _ = (lam k : 𝕜) • ⇑(v k) := hv k
+      _ = (lam k : 𝕜) • (U *ᵥ Pi.single k 1) := by rw [hUcol k]
+      _ = U *ᵥ ((lam k : 𝕜) • Pi.single k 1) := (mulVec_smul _ _ _).symm
+      _ = U *ᵥ (diagonal (fun r ↦ (lam r : 𝕜)) *ᵥ Pi.single k 1) := by
+          rw [diagonal_mulVec_single]
+          congr 1
+          ext r
+          by_cases hr : r = k <;> simp [hr]
+      _ = (U * diagonal (fun r ↦ (lam r : 𝕜))) *ᵥ Pi.single k 1 := by rw [mulVec_mulVec]
+  have hAU : A * U = U * diagonal (fun k ↦ (lam k : 𝕜)) := by
+    ext r k
+    have h := congrFun (hAU_col k) r
+    simpa [mulVec_single_one] using h
+  refine ⟨hU1, hU2, ?_⟩
+  calc
+    A = A * (U * Uᴴ) := by rw [hU1, mul_one]
+    _ = (A * U) * Uᴴ := (Matrix.mul_assoc _ _ _).symm
+    _ = U * diagonal (fun k ↦ (lam k : 𝕜)) * Uᴴ := by rw [hAU]
+
+private lemma adjugate_smul_one_sub_diag_eq_sum {A : Matrix ι ι 𝕜}
+    (v : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (lam : ι → ℝ)
+    (hv : ∀ i : ι, A *ᵥ ⇑(v i) = (lam i : 𝕜) • ⇑(v i)) (z : 𝕜) (j : ι) :
+    (z • (1 : Matrix ι ι 𝕜) - A).adjugate j j =
+      ∑ i : ι, ((‖⇑(v i) j‖ ^ 2 : ℝ) : 𝕜) *
+        ∏ k ∈ Finset.univ.erase i, (z - (lam k : 𝕜)) := by
+  let U : Matrix ι ι 𝕜 := (EuclideanSpace.basisFun ι 𝕜).toBasis.toMatrix v.toBasis
+  obtain ⟨hU1, hU2, hAeq⟩ := eq_unitary_mul_diagonal_of_basis v lam hv
+  have hshift := smul_one_sub_conj_diagonal hU1 hAeq z
+  rw [hshift, adjugate_conj_of_mul_eq_one U Uᴴ _ hU1 hU2, adjugate_diagonal, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_diagonal, conjTranspose_apply]
+  have hUji : U j i = ⇑(v i) j := by
+    simp only [U, Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis]
+    rfl
+  have hnorm : (⇑(v i) j : 𝕜) * star (⇑(v i) j : 𝕜) = ((‖⇑(v i) j‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_pow]
+  rw [hUji]
+  calc
+    ⇑(v i) j * (∏ k ∈ Finset.univ.erase i, (z - (lam k : 𝕜))) * star (⇑(v i) j)
+      = (⇑(v i) j * star (⇑(v i) j)) * ∏ k ∈ Finset.univ.erase i, (z - (lam k : 𝕜)) := by ring
+    _ = ((‖⇑(v i) j‖ ^ 2 : ℝ) : 𝕜) * ∏ k ∈ Finset.univ.erase i, (z - (lam k : 𝕜)) := by rw [hnorm]
+
+private lemma adjugate_smul_one_sub_diag_eq_prod_submatrix {A : Matrix ι ι 𝕜}
+    (hA : A.IsHermitian) (z : 𝕜) (j : ι) :
+    (z • (1 : Matrix ι ι 𝕜) - A).adjugate j j =
+      ∏ k : {k : ι // k ≠ j}, (z - ((hA.submatrix Subtype.val).eigenvalues k : 𝕜)) := by
+  have hsub : ((z • (1 : Matrix ι ι 𝕜) - A).submatrix
+        (Subtype.val : {k : ι // k ≠ j} → ι) Subtype.val) =
+      z • (1 : Matrix {k : ι // k ≠ j} {k : ι // k ≠ j} 𝕜) -
+        A.submatrix (Subtype.val : {k : ι // k ≠ j} → ι) Subtype.val := by
+    ext a b
+    by_cases hab : a = b
+    · subst hab; simp
+    · simp [one_apply_ne hab, one_apply_ne (Subtype.val_injective.ne hab)]
+  rw [adjugate_apply_self_eq_det_submatrix, hsub, (hA.submatrix Subtype.val).det_smul_one_sub z]
+
+/-- **Polynomial adjugate form of the eigenvector-eigenvalue identity**: for any Hermitian matrix
+`A`, orthonormal eigenbasis `(v, lam)`, and index `j`, the characteristic polynomial of the
+`j`-deleted principal submatrix `A[{k // k ≠ j}, {k // k ≠ j}]` equals the weighted sum
+`∑ i, ‖v i j‖² * ∏ k ≠ i, (X - lam k)`. -/
+theorem IsHermitian.charmatrix_adjugate_diag_eq_sum {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    (v : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (lam : ι → ℝ)
+    (hv : ∀ i : ι, A *ᵥ ⇑(v i) = (lam i : 𝕜) • ⇑(v i)) (j : ι) :
+    (A.submatrix (Subtype.val : {k : ι // k ≠ j} → ι) Subtype.val).charpoly =
+      ∑ i : ι, Polynomial.C ((‖⇑(v i) j‖ ^ 2 : ℝ) : 𝕜) *
+        ∏ k ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (lam k : 𝕜)) := by
+  apply Polynomial.funext
+  intro z
+  change Polynomial.evalRingHom z _ = Polynomial.evalRingHom z _
+  rw [(hA.submatrix Subtype.val).charpoly_eq]
+  simp only [Polynomial.coe_evalRingHom, map_sum, map_prod, map_mul, map_sub,
+    Polynomial.eval_X, Polynomial.eval_C]
+  exact (adjugate_smul_one_sub_diag_eq_prod_submatrix hA z j).symm.trans
+    (adjugate_smul_one_sub_diag_eq_sum v lam hv z j)
+
+/-- **Eigenvector-eigenvalue identity** (Denton–Parke–Tao–Zhang): for a Hermitian matrix `A`
+with orthonormal eigenbasis `(v, lam)`, and any indices `i, j`,
+`‖v_i(j)‖² ∏_{k ≠ i} (λ_i(A) - λ_k(A)) = ∏_k (λ_i(A) - λ_k(M_j))`,
+where `M_j` is the principal minor obtained by deleting row and column `j`. -/
+theorem IsHermitian.eigenvector_eigenvalue_identity {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    (v : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (lam : ι → ℝ)
+    (hv : ∀ i : ι, A *ᵥ ⇑(v i) = (lam i : 𝕜) • ⇑(v i)) (i j : ι) :
+    ‖⇑(v i) j‖ ^ 2 * ∏ k ∈ Finset.univ.erase i, (lam i - lam k) =
+      ∏ k : {k : ι // k ≠ j}, (lam i - (hA.submatrix Subtype.val).eigenvalues k) := by
+  have hEq := (adjugate_smul_one_sub_diag_eq_sum v lam hv (lam i : 𝕜) j).symm.trans
+    (adjugate_smul_one_sub_diag_eq_prod_submatrix hA (lam i : 𝕜) j)
+  rw [Finset.sum_eq_single i] at hEq
+  · apply RCLike.ofReal_injective (K := 𝕜)
+    push_cast
+    simpa only [RCLike.ofReal_pow] using hEq
+  · intro r _ hri
+    have hiMem : i ∈ Finset.univ.erase r := Finset.mem_erase.mpr ⟨hri.symm, Finset.mem_univ i⟩
+    rw [Finset.prod_eq_zero hiMem (sub_self _), mul_zero]
+  · intro hi
+    exact absurd (Finset.mem_univ i) hi
+
+/-- `Fin (n + 1)` form of the **eigenvector-eigenvalue identity**, using `j.succAbove` for the
+`n × n` principal minor `M_j` obtained by deleting row and column `j`. -/
+theorem IsHermitian.eigenvector_eigenvalue_identity_fin {n : ℕ}
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜} (hA : A.IsHermitian)
+    (v : OrthonormalBasis (Fin (n + 1)) 𝕜 (EuclideanSpace 𝕜 (Fin (n + 1))))
+    (lam : Fin (n + 1) → ℝ)
+    (hv : ∀ i : Fin (n + 1), A *ᵥ ⇑(v i) = (lam i : 𝕜) • ⇑(v i))
+    (i j : Fin (n + 1)) :
+    ‖⇑(v i) j‖ ^ 2 * ∏ k ∈ Finset.univ.erase i, (lam i - lam k) =
+      ∏ k : Fin n, (lam i - (hA.submatrix j.succAbove).eigenvalues k) := by
+  have hM₁ := hA.submatrix j.succAbove
+  have hM₂ := hA.submatrix (Subtype.val : {k : Fin (n + 1) // k ≠ j} → Fin (n + 1))
+  have hEv :
+      ∏ k : Fin n, ((lam i : 𝕜) - (hM₁.eigenvalues k : 𝕜)) =
+        ∏ k : {k : Fin (n + 1) // k ≠ j}, ((lam i : 𝕜) - (hM₂.eigenvalues k : 𝕜)) := by
+    have h := congrArg (Polynomial.eval (lam i : 𝕜)) (charpoly_submatrix_succAbove A j)
+    simpa only [hM₁.charpoly_eq, hM₂.charpoly_eq, Polynomial.eval_prod, Polynomial.eval_sub,
+      Polynomial.eval_X, Polynomial.eval_C] using h
+  have hEvReal :
+      ∏ k : Fin n, (lam i - hM₁.eigenvalues k) =
+        ∏ k : {k : Fin (n + 1) // k ≠ j}, (lam i - hM₂.eigenvalues k) := by
+    apply RCLike.ofReal_injective (K := 𝕜)
+    push_cast
+    exact hEv
+  exact (hA.eigenvector_eigenvalue_identity v lam hv i j).trans hEvReal.symm
+
+/-- Canonical specialization of `eigenvector_eigenvalue_identity_fin` to `hA.eigenvectorBasis`
+and `hA.eigenvalues`. -/
+theorem IsHermitian.eigenvectorBasis_eigenvalue_identity_fin {n : ℕ}
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜} (hA : A.IsHermitian) (i j : Fin (n + 1)) :
+    ‖⇑(hA.eigenvectorBasis i) j‖ ^ 2 *
+        ∏ k ∈ Finset.univ.erase i, (hA.eigenvalues i - hA.eigenvalues k) =
+      ∏ k : Fin n, (hA.eigenvalues i - (hA.submatrix j.succAbove).eigenvalues k) :=
+  hA.eigenvector_eigenvalue_identity_fin hA.eigenvectorBasis hA.eigenvalues
+    (fun k ↦ by simpa [RCLike.real_smul_eq_coe_smul] using hA.mulVec_eigenvectorBasis k) i j
+
+end GeneralEigenbasis
+
+section ArbitraryIndex
+
+variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
 
 /-- **Denton–Parke–Tao–Zhang polynomial eigenvalue–eigenvector identity.** For any Hermitian matrix
 `A : Matrix n n 𝕜` over `[RCLike 𝕜]` and indices `i j : n`, the squared coordinate modulus of the
@@ -135,48 +370,10 @@ theorem IsHermitian.norm_sq_eigenvectorBasis_mul_prod_sub_eigenvalues
     ‖hA.eigenvectorBasis i j‖ ^ 2 *
         ∏ k ∈ Finset.univ.erase i, (hA.eigenvalues i - hA.eigenvalues k) =
       ∏ k : {x : n // x ≠ j},
-        (hA.eigenvalues i - (hA.submatrix (Subtype.val : {x : n // x ≠ j} → n)).eigenvalues k) := by
-  set z : 𝕜 := (hA.eigenvalues i : 𝕜)
-  have hsub : ((z • (1 : Matrix n n 𝕜) - A).submatrix
-        (Subtype.val : {x : n // x ≠ j} → n) Subtype.val) =
-      z • (1 : Matrix {x : n // x ≠ j} {x : n // x ≠ j} 𝕜) -
-        A.submatrix (Subtype.val : {x : n // x ≠ j} → n) Subtype.val := by
-    ext a b
-    by_cases hab : a = b
-    · subst hab; simp
-    · simp [one_apply_ne hab, one_apply_ne (Subtype.val_injective.ne hab)]
-  have hrhs : (z • (1 : Matrix n n 𝕜) - A).adjugate j j =
-      (((∏ k : {x : n // x ≠ j},
         (hA.eigenvalues i -
-          (hA.submatrix (Subtype.val : {x : n // x ≠ j} → n)).eigenvalues k) : ℝ) : 𝕜)) := by
-    rw [adjugate_apply_self_eq_det_submatrix, hsub,
-      (hA.submatrix (Subtype.val : {x : n // x ≠ j} → n)).det_smul_one_sub z]
-    simp [z]
-  have hlhs : (z • (1 : Matrix n n 𝕜) - A).adjugate j j =
-      (((‖hA.eigenvectorBasis i j‖ ^ 2 *
-        ∏ k ∈ Finset.univ.erase i, (hA.eigenvalues i - hA.eigenvalues k) : ℝ) : 𝕜)) := by
-    rw [hA.adjugate_smul_one_sub z, Matrix.mul_apply, Finset.sum_eq_single i]
-    · rw [mul_diagonal, star_eq_conjTranspose, conjTranspose_apply, eigenvectorUnitary_apply]
-      have hnorm : (hA.eigenvectorBasis i j : 𝕜) * star (hA.eigenvectorBasis i j : 𝕜) =
-          ((‖hA.eigenvectorBasis i j‖ ^ 2 : ℝ) : 𝕜) := by
-        rw [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_pow]
-      calc
-        (hA.eigenvectorBasis i j : 𝕜) *
-            (∏ k ∈ Finset.univ.erase i, (z - (hA.eigenvalues k : 𝕜))) *
-            star (hA.eigenvectorBasis i j : 𝕜)
-          = ((hA.eigenvectorBasis i j : 𝕜) * star (hA.eigenvectorBasis i j : 𝕜)) *
-              ∏ k ∈ Finset.univ.erase i, (z - (hA.eigenvalues k : 𝕜)) := by ring
-        _ = (((‖hA.eigenvectorBasis i j‖ ^ 2 *
-              ∏ k ∈ Finset.univ.erase i, (hA.eigenvalues i - hA.eigenvalues k) : ℝ) : 𝕜)) := by
-            rw [hnorm]; simp [z]
-    · intro m _ hmi
-      rw [mul_diagonal]
-      have hzero : (∏ k ∈ Finset.univ.erase m, (z - (hA.eigenvalues k : 𝕜))) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hmi.symm, Finset.mem_univ i⟩) (by simp [z])
-      simp [hzero]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  exact RCLike.ofReal_injective (hlhs.symm.trans hrhs)
+          (hA.submatrix (Subtype.val : {x : n // x ≠ j} → n)).eigenvalues k) :=
+  hA.eigenvector_eigenvalue_identity hA.eigenvectorBasis hA.eigenvalues
+    (fun k ↦ by simpa [RCLike.real_smul_eq_coe_smul] using hA.mulVec_eigenvectorBasis k) i j
 
 private lemma norm_apply_eq_norm_eigenvectorBasis_of_simple (hA : A.IsHermitian) {i : n}
     (hsimple : ∀ k, k ≠ i → hA.eigenvalues k ≠ hA.eigenvalues i)
@@ -331,19 +528,7 @@ theorem IsHermitian.norm_sq_eigenvector_of_simple_top_eigenvalue (hA : A.IsHermi
   have heig' : A *ᵥ u.ofLp = (hA.eigenvalues i₀ : 𝕜) • u.ofLp := hi₀_eq.symm ▸ heig
   rw [hA.norm_sq_eigenvector_of_simple_eigenvalue hi₀_simple hu heig' j, hi₀_eq]
   congr 1
-  · let e : Fin (m + 1) ≃ {x : Fin (m + 2) // x ≠ j} :=
-      { toFun := fun k ↦ ⟨j.succAbove k, Fin.succAbove_ne j k⟩
-        invFun := fun x ↦ (Fin.exists_succAbove_eq x.2).choose
-        left_inv := fun k ↦ Fin.succAbove_right_injective
-          (Fin.exists_succAbove_eq (Fin.succAbove_ne j k)).choose_spec
-        right_inv := fun x ↦ Subtype.ext (Fin.exists_succAbove_eq x.2).choose_spec }
-    have hsub_eq : A.submatrix j.succAbove j.succAbove =
-        (A.submatrix (Subtype.val : {x : Fin (m + 2) // x ≠ j} → Fin (m + 2))
-          Subtype.val).reindex e.symm e.symm := rfl
-    have hchar : (A.submatrix j.succAbove j.succAbove).charpoly =
-        (A.submatrix (Subtype.val : {x : Fin (m + 2) // x ≠ j} → Fin (m + 2))
-          Subtype.val).charpoly := by
-      rw [hsub_eq, charpoly_reindex]
+  · have hchar := charpoly_submatrix_succAbove A j
     have hroots := congrArg (Multiset.map (RCLike.re : 𝕜 → ℝ))
       (((hA.submatrix (Subtype.val : {x : Fin (m + 2) // x ≠ j} → Fin (m + 2))
         ).roots_charpoly_eq_eigenvalues.symm.trans (congrArg Polynomial.roots hchar.symm)).trans
@@ -486,7 +671,8 @@ theorem IsHermitian.le_norm_sq_eigenvector_of_simple_top_eigenvalue (hA : A.IsHe
     div_nonneg (sub_nonneg.mpr (eigenvalues₀_submatrix_zero_le hA j)) hlast_pos.le
   have hone_le_tail : 1 ≤ ∏ r : Fin m,
       (hA.eigenvalues₀ 0 -
-        (hA.submatrix j.succAbove).eigenvalues₀ (Fin.cast (Fintype.card_fin (m + 1)).symm r.succ)) /
+        (hA.submatrix j.succAbove).eigenvalues₀
+          (Fin.cast (Fintype.card_fin (m + 1)).symm r.succ)) /
       (hA.eigenvalues₀ 0 -
         hA.eigenvalues₀ (Fin.cast (Fintype.card_fin (m + 2)).symm r.castSucc.succ)) := by
     refine one_le_prod_real Finset.univ _ fun r _ ↦ ?_
@@ -505,7 +691,7 @@ end SimpleTopEigenvalue
 
 end EigenvectorIdentity
 
-/-! ### 2. Concrete Witnesses and Repeated-Eigenvalue Sharpness -/
+/-! ### 3. Concrete Witnesses and Repeated-Eigenvalue Sharpness -/
 
 section Witnesses
 
@@ -547,9 +733,9 @@ private lemma sum_eigenvalues₀_eq_re_trace {N : ℕ} {M : Matrix (Fin N) (Fin 
   rw [← htr, hms]
   exact Fintype.sum_equiv (finCongr (Fintype.card_fin N).symm) _ _ fun _ ↦ rfl
 
-/-- Concrete `2 × 2` non-real complex Hermitian witness `A = [[2, i], [-i, 2]]` verifying the
-simple-top-eigenvalue identity (`λ₀ = 3 > 1 = λ₁`, `‖u j‖ ^ 2 = 1 / 2`). -/
-theorem exists_eigenvector_identity_fin_two_complex_witness :
+-- Concrete `2 × 2` non-real complex Hermitian witness `A = [[2, i], [-i, 2]]` verifying the
+-- simple-top-eigenvalue identity (`λ₀ = 3 > 1 = λ₁`, `‖u j‖ ^ 2 = 1 / 2`).
+example :
     ∃ (A : Matrix (Fin 2) (Fin 2) ℂ) (hA : A.IsHermitian) (u : EuclideanSpace ℂ (Fin 2)),
       A 0 1 = Complex.I ∧
       hA.eigenvalues₀ 0 = 3 ∧
@@ -617,10 +803,10 @@ theorem exists_eigenvector_identity_fin_two_complex_witness :
   rw [hratio] at hle
   linarith
 
-/-- Concrete `3 × 3` Hermitian witness `C = [[2, 0, 1], [0, 2, 0], [1, 0, 2]]` with simple
-eigenvalues `3 > 2 > 1` where the exact Denton–Parke–Tao–Zhang identity gives `‖u 0‖ ^ 2 = 1 / 2`
-while the Cauchy-interlacing upper bound gives `1` (`‖u 0‖ ^ 2 < 1`). -/
-theorem exists_eigenvector_identity_fin_three_strict_interlacing_witness :
+-- Concrete `3 × 3` Hermitian witness `C = [[2, 0, 1], [0, 2, 0], [1, 0, 2]]` with simple
+-- eigenvalues `3 > 2 > 1` where the exact Denton–Parke–Tao–Zhang identity gives `‖u 0‖ ^ 2 = 1 / 2`
+-- while the Cauchy-interlacing upper bound gives `1` (`‖u 0‖ ^ 2 < 1`).
+example :
     ∃ (C : Matrix (Fin 3) (Fin 3) ℂ) (hC : C.IsHermitian) (u : EuclideanSpace ℂ (Fin 3)),
       hC.eigenvalues₀ 0 = 3 ∧
       hC.eigenvalues₀ 1 = 2 ∧

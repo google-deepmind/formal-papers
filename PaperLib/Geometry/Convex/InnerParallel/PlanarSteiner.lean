@@ -56,6 +56,12 @@ planar inradius inequality with closed-disk isoperimetric equality rigidity.
   `Convex.planar_isoperimetric_eq_iff_exists_closedBall`,
   `Convex.bonnesen_unitDisk_witness_planar`, `Convex.bonnesen_square_strict_witness_planar`,
   `ConvexBody.frontier_lt_planarCauchyPerimeter_segment_witness`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -133,7 +139,7 @@ private lemma continuous_innerSupportFun {E : Type*} [NormedAddCommGroup E] [Inn
 private lemma integrable_sphere_of_continuous {f : E₂ → ℝ} (hf : Continuous f) :
     Integrable (fun u : S₁ ↦ f (u : E₂)) (volume : Measure E₂).toSphere := by
   have : CompactSpace S₁ := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E₂) 1)
-  exact (hf.comp continuous_subtype_val).integrable_of_hasCompactSupport
+  exact (hf.comp continuous_subtypeVal).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 private lemma integral_toSphere_comp_linearIsometryEquiv (T : E₂ ≃ₗᵢ[ℝ] E₂) (f : E₂ → ℝ) :
@@ -145,9 +151,10 @@ private lemma integral_toSphere_comp_linearIsometryEquiv (T : E₂ ≃ₗᵢ[ℝ
       by rw [T.map_toSphere volume, T.measurePreserving.map_eq]⟩
   let gH : S₁ ≃ₜ S₁ :=
     ⟨⟨g, Subtype.map T.symm fun _ hx ↦ by simpa using hx,
-      fun u ↦ Subtype.ext (T.symm_apply_apply u.1), fun u ↦ Subtype.ext (T.apply_symm_apply u.1)⟩,
-      (T.continuous.comp continuous_subtype_val).subtype_mk _,
-      (T.symm.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      fun u ↦ Subtype.ext (T.symm_apply_apply u.val), fun u ↦ Subtype.ext
+          (T.apply_symm_apply u.val)⟩,
+      (T.continuous.comp continuous_subtypeVal).subtype_mk _,
+      (T.symm.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   exact hg_mp.integral_comp gH.measurableEmbedding (fun u : S₁ ↦ f (u : E₂))
 
 /-- The planar Cauchy perimeter $P_{\mathrm{C}}(A) = \int_{\mathbb{S}^1} h_A(u)\,d\sigma(u)$. -/
@@ -228,13 +235,13 @@ theorem abs_planarCauchyPerimeter_sub_le (A B : ConvexBody E₂) :
         Metric.closedBall (0 : StrongDual ℝ E₂) 1 := by
       rw [mem_closedBall_zero_iff, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere u]
     have hcpt : IsCompact ((fun f : Metric.closedBall (0 : StrongDual ℝ E₂) 1 ↦
-        |A.supportFun f.1 - B.supportFun f.1|) '' Set.univ) :=
+        |A.supportFun f.val - B.supportFun f.val|) '' Set.univ) :=
       isCompact_univ.image ((A.continuous_supportFun_closedBall.sub
         B.continuous_supportFun_closedBall).abs)
     have hsub : ((fun f : StrongDual ℝ E₂ ↦ |A.supportFun f - B.supportFun f|) ''
         Metric.closedBall 0 1) ⊆
         (fun f : Metric.closedBall (0 : StrongDual ℝ E₂) 1 ↦
-          |A.supportFun f.1 - B.supportFun f.1|) '' Set.univ :=
+          |A.supportFun f.val - B.supportFun f.val|) '' Set.univ :=
       fun _ ⟨f, hf, hEq⟩ ↦ ⟨⟨f, hf⟩, trivial, hEq⟩
     exact le_csSup (hcpt.bddAbove.mono hsub) ⟨_, hmem, rfl⟩
   calc |A.planarCauchyPerimeter - B.planarCauchyPerimeter|
@@ -947,7 +954,7 @@ theorem frontier_lt_planarCauchyPerimeter_segment_witness :
   have hint : interior (S : Set (EuclideanSpace ℝ (Fin 2))) = ∅ := by
     by_contra hne
     have heq := S.planarCauchyPerimeter_eq_frontier_of_nonempty_interior
-      (Set.nonempty_iff_ne_empty.mpr hne)
+      (Set.ne_empty_iff_nonempty.mp hne)
     have hsub : frontier (S : Set (EuclideanSpace ℝ (Fin 2))) ⊆ S :=
       frontier_subset_iff_isClosed.mpr S.isClosed
     have hle := ENNReal.toReal_mono (by rw [hS_mu]; exact ENNReal.ofNat_ne_top)

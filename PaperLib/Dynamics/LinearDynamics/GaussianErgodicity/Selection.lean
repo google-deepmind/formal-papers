@@ -5,10 +5,13 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Group.Circle
 
-import PaperLib.MeasureTheory.Constructions.MeasurableSelection
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.WeakDual
+import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
+import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
 # Complex Gaussian Measures, Perfectly Spanning Eigenvectors, and Measurable Selection
@@ -16,10 +19,10 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 This module develops the measure-theoretic and Hilbert-space foundations for Gaussian ergodicity
 in linear dynamics: complex symmetric Gaussian random variables, complex Gaussian Borel
 probability measures on complex Hilbert spaces and their transport under continuous linear
-equivalences, the normalized Haar probability measure on `Circle`, perfectly spanning sets of
-unimodular eigenvectors, measurable eigenvector field extraction via Kuratowski–Ryll-Nardzewski
-selection on weak-* compact metrizable balls, and concrete positive and negative witnesses
-(including the weighted backward shift $2B$ on $\ell^2(\mathbb{N}, \mathbb{C})$).
+equivalences, perfectly spanning sets of unimodular eigenvectors, measurable eigenvector field
+extraction via Kuratowski–Ryll-Nardzewski selection on weak-* compact metrizable balls, and
+concrete positive and negative witnesses (including the weighted backward shift $2B$ on
+$\ell^2(\mathbb{N}, \mathbb{C})$).
 
 ## Main declarations
 
@@ -31,7 +34,6 @@ selection on weak-* compact metrizable balls, and concrete positive and negative
   `Dynamics.isOpenPosMeasure_map_continuousLinearEquiv`,
   `Dynamics.measurePreserving_map_continuousLinearEquiv`,
   `Dynamics.ergodic_map_continuousLinearEquiv`.
-- `Dynamics.haarCircleProb`, `Dynamics.dense_of_haarCircleProb_eq_one`.
 - `Dynamics.HasPerfectlySpanningUnimodularEigenvectors`,
   `Dynamics.hasPerfectlySpanningUnimodularEigenvectors_iff_nullMeasurableSet`,
   `Dynamics.hasPerfectlySpanningUnimodularEigenvectors_of_forall_dense`,
@@ -43,6 +45,11 @@ selection on weak-* compact metrizable balls, and concrete positive and negative
   `Dynamics.not_isComplexGaussianMeasure_dirac_one`,
   `Dynamics.not_hasPerfectlySpanningUnimodularEigenvectors_id`,
   `Dynamics.exists_hasPerfectlySpanningUnimodularEigenvectors`.
+
+## References
+
+* Vincent Béhani, *Linear dynamics of an operator associated to the Collatz map*,
+  arXiv:2303.03203 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,28 +243,9 @@ theorem ergodic_map_continuousLinearEquiv {m : Measure H}
 
 end ContinuousLinearEquivTransport
 
-/-! ### 3. Normalized Haar Probability Measure on `Circle` -/
+/-! ### 3. Perfectly Spanning Sets of Unimodular Eigenvectors -/
 
-section HaarCircle
-
-/-- The unique normalized Haar probability measure on the unit circle `Circle`. -/
-noncomputable def haarCircleProb : Measure Circle :=
-  MeasureTheory.Measure.haarMeasure ⟨⟨Set.univ, isCompact_univ⟩, by simp⟩
-
-/-- Definitional equality for `Dynamics.haarCircleProb`. -/
-lemma haarCircleProb_def :
-    haarCircleProb = MeasureTheory.Measure.haarMeasure ⟨⟨Set.univ, isCompact_univ⟩, by simp⟩ :=
-  rfl
-
-/-- `Dynamics.haarCircleProb` is a Haar measure on `Circle`. -/
-instance isHaarMeasure_haarCircleProb : haarCircleProb.IsHaarMeasure := by
-  rw [haarCircleProb_def]; infer_instance
-
-/-- `Dynamics.haarCircleProb` is a Borel probability measure on `Circle`. -/
-instance isProbabilityMeasure_haarCircleProb : IsProbabilityMeasure haarCircleProb :=
-  ⟨by simpa [haarCircleProb_def] using
-    (Measure.haarMeasure_self (K₀ := (⟨⟨Set.univ, isCompact_univ⟩, by simp⟩ :
-      TopologicalSpace.PositiveCompacts Circle)))⟩
+section PerfectlySpanning
 
 private lemma circle_nhdsWithin_ne_one_neBot : (𝓝[≠] (1 : Circle)).NeBot := by
   let u : ℕ → Circle := fun n ↦ Circle.exp (1 / (n + 2 : ℝ))
@@ -279,29 +267,6 @@ private lemma circle_nhdsWithin_ne_one_neBot : (𝓝[≠] (1 : Circle)).NeBot :=
     simpa [u, Function.comp_def] using (Circle.exp.continuous.tendsto 0).comp htend_real
   exact (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within u htend
     (Eventually.of_forall hne)).neBot
-
-/-- `Dynamics.haarCircleProb` has no atoms (`NullSingletonClass`). -/
-instance nullSingletonClass_haarCircleProb : NullSingletonClass haarCircleProb := by
-  have : (𝓝[≠] (1 : Circle)).NeBot := circle_nhdsWithin_ne_one_neBot; infer_instance
-
-/-- Every nonempty open subset of `Circle` has positive `Dynamics.haarCircleProb`-measure. -/
-instance isOpenPosMeasure_haarCircleProb : haarCircleProb.IsOpenPosMeasure := inferInstance
-
-/-- Every measurable subset of `Circle` of `Dynamics.haarCircleProb`-measure $1$ is dense in
-`Circle`. -/
-theorem dense_of_haarCircleProb_eq_one (S : Set Circle) (hS : MeasurableSet S)
-    (h1 : haarCircleProb S = 1) : Dense S :=
-  dense_iff_inter_open.mpr fun U hU hne ↦ by
-    by_contra hdisj
-    have hsub : U ⊆ Sᶜ := fun x hxU hxS ↦ hdisj ⟨x, hxU, hxS⟩
-    exact hU.measure_ne_zero haarCircleProb hne
-      (measure_mono_null hsub ((prob_compl_eq_zero_iff hS).mpr h1))
-
-end HaarCircle
-
-/-! ### 4. Perfectly Spanning Sets of Unimodular Eigenvectors -/
-
-section PerfectlySpanning
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
@@ -348,13 +313,15 @@ theorem hasPerfectlySpanningUnimodularEigenvectors_iff_nullMeasurableSet {A : H 
 
 /-- If for every dense subset $D \subseteq \mathrm{Circle}$ the unimodular eigenvectors of $A$ with
 eigenvalues in $D$ span a dense subspace of $H$, then $A$ has a perfectly spanning set of
-unimodular eigenvectors (witnessed by `Dynamics.haarCircleProb`). -/
+unimodular eigenvectors (witnessed by `TauCeti.haarProb Circle`). -/
 theorem hasPerfectlySpanningUnimodularEigenvectors_of_forall_dense {A : H →L[ℂ] H}
     (h : ∀ D : Set Circle, Dense D →
       Dense (Submodule.span ℂ {x : H | ∃ μ ∈ D, A x = (μ : ℂ) • x} : Set H)) :
-    HasPerfectlySpanningUnimodularEigenvectors A :=
-  ⟨haarCircleProb, isProbabilityMeasure_haarCircleProb, nullSingletonClass_haarCircleProb,
-    fun S hS h1 ↦ h S (dense_of_haarCircleProb_eq_one S hS h1)⟩
+    HasPerfectlySpanningUnimodularEigenvectors A := by
+  have : (𝓝[≠] (1 : Circle)).NeBot := circle_nhdsWithin_ne_one_neBot
+  refine ⟨TauCeti.haarProb Circle, inferInstance, inferInstance, fun S hS h1 ↦ h S ?_⟩
+  exact Measure.dense_of_ae (μ := TauCeti.haarProb Circle)
+    (ae_iff.mpr ((prob_compl_eq_zero_iff hS).mpr h1))
 
 /-- Having a perfectly spanning set of unimodular eigenvectors is invariant under conjugacy by
 continuous linear equivalences. -/
@@ -377,7 +344,7 @@ theorem HasPerfectlySpanningUnimodularEigenvectors.of_continuousLinearEquiv
 
 end PerfectlySpanning
 
-/-! ### 5. Measurable Eigenvector Field Extraction -/
+/-! ### 4. Measurable Eigenvector Field Extraction -/
 
 section MeasurableEigenvectorSelection
 
@@ -420,7 +387,7 @@ private lemma measurable_dite_zero {X Y : Type*} [MeasurableSpace X] [Measurable
       (((↑) : P → X) '' (f ⁻¹' E)) ∪ (if (0 : Y) ∈ E then Pᶜ else ∅) := by
     ext x; by_cases hx : x ∈ P <;> by_cases h0 : (0 : Y) ∈ E <;> simp [hx, h0]
   rw [hpre]
-  refine ((MeasurableEmbedding.subtype_coe hP).measurableSet_image.mpr (hf hE)).union ?_
+  refine ((MeasurableEmbedding.subtypeVal hP).measurableSet_image.mpr (hf hE)).union ?_
   split_ifs; exacts [hP.compl, MeasurableSet.empty]
 
 private lemma exists_measurable_eigenvectorField_closedBall {H : Type*}
@@ -444,82 +411,63 @@ private lemma exists_measurable_eigenvectorField_closedBall {H : Type*}
   have : PolishSpace K := inferInstance
   let : MeasurableSpace K := borel K
   have : BorelSpace K := ⟨rfl⟩
-  have hψ_ball : ∀ w : K, ψ w.1 ∈ Metric.closedBall x₀ r := fun w ↦ by
-    have hw : dist w.1.toStrongDual (InnerProductSpace.toDual ℂ H x₀) ≤ r := w.2
-    have hdist : dist (ψ w.1) x₀ = dist w.1.toStrongDual (InnerProductSpace.toDual ℂ H x₀) := by
+  have hψ_ball : ∀ w : K, ψ w.val ∈ Metric.closedBall x₀ r := fun w ↦ by
+    have hw : dist w.val.toStrongDual (InnerProductSpace.toDual ℂ H x₀) ≤ r := w.property
+    have hdist : dist (ψ w.val) x₀ = dist w.val.toStrongDual (InnerProductSpace.toDual ℂ H x₀) := by
       simpa [ψ] using (InnerProductSpace.toDual ℂ H).symm.isometry.dist_eq
-        w.1.toStrongDual (InnerProductSpace.toDual ℂ H x₀)
+        w.val.toStrongDual (InnerProductSpace.toDual ℂ H x₀)
     rw [Metric.mem_closedBall, hdist]; exact hw
-  let Φ : Circle → Set K := fun μ ↦ {w : K | A (ψ w.1) = (μ : ℂ) • ψ w.1}
-  have hΓ_closed : IsClosed (SetValuedMap.graph Φ) := by
-    have hEq : SetValuedMap.graph Φ =
-        ⋂ u : H, {p : Circle × K | p.2.1 (A.adjoint u) = star (p.1 : ℂ) * p.2.1 u} := by
+  let Γ : Set (Circle × K) := {p : Circle × K | A (ψ p.2.val) = (p.1 : ℂ) • ψ p.2.val}
+  have hΓ_closed : IsClosed Γ := by
+    have hEq : Γ =
+        ⋂ u : H, {p : Circle × K | p.2.val (A.adjoint u) = star (p.1 : ℂ) * p.2.val u} := by
       ext ⟨μ, w⟩
-      simp only [SetValuedMap.mem_graph_iff, Φ, Set.mem_ofPred_eq, Set.mem_iInter]
+      simp only [Γ, Set.mem_ofPred_eq, Set.mem_iInter]
       refine ⟨fun hA u ↦ ?_, fun hall ↦ ext_inner_right ℂ fun u ↦ ?_⟩
-      · rw [← hψ_inner w.1 (A.adjoint u), ContinuousLinearMap.adjoint_inner_right, hA,
-          inner_smul_left, starRingEnd_apply, hψ_inner w.1 u]
-      · rw [← ContinuousLinearMap.adjoint_inner_right, hψ_inner w.1 (A.adjoint u), hall u,
-          inner_smul_left, starRingEnd_apply, hψ_inner w.1 u]
+      · rw [← hψ_inner w.val (A.adjoint u), ContinuousLinearMap.adjoint_inner_right, hA,
+          inner_smul_left, starRingEnd_apply, hψ_inner w.val u]
+      · rw [← ContinuousLinearMap.adjoint_inner_right, hψ_inner w.val (A.adjoint u), hall u,
+          inner_smul_left, starRingEnd_apply, hψ_inner w.val u]
     rw [hEq]
     refine isClosed_iInter fun u ↦ isClosed_eq
-      ((WeakDual.eval_continuous (A.adjoint u)).comp (continuous_subtype_val.comp continuous_snd))
-      ((Complex.continuous_conj.comp (continuous_subtype_val.comp continuous_fst)).mul
-        ((WeakDual.eval_continuous u).comp (continuous_subtype_val.comp continuous_snd)))
-  have hpre_closed : ∀ C : Set K, IsClosed C → IsClosed (SetValuedMap.preimage Φ C) := fun C hC ↦ by
-    rw [SetValuedMap.preimage_eq_fst_image_graph_inter]
-    exact (((hΓ_closed.inter (isClosed_univ.prod hC)).isCompact).image continuous_fst).isClosed
-  let P : Set Circle := SetValuedMap.dom Φ
-  have hP_closed : IsClosed P := by simpa [P] using hpre_closed Set.univ isClosed_univ
-  have hΦ_effros : IsEffrosMeasurable Φ := fun U hU ↦ by
-    by_cases hUc : Uᶜ.Nonempty
-    · have hU_eq : U = ⋃ n : ℕ, {z : K | (1 : ℝ) / (n + 1 : ℝ) ≤ Metric.infDist z Uᶜ} := by
-        ext z; simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-        refine ⟨fun hzU ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
-        · obtain ⟨n, hn⟩ := exists_nat_one_div_lt <| lt_of_le_of_ne Metric.infDist_nonneg
-            (Ne.symm fun h0 ↦ ((hU.isClosed_compl.mem_iff_infDist_zero hUc).mpr h0) hzU)
-          exact ⟨n, hn.le⟩
-        · by_contra hzUc
-          have h0 : Metric.infDist z Uᶜ = 0 := Metric.infDist_zero_of_mem hzUc
-          linarith [show (0 : ℝ) < (1 : ℝ) / (n + 1 : ℝ) by positivity]
-      rw [hU_eq, SetValuedMap.preimage_iUnion]
-      exact MeasurableSet.iUnion fun n ↦
-        (hpre_closed _
-          (isClosed_le continuous_const (Metric.continuous_infDist_pt Uᶜ))).measurableSet
-    · rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at hUc
-      rw [hUc]; exact (hpre_closed Set.univ isClosed_univ).measurableSet
-  obtain ⟨s, hs_meas, hs_mem⟩ :=
-    MeasureTheory.exists_everywhereMeasurableSelection_of_isEffrosMeasurable
-      (Φ := fun μ : P ↦ Φ μ.1) (fun μ ↦ μ.2)
-      (fun μ ↦ hΓ_closed.preimage (continuous_const.prodMk continuous_id))
-      (fun U hU ↦ measurable_subtype_coe (hΦ_effros U hU))
-  let g : Circle → H := fun μ ↦ if h : μ ∈ P then ψ (s ⟨μ, h⟩).1 else 0
+      (WeakDual.continuous_eval (continuous_subtypeVal.comp continuous_snd) (A.adjoint u))
+      ((Complex.continuous_conj.comp (continuous_subtypeVal.comp continuous_fst)).mul
+        (WeakDual.continuous_eval (continuous_subtypeVal.comp continuous_snd) u))
+  let P : Set Circle := Prod.fst '' Γ
+  have hP_closed : IsClosed P := (hΓ_closed.isCompact.image continuous_fst).isClosed
+  let S : Set (P × K) := (fun q : P × K ↦ (q.1.val, q.2)) ⁻¹' Γ
+  have hS_closed : IsClosed S :=
+    hΓ_closed.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+  obtain ⟨s, hs_meas, hs_mem⟩ := hS_closed.exists_measurable_forall_mem fun μ : P ↦ by
+    rcases μ.property with ⟨⟨μ', w⟩, hΓ, rfl⟩
+    exact ⟨w, hΓ⟩
+  let g : Circle → H := fun μ ↦ if h : μ ∈ P then ψ (s ⟨μ, h⟩).val else 0
   have hg_meas : Measurable g := measurable_of_forall_measurable_inner fun u ↦ by
     have hinner_eq : (fun μ : Circle ↦ inner ℂ u (g μ)) =
-        fun μ : Circle ↦ if h : μ ∈ P then star ((s ⟨μ, h⟩).1 u) else 0 := by
+        fun μ : Circle ↦ if h : μ ∈ P then star ((s ⟨μ, h⟩).val u) else 0 := by
       ext μ; by_cases h : μ ∈ P
       · simp only [g, h, ↓reduceDIte]; rw [← inner_conj_symm, hψ_inner]; rfl
       · simp [g, h]
     rw [hinner_eq]
-    exact measurable_dite_zero hP_closed.measurableSet (f := fun μ : P ↦ star ((s μ).1 u))
+    exact measurable_dite_zero hP_closed.measurableSet (f := fun μ : P ↦ star ((s μ).val u))
       (((Complex.continuous_conj.comp
-        ((WeakDual.eval_continuous u).comp continuous_subtype_val)).measurable).comp hs_meas)
+        (WeakDual.continuous_eval continuous_subtypeVal u)).measurable).comp hs_meas)
   refine ⟨g, hg_meas, fun μ ↦ ?_, fun μ ↦ ?_, fun μ ⟨x, hx_ball, hAx⟩ ↦ ?_⟩
   · by_cases h : μ ∈ P
     · simp only [g, h, ↓reduceDIte]; exact hs_mem ⟨μ, h⟩
     · simp [g, h]
   · by_cases h : μ ∈ P
-    · have hdist : ‖ψ (s ⟨μ, h⟩).1 - x₀‖ ≤ r := by
+    · have hdist : ‖ψ (s ⟨μ, h⟩).val - x₀‖ ≤ r := by
         simpa [Metric.mem_closedBall, dist_eq_norm] using hψ_ball (s ⟨μ, h⟩)
-      have htri : ‖ψ (s ⟨μ, h⟩).1‖ ≤ ‖ψ (s ⟨μ, h⟩).1 - x₀‖ + ‖x₀‖ := by
-        simpa [sub_add_cancel] using norm_add_le (ψ (s ⟨μ, h⟩).1 - x₀) x₀
+      have htri : ‖ψ (s ⟨μ, h⟩).val‖ ≤ ‖ψ (s ⟨μ, h⟩).val - x₀‖ + ‖x₀‖ := by
+        simpa [sub_add_cancel] using norm_add_le (ψ (s ⟨μ, h⟩).val - x₀) x₀
       simp only [g, h, ↓reduceDIte]; linarith
     · simp only [g, h, ↓reduceDIte, norm_zero]; linarith [norm_nonneg x₀]
   · let w : WeakDual ℂ H := StrongDual.toWeakDual (InnerProductSpace.toDual ℂ H x)
     have hwK : w ∈ K := by
       change dist (InnerProductSpace.toDual ℂ H x) (InnerProductSpace.toDual ℂ H x₀) ≤ r
       simpa [Metric.mem_closedBall] using hx_ball
-    have hμP : μ ∈ P := ⟨⟨w, hwK⟩, by simpa [Φ, ψ, w] using hAx⟩
+    have hμP : μ ∈ P := ⟨(μ, ⟨w, hwK⟩), by simpa [Γ, ψ, w] using hAx, rfl⟩
     simpa [g, hμP] using hψ_ball (s ⟨μ, hμP⟩)
 
 /-- **Measurable eigenvector field extraction**: let $H$ be a separable complex Hilbert space,
@@ -619,7 +567,7 @@ theorem exists_measurable_eigenvectorFields_of_perfectlySpanning
 
 end MeasurableEigenvectorSelection
 
-/-! ### 6. Concrete Positive and Negative Witnesses -/
+/-! ### 5. Concrete Positive and Negative Witnesses -/
 
 section Witnesses
 
@@ -737,7 +685,6 @@ theorem exists_hasPerfectlySpanningUnimodularEigenvectors :
     hasPerfectlySpanningUnimodularEigenvectors_of_forall_dense fun D hD ↦ ?_⟩
   let eig : Circle → lp (fun _ : ℕ ↦ ℂ) 2 := fun μ ↦
     ⟨fun n ↦ ((μ : ℂ) / 2) ^ n, by
-      change Memℓp (fun n ↦ ((μ : ℂ) / 2) ^ n) 2
       rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
       refine (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 4) (by norm_num)).congr
         fun n ↦ ?_

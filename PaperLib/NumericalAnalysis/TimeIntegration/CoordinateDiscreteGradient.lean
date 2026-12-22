@@ -1,70 +1,37 @@
 module
 
-public import PaperLib.Dynamics.Hamiltonian.NoncanonicalPoisson.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import PaperLib.NumericalAnalysis.TimeIntegration.DiscreteGradient
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Coordinate Increment Discrete Gradients and Energy-Preserving Step Relations
 
-Coordinate increment splicing and Itoh–Abe discrete gradients on `Fin m → ℝ`, unconditional
+Coordinate increment splicing and Itoh–Abe discrete gradients on `Fin m → ℝ` (factored onto
+`NumericalAnalysis.coordHybrid` and `NumericalAnalysis.coordDiscreteGradient`), unconditional
 discrete gradient telescoping identities, interval-integral representations and local Lipschitz
 estimates on closed sup-norm balls, abstract adjoint and time-symmetric one-step relations and
 maps, forward/adjoint/symmetric coordinate increment discrete gradient (CIDG) step relations with
 exact energy conservation, and concrete nonlinear positive and non-skew negative witnesses.
-
-## Main declarations
-
-- **Coordinate increment splicing & Itoh–Abe discrete gradient**:
-  `NumericalAnalysis.coordIncPrefix`, `NumericalAnalysis.coordIncPrefixSucc`,
-  `NumericalAnalysis.coordIncSegment`, `NumericalAnalysis.coordIncDiscreteGrad`,
-  `NumericalAnalysis.coordIncDiscreteGrad_self`, `NumericalAnalysis.coordIncDiscreteGrad_congr`,
-  `NumericalAnalysis.coordIncDiscreteGrad_const`, `NumericalAnalysis.coordIncDiscreteGrad_add`,
-  `NumericalAnalysis.coordIncDiscreteGrad_sub`, `NumericalAnalysis.coordIncDiscreteGrad_neg`,
-  `NumericalAnalysis.coordIncDiscreteGrad_const_smul`,
-  `NumericalAnalysis.coordIncDiscreteGrad_add_const`,
-  `NumericalAnalysis.tendsto_coordIncDiscreteGrad_pert_of_ne`,
-  `NumericalAnalysis.tendsto_coordIncDiscreteGrad_pert_of_eq`,
-  `NumericalAnalysis.tendsto_coordIncDiscreteGrad_pert`,
-  `NumericalAnalysis.dotProduct_coordIncDiscreteGrad_sub`,
-  `NumericalAnalysis.dotProduct_coordIncDiscreteGrad_sub_swap`,
-  `NumericalAnalysis.norm_coordIncSegment_sub_le`, `NumericalAnalysis.dist_coordIncSegment_le`,
-  `NumericalAnalysis.coordIncSegment_mem_closedBall`,
-  `NumericalAnalysis.coordIncDiscreteGrad_eq_intervalIntegral`,
-  `NumericalAnalysis.norm_coordIncDiscreteGrad_le`,
-  `NumericalAnalysis.norm_coordIncDiscreteGrad_sub_le`.
-- **Abstract one-step adjoint & time-symmetry**:
-  `NumericalAnalysis.IsAdjointStepRel`, `NumericalAnalysis.IsTimeSymmetricStepRel`,
-  `NumericalAnalysis.IsAdjointStepMap`, `NumericalAnalysis.IsTimeSymmetricStepMap`,
-  `NumericalAnalysis.isTimeSymmetricStepRel_comp_adjoint`,
-  `NumericalAnalysis.isTimeSymmetricStepMap_comp_adjoint`.
-- **CIDG step relations & exact energy conservation**:
-  `NumericalAnalysis.IsCoordIncStepForward`, `NumericalAnalysis.IsCoordIncStepAdjoint`,
-  `NumericalAnalysis.IsCoordIncStepSymm`,
-  `NumericalAnalysis.isCoordIncStepAdjoint_iff_forward_neg`,
-  `NumericalAnalysis.isCoordIncStepSymm_symm`,
-  `NumericalAnalysis.IsCoordIncStepForward.energy_eq`,
-  `NumericalAnalysis.IsCoordIncStepAdjoint.energy_eq`,
-  `NumericalAnalysis.IsCoordIncStepSymm.energy_eq`,
-  `NumericalAnalysis.eq_of_forall_isCoordIncStepForward`,
-  `NumericalAnalysis.eq_of_forall_isCoordIncStepAdjoint`,
-  `NumericalAnalysis.eq_of_forall_isCoordIncStepSymm`.
-- **Witnesses**:
-  `NumericalAnalysis.exists_isCoordIncStepForward_stdSymplectic2D_nontrivial`,
-  `NumericalAnalysis.exists_isCoordIncStepForward_not_energy_preserving_of_nonSkew`.
 
 ## Source correspondence
 
 Formalizes Itoh–Abe coordinate increment discrete gradient calculus and relational/map adjoint
 and symmetric composition theory for non-canonical Hamiltonian systems (Itoh–Abe 1988;
 Hairer–Lubich–Wanner, Geometric Numerical Integration; paired with
-`PaperLib.Dynamics.Hamiltonian.NoncanonicalPoisson.Basic`). Local Banach contraction solvability on
-closed sup-norm balls is developed in
+`PaperLib.Dynamics.Hamiltonian.NoncanonicalPoisson.Basic` and
+`PaperLib.NumericalAnalysis.TimeIntegration.DiscreteGradient`). Local Banach contraction
+solvability on closed sup-norm balls is developed in
 `PaperLib.NumericalAnalysis.TimeIntegration.DiscreteGradientSolver`.
+
+## References
+
+* Yexin Li, Ping Jiang, Haochen Li, *A novel directly energy-preserving method for charged
+  particle dynamics*, arXiv:2403.17322 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 
@@ -79,9 +46,9 @@ section CoordIncSplicing
 variable {m : ℕ}
 
 /-- Coordinate increment prefix splicing: entries strictly before `i` come from `z'`, and
-entries at or after `i` come from `z`. -/
-def coordIncPrefix (z' z : Fin m → ℝ) (i : Fin m) : Fin m → ℝ :=
-  fun j ↦ if j < i then z' j else z j
+entries at or after `i` come from `z`, backed by `coordHybrid`. -/
+@[expose] def coordIncPrefix (z' z : Fin m → ℝ) (i : Fin m) : Fin m → ℝ :=
+  coordHybrid z z' i.val
 
 lemma coordIncPrefix_def (z' z : Fin m → ℝ) (i : Fin m) :
     coordIncPrefix z' z i = fun j ↦ if j < i then z' j else z j := rfl
@@ -99,15 +66,17 @@ lemma coordIncPrefix_apply_of_le (z' z : Fin m → ℝ) {i j : Fin m} (h : i ≤
     coordIncPrefix z z i = z := by ext j; simp
 
 /-- Successor coordinate increment prefix splicing: entries at or before `i` come from `z'`,
-and entries strictly after `i` come from `z`. -/
-def coordIncPrefixSucc (z' z : Fin m → ℝ) (i : Fin m) : Fin m → ℝ :=
-  fun j ↦ if j ≤ i then z' j else z j
+and entries strictly after `i` come from `z`, backed by `coordHybrid`. -/
+@[expose] def coordIncPrefixSucc (z' z : Fin m → ℝ) (i : Fin m) : Fin m → ℝ :=
+  coordHybrid z z' (i.val + 1)
 
 lemma coordIncPrefixSucc_def (z' z : Fin m → ℝ) (i : Fin m) :
-    coordIncPrefixSucc z' z i = fun j ↦ if j ≤ i then z' j else z j := rfl
+    coordIncPrefixSucc z' z i = fun j ↦ if j ≤ i then z' j else z j := by
+  ext j; simp only [coordIncPrefixSucc, coordHybrid, Nat.lt_succ_iff, Fin.le_def]
 
 @[simp, grind =] lemma coordIncPrefixSucc_apply (z' z : Fin m → ℝ) (i j : Fin m) :
-    coordIncPrefixSucc z' z i j = if j ≤ i then z' j else z j := rfl
+    coordIncPrefixSucc z' z i j = if j ≤ i then z' j else z j := by
+  rw [coordIncPrefixSucc_def]
 
 lemma coordIncPrefixSucc_apply_of_le (z' z : Fin m → ℝ) {i j : Fin m} (h : j ≤ i) :
     coordIncPrefixSucc z' z i j = z' j := by simp [h]
@@ -134,7 +103,7 @@ theorem coordIncPrefixSucc_eq_prefix_of_eq {z' z : Fin m → ℝ} {i : Fin m} (h
 
 /-- Affine segment interpolating the `i`-th coordinate of `coordIncPrefix z' z i` from `z i`
 at `t = 0` to `z' i` at `t = 1`. -/
-def coordIncSegment (z' z : Fin m → ℝ) (i : Fin m) (t : ℝ) : Fin m → ℝ :=
+@[expose] def coordIncSegment (z' z : Fin m → ℝ) (i : Fin m) (t : ℝ) : Fin m → ℝ :=
   Function.update (coordIncPrefix z' z i) i ((1 - t) * z i + t * z' i)
 
 lemma coordIncSegment_def (z' z : Fin m → ℝ) (i : Fin m) (t : ℝ) :
@@ -229,57 +198,55 @@ theorem coordIncPrefixSucc_mem_closedBall {z' z c : Fin m → ℝ} {r : ℝ}
   simpa only [coordIncSegment_one] using
     coordIncSegment_mem_closedBall hz' hz i ⟨zero_le_one, le_rfl⟩
 
-/-- The Itoh–Abe coordinate increment discrete gradient of `H : (Fin m → ℝ) → ℝ` at `(z', z)`:
-component `i` is the coordinate difference quotient across `z' i - z i`, falling back to the
-`i`-th coordinate partial derivative at `coordIncPrefix z' z i` when `z' i = z i`. -/
-noncomputable def coordIncDiscreteGrad (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) (i : Fin m) :
-    ℝ :=
-  if z' i = z i then Dynamics.partialDeriv i H (coordIncPrefix z' z i)
-  else (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i)
+/-- The Itoh–Abe coordinate increment discrete gradient of `H : (Fin m → ℝ) → ℝ` at `(z', z)`,
+factored onto `NumericalAnalysis.coordDiscreteGradient`. -/
+@[expose] noncomputable def coordIncDiscreteGrad (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ)
+    (i : Fin m) : ℝ :=
+  coordDiscreteGradient H z z' i
 
 lemma coordIncDiscreteGrad_def (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) :
     coordIncDiscreteGrad H z' z = fun i ↦
       if z' i = z i then Dynamics.partialDeriv i H (coordIncPrefix z' z i)
-      else (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i) := rfl
+      else (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i) := by
+  classical
+  ext i
+  by_cases h : z' i = z i
+  · simp [coordIncDiscreteGrad, coordIncPrefix, h]
+  · simp [coordIncDiscreteGrad, coordIncPrefix, coordIncPrefixSucc, h]
 
 lemma coordIncDiscreteGrad_apply (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) (i : Fin m) :
     coordIncDiscreteGrad H z' z i =
       if z' i = z i then Dynamics.partialDeriv i H (coordIncPrefix z' z i)
-      else (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i) := rfl
+      else (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i) := by
+  rw [coordIncDiscreteGrad_def]
 
 @[simp, grind =] lemma coordIncDiscreteGrad_apply_of_eq (H : (Fin m → ℝ) → ℝ)
     {z' z : Fin m → ℝ} {i : Fin m} (h : z' i = z i) :
-    coordIncDiscreteGrad H z' z i = Dynamics.partialDeriv i H (coordIncPrefix z' z i) := by
-  simp [coordIncDiscreteGrad_apply, h]
+    coordIncDiscreteGrad H z' z i = Dynamics.partialDeriv i H (coordIncPrefix z' z i) :=
+  coordDiscreteGradient_apply_of_eq H h
 
 @[simp, grind =] lemma coordIncDiscreteGrad_apply_of_ne (H : (Fin m → ℝ) → ℝ)
     {z' z : Fin m → ℝ} {i : Fin m} (h : z' i ≠ z i) :
     coordIncDiscreteGrad H z' z i =
-      (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i) := by
-  simp [coordIncDiscreteGrad_apply, h]
+      (H (coordIncPrefixSucc z' z i) - H (coordIncPrefix z' z i)) / (z' i - z i) :=
+  coordDiscreteGradient_apply_of_ne H h
 
 @[simp, grind =] theorem coordIncDiscreteGrad_self (H : (Fin m → ℝ) → ℝ) (z : Fin m → ℝ) :
-    coordIncDiscreteGrad H z z = Dynamics.grad H z := by
-  ext i; rw [coordIncDiscreteGrad_apply_of_eq H rfl, coordIncPrefix_self, Dynamics.grad_apply]
+    coordIncDiscreteGrad H z z = Dynamics.grad H z :=
+  coordDiscreteGradient_self H z
 
 /-- Local congruence for `coordIncDiscreteGrad` when `H₁` and `H₂` agree on a neighborhood of
 `coordIncPrefix z' z i` and at `coordIncPrefixSucc z' z i`. -/
 theorem coordIncDiscreteGrad_congr {H₁ H₂ : (Fin m → ℝ) → ℝ} {z' z : Fin m → ℝ} {i : Fin m}
     (hpre : H₁ =ᶠ[𝓝 (coordIncPrefix z' z i)] H₂)
     (hsucc : H₁ (coordIncPrefixSucc z' z i) = H₂ (coordIncPrefixSucc z' z i)) :
-    coordIncDiscreteGrad H₁ z' z i = coordIncDiscreteGrad H₂ z' z i := by
-  by_cases hzi : z' i = z i
-  · rw [coordIncDiscreteGrad_apply_of_eq _ hzi, coordIncDiscreteGrad_apply_of_eq _ hzi]
-    exact Dynamics.partialDeriv_congr_eventuallyEq i hpre
-  · rw [coordIncDiscreteGrad_apply_of_ne _ hzi, coordIncDiscreteGrad_apply_of_ne _ hzi,
-      hsucc, hpre.eq_of_nhds]
+    coordIncDiscreteGrad H₁ z' z i = coordIncDiscreteGrad H₂ z' z i :=
+  coordDiscreteGradient_congr hpre hsucc
 
 /-- Every coordinate increment discrete gradient of a constant function vanishes. -/
 @[simp] theorem coordIncDiscreteGrad_const (c : ℝ) (z' z : Fin m → ℝ) :
-    coordIncDiscreteGrad (fun _ ↦ c) z' z = 0 := by
-  ext i; by_cases hzi : z' i = z i
-  · rw [coordIncDiscreteGrad_apply_of_eq _ hzi, Dynamics.partialDeriv_const, Pi.zero_apply]
-  · simp [hzi]
+    coordIncDiscreteGrad (fun _ ↦ c) z' z = 0 :=
+  coordDiscreteGradient_const c z z'
 
 /-- Additivity of `coordIncDiscreteGrad` when both summands are differentiable at
 `coordIncPrefix z' z i`. -/
@@ -287,11 +254,8 @@ theorem coordIncDiscreteGrad_add {H₁ H₂ : (Fin m → ℝ) → ℝ} {z' z : F
     (h₁ : DifferentiableAt ℝ H₁ (coordIncPrefix z' z i))
     (h₂ : DifferentiableAt ℝ H₂ (coordIncPrefix z' z i)) :
     coordIncDiscreteGrad (fun y ↦ H₁ y + H₂ y) z' z i =
-      coordIncDiscreteGrad H₁ z' z i + coordIncDiscreteGrad H₂ z' z i := by
-  by_cases hzi : z' i = z i
-  · rw [coordIncDiscreteGrad_apply_of_eq _ hzi, coordIncDiscreteGrad_apply_of_eq _ hzi,
-      coordIncDiscreteGrad_apply_of_eq _ hzi, Dynamics.partialDeriv_add i h₁ h₂]
-  · simp only [coordIncDiscreteGrad_apply_of_ne _ hzi]; ring
+      coordIncDiscreteGrad H₁ z' z i + coordIncDiscreteGrad H₂ z' z i :=
+  coordDiscreteGradient_add h₁ h₂
 
 /-- Subtraction rule for `coordIncDiscreteGrad` when both functions are differentiable at
 `coordIncPrefix z' z i`. -/
@@ -299,35 +263,23 @@ theorem coordIncDiscreteGrad_sub {H₁ H₂ : (Fin m → ℝ) → ℝ} {z' z : F
     (h₁ : DifferentiableAt ℝ H₁ (coordIncPrefix z' z i))
     (h₂ : DifferentiableAt ℝ H₂ (coordIncPrefix z' z i)) :
     coordIncDiscreteGrad (fun y ↦ H₁ y - H₂ y) z' z i =
-      coordIncDiscreteGrad H₁ z' z i - coordIncDiscreteGrad H₂ z' z i := by
-  by_cases hzi : z' i = z i
-  · rw [coordIncDiscreteGrad_apply_of_eq _ hzi, coordIncDiscreteGrad_apply_of_eq _ hzi,
-      coordIncDiscreteGrad_apply_of_eq _ hzi, Dynamics.partialDeriv_sub i h₁ h₂]
-  · simp only [coordIncDiscreteGrad_apply_of_ne _ hzi]; ring
+      coordIncDiscreteGrad H₁ z' z i - coordIncDiscreteGrad H₂ z' z i :=
+  coordDiscreteGradient_sub h₁ h₂
 
 /-- Negation commutes unconditionally with `coordIncDiscreteGrad`. -/
 theorem coordIncDiscreteGrad_neg (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) :
-    coordIncDiscreteGrad (fun y ↦ -H y) z' z = -coordIncDiscreteGrad H z' z := by
-  ext i; by_cases hzi : z' i = z i
-  · rw [Pi.neg_apply, coordIncDiscreteGrad_apply_of_eq _ hzi,
-      coordIncDiscreteGrad_apply_of_eq _ hzi, Dynamics.partialDeriv_neg]
-  · simp only [Pi.neg_apply, coordIncDiscreteGrad_apply_of_ne _ hzi]; ring
+    coordIncDiscreteGrad (fun y ↦ -H y) z' z = -coordIncDiscreteGrad H z' z :=
+  coordDiscreteGradient_neg H z z'
 
 /-- Scalar multiplication commutes unconditionally with `coordIncDiscreteGrad` over `ℝ`. -/
 theorem coordIncDiscreteGrad_const_smul (c : ℝ) (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) :
-    coordIncDiscreteGrad (fun y ↦ c * H y) z' z = c • coordIncDiscreteGrad H z' z := by
-  ext i; by_cases hzi : z' i = z i
-  · rw [Pi.smul_apply, smul_eq_mul, coordIncDiscreteGrad_apply_of_eq _ hzi,
-      coordIncDiscreteGrad_apply_of_eq _ hzi, Dynamics.partialDeriv_const_mul]
-  · simp only [Pi.smul_apply, smul_eq_mul, coordIncDiscreteGrad_apply_of_ne _ hzi]; ring
+    coordIncDiscreteGrad (fun y ↦ c * H y) z' z = c • coordIncDiscreteGrad H z' z :=
+  coordDiscreteGradient_const_smul c H z z'
 
 /-- Adding a constant to `H` unconditionally leaves `coordIncDiscreteGrad` unchanged. -/
 theorem coordIncDiscreteGrad_add_const (H : (Fin m → ℝ) → ℝ) (c : ℝ) (z' z : Fin m → ℝ) :
-    coordIncDiscreteGrad (fun y ↦ H y + c) z' z = coordIncDiscreteGrad H z' z := by
-  ext i; by_cases hzi : z' i = z i
-  · rw [coordIncDiscreteGrad_apply_of_eq _ hzi, coordIncDiscreteGrad_apply_of_eq _ hzi,
-      Dynamics.partialDeriv_apply, Dynamics.partialDeriv_apply, fderiv_add_const]
-  · simp only [coordIncDiscreteGrad_apply_of_ne _ hzi]; ring
+    coordIncDiscreteGrad (fun y ↦ H y + c) z' z = coordIncDiscreteGrad H z' z :=
+  coordDiscreteGradient_add_const H c z z'
 
 /-- Diagonal perturbation limit when `z' i ≠ z i`: the perturbed difference quotient converges in
 `𝓝 0` to `coordIncDiscreteGrad H z' z i` assuming continuity of `H` at `coordIncPrefixSucc`. -/
@@ -407,33 +359,14 @@ theorem tendsto_coordIncDiscreteGrad_pert {H : (Fin m → ℝ) → ℝ} {z' z : 
 /-- Unconditional discrete gradient telescoping identity:
 `dotProduct (coordIncDiscreteGrad H z' z) (z' - z) = H z' - H z`. -/
 theorem dotProduct_coordIncDiscreteGrad_sub (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) :
-    dotProduct (coordIncDiscreteGrad H z' z) (z' - z) = H z' - H z := by
-  let p : ℕ → Fin m → ℝ := fun k j ↦ if j.1 < k then z' j else z j
-  have hterm : ∀ i : Fin m,
-      coordIncDiscreteGrad H z' z i * (z' i - z i) = H (p (i.1 + 1)) - H (p i.1) := fun i ↦ by
-    have hp0 : p i.1 = coordIncPrefix z' z i := rfl
-    have hp1 : p (i.1 + 1) = coordIncPrefixSucc z' z i := by
-      ext j; simp only [p, coordIncPrefixSucc_apply, Nat.lt_succ_iff, Fin.le_def]
-    rw [hp0, hp1]
-    by_cases hzi : z' i = z i
-    · rw [hzi, sub_self, mul_zero, coordIncPrefixSucc_eq_prefix_of_eq hzi, sub_self]
-    · rw [coordIncDiscreteGrad_apply_of_ne H hzi, div_mul_cancel₀ _ (sub_ne_zero.mpr hzi)]
-  calc dotProduct (coordIncDiscreteGrad H z' z) (z' - z)
-      = ∑ i : Fin m, coordIncDiscreteGrad H z' z i * (z' i - z i) := rfl
-    _ = ∑ i : Fin m, (H (p (i.1 + 1)) - H (p i.1)) := Finset.sum_congr rfl fun i _ ↦ hterm i
-    _ = ∑ k ∈ Finset.range m, (H (p (k + 1)) - H (p k)) :=
-      Fin.sum_univ_eq_sum_range (fun k ↦ H (p (k + 1)) - H (p k)) m
-    _ = H (p m) - H (p 0) := Finset.sum_range_sub (fun k ↦ H (p k)) m
-    _ = H z' - H z := by
-      rw [show p m = z' from funext fun j ↦ by simp [p, j.2],
-        show p 0 = z from funext fun j ↦ by simp [p]]
+    dotProduct (coordIncDiscreteGrad H z' z) (z' - z) = H z' - H z :=
+  dotProduct_coordDiscreteGradient_sub H z z'
 
 /-- Swapped-endpoint discrete gradient telescoping identity:
 `dotProduct (coordIncDiscreteGrad H z z') (z' - z) = H z' - H z`. -/
 theorem dotProduct_coordIncDiscreteGrad_sub_swap (H : (Fin m → ℝ) → ℝ) (z' z : Fin m → ℝ) :
-    dotProduct (coordIncDiscreteGrad H z z') (z' - z) = H z' - H z := by
-  have hneg : z' - z = -(z - z') := by abel
-  rw [hneg, dotProduct_neg, dotProduct_coordIncDiscreteGrad_sub, neg_sub]
+    dotProduct (coordIncDiscreteGrad H z z') (z' - z) = H z' - H z :=
+  dotProduct_coordDiscreteGradient_sub_swap H z z'
 
 /-- Integral representation of `coordIncDiscreteGrad` on `Metric.closedBall c r` when `H` is
 differentiable on an open neighborhood `Ω ⊇ closedBall c r` and `Dynamics.partialDeriv i H` is
@@ -564,12 +497,13 @@ section AbstractOneStep
 variable {α : Type*}
 
 /-- One-step relation `R₂` is the time-reversal adjoint of `R₁`: `R₂ h z z' ↔ R₁ (-h) z' z`. -/
-def IsAdjointStepRel (R₁ R₂ : ℝ → α → α → Prop) : Prop := ∀ h z z', R₂ h z z' ↔ R₁ (-h) z' z
+@[expose] def IsAdjointStepRel (R₁ R₂ : ℝ → α → α → Prop) : Prop :=
+  ∀ h z z', R₂ h z z' ↔ R₁ (-h) z' z
 
 lemma isAdjointStepRel_def (R₁ R₂ : ℝ → α → α → Prop) :
     IsAdjointStepRel R₁ R₂ = ∀ h z z', R₂ h z z' ↔ R₁ (-h) z' z := rfl
 
-@[simp, grind =] lemma isAdjointStepRel_iff {R₁ R₂ : ℝ → α → α → Prop} :
+@[grind =] lemma isAdjointStepRel_iff {R₁ R₂ : ℝ → α → α → Prop} :
     IsAdjointStepRel R₁ R₂ ↔ ∀ h z z', R₂ h z z' ↔ R₁ (-h) z' z := Iff.rfl
 
 /-- Symmetry of the relational adjoint pairing: if `R₂` is the adjoint of `R₁`, then `R₁` is
@@ -578,12 +512,13 @@ theorem IsAdjointStepRel.symm {R₁ R₂ : ℝ → α → α → Prop} (h : IsAd
     IsAdjointStepRel R₂ R₁ := fun s z z' ↦ by simpa only [neg_neg] using (h (-s) z' z).symm
 
 /-- A one-step relation `R` is time-symmetric if `R h z z' ↔ R (-h) z' z`. -/
-def IsTimeSymmetricStepRel (R : ℝ → α → α → Prop) : Prop := ∀ h z z', R h z z' ↔ R (-h) z' z
+@[expose] def IsTimeSymmetricStepRel (R : ℝ → α → α → Prop) : Prop :=
+  ∀ h z z', R h z z' ↔ R (-h) z' z
 
 lemma isTimeSymmetricStepRel_def (R : ℝ → α → α → Prop) :
     IsTimeSymmetricStepRel R = ∀ h z z', R h z z' ↔ R (-h) z' z := rfl
 
-@[simp, grind =] lemma isTimeSymmetricStepRel_iff {R : ℝ → α → α → Prop} :
+@[grind =] lemma isTimeSymmetricStepRel_iff {R : ℝ → α → α → Prop} :
     IsTimeSymmetricStepRel R ↔ ∀ h z z', R h z z' ↔ R (-h) z' z := Iff.rfl
 
 /-- A one-step relation is time-symmetric iff it is its own relational adjoint. -/
@@ -607,13 +542,13 @@ theorem isTimeSymmetricStepRel_comp_adjoint {R₁ R₂ : ℝ → α → α → P
 
 /-- One-step map `Φ₂` is the adjoint of `Φ₁` if `Φ₂ (-h) (Φ₁ h z) = z` and
 `Φ₁ (-h) (Φ₂ h z) = z` for all `h` and `z`. -/
-def IsAdjointStepMap (Φ₁ Φ₂ : ℝ → α → α) : Prop :=
+@[expose] def IsAdjointStepMap (Φ₁ Φ₂ : ℝ → α → α) : Prop :=
   ∀ h z, Φ₂ (-h) (Φ₁ h z) = z ∧ Φ₁ (-h) (Φ₂ h z) = z
 
 lemma isAdjointStepMap_def (Φ₁ Φ₂ : ℝ → α → α) :
     IsAdjointStepMap Φ₁ Φ₂ = ∀ h z, Φ₂ (-h) (Φ₁ h z) = z ∧ Φ₁ (-h) (Φ₂ h z) = z := rfl
 
-@[simp, grind =] lemma isAdjointStepMap_iff {Φ₁ Φ₂ : ℝ → α → α} :
+@[grind =] lemma isAdjointStepMap_iff {Φ₁ Φ₂ : ℝ → α → α} :
     IsAdjointStepMap Φ₁ Φ₂ ↔ ∀ h z, Φ₂ (-h) (Φ₁ h z) = z ∧ Φ₁ (-h) (Φ₂ h z) = z := Iff.rfl
 
 /-- Symmetry of `IsAdjointStepMap`. -/
@@ -631,12 +566,12 @@ theorem isAdjointStepMap_iff_rel {Φ₁ Φ₂ : ℝ → α → α} :
     exact ⟨(h (-s) (Φ₁ s z) z).2 (by simp), (h s z (Φ₂ s z)).1 rfl⟩
 
 /-- A one-step map `Φ` is time-symmetric if `Φ (-h) (Φ h z) = z` for all `h` and `z`. -/
-def IsTimeSymmetricStepMap (Φ : ℝ → α → α) : Prop := ∀ h z, Φ (-h) (Φ h z) = z
+@[expose] def IsTimeSymmetricStepMap (Φ : ℝ → α → α) : Prop := ∀ h z, Φ (-h) (Φ h z) = z
 
 lemma isTimeSymmetricStepMap_def (Φ : ℝ → α → α) :
     IsTimeSymmetricStepMap Φ = ∀ h z, Φ (-h) (Φ h z) = z := rfl
 
-@[simp, grind =] lemma isTimeSymmetricStepMap_iff {Φ : ℝ → α → α} :
+@[grind =] lemma isTimeSymmetricStepMap_iff {Φ : ℝ → α → α} :
     IsTimeSymmetricStepMap Φ ↔ ∀ h z, Φ (-h) (Φ h z) = z := Iff.rfl
 
 /-- A one-step map is time-symmetric iff it is its own adjoint. -/
@@ -662,7 +597,7 @@ variable {m : ℕ} (K : (Fin m → ℝ) → Matrix (Fin m) (Fin m) ℝ) (H : (Fi
 
 /-- Forward coordinate increment discrete gradient step (CIDG-I):
 `z' - z = h • (K ((1/2) • (z' + z))).mulVec (coordIncDiscreteGrad H z' z)`. -/
-def IsCoordIncStepForward (h : ℝ) (z z' : Fin m → ℝ) : Prop :=
+@[expose] def IsCoordIncStepForward (h : ℝ) (z z' : Fin m → ℝ) : Prop :=
   z' - z = h • (K ((1 / 2 : ℝ) • (z' + z))).mulVec (coordIncDiscreteGrad H z' z)
 
 lemma isCoordIncStepForward_def (h : ℝ) (z z' : Fin m → ℝ) :
@@ -675,7 +610,7 @@ lemma isCoordIncStepForward_def (h : ℝ) (z z' : Fin m → ℝ) :
 
 /-- Adjoint coordinate increment discrete gradient step (CIDG-II):
 `z' - z = h • (K ((1/2) • (z' + z))).mulVec (coordIncDiscreteGrad H z z')`. -/
-def IsCoordIncStepAdjoint (h : ℝ) (z z' : Fin m → ℝ) : Prop :=
+@[expose] def IsCoordIncStepAdjoint (h : ℝ) (z z' : Fin m → ℝ) : Prop :=
   z' - z = h • (K ((1 / 2 : ℝ) • (z' + z))).mulVec (coordIncDiscreteGrad H z z')
 
 lemma isCoordIncStepAdjoint_def (h : ℝ) (z z' : Fin m → ℝ) :
@@ -688,14 +623,14 @@ lemma isCoordIncStepAdjoint_def (h : ℝ) (z z' : Fin m → ℝ) :
 
 /-- Symmetric coordinate increment discrete gradient composition step (CIDG-C):
 half-step `IsCoordIncStepAdjoint` followed by half-step `IsCoordIncStepForward`. -/
-def IsCoordIncStepSymm (h : ℝ) (z z' : Fin m → ℝ) : Prop :=
+@[expose] def IsCoordIncStepSymm (h : ℝ) (z z' : Fin m → ℝ) : Prop :=
   ∃ w, IsCoordIncStepAdjoint K H (h / 2) z w ∧ IsCoordIncStepForward K H (h / 2) w z'
 
 lemma isCoordIncStepSymm_def (h : ℝ) (z z' : Fin m → ℝ) :
     IsCoordIncStepSymm K H h z z' =
       ∃ w, IsCoordIncStepAdjoint K H (h / 2) z w ∧ IsCoordIncStepForward K H (h / 2) w z' := rfl
 
-@[simp, grind =] lemma isCoordIncStepSymm_iff {h : ℝ} {z z' : Fin m → ℝ} :
+@[grind =] lemma isCoordIncStepSymm_iff {h : ℝ} {z z' : Fin m → ℝ} :
     IsCoordIncStepSymm K H h z z' ↔
       ∃ w, IsCoordIncStepAdjoint K H (h / 2) z w ∧ IsCoordIncStepForward K H (h / 2) w z' :=
   Iff.rfl
@@ -728,7 +663,8 @@ lemma isCoordIncStepAdjoint_zero_iff {z z' : Fin m → ℝ} :
     IsCoordIncStepAdjoint K H 0 z z' ↔ z' = z := by simp [sub_eq_zero]
 
 lemma isCoordIncStepSymm_zero_iff {z z' : Fin m → ℝ} :
-    IsCoordIncStepSymm K H 0 z z' ↔ z' = z := by simp [sub_eq_zero]
+    IsCoordIncStepSymm K H 0 z z' ↔ z' = z := by
+  rw [isCoordIncStepSymm_iff]; simp [sub_eq_zero]
 
 variable {K H}
 

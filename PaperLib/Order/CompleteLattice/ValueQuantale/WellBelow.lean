@@ -65,6 +65,8 @@ proved under standard Lean axioms.
   University Press, New York, 2002, ISBN 0-521-78451-4, doi:10.1017/cbo9780511809088, MR1902334.
 - G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011, ISBN 978-3-0348-0018-1,
   doi:10.1007/978-3-0348-0018-1, MR2768581.
+* César López-Pastor, Tatiana Pedraza, Jesús Rodríguez-López, *Quasi-pseudometric modular spaces
+  as $\mathscr{Q}$-categories*, arXiv:2604.27588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,14 +211,14 @@ theorem eq_sSup_wellBelow {L : Type*} [CompletelyDistribLattice L] (b : L) :
     b = sSup {a : L | WellBelow a b} := by
   refine le_antisymm ?_ (sSup_le fun a ha ↦ ha.le)
   let I : Type _ := {S : Set L // b ≤ sSup S}
-  have hle : b ≤ ⨅ S : I, ⨆ s : S.1, (s : L) :=
+  have hle : b ≤ ⨅ S : I, ⨆ s : S.val, (s : L) :=
     le_iInf fun S ↦ by
       rw [← sSup_eq_iSup']
-      exact S.2
+      exact S.property
   rw [iInf_iSup_eq] at hle
   refine hle.trans (iSup_le fun g ↦ le_sSup ?_)
   intro S hbS
-  refine ⟨(g ⟨S, hbS⟩ : L), (g ⟨S, hbS⟩).2, iInf_le (fun T : I ↦ (g T : L)) ⟨S, hbS⟩⟩
+  refine ⟨(g ⟨S, hbS⟩ : L), (g ⟨S, hbS⟩).property, iInf_le (fun T : I ↦ (g T : L)) ⟨S, hbS⟩⟩
 
 /-- **Raney's Theorem (converse).** A complete lattice `L` in which every element is the supremum of
 the elements well below it is a completely distributive lattice. -/

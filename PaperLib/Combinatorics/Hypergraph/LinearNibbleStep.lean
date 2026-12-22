@@ -51,6 +51,11 @@ to `v` approximates `(1 - mStar) ^ (k - 1) * H.degree v` within `2 ^ (k + 5) * k
 ## Formalization notes
 
 None.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,26 +90,26 @@ variable {k : ℕ} {V : Type*} [DecidableEq V]
 `f ∈ H.edges` satisfies `ω f = false`. -/
 def isolatedMatching (H : UniformHypergraph k V) (ω : ↥H.edges → Bool) : Finset (Finset V) :=
   (Finset.univ.filter fun e : ↥H.edges ↦
-    ω e = true ∧ ∀ f : ↥H.edges, f ≠ e → ¬ Disjoint e.1 f.1 → ω f = false).image Subtype.val
+    ω e = true ∧ ∀ f : ↥H.edges, f ≠ e → ¬ Disjoint e.val f.val → ω f = false).image Subtype.val
 
 /-- Definitional unfolding of `TauCeti.UniformHypergraph.isolatedMatching`. -/
 lemma isolatedMatching_def (H : UniformHypergraph k V) (ω : ↥H.edges → Bool) :
     isolatedMatching H ω =
       (Finset.univ.filter fun e : ↥H.edges ↦
-        ω e = true ∧ ∀ f : ↥H.edges, f ≠ e → ¬ Disjoint e.1 f.1 → ω f = false).image
+        ω e = true ∧ ∀ f : ↥H.edges, f ≠ e → ¬ Disjoint e.val f.val → ω f = false).image
           Subtype.val := by rfl
 
 /-- Every hyperedge in `isolatedMatching H ω` belongs to `H.edges`. -/
 theorem isolatedMatching_subset (H : UniformHypergraph k V) (ω : ↥H.edges → Bool) :
     isolatedMatching H ω ⊆ H.edges := fun _ he ↦ by
-  rcases Finset.mem_image.mp he with ⟨f, _, rfl⟩; exact f.2
+  rcases Finset.mem_image.mp he with ⟨f, _, rfl⟩; exact f.property
 
 /-- Membership characterization of `TauCeti.UniformHypergraph.isolatedMatching`. -/
 @[simp] theorem mem_isolatedMatching_iff {H : UniformHypergraph k V} {ω : ↥H.edges → Bool}
     {e : Finset V} :
     e ∈ isolatedMatching H ω ↔
       ∃ he : e ∈ H.edges,
-        ω ⟨e, he⟩ = true ∧ ∀ f : ↥H.edges, f ≠ ⟨e, he⟩ → ¬ Disjoint e f.1 → ω f = false := by
+        ω ⟨e, he⟩ = true ∧ ∀ f : ↥H.edges, f ≠ ⟨e, he⟩ → ¬ Disjoint e f.val → ω f = false := by
   constructor
   · intro he
     rcases Finset.mem_image.mp he with ⟨⟨e', he'⟩, hf, rfl⟩
@@ -116,9 +121,9 @@ theorem isolatedMatching_subset (H : UniformHypergraph k V) (ω : ↥H.edges →
 /-- Subtype-edge membership characterization of `TauCeti.UniformHypergraph.isolatedMatching`. -/
 theorem val_mem_isolatedMatching_iff {H : UniformHypergraph k V} {ω : ↥H.edges → Bool}
     {e : ↥H.edges} :
-    e.1 ∈ isolatedMatching H ω ↔
-      ω e = true ∧ ∀ f : ↥H.edges, f ≠ e → ¬ Disjoint e.1 f.1 → ω f = false :=
-  mem_isolatedMatching_iff.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨e.2, h⟩⟩
+    e.val ∈ isolatedMatching H ω ↔
+      ω e = true ∧ ∀ f : ↥H.edges, f ≠ e → ¬ Disjoint e.val f.val → ω f = false :=
+  mem_isolatedMatching_iff.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨e.property, h⟩⟩
 
 /-- Distinct hyperedges in `isolatedMatching H ω` are pairwise disjoint. -/
 theorem isolatedMatching_pairwiseDisjoint (H : UniformHypergraph k V) (ω : ↥H.edges → Bool) :
@@ -134,61 +139,63 @@ theorem isolatedMatching_pairwiseDisjoint (H : UniformHypergraph k V) (ω : ↥H
 /-- The conflict neighborhood of `e : ↥H.edges`: all other hyperedges `f ≠ e` in `H` that
 intersect `e`. -/
 def edgeConflictFinset (H : UniformHypergraph k V) (e : ↥H.edges) : Finset ↥H.edges :=
-  Finset.univ.filter fun f : ↥H.edges ↦ f ≠ e ∧ ¬ Disjoint e.1 f.1
+  Finset.univ.filter fun f : ↥H.edges ↦ f ≠ e ∧ ¬ Disjoint e.val f.val
 
 /-- Definitional unfolding of `TauCeti.UniformHypergraph.edgeConflictFinset`. -/
 lemma edgeConflictFinset_def (H : UniformHypergraph k V) (e : ↥H.edges) :
-    edgeConflictFinset H e = Finset.univ.filter fun f : ↥H.edges ↦ f ≠ e ∧ ¬ Disjoint e.1 f.1 := by
+    edgeConflictFinset H e = Finset.univ.filter fun f : ↥H.edges ↦ f ≠ e ∧
+        ¬ Disjoint e.val f.val := by
   rfl
 
 /-- Membership characterization of `TauCeti.UniformHypergraph.edgeConflictFinset`. -/
 @[simp] theorem mem_edgeConflictFinset_iff {H : UniformHypergraph k V} {e f : ↥H.edges} :
-    f ∈ edgeConflictFinset H e ↔ f ≠ e ∧ ¬ Disjoint e.1 f.1 := by
+    f ∈ edgeConflictFinset H e ↔ f ≠ e ∧ ¬ Disjoint e.val f.val := by
   simp [edgeConflictFinset_def]
 
 /-- In a linear `k`-uniform hypergraph `H`, the conflict neighborhood of `e` has cardinality
 `∑ v ∈ e.1, (H.degree v - 1)`. -/
 theorem card_edgeConflictFinset_eq_of_isLinear {H : UniformHypergraph k V} (hlin : H.IsLinear)
     (e : ↥H.edges) :
-    #(edgeConflictFinset H e) = ∑ v ∈ e.1, (H.degree v - 1) := by
+    #(edgeConflictFinset H e) = ∑ v ∈ e.val, (H.degree v - 1) := by
   let incOther : V → Finset ↥H.edges := fun v ↦
-    Finset.univ.filter fun f : ↥H.edges ↦ f ≠ e ∧ v ∈ f.1
-  have hdecomp : edgeConflictFinset H e = e.1.biUnion incOther := by
+    Finset.univ.filter fun f : ↥H.edges ↦ f ≠ e ∧ v ∈ f.val
+  have hdecomp : edgeConflictFinset H e = e.val.biUnion incOther := by
     ext f; simp only [mem_edgeConflictFinset_iff, Finset.mem_biUnion, incOther, Finset.mem_filter,
       Finset.mem_univ, true_and]
     exact ⟨fun ⟨hne, hnd⟩ ↦ let ⟨v, hv₁, hv₂⟩ := Finset.not_disjoint_iff.mp hnd; ⟨v, hv₁, hne, hv₂⟩,
       fun ⟨v, hv₁, hne, hv₂⟩ ↦ ⟨hne, Finset.not_disjoint_iff.mpr ⟨v, hv₁, hv₂⟩⟩⟩
-  have hdisj : (e.1 : Set V).PairwiseDisjoint incOther := by
+  have hdisj : (e.val : Set V).PairwiseDisjoint incOther := by
     intro v₁ hv₁ v₂ hv₂ hne
     rw [Function.onFun, Finset.disjoint_left]
     intro f hf₁ hf₂
     rcases Finset.mem_filter.mp hf₁ with ⟨_, hne₁, hvf₁⟩
     rcases Finset.mem_filter.mp hf₂ with ⟨_, _, hvf₂⟩
-    have hsub : ({v₁, v₂} : Finset V) ⊆ e.1 ∩ f.1 := fun x hx ↦ by
+    have hsub : ({v₁, v₂} : Finset V) ⊆ e.val ∩ f.val := fun x hx ↦ by
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact Finset.mem_inter.mpr ⟨Finset.mem_coe.mp hv₁, hvf₁⟩
       · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨Finset.mem_coe.mp hv₂, hvf₂⟩
-    have h2 : 2 ≤ #(e.1 ∩ f.1) := (Finset.card_pair hne).symm ▸ Finset.card_le_card hsub
-    have h1 := hlin.card_inter_le_one e.2 f.2 fun heq ↦ hne₁ (Subtype.ext heq.symm); omega
-  have hcard_inc : ∀ v ∈ e.1, #(incOther v) = H.degree v - 1 := fun v hv ↦ by
-    have himg : (incOther v).image Subtype.val = (H.incEdges v).erase e.1 := by
+    have h2 : 2 ≤ #(e.val ∩ f.val) := (Finset.card_pair hne).symm ▸ Finset.card_le_card hsub
+    have h1 := hlin.card_inter_le_one e.property f.property fun heq ↦ hne₁
+        (Subtype.ext heq.symm); omega
+  have hcard_inc : ∀ v ∈ e.val, #(incOther v) = H.degree v - 1 := fun v hv ↦ by
+    have himg : (incOther v).image Subtype.val = (H.incEdges v).erase e.val := by
       ext x; simp only [Finset.mem_image, incOther, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_erase, mem_incEdges_iff]
       exact ⟨fun ⟨⟨x', hx'⟩, ⟨hne, hmem⟩, hEq⟩ ↦
           hEq ▸ ⟨fun heq ↦ hne (Subtype.ext heq), hx', hmem⟩,
         fun ⟨hne, hx, hmem⟩ ↦ ⟨⟨x, hx⟩, ⟨fun heq ↦ hne (congrArg Subtype.val heq), hmem⟩, rfl⟩⟩
     rw [← Finset.card_image_of_injective (incOther v) Subtype.val_injective, himg,
-      Finset.card_erase_of_mem (mem_incEdges_iff.mpr ⟨e.2, hv⟩), ← degree_def]
+      Finset.card_erase_of_mem (mem_incEdges_iff.mpr ⟨e.property, hv⟩), ← degree_def]
   rw [hdecomp, Finset.card_biUnion hdisj]; exact Finset.sum_congr rfl hcard_inc
 
 /-- In a linear `k`-uniform hypergraph `H`, two disjoint edges `e₁` and `e₂` share at most `k ^ 2`
 conflicting edges. -/
 theorem card_inter_edgeConflictFinset_le_of_isLinear {H : UniformHypergraph k V}
-    (hlin : H.IsLinear) {e₁ e₂ : ↥H.edges} (hdisj : Disjoint e₁.1 e₂.1) :
+    (hlin : H.IsLinear) {e₁ e₂ : ↥H.edges} (hdisj : Disjoint e₁.val e₂.val) :
     #(edgeConflictFinset H e₁ ∩ edgeConflictFinset H e₂) ≤ k ^ 2 := by
-  let box : Finset (V × V) := e₁.1 ×ˢ e₂.1
+  let box : Finset (V × V) := e₁.val ×ˢ e₂.val
   let fiber : V × V → Finset ↥H.edges := fun p ↦
-    Finset.univ.filter fun f : ↥H.edges ↦ p.1 ∈ f.1 ∧ p.2 ∈ f.1
+    Finset.univ.filter fun f : ↥H.edges ↦ p.1 ∈ f.val ∧ p.2 ∈ f.val
   have hsub : edgeConflictFinset H e₁ ∩ edgeConflictFinset H e₂ ⊆ box.biUnion fiber := fun f hf ↦ by
     rcases Finset.mem_inter.mp hf with ⟨hf₁, hf₂⟩
     obtain ⟨u, hu₁, huf⟩ := Finset.not_disjoint_iff.mp (mem_edgeConflictFinset_iff.mp hf₁).2
@@ -201,20 +208,21 @@ theorem card_inter_edgeConflictFinset_le_of_isLinear {H : UniformHypergraph k V}
     refine Finset.card_le_one.mpr fun f₁ hf₁ f₂ hf₂ ↦ ?_
     rcases Finset.mem_filter.mp hf₁ with ⟨_, hu₁, hv₁⟩
     rcases Finset.mem_filter.mp hf₂ with ⟨_, hu₂, hv₂⟩
-    have hpair : ({u, v} : Finset V) ⊆ f₁.1 ∩ f₂.1 := fun x hx ↦ by
+    have hpair : ({u, v} : Finset V) ⊆ f₁.val ∩ f₂.val := fun x hx ↦ by
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact Finset.mem_inter.mpr ⟨hu₁, hu₂⟩
       · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨hv₁, hv₂⟩
-    have h2 : 2 ≤ #(f₁.1 ∩ f₂.1) := (Finset.card_pair huv).symm ▸ Finset.card_le_card hpair
+    have h2 : 2 ≤ #(f₁.val ∩ f₂.val) := (Finset.card_pair huv).symm ▸ Finset.card_le_card hpair
     by_contra hne
-    have h1 := hlin.card_inter_le_one f₁.2 f₂.2 (fun heq ↦ hne (Subtype.ext heq))
+    have h1 := hlin.card_inter_le_one f₁.property f₂.property (fun heq ↦ hne (Subtype.ext heq))
     omega
   calc #(edgeConflictFinset H e₁ ∩ edgeConflictFinset H e₂)
       ≤ #(box.biUnion fiber) := Finset.card_le_card hsub
     _ ≤ ∑ p ∈ box, #(fiber p) := Finset.card_biUnion_le
     _ ≤ ∑ _p ∈ box, 1 := Finset.sum_le_sum hfiber_le
     _ = k ^ 2 := by
-        simp [box, Finset.card_product, H.edge_card e₁.1 e₁.2, H.edge_card e₂.1 e₂.2, sq]
+        simp [box, Finset.card_product, H.edge_card e₁.val e₁.property, H.edge_card e₂.val
+            e₂.property, sq]
 
 end IsolatedMatching
 
@@ -278,8 +286,8 @@ variable {k : ℕ} {V : Type*} [DecidableEq V]
 `isolatedMatching H ω`. -/
 theorem weightedPiProb_forall_mem_isolatedMatching_eq {H : UniformHypergraph k V} {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (T : Finset ↥H.edges)
-    (hdisj : ∀ e₁ ∈ T, ∀ e₂ ∈ T, e₁ ≠ e₂ → Disjoint e₁.1 e₂.1) :
-    weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ ∀ e ∈ T, e.1 ∈ isolatedMatching H ω) =
+    (hdisj : ∀ e₁ ∈ T, ∀ e₂ ∈ T, e₁ ≠ e₂ → Disjoint e₁.val e₂.val) :
+    weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ ∀ e ∈ T, e.val ∈ isolatedMatching H ω) =
       p ^ #T * (1 - p) ^ #(T.biUnion (edgeConflictFinset H)) := by
   let N : Finset ↥H.edges := T.biUnion (edgeConflictFinset H)
   have hdisjTN : Disjoint T N := Finset.disjoint_left.mpr fun x hxT hxN ↦ by
@@ -288,7 +296,7 @@ theorem weightedPiProb_forall_mem_isolatedMatching_eq {H : UniformHypergraph k V
     exact hnd (hdisj e heT x hxT hne.symm)
   let target : ↥H.edges → Bool := fun a ↦ if a ∈ T then true else false
   have hcongr : ∀ ω : ↥H.edges → Bool,
-      (∀ e ∈ T, e.1 ∈ isolatedMatching H ω) ↔ ∀ a ∈ T ∪ N, ω a = target a := fun ω ↦ by
+      (∀ e ∈ T, e.val ∈ isolatedMatching H ω) ↔ ∀ a ∈ T ∪ N, ω a = target a := fun ω ↦ by
     constructor
     · intro hm a ha
       rcases Finset.mem_union.mp ha with haT | haN
@@ -318,17 +326,17 @@ theorem weightedPiProb_forall_mem_isolatedMatching_eq {H : UniformHypergraph k V
 /-- Exact probability that a single hyperedge `e` belongs to `isolatedMatching H ω`. -/
 theorem weightedPiProb_mem_isolatedMatching_eq {H : UniformHypergraph k V} {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (e : ↥H.edges) :
-    weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ e.1 ∈ isolatedMatching H ω) =
+    weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ e.val ∈ isolatedMatching H ω) =
       p * (1 - p) ^ #(edgeConflictFinset H e) := by
   simpa using weightedPiProb_forall_mem_isolatedMatching_eq hp0 hp1 {e} (by simp)
 
 /-- If `T` contains two distinct intersecting hyperedges, the probability that all edges in `T`
 belong to `isolatedMatching H ω` is `0`. -/
 theorem weightedPiProb_forall_mem_isolatedMatching_eq_zero {H : UniformHypergraph k V} (p : ℝ)
-    (T : Finset ↥H.edges) (hnd : ∃ e₁ ∈ T, ∃ e₂ ∈ T, e₁ ≠ e₂ ∧ ¬ Disjoint e₁.1 e₂.1) :
-    weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ ∀ e ∈ T, e.1 ∈ isolatedMatching H ω) =
+    (T : Finset ↥H.edges) (hnd : ∃ e₁ ∈ T, ∃ e₂ ∈ T, e₁ ≠ e₂ ∧ ¬ Disjoint e₁.val e₂.val) :
+    weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ ∀ e ∈ T, e.val ∈ isolatedMatching H ω) =
       0 := by
-  have hfalse : ∀ ω, ¬ (∀ e ∈ T, e.1 ∈ isolatedMatching H ω) := fun ω h ↦ by
+  have hfalse : ∀ ω, ¬ (∀ e ∈ T, e.val ∈ isolatedMatching H ω) := fun ω h ↦ by
     rcases hnd with ⟨e₁, he₁, e₂, he₂, hne, hnd'⟩
     have h1 := (val_mem_isolatedMatching_iff.mp (h e₁ he₁)).2 e₂ hne.symm hnd'
     rw [(val_mem_isolatedMatching_iff.mp (h e₂ he₂)).1] at h1; cases h1
@@ -337,13 +345,13 @@ theorem weightedPiProb_forall_mem_isolatedMatching_eq_zero {H : UniformHypergrap
 
 /-- Marginal vertex-matching probability `∑_{e ∋ u} p (1 - p)^{|N(e)|}`. -/
 noncomputable def matchedVertexProb (H : UniformHypergraph k V) (p : ℝ) (u : V) : ℝ :=
-  ∑ e ∈ (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1),
+  ∑ e ∈ (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val),
     p * (1 - p) ^ #(edgeConflictFinset H e)
 
 /-- Definitional unfolding of `TauCeti.UniformHypergraph.matchedVertexProb`. -/
 lemma matchedVertexProb_def (H : UniformHypergraph k V) (p : ℝ) (u : V) :
     matchedVertexProb H p u =
-      ∑ e ∈ (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1),
+      ∑ e ∈ (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val),
         p * (1 - p) ^ #(edgeConflictFinset H e) := by rfl
 
 /-- Exact marginal probability that vertex `u` is covered by `isolatedMatching H ω`. -/
@@ -351,17 +359,17 @@ theorem weightedPiProb_mem_biUnion_isolatedMatching_eq {H : UniformHypergraph k 
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (u : V) :
     weightedPiProb (edgeBernoulliWeight H p) (fun ω ↦ u ∈ (isolatedMatching H ω).biUnion id) =
       matchedVertexProb H p u := by
-  let inc : Finset ↥H.edges := Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1
+  let inc : Finset ↥H.edges := Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val
   have hev : ∀ ω, u ∈ (isolatedMatching H ω).biUnion id ↔
-      ∃ e ∈ inc, e.1 ∈ isolatedMatching H ω := fun ω ↦ by
+      ∃ e ∈ inc, e.val ∈ isolatedMatching H ω := fun ω ↦ by
     simp only [Finset.mem_biUnion, id_eq, mem_isolatedMatching_iff, inc, Finset.mem_filter,
       Finset.mem_univ, true_and]
     exact ⟨fun ⟨e, ⟨he, htrue, hisol⟩, hu⟩ ↦ ⟨⟨e, he⟩, hu, he, htrue, hisol⟩,
-      fun ⟨e, hu, he, htrue, hisol⟩ ↦ ⟨e.1, ⟨he, htrue, hisol⟩, hu⟩⟩
+      fun ⟨e, hu, he, htrue, hisol⟩ ↦ ⟨e.val, ⟨he, htrue, hisol⟩, hu⟩⟩
   have hdisj : ∀ ω, ∀ e₁ ∈ inc, ∀ e₂ ∈ inc, e₁ ≠ e₂ →
-      e₁.1 ∈ isolatedMatching H ω → ¬ e₂.1 ∈ isolatedMatching H ω := by
+      e₁.val ∈ isolatedMatching H ω → ¬ e₂.val ∈ isolatedMatching H ω := by
     intro ω e₁ he₁ e₂ he₂ hne hm₁ hm₂
-    have hnd : ¬ Disjoint e₁.1 e₂.1 := Finset.not_disjoint_iff.mpr
+    have hnd : ¬ Disjoint e₁.val e₂.val := Finset.not_disjoint_iff.mpr
       ⟨u, (Finset.mem_filter.mp he₁).2, (Finset.mem_filter.mp he₂).2⟩
     have hfalse := (val_mem_isolatedMatching_iff.mp hm₁).2 e₂ hne.symm hnd
     rw [(val_mem_isolatedMatching_iff.mp hm₂).1] at hfalse; cases hfalse
@@ -387,11 +395,12 @@ lemma thinSurviveProb_def (H : UniformHypergraph k V) (p mStar : ℝ) (u : V) :
     thinSurviveProb H p mStar u = (1 - mStar) / (1 - matchedVertexProb H p u) := by rfl
 
 private lemma card_filter_mem_edges_eq_degree (H : UniformHypergraph k V) (u : V) :
-    #(Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1) = H.degree u := by
-  have himg : (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1).image Subtype.val = H.incEdges u := by
+    #(Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val) = H.degree u := by
+  have himg : (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val).image Subtype.val =
+      H.incEdges u := by
     ext x
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, mem_incEdges_iff]
-    exact ⟨fun ⟨f, hf, heq⟩ ↦ heq ▸ ⟨f.2, hf⟩, fun ⟨hx, hu⟩ ↦ ⟨⟨x, hx⟩, hu, rfl⟩⟩
+    exact ⟨fun ⟨f, hf, heq⟩ ↦ heq ▸ ⟨f.property, hf⟩, fun ⟨hx, hu⟩ ↦ ⟨⟨x, hx⟩, hu, rfl⟩⟩
   rw [← Finset.card_image_of_injective _ Subtype.val_injective, himg, degree_def]
 
 private lemma exp_neg_sub_two_sq_le_one_sub {p : ℝ} (hp_half : p ≤ 1 / 2) :
@@ -432,22 +441,22 @@ private lemma edgeConflictFinset_card_bounds {H : UniformHypergraph k V} (hlin :
     (k : ℝ) * ((1 - ε_t) * D_t - 1) ≤ (#(edgeConflictFinset H e) : ℝ) ∧
       (#(edgeConflictFinset H e) : ℝ) ≤ (k : ℝ) * ((1 + ε_t) * D_t - 1) := by
   rw [card_edgeConflictFinset_eq_of_isLinear hlin e, Nat.cast_sum]
-  have hcast : ∀ v ∈ e.1, ((H.degree v - 1 : ℕ) : ℝ) = (H.degree v : ℝ) - 1 := fun v hv ↦ by
+  have hcast : ∀ v ∈ e.val, ((H.degree v - 1 : ℕ) : ℝ) = (H.degree v : ℝ) - 1 := fun v hv ↦ by
     have hpos : 1 ≤ H.degree v := by
-      rw [degree_def]; exact Finset.card_pos.mpr ⟨e.1, mem_incEdges_iff.mpr ⟨e.2, hv⟩⟩
+      rw [degree_def]; exact Finset.card_pos.mpr ⟨e.val, mem_incEdges_iff.mpr ⟨e.property, hv⟩⟩
     simpa using Nat.cast_sub (R := ℝ) hpos
   rw [Finset.sum_congr rfl hcast]
   constructor
   · calc (k : ℝ) * ((1 - ε_t) * D_t - 1)
-        = ∑ _v ∈ e.1, ((1 - ε_t) * D_t - 1) := by
-            rw [Finset.sum_const, H.edge_card e.1 e.2, nsmul_eq_mul]
-      _ ≤ ∑ v ∈ e.1, ((H.degree v : ℝ) - 1) :=
+        = ∑ _v ∈ e.val, ((1 - ε_t) * D_t - 1) := by
+            rw [Finset.sum_const, H.edge_card e.val e.property, nsmul_eq_mul]
+      _ ≤ ∑ v ∈ e.val, ((H.degree v : ℝ) - 1) :=
             Finset.sum_le_sum fun v _ ↦ by linarith [(hdeg v).1]
-  · calc ∑ v ∈ e.1, ((H.degree v : ℝ) - 1)
-        ≤ ∑ _v ∈ e.1, ((1 + ε_t) * D_t - 1) :=
+  · calc ∑ v ∈ e.val, ((H.degree v : ℝ) - 1)
+        ≤ ∑ _v ∈ e.val, ((1 + ε_t) * D_t - 1) :=
             Finset.sum_le_sum fun v _ ↦ by linarith [(hdeg v).2]
       _ = (k : ℝ) * ((1 + ε_t) * D_t - 1) := by
-            rw [Finset.sum_const, H.edge_card e.1 e.2, nsmul_eq_mul]
+            rw [Finset.sum_const, H.edge_card e.val e.property, nsmul_eq_mul]
 
 /-- Tight two-sided estimates on `matchedVertexProb` and `nibbleMStar` for a nearly `D_t`-regular
 linear `k`-uniform hypergraph (`k ≥ 3`). -/
@@ -467,7 +476,7 @@ theorem matchedVertexProb_bounds {H : UniformHypergraph k V} (hk3 : 3 ≤ k)
   have hDt_pos : 0 < D_t := by linarith
   let p : ℝ := δ / D_t
   let E : ℝ := - (k : ℝ) * δ * (1 - ε_t) + (k : ℝ) * δ / D_t
-  let inc : Finset ↥H.edges := Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1
+  let inc : Finset ↥H.edges := Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val
   have hinc_card : (#inc : ℝ) = (H.degree u : ℝ) := by
     exact_mod_cast card_filter_mem_edges_eq_degree H u
   have hm_upper : matchedVertexProb H p u ≤ nibbleMStar k D_t ε_t δ := by
@@ -477,7 +486,7 @@ theorem matchedVertexProb_bounds {H : UniformHypergraph k V} (hk3 : 3 ≤ k)
       have hpow : (1 - p) ^ #(edgeConflictFinset H e) ≤
           Real.exp (- p) ^ #(edgeConflictFinset H e) :=
         pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (- p)]) _
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       have hexp_arg : (#(edgeConflictFinset H e) : ℝ) * (- p) ≤ E := by
         have hmul := mul_le_mul_of_nonneg_right hN_lo hp_pos.le
         have hrw : (k : ℝ) * ((1 - ε_t) * D_t - 1) * p =
@@ -522,7 +531,7 @@ theorem matchedVertexProb_bounds {H : UniformHypergraph k V} (hk3 : 3 ≤ k)
       have hpow : (Real.exp (- (p + 2 * p ^ 2))) ^ #(edgeConflictFinset H e) ≤
           (1 - p) ^ #(edgeConflictFinset H e) :=
         pow_le_pow_left₀ (Real.exp_pos _).le (exp_neg_sub_two_sq_le_one_sub hp_half) _
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       have harg : E' ≤ (#(edgeConflictFinset H e) : ℝ) * (- (p + 2 * p ^ 2)) := by
         have hmul := mul_le_mul_of_nonneg_right hN_hi (by positivity : 0 ≤ p + 2 * p ^ 2)
         dsimp [E']; linarith
@@ -676,21 +685,6 @@ lemma edgeSurviveExpect_def (H : UniformHypergraph k V) (p mStar : ℝ) (S : Fin
               else thinSurviveProb H p mStar u) := by rfl
 
 omit [DecidableEq V] in
-private lemma real_prod_le_prod {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
-    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
-    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact mul_le_mul (hfg a (Finset.mem_insert_self a s))
-      (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-        (fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi)))
-      (Finset.prod_nonneg fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-      ((hf a (Finset.mem_insert_self a s)).trans (hfg a (Finset.mem_insert_self a s)))
-
-omit [DecidableEq V] in
 private lemma prod_mul_one_sub_eq_sum_powerset (S : Finset V) (a b : V → ℝ) :
     ∏ u ∈ S, (a u * (1 - b u)) =
       (∏ u ∈ S, a u) * ∑ T ∈ S.powerset, (-1 : ℝ) ^ #T * ∏ u ∈ T, b u := by
@@ -767,7 +761,7 @@ private lemma abs_edgeSurviveExpect_sub_pow_le (H : UniformHypergraph k V) {p mS
   rw [edgeSurviveExpect_sub_pow_eq H S hneq, abs_mul]
   have hprod_abs : |∏ u ∈ S, thinSurviveProb H p mStar u| ≤ 1 := by
     rw [abs_of_nonneg (Finset.prod_nonneg fun u hu ↦ hs0 u hu)]
-    exact (real_prod_le_prod S hs0 hs1).trans_eq Finset.prod_const_one
+    exact (Finset.prod_le_prod₀ hs0 hs1).trans_eq Finset.prod_const_one
   have hpart0 : ∑ T ∈ S.powerset.filter (fun T ↦ ¬ 2 ≤ #T), (-1 : ℝ) ^ #T * diff T = 0 :=
     Finset.sum_eq_zero fun T hT ↦ by
       have hlt : #T < 2 := Nat.lt_of_not_le (Finset.mem_filter.mp hT).2
@@ -811,69 +805,41 @@ private lemma card_biUnion_add_defect {α β : Type*} [DecidableEq α] [Decidabl
           Finset.mem_insert_of_mem (Finset.mem_erase.mp hy).2⟩
     omega
 
-private lemma one_sub_mul_le_pow {p : ℝ} (hp1 : p ≤ 1) (d : ℕ) :
-    1 - (d : ℝ) * p ≤ (1 - p) ^ d := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [pow_succ, Nat.cast_add, Nat.cast_one]
-    have hmul := mul_le_mul_of_nonneg_right ih (by linarith : 0 ≤ 1 - p)
-    have hdp2 : 0 ≤ (d : ℝ) * p ^ 2 := by positivity
-    nlinarith
-
-private lemma biUnion_image_eq {α β γ : Type*} [DecidableEq β] [DecidableEq γ]
-    (s : Finset α) (g : α → β) (f : β → Finset γ) :
-    (s.image g).biUnion f = s.biUnion (fun x ↦ f (g x)) := by
-  ext y
-  simp only [Finset.mem_biUnion, Finset.mem_image]
-  exact ⟨fun ⟨_, ⟨x, hx, rfl⟩, hy⟩ ↦ ⟨x, hx, hy⟩, fun ⟨x, hx, hy⟩ ↦ ⟨g x, ⟨x, hx, rfl⟩, hy⟩⟩
-
-private lemma card_pi_filter_eq_prod {ι α : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype α] [DecidableEq α] (L : ι → Finset α) :
-    #(Finset.univ.filter fun g : ι → α ↦ ∀ i : ι, g i ∈ L i) = ∏ i : ι, #(L i) := by
-  let S := Finset.univ.filter fun g : ι → α ↦ ∀ i : ι, g i ∈ L i
-  let e : ↥S ≃ ∀ i : ι, ↥(L i) :=
-    { toFun := fun g i ↦ ⟨g.1 i, (Finset.mem_filter.mp g.2).2 i⟩
-      invFun := fun f ↦ ⟨fun i ↦ (f i).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        fun i ↦ (f i).2⟩⟩
-      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  rw [← Fintype.card_coe S, Fintype.card_congr e, Fintype.card_pi]; simp
-
 private def allEdgeTuples (H : UniformHypergraph k V) (T : Finset V) :
     Finset (↥T → ↥H.edges) :=
-  Finset.univ.filter fun g ↦ ∀ u : ↥T, u.1 ∈ (g u).1
+  Finset.univ.filter fun g ↦ ∀ u : ↥T, u.val ∈ (g u).val
 
 private def goodEdgeTuples (H : UniformHypergraph k V) (e₀ : ↥H.edges) (T : Finset V) :
     Finset (↥T → ↥H.edges) :=
   (allEdgeTuples H T).filter fun g ↦
-    (∀ u : ↥T, g u ≠ e₀) ∧ ∀ u₁ u₂ : ↥T, u₁ ≠ u₂ → Disjoint (g u₁).1 (g u₂).1
+    (∀ u : ↥T, g u ≠ e₀) ∧ ∀ u₁ u₂ : ↥T, u₁ ≠ u₂ → Disjoint (g u₁).val (g u₂).val
 
 private lemma prod_matchedVertexProb_eq_sum_allEdgeTuples (H : UniformHypergraph k V) (p : ℝ)
     (T : Finset V) :
     ∏ u ∈ T, matchedVertexProb H p u =
       ∑ g ∈ allEdgeTuples H T,
         p ^ #T * (1 - p) ^ (∑ u : ↥T, #(edgeConflictFinset H (g u))) := by
-  let inc : V → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u ∈ f.1
+  let inc : V → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u ∈ f.val
   rw [← Finset.prod_coe_sort T (fun u ↦ matchedVertexProb H p u)]
-  have hprod_sum : (∏ u : ↥T, matchedVertexProb H p u.1) =
-      ∑ g : (∀ u : ↥T, ↥(inc u.1)),
-        ∏ u : ↥T, p * (1 - p) ^ #(edgeConflictFinset H (g u).1) := by
+  have hprod_sum : (∏ u : ↥T, matchedVertexProb H p u.val) =
+      ∑ g : (∀ u : ↥T, ↥(inc u.val)),
+        ∏ u : ↥T, p * (1 - p) ^ #(edgeConflictFinset H (g u).val) := by
     simp only [matchedVertexProb_def]
-    calc (∏ u : ↥T, ∑ f ∈ inc u.1, p * (1 - p) ^ #(edgeConflictFinset H f))
-        = ∏ u : ↥T, ∑ f : ↥(inc u.1), p * (1 - p) ^ #(edgeConflictFinset H f.1) :=
-            Finset.prod_congr rfl fun u _ ↦ (Finset.sum_coe_sort (inc u.1) _).symm
-      _ = ∑ g : (∀ u : ↥T, ↥(inc u.1)),
-            ∏ u : ↥T, p * (1 - p) ^ #(edgeConflictFinset H (g u).1) := Fintype.prod_sum _
-  let e : (∀ u : ↥T, ↥(inc u.1)) ≃ ↥(allEdgeTuples H T) :=
-    { toFun := fun g ↦ ⟨fun u ↦ (g u).1,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun u ↦ (Finset.mem_filter.mp (g u).2).2⟩⟩
-      invFun := fun g u ↦ ⟨g.1 u,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp g.2).2 u⟩⟩
+    calc (∏ u : ↥T, ∑ f ∈ inc u.val, p * (1 - p) ^ #(edgeConflictFinset H f))
+        = ∏ u : ↥T, ∑ f : ↥(inc u.val), p * (1 - p) ^ #(edgeConflictFinset H f.val) :=
+            Finset.prod_congr rfl fun u _ ↦ (Finset.sum_coe_sort (inc u.val) _).symm
+      _ = ∑ g : (∀ u : ↥T, ↥(inc u.val)),
+            ∏ u : ↥T, p * (1 - p) ^ #(edgeConflictFinset H (g u).val) := Fintype.prod_sum _
+  let e : (∀ u : ↥T, ↥(inc u.val)) ≃ ↥(allEdgeTuples H T) :=
+    { toFun := fun g ↦ ⟨fun u ↦ (g u).val,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun u ↦ (Finset.mem_filter.mp (g u).property).2⟩⟩
+      invFun := fun g u ↦ ⟨g.val u,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp g.property).2 u⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  have hsum_eq : (∑ g : (∀ u : ↥T, ↥(inc u.1)),
-        ∏ u : ↥T, p * (1 - p) ^ #(edgeConflictFinset H (g u).1)) =
+  have hsum_eq : (∑ g : (∀ u : ↥T, ↥(inc u.val)),
+        ∏ u : ↥T, p * (1 - p) ^ #(edgeConflictFinset H (g u).val)) =
       ∑ g : ↥(allEdgeTuples H T),
-        p ^ #T * (1 - p) ^ (∑ u : ↥T, #(edgeConflictFinset H (g.1 u))) := by
+        p ^ #T * (1 - p) ^ (∑ u : ↥T, #(edgeConflictFinset H (g.val u))) := by
     refine Fintype.sum_equiv e _ _ fun g ↦ ?_
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
       Finset.prod_pow_eq_pow_sum]; rfl
@@ -884,89 +850,91 @@ private lemma prod_matchedVertexProb_eq_sum_allEdgeTuples (H : UniformHypergraph
 private lemma card_allEdgeTuples_le (H : UniformHypergraph k V) (T : Finset V)
     {M : ℝ} (hM : ∀ u ∈ T, (H.degree u : ℝ) ≤ M) :
     (#(allEdgeTuples H T) : ℝ) ≤ M ^ #T := by
-  let inc : ↥T → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u.1 ∈ f.1
-  have hall : allEdgeTuples H T = Finset.univ.filter fun g : ↥T → ↥H.edges ↦ ∀ u, g u ∈ inc u := by
-    ext g; simp [allEdgeTuples, inc]
-  rw [hall, card_pi_filter_eq_prod inc, Nat.cast_prod]
+  let inc : ↥T → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u.val ∈ f.val
+  have hall : allEdgeTuples H T = Fintype.piFinset inc := by
+    ext g; simp [allEdgeTuples, inc, Fintype.mem_piFinset]
+  rw [hall, Fintype.card_piFinset inc, Nat.cast_prod]
   calc ∏ u : ↥T, (#(inc u) : ℝ)
-      = ∏ u : ↥T, (H.degree u.1 : ℝ) :=
-          Finset.prod_congr rfl fun u _ ↦ by exact_mod_cast card_filter_mem_edges_eq_degree H u.1
-    _ ≤ ∏ _u : ↥T, M := real_prod_le_prod Finset.univ
-          (fun u _ ↦ Nat.cast_nonneg (H.degree u.1)) (fun u _ ↦ hM u.1 u.2)
+      = ∏ u : ↥T, (H.degree u.val : ℝ) :=
+          Finset.prod_congr rfl fun u _ ↦ by exact_mod_cast card_filter_mem_edges_eq_degree H u.val
+    _ ≤ ∏ _u : ↥T, M := Finset.prod_le_prod₀
+          (fun u _ ↦ Nat.cast_nonneg (H.degree u.val)) (fun u _ ↦ hM u.val u.property)
     _ = M ^ #T := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe]
 
 private lemma goodEdgeTuples_injective {H : UniformHypergraph k V} (hk1 : 1 ≤ k)
     {e₀ : ↥H.edges} {T : Finset V} {g : ↥T → ↥H.edges} (hg : g ∈ goodEdgeTuples H e₀ T) :
     Function.Injective g := fun u₁ u₂ heq ↦ by
   by_contra hne
-  obtain ⟨w, hw⟩ := Finset.card_pos.mp (by rw [H.edge_card (g u₂).1 (g u₂).2]; omega)
+  obtain ⟨w, hw⟩ := Finset.card_pos.mp (by rw [H.edge_card (g u₂).val (g u₂).property]; omega)
   exact (Finset.not_disjoint_iff.mpr ⟨w, heq ▸ hw, hw⟩) ((Finset.mem_filter.mp hg).2.2 u₁ u₂ hne)
 
 private lemma weightedPiProb_not_mem_and_forall_mem_eq {H : UniformHypergraph k V} (hk1 : 1 ≤ k)
     (hlin : H.IsLinear) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (e₀ : ↥H.edges) {T : Finset V} (hTe₀ : T ⊆ e₀.1) (hTne : T.Nonempty) :
+    (e₀ : ↥H.edges) {T : Finset V} (hTe₀ : T ⊆ e₀.val) (hTne : T.Nonempty) :
     weightedPiProb (edgeBernoulliWeight H p)
-        (fun ω ↦ e₀.1 ∉ isolatedMatching H ω ∧
+        (fun ω ↦ e₀.val ∉ isolatedMatching H ω ∧
           ∀ u ∈ T, u ∈ (isolatedMatching H ω).biUnion id) =
       ∑ g ∈ goodEdgeTuples H e₀ T,
         p ^ #T * (1 - p) ^ #(((Finset.univ : Finset ↥T).image g).biUnion
           (edgeConflictFinset H)) := by
   let B : (↥H.edges → Bool) → Finset V := fun ω ↦ (isolatedMatching H ω).biUnion id
   have hev : ∀ ω : ↥H.edges → Bool,
-      (e₀.1 ∉ isolatedMatching H ω ∧ ∀ u ∈ T, u ∈ B ω) ↔
-        ∃ g ∈ goodEdgeTuples H e₀ T, ∀ u : ↥T, (g u).1 ∈ isolatedMatching H ω := fun ω ↦ by
+      (e₀.val ∉ isolatedMatching H ω ∧ ∀ u ∈ T, u ∈ B ω) ↔
+        ∃ g ∈ goodEdgeTuples H e₀ T, ∀ u : ↥T, (g u).val ∈ isolatedMatching H ω := fun ω ↦ by
     constructor
     · rintro ⟨he₀, hT⟩
-      have hex : ∀ u : ↥T, ∃ f : ↥H.edges, u.1 ∈ f.1 ∧ f.1 ∈ isolatedMatching H ω := fun u ↦ by
-        rcases Finset.mem_biUnion.mp (hT u.1 u.2) with ⟨e, he_iso, hu_e⟩
+      have hex : ∀ u : ↥T, ∃ f : ↥H.edges, u.val ∈ f.val ∧ f.val ∈ isolatedMatching H ω :=
+          fun u ↦ by
+        rcases Finset.mem_biUnion.mp (hT u.val u.property) with ⟨e, he_iso, hu_e⟩
         exact ⟨⟨e, isolatedMatching_subset H ω he_iso⟩, hu_e, he_iso⟩
       let g : ↥T → ↥H.edges := fun u ↦ (hex u).choose
-      have hg_mem : ∀ u : ↥T, (g u).1 ∈ isolatedMatching H ω := fun u ↦ (hex u).choose_spec.2
+      have hg_mem : ∀ u : ↥T, (g u).val ∈ isolatedMatching H ω := fun u ↦ (hex u).choose_spec.2
       have hg_ne : ∀ u : ↥T, g u ≠ e₀ := fun u heq ↦ he₀ (heq ▸ hg_mem u)
       have hg_inj : Function.Injective g := fun u₁ u₂ heq ↦ by
         by_contra hne
-        have hsub : ({u₁.1, u₂.1} : Finset V) ⊆ e₀.1 ∩ (g u₁).1 := fun x hx ↦ by
+        have hsub : ({u₁.val, u₂.val} : Finset V) ⊆ e₀.val ∩ (g u₁).val := fun x hx ↦ by
           rcases Finset.mem_insert.mp hx with rfl | hx'
-          · exact Finset.mem_inter.mpr ⟨hTe₀ u₁.2, (hex u₁).choose_spec.1⟩
+          · exact Finset.mem_inter.mpr ⟨hTe₀ u₁.property, (hex u₁).choose_spec.1⟩
           · rw [Finset.mem_singleton.mp hx']
-            exact Finset.mem_inter.mpr ⟨hTe₀ u₂.2, heq ▸ (hex u₂).choose_spec.1⟩
-        have h2 : 2 ≤ #(e₀.1 ∩ (g u₁).1) :=
+            exact Finset.mem_inter.mpr ⟨hTe₀ u₂.property, heq ▸ (hex u₂).choose_spec.1⟩
+        have h2 : 2 ≤ #(e₀.val ∩ (g u₁).val) :=
           (Finset.card_pair (fun h ↦ hne (Subtype.ext h))).symm ▸ Finset.card_le_card hsub
-        have h1 := hlin.card_inter_le_one e₀.2 (g u₁).2 fun heq' ↦ hg_ne u₁ (Subtype.ext heq'.symm)
+        have h1 := hlin.card_inter_le_one e₀.property (g u₁).property fun heq' ↦ hg_ne u₁
+            (Subtype.ext heq'.symm)
         omega
       exact ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, fun u ↦ (hex u).choose_spec.1⟩, hg_ne,
         fun u₁ u₂ hne ↦ isolatedMatching_pairwiseDisjoint H ω (hg_mem u₁) (hg_mem u₂)
           fun h ↦ hne (hg_inj (Subtype.ext h))⟩, hg_mem⟩
     · rintro ⟨g, hg, hmem⟩
-      have hgu : ∀ u : ↥T, u.1 ∈ (g u).1 := (Finset.mem_filter.mp (Finset.mem_filter.mp hg).1).2
+      have hgu : ∀ u : ↥T, u.val ∈ (g u).val := (Finset.mem_filter.mp (Finset.mem_filter.mp hg).1).2
       refine ⟨fun he₀_mem ↦ ?_, fun u hu ↦
-        Finset.mem_biUnion.mpr ⟨(g ⟨u, hu⟩).1, hmem ⟨u, hu⟩, hgu ⟨u, hu⟩⟩⟩
+        Finset.mem_biUnion.mpr ⟨(g ⟨u, hu⟩).val, hmem ⟨u, hu⟩, hgu ⟨u, hu⟩⟩⟩
       obtain ⟨u₀, hu₀⟩ := hTne
-      have hnd : ¬ Disjoint e₀.1 (g ⟨u₀, hu₀⟩).1 :=
+      have hnd : ¬ Disjoint e₀.val (g ⟨u₀, hu₀⟩).val :=
         Finset.not_disjoint_iff.mpr ⟨u₀, hTe₀ hu₀, hgu ⟨u₀, hu₀⟩⟩
       have hfalse := (val_mem_isolatedMatching_iff.mp he₀_mem).2 (g ⟨u₀, hu₀⟩)
         ((Finset.mem_filter.mp hg).2.1 _) hnd
       rw [(val_mem_isolatedMatching_iff.mp (hmem ⟨u₀, hu₀⟩)).1] at hfalse; cases hfalse
   have hdisj_ev : ∀ ω, ∀ g₁ ∈ goodEdgeTuples H e₀ T, ∀ g₂ ∈ goodEdgeTuples H e₀ T, g₁ ≠ g₂ →
-      (∀ u : ↥T, (g₁ u).1 ∈ isolatedMatching H ω) →
-        ¬ (∀ u : ↥T, (g₂ u).1 ∈ isolatedMatching H ω) := fun ω g₁ hg₁ g₂ hg₂ hne hm₁ hm₂ ↦ by
+      (∀ u : ↥T, (g₁ u).val ∈ isolatedMatching H ω) →
+        ¬ (∀ u : ↥T, (g₂ u).val ∈ isolatedMatching H ω) := fun ω g₁ hg₁ g₂ hg₂ hne hm₁ hm₂ ↦ by
     have hex : ∃ u : ↥T, g₁ u ≠ g₂ u := by by_contra hall; push Not at hall; exact hne (funext hall)
     rcases hex with ⟨u, hu_ne⟩
-    have hnd : ¬ Disjoint (g₁ u).1 (g₂ u).1 := Finset.not_disjoint_iff.mpr
-      ⟨u.1, (Finset.mem_filter.mp (Finset.mem_filter.mp hg₁).1).2 u,
+    have hnd : ¬ Disjoint (g₁ u).val (g₂ u).val := Finset.not_disjoint_iff.mpr
+      ⟨u.val, (Finset.mem_filter.mp (Finset.mem_filter.mp hg₁).1).2 u,
         (Finset.mem_filter.mp (Finset.mem_filter.mp hg₂).1).2 u⟩
     have hfalse := (val_mem_isolatedMatching_iff.mp (hm₁ u)).2 (g₂ u) hu_ne.symm hnd
     rw [(val_mem_isolatedMatching_iff.mp (hm₂ u)).1] at hfalse; cases hfalse
   rw [weightedPiProb_congr hev, weightedPiProb_exists_mem_eq_sum_of_disjoint
     (edgeBernoulliWeight H p) (goodEdgeTuples H e₀ T) _ hdisj_ev]
   refine Finset.sum_congr rfl fun g hg ↦ ?_
-  have hcongr_im : ∀ ω, (∀ u : ↥T, (g u).1 ∈ isolatedMatching H ω) ↔
-      ∀ e ∈ (Finset.univ : Finset ↥T).image g, e.1 ∈ isolatedMatching H ω := fun ω ↦
+  have hcongr_im : ∀ ω, (∀ u : ↥T, (g u).val ∈ isolatedMatching H ω) ↔
+      ∀ e ∈ (Finset.univ : Finset ↥T).image g, e.val ∈ isolatedMatching H ω := fun ω ↦
     ⟨fun h e he ↦ by rcases Finset.mem_image.mp he with ⟨u, _, rfl⟩; exact h u,
       fun h u ↦ h (g u) (Finset.mem_image_of_mem g (Finset.mem_univ u))⟩
   have him_disj : ∀ e₁ ∈ (Finset.univ : Finset ↥T).image g,
-      ∀ e₂ ∈ (Finset.univ : Finset ↥T).image g, e₁ ≠ e₂ → Disjoint e₁.1 e₂.1 := by
+      ∀ e₂ ∈ (Finset.univ : Finset ↥T).image g, e₁ ≠ e₂ → Disjoint e₁.val e₂.val := by
     rintro _ he₁ _ he₂ hne
     rcases Finset.mem_image.mp he₁ with ⟨u₁, _, rfl⟩
     rcases Finset.mem_image.mp he₂ with ⟨u₂, _, rfl⟩
@@ -980,22 +948,22 @@ private lemma card_allEdgeTuples_filter_mem_le (H : UniformHypergraph k V) (T : 
     {M : ℝ} (hM : ∀ v : V, (H.degree v : ℝ) ≤ M) (u₀ : ↥T) (E₀ : Finset ↥H.edges)
     (hE₀ : #E₀ ≤ 1) :
     (#((allEdgeTuples H T).filter fun g ↦ g u₀ ∈ E₀) : ℝ) ≤ M ^ (#T - 1) := by
-  let inc : ↥T → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u.1 ∈ f.1
+  let inc : ↥T → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u.val ∈ f.val
   let L : ↥T → Finset ↥H.edges := fun u ↦ if u = u₀ then E₀ else inc u
   have hfilt : ((allEdgeTuples H T).filter fun g ↦ g u₀ ∈ E₀) ⊆
-      Finset.univ.filter fun g ↦ ∀ u, g u ∈ L u := fun g hg ↦ by
+      Fintype.piFinset L := fun g hg ↦ by
     rcases Finset.mem_filter.mp hg with ⟨hg_all, hgu₀⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun u ↦ ?_⟩
+    refine Fintype.mem_piFinset.mpr fun u ↦ ?_
     by_cases hu : u = u₀ <;> simp [L, hu, hgu₀, inc, (Finset.mem_filter.mp hg_all).2 u]
   calc (#((allEdgeTuples H T).filter fun g ↦ g u₀ ∈ E₀) : ℝ)
       ≤ ∏ u : ↥T, (#(L u) : ℝ) := by
           rw [← Nat.cast_prod]; exact_mod_cast (Finset.card_le_card hfilt).trans_eq
-            (card_pi_filter_eq_prod L)
+            (Fintype.card_piFinset L)
     _ ≤ ∏ u : ↥T, (if u = u₀ then (1 : ℝ) else M) := by
-          refine real_prod_le_prod Finset.univ (fun u _ ↦ Nat.cast_nonneg (#(L u))) fun u _ ↦ ?_
+          refine Finset.prod_le_prod₀ (fun u _ ↦ Nat.cast_nonneg (#(L u))) fun u _ ↦ ?_
           by_cases hu : u = u₀
           · simp only [L, hu, ↓reduceIte]; exact_mod_cast hE₀
-          · simp only [L, hu, ↓reduceIte, inc]; rw [card_filter_mem_edges_eq_degree]; exact hM u.1
+          · simp only [L, hu, ↓reduceIte, inc]; rw [card_filter_mem_edges_eq_degree]; exact hM u.val
     _ = M ^ (#T - 1) := by
           have heq : ∏ u ∈ (Finset.univ : Finset ↥T).erase u₀,
               (if u = u₀ then (1 : ℝ) else M) =
@@ -1006,61 +974,63 @@ private lemma card_allEdgeTuples_filter_mem_le (H : UniformHypergraph k V) (T : 
 
 private lemma card_badSecond_le (H : UniformHypergraph k V) (hlin : H.IsLinear)
     (u₂ : V) (e₁ : ↥H.edges) :
-    #((Finset.univ.filter fun e₂ : ↥H.edges ↦ u₂ ∈ e₂.1).filter
-      fun e₂ ↦ u₂ ∉ e₁.1 ∧ ¬ Disjoint e₁.1 e₂.1) ≤ k := by
-  let inc₂ : Finset ↥H.edges := Finset.univ.filter fun f : ↥H.edges ↦ u₂ ∈ f.1
-  have hsub_bs : (inc₂.filter fun e₂ ↦ u₂ ∉ e₁.1 ∧ ¬ Disjoint e₁.1 e₂.1) ⊆
-      e₁.1.biUnion fun w ↦ inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.1 := fun e₂ he₂ ↦ by
+    #((Finset.univ.filter fun e₂ : ↥H.edges ↦ u₂ ∈ e₂.val).filter
+      fun e₂ ↦ u₂ ∉ e₁.val ∧ ¬ Disjoint e₁.val e₂.val) ≤ k := by
+  let inc₂ : Finset ↥H.edges := Finset.univ.filter fun f : ↥H.edges ↦ u₂ ∈ f.val
+  have hsub_bs : (inc₂.filter fun e₂ ↦ u₂ ∉ e₁.val ∧ ¬ Disjoint e₁.val e₂.val) ⊆
+      e₁.val.biUnion fun w ↦ inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.val := fun e₂ he₂ ↦ by
     rcases Finset.mem_filter.mp he₂ with ⟨he₂_inc, hu₂_not, hnd⟩
     obtain ⟨w, hw₁, hw₂⟩ := Finset.not_disjoint_iff.mp hnd
     exact Finset.mem_biUnion.mpr
       ⟨w, hw₁, Finset.mem_filter.mpr ⟨he₂_inc, fun h ↦ hu₂_not (h ▸ hw₁), hw₂⟩⟩
-  have hterm_bs : ∀ w ∈ e₁.1, #(inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.1) ≤ 1 := fun w _ ↦ by
+  have hterm_bs : ∀ w ∈ e₁.val, #(inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.val) ≤ 1 := fun w _ ↦ by
     refine Finset.card_le_one.mpr fun f₁ hf₁ f₂ hf₂ ↦ ?_
     rcases Finset.mem_filter.mp hf₁ with ⟨hf₁_inc, hw_ne, hw₁⟩
     rcases Finset.mem_filter.mp hf₂ with ⟨hf₂_inc, _, hw₂⟩
-    have hsub2 : ({w, u₂} : Finset V) ⊆ f₁.1 ∩ f₂.1 := fun x hx ↦ by
+    have hsub2 : ({w, u₂} : Finset V) ⊆ f₁.val ∩ f₂.val := fun x hx ↦ by
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact Finset.mem_inter.mpr ⟨hw₁, hw₂⟩
       · rw [Finset.mem_singleton.mp hx']
         exact Finset.mem_inter.mpr
           ⟨(Finset.mem_filter.mp hf₁_inc).2, (Finset.mem_filter.mp hf₂_inc).2⟩
-    have h2c : 2 ≤ #(f₁.1 ∩ f₂.1) := (Finset.card_pair hw_ne).symm ▸ Finset.card_le_card hsub2
+    have h2c : 2 ≤ #(f₁.val ∩ f₂.val) := (Finset.card_pair hw_ne).symm ▸ Finset.card_le_card hsub2
     by_contra hnef
-    have h1c := hlin.card_inter_le_one f₁.2 f₂.2 fun heq ↦ hnef (Subtype.ext heq)
+    have h1c := hlin.card_inter_le_one f₁.property f₂.property fun heq ↦ hnef (Subtype.ext heq)
     omega
-  calc #(inc₂.filter fun e₂ ↦ u₂ ∉ e₁.1 ∧ ¬ Disjoint e₁.1 e₂.1)
-      ≤ #(e₁.1.biUnion fun w ↦ inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.1) :=
+  calc #(inc₂.filter fun e₂ ↦ u₂ ∉ e₁.val ∧ ¬ Disjoint e₁.val e₂.val)
+      ≤ #(e₁.val.biUnion fun w ↦ inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.val) :=
           Finset.card_le_card hsub_bs
-    _ ≤ ∑ w ∈ e₁.1, #(inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.1) := Finset.card_biUnion_le
-    _ ≤ ∑ _w ∈ e₁.1, 1 := Finset.sum_le_sum hterm_bs
-    _ = k := by simp [H.edge_card e₁.1 e₁.2]
+    _ ≤ ∑ w ∈ e₁.val, #(inc₂.filter fun e₂ ↦ w ≠ u₂ ∧ w ∈ e₂.val) := Finset.card_biUnion_le
+    _ ≤ ∑ _w ∈ e₁.val, 1 := Finset.sum_le_sum hterm_bs
+    _ = k := by simp [H.edge_card e₁.val e₁.property]
 
 private lemma card_badPair_le (H : UniformHypergraph k V) (hlin : H.IsLinear) (T : Finset V)
     {M : ℝ} (hM : ∀ v : V, (H.degree v : ℝ) ≤ M) (hM0 : 0 ≤ M)
     {u₁ u₂ : ↥T} (hne : u₁ ≠ u₂) :
-    (#((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g u₁).1 (g u₂).1) : ℝ) ≤
+    (#((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g u₁).val (g u₂).val) : ℝ) ≤
       ((k : ℝ) + 1) * M ^ (#T - 1) := by
-  let inc : ↥T → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u.1 ∈ f.1
-  let F_in := (allEdgeTuples H T).filter fun g ↦ u₂.1 ∈ (g u₁).1
-  let F_out := (allEdgeTuples H T).filter fun g ↦ u₂.1 ∉ (g u₁).1 ∧ ¬ Disjoint (g u₁).1 (g u₂).1
-  have hsplit : ((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g u₁).1 (g u₂).1) ⊆ F_in ∪ F_out :=
+  let inc : ↥T → Finset ↥H.edges := fun u ↦ Finset.univ.filter fun f : ↥H.edges ↦ u.val ∈ f.val
+  let F_in := (allEdgeTuples H T).filter fun g ↦ u₂.val ∈ (g u₁).val
+  let F_out := (allEdgeTuples H T).filter fun g ↦ u₂.val ∉ (g u₁).val ∧
+      ¬ Disjoint (g u₁).val (g u₂).val
+  have hsplit : ((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g u₁).val
+      (g u₂).val) ⊆ F_in ∪ F_out :=
     fun g hg ↦ by
       rcases Finset.mem_filter.mp hg with ⟨hg_all, hnd⟩
-      by_cases hin : u₂.1 ∈ (g u₁).1
+      by_cases hin : u₂.val ∈ (g u₁).val
       · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hg_all, hin⟩)
       · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hg_all, hin, hnd⟩)
-  let pairEdges : Finset ↥H.edges := (inc u₁).filter fun e ↦ u₂.1 ∈ e.1
+  let pairEdges : Finset ↥H.edges := (inc u₁).filter fun e ↦ u₂.val ∈ e.val
   have hpair_le : #pairEdges ≤ 1 := Finset.card_le_one.mpr fun f₁ hf₁ f₂ hf₂ ↦ by
     have h1 := Finset.mem_filter.mp hf₁; have h2 := Finset.mem_filter.mp hf₂
-    have hsub2 : ({u₁.1, u₂.1} : Finset V) ⊆ f₁.1 ∩ f₂.1 := fun x hx ↦ by
+    have hsub2 : ({u₁.val, u₂.val} : Finset V) ⊆ f₁.val ∩ f₂.val := fun x hx ↦ by
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp h1.1).2, (Finset.mem_filter.mp h2.1).2⟩
       · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_inter.mpr ⟨h1.2, h2.2⟩
-    have h2c : 2 ≤ #(f₁.1 ∩ f₂.1) :=
+    have h2c : 2 ≤ #(f₁.val ∩ f₂.val) :=
       (Finset.card_pair (fun h ↦ hne (Subtype.ext h))).symm ▸ Finset.card_le_card hsub2
     by_contra hnef
-    have h1c := hlin.card_inter_le_one f₁.2 f₂.2 fun heq ↦ hnef (Subtype.ext heq)
+    have h1c := hlin.card_inter_le_one f₁.property f₂.property fun heq ↦ hnef (Subtype.ext heq)
     omega
   have hFin_le : (#F_in : ℝ) ≤ M ^ (#T - 1) := by
     have hsub_in : F_in ⊆ (allEdgeTuples H T).filter fun g ↦ g u₁ ∈ pairEdges := fun g hg ↦ by
@@ -1071,35 +1041,33 @@ private lemma card_badPair_le (H : UniformHypergraph k V) (hlin : H.IsLinear) (T
       exact_mod_cast Finset.card_le_card hsub_in).trans
       (card_allEdgeTuples_filter_mem_le H T hM u₁ pairEdges hpair_le)
   let badSecond : ↥H.edges → Finset ↥H.edges := fun e₁ ↦
-    (inc u₂).filter fun e₂ ↦ u₂.1 ∉ e₁.1 ∧ ¬ Disjoint e₁.1 e₂.1
+    (inc u₂).filter fun e₂ ↦ u₂.val ∉ e₁.val ∧ ¬ Disjoint e₁.val e₂.val
   let L : ↥H.edges → ↥T → Finset ↥H.edges := fun e₁ u ↦
     if u = u₁ then ({e₁} : Finset ↥H.edges) else if u = u₂ then badSecond e₁ else inc u
-  let cell : ↥H.edges → Finset (↥T → ↥H.edges) := fun e₁ ↦
-    Finset.univ.filter fun g ↦ ∀ u : ↥T, g u ∈ L e₁ u
+  let cell : ↥H.edges → Finset (↥T → ↥H.edges) := fun e₁ ↦ Fintype.piFinset (L e₁)
   have hFout_sub : F_out ⊆ (inc u₁).biUnion cell := fun g hg ↦ by
     rcases Finset.mem_filter.mp hg with ⟨hg_all, hu₂_not, hnd⟩
     have hgu : ∀ u : ↥T, g u ∈ inc u := fun u ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hg_all).2 u⟩
-    refine Finset.mem_biUnion.mpr ⟨g u₁, hgu u₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      fun u ↦ ?_⟩⟩
+    refine Finset.mem_biUnion.mpr ⟨g u₁, hgu u₁, Fintype.mem_piFinset.mpr fun u ↦ ?_⟩
     by_cases hu₁ : u = u₁
     · subst hu₁; simp [L]
     · by_cases hu₂ : u = u₂
       · subst hu₂; simp [L, hu₁, badSecond, hgu u, hu₂_not, hnd]
       · simp [L, hu₁, hu₂, hgu u]
   have hcell_le : ∀ e₁ ∈ inc u₁, (#(cell e₁) : ℝ) ≤ (k : ℝ) * M ^ (#T - 2) := fun e₁ _ ↦ by
-    rw [show #(cell e₁) = ∏ u : ↥T, #(L e₁ u) from card_pi_filter_eq_prod (L e₁), Nat.cast_prod]
+    rw [Fintype.card_piFinset (L e₁), Nat.cast_prod]
     have hS1 : u₁ ∈ (Finset.univ : Finset ↥T) := Finset.mem_univ u₁
     have hS2 : u₂ ∈ (Finset.univ : Finset ↥T).erase u₁ :=
       Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ u₂⟩
     have hsub2 : #T - 1 - 1 = #T - 2 := by omega
     calc ∏ u : ↥T, (#(L e₁ u) : ℝ)
         ≤ ∏ u : ↥T, (if u = u₁ then (1 : ℝ) else if u = u₂ then (k : ℝ) else M) := by
-            refine real_prod_le_prod Finset.univ (fun u _ ↦ Nat.cast_nonneg _) fun u _ ↦ ?_
+            refine Finset.prod_le_prod₀ (fun u _ ↦ Nat.cast_nonneg _) fun u _ ↦ ?_
             dsimp only [L]; split_ifs
             · simp
-            · exact_mod_cast card_badSecond_le H hlin u₂.1 e₁
-            · rw [card_filter_mem_edges_eq_degree]; exact hM u.1
+            · exact_mod_cast card_badSecond_le H hlin u₂.val e₁
+            · rw [card_filter_mem_edges_eq_degree]; exact hM u.val
       _ = (k : ℝ) * M ^ (#T - 2) := by
             have heq : ∏ u ∈ ((Finset.univ : Finset ↥T).erase u₁).erase u₂,
                 (if u = u₁ then (1 : ℝ) else if u = u₂ then (k : ℝ) else M) =
@@ -1123,10 +1091,10 @@ private lemma card_badPair_le (H : UniformHypergraph k V) (hlin : H.IsLinear) (T
     calc (#F_out : ℝ) ≤ (#(inc u₁) : ℝ) * ((k : ℝ) * M ^ (#T - 2)) := by
           simpa [Finset.sum_const, nsmul_eq_mul] using hcast
       _ ≤ M * ((k : ℝ) * M ^ (#T - 2)) := mul_le_mul_of_nonneg_right
-          (by rw [card_filter_mem_edges_eq_degree]; exact hM u₁.1)
+          (by rw [card_filter_mem_edges_eq_degree]; exact hM u₁.val)
           (mul_nonneg (Nat.cast_nonneg k) (pow_nonneg hM0 _))
       _ = (k : ℝ) * M ^ (#T - 1) := by rw [← hpow_M]; ring
-  have hsum : (#((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g u₁).1 (g u₂).1) : ℝ) ≤
+  have hsum : (#((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g u₁).val (g u₂).val) : ℝ) ≤
       (#F_in : ℝ) + (#F_out : ℝ) := by
     exact_mod_cast (Finset.card_le_card hsplit).trans (Finset.card_union_le F_in F_out)
   linarith
@@ -1140,7 +1108,7 @@ private lemma card_sdiff_goodEdgeTuples_le {H : UniformHypergraph k V} (hlin : H
     Finset.univ.biUnion fun u₀ : ↥T ↦ (allEdgeTuples H T).filter fun g ↦ g u₀ = e₀
   let bad₂ : Finset (↥T → ↥H.edges) :=
     (Finset.univ : Finset ↥T).offDiag.biUnion fun p ↦
-      (allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g p.1).1 (g p.2).1
+      (allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g p.1).val (g p.2).val
   have hsub : allEdgeTuples H T \ goodEdgeTuples H e₀ T ⊆ bad₁ ∪ bad₂ := fun g hg ↦ by
     rcases Finset.mem_sdiff.mp hg with ⟨hg_all, hg_not⟩
     rw [goodEdgeTuples, Finset.mem_filter] at hg_not; push Not at hg_not
@@ -1169,7 +1137,7 @@ private lemma card_sdiff_goodEdgeTuples_le {H : UniformHypergraph k V} (hlin : H
         (((k : ℝ) + 1) * M ^ (#T - 1)) := by
       simpa [Finset.sum_const, nsmul_eq_mul] using
         (show (#bad₂ : ℝ) ≤ ∑ p ∈ (Finset.univ : Finset ↥T).offDiag,
-            (#((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g p.1).1 (g p.2).1) : ℝ) by
+            (#((allEdgeTuples H T).filter fun g ↦ ¬ Disjoint (g p.1).val (g p.2).val) : ℝ) by
           rw [← Nat.cast_sum]; exact_mod_cast Finset.card_biUnion_le).trans
           (Finset.sum_le_sum fun p hp ↦
             card_badPair_le H hlin T hM hM0 (Finset.mem_offDiag.mp hp).2.2)
@@ -1193,7 +1161,7 @@ private lemma one_plus_eps_pow_le_two {k m : ℕ} {ε_t : ℝ} (hk3 : 3 ≤ k) (
     have hpow : (1 + 1 / (16 * (k : ℝ))) ^ k ≤ (Real.exp (1 / (16 * (k : ℝ)))) ^ k := by
       simpa [add_comm] using pow_le_pow_left₀ (by positivity)
         (Real.add_one_le_exp (1 / (16 * (k : ℝ)))) k
-    rw [← Real.exp_nat_mul, show (k : ℝ) * (1 / (16 * (k : ℝ))) = 1 / 16 by field_simp] at hpow
+    rw [← Real.exp_natCast_mul, show (k : ℝ) * (1 / (16 * (k : ℝ))) = 1 / 16 by field_simp] at hpow
     exact hpow
   have h3 : Real.exp (1 / 16) ≤ 2 := by
     have hneg := Real.add_one_le_exp (- (1 / 16 : ℝ))
@@ -1228,7 +1196,7 @@ private lemma goodTuples_prob_diff_bounds {H : UniformHypergraph k V} (hk3 : 3 �
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_nonneg fun g _ ↦ sub_nonneg.mpr (mul_le_mul_of_nonneg_left
       (pow_le_pow_of_le_one (by linarith) (by linarith)
-        (by rw [biUnion_image_eq]; exact Finset.card_biUnion_le))
+        (by rw [Finset.image_biUnion]; exact Finset.card_biUnion_le))
       (pow_nonneg hp_pos.le #T))
   have hterm_diff : ∀ g ∈ goodEdgeTuples H e₀ T,
       p ^ #T * (1 - p) ^ #(((Finset.univ : Finset ↥T).image g).biUnion (edgeConflictFinset H)) -
@@ -1236,7 +1204,7 @@ private lemma goodTuples_prob_diff_bounds {H : UniformHypergraph k V} (hk3 : 3 �
         p ^ #T * ((k : ℝ) ^ 4 * p) := fun g hg ↦ by
     let A : ↥T → Finset ↥H.edges := fun u ↦ edgeConflictFinset H (g u)
     let N_g := ((Finset.univ : Finset ↥T).image g).biUnion (edgeConflictFinset H)
-    have hN_eq : N_g = (Finset.univ : Finset ↥T).biUnion A := biUnion_image_eq Finset.univ g _
+    have hN_eq : N_g = (Finset.univ : Finset ↥T).biUnion A := Finset.image_biUnion
     have hdefect_nat : ∑ u : ↥T, #(A u) ≤ #N_g + k ^ 4 := by
       have h1 := card_biUnion_add_defect (Finset.univ : Finset ↥T) A
       rw [← hN_eq] at h1
@@ -1263,7 +1231,9 @@ private lemma goodTuples_prob_diff_bounds {H : UniformHypergraph k V} (hk3 : 3 �
       have hN_le1 : (1 - p) ^ #N_g ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
       have hstep1 : (1 - p) ^ #N_g * (1 - (1 - p) ^ d) ≤ 1 - (1 - p) ^ d := by
         simpa using mul_le_mul_of_nonneg_right hN_le1 (by linarith)
-      linarith [one_sub_mul_le_pow hp1 d, mul_le_mul_of_nonneg_right hd_le hp_pos.le]
+      have hbern : 1 - (d : ℝ) * p ≤ (1 - p) ^ d := by
+        simpa [sub_eq_add_neg] using one_add_mul_le_pow (a := -p) (by linarith) d
+      linarith [hbern, mul_le_mul_of_nonneg_right hd_le hp_pos.le]
     rw [show p ^ #T * (1 - p) ^ #N_g - p ^ #T * (1 - p) ^ (∑ u : ↥T, #(A u)) =
       p ^ #T * ((1 - p) ^ #N_g - (1 - p) ^ (∑ u : ↥T, #(A u))) by ring]
     exact mul_le_mul_of_nonneg_left hdiff_pow (pow_nonneg hp_pos.le _)
@@ -1300,24 +1270,24 @@ private lemma abs_subset_event_prob_sub_prod_le {H : UniformHypergraph k V} (hk3
     (hε1 : ε_t ≤ 1 / (16 * (k : ℝ))) (hδ0 : 0 < δ) (hkδ : (k : ℝ) * δ ≤ 1 / 16)
     (hlin : H.IsLinear)
     (hdeg : ∀ v : V, (1 - ε_t) * D_t ≤ (H.degree v : ℝ) ∧ (H.degree v : ℝ) ≤ (1 + ε_t) * D_t)
-    (e₀ : ↥H.edges) {T : Finset V} (hTe₀ : T ⊆ e₀.1) (hT2 : 2 ≤ #T) :
+    (e₀ : ↥H.edges) {T : Finset V} (hTe₀ : T ⊆ e₀.val) (hT2 : 2 ≤ #T) :
     |weightedPiProb (edgeBernoulliWeight H (δ / D_t))
         (fun ω ↦ ∀ u ∈ T, u ∈ (isolatedMatching H ω).biUnion id) -
       ∏ u ∈ T, matchedVertexProb H (δ / D_t) u| ≤ 32 * (k : ℝ) ^ 4 / D_t := by
   obtain ⟨hkR, -, -, hδ48, hp_pos, hp_half, -⟩ :=
     nibble_params_basic hk3 hDt hε0 hε1 hδ0 hkδ
   have hk1 : 1 ≤ k := by omega
-  have hTk : #T ≤ k := (Finset.card_le_card hTe₀).trans (H.edge_card e₀.1 e₀.2).le
+  have hTk : #T ≤ k := (Finset.card_le_card hTe₀).trans (H.edge_card e₀.val e₀.property).le
   have hTne : T.Nonempty := Finset.card_pos.mp (by omega)
   have hDt_pos : 0 < D_t := by nlinarith
   let p : ℝ := δ / D_t; have hp1 : p ≤ 1 := by linarith
   let w := edgeBernoulliWeight H p; have hw := isProbWeight_edgeBernoulliWeight H hp_pos.le hp1
   let B : (↥H.edges → Bool) → Finset V := fun ω ↦ (isolatedMatching H ω).biUnion id
-  let evA : (↥H.edges → Bool) → Prop := fun ω ↦ e₀.1 ∈ isolatedMatching H ω ∧ ∀ u ∈ T, u ∈ B ω
-  let evB : (↥H.edges → Bool) → Prop := fun ω ↦ e₀.1 ∉ isolatedMatching H ω ∧ ∀ u ∈ T, u ∈ B ω
+  let evA : (↥H.edges → Bool) → Prop := fun ω ↦ e₀.val ∈ isolatedMatching H ω ∧ ∀ u ∈ T, u ∈ B ω
+  let evB : (↥H.edges → Bool) → Prop := fun ω ↦ e₀.val ∉ isolatedMatching H ω ∧ ∀ u ∈ T, u ∈ B ω
   have hP_split : weightedPiProb w (fun ω ↦ ∀ u ∈ T, u ∈ B ω) =
       weightedPiProb w evA + weightedPiProb w evB := by
-    have h1 := weightedPiProb_not_and w (fun ω ↦ e₀.1 ∈ isolatedMatching H ω)
+    have h1 := weightedPiProb_not_and w (fun ω ↦ e₀.val ∈ isolatedMatching H ω)
       (fun ω ↦ ∀ u ∈ T, u ∈ B ω)
     change weightedPiProb w evB =
       weightedPiProb w (fun ω ↦ ∀ u ∈ T, u ∈ B ω) - weightedPiProb w evA at h1
@@ -1325,7 +1295,7 @@ private lemma abs_subset_event_prob_sub_prod_le {H : UniformHypergraph k V} (hk3
   have hA_nonneg : 0 ≤ weightedPiProb w evA := weightedPiProb_nonneg hw _
   have hA_le : weightedPiProb w evA ≤ 1 / D_t := by
     have hmono := weightedPiProb_mono hw (P := evA)
-      (Q := fun ω ↦ e₀.1 ∈ isolatedMatching H ω) fun _ h ↦ h.1
+      (Q := fun ω ↦ e₀.val ∈ isolatedMatching H ω) fun _ h ↦ h.1
     rw [weightedPiProb_mem_isolatedMatching_eq hp_pos.le hp1 e₀] at hmono
     have hpow_le : (1 - p) ^ #(edgeConflictFinset H e₀) ≤ 1 :=
       pow_le_one₀ (by linarith) (by linarith)

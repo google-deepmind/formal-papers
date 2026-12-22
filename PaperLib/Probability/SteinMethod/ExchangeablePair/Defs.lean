@@ -379,7 +379,7 @@ fixed point). -/
 theorem isDiscreteSizeBiasCoupling_poissonMeasure_add_one {r : ℝ≥0} (hr : r ≠ 0) :
     IsDiscreteSizeBiasCoupling (poissonMeasure r) (id : ℕ → ℕ) (fun k : ℕ ↦ k + 1) := by
   have hk_int : Integrable (fun k : ℕ ↦ (k : ℝ)) (poissonMeasure r) := by
-    simpa using TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r zero_le_one
+    simpa using TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r 1
   have hr_pos : 0 < (r : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hr)
   have hmean : ∫ k : ℕ, (k : ℝ) ∂poissonMeasure r = (r : ℝ) :=
     TauCeti.Probability.integral_natCast_poissonMeasure r

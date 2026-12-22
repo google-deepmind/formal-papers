@@ -34,6 +34,11 @@ planar `T`-periodic differential equations, proved under standard Lean axioms:
 * `ODE.posDef_norm_triangle`
 * `ODE.smooth_periodic_tube_extension`
 * `ODE.fderiv_timeDependentFlow_period_eq_monodromy`
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,7 +546,7 @@ theorem smooth_periodic_tube_extension {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr�
     rw [← NNReal.coe_le_coe, coe_nnNorm]
     have hd2 := (hv_cut_cd.differentiable one_ne_zero q).hasFDerivAt
     rw [((hasFDerivAt_const (1 : ℝ) q).prodMk hd2).fderiv]
-    refine ContinuousLinearMap.opNorm_le_bound _ K_lip.2 fun w ↦ ?_
+    refine ContinuousLinearMap.opNorm_le_bound _ K_lip.val_nonneg fun w ↦ ?_
     simp only [ContinuousLinearMap.prod_apply, zero_apply, K_lip]
     rw [Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _)]
     exact ((fderiv ℝ (Function.uncurry v_cut) q).le_opNorm w).trans
@@ -725,12 +730,12 @@ theorem fderiv_timeDependentFlow_period_eq_monodromy {T : ℝ} (hT : 0 < T)
     refine continuous_matrix fun i j ↦ ?_
     have hpath : Continuous (fun r : ℝ ↦
         ((projIcc 0 T hT.le r : ℝ), xStar (projIcc 0 T hT.le r))) :=
-      (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).prodMk
-        (hxStar.continuous.comp (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))))
+      (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).prodMk
+        (hxStar.continuous.comp (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))))
     have hev : ∀ r : ℝ,
         fderiv ℝ (fun z ↦ f (projIcc 0 T hT.le r) z) (xStar (projIcc 0 T hT.le r)) =
         fderiv ℝ (v_cut (projIcc 0 T hT.le r)) (xStar (projIcc 0 T hT.le r)) := fun r ↦ by
-      obtain ⟨ρ, hρ, hρ_ball⟩ := hv_nhds _ (projIcc 0 T hT.le r).2
+      obtain ⟨ρ, hρ, hρ_ball⟩ := hv_nhds _ (projIcc 0 T hT.le r).property
       have hev_r : v_cut (projIcc 0 T hT.le r) =ᶠ[𝓝 (xStar (projIcc 0 T hT.le r))]
           f (projIcc 0 T hT.le r) :=
         Filter.mem_of_superset (Metric.ball_mem_nhds (xStar (projIcc 0 T hT.le r)) hρ) hρ_ball

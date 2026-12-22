@@ -39,6 +39,8 @@ following Hou (2017) and Weygandt (2024).
   J. Operator Theory **78** (2017), no. 2, 387–414.
 * Jeroen Weygandt, *Groupoid rapid decay and coarse geometry*, Math. Scand. **130** (2024),
   no. 3, 509–540.
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +72,7 @@ theorem isLengthFunction_def (L : Quiver.Total G → ℝ) :
       (∀ γ : Quiver.Total G, 0 ≤ L γ) ∧ (∀ x : G, L (gunit x) = 0) ∧
       (∀ γ : Quiver.Total G, L (ginv γ) = L γ) ∧
       (∀ (α β : Quiver.Total G) (h : α.left = β.right), L (gmul α β h) ≤ L α + L β) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg, h.unit_zero, h.symm, h.subadd⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Logical equivalence for `IsLengthFunction`. -/
 theorem isLengthFunction_iff {L : Quiver.Total G → ℝ} :
@@ -150,25 +152,25 @@ variable {G : Type*} [Category G] [IsGroupoid G] [TopologicalSpace G]
 $\sum_{\gamma \in G_x} \|f(\gamma)\|^2 (1 + L(\gamma))^{2p}$. -/
 noncomputable def schwartzSourceSum (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
     (f : VanishingAtInfinitySection E) (x : G) : ℝ :=
-  ∑' η : SourceFiber G x, ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)
+  ∑' η : SourceFiber G x, ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)
 
 /-- Definitional formula for `schwartzSourceSum`. -/
 theorem schwartzSourceSum_def (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
     (f : VanishingAtInfinitySection E) (x : G) :
     schwartzSourceSum E L p f x =
-      ∑' η : SourceFiber G x, ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) := by rfl
+      ∑' η : SourceFiber G x, ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) := by rfl
 
 /-- Range-fiber weighted square sum
 $\sum_{\gamma \in G^x} \|f(\gamma)\|^2 (1 + L(\gamma))^{2p}$. -/
 noncomputable def schwartzRangeSum (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
     (f : VanishingAtInfinitySection E) (x : G) : ℝ :=
-  ∑' α : RangeFiber G x, ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)
+  ∑' α : RangeFiber G x, ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)
 
 /-- Definitional formula for `schwartzRangeSum`. -/
 theorem schwartzRangeSum_def (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
     (f : VanishingAtInfinitySection E) (x : G) :
     schwartzRangeSum E L p f x =
-      ∑' α : RangeFiber G x, ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) := by rfl
+      ∑' α : RangeFiber G x, ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) := by rfl
 
 /-- Fiberwise weighted $\ell^2$-norm at $x \in G^{(0)}$. -/
 noncomputable def schwartzFiberNorm (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
@@ -185,16 +187,16 @@ theorem schwartzFiberNorm_def (E : Twist G) (L : Quiver.Total G → ℝ) (p : �
 sums uniformly bounded across `G^{(0)}`. -/
 @[expose] def HasFiniteSchwartzNorm (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
     (f : VanishingAtInfinitySection E) : Prop :=
-  (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) ∧
-  (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) ∧
+  (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) ∧
+  (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) ∧
   BddAbove (Set.range fun x : G ↦ max (schwartzSourceSum E L p f x) (schwartzRangeSum E L p f x))
 
 /-- Definitional characterization of `HasFiniteSchwartzNorm`. -/
 theorem hasFiniteSchwartzNorm_def (E : Twist G) (L : Quiver.Total G → ℝ) (p : ℕ)
     (f : VanishingAtInfinitySection E) :
     HasFiniteSchwartzNorm E L p f ↔
-      (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) ∧
-      (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) ∧
+      (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) ∧
+      (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) ∧
       BddAbove (Set.range fun x : G ↦
         max (schwartzSourceSum E L p f x) (schwartzRangeSum E L p f x)) :=
   Iff.rfl
@@ -363,13 +365,13 @@ theorem twoNorm_le_schwartzNorm {E : Twist G} {L : Quiver.Total G → ℝ}
   refine twoNorm_le_of_forall_fiberTwoNorm_le (schwartzNorm_nonneg E L p f) fun x ↦ ?_
   have hsrc : sourceTwoSum E f x ≤ schwartzSourceSum E L p f x := by
     rw [sourceTwoSum_def, schwartzSourceSum_def]
-    have hpt : ∀ η : SourceFiber G x, ‖f η.1‖ ^ 2 ≤ ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) :=
-      fun η ↦ le_mul_of_one_le_right (sq_nonneg _) (one_le_pow₀ (by linarith [hL η.1]))
+    have hpt : ∀ η : SourceFiber G x, ‖f η.val‖ ^ 2 ≤ ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) :=
+      fun η ↦ le_mul_of_one_le_right (sq_nonneg _) (one_le_pow₀ (by linarith [hL η.val]))
     exact (Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hpt (hf.1 x)).tsum_le_tsum hpt (hf.1 x)
   have hrng : rangeTwoSum E f x ≤ schwartzRangeSum E L p f x := by
     rw [rangeTwoSum_def, schwartzRangeSum_def]
-    have hpt : ∀ α : RangeFiber G x, ‖f α.1‖ ^ 2 ≤ ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) :=
-      fun α ↦ le_mul_of_one_le_right (sq_nonneg _) (one_le_pow₀ (by linarith [hL α.1]))
+    have hpt : ∀ α : RangeFiber G x, ‖f α.val‖ ^ 2 ≤ ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) :=
+      fun α ↦ le_mul_of_one_le_right (sq_nonneg _) (one_le_pow₀ (by linarith [hL α.val]))
     exact (Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hpt (hf.2.1 x)).tsum_le_tsum
       hpt (hf.2.1 x)
   rw [fiberTwoNorm_def]
@@ -382,19 +384,20 @@ theorem schwartzNorm_mono {E : Twist G} {L : Quiver.Total G → ℝ}
     HasFiniteSchwartzNorm E L p f ∧ schwartzNorm E L p f ≤ schwartzNorm E L q f := by
   have hpow : ∀ γ : Quiver.Total G, (1 + L γ) ^ (2 * p) ≤ (1 + L γ) ^ (2 * q) := fun γ ↦
     pow_le_pow_right₀ (by linarith [hL γ]) (Nat.mul_le_mul_left 2 hpq)
-  have hsrc : ∀ x : G, Summable (fun η : SourceFiber G x ↦ ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) ∧
+  have hsrc : ∀ x : G, Summable (fun η : SourceFiber G x ↦ ‖f η.val‖ ^ 2 * (1 +
+      L η.val) ^ (2 * p)) ∧
       schwartzSourceSum E L p f x ≤ schwartzSourceSum E L q f x := fun x ↦ by
     have hpt : ∀ η : SourceFiber G x,
-        ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) ≤ ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * q) :=
-      fun η ↦ mul_le_mul_of_nonneg_left (hpow η.1) (sq_nonneg _)
+        ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) ≤ ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * q) :=
+      fun η ↦ mul_le_mul_of_nonneg_left (hpow η.val) (sq_nonneg _)
     have hs := Summable.of_nonneg_of_le
       (fun _ ↦ mul_nonneg (sq_nonneg _) (Even.pow_nonneg (even_two_mul p) _)) hpt (hf.1 x)
     exact ⟨hs, hs.tsum_le_tsum hpt (hf.1 x)⟩
-  have hrng : ∀ x : G, Summable (fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) ∧
+  have hrng : ∀ x : G, Summable (fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) ∧
       schwartzRangeSum E L p f x ≤ schwartzRangeSum E L q f x := fun x ↦ by
     have hpt : ∀ α : RangeFiber G x,
-        ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) ≤ ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * q) :=
-      fun α ↦ mul_le_mul_of_nonneg_left (hpow α.1) (sq_nonneg _)
+        ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) ≤ ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * q) :=
+      fun α ↦ mul_le_mul_of_nonneg_left (hpow α.val) (sq_nonneg _)
     have hr := Summable.of_nonneg_of_le
       (fun _ ↦ mul_nonneg (sq_nonneg _) (Even.pow_nonneg (even_two_mul p) _)) hpt (hf.2.1 x)
     exact ⟨hr, hr.tsum_le_tsum hpt (hf.2.1 x)⟩
@@ -448,19 +451,20 @@ variable {G : Type*} [Category G] [IsGroupoid G] [TopologicalSpace G]
 private lemma schwartzSourceSum_add_le {L : Quiver.Total G → ℝ} {p : ℕ}
     {f g : VanishingAtInfinitySection E}
     (hf : HasFiniteSchwartzNorm E L p f) (hg : HasFiniteSchwartzNorm E L p g) (x : G) :
-    Summable (fun η : SourceFiber G x ↦ ‖(f + g) η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) ∧
+    Summable (fun η : SourceFiber G x ↦ ‖(f + g) η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) ∧
       Real.sqrt (schwartzSourceSum E L p (f + g) x) ≤
         Real.sqrt (schwartzSourceSum E L p f x) + Real.sqrt (schwartzSourceSum E L p g x) := by
   have hsq : ∀ (u : VanishingAtInfinitySection E) (η : SourceFiber G x),
-      (‖u η.1‖ * |(1 + L η.1) ^ p|) ^ 2 = ‖u η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) := fun u η ↦ by
+      (‖u η.val‖ * |(1 + L η.val) ^ p|) ^ 2 = ‖u η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) :=
+          fun u η ↦ by
     rw [mul_pow, sq_abs, ← pow_mul, mul_comm p 2]
-  have hu : Summable fun η : SourceFiber G x ↦ (‖f η.1‖ * |(1 + L η.1) ^ p|) ^ 2 :=
+  have hu : Summable fun η : SourceFiber G x ↦ (‖f η.val‖ * |(1 + L η.val) ^ p|) ^ 2 :=
     (funext (hsq f)).symm ▸ hf.1 x
-  have hv : Summable fun η : SourceFiber G x ↦ (‖g η.1‖ * |(1 + L η.1) ^ p|) ^ 2 :=
+  have hv : Summable fun η : SourceFiber G x ↦ (‖g η.val‖ * |(1 + L η.val) ^ p|) ^ 2 :=
     (funext (hsq g)).symm ▸ hg.1 x
   obtain ⟨hsum, hle⟩ := sqrt_tsum_sq_add_le_aux _ _ hu hv
-  have hpt : ∀ η : SourceFiber G x, ‖(f + g) η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) ≤
-      (‖f η.1‖ * |(1 + L η.1) ^ p| + ‖g η.1‖ * |(1 + L η.1) ^ p|) ^ 2 := fun η ↦ by
+  have hpt : ∀ η : SourceFiber G x, ‖(f + g) η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) ≤
+      (‖f η.val‖ * |(1 + L η.val) ^ p| + ‖g η.val‖ * |(1 + L η.val) ^ p|) ^ 2 := fun η ↦ by
     rw [← hsq (f + g) η, ← add_mul, VanishingAtInfinitySection.add_apply]
     exact (sq_le_sq₀ (by positivity) (by positivity)).mpr
       (mul_le_mul_of_nonneg_right (norm_add_le _ _) (abs_nonneg _))
@@ -474,19 +478,20 @@ private lemma schwartzSourceSum_add_le {L : Quiver.Total G → ℝ} {p : ℕ}
 private lemma schwartzRangeSum_add_le {L : Quiver.Total G → ℝ} {p : ℕ}
     {f g : VanishingAtInfinitySection E}
     (hf : HasFiniteSchwartzNorm E L p f) (hg : HasFiniteSchwartzNorm E L p g) (x : G) :
-    Summable (fun α : RangeFiber G x ↦ ‖(f + g) α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) ∧
+    Summable (fun α : RangeFiber G x ↦ ‖(f + g) α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) ∧
       Real.sqrt (schwartzRangeSum E L p (f + g) x) ≤
         Real.sqrt (schwartzRangeSum E L p f x) + Real.sqrt (schwartzRangeSum E L p g x) := by
   have hsq : ∀ (u : VanishingAtInfinitySection E) (α : RangeFiber G x),
-      (‖u α.1‖ * |(1 + L α.1) ^ p|) ^ 2 = ‖u α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) := fun u α ↦ by
+      (‖u α.val‖ * |(1 + L α.val) ^ p|) ^ 2 = ‖u α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) :=
+          fun u α ↦ by
     rw [mul_pow, sq_abs, ← pow_mul, mul_comm p 2]
-  have hu : Summable fun α : RangeFiber G x ↦ (‖f α.1‖ * |(1 + L α.1) ^ p|) ^ 2 :=
+  have hu : Summable fun α : RangeFiber G x ↦ (‖f α.val‖ * |(1 + L α.val) ^ p|) ^ 2 :=
     (funext (hsq f)).symm ▸ hf.2.1 x
-  have hv : Summable fun α : RangeFiber G x ↦ (‖g α.1‖ * |(1 + L α.1) ^ p|) ^ 2 :=
+  have hv : Summable fun α : RangeFiber G x ↦ (‖g α.val‖ * |(1 + L α.val) ^ p|) ^ 2 :=
     (funext (hsq g)).symm ▸ hg.2.1 x
   obtain ⟨hsum, hle⟩ := sqrt_tsum_sq_add_le_aux _ _ hu hv
-  have hpt : ∀ α : RangeFiber G x, ‖(f + g) α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) ≤
-      (‖f α.1‖ * |(1 + L α.1) ^ p| + ‖g α.1‖ * |(1 + L α.1) ^ p|) ^ 2 := fun α ↦ by
+  have hpt : ∀ α : RangeFiber G x, ‖(f + g) α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) ≤
+      (‖f α.val‖ * |(1 + L α.val) ^ p| + ‖g α.val‖ * |(1 + L α.val) ^ p|) ^ 2 := fun α ↦ by
     rw [← hsq (f + g) α, ← add_mul, VanishingAtInfinitySection.add_apply]
     exact (sq_le_sq₀ (by positivity) (by positivity)).mpr
       (mul_le_mul_of_nonneg_right (norm_add_le _ _) (abs_nonneg _))
@@ -564,18 +569,18 @@ theorem schwartzNorm_smul {L : Quiver.Total G → ℝ} {p : ℕ} (c : ℂ)
       HasFiniteSchwartzNorm E L p (z • u) ∧
         schwartzNorm E L p (z • u) ≤ ‖z‖ * schwartzNorm E L p u := fun z {u} hu ↦ by
     have hs : ∀ x : G,
-        Summable (fun η : SourceFiber G x ↦ ‖(z • u) η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) ∧
+        Summable (fun η : SourceFiber G x ↦ ‖(z • u) η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) ∧
           schwartzSourceSum E L p (z • u) x = ‖z‖ ^ 2 * schwartzSourceSum E L p u x := fun x ↦ by
-      have heq : (fun η : SourceFiber G x ↦ ‖(z • u) η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) =
-          fun η ↦ ‖z‖ ^ 2 * (‖u η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) := by
+      have heq : (fun η : SourceFiber G x ↦ ‖(z • u) η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) =
+          fun η ↦ ‖z‖ ^ 2 * (‖u η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) := by
         ext η; rw [VanishingAtInfinitySection.smul_apply, norm_smul, mul_pow, mul_assoc]
       exact ⟨heq ▸ (hu.1 x).mul_left (‖z‖ ^ 2), by
         rw [schwartzSourceSum_def, schwartzSourceSum_def, heq, (hu.1 x).tsum_mul_left (‖z‖ ^ 2)]⟩
     have hr : ∀ x : G,
-        Summable (fun α : RangeFiber G x ↦ ‖(z • u) α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) ∧
+        Summable (fun α : RangeFiber G x ↦ ‖(z • u) α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) ∧
           schwartzRangeSum E L p (z • u) x = ‖z‖ ^ 2 * schwartzRangeSum E L p u x := fun x ↦ by
-      have heq : (fun α : RangeFiber G x ↦ ‖(z • u) α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) =
-          fun α ↦ ‖z‖ ^ 2 * (‖u α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) := by
+      have heq : (fun α : RangeFiber G x ↦ ‖(z • u) α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) =
+          fun α ↦ ‖z‖ ^ 2 * (‖u α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) := by
         ext α; rw [VanishingAtInfinitySection.smul_apply, norm_smul, mul_pow, mul_assoc]
       exact ⟨heq ▸ (hu.2.1 x).mul_left (‖z‖ ^ 2), by
         rw [schwartzRangeSum_def, schwartzRangeSum_def, heq, (hu.2.1 x).tsum_mul_left (‖z‖ ^ 2)]⟩
@@ -668,15 +673,15 @@ theorem CompactlySupportedSection.hasFiniteSchwartzNorm {L : Quiver.Total G → 
       exact ⟨0, le_rfl, fun γ hγK ↦ by simp [hKne] at hγK⟩
   have hs0 : ∀ x : G, ∀ η : SourceFiber G x,
       η ∉ CompactlySupportedSection.sourceSupportFinset f x →
-        ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) = 0 := fun x η hη ↦ by
-    have hf0 : f η.1 = 0 := by
+        ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) = 0 := fun x η hη ↦ by
+    have hf0 : f η.val = 0 := by
       by_contra hne
       exact hη (CompactlySupportedSection.mem_sourceSupportFinset_of_apply_ne_zero hne)
     simp [hf0]
   have hr0 : ∀ x : G, ∀ α : RangeFiber G x,
       α ∉ CompactlySupportedSection.rangeSupportFinset f x →
-        ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) = 0 := fun x α hα ↦ by
-    have hf0 : f α.1 = 0 := by
+        ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) = 0 := fun x α hα ↦ by
+    have hf0 : f α.val = 0 := by
       by_contra hne
       exact hα (CompactlySupportedSection.mem_rangeSupportFinset_of_apply_ne_zero hne)
     simp [hf0]
@@ -692,18 +697,18 @@ theorem CompactlySupportedSection.hasFiniteSchwartzNorm {L : Quiver.Total G → 
   refine ⟨fun x ↦ summable_of_ne_finset_zero (hs0 x),
     fun x ↦ summable_of_ne_finset_zero (hr0 x), ⟨(M * f.iNorm) ^ 2, ?_⟩⟩
   rintro _ ⟨x, rfl⟩; refine max_le ?_ ?_
-  · change (∑' η : SourceFiber G x, ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p)) ≤ (M * f.iNorm) ^ 2
+  · change (∑' η : SourceFiber G x, ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p)) ≤ (M * f.iNorm) ^ 2
     rw [tsum_eq_sum (hs0 x)]
-    refine ((le_of_le_of_eq (Finset.sum_le_sum fun η _ ↦ hpt η.1)
+    refine ((le_of_le_of_eq (Finset.sum_le_sum fun η _ ↦ hpt η.val)
       (Finset.mul_sum _ _ _).symm).trans
       (mul_le_mul_of_nonneg_left
         (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _) (sq_nonneg _))).trans
       ((mul_le_mul_of_nonneg_left
         ((sq_le_sq₀ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) f.iNorm_nonneg).mpr
           (CompactlySupportedSection.sourceL1Norm_le_iNorm f x)) (sq_nonneg _)).trans_eq (by ring))
-  · change (∑' α : RangeFiber G x, ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p)) ≤ (M * f.iNorm) ^ 2
+  · change (∑' α : RangeFiber G x, ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p)) ≤ (M * f.iNorm) ^ 2
     rw [tsum_eq_sum (hr0 x)]
-    refine ((le_of_le_of_eq (Finset.sum_le_sum fun α _ ↦ hpt α.1)
+    refine ((le_of_le_of_eq (Finset.sum_le_sum fun α _ ↦ hpt α.val)
       (Finset.mul_sum _ _ _).symm).trans
       (mul_le_mul_of_nonneg_left
         (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _) (sq_nonneg _))).trans
@@ -822,10 +827,10 @@ theorem schwartzNorm_eq_twoNorm_mul_weight (L : Quiver.Total G → ℝ)
       mul_comm p 2]
   have hs : ∀ x : G, sourceTwoSum E (weightVanishingSection E L hL p hLcont f hf) x =
       schwartzSourceSum E L p f x := fun x ↦ by
-    rw [sourceTwoSum_def, schwartzSourceSum_def]; exact tsum_congr fun η ↦ hpt η.1
+    rw [sourceTwoSum_def, schwartzSourceSum_def]; exact tsum_congr fun η ↦ hpt η.val
   have hr : ∀ x : G, rangeTwoSum E (weightVanishingSection E L hL p hLcont f hf) x =
       schwartzRangeSum E L p f x := fun x ↦ by
-    rw [rangeTwoSum_def, schwartzRangeSum_def]; exact tsum_congr fun α ↦ hpt α.1
+    rw [rangeTwoSum_def, schwartzRangeSum_def]; exact tsum_congr fun α ↦ hpt α.val
   rw [schwartzNorm_def, twoNorm_def]; simp only [hs, hr]
 
 /-- For $f \in H^{2,L,p}(\Sigma; G)$, the weighted section $(1 + L)^p \cdot f$ belongs to
@@ -850,27 +855,27 @@ theorem mem_l2Section_weightVanishingSection (L : Quiver.Total G → ℝ)
       (∀ γ, ‖u γ‖ ^ 2 = ‖v γ‖ ^ 2 * (1 + L γ) ^ (2 * p)) →
       twoNorm E u = schwartzNorm E L p v := fun u v huv ↦ by
     have hs : ∀ x : G, sourceTwoSum E u x = schwartzSourceSum E L p v x := fun x ↦ by
-      rw [sourceTwoSum_def, schwartzSourceSum_def]; exact tsum_congr fun η ↦ huv η.1
+      rw [sourceTwoSum_def, schwartzSourceSum_def]; exact tsum_congr fun η ↦ huv η.val
     have hr : ∀ x : G, rangeTwoSum E u x = schwartzRangeSum E L p v x := fun x ↦ by
-      rw [rangeTwoSum_def, schwartzRangeSum_def]; exact tsum_congr fun α ↦ huv α.1
+      rw [rangeTwoSum_def, schwartzRangeSum_def]; exact tsum_congr fun α ↦ huv α.val
     rw [twoNorm_def, schwartzNorm_def]; simp only [hs, hr]
   refine ⟨mem_l2Section_iff.mpr ⟨⟨fun x ↦ ?_, fun x ↦ ?_, ?_⟩, fun ε hε ↦ ?_⟩, fun h ↦ ?_⟩
-  · have heq : (fun η : SourceFiber G x ↦ ‖wf η.1‖ ^ 2) =
-        fun η ↦ ‖f η.1‖ ^ 2 * (1 + L η.1) ^ (2 * p) := by
-      ext η; simpa [wf, weightVanishingSection_apply] using hpt f η.1
+  · have heq : (fun η : SourceFiber G x ↦ ‖wf η.val‖ ^ 2) =
+        fun η ↦ ‖f η.val‖ ^ 2 * (1 + L η.val) ^ (2 * p) := by
+      ext η; simpa [wf, weightVanishingSection_apply] using hpt f η.val
     exact heq ▸ hf.1.1 x
-  · have heq : (fun α : RangeFiber G x ↦ ‖wf α.1‖ ^ 2) =
-        fun α ↦ ‖f α.1‖ ^ 2 * (1 + L α.1) ^ (2 * p) := by
-      ext α; simpa [wf, weightVanishingSection_apply] using hpt f α.1
+  · have heq : (fun α : RangeFiber G x ↦ ‖wf α.val‖ ^ 2) =
+        fun α ↦ ‖f α.val‖ ^ 2 * (1 + L α.val) ^ (2 * p) := by
+      ext α; simpa [wf, weightVanishingSection_apply] using hpt f α.val
     exact heq ▸ hf.1.2.1 x
   · obtain ⟨B, hB⟩ := hf.1.2.2
     refine ⟨B, ?_⟩; rintro _ ⟨x, rfl⟩
     have hs : sourceTwoSum E wf x = schwartzSourceSum E L p f x := by
       rw [sourceTwoSum_def, schwartzSourceSum_def]
-      exact tsum_congr fun η ↦ by simpa [wf, weightVanishingSection_apply] using hpt f η.1
+      exact tsum_congr fun η ↦ by simpa [wf, weightVanishingSection_apply] using hpt f η.val
     have hr : rangeTwoSum E wf x = schwartzRangeSum E L p f x := by
       rw [rangeTwoSum_def, schwartzRangeSum_def]
-      exact tsum_congr fun α ↦ by simpa [wf, weightVanishingSection_apply] using hpt f α.1
+      exact tsum_congr fun α ↦ by simpa [wf, weightVanishingSection_apply] using hpt f α.val
     change max (sourceTwoSum E wf x) (rangeTwoSum E wf x) ≤ B
     rw [hs, hr]; exact hB ⟨x, rfl⟩
   · obtain ⟨g, hg⟩ := hf.2 ε hε

@@ -34,6 +34,11 @@ derivative inequalities for continuous $\sigma$-band-limited functions on $\math
   `MeasureTheory.IsBandLimited.norm_iteratedDeriv_lp_le`,
   `MeasureTheory.IsRealBandLimited.norm_deriv_lp_le`,
   `MeasureTheory.IsRealBandLimited.norm_iteratedDeriv_lp_le`
+
+## References
+
+* Dorian Florescu, Ayush Bhandari, *Time Encoding via Unlimited Sampling: Theory, Algorithms and
+  Hardware Validation*, arXiv:2208.10234 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

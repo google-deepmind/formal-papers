@@ -28,6 +28,12 @@ intersections `L₁ ⊓ L₂`.
 - `FirstOrder.MSLanguage.exists_flat_elementary_step`: one-step back-and-forth diagram-compactness
   extension producing an `L₂`-elementary extension `M₀ ↪ₑ[L₂] M₂` and an `S₀`-flat-elementary map
   from `M₁` into `M₂` compatible with a prior map `e₀`.
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -337,15 +343,15 @@ private lemma exists_flat_bvar_decomp {L₀ : MSLanguage.{u, v, w} S} {S₀ : Se
     {σ : L₀[[fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)]].MSSentence}
     (hσ_flat : σ.IsFlatFormula S₀)
     (hσ_M₁ : @MSSentence.Realize S L₀[[fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)]] M₁
-      (@MSStructure.withConstants S L₀ M₁ str₁₀ _ (fun _ x ↦ x.1)) σ) :
+      (@MSStructure.withConstants S L₀ M₁ str₁₀ _ (fun _ x ↦ x.val)) σ) :
     ∃ (Δ : List S) (g : ∀ ⦃r⦄, BVar Δ r → Subtype (fun (_ : M₁ r) ↦ r ∈ S₀))
       (ψ₀ : L₀.MSFormula (BVar Δ)),
       (∀ r, BVar Δ r → r ∈ S₀) ∧
       ψ₀.IsFlatFormula S₀ ∧
       MSSentence.constantsVarsEquiv σ = ψ₀.relabelFree g ∧
-      @MSFormula.Realize S L₀ M₁ str₁₀ (BVar Δ) ψ₀ (fun r u ↦ (@g r u).1) := by
+      @MSFormula.Realize S L₀ M₁ str₁₀ (BVar Δ) ψ₀ (fun r u ↦ (@g r u).val) := by
   let γ : S → Type (max u v w) := fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)
-  let val₁ : ∀ s, γ s → M₁ s := fun _ x ↦ x.1
+  let val₁ : ∀ s, γ s → M₁ s := fun _ x ↦ x.val
   let φ_vars : L₀.MSFormula γ := MSSentence.constantsVarsEquiv σ
   have hφ_flat : φ_vars.IsFlatFormula S₀ :=
     ((MSBoundedFormula.isFlatFormula_constantsToVars_iff σ).mpr hσ_flat).relabelFree _
@@ -354,11 +360,11 @@ private lemma exists_flat_bvar_decomp {L₀ : MSLanguage.{u, v, w} S} {S₀ : Se
   obtain ⟨Δ, g, ψ₀, hψ₀_eq⟩ := MSBoundedFormula.exists_bvar_relabelFree φ_vars
   have hψ₀_flat : ψ₀.IsFlatFormula S₀ := by
     rwa [hψ₀_eq, MSBoundedFormula.isFlatFormula_relabelFree_iff] at hφ_flat
-  have hψ₀_M₁ : @MSFormula.Realize S L₀ M₁ str₁₀ (BVar Δ) ψ₀ (fun r u ↦ (@g r u).1) := by
+  have hψ₀_M₁ : @MSFormula.Realize S L₀ M₁ str₁₀ (BVar Δ) ψ₀ (fun r u ↦ (@g r u).val) := by
     rw [hψ₀_eq] at hφ_M₁
     change MSBoundedFormula.Realize (ψ₀.relabelFree g) val₁ BVar.elimNil at hφ_M₁
     rwa [MSBoundedFormula.realize_relabelFree] at hφ_M₁
-  exact ⟨Δ, g, ψ₀, fun r u ↦ (@g r u).2, hψ₀_flat, hψ₀_eq, hψ₀_M₁⟩
+  exact ⟨Δ, g, ψ₀, fun r u ↦ (@g r u).property, hψ₀_flat, hψ₀_eq, hψ₀_M₁⟩
 
 /-- Constructs a constant assignment `val : ∀ r, γ r → M r` from a kernel-compatible bound-variable
 tuple `xs_all`, transferring satisfaction of a relabeled bounded formula back to `σ`. -/
@@ -413,7 +419,7 @@ private lemma isSatisfiable_flat_elementary_map_theory
     let i₂ : L₀ →ᴸ L₂.toLanguage := Sublanguage.inclusion inf_le_right
     let inst₁γ : L₀[[γ]].MSStructure M₁ :=
       @MSStructure.withConstants S L₀ M₁ ((Sublanguage.inclusion inf_le_left).reduct M₁)
-        γ (fun _ x ↦ x.1)
+        γ (fun _ x ↦ x.val)
     MSTheory.IsSatisfiable
       ((L₂.toLanguage.lhomWithConstants γ).onTheory (L₂.toLanguage.completeTheory M₂) ∪
         (i₂.addConstants γ).onTheory
@@ -425,7 +431,8 @@ private lemma isSatisfiable_flat_elementary_map_theory
   let str₁₀ : L₀.MSStructure M₁ := i₁.reduct M₁
   let str₂₀ : L₀.MSStructure M₂ := i₂.reduct M₂
   let γ : S → Type (max u v w) := fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)
-  let inst₁γ : L₀[[γ]].MSStructure M₁ := @MSStructure.withConstants S L₀ M₁ str₁₀ γ (fun _ x ↦ x.1)
+  let inst₁γ : L₀[[γ]].MSStructure M₁ :=
+      @MSStructure.withConstants S L₀ M₁ str₁₀ γ (fun _ x ↦ x.val)
   let Diag₁ : Set L₀[[γ]].MSSentence :=
     { σ | σ.IsFlatFormula S₀ ∧ @MSSentence.Realize S L₀[[γ]] M₁ inst₁γ σ }
   have hne₂ : ∀ r, γ r → Nonempty (M₂ r) := by
@@ -440,7 +447,7 @@ private lemma isSatisfiable_flat_elementary_map_theory
   intro F hF
   let F_diag : Finset L₂.toLanguage[[γ]].MSSentence :=
     F.filter fun χ ↦ χ ∈ (i₂.addConstants γ).onTheory Diag₁
-  choose σf hσf_in hσf_eq using fun χ : ↥F_diag ↦ (Finset.mem_filter.mp χ.2).2
+  choose σf hσf_in hσf_eq using fun χ : ↥F_diag ↦ (Finset.mem_filter.mp χ.property).2
   let σ_conj : L₀[[γ]].MSSentence := MSBoundedFormula.listInf (F_diag.attach.toList.map σf)
   have hσ_flat : σ_conj.IsFlatFormula S₀ :=
     MSBoundedFormula.IsFlatFormula.listInf fun s hs ↦ by
@@ -455,13 +462,13 @@ private lemma isSatisfiable_flat_elementary_map_theory
   let ψ_bd : L₀.MSBoundedFormula (fun _ ↦ Empty) Δ :=
     ψ₀.mapVars fun ⦃_⦄ x ↦ x.elim Sum.inr fun u ↦ by cases u
   let ψ_full : L₀.MSBoundedFormula (fun _ ↦ Empty) Δ :=
-    ψ_bd ⊓ kernelEqFormula (L := L₀) (fun r u ↦ (@g r u).1)
+    ψ_bd ⊓ kernelEqFormula (L := L₀) (fun r u ↦ (@g r u).val)
   have hψ_full_flat : ψ_full.IsFlatFormula S₀ :=
     ((MSBoundedFormula.isFlatFormula_mapVars_iff _ ψ₀).mpr hψ₀_flat).inf
       (kernelEqFormula_isFlatFormula hΔ_S₀ _)
   have hex_M₁ : @MSSentence.Realize S L₀ M₁ str₁₀ (exClosure ψ_full) := by
     let _ := str₁₀
-    refine (realize_exClosure ψ_full).mpr ⟨fun ⦃r⦄ u ↦ (@g r u).1, ?_⟩
+    refine (realize_exClosure ψ_full).mpr ⟨fun ⦃r⦄ u ↦ (@g r u).val, ?_⟩
     rw [MSBoundedFormula.realize_inf]
     refine ⟨?_, (realize_kernelEqFormula_iff _ _).mpr fun _ _ h ↦ h⟩
     dsimp only [ψ_bd]; rw [MSBoundedFormula.realize_mapVars]
@@ -472,7 +479,7 @@ private lemma isSatisfiable_flat_elementary_map_theory
   obtain ⟨xs₂, hxs₂⟩ := by let _ := str₂₀; exact (realize_exClosure ψ_full).mp hex_M₂
   have ⟨hxs₂_ψ, hxs₂_ker⟩ :
       @MSBoundedFormula.Realize S L₀ M₂ str₂₀ _ Δ ψ_bd (fun _ ↦ Empty.elim) xs₂ ∧
-        (∀ {r : S} (u v : BVar Δ r), (@g r u).1 = (@g r v).1 → xs₂ u = xs₂ v) := by
+        (∀ {r : S} (u v : BVar Δ r), (@g r u).val = (@g r v).val → xs₂ u = xs₂ v) := by
     let _ := str₂₀; rwa [MSBoundedFormula.realize_inf, realize_kernelEqFormula_iff] at hxs₂
   obtain ⟨val₂, _, hσ_M₂⟩ := @exists_withConstants_realize_of_bvar S L₀ γ M₂ str₂₀ hne₂
     σ_conj Δ Δ g ψ₀ hψ₀_eq (fun r u ↦ @g r u) (fun r u ↦ xs₂ u) (fun ⦃_⦄ u ↦ u)
@@ -530,7 +537,7 @@ theorem exists_flat_elementary_map_into_extension
   let i₂ : L₀ →ᴸ L₂.toLanguage := Sublanguage.inclusion inf_le_right
   let str₁₀ : L₀.MSStructure M₁ := i₁.reduct M₁
   let γ : S → Type (max u v w) := fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)
-  let val₁ : ∀ s, γ s → M₁ s := fun _ x ↦ x.1
+  let val₁ : ∀ s, γ s → M₁ s := fun _ x ↦ x.val
   obtain ⟨M₂', inst₂'γ, hM₂'⟩ := isSatisfiable_flat_elementary_map_theory M₁ M₂ heq
   let inst₂' : L₂.toLanguage.MSStructure M₂' :=
     @LHom.reduct S _ _ (L₂.toLanguage.lhomWithConstants γ) M₂' inst₂'γ
@@ -550,7 +557,7 @@ theorem exists_flat_elementary_map_into_extension
     have hσθ_flat : σθ.IsFlatFormula S₀ := evalBoundedSentence_isFlatFormula hΔ hθ_flat xs
     have hreal₁ := @realize_evalBoundedSentence_iff S L₀ S₀ M₁ M₁ str₁₀ val₁ Δ hΔ θ xs
     let str₂'₀ : L₀.MSStructure M₂' := @LHom.reduct S _ _ i₂ M₂' inst₂'
-    let val₂' : ∀ s, γ s → M₂' s := fun s c ↦ f s c.2 c.1
+    let val₂' : ∀ s, γ s → M₂' s := fun s c ↦ f s c.property c.val
     let inst₂'₀γ : L₀[[γ]].MSStructure M₂' := @MSStructure.withConstants S L₀ M₂' str₂'₀ γ val₂'
     have _ : @LHom.IsExpansionOn S L₀[[γ]] L₂.toLanguage[[γ]]
         (i₂.addConstants γ) M₂' inst₂'₀γ inst₂'γ :=
@@ -619,8 +626,8 @@ private lemma mem_exists_bvar {S₀ : Set S} {M₀ : S → Type*} :
 private lemma appendVals_subtype_val {M₁ : S → Type*} {P : ∀ s, M₁ s → Prop} :
     ∀ (Λ Δ₂ : List S) (f₁ : ∀ t, BVar Λ t → Subtype (P t))
       (f₂ : ∀ t, BVar Δ₂ t → Subtype (P t)) {r : S} (w : BVar (Λ ++ Δ₂) r),
-      (BVar.appendVals f₁ f₂ r w).1 =
-        BVar.appendVals (fun t z ↦ (f₁ t z).1) (fun t z ↦ (f₂ t z).1) r w
+      (BVar.appendVals f₁ f₂ r w).val =
+        BVar.appendVals (fun t z ↦ (f₁ t z).val) (fun t z ↦ (f₂ t z).val) r w
   | [], _, _, _, _, _ => rfl
   | _ :: _, _, _, _, _, .zero => rfl
   | _ :: tail, Δ₂, f₁, f₂, _, .succ z =>
@@ -690,7 +697,7 @@ private lemma exists_step_constant_interp
     (hσ_flat : σ_conj.IsFlatFormula S₀)
     (hσ_M₁ : @MSSentence.Realize S _ M₁
       (@MSStructure.withConstants S (L₁ ⊓ L₂).toLanguage M₁
-        ((Sublanguage.inclusion inf_le_left).reduct M₁) _ (fun _ y ↦ y.1)) σ_conj)
+        ((Sublanguage.inclusion inf_le_left).reduct M₁) _ (fun _ y ↦ y.val)) σ_conj)
     (eqList : List (Σ s : S, PLift (s ∈ S₀) × M₀ s)) :
     ∃ val₀_γ₁ : ∀ r, Subtype (fun (_ : M₁ r) ↦ r ∈ S₀) → M₀ r,
       @MSSentence.Realize S _ M₀
@@ -719,8 +726,8 @@ private lemma exists_step_constant_interp
   let g₂ : ∀ r, BVar Δ₂ r → γ₁ r := fun r u ↦ ⟨e₀ r (hΔ₂_S₀ r u) (x₀_val r u), hΔ₂_S₀ r u⟩
   let g_all : ∀ r, BVar (Δ₁ ++ Δ₂) r → γ₁ r := BVar.appendVals (fun r u ↦ @g₁ r u) g₂
   let k_val : ∀ r, BVar (Δ₁ ++ Δ₂) r → M₁ r :=
-    BVar.appendVals (fun r u ↦ (@g₁ r u).1) (fun r u ↦ (g₂ r u).1)
-  have hk_eq : ∀ r u, (g_all r u).1 = k_val r u :=
+    BVar.appendVals (fun r u ↦ (@g₁ r u).val) (fun r u ↦ (g₂ r u).val)
+  have hk_eq : ∀ r u, (g_all r u).val = k_val r u :=
     fun _ u ↦ appendVals_subtype_val Δ₁ Δ₂ (fun r w ↦ @g₁ r w) g₂ u
   let ψ_bd : L₀.MSBoundedFormula (fun _ ↦ Empty) (Δ₁ ++ Δ₂) :=
     ψ₀.mapVars fun ⦃_⦄ x ↦ x.elim (fun u ↦ Sum.inr (BVar.inlAppend u)) fun u ↦ by cases u
@@ -735,7 +742,7 @@ private lemma exists_step_constant_interp
   have hex_M₁ : @MSBoundedFormula.Realize S L₀ M₁ str₁₀ _ Δ₂ (exPrefix Δ₁ ψ_full)
       (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ e₀ r (hΔ₂_S₀ r u) (x₀_val r u)) := by
     let _ := str₁₀
-    refine (realize_exPrefix ψ_full _).mpr ⟨fun r u ↦ (@g₁ r u).1, ?_⟩
+    refine (realize_exPrefix ψ_full _).mpr ⟨fun r u ↦ (@g₁ r u).val, ?_⟩
     rw [MSBoundedFormula.realize_inf]
     refine ⟨?_, (realize_kernelEqFormula_iff _ _).mpr fun _ _ h ↦ h⟩
     dsimp only [ψ_bd]; rw [MSBoundedFormula.realize_mapVars]
@@ -791,7 +798,7 @@ private lemma isSatisfiable_flat_elementary_step_theory
           (MSStructure.withConstants (L := L₂.toLanguage) (fun _ x ↦ x))) ∪
         inrMap.onTheory { σ | σ.IsFlatFormula S₀ ∧ @MSSentence.Realize S L₀[[γ₁]] M₁
           (@MSStructure.withConstants S L₀ M₁
-            ((Sublanguage.inclusion inf_le_left).reduct M₁) γ₁ (fun _ y ↦ y.1)) σ } ∪
+            ((Sublanguage.inclusion inf_le_left).reduct M₁) γ₁ (fun _ y ↦ y.val)) σ } ∪
         { χ | ∃ (s : S) (hs : s ∈ S₀) (x : M₀ s),
             χ = MSBoundedFormula.equal
               (conTerm (L := L₂.toLanguage) (α := β) (β := fun _ ↦ Empty ⊕ BVar [] _)
@@ -807,7 +814,7 @@ private lemma isSatisfiable_flat_elementary_step_theory
   let γ₁ : S → Type (max u v w) := fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)
   let β : S → Type (max u v w) := fun s ↦ M₀ s ⊕ γ₁ s
   let inst₁γ : L₀[[γ₁]].MSStructure M₁ :=
-    @MSStructure.withConstants S L₀ M₁ str₁₀ γ₁ (fun _ y ↦ y.1)
+    @MSStructure.withConstants S L₀ M₁ str₁₀ γ₁ (fun _ y ↦ y.val)
   let Diag₁ : Set L₀[[γ₁]].MSSentence :=
     { σ | σ.IsFlatFormula S₀ ∧ @MSSentence.Realize S L₀[[γ₁]] M₁ inst₁γ σ }
   let inst₀_M₀ : L₂.toLanguage[[M₀]].MSStructure M₀ :=
@@ -827,12 +834,12 @@ private lemma isSatisfiable_flat_elementary_step_theory
   intro F hF
   let F_diag : Finset L₂.toLanguage[[β]].MSSentence := F.filter fun χ ↦ χ ∈ inrMap.onTheory Diag₁
   let F_eq : Finset L₂.toLanguage[[β]].MSSentence := F.filter fun χ ↦ χ ∈ eqLinks
-  choose σf hσf_in hσf_eq using fun χ : ↥F_diag ↦ (Finset.mem_filter.mp χ.2).2
+  choose σf hσf_in hσf_eq using fun χ : ↥F_diag ↦ (Finset.mem_filter.mp χ.property).2
   have hce : ∀ χ : ↥F_eq, ∃ (p : Σ s : S, PLift (s ∈ S₀) × M₀ s),
-      χ.1 = MSBoundedFormula.equal
+      χ.val = MSBoundedFormula.equal
         (conTerm (L := L₂.toLanguage) (Sum.inr ⟨e₀ p.1 p.2.1.down p.2.2, p.2.1.down⟩))
         (conTerm (L := L₂.toLanguage) (Sum.inl p.2.2)) := fun χ ↦ by
-    obtain ⟨s, hs, x, hx⟩ := (Finset.mem_filter.mp χ.2).2; exact ⟨⟨s, PLift.up hs, x⟩, hx⟩
+    obtain ⟨s, hs, x, hx⟩ := (Finset.mem_filter.mp χ.property).2; exact ⟨⟨s, PLift.up hs, x⟩, hx⟩
   choose pf hpf_eq using hce
   let σ_conj : L₀[[γ₁]].MSSentence := MSBoundedFormula.listInf (F_diag.attach.toList.map σf)
   have hσ_flat : σ_conj.IsFlatFormula S₀ :=
@@ -913,7 +920,7 @@ theorem exists_flat_elementary_step
   let str₁₀ : L₀.MSStructure M₁ := i₁.reduct M₁
   let γ₁ : S → Type (max u v w) := fun s ↦ Subtype (fun (_ : M₁ s) ↦ s ∈ S₀)
   let β : S → Type (max u v w) := fun s ↦ M₀ s ⊕ γ₁ s
-  let val₁ : ∀ s, γ₁ s → M₁ s := fun _ y ↦ y.1
+  let val₁ : ∀ s, γ₁ s → M₁ s := fun _ y ↦ y.val
   let inrMap : L₀[[γ₁]] →ᴸ L₂.toLanguage[[β]] :=
     (LHom.mapConstants L₂.toLanguage fun _ y ↦ Sum.inr y).comp (i₂.addConstants γ₁)
   obtain ⟨M₂, inst₂_β, hM₂⟩ := isSatisfiable_flat_elementary_step_theory M₀ M₁ e₀ he₀
@@ -942,7 +949,7 @@ theorem exists_flat_elementary_step
     have hσθ_flat : σθ.IsFlatFormula S₀ := evalBoundedSentence_isFlatFormula hΔ hθ_flat xs
     have hreal₁ := @realize_evalBoundedSentence_iff S L₀ S₀ M₁ M₁ str₁₀ val₁ Δ hΔ θ xs
     let str₂₀ : L₀.MSStructure M₂ := @LHom.reduct S _ _ i₂ M₂ inst₂
-    let val₂ : ∀ s, γ₁ s → M₂ s := fun s c ↦ f s c.2 c.1
+    let val₂ : ∀ s, γ₁ s → M₂ s := fun s c ↦ f s c.property c.val
     let inst₂_γ₁ : L₀[[γ₁]].MSStructure M₂ := @MSStructure.withConstants S L₀ M₂ str₂₀ γ₁ val₂
     have _ : @LHom.IsExpansionOn S L₀[[γ₁]] L₂.toLanguage[[β]]
         inrMap M₂ inst₂_γ₁ inst₂_β :=

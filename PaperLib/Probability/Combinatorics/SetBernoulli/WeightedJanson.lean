@@ -83,6 +83,9 @@ index types $\iota$ and $\alpha$, proved unconditionally under standard Lean axi
   Algorithms **46** (2015; first online 2013), no. 2, 391–395, doi:10.1002/rsa.20506.
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities*, Oxford University Press,
   2013, doi:10.1093/acprof:oso/9780199535255.001.0001.
+* Simon Griffiths, Christoph Koch, Matheus Secco, *Deviation probabilities for arithmetic
+  progressions and irregular discrete structures*, arXiv:2012.09280 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -685,7 +688,7 @@ theorem integral_exp_neg_mul_weightedJansonCount_le {ι α : Type*} (u : Set ι)
   have hsub_iff : ∀ i ∈ s, ∀ S : Set ι,
       (B' i : Set V) ⊆ Subtype.val ⁻¹' S ↔ (B i : Set ι) ⊆ S := fun i hi S ↦ by
     simp only [B', Finset.coe_preimage, Set.subset_def, Set.mem_preimage]
-    exact ⟨fun h x hx ↦ h ⟨x, Finset.mem_biUnion.mpr ⟨i, hi, hx⟩⟩ hx, fun h v hv ↦ h v.1 hv⟩
+    exact ⟨fun h x hx ↦ h ⟨x, Finset.mem_biUnion.mpr ⟨i, hi, hx⟩⟩ hx, fun h v hv ↦ h v.val hv⟩
   have hdisj_iff : ∀ i ∈ s, ∀ j ∈ s, Disjoint (B' i) (B' j) ↔ Disjoint (B i) (B j) :=
     fun i hi _ _ ↦ by
       simp only [B', Finset.disjoint_left, Finset.mem_preimage]
@@ -935,11 +938,11 @@ theorem exists_negative_weight_weightedJanson_counterexample :
     rw [weightedJansonDeltaBar_eq_sum_pow p w (fun _ _ ↦ Set.subset_univ _)]
     classical
     rw [Finset.sum_singleton, Finset.sum_singleton, ite_eq_left hnd,
-      Finset.union_idempotent, hB_card]; norm_num [w, p]
+      Finset.union_self, hB_card]; norm_num [w, p]
   have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have he3 : (8 : ℝ) ≤ Real.exp 3 := by
     have hpow : (2 : ℝ) ^ 3 ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) he1 3
-    have hexp3 : (Real.exp 1) ^ 3 = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp3 : (Real.exp 1) ^ 3 = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
     linarith
   refine ⟨p, s, w, B, 6, 7 / 8, rfl, by norm_num, by norm_num, by linarith, ?_, ?_⟩
   · have hfn : (fun S : Set Bool ↦ Real.exp (-6 * weightedJansonCount s w B S)) =
@@ -957,7 +960,7 @@ theorem exists_negative_weight_weightedJanson_counterexample :
     have hrhs : Real.exp (-6 * weightedJansonMean (Set.univ : Set Bool) p s w B +
         6 ^ 2 * weightedJansonDeltaBar (Set.univ : Set Bool) p s w B / 2) = Real.exp 3 := by
       rw [hμ, hΔbar]; congr 1; norm_num
-    have hexp6 : Real.exp 6 = (Real.exp 3) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp6 : Real.exp 6 = (Real.exp 3) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [hlhs, hrhs, hexp6]; nlinarith
   · have hset : {S : Set Bool | weightedJansonCount s w B S ≤
         weightedJansonMean (Set.univ : Set Bool) p s w B - 7 / 8} =

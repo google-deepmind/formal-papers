@@ -45,6 +45,11 @@ embedding dimension (MED) theory for numerical semigroups in `AddSubmonoid ℕ`.
   `AddSubmonoid.medUnshift_medShift`,
   `AddSubmonoid.IsMaximalEmbeddingDimension.eq_medShift_medUnshift`: principal-ideal shift, its
   complete invariants, and surjectivity onto MED numerical semigroups.
+
+## References
+
+* J. C. Rosales, M. B. Branco, M. A. Traesel, *Numerical semigroups of coated odd elements*,
+  arXiv:2407.17153 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

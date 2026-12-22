@@ -4,6 +4,7 @@ public import PaperLib.Analysis.BooleanFunction.ChaosAsymptotics
 public import PaperLib.Analysis.OrthogonalPolynomials.ChebyshevOddBounds
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
+import Mathlib.Data.Fintype.CardEmbedding
 
 /-!
 # Fourier Growth and Level Projections of Chebyshev Mean Polynomials
@@ -39,6 +40,11 @@ functions $H_{k, n}(x) := T_k(S_n(x) / n)$.
 - Non-vacuity and sharpness witnesses:
   `BooleanFunction.chebyshevMeanSum_two_four_witness`,
   `BooleanFunction.chebyshevMeanSum_one_zero_false_ne_one`.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +218,7 @@ private lemma card_image_min_oddMultFinset {m n : ℕ} (σ : Fin m → Fin n) :
     (Finset.univ.filter fun a : Fin m ↦ σ a = b).min' (hne b hb)
   have hpick_spec : ∀ b (hb : b ∈ Finset.oddMultFinset σ), σ (pick b hb) = b := fun b hb ↦
     (Finset.mem_filter.mp (Finset.min'_mem _ (hne b hb))).2
-  let A : Finset (Fin m) := (Finset.oddMultFinset σ).attach.image fun b ↦ pick b.1 b.2
+  let A : Finset (Fin m) := (Finset.oddMultFinset σ).attach.image fun b ↦ pick b.val b.property
   refine ⟨A, ?_, fun c ↦ ?_⟩
   · rw [Finset.card_image_of_injective, Finset.card_attach]
     rintro ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ heq
@@ -313,8 +319,8 @@ theorem card_filter_card_oddMultFinset_le {m n l : ℕ} (hle : l ≤ m) (heven :
       ext c
       simp only [Finset.notMem_empty, iff_false, Finset.mem_oddMultFinset]
       have hcnt : #{j : Fin (2 * r) | τ j = c} = #{a ∈ Aᶜ | σ a = c} := by
-        refine Finset.card_bij (fun j _ ↦ (Aᶜ.orderIsoOfFin hAc j).1)
-          (fun j hj ↦ Finset.mem_filter.mpr ⟨(Aᶜ.orderIsoOfFin hAc j).2,
+        refine Finset.card_bij (fun j _ ↦ (Aᶜ.orderIsoOfFin hAc j).val)
+          (fun j hj ↦ Finset.mem_filter.mpr ⟨(Aᶜ.orderIsoOfFin hAc j).property,
             (Finset.mem_filter.mp hj).2⟩)
           (fun j₁ _ j₂ _ heq ↦ (Aᶜ.orderIsoOfFin hAc).injective (Subtype.ext heq))
           (fun a ha ↦ ⟨(Aᶜ.orderIsoOfFin hAc).symm ⟨a, (Finset.mem_filter.mp ha).1⟩,
@@ -472,10 +478,10 @@ private lemma exists_perm_map_eq_of_card_eq {n : ℕ} {S₁ S₂ : Finset (Fin n
       simp
     simp only [e₀, Equiv.trans_apply, hs, Equiv.sumCongr_apply, Sum.map_inl,
       Equiv.sumCompl_apply_inl]
-    exact (e₁ ⟨i, hi⟩).2
+    exact (e₁ ⟨i, hi⟩).property
   · intro hj
-    let i : Fin n := (e₁.symm ⟨j, hj⟩).1
-    have hi : i ∈ S₁ := (e₁.symm ⟨j, hj⟩).2
+    let i : Fin n := (e₁.symm ⟨j, hj⟩).val
+    have hi : i ∈ S₁ := (e₁.symm ⟨j, hj⟩).property
     refine ⟨i, hi, ?_⟩
     have hs : (Equiv.sumCompl (· ∈ S₁)).symm i = Sum.inl ⟨i, hi⟩ := by
       apply (Equiv.sumCompl (· ∈ S₁)).injective

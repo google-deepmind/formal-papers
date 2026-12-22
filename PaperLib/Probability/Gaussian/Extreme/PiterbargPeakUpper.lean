@@ -44,6 +44,8 @@ Gaussian process attaining a unique interior unit variance peak, under standard 
   pp. 87–88, ISBN 0-8218-0423-5.
 * V. I. Piterbarg, *Twenty Lectures About Gaussian Processes*, Atlantic Financial Press, 2015,
   Lecture 10, Theorem 10.1, ISBN 978-1-907213-30-4.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

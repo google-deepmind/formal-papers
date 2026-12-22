@@ -771,7 +771,7 @@ theorem isHomogeneous_def (R : Type*) [Rack R] :
 /-- Every connected rack is homogeneous (`Inn(R) ≤ Aut(R)`). -/
 theorem IsConnected.isHomogeneous {R : Type*} [Rack R] (h : IsConnected R) : IsHomogeneous R := by
   rw [isConnected_iff] at h
-  exact isHomogeneous_iff.mpr ⟨h.1, fun x y ↦ let ⟨g, hg⟩ := h.2 x y; ⟨g.1, hg⟩⟩
+  exact isHomogeneous_iff.mpr ⟨h.1, fun x y ↦ let ⟨g, hg⟩ := h.2 x y; ⟨g.val, hg⟩⟩
 
 /-- Connectedness descends along surjective shelf homomorphisms between racks. -/
 theorem IsConnected.of_surjective {R₁ R₂ : Type*} [Rack R₁] [Rack R₂]

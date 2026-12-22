@@ -16,26 +16,31 @@ $\mathcal{D} \setminus \{(1 - \sqrt{3}/2, 1/2)\}$, and concrete boundary/exterio
 for $\alpha$-Hurwitz continued fractions (`AlphaHurwitzContFract`).
 
 ## Main declarations
-1. **Termination (`\label{prop:ahcf-termination}`)**: `isGaussianRational_iff_exists_rem_eq_zero`.
-2. **Continuants (`\label{def:ahcf-convergents}`, `\label{prop:ahcf-cassini}`)**:
+1. **Termination**: `isGaussianRational_iff_exists_rem_eq_zero`.
+2. **Continuants**:
    `prefixMatrix`, `prefix{Num,PrevNum,Den,PrevDen}`, `prefixMatrix_eq_hurwitz`,
    `convMatrix`, `conv{Num,PrevNum,Den,PrevDen}`, `convergent`, `det_convMatrix`,
    `convDen_mul_convPrevNum_sub`, `isCoprime_convNum_convDen`, `(1/2, 1/2)` bridges.
-3. **Affine complete-quotient & zero-den rigidity (`\label{prop:ahcf-complete-quotient}`,
-   `\label{lem:ahcf-zero-den-step}`)**: `mul_prod_rem_convDen_add_convPrevDen_mul_rem`,
+3. **Affine complete-quotient & zero-den rigidity (
+ )**: `mul_prod_rem_convDen_add_convPrevDen_mul_rem`,
    `mul_convDen_add_convPrevDen_mul_rem`, `convDen_add_convPrevDen_mul_rem_ne_zero`,
    `eq_convNum_add_convPrevNum_mul_rem_div`, `convDen_mul_sub_convNum_eq_pow_mul_prod_rem`,
    `norm_sub_convergent_{eq,le}`, `zero_den_step_rigidity`, `convDen_ne_zero_of_prod_rem_lt_one`,
    `eq_convergent_of_rem_eq_zero`.
 4. **Evaluation bridges**: `convergent_eq_ofSimpList_convs`, `convergent_eq_cfEval`.
-5. **Corner exclusion & convergence (`\label{lem:ahcf-two-step-contraction}`,
-   `\label{thm:ahcf-convergence}`)**: `excludedCorner`,
+5. **Corner exclusion & convergence (
+ )**: `excludedCorner`,
    `eq_excludedCorner_of_mem_closure_square_inter_sphere`,
    `exists_norm_mul_gaussMap_le_lt_one_of_{ne_excludedCorner,mem_strictAdmissibleSet,rat_fst}`,
    `*_of_contraction`, `*_of_mem_admissibleSet`, `eq_convergent_of_mem_admissibleSet`.
-6. **Witnesses (`\label{ex:ahcf-rational-corner-witness}`, `\label{ex:ahcf-sharpness}`)**:
+6. **Witnesses**:
    `corner_growth_failure_two_fifths_one_fifth`, `excludedCorner_divergent_witness`,
    `three_fifths_four_fifths_contraction_witness`.
+
+## References
+
+* Charlene Kalle, Fanni M. Sélley, Jörg M. Thuswaldner, *A finiteness condition for complex
+  continued fraction algorithms*, arXiv:2406.18689 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,7 +312,7 @@ theorem isCoprime_prefixNum_prefixDen (n : ℕ) (a : Fin n → GaussianInt) :
 
 /-- Transfer matrix $M([a_{\alpha, 0}(z), \dots, a_{\alpha, n}(z)]) \in M_2(\mathbb{Z}[i])$. -/
 noncomputable def convMatrix (α : ℝ × ℝ) (z : ℂ) (n : ℕ) : Matrix (Fin 2) (Fin 2) GaussianInt :=
-  continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit α z i.1)
+  continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit α z i.val)
 
 /-- The `n`-th $\alpha$-Hurwitz convergent numerator $p_{\alpha, n}(z) \in \mathbb{Z}[i]$. -/
 noncomputable def convNum (α : ℝ × ℝ) (z : ℂ) (n : ℕ) : GaussianInt := convMatrix α z n 0 0
@@ -326,7 +331,7 @@ noncomputable def convergent (α : ℝ × ℝ) (z : ℂ) (n : ℕ) : ℂ :=
   (convNum α z n : ℂ) / (convDen α z n : ℂ)
 
 theorem convMatrix_def (α : ℝ × ℝ) (z : ℂ) (n : ℕ) :
-    convMatrix α z n = continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit α z i.1) := rfl
+    convMatrix α z n = continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit α z i.val) := rfl
 
 theorem convNum_def (α : ℝ × ℝ) (z : ℂ) (n : ℕ) : convNum α z n = convMatrix α z n 0 0 := rfl
 
@@ -362,8 +367,8 @@ theorem convergent_zero (α : ℝ × ℝ) (z : ℂ) : convergent α z 0 = (digit
 /-- Multiplicative step recurrence `convMatrix α z (n + 1) = convMatrix α z n * S(aₙ₊₁)`. -/
 theorem convMatrix_succ (α : ℝ × ℝ) (z : ℂ) (n : ℕ) :
     convMatrix α z (n + 1) = convMatrix α z n * simpStepMatrix (digit α z (n + 1)) := by
-  have hsnoc : (fun i : Fin (n + 2) ↦ digit α z i.1) =
-      Fin.snoc (fun i : Fin (n + 1) ↦ digit α z i.1) (digit α z (n + 1)) :=
+  have hsnoc : (fun i : Fin (n + 2) ↦ digit α z i.val) =
+      Fin.snoc (fun i : Fin (n + 1) ↦ digit α z i.val) (digit α z (n + 1)) :=
     funext fun i ↦ Fin.lastCases (by simp) (fun j ↦ by simp [Fin.snoc_castSucc]) i
   rw [convMatrix_def, convMatrix_def, hsnoc, list_ofFn_snoc, continuantMatrix_append,
     continuantMatrix_singleton]
@@ -391,24 +396,24 @@ theorem convMatrix_mulVec (α : ℝ × ℝ) (z : ℂ) (n : ℕ) :
 
 /-- On `square α`, `convMatrix α z n` agrees with `prefixMatrix n` of positive-index digits. -/
 theorem convMatrix_eq_prefixMatrix {α : ℝ × ℝ} {z : ℂ} (hz : z ∈ square α) (n : ℕ) :
-    convMatrix α z n = prefixMatrix n (fun i : Fin n ↦ digit α z (i.1 + 1)) := by
+    convMatrix α z n = prefixMatrix n (fun i : Fin n ↦ digit α z (i.val + 1)) := by
   rw [convMatrix_def, prefixMatrix_def, List.ofFn_succ]
   simp only [Fin.val_zero, Fin.val_succ, mem_square_iff_round_eq_zero.mp hz, digit_zero]
 
 theorem convNum_eq_prefixNum {α : ℝ × ℝ} {z : ℂ} (hz : z ∈ square α) (n : ℕ) :
-    convNum α z n = prefixNum n (fun i : Fin n ↦ digit α z (i.1 + 1)) := by
+    convNum α z n = prefixNum n (fun i : Fin n ↦ digit α z (i.val + 1)) := by
   rw [convNum_def, convMatrix_eq_prefixMatrix hz, ← prefixNum_def]
 
 theorem convPrevNum_eq_prefixPrevNum {α : ℝ × ℝ} {z : ℂ} (hz : z ∈ square α) (n : ℕ) :
-    convPrevNum α z n = prefixPrevNum n (fun i : Fin n ↦ digit α z (i.1 + 1)) := by
+    convPrevNum α z n = prefixPrevNum n (fun i : Fin n ↦ digit α z (i.val + 1)) := by
   rw [convPrevNum_def, convMatrix_eq_prefixMatrix hz, ← prefixPrevNum_def]
 
 theorem convDen_eq_prefixDen {α : ℝ × ℝ} {z : ℂ} (hz : z ∈ square α) (n : ℕ) :
-    convDen α z n = prefixDen n (fun i : Fin n ↦ digit α z (i.1 + 1)) := by
+    convDen α z n = prefixDen n (fun i : Fin n ↦ digit α z (i.val + 1)) := by
   rw [convDen_def, convMatrix_eq_prefixMatrix hz, ← prefixDen_def]
 
 theorem convPrevDen_eq_prefixPrevDen {α : ℝ × ℝ} {z : ℂ} (hz : z ∈ square α) (n : ℕ) :
-    convPrevDen α z n = prefixPrevDen n (fun i : Fin n ↦ digit α z (i.1 + 1)) := by
+    convPrevDen α z n = prefixPrevDen n (fun i : Fin n ↦ digit α z (i.val + 1)) := by
   rw [convPrevDen_def, convMatrix_eq_prefixMatrix hz, ← prefixPrevDen_def]
 
 private def shiftMatrix (a : GaussianInt) : Matrix (Fin 2) (Fin 2) GaussianInt :=
@@ -640,11 +645,11 @@ theorem eq_convergent_of_rem_eq_zero {α : ℝ × ℝ} {z : ℂ} {n : ℕ}
 theorem convergent_eq_ofSimpList_convs (α : ℝ × ℝ) (z : ℂ) (n : ℕ) :
     convergent α z n =
       (ofSimpList (digit α z 0 : ℂ)
-        (List.ofFn fun i : Fin n ↦ (digit α z (i.1 + 1) : ℂ))).convs n := by
-  let l : List GaussianInt := List.ofFn fun i : Fin n ↦ digit α z (i.1 + 1)
+        (List.ofFn fun i : Fin n ↦ (digit α z (i.val + 1) : ℂ))).convs n := by
+  let l : List GaussianInt := List.ofFn fun i : Fin n ↦ digit α z (i.val + 1)
   have hl_map : l.map GaussianInt.toComplex =
-      List.ofFn fun i : Fin n ↦ (digit α z (i.1 + 1) : ℂ) := by rw [List.map_ofFn]; rfl
-  have hlist : List.ofFn (fun i : Fin (n + 1) ↦ digit α z i.1) = digit α z 0 :: l := by
+      List.ofFn fun i : Fin n ↦ (digit α z (i.val + 1) : ℂ) := by rw [List.map_ofFn]; rfl
+  have hlist : List.ofFn (fun i : Fin (n + 1) ↦ digit α z i.val) = digit α z 0 :: l := by
     rw [List.ofFn_succ]; rfl
   have hnum : (convNum α z n : ℂ) =
       continuant ((digit α z 0 : ℂ) :: l.map GaussianInt.toComplex) := by
@@ -683,7 +688,7 @@ theorem convergent_eq_cfEval :
     ∀ {α : ℝ × ℝ} {n : ℕ} {z : ℂ}, (∀ k < n, rem α z k ≠ 0) →
       (∀ k : ℕ, 1 ≤ k → k ≤ n →
         GenContFract.continuant
-          (List.ofFn fun i : Fin (n + 1 - k) ↦ (digit α z (k + i.1) : ℂ)) ≠ 0) →
+          (List.ofFn fun i : Fin (n + 1 - k) ↦ (digit α z (k + i.val) : ℂ)) ≠ 0) →
       convergent α z n = HurwitzContFract.cfEval (fun k ↦ (digit α z k : ℂ)) n
   | _, 0, z, _, _ => by rw [convergent_zero, HurwitzContFract.cfEval_zero]
   | α, n + 1, z, hrem, hcont => by
@@ -695,10 +700,11 @@ theorem convergent_eq_cfEval :
       exact hrem (k + 1) (Nat.succ_lt_succ hk)
     have hw_cont : ∀ k : ℕ, 1 ≤ k → k ≤ n →
         GenContFract.continuant
-          (List.ofFn fun i : Fin (n + 1 - k) ↦ (digit α w (k + i.1) : ℂ)) ≠ 0 := fun k hk1 hkn ↦ by
+          (List.ofFn fun i : Fin (n + 1 - k) ↦ (digit α w (k + i.val) : ℂ)) ≠ 0 :=
+            fun k hk1 hkn ↦ by
       have hl := list_ofFn_eq (show n + 1 - k = (n + 1) + 1 - (k + 1) by omega)
-        (f := fun i : Fin (n + 1 - k) ↦ (digit α w (k + i.1) : ℂ))
-        (g := fun i : Fin ((n + 1) + 1 - (k + 1)) ↦ (digit α z ((k + 1) + i.1) : ℂ))
+        (f := fun i : Fin (n + 1 - k) ↦ (digit α w (k + i.val) : ℂ))
+        (g := fun i : Fin ((n + 1) + 1 - (k + 1)) ↦ (digit α z ((k + 1) + i.val) : ℂ))
         fun i _ _ ↦ by dsimp; rw [hdig, show k + i + 1 = k + 1 + i by omega]
       rw [hl]; exact hcont (k + 1) (by omega) (by omega)
     have hmat : convMatrix α z (n + 1) = simpStepMatrix (digit α z 0) * convMatrix α w n := by
@@ -715,8 +721,8 @@ theorem convergent_eq_cfEval :
       rw [convNum_def, convMatrix_def, continuantMatrix_zero_zero,
         map_continuant GaussianInt.toComplex, List.map_ofFn]
       have hl := list_ofFn_eq (show n + 1 = (n + 1) + 1 - 1 by omega)
-        (f := GaussianInt.toComplex ∘ fun i : Fin (n + 1) ↦ digit α w i.1)
-        (g := fun i : Fin ((n + 1) + 1 - 1) ↦ (digit α z (1 + i.1) : ℂ))
+        (f := GaussianInt.toComplex ∘ fun i : Fin (n + 1) ↦ digit α w i.val)
+        (g := fun i : Fin ((n + 1) + 1 - 1) ↦ (digit α z (1 + i.val) : ℂ))
         fun i _ _ ↦ by dsimp; rw [hdig, add_comm 1 i]
       rw [hl]; exact hcont 1 le_rfl (Nat.le_add_left 1 n)
     have hqw_ne : (convDen α w n : ℂ) ≠ 0 := by
@@ -726,8 +732,8 @@ theorem convergent_eq_cfEval :
         rw [convDen_def, convMatrix_def, List.ofFn_succ, continuantMatrix_one_zero,
           map_continuant GaussianInt.toComplex, List.map_ofFn]
         have hl := list_ofFn_eq (show m + 1 = (m + 1 + 1) + 1 - 2 by omega)
-          (f := GaussianInt.toComplex ∘ fun i : Fin (m + 1) ↦ digit α w i.succ.1)
-          (g := fun i : Fin ((m + 1 + 1) + 1 - 2) ↦ (digit α z (2 + i.1) : ℂ))
+          (f := GaussianInt.toComplex ∘ fun i : Fin (m + 1) ↦ digit α w i.succ.val)
+          (g := fun i : Fin ((m + 1 + 1) + 1 - 2) ↦ (digit α z (2 + i.val) : ℂ))
           fun i _ _ ↦ by dsimp; rw [hdig, show i + 1 + 1 = 2 + i by omega]
         rw [hl]; exact hcont 2 (by omega) (by omega)
     have hshift : (fun k ↦ (digit α w k : ℂ)) = (fun k ↦ (digit α z (k + 1) : ℂ)) :=
@@ -968,7 +974,7 @@ theorem convergent_eq_cfEval_of_contraction {α : ℝ × ℝ} (hu : ∀ u ∈ sq
   have hden_ne : (convDen α u m : ℂ) ≠ 0 :=
     GaussianInt.toComplex_eq_zero.not.mpr (convDen_ne_zero_of_contraction hu hc01 hc hu_rem)
   have hden_eq : (convDen α u m : ℂ) =
-      GenContFract.continuant (List.ofFn fun i : Fin m ↦ (digit α z (k + i.1) : ℂ)) := by
+      GenContFract.continuant (List.ofFn fun i : Fin m ↦ (digit α z (k + i.val) : ℂ)) := by
     rw [convDen_eq_prefixDen hu_sq, prefixDen_def, prefixMatrix_def, continuantMatrix_one_zero,
       map_continuant GaussianInt.toComplex, List.map_ofFn]
     congr 1

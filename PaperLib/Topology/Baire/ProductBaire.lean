@@ -80,6 +80,9 @@ All results in this module are proved unconditionally under standard Lean axioms
   Verlag, Berlin, 1989, ISBN 3-88538-006-4, MR1039321.
 - A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics **156**,
   Springer-Verlag, New York, 1995, doi:10.1007/978-1-4612-4190-4, ISBN 0-387-94374-9, MR1321597.
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -137,7 +140,7 @@ theorem baireSpace_interior_meagreSupport_univ (S : Type*) [TopologicalSpace S] 
   have hV_sub : (((↑) : B → S) '' U) ⊆ meagreInterior (Set.univ : Set S) :=
     subset_meagreInterior_of_isOpen hV_open (by rwa [inter_univ])
   obtain ⟨x, hxU⟩ := hUne
-  have hx_supp : x.1 ∈ meagreSupport (Set.univ : Set S) := interior_subset x.2
+  have hx_supp : x.val ∈ meagreSupport (Set.univ : Set S) := interior_subset x.property
   obtain ⟨U', hU'o, hxU', hU'm⟩ := mem_meagreInterior_iff.mp (hV_sub (mem_image_of_mem _ hxU))
   exact mem_meagreSupport_iff.mp hx_supp U' (hU'o.mem_nhds hxU') hU'm
 
@@ -406,11 +409,11 @@ theorem residual_continuousAt_of_separatelyContinuous
   let F : ℕ → ℕ → Set G := fun k n ↦
     {x : G | ∀ y ∈ V n, dist (f x y) (f x b) ≤ ((k : ℝ) + 1)⁻¹}
   have hFc : ∀ k n, IsClosed (F k n) := fun k n ↦ by
-    have heq : F k n = ⋂ y : V n, {x : G | dist (f x y.1) (f x b) ≤ ((k : ℝ) + 1)⁻¹} := by
+    have heq : F k n = ⋂ y : V n, {x : G | dist (f x y.val) (f x b) ≤ ((k : ℝ) + 1)⁻¹} := by
       ext x
       simp [F]
     rw [heq]
-    exact isClosed_iInter fun y ↦ isClosed_Iic.preimage ((hfy y.1).dist (hfy b))
+    exact isClosed_iInter fun y ↦ isClosed_Iic.preimage ((hfy y.val).dist (hfy b))
   have hFcov : ∀ k, ⋃ n, F k n = Set.univ := fun k ↦ eq_univ_iff_forall.mpr fun x ↦ by
     have hmem : {y : Y | dist (f x y) (f x b) < ((k : ℝ) + 1)⁻¹} ∈ 𝓝 b :=
       ((hfx x).continuousAt.dist continuousAt_const)

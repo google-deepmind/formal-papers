@@ -1,7 +1,8 @@
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.CoarseMenger.TightSupercomponent
+public import PaperLib.Combinatorics.SimpleGraph.CoarseMenger.Basic
 
+import PaperLib.Combinatorics.SimpleGraph.CoarseMenger.TightSupercomponent
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -10,7 +11,7 @@ import Mathlib.Tactic.FinCases
 This module establishes the tightened two-path coarse Menger theorem at separation `d = 3` with
 singleton ball radius `128` (improving the `(c, ℓ) = (7, 19)` radius `161` to `(c, ℓ) = (6, 15)`
 radius `8 * 15 + 6 + 2 = 128`), together with all-distance consequences at radii `128 * d` and
-`129 * d` and concrete dichotomy witnesses, under standard Lean axioms:
+`129 * d` and concrete dichotomy examples, under standard Lean axioms:
 
 1. **Alternating supercomponent chains with close bridge vertices**:
    by tracking that every non-endpoint vertex `z` of a shortest bridge walk `A` from a
@@ -22,11 +23,9 @@ radius `8 * 15 + 6 + 2 = 128`), together with all-distance consequences at radii
    `SimpleGraph.exists_distSeparatedPaths_two_or_singleton_128`,
    `SimpleGraph.hasCoarseMengerProp_two_three_param_tight`, and
    `SimpleGraph.hasCoarseMengerProp_two_three_128`.
-3. **All-distance `128 * d` and `129 * d` dichotomies and witnesses**:
-   `SimpleGraph.exists_distSeparatedPaths_two_add_one_or_singleton_128_mul`,
-   `SimpleGraph.exists_distSeparatedPaths_two_or_singleton_129_mul`,
-   `SimpleGraph.hasCoarseMengerProp_two_three_128_pathGraph_six_witness`, and
-   `SimpleGraph.hasCoarseMengerProp_two_three_128_completeBipartite_witness`.
+3. **All-distance `128 * d` and `129 * d` dichotomies**:
+   `SimpleGraph.exists_distSeparatedPaths_two_add_one_or_singleton_128_mul` and
+   `SimpleGraph.exists_distSeparatedPaths_two_or_singleton_129_mul`.
 
 ## Main declarations
 
@@ -43,9 +42,11 @@ radius `8 * 15 + 6 + 2 = 128`), together with all-distance consequences at radii
 * `SimpleGraph.hasCoarseMengerProp_two_three_param_tight`,
   `SimpleGraph.hasCoarseMengerProp_two_three_128`: unconditional `(2, 3, 1, 8 * ℓ + c + 2)` and
   `(2, 3, 1, 128)` coarse Menger properties without nonemptiness hypotheses.
-* `SimpleGraph.hasCoarseMengerProp_two_three_128_pathGraph_six_witness`,
-  `SimpleGraph.hasCoarseMengerProp_two_three_128_completeBipartite_witness`: positive and negative
-  dichotomy witnesses at radius `128`.
+
+## References
+
+* Júlia Baligács, Václav Blažej, Jadwiga Czyżewska, Michał Pilipczuk, Evangelos Protopapas, *A
+  coarse block-cut tree theorem*, arXiv:2607.07111 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +59,7 @@ section TightTwoPathHelpers
 
 private lemma walk_induce_support_subset {V : Type*} {G : SimpleGraph V} {s : Set V}
     {u v : V} {w : G.Walk u v} (hw : ∀ x ∈ w.support, x ∈ s) {x : s}
-    (hx : x ∈ (w.induce s hw).support) : x.1 ∈ w.support := by
+    (hx : x ∈ (w.induce s hw).support) : x.val ∈ w.support := by
   induction w with
   | nil =>
       simp only [Walk.induce_nil, Walk.support_nil, List.mem_singleton] at hx ⊢
@@ -71,7 +72,7 @@ private lemma walk_induce_support_subset {V : Type*} {G : SimpleGraph V} {s : Se
 
 private lemma edist_induce_eq {V : Type*} {G : SimpleGraph V} {u₀ : V}
     {a b : {v : V | G.Reachable u₀ v}} :
-    (G.induce {v : V | G.Reachable u₀ v}).edist a b = G.edist a.1 b.1 := by
+    (G.induce {v : V | G.Reachable u₀ v}).edist a b = G.edist a.val b.val := by
   classical
   let C₀ := {v : V | G.Reachable u₀ v}
   apply le_antisymm
@@ -79,7 +80,7 @@ private lemma edist_induce_eq {V : Type*} {G : SimpleGraph V} {u₀ : V}
     refine le_sInf fun d hd ↦ ?_
     rcases hd with ⟨p, rfl⟩
     have hp : ∀ x ∈ p.support, x ∈ C₀ := fun x hx ↦
-      a.2.trans (Walk.reachable (p.takeUntil x hx))
+      a.property.trans (Walk.reachable (p.takeUntil x hx))
     have hlen : ((p.induce C₀ hp).length : ℕ∞) = p.length := by
       have hm := congrArg Walk.length (Walk.map_induce p hp)
       rw [Walk.length_map] at hm
@@ -92,7 +93,7 @@ private lemma induce_reachableComponent_connected {V : Type*} (G : SimpleGraph V
   rw [connected_iff_exists_forall_reachable]
   refine ⟨⟨u₀, Reachable.refl u₀⟩, fun a ↦ ?_⟩
   classical
-  obtain ⟨p⟩ := a.2
+  obtain ⟨p⟩ := a.property
   have hp : ∀ x ∈ p.support, x ∈ {v : V | G.Reachable u₀ v} := fun x hx ↦
     Walk.reachable (p.takeUntil x hx)
   exact Walk.reachable (p.induce {v : V | G.Reachable u₀ v} hp)
@@ -107,14 +108,14 @@ private lemma not_hasDistSeparatedPaths_component {V : Type*} {G : SimpleGraph V
   rw [hasDistSeparatedPaths_iff] at h2
   obtain ⟨a, b, P, ha, hb, _, hpair⟩ := h2
   refine hno2 (hasDistSeparatedPaths_iff_exists_walks.mpr
-    ⟨fun i ↦ (a i).1, fun i ↦ (b i).1, fun i ↦ (P i).map φ, ha, hb, fun i j hij ↦ ?_⟩)
+    ⟨fun i ↦ (a i).val, fun i ↦ (b i).val, fun i ↦ (P i).map φ, ha, hb, fun i j hij ↦ ?_⟩)
   dsimp only; rw [le_edistSets_iff]; intro x hx y hy
   change x ∈ ((P i).map φ).support at hx
   change y ∈ ((P j).map φ).support at hy
   rw [Walk.support_map, List.mem_map] at hx hy
   obtain ⟨x', hx', rfl⟩ := hx
   obtain ⟨y', hy', rfl⟩ := hy
-  change (3 : ℕ∞) ≤ G.edist x'.1 y'.1
+  change (3 : ℕ∞) ≤ G.edist x'.val y'.val
   rw [← edist_induce_eq (u₀ := u₀)]
   exact le_edistSets_iff.mp (hpair hij) x' hx' y' hy'
 
@@ -128,7 +129,7 @@ private lemma not_isCoarseSeparator_component {V : Type*} {G : SimpleGraph V}
   classical
   let C₀ := {v : V | G.Reachable u₀ v}
   intro x hsep
-  have hnx := hnoSep x.1
+  have hnx := hnoSep x.val
   rw [isCoarseSeparator_iff] at hnx
   push Not at hnx
   obtain ⟨u, hu, v, hv, p, _, hfar⟩ := hnx
@@ -165,9 +166,9 @@ private lemma not_isCoarseSeparator_component {V : Type*} {G : SimpleGraph V}
   obtain ⟨y, hy, w, hw, hdist⟩ := hsep ⟨u, huC⟩ hu ⟨v, hpC v p.end_mem_support⟩ hv q
   have hyx : y = x := Set.mem_singleton_iff.mp hy
   rw [hyx] at hdist
-  have hw' : w.1 ∈ p.support := walk_induce_support_subset hpC hw
-  have hle : G.edist x.1 w.1 ≤ rad := by rwa [← edist_induce_eq (u₀ := u₀)]
-  exact (hfar x.1 rfl w.1 hw').not_ge hle
+  have hw' : w.val ∈ p.support := walk_induce_support_subset hpC hw
+  have hle : G.edist x.val w.val ≤ rad := by rwa [← edist_induce_eq (u₀ := u₀)]
+  exact (hfar x.val rfl w.val hw').not_ge hle
 
 end TightTwoPathHelpers
 
@@ -207,6 +208,7 @@ private lemma mem_walkSegment_support {V : Type*} {G : SimpleGraph V} {u v : V}
     exact ⟨a + r, Nat.le_add_right a r, by omega, by
       rw [Walk.take_getVert, Walk.drop_getVert, Nat.min_eq_right hr']⟩
   rw [walkSegment] at hz
+  dsimp only at hz
   split_ifs at hz with hle
   · rw [Walk.support_copy] at hz
     obtain ⟨m, hm1, hm2, rfl⟩ := htake_mem hle hz
@@ -409,7 +411,7 @@ private lemma rSeg_rSeg_abs_ge {s : ℕ} (hs : 2 ≤ s) {ℓ : ℤ} {aH bH : Fin
       hpq.symm hi hkb hkp
   have hp_eq : p = 1 := Fin.ext hp1
   rcases hk₁ with ⟨_, hk₁⟩ | ⟨i, hi, hnext1, hmin1, hmax1⟩ | ⟨hlast1, hk₁⟩
-  · have hb := h1 (show (⟨0, by omega⟩ : Fin s).1 % 2 = (q : ℕ) by simp [hq0])
+  · have hb := h1 (show (⟨0, by omega⟩ : Fin s).val % 2 = (q : ℕ) by simp [hq0])
       (Or.inr ⟨by dsimp only; omega, rfl⟩) (Or.inl ⟨hp_eq, hk₁⟩)
     rcases hk₂ with ⟨hq_one, _⟩ | ⟨j, hj, hnext2, hmin2, hmax2⟩ | ⟨hlast2, hk₂⟩
     · omega
@@ -1052,10 +1054,10 @@ private lemma walk_val_diff_le_length_pathGraph_six {u v : Fin 6}
   | nil => exact ⟨Nat.le_add_right _ _, Nat.le_add_right _ _⟩
   | @cons _ _ _ hadj _ _ => rw [pathGraph_adj] at hadj; rw [Walk.length_cons]; omega
 
-/-- Path-branch dichotomy witness for `hasCoarseMengerProp_two_three_128`: on `pathGraph 6`, the
-paths `0 — 1` and `5 — 4` between `{0, 5}` and `{1, 4}` lie at pairwise distance at least `3`,
-precluding any `1`-ball separator of radius `1`. -/
-theorem hasCoarseMengerProp_two_three_128_pathGraph_six_witness :
+-- Path-branch dichotomy witness for `hasCoarseMengerProp_two_three_128`: on `pathGraph 6`, the
+-- paths `0 — 1` and `5 — 4` between `{0, 5}` and `{1, 4}` lie at pairwise distance at least `3`,
+-- precluding any `1`-ball separator of radius `1`.
+example :
     (pathGraph 6).HasDistSeparatedPaths ({0, 5} : Set (Fin 6)) ({1, 4} : Set (Fin 6)) 2 3 ∧
       ¬ (pathGraph 6).HasCoarseSeparatorCardLe
           ({0, 5} : Set (Fin 6)) ({1, 4} : Set (Fin 6)) 1 1 ∧
@@ -1101,10 +1103,10 @@ theorem hasCoarseMengerProp_two_three_128_pathGraph_six_witness :
     not_hasCoarseSeparatorCardLe_of_hasDistSeparatedPaths hpaths (by decide) (by decide),
     Or.inl hpaths⟩
 
-/-- Separator-branch dichotomy witness for `hasCoarseMengerProp_two_three_128`: on
-`completeBipartiteGraph (Fin 3) (Fin 3)`, no two `S`–`T` paths lie at distance at least `3`,
-whereas the single ball centered at `Sum.inl 0` separates `S` from `T` at radius `128`. -/
-theorem hasCoarseMengerProp_two_three_128_completeBipartite_witness :
+-- Separator-branch dichotomy witness for `hasCoarseMengerProp_two_three_128`: on
+-- `completeBipartiteGraph (Fin 3) (Fin 3)`, no two `S`–`T` paths lie at distance at least `3`,
+-- whereas the single ball centered at `Sum.inl 0` separates `S` from `T` at radius `128`.
+example :
     ¬ (completeBipartiteGraph (Fin 3) (Fin 3)).HasDistSeparatedPaths
         (Set.range Sum.inl) (Set.range Sum.inr) 2 3 ∧
       (completeBipartiteGraph (Fin 3) (Fin 3)).HasCoarseSeparatorCardLe

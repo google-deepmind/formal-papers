@@ -5,7 +5,9 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.GroupTheory.Perm.Partition
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Pólya's Symmetric-Group Cycle Index Polynomials and Generating Series
@@ -41,6 +43,11 @@ substitution, and symmetric-polynomial power-sum and elementary specializations.
   `PowerSeries.coeff_prod_subst_exp_mk_C_mul_X_pow`,
   `Combinatorics.exists_symmCycleIndex_witness`: power-sum and elementary symmetric polynomial
   specializations, finite-variable exponential product identity, and rational separation witnesses.
+
+## References
+
+* Tewodros Amdeberhan, Michael Griffin, Ken Ono, *Some topological genera and Jacobi forms*,
+  arXiv:2502.02432 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +255,7 @@ theorem symmCycleIndex_eq_inv_factorial_mul_completeBellPoly (k : ℕ) (x : ℕ 
       completeBellPoly_eq_sum_piAntidiag hn
         (fun j ↦ algebraMap ℚ R (((j - 1).factorial : ℚ)) * x j),
       Finset.mul_sum]
-    refine Finset.sum_bij (fun μ _ i ↦ TauCeti.partMultiplicity μ i.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun μ _ i ↦ TauCeti.partMultiplicity μ i.val) ?_ ?_ ?_ ?_
     · intro μ _
       simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
         TauCeti.partMultiplicity_eq_count]
@@ -272,13 +279,13 @@ theorem symmCycleIndex_eq_inv_factorial_mul_completeBellPoly (k : ℕ) (x : ℕ 
         rw [Multiset.count_eq_zero_of_notMem hnot₁, Multiset.count_eq_zero_of_notMem hnot₂]
     · intro l hl
       simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range] at hl
-      let M : Multiset ℕ := ∑ i : Finset.Icc 1 n, Multiset.replicate (l i) i.1
+      let M : Multiset ℕ := ∑ i : Finset.Icc 1 n, Multiset.replicate (l i) i.val
       have hpos : ∀ {p : ℕ}, p ∈ M → 0 < p := by
         intro p hp
         rw [Multiset.mem_sum] at hp
         obtain ⟨i, _, hpi⟩ := hp
         rw [Multiset.eq_of_mem_replicate hpi]
-        exact (Finset.mem_Icc.mp i.2).1
+        exact (Finset.mem_Icc.mp i.property).1
       have hsum : M.sum = n := by
         rw [Multiset.sum_sum]
         simpa [Multiset.sum_replicate, mul_comm] using hl.2
@@ -295,23 +302,23 @@ theorem symmCycleIndex_eq_inv_factorial_mul_completeBellPoly (k : ℕ) (x : ℕ 
           algebraMap ℚ R ((n.factorial : ℚ)⁻¹) *
               algebraMap ℚ R
                 ((n.factorial : ℚ) /
-                  ∏ i : Finset.Icc 1 n, ((TauCeti.partMultiplicity μ i.1).factorial : ℚ)) =
+                  ∏ i : Finset.Icc 1 n, ((TauCeti.partMultiplicity μ i.val).factorial : ℚ)) =
             ∏ i : Finset.Icc 1 n,
-              algebraMap ℚ R (((TauCeti.partMultiplicity μ i.1).factorial : ℚ)⁻¹) := by
+              algebraMap ℚ R (((TauCeti.partMultiplicity μ i.val).factorial : ℚ)⁻¹) := by
         rw [← map_mul, div_eq_mul_inv, inv_mul_cancel_left₀ hn0, ← Finset.prod_inv_distrib,
           map_prod]
       rw [← mul_assoc, hfac_cancel, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hi1 : i.1 ≠ 0 := Nat.pos_iff_ne_zero.mp (Finset.mem_Icc.mp i.2).1
-      have hi_q : (i.1.factorial : ℚ)⁻¹ * ((i.1 - 1).factorial : ℚ) = (i.1 : ℚ)⁻¹ := by
-        have hmul : (i.1 : ℚ) * ((i.1 - 1).factorial : ℚ) = (i.1.factorial : ℚ) := by
+      have hi1 : i.val ≠ 0 := Nat.pos_iff_ne_zero.mp (Finset.mem_Icc.mp i.property).1
+      have hi_q : (i.val.factorial : ℚ)⁻¹ * ((i.val - 1).factorial : ℚ) = (i.val : ℚ)⁻¹ := by
+        have hmul : (i.val : ℚ) * ((i.val - 1).factorial : ℚ) = (i.val.factorial : ℚ) := by
           exact_mod_cast Nat.mul_factorial_pred hi1
-        have hi0 : (i.1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hi1
-        have hpred0 : ((i.1 - 1).factorial : ℚ) ≠ 0 :=
+        have hi0 : (i.val : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hi1
+        have hpred0 : ((i.val - 1).factorial : ℚ) ≠ 0 :=
           Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
         rw [← hmul]
         field_simp
-      rw [← mul_assoc (algebraMap ℚ R ((i.1.factorial : ℚ)⁻¹)), ← map_mul, hi_q]
+      rw [← mul_assoc (algebraMap ℚ R ((i.val.factorial : ℚ)⁻¹)), ← map_mul, hi_q]
 
 /-- Inverse bridge expressing the complete exponential Bell polynomial in terms of Pólya's cycle
 index polynomial:

@@ -44,6 +44,11 @@ standard Lean axioms:
   `Complex.IsBazilevicWith.eq_radial_principal_pow`,
   `Complex.IsBazilevicWith.eq_integral_principal_pow_of_slitPlane`,
   `Complex.IsBazilevicWith.eq_integral_principal_pow_ofReal`.
+
+## References
+
+* Om Ahuja, Asena Çetinkaya, Naveen Kumar Jain, *Mittag-Leffler Operator Connected with Certain
+  Subclasses of Bazilevič functions*, arXiv:2109.13509 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -580,7 +585,7 @@ theorem IsBazilevicWith.eq_integral_principal_pow_of_slitPlane {ϑ τ : ℝ} {g 
       exact (mul_le_of_le_one_left (norm_nonneg z) hu.2).trans_lt (mem_ball_zero_iff.mp hz)
     have hds_ne : dslope g 0 ((u : ℂ) * z) ≠ 0 :=
       Complex.slitPlane_ne_zero (hf.isStarlikeOfOrder_zero.dslope_mem_slitPlane le_rfl huz_ball)
-    have huz_arg : ((u : ℂ) * z).arg = z.arg := Complex.arg_real_mul z hu.1
+    have huz_arg : ((u : ℂ) * z).arg = z.arg := Complex.arg_ofReal_mul hu.1 z
     have hg_eq : g ((u : ℂ) * z) = ((u : ℂ) * z) * dslope g 0 ((u : ℂ) * z) :=
       (isNormalizedHolomorphicOn_ball_iff.mp hf.isStarlikeOfOrder_zero.1).eq_mul_dslope _
     dsimp only

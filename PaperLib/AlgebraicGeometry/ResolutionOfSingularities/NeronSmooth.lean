@@ -148,8 +148,8 @@ private lemma exists_submersive_descent {A B C R : Type u} [CommRing A] [CommRin
   obtain ⟨uC, huC⟩ := S.jacobian_isUnit.exists_left_inv
   obtain ⟨u, hu⟩ := S.algebraMap_surjective uC
   have hdet_rel : u * S.jacobiMatrix.det - 1 ∈ Ideal.span (Set.range S.relation) := by
-    rw [S.span_range_relation_eq_ker, S.ker_eq_ker_aeval_val, RingHom.mem_ker, map_sub, map_mul,
-      map_one]
+    rw [S.span_range_relation_eq_ker, S.ker_eq_ker_aeval_val, RingHom.mem_ker, RingHom.coe_coe,
+      map_sub, map_mul, map_one]
     have hu' : MvPolynomial.aeval S.val u = uC := by
       rw [← S.algebraMap_apply]; exact hu
     have hJ : MvPolynomial.aeval S.val S.jacobiMatrix.det = S.jacobian := by
@@ -166,14 +166,14 @@ private lemma exists_submersive_descent {A B C R : Type u} [CommRing A] [CommRin
     obtain ⟨p, hp⟩ := S.algebraMap_surjective (g₁ (Ideal.Quotient.mk _ (X i)))
     exact ⟨p, by rw [← S.algebraMap_apply]; exact hp⟩
   choose pLift hpLift using hpLift_ex
-  -- Witness `bind₁ pLift (map (algebraMap A B) (hP l)) ∈ Ideal.span (Set.range S.relation)`.
+  -- Witness `aeval pLift (map (algebraMap A B) (hP l)) ∈ Ideal.span (Set.range S.relation)`.
   have hcRel_ex (l : Fin mP) : ∃ c : σ → MvPolynomial ι B,
-      MvPolynomial.bind₁ pLift (MvPolynomial.map (algebraMap A B) (hP l)) =
+      MvPolynomial.aeval pLift (MvPolynomial.map (algebraMap A B) (hP l)) =
         ∑ j : σ, c j * S.relation j := by
-    have hmem : MvPolynomial.bind₁ pLift (MvPolynomial.map (algebraMap A B) (hP l)) ∈
+    have hmem : MvPolynomial.aeval pLift (MvPolynomial.map (algebraMap A B) (hP l)) ∈
         Ideal.span (Set.range S.relation) := by
-      rw [S.span_range_relation_eq_ker, S.ker_eq_ker_aeval_val, RingHom.mem_ker]
-      rw [MvPolynomial.aeval_bind₁, MvPolynomial.aeval_map_algebraMap]
+      rw [S.span_range_relation_eq_ker, S.ker_eq_ker_aeval_val, RingHom.mem_ker, RingHom.coe_coe]
+      rw [MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_map_algebraMap]
       have hfun : (fun i ↦ MvPolynomial.aeval S.val (pLift i)) =
           (fun i ↦ g₁ (Ideal.Quotient.mk _ (X i))) := funext hpLift
       rw [hfun]
@@ -246,7 +246,7 @@ private lemma exists_submersive_descent {A B C R : Type u} [CommRing A] [CommRin
   let errJac : MvPolynomial ι (MvPolynomial (Fin N) A) :=
     u₀ * jacMat₀.det - 1 - ∑ j : σ, q₀ j * rel₀ j
   let errRel (l : Fin mP) : MvPolynomial ι (MvPolynomial (Fin N) A) :=
-    MvPolynomial.bind₁ pLift₀ (MvPolynomial.map (algebraMap A (MvPolynomial (Fin N) A)) (hP l)) -
+    MvPolynomial.aeval pLift₀ (MvPolynomial.map (algebraMap A (MvPolynomial (Fin N) A)) (hP l)) -
       ∑ j : σ, cRel₀ l j * rel₀ j
   have herrJac_map : MvPolynomial.map ev.toRingHom errJac = 0 := by
     have hmat : (MvPolynomial.map ev.toRingHom).mapMatrix jacMat₀ = S.jacobiMatrix := by
@@ -262,10 +262,10 @@ private lemma exists_submersive_descent {A B C R : Type u} [CommRing A] [CommRin
   have herrRel_map (l : Fin mP) : MvPolynomial.map ev.toRingHom (errRel l) = 0 := by
     simp only [errRel, map_sub, map_sum, map_mul, hmap_cRel₀, hmap_rel₀]
     have hbind : MvPolynomial.map ev.toRingHom
-        (MvPolynomial.bind₁ pLift₀
+        (MvPolynomial.aeval pLift₀
           (MvPolynomial.map (algebraMap A (MvPolynomial (Fin N) A)) (hP l))) =
-        MvPolynomial.bind₁ pLift (MvPolynomial.map (algebraMap A B) (hP l)) := by
-      rw [MvPolynomial.map_bind₁, MvPolynomial.map_map]
+        MvPolynomial.aeval pLift (MvPolynomial.map (algebraMap A B) (hP l)) := by
+      rw [MvPolynomial.map_aeval_eq_aeval_map_map, MvPolynomial.map_map]
       have hring : ev.toRingHom.comp (algebraMap A (MvPolynomial (Fin N) A)) = algebraMap A B := by
         ext a; exact AlgHom.commutes ev a
       rw [hring]
@@ -351,7 +351,7 @@ private lemma exists_submersive_descent {A B C R : Type u} [CommRing A] [CommRin
     rintro _ ⟨l, rfl⟩
     simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
     have h1 : g₀Poly (hP l) = Ideal.Quotient.mk J₀
-        (MvPolynomial.bind₁ (fun i ↦ MvPolynomial.map qK₀ (pLift₀ i))
+        (MvPolynomial.aeval (fun i ↦ MvPolynomial.map qK₀ (pLift₀ i))
           (MvPolynomial.map (algebraMap A B₀) (hP l))) := by
       change MvPolynomial.aeval (R := A)
         (fun i ↦ Ideal.Quotient.mk J₀ (MvPolynomial.map qK₀ (pLift₀ i))) (hP l) = _
@@ -361,15 +361,15 @@ private lemma exists_submersive_descent {A B C R : Type u} [CommRing A] [CommRin
       have ha2 : MvPolynomial.aeval (R := B₀)
           (fun i ↦ Ideal.Quotient.mk J₀ (MvPolynomial.map qK₀ (pLift₀ i))) =
           (Ideal.Quotient.mkₐ B₀ J₀).comp
-            (MvPolynomial.bind₁ (fun i ↦ MvPolynomial.map qK₀ (pLift₀ i))) := by
+            (MvPolynomial.aeval (fun i ↦ MvPolynomial.map qK₀ (pLift₀ i))) := by
         ext i; simp
       rw [ha2]; rfl
     rw [h1]
-    have h2 : MvPolynomial.bind₁ (fun i ↦ MvPolynomial.map qK₀ (pLift₀ i))
+    have h2 : MvPolynomial.aeval (fun i ↦ MvPolynomial.map qK₀ (pLift₀ i))
         (MvPolynomial.map (algebraMap A B₀) (hP l)) =
         ∑ j : σ, MvPolynomial.map qK₀ (cRel₀ l j) * relB₀ j := by
       have h := hmap_errRel_zero l
-      simp only [errRel, map_sub, map_sum, map_mul, MvPolynomial.map_bind₁,
+      simp only [errRel, map_sub, map_sum, map_mul, MvPolynomial.map_aeval_eq_aeval_map_map,
         MvPolynomial.map_map] at h
       have hring : qK₀.comp (algebraMap A (MvPolynomial (Fin N) A)) = algebraMap A B₀ := rfl
       rw [hring] at h
@@ -536,12 +536,12 @@ private lemma smooth_localizationAway_of_elkik_gen {A : Type u} [CommRing A] {n 
   let B := MvPolynomial (Fin n) A ⧸ Ideal.span (Set.range f)
   by_cases hcol : Function.Injective col
   · -- `B₀ := A[X₁,…,Xₙ] ⧸ (f_i : i ∈ s)` is smooth after inverting `Δ`, hence after `Δ*c`.
-    let fs : s → MvPolynomial (Fin n) A := fun i ↦ f i.1
+    let fs : s → MvPolynomial (Fin n) A := fun i ↦ f i.val
     let I₀ : Ideal (MvPolynomial (Fin n) A) := Ideal.span (Set.range fs)
     have hI₀_eq : I₀ = Ideal.span (f '' (s : Set (Fin m))) := by
       have hset : Set.range fs = f '' (s : Set (Fin m)) := by
         ext x
-        exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, i.2, hi⟩, fun ⟨i, his, hi⟩ ↦ ⟨⟨i, his⟩, hi⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, i.property, hi⟩, fun ⟨i, his, hi⟩ ↦ ⟨⟨i, his⟩, hi⟩⟩
       exact congrArg Ideal.span hset
     let B₀ := MvPolynomial (Fin n) A ⧸ I₀
     let P := Algebra.PreSubmersivePresentation.naive (v := fs) col hcol
@@ -800,7 +800,7 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
   let xVal : Fin k → Poly := fun j ↦
     if hj : j = r then
       MvPolynomial.C (↑uBr⁻¹ : Br) *
-        (1 - ∑ l : {j : Fin k // j ≠ r}, MvPolynomial.C (algebraMap B Br (b l.1)) * X l)
+        (1 - ∑ l : {j : Fin k // j ≠ r}, MvPolynomial.C (algebraMap B Br (b l.val)) * X l)
     else MvPolynomial.X ⟨j, hj⟩
   let fwdPoly : MvPolynomial (Fin k) B →ₐ[B] Poly := MvPolynomial.aeval xVal
   have hfwd_ker : I ≤ RingHom.ker fwdPoly.toRingHom := by
@@ -809,17 +809,17 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
     simp only [map_sub, map_sum, map_mul, map_one, aeval_C, aeval_X]
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r)]
     have hrTerm : algebraMap B Poly (b r) * xVal r =
-        1 - ∑ l : {j : Fin k // j ≠ r}, MvPolynomial.C (algebraMap B Br (b l.1)) * X l := by
+        1 - ∑ l : {j : Fin k // j ≠ r}, MvPolynomial.C (algebraMap B Br (b l.val)) * X l := by
       simp only [xVal, dite_true, ← mul_assoc]
       have h1 : algebraMap B Poly (b r) * MvPolynomial.C (↑uBr⁻¹ : Br) = 1 := by
         change MvPolynomial.C (algebraMap B Br (b r)) * MvPolynomial.C (↑uBr⁻¹ : Br) = 1
         rw [← map_mul, ← huBr, Units.mul_inv, map_one]
       rw [h1, one_mul]
     have hrest : ∑ j ∈ Finset.univ.erase r, algebraMap B Poly (b j) * xVal j =
-        ∑ l : {j : Fin k // j ≠ r}, MvPolynomial.C (algebraMap B Br (b l.1)) * X l := by
+        ∑ l : {j : Fin k // j ≠ r}, MvPolynomial.C (algebraMap B Br (b l.val)) * X l := by
       rw [← Finset.sum_coe_sort (Finset.univ.erase r)]
       refine Finset.sum_equiv (Equiv.subtypeEquivRight fun j ↦ by simp) (by simp) fun l _ ↦ ?_
-      have hne : (l : Fin k) ≠ r := Finset.ne_of_mem_erase l.2
+      have hne : (l : Fin k) ≠ r := Finset.ne_of_mem_erase l.property
       simp only [Equiv.subtypeEquivRight_apply_coe, xVal, hne, dite_false]
       rfl
     rw [hrTerm, hrest, sub_add_cancel, sub_self]
@@ -840,7 +840,7 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
       hcr_unit).restrictScalars A
   let bwd : Poly →ₐ[A] Cr :=
     { MvPolynomial.eval₂Hom bwdBr.toRingHom
-        (fun l : {j : Fin k // j ≠ r} ↦ algebraMap C Cr (Ideal.Quotient.mk I (X l.1))) with
+        (fun l : {j : Fin k // j ≠ r} ↦ algebraMap C Cr (Ideal.Quotient.mk I (X l.val))) with
       commutes' := fun a ↦ by
         change MvPolynomial.eval₂ bwdBr.toRingHom _ (MvPolynomial.C (algebraMap A Br a)) = _
         rw [MvPolynomial.eval₂_C]
@@ -854,7 +854,7 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
   have hbwd_Br (y : B) : bwdBr (algebraMap B Br y) = algebraMap C Cr (g y) :=
     IsLocalization.lift_eq _ _
   have hbwd_X (l : {j : Fin k // j ≠ r}) :
-      bwd (X l) = algebraMap C Cr (Ideal.Quotient.mk I (X l.1)) := by
+      bwd (X l) = algebraMap C Cr (Ideal.Quotient.mk I (X l.val)) := by
     change MvPolynomial.eval₂ bwdBr.toRingHom _ (X l) = _
     rw [MvPolynomial.eval₂_X]
   have hbf : bwd.comp fwd = AlgHom.id A Cr := by
@@ -882,8 +882,8 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
           have hrCr : algebraMap C Cr (g (b r)) *
               algebraMap C Cr (Ideal.Quotient.mk I (X r)) =
               1 - ∑ l : {j : Fin k // j ≠ r},
-                algebraMap C Cr (g (b l.1)) *
-                  algebraMap C Cr (Ideal.Quotient.mk I (X l.1)) := by
+                algebraMap C Cr (g (b l.val)) *
+                  algebraMap C Cr (Ideal.Quotient.mk I (X l.val)) := by
             have h0 := congrArg (algebraMap C Cr) hrel0
             simp only [rel, map_sub, map_sum, map_mul, map_one, map_zero] at h0
             rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r)] at h0
@@ -891,8 +891,8 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
                 algebraMap C Cr (Ideal.Quotient.mk I (MvPolynomial.C (b l))) *
                   algebraMap C Cr (Ideal.Quotient.mk I (X l)) =
                 ∑ l : {j : Fin k // j ≠ r},
-                  algebraMap C Cr (g (b l.1)) *
-                    algebraMap C Cr (Ideal.Quotient.mk I (X l.1)) := by
+                  algebraMap C Cr (g (b l.val)) *
+                    algebraMap C Cr (Ideal.Quotient.mk I (X l.val)) := by
               rw [← Finset.sum_coe_sort (Finset.univ.erase r)]
               refine Finset.sum_equiv (Equiv.subtypeEquivRight fun j ↦ by simp)
                 (by simp) fun l _ ↦ rfl
@@ -901,7 +901,7 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
           rw [hrCr, hfwd_mk]
           have hfwdX : fwdPoly (X r) = MvPolynomial.C (↑uBr⁻¹ : Br) *
               (1 - ∑ l : {j : Fin k // j ≠ r},
-                MvPolynomial.C (algebraMap B Br (b l.1)) * X l) := by
+                MvPolynomial.C (algebraMap B Br (b l.val)) * X l) := by
             simp [fwdPoly, xVal]
           rw [hfwdX, map_mul, ← mul_assoc]
           have hinv : algebraMap C Cr (g (b r)) * bwd (MvPolynomial.C (↑uBr⁻¹ : Br)) = 1 := by
@@ -954,7 +954,7 @@ private theorem smooth_localizationAway_of_linearRel {A B : Type u} [CommRing A]
       congr 1
       change fwd (bwd (X l)) = X l
       rw [hbwd_X, hfwd_mk]
-      simp [fwdPoly, xVal, l.2]
+      simp [fwdPoly, xVal, l.property]
   exact Algebra.Smooth.of_equiv (AlgEquiv.ofAlgHom bwd fwd hbf hfb)
 
 /-- Given `φ : B →ₐ[A] R` and elements `b₁,…,bₖ ∈ B` whose localizations `B_{bᵣ}` are smooth over
@@ -1059,7 +1059,7 @@ theorem exists_smooth_factorization_of_elkik_top {A R : Type u} [CommRing A] [Co
     let t := u.support
     let N := Fintype.card t
     let e : Fin N ≃ t := (Fintype.equivFin t).symm
-    have hmem (r : Fin N) : (e r : R) ∈ (φ.toRingHom.comp q) '' S := hu_supp (e r).2
+    have hmem (r : Fin N) : (e r : R) ∈ (φ.toRingHom.comp q) '' S := hu_supp (e r).property
     choose d hd hdeq using hmem
     refine ⟨N, d, fun r ↦ u (e r), hd, ?_⟩
     rw [← hsum, Finsupp.sum]

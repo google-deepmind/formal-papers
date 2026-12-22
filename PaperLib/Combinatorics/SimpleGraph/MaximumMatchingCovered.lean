@@ -53,6 +53,11 @@ graphs without a perfect matching.
 - `SimpleGraph.isMaximumMatchingCovered_pathGraph_three`,
   `SimpleGraph.not_isMaximumMatchingCovered_join_top_fin2_bot_fin3`:
   concrete `[Nontrivial]` positive and negative witnesses on $P_3$ and $K_2 \vee 3 K_1$.
+
+## References
+
+* Xinying Tang, Wenqian Zhang, *Spectral radius and maximum matching covered graphs with bounded
+  matching number*, arXiv:2606.06157 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,10 +130,10 @@ private lemma two_mul_ncard_coe_edgeSet_eq_card_verts [Finite V] {M : G.Subgraph
   rw [hcard, Nat.card_eq_fintype_card, ← M.coe.sum_degrees_eq_twice_card_edges]
   trans ∑ _v : M.verts, 1
   · refine Finset.sum_congr rfl fun v _ ↦ ?_
-    obtain ⟨w, hw, huniq⟩ := hM v.2
+    obtain ⟨w, hw, huniq⟩ := hM v.property
     convert (@SimpleGraph.degree_eq_one_iff_existsUnique_adj _ M.coe v
       (Subgraph.coeFiniteAt v)).mpr
-      ⟨⟨w, M.edge_vert hw.symm⟩, hw, fun y hy ↦ Subtype.ext (huniq y.1 hy)⟩
+      ⟨⟨w, M.edge_vert hw.symm⟩, hw, fun y hy ↦ Subtype.ext (huniq y.val hy)⟩
   · simp
 
 private lemma ncard_coe_edgeSet_eq_matchingNumber_of_isPerfectMatching [Finite V]
@@ -423,7 +428,7 @@ theorem isFactorCritical_induce_of_mem_gallaiEdmondsComps {G : SimpleGraph V} [F
   let M : ((G.induce (K : Set V)).induce ({(⟨x, hxK⟩ : (K : Set V))}ᶜ :
       Set (K : Set V))).Subgraph :=
     { verts := Set.univ
-      Adj := fun u v ↦ m u.1.1 = some v.1.1
+      Adj := fun u v ↦ m u.val.val = some v.val.val
       adj_sub := fun huv ↦ (hm.1 _ _ huv).2.2
       edge_vert := fun _ ↦ Set.mem_univ _
       symm.symm := fun _ _ huv ↦ hm.2 _ _ huv }
@@ -446,7 +451,7 @@ theorem exists_isPerfectMatching_induce_gallaiEdmondsC (G : SimpleGraph V) [Fint
   obtain ⟨hc_part, -, -⟩ := gallai_edmonds_maxMatch_structure hm hmax
   let M : (G.induce (G.gallaiEdmondsC : Set V)).Subgraph :=
     { verts := Set.univ
-      Adj := fun u v ↦ m u.1 = some v.1
+      Adj := fun u v ↦ m u.val = some v.val
       adj_sub := fun huv ↦ (hm.1 _ _ huv).2.2
       edge_vert := fun _ ↦ Set.mem_univ _
       symm.symm := fun _ _ huv ↦ hm.2 _ _ huv }
@@ -571,33 +576,33 @@ private lemma isMatchOn_factorCritical_replace_edge {G : SimpleGraph V}
   have hvu : v ≠ u := (G.ne_of_adj hadj).symm
   let v' : {x : (K : Set V) // x ≠ uK} := ⟨⟨v, hvK⟩, fun h ↦ hvu (congrArg Subtype.val h)⟩
   let w' := τ v'
-  let w : V := w'.1.1
-  have hwK : w ∈ K := w'.1.2
-  have hwu : w ≠ u := fun h ↦ w'.2 (Subtype.ext h)
+  let w : V := w'.val.val
+  have hwK : w ∈ K := w'.val.property
+  have hwu : w ≠ u := fun h ↦ w'.property (Subtype.ext h)
   have hwv : w ≠ v := fun h ↦ hτ_fp v' (Subtype.ext (Subtype.ext h))
   let mK : V → Option V := fun x ↦
     if hxu : x = u then some v
     else if hxv : x = v then some u
     else if hxw : x = w then none
     else if hx : x ∈ K then
-      some (τ ⟨⟨x, hx⟩, fun h ↦ hxu (congrArg Subtype.val h)⟩).1.1
+      some (τ ⟨⟨x, hx⟩, fun h ↦ hxu (congrArg Subtype.val h)⟩).val.val
     else none
   have hmK_im : ∀ x (hx : x ∈ K) (hxu : x ≠ u) (hxv : x ≠ v) (hxw : x ≠ w),
       let z' := τ ⟨⟨x, hx⟩, fun h ↦ hxu (congrArg Subtype.val h)⟩
-      z'.1.1 ∈ K ∧ z'.1.1 ≠ u ∧ z'.1.1 ≠ v ∧ z'.1.1 ≠ w := by
+      z'.val.val ∈ K ∧ z'.val.val ≠ u ∧ z'.val.val ≠ v ∧ z'.val.val ≠ w := by
     intro x hx hxu hxv hxw z'
     let x' : {y : (K : Set V) // y ≠ uK} := ⟨⟨x, hx⟩, fun h ↦ hxu (congrArg Subtype.val h)⟩
     have hz_eq : τ x' = z' := rfl
-    have hzu : z'.1.1 ≠ u := fun h ↦ z'.2 (Subtype.ext h)
-    have hzv : z'.1.1 ≠ v := fun h ↦ by
+    have hzu : z'.val.val ≠ u := fun h ↦ z'.property (Subtype.ext h)
+    have hzv : z'.val.val ≠ v := fun h ↦ by
       have hx'w' : x' = w' := by
         rw [← hτ_inv x', hz_eq, show z' = v' from Subtype.ext (Subtype.ext h)]
-      exact hxw (congrArg (fun t ↦ t.1.1) hx'w')
-    have hzw : z'.1.1 ≠ w := fun h ↦ by
+      exact hxw (congrArg (fun t ↦ t.val.val) hx'w')
+    have hzw : z'.val.val ≠ w := fun h ↦ by
       have hx'v' : x' = v' := by
         rw [← hτ_inv x', hz_eq, show z' = w' from Subtype.ext (Subtype.ext h), hτ_inv v']
-      exact hxv (congrArg (fun t ↦ t.1.1) hx'v')
-    exact ⟨z'.1.2, hzu, hzv, hzw⟩
+      exact hxv (congrArg (fun t ↦ t.val.val) hx'v')
+    exact ⟨z'.val.property, hzu, hzv, hzw⟩
   have hmK_match : G.IsMatchOn K mK := by
     refine ⟨fun x y hxy ↦ ?_, fun x y hxy ↦ ?_⟩
     · dsimp only [mK] at hxy
@@ -606,7 +611,7 @@ private lemma isMatchOn_factorCritical_replace_edge {G : SimpleGraph V}
       · cases hxy; exact ⟨hxv ▸ hvK, huK, hxv ▸ hadj.symm⟩
       · cases hxy
         let x' : {t : (K : Set V) // t ≠ uK} := ⟨⟨x, hxK⟩, fun h ↦ hxu (congrArg Subtype.val h)⟩
-        exact ⟨hxK, (τ x').1.2, hτ_adj x'⟩
+        exact ⟨hxK, (τ x').val.property, hτ_adj x'⟩
     · dsimp only [mK] at hxy
       split_ifs at hxy with hxu hxv hxw hxK
       · cases hxy; simp [mK, hxu, hvu]
@@ -614,7 +619,7 @@ private lemma isMatchOn_factorCritical_replace_edge {G : SimpleGraph V}
       · cases hxy
         obtain ⟨hyK, hyu, hyv, hyw⟩ := hmK_im x hxK hxu hxv hxw
         simp only [mK, hyu, hyv, hyw, hyK, ↓reduceDIte]
-        exact congrArg (fun t ↦ some t.1.1)
+        exact congrArg (fun t ↦ some t.val.val)
           (hτ_inv ⟨⟨x, hxK⟩, fun h ↦ hxu (congrArg Subtype.val h)⟩)
   refine ⟨w, hwK, mK, hmK_match, by simp [mK], by simp [mK, hwu, hwv], fun y hyK hyw ↦ ?_⟩
   by_cases hyu : y = u
@@ -758,7 +763,7 @@ theorem Connected.isMaximumMatchingCovered_iff_gallaiEdmondsC_empty_and_isIndepS
   · intro hcov
     refine ⟨?_, ?_⟩
     · by_contra hCne
-      obtain ⟨c, hc⟩ := Finset.nonempty_iff_ne_empty.mpr hCne
+      obtain ⟨c, hc⟩ := Finset.ne_empty_iff_nonempty.mp hCne
       obtain ⟨d, hd⟩ := nonempty_gallaiEdmondsD_of_not_exists_isPerfectMatching hnoPM
       obtain ⟨p⟩ := hG.preconnected d c
       have hdNotC : d ∉ G.gallaiEdmondsC :=

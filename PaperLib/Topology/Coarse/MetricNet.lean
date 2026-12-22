@@ -85,6 +85,11 @@ We establish:
   `Metric.not_isUniformlySeparated_univ_real`, `Metric.not_isDiscreteNet_univ_real`,
   `Metric.not_isNet_singleton_real`, `Metric.not_isDiscreteNet_singleton_real`,
   `Metric.exists_hasBoundedGeometry_isDiscreteNet_not_isUniformlyLocallyFiniteSet`.
+
+## References
+
+* Jingming Zhu, Jiawen Zhang, *Characterisations for uniform amenability*, arXiv:2208.04755
+  (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -31,6 +31,11 @@ the Frequent Hypercyclicity Criterion and frequent hypercyclicity, and construct
   `Dynamics.not_satisfiesFrequentHypercyclicityCriterion_of_opNorm_le_one`,
   `Dynamics.not_isFrequentlyHypercyclic_of_opNorm_le_one`.
 - `Dynamics.exists_nontrivial_rolewicz_and_contraction_c0`.
+
+## References
+
+* Antoni López-Martínez, *Frequently hypercyclic composition operators on the little Lipschitz
+  space of a rooted tree*, arXiv:2505.02397 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,8 +211,8 @@ private lemma clm_pow_norm_apply_le {𝕜 X : Type*} [Semiring 𝕜] [Seminormed
 
 private lemma pow_apply_iterate_eq_self {𝕜 X : Type*} [Semiring 𝕜] [AddCommMonoid X]
     [Module 𝕜 X] [TopologicalSpace X] {T : X →L[𝕜] X} {X₀ : Set X} {B : X₀ → X₀}
-    (hTB : ∀ x : X₀, T (B x).1 = x.1) (n : ℕ) (x : X₀) :
-    (T ^ n) (B^[n] x).1 = x.1 := by
+    (hTB : ∀ x : X₀, T (B x).val = x.val) (n : ℕ) (x : X₀) :
+    (T ^ n) (B^[n] x).val = x.val := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
@@ -231,10 +236,10 @@ theorem not_satisfiesFrequentHypercyclicityCriterion_of_norm_apply_le {𝕜 X : 
     have htri : ‖y‖ ≤ ‖x₀‖ + ‖y - x₀‖ := norm_le_insert' y x₀
     linarith
   let x : X₀ := ⟨x₀, hx₀_mem⟩
-  have hconst_le : ∀ n : ℕ, ‖x₀‖ ≤ ‖(B^[n] x).1‖ := fun n ↦ by
-    calc ‖x₀‖ = ‖(T ^ n) (B^[n] x).1‖ := congrArg norm (pow_apply_iterate_eq_self hTB n x).symm
-      _ ≤ ‖(B^[n] x).1‖ := clm_pow_norm_apply_le hT n (B^[n] x).1
-  have htend : Filter.Tendsto (fun n : ℕ ↦ ‖(B^[n] x).1‖) Filter.atTop (nhds 0) :=
+  have hconst_le : ∀ n : ℕ, ‖x₀‖ ≤ ‖(B^[n] x).val‖ := fun n ↦ by
+    calc ‖x₀‖ = ‖(T ^ n) (B^[n] x).val‖ := congrArg norm (pow_apply_iterate_eq_self hTB n x).symm
+      _ ≤ ‖(B^[n] x).val‖ := clm_pow_norm_apply_le hT n (B^[n] x).val
+  have htend : Filter.Tendsto (fun n : ℕ ↦ ‖(B^[n] x).val‖) Filter.atTop (nhds 0) :=
     tendsto_zero_iff_norm_tendsto_zero.mp (hB_sum x).tendsto_atTop_zero
   linarith [ge_of_tendsto' htend hconst_le]
 

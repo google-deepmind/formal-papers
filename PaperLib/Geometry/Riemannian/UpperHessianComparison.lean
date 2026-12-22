@@ -45,6 +45,12 @@ smooth radial comparison potential `TauCeti.Manifold.radialPotentialOnNormalBall
   first/second derivative formulas for smooth radial potentials along normal geodesics.
 * `Riemannian.upperHessianComparison_euclideanSpace_witness`:
   concrete equality and sharpness witness on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Duc Toan Nguyen, César A. Uribe, *Intrinsic Decentralized Stochastic Riemannian Optimization
+  on Manifolds with Bounded Sectional Curvature*, arXiv:2603.17096 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public noncomputable section
@@ -94,7 +100,7 @@ private theorem acceleration_eq_zero_of_eventuallyEq
   exact hzero (γ 0) (δ 0) hγ0 _ htot
 
 private theorem hessian_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f q) (hg : ContMDiffAt I 𝓘(ℝ) 2 g q)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f q)
     (hfg : f =ᶠ[𝓝 q] g) (v w : TangentSpace I q) :
     hessian I f q v w = hessian I g q v w := by
   let _ : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
@@ -103,16 +109,8 @@ private theorem hessian_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
   have hGf : MDiffAt (T% (mgradient I f)) q :=
     (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hf)).mdifferentiableAt
       one_ne_zero
-  have hGg : MDiffAt (T% (mgradient I g)) q :=
-    (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hg)).mdifferentiableAt
-      one_ne_zero
-  have hgrad_ev : mgradient I f =ᶠ[𝓝 q] mgradient I g := by
-    filter_upwards [hfg.eventuallyEq_nhds] with x hx
-    refine @ext_inner_right ℝ (TangentSpace I x) _ _ _ _ _ fun u ↦ ?_
-    rw [inner_mgradient, inner_mgradient, hx.mvfderiv_eq]
-  have hcov := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-    hGf hGg Filter.univ_mem hgrad_ev
-  rw [hessian_def, hessian_def, hcov]
+  have hform := I.hessianForm_congr_of_eventuallyEq hGf hfg
+  rw [← I.hessianForm_apply, ← I.hessianForm_apply, hform]
 
 end Helpers
 
@@ -629,13 +627,11 @@ theorem hessian_radialPotentialOnNormalBall_le {a r : ℝ} {p q : M}
       (contMDiffAt_dist_of_mem_ball_ne hU hq hne).of_le (by simp)
     have hphi_c2 : ContDiffAt ℝ 2 (radialDistancePotential a) (dist p q) :=
       ((contDiff_radialDistancePotential a).of_le (by simp)).contDiffAt
-    have hcomp_c2 : ContMDiffAt I 𝓘(ℝ) 2 (radialDistancePotential a ∘ dist p) q :=
-      hphi_c2.contMDiffAt.comp q hdist_c2
     have hev : radialPotentialOnNormalBall I M a p r =ᶠ[𝓝 q]
         radialDistancePotential a ∘ dist p := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hq] with x hx
       exact radialPotentialOnNormalBall_eq_radialDistancePotential hU hx
-    rw [hessian_eq_of_eventuallyEq hpot_c2 hcomp_c2 hev v v,
+    rw [hessian_eq_of_eventuallyEq hpot_c2 hev v v,
       hessian_comp (I := I) hphi_c2 hdist_c2 v v]
     have hd1 : deriv (radialDistancePotential a) (dist p q) =
         radialDistancePotentialDeriv a (dist p q) :=
@@ -688,13 +684,11 @@ theorem hessian_radialPotentialOnNormalBall_ge_of_ray {b r : ℝ} {p q : M}
       (contMDiffAt_dist_of_mem_ball_ne hU hq hne).of_le (by simp)
     have hphi_c2 : ContDiffAt ℝ 2 (radialDistancePotential b) (dist p q) :=
       ((contDiff_radialDistancePotential b).of_le (by simp)).contDiffAt
-    have hcomp_c2 : ContMDiffAt I 𝓘(ℝ) 2 (radialDistancePotential b ∘ dist p) q :=
-      hphi_c2.contMDiffAt.comp q hdist_c2
     have hev : radialPotentialOnNormalBall I M b p r =ᶠ[𝓝 q]
         radialDistancePotential b ∘ dist p := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hq] with x hx
       exact radialPotentialOnNormalBall_eq_radialDistancePotential hU hx
-    rw [hessian_eq_of_eventuallyEq hpot_c2 hcomp_c2 hev v v,
+    rw [hessian_eq_of_eventuallyEq hpot_c2 hev v v,
       hessian_comp (I := I) hphi_c2 hdist_c2 v v]
     have hd1 : deriv (radialDistancePotential b) (dist p q) =
         radialDistancePotentialDeriv b (dist p q) :=
@@ -835,7 +829,7 @@ theorem hessian_radialPotentialOnNormalBall_zero_of_ne {a q : M} {r : ℝ}
     filter_upwards [Metric.isOpen_ball.mem_nhds hq] with x hx
     rw [radialPotentialOnNormalBall_eq_radialDistancePotential hUa hx,
       radialDistancePotential_zero_left]
-  rw [hessian_eq_of_eventuallyEq hpot_c2 (hdist_c2.pow 2) hev w w, hessian_sq hdist_c2 w w,
+  rw [hessian_eq_of_eventuallyEq hpot_c2 hev w w, hessian_sq hdist_c2 w w,
     ← inner_mgradient]
   ring
 

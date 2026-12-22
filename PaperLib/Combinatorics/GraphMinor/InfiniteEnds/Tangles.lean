@@ -52,8 +52,8 @@ variable {V W I : Type*}
 /-- The *subset torso* `G.subsetTorso S` joins distinct $u, v \in S$ iff they are adjacent in $G$
 or linked by a path whose internal vertices lie in $S^c$. -/
 def subsetTorso (G : SimpleGraph V) (S : Set V) : SimpleGraph S where
-  Adj u v := u ≠ v ∧ (G.Adj u.1 v.1 ∨
-    ∃ x y : (Sᶜ : Set V), G.Adj u.1 x.1 ∧ G.Adj v.1 y.1 ∧ (G.induce Sᶜ).Reachable x y)
+  Adj u v := u ≠ v ∧ (G.Adj u.val v.val ∨
+    ∃ x y : (Sᶜ : Set V), G.Adj u.val x.val ∧ G.Adj v.val y.val ∧ (G.induce Sᶜ).Reachable x y)
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm,
     h.imp SimpleGraph.Adj.symm fun ⟨x, y, hux, hvy, hr⟩ ↦ ⟨y, x, hvy, hux, hr.symm⟩⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -61,14 +61,15 @@ def subsetTorso (G : SimpleGraph V) (S : Set V) : SimpleGraph S where
 /-- Definitional expansion of `SimpleGraph.subsetTorso`. -/
 lemma subsetTorso_def (G : SimpleGraph V) (S : Set V) :
     G.subsetTorso S =
-      { Adj := fun u v ↦ u ≠ v ∧ (G.Adj u.1 v.1 ∨
-          ∃ x y : (Sᶜ : Set V), G.Adj u.1 x.1 ∧ G.Adj v.1 y.1 ∧ (G.induce Sᶜ).Reachable x y)
+      { Adj := fun u v ↦ u ≠ v ∧ (G.Adj u.val v.val ∨
+          ∃ x y : (Sᶜ : Set V), G.Adj u.val x.val ∧ G.Adj v.val y.val ∧ (G.induce Sᶜ).Reachable x y)
         symm := (G.subsetTorso S).symm, loopless := (G.subsetTorso S).loopless } := rfl
 
 /-- Adjacency characterization of `SimpleGraph.subsetTorso`. -/
 @[simp, grind =] lemma subsetTorso_adj_iff {G : SimpleGraph V} {S : Set V} {u v : S} :
-    (G.subsetTorso S).Adj u v ↔ u ≠ v ∧ (G.Adj u.1 v.1 ∨
-      ∃ x y : (Sᶜ : Set V), G.Adj u.1 x.1 ∧ G.Adj v.1 y.1 ∧ (G.induce Sᶜ).Reachable x y) := Iff.rfl
+    (G.subsetTorso S).Adj u v ↔ u ≠ v ∧ (G.Adj u.val v.val ∨
+      ∃ x y : (Sᶜ : Set V), G.Adj u.val x.val ∧ G.Adj v.val y.val ∧
+          (G.induce Sᶜ).Reachable x y) := Iff.rfl
 
 /-- The induced subgraph `G.induce S` is a spanning subgraph of `G.subsetTorso S`. -/
 theorem induce_le_subsetTorso (G : SimpleGraph V) (S : Set V) : G.induce S ≤ G.subsetTorso S :=
@@ -78,13 +79,13 @@ theorem induce_le_subsetTorso (G : SimpleGraph V) (S : Set V) : G.induce S ≤ G
 def subsetTorsoUnivIso (G : SimpleGraph V) : G.subsetTorso Set.univ ≃g G where
   toEquiv := Equiv.Set.univ V
   map_rel_iff' {u w} := by
-    change G.Adj u.1 w.1 ↔ (G.subsetTorso Set.univ).Adj u w; rw [subsetTorso_adj_iff]
+    change G.Adj u.val w.val ↔ (G.subsetTorso Set.univ).Adj u w; rw [subsetTorso_adj_iff]
     exact ⟨fun hadj ↦ ⟨fun h ↦ hadj.ne (congrArg Subtype.val h), .inl hadj⟩,
-      fun ⟨_, h⟩ ↦ h.elim id fun ⟨x, _⟩ ↦ (x.2 (Set.mem_univ x.1)).elim⟩
+      fun ⟨_, h⟩ ↦ h.elim id fun ⟨x, _⟩ ↦ (x.property (Set.mem_univ x.val)).elim⟩
 
 /-- Forward evaluation of `SimpleGraph.subsetTorsoUnivIso`. -/
 @[simp, grind =] lemma subsetTorsoUnivIso_apply (G : SimpleGraph V) (u : (Set.univ : Set V)) :
-    G.subsetTorsoUnivIso u = u.1 := rfl
+    G.subsetTorsoUnivIso u = u.val := rfl
 
 /-- Inverse evaluation of `SimpleGraph.subsetTorsoUnivIso`. -/
 @[simp, grind =] lemma subsetTorsoUnivIso_symm_apply (G : SimpleGraph V) (v : V) :
@@ -93,11 +94,11 @@ def subsetTorsoUnivIso (G : SimpleGraph V) : G.subsetTorso Set.univ ≃g G where
 /-- $H$ on $S \subseteq V$ is a *faithful minor* of $G$ if it has a minor model $B$ in $G$ with
 $u \in B(u)$ for every $u \in S$. -/
 def IsFaithfulMinor {S : Set V} (H : SimpleGraph S) (G : SimpleGraph V) : Prop :=
-  ∃ B : S → Set V, IsMinorModel H G B ∧ ∀ u : S, u.1 ∈ B u
+  ∃ B : S → Set V, IsMinorModel H G B ∧ ∀ u : S, u.val ∈ B u
 
 /-- Unfolding characterization of `SimpleGraph.IsFaithfulMinor`. -/
 @[simp, grind =] lemma isFaithfulMinor_iff {S : Set V} {H : SimpleGraph S} {G : SimpleGraph V} :
-    IsFaithfulMinor H G ↔ ∃ B : S → Set V, IsMinorModel H G B ∧ ∀ u : S, u.1 ∈ B u := Iff.rfl
+    IsFaithfulMinor H G ↔ ∃ B : S → Set V, IsMinorModel H G B ∧ ∀ u : S, u.val ∈ B u := Iff.rfl
 
 /-- Every faithful minor is a graph minor. -/
 theorem IsFaithfulMinor.isMinor {S : Set V} {H : SimpleGraph S} {G : SimpleGraph V}
@@ -106,10 +107,11 @@ theorem IsFaithfulMinor.isMinor {S : Set V} {H : SimpleGraph S} {G : SimpleGraph
 /-- The full subset torso `G.subsetTorso Set.univ` is a faithful minor of $G$. -/
 theorem isFaithfulMinor_subsetTorso_univ (G : SimpleGraph V) :
     IsFaithfulMinor (G.subsetTorso Set.univ) G :=
-  ⟨fun u ↦ {u.1}, ⟨fun u ↦ Set.singleton_nonempty u.1,
-    fun u ↦ (connected_iff _).mpr ⟨Preconnected.of_subsingleton, ⟨⟨u.1, rfl⟩⟩⟩,
+  ⟨fun u ↦ {u.val}, ⟨fun u ↦ Set.singleton_nonempty u.val,
+    fun u ↦ (connected_iff _).mpr ⟨Preconnected.of_subsingleton, ⟨⟨u.val, rfl⟩⟩⟩,
     fun _ _ hne ↦ Set.disjoint_singleton.mpr (Subtype.coe_ne_coe.mpr hne),
-    fun u w hadj ↦ ⟨u.1, rfl, w.1, rfl, G.subsetTorsoUnivIso.map_rel_iff.mpr hadj⟩⟩, fun _ ↦ rfl⟩
+    fun u w hadj ↦ ⟨u.val, rfl, w.val, rfl, G.subsetTorsoUnivIso.map_rel_iff.mpr hadj⟩⟩, fun _ ↦
+        rfl⟩
 
 /-- Negative faithful-minor witness on `Fin 2`: the complete graph on `Set.univ : Set (Fin 2)` is
 not a faithful minor of the edgeless graph on `Fin 2`. -/

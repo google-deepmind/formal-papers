@@ -50,6 +50,8 @@ standard Lean axioms.
   2 (1992), 489–504.
 * A. Sidorenko, "A correlation inequality for bipartite graphs", *Graphs and Combinatorics* 9
   (1993), 201–204.
+* Lucas Waite, Nuh Aydin, *Combinatorial Bounds for Codes over Metric Spaces: Ramsey-Sidorenko
+  Thresholds and Subgraph Counts*, arXiv:2607.27098 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,20 +388,20 @@ private def cycleFourHomEquiv {V : Type*} (G : SimpleGraph V) :
        ⟨φ 3, (φ.map_rel (by decide)).symm, φ.map_rel (by decide)⟩)⟩
   invFun
     | ⟨(u, w), (x, y)⟩ =>
-      { toFun := ![u, x.1, w, y.1]
+      { toFun := ![u, x.val, w, y.val]
         map_rel' := by
           intro i j hij
           fin_cases i <;> fin_cases j <;>
             first
               | exact absurd hij (by decide)
-              | exact x.2.1
-              | exact x.2.1.symm
-              | exact x.2.2
-              | exact x.2.2.symm
-              | exact y.2.1
-              | exact y.2.1.symm
-              | exact y.2.2
-              | exact y.2.2.symm }
+              | exact x.property.1
+              | exact x.property.1.symm
+              | exact x.property.2
+              | exact x.property.2.symm
+              | exact y.property.1
+              | exact y.property.1.symm
+              | exact y.property.2
+              | exact y.property.2.symm }
   left_inv φ := by
     ext i
     fin_cases i <;> rfl

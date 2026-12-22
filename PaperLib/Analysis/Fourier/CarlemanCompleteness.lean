@@ -56,6 +56,11 @@ Series*, p. 97.
   `ContinuousMap.not_dense_span_expIcc_pi_nat_succ`, and
   `Complex.exists_ne_zero_differentiable_norm_le_exp_pi_zero_nat_succ`: base-case and sharpness
   witnesses.
+
+## References
+
+* Pham Viet Hai, Waleed Noor, Osmar Reis Severiano, *Cyclicity of composition operators on the
+  Paley-Wiener spaces*, arXiv:2411.01339 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,15 +75,15 @@ namespace ContinuousMap
 
 /-- The complex exponential `t ↦ exp (i c t)` as a continuous map on `Set.Icc (-σ) σ`. -/
 def expIcc (σ : ℝ) (c : ℂ) : C(Set.Icc (-σ) σ, ℂ) :=
-  ⟨fun t ↦ Complex.exp (Complex.I * c * (t.1 : ℂ)), by fun_prop⟩
+  ⟨fun t ↦ Complex.exp (Complex.I * c * (t.val : ℂ)), by fun_prop⟩
 
 /-- Definitional equation for `ContinuousMap.expIcc`. -/
 theorem expIcc_def (σ : ℝ) (c : ℂ) :
-    expIcc σ c = ⟨fun t ↦ Complex.exp (Complex.I * c * (t.1 : ℂ)), by fun_prop⟩ := by rfl
+    expIcc σ c = ⟨fun t ↦ Complex.exp (Complex.I * c * (t.val : ℂ)), by fun_prop⟩ := by rfl
 
 @[simp, grind =]
 theorem expIcc_apply (σ : ℝ) (c : ℂ) (t : Set.Icc (-σ) σ) :
-    expIcc σ c t = Complex.exp (Complex.I * c * (t.1 : ℂ)) := by rfl
+    expIcc σ c t = Complex.exp (Complex.I * c * (t.val : ℂ)) := by rfl
 
 @[simp, grind =]
 theorem expIcc_zero (σ : ℝ) : expIcc σ 0 = 1 := by ext t; simp
@@ -93,10 +98,10 @@ theorem norm_expIcc_le (σ : ℝ) (c : ℂ) :
   refine (norm_le _ (Real.exp_nonneg _)).mpr fun t ↦ ?_
   rw [expIcc_apply, Complex.norm_exp]
   refine Real.exp_le_exp.mpr ?_
-  have ht : |t.1| ≤ σ := abs_le.mpr t.2
-  rw [show (Complex.I * c * (t.1 : ℂ)).re = -c.im * t.1 by simp]
-  calc -c.im * t.1 ≤ |-c.im * t.1| := le_abs_self _
-    _ = |t.1| * |c.im| := by rw [abs_mul, abs_neg, mul_comm]
+  have ht : |t.val| ≤ σ := abs_le.mpr t.property
+  rw [show (Complex.I * c * (t.val : ℂ)).re = -c.im * t.val by simp]
+  calc -c.im * t.val ≤ |-c.im * t.val| := le_abs_self _
+    _ = |t.val| * |c.im| := by rw [abs_mul, abs_neg, mul_comm]
     _ ≤ σ * |c.im| := mul_le_mul_of_nonneg_right ht (abs_nonneg _)
 
 end ContinuousMap
@@ -283,7 +288,7 @@ theorem isStarNormal_expMulCLM (σ : ℝ) (c : ℂ) : IsStarNormal (expMulCLM σ
 def expMulCLE (σ : ℝ) (c : ℂ) :
     Lp ℂ 2 (volume.restrict (Set.Icc (-σ) σ)) ≃L[ℂ]
       Lp ℂ 2 (volume.restrict (Set.Icc (-σ) σ)) :=
-  ContinuousLinearEquiv.equivOfInverse' (expMulCLM σ c) (expMulCLM σ (-c))
+  ContinuousLinearEquiv.ofContinuousLinearMap (expMulCLM σ c) (expMulCLM σ (-c))
     (by rw [← expMulCLM_add, add_neg_cancel, expMulCLM_zero])
     (by rw [← expMulCLM_add, neg_add_cancel, expMulCLM_zero])
 
@@ -291,7 +296,7 @@ def expMulCLE (σ : ℝ) (c : ℂ) :
 theorem toContinuousLinearMap_expMulCLE (σ : ℝ) (c : ℂ) :
     (expMulCLE σ c : Lp ℂ 2 (volume.restrict (Set.Icc (-σ) σ)) →L[ℂ]
       Lp ℂ 2 (volume.restrict (Set.Icc (-σ) σ))) = expMulCLM σ c :=
-  ContinuousLinearEquiv.toContinuousLinearMap_equivOfInverse' _ _ _ _
+  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
 
 @[simp, grind =]
 theorem coe_expMulCLE (σ : ℝ) (c : ℂ) (F : Lp ℂ 2 (volume.restrict (Set.Icc (-σ) σ))) :
@@ -743,7 +748,7 @@ end Complex
 namespace ContinuousMap
 
 private def iCoordIcc (σ : ℝ) : C(Set.Icc (-σ) σ, ℂ) :=
-  ⟨fun t ↦ Complex.I * (t.1 : ℂ), by fun_prop⟩
+  ⟨fun t ↦ Complex.I * (t.val : ℂ), by fun_prop⟩
 
 private lemma expIcc_eq_normedSpace_exp (σ : ℝ) (z : ℂ) :
     expIcc σ z = NormedSpace.exp (z • iCoordIcc σ) := by
@@ -804,7 +809,7 @@ theorem dense_span_expIcc_of_liminf_gt {σ : ℝ} (hσ : 0 ≤ σ) {lam : ℕ �
       rw [mul_assoc, ← pow_succ'] at hm
       have hconst : (Λ ∘ fun w : ℂ ↦ expIcc σ w * iCoordIcc σ ^ k) = fun _ ↦ 0 := funext ih
       exact (Λ.hasFDerivAt.comp_hasDerivAt z hm).unique (hconst ▸ hasDerivAt_const z (0 : ℂ))
-  let coordIcc : C(Set.Icc (-σ) σ, ℂ) := ⟨fun t ↦ (t.1 : ℂ), by fun_prop⟩
+  let coordIcc : C(Set.Icc (-σ) σ, ℂ) := ⟨fun t ↦ (t.val : ℂ), by fun_prop⟩
   have hΛ_coord_pow : ∀ k : ℕ, Λ (coordIcc ^ k) = 0 := fun k ↦ by
     have h0 := hpow_zero k 0
     rw [expIcc_zero, one_mul, show iCoordIcc σ ^ k = (Complex.I ^ k) • (coordIcc ^ k) by
@@ -914,7 +919,7 @@ private lemma denseRange_iccContToLpCLM (σ : ℝ) : DenseRange (iccContToLpCLM 
   refine (BoundedContinuousFunction.toLp_denseRange (α := ℝ) (p := 2) ℂ
     (volume.restrict (Set.Icc (-σ) σ)) ℂ (by simp)).mono ?_
   rintro _ ⟨F, rfl⟩
-  refine ⟨⟨fun t ↦ F t.1, F.continuous.comp continuous_subtype_val⟩, Lp.ext_iff.mpr ?_⟩
+  refine ⟨⟨fun t ↦ F t.val, F.continuous.comp continuous_subtypeVal⟩, Lp.ext_iff.mpr ?_⟩
   filter_upwards [(memLp_extend_Icc σ _).coeFn_toLp,
     BoundedContinuousFunction.coeFn_toLp (p := 2) (μ := volume.restrict (Set.Icc (-σ) σ))
       (𝕜 := ℂ) F,
@@ -1078,15 +1083,16 @@ theorem eq_zero_of_forall_inner_expIccLp_nyquist_eq_zero {σ : ℝ} (hσ : 0 < �
   have h2σ : 0 < 2 * σ := by positivity
   have hFL2 : MemLp (F : ℝ → ℂ) 2 (volume.restrict (Set.Ioc (-σ) σ)) := by
     rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc.symm]; exact Lp.memLp F
-  have hparseval := hasSum_sq_fourierCoeffOn hab hFL2
-  have hcoeff : ∀ n : ℤ, fourierCoeffOn hab (F : ℝ → ℂ) n = 0 := fun n ↦ by
-    have heq : fourierCoeffOn hab (F : ℝ → ℂ) n =
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hab hFL2
+  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeffOn hab (F : ℝ → ℂ) n = 0 := fun n ↦ by
+    have heq : AddCircle.fourierCoeffOn hab (F : ℝ → ℂ) n =
         (((2 * σ)⁻¹ : ℝ) : ℂ) * ⟪expIccLp σ (((n : ℝ) * (Real.pi / σ) : ℝ) : ℂ), F⟫_ℂ := by
-      rw [fourierCoeffOn_eq_integral, inner_expIccLp_eq_integral, integral_Icc_eq_integral_Ioc,
+      rw [AddCircle.fourierCoeffOn_eq_integral, inner_expIccLp_eq_integral,
+        integral_Icc_eq_integral_Ioc,
         ← intervalIntegral.integral_of_le hab.le, show σ - -σ = 2 * σ by ring, one_div,
         Complex.real_smul]
       congr 1; refine intervalIntegral.integral_congr fun t _ ↦ ?_
-      rw [fourier_coe_apply, smul_eq_mul, Complex.star_def, Complex.conj_ofReal]
+      rw [AddCircle.fourier_coe_apply, smul_eq_mul, Complex.star_def, Complex.conj_ofReal]
       congr 2; push_cast; field_simp [Complex.ofReal_ne_zero.mpr hσ.ne']
     rw [heq, hF n, mul_zero]
   have hnorm_sq : ∫ t in -σ..σ, ‖(F : ℝ → ℂ) t‖ ^ 2 = ‖F‖ ^ 2 := by
@@ -1094,7 +1100,7 @@ theorem eq_zero_of_forall_inner_expIccLp_nyquist_eq_zero {σ : ℝ} (hσ : 0 < �
     rw [← integral_re (MeasureTheory.L2.integrable_inner F F), inner_self_eq_norm_sq] at hre
     rw [intervalIntegral.integral_of_le hab.le, ← integral_Icc_eq_integral_Ioc, hre]
     exact integral_congr_ae (.of_forall fun t ↦ (inner_self_eq_norm_sq (F t)).symm)
-  have hfn : (fun n : ℤ ↦ ‖fourierCoeffOn hab (F : ℝ → ℂ) n‖ ^ 2) = fun _ ↦ (0 : ℝ) := by
+  have hfn : (fun n : ℤ ↦ ‖AddCircle.fourierCoeffOn hab (F : ℝ → ℂ) n‖ ^ 2) = fun _ ↦ (0 : ℝ) := by
     ext n; simp [hcoeff n]
   rw [hfn, smul_eq_mul, hnorm_sq, show σ - -σ = 2 * σ by ring] at hparseval
   have hsq0 : ‖F‖ ^ 2 = 0 :=
@@ -1177,27 +1183,27 @@ theorem exists_poly_approx_inv_expIcc_subinterval {σ δ : ℝ} (hσ : 0 < σ) (
   have hη_pos : 0 < η := Real.sqrt_pos.mpr h1mγ
   have hu_add_ge : ∀ (r : ℝ), 0 ≤ r → ∀ t : Set.Icc (-σ') σ', η ≤ ‖u t + (r : ℂ)‖ := by
     intro r hr t
-    have hbt_abs : |b * t.1| ≤ Real.pi - α := by
+    have hbt_abs : |b * t.val| ≤ Real.pi - α := by
       rw [abs_mul, hb]
-      calc (Real.pi / σ) * |t.1| ≤ (Real.pi / σ) * (σ - δ) :=
-            mul_le_mul_of_nonneg_left (abs_le.mpr t.2) (by positivity)
+      calc (Real.pi / σ) * |t.val| ≤ (Real.pi / σ) * (σ - δ) :=
+            mul_le_mul_of_nonneg_left (abs_le.mpr t.property) (by positivity)
         _ = Real.pi - α := by dsimp only [α]; field_simp [hσ.ne']
-    have hcos_ge : -γ ≤ Real.cos (b * t.1) := by
+    have hcos_ge : -γ ≤ Real.cos (b * t.val) := by
       rw [← Real.cos_abs]
-      have h1 : Real.cos (Real.pi - α) ≤ Real.cos |b * t.1| :=
+      have h1 : Real.cos (Real.pi - α) ≤ Real.cos |b * t.val| :=
         Real.strictAntiOn_cos.antitoneOn ⟨abs_nonneg _, by linarith⟩ ⟨by linarith, by linarith⟩
           hbt_abs
       rw [Real.cos_pi_sub] at h1; linarith [le_max_left (Real.cos α) 0]
-    have hut : u t = ((Real.cos (b * t.1) : ℝ) : ℂ) +
-        ((Real.sin (b * t.1) : ℝ) : ℂ) * Complex.I := by
-      dsimp only [u]; rw [expIcc_apply, show Complex.I * (b : ℂ) * (t.1 : ℂ) =
-        ((b * t.1 : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_mul_I]; push_cast; rfl
+    have hut : u t = ((Real.cos (b * t.val) : ℝ) : ℂ) +
+        ((Real.sin (b * t.val) : ℝ) : ℂ) * Complex.I := by
+      dsimp only [u]; rw [expIcc_apply, show Complex.I * (b : ℂ) * (t.val : ℂ) =
+        ((b * t.val : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_mul_I]; push_cast; rfl
     have hsq : 1 - γ ^ 2 ≤ ‖u t + (r : ℂ)‖ ^ 2 := by
       rw [hut, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
       simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
         Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero, Complex.add_im,
         Complex.mul_im, zero_add]
-      nlinarith [Real.sin_sq_add_cos_sq (b * t.1), sq_nonneg (r - γ)]
+      nlinarith [Real.sin_sq_add_cos_sq (b * t.val), sq_nonneg (r - γ)]
     simpa only [η, Real.sqrt_sq (norm_nonneg _)] using Real.sqrt_le_sqrt hsq
   have hne : ∀ (r : ℝ), 0 ≤ r → ∀ t : Set.Icc (-σ') σ', u t + (r : ℂ) ≠ 0 :=
     fun r hr t ↦ norm_pos_iff.mp (hη_pos.trans_le (hu_add_ge r hr t))

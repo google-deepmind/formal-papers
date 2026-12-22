@@ -32,6 +32,8 @@ multiplicative chaos barrier method, proved completely under standard Lean axiom
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than squareroot
   cancellation, and critical multiplicative chaos*, Forum of Mathematics, Pi **8** (2020), e1,
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,18 +171,18 @@ theorem eulerProd_eq_rademacherProd {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
 coordinates factors as the product of expectations. -/
 theorem integral_mul_eq_mul_integral_of_disjoint_primes {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S₁ S₂ : Finset ℕ} (hS₁ : ∀ p ∈ S₁, p.Prime) (hS₂ : ∀ p ∈ S₂, p.Prime)
     (hdisj : Disjoint S₁ S₂) {φ₁ : (S₁ → ℂ) → ℝ} {φ₂ : (S₂ → ℂ) → ℝ}
     (hφ₁ : Measurable φ₁) (hφ₂ : Measurable φ₂) :
-    ∫ ω, φ₁ (fun p ↦ f p.1 ω) * φ₂ (fun p ↦ f p.1 ω) ∂μ =
-      (∫ ω, φ₁ (fun p ↦ f p.1 ω) ∂μ) * (∫ ω, φ₂ (fun p ↦ f p.1 ω) ∂μ) := by
+    ∫ ω, φ₁ (fun p ↦ f p.val ω) * φ₂ (fun p ↦ f p.val ω) ∂μ =
+      (∫ ω, φ₁ (fun p ↦ f p.val ω) ∂μ) * (∫ ω, φ₂ (fun p ↦ f p.val ω) ∂μ) := by
   classical
   let P₁ : Finset {p : ℕ // p.Prime} := S₁.attach.map
-    ⟨fun x : S₁ ↦ ⟨x.1, hS₁ x.1 x.2⟩,
+    ⟨fun x : S₁ ↦ ⟨x.val, hS₁ x.val x.property⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {p : ℕ // p.Prime} → ℕ) h)⟩
   let P₂ : Finset {p : ℕ // p.Prime} := S₂.attach.map
-    ⟨fun x : S₂ ↦ ⟨x.1, hS₂ x.1 x.2⟩,
+    ⟨fun x : S₂ ↦ ⟨x.val, hS₂ x.val x.property⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {p : ℕ // p.Prime} → ℕ) h)⟩
   have hPdisj : Disjoint P₁ P₂ := by
     rw [Finset.disjoint_left]
@@ -188,23 +190,25 @@ theorem integral_mul_eq_mul_integral_of_disjoint_primes {Ω : Type*} [Measurable
     rcases Finset.mem_map.mp hx1 with ⟨⟨p₁, hp₁⟩, _, h1⟩
     rcases Finset.mem_map.mp hx2 with ⟨⟨p₂, hp₂⟩, _, h2⟩
     have hp_eq : p₁ = p₂ := by
-      have e1 : p₁ = x.1 := congrArg Subtype.val h1
-      have e2 : p₂ = x.1 := congrArg Subtype.val h2
+      have e1 : p₁ = x.val := congrArg Subtype.val h1
+      have e2 : p₂ = x.val := congrArg Subtype.val h2
       exact e1.trans e2.symm
     exact Finset.disjoint_left.mp hdisj hp₁ (hp_eq ▸ hp₂)
-  have hind := hf_ind.indepFun_finset P₁ P₂ hPdisj (fun p ↦ hf_meas p.1)
+  have hind := hf_ind.indepFun_finset P₁ P₂ hPdisj (fun p ↦ hf_meas p.val)
   let ψ₁ : (P₁ → ℂ) → ℝ := fun g ↦
-    φ₁ (fun p : S₁ ↦ g ⟨⟨p.1, hS₁ p.1 p.2⟩, Finset.mem_map.mpr ⟨p, Finset.mem_attach _ _, rfl⟩⟩)
+    φ₁ (fun p : S₁ ↦ g ⟨⟨p.val, hS₁ p.val p.property⟩, Finset.mem_map.mpr ⟨p, Finset.mem_attach _
+        _, rfl⟩⟩)
   let ψ₂ : (P₂ → ℂ) → ℝ := fun g ↦
-    φ₂ (fun p : S₂ ↦ g ⟨⟨p.1, hS₂ p.1 p.2⟩, Finset.mem_map.mpr ⟨p, Finset.mem_attach _ _, rfl⟩⟩)
+    φ₂ (fun p : S₂ ↦ g ⟨⟨p.val, hS₂ p.val p.property⟩, Finset.mem_map.mpr ⟨p, Finset.mem_attach _
+        _, rfl⟩⟩)
   have hψ₁ : Measurable ψ₁ := hφ₁.comp (Measurable.of_eval fun _ ↦ measurable_pi_apply _)
   have hψ₂ : Measurable ψ₂ := hφ₂.comp (Measurable.of_eval fun _ ↦ measurable_pi_apply _)
-  have hind_ψ : IndepFun (fun ω ↦ φ₁ (fun p ↦ f p.1 ω)) (fun ω ↦ φ₂ (fun p ↦ f p.1 ω)) μ := by
+  have hind_ψ : IndepFun (fun ω ↦ φ₁ (fun p ↦ f p.val ω)) (fun ω ↦ φ₂ (fun p ↦ f p.val ω)) μ := by
     simpa [ψ₁, ψ₂, Function.comp_def] using hind.comp hψ₁ hψ₂
-  have hm1 : Measurable (fun ω ↦ φ₁ (fun p ↦ f p.1 ω)) :=
-    hφ₁.comp (Measurable.of_eval fun p ↦ hf_meas p.1)
-  have hm2 : Measurable (fun ω ↦ φ₂ (fun p ↦ f p.1 ω)) :=
-    hφ₂.comp (Measurable.of_eval fun p ↦ hf_meas p.1)
+  have hm1 : Measurable (fun ω ↦ φ₁ (fun p ↦ f p.val ω)) :=
+    hφ₁.comp (Measurable.of_eval fun p ↦ hf_meas p.val)
+  have hm2 : Measurable (fun ω ↦ φ₂ (fun p ↦ f p.val ω)) :=
+    hφ₂.comp (Measurable.of_eval fun p ↦ hf_meas p.val)
   simpa [Pi.mul_apply] using
     hind_ψ.integral_mul_eq_mul_integral hm1.aestronglyMeasurable hm2.aestronglyMeasurable
 
@@ -213,7 +217,7 @@ $B_0, \dots, B_{K-1} \subseteq S$ are mutually independent under any measure for
 coordinates in $S$ are mutually independent. -/
 theorem iIndepFun_disjoint_blocks {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
     [IsProbabilityMeasure ν] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    {S : Finset ℕ} (hν_ind : iIndepFun (fun p : S ↦ f p.1) ν)
+    {S : Finset ℕ} (hν_ind : iIndepFun (fun p : S ↦ f p.val) ν)
     {K : ℕ} (B : ℕ → Finset ℕ) (hBS : ∀ j < K, B j ⊆ S)
     (hBdisj : ∀ i < K, ∀ j < K, i ≠ j → Disjoint (B i) (B j))
     (g : ℕ → ℂ → ℝ) (hg_meas : ∀ j < K, ∀ p ∈ B j, Measurable (g p)) :
@@ -226,7 +230,7 @@ theorem iIndepFun_disjoint_blocks {Ω : Type*} [MeasurableSpace Ω] {ν : Measur
   | @insert i J hiJ ih =>
     rw [Finset.set_biInter_insert, Finset.prod_insert hiJ]
     let liftB : ∀ j : Fin K, Finset S := fun j ↦ (B j.val).attach.map
-      ⟨fun x : B j.val ↦ ⟨x.1, hBS j.val j.isLt x.2⟩,
+      ⟨fun x : B j.val ↦ ⟨x.val, hBS j.val j.isLt x.property⟩,
         fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : S → ℕ) h)⟩
     let T₁ : Finset S := liftB i
     let T₂ : Finset S := J.biUnion liftB
@@ -241,42 +245,42 @@ theorem iIndepFun_disjoint_blocks {Ω : Type*} [MeasurableSpace Ω] {ν : Measur
       have hp_eq : p₁ = p₂ :=
         (congrArg Subtype.val h1).trans (congrArg Subtype.val h2).symm
       exact Finset.disjoint_left.mp (hBdisj i.val i.isLt j.val j.isLt hij) hp₁ (hp_eq ▸ hp₂)
-    have hind := hν_ind.indepFun_finset T₁ T₂ hTdisj (fun p ↦ hf_meas p.1)
-    let Φ₁ : (T₁ → ℂ) → ℝ := fun u ↦ ∑ p : T₁, g p.1.1 (u p)
+    have hind := hν_ind.indepFun_finset T₁ T₂ hTdisj (fun p ↦ hf_meas p.val)
+    let Φ₁ : (T₁ → ℂ) → ℝ := fun u ↦ ∑ p : T₁, g p.val.val (u p)
     have hΦ₁_meas : Measurable Φ₁ :=
       Finset.measurable_sum Finset.univ fun p _ ↦ by
-        rcases Finset.mem_map.mp p.2 with ⟨⟨x, hx⟩, _, hx_eq⟩
-        have hx' : x = p.1.1 := congrArg Subtype.val hx_eq
-        exact (hg_meas i.val i.isLt p.1.1 (hx' ▸ hx)).comp (measurable_pi_apply p)
+        rcases Finset.mem_map.mp p.property with ⟨⟨x, hx⟩, _, hx_eq⟩
+        have hx' : x = p.val.val := congrArg Subtype.val hx_eq
+        exact (hg_meas i.val i.isLt p.val.val (hx' ▸ hx)).comp (measurable_pi_apply p)
     have hpre1 : (fun ω ↦ ∑ p ∈ B i.val, g p (f p ω)) ⁻¹' (E i) =
-        (fun ω (p : T₁) ↦ f p.1.1 ω) ⁻¹' (Φ₁ ⁻¹' (E i)) := by
+        (fun ω (p : T₁) ↦ f p.val.val ω) ⁻¹' (Φ₁ ⁻¹' (E i)) := by
       ext ω
       simp only [Set.mem_preimage, Φ₁]
-      have hsum : ∑ p : T₁, g p.1.1 (f p.1.1 ω) = ∑ p ∈ B i.val, g p (f p ω) := by
-        rw [Finset.sum_coe_sort T₁ (fun p : S ↦ g p.1 (f p.1 ω))]
+      have hsum : ∑ p : T₁, g p.val.val (f p.val.val ω) = ∑ p ∈ B i.val, g p (f p ω) := by
+        rw [Finset.sum_coe_sort T₁ (fun p : S ↦ g p.val (f p.val ω))]
         simp only [T₁, liftB, Finset.sum_map]
         exact Finset.sum_attach (B i.val) fun p ↦ g p (f p ω)
       rw [hsum]
     let Φ₂ : (T₂ → ℂ) → (J → ℝ) := fun u j ↦
-      ∑ p ∈ (B j.1.val).attach,
-        g p.1 (u ⟨⟨p.1, hBS j.1.val j.1.isLt p.2⟩,
-          Finset.mem_biUnion.mpr ⟨j.1, j.2,
+      ∑ p ∈ (B j.val.val).attach,
+        g p.val (u ⟨⟨p.val, hBS j.val.val j.val.isLt p.property⟩,
+          Finset.mem_biUnion.mpr ⟨j.val, j.property,
             Finset.mem_map.mpr ⟨p, Finset.mem_attach _ _, rfl⟩⟩⟩)
     have hΦ₂_meas : Measurable Φ₂ :=
       Measurable.of_eval fun j ↦
         Finset.measurable_sum _ fun p _ ↦
-          (hg_meas j.1.val j.1.isLt p.1 p.2).comp (measurable_pi_apply _)
-    let target₂ : Set (J → ℝ) := Set.univ.pi fun j ↦ E j.1
+          (hg_meas j.val.val j.val.isLt p.val p.property).comp (measurable_pi_apply _)
+    let target₂ : Set (J → ℝ) := Set.univ.pi fun j ↦ E j.val
     have htarget₂_meas : MeasurableSet target₂ :=
-      MeasurableSet.univ_pi fun j ↦ hE j.1 (Finset.mem_insert_of_mem j.2)
+      MeasurableSet.univ_pi fun j ↦ hE j.val (Finset.mem_insert_of_mem j.property)
     have hpre2 : (⋂ j ∈ J, (fun ω ↦ ∑ p ∈ B j.val, g p (f p ω)) ⁻¹' (E j)) =
-        (fun ω (p : T₂) ↦ f p.1.1 ω) ⁻¹' (Φ₂ ⁻¹' target₂) := by
+        (fun ω (p : T₂) ↦ f p.val.val ω) ⁻¹' (Φ₂ ⁻¹' target₂) := by
       ext ω
       simp only [Set.mem_iInter, Set.mem_preimage, target₂, Set.mem_univ_pi, Φ₂]
       constructor
       · intro h j
-        have hsum := Finset.sum_attach (B j.1.val) fun p ↦ g p (f p ω)
-        simpa only [hsum] using h j.1 j.2
+        have hsum := Finset.sum_attach (B j.val.val) fun p ↦ g p (f p ω)
+        simpa only [hsum] using h j.val j.property
       · intro h j hj
         have hsum := Finset.sum_attach (B j.val) fun p ↦ g p (f p ω)
         simpa only [hsum] using h ⟨j, hj⟩
@@ -324,30 +328,30 @@ private lemma continuous_prime_cpow_neg_half (p : ℕ) :
 
 private lemma measurable_coord_prime_term (S : Finset ℕ) (p : S) :
     Measurable (fun x : (S → ℂ) × ℝ ↦
-      x.1 p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (x.2 : ℂ) * Complex.I))) :=
+      x.1 p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (x.2 : ℂ) * Complex.I))) :=
   ((measurable_pi_apply p).comp measurable_fst).mul
-    ((continuous_prime_cpow_neg_half p.1).measurable.comp measurable_snd)
+    ((continuous_prime_cpow_neg_half p.val).measurable.comp measurable_snd)
 
 theorem measurable_steinhausProd_coord (S : Finset ℕ) :
     Measurable (Function.uncurry fun (g : S → ℂ) (t : ℝ) ↦
-      ∏ p : S, (1 - g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹) :=
+      ∏ p : S, (1 - g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹) :=
   Finset.measurable_prod Finset.univ fun p _ ↦
     (measurable_const.sub (measurable_coord_prime_term S p)).inv
 
 theorem measurable_rademacherProd_coord (S : Finset ℕ) :
     Measurable (Function.uncurry fun (g : S → ℂ) (t : ℝ) ↦
-      ∏ p : S, (1 + g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) :=
+      ∏ p : S, (1 + g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) :=
   Finset.measurable_prod Finset.univ fun p _ ↦
     measurable_const.add (measurable_coord_prime_term S p)
 
 private lemma measurable_steinhausProdDeriv_coord (S : Finset ℕ) :
     Measurable (Function.uncurry fun (g : S → ℂ) (t : ℝ) ↦
       ∑ p : S,
-        (-((Real.log (p.1 : ℝ) : ℂ) * Complex.I) *
-          (g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
-          (1 - g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) ^ (-2 : ℤ) *
+        (-((Real.log (p.val : ℝ) : ℂ) * Complex.I) *
+          (g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
+          (1 - g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) ^ (-2 : ℤ) *
           ∏ q ∈ Finset.univ.erase p,
-            (1 - g q * (q.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹) :=
+            (1 - g q * (q.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹) :=
   Finset.measurable_sum Finset.univ fun p _ ↦
     ((measurable_const.mul (measurable_coord_prime_term S p)).mul
       ((measurable_const.sub (measurable_coord_prime_term S p)).pow_const (-2 : ℤ))).mul
@@ -357,10 +361,10 @@ private lemma measurable_steinhausProdDeriv_coord (S : Finset ℕ) :
 private lemma measurable_rademacherProdDeriv_coord (S : Finset ℕ) :
     Measurable (Function.uncurry fun (g : S → ℂ) (t : ℝ) ↦
       ∑ p : S,
-        (-((Real.log (p.1 : ℝ) : ℂ) * Complex.I) *
-          (g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
+        (-((Real.log (p.val : ℝ) : ℂ) * Complex.I) *
+          (g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
           ∏ q ∈ Finset.univ.erase p,
-            (1 + g q * (q.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) :=
+            (1 + g q * (q.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) :=
   Finset.measurable_sum Finset.univ fun p _ ↦
     (measurable_const.mul (measurable_coord_prime_term S p)).mul
       (Finset.measurable_prod _ fun q _ ↦
@@ -368,16 +372,16 @@ private lemma measurable_rademacherProdDeriv_coord (S : Finset ℕ) :
 
 theorem steinhausProd_eq_coord {Ω : Type*} (f : ℕ → Ω → ℂ) (S : Finset ℕ) (t : ℝ) (ω : Ω) :
     steinhausProd f S t ω =
-      ∏ p : S, (1 - f p.1 ω * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹ := by
+      ∏ p : S, (1 - f p.val ω * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹ := by
   rw [steinhausProd_def, ← Finset.prod_coe_sort S]
 
 theorem rademacherProd_eq_coord {Ω : Type*} (f : ℕ → Ω → ℂ) (S : Finset ℕ) (t : ℝ) (ω : Ω) :
     rademacherProd f S t ω =
-      ∏ p : S, (1 + f p.1 ω * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) := by
+      ∏ p : S, (1 + f p.val ω * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) := by
   rw [rademacherProd_def, ← Finset.prod_coe_sort S]
 
 private lemma prod_erase_eq_univ_erase {S : Finset ℕ} (p : S) (h : ℕ → ℂ) :
-    ∏ q ∈ S.erase p.1, h q = ∏ q ∈ Finset.univ.erase p, h q.1 := by
+    ∏ q ∈ S.erase p.val, h q = ∏ q ∈ Finset.univ.erase p, h q.val := by
   classical
   refine Finset.prod_bij (fun q hq ↦ (⟨q, (Finset.mem_erase.mp hq).2⟩ : S)) ?_ ?_ ?_
     (fun _ _ ↦ rfl)
@@ -386,18 +390,19 @@ private lemma prod_erase_eq_univ_erase {S : Finset ℕ} (p : S) (h : ℕ → ℂ
       Finset.mem_univ _⟩
   · intro q₁ _ q₂ _ heq; exact congrArg Subtype.val heq
   · intro q hq
-    refine ⟨q.1, Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hq).1 (Subtype.ext heq), q.2⟩,
+    refine ⟨q.val, Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hq).1
+        (Subtype.ext heq), q.property⟩,
       Subtype.ext rfl⟩
 
 private lemma steinhausProdDeriv_eq_coord {Ω : Type*} (f : ℕ → Ω → ℂ) (S : Finset ℕ) (t : ℝ)
     (ω : Ω) :
     steinhausProdDeriv f S t ω =
       ∑ p : S,
-        (-((Real.log (p.1 : ℝ) : ℂ) * Complex.I) *
-          (f p.1 ω * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
-          (1 - f p.1 ω * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) ^ (-2 : ℤ) *
+        (-((Real.log (p.val : ℝ) : ℂ) * Complex.I) *
+          (f p.val ω * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
+          (1 - f p.val ω * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) ^ (-2 : ℤ) *
           ∏ q ∈ Finset.univ.erase p,
-            (1 - f q.1 ω * (q.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹ := by
+            (1 - f q.val ω * (q.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹ := by
   classical
   rw [steinhausProdDeriv_def, ← Finset.sum_coe_sort S]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -408,10 +413,10 @@ private lemma rademacherProdDeriv_eq_coord {Ω : Type*} (f : ℕ → Ω → ℂ)
     (ω : Ω) :
     rademacherProdDeriv f S t ω =
       ∑ p : S,
-        (-((Real.log (p.1 : ℝ) : ℂ) * Complex.I) *
-          (f p.1 ω * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
+        (-((Real.log (p.val : ℝ) : ℂ) * Complex.I) *
+          (f p.val ω * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
           ∏ q ∈ Finset.univ.erase p,
-            (1 + f q.1 ω * (q.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) := by
+            (1 + f q.val ω * (q.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) := by
   classical
   rw [rademacherProdDeriv_def, ← Finset.sum_coe_sort S]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -628,17 +633,17 @@ theorem norm_rademacherProd_sq_le_sobolevMaj {Ω : Type*} (f : ℕ → Ω → �
 theorem exists_measurable_coord_steinhausSobolevMaj (S : Finset ℕ) (a b : ℝ) :
     ∃ φ : (S → ℂ) → ℝ, Measurable φ ∧
       ∀ {Ω : Type*} (f : ℕ → Ω → ℂ) (ω : Ω),
-        steinhausSobolevMaj f S a b ω = φ (fun p ↦ f p.1 ω) := by
+        steinhausSobolevMaj f S a b ω = φ (fun p ↦ f p.val ω) := by
   refine ⟨fun g ↦
     (2 / (b - a)) * (∫ t in Set.Icc a b,
-      ‖∏ p : S, (1 - g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2) +
+      ‖∏ p : S, (1 - g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2) +
     (b - a) * (∫ t in Set.Icc a b,
       ‖∑ p : S,
-        (-((Real.log (p.1 : ℝ) : ℂ) * Complex.I) *
-          (g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
-          (1 - g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) ^ (-2 : ℤ) *
+        (-((Real.log (p.val : ℝ) : ℂ) * Complex.I) *
+          (g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
+          (1 - g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I))) ^ (-2 : ℤ) *
           ∏ q ∈ Finset.univ.erase p,
-            (1 - g q * (q.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2), ?_, ?_⟩
+            (1 - g q * (q.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2), ?_, ?_⟩
   · refine (measurable_const.mul (measurable_setIntegral_Icc_of_joint
       ((measurable_steinhausProd_coord S).norm.pow_const 2) a b)).add
       (measurable_const.mul (measurable_setIntegral_Icc_of_joint
@@ -650,16 +655,16 @@ theorem exists_measurable_coord_steinhausSobolevMaj (S : Finset ℕ) (a b : ℝ)
 theorem exists_measurable_coord_rademacherSobolevMaj (S : Finset ℕ) (a b : ℝ) :
     ∃ φ : (S → ℂ) → ℝ, Measurable φ ∧
       ∀ {Ω : Type*} (f : ℕ → Ω → ℂ) (ω : Ω),
-        rademacherSobolevMaj f S a b ω = φ (fun p ↦ f p.1 ω) := by
+        rademacherSobolevMaj f S a b ω = φ (fun p ↦ f p.val ω) := by
   refine ⟨fun g ↦
     (2 / (b - a)) * (∫ t in Set.Icc a b,
-      ‖∏ p : S, (1 + g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))‖ ^ 2) +
+      ‖∏ p : S, (1 + g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))‖ ^ 2) +
     (b - a) * (∫ t in Set.Icc a b,
       ‖∑ p : S,
-        (-((Real.log (p.1 : ℝ) : ℂ) * Complex.I) *
-          (g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
+        (-((Real.log (p.val : ℝ) : ℂ) * Complex.I) *
+          (g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))) *
           ∏ q ∈ Finset.univ.erase p,
-            (1 + g q * (q.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))‖ ^ 2), ?_, ?_⟩
+            (1 + g q * (q.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))‖ ^ 2), ?_, ?_⟩
   · refine (measurable_const.mul (measurable_setIntegral_Icc_of_joint
       ((measurable_rademacherProd_coord S).norm.pow_const 2) a b)).add
       (measurable_const.mul (measurable_setIntegral_Icc_of_joint
@@ -672,9 +677,9 @@ function of the prime coordinates `(f p ω)_{p ∈ S}`. -/
 theorem exists_measurable_coord_steinhausEnergy (S : Finset ℕ) (a b : ℝ) :
     ∃ φ : (S → ℂ) → ℝ, Measurable φ ∧
       ∀ {Ω : Type*} (f : ℕ → Ω → ℂ) (ω : Ω),
-        (∫ t in Set.Icc a b, ‖steinhausProd f S t ω‖ ^ 2) = φ (fun p ↦ f p.1 ω) := by
+        (∫ t in Set.Icc a b, ‖steinhausProd f S t ω‖ ^ 2) = φ (fun p ↦ f p.val ω) := by
   refine ⟨fun g ↦ ∫ t in Set.Icc a b,
-      ‖∏ p : S, (1 - g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2,
+      ‖∏ p : S, (1 - g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2,
     measurable_setIntegral_Icc_of_joint ((measurable_steinhausProd_coord S).norm.pow_const 2) a b,
     fun f ω ↦ by simp only [steinhausProd_eq_coord]⟩
 
@@ -683,9 +688,9 @@ function of the prime coordinates `(f p ω)_{p ∈ S}`. -/
 theorem exists_measurable_coord_rademacherEnergy (S : Finset ℕ) (a b : ℝ) :
     ∃ φ : (S → ℂ) → ℝ, Measurable φ ∧
       ∀ {Ω : Type*} (f : ℕ → Ω → ℂ) (ω : Ω),
-        (∫ t in Set.Icc a b, ‖rademacherProd f S t ω‖ ^ 2) = φ (fun p ↦ f p.1 ω) := by
+        (∫ t in Set.Icc a b, ‖rademacherProd f S t ω‖ ^ 2) = φ (fun p ↦ f p.val ω) := by
   refine ⟨fun g ↦ ∫ t in Set.Icc a b,
-      ‖∏ p : S, (1 + g p * (p.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))‖ ^ 2,
+      ‖∏ p : S, (1 + g p * (p.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))‖ ^ 2,
     measurable_setIntegral_Icc_of_joint ((measurable_rademacherProd_coord S).norm.pow_const 2) a b,
     fun f ω ↦ by simp only [rademacherProd_eq_coord]⟩
 
@@ -706,12 +711,12 @@ theorem IsSteinhausRandomMult.integral_steinhausSobolevMaj_le {Ω : Type*} [Meas
   obtain ⟨M₂, hM₂, hbd₂⟩ := norm_steinhausProdDeriv_sq_bound hf hS'
   have hF₁_meas : Measurable (Function.uncurry fun ω t ↦ ‖steinhausProd f S t ω‖ ^ 2) := by
     have h := ((measurable_steinhausProd_coord S).norm.pow_const 2).comp
-      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.1).comp measurable_fst).prodMk
+      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.val).comp measurable_fst).prodMk
         measurable_snd)
     convert h using 1; ext ⟨ω, t⟩; simp [steinhausProd_eq_coord]
   have hF₂_meas : Measurable (Function.uncurry fun ω t ↦ ‖steinhausProdDeriv f S t ω‖ ^ 2) := by
     have h := ((measurable_steinhausProdDeriv_coord S).norm.pow_const 2).comp
-      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.1).comp measurable_fst).prodMk
+      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.val).comp measurable_fst).prodMk
         measurable_snd)
     convert h using 1; ext ⟨ω, t⟩; simp [steinhausProdDeriv_eq_coord]
   have hint₁ : Integrable (fun ω ↦ ∫ t in Set.Icc a b, ‖steinhausProd f S t ω‖ ^ 2) μ :=
@@ -837,12 +842,12 @@ theorem IsRademacherRandomMult.integral_rademacherSobolevMaj_le {Ω : Type*} [Me
   obtain ⟨M₂, hM₂, hbd₂⟩ := norm_rademacherProdDeriv_sq_bound hf hS
   have hF₁_meas : Measurable (Function.uncurry fun ω t ↦ ‖rademacherProd f S t ω‖ ^ 2) := by
     have h := ((measurable_rademacherProd_coord S).norm.pow_const 2).comp
-      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.1).comp measurable_fst).prodMk
+      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.val).comp measurable_fst).prodMk
         measurable_snd)
     convert h using 1; ext ⟨ω, t⟩; simp [rademacherProd_eq_coord]
   have hF₂_meas : Measurable (Function.uncurry fun ω t ↦ ‖rademacherProdDeriv f S t ω‖ ^ 2) := by
     have h := ((measurable_rademacherProdDeriv_coord S).norm.pow_const 2).comp
-      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.1).comp measurable_fst).prodMk
+      ((Measurable.of_eval fun p : S ↦ (hf.measurable p.val).comp measurable_fst).prodMk
         measurable_snd)
     convert h using 1; ext ⟨ω, t⟩; simp [rademacherProdDeriv_eq_coord]
   have hint₁ : Integrable (fun ω ↦ ∫ t in Set.Icc a b, ‖rademacherProd f S t ω‖ ^ 2) μ :=

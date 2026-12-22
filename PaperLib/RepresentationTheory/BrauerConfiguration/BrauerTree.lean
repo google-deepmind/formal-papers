@@ -74,6 +74,8 @@ Auslander–Reiten–Smalø (*Representation Theory of Artin Algebras*, 1995, Se
   303–317.
 * R. S. Huerfano, M. Khovanov, *A category for the adjoint representation*, J. Algebra 246
   (2001), 514–542.
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1147,7 +1149,8 @@ noncomputable def pathBrauerTreeAlgEquivZigzag (k : Type*) [CommRing k] (e : ℕ
   have hlin : (pathToZigzagAlgHom k e).toLinearMap = linEqv.toLinearMap := by
     apply ((pathBrauerTree e).brauerBasis k).ext
     intro b
-    simp only [AlgHom.toLinearMap_apply, LinearEquiv.coe_coe, linEqv, Module.Basis.equiv_apply]
+    simp only [AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, linEqv,
+        Module.Basis.equiv_apply]
     rw [coe_brauerBasis]
     dsimp only
     cases b with

@@ -29,6 +29,11 @@ transposition, and proving linear independence via confluent monomial-projection
 - `MvPolynomial.transposeMonomialMilnorBasis`,
   `MvPolynomial.transposeMonomialMilnorBasis_apply`.
 - `MvPolynomial.brieskorn23_monomialWeightedJacobian_witness`.
+
+## References
+
+* Alexander Belavin, Vladimir Belavin, Gleb Koshevoy, *Periods of the multiple
+  Berglund–Hübsch–Krawitz mirrors*, arXiv:2012.03320 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,16 +129,16 @@ theorem weightedJacobianPiece_eq_span_of_monomialBasis {K σ : Type*} [Field K] 
     {P : (σ → ℕ) → Prop} {W : MvPolynomial σ K} {w : σ → ℕ} {D : ℕ}
     (hW : W.IsWeightedHomogeneous w D)
     (B : Module.Basis { μ : σ → ℕ // P μ } K (MilnorAlgebra W))
-    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.1 i))
+    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.val i))
     (m : ℕ) :
     weightedJacobianPiece w W m = Submodule.span K
       (Set.range fun μ : { μ : σ → ℕ // P μ ∧ ∑ i : σ, w i * μ i = m } ↦
-        B ⟨μ.1, μ.2.1⟩) := by
+        B ⟨μ.val, μ.property.1⟩) := by
   classical
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.mpr ?_)
   · rcases mem_weightedJacobianPiece_iff.mp hx with ⟨p, hp, rfl⟩
     let c := B.repr (mkMilnor W p)
-    let Q : MvPolynomial σ K := ∑ μ ∈ c.support, C (c μ) * ∏ i : σ, X i ^ μ.1 i
+    let Q : MvPolynomial σ K := ∑ μ ∈ c.support, C (c μ) * ∏ i : σ, X i ^ μ.val i
     have hmkQ : mkMilnor W Q = mkMilnor W p := by
       have hr := B.linearCombination_repr (mkMilnor W p)
       rw [Finsupp.linearCombination_apply, Finsupp.sum] at hr
@@ -147,19 +152,19 @@ theorem weightedJacobianPiece_eq_span_of_monomialBasis {K σ : Type*} [Field K] 
       have hm := RingTheory.mkMilnor_eq_zero_iff.mpr hcompJ
       rw [map_sub, sub_eq_zero] at hm; exact hm.symm
     rw [h0, show weightedHomogeneousComponent w m Q = ∑ μ ∈ c.support,
-        if m = ∑ i : σ, w i * μ.1 i then C (c μ) * ∏ i : σ, X i ^ μ.1 i else 0 by
+        if m = ∑ i : σ, w i * μ.val i then C (c μ) * ∏ i : σ, X i ^ μ.val i else 0 by
       refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun μ _ ↦
         weightedHomogeneousComponent_of_mem ?_)
       rw [mem_weightedHomogeneousSubmodule, prod_X_pow_eq_monomial_equivFun, C_mul_monomial,
         mul_one]
-      exact isWeightedHomogeneous_monomial w (Finsupp.equivFunOnFinite.symm μ.1) (c μ) (by
+      exact isWeightedHomogeneous_monomial w (Finsupp.equivFunOnFinite.symm μ.val) (c μ) (by
         rw [Finsupp.weight_eq_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by
           rw [Finsupp.equivFunOnFinite_symm_apply_apply, smul_eq_mul, mul_comm]), map_sum]
     refine Submodule.sum_mem _ fun μ _ ↦ ?_
     split_ifs with hwm
     · rw [map_mul, ← algebraMap_eq, AlgHom.commutes, ← Algebra.smul_def, ← hB μ]
-      exact Submodule.smul_mem _ (c μ) (Submodule.subset_span ⟨⟨μ.1, μ.2, hwm.symm⟩, rfl⟩)
+      exact Submodule.smul_mem _ (c μ) (Submodule.subset_span ⟨⟨μ.val, μ.property, hwm.symm⟩, rfl⟩)
     · rw [map_zero]; exact Submodule.zero_mem _
   · rintro _ ⟨⟨μ, hP, hwm⟩, rfl⟩; dsimp only; rw [hB ⟨μ, hP⟩]
     exact mkMilnor_mem_weightedJacobianPiece (hwm ▸ by
@@ -173,12 +178,12 @@ noncomputable def monomialWeightedJacobianBasis {K σ : Type*} [Field K] [Fintyp
     {P : (σ → ℕ) → Prop} {W : MvPolynomial σ K} {w : σ → ℕ} {D : ℕ}
     (hW : W.IsWeightedHomogeneous w D)
     (B : Module.Basis { μ : σ → ℕ // P μ } K (MilnorAlgebra W))
-    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.1 i))
+    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.val i))
     (m : ℕ) :
     Module.Basis { μ : σ → ℕ // P μ ∧ ∑ i : σ, w i * μ i = m } K
       (weightedJacobianPiece w W m) :=
   (Module.Basis.span (B.linearIndependent.comp
-    (fun μ : { μ : σ → ℕ // P μ ∧ ∑ i : σ, w i * μ i = m } ↦ ⟨μ.1, μ.2.1⟩)
+    (fun μ : { μ : σ → ℕ // P μ ∧ ∑ i : σ, w i * μ i = m } ↦ ⟨μ.val, μ.property.1⟩)
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : { μ : σ → ℕ // P μ } → _) h))).map
     (LinearEquiv.ofEq _ _ (weightedJacobianPiece_eq_span_of_monomialBasis hW B hB m).symm)
 
@@ -188,10 +193,10 @@ theorem coe_monomialWeightedJacobianBasis_apply {K σ : Type*} [Field K] [Fintyp
     {P : (σ → ℕ) → Prop} {W : MvPolynomial σ K} {w : σ → ℕ} {D : ℕ}
     (hW : W.IsWeightedHomogeneous w D)
     (B : Module.Basis { μ : σ → ℕ // P μ } K (MilnorAlgebra W))
-    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.1 i))
+    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.val i))
     (m : ℕ) (μ : { μ : σ → ℕ // P μ ∧ ∑ i : σ, w i * μ i = m }) :
     (monomialWeightedJacobianBasis hW B hB m μ : MilnorAlgebra W) =
-      mkMilnor W (∏ i : σ, X i ^ μ.1 i) := by
+      mkMilnor W (∏ i : σ, X i ^ μ.val i) := by
   simp [monomialWeightedJacobianBasis, hB]
 
 /-- Dimension formula for `weightedJacobianPiece w W m` from a monomial basis of `MilnorAlgebra W`.
@@ -200,7 +205,7 @@ theorem finrank_weightedJacobianPiece_of_monomialBasis {K σ : Type*} [Field K] 
     {P : (σ → ℕ) → Prop} {W : MvPolynomial σ K} {w : σ → ℕ} {D : ℕ}
     (hW : W.IsWeightedHomogeneous w D)
     (B : Module.Basis { μ : σ → ℕ // P μ } K (MilnorAlgebra W))
-    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.1 i))
+    (hB : ∀ μ : { μ : σ → ℕ // P μ }, B μ = mkMilnor W (∏ i : σ, X i ^ μ.val i))
     (m : ℕ) :
     Module.finrank K (weightedJacobianPiece w W m) =
       Nat.card { μ : σ → ℕ // P μ ∧ ∑ i : σ, w i * μ i = m } :=
@@ -217,12 +222,12 @@ $X^\nu \partial_{X_j} W$. -/
 theorem linearIndependent_mkMilnor_of_monomialProj {K σ : Type*} [CommRing K] [Fintype σ]
     {P : (σ → ℕ) → Prop} {W : MvPolynomial σ K}
     (g : (σ → ℕ) → ({ μ : σ → ℕ // P μ } →₀ K))
-    (hg_id : ∀ μ : { μ : σ → ℕ // P μ }, g μ.1 = Finsupp.single μ 1)
+    (hg_id : ∀ μ : { μ : σ → ℕ // P μ }, g μ.val = Finsupp.single μ 1)
     (hg_pd : ∀ (ν : σ → ℕ) (j : σ),
       (basisMonomials σ K).constr K (fun e : σ →₀ ℕ ↦ g e)
         (monomial (Finsupp.equivFunOnFinite.symm ν) 1 * pderiv j W) = 0) :
     LinearIndependent K
-      (fun μ : { μ : σ → ℕ // P μ } ↦ mkMilnor W (∏ i : σ, X i ^ μ.1 i)) := by
+      (fun μ : { μ : σ → ℕ // P μ } ↦ mkMilnor W (∏ i : σ, X i ^ μ.val i)) := by
   classical
   let Φ : MvPolynomial σ K →ₗ[K] ({ μ : σ → ℕ // P μ } →₀ K) :=
     (basisMonomials σ K).constr K (fun e : σ →₀ ℕ ↦ g e)
@@ -242,20 +247,22 @@ theorem linearIndependent_mkMilnor_of_monomialProj {K σ : Type*} [CommRing K] [
   let Ψ := RingTheory.liftMilnorLinear (MvPolynomial.pderiv (R := K)) W Φ
     (fun p hp ↦ by simpa only [one_mul] using hle hp 1)
   refine linearIndependent_iff'.mpr fun s c hc μ hμs ↦ ?_
-  have h0 := congrArg (Finsupp.lapply (R := K) μ ∘ Ψ) hc
+  have h0 := congrArg (FunLike.evalLinearMap K _ μ ∘ Ψ) hc
   dsimp only [Function.comp_apply] at h0; rw [map_zero, map_zero, map_sum, map_sum] at h0
   have hterm : ∀ ν ∈ s,
-      (Finsupp.lapply (R := K) μ) (Ψ (c ν • mkMilnor W (∏ i, X i ^ ν.1 i))) =
+      (FunLike.evalLinearMap K _ μ) (Ψ (c ν • mkMilnor W (∏ i, X i ^ ν.val i))) =
         if ν = μ then c μ else 0 := fun ν _ ↦ by
     rw [map_smul, prod_X_pow_eq_monomial_equivFun, RingTheory.liftMilnorLinear_mkMilnor,
-      show (monomial (Finsupp.equivFunOnFinite.symm ν.1) (1 : K)) =
-        basisMonomials σ K (Finsupp.equivFunOnFinite.symm ν.1) by simp,
+      show (monomial (Finsupp.equivFunOnFinite.symm ν.val) (1 : K)) =
+        basisMonomials σ K (Finsupp.equivFunOnFinite.symm ν.val) by simp,
       Module.Basis.constr_basis,
-      show ((Finsupp.equivFunOnFinite.symm ν.1 : σ →₀ ℕ) : σ → ℕ) = ν.1 from
-        funext fun k ↦ Finsupp.equivFunOnFinite_symm_apply_apply ν.1 k,
-      hg_id ν, Finsupp.lapply_apply, Finsupp.smul_single, smul_eq_mul, mul_one,
+      show ((Finsupp.equivFunOnFinite.symm ν.val : σ →₀ ℕ) : σ → ℕ) = ν.val from
+        funext fun k ↦ Finsupp.equivFunOnFinite_symm_apply_apply ν.val k,
+      hg_id ν, FunLike.evalLinearMap_apply, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_apply]
-    split_ifs with hν <;> [subst hν; skip] <;> rfl
+    by_cases hν : ν = μ
+    · subst hν; rfl
+    · simp [hν, Ne.symm hν]
   rwa [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' s μ,
     ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hμs)] at h0
 
@@ -270,9 +277,9 @@ noncomputable def transposeMonomialMilnorBasis {K : Type*} [Field K] {n : ℕ}
   let hW : rename Fin.revPerm (invertiblePoly K Aᵀ) = invertiblePoly K B := by
     rw [← invertiblePoly_reindex, hAB]
   let eIdx : { ν : Fin n → ℕ // Q ν } ≃ { μ : Fin n → ℕ // P μ } :=
-    { toFun := fun ν ↦ ⟨ν.1 ∘ Fin.rev, (hPQ _).mpr (by
-        rw [show (ν.1 ∘ Fin.rev) ∘ Fin.rev = ν.1 by ext i; simp]; exact ν.2)⟩
-      invFun := fun μ ↦ ⟨μ.1 ∘ Fin.rev, (hPQ μ.1).mp μ.2⟩
+    { toFun := fun ν ↦ ⟨ν.val ∘ Fin.rev, (hPQ _).mpr (by
+        rw [show (ν.val ∘ Fin.rev) ∘ Fin.rev = ν.val by ext i; simp]; exact ν.property)⟩
+      invFun := fun μ ↦ ⟨μ.val ∘ Fin.rev, (hPQ μ.val).mp μ.property⟩
       left_inv := fun _ ↦ Subtype.ext (by ext i; simp)
       right_inv := fun _ ↦ Subtype.ext (by ext i; simp) }
   (B_base.reindex eIdx).map (((milnorRenameAlgEquiv Fin.revPerm (invertiblePoly K Aᵀ)).trans
@@ -284,15 +291,15 @@ theorem transposeMonomialMilnorBasis_apply {K : Type*} [Field K] {n : ℕ}
     {A B : Matrix (Fin n) (Fin n) ℕ} (hAB : Matrix.reindex Fin.revPerm Fin.revPerm Aᵀ = B)
     {P Q : (Fin n → ℕ) → Prop} (hPQ : ∀ μ : Fin n → ℕ, P μ ↔ Q (μ ∘ Fin.rev))
     (B_base : Module.Basis { ν : Fin n → ℕ // Q ν } K (MilnorAlgebra (invertiblePoly K B)))
-    (hB : ∀ ν, B_base ν = mkMilnor (invertiblePoly K B) (∏ i : Fin n, X i ^ ν.1 i))
+    (hB : ∀ ν, B_base ν = mkMilnor (invertiblePoly K B) (∏ i : Fin n, X i ^ ν.val i))
     (μ : { μ : Fin n → ℕ // P μ }) :
     transposeMonomialMilnorBasis hAB hPQ B_base μ =
-      mkMilnor (invertiblePoly K Aᵀ) (∏ i : Fin n, X i ^ μ.1 i) := by
+      mkMilnor (invertiblePoly K Aᵀ) (∏ i : Fin n, X i ^ μ.val i) := by
   simp only [transposeMonomialMilnorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
     AlgEquiv.toLinearEquiv_apply, AlgEquiv.symm_trans_apply, Equiv.coe_fn_symm_mk]
   rw [hB, milnorCongrAlgEquiv_symm_mkMilnor, milnorRenameAlgEquiv_symm_mkMilnor]; congr 1
   rw [map_prod]; simp only [map_pow, Fin.revPerm_symm, Fin.revPerm_apply, rename_X]
-  exact Equiv.prod_comp Fin.revPerm (fun i : Fin n ↦ (X i : MvPolynomial (Fin n) K) ^ μ.1 i)
+  exact Equiv.prod_comp Fin.revPerm (fun i : Fin n ↦ (X i : MvPolynomial (Fin n) K) ^ μ.val i)
 
 end MonomialProjectionAndTranspose
 
@@ -321,23 +328,23 @@ theorem brieskorn23_monomialWeightedJacobian_witness (K : Type*) [Field K] [Char
     fin_cases i <;> decide
   let P : (Fin 2 → ℕ) → Prop := fun μ ↦ ∀ i : Fin 2, μ i < a i - 1
   let eBox : (∀ i : Fin 2, Fin (a i - 1)) ≃ { μ : Fin 2 → ℕ // P μ } :=
-    { toFun := fun f ↦ ⟨fun i ↦ (f i).1, fun i ↦ (f i).2⟩
-      invFun := fun μ i ↦ ⟨μ.1 i, μ.2 i⟩
+    { toFun := fun f ↦ ⟨fun i ↦ (f i).val, fun i ↦ (f i).isLt⟩
+      invFun := fun μ i ↦ ⟨μ.val i, μ.property i⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let B : Module.Basis { μ : Fin 2 → ℕ // P μ } K (MilnorAlgebra W) :=
     ((brieskornPhamMilnorBasis a ha).reindex eBox).map
       (milnorCongrAlgEquiv hWdiag.symm).toLinearEquiv
-  have hB : ∀ μ : { μ : Fin 2 → ℕ // P μ }, B μ = mkMilnor W (∏ i : Fin 2, X i ^ μ.1 i) :=
+  have hB : ∀ μ : { μ : Fin 2 → ℕ // P μ }, B μ = mkMilnor W (∏ i : Fin 2, X i ^ μ.val i) :=
     fun μ ↦ by simp [B, brieskornPhamMilnorBasis_apply, eBox]
   refine ⟨?_, ⟨milnorRenameAlgEquiv (Equiv.swap (0 : Fin 2) 1) W⟩⟩
   rw [finrank_weightedJacobianPiece_of_monomialBasis hW B hB 2]
   let e1 : { μ : Fin 2 → ℕ // P μ ∧ ∑ i : Fin 2, w i * μ i = 2 } ≃
-      { f : Fin 1 × Fin 2 // 3 * f.1.1 + 2 * f.2.1 = 2 } :=
-    { toFun := fun μ ↦ ⟨(⟨μ.1 0, μ.2.1 0⟩, ⟨μ.1 1, μ.2.1 1⟩), by
-        simpa [w, Fin.sum_univ_two] using μ.2.2⟩
-      invFun := fun f ↦ ⟨fun i ↦ if i = 0 then f.1.1.1 else f.1.2.1,
-        ⟨fun i ↦ by fin_cases i <;> [exact f.1.1.2; exact f.1.2.2], by
-          simpa [w, Fin.sum_univ_two] using f.2⟩⟩
+      { f : Fin 1 × Fin 2 // 3 * f.1.val + 2 * f.2.val = 2 } :=
+    { toFun := fun μ ↦ ⟨(⟨μ.val 0, μ.property.1 0⟩, ⟨μ.val 1, μ.property.1 1⟩), by
+        simpa [w, Fin.sum_univ_two] using μ.property.2⟩
+      invFun := fun f ↦ ⟨fun i ↦ if i = 0 then f.val.1.val else f.val.2.val,
+        ⟨fun i ↦ by fin_cases i <;> [exact f.val.1.isLt; exact f.val.2.isLt], by
+          simpa [w, Fin.sum_univ_two] using f.property⟩⟩
       left_inv := fun μ ↦ Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl)
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ Subtype.ext (Prod.ext (Fin.ext rfl) (Fin.ext rfl)) }
   rw [Nat.card_congr e1, Nat.card_eq_fintype_card]; decide

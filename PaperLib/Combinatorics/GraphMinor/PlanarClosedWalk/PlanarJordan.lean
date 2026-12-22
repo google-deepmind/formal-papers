@@ -373,7 +373,7 @@ theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph
         have hL2_ge3 : 3 ≤ RH.faceLen d₁.symm :=
           RH.three_le_faceLen_of_rot_ne hfin2 (by simpa using hrot1)
         have hpow_seg : ∀ k : ℕ, k < RH.faceLen d₁.symm - 1 →
-            (eD ((RH'.facePerm ^ k) r1')).1 = (RH.facePerm ^ (k + 1)) d₁.symm := by
+            (eD ((RH'.facePerm ^ k) r1')).val = (RH.facePerm ^ (k + 1)) d₁.symm := by
           intro k; induction k with
           | zero => intro _; simp [r1', eD]
           | succ k ihk =>
@@ -382,7 +382,7 @@ theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph
             rw [pow_succ', Equiv.Perm.mul_apply]
             have hst := deleteEdgeDart_facePerm_step RH d₁ ((RH'.facePerm ^ k) r1')
             dsimp only at hst
-            have hnext : RH.facePerm (eD ((RH'.facePerm ^ k) r1')).1 =
+            have hnext : RH.facePerm (eD ((RH'.facePerm ^ k) r1')).val =
                 (RH.facePerm ^ (k + 2)) d₁.symm := by
               rw [ih', ← Equiv.Perm.mul_apply, ← pow_succ']
             have hne : ((RH.facePerm ^ (k + 2)) d₁.symm).edge ≠ d₁.edge := fun hEq ↦ by
@@ -420,13 +420,13 @@ theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph
         by_cases hd : d.edge ≠ d₁.edge
         · rw [dite_eq_left_of_eq_true (eq_true hd)]
           let x : H'.Dart := eD.symm ⟨d, hd⟩
-          have hx_val : (eD x).1 = d := by simp [x]
+          have hx_val : (eD x).val = d := by simp [x]
           have hst := deleteEdgeDart_facePerm_step RH d₁ x
           dsimp only at hst
-          change (RH.facePerm (eD x).1 = d₁ → (eD (RH'.facePerm x)).1 = RH.rot d₁) ∧
-            (RH.facePerm (eD x).1 = d₁.symm → (eD (RH'.facePerm x)).1 = RH.rot d₁.symm) ∧
-            ((RH.facePerm (eD x).1).edge ≠ d₁.edge →
-              (eD (RH'.facePerm x)).1 = RH.facePerm (eD x).1) at hst
+          change (RH.facePerm (eD x).val = d₁ → (eD (RH'.facePerm x)).val = RH.rot d₁) ∧
+            (RH.facePerm (eD x).val = d₁.symm → (eD (RH'.facePerm x)).val = RH.rot d₁.symm) ∧
+            ((RH.facePerm (eD x).val).edge ≠ d₁.edge →
+              (eD (RH'.facePerm x)).val = RH.facePerm (eD x).val) at hst
           rw [hx_val] at hst
           by_cases hfd : (RH.facePerm d).edge ≠ d₁.edge
           · rw [dite_eq_left_of_eq_true (eq_true hfd)]
@@ -528,10 +528,10 @@ theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph
         let χ : H.Dart → Bool := fun d ↦
           if h : d.edge ≠ d₁.edge then χ'adj (eD.symm ⟨d, h⟩) else c_fst
         have hstep_d₀ : ∀ (x : H'.Dart),
-            (RH.facePerm (eD x).1 = d₀ → (eD (RH'.facePerm x)).1 = RH.rot d₀) ∧
-            (RH.facePerm (eD x).1 = d₀.symm → (eD (RH'.facePerm x)).1 = RH.rot d₀.symm) ∧
-            ((RH.facePerm (eD x).1).edge ≠ d₁.edge →
-              (eD (RH'.facePerm x)).1 = RH.facePerm (eD x).1) := fun x ↦ by
+            (RH.facePerm (eD x).val = d₀ → (eD (RH'.facePerm x)).val = RH.rot d₀) ∧
+            (RH.facePerm (eD x).val = d₀.symm → (eD (RH'.facePerm x)).val = RH.rot d₀.symm) ∧
+            ((RH.facePerm (eD x).val).edge ≠ d₁.edge →
+              (eD (RH'.facePerm x)).val = RH.facePerm (eD x).val) := fun x ↦ by
           have hst := deleteEdgeDart_facePerm_step RH d₁ x
           dsimp only at hst
           rcases (dart_edge_eq_iff d₀ d₁).mp hd₀_edge with hEq | hEq
@@ -544,7 +544,7 @@ theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph
         by_cases hd : d.edge ≠ d₁.edge
         · rw [dite_eq_left_of_eq_true (eq_true hd)]
           let x : H'.Dart := eD.symm ⟨d, hd⟩
-          have hx_val : (eD x).1 = d := by simp [x]
+          have hx_val : (eD x).val = d := by simp [x]
           have hst := hstep_d₀ x
           rw [hx_val] at hst
           by_cases hfd : (RH.facePerm d).edge ≠ d₁.edge
@@ -558,12 +558,12 @@ theorem RotationScheme.IsPlanarMap.exists_cycle_side [Finite V] {G : SimpleGraph
             have hfd0 : (RH.facePerm d).edge = d₀.edge := hfd.trans hd₀_edge.symm
             rcases (dart_edge_eq_iff _ d₀).mp hfd0 with h1 | h1
             · have hr0_ne : (RH.rot d₀).edge ≠ d₁.edge := by
-                rw [← hst.1 h1]; exact (eD (RH'.facePerm x)).2
+                rw [← hst.1 h1]; exact (eD (RH'.facePerm x)).property
               have hnext : RH'.facePerm x = eD.symm ⟨RH.rot d₀, hr0_ne⟩ :=
                 eD.injective (Subtype.ext (by simpa using hst.1 h1))
               have hstep := hχ'adj.1 x; rw [hnext, hc_r0 hr0_ne] at hstep; exact hstep
             · have hr0s_ne : (RH.rot d₀.symm).edge ≠ d₁.edge := by
-                rw [← hst.2.1 h1]; exact (eD (RH'.facePerm x)).2
+                rw [← hst.2.1 h1]; exact (eD (RH'.facePerm x)).property
               have hnext : RH'.facePerm x = eD.symm ⟨RH.rot d₀.symm, hr0s_ne⟩ :=
                 eD.injective (Subtype.ext (by simpa using hst.2.1 h1))
               have hstep := hχ'adj.1 x; rw [hnext, hc_r0s hr0s_ne] at hstep; exact hstep

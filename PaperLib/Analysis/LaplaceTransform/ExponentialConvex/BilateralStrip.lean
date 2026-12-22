@@ -46,6 +46,11 @@ Chapter II).
   `BilateralLaplace.HasBilateralLaplace.bounded_cexp_sub_limUnder_of_neg`: Widder's limit
   existence at $-\infty$ / $+\infty$ and exponential tail bounds for positive and negative real
   abscissae.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

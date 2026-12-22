@@ -2,33 +2,33 @@ module
 
 public import PaperLib.Combinatorics.Enumerative.Partition
 public import PaperLib.NumberTheory.QSeries.QPochhammerSeries
-public import Mathlib.RingTheory.Binomial
+public import PaperLib.RingTheory.PowerSeries.BinomialEuler
 public import TauCeti.Combinatorics.Young.HookLength.Basic
 
-import PaperLib.Combinatorics.Young.DysonMacdonald
-import TauCeti.Algebra.Module.Rat
+import PaperLib.Combinatorics.Young.NekrasovOkounkovFormula
 
 /-!
 # Generalized Euler Products and the Nekrasov--Okounkov Hook-Length Identity
 
-Over any commutative binomial ring $R$, generalized binomial coefficients define arbitrary-exponent
-Euler factors $(1 - X^k)^w \in R\llbracket X \rrbracket$ (`PowerSeries.oneSubXPowBinom`) and
-their convergent infinite product $\prod_{k = 1}^\infty (1 - X^k)^w$
-(`PowerSeries.eulerPowerSeries`). Specializing $w$ to nonnegative integers recovers powers of
-Euler's pentagonal series $(X; X)_\infty^m$, while $w = -1$ recovers the integer partition
-generating series $\sum_{n = 0}^\infty p(n) X^n$.
+Over any commutative binomial ring $R$, generalized binomial Euler factors
+$(1 - X^k)^w \in R\llbracket X \rrbracket$ (`PowerSeries.oneSubXPowBinom`) and their convergent
+infinite product $\prod_{k = 1}^\infty (1 - X^k)^w$ (`PowerSeries.eulerPowerSeries`) specialize
+`PowerSeries.invOneSubXPowBinomial` and `PowerSeries.eulerProdBinomial` from
+`PaperLib.RingTheory.PowerSeries.BinomialEuler` at negated exponents. Specializing $w$ to
+nonnegative integers recovers powers of Euler's pentagonal series $(X; X)_\infty^m$, while $w = -1$
+recovers the integer partition generating series $\sum_{n = 0}^\infty p(n) X^n$.
 
-Interpolating Dyson's $t$-core hook-product identity (`YoungDiagram.dyson_core_coeff_eq`) across
-all positive squares $z = t^2$ in the binomial polynomial ring $\mathbb{Q}[Z]$ and specializing to
-any field $K$ of characteristic zero yields the Nekrasov--Okounkov hook-length formula under
-standard Lean axioms:
+Specializing `Nat.Partition.eval_nekrasovOkounkovPoly_eq_coeff_eulerProdBinomial` from
+`PaperLib.Combinatorics.Young.NekrasovOkounkovFormula` at $-z$ yields the Nekrasov--Okounkov
+hook-length formula over any field $K$ of characteristic zero under standard Lean axioms:
 $$\sum_{n = 0}^\infty \left( \sum_{\lambda \vdash n}
   \prod_{h \in \mathcal{H}(\lambda)} \left(1 - \frac{z}{h^2}\right) \right) X^n
   = \prod_{k = 1}^\infty (1 - X^k)^{z - 1}.$$
 
 ## Main declarations
 
-- `PowerSeries.oneSubXPowBinom`, `PowerSeries.eulerPowerSeries`,
+- `PowerSeries.oneSubXPowBinom`, `PowerSeries.oneSubXPowBinom_eq_invOneSubXPowBinomial`,
+  `PowerSeries.eulerPowerSeries`, `PowerSeries.eulerPowerSeries_eq_eulerProdBinomial`,
   `PowerSeries.hasProd_eulerPowerSeries`: binomial Euler factors $(1 - X^k)^w$, the generalized
   Euler power series $E(w; X) = \prod_{k = 1}^\infty (1 - X^k)^w$, finite-cutoff stabilization,
   functoriality under ring homomorphisms, and infinite-product convergence in the coefficientwise
@@ -46,6 +46,12 @@ $$\sum_{n = 0}^\infty \left( \sum_{\lambda \vdash n}
   `Nat.Partition.nekrasov_okounkov_one`, `Nat.Partition.nekrasov_okounkov_four_coeff_three`: the
   Nekrasov--Okounkov hook-length identity over any characteristic-zero field together with the
   specializations at $z = 0, 1, 4$.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *Finite analogs of partition bias related to hook length
+  two and a variant of Sylvester's map*, arXiv:2503.17571 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -62,15 +68,33 @@ variable {R : Type*} [CommRing R] [BinomialRing R]
 $(1 - X^k)^w$, with $n$-th coefficient $(-1)^{n/k} \binom{w}{n/k}$ when $k \ne 0$ and $k \mid n$,
 and $0$ otherwise. -/
 noncomputable def oneSubXPowBinom (k : ℕ) (w : R) : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦
-    if k ≠ 0 ∧ k ∣ n then (-1 : R) ^ (n / k) * Ring.choose w (n / k) else 0
+  if hk : k = 0 then 0 else invOneSubXPowBinomial k hk (-w)
+
+/-- For $k \ne 0$, `PowerSeries.oneSubXPowBinom k w` coincides with
+`PowerSeries.invOneSubXPowBinomial k hk (-w)`. -/
+theorem oneSubXPowBinom_eq_invOneSubXPowBinomial {k : ℕ} (hk : k ≠ 0) (w : R) :
+    oneSubXPowBinom k w = invOneSubXPowBinomial k hk (-w) := by
+  simp [oneSubXPowBinom, hk]
+
+private theorem oneSubXPowBinom_zero_left (w : R) : oneSubXPowBinom 0 w = 0 := by
+  simp [oneSubXPowBinom]
 
 /-- Definitional formula for `PowerSeries.oneSubXPowBinom`. -/
 theorem oneSubXPowBinom_def (k : ℕ) (w : R) :
     oneSubXPowBinom k w =
       PowerSeries.mk fun n ↦
         if k ≠ 0 ∧ k ∣ n then (-1 : R) ^ (n / k) * Ring.choose w (n / k) else 0 := by
-  rfl
+  ext n
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [oneSubXPowBinom_zero_left]
+  · rw [oneSubXPowBinom_eq_invOneSubXPowBinomial hk, coeff_invOneSubXPowBinomial, coeff_mk]
+    by_cases hd : k ∣ n
+    · simp only [hd, ↓reduceIte, hk, ne_eq, not_false_eq_true, and_self]
+      have hch := Ring.choose_neg' (-w) (n / k)
+      rw [neg_neg, Units.smul_def, zsmul_eq_mul, Int.cast_negOnePow_natCast] at hch
+      rw [hch, ← mul_assoc, ← mul_pow]
+      ring
+    · simp [hk, hd]
 
 /-- Coefficient formula for `PowerSeries.oneSubXPowBinom`. -/
 theorem coeff_oneSubXPowBinom (k : ℕ) (w : R) (n : ℕ) :
@@ -81,56 +105,62 @@ theorem coeff_oneSubXPowBinom (k : ℕ) (w : R) (n : ℕ) :
 /-- For $1 \le k$, the constant coefficient of `PowerSeries.oneSubXPowBinom k w` equals $1$. -/
 theorem constantCoeff_oneSubXPowBinom {k : ℕ} (hk : 1 ≤ k) (w : R) :
     constantCoeff (oneSubXPowBinom k w) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_oneSubXPowBinom,
-    ite_eq_left_iff.mpr fun h ↦ False.elim (h ⟨Nat.ne_of_gt hk, dvd_zero k⟩),
-    Nat.zero_div, pow_zero, Ring.choose_zero_right, one_mul]
+  rw [oneSubXPowBinom_eq_invOneSubXPowBinomial (Nat.ne_of_gt hk),
+    constantCoeff_invOneSubXPowBinomial]
 
 /-- For $1 \le k$, $X^k$ divides `oneSubXPowBinom k w - 1` in $R\llbracket X \rrbracket$. -/
 theorem X_pow_dvd_oneSubXPowBinom_sub_one {k : ℕ} (hk : 1 ≤ k) (w : R) :
     X ^ k ∣ oneSubXPowBinom k w - 1 := by
-  rw [X_pow_dvd_iff]
-  intro m hm
-  rw [map_sub, coeff_oneSubXPowBinom, coeff_one]
-  rcases Nat.eq_zero_or_pos m with rfl | hm0
-  · simp [Nat.ne_of_gt hk]
-  · have hndvd : ¬ k ∣ m := Nat.not_dvd_of_pos_of_lt hm0 hm
-    simp [hndvd, hm0.ne']
+  rw [oneSubXPowBinom_eq_invOneSubXPowBinomial (Nat.ne_of_gt hk)]
+  exact X_pow_dvd_invOneSubXPowBinomial_sub_one k (Nat.ne_of_gt hk) (-w)
 
 /-- Ring homomorphisms between binomial commutative rings commute with
 `PowerSeries.oneSubXPowBinom`. -/
 theorem map_oneSubXPowBinom {S : Type*} [CommRing S] [BinomialRing S] (φ : R →+* S)
     (k : ℕ) (w : R) :
     PowerSeries.map φ (oneSubXPowBinom k w) = oneSubXPowBinom k (φ w) := by
-  ext n
-  rw [coeff_map, coeff_oneSubXPowBinom, coeff_oneSubXPowBinom]
-  split_ifs with h
-  · rw [map_mul, map_pow, map_neg, map_one, Ring.map_choose]
-  · rw [map_zero]
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [oneSubXPowBinom_zero_left]
+  · rw [oneSubXPowBinom_eq_invOneSubXPowBinomial hk, oneSubXPowBinom_eq_invOneSubXPowBinomial hk,
+      map_invOneSubXPowBinomial, map_neg]
 
 /-- The **generalized Euler power series** $E(w; X) = \prod_{k = 1}^\infty (1 - X^k)^w \in
-R\llbracket X \rrbracket$, defined coefficientwise by
-$[X^n] E(w; X) := [X^n] \prod_{k = 1}^n E_k(w; X)$. -/
+R\llbracket X \rrbracket$, factored onto `PowerSeries.eulerProdBinomial (fun _ ↦ -w)`. -/
 noncomputable def eulerPowerSeries (w : R) : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦ PowerSeries.coeff n (∏ k ∈ Finset.Icc 1 n, oneSubXPowBinom k w)
+  eulerProdBinomial (fun _ ↦ -w)
+
+/-- `PowerSeries.eulerPowerSeries w` equals `PowerSeries.eulerProdBinomial (fun _ ↦ -w)`. -/
+theorem eulerPowerSeries_eq_eulerProdBinomial (w : R) :
+    eulerPowerSeries w = eulerProdBinomial (fun _ ↦ -w) := by
+  rfl
+
+private theorem prod_Icc_oneSubXPowBinom_eq_prod_range (w : R) (M : ℕ) :
+    (∏ k ∈ Finset.Icc 1 M, oneSubXPowBinom k w) =
+      ∏ j ∈ Finset.range M,
+        invOneSubXPowBinomial (j + 1) (Nat.succ_ne_zero j) (-w) := by
+  symm
+  refine Finset.prod_bij (fun j _ ↦ j + 1)
+    (fun j hj ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos j, Finset.mem_range.mp hj⟩)
+    (fun _ _ _ _ h ↦ Nat.succ.inj h)
+    (fun k hk ↦ ⟨k - 1, Finset.mem_range.mpr (by have := Finset.mem_Icc.mp hk; omega),
+      by have := Finset.mem_Icc.mp hk; omega⟩)
+    (fun j _ ↦ (oneSubXPowBinom_eq_invOneSubXPowBinomial (Nat.succ_ne_zero j) w).symm)
 
 /-- Definitional formula for `PowerSeries.eulerPowerSeries`. -/
 theorem eulerPowerSeries_def (w : R) :
     eulerPowerSeries w =
       PowerSeries.mk fun n ↦ PowerSeries.coeff n (∏ k ∈ Finset.Icc 1 n, oneSubXPowBinom k w) := by
-  rfl
+  rw [eulerPowerSeries_eq_eulerProdBinomial, eulerProdBinomial_def]
+  congr 1
+  funext n
+  rw [prod_Icc_oneSubXPowBinom_eq_prod_range]
 
 /-- Finite-cutoff stabilization: for $n \le M$, the $n$-th coefficient of
 `PowerSeries.eulerPowerSeries w` agrees with that of $\prod_{k = 1}^M E_k(w; X)$. -/
 theorem coeff_eulerPowerSeries_eq_of_le (w : R) {n M : ℕ} (hM : n ≤ M) :
     coeff n (eulerPowerSeries w) = coeff n (∏ k ∈ Finset.Icc 1 M, oneSubXPowBinom k w) := by
-  rw [eulerPowerSeries_def, coeff_mk]
-  symm
-  refine coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one (Finset.Icc_subset_Icc_right hM) ?_
-  intro k hk
-  rw [Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_Icc] at hk
-  have hk1 : 1 ≤ k := hk.1.1
-  have hkn : n + 1 ≤ k := by omega
-  exact (pow_dvd_pow (X : R⟦X⟧) hkn).trans (X_pow_dvd_oneSubXPowBinom_sub_one hk1 w)
+  rw [eulerPowerSeries_eq_eulerProdBinomial, coeff_eulerProdBinomial_eq_coeff_prod _ hM,
+    prod_Icc_oneSubXPowBinom_eq_prod_range]
 
 /-- For $n \le M$, $X^{n + 1}$ divides `eulerPowerSeries w - ∏ k ∈ Finset.Icc 1 M,
 oneSubXPowBinom k w`. -/
@@ -143,18 +173,16 @@ theorem X_pow_dvd_eulerPowerSeries_sub (w : R) {n M : ℕ} (hM : n ≤ M) :
 /-- The constant coefficient of `PowerSeries.eulerPowerSeries w` equals $1$. -/
 @[simp]
 theorem constantCoeff_eulerPowerSeries (w : R) :
-    constantCoeff (eulerPowerSeries w) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_eulerPowerSeries_eq_of_le w le_rfl]
-  simp
+    constantCoeff (eulerPowerSeries w) = 1 :=
+  constantCoeff_eulerProdBinomial _
 
 /-- Ring homomorphisms between binomial commutative rings commute with
 `PowerSeries.eulerPowerSeries`. -/
 theorem map_eulerPowerSeries {S : Type*} [CommRing S] [BinomialRing S] (φ : R →+* S) (w : R) :
     PowerSeries.map φ (eulerPowerSeries w) = eulerPowerSeries (φ w) := by
-  ext n
-  rw [coeff_map, coeff_eulerPowerSeries_eq_of_le w le_rfl,
-    coeff_eulerPowerSeries_eq_of_le (φ w) le_rfl, ← coeff_map, map_prod]
-  simp_rw [map_oneSubXPowBinom]
+  rw [eulerPowerSeries_eq_eulerProdBinomial, eulerPowerSeries_eq_eulerProdBinomial,
+    map_eulerProdBinomial]
+  exact congrArg eulerProdBinomial (funext fun _ ↦ map_neg φ w)
 
 /-- Infinite-product convergence: $\prod_{k = 0}^\infty E_{k + 1}(w; X)$ converges to
 `PowerSeries.eulerPowerSeries w` in the coefficientwise topology on $R\llbracket X \rrbracket$. -/
@@ -182,99 +210,34 @@ theorem hasProd_eulerPowerSeries [TopologicalSpace R] (w : R) :
 $1 \le k$. -/
 theorem oneSubXPowBinom_zero {k : ℕ} (hk : 1 ≤ k) :
     oneSubXPowBinom k (0 : R) = 1 := by
-  ext n
-  rw [coeff_oneSubXPowBinom, coeff_one]
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [Nat.ne_of_gt hk]
-  · rw [ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hn.ne')]
-    split_ifs with h
-    · have hnk : 0 < n / k := Nat.div_pos (Nat.le_of_dvd hn h.2) hk
-      rw [Ring.choose_zero_pos R hnk, mul_zero]
-    · rfl
-
-private theorem one_sub_X_pow_mul_oneSubXPowBinom {k : ℕ} (hk : 1 ≤ k) (w : R) :
-    (1 - X ^ k) * oneSubXPowBinom k w = oneSubXPowBinom k (w + 1) := by
-  ext n
-  rw [sub_mul, one_mul, map_sub, coeff_X_pow_mul']
-  have hk0 : k ≠ 0 := Nat.ne_of_gt hk
-  by_cases hkn : k ≤ n
-  · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hkn h), coeff_oneSubXPowBinom,
-      coeff_oneSubXPowBinom, coeff_oneSubXPowBinom]
-    by_cases hd : k ∣ n
-    · have hdk : k ∣ n - k := Nat.dvd_sub hd (dvd_refl k)
-      rw [ite_eq_left_iff.mpr (fun h ↦ False.elim (h ⟨hk0, hd⟩)),
-        ite_eq_left_iff.mpr (fun h ↦ False.elim (h ⟨hk0, hdk⟩)),
-        ite_eq_left_iff.mpr (fun h ↦ False.elim (h ⟨hk0, hd⟩))]
-      have hdiv : n / k = (n - k) / k + 1 := by
-        rw [Nat.div_eq_sub_div hk hkn, add_comm]
-      rw [hdiv, pow_succ, Ring.choose_succ_succ]
-      ring
-    · have hnd : ¬ k ∣ n - k := fun hdk ↦ hd (by
-        have hsum : k ∣ (n - k) + k := dvd_add hdk (dvd_refl k)
-        rwa [Nat.sub_add_cancel hkn] at hsum)
-      simp [hd, hnd]
-  · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hkn), sub_zero,
-      coeff_oneSubXPowBinom, coeff_oneSubXPowBinom]
-    by_cases hd : k ∣ n
-    · have hn0 : n = 0 := by
-        rcases hd with ⟨r, rfl⟩
-        rcases r with _ | r
-        · simp
-        · exfalso; exact hkn (Nat.le_mul_of_pos_right k (Nat.succ_pos r))
-      subst hn0
-      simp [hk0]
-    · simp [hd]
+  rw [oneSubXPowBinom_eq_invOneSubXPowBinomial (Nat.ne_of_gt hk), neg_zero,
+    invOneSubXPowBinomial_zero]
 
 /-- For $1 \le k$ and $m \in \mathbb{N}$, `PowerSeries.oneSubXPowBinom k (m : R)` equals
 $(1 - X^k)^m$. -/
 theorem oneSubXPowBinom_natCast {k : ℕ} (hk : 1 ≤ k) (m : ℕ) :
     oneSubXPowBinom k (m : R) = (1 - X ^ k) ^ m := by
-  induction m with
-  | zero =>
-    rw [Nat.cast_zero, pow_zero, oneSubXPowBinom_zero hk]
-  | succ m ih =>
-    rw [Nat.cast_succ, ← one_sub_X_pow_mul_oneSubXPowBinom hk (m : R), ih, pow_succ']
+  rw [oneSubXPowBinom_eq_invOneSubXPowBinomial (Nat.ne_of_gt hk), invOneSubXPowBinomial_neg_natCast]
 
 /-- For $1 \le k$, $(1 - X^k) \cdot E_k(-1; X) = 1$ in $R\llbracket X \rrbracket$. -/
 theorem oneSubXPowBinom_neg_one {k : ℕ} (hk : 1 ≤ k) :
     (1 - X ^ k) * oneSubXPowBinom k (-1 : R) = 1 := by
-  rw [one_sub_X_pow_mul_oneSubXPowBinom hk, neg_add_cancel, oneSubXPowBinom_zero hk]
+  rw [oneSubXPowBinom_eq_invOneSubXPowBinomial (Nat.ne_of_gt hk), neg_neg, mul_comm,
+    invOneSubXPowBinomial_one]
 
 /-- At $w = 0$, the generalized Euler power series `PowerSeries.eulerPowerSeries 0` equals $1$. -/
 @[simp]
 theorem eulerPowerSeries_zero : eulerPowerSeries (0 : R) = 1 := by
-  ext n
-  rw [coeff_eulerPowerSeries_eq_of_le (0 : R) le_rfl]
-  have hprod : ∏ k ∈ Finset.Icc 1 n, oneSubXPowBinom k (0 : R) = 1 :=
-    Finset.prod_eq_one fun k hk ↦ oneSubXPowBinom_zero (Finset.mem_Icc.mp hk).1
-  rw [hprod]
+  rw [eulerPowerSeries_eq_eulerProdBinomial, neg_zero]
+  exact eulerProdBinomial_zero
 
-/-- For $m \in \mathbb{N}$, `PowerSeries.eulerPowerSeries (m : R)` equals $(X; X)_\infty^m$. -/
-theorem eulerPowerSeries_natCast (m : ℕ) :
-    eulerPowerSeries (m : R) = qPochhammerInfSeries (X : R⟦X⟧) 1 ^ m := by
+/-- At $w = -1$, `PowerSeries.eulerPowerSeries (-1 : R)` equals the partition generating series
+`Nat.Partition.partitionSeries R`. -/
+theorem eulerPowerSeries_neg_one :
+    eulerPowerSeries (-1 : R) = Nat.Partition.partitionSeries R := by
   ext n
-  rw [coeff_eulerPowerSeries_eq_of_le (m : R) (Nat.le_succ n)]
-  have hprod : ∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (m : R) =
-      QAnalogue.qPochhammer (X : R⟦X⟧) (X ^ 1) (n + 1) ^ m := by
-    rw [Finset.prod_congr rfl fun k hk ↦ oneSubXPowBinom_natCast (Finset.mem_Icc.mp hk).1 m,
-      Finset.prod_pow, QAnalogue.qPochhammer_def]
-    congr 1
-    symm
-    refine Finset.prod_bij (fun i _ ↦ i + 1)
-      (fun i hi ↦ Finset.mem_Icc.mpr ⟨by omega, by have := Finset.mem_range.mp hi; omega⟩)
-      (fun _ _ _ _ h ↦ by omega)
-      (fun k hk ↦ ⟨k - 1, Finset.mem_range.mpr (by have := Finset.mem_Icc.mp hk; omega),
-        by have := Finset.mem_Icc.mp hk; omega⟩)
-      (fun i _ ↦ by rw [pow_one, ← pow_succ'])
-  rw [hprod]
-  have hdvd : (X : R⟦X⟧) ^ (n + 1) ∣
-      qPochhammerInfSeries (X : R⟦X⟧) 1 ^ m -
-        QAnalogue.qPochhammer (X : R⟦X⟧) (X ^ 1) (n + 1) ^ m :=
-    (X_pow_dvd_qPochhammerInfSeries_sub (X : R⟦X⟧) 1 (by decide) (Nat.lt_succ_self n)).trans
-      (sub_dvd_pow_sub_pow _ _ m)
-  have hz := (X_pow_dvd_iff.mp hdvd) n (Nat.lt_succ_self n)
-  rw [map_sub, sub_eq_zero] at hz
-  exact hz.symm
+  rw [eulerPowerSeries_eq_eulerProdBinomial, neg_neg, coeff_eulerProdBinomial_one,
+    Nat.Partition.coeff_partitionSeries]
 
 private theorem pentagonalSeries_eq_qPochhammerInfSeries (S : Type*) [CommRing S] :
     pentagonalSeries S = qPochhammerInfSeries (X : S⟦X⟧) 1 := by
@@ -295,47 +258,34 @@ private theorem pentagonalSeries_eq_qPochhammerInfSeries (S : Type*) [CommRing S
 Euler's pentagonal series `PowerSeries.pentagonalSeries R`. -/
 theorem eulerPowerSeries_natCast_eq_pentagonalSeries_pow (m : ℕ) :
     eulerPowerSeries (m : R) = pentagonalSeries R ^ m := by
-  rw [eulerPowerSeries_natCast, pentagonalSeries_eq_qPochhammerInfSeries]
+  have hone : eulerPowerSeries (1 : R) = pentagonalSeries R := by
+    have hmul : eulerPowerSeries (1 : R) * Nat.Partition.partitionSeries R = 1 := by
+      rw [← eulerPowerSeries_neg_one, eulerPowerSeries_eq_eulerProdBinomial,
+        eulerPowerSeries_eq_eulerProdBinomial]
+      simpa [Pi.neg_def] using eulerProdBinomial_neg_mul (fun _ : ℕ ↦ (1 : R))
+    calc eulerPowerSeries (1 : R)
+        = eulerPowerSeries (1 : R) *
+            (Nat.Partition.partitionSeries R * pentagonalSeries R) := by
+          rw [Nat.Partition.partitionSeries_mul_pentagonalSeries, mul_one]
+      _ = (eulerPowerSeries (1 : R) * Nat.Partition.partitionSeries R) *
+            pentagonalSeries R := (mul_assoc _ _ _).symm
+      _ = pentagonalSeries R := by rw [hmul, one_mul]
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hfun : (fun _ : ℕ ↦ -((m + 1 : ℕ) : R)) =
+        (fun _ : ℕ ↦ -(m : R)) + (fun _ : ℕ ↦ (-1 : R)) := by
+      ext _
+      simp only [Pi.add_apply, Nat.cast_succ]
+      ring
+    rw [eulerPowerSeries_eq_eulerProdBinomial, hfun, eulerProdBinomial_add]
+    change eulerPowerSeries (m : R) * eulerPowerSeries (1 : R) = _
+    rw [ih, hone, pow_succ]
 
-/-- At $w = -1$, `PowerSeries.eulerPowerSeries (-1 : R)` equals the partition generating series
-`Nat.Partition.partitionSeries R`. -/
-theorem eulerPowerSeries_neg_one :
-    eulerPowerSeries (-1 : R) = Nat.Partition.partitionSeries R := by
-  have hmul : pentagonalSeries R * eulerPowerSeries (-1 : R) = 1 := by
-    ext n
-    have h1 : (X : R⟦X⟧) ^ (n + 1) ∣
-        pentagonalSeries R - ∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (1 : R) := by
-      have hp1 : pentagonalSeries R = eulerPowerSeries (1 : R) := by
-        simpa using (eulerPowerSeries_natCast_eq_pentagonalSeries_pow (R := R) 1).symm
-      rw [hp1]
-      exact X_pow_dvd_eulerPowerSeries_sub (1 : R) (Nat.le_succ n)
-    have h2 : (X : R⟦X⟧) ^ (n + 1) ∣
-        eulerPowerSeries (-1 : R) - ∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (-1 : R) :=
-      X_pow_dvd_eulerPowerSeries_sub (-1 : R) (Nat.le_succ n)
-    have hprod1 : (∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (1 : R)) *
-        (∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (-1 : R)) = 1 := by
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_eq_one fun k hk ↦ ?_
-      have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-      have hfactor1 : oneSubXPowBinom k (1 : R) = 1 - X ^ k := by
-        simpa using oneSubXPowBinom_natCast (R := R) hk1 1
-      rw [hfactor1, oneSubXPowBinom_neg_one hk1]
-    set A := ∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (1 : R)
-    set B := ∏ k ∈ Finset.Icc 1 (n + 1), oneSubXPowBinom k (-1 : R)
-    have hdvd : (X : R⟦X⟧) ^ (n + 1) ∣
-        pentagonalSeries R * eulerPowerSeries (-1 : R) - 1 := by
-      rw [← hprod1, show pentagonalSeries R * eulerPowerSeries (-1 : R) - A * B =
-        (pentagonalSeries R - A) * eulerPowerSeries (-1 : R) +
-          A * (eulerPowerSeries (-1 : R) - B) by ring]
-      exact dvd_add (dvd_mul_of_dvd_left h1 _) (dvd_mul_of_dvd_right h2 _)
-    have hz := (X_pow_dvd_iff.mp hdvd) n (Nat.lt_succ_self n)
-    rwa [map_sub, sub_eq_zero] at hz
-  calc eulerPowerSeries (-1 : R)
-      = (Nat.Partition.partitionSeries R * pentagonalSeries R) * eulerPowerSeries (-1 : R) := by
-        rw [Nat.Partition.partitionSeries_mul_pentagonalSeries, one_mul]
-    _ = Nat.Partition.partitionSeries R * (pentagonalSeries R * eulerPowerSeries (-1 : R)) := by
-        rw [mul_assoc]
-    _ = Nat.Partition.partitionSeries R := by rw [hmul, mul_one]
+/-- For $m \in \mathbb{N}$, `PowerSeries.eulerPowerSeries (m : R)` equals $(X; X)_\infty^m$. -/
+theorem eulerPowerSeries_natCast (m : ℕ) :
+    eulerPowerSeries (m : R) = qPochhammerInfSeries (X : R⟦X⟧) 1 ^ m := by
+  rw [eulerPowerSeries_natCast_eq_pentagonalSeries_pow, pentagonalSeries_eq_qPochhammerInfSeries]
 
 end EulerPowerSeries
 
@@ -389,57 +339,15 @@ theorem nekrasov_okounkov_coeff {K : Type*} [Field K] [CharZero K] (z : K) (n : 
     PowerSeries.coeff n (PowerSeries.eulerPowerSeries (z - 1)) =
       ∑ p : n.Partition, ∏ c ∈ (YoungDiagram.ofPartition p).cells,
         (1 - z / ((YoungDiagram.ofPartition p).hookLength c : K) ^ 2) := by
-  let _ : Module ℚ≥0 (Polynomial ℚ) := TauCeti.moduleNNRat
-  let P : Polynomial ℚ := ∑ p : n.Partition, ∏ c ∈ (ofPartition p).cells,
-    (1 - Polynomial.C (((ofPartition p).hookLength c : ℚ) ^ 2)⁻¹ * Polynomial.X)
-  let Q : Polynomial ℚ :=
-    PowerSeries.coeff n (PowerSeries.eulerPowerSeries (Polynomial.X - 1 : Polynomial ℚ))
-  have heval_eq : ∀ t : ℕ, 1 ≤ t → P.eval ((t : ℚ) ^ 2) = Q.eval ((t : ℚ) ^ 2) := by
-    intro t ht
-    let ev : Polynomial ℚ →+* ℚ := Polynomial.evalRingHom ((t : ℚ) ^ 2)
-    have hP : P.eval ((t : ℚ) ^ 2) = ∑ p : n.Partition, ∏ c ∈ (ofPartition p).cells,
-        (1 - (t : ℚ) ^ 2 / ((ofPartition p).hookLength c : ℚ) ^ 2) := by
-      change ev P = _
-      simp only [P, ev, map_sum, map_prod, map_sub, map_one, map_mul, Polynomial.coe_evalRingHom,
-        Polynomial.eval_C, Polynomial.eval_X]
-      refine Finset.sum_congr rfl fun p _ ↦ Finset.prod_congr rfl fun c _ ↦ ?_
-      rw [div_eq_mul_inv, mul_comm]
-    have hev_arg : ev (Polynomial.X - 1) = ((t ^ 2 - 1 : ℕ) : ℚ) := by
-      simp only [ev, Polynomial.coe_evalRingHom, Polynomial.eval_sub, Polynomial.eval_X,
-        Polynomial.eval_one]
-      have ht2 : 1 ≤ t ^ 2 := Nat.one_le_pow 2 t ht
-      rw [Nat.cast_sub ht2, Nat.cast_pow, Nat.cast_one]
-    have hQ : Q.eval ((t : ℚ) ^ 2) =
-        PowerSeries.coeff n (PowerSeries.pentagonalSeries ℚ ^ (t ^ 2 - 1)) := by
-      change ev Q = _
-      rw [show Q = PowerSeries.coeff n (PowerSeries.eulerPowerSeries (Polynomial.X - 1)) from rfl,
-        ← PowerSeries.coeff_map, PowerSeries.map_eulerPowerSeries, hev_arg,
-        PowerSeries.eulerPowerSeries_natCast_eq_pentagonalSeries_pow]
-    rw [hP, hQ, dyson_core_coeff_eq ht n]
-  have hPQ : P = Q := by
-    refine Polynomial.eq_of_infinite_eval_eq P Q ?_
-    have hinj : Function.Injective (fun t : ℕ ↦ ((t + 1 : ℕ) : ℚ) ^ 2) := by
-      intro t₁ t₂ h
-      have h1 : (0 : ℚ) ≤ ((t₁ + 1 : ℕ) : ℚ) := Nat.cast_nonneg _
-      have h2 : (0 : ℚ) ≤ ((t₂ + 1 : ℕ) : ℚ) := Nat.cast_nonneg _
-      have heq : ((t₁ + 1 : ℕ) : ℚ) = ((t₂ + 1 : ℕ) : ℚ) := (sq_eq_sq₀ h1 h2).mp h
-      exact Nat.succ_injective (Nat.cast_injective heq)
-    refine (Set.infinite_range_of_injective hinj).mono ?_
-    rintro x ⟨t, rfl⟩
-    exact heval_eq (t + 1) (Nat.succ_pos t)
-  let φ : Polynomial ℚ →+* K := (Polynomial.aeval (R := ℚ) z).toRingHom
-  have hφQ : φ Q = PowerSeries.coeff n (PowerSeries.eulerPowerSeries (z - 1)) := by
-    change φ (PowerSeries.coeff n (PowerSeries.eulerPowerSeries (Polynomial.X - 1))) = _
-    rw [← PowerSeries.coeff_map, PowerSeries.map_eulerPowerSeries]
-    simp [φ]
-  have hφP : φ P = ∑ p : n.Partition, ∏ c ∈ (ofPartition p).cells,
-      (1 - z / ((ofPartition p).hookLength c : K) ^ 2) := by
-    change Polynomial.aeval z P = _
-    simp only [P, map_sum, map_prod, map_sub, map_one, map_mul, Polynomial.aeval_C,
-      Polynomial.aeval_X, map_inv₀, map_pow, map_natCast]
-    refine Finset.sum_congr rfl fun p _ ↦ Finset.prod_congr rfl fun c _ ↦ ?_
-    rw [div_eq_mul_inv, mul_comm]
-  rw [← hφQ, ← hPQ, hφP]
+  have h := Nat.Partition.eval_nekrasovOkounkovPoly_eq_coeff_eulerProdBinomial K n (-z)
+  rw [Nat.Partition.eval_nekrasovOkounkovPoly] at h
+  have h_exp : (fun _ : ℕ ↦ -z + (1 : K)) = fun _ : ℕ ↦ -(z - 1) := by
+    ext _; ring
+  rw [h_exp, ← PowerSeries.eulerPowerSeries_eq_eulerProdBinomial] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun p _ ↦ Finset.prod_congr rfl fun c _ ↦ ?_
+  simp only [map_inv₀, map_pow, map_natCast]
+  ring
 
 /-- **Nekrasov--Okounkov hook-length identity (power-series form, `YoungDiagram`)**: over any
 characteristic-zero field `K` and for any $z \in K$,
@@ -488,8 +396,27 @@ theorem nekrasov_okounkov_four_coeff_three {K : Type*} [Field K] [CharZero K] :
     PowerSeries.coeff 3 (PowerSeries.mk (fun n ↦ ∑ p : n.Partition,
         (p.hookMultiset.map fun h : ℕ ↦ 1 - (4 : K) / (h : K) ^ 2).prod)) = 5 := by
   rw [nekrasov_okounkov (4 : K), show (4 : K) - 1 = ((3 : ℕ) : K) by norm_num,
-    PowerSeries.eulerPowerSeries_natCast_eq_pentagonalSeries_pow,
-    YoungDiagram.dyson_coeff_two_three]
+    PowerSeries.eulerPowerSeries_eq_eulerProdBinomial,
+    PowerSeries.coeff_eulerProdBinomial_eq_coeff_prod _ (le_refl 3),
+    Finset.prod_range_succ, Finset.prod_range_succ, Finset.prod_range_one]
+  simp only [PowerSeries.invOneSubXPowBinomial_neg_natCast]
+  have h1 : (1 - (PowerSeries.X : K⟦X⟧) ^ 1) ^ 3 =
+      1 - PowerSeries.C (3 : K) * PowerSeries.X +
+        PowerSeries.C (3 : K) * PowerSeries.X ^ 2 - PowerSeries.X ^ 3 := by
+    rw [map_ofNat]; ring
+  have h2 : (1 - (PowerSeries.X : K⟦X⟧) ^ 2) ^ 3 =
+      1 - PowerSeries.C (3 : K) * PowerSeries.X ^ 2 +
+        PowerSeries.C (3 : K) * PowerSeries.X ^ 4 - PowerSeries.X ^ 6 := by
+    rw [map_ofNat]; ring
+  have h3 : (1 - (PowerSeries.X : K⟦X⟧) ^ 3) ^ 3 =
+      1 - PowerSeries.C (3 : K) * PowerSeries.X ^ 3 +
+        PowerSeries.C (3 : K) * PowerSeries.X ^ 6 - PowerSeries.X ^ 9 := by
+    rw [map_ofNat]; ring
+  rw [h1, h2, h3]
+  simp only [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    Finset.sum_range_succ, Finset.sum_range_zero, zero_add, map_sub, map_add,
+    PowerSeries.coeff_one, PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+  norm_num
 
 end Nat.Partition
 

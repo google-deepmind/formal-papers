@@ -5,6 +5,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.FieldTheory.Finite.Basic
 
 import Mathlib.Algebra.CharP.Basic
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Rat.Cast.Defs
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -123,9 +124,9 @@ private theorem injective_cols_of_zeroOne_gram {V : Type*} [Fintype V] [Decidabl
   have hAM : AQᵀ * M = 1 := by
     apply Matrix.toLin'.injective
     refine LinearMap.ext fun v ↦ ?_
-    have hv : (Matrix.toLin' (AQᵀ * M)) v = e (e.symm v) := by
-      rw [Matrix.toLin'_mul, LinearMap.comp_apply, Matrix.toLin'_toMatrix']; rfl
-    simpa [Matrix.toLin'_one] using hv.trans (e.apply_symm_apply v)
+    have hv : (AQᵀ * M).mulVecLin v = e (e.symm v) := by
+      rw [Matrix.mulVecLin_mul, LinearMap.comp_apply, LinearMap.mulVecLin_toMatrix']; rfl
+    simpa [Matrix.mulVecLin_one] using hv.trans (e.apply_symm_apply v)
   have hMA : Mᵀ * AQ = 1 := by
     simpa [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_one] using
       congrArg Matrix.transpose hAM
@@ -395,12 +396,12 @@ private theorem sum_ite_const {α : Type*} [Fintype α] (p : α → Prop) [Decid
 
 private theorem sum_indicator_subtype_equiv {α β : Type*} [Fintype α]
     {S : Finset β} (e : α ≃ S) (p : β → Prop) [DecidablePred p] :
-    (∑ i : α, if p (e i).1 then (1 : ℤ) else 0) = (#(S.filter p) : ℤ) := by
-  rw [Fintype.sum_equiv e _ (fun c : S ↦ if p c.1 then (1 : ℤ) else 0) (fun _ ↦ rfl),
+    (∑ i : α, if p (e i).val then (1 : ℤ) else 0) = (#(S.filter p) : ℤ) := by
+  rw [Fintype.sum_equiv e _ (fun c : S ↦ if p c.val then (1 : ℤ) else 0) (fun _ ↦ rfl),
     Finset.sum_boole]
   congr 1
-  refine Finset.card_bij (fun c _ ↦ c.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
-  · intro c hc; exact Finset.mem_filter.mpr ⟨c.2, (Finset.mem_filter.mp hc).2⟩
+  refine Finset.card_bij (fun c _ ↦ c.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  · intro c hc; exact Finset.mem_filter.mpr ⟨c.property, (Finset.mem_filter.mp hc).2⟩
   · intro x hx; rcases Finset.mem_filter.mp hx with ⟨hxS, hpx⟩
     exact ⟨⟨x, hxS⟩, by simp [hpx], rfl⟩
 
@@ -422,7 +423,7 @@ private theorem card_units_quadraticChar {F : Type*} [Field F] [Fintype F] [Deci
     have hsplit := Fintype.sum_eq_add_sum_subtype_ne (fun a : F ↦ quadraticChar F a) 0
     rw [hsumF, quadraticChar_zero, zero_add] at hsplit
     have heq : ∑ g : Fˣ, quadraticChar F (g : F) =
-        ∑ a : {a : F // a ≠ 0}, quadraticChar F a.1 :=
+        ∑ a : {a : F // a ≠ 0}, quadraticChar F a.val :=
       Fintype.sum_equiv (unitsEquivNeZero (G₀ := F)) _ _ fun _ ↦ rfl
     rw [heq, ← hsplit]
   set c₁ := (Finset.univ.filter fun g : Fˣ ↦ quadraticChar F (g : F) = 1).card
@@ -560,16 +561,18 @@ private theorem exists_core_matrices_of_base_design {F : Type*} [Field F] [Finty
     Fintype.equivOfCardEq (by rw [Fintype.card_units, Fintype.card_coe, hC₁_card])
   let eC₀ : Fin (q + 1) ≃ C₀ :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, Fintype.card_coe, hC₀_card])
-  let U : Matrix Fˣ Fˣ ℤ := Matrix.of fun i j ↦ if (eC₁ j).1 ∈ (eR₁ i).1 then 1 else 0
-  let V : Matrix Fˣ (Fin (q + 1)) ℤ := Matrix.of fun i j ↦ if (eC₀ j).1 ∈ (eR₁ i).1 then 1 else 0
-  let X : Matrix (Fin (q + 1)) Fˣ ℤ := Matrix.of fun i j ↦ if (eC₁ j).1 ∈ (eR₀ i).1 then 1 else 0
+  let U : Matrix Fˣ Fˣ ℤ := Matrix.of fun i j ↦ if (eC₁ j).val ∈ (eR₁ i).val then 1 else 0
+  let V : Matrix Fˣ (Fin (q + 1)) ℤ :=
+      Matrix.of fun i j ↦ if (eC₀ j).val ∈ (eR₁ i).val then 1 else 0
+  let X : Matrix (Fin (q + 1)) Fˣ ℤ :=
+      Matrix.of fun i j ↦ if (eC₁ j).val ∈ (eR₀ i).val then 1 else 0
   let Y : Matrix (Fin (q + 1)) (Fin (q + 1)) ℤ :=
-    Matrix.of fun i j ↦ if (eC₀ j).1 ∈ (eR₀ i).1 then 1 else 0
+    Matrix.of fun i j ↦ if (eC₀ j).val ∈ (eR₀ i).val then 1 else 0
   have hsum_pair_C : ∀ β₁ β₂ : Finset (Fin (2 * q + 1)),
-      (∑ j : Fˣ, (if (eC₁ j).1 ∈ β₁ then (1 : ℤ) else 0) *
-          (if (eC₁ j).1 ∈ β₂ then (1 : ℤ) else 0)) +
-      (∑ j : Fin (q + 1), (if (eC₀ j).1 ∈ β₁ then (1 : ℤ) else 0) *
-          (if (eC₀ j).1 ∈ β₂ then (1 : ℤ) else 0)) =
+      (∑ j : Fˣ, (if (eC₁ j).val ∈ β₁ then (1 : ℤ) else 0) *
+          (if (eC₁ j).val ∈ β₂ then (1 : ℤ) else 0)) +
+      (∑ j : Fin (q + 1), (if (eC₀ j).val ∈ β₁ then (1 : ℤ) else 0) *
+          (if (eC₀ j).val ∈ β₂ then (1 : ℤ) else 0)) =
       (#((β₁ ∩ β₂).erase p₀) : ℤ) := by
     intro β₁ β₂
     have hmul_ite : ∀ x : Fin (2 * q + 1),
@@ -589,8 +592,8 @@ private theorem exists_core_matrices_of_base_design {F : Type*} [Field F] [Finty
     · subst hxp; simp [hp₀]
     · by_cases hxβ : x ∈ β₀ <;> simp [hxp, hxβ]
   have hsum_R : ∀ p : Fin (2 * q + 1),
-      (∑ i : Fˣ, if p ∈ (eR₁ i).1 then (1 : ℤ) else 0) +
-      (∑ i : Fin (q + 1), if p ∈ (eR₀ i).1 then (1 : ℤ) else 0) =
+      (∑ i : Fˣ, if p ∈ (eR₁ i).val then (1 : ℤ) else 0) +
+      (∑ i : Fin (q + 1), if p ∈ (eR₀ i).val then (1 : ℤ) else 0) =
       (#((B₀.erase β₀).filter (p ∈ ·)) : ℤ) := by
     intro p
     rw [sum_indicator_subtype_equiv eR₁ (p ∈ ·), sum_indicator_subtype_equiv eR₀ (p ∈ ·),
@@ -616,57 +619,58 @@ private theorem exists_core_matrices_of_base_design {F : Type*} [Field F] [Finty
   · intro i j; dsimp [X]; split_ifs <;> simp
   · intro i j; dsimp [Y]; split_ifs <;> simp
   · intro i
-    have hr := (eR₁ i).2; simp only [R₁, Finset.mem_filter, Finset.mem_erase] at hr
-    have hC₁_eq : C₁.filter (· ∈ (eR₁ i).1) = ((eR₁ i).1 ∩ β₀).erase p₀ := by
+    have hr := (eR₁ i).property; simp only [R₁, Finset.mem_filter, Finset.mem_erase] at hr
+    have hC₁_eq : C₁.filter (· ∈ (eR₁ i).val) = ((eR₁ i).val ∩ β₀).erase p₀ := by
       ext x; simp only [C₁, Finset.mem_filter, Finset.mem_inter, Finset.mem_erase]; tauto
-    change (∑ j : Fˣ, if (eC₁ j).1 ∈ (eR₁ i).1 then (1 : ℤ) else 0) = (m : ℤ) - 1
-    rw [sum_indicator_subtype_equiv eC₁ (· ∈ (eR₁ i).1), hC₁_eq,
+    change (∑ j : Fˣ, if (eC₁ j).val ∈ (eR₁ i).val then (1 : ℤ) else 0) = (m : ℤ) - 1
+    rw [sum_indicator_subtype_equiv eC₁ (· ∈ (eR₁ i).val), hC₁_eq,
       Finset.card_erase_of_mem (Finset.mem_inter.mpr ⟨hr.2, hp₀⟩),
       hB₀.card_inter_eq (by omega) hr.1.2 hβ₀ hr.1.1, Nat.cast_sub hm, Nat.cast_one]
   · intro i
-    change (∑ j : Fin (q + 1), if (eC₀ j).1 ∈ (eR₁ i).1 then (1 : ℤ) else 0) = (m : ℤ) + 1
-    rw [sum_indicator_subtype_equiv eC₀ (· ∈ (eR₁ i).1),
-      hcard_C₀ (eR₁ i).1 (Finset.mem_filter.mp (eR₁ i).2).1]; push_cast; ring
+    change (∑ j : Fin (q + 1), if (eC₀ j).val ∈ (eR₁ i).val then (1 : ℤ) else 0) = (m : ℤ) + 1
+    rw [sum_indicator_subtype_equiv eC₀ (· ∈ (eR₁ i).val),
+      hcard_C₀ (eR₁ i).val (Finset.mem_filter.mp (eR₁ i).property).1]; push_cast; ring
   · intro i
-    have hr := (eR₀ i).2; simp only [R₀, Finset.mem_filter, Finset.mem_erase] at hr
-    have hC₁_eq : C₁.filter (· ∈ (eR₀ i).1) = (eR₀ i).1 ∩ β₀ := by
+    have hr := (eR₀ i).property; simp only [R₀, Finset.mem_filter, Finset.mem_erase] at hr
+    have hC₁_eq : C₁.filter (· ∈ (eR₀ i).val) = (eR₀ i).val ∩ β₀ := by
       ext x; simp only [C₁, Finset.mem_filter, Finset.mem_inter, Finset.mem_erase]
       exact ⟨fun ⟨⟨_, h2⟩, h1⟩ ↦ ⟨h1, h2⟩,
         fun ⟨h1, h2⟩ ↦ ⟨⟨fun hx ↦ hr.2 (hx ▸ h1), h2⟩, h1⟩⟩
-    change (∑ j : Fˣ, if (eC₁ j).1 ∈ (eR₀ i).1 then (1 : ℤ) else 0) = (m : ℤ)
-    rw [sum_indicator_subtype_equiv eC₁ (· ∈ (eR₀ i).1), hC₁_eq,
+    change (∑ j : Fˣ, if (eC₁ j).val ∈ (eR₀ i).val then (1 : ℤ) else 0) = (m : ℤ)
+    rw [sum_indicator_subtype_equiv eC₁ (· ∈ (eR₀ i).val), hC₁_eq,
       hB₀.card_inter_eq (by omega) hr.1.2 hβ₀ hr.1.1]
   · intro i
-    change (∑ j : Fin (q + 1), if (eC₀ j).1 ∈ (eR₀ i).1 then (1 : ℤ) else 0) = (m : ℤ) + 1
-    rw [sum_indicator_subtype_equiv eC₀ (· ∈ (eR₀ i).1),
-      hcard_C₀ (eR₀ i).1 (Finset.mem_filter.mp (eR₀ i).2).1]; push_cast; ring
+    change (∑ j : Fin (q + 1), if (eC₀ j).val ∈ (eR₀ i).val then (1 : ℤ) else 0) = (m : ℤ) + 1
+    rw [sum_indicator_subtype_equiv eC₀ (· ∈ (eR₀ i).val),
+      hcard_C₀ (eR₀ i).val (Finset.mem_filter.mp (eR₀ i).property).1]; push_cast; ring
   · intro j
-    have hj : (eC₁ j).1 ∈ β₀ := (Finset.mem_erase.mp (eC₁ j).2).2
-    change (∑ i : Fˣ, if (eC₁ j).1 ∈ (eR₁ i).1 then (1 : ℤ) else 0) +
-      (∑ i : Fin (q + 1), if (eC₁ j).1 ∈ (eR₀ i).1 then (1 : ℤ) else 0) = 2 * (m : ℤ)
+    have hj : (eC₁ j).val ∈ β₀ := (Finset.mem_erase.mp (eC₁ j).property).2
+    change (∑ i : Fˣ, if (eC₁ j).val ∈ (eR₁ i).val then (1 : ℤ) else 0) +
+      (∑ i : Fin (q + 1), if (eC₁ j).val ∈ (eR₀ i).val then (1 : ℤ) else 0) = 2 * (m : ℤ)
     rw [hsum_R]
-    have hfilt : (B₀.erase β₀).filter ((eC₁ j).1 ∈ ·) = (B₀.filter ((eC₁ j).1 ∈ ·)).erase β₀ := by
+    have hfilt : (B₀.erase β₀).filter ((eC₁ j).val ∈ ·) =
+        (B₀.filter ((eC₁ j).val ∈ ·)).erase β₀ := by
       ext β; simp only [Finset.mem_filter, Finset.mem_erase]; tauto
     rw [hfilt, Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hβ₀, hj⟩),
       hB₀.card_filter_mem_eq (by omega)]
     rw [show q - 1 = 2 * m by omega]; push_cast; ring
   · intro j
-    have hj : (eC₀ j).1 ∉ β₀ := (Finset.mem_filter.mp (eC₀ j).2).2
-    change (∑ i : Fˣ, if (eC₀ j).1 ∈ (eR₁ i).1 then (1 : ℤ) else 0) +
-      (∑ i : Fin (q + 1), if (eC₀ j).1 ∈ (eR₀ i).1 then (1 : ℤ) else 0) = 2 * (m : ℤ) + 1
+    have hj : (eC₀ j).val ∉ β₀ := (Finset.mem_filter.mp (eC₀ j).property).2
+    change (∑ i : Fˣ, if (eC₀ j).val ∈ (eR₁ i).val then (1 : ℤ) else 0) +
+      (∑ i : Fin (q + 1), if (eC₀ j).val ∈ (eR₀ i).val then (1 : ℤ) else 0) = 2 * (m : ℤ) + 1
     rw [hsum_R]
-    have hfilt : (B₀.erase β₀).filter ((eC₀ j).1 ∈ ·) = B₀.filter ((eC₀ j).1 ∈ ·) := by
+    have hfilt : (B₀.erase β₀).filter ((eC₀ j).val ∈ ·) = B₀.filter ((eC₀ j).val ∈ ·) := by
       ext β; simp only [Finset.mem_filter, Finset.mem_erase]
       exact ⟨fun ⟨⟨_, h1⟩, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨fun h ↦ hj (h ▸ h2), h1⟩, h2⟩⟩
     rw [hfilt, hB₀.card_filter_mem_eq (by omega), hq]; push_cast; ring
   · intro i₁ i₂
     simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    change (∑ j : Fˣ, (if (eC₁ j).1 ∈ (eR₁ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₁ j).1 ∈ (eR₁ i₂).1 then (1 : ℤ) else 0)) +
-      (∑ j : Fin (q + 1), (if (eC₀ j).1 ∈ (eR₁ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₀ j).1 ∈ (eR₁ i₂).1 then (1 : ℤ) else 0)) = _
+    change (∑ j : Fˣ, (if (eC₁ j).val ∈ (eR₁ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₁ j).val ∈ (eR₁ i₂).val then (1 : ℤ) else 0)) +
+      (∑ j : Fin (q + 1), (if (eC₀ j).val ∈ (eR₁ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₀ j).val ∈ (eR₁ i₂).val then (1 : ℤ) else 0)) = _
     rw [hsum_pair_C]
-    have hr₁ := (eR₁ i₁).2; have hr₂ := (eR₁ i₂).2
+    have hr₁ := (eR₁ i₁).property; have hr₂ := (eR₁ i₂).property
     simp only [R₁, Finset.mem_filter, Finset.mem_erase] at hr₁ hr₂
     rw [Finset.card_erase_of_mem (Finset.mem_inter.mpr ⟨hr₁.2, hr₂.2⟩)]
     by_cases hi : i₁ = i₂
@@ -674,38 +678,38 @@ private theorem exists_core_matrices_of_base_design {F : Type*} [Field F] [Finty
       rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, Finset.inter_self,
         hB₀.isBIBD.card_block hr₁.1.2, show q - 1 = 2 * m by omega]; push_cast; ring
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hi]
-      have hne : (eR₁ i₁).1 ≠ (eR₁ i₂).1 := fun h ↦ hi (eR₁.injective (Subtype.ext h))
+      have hne : (eR₁ i₁).val ≠ (eR₁ i₂).val := fun h ↦ hi (eR₁.injective (Subtype.ext h))
       rw [hB₀.card_inter_eq (by omega) hr₁.1.2 hr₂.1.2 hne, Nat.cast_sub hm, Nat.cast_one]
   · intro i₁ i₂
     simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    change (∑ j : Fˣ, (if (eC₁ j).1 ∈ (eR₁ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₁ j).1 ∈ (eR₀ i₂).1 then (1 : ℤ) else 0)) +
-      (∑ j : Fin (q + 1), (if (eC₀ j).1 ∈ (eR₁ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₀ j).1 ∈ (eR₀ i₂).1 then (1 : ℤ) else 0)) = _
+    change (∑ j : Fˣ, (if (eC₁ j).val ∈ (eR₁ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₁ j).val ∈ (eR₀ i₂).val then (1 : ℤ) else 0)) +
+      (∑ j : Fin (q + 1), (if (eC₀ j).val ∈ (eR₁ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₀ j).val ∈ (eR₀ i₂).val then (1 : ℤ) else 0)) = _
     rw [hsum_pair_C]
-    have hr₁ := (eR₁ i₁).2; have hr₂ := (eR₀ i₂).2
+    have hr₁ := (eR₁ i₁).property; have hr₂ := (eR₀ i₂).property
     simp only [R₁, R₀, Finset.mem_filter, Finset.mem_erase] at hr₁ hr₂
     rw [Finset.erase_eq_of_notMem (fun hx ↦ hr₂.2 (Finset.mem_inter.mp hx).2),
       hB₀.card_inter_eq (by omega) hr₁.1.2 hr₂.1.2 (fun h ↦ hr₂.2 (h ▸ hr₁.2))]
   · intro i₁ i₂
     simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    change (∑ j : Fˣ, (if (eC₁ j).1 ∈ (eR₀ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₁ j).1 ∈ (eR₁ i₂).1 then (1 : ℤ) else 0)) +
-      (∑ j : Fin (q + 1), (if (eC₀ j).1 ∈ (eR₀ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₀ j).1 ∈ (eR₁ i₂).1 then (1 : ℤ) else 0)) = _
+    change (∑ j : Fˣ, (if (eC₁ j).val ∈ (eR₀ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₁ j).val ∈ (eR₁ i₂).val then (1 : ℤ) else 0)) +
+      (∑ j : Fin (q + 1), (if (eC₀ j).val ∈ (eR₀ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₀ j).val ∈ (eR₁ i₂).val then (1 : ℤ) else 0)) = _
     rw [hsum_pair_C]
-    have hr₁ := (eR₀ i₁).2; have hr₂ := (eR₁ i₂).2
+    have hr₁ := (eR₀ i₁).property; have hr₂ := (eR₁ i₂).property
     simp only [R₁, R₀, Finset.mem_filter, Finset.mem_erase] at hr₁ hr₂
     rw [Finset.erase_eq_of_notMem (fun hx ↦ hr₁.2 (Finset.mem_inter.mp hx).1),
       hB₀.card_inter_eq (by omega) hr₁.1.2 hr₂.1.2 (fun h ↦ hr₁.2 (h ▸ hr₂.2))]
   · intro i₁ i₂
     simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    change (∑ j : Fˣ, (if (eC₁ j).1 ∈ (eR₀ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₁ j).1 ∈ (eR₀ i₂).1 then (1 : ℤ) else 0)) +
-      (∑ j : Fin (q + 1), (if (eC₀ j).1 ∈ (eR₀ i₁).1 then (1 : ℤ) else 0) *
-        (if (eC₀ j).1 ∈ (eR₀ i₂).1 then (1 : ℤ) else 0)) = _
+    change (∑ j : Fˣ, (if (eC₁ j).val ∈ (eR₀ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₁ j).val ∈ (eR₀ i₂).val then (1 : ℤ) else 0)) +
+      (∑ j : Fin (q + 1), (if (eC₀ j).val ∈ (eR₀ i₁).val then (1 : ℤ) else 0) *
+        (if (eC₀ j).val ∈ (eR₀ i₂).val then (1 : ℤ) else 0)) = _
     rw [hsum_pair_C]
-    have hr₁ := (eR₀ i₁).2; have hr₂ := (eR₀ i₂).2
+    have hr₁ := (eR₀ i₁).property; have hr₂ := (eR₀ i₂).property
     simp only [R₀, Finset.mem_filter, Finset.mem_erase] at hr₁ hr₂
     rw [Finset.erase_eq_of_notMem (fun hx ↦ hr₁.2 (Finset.mem_inter.mp hx).1)]
     by_cases hi : i₁ = i₂
@@ -713,7 +717,7 @@ private theorem exists_core_matrices_of_base_design {F : Type*} [Field F] [Finty
       rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, Finset.inter_self,
         hB₀.isBIBD.card_block hr₁.1.2, hq]; push_cast; ring
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hi]
-      have hne : (eR₀ i₁).1 ≠ (eR₀ i₂).1 := fun h ↦ hi (eR₀.injective (Subtype.ext h))
+      have hne : (eR₀ i₁).val ≠ (eR₀ i₂).val := fun h ↦ hi (eR₀.injective (Subtype.ext h))
       rw [hB₀.card_inter_eq (by omega) hr₁.1.2 hr₂.1.2 hne]
 
 private def ioninBlock {F : Type*} [Field F] [Fintype F] [DecidableEq F]

@@ -34,6 +34,11 @@ explicit difference and shift benchmarks.
   `Matrix.RowFinite.mul_lowerToeplitz_geomDiffSeq_one_sq`,
   `Matrix.RowFinite.not_isUnit_lowerToeplitz_single_one_rat`,
   `Matrix.not_isColFinite_lowerToeplitzInf_const_one`.
+
+## References
+
+* Mattia Zorzi, *A second-order generalization of TC and DC kernels*, arXiv:2109.09562 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -565,17 +570,17 @@ variable (R) in
 lower-triangular subring $M_{\mathrm{lt}}(\mathbb{N}, R)$ to $M_T(R)$. -/
 noncomputable def lowerTriangularTruncRingHom (T : ℕ) :
     lowerTriangularSubring R →+* Matrix (Fin T) (Fin T) R where
-  toFun A := truncFin T A.1.val
+  toFun A := truncFin T A.val.val
   map_one' := truncFin_one_val T
-  map_mul' A B := truncFin_mul_of_isLowerTriangularNat B.1 T A.2
+  map_mul' A B := truncFin_mul_of_isLowerTriangularNat B.val T A.property
   map_zero' := rfl
   map_add' _ _ := rfl
 
 theorem lowerTriangularTruncRingHom_def (T : ℕ) (A : lowerTriangularSubring R) :
-    lowerTriangularTruncRingHom R T A = truncFin T A.1.val := rfl
+    lowerTriangularTruncRingHom R T A = truncFin T A.val.val := rfl
 
 @[simp, grind =] theorem lowerTriangularTruncRingHom_apply (T : ℕ) (A : lowerTriangularSubring R) :
-    lowerTriangularTruncRingHom R T A = truncFin T A.1.val := rfl
+    lowerTriangularTruncRingHom R T A = truncFin T A.val.val := rfl
 
 /-- If two lower-triangular matrices `A, B : RowFinite ℕ R` are mutual inverses, then their leading
 `T × T` truncations are mutual inverses in `Matrix (Fin T) (Fin T) R` for every `T : ℕ`. -/
@@ -756,7 +761,7 @@ division ring `K` (Ford, Savostyanov, and Zamarashkin, 2014):
 $b_0 = a_0^{-1}$ and $b_k = -a_0^{-1} \sum_{j = 0}^{k - 1} a_{k - j} b_j$ for $k \ge 1$. -/
 def lowerToeplitzInvSeq (a : ℕ → K) : ℕ → K
   | 0 => (a 0)⁻¹
-  | k + 1 => -(a 0)⁻¹ * ∑ j : Fin (k + 1), a (k + 1 - j.1) * lowerToeplitzInvSeq a j.1
+  | k + 1 => -(a 0)⁻¹ * ∑ j : Fin (k + 1), a (k + 1 - j.val) * lowerToeplitzInvSeq a j.val
 termination_by k => k
 decreasing_by exact j.isLt
 

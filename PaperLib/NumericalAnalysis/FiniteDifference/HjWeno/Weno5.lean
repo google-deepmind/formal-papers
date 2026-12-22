@@ -45,6 +45,12 @@ via `wenoWeights`, `wenoRecon`, `fdStencilOp`, and `balsaraShuBeta`:
   `hjWeno5LinearDerivRight_polynomial_exact`, `hjWeno5LinearDerivLeft_sub_deriv_isBigO`,
   `hjWeno5LinearDerivRight_sub_deriv_isBigO`, `hjWeno5PartialLeft_cubic`,
   `hjWeno5PartialRight_cubic`, `hjWeno5Weights_step_gt`, `hjWeno5Left_step_ne_linear`.
+
+## References
+
+* Yuan Liu, Jianliang Qian, *High-order WENO-based semi-implicit Newton-type fast sweeping
+  methods for static Hamilton-Jacobi equations*, arXiv:2608.01304 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -177,10 +183,10 @@ theorem hjWeno5Left_def (ε : ℝ) (D : Fin 5 → ℝ) :
 
 /-- Right-biased (`∂⁺`) fifth-order HJ-WENO5 reconstruction by mirror symmetry. -/
 noncomputable def hjWeno5Right (ε : ℝ) (D : Fin 5 → ℝ) : ℝ :=
-  hjWeno5Left ε (fun j ↦ D ⟨4 - j.1, by omega⟩)
+  hjWeno5Left ε (fun j ↦ D ⟨4 - j.val, by omega⟩)
 
 theorem hjWeno5Right_def (ε : ℝ) (D : Fin 5 → ℝ) :
-    hjWeno5Right ε D = hjWeno5Left ε (fun j ↦ D ⟨4 - j.1, by omega⟩) := rfl
+    hjWeno5Right ε D = hjWeno5Left ε (fun j ↦ D ⟨4 - j.val, by omega⟩) := rfl
 
 end Definitions
 
@@ -242,7 +248,7 @@ private lemma hjWeno5BasisPoly_eq_coeffs (k : Fin 3) :
 /-- Each WENO5 substencil equals the evaluation at `0` of its basis combination. -/
 theorem hjWeno5Substencil_eq_eval_zero (D : Fin 5 → ℝ) (k : Fin 3) :
     hjWeno5Substencil D k =
-      (∑ u : Fin 3, D ⟨k.1 + u.1, by omega⟩ • hjWeno5BasisPoly k u).eval 0 := by
+      (∑ u : Fin 3, D ⟨k.val + u.val, by omega⟩ • hjWeno5BasisPoly k u).eval 0 := by
   rw [Fin.sum_univ_three, Polynomial.eval_add, Polynomial.eval_add]
   simp only [Polynomial.eval_smul, smul_eq_mul]
   fin_cases k <;> simp [hjWeno5BasisPoly_def] <;> ring
@@ -291,7 +297,7 @@ private lemma balsaraShuBeta_quadratic (a₀ a₁ a₂ D : Fin 3 → ℝ) :
 /-- Exact equivalence between `hjWeno5Beta D k` and `balsaraShuBeta` on `hjWeno5BasisPoly k`. -/
 theorem hjWeno5Beta_eq_balsaraShu (D : Fin 5 → ℝ) (k : Fin 3) :
     hjWeno5Beta D k =
-      balsaraShuBeta (hjWeno5BasisPoly k) (fun u ↦ D ⟨k.1 + u.1, by omega⟩) := by
+      balsaraShuBeta (hjWeno5BasisPoly k) (fun u ↦ D ⟨k.val + u.val, by omega⟩) := by
   rw [hjWeno5BasisPoly_eq_coeffs k, balsaraShuBeta_quadratic]
   simp only [Fin.sum_univ_three]; fin_cases k <;> simp [basisCoeffs] <;> ring
 
@@ -304,8 +310,8 @@ private lemma sos_eq_zero_iff (a b : ℝ) :
 /-- Exact vanishing characterization of `hjWeno5Beta D k`: `hjWeno5Beta D k = 0` iff the three
 divided differences in substencil `k` are equal. -/
 theorem hjWeno5Beta_eq_zero_iff (D : Fin 5 → ℝ) (k : Fin 3) :
-    hjWeno5Beta D k = 0 ↔ D ⟨k.1, by omega⟩ = D ⟨k.1 + 1, by omega⟩ ∧
-        D ⟨k.1 + 1, by omega⟩ = D ⟨k.1 + 2, by omega⟩ := by
+    hjWeno5Beta D k = 0 ↔ D ⟨k.val, by omega⟩ = D ⟨k.val + 1, by omega⟩ ∧
+        D ⟨k.val + 1, by omega⟩ = D ⟨k.val + 2, by omega⟩ := by
   fin_cases k <;> simp only [hjWeno5Beta_def, sos_eq_zero_iff]
   · change _ ↔ D 0 = D 1 ∧ D 1 = D 2; constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> linarith
   · change _ ↔ D 1 = D 2 ∧ D 2 = D 3; constructor <;> intro ⟨h1, h2⟩ <;> constructor <;> linarith
@@ -356,7 +362,7 @@ theorem hjWeno5Left_add_const {ε : ℝ} (hε : 0 < ε) (D : Fin 5 → ℝ) (c :
 /-- Shift equivariance of `hjWeno5Right` under adding a constant `c` when `0 < ε`. -/
 theorem hjWeno5Right_add_const {ε : ℝ} (hε : 0 < ε) (D : Fin 5 → ℝ) (c : ℝ) :
     hjWeno5Right ε (fun j ↦ D j + c) = hjWeno5Right ε D + c :=
-  hjWeno5Left_add_const hε (fun j ↦ D ⟨4 - j.1, by omega⟩) c
+  hjWeno5Left_add_const hε (fun j ↦ D ⟨4 - j.val, by omega⟩) c
 end SmoothnessIndicators
 
 /-! ### 3. 1D and Multi-D Derivative Operators and Accuracy -/
@@ -387,10 +393,10 @@ private lemma hjWeno5DivDiffLeft_eval (h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (rw [hjWeno5DivDiffLeft_def]; congr 2 <;> norm_num)
 
 private lemma hjWeno5DivDiffRight_mirror (h : ℝ) (u : ℝ → ℝ) (x : ℝ) (j : Fin 5) :
-    hjWeno5DivDiffRight h u x ⟨4 - j.1, by omega⟩ = hjWeno5DivDiffLeft (-h) u x j := by
+    hjWeno5DivDiffRight h u x ⟨4 - j.val, by omega⟩ = hjWeno5DivDiffLeft (-h) u x j := by
   rw [hjWeno5DivDiffRight_def, hjWeno5DivDiffLeft_def,
-    show ((⟨4 - j.1, by omega⟩ : Fin 5) : ℝ) = 4 - (j : ℝ) by
-      simp [Nat.cast_sub (by omega : j.1 ≤ 4)],
+    show ((⟨4 - j.val, by omega⟩ : Fin 5) : ℝ) = 4 - (j : ℝ) by
+      simp [Nat.cast_sub (by omega : j.val ≤ 4)],
     show (4 - (j : ℝ) - 1) * h = ((j : ℝ) - 3) * (-h) by ring,
     show (4 - (j : ℝ) - 2) * h = ((j : ℝ) - 2) * (-h) by ring, div_neg, ← neg_div, neg_sub]
 
@@ -408,7 +414,7 @@ noncomputable def hjWeno5LinearDerivLeft (h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
 
 /-- 1D ideal linear right-biased HJ-WENO5 derivative operator at spacing `h`. -/
 noncomputable def hjWeno5LinearDerivRight (h : ℝ) (u : ℝ → ℝ) (x : ℝ) : ℝ :=
-  hjWeno5Linear (fun j ↦ hjWeno5DivDiffRight h u x ⟨4 - j.1, by omega⟩)
+  hjWeno5Linear (fun j ↦ hjWeno5DivDiffRight h u x ⟨4 - j.val, by omega⟩)
 
 theorem hjWeno5DerivLeft_def (ε h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
     hjWeno5DerivLeft ε h u x = hjWeno5Left ε (hjWeno5DivDiffLeft h u x) := rfl
@@ -421,7 +427,7 @@ theorem hjWeno5LinearDerivLeft_def (h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
 
 theorem hjWeno5LinearDerivRight_def (h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
     hjWeno5LinearDerivRight h u x =
-      hjWeno5Linear (fun j ↦ hjWeno5DivDiffRight h u x ⟨4 - j.1, by omega⟩) := rfl
+      hjWeno5Linear (fun j ↦ hjWeno5DivDiffRight h u x ⟨4 - j.val, by omega⟩) := rfl
 
 /-- Mirror symmetry connecting `hjWeno5DerivRight` at `h` to `hjWeno5DerivLeft` at `-h`. -/
 theorem hjWeno5DerivRight_eq_left_neg (ε h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
@@ -697,7 +703,7 @@ section Witnesses
 /-- Non-oscillatory weight concentration near `(0, 0, 0, 1, 1)` at `ε = 1 / 100`: stencil `0`
 receives weight `> 99 / 100` while normalized weights lie in `(0, 1)` and sum to `1`. -/
 theorem hjWeno5Weights_step_gt :
-    let D : Fin 5 → ℝ := fun j ↦ if j.1 < 3 then 0 else 1
+    let D : Fin 5 → ℝ := fun j ↦ if j.val < 3 then 0 else 1
     (99 / 100 : ℝ) < hjWeno5Weights (1 / 100) D 0 ∧ hjWeno5Weights (1 / 100) D 0 ∈ Set.Ioo 0 1 ∧
       ∑ k : Fin 3, hjWeno5Weights (1 / 100) D k = 1 := by
   intro D
@@ -708,7 +714,7 @@ theorem hjWeno5Weights_step_gt :
 
 /-- Strict separation near `(0, 0, 0, 1, 1)` at `ε = 1 / 100`: `hjWeno5Left ≠ hjWeno5Linear`. -/
 theorem hjWeno5Left_step_ne_linear :
-    let D : Fin 5 → ℝ := fun j ↦ if j.1 < 3 then 0 else 1
+    let D : Fin 5 → ℝ := fun j ↦ if j.val < 3 then 0 else 1
     hjWeno5Left (1 / 100) D ≠ hjWeno5Linear D := by
   intro D
   rw [hjWeno5Left_def, wenoRecon_def, hjWeno5Linear_eq]

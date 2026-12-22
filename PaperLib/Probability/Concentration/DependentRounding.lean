@@ -61,6 +61,8 @@ it satisfies:
   Proc. 42nd IEEE FOCS (2001), 588–597.
 - R. Gandhi, S. Khuller, S. Parthasarathy, and A. Srinivasan, *Dependent rounding and its
   applications to approximation algorithms*, J. ACM 53 (2006), 324–360.
+* Thanh Nguyen, Haoyu Song, Young-San Lin, *A few good choices*, arXiv:2506.22133 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -855,7 +857,7 @@ theorem finsetPMFExpect_exp_neg_ncard_le_of_negCorr_zero {y : α → ℝ} {P : P
           exact mul_le_mul_of_nonneg_left (hneg W) (pow_nonneg hexp_nonneg W.card)
     _ = (∏ _a ∈ S, Real.exp (-t)) * ∏ a ∈ S, (1 + (Real.exp t - 1) * (1 - y a)) := by
           congr 1
-          · rw [Finset.prod_const, ← Real.exp_nat_mul]; congr 1; ring
+          · rw [Finset.prod_const, ← Real.exp_natCast_mul]; congr 1; ring
           · rw [Finset.prod_one_add]
             exact Finset.sum_congr rfl fun W _ ↦ by rw [Finset.prod_mul_distrib, Finset.prod_const]
     _ = ∏ a ∈ S, (1 - y a + y a * Real.exp (-t)) := by

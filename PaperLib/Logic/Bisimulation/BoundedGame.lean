@@ -52,6 +52,15 @@ and finite state spaces:
 - `ReachabilityGame.boundedAltWinningRegionS_of_finite`: constructive finite-state Spoiler bound.
 - `ReachabilityGame.exists_winningRegionS_not_bounded`: sharpness counterexample without
   finite Duplicator branching.
+
+## References
+
+* Rot, Junges, Beohar (2024), Relating Apartness and Branching Bisimulation Games, LNCS 14560 /
+  arXiv:2411.02977 (CC-BY-4.0) — originating paper introducing the Spoiler-winning-region to
+  apartness correspondence, reachability-game modal fixed-point formulation, and bounded-depth
+  stratifications; unattributed in all modules and JSONL files.
+* Geuvers & Jacobs (2021), LMCS 2021 — cited only informally in prose/JSONL notes without full
+  bibliographic metadata (title, year, DOI/URL).
 -/
 
 @[expose] public section
@@ -277,7 +286,7 @@ private lemma exists_maximal_play_consistentWithS (step : SetRel (S ⊕ D) (S �
       rw [hval_eq i (Nat.lt_of_succ_lt hi), hval_eq (i + 1) hi] at h1
       exact hnext_some _ _ h1.symm
     let t : List (S ⊕ D) := List.ofFn fun i : Fin (k₀ - 1) ↦
-      val (i.1 + 1) (by omega)
+      val (i.val + 1) (by omega)
     have hlen : (c₀ :: t).length = k₀ := by simp [t]; omega
     have hidx : ∀ (i : ℕ) (hi : i < k₀), (c₀ :: t)[i]'(by omega) = val i hi := by
       intro i hi
@@ -341,7 +350,7 @@ private def PrefixPath (step : SetRel (S ⊕ D) (S ⊕ D)) (π : S → S ⊕ D) 
 
 private def prefixLast {step : SetRel (S ⊕ D) (S ⊕ D)} {π : S → S ⊕ D} {c₀ : S ⊕ D} :
     ∀ {k : ℕ}, PrefixPath step π c₀ k → S ⊕ D
-  | 0, q => q.1
+  | 0, q => q.val
   | _ + 1, q => q.2
 
 private def IsLegalPrefixPath (step : SetRel (S ⊕ D) (S ⊕ D)) (π : S → S ⊕ D) (c₀ : S ⊕ D) :
@@ -361,39 +370,40 @@ private lemma finite_legalPrefix (step : SetRel (S ⊕ D) (S ⊕ D))
   induction k with
   | zero =>
     have hsub : Subsingleton (LegalPrefix step π c₀ 0) :=
-      ⟨fun a b ↦ Subtype.ext (Subtype.ext (a.1.2.trans b.1.2.symm))⟩
+      ⟨fun a b ↦ Subtype.ext (Subtype.ext (a.val.property.trans b.val.property.symm))⟩
     exact Finite.of_subsingleton
   | succ k ih =>
     let StepFiber (q : LegalPrefix step π c₀ k) : Type (max u v) :=
-      {c' : S ⊕ D // (prefixLast q.1, c') ∈ step ∧ ∀ s : S, prefixLast q.1 = Sum.inl s → c' = π s}
+      {c' : S ⊕ D // (prefixLast q.val, c') ∈ step ∧ ∀ s : S, prefixLast q.val = Sum.inl s →
+          c' = π s}
     have hfib_fin : ∀ q : LegalPrefix step π c₀ k, Finite (StepFiber q) := by
       intro q
-      cases hq : prefixLast q.1 with
+      cases hq : prefixLast q.val with
       | inl s =>
         have hsub : Subsingleton (StepFiber q) :=
-          ⟨fun a b ↦ Subtype.ext ((a.2.2 s hq).trans (b.2.2 s hq).symm)⟩
+          ⟨fun a b ↦ Subtype.ext ((a.property.2 s hq).trans (b.property.2 s hq).symm)⟩
         exact Finite.of_subsingleton
       | inr d =>
         have : Finite (step.succ (Sum.inr d)) := (hfin d).to_subtype
         refine Finite.of_injective
-          (fun a : StepFiber q ↦ (⟨a.1, hq ▸ a.2.1⟩ : step.succ (Sum.inr d))) ?_
+          (fun a : StepFiber q ↦ (⟨a.val, hq ▸ a.property.1⟩ : step.succ (Sum.inr d))) ?_
         intro a b hab
-        exact Subtype.ext (congrArg (fun x : step.succ (Sum.inr d) ↦ x.1) hab)
+        exact Subtype.ext (congrArg (fun x : step.succ (Sum.inr d) ↦ x.val) hab)
     let fwd : LegalPrefix step π c₀ (k + 1) → Σ q : LegalPrefix step π c₀ k, StepFiber q :=
-      fun p ↦ ⟨⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2.1, p.2.2.2⟩⟩
+      fun p ↦ ⟨⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2.1, p.property.2.2⟩⟩
     refine Finite.of_injective fwd ?_
     intro a b hab
     rcases a with ⟨⟨a1, a2⟩, ha⟩
     rcases b with ⟨⟨b1, b2⟩, hb⟩
-    have h1 : a1 = b1 := congrArg (fun x ↦ x.1.1) hab
+    have h1 : a1 = b1 := congrArg (fun x ↦ x.1.val) hab
     have h2 : a2 = b2 :=
-      congrArg (fun x : Σ q : LegalPrefix step π c₀ k, StepFiber q ↦ (x.2.1 : S ⊕ D)) hab
+      congrArg (fun x : Σ q : LegalPrefix step π c₀ k, StepFiber q ↦ (x.2.val : S ⊕ D)) hab
     subst h1; subst h2; rfl
 
 private lemma legalPrefix_of_fin_play (step : SetRel (S ⊕ D) (S ⊕ D)) (π : S → S ⊕ D)
     {c₀ : S ⊕ D} (h : S ⊕ D) (t : List (S ⊕ D)) (hh : h = c₀)
     (hleg : (Play.fin h t).IsLegal step) (hcons : (Play.fin h t).ConsistentWithS π) :
-    ∃ q : LegalPrefix step π c₀ t.length, prefixLast q.1 = Play.finLast h t := by
+    ∃ q : LegalPrefix step π c₀ t.length, prefixLast q.val = Play.finLast h t := by
   induction t using List.reverseRecOn with
   | nil =>
     exact ⟨⟨⟨c₀, rfl⟩, trivial⟩, hh.symm⟩
@@ -495,15 +505,15 @@ theorem exists_finLength_bound_of_isDuplicatorImageFinite
       exact False.elim (hwin (.inf f) hhead hleg (Play.isMaximal_inf step f) hcons)
   let _ : ∀ k, Finite (LegalPrefix step π c₀ k) := finite_legalPrefix step hfin π c₀
   let β : ∀ k, LegalPrefix step π c₀ (k + 1) → LegalPrefix step π c₀ k :=
-    fun _ q ↦ ⟨q.1.1, q.2.1⟩
+    fun _ q ↦ ⟨q.val.1, q.property.1⟩
   obtain ⟨s, hs⟩ := TauCeti.exists_forall_map_succ_eq_of_finite β
-  let f : ℕ → S ⊕ D := fun k ↦ prefixLast (s k).1
-  have hf0 : f 0 = c₀ := (s 0).1.2
+  let f : ℕ → S ⊕ D := fun k ↦ prefixLast (s k).val
+  have hf0 : f 0 = c₀ := (s 0).val.property
   have hf_step : ∀ k : ℕ,
       (f k, f (k + 1)) ∈ step ∧ ∀ s₀ : S, f k = Sum.inl s₀ → f (k + 1) = π s₀ := by
     intro k
-    have hsucc : (s (k + 1)).1.1 = (s k).1 := congrArg Subtype.val (hs k)
-    have hp := (s (k + 1)).2
+    have hsucc : (s (k + 1)).val.1 = (s k).val := congrArg Subtype.val (hs k)
+    have hp := (s (k + 1)).property
     dsimp [IsLegalPrefixPath] at hp
     rw [hsucc] at hp
     exact ⟨hp.2.1, hp.2.2⟩

@@ -33,6 +33,11 @@ Grover search inside Heinrich's quantum query model (`QuantumQuery`).
   the Grover iterate $G = (2|A_0\rangle\langle A_0| - I) S_\chi$.
 - `QuantumQuery.bhmt_qpe_prob_ge`: exact $8 / \pi^2$ Dirichlet-kernel lower bound on the
   quantum phase-estimation success probability for arbitrary $M \ge 1$ and $\theta \in [0, \pi/2]$.
+
+## References
+
+* Linjian Ma, Chao Yang, *Low Rank Approximation in Simulations of Quantum Algorithms*,
+  arXiv:2104.11396 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +80,7 @@ private lemma sum_qftPhase_orthog {M : ℕ} (hM : 1 ≤ M) (d : ℤ) (hd : ¬ ((
     ∑ k : Fin M, qftPhase M d k.val = 0 := by
   let r : ℂ := Complex.exp (Complex.I * ((2 * Real.pi * (d : ℝ)) / (M : ℝ)))
   have hterm : ∀ k : ℕ, qftPhase M d k = r ^ k := fun k ↦ by
-    dsimp only [qftPhase, r]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    dsimp only [qftPhase, r]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hr_ne : r ≠ 1 := by
     intro hr1
     have hsin := Complex.norm_exp_I_mul_ofReal_sub_one ((2 * Real.pi * (d : ℝ)) / (M : ℝ))
@@ -95,7 +100,7 @@ private lemma sum_qftPhase_orthog {M : ℕ} (hM : 1 ≤ M) (d : ℤ) (hd : ¬ ((
       field_simp [hM_ne, hpi_ne] at this; linarith
     exact hd ⟨m, by exact_mod_cast (by linarith : (d : ℝ) = (M : ℝ) * (m : ℝ))⟩
   have hrM : r ^ M = 1 := by
-    dsimp only [r]; rw [← Complex.exp_nat_mul]
+    dsimp only [r]; rw [← Complex.exp_natCast_mul]
     have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hexp : (M : ℂ) * (Complex.I * ((2 * Real.pi * (d : ℝ)) / (M : ℝ))) =
         (d : ℤ) * (2 * Real.pi * Complex.I) := by
@@ -483,14 +488,14 @@ theorem grover_qpe_slice_norm_sq {H : Type*} [NormedAddCommGroup H] [InnerProduc
         fun j ↦ by
           rw [show Complex.I * (2 * (j.val : ℝ) * ((Real.pi / 2 : ℝ) : ℂ)) =
               (j.val : ℂ) * (Real.pi * Complex.I) by push_cast; ring,
-            Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+            Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
       have hexp_neg : ∀ j : Fin M,
           Complex.exp (Complex.I * (2 * (-1 : ℝ) * (j.val : ℝ) * ((Real.pi / 2 : ℝ) : ℂ))) =
             (-1 : ℂ) ^ j.val :=
         fun j ↦ by
           rw [show Complex.I * (2 * (-1 : ℝ) * (j.val : ℝ) * ((Real.pi / 2 : ℝ) : ℂ)) =
               (j.val : ℂ) * (-(Real.pi * Complex.I)) by push_cast; ring,
-            Complex.exp_nat_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
+            Complex.exp_natCast_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
       have hslice : sliceY =
           (((M : ℝ)⁻¹ : ℂ) *
             ∑ j : Fin M, ((-1 : ℂ) ^ j.val) * star (qftPhase M y.val j.val)) • a0 := by
@@ -882,7 +887,7 @@ theorem bhmt_qpe_prob_ge {M : ℕ} (hM : 1 ≤ M) {θ : ℝ} (hθ0 : 0 ≤ θ) (
         Complex.exp (Complex.I * (2 * σ * (j : ℝ) * θ)) * star (qftPhase M y.val j) = r ^ j := by
       intro j
       rw [← qftPhase_neg_left]; dsimp only [qftPhase, r, α, Δ]
-      rw [← Complex.exp_add, ← Complex.exp_nat_mul]
+      rw [← Complex.exp_add, ← Complex.exp_natCast_mul]
       congr 1
       have hreal : 2 * σ * (j : ℝ) * θ + 2 * Real.pi * ((-(y.val : ℤ) * (j : ℤ) : ℤ) : ℝ) / M =
           (j : ℝ) * (2 * Real.pi * (σ * θ / Real.pi - (y.val : ℝ) / M)) := by
@@ -913,7 +918,7 @@ theorem bhmt_qpe_prob_ge {M : ℕ} (hM : 1 ≤ M) {θ : ℝ} (hθ0 : 0 ≤ θ) (
         Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     have hnorm_rMsub : ‖r ^ M - 1‖ = 2 * |Real.sin (Real.pi * M * Δ)| := by
       dsimp only [r, α]
-      rw [← Complex.exp_nat_mul, show (M : ℂ) * (Complex.I * ↑(2 * Real.pi * Δ)) =
+      rw [← Complex.exp_natCast_mul, show (M : ℂ) * (Complex.I * ↑(2 * Real.pi * Δ)) =
           Complex.I * ↑(2 * Real.pi * M * Δ) by push_cast; ring,
         Complex.norm_exp_I_mul_ofReal_sub_one,
         show 2 * Real.pi * M * Δ / 2 = Real.pi * M * Δ by ring,

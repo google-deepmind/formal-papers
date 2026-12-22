@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import PaperLib.Probability.HypoellipticDiffusion.TimeIntegralBounds
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Vector Multi-Brownian Itô Processes, Linear SDEs, and $L^2$ Grönwall Uniqueness
@@ -183,7 +183,7 @@ theorem forall_brownianIntegrable_ofLp_iff [Fintype n] {mΩ : MeasurableSpace Ω
     exact (h i).memLp_timeMeasure T
   · rintro ⟨hpred, hlp⟩ i
     refine ⟨hpred i, fun T ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     exact (memLp_two_euclidean_iff.mp (hlp T)) i
 
 end VectorProcessFoundations
@@ -643,17 +643,17 @@ private lemma continuousOn_integral_norm_sq_Icc
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_of_dominated
     (bound := fun ω ↦ (S ω) ^ 2)
-    (fun r ↦ ((hX i).memLp_X r.1.toNNReal).integrable_sq.aestronglyMeasurable)
+    (fun r ↦ ((hX i).memLp_X r.val.toNNReal).integrable_sq.aestronglyMeasurable)
     (fun r ↦ ?_) ((hX i).memLp_sSup_abs_Icc hW_cont T).integrable_sq ?_
   · filter_upwards [(hX i).ae_continuous_X] with ω hω
-    have hr_le : r.1.toNNReal ≤ T := by
-      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.2.1]; exact r.2.2
-    have hle : |(X r.1.toNNReal ω).ofLp i| ≤ S ω :=
-      le_csSup (isCompact_Icc.image hω.abs).bddAbove ⟨r.1.toNNReal, ⟨zero_le, hr_le⟩, rfl⟩
-    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs ((X r.1.toNNReal ω).ofLp i)]
+    have hr_le : r.val.toNNReal ≤ T := by
+      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.property.1]; exact r.property.2
+    have hle : |(X r.val.toNNReal ω).ofLp i| ≤ S ω :=
+      le_csSup (isCompact_Icc.image hω.abs).bddAbove ⟨r.val.toNNReal, ⟨zero_le, hr_le⟩, rfl⟩
+    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs ((X r.val.toNNReal ω).ofLp i)]
     exact pow_le_pow_left₀ (abs_nonneg _) hle 2
   · filter_upwards [(hX i).ae_continuous_X] with ω hω
-    exact (hω.comp (continuous_real_toNNReal.comp continuous_subtype_val)).pow 2
+    exact (hω.comp (continuous_real_toNNReal.comp continuous_subtypeVal)).pow 2
 
 private lemma affine_drift_diff_sq_bounds
     (hW_cont : ∀ k, ∀ᵐ ω ∂P, Continuous (fun t ↦ W k t ω))
@@ -874,9 +874,10 @@ theorem IsLinearItoSDESolution.integral_norm_sq_le_exp
     have hcard_nn : (0 : ℝ) ≤ (Fintype.card ι : ℝ) := Nat.cast_nonneg _
     dsimp only [c₀, K]
     nlinarith [T.coe_nonneg]
+  have ht_mem : (t : ℝ) ∈ Set.Icc (0 : ℝ) (T : ℝ) := ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht⟩
   simpa only [φ, Real.toNNReal_coe, sub_zero, c₀, K] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hK_nn hφ_ineq
-      (t : ℝ) ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht⟩
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hK_nn
+      ((ae_restrict_mem measurableSet_Icc).mono hφ_ineq) ht_mem (hφ_ineq (t : ℝ) ht_mem)
 
 /-- Running compact-horizon supremum `ω ↦ sSup ((fun s ↦ ‖X s ω‖) '' Set.Icc 0 T)` of a vector
 multi-Brownian Itô process belongs to `L²(P)`. -/
@@ -895,33 +896,35 @@ theorem IsVectorMultiItoProcess.memLp_sSup_norm_Icc
     let _ : Countable D := hDc.to_subtype
     have hX_meas (s : ℝ≥0) : Measurable (fun ω ↦ ‖X s ω‖) :=
       ((hX.isStronglyPredictable.stronglyAdapted s).mono (ℱ.le s)).norm.measurable
-    have hsup_meas : Measurable (fun ω ↦ ⨆ d : D, ENNReal.ofReal ‖X d.1.1 ω‖) :=
-      Measurable.iSup fun d : D ↦ (hX_meas d.1.1).ennreal_ofReal
+    have hsup_meas : Measurable (fun ω ↦ ⨆ d : D, ENNReal.ofReal ‖X d.val.val ω‖) :=
+      Measurable.iSup fun d : D ↦ (hX_meas d.val.val).ennreal_ofReal
     refine (hsup_meas.ennreal_toReal.aestronglyMeasurable).congr ?_
     filter_upwards [hX.ae_continuous] with ω hω
-    have hcont : Continuous (fun s : Set.Icc (0 : ℝ≥0) T ↦ ‖X s.1 ω‖) :=
-      hω.norm.comp continuous_subtype_val
+    have hcont : Continuous (fun s : Set.Icc (0 : ℝ≥0) T ↦ ‖X s.val ω‖) :=
+      hω.norm.comp continuous_subtypeVal
     have hbdd : BddAbove ((fun s ↦ ‖X s ω‖) '' Set.Icc 0 T) :=
       (isCompact_Icc.image hω.norm).bddAbove
     have hS_nn : 0 ≤ S_vec ω :=
       (norm_nonneg (X 0 ω)).trans (le_csSup hbdd ⟨0, ⟨le_rfl, zero_le⟩, rfl⟩)
-    have hfin : (⨆ d : D, ENNReal.ofReal ‖X d.1.1 ω‖) ≠ ⊤ :=
+    have hfin : (⨆ d : D, ENNReal.ofReal ‖X d.val.val ω‖) ≠ ⊤ :=
       ne_of_lt (lt_of_le_of_lt (iSup_le fun d ↦
-        ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩)) ENNReal.ofReal_lt_top)
-    have heq_enn : ENNReal.ofReal (S_vec ω) = ⨆ d : D, ENNReal.ofReal ‖X d.1.1 ω‖ := by
+        ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩))
+        ENNReal.ofReal_lt_top)
+    have heq_enn : ENNReal.ofReal (S_vec ω) = ⨆ d : D, ENNReal.ofReal ‖X d.val.val ω‖ := by
       refine le_antisymm ((ENNReal.ofReal_le_iff_le_toReal hfin).mpr ?_)
-        (iSup_le fun d ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩))
+        (iSup_le fun d ↦
+          ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩))
       refine csSup_le ⟨‖X 0 ω‖, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_
       rintro _ ⟨t, ht, rfl⟩
       refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
       obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp
         (hcont.continuousAt (x := ⟨t, ht⟩)) ε hε
       obtain ⟨d, hdist, hdD⟩ := Metric.dense_iff.mp hDd ⟨t, ht⟩ δ hδ
-      have hlt : dist ‖X d.1 ω‖ ‖X t ω‖ < ε := hclose (Metric.mem_ball.mp hdist)
+      have hlt : dist ‖X d.val ω‖ ‖X t ω‖ < ε := hclose (Metric.mem_ball.mp hdist)
       rw [Real.dist_eq] at hlt
-      have hle_sup : ‖X d.1 ω‖ ≤ (⨆ x : D, ENNReal.ofReal ‖X x.1.1 ω‖).toReal := by
+      have hle_sup : ‖X d.val ω‖ ≤ (⨆ x : D, ENNReal.ofReal ‖X x.val.val ω‖).toReal := by
         rw [← ENNReal.ofReal_le_iff_le_toReal hfin]
-        exact le_iSup (fun x : D ↦ ENNReal.ofReal ‖X x.1.1 ω‖) ⟨d, hdD⟩
+        exact le_iSup (fun x : D ↦ ENNReal.ofReal ‖X x.val.val ω‖) ⟨d, hdD⟩
       linarith [(abs_lt.mp hlt).1]
     rw [← heq_enn, ENNReal.toReal_ofReal hS_nn]
   refine hdom_lp.mono haesm ?_

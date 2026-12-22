@@ -37,6 +37,11 @@ identities (`Int.sum_emod_coprime_period`, `Int.sum_emod_coprime_period_rat`,
 - `Nat.denumerant_two_three_five`, `Nat.denumerant_two_four_three`,
   `Nat.denumerant_six_ten_fifteen_thirty`, `Nat.denumerant_six_ten_fifteen_twenty_nine`:
   concrete numerical evaluations.
+
+## References
+
+* Max Aldrich, Daniel Gulbrandsen, Clara Keddy, *Enumerating Integral Points on Triangles in
+  $\mathbb{R}^3$*, arXiv:2610.20899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,56 +176,56 @@ private lemma popoviciu_coprime_rat {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
       let e : {p : Fin 2 → ℕ // ∑ i, (![a, b] i : ℤ) * (p i : ℤ) = (n : ℤ)} ≃
           Fin (k.toNat + 1) :=
         { toFun := fun p ↦
-            have hp_int : (a : ℤ) * p.1 0 + (b : ℤ) * p.1 1 = n := by
-              simpa [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using p.2
+            have hp_int : (a : ℤ) * p.val 0 + (b : ℤ) * p.val 1 = n := by
+              simpa [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using p.property
             have h1 := popoviciu_coord_mod hb hα hp_int
-            have hp_int2 : (b : ℤ) * p.1 1 + (a : ℤ) * p.1 0 = n := by linarith
+            have hp_int2 : (b : ℤ) * p.val 1 + (a : ℤ) * p.val 0 = n := by linarith
             have h2 := popoviciu_coord_mod ha hβ hp_int2
-            let u : ℤ := ((p.1 0 : ℤ) - x₀) / b
-            let v : ℤ := ((p.1 1 : ℤ) - y₀) / a
+            let u : ℤ := ((p.val 0 : ℤ) - x₀) / b
+            let v : ℤ := ((p.val 1 : ℤ) - y₀) / a
             have hu_nonneg : 0 ≤ u := Int.ediv_nonneg h1.2 hb_pos.le
             have hv_nonneg : 0 ≤ v := Int.ediv_nonneg h2.2 ha_pos.le
             have huv : ((a * b : ℕ) : ℤ) * (u + v) = ((a * b : ℕ) : ℤ) * k := by
               rw [hk_mul]
               calc ((a * b : ℕ) : ℤ) * (u + v)
                   = (a : ℤ) * ((b : ℤ) * u) + (b : ℤ) * ((a : ℤ) * v) := by push_cast; ring
-                _ = (a : ℤ) * ((p.1 0 : ℤ) - x₀) + (b : ℤ) * ((p.1 1 : ℤ) - y₀) := by
+                _ = (a : ℤ) * ((p.val 0 : ℤ) - x₀) + (b : ℤ) * ((p.val 1 : ℤ) - y₀) := by
                     rw [Int.mul_ediv_cancel' h1.1, Int.mul_ediv_cancel' h2.1]
                 _ = (n : ℤ) - a * x₀ - b * y₀ := by linarith
             have huv_eq : u + v = k := mul_left_cancel₀ hab_pos.ne' huv
             ⟨u.toNat, Nat.lt_succ_of_le (by omega)⟩
           invFun := fun i ↦
-            ⟨![x₀.toNat + b * i.1, y₀.toNat + a * (k.toNat - i.1)], by
+            ⟨![x₀.toNat + b * i.val, y₀.toNat + a * (k.toNat - i.val)], by
               simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
               push_cast
-              rw [Nat.cast_sub (Nat.le_of_lt_succ i.2), Int.toNat_of_nonneg hx₀_ge,
+              rw [Nat.cast_sub (Nat.le_of_lt_succ i.isLt), Int.toNat_of_nonneg hx₀_ge,
                 Int.toNat_of_nonneg hy₀_ge, Int.toNat_of_nonneg hk_nonneg]
-              calc (a : ℤ) * (x₀ + b * i.1) + (b : ℤ) * (y₀ + a * (k - i.1))
+              calc (a : ℤ) * (x₀ + b * i.val) + (b : ℤ) * (y₀ + a * (k - i.val))
                   = ((a * b : ℕ) : ℤ) * k + a * x₀ + b * y₀ := by push_cast; ring
                 _ = (n : ℤ) := by linarith⟩
           left_inv := fun p ↦ by
-            have hp_int : (a : ℤ) * p.1 0 + (b : ℤ) * p.1 1 = n := by
-              simpa [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using p.2
+            have hp_int : (a : ℤ) * p.val 0 + (b : ℤ) * p.val 1 = n := by
+              simpa [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using p.property
             have h1 := popoviciu_coord_mod hb hα hp_int
-            have hp_int2 : (b : ℤ) * p.1 1 + (a : ℤ) * p.1 0 = n := by linarith
+            have hp_int2 : (b : ℤ) * p.val 1 + (a : ℤ) * p.val 0 = n := by linarith
             have h2 := popoviciu_coord_mod ha hβ hp_int2
-            have hu_nonneg : 0 ≤ ((p.1 0 : ℤ) - x₀) / b := Int.ediv_nonneg h1.2 hb_pos.le
-            have hv_nonneg : 0 ≤ ((p.1 1 : ℤ) - y₀) / a := Int.ediv_nonneg h2.2 ha_pos.le
-            have hx0_eq : p.1 0 = x₀.toNat + b * (((p.1 0 : ℤ) - x₀) / b).toNat := by
+            have hu_nonneg : 0 ≤ ((p.val 0 : ℤ) - x₀) / b := Int.ediv_nonneg h1.2 hb_pos.le
+            have hv_nonneg : 0 ≤ ((p.val 1 : ℤ) - y₀) / a := Int.ediv_nonneg h2.2 ha_pos.le
+            have hx0_eq : p.val 0 = x₀.toNat + b * (((p.val 0 : ℤ) - x₀) / b).toNat := by
               zify
               rw [Int.toNat_of_nonneg hx₀_ge, Int.toNat_of_nonneg hu_nonneg,
                 Int.mul_ediv_cancel' h1.1]
               ring
-            have hu_le : (((p.1 0 : ℤ) - x₀) / b).toNat ≤ k.toNat := by
+            have hu_le : (((p.val 0 : ℤ) - x₀) / b).toNat ≤ k.toNat := by
               have huv : ((a * b : ℕ) : ℤ) *
-                  ((((p.1 0 : ℤ) - x₀) / b) + (((p.1 1 : ℤ) - y₀) / a)) =
+                  ((((p.val 0 : ℤ) - x₀) / b) + (((p.val 1 : ℤ) - y₀) / a)) =
                   ((a * b : ℕ) : ℤ) * k := by
                 rw [hk_mul]
                 calc ((a * b : ℕ) : ℤ) *
-                      ((((p.1 0 : ℤ) - x₀) / b) + (((p.1 1 : ℤ) - y₀) / a))
-                    = (a : ℤ) * ((b : ℤ) * (((p.1 0 : ℤ) - x₀) / b)) +
-                      (b : ℤ) * ((a : ℤ) * (((p.1 1 : ℤ) - y₀) / a)) := by push_cast; ring
-                  _ = (a : ℤ) * ((p.1 0 : ℤ) - x₀) + (b : ℤ) * ((p.1 1 : ℤ) - y₀) := by
+                      ((((p.val 0 : ℤ) - x₀) / b) + (((p.val 1 : ℤ) - y₀) / a))
+                    = (a : ℤ) * ((b : ℤ) * (((p.val 0 : ℤ) - x₀) / b)) +
+                      (b : ℤ) * ((a : ℤ) * (((p.val 1 : ℤ) - y₀) / a)) := by push_cast; ring
+                  _ = (a : ℤ) * ((p.val 0 : ℤ) - x₀) + (b : ℤ) * ((p.val 1 : ℤ) - y₀) := by
                       rw [Int.mul_ediv_cancel' h1.1, Int.mul_ediv_cancel' h2.1]
                   _ = (n : ℤ) - a * x₀ - b * y₀ := by linarith
               have huv_eq := mul_left_cancel₀ hab_pos.ne' huv
@@ -229,13 +234,13 @@ private lemma popoviciu_coprime_rat {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
             fin_cases j
             · exact hx0_eq.symm
             · dsimp
-              have hleft : a * (x₀.toNat + b * (((p.1 0 : ℤ) - x₀) / b).toNat) +
-                  b * (y₀.toNat + a * (k.toNat - (((p.1 0 : ℤ) - x₀) / b).toNat)) = n := by
+              have hleft : a * (x₀.toNat + b * (((p.val 0 : ℤ) - x₀) / b).toNat) +
+                  b * (y₀.toNat + a * (k.toNat - (((p.val 0 : ℤ) - x₀) / b).toNat)) = n := by
                 zify [hu_le]
                 rw [Int.toNat_of_nonneg hx₀_ge, Int.toNat_of_nonneg hy₀_ge,
                   Int.toNat_of_nonneg hk_nonneg, Int.toNat_of_nonneg hu_nonneg]
-                calc (a : ℤ) * (x₀ + b * (((p.1 0 : ℤ) - x₀) / b)) +
-                      (b : ℤ) * (y₀ + a * (k - (((p.1 0 : ℤ) - x₀) / b)))
+                calc (a : ℤ) * (x₀ + b * (((p.val 0 : ℤ) - x₀) / b)) +
+                      (b : ℤ) * (y₀ + a * (k - (((p.val 0 : ℤ) - x₀) / b)))
                     = ((a * b : ℕ) : ℤ) * k + a * x₀ + b * y₀ := by push_cast; ring
                   _ = (n : ℤ) := by linarith
               rw [← hx0_eq] at hleft
@@ -243,11 +248,11 @@ private lemma popoviciu_coprime_rat {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
           right_inv := fun i ↦ by
             ext
             dsimp only [Fin.val_mk, Matrix.cons_val_zero]
-            have hmod_z : (((x₀.toNat + b * i.1 : ℕ) : ℤ) - x₀) / b = (i.1 : ℤ) := by
+            have hmod_z : (((x₀.toNat + b * i.val : ℕ) : ℤ) - x₀) / b = (i.val : ℤ) := by
               rw [Nat.cast_add, Nat.cast_mul, Int.toNat_of_nonneg hx₀_ge, add_sub_cancel_left,
-                mul_comm (b : ℤ) (i.1 : ℤ), Int.mul_ediv_cancel _ hb_pos.ne']
+                mul_comm (b : ℤ) (i.val : ℤ), Int.mul_ediv_cancel _ hb_pos.ne']
             rw [hmod_z]
-            exact Int.toNat_natCast i.1 }
+            exact Int.toNat_natCast i.val }
       rw [denumerant_eq_natCard, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
       push_cast
       rw [Int.toNat_of_nonneg hk_nonneg]

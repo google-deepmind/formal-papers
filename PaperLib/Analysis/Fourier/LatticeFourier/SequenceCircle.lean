@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Function.Lp.CountBasis
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 import TauCeti.MeasureTheory.Integral.RieszThorin
 
 /-!
@@ -58,9 +61,8 @@ both Plancherel's equality and the Hausdorff–Young inequality for `latticeSeqF
   `PaperLib.MeasureTheory.latticeSeqFourier_inversion`,
   `PaperLib.MeasureTheory.latticeSeqFourier_inversion_Icc`: compact orthogonality and Fourier
   inversion on `[-π / h, π / h]`.
-* `PaperLib.MeasureTheory.memLp_count_iff_memℓp`,
-  `PaperLib.MeasureTheory.memLp_two_of_memLp_of_one_le_of_le_two`: counting-measure `ℓ^p`
-  characterization and `ℓ^p(ℤ) ⊆ ℓ²(ℤ)` embedding for `1 ≤ p ≤ 2`.
+* `PaperLib.MeasureTheory.memLp_two_of_memLp_of_one_le_of_le_two`: `ℓ^p(ℤ) ⊆ ℓ²(ℤ)` embedding for
+  `1 ≤ p ≤ 2`.
 * `PaperLib.MeasureTheory.fourierBasis_repr_seqCircleL2Equiv`,
   `PaperLib.MeasureTheory.integral_haarAddCircle_eq_Icc`,
   `PaperLib.MeasureTheory.eLpNorm_seqCircleL2Equiv_le`: Haar integral reduction and Riesz–Thorin
@@ -82,6 +84,8 @@ both Plancherel's equality and the Hausdorff–Young inequality for `latticeSeqF
   DOI `10.1017/cbo9781316036587`.
 * L. Grafakos, *Classical Fourier Analysis*, Springer, 2014, DOI `10.1007/978-1-4939-1194-3`.
 * W. Rudin, *Fourier Analysis on Groups*, Wiley, 1990, DOI `10.1002/9781118165621`.
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -89,7 +93,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology Set
-open scoped ENNReal NNReal ComplexConjugate Real lp
+open scoped ENNReal NNReal ComplexConjugate Real
 
 namespace PaperLib.MeasureTheory
 
@@ -337,108 +341,22 @@ end OrthogonalityInversion
 
 section CircleBridge
 
-private theorem eLpNorm_count_eq_tsum {E : Type*} [NormedAddCommGroup E] (f : ℤ → E)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
-    eLpNorm f p Measure.count = (∑' k : ℤ, ‖f k‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
-  rw [eLpNorm_eq_eLpNorm' hp0 hp_top StronglyMeasurable.of_discrete.aestronglyMeasurable,
-    eLpNorm', lintegral_count]
-
 private theorem eLpNorm_count_eq_ofReal_tsum {E : Type*} [NormedAddCommGroup E] {f : ℤ → E}
     {p : ℝ} (hp : 0 < p) (hf : Summable fun k : ℤ ↦ ‖f k‖ ^ p) :
     eLpNorm f (ENNReal.ofReal p) Measure.count =
       ENNReal.ofReal ((∑' k : ℤ, ‖f k‖ ^ p) ^ (1 / p)) := by
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  rw [eLpNorm_count_eq_tsum f hp0 ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le]
-  have htsum : ∑' k : ℤ, ‖f k‖ₑ ^ p = ENNReal.ofReal (∑' k : ℤ, ‖f k‖ ^ p) := by
-    rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ Real.rpow_nonneg (norm_nonneg _) _) hf]
-    exact tsum_congr fun k ↦ by
-      rw [← ofReal_norm, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
-  rw [htsum, ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity)]
-
-/-- For `0 < p ≤ ∞`, a sequence `f : ℤ → E` belongs to `L^p(ℤ, Measure.count)` if and only if
-it belongs to `ℓ^p(ℤ, E)` (`Memℓp f p`). -/
-theorem memLp_count_iff_memℓp {E : Type*} [NormedAddCommGroup E] {f : ℤ → E}
-    {p : ℝ≥0∞} (hp : 0 < p) :
-    MemLp f p Measure.count ↔ Memℓp f p := by
-  have hsm : AEStronglyMeasurable f Measure.count :=
-    StronglyMeasurable.of_discrete.aestronglyMeasurable
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · rw [memLp_iff, eLpNorm_exponent_top hsm, memℓp_infty_iff]
-    constructor
-    · intro hlt
-      refine ⟨(eLpNormEssSup f Measure.count).toReal, ?_⟩
-      rintro - ⟨k, rfl⟩
-      have hle : ‖f k‖ₑ ≤ eLpNormEssSup f Measure.count :=
-        Measure.ae_count_iff.mp (eNorm_ae_le_eLpNormEssSup f Measure.count) k
-      rw [← ofReal_norm] at hle
-      exact (ENNReal.ofReal_le_iff_le_toReal hlt.ne).mp hle
-    · rintro ⟨C, hC⟩
-      have hbound : ∀ᵐ k ∂Measure.count, ‖f k‖ₑ ≤ ENNReal.ofReal C :=
-        ae_of_all _ fun k ↦ by
-          rw [← ofReal_norm]
-          exact ENNReal.ofReal_le_ofReal (hC ⟨k, rfl⟩)
-      exact (eLpNormEssSup_le_of_ae_eNorm_bound hbound).trans_lt ENNReal.ofReal_lt_top
-  · have hp0 : p ≠ 0 := hp.ne'
-    have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-    rw [memLp_iff, eLpNorm_count_eq_tsum f hp0 hp_top, memℓp_gen_iff hpr]
-    constructor
-    · intro hlt
-      have htsum_lt : (∑' k : ℤ, ‖f k‖ₑ ^ p.toReal) < ∞ := by
-        by_contra htop
-        push Not at htop
-        rw [top_le_iff.mp htop, ENNReal.top_rpow_of_pos (one_div_pos.mpr hpr)] at hlt
-        exact lt_irrefl ∞ hlt
-      refine (ENNReal.summable_toReal htsum_lt.ne).congr fun k ↦ ?_
-      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpr.le,
-        ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _)]
-    · intro hsum
-      have htsum : ∑' k : ℤ, ‖f k‖ₑ ^ p.toReal =
-          ENNReal.ofReal (∑' k : ℤ, ‖f k‖ ^ p.toReal) := by
-        rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ Real.rpow_nonneg (norm_nonneg _) _) hsum]
-        exact tsum_congr fun k ↦ by
-          rw [← ofReal_norm, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpr.le]
-      rw [htsum]
-      exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top
+  rw [eLpNorm_count_eq_tsum hp0 ENNReal.ofReal_ne_top f,
+    ENNReal.toReal_ofReal hp.le, TauCeti.tsum_eNorm_rpow_eq_ofReal hp.le hf,
+    ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity)]
 
 /-- On `(ℤ, Measure.count)`, every `L^p` function for `1 ≤ p ≤ 2` belongs to `L²`. -/
 theorem memLp_two_of_memLp_of_one_le_of_le_two {E : Type*} [NormedAddCommGroup E]
-    {f : ℤ → E} {p : ℝ≥0∞} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) (hf : MemLp f p Measure.count) :
+    {f : ℤ → E} {p : ℝ≥0∞} (_hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) (hf : MemLp f p Measure.count) :
     MemLp f 2 Measure.count :=
-  (memLp_count_iff_memℓp zero_lt_two).mpr
-    (((memLp_count_iff_memℓp (zero_lt_one.trans_le hp₁)).mp hf).of_exponent_ge hp₂)
-
--- Canonical linear isometric equivalence between `Lp ℂ 2 (Measure.count : Measure ℤ)` and
--- sequence space `ℓ²(ℤ, ℂ)`.
-private def lpCountEquiv : Lp ℂ 2 (Measure.count : Measure ℤ) ≃ₗᵢ[ℂ] ℓ²(ℤ, ℂ) where
-  toFun u := ⟨⇑u, (memLp_count_iff_memℓp zero_lt_two).mp (Lp.memLp u)⟩
-  invFun c := ((memLp_count_iff_memℓp zero_lt_two).mpr (lp.memℓp c)).toLp ⇑c
-  left_inv u := Lp.ext <| by
-    exact ((memLp_count_iff_memℓp zero_lt_two).mpr (lp.memℓp
-      ⟨⇑u, (memLp_count_iff_memℓp zero_lt_two).mp (Lp.memLp u)⟩)).coeFn_toLp
-  right_inv c := lp.ext <| by
-    ext k
-    exact Measure.ae_count_iff.mp
-      ((memLp_count_iff_memℓp zero_lt_two).mpr (lp.memℓp c)).coeFn_toLp k
-  map_add' u v := lp.ext <| by
-    ext k
-    exact Measure.ae_count_iff.mp (Lp.coeFn_add u v) k
-  map_smul' a u := lp.ext <| by
-    ext k
-    exact Measure.ae_count_iff.mp (Lp.coeFn_smul a u) k
-  norm_map' u := by
-    have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-    let c : ℓ²(ℤ, ℂ) := ⟨⇑u, (memLp_count_iff_memℓp zero_lt_two).mp (Lp.memLp u)⟩
-    have hsum : Summable fun k : ℤ ↦ ‖u k‖ ^ (2 : ℝ≥0∞).toReal := c.2.summable h2
-    have he : eLpNorm (u : ℤ → ℂ) 2 Measure.count =
-        ENNReal.ofReal ((∑' k : ℤ, ‖u k‖ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal)) := by
-      simpa using eLpNorm_count_eq_ofReal_tsum h2 hsum
-    rw [lp.norm_eq_tsum_rpow h2, Lp.norm_def, he, ENNReal.toReal_ofReal (by positivity)]
-    rfl
-
--- Pointwise evaluation of `lpCountEquiv`.
-private theorem lpCountEquiv_apply (u : Lp ℂ 2 (Measure.count : Measure ℤ)) (k : ℤ) :
-    lpCountEquiv u k = u k :=
-  rfl
+  (memLp_count_iff_memℓp ENNReal.ofNat_ne_top).mpr
+    (((memLp_count_iff_memℓp
+      (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp₂)).mp hf).of_exponent_ge hp₂)
 
 /-- The unitary linear isometric equivalence
 `Lp ℂ 2 (Measure.count : Measure ℤ) ≃ₗᵢ[ℂ] Lp ℂ 2 haarAddCircle` on `AddCircle (2 * π / h)`
@@ -446,17 +364,17 @@ induced by `fourierBasis`. -/
 def seqCircleL2Equiv {h : ℝ} (hh : 0 < h) :
     Lp ℂ 2 (Measure.count : Measure ℤ) ≃ₗᵢ[ℂ]
       Lp ℂ 2 (@AddCircle.haarAddCircle (2 * Real.pi / h) ⟨div_pos Real.two_pi_pos hh⟩) :=
-  lpCountEquiv.trans
-    ((@fourierBasis (2 * Real.pi / h) ⟨div_pos Real.two_pi_pos hh⟩).repr.symm)
+  (L2.countHilbertBasis ℂ ℤ).repr.trans
+    ((@AddCircle.fourierBasis (2 * Real.pi / h) ⟨div_pos Real.two_pi_pos hh⟩).repr.symm)
 
 /-- The `fourierBasis` coordinates of `seqCircleL2Equiv hh u` equal `u`. -/
 @[simp]
 theorem fourierBasis_repr_seqCircleL2Equiv {h : ℝ} (hh : 0 < h)
     (u : Lp ℂ 2 (Measure.count : Measure ℤ)) (k : ℤ) :
-    (@fourierBasis (2 * Real.pi / h) ⟨div_pos Real.two_pi_pos hh⟩).repr
+    (@AddCircle.fourierBasis (2 * Real.pi / h) ⟨div_pos Real.two_pi_pos hh⟩).repr
         (seqCircleL2Equiv hh u) k =
       u k := by
-  simp [seqCircleL2Equiv, lpCountEquiv_apply]
+  simp [seqCircleL2Equiv, L2.countHilbertBasis_repr_apply]
 
 /-- Convert an integral with respect to the normalized Haar probability measure on
 `AddCircle (2 * π / h)` into `(h / (2 * π)) • ∫ t in Set.Icc (-π / h) (π / h), ...`. -/
@@ -476,10 +394,10 @@ theorem integral_haarAddCircle_eq_Icc {E : Type*} [NormedAddCommGroup E] [Normed
 
 private noncomputable def seqCircleContinuousMap (h : ℝ) {f : ℤ → ℂ}
     (hf : Summable fun k : ℤ ↦ ‖f k‖) : C(AddCircle (2 * Real.pi / h), ℂ) where
-  toFun x := ∑' k : ℤ, f k * @fourier (2 * Real.pi / h) k x
+  toFun x := ∑' k : ℤ, f k * @AddCircle.fourier (2 * Real.pi / h) k x
   continuous_toFun := by
     refine continuous_tsum (fun k ↦ by fun_prop) hf fun k x ↦ ?_
-    rw [norm_mul, fourier_apply, Circle.norm_coe, mul_one]
+    rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
 
 private theorem seqCircleContinuousMap_coe {h : ℝ} (hh : 0 < h) {f : ℤ → ℂ}
     (hf : Summable fun k : ℤ ↦ ‖f k‖) (t : ℝ) :
@@ -487,7 +405,7 @@ private theorem seqCircleContinuousMap_coe {h : ℝ} (hh : 0 < h) {f : ℤ → �
       latticeSeqFourier 0 h f t := by
   simp only [seqCircleContinuousMap, ContinuousMap.coe_mk, latticeSeqFourier_def, zero_add]
   refine tsum_congr fun k ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 2
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
   have hh' : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh.ne'
@@ -499,22 +417,22 @@ private theorem seqCircleL2Equiv_eq_toLp_of_summable {h : ℝ} (hh : 0 < h)
     (hf : Summable fun k : ℤ ↦ ‖f k‖)
     (hf₂ : MemLp f 2 Measure.count :=
       memLp_two_of_memLp_of_one_le_of_le_two le_rfl one_le_two
-        ((memLp_count_iff_memℓp zero_lt_one).mpr (by simpa [Memℓp] using hf))) :
+        ((memLp_count_iff_memℓp ENNReal.one_ne_top).mpr (by simpa [Memℓp] using hf))) :
     seqCircleL2Equiv hh (hf₂.toLp f) =
       ContinuousMap.toLp 2 (@AddCircle.haarAddCircle (2 * Real.pi / h) hT) ℂ
         (seqCircleContinuousMap h hf) := by
-  refine (@fourierBasis (2 * Real.pi / h) hT).repr.injective ?_
+  refine (@AddCircle.fourierBasis (2 * Real.pi / h) hT).repr.injective ?_
   refine lp.ext (funext fun k ↦ ?_)
-  rw [fourierBasis_repr_seqCircleL2Equiv, fourierBasis_repr, fourierCoeff_toLp]
+  rw [fourierBasis_repr_seqCircleL2Equiv, AddCircle.fourierBasis_repr, AddCircle.fourierCoeff_toLp]
   have hL : (hf₂.toLp f : ℤ → ℂ) k = f k := Measure.ae_count_iff.mp hf₂.coeFn_toLp k
   rw [hL]
-  have hcoeff : fourierCoeff (seqCircleContinuousMap h hf) = f := by
+  have hcoeff : AddCircle.fourierCoeff (seqCircleContinuousMap h hf) = f := by
     have heq : (seqCircleContinuousMap h hf : AddCircle (2 * Real.pi / h) → ℂ) =
-        fun x ↦ ∑' j : ℤ, @fourier (2 * Real.pi / h) j x • f j := by
+        fun x ↦ ∑' j : ℤ, @AddCircle.fourier (2 * Real.pi / h) j x • f j := by
       funext x
       simp only [seqCircleContinuousMap, ContinuousMap.coe_mk, smul_eq_mul, mul_comm]
     rw [heq]
-    exact fourierCoeff_tsum_fourier_smul hf
+    exact AddCircle.fourierCoeff_tsum_fourier_smul hf
   exact (congrFun hcoeff k).symm
 
 private theorem coeFn_seqCircleL2Equiv_of_summable {h : ℝ} (hh : 0 < h)
@@ -522,7 +440,7 @@ private theorem coeFn_seqCircleL2Equiv_of_summable {h : ℝ} (hh : 0 < h)
     (hf : Summable fun k : ℤ ↦ ‖f k‖)
     (hf₂ : MemLp f 2 Measure.count :=
       memLp_two_of_memLp_of_one_le_of_le_two le_rfl one_le_two
-        ((memLp_count_iff_memℓp zero_lt_one).mpr (by simpa [Memℓp] using hf))) :
+        ((memLp_count_iff_memℓp ENNReal.one_ne_top).mpr (by simpa [Memℓp] using hf))) :
     (seqCircleL2Equiv hh (hf₂.toLp f) : AddCircle (2 * Real.pi / h) → ℂ)
         =ᵐ[@AddCircle.haarAddCircle (2 * Real.pi / h) hT]
       seqCircleContinuousMap h hf := by
@@ -559,7 +477,7 @@ theorem eLpNorm_seqCircleL2Equiv_le {h : ℝ} (hh : 0 < h) {p : ℝ≥0∞} (hp�
         (1 : ℝ≥0) * eLpNorm u 1 Measure.count := by
     intro u hu
     have hu₁ : Summable fun k : ℤ ↦ ‖u k‖ := by
-      have hm := (memLp_count_iff_memℓp zero_lt_one).mp (memLp_one_iff_integrable.mpr hu)
+      have hm := (memLp_count_iff_memℓp ENNReal.one_ne_top).mp (memLp_one_iff_integrable.mpr hu)
       simpa [Memℓp] using hm
     have hu₂ : MemLp (⇑u) 2 Measure.count := (Lp.memLp u).ae_eq (EventuallyEq.of_eq rfl)
     have htoLp : hu₂.toLp ⇑u = u := Lp.ext hu₂.coeFn_toLp
@@ -576,16 +494,15 @@ theorem eLpNorm_seqCircleL2Equiv_le {h : ℝ} (hh : 0 < h) {p : ℝ≥0∞} (hp�
     refine ENNReal.ofReal_le_ofReal ?_
     calc
       ‖seqCircleContinuousMap h hu₁ x‖
-        ≤ ∑' k : ℤ, ‖u k * @fourier (2 * Real.pi / h) k x‖ :=
+        ≤ ∑' k : ℤ, ‖u k * @AddCircle.fourier (2 * Real.pi / h) k x‖ :=
           norm_tsum_le_tsum_norm (by
-            simpa [norm_mul, fourier_apply, Circle.norm_coe] using hu₁)
+            simpa [norm_mul, AddCircle.fourier_apply, Circle.norm_coe] using hu₁)
       _ = ∑' k : ℤ, ‖u k‖ :=
-          tsum_congr fun k ↦ by rw [norm_mul, fourier_apply, Circle.norm_coe, mul_one]
+          tsum_congr fun k ↦ by rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
   let hf₂ := memLp_two_of_memLp_of_one_le_of_le_two hp₁ hp₂ hf
   let g := hf₂.toLp f
-  have hgp : MemLp g p Measure.count := hf.ae_eq hf₂.coeFn_toLp.symm
   have hRT := ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm
-    T h₀ h₁ hq₂ g hgp
+    (p := p) T h₀ h₁ hq₂ g
   rw [NNReal.one_rpow, NNReal.one_rpow, mul_one, ENNReal.coe_one, one_mul] at hRT
   change eLpNorm (T g) p.conjExponent (@AddCircle.haarAddCircle (2 * Real.pi / h) hT) ≤
     eLpNorm f p Measure.count
@@ -627,7 +544,7 @@ theorem tsum_norm_sq_eq_latticeSeqFourier_integral (a : ℝ) {h : ℝ} (hh : 0 <
       ∑' k : ℤ, ‖f k‖ ^ 2 := by
   have hT : Fact (0 < 2 * Real.pi / h) := ⟨div_pos Real.two_pi_pos hh⟩
   have hf1 : MemLp f 1 Measure.count :=
-    (memLp_count_iff_memℓp zero_lt_one).mpr (by simpa [Memℓp] using hf)
+    (memLp_count_iff_memℓp ENNReal.one_ne_top).mpr (by simpa [Memℓp] using hf)
   have hf2 : MemLp f 2 Measure.count := memLp_two_of_memLp_of_one_le_of_le_two le_rfl one_le_two hf1
   let F := seqCircleContinuousMap h hf
   have heq_toLp : seqCircleL2Equiv hh (hf2.toLp f) =
@@ -695,7 +612,7 @@ theorem hausdorffYoung_latticeSeqFourier_rpow (a : ℝ) {h : ℝ} (hh : 0 < h) {
   have hsum_p : Summable fun k : ℤ ↦ ‖f k‖ ^ p :=
     summable_norm_rpow_of_summable_norm hf hpq.lt.le
   have hfp : MemLp f (ENNReal.ofReal p) Measure.count :=
-    (memLp_count_iff_memℓp (ENNReal.ofReal_pos.mpr hpq.pos)).mpr
+    (memLp_count_iff_memℓp ENNReal.ofReal_ne_top).mpr
       ((memℓp_gen_iff (by simpa [ENNReal.toReal_ofReal hpq.pos.le] using hpq.pos)).mpr
         (by simpa [ENNReal.toReal_ofReal hpq.pos.le] using hsum_p))
   have hhy := eLpNorm_seqCircleL2Equiv_le hh hp1_enn hp2_enn hfp

@@ -61,7 +61,7 @@ and algebraic extensions of $\mathbb{Q}$, extending `TauCeti.NumberTheory.Height
   open question and positive/negative witnesses.
 
 *
-  (`\label{sec:height-northcott-property}`):
+:
   * Northcott (1950), *An inequality in the theory of arithmetic on algebraic varieties*,
     Proc. Cambridge Philos. Soc. 46, Theorem 1.
   * Bombieri and Zannier (2001), *A note on heights in certain infinite extensions of $\mathbb{Q}$*,
@@ -69,6 +69,11 @@ and algebraic extensions of $\mathbb{Q}$, extending `TauCeti.NumberTheory.Height
   * Dvornicich and Zannier (2008), *On the properties of Northcott and of Narkiewicz for fields of
     algebraic numbers*, Funct. Approx. Comment. Math. 39, 163–173.
   * Bombieri and Gubler (2006), *Heights in Diophantine Geometry*, Theorem 1.6.8.
+
+## References
+
+* Martin Widmer, *On the Northcott property for infinite extensions*, arXiv:2310.11337 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -533,7 +538,7 @@ private lemma adjoin_sqrt_ne_of_primes {Ω : Type*} [Field Ω] [CharZero Ω]
     have hbot : K⟮rq⟯ = (⊥ : IntermediateField K Ω) :=
       IntermediateField.finrank_eq_one_iff.mp hfin1
     obtain ⟨c, hc⟩ := mem_bot.mp (hbot ▸ mem_adjoin_simple_self K rq)
-    exact hrq_not (hc ▸ c.2)
+    exact hrq_not (hc ▸ c.property)
   have hdeg2 : (minpoly K rq).natDegree = 2 := by omega
   have hpb_dim : pb.dim = 2 := by rw [← pb.finrank, adjoin.finrank hrq_int, hdeg2]
   let rpK : K⟮rq⟯ := ⟨rp, hrp_mem⟩
@@ -547,8 +552,8 @@ private lemma adjoin_sqrt_ne_of_primes {Ω : Type*} [Field Ω] [CharZero Ω]
           pb.basis ⟨1, by rw [hpb_dim]; omega⟩ = rpK := by
       have hs := (Fintype.sum_equiv (finCongr hpb_dim)
         (fun i ↦ (pb.basis.repr rpK i) • pb.basis i)
-        (fun i : Fin 2 ↦ (pb.basis.repr rpK ⟨i.1, by rw [hpb_dim]; exact i.2⟩) •
-          pb.basis ⟨i.1, by rw [hpb_dim]; exact i.2⟩)
+        (fun i : Fin 2 ↦ (pb.basis.repr rpK ⟨i.val, by rw [hpb_dim]; exact i.isLt⟩) •
+          pb.basis ⟨i.val, by rw [hpb_dim]; exact i.isLt⟩)
         (fun _ ↦ rfl)).symm.trans hsum
       simpa [Fin.sum_univ_two] using hs
     have hsum' := congrArg (fun x : K⟮rq⟯ ↦ (x : Ω)) hsum2
@@ -584,7 +589,7 @@ private lemma adjoin_sqrt_ne_of_primes {Ω : Type*} [Field Ω] [CharZero Ω]
     have hrq_mem : rq = (val : Ω) := by
       rw [hval_coe, eq_div_iff hneΩ]
       linear_combination -hsq
-    exact hrq_not (hrq_mem ▸ val.2)
+    exact hrq_not (hrq_mem ▸ val.property)
   rcases mul_eq_zero.mp hab0 with ha2 | hb0
   · have ha0 : a = 0 := (mul_eq_zero.mp ha2).resolve_left two_ne_zero
     have heq_b : (p : Ω) = (b : Ω) ^ 2 * (q : Ω) := by
@@ -614,7 +619,7 @@ private lemma adjoin_sqrt_ne_of_primes {Ω : Type*} [Field Ω] [CharZero Ω]
     rw [hval_p, hval_q, idealVal_pow, idealVal_pow] at hval
     omega
   · have hrp_mem_K : rp = (a : Ω) := by rw [hrepr, hb0]; simp
-    exact hrp_not (hrp_mem_K ▸ a.2)
+    exact hrp_not (hrp_mem_K ▸ a.property)
 
 private lemma inf_eq_of_finrank_two {Ω : Type*} [Field Ω] [CharZero Ω]
     {K M₁ M₂ : IntermediateField ℚ Ω} (hKM₁ : K ≤ M₁) (hKM₂ : K ≤ M₂)
@@ -631,7 +636,7 @@ private lemma inf_eq_of_finrank_two {Ω : Type*} [Field Ω] [CharZero Ω]
       one_mem' := (M₁ ⊓ M₂).one_mem
       add_mem' := fun hx hy ↦ (M₁ ⊓ M₂).add_mem hx hy
       zero_mem' := (M₁ ⊓ M₂).zero_mem
-      algebraMap_mem' := fun x ↦ ⟨hKM₁ x.2, hKM₂ x.2⟩
+      algebraMap_mem' := fun x ↦ ⟨hKM₁ x.property, hKM₂ x.property⟩
       inv_mem' := fun {_} hx ↦ (M₁ ⊓ M₂).inv_mem hx }
   let _ : IsScalarTower ↥K ↥I ↥E₁ :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ Subtype.ext rfl
@@ -648,7 +653,7 @@ private lemma inf_eq_of_finrank_two {Ω : Type*} [Field Ω] [CharZero Ω]
     rw [hbot, IntermediateField.mem_bot] at hxI
     obtain ⟨c, hc⟩ := hxI
     have hcx : (c : Ω) = x := congrArg (fun y : E₁ ↦ (y : Ω)) hc
-    exact hcx ▸ c.2
+    exact hcx ▸ c.property
   · have hsub_top : I.toSubalgebra.toSubmodule = ⊤ :=
       Submodule.eq_top_of_finrank_eq (hI2.trans hdeg₁.symm)
     have hM₁M₂ : M₁ ≤ M₂ := fun x hx ↦ by
@@ -658,7 +663,7 @@ private lemma inf_eq_of_finrank_two {Ω : Type*} [Field Ω] [CharZero Ω]
         trivial
       exact hxI.2
     let f : E₁ →ₗ[K] E₂ :=
-      { toFun := fun x ↦ ⟨x.1, hM₁M₂ x.2⟩
+      { toFun := fun x ↦ ⟨x.val, hM₁M₂ x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hf_inj : Function.Injective f := fun _ _ h ↦
@@ -675,7 +680,7 @@ private lemma inf_eq_of_finrank_two {Ω : Type*} [Field Ω] [CharZero Ω]
     have hM₂M₁ : M₂ ≤ M₁ := fun x hx ↦ by
       obtain ⟨y, hy⟩ := hf_surj ⟨x, hx⟩
       have hyx : (y : Ω) = x := congrArg (fun z : E₂ ↦ (z : Ω)) hy
-      exact hyx ▸ y.2
+      exact hyx ▸ y.property
     exact absurd (le_antisymm hM₁M₂ hM₂M₁) hne
 
 end QuadraticTower
@@ -720,14 +725,14 @@ theorem exists_quadratic_extension_absMulHeight₁_gt
       Polynomial.eval_C, sub_eq_zero] at hr
     exact ⟨r, hr⟩
   let extField : ∀ p ∈ P_good, IntermediateField ℚ Ω := fun p hp ↦
-    (K⟮(mkRoot p hp).1⟯).restrictScalars ℚ
+    (K⟮(mkRoot p hp).val⟯).restrictScalars ℚ
   have hext_le : ∀ p (hp : p ∈ P_good), K ≤ extField p hp := fun p hp x hx ↦
-    (K⟮(mkRoot p hp).1⟯).algebraMap_mem ⟨x, hx⟩
+    (K⟮(mkRoot p hp).val⟯).algebraMap_mem ⟨x, hx⟩
   have hext_deg : ∀ p (hp : p ∈ P_good),
       Module.finrank K (IntermediateField.extendScalars (hext_le p hp)) = 2 := by
     intro p hp
-    let r : Ω := (mkRoot p hp).1
-    have hr : r ^ 2 = (p : Ω) := (mkRoot p hp).2
+    let r : Ω := (mkRoot p hp).val
+    have hr : r ^ 2 = (p : Ω) := (mkRoot p hp).property
     have hr_not : r ∉ K := notMem_of_unramified_sq K hp.1 (hnot_dvd p hp) hr
     have hr_int : IsIntegral K r :=
       (Algebra.IsAlgebraic.isAlgebraic (R := ℚ) r).isIntegral.tower_top
@@ -745,17 +750,17 @@ theorem exists_quadratic_extension_absMulHeight₁_gt
       have hbot : K⟮r⟯ = (⊥ : IntermediateField K Ω) :=
         IntermediateField.finrank_eq_one_iff.mp hfin1
       obtain ⟨c, hc⟩ := mem_bot.mp (hbot ▸ mem_adjoin_simple_self K r)
-      exact hr_not (hc ▸ c.2)
+      exact hr_not (hc ▸ c.property)
     have hdeg2 : (minpoly K r).natDegree = 2 := by omega
     have hfin_adjoin : Module.finrank K K⟮r⟯ = 2 := by rw [adjoin.finrank hr_int, hdeg2]
     let e : K⟮r⟯ ≃ₐ[K] IntermediateField.extendScalars (hext_le p hp) :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun x ↦ ⟨x.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun x ↦ ⟨x.val, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
-        commutes' := fun _ ↦ rfl }
+        map_smul' := fun _ _ ↦ rfl }
     exact e.symm.toLinearEquiv.finrank_eq.trans hfin_adjoin
   have hext_fin : ∀ p (hp : p ∈ P_good),
       FiniteDimensional ℚ (extField p hp) ∧
@@ -771,8 +776,8 @@ theorem exists_quadratic_extension_absMulHeight₁_gt
     let _ : Module.Free ↥K ↥E := Module.Free.of_divisionRing ↥K ↥E
     have hfin_ext : FiniteDimensional ℚ (extField p hp) := by
       let e : E ≃ₗ[ℚ] extField p hp :=
-        { toFun := fun x ↦ ⟨x.1, x.2⟩
-          invFun := fun x ↦ ⟨x.1, x.2⟩
+        { toFun := fun x ↦ ⟨x.val, x.property⟩
+          invFun := fun x ↦ ⟨x.val, x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
@@ -784,8 +789,8 @@ theorem exists_quadratic_extension_absMulHeight₁_gt
       Module.finrank_mul_finrank ℚ K E
     have hfin_eq : Module.finrank ℚ E = Module.finrank ℚ (extField p hp) := by
       let e : E ≃ₗ[ℚ] extField p hp :=
-        { toFun := fun x ↦ ⟨x.1, x.2⟩
-          invFun := fun x ↦ ⟨x.1, x.2⟩
+        { toFun := fun x ↦ ⟨x.val, x.property⟩
+          invFun := fun x ↦ ⟨x.val, x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
@@ -794,7 +799,7 @@ theorem exists_quadratic_extension_absMulHeight₁_gt
     rw [← hfin_eq, ← hmul, hext_deg p hp, mul_comm]
   by_contra hbad
   push Not at hbad
-  have hbad' : ∀ p : P_good, ∃ α : Ω, α ∈ extField p.1 p.2 ∧ α ∉ K ∧
+  have hbad' : ∀ p : P_good, ∃ α : Ω, α ∈ extField p.val p.property ∧ α ∉ K ∧
       NumberField.absMulHeight₁ α ≤ X := by
     rintro ⟨p, hp⟩
     exact hbad (extField p hp)
@@ -813,29 +818,30 @@ theorem exists_quadratic_extension_absMulHeight₁_gt
   have hα_in_Bad : ∀ p : P_good, α_of p ∈ Bad := by
     intro p
     refine ⟨?_, hα_le p⟩
-    have hle_ext : (ℚ⟮α_of p⟯ : IntermediateField ℚ Ω) ≤ extField p.1 p.2 :=
+    have hle_ext : (ℚ⟮α_of p⟯ : IntermediateField ℚ Ω) ≤ extField p.val p.property :=
       adjoin_simple_le_iff.mpr (hα_mem p)
-    have : FiniteDimensional ℚ (extField p.1 p.2) := (hext_fin p.1 p.2).1
+    have : FiniteDimensional ℚ (extField p.val p.property) := (hext_fin p.val p.property).1
     have hle_lin := LinearMap.finrank_le_finrank_of_injective
       (f := (IntermediateField.inclusion hle_ext).toLinearMap)
       (IntermediateField.inclusion_injective hle_ext)
-    exact hle_lin.trans_eq (hext_fin p.1 p.2).2
+    exact hle_lin.trans_eq (hext_fin p.val p.property).2
   have : Infinite P_good := hP_inf.to_subtype
   have : Finite Bad := hBad_fin
   obtain ⟨p₁, p₂, hpne, heq_α⟩ :=
     Finite.exists_ne_map_eq_of_infinite (fun p : P_good ↦ (⟨α_of p, hα_in_Bad p⟩ : Bad))
   have hα_eq : α_of p₁ = α_of p₂ := congrArg Subtype.val heq_α
-  have hsub_ne : K⟮(mkRoot p₁.1 p₁.2).1⟯ ≠ K⟮(mkRoot p₂.1 p₂.2).1⟯ :=
-    adjoin_sqrt_ne_of_primes K p₁.2.1 p₂.2.1 (Subtype.coe_ne_coe.mpr hpne)
-      (hnot_dvd p₁.1 p₁.2) (hnot_dvd p₂.1 p₂.2) (mkRoot p₁.1 p₁.2).2 (mkRoot p₂.1 p₂.2).2
-  have hext_ne : extField p₁.1 p₁.2 ≠ extField p₂.1 p₂.2 := fun heq ↦ hsub_ne (by
+  have hsub_ne : K⟮(mkRoot p₁.val p₁.property).val⟯ ≠ K⟮(mkRoot p₂.val p₂.property).val⟯ :=
+    adjoin_sqrt_ne_of_primes K p₁.property.1 p₂.property.1 (Subtype.coe_ne_coe.mpr hpne)
+      (hnot_dvd p₁.val p₁.property) (hnot_dvd p₂.val p₂.property)
+      (mkRoot p₁.val p₁.property).property (mkRoot p₂.val p₂.property).property
+  have hext_ne : extField p₁.val p₁.property ≠ extField p₂.val p₂.property := fun heq ↦ hsub_ne (by
     ext x
-    change x ∈ extField p₁.1 p₁.2 ↔ x ∈ extField p₂.1 p₂.2
+    change x ∈ extField p₁.val p₁.property ↔ x ∈ extField p₂.val p₂.property
     rw [heq])
-  have hinf : extField p₁.1 p₁.2 ⊓ extField p₂.1 p₂.2 = K :=
-    inf_eq_of_finrank_two (hext_le p₁.1 p₁.2) (hext_le p₂.1 p₂.2)
-      (hext_deg p₁.1 p₁.2) (hext_deg p₂.1 p₂.2) hext_ne
-  have hmem_inf : α_of p₁ ∈ extField p₁.1 p₁.2 ⊓ extField p₂.1 p₂.2 :=
+  have hinf : extField p₁.val p₁.property ⊓ extField p₂.val p₂.property = K :=
+    inf_eq_of_finrank_two (hext_le p₁.val p₁.property) (hext_le p₂.val p₂.property)
+      (hext_deg p₁.val p₁.property) (hext_deg p₂.val p₂.property) hext_ne
+  have hmem_inf : α_of p₁ ∈ extField p₁.val p₁.property ⊓ extField p₂.val p₂.property :=
     ⟨hα_mem p₁, hα_eq ▸ hα_mem p₂⟩
   rw [hinf] at hmem_inf
   exact hα_not p₁ hmem_inf
@@ -849,42 +855,42 @@ theorem exists_infinite_hasPropertyN
   classical
   let step : ∀ (S : {K : IntermediateField ℚ Ω // FiniteDimensional ℚ K}) (n : ℕ),
       {K' : IntermediateField ℚ Ω // FiniteDimensional ℚ K'} := fun S n ↦
-    let _ : FiniteDimensional ℚ S.1 := S.2
-    let h := exists_quadratic_extension_absMulHeight₁_gt S.1 ((n + 1 : ℕ) : ℝ)
+    let _ : FiniteDimensional ℚ S.val := S.property
+    let h := exists_quadratic_extension_absMulHeight₁_gt S.val ((n + 1 : ℕ) : ℝ)
     ⟨Classical.choose h, (Classical.choose_spec h).2.1⟩
-  have hstep_spec : ∀ S n, S.1 < (step S n).1 ∧
-      (∀ α ∈ (step S n).1, α ∉ S.1 → ((n + 1 : ℕ) : ℝ) < NumberField.absMulHeight₁ α) := by
+  have hstep_spec : ∀ S n, S.val < (step S n).val ∧
+      (∀ α ∈ (step S n).val, α ∉ S.val → ((n + 1 : ℕ) : ℝ) < NumberField.absMulHeight₁ α) := by
     intro S n
-    let _ : FiniteDimensional ℚ S.1 := S.2
+    let _ : FiniteDimensional ℚ S.val := S.property
     have h := Classical.choose_spec
-      (exists_quadratic_extension_absMulHeight₁_gt S.1 ((n + 1 : ℕ) : ℝ))
+      (exists_quadratic_extension_absMulHeight₁_gt S.val ((n + 1 : ℕ) : ℝ))
     exact ⟨h.1, h.2.2.2⟩
   let tower : ℕ → {K : IntermediateField ℚ Ω // FiniteDimensional ℚ K} :=
     Nat.rec ⟨⊥, inferInstance⟩ fun n S ↦ step S n
-  have hlt : ∀ n, (tower n).1 < (tower (n + 1)).1 := fun n ↦ (hstep_spec (tower n) n).1
-  have hmono : Monotone fun n ↦ (tower n).1 := monotone_nat_of_le_succ fun n ↦ (hlt n).le
-  let L : IntermediateField ℚ Ω := ⨆ n : ℕ, (tower n).1
+  have hlt : ∀ n, (tower n).val < (tower (n + 1)).val := fun n ↦ (hstep_spec (tower n) n).1
+  have hmono : Monotone fun n ↦ (tower n).val := monotone_nat_of_le_succ fun n ↦ (hlt n).le
+  let L : IntermediateField ℚ Ω := ⨆ n : ℕ, (tower n).val
   refine ⟨L, fun hfin ↦ ?_, fun α _ ↦ Algebra.IsAlgebraic.isAlgebraic α, fun X hX ↦ ?_⟩
-  · have hdim : ∀ n, n < Module.finrank ℚ (tower n).1 := by
+  · have hdim : ∀ n, n < Module.finrank ℚ (tower n).val := by
       intro n
       induction n with
       | zero =>
-        have := (tower 0).2
+        have := (tower 0).property
         exact Module.finrank_pos
       | succ k ih =>
-        have : FiniteDimensional ℚ (tower (k + 1)).1 := (tower (k + 1)).2
-        have hsub_lt : ((tower k).1.toSubalgebra.toSubmodule : Submodule ℚ Ω) <
-            (tower (k + 1)).1.toSubalgebra.toSubmodule :=
+        have : FiniteDimensional ℚ (tower (k + 1)).val := (tower (k + 1)).property
+        have hsub_lt : ((tower k).val.toSubalgebra.toSubmodule : Submodule ℚ Ω) <
+            (tower (k + 1)).val.toSubalgebra.toSubmodule :=
           lt_of_le_of_ne (hlt k).le fun heq ↦ (hlt k).ne (by
             ext x
-            change x ∈ (tower k).1.toSubalgebra.toSubmodule ↔
-              x ∈ (tower (k + 1)).1.toSubalgebra.toSubmodule
+            change x ∈ (tower k).val.toSubalgebra.toSubmodule ↔
+              x ∈ (tower (k + 1)).val.toSubalgebra.toSubmodule
             rw [heq])
-        have hlt_dim : Module.finrank ℚ (tower k).1 < Module.finrank ℚ (tower (k + 1)).1 :=
+        have hlt_dim : Module.finrank ℚ (tower k).val < Module.finrank ℚ (tower (k + 1)).val :=
           Submodule.finrank_lt_finrank_of_lt hsub_lt
         omega
-    have hle_L : ∀ n, Module.finrank ℚ (tower n).1 ≤ Module.finrank ℚ L := fun n ↦
-      have hle : (tower n).1 ≤ L := le_iSup (fun m ↦ (tower m).1) n
+    have hle_L : ∀ n, Module.finrank ℚ (tower n).val ≤ Module.finrank ℚ L := fun n ↦
+      have hle : (tower n).val ≤ L := le_iSup (fun m ↦ (tower m).val) n
       LinearMap.finrank_le_finrank_of_injective
         (f := (IntermediateField.inclusion hle).toLinearMap)
         (IntermediateField.inclusion_injective hle)
@@ -892,36 +898,36 @@ theorem exists_infinite_hasPropertyN
     have hbound := hle_L (Module.finrank ℚ L + 1)
     omega
   · obtain ⟨N, hXN⟩ := exists_nat_ge X
-    have hdown : ∀ m, N ≤ m → ∀ α ∈ (tower m).1,
-        NumberField.absMulHeight₁ α ≤ X → α ∈ (tower N).1 := by
+    have hdown : ∀ m, N ≤ m → ∀ α ∈ (tower m).val,
+        NumberField.absMulHeight₁ α ≤ X → α ∈ (tower N).val := by
       intro m hm
       induction m, hm using Nat.le_induction with
       | base => intro α hα _; exact hα
       | succ k hk ih =>
         intro α hα hle
-        by_cases hαk : α ∈ (tower k).1
+        by_cases hαk : α ∈ (tower k).val
         · exact ih α hαk hle
         · have hgt := (hstep_spec (tower k) k).2 α hα hαk
           have hNk : ((N : ℝ)) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast (hk.trans (Nat.le_succ k))
           linarith
-    have hmem_L : ∀ α ∈ L, ∃ m, α ∈ (tower m).1 := fun α hα ↦ by
-      have hdir : Directed (· ≤ ·) (fun n ↦ (tower n).1) := hmono.directed_le
-      have hmem : α ∈ ((⨆ n : ℕ, (tower n).1 : IntermediateField ℚ Ω) : Set Ω) := hα
+    have hmem_L : ∀ α ∈ L, ∃ m, α ∈ (tower m).val := fun α hα ↦ by
+      have hdir : Directed (· ≤ ·) (fun n ↦ (tower n).val) := hmono.directed_le
+      have hmem : α ∈ ((⨆ n : ℕ, (tower n).val : IntermediateField ℚ Ω) : Set Ω) := hα
       rw [IntermediateField.coe_iSup_of_directed hdir] at hmem
       simpa using hmem
     have hsub : {α : Ω | α ∈ (L : Set Ω) ∧ NumberField.absMulHeight₁ α ≤ X} ⊆
-        {α : Ω | α ∈ ((tower N).1 : Set Ω) ∧ NumberField.absMulHeight₁ α ≤ X} := by
+        {α : Ω | α ∈ ((tower N).val : Set Ω) ∧ NumberField.absMulHeight₁ α ≤ X} := by
       rintro α ⟨hαL, hle⟩
       refine ⟨?_, hle⟩
       obtain ⟨m, hm⟩ := hmem_L α hαL
       rcases le_total N m with hNm | hmN
       · exact hdown m hNm α hm hle
       · exact hmono hmN hm
-    have : FiniteDimensional ℚ (tower N).1 := (tower N).2
-    have : NumberField (tower N).1 := {}
-    have hN_prop : Field.HasPropertyN ((tower N).1 : Set Ω) :=
-      (Field.hasPropertyN_intermediateField_iff (tower N).1).mpr
-        (Field.hasPropertyN_numberField (tower N).1)
+    have : FiniteDimensional ℚ (tower N).val := (tower N).property
+    have : NumberField (tower N).val := {}
+    have hN_prop : Field.HasPropertyN ((tower N).val : Set Ω) :=
+      (Field.hasPropertyN_intermediateField_iff (tower N).val).mpr
+        (Field.hasPropertyN_numberField (tower N).val)
     exact (hN_prop.finite_le X).subset hsub
 
 end IntermediateField
@@ -1020,7 +1026,7 @@ theorem hasPropertyN_bounded_degree_over {L F : Type*} [Field L] [CharZero L]
   let PolySet : Set L[X] :=
     {P : L[X] | P ≠ 0 ∧ P.natDegree ≤ d ∧ ∀ k : ℕ, P.coeff k ∈ CoeffSet}
   let toTuple : PolySet → (Fin (d + 1) → CoeffSet) := fun P i ↦
-    ⟨P.1.coeff (i : ℕ), P.2.2.2 i⟩
+    ⟨P.val.coeff (i : ℕ), P.property.2.2 i⟩
   have htoTuple_inj : Function.Injective toTuple := by
     rintro ⟨P, hP0, hPdeg, hPc⟩ ⟨Q, hQ0, hQdeg, hQc⟩ hPQ
     apply Subtype.ext
@@ -1247,7 +1253,7 @@ all of height `1`. -/
 theorem not_hasPropertyN_of_isAlgClosed (Ω : Type*) [Field Ω] [CharZero Ω] [IsAlgClosed Ω] :
     ¬ HasPropertyN (Set.univ : Set Ω) := by
   intro hN
-  have hroot : ∀ p : {p : ℕ // p.Prime}, ∃ ζ : Ω, IsPrimitiveRoot ζ p.1 := by
+  have hroot : ∀ p : {p : ℕ // p.Prime}, ∃ ζ : Ω, IsPrimitiveRoot ζ p.val := by
     rintro ⟨p, hp⟩
     have hpos : 0 < p := hp.pos
     have hdeg : (Polynomial.cyclotomic p Ω).degree ≠ 0 := by
@@ -1276,8 +1282,9 @@ theorem not_hasPropertyN_of_isAlgClosed (Ω : Type*) [Field Ω] [CharZero Ω] [I
     rintro _ ⟨p, rfl⟩
     refine ⟨Set.mem_univ _, ?_⟩
     have hfin : IsOfFinOrder (ζ p) :=
-      isOfFinOrder_iff_pow_eq_one.mpr ⟨p.1, p.2.pos, (hζ p).pow_eq_one⟩
-    have hint : IsIntegral ℚ (ζ p) := IsIntegral.of_pow p.2.pos ((hζ p).pow_eq_one ▸ isIntegral_one)
+      isOfFinOrder_iff_pow_eq_one.mpr ⟨p.val, p.property.pos, (hζ p).pow_eq_one⟩
+    have hint : IsIntegral ℚ (ζ p) :=
+      IsIntegral.of_pow p.property.pos ((hζ p).pow_eq_one ▸ isIntegral_one)
     rw [(NumberField.absMulHeight₁_eq_one_iff hint).mpr (Or.inr hfin)]
   exact hinf ((hN.finite_le 1).subset hsub)
 

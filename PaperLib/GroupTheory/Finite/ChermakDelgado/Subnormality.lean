@@ -209,7 +209,8 @@ theorem isSubnormal_of_forall_conj_mul_eq_sup.{u} {G : Type u} [Group G] [Finite
             · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩; exact ⟨(z : K), hz, rfl⟩
             · rintro ⟨z, hz, rfl⟩
               have hzN : z ∈ N := le_normalClosure hz
-              exact ⟨⟨(g : K) * z * (g : K)⁻¹, N.mul_mem (N.mul_mem g.2 hzN) (N.inv_mem g.2)⟩,
+              exact ⟨⟨(g : K) * z * (g : K)⁻¹, N.mul_mem (N.mul_mem g.property hzN)
+                  (N.inv_mem g.property)⟩,
                 ⟨⟨z, hzN⟩, hz, rfl⟩, rfl⟩
           ext x
           refine ⟨fun ⟨_, hu, _, hv, hmul⟩ ↦ hmul ▸ mul_mem_sup hu hv, fun hx ↦ ?_⟩
@@ -222,7 +223,7 @@ theorem isSubnormal_of_forall_conj_mul_eq_sup.{u} {G : Type u} [Group G] [Finite
           rcases Set.mem_mul.mp hxK with ⟨u, hu, _, ⟨z, hz, rfl⟩, huv⟩
           exact ⟨⟨u, le_normalClosure hu⟩, hu,
             ⟨(g : K) * z * (g : K)⁻¹,
-              N.mul_mem (N.mul_mem g.2 (le_normalClosure hz)) (N.inv_mem g.2)⟩,
+              N.mul_mem (N.mul_mem g.property (le_normalClosure hz)) (N.inv_mem g.property)⟩,
             ⟨⟨z, le_normalClosure hz⟩, hz, rfl⟩, Subtype.ext huv⟩
         exact IsSubnormal.trans le_normalClosure
           (ih (Nat.card N) hcard_lt (J.subgroupOf N) rfl hJN_perm) normalClosure_normal.isSubnormal

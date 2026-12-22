@@ -21,7 +21,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # MacMahon Generating Series: Logarithmic Expansion, Circle Decay, and Cumulant Series
@@ -58,6 +60,11 @@ All results are proved under standard Lean axioms only.
   `PlanePartition.iteratedDeriv_two_macMahonLog_circle_zero`,
   `PlanePartition.norm_iteratedDeriv_three_macMahonLog_circle_le`: circle derivatives at `0` and
   uniform $O((1 - r)^{-5})$ third-derivative bound along circles $|z| = r$.
+
+## References
+
+* Ljuben Mutafchiev, *Large Parts of Random Plane Partitions: a Poisson Limit Theorem*,
+  arXiv:2003.11577 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -513,7 +520,8 @@ theorem coeff_macMahonSeries_eq_polar_integral {r : ℝ} (hr0 : 0 < r) (hr1 : r 
           Complex.norm_exp_I_mul_ofReal] using hr1
       refine ((macMahonSeries_onOpenDisc.hasSum_evalAt hnorm).mul_right
         (Complex.exp (-(n : ℂ) * Complex.I * θ))).congr_fun fun k ↦ ?_
-      dsimp only [F]; rw [Algebra.smul_def, Complex.coe_algebraMap, mul_pow, ← Complex.exp_nat_mul]
+      dsimp only [F]; rw [Algebra.smul_def, Complex.coe_algebraMap, mul_pow, ←
+          Complex.exp_natCast_mul]
       rw [show Complex.exp (((k : ℂ) - (n : ℂ)) * Complex.I * (θ : ℂ)) =
         Complex.exp ((k : ℂ) * (Complex.I * (θ : ℂ))) *
           Complex.exp (-(n : ℂ) * Complex.I * (θ : ℂ)) by rw [← Complex.exp_add]; congr 1; ring]
@@ -553,7 +561,7 @@ private lemma re_macMahonLog_circle {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (θ 
   refine tsum_congr fun m ↦ ?_
   have hzpow : z ^ (m + 1) =
       ((r ^ (m + 1) : ℝ) : ℂ) * Complex.exp ((((m + 1 : ℕ) : ℝ) * θ : ℝ) * Complex.I) := by
-    rw [mul_pow, ← Complex.exp_nat_mul]; push_cast; ring_nf
+    rw [mul_pow, ← Complex.exp_natCast_mul]; push_cast; ring_nf
   have hcoef :
       (((∑ d ∈ (m + 1).divisors, d ^ 2 : ℕ) : ℂ) / ((m + 1 : ℕ) : ℂ)) * ((r ^ (m + 1) : ℝ) : ℂ) =
       ((((((∑ d ∈ (m + 1).divisors, d ^ 2 : ℕ) : ℝ) / ((m + 1 : ℕ) : ℝ)) *
@@ -624,7 +632,7 @@ private lemma tsum_succ_mul_pow_cos_real {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
   refine tsum_congr fun m ↦ ?_
   have hzpow : z ^ (m + 1) =
       ((r ^ (m + 1) : ℝ) : ℂ) * Complex.exp ((((m + 1 : ℕ) : ℝ) * θ : ℝ) * Complex.I) := by
-    rw [mul_pow, ← Complex.exp_nat_mul]; push_cast; ring_nf
+    rw [mul_pow, ← Complex.exp_natCast_mul]; push_cast; ring_nf
   rw [hzpow, ← mul_assoc,
     show ((m + 1 : ℕ) : ℂ) * ((r ^ (m + 1) : ℝ) : ℂ) =
       ((((m + 1 : ℕ) : ℝ) * r ^ (m + 1) : ℝ) : ℂ) by push_cast; rfl,
@@ -790,7 +798,7 @@ private def divisorSigmaEquiv : ℕ × ℕ ≃ Σ m : ℕ, {d : ℕ // d ∈ (m 
     have hpos : 0 < (kj.1 + 1) * (kj.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
     rw [Nat.sub_add_cancel hpos]
     exact ⟨dvd_mul_left _ _, hpos.ne'⟩⟩⟩
-  invFun md := ((md.1 + 1) / md.2.1 - 1, md.2.1 - 1)
+  invFun md := ((md.1 + 1) / md.2.val - 1, md.2.val - 1)
   left_inv kj := by
     have hpos : 0 < (kj.1 + 1) * (kj.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
     simp only [Nat.sub_add_cancel hpos, Nat.mul_div_cancel _ (Nat.succ_pos _),
@@ -812,7 +820,7 @@ private lemma tsum_sigma2_mul_pow (p : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r <
       ∑' k : ℕ, ((k + 1 : ℝ) ^ p) *
         ∑' j : ℕ, ((j + 1 : ℝ) ^ (p + 2)) * (r ^ (k + 1)) ^ (j + 1) := by
   let F : (Σ m : ℕ, {d : ℕ // d ∈ (m + 1).divisors}) → ℝ :=
-    fun md ↦ ((md.1 + 1 : ℝ) ^ p * (md.2.1 : ℝ) ^ 2) * r ^ (md.1 + 1)
+    fun md ↦ ((md.1 + 1 : ℝ) ^ p * (md.2.val : ℝ) ^ 2) * r ^ (md.1 + 1)
   have hsum_m : ∀ m : ℕ,
       (∑' d : {d : ℕ // d ∈ (m + 1).divisors}, F ⟨m, d⟩) =
         ((m + 1 : ℝ) ^ p * ((∑ d ∈ (m + 1).divisors, d ^ 2 : ℕ) : ℝ)) * r ^ (m + 1) := by
@@ -1229,7 +1237,7 @@ private lemma exp_neg_div_one_sub_pow_le {u : ℝ} (hu : 0 < u) {m : ℕ} (hm : 
     linarith
   have hpow : (u / (m : ℝ)) ^ m ≤ (Real.exp (u / (m : ℝ)) * (1 - Real.exp (-u))) ^ m :=
     pow_le_pow_left₀ (by positivity) h2 m
-  rw [div_pow, mul_pow, ← Real.exp_nat_mul, mul_div_cancel₀ _ hmR.ne',
+  rw [div_pow, mul_pow, ← Real.exp_natCast_mul, mul_div_cancel₀ _ hmR.ne',
     div_le_iff₀ (pow_pos hmR m)] at hpow
   rw [div_le_div_iff₀ (pow_pos h1 m) (pow_pos hu m)]
   calc Real.exp (-u) * u ^ m
@@ -1257,7 +1265,7 @@ private lemma tsum_sigma2_mul_pow_le {p : ℕ} (hp : p ≤ 2) {r : ℝ} (hr0 : 0
     set u : ℝ := (k + 1 : ℝ) * d
     have hu0 : 0 < u := by positivity
     have hq_eq : r ^ (k + 1) = Real.exp (-u) := by
-      rw [hdr, ← Real.exp_nat_mul]; congr 1; simp only [u]; push_cast; ring
+      rw [hdr, ← Real.exp_natCast_mul]; congr 1; simp only [u]; push_cast; ring
     rw [tsum_succ_pow_mul_geom (by omega) hq0 hq1]
     have hinner : ∑' n : ℕ, (n : ℝ) ^ (p + 2) * (r ^ (k + 1)) ^ n ≤
         75000 / u ^ (p + 3) := by

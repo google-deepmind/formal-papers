@@ -140,9 +140,9 @@ that uses `IntermediateField.toField` rather than `SubsemiringClass.toCommSemiri
 def ffInclAlg {E₁ E₂ : IntermediateField K (SeparableClosure K)} (h : E₁ ≤ E₂) :
     @Algebra E₁ E₂ (IntermediateField.toField E₁).toSemifield.toCommSemiring
       (IntermediateField.toField E₂).toSemifield.toSemiring where
-  smul x y := ⟨(x : SeparableClosure K) * y, mul_mem (h x.2) y.2⟩
+  smul x y := ⟨(x : SeparableClosure K) * y, mul_mem (h x.property) y.property⟩
   algebraMap :=
-    { toFun := fun x ↦ ⟨x, h x.2⟩
+    { toFun := fun x ↦ ⟨x, h x.property⟩
       map_one' := Subtype.ext rfl
       map_mul' := fun _ _ ↦ Subtype.ext rfl
       map_zero' := Subtype.ext rfl
@@ -1048,8 +1048,8 @@ theorem exists_ffIdeleClassMk_eq_of_isClosed (V : Subgroup (AbsoluteGaloisGroup 
   have _ := subsingleton_H1_unitsCoeff_of_isClosed K V hV
   let S := (ffIdeleShortExact hK).restrict V
   obtain ⟨x, hx⟩ := S.explicitCoeff0_surjective_of_subsingleton
-    ⟨c, (FixedPoints.mem_addSubgroup _ _ _).2 fun v ↦ hc v v.2⟩
-  refine ⟨x, fun v hv ↦ (FixedPoints.mem_addSubgroup _ _ _).1 x.2 ⟨v, hv⟩, ?_⟩
+    ⟨c, (FixedPoints.mem_addSubgroup _ _ _).2 fun v ↦ hc v v.property⟩
+  refine ⟨x, fun v hv ↦ (FixedPoints.mem_addSubgroup _ _ _).1 x.property ⟨v, hv⟩, ?_⟩
   simpa [S] using congrArg Subtype.val hx
 
 /-- Map of formations `(Kˢ)ˣ → I_{Kˢ}`. -/

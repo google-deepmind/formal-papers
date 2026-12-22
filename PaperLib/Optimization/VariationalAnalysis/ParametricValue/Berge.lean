@@ -84,6 +84,8 @@ This module complements `PaperLib.MeasureTheory.Constructions.UscMaximumSelectio
   591–603, doi:10.1137/1015073.
 - P. Billingsley, *Convergence of Probability Measures*, 2nd ed., John Wiley & Sons, 1999,
   doi:10.1002/9780470316962.
+* Assalé Adjé, *A Parametric Optimization Point-Of-View of Comparison Functions*,
+  arXiv:2408.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

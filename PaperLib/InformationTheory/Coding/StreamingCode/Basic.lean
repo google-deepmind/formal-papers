@@ -81,6 +81,12 @@ Badr–Patil–Khisti delay-constrained sliding-window (DCSW) erasure channel:
   `PaperLib.InformationTheory.isRateOptimalStreamingCode_repetitionDelayLinearEncoder`,
   `PaperLib.InformationTheory.not_isStreamingCode_one_one_one_id`,
   `PaperLib.InformationTheory.not_isStreamingCode_one_one_one_id_bool`.
+
+## References
+
+* Myna Vajha, Vinayak Ramkumar, M. Nikhil Krishnan, P. Vijay Kumar, *Explicit Rate-Optimal
+  Streaming Codes with Smaller Field Size*, arXiv:2105.04432 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -317,13 +323,13 @@ theorem isDelayRecoverable_iff_exists_decoder {M X : Type*} [Nonempty M] (τ : �
     (enc : (ℕ → M) → (ℕ → X)) :
     IsDelayRecoverable τ E enc ↔
       ∃ dec : ∀ t : ℕ, ({s : ℕ // s ≤ t + τ ∧ s ∉ E} → X) → M,
-        ∀ (t : ℕ) (u : ℕ → M), dec t (fun s ↦ enc u s.1) = u t := by
+        ∀ (t : ℕ) (u : ℕ → M), dec t (fun s ↦ enc u s.val) = u t := by
   classical
   constructor
   · intro hrec
     obtain ⟨m₀⟩ := ‹Nonempty M›
     refine ⟨fun t y ↦
-      if h : ∃ u : ℕ → M, (fun s : {s : ℕ // s ≤ t + τ ∧ s ∉ E} ↦ enc u s.1) = y then
+      if h : ∃ u : ℕ → M, (fun s : {s : ℕ // s ≤ t + τ ∧ s ∉ E} ↦ enc u s.val) = y then
         (Classical.choose h) t
       else m₀, fun t u ↦ ?_⟩
     dsimp only
@@ -333,8 +339,8 @@ theorem isDelayRecoverable_iff_exists_decoder {M X : Type*} [Nonempty M] (τ : �
         congr_fun hspec ⟨s, hs, hsE⟩
     · exact absurd ⟨u, rfl⟩ hex
   · rintro ⟨dec, hdec⟩ t u₁ u₂ hobs
-    have heq : (fun s : {s : ℕ // s ≤ t + τ ∧ s ∉ E} ↦ enc u₁ s.1) = fun s ↦ enc u₂ s.1 :=
-      funext fun s ↦ hobs s.1 s.2.1 s.2.2
+    have heq : (fun s : {s : ℕ // s ≤ t + τ ∧ s ∉ E} ↦ enc u₁ s.val) = fun s ↦ enc u₂ s.val :=
+      funext fun s ↦ hobs s.val s.property.1 s.property.2
     rw [← hdec t u₁, heq, hdec t u₂]
 
 /-- Linear kernel criterion for delay-`τ` recoverability of an `R`-linear packet encoder over a
@@ -570,7 +576,7 @@ private lemma windowEval_injective {A : Type*} {k n a b τ : ℕ} (a₀ : A)
     Function.Injective (fun (v : Fin (M * (τ + 1 - a + b)) → Fin k → A)
       (p : Fin (M + 1) × Fin (τ + 1 - a)) ↦
       enc (fun t ↦ if h : t < M * (τ + 1 - a + b) then v ⟨t, h⟩ else fun _ ↦ a₀)
-        (p.1.1 * (τ + 1 - a + b) + b + p.2.1)) := by
+        (p.1.val * (τ + 1 - a + b) + b + p.2.val)) := by
   let g := τ + 1 - a
   let P := g + b
   have hτP : τ < P := by
@@ -582,12 +588,12 @@ private lemma windowEval_injective {A : Type*} {k n a b τ : ℕ} (a₀ : A)
   ext t i
   let ext₁ : ℕ → Fin k → A := fun s ↦ if h : s < M * P then v₁ ⟨s, h⟩ else fun _ ↦ a₀
   let ext₂ : ℕ → Fin k → A := fun s ↦ if h : s < M * P then v₂ ⟨s, h⟩ else fun _ ↦ a₀
-  have ht_eq : ext₁ t.1 = ext₂ t.1 := by
-    refine hrec t.1 ext₁ ext₂ fun s hs hsE ↦ ?_
+  have ht_eq : ext₁ t.val = ext₂ t.val := by
+    refine hrec t.val ext₁ ext₂ fun s hs hsE ↦ ?_
     have hs_bound : s < P * (M + 1) := by
-      have ht_lt : t.1 < M * P := t.2
+      have ht_lt : t.val < M * P := t.isLt
       calc
-        s ≤ t.1 + τ := hs
+        s ≤ t.val + τ := hs
         _ < M * P + P := by omega
         _ = P * (M + 1) := by ring
     have hm_lt : s / P < M + 1 := Nat.div_lt_of_lt_mul hs_bound
@@ -602,7 +608,7 @@ private lemma windowEval_injective {A : Type*} {k n a b τ : ℕ} (a₀ : A)
       omega
     dsimp only at hval
     rwa [hslot] at hval
-  have ht_lt : t.1 < M * P := t.2
+  have ht_lt : t.val < M * P := t.isLt
   simp only [ext₁, ext₂, ht_lt, ↓reduceDIte] at ht_eq
   exact congr_fun ht_eq i
 
@@ -652,7 +658,7 @@ theorem IsStreamingCode.mul_le_of_linear {F : Type*} [Field F]
   let g := τ + 1 - a
   let φ : (Fin (M * P) → Fin k → F) →ₗ[F] (Fin (M + 1) × Fin g → Fin n → F) :=
     { toFun := fun v p ↦
-        enc (fun t ↦ if h : t < M * P then v ⟨t, h⟩ else 0) (p.1.1 * P + b + p.2.1)
+        enc (fun t ↦ if h : t < M * P then v ⟨t, h⟩ else 0) (p.1.val * P + b + p.2.val)
       map_add' := fun v₁ v₂ ↦ by
         ext p j
         have hadd : (fun t ↦ if h : t < M * P then (v₁ + v₂) ⟨t, h⟩ else (0 : Fin k → F)) =

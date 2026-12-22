@@ -10,8 +10,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.Normed.Group.SeparationQuotient
 public import Mathlib.Analysis.Normed.Module.Completion
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 public import TauCeti.Analysis.Normed.Module.Dual.ClosedRangeCounterexample
 public import TauCeti.Topology.Algebra.UniformMulAction
+
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Completions of Locally Convex Spaces, Fréchet Spaces, and Local Banach Completions
@@ -45,6 +48,11 @@ Hilbert seminorms (`Seminorm.IsHilbert`) inducing inner product structures on lo
   `isHilbert_normSeminorm_euclideanSpace_fin_two`, `not_isHilbert_normSeminorm_piLp_one_fin_two`:
   Hilbert seminorms, Jordan–von Neumann inner product structures on local completions, and
   separation witnesses.
+
+## References
+
+* Zhen Rong, *Mixing unilateral backward shifts*, arXiv:2207.06063 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -433,7 +441,7 @@ theorem continuous_toPre [TopologicalSpace E] [IsTopologicalAddGroup E] {p : Sem
   intro ε hε
   filter_upwards [p.ball_mem_nhds hp hε] with x hx
   rw [Seminorm.mem_ball_zero] at hx
-  simpa only [dist_zero_right, LinearEquiv.coe_coe, norm_toPre] using hx
+  simpa only [dist_zero_right, LinearEquiv.coe_toLinearMap, norm_toPre] using hx
 
 end PreInstances
 

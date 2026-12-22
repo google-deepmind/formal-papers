@@ -39,8 +39,8 @@ abbrev ReducedWord (Γ : SimpleGraph V) (G : V → Type*) [∀ v, One (G v)] : T
 /-- Setoid on `ReducedWord Γ G` induced by shuffle equivalence `ShuffleEquiv Γ`. -/
 instance instSetoidReducedWord (Γ : SimpleGraph V) (G : V → Type*) [∀ v, One (G v)] :
     Setoid (ReducedWord Γ G) where
-  r W₁ W₂ := ShuffleEquiv Γ W₁.1 W₂.1
-  iseqv := ⟨fun W ↦ .refl W.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r W₁ W₂ := ShuffleEquiv Γ W₁.val W₂.val
+  iseqv := ⟨fun W ↦ .refl W.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Quotient `R / ≡_sh` of reduced words modulo shuffle equivalence. -/
 abbrev ReducedQuotient (Γ : SimpleGraph V) (G : V → Type*) [∀ v, One (G v)] : Type _ :=
@@ -59,24 +59,24 @@ private lemma noHeadWord_iff_of_shuffleEquiv {v : V} {W₁ W₂ : List (Syllable
     fun ⟨s, Z, hv, h₂⟩ ↦ ⟨s, Z, hv, h.trans h₂⟩⟩
 
 private def NoHead (Γ : SimpleGraph V) (v : V) : ReducedQuotient Γ G → Prop :=
-  Quotient.lift (fun W : ReducedWord Γ G ↦ NoHeadWord Γ v W.1)
+  Quotient.lift (fun W : ReducedWord Γ G ↦ NoHeadWord Γ v W.val)
     fun _ _ h ↦ propext (noHeadWord_iff_of_shuffleEquiv h)
 
 private def consReduced {v : V} {x : G v} (hx : x ≠ 1) (Z : ReducedWord Γ G)
     (hZ : NoHead Γ v ⟦Z⟧) : ReducedWord Γ G :=
-  ⟨⟨v, ⟨x, hx⟩⟩ :: Z.1, isReducedWord_cons_iff_not_exists_shuffleEquiv.mpr ⟨Z.2, hZ⟩⟩
+  ⟨⟨v, ⟨x, hx⟩⟩ :: Z.val, isReducedWord_cons_iff_not_exists_shuffleEquiv.mpr ⟨Z.property, hZ⟩⟩
 
 private noncomputable def psiFun (v : V) (x : G v)
     (z : {ω : ReducedQuotient Γ G // NoHead Γ v ω}) : ReducedQuotient Γ G := by
   classical
-  exact if hx : x = 1 then z.1
-    else Quotient.hrecOn z.1 (motive := fun ω ↦ NoHead Γ v ω → ReducedQuotient Γ G)
+  exact if hx : x = 1 then z.val
+    else Quotient.hrecOn z.val (motive := fun ω ↦ NoHead Γ v ω → ReducedQuotient Γ G)
       (fun Z hZ ↦ ⟦consReduced hx Z hZ⟧)
       (fun _ _ h ↦ Function.hfunext (propext (noHeadWord_iff_of_shuffleEquiv h))
-        fun _ _ _ ↦ heq_of_eq (Quotient.sound (h.cons ⟨v, ⟨x, hx⟩⟩))) z.2
+        fun _ _ _ ↦ heq_of_eq (Quotient.sound (h.cons ⟨v, ⟨x, hx⟩⟩))) z.property
 
 private lemma psiFun_one (v : V) (z : {ω : ReducedQuotient Γ G // NoHead Γ v ω}) :
-    psiFun v 1 z = z.1 := by
+    psiFun v 1 z = z.val := by
   simp [psiFun]
 
 private lemma psiFun_ne_one {v : V} {x : G v} (hx : x ≠ 1) (Z : ReducedWord Γ G)
@@ -87,13 +87,13 @@ private lemma noHead_psiFun_iff (v : V) (x : G v)
     (z : {ω : ReducedQuotient Γ G // NoHead Γ v ω}) :
     NoHead Γ v (psiFun v x z) ↔ x = 1 := by
   classical
-  if hx : x = 1 then subst hx; simpa [psiFun_one] using z.2
+  if hx : x = 1 then subst hx; simpa [psiFun_one] using z.property
   else
     refine ⟨fun hno ↦ False.elim ?_, fun h ↦ (hx h).elim⟩
     rcases z with ⟨ω, hω⟩
     refine Quotient.inductionOn ω (fun Z hZ hno ↦ ?_) hω hno
     rw [psiFun_ne_one hx Z hZ] at hno
-    exact hno ⟨⟨v, ⟨x, hx⟩⟩, Z.1, rfl, .refl _⟩
+    exact hno ⟨⟨v, ⟨x, hx⟩⟩, Z.val, rfl, .refl _⟩
 
 private lemma psiFun_bijective (v : V) :
     Function.Bijective
@@ -117,10 +117,10 @@ private lemma psiFun_bijective (v : V) :
   · if hω : NoHead Γ v ω then exact ⟨(1, ⟨ω, hω⟩), psiFun_one v ⟨ω, hω⟩⟩
     else
       refine Quotient.inductionOn ω (fun W hnot ↦ ?_) hω
-      change ¬ NoHeadWord Γ v W.1 at hnot; dsimp only [NoHeadWord] at hnot; push Not at hnot
+      change ¬ NoHeadWord Γ v W.val at hnot; dsimp only [NoHeadWord] at hnot; push Not at hnot
       obtain ⟨⟨v', x, hx⟩, Z, hv', hsh⟩ := hnot; dsimp only at hv'; cases hv'
       obtain ⟨hZ_red, hZ_no⟩ := isReducedWord_cons_iff_not_exists_shuffleEquiv.mp
-        ((hsh.isReducedWord_iff).mp W.2)
+        ((hsh.isReducedWord_iff).mp W.property)
       exact ⟨(x, ⟨⟦⟨Z, hZ_red⟩⟧, hZ_no⟩), (psiFun_ne_one hx ⟨Z, hZ_red⟩ hZ_no).trans (Quotient.sound
         hsh.symm)⟩
 
@@ -171,7 +171,7 @@ private lemma psiFun_psiFun_comm_of_adj {u v : V} (hadj : Γ.Adj u v) (x : G u) 
       Subtype.ext (psiFun_ne_one hy Z hv), show (⟨psiFun u x ⟨⟦Z⟧, hu⟩, _⟩ : {ω // NoHead Γ v ω}) =
       ⟨⟦consReduced hx Z hu⟧, huv'⟩ from Subtype.ext (psiFun_ne_one hx Z hu), psiFun_ne_one hx _
       hvu', psiFun_ne_one hy _ huv']
-    exact Quotient.sound (.of_step (.swap [] Z.1 ⟨u, ⟨x, hx⟩⟩ ⟨v, ⟨y, hy⟩⟩ hadj))
+    exact Quotient.sound (.of_step (.swap [] Z.val ⟨u, ⟨x, hx⟩⟩ ⟨v, ⟨y, hy⟩⟩ hadj))
 
 private lemma exists_double_psiFun_of_adj {u v : V} (hadj : Γ.Adj u v) (ω : ReducedQuotient Γ G) :
     ∃ (x : G u) (y : G v) (z : ReducedQuotient Γ G) (hu : NoHead Γ u z) (hv : NoHead Γ v z),
@@ -231,16 +231,16 @@ theorem evalWord_eq_one_iff {W : List (Syllable G)} (hW : IsReducedWord Γ W) :
 /-- Canonical bijection `R / ≡_sh ≃ GraphProduct Γ G` induced by syllable-word evaluation. -/
 noncomputable def reducedQuotientEquiv (Γ : SimpleGraph V) (G : V → Type*) [∀ v, Group (G v)] :
     ReducedQuotient Γ G ≃ GraphProduct Γ G where
-  toFun := Quotient.lift (fun W : ReducedWord Γ G ↦ evalWord Γ W.1) fun _ _ h ↦ h.evalWord_eq
+  toFun := Quotient.lift (fun W : ReducedWord Γ G ↦ evalWord Γ W.val) fun _ _ h ↦ h.evalWord_eq
   invFun g := actionHom Γ G g ⟦⟨[], isReducedWord_nil Γ⟩⟧
-  left_inv := Quotient.ind fun W ↦ actionHom_evalWord_nil_class W.2
+  left_inv := Quotient.ind fun W ↦ actionHom_evalWord_nil_class W.property
   right_inv g := by
     obtain ⟨W, hW, rfl⟩ := exists_isReducedWord_evalWord_eq (Γ := Γ) g
     exact congrArg _ (actionHom_evalWord_nil_class hW)
 
 /-- Evaluating a reduced-word quotient representative agrees with `evalWord`. -/
 @[simp, grind =] theorem reducedQuotientEquiv_mk (W : ReducedWord Γ G) :
-    reducedQuotientEquiv Γ G ⟦W⟧ = evalWord Γ W.1 := (rfl)
+    reducedQuotientEquiv Γ G ⟦W⟧ = evalWord Γ W.val := (rfl)
 
 /-- Applying `(reducedQuotientEquiv Γ G).symm` to an evaluated reduced word recovers its class. -/
 @[simp, grind =] theorem reducedQuotientEquiv_symm_evalWord {W : List (Syllable G)}
@@ -290,12 +290,12 @@ variable [∀ v, Group (G v)]
 
 /-- Well-defined syllable length `ℓ_syl(g)` of `g : GraphProduct Γ G`. -/
 noncomputable def syllableLength (g : GraphProduct Γ G) : ℕ :=
-  Quotient.lift (fun W : ReducedWord Γ G ↦ W.1.length)
+  Quotient.lift (fun W : ReducedWord Γ G ↦ W.val.length)
     (fun _ _ h ↦ ShuffleEquiv.length_eq h) ((reducedQuotientEquiv Γ G).symm g)
 
 /-- Definitional formula for `syllableLength g`. -/
 theorem syllableLength_def (g : GraphProduct Γ G) :
-    syllableLength g = Quotient.lift (fun W ↦ W.1.length) (fun _ _ ↦ ShuffleEquiv.length_eq)
+    syllableLength g = Quotient.lift (fun W ↦ W.val.length) (fun _ _ ↦ ShuffleEquiv.length_eq)
       ((reducedQuotientEquiv Γ G).symm g) := (rfl)
 
 /-- The syllable length of the evaluation of a reduced word `W` equals `W.length`. -/
@@ -327,12 +327,12 @@ theorem syllableLength_evalWord_le (W : List (Syllable G)) :
 
 /-- Well-defined finite vertex support `supp(g) : Finset V` of `g : GraphProduct Γ G`. -/
 noncomputable def support (g : GraphProduct Γ G) : Finset V :=
-  Quotient.lift (fun W : ReducedWord Γ G ↦ wordSupport W.1)
+  Quotient.lift (fun W : ReducedWord Γ G ↦ wordSupport W.val)
     (fun _ _ h ↦ ShuffleEquiv.wordSupport_eq h) ((reducedQuotientEquiv Γ G).symm g)
 
 /-- Definitional formula for `support g`. -/
 theorem support_def (g : GraphProduct Γ G) :
-    support g = Quotient.lift (fun W ↦ wordSupport W.1) (fun _ _ ↦ ShuffleEquiv.wordSupport_eq)
+    support g = Quotient.lift (fun W ↦ wordSupport W.val) (fun _ _ ↦ ShuffleEquiv.wordSupport_eq)
       ((reducedQuotientEquiv Γ G).symm g) := (rfl)
 
 /-- The vertex support of the evaluation of a reduced word `W` equals `wordSupport W`. -/

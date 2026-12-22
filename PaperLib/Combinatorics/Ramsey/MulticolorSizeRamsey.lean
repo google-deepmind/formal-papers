@@ -47,6 +47,11 @@ edge-minimal multicolor Ramsey host graphs on top of `SimpleGraph.IsEdgeRamsey`,
   `SimpleGraph.isEdgeMinimalRamsey_top_fin_three_pathGraph_three`,
   `SimpleGraph.not_isEdgeMinimalRamsey_pathGraph_three`: exact `P₃` evaluation and
   edge-minimality characterizations on `Fin 3`.
+
+## References
+
+* Csongor Beke, Anqi Li, Julian Sahasrabudhe, *The multicolour size Ramsey number of a path*,
+  arXiv:2511.16656 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,13 +330,13 @@ private lemma not_isEdgeRamsey_pathGraph_three_of_card_edgeFinset_le_two {V : Ty
   intro hR
   by_cases hne : F.edgeFinset.Nonempty
   · obtain ⟨e₀, he₀⟩ := hne
-    let C : F.EdgeLabeling (Fin 2) := fun e ↦ if e.1 = e₀ then 0 else 1
+    let C : F.EdgeLabeling (Fin 2) := fun e ↦ if e.val = e₀ then 0 else 1
     obtain ⟨i, hi⟩ := hR C
     fin_cases i
     · have hsub : (C.labelGraph 0).edgeFinset ⊆ {e₀} := by
         intro e he
         rw [mem_edgeFinset] at he
-        induction e using Sym2.inductionOn with | hf u v =>
+        induction e using Sym2.inductionOn with | mk u v =>
         obtain ⟨hadj, hC⟩ := (EdgeLabeling.labelGraph_adj u v).mp he
         change (if s(u, v) = e₀ then (0 : Fin 2) else 1) = 0 at hC
         split_ifs at hC with hEq
@@ -343,7 +348,7 @@ private lemma not_isEdgeRamsey_pathGraph_three_of_card_edgeFinset_le_two {V : Ty
     · have hsub : (C.labelGraph 1).edgeFinset ⊆ F.edgeFinset.erase e₀ := by
         intro e he
         rw [mem_edgeFinset] at he
-        induction e using Sym2.inductionOn with | hf u v =>
+        induction e using Sym2.inductionOn with | mk u v =>
         obtain ⟨hadj, hC⟩ := (EdgeLabeling.labelGraph_adj u v).mp he
         change (if s(u, v) = e₀ then (0 : Fin 2) else 1) = 1 at hC
         split_ifs at hC with hEq

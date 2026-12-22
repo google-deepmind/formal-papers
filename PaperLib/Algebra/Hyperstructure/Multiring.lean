@@ -51,6 +51,12 @@ hyperfield hierarchy in `PaperLib.Algebra.Hyperstructure.KrasnerHyperring`:
   `Multiring.not_isFormallyReal_of_krasnerInclHom`.
 - `KrasnerTwo`, `KrasnerTwo.equivKrasnerQuotientRatTop`, `SignHyperfield`, `TriHyperMultiring`,
   `exists_multiring_not_krasnerHyperring`, `exists_krasnerHyperfield_not_isHyperbolic`.
+
+## References
+
+* Lucas Colucci, Mathuzalem Ferreira de Lima, Kaique Matias de Andrade Roberto, *Marshall
+  Quotients of the Rings $\mathbb Z/n\mathbb Z$*, arXiv:2608.22435 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -446,13 +452,13 @@ instance instZero : Zero S := ⟨⟨0, S.zero_mem⟩⟩
 instance instOne : One S := ⟨⟨1, S.one_mem⟩⟩
 
 /-- Additive negation on a submultiring `↥S`. -/
-instance instNeg : Neg S := ⟨fun x ↦ ⟨-x.1, S.neg_mem x.2⟩⟩
+instance instNeg : Neg S := ⟨fun x ↦ ⟨-x.val, S.neg_mem x.property⟩⟩
 
 /-- Multiplication on a submultiring `↥S`. -/
-instance instMul : Mul S := ⟨fun x y ↦ ⟨x.1 * y.1, S.mul_mem x.2 y.2⟩⟩
+instance instMul : Mul S := ⟨fun x y ↦ ⟨x.val * y.val, S.mul_mem x.property y.property⟩⟩
 
 /-- Induced hyperaddition on a submultiring `↥S`. -/
-instance instHyperAdd : HyperAdd S := ⟨fun x y ↦ {z : S | z.1 ∈ HyperAdd.hadd x.1 y.1}⟩
+instance instHyperAdd : HyperAdd S := ⟨fun x y ↦ {z : S | z.val ∈ HyperAdd.hadd x.val y.val}⟩
 
 /-- Coercion of `0 : S` to `R`. -/
 @[simp] theorem coe_zero {S : Submultiring R} : ((0 : S) : R) = 0 := rfl
@@ -477,7 +483,8 @@ def subtypeHom : KrasnerHom S R where
   map_zero' := rfl
   image_hadd' x y := by
     ext z; simp only [Set.mem_image, mem_hadd_iff, Subtype.exists]
-    exact ⟨fun ⟨w, _, hw, hzw⟩ ↦ hzw ▸ hw, fun hz ↦ ⟨z, S.hadd_subset x.2 y.2 hz, hz, rfl⟩⟩
+    exact ⟨fun ⟨w, _, hw, hzw⟩ ↦ hzw ▸ hw, fun hz ↦ ⟨z, S.hadd_subset x.property y.property hz,
+        hz, rfl⟩⟩
   map_mul' _ _ := rfl
 
 /-- Evaluation of `Submultiring.subtypeHom` returns the underlying element in `R`. -/
@@ -497,7 +504,7 @@ theorem pow_mem {x : R} (hx : x ∈ S) : ∀ n : ℕ, x ^ n ∈ S
   | n + 1 => by rw [pow_succ]; exact S.mul_mem (pow_mem hx n) hx
 
 /-- Natural-number powers on a submultiring `↥S`. -/
-instance instPow : Pow S ℕ := ⟨fun x n ↦ ⟨x.1 ^ n, S.pow_mem x.2 n⟩⟩
+instance instPow : Pow S ℕ := ⟨fun x n ↦ ⟨x.val ^ n, S.pow_mem x.property n⟩⟩
 
 /-- Coercion of `x ^ n` in `S` to `R`. -/
 @[simp, grind =] theorem coe_pow {S : Submultiring R} (x : S) (n : ℕ) :
@@ -506,18 +513,20 @@ instance instPow : Pow S ℕ := ⟨fun x n ↦ ⟨x.1 ^ n, S.pow_mem x.2 n⟩⟩
 /-- Induced `AddCanonicalHypergroup` instance on a submultiring `↥S`. -/
 instance instAddCanonicalHypergroup : AddCanonicalHypergroup S where
   hadd_nonempty x y := by
-    obtain ⟨z, hz⟩ := Polygroup.hadd_nonempty x.1 y.1
-    exact ⟨⟨z, S.hadd_subset x.2 y.2 hz⟩, hz⟩
+    obtain ⟨z, hz⟩ := Polygroup.hadd_nonempty x.val y.val
+    exact ⟨⟨z, S.hadd_subset x.property y.property hz⟩, hz⟩
   hadd_assoc a b c := by
     ext t; simp only [mem_haddRight_iff, mem_haddLeft_iff, mem_hadd_iff]; constructor
     · rintro ⟨u, hu, ht⟩
-      have ht' : t.1 ∈ haddRight (HyperAdd.hadd a.1 b.1) c.1 := mem_haddRight_iff.mpr ⟨u.1, hu, ht⟩
+      have ht' : t.val ∈ haddRight (HyperAdd.hadd a.val b.val) c.val :=
+          mem_haddRight_iff.mpr ⟨u.val, hu, ht⟩
       rw [Polygroup.hadd_assoc, mem_haddLeft_iff] at ht'
-      rcases ht' with ⟨v, hv, htv⟩; exact ⟨⟨v, S.hadd_subset b.2 c.2 hv⟩, hv, htv⟩
+      rcases ht' with ⟨v, hv, htv⟩; exact ⟨⟨v, S.hadd_subset b.property c.property hv⟩, hv, htv⟩
     · rintro ⟨v, hv, ht⟩
-      have ht' : t.1 ∈ haddLeft a.1 (HyperAdd.hadd b.1 c.1) := mem_haddLeft_iff.mpr ⟨v.1, hv, ht⟩
+      have ht' : t.val ∈ haddLeft a.val (HyperAdd.hadd b.val c.val) :=
+          mem_haddLeft_iff.mpr ⟨v.val, hv, ht⟩
       rw [← Polygroup.hadd_assoc, mem_haddRight_iff] at ht'
-      rcases ht' with ⟨u, hu, htu⟩; exact ⟨⟨u, S.hadd_subset a.2 b.2 hu⟩, hu, htu⟩
+      rcases ht' with ⟨u, hu, htu⟩; exact ⟨⟨u, S.hadd_subset a.property b.property hu⟩, hu, htu⟩
   zero_hadd x := by
     ext t; simp only [mem_hadd_iff, coe_zero, Polygroup.zero_hadd, Set.mem_singleton_iff,
       Subtype.ext_iff]
@@ -545,8 +554,8 @@ a `KrasnerHyperfield` structure extending the induced submultiring operations. -
     (hinv : ∀ x ∈ S, x ≠ 0 → ∃ y ∈ S, x * y = 1) : KrasnerHyperfield S :=
   let hn : Nontrivial S := ⟨⟨1, 0, fun h ↦ h01 (congrArg Subtype.val h)⟩⟩
   @Multiring.toKrasnerHyperfield S _ hn fun x hx ↦ by
-    have hx1 : x.1 ≠ 0 := fun h ↦ hx (Subtype.ext (h.trans coe_zero.symm))
-    obtain ⟨y, hyS, hxy⟩ := hinv x.1 x.2 hx1
+    have hx1 : x.val ≠ 0 := fun h ↦ hx (Subtype.ext (h.trans coe_zero.symm))
+    obtain ⟨y, hyS, hxy⟩ := hinv x.val x.property hx1
     have hxy' : x * ⟨y, hyS⟩ = 1 := Subtype.ext (hxy.trans coe_one.symm)
     exact ⟨⟨x, ⟨y, hyS⟩, hxy', by rw [mul_comm, hxy']⟩, rfl⟩
 
@@ -618,7 +627,7 @@ theorem isInducedHyperfield_iff_exists_krasnerHyperfield {R : Type*} [Multiring 
       have hmul' : @Mul.mul hS.toSubmultiring hK.toMul ⟨x, hx⟩ y = @One.one _ hK.toOne :=
         @GroupWithZero.mul_inv_cancel _ hK.toCommGroupWithZero.toGroupWithZero ⟨x, hx⟩ hx'
       rw [hmul, hone] at hmul'
-      exact ⟨y.1, y.2, congrArg Subtype.val hmul'⟩
+      exact ⟨y.val, y.property, congrArg Subtype.val hmul'⟩
 
 end Multiring
 
@@ -991,7 +1000,8 @@ theorem isFormallyReal_iff_fin {A : Type*} [HyperAdd A] [Zero A] [One A] [Neg A]
   · intro h k f; refine h _ fun x hx ↦ ?_
     rcases List.mem_ofFn.mp hx with ⟨i, rfl⟩; exact ⟨f i, rfl⟩
   · intro h l hl hmem
-    have hfin : ∀ i : Fin l.length, ∃ y : A, l[i] = y ^ 2 := fun i ↦ hl l[i] (List.getElem_mem i.2)
+    have hfin : ∀ i : Fin l.length, ∃ y : A, l[i] = y ^ 2 :=
+        fun i ↦ hl l[i] (List.getElem_mem i.isLt)
     let f : Fin l.length → A := fun i ↦ (hfin i).choose
     have heq : (List.ofFn fun i ↦ f i ^ 2) = l := List.ext_getElem List.length_ofFn fun i hi _ ↦ by
       have hi' : i < l.length := by simpa using hi

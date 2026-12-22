@@ -29,6 +29,12 @@ factorizations over commutative monoids and cancellative commutative monoids wit
   `Factorization.eq_of_associated_prod_pow`,
   `Factorization.hasUniqueIrreducibleFactorization_pow_of_forall_rel`: reusable prime-power product
   factorization lemmas.
+
+## References
+
+* Sarah Nakato, Roswitha Rissner, *Irreducible integer-valued polynomials with prescribed
+  minimal power that factors non-uniquely*, arXiv:2405.16131 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -86,7 +92,7 @@ theorem HasUniqueIrreducibleFactorization.subsingleton_factorizationLengths {x :
 /-- Setoid on irreducible factorizations of `x : M` identifying factorizations that agree up to
 permutation and elementwise `Associated` equivalence. -/
 def factorizationSetoid (x : M) : Setoid {L : Multiset M // IsIrreducibleFactorization x L} where
-  r L₁ L₂ := Multiset.Rel Associated L₁.1 L₂.1
+  r L₁ L₂ := Multiset.Rel Associated L₁.val L₂.val
   iseqv :=
     { refl := fun _ ↦ Associates.rel_associated_iff_map_eq_map.mpr rfl
       symm := fun h ↦
@@ -100,7 +106,7 @@ def factorizationSetoid (x : M) : Setoid {L : Multiset M // IsIrreducibleFactori
 /-- Definitional relation characterization for `Factorization.factorizationSetoid`. -/
 theorem factorizationSetoid_rel {x : M}
     {L₁ L₂ : {L : Multiset M // IsIrreducibleFactorization x L}} :
-    (factorizationSetoid x).r L₁ L₂ ↔ Multiset.Rel Associated L₁.1 L₂.1 :=
+    (factorizationSetoid x).r L₁ L₂ ↔ Multiset.Rel Associated L₁.val L₂.val :=
   Iff.rfl
 
 /-- Equivalence classes of irreducible factorizations of `x : M` up to permutation and associates.
@@ -114,7 +120,7 @@ they are related by `Multiset.Rel Associated`. -/
 theorem factorizationClass_mk_eq_iff {x : M}
     {L₁ L₂ : {L : Multiset M // IsIrreducibleFactorization x L}} :
     (Quotient.mk (factorizationSetoid x) L₁ : FactorizationClass x) =
-      Quotient.mk (factorizationSetoid x) L₂ ↔ Multiset.Rel Associated L₁.1 L₂.1 :=
+      Quotient.mk (factorizationSetoid x) L₂ ↔ Multiset.Rel Associated L₁.val L₂.val :=
   Quotient.eq
 
 /-- `x : M` has a unique irreducible factorization if and only if `FactorizationClass x` is both
@@ -127,7 +133,7 @@ theorem hasUniqueIrreducibleFactorization_iff_nonempty_and_subsingleton {x : M} 
     obtain ⟨L, hL⟩ := hx.isAtomicElement
     refine ⟨⟨Quotient.mk (factorizationSetoid x) ⟨L, hL⟩⟩, ⟨fun q₁ q₂ ↦ ?_⟩⟩
     refine Quotient.inductionOn₂ q₁ q₂ fun L₁ L₂ ↦ ?_
-    exact Quotient.sound (hx.rel_associated L₁.2 L₂.2)
+    exact Quotient.sound (hx.rel_associated L₁.property L₂.property)
   · rintro ⟨⟨q⟩, hsub⟩
     obtain ⟨⟨L, hL⟩, _⟩ := Quotient.exists_rep q
     refine ⟨⟨L, hL⟩, fun L₁ L₂ h₁ h₂ ↦ ?_⟩

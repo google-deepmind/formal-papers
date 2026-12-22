@@ -48,6 +48,11 @@ specializations.
   `UnitAddTorus.tendsto_laplaceEigenvalue_latticeTorus_fin_one`,
   `UnitAddTorus.tendsto_laplaceEigenvalue_latticeTorus_fin_two`,
   `UnitAddTorus.tendsto_latticeCountingFun_div_fin_two`.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,10 +293,10 @@ private lemma det_mulVecEuclideanCLM {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ) 
   let e : (Fin d → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
     (EuclideanSpace.equiv (Fin d) ℝ).symm.toLinearEquiv
   have hconj : (mulVecEuclideanCLM M : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) =
-      (e : (Fin d → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) ∘ₗ Matrix.toLin' M ∘ₗ
+      (e : (Fin d → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) ∘ₗ Matrix.mulVecLin M ∘ₗ
         (e.symm : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] (Fin d → ℝ)) := by
     ext x i; simp [e, mulVecEuclideanCLM_ofLp]; rfl
-  rw [hconj, LinearMap.det_conj, LinearMap.det_toLin']
+  rw [hconj, LinearMap.det_conj, Matrix.det_mulVecLin]
 
 private lemma norm_mulVecEuclideanCLM_inv_transpose_pos {d : ℕ} (hd : 1 ≤ d)
     {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0) :
@@ -350,7 +355,8 @@ theorem latticeCountingFun_two_sided_bounds {d : ℕ} (hd : 1 ≤ d)
     simp only [S, T, mulVecEuclideanCLM_ofLp, Matrix.mulVec_mulVec, ← Matrix.transpose_mul,
       Matrix.mul_nonsing_inv B (isUnit_iff_ne_zero.mpr hB), Matrix.transpose_one, one_mulVec]
   let eT : EuclideanSpace ℝ (Fin d) ≃L[ℝ] EuclideanSpace ℝ (Fin d) :=
-    ContinuousLinearEquiv.equivOfInverse T S hST hTS
+    ContinuousLinearEquiv.ofContinuousLinearMap T S (ContinuousLinearMap.ext hTS)
+      (ContinuousLinearMap.ext hST)
   let P : (Fin d → ℤ) → Set (EuclideanSpace ℝ (Fin d)) := fun n ↦ T '' intCube d n
   have hP_meas : ∀ n, MeasurableSet (P n) := fun n ↦ by
     have himg : P n = eT.symm ⁻¹' intCube d n := by

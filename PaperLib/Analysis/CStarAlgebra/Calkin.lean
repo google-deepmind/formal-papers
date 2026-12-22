@@ -228,7 +228,7 @@ theorem IsEssentiallyNormal.sSup_norm_essentialSpectrum_eq
   have hspec_ne : (spectrum ℂ (calkinMk ℂ H T)).Nonempty :=
     essentialSpectrum_eq_spectrum_calkinMk T ▸ hne
   obtain ⟨μ₀, hμ₀, hmax⟩ :=
-    spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty (𝕜 := ℂ) hspec_ne
+    exists_eNorm_spectrum_eq_spectralRadius_of_nonempty (𝕜 := ℂ) hspec_ne
   have hrad := hT.spectralRadius_calkinMk_eq_nnnorm
   have hnn : ‖μ₀‖₊ = ‖calkinMk ℂ H T‖₊ := ENNReal.coe_inj.mp (hmax.trans hrad)
   have hμ₀_ess : μ₀ ∈ essentialSpectrum ℂ T :=
@@ -338,7 +338,7 @@ theorem eq_bot_or_eq_top_of_isClosed_compactTwoSidedIdeal
       compactTwoSidedIdeal_le_of_ne_bot hamb_ne
     ext K
     simp only [TwoSidedIdeal.mem_top, iff_true]
-    exact J.coe_mem_toAmbient_iff.mp (hle K.2)
+    exact J.coe_mem_toAmbient_iff.mp (hle K.property)
 
 end Simplicity
 
@@ -400,7 +400,8 @@ private lemma evenSeq_odd (k : ℕ) : evenSeq (2 * k + 1) = 0 :=
 
 private noncomputable def l2EvenShift :
     lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 :=
-  lp.rightShift.toContinuousLinearMap * lp.diagonalCLM (p := 2) evenSeq
+  PaperLib.Analysis.VonNeumannAlgebra.rightShift.toContinuousLinearMap * lp.diagonalCLM (p :=
+    2) evenSeq
 
 private lemma l2EvenShift_apply_basis_even (k : ℕ) :
     l2EvenShift (l2BasisVec (2 * k)) = l2BasisVec (2 * k + 1) := by
@@ -411,9 +412,11 @@ private lemma l2EvenShift_apply_basis_even (k : ℕ) :
   apply lp.ext
   funext n
   rcases n with _ | m
-  · rw [lp.rightShift.coe_toContinuousLinearMap, lp.rightShift_apply_zero, l2BasisVec_apply,
+  · rw [PaperLib.Analysis.VonNeumannAlgebra.rightShift.coe_toContinuousLinearMap,
+    PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_zero, l2BasisVec_apply,
       Pi.single_eq_of_ne (by omega)]
-  · rw [lp.rightShift.coe_toContinuousLinearMap, lp.rightShift_apply_succ, l2BasisVec_apply,
+  · rw [PaperLib.Analysis.VonNeumannAlgebra.rightShift.coe_toContinuousLinearMap,
+    PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_succ, l2BasisVec_apply,
       l2BasisVec_apply]
     by_cases h : m = 2 * k
     · subst h; simp
@@ -428,9 +431,11 @@ private lemma star_l2EvenShift_apply_basis_even (k : ℕ) :
   have hg : l2EvenShift g (2 * k) = 0 := by
     rw [l2EvenShift, mul_def, comp_apply]
     rcases k with _ | k'
-    · rw [lp.rightShift.coe_toContinuousLinearMap]; exact lp.rightShift_apply_zero _
+    · rw [PaperLib.Analysis.VonNeumannAlgebra.rightShift.coe_toContinuousLinearMap]
+      exact PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_zero _
     · have h2k : 2 * (k' + 1) = (2 * k' + 1) + 1 := by omega
-      rw [h2k, lp.rightShift.coe_toContinuousLinearMap, lp.rightShift_apply_succ,
+      rw [h2k, PaperLib.Analysis.VonNeumannAlgebra.rightShift.coe_toContinuousLinearMap,
+        PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_succ,
         lp.diagonalCLM_apply, evenSeq_odd, zero_mul]
   rw [hg, inner_zero_left]
 
@@ -448,7 +453,8 @@ private lemma not_isEssentiallyNormal_l2EvenShift : ¬ l2EvenShift.IsEssentially
       rw [mul_def, comp_apply, star_eq_adjoint, adjoint_inner_right, l2EvenShift_apply_basis_even]
       dsimp only [l2BasisVec]
       rw [lp.inner_single_right, lp.inner_single_right, l2EvenShift, mul_def, comp_apply,
-        lp.rightShift.coe_toContinuousLinearMap, lp.rightShift_apply_succ,
+        PaperLib.Analysis.VonNeumannAlgebra.rightShift.coe_toContinuousLinearMap,
+          PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_succ,
         lp.diagonalCLM_apply, evenSeq_even, one_mul]
     have h2 : (l2EvenShift * star l2EvenShift) (l2BasisVec (2 * k)) = 0 := by
       rw [mul_def, comp_apply, star_l2EvenShift_apply_basis_even, map_zero]

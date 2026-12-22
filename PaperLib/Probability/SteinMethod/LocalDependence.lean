@@ -41,21 +41,21 @@ Kolmogorov–Wasserstein smoothing inequality with strict-tail and two-sided rej
 Following Chen, Goldstein & Shao, *Normal Approximation by
 Stein's Method*, Springer, 2011, Section 4.7, and Nourdin & Peccati, *Normal Approximations with
 Malliavin Calculus*, Cambridge University Press, 2012, Appendix C:
-* `\label{def:stein-local-dep-neighborhood}`: `localDepNeighborhoodSum`,
+* `localDepNeighborhoodSum`,
   `IsLocalDependencyNeighborhood`, `sum_sub_localDepNeighborhoodSum_eq_compl`,
   `sum_sub_localDepNeighborhoodSum_eq`.
-* `\label{prop:stein-local-dep-factor-variance}`: `isLocalDependencyNeighborhood_of_iIndepFun`,
+* `isLocalDependencyNeighborhood_of_iIndepFun`,
   `isLocalDependencyNeighborhood_of_iIndepFun_dependsOn`, `isLocalDependencyNeighborhood_pi`,
   `isLocalDependencyNeighborhood_singleton_of_iIndepFun`,
   `integral_sq_sum_eq_sum_integral_mul_localDepNeighborhoodSum`.
-* `\label{thm:stein-local-dep-wasserstein}`: `wassersteinEDist_one_localDependence_l1_le`,
+* `wassersteinEDist_one_localDependence_l1_le`,
   `wassersteinEDist_one_localDependence_variance_le`,
   `wassersteinEDist_one_localDependence_l1_le_of_bdd`,
   `wassersteinEDist_one_localDependence_variance_le_of_bdd`,
   `wassersteinEDist_one_singleton_localDependence_le`,
   `wassersteinEDist_one_sum_div_sqrt_card_le_of_abs_eq_one`,
   `exists_rademacher_localDependence_witness`.
-* `\label{prop:stein-kolmogorov-wasserstein}`:
+*
   `abs_cdf_sub_gaussianReal_zero_one_le_mul_sqrt_wasserstein`,
   `abs_cdf_sub_gaussianReal_zero_one_le_two_mul_sqrt_wasserstein`,
   `kolmogorovSmirnovDist_gaussianReal_zero_one_le_sharp`,
@@ -65,6 +65,12 @@ Malliavin Calculus*, Cambridge University Press, 2012, Appendix C:
   `abs_measureReal_Iio_sub_cdf_gaussianReal_zero_one_le`,
   `measureReal_lt_or_gt_ge_of_wassersteinEDist_one_ne_top`,
   `measureReal_lt_or_gt_ge_of_wassersteinEDist_one_le`.
+
+## References
+
+* Anum Fatima, Gesine Reinert, *A Pure Hypothesis Test for Inhomogeneous Random Graph Models
+  Based on a Kernelised Stein Discrepancy*, arXiv:2505.21580 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -179,9 +185,10 @@ theorem isLocalDependencyNeighborhood_of_iIndepFun {κ : Type*} {α : κ → Typ
     rcases Finset.mem_biUnion.mp hkT with ⟨j, hjB, hkSj⟩
     exact (Finset.mem_compl.mp hjB) (hA i j (Finset.not_disjoint_iff.mpr ⟨k, hkSi, hkSj⟩))
   let ψ : ((k : T) → α k) → ℝ := fun u ↦
-    ∑ j ∈ B.attach, g j.1 (fun k ↦ u ⟨k.1, Finset.subset_biUnion_of_mem S j.2 k.2⟩)
+    ∑ j ∈ B.attach, g j.val (fun k ↦ u ⟨k.val,
+      Finset.subset_biUnion_of_mem S j.property k.property⟩)
   have hψ_meas : Measurable ψ := Finset.measurable_sum B.attach fun j _ ↦
-    (hg j.1).comp (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
+    (hg j.val).comp (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
   exact ((hX_indep.indepFun_finset (S i) T hST hX_meas).comp (hg i) hψ_meas).congr
     (ae_of_all _ fun _ ↦ rfl) (ae_of_all _ fun ω ↦ Finset.sum_attach B fun j ↦ g j (fun k ↦ X k ω))
 

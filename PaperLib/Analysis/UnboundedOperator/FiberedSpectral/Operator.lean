@@ -36,7 +36,7 @@ This module develops constant-fiber direct integral operators `MeasureTheory.fib
 3. **Spectrum and eigenvalue lifting**: under `[TopologicalSpace.SeparableSpace H']` and
    `[SigmaFinite μ]`, `MeasureTheory.mem_spectrum_fiberedOp_iff` characterizes
    `(fiberedOp μ A).spectrum` as the essential union of fiber spectra,
-   `MeasureTheory.resolvent_fiberedOp_apply_ae_of_mem_resolventSet` extends the pointwise
+   `MeasureTheory.resolvent_fiberedOp_apply_ae_of_mem_continuousResolventSet` extends the pointwise
    resolvent formula to real resolvent points,
    `MeasureTheory.exists_eigenvector_fiberedOp_of_measure_pos` lifts eigenvalues of positive
    `μ`-measure to eigenvectors of `fiberedOp μ A`,
@@ -47,6 +47,11 @@ This module develops constant-fiber direct integral operators `MeasureTheory.fib
    compact parameterizations, and
    `MeasureTheory.isPurelyAbsolutelyContinuousOn_realSpectralPVM_fiberedOp` transfers fiberwise
    local pure absolute continuity to `fiberedOp μ A`.
+
+## References
+
+* Jonathan Ben-Artzi, Baptiste Morisse, *A uniform ergodic theorem for degenerate flows on the
+  annulus*, arXiv:1902.06681 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,12 +154,12 @@ theorem fiberedOpDomain_def (μ : Measure M) (A : M → H' →ₗ.[ℂ] H') :
 def fiberedOp (μ : Measure M) (A : M → H' →ₗ.[ℂ] H') : Lp H' 2 μ →ₗ.[ℂ] Lp H' 2 μ where
   domain := fiberedOpDomain μ A
   toFun :=
-    { toFun := fun f ↦ f.2.2.toLp (fiberedOpRaw A (f : Lp H' 2 μ))
+    { toFun := fun f ↦ f.property.2.toLp (fiberedOpRaw A (f : Lp H' 2 μ))
       map_add' := fun f g ↦ Lp.ext (by
-        filter_upwards [(f + g).2.2.coeFn_toLp, f.2.2.coeFn_toLp, g.2.2.coeFn_toLp,
-          Lp.coeFn_add (f : Lp H' 2 μ) (g : Lp H' 2 μ),
-          Lp.coeFn_add (f.2.2.toLp _) (g.2.2.toLp _), f.2.1, g.2.1, (f + g).2.1]
-          with m h1 h2 h3 h4 h5 hfm hgm hfgm
+        filter_upwards [(f + g).property.2.coeFn_toLp, f.property.2.coeFn_toLp,
+          g.property.2.coeFn_toLp, Lp.coeFn_add (f : Lp H' 2 μ) (g : Lp H' 2 μ),
+          Lp.coeFn_add (f.property.2.toLp _) (g.property.2.toLp _), f.property.1, g.property.1,
+          (f + g).property.1] with m h1 h2 h3 h4 h5 hfm hgm hfgm
         rw [h1, h5, Pi.add_apply, h2, h3, fiberedOpRaw_eq_of_mem A hfm,
           fiberedOpRaw_eq_of_mem A hgm, fiberedOpRaw_eq_of_mem A hfgm]
         have hsub : (⟨((f + g : fiberedOpDomain μ A) : Lp H' 2 μ) m, hfgm⟩ : (A m).domain) =
@@ -162,9 +167,9 @@ def fiberedOp (μ : Measure M) (A : M → H' →ₗ.[ℂ] H') : Lp H' 2 μ →�
           Subtype.ext (by simp only [Submodule.coe_add, h4, Pi.add_apply])
         rw [hsub, LinearPMap.map_add])
       map_smul' := fun c f ↦ Lp.ext (by
-        filter_upwards [(c • f).2.2.coeFn_toLp, f.2.2.coeFn_toLp,
-          Lp.coeFn_smul c (f : Lp H' 2 μ), Lp.coeFn_smul c (f.2.2.toLp _),
-          f.2.1, (c • f).2.1] with m h1 h2 h3 h4 hfm hcfm
+        filter_upwards [(c • f).property.2.coeFn_toLp, f.property.2.coeFn_toLp,
+          Lp.coeFn_smul c (f : Lp H' 2 μ), Lp.coeFn_smul c (f.property.2.toLp _),
+          f.property.1, (c • f).property.1] with m h1 h2 h3 h4 hfm hcfm
         simp only [RingHom.id_apply] at h4 ⊢
         rw [h1, h4, Pi.smul_apply, h2, fiberedOpRaw_eq_of_mem A hfm,
           fiberedOpRaw_eq_of_mem A hcfm]
@@ -194,14 +199,14 @@ theorem fiberedOp_apply_ae (μ : Measure M) (A : M → H' →ₗ.[ℂ] H')
       classical
       exact if h : ((f : Lp H' 2 μ) : M → H') m ∈ (A m).domain then
           A m ⟨((f : Lp H' 2 μ) : M → H') m, h⟩ else 0 : H') :=
-  f.2.2.coeFn_toLp
+  f.property.2.coeFn_toLp
 
 /-- Pointwise almost-everywhere domain membership and action of `fiberedOp μ A`. -/
 theorem fiberedOp_apply_ae_mem (μ : Measure M) (A : M → H' →ₗ.[ℂ] H')
     (f : (fiberedOp μ A).domain) :
     ∀ᵐ m ∂μ, ∃ h : ((f : Lp H' 2 μ) : M → H') m ∈ (A m).domain,
       (fiberedOp μ A f : M → H') m = A m ⟨((f : Lp H' 2 μ) : M → H') m, h⟩ := by
-  filter_upwards [f.2.1, fiberedOp_apply_ae μ A f] with m hmem hval
+  filter_upwards [f.property.1, fiberedOp_apply_ae μ A f] with m hmem hval
   refine ⟨hmem, ?_⟩
   rw [hval]
   exact fiberedOpRaw_eq_of_mem A hmem
@@ -231,7 +236,7 @@ variable [CompleteSpace H']
 omit [CompleteSpace H'] in
 private lemma isResolventAt_fiberedOp_of_ae_resolvent (μ : Measure M) (A : M → H' →ₗ.[ℂ] H')
     (z : ℂ) (R : Lp H' 2 μ →L[ℂ] Lp H' 2 μ)
-    (hzm : ∀ᵐ m ∂μ, z ∈ (A m).resolventSet)
+    (hzm : ∀ᵐ m ∂μ, z ∈ (A m).continuousResolventSet)
     (hR : ∀ g : Lp H' 2 μ, ⇑(R g) =ᵐ[μ] fun m ↦ (A m).resolvent z ((g : M → H') m)) :
     LinearPMap.IsResolventAt (fiberedOp μ A) z R := by
   have hmem (g : Lp H' 2 μ) : R g ∈ (fiberedOp μ A).domain := by
@@ -298,16 +303,16 @@ private lemma isResolventAt_fiberedResolventCandidate (μ : Measure M) (A : M �
     LinearPMap.IsResolventAt (fiberedOp μ A) z
       (fiberedResolventCandidate μ A hA hz hres) :=
   isResolventAt_fiberedOp_of_ae_resolvent μ A z (fiberedResolventCandidate μ A hA hz hres)
-    (hA.mono fun _ hm ↦ hm.mem_resolventSet_of_im_ne_zero (by simpa using hz))
+    (hA.mono fun _ hm ↦ hm.mem_continuousResolventSet_of_im_ne_zero (by simpa using hz))
     (coeFn_fiberedResolventCandidate μ A hA hz hres)
 
-/-- Every nonreal scalar `z` lies in `(fiberedOp μ A).resolventSet` when `A m` is self-adjoint
-`μ`-a.e. and `(A ·).resolvent z v` is `μ`-a.e. strongly measurable for every `v`. -/
-theorem mem_resolventSet_fiberedOp_of_im_ne_zero (μ : Measure M) (A : M → H' →ₗ.[ℂ] H')
-    (hA : ∀ᵐ m ∂μ, IsSelfAdjoint (A m)) {z : ℂ} (hz : z.im ≠ 0)
+/-- Every nonreal scalar `z` lies in `(fiberedOp μ A).continuousResolventSet` when `A m` is
+self-adjoint `μ`-a.e. and `(A ·).resolvent z v` is `μ`-a.e. strongly measurable for every `v`. -/
+theorem mem_continuousResolventSet_fiberedOp_of_im_ne_zero (μ : Measure M)
+    (A : M → H' →ₗ.[ℂ] H') (hA : ∀ᵐ m ∂μ, IsSelfAdjoint (A m)) {z : ℂ} (hz : z.im ≠ 0)
     (hres : ∀ v : H', AEStronglyMeasurable (fun m ↦ (A m).resolvent z v) μ) :
-    z ∈ (fiberedOp μ A).resolventSet :=
-  (isResolventAt_fiberedResolventCandidate μ A hA hz hres).mem_resolventSet
+    z ∈ (fiberedOp μ A).continuousResolventSet :=
+  (isResolventAt_fiberedResolventCandidate μ A hA hz hres).mem_continuousResolventSet
 
 /-- Explicit almost-everywhere resolvent formula for `fiberedOp μ A` at nonreal `z`. -/
 theorem resolvent_fiberedOp_apply_ae (μ : Measure M) (A : M → H' →ₗ.[ℂ] H')
@@ -357,7 +362,7 @@ private lemma dense_domain_of_surjective_add_I {E : Type*} [NormedAddCommGroup E
     Submodule.eq_bot_iff]
   intro w hw
   obtain ⟨ψ, hψ⟩ := hplus w
-  have him := congrArg RCLike.im (Submodule.inner_right_of_mem_orthogonal ψ.2 hw)
+  have him := congrArg RCLike.im (Submodule.inner_right_of_mem_orthogonal ψ.property hw)
   rw [← hψ, inner_add_right, inner_smul_right, _root_.map_add, hsym.im_inner_self_apply ψ,
     zero_add, _root_.map_zero] at him
   have hre : RCLike.re (inner ℂ (ψ : E) (ψ : E)) = 0 := by
@@ -439,7 +444,7 @@ private lemma continuous_cayleySphereFS : Continuous cayleySphereFS :=
 private lemma cayleyMap_cayleyInv_of_sphere (w : Metric.sphere (0 : ℂ) 1) (hw : (w : ℂ) ≠ 1) :
     LinearPMap.cayleyMap (LinearPMap.cayleyInv (w : ℂ)) = (w : ℂ) := by
   have hu : (w : ℂ) * star (w : ℂ) = 1 := by
-    have hn : ‖(w : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.1 w.2
+    have hn : ‖(w : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.1 w.property
     rw [RCLike.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hn, one_pow,
       Complex.ofReal_one]
   set z := Complex.I * (1 + (w : ℂ)) / (1 - (w : ℂ))
@@ -503,7 +508,7 @@ theorem aestronglyMeasurable_realSpectralPVMFamily_proj (μ : Measure M)
     (realSpectralPVMFamily A m).map cayleySphereFS continuous_cayleySphereFS.measurable
   let rNeg : BoundedBorelFunction ℝ :=
     resolventSymbol (-Complex.I) neg_I_im_ne_zero_op
-  let zId : C(S1, ℂ) := ⟨fun w : S1 ↦ (w : ℂ), continuous_subtype_val⟩
+  let zId : C(S1, ℂ) := ⟨fun w : S1 ↦ (w : ℂ), continuous_subtypeVal⟩
   have hS1_gen : ∀ v : H', AEStronglyMeasurable
       (fun m ↦ (P_c m).integral (BoundedBorelFunction.ofContinuousMap zId) v) μ := by
     intro v
@@ -537,7 +542,8 @@ theorem aestronglyMeasurable_realSpectralPVMFamily_proj (μ : Measure M)
         realSpectralPVMFamily_eq_of_isSelfAdjoint A hm,
         ← LinearPMap.resolvent_eq_integral_realSpectralPVM hm neg_I_im_ne_zero_op]
       have hstar : star ((A m).resolvent (-Complex.I)) = (A m).resolvent Complex.I := by
-        rw [ContinuousLinearMap.star_eq_adjoint, hm.adjoint_resolvent hm.neg_I_mem_resolventSet]
+        rw [ContinuousLinearMap.star_eq_adjoint,
+          hm.adjoint_resolvent hm.neg_I_mem_continuousResolventSet]
         simp
       have hconj : star (2 * Complex.I) = -(2 * Complex.I) := by simp
       simp [star_add, star_smul, hstar, hconj, sub_eq_add_neg]
@@ -694,7 +700,7 @@ theorem aestronglyMeasurable_realSpectralPVMFamily_proj (μ : Measure M)
           have hnot_ioo : LinearPMap.cayleyInv (u : ℂ) ∉ Set.Ioo a b :=
             fun h ↦ hnot_icc (Set.Ioo_subset_Icc_self h)
           rw [hφ_zero n hnot_ioo, Complex.ofReal_zero]
-      · have hne_open : IsOpen {u : S1 | (u : ℂ) ≠ 1} := isOpen_ne.preimage continuous_subtype_val
+      · have hne_open : IsOpen {u : S1 | (u : ℂ) ≠ 1} := isOpen_ne.preimage continuous_subtypeVal
         refine ContinuousAt.congr
           (f := fun u : S1 ↦ ((φ n (LinearPMap.cayleyInv (u : ℂ)) : ℝ) : ℂ)) ?_
           (Filter.eventually_of_mem (hne_open.mem_nhds hw) fun u hu ↦ ?_)
@@ -702,8 +708,8 @@ theorem aestronglyMeasurable_realSpectralPVMFamily_proj (μ : Measure M)
             simp only [LinearPMap.cayleyInv_def]
             refine Complex.continuous_re.continuousAt.comp ?_
             exact ContinuousAt.div
-              (continuous_const.mul (continuous_const.add continuous_subtype_val)).continuousAt
-              (continuous_const.sub continuous_subtype_val).continuousAt
+              (continuous_const.mul (continuous_const.add continuous_subtypeVal)).continuousAt
+              (continuous_const.sub continuous_subtypeVal).continuousAt
               (sub_ne_zero.2 (Ne.symm hw))
           exact (Complex.continuous_ofReal.comp (hφ_cont n)).continuousAt.comp hinv_cont
         · symm
@@ -735,13 +741,13 @@ theorem aestronglyMeasurable_realSpectralPVMFamily_proj (μ : Measure M)
     have hlim_m :=
       (realSpectralPVMFamily A m).tendsto_integral_apply_filter_of_dominated_convergence
         (M := 1) (F := g_seq)
-        (f := BoundedBorelFunction.indicator (Set.Ioo a b) measurableSet_Ioo 1)
+        (f := BoundedBorelFunction.indicator (Set.Ioo a b) measurableSet_Ioo 1) v
         (Eventually.of_forall fun n ↦ Eventually.of_forall fun t ↦ by
           simp only [g_seq, BoundedBorelFunction.ofFunction_apply, Complex.norm_real,
             Real.norm_of_nonneg (hφ_bdd n t).1]
           exact (hφ_bdd n t).2)
         (Eventually.of_forall fun t ↦ by
-          simpa [g_seq, BoundedBorelFunction.indicator_apply] using hφ_lim t) v
+          simpa [g_seq, BoundedBorelFunction.indicator_apply] using hφ_lim t)
     simpa [ProjValMeasure.integral_indicator] using hlim_m
   intro B hB v
   revert v
@@ -899,9 +905,10 @@ private lemma isResolventAt_fiberedOp_of_null_ball (μ : Measure M) (A : M → H
     rw [Metric.mem_ball, Complex.dist_eq, ← Complex.ofReal_sub, Complex.norm_real,
       Real.norm_eq_abs]
     simpa [Metric.mem_ball, Real.dist_eq] using ht
-  have hzm_ae : ∀ᵐ m ∂μ, (r : ℂ) ∈ (A m).resolventSet := by
+  have hzm_ae : ∀ᵐ m ∂μ, (r : ℂ) ∈ (A m).continuousResolventSet := by
     filter_upwards [hA, hdisj_ae] with m hm hdisj
-    exact (LinearPMap.isResolventAt_integral_of_disjoint_ball hm r hε hdisj).mem_resolventSet
+    exact (LinearPMap.isResolventAt_integral_of_disjoint_ball hm r hε
+      hdisj).mem_continuousResolventSet
   have hres_ae (g : Lp H' 2 μ) :
       ⇑(R g) =ᵐ[μ] fun m ↦ (A m).resolvent (r : ℂ) ((g : M → H') m) := by
     filter_upwards [coeFn_fiberedBoundedCLM μ T ε⁻¹ (inv_nonneg.2 hε.le) hnorm hT g,
@@ -1008,7 +1015,7 @@ theorem mem_spectrum_fiberedOp_iff [TopologicalSpace.SeparableSpace H']
     have hzr : (z.re : ℂ) = z := Complex.ext rfl him.symm
     rw [← hzr] at hnull hz
     obtain ⟨R, hR, _⟩ := isResolventAt_fiberedOp_of_null_ball μ A hA hresI hresNegI z.re hε hnull
-    exact ((fiberedOp μ A).mem_spectrum_iff _).mp hz hR.mem_resolventSet
+    exact ((fiberedOp μ A).mem_spectrum_iff _).mp hz hR.mem_continuousResolventSet
   · intro hpos
     have him : z.im = 0 := by
       by_contra hne
@@ -1098,13 +1105,13 @@ theorem mem_spectrum_fiberedOp_iff [TopologicalSpace.SeparableSpace H']
 
 /-- Explicit almost-everywhere resolvent formula for `fiberedOp μ A` at any point `z` in its
 resolvent set, assuming `[TopologicalSpace.SeparableSpace H']` and `[SigmaFinite μ]`. -/
-theorem resolvent_fiberedOp_apply_ae_of_mem_resolventSet
+theorem resolvent_fiberedOp_apply_ae_of_mem_continuousResolventSet
     [TopologicalSpace.SeparableSpace H'] (μ : Measure M) [SigmaFinite μ]
     (A : M → H' →ₗ.[ℂ] H')
     (hA : ∀ᵐ m ∂μ, IsSelfAdjoint (A m))
     (hresI : ∀ v : H', AEStronglyMeasurable (fun m ↦ (A m).resolvent Complex.I v) μ)
     (hresNegI : ∀ v : H', AEStronglyMeasurable (fun m ↦ (A m).resolvent (-Complex.I) v) μ)
-    {z : ℂ} (hz : z ∈ (fiberedOp μ A).resolventSet) (g : Lp H' 2 μ) :
+    {z : ℂ} (hz : z ∈ (fiberedOp μ A).continuousResolventSet) (g : Lp H' 2 μ) :
     ⇑((fiberedOp μ A).resolvent z g) =ᵐ[μ] fun m ↦ (A m).resolvent z ((g : M → H') m) := by
   by_cases him : z.im ≠ 0
   · exact resolvent_fiberedOp_apply_ae μ A hA him
@@ -1156,7 +1163,8 @@ theorem exists_eigenvector_fiberedOp_of_measure_pos
       obtain ⟨v, hv_ne, hv_eq⟩ := hm
       have hv_rng : (v : H') ∈
           (((A m).realSpectralPVM hAm).proj {z.re} (measurableSet_singleton z.re)).range :=
-        (LinearPMap.mem_range_realSpectralPVM_singleton_iff hAm z.re (v : H')).2 ⟨v.2, hv_eq⟩
+        (LinearPMap.mem_range_realSpectralPVM_singleton_iff hAm z.re (v : H')).2
+          ⟨v.property, hv_eq⟩
       obtain ⟨u, hu⟩ := hv_rng
       intro hproj0
       rw [hproj0] at hu
@@ -1207,7 +1215,7 @@ theorem spectrum_fiberedOp_subset_closure_iUnion
   have hzr : (z.re : ℂ) = z := Complex.ext rfl him.symm
   obtain ⟨R, hR, _⟩ := isResolventAt_fiberedOp_of_null_ball μ A hA hresI hresNegI z.re hε hnull
   rw [hzr] at hR
-  exact ((fiberedOp μ A).mem_spectrum_iff z).mp hz hR.mem_resolventSet
+  exact ((fiberedOp μ A).mem_spectrum_iff z).mp hz hR.mem_continuousResolventSet
 
 /-- **Closed spectrum union equality**: if `⋃ m, (A m).spectrum ⊆ Complex.ofReal '' S` for a
 closed real set `S : Set ℝ` and every `r ∈ S` belongs to `(A m).spectrum` on a set of positive

@@ -58,6 +58,8 @@ exponential generating series. All results are proved unconditionally under stan
   `doi:10.1007/978-94-010-2196-8`.
 * C. A. Charalambides, *Combinatorial Methods in Discrete Distributions*, Wiley, 2005,
   `doi:10.1002/0471733180`.
+* Lahcen Oussi, *New type degenerate Simsek numbers and related aspects*, arXiv:2508.11720
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -363,7 +365,7 @@ theorem hasSum_simsekNumber_div_factorial (k : ℕ) (lam t : ℝ) :
       ((lam * Real.exp t + 1) ^ k / (k.factorial : ℝ)) :=
   hasSum_simsek_aux Real.exp
     (fun y ↦ by simpa [Real.exp_eq_exp_ℝ] using NormedSpace.expSeries_div_hasSum_exp y)
-    Real.exp_nat_mul k lam t
+    (fun y j ↦ exp_natCast_mul j y) k lam t
 
 /-- Convergent real exponential generating series for `Combinatorics.simsekNumber`:
 $\sum_{n=0}^{\infty} y_1(n, k; \lambda) \frac{t^n}{n!} = \frac{(\lambda e^t + 1)^k}{k!}$
@@ -387,7 +389,7 @@ theorem hasSum_simsekNumber_div_factorial (k : ℕ) (lam z : ℂ) :
       ((lam * Complex.exp z + 1) ^ k / (k.factorial : ℂ)) :=
   hasSum_simsek_aux Complex.exp
     (fun y ↦ by simpa [Complex.exp_eq_exp_ℂ] using NormedSpace.expSeries_div_hasSum_exp y)
-    Complex.exp_nat_mul k lam z
+    (fun y j ↦ exp_natCast_mul j y) k lam z
 
 /-- Convergent complex exponential generating series for `Combinatorics.simsekNumber`:
 $\sum_{n=0}^{\infty} y_1(n, k; \lambda) \frac{z^n}{n!} = \frac{(\lambda e^z + 1)^k}{k!}$

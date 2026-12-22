@@ -34,6 +34,11 @@ asymptotics of binary quadratic forms under standard Lean axioms:
 * `ModularForm.pmul_zeta_mul_quadChar_eq`
 * `ModularForm.abs_sum_quadSqCorr_div_sub_le`
 * `ModularForm.sum_abs_quadSqCorr_div_le`, `ModularForm.sum_abs_quadSqCorr_mul_log_div_le`
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -145,13 +150,13 @@ theorem isMultiplicative_quadSqCorr (p₀ : ℕ) :
     ite_eq_right hn0, hcop.primeFactors_mul, Finset.prod_union hcop.disjoint_primeFactors]
   have hfac_m (p : ℕ) (hp : p ∈ m.primeFactors) : (m * n).factorization p = m.factorization p := by
     have hp_not_n : p ∉ n.primeFactors := Finset.disjoint_left.mp hcop.disjoint_primeFactors hp
-    rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hm0 hn0, add_apply,
       Nat.factorization_eq_zero_of_not_dvd fun hd ↦
         hp_not_n (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, hd, hn0⟩),
       add_zero]
   have hfac_n (p : ℕ) (hp : p ∈ n.primeFactors) : (m * n).factorization p = n.factorization p := by
     have hp_not_m : p ∉ m.primeFactors := Finset.disjoint_right.mp hcop.disjoint_primeFactors hp
-    rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hm0 hn0, add_apply,
       Nat.factorization_eq_zero_of_not_dvd fun hd ↦
         hp_not_m (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, hd, hm0⟩),
       zero_add]
@@ -208,7 +213,7 @@ private theorem quadSqCorr_sq_of_not_dvd {p₀ : ℕ} {m : ℕ} (hm0 : m ≠ 0)
       refine Finset.prod_congr rfl fun p hp ↦ ?_
       have hne : p ≠ p₀ := fun h ↦ hm (h ▸ Nat.dvd_of_mem_primeFactors hp)
       have hfac2 : (m ^ 2).factorization p = 2 := by
-        rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hfac1 p hp]
+        rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hfac1 p hp]
       rw [ite_eq_right hne, ite_eq_left hfac2]
     have hcf : ArithmeticFunction.cardFactors m = m.primeFactors.card := by
       rw [ArithmeticFunction.cardFactors_eq_sum_factorization]
@@ -230,7 +235,7 @@ private theorem quadSqCorr_sq_of_not_dvd {p₀ : ℕ} {m : ℕ} (hm0 : m ≠ 0)
     refine Finset.prod_eq_zero hpm ?_
     have hne : p ≠ p₀ := fun h ↦ hm (h ▸ Nat.dvd_of_mem_primeFactors hpm)
     have hfac_ne2 : (m ^ 2).factorization p ≠ 2 := by
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]; omega
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul]; omega
     rw [ite_eq_right hne, ite_eq_right hfac_ne2]
 
 /-- Support decomposition of `quadSqCorr p₀ n` (`n ≥ 1`) into `μ(m)` at `n = m^2` (`p₀ ∤ m`) and

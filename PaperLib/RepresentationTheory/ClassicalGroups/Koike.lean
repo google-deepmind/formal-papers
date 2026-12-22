@@ -12,7 +12,7 @@ public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Basic
 import PaperLib.Combinatorics.SymmetricFunction.DualCauchy
 import Mathlib.RingTheory.PowerSeries.Expand
 import TauCeti.Combinatorics.Young.HookLength.Formula
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.LittlewoodRichardson
@@ -52,6 +52,11 @@ for composite rational Weyl dimensions.
 * `TauCeti.hookContentPoly`, `TauCeti.koikeDimensionPoly`, `TauCeti.natDegree_koikeDimensionPoly`,
   `TauCeti.leadingCoeff_koikeDimensionPoly`, `TauCeti.eval_koikeDimensionPoly`,
   `TauCeti.exists_polynomial_weylDimension_composite`.
+
+## References
+
+* Thibaut Lemoine, *Almost flat highest weights and application to Wilson loops on compact
+  surfaces*, arXiv:2303.11286 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,10 +77,10 @@ private theorem composite_piecewise_eq_add_sub {N : ℕ} (α β : YoungDiagram) 
       (α.rowLen i : ℤ) - (β.rowLen (N - 1 - i) : ℤ) + n := by
   have hiN : (i : ℕ) < N := i.isLt
   split_ifs with h1 h2
-  · rw [β.rowLen_eq_zero_of_colLen_le (by omega), Nat.cast_zero, sub_zero]
-  · rw [α.rowLen_eq_zero_of_colLen_le (not_lt.mp h1), β.rowLen_eq_zero_of_colLen_le (by omega)]
+  · rw [β.rowLen_eq_zero_iff.mpr (by omega), Nat.cast_zero, sub_zero]
+  · rw [α.rowLen_eq_zero_iff.mpr (not_lt.mp h1), β.rowLen_eq_zero_iff.mpr (by omega)]
     simp
-  · rw [α.rowLen_eq_zero_of_colLen_le (by omega), Nat.cast_zero, zero_sub]; ring
+  · rw [α.rowLen_eq_zero_iff.mpr (by omega), Nat.cast_zero, zero_sub]; ring
 
 /-- The **composite dominant weight** $[\alpha, \beta]_N + n \cdot \mathbf{1} \in X^+(T_N)$
 associated to Young diagrams $\alpha, \beta$ satisfying $\ell(\alpha) + \ell(\beta) \le N$ and an
@@ -102,13 +107,13 @@ theorem composite_def (N : ℕ) (α β : YoungDiagram) (n : ℤ)
         if (i : ℕ) < α.colLen 0 then (α.rowLen i : ℤ) + n
         else if (i : ℕ) < N - β.colLen 0 then n
         else n - (β.rowLen (N - 1 - i) : ℤ),
-        (composite N α β n hN).2⟩ := rfl
+        (composite N α β n hN).property⟩ := rfl
 
 /-- Entrywise piecewise formula for `TauCeti.DominantWeight.composite`. -/
 @[simp, grind =]
 theorem composite_apply (N : ℕ) (α β : YoungDiagram) (n : ℤ)
     (hN : α.colLen 0 + β.colLen 0 ≤ N) (i : Fin N) :
-    (composite N α β n hN).1 i =
+    (composite N α β n hN).val i =
       if (i : ℕ) < α.colLen 0 then (α.rowLen i : ℤ) + n
       else if (i : ℕ) < N - β.colLen 0 then n
       else n - (β.rowLen (N - 1 - i) : ℤ) := rfl
@@ -117,7 +122,7 @@ theorem composite_apply (N : ℕ) (α β : YoungDiagram) (n : ℤ)
 $([\alpha, \beta]_N + n \cdot \mathbf{1})_i = \alpha_i - \beta_{N - 1 - i} + n$. -/
 theorem composite_apply_eq_add_sub (N : ℕ) (α β : YoungDiagram) (n : ℤ)
     (hN : α.colLen 0 + β.colLen 0 ≤ N) (i : Fin N) :
-    (composite N α β n hN).1 i =
+    (composite N α β n hN).val i =
       (α.rowLen i : ℤ) - (β.rowLen (N - 1 - i) : ℤ) + n := by
   rw [composite_apply, composite_piecewise_eq_add_sub α β n hN i]
 
@@ -153,7 +158,7 @@ theorem detShift_composite {N : ℕ} {α : YoungDiagram} (hα : α.colLen 0 < N)
     (n : ℤ) (hN : α.colLen 0 + β.colLen 0 ≤ N) :
     (composite N α β n hN).detShift = n - (β.rowLen 0 : ℤ) := by
   rw [detShift_composite_eq (Nat.zero_lt_of_lt hα) α β n hN,
-    α.rowLen_eq_zero_of_colLen_le (Nat.le_sub_one_of_lt hα), Nat.cast_zero, zero_sub]; ring
+    α.rowLen_eq_zero_iff.mpr (Nat.le_sub_one_of_lt hα), Nat.cast_zero, zero_sub]; ring
 
 /-- Determinant-shift exponent of a composite dominant weight in rank `m + 1` when
 `α.colLen 0 ≤ m`. -/
@@ -279,13 +284,13 @@ private theorem det_eq_prod_mul_det_submatrix {N p q : ℕ} (hN : p + q ≤ N)
   let pred : Fin N → Prop := fun x ↦ p ≤ (x : ℕ) ∧ (x : ℕ) < N - q
   let emb : Fin (N - p - q) ≃ {x : Fin N // pred x} :=
     ⟨fun i ↦ ⟨⟨p + i, by omega⟩, Nat.le_add_right p i, by dsimp; omega⟩,
-      fun x ↦ ⟨(x.1 : ℕ) - p, by have := x.2; omega⟩, fun i ↦ Fin.ext (by dsimp; omega),
-      fun x ↦ Subtype.ext (Fin.ext (by have := x.2; dsimp; omega))⟩
+      fun x ↦ ⟨(x.val : ℕ) - p, by have := x.property; omega⟩, fun i ↦ Fin.ext (by dsimp; omega),
+      fun x ↦ Subtype.ext (Fin.ext (by have := x.property; dsimp; omega))⟩
   have hprod_eq : ∀ τ : Equiv.Perm (Fin (N - p - q)),
       (∏ i : Fin N, M ((τ.extendDomain emb) i) i) =
         (∏ j : Fin p, M ⟨j, by omega⟩ ⟨j, by omega⟩) *
         (∏ k : Fin q, M ⟨N - 1 - k, by omega⟩ ⟨N - 1 - k, by omega⟩) *
-        (∏ i : Fin (N - p - q), M (emb (τ i)).1 (emb i).1) := fun τ ↦ by
+        (∏ i : Fin (N - p - q), M (emb (τ i)).val (emb i).val) := fun τ ↦ by
     rw [← Equiv.prod_comp (finSplitEquiv hN), Fintype.prod_sum_type, Fintype.prod_sum_type]
     dsimp only [finSplitEquiv, Equiv.coe_fn_mk]
     rw [mul_comm (∏ _ : Fin (N - p - q), _), ← mul_assoc]
@@ -296,12 +301,12 @@ private theorem det_eq_prod_mul_det_submatrix {N p q : ℕ} (hN : p + q ≤ N)
         have := k.isLt
         rw [Equiv.Perm.extendDomain_apply_not_subtype _ _ (fun h ↦ by dsimp [pred] at h; omega)]))
       (prod_congr rfl fun i _ ↦
-        congrArg (fun x ↦ M x (emb i).1) (Equiv.Perm.extendDomain_apply_image τ emb i))
+        congrArg (fun x ↦ M x (emb i).val) (Equiv.Perm.extendDomain_apply_image τ emb i))
   rw [Matrix.det_apply, Matrix.det_apply, mul_sum]; symm
   refine sum_bij_ne_zero (fun τ _ _ ↦ Equiv.Perm.extendDomain τ emb) (fun _ _ _ ↦ mem_univ _)
     (fun _ _ _ _ _ _ h ↦ Equiv.ext fun a ↦ emb.injective <| Subtype.ext <| by
       simpa only [Equiv.Perm.extendDomain_apply_image] using
-        congrArg (fun σ : Equiv.Perm (Fin N) ↦ σ (emb a).1) h) (fun σ _ hne ↦ ?_) (fun τ _ _ ↦ by
+        congrArg (fun σ : Equiv.Perm (Fin N) ↦ σ (emb a).val) h) (fun σ _ hne ↦ ?_) (fun τ _ _ ↦ by
       simp only [Units.smul_def, zsmul_eq_mul, Equiv.Perm.sign_extendDomain, hprod_eq τ,
         Matrix.submatrix_apply, emb, Equiv.coe_fn_mk]; ring)
   have hfix : ∀ j : Fin N, ¬ pred j → σ j = j := fun j hj ↦ by
@@ -310,10 +315,12 @@ private theorem det_eq_prod_mul_det_submatrix {N p q : ℕ} (hN : p + q ≤ N)
       ((lt_or_ge (j : ℕ) p).elim (fun hlt ↦ h1 (σ j) j hlt hne_j)
         (fun hge ↦ h3 (σ j) j (not_lt.mp fun h2 ↦ hj ⟨hge, h2⟩) hne_j))))
   let τ : Equiv.Perm (Fin (N - p - q)) := emb.symm.permCongr
-    ⟨fun x ↦ ⟨σ x.1, by_contra fun h ↦ h ((σ.injective (hfix _ h)).symm ▸ x.2)⟩,
-      fun x ↦ ⟨σ⁻¹ x.1, by_contra fun h ↦ h (by
-        have heq := hfix _ h; rw [Equiv.Perm.inv_def, σ.apply_symm_apply] at heq; exact heq ▸ x.2)⟩,
-      fun x ↦ Subtype.ext (σ.symm_apply_apply x.1), fun x ↦ Subtype.ext (σ.apply_symm_apply x.1)⟩
+    ⟨fun x ↦ ⟨σ x.val, by_contra fun h ↦ h ((σ.injective (hfix _ h)).symm ▸ x.property)⟩,
+      fun x ↦ ⟨σ⁻¹ x.val, by_contra fun h ↦ h (by
+        have heq := hfix _ h; rw [Equiv.Perm.inv_def, σ.apply_symm_apply] at heq; exact heq ▸
+            x.property)⟩,
+      fun x ↦ Subtype.ext (σ.symm_apply_apply x.val), fun x ↦ Subtype.ext
+          (σ.apply_symm_apply x.val)⟩
   have hτ_eq : τ.extendDomain emb = σ := Equiv.ext fun x ↦ by
     by_cases hx : pred x
     · rw [Equiv.Perm.extendDomain_apply_subtype _ _ hx]; simp [τ]
@@ -618,8 +625,8 @@ private theorem colLen_zero_le_of_lrTableau {inner outer μ : YoungDiagram}
   obtain ⟨T⟩ := (Nat.card_pos_iff.mp (Nat.pos_of_ne_zero hne)).1
   have hpos : 0 < μ.rowLen (outer.colLen 0) := YoungDiagram.mem_iff_lt_rowLen.mp <|
     YoungDiagram.up_left_mem _ le_rfl (Nat.zero_le _) (YoungDiagram.mem_iff_lt_colLen.mpr hlt)
-  rw [← show T.1.content (outer.colLen 0) = μ.rowLen (outer.colLen 0) by
-      simpa using congrFun T.2.1 (outer.colLen 0),
+  rw [← show T.val.content (outer.colLen 0) = μ.rowLen (outer.colLen 0) by
+      simpa using congrFun T.property.1 (outer.colLen 0),
     SkewSemistandardYoungTableau.content_apply] at hpos
   obtain ⟨c, hc⟩ := card_pos.mp hpos
   simp only [mem_filter, mem_sdiff, YoungDiagram.mem_cells] at hc
@@ -713,7 +720,7 @@ private theorem coeff_prod_u_mul_prod_v {p q : ℕ}
   have hF : ∀ {r : ℕ} (w : Fin r → ℕ) (m : Fin r →₀ ℕ),
       (∏ i : Fin r, (X i : MvPolynomial (Fin r) ℂ) ^ w i).coeff m =
         if ∀ i, w i = m i then 1 else 0 := fun w m ↦ by
-    rw [prod_X_pow w univ, coeff_monomial]; simp [Finsupp.ext_iff]
+    rw [prod_X_pow w univ, coeff_monomial]; simp [Finsupp.ext_iff, eq_comm]
   rw [show (∏ i : Fin p, (X (Sum.inl i) : MvPolynomial (Fin p ⊕ Fin q) ℂ) ^ u i) =
       rename Sum.inl (∏ i : Fin p, X i ^ u i) by simp [map_prod, map_pow],
     show (∏ k : Fin q, (X (Sum.inr k) : MvPolynomial (Fin p ⊕ Fin q) ℂ) ^ v k) =
@@ -728,7 +735,7 @@ private theorem koikeMatrixB_coeff_lhs {N : ℕ} (α β : YoungDiagram)
     let M : ℕ := (∑ i : Fin p, α.betaNumber p i) + (∑ k : Fin q, β.betaNumber q k)
     ((koikeMatrixB N p q hN t).det.coeff M).coeff mon =
       (∏ j : Fin N, ((t⁻¹ j : ℂˣ) : ℂ) ^ q) *
-        glWeylNum N (DominantWeight.composite N α β 0 hN).1 t := by
+        glWeylNum N (DominantWeight.composite N α β 0 hN).val t := by
   intro p q mon M
   let a : Fin p → ℕ := fun i ↦ α.betaNumber p i; let b : Fin q → ℕ := fun k ↦ β.betaNumber q k
   let x₀ : Fin N → ℂ := fun j ↦ (t j : ℂ); let x₀Inv : Fin N → ℂ := fun j ↦ ((t⁻¹ j : ℂˣ) : ℂ)
@@ -781,7 +788,7 @@ private theorem koikeMatrixB_coeff_lhs {N : ℕ} (α β : YoungDiagram)
   have hprod_term : (∑ l ∈ univ.finsuppAntidiag M,
       (∏ i : Fin N, (koikeMatrixB N p q hN t (σ i) i).coeff (l i)).coeff mon) =
       ∏ i : Fin N, x₀Inv i ^ q *
-        ((t i ^ ((DominantWeight.composite N α β 0 hN).1 (σ i) + glRho N (σ i)) : ℂˣ) : ℂ) := by
+        ((t i ^ ((DominantWeight.composite N α β 0 hN).val (σ i) + glRho N (σ i)) : ℂˣ) : ℂ) := by
     rw [sum_eq_single l₀]
     · rw [hterm_l l₀, coeff_C_mul, coeff_prod_u_mul_prod_v,
         ite_eq_left (⟨fun i ↦ hl₀_eval (Sum.inl i), fun k ↦ hl₀_eval (Sum.inr (Sum.inr k))⟩ :
@@ -848,11 +855,6 @@ private theorem prod_sub_mul_X {p : ℕ} {S : Type*} [CommRing S] (u : Fin p →
     ← map_prod PowerSeries.C, show (∑ i : Fin p, (Ioi i).card) = ∑ i : Fin p, (p - 1 - (i : ℕ))
       from sum_congr rfl fun _ _ ↦ by simp [Fin.card_Ioi]]
 
-private theorem aeval_C_eq_C_eval {σ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (y : σ → R) (P : MvPolynomial σ R) :
-    aeval (fun j ↦ algebraMap R S (y j)) P = algebraMap R S (eval y P) := by
-  induction P using MvPolynomial.induction_on <;> simp_all
-
 private theorem prod_cauchy_eq_mk {N p q r : ℕ} (ι : Fin r → Fin p ⊕ Fin q) (y : Fin N → ℂ) :
     (∏ j : Fin N, ∏ i : Fin r, PowerSeries.mk fun m ↦
         ((X (ι i) : MvPolynomial (Fin p ⊕ Fin q) ℂ) * C (y j)) ^ m) =
@@ -863,8 +865,7 @@ private theorem prod_cauchy_eq_mk {N p q r : ℕ} (ι : Fin r → Fin p ⊕ Fin 
   congr 1; funext _; refine sum_congr rfl fun ν _ ↦ ?_
   rw [schurPoly_eq_rename, rename_diagramSchurPoly, schurPoly_eq_rename, rename_diagramSchurPoly]
   exact congrArg₂ (· * ·) (by rw [rename_eq_aeval]; rfl) (by
-    simpa [algebraMap_eq] using aeval_C_eq_C_eval (S := MvPolynomial (Fin p ⊕ Fin q) ℂ) y
-      (diagramSchurPoly N ℂ (ofPartition ν)))
+    rw [aeval_def, algebraMap_eq, ← eval₂_id, hom_eval₂, RingHom.comp_id])
 
 private theorem koikeMatrixB_det_eq_rhs {N p q : ℕ} (hN : p + q ≤ N) (t : Fin N → ℂˣ) :
     let S₀ := MvPolynomial (Fin p ⊕ Fin q) ℂ
@@ -1072,7 +1073,7 @@ private theorem koikeMatrixB_coeff_rhs {N : ℕ} (α β : YoungDiagram)
 
 private theorem glWeylNum_composite_eq_mul {N : ℕ} (α β : YoungDiagram)
     (hN : α.colLen 0 + β.colLen 0 ≤ N) (t : Fin N → ℂˣ) :
-    glWeylNum N (DominantWeight.composite N α β 0 hN).1 t = glWeylDenom N t *
+    glWeylNum N (DominantWeight.composite N α β 0 hN).val t = glWeylDenom N t *
       koikeLRSum α β (fun γ ↦ eval (fun j ↦ (t j : ℂ)) (diagramSchurPoly N ℂ γ))
         (fun γ ↦ eval (fun j ↦ ((t⁻¹ j : ℂˣ) : ℂ)) (diagramSchurPoly N ℂ γ)) :=
   mul_left_cancel₀ (prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (t⁻¹ j).ne_zero)
@@ -1086,32 +1087,37 @@ private theorem character_rationalWeylFDRep (N : ℕ) (l : DominantWeight N) (g 
 
 /-- **Koike's signed rational Schur theorem on the diagonal torus of `GL(N, ℂ)`**:
 for any Young diagrams `α, β` with `α.colLen 0 + β.colLen 0 ≤ N` and any `t : Fin N → ℂˣ`,
-the character of `rationalWeylRep ℂ N (DominantWeight.composite N α β 0 hN)` on `diagGL t`
-decomposes as the alternating signed Littlewood–Richardson sum
+the character of `rationalWeylRep ℂ N (DominantWeight.composite N α β 0 hN)` on
+`Matrix.GeneralLinearGroup.diagonal t` decomposes as the alternating signed LR sum
 `∑_{p₁} (-1)^{p₁} ∑_{μ,α₁,β₁} c^α_{μ,α₁} c^β_{μ',β₁} χ_{α₁}(t) χ_{β₁}(t⁻¹)`. -/
 theorem char_rationalWeylRep_composite_diagGL {N : ℕ} (α β : YoungDiagram)
     (hN : α.colLen 0 + β.colLen 0 ≤ N) (t : Fin N → ℂˣ) :
     Representation.character (V := ↥(weylModuleOfShape ℂ N
         (DominantWeight.composite N α β 0 hN).detShiftShape).toSubmodule)
-      (rationalWeylRep ℂ N (DominantWeight.composite N α β 0 hN)) (diagGL t) =
+      (rationalWeylRep ℂ N (DominantWeight.composite N α β 0 hN))
+      (Matrix.GeneralLinearGroup.diagonal t) =
       ∑ p₁ ∈ Finset.range (min α.card β.card + 1),
         ∑ μ : p₁.Partition, ∑ α₁ : (α.card - p₁).Partition, ∑ β₁ : (β.card - p₁).Partition,
           (-1 : ℂ) ^ p₁ * (Nat.card (LRTableau (ofPartition μ) α (ofPartition α₁)) : ℂ) *
             (Nat.card (LRTableau (ofPartition μ.conjugate) β (ofPartition β₁)) : ℂ) *
             (Representation.character (V := ↥(weylModuleOfShape ℂ N
                 (weightOfShape N (ofPartition α₁)).detShiftShape).toSubmodule)
-              (rationalWeylRep ℂ N (weightOfShape N (ofPartition α₁))) (diagGL t) *
+              (rationalWeylRep ℂ N (weightOfShape N (ofPartition α₁)))
+              (Matrix.GeneralLinearGroup.diagonal t) *
              Representation.character (V := ↥(weylModuleOfShape ℂ N
                 (weightOfShape N (ofPartition β₁)).detShiftShape).toSubmodule)
-              (rationalWeylRep ℂ N (weightOfShape N (ofPartition β₁))) (diagGL t⁻¹)) := by
+              (rationalWeylRep ℂ N (weightOfShape N (ofPartition β₁)))
+              (Matrix.GeneralLinearGroup.diagonal t⁻¹)) := by
   simp_rw [← character_rationalWeylFDRep]
   let rhs : (Fin N → ℂˣ) → ℂ := fun s ↦ koikeLRSum α β
-    (fun γ ↦ (rationalWeylFDRep ℂ N (weightOfShape N γ)).character (diagGL s))
-    (fun γ ↦ (rationalWeylFDRep ℂ N (weightOfShape N γ)).character (diagGL s⁻¹))
+    (fun γ ↦ (rationalWeylFDRep ℂ N (weightOfShape N γ)).character
+      (Matrix.GeneralLinearGroup.diagonal s))
+    (fun γ ↦ (rationalWeylFDRep ℂ N (weightOfShape N γ)).character
+      (Matrix.GeneralLinearGroup.diagonal s⁻¹))
   have hsh0 : ∀ γ, (weightOfShape N γ).shift 0 = weightOfShape N γ := fun _ ↦ by ext; simp
   have hreg : ∀ s : Fin N → ℂˣ, glWeylDenom N s ≠ 0 →
-      (rationalWeylFDRep ℂ N (DominantWeight.composite N α β 0 hN)).character (diagGL s) =
-        rhs s := fun s hs ↦ by
+      (rationalWeylFDRep ℂ N (DominantWeight.composite N α β 0 hN)).character
+        (Matrix.GeneralLinearGroup.diagonal s) = rhs s := fun s hs ↦ by
     have hchar := char_rationalWeylFDRep_diagGL_mul_glWeylDenom
       (DominantWeight.composite N α β 0 hN) s
     rw [glWeylNum_composite_eq_mul α β hN s, mul_comm (glWeylDenom N s)] at hchar
@@ -1223,7 +1229,7 @@ theorem koike_fin_two_witness :
     let oneBox := ofPartition (Nat.Partition.indiscrete 1)
     have hcol : oneBox.colLen 0 + oneBox.colLen 0 ≤ 2 := by
       have h1 : oneBox.colLen 0 ≤ 1 := YoungDiagram.colLen_ofPartition_indiscrete_le_one 1; omega
-    (DominantWeight.composite 2 oneBox oneBox 0 hcol).1 = ![1, -1] ∧
+    (DominantWeight.composite 2 oneBox oneBox 0 hcol).val = ![1, -1] ∧
     weylDimension (DominantWeight.composite 2 oneBox oneBox 0 hcol) = 3 ∧
     (∑ p₁ ∈ Finset.range (min oneBox.card oneBox.card + 1),
       ∑ μ : p₁.Partition, ∑ α₁ : (oneBox.card - p₁).Partition, ∑ β₁ : (oneBox.card - p₁).Partition,
@@ -1243,7 +1249,7 @@ theorem koike_fin_two_witness :
   have hcard1 : oneBox.card = 1 := card_ofPartition _
   have hrow0 : oneBox.rowLen 0 = 1 := by simp [oneBox, YoungDiagram.rowLen_ofPartition]
   have hrow1 : oneBox.rowLen 1 = 0 := by simp [oneBox, YoungDiagram.rowLen_ofPartition]
-  have hwt : (DominantWeight.composite 2 oneBox oneBox 0 hcol).1 = ![1, -1] := by
+  have hwt : (DominantWeight.composite 2 oneBox oneBox 0 hcol).val = ![1, -1] := by
     ext i; rw [DominantWeight.composite_apply_eq_add_sub]; fin_cases i <;> simp [hrow0, hrow1]
   have hdim : weylDimension (DominantWeight.composite 2 oneBox oneBox 0 hcol) = 3 := by
     have h := weylDimension_fin_two (DominantWeight.composite 2 oneBox oneBox 0 hcol)

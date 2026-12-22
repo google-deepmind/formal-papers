@@ -23,6 +23,11 @@ spaces $E$ for real-valued Read–Bajraktarević fractal interpolation functions
 - `Dynamics.setIntegral_image_affine_eq`, `Dynamics.one_sub_sum_abs_det_mul_setIntegral_eq`,
   `Dynamics.sum_abs_det_eq_one_of_affine_partition`, `Dynamics.one_sub_sum_abs_det_mul_pos`,
   `Dynamics.setIntegral_eq_div_of_functional_eq`, `Dynamics.IsRBCompatible.setIntegral_fif_eq_div`.
+
+## References
+
+* Aiswarya T, Srijanani Anurag Prasad, *Nonlinear Fractal Histopolation Function*,
+  arXiv:2509.18657 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

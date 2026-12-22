@@ -677,11 +677,11 @@ theorem exists_inj_Icc_ne_zero_of_pos_on_Ioo {a b : ℝ} (hab : a < b) {w : ℝ 
     (hw : ∀ x ∈ Set.Ioo a b, 0 < w x) (m : ℕ) :
     ∃ z : Fin m → ℝ, Function.Injective z ∧ ∀ j, z j ∈ Set.Icc a b ∧ w (z j) ≠ 0 := by
   obtain ⟨Z, hZ_sub, hZ_card⟩ := (Set.Ioo_infinite hab).exists_subset_card_eq m
-  exact ⟨fun j ↦ (Z.equivFin.symm ⟨j.1, hZ_card ▸ j.2⟩ : ℝ),
+  exact ⟨fun j ↦ (Z.equivFin.symm ⟨j.val, hZ_card ▸ j.isLt⟩ : ℝ),
     fun _ _ eq ↦ Fin.ext (by simpa using congrArg Fin.val (Z.equivFin.symm.injective
       (Subtype.ext eq))), fun j ↦ by
-    have hz : (Z.equivFin.symm ⟨j.1, hZ_card ▸ j.2⟩ : ℝ) ∈ Set.Ioo a b :=
-      hZ_sub (Z.equivFin.symm _).2
+    have hz : (Z.equivFin.symm ⟨j.val, hZ_card ▸ j.isLt⟩ : ℝ) ∈ Set.Ioo a b :=
+      hZ_sub (Z.equivFin.symm _).property
     exact ⟨Set.Ioo_subset_Icc_self hz, (hw _ hz).ne'⟩⟩
 
 private lemma exists_inj_of_not_finite_lt {α : Type*} {S : Set α} (m : ℕ)
@@ -689,13 +689,13 @@ private lemma exists_inj_of_not_finite_lt {α : Type*} {S : Set α} (m : ℕ)
     ∃ z : Fin m → α, Function.Injective z ∧ ∀ j, z j ∈ S := by
   by_cases hfin : S.Finite
   · have hm : m ≤ hfin.toFinset.card := by by_contra hlt; exact h ⟨hfin, Nat.lt_of_not_le hlt⟩
-    exact ⟨fun j ↦ (hfin.toFinset.equivFin.symm ⟨j.1, lt_of_lt_of_le j.2 hm⟩ : α),
+    exact ⟨fun j ↦ (hfin.toFinset.equivFin.symm ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ : α),
       fun _ _ eq ↦ Fin.ext (by simpa using congrArg Fin.val (hfin.toFinset.equivFin.symm.injective
-        (Subtype.ext eq))), fun j ↦ hfin.mem_toFinset.mp (hfin.toFinset.equivFin.symm _).2⟩
+        (Subtype.ext eq))), fun j ↦ hfin.mem_toFinset.mp (hfin.toFinset.equivFin.symm _).property⟩
   · obtain ⟨Z, hZ_sub, hZ_card⟩ := (Set.not_finite.mp hfin).exists_subset_card_eq m
-    exact ⟨fun j ↦ (Z.equivFin.symm ⟨j.1, hZ_card ▸ j.2⟩ : α),
+    exact ⟨fun j ↦ (Z.equivFin.symm ⟨j.val, hZ_card ▸ j.isLt⟩ : α),
       fun _ _ eq ↦ Fin.ext (by simpa using congrArg Fin.val (Z.equivFin.symm.injective
-        (Subtype.ext eq))), fun j ↦ hZ_sub (Z.equivFin.symm _).2⟩
+        (Subtype.ext eq))), fun j ↦ hZ_sub (Z.equivFin.symm _).property⟩
 
 protected lemma exists_pos_coercive_of_injective_nodes {𝕜 : Type*} [RCLike 𝕜] {w : 𝕜 → ℝ}
     {K : Set 𝕜} (hK : IsCompact K) (hw : ContinuousOn w K) {n : ℕ} {z : Fin n → 𝕜}

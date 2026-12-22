@@ -56,6 +56,11 @@ boundedness on top of `PaperLib.Algebra.ClusterAlgebra.OrderedMutation`.
 - `rem:ca-weighted-quiver-rank-two-sharpness`: `Matrix.a2RealWeightedQuiver`,
   `Matrix.isConnectedWeightedQuiver_a2RealWeightedQuiver`,
   `Matrix.mutationClassNorm_a2RealWeightedQuiver`.
+
+## References
+
+* Roger Casals, Kenton Ke, *Boundedness criteria for real quivers of rank 3*, arXiv:2505.16955
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

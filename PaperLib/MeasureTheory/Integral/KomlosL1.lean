@@ -30,6 +30,11 @@ expectations with respect to finite measurable partitions.
   everywhere and dominatedly to an integrable function $g$.
 - `MeasureTheory.condExp_comap_fintype_ae_eq`: explicit almost-everywhere formula for conditional
   expectation given a finite-valued measurable map.
+
+## References
+
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,12 +65,13 @@ theorem tendsto_integral_of_uniformIntegrable_tendsto_ae
   have hg_elp : eLpNorm g 1 μ ≤ ⨆ n, eLpNorm (f n) 1 μ :=
     Lp.eLpNorm_le_of_ae_tendsto
       (Eventually.of_forall fun n ↦ le_iSup (fun m ↦ eLpNorm (f m) 1 μ) n) hf hg_asm hfg
-  have hg_mem : MemLp g 1 μ := memLp_iff.mpr (hg_elp.trans_lt hui.iSup_eLpNorm_lt)
+  have hg_mem : MemLp g 1 μ :=
+    (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr (hg_elp.trans_lt hui.iSup_eLpNorm_lt)
   have hg_int : Integrable g μ := memLp_one_iff_integrable.mp hg_mem
   have hLp : Tendsto (fun n ↦ eLpNorm (f n - g) 1 μ) atTop (𝓝 0) :=
     tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hf hg_mem hui.unifIntegrable hfg
   have hfi : ∀ᶠ n in atTop, Integrable (f n) μ :=
-    Eventually.of_forall fun n ↦ memLp_one_iff_integrable.mp (hui.memLp n)
+    Eventually.of_forall fun n ↦ memLp_one_iff_integrable.mp (hui.memLp one_ne_zero n)
   exact ⟨hg_int, tendsto_integral_of_L1' g hfi hLp⟩
 
 private lemma real_le_four_div_mul_exp {R u : ℝ} (hR : 0 < R) (hRu : R ≤ u) :
@@ -372,14 +378,14 @@ private lemma exists_diag_weak_trunc_subseq
     refine ⟨σ₁ ∘ σ₂, gs, Fs, hσ₁.comp hσ₂, hFs_mem.1, fun y ↦ ?_, hlim⟩
     exact (hweak y).comp hσ₂.tendsto_atTop
   choose σ gs Fs hσ_mono hFs_nonneg hσ_weak hσ_lim using
-    fun (p : Σ _ : ℕ, {τ : ℕ → ℕ // StrictMono τ}) ↦ hstep p.1 p.2.1 p.2.2
+    fun (p : Σ _ : ℕ, {τ : ℕ → ℕ // StrictMono τ}) ↦ hstep p.1 p.2.val p.2.property
   let chain : ℕ → {τ : ℕ → ℕ // StrictMono τ} :=
     Nat.rec ⟨id, strictMono_id⟩ fun s prev ↦
-      ⟨prev.1 ∘ σ ⟨s, prev⟩, prev.2.comp (hσ_mono ⟨s, prev⟩)⟩
-  have hchain_succ : ∀ s k, (chain (s + 1)).1 k = (chain s).1 (σ ⟨s, chain s⟩ k) :=
+      ⟨prev.val ∘ σ ⟨s, prev⟩, prev.property.comp (hσ_mono ⟨s, prev⟩)⟩
+  have hchain_succ : ∀ s k, (chain (s + 1)).val k = (chain s).val (σ ⟨s, chain s⟩ k) :=
     fun _ _ ↦ rfl
   have hchain_le : ∀ s d : ℕ, ∃ ρ : ℕ → ℕ, StrictMono ρ ∧
-      ∀ k, (chain (s + d)).1 k = (chain s).1 (ρ k) := by
+      ∀ k, (chain (s + d)).val k = (chain s).val (ρ k) := by
     intro s d
     induction d with
     | zero => exact ⟨id, strictMono_id, fun _ ↦ rfl⟩
@@ -388,33 +394,33 @@ private lemma exists_diag_weak_trunc_subseq
       refine ⟨ρ ∘ σ ⟨s + d, chain (s + d)⟩, hρ.comp (hσ_mono ⟨s + d, chain (s + d)⟩), fun k ↦ ?_⟩
       rw [← Nat.add_assoc, hchain_succ, heq]
       rfl
-  let φ₀ : ℕ → ℕ := fun k ↦ (chain (k + 1)).1 k
+  let φ₀ : ℕ → ℕ := fun k ↦ (chain (k + 1)).val k
   have hφ₀_mono : StrictMono φ₀ := by
     refine strictMono_nat_of_lt_succ fun k ↦ ?_
     dsimp only [φ₀]
     rw [hchain_succ (k + 1) (k + 1)]
     have hlt : k < σ ⟨k + 1, chain (k + 1)⟩ (k + 1) :=
       lt_of_lt_of_le (Nat.lt_succ_self k) ((hσ_mono ⟨k + 1, chain (k + 1)⟩).id_le (k + 1))
-    exact (chain (k + 1)).2 hlt
+    exact (chain (k + 1)).property hlt
   have hdiag_sub : ∀ s : ℕ, ∃ r : ℕ → ℕ, StrictMono r ∧
-      ∀ k : ℕ, φ₀ (k + s) = (chain (s + 1)).1 (r k) := by
+      ∀ k : ℕ, φ₀ (k + s) = (chain (s + 1)).val (r k) := by
     intro s
-    have hsub : ∀ k : ℕ, ∃ r : ℕ, (chain (k + s + 1)).1 (k + s) = (chain (s + 1)).1 r := by
+    have hsub : ∀ k : ℕ, ∃ r : ℕ, (chain (k + s + 1)).val (k + s) = (chain (s + 1)).val r := by
       intro k
       have heq_idx : k + s + 1 = (s + 1) + k := by omega
       obtain ⟨ρ, _, hρ_eq⟩ := hchain_le (s + 1) k
       exact ⟨ρ (k + s), by rw [heq_idx, hρ_eq]⟩
     choose r hr_eq using hsub
     refine ⟨r, strictMono_nat_of_lt_succ fun k ↦ ?_, fun k ↦ hr_eq k⟩
-    have hlt : (chain (k + s + 1)).1 (k + s) < (chain (k + 1 + s + 1)).1 (k + 1 + s) := by
+    have hlt : (chain (k + s + 1)).val (k + s) < (chain (k + 1 + s + 1)).val (k + 1 + s) := by
       have hk1 : k + 1 + s + 1 = k + s + 1 + 1 := by omega
       rw [hk1, hchain_succ (k + s + 1)]
-      apply (chain (k + s + 1)).2
+      apply (chain (k + s + 1)).property
       have hk_lt : k + s < k + 1 + s := by omega
       exact lt_of_lt_of_le hk_lt
         ((hσ_mono ⟨k + s + 1, chain (k + s + 1)⟩).id_le (k + 1 + s))
     rw [hr_eq k, hr_eq (k + 1)] at hlt
-    exact (chain (s + 1)).2.lt_iff_lt.mp hlt
+    exact (chain (s + 1)).property.lt_iff_lt.mp hlt
   let gLp : ℕ → Lp ℝ 2 μ := fun s ↦ gs ⟨s, chain s⟩
   let F : ℕ → ℝ := fun s ↦ Fs ⟨s, chain s⟩
   have hF_nonneg : ∀ s, 0 ≤ F s := fun s ↦ hFs_nonneg ⟨s, chain s⟩

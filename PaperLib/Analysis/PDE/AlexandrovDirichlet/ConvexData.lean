@@ -42,6 +42,11 @@ function `w` continuous on `closure Ω` (e.g. `φ = 0`), this module establishes
   `AlexandrovDirichlet.tendstoUniformlyOn_of_isAlexandrovDirichletSolution_source_of_convexOn`
 * `AlexandrovDirichlet.witness_unitSquare_fin2_alexandrovDirichletSolution_of_convexOn`,
   `AlexandrovDirichlet.witness_unitSquare_fin2_not_exists_convexOn_extension`
+
+## References
+
+* Xin Nie, *(In)finiteness of slopes for Monge-Ampère equations at flat boundary pieces*,
+  arXiv:2610.12165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

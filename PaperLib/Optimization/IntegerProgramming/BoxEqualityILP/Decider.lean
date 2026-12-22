@@ -5,15 +5,15 @@ public import PaperLib.Computability.Complexity.DelimitedList
 public import PaperLib.Computability.ParameterizedComplexity.Basic
 public import PaperLib.Optimization.IntegerProgramming.BoxEqualityILP.Defs
 
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
 import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryDivision
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
 import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
 import PaperLib.Optimization.IntegerProgramming.BoxEqualityILP.DeterminantEval
 import PaperLib.Optimization.IntegerProgramming.KernelProximity
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Int.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Computability.Primrec.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -59,145 +59,154 @@ public section
 
 namespace Optimization
 
-open Computability PaperLib.Computability
-open Turing.MultiTapeTM (encPair encBits encUnary encBool encNat encIntBin encList)
+open Computability PaperLib.Computability PaperLib.Computability.PolyCombinators
 open scoped Matrix
 
-private abbrev MT := @Turing.MultiTapeTM.ComputableInPolyTime
+section PolyHelpers
 
-private local instance instHasCslibEncodingBinaryNat : HasCslibEncoding encodeBinaryNat encNat :=
-  HasCslibEncoding.of_eq fun n ↦ by rw [encodeBinaryNat_def, Turing.MultiTapeTM.encNat_apply]
+variable {α αΓ : Type} {ea : α → List αΓ}
 
-private local instance instHasCslibEncodingBinaryInt : HasCslibEncoding encodeBinaryInt encIntBin :=
-  HasCslibEncoding.of_eq fun z ↦ by
-    rw [encodeBinaryInt_def, Turing.MultiTapeTM.encIntBin_apply, encodeBinaryNat_def]
+private lemma pminU {f g : α → ℕ}
+    (hf : ComputableInPolyTime ea unaryUnit f) (hg : ComputableInPolyTime ea unaryUnit g) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ min (f a) (g a)) :=
+  (ComputableInPolyTime.ite (ple hf hg) hf hg).of_eq fun a ↦ by
+    by_cases h : f a ≤ g a
+    · simp [h]
+    · simp [h]; omega
 
-private local instance instHasCslibEncodingBinaryIntList :
-    HasCslibEncoding encodeBinaryIntList (encList encIntBin) :=
-  HasCslibEncoding.of_framedList fun zs ↦ by
-    simp [encodeBinaryIntList_def, encodeFramedBoolLists_def, encodeBinaryInt_def,
-      Turing.MultiTapeTM.encIntBin_apply, encodeBinaryNat_def, List.flatMap_map]
+private lemma pneU {f g : α → ℕ}
+    (hf : ComputableInPolyTime ea unaryUnit f) (hg : ComputableInPolyTime ea unaryUnit g) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ decide (f a ≠ g a)) :=
+  (peq hf hg).not.of_eq fun a ↦ by by_cases h : f a = g a <;> simp [h]
 
-private lemma cslib_tupleDigit :
-    MT (fun q : (ℕ × ℕ) × ℕ ↦ tupleDigit q.fst.fst q.fst.snd q.snd)
-      (encPair (encPair encUnary encUnary) encUnary) encUnary := by
-  have hdiv : ∀ b code p : ℕ, (fun x ↦ x / b)^[p] code = code / b ^ p := fun b code p ↦ by
-    induction p with
-    | zero => simp
-    | succ p ih => rw [Function.iterate_succ_apply', ih, Nat.div_div_eq_div_mul, ← pow_succ]
-  have hbd : MT (fun q : (ℕ × ℕ) × ℕ ↦ q.fst.snd)
-      (encPair (encPair encUnary encUnary) encUnary) encUnary := by fun_prop
-  have hiter : MT (fun q : (ℕ × ℕ) × ℕ ↦ (fun x ↦ x / q.fst.fst)^[q.snd] q.fst.snd)
-      (encPair (encPair encUnary encUnary) encUnary) encUnary :=
-    Turing.MultiTapeTM.ComputableInPolyTime.iterateWith (par := fun q ↦ q.fst.fst)
-      (count := Prod.snd) (init := fun q ↦ q.fst.snd) (step := fun b x ↦ x / b)
-      (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) hbd.polyBounded
-      fun q i _ ↦ by simpa [Turing.MultiTapeTM.encUnary_apply, hdiv] using Nat.div_le_self _ _
-  exact (Turing.MultiTapeTM.ComputableInPolyTime.unary_mod.comp
-    (hiter.prod (Turing.MultiTapeTM.ComputableInPolyTime.fst _ _).fst')).of_enc_eq fun q ↦
-      congrArg encUnary (by simp only [Function.comp_apply, tupleDigit_def, hdiv])
+private lemma ptupleDigit {fb fc fp : α → ℕ}
+    (hb : ComputableInPolyTime ea unaryUnit fb) (hc : ComputableInPolyTime ea unaryUnit fc)
+    (hp : ComputableInPolyTime ea unaryUnit fp) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ tupleDigit (fb a) (fc a) (fp a)) :=
+  ((hb.prodMk hc).prodMk hp).comp computableInPolyTime_tupleDigit
 
-section CslibHelpers
+private lemma pintEq {f g : α → ℤ}
+    (hf : ComputableInPolyTime ea encodeBinaryInt f)
+    (hg : ComputableInPolyTime ea encodeBinaryInt g) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ decide (f a = g a)) :=
+  (hf.prodMk hg).comp computableInPolyTime_binaryInt_eq
 
-open Turing.MultiTapeTM.ComputableInPolyTime (fst snd range anyWithInput allWithInput iterateWith
-  foldlWith mapWithInput intBin_prod_range intBin_sum intBin_isNeg intBin_neg intBin_natAbs
-  intBin_signMagnitude' binary_div binary_le' unary_min bool_not decide_eq')
+private lemma pintLe {f g : α → ℤ}
+    (hf : ComputableInPolyTime ea encodeBinaryInt f)
+    (hg : ComputableInPolyTime ea encodeBinaryInt g) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ decide (f a ≤ g a)) :=
+  (hf.prodMk hg).comp computableInPolyTime_binaryInt_le
 
-variable {α : Type} {enc : α ↪ List Bool}
+private lemma pintAdd {f g : α → ℤ}
+    (hf : ComputableInPolyTime ea encodeBinaryInt f)
+    (hg : ComputableInPolyTime ea encodeBinaryInt g) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ f a + g a) :=
+  (hf.prodMk hg).comp computableInPolyTime_binaryInt_add
 
-@[local fun_prop] private lemma cslib_tupleDigit_comp {fb fc fp : α → ℕ}
-    (hb : MT fb enc encUnary) (hc : MT fc enc encUnary) (hp : MT fp enc encUnary) :
-    MT (fun a ↦ tupleDigit (fb a) (fc a) (fp a)) enc encUnary :=
-  cslib_tupleDigit.comp ((hb.prod hc).prod hp)
+private lemma pintSub {f g : α → ℤ}
+    (hf : ComputableInPolyTime ea encodeBinaryInt f)
+    (hg : ComputableInPolyTime ea encodeBinaryInt g) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ f a - g a) :=
+  (hf.prodMk hg).comp computableInPolyTime_binaryInt_sub
 
-@[local fun_prop] private lemma cslib_unary_eq {f g : α → ℕ}
-    (hf : MT f enc encUnary) (hg : MT g enc encUnary) :
-    MT (fun a ↦ decide (f a = g a)) enc encBool := decide_eq' hf hg
+private lemma pintMul {f g : α → ℤ}
+    (hf : ComputableInPolyTime ea encodeBinaryInt f)
+    (hg : ComputableInPolyTime ea encodeBinaryInt g) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ f a * g a) :=
+  (hf.prodMk hg).comp computableInPolyTime_binaryInt_mul
 
-@[local fun_prop] private lemma cslib_unary_ne {f g : α → ℕ}
-    (hf : MT f enc encUnary) (hg : MT g enc encUnary) :
-    MT (fun a ↦ decide (f a ≠ g a)) enc encBool :=
-  (bool_not.comp (cslib_unary_eq hf hg)).of_enc_eq fun _ ↦ congrArg encBool (by simp)
+private lemma pintOfUnary {f : α → ℕ} (hf : ComputableInPolyTime ea unaryUnit f) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ (f a : ℤ)) :=
+  (hf.comp computableInPolyTime_unary_to_bin).comp computableInPolyTime_int_ofNat
 
-@[local fun_prop] private lemma cslib_intBin_eq {f g : α → ℤ}
-    (hf : MT f enc encIntBin) (hg : MT g enc encIntBin) :
-    MT (fun a ↦ decide (f a = g a)) enc encBool := decide_eq' hf hg
-
-@[local fun_prop] private lemma cslib_intBin_sum_range {f : α → ℕ → ℤ} {r : α → ℕ}
-    (hr : MT r enc encUnary)
-    (hf : MT (fun p : α × ℕ ↦ f p.fst p.snd) (encPair enc encUnary) encIntBin) :
-    MT (fun a ↦ ∑ i ∈ Finset.range (r a), f a i) enc encIntBin := by
-  convert intBin_sum.comp (mapWithInput (f := f) (range.comp hr) hf) using 1
-  funext a
-  have he : (List.range (r a)).toFinset = Finset.range (r a) := by ext; simp
-  simpa only [he, Function.comp_apply] using
-    List.sum_toFinset (f a) (l := List.range (r a)) List.nodup_range
-
-@[local fun_prop] private lemma cslib_intBin_tdiv_nat {fz : α → ℤ} {fd : α → ℕ}
-    (hz : MT fz enc encIntBin) (hd : MT fd enc encNat) :
-    MT (fun a ↦ Int.tdiv (fz a) (fd a : ℤ)) enc encIntBin := by
-  have hq := binary_div.comp ((intBin_natAbs.comp hz).prod hd)
-  refine (intBin_signMagnitude' (intBin_isNeg.comp hz) hq).of_enc_eq fun a ↦ congrArg encIntBin ?_
-  cases h : fz a with
-  | ofNat n => simp [h, Int.tdiv]
+private lemma tdiv_nat_eq (z : ℤ) (d : ℕ) :
+    (if decide (z < 0) then -(Int.ofNat (z.natAbs / d)) else Int.ofNat (z.natAbs / d)) =
+      Int.tdiv z (d : ℤ) := by
+  cases z with
+  | ofNat n => simp [Int.tdiv]
   | negSucc n =>
-    simp only [h, Int.tdiv, Function.comp_apply, Int.negSucc_lt_zero, decide_true, ↓reduceIte,
-      Int.natAbs_negSucc]
-    cases (n + 1) / fd a <;> simp
+    simp [Int.tdiv, Int.negSucc_lt_zero, Int.natAbs_negSucc]
 
-@[local fun_prop] private lemma cslib_isInjTupleCode {fk fr fs : α → ℕ}
-    (hk : MT fk enc encUnary) (hr : MT fr enc encUnary) (hs : MT fs enc encUnary) :
-    MT (fun a ↦ isInjTupleCode (fk a) (fr a) (fs a)) enc encBool := by
-  simp_rw [isInjTupleCode_def]; fun_prop
+private lemma pintTdivNat {fz : α → ℤ} {fd : α → ℕ}
+    (hz : ComputableInPolyTime ea encodeBinaryInt fz)
+    (hd : ComputableInPolyTime ea encodeBinaryNat fd) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ Int.tdiv (fz a) (fd a : ℤ)) := by
+  have hq : ComputableInPolyTime ea encodeBinaryInt (fun a ↦ Int.ofNat ((fz a).natAbs / fd a)) :=
+    (((hz.comp computableInPolyTime_int_natAbs).prodMk hd).comp
+      computableInPolyTime_div_nat_binary).comp computableInPolyTime_int_ofNat
+  exact (ComputableInPolyTime.ite (hz.comp computableInPolyTime_int_isNeg)
+    (hq.comp computableInPolyTime_binaryInt_neg) hq).of_eq fun a ↦ tdiv_nat_eq (fz a) (fd a)
 
-@[local fun_prop] private lemma cslib_tupleCodeInvCount {fk fr fs : α → ℕ}
-    (hk : MT fk enc encUnary) (hr : MT fr enc encUnary) (hs : MT fs enc encUnary) :
-    MT (fun a ↦ tupleCodeInvCount (fk a) (fr a) (fs a)) enc encUnary := by
-  simp_rw [tupleCodeInvCount_def]; fun_prop
+private lemma pintSumRange {f : α × ℕ → ℤ} {r : α → ℕ}
+    (hr : ComputableInPolyTime ea unaryUnit r)
+    (hf : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBinaryInt f) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ ∑ i ∈ Finset.range (r a), f (a, i)) := by
+  have hlist : ComputableInPolyTime ea encodeBinaryIntList
+      (fun a ↦ (List.range (r a)).map (fun i ↦ f (a, i))) := by
+    have hraw := computableInPolyTime_framedBoolLists_build hr
+      (hf.comp (computableInPolyTime_encode_raw encodeBinaryInt))
+    exact computableInPolyTime_of_encode_eq hraw fun a ↦ by
+      simp [encodeBinaryIntList_def, List.map_map, Function.comp_def]
+  refine (hlist.comp computableInPolyTime_binaryIntList_sum).of_eq fun a ↦ ?_
+  dsimp only [Function.comp_apply]
+  induction r a with
+  | zero => simp
+  | succ m ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
 
-private lemma cslib_matrixDet {k r powK : α → ℕ}
-    {M : ∀ x : α, Matrix (Fin (r x)) (Fin (r x)) ℤ} {entry : α → ℕ → ℕ → ℤ}
-    (hk : MT k enc encUnary) (hr : MT r enc encUnary) (hrk : ∀ x, r x ≤ k x)
-    (hpowK : MT powK enc encUnary) (hpowK_eq : ∀ x, powK x = (k x + 1) ^ k x)
-    (hM : MT (fun q : (α × ℕ) × ℕ ↦ entry q.fst.fst q.fst.snd q.snd)
-      (encPair (encPair enc encUnary) encUnary) encIntBin)
-    (hMeq : ∀ x (p q : Fin (r x)), entry x p.val q.val = M x p q) :
-    MT (fun x ↦ (M x).det) enc encIntBin := by
-  have hfac : MT (fun q : (α × ℕ) × ℕ ↦
-      entry q.fst.fst q.snd (tupleDigit (k q.fst.fst + 1) q.fst.snd q.snd))
-      (encPair (encPair enc encUnary) encUnary) encIntBin :=
-    hM.comp (by fun_prop : MT
-      (fun q : (α × ℕ) × ℕ ↦ ((q.fst.fst, q.snd), tupleDigit (k q.fst.fst + 1) q.fst.snd q.snd))
-      (encPair (encPair enc encUnary) encUnary) (encPair (encPair enc encUnary) encUnary))
-  have hr' : MT (fun p : α × ℕ ↦ r p.fst) (encPair enc encUnary) encUnary :=
-    hr.comp (fst enc encUnary)
-  have hprod := intBin_prod_range (enc := encPair enc encUnary) hfac hr'
-  have hinj : MT (fun p : α × ℕ ↦ isInjTupleCode (k p.fst) (r p.fst) p.snd)
-      (encPair enc encUnary) encBool := by fun_prop
-  have hpar : MT (fun p : α × ℕ ↦ decide (tupleCodeInvCount (k p.fst) (r p.fst) p.snd % 2 = 0))
-      (encPair enc encUnary) encBool := by fun_prop
-  let fTerm (x : α) (s : ℕ) : ℤ :=
-    if isInjTupleCode (k x) (r x) s then
-      (if decide (tupleCodeInvCount (k x) (r x) s % 2 = 0) then 1 else -1) *
-        ∏ i ∈ Finset.range (r x), entry x i (tupleDigit (k x + 1) s i)
-    else 0
-  have hterm : MT (fun p : α × ℕ ↦ fTerm p.fst p.snd) (encPair enc encUnary) encIntBin :=
-    (hinj.ite' ((hpar.ite' (.const 1) (.const (-1))).intBin_mul' hprod) (.const 0)).of_enc_eq
-      fun _ ↦ rfl
-  refine (cslib_intBin_sum_range (f := fTerm) hpowK hterm).of_enc_eq fun x ↦ congrArg encIntBin ?_
-  rw [hpowK_eq x, ← sum_range_detTermOfCode_eq_det (hrk x) (M x)]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [detTermOfCode_def]
-  by_cases h : isInjTupleCode (k x) (r x) s = true
-  · simp only [fTerm, h, ↓reduceIte, decide_eq_true_eq]
-    congr 1; refine Finset.prod_congr rfl fun p hp ↦ ?_
-    have hpr : p < r x := Finset.mem_range.mp hp
-    have hqr : tupleDigit (k x + 1) s p < r x := by
-      simp only [isInjTupleCode_def, Bool.and_eq_true, List.all_eq_true, List.mem_range,
-        decide_eq_true_eq] at h
-      exact h.left.left p hpr
-    simp only [hpr, hqr, ↓reduceDIte, hMeq x ⟨p, hpr⟩ ⟨_, hqr⟩]
-  · simp [fTerm, h]
+private lemma find?_range_getD_eq_count (r : ℕ) (P : ℕ → Bool) :
+    ((List.range r).find? P).getD 0 =
+      if (List.range r).any P then
+        ((List.range r).filter fun q ↦ !((List.range (q + 1)).any P)).length
+      else 0 := by
+  cases hf : (List.range r).find? P with
+  | none =>
+    have hnone : (List.range r).any P = false := by
+      rw [Bool.eq_false_iff]; intro h
+      obtain ⟨q, hqm, hPq⟩ := List.any_eq_true.mp h
+      exact absurd hPq (by simp [List.find?_eq_none.mp hf q hqm])
+    simp [hnone]
+  | some q₀ =>
+    have hq₀_lt : q₀ < r := List.mem_range.mp (List.mem_of_find?_eq_some hf)
+    have hPq₀ : P q₀ = true := List.find?_some hf
+    have hany : (List.range r).any P = true :=
+      List.any_eq_true.mpr ⟨q₀, List.mem_range.mpr hq₀_lt, hPq₀⟩
+    have hmin : ∀ j < q₀, P j = false := by
+      obtain ⟨_, k, hk, hget, hbef⟩ := List.find?_eq_some_iff_getElem.mp hf
+      simp only [List.getElem_range] at hget
+      subst hget
+      intro j hj
+      have hnb := hbef j hj
+      simp only [List.getElem_range] at hnb
+      cases hPj : P j <;> simp_all
+    rw [hany, ite_eq_left rfl, Option.getD_some]
+    have hflt : ((List.range r).filter fun q ↦ !((List.range (q + 1)).any P)) =
+        (List.range r).filter fun q ↦ decide (q < q₀) := by
+      refine List.filter_congr fun q _ ↦ ?_
+      by_cases hq : q < q₀
+      · have ha : (List.range (q + 1)).any P = false := by
+          rw [Bool.eq_false_iff]; intro h
+          obtain ⟨t, ht, hPt⟩ := List.any_eq_true.mp h
+          have := hmin t (by have := List.mem_range.mp ht; omega)
+          exact Bool.noConfusion (this.symm.trans hPt)
+        simp [ha, hq]
+      · have ha : (List.range (q + 1)).any P = true :=
+          List.any_eq_true.mpr ⟨q₀, List.mem_range.mpr (by omega), hPq₀⟩
+        simp [ha, hq]
+    rw [hflt, length_filter_range_lt r q₀ (by omega)]
+
+private lemma pfindRange [Finite αΓ] {r : α → ℕ} {P : α × ℕ → Bool}
+    (hr : ComputableInPolyTime ea unaryUnit r)
+    (hP : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool P) :
+    ComputableInPolyTime ea unaryUnit
+      (fun a ↦ ((List.range (r a)).find? (fun q ↦ P (a, q))).getD 0) := by
+  have hpref : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool
+      (fun p : α × ℕ ↦ !((List.range (p.snd + 1)).any fun t ↦ P (p.fst, t))) :=
+    ((padd psnd (pconst 1)).exists_lt (((pfst.comp pfst).prodMk psnd).comp hP)).not
+  exact (ComputableInPolyTime.ite (hr.exists_lt hP) (hr.count_lt hpref) (pconst 0)).of_eq fun a ↦
+    (find?_range_getD_eq_count (r a) (fun q ↦ P (a, q))).symm
+
+end PolyHelpers
 
 /-! ### Section 1: Stage-1 FPT Parameter Extraction and Bound Expansion -/
 
@@ -210,33 +219,13 @@ private abbrev BoxMid := Stage1a × BoundsTuple
 private def encStage1a : Stage1a → List (Bool ⊕ (Unit ⊕ Unit)) :=
   encodeProdList encodeBinaryIntList (encodeProdList unaryUnit unaryUnit)
 
-private abbrev cslibStage1a : Stage1a ↪ List Bool :=
-  encPair (encList encIntBin) (encPair encUnary encUnary)
-
-private local instance instHasCslibEncodingStage1a : HasCslibEncoding encStage1a cslibStage1a :=
-  inferInstanceAs (HasCslibEncoding (encodeProdList encodeBinaryIntList
-    (encodeProdList unaryUnit unaryUnit)) cslibStage1a)
-
 private def encBounds : BoundsTuple → List ((Unit ⊕ Unit) ⊕ (Unit ⊕ (Unit ⊕ Unit))) :=
   encodeProdList (encodeProdList unaryUnit unaryUnit)
     (encodeProdList unaryUnit (encodeProdList unaryUnit unaryUnit))
 
-private abbrev cslibBounds : BoundsTuple ↪ List Bool :=
-  encPair (encPair encUnary encUnary) (encPair encUnary (encPair encUnary encUnary))
-
-private local instance instHasCslibEncodingBounds : HasCslibEncoding encBounds cslibBounds :=
-  inferInstanceAs (HasCslibEncoding (encodeProdList (encodeProdList unaryUnit unaryUnit)
-    (encodeProdList unaryUnit (encodeProdList unaryUnit unaryUnit))) cslibBounds)
-
 private def encBoxMid :
     BoxMid → List ((Bool ⊕ (Unit ⊕ Unit)) ⊕ ((Unit ⊕ Unit) ⊕ (Unit ⊕ (Unit ⊕ Unit)))) :=
   encodeProdList encStage1a encBounds
-
-private def cslibBoxMid : BoxMid ↪ List Bool := encPair cslibStage1a cslibBounds
-
-private local instance instHasCslibEncodingBoxMid : HasCslibEncoding encBoxMid cslibBoxMid :=
-  inferInstanceAs (HasCslibEncoding (encodeProdList encStage1a encBounds)
-    (encPair cslibStage1a cslibBounds))
 
 private def stage1a (P : BoxEqualityILP) : Stage1a :=
   (P.toIntList, (P.numEqs, P.numVars))
@@ -278,50 +267,20 @@ private lemma maxEntryPrefix_stage1a (P : BoxEqualityILP) :
 private lemma computableInPolyTime_maxEntryPrefix :
     ComputableInPolyTime encStage1a encodeBinaryNat
       (fun w ↦ maxEntryPrefix w (w.snd.fst * w.snd.snd)) := by
-  have hfold_eq : ∀ w m,
-      (List.range m).foldl (fun acc idx ↦ max acc (elemAbsAt (w, idx))) 0 = maxEntryPrefix w m := by
-    intro w m; induction m with
-    | zero => simp [maxEntryPrefix]
-    | succ m ih =>
-      rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ih,
-        maxEntryPrefix, maxEntryPrefix, Finset.range_add_one, Finset.sup_insert, max_comm]
-  have helem : MT (fun q : (Stage1a × ℕ) × ℕ ↦ elemAbsAt (q.fst.fst, q.snd))
-      (encPair (encPair cslibStage1a encNat) encUnary) encNat := by
-    dsimp only [elemAbsAt]; fun_prop
-  have hacc : MT (fun q : (Stage1a × ℕ) × ℕ ↦ q.fst.snd)
-      (encPair (encPair cslibStage1a encNat) encUnary) encNat := (fst _ _).snd'
-  have hmax : MT (fun q : (Stage1a × ℕ) × ℕ ↦ max q.fst.snd (elemAbsAt (q.fst.fst, q.snd)))
-      (encPair (encPair cslibStage1a encNat) encUnary) encNat :=
-    ((binary_le' hacc helem).ite' helem hacc).of_enc_eq fun q ↦
-      congrArg encNat (by
-        by_cases h : q.fst.snd ≤ elemAbsAt (q.fst.fst, q.snd) <;> simp [h, Nat.le_of_not_le])
-  have hlen : ∀ w m, (encNat (maxEntryPrefix w m)).length ≤ (cslibStage1a w).length := fun w m ↦ by
-    have hzs : (encNat (maxEntryPrefix w m)).length ≤ (encList encIntBin w.fst).length := by
-      induction m with
-      | zero => simp [maxEntryPrefix]
-      | succ m ih =>
-        rw [maxEntryPrefix, Finset.range_add_one, Finset.sup_insert]
-        change (encNat (max (elemAbsAt (w, m)) (maxEntryPrefix w m))).length ≤ _
-        rcases le_total (elemAbsAt (w, m)) (maxEntryPrefix w m) with h | h
-        · rwa [max_eq_right h]
-        · rw [max_eq_left h, elemAbsAt]
-          by_cases hlt : 2 + (m / w.snd.snd) * (1 + w.snd.snd) + 1 + (m % w.snd.snd) < w.fst.length
-          · rw [List.getD_eq_getElem _ _ hlt]
-            have hmem := Turing.MultiTapeTM.length_le_encList_of_mem encIntBin
-              (List.getElem_mem hlt)
-            simp only [Turing.MultiTapeTM.length_encIntBin, Turing.MultiTapeTM.encNat_apply,
-              ← Nat.size_eq_bits_len] at hmem ⊢
-            omega
-          · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hlt)]; simp
-    exact hzs.trans (Turing.MultiTapeTM.length_le_encPair_left _ _ w)
-  refine computableInPolyTime_of_cslib <|
-    (foldlWith (encIn := cslibStage1a) (encA := encUnary) (encL := encList encUnary)
-      (encB := encNat) (encP := cslibStage1a) (par := id)
-      (list := fun w ↦ List.range (w.snd.fst * w.snd.snd)) (init := fun _ ↦ 0)
-      (step := fun w acc idx ↦ max acc (elemAbsAt (w, idx)))
-      .id' (by fun_prop) (.const 0) hmax .self
-      fun w i _ ↦ by rw [List.take_range, hfold_eq]; exact hlen w _).of_enc_eq
-      fun w ↦ congrArg encNat (hfold_eq w _).symm
+  let e1 := encodeProdList encStage1a unaryUnit
+  have hzs : ComputableInPolyTime e1 encodeBinaryIntList (fun q : Stage1a × ℕ ↦ q.1.1) :=
+    pfst.comp pfst
+  have hd : ComputableInPolyTime e1 unaryUnit (fun q : Stage1a × ℕ ↦ q.1.2.2) :=
+    pfst.comp (psnd.comp psnd)
+  have hidx : ComputableInPolyTime e1 unaryUnit
+      (fun q : Stage1a × ℕ ↦ 2 + (q.2 / q.1.2.2) * (1 + q.1.2.2) + 1 + q.2 % q.1.2.2) :=
+    padd (padd (padd (pconst 2) (pmul (pdiv psnd hd) (padd (pconst 1) hd))) (pconst 1))
+      (pmod psnd hd)
+  have helem : ComputableInPolyTime e1 encodeBinaryNat elemAbsAt :=
+    ((hzs.prodMk hidx).comp computableInPolyTime_binaryIntList_getD).comp
+      computableInPolyTime_int_natAbs
+  exact computableInPolyTime_max_range_bin
+    (pmul (psnd.comp pfst) (psnd.comp psnd)) helem
 
 private def stage1 (P : BoxEqualityILP) : BoxMid :=
   let k := P.numEqs
@@ -350,13 +309,13 @@ private lemma computableInFPTTime_stage1 :
     computableInPolyTime_reencode_along (computableInPolyTime_id encodeBinaryIntList)
       BoxEqualityILP.toIntList encodeBoxEqualityILP_def (fun _ ↦ rfl)
   have hkBin : ComputableInPolyTime encodeBoxEqualityILP encodeBinaryNat BoxEqualityILP.numEqs :=
-    (hzs.comp (computableInPolyTime_of_cslib (f := fun zs : List ℤ ↦ (zs.getD 0 0).natAbs)
-      (by fun_prop))).of_eq fun P ↦ by
+    (((hzs.prodMk (pconst 0)).comp computableInPolyTime_binaryIntList_getD).comp
+      computableInPolyTime_int_natAbs).of_eq fun P ↦ by
         dsimp only [Function.comp_apply]
         rw [BoxEqualityILP.getD_toIntList_zero, Int.natAbs_natCast]
   have hdBin : ComputableInPolyTime encodeBoxEqualityILP encodeBinaryNat BoxEqualityILP.numVars :=
-    (hzs.comp (computableInPolyTime_of_cslib (f := fun zs : List ℤ ↦ (zs.getD 1 0).natAbs)
-      (by fun_prop))).of_eq fun P ↦ by
+    (((hzs.prodMk (pconst 1)).comp computableInPolyTime_binaryIntList_getD).comp
+      computableInPolyTime_int_natAbs).of_eq fun P ↦ by
         dsimp only [Function.comp_apply]; rw [BoxEqualityILP.getD_toIntList_one, Int.natAbs_natCast]
   have hkUn : ComputableInFPTTime encodeBoxEqualityILP unaryUnit boxEqualityILPParam
       BoxEqualityILP.numEqs :=
@@ -432,21 +391,36 @@ private lemma isValidPowK_iff (k powK : ℕ) : isValidPowK k powK = true ↔ (k 
   rw [isValidPowK, iter_clampedPowK_eq, decide_eq_true_eq]
   omega
 
-private lemma cslib_isValidPowK :
-    MT (fun p : ℕ × ℕ ↦ isValidPowK p.fst p.snd) (encPair encUnary encUnary) encBool := by
-  have hbd : MT (fun p : ℕ × ℕ ↦ p.snd + 1) (encPair encUnary encUnary) encUnary := by fun_prop
-  have hiter : MT (fun p : ℕ × ℕ ↦ (fun n ↦ min (n * (p.fst + 1)) (p.snd + 1))^[p.fst] 1)
-      (encPair encUnary encUnary) encUnary :=
-    iterateWith (par := id) (count := Prod.fst)
-      (init := fun _ ↦ 1) (step := fun p n ↦ min (n * (p.fst + 1)) (p.snd + 1))
-      .id' (fst _ _) (.const 1) (by fun_prop) hbd.polyBounded fun p i _ ↦ by
-        rw [Turing.MultiTapeTM.encUnary_apply, List.length_replicate, iter_clampedPowK_eq]
-        exact min_le_right _ _
-  dsimp only [isValidPowK]; fun_prop
-
-@[local fun_prop] private lemma cslib_isValidPowK_comp {fk fp : α → ℕ}
-    (hk : MT fk enc encUnary) (hp : MT fp enc encUnary) :
-    MT (fun a ↦ isValidPowK (fk a) (fp a)) enc encBool := cslib_isValidPowK.comp (hk.prod hp)
+private lemma poly_isValidPowK :
+    ComputableInPolyTime (encodeProdList unaryUnit unaryUnit) encodeBool
+      (fun p : ℕ × ℕ ↦ isValidPowK p.fst p.snd) := by
+  let e0 := encodeProdList unaryUnit unaryUnit
+  let eS := encodeProdList (encodeProdList e0 unaryUnit) (id : List Bool → List Bool)
+  let step : ((ℕ × ℕ) × ℕ) × List Bool → List Bool :=
+    fun q ↦ List.replicate (min (q.2.length * (q.1.1.1 + 1)) (q.1.1.2 + 1)) true
+  have hstep : ComputableInPolyTime eS (id : List Bool → List Bool) step :=
+    ((pminU (pmul (plen psnd) (padd ((pfst.comp pfst).comp pfst) (pconst 1)))
+      (padd ((pfst.comp pfst).comp psnd) (pconst 1))).prodMk (pconst true)).comp
+      computableInPolyTime_list_replicate
+  have hinv : ∀ (p : ℕ × ℕ) (m : ℕ),
+      (iterUnary step (fun _ ↦ [true]) p m).length =
+        (fun n ↦ min (n * (p.1 + 1)) (p.2 + 1))^[m] 1 := fun p m ↦ by
+    induction m with
+    | zero => simp [iterUnary_zero]
+    | succ m ih =>
+      rw [iterUnary_succ, Function.iterate_succ_apply']
+      simp [step, ih]
+  have hiter : ComputableInPolyTime e0 (id : List Bool → List Bool)
+      (fun p ↦ iterUnary step (fun _ ↦ [true]) p p.1) :=
+    pfst.iterate_unary (pconst [true]) hstep (Polynomial.X + Polynomial.C 1) fun p j _ ↦ by
+      rw [hinv p j, iter_clampedPowK_eq]
+      have h1 : min ((p.1 + 1) ^ j) (p.2 + 1) ≤ p.2 + 1 := min_le_right _ _
+      simp only [length_encodeProdList, length_unaryUnit, Polynomial.eval_add,
+        Polynomial.eval_X, Polynomial.eval_C]
+      omega
+  exact (peq (plen hiter) psnd).of_eq fun p ↦ by
+    dsimp only [isValidPowK]
+    rw [hinv p p.1]
 
 private def effK (w : BoxMid) : ℕ :=
   if isValidPowK w.fst.snd.fst w.snd.fst.fst then w.fst.snd.fst else 0
@@ -468,8 +442,9 @@ private lemma effPowK_stage1 (P : BoxEqualityILP) :
 
 private abbrev Cand := ((BoxMid × ℕ) × (ℕ × ℕ)) × ℕ
 
-private def cslibCand : Cand ↪ List Bool :=
-  encPair (encPair (encPair cslibBoxMid encUnary) (encPair encUnary encUnary)) encUnary
+private def encCand :=
+  encodeProdList (encodeProdList (encodeProdList encBoxMid unaryUnit)
+    (encodeProdList unaryUnit unaryUnit)) unaryUnit
 
 private def candW (c : Cand) : BoxMid := c.fst.fst.fst
 
@@ -556,212 +531,271 @@ private def stage2Decider (w : BoxMid) : Bool :=
           candCheckValidBasis c &&
             (List.range w.snd.snd.snd.snd).any fun boxIdx ↦ candCheckIntSol c boxIdx
 
-private lemma mt_effK_base : MT effK cslibBoxMid encUnary := by
-  change MT (fun w : BoxMid ↦ effK w) (encPair cslibStage1a cslibBounds) encUnary
-  dsimp only [effK]; fun_prop
+section Stage2Poly
 
-private lemma mt_effPowK_base : MT effPowK cslibBoxMid encUnary := by
-  change MT (fun w : BoxMid ↦ effPowK w) (encPair cslibStage1a cslibBounds) encUnary
-  dsimp only [effPowK]; fun_prop
+variable {α αΓ : Type} {ea : α → List αΓ}
 
-@[local fun_prop] private lemma mt_effK {f : α → BoxMid} (hf : MT f enc cslibBoxMid) :
-    MT (fun a ↦ effK (f a)) enc encUnary := mt_effK_base.comp hf
+private lemma poly_effK_base : ComputableInPolyTime encBoxMid unaryUnit effK :=
+  ComputableInPolyTime.ite
+    (((pfst.comp (psnd.comp pfst)).prodMk (psnd.comp (pfst.comp pfst))).comp poly_isValidPowK)
+    (pfst.comp (psnd.comp pfst)) (pconst 0)
 
-@[local fun_prop] private lemma mt_effPowK {f : α → BoxMid} (hf : MT f enc cslibBoxMid) :
-    MT (fun a ↦ effPowK (f a)) enc encUnary := mt_effPowK_base.comp hf
+private lemma poly_effPowK_base : ComputableInPolyTime encBoxMid unaryUnit effPowK :=
+  ComputableInPolyTime.ite
+    (((pfst.comp (psnd.comp pfst)).prodMk (psnd.comp (pfst.comp pfst))).comp poly_isValidPowK)
+    (psnd.comp (pfst.comp pfst)) (pconst 1)
 
-@[local fun_prop] private lemma mt_mkCand {fw : α → BoxMid} {fr frows fcols feps : α → ℕ}
-    (hw : MT fw enc cslibBoxMid) (hr : MT fr enc encUnary) (hrows : MT frows enc encUnary)
-    (hcols : MT fcols enc encUnary) (heps : MT feps enc encUnary) :
-    MT (fun a ↦ mkCand (fw a) (fr a) (frows a) (fcols a) (feps a)) enc cslibCand :=
-  ((hw.prod hr).prod (hrows.prod hcols)).prod heps
+private lemma poly_effK {f : α → BoxMid} (hf : ComputableInPolyTime ea encBoxMid f) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ effK (f a)) := hf.comp poly_effK_base
 
-@[local fun_prop] private lemma mt_candW {f : α → Cand} (hf : MT f enc cslibCand) :
-    MT (fun a ↦ candW (f a)) enc cslibBoxMid := ((fst _ _).fst'.fst').comp hf
+private lemma poly_effPowK {f : α → BoxMid} (hf : ComputableInPolyTime ea encBoxMid f) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ effPowK (f a)) := hf.comp poly_effPowK_base
 
-@[local fun_prop] private lemma mt_candK {f : α → Cand} (hf : MT f enc cslibCand) :
-    MT (fun a ↦ candK (f a)) enc encUnary := mt_effK (mt_candW hf)
+private lemma poly_mkCand {fw : α → BoxMid} {fr frows fcols feps : α → ℕ}
+    (hw : ComputableInPolyTime ea encBoxMid fw) (hr : ComputableInPolyTime ea unaryUnit fr)
+    (hrows : ComputableInPolyTime ea unaryUnit frows)
+    (hcols : ComputableInPolyTime ea unaryUnit fcols)
+    (heps : ComputableInPolyTime ea unaryUnit feps) :
+    ComputableInPolyTime ea encCand (fun a ↦ mkCand (fw a) (fr a) (frows a) (fcols a) (feps a)) :=
+  ((hw.prodMk hr).prodMk (hrows.prodMk hcols)).prodMk heps
 
-@[local fun_prop] private lemma mt_candD {f : α → Cand} (hf : MT f enc cslibCand) :
-    MT (fun a ↦ candD (f a)) enc encUnary :=
-  ((fst cslibStage1a cslibBounds).snd'.snd').comp (mt_candW hf)
+private lemma poly_candW {f : α → Cand} (hf : ComputableInPolyTime ea encCand f) :
+    ComputableInPolyTime ea encBoxMid (fun a ↦ candW (f a)) :=
+  hf.comp ((pfst.comp pfst).comp pfst)
 
-@[local fun_prop] private lemma mt_candR {f : α → Cand} (hf : MT f enc cslibCand) :
-    MT (fun a ↦ candR (f a)) enc encUnary :=
-  unary_min.comp
-    ((((fst _ _).fst'.snd').comp hf).prod (unary_min.comp ((mt_candK hf).prod (mt_candD hf))))
+private lemma poly_candK {f : α → Cand} (hf : ComputableInPolyTime ea encCand f) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candK (f a)) := poly_effK (poly_candW hf)
 
-@[local fun_prop] private lemma mt_candB {f : α → Cand} (hf : MT f enc cslibCand) :
-    MT (fun a ↦ candB (f a)) enc encUnary :=
-  ((snd cslibStage1a cslibBounds).snd'.snd'.fst').comp (mt_candW hf)
+private lemma poly_candD {f : α → Cand} (hf : ComputableInPolyTime ea encCand f) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candD (f a)) :=
+  (poly_candW hf).comp (pfst.comp (psnd.comp psnd))
 
-@[local fun_prop] private lemma mt_candZs {f : α → Cand} (hf : MT f enc cslibCand) :
-    MT (fun a ↦ candZs (f a)) enc (encList encIntBin) :=
-  ((fst cslibStage1a cslibBounds).fst').comp (mt_candW hf)
+private lemma poly_candR {f : α → Cand} (hf : ComputableInPolyTime ea encCand f) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candR (f a)) :=
+  pminU (hf.comp ((pfst.comp pfst).comp psnd)) (pminU (poly_candK hf) (poly_candD hf))
 
-@[local fun_prop] private lemma mt_candRow {fc : α → Cand} {fp : α → ℕ}
-    (hc : MT fc enc cslibCand) (hp : MT fp enc encUnary) :
-    MT (fun a ↦ candRow (fc a) (fp a)) enc encUnary :=
-  cslib_tupleDigit_comp (by fun_prop) (((fst _ _).snd'.fst').comp hc) hp
+private lemma poly_candB {f : α → Cand} (hf : ComputableInPolyTime ea encCand f) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candB (f a)) :=
+  (poly_candW hf).comp (psnd.comp (psnd.comp (psnd.comp pfst)))
 
-@[local fun_prop] private lemma mt_candCol {fc : α → Cand} {fq : α → ℕ}
-    (hc : MT fc enc cslibCand) (hq : MT fq enc encUnary) :
-    MT (fun a ↦ candCol (fc a) (fq a)) enc encUnary :=
-  cslib_tupleDigit_comp (by fun_prop) (((fst _ _).snd'.snd').comp hc) hq
+private lemma poly_candZs {f : α → Cand} (hf : ComputableInPolyTime ea encCand f) :
+    ComputableInPolyTime ea encodeBinaryIntList (fun a ↦ candZs (f a)) :=
+  (poly_candW hf).comp (pfst.comp pfst)
 
-@[local fun_prop] private lemma mt_candEps {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candEps (fc a) (fj a)) enc encBool :=
-  cslib_unary_eq (cslib_tupleDigit_comp (.const 2) ((snd _ _).comp hc) hj) (.const 1)
+private lemma poly_candRow [Finite αΓ] {fc : α → Cand} {fp : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hp : ComputableInPolyTime ea unaryUnit fp) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candRow (fc a) (fp a)) :=
+  ptupleDigit (padd (poly_candK hc) (pconst 1)) (hc.comp ((pfst.comp psnd).comp pfst)) hp
 
-@[local fun_prop] private lemma mt_candA {fc : α → Cand} {fi fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hi : MT fi enc encUnary) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candA (fc a) (fi a) (fj a)) enc encIntBin := by dsimp only [candA]; fun_prop
+private lemma poly_candCol [Finite αΓ] {fc : α → Cand} {fq : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hq : ComputableInPolyTime ea unaryUnit fq) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candCol (fc a) (fq a)) :=
+  ptupleDigit (padd (poly_candD hc) (pconst 1)) (hc.comp ((pfst.comp psnd).comp psnd)) hq
 
-@[local fun_prop] private lemma mt_candBVec {fc : α → Cand} {fi : α → ℕ}
-    (hc : MT fc enc cslibCand) (hi : MT fi enc encUnary) :
-    MT (fun a ↦ candBVec (fc a) (fi a)) enc encIntBin := by dsimp only [candBVec]; fun_prop
+private lemma poly_candEps [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ candEps (fc a) (fj a)) :=
+  peq (ptupleDigit (pconst 2) (hc.comp psnd) hj) (pconst 1)
 
-@[local fun_prop] private lemma mt_candLb {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candLb (fc a) (fj a)) enc encIntBin := by dsimp only [candLb]; fun_prop
+private lemma poly_candA [Finite αΓ] {fc : α → Cand} {fi fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hi : ComputableInPolyTime ea unaryUnit fi)
+    (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candA (fc a) (fi a) (fj a)) :=
+  ((poly_candZs hc).prodMk
+    (padd (padd (padd (pconst 2) (pmul hi (padd (pconst 1) (poly_candD hc)))) (pconst 1)) hj)).comp
+    computableInPolyTime_binaryIntList_getD
 
-@[local fun_prop] private lemma mt_candUb {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candUb (fc a) (fj a)) enc encIntBin := by dsimp only [candUb]; fun_prop
+private lemma poly_candBVec [Finite αΓ] {fc : α → Cand} {fi : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hi : ComputableInPolyTime ea unaryUnit fi) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candBVec (fc a) (fi a)) :=
+  ((poly_candZs hc).prodMk
+    (padd (pconst 2) (pmul hi (padd (pconst 1) (poly_candD hc))))).comp
+    computableInPolyTime_binaryIntList_getD
 
-@[local fun_prop] private lemma mt_candBdry {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candBdry (fc a) (fj a)) enc encIntBin := by dsimp only [candBdry]; fun_prop
+private lemma poly_candLb [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candLb (fc a) (fj a)) :=
+  ((poly_candZs hc).prodMk
+    (padd (padd (pconst 2) (pmul (poly_candK hc) (padd (pconst 1) (poly_candD hc)))) hj)).comp
+    computableInPolyTime_binaryIntList_getD
 
-@[local fun_prop] private lemma mt_candIsHitCol {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candIsHitCol (fc a) (fj a)) enc encBool := by dsimp only [candIsHitCol]; fun_prop
+private lemma poly_candUb [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candUb (fc a) (fj a)) :=
+  ((poly_candZs hc).prodMk
+    (padd (padd (padd (pconst 2) (pmul (poly_candK hc) (padd (pconst 1) (poly_candD hc))))
+      (poly_candD hc)) hj)).comp computableInPolyTime_binaryIntList_getD
 
-@[local fun_prop] private lemma mt_candHitIdx {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candHitIdx (fc a) (fj a)) enc encUnary := by dsimp only [candHitIdx]; fun_prop
+private lemma poly_candBdry [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candBdry (fc a) (fj a)) :=
+  ComputableInPolyTime.ite (poly_candEps hc hj) (poly_candUb hc hj) (poly_candLb hc hj)
 
-@[local fun_prop] private lemma mt_candRhs {fc : α → Cand} {fp : α → ℕ}
-    (hc : MT fc enc cslibCand) (hp : MT fp enc encUnary) :
-    MT (fun a ↦ candRhs (fc a) (fp a)) enc encIntBin := by dsimp only [candRhs]; fun_prop
+private lemma poly_candIsHitCol [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ candIsHitCol (fc a) (fj a)) :=
+  (poly_candR hc).exists_lt (peq (poly_candCol (pfst.comp hc) psnd) (pfst.comp hj))
 
-private lemma mt_candDenom_base : MT candDenom cslibCand encIntBin :=
-  cslib_matrixDet (k := candK) (r := candR) (powK := fun c ↦ effPowK (candW c)) (M := candSubMat)
-    (entry := fun c p q ↦ candA c (candRow c p) (candCol c q))
-    (by fun_prop) (by fun_prop) (fun _ ↦ min_le_of_right_le (min_le_left _ _))
-    (by fun_prop) (fun c ↦ effPowK_eq (candW c)) (by fun_prop) (fun _ _ _ ↦ rfl)
+private lemma poly_candHitIdx [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea unaryUnit (fun a ↦ candHitIdx (fc a) (fj a)) :=
+  pfindRange (poly_candR hc) (peq (poly_candCol (pfst.comp hc) psnd) (pfst.comp hj))
 
-@[local fun_prop] private lemma mt_candDenom {fc : α → Cand} (hc : MT fc enc cslibCand) :
-    MT (fun a ↦ candDenom (fc a)) enc encIntBin := mt_candDenom_base.comp hc
+private lemma poly_candRhs [Finite αΓ] {fc : α → Cand} {fp : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hp : ComputableInPolyTime ea unaryUnit fp) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candRhs (fc a) (fp a)) :=
+  pintSub (poly_candBVec hc (poly_candRow hc hp))
+    (pintSumRange (poly_candD hc)
+      (ComputableInPolyTime.ite (poly_candIsHitCol (pfst.comp hc) psnd) (pconst 0)
+        (pintMul (poly_candA (pfst.comp hc) (poly_candRow (pfst.comp hc) (pfst.comp hp)) psnd)
+          (poly_candBdry (pfst.comp hc) psnd))))
 
-private lemma mt_candUpdDet_base :
-    MT (fun cq : Cand × ℕ ↦ candUpdDet cq.fst cq.snd) (encPair cslibCand encUnary) encIntBin := by
-  let e0 := encPair (encPair (encPair cslibCand encUnary) encUnary) encUnary
-  have hc : MT (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.fst.fst.fst) e0 cslibCand := (fst _ _).fst'.fst'
-  have hq0 : MT (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.fst.fst.snd) e0 encUnary := (fst _ _).fst'.snd'
-  have hp : MT (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.fst.snd) e0 encUnary := (fst _ _).snd'
-  have hq : MT (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.snd) e0 encUnary := snd _ _
-  have hM := (cslib_unary_eq hq hq0).ite' (mt_candRhs hc hp)
-    (mt_candA hc (mt_candRow hc hp) (mt_candCol hc hq))
-  exact cslib_matrixDet (enc := encPair cslibCand encUnary)
-    (k := fun cq ↦ candK cq.fst) (r := fun cq ↦ candR cq.fst)
-    (powK := fun cq ↦ effPowK (candW cq.fst)) (M := fun cq ↦ candSubMatUpd cq.fst cq.snd)
-    (entry := fun cq p q ↦ if decide (q = cq.snd) then candRhs cq.fst p
-      else candA cq.fst (candRow cq.fst p) (candCol cq.fst q))
-    (mt_candK (fst cslibCand encUnary)) (mt_candR (fst cslibCand encUnary))
+private lemma poly_candDenom_base : ComputableInPolyTime encCand encodeBinaryInt candDenom := by
+  let e2 := encodeProdList (encodeProdList encCand unaryUnit) unaryUnit
+  have hc : ComputableInPolyTime e2 encCand (fun q : (Cand × ℕ) × ℕ ↦ q.1.1) := pfst.comp pfst
+  have hp : ComputableInPolyTime e2 unaryUnit (fun q : (Cand × ℕ) × ℕ ↦ q.1.2) := pfst.comp psnd
+  have hq : ComputableInPolyTime e2 unaryUnit (fun q : (Cand × ℕ) × ℕ ↦ q.2) := psnd
+  have hM : ComputableInPolyTime e2 encodeBinaryInt
+      (fun q : (Cand × ℕ) × ℕ ↦
+        if hp : q.1.2 < candR q.1.1 then
+          if hq : q.2 < candR q.1.1 then candSubMat q.1.1 ⟨q.1.2, hp⟩ ⟨q.2, hq⟩ else 0
+        else 0) :=
+    (ComputableInPolyTime.ite (plt hp (poly_candR hc))
+      (ComputableInPolyTime.ite (plt hq (poly_candR hc))
+        (poly_candA hc (poly_candRow hc hp) (poly_candCol hc hq)) (pconst 0))
+      (pconst 0)).of_eq fun ⟨⟨c, p⟩, q⟩ ↦ by
+      by_cases h1 : p < candR c <;> by_cases h2 : q < candR c <;> simp [h1, h2, candSubMat]
+  exact computableInPolyTime_matrixDet (k := candK) (r := candR) (M := candSubMat)
+    (poly_candK (computableInPolyTime_id encCand))
+    (poly_candR (computableInPolyTime_id encCand))
     (fun _ ↦ min_le_of_right_le (min_le_left _ _))
-    (mt_effPowK (mt_candW (fst cslibCand encUnary))) (fun cq ↦ effPowK_eq (candW cq.fst))
-    hM (fun _ _ _ ↦ by simp only [candSubMatUpd, Matrix.of_apply, decide_eq_true_eq])
+    ((poly_effPowK (poly_candW (computableInPolyTime_id encCand))).of_eq fun c ↦
+      effPowK_eq (candW c))
+    hM
 
-@[local fun_prop] private lemma mt_candUpdDet {fc : α → Cand} {fq0 : α → ℕ}
-    (hc : MT fc enc cslibCand) (hq0 : MT fq0 enc encUnary) :
-    MT (fun a ↦ candUpdDet (fc a) (fq0 a)) enc encIntBin :=
-  (mt_candUpdDet_base.comp (hc.prod hq0)).of_enc_eq fun _ ↦ rfl
+private lemma poly_candDenom {fc : α → Cand} (hc : ComputableInPolyTime ea encCand fc) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candDenom (fc a)) :=
+  hc.comp poly_candDenom_base
 
-@[local fun_prop] private lemma mt_candVCoord {fc : α → Cand} {fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candVCoord (fc a) (fj a)) enc encIntBin := by
-  have hraw : MT (fun a ↦ if candIsHitCol (fc a) (fj a) then
-      candUpdDet (fc a) (candHitIdx (fc a) (fj a)) else candDenom (fc a) * candBdry (fc a) (fj a))
-      enc encIntBin := by fun_prop
-  exact ((intBin_isNeg.comp (mt_candDenom hc)).ite' (intBin_neg.comp hraw) hraw).of_enc_eq fun _ ↦
-    by simp [candVCoord]
+private lemma poly_candUpdDet_base :
+    ComputableInPolyTime (encodeProdList encCand unaryUnit) encodeBinaryInt
+      (fun cq : Cand × ℕ ↦ candUpdDet cq.fst cq.snd) := by
+  let e1 := encodeProdList encCand unaryUnit
+  let e3 := encodeProdList (encodeProdList e1 unaryUnit) unaryUnit
+  have hc : ComputableInPolyTime e3 encCand (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.1.1.1) :=
+    (pfst.comp pfst).comp pfst
+  have hq0 : ComputableInPolyTime e3 unaryUnit (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.1.1.2) :=
+    (pfst.comp pfst).comp psnd
+  have hp : ComputableInPolyTime e3 unaryUnit (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.1.2) :=
+    pfst.comp psnd
+  have hq : ComputableInPolyTime e3 unaryUnit (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦ u.2) := psnd
+  have hentry := ComputableInPolyTime.ite (peq hq hq0) (poly_candRhs hc hp)
+    (poly_candA hc (poly_candRow hc hp) (poly_candCol hc hq))
+  have hM : ComputableInPolyTime e3 encodeBinaryInt
+      (fun u : ((Cand × ℕ) × ℕ) × ℕ ↦
+        if hp : u.1.2 < candR u.1.1.1 then
+          if hq : u.2 < candR u.1.1.1 then candSubMatUpd u.1.1.1 u.1.1.2 ⟨u.1.2, hp⟩ ⟨u.2, hq⟩
+          else 0
+        else 0) :=
+    (ComputableInPolyTime.ite (plt hp (poly_candR hc))
+      (ComputableInPolyTime.ite (plt hq (poly_candR hc)) hentry (pconst 0))
+      (pconst 0)).of_eq fun ⟨⟨⟨c, q0⟩, p⟩, q⟩ ↦ by
+      by_cases h1 : p < candR c <;> by_cases h2 : q < candR c <;>
+        simp [h1, h2, candSubMatUpd]
+  exact computableInPolyTime_matrixDet (ea := e1)
+    (k := fun cq ↦ candK cq.fst) (r := fun cq ↦ candR cq.fst)
+    (M := fun cq ↦ candSubMatUpd cq.fst cq.snd)
+    (poly_candK pfst) (poly_candR pfst)
+    (fun _ ↦ min_le_of_right_le (min_le_left _ _))
+    ((poly_effPowK (poly_candW pfst)).of_eq fun cq ↦ effPowK_eq (candW cq.fst))
+    hM
 
-@[local fun_prop] private lemma mt_candZCoord {fc : α → Cand} {fb fj : α → ℕ}
-    (hc : MT fc enc cslibCand) (hb : MT fb enc encUnary) (hj : MT fj enc encUnary) :
-    MT (fun a ↦ candZCoord (fc a) (fb a) (fj a)) enc encIntBin := by
-  dsimp only [candZCoord]; fun_prop
+private lemma poly_candUpdDet {fc : α → Cand} {fq0 : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hq0 : ComputableInPolyTime ea unaryUnit fq0) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candUpdDet (fc a) (fq0 a)) :=
+  (hc.prodMk hq0).comp poly_candUpdDet_base
 
-@[local fun_prop] private lemma mt_candCheckValidBasis {fc : α → Cand} (hc : MT fc enc cslibCand) :
-    MT (fun a ↦ candCheckValidBasis (fc a)) enc encBool := by
-  have h1 : MT (fun p : α × ℕ ↦ decide (candRow (fc p.fst) p.snd < candK (fc p.fst)))
-      (encPair enc encUnary) encBool := by fun_prop
-  have h2 : MT (fun p : α × ℕ ↦ decide (candCol (fc p.fst) p.snd < candD (fc p.fst)))
-      (encPair enc encUnary) encBool := by fun_prop
-  have h3 : MT (fun q : (α × ℕ) × ℕ ↦
-      decide (q.fst.snd = q.snd) || decide (candCol (fc q.fst.fst) q.fst.snd ≠
-        candCol (fc q.fst.fst) q.snd)) (encPair (encPair enc encUnary) encUnary) encBool :=
-    (cslib_unary_eq ((fst _ _).snd') (snd _ _)).bool_or'
-      (cslib_unary_ne (mt_candCol (hc.comp (fst _ _).fst') ((fst _ _).snd'))
-        (mt_candCol (hc.comp (fst _ _).fst') (snd _ _)))
-  exact ((((allWithInput (range.comp (mt_candR hc)) h1).bool_and'
-    (allWithInput (range.comp (mt_candR hc)) h2)).bool_and'
-    (allWithInput (range.comp (mt_candR hc))
-      (allWithInput (range.comp (mt_candR (hc.comp (fst _ _)))) h3))).bool_and'
-    (bool_not.comp (cslib_intBin_eq (mt_candDenom hc) (.const 0))))
+private lemma poly_candVCoord [Finite αΓ] {fc : α → Cand} {fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candVCoord (fc a) (fj a)) := by
+  have hraw : ComputableInPolyTime ea encodeBinaryInt
+      (fun a ↦ if candIsHitCol (fc a) (fj a) then
+        candUpdDet (fc a) (candHitIdx (fc a) (fj a))
+      else candDenom (fc a) * candBdry (fc a) (fj a)) :=
+    ComputableInPolyTime.ite (poly_candIsHitCol hc hj)
+      (poly_candUpdDet hc (poly_candHitIdx hc hj))
+      (pintMul (poly_candDenom hc) (poly_candBdry hc hj))
+  exact (ComputableInPolyTime.ite ((poly_candDenom hc).comp computableInPolyTime_int_isNeg)
+    (hraw.comp computableInPolyTime_binaryInt_neg) hraw).of_eq fun _ ↦ by
+    simp [candVCoord]
 
-@[local fun_prop] private lemma mt_candCheckIntSol {fc : α → Cand} {fb : α → ℕ}
-    (hc : MT fc enc cslibCand) (hb : MT fb enc encUnary) :
-    MT (fun a ↦ candCheckIntSol (fc a) (fb a)) enc encBool := by
-  have heq : MT (fun p : α × ℕ ↦
-      decide (∑ j ∈ Finset.range (candD (fc p.fst)),
-        candA (fc p.fst) p.snd j * candZCoord (fc p.fst) (fb p.fst) j =
-        candBVec (fc p.fst) p.snd)) (encPair enc encUnary) encBool :=
-    cslib_intBin_eq (cslib_intBin_sum_range (mt_candD (hc.comp (fst _ _)))
-      ((mt_candA (hc.comp (fst _ _).fst') ((fst _ _).snd') (snd _ _)).intBin_mul'
-        (mt_candZCoord (hc.comp (fst _ _).fst') (hb.comp (fst _ _).fst') (snd _ _))))
-      (mt_candBVec (hc.comp (fst _ _)) (snd _ _))
-  have hbox : MT (fun p : α × ℕ ↦
-      decide (candLb (fc p.fst) p.snd ≤ candZCoord (fc p.fst) (fb p.fst) p.snd) &&
-        decide (candZCoord (fc p.fst) (fb p.fst) p.snd ≤ candUb (fc p.fst) p.snd))
-      (encPair enc encUnary) encBool :=
-    ((mt_candLb (hc.comp (fst _ _)) (snd _ _)).intBin_le'
-      (mt_candZCoord (hc.comp (fst _ _)) (hb.comp (fst _ _)) (snd _ _))).bool_and'
-      ((mt_candZCoord (hc.comp (fst _ _)) (hb.comp (fst _ _)) (snd _ _)).intBin_le'
-        (mt_candUb (hc.comp (fst _ _)) (snd _ _)))
-  exact (allWithInput (range.comp (mt_candK hc)) heq).bool_and'
-    (allWithInput (range.comp (mt_candD hc)) hbox)
+private lemma poly_candZCoord [Finite αΓ] {fc : α → Cand} {fb fj : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hb : ComputableInPolyTime ea unaryUnit fb)
+    (hj : ComputableInPolyTime ea unaryUnit fj) :
+    ComputableInPolyTime ea encodeBinaryInt (fun a ↦ candZCoord (fc a) (fb a) (fj a)) :=
+  pintAdd
+    (pintTdivNat (poly_candVCoord hc hj) ((poly_candDenom hc).comp computableInPolyTime_int_natAbs))
+    (pintSub (pintOfUnary (ptupleDigit (padd (pmul (pconst 2) (poly_candB hc)) (pconst 1)) hb hj))
+      (pintOfUnary (poly_candB hc)))
+
+private lemma poly_candCheckValidBasis [Finite αΓ] {fc : α → Cand}
+    (hc : ComputableInPolyTime ea encCand fc) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ candCheckValidBasis (fc a)) := by
+  have h1 := (poly_candR hc).forall_lt
+    (plt (poly_candRow (pfst.comp hc) psnd) (poly_candK (pfst.comp hc)))
+  have h2 := (poly_candR hc).forall_lt
+    (plt (poly_candCol (pfst.comp hc) psnd) (poly_candD (pfst.comp hc)))
+  have h3 := (poly_candR hc).forall_lt ((poly_candR (pfst.comp hc)).forall_lt
+    ((peq (pfst.comp psnd) psnd).or
+      (pneU (poly_candCol ((pfst.comp pfst).comp hc) (pfst.comp psnd))
+        (poly_candCol ((pfst.comp pfst).comp hc) psnd))))
+  exact ((h1.and h2).and h3).and (pintEq (poly_candDenom hc) (pconst 0)).not
+
+private lemma poly_candCheckIntSol [Finite αΓ] {fc : α → Cand} {fb : α → ℕ}
+    (hc : ComputableInPolyTime ea encCand fc) (hb : ComputableInPolyTime ea unaryUnit fb) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ candCheckIntSol (fc a) (fb a)) := by
+  have heq := (poly_candK hc).forall_lt
+    (pintEq
+      (pintSumRange (poly_candD (pfst.comp hc))
+        (pintMul (poly_candA ((pfst.comp pfst).comp hc) (pfst.comp psnd) psnd)
+          (poly_candZCoord ((pfst.comp pfst).comp hc) ((pfst.comp pfst).comp hb) psnd)))
+      (poly_candBVec (pfst.comp hc) psnd))
+  have hbox := (poly_candD hc).forall_lt
+    ((pintLe (poly_candLb (pfst.comp hc) psnd)
+        (poly_candZCoord (pfst.comp hc) (pfst.comp hb) psnd)).and
+      (pintLe (poly_candZCoord (pfst.comp hc) (pfst.comp hb) psnd)
+        (poly_candUb (pfst.comp hc) psnd)))
+  exact heq.and hbox
 
 private lemma computableInPolyTime_stage2Decider :
     ComputableInPolyTime encBoxMid encodeBool stage2Decider := by
-  have hd : MT (fun w : BoxMid ↦ w.fst.snd.snd) cslibBoxMid encUnary :=
-    (fst cslibStage1a cslibBounds).snd'.snd'
-  have hpowD : MT (fun w : BoxMid ↦ w.snd.fst.snd) cslibBoxMid encUnary :=
-    (snd cslibStage1a cslibBounds).fst'.snd'
-  have hpow2D : MT (fun w : BoxMid ↦ w.snd.snd.fst) cslibBoxMid encUnary :=
-    (snd cslibStage1a cslibBounds).snd'.fst'
-  have hnumBox : MT (fun w : BoxMid ↦ w.snd.snd.snd.snd) cslibBoxMid encUnary :=
-    (snd cslibStage1a cslibBounds).snd'.snd'.snd'
-  refine computableInPolyTime_of_cslib (f := fun w ↦ stage2Decider w) ?_
-  dsimp only [stage2Decider]
-  have h0 : MT (fun w : BoxMid ↦ min (effK w) w.fst.snd.snd + 1) cslibBoxMid encUnary := by
-    fun_prop
-  refine anyWithInput (range.comp h0) ?_
-  refine anyWithInput (range.comp (mt_effPowK (fst cslibBoxMid encUnary))) ?_
-  refine anyWithInput (range.comp (hpowD.comp (fst _ _).fst')) ?_
-  refine anyWithInput (range.comp (hpow2D.comp (fst _ _).fst'.fst')) ?_
-  let e4 := encPair (encPair (encPair (encPair cslibBoxMid encUnary) encUnary) encUnary) encUnary
-  have hw4 : MT (fun z : (((BoxMid × ℕ) × ℕ) × ℕ) × ℕ ↦ z.fst.fst.fst.fst) e4 cslibBoxMid :=
-    (fst _ _).fst'.fst'.fst'
-  have hc : MT (fun z : (((BoxMid × ℕ) × ℕ) × ℕ) × ℕ ↦
-      mkCand z.fst.fst.fst.fst z.fst.fst.fst.snd z.fst.fst.snd z.fst.snd z.snd) e4 cslibCand :=
-    mt_mkCand hw4 (fst _ _).fst'.fst'.snd' (fst _ _).fst'.snd' (fst _ _).snd' (snd _ _)
-  exact (mt_candCheckValidBasis hc).bool_and'
-    (anyWithInput (range.comp (hnumBox.comp hw4))
-      (mt_candCheckIntSol (hc.comp (fst e4 encUnary)) (snd e4 encUnary)))
+  have hd : ComputableInPolyTime encBoxMid unaryUnit (fun w : BoxMid ↦ w.fst.snd.snd) :=
+    pfst.comp (psnd.comp psnd)
+  have hpowD : ComputableInPolyTime encBoxMid unaryUnit (fun w : BoxMid ↦ w.snd.fst.snd) :=
+    psnd.comp (pfst.comp psnd)
+  have hpow2D : ComputableInPolyTime encBoxMid unaryUnit (fun w : BoxMid ↦ w.snd.snd.fst) :=
+    psnd.comp (psnd.comp pfst)
+  have hnumBox : ComputableInPolyTime encBoxMid unaryUnit (fun w : BoxMid ↦ w.snd.snd.snd.snd) :=
+    psnd.comp (psnd.comp (psnd.comp psnd))
+  have h0 : ComputableInPolyTime encBoxMid unaryUnit
+      (fun w : BoxMid ↦ min (effK w) w.fst.snd.snd + 1) :=
+    padd (pminU poly_effK_base hd) (pconst 1)
+  let e4 := encodeProdList (encodeProdList (encodeProdList (encodeProdList encBoxMid unaryUnit)
+    unaryUnit) unaryUnit) unaryUnit
+  have hw4 : ComputableInPolyTime e4 encBoxMid (fun z : (((BoxMid × ℕ) × ℕ) × ℕ) × ℕ ↦ z.1.1.1.1) :=
+    ((pfst.comp pfst).comp pfst).comp pfst
+  have hc : ComputableInPolyTime e4 encCand
+      (fun z : (((BoxMid × ℕ) × ℕ) × ℕ) × ℕ ↦
+        mkCand z.1.1.1.1 z.1.1.1.2 z.1.1.2 z.1.2 z.2) :=
+    poly_mkCand hw4 (((pfst.comp pfst).comp pfst).comp psnd)
+      ((pfst.comp pfst).comp psnd) (pfst.comp psnd) psnd
+  have hinner := (poly_candCheckValidBasis hc).and
+    ((hw4.comp hnumBox).exists_lt (poly_candCheckIntSol (pfst.comp hc) psnd))
+  exact (h0.exists_lt ((poly_effPowK pfst).exists_lt
+    (((pfst.comp pfst).comp hpowD).exists_lt
+      ((((pfst.comp pfst).comp pfst).comp hpow2D).exists_lt hinner)))).of_eq fun _ ↦ rfl
 
-end CslibHelpers
+end Stage2Poly
 
 /-! ### Section 3: Soundness, Completeness, and Unconditional FPT Decidability -/
 
@@ -992,21 +1026,22 @@ equality integer programming is decidable in deterministic polynomial time `Comp
 theorem boxEqualityILPFixed_inP (k d M : ℕ) :
     Computability.InP (encodeBoxEqualityILP ∘ Subtype.val)
       {P : {P : BoxEqualityILP // boxEqualityILPParam P = Nat.pair k (Nat.pair d M)} |
-        P.1.IsFeasible} := by
+        P.val.IsFeasible} := by
   classical
   rcases Computability.inFPT_iff.mp boxEqualityILPFeasibleLanguage_inFPT with
     ⟨dec, hdec, hcomp⟩
   rcases Computability.computableInFPTTime_iff_exists_poly.mp hcomp with ⟨F, p, _, ⟨TM⟩⟩
   refine Computability.inP_iff.mpr
-    ⟨dec ∘ Subtype.val, fun P ↦ (mem_boxEqualityILPFeasibleLanguage_iff).symm.trans (hdec P.1), ?_⟩
+    ⟨dec ∘ Subtype.val,
+      fun P ↦ (mem_boxEqualityILPFeasibleLanguage_iff).symm.trans (hdec P.val), ?_⟩
   refine Computability.computableInPolyTime_iff.mpr
     ⟨{ tm := TM.tm
        inputAlphabet := TM.inputAlphabet
        outputAlphabet := TM.outputAlphabet
        time := Polynomial.C (F (Nat.pair k (Nat.pair d M))) * p
        outputsFun := fun P ↦ ?_ }⟩
-  have hout := TM.outputsFun P.1
-  rw [P.2] at hout
+  have hout := TM.outputsFun P.val
+  rw [P.property] at hout
   simpa only [Function.comp_apply, Polynomial.eval_mul, Polynomial.eval_C] using hout
 
 /-- Intended-domain non-vacuity witness bundling `boxEqualityILPFeasibleLanguage_inFPT` jointly with

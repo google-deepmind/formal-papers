@@ -138,7 +138,7 @@ theorem vertexDegree_def (v : Γ.V) :
 theorem vertexDegree_point (v : (noEdge.{u, v} PUnit).V) :
     (noEdge.{u, v} PUnit).vertexDegree v = 0 := by
   rw [vertexDegree_def]
-  exact @Nat.card_of_isEmpty _ ⟨fun e ↦ e.1.elim⟩
+  exact @Nat.card_of_isEmpty _ ⟨fun e ↦ e.val.elim⟩
 
 /-- Both vertices of the one-edge segment graph have degree `1`. -/
 @[simp, grind =]
@@ -157,7 +157,7 @@ theorem vertexDegree_rose (α : Type w) (v : (rose α).V) :
     (rose α).vertexDegree v = 2 * Nat.card α := by
   rw [vertexDegree_def]
   let eqv : {e : (rose α).E // (rose α).src e = v} ≃ Bool × α :=
-    { toFun := fun e ↦ (e.1.2, e.1.1)
+    { toFun := fun e ↦ (e.val.2, e.val.1)
       invFun := fun p ↦ ⟨(p.2, p.1), Subsingleton.elim _ _⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -176,7 +176,7 @@ theorem card_dart_eq_two_mul_card_geomEdge [Finite Γ.E] :
   refine finsum_congr fun g ↦ ?_
   obtain ⟨e, rfl⟩ := Γ.toGeomEdge_surjective g
   let eqv : {d : Γ.E // Γ.toGeomEdge d = Γ.toGeomEdge e} ≃ Bool :=
-    { toFun := fun d ↦ decide (d.1 = e)
+    { toFun := fun d ↦ decide (d.val = e)
       invFun := fun b ↦ cond b ⟨e, rfl⟩ ⟨Γ.rev e, Γ.toGeomEdge_rev e⟩
       left_inv := by
         rintro ⟨d, hd⟩
@@ -281,13 +281,13 @@ theorem card_corner_eq_two_mul_card_geomEdge {S : SurfaceModel.{u, v, w}}
   let eqv : {c : S.Corner // S.graph.toGeomEdge (S.outgoing c) = S.graph.toGeomEdge e} ≃
       {c : S.Corner // S.outgoing c = S.graph.rev e} ⊕ {c : S.Corner // S.outgoing c = e} :=
     { toFun := fun c ↦
-        if h : S.outgoing c.1 = e then
-          .inr ⟨c.1, h⟩
+        if h : S.outgoing c.val = e then
+          .inr ⟨c.val, h⟩
         else
-          .inl ⟨c.1, (S.graph.toGeomEdge_eq_toGeomEdge_iff.mp c.2.symm).resolve_left h⟩
+          .inl ⟨c.val, (S.graph.toGeomEdge_eq_toGeomEdge_iff.mp c.property.symm).resolve_left h⟩
       invFun := fun s ↦ match s with
-        | .inl c => ⟨c.1, by rw [c.2, S.graph.toGeomEdge_rev]⟩
-        | .inr c => ⟨c.1, by rw [c.2]⟩
+        | .inl c => ⟨c.val, by rw [c.property, S.graph.toGeomEdge_rev]⟩
+        | .inr c => ⟨c.val, by rw [c.property]⟩
       left_inv := by
         rintro ⟨c, hc⟩
         by_cases h : S.outgoing c = e <;> simp [h]
@@ -624,8 +624,10 @@ private theorem sideCount_hemiOctahedronComplex (e : hemiOctahedronComplex.graph
       Fintype.card {p : Fin 4 × Fin 3 // hemiOctahedronSide p.1 p.2 = e} := by
   let eqv : {c : hemiOctahedronComplex.Corner // hemiOctahedronComplex.outgoing c = e} ≃
       {p : Fin 4 × Fin 3 // hemiOctahedronSide p.1 p.2 = e} :=
-    { toFun := fun c ↦ ⟨(c.1.1, c.1.2), (hemiOctahedronComplex.outgoing_def c.1).symm.trans c.2⟩
-      invFun := fun p ↦ ⟨⟨p.1.1, p.1.2⟩, (hemiOctahedronComplex.outgoing_def _).trans p.2⟩
+    { toFun := fun c ↦ ⟨(c.val.1, c.val.2),
+      (hemiOctahedronComplex.outgoing_def c.val).symm.trans c.property⟩
+      invFun := fun p ↦ ⟨⟨p.val.1, p.val.2⟩,
+        (hemiOctahedronComplex.outgoing_def _).trans p.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
   rw [hemiOctahedronComplex.sideCount_def, Nat.card_congr eqv, Nat.card_eq_fintype_card]
@@ -640,15 +642,15 @@ private theorem linkDegree_hemiOctahedronComplex (e : hemiOctahedronComplex.grap
 private theorem nonempty_link_edge_hemiOctahedron (v : hemiOctahedronComplex.graph.V)
     (f : Fin 4) (i : Fin 3) (hv : hemiOctahedronGraph.src (hemiOctahedronSide f i) = v)
     (a b : (hemiOctahedronComplex.vertexLink v).V)
-    (ha : a.1 = hemiOctahedronSide f i)
-    (hb : b.1 = hemiOctahedronGraph.rev (hemiOctahedronSide f ((finRotate 3).symm i))) :
+    (ha : a.val = hemiOctahedronSide f i)
+    (hb : b.val = hemiOctahedronGraph.rev (hemiOctahedronSide f ((finRotate 3).symm i))) :
     Nonempty ((hemiOctahedronComplex.vertexLink v).Path a b) := by
   have hc : hemiOctahedronComplex.cornerVertex ⟨f, i⟩ = v :=
     ((hemiOctahedronComplex.src_outgoing ⟨f, i⟩).symm.trans
       (congrArg hemiOctahedronGraph.src (hemiOctahedronComplex.outgoing_def ⟨f, i⟩))).trans hv
-  have ha' : a.1 = hemiOctahedronComplex.outgoing ⟨f, i⟩ :=
+  have ha' : a.val = hemiOctahedronComplex.outgoing ⟨f, i⟩ :=
     ha.trans (hemiOctahedronComplex.outgoing_def ⟨f, i⟩).symm
-  have hb' : b.1 = hemiOctahedronGraph.rev (hemiOctahedronComplex.incoming ⟨f, i⟩) :=
+  have hb' : b.val = hemiOctahedronGraph.rev (hemiOctahedronComplex.incoming ⟨f, i⟩) :=
     hb.trans (congrArg hemiOctahedronGraph.rev (hemiOctahedronComplex.incoming_def ⟨f, i⟩).symm)
   exact hemiOctahedronComplex.nonempty_vertexLink_path ⟨⟨f, i⟩, hc⟩ ha' hb'
 

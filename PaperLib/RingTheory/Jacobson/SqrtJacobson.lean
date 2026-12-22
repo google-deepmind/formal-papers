@@ -6,10 +6,10 @@ public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 
 import PaperLib.RingTheory.Jacobson.DeltaRadical.Matrix
-import PaperLib.RingTheory.Jacobson.Quotient
-import PaperLib.RingTheory.LocalRing.Noncommutative
 import TauCeti.RingTheory.Idempotents.Jacobson
 import TauCeti.RingTheory.Jacobson.MulOpposite
+import TauCeti.RingTheory.Jacobson.Quotient
+import TauCeti.RingTheory.LocalRing.Residue
 
 /-!
 # Radical of the Jacobson Radical and Upper-Triangular Criterion
@@ -39,6 +39,11 @@ algebraically quasinilpotent elements (`PaperLib.Ring.quasinilpotentSet`), and t
   perturbation, opposite/isomorphism/corner/local bridges, and quasinilpotence inclusion.
 * `Matrix.mem_sqrtJacobson_upperTriangularSubring_iff`: upper-triangular `Ring.sqrtJacobson`
   diagonal criterion.
+
+## References
+
+* Jian Cui, Peter Danchev, Yuedi Zeng, *Some New Results on Pseudo n-Strong Drazin Inverses in
+  Rings*, arXiv:2312.02347 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ theorem mem_sqrtJacobson_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson R) :
 /-- For any $a \in \sqrt{J(R)}$, the element $1 + a$ is a two-sided unit in $R$. -/
 theorem isUnit_one_add_of_mem_sqrtJacobson {a : R} (ha : a ∈ Ring.sqrtJacobson R) :
     IsUnit (1 + a) := by
-  rw [← Ring.isUnit_quotient_jacobson_iff, map_add, map_one]
+  rw [← isUnit_map_iff (Ideal.Quotient.mk (Ring.jacobson R)), map_add, map_one]
   exact (mem_sqrtJacobson_iff_isNilpotent_mk.mp ha).isUnit_one_add
 
 /-- For any $a \in \sqrt{J(R)}$, the element $1 - a$ is a two-sided unit in $R$. -/
@@ -159,7 +164,7 @@ theorem IsIdempotentElem.eq_zero_of_mem_sqrtJacobson {e : R} (he : IsIdempotentE
   obtain ⟨k, hk, hek⟩ := Ring.mem_sqrtJacobson_iff.mp hmem
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hk)
   rw [he.pow_succ_eq] at hek
-  exact he.eq_zero_of_mem_jacobson_bot ((Ideal.jacobson_bot (R := R)).symm ▸ hek)
+  exact he.eq_zero_of_mem_jacobson hek
 
 /-- If $a$ and $b$ commute in a ring $R$ and $a \in \sqrt{J(R)}$, then $a b \in \sqrt{J(R)}$. -/
 theorem Commute.mul_mem_sqrtJacobson_left {a b : R} (hab : Commute a b)
@@ -248,10 +253,10 @@ section SqrtJacobsonBridges
 /-- Every ring isomorphism preserves and reflects membership in `Ring.sqrtJacobson`. -/
 @[grind =] theorem RingEquiv.mem_sqrtJacobson_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
     {a : R} : e a ∈ Ring.sqrtJacobson S ↔ a ∈ Ring.sqrtJacobson R := by
-  simp only [Ring.mem_sqrtJacobson_iff, ← map_pow, PaperLib.RingEquiv.mem_jacobson_iff e]
+  simp only [Ring.mem_sqrtJacobson_iff, ← map_pow, RingEquiv.apply_mem_jacobson_iff e]
 
 private lemma corner_val_pow_of_one_le {R : Type*} [Ring R] {e : R} {he : IsIdempotentElem e}
-    (x : he.Corner) {k : ℕ} (hk : 1 ≤ k) : (x ^ k).1 = x.1 ^ k := by
+    (x : he.Corner) {k : ℕ} (hk : 1 ≤ k) : (x ^ k).val = x.val ^ k := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hk)
   induction m with
   | zero => simp
@@ -262,7 +267,7 @@ private lemma corner_val_pow_of_one_le {R : Type*} [Ring R] {e : R} {he : IsIdem
 `Ring.sqrtJacobson he.Corner` if and only if its ambient value lies in `Ring.sqrtJacobson R`. -/
 @[grind =] theorem IsIdempotentElem.mem_sqrtJacobson_corner_iff {R : Type*} [Ring R] {e : R}
     {he : IsIdempotentElem e} {x : he.Corner} :
-    x ∈ Ring.sqrtJacobson he.Corner ↔ x.1 ∈ Ring.sqrtJacobson R := by
+    x ∈ Ring.sqrtJacobson he.Corner ↔ x.val ∈ Ring.sqrtJacobson R := by
   simp only [Ring.mem_sqrtJacobson_iff, he.mem_jacobson_corner_iff]
   exact exists_congr fun k ↦ and_congr_right fun hk ↦ by rw [corner_val_pow_of_one_le x hk]
 
@@ -288,16 +293,16 @@ lies in `Ring.sqrtJacobson R`. -/
 @[grind =] theorem mem_sqrtJacobson_upperTriangularSubring_iff {n R : Type*} [Fintype n]
     [LinearOrder n] [Ring R] {M : Matrix.upperTriangularSubring n R} :
     M ∈ Ring.sqrtJacobson (Matrix.upperTriangularSubring n R) ↔
-      ∀ i, M.1 i i ∈ Ring.sqrtJacobson R := by
-  have hpow (k : ℕ) (i : n) : (M ^ k).1 i i = (M.1 i i) ^ k :=
-    Matrix.pow_apply_diag_of_isUpperTriangular (mem_upperTriangularSubring.mp M.2) k i
+      ∀ i, M.val i i ∈ Ring.sqrtJacobson R := by
+  have hpow (k : ℕ) (i : n) : (M ^ k).val i i = (M.val i i) ^ k :=
+    Matrix.pow_apply_diag_of_isUpperTriangular (mem_upperTriangularSubring.mp M.property) k i
   refine ⟨fun hM i ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨k, hk, hMk⟩ := Ring.mem_sqrtJacobson_iff.mp hM
     refine Ring.mem_sqrtJacobson_iff.mpr ⟨k, hk, ?_⟩
     rw [← hpow k i]
     exact (PaperLib.Ring.mem_jacobson_upperTriangularSubring_iff_forall_diag.mp hMk) i
   classical
-  have h' : ∀ i, ∃ k : ℕ, 1 ≤ k ∧ (M.1 i i) ^ k ∈ Ring.jacobson R :=
+  have h' : ∀ i, ∃ k : ℕ, 1 ≤ k ∧ (M.val i i) ^ k ∈ Ring.jacobson R :=
     fun i ↦ Ring.mem_sqrtJacobson_iff.mp (h i)
   choose f hf1 hfj using h'
   let k : ℕ := max 1 (Finset.univ.sup f)

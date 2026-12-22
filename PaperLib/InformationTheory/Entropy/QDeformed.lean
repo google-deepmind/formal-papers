@@ -39,6 +39,11 @@ uniform-maximality characterization across $(q, \delta)$ and counterexamples bey
   `tsallisQDeltaEntropy_eq_uniform_iff`, `tsallisQDeltaEntropy_zero_one_eq_uniform_iff`,
   `tsallisDeltaEntropy_two_nonuniform_fin_two_gt`,
   `exists_tsallisDeltaEntropy_gt_uniform_fin_two`, `not_concaveOn_tsallisDeltaTerm_of_one_lt`.
+
+## References
+
+* Leandro Lyra Braga Dognini, Constantino Tsallis, *Generalized Algebra Grounded on Nonadditive
+  Entropies*, arXiv:2508.13324 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

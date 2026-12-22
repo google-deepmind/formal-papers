@@ -9,15 +9,15 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Met
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Nonsingular
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.RadialLength
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Uniqueness
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 
 /-!
 # Riemannian Covering Maps, Interior Models, and the Global Exponential Diffeomorphism of `ℍⁿ`
@@ -390,21 +390,21 @@ theorem isLocallyLipschitzStarShaped_of_riemannian
   refine ⟨Metric.ball y₀ r, ⟨hUsub, Metric.isOpen_ball, Metric.mem_ball_self hr, hconn⟩, ?_⟩
   let logMap : M → TangentSpace I y₀ := Manifold.riemannianLog I M y₀ (Metric.ball 0 r)
   have hmem_dom : ∀ (y : Metric.ball y₀ r) (t : Icc (0 : ℝ) 1),
-      t.1 • logMap y.1 ∈ Metric.ball (0 : TangentSpace I y₀) r := fun y t ↦ by
-    have hy : y.1 ∈ Manifold.riemannianExp I M y₀ '' Metric.ball 0 r := himg.symm ▸ y.2
-    exact hU.smul_mem (Manifold.riemannianLog_mem hy) t.2.1 t.2.2
-  refine ⟨fun p ↦ ⟨Manifold.riemannianExp I M y₀ (p.2.1 • logMap p.1.1),
+      t.val • logMap y.val ∈ Metric.ball (0 : TangentSpace I y₀) r := fun y t ↦ by
+    have hy : y.val ∈ Manifold.riemannianExp I M y₀ '' Metric.ball 0 r := himg.symm ▸ y.property
+    exact hU.smul_mem (Manifold.riemannianLog_mem hy) t.property.1 t.property.2
+  refine ⟨fun p ↦ ⟨Manifold.riemannianExp I M y₀ (p.2.val • logMap p.1.val),
       by
         have h := mem_image_of_mem (Manifold.riemannianExp I M y₀) (hmem_dom p.1 p.2)
         rwa [himg] at h⟩, ?_, ?_, ?_, ?_⟩
   · refine Continuous.subtype_mk ?_ _
-    have hlog : Continuous (fun y : Metric.ball y₀ r ↦ logMap y.1) := by
+    have hlog : Continuous (fun y : Metric.ball y₀ r ↦ logMap y.val) := by
       have hc := hU.continuousOn_riemannianLog
       rw [himg] at hc
-      exact hc.comp_continuous continuous_subtype_val fun y ↦ y.2
+      exact hc.comp_continuous continuous_subtypeVal fun y ↦ y.property
     have hsmul : Continuous (fun p : Metric.ball y₀ r × Icc (0 : ℝ) 1 ↦
-        p.2.1 • logMap p.1.1) :=
-      (continuous_subtype_val.comp continuous_snd).smul (hlog.comp continuous_fst)
+        p.2.val • logMap p.1.val) :=
+      (continuous_subtypeVal.comp continuous_snd).smul (hlog.comp continuous_fst)
     exact ((Manifold.continuousOn_riemannianExp (I := I) (M := M) y₀).mono
       hU.subset_expDomain).comp_continuous hsmul fun p ↦ hmem_dom p.1 p.2
   · intro y
@@ -412,35 +412,39 @@ theorem isLocallyLipschitzStarShaped_of_riemannian
     simp [Manifold.riemannianExp_zero]
   · intro y
     ext
-    have hy : y.1 ∈ Manifold.riemannianExp I M y₀ '' Metric.ball 0 r := himg.symm ▸ y.2
+    have hy : y.val ∈ Manifold.riemannianExp I M y₀ '' Metric.ball 0 r := himg.symm ▸ y.property
     simp [logMap, Manifold.riemannianExp_riemannianLog hy]
   · intro y
-    have hy : y.1 ∈ Manifold.riemannianExp I M y₀ '' Metric.ball 0 r := himg.symm ▸ y.2
-    set v := logMap y.1
+    have hy : y.val ∈ Manifold.riemannianExp I M y₀ '' Metric.ball 0 r := himg.symm ▸ y.property
+    set v := logMap y.val
     have hv : v ∈ Metric.ball (0 : TangentSpace I y₀) r := Manifold.riemannianLog_mem hy
     refine ⟨‖v‖₊, fun s t ↦ ?_⟩
     rw [Subtype.edist_eq]
     dsimp only
-    have hseg : ∀ a b : Icc (0 : ℝ) 1, a.1 ≤ b.1 →
-        edist (Manifold.riemannianExp I M y₀ (a.1 • v))
-          (Manifold.riemannianExp I M y₀ (b.1 • v)) ≤
-          ‖v‖ₑ * ENNReal.ofReal (b.1 - a.1) := fun a b hab ↦ by
-      have hcurve : CMDiff[Icc a.1 b.1] 1 (fun u : ℝ ↦ Manifold.riemannianExp I M y₀ (u • v)) := by
-        have hopen : MapsTo (fun u : ℝ ↦ u • v) (Icc a.1 b.1) (Manifold.expDomain I M y₀) := by
+    have hseg : ∀ a b : Icc (0 : ℝ) 1, a.val ≤ b.val →
+        edist (Manifold.riemannianExp I M y₀ (a.val • v))
+          (Manifold.riemannianExp I M y₀ (b.val • v)) ≤
+          ‖v‖ₑ * ENNReal.ofReal (b.val - a.val) := fun a b hab ↦ by
+      have hcurve : CMDiff[Icc a.val b.val] 1 (fun u : ℝ ↦ Manifold.riemannianExp I M y₀
+          (u • v)) := by
+        have hopen : MapsTo (fun u : ℝ ↦ u • v) (Icc a.val b.val) (Manifold.expDomain I M y₀) := by
           intro u hu
-          exact hU.subset_expDomain (hU.smul_mem hv (a.2.1.trans hu.1) (hu.2.trans b.2.2))
-        have hlin : ContMDiffOn 𝓘(ℝ) 𝓘(ℝ, TangentSpace I y₀) 1 (fun u : ℝ ↦ u • v) (Icc a.1 b.1) :=
+          exact hU.subset_expDomain (hU.smul_mem hv (a.property.1.trans hu.1)
+              (hu.2.trans b.property.2))
+        have hlin : ContMDiffOn 𝓘(ℝ) 𝓘(ℝ, TangentSpace I y₀) 1 (fun u : ℝ ↦ u • v)
+            (Icc a.val b.val) :=
           (contDiff_id.smul contDiff_const).contMDiff.contMDiffOn
         exact ((Manifold.contMDiffOn_riemannianExp (I := I) (M := M) y₀).of_le (by simp)).comp
           hlin hopen
-      calc edist (Manifold.riemannianExp I M y₀ (a.1 • v))
-            (Manifold.riemannianExp I M y₀ (b.1 • v))
-          ≤ Manifold.pathELength I (fun u : ℝ ↦ Manifold.riemannianExp I M y₀ (u • v)) a.1 b.1 :=
+      calc edist (Manifold.riemannianExp I M y₀ (a.val • v))
+            (Manifold.riemannianExp I M y₀ (b.val • v))
+          ≤ Manifold.pathELength I (fun u : ℝ ↦ Manifold.riemannianExp I M y₀
+              (u • v)) a.val b.val :=
             IsRiemannianManifold.edist_le_pathELength hcurve hab
-        _ = ‖v‖ₑ * ENNReal.ofReal (b.1 - a.1) :=
-            Manifold.pathELength_riemannianExp_smul hU hv a.2 b.2
-    rcases le_total s.1 t.1 with hst | hts
-    · simpa [edist_dist, Real.dist_eq, abs_sub_comm s.1 t.1, abs_of_nonneg (sub_nonneg.mpr hst),
+        _ = ‖v‖ₑ * ENNReal.ofReal (b.val - a.val) :=
+            Manifold.pathELength_riemannianExp_smul hU hv a.property b.property
+    rcases le_total s.val t.val with hst | hts
+    · simpa [edist_dist, Real.dist_eq, abs_sub_comm s.val t.val, abs_of_nonneg (sub_nonneg.mpr hst),
         eNorm_eq_nnNorm, v] using hseg s t hst
     · rw [edist_comm]
       simpa [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hts),
@@ -524,52 +528,6 @@ theorem dist_apply_le [IsRiemannianManifold I M] [IsRiemannianManifold J N]
   rw [dist_edist, dist_edist]
   exact ENNReal.toReal_mono (edist_ne_top x y) (hf.edist_apply_le x y)
 
-/-- A local Riemannian isometry intertwines exponential maps on any normal ball whose radius fits
-inside normal balls at both `p` and `f p`. -/
-theorem riemannianExp_mfderiv_of_mem_normalBall [I.Boundaryless] [J.Boundaryless]
-    {f : M → N} (hf : IsLocalRiemannianIsometry I J f)
-    {p : M} {r : ℝ} (hM : Manifold.IsNormalDomain I M p (Metric.ball 0 r))
-    (hN : Manifold.IsNormalDomain J N (f p) (Metric.ball 0 r))
-    {v : TangentSpace I p} (hv : v ∈ Metric.ball 0 r) :
-    f (Manifold.riemannianExp I M p v) =
-      Manifold.riemannianExp J N (f p) (mfderiv I J f p v) := by
-  have hnorm : ‖mfderiv I J f p v‖ = ‖v‖ := by
-    have hsq : ‖mfderiv I J f p v‖ ^ 2 = ‖v‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
-      exact hf.inner_mfderiv p v v
-    nlinarith [norm_nonneg (mfderiv I J f p v), norm_nonneg v]
-  have hfv : mfderiv I J f p v ∈ Metric.ball (0 : TangentSpace J (f p)) r := by
-    simpa [mem_ball_zero_iff, hnorm] using hv
-  have hsubM : Icc (0 : ℝ) 1 ⊆ Manifold.geodesicInterval I M p v := fun t ht ↦
-    hM.mem_geodesicInterval hv ht.1 ht.2
-  have hsubN : Icc (0 : ℝ) 1 ⊆ Manifold.geodesicInterval J N (f p) (mfderiv I J f p v) :=
-    fun t ht ↦ hN.mem_geodesicInterval hfv ht.1 ht.2
-  have hγM : Manifold.IsGeodesicCurveOnFrom I (Manifold.maximalGeodesic I M p v) (Icc 0 1) p v :=
-    (Manifold.isGeodesicCurveOnFrom_maximalGeodesic (I := I) p v).mono
-      (uniqueDiffOn_Icc zero_lt_one) hsubM ⟨le_rfl, zero_le_one⟩
-  have hfγ_geod : Manifold.IsGeodesicCurveOn J (f ∘ Manifold.maximalGeodesic I M p v) (Icc 0 1) :=
-    hf.isGeodesicCurveOn_comp hγM.isGeodesicCurveOn
-  have hfγ_from : Manifold.IsGeodesicCurveOnFrom J
-      (f ∘ Manifold.maximalGeodesic I M p v) (Icc 0 1) (f p) (mfderiv I J f p v) := by
-    refine ⟨hfγ_geod, ⟨le_rfl, zero_le_one⟩, ?_⟩
-    have hmd : MDifferentiableWithinAt 𝓘(ℝ) I (Manifold.maximalGeodesic I M p v) (Icc 0 1) 0 :=
-      (hγM.isGeodesicCurveOn.contMDiffOn 0 ⟨le_rfl, zero_le_one⟩).mdifferentiableWithinAt
-        (by simp)
-    have hvel : Manifold.curveVelocityWithin J (f ∘ Manifold.maximalGeodesic I M p v) (Icc 0 1) 0 =
-        mfderiv I J f (Manifold.maximalGeodesic I M p v 0)
-          (Manifold.curveVelocityWithin I (Manifold.maximalGeodesic I M p v) (Icc 0 1) 0) := by
-      rw [Manifold.curveVelocityWithin_apply, Manifold.curveVelocityWithin_apply]
-      have hc := ((hf.mdifferentiableAt _).hasMFDerivAt.comp_hasMFDerivWithinAt 0
-        hmd.hasMFDerivWithinAt).mfderivWithin
-        (uniqueDiffOn_Icc zero_lt_one 0 ⟨le_rfl, zero_le_one⟩).uniqueMDiffWithinAt
-      exact DFunLike.congr_fun hc 1
-    rw [hvel]
-    exact congrArg (fun z : TangentBundle I M ↦
-      TotalSpace.mk' F (f z.proj) (mfderiv I J f z.proj z.2)) hγM.initial_eq
-  have heq := hfγ_from.eqOn_maximalGeodesic_of_subset isPreconnected_Icc hsubN
-    ⟨zero_le_one, le_rfl⟩
-  simpa only [Manifold.riemannianExp_def, Function.comp_apply] using heq.symm
-
 variable [I.Boundaryless] [J.Boundaryless] [IsRiemannianManifold I M] [IsRiemannianManifold J N]
 
 /-- **Every local Riemannian isometry is a local metric isometry.** -/
@@ -610,7 +568,8 @@ theorem isLocalMetricIsometry {f : M → N} (hf : IsLocalRiemannianIsometry I J 
     fun s hs hsr ↦ by
       rw [← himgM s hs hsr, ← himgN s hs hsr, ← hLball s, image_image, image_image]
       refine image_congr fun v hv ↦ ?_
-      rw [hf.riemannianExp_mfderiv_of_mem_normalBall hM hN (Metric.ball_subset_ball hsr hv), hL]
+      rw [← hf.riemannianExp_mfderiv_of_mem (hM.subset_expDomain (Metric.ball_subset_ball hsr hv)),
+        hL]
   let g_loc : N → M :=
     Manifold.riemannianExp I M e ∘ L.symm ∘ Manifold.riemannianLog J N (f e) (Metric.ball 0 r)
   have hg_smooth : ContMDiffOn J I ∞ g_loc (Metric.ball (f e) r) := by
@@ -636,7 +595,7 @@ theorem isLocalMetricIsometry {f : M → N} (hf : IsLocalRiemannianIsometry I J 
     have hLw : L.symm w ∈ Metric.ball (0 : TangentSpace I e) r := by
       simpa [mem_ball_zero_iff] using hw
     change f (Manifold.riemannianExp I M e (L.symm w)) = y
-    rw [hf.riemannianExp_mfderiv_of_mem_normalBall hM hN hLw, ← hL, L.apply_symm_apply]
+    rw [← hf.riemannianExp_mfderiv_of_mem (hM.subset_expDomain hLw), ← hL, L.apply_symm_apply]
     exact Manifold.riemannianExp_riemannianLog hy'
   have hg_left : ∀ x ∈ Metric.ball e r, g_loc (f x) = x := fun x hx ↦ by
     have hx' : x ∈ Manifold.riemannianExp I M e '' Metric.ball 0 r :=
@@ -647,7 +606,7 @@ theorem isLocalMetricIsometry {f : M → N} (hf : IsLocalRiemannianIsometry I J 
     change Manifold.riemannianExp I M e
       (L.symm (Manifold.riemannianLog J N (f e) (Metric.ball 0 r)
         (f (Manifold.riemannianExp I M e v)))) = Manifold.riemannianExp I M e v
-    rw [hf.riemannianExp_mfderiv_of_mem_normalBall hM hN hv, ← hL,
+    rw [← hf.riemannianExp_mfderiv_of_mem (hM.subset_expDomain hv), ← hL,
       hN.riemannianLog_riemannianExp hLv, L.symm_apply_apply]
   refine ⟨r / 3, by positivity, hf_img (r / 3) (by positivity) (by linarith), ?_⟩
   intro a ha b hb

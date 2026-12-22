@@ -43,6 +43,11 @@ boundary logarithmic normal derivative.
   `MeasureTheory.neg_fderiv_katoSupersolution_div_nonneg`: exact boundary evaluation, normal limits
   as `ε → 0⁺`, convergence of `-∂₁w(ε, x') / w(ε, x') → katoTraceConst (dim E + 1) / ‖x'‖` for
   `x' ≠ 0`, and nonnegativity for all `ε > 0`.
+
+## References
+
+* Gian Paolo Leonardi, Giacomo Vianello, *Stability of axial free-boundary hyperplanes in
+  circular cones*, arXiv:2502.21205 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -595,7 +600,7 @@ private lemma continuous_kernelHess_on_ne :
     (innerSL ℝ).continuous
   have hs : ContinuousAt (fun y : WithLp 2 (ℝ × E) ↦
       ((q * (q - 2) * ‖y‖ ^ (q - 4)) • innerSL ℝ y).smulRight (innerSL ℝ y)) z :=
-    (ContinuousLinearMap.smulRightL ℝ (WithLp 2 (ℝ × E))
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (WithLp 2 (ℝ × E))
       (WithLp 2 (ℝ × E) →L[ℝ] ℝ)).continuous₂.continuousAt.comp₂
       (h1.smul hi.continuousAt) hi.continuousAt
   have hconst : ContinuousAt (fun _ : WithLp 2 (ℝ × E) ↦

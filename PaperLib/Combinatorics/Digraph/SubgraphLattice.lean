@@ -26,6 +26,12 @@ digraph isomorphisms, and strongly connected component equivalences:
    `Iso.sccCarrierEquiv`, and component cardinality invariance `Iso.card_scc_finset_eq`.
 5. **Concrete witness on `Fin 3`**: `Digraph.exists_fin_three_subgraph_lattice_witnesses` on
    `directedCycle 3`.
+
+## References
+
+* Pedro Conceição, Dejan Govc, Jānis Lazovskis, Ran Levi, Henri Riihimäki, et al., *An
+  application of neighbourhoods in digraphs to the classification of binary dynamics*,
+  arXiv:2104.06519 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,7 +51,7 @@ variable {ι : Sort*} {V : Type*} {D : Digraph V}
 instance instMaxSubgraph : Max (D.Subgraph) where
   max H₁ H₂ :=
     { verts := H₁.verts ∪ H₂.verts
-      Adj := fun v w ↦ H₁.Adj v w ∨ H₂.Adj v w
+      arcs := {p | H₁.Adj p.1 p.2 ∨ H₂.Adj p.1 p.2}
       adj_sub := fun h ↦ h.elim H₁.adj_sub H₂.adj_sub
       head_vert := fun h ↦
         h.elim (fun ha ↦ .inl (H₁.head_vert ha)) (fun ha ↦ .inr (H₂.head_vert ha))
@@ -56,7 +62,7 @@ instance instMaxSubgraph : Max (D.Subgraph) where
 instance instMinSubgraph : Min (D.Subgraph) where
   min H₁ H₂ :=
     { verts := H₁.verts ∩ H₂.verts
-      Adj := fun v w ↦ H₁.Adj v w ∧ H₂.Adj v w
+      arcs := {p | H₁.Adj p.1 p.2 ∧ H₂.Adj p.1 p.2}
       adj_sub := fun h ↦ H₁.adj_sub h.1
       head_vert := fun h ↦ ⟨H₁.head_vert h.1, H₂.head_vert h.2⟩
       tail_vert := fun h ↦ ⟨H₁.tail_vert h.1, H₂.tail_vert h.2⟩ }
@@ -65,7 +71,7 @@ instance instMinSubgraph : Min (D.Subgraph) where
 instance instSupSetSubgraph : SupSet (D.Subgraph) where
   sSup s :=
     { verts := ⋃ H ∈ s, H.verts
-      Adj := fun v w ↦ ∃ H ∈ s, H.Adj v w
+      arcs := {p | ∃ H ∈ s, H.Adj p.1 p.2}
       adj_sub := by rintro _ _ ⟨H, -, h⟩; exact H.adj_sub h
       head_vert := by rintro _ _ ⟨H, hH, h⟩; exact Set.mem_biUnion hH (H.head_vert h)
       tail_vert := by rintro _ _ ⟨H, hH, h⟩; exact Set.mem_biUnion hH (H.tail_vert h) }
@@ -75,7 +81,7 @@ that `sInf ∅ = ⊤`. -/
 instance instInfSetSubgraph : InfSet (D.Subgraph) where
   sInf s :=
     { verts := ⋂ H ∈ s, H.verts
-      Adj := fun v w ↦ (∀ H ∈ s, H.Adj v w) ∧ D.Adj v w
+      arcs := {p | (∀ H ∈ s, H.Adj p.1 p.2) ∧ D.Adj p.1 p.2}
       adj_sub := And.right
       head_vert := fun h ↦ Set.mem_biInter fun H hH ↦ H.head_vert (h.1 H hH)
       tail_vert := fun h ↦ Set.mem_biInter fun H hH ↦ H.tail_vert (h.1 H hH) }
@@ -184,12 +190,12 @@ variable {V : Type*} {D : Digraph V}
 /-- Canonical copy `H₁.coe.Copy H₂.coe` induced by a subdigraph inclusion `H₁ ≤ H₂`. -/
 @[expose]
 def copyOfLE {H₁ H₂ : D.Subgraph} (h : H₁ ≤ H₂) : H₁.coe.Copy H₂.coe where
-  toHom := ⟨fun v ↦ ⟨v.1, h.1 v.2⟩, fun huv ↦ h.2 huv⟩
+  toHom := ⟨fun v ↦ ⟨v.val, h.1 v.property⟩, fun huv ↦ h.2 huv⟩
   injective' _ _ heq := Subtype.ext (congrArg (Subtype.val : H₂.verts → V) heq)
 
 /-- Evaluation of `Subgraph.copyOfLE` on a vertex of `H₁.verts`. -/
 @[simp] theorem copyOfLE_apply {H₁ H₂ : D.Subgraph} (h : H₁ ≤ H₂) (v : H₁.verts) :
-    copyOfLE h v = ⟨v.1, h.1 v.2⟩ := rfl
+    copyOfLE h v = ⟨v.val, h.1 v.property⟩ := rfl
 
 /-- Composing `H₂.toCopy` with `copyOfLE h` recovers `H₁.toCopy`. -/
 @[simp] theorem toCopy_comp_copyOfLE {H₁ H₂ : D.Subgraph} (h : H₁ ≤ H₂) :
@@ -267,7 +273,7 @@ variable {ι : Sort*} {U V : Type*} {D : Digraph U} {E : Digraph V}
 @[expose]
 def mapIso (φ : D.Iso E) (H : D.Subgraph) : E.Subgraph where
   verts := φ '' H.verts
-  Adj v w := H.Adj (φ.symm v) (φ.symm w)
+  arcs := {p | H.Adj (φ.symm p.1) (φ.symm p.2)}
   adj_sub h := φ.symm.map_rel_iff.mp (H.adj_sub h)
   head_vert {v _} h := ⟨φ.symm v, H.head_vert h, φ.apply_symm_apply v⟩
   tail_vert {_ w} h := ⟨φ.symm w, H.tail_vert h, φ.apply_symm_apply w⟩
@@ -346,18 +352,18 @@ theorem mapIso_iSup (φ : D.Iso E) (f : ι → D.Subgraph) :
 /-- Canonical digraph isomorphism between `H.coe` and `(mapIso φ H).coe`. -/
 @[expose]
 def coeIsoMapIso (φ : D.Iso E) (H : D.Subgraph) : H.coe.Iso (mapIso φ H).coe where
-  toFun v := ⟨φ v.1, ⟨v.1, v.2, rfl⟩⟩
-  invFun w := ⟨φ.symm w.1, by obtain ⟨u, hu, hwu⟩ := w.2; simpa [← hwu] using hu⟩
-  left_inv v := Subtype.ext (φ.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (φ.apply_symm_apply w.1)
+  toFun v := ⟨φ v.val, ⟨v.val, v.property, rfl⟩⟩
+  invFun w := ⟨φ.symm w.val, by obtain ⟨u, hu, hwu⟩ := w.property; simpa [← hwu] using hu⟩
+  left_inv v := Subtype.ext (φ.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (φ.apply_symm_apply w.val)
   map_rel_iff' := by
     intro a b
-    change H.Adj (φ.symm (φ a.1)) (φ.symm (φ b.1)) ↔ H.Adj a.1 b.1
+    change H.Adj (φ.symm (φ a.val)) (φ.symm (φ b.val)) ↔ H.Adj a.val b.val
     simp
 
 /-- Underlying vertex value of `Subgraph.coeIsoMapIso φ H v`. -/
 theorem coeIsoMapIso_apply_coe (φ : D.Iso E) (H : D.Subgraph) (v : H.verts) :
-    ((coeIsoMapIso φ H v : (mapIso φ H).verts) : V) = φ v.1 := rfl
+    ((coeIsoMapIso φ H v : (mapIso φ H).verts) : V) = φ v.val := rfl
 
 end MapIso
 
@@ -417,17 +423,19 @@ isomorphism `φ : D.Iso E`. -/
 @[expose]
 def Iso.sccCarrierEquiv {D : Digraph U} {E : Digraph V} (φ : D.Iso E) (C : D.SCC) :
     C.carrier ≃ (φ.sccEquiv C).carrier where
-  toFun u := ⟨φ u.1, by rw [SCC.mem_carrier, ← φ.sccEquiv_toSCC]; exact congrArg φ.sccEquiv u.2⟩
-  invFun v := ⟨φ.symm v.1, by
+  toFun u := ⟨φ u.val, by
+    rw [SCC.mem_carrier, ← φ.sccEquiv_toSCC]
+    exact congrArg φ.sccEquiv u.property⟩
+  invFun v := ⟨φ.symm v.val, by
     rw [SCC.mem_carrier, ← φ.sccEquiv_symm_toSCC]
-    exact (congrArg φ.sccEquiv.symm v.2).trans (φ.sccEquiv.symm_apply_apply C)⟩
-  left_inv u := Subtype.ext (φ.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (φ.apply_symm_apply v.1)
+    exact (congrArg φ.sccEquiv.symm v.property).trans (φ.sccEquiv.symm_apply_apply C)⟩
+  left_inv u := Subtype.ext (φ.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (φ.apply_symm_apply v.val)
 
 /-- Underlying vertex value of `Iso.sccCarrierEquiv φ C u`. -/
 @[simp] theorem Iso.sccCarrierEquiv_apply_coe {D : Digraph U} {E : Digraph V}
     (φ : D.Iso E) (C : D.SCC) (u : C.carrier) :
-    ((φ.sccCarrierEquiv C u : (φ.sccEquiv C).carrier) : V) = φ u.1 := rfl
+    ((φ.sccCarrierEquiv C u : (φ.sccEquiv C).carrier) : V) = φ u.val := rfl
 
 /-- Digraph isomorphisms preserve the finite vertex cardinality of each strongly connected
 component. -/

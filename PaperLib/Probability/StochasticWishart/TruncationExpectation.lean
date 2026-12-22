@@ -22,6 +22,11 @@ of the untruncated Wishart matrix converges to that of the truncated Wishart mat
 - `ProbabilityTheory.tendsto_abs_integral_wishartTraceStat_sub_truncArray`,
   `ProbabilityTheory.tendsto_abs_integral_wishartTraceStat_sub_truncArray_of_le_two`:
   part (2) expectation stability `|𝔼[Re Tr(W^p)] - 𝔼[Re Tr((W^{tr})^p)]| → 0`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,10 +48,10 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
     let C₀ := 2 ^ (2 * p) * (max M 1) ^ (2 * p) * (1 + max M₂ 0) ^ (2 * p) +
       2 * (1 + max M₂ 0) ^ (2 * p) + 2 * (2 * p : ℝ) * max M 1 * (1 + max M 1) ^ (2 * p)
     L⁻¹ ^ p * |∫ ω, dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-        walkStep (decide (k.1 % 2 = 0))
+        walkStep (decide (k.val % 2 = 0))
           (Z (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod ∂P -
       ∫ ω, dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-        walkStep (decide (k.1 % 2 = 0))
+        walkStep (decide (k.val % 2 = 0))
           (truncArray Z L τ (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod ∂P| ≤
       C₀ * L ^ (-δ₀ - (w.vertexFinset.card : ℝ)) := by
   classical
@@ -74,7 +79,7 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
   let Z_til := recenteredTruncArray Z P L τ
   let μ := truncShift Z P L τ
   let e : Fin (2 * p) → ℕ × ℕ := fun k ↦ (ρ (w.edgeAt k).1, γ (w.edgeAt k).2)
-  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.1 % 2 = 0)
+  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.val % 2 = 0)
   have he_inj : Function.Injective (fun ed : Fin m × Fin n ↦ (ρ ed.1, γ ed.2)) :=
     fun a b hab ↦ Prod.ext (ρ.injective (congrArg Prod.fst hab))
       (γ.injective (congrArg Prod.snd hab))
@@ -634,12 +639,13 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
                     fun k _ ↦ norm_truncArray_le Z (by positivity) _ _ ω
               _ = (L ^ τ) ^ (2 * p) := by simp)
       let f_ind : E_Z → E_Z → 𝔽 → ℝ := fun ab₀ ab y ↦
-        if ab.1 = ab₀.1 then (if L ^ τ < ‖y‖ then ‖y‖ ^ mult ab.1 else 0) else ‖y‖ ^ mult ab.1
+        if ab.val = ab₀.val then (if L ^ τ < ‖y‖ then ‖y‖ ^ mult ab.val else 0)
+        else ‖y‖ ^ mult ab.val
       have hpt_diff : ∀ ω, |dysonRe (List.ofFn fun k : Fin (2 * p) ↦
             walkStep (s k) (Z (e k).1 (e k).2 ω)).prod -
           dysonRe (List.ofFn fun k : Fin (2 * p) ↦
             walkStep (s k) (Z_tr (e k).1 (e k).2 ω)).prod| ≤
-          ∑ ab₀ : E_Z, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) := by
+          ∑ ab₀ : E_Z, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) := by
         intro ω
         by_cases hall : ∀ ab ∈ E_Z, ‖Z ab.1 ab.2 ω‖ ≤ L ^ τ
         · have heq : (fun k : Fin (2 * p) ↦ walkStep (s k) (Z_tr (e k).1 (e k).2 ω)) =
@@ -657,7 +663,7 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
               walkStep (s k) (Z (e k).1 (e k).2 ω)).prod -
             dysonRe (List.ofFn fun k : Fin (2 * p) ↦
               walkStep (s k) (Z_tr (e k).1 (e k).2 ω)).prod| ≤
-              2 * ∏ ab : E_Z, f_ind ⟨ab₀, hab₀⟩ ab (Z ab.1.1 ab.1.2 ω) := by
+              2 * ∏ ab : E_Z, f_ind ⟨ab₀, hab₀⟩ ab (Z ab.val.1 ab.val.2 ω) := by
             have hZ_b := abs_dysonRe_list_prod_le (List.ofFn fun k : Fin (2 * p) ↦
               walkStep (s k) (Z (e k).1 (e k).2 ω))
             have hZtr_b := abs_dysonRe_list_prod_le (List.ofFn fun k : Fin (2 * p) ↦
@@ -669,7 +675,7 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
               Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
                 fun k _ ↦ norm_truncArray_le_norm Z L τ _ _ ω
             have hprod_ind : (∏ k : Fin (2 * p), ‖Z (e k).1 (e k).2 ω‖) =
-                ∏ ab : E_Z, f_ind ⟨ab₀, hab₀⟩ ab (Z ab.1.1 ab.1.2 ω) := by
+                ∏ ab : E_Z, f_ind ⟨ab₀, hab₀⟩ ab (Z ab.val.1 ab.val.2 ω) := by
               rw [hprod_Z_eq, ← Finset.prod_coe_sort E_Z]
               refine Finset.prod_congr rfl fun ab _ ↦ ?_
               dsimp [f_ind]
@@ -680,16 +686,16 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
             calc
               |dysonRe _ - dysonRe _| ≤ |dysonRe _| + |dysonRe _| := abs_sub _ _
               _ ≤ 2 * ∏ k : Fin (2 * p), ‖Z (e k).1 (e k).2 ω‖ := by linarith
-              _ = 2 * ∏ ab : E_Z, f_ind ⟨ab₀, hab₀⟩ ab (Z ab.1.1 ab.1.2 ω) := by rw [hprod_ind]
+              _ = 2 * ∏ ab : E_Z, f_ind ⟨ab₀, hab₀⟩ ab (Z ab.val.1 ab.val.2 ω) := by rw [hprod_ind]
           exact hle_prod.trans (Finset.single_le_sum (f := fun ab₀ : E_Z ↦
-            2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω))
+            2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω))
             (fun ab₀ _ ↦ mul_nonneg (by norm_num) (Finset.prod_nonneg
               fun ab _ ↦ by dsimp [f_ind]; split_ifs <;> positivity))
             (Finset.mem_univ (⟨ab₀, hab₀⟩ : E_Z)))
       have hint_ab₀ : ∀ ab₀ : E_Z,
-          Integrable (fun ω ↦ 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω)) P := by
+          Integrable (fun ω ↦ 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω)) P := by
         intro ab₀
-        have hle_dom : ∀ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ≤
+        have hle_dom : ∀ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ≤
             2 * ∏ k : Fin (2 * p), ‖Z (e k).1 (e k).2 ω‖ := fun ω ↦ by
           refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
           rw [hprod_Z_eq, ← Finset.prod_coe_sort E_Z]
@@ -701,7 +707,7 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
               · exact le_rfl
               · exact pow_nonneg (norm_nonneg _) _
               · exact le_rfl
-        have hm : Measurable fun ω ↦ 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) := by
+        have hm : Measurable fun ω ↦ 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) := by
           refine measurable_const.mul (Finset.measurable_prod _ fun ab _ ↦ ?_)
           dsimp [f_ind]; split_ifs
           · exact ((continuous_norm.pow _).measurable.comp (hZ.2.2.1 _ _)).ite
@@ -715,13 +721,13 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
         rw [Real.norm_of_nonneg (mul_nonneg (by norm_num) (Finset.prod_nonneg
           fun ab _ ↦ by dsimp [f_ind]; split_ifs <;> positivity))]
         exact hle_dom ω
-      have hind_sub : iIndepFun (fun (ab : E_Z) ω ↦ Z ab.1.1 ab.1.2 ω) P :=
-        hZ_ind.2.2.precomp (g := fun (ab : E_Z) ↦ ab.1) (fun _ _ h ↦ Subtype.ext h)
+      have hind_sub : iIndepFun (fun (ab : E_Z) ω ↦ Z ab.val.1 ab.val.2 ω) P :=
+        hZ_ind.2.2.precomp (g := fun (ab : E_Z) ↦ ab.val) (fun _ _ h ↦ Subtype.ext h)
       have hterm_ab₀ : ∀ ab₀ : E_Z,
-          (∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P) =
-          2 * (∫ ω, (if L ^ τ < ‖Z ab₀.1.1 ab₀.1.2 ω‖ then ‖Z ab₀.1.1 ab₀.1.2 ω‖ ^ mult ab₀.1
-              else 0) ∂P) *
-            ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.1.1 ab.1.2 ω‖ ^ mult ab.1 ∂P := by
+          (∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P) =
+          2 * (∫ ω, (if L ^ τ < ‖Z ab₀.val.1 ab₀.val.2 ω‖ then
+              ‖Z ab₀.val.1 ab₀.val.2 ω‖ ^ mult ab₀.val else 0) ∂P) *
+            ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.val.1 ab.val.2 ω‖ ^ mult ab.val ∂P := by
         intro ab₀
         have hm_f : ∀ ab : E_Z, Measurable (f_ind ab₀ ab) := fun ab ↦ by
           dsimp [f_ind]; split_ifs
@@ -729,15 +735,15 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
               (continuous_norm.measurable measurableSet_Ioi) measurable_const
           · exact continuous_norm.pow _ |>.measurable
         rw [integral_const_mul, hind_sub.integral_fun_prod_comp (f := f_ind ab₀)
-          (fun ab ↦ (hZ.2.2.1 ab.1.1 ab.1.2).aemeasurable)
+          (fun ab ↦ (hZ.2.2.1 ab.val.1 ab.val.2).aemeasurable)
           (fun ab ↦ (hm_f ab).aestronglyMeasurable),
           ← Finset.mul_prod_erase _ _ (Finset.mem_univ ab₀)]
-        have h0 : (∫ ω, f_ind ab₀ ab₀ (Z ab₀.1.1 ab₀.1.2 ω) ∂P) =
-            ∫ ω, (if L ^ τ < ‖Z ab₀.1.1 ab₀.1.2 ω‖ then ‖Z ab₀.1.1 ab₀.1.2 ω‖ ^ mult ab₀.1
+        have h0 : (∫ ω, f_ind ab₀ ab₀ (Z ab₀.val.1 ab₀.val.2 ω) ∂P) =
+            ∫ ω, (if L ^ τ < ‖Z ab₀.val.1 ab₀.val.2 ω‖ then ‖Z ab₀.val.1 ab₀.val.2 ω‖ ^ mult ab₀.val
               else 0) ∂P := by
           congr 1; ext ω; simp [f_ind]
-        have hrest : (∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P) =
-            ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.1.1 ab.1.2 ω‖ ^ mult ab.1 ∂P := by
+        have hrest : (∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P) =
+            ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.val.1 ab.val.2 ω‖ ^ mult ab.val ∂P := by
           refine Finset.prod_congr rfl fun ab hab ↦ ?_
           have hne : ab ≠ ab₀ := (Finset.mem_erase.mp hab).1
           simp [f_ind, hne]
@@ -752,7 +758,7 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
                 walkStep (s k) (Z (e k).1 (e k).2 ω)).prod ∂P -
               ∫ ω, dysonRe (List.ofFn fun k ↦
                 walkStep (s k) (Z_tr (e k).1 (e k).2 ω)).prod ∂P| ≤
-              ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P := by
+              ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P := by
             rw [← integral_sub hint_Zprod hint_Ztrprod]
             refine abs_integral_le_integral_abs.trans ?_
             rw [← integral_finsetSum _ fun ab₀ _ ↦ hint_ab₀ ab₀]
@@ -760,49 +766,50 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
               (integrable_finsetSum _ fun ab₀ _ ↦ hint_ab₀ ab₀) hpt_diff
           refine habs_int.trans ?_
           have h_each : ∀ ab₀ : E_Z,
-              (∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P) ≤
+              (∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P) ≤
                 2 * max M 1 * (1 + max M 1) ^ (2 * p) * L ^ (-(ε * τ)) := by
             intro ab₀
             rw [hterm_ab₀ ab₀]
-            have hm4 := hmult_ab_le4 ab₀.1 ab₀.2
-            have htail : (∫ ω, (if L ^ τ < ‖Z ab₀.1.1 ab₀.1.2 ω‖ then
-                ‖Z ab₀.1.1 ab₀.1.2 ω‖ ^ mult ab₀.1 else 0) ∂P) ≤
+            have hm4 := hmult_ab_le4 ab₀.val ab₀.property
+            have htail : (∫ ω, (if L ^ τ < ‖Z ab₀.val.1 ab₀.val.2 ω‖ then
+                ‖Z ab₀.val.1 ab₀.val.2 ω‖ ^ mult ab₀.val else 0) ∂P) ≤
                 max M 1 * L ^ (-(ε * τ)) := by
               have h1 := hZ.integral_norm_pow_indicator_gt_le (τ := τ) hL_pos
-                ab₀.1.1 ab₀.1.2 hm4
-              have hexp : -((4 + ε - (mult ab₀.1 : ℝ)) * τ) ≤ -(ε * τ) := by
-                have : (mult ab₀.1 : ℝ) ≤ 4 := by exact_mod_cast hm4
+                ab₀.val.1 ab₀.val.2 hm4
+              have hexp : -((4 + ε - (mult ab₀.val : ℝ)) * τ) ≤ -(ε * τ) := by
+                have : (mult ab₀.val : ℝ) ≤ 4 := by exact_mod_cast hm4
                 nlinarith [hτ_pos]
               exact h1.trans (mul_le_mul (le_max_left _ _)
                 (Real.rpow_le_rpow_of_exponent_le hL hexp)
                 (Real.rpow_nonneg hL_pos.le _) (by positivity))
             have hprod_rest : (∏ ab ∈ Finset.univ.erase ab₀,
-                ∫ ω, ‖Z ab.1.1 ab.1.2 ω‖ ^ mult ab.1 ∂P) ≤
+                ∫ ω, ‖Z ab.val.1 ab.val.2 ω‖ ^ mult ab.val ∂P) ≤
                 (1 + max M 1) ^ (2 * p) := by
               have hcard_er : (Finset.univ.erase ab₀).card ≤ 2 * p := by
                 have := Finset.card_erase_le (a := ab₀) (s := (Finset.univ : Finset E_Z))
                 simp only [Finset.card_univ, Fintype.card_coe] at this
                 omega
               calc
-                ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.1.1 ab.1.2 ω‖ ^ mult ab.1 ∂P
+                ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.val.1 ab.val.2 ω‖ ^ mult ab.val ∂P
                     ≤ ∏ _ab ∈ Finset.univ.erase ab₀, (1 + max M 1) := Finset.prod_le_prod₀
                       (fun _ _ ↦ integral_nonneg fun _ ↦ pow_nonneg (norm_nonneg _) _)
-                      fun ab _ ↦ (hZ.integral_norm_pow_le_of_le_four ab.1.1 ab.1.2
-                        (hmult_ab_le4 ab.1 ab.2)).trans (add_le_add_right (le_max_left _ _) 1)
+                      fun ab _ ↦ (hZ.integral_norm_pow_le_of_le_four ab.val.1 ab.val.2
+                        (hmult_ab_le4 ab.val ab.property)).trans
+                        (add_le_add_right (le_max_left _ _) 1)
                 _ = (1 + max M 1) ^ (Finset.univ.erase ab₀).card := Finset.prod_const _
                 _ ≤ (1 + max M 1) ^ (2 * p) :=
                     pow_le_pow_right₀ (by linarith [le_max_right M 1]) hcard_er
             calc
-              2 * (∫ ω, (if L ^ τ < ‖Z ab₀.1.1 ab₀.1.2 ω‖ then
-                    ‖Z ab₀.1.1 ab₀.1.2 ω‖ ^ mult ab₀.1 else 0) ∂P) *
-                  ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.1.1 ab.1.2 ω‖ ^ mult ab.1 ∂P
+              2 * (∫ ω, (if L ^ τ < ‖Z ab₀.val.1 ab₀.val.2 ω‖ then
+                    ‖Z ab₀.val.1 ab₀.val.2 ω‖ ^ mult ab₀.val else 0) ∂P) *
+                  ∏ ab ∈ Finset.univ.erase ab₀, ∫ ω, ‖Z ab.val.1 ab.val.2 ω‖ ^ mult ab.val ∂P
                   ≤ 2 * (max M 1 * L ^ (-(ε * τ))) * (1 + max M 1) ^ (2 * p) :=
                     mul_le_mul (mul_le_mul_of_nonneg_left htail (by norm_num)) hprod_rest
                       (Finset.prod_nonneg fun _ _ ↦ integral_nonneg fun _ ↦
                         pow_nonneg (norm_nonneg _) _) (by positivity)
               _ = 2 * max M 1 * (1 + max M 1) ^ (2 * p) * L ^ (-(ε * τ)) := by ring
           calc
-            ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P
+            ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P
                 ≤ ∑ _ab₀ : E_Z, (2 * max M 1 * (1 + max M 1) ^ (2 * p) * L ^ (-(ε * τ))) :=
                   Finset.sum_le_sum fun ab₀ _ ↦ h_each ab₀
             _ = (E_Z.card : ℝ) * (2 * max M 1 * (1 + max M 1) ^ (2 * p) * L ^ (-(ε * τ))) := by
@@ -866,7 +873,7 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
                 walkStep (s k) (Z (e k).1 (e k).2 ω)).prod ∂P -
               ∫ ω, dysonRe (List.ofFn fun k ↦
                 walkStep (s k) (Z_tr (e k).1 (e k).2 ω)).prod ∂P| ≤
-              ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P := by
+              ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P := by
             rw [← integral_sub hint_Zprod hint_Ztrprod]
             refine abs_integral_le_integral_abs.trans ?_
             rw [← integral_finsetSum _ fun ab₀ _ ↦ hint_ab₀ ab₀]
@@ -874,29 +881,29 @@ private lemma abs_integral_walkProd_sub_truncArray_le {Ω 𝔽 : Type*} [Measura
               (integrable_finsetSum _ fun ab₀ _ ↦ hint_ab₀ ab₀) hpt_diff
           refine habs_int.trans ?_
           have h_each : ∀ ab₀ : E_Z,
-              (∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P) ≤
+              (∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P) ≤
                 2 * max M 1 * L ^ (-((2 + ε) * τ)) := by
             intro ab₀
             rw [hterm_ab₀ ab₀]
-            have hm0 := hmult_eq2 ab₀.1 ab₀.2
-            have htail : (∫ ω, (if L ^ τ < ‖Z ab₀.1.1 ab₀.1.2 ω‖ then
-                ‖Z ab₀.1.1 ab₀.1.2 ω‖ ^ mult ab₀.1 else 0) ∂P) ≤
+            have hm0 := hmult_eq2 ab₀.val ab₀.property
+            have htail : (∫ ω, (if L ^ τ < ‖Z ab₀.val.1 ab₀.val.2 ω‖ then
+                ‖Z ab₀.val.1 ab₀.val.2 ω‖ ^ mult ab₀.val else 0) ∂P) ≤
                 max M 1 * L ^ (-((2 + ε) * τ)) := by
               rw [hm0]
-              have h1 := hZ.integral_norm_pow_indicator_gt_le (τ := τ) hL_pos ab₀.1.1 ab₀.1.2
+              have h1 := hZ.integral_norm_pow_indicator_gt_le (τ := τ) hL_pos ab₀.val.1 ab₀.val.2
                 (k := 2) (by omega)
               rw [show (4 : ℝ) + ε - (2 : ℕ) = 2 + ε by push_cast; ring] at h1
               exact h1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
                 (Real.rpow_nonneg hL_pos.le _))
             have hprod_rest : (∏ ab ∈ Finset.univ.erase ab₀,
-                ∫ ω, ‖Z ab.1.1 ab.1.2 ω‖ ^ mult ab.1 ∂P) = 1 := by
+                ∫ ω, ‖Z ab.val.1 ab.val.2 ω‖ ^ mult ab.val ∂P) = 1 := by
               refine Finset.prod_eq_one fun ab _ ↦ ?_
-              rw [hmult_eq2 ab.1 ab.2]
-              exact hZ.integral_norm_sq_eq_one ab.1.1 ab.1.2
+              rw [hmult_eq2 ab.val ab.property]
+              exact hZ.integral_norm_sq_eq_one ab.val.1 ab.val.2
             rw [hprod_rest, mul_one, mul_assoc 2 (max M 1) _]
             exact mul_le_mul_of_nonneg_left htail (by norm_num)
           calc
-            ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.1.1 ab.1.2 ω) ∂P
+            ∑ ab₀ : E_Z, ∫ ω, 2 * ∏ ab : E_Z, f_ind ab₀ ab (Z ab.val.1 ab.val.2 ω) ∂P
                 ≤ ∑ _ab₀ : E_Z, (2 * max M 1 * L ^ (-((2 + ε) * τ))) :=
                   Finset.sum_le_sum fun ab₀ _ ↦ h_each ab₀
             _ = (E_Z.card : ℝ) * (2 * max M 1 * L ^ (-((2 + ε) * τ))) := by simp [Finset.sum_const]
@@ -952,7 +959,7 @@ theorem abs_integral_wishartTraceStat_sub_truncArray_le {Ω 𝔽 : Type*} [Measu
   have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one hL
   let Z_tr := truncArray Z L τ
   let Walk := BipartiteClosedWalk (Fin m) (Fin n) p
-  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.1 % 2 = 0)
+  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.val % 2 = 0)
   have hint_Z : ∀ w : Walk, Integrable (fun ω ↦ dysonRe (List.ofFn fun k : Fin (2 * p) ↦
       walkStep (s k) (Z (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod) P := fun w ↦ by
     have hm_w : Measurable fun ω ↦ dysonRe (List.ofFn fun k : Fin (2 * p) ↦
@@ -1026,46 +1033,48 @@ theorem abs_integral_wishartTraceStat_sub_truncArray_le {Ω 𝔽 : Type*} [Measu
      ∫ ω, dysonRe (List.ofFn fun k ↦
       walkStep (s k) (Z_tr (ρ ((w 0).edgeAt k).1) (γ ((w 0).edgeAt k).2) ω)).prod ∂P| ≤
       ∑ rv : Fin (1 * p + 1), ∑ cv : Fin (1 * p + 1),
-        ((1 * p : ℝ) ^ (2 * 1 * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) * B (rv.1 + cv.1) := by
+        ((1 * p : ℝ) ^ (2 * 1 * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+          B (rv.val + cv.val) := by
     simpa using sum_walkFamily_le_of_bound _ B hB0 hw_bd
   refine htri.trans (hsum_wf.trans ?_)
   calc
     ∑ rv : Fin (1 * p + 1), ∑ cv : Fin (1 * p + 1),
-        ((1 * p : ℝ) ^ (2 * 1 * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) * B (rv.1 + cv.1)
+        ((1 * p : ℝ) ^ (2 * 1 * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) * B (rv.val + cv.val)
         ≤ ∑ _rv : Fin (1 * p + 1), ∑ _cv : Fin (1 * p + 1),
             ((1 * p : ℝ) ^ (2 * 1 * p) * (max C 1) ^ (2 * p) * C₀ * L ^ (-δ₀)) := by
           refine Finset.sum_le_sum fun rv _ ↦ Finset.sum_le_sum fun cv _ ↦ ?_
-          have hm_le : (m : ℝ) ^ rv.1 ≤ (max C 1) ^ p * L ^ rv.1 := by
+          have hm_le : (m : ℝ) ^ rv.val ≤ (max C 1) ^ p * L ^ rv.val := by
             have h1 : (m : ℝ) ≤ max C 1 * L :=
               hm.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hL_pos.le)
             calc
-              (m : ℝ) ^ rv.1 ≤ (max C 1 * L) ^ rv.1 := pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
-              _ = (max C 1) ^ rv.1 * L ^ rv.1 := mul_pow _ _ _
-              _ ≤ (max C 1) ^ p * L ^ rv.1 := mul_le_mul_of_nonneg_right
-                    (pow_le_pow_right₀ (le_max_right _ _) (by have := rv.2; omega))
+              (m : ℝ) ^ rv.val ≤ (max C 1 * L) ^ rv.val := pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
+              _ = (max C 1) ^ rv.val * L ^ rv.val := mul_pow _ _ _
+              _ ≤ (max C 1) ^ p * L ^ rv.val := mul_le_mul_of_nonneg_right
+                    (pow_le_pow_right₀ (le_max_right _ _) (by have := rv.isLt; omega))
                     (pow_nonneg hL_pos.le _)
-          have hn_le : (n : ℝ) ^ cv.1 ≤ (max C 1) ^ p * L ^ cv.1 := by
+          have hn_le : (n : ℝ) ^ cv.val ≤ (max C 1) ^ p * L ^ cv.val := by
             have h1 : (n : ℝ) ≤ max C 1 * L :=
               hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hL_pos.le)
             calc
-              (n : ℝ) ^ cv.1 ≤ (max C 1 * L) ^ cv.1 := pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
-              _ = (max C 1) ^ cv.1 * L ^ cv.1 := mul_pow _ _ _
-              _ ≤ (max C 1) ^ p * L ^ cv.1 := mul_le_mul_of_nonneg_right
-                    (pow_le_pow_right₀ (le_max_right _ _) (by have := cv.2; omega))
+              (n : ℝ) ^ cv.val ≤ (max C 1 * L) ^ cv.val := pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
+              _ = (max C 1) ^ cv.val * L ^ cv.val := mul_pow _ _ _
+              _ ≤ (max C 1) ^ p * L ^ cv.val := mul_le_mul_of_nonneg_right
+                    (pow_le_pow_right₀ (le_max_right _ _) (by have := cv.isLt; omega))
                     (pow_nonneg hL_pos.le _)
-          have hL_cancel : L ^ rv.1 * L ^ cv.1 * L ^ (-δ₀ - ((rv.1 + cv.1 : ℕ) : ℝ)) =
+          have hL_cancel : L ^ rv.val * L ^ cv.val * L ^ (-δ₀ - ((rv.val + cv.val : ℕ) : ℝ)) =
               L ^ (-δ₀) := by
-            rw [← pow_add, ← Real.rpow_natCast L (rv.1 + cv.1), ← Real.rpow_add hL_pos]
+            rw [← pow_add, ← Real.rpow_natCast L (rv.val + cv.val), ← Real.rpow_add hL_pos]
             congr 1; ring
           dsimp [B]
           calc
-            ((1 * p : ℝ) ^ (2 * 1 * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) *
-                (C₀ * L ^ (-δ₀ - ((rv.1 + cv.1 : ℕ) : ℝ)))
-                ≤ ((1 * p : ℝ) ^ (2 * 1 * p) * ((max C 1) ^ p * L ^ rv.1) *
-                    ((max C 1) ^ p * L ^ cv.1)) * (C₀ * L ^ (-δ₀ - ((rv.1 + cv.1 : ℕ) : ℝ))) := by
+            ((1 * p : ℝ) ^ (2 * 1 * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+                (C₀ * L ^ (-δ₀ - ((rv.val + cv.val : ℕ) : ℝ)))
+                ≤ ((1 * p : ℝ) ^ (2 * 1 * p) * ((max C 1) ^ p * L ^ rv.val) *
+                    ((max C 1) ^ p * L ^ cv.val)) *
+                    (C₀ * L ^ (-δ₀ - ((rv.val + cv.val : ℕ) : ℝ))) := by
                   gcongr
             _ = (1 * p : ℝ) ^ (2 * 1 * p) * (max C 1) ^ (2 * p) * C₀ *
-                  (L ^ rv.1 * L ^ cv.1 * L ^ (-δ₀ - ((rv.1 + cv.1 : ℕ) : ℝ))) := by
+                  (L ^ rv.val * L ^ cv.val * L ^ (-δ₀ - ((rv.val + cv.val : ℕ) : ℝ))) := by
                   rw [show 2 * p = p + p by ring, pow_add]; ring
             _ = (1 * p : ℝ) ^ (2 * 1 * p) * (max C 1) ^ (2 * p) * C₀ * L ^ (-δ₀) := by
                   rw [hL_cancel]

@@ -16,11 +16,13 @@ This module establishes the general coherence theorem for spectral risk measures
 $\rho_\sigma(P_f) = \int_0^1 \sigma(u)\,F_f^{-1}(u)\,du$ on arbitrary probability spaces
 $(\Omega, P)$:
 
+* `ProbabilityTheory.spectralRiskMeasure_map_add_le` and
+  `ProbabilityTheory.isCoherentRiskMeasure_lp_spectralRiskMeasure`: general subadditivity under
+  quantile integrability and $L^p$-coherence ($1 \le p \le \infty$) via dyadic step-spectrum
+  approximation, finite Kusuoka $\mathrm{CVaR}$ decomposition, and dominated convergence.
 * `ProbabilityTheory.lInftySpectralRiskMeasure` and
   `ProbabilityTheory.isCoherentRiskMeasure_lInftySpectralRiskMeasure`: coherence of every spectral
-  risk measure with `IsRiskSpectrum σ` (including unbounded $L^1$ spectra) on `Lp ℝ ∞ P`, proved
-  via dyadic step-spectrum approximation, finite Kusuoka $\mathrm{CVaR}$ decomposition, and
-  dominated convergence against bounded quantiles.
+  risk measure with `IsRiskSpectrum σ` (including unbounded $L^1$ spectra) on `Lp ℝ ∞ P`.
 * `ProbabilityTheory.l1SpectralRiskMeasure` and
   `ProbabilityTheory.isCoherentRiskMeasure_l1SpectralRiskMeasure`: coherence on `Lp ℝ 1 P` for
   bounded risk spectra, with `ProbabilityTheory.l1SpectralRiskMeasure_cvarSpectrum` identifying
@@ -28,11 +30,18 @@ $(\Omega, P)$:
 
 ## Main declarations
 
+* `ProbabilityTheory.spectralRiskMeasure_map_add_le`
+* `ProbabilityTheory.isCoherentRiskMeasure_lp_spectralRiskMeasure`
 * `ProbabilityTheory.lInftySpectralRiskMeasure`
 * `ProbabilityTheory.isCoherentRiskMeasure_lInftySpectralRiskMeasure`
 * `ProbabilityTheory.l1SpectralRiskMeasure`
 * `ProbabilityTheory.isCoherentRiskMeasure_l1SpectralRiskMeasure`
 * `ProbabilityTheory.l1SpectralRiskMeasure_cvarSpectrum`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,9 +83,9 @@ private lemma exists_mem_dyadic_interval {n : ℕ} {u : ℝ}
   refine ⟨i, (Finset.mem_filter.mp (s.max'_mem hs)).2, ?_⟩
   by_cases hlast : i = Fin.last n
   · rw [hlast, Fin.succ_last]; exact hu.2
-  · have hlt : i.1 + 1 < n + 1 := by
-      have hne : i.1 ≠ n := fun h ↦ hlast (Fin.ext h); omega
-    let i' : Fin (n + 1) := ⟨i.1 + 1, hlt⟩
+  · have hlt : i.val + 1 < n + 1 := by
+      have hne : i.val ≠ n := fun h ↦ hlast (Fin.ext h); omega
+    let i' : Fin (n + 1) := ⟨i.val + 1, hlt⟩
     have hi'_not : i' ∉ s := fun hmem ↦ by
       have hle : i' ≤ i := s.le_max' i' hmem
       simp only [Fin.le_def, i'] at hle; omega
@@ -146,7 +155,7 @@ private lemma dyadicStep_tendsto_ae {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ)
 
 private lemma spectralRiskMeasure_map_mono {P : Measure Ω} [IsProbabilityMeasure P]
     {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ) {f g : Ω → ℝ}
-    (hf_int : Integrable f P) (hg_int : Integrable g P)
+    (hf_ae : AEMeasurable f P) (hg_ae : AEMeasurable g P)
     (hf_srm : IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1))
     (hg_srm : IntegrableOn (fun u ↦ σ u * (P.map g).quantile u) (Set.Ioo (0 : ℝ) 1))
     (hfg : f ≤ᵐ[P] g) :
@@ -154,30 +163,35 @@ private lemma spectralRiskMeasure_map_mono {P : Measure Ω} [IsProbabilityMeasur
   refine spectralRiskMeasure_mono_of_cdf_le (fun _ ht ↦ hσ.nonneg_of_mem_Ioo ht)
     hf_srm hg_srm fun x ↦ ?_
   rw [cdf_eq_real, cdf_eq_real, measureReal_def, measureReal_def,
-    Measure.map_apply_of_aemeasurable hg_int.aemeasurable measurableSet_Iic,
-    Measure.map_apply_of_aemeasurable hf_int.aemeasurable measurableSet_Iic]
+    Measure.map_apply_of_aemeasurable hg_ae measurableSet_Iic,
+    Measure.map_apply_of_aemeasurable hf_ae measurableSet_Iic]
   refine ENNReal.toReal_mono (measure_ne_top P _) (measure_mono_ae ?_)
   filter_upwards [hfg] with ω hω hg_le
   exact hω.trans hg_le
 
-private lemma spectralRiskMeasure_map_add_le {P : Measure Ω} [IsProbabilityMeasure P]
+/-- **General subadditivity of `spectralRiskMeasure`**: for every risk spectrum `σ` and integrable
+random variables `f, g, h` on a probability space `(Ω, P)` with `h =ᵐ[P] f + g` such that
+`σ * quantile` is integrable on `(0, 1)` for `f`, `g`, and `h`,
+`spectralRiskMeasure σ (P.map h) ≤`
+`spectralRiskMeasure σ (P.map f) + spectralRiskMeasure σ (P.map g)`. -/
+theorem spectralRiskMeasure_map_add_le {P : Measure Ω} [IsProbabilityMeasure P]
     {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ) {f g h : Ω → ℝ}
     (hf_int : Integrable f P) (hg_int : Integrable g P) (hh_int : Integrable h P)
     (hh_ae : h =ᵐ[P] f + g)
-    (hf_abs : IntegrableOn (fun u ↦ σ u * |(P.map f).quantile u|) (Set.Ioo (0 : ℝ) 1))
-    (hg_abs : IntegrableOn (fun u ↦ σ u * |(P.map g).quantile u|) (Set.Ioo (0 : ℝ) 1))
-    (hh_abs : IntegrableOn (fun u ↦ σ u * |(P.map h).quantile u|) (Set.Ioo (0 : ℝ) 1)) :
+    (hf_srm : IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1))
+    (hg_srm : IntegrableOn (fun u ↦ σ u * (P.map g).quantile u) (Set.Ioo (0 : ℝ) 1))
+    (hh_srm : IntegrableOn (fun u ↦ σ u * (P.map h).quantile u) (Set.Ioo (0 : ℝ) 1)) :
     spectralRiskMeasure σ (P.map h) ≤
       spectralRiskMeasure σ (P.map f) + spectralRiskMeasure σ (P.map g) := by
   have hstep_lim : ∀ {k : Ω → ℝ},
-      IntegrableOn (fun u ↦ σ u * |(P.map k).quantile u|) (Set.Ioo (0 : ℝ) 1) →
+      IntegrableOn (fun u ↦ σ u * (P.map k).quantile u) (Set.Ioo (0 : ℝ) 1) →
       Tendsto (fun n ↦ spectralRiskMeasure (dyadicBreakpoints n |> fun t ↦
           stepSpectrum t (fun i ↦ σ (t i.castSucc))) (P.map k))
         atTop (𝓝 (spectralRiskMeasure σ (P.map k))) := by
-    intro k hk_abs
+    intro k hk_srm
     simp_rw [spectralRiskMeasure_apply]
-    refine tendsto_integral_of_dominated_convergence (fun u ↦ σ u * |(P.map k).quantile u|)
-      (fun n ↦ ?_) hk_abs (fun n ↦ ?_) ?_
+    refine tendsto_integral_of_dominated_convergence (fun u ↦ ‖σ u * (P.map k).quantile u‖)
+      (fun n ↦ ?_) hk_srm.norm (fun n ↦ ?_) ?_
     · have hsm : Measurable (stepSpectrum (dyadicBreakpoints n)
           (fun i ↦ σ (dyadicBreakpoints n i.castSucc))) := by
         rw [stepSpectrum_def]
@@ -186,7 +200,8 @@ private lemma spectralRiskMeasure_map_add_le {P : Measure Ω} [IsProbabilityMeas
       exact (hsm.mul (Measure.measurable_quantile _)).aestronglyMeasurable
     · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
       obtain ⟨h0, hle⟩ := dyadicStep_le_self hσ n hu
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg h0]
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg h0,
+        abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu)]
       exact mul_le_mul_of_nonneg_right hle (abs_nonneg _)
     · filter_upwards [dyadicStep_tendsto_ae hσ] with u hu
       exact hu.mul_const ((P.map k).quantile u)
@@ -220,7 +235,7 @@ private lemma spectralRiskMeasure_map_add_le {P : Measure Ω} [IsProbabilityMeas
       ⟨ht0 ▸ ht.monotone (Fin.zero_le _), ht_lt i₂⟩
       (ht.monotone (Fin.castSucc_le_castSucc_iff.mpr hii))
     refine mul_le_mul_of_nonneg_left ?_ (kusuokaWeight_nonneg ht_lt hs_nn hs_mono j)
-    rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+    rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
     · have ht_val : dyadicBreakpoints n j.castSucc = 0 := by simp [dyadicBreakpoints, hj0]
       have : IsProbabilityMeasure (P.map h) :=
         (Measure.isProbabilityMeasure_map_iff hh_int.aemeasurable).mpr inferInstance
@@ -246,14 +261,55 @@ private lemma spectralRiskMeasure_map_add_le {P : Measure Ω} [IsProbabilityMeas
       rw [← rvExpectedShortfall_apply, ← rvExpectedShortfall_apply, ← rvExpectedShortfall_apply,
         rvExpectedShortfall_congr_ae hh_ae]
       exact rvExpectedShortfall_add_le hmem hf_int hg_int
-  exact le_of_tendsto_of_tendsto (hstep_lim hh_abs) ((hstep_lim hf_abs).add (hstep_lim hg_abs))
+  exact le_of_tendsto_of_tendsto (hstep_lim hh_srm) ((hstep_lim hf_srm).add (hstep_lim hg_srm))
     (Eventually.of_forall hstep_sub)
 
+/-- **General $L^p$-coherence of spectral risk measures**: for any `1 ≤ p ≤ ∞` and risk
+spectrum `σ`, if `σ * (P.map f).quantile` is integrable on `(0, 1)` for every `f : Lp ℝ p P`,
+then `fun f : Lp ℝ p P ↦ spectralRiskMeasure σ (P.map f)` is a coherent risk measure on
+`Lp ℝ p P` relative to `Lp.const p P (1 : ℝ)`. -/
+theorem isCoherentRiskMeasure_lp_spectralRiskMeasure {P : Measure Ω} [IsProbabilityMeasure P]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ)
+    (h_srm : ∀ f : Lp ℝ p P,
+      IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1)) :
+    IsCoherentRiskMeasure (Lp.const p P (1 : ℝ))
+      (fun f : Lp ℝ p P ↦ spectralRiskMeasure σ (P.map f)) := by
+  rw [isCoherentRiskMeasure_iff, isMonetaryRiskMeasure_iff]
+  refine ⟨⟨fun f g hfg ↦ ?_, fun f c ↦ ?_⟩, fun c hc f ↦ ?_, fun f g ↦ ?_⟩
+  · exact spectralRiskMeasure_map_mono hσ (Lp.aestronglyMeasurable f).aemeasurable
+      (Lp.aestronglyMeasurable g).aemeasurable (h_srm f) (h_srm g) ((Lp.coeFn_le f g).mpr hfg)
+  · have hae : ((f + c • Lp.const p P (1 : ℝ) : Lp ℝ p P) : Ω → ℝ) =ᵐ[P] fun ω ↦ f ω + c := by
+      filter_upwards [Lp.coeFn_add f (c • Lp.const p P (1 : ℝ)),
+        Lp.coeFn_smul c (Lp.const p P (1 : ℝ)), Lp.coeFn_const p P (1 : ℝ)]
+        with ω hadd hsmul hconst
+      simp only [hadd, Pi.add_apply, hsmul, Pi.smul_apply, hconst, Function.const_apply,
+        smul_eq_mul, mul_one]
+    have : IsProbabilityMeasure (P.map f) :=
+      (Measure.isProbabilityMeasure_map_iff (Lp.aestronglyMeasurable f).aemeasurable).mpr
+        inferInstance
+    have hadd_m : Measurable (fun x : ℝ ↦ x + c) := measurable_id.add measurable_const
+    have hmap : Measure.map (fun ω ↦ f ω + c) P = (P.map f).map (· + c) :=
+      (AEMeasurable.map_map_of_aemeasurable hadd_m.aemeasurable
+        (Lp.aestronglyMeasurable f).aemeasurable).symm
+    rw [Measure.map_congr hae, hmap]
+    exact spectralRiskMeasure_map_add_const hσ.setIntegral_eq_one (h_srm f) c
+  · have : IsProbabilityMeasure (P.map f) :=
+      (Measure.isProbabilityMeasure_map_iff (Lp.aestronglyMeasurable f).aemeasurable).mpr
+        inferInstance
+    have hmul_m : Measurable (fun x : ℝ ↦ c * x) := measurable_const.mul measurable_id
+    have hmap : Measure.map (fun ω ↦ c * f ω) P = (P.map f).map (c * ·) :=
+      (AEMeasurable.map_map_of_aemeasurable hmul_m.aemeasurable
+        (Lp.aestronglyMeasurable f).aemeasurable).symm
+    have hsmul_ae : (c • (f : Ω → ℝ)) =ᵐ[P] fun ω ↦ c * f ω := ae_of_all _ fun _ ↦ rfl
+    rw [Measure.map_congr ((Lp.coeFn_smul c f).trans hsmul_ae), hmap]
+    exact spectralRiskMeasure_map_const_mul σ (P.map f) hc
+  · exact spectralRiskMeasure_map_add_le hσ ((Lp.memLp f).integrable Fact.out)
+      ((Lp.memLp g).integrable Fact.out) ((Lp.memLp (f + g)).integrable Fact.out)
+      (Lp.coeFn_add f g) (h_srm f) (h_srm g) (h_srm (f + g))
+
 private lemma lInfty_quantile_bdd {P : Measure Ω} [IsProbabilityMeasure P] (f : Lp ℝ ∞ P) :
-    Integrable (f : Ω → ℝ) P ∧
-      ∃ M : ℝ, 0 ≤ M ∧ ∀ u ∈ Set.Ioo (0 : ℝ) 1, |(P.map f).quantile u| ≤ M := by
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ u ∈ Set.Ioo (0 : ℝ) 1, |(P.map f).quantile u| ≤ M := by
   have hmem := Lp.memLp f
-  have hint : Integrable (f : Ω → ℝ) P := hmem.integrable le_top
   have hlt : eLpNormEssSup (f : Ω → ℝ) P < ⊤ := by
     have he := hmem.eLpNorm_lt_top
     rwa [eLpNorm_exponent_top (Lp.aestronglyMeasurable f)] at he
@@ -269,26 +325,21 @@ private lemma lInfty_quantile_bdd {P : Measure Ω} [IsProbabilityMeasure P] (f :
   have : IsProbabilityMeasure (P.map f) :=
     (Measure.isProbabilityMeasure_map_iff
       (Lp.aestronglyMeasurable f).aemeasurable).mpr inferInstance
-  refine ⟨hint, (C : ℝ), C.coe_nonneg, fun u hu ↦ abs_le.mpr ?_⟩
+  refine ⟨(C : ℝ), C.coe_nonneg, fun u hu ↦ abs_le.mpr ?_⟩
   exact ordConnected_Icc.quantile_mem hIcc_map hu.1 hu.2
 
 private lemma lInfty_srm_integrableOn {P : Measure Ω} [IsProbabilityMeasure P]
     {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ) (f : Lp ℝ ∞ P) :
-    IntegrableOn (fun u ↦ σ u * |(P.map f).quantile u|) (Set.Ioo (0 : ℝ) 1) ∧
-      IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1) := by
-  obtain ⟨_, M, _, hM⟩ := lInfty_quantile_bdd f
+    IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1) := by
+  obtain ⟨M, _, hM⟩ := lInfty_quantile_bdd f
   have hm_σ := hσ.integrableOn.aestronglyMeasurable
   have hm_q : AEStronglyMeasurable (fun u ↦ (P.map f).quantile u)
       (volume.restrict (Set.Ioo 0 1)) :=
     (Measure.measurable_quantile _).aestronglyMeasurable
-  refine ⟨(hσ.integrableOn.const_mul M).mono' (hm_σ.mul hm_q.norm) ?_,
-    (hσ.integrableOn.const_mul M).mono' (hm_σ.mul hm_q) ?_⟩
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    rw [Real.norm_eq_abs, abs_mul, abs_abs, abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu), mul_comm M]
-    exact mul_le_mul_of_nonneg_left (hM u hu) (hσ.nonneg_of_mem_Ioo hu)
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu), mul_comm M]
-    exact mul_le_mul_of_nonneg_left (hM u hu) (hσ.nonneg_of_mem_Ioo hu)
+  refine (hσ.integrableOn.const_mul M).mono' (hm_σ.mul hm_q) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu), mul_comm M]
+  exact mul_le_mul_of_nonneg_left (hM u hu) (hσ.nonneg_of_mem_Ioo hu)
 
 /-- Bundled spectral risk measure on `Lp ℝ ∞ P` for risk spectrum `σ`. -/
 @[expose] noncomputable def lInftySpectralRiskMeasure (P : Measure Ω) (σ : ℝ → ℝ)
@@ -310,50 +361,13 @@ lemma lInftySpectralRiskMeasure_apply (P : Measure Ω) (σ : ℝ → ℝ) (f : L
 `Lp.const ∞ P 1`. -/
 theorem isCoherentRiskMeasure_lInftySpectralRiskMeasure {P : Measure Ω} [IsProbabilityMeasure P]
     {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ) :
-    IsCoherentRiskMeasure (Lp.const ∞ P (1 : ℝ)) (lInftySpectralRiskMeasure P σ) := by
-  rw [isCoherentRiskMeasure_iff, isMonetaryRiskMeasure_iff]
-  refine ⟨⟨fun f g hfg ↦ ?_, fun f c ↦ ?_⟩, fun c hc f ↦ ?_, fun f g ↦ ?_⟩
-  · exact spectralRiskMeasure_map_mono hσ (lInfty_quantile_bdd f).1 (lInfty_quantile_bdd g).1
-      (lInfty_srm_integrableOn hσ f).2 (lInfty_srm_integrableOn hσ g).2
-      ((Lp.coeFn_le f g).mpr hfg)
-  · have hae : ((f + c • Lp.const ∞ P (1 : ℝ) : Lp ℝ ∞ P) : Ω → ℝ) =ᵐ[P] fun ω ↦ f ω + c := by
-      filter_upwards [Lp.coeFn_add f (c • Lp.const ∞ P (1 : ℝ)),
-        Lp.coeFn_smul c (Lp.const ∞ P (1 : ℝ)), Lp.coeFn_const ∞ P (1 : ℝ)]
-        with ω hadd hsmul hconst
-      simp only [hadd, Pi.add_apply, hsmul, Pi.smul_apply, hconst, Function.const_apply,
-        smul_eq_mul, mul_one]
-    have : IsProbabilityMeasure (P.map f) :=
-      (Measure.isProbabilityMeasure_map_iff (Lp.aestronglyMeasurable f).aemeasurable).mpr
-        inferInstance
-    have hadd_m : Measurable (fun x : ℝ ↦ x + c) := measurable_id.add measurable_const
-    have hmap : Measure.map (fun ω ↦ f ω + c) P = (P.map f).map (· + c) :=
-      (AEMeasurable.map_map_of_aemeasurable hadd_m.aemeasurable
-        (Lp.aestronglyMeasurable f).aemeasurable).symm
-    rw [lInftySpectralRiskMeasure_apply, lInftySpectralRiskMeasure_apply, Measure.map_congr hae,
-      hmap]
-    exact spectralRiskMeasure_map_add_const hσ.setIntegral_eq_one
-      (lInfty_srm_integrableOn hσ f).2 c
-  · have : IsProbabilityMeasure (P.map f) :=
-      (Measure.isProbabilityMeasure_map_iff (Lp.aestronglyMeasurable f).aemeasurable).mpr
-        inferInstance
-    have hmul_m : Measurable (fun x : ℝ ↦ c * x) := measurable_const.mul measurable_id
-    have hmap : Measure.map (fun ω ↦ c * f ω) P = (P.map f).map (c * ·) :=
-      (AEMeasurable.map_map_of_aemeasurable hmul_m.aemeasurable
-        (Lp.aestronglyMeasurable f).aemeasurable).symm
-    have hsmul_ae : (c • (f : Ω → ℝ)) =ᵐ[P] fun ω ↦ c * f ω := ae_of_all _ fun _ ↦ rfl
-    rw [lInftySpectralRiskMeasure_apply, lInftySpectralRiskMeasure_apply,
-      Measure.map_congr ((Lp.coeFn_smul c f).trans hsmul_ae), hmap]
-    exact spectralRiskMeasure_map_const_mul σ (P.map f) hc
-  · exact spectralRiskMeasure_map_add_le hσ (lInfty_quantile_bdd f).1 (lInfty_quantile_bdd g).1
-      (lInfty_quantile_bdd (f + g)).1 (Lp.coeFn_add f g)
-      (lInfty_srm_integrableOn hσ f).1 (lInfty_srm_integrableOn hσ g).1
-      (lInfty_srm_integrableOn hσ (f + g)).1
+    IsCoherentRiskMeasure (Lp.const ∞ P (1 : ℝ)) (lInftySpectralRiskMeasure P σ) :=
+  isCoherentRiskMeasure_lp_spectralRiskMeasure hσ (lInfty_srm_integrableOn hσ)
 
 private lemma l1_srm_integrableOn {P : Measure Ω} [IsProbabilityMeasure P] {σ : ℝ → ℝ}
     (hσ : IsRiskSpectrum σ) {C : ℝ} (hσ_bdd : ∀ t ∈ Set.Ico (0 : ℝ) 1, σ t ≤ C)
     (f : Lp ℝ 1 P) :
-    IntegrableOn (fun u ↦ σ u * |(P.map f).quantile u|) (Set.Ioo (0 : ℝ) 1) ∧
-      IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1) := by
+    IntegrableOn (fun u ↦ σ u * (P.map f).quantile u) (Set.Ioo (0 : ℝ) 1) := by
   have : IsProbabilityMeasure (P.map f) :=
     (Measure.isProbabilityMeasure_map_iff
       (Lp.aestronglyMeasurable f).aemeasurable).mpr inferInstance
@@ -361,15 +375,11 @@ private lemma l1_srm_integrableOn {P : Measure Ω} [IsProbabilityMeasure P] {σ 
     (Measure.integrableOn_quantile_iff (P.map f)).mpr
       ((integrable_map_measure aestronglyMeasurable_id
         (Lp.aestronglyMeasurable f).aemeasurable).mpr (L1.integrable_coeFn f))
-  have hm_σ := hσ.integrableOn.aestronglyMeasurable
-  refine ⟨(hq.abs.const_mul C).mono' (hm_σ.mul hq.aestronglyMeasurable.norm) ?_,
-    (hq.abs.const_mul C).mono' (hm_σ.mul hq.aestronglyMeasurable) ?_⟩
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    rw [Real.norm_eq_abs, abs_mul, abs_abs, abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu)]
-    exact mul_le_mul_of_nonneg_right (hσ_bdd u ⟨hu.1.le, hu.2⟩) (abs_nonneg _)
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu)]
-    exact mul_le_mul_of_nonneg_right (hσ_bdd u ⟨hu.1.le, hu.2⟩) (abs_nonneg _)
+  refine (hq.abs.const_mul C).mono'
+    (hσ.integrableOn.aestronglyMeasurable.mul hq.aestronglyMeasurable) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hσ.nonneg_of_mem_Ioo hu)]
+  exact mul_le_mul_of_nonneg_right (hσ_bdd u ⟨hu.1.le, hu.2⟩) (abs_nonneg _)
 
 /-- Bundled spectral risk measure on `Lp ℝ 1 P` for risk spectrum `σ`. -/
 @[expose] noncomputable def l1SpectralRiskMeasure (P : Measure Ω) (σ : ℝ → ℝ)
@@ -390,43 +400,8 @@ lemma l1SpectralRiskMeasure_apply (P : Measure Ω) (σ : ℝ → ℝ) (f : Lp �
 `Lp ℝ 1 P` relative to `Lp.const 1 P 1`. -/
 theorem isCoherentRiskMeasure_l1SpectralRiskMeasure {P : Measure Ω} [IsProbabilityMeasure P]
     {σ : ℝ → ℝ} (hσ : IsRiskSpectrum σ) {C : ℝ} (hσ_bdd : ∀ t ∈ Set.Ico (0 : ℝ) 1, σ t ≤ C) :
-    IsCoherentRiskMeasure (Lp.const 1 P (1 : ℝ)) (l1SpectralRiskMeasure P σ) := by
-  rw [isCoherentRiskMeasure_iff, isMonetaryRiskMeasure_iff]
-  refine ⟨⟨fun f g hfg ↦ ?_, fun f c ↦ ?_⟩, fun c hc f ↦ ?_, fun f g ↦ ?_⟩
-  · exact spectralRiskMeasure_map_mono hσ (L1.integrable_coeFn f) (L1.integrable_coeFn g)
-      (l1_srm_integrableOn hσ hσ_bdd f).2 (l1_srm_integrableOn hσ hσ_bdd g).2
-      ((Lp.coeFn_le f g).mpr hfg)
-  · have hae : ((f + c • Lp.const 1 P (1 : ℝ) : Lp ℝ 1 P) : Ω → ℝ) =ᵐ[P] fun ω ↦ f ω + c := by
-      filter_upwards [Lp.coeFn_add f (c • Lp.const 1 P (1 : ℝ)),
-        Lp.coeFn_smul c (Lp.const 1 P (1 : ℝ)), Lp.coeFn_const 1 P (1 : ℝ)]
-        with ω hadd hsmul hconst
-      simp only [hadd, Pi.add_apply, hsmul, Pi.smul_apply, hconst, Function.const_apply,
-        smul_eq_mul, mul_one]
-    have : IsProbabilityMeasure (P.map f) :=
-      (Measure.isProbabilityMeasure_map_iff (Lp.aestronglyMeasurable f).aemeasurable).mpr
-        inferInstance
-    have hadd_m : Measurable (fun x : ℝ ↦ x + c) := measurable_id.add measurable_const
-    have hmap : Measure.map (fun ω ↦ f ω + c) P = (P.map f).map (· + c) :=
-      (AEMeasurable.map_map_of_aemeasurable hadd_m.aemeasurable
-        (Lp.aestronglyMeasurable f).aemeasurable).symm
-    rw [l1SpectralRiskMeasure_apply, l1SpectralRiskMeasure_apply, Measure.map_congr hae, hmap]
-    exact spectralRiskMeasure_map_add_const hσ.setIntegral_eq_one
-      (l1_srm_integrableOn hσ hσ_bdd f).2 c
-  · have : IsProbabilityMeasure (P.map f) :=
-      (Measure.isProbabilityMeasure_map_iff (Lp.aestronglyMeasurable f).aemeasurable).mpr
-        inferInstance
-    have hmul_m : Measurable (fun x : ℝ ↦ c * x) := measurable_const.mul measurable_id
-    have hmap : Measure.map (fun ω ↦ c * f ω) P = (P.map f).map (c * ·) :=
-      (AEMeasurable.map_map_of_aemeasurable hmul_m.aemeasurable
-        (Lp.aestronglyMeasurable f).aemeasurable).symm
-    have hsmul_ae : (c • (f : Ω → ℝ)) =ᵐ[P] fun ω ↦ c * f ω := ae_of_all _ fun _ ↦ rfl
-    rw [l1SpectralRiskMeasure_apply, l1SpectralRiskMeasure_apply,
-      Measure.map_congr ((Lp.coeFn_smul c f).trans hsmul_ae), hmap]
-    exact spectralRiskMeasure_map_const_mul σ (P.map f) hc
-  · exact spectralRiskMeasure_map_add_le hσ (L1.integrable_coeFn f) (L1.integrable_coeFn g)
-      (L1.integrable_coeFn (f + g)) (Lp.coeFn_add f g)
-      (l1_srm_integrableOn hσ hσ_bdd f).1 (l1_srm_integrableOn hσ hσ_bdd g).1
-      (l1_srm_integrableOn hσ hσ_bdd (f + g)).1
+    IsCoherentRiskMeasure (Lp.const 1 P (1 : ℝ)) (l1SpectralRiskMeasure P σ) :=
+  isCoherentRiskMeasure_lp_spectralRiskMeasure hσ (l1_srm_integrableOn hσ hσ_bdd)
 
 /-- At the $\mathrm{CVaR}$ spectrum `cvarSpectrum α` (`α ∈ Ioo 0 1`), `l1SpectralRiskMeasure`
 equals `l1ExpectedShortfall`. -/

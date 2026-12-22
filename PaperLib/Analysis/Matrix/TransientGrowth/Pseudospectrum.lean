@@ -18,6 +18,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -60,6 +61,12 @@ $\ell^2$ operator norm $\|\cdot\|_{2 \to 2}$, this module develops:
   `Matrix.l2_opNorm_inv_sub_le_of_forall_norm_exp_le`,
   `Matrix.kreissConst_le_of_forall_norm_exp_le`,
   `Matrix.kreissConst_le_sSup_l2_opNorm_exp_of_hurwitz`.
+
+## References
+
+* Fasma Diele, Andrew L. Krause, Deborah Lacitignola, Carmela Marangi, Angela Monti, et al.,
+  *Transient Instability and Patterns of Reactivity in Diffusive-Chemotaxis Soil Carbon
+  Dynamics*, arXiv:2501.08757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -687,7 +694,7 @@ theorem l2_opNorm_inv_sub_le_of_forall_norm_exp_le (A : Matrix ι ι ℂ) {M : �
   let B : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι :=
     toEuclideanCLM (𝕜 := ℂ) (z • (1 : Matrix ι ι ℂ) - A)
   have hexp_eq : ∀ s : ℝ, toEuclideanCLM (𝕜 := ℂ) (exp ((s : ℂ) • A)) = exp (s • T) := fun s ↦ by
-    rw [toEuclideanCLM_exp_rclike, map_smul, Complex.coe_smul]
+    rw [Matrix.toEuclideanCLM_exp, map_smul, Complex.coe_smul]
   have hZB : Z * B = 1 := by
     rw [← map_mul, Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hunit), map_one]
   let +nondep : NormedAlgebra ℚ (EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) :=
@@ -847,7 +854,7 @@ theorem kreissConst_le_sSup_l2_opNorm_exp_of_hurwitz (A : Matrix ι ι ℂ)
       .restrictScalars ℚ ℂ _
     have hexp_spec : ∀ w ∈ spectrum ℂ (exp T), ‖w‖₊ < 1 := by
       intro w hw
-      have h1 : w ∈ exp '' spectrum ℂ T := by rwa [← ContinuousLinearMap.spectrum_exp]
+      have h1 : w ∈ exp '' spectrum ℂ T := by rwa [← spectrum.map_exp]
       obtain ⟨μ, hμ, rfl⟩ := h1
       have hμA : μ ∈ spectrum ℂ A := by
         change μ ∈ spectrum ℂ ((toEuclideanCLM (n := ι) (𝕜 := ℂ)).toAlgEquiv A) at hμ
@@ -855,14 +862,15 @@ theorem kreissConst_le_sSup_l2_opNorm_exp_of_hurwitz (A : Matrix ι ι ℂ)
       rw [← NNReal.coe_lt_coe, coe_nnNorm, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp,
         NNReal.coe_one, Real.exp_lt_one_iff]
       exact hspec μ hμA
-    have hρ := spectrum.spectralRadius_lt_of_forall_lt _ hexp_spec
+    have hρ := spectrum.spectralRadius_lt_of_forall_lt _ (r := 1) fun z hz ↦ by
+      simpa [eNorm_eq_nnNorm] using ENNReal.coe_lt_coe.2 (hexp_spec z hz)
     rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.coe_one, ENNReal.ofReal_lt_one] at hρ
     obtain ⟨C, _, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt _ hρ
     simp only [one_pow, mul_one] at hC
     refine ⟨C * Real.exp ‖T‖, ?_⟩
     rintro _ ⟨t, ht, rfl⟩
     dsimp only
-    rw [← l2_opNorm_toEuclideanCLM, toEuclideanCLM_exp_rclike, map_smul]
+    rw [← l2_opNorm_toEuclideanCLM, Matrix.toEuclideanCLM_exp, map_smul]
     exact TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le
       ContinuousLinearMap.norm_id_le hC ht
   refine ⟨hbounded, kreissConst_le_of_forall_norm_exp_le A fun t ht ↦ ?_⟩

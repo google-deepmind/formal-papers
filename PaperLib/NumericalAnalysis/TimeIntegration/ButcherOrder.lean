@@ -55,6 +55,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   1993, Chapter II, ISBN 978-3-540-56670-0.
 - J. C. Butcher, *Numerical Methods for Ordinary Differential Equations*, 3rd ed., John Wiley &
   Sons, Chichester, 2016, Chapter 3, ISBN 978-1-119-12150-3.
+* Fabio Nobile, Sébastien Riffaud, *High-order BUG dynamical low-rank integrators based on
+  explicit Runge--Kutta methods*, arXiv:2502.07040 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -351,20 +353,20 @@ theorem explicitStages_autonomize {T : ButcherTableau s} (hT : T.IsExplicit)
     T.explicitStages (fun tx : ℝ × E ↦ ((1 : ℝ), F tx.1 tx.2)) h (t₀, y₀) i =
       (t₀ + h * T.nodes i, T.explicitStagesNonauto F t₀ h y₀ i) := by
   let F_aut : ℝ × E → ℝ × E := fun tx ↦ (1, F tx.1 tx.2)
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → T.explicitStages F_aut h (t₀, y₀) m =
-      (t₀ + h * T.nodes m, T.explicitStagesNonauto F t₀ h y₀ m) from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → T.explicitStages F_aut h (t₀, y₀) m =
+      (t₀ + h * T.nodes m, T.explicitStagesNonauto F t₀ h y₀ m) from hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm; rw [explicitStages_apply, explicitStagesNonauto_apply]; ext
     · simp only [Prod.fst_add, Prod.smul_fst, Prod.fst_sum, smul_eq_mul]
       congr 2; rw [hnode m]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hj : j.1 < m.1
+      by_cases hj : j.val < m.val
       · simp [hj, F_aut]
       · simp [hj, hT m j (Fin.le_def.mpr (Nat.le_of_not_lt hj))]
     · simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sum]
       congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hj : j.1 < m.1
-      · simp [hj, F_aut, ih j.1 (hm ▸ hj) j rfl]
+      by_cases hj : j.val < m.val
+      · simp [hj, F_aut, ih j.val (hm ▸ hj) j rfl]
       · simp [hj]
 
 /-- **Runge–Kutta Step Autonomization Identity**: when `T` is explicit, node-consistent, and
@@ -388,18 +390,18 @@ variable {s : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private lemma contDiff_explicitStages_uncurry (T : ButcherTableau s) {p : ℕ} {G : E → E}
     (hG : ContDiff ℝ p G) (i : Fin s) :
     ContDiff ℝ p (fun uy : ℝ × E ↦ T.explicitStages G uy.1 uy.2 i) := by
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
-      ContDiff ℝ p (fun uy : ℝ × E ↦ T.explicitStages G uy.1 uy.2 m) from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
+      ContDiff ℝ p (fun uy : ℝ × E ↦ T.explicitStages G uy.1 uy.2 m) from hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
     have heq : (fun uy : ℝ × E ↦ T.explicitStages G uy.1 uy.2 m) = fun uy : ℝ × E ↦
         uy.2 + uy.1 • ∑ j : Fin s,
-          if j.1 < m.1 then T.matrix m j • G (T.explicitStages G uy.1 uy.2 j) else 0 := by
+          if j.val < m.val then T.matrix m j • G (T.explicitStages G uy.1 uy.2 j) else 0 := by
       ext uy; exact T.explicitStages_apply G uy.1 uy.2 m
     rw [heq]; refine contDiff_snd.add (contDiff_fst.smul (ContDiff.sum fun j _ ↦ ?_))
-    by_cases hj : j.1 < m.1
-    · simp only [hj, ↓reduceIte]; exact contDiff_const.smul (hG.comp (ih j.1 (hm ▸ hj) j rfl))
+    by_cases hj : j.val < m.val
+    · simp only [hj, ↓reduceIte]; exact contDiff_const.smul (hG.comp (ih j.val (hm ▸ hj) j rfl))
     · simp only [hj, ↓reduceIte]; exact contDiff_const
 
 private lemma contDiff_explicitStages_step (T : ButcherTableau s) {p : ℕ} {G : E → E}

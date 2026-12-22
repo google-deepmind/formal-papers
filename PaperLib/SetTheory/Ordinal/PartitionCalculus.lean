@@ -46,6 +46,11 @@ carrier types (`Ordinal.ToType`, arbitrary `[LinearOrder X] [WellFoundedLT X]`):
   `Ordinal.not_partitionArrow₂_self_three_of_not_isPrincipal_add`.
 - `Ordinal.IsPrincipal.exists_subset_typeLT_eq_and_forall_lt`,
   `Ordinal.exists_list_isPrincipal_add_orderType`.
+
+## References
+
+* Lawrence C. Paulson, *A Formalised Theorem in the Partition Calculus*, arXiv:2104.11613 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,13 +87,13 @@ lemma typeLT_le_of_subset_toType {α : Ordinal.{u}} (S : Set α.ToType) : typeLT
 /-- Order isomorphism between two subsets `S ⊆ X` and `e '' S ⊆ Y` induced by an `OrderIso`. -/
 private noncomputable def orderIsoImage {X Y : Type u} [LinearOrder X] [LinearOrder Y]
     (e : X ≃o Y) (S : Set X) : S ≃o (e '' S : Set Y) where
-  toFun x := ⟨e x.1, x.1, x.2, rfl⟩
-  invFun y := ⟨e.symm y.1, by
-    obtain ⟨x, hx, hxy⟩ := y.2
-    have hEq : e.symm y.1 = x := by rw [← hxy, e.symm_apply_apply]
+  toFun x := ⟨e x.val, x.val, x.property, rfl⟩
+  invFun y := ⟨e.symm y.val, by
+    obtain ⟨x, hx, hxy⟩ := y.property
+    have hEq : e.symm y.val = x := by rw [← hxy, e.symm_apply_apply]
     rwa [hEq]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := fun {_ _} ↦ e.le_iff_le
 
 /-- Image under an `OrderIso` preserves the order type of subsets. -/
@@ -106,18 +111,18 @@ lemma exists_split_typeLT_eq {X : Type u} [LinearOrder X] [WellFoundedLT X]
   rcases hβ.eq_or_lt with rfl | hlt
   · exact ⟨H, Subset.rfl, rfl, fun _ _ _ hy ↦ False.elim (hy.2 hy.1)⟩
   · let x₀ : H := enum (α := H) (· < ·) ⟨β, hlt⟩
-    let H₁ : Set X := {x ∈ H | x < x₀.1}
+    let H₁ : Set X := {x ∈ H | x < x₀.val}
     refine ⟨H₁, fun _ hx ↦ hx.1, ?_, fun x hx y hy ↦ ?_⟩
     · let iso : H₁ ≃o Iio x₀ :=
-        { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
-          invFun := fun y ↦ ⟨y.1.1, y.1.2, y.2⟩
+        { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
+          invFun := fun y ↦ ⟨y.val.val, y.val.property, y.property⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
           map_rel_iff' := Iff.rfl }
       rw [type_eq.mpr ⟨iso.toRelIsoLT⟩, type_Iio_lt]
       exact typein_enum (· < ·) hlt
     · have hyH : y ∈ H := hy.1
-      have hnot : ¬ (y < x₀.1) := fun hlt' ↦ hy.2 ⟨hyH, hlt'⟩
+      have hnot : ¬ (y < x₀.val) := fun hlt' ↦ hy.2 ⟨hyH, hlt'⟩
       exact hx.2.trans_le (not_lt.mp hnot)
 
 /-- If `β ≤ typeLT H`, then `H` contains a subset `H' ⊆ H` of order type `β`. -/
@@ -135,30 +140,31 @@ lemma typeLT_union_of_forall_lt {X : Type u} [LinearOrder X] [WellFoundedLT X]
   classical
   have hdisj : Disjoint S T := Set.disjoint_left.mpr fun x hxS hxT ↦ (hST x hxS x hxT).false
   let f : S ⊕ₗ T → (S ∪ T : Set X)
-    | Sum.inl x => ⟨x.1, Or.inl x.2⟩
-    | Sum.inr y => ⟨y.1, Or.inr y.2⟩
+    | Sum.inl x => ⟨x.val, Or.inl x.property⟩
+    | Sum.inr y => ⟨y.val, Or.inr y.property⟩
   let g : (S ∪ T : Set X) → S ⊕ₗ T := fun z ↦
-    if hz : z.1 ∈ S then Sum.inl ⟨z.1, hz⟩ else Sum.inr ⟨z.1, z.2.resolve_left hz⟩
+    if hz : z.val ∈ S then Sum.inl ⟨z.val, hz⟩ else Sum.inr ⟨z.val, z.property.resolve_left hz⟩
   let iso : S ⊕ₗ T ≃o (S ∪ T : Set X) :=
     { toFun := f
       invFun := g
       left_inv := by
         rintro (x | y)
         · dsimp only [f, g]
-          simp [x.2]
+          simp [x.property]
           rfl
-        · have hy : y.1 ∉ S := fun hx ↦ hdisj.le_bot ⟨hx, y.2⟩
+        · have hy : y.val ∉ S := fun hx ↦ hdisj.le_bot ⟨hx, y.property⟩
           dsimp only [f, g]
           simp [hy]
           rfl
       right_inv := fun z ↦ by
         dsimp only [f, g]
-        by_cases hz : z.1 ∈ S <;> simp [hz]
+        by_cases hz : z.val ∈ S <;> simp [hz]
       map_rel_iff' := by
         rintro (x₁ | y₁) (x₂ | y₂)
         · exact ⟨fun h ↦ Sum.Lex.inl h, fun h ↦ by cases h; assumption⟩
-        · exact iff_of_true (hST x₁.1 x₁.2 y₂.1 y₂.2).le (Sum.Lex.sep _ _)
-        · exact iff_of_false (not_le_of_gt (hST x₂.1 x₂.2 y₁.1 y₁.2)) (by rintro ⟨⟩)
+        · exact iff_of_true (hST x₁.val x₁.property y₂.val y₂.property).le (Sum.Lex.sep _ _)
+        · exact iff_of_false (not_le_of_gt (hST x₂.val x₂.property y₁.val y₁.property))
+            (by rintro ⟨⟩)
         · exact ⟨fun h ↦ Sum.Lex.inr h, fun h ↦ by cases h; assumption⟩ }
   rw [← type_eq.mpr ⟨iso.toRelIsoLT⟩, type_lt_sum_lex]
 
@@ -174,7 +180,7 @@ def PartitionArrow (α : Ordinal.{u}) {k : ℕ} (targets : Fin k → Ordinal.{u}
   ∀ c : {s : Finset α.ToType // s.card = n} → Fin k,
     ∃ (i : Fin k) (H : Set α.ToType),
       typeLT H = targets i ∧
-        ∀ s : {s : Finset α.ToType // s.card = n}, (s.1 : Set α.ToType) ⊆ H → c s = i
+        ∀ s : {s : Finset α.ToType // s.card = n}, (s.val : Set α.ToType) ⊆ H → c s = i
 
 /-- Unfolding identity for `Ordinal.PartitionArrow`. -/
 lemma partitionArrow_def (α : Ordinal.{u}) {k : ℕ} (targets : Fin k → Ordinal.{u}) (n : ℕ) :
@@ -182,7 +188,7 @@ lemma partitionArrow_def (α : Ordinal.{u}) {k : ℕ} (targets : Fin k → Ordin
       (∀ c : {s : Finset α.ToType // s.card = n} → Fin k,
         ∃ (i : Fin k) (H : Set α.ToType),
           typeLT H = targets i ∧
-            ∀ s : {s : Finset α.ToType // s.card = n}, (s.1 : Set α.ToType) ⊆ H → c s = i) :=
+            ∀ s : {s : Finset α.ToType // s.card = n}, (s.val : Set α.ToType) ⊆ H → c s = i) :=
   rfl
 
 /-- Logical unfolding for `Ordinal.PartitionArrow`. -/
@@ -192,7 +198,7 @@ lemma partitionArrow_iff {α : Ordinal.{u}} {k : ℕ} {targets : Fin k → Ordin
       ∀ c : {s : Finset α.ToType // s.card = n} → Fin k,
         ∃ (i : Fin k) (H : Set α.ToType),
           typeLT H = targets i ∧
-            ∀ s : {s : Finset α.ToType // s.card = n}, (s.1 : Set α.ToType) ⊆ H → c s = i :=
+            ∀ s : {s : Finset α.ToType // s.card = n}, (s.val : Set α.ToType) ⊆ H → c s = i :=
   Iff.rfl
 
 /-- Characterization of `Ordinal.PartitionArrow` using `targets i ≤ typeLT H`. -/
@@ -201,7 +207,7 @@ lemma partitionArrow_iff_le {α : Ordinal.{u}} {k : ℕ} {targets : Fin k → Or
       ∀ c : {s : Finset α.ToType // s.card = n} → Fin k,
         ∃ (i : Fin k) (H : Set α.ToType),
           targets i ≤ typeLT H ∧
-            ∀ s : {s : Finset α.ToType // s.card = n}, (s.1 : Set α.ToType) ⊆ H → c s = i := by
+            ∀ s : {s : Finset α.ToType // s.card = n}, (s.val : Set α.ToType) ⊆ H → c s = i := by
   refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
   · obtain ⟨i, H, hH, hc⟩ := h c
     exact ⟨i, H, hH.ge, hc⟩
@@ -214,7 +220,7 @@ private lemma pull_subset_map {X Y : Type*} {e : Y ↪ X} {H : Set Y} {s : Finse
     (hs : (s : Set X) ⊆ e '' H) :
     ∃ t : Finset Y, t.card = s.card ∧ (t : Set Y) ⊆ H ∧ t.map e = s := by
   classical
-  choose g hgH hge using fun x : s ↦ hs x.2
+  choose g hgH hge using fun x : s ↦ hs x.property
   have hg_inj : Injective g := fun a b hab ↦ Subtype.ext (by rw [← hge a, ← hge b, hab])
   refine ⟨s.attach.map ⟨g, hg_inj⟩, ?_, ?_, ?_⟩
   · simp
@@ -228,7 +234,7 @@ private lemma pull_subset_map {X Y : Type*} {e : Y ↪ X} {H : Set Y} {s : Finse
     obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp hy
     change e (g a) ∈ s
     rw [hge a]
-    exact a.2
+    exact a.property
 
 /-- Transporting `Ordinal.PartitionArrow` to an arbitrary well-ordered type `X` of order type
 `α`. -/
@@ -238,7 +244,7 @@ lemma partitionArrow_iff_wellOrder {X : Type u} [LinearOrder X] [WellFoundedLT X
       ∀ c : {s : Finset X // s.card = n} → Fin k,
         ∃ (i : Fin k) (H : Set X),
           typeLT H = targets i ∧
-            ∀ s : {s : Finset X // s.card = n}, (s.1 : Set X) ⊆ H → c s = i := by
+            ∀ s : {s : Finset X // s.card = n}, (s.val : Set X) ⊆ H → c s = i := by
   have he : Nonempty (X ≃o α.ToType) := by
     obtain ⟨f⟩ := type_eq.mp (hX.trans (type_toType α).symm)
     exact ⟨OrderIso.ofRelIsoLT f⟩
@@ -246,18 +252,18 @@ lemma partitionArrow_iff_wellOrder {X : Type u} [LinearOrder X] [WellFoundedLT X
   let emb : X ↪ α.ToType := e.toOrderEmbedding.toEmbedding
   let embInv : α.ToType ↪ X := e.symm.toOrderEmbedding.toEmbedding
   refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
-  · obtain ⟨i, H, hH, hc⟩ := h fun s ↦ c ⟨s.1.map embInv, by rw [Finset.card_map, s.2]⟩
+  · obtain ⟨i, H, hH, hc⟩ := h fun s ↦ c ⟨s.val.map embInv, by rw [Finset.card_map, s.property]⟩
     refine ⟨i, e.symm '' H, (typeLT_image_orderIso e.symm H).trans hH, fun s hs ↦ ?_⟩
     obtain ⟨t, ht_card, ht_sub, ht_map⟩ := pull_subset_map hs
-    have hseq : (⟨t.map embInv, by rw [Finset.card_map, ht_card, s.2]⟩ :
+    have hseq : (⟨t.map embInv, by rw [Finset.card_map, ht_card, s.property]⟩ :
         {r : Finset X // r.card = n}) = s := Subtype.ext ht_map
-    exact hseq ▸ hc ⟨t, ht_card.trans s.2⟩ ht_sub
-  · obtain ⟨i, H, hH, hc⟩ := h fun s ↦ c ⟨s.1.map emb, by rw [Finset.card_map, s.2]⟩
+    exact hseq ▸ hc ⟨t, ht_card.trans s.property⟩ ht_sub
+  · obtain ⟨i, H, hH, hc⟩ := h fun s ↦ c ⟨s.val.map emb, by rw [Finset.card_map, s.property]⟩
     refine ⟨i, e '' H, (typeLT_image_orderIso e H).trans hH, fun s hs ↦ ?_⟩
     obtain ⟨t, ht_card, ht_sub, ht_map⟩ := pull_subset_map hs
-    have hseq : (⟨t.map emb, by rw [Finset.card_map, ht_card, s.2]⟩ :
+    have hseq : (⟨t.map emb, by rw [Finset.card_map, ht_card, s.property]⟩ :
         {r : Finset α.ToType // r.card = n}) = s := Subtype.ext ht_map
-    exact hseq ▸ hc ⟨t, ht_card.trans s.2⟩ ht_sub
+    exact hseq ▸ hc ⟨t, ht_card.trans s.property⟩ ht_sub
 
 /-- Source monotonicity for `Ordinal.PartitionArrow`: if `α ≤ α'` and
 `α → (targets)^n`, then `α' → (targets)^n`. -/
@@ -270,14 +276,14 @@ lemma PartitionArrow.mono_left {α α' : Ordinal.{u}} {k : ℕ} {targets : Fin k
     (by rw [typeLT_univ, type_toType]; exact hα)
   let emb : S ↪ α'.ToType := Embedding.subtype _
   obtain ⟨i, H, hH, hc⟩ := (partitionArrow_iff_wellOrder hS).mp h
-    (fun s ↦ c ⟨s.1.map emb, by rw [Finset.card_map, s.2]⟩)
+    (fun s ↦ c ⟨s.val.map emb, by rw [Finset.card_map, s.property]⟩)
   refine ⟨i, emb '' H, ?_, fun s hs ↦ ?_⟩
   · have iso : H ≃o (emb '' H : Set α'.ToType) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.1, x.2, rfl⟩
-        invFun := fun y ↦ ⟨⟨y.1, by obtain ⟨x, _, hxy⟩ := y.2; exact hxy ▸ x.2⟩, by
-          obtain ⟨x, hx, hxy⟩ := y.2
-          have hxS : y.1 ∈ S := hxy ▸ x.2
-          have hEq : (⟨y.1, hxS⟩ : S) = x := Subtype.ext hxy.symm
+      { toFun := fun x ↦ ⟨x.val.val, x.val, x.property, rfl⟩
+        invFun := fun y ↦ ⟨⟨y.val, by obtain ⟨x, _, hxy⟩ := y.property; exact hxy ▸ x.property⟩, by
+          obtain ⟨x, hx, hxy⟩ := y.property
+          have hxS : y.val ∈ S := hxy ▸ x.property
+          have hEq : (⟨y.val, hxS⟩ : S) = x := Subtype.ext hxy.symm
           rwa [hEq]⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
@@ -285,9 +291,9 @@ lemma PartitionArrow.mono_left {α α' : Ordinal.{u}} {k : ℕ} {targets : Fin k
     rw [← type_eq.mpr ⟨iso.toRelIsoLT⟩]
     exact hH.ge
   · obtain ⟨t, ht_card, ht_sub, ht_map⟩ := pull_subset_map hs
-    have hseq : (⟨t.map emb, by rw [Finset.card_map, ht_card, s.2]⟩ :
+    have hseq : (⟨t.map emb, by rw [Finset.card_map, ht_card, s.property]⟩ :
         {r : Finset α'.ToType // r.card = n}) = s := Subtype.ext ht_map
-    exact hseq ▸ hc ⟨t, ht_card.trans s.2⟩ ht_sub
+    exact hseq ▸ hc ⟨t, ht_card.trans s.property⟩ ht_sub
 
 /-- Target monotonicity for `Ordinal.PartitionArrow`: shrinking any target preserves the partition
 arrow. -/
@@ -313,9 +319,9 @@ lemma partitionArrow₂_iff {α β γ : Ordinal.{u}} :
     PartitionArrow₂ α β γ ↔
       ∀ c : {s : Finset α.ToType // s.card = 2} → Fin 2,
         (∃ H : Set α.ToType, typeLT H = β ∧
-          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.1 : Set α.ToType) ⊆ H → c s = 0) ∨
+          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.val : Set α.ToType) ⊆ H → c s = 0) ∨
         (∃ H : Set α.ToType, typeLT H = γ ∧
-          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.1 : Set α.ToType) ⊆ H → c s = 1) := by
+          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.val : Set α.ToType) ⊆ H → c s = 1) := by
   refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
   · obtain ⟨i, H, hH, hc⟩ := h c
     obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
@@ -330,9 +336,9 @@ lemma partitionArrow₂_iff_le {α β γ : Ordinal.{u}} :
     PartitionArrow₂ α β γ ↔
       ∀ c : {s : Finset α.ToType // s.card = 2} → Fin 2,
         (∃ H : Set α.ToType, β ≤ typeLT H ∧
-          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.1 : Set α.ToType) ⊆ H → c s = 0) ∨
+          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.val : Set α.ToType) ⊆ H → c s = 0) ∨
         (∃ H : Set α.ToType, γ ≤ typeLT H ∧
-          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.1 : Set α.ToType) ⊆ H → c s = 1) := by
+          ∀ s : {s : Finset α.ToType // s.card = 2}, (s.val : Set α.ToType) ⊆ H → c s = 1) := by
   rw [PartitionArrow₂, partitionArrow_iff_le]
   refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
   · obtain ⟨i, H, hH, hc⟩ := h c
@@ -350,9 +356,9 @@ lemma partitionArrow₂_iff_wellOrder {X : Type u} [LinearOrder X] [WellFoundedL
     PartitionArrow₂ α β γ ↔
       ∀ c : {s : Finset X // s.card = 2} → Fin 2,
         (∃ H : Set X, typeLT H = β ∧
-          ∀ s : {s : Finset X // s.card = 2}, (s.1 : Set X) ⊆ H → c s = 0) ∨
+          ∀ s : {s : Finset X // s.card = 2}, (s.val : Set X) ⊆ H → c s = 0) ∨
         (∃ H : Set X, typeLT H = γ ∧
-          ∀ s : {s : Finset X // s.card = 2}, (s.1 : Set X) ⊆ H → c s = 1) := by
+          ∀ s : {s : Finset X // s.card = 2}, (s.val : Set X) ⊆ H → c s = 1) := by
   rw [PartitionArrow₂, partitionArrow_iff_wellOrder hX]
   refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
   · obtain ⟨i, H, hH, hc⟩ := h c
@@ -418,7 +424,7 @@ lemma partitionArrow₂_zero_left (α γ : Ordinal.{u}) : PartitionArrow₂ α 0
   intro _
   refine Or.inl ⟨∅, ?_, fun s hs ↦ False.elim ?_⟩
   · simp
-  · obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [s.2]; decide)
+  · obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [s.property]; decide)
     exact hs hx
 
 /-- Degenerate partition relation $\alpha \longrightarrow (\beta, 0)^2$. -/
@@ -435,10 +441,10 @@ lemma partitionArrow₂_one_left {α : Ordinal.{u}} (hα : 1 ≤ α) (γ : Ordin
   obtain ⟨x⟩ := hne
   refine Or.inl ⟨{x}, ?_, fun s hs ↦ False.elim ?_⟩
   · exact type_eq_one_of_unique _
-  · have hle : s.1.card ≤ ({x} : Finset α.ToType).card := by
-      have : s.1 ⊆ ({x} : Finset α.ToType) := fun y hy ↦ by simpa using hs hy
+  · have hle : s.val.card ≤ ({x} : Finset α.ToType).card := by
+      have : s.val ⊆ ({x} : Finset α.ToType) := fun y hy ↦ by simpa using hs hy
       exact Finset.card_le_card this
-    rw [s.2, Finset.card_singleton] at hle
+    rw [s.property, Finset.card_singleton] at hle
     omega
 
 /-- Degenerate partition relation $\alpha \longrightarrow (\beta, 1)^2$ for $\alpha \ge 1$. -/
@@ -453,11 +459,12 @@ theorem partitionArrow₂_self_two (α : Ordinal.{u}) : PartitionArrow₂ α α 
   intro c
   by_cases h : ∃ s : {s : Finset α.ToType // s.card = 2}, c s = 1
   · obtain ⟨s, hs⟩ := h
-    refine Or.inr ⟨(s.1 : Set α.ToType), ?_, fun t ht ↦ ?_⟩
-    · have : Fintype (s.1 : Set α.ToType) := inferInstance
-      simp [type_fintype, s.2]
-    · have hsub : t.1 ⊆ s.1 := fun x hx ↦ ht hx
-      have heq : t.1 = s.1 := Finset.eq_of_subset_of_card_le hsub (by rw [t.2, s.2])
+    refine Or.inr ⟨(s.val : Set α.ToType), ?_, fun t ht ↦ ?_⟩
+    · have : Fintype (s.val : Set α.ToType) := inferInstance
+      simp [type_fintype, s.property]
+    · have hsub : t.val ⊆ s.val := fun x hx ↦ ht hx
+      have heq : t.val = s.val :=
+          Finset.eq_of_subset_of_card_le hsub (by rw [t.property, s.property])
       have hsubeq : t = s := Subtype.ext heq
       exact hsubeq ▸ hs
   · push Not at h
@@ -494,10 +501,10 @@ theorem partitionArrow_omega0 (k n : ℕ) :
     · by_contra! hlt
       obtain ⟨m, hm⟩ := lt_omega0.mp hlt
       have : Finite H := by
-        rw [← Cardinal.lt_aleph0_iff_finite, ← card_type (α := H) (r := (· < ·)),
+        rw [← Cardinal.mk_lt_aleph0_iff, ← card_type (α := H) (r := (· < ·)),
           show type (α := H) (· < ·) = typeLT H from rfl, hm, card_nat]
         exact Cardinal.natCast_lt_aleph0
-      exact (Cardinal.lt_aleph0_iff_finite.mpr this).ne hHcard
+      exact (Cardinal.mk_lt_aleph0_iff.mpr this).ne hHcard
 
 /-- Binary infinite Ramsey theorem for ordinals: $\omega \longrightarrow (\omega, \omega)^2$. -/
 theorem partitionArrow₂_omega0_omega0 :
@@ -515,25 +522,25 @@ theorem not_partitionArrow₂_card_succ_omega0 (α : Ordinal.{u}) :
   obtain ⟨e⟩ := Cardinal.eq.mp hmk
   classical
   let c : {s : Finset α.ToType // s.card = 2} → Fin 2 := fun s ↦
-    let a := s.1.min' (Finset.card_pos.mp (s.2.symm ▸ Nat.zero_lt_two))
-    let b := s.1.max' (Finset.card_pos.mp (s.2.symm ▸ Nat.zero_lt_two))
+    let a := s.val.min' (Finset.card_pos.mp (s.property.symm ▸ Nat.zero_lt_two))
+    let b := s.val.max' (Finset.card_pos.mp (s.property.symm ▸ Nat.zero_lt_two))
     if e a < e b then 0 else 1
   refine ⟨c, ?_, ?_⟩
   · intro H hH
     by_contra! hc
-    have he_mono : StrictMono (fun x : H ↦ e x.1) := by
+    have he_mono : StrictMono (fun x : H ↦ e x.val) := by
       intro x y hxy
-      let s : Finset α.ToType := {x.1, y.1}
+      let s : Finset α.ToType := {x.val, y.val}
       have hs_card : s.card = 2 := Finset.card_pair (Subtype.coe_ne_coe.mpr hxy.ne)
       have hs_sub : (s : Set α.ToType) ⊆ H := by
         intro z hz
         simp only [s, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
           Set.mem_singleton_iff] at hz
         rcases hz with rfl | rfl
-        · exact x.2
-        · exact y.2
+        · exact x.property
+        · exact y.property
       have h0 : c ⟨s, hs_card⟩ = 0 := hc ⟨s, hs_card⟩ hs_sub
-      have hmin : s.min' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = x.1 := by
+      have hmin : s.min' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = x.val := by
         apply le_antisymm
         · exact Finset.min'_le _ _ (by simp [s])
         · exact Finset.le_min' _ _ _ (fun z hz ↦ by
@@ -541,7 +548,7 @@ theorem not_partitionArrow₂_card_succ_omega0 (α : Ordinal.{u}) :
             rcases hz with rfl | rfl
             · exact le_rfl
             · exact hxy.le)
-      have hmax : s.max' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = y.1 := by
+      have hmax : s.max' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = y.val := by
         apply le_antisymm
         · exact Finset.max'_le _ _ _ (fun z hz ↦ by
             simp only [s, Finset.mem_insert, Finset.mem_singleton] at hz
@@ -553,7 +560,7 @@ theorem not_partitionArrow₂_card_succ_omega0 (α : Ordinal.{u}) :
       rw [hmin, hmax] at h0
       by_contra hnot
       simp [hnot] at h0
-    let emb : H ↪o α.card.ord.ToType := OrderEmbedding.ofStrictMono (fun x ↦ e x.1) he_mono
+    let emb : H ↪o α.card.ord.ToType := OrderEmbedding.ofStrictMono (fun x ↦ e x.val) he_mono
     have hle : typeLT H ≤ α.card.ord := by
       calc typeLT H ≤ typeLT α.card.ord.ToType := emb.ltEmbedding.ordinal_type_le
         _ = α.card.ord := type_toType _
@@ -569,22 +576,22 @@ theorem not_partitionArrow₂_card_succ_omega0 (α : Ordinal.{u}) :
     have hseq_lt : ∀ n : ℕ, seq n < seq (n + 1) := fun n ↦
       (enum_lt_enum (r := (· < ·))).mpr
         (Subtype.mk_lt_mk.mpr (Nat.cast_lt.mpr (Nat.lt_succ_self n)))
-    have hdec : ∀ n : ℕ, e (seq (n + 1)).1 < e (seq n).1 := by
+    have hdec : ∀ n : ℕ, e (seq (n + 1)).val < e (seq n).val := by
       intro n
       let x := seq n
       let y := seq (n + 1)
-      have hxy : x.1 < y.1 := hseq_lt n
-      let s : Finset α.ToType := {x.1, y.1}
+      have hxy : x.val < y.val := hseq_lt n
+      let s : Finset α.ToType := {x.val, y.val}
       have hs_card : s.card = 2 := Finset.card_pair hxy.ne
       have hs_sub : (s : Set α.ToType) ⊆ H := by
         intro z hz
         simp only [s, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
           Set.mem_singleton_iff] at hz
         rcases hz with rfl | rfl
-        · exact x.2
-        · exact y.2
+        · exact x.property
+        · exact y.property
       have h1 : c ⟨s, hs_card⟩ = 1 := hc ⟨s, hs_card⟩ hs_sub
-      have hmin : s.min' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = x.1 := by
+      have hmin : s.min' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = x.val := by
         apply le_antisymm
         · exact Finset.min'_le _ _ (by simp [s])
         · exact Finset.le_min' _ _ _ (fun z hz ↦ by
@@ -592,7 +599,7 @@ theorem not_partitionArrow₂_card_succ_omega0 (α : Ordinal.{u}) :
             rcases hz with rfl | rfl
             · exact le_rfl
             · exact hxy.le)
-      have hmax : s.max' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = y.1 := by
+      have hmax : s.max' (Finset.card_pos.mp (hs_card.symm ▸ Nat.zero_lt_two)) = y.val := by
         apply le_antisymm
         · exact Finset.max'_le _ _ _ (fun z hz ↦ by
             simp only [s, Finset.mem_insert, Finset.mem_singleton] at hz
@@ -602,17 +609,17 @@ theorem not_partitionArrow₂_card_succ_omega0 (α : Ordinal.{u}) :
         · exact Finset.le_max' _ _ (by simp [s])
       dsimp only [c] at h1
       rw [hmin, hmax] at h1
-      have hnot : ¬ e x.1 < e y.1 := by
+      have hnot : ¬ e x.val < e y.val := by
         intro hlt
         simp [hlt] at h1
       exact lt_of_le_of_ne (not_lt.mp hnot) fun heq ↦ hxy.ne (e.injective heq.symm)
-    have hwf : ∀ a : α.card.ord.ToType, ∀ n : ℕ, e (seq n).1 ≠ a := by
+    have hwf : ∀ a : α.card.ord.ToType, ∀ n : ℕ, e (seq n).val ≠ a := by
       intro a
       induction a using WellFoundedLT.induction with
       | ind a ih =>
         intro n han
-        exact ih (e (seq (n + 1)).1) (han ▸ hdec n) (n + 1) rfl
-    exact hwf (e (seq 0).1) 0 rfl
+        exact ih (e (seq (n + 1)).val) (han ▸ hdec n) (n + 1) rfl
+    exact hwf (e (seq 0).val) 0 rfl
 
 /-- **Decomposability Obstruction**: if $\alpha \ne 0$ is not additively indecomposable (i.e. not
 a power of $\omega$ or $0$), then $\alpha$ splits as $\beta + \gamma$ with $\beta, \gamma < \alpha$
@@ -635,7 +642,7 @@ theorem not_partitionArrow₂_self_three_of_not_isPrincipal_add {α : Ordinal.{u
     exact hsum'.symm
   classical
   let c : {s : Finset α.ToType // s.card = 2} → Fin 2 := fun s ↦
-    if (∃ x ∈ s.1, x ∈ S₁) ∧ (∃ y ∈ s.1, y ∉ S₁) then 1 else 0
+    if (∃ x ∈ s.val, x ∈ S₁) ∧ (∃ y ∈ s.val, y ∉ S₁) then 1 else 0
   rw [partitionArrow₂_iff]
   push Not
   refine ⟨c, ?_, ?_⟩
@@ -679,22 +686,22 @@ theorem not_partitionArrow₂_self_three_of_not_isPrincipal_add {α : Ordinal.{u
       (Subtype.mk_lt_mk.mpr (by exact_mod_cast (by decide : 0 < 2))))
     have hbd : b ≠ d := ne_of_lt ((enum_lt_enum (r := (· < ·))).mpr
       (Subtype.mk_lt_mk.mpr (by exact_mod_cast (by decide : 1 < 2))))
-    have hp1 : (a.1 ∈ S₁ ∧ b.1 ∈ S₁) ∨ (a.1 ∉ S₁ ∧ b.1 ∉ S₁) ∨
-        (a.1 ∈ S₁ ∧ d.1 ∈ S₁) ∨ (a.1 ∉ S₁ ∧ d.1 ∉ S₁) ∨
-        (b.1 ∈ S₁ ∧ d.1 ∈ S₁) ∨ (b.1 ∉ S₁ ∧ d.1 ∉ S₁) := by
+    have hp1 : (a.val ∈ S₁ ∧ b.val ∈ S₁) ∨ (a.val ∉ S₁ ∧ b.val ∉ S₁) ∨
+        (a.val ∈ S₁ ∧ d.val ∈ S₁) ∨ (a.val ∉ S₁ ∧ d.val ∉ S₁) ∨
+        (b.val ∈ S₁ ∧ d.val ∈ S₁) ∨ (b.val ∉ S₁ ∧ d.val ∉ S₁) := by
       tauto
     have check_pair : ∀ (u v : H), u ≠ v →
-        (u.1 ∈ S₁ ∧ v.1 ∈ S₁) ∨ (u.1 ∉ S₁ ∧ v.1 ∉ S₁) → False := by
+        (u.val ∈ S₁ ∧ v.val ∈ S₁) ∨ (u.val ∉ S₁ ∧ v.val ∉ S₁) → False := by
       intro u v huv hsame
-      let s : Finset α.ToType := {u.1, v.1}
+      let s : Finset α.ToType := {u.val, v.val}
       have hs_card : s.card = 2 := Finset.card_pair (fun h ↦ huv (Subtype.ext h))
       have hs_sub : (s : Set α.ToType) ⊆ H := by
         intro z hz
         simp only [s, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
           Set.mem_singleton_iff] at hz
         rcases hz with rfl | rfl
-        · exact u.2
-        · exact v.2
+        · exact u.property
+        · exact v.property
       have h1 : c ⟨s, hs_card⟩ = 1 := hc ⟨s, hs_card⟩ hs_sub
       have hnot : ¬ ((∃ x ∈ s, x ∈ S₁) ∧ (∃ y ∈ s, y ∉ S₁)) := by
         rintro ⟨⟨x, hx, hxS⟩, ⟨y, hy, hyS⟩⟩
@@ -743,8 +750,8 @@ theorem IsPrincipal.exists_subset_typeLT_eq_and_forall_lt {X : Type u} [LinearOr
     have hsub_le : A_le ⊆ S_le := fun y hy ↦ ⟨hsub hy.1, hy.2⟩
     have hSle_lt : typeLT S_le < α := by
       have iso : S_le ≃o Iic (⟨x, hx⟩ : A) :=
-        { toFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
-          invFun := fun y ↦ ⟨y.1.1, y.1.2, y.2⟩
+        { toFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
+          invFun := fun y ↦ ⟨y.val.val, y.val.property, y.property⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
           map_rel_iff' := Iff.rfl }

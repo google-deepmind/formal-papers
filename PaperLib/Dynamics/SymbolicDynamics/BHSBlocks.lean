@@ -196,7 +196,7 @@ theorem bhsNextMarkAfter_congr_Ioc (P k : ℕ) {y₁ y₂ : ℤ → Bool} {s : �
     (hy : ∀ x ∈ Finset.Ioc s (s + (bhsLen P k : ℤ)), y₁ x = y₂ x) :
     bhsNextMarkAfter P k y₁ s = bhsNextMarkAfter P k y₂ s := by
   simp only [bhsNextMarkAfter]; congr 1
-  refine List.find?_congr fun d hd ↦ ?_; rw [List.Ico.mem] at hd; rw [decide_eq_decide]
+  refine List.find?_congr rfl fun d hd ↦ ?_; rw [List.Ico.mem] at hd; rw [decide_eq_decide]
   exact bhsMarkAfter_congr_Ioc P k fun x hx ↦ hy x (mem_Ioc_sub le_rfl (by omega) hx)
 /-- Stopping-time localization for `bhsNextMarkAfter`. -/
 theorem bhsNextMarkAfter_congr_of_some (P k : ℕ) {y₁ y₂ : ℤ → Bool} {s u : ℤ}
@@ -692,7 +692,7 @@ theorem bhsLastMark_congr_Icc (P k : ℕ) {y₁ y₂ : ℤ → Bool} {j : ℤ}
     (hy : ∀ x ∈ Finset.Icc (j - (bhsLookback P k : ℤ)) (j - 1), y₁ x = y₂ x) :
     bhsLastMark P k y₁ j = bhsLastMark P k y₂ j := by
   simp only [bhsLastMark]; congr 1
-  refine List.find?_congr fun d hd ↦ ?_; rw [List.Ico.mem] at hd; rw [decide_eq_decide]
+  refine List.find?_congr rfl fun d hd ↦ ?_; rw [List.Ico.mem] at hd; rw [decide_eq_decide]
   exact bhsMark_congr_Icc P k fun x hx ↦
     hy x (mem_Icc_sub (by rw [bhsLookback_def]; omega) (by omega) hx)
 /-- Shift-equivariance of `bhsLastMark`. -/
@@ -703,7 +703,7 @@ theorem bhsLastMark_shift (P k : ℕ) (y : ℤ → Bool) (m j : ℤ) :
       decide (bhsMark P k (fun x ↦ y (x + m)) (j - (d : ℤ)))) =
       (List.Ico 1 (bhsLen P k + 1)).find? (fun d : ℕ ↦
         decide (bhsMark P k y (j + m - (d : ℤ)))) :=
-    List.find?_congr fun d _ ↦ by
+    List.find?_congr rfl fun d _ ↦ by
       rw [decide_eq_decide, bhsMark_shift, show j - (d : ℤ) + m = j + m - (d : ℤ) by omega]
   rw [hfind]; cases (List.Ico 1 (bhsLen P k + 1)).find? (fun d : ℕ ↦
       decide (bhsMark P k y (j + m - (d : ℤ)))) with
@@ -1065,12 +1065,12 @@ theorem bhsR_def (P k : ℕ) (y : ℤ → Bool) :
 
 private lemma measurableSet_of_depends_on_finset (F : Finset ℤ) {S : Set (ℤ → Bool)}
     (hS : ∀ y₁ y₂ : ℤ → Bool, (∀ t ∈ F, y₁ t = y₂ t) → (y₁ ∈ S ↔ y₂ ∈ S)) : MeasurableSet S := by
-  let π : (ℤ → Bool) → (F → Bool) := fun y t ↦ y t.1
+  let π : (ℤ → Bool) → (F → Bool) := fun y t ↦ y t.val
   have hpre : S = π ⁻¹' (π '' S) := by
     ext y; exact ⟨fun hy ↦ ⟨y, hy, rfl⟩,
       fun ⟨y', hy', heq⟩ ↦ (hS y' y fun t ht ↦ congrFun heq ⟨t, ht⟩).mp hy'⟩
   rw [hpre]
-  exact (measurable_pi_iff.mpr fun t ↦ measurable_pi_apply t.1)
+  exact (measurable_pi_iff.mpr fun t ↦ measurable_pi_apply t.val)
     (Set.toFinite (π '' S)).measurableSet
 private lemma bhsBodyStart_congr_Icc (P k : ℕ) {y₁ y₂ : ℤ → Bool}
     (hy : ∀ t ∈ Finset.Icc (-(bhsLookback P (k + 1) : ℤ)) (-1), y₁ t = y₂ t) :

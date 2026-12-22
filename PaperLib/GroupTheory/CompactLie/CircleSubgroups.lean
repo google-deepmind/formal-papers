@@ -63,6 +63,11 @@ together with their real linear spans inside `ℂ` and their complex power momen
 * `Circle.sum_pow_coe_rootsOfUnitySubgroup`, `Circle.sum_coe_rootsOfUnitySubgroup_eq_zero`,
   `Circle.sum_coe_rootsOfUnitySubgroup_one`, `Circle.sum_sq_coe_rootsOfUnitySubgroup_eq_zero`,
   `Circle.sum_sq_coe_rootsOfUnitySubgroup_two`
+
+## References
+
+* Chase Bender, Debraj Chakrabarti, *Polarization identities*, arXiv:2204.12014 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,8 +314,7 @@ theorem isClosed_and_infinite_iff_eq_top {p : ℝ} [hp : Fact (0 < p)]
       omega
   · rintro rfl
     refine ⟨isClosed_univ, ?_⟩
-    have : NeZero p := ⟨hp.out.ne'⟩
-    have : Infinite (AddCircle p) := AddCircle.infinite_of_neZero p
+    have : Infinite (AddCircle p) := AddCircle.infinite p
     exact Infinite.of_injective (fun x : AddCircle p ↦ (⟨x, AddSubgroup.mem_top x⟩ :
         (⊤ : AddSubgroup (AddCircle p)))) fun _ _ h ↦ congrArg Subtype.val h
 
@@ -322,10 +326,10 @@ open AddSubgroup
 
 private noncomputable def subgroupEquivAddSubgroup (H : Subgroup Circle) :
     H ≃ {x : AddCircle (1 : ℝ) // AddCircle.homeomorphCircle one_ne_zero x ∈ H} where
-  toFun z := ⟨(AddCircle.homeomorphCircle one_ne_zero).symm z.1, by simp⟩
-  invFun x := ⟨AddCircle.homeomorphCircle one_ne_zero x.1, x.2⟩
-  left_inv z := Subtype.ext ((AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply z.1)
-  right_inv x := Subtype.ext ((AddCircle.homeomorphCircle one_ne_zero).symm_apply_apply x.1)
+  toFun z := ⟨(AddCircle.homeomorphCircle one_ne_zero).symm z.val, by simp⟩
+  invFun x := ⟨AddCircle.homeomorphCircle one_ne_zero x.val, x.property⟩
+  left_inv z := Subtype.ext ((AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply z.val)
+  right_inv x := Subtype.ext ((AddCircle.homeomorphCircle one_ne_zero).symm_apply_apply x.val)
 
 private noncomputable def pullbackAddSubgroup (H : Subgroup Circle) :
     AddSubgroup (AddCircle (1 : ℝ)) where
@@ -420,7 +424,7 @@ theorem isClosed_and_infinite_iff_eq_top (H : Subgroup Circle) :
     · exact False.elim (finite_rootsOfUnitySubgroup hN).false
   · rintro rfl
     refine ⟨isClosed_univ, ?_⟩
-    have : Infinite (AddCircle (1 : ℝ)) := AddCircle.infinite_of_neZero (1 : ℝ)
+    have : Infinite (AddCircle (1 : ℝ)) := AddCircle.infinite (1 : ℝ)
     exact Infinite.of_injective
       (fun x : AddCircle (1 : ℝ) ↦
         (⟨AddCircle.homeomorphCircle one_ne_zero x, Subgroup.mem_top _⟩ : (⊤ : Subgroup Circle)))
@@ -497,10 +501,10 @@ theorem span_real_rootsOfUnitySubgroup_eq_top_iff {N : ℕ} (hN : 0 < N) :
     have hζ_mem : ζ ∈ rootsOfUnitySubgroup N := by
       rw [mem_rootsOfUnitySubgroup_iff, ← Circle.exp_natCast_mul,
         mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hN.ne'), Circle.exp_two_pi]
-    have hζ : (ζ.1 : ℂ) ∈
+    have hζ : (ζ.val : ℂ) ∈
         Submodule.span ℝ (Subtype.val '' (rootsOfUnitySubgroup N : Set Circle)) :=
       Submodule.subset_span ⟨ζ, hζ_mem, rfl⟩
-    have him : (ζ.1 : ℂ).im ≠ 0 := by
+    have him : (ζ.val : ℂ).im ≠ 0 := by
       have hangle_pos : 0 < 2 * Real.pi / N := by
         have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
         positivity
@@ -573,13 +577,13 @@ theorem span_real_eq_top_iff_of_isClosed {H : Subgroup Circle} (hH : IsClosed (H
 equals `N` when `N ∣ k` and `0` otherwise. -/
 theorem sum_pow_coe_rootsOfUnitySubgroup {N : ℕ} [Fintype (rootsOfUnitySubgroup N)]
     (hN : 0 < N) (k : ℕ) :
-    ∑ z : rootsOfUnitySubgroup N, (z.1 : ℂ) ^ k = if N ∣ k then (N : ℂ) else 0 := by
+    ∑ z : rootsOfUnitySubgroup N, (z.val : ℂ) ^ k = if N ∣ k then (N : ℂ) else 0 := by
   have : NeZero N := ⟨hN.ne'⟩
   let e : ZMod N ≃ rootsOfUnitySubgroup N :=
     Multiplicative.ofAdd.trans (zmodMulEquivRootsOfUnitySubgroup N).toEquiv
   have hsum : ∑ j : ZMod N, (ZMod.stdAddChar j) ^ k =
-      ∑ z : rootsOfUnitySubgroup N, (z.1 : ℂ) ^ k :=
-    Fintype.sum_equiv e (fun j ↦ (ZMod.stdAddChar j) ^ k) (fun z ↦ (z.1 : ℂ) ^ k)
+      ∑ z : rootsOfUnitySubgroup N, (z.val : ℂ) ^ k :=
+    Fintype.sum_equiv e (fun j ↦ (ZMod.stdAddChar j) ^ k) (fun z ↦ (z.val : ℂ) ^ k)
       fun j ↦ by simp [e, ZMod.stdAddChar_apply]
   rw [← hsum]
   let ψ : AddChar (ZMod N) ℂ :=
@@ -607,7 +611,7 @@ theorem sum_pow_coe_rootsOfUnitySubgroup {N : ℕ} [Fintype (rootsOfUnitySubgrou
 /-- The first complex moment over `Circle.rootsOfUnitySubgroup N` vanishes for `2 ≤ N`. -/
 theorem sum_coe_rootsOfUnitySubgroup_eq_zero {N : ℕ} [Fintype (rootsOfUnitySubgroup N)]
     (hN : 2 ≤ N) :
-    ∑ z : rootsOfUnitySubgroup N, (z.1 : ℂ) = 0 := by
+    ∑ z : rootsOfUnitySubgroup N, (z.val : ℂ) = 0 := by
   have h := sum_pow_coe_rootsOfUnitySubgroup (by omega : 0 < N) 1
   have hndvd : ¬ N ∣ 1 := by
     intro hd
@@ -617,13 +621,13 @@ theorem sum_coe_rootsOfUnitySubgroup_eq_zero {N : ℕ} [Fintype (rootsOfUnitySub
 
 /-- Contrast witness (`N = 1`): the first moment over `Circle.rootsOfUnitySubgroup 1` is `1`. -/
 theorem sum_coe_rootsOfUnitySubgroup_one :
-    ∑ z : rootsOfUnitySubgroup 1, (z.1 : ℂ) = 1 := by
+    ∑ z : rootsOfUnitySubgroup 1, (z.val : ℂ) = 1 := by
   simpa using sum_pow_coe_rootsOfUnitySubgroup Nat.one_pos 1
 
 /-- The second complex moment over `Circle.rootsOfUnitySubgroup N` vanishes for `3 ≤ N`. -/
 theorem sum_sq_coe_rootsOfUnitySubgroup_eq_zero {N : ℕ} [Fintype (rootsOfUnitySubgroup N)]
     (hN : 3 ≤ N) :
-    ∑ z : rootsOfUnitySubgroup N, (z.1 : ℂ) ^ 2 = 0 := by
+    ∑ z : rootsOfUnitySubgroup N, (z.val : ℂ) ^ 2 = 0 := by
   have h := sum_pow_coe_rootsOfUnitySubgroup (by omega : 0 < N) 2
   have hndvd : ¬ N ∣ 2 := by
     intro hd
@@ -634,7 +638,7 @@ theorem sum_sq_coe_rootsOfUnitySubgroup_eq_zero {N : ℕ} [Fintype (rootsOfUnity
 /-- Contrast witness (`N = 2`): the second moment over `Circle.rootsOfUnitySubgroup 2` equals
 `2`. -/
 theorem sum_sq_coe_rootsOfUnitySubgroup_two :
-    ∑ z : rootsOfUnitySubgroup 2, (z.1 : ℂ) ^ 2 = 2 := by
+    ∑ z : rootsOfUnitySubgroup 2, (z.val : ℂ) ^ 2 = 2 := by
   simpa using sum_pow_coe_rootsOfUnitySubgroup Nat.two_pos 2
 
 end Circle

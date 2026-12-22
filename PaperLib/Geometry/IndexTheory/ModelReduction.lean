@@ -19,6 +19,7 @@ import Mathlib.Logic.Small.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 /-!
@@ -115,8 +116,8 @@ theorem SmoothForm.mpullback_hodgeStar {m k l : ℕ}
     hvol_eq, hgramN, hgramM, inv_one]
   congr 1
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hα : α.1 (Φ x) (bN.toBasis ∘ powersetCard.ofFinEmbEquiv.symm s) =
-      (SmoothForm.mpullback Φ Φ.toDiffeomorph.contMDiff α).1 x
+  have hα : α.val (Φ x) (bN.toBasis ∘ powersetCard.ofFinEmbEquiv.symm s) =
+      (SmoothForm.mpullback Φ Φ.toDiffeomorph.contMDiff α).val x
         (bM.toBasis ∘ powersetCard.ofFinEmbEquiv.symm s) := by
     rw [SmoothForm.mpullback_apply]
     congr 1
@@ -196,20 +197,20 @@ theorem hodge_of_riemannianIsometry [CompactSpace M] [BoundarylessManifold I M] 
     simpa [RiemannianIsometry.coe_symm] using
       (ho (Φ.toDiffeomorph.symm y)).diffeomorph_symm (e := Φ.toDiffeomorph) (by simp)
   let eH : harmonicForms oN hkl ≃ₗ[ℝ] harmonicForms oM hkl :=
-    { toFun := fun α ↦ ⟨SmoothForm.mpullback Φ Φ.toDiffeomorph.contMDiff α.1, by
+    { toFun := fun α ↦ ⟨SmoothForm.mpullback Φ Φ.toDiffeomorph.contMDiff α.val, by
         rw [mem_harmonicForms, ← SmoothForm.mpullback_hodgeLaplacian Φ oM oN ho hkl,
-          (mem_harmonicForms oN hkl α.1).mp α.2, map_zero]⟩
-      invFun := fun β ↦ ⟨SmoothForm.mpullback Φ.symm Φ.symm.toDiffeomorph.contMDiff β.1, by
+          (mem_harmonicForms oN hkl α.val).mp α.property, map_zero]⟩
+      invFun := fun β ↦ ⟨SmoothForm.mpullback Φ.symm Φ.symm.toDiffeomorph.contMDiff β.val, by
         rw [mem_harmonicForms, ← SmoothForm.mpullback_hodgeLaplacian Φ.symm oN oM ho_symm hkl,
-          (mem_harmonicForms oM hkl β.1).mp β.2, map_zero]⟩
+          (mem_harmonicForms oM hkl β.val).mp β.property, map_zero]⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _)
       left_inv := fun α ↦ Subtype.ext (by
         simpa [RiemannianIsometry.coe_symm] using
-          SmoothForm.mpullback_symm_mpullback Φ.toDiffeomorph α.1)
+          SmoothForm.mpullback_symm_mpullback Φ.toDiffeomorph α.val)
       right_inv := fun β ↦ Subtype.ext (by
         simpa [RiemannianIsometry.coe_symm] using
-          SmoothForm.mpullback_mpullback_symm Φ.toDiffeomorph β.1) }
+          SmoothForm.mpullback_mpullback_symm Φ.toDiffeomorph β.val) }
   let _ : FiniteDimensional ℝ (harmonicForms oN hkl) := hN.1
   have hfin : FiniteDimensional ℝ (harmonicForms oM hkl) := eH.finiteDimensional
   refine ⟨hfin, ?_⟩
@@ -271,85 +272,7 @@ theorem RiemannianIsometry.measurePreserving_riemannianVolume_euclidean
     (Φ : RiemannianIsometry I (𝓡 m) M N₀) :
     MeasurePreserving Φ (riemannianVolume I M) (riemannianVolume (𝓡 m) N₀) := by
   let _ := hdim
-  let F₀ := EuclideanSpace ℝ (Fin m)
-  let b := Module.finBasis ℝ F₀
-  refine ⟨Φ.toDiffeomorph.toHomeomorph.measurable, eq_riemannianVolume_iff.2 fun β ↦ ?_⟩
-  set c := chartAt F₀ β
-  let Ψ₀ : PartialDiffeomorph (𝓡 m) (𝓡 m) F₀ N₀ 1 :=
-    { toPartialEquiv := c.symm.toPartialEquiv
-      open_source := c.open_target
-      open_target := c.open_source
-      contMDiffOn_toFun := contMDiffOn_chart_symm (I := 𝓡 m) (x := β)
-      contMDiffOn_invFun := contMDiffOn_chart (I := 𝓡 m) (x := β) }
-  let pe : PartialEquiv F₀ M :=
-    { toFun := Φ.symm ∘ c.symm
-      invFun := c ∘ Φ
-      source := c.target
-      target := Φ ⁻¹' c.source
-      map_source' := fun y hy ↦ by
-        simp only [mem_preimage, Function.comp_apply, Φ.apply_symm_apply]
-        exact c.map_target hy
-      map_target' := fun x hx ↦ c.map_source hx
-      left_inv' := fun y hy ↦ by
-        simp only [Function.comp_apply, Φ.apply_symm_apply]
-        exact c.right_inv hy
-      right_inv' := fun x hx ↦ by
-        simp only [Function.comp_apply, c.left_inv hx, Φ.symm_apply_apply] }
-  let Ψ : PartialDiffeomorph (𝓡 m) I F₀ M 1 :=
-    { toPartialEquiv := pe
-      open_source := c.open_target
-      open_target := c.open_source.preimage Φ.toDiffeomorph.toHomeomorph.continuous
-      contMDiffOn_toFun :=
-        (Φ.symm.toDiffeomorph.contMDiff.of_le (by simp)).comp_contMDiffOn
-          (contMDiffOn_chart_symm (I := 𝓡 m) (x := β))
-      contMDiffOn_invFun :=
-        (contMDiffOn_chart (I := 𝓡 m) (x := β)).comp
-          (Φ.toDiffeomorph.contMDiff.of_le (by simp)).contMDiffOn (fun _ hx ↦ hx) }
-  have hjac : ∀ y ∈ c.target,
-      riemannianJacobian (I := I) b Ψ y = riemannianJacobian (I := 𝓡 m) b Ψ₀ y := by
-    intro y hy
-    rw [riemannianJacobian_eq_sqrt_det_gram, riemannianJacobian_eq_sqrt_det_gram]
-    congr 1; congr 1
-    ext i j
-    have hcs : MDifferentiableAt (𝓡 m) (𝓡 m) c.symm y :=
-      ((contMDiffOn_chart_symm (I := 𝓡 m) (x := β)).contMDiffAt (c.open_target.mem_nhds hy))
-        |>.mdifferentiableAt one_ne_zero
-    have hΦs : MDifferentiableAt (𝓡 m) I Φ.symm (c.symm y) :=
-      Φ.symm.mdifferentiableAt (c.symm y)
-    have hcomp : mfderiv (𝓡 m) I (Φ.symm ∘ c.symm) y =
-        (mfderiv (𝓡 m) I Φ.symm (c.symm y)).comp (mfderiv (𝓡 m) (𝓡 m) c.symm y) :=
-      mfderiv_comp y hΦs hcs
-    let vi : TangentSpace (𝓡 m) y := b i
-    let vj : TangentSpace (𝓡 m) y := b j
-    change ⟪mfderiv (𝓡 m) I (Φ.symm ∘ c.symm) y vi,
-        mfderiv (𝓡 m) I (Φ.symm ∘ c.symm) y vj⟫_ℝ =
-      ⟪mfderiv (𝓡 m) (𝓡 m) c.symm y vi, mfderiv (𝓡 m) (𝓡 m) c.symm y vj⟫_ℝ
-    rw [hcomp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      Φ.symm.inner_mfderiv]
-  have hwd : (b.addHaar.restrict c.target).withDensity
-        (fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b Ψ x)) =
-      (b.addHaar.restrict c.target).withDensity
-        (fun x ↦ ENNReal.ofReal (riemannianJacobian (I := 𝓡 m) b Ψ₀ x)) := by
-    refine withDensity_congr_ae ?_
-    filter_upwards [ae_restrict_mem c.open_target.measurableSet] with y hy
-    rw [hjac y hy]
-  have hmapM := Ψ.map_withDensity_riemannianJacobian one_ne_zero b
-  have hmapN := Ψ₀.map_withDensity_riemannianJacobian one_ne_zero b
-  have hΦ_meas : Measurable Φ := Φ.toDiffeomorph.toHomeomorph.measurable
-  have hΨ_aem : AEMeasurable Ψ ((b.addHaar.restrict c.target).withDensity
-      fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b Ψ x)) :=
-    (Ψ.contMDiffOn_toFun.continuousOn.aemeasurable c.open_target.measurableSet).mono_ac
-      (withDensity_absolutelyContinuous _ _)
-  rw [Measure.restrict_map hΦ_meas c.open_source.measurableSet]
-  change Measure.map Φ ((riemannianVolume I M).restrict Ψ.target) = _
-  rw [← hmapM, AEMeasurable.map_map_of_aemeasurable hΦ_meas.aemeasurable hΨ_aem]
-  have hΦΨ : (Φ ∘ Ψ) = (Ψ₀ : F₀ → N₀) :=
-    funext fun y ↦ Φ.apply_symm_apply (c.symm y)
-  rw [hwd, hΦΨ]
-  change Measure.map Ψ₀ ((b.addHaar.restrict Ψ₀.source).withDensity
-      fun x ↦ ENNReal.ofReal (riemannianJacobian (I := 𝓡 m) b Ψ₀ x)) = _
-  rw [hmapN]
-  exact riemannianVolume_restrict_source β
+  exact Φ.measurePreserving_riemannianVolume
 
 end IsometryInvariance
 
@@ -430,7 +353,7 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_zeroDim
     have hharm_top : harmonicForms o hkl = ⊤ := by
       rw [eq_top_iff]; intro α _; rw [mem_harmonicForms, SmoothForm.hodgeLaplacian_zero_zero]
     let e0 : SmoothForm I M ℝ 0 ≃ₗ[ℝ] (M → ℝ) :=
-      { toFun := fun α x ↦ α.1 x Fin.elim0
+      { toFun := fun α x ↦ α.val x Fin.elim0
         invFun := fun f ↦ ⟨RoughForm.ofFunction I f,
           (isSmoothForm_ofFunction_iff.mpr
             (IsLocallyConstant.of_discrete f).contMDiff).mem_smoothBundleForms⟩
@@ -448,7 +371,7 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_zeroDim
     have hfinH : FiniteDimensional ℝ (harmonicForms o hkl) := inferInstance
     refine ⟨hfinH, harmonicForms.toDeRhamCohomology_injective o hkl, fun c ↦ ?_⟩
     obtain ⟨α, rfl⟩ := deRhamCohomology.mk_surjective I 0 c
-    refine ⟨⟨α.1, hharm_top.symm ▸ Submodule.mem_top⟩, ?_⟩
+    refine ⟨⟨α.val, hharm_top.symm ▸ Submodule.mem_top⟩, ?_⟩
     rw [harmonicForms.toDeRhamCohomology_apply]
   · obtain rfl : r = 0 := by omega
     have heul : deRhamEulerChar I M = (Fintype.card M : ℤ) := by
@@ -481,8 +404,10 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_zeroDim
       simp_rw [hconst]
       rw [lintegral_one]
       have : IsEmpty (Fin (Module.finrank ℝ E)) := by rw [hdim0]; infer_instance
-      have hp : _root_.parallelepiped (Module.finBasis ℝ E) = Set.univ := by
-        ext z; simp [parallelepiped_basis_eq]
+      have hp : _root_.parallelepiped ℝ (Module.finBasis ℝ E) = Set.univ := by
+        ext z
+        simp only [parallelepiped_of_isEmpty, mem_singleton_iff, mem_univ, iff_true]
+        exact Subsingleton.elim z 0
       rw [← hp]
       exact (Module.finBasis ℝ E).addHaar_self
     have huniv : riemannianVolume I M Set.univ = (Fintype.card M : ℝ≥0∞) := by
@@ -498,37 +423,6 @@ end DegenerateCases
 /-! ### 4. Full reduction to `M₀ : Type 0` modelled on `𝓡 m` (`m ≥ 1`) -/
 
 section MainReduction
-
-/-- Construct a `ContMDiffRiemannianMetric` from `[RiemannianBundle]` and
-`[IsContMDiffRiemannianBundle]`. -/
-private def contMDiffRiemannianMetricOfBundle
-    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [hsm : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
-    ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) := by
-  let g := hsm.exists_contMDiff.choose
-  have hgs : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
-      (fun x : M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (g x)) :=
-    hsm.exists_contMDiff.choose_spec.1
-  have hgeq : ∀ (x : M) (v w : TangentSpace I x), ⟪v, w⟫_ℝ = g x v w :=
-    hsm.exists_contMDiff.choose_spec.2
-  exact
-    { inner := g
-      symm := fun x v w ↦ by rw [← hgeq, ← hgeq, real_inner_comm]
-      pos := fun x v hv ↦ by rw [← hgeq]; exact real_inner_self_pos.mpr hv
-      isVonNBounded := fun x ↦ by
-        have hball : {v : TangentSpace I x | g x v v < 1} = Metric.ball (0 : TangentSpace I x) 1 :=
-          by
-            ext v
-            simp only [Set.mem_ofPred_eq, Metric.mem_ball, dist_zero_right, ← hgeq,
-              real_inner_self_eq_norm_sq]
-            exact ⟨fun h ↦ by nlinarith [norm_nonneg v],
-              fun h ↦ by nlinarith [norm_nonneg v]⟩
-        rw [hball]
-        exact NormedSpace.isVonNBounded_ball ℝ (TangentSpace I x) 1
-      contMDiff := hgs }
 
 /-- **Main model and universe reduction**: to prove `TauCeti.atiyahSinger_hodge_gaussBonnet_chern`
 for all closed oriented smooth Riemannian manifolds over arbitrary models with corners and
@@ -602,7 +496,7 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
     (fun x ↦ (U x).isOpen) hcover
   have hsmall : Small.{0} M := by
     have hsurj : Function.Surjective
-        (fun p : (x : s) × F₀ ↦ ((ψ p.1.1).symm p.2 : M)) := fun y ↦ by
+        (fun p : (x : s) × F₀ ↦ ((ψ p.1.val).symm p.2 : M)) := fun y ↦ by
       obtain ⟨x, hxs, hyx⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ y))
       exact ⟨⟨⟨x, hxs⟩, ψ x ⟨y, hyx⟩⟩,
         congrArg Subtype.val ((ψ x).symm_apply_apply ⟨y, hyx⟩)⟩
@@ -672,18 +566,18 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
         hHomeo.symm_apply_apply] at hw
       exact hw
     have h1 : ContMDiffAt (𝓡 m) I ∞ (fun w : F₀ ↦ ((ψ x₁).symm w : M)) z :=
-      (contMDiff_subtype_val.comp (ψ x₁).symm.contMDiff) z
-    let fLift : V → U x₂ := fun w ↦ ⟨((ψ x₁).symm w.1 : M), hsrc_mem w.1 w.2⟩
+      (contMDiff_subtypeVal.comp (ψ x₁).symm.contMDiff) z
+    let fLift : V → U x₂ := fun w ↦ ⟨((ψ x₁).symm w.val : M), hsrc_mem w.val w.property⟩
     have hlift : ContMDiffAt (𝓡 m) I ∞ fLift (⟨z, hz⟩ : V) :=
       (ContMDiffAt.subtypeVal_comp_iff (U x₂) fLift (⟨z, hz⟩ : V)).mp
         ((contMDiffAt_subtype_iff (U := V) (x := ⟨z, hz⟩)).mpr h1)
     have hcomp : ContMDiffAt (𝓡 m) (𝓡 m) ∞
         (fun w : V ↦ ψ x₂ (fLift w)) (⟨z, hz⟩ : V) :=
       (ψ x₂).contMDiff.contMDiffAt.comp (⟨z, hz⟩ : V) hlift
-    have hsub_eq : (fun w : V ↦ c x₂ ((c x₁).symm w.1)) =
+    have hsub_eq : (fun w : V ↦ c x₂ ((c x₁).symm w.val)) =
         (fun w : V ↦ ψ x₂ (fLift w)) := by
       funext w
-      rw [hc_symm_apply, hc_apply x₂ _ (by simpa using hsrc_mem w.1 w.2)]
+      rw [hc_symm_apply, hc_apply x₂ _ (by simpa using hsrc_mem w.val w.property)]
       simp [fLift]
     have hcont_at : ContMDiffAt (𝓡 m) (𝓡 m) ∞
         (fun w : F₀ ↦ c x₂ ((c x₁).symm w)) z :=
@@ -701,11 +595,11 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
     intro x
     have hchart : ContMDiffAt I (𝓡 m) ∞ (c x ∘ hHomeo) x := by
       have hψ_at : ContMDiffAt I (𝓡 m) ∞ (ψ x) ⟨x, hxU x⟩ := (ψ x).contMDiff _
-      have hsub_eq : (fun p : U x ↦ (c x ∘ hHomeo) p.1) = ψ x := by
+      have hsub_eq : (fun p : U x ↦ (c x ∘ hHomeo) p.val) = ψ x := by
         funext p
-        simp only [Function.comp_apply, hc_apply x (hHomeo p.1) (by simp)]
+        simp only [Function.comp_apply, hc_apply x (hHomeo p.val) (by simp)]
         congr 1
-        exact Subtype.ext (hHomeo.symm_apply_apply p.1)
+        exact Subtype.ext (hHomeo.symm_apply_apply p.val)
       exact contMDiffAt_subtype_iff (U := U x) (x := ⟨x, hxU x⟩) |>.mp (hsub_eq ▸ hψ_at)
     have hch_eq : chartAt F₀ (hHomeo x) = c x := by
       change c (hHomeo.symm (hHomeo x)) = c x
@@ -723,7 +617,7 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
       have heq : hHomeo.symm ∘ (c x).symm = fun z : F₀ ↦ ((ψ x).symm z : M) := by
         funext z; simp [hc_symm_apply]
       rw [heq]
-      exact (contMDiff_subtype_val.comp (ψ x).symm.contMDiff) _
+      exact (contMDiff_subtypeVal.comp (ψ x).symm.contMDiff) _
     have h2 : ContMDiffAt (𝓡 m) (𝓡 m) ∞ (c x) y :=
       (contMDiffOn_chart (I := 𝓡 m) (x := y)).contMDiffAt ((c x).open_source.mem_nhds hmem)
     exact (h1.comp y h2).congr_of_eventuallyEq (by
@@ -735,7 +629,7 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
       contMDiff_invFun := hΦ_symm_smooth }
   -- Pull back the smooth Riemannian metric along `Φ_diff.symm : M₀ → M`.
   let gM : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) :=
-    contMDiffRiemannianMetricOfBundle
+    ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
   let g₀ : ContMDiffRiemannianMetric (𝓡 m) ∞ F₀
       (fun y : M₀ ↦ TangentSpace (𝓡 m) y) :=
     gM.pullback Φ_diff.symm (by simpa using Φ_diff.symm.contMDiff)
@@ -753,11 +647,11 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
       inner_mfderiv' := fun x v w ↦ by
         have hinner0 : ∀ (y : M₀) (u₁ u₂ : TangentSpace (𝓡 m) y),
             ⟪u₁, u₂⟫_ℝ = ⟪mfderiv (𝓡 m) I Φ_diff.symm y u₁,
-              mfderiv (𝓡 m) I Φ_diff.symm y u₂⟫_ℝ := fun y u₁ u₂ ↦ by
-          change g₀.inner y u₁ u₂ = _
-          rw [ContMDiffRiemannianMetric.pullback_inner]
-          exact ((inferInstance : IsContMDiffRiemannianBundle I ∞ E
-            (fun x : M ↦ TangentSpace I x)).exists_contMDiff.choose_spec.2 _ _ _).symm
+              mfderiv (𝓡 m) I Φ_diff.symm y u₂⟫_ℝ := fun y u₁ u₂ ↦
+          ContMDiffRiemannianMetric.pullback_ofIsContMDiffRiemannianBundle_inner
+            Φ_diff.symm (by simpa using Φ_diff.symm.contMDiff)
+            (fun z ↦ (Φ_diff.symm.isInvertible_mfderiv (x := z) (by simp)).bijective.1)
+            y u₁ u₂
         rw [hinner0 (Φ_diff x),
           Diffeomorph.mfderiv_symm_apply_mfderiv_apply Φ_diff (by simp) x v,
           Diffeomorph.mfderiv_symm_apply_mfderiv_apply Φ_diff (by simp) x w,
@@ -781,7 +675,7 @@ theorem atiyahSinger_hodge_gaussBonnet_chern_reduce
   · have hr_pos : 1 ≤ r := by omega
     obtain rfl : m = 2 * r := by omega
     have hdim0 : Module.finrank ℝ F₀ = 2 * r := by simp [F₀]
-    have hmp := Φ.measurePreserving_riemannianVolume_euclidean hm
+    have hmp := Φ.measurePreserving_riemannianVolume
     have hemb : MeasurableEmbedding Φ := Φ.toDiffeomorph.toHomeomorph.measurableEmbedding
     have hpt : (fun x : M ↦ chernGaussBonnetDensity I M r hdim x) =
         fun x ↦ chernGaussBonnetDensity (𝓡 (2 * r)) M₀ r hdim0 (Φ x) :=

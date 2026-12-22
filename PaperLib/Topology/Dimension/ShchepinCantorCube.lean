@@ -40,6 +40,11 @@ dimension at most $0$.
   Shchepin's characterization of Cantor cubes for `IsAbsoluteExtensorForCompactZeroDim`.
 - `TopologicalSpace.exists_homeomorph_cantorCube_of_isAbsoluteExtensorForZeroDim`:
   corollary for `IsAbsoluteExtensorForZeroDim`.
+
+## References
+
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -58,10 +63,10 @@ private noncomputable def towerZeroIdx {τ : Cardinal.{u}} (hunc : Cardinal.alep
 
 private lemma ord_succ_lt {τ : Cardinal.{u}} (hunc : Cardinal.aleph0 < τ) (α : τ.ord.ToType) :
     α < Order.succ α := by
-  have hsucc_lt : Order.succ (Ordinal.ToType.mk.symm α).1 < τ.ord :=
-    (Cardinal.isSuccLimit_ord hunc.le).succ_lt (Ordinal.ToType.mk.symm α).2
+  have hsucc_lt : Order.succ (Ordinal.ToType.mk.symm α).val < τ.ord :=
+    (Cardinal.isSuccLimit_ord hunc.le).succ_lt (Ordinal.ToType.mk.symm α).property
   let β : τ.ord.ToType :=
-    Ordinal.ToType.mk ⟨Order.succ (Ordinal.ToType.mk.symm α).1, hsucc_lt⟩
+    Ordinal.ToType.mk ⟨Order.succ (Ordinal.ToType.mk.symm α).val, hsucc_lt⟩
   have hαβ : α < β := by
     rw [← Ordinal.ToType.mk.apply_symm_apply α]
     exact Ordinal.ToType.mk.lt_iff_lt.mpr (Subtype.mk_lt_mk.mpr (Order.lt_succ _))
@@ -86,12 +91,12 @@ private lemma mk_Iio_ord_toType_lt {A : Type u} (α : (#A).ord.ToType) :
     #(Set.Iio α) < #A := by
   let e := (Ordinal.ToType.mk (o := (#A).ord)).symm
   have hinj : Function.Injective (fun p : ULift.{u + 1} (Set.Iio α) ↦
-      (⟨(e p.down.1).1, e.strictMono p.down.2⟩ : Set.Iio (e α).1)) := fun _ _ h ↦
+      (⟨(e p.down.val).val, e.strictMono p.down.property⟩ : Set.Iio (e α).val)) := fun _ _ h ↦
     ULift.ext (Subtype.ext (e.injective (Subtype.ext
-      (congrArg (fun q : Set.Iio (e α).1 ↦ q.1) h))))
-  have hlt : Ordinal.card (e α).1 < #A := Cardinal.lt_ord.mp (e α).2
+      (congrArg (fun q : Set.Iio (e α).val ↦ q.val) h))))
+  have hlt : Ordinal.card (e α).val < #A := Cardinal.lt_ord.mp (e α).property
   exact Cardinal.lift_lt.mp <| (Cardinal.mk_le_of_injective hinj).trans_lt <|
-    (Ordinal.cardinalMk_Iio (e α).1).trans_lt <| Cardinal.lift_lt.mpr hlt
+    (Ordinal.cardinalMk_Iio (e α).val).trans_lt <| Cardinal.lift_lt.mpr hlt
 
 private lemma card_Iic_ord_mul_aleph0_lt {A : Type u} (hunc : Cardinal.aleph0 < #A)
     (α : (#A).ord.ToType) : (#(Set.Iio α) + 1) * Cardinal.aleph0 < #A :=
@@ -117,17 +122,17 @@ private lemma aleph0_le_card_Iio_limit {τ : Cardinal.{u}} (hunc : Cardinal.alep
     Cardinal.aleph0 ≤ #(Set.Iio α) := by
   let seq : ℕ → Set.Iio α := Nat.rec
     ⟨towerZeroIdx hunc, lt_of_le_of_ne (ord_zero_le hunc α) hlim.1.symm⟩
-    fun _ prev ↦ ⟨Order.succ prev.1,
-      lt_of_le_of_ne (Order.succ_le_of_lt prev.2) (hlim.2 prev.1)⟩
+    fun _ prev ↦ ⟨Order.succ prev.val,
+      lt_of_le_of_ne (Order.succ_le_of_lt prev.property) (hlim.2 prev.val)⟩
   have hmono : StrictMono seq := strictMono_nat_of_lt_succ fun n ↦
-    Subtype.mk_lt_mk.mpr (ord_succ_lt hunc (seq n).1)
+    Subtype.mk_lt_mk.mpr (ord_succ_lt hunc (seq n).val)
   have hinj : Function.Injective (fun n : ULift.{u} ℕ ↦ seq n.down) :=
     fun _ _ h ↦ ULift.ext (hmono.injective h)
   simpa using Cardinal.mk_le_of_injective hinj
 
 private lemma exists_transfinite_retract_filtration_bool {A : Type u}
     {P : Set (A → Bool)} (hP : IsClosed P) (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x) (hunc : Cardinal.aleph0 < #A)
+    (hr : ∀ x : P, r x.val = x) (hunc : Cardinal.aleph0 < #A)
     (hcharP : ∀ x : P, pointCharacter x = #A) :
     ∃ A_seq : (#A).ord.ToType → Set A,
       (⋃ α, A_seq α) = Set.univ ∧
@@ -138,10 +143,10 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
         (A_seq (Order.succ α) \ A_seq α).Infinite ∧
         ∀ (x : A → Bool), x ∈ P → ∀ (I_fin : Finset ↥(A_seq (Order.succ α) \ A_seq α)),
           ∃ y ∈ P, (A_seq α).domRestrict y = (A_seq α).domRestrict x ∧
-            (∀ d ∈ I_fin, y d.1 = x d.1) ∧
-            ∃ d : ↥(A_seq (Order.succ α) \ A_seq α), y d.1 ≠ x d.1) ∧
+            (∀ d ∈ I_fin, y d.val = x d.val) ∧
+            ∃ d : ↥(A_seq (Order.succ α) \ A_seq α), y d.val ≠ x d.val) ∧
       (∀ α, (α ≠ towerZeroIdx hunc ∧ ∀ β, Order.succ β ≠ α) →
-        A_seq α = ⋃ γ : Set.Iio α, A_seq γ.1) := by
+        A_seq α = ⋃ γ : Set.Iio α, A_seq γ.val) := by
   classical
   let τ : Cardinal.{u} := #A
   let I : Type u := τ.ord.ToType
@@ -156,18 +161,18 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
   have hempty_card : #(∅ : Set A) ≤ (#(Set.Iio α₀) + 1) * Cardinal.aleph0 := by simp
   let succInv (β α : I) (hβ : Order.succ β = α) (prev : Node β) : Node α :=
     let ex := exists_countable_no_isolated_retract_step hP r hr hunc hcharP
-      (eAI.symm β) (hInv_lt prev.2) prev.2.2
+      (eAI.symm β) (hInv_lt prev.property) prev.property.2
     let C_set : Set A := ex.choose
     ⟨C_set, by
-      have hCB_cnt : (C_set \ prev.1).Countable := ex.choose_spec.2.2.1
-      have hCun : C_set ⊆ prev.1 ∪ (C_set \ prev.1) := fun a ha ↦
-        by_cases (fun h : a ∈ prev.1 ↦ Or.inl h) (fun h ↦ Or.inr ⟨ha, h⟩)
-      have hdiff_le : #(C_set \ prev.1 : Set A) ≤ Cardinal.aleph0 :=
+      have hCB_cnt : (C_set \ prev.val).Countable := ex.choose_spec.2.2.1
+      have hCun : C_set ⊆ prev.val ∪ (C_set \ prev.val) := fun a ha ↦
+        by_cases (fun h : a ∈ prev.val ↦ Or.inl h) (fun h ↦ Or.inr ⟨ha, h⟩)
+      have hdiff_le : #(C_set \ prev.val : Set A) ≤ Cardinal.aleph0 :=
         Cardinal.le_aleph0_iff_set_countable.mpr hCB_cnt
-      calc #C_set ≤ #(prev.1 ∪ (C_set \ prev.1) : Set A) := Cardinal.mk_le_mk_of_subset hCun
-        _ ≤ #(prev.1 : Set A) + #(C_set \ prev.1 : Set A) := Cardinal.mk_union_le _ _
+      calc #C_set ≤ #(prev.val ∪ (C_set \ prev.val) : Set A) := Cardinal.mk_le_mk_of_subset hCun
+        _ ≤ #(prev.val : Set A) + #(C_set \ prev.val : Set A) := Cardinal.mk_union_le _ _
         _ ≤ (#(Set.Iio β) + 1) * Cardinal.aleph0 + Cardinal.aleph0 :=
-            add_le_add prev.2.1 hdiff_le
+            add_le_add prev.property.1 hdiff_le
         _ = ((#(Set.Iio β) + 1) + 1) * Cardinal.aleph0 := by simp [add_mul]
         _ ≤ (#(Set.Iio α) + 1) * Cardinal.aleph0 :=
             mul_le_mul_of_nonneg_right
@@ -175,25 +180,25 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
       ex.choose_spec.2.2.2.2.2.1⟩
   let limInv (α : I) (hlim : α ≠ α₀ ∧ ∀ β, Order.succ β ≠ α)
       (rec : ∀ γ : I, γ < α → Node γ) : Node α :=
-    let U : Set A := ⋃ γ : Set.Iio α, (rec γ.1 γ.2).1
+    let U : Set A := ⋃ γ : Set.Iio α, (rec γ.val γ.property).val
     have hU_card : #U ≤ (#(Set.Iio α) + 1) * Cardinal.aleph0 := by
       have hinf : Cardinal.aleph0 ≤ #(Set.Iio α) := aleph0_le_card_Iio_limit hunc hlim
       have hadd1 : #(Set.Iio α) + 1 = #(Set.Iio α) :=
         Cardinal.add_eq_left hinf (Cardinal.one_le_aleph0.trans hinf)
-      calc #U ≤ Cardinal.sum fun γ : Set.Iio α ↦ #(rec γ.1 γ.2).1 :=
+      calc #U ≤ Cardinal.sum fun γ : Set.Iio α ↦ #(rec γ.val γ.property).val :=
             Cardinal.mk_iUnion_le_sum_mk
         _ ≤ Cardinal.sum fun _ : Set.Iio α ↦ (#(Set.Iio α) + 1) * Cardinal.aleph0 := by
             refine Cardinal.sum_le_sum _ _ fun γ ↦ ?_
-            refine (rec γ.1 γ.2).2.1.trans (mul_le_mul_of_nonneg_right ?_ zero_le)
+            refine (rec γ.val γ.property).property.1.trans (mul_le_mul_of_nonneg_right ?_ zero_le)
             refine add_le_add (Cardinal.mk_le_mk_of_subset fun δ hδ ↦ ?_) le_rfl
-            exact Set.mem_Iio.mpr ((Set.mem_Iio.mp hδ).trans (Set.mem_Iio.mp γ.2))
+            exact Set.mem_Iio.mpr ((Set.mem_Iio.mp hδ).trans (Set.mem_Iio.mp γ.property))
         _ = #(Set.Iio α) * ((#(Set.Iio α) + 1) * Cardinal.aleph0) := Cardinal.sum_const' _ _
         _ = (#(Set.Iio α) * #(Set.Iio α)) * Cardinal.aleph0 := by rw [hadd1, mul_assoc]
         _ = #(Set.Iio α) * Cardinal.aleph0 := by rw [Cardinal.mul_eq_self hinf]
         _ ≤ (#(Set.Iio α) + 1) * Cardinal.aleph0 :=
             mul_le_mul_of_nonneg_right le_self_add zero_le
     have hU_adm : IsRetractAdmissible r U :=
-      isRetractAdmissible_iUnion r fun γ ↦ (rec γ.1 γ.2).2.2
+      isRetractAdmissible_iUnion r fun γ ↦ (rec γ.val γ.property).property.2
     ⟨U, hU_card, hU_adm⟩
   let step : ∀ α : I, (∀ γ : I, γ < α → Node γ) → Node α := fun α rec ↦
     if h0 : α = α₀ then
@@ -206,7 +211,7 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
     else
       limInv α ⟨h0, fun β hβ ↦ hsucc ⟨β, hβ⟩⟩ rec
   let nodes : ∀ α : I, Node α := wellFounded_lt.fix step
-  let A_seq : I → Set A := fun α ↦ (nodes α).1
+  let A_seq : I → Set A := fun α ↦ (nodes α).val
   have hnodes_zero : A_seq α₀ = ∅ := by
     have hfix : nodes α₀ = step α₀ fun γ _ ↦ nodes γ :=
       WellFounded.fix_eq wellFounded_lt step α₀
@@ -214,7 +219,7 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
   have hnodes_succ (β : I) :
       A_seq (Order.succ β) =
         (exists_countable_no_isolated_retract_step hP r hr hunc hcharP
-          (eAI.symm β) (hInv_lt (nodes β).2) (nodes β).2.2).choose := by
+          (eAI.symm β) (hInv_lt (nodes β).property) (nodes β).property.2).choose := by
     have hne0 : Order.succ β ≠ α₀ := fun h ↦ by
       have hlt' : β < α₀ := h ▸ ord_succ_lt hunc β
       exact not_lt_of_ge (ord_zero_le hunc β) hlt'
@@ -227,14 +232,14 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
       rw [dite_eq_right hne0, dite_eq_left hsucc]
     have hγβ : hsucc.choose = β := ord_succ_eq_of_eq hunc hsucc.choose_spec
     have hsuc_eq : A_seq (Order.succ β) =
-        (succInv hsucc.choose (Order.succ β) hsucc.choose_spec (nodes hsucc.choose)).1 :=
+        (succInv hsucc.choose (Order.succ β) hsucc.choose_spec (nodes hsucc.choose)).val :=
       congrArg Subtype.val (hfix.trans hstep)
     rw [hsuc_eq]
     dsimp only [succInv]
     congr 1
     rw [hγβ]
   have hnodes_lim (α : I) (hlim : α ≠ α₀ ∧ ∀ β, Order.succ β ≠ α) :
-      A_seq α = ⋃ γ : Set.Iio α, A_seq γ.1 := by
+      A_seq α = ⋃ γ : Set.Iio α, A_seq γ.val := by
     have hnot : ¬ ∃ β : I, Order.succ β = α := fun ⟨β, hβ⟩ ↦ hlim.2 β hβ
     have hfix : nodes α = step α fun γ _ ↦ nodes γ := WellFounded.fix_eq wellFounded_lt step α
     have hstep : step α (fun γ _ ↦ nodes γ) =
@@ -249,11 +254,11 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
       (A_seq (Order.succ β) \ A_seq β).Infinite ∧
       (∀ (x : A → Bool), x ∈ P → ∀ (I_fin : Finset ↥(A_seq (Order.succ β) \ A_seq β)),
         ∃ y ∈ P, (A_seq β).domRestrict y = (A_seq β).domRestrict x ∧
-          (∀ d ∈ I_fin, y d.1 = x d.1) ∧
-          ∃ d : ↥(A_seq (Order.succ β) \ A_seq β), y d.1 ≠ x d.1) := by
+          (∀ d ∈ I_fin, y d.val = x d.val) ∧
+          ∃ d : ↥(A_seq (Order.succ β) \ A_seq β), y d.val ≠ x d.val) := by
     have heq := hnodes_succ β
     let ex := exists_countable_no_isolated_retract_step hP r hr hunc hcharP
-      (eAI.symm β) (hInv_lt (nodes β).2) (nodes β).2.2
+      (eAI.symm β) (hInv_lt (nodes β).property) (nodes β).property.2
     have hspec := ex.choose_spec
     have h1 : A_seq β ⊆ A_seq (Order.succ β) := heq ▸ hspec.1
     have h2 : eAI.symm β ∈ A_seq (Order.succ β) := heq ▸ hspec.2.1
@@ -278,25 +283,25 @@ private lemma exists_transfinite_retract_filtration_bool {A : Type u}
               (hsucc_props β).1
           · have hlim : α ≠ α₀ ∧ ∀ β, Order.succ β ≠ α := ⟨h0, fun β hβ ↦ hsucc ⟨β, hβ⟩⟩
             rw [hnodes_lim α hlim]
-            exact Set.subset_iUnion (fun δ : Set.Iio α ↦ A_seq δ.1) ⟨γ, hlt⟩
+            exact Set.subset_iUnion (fun δ : Set.Iio α ↦ A_seq δ.val) ⟨γ, hlt⟩
   have hcov : (⋃ α, A_seq α) = Set.univ := Set.eq_univ_of_forall fun a ↦
     Set.mem_iUnion.mpr ⟨Order.succ (eAI a), by simpa using (hsucc_props (eAI a)).2.1⟩
-  exact ⟨A_seq, hcov, hmono, hnodes_zero, fun α ↦ (nodes α).2.2,
+  exact ⟨A_seq, hcov, hmono, hnodes_zero, fun α ↦ (nodes α).property.2,
     fun β ↦ ⟨(hsucc_props β).2.2.1, (hsucc_props β).2.2.2.1, (hsucc_props β).2.2.2.2⟩,
     hnodes_lim⟩
 
 private noncomputable def retractProj {A : Type u} (P : Set (A → Bool)) (S : Set A)
     (x : ↥P) : S.domRestrict '' P :=
-  ⟨S.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩
+  ⟨S.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩
 
 private lemma continuous_retractProj {A : Type u} (P : Set (A → Bool)) (S : Set A) :
     Continuous (retractProj P S) :=
-  ((Pi.continuous_domRestrict S).comp continuous_subtype_val).subtype_mk _
+  ((Pi.continuous_domRestrict S).comp continuous_subtypeVal).subtype_mk _
 
 private noncomputable def retractProj₂ {A : Type u} {P : Set (A → Bool)}
     {S₁ S₂ : Set A} (hsub : S₁ ⊆ S₂) (z : S₂.domRestrict '' P) : S₁.domRestrict '' P :=
-  ⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hsub z.1, by
-    obtain ⟨x, hxP, hzx⟩ := z.2
+  ⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hsub z.val, by
+    obtain ⟨x, hxP, hzx⟩ := z.property
     exact ⟨x, hxP, funext fun ⟨b, hb⟩ ↦ congr_fun hzx ⟨b, hsub hb⟩⟩⟩
 
 private lemma retractProj₂_retractProj {A : Type u} {P : Set (A → Bool)}
@@ -327,11 +332,11 @@ private lemma continuous_retractFwd {A : Type u} {P : Set (A → Bool)} {I : Typ
 
 private theorem exists_homeomorph_retract_uncountable {A : Type u}
     {P : Set (A → Bool)} (hP : IsClosed P) (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x) (hunc : Cardinal.aleph0 < #A)
+    (hr : ∀ x : P, r x.val = x) (hunc : Cardinal.aleph0 < #A)
     (hcharP : ∀ x : P, pointCharacter x = #A) :
     ∃ (IdxTop : Type u), #IdxTop = #A ∧ Nonempty (↥P ≃ₜ (IdxTop → Bool)) := by
   classical
-  have hPne : P.Nonempty := ⟨(r (fun _ ↦ false)).1, (r (fun _ ↦ false)).2⟩
+  have hPne : P.Nonempty := ⟨(r (fun _ ↦ false)).val, (r (fun _ ↦ false)).property⟩
   obtain ⟨A_seq, hcov, hmono, hzero_empty, hadm, hsucc, hlim⟩ :=
     exists_transfinite_retract_filtration_bool hP r hr hunc hcharP
   let I : Type u := (#A).ord.ToType
@@ -386,7 +391,7 @@ private theorem exists_homeomorph_retract_uncountable {A : Type u}
             apply Subtype.ext
             funext ⟨a, ha⟩
             obtain ⟨γ, haγ⟩ := Set.mem_iUnion.mp ((hlim α hlim').subset ha)
-            exact congr_fun (congrArg Subtype.val (ih γ.1 γ.2)) ⟨a, haγ⟩
+            exact congr_fun (congrArg Subtype.val (ih γ.val γ.property)) ⟨a, haγ⟩
     apply Subtype.ext
     funext a
     obtain ⟨α, haα⟩ := Set.mem_iUnion.mp (hcov.symm.subset (Set.mem_univ a))
@@ -430,11 +435,11 @@ private theorem exists_homeomorph_retract_uncountable {A : Type u}
           · have hlim' : α ≠ towerZeroIdx hunc ∧ ∀ β, Order.succ β ≠ α :=
               ⟨h0, fun β hβ ↦ hsucc' ⟨β, hβ⟩⟩
             let F_lim (β : Set.Iio α) : Set ↥P :=
-              {x : ↥P | ∀ (γ : I) (_ : γ ≤ β.1) (d : Block γ),
+              {x : ↥P | ∀ (γ : I) (_ : γ ≤ β.val) (d : Block γ),
                 retractFwd A_seq Order.succ Block stepH x ⟨γ, d⟩ = s ⟨γ, d⟩}
             have hF_closed (β : Set.Iio α) : IsClosed (F_lim β) := by
               have heq : F_lim β =
-                  ⋂ (γ : I) (_ : γ ≤ β.1) (d : Block γ),
+                  ⋂ (γ : I) (_ : γ ≤ β.val) (d : Block γ),
                     (fun x : ↥P ↦ retractFwd A_seq Order.succ Block stepH x ⟨γ, d⟩) ⁻¹'
                       {s ⟨γ, d⟩} := by
                 ext x
@@ -447,13 +452,13 @@ private theorem exists_homeomorph_retract_uncountable {A : Type u}
             have hF_anti : Antitone F_lim := fun _ _ hle _ hx γ hγ d ↦
               hx γ (hγ.trans hle) d
             have hF_ne (β : Set.Iio α) : (F_lim β).Nonempty := by
-              have hsucc_lt : Order.succ β.1 < α :=
-                lt_of_le_of_ne (Order.succ_le_of_lt β.2) (hlim'.2 β.1)
-              obtain ⟨z, hz⟩ := ih (Order.succ β.1) hsucc_lt
-              obtain ⟨x, hxP, hzx⟩ := z.2
+              have hsucc_lt : Order.succ β.val < α :=
+                lt_of_le_of_ne (Order.succ_le_of_lt β.property) (hlim'.2 β.val)
+              obtain ⟨z, hz⟩ := ih (Order.succ β.val) hsucc_lt
+              obtain ⟨x, hxP, hzx⟩ := z.property
               refine ⟨⟨x, hxP⟩, fun γ hγ d ↦ ?_⟩
-              have hγ_lt : γ < Order.succ β.1 :=
-                lt_of_le_of_lt hγ (ord_succ_lt hunc β.1)
+              have hγ_lt : γ < Order.succ β.val :=
+                lt_of_le_of_lt hγ (ord_succ_lt hunc β.val)
               have harg : retractProj P (A_seq (Order.succ γ)) ⟨x, hxP⟩ =
                   retractProj₂ (hmono (Order.succ_le_of_lt hγ_lt)) z := by
                 apply Subtype.ext
@@ -502,7 +507,7 @@ private theorem exists_homeomorph_retract_uncountable {A : Type u}
       hx γ (hγ.trans hle) d
     have hF_top_ne (β : I) : (F_top β).Nonempty := by
       obtain ⟨z, hz⟩ := hex_stage (Order.succ β)
-      obtain ⟨x, hxP, hzx⟩ := z.2
+      obtain ⟨x, hxP, hzx⟩ := z.property
       refine ⟨⟨x, hxP⟩, fun γ hγ d ↦ ?_⟩
       have hγ_lt : γ < Order.succ β :=
         lt_of_le_of_lt hγ (ord_succ_lt hunc β)
@@ -542,19 +547,19 @@ private theorem exists_homeomorph_retract_uncountable {A : Type u}
 private lemma pointCharacter_homeomorph_eq {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) (x : X) : pointCharacter (e x) = pointCharacter x := by
   let e_open : openNhds x ≃ openNhds (e x) :=
-    { toFun := fun U ↦ ⟨e '' U.1, e.isOpen_image.mpr U.2.1, ⟨x, U.2.2, rfl⟩⟩
-      invFun := fun V ↦ ⟨e ⁻¹' V.1, V.2.1.preimage e.continuous, V.2.2⟩
-      left_inv := fun U ↦ Subtype.ext (e.preimage_image U.1)
-      right_inv := fun V ↦ Subtype.ext (e.image_preimage V.1) }
+    { toFun := fun U ↦ ⟨e '' U.val, e.isOpen_image.mpr U.property.1, ⟨x, U.property.2, rfl⟩⟩
+      invFun := fun V ↦ ⟨e ⁻¹' V.val, V.property.1.preimage e.continuous, V.property.2⟩
+      left_inv := fun U ↦ Subtype.ext (e.preimage_image U.val)
+      right_inv := fun V ↦ Subtype.ext (e.image_preimage V.val) }
   refine le_antisymm ?_ ?_
   · obtain ⟨ℬ, ⟨hℬ_sub, hℬ_base⟩, hℬ_c⟩ := exists_eq_pointCharacter x
     let ℬ' : Set (Set Y) := (fun U ↦ e '' U) '' ℬ
     have hsub' : ℬ' ⊆ openNhds (e x) := by
       rintro _ ⟨U, hU, rfl⟩
-      exact (e_open ⟨U, hℬ_sub hU⟩).2
+      exact (e_open ⟨U, hℬ_sub hU⟩).property
     have hbase' : ∀ W ∈ openNhds (e x), ∃ B ∈ ℬ', B ⊆ W := by
       intro W hW
-      obtain ⟨U, hUℬ, hUW⟩ := hℬ_base (e ⁻¹' W) (e_open.symm ⟨W, hW⟩).2
+      obtain ⟨U, hUℬ, hUW⟩ := hℬ_base (e ⁻¹' W) (e_open.symm ⟨W, hW⟩).property
       refine ⟨e '' U, ⟨U, hUℬ, rfl⟩, ?_⟩
       rintro _ ⟨y, hyU, rfl⟩
       exact hUW hyU
@@ -563,10 +568,10 @@ private lemma pointCharacter_homeomorph_eq {X Y : Type u} [TopologicalSpace X] [
     let ℬ' : Set (Set X) := (fun V ↦ e ⁻¹' V) '' ℬ
     have hsub' : ℬ' ⊆ openNhds x := by
       rintro _ ⟨V, hV, rfl⟩
-      exact (e_open.symm ⟨V, hℬ_sub hV⟩).2
+      exact (e_open.symm ⟨V, hℬ_sub hV⟩).property
     have hbase' : ∀ W ∈ openNhds x, ∃ B ∈ ℬ', B ⊆ W := by
       intro W hW
-      obtain ⟨V, hVℬ, hVW⟩ := hℬ_base (e '' W) (e_open ⟨W, hW⟩).2
+      obtain ⟨V, hVℬ, hVW⟩ := hℬ_base (e '' W) (e_open ⟨W, hW⟩).property
       refine ⟨e ⁻¹' V, ⟨V, hVℬ, rfl⟩, fun y hy ↦ ?_⟩
       obtain ⟨y', hy'W, hy'eq⟩ := hVW hy
       rwa [← e.injective hy'eq]
@@ -620,11 +625,11 @@ theorem exists_homeomorph_cantorCube_of_isAbsoluteExtensorForCompactZeroDim
     obtain ⟨r_X, hr_X⟩ :=
       (isAbsoluteExtensorForCompactZeroDim_iff X).mp hAE (A → Bool) P hP_closed inv_emb
     let r : C(A → Bool, ↥P) := (⟨eXP, eXP.continuous⟩ : C(X, ↥P)).comp r_X
-    have hr : ∀ z : ↥P, r z.1 = z := by
+    have hr : ∀ z : ↥P, r z.val = z := by
       intro z
-      have h1 : r_X z.1 = inv_emb z := by
+      have h1 : r_X z.val = inv_emb z := by
         simpa [ContinuousMap.restrict_apply] using DFunLike.congr_fun hr_X z
-      change eXP (r_X z.1) = z
+      change eXP (r_X z.val) = z
       rw [h1]
       exact eXP.apply_symm_apply z
     have hcharP (z : ↥P) : pointCharacter z = #A := by

@@ -60,6 +60,12 @@ witnesses.
   `KineticTransport.not_isKtAdmissible_three_dim_witness_large`,
   `KineticTransport.satisfiesKineticStrichartz_top_one`,
   `KineticTransport.not_satisfiesKineticStrichartz_one_Ici`.
+
+## References
+
+* Ling-Bing He, Jin-Cheng Jiang, Hung-Wen Kuo, Meng-Hao Liang, *The $L^p$ estimate for the gain
+  term of the Boltzmann collision operator and its application*, arXiv:2404.05517 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

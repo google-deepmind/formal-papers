@@ -35,6 +35,11 @@ theory underlying Garside categories and groupoids (Dehornoy et al., Chapter II)
 * `IsLeftOre`, `IsRightOre`, `IsOre`, `IsLeftOre.hasRightCalculusOfFractions_top`,
   `IsRightOre.hasLeftCalculusOfFractions_top`, `isLeftOre_iff_freeGroupoid`,
   `isRightOre_iff_freeGroupoid`
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1364,7 +1369,7 @@ private def mulNatToNat {X Y : SingleObj (Multiplicative ℕ)} (f : X ⟶ Y) : �
 private lemma isIso_singleObj_mulNat_iff {X Y : SingleObj (Multiplicative ℕ)} (f : X ⟶ Y) :
     IsIso f ↔ mulNatToNat f = 0 := by
   refine ⟨fun hf ↦ ?_, fun h0 ↦ ?_⟩
-  · obtain ⟨g, hfg, _⟩ := hf.1
+  · obtain ⟨g, hfg, _⟩ := hf.out
     have : mulNatToNat g + mulNatToNat f = 0 := congrArg mulNatToNat hfg; lia
   · have hYX : Y = X := Subsingleton.elim Y X; subst hYX
     rw [show f = 𝟙 Y from Multiplicative.toAdd.injective h0]; infer_instance

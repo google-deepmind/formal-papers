@@ -52,6 +52,12 @@ theorem** for rank-one mass-action networks with stable absolute concentration r
   `Dynamics.ReactionNetwork.speciesRate_factor_of_rank_one`,
   `Dynamics.ReactionNetwork.hasStableACR_of_hasMstPattern`,
   `Dynamics.ReactionNetwork.exists_posEquilibria_of_hasMstPattern`
+
+## References
+
+* Eduardo R. Mendoza, Dylan Antonio SJ. Talabis, Editha C. Jose, Lauro L. Fontanil, *Absolute
+  Concentration Robustness in Rank-One Kinetic Systems*, arXiv:2304.03611 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -183,24 +189,24 @@ theorem oneSpeciesArrowDiagram_apply (R : Finset (ℕ × ℕ))
 `(→, …, →, ↔, ←, …, ←)`, or `(→, …, →, ←, …, ←)`. -/
 def ArrowDiagram.HasMstPattern {p : ℕ} (ρ : ArrowDiagram p) : Prop :=
   2 ≤ p ∧ ∃ k : Fin p,
-    (k.1 = 0 ∧ ρ k = .both ∧ ∀ j : Fin p, 0 < j.1 → ρ j = .left) ∨
-    (k.1 + 1 = p ∧ ρ k = .both ∧ ∀ j : Fin p, j.1 < k.1 → ρ j = .right) ∨
-    (0 < k.1 ∧ k.1 + 1 < p ∧ ρ k = .both ∧
-      (∀ j : Fin p, j.1 < k.1 → ρ j = .right) ∧
-      (∀ j : Fin p, k.1 < j.1 → ρ j = .left)) ∨
-    (k.1 + 1 < p ∧ (∀ j : Fin p, j.1 ≤ k.1 → ρ j = .right) ∧
-      (∀ j : Fin p, k.1 < j.1 → ρ j = .left))
+    (k.val = 0 ∧ ρ k = .both ∧ ∀ j : Fin p, 0 < j.val → ρ j = .left) ∨
+    (k.val + 1 = p ∧ ρ k = .both ∧ ∀ j : Fin p, j.val < k.val → ρ j = .right) ∨
+    (0 < k.val ∧ k.val + 1 < p ∧ ρ k = .both ∧
+      (∀ j : Fin p, j.val < k.val → ρ j = .right) ∧
+      (∀ j : Fin p, k.val < j.val → ρ j = .left)) ∨
+    (k.val + 1 < p ∧ (∀ j : Fin p, j.val ≤ k.val → ρ j = .right) ∧
+      (∀ j : Fin p, k.val < j.val → ρ j = .left))
 
 theorem ArrowDiagram.hasMstPattern_def {p : ℕ} (ρ : ArrowDiagram p) :
     ArrowDiagram.HasMstPattern ρ =
       (2 ≤ p ∧ ∃ k : Fin p,
-        (k.1 = 0 ∧ ρ k = .both ∧ ∀ j : Fin p, 0 < j.1 → ρ j = .left) ∨
-        (k.1 + 1 = p ∧ ρ k = .both ∧ ∀ j : Fin p, j.1 < k.1 → ρ j = .right) ∨
-        (0 < k.1 ∧ k.1 + 1 < p ∧ ρ k = .both ∧
-          (∀ j : Fin p, j.1 < k.1 → ρ j = .right) ∧
-          (∀ j : Fin p, k.1 < j.1 → ρ j = .left)) ∨
-        (k.1 + 1 < p ∧ (∀ j : Fin p, j.1 ≤ k.1 → ρ j = .right) ∧
-          (∀ j : Fin p, k.1 < j.1 → ρ j = .left))) := rfl
+        (k.val = 0 ∧ ρ k = .both ∧ ∀ j : Fin p, 0 < j.val → ρ j = .left) ∨
+        (k.val + 1 = p ∧ ρ k = .both ∧ ∀ j : Fin p, j.val < k.val → ρ j = .right) ∨
+        (0 < k.val ∧ k.val + 1 < p ∧ ρ k = .both ∧
+          (∀ j : Fin p, j.val < k.val → ρ j = .right) ∧
+          (∀ j : Fin p, k.val < j.val → ρ j = .left)) ∨
+        (k.val + 1 < p ∧ (∀ j : Fin p, j.val ≤ k.val → ρ j = .right) ∧
+          (∀ j : Fin p, k.val < j.val → ρ j = .left))) := rfl
 
 /-- Combinatorial characterization of the MST pattern by non-constancy and monotonicity. -/
 theorem ArrowDiagram.hasMstPattern_iff {p : ℕ} (ρ : ArrowDiagram p) :
@@ -219,32 +225,32 @@ theorem ArrowDiagram.hasMstPattern_iff {p : ℕ} (ρ : ArrowDiagram p) :
       have hsr := hright s (by omega); rcases hs with h | h <;> simp [hsr] at h
     · rcases hk with ⟨_, _, hkb, hright, hleft⟩
       refine ⟨hp, ⟨k, by simp [hkb]⟩, ⟨k, by simp [hkb]⟩, fun s t hst ⟨hs, ht⟩ ↦ ?_⟩
-      by_cases hsk : s.1 < k.1
+      by_cases hsk : s.val < k.val
       · have hsr := hright s hsk; rcases hs with h | h <;> simp [hsr] at h
       · have htl := hleft t (by omega); rcases ht with h | h <;> simp [htl] at h
     · rcases hk with ⟨hkp, hright, hleft⟩
-      refine ⟨hp, ⟨⟨k.1 + 1, hkp⟩, by simp [hleft ⟨k.1 + 1, hkp⟩ (by simp)]⟩,
+      refine ⟨hp, ⟨⟨k.val + 1, hkp⟩, by simp [hleft ⟨k.val + 1, hkp⟩ (by simp)]⟩,
         ⟨k, by simp [hright k le_rfl]⟩, fun s t hst ⟨hs, ht⟩ ↦ ?_⟩
-      by_cases hsk : s.1 ≤ k.1
+      by_cases hsk : s.val ≤ k.val
       · have hsr := hright s hsk; rcases hs with h | h <;> simp [hsr] at h
       · have htl := hleft t (by omega); rcases ht with h | h <;> simp [htl] at h
   · rintro ⟨hp, hnr, hnl, hmono⟩
     refine ⟨hp, ?_⟩
     by_cases hboth : ∃ k : Fin p, ρ k = .both
     · obtain ⟨k, hk⟩ := hboth
-      have hright : ∀ j : Fin p, j.1 < k.1 → ρ j = .right := fun j hjk ↦ by
+      have hright : ∀ j : Fin p, j.val < k.val → ρ j = .right := fun j hjk ↦ by
         cases hj : ρ j with
         | right => rfl
         | left => exact False.elim (hmono j k hjk ⟨Or.inl hj, Or.inr hk⟩)
         | both => exact False.elim (hmono j k hjk ⟨Or.inr hj, Or.inr hk⟩)
-      have hleft : ∀ j : Fin p, k.1 < j.1 → ρ j = .left := fun j hkj ↦ by
+      have hleft : ∀ j : Fin p, k.val < j.val → ρ j = .left := fun j hkj ↦ by
         cases hj : ρ j with
         | right => exact False.elim (hmono k j hkj ⟨Or.inr hk, Or.inl hj⟩)
         | left => rfl
         | both => exact False.elim (hmono k j hkj ⟨Or.inr hk, Or.inr hj⟩)
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · exact ⟨k, Or.inl ⟨hk0, hk, fun j hj ↦ hleft j (by omega)⟩⟩
-      · by_cases hkp : k.1 + 1 = p
+      · by_cases hkp : k.val + 1 = p
         · exact ⟨k, Or.inr (Or.inl ⟨hkp, hk, hright⟩)⟩
         · exact ⟨k, Or.inr (Or.inr (Or.inl ⟨Nat.pos_of_ne_zero hk0,
             by omega, hk, hright, hleft⟩))⟩
@@ -391,7 +397,7 @@ theorem oneSpeciesSubnetwork_rank_eq_one (i₀ : S)
     rwa [hrv, smul_smul, inv_mul_cancel₀ hdiff_ne, one_smul] at h1
   let e : ↥(N.oneSpeciesSubnetwork i₀ hne).stoichSubspace := ⟨fun _ ↦ 1, he_mem⟩
   have he_ne : e ≠ 0 := fun h ↦ by simpa [e] using congrFun (congrArg Subtype.val h) ()
-  refine (finrank_eq_one_iff_of_ne_zero' e he_ne).mpr fun w ↦ ⟨w.1 (), Subtype.ext ?_⟩
+  refine (finrank_eq_one_iff_of_ne_zero' e he_ne).mpr fun w ↦ ⟨w.val (), Subtype.ext ?_⟩
   ext ⟨⟩; simp [e]
 
 /-- Arrow diagram of the projected one-species subnetwork of `N` at species `i₀`. -/
@@ -436,7 +442,7 @@ variable {S : Type*} (N : ReactionNetwork S)
 theorem rank_one_basis_vec (hrank : N.rank = 1) :
     ∃ v ∈ N.stoichSubspace, v ≠ 0 ∧
       ∃ α : ↥N.reactions → ℝ, ∀ r : ↥N.reactions,
-        α r ≠ 0 ∧ ReactionNetwork.reactionVector r.1 = α r • v := by
+        α r ≠ 0 ∧ ReactionNetwork.reactionVector r.val = α r • v := by
   classical
   rw [ReactionNetwork.rank_def] at hrank
   obtain ⟨w, hw_ne⟩ : ∃ w : N.stoichSubspace, w ≠ 0 := by
@@ -444,18 +450,18 @@ theorem rank_one_basis_vec (hrank : N.rank = 1) :
     have : Subsingleton N.stoichSubspace := ⟨fun a b ↦ by rw [h a, h b]⟩
     have : Module.finrank ℝ N.stoichSubspace = 0 := Module.finrank_zero_of_subsingleton
     omega
-  have hw_ne' : w.1 ≠ 0 := fun h ↦ hw_ne (Subtype.ext h)
-  have hspan : ∀ r : ↥N.reactions, ∃ c : ℝ, ReactionNetwork.reactionVector r.1 = c • w.1 := by
+  have hw_ne' : w.val ≠ 0 := fun h ↦ hw_ne (Subtype.ext h)
+  have hspan : ∀ r : ↥N.reactions, ∃ c : ℝ, ReactionNetwork.reactionVector r.val = c • w.val := by
     intro r
     obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' w hw_ne).mp hrank
-      ⟨ReactionNetwork.reactionVector r.1, N.reactionVector_mem_stoichSubspace r.2⟩
+      ⟨ReactionNetwork.reactionVector r.val, N.reactionVector_mem_stoichSubspace r.property⟩
     exact ⟨c, congrArg Subtype.val hc.symm⟩
-  refine ⟨w.1, w.2, hw_ne', fun r ↦ Classical.choose (hspan r), fun r ↦ ?_⟩
+  refine ⟨w.val, w.property, hw_ne', fun r ↦ Classical.choose (hspan r), fun r ↦ ?_⟩
   have hspec := Classical.choose_spec (hspan r)
   refine ⟨fun h0 ↦ ?_, hspec⟩
   dsimp only at h0
   rw [h0, zero_smul] at hspec
-  apply N.ne_of_mem_reactions r.2
+  apply N.ne_of_mem_reactions r.property
   ext s
   have hs := congrFun hspec s
   rw [ReactionNetwork.reactionVector_apply, Pi.zero_apply, sub_eq_zero] at hs
@@ -498,14 +504,14 @@ theorem rank_one_basis_at (hrank : N.rank = 1) {i₀ : S}
 reactant stoichiometry `a`. -/
 noncomputable def oneSpeciesCoeff (i₀ : S) (K : MassActionKinetics N) (a : ℕ) : ℝ :=
   ∑ r : ↥N.reactions,
-    @ite _ (r.1.1 i₀ = a) (Classical.dec _)
-      (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0
+    @ite _ (r.val.1 i₀ = a) (Classical.dec _)
+      (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0
 
 theorem oneSpeciesCoeff_def (i₀ : S) (K : MassActionKinetics N) (a : ℕ) :
     N.oneSpeciesCoeff i₀ K a =
       ∑ r : ↥N.reactions,
-        @ite _ (r.1.1 i₀ = a) (Classical.dec _)
-          (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0 := rfl
+        @ite _ (r.val.1 i₀ = a) (Classical.dec _)
+          (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0 := rfl
 
 theorem oneSpeciesCoeff_pos_of_arrowSign_right {i₀ : S} (K : MassActionKinetics N)
     (hrall : ∀ r ∈ N.reactions, r.1 i₀ ≠ r.2 i₀)
@@ -516,12 +522,13 @@ theorem oneSpeciesCoeff_pos_of_arrowSign_right {i₀ : S} (K : MassActionKinetic
   obtain ⟨p, hp, rfl, hp_lt⟩ := exists_right_of_arrowSignAt_eq_right ha hs
   obtain ⟨r₀, hr₀, _, hr₀1, hr₀2⟩ := (N.mem_projOneSpeciesReactions_iff i₀).mp hp
   have hterm : ∀ r : ↥N.reactions,
-      0 ≤ @ite _ (r.1.1 i₀ = p.1) (Classical.dec _)
-        (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0 := fun r ↦ by
-    by_cases h : r.1.1 i₀ = p.1
+      0 ≤ @ite _ (r.val.1 i₀ = p.1) (Classical.dec _)
+        (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0 := fun r ↦ by
+    by_cases h : r.val.1 i₀ = p.1
     · simp only [h, ite_true]
-      have hpr : (r.1.1 i₀, r.1.2 i₀) ∈ N.projOneSpeciesReactions i₀ :=
-        (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.1, r.2, hrall r.1 r.2, rfl, rfl⟩
+      have hpr : (r.val.1 i₀, r.val.2 i₀) ∈ N.projOneSpeciesReactions i₀ :=
+        (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.val, r.property, hrall r.val r.property,
+            rfl, rfl⟩
       have hlt := h ▸ (arrowSignAt_eq_right_iff _ _).mp hs _ hpr h
       exact (mul_pos (K.rateConst_pos r) (sub_pos.mpr (by exact_mod_cast hlt))).le
     · simp only [h, ite_false, le_rfl]
@@ -545,12 +552,13 @@ theorem oneSpeciesCoeff_neg_of_arrowSign_left {i₀ : S} (K : MassActionKinetics
   obtain ⟨p, hp, rfl, hp_lt⟩ := exists_left_of_arrowSignAt_eq_left hloop ha hs
   obtain ⟨r₀, hr₀, _, hr₀1, hr₀2⟩ := (N.mem_projOneSpeciesReactions_iff i₀).mp hp
   have hterm : ∀ r : ↥N.reactions,
-      0 ≤ -(@ite _ (r.1.1 i₀ = p.1) (Classical.dec _)
-        (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0) := fun r ↦ by
-    by_cases h : r.1.1 i₀ = p.1
+      0 ≤ -(@ite _ (r.val.1 i₀ = p.1) (Classical.dec _)
+        (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0) := fun r ↦ by
+    by_cases h : r.val.1 i₀ = p.1
     · simp only [h, ite_true]; rw [← mul_neg, neg_sub]
-      have hpr : (r.1.1 i₀, r.1.2 i₀) ∈ N.projOneSpeciesReactions i₀ :=
-        (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.1, r.2, hrall r.1 r.2, rfl, rfl⟩
+      have hpr : (r.val.1 i₀, r.val.2 i₀) ∈ N.projOneSpeciesReactions i₀ :=
+        (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.val, r.property, hrall r.val r.property,
+            rfl, rfl⟩
       have hlt := h ▸ (arrowSignAt_eq_left_iff hloop ha).mp hs _ hpr h
       exact (mul_pos (K.rateConst_pos r) (sub_pos.mpr (by exact_mod_cast hlt))).le
     · simp only [h, ite_false, neg_zero, le_rfl]
@@ -596,23 +604,24 @@ theorem speciesRate_factor_of_rank_one [Fintype S] (hrank : N.rank = 1) {i₀ : 
   ext s
   rw [ReactionNetwork.speciesRate_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
   have hterm : ∀ r : ↥N.reactions,
-      K.toPowerLawKinetics.rate x r * ReactionNetwork.reactionVector r.1 s =
+      K.toPowerLawKinetics.rate x r * ReactionNetwork.reactionVector r.val s =
         (∏ j : S, (x j) ^ (β j)) *
-          (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)) * (x i₀) ^ (r.1.1 i₀)) * v s := by
+          (K.rateConst r * ((r.val.2 i₀ : ℝ) -
+              (r.val.1 i₀ : ℝ)) * (x i₀) ^ (r.val.1 i₀)) * v s := by
     intro r
     rw [MassActionKinetics.rate_eq_prod_pow]
-    have hprod : (∏ j : S, (x j) ^ (r.1.1 j)) =
-        (x i₀) ^ (r.1.1 i₀) * ∏ j : S, (x j) ^ (β j) := by
-      rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ (x j) ^ (r.1.1 j)) (Finset.mem_univ i₀),
+    have hprod : (∏ j : S, (x j) ^ (r.val.1 j)) =
+        (x i₀) ^ (r.val.1 i₀) * ∏ j : S, (x j) ^ (β j) := by
+      rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ (x j) ^ (r.val.1 j)) (Finset.mem_univ i₀),
         ← Finset.mul_prod_erase Finset.univ (fun j ↦ (x j) ^ (β j)) (Finset.mem_univ i₀),
         show (x i₀) ^ (β i₀) = 1 by simp [β], one_mul]
       congr 1
       refine Finset.prod_congr rfl fun j hj ↦ ?_
       have hne_j : j ≠ i₀ := (Finset.mem_erase.mp hj).1
       simp only [β, hne_j, ite_false]
-      rw [hagree r.1.1 (N.mem_reactantComplexes_iff.mpr ⟨r.1.2, r.2⟩)
+      rw [hagree r.val.1 (N.mem_reactantComplexes_iff.mpr ⟨r.val.2, r.property⟩)
         r₀.1 (N.mem_reactantComplexes_iff.mpr ⟨r₀.2, hr₀⟩) j hne_j]
-    have hvec := congrFun (hrv r.1 r.2).1 s
+    have hvec := congrFun (hrv r.val r.property).1 s
     rw [Pi.smul_apply, smul_eq_mul] at hvec
     rw [hprod, hvec]; ring
   simp_rw [hterm, ← Finset.sum_mul, ← Finset.mul_sum]
@@ -621,7 +630,7 @@ theorem speciesRate_factor_of_rank_one [Fintype S] (hrank : N.rank = 1) {i₀ : 
         N.oneSpeciesCoeff i₀ K (oneSpeciesOrderEmb (N.projOneSpeciesReactions i₀) j) *
           (x i₀) ^ (oneSpeciesOrderEmb (N.projOneSpeciesReactions i₀) j)) =
         ∑ r : ↥N.reactions,
-          K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)) * (x i₀) ^ (r.1.1 i₀) := by
+          K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ)) * (x i₀) ^ (r.val.1 i₀) := by
     let R := N.projOneSpeciesReactions i₀
     let emb := oneSpeciesOrderEmb R
     change (∑ j : Fin (oneSpeciesReactants R).card,
@@ -629,23 +638,24 @@ theorem speciesRate_factor_of_rank_one [Fintype S] (hrank : N.rank = 1) {i₀ : 
     have hsum_mul : (∑ j : Fin (oneSpeciesReactants R).card,
         N.oneSpeciesCoeff i₀ K (emb j) * (x i₀) ^ (emb j)) =
         ∑ r : ↥N.reactions, ∑ j : Fin (oneSpeciesReactants R).card,
-          (@ite _ (r.1.1 i₀ = emb j) (Classical.dec _)
-            (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0) * (x i₀) ^ (emb j) := by
+          (@ite _ (r.val.1 i₀ = emb j) (Classical.dec _)
+            (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0) * (x i₀) ^ (emb j) := by
       simp_rw [oneSpeciesCoeff_def, Finset.sum_mul]
       exact Finset.sum_comm
     rw [hsum_mul]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hmem : r.1.1 i₀ ∈ oneSpeciesReactants R :=
-      mem_oneSpeciesReactants_iff.mpr ⟨r.1.2 i₀,
-        (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.1, r.2, (hrv r.1 r.2).2, rfl, rfl⟩⟩
+    have hmem : r.val.1 i₀ ∈ oneSpeciesReactants R :=
+      mem_oneSpeciesReactants_iff.mpr ⟨r.val.2 i₀,
+        (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.val, r.property,
+            (hrv r.val r.property).2, rfl, rfl⟩⟩
     obtain ⟨j₀, hj₀⟩ := (Finset.orderIsoOfFin (oneSpeciesReactants R) rfl).surjective ⟨_, hmem⟩
-    have hj₀_eq : emb j₀ = r.1.1 i₀ := congrArg Subtype.val hj₀
+    have hj₀_eq : emb j₀ = r.val.1 i₀ := congrArg Subtype.val hj₀
     rw [Finset.sum_eq_single j₀]
-    · have hj₀' : r.1.1 i₀ = emb j₀ := hj₀_eq.symm
+    · have hj₀' : r.val.1 i₀ = emb j₀ := hj₀_eq.symm
       rw [hj₀']
       simp only [ite_true]
     · intro j _ hjne
-      have hne : r.1.1 i₀ ≠ emb j := fun h ↦ hjne (emb.injective (hj₀_eq.trans h)).symm
+      have hne : r.val.1 i₀ ≠ emb j := fun h ↦ hjne (emb.injective (hj₀_eq.trans h)).symm
       simp only [hne, ite_false, zero_mul]
     · intro h; exact absurd (Finset.mem_univ j₀) h
   rw [← hsum_part, mul_assoc]
@@ -748,7 +758,7 @@ private lemma mstLaurent_deriv_neg {i₀ : S} (K : MassActionKinetics N)
     · subst h; simp [dterm, m]
     · exact (hdterm_lt j h).le
   obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin (oneSpeciesReactants R).card, j₀ ≠ k₀ := by
-    by_cases hk0 : k₀.1 = 0
+    by_cases hk0 : k₀.val = 0
     · exact ⟨⟨1, by dsimp [R]; omega⟩, fun h ↦ by simp [Fin.ext_iff, hk0] at h⟩
     · exact ⟨⟨0, by dsimp [R]; omega⟩, fun h ↦ hk0 (congrArg Fin.val h).symm⟩
   refine ⟨∑ j, dterm j, hsum, ?_⟩
@@ -850,40 +860,40 @@ private lemma exists_oneSpeciesCoeff_sign {i₀ : S}
   obtain ⟨r₀, hr₀, _, hr₀1, hr₀2⟩ := (N.mem_projOneSpeciesReactions_iff i₀).mp hp
   let r_sub : ↥N.reactions := ⟨r₀, hr₀⟩
   let rest : ℝ := ∑ r : ↥N.reactions,
-    if r.1.1 i₀ = a j ∧ r ≠ r_sub then sgn * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)) else 0
+    if r.val.1 i₀ = a j ∧ r ≠ r_sub then sgn * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ)) else 0
   let K := N.tuneCoeffAt r_sub (1 + |rest|) (by positivity)
   refine ⟨K, ?_⟩
-  have hdiff : 1 ≤ sgn * ((r_sub.1.2 i₀ : ℝ) - (r_sub.1.1 i₀ : ℝ)) := by
+  have hdiff : 1 ≤ sgn * ((r_sub.val.2 i₀ : ℝ) - (r_sub.val.1 i₀ : ℝ)) := by
     rcases hsgn with rfl | rfl
-    · have hlt_nat : r_sub.1.1 i₀ < r_sub.1.2 i₀ := by
+    · have hlt_nat : r_sub.val.1 i₀ < r_sub.val.2 i₀ := by
         rw [hr₀1, hr₀2]; rw [one_mul, sub_pos] at hp_lt; exact_mod_cast hp_lt
-      have h1 : (r_sub.1.1 i₀ : ℝ) + 1 ≤ r_sub.1.2 i₀ := by exact_mod_cast hlt_nat
+      have h1 : (r_sub.val.1 i₀ : ℝ) + 1 ≤ r_sub.val.2 i₀ := by exact_mod_cast hlt_nat
       rw [one_mul]; linarith
-    · have hlt_nat : r_sub.1.2 i₀ < r_sub.1.1 i₀ := by
+    · have hlt_nat : r_sub.val.2 i₀ < r_sub.val.1 i₀ := by
         rw [hr₀1, hr₀2]; rw [neg_one_mul, neg_sub, sub_pos] at hp_lt; exact_mod_cast hp_lt
-      have h1 : (r_sub.1.2 i₀ : ℝ) + 1 ≤ r_sub.1.1 i₀ := by exact_mod_cast hlt_nat
+      have h1 : (r_sub.val.2 i₀ : ℝ) + 1 ≤ r_sub.val.1 i₀ := by exact_mod_cast hlt_nat
       rw [neg_one_mul, neg_sub]; linarith
   rw [oneSpeciesCoeff_def, Finset.mul_sum,
     ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r_sub)]
   have hrest_eq : (∑ r ∈ Finset.univ.erase r_sub,
-      sgn * @ite _ (r.1.1 i₀ = a j) (Classical.dec _)
-        (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0) = rest := by
+      sgn * @ite _ (r.val.1 i₀ = a j) (Classical.dec _)
+        (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0) = rest := by
     dsimp only [rest]
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r_sub)]
     simp only [ne_eq, not_true_eq_false, and_false, ite_false, zero_add]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     have hrne : r ≠ r_sub := (Finset.mem_erase.mp hr).1
-    by_cases h1 : r.1.1 i₀ = a j <;> simp [h1, hrne, K, tuneCoeffAt]
-  have hr₀_eq : r_sub.1.1 i₀ = a j := hr₀1.trans hpa
-  change 0 < (sgn * @ite _ (r_sub.1.1 i₀ = a j) (Classical.dec _)
-      (K.rateConst r_sub * ((r_sub.1.2 i₀ : ℝ) - (r_sub.1.1 i₀ : ℝ))) 0) +
+    by_cases h1 : r.val.1 i₀ = a j <;> simp [h1, hrne, K, tuneCoeffAt]
+  have hr₀_eq : r_sub.val.1 i₀ = a j := hr₀1.trans hpa
+  change 0 < (sgn * @ite _ (r_sub.val.1 i₀ = a j) (Classical.dec _)
+      (K.rateConst r_sub * ((r_sub.val.2 i₀ : ℝ) - (r_sub.val.1 i₀ : ℝ))) 0) +
     ∑ r ∈ Finset.univ.erase r_sub,
-      sgn * @ite _ (r.1.1 i₀ = a j) (Classical.dec _)
-        (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0
+      sgn * @ite _ (r.val.1 i₀ = a j) (Classical.dec _)
+        (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0
   rw [hrest_eq]
   simp only [hr₀_eq, ite_true, K, tuneCoeffAt]
   rw [← mul_assoc, mul_comm sgn (1 + |rest|), mul_assoc]
-  have h1 : 1 + |rest| ≤ (1 + |rest|) * (sgn * ((r_sub.1.2 i₀ : ℝ) - (r_sub.1.1 i₀ : ℝ))) :=
+  have h1 : 1 + |rest| ≤ (1 + |rest|) * (sgn * ((r_sub.val.2 i₀ : ℝ) - (r_sub.val.1 i₀ : ℝ))) :=
     le_mul_of_one_le_right (by positivity) hdiff
   rw [hr₀_eq] at h1
   linarith [neg_abs_le rest]
@@ -963,7 +973,7 @@ private lemma exists_pos_root_of_end_signs {S : Type*} [Fintype S] (N : Reaction
           have hj_lt : j < j₁ := by
             rw [Fin.lt_def]; dsimp [j₁]
             have hlt := j.isLt
-            have hne : j.1 ≠ (oneSpeciesReactants R).card - 1 := fun h ↦ hj (Fin.ext h)
+            have hne : j.val ≠ (oneSpeciesReactants R).card - 1 := fun h ↦ hj (Fin.ext h)
             omega
           have halt : a j < a j₁ := oneSpeciesOrderEmb_strictMono R hj_lt
           have hp_le : u₂ ^ ((a j : ℤ) - (a j₁ : ℤ)) ≤ u₂⁻¹ := by
@@ -1035,20 +1045,20 @@ theorem exists_posEquilibria_of_hasMstPattern [Fintype S] (hrank : N.rank = 1) {
   · obtain ⟨hkp, hkb, hright⟩ := hk
     obtain ⟨K, hK⟩ := N.exists_oneSpeciesCoeff_sign k₀ hkb (-1) (Or.inr rfl)
     have hp' : 2 ≤ (oneSpeciesReactants R).card := hp
-    have hkp' : k₀.1 + 1 = (oneSpeciesReactants R).card := hkp
+    have hkp' : k₀.val + 1 = (oneSpeciesReactants R).card := hkp
     have hk_eq : k₀ = ⟨(oneSpeciesReactants R).card - 1,
         Nat.sub_lt (lt_of_lt_of_le zero_lt_two hp') zero_lt_one⟩ :=
-      Fin.ext (by change k₀.1 = (oneSpeciesReactants R).card - 1; omega)
+      Fin.ext (by change k₀.val = (oneSpeciesReactants R).card - 1; omega)
     rw [hk_eq] at hK
-    have hlt_zero : (0 : ℕ) < k₀.1 := by omega
+    have hlt_zero : (0 : ℕ) < k₀.val := by omega
     exact ⟨K, N.exists_pos_root_of_end_signs hrank hne hagree K hp
       (N.oneSpeciesCoeff_pos_of_arrowSign_right K hrall (oneSpeciesOrderEmb_mem R _)
         (hright ⟨0, lt_of_lt_of_le zero_lt_two hp⟩ hlt_zero))
       (by linarith)⟩
   · obtain ⟨hk0, hkp, _, hright, hleft⟩ := hk
     let K : MassActionKinetics N := ⟨fun _ ↦ 1, fun _ ↦ one_pos⟩
-    have hlt_last : k₀.1 < (oneSpeciesReactants R).card - 1 := by
-      change k₀.1 < (oneSpeciesReactants (N.projOneSpeciesReactions i₀)).card - 1; omega
+    have hlt_last : k₀.val < (oneSpeciesReactants R).card - 1 := by
+      change k₀.val < (oneSpeciesReactants (N.projOneSpeciesReactions i₀)).card - 1; omega
     exact ⟨K, N.exists_pos_root_of_end_signs hrank hne hagree K hp
       (N.oneSpeciesCoeff_pos_of_arrowSign_right K hrall (oneSpeciesOrderEmb_mem R _)
         (hright ⟨0, lt_of_lt_of_le zero_lt_two hp⟩ hk0))
@@ -1057,9 +1067,9 @@ theorem exists_posEquilibria_of_hasMstPattern [Fintype S] (hrank : N.rank = 1) {
           Nat.sub_lt (lt_of_lt_of_le zero_lt_two hp) zero_lt_one⟩ hlt_last))⟩
   · obtain ⟨hkp, hright, hleft⟩ := hk
     let K : MassActionKinetics N := ⟨fun _ ↦ 1, fun _ ↦ one_pos⟩
-    have hle_zero : (0 : ℕ) ≤ k₀.1 := Nat.zero_le _
-    have hlt_last : k₀.1 < (oneSpeciesReactants R).card - 1 := by
-      change k₀.1 < (oneSpeciesReactants (N.projOneSpeciesReactions i₀)).card - 1; omega
+    have hle_zero : (0 : ℕ) ≤ k₀.val := Nat.zero_le _
+    have hlt_last : k₀.val < (oneSpeciesReactants R).card - 1 := by
+      change k₀.val < (oneSpeciesReactants (N.projOneSpeciesReactions i₀)).card - 1; omega
     exact ⟨K, N.exists_pos_root_of_end_signs hrank hne hagree K hp
       (N.oneSpeciesCoeff_pos_of_arrowSign_right K hrall (oneSpeciesOrderEmb_mem R _)
         (hright ⟨0, lt_of_lt_of_le zero_lt_two hp⟩ hle_zero))

@@ -31,6 +31,11 @@ space, supporting `PaperLib.Dynamics.Ergodic.KolmogorovSinai.WeightedEquipartiti
 - `MeasureTheory.weightedTailCondInfo`, `MeasureTheory.weightedTailCondInfo_def`,
   `MeasureTheory.weightedTailCondInfo_nonneg`, `MeasureTheory.integrable_weightedTailCondInfo`,
   `MeasureTheory.integral_weightedTailCondInfo_eq_dynamicalPartitionEntropy`
+
+## References
+
+* Fangzhou Cai, *Local weighted topological pressure*, arXiv:2307.08021 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,9 +213,9 @@ private lemma blockEndpoint_zero {k : ℕ} (a : Fin k → ℝ) (N : ℕ) :
   simp [blockEndpoint]
 
 private lemma blockEndpoint_succ {k : ℕ} (a : Fin k → ℝ) (N : ℕ) (i : Fin k) :
-    blockEndpoint a N (i.1 + 1) = ⌈(∑ j ∈ Finset.univ.filter (· ≤ i), a j) * (N : ℝ)⌉₊ := by
+    blockEndpoint a N (i.val + 1) = ⌈(∑ j ∈ Finset.univ.filter (· ≤ i), a j) * (N : ℝ)⌉₊ := by
   simp only [blockEndpoint, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
-  rw [show Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.1 + 1) =
+  rw [show Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i.val + 1) =
     Finset.univ.filter (· ≤ i) from by ext j; simp only [Finset.mem_filter, Finset.mem_univ,
       true_and, Fin.le_def, Nat.lt_succ_iff]]
 
@@ -242,7 +247,7 @@ theorem weightedDynJoin_eq_inf_tailJoin_interval {k : ℕ} (T : Ω → Ω) {a : 
           else ⌈(∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i), a j) * (N : ℝ)⌉₊]) := by
   classical
   have hL : weightedDynJoin T a P N = Finset.univ.inf fun i : Fin k ↦
-      (P i).dynamicalRefinement T (blockEndpoint a N (i.1 + 1)) := by
+      (P i).dynamicalRefinement T (blockEndpoint a N (i.val + 1)) := by
     rw [weightedDynJoin_def]
     refine Finset.inf_congr rfl fun i _ ↦ ?_
     rw [blockEndpoint_succ]
@@ -254,24 +259,25 @@ theorem weightedDynJoin_eq_inf_tailJoin_interval {k : ℕ} (T : Ω → Ω) {a : 
         (T^[if (i : ℕ) = 0 then 0
           else ⌈(∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < i), a j) * (N : ℝ)⌉₊])) =
       Finset.univ.inf fun i : Fin k ↦
-        intervalJoin T (tailJoin P i) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)) := by
+        intervalJoin T (tailJoin P i) (blockEndpoint a N i.val) (blockEndpoint a N (i.val +
+            1)) := by
     refine Finset.inf_congr rfl fun i _ ↦ ?_
-    have hle : blockEndpoint a N i.1 ≤ blockEndpoint a N (i.1 + 1) :=
-      blockEndpoint_mono ha N (Nat.le_succ i.1)
+    have hle : blockEndpoint a N i.val ≤ blockEndpoint a N (i.val + 1) :=
+      blockEndpoint_mono ha N (Nat.le_succ i.val)
     rw [intervalJoin_eq_preimage_dynamicalRefinement T (tailJoin P i) hle, blockEndpoint_succ]
     rfl
   rw [hL, hR]
   have hL_int : Finset.univ.inf (fun i : Fin k ↦
-      (P i).dynamicalRefinement T (blockEndpoint a N (i.1 + 1))) =
+      (P i).dynamicalRefinement T (blockEndpoint a N (i.val + 1))) =
       Finset.univ.inf fun j : Fin k ↦
         (Finset.univ.filter (· ≤ j)).inf fun i : Fin k ↦
-          intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)) := by
+          intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1)) := by
     refine Finset.inf_congr rfl fun j _ ↦ ?_
-    rw [← intervalJoin_zero T (P j) (blockEndpoint a N (j.1 + 1))]
+    rw [← intervalJoin_zero T (P j) (blockEndpoint a N (j.val + 1))]
     have hsplit : ∀ m : ℕ, m ≤ k →
         intervalJoin T (P j) 0 (blockEndpoint a N m) =
           (Finset.univ.filter (fun i : Fin k ↦ (i : ℕ) < m)).inf fun i : Fin k ↦
-            intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)) := by
+            intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1)) := by
       intro m hm
       induction m with
       | zero =>
@@ -288,7 +294,7 @@ theorem weightedDynJoin_eq_inf_tailJoin_interval {k : ℕ} (T : Ω → Ω) {a : 
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff]; omega
         rw [hf, Finset.inf_insert, inf_comm]
-    have heq := hsplit (j.1 + 1) j.2
+    have heq := hsplit (j.val + 1) j.isLt
     rw [heq]
     refine Finset.inf_congr ?_ fun _ _ ↦ rfl
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def]; omega
@@ -298,20 +304,20 @@ theorem weightedDynJoin_eq_inf_tailJoin_interval {k : ℕ} (T : Ω → Ω) {a : 
   · refine Finset.le_inf fun i _ ↦ Finset.le_inf fun j hj ↦ ?_
     have hij : i ≤ j := (Finset.mem_filter.mp hj).2
     have h1 := Finset.inf_le (f := fun j : Fin k ↦ (Finset.univ.filter (· ≤ j)).inf fun i : Fin k ↦
-      intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)))
+      intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1)))
       (Finset.mem_univ j)
     have h2 : (Finset.univ.filter (· ≤ j)).inf (fun i : Fin k ↦
-        intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1))) ≤
-        intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)) :=
+        intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1))) ≤
+        intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1)) :=
       Finset.inf_le (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hij⟩)
     exact h1.trans h2
   · refine Finset.le_inf fun j _ ↦ Finset.le_inf fun i hi ↦ ?_
     have hij : i ≤ j := (Finset.mem_filter.mp hi).2
     have h1 := Finset.inf_le (f := fun i : Fin k ↦ (Finset.univ.filter (i ≤ ·)).inf fun j : Fin k ↦
-      intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)))
+      intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1)))
       (Finset.mem_univ i)
     have h2 := Finset.inf_le (f := fun j : Fin k ↦
-      intervalJoin T (P j) (blockEndpoint a N i.1) (blockEndpoint a N (i.1 + 1)))
+      intervalJoin T (P j) (blockEndpoint a N i.val) (blockEndpoint a N (i.val + 1)))
       (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hij⟩)
     exact h1.trans h2
 

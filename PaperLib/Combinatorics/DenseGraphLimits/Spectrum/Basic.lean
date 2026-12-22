@@ -4,7 +4,7 @@ public import PaperLib.Analysis.IntegralEquation.HilbertSchmidtNorm
 public import TauCeti.Combinatorics.DenseGraphLimits.Kernel.L2
 public import TauCeti.Combinatorics.DenseGraphLimits.StepGraphon.FiniteGraph.Basic
 
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Graphon Spectral Operators, Nonzero Multiplicity, and Isometric Invariance
@@ -80,6 +80,11 @@ both on `Fin 2` and on $[0, 1]$.
   `TauCeti.DenseGraphLimits.SymmKernel.specMult_finiteGraphGraphon_top_two`,
   `TauCeti.DenseGraphLimits.SymmKernel.specMult_two_smul_finiteGraphGraphon_top_two`: concrete
   zero, rank-one constant, and signed two-eigenvalue spectral examples.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

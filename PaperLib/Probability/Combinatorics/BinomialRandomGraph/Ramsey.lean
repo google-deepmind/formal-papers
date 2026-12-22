@@ -6,9 +6,11 @@ public import Mathlib.Probability.Moments.Variance
 
 import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Correlation
 import PaperLib.Probability.Combinatorics.SetBernoulli.SecondMoment
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Counting
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Subgraph Moments, Disappearance Thresholds, and Erdős's Ramsey Lower Bound
@@ -237,7 +239,7 @@ theorem binomialRandom_real_one_le_labelledCopyCount_le_pow {V W : Type*} [Finty
     (G(V, p)).real {G : SimpleGraph V | 1 ≤ G.labelledCopyCount H} ≤
       (Fintype.card V : ℝ) ^ Fintype.card W * (p : ℝ) ^ H.edgeSet.ncard := by
   refine (binomialRandom_real_one_le_labelledCopyCount_le p H).trans ?_
-  refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.2.1 _)
+  refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.property.1 _)
   exact_mod_cast Nat.descFactorial_le_pow (Fintype.card V) (Fintype.card W)
 
 /-- Subgraph containment bound in `H ⊑ G` form (power bound). -/

@@ -3,11 +3,13 @@ module
 public import PaperLib.AlgebraicGeometry.Motives.NegligibleIdeal
 public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.Linear.Karoubi
-public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.Rigid
+public import TauCeti.CategoryTheory.Quotient.Pivotal
+public import TauCeti.CategoryTheory.Quotient.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Rigid
 public import TauCeti.CategoryTheory.Quotient.Braided
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Balanced
+import TauCeti.CategoryTheory.Monoidal.Linear
 import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 
 /-!
@@ -133,25 +135,15 @@ private lemma associator_inv_comp_apply (M N P : Mat_ C) {Q : Mat_ C} (g : (M �
   rw [eqToHom_refl, Category.id_comp] at h
   exact h
 
-private lemma tensorHom_smul_right {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
-    {X₁ Y₁ X₂ Y₂ : C} (f : X₁ ⟶ Y₁) (a : R) (g : X₂ ⟶ Y₂) :
-    f ⊗ₘ (a • g) = a • (f ⊗ₘ g) := by
-  rw [tensorHom_def, tensorHom_def, MonoidalLinear.whiskerLeft_smul, Linear.comp_smul]
-
-private lemma smul_tensorHom_left {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
-    {X₁ Y₁ X₂ Y₂ : C} (a : R) (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
-    (a • f) ⊗ₘ g = a • (f ⊗ₘ g) := by
-  rw [tensorHom_def, tensorHom_def, MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
-
 /-- `Mat_ C` is monoidal `R`-linear whenever `C` is. -/
 instance instMonoidalLinear (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] :
     MonoidalLinear R (Mat_ C) where
   whiskerLeft_smul M N₁ N₂ a f := by
     ext p q
-    simp [whiskerLeft_apply, smul_apply, tensorHom_smul_right]
+    simp [whiskerLeft_apply, smul_apply]
   smul_whiskerRight a M₁ M₂ f N := by
     ext p q
-    simp [whiskerRight_apply, smul_apply, smul_tensorHom_left]
+    simp [whiskerRight_apply, smul_apply]
 
 section Braided
 
@@ -450,31 +442,38 @@ private lemma rightDualIso_unit_inv_eq :
 private lemma mapRightDualIso_embedding_hom_apply (X : C) (a : ((embedding C).obj Xᘁ).ι)
     (b : (((embedding C).obj X)ᘁ).ι) :
     ((embedding C).mapRightDualIso X).hom a b = 𝟙 Xᘁ := by
-  dsimp only [rightDual_ι] at b
-  obtain rfl := Subsingleton.elim a default
-  obtain rfl := Subsingleton.elim b default
+  rcases a with ⟨⟩
+  rcases b with ⟨⟩
   refine @ExactPairing.rightHom_ext C _ _ X Xᘁ Xᘁ _ _ _ ?_
   have h := congrArg (fun φ : (embedding C).obj Xᘁ ⊗ (embedding C).obj X ⟶ 𝟙_ (Mat_ C) ↦
     φ (default, default) default)
     ((embedding C).mapRightDualIso_hom_whiskerRight_evaluation X)
-  simp only [embedding_μ, embedding_η, comp_apply,
-    tensorObj_ι, rightDual_ι, Fintype.sum_prod_type, Fintype.sum_unique,
-    embeddingTensorIso_hom_apply, embeddingUnitIso_inv_apply, embedding_map_apply,
-    whiskerRight_apply, evaluation_rightDual_apply] at h
+  simp only [embedding_μ, embedding_η, comp_apply, tensorObj_ι, Fintype.sum_prod_type,
+    Fintype.sum_unique, embeddingTensorIso_hom_apply, embeddingUnitIso_inv_apply,
+    embedding_map_apply, whiskerRight_apply] at h
+  let φ : Xᘁ ⟶ Xᘁ :=
+    ((embedding C).mapRightDualIso X).hom (default : PUnit) (default : PUnit)
+  have h1 :
+      (∑ x : PUnit,
+        (((embedding C).mapRightDualIso X).hom default x ⊗ₘ
+          (𝟙 ((embedding C).obj X) : (embedding C).obj X ⟶ (embedding C).obj X)
+            default default) ≫
+          (ε_ ((embedding C).obj X) ((embedding C).obj X)ᘁ) (x, default) default) =
+      (φ ⊗ₘ (𝟙 ((embedding C).obj X) : (embedding C).obj X ⟶ (embedding C).obj X)
+          default default) ≫
+        (ε_ ((embedding C).obj X) ((embedding C).obj X)ᘁ) (PUnit.unit, PUnit.unit) default :=
+    Fintype.sum_unique _
   have hid0 : (𝟙 ((embedding C).obj X) : (embedding C).obj X ⟶ (embedding C).obj X)
       (default : PUnit) (default : PUnit) = 𝟙 X :=
     id_apply_self ((embedding C).obj X) (default : PUnit)
-  have hid : (𝟙 ((embedding C).obj X)ᘁ : ((embedding C).obj X)ᘁ ⟶ ((embedding C).obj X)ᘁ)
-      (default : PUnit) (default : PUnit) = 𝟙 Xᘁ :=
-    id_rightDual_apply_self ((embedding C).obj X) (default : PUnit)
-  let φ : Xᘁ ⟶ Xᘁ :=
-    ((embedding C).mapRightDualIso X).hom (default : PUnit) (default : PUnit)
+  have hev : (ε_ ((embedding C).obj X) ((embedding C).obj X)ᘁ) (PUnit.unit, PUnit.unit) default =
+      ε_ X Xᘁ :=
+    congrFun (congrFun (evaluation_rightDual_embedding_obj X) (PUnit.unit, PUnit.unit)) default
   have h' :
-      (φ ⊗ₘ 𝟙 X) ≫ (𝟙 Xᘁ) ▷ X ≫ ε_ X Xᘁ =
-        𝟙 (Xᘁ ⊗ X) ≫ ε_ X Xᘁ ≫ 𝟙 (𝟙_ C) := by
-    rw [← hid0, ← hid]
-    exact h
-  rw [tensorHom_id, id_whiskerRight, Category.id_comp, Category.id_comp, Category.comp_id] at h'
+      (φ ⊗ₘ 𝟙 X) ≫ ε_ X Xᘁ = 𝟙 (Xᘁ ⊗ X) ≫ ε_ X Xᘁ ≫ 𝟙 (𝟙_ C) :=
+    (congrArg₂ CategoryStruct.comp (congrArg (φ ⊗ₘ ·) hid0.symm) hev.symm).trans
+      (h1.symm.trans h)
+  rw [tensorHom_id, Category.id_comp, Category.comp_id] at h'
   rw [id_whiskerRight, Category.id_comp]
   exact h'
 
@@ -1237,16 +1236,6 @@ instance instToKaroubiIsPivotal : (toKaroubi C).IsPivotal :=
 section Balanced
 
 variable [BraidedCategory C]
-
-omit [PivotalCategory C] in
-private lemma drinfeldIso_hom_naturality {X Y : C} (f : X ⟶ Y) :
-    f ≫ (drinfeldIso Y).hom = (drinfeldIso X).hom ≫ fᘁᘁ := by
-  refine ExactPairing.rightHom_ext (X := Yᘁ) ?_
-  rw [comp_whiskerRight_assoc, drinfeldIso_hom_comp_evaluation,
-    comp_whiskerRight_assoc, rightAdjointMate_comp_evaluation,
-    ← whisker_exchange_assoc, drinfeldIso_hom_comp_evaluation,
-    braiding_naturality_left_assoc, ← rightAdjointMate_comp_evaluation f,
-    ← braiding_naturality_right_assoc]
 
 omit [PivotalCategory C] in
 private lemma drinfeldIso_hom_f (P : Karoubi C) :

@@ -150,9 +150,10 @@ theorem singleWeyl_parseval {Q : Type*} [Fintype Q] {q : ℕ} [NeZero q] (e : Q 
 /-- Splitting equivalence `(↥(insert a S) → X) ≃ X × (↥S → X)` when `a ∉ S`. -/
 def insertPiEquiv {ι : Type*} [DecidableEq ι] {a : ι} {S : Finset ι} (ha : a ∉ S) (X : Type*) :
     (↥(insert a S) → X) ≃ X × (↥S → X) where
-  toFun g := (g ⟨a, Finset.mem_insert_self a S⟩, fun i ↦ g ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+  toFun g := (g ⟨a, Finset.mem_insert_self a S⟩, fun i ↦ g ⟨i.val, Finset.mem_insert_of_mem
+      i.property⟩)
   invFun p j :=
-    if hja : j.1 = a then p.1 else p.2 ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left hja⟩
+    if hja : j.val = a then p.1 else p.2 ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left hja⟩
   left_inv g := by
     ext ⟨j, hj⟩
     by_cases hja : j = a
@@ -167,10 +168,10 @@ def insertPiEquiv {ι : Type*} [DecidableEq ι] {a : ι} {S : Finset ι} (ha : a
 /-- Product over `↥(insert a S)` splits into the `a`-factor times the product over `↥S`. -/
 theorem prod_insertPiEquiv {ι : Type*} [DecidableEq ι] {a : ι} {S : Finset ι} (ha : a ∉ S)
     {M : Type*} [CommMonoid M] (F : ι → M) :
-    (∏ j : ↥(insert a S), F j.1) = F a * ∏ i : ↥S, F i.1 := by
-  have h1 : (∏ j : ↥(insert a S), F j.1) = ∏ j ∈ insert a S, F j :=
+    (∏ j : ↥(insert a S), F j.val) = F a * ∏ i : ↥S, F i.val := by
+  have h1 : (∏ j : ↥(insert a S), F j.val) = ∏ j ∈ insert a S, F j :=
     Finset.prod_coe_sort (insert a S) F
-  have h2 : (∏ i : ↥S, F i.1) = ∏ i ∈ S, F i := Finset.prod_coe_sort S F
+  have h2 : (∏ i : ↥S, F i.val) = ∏ i ∈ S, F i := Finset.prod_coe_sort S F
   rw [h1, Finset.prod_insert ha, h2]
 
 /-- Multi-qudit discrete Weyl Parseval identity on any subset `S : Finset ι`. -/
@@ -201,13 +202,13 @@ theorem tensorWeyl_parseval {Q ι : Type*} [Fintype Q] [DecidableEq ι] {q : ℕ
         else 1
       have h1 : (∏ j : ↥(insert a S),
           singleWeyl e (eA.symm (ab, α') j) (eQ.symm (x, u') j) (eQ.symm (y, v') j)) =
-          ∏ j : ↥(insert a S), H j.1 := by
+          ∏ j : ↥(insert a S), H j.val := by
         refine Finset.prod_congr rfl fun ⟨j, hj⟩ _ ↦ ?_
         by_cases hja : j = a
         · subst hja; simp [H, eA, eQ, insertPiEquiv]
         · have hjS : j ∈ S := (Finset.mem_insert.mp hj).resolve_left hja
           simp [H, hja, hjS, eA, eQ, insertPiEquiv]
-      have h2 : (∏ i : S, H i.1) = ∏ i : S, singleWeyl e (α' i) (u' i) (v' i) := by
+      have h2 : (∏ i : S, H i.val) = ∏ i : S, singleWeyl e (α' i) (u' i) (v' i) := by
         refine Finset.prod_congr rfl fun ⟨i, hi⟩ _ ↦ ?_
         have hia : i ≠ a := fun h ↦ ha (h ▸ hi)
         simp [H, hia, hi]
@@ -315,11 +316,11 @@ theorem isSupportedOn_weylBasisOp {Q ι : Type*} [Fintype Q] [DecidableEq Q] [Fi
     [DecidableEq ι] {q : ℕ} [NeZero q] (e : Q ≃ ZMod q) (α : ι → ZMod q × ZMod q)
     {S : Finset ι} (hS : weylSupp α ⊆ S) :
     IsSupportedOn S (weylBasisOp e α) := by
-  refine ⟨fun u v ↦ ∏ i : S, singleWeyl e (α i.1) (u i) (v i), fun x y ↦ ?_⟩
+  refine ⟨fun u v ↦ ∏ i : S, singleWeyl e (α i.val) (u i) (v i), fun x y ↦ ?_⟩
   rw [weylBasisOp, opMat_matOp]
   by_cases hout : ∀ i ∉ S, x i = y i
   · simp only [eq_true hout, ↓reduceIte]
-    have hcoe : (∏ i : S, singleWeyl e (α i.1) (x i.1) (y i.1)) =
+    have hcoe : (∏ i : S, singleWeyl e (α i.val) (x i.val) (y i.val)) =
         ∏ i ∈ S, singleWeyl e (α i) (x i) (y i) :=
       Finset.prod_coe_sort S fun i ↦ singleWeyl e (α i) (x i) (y i)
     rw [hcoe]
@@ -401,7 +402,7 @@ theorem sum_extWeylIndex_eq_filter {ι : Type*} [Fintype ι] [DecidableEq ι] {q
     simpa [extWeylIndex, hi] using h
   · intro α hα
     have hsub := (Finset.mem_filter.mp hα).2
-    refine ⟨fun i ↦ α i.1, Finset.mem_univ _, ?_⟩
+    refine ⟨fun i ↦ α i.val, Finset.mem_univ _, ?_⟩
     funext i
     by_cases hi : i ∈ S
     · simp [extWeylIndex, hi]
@@ -550,8 +551,9 @@ theorem second_subset_parseval {Q ι : Type*} [Fintype Q] [Fintype ι]
     dsimp only [partialTrace]
     let eCC : ((↥Sᶜᶜ) → Q) ≃ (S → Q) :=
       Equiv.piCongrLeft' (fun _ ↦ Q)
-        { toFun := fun i ↦ ⟨i.1, Classical.not_not.mp (by simpa [Finset.mem_compl] using i.2)⟩
-          invFun := fun i ↦ ⟨i.1, Finset.mem_compl.mpr fun h ↦ Finset.mem_compl.mp h i.2⟩
+        { toFun := fun i ↦ ⟨i.val, Classical.not_not.mp
+            (by simpa [Finset.mem_compl] using i.property)⟩
+          invFun := fun i ↦ ⟨i.val, Finset.mem_compl.mpr fun h ↦ Finset.mem_compl.mp h i.property⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [← Equiv.sum_comp eCC.symm]
@@ -797,7 +799,7 @@ theorem exists_orthonormal_basis_of_finrank_eq {Q ι : Type*} [Fintype Q] [Finty
     (hdim : Module.finrank ℂ C = K) :
     ∃ b : Fin K → QuditSpace Q ι, (∀ r, b r ∈ C) ∧ Orthonormal ℂ b := by
   let ob := (stdOrthonormalBasis ℂ C).reindex (finCongr hdim)
-  refine ⟨fun r ↦ (ob r : QuditSpace Q ι), fun r ↦ (ob r).2, ?_⟩
+  refine ⟨fun r ↦ (ob r : QuditSpace Q ι), fun r ↦ (ob r).property, ?_⟩
   rw [orthonormal_iff_ite]
   intro r₁ r₂
   simpa only [Submodule.coe_inner] using orthonormal_iff_ite.mp ob.orthonormal r₁ r₂

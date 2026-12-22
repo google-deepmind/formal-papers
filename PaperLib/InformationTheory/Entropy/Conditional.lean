@@ -733,7 +733,7 @@ private lemma pmfShannonEntropyReal_le_log_of_support_subset (p : PMF X) (s : Fi
     (hsub : p.support ⊆ (s : Set X)) : pmfShannonEntropyReal p ≤ Real.log (s.card : ℝ) := by
   obtain ⟨x₀, hx₀⟩ := p.support_nonempty
   have hne : Nonempty {x : X // x ∈ s} := ⟨⟨x₀, hsub hx₀⟩⟩
-  let q : PMF {x : X // x ∈ s} := PMF.ofFintype (fun z ↦ p z.1) (by
+  let q : PMF {x : X // x ∈ s} := PMF.ofFintype (fun z ↦ p z.val) (by
     rw [← p.tsum_coe, tsum_fintype, Finset.sum_coe_sort s p]
     exact Finset.sum_subset (Finset.subset_univ s) fun x _ hxs ↦
       (p.apply_eq_zero_iff x).2 fun hxp ↦ hxs (hsub hxp))

@@ -32,6 +32,9 @@ and to all real Sobolev orders `s ≥ 2` with `g ∈ C^⌈s⌉₊(ℝ, ℝ)` (an
 ## References
 
 * M. E. Taylor, *Partial Differential Equations III*, Chapter 13, Section 3.
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +142,7 @@ private theorem exists_nemytskii_one_add_lift (hθ0 : 0 < θ) (hθ1 : θ < 1) {h
     have hdh : HasDerivAt h (deriv h (toRealContinuousMap h2 u x))
         (toRealContinuousMap h2 u x) :=
       ((hh.differentiable (by positivity)).differentiableAt).hasDerivAt
-    simpa only [Function.comp_def, F, gC, f, b₀, ContinuousMap.mul_apply, ContinuousMap.coe_mk]
+    simpa only [Function.comp_def, F, gC, f, b₀, mul_apply, ContinuousMap.coe_mk]
       using hdh.comp x hdu
   have hflift : ∀ x : ℝ, HasDerivAt (fun y : ℝ ↦ f y)
       (deriv (deriv h) (toRealContinuousMap h2 u x) * b₀ x) x := fun x ↦ by
@@ -718,7 +721,7 @@ private theorem aux_frac_reg (hθ0 : 0 < θ) (hθ1 : θ < 1) (j : ℕ) (hj : 1 �
         have hcomp := hd_h.comp x hd_u
         have hval : deriv h (toRealContinuousMap hmax1_half u x) *
             toRealContinuousMap hj_half u' x = gC x := by
-          simp only [gC, v, toRealContinuousMap_mul, ContinuousMap.mul_apply]
+          simp only [gC, v, toRealContinuousMap_mul, mul_apply]
           rw [toRealContinuousMap_nemytskii_of_exists hj_half hmem_inc]
           simp [u_inc, u_j]
         simpa only [Function.comp_def, F, ContinuousMap.coe_mk, hval] using hcomp
@@ -1037,7 +1040,7 @@ theorem derivative_nemytskii (hs2 : 2 ≤ s) {g : ℝ → ℝ} (hg : ContDiff �
         toRealContinuousMap ht (derivative hts u) r) r := by
     have hc := hd_g.comp r hd_u
     simpa only [Function.comp_def, toRealContinuousMap_nemytskii hs2 hg u] using hc
-  rw [hd_lhs.unique hd_comp, toRealContinuousMap_mul, ContinuousMap.mul_apply,
+  rw [hd_lhs.unique hd_comp, toRealContinuousMap_mul, mul_apply,
     toRealContinuousMap_nemytskii_of_exists ht hmem_dg, toRealContinuousMap_inclusion]
 
 /-- Pointwise evaluation of `nemytskii` for smooth `g ∈ C^∞(ℝ, ℝ)` (`s ≥ 2`). -/

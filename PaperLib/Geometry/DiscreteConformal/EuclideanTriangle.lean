@@ -45,6 +45,11 @@ $u : \mathrm{Fin}\, 3 \to \mathbb{R}$.
   `DiscreteConformal.euclidTriJacobian_offDiag_neg_of_circlePacking`,
   `DiscreteConformal.euclidTriJacobian_diag_pos_of_circlePacking`: Euclidean circle-packing
   unconditional admissibility and off-diagonal / diagonal sign properties.
+
+## References
+
+* Xu Xu, Chao Zheng, *Prescribing discrete Gaussian curvature on polyhedral surfaces*,
+  arXiv:2110.12326 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

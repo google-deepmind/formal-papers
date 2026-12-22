@@ -10,7 +10,8 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 
 /-!
 # Banaszczyk's Euclidean Transference Theorem and Lattice Gaussian Sums
@@ -48,6 +49,11 @@ lattice Gaussian sums, Poisson summation, and Banaszczyk's Gaussian tail inequal
 ## Formalization notes
 
 None.
+
+## References
+
+* Luca Notarnicola, Gabor Wiese, *The Hidden Lattice Problem*, arXiv:2111.05436 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,16 +104,16 @@ private lemma pointwise_smul_eq_comap_inv {F : Type*} [NormedAddCommGroup F] [No
       F ≃L[ℝ] F).toLinearMap) := by
   ext x
   rw [Submodule.mem_smul_pointwise_iff_exists, mem_comap]
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
   exact ⟨fun ⟨y, hy, hsy⟩ ↦ hsy ▸ (inv_smul_smul₀ hs y).symm ▸ hy,
     fun hx ↦ ⟨s⁻¹ • x, hx, smul_inv_smul₀ hs x⟩⟩
 
 private noncomputable def pointwiseSmulEquiv {F : Type*} [AddCommGroup F] [Module ℝ F]
     (L : Submodule ℤ F) {s : ℝ} (hs : s ≠ 0) : L ≃ (s • L : Submodule ℤ F) where
-  toFun x := ⟨s • (x : F), Submodule.smul_mem_pointwise_smul (x : F) s L x.2⟩
+  toFun x := ⟨s • (x : F), Submodule.smul_mem_pointwise_smul (x : F) s L x.property⟩
   invFun y := ⟨s⁻¹ • (y : F), by
-    obtain ⟨x, hx, hxy⟩ := (Submodule.mem_smul_pointwise_iff_exists (y : F) s L).mp y.2
+    obtain ⟨x, hx, hxy⟩ := (Submodule.mem_smul_pointwise_iff_exists (y : F) s L).mp y.property
     rwa [← hxy, inv_smul_smul₀ hs]⟩
   left_inv x := Subtype.ext (inv_smul_smul₀ hs (x : F))
   right_inv y := Subtype.ext (smul_inv_smul₀ hs (y : F))
@@ -148,7 +154,7 @@ theorem successiveMin_smul_lattice {F : Type*} [NormedAddCommGroup F] [NormedSpa
       change e.symm (s⁻¹ • y) = y; rw [hesymm, smul_inv_smul₀ hs.ne']
   have htr := successiveMin_comap L (s⁻¹ • K) e (i := j) (j := j) rfl
   rw [hmap] at htr
-  rw [pointwise_smul_eq_comap_inv L hs.ne', htr, successiveMin_smul L K (inv_pos.mpr hs) j,
+  rw [pointwise_smul_eq_comap_inv L hs.ne', htr, successiveMin_smul L K (inv_nonneg.mpr hs.le) j,
     div_inv_eq_mul, mul_comm]
 
 end Scaling
@@ -398,7 +404,7 @@ theorem tsum_banaszczykGaussian_tail_le (L : Submodule ℤ E) [DiscreteTopology 
       rw [← Real.exp_add]; apply Real.exp_le_exp.mpr
       have hx : c ^ 2 * m ≤ ‖((x : L) : E) + u‖ ^ 2 := by
         simpa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg m)] using
-          pow_le_pow_left₀ (by positivity) x.2 2
+          pow_le_pow_left₀ (by positivity) x.property 2
       have hpi1mt : 0 ≤ Real.pi * (1 - t) := mul_nonneg Real.pi_pos.le (sub_pos.mpr ht_lt_one).le
       linarith [mul_le_mul_of_nonneg_left hx hpi1mt]
     have hsum_t : Summable fun x : L ↦ Real.exp (-Real.pi * t * ‖(x : E) + u‖ ^ 2) := by
@@ -427,7 +433,7 @@ theorem tsum_banaszczykGaussian_tail_le (L : Submodule ℤ E) [DiscreteTopology 
         Kconst * (t ^ (-(1 : ℝ) / 2)) ^ m =
           (c * Real.sqrt (2 * Real.pi * Real.exp 1) * Real.exp (-Real.pi * c ^ 2)) ^ m := by
       have hK : Kconst = (Real.exp (-Real.pi * (1 - t) * c ^ 2)) ^ m := by
-        dsimp only [Kconst]; rw [← Real.exp_nat_mul]; congr 1; ring
+        dsimp only [Kconst]; rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [hK, ← mul_pow]; congr 1
       have ht_half : t ^ (-(1 : ℝ) / 2) = c * Real.sqrt (2 * Real.pi) := by
         have ht_inv : t⁻¹ = 2 * Real.pi * c ^ 2 := by dsimp only [t]; rw [one_div, inv_inv]
@@ -473,7 +479,7 @@ private lemma banaszczyk_base_lt :
   have hexp_pi : ((271 : ℝ) / 100) ^ 3 * (114 / 100) ≤ Real.exp Real.pi := by
     have h3 : ((271 : ℝ) / 100) ^ 3 ≤ (Real.exp 1) ^ 3 :=
       pow_le_pow_left₀ (by norm_num) hexp1_lo.le 3
-    rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at h3
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at h3
     have h014 : (114 : ℝ) / 100 ≤ Real.exp ((14 : ℝ) / 100) := by
       linarith [Real.add_one_le_exp ((14 : ℝ) / 100)]
     calc ((271 : ℝ) / 100) ^ 3 * (114 / 100)
@@ -483,7 +489,7 @@ private lemma banaszczyk_base_lt :
       _ ≤ Real.exp Real.pi := Real.exp_le_exp.mpr (by linarith)
   have hsq :
       (Real.sqrt (Real.pi * Real.exp 1) * Real.exp (-Real.pi / 2)) ^ 2 < (13 / 20 : ℝ) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     have hexp_neg : Real.exp ((2 : ℕ) * (-Real.pi / 2)) = (Real.exp Real.pi)⁻¹ := by
       rw [← Real.exp_neg]; congr 1; push_cast; ring
     rw [hexp_neg, ← div_eq_mul_inv, div_lt_iff₀ (Real.exp_pos Real.pi)]
@@ -678,13 +684,13 @@ theorem one_sub_two_mul_le_banaszczykGaussianSum {E : Type*} [NormedAddCommGroup
     have hfn0 : (fun y : ↑Sᶜ ↦ Real.exp (-Real.pi * ‖((y : dual M) : E)‖ ^ 2) *
         (1 - Real.cos (2 * Real.pi * ⟪u, ((y : dual M) : E)⟫))) = fun _ ↦ 0 := by
       ext y
-      have hyS : ¬ (c * Real.sqrt (finrank ℝ E) ≤ ‖((y : dual M) : E) + 0‖) := y.2
+      have hyS : ¬ (c * Real.sqrt (finrank ℝ E) ≤ ‖((y : dual M) : E) + 0‖) := y.property
       rw [add_zero, not_le] at hyS
-      simp [horth _ (y : dual M).2 hyS]
+      simp [horth _ (y : dual M).property hyS]
     rw [hfn0, tsum_zero, add_zero, ← tsum_mul_left]
     exact (hsum_diff.subtype (· ∈ S)).tsum_le_tsum (fun y ↦ by
-      have h1 := mul_le_mul_of_nonneg_left (hle2 y.1)
-        (Real.exp_nonneg (-Real.pi * ‖(y.1 : E)‖ ^ 2))
+      have h1 := mul_le_mul_of_nonneg_left (hle2 y.val)
+        (Real.exp_nonneg (-Real.pi * ‖(y.val : E)‖ ^ 2))
       exact h1.trans_eq (by rw [add_zero, mul_comm]))
       (((summable_banaszczykGaussianSum (dual M) 0).subtype (· ∈ S)).mul_left 2)
   have hdual_sum0 : banaszczykGaussianSum (dual M) 0 =
@@ -833,7 +839,7 @@ private lemma successiveMin_mul_dual_le_of_three_le {m : ℕ} (hm : 3 ≤ m)
     rw [banaszczykGaussianSum_def]
     let eT : {x : M // c * Real.sqrt (finrank ℝ (EuclideanSpace ℝ (Fin m))) ≤ ‖(x : _) + u‖} ≃ M :=
       { toFun := Subtype.val
-        invFun := fun x ↦ ⟨x, by rw [hcr]; exact hu_dist (x : _) x.2⟩
+        invFun := fun x ↦ ⟨x, by rw [hcr]; exact hu_dist (x : _) x.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ rfl }
     exact (eT.tsum_eq fun x ↦ Real.exp (-Real.pi * ‖(x : EuclideanSpace ℝ (Fin m)) + u‖ ^ 2)).symm
@@ -904,7 +910,7 @@ theorem successiveMin_stdEuclideanLattice_euclideanUnitBall (m : ℕ)
   refine le_antisymm ?_ ?_
   · have hj_lt : (j : ℕ) < m := j.isLt.trans_eq hfin
     let v : Fin ((j : ℕ) + 1) → EuclideanSpace ℝ (Fin m) :=
-      fun k ↦ o ⟨k.1, Nat.lt_of_lt_of_le k.2 hj_lt⟩
+      fun k ↦ o ⟨k.val, Nat.lt_of_lt_of_le k.isLt hj_lt⟩
     have hv_ind : LinearIndependent ℝ v :=
       o.toBasis.linearIndependent.comp _ (fun _ _ hab ↦ Fin.ext (by simpa using Fin.ext_iff.mp hab))
     refine successiveMin_le zero_le_one hv_ind (fun _ ↦ ?_) (fun _ ↦ ?_)

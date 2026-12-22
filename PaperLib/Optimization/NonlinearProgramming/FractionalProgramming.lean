@@ -76,6 +76,9 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `doi:10.1109/tsp.2018.2812748`.
 * I. M. Stancu-Minasian, *Fractional Programming: Theory, Methods and Applications*, Springer,
   1997, `doi:10.1007/978-94-009-0035-6`.
+* Zijian Zhang, Linglong Dai, Xibi Chen, Changhao Liu, Fan Yang, et al., *Active RISs: Signal
+  Modeling, Asymptotic Analysis, and Beamforming Design*, arXiv:2301.00161 (2022) (source
+  licensed under CC0 1.0).
 
 ## Tags
 

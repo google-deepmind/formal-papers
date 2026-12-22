@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.Complex.StarlikeRadius.StarlikeClass
 public import PaperLib.Analysis.UnivalentFunctions.CloseToConvex
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import PaperLib.Analysis.Complex.StarlikeRadius.TranscendentalKernels
 import PaperLib.Analysis.UnivalentFunctions.BoundedTurning
 
@@ -42,6 +43,12 @@ and disc-convex classes $\mathcal{KD}(\lambda)$ (`Complex.IsDiscConvex`) on
   `Complex.not_isDiscConvex_of_le_zero`, `Complex.isDiscStarlike_add_mul_sq`,
   `Complex.not_isDiscStarlike_koebeFun`, `Complex.not_isDiscConvex_koebeFun`: positive, quadratic,
   empty-order, and Koebe obstruction witnesses.
+
+## References
+
+* Koneri Chandrasekran, Devasir John Prabhakaran, *Geometric properties of Clausen's
+  Hypergeometric Function $_3F_2(a,b,c;d,e;z)$*, arXiv:1912.11821 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

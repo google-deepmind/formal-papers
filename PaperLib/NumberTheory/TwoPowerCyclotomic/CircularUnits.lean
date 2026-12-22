@@ -35,6 +35,11 @@ direct-product decompositions `K(α_n) ≃* ⟨α_n⟩ × D(n)` and `C_n⁺ ≃*
   `disjoint_zpowers_twoPowZetaUnit_map_realCircularDSubgroup`, `realCircularDMulEquiv`,
   `twoPowCircularUnitMulEquiv`, `realCyclotomicUnitMulEquiv`, `realCircularDSubgroup_pow_relIndex`.
 - `realCircularESubgroup`, `mem_realCircularESubgroup_iff`.
+
+## References
+
+* Rifkhat Zh. Aleeev, Olga V. Mitina, Aleksandra D. Godova, *Units of integral group rings of
+  cyclic $2$-groups*, arXiv:2109.00717 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,10 +325,12 @@ private noncomputable def unitThreeTwoPowSignHom {n : ℕ} (hn : 3 ≤ n) (l : F
 
 private noncomputable def gaussOddThreeEquiv {n : ℕ} (hn : 3 ≤ n) :
     Fin (2 ^ (n - 2)) ≃ Fin (2 ^ (n - 2)) := by
-  refine Equiv.ofBijective (fun l ↦ (unitThreeTwoPowSignHom hn l).1.2)
+  refine Equiv.ofBijective (fun l ↦ (unitThreeTwoPowSignHom hn l).val.2)
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun l₁ l₂ h ↦ ?_, rfl⟩)
-  have h1 := (unitThreeTwoPowSignHom hn l₁).2.2; have h2 := (unitThreeTwoPowSignHom hn l₂).2.2
-  have hε1 := (unitThreeTwoPowSignHom hn l₁).2.1; have hε2 := (unitThreeTwoPowSignHom hn l₂).2.1
+  have h1 := (unitThreeTwoPowSignHom hn l₁).property.2; have h2 :=
+      (unitThreeTwoPowSignHom hn l₂).property.2
+  have hε1 := (unitThreeTwoPowSignHom hn l₁).property.1; have hε2 :=
+      (unitThreeTwoPowSignHom hn l₂).property.1
   dsimp only at h; rw [h] at h1; have hl1 := l₁.isLt; have hl2 := l₂.isLt
   have h2n : 2 ^ n = 4 * 2 ^ (n - 2) := by
     calc 2 ^ n = 2 ^ (n - 2 + 2) := by congr 1; omega
@@ -351,14 +358,14 @@ theorem twoPowCircularDiffSubgroup_eq_zpowers_sup_threePow {n : ℕ} (hn : 2 ≤
       Subgroup.closure {u : (K2(n))ˣ | ∃ k : Fin (2 ^ (n - 2)),
         (u : K2(n)) = 1 - twoPowZeta n ^ (3 ^ (k : ℕ))} := by
   by_cases hn3 : 3 ≤ n
-  · let ε : Fin (2 ^ (n - 2)) → ℤ := fun l ↦ (unitThreeTwoPowSignHom hn3 l).1.1
-    have hε : ∀ l, ε l = 1 ∨ ε l = -1 := fun l ↦ (unitThreeTwoPowSignHom hn3 l).2.1
+  · let ε : Fin (2 ^ (n - 2)) → ℤ := fun l ↦ (unitThreeTwoPowSignHom hn3 l).val.1
+    have hε : ∀ l, ε l = 1 ∨ ε l = -1 := fun l ↦ (unitThreeTwoPowSignHom hn3 l).property.1
     rw [twoPowCircularDiffSubgroup_eq_zpowers_sup_signedOdd hn ε hε]; congr 2; ext u
     have hpow_l (l : Fin (2 ^ (n - 2))) : twoPowZeta n ^ (ε l * (2 * (l : ℤ) + 1)) =
         twoPowZeta n ^ (3 ^ ((gaussOddThreeEquiv hn3 l : ℕ))) := by
       have hmod : ε l * (2 * (l : ℤ) + 1) ≡ (3 ^ ((gaussOddThreeEquiv hn3 l : ℕ)) : ℤ)
           [ZMOD (2 : ℤ) ^ n] := (ZMod.intCast_eq_intCast_iff _ _ (2 ^ n)).mp <| by
-        rw [Int.cast_mul, (unitThreeTwoPowSignHom hn3 l).2.2, ← mul_assoc]
+        rw [Int.cast_mul, (unitThreeTwoPowSignHom hn3 l).property.2, ← mul_assoc]
         change ((ε l : ZMod (2 ^ n)) * (ε l : ZMod (2 ^ n))) *
           (3 ^ ((gaussOddThreeEquiv hn3 l : ℕ)) : ZMod (2 ^ n)) = _
         rcases hε l with h | h <;> simp [h]
@@ -713,12 +720,13 @@ private lemma map_dUnit_eq_zpow_mul_beta {n : ℕ} (hn : 3 ≤ n) (l : Fin (2 ^ 
       twoPowZetaUnit n ^ (-((3 ^ ((gaussOddThreeEquiv hn l : ℕ)) : ℕ) : ℤ)) *
         twoPowBetaUnit n (by omega) (gaussOddThreeEquiv hn l) := by
   have hcongr : ((2 * (l : ℤ) + 1 : ℤ) : ZMod (2 ^ n)) =
-      ((unitThreeTwoPowSignHom hn l).1.1 : ZMod (2 ^ n)) *
-        (3 ^ ((gaussOddThreeEquiv hn l : ℕ)) : ZMod (2 ^ n)) := (unitThreeTwoPowSignHom hn l).2.2
+      ((unitThreeTwoPowSignHom hn l).val.1 : ZMod (2 ^ n)) *
+        (3 ^ ((gaussOddThreeEquiv hn l : ℕ)) : ZMod (2 ^ n)) :=
+            (unitThreeTwoPowSignHom hn l).property.2
   have hd_eq : twoPowDUnit n (by omega) (2 * (l : ℤ) + 1) ⟨l, rfl⟩ =
       twoPowDUnit n (by omega) ((3 : ℤ) ^ ((gaussOddThreeEquiv hn l : ℕ)))
         (odd_three_pow (gaussOddThreeEquiv hn l)) := by
-    rcases (unitThreeTwoPowSignHom hn l).2.1 with h1 | hm1
+    rcases (unitThreeTwoPowSignHom hn l).property.1 with h1 | hm1
     · refine dUnit_modEq (by omega) ⟨l, rfl⟩ _ ((ZMod.intCast_eq_intCast_iff _ _ (2 ^ n)).mp ?_)
       rw [h1] at hcongr; simpa using hcongr
     · rw [← show twoPowDUnit n (by omega) (-((3 : ℤ) ^ ((gaussOddThreeEquiv hn l : ℕ))))
@@ -772,7 +780,7 @@ private lemma realUnit_pm_one_of_map_eq_zeta_zpow {n : ℕ} {k : ℤ} {u : (𝓞
     (congrArg (fun x : (𝓞 (K2(n)))ˣ ↦ ((x : 𝓞 (K2(n))) : K2(n))) h).trans <|
       (congrArg Units.val (map_zpow ιK(n) (twoPowZetaUnit n) k)).trans
         (by rw [Units.val_zpow_eq_zpow_val]; rfl)
-  have hconj := (mem_realCyclotomicFieldTwoPow_iff n _).mp (hcoe ▸ u.val.val.2)
+  have hconj := (mem_realCyclotomicFieldTwoPow_iff n _).mp (hcoe ▸ u.val.val.property)
   rw [map_zpow₀, twoPowComplexConj_zeta, inv_zpow, ← zpow_neg] at hconj
   have hsq : (twoPowZeta n ^ k) ^ 2 = 1 := by
     calc (twoPowZeta n ^ k) ^ 2 = twoPowZeta n ^ (-k) * twoPowZeta n ^ k := by rw [sq, hconj]
@@ -1019,7 +1027,8 @@ private noncomputable def mulEquivProdOfSupDisjoint {G H : Type*} [CommGroup G] 
   let φ : A × B →* G := A.subtype.coprod (ι.comp B.subtype)
   have hrange : φ.range = C := by
     rw [hsup]; refine le_antisymm ?_ (sup_le ?_ ?_)
-    · rintro _ ⟨⟨a, b⟩, rfl⟩; exact Subgroup.mul_mem_sup a.2 (Subgroup.mem_map_of_mem _ b.2)
+    · rintro _ ⟨⟨a, b⟩, rfl⟩; exact Subgroup.mul_mem_sup a.property
+        (Subgroup.mem_map_of_mem _ b.property)
     · rintro x hx; exact ⟨(⟨x, hx⟩, 1), by simp [φ]⟩
     · rintro _ ⟨b, hb, rfl⟩; exact ⟨(1, ⟨b, hb⟩), by simp [φ]⟩
   have hinj : Function.Injective φ := by

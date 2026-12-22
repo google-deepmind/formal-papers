@@ -74,6 +74,8 @@ Lean axioms:
   SIAM, 2019, doi:10.1137/1.9781611975949.
 * J. C. Mason and D. C. Handscomb, *Chebyshev Polynomials*, Chapman & Hall/CRC, Boca Raton, FL,
   2003, ISBN 978-0-8493-0355-5, doi:10.1201/9781420036114.
+* Giovanni F. Gronchi, Giulio Baù, Clara Grassi, *Revisiting the computation of the critical
+  points of the Keplerian distance*, arXiv:2305.13900 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +144,7 @@ private lemma coeff_T_parity_zero {R : Type*} [CommRing R] :
     · have hj : j ≠ 0 := by omega
       simp [Polynomial.Chebyshev.T_zero, Polynomial.coeff_one, hj]
     · have hj : j ≠ 1 := by omega
-      simp [Polynomial.Chebyshev.T_one, Polynomial.coeff_X, hj.symm]
+      simp [Polynomial.Chebyshev.T_one, Polynomial.coeff_X, hj]
     · have hrec := Polynomial.Chebyshev.T_add_two R (k : ℤ)
       have hcast : ((k : ℤ) + 2) = ((k + 2 : ℕ) : ℤ) := by push_cast; ring
       have hcast1 : ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) := by push_cast; ring

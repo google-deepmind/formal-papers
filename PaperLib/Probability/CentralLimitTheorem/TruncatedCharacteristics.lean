@@ -42,6 +42,12 @@ $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d)`), their exact bijection with the sm
   `ProbabilityTheory.modifiedDrift_eq_add_le_of_one_lt`,
   `ProbabilityTheory.modifiedDrift_eq_self_of_one`,
   `ProbabilityTheory.infDivExponent_eq_truncated`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

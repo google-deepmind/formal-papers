@@ -61,6 +61,9 @@ spaces, proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.
 - D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics **33**, American Mathematical Society, Providence, RI, 2001, Chapter 7,
   `doi:10.1090/gsm/033`.
+* I. N. Mikhailov, A. A. Tuzhilin, *When the Gromov-Hausdorff distance between
+  finite-dimensional space and its subset is finite?*, arXiv:2411.13539 (2024) (source licensed
+  under CC0 1.0).
 
 ## Tags
 
@@ -86,7 +89,7 @@ theorem IsMetricRealization.nonempty_left_iff {X : Type u} {Y : Type v} {Z : Typ
     (h : IsMetricRealization X Y Z X' Y') :
     Nonempty X ↔ X'.Nonempty := by
   obtain ⟨⟨e⟩, -⟩ := h
-  exact ⟨fun ⟨x⟩ ↦ ⟨(e x).1, (e x).2⟩, fun ⟨x', hx'⟩ ↦ ⟨e.symm ⟨x', hx'⟩⟩⟩
+  exact ⟨fun ⟨x⟩ ↦ ⟨(e x).val, (e x).property⟩, fun ⟨x', hx'⟩ ↦ ⟨e.symm ⟨x', hx'⟩⟩⟩
 
 /-- Under a metric realization `IsMetricRealization X Y Z X' Y'`, `Y` is nonempty if and only if
 `Y'` is nonempty. -/
@@ -136,11 +139,11 @@ theorem isCorrespondence_closePairs {X : Type*} [PseudoMetricSpace X] {A B : Set
     IsCorrespondence (closePairs A B c) := by
   have hc : 0 < c := ENNReal.ofReal_pos.mp (bot_le.trans_lt h)
   refine ⟨fun a ↦ ?_, fun b ↦ ?_⟩
-  · obtain ⟨y, hy, hdy⟩ := exists_edist_lt_of_hausdorffEDist_lt a.2 h
+  · obtain ⟨y, hy, hdy⟩ := exists_edist_lt_of_hausdorffEDist_lt a.property h
     rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff hc] at hdy
     exact ⟨⟨y, hy⟩, hdy⟩
   · have h' : hausdorffEDist B A < ENNReal.ofReal c := by rwa [hausdorffEDist_comm]
-    obtain ⟨x, hx, hdx⟩ := exists_edist_lt_of_hausdorffEDist_lt b.2 h'
+    obtain ⟨x, hx, hdx⟩ := exists_edist_lt_of_hausdorffEDist_lt b.property h'
     rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff hc, dist_comm] at hdx
     exact ⟨⟨x, hx⟩, hdx⟩
 
@@ -185,8 +188,8 @@ theorem realizationEGHDist_le_hausdorffEDist {X : Type u} {Y : Type v} {Z : Type
 theorem realizationEGHDist_le_hausdorffEDist_subset {Z : Type w} [MetricSpace Z] (A B : Set Z) :
     realizationEGHDist A B ≤ hausdorffEDist A B := by
   simpa only [Subtype.range_coe_subtype, Set.ofPred_mem_eq] using
-    realizationEGHDist_le_hausdorffEDist (isometry_subtype_coe : Isometry ((↑) : A → Z))
-      (isometry_subtype_coe : Isometry ((↑) : B → Z))
+    realizationEGHDist_le_hausdorffEDist (isometry_subtypeVal : Isometry ((↑) : A → Z))
+      (isometry_subtypeVal : Isometry ((↑) : B → Z))
 
 private lemma realizationEGHDist_congr_le {A : Type u} {A' : Type u'} {B : Type v} {B' : Type v'}
     [MetricSpace A] [MetricSpace A'] [MetricSpace B] [MetricSpace B']
@@ -394,7 +397,7 @@ theorem realizationEGHDist_nat_even_le_one :
     realizationEGHDist ℕ {n : ℕ | Even n} ≤ 1 := by
   have hle : realizationEGHDist ℕ {n : ℕ | Even n} ≤
       hausdorffEDist (Set.range (id : ℕ → ℕ)) (Set.range ((↑) : {n : ℕ | Even n} → ℕ)) :=
-    realizationEGHDist_le_hausdorffEDist isometry_id isometry_subtype_coe
+    realizationEGHDist_le_hausdorffEDist isometry_id isometry_subtypeVal
   refine hle.trans (hausdorffEDist_le_of_mem_edist ?_ ?_)
   · rintro _ ⟨n, rfl⟩
     by_cases hn : Even n

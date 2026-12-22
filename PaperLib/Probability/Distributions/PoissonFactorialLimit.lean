@@ -60,6 +60,11 @@ formulas, and binomial / Dirac witnesses:
   `ProbabilityTheory.tendsto_tvDist_binomial_poissonMeasure`,
   `ProbabilityTheory.tendsto_binomial_div_poissonMeasure`,
   `ProbabilityTheory.exists_factorialMoment_match_two_ne_poissonMeasure`.
+
+## References
+
+* Partha S. Dey, Jaya M. Manthripragada, *Limit Theorems for the Complete Feedback Card Guessing
+  Game*, arXiv:2610.17479 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,11 +391,11 @@ theorem factorialMoment_sum_indicator_eq_inj [DecidableEq κ]
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]; congr 1
   obtain ⟨hsub_t, hcard_t⟩ := Finset.mem_powersetCard.mp ht
   let e : (Fin r ≃ ↥t) ≃ {f // f ∈ S.filter (fun f ↦ Finset.image f Finset.univ = t)} :=
-    { toFun := fun σ ↦ ⟨fun j ↦ (σ j).1, Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun j ↦ hsub_t (σ j).2,
+    { toFun := fun σ ↦ ⟨fun j ↦ (σ j).val, Finset.mem_filter.mpr
+        ⟨Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun j ↦ hsub_t (σ j).property,
           fun i j hij ↦ σ.injective (Subtype.ext hij)⟩, by
           ext a; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (σ j).2,
+          exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (σ j).property,
             fun ha ↦ ⟨σ.symm ⟨a, ha⟩, by simp⟩⟩⟩⟩
       invFun := fun ⟨f, hf⟩ ↦
         have h1 := Finset.mem_filter.mp hf
@@ -637,13 +642,13 @@ private lemma prod_alternating_sum_expand {κ : Type*} [DecidableEq κ]
     ∏ k ∈ s, (((q k)! : ℝ)⁻¹ * ∑ t ∈ Finset.range (2 * m + 1),
         (-1 : ℝ) ^ t * g k (q k + t) / (t ! : ℝ)) =
       ∑ j : ↥s → Fin (2 * m + 1),
-        (∏ k : ↥s, (((q k.1)! : ℝ)⁻¹ *
+        (∏ k : ↥s, (((q k.val)! : ℝ)⁻¹ *
           ((-1 : ℝ) ^ (j k : ℕ) / (((j k : ℕ))! : ℝ)))) *
           ∏ k ∈ s, g k (if hk : k ∈ s then q k + (j ⟨k, hk⟩ : ℕ) else 0) := by
   rw [← Finset.prod_coe_sort s]; simp_rw [← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
   rw [Fintype.prod_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← Finset.prod_coe_sort s, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun k _ ↦ by simp only [k.2, ↓reduceDIte]; ring
+  exact Finset.prod_congr rfl fun k _ ↦ by simp only [k.property, ↓reduceDIte]; ring
 
 private lemma tendsto_poissonMeasure_real_Ici_zero (Λ : ℝ≥0) :
     Tendsto (fun K : ℕ ↦ (poissonMeasure Λ).real (Set.Ici K)) atTop (𝓝 0) := by
@@ -704,7 +709,7 @@ private lemma eventually_probReal_forall_eq_lt_of_joint_factorialMoment
   let extIdx (j : ↥s → Fin (2 * m + 1)) (k : κ) : ℕ :=
     if hk : k ∈ s then q k + (j ⟨k, hk⟩ : ℕ) else 0
   let coeff (j : ↥s → Fin (2 * m + 1)) : ℝ :=
-    ∏ k : ↥s, (((q k.1)! : ℝ)⁻¹ * ((-1 : ℝ) ^ (j k : ℕ) / (((j k : ℕ))! : ℝ)))
+    ∏ k : ↥s, (((q k.val)! : ℝ)⁻¹ * ((-1 : ℝ) ^ (j k : ℕ) / (((j k : ℕ))! : ℝ)))
   have hexp_lim : Ulim m =
       ∑ j : ↥s → Fin (2 * m + 1), coeff j * ∏ k ∈ s, (y k : ℝ) ^ (extIdx j k) := by
     simpa only [Ulim, coeff, extIdx] using
@@ -782,7 +787,7 @@ theorem tendsto_probReal_forall_eq_of_tendsto_joint_factorialMoment
   let B : Finset (↥s → Fin K) := Finset.univ
   let extQ (q : ↥s → Fin K) (k : κ) : ℕ := if hk : k ∈ s then (q ⟨k, hk⟩ : ℕ) else 0
   let q₀_sub : ↥s → Fin K := fun k ↦
-    ⟨q₀ k.1, lt_of_le_of_lt (Finset.le_sup (f := q₀) k.2) (Nat.lt_of_succ_le hKK₀)⟩
+    ⟨q₀ k.val, lt_of_le_of_lt (Finset.le_sup (f := q₀) k.property) (Nat.lt_of_succ_le hKK₀)⟩
   let δ : ℝ := ε / (2 * ((B.card : ℝ) + 1))
   have hδ : 0 < δ := by positivity
   have hW_tail : Tendsto (fun i ↦ (P i).real {ω | K ≤ ∑ k ∈ s, Z i k ω}) l
@@ -795,7 +800,7 @@ theorem tendsto_probReal_forall_eq_of_tendsto_joint_factorialMoment
       symm; rw [← Finset.prod_coe_sort s]; simp_rw [← Fin.sum_univ_eq_sum_range]
       rw [Fintype.prod_sum]; refine Finset.sum_congr rfl fun q _ ↦ ?_
       dsimp only [pmfProd, extQ]; rw [← Finset.prod_coe_sort s]
-      exact Finset.prod_congr rfl fun k _ ↦ by simp [k.2]
+      exact Finset.prod_congr rfl fun k _ ↦ by simp [k.property]
     rw [hprod]
     refine Finset.prod_le_one₀ (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg) ?_
     intro k _; rw [sum_measureReal_singleton]
@@ -819,7 +824,7 @@ theorem tendsto_probReal_forall_eq_of_tendsto_joint_factorialMoment
   have hcov : Set.univ ⊆ (⋃ q ∈ B, {ω : Ω i | ∀ k ∈ s, Z i k ω = extQ q k}) ∪
       {ω : Ω i | K ≤ ∑ k ∈ s, Z i k ω} := fun ω _ ↦ by
     by_cases hlt : ∀ k ∈ s, Z i k ω < K
-    · exact Or.inl (Set.mem_iUnion₂.mpr ⟨fun k ↦ ⟨Z i k.1 ω, hlt k.1 k.2⟩,
+    · exact Or.inl (Set.mem_iUnion₂.mpr ⟨fun k ↦ ⟨Z i k.val ω, hlt k.val k.property⟩,
         Finset.mem_univ _, fun k hk ↦ by simp [extQ, hk]⟩)
     · push Not at hlt; obtain ⟨k, hk, hle⟩ := hlt
       exact Or.inr (hle.trans (Finset.single_le_sum (f := fun j ↦ Z i j ω)

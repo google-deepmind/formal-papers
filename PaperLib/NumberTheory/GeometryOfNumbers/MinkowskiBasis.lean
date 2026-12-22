@@ -51,6 +51,11 @@ individual basis-vector bounds, and concrete positive and negative planar witnes
   `ZLattice.not_isMinkowskiBasis_planarShearBasis`,
   `ZLattice.exists_isMinkowskiBasis_stdPlanarLattice`,
   `ZLattice.exists_not_isMinkowskiBasis_stdPlanarLattice`.
+
+## References
+
+* Peter Koymans, Jesse Thorner, *Bounds for moments of $\ell$-torsion in class groups*,
+  arXiv:2309.07204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,8 +107,8 @@ theorem IsMinkowskiBasis.norm_le_of_gcd_repr_eq_one {b : Module.Basis (Fin n) �
 
 private def twoByTwoBlock (p q r s : ℤ) (k : ℕ) : Matrix (Fin (k + 2)) (Fin (k + 2)) ℤ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 then (if j.1 = 0 then p else if j.1 = 1 then q else 0)
-    else if i.1 = 1 then (if j.1 = 0 then r else if j.1 = 1 then s else 0)
+    if i.val = 0 then (if j.val = 0 then p else if j.val = 1 then q else 0)
+    else if i.val = 1 then (if j.val = 0 then r else if j.val = 1 then s else 0)
     else if i = j then 1 else 0
 
 private lemma twoByTwoBlock_mul (p q r s p' q' r' s' : ℤ) (k : ℕ) :
@@ -226,17 +231,19 @@ private lemma exists_gl_col_zero_of_gcd_eq_one :
       B, twoByTwoBlock, Fin.val_succ, Fin.val_zero, one_ne_zero, ↓reduceIte, hN k]
     linarith [hgw k]
 
-private lemma embedTailMat_mul {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.1 + (m + 1) = n)
+private lemma embedTailMat_mul {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.val + (m + 1) = n)
     (A B : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ) :
     (Matrix.of fun j k : Fin n ↦
-      if hj : i ≤ j then if hk : i ≤ k then A ⟨j.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩ else 0
+      if hj : i ≤ j then if hk : i ≤
+          k then A ⟨j.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩ else 0
       else if j = k then 1 else 0) *
     (Matrix.of fun j k : Fin n ↦
-      if hj : i ≤ j then if hk : i ≤ k then B ⟨j.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩ else 0
+      if hj : i ≤ j then if hk : i ≤
+          k then B ⟨j.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩ else 0
       else if j = k then 1 else 0) =
     Matrix.of fun j k : Fin n ↦
       if hj : i ≤ j then
-        if hk : i ≤ k then (A * B) ⟨j.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩ else 0
+        if hk : i ≤ k then (A * B) ⟨j.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩ else 0
       else if j = k then 1 else 0 := by
   ext j k; rw [Matrix.mul_apply]; simp only [Matrix.of_apply]
   by_cases hj : i ≤ j
@@ -244,25 +251,25 @@ private lemma embedTailMat_mul {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.1 + (m + 
     by_cases hk : i ≤ k
     · simp only [hk, ↓reduceDIte, Matrix.mul_apply]
       let φ : Fin (m + 1) ↪ Fin n :=
-        ⟨fun r ↦ ⟨i.1 + r.1, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (by simpa [Fin.ext_iff] using h)⟩
-      have hφ_val : ∀ r : Fin (m + 1), (φ r).1 = i.1 + r.1 := fun _ ↦ rfl
+        ⟨fun r ↦ ⟨i.val + r.val, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (by simpa [Fin.ext_iff] using h)⟩
+      have hφ_val : ∀ r : Fin (m + 1), (φ r).val = i.val + r.val := fun _ ↦ rfl
       have hsub : ∑ l : Fin n,
-          (if hl : i ≤ l then A ⟨j.1 - i.1, by omega⟩ ⟨l.1 - i.1, by omega⟩ else 0) *
-            (if hl : i ≤ l then B ⟨l.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩
+          (if hl : i ≤ l then A ⟨j.val - i.val, by omega⟩ ⟨l.val - i.val, by omega⟩ else 0) *
+            (if hl : i ≤ l then B ⟨l.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩
               else if l = k then 1 else 0) =
           ∑ l ∈ Finset.map φ Finset.univ,
-            (if hl : i ≤ l then A ⟨j.1 - i.1, by omega⟩ ⟨l.1 - i.1, by omega⟩ else 0) *
-              (if hl : i ≤ l then B ⟨l.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩
+            (if hl : i ≤ l then A ⟨j.val - i.val, by omega⟩ ⟨l.val - i.val, by omega⟩ else 0) *
+              (if hl : i ≤ l then B ⟨l.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩
                 else if l = k then 1 else 0) := by
         refine (Finset.sum_subset (Finset.subset_univ _) fun l _ hl ↦ ?_).symm
         have hnot : ¬ i ≤ l := fun hil ↦ hl <| Finset.mem_map.mpr
-          ⟨⟨l.1 - i.1, by omega⟩, Finset.mem_univ _,
+          ⟨⟨l.val - i.val, by omega⟩, Finset.mem_univ _,
             Fin.ext ((hφ_val _).trans (Nat.add_sub_of_le (Fin.le_def.mp hil)))⟩
         simp [hnot]
       rw [hsub, Finset.sum_map]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      have hir : i ≤ φ r := Fin.le_def.mpr (by rw [hφ_val]; exact Nat.le_add_right i.1 r.1)
-      have hsub_r : (⟨(φ r).1 - i.1, by omega⟩ : Fin (m + 1)) = r :=
+      have hir : i ≤ φ r := Fin.le_def.mpr (by rw [hφ_val]; exact Nat.le_add_right i.val r.val)
+      have hsub_r : (⟨(φ r).val - i.val, by omega⟩ : Fin (m + 1)) = r :=
         Fin.ext (by rw [Fin.val_mk, hφ_val]; omega)
       simp only [hir, ↓reduceDIte, hsub_r]
     · simp only [hk, ↓reduceDIte]
@@ -278,7 +285,7 @@ private lemma embedTailMat_mul {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.1 + (m + 
     · have hsum : ∑ l : Fin n,
           (if j = l then (1 : ℤ) else 0) *
             (if hl : i ≤ l then
-              if hk' : i ≤ k then B ⟨l.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩ else 0
+              if hk' : i ≤ k then B ⟨l.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩ else 0
             else if l = k then 1 else 0) =
           ∑ l : Fin n, if l = j then (if j = k then (1 : ℤ) else 0) else 0 := by
         refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -287,19 +294,20 @@ private lemma embedTailMat_mul {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.1 + (m + 
         · simp [hlj, Ne.symm hlj]
       rw [hsum, Finset.sum_ite_eq']; simp
 
-private def embedTailGL {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.1 + (m + 1) = n)
+private def embedTailGL {n : ℕ} (i : Fin n) {m : ℕ} (hm : i.val + (m + 1) = n)
     (D : GL (Fin (m + 1)) ℤ) : GL (Fin n) ℤ where
   val := Matrix.of fun j k ↦
     if hj : i ≤ j then
       if hk : i ≤ k then
-        (D : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ) ⟨j.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩
+        (D : Matrix (Fin (m + 1)) (Fin (m +
+            1)) ℤ) ⟨j.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩
       else 0
     else if j = k then 1 else 0
   inv := Matrix.of fun j k ↦
     if hj : i ≤ j then
       if hk : i ≤ k then
         ((D⁻¹ : GL (Fin (m + 1)) ℤ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ)
-          ⟨j.1 - i.1, by omega⟩ ⟨k.1 - i.1, by omega⟩
+          ⟨j.val - i.val, by omega⟩ ⟨k.val - i.val, by omega⟩
       else 0
     else if j = k then 1 else 0
   val_inv := by
@@ -367,15 +375,15 @@ theorem exists_basis_extend_iff_gcd_eq_one (b : Module.Basis (Fin n) ℤ L) (i :
         (Finset.gcd_dvd (f := fun r : Fin n ↦ (c r).natAbs) hj)).mul_right _
     exact Nat.eq_one_of_dvd_one (Int.ofNat_dvd.mp hdvd_one)
   · intro hgcd
-    set m : ℕ := n - 1 - i.1
-    have hm : i.1 + (m + 1) = n := by omega
-    let u : Fin (m + 1) → ℤ := fun r ↦ c ⟨i.1 + r.1, by omega⟩
+    set m : ℕ := n - 1 - i.val
+    have hm : i.val + (m + 1) = n := by omega
+    let u : Fin (m + 1) → ℤ := fun r ↦ c ⟨i.val + r.val, by omega⟩
     have hu_gcd : Finset.univ.gcd (fun r : Fin (m + 1) ↦ (u r).natAbs) = 1 := by
       have hdvd : Finset.univ.gcd (fun r : Fin (m + 1) ↦ (u r).natAbs) ∣
           (Finset.Ici i).gcd (fun j ↦ (c j).natAbs) := by
         refine Finset.dvd_gcd fun j hj ↦ ?_
-        have hij : i.1 ≤ j.1 := Fin.le_def.mp (Finset.mem_Ici.mp hj)
-        let r : Fin (m + 1) := ⟨j.1 - i.1, by omega⟩
+        have hij : i.val ≤ j.val := Fin.le_def.mp (Finset.mem_Ici.mp hj)
+        let r : Fin (m + 1) := ⟨j.val - i.val, by omega⟩
         have hur : u r = c j := congrArg c (Fin.ext (by dsimp [r]; omega))
         rw [← hur]; exact Finset.gcd_dvd (Finset.mem_univ r)
       rw [hgcd] at hdvd; exact Nat.eq_one_of_dvd_one hdvd
@@ -414,8 +422,8 @@ theorem exists_basis_extend_iff_gcd_eq_one (b : Module.Basis (Fin n) ℤ L) (i :
             if l = i then c j else 0 := fun l ↦ by
           by_cases hli : l = i
           · subst hli
-            have hDj := hD ⟨j.1 - l.1, by omega⟩
-            have hcj : u ⟨j.1 - l.1, by omega⟩ = c j :=
+            have hDj := hD ⟨j.val - l.val, by omega⟩
+            have hcj : u ⟨j.val - l.val, by omega⟩ = c j :=
               congrArg c (Fin.ext (by dsimp [u]; omega))
             simp [embedTailGL, prefixShearGL, hj, hDj, hcj]
           · by_cases hil : i ≤ l
@@ -588,9 +596,9 @@ private lemma finite_setOf_norm_le_of_basis {L : Submodule ℤ E} [DiscreteTopol
       change L.subtype x = _; rw [← b₀.sum_repr x, map_sum]; simp [Int.cast_smul_eq_zsmul]
     rw [hx]; exact W.sum_mem fun i _ ↦ W.smul_mem _ (Submodule.subset_span ⟨i, rfl⟩)
   let LW : AddSubgroup W := L.toAddSubgroup.comap W.subtype.toAddMonoidHom
-  let ψ : LW → L := fun w ↦ ⟨(w.1 : E), w.2⟩
+  let ψ : LW → L := fun w ↦ ⟨(w.val : E), w.property⟩
   have hψ_cont : Continuous ψ :=
-    Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _
+    Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _
   have hψ_inj : Function.Injective ψ := fun _ _ h ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : L → E) h))
   have : DiscreteTopology LW := discreteTopology_iff_isOpen_singleton.mpr fun w ↦ by
@@ -602,7 +610,7 @@ private lemma finite_setOf_norm_le_of_basis {L : Submodule ℤ E} [DiscreteTopol
   let ι : L → W := fun x ↦ ⟨(x : E), hxW x⟩
   have hι_inj : Function.Injective ι := fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : W → E) h)
   exact (hfinW.preimage hι_inj.injOn).subset fun x hx ↦
-    ⟨by simpa [Metric.mem_closedBall, dist_zero_right, ι] using hx, x.2⟩
+    ⟨by simpa [Metric.mem_closedBall, dist_zero_right, ι] using hx, x.property⟩
 
 /-- **Greedy existence of a Minkowski-reduced basis (from an arbitrary finite `ℤ`-basis)**:
 every discrete `ℤ`-submodule `L` of a real normed space `E` admitting a `ℤ`-basis of rank `n`
@@ -664,9 +672,9 @@ theorem exists_isMinkowskiBasis_of_discrete [FiniteDimensional ℝ E] (L : Submo
       IsMinkowskiBasis b := by
   let W : Submodule ℝ E := Submodule.span ℝ (L : Set E)
   let LW : Submodule ℤ W := L.comap (W.subtype.restrictScalars ℤ)
-  let ψ : LW → L := fun w ↦ ⟨(w.1 : E), w.2⟩
+  let ψ : LW → L := fun w ↦ ⟨(w.val : E), w.property⟩
   have hψ_cont : Continuous ψ :=
-    Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _
+    Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _
   have hψ_inj : Function.Injective ψ := fun _ _ h ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : L → E) h))
   have _ : DiscreteTopology LW := discreteTopology_iff_isOpen_singleton.mpr fun w ↦ by
@@ -753,7 +761,7 @@ theorem IsMinkowskiBasis.norm_zero_eq_successiveMin_closedBall {L : Submodule �
     have hb_mem : (b ⟨0, hE⟩ : E) ∈ ‖(b ⟨0, hE⟩ : E)‖ • (B₁ : Set E) := by
       rw [← ConvexBody.gauge_le_iff_mem_smul h0B₁ hb_pos, gauge_closedBall_one]
     exact (successiveMin_zero_le_iff L h0B₁ hE hb_pos.le).mpr
-      ⟨(b ⟨0, hE⟩ : E), (b ⟨0, hE⟩).2, coe_basis_ne_zero b ⟨0, hE⟩, hb_mem⟩
+      ⟨(b ⟨0, hE⟩ : E), (b ⟨0, hE⟩).property, coe_basis_ne_zero b ⟨0, hE⟩, hb_mem⟩
 
 /-- **Mahler's successive-minima bound (normed-space form)**: for a full discrete lattice `L` in a
 finite-dimensional real normed space `E` and any Minkowski-reduced `ℤ`-basis `b` of `L`,
@@ -768,7 +776,7 @@ theorem IsMinkowskiBasis.norm_le_max_mul_successiveMin_closedBall {L : Submodule
   obtain ⟨a, ha, haL⟩ := exists_linearIndependent_gauge_eq_successiveMin L h0B₁
   suffices hstrong : ∀ m : ℕ, (hm : m < Module.finrank ℝ E) →
       ‖(b ⟨m, hm⟩ : E)‖ ≤ max 1 ((3 / 2 : ℝ) ^ m - 1 / 2) * successiveMin L B₁ ⟨m, hm⟩ from
-    hstrong i.1 i.isLt
+    hstrong i.val i.isLt
   intro m; induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro hm
@@ -777,20 +785,20 @@ theorem IsMinkowskiBasis.norm_le_max_mul_successiveMin_closedBall {L : Submodule
       Set.Iio idx)
     obtain ⟨r, hr_le, har_notMem⟩ : ∃ r : Fin (Module.finrank ℝ E), r ≤ idx ∧ a r ∉ W := by
       by_contra! hall
-      let v : Fin (m + 1) → E := fun s ↦ a ⟨s.1, Nat.lt_of_lt_of_le s.2 hm⟩
+      let v : Fin (m + 1) → E := fun s ↦ a ⟨s.val, Nat.lt_of_lt_of_le s.isLt hm⟩
       have hv_li : LinearIndependent ℝ v :=
         ha.comp _ fun s₁ s₂ hs ↦ Fin.ext (by simpa [Fin.ext_iff] using hs)
       have hv_sub : Set.range v ⊆ W := fun _ ⟨s, hs⟩ ↦ hs ▸
-        hall ⟨s.1, Nat.lt_of_lt_of_le s.2 hm⟩ (Fin.le_def.mpr (Nat.lt_succ_iff.mp s.2))
+        hall ⟨s.val, Nat.lt_of_lt_of_le s.isLt hm⟩ (Fin.le_def.mpr (Nat.lt_succ_iff.mp s.isLt))
       have hW_eq : W = Submodule.span ℝ
-          (Set.range fun s : Fin m ↦ (b ⟨s.1, s.2.trans hm⟩ : E)) := by
+          (Set.range fun s : Fin m ↦ (b ⟨s.val, s.isLt.trans hm⟩ : E)) := by
         dsimp [W]; congr 1; ext x; simp only [Set.mem_image, Set.mem_Iio, Set.mem_range]
-        exact ⟨fun ⟨k, hk, hkx⟩ ↦ ⟨⟨k.1, hk⟩, hkx⟩,
-          fun ⟨s, hsx⟩ ↦ ⟨⟨s.1, s.2.trans hm⟩, Fin.lt_def.mpr s.2, hsx⟩⟩
+        exact ⟨fun ⟨k, hk, hkx⟩ ↦ ⟨⟨k.val, hk⟩, hkx⟩,
+          fun ⟨s, hsx⟩ ↦ ⟨⟨s.val, s.isLt.trans hm⟩, Fin.lt_def.mpr s.isLt, hsx⟩⟩
       have hcard_le := Submodule.finrank_mono (Submodule.span_le.mpr hv_sub)
       have hW_dim : Module.finrank ℝ W ≤ m := by
         rw [hW_eq]; simpa [Set.finrank] using finrank_range_le_card (R := ℝ)
-          (fun s : Fin m ↦ (b ⟨s.1, s.2.trans hm⟩ : E))
+          (fun s : Fin m ↦ (b ⟨s.val, s.isLt.trans hm⟩ : E))
       rw [finrank_span_eq_card hv_li, Fintype.card_fin] at hcard_le; omega
     have har_norm : ‖a r‖ ≤ successiveMin L B₁ idx := by
       rw [← gauge_closedBall_one (a r), (haL r).2]; exact monotone_successiveMin L h0B₁ hr_le
@@ -864,18 +872,20 @@ theorem IsMinkowskiBasis.norm_le_max_mul_successiveMin_closedBall {L : Submodule
                 have hround : |(q k : ℝ) - (c k : ℝ) / (g : ℝ)| ≤ 1 / 2 := by
                   rw [abs_sub_comm]; exact abs_sub_round ((c k : ℝ) / (g : ℝ))
                 have hbk : ‖(b k : E)‖ ≤ (3 / 2 : ℝ) ^ (k : ℕ) * successiveMin L B₁ idx :=
-                  (ih k.1 hk_lt k.2).trans <| mul_le_mul (max_one_three_halves_pow_sub_half_le k.1)
+                  (ih k.val hk_lt k.isLt).trans <| mul_le_mul
+                      (max_one_three_halves_pow_sub_half_le k.val)
                     (monotone_successiveMin L h0B₁ (Fin.le_of_lt (Finset.mem_Iio.mp hk)))
                     (successiveMin_nonneg L B₁ k) (by positivity)
                 exact mul_le_mul hround hbk (norm_nonneg _) (by norm_num)
           _ = (1 / 2 : ℝ) * (∑ k ∈ Finset.range m, (3 / 2 : ℝ) ^ k) * successiveMin L B₁ idx := by
               let φ : Fin m ↪ Fin (Module.finrank ℝ E) :=
-                ⟨fun s ↦ ⟨s.1, s.2.trans hm⟩,
+                ⟨fun s ↦ ⟨s.val, s.isLt.trans hm⟩,
                   fun s₁ s₂ hs ↦ Fin.ext (by simpa [Fin.ext_iff] using hs)⟩
-              have hφ_val : ∀ s : Fin m, (φ s).1 = s.1 := fun _ ↦ rfl
+              have hφ_val : ∀ s : Fin m, (φ s).val = s.val := fun _ ↦ rfl
               have hIio_eq : Finset.Iio idx = Finset.map φ Finset.univ := by
                 ext k; simp only [Finset.mem_Iio, Finset.mem_map, Finset.mem_univ, true_and]
-                exact ⟨fun hk ↦ ⟨⟨k.1, hk⟩, Fin.ext rfl⟩, fun ⟨s, hs⟩ ↦ hs ▸ Fin.lt_def.mpr s.2⟩
+                exact ⟨fun hk ↦ ⟨⟨k.val, hk⟩, Fin.ext rfl⟩, fun ⟨s, hs⟩ ↦ hs ▸ Fin.lt_def.mpr
+                    s.isLt⟩
               rw [hIio_eq, Finset.sum_map, ← Fin.sum_univ_eq_sum_range, Finset.mul_sum,
                 Finset.sum_mul]
               exact Finset.sum_congr rfl fun s _ ↦ by rw [hφ_val]; ring
@@ -901,7 +911,7 @@ theorem IsMinkowskiBasis.norm_le_three_halves_pow_mul_successiveMin_closedBall {
     ‖(b i : E)‖ ≤
       (3 / 2 : ℝ) ^ (i : ℕ) * successiveMin L (ConvexBody.closedBall (0 : E) 1 zero_le_one) i :=
   (hb.norm_le_max_mul_successiveMin_closedBall i).trans <|
-    mul_le_mul_of_nonneg_right (max_one_three_halves_pow_sub_half_le i.1)
+    mul_le_mul_of_nonneg_right (max_one_three_halves_pow_sub_half_le i.val)
       (successiveMin_nonneg L _ i)
 
 end NormedMahler
@@ -953,7 +963,7 @@ theorem IsMinkowskiBasis.norm_le_three_halves_pow_mul_successiveMin {b : Module.
     ‖(b i : EuclideanSpace ℝ (Fin d))‖ ≤ (3 / 2 : ℝ) ^ (i : ℕ) *
       successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i, by simp⟩ :=
   (hb.norm_le_max_mul_successiveMin i).trans <|
-    mul_le_mul_of_nonneg_right (max_one_three_halves_pow_sub_half_le i.1)
+    mul_le_mul_of_nonneg_right (max_one_three_halves_pow_sub_half_le i.val)
       (successiveMin_nonneg L _ _)
 
 /-- **Euclidean covolume product bound for Minkowski-reduced bases**: for any Minkowski-reduced

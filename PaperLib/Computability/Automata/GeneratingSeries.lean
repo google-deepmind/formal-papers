@@ -50,6 +50,11 @@ positive and negative witnesses over binary and unary alphabets:
   `Language.one_sub_two_X_mul_intGeneratingSeries_top_bool`, `Language.dyadicLengthLanguage`,
   `Language.not_exists_polynomial_mul_intGeneratingSeries_dyadicLengthLanguage`,
   `Language.not_isRegular_dyadicLengthLanguage`: positive and negative witnesses.
+
+## References
+
+* Lucía Asencio-Martín, Paloma López-Larios, *Groups with Finitely Many Shortlex Cones*,
+  arXiv:2607.14036 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem wordCount_le_card_pow {α : Type*} [Fintype α] (L : Language α) (n : �
     wordCount L n ≤ Fintype.card α ^ n := by
   rw [wordCount_def]
   let f : {w : List α | w ∈ L ∧ w.length = n} → (Fin n → α) :=
-    fun w i ↦ w.1[i.1]'(by rw [w.2.2]; exact i.isLt)
+    fun w i ↦ w.val[i.val]'(by rw [w.property.2]; exact i.isLt)
   have hf : Function.Injective f := by
     rintro ⟨w₁, _, hw₁⟩ ⟨w₂, _, hw₂⟩ h
     apply Subtype.ext
@@ -199,35 +204,37 @@ theorem map_natCast_generatingSeries {α : Type*} (L : Language α) :
 length. -/
 theorem wordCount_eq_of_length_equiv {α β : Type*} {L₁ : Language α} {L₂ : Language β}
     (e : {w : List α // w ∈ L₁} ≃ {w : List β // w ∈ L₂})
-    (hlen : ∀ x, (e x).1.length = x.1.length) :
+    (hlen : ∀ x, (e x).val.length = x.val.length) :
     wordCount L₁ = wordCount L₂ := by
-  have hsymm : ∀ y, (e.symm y).1.length = y.1.length := fun y ↦ by
+  have hsymm : ∀ y, (e.symm y).val.length = y.val.length := fun y ↦ by
     have h := (hlen (e.symm y)).symm
     rwa [e.apply_symm_apply] at h
   funext n
   simp only [wordCount_def]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨(e ⟨x.1, x.2.1⟩).1, (e ⟨x.1, x.2.1⟩).2, (hlen ⟨x.1, x.2.1⟩).trans x.2.2⟩
+    { toFun := fun x ↦ ⟨(e ⟨x.val, x.property.1⟩).val, (e ⟨x.val, x.property.1⟩).property,
+      (hlen ⟨x.val, x.property.1⟩).trans x.property.2⟩
       invFun := fun y ↦
-        ⟨(e.symm ⟨y.1, y.2.1⟩).1, (e.symm ⟨y.1, y.2.1⟩).2, (hsymm ⟨y.1, y.2.1⟩).trans y.2.2⟩
+        ⟨(e.symm ⟨y.val, y.property.1⟩).val, (e.symm ⟨y.val, y.property.1⟩).property, (hsymm ⟨y.val,
+          y.property.1⟩).trans y.property.2⟩
       left_inv := fun x ↦ Subtype.ext (by
-        change (e.symm (e ⟨x.1, x.2.1⟩)).1 = x.1
+        change (e.symm (e ⟨x.val, x.property.1⟩)).val = x.val
         rw [e.symm_apply_apply])
       right_inv := fun y ↦ Subtype.ext (by
-        change (e (e.symm ⟨y.1, y.2.1⟩)).1 = y.1
+        change (e (e.symm ⟨y.val, y.property.1⟩)).val = y.val
         rw [e.apply_symm_apply]) }
 
 /-- Length-preserving bijections between two languages preserve `Language.generatingSeries`. -/
 theorem generatingSeries_eq_of_length_equiv {α β : Type*} {L₁ : Language α} {L₂ : Language β}
     (e : {w : List α // w ∈ L₁} ≃ {w : List β // w ∈ L₂})
-    (hlen : ∀ x, (e x).1.length = x.1.length) :
+    (hlen : ∀ x, (e x).val.length = x.val.length) :
     generatingSeries L₁ = generatingSeries L₂ := by
   rw [generatingSeries_def, generatingSeries_def, wordCount_eq_of_length_equiv e hlen]
 
 /-- Length-preserving bijections between two languages preserve `Language.intGeneratingSeries`. -/
 theorem intGeneratingSeries_eq_of_length_equiv {α β : Type*} {L₁ : Language α} {L₂ : Language β}
     (e : {w : List α // w ∈ L₁} ≃ {w : List β // w ∈ L₂})
-    (hlen : ∀ x, (e x).1.length = x.1.length) :
+    (hlen : ∀ x, (e x).val.length = x.val.length) :
     intGeneratingSeries L₁ = intGeneratingSeries L₂ := by
   rw [← map_natCast_generatingSeries, ← map_natCast_generatingSeries,
     generatingSeries_eq_of_length_equiv e hlen]
@@ -385,18 +392,18 @@ private theorem wordCount_accepts_eq_sum_transitionMatrix_pow {α Q : Type*} [Fi
   congr 1
   simp only [wordCount_def]
   have _ : ∀ q : {q // q ∈ F},
-      Finite {w : List α | w ∈ stateLanguage M M.start q.1 ∧ w.length = n} := fun q ↦
-    (finite_words_of_length (stateLanguage M M.start q.1) n).to_subtype
+      Finite {w : List α | w ∈ stateLanguage M M.start q.val ∧ w.length = n} := fun q ↦
+    (finite_words_of_length (stateLanguage M M.start q.val) n).to_subtype
   let e : {w : List α | w ∈ M.accepts ∧ w.length = n} ≃
-      Σ q : {q // q ∈ F}, {w : List α | w ∈ stateLanguage M M.start q.1 ∧ w.length = n} :=
+      Σ q : {q // q ∈ F}, {w : List α | w ∈ stateLanguage M M.start q.val ∧ w.length = n} :=
     { toFun := fun x ↦
-        ⟨⟨M.evalFrom M.start x.1, (hF _).mpr x.2.1⟩, ⟨x.1, rfl, x.2.2⟩⟩
+        ⟨⟨M.evalFrom M.start x.val, (hF _).mpr x.property.1⟩, ⟨x.val, rfl, x.property.2⟩⟩
       invFun := fun y ↦
-        ⟨y.2.1, by
-          have hw : M.evalFrom M.start y.2.1 = y.1.1 := y.2.2.1
-          change M.evalFrom M.start y.2.1 ∈ M.accept
+        ⟨y.2.val, by
+          have hw : M.evalFrom M.start y.2.val = y.1.val := y.2.property.1
+          change M.evalFrom M.start y.2.val ∈ M.accept
           rw [hw]
-          exact (hF y.1.1).mp y.1.2, y.2.2.2⟩
+          exact (hF y.1.val).mp y.1.property, y.2.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun y ↦ by
         rcases y with ⟨⟨q, hqF⟩, ⟨w, hwq, hwn⟩⟩
@@ -547,7 +554,7 @@ theorem wordCount_top {α : Type*} [Fintype α] (n : ℕ) :
     wordCount (⊤ : Language α) n = Fintype.card α ^ n := by
   rw [wordCount_def]
   let e : {w : List α | w ∈ (⊤ : Language α) ∧ w.length = n} ≃ (Fin n → α) :=
-    { toFun := fun w i ↦ w.1[i.1]'(by rw [w.2.2]; exact i.isLt)
+    { toFun := fun w i ↦ w.val[i.val]'(by rw [w.property.2]; exact i.isLt)
       invFun := fun f ↦ ⟨List.ofFn f, trivial, List.length_ofFn⟩
       left_inv := fun ⟨w, _, hwn⟩ ↦ Subtype.ext (by
         subst hwn

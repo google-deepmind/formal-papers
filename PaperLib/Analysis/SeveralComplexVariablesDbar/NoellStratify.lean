@@ -10,7 +10,9 @@ import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
 
 /-!
 # Real-Algebraic Levi Stratification with Diagonal Jacobian and Constant-Rank Minors
@@ -52,10 +54,11 @@ theorem realJ_transpose (n : ℕ) : (realJ n)ᵀ = -realJ n := by
 /-- `realJ n` squares to `-1`. -/
 theorem realJ_mul_realJ (n : ℕ) : realJ n * realJ n = -1 := by
   have hvec : ∀ x : Fin (2 * n) → ℝ, (realJ n * realJ n) *ᵥ x = (-1) *ᵥ x := fun x ↦ by
-    let v := (realCoordsCLE n).symm x
-    have hx : realCoordsCLE n v = x := (realCoordsCLE n).apply_symm_apply x
+    let v : EuclideanSpace ℂ (Fin n) := WithLp.toLp 2 ((TauCeti.complexPiEquivRealPi n).symm x)
+    have hx : TauCeti.complexPiEquivRealPi n v.ofLp = x :=
+      (TauCeti.complexPiEquivRealPi n).apply_symm_apply x
     rw [← hx, ← Matrix.mulVec_mulVec, realJ_mulVec, realJ_mulVec, smul_smul, Complex.I_mul_I,
-      neg_one_smul, map_neg, neg_mulVec, one_mulVec]
+      neg_one_smul, WithLp.ofLp_neg, map_neg, neg_mulVec, one_mulVec]
   ext a b
   have h := congrFun (hvec (Pi.single b 1)) a
   simpa [Matrix.mulVec_single] using h
@@ -80,13 +83,15 @@ theorem leviRealMatrixPoly_psd {n : ℕ} {P : EuclideanSpace ℂ (Fin n) → ℝ
     {Q : MvPolynomial (Fin (2 * n)) ℝ}
     (hP_psh : IsPlurisubharmonicOn (fun z ↦ (P z : EReal)) univ)
     (hP_sm : ContDiff ℝ ∞ P)
-    (hPQ : ∀ z, P z = MvPolynomial.eval (realCoordsCLE n z) Q)
+    (hPQ : ∀ z, P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q)
     (x u : Fin (2 * n) → ℝ) :
     0 ≤ dotProduct u (((leviRealMatrixPoly Q).map (MvPolynomial.eval x)) *ᵥ u) := by
-  let z := (realCoordsCLE n).symm x
-  let v := (realCoordsCLE n).symm u
-  have hx : realCoordsCLE n z = x := (realCoordsCLE n).apply_symm_apply x
-  have hu : realCoordsCLE n v = u := (realCoordsCLE n).apply_symm_apply u
+  let z : EuclideanSpace ℂ (Fin n) := WithLp.toLp 2 ((TauCeti.complexPiEquivRealPi n).symm x)
+  let v : EuclideanSpace ℂ (Fin n) := WithLp.toLp 2 ((TauCeti.complexPiEquivRealPi n).symm u)
+  have hx : TauCeti.complexPiEquivRealPi n z.ofLp = x :=
+    (TauCeti.complexPiEquivRealPi n).apply_symm_apply x
+  have hu : TauCeti.complexPiEquivRealPi n v.ofLp = u :=
+    (TauCeti.complexPiEquivRealPi n).apply_symm_apply u
   rw [← hx, ← hu, ← eval_leviRealMatrixPoly_bilinear hPQ z v v]
   have hP_c2 : ContDiffOn ℝ 2 P univ :=
     (hP_sm.of_le (by norm_cast : ((2 : ℕ) : WithTop ℕ∞) ≤ ∞)).contDiffOn
@@ -164,15 +169,15 @@ theorem psd_det_eq_zero_iff_exists_mulVec_eq_zero {N : ℕ} {M : Matrix (Fin N) 
     let e := LinearEquiv.ofBijective M.mulVecLin hbi
     let N_inv : Matrix (Fin N) (Fin N) ℝ := LinearMap.toMatrix' e.symm.toLinearMap
     have hinv : M * N_inv = 1 := by
-      apply Matrix.toLin'.injective
-      rw [Matrix.toLin'_mul, Matrix.toLin'_one]
+      apply Matrix.mulVecLin_injective
+      rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_one]
       apply LinearMap.ext
       intro v
-      have h1 : Matrix.toLin' N_inv v = e.symm v := by
+      have h1 : N_inv.mulVecLin v = e.symm v := by
         dsimp only [N_inv]
-        rw [Matrix.toLin'_toMatrix']
+        rw [LinearMap.mulVecLin_toMatrix']
         rfl
-      change M.mulVecLin (Matrix.toLin' N_inv v) = v
+      change M.mulVecLin (N_inv.mulVecLin v) = v
       rw [h1]
       exact e.apply_symm_apply v
     have hdet1 : M.det * N_inv.det = 1 := by
@@ -185,16 +190,17 @@ theorem psd_det_eq_zero_iff_exists_mulVec_eq_zero {N : ℕ} {M : Matrix (Fin N) 
     exact hu (hinj (by rw [hMu, Matrix.mulVec_zero]))
 
 /-- For smooth PSH `P` represented by `Q`, `(TauCeti.leviForm P z v v).re = 0` iff
-`H_Q(realCoordsCLE n z) *ᵥ realCoordsCLE n v = 0`. -/
+`H_Q(TauCeti.complexPiEquivRealPi n z.ofLp) *ᵥ TauCeti.complexPiEquivRealPi n v.ofLp = 0`. -/
 theorem leviForm_re_eq_zero_iff_mulVec_eq_zero {n : ℕ} {P : EuclideanSpace ℂ (Fin n) → ℝ}
     {Q : MvPolynomial (Fin (2 * n)) ℝ}
     (hP_psh : IsPlurisubharmonicOn (fun z ↦ (P z : EReal)) univ)
     (hP_sm : ContDiff ℝ ∞ P)
-    (hPQ : ∀ z, P z = MvPolynomial.eval (realCoordsCLE n z) Q)
+    (hPQ : ∀ z, P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q)
     (z v : EuclideanSpace ℂ (Fin n)) :
     (TauCeti.leviForm P z v v).re = 0 ↔
-      ((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z))) *ᵥ
-        realCoordsCLE n v = 0 := by
+      ((leviRealMatrixPoly Q).map
+        (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp))) *ᵥ
+        TauCeti.complexPiEquivRealPi n v.ofLp = 0 := by
   rw [← psd_dotProduct_eq_zero_iff_mulVec_eq_zero (leviRealMatrixPoly_isSymm Q _)
     (leviRealMatrixPoly_psd hP_psh hP_sm hPQ _)]
   rw [← eval_leviRealMatrixPoly_bilinear hPQ z v v]
@@ -204,33 +210,32 @@ theorem leviForm_re_eq_zero_iff_mulVec_eq_zero {n : ℕ} {P : EuclideanSpace ℂ
 for all `w`. -/
 theorem leviForm_eq_zero_of_mulVec_eq_zero {n : ℕ} {P : EuclideanSpace ℂ (Fin n) → ℝ}
     {Q : MvPolynomial (Fin (2 * n)) ℝ}
-    (hPQ : ∀ z, P z = MvPolynomial.eval (realCoordsCLE n z) Q)
+    (hPQ : ∀ z, P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q)
     {z v : EuclideanSpace ℂ (Fin n)}
-    (hv : ((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z))) *ᵥ
-      realCoordsCLE n v = 0)
+    (hv : ((leviRealMatrixPoly Q).map
+      (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp))) *ᵥ
+      TauCeti.complexPiEquivRealPi n v.ofLp = 0)
     (w : EuclideanSpace ℂ (Fin n)) :
     TauCeti.leviForm P z v w = 0 := by
   have hre : ∀ u : EuclideanSpace ℂ (Fin n), (TauCeti.leviForm P z v u).re = 0 := fun u ↦ by
     have h := eval_leviRealMatrixPoly_bilinear hPQ z u v
-    have hsym := leviRealMatrixPoly_isSymm Q (realCoordsCLE n z)
+    let M := (leviRealMatrixPoly Q).map
+      (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp))
+    have hsym : M.IsSymm := leviRealMatrixPoly_isSymm Q (TauCeti.complexPiEquivRealPi n z.ofLp)
     rw [hv, dotProduct_zero] at h
     have hsym' : (TauCeti.leviForm P z v u).re = (TauCeti.leviForm P z u v).re := by
       have h1 := eval_leviRealMatrixPoly_bilinear hPQ z v u
       have h2 := eval_leviRealMatrixPoly_bilinear hPQ z u v
-      have hdot : dotProduct (realCoordsCLE n v)
-            (((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z))) *ᵥ
-              realCoordsCLE n u) =
-          dotProduct (realCoordsCLE n u)
-            (((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z))) *ᵥ
-              realCoordsCLE n v) := by
-        calc _ = dotProduct ((realCoordsCLE n v) ᵥ*
-                ((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z))))
-              (realCoordsCLE n u) := dotProduct_mulVec _ _ _
-          _ = dotProduct
-                (((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z)))ᵀ *ᵥ
-                  realCoordsCLE n v) (realCoordsCLE n u) := by rw [mulVec_transpose]
-          _ = dotProduct (((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z))) *ᵥ
-                realCoordsCLE n v) (realCoordsCLE n u) := by rw [hsym]
+      have hdot : dotProduct (TauCeti.complexPiEquivRealPi n v.ofLp)
+            (M *ᵥ TauCeti.complexPiEquivRealPi n u.ofLp) =
+          dotProduct (TauCeti.complexPiEquivRealPi n u.ofLp)
+            (M *ᵥ TauCeti.complexPiEquivRealPi n v.ofLp) := by
+        calc _ = dotProduct ((TauCeti.complexPiEquivRealPi n v.ofLp) ᵥ* M)
+              (TauCeti.complexPiEquivRealPi n u.ofLp) := dotProduct_mulVec _ _ _
+          _ = dotProduct (Mᵀ *ᵥ TauCeti.complexPiEquivRealPi n v.ofLp)
+              (TauCeti.complexPiEquivRealPi n u.ofLp) := by rw [mulVec_transpose]
+          _ = dotProduct (M *ᵥ TauCeti.complexPiEquivRealPi n v.ofLp)
+              (TauCeti.complexPiEquivRealPi n u.ofLp) := by rw [hsym]
           _ = _ := dotProduct_comm _ _
       linarith
     linarith
@@ -431,7 +436,7 @@ theorem finrank_ker_mulVecLin_eq_sub {N r : ℕ} {ι : Type*}
   let Piv : Matrix (Fin r) (Fin r) ℝ := M.submatrix rows cols
   have hPiv_unit : IsUnit Piv.det := isUnit_iff_ne_zero.mpr hdet
   let toFree : LinearMap.ker M.mulVecLin →ₗ[ℝ] (Free → ℝ) :=
-    { toFun := fun v k ↦ v.1 k.1
+    { toFun := fun v k ↦ v.val k.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hinj : Function.Injective toFree := by
@@ -464,7 +469,7 @@ theorem finrank_ker_mulVecLin_eq_sub {N r : ℕ} {ι : Type*}
     · exact hv_free k hk
   have hsurj : Function.Surjective toFree := by
     intro w
-    let rhs : Fin r → ℝ := fun a ↦ -(∑ k : Free, M (rows a) k.1 * w k)
+    let rhs : Fin r → ℝ := fun a ↦ -(∑ k : Free, M (rows a) k.val * w k)
     let u : Fin r → ℝ := Piv⁻¹ *ᵥ rhs
     let v : Fin N → ℝ := fun k ↦
       if hk : ∃ b : Fin r, cols b = k then u hk.choose else w ⟨k, hk⟩
@@ -472,8 +477,8 @@ theorem finrank_ker_mulVecLin_eq_sub {N r : ℕ} {ι : Type*}
       have hex : ∃ b' : Fin r, cols b' = cols b := ⟨b, rfl⟩
       simp only [v, hex, ↓reduceDIte]
       exact congrArg u (cols.injective hex.choose_spec)
-    have hv_free : ∀ k : Free, v k.1 = w k := fun k ↦ by
-      have hnot : ¬ ∃ b : Fin r, cols b = k.1 := k.2
+    have hv_free : ∀ k : Free, v k.val = w k := fun k ↦ by
+      have hnot : ¬ ∃ b : Fin r, cols b = k.val := k.property
       simp only [v, hnot, ↓reduceDIte]
       rfl
     have hMv : M *ᵥ v = 0 := by
@@ -482,7 +487,7 @@ theorem finrank_ker_mulVecLin_eq_sub {N r : ℕ} {ι : Type*}
       simp only [Matrix.mulVec, dotProduct]
       have hsplit : ∑ k : Fin N, M (rows a) k * v k =
           (∑ b : Fin r, M (rows a) (cols b) * u b) +
-            ∑ k : Free, M (rows a) k.1 * w k := by
+            ∑ k : Free, M (rows a) k.val * w k := by
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k ↦ k ∈ Set.range cols)]
         congr 1
         · have hfilt : Finset.univ.filter (fun k ↦ k ∈ Set.range cols) =
@@ -492,7 +497,7 @@ theorem finrank_ker_mulVecLin_eq_sub {N r : ℕ} {ι : Type*}
           refine Finset.sum_congr rfl fun b _ ↦ by rw [hv_cols b]
         · refine Finset.sum_bij (fun k hk ↦ ⟨k, (Finset.mem_filter.mp hk).2⟩)
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun k _ ↦ ⟨k.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩, rfl⟩)
+            (fun k _ ↦ ⟨k.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.property⟩, rfl⟩)
             (fun k hk ↦ by rw [hv_free ⟨k, (Finset.mem_filter.mp hk).2⟩])
       rw [hsplit]
       have hPiv_u : (Piv *ᵥ u) a = rhs a := by
@@ -520,40 +525,29 @@ theorem finrank_ker_mulVecLin_eq_sub {N r : ℕ} {ι : Type*}
 
 /-! ### Part 3: Real zero loci, cone gradient matrices, and Levi stratification -/
 
-/-- The real zero locus of an ideal `I` in `MvPolynomial (Fin N) ℝ`. -/
-def realZeroLocus {N : ℕ} (I : Ideal (MvPolynomial (Fin N) ℝ)) : Set (Fin N → ℝ) :=
-  {x | ∀ p ∈ I, MvPolynomial.eval x p = 0}
-
-/-- Membership characterization for `realZeroLocus`. -/
-@[simp] theorem mem_realZeroLocus {N : ℕ} {I : Ideal (MvPolynomial (Fin N) ℝ)}
-    {x : Fin N → ℝ} : x ∈ realZeroLocus I ↔ ∀ p ∈ I, MvPolynomial.eval x p = 0 := Iff.rfl
-
-/-- Every real algebraic zero locus is closed in `Fin N → ℝ`. -/
-theorem isClosed_realZeroLocus {N : ℕ} (I : Ideal (MvPolynomial (Fin N) ℝ)) :
-    IsClosed (realZeroLocus I) := by
-  have heq : realZeroLocus I = ⋂ p ∈ I, {x : Fin N → ℝ | MvPolynomial.eval x p = 0} := by
-    ext x; simp [realZeroLocus]
-  rw [heq]
-  exact isClosed_biInter fun p _ ↦
-    isClosed_eq (contDiff_eval_mvPoly p).continuous continuous_const
-
-/-- Taking the radical of an ideal does not change its real zero locus. -/
-theorem realZeroLocus_radical {N : ℕ} (I : Ideal (MvPolynomial (Fin N) ℝ)) :
-    realZeroLocus I.radical = realZeroLocus I := by
+/-- Taking the radical of an ideal does not change its zero locus over a field. -/
+theorem zeroLocus_radical {k K σ : Type*} [Field k] [Field K] [Algebra k K]
+    (I : Ideal (MvPolynomial σ k)) :
+    MvPolynomial.zeroLocus K I.radical = MvPolynomial.zeroLocus K I := by
   ext x
+  rw [MvPolynomial.mem_zeroLocus_iff, MvPolynomial.mem_zeroLocus_iff]
   constructor
   · intro hx p hp; exact hx p (Ideal.le_radical hp)
-  · intro hx p ⟨k, hk⟩
-    have hpow : (MvPolynomial.eval x p) ^ k = 0 := by
-      rw [← map_pow]; exact hx (p ^ k) hk
+  · intro hx p ⟨n, hn⟩
+    have hpow : (MvPolynomial.aeval x p) ^ n = 0 := by
+      rw [← map_pow]; exact hx (p ^ n) hn
     by_contra hne
-    exact pow_ne_zero k hne hpow
+    exact pow_ne_zero n hne hpow
 
-/-- Adjoining a single polynomial `h` intersects the real zero locus with `{eval x h = 0}`. -/
-theorem realZeroLocus_sup_span_singleton {N : ℕ} (I : Ideal (MvPolynomial (Fin N) ℝ))
-    (h : MvPolynomial (Fin N) ℝ) :
-    realZeroLocus (I ⊔ Ideal.span {h}) = {x ∈ realZeroLocus I | MvPolynomial.eval x h = 0} := by
-  ext x
+/-- Adjoining a single polynomial `h` intersects the zero locus with `{aeval x h = 0}`. -/
+theorem zeroLocus_sup_span_singleton {k K σ : Type*} [Field k] [Field K] [Algebra k K]
+    (I : Ideal (MvPolynomial σ k)) (h : MvPolynomial σ k) :
+    MvPolynomial.zeroLocus K (I ⊔ Ideal.span {h}) =
+      {x ∈ MvPolynomial.zeroLocus K I | MvPolynomial.aeval x h = 0} := by
+  refine Set.ext fun x ↦ ?_
+  change (x ∈ MvPolynomial.zeroLocus K (I ⊔ Ideal.span {h})) ↔
+    (x ∈ MvPolynomial.zeroLocus K I ∧ MvPolynomial.aeval x h = 0)
+  rw [MvPolynomial.mem_zeroLocus_iff, MvPolynomial.mem_zeroLocus_iff]
   constructor
   · intro hx
     exact ⟨fun p hp ↦ hx p (Ideal.mem_sup_left hp),
@@ -692,10 +686,10 @@ structure LeviStratum (n : ℕ) (Q : MvPolynomial (Fin (2 * n)) ℝ) where
   hsphere : ∀ x ∈ Y, ∑ i : Fin (2 * n), (x i) ^ 2 = 1
   /-- Off-diagonal `SDep × SDep` Jacobian entries vanish on `M = Y \ YNext`. -/
   hjac_offdiag : ∀ x ∈ Y \ YNext, ∀ j k : {j : Fin (2 * n) // j ∈ SDep},
-    j ≠ k → MvPolynomial.eval x (MvPolynomial.pderiv k.1 (f j)) = 0
+    j ≠ k → MvPolynomial.eval x (MvPolynomial.pderiv k.val (f j)) = 0
   /-- Diagonal `SDep × SDep` Jacobian entries are nonzero on `M = Y \ YNext`. -/
   hjac_diag : ∀ x ∈ Y \ YNext, ∀ j : {j : Fin (2 * n) // j ∈ SDep},
-    MvPolynomial.eval x (MvPolynomial.pderiv j.1 (f j)) ≠ 0
+    MvPolynomial.eval x (MvPolynomial.pderiv j.val (f j)) ≠ 0
   /-- Tangent vectors to `M` (`∇f_j(x) · v = 0`) are automatically orthogonal to `x`. -/
   htang_orth : ∀ x ∈ Y \ YNext, ∀ v : Fin (2 * n) → ℝ,
     (∀ j, ∑ k : Fin (2 * n), MvPolynomial.eval x (MvPolynomial.pderiv k (f j)) * v k = 0) →
@@ -741,7 +735,7 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
     (hI_top : I ≠ ⊤) (hsph : spherePoly (2 * n) ∈ I) :
     ∃ (I_next : Ideal (MvPolynomial (Fin (2 * n)) ℝ)) (st : LeviStratum n Q),
       I_next.IsRadical ∧ I < I_next ∧
-      st.Y = realZeroLocus I ∧ st.YNext = realZeroLocus I_next := by
+      st.Y = MvPolynomial.zeroLocus ℝ I ∧ st.YNext = MvPolynomial.zeroLocus ℝ I_next := by
   classical
   let R := MvPolynomial (Fin (2 * n)) ℝ
   obtain ⟨P₁, hP₁_min⟩ := Ideal.nonempty_minimalPrimes hI_top
@@ -761,12 +755,12 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
       by_contra hx1
       exact hno ⟨x, hx, hx1⟩
   choose g_of hg_in hg_not using hex_g
-  let g : R := ∏ P₂ ∈ rest.attach, g_of P₂.1 P₂.2
+  let g : R := ∏ P₂ ∈ rest.attach, g_of P₂.val P₂.property
   have hg_not_P₁ : g ∉ P₁ := by
     refine Finset.prod_induction _ (fun x ↦ x ∉ P₁)
       (fun a b ha hb ↦ @Ideal.IsPrime.mul_notMem _ _ P₁ hP₁_prime a b ha hb)
       (fun h1 ↦ hP₁_prime.ne_top ((Ideal.eq_top_iff_one P₁).mpr h1))
-      (fun P₂ _ ↦ hg_not P₂.1 P₂.2)
+      (fun P₂ _ ↦ hg_not P₂.val P₂.property)
   have hg_mul_in_I : ∀ p ∈ P₁, g * p ∈ I := by
     intro p hp
     have hrad : I.radical = I := hI_rad.radical
@@ -778,8 +772,8 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
         Finset.mem_erase.mpr ⟨hEq, hmin_fin.mem_toFinset.mpr hP₂⟩
       have hg_in_P₂ : g ∈ P₂ := by
         have hsplit : g = g_of P₂ hP₂_rest *
-            ∏ P' ∈ rest.attach.erase ⟨P₂, hP₂_rest⟩, g_of P'.1 P'.2 :=
-          (Finset.mul_prod_erase rest.attach (fun x ↦ g_of x.1 x.2)
+            ∏ P' ∈ rest.attach.erase ⟨P₂, hP₂_rest⟩, g_of P'.val P'.property :=
+          (Finset.mul_prod_erase rest.attach (fun x ↦ g_of x.val x.property)
             (Finset.mem_attach _ ⟨P₂, hP₂_rest⟩)).symm
         rw [hsplit]
         exact P₂.mul_mem_right _ (hg_in P₂ hP₂_rest)
@@ -794,7 +788,7 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
     @exists_max_minor_not_mem_prime (2 * n) _ P₁ hP₁_prime (matrixBH Q f)
   let μV : R := ((matrixBV Q f).submatrix rowsV colsV).det
   let μH : R := ((matrixBH Q f).submatrix rowsH colsH).det
-  let jacProd : R := ∏ j : {j : Fin (2 * n) // j ∈ SDep}, MvPolynomial.pderiv j.1 (f_raw j)
+  let jacProd : R := ∏ j : {j : Fin (2 * n) // j ∈ SDep}, MvPolynomial.pderiv j.val (f_raw j)
   have hjacProd_not : jacProd ∉ P₁ :=
     Finset.prod_induction _ (fun x ↦ x ∉ P₁)
       (fun a b ha hb ↦ @Ideal.IsPrime.mul_notMem _ _ P₁ hP₁_prime a b ha hb)
@@ -814,12 +808,14 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
     refine lt_of_le_of_ne (le_trans le_sup_left Ideal.le_radical) fun hEq ↦ ?_
     have hh_in_I : h ∈ I := hEq ▸ Ideal.le_radical (Ideal.mem_sup_right (Ideal.subset_span rfl))
     exact hh_not_P₁ (hI_le_P₁ hh_in_I)
-  have hYNext_eq : realZeroLocus I_next = {x ∈ realZeroLocus I | MvPolynomial.eval x h = 0} := by
-    rw [realZeroLocus_radical, realZeroLocus_sup_span_singleton]
+  have hYNext_eq : MvPolynomial.zeroLocus ℝ I_next =
+      {x ∈ MvPolynomial.zeroLocus ℝ I | MvPolynomial.eval x h = 0} := by
+    rw [zeroLocus_radical, zeroLocus_sup_span_singleton]
+    rfl
   -- Extract individual nonvanishing witnesses from `eval x h ≠ 0`.
   have hfactors : ∀ x, MvPolynomial.eval x h ≠ 0 →
       MvPolynomial.eval x g ≠ 0 ∧
-      (∀ j, MvPolynomial.eval x (MvPolynomial.pderiv j.1 (f_raw j)) ≠ 0) ∧
+      (∀ j, MvPolynomial.eval x (MvPolynomial.pderiv j.val (f_raw j)) ≠ 0) ∧
       MvPolynomial.eval x U ≠ 0 ∧
       MvPolynomial.eval x μV ≠ 0 ∧
       MvPolynomial.eval x μH ≠ 0 := by
@@ -833,8 +829,9 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
     refine ⟨h1, fun j hj ↦ h2 ?_, h3, h4, h5⟩
     simp only [jacProd, map_prod]
     exact Finset.prod_eq_zero (Finset.mem_univ j) hj
-  -- Points in `M = realZeroLocus I \ realZeroLocus I_next` lie in `realZeroLocus P₁`.
-  have hM_in_P₁ : ∀ x ∈ realZeroLocus I \ realZeroLocus I_next, x ∈ realZeroLocus P₁ := by
+  -- Points in `M = zeroLocus ℝ I \ zeroLocus ℝ I_next` lie in `zeroLocus ℝ P₁`.
+  have hM_in_P₁ : ∀ x ∈ MvPolynomial.zeroLocus ℝ I \ MvPolynomial.zeroLocus ℝ I_next,
+      x ∈ MvPolynomial.zeroLocus ℝ P₁ := by
     rintro x ⟨hxI, hx_not⟩ p hp
     have hxh : MvPolynomial.eval x h ≠ 0 := fun h0 ↦
       hx_not (hYNext_eq.symm ▸ ⟨hxI, h0⟩)
@@ -848,9 +845,9 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
   rw [Ideal.mem_span_range_iff_exists_fun] at hsph_span
   obtain ⟨c_sph, hc_sph⟩ := hsph_span
   refine ⟨I_next,
-    { Y := realZeroLocus I
-      YNext := realZeroLocus I_next
-      hY_closed := isClosed_realZeroLocus I
+    { Y := MvPolynomial.zeroLocus ℝ I
+      YNext := MvPolynomial.zeroLocus ℝ I_next
+      hY_closed := MvPolynomial.isClosed_zeroLocus (K := ℝ) I
       hYNext_sub := fun x hx ↦ (hYNext_eq ▸ hx).1
       SDep := SDep
       f := f
@@ -876,7 +873,7 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
           rw [map_mul] at hUp
           exact (mul_eq_zero.mp hUp).resolve_left hU_ne
       hsphere := fun x hx ↦ by
-        have h0 := hx (spherePoly (2 * n)) hsph
+        have h0 : MvPolynomial.eval x (spherePoly (2 * n)) = 0 := hx (spherePoly (2 * n)) hsph
         simp only [spherePoly, map_sub, map_sum, map_pow, MvPolynomial.eval_X, map_one] at h0
         linarith
       hjac_offdiag := fun x hx j k hjk ↦ by
@@ -890,8 +887,8 @@ private lemma radical_smooth_peel {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
           hx.2 (hYNext_eq.symm ▸ ⟨hx.1, h0⟩)
         obtain ⟨hg_ne, hder_ne, _, _, _⟩ := hfactors x hxh
         have hraw0 : MvPolynomial.eval x (f_raw j) = 0 := hM_in_P₁ x hx (f_raw j) (hf_raw_mem j)
-        have heq : MvPolynomial.eval x (MvPolynomial.pderiv j.1 (f j)) =
-            MvPolynomial.eval x g * MvPolynomial.eval x (MvPolynomial.pderiv j.1 (f_raw j)) := by
+        have heq : MvPolynomial.eval x (MvPolynomial.pderiv j.val (f j)) =
+            MvPolynomial.eval x g * MvPolynomial.eval x (MvPolynomial.pderiv j.val (f_raw j)) := by
           dsimp only [f]
           rw [MvPolynomial.pderiv_mul, map_add, map_mul, map_mul, hraw0]
           ring
@@ -1006,7 +1003,7 @@ private lemma exists_stratification_of_radical {n : ℕ} (Q : MvPolynomial (Fin 
     (I : Ideal (MvPolynomial (Fin (2 * n)) ℝ)) (hI_rad : I.IsRadical)
     (hsph : spherePoly (2 * n) ∈ I) :
     ∃ (L : ℕ) (S : Fin L → LeviStratum n Q) (Y : Fin (L + 1) → Set (Fin (2 * n) → ℝ)),
-      Y 0 = realZeroLocus I ∧
+      Y 0 = MvPolynomial.zeroLocus ℝ I ∧
       Y (Fin.last L) = ∅ ∧
       (∀ l : Fin (L + 1), IsClosed (Y l)) ∧
       (∀ l : Fin L, (S l).Y = Y l.castSucc ∧ (S l).YNext = Y l.succ) := by
@@ -1022,14 +1019,14 @@ private lemma exists_stratification_of_radical {n : ℕ} (Q : MvPolynomial (Fin 
     · obtain ⟨I_next, st, hnext_rad, hlt, hY0, hY1⟩ := radical_smooth_peel Q I hI_rad htop hsph
       have hsph_next : spherePoly (2 * n) ∈ I_next := hlt.le hsph
       obtain ⟨L', S', Y', hY'0, hY'last, hY'closed, hS'⟩ := ih I_next hlt hnext_rad hsph_next
-      refine ⟨L' + 1, Fin.cons st S', Fin.cons (realZeroLocus I) Y', ?_, ?_, ?_, ?_⟩
+      refine ⟨L' + 1, Fin.cons st S', Fin.cons (MvPolynomial.zeroLocus ℝ I) Y', ?_, ?_, ?_, ?_⟩
       · simp
       · change Fin.cons (α := fun _ ↦ Set (Fin (2 * n) → ℝ))
-          (realZeroLocus I) Y' (Fin.last L').succ = ∅
+          (MvPolynomial.zeroLocus ℝ I) Y' (Fin.last L').succ = ∅
         simpa using hY'last
       · intro l
         refine Fin.cases ?_ (fun l' ↦ ?_) l
-        · simpa using isClosed_realZeroLocus I
+        · simpa using MvPolynomial.isClosed_zeroLocus (K := ℝ) I
         · simpa using hY'closed l'
       · intro l
         refine Fin.cases ?_ (fun l' ↦ ?_) l
@@ -1056,17 +1053,21 @@ theorem exists_levi_stratification {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ
   obtain ⟨L, S, Y, hY0, hYlast, hYcl, hS⟩ :=
     exists_stratification_of_radical Q I₀ (Ideal.radical_isRadical _) hsph
   refine ⟨L, S, Y, ?_, hYlast, hYcl, hS⟩
-  rw [hY0, realZeroLocus_radical]
-  ext x
+  rw [hY0, zeroLocus_radical]
+  refine Set.ext fun x ↦ ?_
+  rw [MvPolynomial.mem_zeroLocus_iff, Set.mem_ofPred_eq]
   constructor
   · intro hx
-    have h1 := hx (spherePoly (2 * n)) (Ideal.subset_span (Set.mem_insert _ _))
-    have h2 := hx (leviRealMatrixPoly Q).det
-      (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
+    have h1 : MvPolynomial.eval x (spherePoly (2 * n)) = 0 :=
+      hx (spherePoly (2 * n)) (Ideal.subset_span (Set.mem_insert _ _))
+    have h2 : MvPolynomial.eval x (leviRealMatrixPoly Q).det = 0 :=
+      hx (leviRealMatrixPoly Q).det
+        (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
     simp only [spherePoly, map_sub, map_sum, map_pow, MvPolynomial.eval_X, map_one] at h1
     rw [RingHom.map_det] at h2
     exact ⟨by linarith, h2⟩
   · rintro ⟨hs, hd⟩ p hp
+    change MvPolynomial.eval x p = 0
     refine Submodule.span_induction ?_ (by simp)
       (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
       (fun a b _ hb ↦ by rw [smul_eq_mul, map_mul, hb, mul_zero]) hp

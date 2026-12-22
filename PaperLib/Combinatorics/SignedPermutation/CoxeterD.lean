@@ -49,6 +49,11 @@ Note that `(TauCeti.DynkinType.D n).coxeterMatrix` is used rather than `CoxeterM
   `SignedPerm.isEmpty_coxeterSystem_typeDSubgroup_one`: type-$D_n$ Coxeter systems for `2 ≤ n`,
   length and right-descent characterizations, Poincaré polynomial degree and monicity, boundary
   non-existence at `n = 1`, and concrete witnesses on `typeDSubgroup 3` and `typeDSubgroup 4`.
+
+## References
+
+* Saúl A. Blanco, Charles Buehrle, *Presentations of Coxeter groups of type $A$, $B$, and $D$
+  using prefix-reversal generators*, arXiv:2010.13274 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,27 +290,22 @@ theorem typeDSimpleRev_injective (hn : 2 ≤ n) : Function.Injective (typeDSimpl
     have hk := congrArg Fin.val (swapGen_injective hc)
     dsimp only at hk; exact Fin.ext (by omega)
 
-/-- Reversing equivalence between Bourbaki node indices `Fin (TauCeti.DynkinType.D n).rank`
-(definitionally `Fin n`) and reversed indices `Fin n`. -/
-abbrev typeDRevEquiv (n : ℕ) : Fin (TauCeti.DynkinType.D n).rank ≃ Fin n := Fin.revPerm
+/-- Node-reindexing equivalence between `Fin (TauCeti.DynkinType.D n).rank`
+(definitionally `Fin n`) and `Fin n` (the identity, matching `CartanMatrix.D`'s ordering with fork
+nodes at `0, 1` joined to `2`). -/
+abbrev typeDRevEquiv (n : ℕ) : Fin (TauCeti.DynkinType.D n).rank ≃ Fin n := Equiv.refl _
 
-/-- Bourbaki-indexed simple reflections in `typeDSubgroup n` (`2 ≤ n`), matching
-`(TauCeti.DynkinType.D n).coxeterMatrix`: `n - 1 ↦ forkGen hn`, `n - 2 ↦ swapGen 0`, and
-`i < n - 2 ↦ swapGen i.rev`. -/
+/-- Simple reflections in `typeDSubgroup n` (`2 ≤ n`), matching
+`(TauCeti.DynkinType.D n).coxeterMatrix`: `0 ↦ forkGen hn` and `k + 1 ↦ swapGen k`. -/
 def typeDSimple {n : ℕ} (hn : 2 ≤ n) (i : Fin (TauCeti.DynkinType.D n).rank) : typeDSubgroup n :=
   typeDSimpleRev hn (typeDRevEquiv n i)
 
-lemma typeDSimple_def (hn : 2 ≤ n) (i : Fin n) : typeDSimple hn i = typeDSimpleRev hn i.rev := rfl
+lemma typeDSimple_def (hn : 2 ≤ n) (i : Fin n) : typeDSimple hn i = typeDSimpleRev hn i := rfl
 
 @[grind =] lemma typeDSimple_rev (hn : 2 ≤ n) (i : Fin n) :
-    typeDSimple hn ((typeDRevEquiv n).symm i) = typeDSimpleRev hn i := by
-  change typeDSimpleRev hn i.rev.rev = typeDSimpleRev hn i; rw [Fin.rev_rev]
+    typeDSimple hn ((typeDRevEquiv n).symm i) = typeDSimpleRev hn i := rfl
 
-@[simp, grind =] lemma typeDSimple_finRev (hn : 2 ≤ n) (i : Fin n) :
-    typeDSimple hn i.rev = typeDSimpleRev hn i := by
-  change typeDSimpleRev hn i.rev.rev = typeDSimpleRev hn i; rw [Fin.rev_rev]
-
-/-- Every Bourbaki-indexed type-$D$ simple reflection is an involution. -/
+/-- Every type-$D$ simple reflection is an involution. -/
 @[simp, grind =] theorem typeDSimple_mul_self (hn : 2 ≤ n)
     (i : Fin (TauCeti.DynkinType.D n).rank) :
     typeDSimple hn i * typeDSimple hn i = 1 :=
@@ -315,12 +315,12 @@ lemma typeDSimple_def (hn : 2 ≤ n) (i : Fin n) : typeDSimple hn i = typeDSimpl
     (typeDSimple hn i)⁻¹ = typeDSimple hn i :=
   inv_eq_iff_mul_eq_one.mpr (typeDSimple_mul_self hn i)
 
-/-- No Bourbaki-indexed type-$D$ simple reflection equals `1`. -/
+/-- No type-$D$ simple reflection equals `1`. -/
 @[simp] theorem typeDSimple_ne_one (hn : 2 ≤ n) (i : Fin (TauCeti.DynkinType.D n).rank) :
     typeDSimple hn i ≠ 1 :=
   typeDSimpleRev_ne_one hn (typeDRevEquiv n i)
 
-/-- Distinct indices yield distinct Bourbaki-indexed type-$D$ simple reflections. -/
+/-- Distinct indices yield distinct type-$D$ simple reflections. -/
 theorem typeDSimple_injective (hn : 2 ≤ n) : Function.Injective (typeDSimple hn) :=
   fun _ _ h ↦ (typeDRevEquiv n).injective (typeDSimpleRev_injective hn h)
 
@@ -355,28 +355,23 @@ private lemma coxeterMatrixD_reindex_revPerm_apply {n : ℕ} (a b : Fin n) :
   have hrev_ne : (typeDRevEquiv n).symm a ≠ (typeDRevEquiv n).symm b :=
     fun h ↦ hab ((typeDRevEquiv n).symm.injective h)
   rw [TauCeti.DynkinType.coxeterMatrix_D_apply n hrev_ne, ite_eq_right hab]
-  let ia : Fin n := a.rev
-  let ib : Fin n := b.rev
   have hcartan : CartanMatrix.D n ((typeDRevEquiv n).symm a) ((typeDRevEquiv n).symm b) =
-      if ia = ib then 2
+      if a = b then 2
       else if n ≤ 2 then 0
-      else if ia.val + 1 = ib.val ∧ ib.val + 2 < n then -1
-      else if ib.val + 1 = ia.val ∧ ia.val + 2 < n then -1
-      else if ia.val + 3 = n ∧ (ib.val + 2 = n ∨ ib.val + 1 = n) then -1
-      else if ib.val + 3 = n ∧ (ia.val + 2 = n ∨ ia.val + 1 = n) then -1
+      else if a.val = 2 ∧ b.val < 2 then -1
+      else if b.val = 2 ∧ a.val < 2 then -1
+      else if a.val + 1 = b.val ∧ a.val ≥ 2 then -1
+      else if b.val + 1 = a.val ∧ b.val ≥ 2 then -1
       else 0 := rfl
-  have hia_ne : ia ≠ ib := fun h ↦ hab (Fin.rev_injective h)
-  rw [hcartan, ite_eq_right hia_ne]
-  clear hrev_ne hcartan hia_ne
+  rw [hcartan, ite_eq_right hab]
+  clear hrev_ne hcartan
   have ha := a.isLt; have hb := b.isLt
-  have har : ia.val = n - (a.val + 1) := Fin.val_rev a
-  have hbr : ib.val = n - (b.val + 1) := Fin.val_rev b
   have hab_val : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
   suffices hiff : ((if n ≤ 2 then (0 : ℤ)
-      else if ia.val + 1 = ib.val ∧ ib.val + 2 < n then -1
-      else if ib.val + 1 = ia.val ∧ ia.val + 2 < n then -1
-      else if ia.val + 3 = n ∧ (ib.val + 2 = n ∨ ib.val + 1 = n) then -1
-      else if ib.val + 3 = n ∧ (ia.val + 2 = n ∨ ia.val + 1 = n) then -1
+      else if a.val = 2 ∧ b.val < 2 then -1
+      else if b.val = 2 ∧ a.val < 2 then -1
+      else if a.val + 1 = b.val ∧ a.val ≥ 2 then -1
+      else if b.val + 1 = a.val ∧ b.val ≥ 2 then -1
       else 0) = 0) ↔
       ¬ ((a.val = 0 ∧ b.val = 2) ∨ (b.val = 0 ∧ a.val = 2) ∨
         (1 ≤ a.val ∧ 1 ≤ b.val ∧ (a.val + 1 = b.val ∨ b.val + 1 = a.val))) by
@@ -384,7 +379,6 @@ private lemma coxeterMatrixD_reindex_revPerm_apply {n : ℕ} (a b : Fin n) :
         (1 ≤ a.val ∧ 1 ≤ b.val ∧ (a.val + 1 = b.val ∨ b.val + 1 = a.val))
     · rw [ite_eq_left hr, ite_eq_right (fun hc ↦ hiff.mp hc hr)]
     · rw [ite_eq_right hr, ite_eq_left (hiff.mpr hr)]
-  rw [har, hbr]
   (split_ifs <;> simp); all_goals omega
 
 private lemma orderOf_forkGen_mul_swapGen (hn : 2 ≤ n) (k : Fin (n - 1)) :

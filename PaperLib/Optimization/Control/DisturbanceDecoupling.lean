@@ -69,6 +69,13 @@ concrete separation witnesses on `Fin 2 → ℝ` and `Fin 3 → ℝ`:
 - Concrete witnesses on `Fin 2 → ℝ` and `Fin 3 → ℝ`:
   `Matrix.exists_outputFeedback_decoupling_witness_fin_two`,
   `Matrix.exists_outputFeedback_decoupling_witness_fin_three`.
+
+## References
+
+* Luca Claude Gino Lebon, Jorke de Vlas, Johannes K. Fichte, Claudio Altafini, *A
+  Polynomial-Time Algorithm for the Minimal Input/Output Node Cardinality Disturbance Decoupling
+  Problem over Networks via Output Feedback*, arXiv:2610.22735 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -186,12 +193,12 @@ variable {k V U Y Wd Z : Type*} [Field k] [AddCommGroup V] [Module k V]
 private lemma exists_linearMap_comp_sub_mem {M ι : Type*} [AddCommGroup M] [Module k M]
     (b : Module.Basis ι k M) {W : Submodule k V} (T₀ : M →ₗ[k] W)
     {A : V →ₗ[k] V} {B : U →ₗ[k] V} (hAB : A.IsControlledInvariant B W) :
-    ∃ F₀ : M →ₗ[k] U, ∀ m : M, A (T₀ m).1 - B (F₀ m) ∈ W := by
+    ∃ F₀ : M →ₗ[k] U, ∀ m : M, A (T₀ m).val - B (F₀ m) ∈ W := by
   classical
-  have hmem : ∀ i : ι, ∃ u : U, A (T₀ (b i)).1 - B u ∈ W := fun i ↦
-    (isControlledInvariant_iff_forall_exists A B W).mp hAB (T₀ (b i)).1 (T₀ (b i)).2
+  have hmem : ∀ i : ι, ∃ u : U, A (T₀ (b i)).val - B u ∈ W := fun i ↦
+    (isControlledInvariant_iff_forall_exists A B W).mp hAB (T₀ (b i)).val (T₀ (b i)).property
   let u : ι → U := fun i ↦ Classical.choose (hmem i)
-  have hu : ∀ i : ι, A (T₀ (b i)).1 - B (u i) ∈ W := fun i ↦ Classical.choose_spec (hmem i)
+  have hu : ∀ i : ι, A (T₀ (b i)).val - B (u i) ∈ W := fun i ↦ Classical.choose_spec (hmem i)
   let F₀ : M →ₗ[k] U := b.constr k u
   refine ⟨F₀, fun m ↦ ?_⟩
   let φ : M →ₗ[k] V := (A ∘ₗ W.subtype ∘ₗ T₀) - (B ∘ₗ F₀)
@@ -204,7 +211,7 @@ private lemma exists_linearMap_comp_sub_mem {M ι : Type*} [AddCommGroup M] [Mod
 private lemma exists_rightInverse_map_and_proj [FiniteDimensional k V]
     (C : V →ₗ[k] Y) (W : Submodule k V) :
     ∃ (S : W.map C →ₗ[k] W) (p : Y →ₗ[k] W.map C),
-      (∀ r : W.map C, C (S r).1 = r.1) ∧ (∀ r : W.map C, p r.1 = r) := by
+      (∀ r : W.map C, C (S r).val = r.val) ∧ (∀ r : W.map C, p r.val = r) := by
   classical
   let R : Submodule k Y := W.map C
   have hR_eq : R = LinearMap.range (C ∘ₗ W.subtype) := by
@@ -214,14 +221,14 @@ private lemma exists_rightInverse_map_and_proj [FiniteDimensional k V]
     rw [hR_eq]
     infer_instance
   let bR := Module.finBasis k R
-  have hpre : ∀ i, ∃ w : W, C w.1 = (bR i).1 := by
+  have hpre : ∀ i, ∃ w : W, C w.val = (bR i).val := by
     intro i
-    obtain ⟨w, hw, hCw⟩ := Submodule.mem_map.mp (bR i).2
+    obtain ⟨w, hw, hCw⟩ := Submodule.mem_map.mp (bR i).property
     exact ⟨⟨w, hw⟩, hCw⟩
   let s : _ → W := fun i ↦ Classical.choose (hpre i)
-  have hs : ∀ i, C (s i).1 = (bR i).1 := fun i ↦ Classical.choose_spec (hpre i)
+  have hs : ∀ i, C (s i).val = (bR i).val := fun i ↦ Classical.choose_spec (hpre i)
   let S : R →ₗ[k] W := bR.constr k s
-  have hCS : ∀ r : R, C (S r).1 = r.1 := by
+  have hCS : ∀ r : R, C (S r).val = r.val := by
     intro r
     let ψ : R →ₗ[k] Y := (C ∘ₗ W.subtype ∘ₗ S) - R.subtype
     have hψ : ψ = 0 := by
@@ -237,11 +244,11 @@ private lemma exists_rightInverse_map_and_proj [FiniteDimensional k V]
 private lemma map_sub_section_mem_of_isConditionedInvariant
     {C : V →ₗ[k] Y} {A : V →ₗ[k] V} {W : Submodule k V}
     (hCA : C.IsConditionedInvariant A W) (S : W.map C →ₗ[k] W)
-    (hCS : ∀ r : W.map C, C (S r).1 = r.1) {w : V} (hw : w ∈ W) :
-    A (w - (S ⟨C w, Submodule.mem_map_of_mem hw⟩).1) ∈ W := by
+    (hCS : ∀ r : W.map C, C (S r).val = r.val) {w : V} (hw : w ∈ W) :
+    A (w - (S ⟨C w, Submodule.mem_map_of_mem hw⟩).val) ∈ W := by
   let r : W.map C := ⟨C w, Submodule.mem_map_of_mem hw⟩
-  refine (isConditionedInvariant_iff_forall C A W).mp hCA (w - (S r).1)
-    (W.sub_mem hw (S r).2) ?_
+  refine (isConditionedInvariant_iff_forall C A W).mp hCA (w - (S r).val)
+    (W.sub_mem hw (S r).property) ?_
   rw [map_sub, hCS r, sub_self]
 
 /-- **Wonham–Basile–Marro State-Feedback Friend Equivalence**: over a finite-dimensional state
@@ -276,7 +283,7 @@ theorem isConditionedInvariant_iff_exists_friend [FiniteDimensional k V]
     rintro _ ⟨w, hw, rfl⟩
     let r : W.map C := ⟨C w, Submodule.mem_map_of_mem hw⟩
     have hmem := map_sub_section_mem_of_isConditionedInvariant hCA S hCS hw
-    have heq : (A - H ∘ₗ C) w = A (w - (S r).1) := by
+    have heq : (A - H ∘ₗ C) w = A (w - (S r).val) := by
       simp [H, r, hp r, map_sub]
     rwa [heq]
   · rw [isConditionedInvariant_iff_forall]
@@ -301,12 +308,12 @@ theorem exists_outputFeedback_invariant_iff [FiniteDimensional k V]
     refine ⟨G, ?_⟩
     rintro _ ⟨w, hw, rfl⟩
     let r : W.map C := ⟨C w, Submodule.mem_map_of_mem hw⟩
-    have h1 : A (S r).1 - B (G₀ r) ∈ W := hG₀ r
-    have h2 : A (w - (S r).1) ∈ W :=
+    have h1 : A (S r).val - B (G₀ r) ∈ W := hG₀ r
+    have h2 : A (w - (S r).val) ∈ W :=
       map_sub_section_mem_of_isConditionedInvariant hCA S hCS hw
     have hG : (B ∘ₗ G ∘ₗ C) w = B (G₀ r) := by
       simp [G, r, hp r]
-    have heq : (A - B ∘ₗ G ∘ₗ C) w = (A (S r).1 - B (G₀ r)) + A (w - (S r).1) := by
+    have heq : (A - B ∘ₗ G ∘ₗ C) w = (A (S r).val - B (G₀ r)) + A (w - (S r).val) := by
       rw [LinearMap.sub_apply, hG, map_sub]
       abel
     rw [heq]
@@ -497,16 +504,6 @@ private lemma mulVecLin_eq_zero_iff {a b : Type*} [Fintype b] (Q : Matrix a b k)
   have hi := congrFun (DFunLike.congr_fun h (fun j' : b ↦ if j' = j then (1 : k) else 0)) i
   simpa [Matrix.mulVec, dotProduct] using hi
 
-private lemma mulVecLin_pow [DecidableEq n] (M : Matrix n n k) (r : ℕ) :
-    (M ^ r).mulVecLin = M.mulVecLin ^ r := by
-  induction r with
-  | zero =>
-    rw [pow_zero, pow_zero, Matrix.mulVecLin_one]
-    rfl
-  | succ r ih =>
-    rw [pow_succ', pow_succ', Matrix.mulVecLin_mul, ih]
-    rfl
-
 /-- **Matrix Wonham–Basile–Marro State-Feedback Friend Equivalence**: for $A \in M_n(k)$,
 $B \in M_{n \times m}(k)$, and $W \subseteq k^n$, $W$ is $(A, B)$-controlled invariant if and only
 if there exists $F \in M_{m \times n}(k)$ with $W.\mathrm{map}((A - B F).\mathrm{mulVecLin}) \le
@@ -563,9 +560,9 @@ theorem exists_outputFeedback_decoupling_iff [DecidableEq n] [Fintype m] [Fintyp
     A.mulVecLin B.mulVecLin C.mulVecLin D.mulVecLin T.mulVecLin]
   refine ⟨fun ⟨G, hG⟩ ↦ ⟨G.mulVecLin, fun r ↦ ?_⟩, fun ⟨G, hG⟩ ↦ ⟨ofLinearMap G, fun r ↦ ?_⟩⟩
   · have hr := (mulVecLin_eq_zero_iff (T * (A - B * G * C) ^ r * D)).mpr (hG r)
-    simpa [Matrix.mulVecLin_mul, map_sub, mulVecLin_pow, LinearMap.comp_assoc] using hr
+    simpa [Matrix.mulVecLin_mul, map_sub, Matrix.mulVecLin_pow, LinearMap.comp_assoc] using hr
   · rw [← mulVecLin_eq_zero_iff]
-    simpa [Matrix.mulVecLin_mul, map_sub, mulVecLin_pow, mulVecLin_ofLinearMap,
+    simpa [Matrix.mulVecLin_mul, map_sub, Matrix.mulVecLin_pow, mulVecLin_ofLinearMap,
       LinearMap.comp_assoc] using hG r
 
 /-- **Matrix Wonham State-Feedback Disturbance Decoupling Theorem**: for matrices $A \in M_n(k)$,
@@ -584,9 +581,9 @@ theorem exists_stateFeedback_decoupling_iff [DecidableEq n] [Fintype m] [Fintype
     A.mulVecLin B.mulVecLin D.mulVecLin T.mulVecLin]
   refine ⟨fun ⟨F, hF⟩ ↦ ⟨F.mulVecLin, fun r ↦ ?_⟩, fun ⟨F, hF⟩ ↦ ⟨ofLinearMap F, fun r ↦ ?_⟩⟩
   · have hr := (mulVecLin_eq_zero_iff (T * (A - B * F) ^ r * D)).mpr (hF r)
-    simpa [Matrix.mulVecLin_mul, map_sub, mulVecLin_pow, LinearMap.comp_assoc] using hr
+    simpa [Matrix.mulVecLin_mul, map_sub, Matrix.mulVecLin_pow, LinearMap.comp_assoc] using hr
   · rw [← mulVecLin_eq_zero_iff]
-    simpa [Matrix.mulVecLin_mul, map_sub, mulVecLin_pow, mulVecLin_ofLinearMap,
+    simpa [Matrix.mulVecLin_mul, map_sub, Matrix.mulVecLin_pow, mulVecLin_ofLinearMap,
       LinearMap.comp_assoc] using hF r
 
 end MatrixFriendAndDecoupling

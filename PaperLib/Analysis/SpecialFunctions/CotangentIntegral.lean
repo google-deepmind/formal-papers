@@ -64,6 +64,11 @@ This module develops three families of improper integrals on the positive half-l
   `Real.tendsto_integral_rpow_mul_cos_sub_pos_part_Ioc`: real cosine Fourier-power tail bounds,
   uniform finite-interval bounds over $0 \le R_0 \le R_1$, vanishing tail limits, general
   phase-shifted evaluation, and the cosine representation of $x_+^p$.
+
+## References
+
+* Morris Ang, Xin Sun, Pu Yu, Zijie Zhuang, *Boundary touching probability and nested-path
+  exponent for non-simple CLE*, arXiv:2401.15904 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -619,8 +624,8 @@ private lemma integral_cpow_mul_exp_neg_rpow_mul_ofReal_Ioi {α r : ℝ} {s : �
           (r : ℂ) ^ (s / α - 1) *
             ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (s / α - 1) * exp (-(r : ℂ) * (x : ℂ)) := by
       rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-      rw [ofReal_mul, mul_cpow_ofReal_nonneg hr.le hx.le, neg_mul, mul_assoc]
+      refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
+      rw [ofReal_mul, ofReal_mul_cpow hr.le, neg_mul, mul_assoc]
     rw [hpull] at hcomp
     have hrC : (r : ℂ) ≠ 0 := ofReal_ne_zero.mpr hr.ne'
     have hpow_ne : (r : ℂ) ^ (s / α - 1) ≠ 0 := by

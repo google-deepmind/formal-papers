@@ -9,7 +9,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Convex.Differentiability
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -40,6 +40,11 @@ proportional-asymptotic M-estimation systems:
 ## Formalization notes
 
 None.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

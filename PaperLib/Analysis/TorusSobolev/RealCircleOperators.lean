@@ -4,6 +4,7 @@ public import PaperLib.Analysis.TorusSobolev.RealFractional
 
 import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # One-Dimensional Real Spectral Operators and Separation Witnesses on the Unit Torus
@@ -25,6 +26,12 @@ waves and strict regularity separation witnesses on `UnitAddTorus (Fin 1)`.
   `UnitAddTorus.RealFracSobolev.exists_memRealFracSobolev_not_memRealFracSobolev`,
   `UnitAddTorus.RealFracSobolev.exists_half_not_one_finOne`,
   `UnitAddTorus.RealFracSobolev.exists_one_not_two_finOne`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +334,7 @@ theorem hasDerivAt_realSobolevRep {s : ℝ} (hs : 1 / 2 < s)
       (2 * Real.pi) * ((1 + ‖k‖) ^ 1 * ‖mFourierCoeff (ofRealLp u.val) k‖) :=
     (summable_one_add_norm_pow_mul_norm_mFourierCoeff hs1 hmem).mul_left (2 * Real.pi)
   have hfour (k : Fin 1 → ℤ) (y : ℝ) :
-      mFourier k (fun _ ↦ (y : UnitAddCircle)) = fourier (k 0) (y : UnitAddCircle) := by
+      mFourier k (fun _ ↦ (y : UnitAddCircle)) = AddCircle.fourier (k 0) (y : UnitAddCircle) := by
     simp [mFourier]
   have hg : ∀ (k : Fin 1 → ℤ) (t : ℝ),
       HasDerivAt
@@ -336,17 +343,19 @@ theorem hasDerivAt_realSobolevRep {s : ℝ} (hs : 1 / 2 < s)
         (mFourierCoeff (derivL hs0 u).toFracSobolev.val k *
           mFourier k (fun _ ↦ (t : UnitAddCircle)))
         t := fun k t ↦ by
-    have hd := hasDerivAt_fourier 1 (k 0) t
-    change HasDerivAt (fun y : ℝ ↦ fourier (k 0) (y : UnitAddCircle))
-      (2 * (Real.pi : ℂ) * Complex.I * (k 0 : ℂ) / 1 * fourier (k 0) (t : UnitAddCircle)) t at hd
+    have hd := AddCircle.hasDerivAt_fourier 1 (k 0) t
+    change HasDerivAt (fun y : ℝ ↦ AddCircle.fourier (k 0) (y : UnitAddCircle))
+      (2 * (Real.pi : ℂ) * Complex.I * (k 0 : ℂ) / 1 * AddCircle.fourier (k 0)
+          (t : UnitAddCircle)) t at hd
     rw [div_one] at hd
     simp_rw [hfour]
     rw [mFourierCoeff_derivL, val_toFracSobolev u]
     have hmul :
         (2 * Real.pi * Complex.I * (k 0 : ℂ) * mFourierCoeff (ofRealLp u.val) k) *
-          fourier (k 0) (t : UnitAddCircle) =
+          AddCircle.fourier (k 0) (t : UnitAddCircle) =
         mFourierCoeff (ofRealLp u.val) k *
-          (2 * (Real.pi : ℂ) * Complex.I * (k 0 : ℂ) * fourier (k 0) (t : UnitAddCircle)) := by
+          (2 * (Real.pi : ℂ) * Complex.I * (k 0 : ℂ) * AddCircle.fourier (k 0)
+              (t : UnitAddCircle)) := by
       ring
     rw [hmul]
     exact hd.const_mul (mFourierCoeff (ofRealLp u.val) k)

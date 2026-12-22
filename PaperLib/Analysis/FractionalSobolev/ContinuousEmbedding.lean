@@ -58,6 +58,11 @@ C₀(E, ℝ)` whenever `Module.finrank ℝ E < 2 * s`, together with bounded poi
   injective continuous embedding `RealFracSobolev E s →L[ℝ] C₀(E, ℝ)` for `dim_ℝ E < 2 s`,
   pointwise evaluation functional, supremum norm estimates, positive operator norm, and joint
   continuity along continuous Sobolev paths.
+
+## References
+
+* Igor Leite Freire, *Persistence properties of a Camassa–Holm type equation with (n + 1)-order
+  non-linearities*, arXiv:2012.12357 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,8 +277,9 @@ private theorem fourierInv_eq_negLpLI_fourier (g : Lp ℂ 2 (volume : Measure E)
   rw [SchwartzMap.toLp_fourierInv_eq, SchwartzMap.toLp_fourier_eq]
   refine Lp.ext ?_
   have hpull := (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving
-    |>.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)
-  filter_upwards [(𝓕⁻ φ).coeFn_toLp 2 volume, negLpLI_coe_ae ((𝓕 φ).toLp 2), hpull]
+    |>.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume)
+  filter_upwards [(𝓕⁻ φ).coeFn_toLp (p := 2) (by norm_num) volume,
+    negLpLI_coe_ae ((𝓕 φ).toLp 2), hpull]
     with ξ h1 h2 h3
   simp only [Function.comp_apply] at h3
   rw [h1, h2, h3, SchwartzMap.fourierInv_coe, SchwartzMap.fourier_coe,

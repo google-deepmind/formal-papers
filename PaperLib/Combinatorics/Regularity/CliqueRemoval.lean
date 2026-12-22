@@ -53,6 +53,11 @@ The development proceeds in four steps:
   general `q`-clique removal lemma and its `ε`–`δ` corollary for all `2 ≤ q`.
 * `SimpleGraph.not_cliqueFree_top_fin_four`, `SimpleGraph.cliqueFree_bot_fin_four`,
   `SimpleGraph.cliqueRemovalBound_four_pos`: non-vacuity and positivity witnesses at `q = 4`.
+
+## References
+
+* Lior Gishboliner, Asaf Shapira, Yuval Wigderson, *An efficient asymmetric removal lemma and
+  its limitations*, arXiv:2301.07693 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -660,7 +665,7 @@ theorem clique_removal {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph 
       positivity
     · exfalso
       have hne : (G.cliqueFinset q).Nonempty := by
-        rw [nonempty_iff_ne_empty]
+        rw [← ne_empty_iff_nonempty]
         intro hemp
         exact hfree (G.cliqueFinset_eq_empty_iff.1 hemp)
       have h1 : (1 : ℝ) ≤ #(G.cliqueFinset q) := by exact_mod_cast hne.card_pos
@@ -683,17 +688,17 @@ theorem clique_removal {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph 
       regularityReduced_edges_card_lt hε hε' (min_le_left _ _) hP₁ hP₄ hP_parts
     refine ⟨G', regularityReduced_le, inferInstance, hedges, ?_⟩
     intro t ht
-    let e : Fin q ≃ t := (t.equivFinOfCardEq ht.2).symm
+    let e : Fin q ≃ t := (t.equivFinOfCardEq ht.card_eq).symm
     let v : Fin q → V := fun i ↦ (e i : V)
     let U : Fin q → Finset V := fun i ↦ P.part (v i)
-    have hv_mem : ∀ i, v i ∈ t := fun i ↦ (e i).2
+    have hv_mem : ∀ i, v i ∈ t := fun i ↦ (e i).property
     have hv_inj : Injective v := Subtype.coe_injective.comp e.injective
     have hU_mem : ∀ i, U i ∈ P.parts := fun i ↦ P.part_mem.2 (mem_univ (v i))
     have hv_U : ∀ i, v i ∈ U i := fun i ↦ P.mem_part (mem_univ (v i))
     have hpair : ∀ ⦃i j : Fin q⦄, i ≠ j →
         U i ≠ U j ∧ G.IsUniform ε' (U i) (U j) ∧ (ε / 4 : ℝ) ≤ G.edgeDensity (U i) (U j) := by
       intro i j hij
-      have hadj : G'.Adj (v i) (v j) := ht.1 (hv_mem i) (hv_mem j) (hv_inj.ne hij)
+      have hadj : G'.Adj (v i) (v j) := ht.isClique (hv_mem i) (hv_mem j) (hv_inj.ne hij)
       obtain ⟨-, A, hA, B, hB, hviA, hvjB, hAB, hunif, hdens⟩ := hadj
       have hAi : A = U i := P.disjoint.elim_finset hA (hU_mem i) (v i) hviA (hv_U i)
       have hBj : B = U j := P.disjoint.elim_finset hB (hU_mem j) (v j) hvjB (hv_U j)
@@ -745,7 +750,7 @@ theorem exists_cliqueFree_subgraph_of_card_cliqueFinset_le.{u} {q : ℕ} (hq : 2
   cases isEmpty_or_nonempty V
   · refine ⟨G, le_rfl, inferInstance, by simp, ?_⟩
     intro t ht
-    have hcard : #t = q := ht.2
+    have hcard : #t = q := ht.card_eq
     have hne : t.Nonempty := card_pos.1 (by omega : 0 < #t)
     exact (IsEmpty.false hne.choose).elim
   · have hV : (0 : ℝ) < (Fintype.card V : ℝ) ^ q :=
@@ -770,10 +775,10 @@ theorem not_cliqueFree_top_fin_four : ¬(⊤ : SimpleGraph (Fin 4)).CliqueFree 4
 /-- Non-vacuity witness: the edgeless graph on `Fin 4` is `4`-clique-free. -/
 theorem cliqueFree_bot_fin_four : (⊥ : SimpleGraph (Fin 4)).CliqueFree 4 := by
   intro t ht
-  have hcard : #t = 4 := ht.2
+  have hcard : #t = 4 := ht.card_eq
   have h1 : 1 < #t := by omega
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 h1
-  exact ht.1 ha hb hab
+  exact ht.isClique ha hb hab
 
 /-- Concrete positivity witness: `cliqueRemovalBound 4 ε` is strictly positive for all `0 < ε`. -/
 theorem cliqueRemovalBound_four_pos {ε : ℝ} (hε : 0 < ε) : 0 < cliqueRemovalBound 4 ε :=

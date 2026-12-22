@@ -184,214 +184,225 @@ def PosPellFourGroup (D : ℤ) : Type := {p : ℤ × ℤ // IsPosSignedPellFourS
 
 /-- Extensionality for `Pell.PellFourGroup D` via integer coordinates. -/
 @[ext]
-lemma PellFourGroup.ext {D : ℤ} {p q : PellFourGroup D} (h₁ : p.1.1 = q.1.1)
-    (h₂ : p.1.2 = q.1.2) : p = q := Subtype.ext (Prod.ext h₁ h₂)
+lemma PellFourGroup.ext {D : ℤ} {p q : PellFourGroup D} (h₁ : p.val.1 = q.val.1)
+    (h₂ : p.val.2 = q.val.2) : p = q := Subtype.ext (Prod.ext h₁ h₂)
 
 /-- Extensionality for `Pell.PosPellFourGroup D` via integer coordinates. -/
 @[ext]
-lemma PosPellFourGroup.ext {D : ℤ} {p q : PosPellFourGroup D} (h₁ : p.1.1 = q.1.1)
-    (h₂ : p.1.2 = q.1.2) : p = q := Subtype.ext (Prod.ext h₁ h₂)
+lemma PosPellFourGroup.ext {D : ℤ} {p q : PosPellFourGroup D} (h₁ : p.val.1 = q.val.1)
+    (h₂ : p.val.2 = q.val.2) : p = q := Subtype.ext (Prod.ext h₁ h₂)
 
 /-- Brahmagupta multiplication on `Pell.PellFourGroup D`. -/
 def PellFourGroup.mul (D : ℤ) (p q : PellFourGroup D) : PellFourGroup D :=
-  ⟨((p.1.1 * q.1.1 + D * p.1.2 * q.1.2) / 2, (p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2), by
+  ⟨((p.val.1 * q.val.1 + D * p.val.2 * q.val.2) / 2, (p.val.1 * q.val.2 +
+    q.val.1 * p.val.2) / 2), by
     rw [isSignedPellFourSol_iff]
-    have hn := p.2.brahmagupta_norm q.2
-    rcases isSignedPellFourSol_iff.mp p.2 with hp | hp <;>
-      rcases isSignedPellFourSol_iff.mp q.2 with hq | hq <;> rw [hn, hp, hq] <;> decide⟩
+    have hn := p.property.brahmagupta_norm q.property
+    rcases isSignedPellFourSol_iff.mp p.property with hp | hp <;>
+      rcases isSignedPellFourSol_iff.mp q.property with hq | hq <;> rw [hn, hp, hq] <;> decide⟩
 
 /-- Commutative group structure on `Pell.PellFourGroup D` via Brahmagupta composition. -/
 instance instCommGroupPellFourGroup (D : ℤ) : CommGroup (PellFourGroup D) where
   one := ⟨(2, 0), Or.inl (by norm_num [IsPosSignedPellFourSol])⟩
   mul := PellFourGroup.mul D
-  inv p := ⟨(((p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4) * p.1.1,
-    -((p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4) * p.1.2), by
+  inv p := ⟨(((p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4) * p.val.1,
+    -((p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4) * p.val.2), by
     rw [isSignedPellFourSol_iff]
-    rcases isSignedPellFourSol_iff.mp p.2 with hp | hp
+    rcases isSignedPellFourSol_iff.mp p.property with hp | hp
     · left; rw [hp]; norm_num; exact hp
     · right; rw [hp]; norm_num; linarith⟩
   mul_assoc a b c := by
-    have eUab := Int.mul_ediv_cancel' (a.2.brahmagupta_dvd b.2).1
-    have eVab := Int.mul_ediv_cancel' (a.2.brahmagupta_dvd b.2).2
-    have eUbc := Int.mul_ediv_cancel' (b.2.brahmagupta_dvd c.2).1
-    have eVbc := Int.mul_ediv_cancel' (b.2.brahmagupta_dvd c.2).2
-    have eU1 := Int.mul_ediv_cancel' ((PellFourGroup.mul D a b).2.brahmagupta_dvd c.2).1
-    have eV1 := Int.mul_ediv_cancel' ((PellFourGroup.mul D a b).2.brahmagupta_dvd c.2).2
-    have eU2 := Int.mul_ediv_cancel' (a.2.brahmagupta_dvd (PellFourGroup.mul D b c).2).1
-    have eV2 := Int.mul_ediv_cancel' (a.2.brahmagupta_dvd (PellFourGroup.mul D b c).2).2
+    have eUab := Int.mul_ediv_cancel' (a.property.brahmagupta_dvd b.property).1
+    have eVab := Int.mul_ediv_cancel' (a.property.brahmagupta_dvd b.property).2
+    have eUbc := Int.mul_ediv_cancel' (b.property.brahmagupta_dvd c.property).1
+    have eVbc := Int.mul_ediv_cancel' (b.property.brahmagupta_dvd c.property).2
+    have eU1 :=
+      Int.mul_ediv_cancel' ((PellFourGroup.mul D a b).property.brahmagupta_dvd c.property).1
+    have eV1 :=
+      Int.mul_ediv_cancel' ((PellFourGroup.mul D a b).property.brahmagupta_dvd c.property).2
+    have eU2 :=
+      Int.mul_ediv_cancel' (a.property.brahmagupta_dvd (PellFourGroup.mul D b c).property).1
+    have eV2 :=
+      Int.mul_ediv_cancel' (a.property.brahmagupta_dvd (PellFourGroup.mul D b c).property).2
     dsimp only [PellFourGroup.mul] at eU1 eV1 eU2 eV2
     ext
-    · change ((a.1.1 * b.1.1 + D * a.1.2 * b.1.2) / 2 * c.1.1 +
-          D * ((a.1.1 * b.1.2 + b.1.1 * a.1.2) / 2) * c.1.2) / 2 =
-        (a.1.1 * ((b.1.1 * c.1.1 + D * b.1.2 * c.1.2) / 2) +
-          D * a.1.2 * ((b.1.1 * c.1.2 + c.1.1 * b.1.2) / 2)) / 2
-      have h4 : 4 * (((a.1.1 * b.1.1 + D * a.1.2 * b.1.2) / 2 * c.1.1 +
-          D * ((a.1.1 * b.1.2 + b.1.1 * a.1.2) / 2) * c.1.2) / 2) =
-        4 * ((a.1.1 * ((b.1.1 * c.1.1 + D * b.1.2 * c.1.2) / 2) +
-          D * a.1.2 * ((b.1.1 * c.1.2 + c.1.1 * b.1.2) / 2)) / 2) := by
-        linear_combination 2 * eU1 + c.1.1 * eUab + D * c.1.2 * eVab - 2 * eU2 -
-          a.1.1 * eUbc - D * a.1.2 * eVbc
+    · change ((a.val.1 * b.val.1 + D * a.val.2 * b.val.2) / 2 * c.val.1 +
+          D * ((a.val.1 * b.val.2 + b.val.1 * a.val.2) / 2) * c.val.2) / 2 =
+        (a.val.1 * ((b.val.1 * c.val.1 + D * b.val.2 * c.val.2) / 2) +
+          D * a.val.2 * ((b.val.1 * c.val.2 + c.val.1 * b.val.2) / 2)) / 2
+      have h4 : 4 * (((a.val.1 * b.val.1 + D * a.val.2 * b.val.2) / 2 * c.val.1 +
+          D * ((a.val.1 * b.val.2 + b.val.1 * a.val.2) / 2) * c.val.2) / 2) =
+        4 * ((a.val.1 * ((b.val.1 * c.val.1 + D * b.val.2 * c.val.2) / 2) +
+          D * a.val.2 * ((b.val.1 * c.val.2 + c.val.1 * b.val.2) / 2)) / 2) := by
+        linear_combination 2 * eU1 + c.val.1 * eUab + D * c.val.2 * eVab - 2 * eU2 -
+          a.val.1 * eUbc - D * a.val.2 * eVbc
       omega
-    · change ((a.1.1 * b.1.1 + D * a.1.2 * b.1.2) / 2 * c.1.2 +
-          c.1.1 * ((a.1.1 * b.1.2 + b.1.1 * a.1.2) / 2)) / 2 =
-        (a.1.1 * ((b.1.1 * c.1.2 + c.1.1 * b.1.2) / 2) +
-          (b.1.1 * c.1.1 + D * b.1.2 * c.1.2) / 2 * a.1.2) / 2
-      have h4 : 4 * (((a.1.1 * b.1.1 + D * a.1.2 * b.1.2) / 2 * c.1.2 +
-          c.1.1 * ((a.1.1 * b.1.2 + b.1.1 * a.1.2) / 2)) / 2) =
-        4 * ((a.1.1 * ((b.1.1 * c.1.2 + c.1.1 * b.1.2) / 2) +
-          (b.1.1 * c.1.1 + D * b.1.2 * c.1.2) / 2 * a.1.2) / 2) := by
-        linear_combination 2 * eV1 + c.1.2 * eUab + c.1.1 * eVab - 2 * eV2 -
-          a.1.1 * eVbc - a.1.2 * eUbc
+    · change ((a.val.1 * b.val.1 + D * a.val.2 * b.val.2) / 2 * c.val.2 +
+          c.val.1 * ((a.val.1 * b.val.2 + b.val.1 * a.val.2) / 2)) / 2 =
+        (a.val.1 * ((b.val.1 * c.val.2 + c.val.1 * b.val.2) / 2) +
+          (b.val.1 * c.val.1 + D * b.val.2 * c.val.2) / 2 * a.val.2) / 2
+      have h4 : 4 * (((a.val.1 * b.val.1 + D * a.val.2 * b.val.2) / 2 * c.val.2 +
+          c.val.1 * ((a.val.1 * b.val.2 + b.val.1 * a.val.2) / 2)) / 2) =
+        4 * ((a.val.1 * ((b.val.1 * c.val.2 + c.val.1 * b.val.2) / 2) +
+          (b.val.1 * c.val.1 + D * b.val.2 * c.val.2) / 2 * a.val.2) / 2) := by
+        linear_combination 2 * eV1 + c.val.2 * eUab + c.val.1 * eVab - 2 * eV2 -
+          a.val.1 * eVbc - a.val.2 * eUbc
       omega
   one_mul a := by
-    ext <;> [change (2 * a.1.1 + D * 0 * a.1.2) / 2 = a.1.1;
-      change (2 * a.1.2 + a.1.1 * 0) / 2 = a.1.2] <;> omega
+    ext <;> [change (2 * a.val.1 + D * 0 * a.val.2) / 2 = a.val.1;
+      change (2 * a.val.2 + a.val.1 * 0) / 2 = a.val.2] <;> omega
   mul_one a := by
-    ext <;> [change (a.1.1 * 2 + D * a.1.2 * 0) / 2 = a.1.1;
-      change (a.1.1 * 0 + 2 * a.1.2) / 2 = a.1.2] <;> omega
+    ext <;> [change (a.val.1 * 2 + D * a.val.2 * 0) / 2 = a.val.1;
+      change (a.val.1 * 0 + 2 * a.val.2) / 2 = a.val.2] <;> omega
   inv_mul_cancel a := by
     ext
-    · change (((a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4 * a.1.1) * a.1.1 +
-          D * (-((a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4) * a.1.2) * a.1.2) / 2 = 2
-      rcases isSignedPellFourSol_iff.mp a.2 with ha | ha
-      · rw [show (a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4 = 1 by rw [ha]; rfl,
-          show 1 * a.1.1 * a.1.1 + D * (-1 * a.1.2) * a.1.2 = a.1.1 ^ 2 - D * a.1.2 ^ 2 by ring,
+    · change (((a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4 * a.val.1) * a.val.1 +
+          D * (-((a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4) * a.val.2) * a.val.2) / 2 = 2
+      rcases isSignedPellFourSol_iff.mp a.property with ha | ha
+      · rw [show (a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4 = 1 by rw [ha]; rfl,
+          show 1 * a.val.1 * a.val.1 + D * (-1 * a.val.2) * a.val.2 =
+            a.val.1 ^ 2 - D * a.val.2 ^ 2 by ring,
           ha]; rfl
-      · rw [show (a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4 = -1 by rw [ha]; rfl,
-          show -1 * a.1.1 * a.1.1 + D * (- -1 * a.1.2) * a.1.2 =
-            -(a.1.1 ^ 2 - D * a.1.2 ^ 2) by ring, ha]; rfl
-    · change (((a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4 * a.1.1) * a.1.2 +
-          a.1.1 * (-((a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4) * a.1.2)) / 2 = 0
-      rw [show ((a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4 * a.1.1) * a.1.2 +
-        a.1.1 * (-((a.1.1 ^ 2 - D * a.1.2 ^ 2) / 4) * a.1.2) = 0 by ring]; rfl
+      · rw [show (a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4 = -1 by rw [ha]; rfl,
+          show -1 * a.val.1 * a.val.1 + D * (- -1 * a.val.2) * a.val.2 =
+            -(a.val.1 ^ 2 - D * a.val.2 ^ 2) by ring, ha]; rfl
+    · change (((a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4 * a.val.1) * a.val.2 +
+          a.val.1 * (-((a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4) * a.val.2)) / 2 = 0
+      rw [show ((a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4 * a.val.1) * a.val.2 +
+        a.val.1 * (-((a.val.1 ^ 2 - D * a.val.2 ^ 2) / 4) * a.val.2) = 0 by ring]; rfl
   mul_comm a b := by
     ext
-    · change (a.1.1 * b.1.1 + D * a.1.2 * b.1.2) / 2 = (b.1.1 * a.1.1 + D * b.1.2 * a.1.2) / 2
+    · change (a.val.1 * b.val.1 + D * a.val.2 * b.val.2) / 2 =
+      (b.val.1 * a.val.1 + D * b.val.2 * a.val.2) / 2
       congr 1; ring
-    · change (a.1.1 * b.1.2 + b.1.1 * a.1.2) / 2 = (b.1.1 * a.1.2 + a.1.1 * b.1.2) / 2
+    · change (a.val.1 * b.val.2 + b.val.1 * a.val.2) / 2 =
+      (b.val.1 * a.val.2 + a.val.1 * b.val.2) / 2
       congr 1; ring
 
 /-- The identity element of `Pell.PellFourGroup D` has underlying pair `(2, 0)`. -/
-lemma PellFourGroup.one_def (D : ℤ) : (1 : PellFourGroup D).1 = (2, 0) := rfl
+lemma PellFourGroup.one_def (D : ℤ) : (1 : PellFourGroup D).val = (2, 0) := rfl
 
 /-- Underlying pair formula for Brahmagupta multiplication in `Pell.PellFourGroup D`. -/
 lemma PellFourGroup.mul_def (D : ℤ) (p q : PellFourGroup D) :
-    (p * q).1 = ((p.1.1 * q.1.1 + D * p.1.2 * q.1.2) / 2, (p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2) :=
+    (p * q).val = ((p.val.1 * q.val.1 + D * p.val.2 * q.val.2) / 2, (p.val.1 * q.val.2 +
+      q.val.1 * p.val.2) / 2) :=
   rfl
 
 /-- Underlying pair formula for inversion in `Pell.PellFourGroup D`. -/
 lemma PellFourGroup.inv_def (D : ℤ) (p : PellFourGroup D) :
-    (p⁻¹).1 = (((p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4) * p.1.1,
-      -((p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4) * p.1.2) := rfl
+    (p⁻¹).val = (((p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4) * p.val.1,
+      -((p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4) * p.val.2) := rfl
 
 /-- The first coordinate of `1 : Pell.PellFourGroup D` is `2`. -/
-@[simp] lemma PellFourGroup.fst_one (D : ℤ) : (1 : PellFourGroup D).1.1 = 2 := rfl
+@[simp] lemma PellFourGroup.fst_one (D : ℤ) : (1 : PellFourGroup D).val.1 = 2 := rfl
 
 /-- The second coordinate of `1 : Pell.PellFourGroup D` is `0`. -/
-@[simp] lemma PellFourGroup.snd_one (D : ℤ) : (1 : PellFourGroup D).1.2 = 0 := rfl
+@[simp] lemma PellFourGroup.snd_one (D : ℤ) : (1 : PellFourGroup D).val.2 = 0 := rfl
 
 /-- The first coordinate of a product in `Pell.PellFourGroup D`. -/
 @[simp, grind =] lemma PellFourGroup.fst_mul (D : ℤ) (p q : PellFourGroup D) :
-    (p * q).1.1 = (p.1.1 * q.1.1 + D * p.1.2 * q.1.2) / 2 := rfl
+    (p * q).val.1 = (p.val.1 * q.val.1 + D * p.val.2 * q.val.2) / 2 := rfl
 
 /-- The second coordinate of a product in `Pell.PellFourGroup D`. -/
 @[simp, grind =] lemma PellFourGroup.snd_mul (D : ℤ) (p q : PellFourGroup D) :
-    (p * q).1.2 = (p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2 := rfl
+    (p * q).val.2 = (p.val.1 * q.val.2 + q.val.1 * p.val.2) / 2 := rfl
 
 /-- The first coordinate of an inverse in `Pell.PellFourGroup D`. -/
 @[simp, grind =] lemma PellFourGroup.fst_inv (D : ℤ) (p : PellFourGroup D) :
-    (p⁻¹).1.1 = ((p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4) * p.1.1 := rfl
+    (p⁻¹).val.1 = ((p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4) * p.val.1 := rfl
 
 /-- The second coordinate of an inverse in `Pell.PellFourGroup D`. -/
 @[simp, grind =] lemma PellFourGroup.snd_inv (D : ℤ) (p : PellFourGroup D) :
-    (p⁻¹).1.2 = -((p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4) * p.1.2 := rfl
+    (p⁻¹).val.2 = -((p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4) * p.val.2 := rfl
 
 /-- Canonical embedding of `+4` Pell solutions into `Pell.PellFourGroup D`. -/
 def posPellFourToGroup (D : ℤ) (p : PosPellFourGroup D) : PellFourGroup D :=
-  ⟨p.1, p.2.isSignedPellFourSol⟩
+  ⟨p.val, p.property.isSignedPellFourSol⟩
 
 /-- `posPellFourToGroup D` preserves the first coordinate. -/
 @[simp, grind =] lemma fst_posPellFourToGroup (D : ℤ) (p : PosPellFourGroup D) :
-    (posPellFourToGroup D p).1.1 = p.1.1 := rfl
+    (posPellFourToGroup D p).val.1 = p.val.1 := rfl
 
 /-- `posPellFourToGroup D` preserves the second coordinate. -/
 @[simp, grind =] lemma snd_posPellFourToGroup (D : ℤ) (p : PosPellFourGroup D) :
-    (posPellFourToGroup D p).1.2 = p.1.2 := rfl
+    (posPellFourToGroup D p).val.2 = p.val.2 := rfl
 
 /-- The canonical embedding `posPellFourToGroup D` is injective. -/
 lemma posPellFourToGroup_injective (D : ℤ) : Function.Injective (posPellFourToGroup D) :=
-  fun _ _ h ↦ PosPellFourGroup.ext (congrArg (·.1.1) h) (congrArg (·.1.2) h)
+  fun _ _ h ↦ PosPellFourGroup.ext (congrArg (·.val.1) h) (congrArg (·.val.2) h)
 
 /-- Canonical embedding of `-4` Pell solutions into `Pell.PellFourGroup D`. -/
 def negPellFourToGroup (D : ℤ)
     (p : {p : ℤ × ℤ // IsNegSignedPellFourSol D p.1 p.2}) : PellFourGroup D :=
-  ⟨p.1, p.2.isSignedPellFourSol⟩
+  ⟨p.val, p.property.isSignedPellFourSol⟩
 
 /-- `negPellFourToGroup D` preserves the first coordinate. -/
 @[simp, grind =] lemma fst_negPellFourToGroup (D : ℤ)
     (p : {p : ℤ × ℤ // IsNegSignedPellFourSol D p.1 p.2}) :
-    (negPellFourToGroup D p).1.1 = p.1.1 := rfl
+    (negPellFourToGroup D p).val.1 = p.val.1 := rfl
 
 /-- `negPellFourToGroup D` preserves the second coordinate. -/
 @[simp, grind =] lemma snd_negPellFourToGroup (D : ℤ)
     (p : {p : ℤ × ℤ // IsNegSignedPellFourSol D p.1 p.2}) :
-    (negPellFourToGroup D p).1.2 = p.1.2 := rfl
+    (negPellFourToGroup D p).val.2 = p.val.2 := rfl
 
 /-- Commutative group structure on `Pell.PosPellFourGroup D` restricted from `PellFourGroup D`. -/
 instance instCommGroupPosPellFourGroup (D : ℤ) : CommGroup (PosPellFourGroup D) where
   one := ⟨(2, 0), by norm_num [IsPosSignedPellFourSol]⟩
-  mul p q := ⟨((p.1.1 * q.1.1 + D * p.1.2 * q.1.2) / 2, (p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2), by
-    rw [isPosSignedPellFourSol_iff, p.2.isSignedPellFourSol.brahmagupta_norm
-      q.2.isSignedPellFourSol, isPosSignedPellFourSol_iff.mp p.2,
-      isPosSignedPellFourSol_iff.mp q.2]; decide⟩
-  inv p := ⟨(p.1.1, -p.1.2), by
-    rw [isPosSignedPellFourSol_iff, neg_sq]; exact isPosSignedPellFourSol_iff.mp p.2⟩
+  mul p q := ⟨((p.val.1 * q.val.1 + D * p.val.2 * q.val.2) / 2, (p.val.1 * q.val.2 +
+    q.val.1 * p.val.2) / 2), by
+    rw [isPosSignedPellFourSol_iff, p.property.isSignedPellFourSol.brahmagupta_norm
+      q.property.isSignedPellFourSol, isPosSignedPellFourSol_iff.mp p.property,
+      isPosSignedPellFourSol_iff.mp q.property]; decide⟩
+  inv p := ⟨(p.val.1, -p.val.2), by
+    rw [isPosSignedPellFourSol_iff, neg_sq]; exact isPosSignedPellFourSol_iff.mp p.property⟩
   mul_assoc a b c := posPellFourToGroup_injective D
     (mul_assoc (posPellFourToGroup D a) (posPellFourToGroup D b) (posPellFourToGroup D c))
   one_mul a := posPellFourToGroup_injective D (one_mul (posPellFourToGroup D a))
   mul_one a := posPellFourToGroup_injective D (mul_one (posPellFourToGroup D a))
   inv_mul_cancel a := by
     ext
-    · change (a.1.1 * a.1.1 + D * (-a.1.2) * a.1.2) / 2 = 2
-      rw [show a.1.1 * a.1.1 + D * (-a.1.2) * a.1.2 = a.1.1 ^ 2 - D * a.1.2 ^ 2 by ring,
-        isPosSignedPellFourSol_iff.mp a.2]; rfl
-    · change (a.1.1 * a.1.2 + a.1.1 * (-a.1.2)) / 2 = 0
-      rw [show a.1.1 * a.1.2 + a.1.1 * (-a.1.2) = 0 by ring]; rfl
+    · change (a.val.1 * a.val.1 + D * (-a.val.2) * a.val.2) / 2 = 2
+      rw [show a.val.1 * a.val.1 + D * (-a.val.2) * a.val.2 = a.val.1 ^ 2 - D * a.val.2 ^ 2 by ring,
+        isPosSignedPellFourSol_iff.mp a.property]; rfl
+    · change (a.val.1 * a.val.2 + a.val.1 * (-a.val.2)) / 2 = 0
+      rw [show a.val.1 * a.val.2 + a.val.1 * (-a.val.2) = 0 by ring]; rfl
   mul_comm a b := posPellFourToGroup_injective D
     (mul_comm (posPellFourToGroup D a) (posPellFourToGroup D b))
 
 /-- The identity element of `Pell.PosPellFourGroup D` has underlying pair `(2, 0)`. -/
-lemma PosPellFourGroup.one_def (D : ℤ) : (1 : PosPellFourGroup D).1 = (2, 0) := rfl
+lemma PosPellFourGroup.one_def (D : ℤ) : (1 : PosPellFourGroup D).val = (2, 0) := rfl
 
 /-- Underlying pair formula for Brahmagupta multiplication in `Pell.PosPellFourGroup D`. -/
 lemma PosPellFourGroup.mul_def (D : ℤ) (p q : PosPellFourGroup D) :
-    (p * q).1 = ((p.1.1 * q.1.1 + D * p.1.2 * q.1.2) / 2, (p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2) :=
+    (p * q).val = ((p.val.1 * q.val.1 + D * p.val.2 * q.val.2) / 2, (p.val.1 * q.val.2 +
+      q.val.1 * p.val.2) / 2) :=
   rfl
 
 /-- Underlying pair formula for inversion in `Pell.PosPellFourGroup D`. -/
 lemma PosPellFourGroup.inv_def (D : ℤ) (p : PosPellFourGroup D) :
-    (p⁻¹).1 = (p.1.1, -p.1.2) := rfl
+    (p⁻¹).val = (p.val.1, -p.val.2) := rfl
 
 /-- The first coordinate of `1 : Pell.PosPellFourGroup D` is `2`. -/
-@[simp] lemma PosPellFourGroup.fst_one (D : ℤ) : (1 : PosPellFourGroup D).1.1 = 2 := rfl
+@[simp] lemma PosPellFourGroup.fst_one (D : ℤ) : (1 : PosPellFourGroup D).val.1 = 2 := rfl
 
 /-- The second coordinate of `1 : Pell.PosPellFourGroup D` is `0`. -/
-@[simp] lemma PosPellFourGroup.snd_one (D : ℤ) : (1 : PosPellFourGroup D).1.2 = 0 := rfl
+@[simp] lemma PosPellFourGroup.snd_one (D : ℤ) : (1 : PosPellFourGroup D).val.2 = 0 := rfl
 
 /-- The first coordinate of a product in `Pell.PosPellFourGroup D`. -/
 @[simp, grind =] lemma PosPellFourGroup.fst_mul (D : ℤ) (p q : PosPellFourGroup D) :
-    (p * q).1.1 = (p.1.1 * q.1.1 + D * p.1.2 * q.1.2) / 2 := rfl
+    (p * q).val.1 = (p.val.1 * q.val.1 + D * p.val.2 * q.val.2) / 2 := rfl
 
 /-- The second coordinate of a product in `Pell.PosPellFourGroup D`. -/
 @[simp, grind =] lemma PosPellFourGroup.snd_mul (D : ℤ) (p q : PosPellFourGroup D) :
-    (p * q).1.2 = (p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2 := rfl
+    (p * q).val.2 = (p.val.1 * q.val.2 + q.val.1 * p.val.2) / 2 := rfl
 
 /-- The first coordinate of an inverse in `Pell.PosPellFourGroup D`. -/
 @[simp, grind =] lemma PosPellFourGroup.fst_inv (D : ℤ) (p : PosPellFourGroup D) :
-    (p⁻¹).1.1 = p.1.1 := rfl
+    (p⁻¹).val.1 = p.val.1 := rfl
 
 /-- The second coordinate of an inverse in `Pell.PosPellFourGroup D`. -/
 @[simp, grind =] lemma PosPellFourGroup.snd_inv (D : ℤ) (p : PosPellFourGroup D) :
-    (p⁻¹).1.2 = -p.1.2 := rfl
+    (p⁻¹).val.2 = -p.val.2 := rfl
 
 end Pell

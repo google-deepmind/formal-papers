@@ -47,6 +47,11 @@ functions over odd primes $p$:
   dual-bent constructions.
 - `BooleanFunction.fastPAryWalsh`, `BooleanFunction.paryWalshTransform_eq_fastPAryWalsh`:
   butterfly Fast $p$-ary Walsh–Hadamard transform and spectral equivalence.
+
+## References
+
+* Rumi Melih Pelen, *Three Weight Ternary Linear Codes from Non-Weakly Regular Bent Functions*,
+  arXiv:2201.07113 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

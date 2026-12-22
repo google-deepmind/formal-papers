@@ -56,6 +56,9 @@ live in `PaperLib.MeasureTheory.Integral.OrthantSpherical.Basic`.
   `doi:10.1007/978-3-642-62010-2`.
 * D. L. Cohn, *Measure Theory*, 2nd ed., Birkhäuser, 2013,
   `doi:10.1007/978-1-4614-6956-8`.
+* Tianyang He, Zhiwen Liu, Ting Yu, *The Weighted $\boldsymbol{L}^{\boldsymbol{p}}$ estimates
+  for the fractional Hardy operator and a class of integral operators on the Heisenberg group*,
+  arXiv:2607.10154 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -397,23 +400,23 @@ theorem orthantSpherical_bijOn (n : ℕ) :
 open positive orthant `(0, ∞)^{n+1}`. -/
 noncomputable def orthantSphericalHomeomorph (n : ℕ) :
     orthantSphericalDomain n ≃ₜ posOrthant (n + 1) where
-  toFun p := ⟨orthantSpherical n p.1.1 p.1.2, orthantSpherical_mem_posOrthant p.2⟩
-  invFun x := ⟨orthantSphericalInv n x.1, orthantSphericalInv_mem_domain x.2⟩
-  left_inv p := Subtype.ext (orthantSphericalInv_orthantSpherical p.2.1 p.2.2)
-  right_inv x := Subtype.ext (orthantSpherical_orthantSphericalInv x.2)
+  toFun p := ⟨orthantSpherical n p.val.1 p.val.2, orthantSpherical_mem_posOrthant p.property⟩
+  invFun x := ⟨orthantSphericalInv n x.val, orthantSphericalInv_mem_domain x.property⟩
+  left_inv p := Subtype.ext (orthantSphericalInv_orthantSpherical p.property.1 p.property.2)
+  right_inv x := Subtype.ext (orthantSpherical_orthantSphericalInv x.property)
   continuous_toFun :=
-    ((continuous_orthantSpherical n).comp continuous_subtype_val).subtype_mk _
+    ((continuous_orthantSpherical n).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := (continuousOn_orthantSphericalInv n).domRestrict.subtype_mk _
 
 @[simp]
 theorem orthantSphericalHomeomorph_apply (n : ℕ) (p : orthantSphericalDomain n) :
     (orthantSphericalHomeomorph n p : Fin (n + 1) → ℝ) =
-      orthantSpherical n p.1.1 p.1.2 := by rfl
+      orthantSpherical n p.val.1 p.val.2 := by rfl
 
 @[simp]
 theorem orthantSphericalHomeomorph_symm_apply (n : ℕ) (x : posOrthant (n + 1)) :
     ((orthantSphericalHomeomorph n).symm x : ℝ × (Fin n → ℝ)) =
-      orthantSphericalInv n x.1 := by rfl
+      orthantSphericalInv n x.val := by rfl
 
 /-! ### Jacobian Density and Power-Weight Factorization -/
 

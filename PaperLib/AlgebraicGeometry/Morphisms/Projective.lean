@@ -6,7 +6,14 @@ public import PaperLib.AlgebraicGeometry.Morphisms.ProjectiveBundle
 public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.Compactification.AffineLine
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteType
+public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Spreading
 
 import PaperLib.AlgebraicGeometry.Descent.Contraction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
@@ -150,10 +157,10 @@ theorem isProjective_iff_exists_proj_mvPolynomial {R : Type u} [CommRing R] {X :
     let π : (Fin (n + 1) → R) →ₗ[R] M := g.comp (LinearMap.funLeft R R (Fin.castLE (Nat.le_succ n)))
     have hπ : Function.Surjective π := fun m ↦ by
       obtain ⟨v, rfl⟩ := hg m
-      refine ⟨fun j ↦ if h : j.1 < n then v ⟨j.1, h⟩ else 0, congrArg g (funext fun k ↦ ?_)⟩
-      change (if h : k.1 < n then v ⟨k.1, h⟩ else 0) = v k
+      refine ⟨fun j ↦ if h : j.val < n then v ⟨j.val, h⟩ else 0, congrArg g (funext fun k ↦ ?_)⟩
+      change (if h : k.val < n then v ⟨k.val, h⟩ else 0) = v k
       split_ifs with hk; · rfl
-      exact absurd k.2 hk
+      exact absurd k.isLt hk
     have hsurj : Function.Surjective (SymmetricAlgebra.gradedMap R π) := fun b ↦ by
       have htop : Algebra.adjoin R (Set.range (SymmetricAlgebra.ι R M ∘ π)) ≤
           (SymmetricAlgebra.map R π).range := Algebra.adjoin_le <| by
@@ -242,58 +249,6 @@ theorem toQuasicoherentSheaf_def :
 /-- The underlying module sheaf of `I.toQuasicoherentSheaf` is `I.sheaf`. -/
 @[simp, grind =]
 theorem toQuasicoherentSheaf_obj : I.toQuasicoherentSheaf.obj = I.sheaf := rfl
-
-/-- The quasi-coherent ideal sheaf `I.sheaf` is of finite type if and only if the ideal `I.ideal U`
-is finitely generated for every affine open `U` of `X`. -/
-theorem isFiniteType_sheaf_iff : I.sheaf.IsFiniteType ↔ ∀ U : X.affineOpens, (I.ideal U).FG := by
-  rw [Scheme.Modules.isFiniteType_iff_finite_sections, Subtype.forall]
-  refine forall₂_congr fun U hU ↦ ?_
-  let φ : ((Scheme.Modules.sectionsFunctor U).obj I.sheaf) →ₗ[Γ(X, U)] Γ(X, U) :=
-    ((Scheme.Modules.sectionsFunctor U).map I.sheafι).hom
-  have hrange : LinearMap.range φ = I.ideal ⟨U, hU⟩ :=
-    SetLike.ext' ((I.range_sheafι_app U).trans (congrArg SetLike.coe (I.sections_eq_ideal ⟨U, hU⟩)))
-  exact (Module.Finite.equiv_iff ((LinearEquiv.ofInjective φ (I.sheafι_app_injective U)).trans
-    (LinearEquiv.ofEq _ _ hrange))).trans Module.Finite.iff_fg
-
-/-- The Rees algebra `⨁ₙ Iⁿ` of any quasi-coherent ideal sheaf `I` is generated in degree one. -/
-theorem isGeneratedInDegreeOne_reesAlgebra : I.reesAlgebra.obj.IsGeneratedInDegreeOne := by
-  refine CommMon.isGeneratedInDegreeOne_of_adjoin_eq_top fun U hU ↦ top_unique fun x _ ↦ ?_
-  let J := I.ideal ⟨U, hU⟩; let e := I.reesAlgebraSectionsEquiv hU
-  suffices h : ∀ f : _root_.reesAlgebra J,
-      e.symm f ∈ Algebra.adjoin Γ(X, U) (I.reesAlgebra.obj.gradedSectionsGrading U 1 : Set _) by
-    simpa only [e.symm_apply_apply] using h (e x)
-  have hmon : ∀ (n : ℕ) (r : Γ(X, U)), r ∈ J ^ n →
-      ∃ hmem : Polynomial.monomial n r ∈ _root_.reesAlgebra J,
-        ∀ h' : Polynomial.monomial n r ∈ _root_.reesAlgebra J,
-          e.symm ⟨Polynomial.monomial n r, h'⟩ ∈
-            Algebra.adjoin Γ(X, U) (I.reesAlgebra.obj.gradedSectionsGrading U 1 : Set _) := by
-    intro n; induction n with
-    | zero =>
-      refine fun r hr ↦ ⟨reesAlgebra.monomial_mem.mpr hr, fun h' ↦ ?_⟩
-      have heq : (⟨Polynomial.monomial 0 r, h'⟩ : _root_.reesAlgebra J) =
-          algebraMap Γ(X, U) (_root_.reesAlgebra J) r := by ext1; simp
-      rw [heq, AlgEquiv.commutes]; exact Subalgebra.algebraMap_mem _ r
-    | succ n ih =>
-      intro r hr; rw [pow_succ'] at hr
-      refine Submodule.smul_induction_on hr (fun a ha b hb ↦ ?_)
-        (fun y z ⟨hy₀, ihy⟩ ⟨hz₀, ihz⟩ ↦ ?_)
-      · refine ⟨reesAlgebra.monomial_mem.mpr
-          (by rw [pow_succ']; exact Submodule.smul_mem_smul ha hb), fun h' ↦ ?_⟩
-        have hmul : (⟨Polynomial.monomial (n + 1) (a • b), h'⟩ : _root_.reesAlgebra J) =
-            ⟨Polynomial.monomial 1 a, reesAlgebra.monomial_mem.mpr (by rwa [pow_one])⟩ *
-              ⟨Polynomial.monomial n b, reesAlgebra.monomial_mem.mpr hb⟩ := by
-          ext1; simp [Polynomial.monomial_mul_monomial, add_comm 1 n]
-        rw [hmul, map_mul]
-        refine mul_mem (Algebra.subset_adjoin ((I.reesAlgebraSectionsEquiv_mem_grade_iff hU).mp ?_))
-          ((ih b hb).2 _)
-        rw [e.apply_symm_apply]; exact reesAlgebra.monomial_mem_grade (by rwa [pow_one])
-      · refine ⟨by rw [map_add]; exact add_mem hy₀ hz₀, fun h' ↦ ?_⟩
-        have hadd : (⟨Polynomial.monomial (n + 1) (y + z), h'⟩ : _root_.reesAlgebra J) =
-            ⟨Polynomial.monomial (n + 1) y, hy₀⟩ + ⟨Polynomial.monomial (n + 1) z, hz₀⟩ := by
-          ext1; simp
-        rw [hadd, map_add]; exact add_mem (ihy hy₀) (ihz hz₀)
-  intro f; rw [reesAlgebra.as_sum_support f, map_sum]
-  exact sum_mem fun k _ ↦ (hmon k _ ((mem_reesAlgebra_iff J _).mp f.2 k)).2 _
 
 private noncomputable def reesDegreeOneIso :
     GradedQuasicoherentAlgebra.degreeOne.obj I.reesAlgebra ≅ I.toQuasicoherentSheaf :=
@@ -422,7 +377,7 @@ section OpenPullbackAux
 variable {S' S : Scheme.{u}} (g : S' ⟶ S) [IsOpenImmersion g] (A : GradedQuasicoherentAlgebra S)
 
 private def openMapSite (V : S'.AffineZariskiSite) : S.AffineZariskiSite :=
-  ⟨g ''ᵁ V.toOpens, (g.isAffineOpen_iff_of_isOpenImmersion).mpr V.2⟩
+  ⟨g ''ᵁ V.toOpens, (g.isAffineOpen_iff_of_isOpenImmersion).mpr V.property⟩
 
 private noncomputable def openPullbackChartGradedHom (V : S'.AffineZariskiSite) :
     A.obj.gradedSectionsGrading (openMapSite g V).toOpens →+*ᵍ
@@ -440,7 +395,8 @@ private lemma bijective_openPullbackChartGradedHom (V : S'.AffineZariskiSite) :
       g.isIso_app (g ''ᵁ V.toOpens) (Set.image_subset_range _ _)
     infer_instance
   have hiso : IsIso (CommRingCat.ofHom (pullbackGradedSections g A hVU)) :=
-    (isPushout_pullbackGradedSections g A hVU (openMapSite g V).2 V.2).isIso_inr_of_isIso happ
+    (isPushout_pullbackGradedSections g A hVU
+        (openMapSite g V).property V.property).isIso_inr_of_isIso happ
   have hfun : ⇑(openPullbackChartGradedHom g A V) =
       ⇑(CommRingCat.ofHom (pullbackGradedSections g A hVU)) :=
     funext (pullbackGradedSectionsGradedHom_apply g A hVU)
@@ -525,7 +481,7 @@ private lemma openPullbackProjHom_toBase :
       (A.obj.relativeProjCover_f_relativeProjToBase (openMapSite g V))).trans
     ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hcoeff).trans
     ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-      (IsAffineOpen.SpecMap_appLE_fromSpec g (openMapSite g V).2 V.2 he)).trans
+      (IsAffineOpen.SpecMap_appLE_fromSpec g (openMapSite g V).property V.property he)).trans
     ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ g)
       (B.obj.relativeProjCover_f_relativeProjToBase V).symm).trans (Category.assoc _ _ _))))))))))
 
@@ -549,7 +505,7 @@ private lemma isPullback_openPullbackProjHom :
       (openPullbackChartIso g A V).hom ≫ A.obj.relativeProjCover.f (openMapSite g V) :=
     colimit.ι_desc _ V
   have hchart : IsPullback (Proj.toSpecCoeff (B.obj.gradedSectionsGrading V.toOpens) ≫
-      V.2.isoSpec.inv) (B.obj.relativeProjCover.f V ≫ openPullbackProjHom g A)
+      V.property.isoSpec.inv) (B.obj.relativeProjCover.f V ≫ openPullbackProjHom g A)
       (V.toOpens.ι ≫ g) A.obj.relativeProjToBase := by
     refine hA.of_iso (openPullbackChartIso g A V).symm eOpen.symm (Iso.refl _) (Iso.refl _) ?_
       ((Category.comp_id _).trans ((openPullbackChartIso g A V).eq_inv_comp.mpr hι.symm))
@@ -564,9 +520,9 @@ private lemma isPullback_openPullbackProjHom :
       ((congrArg (_ ≫ ·) (openPullbackProjHom_toBase g A)).trans ((Category.assoc _ _ _).symm.trans
         ((congrArg (· ≫ g) hB.w.symm).trans (Category.assoc _ _ _)))))
     have hR : (openPullbackChartIso g A V).hom ≫ (((openPullbackChartIso g A V).symm.hom ≫
-        (Proj.toSpecCoeff (B.obj.gradedSectionsGrading V.toOpens) ≫ V.2.isoSpec.inv)) ≫
+        (Proj.toSpecCoeff (B.obj.gradedSectionsGrading V.toOpens) ≫ V.property.isoSpec.inv)) ≫
           (V.toOpens.ι ≫ g)) =
-        (Proj.toSpecCoeff (B.obj.gradedSectionsGrading V.toOpens) ≫ V.2.isoSpec.inv) ≫
+        (Proj.toSpecCoeff (B.obj.gradedSectionsGrading V.toOpens) ≫ V.property.isoSpec.inv) ≫
           (V.toOpens.ι ≫ g) := by rw [Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc]
     exact (hL₁.trans hL₂).trans hR.symm
   exact hchart.of_iso (hB.flip.isoIsPullback _ _ hP) (Iso.refl _) (Iso.refl _) (Iso.refl _)

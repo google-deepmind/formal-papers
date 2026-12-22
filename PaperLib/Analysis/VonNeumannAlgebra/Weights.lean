@@ -51,6 +51,11 @@ subadditive weights on concrete von Neumann algebras `M : VonNeumannAlgebra H`:
 * `VonNeumannAlgebra.preservesDirectedSuprema_conjWeight_iff`
 * `VonNeumannAlgebra.exists_linearIsometryEquiv_lp_two_of_separable_infiniteDimensional`
 * `VonNeumannAlgebra.vectorWeight`
+
+## References
+
+* Ikhan Choi, Sunghyeon Jo, *A counterexample to Haagerup's problem on subadditive weights*,
+  arXiv:2608.23896 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,7 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
     (hdir : DirectedOn (· ≤ ·) S) (hbdd : BddAbove S) :
     ∃ x : M, IsLUB S x ∧ IsSelfAdjoint x ∧
       ∀ ξ : H, (⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re =
-        ⨆ s : ↥(S ∩ Set.Ici hne.some), (⟪ξ, (s.1 : H →L[ℂ] H) ξ⟫_ℂ).re := by
+        ⨆ s : ↥(S ∩ Set.Ici hne.some), (⟪ξ, (s.val : H →L[ℂ] H) ξ⟫_ℂ).re := by
   let s₀ : M := hne.some
   have hs₀ : s₀ ∈ S := hne.some_mem
   obtain ⟨u, hu⟩ := hbdd
@@ -148,21 +153,21 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
   have hs₀' : s₀ ∈ S' := ⟨hs₀, le_refl s₀⟩
   have : Nonempty ↥S' := ⟨⟨s₀, hs₀'⟩⟩
   have : IsDirected ↥S' (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2.1 b.1 b.2.1
-    exact ⟨⟨c, hcS, a.2.2.trans hac⟩, hac, hbc⟩⟩
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property.1 b.val b.property.1
+    exact ⟨⟨c, hcS, a.property.2.trans hac⟩, hac, hbc⟩⟩
   let C : ℝ := ‖(s₀ : H →L[ℂ] H)‖ + ‖((u - s₀ : M) : H →L[ℂ] H)‖
-  have hnorm_le : ∀ s : ↥S', ‖(s.1 : H →L[ℂ] H)‖ ≤ C := fun s ↦ by
-    have hs₀_le : s₀ ≤ s.1 := s.2.2
-    have hsub_nonneg : (0 : H →L[ℂ] H) ≤ ((s.1 - s₀ : M) : H →L[ℂ] H) :=
+  have hnorm_le : ∀ s : ↥S', ‖(s.val : H →L[ℂ] H)‖ ≤ C := fun s ↦ by
+    have hs₀_le : s₀ ≤ s.val := s.property.2
+    have hsub_nonneg : (0 : H →L[ℂ] H) ≤ ((s.val - s₀ : M) : H →L[ℂ] H) :=
       Subtype.coe_le_coe.mpr (sub_nonneg.mpr hs₀_le)
-    have hsub_le : ((s.1 - s₀ : M) : H →L[ℂ] H) ≤ ((u - s₀ : M) : H →L[ℂ] H) :=
-      Subtype.coe_le_coe.mpr (sub_le_sub_right (hu s.2.1) s₀)
+    have hsub_le : ((s.val - s₀ : M) : H →L[ℂ] H) ≤ ((u - s₀ : M) : H →L[ℂ] H) :=
+      Subtype.coe_le_coe.mpr (sub_le_sub_right (hu s.property.1) s₀)
     have hnb := CStarAlgebra.norm_le_norm_of_le_of_nonneg hsub_le hsub_nonneg
-    calc ‖(s.1 : H →L[ℂ] H)‖
-        = ‖(s₀ : H →L[ℂ] H) + ((s.1 - s₀ : M) : H →L[ℂ] H)‖ := by simp
-      _ ≤ ‖(s₀ : H →L[ℂ] H)‖ + ‖((s.1 - s₀ : M) : H →L[ℂ] H)‖ := norm_add_le _ _
+    calc ‖(s.val : H →L[ℂ] H)‖
+        = ‖(s₀ : H →L[ℂ] H) + ((s.val - s₀ : M) : H →L[ℂ] H)‖ := by simp
+      _ ≤ ‖(s₀ : H →L[ℂ] H)‖ + ‖((s.val - s₀ : M) : H →L[ℂ] H)‖ := norm_add_le _ _
       _ ≤ C := add_le_add_right hnb _
-  let fWOT : ↥S' → H →WOT[ℂ] H := fun s ↦ ContinuousLinearMapWOT.ofCLM (s.1 : H →L[ℂ] H)
+  let fWOT : ↥S' → H →WOT[ℂ] H := fun s ↦ ContinuousLinearMapWOT.ofCLM (s.val : H →L[ℂ] H)
   let F : Filter (H →WOT[ℂ] H) := Filter.map fWOT Filter.atTop
   have : F.NeBot := Filter.map_neBot
   have hK_compact : IsCompact
@@ -170,14 +175,14 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
     ContinuousLinearMapWOT.isCompact_image_ofCLM_closedBall 0 C
   have hF_le : F ≤ 𝓟 (ContinuousLinearMapWOT.ofCLM '' Metric.closedBall (0 : H →L[ℂ] H) C) :=
     Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Filter.Eventually.of_forall fun s ↦
-      ⟨(s.1 : H →L[ℂ] H), mem_closedBall_zero_iff.mpr (hnorm_le s), rfl⟩))
+      ⟨(s.val : H →L[ℂ] H), mem_closedBall_zero_iff.mpr (hnorm_le s), rfl⟩))
   obtain ⟨Twot, ⟨T, _, rfl⟩, hcluster⟩ := hK_compact.exists_clusterPt hF_le
   have hT_sa : IsSelfAdjoint T := by
     let Ssa : Set (H →WOT[ℂ] H) :=
       ContinuousLinearMapWOT.ofCLM '' (selfAdjoint (H →L[ℂ] H) : Set (H →L[ℂ] H))
     have hF_sa : F ≤ 𝓟 Ssa :=
       Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Filter.Eventually.of_forall fun s ↦
-        ⟨(s.1 : H →L[ℂ] H), isSelfAdjoint_coe_iff.mpr (hsa s.1 s.2.1), rfl⟩))
+        ⟨(s.val : H →L[ℂ] H), isSelfAdjoint_coe_iff.mpr (hsa s.val s.property.1), rfl⟩))
     have hmem_cl : ContinuousLinearMapWOT.ofCLM T ∈ closure Ssa :=
       mem_closure_iff_clusterPt.mpr (hcluster.mono hF_sa)
     have hmem_sa : ContinuousLinearMapWOT.ofCLM T ∈ Ssa := by
@@ -203,11 +208,11 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
         ContinuousLinearMapWOT.continuous_inner_apply hid (z ξ) η
       exact h1.sub h2
     have hΦ_zero : ∀ s : ↥S', Φ (fWOT s) = 0 := fun s ↦ by
-      have hcomm : z * (s.1 : H →L[ℂ] H) = (s.1 : H →L[ℂ] H) * z :=
-        (Set.mem_centralizer_iff.mp hz (s.1 : H →L[ℂ] H) s.1.2).symm
-      have hcomp : z ((s.1 : H →L[ℂ] H) ξ) = (s.1 : H →L[ℂ] H) (z ξ) :=
+      have hcomm : z * (s.val : H →L[ℂ] H) = (s.val : H →L[ℂ] H) * z :=
+        (Set.mem_centralizer_iff.mp hz (s.val : H →L[ℂ] H) s.val.property).symm
+      have hcomp : z ((s.val : H →L[ℂ] H) ξ) = (s.val : H →L[ℂ] H) (z ξ) :=
         DFunLike.congr_fun hcomm ξ
-      change ⟪η, z ((s.1 : H →L[ℂ] H) ξ)⟫_ℂ - ⟪η, (s.1 : H →L[ℂ] H) (z ξ)⟫_ℂ = 0
+      change ⟪η, z ((s.val : H →L[ℂ] H) ξ)⟫_ℂ - ⟪η, (s.val : H →L[ℂ] H) (z ξ)⟫_ℂ = 0
       rw [hcomp, sub_self]
     have htend0 : Tendsto Φ F (𝓝 (0 : ℂ)) := by
       have hfun : Φ ∘ fWOT = fun _ : ↥S' ↦ (0 : ℂ) := funext hΦ_zero
@@ -223,13 +228,13 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
     rw [← isSelfAdjoint_coe_iff]
     exact hT_sa
   have hre_eq : ∀ ξ : H, (⟪ξ, T ξ⟫_ℂ).re =
-      ⨆ s : ↥S', (⟪ξ, (s.1 : H →L[ℂ] H) ξ⟫_ℂ).re := fun ξ ↦ by
-    let g : ↥S' → ℝ := fun s ↦ (⟪ξ, (s.1 : H →L[ℂ] H) ξ⟫_ℂ).re
+      ⨆ s : ↥S', (⟪ξ, (s.val : H →L[ℂ] H) ξ⟫_ℂ).re := fun ξ ↦ by
+    let g : ↥S' → ℝ := fun s ↦ (⟪ξ, (s.val : H →L[ℂ] H) ξ⟫_ℂ).re
     have hg_mono : Monotone g := fun s₁ s₂ hs₁₂ ↦ re_inner_le_of_le hs₁₂ ξ
     have hg_bdd : BddAbove (Set.range g) := by
       refine ⟨(⟪ξ, (u : H →L[ℂ] H) ξ⟫_ℂ).re, ?_⟩
       rintro _ ⟨s, rfl⟩
-      exact re_inner_le_of_le (hu s.2.1) ξ
+      exact re_inner_le_of_le (hu s.property.1) ξ
     have hg_tend : Tendsto g atTop (𝓝 (⨆ s : ↥S', g s)) := tendsto_atTop_ciSup hg_mono hg_bdd
     let Ψ : (H →WOT[ℂ] H) → ℝ := fun A ↦ (⟪ξ, A.toCLM ξ⟫_ℂ).re
     have hid : Continuous (fun A : H →WOT[ℂ] H ↦ A) := continuous_id
@@ -247,10 +252,10 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
           (isSelfAdjoint_coe_iff.mpr (hsa t htS)) hT_sa]
         intro ξ
         rw [hre_eq ξ]
-        have hg_bdd : BddAbove (Set.range fun r : ↥S' ↦ (⟪ξ, (r.1 : H →L[ℂ] H) ξ⟫_ℂ).re) := by
+        have hg_bdd : BddAbove (Set.range fun r : ↥S' ↦ (⟪ξ, (r.val : H →L[ℂ] H) ξ⟫_ℂ).re) := by
           refine ⟨(⟪ξ, (u : H →L[ℂ] H) ξ⟫_ℂ).re, ?_⟩
           rintro _ ⟨r, rfl⟩
-          exact re_inner_le_of_le (hu r.2.1) ξ
+          exact re_inner_le_of_le (hu r.property.1) ξ
         exact le_ciSup hg_bdd t'
       exact hst.trans htx
     · have hb_sa : IsSelfAdjoint b := isSelfAdjoint_of_le_of_isSelfAdjoint (hsa s₀ hs₀) (hb hs₀)
@@ -258,7 +263,7 @@ private lemma exists_isLUB_and_wotCluster_of_directedOn {M : VonNeumannAlgebra H
         (isSelfAdjoint_coe_iff.mpr hb_sa)]
       intro ξ
       rw [hre_eq ξ]
-      exact ciSup_le fun s ↦ re_inner_le_of_le (hb s.2.1) ξ
+      exact ciSup_le fun s ↦ re_inner_le_of_le (hb s.property.1) ξ
   exact ⟨x, hx_lub, hx_sa, hre_eq⟩
 
 /-- **Vigier's Theorem (existence of directed suprema)**: every nonempty upward-directed,
@@ -292,7 +297,7 @@ theorem tendsto_sot_of_isLUB_directedOn {M : VonNeumannAlgebra H} {S : Set M} {x
     (hdir : DirectedOn (· ≤ ·) S) (hlub : IsLUB S x) :
     Tendsto
       (fun s : ↥S ↦ ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
-        (s.1 : H →L[ℂ] H))
+        (s.val : H →L[ℂ] H))
       Filter.atTop
       (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
         (x : H →L[ℂ] H))) := by
@@ -305,44 +310,44 @@ theorem tendsto_sot_of_isLUB_directedOn {M : VonNeumannAlgebra H} {S : Set M} {x
   have hs₀' : s₀ ∈ S' := ⟨hs₀, le_refl s₀⟩
   have : Nonempty ↥S' := ⟨⟨s₀, hs₀'⟩⟩
   have : IsDirected ↥S' (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2.1 b.1 b.2.1
-    exact ⟨⟨c, hcS, a.2.2.trans hac⟩, hac, hbc⟩⟩
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property.1 b.val b.property.1
+    exact ⟨⟨c, hcS, a.property.2.trans hac⟩, hac, hbc⟩⟩
   have : Nonempty ↥S := ⟨⟨s₀, hs₀⟩⟩
   have : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
   rw [(PointwiseConvergenceCLM.isEmbedding_coeFn (RingHom.id ℂ) H H).tendsto_nhds_iff,
     tendsto_pi_nhds]
   intro ξ
-  let g : ↥S' → ℝ := fun s ↦ (⟪ξ, (s.1 : H →L[ℂ] H) ξ⟫_ℂ).re
+  let g : ↥S' → ℝ := fun s ↦ (⟪ξ, (s.val : H →L[ℂ] H) ξ⟫_ℂ).re
   have hg_mono : Monotone g := fun s₁ s₂ hs₁₂ ↦ re_inner_le_of_le hs₁₂ ξ
   have hg_bdd : BddAbove (Set.range g) := by
     refine ⟨(⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re, ?_⟩
     rintro _ ⟨s, rfl⟩
-    exact re_inner_le_of_le (hlub.1 s.2.1) ξ
+    exact re_inner_le_of_le (hlub.1 s.property.1) ξ
   have hg_tend : Tendsto g Filter.atTop (𝓝 (⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re) := by
     have hre' : (⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re = ⨆ s : ↥S', g s := hre_eq ξ
     rw [hre']
     exact tendsto_atTop_ciSup hg_mono hg_bdd
   let K : ℝ := ‖((x - s₀ : M) : H →L[ℂ] H)‖
   have hK_nn : 0 ≤ K := norm_nonneg _
-  have hdiff_tend : Tendsto (fun s : ↥S' ↦ (⟪ξ, ((x - s.1 : M) : H →L[ℂ] H) ξ⟫_ℂ).re)
+  have hdiff_tend : Tendsto (fun s : ↥S' ↦ (⟪ξ, ((x - s.val : M) : H →L[ℂ] H) ξ⟫_ℂ).re)
       Filter.atTop (𝓝 0) := by
     have hsub := tendsto_const_nhds (x := (⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re).sub hg_tend
     simpa [g, sub_apply, inner_sub_right] using hsub
-  have hnorm_sq_tend : Tendsto (fun s : ↥S' ↦ ‖(s.1 : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ ^ 2)
+  have hnorm_sq_tend : Tendsto (fun s : ↥S' ↦ ‖(s.val : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ ^ 2)
       Filter.atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa only [mul_zero] using hdiff_tend.const_mul K) (fun _ ↦ sq_nonneg _) (fun s ↦ ?_)
-    have hnonneg : (0 : H →L[ℂ] H) ≤ ((x - s.1 : M) : H →L[ℂ] H) :=
-      Subtype.coe_le_coe.mpr (sub_nonneg.mpr (hlub.1 s.2.1))
-    have hle : ((x - s.1 : M) : H →L[ℂ] H) ≤ ((x - s₀ : M) : H →L[ℂ] H) :=
-      Subtype.coe_le_coe.mpr (sub_le_sub_left s.2.2 x)
-    have hnorm : ‖((x - s.1 : M) : H →L[ℂ] H)‖ ≤ K :=
+    have hnonneg : (0 : H →L[ℂ] H) ≤ ((x - s.val : M) : H →L[ℂ] H) :=
+      Subtype.coe_le_coe.mpr (sub_nonneg.mpr (hlub.1 s.property.1))
+    have hle : ((x - s.val : M) : H →L[ℂ] H) ≤ ((x - s₀ : M) : H →L[ℂ] H) :=
+      Subtype.coe_le_coe.mpr (sub_le_sub_left s.property.2 x)
+    have hnorm : ‖((x - s.val : M) : H →L[ℂ] H)‖ ≤ K :=
       CStarAlgebra.norm_le_norm_of_le_of_nonneg hle hnonneg
     have hsq := opNorm_sub_sq_le_of_nonneg hnonneg ξ
-    have hrew : ‖(s.1 : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ =
-        ‖((x - s.1 : M) : H →L[ℂ] H) ξ‖ := by
+    have hrew : ‖(s.val : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ =
+        ‖((x - s.val : M) : H →L[ℂ] H) ξ‖ := by
       rw [norm_sub_rev]; rfl
     rw [hrew]
     refine hsq.trans (mul_le_mul_of_nonneg_right hnorm ?_)
@@ -353,13 +358,13 @@ theorem tendsto_sot_of_isLUB_directedOn {M : VonNeumannAlgebra H} {S : Set M} {x
   rw [Filter.eventually_atTop]
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
     (hnorm_sq_tend (Metric.ball_mem_nhds 0 (sq_pos_of_pos hε)))
-  refine ⟨⟨N.1, N.2.1⟩, fun s hs ↦ ?_⟩
-  let s' : ↥S' := ⟨s.1, s.2, N.2.2.trans hs⟩
-  have hlt : ‖(s'.1 : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ ^ 2 < ε ^ 2 := by
+  refine ⟨⟨N.val, N.property.1⟩, fun s hs ↦ ?_⟩
+  let s' : ↥S' := ⟨s.val, s.property, N.property.2.trans hs⟩
+  have hlt : ‖(s'.val : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ ^ 2 < ε ^ 2 := by
     have hb := hN s' hs
     rwa [mem_ball_zero_iff, Real.norm_of_nonneg (sq_nonneg _)] at hb
   rw [dist_eq_norm]
-  change ‖(s'.1 : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ < ε
+  change ‖(s'.val : H →L[ℂ] H) ξ - (x : H →L[ℂ] H) ξ‖ < ε
   exact (sq_lt_sq₀ (norm_nonneg _) hε.le).mp hlt
 
 /-- **Vigier's Theorem (ultraweak / $\sigma$-weak convergence)**: a nonempty upward-directed set `S`
@@ -368,28 +373,28 @@ of self-adjoint operators in `M` with least upper bound `x` converges to `x` in 
 theorem tendsto_ultraweak_of_isLUB_directedOn {M : VonNeumannAlgebra H} {S : Set M} {x : M}
     (hne : S.Nonempty) (hsa : ∀ s ∈ S, IsSelfAdjoint s)
     (hdir : DirectedOn (· ≤ ·) S) (hlub : IsLUB S x) :
-    Tendsto (fun s : ↥S ↦ Ultraweak.ofElem s.1) Filter.atTop (𝓝 (Ultraweak.ofElem x)) := by
+    Tendsto (fun s : ↥S ↦ Ultraweak.ofElem s.val) Filter.atTop (𝓝 (Ultraweak.ofElem x)) := by
   obtain ⟨s₀, hs₀⟩ := hne
   have : Nonempty ↥S := ⟨⟨s₀, hs₀⟩⟩
   have : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
   rw [Ultraweak.isInducing_toUltraweakCLM.tendsto_nhds_iff]
   let C : ℝ := ‖(s₀ : H →L[ℂ] H)‖ + ‖((x - s₀ : M) : H →L[ℂ] H)‖
   have hnorm_ev : ∀ᶠ s : ↥S in Filter.atTop,
-      ‖(Ultraweak.toUltraweakCLM M (Ultraweak.ofElem s.1)).toCLM‖ ≤ C := by
+      ‖(Ultraweak.toUltraweakCLM M (Ultraweak.ofElem s.val)).toCLM‖ ≤ C := by
     filter_upwards [Filter.eventually_ge_atTop (⟨s₀, hs₀⟩ : ↥S)] with s hs
-    have hle0 : (0 : M) ≤ s.1 - s₀ := sub_nonneg.mpr (show s₀ ≤ s.1 from hs)
-    have hnonneg : (0 : H →L[ℂ] H) ≤ ((s.1 - s₀ : M) : H →L[ℂ] H) := Subtype.coe_le_coe.mpr hle0
-    have hle : ((s.1 - s₀ : M) : H →L[ℂ] H) ≤ ((x - s₀ : M) : H →L[ℂ] H) :=
-      Subtype.coe_le_coe.mpr (sub_le_sub_right (hlub.1 s.2) s₀)
+    have hle0 : (0 : M) ≤ s.val - s₀ := sub_nonneg.mpr (show s₀ ≤ s.val from hs)
+    have hnonneg : (0 : H →L[ℂ] H) ≤ ((s.val - s₀ : M) : H →L[ℂ] H) := Subtype.coe_le_coe.mpr hle0
+    have hle : ((s.val - s₀ : M) : H →L[ℂ] H) ≤ ((x - s₀ : M) : H →L[ℂ] H) :=
+      Subtype.coe_le_coe.mpr (sub_le_sub_right (hlub.1 s.property) s₀)
     have hnb := CStarAlgebra.norm_le_norm_of_le_of_nonneg hle hnonneg
-    calc ‖(Ultraweak.toUltraweakCLM M (Ultraweak.ofElem s.1)).toCLM‖
-        = ‖(s.1 : H →L[ℂ] H)‖ := rfl
-      _ = ‖(s₀ : H →L[ℂ] H) + ((s.1 - s₀ : M) : H →L[ℂ] H)‖ := by simp
-      _ ≤ ‖(s₀ : H →L[ℂ] H)‖ + ‖((s.1 - s₀ : M) : H →L[ℂ] H)‖ := norm_add_le _ _
+    calc ‖(Ultraweak.toUltraweakCLM M (Ultraweak.ofElem s.val)).toCLM‖
+        = ‖(s.val : H →L[ℂ] H)‖ := rfl
+      _ = ‖(s₀ : H →L[ℂ] H) + ((s.val - s₀ : M) : H →L[ℂ] H)‖ := by simp
+      _ ≤ ‖(s₀ : H →L[ℂ] H)‖ + ‖((s.val - s₀ : M) : H →L[ℂ] H)‖ := norm_add_le _ _
       _ ≤ C := add_le_add_right hnb _
-  have htend_uw : Tendsto (fun s : ↥S ↦ Ultraweak.toUltraweakCLM M (Ultraweak.ofElem s.1))
+  have htend_uw : Tendsto (fun s : ↥S ↦ Ultraweak.toUltraweakCLM M (Ultraweak.ofElem s.val))
       Filter.atTop (𝓝 (Ultraweak.toUltraweakCLM M (Ultraweak.ofElem x))) := by
     rw [ContinuousLinearMapUltraweak.tendsto_iff_tendsto_toWOT_of_eventually_norm_le hnorm_ev]
     exact (ContinuousLinearMapWOT.continuous_ofPointwiseConvergenceCLM
@@ -424,7 +429,7 @@ theorem tendsto_ultraweak_of_isLUB_range_of_monotone {ι : Type*} [Nonempty ι] 
     (by rintro _ ⟨i, rfl⟩; exact hsa i) hdir hlub
   have : Nonempty ↥(Set.range f) := (Set.range_nonempty f).coe_sort
   have : IsDirected ↥(Set.range f) (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hc, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hc, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
   let g : ι → ↥(Set.range f) := fun i ↦ ⟨f i, i, rfl⟩
   have hg_tend : Tendsto g Filter.atTop Filter.atTop := by
@@ -530,14 +535,14 @@ theorem IsWeight.isSubadditiveWeight {M : VonNeumannAlgebra H} {φ : M → ℝ�
 def PreservesDirectedSuprema (M : VonNeumannAlgebra H) (φ : M → ℝ≥0∞) : Prop :=
   ∀ (S : Set M) (x : M),
     S.Nonempty → (∀ s ∈ S, 0 ≤ s) → DirectedOn (· ≤ ·) S → IsLUB S x →
-    φ x = ⨆ s : S, φ s.1
+    φ x = ⨆ s : S, φ s.val
 
 /-- Definitional unfolding of `VonNeumannAlgebra.PreservesDirectedSuprema`. -/
 lemma preservesDirectedSuprema_def (M : VonNeumannAlgebra H) (φ : M → ℝ≥0∞) :
     M.PreservesDirectedSuprema φ = (
       ∀ (S : Set M) (x : M),
         S.Nonempty → (∀ s ∈ S, 0 ≤ s) → DirectedOn (· ≤ ·) S → IsLUB S x →
-        φ x = ⨆ s : S, φ s.1) := rfl
+        φ x = ⨆ s : S, φ s.val) := rfl
 
 /-- Defining equivalence for `VonNeumannAlgebra.PreservesDirectedSuprema`. -/
 @[grind =]
@@ -545,7 +550,7 @@ lemma preservesDirectedSuprema_iff {M : VonNeumannAlgebra H} {φ : M → ℝ≥0
     M.PreservesDirectedSuprema φ ↔
       ∀ (S : Set M) (x : M),
         S.Nonempty → (∀ s ∈ S, 0 ≤ s) → DirectedOn (· ≤ ·) S → IsLUB S x →
-        φ x = ⨆ s : S, φ s.1 := Iff.rfl
+        φ x = ⨆ s : S, φ s.val := Iff.rfl
 
 /-- If `φ` preserves directed suprema on `M`, then `φ xSup = ⨆ i, φ (x i)` for every monotone
 net `x : ι → M` of positive operators indexed by a nonempty directed preorder with supremum
@@ -559,7 +564,7 @@ theorem PreservesDirectedSuprema.map_isLUB_range {M : VonNeumannAlgebra H} {φ :
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
     obtain ⟨k, hik, hjk⟩ := directed_of (· ≤ ·) i j
     exact ⟨x k, ⟨k, rfl⟩, hmono hik, hmono hjk⟩
-  have hS : φ xSup = ⨆ s : Set.range x, φ s.1 :=
+  have hS : φ xSup = ⨆ s : Set.range x, φ s.val :=
     hφ (Set.range x) xSup (Set.range_nonempty x) (by rintro _ ⟨i, rfl⟩; exact hpos i) hdir hlub
   exact hS.trans (iSup_range' φ x)
 
@@ -575,27 +580,27 @@ theorem preservesDirectedSuprema_iff_forall_monotone_net (M : VonNeumannAlgebra 
   intro h S x hne hpos hdir hlub
   have : Nonempty ↥S := hne.coe_sort
   have : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
-  exact h (Subtype.val : ↥S → M) x (fun s ↦ hpos s.1 s.2) (fun _ _ hab ↦ hab)
+  exact h (Subtype.val : ↥S → M) x (fun s ↦ hpos s.val s.property) (fun _ _ hab ↦ hab)
     (by simpa [Subtype.range_coe] using hlub)
 
 /-- A map `φ : M → ℝ≥0∞` is **$\sigma$-weakly lower semi-continuous** on `M₊` if its restriction to
 `{x : Ultraweak M // 0 ≤ x.toElem}` is lower semi-continuous with respect to the ultraweak
 topology. -/
 def IsSigmaWeaklyLowerSemicontinuous (M : VonNeumannAlgebra H) (φ : M → ℝ≥0∞) : Prop :=
-  LowerSemicontinuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.1.toElem)
+  LowerSemicontinuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.val.toElem)
 
 /-- Definitional unfolding of `VonNeumannAlgebra.IsSigmaWeaklyLowerSemicontinuous`. -/
 lemma isSigmaWeaklyLowerSemicontinuous_def (M : VonNeumannAlgebra H) (φ : M → ℝ≥0∞) :
     M.IsSigmaWeaklyLowerSemicontinuous φ =
-      LowerSemicontinuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.1.toElem) := rfl
+      LowerSemicontinuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.val.toElem) := rfl
 
 /-- Defining equivalence for `VonNeumannAlgebra.IsSigmaWeaklyLowerSemicontinuous`. -/
 @[grind =]
 lemma isSigmaWeaklyLowerSemicontinuous_iff {M : VonNeumannAlgebra H} {φ : M → ℝ≥0∞} :
     M.IsSigmaWeaklyLowerSemicontinuous φ ↔
-      LowerSemicontinuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.1.toElem) := Iff.rfl
+      LowerSemicontinuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.val.toElem) := Iff.rfl
 
 private lemma isClosed_ultraweak_nonneg (M : VonNeumannAlgebra H) :
     IsClosed {y : Ultraweak M | 0 ≤ y.toElem} := by
@@ -623,7 +628,7 @@ theorem isSigmaWeaklyLowerSemicontinuous_iff_isClosed_sublevel {M : VonNeumannAl
   refine forall_congr' fun c ↦ ?_
   rw [isUltraweakClosed_iff]
   have himg : (Subtype.val : {y : Ultraweak M // 0 ≤ y.toElem} → Ultraweak M) ''
-      ((fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.1.toElem) ⁻¹' Set.Iic c) =
+      ((fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.val.toElem) ⁻¹' Set.Iic c) =
       (Ultraweak.toElem ⁻¹' {x : M | 0 ≤ x ∧ φ x ≤ c}) := by
     ext y
     simp only [Set.mem_image, Set.mem_preimage, Set.mem_Iic, Subtype.exists, Set.mem_ofPred_eq,
@@ -635,12 +640,12 @@ theorem isSigmaWeaklyLowerSemicontinuous_iff_isClosed_sublevel {M : VonNeumannAl
     exact (isClosed_ultraweak_nonneg M).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.mp
       hc
   · intro hc
-    have hpre : (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.1.toElem) ⁻¹' Set.Iic c =
+    have hpre : (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ φ x.val.toElem) ⁻¹' Set.Iic c =
         Subtype.val ⁻¹' (Ultraweak.toElem ⁻¹' {x : M | 0 ≤ x ∧ φ x ≤ c}) := by
       ext ⟨y, hy⟩
       simp [hy, and_comm]
     rw [hpre]
-    exact hc.preimage continuous_subtype_val
+    exact hc.preimage continuous_subtypeVal
 
 /-- Net-convergence characterization: if `φ` is $\sigma$-weakly lower semi-continuous on `M₊`,
 then `φ xLim ≤ Filter.liminf (fun i ↦ φ (x i)) l` for any net `x : ι → M` of positive elements
@@ -650,7 +655,7 @@ theorem IsSigmaWeaklyLowerSemicontinuous.le_liminf {M : VonNeumannAlgebra H} {φ
     (x : ι → M) (xLim : M) (hpos : ∀ i, 0 ≤ x i) (hposLim : 0 ≤ xLim)
     (htend : Tendsto (fun i ↦ Ultraweak.ofElem (x i)) l (𝓝 (Ultraweak.ofElem xLim))) :
     φ xLim ≤ Filter.liminf (fun i ↦ φ (x i)) l := by
-  let f : {y : Ultraweak M // 0 ≤ y.toElem} → ℝ≥0∞ := fun y ↦ φ y.1.toElem
+  let f : {y : Ultraweak M // 0 ≤ y.toElem} → ℝ≥0∞ := fun y ↦ φ y.val.toElem
   have hf_lsc : LowerSemicontinuous f := hφ
   let xSub : ι → {y : Ultraweak M // 0 ≤ y.toElem} := fun i ↦ ⟨Ultraweak.ofElem (x i), hpos i⟩
   let xLimSub : {y : Ultraweak M // 0 ≤ y.toElem} := ⟨Ultraweak.ofElem xLim, hposLim⟩
@@ -675,8 +680,8 @@ theorem isSigmaWeaklyLowerSemicontinuous_iff_forall_tendsto (M : VonNeumannAlgeb
   intro h
   rw [isSigmaWeaklyLowerSemicontinuous_iff, lowerSemicontinuous_iff_le_liminf]
   rintro ⟨x, hx⟩
-  exact h (fun y : {y : Ultraweak M // 0 ≤ y.toElem} ↦ y.1.toElem) x.toElem
-    (fun y ↦ y.2) hx (continuous_subtype_val.tendsto _)
+  exact h (fun y : {y : Ultraweak M // 0 ≤ y.toElem} ↦ y.val.toElem) x.toElem
+    (fun y ↦ y.property) hx (continuous_subtypeVal.tendsto _)
 
 /-- Every $\sigma$-weakly lower semi-continuous subadditive weight on a concrete von Neumann algebra
 preserves directed suprema. -/
@@ -690,20 +695,20 @@ theorem IsSubadditiveWeight.preservesDirectedSuprema_of_isSigmaWeaklyLowerSemico
   have hsa : ∀ s ∈ S, IsSelfAdjoint s := fun s hs ↦
     isSelfAdjoint_coe_iff.mp (ContinuousLinearMap.nonneg_iff_isPositive.mp
       (Subtype.coe_le_coe.mpr (hpos s hs))).isSelfAdjoint
-  have htend : Tendsto (fun s : ↥S ↦ Ultraweak.ofElem s.1) Filter.atTop
+  have htend : Tendsto (fun s : ↥S ↦ Ultraweak.ofElem s.val) Filter.atTop
       (𝓝 (Ultraweak.ofElem x)) :=
     tendsto_ultraweak_of_isLUB_directedOn ⟨s₀, hs₀⟩ hsa hdir hlub
-  have hle_liminf : φ x ≤ Filter.liminf (fun s : ↥S ↦ φ s.1) Filter.atTop :=
-    hlsc.le_liminf (fun s : ↥S ↦ s.1) x (fun s ↦ hpos s.1 s.2) hx_pos htend
+  have hle_liminf : φ x ≤ Filter.liminf (fun s : ↥S ↦ φ s.val) Filter.atTop :=
+    hlsc.le_liminf (fun s : ↥S ↦ s.val) x (fun s ↦ hpos s.val s.property) hx_pos htend
   have : Nonempty ↥S := ⟨⟨s₀, hs₀⟩⟩
   have : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
-  have hle_iSup : Filter.liminf (fun s : ↥S ↦ φ s.1) Filter.atTop ≤ ⨆ s : ↥S, φ s.1 :=
+  have hle_iSup : Filter.liminf (fun s : ↥S ↦ φ s.val) Filter.atTop ≤ ⨆ s : ↥S, φ s.val :=
     Filter.liminf_le_of_frequently_le (Filter.Frequently.of_forall fun s ↦
-      le_iSup (fun r : ↥S ↦ φ r.1) s)
-  have hiSup_le : ⨆ s : ↥S, φ s.1 ≤ φ x :=
-    iSup_le fun s ↦ hφ.mono (hpos s.1 s.2) (hlub.1 s.2)
+      le_iSup (fun r : ↥S ↦ φ r.val) s)
+  have hiSup_le : ⨆ s : ↥S, φ s.val ≤ φ x :=
+    iSup_le fun s ↦ hφ.mono (hpos s.val s.property) (hlub.1 s.property)
   exact le_antisymm (hle_liminf.trans hle_iSup) hiSup_le
 
 end SubadditiveWeights
@@ -817,10 +822,11 @@ theorem conjVonNeumannAlgebra_top (U : H₁ ≃ₗᵢ[ℂ] H₂) :
 /-- Bundled $*$-algebra isomorphism `M ≃⋆ₐ[ℂ] U.conjVonNeumannAlgebra M` induced by `U`. -/
 noncomputable def conjSubalgebraEquiv (U : H₁ ≃ₗᵢ[ℂ] H₂)
     (M : VonNeumannAlgebra H₁) : M ≃⋆ₐ[ℂ] U.conjVonNeumannAlgebra M where
-  toFun x := ⟨U.conjCLMStarAlgEquiv x.1, (U.mem_conjVonNeumannAlgebra_iff M _).mpr (by simp)⟩
-  invFun y := ⟨U.conjCLMStarAlgEquiv.symm y.1, (U.mem_conjVonNeumannAlgebra_iff M _).mp y.2⟩
-  left_inv x := Subtype.ext (U.conjCLMStarAlgEquiv.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (U.conjCLMStarAlgEquiv.apply_symm_apply y.1)
+  toFun x := ⟨U.conjCLMStarAlgEquiv x.val, (U.mem_conjVonNeumannAlgebra_iff M _).mpr (by simp)⟩
+  invFun y := ⟨U.conjCLMStarAlgEquiv.symm y.val,
+      (U.mem_conjVonNeumannAlgebra_iff M _).mp y.property⟩
+  left_inv x := Subtype.ext (U.conjCLMStarAlgEquiv.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (U.conjCLMStarAlgEquiv.apply_symm_apply y.val)
   map_mul' _ _ := Subtype.ext (U.conjCLMStarAlgEquiv.map_mul' _ _)
   map_add' _ _ := Subtype.ext (U.conjCLMStarAlgEquiv.map_add' _ _)
   map_smul' _ _ := Subtype.ext (U.conjCLMStarAlgEquiv.map_smul' _ _)
@@ -829,12 +835,12 @@ noncomputable def conjSubalgebraEquiv (U : H₁ ≃ₗᵢ[ℂ] H₂)
 @[simp]
 theorem conjSubalgebraEquiv_apply_coe (U : H₁ ≃ₗᵢ[ℂ] H₂)
     (M : VonNeumannAlgebra H₁) (x : M) :
-    (U.conjSubalgebraEquiv M x : H₂ →L[ℂ] H₂) = U.conjCLMStarAlgEquiv x.1 := rfl
+    (U.conjSubalgebraEquiv M x : H₂ →L[ℂ] H₂) = U.conjCLMStarAlgEquiv x.val := rfl
 
 @[simp]
 theorem conjSubalgebraEquiv_symm_apply_coe (U : H₁ ≃ₗᵢ[ℂ] H₂)
     (M : VonNeumannAlgebra H₁) (y : U.conjVonNeumannAlgebra M) :
-    ((U.conjSubalgebraEquiv M).symm y : H₁ →L[ℂ] H₁) = U.conjCLMStarAlgEquiv.symm y.1 := rfl
+    ((U.conjSubalgebraEquiv M).symm y : H₁ →L[ℂ] H₁) = U.conjCLMStarAlgEquiv.symm y.val := rfl
 
 end UnitaryEquiv
 
@@ -879,11 +885,11 @@ lemma conjSubalgebraEquiv_le_iff (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNeumannA
         ((U.conjSubalgebraEquiv M b - U.conjSubalgebraEquiv M a :
           U.conjVonNeumannAlgebra M) : H₂ →L[ℂ] H₂) := Subtype.coe_le_coe.symm
   have h1' : ((U.conjSubalgebraEquiv M b - U.conjSubalgebraEquiv M a :
-      U.conjVonNeumannAlgebra M) : H₂ →L[ℂ] H₂) = U.conjCLMStarAlgEquiv (b.1 - a.1) := by
+      U.conjVonNeumannAlgebra M) : H₂ →L[ℂ] H₂) = U.conjCLMStarAlgEquiv (b.val - a.val) := by
     simp [map_sub]
-  have h2 : (0 : M) ≤ b - a ↔ (0 : H₁ →L[ℂ] H₁) ≤ b.1 - a.1 := Subtype.coe_le_coe.symm
+  have h2 : (0 : M) ≤ b - a ↔ (0 : H₁ →L[ℂ] H₁) ≤ b.val - a.val := Subtype.coe_le_coe.symm
   rw [h1, h1', h2]
-  exact conjCLMStarAlgEquiv_nonneg_iff U (b.1 - a.1)
+  exact conjCLMStarAlgEquiv_nonneg_iff U (b.val - a.val)
 
 end UnitaryOrder
 
@@ -1083,12 +1089,12 @@ theorem isSubadditiveWeight_conjWeight (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNe
     exact hφ.mono ((hnonneg y₁).mp hy₁) ((conjSubalgebraEquiv_le_iff U M _ _).mp hy12)
   · have hadd : (U.conjSubalgebraEquiv M).symm (y₁ + y₂) =
         (U.conjSubalgebraEquiv M).symm y₁ + (U.conjSubalgebraEquiv M).symm y₂ :=
-      Subtype.ext (map_add U.conjCLMStarAlgEquiv.symm y₁.1 y₂.1)
+      Subtype.ext (map_add U.conjCLMStarAlgEquiv.symm y₁.val y₂.val)
     rw [LinearIsometryEquiv.conjWeight_apply, hadd]
     exact hφ.map_add_le ((hnonneg y₁).mp hy₁) ((hnonneg y₂).mp hy₂)
   · have hsmul : (U.conjSubalgebraEquiv M).symm ((r : ℂ) • y) =
         (r : ℂ) • (U.conjSubalgebraEquiv M).symm y :=
-      Subtype.ext (map_smul U.conjCLMStarAlgEquiv.symm (r : ℂ) y.1)
+      Subtype.ext (map_smul U.conjCLMStarAlgEquiv.symm (r : ℂ) y.val)
     rw [LinearIsometryEquiv.conjWeight_apply, hsmul]
     exact hφ.map_smul r ((hnonneg y).mp hy)
 
@@ -1109,13 +1115,13 @@ theorem isSubadditiveWeight_conjWeight_iff (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : V
     simpa only [U.conjWeight_conj] using hm
   · have hadd : U.conjSubalgebraEquiv M (x₁ + x₂) =
         U.conjSubalgebraEquiv M x₁ + U.conjSubalgebraEquiv M x₂ :=
-      Subtype.ext (map_add U.conjCLMStarAlgEquiv x₁.1 x₂.1)
+      Subtype.ext (map_add U.conjCLMStarAlgEquiv x₁.val x₂.val)
     have ha := hconj.map_add_le ((hnonneg x₁).mp hx₁) ((hnonneg x₂).mp hx₂)
     rw [← hadd, U.conjWeight_conj, U.conjWeight_conj, U.conjWeight_conj] at ha
     exact ha
   · have hsmul : U.conjSubalgebraEquiv M ((r : ℂ) • x) =
         (r : ℂ) • U.conjSubalgebraEquiv M x :=
-      Subtype.ext (map_smul U.conjCLMStarAlgEquiv (r : ℂ) x.1)
+      Subtype.ext (map_smul U.conjCLMStarAlgEquiv (r : ℂ) x.val)
     have hs := hconj.map_smul r ((hnonneg x).mp hx)
     rw [← hsmul, U.conjWeight_conj, U.conjWeight_conj] at hs
     exact hs
@@ -1139,16 +1145,16 @@ theorem preservesDirectedSuprema_conjWeight (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : 
   have hS₁_lub : IsLUB S₁ (e.symm y) :=
     (e.isLUB_image (s := S₁) (x := y)).mp (by simpa [S₁] using hlub)
   have hmain := hφ S₁ (e.symm y) hS₁_ne hS₁_pos hS₁_dir hS₁_lub
-  change φ (e.symm y) = ⨆ s : S, φ (e.symm s.1)
-  change φ (e.symm y) = ⨆ s : S₁, φ s.1 at hmain
+  change φ (e.symm y) = ⨆ s : S, φ (e.symm s.val)
+  change φ (e.symm y) = ⨆ s : S₁, φ s.val at hmain
   rw [hmain]
   refine le_antisymm ?_ ?_
   · refine iSup_le ?_
     rintro ⟨_, t, ht, rfl⟩
-    exact le_iSup (fun s : S ↦ φ (e.symm s.1)) ⟨t, ht⟩
+    exact le_iSup (fun s : S ↦ φ (e.symm s.val)) ⟨t, ht⟩
   · refine iSup_le ?_
     rintro ⟨t, ht⟩
-    exact le_iSup (fun s : S₁ ↦ φ s.1) ⟨e.symm t, t, ht, rfl⟩
+    exact le_iSup (fun s : S₁ ↦ φ s.val) ⟨e.symm t, t, ht, rfl⟩
 
 /-- Unitary conjugation preserves and reflects `PreservesDirectedSuprema`. -/
 theorem preservesDirectedSuprema_conjWeight_iff (U : H₁ ≃ₗᵢ[ℂ] H₂)
@@ -1179,11 +1185,11 @@ theorem preservesDirectedSuprema_conjWeight_iff (U : H₁ ≃ₗᵢ[ℂ] H₂)
   · refine iSup_le ?_
     rintro ⟨_, s, hs, rfl⟩
     have hes : U.conjWeight M φ (e s) = φ s := U.conjWeight_conj M φ s
-    exact hes.le.trans (le_iSup (fun r : S ↦ φ r.1) ⟨s, hs⟩)
+    exact hes.le.trans (le_iSup (fun r : S ↦ φ r.val) ⟨s, hs⟩)
   · refine iSup_le ?_
     rintro ⟨s, hs⟩
     have hes : φ s = U.conjWeight M φ (e s) := (U.conjWeight_conj M φ s).symm
-    exact hes.le.trans (le_iSup (fun t : S₂ ↦ U.conjWeight M φ t.1) ⟨e s, s, hs, rfl⟩)
+    exact hes.le.trans (le_iSup (fun t : S₂ ↦ U.conjWeight M φ t.val) ⟨e s, s, hs, rfl⟩)
 
 /-- Unitary conjugation preserves `IsSigmaWeaklyLowerSemicontinuous`. -/
 theorem isSigmaWeaklyLowerSemicontinuous_conjWeight (U : H₁ ≃ₗᵢ[ℂ] H₂) (M : VonNeumannAlgebra H₁)
@@ -1193,13 +1199,13 @@ theorem isSigmaWeaklyLowerSemicontinuous_conjWeight (U : H₁ ≃ₗᵢ[ℂ] H�
   have h0 : U.conjSubalgebraEquiv M 0 = 0 := map_zero (U.conjSubalgebraEquiv M)
   let g : {y : Ultraweak (U.conjVonNeumannAlgebra M) // 0 ≤ y.toElem} →
       {x : Ultraweak M // 0 ≤ x.toElem} :=
-    fun y ↦ ⟨Ultraweak.ofElem ((U.conjSubalgebraEquiv M).symm y.1.toElem), by
-      have hy0 := y.2
-      rw [← conjSubalgebraEquiv_le_iff U M 0 ((U.conjSubalgebraEquiv M).symm y.1.toElem),
+    fun y ↦ ⟨Ultraweak.ofElem ((U.conjSubalgebraEquiv M).symm y.val.toElem), by
+      have hy0 := y.property
+      rw [← conjSubalgebraEquiv_le_iff U M 0 ((U.conjSubalgebraEquiv M).symm y.val.toElem),
         (U.conjSubalgebraEquiv M).apply_symm_apply, h0]
       exact hy0⟩
   have hg_cont : Continuous g :=
-    Continuous.subtype_mk ((continuous_conjUltraweak_symm U M).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((continuous_conjUltraweak_symm U M).comp continuous_subtypeVal) _
   exact hφ.comp hg_cont
 
 /-- Unitary conjugation preserves and reflects `IsSigmaWeaklyLowerSemicontinuous`. -/
@@ -1212,11 +1218,11 @@ theorem isSigmaWeaklyLowerSemicontinuous_conjWeight_iff (U : H₁ ≃ₗᵢ[ℂ]
   have h0 : U.conjSubalgebraEquiv M 0 = 0 := map_zero (U.conjSubalgebraEquiv M)
   let f : {x : Ultraweak M // 0 ≤ x.toElem} →
       {y : Ultraweak (U.conjVonNeumannAlgebra M) // 0 ≤ y.toElem} :=
-    fun x ↦ ⟨Ultraweak.ofElem (U.conjSubalgebraEquiv M x.1.toElem), by
+    fun x ↦ ⟨Ultraweak.ofElem (U.conjSubalgebraEquiv M x.val.toElem), by
       rw [← h0, conjSubalgebraEquiv_le_iff]
-      exact x.2⟩
+      exact x.property⟩
   have hf_cont : Continuous f :=
-    Continuous.subtype_mk ((continuous_conjUltraweak U M).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((continuous_conjUltraweak U M).comp continuous_subtypeVal) _
   have hcomp := hconj.comp hf_cont
   simpa only [Function.comp_def, f, U.conjWeight_conj] using hcomp
 
@@ -1313,12 +1319,13 @@ theorem isWeight_vectorWeight (M : VonNeumannAlgebra H) (ξ : H) :
         (Subtype.coe_le_coe.mpr hy)).re_inner_nonneg_right ξ
     have hadd : (⟪ξ, ((x + y : M) : H →L[ℂ] H) ξ⟫_ℂ).re =
         (⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re + (⟪ξ, (y : H →L[ℂ] H) ξ⟫_ℂ).re := by
-      simp
+      simp [inner_add_right]
     rw [hadd, ENNReal.ofReal_add hre_x hre_y]
   · have hrx : 0 ≤ (r : ℂ) • x := nnreal_smul_nonneg_vn r hx
     rw [vectorWeight_apply_of_nonneg hrx, vectorWeight_apply_of_nonneg hx]
     have hin : (⟪ξ, (((r : ℂ) • x : M) : H →L[ℂ] H) ξ⟫_ℂ).re =
         (r : ℝ) * (⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ).re := by
+      rw [SetLike.val_smul, smul_apply, inner_smul_right]
       simp
     rw [hin, ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_coe_nnreal]
 
@@ -1326,19 +1333,19 @@ theorem isWeight_vectorWeight (M : VonNeumannAlgebra H) (ξ : H) :
 theorem isSigmaWeaklyLowerSemicontinuous_vectorWeight (M : VonNeumannAlgebra H) (ξ : H) :
     M.IsSigmaWeaklyLowerSemicontinuous (vectorWeight M ξ) := by
   rw [isSigmaWeaklyLowerSemicontinuous_iff]
-  have heq : (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ vectorWeight M ξ x.1.toElem) =
+  have heq : (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦ vectorWeight M ξ x.val.toElem) =
       fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦
-        ENNReal.ofReal (⟪ξ, (x.1.toElem : H →L[ℂ] H) ξ⟫_ℂ).re := by
+        ENNReal.ofReal (⟪ξ, (x.val.toElem : H →L[ℂ] H) ξ⟫_ℂ).re := by
     ext ⟨y, hy⟩
     exact vectorWeight_apply_of_nonneg hy
   rw [heq]
   have hcont : Continuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦
-      ENNReal.ofReal (⟪ξ, (x.1.toElem : H →L[ℂ] H) ξ⟫_ℂ).re) := by
+      ENNReal.ofReal (⟪ξ, (x.val.toElem : H →L[ℂ] H) ξ⟫_ℂ).re) := by
     refine ENNReal.continuous_ofReal.comp (Complex.continuous_re.comp ?_)
     have hwot : Continuous (fun x : {y : Ultraweak M // 0 ≤ y.toElem} ↦
-        ContinuousLinearMapWOT.ofCLM (x.1.toElem : H →L[ℂ] H)) :=
+        ContinuousLinearMapWOT.ofCLM (x.val.toElem : H →L[ℂ] H)) :=
       ContinuousLinearMapUltraweak.continuous_toWOT.comp
-        (Ultraweak.isInducing_toUltraweakCLM.continuous.comp continuous_subtype_val)
+        (Ultraweak.isInducing_toUltraweakCLM.continuous.comp continuous_subtypeVal)
     exact (ContinuousLinearMapWOT.continuous_inner_apply continuous_id ξ ξ).comp hwot
   exact hcont.lowerSemicontinuous
 

@@ -36,6 +36,11 @@ proves basic order, sandwich, and derivative properties including $\eta(f') = \e
   `Real.HasGrowthExponent.of_sandwich`, `Real.HasGrowthExponent.deriv_eq_sub_one`: uniqueness,
   power sandwich estimates, divergence for positive exponent, squeeze property, and the identity
   $\eta(f') = \eta(f) - 1$.
+
+## References
+
+* John M. Campbell, *The prime-counting Copeland-Erdős constant*, arXiv:2309.13520 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

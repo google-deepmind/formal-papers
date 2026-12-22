@@ -250,7 +250,8 @@ theorem map_iterAdPoly {d : ℕ} {A B : Type*} [CommRing A] [Algebra ℝ A]
 theorem adPoly_congr_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ} (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     {U₁ U₂ V₁ V₂ : Fin d → Polynomial A} {r : Fin d}
-    (hU : ∀ i : Fin d, i.1 < r.1 → U₁ i = U₂ i) (hV : ∀ j : Fin d, j.1 < r.1 → V₁ j = V₂ j) :
+    (hU : ∀ i : Fin d, i.val < r.val → U₁ i = U₂ i) (hV : ∀ j : Fin d, j.val < r.val →
+      V₁ j = V₂ j) :
     adPoly c U₁ V₁ r = adPoly c U₂ V₂ r := by
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases hij : r ≤ max i j
@@ -263,8 +264,8 @@ theorem iterAdPoly_congr_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ} (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     {U₁ U₂ V₁ V₂ : Fin d → Polynomial A} :
     ∀ {k : ℕ}, 1 ≤ k → ∀ {r : Fin d},
-      (∀ i : Fin d, i.1 < r.1 → U₁ i = U₂ i) →
-      (∀ j : Fin d, j.1 < r.1 → V₁ j = V₂ j) →
+      (∀ i : Fin d, i.val < r.val → U₁ i = U₂ i) →
+      (∀ j : Fin d, j.val < r.val → V₁ j = V₂ j) →
       iterAdPoly c U₁ k V₁ r = iterAdPoly c U₂ k V₂ r
   | 0, hk, _, _, _ => by omega
   | 1, _, r, hU, hV => adPoly_congr_lt hstrict hU hV
@@ -278,15 +279,15 @@ theorem iterAdPoly_eq_zero_of_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ
     {c : Fin d → Fin d → Fin d → ℝ} (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     (U : Fin d → Polynomial A) :
     ∀ (k m : ℕ) (V : Fin d → Polynomial A),
-      (∀ i : Fin d, i.1 < m → V i = 0) →
-      ∀ r : Fin d, r.1 < m + k → iterAdPoly c U k V r = 0
+      (∀ i : Fin d, i.val < m → V i = 0) →
+      ∀ r : Fin d, r.val < m + k → iterAdPoly c U k V r = 0
   | 0, m, V, hV, r, hr => hV r (by omega)
   | k + 1, m, V, hV, r, hr => by
     rw [iterAdPoly_succ, adPoly_def]
     refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
     by_cases hij : r ≤ max i j
     · simp [hstrict i j r hij]
-    · have hj : j.1 < r.1 := lt_of_le_of_lt (le_max_right i j) (not_le.mp hij)
+    · have hj : j.val < r.val := lt_of_le_of_lt (le_max_right i j) (not_le.mp hij)
       rw [iterAdPoly_eq_zero_of_lt hstrict U k m V hV j (by omega), mul_zero]
 
 theorem iterAdPoly_eq_zero_of_ge_dim {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
@@ -343,8 +344,8 @@ noncomputable def bchPolyAux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
   | m + 1 =>
     let prev := bchPolyAux c x y m
     let prev' := fun j ↦ (prev j).derivative
-    fun r ↦ if r.1 < m then prev r
-      else if r.1 = m then
+    fun r ↦ if r.val < m then prev r
+      else if r.val = m then
         Polynomial.C (x r) + integratePoly (Polynomial.C (y r) -
           ∑ k ∈ Finset.Ico 1 d,
             Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
@@ -358,8 +359,8 @@ noncomputable def bchPolyAux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
 theorem bchPolyAux_succ {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x y : Fin d → A) (m : ℕ) (r : Fin d) :
     bchPolyAux c x y (m + 1) r =
-      if r.1 < m then bchPolyAux c x y m r
-      else if r.1 = m then
+      if r.val < m then bchPolyAux c x y m r
+      else if r.val = m then
         Polynomial.C (x r) + integratePoly (Polynomial.C (y r) -
           ∑ k ∈ Finset.Ico 1 d,
             Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
@@ -387,7 +388,7 @@ lemma bchCoord_def {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
 
 theorem bchPolyAux_eq_of_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x y : Fin d → A) :
-    ∀ {m n : ℕ} {r : Fin d}, r.1 < m → m ≤ n →
+    ∀ {m n : ℕ} {r : Fin d}, r.val < m → m ≤ n →
       bchPolyAux c x y n r = bchPolyAux c x y m r
   | m, n, r, hrm, hmn => by
     induction n with
@@ -401,8 +402,8 @@ theorem bchPolyAux_eq_of_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
 
 theorem bchPoly_eq_bchPolyAux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x y : Fin d → A) (r : Fin d) :
-    bchPoly c x y r = bchPolyAux c x y (r.1 + 1) r :=
-  bchPolyAux_eq_of_lt c x y (Nat.lt_succ_self r.1) r.2
+    bchPoly c x y r = bchPolyAux c x y (r.val + 1) r :=
+  bchPolyAux_eq_of_lt c x y (Nat.lt_succ_self r.val) r.isLt
 
 @[simp] theorem bchPoly_eval_zero {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x y : Fin d → A) (r : Fin d) :
@@ -424,8 +425,8 @@ theorem bchPoly_derivative {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   congr 1
   refine iterAdPoly_congr_lt hstrict (Finset.mem_Ico.mp hk).1
-    (fun i hi ↦ (bchPolyAux_eq_of_lt c x y hi r.2.le).symm)
-    (fun j hj ↦ congrArg Polynomial.derivative (bchPolyAux_eq_of_lt c x y hj r.2.le).symm)
+    (fun i hi ↦ (bchPolyAux_eq_of_lt c x y hi r.isLt.le).symm)
+    (fun j hj ↦ congrArg Polynomial.derivative (bchPolyAux_eq_of_lt c x y hj r.isLt.le).symm)
 
 /-- Differential equation satisfied by `bchPoly c x y`:
 $\sum_{k=0}^{d-1} \frac{(-1)^k}{(k+1)!} \mathrm{ad}(Z)^k(Z') = y$. -/
@@ -455,7 +456,7 @@ theorem bchPoly_unique {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
           Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
             iterAdPoly c W k (fun j ↦ (W j).derivative) r = Polynomial.C (y r)) :
     W = bchPoly c x y := by
-  have hstep : ∀ n : ℕ, ∀ r : Fin d, r.1 < n → W r = bchPoly c x y r := by
+  have hstep : ∀ n : ℕ, ∀ r : Fin d, r.val < n → W r = bchPoly c x y r := by
     intro n
     induction n with
     | zero => intro r hr; omega
@@ -468,7 +469,7 @@ theorem bchPoly_unique {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
         have h2 := bchPoly_ode hstrict x y r
         have hsplit : Finset.range d = insert 0 (Finset.Ico 1 d) := by
           ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]
-          have : 0 < d := lt_of_le_of_lt (Nat.zero_le _) r.2
+          have : 0 < d := lt_of_le_of_lt (Nat.zero_le _) r.isLt
           omega
         rw [hsplit, Finset.sum_insert (by simp)] at h1 h2
         simp only [pow_zero, zero_add, Nat.factorial_one, Nat.cast_one, div_one, map_one,
@@ -486,7 +487,7 @@ theorem bchPoly_unique {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
             (fun j hj ↦ congrArg Polynomial.derivative (ih j (by omega)))
         rw [htail] at h1
         exact add_right_cancel (h1.trans h2.symm)
-  exact funext fun r ↦ hstep d r r.2
+  exact funext fun r ↦ hstep d r r.isLt
 
 theorem map_bchPoly {d : ℕ} {A B : Type*} [CommRing A] [Algebra ℝ A] [CommRing B] [Algebra ℝ B]
     (φ : A →ₐ[ℝ] B) {c : Fin d → Fin d → Fin d → ℝ}
@@ -587,7 +588,7 @@ theorem bchCoord_smul_add {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     funext fun j ↦ by simp [W, Polynomial.derivative_mul]
   have hW_poly : W = bchPoly c (fun r ↦ a * v r) (fun r ↦ b * v r) := by
     refine bchPoly_unique hstrict (fun r ↦ by simp [W]) (fun r ↦ ?_)
-    have hd : 0 < d := lt_of_le_of_lt (Nat.zero_le _) r.2
+    have hd : 0 < d := lt_of_le_of_lt (Nat.zero_le _) r.isLt
     have hsplit : Finset.range d = insert 0 (Finset.Ico 1 d) := by
       ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
     rw [hsplit, Finset.sum_insert (by simp)]
@@ -820,13 +821,13 @@ theorem bchCoord_smul_scale {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
 
 /-- Truncation of a vector to indices strictly below $r$. -/
 def truncFin {d : ℕ} {A : Type*} [Zero A] (r : Fin d) (x : Fin d → A) : Fin d → A :=
-  fun i ↦ if i.1 < r.1 then x i else 0
+  fun i ↦ if i.val < r.val then x i else 0
 
 @[simp] theorem truncFin_apply_of_lt {d : ℕ} {A : Type*} [Zero A] {r i : Fin d}
-    (h : i.1 < r.1) (x : Fin d → A) : truncFin r x i = x i := by simp [truncFin, h]
+    (h : i.val < r.val) (x : Fin d → A) : truncFin r x i = x i := by simp [truncFin, h]
 
 @[simp] theorem truncFin_apply_of_le {d : ℕ} {A : Type*} [Zero A] {r i : Fin d}
-    (h : r.1 ≤ i.1) (x : Fin d → A) : truncFin r x i = 0 := by
+    (h : r.val ≤ i.val) (x : Fin d → A) : truncFin r x i = 0 := by
   simp [truncFin, not_lt.mpr h]
 
 @[simp] theorem truncFin_zero {d : ℕ} {A : Type*} [Zero A] (r : Fin d) :
@@ -834,13 +835,13 @@ def truncFin {d : ℕ} {A : Type*} [Zero A] (r : Fin d) (x : Fin d → A) : Fin 
 
 @[simp] theorem truncFin_idem {d : ℕ} {A : Type*} [Zero A] (r : Fin d) (x : Fin d → A) :
     truncFin r (truncFin r x) = truncFin r x := by
-  ext i; by_cases h : i.1 < r.1 <;> simp [truncFin, h]
+  ext i; by_cases h : i.val < r.val <;> simp [truncFin, h]
 
 theorem bchPolyAux_congr_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     {x₁ x₂ y₁ y₂ : Fin d → A} :
-    ∀ {m : ℕ}, (∀ i : Fin d, i.1 < m → x₁ i = x₂ i ∧ y₁ i = y₂ i) →
+    ∀ {m : ℕ}, (∀ i : Fin d, i.val < m → x₁ i = x₂ i ∧ y₁ i = y₂ i) →
       bchPolyAux c x₁ y₁ m = bchPolyAux c x₂ y₂ m
   | 0, _ => rfl
   | m + 1, hxy => by
@@ -857,10 +858,10 @@ theorem bchCoord_congr_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     {x₁ x₂ y₁ y₂ : Fin d → A} {r : Fin d}
-    (hxy : ∀ i : Fin d, i.1 ≤ r.1 → x₁ i = x₂ i ∧ y₁ i = y₂ i) :
+    (hxy : ∀ i : Fin d, i.val ≤ r.val → x₁ i = x₂ i ∧ y₁ i = y₂ i) :
     bchCoord c x₁ y₁ r = bchCoord c x₂ y₂ r := by
   rw [bchCoord_def, bchCoord_def, bchPoly_eq_bchPolyAux, bchPoly_eq_bchPolyAux]
-  rw [bchPolyAux_congr_lt hstrict (m := r.1 + 1) fun i hi ↦ hxy i (Nat.lt_succ_iff.mp hi)]
+  rw [bchPolyAux_congr_lt hstrict (m := r.val + 1) fun i hi ↦ hxy i (Nat.lt_succ_iff.mp hi)]
 
 /-- Strictly lower-triangular remainder formula for `bchCoord`:
 $(x *_{\mathrm{BCH}} y)_r = x_r + y_r +
@@ -870,7 +871,7 @@ theorem bchCoord_eq_add_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     (x y : Fin d → A) (r : Fin d) :
     bchCoord c x y r = x r + y r + bchCoord c (truncFin r x) (truncFin r y) r := by
-  have hprev : bchPolyAux c x y r.1 = bchPolyAux c (truncFin r x) (truncFin r y) r.1 :=
+  have hprev : bchPolyAux c x y r.val = bchPolyAux c (truncFin r x) (truncFin r y) r.val :=
     bchPolyAux_congr_lt hstrict fun i hi ↦ ⟨(truncFin_apply_of_lt hi x).symm,
       (truncFin_apply_of_lt hi y).symm⟩
   rw [bchCoord_def, bchCoord_def, bchPoly_eq_bchPolyAux, bchPoly_eq_bchPolyAux]
@@ -879,16 +880,16 @@ theorem bchCoord_eq_add_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
   rw [integratePoly_sub, integratePoly_C]
   have hneg : integratePoly (-∑ k ∈ Finset.Ico 1 d,
       Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
-        iterAdPoly c (bchPolyAux c (truncFin r x) (truncFin r y) r.1) k
-          (fun j ↦ (bchPolyAux c (truncFin r x) (truncFin r y) r.1 j).derivative) r) =
+        iterAdPoly c (bchPolyAux c (truncFin r x) (truncFin r y) r.val) k
+          (fun j ↦ (bchPolyAux c (truncFin r x) (truncFin r y) r.val j).derivative) r) =
       -integratePoly (∑ k ∈ Finset.Ico 1 d,
         Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
-          iterAdPoly c (bchPolyAux c (truncFin r x) (truncFin r y) r.1) k
-            (fun j ↦ (bchPolyAux c (truncFin r x) (truncFin r y) r.1 j).derivative) r) := by
+          iterAdPoly c (bchPolyAux c (truncFin r x) (truncFin r y) r.val) k
+            (fun j ↦ (bchPolyAux c (truncFin r x) (truncFin r y) r.val j).derivative) r) := by
     have := integratePoly_sub (0 : Polynomial A) (∑ k ∈ Finset.Ico 1 d,
       Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
-        iterAdPoly c (bchPolyAux c (truncFin r x) (truncFin r y) r.1) k
-          (fun j ↦ (bchPolyAux c (truncFin r x) (truncFin r y) r.1 j).derivative) r)
+        iterAdPoly c (bchPolyAux c (truncFin r x) (truncFin r y) r.val) k
+          (fun j ↦ (bchPolyAux c (truncFin r x) (truncFin r y) r.val j).derivative) r)
     simpa using this
   rw [hneg]
   simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_neg, Polynomial.eval_mul,
@@ -899,8 +900,8 @@ theorem bchPolyAux_eq_C_of_y_zero {d : ℕ} {A : Type*} [CommRing A] [Algebra �
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     {x y : Fin d → A} :
-    ∀ {m : ℕ}, (∀ i : Fin d, i.1 < m → y i = 0) →
-      ∀ r : Fin d, r.1 < m → bchPolyAux c x y m r = Polynomial.C (x r)
+    ∀ {m : ℕ}, (∀ i : Fin d, i.val < m → y i = 0) →
+      ∀ r : Fin d, r.val < m → bchPolyAux c x y m r = Polynomial.C (x r)
   | 0, _, r, hr => by omega
   | m + 1, hy, r, hr => by
     have hprev := bchPolyAux_eq_C_of_y_zero hstrict (x := x) (m := m)
@@ -926,29 +927,29 @@ theorem bchPolyAux_eq_C_of_y_zero {d : ℕ} {A : Type*} [CommRing A] [Algebra �
 theorem bchCoord_eq_left_of_y_zero_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
-    {x y : Fin d → A} {m : ℕ} (hy : ∀ i : Fin d, i.1 < m → y i = 0)
-    {r : Fin d} (hr : r.1 < m) : bchCoord c x y r = x r := by
+    {x y : Fin d → A} {m : ℕ} (hy : ∀ i : Fin d, i.val < m → y i = 0)
+    {r : Fin d} (hr : r.val < m) : bchCoord c x y r = x r := by
   rw [bchCoord_def, bchPoly_eq_bchPolyAux, bchPolyAux_eq_C_of_y_zero hstrict
-    (fun i hi ↦ hy i (lt_of_lt_of_le hi hr)) r (Nat.lt_succ_self r.1)]
+    (fun i hi ↦ hy i (lt_of_lt_of_le hi hr)) r (Nat.lt_succ_self r.val)]
   simp
 
 theorem bchCoord_eq_add_of_y_zero_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
-    {x y : Fin d → A} {r : Fin d} (hy : ∀ i : Fin d, i.1 < r.1 → y i = 0) :
+    {x y : Fin d → A} {r : Fin d} (hy : ∀ i : Fin d, i.val < r.val → y i = 0) :
     bchCoord c x y r = x r + y r := by
   have hprev := bchPolyAux_eq_C_of_y_zero hstrict (x := x) hy
   rw [bchCoord_def, bchPoly_eq_bchPolyAux]
   simp only [bchPolyAux, lt_self_iff_false, ↓reduceIte]
   have hzero : ∑ k ∈ Finset.Ico 1 d,
       Polynomial.C (algebraMap ℝ A ((-1 : ℝ) ^ k / ((k + 1).factorial : ℝ))) *
-        iterAdPoly c (bchPolyAux c x y r.1) k
-          (fun j ↦ (bchPolyAux c x y r.1 j).derivative) r = 0 := by
+        iterAdPoly c (bchPolyAux c x y r.val) k
+          (fun j ↦ (bchPolyAux c x y r.val j).derivative) r = 0 := by
     refine Finset.sum_eq_zero fun k hk ↦ ?_
-    have hit : iterAdPoly c (bchPolyAux c x y r.1) k
-        (fun j ↦ (bchPolyAux c x y r.1 j).derivative) r = 0 := by
+    have hit : iterAdPoly c (bchPolyAux c x y r.val) k
+        (fun j ↦ (bchPolyAux c x y r.val j).derivative) r = 0 := by
       rw [iterAdPoly_congr_lt hstrict (Finset.mem_Ico.mp hk).1
-        (U₂ := bchPolyAux c x y r.1) (V₂ := 0) (fun _ _ ↦ rfl)
+        (U₂ := bchPolyAux c x y r.val) (V₂ := 0) (fun _ _ ↦ rfl)
         (fun j hj ↦ by rw [hprev j hj, Polynomial.derivative_C]; rfl)]
       simp
     simp [hit]
@@ -991,7 +992,7 @@ lemma malcevToExp_def {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
 
 theorem malcevToExpAux_congr_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) {t₁ t₂ : Fin d → A} :
-    ∀ {m : ℕ}, (∀ i : Fin d, i.1 < m → t₁ i = t₂ i) →
+    ∀ {m : ℕ}, (∀ i : Fin d, i.val < m → t₁ i = t₂ i) →
       malcevToExpAux c t₁ m = malcevToExpAux c t₂ m
   | 0, _ => rfl
   | m + 1, ht => by
@@ -1005,7 +1006,7 @@ theorem malcevToExpAux_eq_of_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ 
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     (t : Fin d → A) :
-    ∀ {m n : ℕ} {r : Fin d}, r.1 < m → m ≤ n →
+    ∀ {m n : ℕ} {r : Fin d}, r.val < m → m ≤ n →
       malcevToExpAux c t n r = malcevToExpAux c t m r
   | m, n, r, hrm, hmn => by
     induction n with
@@ -1025,10 +1026,10 @@ theorem malcevToExp_eq_add_aux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     (t : Fin d → A) (r : Fin d) :
-    malcevToExp c t r = malcevToExpAux c t r.1 r + t r := by
-  rw [malcevToExp_def, malcevToExpAux_eq_of_lt hstrict t (Nat.lt_succ_self r.1) r.2]
-  simp only [malcevToExpAux, r.2, ↓reduceDIte]
-  have hr : (⟨r.1, r.2⟩ : Fin d) = r := rfl
+    malcevToExp c t r = malcevToExpAux c t r.val r + t r := by
+  rw [malcevToExp_def, malcevToExpAux_eq_of_lt hstrict t (Nat.lt_succ_self r.val) r.isLt]
+  simp only [malcevToExpAux, r.isLt, ↓reduceDIte]
+  have hr : (⟨r.val, r.isLt⟩ : Fin d) = r := rfl
   rw [bchCoord_eq_add_of_y_zero_lt hstrict
     (fun i hi ↦ Pi.single_eq_of_ne (Fin.ne_of_lt hi) _), hr, Pi.single_eq_same]
 
@@ -1045,7 +1046,7 @@ theorem malcevToExp_eq_add_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A
 theorem malcevToExp_congr_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
-    {t₁ t₂ : Fin d → A} {r : Fin d} (ht : ∀ i : Fin d, i.1 ≤ r.1 → t₁ i = t₂ i) :
+    {t₁ t₂ : Fin d → A} {r : Fin d} (ht : ∀ i : Fin d, i.val ≤ r.val → t₁ i = t₂ i) :
     malcevToExp c t₁ r = malcevToExp c t₂ r := by
   rw [malcevToExp_eq_add_aux hstrict t₁ r, malcevToExp_eq_add_aux hstrict t₂ r, ht r le_rfl]
   congr 1
@@ -1073,7 +1074,7 @@ theorem malcevToExp_single {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     malcevToExp c (Pi.single (M := fun _ : Fin d ↦ A) r₀ a) =
       Pi.single (M := fun _ : Fin d ↦ A) r₀ a := by
   have haux : ∀ m : ℕ, malcevToExpAux c (Pi.single (M := fun _ : Fin d ↦ A) r₀ a) m =
-      if r₀.1 < m then Pi.single (M := fun _ : Fin d ↦ A) r₀ a else 0 := by
+      if r₀.val < m then Pi.single (M := fun _ : Fin d ↦ A) r₀ a else 0 := by
     intro m; induction m with
     | zero => simp [malcevToExpAux]
     | succ m ih =>
@@ -1093,7 +1094,7 @@ theorem malcevToExp_single {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
       · omega
       · omega
       · rfl
-  simpa [malcevToExp_def, r₀.2] using haux d
+  simpa [malcevToExp_def, r₀.isLt] using haux d
 
 /-- Auxiliary recursion computing inverse second-kind Malcev coordinates from first-kind
 coordinates. -/
@@ -1102,8 +1103,8 @@ noncomputable def expToMalcevAux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ
   | 0 => 0
   | m + 1 =>
     let prev := expToMalcevAux c x m
-    fun r ↦ if r.1 < m then prev r
-      else if r.1 = m then x r - malcevToExpAux c prev m r
+    fun r ↦ if r.val < m then prev r
+      else if r.val = m then x r - malcevToExpAux c prev m r
       else 0
 
 @[simp] theorem expToMalcevAux_zero {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
@@ -1113,8 +1114,8 @@ noncomputable def expToMalcevAux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ
 theorem expToMalcevAux_succ {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x : Fin d → A) (m : ℕ) (r : Fin d) :
     expToMalcevAux c x (m + 1) r =
-      if r.1 < m then expToMalcevAux c x m r
-      else if r.1 = m then x r - malcevToExpAux c (expToMalcevAux c x m) m r
+      if r.val < m then expToMalcevAux c x m r
+      else if r.val = m then x r - malcevToExpAux c (expToMalcevAux c x m) m r
       else 0 := rfl
 
 /-- Exact polynomial inverse of `malcevToExp c`, mapping first-kind exponential coordinates
@@ -1129,7 +1130,7 @@ lemma expToMalcev_def {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
 
 theorem expToMalcevAux_eq_of_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x : Fin d → A) :
-    ∀ {m n : ℕ} {r : Fin d}, r.1 < m → m ≤ n →
+    ∀ {m n : ℕ} {r : Fin d}, r.val < m → m ≤ n →
       expToMalcevAux c x n r = expToMalcevAux c x m r
   | m, n, r, hrm, hmn => by
     induction n with
@@ -1143,7 +1144,7 @@ theorem expToMalcevAux_eq_of_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ 
 
 theorem expToMalcevAux_congr_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) {x₁ x₂ : Fin d → A} :
-    ∀ {m : ℕ}, (∀ i : Fin d, i.1 < m → x₁ i = x₂ i) →
+    ∀ {m : ℕ}, (∀ i : Fin d, i.val < m → x₁ i = x₂ i) →
       expToMalcevAux c x₁ m = expToMalcevAux c x₂ m
   | 0, _ => rfl
   | m + 1, hx => by
@@ -1157,21 +1158,21 @@ theorem expToMalcevAux_congr_lt {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ 
 
 theorem expToMalcev_eq_sub_aux {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x : Fin d → A) (r : Fin d) :
-    expToMalcev c x r = x r - malcevToExpAux c (expToMalcevAux c x r.1) r.1 r := by
-  rw [expToMalcev_def, expToMalcevAux_eq_of_lt c x (Nat.lt_succ_self r.1) r.2]
+    expToMalcev c x r = x r - malcevToExpAux c (expToMalcevAux c x r.val) r.val r := by
+  rw [expToMalcev_def, expToMalcevAux_eq_of_lt c x (Nat.lt_succ_self r.val) r.isLt]
   simp [expToMalcevAux]
 
 theorem expToMalcev_eq_add_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) (x : Fin d → A) (r : Fin d) :
     expToMalcev c x r = x r + expToMalcev c (truncFin r x) r := by
-  have hprev : expToMalcevAux c x r.1 = expToMalcevAux c (truncFin r x) r.1 :=
+  have hprev : expToMalcevAux c x r.val = expToMalcevAux c (truncFin r x) r.val :=
     expToMalcevAux_congr_lt c fun i hi ↦ (truncFin_apply_of_lt hi x).symm
   rw [expToMalcev_eq_sub_aux, expToMalcev_eq_sub_aux, truncFin_apply_of_le le_rfl, hprev]
   ring
 
 theorem expToMalcev_congr_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     (c : Fin d → Fin d → Fin d → ℝ) {x₁ x₂ : Fin d → A} {r : Fin d}
-    (hx : ∀ i : Fin d, i.1 ≤ r.1 → x₁ i = x₂ i) :
+    (hx : ∀ i : Fin d, i.val ≤ r.val → x₁ i = x₂ i) :
     expToMalcev c x₁ r = expToMalcev c x₂ r := by
   rw [expToMalcev_eq_sub_aux, expToMalcev_eq_sub_aux, hx r le_rfl,
     expToMalcevAux_congr_lt c fun i hi ↦ hx i hi.le]
@@ -1182,16 +1183,16 @@ theorem expToMalcev_congr_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     malcevToExp c (expToMalcev c x) = x := by
   ext r
   rw [malcevToExp_eq_add_aux hstrict, expToMalcev_eq_sub_aux]
-  have hcongr : malcevToExpAux c (expToMalcev c x) r.1 =
-      malcevToExpAux c (expToMalcevAux c x r.1) r.1 :=
-    malcevToExpAux_congr_lt c fun i hi ↦ expToMalcevAux_eq_of_lt c x hi r.2.le
+  have hcongr : malcevToExpAux c (expToMalcev c x) r.val =
+      malcevToExpAux c (expToMalcevAux c x r.val) r.val :=
+    malcevToExpAux_congr_lt c fun i hi ↦ expToMalcevAux_eq_of_lt c x hi r.isLt.le
   rw [hcongr]; ring
 
 @[simp] theorem expToMalcev_malcevToExp {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0) (t : Fin d → A) :
     expToMalcev c (malcevToExp c t) = t := by
-  have hstep : ∀ n : ℕ, ∀ r : Fin d, r.1 < n → expToMalcev c (malcevToExp c t) r = t r := by
+  have hstep : ∀ n : ℕ, ∀ r : Fin d, r.val < n → expToMalcev c (malcevToExp c t) r = t r := by
     intro n; induction n with
     | zero => intro r hr; omega
     | succ n ih =>
@@ -1199,13 +1200,13 @@ theorem expToMalcev_congr_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
       rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hr) with hlt | heq
       · exact ih r hlt
       · rw [expToMalcev_eq_sub_aux, malcevToExp_eq_add_aux hstrict]
-        have hcongr : malcevToExpAux c (expToMalcevAux c (malcevToExp c t) r.1) r.1 =
-            malcevToExpAux c t r.1 :=
+        have hcongr : malcevToExpAux c (expToMalcevAux c (malcevToExp c t) r.val) r.val =
+            malcevToExpAux c t r.val :=
           malcevToExpAux_congr_lt c fun i hi ↦ by
-            rw [← expToMalcevAux_eq_of_lt c (malcevToExp c t) hi r.2.le]
+            rw [← expToMalcevAux_eq_of_lt c (malcevToExp c t) hi r.isLt.le]
             exact ih i (by omega)
         rw [hcongr]; ring
-  exact funext fun r ↦ hstep d r r.2
+  exact funext fun r ↦ hstep d r r.isLt
 
 @[simp] theorem expToMalcev_zero {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
@@ -1315,8 +1316,8 @@ theorem malcevMul_congr_le {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     {c : Fin d → Fin d → Fin d → ℝ}
     (hstrict : ∀ i j r : Fin d, r ≤ max i j → c i j r = 0)
     {t₁ t₂ u₁ u₂ : Fin d → A} {r : Fin d}
-    (ht : ∀ i : Fin d, i.1 ≤ r.1 → t₁ i = t₂ i)
-    (hu : ∀ i : Fin d, i.1 ≤ r.1 → u₁ i = u₂ i) :
+    (ht : ∀ i : Fin d, i.val ≤ r.val → t₁ i = t₂ i)
+    (hu : ∀ i : Fin d, i.val ≤ r.val → u₁ i = u₂ i) :
     malcevMul c t₁ u₁ r = malcevMul c t₂ u₂ r := by
   rw [malcevMul_def, malcevMul_def]
   refine expToMalcev_congr_le c fun i hi ↦ ?_
@@ -1337,7 +1338,7 @@ theorem malcevMul_eq_add_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
   have htr_z : truncFin r (bchCoord c (malcevToExp c t) (malcevToExp c u)) =
       truncFin r (bchCoord c (malcevToExp c (truncFin r t)) (malcevToExp c (truncFin r u))) := by
     ext i
-    by_cases hi : i.1 < r.1
+    by_cases hi : i.val < r.val
     · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi]
       refine bchCoord_congr_le hstrict fun j hj ↦ ?_
       exact ⟨malcevToExp_congr_le hstrict fun k hk ↦
@@ -1347,14 +1348,14 @@ theorem malcevMul_eq_add_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
     · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
   have htr_t : truncFin r (malcevToExp c t) = truncFin r (malcevToExp c (truncFin r t)) := by
     ext i
-    by_cases hi : i.1 < r.1
+    by_cases hi : i.val < r.val
     · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi]
       exact malcevToExp_congr_le hstrict fun k hk ↦
         (truncFin_apply_of_lt (lt_of_le_of_lt hk hi) t).symm
     · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
   have htr_u : truncFin r (malcevToExp c u) = truncFin r (malcevToExp c (truncFin r u)) := by
     ext i
-    by_cases hi : i.1 < r.1
+    by_cases hi : i.val < r.val
     · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi]
       exact malcevToExp_congr_le hstrict fun k hk ↦
         (truncFin_apply_of_lt (lt_of_le_of_lt hk hi) u).symm
@@ -1375,7 +1376,7 @@ theorem malcevInv_eq_neg_rem {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
   have heR := expToMalcev_eq_add_rem c (-malcevToExp c (truncFin r t)) r
   have htr : truncFin r (-malcevToExp c t) = truncFin r (-malcevToExp c (truncFin r t)) := by
     ext i
-    by_cases hi : i.1 < r.1
+    by_cases hi : i.val < r.val
     · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi, Pi.neg_apply, Pi.neg_apply]
       congr 1
       exact malcevToExp_congr_le hstrict fun k hk ↦

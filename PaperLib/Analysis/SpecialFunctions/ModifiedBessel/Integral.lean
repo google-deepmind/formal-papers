@@ -118,7 +118,7 @@ theorem besselI_int_eq_integral (n : ℤ) (z : ℂ) :
     have harg : I * (I * z * -cos (φ : ℂ) - n * (φ - Real.pi / 2)) =
         z * cos (φ : ℂ) + -(I * n * φ) + n * (Real.pi / 2 * I) := by
       linear_combination -z * cos (φ : ℂ) * I_sq
-    rw [harg, exp_add, exp_add, exp_int_mul, exp_pi_div_two_mul_I]
+    rw [harg, exp_add, exp_add, exp_intCast_mul, exp_pi_div_two_mul_I]
     have hcancel : I ^ (-n) * I ^ n = 1 := by
       rw [← zpow_add₀ I_ne_zero, neg_add_cancel, zpow_zero]
     calc I ^ (-n) * (exp (z * cos (φ : ℂ)) * exp (-(I * n * φ)) * I ^ n)

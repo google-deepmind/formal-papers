@@ -58,6 +58,11 @@ This module formalizes **Moore graphs of diameter $2$** (Hoffman and Singleton 1
   `SimpleGraph.isMooreGraphDiamTwo_petersenGraph`
 - `SimpleGraph.Connected.firstZagrebIndex_le_card_mul_card_add_one_sub_radius`,
   `SimpleGraph.Connected.firstZagrebIndex_eq_card_mul_card_add_one_sub_radius_iff`
+
+## References
+
+* Sanju Vaidya, Cheng Chang, *Vulnerability Measures and Zagreb Indices of Graphs*,
+  arXiv:2505.24707 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

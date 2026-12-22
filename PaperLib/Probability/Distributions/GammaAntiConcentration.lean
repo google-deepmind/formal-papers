@@ -60,6 +60,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
 * [V. I. Bogachev, *Measure Theory. Vol. I, II*][bogachev2007] (2007), Springer-Verlag, Berlin,
   Vol. I, Ch. 2 & Ch. 3, doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
+* André Galligo, Joseph Najnudel, Truong Vu, *Anti-concentration applied to roots of randomized
+  derivatives of polynomials*, arXiv:2404.12472 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -78,6 +78,8 @@ Mathlib's convention, `RightRigidCategory A`, where `Xᘁ` carries `ε_ X Xᘁ :
   `doi:10.1090/surv/205`.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
   `doi:10.1017/cbo9781139644136`.
+* Zhenbang Zuo, Gongxiang Liu, *Quotient Category of a Multiring Category*, arXiv:2403.06244
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

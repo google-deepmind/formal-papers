@@ -44,6 +44,11 @@ motion `W`:
 * `ProbabilityTheory.exists_isBrownianSDESystemSolution_of_lipschitzBound`
 * `ProbabilityTheory.isBrownianSDESystemSolution_indist_of_lipschitz`
 * `ProbabilityTheory.isBrownianSDESystemSolution_stopped_indist_of_eqOn`
+
+## References
+
+* Jiaxun Li, Yanni Xiao, *Analysis of a stochastic SIR model with media effects*,
+  arXiv:2309.08126 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +291,7 @@ private lemma brownianIntegrable_comp_pi_of_bdd {d : ℕ} {Ω : Type*} {mΩ : Me
   refine ⟨hp, fun T ↦ ?_⟩
   have hfin : IsFiniteMeasure
       (((volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ)).prod P) := by
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     infer_instance
   exact MemLp.of_bound (hp.mono ℱ.predictable_le_prod).aestronglyMeasurable M
     (.of_forall fun p ↦ by rw [Real.norm_eq_abs]; exact hf_bdd _)

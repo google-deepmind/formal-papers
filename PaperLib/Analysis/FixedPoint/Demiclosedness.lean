@@ -1,66 +1,106 @@
 module
 
 public import PaperLib.Analysis.FixedPoint.KrasnoselskiiAveraging
-public import Mathlib.Analysis.Convex.Uniform
+public import PaperLib.Analysis.FormalizedPaper.FejerMonotone
+public import PaperLib.Analysis.NormedSpace.Opial
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 
-import PaperLib.Analysis.BanachLocalTheory.MaureyPisier
+import PaperLib.Analysis.FixedPoint.BrowderGohdeKirk
+import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.l2Space
-import TauCeti.Analysis.Normed.Lp.Dual
+import Mathlib.Topology.Algebra.Order.LiminfLimsup
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.LocallyConvex.Mazur
+import TauCeti.Analysis.Normed.Lp.Dual
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
-# Demiclosedness Principle in Uniformly Convex Normed Spaces
+# Demiclosedness, Weak Cluster Points, Opial Convergence, and Smooth Weak Iteration
 
-This module defines demiclosedness on a subset (`IsDemiclosedAtOn`, `IsDemiclosedOn`) for maps on
-real normed spaces and proves Browder's demiclosedness principle for nonexpansive maps on closed
-convex subsets of uniformly convex real normed spaces without assuming completeness:
+This module develops sequential weak demiclosedness on a subset (`IsDemiclosedAtOn`,
+`IsDemiclosedOn`), sequential weak cluster points (`IsWeakSeqClusterPt`), Browder's
+demiclosedness principle in uniformly convex real normed spaces, Opial's weak convergence theorems,
+and the Reich--Tan--Xu weak iteration theorem under a Fréchet differentiable norm, all proved under
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
-- **Demiclosedness predicates and API**: `IsDemiclosedAtOn`, `IsDemiclosedOn`, unfolding lemmas,
-  fixed-point extraction (`IsDemiclosedAtOn.mem_fixedPointsOn`), scalar-shift and scaling
-  characterizations, and compactness/proper-space criteria (`IsCompact.isDemiclosedOn`,
-  `isDemiclosedOn_of_properSpace`).
-- **Browder's demiclosedness principle**: every nonexpansive map $K$ on a closed convex subset
-  $C$ of a uniformly convex real normed space $E$ has $I - K$ demiclosed on $C$
+- **Demiclosedness predicates and weak cluster API**: `IsDemiclosedAtOn`, `IsDemiclosedOn`,
+  `IsWeakSeqClusterPt`, unfolding/shift/scaling characterizations, fixed-point extraction,
+  compactness and proper-space criteria (`IsCompact.isDemiclosedOn`,
+  `isDemiclosedOn_of_properSpace`), and reflexive sequential weak cluster-point convergence.
+- **Browder's demiclosedness principle**: proved via Kakutani weak-null midpoint contraction and
+  Göhde dyadic midpoint residual stability without completeness
+  (`IsNonexpansiveOn.sub_eq_of_tendsto_toWeakSpace`), together with closed-convex demiclosedness
   (`IsNonexpansiveOn.isDemiclosedAtOn_sub_zero`, `IsNonexpansiveOn.isDemiclosedOn_sub`),
-  proved via Maurey--Pisier nontrivial Rademacher type (excluding finite representability of
-  $\ell^1(\mathbb{N})$), Maurey's empirical approximation, Göhde's dyadic midpoint tree lemma, and
-  Mazur's lemma.
-- **Krasnoselskii-averaged and Hilbert strictly pseudocontractive extensions**:
-  `isDemiclosedOn_sub_of_isNonexpansiveOn_krasnoselskiiAvg` and
-  `IsStrictlyPseudocontractiveOn.isDemiclosedOn_sub`.
-- **Examples and hypothesis-sharpness counterexamples**: positive demiclosedness on
-  $\ell^2(\mathbb{N})$ and $[-1, 1] \subseteq \mathbb{R}$, together with separating counterexamples
-  showing that uniform convexity (on $\ell^2(\mathbb{N}) \times \mathbb{R}$), closedness of $C$,
-  convexity of $C$ (on the unit sphere of $\ell^2(\mathbb{N})$), and nonexpansiveness cannot be
-  omitted.
+  Krasnoselskii-averaged and Hilbert strictly pseudocontractive extensions, and bounded weak
+  cluster-point extraction.
+- **Opial convergence**: strict `limsup` Opial dominance
+  (`limsup_norm_sub_lt_of_tendsto_toWeakSpace`), Opial demiclosedness without uniform convexity
+  (`IsNonexpansiveOn.isDemiclosedOn_sub_of_hasOpial`), and Opial's weak fixed-point theorem
+  (`existsUnique_fixedPoint_tendsto_toWeakSpace_of_hasOpial`).
+- **Smooth weak iteration**: the Tan--Xu directional norm derivative limit
+  (`exists_tendsto_fderiv_norm_sub_of_lipschitzWith`) and the Reich--Tan--Xu smooth weak iteration
+  theorem (`existsUnique_fixedPoint_tendsto_toWeakSpace_of_differentiableAt_norm`).
+- **Examples and hypothesis-sharpness counterexamples**: positive witnesses on
+  `ℓ²(ℕ, ℝ)` and `ℝ`, together with separating counterexamples showing that uniform convexity,
+  closedness, convexity, nonexpansiveness, and asymptotic regularity cannot be omitted.
 
 ## Main declarations
 
-- `IsDemiclosedAtOn`, `isDemiclosedAtOn_def`, `isDemiclosedAtOn_iff`
-- `IsDemiclosedOn`, `isDemiclosedOn_def`, `isDemiclosedOn_iff`,
-  `IsDemiclosedOn.isDemiclosedAtOn`
-- `IsDemiclosedAtOn.mem_fixedPointsOn`,
-  `IsDemiclosedAtOn.mem_fixedPointsOn_of_tendsto_norm_sub_zero`, `isDemiclosedAtOn_smul_iff`,
-  `isDemiclosedOn_smul_iff`, `isDemiclosedAtOn_sub_iff_add_const`, `isDemiclosedOn_sub_iff`,
-  `IsCompact.isDemiclosedOn`, `isDemiclosedOn_of_properSpace`
-- `IsNonexpansiveOn.isDemiclosedAtOn_sub_zero`, `IsNonexpansiveOn.isDemiclosedOn_sub`,
-  `IsNonexpansiveOn.isDemiclosedAtOn_sub`,
-  `IsNonexpansiveOn.mem_fixedPointsOn_of_tendsto_weak_of_tendsto_norm_sub_zero`,
-  `IsNonexpansiveOn.mem_fixedPointsOn_of_tendsto_weak_of_tendsto_sub_zero`,
+- `IsDemiclosedAtOn`, `isDemiclosedAtOn_def`, `isDemiclosedAtOn_iff`, `IsDemiclosedOn`,
+  `isDemiclosedOn_def`, `isDemiclosedOn_iff`, `IsDemiclosedOn.isDemiclosedAtOn`
+- `IsWeakSeqClusterPt`, `isWeakSeqClusterPt_def`, `isWeakSeqClusterPt_iff`,
+  `exists_isWeakSeqClusterPt_of_isBounded`,
+  `tendsto_toWeakSpace_of_isBounded_of_forall_isWeakSeqClusterPt_eq`
+- `IsNonexpansiveOn.sub_eq_of_tendsto_toWeakSpace`, `IsNonexpansiveOn.isDemiclosedAtOn_sub_zero`,
+  `IsNonexpansiveOn.isDemiclosedOn_sub`, `IsNonexpansiveOn.isDemiclosedAtOn_sub`,
+  `exists_mem_fixedPointsOn_isWeakSeqClusterPt_of_isBounded`,
+  `isDemiclosedOn_univ_sub_of_lipschitzWith`, `isWeakSeqClusterPt_mem_fixedPoints_of_lipschitzWith`,
   `isDemiclosedOn_sub_of_isNonexpansiveOn_krasnoselskiiAvg`,
   `IsStrictlyPseudocontractiveOn.isDemiclosedOn_sub`
-- `isDemiclosedOn_sub_lp_two`, `isDemiclosedOn_sub_neg_Icc`,
-  `not_isDemiclosedAtOn_closedBall_lp_two_prod_real`, `not_isDemiclosedAtOn_Ioo_real`,
-  `not_isDemiclosedAtOn_sphere_lp_two`, `not_isDemiclosedAtOn_continuous_closedBall_lp_two`
+- `limsup_norm_sub_lt_of_tendsto_toWeakSpace`,
+  `IsNonexpansiveOn.sub_eq_of_tendsto_toWeakSpace_of_hasOpial`,
+  `IsNonexpansiveOn.isDemiclosedOn_sub_of_hasOpial`,
+  `eq_of_isWeakSeqClusterPt_of_isFejerMonotone_of_hasOpial`,
+  `existsUnique_mem_and_tendsto_toWeakSpace_of_isFejerMonotone_of_hasOpial`,
+  `existsUnique_fixedPoint_tendsto_toWeakSpace_of_hasOpial`
+- `exists_isWeakSeqClusterPt_and_forall_mem_fixedPoints`,
+  `exists_tendsto_fderiv_norm_sub_of_lipschitzWith`,
+  `existsUnique_fixedPoint_tendsto_toWeakSpace_of_differentiableAt_norm`
+
+## References
+
+- Felix E. Browder, *Nonexpansive Nonlinear Operators in a Banach Space*, Proc. Natl. Acad. Sci.
+  54 (1965), 1041–1044. DOI: `10.1073/pnas.54.4.1041`.
+- Zdzisław Opial, *Weak convergence of the sequence of successive approximations for nonexpansive
+  mappings*, Bull. Amer. Math. Soc. 73 (1967), 591–597. DOI: `10.1090/s0002-9904-1967-11761-0`.
+- Simeon Reich, *Weak convergence theorems for nonexpansive mappings in Banach spaces*, J. Math.
+  Anal. Appl. 67 (1979), 274–276. DOI: `10.1016/0022-247x(79)90024-6`.
+- Kok-Keong Tan and Hong-Kun Xu, *Approximating fixed points of nonexpansive mappings by the
+  Ishikawa iteration process*, J. Math. Anal. Appl. 178 (1993), 301–308.
+- Kazimierz Goebel and W. A. Kirk, *Topics in Metric Fixed Point Theory*, Cambridge Univ. Press,
+  1990. DOI: `10.1017/cbo9780511526152`.
+- Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
+  Hilbert Spaces*, 2nd ed., Springer, 2017. DOI: `10.1007/978-3-319-48311-5`.
+* Nida Izhar Mallick, Izhar Uddin, *A simpler and more efficient fixed point iterative scheme*,
+  arXiv:2601.05731 (2026) (source licensed under CC BY 4.0).
 -/
 
-open Bornology Filter Metric Set
-open scoped BigOperators ENNReal NNReal Topology
+open Bornology Filter Function Metric Set
+open scoped ENNReal NNReal Topology
+
+public section
 
 section DemiclosednessDefs
 
@@ -69,14 +109,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A map `f : E → E` on a real normed space `E` is **demiclosed on `C` at `y`** if whenever a
 sequence `(u n)` in `C` converges weakly to `x` and `(f (u n))` converges in norm to `y`,
 then `x ∈ C` and `f x = y`. -/
-@[expose] public def IsDemiclosedAtOn (C : Set E) (f : E → E) (y : E) : Prop :=
+@[expose] def IsDemiclosedAtOn (C : Set E) (f : E → E) (y : E) : Prop :=
   ∀ ⦃u : ℕ → E⦄ ⦃x : E⦄, (∀ n, u n ∈ C) →
     Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)) →
     Tendsto (fun n ↦ f (u n)) atTop (𝓝 y) →
     x ∈ C ∧ f x = y
 
 /-- Definitional equality for `IsDemiclosedAtOn`. -/
-public theorem isDemiclosedAtOn_def (C : Set E) (f : E → E) (y : E) :
+theorem isDemiclosedAtOn_def (C : Set E) (f : E → E) (y : E) :
     IsDemiclosedAtOn C f y =
       (∀ ⦃u : ℕ → E⦄ ⦃x : E⦄, (∀ n, u n ∈ C) →
         Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)) →
@@ -84,7 +124,7 @@ public theorem isDemiclosedAtOn_def (C : Set E) (f : E → E) (y : E) :
         x ∈ C ∧ f x = y) := rfl
 
 /-- Unfolding equivalence for `IsDemiclosedAtOn`. -/
-public theorem isDemiclosedAtOn_iff {C : Set E} {f : E → E} {y : E} :
+theorem isDemiclosedAtOn_iff {C : Set E} {f : E → E} {y : E} :
     IsDemiclosedAtOn C f y ↔
       ∀ ⦃u : ℕ → E⦄ ⦃x : E⦄, (∀ n, u n ∈ C) →
         Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)) →
@@ -93,24 +133,24 @@ public theorem isDemiclosedAtOn_iff {C : Set E} {f : E → E} {y : E} :
 
 /-- A map `f : E → E` on a real normed space `E` is **demiclosed on `C`** if it is demiclosed on
 `C` at every `y : E`. -/
-@[expose] public def IsDemiclosedOn (C : Set E) (f : E → E) : Prop :=
+@[expose] def IsDemiclosedOn (C : Set E) (f : E → E) : Prop :=
   ∀ y : E, IsDemiclosedAtOn C f y
 
 /-- Definitional equality for `IsDemiclosedOn`. -/
-public theorem isDemiclosedOn_def (C : Set E) (f : E → E) :
+theorem isDemiclosedOn_def (C : Set E) (f : E → E) :
     IsDemiclosedOn C f = (∀ y : E, IsDemiclosedAtOn C f y) := rfl
 
 /-- Unfolding equivalence for `IsDemiclosedOn`. -/
-public theorem isDemiclosedOn_iff {C : Set E} {f : E → E} :
+theorem isDemiclosedOn_iff {C : Set E} {f : E → E} :
     IsDemiclosedOn C f ↔ ∀ y : E, IsDemiclosedAtOn C f y := Iff.rfl
 
 /-- Specializing `IsDemiclosedOn` at a point `y : E`. -/
-public theorem IsDemiclosedOn.isDemiclosedAtOn {C : Set E} {f : E → E} (hf : IsDemiclosedOn C f)
+theorem IsDemiclosedOn.isDemiclosedAtOn {C : Set E} {f : E → E} (hf : IsDemiclosedOn C f)
     (y : E) : IsDemiclosedAtOn C f y := hf y
 
 /-- If `x ↦ x - K x` is demiclosed on `C` at `0`, then the weak limit `x` of any sequence
 `(u n)` in `C` with `u n - K (u n) → 0` in norm belongs to `fixedPointsOn C K`. -/
-public theorem IsDemiclosedAtOn.mem_fixedPointsOn {C : Set E} {K : E → E}
+theorem IsDemiclosedAtOn.mem_fixedPointsOn {C : Set E} {K : E → E}
     (hdemi : IsDemiclosedAtOn C (fun x ↦ x - K x) 0) {u : ℕ → E} {x : E}
     (huC : ∀ n, u n ∈ C)
     (hu_weak : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)))
@@ -120,7 +160,7 @@ public theorem IsDemiclosedAtOn.mem_fixedPointsOn {C : Set E} {K : E → E}
   exact mem_fixedPointsOn_iff.mpr ⟨hxC, (sub_eq_zero.mp hx).symm⟩
 
 /-- Variant of `IsDemiclosedAtOn.mem_fixedPointsOn` assuming `‖K (u n) - u n‖ → 0`. -/
-public theorem IsDemiclosedAtOn.mem_fixedPointsOn_of_tendsto_norm_sub_zero {C : Set E} {K : E → E}
+theorem IsDemiclosedAtOn.mem_fixedPointsOn_of_tendsto_norm_sub_zero {C : Set E} {K : E → E}
     (hdemi : IsDemiclosedAtOn C (fun x ↦ x - K x) 0) {u : ℕ → E} {x : E}
     (huC : ∀ n, u n ∈ C)
     (hu_weak : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)))
@@ -130,7 +170,7 @@ public theorem IsDemiclosedAtOn.mem_fixedPointsOn_of_tendsto_norm_sub_zero {C : 
   simpa only [norm_sub_rev] using hu_afps
 
 /-- Scaling a map and target point by a nonzero scalar preserves demiclosedness at a point. -/
-public theorem isDemiclosedAtOn_smul_iff {C : Set E} {f : E → E} {y : E} {c : ℝ} (hc : c ≠ 0) :
+theorem isDemiclosedAtOn_smul_iff {C : Set E} {f : E → E} {y : E} {c : ℝ} (hc : c ≠ 0) :
     IsDemiclosedAtOn C (fun x ↦ c • f x) (c • y) ↔ IsDemiclosedAtOn C f y := by
   simp only [isDemiclosedAtOn_iff, smul_right_inj hc]
   refine forall₄_congr fun u x _ _ ↦ ?_
@@ -141,7 +181,7 @@ public theorem isDemiclosedAtOn_smul_iff {C : Set E} {f : E → E} {y : E} {c : 
     simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using this
 
 /-- Scaling a map by a nonzero scalar preserves demiclosedness on `C`. -/
-public theorem isDemiclosedOn_smul_iff {C : Set E} {f : E → E} {c : ℝ} (hc : c ≠ 0) :
+theorem isDemiclosedOn_smul_iff {C : Set E} {f : E → E} {c : ℝ} (hc : c ≠ 0) :
     IsDemiclosedOn C (fun x ↦ c • f x) ↔ IsDemiclosedOn C f := by
   simp only [isDemiclosedOn_iff]
   constructor
@@ -151,29 +191,32 @@ public theorem isDemiclosedOn_smul_iff {C : Set E} {f : E → E} {c : ℝ} (hc :
     rw [heq, isDemiclosedAtOn_smul_iff hc]
     exact h (c⁻¹ • y)
 
+/-- Shift invariance of `IsDemiclosedAtOn`: `f` is demiclosed on `C` at `y` iff `z ↦ f z - y`
+is demiclosed on `C` at `0`. -/
+theorem isDemiclosedAtOn_iff_sub_const {C : Set E} {f : E → E} {y : E} :
+    IsDemiclosedAtOn C f y ↔ IsDemiclosedAtOn C (fun z ↦ f z - y) 0 := by
+  simp only [isDemiclosedAtOn_iff, tendsto_sub_nhds_zero_iff, sub_eq_zero]
+
 /-- Demiclosedness of `x ↦ x - K x` at `y` is equivalent to demiclosedness of
 `x ↦ x - (K x + y)` at `0`. -/
-public theorem isDemiclosedAtOn_sub_iff_add_const (C : Set E) (K : E → E) (y : E) :
+theorem isDemiclosedAtOn_sub_iff_add_const (C : Set E) (K : E → E) (y : E) :
     IsDemiclosedAtOn C (fun x ↦ x - K x) y ↔
       IsDemiclosedAtOn C (fun x ↦ x - (fun z ↦ K z + y) x) 0 := by
-  simp only [isDemiclosedAtOn_iff]
-  refine forall₄_congr fun u x _ _ ↦ ?_
-  have hrew : (fun n ↦ u n - (K (u n) + y)) = fun n ↦ (u n - K (u n)) - y := by
-    ext n; abel
-  have heq : x - (K x + y) = 0 ↔ x - K x = y := by
-    rw [sub_eq_zero, sub_eq_iff_eq_add, add_comm]
-  rw [hrew, tendsto_sub_nhds_zero_iff, heq]
+  rw [isDemiclosedAtOn_iff_sub_const]
+  have hfun : (fun z ↦ (z - K z) - y) = fun x ↦ x - (fun z ↦ K z + y) x := by
+    ext z; dsimp only; abel
+  rw [hfun]
 
 /-- Demiclosedness of `x ↦ x - K x` on `C` holds if and only if `x ↦ x - (K x + y)` is
 demiclosed on `C` at `0` for every `y : E`. -/
-public theorem isDemiclosedOn_sub_iff (C : Set E) (K : E → E) :
+theorem isDemiclosedOn_sub_iff (C : Set E) (K : E → E) :
     IsDemiclosedOn C (fun x ↦ x - K x) ↔
       ∀ y : E, IsDemiclosedAtOn C (fun x ↦ x - (fun z ↦ K z + y) x) 0 := by
   rw [isDemiclosedOn_iff]
   exact forall_congr' fun y ↦ isDemiclosedAtOn_sub_iff_add_const C K y
 
 /-- Every continuous map on a compact subset `C` of a real normed space is demiclosed on `C`. -/
-public theorem IsCompact.isDemiclosedOn {C : Set E} (hC : IsCompact C) {f : E → E}
+theorem IsCompact.isDemiclosedOn {C : Set E} (hC : IsCompact C) {f : E → E}
     (hf : ContinuousOn f C) : IsDemiclosedOn C f := by
   intro y u x huC hu_weak hfu
   have hu_norm : Tendsto u atTop (𝓝 x) :=
@@ -186,7 +229,7 @@ public theorem IsCompact.isDemiclosedOn {C : Set E} (hC : IsCompact C) {f : E �
 
 /-- Every map continuous on a closed subset `C` of a proper (e.g. finite-dimensional) real normed
 space is demiclosed on `C`. -/
-public theorem isDemiclosedOn_of_properSpace [ProperSpace E] {C : Set E} (hC : IsClosed C)
+theorem isDemiclosedOn_of_properSpace [ProperSpace E] {C : Set E} (hC : IsClosed C)
     {f : E → E} (hf : ContinuousOn f C) : IsDemiclosedOn C f := by
   intro y u x huC hu_weak hfu
   obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp hu_weak.isBounded_range_of_toWeakSpace
@@ -201,583 +244,462 @@ public theorem isDemiclosedOn_of_properSpace [ProperSpace E] {C : Set E} (hC : I
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within u hu_norm (Eventually.of_forall huC))
   exact ⟨hxC, tendsto_nhds_unique hfx hfu⟩
 
+/-- A point `x ∈ E` is a **sequential weak cluster point** of `(u n)` if some strictly increasing
+subsequence `(u (φ k))` converges weakly to `x`. -/
+@[expose] def IsWeakSeqClusterPt (u : ℕ → E) (x : E) : Prop :=
+  ∃ φ : ℕ → ℕ, StrictMono φ ∧
+    Tendsto (fun k ↦ toWeakSpace ℝ E (u (φ k))) atTop (𝓝 (toWeakSpace ℝ E x))
+
+/-- Definitional equality for `IsWeakSeqClusterPt`. -/
+theorem isWeakSeqClusterPt_def (u : ℕ → E) (x : E) :
+    IsWeakSeqClusterPt u x = (∃ φ : ℕ → ℕ, StrictMono φ ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ E (u (φ k))) atTop (𝓝 (toWeakSpace ℝ E x))) := rfl
+
+/-- Unfolding equivalence for `IsWeakSeqClusterPt`. -/
+theorem isWeakSeqClusterPt_iff {u : ℕ → E} {x : E} :
+    IsWeakSeqClusterPt u x ↔ ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ E (u (φ k))) atTop (𝓝 (toWeakSpace ℝ E x)) := Iff.rfl
+
+/-- Every weak limit of a sequence is a sequential weak cluster point of that sequence. -/
+theorem isWeakSeqClusterPt_of_tendsto_toWeakSpace {u : ℕ → E} {x : E}
+    (hu : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x))) :
+    IsWeakSeqClusterPt u x := ⟨id, strictMono_id, hu⟩
+
+/-- Sequential weak cluster points of a subsequence of `u` are cluster points of `u`. -/
+theorem IsWeakSeqClusterPt.of_subseq {u : ℕ → E} {ν : ℕ → ℕ} (hν : StrictMono ν) {x : E}
+    (hx : IsWeakSeqClusterPt (fun k ↦ u (ν k)) x) : IsWeakSeqClusterPt u x := by
+  rcases hx with ⟨φ, hφ, hlim⟩
+  exact ⟨ν ∘ φ, hν.comp hφ, hlim⟩
+
+/-- Mazur weak-closedness: every sequential weak cluster point of `u n ∈ C` lies in a
+norm-closed convex set `C ⊆ E`. -/
+theorem IsWeakSeqClusterPt.mem_of_isClosed_of_convex {C : Set E} (hCcl : IsClosed C)
+    (hCconv : Convex ℝ C) {u : ℕ → E} (huC : ∀ n, u n ∈ C) {x : E}
+    (hx : IsWeakSeqClusterPt u x) : x ∈ C := by
+  rcases hx with ⟨φ, -, hlim⟩
+  exact hCconv.mem_of_tendsto_weak hCcl (fun k ↦ huC (φ k)) hlim
+
+/-- Every norm-bounded sequence in a reflexive real normed space admits a weak cluster point. -/
+theorem exists_isWeakSeqClusterPt_of_surjective_inclusionInDoubleDual
+    (hrefl : Surjective (NormedSpace.inclusionInDoubleDual ℝ E)) {u : ℕ → E}
+    (hbdd : IsBounded (range u)) : ∃ x : E, IsWeakSeqClusterPt u x := by
+  obtain ⟨x, φ, hφ, hlim⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure
+    (TauCeti.isCompact_closure_toWeakSpace_of_isBounded hrefl hbdd) fun n ↦ mem_range_self n
+  exact ⟨x, φ, hφ, hlim⟩
+
+/-- In a reflexive real normed space, a norm-bounded sequence `(u n)` whose sequential weak cluster
+points all equal `x` converges weakly to `x`. -/
+theorem tendsto_toWeakSpace_of_surjective_inclusionInDoubleDual
+    (hrefl : Surjective (NormedSpace.inclusionInDoubleDual ℝ E)) {u : ℕ → E}
+    (hbdd : IsBounded (range u)) {x : E} (huniq : ∀ y : E, IsWeakSeqClusterPt u y → y = x) :
+    Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)) := by
+  have hcomp := TauCeti.isCompact_closure_toWeakSpace_of_isBounded hrefl hbdd
+  refine tendsto_of_subseq_tendsto fun ν hν ↦ ?_
+  obtain ⟨σ, -, hνσ⟩ := strictMono_subseq_of_tendsto_atTop hν
+  obtain ⟨y, τ, hτ, hlim_y⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure hcomp
+    (u := fun k ↦ u (ν (σ k))) fun _ ↦ mem_range_self _
+  exact ⟨fun k ↦ σ (τ k), huniq y ⟨fun k ↦ ν (σ (τ k)), hνσ.comp hτ, hlim_y⟩ ▸ hlim_y⟩
+
+/-- Every norm-bounded sequence in a uniformly convex Banach space admits a weak cluster point. -/
+theorem exists_isWeakSeqClusterPt_of_isBounded [UniformConvexSpace E] [CompleteSpace E]
+    {u : ℕ → E} (hbdd : IsBounded (range u)) : ∃ x : E, IsWeakSeqClusterPt u x :=
+  exists_isWeakSeqClusterPt_of_surjective_inclusionInDoubleDual
+    TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace hbdd
+
+/-- In a uniformly convex real Banach space, a norm-bounded sequence `(u n)` whose sequential weak
+cluster points all equal `x` converges weakly to `x`. -/
+theorem tendsto_toWeakSpace_of_isBounded_of_forall_isWeakSeqClusterPt_eq
+    [UniformConvexSpace E] [CompleteSpace E] {u : ℕ → E} (hbdd : IsBounded (range u)) {x : E}
+    (huniq : ∀ y : E, IsWeakSeqClusterPt u y → y = x) :
+    Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)) :=
+  tendsto_toWeakSpace_of_surjective_inclusionInDoubleDual
+    TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace hbdd huniq
+
 end DemiclosednessDefs
+
+section DemiclosedAndClusterWitnesses
+
+private lemma tendsto_real_of_tendsto_toWeakSpace {u : ℕ → ℝ} {x : ℝ}
+    (hu : Tendsto (fun n ↦ toWeakSpace ℝ ℝ (u n)) atTop (𝓝 (toWeakSpace ℝ ℝ x))) :
+    Tendsto u atTop (𝓝 x) := by
+  simpa using TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hu
+    (ContinuousLinearMap.id ℝ ℝ)
+
+private lemma tendsto_toWeakSpace_real_iff {u : ℕ → ℝ} {x : ℝ} :
+    Tendsto (fun n ↦ toWeakSpace ℝ ℝ (u n)) atTop (𝓝 (toWeakSpace ℝ ℝ x)) ↔
+      Tendsto u atTop (𝓝 x) :=
+  ⟨tendsto_real_of_tendsto_toWeakSpace,
+    fun hu ↦ ((toWeakSpaceCLM ℝ ℝ).continuous.tendsto x).comp hu⟩
+
+/-- Positive anchor for `IsDemiclosedOn`: `x ↦ 2 * x` is demiclosed on `[-1, 1] ⊆ ℝ`. -/
+theorem isDemiclosedOn_two_mul_Icc :
+    IsDemiclosedOn (Icc (-1 : ℝ) 1) (fun x : ℝ ↦ 2 * x) :=
+  isCompact_Icc.isDemiclosedOn (continuous_const.mul continuous_id).continuousOn
+
+/-- Negative anchor for `IsDemiclosedAtOn`: `R₀(0) = 1`, `R₀(x) = 0` (`x ≠ 0`) is not
+demiclosed on `[-1, 1] ⊆ ℝ` at `0`. -/
+theorem not_isDemiclosedAtOn_zeroIndicator_Icc :
+    ¬ IsDemiclosedAtOn (Icc (-1 : ℝ) 1) (fun x : ℝ ↦ if x = 0 then (1 : ℝ) else 0) 0 := by
+  intro h
+  set u : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
+  have huC : ∀ n, u n ∈ Icc (-1 : ℝ) 1 := fun n ↦
+    ⟨by linarith [show (0 : ℝ) ≤ 1 / ((n : ℝ) + 1) by positivity],
+      div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)⟩
+  have hne : ∀ n, u n ≠ 0 := fun n ↦ one_div_ne_zero (by positivity)
+  have h01 := (h huC (tendsto_toWeakSpace_real_iff.mpr tendsto_one_div_add_atTop_nhds_zero_nat)
+    (by simp [hne])).2
+  norm_num at h01
+
+/-- Separating anchors for `IsWeakSeqClusterPt` on `((-1)^n)` in `ℝ`: `1` and `-1` are
+sequential weak cluster points whereas `0` is not. -/
+theorem isWeakSeqClusterPt_neg_one_pow :
+    IsWeakSeqClusterPt (fun n : ℕ ↦ (-1 : ℝ) ^ n) 1 ∧
+      IsWeakSeqClusterPt (fun n : ℕ ↦ (-1 : ℝ) ^ n) (-1) ∧
+      ¬ IsWeakSeqClusterPt (fun n : ℕ ↦ (-1 : ℝ) ^ n) 0 := by
+  refine ⟨⟨fun k ↦ 2 * k, fun _ _ (hab : _ < _) ↦ by dsimp; omega,
+      tendsto_toWeakSpace_real_iff.mpr (by simp [pow_mul])⟩,
+    ⟨fun k ↦ 2 * k + 1, fun _ _ (hab : _ < _) ↦ by dsimp; omega,
+      tendsto_toWeakSpace_real_iff.mpr (by simp [pow_add, pow_mul])⟩, ?_⟩
+  rintro ⟨φ, -, hlim⟩
+  have hreal := (tendsto_real_of_tendsto_toWeakSpace hlim).norm
+  simp only [norm_pow, norm_neg, norm_one, one_pow, norm_zero] at hreal
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hreal)
+
+end DemiclosedAndClusterWitnesses
 
 section BrowderDemiclosedness
 
+private lemma fin_left_lt {k : ℕ} (i : Fin (2 ^ k)) : i.val < 2 ^ (k + 1) := by
+  have := i.isLt; have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+  omega
+
+private lemma fin_right_lt {k : ℕ} (i : Fin (2 ^ k)) : 2 ^ k + i.val < 2 ^ (k + 1) := by
+  have := i.isLt; have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+  omega
+
+private lemma fin_sub_lt {k : ℕ} (i : Fin (2 ^ (k + 1))) (h : ¬ i.val < 2 ^ k) :
+    i.val - 2 ^ k < 2 ^ k := by
+  have := i.isLt; have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+  omega
+
+private noncomputable def dyadicMidpointAvg {E : Type*} [AddCommGroup E] [Module ℝ E] :
+    ∀ k : ℕ, (Fin (2 ^ k) → E) → E
+  | 0, f => f 0
+  | k + 1, f => (2 : ℝ)⁻¹ • (dyadicMidpointAvg k (fun i ↦ f ⟨i.val, fin_left_lt i⟩) +
+      dyadicMidpointAvg k (fun i ↦ f ⟨2 ^ k + i.val, fin_right_lt i⟩))
+
+private lemma norm_inv_smul_le_one {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    {r : ℝ} (hr : 0 < r) {v : F} (hv : ‖v‖ ≤ r) : ‖r⁻¹ • v‖ ≤ 1 := by
+  rwa [norm_smul_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_le_iff₀ hr, mul_one]
+
+private lemma norm_add_three_le {F : Type*} [SeminormedAddCommGroup F] (a b c : F) :
+    ‖a + b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ :=
+  (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private lemma uniformConvexSpace_not_finitelyRepresentable_lp_one [UniformConvexSpace E] :
-    ¬ TauCeti.FinitelyRepresentable ℝ (lp (fun _ : ℕ ↦ ℝ) 1) E := by
-  classical
-  intro hFR
-  set e0 : lp (fun _ : ℕ ↦ ℝ) 1 := lp.single 1 0 (1 : ℝ)
-  set e1 : lp (fun _ : ℕ ↦ ℝ) 1 := lp.single 1 1 (1 : ℝ)
-  set S : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 1) := Submodule.span ℝ ({e0, e1} : Set _)
-  have hSfin : FiniteDimensional ℝ S :=
-    FiniteDimensional.span_of_finite ℝ (Set.toFinite ({e0, e1} : Set _))
-  have he0 : ‖e0‖ = 1 := by
-    simp [e0]
-  have he1 : ‖e1‖ = 1 := by
-    simp [e1]
-  have hsub_norm : ‖e0 - e1‖ = 2 := by
-    have hsum := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ) (p := 1) (by simp)
-      (fun k : ℕ ↦ if k = 0 then (1 : ℝ) else (-1 : ℝ)) ({0, 1} : Finset ℕ)
-    rw [Finset.sum_pair (by decide : (0 : ℕ) ≠ 1)] at hsum
-    have h2 : (1 : ℝ) + 1 = 2 := by norm_num
-    simpa [e0, e1, sub_eq_add_neg, Real.rpow_one, h2] using hsum
-  have hadd_norm : ‖e0 + e1‖ = 2 := by
-    have hsum := lp.norm_sum_single (E := fun _ : ℕ ↦ ℝ) (p := 1) (by simp)
-      (fun _ : ℕ ↦ (1 : ℝ)) ({0, 1} : Finset ℕ)
-    rw [Finset.sum_pair (by decide : (0 : ℕ) ≠ 1)] at hsum
-    simpa [e0, e1, Real.rpow_one] using hsum
-  obtain ⟨δ, hδ, huc⟩ := exists_forall_closed_ball_dist_add_le_two_sub E (ε := 1) zero_lt_one
-  set ε : ℝ := min (1 / 4) (δ / 8)
-  have hε : 0 < ε := lt_min (by positivity) (by positivity)
-  have hε_q : ε ≤ 1 / 4 := min_le_left _ _
-  have hε_d : ε ≤ δ / 8 := min_le_right _ _
-  have h1p : 0 < 1 + ε := by linarith
-  obtain ⟨T, hT⟩ := hFR.exists_continuousLinearMap S hε
-  set s0 : S := ⟨e0, Submodule.subset_span (Set.mem_insert e0 _)⟩
-  set s1 : S := ⟨e1, Submodule.subset_span (Set.mem_insert_of_mem e0 (Set.mem_singleton e1))⟩
-  set u : E := (1 + ε)⁻¹ • T s0
-  set v : E := (1 + ε)⁻¹ • T s1
-  have hu : ‖u‖ ≤ 1 := by
-    rw [norm_smul_of_nonneg (inv_nonneg.mpr h1p.le), inv_mul_le_iff₀ h1p, mul_one]
-    have hs0 : ‖s0‖ = 1 := by change ‖e0‖ = 1; exact he0
-    simpa [hs0] using (hT s0).2
-  have hv : ‖v‖ ≤ 1 := by
-    rw [norm_smul_of_nonneg (inv_nonneg.mpr h1p.le), inv_mul_le_iff₀ h1p, mul_one]
-    have hs1 : ‖s1‖ = 1 := by change ‖e1‖ = 1; exact he1
-    simpa [hs1] using (hT s1).2
-  have huv_sub : 1 ≤ ‖u - v‖ := by
-    have heq : u - v = (1 + ε)⁻¹ • T (s0 - s1) := by
-      dsimp [u, v]; rw [map_sub, smul_sub]
-    have hs : ‖s0 - s1‖ = 2 := by change ‖e0 - e1‖ = 2; exact hsub_norm
-    rw [heq, norm_smul_of_nonneg (inv_nonneg.mpr h1p.le), le_inv_mul_iff₀' h1p, one_mul]
-    calc 1 + ε ≤ 2 * (1 - ε) := by linarith
-      _ = (1 - ε) * ‖s0 - s1‖ := by rw [hs, mul_comm]
-      _ ≤ ‖T (s0 - s1)‖ := (hT (s0 - s1)).1
-  have huv_add : 2 - δ < ‖u + v‖ := by
-    have heq : u + v = (1 + ε)⁻¹ • T (s0 + s1) := by
-      dsimp [u, v]; rw [map_add, smul_add]
-    have hs : ‖s0 + s1‖ = 2 := by change ‖e0 + e1‖ = 2; exact hadd_norm
-    rw [heq, norm_smul_of_nonneg (inv_nonneg.mpr h1p.le), lt_inv_mul_iff₀' h1p]
-    have hlow := (hT (s0 + s1)).1
-    rw [hs] at hlow
-    have hlt : (2 - δ) * (1 + ε) < (1 - ε) * 2 := by nlinarith
-    exact hlt.trans_le hlow
-  linarith [huc hu hv huv_sub]
-
-private lemma exists_nontrivial_type_of_uniformConvexSpace [UniformConvexSpace E] :
-    ∃ (p : ℝ≥0∞), 1 < p ∧ p ≤ 2 ∧ ∃ C : ℝ≥0, TauCeti.HasType E p C :=
-  TauCeti.exists_nontrivial_type_iff_not_finitelyRepresentable_lp_one.mpr
-    uniformConvexSpace_not_finitelyRepresentable_lp_one
-
-private lemma gohde_midpoint [UniformConvexSpace E] {C : Set E} (hCconv : Convex ℝ C)
-    {K : E → E} (hK : IsNonexpansiveOn C K) {R : ℝ} (hR : 0 ≤ R) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ ⦃u v : E⦄, u ∈ C → v ∈ C → ‖u - v‖ ≤ R → ‖u - K u‖ < δ → ‖v - K v‖ < δ →
-      ((2⁻¹ : ℝ) • (u + v)) ∈ C ∧ ‖(2⁻¹ : ℝ) • (u + v) - K ((2⁻¹ : ℝ) • (u + v))‖ < ε := by
-  obtain ⟨δ₁, hδ₁, huc⟩ :=
-    exists_forall_closed_ball_dist_add_le_two_sub E (div_pos hε (by linarith : 0 < R / 2 + 1))
-  set δ : ℝ := min (ε / 2) (min 1 (δ₁ * ε / 8))
-  have hδ : 0 < δ := lt_min (by positivity) (lt_min one_pos (by positivity))
-  have hδ_eps : δ ≤ ε / 2 := min_le_left _ _
-  have hδ_one : δ ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
-  have hδ_uc : δ ≤ δ₁ * ε / 8 := (min_le_right _ _).trans (min_le_right _ _)
-  refine ⟨δ, hδ, fun u v huC hvC huvR huK hvK ↦ ?_⟩
-  set m : E := (2⁻¹ : ℝ) • (u + v)
-  have hmC : m ∈ C := by
-    rw [show m = (2⁻¹ : ℝ) • u + (2⁻¹ : ℝ) • v by dsimp [m]; rw [smul_add]]
-    exact hCconv huC hvC (by positivity) (by positivity) (by norm_num)
-  refine ⟨hmC, ?_⟩
-  rcases le_or_gt ‖u - v‖ (ε / 2) with huv_le | huv_gt
-  · have hmu : m - u = (2⁻¹ : ℝ) • (v - u) := by dsimp [m]; module
-    have hnorm_mu : ‖m - u‖ = ‖u - v‖ / 2 := by
-      rw [hmu, norm_smul_of_nonneg (by positivity), norm_sub_rev, div_eq_inv_mul]
-    have hKuKm : ‖K u - K m‖ ≤ ‖m - u‖ := by
-      rw [norm_sub_rev m u]; exact isNonexpansiveOn_iff.mp hK huC hmC
-    calc ‖m - K m‖ = ‖(m - u) + (u - K u) + (K u - K m)‖ := by abel_nf
-      _ ≤ ‖m - u‖ + ‖u - K u‖ + ‖K u - K m‖ := norm_add₃_le
-      _ ≤ ‖m - u‖ + ‖u - K u‖ + ‖m - u‖ := by gcongr
-      _ = ‖u - v‖ + ‖u - K u‖ := by rw [hnorm_mu]; ring
-      _ < ε / 2 + δ := by linarith
-      _ ≤ ε := by linarith
-  · by_contra! hm_ge
-    set c : ℝ := ‖u - v‖ / 2 + δ
-    have hc_pos : 0 < c := by dsimp [c]; linarith [norm_nonneg (u - v)]
-    have hc_le : c ≤ R / 2 + 1 := by dsimp [c]; linarith
-    have hnorm_um : ‖u - m‖ = ‖u - v‖ / 2 := by
-      have : u - m = (2⁻¹ : ℝ) • (u - v) := by dsimp [m]; module
-      rw [this, norm_smul_of_nonneg (by positivity), div_eq_inv_mul]
-    have hnorm_mv : ‖m - v‖ = ‖u - v‖ / 2 := by
-      have : m - v = (2⁻¹ : ℝ) • (u - v) := by dsimp [m]; module
-      rw [this, norm_smul_of_nonneg (by positivity), div_eq_inv_mul]
-    set a : E := c⁻¹ • (u - K m)
-    set b : E := c⁻¹ • (K m - v)
-    have ha : ‖a‖ ≤ 1 := by
-      rw [norm_smul_of_nonneg (inv_nonneg.mpr hc_pos.le), inv_mul_le_iff₀ hc_pos, mul_one]
-      have huKm : ‖u - K m‖ ≤ ‖u - K u‖ + ‖K u - K m‖ := by
-        rw [show u - K m = (u - K u) + (K u - K m) by abel]; exact norm_add_le _ _
-      have hKum := isNonexpansiveOn_iff.mp hK huC hmC
-      dsimp [c]; linarith
-    have hb : ‖b‖ ≤ 1 := by
-      rw [norm_smul_of_nonneg (inv_nonneg.mpr hc_pos.le), inv_mul_le_iff₀ hc_pos, mul_one]
-      have hKmv : ‖K m - v‖ ≤ ‖K m - K v‖ + ‖K v - v‖ := by
-        rw [show K m - v = (K m - K v) + (K v - v) by abel]; exact norm_add_le _ _
-      have hKmv_le := isNonexpansiveOn_iff.mp hK hmC hvC
-      rw [norm_sub_rev (K v) v] at hKmv
-      dsimp [c]; linarith
-    have hab_sub : ε / (R / 2 + 1) ≤ ‖a - b‖ := by
-      have hsub : a - b = (2 * c⁻¹) • (m - K m) := by
-        dsimp [a, b, m]; module
-      rw [hsub, norm_smul_of_nonneg (by positivity)]
-      calc ε / (R / 2 + 1) ≤ 2 * (R / 2 + 1)⁻¹ * ε := by
-            rw [div_eq_mul_inv]; nlinarith [inv_pos.mpr (by linarith : 0 < R / 2 + 1)]
-        _ ≤ 2 * c⁻¹ * ε := by gcongr
-        _ ≤ 2 * c⁻¹ * ‖m - K m‖ := by gcongr
-    have hab_add := huc ha hb hab_sub
-    have hadd_eq : a + b = c⁻¹ • (u - v) := by
-      dsimp [a, b]; rw [← smul_add]; congr 1; abel
-    rw [hadd_eq, norm_smul_of_nonneg (inv_nonneg.mpr hc_pos.le),
-      inv_mul_le_iff₀' hc_pos] at hab_add
-    have hineq : δ₁ * (‖u - v‖ / 2) ≤ (2 - δ₁) * δ := by dsimp [c] at hab_add; linarith
+private lemma exists_eta_midpoint_residual_lt [UniformConvexSpace E] {K : Set E}
+    (hKconv : Convex ℝ K) {D : ℝ} (hD : 0 < D)
+    (hKdiam : ∀ ⦃a⦄, a ∈ K → ∀ ⦃b⦄, b ∈ K → ‖a - b‖ ≤ D) {T : E → E}
+    (hT : IsNonexpansiveOn K T) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η > 0, ∀ ⦃a⦄, a ∈ K → ∀ ⦃b⦄, b ∈ K → ‖a - T a‖ < η → ‖b - T b‖ < η →
+      (2 : ℝ)⁻¹ • (a + b) ∈ K ∧ ‖(2 : ℝ)⁻¹ • (a + b) - T ((2 : ℝ)⁻¹ • (a + b))‖ < ε := by
+  obtain ⟨δ, hδ, huc⟩ :=
+    exists_forall_closed_ball_dist_add_le_two_sub E (show 0 < 2 * ε / D by positivity)
+  set η : ℝ := min (ε / 4) (ε * δ / 8)
+  have hη : 0 < η := lt_min (by positivity) (by positivity)
+  have hη_eps : η ≤ ε / 4 := min_le_left _ _
+  have hη_δ : η ≤ ε * δ / 8 := min_le_right _ _
+  refine ⟨η, hη, fun a ha b hb haT hbT ↦ ?_⟩
+  set m : E := (2 : ℝ)⁻¹ • (a + b)
+  have hmK : m ∈ K := by
+    rw [show m = (2 : ℝ)⁻¹ • a + (2 : ℝ)⁻¹ • b from smul_add _ _ _]
+    exact hKconv ha hb (by positivity) (by positivity) (by norm_num)
+  refine ⟨hmK, ?_⟩
+  have hma_eq : m - a = (2 : ℝ)⁻¹ • (b - a) := by
+    dsimp [m]
+    calc (2 : ℝ)⁻¹ • (a + b) - a = (2 : ℝ)⁻¹ • b - (1 - (2 : ℝ)⁻¹) • a := by module
+      _ = (2 : ℝ)⁻¹ • (b - a) := by rw [show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num, smul_sub]
+  have hma : ‖m - a‖ = ‖a - b‖ / 2 := by
+    rw [hma_eq, norm_smul_of_nonneg (by positivity), norm_sub_rev b a]; ring
+  have hbm : ‖b - m‖ = ‖a - b‖ / 2 := by
+    rw [show b - m = m - a by dsimp [m]; rw [smul_add]; norm_num; module, hma]
+  rcases lt_or_ge ‖a - b‖ (ε / 2) with hab_lt | hab_ge
+  · have hTaTm := (isNonexpansiveOn_iff.mp hT ha hmK).trans ((norm_sub_rev a m).trans hma).le
+    have htri : ‖m - T m‖ ≤ ‖m - a‖ + ‖a - T a‖ + ‖T a - T m‖ := by
+      simpa only [sub_add_sub_cancel] using norm_add_three_le (m - a) (a - T a) (T a - T m)
+    linarith
+  · by_contra! hge
+    set r : ℝ := ‖a - b‖ / 2
+    have hr_ge : ε / 4 ≤ r := by dsimp [r]; linarith
+    have hr_pos : 0 < r := lt_of_lt_of_le (by positivity) hr_ge
+    have hr_le : r ≤ D / 2 := by dsimp [r]; linarith [hKdiam ha hb]
+    set p : E := r⁻¹ • (T m - T a)
+    set q : E := r⁻¹ • (T b - T m)
+    have hp := norm_inv_smul_le_one hr_pos ((isNonexpansiveOn_iff.mp hT hmK ha).trans hma.le)
+    have hq := norm_inv_smul_le_one hr_pos ((isNonexpansiveOn_iff.mp hT hb hmK).trans hbm.le)
+    have hmid_def : ‖T m - (2 : ℝ)⁻¹ • (T a + T b)‖ ≥ ε / 2 := by
+      have hid : m - T m = (2 : ℝ)⁻¹ • (a - T a) + (2 : ℝ)⁻¹ • (b - T b) -
+          (T m - (2 : ℝ)⁻¹ • (T a + T b)) := by dsimp [m]; module
+      have htri : ‖m - T m‖ ≤ ‖(2 : ℝ)⁻¹ • (a - T a)‖ + ‖(2 : ℝ)⁻¹ • (b - T b)‖ +
+          ‖T m - (2 : ℝ)⁻¹ • (T a + T b)‖ := by
+        rw [hid]; exact (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+      rw [norm_smul_of_nonneg (by positivity), norm_smul_of_nonneg (by positivity)] at htri
+      linarith
+    have hpq_sep : 2 * ε / D ≤ ‖p - q‖ := by
+      have hpq_eq : (2 * r⁻¹) • (T m - (2 : ℝ)⁻¹ • (T a + T b)) = p - q := by
+        rw [smul_sub, mul_comm 2 r⁻¹, mul_smul r⁻¹ 2 (T m), mul_smul r⁻¹ 2,
+          smul_inv_smul₀ (by norm_num : (2 : ℝ) ≠ 0), two_smul, smul_add]
+        dsimp [p, q]; module
+      rw [← hpq_eq, norm_smul_of_nonneg (by positivity)]
+      calc 2 * ε / D = ε / (D / 2) := by ring
+        _ ≤ ε / r := div_le_div_of_nonneg_left hε.le hr_pos hr_le
+        _ = 2 * r⁻¹ * (ε / 2) := by ring
+        _ ≤ 2 * r⁻¹ * ‖T m - (2 : ℝ)⁻¹ • (T a + T b)‖ := by gcongr
+    have hpq_sum : ‖p + q‖ ≤ 2 - δ := huc hp hq hpq_sep
+    have hTbTa : ‖T b - T a‖ ≤ ‖a - b‖ - r * δ := by
+      have hsum_eq : T b - T a = r • (p + q) := by
+        dsimp [p, q]; rw [← smul_add, smul_inv_smul₀ hr_pos.ne']; abel
+      rw [hsum_eq, norm_smul_of_nonneg hr_pos.le]
+      calc r * ‖p + q‖ ≤ r * (2 - δ) := by gcongr
+        _ = ‖a - b‖ - r * δ := by dsimp [r]; ring
+    have hab_tri : ‖a - b‖ ≤ ‖a - T a‖ + ‖T b - T a‖ + ‖b - T b‖ := by
+      calc ‖a - b‖ = ‖(a - T a) - (T b - T a) - (b - T b)‖ := by abel_nf
+        _ ≤ ‖a - T a‖ + ‖T b - T a‖ + ‖b - T b‖ :=
+          (norm_sub_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
     nlinarith
 
-private lemma gohde_tree_avg [UniformConvexSpace E] {C : Set E} (hCconv : Convex ℝ C)
-    {K : E → E} (hK : IsNonexpansiveOn C K) (k : ℕ) {R : ℝ} (hR : 0 ≤ R) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ δ > 0, ∀ (z₀ : E) (x : Fin (2 ^ k) → E),
-      (∀ i, x i ∈ C) → (∀ i, ‖x i - z₀‖ ≤ R) → (∀ i, ‖x i - K (x i)‖ < δ) →
-      (((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, x i) ∈ C ∧
-        ‖((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, x i - K (((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, x i)‖ < ε := by
-  induction k generalizing ε with
-  | zero =>
-    refine ⟨ε, hε, fun z₀ x hxC _ hxK ↦ ?_⟩
-    simpa [Finset.univ_unique] using ⟨hxC 0, hxK 0⟩
-  | succ k ih =>
-    obtain ⟨δ_mid, hδ_mid, hmid⟩ := gohde_midpoint hCconv hK (mul_nonneg two_pos.le hR) hε
-    obtain ⟨δ, hδ, hih⟩ := ih hδ_mid
-    refine ⟨δ, hδ, fun z₀ x hxC hxR hxK ↦ ?_⟩
-    have hpow : 2 ^ k + 2 ^ k = 2 ^ (k + 1) := by ring
-    let xL : Fin (2 ^ k) → E := fun i ↦ x (Fin.cast hpow (Fin.castAdd (2 ^ k) i))
-    let xR : Fin (2 ^ k) → E := fun i ↦ x (Fin.cast hpow (Fin.natAdd (2 ^ k) i))
-    set mL : E := ((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, xL i
-    set mR : E := ((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, xR i
-    obtain ⟨hmLC, hmLK⟩ := hih z₀ xL (fun i ↦ hxC _) (fun i ↦ hxR _) (fun i ↦ hxK _)
-    obtain ⟨hmRC, hmRK⟩ := hih z₀ xR (fun i ↦ hxC _) (fun i ↦ hxR _) (fun i ↦ hxK _)
-    have havg_dist : ∀ (y : Fin (2 ^ k) → E), (∀ i, ‖y i - z₀‖ ≤ R) →
-        ‖((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, y i - z₀‖ ≤ R := fun y hy ↦ by
-      have hpow_ne : ((2 ^ k : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by positivity)
-      have heq : ((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i, y i - z₀ =
-          ((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i : Fin (2 ^ k), (y i - z₀) := by
-        rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
-          smul_sub, inv_smul_smul₀ hpow_ne]
-      rw [heq, norm_smul_of_nonneg (by positivity)]
-      calc ((2 ^ k : ℕ) : ℝ)⁻¹ * ‖∑ i : Fin (2 ^ k), (y i - z₀)‖
-          ≤ ((2 ^ k : ℕ) : ℝ)⁻¹ * ∑ i : Fin (2 ^ k), ‖y i - z₀‖ := by
-            gcongr; exact norm_sum_le _ _
-        _ ≤ ((2 ^ k : ℕ) : ℝ)⁻¹ * ∑ _i : Fin (2 ^ k), R := by
-            gcongr with i _; exact hy i
-        _ = R := by
-            rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, inv_mul_cancel_left₀ hpow_ne]
-    have hmLR_dist : ‖mL - mR‖ ≤ 2 * R := by
-      calc ‖mL - mR‖ = ‖(mL - z₀) + (z₀ - mR)‖ := by abel_nf
-        _ ≤ ‖mL - z₀‖ + ‖z₀ - mR‖ := norm_add_le _ _
-        _ = ‖mL - z₀‖ + ‖mR - z₀‖ := by rw [norm_sub_rev z₀ mR]
-        _ ≤ R + R := add_le_add (havg_dist xL fun i ↦ hxR _) (havg_dist xR fun i ↦ hxR _)
-        _ = 2 * R := by ring
-    have hsum_split : ∑ i : Fin (2 ^ (k + 1)), x i = ∑ i, xL i + ∑ i, xR i := by
-      rw [← Fintype.sum_equiv (finCongr hpow) (fun j ↦ x (Fin.cast hpow j)) x (fun _ ↦ rfl)]
-      exact Fin.sum_univ_add (fun j ↦ x (Fin.cast hpow j))
-    have havg_eq : (2⁻¹ : ℝ) • (mL + mR) = ((2 ^ (k + 1) : ℕ) : ℝ)⁻¹ • ∑ i, x i := by
-      rw [hsum_split]
-      dsimp [mL, mR]
-      rw [← smul_add, smul_smul, pow_succ', Nat.cast_mul, Nat.cast_ofNat, mul_inv]
-    rw [← havg_eq]
-    exact hmid hmLC hmRC hmLR_dist hmLK hmRK
+private lemma exists_eta_dyadicMidpointAvg_residual_lt [UniformConvexSpace E] {K : Set E}
+    (hKconv : Convex ℝ K) {D : ℝ} (hD : 0 < D)
+    (hKdiam : ∀ ⦃a⦄, a ∈ K → ∀ ⦃b⦄, b ∈ K → ‖a - b‖ ≤ D) {T : E → E}
+    (hT : IsNonexpansiveOn K T) : ∀ (k : ℕ) {ε : ℝ}, 0 < ε →
+      ∃ η > 0, ∀ f : Fin (2 ^ k) → E, (∀ i, f i ∈ K) → (∀ i, ‖f i - T (f i)‖ < η) →
+        dyadicMidpointAvg k f ∈ K ∧ ‖dyadicMidpointAvg k f - T (dyadicMidpointAvg k f)‖ < ε
+  | 0, ε, hε => ⟨ε, hε, fun f hfK hfT ↦ ⟨hfK 0, hfT 0⟩⟩
+  | k + 1, ε, hε => by
+    obtain ⟨η_mid, hη_mid, hmid⟩ := exists_eta_midpoint_residual_lt hKconv hD hKdiam hT hε
+    obtain ⟨η_k, hη_k, hrec⟩ :=
+      exists_eta_dyadicMidpointAvg_residual_lt hKconv hD hKdiam hT k hη_mid
+    refine ⟨η_k, hη_k, fun f hfK hfT ↦ ?_⟩
+    have hL := hrec (fun i ↦ f ⟨i.val, fin_left_lt i⟩) (fun _ ↦ hfK _) (fun _ ↦ hfT _)
+    have hR := hrec (fun i ↦ f ⟨2 ^ k + i.val, fin_right_lt i⟩) (fun _ ↦ hfK _) (fun _ ↦ hfT _)
+    exact hmid hL.1 hR.1 hL.2 hR.2
 
-private lemma maurey_rademacher_moment_bound {p : ℝ≥0∞} (hp_pos : 0 < p.toReal) {C_typ : ℝ≥0}
-    (hType : TauCeti.HasType E p C_typ) {M : ℝ} (hM : 0 ≤ M) {L D : ℕ} (hL_pos : 0 < L)
-    (hD : 0 < D) {z : Fin D → E} (hz_sum : ∑ a : Fin D, z a = 0)
-    (hz_norm : ∀ a, ‖z a‖ ≤ 2 * M) :
-    𝔼 f : Fin L → Fin D, ‖∑ i : Fin L, z (f i)‖ ^ 2 ≤
-      (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal) := by
-  have hL_real_pos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL_pos
-  have : Nonempty (Fin D) := ⟨⟨0, hD⟩⟩
-  let Ω := Fin L → Fin D
-  have hcoord_sum : ∀ i : Fin L, ∑ g : Ω, z (g i) = 0 := fun i ↦ by
-    let e : Fin D × ({j : Fin L // j ≠ i} → Fin D) ≃ Ω :=
-      { toFun := fun p j ↦ if h : j = i then p.1 else p.2 ⟨j, h⟩
-        invFun := fun g ↦ (g i, fun j ↦ g j.1)
-        left_inv := fun pr ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.2])
-        right_inv := fun g ↦ funext fun j ↦ by
-          dsimp
-          split_ifs with h
-          · simp [h]
-          · rfl }
-    rw [← Fintype.sum_equiv e (fun pr ↦ z pr.1) (fun g ↦ z (g i)) (fun pr ↦ by simp [e])]
-    rw [Fintype.sum_prod_type]
-    simp only [Finset.sum_const, Finset.card_univ, ← Finset.smul_sum, hz_sum, smul_zero]
-  have hsum_sum : ∑ g : Ω, ∑ i : Fin L, z (g i) = 0 := by
-    rw [Finset.sum_comm]
-    exact Finset.sum_eq_zero fun i _ ↦ hcoord_sum i
-  have hjensen : ∀ f : Ω, ‖∑ i : Fin L, z (f i)‖ ^ 2 ≤
-      𝔼 g : Ω, ‖∑ i : Fin L, (z (f i) - z (g i))‖ ^ 2 := fun f ↦ by
-    have hcard_pos : (0 : ℝ) < Fintype.card Ω := Nat.cast_pos.mpr Fintype.card_pos
-    have hmean : ∑ i : Fin L, z (f i) =
-        (Fintype.card Ω : ℝ)⁻¹ • ∑ g : Ω, ∑ i : Fin L, (z (f i) - z (g i)) := by
-      have h1 : ∑ g : Ω, ∑ i : Fin L, (z (f i) - z (g i)) =
-          (Fintype.card Ω : ℝ) • ∑ i : Fin L, z (f i) := by
-        simp_rw [Finset.sum_sub_distrib]
-        rw [Finset.sum_const, Finset.card_univ, hsum_sum, sub_zero, ← Nat.cast_smul_eq_nsmul ℝ]
-      rw [h1, inv_smul_smul₀ hcard_pos.ne']
-    have hnorm_expect :
-        ‖(Fintype.card Ω : ℝ)⁻¹ • ∑ g : Ω, ∑ i : Fin L, (z (f i) - z (g i))‖ ≤
-          𝔼 g : Ω, ‖∑ i : Fin L, (z (f i) - z (g i))‖ := by
-      rw [norm_smul_of_nonneg (inv_nonneg.mpr hcard_pos.le), Fintype.expect_eq_sum_div_card,
-        div_eq_inv_mul]
-      gcongr; exact norm_sum_le _ _
-    calc ‖∑ i : Fin L, z (f i)‖ ^ 2
-        = ‖(Fintype.card Ω : ℝ)⁻¹ • ∑ g : Ω, ∑ i : Fin L, (z (f i) - z (g i))‖ ^ 2 := by
-            rw [hmean]
-      _ ≤ (𝔼 g : Ω, ‖∑ i : Fin L, (z (f i) - z (g i))‖) ^ 2 :=
-          pow_le_pow_left₀ (norm_nonneg _) hnorm_expect 2
-      _ = (𝔼 g : Ω, (1 : ℝ) * ‖∑ i : Fin L, (z (f i) - z (g i))‖) ^ 2 := by simp
-      _ ≤ (𝔼 _g : Ω, (1 : ℝ) ^ 2) * (𝔼 g : Ω, ‖∑ i : Fin L, (z (f i) - z (g i))‖ ^ 2) :=
-          Finset.expect_mul_sq_le_sq_mul_sq Finset.univ (fun _ ↦ (1 : ℝ)) _
-      _ = 𝔼 g : Ω, ‖∑ i : Fin L, (z (f i) - z (g i))‖ ^ 2 := by simp
-  have hsymm : ∀ ε_sign : Fin L → ℤˣ,
-      𝔼 q : Ω × Ω, ‖∑ i : Fin L, (z (q.1 i) - z (q.2 i))‖ ^ 2 =
-        𝔼 q : Ω × Ω, ‖∑ i : Fin L, ε_sign i • (z (q.1 i) - z (q.2 i))‖ ^ 2 := fun ε_sign ↦ by
-    let swapPair : (Ω × Ω) ≃ (Ω × Ω) :=
-      { toFun := fun q ↦
-          (fun i ↦ if ε_sign i = 1 then q.1 i else q.2 i,
-           fun i ↦ if ε_sign i = 1 then q.2 i else q.1 i)
-        invFun := fun q ↦
-          (fun i ↦ if ε_sign i = 1 then q.1 i else q.2 i,
-           fun i ↦ if ε_sign i = 1 then q.2 i else q.1 i)
-        left_inv := fun q ↦ by
-          ext i <;> dsimp <;> split_ifs <;> rfl
-        right_inv := fun q ↦ by
-          ext i <;> dsimp <;> split_ifs <;> rfl }
-    refine Fintype.expect_equiv swapPair _ _ fun q ↦ ?_
-    congr 1; congr 1
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    dsimp [swapPair]
-    rcases Int.units_eq_one_or (ε_sign i) with h | h <;> simp [h, Units.smul_def, neg_sub]
-  have hbound_pair : ∀ q : Ω × Ω,
-      (𝔼 ε_sign : Fin L → ℤˣ, ‖∑ i : Fin L, ε_sign i • (z (q.1 i) - z (q.2 i))‖ ^ 2) ≤
-        (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal) := fun q ↦ by
-    let w : Fin L → E := fun i ↦ z (q.1 i) - z (q.2 i)
-    rw [← TauCeti.rademacherSecondMoment_sq w]
-    have htype_w : TauCeti.rademacherSecondMoment w ≤ (C_typ : ℝ) * ‖WithLp.toLp p w‖ :=
-      hType.rademacherSecondMoment_le w
-    have hw_norm : ∀ i, ‖w i‖ ≤ 4 * M := fun i ↦ by
-      calc ‖z (q.1 i) - z (q.2 i)‖ ≤ ‖z (q.1 i)‖ + ‖z (q.2 i)‖ := norm_sub_le _ _
-        _ ≤ 2 * M + 2 * M := add_le_add (hz_norm _) (hz_norm _)
-        _ = 4 * M := by ring
-    have hl_norm : ‖WithLp.toLp p w‖ ≤ (4 * M) * (L : ℝ) ^ (1 / p.toReal) := by
-      rw [PiLp.norm_eq_sum hp_pos]
-      calc (∑ i : Fin L, ‖(WithLp.toLp p w).ofLp i‖ ^ p.toReal) ^ (1 / p.toReal)
-          ≤ (∑ _i : Fin L, (4 * M) ^ p.toReal) ^ (1 / p.toReal) :=
-            Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ by positivity)
-              (Finset.sum_le_sum fun i _ ↦
-                Real.rpow_le_rpow (norm_nonneg _) (hw_norm i) hp_pos.le)
-              (by positivity)
-        _ = ((L : ℝ) * (4 * M) ^ p.toReal) ^ (1 / p.toReal) := by
-            rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
-        _ = (L : ℝ) ^ (1 / p.toReal) * ((4 * M) ^ p.toReal) ^ (1 / p.toReal) :=
-            Real.mul_rpow hL_real_pos.le (Real.rpow_nonneg (by linarith) _)
-        _ = (4 * M) * (L : ℝ) ^ (1 / p.toReal) := by
-            rw [← Real.rpow_mul (by linarith), mul_one_div_cancel hp_pos.ne', Real.rpow_one,
-              mul_comm]
-    have hr2_le : TauCeti.rademacherSecondMoment w ≤
-        (C_typ : ℝ) * (4 * M) * (L : ℝ) ^ (1 / p.toReal) :=
-      htype_w.trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hl_norm C_typ.coe_nonneg)
-    calc TauCeti.rademacherSecondMoment w ^ 2
-        ≤ ((C_typ : ℝ) * (4 * M) * (L : ℝ) ^ (1 / p.toReal)) ^ 2 :=
-          pow_le_pow_left₀ (TauCeti.rademacherSecondMoment_nonneg w) hr2_le 2
-      _ = (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal) := by
-          rw [mul_pow, mul_pow, ← Real.rpow_natCast ((L : ℝ) ^ (1 / p.toReal)) 2,
-            ← Real.rpow_mul hL_real_pos.le, Nat.cast_ofNat, one_div_mul_eq_div]
-  calc 𝔼 f : Ω, ‖∑ i : Fin L, z (f i)‖ ^ 2
-      ≤ 𝔼 f : Ω, 𝔼 g : Ω, ‖∑ i : Fin L, (z (f i) - z (g i))‖ ^ 2 :=
-        Finset.expect_le_expect fun f _ ↦ hjensen f
-    _ = 𝔼 q : Ω × Ω, ‖∑ i : Fin L, (z (q.1 i) - z (q.2 i))‖ ^ 2 := by
-        rw [← Finset.univ_product_univ, Finset.expect_product]
-    _ = 𝔼 ε_sign : Fin L → ℤˣ,
-          𝔼 q : Ω × Ω, ‖∑ i : Fin L, (z (q.1 i) - z (q.2 i))‖ ^ 2 :=
-        (Finset.expect_const Finset.univ_nonempty _).symm
-    _ = 𝔼 ε_sign : Fin L → ℤˣ,
-          𝔼 q : Ω × Ω, ‖∑ i : Fin L, ε_sign i • (z (q.1 i) - z (q.2 i))‖ ^ 2 :=
-        Finset.expect_congr rfl fun ε_sign _ ↦ hsymm ε_sign
-    _ = 𝔼 q : Ω × Ω,
-          𝔼 ε_sign : Fin L → ℤˣ, ‖∑ i : Fin L, ε_sign i • (z (q.1 i) - z (q.2 i))‖ ^ 2 :=
-        Finset.expect_comm _ _ _
-    _ ≤ 𝔼 _q : Ω × Ω, (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal) :=
-        Finset.expect_le_expect fun q _ ↦ hbound_pair q
-    _ = (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal) :=
-        Finset.expect_const Finset.univ_nonempty _
+private lemma tendsto_weak_null_midpoint_subseq {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : ℕ → F}
+    (hv : Tendsto (fun n ↦ toWeakSpace ℝ F (v n)) atTop (𝓝 (toWeakSpace ℝ F 0)))
+    {σ : ℕ → ℕ} (hσ : StrictMono σ) :
+    Tendsto (fun j ↦ toWeakSpace ℝ F ((2 : ℝ)⁻¹ • (v (σ (2 * j)) + v (σ (2 * j + 1)))))
+      atTop (𝓝 (toWeakSpace ℝ F 0)) := by
+  have h0 : StrictMono (fun j ↦ σ (2 * j)) := hσ.comp (fun _ _ hab ↦ by omega)
+  have h1 : StrictMono (fun j ↦ σ (2 * j + 1)) := hσ.comp (fun _ _ hab ↦ by omega)
+  rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto] at hv ⊢
+  intro f
+  have hsc := (((hv f).comp h0.tendsto_atTop).add ((hv f).comp h1.tendsto_atTop)).const_mul 2⁻¹
+  simpa only [Function.comp_def, map_smul, map_add, map_zero, smul_eq_mul, add_zero,
+    mul_zero] using hsc
 
-private lemma maurey_empirical_approx {p : ℝ≥0∞} (hp1 : 1 < p) (hp2 : p ≤ 2) {C_typ : ℝ≥0}
-    (hType : TauCeti.HasType E p C_typ) {M : ℝ} (hM : 0 ≤ M) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k : ℕ, ∀ (D : ℕ), 0 < D → ∀ (y : Fin D → E), (∀ a, ‖y a‖ ≤ M) →
-      ∃ f : Fin (2 ^ k) → Fin D,
-        ‖((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i : Fin (2 ^ k), y (f i) - (D : ℝ)⁻¹ • ∑ a : Fin D, y a‖ < ε := by
-  have hp_ne_top : p ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2
-  have hp_gt_one : 1 < p.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_ne_top).mpr hp1
-  have hp_pos : 0 < p.toReal := zero_lt_one.trans hp_gt_one
-  have hneg : 2 / p.toReal - 2 < 0 := by
-    have : 2 / p.toReal < 2 / 1 := div_lt_div_of_pos_left two_pos zero_lt_one hp_gt_one
-    linarith
-  have htend_pow : Tendsto (fun k : ℕ ↦ ((2 : ℝ) ^ k) ^ (2 / p.toReal - 2)) atTop (𝓝 0) := by
-    have hpow_top : Tendsto (fun k : ℕ ↦ (2 : ℝ) ^ k) atTop atTop :=
-      tendsto_pow_atTop_atTop_of_one_lt one_lt_two
-    have hrpow := (tendsto_rpow_neg_atTop (by linarith : 0 < -(2 / p.toReal - 2))).comp hpow_top
-    simpa only [Function.comp_def, neg_neg] using hrpow
-  have htend :
-      Tendsto (fun k : ℕ ↦ (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * ((2 : ℝ) ^ k) ^ (2 / p.toReal - 2))
-        atTop (𝓝 0) := by
-    simpa using htend_pow.const_mul ((C_typ : ℝ) ^ 2 * (4 * M) ^ 2)
-  obtain ⟨k, hk_lt⟩ := (htend.eventually (gt_mem_nhds (sq_pos_of_pos hε))).exists
-  refine ⟨k, fun D hD y hyM ↦ ?_⟩
-  set L : ℕ := 2 ^ k
-  have hL_pos : 0 < L := by positivity
-  have hL_real_pos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL_pos
-  have hD_real_pos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
-  have : Nonempty (Fin D) := ⟨⟨0, hD⟩⟩
-  set v : E := (D : ℝ)⁻¹ • ∑ a : Fin D, y a
-  have hv_norm : ‖v‖ ≤ M := by
-    dsimp [v]; rw [norm_smul_of_nonneg (inv_nonneg.mpr hD_real_pos.le)]
-    calc (D : ℝ)⁻¹ * ‖∑ a : Fin D, y a‖ ≤ (D : ℝ)⁻¹ * ∑ a : Fin D, ‖y a‖ := by
-          gcongr; exact norm_sum_le _ _
-      _ ≤ (D : ℝ)⁻¹ * ∑ _a : Fin D, M := by gcongr with a _; exact hyM a
-      _ = M := by
-          rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, inv_mul_cancel_left₀ hD_real_pos.ne']
-  set z : Fin D → E := fun a ↦ y a - v
-  have hz_sum : ∑ a : Fin D, z a = 0 := by
-    simp only [z, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin]
-    rw [← Nat.cast_smul_eq_nsmul ℝ D v]
-    dsimp [v]
-    rw [smul_inv_smul₀ hD_real_pos.ne', sub_self]
-  have hz_norm : ∀ a, ‖z a‖ ≤ 2 * M := fun a ↦ by
-    calc ‖y a - v‖ ≤ ‖y a‖ + ‖v‖ := norm_sub_le _ _
-      _ ≤ M + M := add_le_add (hyM a) hv_norm
-      _ = 2 * M := by ring
-  let Ω := Fin L → Fin D
-  have hE_sum := maurey_rademacher_moment_bound hp_pos hType hM hL_pos hD hz_sum hz_norm
-  have hE_avg : 𝔼 f : Ω, ‖(L : ℝ)⁻¹ • ∑ i : Fin L, y (f i) - v‖ ^ 2 < ε ^ 2 := by
-    have hrew : ∀ f : Ω,
-        ‖(L : ℝ)⁻¹ • ∑ i : Fin L, y (f i) - v‖ ^ 2 =
-          (L : ℝ) ^ (-2 : ℝ) * ‖∑ i : Fin L, z (f i)‖ ^ 2 := fun f ↦ by
-      have heq : (L : ℝ)⁻¹ • ∑ i : Fin L, y (f i) - v = (L : ℝ)⁻¹ • ∑ i : Fin L, z (f i) := by
-        simp only [z, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin,
-          ← Nat.cast_smul_eq_nsmul ℝ, smul_sub, inv_smul_smul₀ hL_real_pos.ne']
-      rw [heq, norm_smul_of_nonneg (inv_nonneg.mpr hL_real_pos.le), mul_pow,
-        ← Real.rpow_natCast (L : ℝ)⁻¹ 2, Real.inv_rpow hL_real_pos.le,
-        ← Real.rpow_neg hL_real_pos.le, Nat.cast_ofNat]
-    simp_rw [hrew, ← Finset.mul_expect]
-    calc (L : ℝ) ^ (-2 : ℝ) * 𝔼 f : Ω, ‖∑ i : Fin L, z (f i)‖ ^ 2
-        ≤ (L : ℝ) ^ (-2 : ℝ) * ((C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal)) := by
-          gcongr
-      _ = (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * ((L : ℝ) ^ (-2 : ℝ) * (L : ℝ) ^ (2 / p.toReal)) := by
-          ring
-      _ = (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * (L : ℝ) ^ (2 / p.toReal - 2) := by
-          rw [← Real.rpow_add hL_real_pos, add_comm (-2 : ℝ) (2 / p.toReal), sub_eq_add_neg]
-      _ = (C_typ : ℝ) ^ 2 * (4 * M) ^ 2 * ((2 : ℝ) ^ k) ^ (2 / p.toReal - 2) := by
-          dsimp [L]; push_cast; rfl
-      _ < ε ^ 2 := hk_lt
-  obtain ⟨f, _, hf_lt⟩ := Finset.exists_lt_of_expect_lt Finset.univ_nonempty hE_avg
-  exact ⟨f, lt_of_pow_lt_pow_left₀ 2 hε.le hf_lt⟩
-
-private lemma exists_rational_avg_approx {s : Finset ℕ} {α : ℕ → ℝ}
-    (hα_nonneg : ∀ i ∈ s, 0 ≤ α i) (hα_sum : ∑ i ∈ s, α i = 1) {v : ℕ → E} {M : ℝ}
-    (hM_nonneg : 0 ≤ M) (hM : ∀ i ∈ s, ‖v i‖ ≤ M) {η : ℝ} (hη : 0 < η) :
-    ∃ (D : ℕ) (y : Fin D → E), 0 < D ∧ (∀ a, ∃ i ∈ s, y a = v i) ∧
-      ‖∑ i ∈ s, α i • v i - (D : ℝ)⁻¹ • ∑ a : Fin D, y a‖ < η := by
+private lemma exists_kakutani_midpoint_subseq [UniformConvexSpace E] :
+    ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ ∀ ⦃v : ℕ → E⦄,
+      Tendsto (fun n ↦ toWeakSpace ℝ E (v n)) atTop (𝓝 (toWeakSpace ℝ E 0)) →
+      ∀ ⦃R : ℝ⦄, 0 < R → (∀ n, ‖v n‖ ≤ R) → ∃ σ : ℕ → ℕ, StrictMono σ ∧
+        Tendsto (fun j ↦ toWeakSpace ℝ E ((2 : ℝ)⁻¹ • (v (σ (2 * j)) + v (σ (2 * j + 1)))))
+          atTop (𝓝 (toWeakSpace ℝ E 0)) ∧
+        ∀ j, ‖(2 : ℝ)⁻¹ • (v (σ (2 * j)) + v (σ (2 * j + 1)))‖ ≤ θ * R := by
+  obtain ⟨δ₀, hδ₀, huc⟩ :=
+    exists_forall_closed_ball_dist_add_le_two_sub E (by norm_num : (0 : ℝ) < 1 / 2)
+  set θ : ℝ := max (7 / 8) (1 - δ₀ / 2)
+  refine ⟨θ, lt_of_lt_of_le (by norm_num) (le_max_left _ _),
+    max_lt (by norm_num) (by linarith), fun v hv R hR hvR ↦ ?_⟩
   classical
-  have hs_ne : s.Nonempty := by
-    by_contra hs_emp
-    rw [Finset.not_nonempty_iff_eq_empty] at hs_emp
-    simp [hs_emp] at hα_sum
-  set m : ℕ := s.card
-  have hm_pos : 0 < m := hs_ne.card_pos
-  obtain ⟨Q, hQ_lt⟩ := exists_nat_gt (max (m : ℝ) (2 * (m : ℝ) * (M + 1) / η))
-  have hQ_gt_m : m < Q := by exact_mod_cast (le_max_left _ _).trans_lt hQ_lt
-  have hQ_pos : 0 < Q := hm_pos.trans hQ_gt_m
-  have hQ_real_pos : (0 : ℝ) < (Q : ℝ) := Nat.cast_pos.mpr hQ_pos
-  have hQ_eps : 2 * (m : ℝ) * (M + 1) / (Q : ℝ) < η := by
-    have hgt : 2 * (m : ℝ) * (M + 1) / η < (Q : ℝ) := (le_max_right _ _).trans_lt hQ_lt
-    rw [div_lt_iff₀ hη] at hgt
-    rw [div_lt_iff₀ hQ_real_pos]
-    linarith
-  set q : ℕ → ℕ := fun i ↦ Nat.floor ((Q : ℝ) * α i)
-  set D : ℕ := ∑ i ∈ s, q i
-  have hq_le : ∀ i ∈ s, (q i : ℝ) ≤ (Q : ℝ) * α i := fun i hi ↦
-    Nat.floor_le (mul_nonneg hQ_real_pos.le (hα_nonneg i hi))
-  have hlt_q : ∀ i ∈ s, (Q : ℝ) * α i < (q i : ℝ) + 1 := fun i _ ↦ Nat.lt_floor_add_one _
-  have hD_le_Q : (D : ℝ) ≤ (Q : ℝ) := by
-    calc (D : ℝ) = ∑ i ∈ s, (q i : ℝ) := by dsimp [D]; push_cast; rfl
-      _ ≤ ∑ i ∈ s, (Q : ℝ) * α i := Finset.sum_le_sum hq_le
-      _ = (Q : ℝ) * ∑ i ∈ s, α i := (Finset.mul_sum _ _ _).symm
-      _ = (Q : ℝ) := by rw [hα_sum, mul_one]
-  have hQ_lt_Dm : (Q : ℝ) < (D : ℝ) + (m : ℝ) := by
-    calc (Q : ℝ) = (Q : ℝ) * ∑ i ∈ s, α i := by rw [hα_sum, mul_one]
-      _ = ∑ i ∈ s, (Q : ℝ) * α i := Finset.mul_sum _ _ _
-      _ < ∑ i ∈ s, ((q i : ℝ) + 1) := Finset.sum_lt_sum (fun i hi ↦ (hlt_q i hi).le)
-          (let ⟨i₀, hi₀⟩ := hs_ne; ⟨i₀, hi₀, hlt_q i₀ hi₀⟩)
-      _ = (D : ℝ) + (m : ℝ) := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
-          dsimp [D, m]; push_cast; rfl
-  have hD_pos : 0 < D := by
-    have : (0 : ℝ) < (D : ℝ) := by linarith [show (m : ℝ) + 1 ≤ (Q : ℝ) by exact_mod_cast hQ_gt_m]
-    exact_mod_cast this
-  have hD_real_pos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD_pos
-  have hrat_diff :
-      ‖∑ i ∈ s, α i • v i - ∑ i ∈ s, ((q i : ℝ) / (D : ℝ)) • v i‖ < η := by
-    have hcoeff : ∑ i ∈ s, |α i - (q i : ℝ) / (D : ℝ)| ≤ 2 * (m : ℝ) / (Q : ℝ) := by
-      have h1 : ∑ i ∈ s, |α i - (q i : ℝ) / (Q : ℝ)| ≤ (m : ℝ) / (Q : ℝ) := by
-        calc ∑ i ∈ s, |α i - (q i : ℝ) / (Q : ℝ)|
-            = ∑ i ∈ s, (α i - (q i : ℝ) / (Q : ℝ)) := Finset.sum_congr rfl fun i hi ↦ by
-              rw [abs_of_nonneg]; rw [sub_nonneg, div_le_iff₀ hQ_real_pos, mul_comm]
-              exact hq_le i hi
-          _ ≤ ∑ _i ∈ s, (1 / (Q : ℝ)) := Finset.sum_le_sum fun i hi ↦ by
-              rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ hQ_real_pos]
-              linarith [hlt_q i hi]
-          _ = (m : ℝ) / (Q : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one_div]
-      have h2 : ∑ i ∈ s, |(q i : ℝ) / (Q : ℝ) - (q i : ℝ) / (D : ℝ)| ≤ (m : ℝ) / (Q : ℝ) := by
-        calc ∑ i ∈ s, |(q i : ℝ) / (Q : ℝ) - (q i : ℝ) / (D : ℝ)|
-            = ∑ i ∈ s, ((q i : ℝ) / (D : ℝ) - (q i : ℝ) / (Q : ℝ)) :=
-              Finset.sum_congr rfl fun i _ ↦ by
-                rw [abs_sub_comm, abs_of_nonneg]
-                exact sub_nonneg.mpr (div_le_div_of_nonneg_left (Nat.cast_nonneg _) hD_real_pos
-                  hD_le_Q)
-          _ = (∑ i ∈ s, (q i : ℝ)) / (D : ℝ) - (∑ i ∈ s, (q i : ℝ)) / (Q : ℝ) := by
-              rw [Finset.sum_sub_distrib, Finset.sum_div, Finset.sum_div]
-          _ = 1 - (D : ℝ) / (Q : ℝ) := by
-              have hDs : ∑ i ∈ s, (q i : ℝ) = (D : ℝ) := by dsimp [D]; push_cast; rfl
-              rw [hDs, div_self hD_real_pos.ne']
-          _ = ((Q : ℝ) - (D : ℝ)) / (Q : ℝ) := by field_simp [hQ_real_pos.ne']
-          _ ≤ (m : ℝ) / (Q : ℝ) := by gcongr; linarith
-      calc ∑ i ∈ s, |α i - (q i : ℝ) / (D : ℝ)|
-          ≤ ∑ i ∈ s, (|α i - (q i : ℝ) / (Q : ℝ)| + |(q i : ℝ) / (Q : ℝ) - (q i : ℝ) / (D : ℝ)|) :=
-            Finset.sum_le_sum fun i _ ↦ abs_sub_le _ _ _
-        _ = ∑ i ∈ s, |α i - (q i : ℝ) / (Q : ℝ)| +
-              ∑ i ∈ s, |(q i : ℝ) / (Q : ℝ) - (q i : ℝ) / (D : ℝ)| := Finset.sum_add_distrib
-        _ ≤ (m : ℝ) / (Q : ℝ) + (m : ℝ) / (Q : ℝ) := add_le_add h1 h2
-        _ = 2 * (m : ℝ) / (Q : ℝ) := by ring
-    calc ‖∑ i ∈ s, α i • v i - ∑ i ∈ s, ((q i : ℝ) / (D : ℝ)) • v i‖
-        = ‖∑ i ∈ s, (α i - (q i : ℝ) / (D : ℝ)) • v i‖ := by
-          rw [← Finset.sum_sub_distrib]; refine congrArg norm (Finset.sum_congr rfl fun i _ ↦ ?_)
-          rw [sub_smul]
-      _ ≤ ∑ i ∈ s, ‖(α i - (q i : ℝ) / (D : ℝ)) • v i‖ := norm_sum_le _ _
-      _ = ∑ i ∈ s, |α i - (q i : ℝ) / (D : ℝ)| * ‖v i‖ :=
-          Finset.sum_congr rfl fun i _ ↦ by rw [norm_smul, Real.norm_eq_abs]
-      _ ≤ ∑ i ∈ s, |α i - (q i : ℝ) / (D : ℝ)| * M := by gcongr with i hi; exact hM i hi
-      _ = (∑ i ∈ s, |α i - (q i : ℝ) / (D : ℝ)|) * M := (Finset.sum_mul _ _ _).symm
-      _ ≤ (2 * (m : ℝ) / (Q : ℝ)) * M := by gcongr
-      _ ≤ 2 * (m : ℝ) * (M + 1) / (Q : ℝ) := by
-          rw [div_mul_eq_mul_div]; gcongr; linarith
-      _ < η := hQ_eps
-  let e : Fin D ≃ Σ i : s, Fin (q i.1) :=
-    (Fintype.equivFinOfCardEq (by simp [Fintype.card_sigma, Finset.sum_attach, D])).symm
-  let y : Fin D → E := fun a ↦ v (e a).1.1
-  have hy_avg : (D : ℝ)⁻¹ • ∑ a : Fin D, y a = ∑ i ∈ s, ((q i : ℝ) / (D : ℝ)) • v i := by
-    have hsum : ∑ a : Fin D, y a = ∑ i ∈ s, (q i : ℝ) • v i := by
-      calc ∑ a : Fin D, y a
-          = ∑ p : (Σ i : s, Fin (q i.1)), v p.1.1 :=
-            Fintype.sum_equiv e y (fun p ↦ v p.1.1) fun a ↦ rfl
-        _ = ∑ i : s, ∑ _j : Fin (q i.1), v i.1 := Fintype.sum_sigma _
-        _ = ∑ i : s, (q i.1 : ℝ) • v i.1 := Finset.sum_congr rfl fun i _ ↦ by
-            rw [Finset.sum_const, Finset.card_fin, ← Nat.cast_smul_eq_nsmul ℝ]
-        _ = ∑ i ∈ s, (q i : ℝ) • v i := Finset.sum_attach s (fun i ↦ (q i : ℝ) • v i)
-    rw [hsum, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul, div_eq_inv_mul, mul_comm]
-  refine ⟨D, y, hD_pos, fun a ↦ ⟨(e a).1.1, (e a).1.2, rfl⟩, ?_⟩
-  rwa [hy_avg]
+  set A : Set ℕ := {n : ℕ | ‖v n‖ ≤ (3 / 4) * R}
+  rcases A.finite_or_infinite with hAfin | hAinf
+  · obtain ⟨B, hB⟩ := hAfin.bddAbove
+    set N₀ : ℕ := B + 1
+    have hlarge : ∀ n ≥ N₀, (3 / 4) * R < ‖v n‖ := fun n hn ↦ by
+      by_contra! hle; have := hB hle; omega
+    have hpair : ∀ m : ℕ, ∃ b : ℕ, m < b ∧
+        (N₀ ≤ m → ‖(2 : ℝ)⁻¹ • (v m + v b)‖ ≤ θ * R) := fun m ↦ by
+      by_cases hm : N₀ ≤ m
+      · obtain ⟨f, hf_norm, hfv⟩ := exists_dual_vector'' ℝ (v m)
+        have hfv_eq : f (v m) = ‖v m‖ := by simpa using hfv
+        have hf_lim : Tendsto (fun n ↦ f (v n)) atTop (𝓝 0) := by
+          simpa only [map_zero] using TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hv f
+        obtain ⟨N₁, hN₁⟩ := eventually_atTop.mp <|
+          tendsto_iff_norm_sub_tendsto_zero.mp hf_lim |>.eventually
+            (gt_mem_nhds (by positivity : 0 < R / 4)) |>.mono fun _ hn ↦ by simpa using hn
+        set b : ℕ := max (m + 1) N₁
+        have hfb : f (v b) < R / 4 := (le_abs_self _).trans_lt
+          (Real.norm_eq_abs _ ▸ hN₁ b (le_max_right _ _))
+        have hsep_R : R / 2 ≤ ‖v m - v b‖ := by
+          have h1 : R / 2 < f (v m - v b) := by rw [map_sub, hfv_eq]; linarith [hlarge m hm]
+          have h2 : f (v m - v b) ≤ ‖v m - v b‖ := (le_abs_self _).trans ((f.le_opNorm _).trans
+            ((mul_le_mul_of_nonneg_right hf_norm (norm_nonneg _)).trans_eq (one_mul _)))
+          linarith
+        set p : E := R⁻¹ • v m
+        set q : E := R⁻¹ • v b
+        have hpq : 1 / 2 ≤ ‖p - q‖ := by
+          rw [show p - q = R⁻¹ • (v m - v b) from (smul_sub _ _ _).symm,
+            norm_smul_of_nonneg (inv_nonneg.mpr hR.le)]
+          calc (1 / 2 : ℝ) = R⁻¹ * (R / 2) := by field_simp [hR.ne']
+            _ ≤ R⁻¹ * ‖v m - v b‖ := by gcongr
+        have hsum := huc (norm_inv_smul_le_one hR (hvR m)) (norm_inv_smul_le_one hR (hvR b)) hpq
+        refine ⟨b, lt_of_lt_of_le (Nat.lt_succ_self m) (le_max_left _ _), fun _ ↦ ?_⟩
+        have hmid_eq : (2 : ℝ)⁻¹ • (v m + v b) = (R / 2) • (p + q) := by
+          dsimp [p, q]
+          rw [← smul_add, smul_smul, show R / 2 * R⁻¹ = (2 : ℝ)⁻¹ by field_simp [hR.ne']]
+        rw [hmid_eq, norm_smul_of_nonneg (by positivity)]
+        nlinarith [show (1 - δ₀ / 2) ≤ θ from le_max_right _ _]
+      · exact ⟨m + 1, Nat.lt_succ_self m, fun h ↦ (hm h).elim⟩
+    choose step hstep_lt hstep_bound using hpair
+    set σ : ℕ → ℕ := fun k ↦ step^[k] N₀
+    have hσ : StrictMono σ := strictMono_nat_of_lt_succ fun k ↦ by
+      change step^[k] N₀ < step^[k + 1] N₀
+      rw [Function.iterate_succ_apply']; exact hstep_lt _
+    refine ⟨σ, hσ, tendsto_weak_null_midpoint_subseq hv hσ, fun j ↦ ?_⟩
+    rw [show σ (2 * j + 1) = step (σ (2 * j)) from Function.iterate_succ_apply' step (2 * j) N₀]
+    exact hstep_bound (σ (2 * j)) (hσ.monotone (Nat.zero_le _))
+  · choose next hnextA hnext_lt using fun m : ℕ ↦ hAinf.exists_gt m
+    obtain ⟨n₀, hn₀A⟩ := hAinf.nonempty
+    let σ : ℕ → ℕ := Nat.rec n₀ (fun _ prev ↦ next prev)
+    have hσA : ∀ k, σ k ∈ A := fun k ↦ by
+      induction k with
+      | zero => exact hn₀A
+      | succ k _ => exact hnextA (σ k)
+    have hσ : StrictMono σ := strictMono_nat_of_lt_succ fun k ↦ hnext_lt (σ k)
+    refine ⟨σ, hσ, tendsto_weak_null_midpoint_subseq hv hσ, fun j ↦ ?_⟩
+    have h0 : ‖v (σ (2 * j))‖ ≤ (3 / 4) * R := hσA (2 * j)
+    have h1 : ‖v (σ (2 * j + 1))‖ ≤ (3 / 4) * R := hσA (2 * j + 1)
+    rw [norm_smul_of_nonneg (by positivity)]
+    nlinarith [norm_add_le (v (σ (2 * j))) (v (σ (2 * j + 1))),
+      show (7 / 8 : ℝ) ≤ θ from le_max_left _ _]
+
+/-- **Browder's Demiclosedness Principle (convex-domain evaluation)**: in a uniformly convex real
+normed space `E` (without assuming completeness), if `C ⊆ E` is convex, `K : E → E` is
+nonexpansive on `C`, `(u n)` in `C` converges weakly to `x ∈ C`, and `u n - K (u n) → y` in norm,
+then `x - K x = y`. -/
+theorem IsNonexpansiveOn.sub_eq_of_tendsto_toWeakSpace [UniformConvexSpace E]
+    {C : Set E} (hCconv : Convex ℝ C) {K : E → E} (hK : IsNonexpansiveOn C K)
+    {u : ℕ → E} (huC : ∀ n, u n ∈ C) {x y : E} (hxC : x ∈ C)
+    (hu_weak : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)))
+    (hres : Tendsto (fun n ↦ u n - K (u n)) atTop (𝓝 y)) :
+    x - K x = y := by
+  suffices hzero : ∀ {S : E → E}, IsNonexpansiveOn C S →
+      Tendsto (fun n ↦ u n - S (u n)) atTop (𝓝 0) → x - S x = 0 by
+    have hKy : IsNonexpansiveOn C (fun z ↦ K z + y) :=
+      isNonexpansiveOn_iff.mpr fun z₁ hz₁ z₂ hz₂ ↦ by
+        simpa only [add_sub_add_right_eq_sub] using isNonexpansiveOn_iff.mp hK hz₁ hz₂
+    have hres0 : Tendsto (fun n ↦ u n - (K (u n) + y)) atTop (𝓝 0) := by
+      have hrew : (fun n ↦ u n - (K (u n) + y)) = fun n ↦ (u n - K (u n)) - y := by
+        ext n; abel
+      rw [hrew, tendsto_sub_nhds_zero_iff]
+      exact hres
+    have hx0 := hzero hKy hres0
+    calc x - K x = (x - (K x + y)) + y := by abel
+      _ = 0 + y := by rw [hx0]
+      _ = y := zero_add y
+  intro S hS hres0
+  obtain ⟨θ, hθ_pos, hθ_lt, hkak⟩ := exists_kakutani_midpoint_subseq (E := E)
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hu_weak.isBounded_range_of_toWeakSpace
+  set R : ℝ := max M 0 + ‖x‖ + 1
+  have hR_pos : 0 < R := by linarith [le_max_right M 0, norm_nonneg x]
+  have hu_ball : ∀ n, u n ∈ closedBall x R := fun n ↦ mem_closedBall_iff_norm.mpr <| by
+    linarith [(hM (u n) (mem_range_self n)).trans (le_max_left M 0), norm_sub_le (u n) x]
+  set U : Set E := insert x (range u)
+  set K₀ : Set E := convexHull ℝ U
+  have hKconv : Convex ℝ K₀ := convex_convexHull ℝ U
+  have hK_sub_C : K₀ ⊆ C := convexHull_min (insert_subset hxC (range_subset_iff.mpr huC)) hCconv
+  have hK_sub_ball : K₀ ⊆ closedBall x R := convexHull_min
+    (insert_subset (mem_closedBall_self hR_pos.le) (range_subset_iff.mpr hu_ball))
+    (convex_closedBall x R)
+  have huK : ∀ n, u n ∈ K₀ := fun n ↦ subset_convexHull ℝ U (mem_insert_of_mem x (mem_range_self n))
+  have hKdiam : ∀ ⦃a⦄, a ∈ K₀ → ∀ ⦃b⦄, b ∈ K₀ → ‖a - b‖ ≤ 2 * R := fun a ha b hb ↦ by
+    have htri : ‖a - b‖ ≤ ‖a - x‖ + ‖b - x‖ := by
+      simpa only [sub_sub_sub_cancel_right] using norm_sub_le (a - x) (b - x)
+    linarith [mem_closedBall_iff_norm.mp (hK_sub_ball ha),
+      mem_closedBall_iff_norm.mp (hK_sub_ball hb)]
+  have hSK : IsNonexpansiveOn K₀ S := isNonexpansiveOn_iff.mpr fun _ ha _ hb ↦
+    isNonexpansiveOn_iff.mp hS (hK_sub_C ha) (hK_sub_C hb)
+  have hv0_weak : Tendsto (fun j ↦ toWeakSpace ℝ E (u j - x)) atTop (𝓝 (toWeakSpace ℝ E 0)) := by
+    rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto] at hu_weak ⊢
+    exact fun f ↦ by simpa only [map_sub, map_zero, sub_self] using (hu_weak f).sub_const (f x)
+  have hiter : ∀ k : ℕ, ∃ (v : ℕ → E) (idx : ℕ → Fin (2 ^ k) → ℕ),
+      Tendsto (fun j ↦ toWeakSpace ℝ E (v j)) atTop (𝓝 (toWeakSpace ℝ E 0)) ∧
+      (∀ j, ‖v j‖ ≤ θ ^ k * R) ∧ (∀ j, v j = dyadicMidpointAvg k (fun i ↦ u (idx j i)) - x) ∧
+      (∀ j i, j ≤ idx j i) := fun k ↦ by
+    induction k with
+    | zero =>
+      exact ⟨fun j ↦ u j - x, fun j _ ↦ j, hv0_weak,
+        fun j ↦ by simpa only [pow_zero, one_mul] using mem_closedBall_iff_norm.mp (hu_ball j),
+        fun _ ↦ rfl, fun _ _ ↦ le_rfl⟩
+    | succ k ih =>
+      rcases ih with ⟨v, idx, hv_weak, hv_norm, hv_eq, hidx_ge⟩
+      obtain ⟨σ, hσ, hv'_weak, hv'_norm⟩ :=
+        hkak hv_weak (mul_pos (pow_pos hθ_pos k) hR_pos) hv_norm
+      let idx' : ℕ → Fin (2 ^ (k + 1)) → ℕ := fun j i ↦
+        if h : i.val < 2 ^ k then idx (σ (2 * j)) ⟨i.val, h⟩
+        else idx (σ (2 * j + 1)) ⟨i.val - 2 ^ k, fin_sub_lt i h⟩
+      refine ⟨fun j ↦ (2 : ℝ)⁻¹ • (v (σ (2 * j)) + v (σ (2 * j + 1))), idx', hv'_weak,
+        fun j ↦ by simpa only [pow_succ', mul_assoc] using hv'_norm j, fun j ↦ ?_, fun j i ↦ ?_⟩
+      · dsimp only [dyadicMidpointAvg]
+        have hL : (fun i : Fin (2 ^ k) ↦ u (idx' j ⟨i.val, fin_left_lt i⟩)) =
+            fun i ↦ u (idx (σ (2 * j)) i) := by ext i; simp [idx', i.isLt]
+        have hR : (fun i : Fin (2 ^ k) ↦ u (idx' j ⟨2 ^ k + i.val, fin_right_lt i⟩)) =
+            fun i ↦ u (idx (σ (2 * j + 1)) i) := by
+          ext i; have hi : ¬ 2 ^ k + i.val < 2 ^ k := by omega
+          simp [idx', hi]
+        rw [hL, hR, hv_eq (σ (2 * j)), hv_eq (σ (2 * j + 1))]
+        set a := dyadicMidpointAvg k (fun i ↦ u (idx (σ (2 * j)) i))
+        set b := dyadicMidpointAvg k (fun i ↦ u (idx (σ (2 * j + 1)) i))
+        calc (2 : ℝ)⁻¹ • (a - x + (b - x))
+            = (2 : ℝ)⁻¹ • (a + b) - ((2 : ℝ)⁻¹ + (2 : ℝ)⁻¹) • x := by module
+          _ = (2 : ℝ)⁻¹ • (a + b) - x := by norm_num
+      · dsimp [idx']; split_ifs with hi
+        · exact (Nat.le_mul_of_pos_left j two_pos).trans
+            ((hσ.id_le (2 * j)).trans (hidx_ge (σ (2 * j)) _))
+        · exact (by omega : j ≤ 2 * j + 1).trans
+            ((hσ.id_le (2 * j + 1)).trans (hidx_ge (σ (2 * j + 1)) _))
+  refine norm_le_zero_iff.mp (le_of_forall_pos_le_add fun ε hε ↦ ?_)
+  rw [zero_add]
+  have hpow : Tendsto (fun k : ℕ ↦ θ ^ k * R) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ_pos.le hθ_lt).mul_const R
+  obtain ⟨k, hk⟩ := (hpow.eventually (gt_mem_nhds (by positivity : 0 < ε / 3))).exists
+  obtain ⟨v, idx, -, hv_norm, hv_eq, hidx_ge⟩ := hiter k
+  obtain ⟨η_k, hη_k, hdyad⟩ := exists_eta_dyadicMidpointAvg_residual_lt hKconv
+    (by positivity : 0 < 2 * R) hKdiam hSK k (by positivity : 0 < ε / 3)
+  have hres_n : Tendsto (fun n ↦ ‖u n - S (u n)‖) atTop (𝓝 0) := by
+    simpa using tendsto_iff_norm_sub_tendsto_zero.mp hres0
+  obtain ⟨J, hJ⟩ := eventually_atTop.mp (hres_n.eventually (gt_mem_nhds hη_k))
+  set w : E := dyadicMidpointAvg k (fun i ↦ u (idx J i))
+  obtain ⟨hwK, hwS⟩ := hdyad (fun i ↦ u (idx J i)) (fun _ ↦ huK _) (fun i ↦ hJ _ (hidx_ge J i))
+  have hwx : ‖w - x‖ < ε / 3 := by rw [← hv_eq J]; exact (hv_norm J).trans_lt hk
+  have hSwSx : ‖S w - S x‖ ≤ ‖w - x‖ := isNonexpansiveOn_iff.mp hS (hK_sub_C hwK) hxC
+  have htri : ‖x - S x‖ ≤ ‖x - w‖ + ‖w - S w‖ + ‖S w - S x‖ := by
+    simpa only [sub_add_sub_cancel] using norm_add_three_le (x - w) (w - S w) (S w - S x)
+  rw [norm_sub_rev x w] at htri
+  linarith
 
 /-- **Browder's Demiclosedness Principle (at `0`)**: in a uniformly convex real normed space `E`
 (without assuming completeness), if `C ⊆ E` is closed and convex and `K : E → E` is nonexpansive
 on `C`, then `x ↦ x - K x` is demiclosed on `C` at `0`. -/
-public theorem IsNonexpansiveOn.isDemiclosedAtOn_sub_zero [UniformConvexSpace E]
+theorem IsNonexpansiveOn.isDemiclosedAtOn_sub_zero [UniformConvexSpace E]
     {C : Set E} (hCcl : IsClosed C) (hCconv : Convex ℝ C)
     {K : E → E} (hK : IsNonexpansiveOn C K) :
     IsDemiclosedAtOn C (fun x ↦ x - K x) 0 := by
-  intro u x huC hu_weak hu_sub
+  intro u x huC hu_weak hres
   have hxC : x ∈ C := hCconv.mem_of_tendsto_weak hCcl huC hu_weak
-  refine ⟨hxC, ?_⟩
-  suffices hzero : ‖x - K x‖ ≤ 0 from norm_le_zero_iff.mp hzero
-  refine le_of_forall_pos_le_add fun ε_goal hε_goal ↦ ?_
-  rw [zero_add]
-  set ε : ℝ := ε_goal / 3
-  have hε : 0 < ε := by positivity
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp hu_weak.isBounded_range_of_toWeakSpace
-  set M : ℝ := max B ‖x‖
-  have hM_nonneg : 0 ≤ M := (norm_nonneg x).trans (le_max_right B ‖x‖)
-  have huM : ∀ n, ‖u n‖ ≤ M := fun n ↦
-    (hB (u n) (mem_range_self n)).trans (le_max_left B ‖x‖)
-  have hxM : ‖x‖ ≤ M := le_max_right B ‖x‖
-  obtain ⟨p, hp1, hp2, C_typ, hType⟩ := exists_nontrivial_type_of_uniformConvexSpace (E := E)
-  obtain ⟨k, hk⟩ :=
-    maurey_empirical_approx (E := E) hp1 hp2 hType hM_nonneg (show 0 < ε / 3 by positivity)
-  obtain ⟨δ, hδ, htree⟩ :=
-    gohde_tree_avg hCconv hK k (mul_nonneg two_pos.le hM_nonneg) hε
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hu_sub δ hδ
-  obtain ⟨s, α, hα_nonneg, hα_sum, hmaz⟩ :=
-    TauCeti.exists_sum_smul_mem_of_tendsto_weak hu_weak N
-      (ball_mem_nhds x (by positivity : 0 < ε / 3))
-  rw [mem_ball_iff_norm] at hmaz
-  obtain ⟨D, y, hD_pos, hy_mem, hrat⟩ := exists_rational_avg_approx hα_nonneg hα_sum hM_nonneg
-    (fun i _ ↦ huM (N + i)) (show 0 < ε / 3 by positivity)
-  have hyM : ∀ a, ‖y a‖ ≤ M := fun a ↦ by
-    obtain ⟨i, _, ha⟩ := hy_mem a; rw [ha]; exact huM (N + i)
-  obtain ⟨f, hf⟩ := hk D hD_pos y hyM
-  set w : E := ((2 ^ k : ℕ) : ℝ)⁻¹ • ∑ i : Fin (2 ^ k), y (f i)
-  have hw_tree := htree x (fun i ↦ y (f i))
-    (fun i ↦ by obtain ⟨j, _, hj⟩ := hy_mem (f i); rw [hj]; exact huC _)
-    (fun i ↦ (norm_sub_le _ _).trans (by linarith [hyM (f i), hxM]))
-    (fun i ↦ by
-      obtain ⟨j, _, hj⟩ := hy_mem (f i)
-      rw [hj]
-      simpa [Real.dist_eq] using hN (N + j) (Nat.le_add_right N j))
-  have hwC : w ∈ C := hw_tree.1
-  have hwK : ‖w - K w‖ < ε := hw_tree.2
-  have hwx : ‖w - x‖ < ε := by
-    calc ‖w - x‖
-        = ‖(w - (D : ℝ)⁻¹ • ∑ a : Fin D, y a) +
-            ((D : ℝ)⁻¹ • ∑ a : Fin D, y a - ∑ i ∈ s, α i • u (N + i)) +
-            (∑ i ∈ s, α i • u (N + i) - x)‖ := by abel_nf
-      _ ≤ ‖w - (D : ℝ)⁻¹ • ∑ a : Fin D, y a‖ +
-            ‖(D : ℝ)⁻¹ • ∑ a : Fin D, y a - ∑ i ∈ s, α i • u (N + i)‖ +
-            ‖∑ i ∈ s, α i • u (N + i) - x‖ := norm_add₃_le
-      _ < ε / 3 + ε / 3 + ε / 3 := by
-          rw [norm_sub_rev ((D : ℝ)⁻¹ • ∑ a : Fin D, y a)]
-          linarith [hf, hrat, hmaz]
-      _ = ε := by ring
-  have hKwx : ‖K w - K x‖ < ε := (isNonexpansiveOn_iff.mp hK hwC hxC).trans_lt hwx
-  refine le_of_lt ?_
-  calc ‖x - K x‖ = ‖(x - w) + (w - K w) + (K w - K x)‖ := by abel_nf
-    _ ≤ ‖x - w‖ + ‖w - K w‖ + ‖K w - K x‖ := norm_add₃_le
-    _ = ‖w - x‖ + ‖w - K w‖ + ‖K w - K x‖ := by rw [norm_sub_rev x w]
-    _ < ε + ε + ε := by linarith
-    _ = ε_goal := by dsimp [ε]; ring
+  exact ⟨hxC, hK.sub_eq_of_tendsto_toWeakSpace hCconv huC hxC hu_weak hres⟩
 
 /-- **Browder's Demiclosedness Principle**: in a uniformly convex real normed space `E` (without
 assuming completeness), if `C ⊆ E` is closed and convex and `K : E → E` is nonexpansive on `C`,
 then `x ↦ x - K x` is demiclosed on `C`. -/
-public theorem IsNonexpansiveOn.isDemiclosedOn_sub [UniformConvexSpace E]
+theorem IsNonexpansiveOn.isDemiclosedOn_sub [UniformConvexSpace E]
     {C : Set E} (hCcl : IsClosed C) (hCconv : Convex ℝ C)
     {K : E → E} (hK : IsNonexpansiveOn C K) :
     IsDemiclosedOn C (fun x ↦ x - K x) := by
-  rw [isDemiclosedOn_sub_iff]
-  intro y
-  have hKy : IsNonexpansiveOn C (fun z ↦ K z + y) := by
-    rw [isNonexpansiveOn_iff]
-    intro a ha b hb
-    simpa only [add_sub_add_right_eq_sub] using isNonexpansiveOn_iff.mp hK ha hb
-  exact hKy.isDemiclosedAtOn_sub_zero hCcl hCconv
+  intro y u x huC hu_weak hres
+  have hxC : x ∈ C := hCconv.mem_of_tendsto_weak hCcl huC hu_weak
+  exact ⟨hxC, hK.sub_eq_of_tendsto_toWeakSpace hCconv huC hxC hu_weak hres⟩
 
 /-- Specialization of `IsNonexpansiveOn.isDemiclosedOn_sub` at `y : E`. -/
 theorem IsNonexpansiveOn.isDemiclosedAtOn_sub [UniformConvexSpace E]
@@ -810,6 +732,43 @@ theorem IsNonexpansiveOn.mem_fixedPointsOn_of_tendsto_weak_of_tendsto_sub_zero
     x ∈ fixedPointsOn C K :=
   (hK.isDemiclosedAtOn_sub_zero hCcl hCconv).mem_fixedPointsOn huC hu_weak hu_sub
 
+/-- Bounded-closed-convex approximate-fixed-point theorem in a uniformly convex Banach space: every
+sequence `u n ∈ C` with `u n - T (u n) → 0` admits a weak cluster point in `fixedPointsOn C T`. -/
+theorem exists_mem_fixedPointsOn_isWeakSeqClusterPt_of_isBounded [UniformConvexSpace E]
+    [CompleteSpace E] {C : Set E} (hCbdd : IsBounded C) (hCcl : IsClosed C) (hCconv : Convex ℝ C)
+    {T : E → E} (hT : IsNonexpansiveOn C T) {u : ℕ → E} (huC : ∀ n, u n ∈ C)
+    (hres : Tendsto (fun n ↦ u n - T (u n)) atTop (𝓝 0)) :
+    ∃ x ∈ fixedPointsOn C T, IsWeakSeqClusterPt u x := by
+  obtain ⟨x, φ, hφ, hlim⟩ :=
+    exists_isWeakSeqClusterPt_of_isBounded (hCbdd.subset (range_subset_iff.mpr huC))
+  have hx := (hT.isDemiclosedAtOn_sub_zero hCcl hCconv).mem_fixedPointsOn
+    (fun k ↦ huC (φ k)) hlim (hres.comp hφ.tendsto_atTop)
+  exact ⟨x, hx, φ, hφ, hlim⟩
+
+/-- Global Browder demiclosedness: if `T : E → E` is `1`-Lipschitz on a uniformly convex real
+normed space `E`, then `z ↦ z - T z` is demiclosed on `univ`. -/
+theorem isDemiclosedOn_univ_sub_of_lipschitzWith [UniformConvexSpace E] {T : E → E}
+    (hT : LipschitzWith 1 T) : IsDemiclosedOn (univ : Set E) (fun z ↦ z - T z) :=
+  IsNonexpansiveOn.isDemiclosedOn_sub isClosed_univ convex_univ <|
+    isNonexpansiveOn_iff.mpr fun x _ y _ ↦ by
+      simpa only [NNReal.coe_one, one_mul, dist_eq_norm] using hT.dist_le_mul x y
+
+/-- In a uniformly convex real normed space `E`, if `T : E → E` is `1`-Lipschitz and
+`‖T^[n + 1] x₀ - T^[n] x₀‖ → 0`, every sequential weak cluster point of `(T^[n] x₀)` lies in
+`Function.fixedPoints T`. -/
+theorem isWeakSeqClusterPt_mem_fixedPoints_of_lipschitzWith [UniformConvexSpace E] {T : E → E}
+    (hT : LipschitzWith 1 T) {x₀ : E}
+    (hreg : Tendsto (fun n ↦ ‖T^[n + 1] x₀ - T^[n] x₀‖) atTop (𝓝 0)) :
+    ∀ x_star : E, IsWeakSeqClusterPt (fun n ↦ T^[n] x₀) x_star →
+      x_star ∈ Function.fixedPoints T := by
+  rintro x_star ⟨φ, hφ, hlim⟩
+  have hdisp : Tendsto (fun k ↦ ‖T (T^[φ k] x₀) - T^[φ k] x₀‖) atTop (𝓝 0) :=
+    (hreg.comp hφ.tendsto_atTop).congr fun k ↦ by
+      dsimp only [Function.comp_apply]; rw [Function.iterate_succ_apply']
+  have hmem := ((isDemiclosedOn_univ_sub_of_lipschitzWith hT).isDemiclosedAtOn
+    0).mem_fixedPointsOn_of_tendsto_norm_sub_zero (fun _ ↦ mem_univ _) hlim hdisp
+  rwa [fixedPointsOn_univ] at hmem
+
 /-- If some nonzero Krasnoselskii average `krasnoselskiiAvg t₀ K` (`t₀ ≠ 0`) is nonexpansive on
 a closed convex subset `C` of a uniformly convex real normed space `E`, then `x ↦ x - K x` is
 demiclosed on `C`. -/
@@ -825,8 +784,8 @@ theorem isDemiclosedOn_sub_of_isNonexpansiveOn_krasnoselskiiAvg [UniformConvexSp
   rw [heq, isDemiclosedOn_smul_iff ht₀] at hdemi
   exact hdemi
 
-/-- In a real inner product space, every $k$-strictly pseudocontractive map $K$ ($k < 1$) on a
-closed convex subset $C$ has $I - K$ demiclosed on $C$. -/
+/-- In a real inner product space, every `k`-strictly pseudocontractive map `K` (`k < 1`) on a
+closed convex subset `C` has `I - K` demiclosed on `C`. -/
 theorem IsStrictlyPseudocontractiveOn.isDemiclosedOn_sub
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {C : Set H} (hCcl : IsClosed C) (hCconv : Convex ℝ C)
@@ -840,7 +799,447 @@ theorem IsStrictlyPseudocontractiveOn.isDemiclosedOn_sub
 
 end BrowderDemiclosedness
 
+section OpialConvergence
+
+private lemma isFejerMonotone_iterate_of_lipschitzWith {F : Type*} [PseudoMetricSpace F]
+    {T : F → F} (hT : LipschitzWith 1 T) (x₀ : F) :
+    Metric.IsFejerMonotone (Function.fixedPoints T) (fun n ↦ T^[n] x₀) :=
+  Metric.isFejerMonotone_iff.mpr fun z hz n ↦ by
+    rw [Function.iterate_succ_apply']; nth_rw 1 [← hz.eq]
+    simpa only [NNReal.coe_one, one_mul] using hT.dist_le_mul (T^[n] x₀) z
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace.HasOpial ℝ E]
+
+/-- Strict `limsup` Opial inequality: in a real normed space with Opial's property, if `u n`
+converges weakly to `x` and `y ≠ x`, then
+`limsup (fun n ↦ ‖u n - x‖) atTop < limsup (fun n ↦ ‖u n - y‖) atTop`. -/
+theorem limsup_norm_sub_lt_of_tendsto_toWeakSpace {u : ℕ → E} {x y : E}
+    (hu : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x))) (hy : y ≠ x) :
+    limsup (fun n ↦ ‖u n - x‖) atTop < limsup (fun n ↦ ‖u n - y‖) atTop := by
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hu.isBounded_range_of_toWeakSpace
+  set B : ℝ := max M 0 + ‖x‖ + ‖y‖
+  have hbx : ∀ n, ‖u n - x‖ ≤ B := fun n ↦ by
+    linarith [(hM (u n) (mem_range_self n)).trans (le_max_left M 0), norm_sub_le (u n) x,
+      norm_nonneg y]
+  have hby : ∀ n, ‖u n - y‖ ≤ B := fun n ↦ by
+    linarith [(hM (u n) (mem_range_self n)).trans (le_max_left M 0), norm_sub_le (u n) y,
+      norm_nonneg x]
+  obtain ⟨φ, hφ_lim, hφ_top⟩ := exists_seq_tendsto_limsup (f := (atTop : Filter ℕ))
+    (u := fun n ↦ ‖u n - x‖) (isBoundedUnder_of ⟨0, fun _ ↦ norm_nonneg _⟩).isCobounded_le
+    (isBoundedUnder_of ⟨B, hbx⟩)
+  have hlt := NormedSpace.HasOpialShifted.liminf_sub_lt_liminf_sub (hu.comp hφ_top) hy
+  have hφ_lim' : Tendsto (fun k ↦ ‖u (φ k) - x‖) atTop (𝓝 (limsup (fun n ↦ ‖u n - x‖) atTop)) :=
+    hφ_lim
+  have hrhs₁ : liminf (fun k ↦ ‖u (φ k) - y‖) atTop ≤ limsup (fun k ↦ ‖u (φ k) - y‖) atTop :=
+    liminf_le_limsup (isBoundedUnder_of ⟨B, fun k ↦ hby (φ k)⟩)
+      (isBoundedUnder_of ⟨0, fun _ ↦ norm_nonneg _⟩)
+  have hrhs₂ : limsup (fun k ↦ ‖u (φ k) - y‖) atTop ≤ limsup (fun n ↦ ‖u n - y‖) atTop :=
+    le_of_forall_pos_le_add fun ε _ ↦ limsup_le_of_le
+      (isBoundedUnder_of ⟨0, fun _ ↦ norm_nonneg _⟩).isCobounded_le
+      ((hφ_top.eventually (eventually_lt_of_limsup_lt (by linarith)
+        (isBoundedUnder_of ⟨B, hby⟩))).mono fun _ hk ↦ hk.le)
+  linarith [hφ_lim'.liminf_eq]
+
+/-- Opial demiclosedness (arbitrary domain): in any real normed space with Opial's property, if `T`
+is nonexpansive on `C ⊆ E`, then `u n ∈ C`, `x ∈ C`, `u n ⇀ x`, and `u n - T (u n) → y` imply
+`x - T x = y` (without uniform convexity). -/
+theorem IsNonexpansiveOn.sub_eq_of_tendsto_toWeakSpace_of_hasOpial {C : Set E} {T : E → E}
+    (hT : IsNonexpansiveOn C T) {u : ℕ → E} (huC : ∀ n, u n ∈ C) {x y : E} (hxC : x ∈ C)
+    (hu_weak : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)))
+    (hres : Tendsto (fun n ↦ u n - T (u n)) atTop (𝓝 y)) :
+    x - T x = y := by
+  by_contra hne
+  have hz_ne : T x + y ≠ x := fun heq ↦ hne (by nth_rw 1 [← heq]; abel)
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hu_weak.isBounded_range_of_toWeakSpace
+  have hres0 := tendsto_iff_norm_sub_tendsto_zero.mp hres
+  have htri : ∀ n, ‖u n - (T x + y)‖ ≤ ‖(u n - T (u n)) - y‖ + ‖u n - x‖ := fun n ↦ by
+    calc ‖u n - (T x + y)‖ = ‖((u n - T (u n)) - y) + (T (u n) - T x)‖ := by abel_nf
+      _ ≤ ‖(u n - T (u n)) - y‖ + ‖u n - x‖ :=
+        (norm_add_le _ _).trans (add_le_add le_rfl (isNonexpansiveOn_iff.mp hT (huC n) hxC))
+  have hbx : ∀ n, ‖u n - x‖ ≤ max M 0 + ‖x‖ := fun n ↦ (norm_sub_le (u n) x).trans
+    (add_le_add ((hM (u n) (mem_range_self n)).trans (le_max_left M 0)) le_rfl)
+  have hle : liminf (fun n ↦ ‖u n - (T x + y)‖) atTop ≤ liminf (fun n ↦ ‖u n - x‖) atTop := by
+    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+    have hev : ∀ᶠ n in atTop, ‖u n - (T x + y)‖ ≤ ‖u n - x‖ + ε := by
+      filter_upwards [hres0.eventually (gt_mem_nhds hε)] with n hn; linarith [htri n]
+    have h1 := liminf_le_liminf hev (isBoundedUnder_of ⟨0, fun _ ↦ norm_nonneg _⟩)
+      (isCoboundedUnder_ge_of_le atTop fun n ↦ add_le_add (hbx n) le_rfl)
+    rwa [liminf_add_const atTop (fun n ↦ ‖u n - x‖) ε (isCoboundedUnder_ge_of_le atTop hbx)
+      (isBoundedUnder_of ⟨0, fun _ ↦ norm_nonneg _⟩)] at h1
+  exact (NormedSpace.HasOpialShifted.liminf_sub_lt_liminf_sub hu_weak hz_ne).not_ge hle
+
+/-- Opial demiclosedness: in any real normed space satisfying Opial's property, if `C ⊆ E` is closed
+and convex and `T` is nonexpansive on `C`, then `z ↦ z - T z` is demiclosed on `C` (without uniform
+convexity). -/
+theorem IsNonexpansiveOn.isDemiclosedOn_sub_of_hasOpial {C : Set E} (hCcl : IsClosed C)
+    (hCconv : Convex ℝ C) {T : E → E} (hT : IsNonexpansiveOn C T) :
+    IsDemiclosedOn C (fun z ↦ z - T z) := by
+  intro y u x huC hu_weak hres
+  have hxC : x ∈ C := hCconv.mem_of_tendsto_weak hCcl huC hu_weak
+  exact ⟨hxC, hT.sub_eq_of_tendsto_toWeakSpace_of_hasOpial huC hxC hu_weak hres⟩
+
+/-- Weak cluster-point uniqueness in `S` for Fejér monotone sequences under Opial's property. -/
+theorem eq_of_isWeakSeqClusterPt_of_isFejerMonotone_of_hasOpial {S : Set E} {u : ℕ → E}
+    (hu : Metric.IsFejerMonotone S u) {x y : E} (hxS : x ∈ S) (hyS : y ∈ S)
+    (hx : IsWeakSeqClusterPt u x) (hy : IsWeakSeqClusterPt u y) : x = y := by
+  by_contra hxy
+  obtain ⟨dx, -, hdx⟩ := hu.exists_tendsto_dist hxS
+  obtain ⟨dy, -, hdy⟩ := hu.exists_tendsto_dist hyS
+  have hdx_n : Tendsto (fun n ↦ ‖u n - x‖) atTop (𝓝 dx) := by simpa [dist_eq_norm] using hdx
+  have hdy_n : Tendsto (fun n ↦ ‖u n - y‖) atTop (𝓝 dy) := by simpa [dist_eq_norm] using hdy
+  rcases hx with ⟨φ, hφ, hφ_weak⟩
+  rcases hy with ⟨ψ, hψ, hψ_weak⟩
+  have hdx_φ : Tendsto (fun k ↦ ‖u (φ k) - x‖) atTop (𝓝 dx) := hdx_n.comp hφ.tendsto_atTop
+  have hdy_φ : Tendsto (fun k ↦ ‖u (φ k) - y‖) atTop (𝓝 dy) := hdy_n.comp hφ.tendsto_atTop
+  have hdx_ψ : Tendsto (fun k ↦ ‖u (ψ k) - x‖) atTop (𝓝 dx) := hdx_n.comp hψ.tendsto_atTop
+  have hdy_ψ : Tendsto (fun k ↦ ‖u (ψ k) - y‖) atTop (𝓝 dy) := hdy_n.comp hψ.tendsto_atTop
+  have hlt₁ := NormedSpace.HasOpialShifted.liminf_sub_lt_liminf_sub hφ_weak (Ne.symm hxy)
+  have hlt₂ := NormedSpace.HasOpialShifted.liminf_sub_lt_liminf_sub hψ_weak hxy
+  rw [hdx_φ.liminf_eq, hdy_φ.liminf_eq] at hlt₁
+  rw [hdy_ψ.liminf_eq, hdx_ψ.liminf_eq] at hlt₂
+  exact lt_asymm hlt₁ hlt₂
+
+/-- Fejér-monotone weak convergence in uniformly convex Banach spaces with Opial's property: if
+`S.Nonempty`, `(u n)` is Fejér monotone with respect to `S`, and every sequential weak cluster point
+of `(u n)` lies in `S`, then `(u n)` converges weakly to a unique point of `S`. -/
+theorem existsUnique_mem_and_tendsto_toWeakSpace_of_isFejerMonotone_of_hasOpial
+    [UniformConvexSpace E] [CompleteSpace E] {S : Set E} {u : ℕ → E} (hS : S.Nonempty)
+    (hu : Metric.IsFejerMonotone S u) (hcluster : ∀ x : E, IsWeakSeqClusterPt u x → x ∈ S) :
+    ∃! x : E, x ∈ S ∧ Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E x)) := by
+  have hbdd : IsBounded (range u) := hu.isBounded_range hS
+  obtain ⟨x, hx_cl⟩ := exists_isWeakSeqClusterPt_of_isBounded hbdd
+  have hxS : x ∈ S := hcluster x hx_cl
+  have hlim := tendsto_toWeakSpace_of_isBounded_of_forall_isWeakSeqClusterPt_eq hbdd fun y hy_cl ↦
+    eq_of_isWeakSeqClusterPt_of_isFejerMonotone_of_hasOpial hu (hcluster y hy_cl) hxS hy_cl hx_cl
+  exact ⟨x, ⟨hxS, hlim⟩, fun y ⟨_, hy_lim⟩ ↦
+    (toWeakSpace ℝ E).injective (tendsto_nhds_unique hy_lim hlim)⟩
+
+/-- **Opial's Fixed-Point Theorem**: in a uniformly convex real Banach space `E` with Opial's
+property, if `T : E → E` is `1`-Lipschitz with `(Function.fixedPoints T).Nonempty` and
+`‖T^[n + 1] x₀ - T^[n] x₀‖ → 0`, `(T^[n] x₀)` converges weakly to a unique fixed point. -/
+theorem existsUnique_fixedPoint_tendsto_toWeakSpace_of_hasOpial
+    [UniformConvexSpace E] [CompleteSpace E] {T : E → E} (hT : LipschitzWith 1 T)
+    (hFix : (Function.fixedPoints T).Nonempty) {x₀ : E}
+    (hreg : Tendsto (fun n ↦ ‖T^[n + 1] x₀ - T^[n] x₀‖) atTop (𝓝 0)) :
+    ∃! x_star : E, x_star ∈ Function.fixedPoints T ∧
+      Tendsto (fun n ↦ toWeakSpace ℝ E (T^[n] x₀)) atTop (𝓝 (toWeakSpace ℝ E x_star)) :=
+  have hfejer := isFejerMonotone_iterate_of_lipschitzWith hT x₀
+  existsUnique_mem_and_tendsto_toWeakSpace_of_isFejerMonotone_of_hasOpial hFix hfejer
+    (isWeakSeqClusterPt_mem_fixedPoints_of_lipschitzWith hT hreg)
+
+end OpialConvergence
+
+section SmoothWeakIteration
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [UniformConvexSpace E]
+
+/-- In a uniformly convex real Banach space `E`, if `T : E → E` is `1`-Lipschitz with
+`(Function.fixedPoints T).Nonempty` and `‖T^[n + 1] x₀ - T^[n] x₀‖ → 0`, then `(T^[n] x₀)`
+admits a sequential weak cluster point and every sequential weak cluster point lies in
+`Function.fixedPoints T`. -/
+theorem exists_isWeakSeqClusterPt_and_forall_mem_fixedPoints [CompleteSpace E] {T : E → E}
+    (hT : LipschitzWith 1 T) (hFix : (Function.fixedPoints T).Nonempty) {x₀ : E}
+    (hreg : Tendsto (fun n ↦ ‖T^[n + 1] x₀ - T^[n] x₀‖) atTop (𝓝 0)) :
+    (∃ x_star : E, IsWeakSeqClusterPt (fun n ↦ T^[n] x₀) x_star) ∧
+      ∀ x_star : E, IsWeakSeqClusterPt (fun n ↦ T^[n] x₀) x_star →
+        x_star ∈ Function.fixedPoints T :=
+  ⟨exists_isWeakSeqClusterPt_of_isBounded
+      ((isFejerMonotone_iterate_of_lipschitzWith hT x₀).isBounded_range hFix),
+    isWeakSeqClusterPt_mem_fixedPoints_of_lipschitzWith hT hreg⟩
+
+private lemma tendsto_uniform_combo_iterate_sub_of_lipschitzWith {T : E → E}
+    (hT : LipschitzWith 1 T) {u : E} (hu : u ∈ Function.fixedPoints T) (x₀ : E) {s : ℝ}
+    (hs : s ∈ Ioo (0 : ℝ) 1) {ε : ℝ} (hε : 0 < ε) : ∃ N : ℕ, ∀ n ≥ N, ∀ k : ℕ,
+      ‖((1 - s) • u + s • T^[n + k] x₀) - T^[k] ((1 - s) • u + s • T^[n] x₀)‖ ≤ ε := by
+  set x : ℕ → E := fun n ↦ T^[n] x₀
+  set p : ℕ → E := fun n ↦ (1 - s) • u + s • x n
+  have hfejer := isFejerMonotone_iterate_of_lipschitzWith hT x₀
+  set Rseq : ℕ → ℝ := fun n ↦ ‖x n - u‖
+  have hR_anti : Antitone Rseq := fun _ _ hmn ↦ by
+    simpa only [Rseq, x, dist_eq_norm] using hfejer.dist_le_of_le hu hmn
+  have hR_bdd : BddBelow (range Rseq) := ⟨0, by rintro _ ⟨_, rfl⟩; exact norm_nonneg _⟩
+  set d : ℝ := ⨅ n, Rseq n
+  have hd_tend : Tendsto Rseq atTop (𝓝 d) := tendsto_atTop_ciInf hR_anti hR_bdd
+  have hd_nonneg : 0 ≤ d := le_ciInf fun _ ↦ norm_nonneg _
+  have hd_le : ∀ n, d ≤ Rseq n := fun n ↦ ciInf_le hR_bdd n
+  have hTk_lip : ∀ k, LipschitzWith 1 (T^[k]) := fun k ↦ by simpa only [one_pow] using hT.iterate k
+  have hs_pos : 0 < s := hs.1
+  have h1s_pos : 0 < 1 - s := sub_pos.mpr hs.2
+  have hstep_AB : ∀ n k : ℕ,
+      ‖s⁻¹ • (T^[k] (p n) - u)‖ ≤ Rseq n ∧
+      ‖(1 - s)⁻¹ • (x (n + k) - T^[k] (p n))‖ ≤ Rseq n ∧
+      (1 - s) • ((1 - s)⁻¹ • (x (n + k) - T^[k] (p n))) + s • (s⁻¹ • (T^[k] (p n) - u)) =
+        x (n + k) - u ∧
+      (s * (1 - s)) • (s⁻¹ • (T^[k] (p n) - u) - (1 - s)⁻¹ • (x (n + k) - T^[k] (p n))) =
+        T^[k] (p n) - p (n + k) := fun n k ↦ by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [norm_smul_of_nonneg (inv_nonneg.mpr hs_pos.le), inv_mul_le_iff₀ hs_pos]
+      have h1 : ‖T^[k] (p n) - u‖ ≤ ‖p n - u‖ := by
+        nth_rw 1 [← hu.iterate k]
+        simpa only [NNReal.coe_one, one_mul, dist_eq_norm] using (hTk_lip k).dist_le_mul (p n) u
+      rwa [show p n - u = s • (x n - u) by dsimp [p]; module, norm_smul_of_nonneg hs_pos.le] at h1
+    · rw [norm_smul_of_nonneg (inv_nonneg.mpr h1s_pos.le), inv_mul_le_iff₀ h1s_pos]
+      have h1 : ‖x (n + k) - T^[k] (p n)‖ ≤ ‖x n - p n‖ := by
+        rw [show x (n + k) = T^[k] (x n) by
+          dsimp [x]; rw [Nat.add_comm, Function.iterate_add_apply]]
+        simpa only [NNReal.coe_one, one_mul, dist_eq_norm] using (hTk_lip k).dist_le_mul (x n) (p n)
+      rwa [show x n - p n = (1 - s) • (x n - u) by dsimp [p]; module,
+        norm_smul_of_nonneg h1s_pos.le] at h1
+    · rw [smul_inv_smul₀ h1s_pos.ne', smul_inv_smul₀ hs_pos.ne']; abel
+    · rw [smul_sub, mul_comm s (1 - s), mul_smul (1 - s) s, smul_inv_smul₀ hs_pos.ne',
+        mul_comm (1 - s) s, mul_smul s (1 - s), smul_inv_smul₀ h1s_pos.ne']
+      dsimp [p]; module
+  rcases eq_or_lt_of_le hd_nonneg with hd0 | hd_pos
+  · have hlim0 : Tendsto (fun n ↦ 2 * s * (1 - s) * Rseq n) atTop (𝓝 0) := by
+      simpa [← hd0] using hd_tend.const_mul (2 * s * (1 - s))
+    obtain ⟨N, hN⟩ := eventually_atTop.mp (hlim0.eventually (gt_mem_nhds hε))
+    refine ⟨N, fun n hn k ↦ ?_⟩
+    obtain ⟨hA, hB, -, hdiff⟩ := hstep_AB n k
+    refine (?_ : ‖p (n + k) - T^[k] (p n)‖ ≤ 2 * s * (1 - s) * Rseq n).trans (hN n hn).le
+    rw [norm_sub_rev, ← hdiff, norm_smul_of_nonneg (mul_nonneg hs_pos.le h1s_pos.le)]
+    nlinarith [norm_sub_le (s⁻¹ • (T^[k] (p n) - u)) ((1 - s)⁻¹ • (x (n + k) - T^[k] (p n))),
+      mul_nonneg hs_pos.le h1s_pos.le]
+  · have hR0_pos : 0 < Rseq 0 := hd_pos.trans_le (hd_le 0)
+    obtain ⟨δ, hδ_pos, huc⟩ := exists_forall_closed_ball_combo_le_one_sub (E := E) hs
+      (show 0 < ε / (Rseq 0 * s * (1 - s)) by positivity)
+    obtain ⟨N, hN⟩ := eventually_atTop.mp
+      (hd_tend.eventually (gt_mem_nhds (by linarith [mul_pos hd_pos hδ_pos] : d < d + d * δ)))
+    refine ⟨N, fun n hn k ↦ ?_⟩
+    by_contra! hgt
+    obtain ⟨hA, hB, hcomb, hdiff⟩ := hstep_AB n k
+    have hRn_pos : 0 < Rseq n := hd_pos.trans_le (hd_le n)
+    set a : E := (Rseq n)⁻¹ • (s⁻¹ • (T^[k] (p n) - u))
+    set b : E := (Rseq n)⁻¹ • ((1 - s)⁻¹ • (x (n + k) - T^[k] (p n)))
+    have hba_sep : ε / (Rseq 0 * s * (1 - s)) ≤ ‖b - a‖ := by
+      have hba_eq : (Rseq n * s * (1 - s)) • (a - b) = T^[k] (p n) - p (n + k) := by
+        dsimp [a, b]
+        rw [← smul_sub, smul_smul,
+          show Rseq n * s * (1 - s) * (Rseq n)⁻¹ = s * (1 - s) by field_simp [hRn_pos.ne']]
+        exact hdiff
+      have hprod_pos : 0 < Rseq n * s * (1 - s) := by positivity
+      have h1 : ‖p (n + k) - T^[k] (p n)‖ = (Rseq n * s * (1 - s)) * ‖b - a‖ := by
+        rw [norm_sub_rev (p (n + k)), ← hba_eq, norm_smul_of_nonneg hprod_pos.le, norm_sub_rev]
+      calc ε / (Rseq 0 * s * (1 - s))
+          ≤ ε / (Rseq n * s * (1 - s)) := div_le_div_of_nonneg_left hε.le hprod_pos
+              (mul_le_mul_of_nonneg_right
+                (mul_le_mul_of_nonneg_right (hR_anti (Nat.zero_le n)) hs_pos.le) h1s_pos.le)
+        _ ≤ ‖p (n + k) - T^[k] (p n)‖ / (Rseq n * s * (1 - s)) :=
+            div_le_div_of_nonneg_right hgt.le hprod_pos.le
+        _ = ‖b - a‖ := by rw [h1, mul_div_cancel_left₀ _ hprod_pos.ne']
+    have hba_uc := huc (norm_inv_smul_le_one hRn_pos hB) (norm_inv_smul_le_one hRn_pos hA) hba_sep
+    have hnk_le : d ≤ Rseq n * (1 - δ) := by
+      calc d ≤ Rseq (n + k) := hd_le (n + k)
+        _ = ‖Rseq n • ((1 - s) • b + s • a)‖ := by
+            dsimp [a, b, Rseq]; rw [smul_add, smul_comm (‖x n - u‖) (1 - s),
+              smul_comm (‖x n - u‖) s, smul_inv_smul₀ hRn_pos.ne', smul_inv_smul₀ hRn_pos.ne',
+              hcomb]
+        _ ≤ Rseq n * (1 - δ) := by
+            rw [norm_smul_of_nonneg hRn_pos.le]; exact mul_le_mul_of_nonneg_left hba_uc hRn_pos.le
+    have hRn_lt : Rseq n < d + d * δ := hN n hn
+    rcases le_or_gt (1 - δ) 0 with h1δ | h1δ
+    · nlinarith
+    · nlinarith [mul_lt_mul_of_pos_right hRn_lt h1δ, show 0 < d * δ ^ 2 by positivity]
+
+private lemma exists_tendsto_norm_combo_sub_of_lipschitzWith {T : E → E} (hT : LipschitzWith 1 T)
+    {u v : E} (hu : u ∈ Function.fixedPoints T) (hv : v ∈ Function.fixedPoints T) (x₀ : E)
+    {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :
+    ∃ l : ℝ, Tendsto (fun n ↦ ‖((1 - s) • u + s • T^[n] x₀) - v‖) atTop (𝓝 l) := by
+  set p : ℕ → E := fun n ↦ (1 - s) • u + s • T^[n] x₀
+  set q : ℕ → ℝ := fun n ↦ ‖p n - v‖
+  have hfejer := isFejerMonotone_iterate_of_lipschitzWith hT x₀
+  set M : ℝ := (1 - s) * ‖u - v‖ + s * ‖x₀ - v‖
+  have hq_le : ∀ n, q n ≤ M := fun n ↦ by
+    have hxv : ‖T^[n] x₀ - v‖ ≤ ‖x₀ - v‖ := by
+      simpa only [dist_eq_norm, Function.iterate_zero_apply] using
+        hfejer.dist_le_of_le hv (Nat.zero_le n)
+    have hsub : p n - v = (1 - s) • (u - v) + s • (T^[n] x₀ - v) := by dsimp [p]; module
+    have htri := norm_add_le ((1 - s) • (u - v)) (s • (T^[n] x₀ - v))
+    rw [← hsub, norm_smul_of_nonneg (sub_nonneg.mpr hs.2.le), norm_smul_of_nonneg hs.1.le] at htri
+    dsimp [q, M]; nlinarith [hs.1]
+  have hbdd_le : IsBoundedUnder (· ≤ ·) atTop q := isBoundedUnder_of ⟨M, hq_le⟩
+  have hbdd_ge : IsBoundedUnder (· ≥ ·) atTop q := isBoundedUnder_of ⟨0, fun _ ↦ norm_nonneg _⟩
+  have hcobdd_ge : IsCoboundedUnder (· ≥ ·) atTop q := isCoboundedUnder_ge_of_le atTop hq_le
+  refine ⟨limsup q atTop, tendsto_of_le_liminf_of_limsup_le
+    (le_of_forall_pos_le_add fun ε hε ↦ ?_) le_rfl hbdd_le hbdd_ge⟩
+  obtain ⟨N, hN⟩ := tendsto_uniform_combo_iterate_sub_of_lipschitzWith hT hu x₀ hs (half_pos hε)
+  obtain ⟨n₀, hn₀_lt, hn₀N⟩ := ((frequently_lt_of_liminf_lt hcobdd_ge
+    (by linarith : liminf q atTop < liminf q atTop + ε / 2)).and_eventually
+    (eventually_ge_atTop N)).exists
+  refine limsup_le_of_le hbdd_ge.isCobounded_le (eventually_atTop.mpr ⟨n₀, fun m hm ↦ ?_⟩)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  have hTk_lip : LipschitzWith 1 (T^[k]) := by simpa only [one_pow] using hT.iterate k
+  have hTk_v : ‖T^[k] (p n₀) - v‖ ≤ q n₀ := by
+    nth_rw 1 [← hv.iterate k]
+    simpa only [NNReal.coe_one, one_mul, dist_eq_norm] using hTk_lip.dist_le_mul (p n₀) v
+  have htri : q (n₀ + k) ≤ ‖p (n₀ + k) - T^[k] (p n₀)‖ + ‖T^[k] (p n₀) - v‖ := by
+    simpa only [q, sub_add_sub_cancel] using
+      norm_add_le (p (n₀ + k) - T^[k] (p n₀)) (T^[k] (p n₀) - v)
+  linarith [hN n₀ hn₀N k]
+
+/-- **Tan--Xu Directional Derivative Limit Lemma**: in a uniformly convex real normed space `E`, if
+`T : E → E` is `1`-Lipschitz, `u, v ∈ Function.fixedPoints T`, and `w ↦ ‖w‖` is Fréchet
+differentiable at `u - v`, then `fderiv ℝ (fun w ↦ ‖w‖) (u - v) (T^[n] x₀ - v)` converges in `ℝ`
+as `n → ∞`. -/
+theorem exists_tendsto_fderiv_norm_sub_of_lipschitzWith {T : E → E} (hT : LipschitzWith 1 T)
+    {u v : E} (hu : u ∈ Function.fixedPoints T) (hv : v ∈ Function.fixedPoints T)
+    (hdiff : DifferentiableAt ℝ (fun w : E ↦ ‖w‖) (u - v)) (x₀ : E) :
+    ∃ L : ℝ, Tendsto (fun n ↦ fderiv ℝ (fun w : E ↦ ‖w‖) (u - v) (T^[n] x₀ - v)) atTop (𝓝 L) := by
+  set x : ℕ → E := fun n ↦ T^[n] x₀
+  set g : StrongDual ℝ E := fderiv ℝ (fun w : E ↦ ‖w‖) (u - v)
+  have hg : HasFDerivAt (fun w : E ↦ ‖w‖) g (u - v) := hdiff.hasFDerivAt
+  have hfejer := isFejerMonotone_iterate_of_lipschitzWith hT x₀
+  set M : ℝ := max ‖x₀ - v‖ 1
+  have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  have hxv_le : ∀ n, ‖x n - v‖ ≤ M := fun n ↦ (by
+    simpa only [x, dist_eq_norm, Function.iterate_zero_apply] using
+      hfejer.dist_le_of_le hv (Nat.zero_le n) : ‖x n - v‖ ≤ ‖x₀ - v‖).trans (le_max_left _ _)
+  have hQt_conv : ∀ t : ℝ, 0 < t →
+      ∃ Lt : ℝ, Tendsto (fun n ↦ (‖(u - v) + t • (x n - v)‖ - ‖u - v‖) / t) atTop (𝓝 Lt) := by
+    intro t ht
+    set s : ℝ := t / (1 + t)
+    have hs : s ∈ Ioo (0 : ℝ) 1 := ⟨by positivity, (div_lt_one (by positivity)).mpr (by linarith)⟩
+    obtain ⟨l, hl⟩ := exists_tendsto_norm_combo_sub_of_lipschitzWith hT hu hv x₀ hs
+    refine ⟨((1 + t) * l - ‖u - v‖) / t,
+      (((hl.const_mul (1 + t)).sub_const ‖u - v‖).div_const t).congr fun n ↦ ?_⟩
+    have hid : (u - v) + t • (x n - v) = (1 + t) • (((1 - s) • u + s • x n) - v) := by
+      have hpv : ((1 - s) • u + s • x n) - v = (1 - s) • (u - v) + s • (x n - v) := by module
+      have h1s : 1 - s = 1 / (1 + t) := by dsimp [s]; field_simp; ring
+      rw [hpv, smul_add, smul_smul, smul_smul,
+        show (1 + t) * (1 - s) = 1 by rw [h1s]; field_simp,
+        show (1 + t) * s = t by dsimp [s]; field_simp, one_smul]
+    rw [hid, norm_smul_of_nonneg (by positivity : 0 ≤ 1 + t)]
+  suffices hcauchy : CauchySeq (fun n ↦ g (x n - v)) from cauchySeq_tendsto_of_complete hcauchy
+  rw [Metric.cauchySeq_iff]; intro ε hε
+  obtain ⟨δ, hδ_pos, hδ⟩ :=
+    Metric.eventually_nhds_iff.mp (hg.isLittleO.def (show 0 < ε / (4 * M) by positivity))
+  set t : ℝ := δ / (2 * M)
+  have ht_pos : 0 < t := by positivity
+  have hQt_err : ∀ n, |((‖(u - v) + t • (x n - v)‖ - ‖u - v‖) / t) - g (x n - v)| < ε / 3 := by
+    intro n
+    have hnorm_lt : dist ((u - v) + t • (x n - v)) (u - v) < δ := by
+      rw [dist_eq_norm, add_sub_cancel_left, norm_smul_of_nonneg ht_pos.le]
+      calc t * ‖x n - v‖ ≤ t * M := mul_le_mul_of_nonneg_left (hxv_le n) ht_pos.le
+        _ = δ / 2 := by dsimp [t]; field_simp [hM_pos.ne']
+        _ < δ := half_lt_self hδ_pos
+    have hrem := hδ hnorm_lt
+    simp only [add_sub_cancel_left, Real.norm_eq_abs, map_smul, smul_eq_mul,
+      norm_smul_of_nonneg ht_pos.le] at hrem
+    rw [show ((‖(u - v) + t • (x n - v)‖ - ‖u - v‖) / t) - g (x n - v) =
+        (‖(u - v) + t • (x n - v)‖ - ‖u - v‖ - t * g (x n - v)) / t by field_simp [ht_pos.ne'],
+      abs_div, abs_of_pos ht_pos, div_lt_iff₀ ht_pos]
+    calc |‖(u - v) + t • (x n - v)‖ - ‖u - v‖ - t * g (x n - v)|
+        ≤ ε / (4 * M) * (t * M) := hrem.trans (by gcongr; exact hxv_le n)
+      _ = ε / 4 * t := by field_simp [hM_pos.ne']
+      _ < ε / 3 * t := by nlinarith
+  obtain ⟨Lt, hLt⟩ := hQt_conv t ht_pos
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hLt.cauchySeq (ε / 3) (by positivity)
+  refine ⟨N, fun m hm n hn ↦ ?_⟩
+  have hmn_Qt := hN m hm n hn
+  rw [Real.dist_eq] at hmn_Qt ⊢
+  linarith [hQt_err m, hQt_err n,
+    abs_sub_le (g (x m - v)) ((‖(u - v) + t • (x m - v)‖ - ‖u - v‖) / t) (g (x n - v)),
+    abs_sub_le ((‖(u - v) + t • (x m - v)‖ - ‖u - v‖) / t)
+      ((‖(u - v) + t • (x n - v)‖ - ‖u - v‖) / t) (g (x n - v)),
+    abs_sub_comm ((‖(u - v) + t • (x m - v)‖ - ‖u - v‖) / t) (g (x m - v))]
+
+/-- **Smooth Weak Iteration Theorem** (Reich--Tan--Xu): in a uniformly convex real Banach space `E`
+whose norm `w ↦ ‖w‖` is Fréchet differentiable at every `z ≠ 0`, if `T : E → E` is `1`-Lipschitz
+with `(Function.fixedPoints T).Nonempty` and `‖T^[n + 1] x₀ - T^[n] x₀‖ → 0`, then `(T^[n] x₀)`
+converges weakly to a unique fixed point `x_star ∈ Function.fixedPoints T`. -/
+theorem existsUnique_fixedPoint_tendsto_toWeakSpace_of_differentiableAt_norm
+    [CompleteSpace E] (hdiff : ∀ z : E, z ≠ 0 → DifferentiableAt ℝ (fun w : E ↦ ‖w‖) z)
+    {T : E → E} (hT : LipschitzWith 1 T) (hFix : (Function.fixedPoints T).Nonempty) {x₀ : E}
+    (hreg : Tendsto (fun n ↦ ‖T^[n + 1] x₀ - T^[n] x₀‖) atTop (𝓝 0)) :
+    ∃! x_star : E, x_star ∈ Function.fixedPoints T ∧
+      Tendsto (fun n ↦ toWeakSpace ℝ E (T^[n] x₀)) atTop (𝓝 (toWeakSpace ℝ E x_star)) := by
+  set x : ℕ → E := fun n ↦ T^[n] x₀
+  have hbdd := (isFejerMonotone_iterate_of_lipschitzWith hT x₀).isBounded_range hFix
+  obtain ⟨⟨x_star, hx_cl⟩, hcl_fix⟩ :=
+    exists_isWeakSeqClusterPt_and_forall_mem_fixedPoints hT hFix hreg
+  have hx_fix : x_star ∈ Function.fixedPoints T := hcl_fix x_star hx_cl
+  have huniq_cl : ∀ y : E, IsWeakSeqClusterPt x y → y = x_star := fun y hy_cl ↦ by
+    by_contra hyx
+    have hdiff_yx := hdiff (y - x_star) (sub_ne_zero.mpr hyx)
+    obtain ⟨L, hL⟩ :=
+      exists_tendsto_fderiv_norm_sub_of_lipschitzWith hT (hcl_fix y hy_cl) hx_fix hdiff_yx x₀
+    set g : StrongDual ℝ E := fderiv ℝ (fun w : E ↦ ‖w‖) (y - x_star)
+    rcases hy_cl with ⟨φ, hφ, hφ_weak⟩
+    rcases hx_cl with ⟨ψ, hψ, hψ_weak⟩
+    have hgy : Tendsto (fun k ↦ g (x (φ k) - x_star)) atTop (𝓝 (g (y - x_star))) := by
+      simpa only [map_sub] using
+        (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hφ_weak g).sub_const (g x_star)
+    have hgx : Tendsto (fun k ↦ g (x (ψ k) - x_star)) atTop (𝓝 0) := by
+      simpa only [map_sub, sub_self] using
+        (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hψ_weak g).sub_const (g x_star)
+    have hLy := (tendsto_nhds_unique (hL.comp hφ.tendsto_atTop) hgy).trans hdiff_yx.fderiv_norm_self
+    exact sub_ne_zero.mpr hyx (norm_eq_zero.mp
+      (hLy.symm.trans (tendsto_nhds_unique (hL.comp hψ.tendsto_atTop) hgx)))
+  have hlim := tendsto_toWeakSpace_of_isBounded_of_forall_isWeakSeqClusterPt_eq hbdd huniq_cl
+  exact ⟨x_star, ⟨hx_fix, hlim⟩, fun y ⟨_, hy_lim⟩ ↦
+    (toWeakSpace ℝ E).injective (tendsto_nhds_unique hy_lim hlim)⟩
+
+end SmoothWeakIteration
+
 section Witnesses
+
+/-- The norm `w ↦ ‖w‖` on `ℝ` is Fréchet differentiable at every `z ≠ 0`. -/
+theorem differentiableAt_norm_real (z : ℝ) (hz : z ≠ 0) :
+    DifferentiableAt ℝ (fun w : ℝ ↦ ‖w‖) z := by
+  simpa only [Real.norm_eq_abs] using differentiableAt_abs hz
+
+/-- Non-vacuity witness on `ℝ`: `T = (1 / 2) • id` is `1`-Lipschitz, non-identity
+(`T 1 ≠ 1`), and asymptotically regular with iterates converging weakly to `0 ∈ fixedPoints T`. -/
+theorem existsUnique_fixedPoint_tendsto_toWeakSpace_half_smul_id (x₀ : ℝ) :
+    ((1 / 2 : ℝ) • (id : ℝ → ℝ)) 1 ≠ 1 ∧
+      ∃! x_star : ℝ, x_star ∈ Function.fixedPoints ((1 / 2 : ℝ) • (id : ℝ → ℝ)) ∧
+        Tendsto (fun n ↦ toWeakSpace ℝ ℝ (((1 / 2 : ℝ) • (id : ℝ → ℝ))^[n] x₀))
+          atTop (𝓝 (toWeakSpace ℝ ℝ x_star)) := by
+  set T : ℝ → ℝ := (1 / 2 : ℝ) • (id : ℝ → ℝ)
+  have hT_lip : LipschitzWith 1 T := LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simp only [T, Pi.smul_apply, id_eq, smul_eq_mul, NNReal.coe_one, one_mul, Real.dist_eq,
+      ← mul_sub, abs_mul]
+    norm_num; linarith [abs_nonneg (x - y)]
+  have hiter : ∀ n : ℕ, T^[n] x₀ = (1 / 2 : ℝ) ^ n * x₀ := fun n ↦ by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Function.iterate_succ_apply', ih]; simp [T, pow_succ']; ring
+  have hpow : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hreg : Tendsto (fun n ↦ ‖T^[n + 1] x₀ - T^[n] x₀‖) atTop (𝓝 0) :=
+    (by simpa using (((hpow.comp (tendsto_add_atTop_nat 1)).sub hpow).mul_const x₀).norm :
+      Tendsto (fun n ↦ ‖((1 / 2 : ℝ) ^ (n + 1) - (1 / 2 : ℝ) ^ n) * x₀‖) atTop (𝓝 0)).congr
+      fun n ↦ by rw [hiter (n + 1), hiter n, sub_mul]
+  exact ⟨by norm_num [T], existsUnique_fixedPoint_tendsto_toWeakSpace_of_differentiableAt_norm
+    differentiableAt_norm_real hT_lip ⟨0, by simp [T, Function.IsFixedPt]⟩ hreg⟩
+
+private lemma neg_id_iterate_one (n : ℕ) : (-(id : ℝ → ℝ))^[n] (1 : ℝ) = (-1 : ℝ) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply', ih]; simp [pow_succ']
+
+/-- Sharpness of asymptotic regularity on `ℝ`: `-id` is `1`-Lipschitz with
+`(Function.fixedPoints (-id)).Nonempty`, yet `((-id)^[n] 1)` has sequential weak cluster point
+`1 ∉ Function.fixedPoints (-id)` and admits no weak limit. -/
+theorem sharpness_neg_id_one :
+    LipschitzWith 1 (-(id : ℝ → ℝ)) ∧ (Function.fixedPoints (-(id : ℝ → ℝ))).Nonempty ∧
+      IsWeakSeqClusterPt (fun n ↦ (-(id : ℝ → ℝ))^[n] (1 : ℝ)) 1 ∧
+      (1 : ℝ) ∉ Function.fixedPoints (-(id : ℝ → ℝ)) ∧
+      ¬ ∃ x_star : ℝ, Tendsto (fun n ↦ toWeakSpace ℝ ℝ ((-(id : ℝ → ℝ))^[n] (1 : ℝ)))
+          atTop (𝓝 (toWeakSpace ℝ ℝ x_star)) := by
+  refine ⟨LipschitzWith.of_dist_le_mul fun x y ↦ by simp [Real.dist_eq],
+    ⟨0, by simp [Function.IsFixedPt]⟩,
+    by simpa only [neg_id_iterate_one] using isWeakSeqClusterPt_neg_one_pow.1,
+    by norm_num [Function.IsFixedPt], ?_⟩
+  rintro ⟨x_star, hlim⟩
+  simp only [neg_id_iterate_one] at hlim
+  have hreal := tendsto_real_of_tendsto_toWeakSpace hlim
+  have hφ0 : StrictMono (fun k : ℕ ↦ 2 * k) := fun _ _ (hab : _ < _) ↦ by dsimp; omega
+  have hφ1 : StrictMono (fun k : ℕ ↦ 2 * k + 1) := fun _ _ (hab : _ < _) ↦ by dsimp; omega
+  have h0' : Tendsto (fun k : ℕ ↦ (-1 : ℝ) ^ (2 * k)) atTop (𝓝 1) := by simp [pow_mul]
+  have h1' : Tendsto (fun k : ℕ ↦ (-1 : ℝ) ^ (2 * k + 1)) atTop (𝓝 (-1)) := by
+    simp [pow_add, pow_mul]
+  linarith [tendsto_nhds_unique (hreal.comp hφ0.tendsto_atTop) h0',
+    tendsto_nhds_unique (hreal.comp hφ1.tendsto_atTop) h1']
 
 private lemma tendsto_weak_lp_two_single_zero :
     Tendsto (fun n : ℕ ↦ toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2) (lp.single 2 n (1 : ℝ)))
@@ -901,7 +1300,7 @@ theorem not_isDemiclosedAtOn_closedBall_lp_two_prod_real :
     have hrev : ‖‖b.1‖ - ‖a.1‖‖ ≤ ‖a.1 - b.1‖ := by
       rw [Real.norm_eq_abs, norm_sub_rev a.1 b.1]
       exact abs_norm_sub_norm_le b.1 a.1
-    exact max_le ((le_max_left _ _)) (hrev.trans (le_max_left _ _))
+    exact max_le (le_max_left _ _) (hrev.trans (le_max_left _ _))
   · intro hdemi
     let u : ℕ → E := fun n ↦ (lp.single 2 n (1 : ℝ), (0 : ℝ))
     have huC : ∀ n, u n ∈ C := fun n ↦ by
@@ -986,3 +1385,5 @@ theorem not_isDemiclosedAtOn_continuous_closedBall_lp_two :
   norm_num at hnorm
 
 end Witnesses
+
+end

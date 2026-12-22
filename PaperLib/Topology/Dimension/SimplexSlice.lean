@@ -49,6 +49,11 @@ real normed spaces, convex subspaces, and affine slices of standard simplices:
   `TopologicalSpace.coveringDim_vadd_inter_stdSimplexSet_fin_four_codimOneFacet`,
   `TopologicalSpace.vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_singleton`,
   `TopologicalSpace.coveringDim_vadd_inter_stdSimplexSet_fin_four_codimTwo_lt`.
+
+## References
+
+* Bernat Bassols-Cornudella, Francesco Viganò, *Binomial Cayley Graphs and Applications to
+  Dynamics on Finite Spaces*, arXiv:2305.11249 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,8 +108,8 @@ noncomputable def stdSimplexHomeomorphSet (ι : Type*) [Fintype ι] :
     Convexity.StdSimplex ℝ ι ≃ₜ stdSimplexSet ι where
   toFun t := ⟨t.weights, t.weights_nonneg, t.total_of_fintype⟩
   invFun p :=
-    ⟨Finsupp.equivFunOnFinite.symm p.1, fun i ↦ by simpa using p.2.1 i,
-      by simpa [Finsupp.sum_fintype] using p.2.2⟩
+    ⟨Finsupp.equivFunOnFinite.symm p.val, fun i ↦ by simpa using p.property.1 i,
+      by simpa [Finsupp.sum_fintype] using p.property.2⟩
   left_inv t := Convexity.StdSimplex.ext (Finsupp.ext fun i ↦ by simp)
   right_inv p := Subtype.ext (funext fun i ↦ by simp)
   continuous_toFun :=
@@ -112,7 +117,7 @@ noncomputable def stdSimplexHomeomorphSet (ι : Type*) [Fintype ι] :
   continuous_invFun := by
     rw [(Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous_iff]
     simpa [Function.comp_def] using
-      (continuous_subtype_val : Continuous (fun p : stdSimplexSet ι ↦ p.1))
+      (continuous_subtypeVal : Continuous (fun p : stdSimplexSet ι ↦ p.val))
 
 /-- Forward evaluation of `stdSimplexHomeomorphSet`. -/
 @[simp, grind =]
@@ -123,7 +128,7 @@ theorem stdSimplexHomeomorphSet_apply (ι : Type*) [Fintype ι]
 /-- Inverse evaluation of `stdSimplexHomeomorphSet`. -/
 @[simp, grind =]
 theorem stdSimplexHomeomorphSet_symm_apply (ι : Type*) [Fintype ι] (p : stdSimplexSet ι) :
-    (((stdSimplexHomeomorphSet ι).symm p).weights : ι → ℝ) = p.1 := by
+    (((stdSimplexHomeomorphSet ι).symm p).weights : ι → ℝ) = p.val := by
   ext i
   simp [stdSimplexHomeomorphSet]
 
@@ -214,12 +219,12 @@ theorem coveringDim_submodule {ι : Type*} [Finite ι] (W : Submodule ℝ (ι �
 
 private noncomputable def iccHomeomorphUnitCubeOne :
     Icc (0 : ℝ) 1 ≃ₜ Icc (0 : Fin 1 → ℝ) 1 where
-  toFun t := ⟨fun _ ↦ t.1, fun _ ↦ t.2.1, fun _ ↦ t.2.2⟩
-  invFun u := ⟨u.1 0, u.2.1 0, u.2.2 0⟩
+  toFun t := ⟨fun _ ↦ t.val, fun _ ↦ t.property.1, fun _ ↦ t.property.2⟩
+  invFun u := ⟨u.val 0, u.property.1 0, u.property.2 0⟩
   left_inv _ := rfl
   right_inv u := Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
-  continuous_toFun := (continuous_pi fun _ ↦ continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_apply 0).comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_pi fun _ ↦ continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_apply 0).comp continuous_subtypeVal).subtype_mk _
 
 end NormedSubspacesAndConvexSets
 
@@ -237,7 +242,7 @@ theorem coveringDim_eq_zero_iff_subsingleton {E : Type*} [AddCommGroup E] [Modul
   · by_contra hnot
     obtain ⟨x, hx, y, hy, hxy⟩ := Set.not_subsingleton_iff.mp hnot
     let γ : Icc (0 : ℝ) 1 → C := fun t ↦
-      ⟨AffineMap.lineMap x y t.1, hconv.lineMap_mem hx hy t.2⟩
+      ⟨AffineMap.lineMap x y t.val, hconv.lineMap_mem hx hy t.property⟩
     have hγ_cont : Continuous γ := by
       refine Continuous.subtype_mk ?_ _
       simp only [AffineMap.lineMap_apply_module]
@@ -249,7 +254,7 @@ theorem coveringDim_eq_zero_iff_subsingleton {E : Type*} [AddCommGroup E] [Modul
       TopologicalSpace.iccHomeomorphUnitCubeOne.coveringDim_congr.trans (by simp)
     rw [h1, hdim] at hle
     exact absurd hle (by decide)
-  · have : Subsingleton C := ⟨fun a b ↦ Subtype.ext (hsub a.2 b.2)⟩
+  · have : Subsingleton C := ⟨fun a b ↦ Subtype.ext (hsub a.property b.property)⟩
     have : Nonempty C := hne.to_subtype
     exact coveringDim_eq_zero_of_hasCoveringDimLE_zero (hasCoveringDimLE_zero_of_subsingleton C)
 
@@ -314,35 +319,35 @@ theorem isCompact_vadd_inter_stdSimplex {ι : Type*} [Finite ι] (p : ι → ℝ
 corresponding subset of `stdSimplexSet ι`. -/
 noncomputable def stdSimplexPreimageHomeomorphSet {ι : Type*} [Fintype ι] (S : Set (ι → ℝ)) :
     {q : Convexity.StdSimplex ℝ ι | (q.weights : ι → ℝ) ∈ S} ≃ₜ
-      {q : stdSimplexSet ι | q.1 ∈ S} where
-  toFun q := ⟨stdSimplexHomeomorphSet ι q.1, q.2⟩
-  invFun q := ⟨(stdSimplexHomeomorphSet ι).symm q.1, by
-    change (((stdSimplexHomeomorphSet ι).symm q.1).weights : ι → ℝ) ∈ S
+      {q : stdSimplexSet ι | q.val ∈ S} where
+  toFun q := ⟨stdSimplexHomeomorphSet ι q.val, q.property⟩
+  invFun q := ⟨(stdSimplexHomeomorphSet ι).symm q.val, by
+    change (((stdSimplexHomeomorphSet ι).symm q.val).weights : ι → ℝ) ∈ S
     rw [stdSimplexHomeomorphSet_symm_apply]
-    exact q.2⟩
-  left_inv q := Subtype.ext ((stdSimplexHomeomorphSet ι).left_inv q.1)
-  right_inv q := Subtype.ext ((stdSimplexHomeomorphSet ι).right_inv q.1)
+    exact q.property⟩
+  left_inv q := Subtype.ext ((stdSimplexHomeomorphSet ι).left_inv q.val)
+  right_inv q := Subtype.ext ((stdSimplexHomeomorphSet ι).right_inv q.val)
   continuous_toFun :=
-    ((stdSimplexHomeomorphSet ι).continuous.comp continuous_subtype_val).subtype_mk _
+    ((stdSimplexHomeomorphSet ι).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((stdSimplexHomeomorphSet ι).symm.continuous.comp continuous_subtype_val).subtype_mk _
+    ((stdSimplexHomeomorphSet ι).symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Forward evaluation of `stdSimplexPreimageHomeomorphSet`. -/
 @[simp, grind =]
 theorem stdSimplexPreimageHomeomorphSet_apply {ι : Type*} [Fintype ι] (S : Set (ι → ℝ))
     (q : {q : Convexity.StdSimplex ℝ ι | (q.weights : ι → ℝ) ∈ S}) :
-    ((stdSimplexPreimageHomeomorphSet S q).1 : ι → ℝ) = q.1.weights := rfl
+    ((stdSimplexPreimageHomeomorphSet S q).val : ι → ℝ) = q.val.weights := rfl
 
 /-- Inverse evaluation of `stdSimplexPreimageHomeomorphSet`. -/
 @[simp, grind =]
 theorem stdSimplexPreimageHomeomorphSet_symm_apply {ι : Type*} [Fintype ι] (S : Set (ι → ℝ))
-    (q : {q : stdSimplexSet ι | q.1 ∈ S}) :
-    (((stdSimplexPreimageHomeomorphSet S).symm q).1.weights : ι → ℝ) = q.1.1 := by
-  change (((stdSimplexHomeomorphSet ι).symm q.1).weights : ι → ℝ) = q.1.1
-  exact stdSimplexHomeomorphSet_symm_apply ι q.1
+    (q : {q : stdSimplexSet ι | q.val ∈ S}) :
+    (((stdSimplexPreimageHomeomorphSet S).symm q).val.weights : ι → ℝ) = q.val.val := by
+  change (((stdSimplexHomeomorphSet ι).symm q.val).weights : ι → ℝ) = q.val.val
+  exact stdSimplexHomeomorphSet_symm_apply ι q.val
 
 private def sliceSubtypeHomeomorphAmbient {ι : Type*} [Fintype ι] (S : Set (ι → ℝ)) :
-    {q : stdSimplexSet ι | q.1 ∈ S} ≃ₜ ↥(S ∩ stdSimplexSet ι) :=
+    {q : stdSimplexSet ι | q.val ∈ S} ≃ₜ ↥(S ∩ stdSimplexSet ι) :=
   (Set.subtypeInterHomeomorph (stdSimplexSet ι) S).trans
     (Homeomorph.setCongr (Set.inter_comm (stdSimplexSet ι) S))
 
@@ -350,16 +355,16 @@ private def sliceSubtypeHomeomorphAmbient {ι : Type*} [Fintype ι] (S : Set (ι
 subsingleton. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_eq_zero_iff_subsingleton {ι : Type*} [Fintype ι]
     (p : ι → ℝ) (W : Submodule ℝ (ι → ℝ))
-    (hne : {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))}.Nonempty) :
-    coveringDim {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} = 0 ↔
-      {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))}.Subsingleton := by
+    (hne : {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))}.Nonempty) :
+    coveringDim {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} = 0 ↔
+      {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))}.Subsingleton := by
   let e := sliceSubtypeHomeomorphAmbient (p +ᵥ (W : Set (ι → ℝ)))
   have hne' : ((p +ᵥ (W : Set (ι → ℝ))) ∩ stdSimplexSet ι).Nonempty := by
     obtain ⟨q, hq⟩ := hne
-    exact ⟨q.1, hq, q.2⟩
+    exact ⟨q.val, hq, q.property⟩
   rw [e.coveringDim_congr,
     coveringDim_eq_zero_iff_subsingleton_of_convex hne' (convex_vadd_inter_stdSimplexSet p W)]
-  refine ⟨fun h q₁ hq₁ q₂ hq₂ ↦ Subtype.ext (h ⟨hq₁, q₁.2⟩ ⟨hq₂, q₂.2⟩),
+  refine ⟨fun h q₁ hq₁ q₂ hq₂ ↦ Subtype.ext (h ⟨hq₁, q₁.property⟩ ⟨hq₂, q₂.property⟩),
     fun h x hx y hy ↦ congrArg Subtype.val (h (x := ⟨x, hx.2⟩) hx.1 (y := ⟨y, hy.2⟩) hy.1)⟩
 
 /-- A nonempty affine slice of `Convexity.StdSimplex ℝ ι` has covering dimension $0$ iff it is a
@@ -374,7 +379,7 @@ theorem coveringDim_vadd_inter_stdSimplex_eq_zero_iff_subsingleton {ι : Type*} 
         (q.weights : ι → ℝ) ∈ p +ᵥ (W : Set (ι → ℝ))}.Subsingleton := by
   have := Fintype.ofFinite ι
   let e := stdSimplexPreimageHomeomorphSet (p +ᵥ (W : Set (ι → ℝ)))
-  have hne' : {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))}.Nonempty := by
+  have hne' : {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))}.Nonempty := by
     obtain ⟨q, hq⟩ := hne
     exact ⟨stdSimplexHomeomorphSet ι q, hq⟩
   rw [e.coveringDim_congr, coveringDim_vadd_inter_stdSimplexSet_eq_zero_iff_subsingleton p W hne']
@@ -402,18 +407,18 @@ section SimplexSliceDimension
 $p + W$ is at most $\dim_{\mathbb{R}} W$. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_le {ι : Type*} [Fintype ι] (p : ι → ℝ)
     (W : Submodule ℝ (ι → ℝ)) :
-    coveringDim {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} ≤ Module.finrank ℝ W := by
+    coveringDim {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} ≤ Module.finrank ℝ W := by
   have : CompactSpace ↥((p +ᵥ (W : Set (ι → ℝ))) ∩ stdSimplexSet ι) :=
     isCompact_iff_compactSpace.mp (isCompact_vadd_inter_stdSimplexSet p W)
-  have : CompactSpace {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} :=
+  have : CompactSpace {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} :=
     (sliceSubtypeHomeomorphAmbient (p +ᵥ (W : Set (ι → ℝ)))).symm.compactSpace
-  let f : {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} → W := fun q ↦
-    ⟨q.1.1 - p, by
-      rcases Set.mem_vadd_set.mp q.2 with ⟨w, hw, hpw⟩
+  let f : {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} → W := fun q ↦
+    ⟨q.val.val - p, by
+      rcases Set.mem_vadd_set.mp q.property with ⟨w, hw, hpw⟩
       rw [vadd_eq_add] at hpw
       simpa [← hpw] using hw⟩
   have hf_cont : Continuous f :=
-    ((continuous_subtype_val.comp continuous_subtype_val).sub continuous_const).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_subtypeVal).sub continuous_const).subtype_mk _
   have hf_inj : Function.Injective f := fun q₁ q₂ h ↦ Subtype.ext <| Subtype.ext <|
     sub_left_inj.mp (congrArg Subtype.val h)
   exact (hf_cont.isClosedEmbedding hf_inj).coveringDim_le.trans_eq (coveringDim_submodule W)
@@ -440,8 +445,8 @@ private lemma nat_le_coveringDim_slice_of_linearMap {ι : Type*} [Fintype ι]
     {p : ι → ℝ} (hp : p ∈ stdSimplexSet ι) {W : Submodule ℝ (ι → ℝ)}
     (hW : W ≤ Submodule.zeroSum ℝ ℝ ι) {k : ℕ} (L : (Fin k → ℝ) →ₗ[ℝ] W)
     (hL_inj : Function.Injective L)
-    (hL_zero : ∀ x ∈ Icc (0 : Fin k → ℝ) 1, ∀ i : ι, p i = 0 → 0 ≤ (L x).1 i) :
-    (k : WithBot ℕ∞) ≤ coveringDim {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} := by
+    (hL_zero : ∀ x ∈ Icc (0 : Fin k → ℝ) 1, ∀ i : ι, p i = 0 → 0 ≤ (L x).val i) :
+    (k : WithBot ℕ∞) ≤ coveringDim {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} := by
   classical
   let Spos : Finset ι := Finset.univ.filter (fun i ↦ 0 < p i)
   have hSpos_ne : Spos.Nonempty := by
@@ -460,13 +465,13 @@ private lemma nat_le_coveringDim_slice_of_linearMap {ι : Type*} [Fintype ι]
   have hm_le : ∀ i : ι, p i ≠ 0 → m ≤ p i := fun i hi ↦
     (Finset.inf'_le_iff hSpos_ne).mpr
       ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, lt_of_le_of_ne (hp.1 i) hi.symm⟩, le_rfl⟩
-  let B : ℝ := 1 + ∑ j : Fin k, ‖(L (Pi.single j 1)).1‖
+  let B : ℝ := 1 + ∑ j : Fin k, ‖(L (Pi.single j 1)).val‖
   have hB_pos : 0 < B := by
-    have : 0 ≤ ∑ j : Fin k, ‖(L (Pi.single j 1)).1‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+    have : 0 ≤ ∑ j : Fin k, ‖(L (Pi.single j 1)).val‖ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
     linarith
   let r : ℝ := m / B
   have hr_pos : 0 < r := div_pos hm_pos hB_pos
-  have hmem : ∀ x ∈ Icc (0 : Fin k → ℝ) 1, p + r • (L x).1 ∈ stdSimplexSet ι := by
+  have hmem : ∀ x ∈ Icc (0 : Fin k → ℝ) 1, p + r • (L x).val ∈ stdSimplexSet ι := by
     intro x hx
     refine ⟨fun i ↦ ?_, ?_⟩
     · by_cases hpi : p i = 0
@@ -476,46 +481,47 @@ private lemma nat_le_coveringDim_slice_of_linearMap {ι : Type*} [Fintype ι]
       · have hmpi := hm_le i hpi
         have hx_eq : x = ∑ j : Fin k, x j • Pi.single j (1 : ℝ) := by
           ext j; simp [Pi.single_apply]
-        have hLx : (L x).1 i = ∑ j : Fin k, x j * (L (Pi.single j 1)).1 i := by
+        have hLx : (L x).val i = ∑ j : Fin k, x j * (L (Pi.single j 1)).val i := by
           conv_lhs => rw [hx_eq, map_sum]
           simp [map_smul, Finset.sum_apply, smul_eq_mul]
-        have habs : |(L x).1 i| ≤ B := by
+        have habs : |(L x).val i| ≤ B := by
           rw [hLx]
-          calc |∑ j : Fin k, x j * (L (Pi.single j 1)).1 i|
-            _ ≤ ∑ j : Fin k, |x j * (L (Pi.single j 1)).1 i| := Finset.abs_sum_le_sum_abs _ _
-            _ = ∑ j : Fin k, |x j| * |(L (Pi.single j 1)).1 i| := by
+          calc |∑ j : Fin k, x j * (L (Pi.single j 1)).val i|
+            _ ≤ ∑ j : Fin k, |x j * (L (Pi.single j 1)).val i| := Finset.abs_sum_le_sum_abs _ _
+            _ = ∑ j : Fin k, |x j| * |(L (Pi.single j 1)).val i| := by
               refine Finset.sum_congr rfl fun j _ ↦ abs_mul _ _
-            _ ≤ ∑ j : Fin k, 1 * ‖(L (Pi.single j 1)).1‖ := by
+            _ ≤ ∑ j : Fin k, 1 * ‖(L (Pi.single j 1)).val‖ := by
               refine Finset.sum_le_sum fun j _ ↦ mul_le_mul ?_
-                (by simpa using norm_le_pi_norm (L (Pi.single j 1)).1 i)
+                (by simpa using norm_le_pi_norm (L (Pi.single j 1)).val i)
                 (abs_nonneg _) zero_le_one
               have hxj0 : (0 : ℝ) ≤ x j := hx.1 j
               have hxj1 : x j ≤ 1 := hx.2 j
               rw [abs_le]
               exact ⟨by linarith, hxj1⟩
-            _ = ∑ j : Fin k, ‖(L (Pi.single j 1)).1‖ := by simp
+            _ = ∑ j : Fin k, ‖(L (Pi.single j 1)).val‖ := by simp
             _ ≤ B := by dsimp [B]; linarith
-        have hr_bound : r * |(L x).1 i| ≤ m := by
-          calc r * |(L x).1 i| ≤ (m / B) * B := mul_le_mul_of_nonneg_left habs hr_pos.le
+        have hr_bound : r * |(L x).val i| ≤ m := by
+          calc r * |(L x).val i| ≤ (m / B) * B := mul_le_mul_of_nonneg_left habs hr_pos.le
             _ = m := div_mul_cancel₀ m hB_pos.ne'
-        have hneg : -(r * (L x).1 i) ≤ p i :=
+        have hneg : -(r * (L x).val i) ≤ p i :=
           ((neg_le_abs _).trans (by rw [abs_mul, abs_of_pos hr_pos])).trans (hr_bound.trans hmpi)
         simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
         linarith
-    · have hzero : ∑ i : ι, (L x).1 i = 0 := Submodule.mem_zeroSum_iff.mp (hW (L x).2)
+    · have hzero : ∑ i : ι, (L x).val i = 0 := Submodule.mem_zeroSum_iff.mp (hW (L x).property)
       simp [Finset.sum_add_distrib, ← Finset.mul_sum, hzero, hp.2]
-  let f : Icc (0 : Fin k → ℝ) 1 → {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} :=
-    fun x ↦ ⟨⟨p + r • (L x.1).1, hmem x.1 x.2⟩, r • (L x.1).1, W.smul_mem r (L x.1).2,
+  let f : Icc (0 : Fin k → ℝ) 1 → {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} :=
+    fun x ↦ ⟨⟨p + r • (L x.val).val, hmem x.val x.property⟩, r • (L x.val).val, W.smul_mem r
+        (L x.val).property,
       by simp [vadd_eq_add]⟩
   have hL_cont : Continuous L := L.continuous_of_finiteDimensional
   have hf_cont : Continuous f := by
     refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-    exact continuous_const.add ((continuous_subtype_val.comp (hL_cont.comp
-      continuous_subtype_val)).const_smul r)
+    exact continuous_const.add ((continuous_subtypeVal.comp (hL_cont.comp
+      continuous_subtypeVal)).const_smul r)
   have hf_inj : Function.Injective f := fun x₁ x₂ h ↦ by
-    have hval : p + r • (L x₁.1).1 = p + r • (L x₂.1).1 :=
-      congrArg (fun z ↦ z.1.1) h
-    have hsmul : r • (L x₁.1) = r • (L x₂.1) :=
+    have hval : p + r • (L x₁.val).val = p + r • (L x₂.val).val :=
+      congrArg (fun z ↦ z.val.val) h
+    have hsmul : r • (L x₁.val) = r • (L x₂.val) :=
       Subtype.ext (add_left_cancel hval)
     exact Subtype.ext (hL_inj (smul_right_injective W hr_pos.ne' hsmul))
   have hle := (hf_cont.isClosedEmbedding hf_inj).coveringDim_le
@@ -527,25 +533,25 @@ $\dim((p + W) \cap \Delta_\iota) = \dim_{\mathbb{R}} W$. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_eq {ι : Type*} [Fintype ι] {p : ι → ℝ}
     (hp : p ∈ stdSimplexSet ι) {W : Submodule ℝ (ι → ℝ)} (hW : W ≤ Submodule.zeroSum ℝ ℝ ι)
     (hsub : Set.Subsingleton {i : ι | p i = 0}) :
-    coveringDim {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} = Module.finrank ℝ W := by
+    coveringDim {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} = Module.finrank ℝ W := by
   refine le_antisymm (coveringDim_vadd_inter_stdSimplexSet_le p W) ?_
   set d := Module.finrank ℝ W
   rcases Nat.eq_zero_or_pos d with hd0 | hd_pos
   · rw [hd0]
-    have hne : Nonempty {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} :=
+    have hne : Nonempty {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} :=
       ⟨⟨⟨p, hp⟩, 0, W.zero_mem, by simp [vadd_eq_add]⟩⟩
     exact_mod_cast coveringDim_nonneg_of_nonempty _
   · by_cases hzero : ∀ w ∈ W, ∀ i : ι, p i = 0 → w i = 0
     · let e : (Fin d → ℝ) ≃ₗ[ℝ] W :=
         LinearEquiv.ofFinrankEq (Fin d → ℝ) W ((Module.finrank_fin_fun ℝ).trans rfl)
       exact nat_le_coveringDim_slice_of_linearMap hp hW e.toLinearMap e.injective
-        fun x _ i hi ↦ le_of_eq (hzero _ (e x).2 i hi).symm
+        fun x _ i hi ↦ le_of_eq (hzero _ (e x).property i hi).symm
     · push Not at hzero
       rcases hzero with ⟨w₀_raw, hw₀_raw_mem, i₀, hpi₀, hw₀_raw_ne⟩
       let w₀ : W := ⟨(w₀_raw i₀)⁻¹ • w₀_raw, W.smul_mem _ hw₀_raw_mem⟩
-      have hw₀_i₀ : w₀.1 i₀ = 1 := by simp [w₀, inv_mul_cancel₀ hw₀_raw_ne]
+      have hw₀_i₀ : w₀.val i₀ = 1 := by simp [w₀, inv_mul_cancel₀ hw₀_raw_ne]
       let φ : W →ₗ[ℝ] ℝ :=
-        { toFun := fun w ↦ w.1 i₀
+        { toFun := fun w ↦ w.val i₀
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hφ_range : LinearMap.range φ = ⊤ :=
@@ -560,7 +566,7 @@ theorem coveringDim_vadd_inter_stdSimplexSet_eq {ι : Type*} [Fintype ι] {p : �
       let eK : (Fin m' → ℝ) ≃ₗ[ℝ] K :=
         LinearEquiv.ofFinrankEq (Fin m' → ℝ) K ((Module.finrank_fin_fun ℝ).trans hK_finrank.symm)
       let L : (Fin (m' + 1) → ℝ) →ₗ[ℝ] W :=
-        { toFun := fun x ↦ (eK (Fin.init x)).1 + x (Fin.last m') • w₀
+        { toFun := fun x ↦ (eK (Fin.init x)).val + x (Fin.last m') • w₀
           map_add' := fun x y ↦ by
             have hinit : Fin.init (x + y) = Fin.init x + Fin.init y := rfl
             rw [hinit, map_add]
@@ -573,26 +579,26 @@ theorem coveringDim_vadd_inter_stdSimplexSet_eq {ι : Type*} [Fintype ι] {p : �
       have hL_inj : Function.Injective L := fun x y hxy ↦ by
         have hφ_eq : φ (L x) = φ (L y) := congrArg φ hxy
         have hφ_val : ∀ z : Fin (m' + 1) → ℝ, φ (L z) = z (Fin.last m') := fun z ↦ by
-          have hk : ((eK (Fin.init z)).1 : W).1 i₀ = 0 := (eK (Fin.init z)).2
+          have hk : ((eK (Fin.init z)).val : W).val i₀ = 0 := (eK (Fin.init z)).property
           simp [L, φ, hk, hw₀_i₀]
         have hlast : x (Fin.last m') = y (Fin.last m') := by
           simpa [hφ_val] using hφ_eq
         have heK_eq : eK (Fin.init x) = eK (Fin.init y) := by
-          have hsub_eq : (eK (Fin.init x)).1 = (eK (Fin.init y)).1 := by
-            have h1 : (eK (Fin.init x)).1 + x (Fin.last m') • w₀ =
-                (eK (Fin.init y)).1 + y (Fin.last m') • w₀ := hxy
+          have hsub_eq : (eK (Fin.init x)).val = (eK (Fin.init y)).val := by
+            have h1 : (eK (Fin.init x)).val + x (Fin.last m') • w₀ =
+                (eK (Fin.init y)).val + y (Fin.last m') • w₀ := hxy
             rw [hlast] at h1
             exact add_right_cancel h1
           exact Subtype.ext hsub_eq
         have hinit : Fin.init x = Fin.init y := eK.injective heK_eq
         ext j
         refine Fin.lastCases hlast (fun k ↦ congrFun hinit k) j
-      have hL_zero : ∀ x ∈ Icc (0 : Fin (m' + 1) → ℝ) 1, ∀ i : ι, p i = 0 → 0 ≤ (L x).1 i := by
+      have hL_zero : ∀ x ∈ Icc (0 : Fin (m' + 1) → ℝ) 1, ∀ i : ι, p i = 0 → 0 ≤ (L x).val i := by
         intro x hx i hpi
         have hi_eq : i = i₀ := hsub hpi hpi₀
         rw [hi_eq]
-        have hk : ((eK (Fin.init x)).1 : W).1 i₀ = 0 := (eK (Fin.init x)).2
-        have hval : (L x).1 i₀ = x (Fin.last m') := by
+        have hk : ((eK (Fin.init x)).val : W).val i₀ = 0 := (eK (Fin.init x)).property
+        have hval : (L x).val i₀ = x (Fin.last m') := by
           simp [L, hk, hw₀_i₀]
         rw [hval]
         exact hx.1 (Fin.last m')
@@ -619,7 +625,7 @@ theorem coveringDim_inter_stdSimplexSet_eq {ι : Type*} [Fintype ι] {p : ι →
 /-- Exact dimension of an interior affine slice of `stdSimplexSet ι`. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_eq_of_interior {ι : Type*} [Fintype ι] {p : ι → ℝ}
     (hp : p ∈ stdSimplexInterior ι) {W : Submodule ℝ (ι → ℝ)} (hW : W ≤ Submodule.zeroSum ℝ ℝ ι) :
-    coveringDim {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} = Module.finrank ℝ W :=
+    coveringDim {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} = Module.finrank ℝ W :=
   coveringDim_vadd_inter_stdSimplexSet_eq (stdSimplexInterior_subset_stdSimplexSet ι hp) hW
     ((mem_stdSimplexInterior_or_codimOneFacet_iff
       (stdSimplexInterior_subset_stdSimplexSet ι hp)).mp (Or.inl hp))
@@ -628,7 +634,7 @@ theorem coveringDim_vadd_inter_stdSimplexSet_eq_of_interior {ι : Type*} [Fintyp
 theorem coveringDim_vadd_inter_stdSimplexSet_eq_of_codimOneFacet {ι : Type*} [Fintype ι]
     {p : ι → ℝ} (hp : p ∈ stdSimplexCodimOneFacet ι) {W : Submodule ℝ (ι → ℝ)}
     (hW : W ≤ Submodule.zeroSum ℝ ℝ ι) :
-    coveringDim {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (W : Set (ι → ℝ))} = Module.finrank ℝ W :=
+    coveringDim {q : stdSimplexSet ι | q.val ∈ p +ᵥ (W : Set (ι → ℝ))} = Module.finrank ℝ W :=
   coveringDim_vadd_inter_stdSimplexSet_eq (stdSimplexCodimOneFacet_subset_stdSimplexSet ι hp) hW
     ((mem_stdSimplexInterior_or_codimOneFacet_iff
       (stdSimplexCodimOneFacet_subset_stdSimplexSet ι hp)).mp (Or.inr hp))
@@ -660,14 +666,14 @@ theorem coveringDim_stdSimplexSet (ι : Type*) [Fintype ι] [Nonempty ι] :
   have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
   have hp : p ∈ stdSimplexInterior ι :=
     ⟨fun _ ↦ inv_pos.mpr hcard, by simp [p]⟩
-  have huniv : {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (Submodule.zeroSum ℝ ℝ ι : Set (ι → ℝ))} =
+  have huniv : {q : stdSimplexSet ι | q.val ∈ p +ᵥ (Submodule.zeroSum ℝ ℝ ι : Set (ι → ℝ))} =
       univ := by
     refine eq_univ_of_forall fun q ↦ ?_
-    refine Set.mem_vadd_set.mpr ⟨q.1 - p, sub_mem_zeroSum q.2
+    refine Set.mem_vadd_set.mpr ⟨q.val - p, sub_mem_zeroSum q.property
       (stdSimplexInterior_subset_stdSimplexSet ι hp), ?_⟩
     simp [vadd_eq_add]
   have hcongr : stdSimplexSet ι ≃ₜ
-      {q : stdSimplexSet ι | q.1 ∈ p +ᵥ (Submodule.zeroSum ℝ ℝ ι : Set (ι → ℝ))} :=
+      {q : stdSimplexSet ι | q.val ∈ p +ᵥ (Submodule.zeroSum ℝ ℝ ι : Set (ι → ℝ))} :=
     (Homeomorph.Set.univ (stdSimplexSet ι)).symm.trans (Homeomorph.setCongr huniv.symm)
   rw [hcongr.coveringDim_congr,
     coveringDim_vadd_inter_stdSimplexSet_eq_of_interior hp le_rfl,
@@ -684,7 +690,7 @@ theorem coveringDim_stdSimplex (ι : Type*) [Fintype ι] [Nonempty ι] :
 $\bot$. -/
 theorem coveringDim_stdSimplexSet_of_isEmpty (ι : Type*) [Fintype ι] [IsEmpty ι] :
     coveringDim (stdSimplexSet ι) = ⊥ := by
-  have : IsEmpty (stdSimplexSet ι) := ⟨fun p ↦ by have h := p.2.2; simp at h⟩
+  have : IsEmpty (stdSimplexSet ι) := ⟨fun p ↦ by have h := p.property.2; simp at h⟩
   exact coveringDim_of_isEmpty _
 
 /-- The empty standard simplex `Convexity.StdSimplex ℝ ι` (when $\iota$ is empty) has covering
@@ -721,7 +727,7 @@ theorem coveringDim_stdSimplex_fin_three :
 barycenter $(1/4, 1/4, 1/4, 1/4)$ has covering dimension $1$. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_interior :
     coveringDim {q : stdSimplexSet (Fin 4) |
-      q.1 ∈ (![1 / 4, 1 / 4, 1 / 4, 1 / 4] : Fin 4 → ℝ) +ᵥ
+      q.val ∈ (![1 / 4, 1 / 4, 1 / 4, 1 / 4] : Fin 4 → ℝ) +ᵥ
         (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} = 1 := by
   have hp : (![1 / 4, 1 / 4, 1 / 4, 1 / 4] : Fin 4 → ℝ) ∈ stdSimplexInterior (Fin 4) := by
     refine ⟨fun i ↦ ?_, ?_⟩
@@ -735,7 +741,7 @@ theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_interior :
 $\mathbb{R} \cdot (1, -1, -1, 1)$ at $(1/2, 0, 1/4, 1/4)$ has covering dimension $1$. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_codimOneFacet :
     coveringDim {q : stdSimplexSet (Fin 4) |
-      q.1 ∈ (![1 / 2, 0, 1 / 4, 1 / 4] : Fin 4 → ℝ) +ᵥ
+      q.val ∈ (![1 / 2, 0, 1 / 4, 1 / 4] : Fin 4 → ℝ) +ᵥ
         (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} = 1 := by
   have hp_set : (![1 / 2, 0, 1 / 4, 1 / 4] : Fin 4 → ℝ) ∈ stdSimplexSet (Fin 4) := by
     refine ⟨fun i ↦ ?_, ?_⟩
@@ -750,15 +756,15 @@ theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_codimOneFacet :
   norm_num
 
 private lemma mem_fin_four_codimTwo_slice_iff (q : stdSimplexSet (Fin 4)) :
-    q.1 ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
+    q.val ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
       (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ)) ↔
-      q.1 = ![1 / 2, 1 / 2, 0, 0] := by
+      q.val = ![1 / 2, 1 / 2, 0, 0] := by
   refine ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩
   · rcases Set.mem_vadd_set.mp hq with ⟨w, hw, hpw⟩
     rw [vadd_eq_add] at hpw
     rcases Submodule.mem_span_singleton.mp hw with ⟨t, rfl⟩
-    have h2 : 0 ≤ q.1 2 := q.2.1 2
-    have h3 : 0 ≤ q.1 3 := q.2.1 3
+    have h2 : 0 ≤ q.val 2 := q.property.1 2
+    have h3 : 0 ≤ q.val 3 := q.property.1 3
     rw [← hpw] at h2 h3
     norm_num at h2 h3
     have ht0 : t = 0 := by linarith
@@ -772,7 +778,7 @@ $\{(1/2, 1/2, 0, 0)\}$. -/
 theorem vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_singleton :
     ∃ hp : (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) ∈ stdSimplexSet (Fin 4),
       {q : stdSimplexSet (Fin 4) |
-        q.1 ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
+        q.val ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
           (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} =
         {⟨![1 / 2, 1 / 2, 0, 0], hp⟩} := by
   have hp : (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) ∈ stdSimplexSet (Fin 4) := by
@@ -787,15 +793,15 @@ theorem vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_singleton :
 covering dimension $0$. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_zero :
     coveringDim {q : stdSimplexSet (Fin 4) |
-      q.1 ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
+      q.val ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
         (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} = 0 := by
   obtain ⟨hp, hsing⟩ := vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_singleton
   have : Subsingleton {q : stdSimplexSet (Fin 4) |
-      q.1 ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
+      q.val ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
         (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} := by
     rw [hsing]; infer_instance
   have : Nonempty {q : stdSimplexSet (Fin 4) |
-      q.1 ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
+      q.val ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
         (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} :=
     ⟨⟨⟨![1 / 2, 1 / 2, 0, 0], hp⟩, (mem_fin_four_codimTwo_slice_iff _).mpr rfl⟩⟩
   exact coveringDim_eq_zero_of_hasCoveringDimLE_zero (hasCoveringDimLE_zero_of_subsingleton _)
@@ -804,7 +810,7 @@ theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_zero :
 covering dimension is strictly smaller than $\dim_{\mathbb{R}} W = 1$. -/
 theorem coveringDim_vadd_inter_stdSimplexSet_fin_four_codimTwo_lt :
     coveringDim {q : stdSimplexSet (Fin 4) |
-      q.1 ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
+      q.val ∈ (![1 / 2, 1 / 2, 0, 0] : Fin 4 → ℝ) +ᵥ
         (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ) : Set (Fin 4 → ℝ))} <
       Module.finrank ℝ (ℝ ∙ (![1, -1, -1, 1] : Fin 4 → ℝ)) := by
   rw [coveringDim_vadd_inter_stdSimplexSet_fin_four_codimTwo_eq_zero,

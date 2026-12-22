@@ -231,10 +231,14 @@ lemma norm_seeleySpaceCLM_le (i_last : Fin n) (s : ℝ) (x : EuclideanSpace ℝ 
 /-- Invertible spatial scaling `seeleySpaceCLM i_last s` (`s ≠ 0`) as a `ContinuousLinearEquiv`. -/
 @[expose] def seeleySpaceEquiv (i_last : Fin n) {s : ℝ} (hs : s ≠ 0) :
     EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (seeleySpaceCLM i_last s) (seeleySpaceCLM i_last s⁻¹)
-    (fun x ↦ by rw [seeleySpaceCLM_comp, inv_mul_cancel₀ hs, seeleySpaceCLM_one])
-    (fun x ↦ by rw [seeleySpaceCLM_comp, mul_inv_cancel₀ hs, seeleySpaceCLM_one])
+    (ContinuousLinearMap.ext fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, seeleySpaceCLM_comp, mul_inv_cancel₀ hs,
+        seeleySpaceCLM_one, ContinuousLinearMap.id_apply])
+    (ContinuousLinearMap.ext fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, seeleySpaceCLM_comp, inv_mul_cancel₀ hs,
+        seeleySpaceCLM_one, ContinuousLinearMap.id_apply])
 
 @[simp] lemma seeleySpaceEquiv_apply (i_last : Fin n) {s : ℝ} (hs : s ≠ 0)
     (x : EuclideanSpace ℝ (Fin n)) :

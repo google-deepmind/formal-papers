@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.PDE.ChannelStokes.StripSpaces
+public import TauCeti.Data.ENNReal.Inv
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Constructions.Pi
@@ -33,6 +34,12 @@ together with explicit nontrivial witnesses proving `H^2(S) ⊊ 𝕏^2(S)` stric
   `not_surjective_ofWkpL_two`, `channelGaussianArch`, `channelGaussianArchH2`,
   `channelGaussianArchH2_ne_zero`: explicit witnesses for `H^2(S) ⊊ 𝕏^2(S)` and
   `H^2(S) ≠ {0}`.
+
+## References
+
+* Giovanni P. Galdi, Filippo Gazzola, Mikhail V. Korobkov, Xiao Ren, Gianmarco Sperone, *On the
+  uniqueness and structural stability of Couette-Poiseuille flow in a channel for arbitrary
+  values of the flux*, arXiv:2602.16460 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,8 +77,6 @@ end Helpers
 /-! ### Section 2a: Translation-Invariant 2D Strip Sobolev Embeddings -/
 
 section Embeddings
-
-instance instFactOneLeFour : Fact (1 ≤ (4 : ℝ≥0∞)) := ⟨by norm_num⟩
 
 private theorem exists_sliceH1ToL4Zero :
     ∃ S : W1p volume (channelSlice 0 1) 2 →L[ℝ]
@@ -524,7 +529,7 @@ private theorem archY_bound :
       have h1 : ‖iteratedDeriv j ψ y‖ ≤ M := by
         simpa only [Real.norm_eq_abs, abs_abs] using hM y (Ioo_subset_Icc_self hy)
       exact h1.trans (le_max_left _ _)⟩
-  choose M hM_nn hM using fun j : Fin 3 ↦ hbd j.1
+  choose M hM_nn hM using fun j : Fin 3 ↦ hbd j.val
   refine ⟨max (M 0) (max (M 1) (M 2)), (hM_nn 0).trans (le_max_left _ _), fun j hj y hy ↦ ?_⟩
   have hj3 : j < 3 := Nat.lt_succ_of_le hj
   have hfin : M ⟨j, hj3⟩ ≤ max (M 0) (max (M 1) (M 2)) := by
@@ -565,7 +570,7 @@ private theorem smoothTransition_deriv_bound :
             exact h1.trans (le_max_left _ _)
         | succ k => simp
       · exact (hM' t ⟨not_lt.1 hlt, not_lt.1 hgt⟩).trans (le_max_left _ _)
-  choose M hM_nn hM using fun j : Fin 3 ↦ hbd j.1
+  choose M hM_nn hM using fun j : Fin 3 ↦ hbd j.val
   refine ⟨max (M 0) (max (M 1) (M 2)), (hM_nn 0).trans (le_max_left _ _), fun j hj t ↦ ?_⟩
   have hj3 : j < 3 := Nat.lt_succ_of_le hj
   have hfin : M ⟨j, hj3⟩ ≤ max (M 0) (max (M 1) (M 2)) := by
@@ -743,7 +748,7 @@ private theorem exists_channelArchX2 :
               [((EuclideanSpace.proj (0 : Fin 2)).continuous.abs.continuousAt.eventually
                 (Ioi_mem_nhds hgt))] with q hq
             exact hsupp q hq.le
-          rw [(hev.iteratedFDeriv ℝ i).eq_of_nhds, iteratedFDeriv_fun_zero, Pi.zero_apply]
+          rw [(hev.iteratedFDeriv ℝ i).eq_of_nhds, iteratedFDeriv_fun_zero]
       refine MemLp.ae_eq hsupp_ae.symm ?_
       rw [memLp_indicator_iff_restrict (measurableSet_channelSlice _ _).nullMeasurableSet,
         Measure.restrict_restrict (measurableSet_channelSlice _ _),
@@ -1022,7 +1027,7 @@ private theorem memLp_poly_exp_channelStrip (k : ℕ) :
       refine ENNReal.ofReal_le_ofReal ?_
       have hmul : (|x| ^ k * Real.exp (-x ^ 2)) ^ 2 =
           |x| ^ (2 * k : ℝ) * Real.exp (-2 * x ^ 2) := by
-        rw [mul_pow, ← pow_mul, ← Real.exp_nat_mul,
+        rw [mul_pow, ← pow_mul, ← Real.exp_natCast_mul,
           show (2 * k : ℝ) = ((2 * k : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast]
         ring_nf
       exact hmul.le
@@ -1052,7 +1057,7 @@ private theorem memLp_poly_exp_channelStrip (k : ℕ) :
       rw [Real.volume_Ioo]; exact ENNReal.ofReal_lt_top
     rw [hvol_eq]
     exact (ENNReal.mul_lt_top hg_int hv).ne
-  exact memLp_iff.2 hfin
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 hfin
 
 private theorem exists_channelGaussianArchH2 :
     ∃ u : Wkp volume channelStrip 2 2,

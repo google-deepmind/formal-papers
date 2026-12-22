@@ -37,6 +37,11 @@ Lagrangians, and the `Real.arsinh` oscillator engine with a global fifth-order T
   `TauCeti.abs_arsinh_mul_sqrt_sub_poly5_le`, `TauCeti.arsinh_mul_sqrt_taylor5_isBigO`.
 * `TauCeti.totalTimeDeriv_quad_exp_witness`, `TauCeti.affineVel_nonclosed_witness`,
   `TauCeti.localTrivCoordLagrangian_id_witness`.
+
+## References
+
+* Rupam Das, Z. E. Musielak, *New Role of Null Lagrangians in Derivation of Equations of Motion
+  for Dynamical Systems*, arXiv:2210.09105 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -260,14 +265,14 @@ variable {Q : Type*} [TopologicalSpace Q] [ChartedSpace ℝ Q] [IsManifold 𝓘(
 canonical chart and tangent-bundle trivialization centered at `q₀ : Q`. -/
 noncomputable def localTrivCoordLagrangian (q₀ : Q) (Lcoord : ℝ × ℝ × ℝ → ℝ)
     (p : TangentBundle 𝓘(ℝ, ℝ) Q) (t : ℝ) : ℝ :=
-  Lcoord ((trivializationAt ℝ (TangentSpace 𝓘(ℝ, ℝ)) q₀ p).2, extChartAt 𝓘(ℝ, ℝ) q₀ p.1, t)
+  Lcoord ((trivializationAt ℝ (TangentSpace 𝓘(ℝ, ℝ)) q₀ p).2, extChartAt 𝓘(ℝ, ℝ) q₀ p.proj, t)
 
 /-- Definitional unfolding of `localTrivCoordLagrangian`. -/
 theorem localTrivCoordLagrangian_def (q₀ : Q) (Lcoord : ℝ × ℝ × ℝ → ℝ)
     (p : TangentBundle 𝓘(ℝ, ℝ) Q) (t : ℝ) :
     localTrivCoordLagrangian q₀ Lcoord p t =
       Lcoord ((trivializationAt ℝ (TangentSpace 𝓘(ℝ, ℝ)) q₀ p).2,
-        extChartAt 𝓘(ℝ, ℝ) q₀ p.1, t) := rfl
+        extChartAt 𝓘(ℝ, ℝ) q₀ p.proj, t) := rfl
 
 @[simp] theorem localTrivCoordLagrangian_const (q₀ : Q) (c : ℝ)
     (p : TangentBundle 𝓘(ℝ, ℝ) Q) (t : ℝ) :
@@ -284,23 +289,24 @@ theorem localTrivCoordLagrangian_def (q₀ : Q) (Lcoord : ℝ × ℝ × ℝ → 
 
 @[simp] theorem localTrivCoordLagrangian_model_space (q₀ : ℝ) (Lcoord : ℝ × ℝ × ℝ → ℝ)
     (p : TangentBundle 𝓘(ℝ, ℝ) ℝ) (t : ℝ) :
-    localTrivCoordLagrangian q₀ Lcoord p t = Lcoord (p.2, p.1, t) := by
+    localTrivCoordLagrangian q₀ Lcoord p t = Lcoord (p.snd, p.proj, t) := by
   rw [localTrivCoordLagrangian_def]; simp [trivializationAt_model_space_apply]
 
 /-- Overlap transformation law for `localTrivCoordLagrangian` on the intersection of two extended
 chart sources centered at `q₀` and `q₁`. -/
 theorem localTrivCoordLagrangian_overlap (q₀ q₁ : Q) (L₁ : ℝ × ℝ × ℝ → ℝ)
     {p : TangentBundle 𝓘(ℝ, ℝ) Q} {t : ℝ}
-    (hp : p.1 ∈ (extChartAt 𝓘(ℝ, ℝ) q₀).source ∩ (extChartAt 𝓘(ℝ, ℝ) q₁).source) :
+    (hp : p.proj ∈ (extChartAt 𝓘(ℝ, ℝ) q₀).source ∩ (extChartAt 𝓘(ℝ, ℝ) q₁).source) :
     localTrivCoordLagrangian q₁ L₁ p t =
-      L₁ (tangentCoordChange 𝓘(ℝ, ℝ) q₀ q₁ p.1
+      L₁ (tangentCoordChange 𝓘(ℝ, ℝ) q₀ q₁ p.proj
           ((trivializationAt ℝ (TangentSpace 𝓘(ℝ, ℝ)) q₀ p).2),
         (extChartAt 𝓘(ℝ, ℝ) q₁ ∘ (extChartAt 𝓘(ℝ, ℝ) q₀).symm)
-          (extChartAt 𝓘(ℝ, ℝ) q₀ p.1), t) := by
+          (extChartAt 𝓘(ℝ, ℝ) q₀ p.proj), t) := by
   rw [localTrivCoordLagrangian_def, Function.comp_apply, (extChartAt 𝓘(ℝ, ℝ) q₀).left_inv hp.1,
-    show tangentCoordChange 𝓘(ℝ, ℝ) q₀ q₁ p.1 ((trivializationAt ℝ (TangentSpace 𝓘(ℝ, ℝ)) q₀ p).2)
+    show tangentCoordChange 𝓘(ℝ, ℝ) q₀ q₁ p.proj ((trivializationAt ℝ (TangentSpace 𝓘(ℝ,
+      ℝ)) q₀ p).2)
       = (trivializationAt ℝ (TangentSpace 𝓘(ℝ, ℝ)) q₁ p).2 from
-      tangentCoordChange_comp ⟨⟨mem_extChartAt_source p.1, hp.1⟩, hp.2⟩]
+      tangentCoordChange_comp ⟨⟨mem_extChartAt_source p.proj, hp.1⟩, hp.2⟩]
 
 end TangentBundleTriv
 

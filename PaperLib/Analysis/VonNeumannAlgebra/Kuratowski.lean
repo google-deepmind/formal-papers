@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.GroupVonNeumann
-public import Mathlib.Analysis.Convex.KreinMilman
+public import TauCeti.Analysis.Convex.KreinMilman
 public import Mathlib.Analysis.InnerProductSpace.WeakOperatorTopology
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
@@ -40,7 +40,6 @@ theory on a complex Hilbert space `H`:
   `Convex.exists_extremePoint_isMaxOn_of_isCompact_convexOn`,
   `Convex.exists_extremePoint_isMinOn_of_isCompact_convex`,
   `Convex.exists_extremePoint_isMaxOn_of_isCompact_convex`,
-  `Convex.extremePoints_closure_convexHull_subset_closure`,
   `Convex.exists_mem_closure_isMinOn_closure_convexHull`,
   `Convex.exists_mem_closure_isMaxOn_closure_convexHull`: Bauer's maximum principle and its
   combination with Milman's converse to Krein–Milman.
@@ -153,22 +152,6 @@ theorem exists_extremePoint_isMaxOn_of_isCompact_convex
   exists_extremePoint_isMaxOn_of_isCompact_convexOn hK hKne hf_cont
     ⟨hKconv, fun x hx y hy a b ha hb hab ↦ (hf_aff x hx y hy a b ha hb hab).le⟩
 
-/-- **Milman's Converse for non-closed generators:** if $\overline{\mathrm{co}}(S)$ is compact in a
-Hausdorff locally convex real topological vector space, then
-$\mathrm{ex}\,\overline{\mathrm{co}}(S) \subseteq \overline{S}$. -/
-theorem extremePoints_closure_convexHull_subset_closure {S : Set E}
-    (hK : IsCompact (closure (convexHull ℝ S))) :
-    (closure (convexHull ℝ S)).extremePoints ℝ ⊆ closure S := by
-  have hcl_eq : closure (convexHull ℝ (closure S)) = closure (convexHull ℝ S) := by
-    refine Subset.antisymm ?_ (closure_mono (convexHull_mono subset_closure))
-    exact closure_minimal
-      (convexHull_min (closure_mono (subset_convexHull ℝ S)) (convex_convexHull ℝ S).closure)
-      isClosed_closure
-  have hScl : IsCompact (closure S) :=
-    hK.of_isClosed_subset isClosed_closure (closure_mono (subset_convexHull ℝ S))
-  rw [← hcl_eq] at hK ⊢
-  exact extremePoints_closure_convexHull_subset hScl hK
-
 /-- **Bauer–Milman Minimum Principle:** if $S \subseteq E$ is nonempty and
 $\overline{\mathrm{co}}(S)$ is compact in a Hausdorff locally convex real topological vector space,
 then every continuous affine function on $\overline{\mathrm{co}}(S)$ attains its minimum on
@@ -183,7 +166,7 @@ theorem exists_mem_closure_isMinOn_closure_convexHull {S : Set E} (hSne : S.None
     hSne.mono ((subset_convexHull ℝ S).trans subset_closure)
   obtain ⟨e, he, hmin⟩ := exists_extremePoint_isMinOn_of_isCompact_convex hK hKne
     (convex_convexHull ℝ S).closure hf_cont hf_aff
-  exact ⟨e, extremePoints_closure_convexHull_subset_closure hK he, hmin⟩
+  exact ⟨e, TauCeti.extremePoints_closure_convexHull_subset_closure hK he, hmin⟩
 
 /-- **Bauer–Milman Maximum Principle:** if $S \subseteq E$ is nonempty and
 $\overline{\mathrm{co}}(S)$ is compact in a Hausdorff locally convex real topological vector space,
@@ -199,7 +182,7 @@ theorem exists_mem_closure_isMaxOn_closure_convexHull {S : Set E} (hSne : S.None
     hSne.mono ((subset_convexHull ℝ S).trans subset_closure)
   obtain ⟨e, he, hmax⟩ := exists_extremePoint_isMaxOn_of_isCompact_convex hK hKne
     (convex_convexHull ℝ S).closure hf_cont hf_aff
-  exact ⟨e, extremePoints_closure_convexHull_subset_closure hK he, hmax⟩
+  exact ⟨e, TauCeti.extremePoints_closure_convexHull_subset_closure hK he, hmax⟩
 
 end BauerMaximumPrinciple
 
@@ -437,19 +420,19 @@ theorem mem_wotLimSup_iff_exists_subnet {ι : Type v} [Preorder ι] [IsDirectedO
         ∃ A ∈ F p.1, ‖A‖ ≤ C ∧ ofCLM A ∈ OrderDual.ofDual p.2}
     have _ : IsDirectedOrder κ := by
       refine ⟨fun p q ↦ ?_⟩
-      obtain ⟨i₀, hi₁, hi₂⟩ := exists_ge_ge p.1.1 q.1.1
-      have hU : OrderDual.ofDual p.1.2 ∩ OrderDual.ofDual q.1.2 ∈ 𝓝 (ofCLM T) :=
-        Filter.inter_mem p.2.1 q.2.1
+      obtain ⟨i₀, hi₁, hi₂⟩ := exists_ge_ge p.val.1 q.val.1
+      have hU : OrderDual.ofDual p.val.2 ∩ OrderDual.ofDual q.val.2 ∈ 𝓝 (ofCLM T) :=
+        Filter.inter_mem p.property.1 q.property.1
       obtain ⟨i, hi, hAi⟩ := Filter.frequently_atTop.mp (hC _ hU) i₀
-      exact ⟨⟨(i, OrderDual.toDual (OrderDual.ofDual p.1.2 ∩ OrderDual.ofDual q.1.2)), hU, hAi⟩,
+      exact ⟨⟨(i, OrderDual.toDual (OrderDual.ofDual p.val.2 ∩ OrderDual.ofDual q.val.2)), hU, hAi⟩,
         ⟨hi₁.trans hi, Set.inter_subset_left⟩, ⟨hi₂.trans hi, Set.inter_subset_right⟩⟩
     have _ : Nonempty κ := by
       obtain ⟨i, hAi⟩ := (hC Set.univ Filter.univ_mem).exists
       exact ⟨⟨(i, OrderDual.toDual Set.univ), Filter.univ_mem, hAi⟩⟩
-    let φ : κ → ι := fun p ↦ p.1.1
-    let g : κ → H →L[ℂ] H := fun p ↦ p.2.2.choose
-    have hg_spec : ∀ p : κ, g p ∈ F (φ p) ∧ ‖g p‖ ≤ C ∧ ofCLM (g p) ∈ OrderDual.ofDual p.1.2 :=
-      fun p ↦ p.2.2.choose_spec
+    let φ : κ → ι := fun p ↦ p.val.1
+    let g : κ → H →L[ℂ] H := fun p ↦ p.property.2.choose
+    have hg_spec : ∀ p : κ, g p ∈ F (φ p) ∧ ‖g p‖ ≤ C ∧ ofCLM (g p) ∈ OrderDual.ofDual p.val.2 :=
+      fun p ↦ p.property.2.choose_spec
     refine ⟨κ, inferInstance, inferInstance, inferInstance, φ, g, C, ?_,
       fun p ↦ (hg_spec p).1, fun p ↦ (hg_spec p).2.1, ?_⟩
     · rw [tendsto_atTop_atTop]
@@ -624,7 +607,7 @@ private lemma bbf_sum_apply {α ι : Type*} [MeasurableSpace α] (s : Finset ι)
     (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
   classical
   refine Finset.induction_on s (by simp) fun a s ha ih ↦ ?_
-  rw [Finset.sum_insert ha, Finset.sum_insert ha, TauCeti.BoundedBorelFunction.add_apply, ih]
+  rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
 
 private lemma real_step_approx_dist_le {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     {n : ℕ} (hn : 0 < n) :
@@ -672,7 +655,7 @@ theorem wotConv_projSet_eq_positiveUnitInterval (M : VonNeumannAlgebra H) :
       (spectralProjGt xM hxM ((k : ℝ) / ((n + 1 : ℕ) : ℝ)) : H →L[ℂ] H)
     let B : H →L[ℂ] H := (((n + 1 : ℕ) : ℝ)⁻¹) • ∑ k ∈ Finset.range (n + 1), P k
     have hP_mem : ∀ k, P k ∈ projSet M := fun k ↦ by
-      refine ⟨(spectralProjGt xM hxM ((k : ℝ) / ((n + 1 : ℕ) : ℝ))).2, ?_⟩
+      refine ⟨(spectralProjGt xM hxM ((k : ℝ) / ((n + 1 : ℕ) : ℝ))).property, ?_⟩
       have hsp := isStarProjection_spectralProjGt xM hxM ((k : ℝ) / ((n + 1 : ℕ) : ℝ))
       exact ⟨congrArg Subtype.val hsp.isIdempotentElem.eq,
         congrArg Subtype.val hsp.isSelfAdjoint.star_eq⟩
@@ -688,9 +671,10 @@ theorem wotConv_projSet_eq_positiveUnitInterval (M : VonNeumannAlgebra H) :
     rw [dist_eq_norm, norm_sub_rev]
     let _ : IsStarNormal A := hA0.isSelfAdjoint.isStarNormal
     have hsr : SpectrumRestricts A Complex.reCLM := hA0.isSelfAdjoint.spectrumRestricts
-    have hreal : ∀ z : spectrum ℂ A, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.2
+    have hreal : ∀ z : spectrum ℂ A, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.property
     have hspec_bounds : ∀ z : spectrum ℂ A, 0 ≤ (z : ℂ).re ∧ (z : ℂ).re ≤ 1 := fun z ↦ by
-      rcases (hsr.algebraMap_image.symm ▸ z.2 : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ A) with
+      rcases (hsr.algebraMap_image.symm ▸ z.property :
+          (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ A) with
         ⟨r, hr, hrz⟩
       have hre : (z : ℂ).re = r := by rw [← hrz]; simp
       have hle1 : r ≤ 1 := (le_algebraMap_iff_spectrum_le (a := A) (r := 1)).mp
@@ -700,15 +684,14 @@ theorem wotConv_projSet_eq_positiveUnitInterval (M : VonNeumannAlgebra H) :
       TauCeti.BoundedBorelFunction.indicator
         (spectralSetLe A ((k : ℝ) / ((n + 1 : ℕ) : ℝ)))ᶜ
         (measurableSet_spectralSetLe A _).compl 1
-    let idSym : TauCeti.BoundedBorelFunction (spectrum ℂ A) :=
-      TauCeti.BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ A))
+    let idSym : TauCeti.BoundedBorelFunction (spectrum ℂ A) := A.spectrumId
     let f : TauCeti.BoundedBorelFunction (spectrum ℂ A) :=
       ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (∑ k ∈ Finset.range (n + 1), ind k) - idSym
     have hB_sub_A : B - A = A.borelCalculus f := by
       have hP_eq : ∀ k, P k = A.borelCalculus (ind k) := fun k ↦ by
         rw [A.borelCalculus_indicator, A.spectralPVM.proj_compl]
         rfl
-      simp only [f, idSym, map_sub, map_smul, map_sum, A.borelCalculus_restrict_id]
+      simp only [f, idSym, map_sub, map_smul, map_sum, A.borelCalculus_spectrumId]
       rw [show B = ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • ∑ k ∈ Finset.range (n + 1), P k from
         RCLike.real_smul_eq_coe_smul _ _]
       congr 2
@@ -723,10 +706,8 @@ theorem wotConv_projSet_eq_positiveUnitInterval (M : VonNeumannAlgebra H) :
             (∑ k ∈ Finset.range (n + 1),
               if (k : ℝ) / ((n + 1 : ℕ) : ℝ) < (z : ℂ).re then (1 : ℝ) else 0) -
             (z : ℂ).re : ℝ) : ℂ) := by
-        simp only [f, ind, idSym, TauCeti.BoundedBorelFunction.sub_apply,
-          TauCeti.BoundedBorelFunction.smul_apply, bbf_sum_apply,
-          TauCeti.BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-          ContinuousMap.id_apply]
+        simp only [f, ind, idSym, sub_apply, smul_apply, ContinuousLinearMap.spectrumId_apply,
+          bbf_sum_apply]
         rw [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_sum, hreal z]
         congr 2
         refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -737,7 +718,7 @@ theorem wotConv_projSet_eq_positiveUnitInterval (M : VonNeumannAlgebra H) :
           change ¬((z : ℂ).re ∈ Set.Icc 0 ((k : ℝ) / ((n + 1 : ℕ) : ℝ))) ↔ _
           simp only [Set.mem_Icc, hz0, true_and, not_le]
         by_cases hk : (k : ℝ) / ((n + 1 : ℕ) : ℝ) < (z : ℂ).re
-        · simp only [Set.indicator_of_mem (hmem_iff.mpr hk), TauCeti.BoundedBorelFunction.one_apply,
+        · simp only [Set.indicator_of_mem (hmem_iff.mpr hk), one_apply,
             hk, ↓reduceIte, Complex.ofReal_one]
         · simp only [Set.indicator_of_notMem (mt hmem_iff.mp hk), hk, ↓reduceIte,
             Complex.ofReal_zero]

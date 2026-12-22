@@ -4,10 +4,10 @@ public import PaperLib.GroupTheory.PGroup.Frattini
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.GroupTheory.PGroup
 
-import PaperLib.Order.MobiusInversion.GaloisConnection
-import PaperLib.Order.MobiusInversion.Inversion
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
 # Subgroup-Level Congruences and the Möbius Function of Finite $p$-Groups
@@ -40,14 +40,18 @@ All results are proved under standard Lean axioms.
   `IsPGroup.card_subgroups_ge_card_eq_pow_modEq_one`,
   `IsPGroup.card_subgroups_card_eq_pow_modEq_one`,
   `IsPGroup.card_normal_subgroups_card_eq_pow_modEq_one`.
-* `IsPGroup.mu_self`, `IsPGroup.mu_of_card_eq_prime_mul`,
-  `IsPGroup.mu_eq_zero_of_not_frattini_le`,
-  `IsPGroup.mu_eq_neg_one_pow_mul_prime_pow`,
-  `IsPGroup.mu_eq_ite`, `IsPGroup.prime_dvd_mu_of_prime_sq_mul_le`.
+* `IsPGroup.mu_of_card_eq_prime_mul`, `IsPGroup.mu_eq_zero_of_not_frattini_le`,
+  `IsPGroup.mu_eq_neg_one_pow_mul_prime_pow`, `IsPGroup.mu_eq_ite`,
+  `IsPGroup.prime_dvd_mu_of_prime_sq_mul_le`.
 * `IsPGroup.mu_bot_top_multiplicative_zmod_two_prod`,
   `IsPGroup.mu_bot_top_dihedralGroup_four`,
   `IsPGroup.mu_frattini_top_dihedralGroup_four`,
   `IsPGroup.card_subgroups_card_eq_two_dihedralGroup_four_modEq_one`.
+
+## References
+
+* Stefanos Aivazidis, Maria Loukaki, *Subgroup congruences for groups of prime power order*,
+  arXiv:2201.07504 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,10 +123,10 @@ theorem exists_lt_card_eq_prime_mul [Finite G] (hG : IsPGroup p G)
     exact Subgroup.map_injective K.subtype_injective heq
   have hNK : N ≤ K := by
     rintro _ ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   have hnorm : (H.subgroupOf N).Normal := by
     refine ⟨fun x hx g ↦ ?_⟩
-    rcases g.2 with ⟨k, hk, hkg⟩
+    rcases g.property with ⟨k, hk, hkg⟩
     have hmem : (⟨(x : G), hHK.le hx⟩ : K) ∈ H.subgroupOf K := hx
     have hconj : k * ⟨(x : G), hHK.le hx⟩ * k⁻¹ ∈ H.subgroupOf K :=
       (Subgroup.mem_normalizer_iff.mp hk ⟨(x : G), hHK.le hx⟩).mp hmem
@@ -158,7 +162,7 @@ theorem exists_lt_card_eq_prime_mul [Finite G] (hG : IsPGroup p G)
       (QuotientGroup.eq_one_iff _).mpr hx
     rw [h1]
     exact P.one_mem
-  have hLK : L ≤ K := le_trans (by rintro _ ⟨x, -, rfl⟩; exact x.2) hNK
+  have hLK : L ≤ K := le_trans (by rintro _ ⟨x, -, rfl⟩; exact x.property) hNK
   have hL_card : Nat.card L = p * Nat.card H := by
     have h1 : Nat.card L = Nat.card L₀ :=
       Nat.card_congr (Subgroup.equivMapOfInjective L₀ N.subtype N.subtype_injective).symm.toEquiv
@@ -170,7 +174,7 @@ theorem exists_lt_card_eq_prime_mul [Finite G] (hG : IsPGroup p G)
       exact P.one_mem
     have h2 : Nat.card L₀ = Nat.card P * Nat.card (H.subgroupOf N) := by
       let f : L₀ →* P :=
-        ((QuotientGroup.mk' (H.subgroupOf N)).comp L₀.subtype).codRestrict P fun x ↦ x.2
+        ((QuotientGroup.mk' (H.subgroupOf N)).comp L₀.subtype).codRestrict P fun x ↦ x.property
       have hfsurj : Function.Surjective f := by
         rintro ⟨y, hy⟩
         obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective (H.subgroupOf N) y
@@ -217,24 +221,25 @@ theorem card_eq_card_normal_modEq [Finite G] (hG : IsPGroup p G) (S : Set (Subgr
     (hS : ∀ (g : G) (H : Subgroup G), H ∈ S → H.map (MulAut.conj g).toMonoidHom ∈ S) :
     Nat.card S ≡ Nat.card {H : Subgroup G | H ∈ S ∧ H.Normal} [MOD p] := by
   let : MulAction G S :=
-    { smul := fun g H ↦ ⟨H.1.map (MulAut.conj g).toMonoidHom, hS g H.1 H.2⟩
+    { smul := fun g H ↦ ⟨H.val.map (MulAut.conj g).toMonoidHom, hS g H.val H.property⟩
       one_smul := fun H ↦ Subtype.ext <| by
-        change H.1.map (MulAut.conj 1).toMonoidHom = H.1
+        change H.val.map (MulAut.conj 1).toMonoidHom = H.val
         rw [map_one]
-        exact Subgroup.map_id H.1
+        exact Subgroup.map_id H.val
       mul_smul := fun g₁ g₂ H ↦ Subtype.ext <| by
-        change H.1.map (MulAut.conj (g₁ * g₂)).toMonoidHom =
-          (H.1.map (MulAut.conj g₂).toMonoidHom).map (MulAut.conj g₁).toMonoidHom
+        change H.val.map (MulAut.conj (g₁ * g₂)).toMonoidHom =
+          (H.val.map (MulAut.conj g₂).toMonoidHom).map (MulAut.conj g₁).toMonoidHom
         rw [map_mul, Subgroup.map_map]
         rfl }
   have hmod := hG.card_modEq_card_fixedPoints (α := S)
   have heq : Nat.card (MulAction.fixedPoints G S) =
       Nat.card {H : Subgroup G | H ∈ S ∧ H.Normal} := by
     refine Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, (normal_iff_forall_conj_map_eq x.1.1).mpr fun g ↦
-          congrArg Subtype.val (x.2 g)⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun g ↦ Subtype.ext <|
-          (normal_iff_forall_conj_map_eq y.1).mp y.2.2 g⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property,
+          (normal_iff_forall_conj_map_eq x.val.val).mpr fun g ↦
+          congrArg Subtype.val (x.property g)⟩
+        invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun g ↦ Subtype.ext <|
+          (normal_iff_forall_conj_map_eq y.val).mp y.property.2 g⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rwa [heq] at hmod
@@ -313,21 +318,23 @@ theorem card_isCoatom_ge_modEq_one {G : Type*} [Group G] [Finite G] (hG : IsPGro
     let e := QuotientGroup.comapMk'OrderIso N
     refine Nat.card_congr
       { toFun := fun M ↦
-          let x : Set.Ici N := ⟨M.1, Set.mem_Ici.mpr (sup_le M.2.1 (frattini_le_coatom M.2.2))⟩
+          let x : Set.Ici N :=
+              ⟨M.val, Set.mem_Ici.mpr (sup_le M.property.1 (frattini_le_coatom M.property.2))⟩
           ⟨e.symm x, by
             change IsCoatom (e.symm x)
             rw [← isCoatom_comap_mk'_iff N]
-            have hval : (e.symm x).comap (QuotientGroup.mk' N) = M.1 :=
+            have hval : (e.symm x).comap (QuotientGroup.mk' N) = M.val :=
               congrArg Subtype.val (e.apply_symm_apply x)
             rw [hval]
-            exact M.2.2⟩
-        invFun := fun M' ↦ ⟨M'.1.comap (QuotientGroup.mk' N),
-          le_trans le_sup_left (QuotientGroup.le_comap_mk' N M'.1),
-          (isCoatom_comap_mk'_iff N M'.1).mpr M'.2⟩
+            exact M.property.2⟩
+        invFun := fun M' ↦ ⟨M'.val.comap (QuotientGroup.mk' N),
+          le_trans le_sup_left (QuotientGroup.le_comap_mk' N M'.val),
+          (isCoatom_comap_mk'_iff N M'.val).mpr M'.property⟩
         left_inv := fun M ↦ Subtype.ext <| by
-          let x : Set.Ici N := ⟨M.1, Set.mem_Ici.mpr (sup_le M.2.1 (frattini_le_coatom M.2.2))⟩
+          let x : Set.Ici N :=
+              ⟨M.val, Set.mem_Ici.mpr (sup_le M.property.1 (frattini_le_coatom M.property.2))⟩
           exact congrArg (Subtype.val : Set.Ici N → Subgroup G) (e.apply_symm_apply x)
-        right_inv := fun M' ↦ Subtype.ext (e.symm_apply_apply M'.1) }
+        right_inv := fun M' ↦ Subtype.ext (e.symm_apply_apply M'.val) }
   rw [hcard_eq]
   have hQ : IsPGroup p (G ⧸ N) := hG.to_quotient N
   rw [hQ.natCard_isCoatom_eq_geom_sum]
@@ -460,27 +467,27 @@ theorem card_subgroups_ge_card_eq_pow_modEq_one {G : Type u} [Group G] [Finite G
           rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
           refine Nat.card_congr
             { toFun := fun K ↦
-                let hKM : K.1 ≤ M := (Finset.mem_filter.mp K.2).2
-                let hKS : K.1 ∈ S := Set.mem_toFinset.mp (Finset.mem_filter.mp K.2).1
-                ⟨K.1.subgroupOf M, Subgroup.comap_mono hKS.1,
+                let hKM : K.val ≤ M := (Finset.mem_filter.mp K.property).2
+                let hKS : K.val ∈ S := Set.mem_toFinset.mp (Finset.mem_filter.mp K.property).1
+                ⟨K.val.subgroupOf M, Subgroup.comap_mono hKS.1,
                   (natCard_subgroupOf_of_le hKM).trans hKS.2⟩
               invFun := fun K' ↦
-                ⟨K'.1.map M.subtype, Finset.mem_filter.mpr
+                ⟨K'.val.map M.subtype, Finset.mem_filter.mpr
                   ⟨Set.mem_toFinset.mpr
                     ⟨calc H = (H.subgroupOf M).map M.subtype :=
                           (Subgroup.map_subgroupOf_eq_of_le hMT.1).symm
-                        _ ≤ K'.1.map M.subtype := Subgroup.map_mono K'.2.1,
+                        _ ≤ K'.val.map M.subtype := Subgroup.map_mono K'.property.1,
                      by
-                      have h1 : Nat.card (K'.1.map M.subtype) = Nat.card K'.1 :=
+                      have h1 : Nat.card (K'.val.map M.subtype) = Nat.card K'.val :=
                         Nat.card_congr
-                          (Subgroup.equivMapOfInjective K'.1 M.subtype
+                          (Subgroup.equivMapOfInjective K'.val M.subtype
                             M.subtype_injective).symm.toEquiv
-                      exact h1.trans K'.2.2⟩,
-                   by rintro _ ⟨x, -, rfl⟩; exact x.2⟩⟩
+                      exact h1.trans K'.property.2⟩,
+                   by rintro _ ⟨x, -, rfl⟩; exact x.property⟩⟩
               left_inv := fun K ↦ Subtype.ext <|
-                Subgroup.map_subgroupOf_eq_of_le (Finset.mem_filter.mp K.2).2
+                Subgroup.map_subgroupOf_eq_of_le (Finset.mem_filter.mp K.property).2
               right_inv := fun K' ↦ Subtype.ext <|
-                Subgroup.comap_map_eq_self_of_injective M.subtype_injective K'.1 }
+                Subgroup.comap_map_eq_self_of_injective M.subtype_injective K'.val }
         rw [hcard_flt]
         exact hIH
       have ht_mod : t.card ≡ 1 [MOD p] := by
@@ -535,45 +542,6 @@ end SubgroupLevelCongruence
 
 section HallMobius
 
-private lemma mu_orderIso {α β : Type*} [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
-    [PartialOrder β] [LocallyFiniteOrder β] [DecidableEq β] (e : α ≃o β) (a b : α) :
-    IncidenceAlgebra.mu ℤ (e a) (e b) = IncidenceAlgebra.mu ℤ a b := by
-  suffices h : ∀ n : ℕ, ∀ a b : α, (Finset.Ico a b).card = n →
-      IncidenceAlgebra.mu ℤ (e a) (e b) = IncidenceAlgebra.mu ℤ a b from
-    h (Finset.Ico a b).card a b rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro a b hcard
-    by_cases hab : a = b
-    · subst hab
-      simp [IncidenceAlgebra.mu_self]
-    · have heab : e a ≠ e b := fun h ↦ hab (e.injective h)
-      rw [IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne heab,
-        IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne hab]
-      congr 1
-      have hIco : Finset.Ico (e a) (e b) = (Finset.Ico a b).map e.toEquiv.toEmbedding := by
-        ext y
-        simp only [Finset.mem_Ico, Finset.mem_map, Equiv.coe_toEmbedding]
-        constructor
-        · rintro ⟨hay, hyb⟩
-          refine ⟨e.symm y, ⟨?_, ?_⟩, e.apply_symm_apply y⟩
-          · rw [← e.le_iff_le, e.apply_symm_apply]; exact hay
-          · rw [← e.lt_iff_lt, e.apply_symm_apply]; exact hyb
-        · rintro ⟨x, ⟨hax, hxb⟩, rfl⟩
-          exact ⟨e.monotone hax, e.strictMono hxb⟩
-      rw [hIco, Finset.sum_map]
-      refine Finset.sum_congr rfl fun x hx ↦ ?_
-      have hlt : (Finset.Ico a x).card < n := by
-        rw [← hcard]
-        refine Finset.card_lt_card ?_
-        rw [Finset.ssubset_iff_of_subset]
-        · exact ⟨x, hx, by simp⟩
-        · intro z hz
-          simp only [Finset.mem_Ico] at hz hx ⊢
-          exact ⟨hz.1, lt_trans hz.2 hx.2⟩
-      exact ih (Finset.Ico a x).card hlt a x rfl
-
 private lemma mu_submodule_fin_zmod {p : ℕ} [Fact p.Prime] :
     ∀ (n : ℕ) [LocallyFiniteOrder (Submodule (ZMod p) (Fin n → ZMod p))]
       [DecidableEq (Submodule (ZMod p) (Fin n → ZMod p))],
@@ -601,8 +569,8 @@ private lemma mu_submodule_fin_zmod {p : ℕ} [Fact p.Prime] :
       have h0 : e0 = 0 := hle (Submodule.subset_span (Set.mem_singleton e0))
       have h00 : e0 0 = 0 := congrFun h0 0
       simp [e0] at h00
-    have hweis := ClosureOperator.sum_Icc_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) hL_not_bot
-      (⊤ : Submodule (ZMod p) V)
+    have hweis := IncidenceAlgebra.sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ)
+      (d := (⊤ : Submodule (ZMod p) V)) hL_not_bot
     let F : Finset (Submodule (ZMod p) V) :=
       (Finset.Icc (⊥ : Submodule (ZMod p) V) ⊤).filter (fun W ↦ W ⊔ L = ⊤)
     have htop_mem : (⊤ : Submodule (ZMod p) V) ∈ F := by
@@ -774,7 +742,7 @@ private lemma mu_submodule_fin_zmod {p : ℕ} [Fact p.Prime] :
       intro f
       let eW : (Fin n → ZMod p) ≃ₗ[ZMod p] kerOf f :=
         { toFun := fun u ↦ ⟨consV (f u) u, (hkerOf_mem_iff f _).mpr (by simp [consV])⟩
-          invFun := fun v ↦ Fin.tail v.1
+          invFun := fun v ↦ Fin.tail v.val
           map_add' := fun u₁ u₂ ↦ Subtype.ext <| by
             ext i
             refine Fin.cases ?_ ?_ i
@@ -793,7 +761,7 @@ private lemma mu_submodule_fin_zmod {p : ℕ} [Fact p.Prime] :
               simp [consV]
           left_inv := fun u ↦ by ext i; simp [consV, Fin.tail]
           right_inv := fun v ↦ Subtype.ext <| by
-            have hv := (hkerOf_mem_iff f v.1).mp v.2
+            have hv := (hkerOf_mem_iff f v.val).mp v.property
             ext i
             refine Fin.cases ?_ ?_ i
             · simp [consV, hv]
@@ -803,17 +771,17 @@ private lemma mu_submodule_fin_zmod {p : ℕ} [Fact p.Prime] :
         exact eW.injective (Subtype.ext h)
       let eSub : Submodule (ZMod p) (Fin n → ZMod p) ≃o Set.Iic (kerOf f) :=
         { toFun := fun U ↦ ⟨U.map ((kerOf f).subtype.comp eW.toLinearMap), by
-            rintro _ ⟨x, -, rfl⟩; exact (eW x).2⟩
-          invFun := fun U ↦ U.1.comap ((kerOf f).subtype.comp eW.toLinearMap)
+            rintro _ ⟨x, -, rfl⟩; exact (eW x).property⟩
+          invFun := fun U ↦ U.val.comap ((kerOf f).subtype.comp eW.toLinearMap)
           left_inv := fun U ↦ Submodule.comap_map_eq_of_injective hinj U
           right_inv := fun U ↦ Subtype.ext <| by
             ext x
             simp only [Submodule.mem_map, Submodule.mem_comap, LinearMap.coe_comp,
-              Submodule.coe_subtype, Function.comp_apply, LinearEquiv.coe_coe]
+              Submodule.coe_subtype, Function.comp_apply, LinearEquiv.coe_toLinearMap]
             constructor
             · rintro ⟨y, hy, rfl⟩; exact hy
             · intro hx
-              refine ⟨eW.symm ⟨x, U.2 hx⟩, ?_, ?_⟩
+              refine ⟨eW.symm ⟨x, U.property hx⟩, ?_, ?_⟩
               · simpa using hx
               · simp
           map_rel_iff' := fun {U₁ U₂} ↦ by
@@ -823,17 +791,17 @@ private lemma mu_submodule_fin_zmod {p : ℕ} [Fact p.Prime] :
       let topIic : Set.Iic (kerOf f) := ⟨kerOf f, Set.mem_Iic.mpr le_rfl⟩
       have h1 : IncidenceAlgebra.mu ℤ (⊥ : Submodule (ZMod p) V) (kerOf f) =
           IncidenceAlgebra.mu ℤ botIic topIic :=
-        (IncidenceAlgebra.mu_subtype_Iic botIic topIic).symm
+        (IncidenceAlgebra.mu_subtype botIic topIic).symm
       have he_bot : eSub ⊥ = botIic := Subtype.ext (by simp [eSub, botIic])
       have he_top : eSub ⊤ = topIic := Subtype.ext <| by
         ext x
         change x ∈ Submodule.map ((kerOf f).subtype.comp eW.toLinearMap) ⊤ ↔ x ∈ kerOf f
         rw [Submodule.mem_map]
         constructor
-        · rintro ⟨y, -, rfl⟩; exact (eW y).2
+        · rintro ⟨y, -, rfl⟩; exact (eW y).property
         · intro hx
           exact ⟨eW.symm ⟨x, hx⟩, trivial, congrArg Subtype.val (eW.apply_symm_apply ⟨x, hx⟩)⟩
-      rw [h1, ← he_bot, ← he_top, mu_orderIso eSub]
+      rw [h1, ← he_bot, ← he_top, eSub.mu_map]
       exact ih
     let eLin : ((Fin n → ZMod p) →ₗ[ZMod p] ZMod p) ≃ (Fin n → ZMod p) :=
       { toFun := fun f i ↦ f (Pi.single i 1)
@@ -940,14 +908,8 @@ private lemma mu_subgroup_multiplicative_fin_zmod {p : ℕ} [Fact p.Prime] (n : 
   have htop : e ⊤ = ⊤ := by
     ext x
     simp [e]
-  rw [← mu_orderIso e, hbot, htop]
+  rw [← e.mu_map, hbot, htop]
   exact mu_submodule_fin_zmod n
-
-/-- The Möbius function of the subgroup lattice evaluates to `1` on the diagonal. -/
-theorem mu_self {G : Type*} [Group G]
-    [LocallyFiniteOrder (Subgroup G)] [DecidableEq (Subgroup G)] (H : Subgroup G) :
-    IncidenceAlgebra.mu ℤ H H = 1 :=
-  IncidenceAlgebra.mu_self H
 
 /-- If $H \le K$ are subgroups of a finite group with $|K| = p |H|$ ($p$ prime), then
 $\mu(H, K) = -1$. -/
@@ -981,13 +943,7 @@ theorem mu_of_card_eq_prime_mul {G : Type*} [Group G] [Finite G]
     · rw [mul_comm] at ha
       have heq : Nat.card L = Nat.card K := ha.trans hcard.symm
       exact hLK.ne (Subgroup.eq_of_le_of_card_ge hLK.le heq.ge)
-  rw [IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne hlt.ne]
-  have hIco : Finset.Ico H K = {H} := by
-    ext L
-    simp only [Finset.mem_Ico, Finset.mem_singleton]
-    exact ⟨fun ⟨hHL, hLK⟩ ↦ (eq_or_lt_of_le hHL).resolve_right (fun hlt' ↦ hcov.2 hlt' hLK) |>.symm,
-      fun h ↦ h.symm ▸ ⟨le_rfl, hlt⟩⟩
-  rw [hIco, Finset.sum_singleton, IncidenceAlgebra.mu_self]
+  exact IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ hcov
 
 /-- **Weisner–Hall vanishing criterion**: in any finite group $G$, if $H \le K$ and
 $\Phi(K) \not\le H$, then $\mu(H, K) = 0$. -/
@@ -996,7 +952,7 @@ theorem mu_eq_zero_of_not_frattini_le {G : Type*} [Group G] [Finite G]
     {H K : Subgroup G} (hHK : H ≤ K) (hΦ : ¬ (frattini K).map K.subtype ≤ H) :
     IncidenceAlgebra.mu ℤ H K = 0 := by
   let ΦK : Subgroup G := (frattini K).map K.subtype
-  have hweis := ClosureOperator.sum_Icc_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) hΦ K
+  have hweis := IncidenceAlgebra.sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) (d := K) hΦ
   have hflt : (Finset.Icc H K).filter (fun L ↦ L ⊔ ΦK = K) = {K} := by
     ext L
     simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
@@ -1017,7 +973,7 @@ theorem mu_eq_zero_of_not_frattini_le {G : Type*} [Group G] [Finite G]
     · rintro rfl
       refine ⟨⟨hHK, le_rfl⟩, sup_eq_left.mpr ?_⟩
       rintro _ ⟨x, -, rfl⟩
-      exact x.2
+      exact x.property
   rw [hflt, Finset.sum_singleton] at hweis
   exact hweis
 
@@ -1064,19 +1020,19 @@ theorem mu_eq_neg_one_pow_mul_prime_pow {G : Type*} [Group G] [Finite G]
   let eMul : (K ⧸ H') ≃* Multiplicative (Fin r → ZMod p) :=
     (eBot.trans eQ).trans eFin
   let e1 : Set.Icc H K ≃o Set.Ici H' :=
-    { toFun := fun L ↦ ⟨L.1.subgroupOf K, Subgroup.comap_mono L.2.1⟩
-      invFun := fun L' ↦ ⟨L'.1.map K.subtype,
-        by rw [← Subgroup.map_subgroupOf_eq_of_le hHK]; exact Subgroup.map_mono L'.2,
-        by rintro _ ⟨x, -, rfl⟩; exact x.2⟩
-      left_inv := fun L ↦ Subtype.ext (Subgroup.map_subgroupOf_eq_of_le L.2.2)
+    { toFun := fun L ↦ ⟨L.val.subgroupOf K, Subgroup.comap_mono L.property.1⟩
+      invFun := fun L' ↦ ⟨L'.val.map K.subtype,
+        by rw [← Subgroup.map_subgroupOf_eq_of_le hHK]; exact Subgroup.map_mono L'.property,
+        by rintro _ ⟨x, -, rfl⟩; exact x.property⟩
+      left_inv := fun L ↦ Subtype.ext (Subgroup.map_subgroupOf_eq_of_le L.property.2)
       right_inv := fun L' ↦ Subtype.ext
-        (Subgroup.comap_map_eq_self_of_injective K.subtype_injective L'.1)
+        (Subgroup.comap_map_eq_self_of_injective K.subtype_injective L'.val)
       map_rel_iff' := fun {L₁ L₂} ↦ by
-        change L₁.1.subgroupOf K ≤ L₂.1.subgroupOf K ↔ L₁.1 ≤ L₂.1
+        change L₁.val.subgroupOf K ≤ L₂.val.subgroupOf K ↔ L₁.val ≤ L₂.val
         constructor
         · intro h x hx
-          have hxK : x ∈ K := L₁.2.2 hx
-          exact h (show (⟨x, hxK⟩ : K) ∈ L₁.1.subgroupOf K from hx)
+          have hxK : x ∈ K := L₁.property.2 hx
+          exact h (show (⟨x, hxK⟩ : K) ∈ L₁.val.subgroupOf K from hx)
         · exact fun h ↦ Subgroup.comap_mono h }
   let e2 : Set.Ici H' ≃o Subgroup (K ⧸ H') := (QuotientGroup.comapMk'OrderIso H').symm
   let e3 : Subgroup (K ⧸ H') ≃o Subgroup (Multiplicative (Fin r → ZMod p)) :=
@@ -1114,8 +1070,8 @@ theorem mu_eq_neg_one_pow_mul_prime_pow {G : Type*} [Group G] [Finite G]
     rw [hK_top, he2_top]
     exact Subgroup.map_top_of_surjective _ eMul.surjective
   have hsub : IncidenceAlgebra.mu ℤ H K = IncidenceAlgebra.mu ℤ botIcc topIcc :=
-    (IncidenceAlgebra.mu_subtype_Icc botIcc topIcc).symm
-  rw [hsub, ← mu_orderIso eAll, he_bot, he_top]
+    (IncidenceAlgebra.mu_subtype botIcc topIcc).symm
+  rw [hsub, ← eAll.mu_map, he_bot, he_top]
   exact mu_subgroup_multiplicative_fin_zmod r
 
 /-- **Hall–Kratzer–Thévenaz Möbius formula (combined form)**: in a finite $p$-group $G$, for

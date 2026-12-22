@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.DerivedSheaves.WeakSerre
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 
 import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Functor
 import TauCeti.AlgebraicGeometry.Cohomology.Affine
@@ -58,11 +59,6 @@ instance instIsQuasicoherentZero (X : Scheme.{u}) : (0 : X.Modules).IsQuasicoher
     (K := Functor.empty.{0} X.Modules) (fun j ↦ j.as.elim)
     (IsZero.isInitial (isZero_zero X.Modules))
 
-/-- `SheafOfModules.isQuasicoherent X.ringCatSheaf` contains a zero object for every scheme `X`. -/
-instance instContainsZeroIsQuasicoherent (X : Scheme.{u}) :
-    (SheafOfModules.isQuasicoherent X.ringCatSheaf).ContainsZero where
-  exists_zero := ⟨(0 : X.Modules), isZero_zero X.Modules, instIsQuasicoherentZero X⟩
-
 private theorem isQuasicoherent_X₂_of_shortExact_spec {R : CommRingCat.{u}}
     {S : ShortComplex (Spec R).Modules} (hS : S.ShortExact)
     [S.X₁.IsQuasicoherent] [S.X₃.IsQuasicoherent] :
@@ -110,24 +106,12 @@ theorem isQuasicoherent_X₂_of_shortExact {X : Scheme.{u}} {S : ShortComplex X.
   have := h₁
   have := h₃
   refine (isQuasicoherent_iff_forall_affineOpens S.X₂).2 fun U ↦ ?_
-  let F := restrictFunctor U.1.ι
-  have : IsAffine U.1.toScheme := U.2
+  let F := restrictFunctor U.val.ι
+  have : IsAffine U.val.toScheme := U.property
   have hSF : (S.map F).ShortExact := hS.map_of_exact F
   have : (S.map F).X₁.IsQuasicoherent := isQuasicoherent_restrictFunctor _ S.X₁
   have : (S.map F).X₃.IsQuasicoherent := isQuasicoherent_restrictFunctor _ S.X₃
   exact isQuasicoherent_X₂_of_shortExact_affine hSF
-
-/-- Quasi-coherent sheaves on any scheme `X` are closed under extensions in
-`SheafOfModules X.ringCatSheaf`. -/
-instance instIsClosedUnderExtensionsIsQuasicoherent (X : Scheme.{u}) :
-    (SheafOfModules.isQuasicoherent X.ringCatSheaf).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
-    let S_mod : ShortComplex X.Modules := ShortComplex.mk (C := X.Modules) S.f S.g S.zero
-    have : Mono S.f := hS.mono_f
-    have hS_mod : S_mod.ShortExact :=
-      { exact := ShortComplex.exact_of_f_is_kernel S_mod hS.fIsKernel,
-        mono_f := hS.mono_f, epi_g := hS.epi_g }
-    exact isQuasicoherent_X₂_of_shortExact hS_mod h₁ h₃
 
 /-- **Weak Serre structure of `QCoh(X)`**: `SheafOfModules.isQuasicoherent X.ringCatSheaf` is a
 weak Serre class in `SheafOfModules X.ringCatSheaf` for every scheme `X`. -/
@@ -544,12 +528,12 @@ theorem derivedQuasicoherent_iff_of_iSup_eq_top {X : Scheme.{u}}
 `derivedQuasicoherent U.1`. -/
 theorem derivedQuasicoherent_iff_forall_affineOpens {X : Scheme.{u}}
     [HasDerivedCategory.{w} X.Modules]
-    [∀ U : X.affineOpens, HasDerivedCategory.{w'} (U.1 : Scheme.{u}).Modules]
+    [∀ U : X.affineOpens, HasDerivedCategory.{w'} (U.val : Scheme.{u}).Modules]
     (K : DerivedCategory X.Modules) :
     derivedQuasicoherent X K ↔
-      ∀ U : X.affineOpens, derivedQuasicoherent (U.1 : Scheme.{u})
-        ((restrictFunctor U.1.ι).mapDerivedCategory.obj K) :=
-  derivedQuasicoherent_iff_of_iSup_eq_top (fun U : X.affineOpens ↦ U.1)
+      ∀ U : X.affineOpens, derivedQuasicoherent (U.val : Scheme.{u})
+        ((restrictFunctor U.val.ι).mapDerivedCategory.obj K) :=
+  derivedQuasicoherent_iff_of_iSup_eq_top (fun U : X.affineOpens ↦ U.val)
     (iSup_affineOpens_eq_top X) K
 
 section AmbientPullback

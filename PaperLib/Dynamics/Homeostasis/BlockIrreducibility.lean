@@ -28,6 +28,12 @@ input-output homeostasis blocks:
    `Dynamics.isFullyIndecomposable_io_of_no_internal_superSimple`)**: strongly connected Jacobian
    blocks, input-output blocks without internal super-simple cut vertices, and `2 × 2` / `3`-node
    irreducibility and reducibility witnesses.
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -374,7 +380,7 @@ private lemma exists_perm_of_mem_support_det {m : Var →₀ ℕ}
   split_ifs at hσ_ne with hσ
   · rw [MvPolynomial.coeff_monomial] at hσ_ne
     split_ifs at hσ_ne with heq
-    · exact ⟨σ, hσ, heq.symm⟩
+    · exact ⟨σ, hσ, heq⟩
     · simp at hσ_ne
   · simp at hσ_ne
 
@@ -388,7 +394,7 @@ private lemma coeff_det_permMonomial (hv : Injective v) (σ₀ : Equiv.Perm Idx)
   · split_ifs; simp
   · intro σ _ hne; split_ifs with hσ
     · rw [MvPolynomial.coeff_monomial, ite_eq_right_iff]
-      exact fun heq ↦ absurd (permMonomial_injective hv heq) hne
+      exact fun heq ↦ absurd (permMonomial_injective hv heq.symm) hne
     · simp
   · exact fun habs ↦ absurd (Finset.mem_univ σ₀) habs
 
@@ -416,12 +422,12 @@ theorem IsFullyIndecomposable.exists_coeff_det_formalPatternMatrix_eq_one_or_neg
     ∃ m : Var →₀ ℕ, m (v e) = 1 ∧
       ((formalPatternMatrix R P v).det.coeff m = 1 ∨
         (formalPatternMatrix R P v).det.coeff m = -1) := by
-  obtain ⟨τ, hτe, hτ⟩ := hP.exists_perm_apply_eq e.2
+  obtain ⟨τ, hτe, hτ⟩ := hP.exists_perm_apply_eq e.property
   let σ : Equiv.Perm Idx := τ.symm
   have hσ : ∀ j : Idx, P (σ j) j := fun j ↦ by simpa [σ] using hτ (τ.symm j)
-  have hσ_e : ⟨(σ e.1.2, e.1.2), hσ e.1.2⟩ = e :=
-    Subtype.ext (Prod.ext (τ.symm_apply_apply e.1.1 ▸ congrArg τ.symm hτe.symm) rfl)
-  refine ⟨permMonomial v σ hσ, hσ_e ▸ permMonomial_apply_self hv σ hσ e.1.2, ?_⟩
+  have hσ_e : ⟨(σ e.val.2, e.val.2), hσ e.val.2⟩ = e :=
+    Subtype.ext (Prod.ext (τ.symm_apply_apply e.val.1 ▸ congrArg τ.symm hτe.symm) rfl)
+  refine ⟨permMonomial v σ hσ, hσ_e ▸ permMonomial_apply_self hv σ hσ e.val.2, ?_⟩
   rw [coeff_det_permMonomial hv σ hσ]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hs | hs <;> simp [hs]
 
@@ -495,7 +501,8 @@ private lemma isUnit_right_of_det_eq_mul_of_mem_vars [IsDomain R]
     rw [← MvPolynomial.vars_mul_of_disjoint_vars hdisj hf_ne hg_ne, ← hfg]
     exact hP.vars_det_formalPatternMatrix hv
   have hstep_f : ∀ e₁ e₂ : PatternEntryVar P,
-      supportEntryBipartite P e₁.1 e₂.1 → v e₁ ∈ f.vars → v e₂ ∈ f.vars := fun e₁ e₂ hbip hv₁ ↦ by
+      supportEntryBipartite P e₁.val e₂.val → v e₁ ∈ f.vars → v e₂ ∈ f.vars :=
+          fun e₁ e₂ hbip hv₁ ↦ by
     rcases Finset.mem_union.mp
       (hvars_union ▸ Finset.mem_image_of_mem v (Finset.mem_univ e₂)) with hv₂f | hv₂g
     · exact hv₂f
@@ -509,30 +516,31 @@ private lemma isUnit_right_of_det_eq_mul_of_mem_vars [IsDomain R]
           exact Finset.add_mem_add hm₁ hm₂
         obtain ⟨σ, hσ, hm_eq⟩ := exists_perm_of_mem_support_det hsum_mem
         have hpos1 : 0 < permMonomial v σ hσ (v e₁) := by
-          rw [← hm_eq, Finsupp.add_apply]
+          rw [← hm_eq, add_apply]
           exact Nat.pos_of_ne_zero fun h ↦
             Finsupp.mem_support_iff.mp hm₁e (Nat.eq_zero_of_add_eq_zero_right h)
         have hpos2 : 0 < permMonomial v σ hσ (v e₂) := by
-          rw [← hm_eq, Finsupp.add_apply]
+          rw [← hm_eq, add_apply]
           exact Nat.pos_of_ne_zero fun h ↦
             Finsupp.mem_support_iff.mp hm₂e (Nat.eq_zero_of_add_eq_zero_left h)
         obtain ⟨⟨j₁, hj₁⟩, ⟨j₂, hj₂⟩⟩ :=
           exists_col_of_permMonomial_pos hpos1, exists_col_of_permMonomial_pos hpos2
-        have hp₁ : (σ j₁, j₁) = e₁.1 := Subtype.ext_iff.mp (hv hj₁)
-        have hp₂ : (σ j₂, j₂) = e₂.1 := Subtype.ext_iff.mp (hv hj₂)
+        have hp₁ : (σ j₁, j₁) = e₁.val := Subtype.ext_iff.mp (hv hj₁)
+        have hp₂ : (σ j₂, j₂) = e₂.val := Subtype.ext_iff.mp (hv hj₂)
         have hj_eq : j₁ = j₂ := hbip.2.2.elim
           (fun hr ↦ σ.injective ((congrArg Prod.fst hp₁).trans
             (hr.trans (congrArg Prod.fst hp₂).symm)))
           fun hc ↦ (congrArg Prod.snd hp₁).trans (hc.trans (congrArg Prod.snd hp₂).symm)
         exact heq (Subtype.ext (hp₁.symm.trans (hj_eq ▸ hp₂)))
-  have hall_f : ∀ y : Idx × Idx, ReflTransGen (supportEntryBipartite P) e₀.1 y →
+  have hall_f : ∀ y : Idx × Idx, ReflTransGen (supportEntryBipartite P) e₀.val y →
       ∀ hy : P y.1 y.2, v ⟨y, hy⟩ ∈ f.vars := fun y hrel ↦ by
     induction hrel with
     | refl => exact fun _ ↦ he₀
     | @tail z w _ hzw ih => exact fun hw ↦ hstep_f ⟨z, hzw.1⟩ ⟨w, hw⟩ hzw (ih hzw.1)
   have hg_empty : g.vars = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun w hwg ↦ by
     obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp (hvars_union ▸ Finset.mem_union_right _ hwg)
-    exact Finset.disjoint_left.mp hdisj (hall_f e.1 (hP.reflTransGen_supportEntry e₀.2 e.2) e.2) hwg
+    exact Finset.disjoint_left.mp hdisj (hall_f e.val
+        (hP.reflTransGen_supportEntry e₀.property e.property) e.property) hwg
   have hgC : g = MvPolynomial.C (g.coeff 0) := MvPolynomial.vars_eq_empty_iff_eq_C.mp hg_empty
   obtain ⟨m, -, hcoeff⟩ :=
     hP.exists_coeff_det_formalPatternMatrix_eq_one_or_neg_one (R := R) hv e₀
@@ -578,7 +586,7 @@ theorem irreducible_det_submatrix_formalJacobian_map (R : Type*) [CommRing R] [I
     Irreducible
       ((((formalJacobian G).map (MvPolynomial.map (Int.castRingHom R))).submatrix f g).det) := by
   let P : Idx → Idx → Prop := fun i j ↦ f i = g j ∨ G.Adj (g j) (f i)
-  let v : PatternEntryVar P → FormalEntryVar G := fun e ↦ ⟨(f e.1.1, g e.1.2), e.2⟩
+  let v : PatternEntryVar P → FormalEntryVar G := fun e ↦ ⟨(f e.val.1, g e.val.2), e.property⟩
   have hv : Injective v := fun _ _ h ↦
     let hp := Prod.mk.inj (Subtype.ext_iff.mp h); Subtype.ext (Prod.ext (hf hp.1) (hg hp.2))
   exact irreducible_det_of_isFullyIndecomposable hFI hv
@@ -670,15 +678,16 @@ theorem isDownstream_induce_ne_of_isDirectedPathFromTo {W : Type*} {D : Digraph 
 private lemma not_reflTransGen_induce_ne_of_cut {W : Type*} {D : Digraph W}
     {A B : Finset W} {z : W} (hdisj : Disjoint A B)
     (hcover : ∀ w : W, w ≠ z → w ∉ B → w ∈ A) (hno_edge : ∀ b ∈ B, ∀ a ∈ A, ¬ D.Adj b a)
-    {u v : {w : W // w ≠ z}} (hu : u.1 ∈ B) (hv : v.1 ∈ A) :
+    {u v : {w : W // w ≠ z}} (hu : u.val ∈ B) (hv : v.val ∈ A) :
     ¬ ReflTransGen (D.induce {w : W | w ≠ z}).Adj u v := fun hwalk ↦ by
   have hstay : ∀ x : {w : W // w ≠ z},
-      ReflTransGen (D.induce {w : W | w ≠ z}).Adj u x → x.1 ∈ B := fun x hx ↦ by
+      ReflTransGen (D.induce {w : W | w ≠ z}).Adj u x → x.val ∈ B := fun x hx ↦ by
     induction hx with
     | refl => exact hu
     | @tail p q _ hpq ih =>
-      exact by_cases (fun hqB : q.1 ∈ B ↦ hqB) fun hqB ↦
-        False.elim (hno_edge p.1 ih q.1 (hcover q.1 q.2 hqB) (Digraph.induce_adj.mp hpq))
+      exact by_cases (fun hqB : q.val ∈ B ↦ hqB) fun hqB ↦
+        False.elim (hno_edge p.val ih q.val (hcover q.val q.property hqB)
+            (Digraph.induce_adj.mp hpq))
   exact Finset.disjoint_left.mp hdisj hv (hstay v hwalk)
 
 /-- **Input-output structural cut criterion for full indecomposability**: if `ρ₁ ≠ ρ₂`,
@@ -693,7 +702,8 @@ theorem isFullyIndecomposable_io_of_no_internal_superSimple {W : Type*} [Finite 
       IsDownstream (D.induce {x : W | x ≠ ρ₂}) ⟨ρ₁, hρ⟩ ⟨w, hw⟩)
     (hNoInternal : ∀ z : W, IsSuperSimpleNode D ρ₁ ρ₂ z → z = ρ₁ ∨ z = ρ₂)
     (e : {w : W // w ≠ ρ₁} ≃ {w : W // w ≠ ρ₂}) :
-    IsFullyIndecomposable (fun i j : {w : W // w ≠ ρ₁} ↦ i.1 = (e j).1 ∨ D.Adj (e j).1 i.1) := by
+    IsFullyIndecomposable (fun i j : {w : W // w ≠ ρ₁} ↦ i.val = (e j).val ∨
+        D.Adj (e j).val i.val) := by
   cases nonempty_fintype W; classical
   have hcard_R : Fintype.card {w : W // w ≠ ρ₁} + 1 = Fintype.card W := by
     rw [Fintype.card_of_subtype (Finset.univ.erase ρ₁) fun w ↦ by simp]
@@ -704,7 +714,8 @@ theorem isFullyIndecomposable_io_of_no_internal_superSimple {W : Type*} [Finite 
       (Finset.eq_univ_of_card {ρ₁, ρ₂} ((Finset.card_pair hρ).trans (by omega))).symm
     have hmem2 : ∀ x : W, x = ρ₁ ∨ x = ρ₂ := fun x ↦ by
       have hx : x ∈ (Finset.univ : Finset W) := Finset.mem_univ x; rw [huniv2] at hx; simpa using hx
-    right; rw [(hmem2 r.1).resolve_left r.2, (hmem2 (e r).1).resolve_right (e r).2]
+    right; rw [(hmem2 r.val).resolve_left r.property, (hmem2 (e r).val).resolve_right
+        (e r).property]
     by_contra hnadj
     have hstay : ∀ x : W, ReflTransGen D.Adj ρ₁ x → x = ρ₁ := fun x hx ↦ by
       induction hx with
@@ -714,8 +725,8 @@ theorem isFullyIndecomposable_io_of_no_internal_superSimple {W : Type*} [Finite 
   · by_contra hzero; push Not at hzero
     let A : Finset W := S.map ⟨Subtype.val, Subtype.val_injective⟩
     let B : Finset W := (T.map e.toEmbedding).map ⟨Subtype.val, Subtype.val_injective⟩
-    have hρ₁_not_A : ρ₁ ∉ A := fun hm ↦ let ⟨r, _, hr⟩ := Finset.mem_map.mp hm; r.2 hr
-    have hρ₂_not_B : ρ₂ ∉ B := fun hm ↦ let ⟨c, _, hce⟩ := Finset.mem_map.mp hm; c.2 hce
+    have hρ₁_not_A : ρ₁ ∉ A := fun hm ↦ let ⟨r, _, hr⟩ := Finset.mem_map.mp hm; r.property hr
+    have hρ₂_not_B : ρ₂ ∉ B := fun hm ↦ let ⟨c, _, hce⟩ := Finset.mem_map.mp hm; c.property hce
     have hdisj : Disjoint A B := Finset.disjoint_left.mpr fun w hwA hwB ↦ by
       obtain ⟨r, hrS, rfl⟩ := Finset.mem_map.mp hwA
       obtain ⟨c, hcT, hce⟩ := Finset.mem_map.mp hwB; obtain ⟨t, htT, rfl⟩ := Finset.mem_map.mp hcT
@@ -764,7 +775,7 @@ theorem isFullyIndecomposable_siso_of_no_internal_superSimple {W : Type*} [Finit
       IsDownstream (D.induce {x : W | x ≠ ρ₂}) ⟨ρ₁, hρ⟩ ⟨w, hw⟩)
     (hNoInternal : ∀ z : W, IsSuperSimpleNode D ρ₁ ρ₂ z → z = ρ₁ ∨ z = ρ₂) :
     IsFullyIndecomposable (fun r c : {w : W // w ≠ ρ₁} ↦
-      r.1 = Equiv.swap ρ₁ ρ₂ c.1 ∨ D.Adj (Equiv.swap ρ₁ ρ₂ c.1) r.1) :=
+      r.val = Equiv.swap ρ₁ ρ₂ c.val ∨ D.Adj (Equiv.swap ρ₁ ρ₂ c.val) r.val) :=
   isFullyIndecomposable_io_of_no_internal_superSimple hρ hdown hToOut hFromIn hNoInternal
     (sisoColEquiv ρ₁ ρ₂).symm
 
@@ -791,7 +802,8 @@ theorem irreducible_det_formalHomeostasisRect_submatrix_of_no_internal_superSimp
     (hNoInternal : ∀ z : S, IsSuperSimpleNode (G.induce S) ρ₁ ρ₂ z → z = ρ₁ ∨ z = ρ₂)
     (e : {w : S // w ≠ ρ₁} ≃ {w : S // w ≠ ρ₂}) :
     Irreducible (((formalJacobian G).submatrix
-      (fun r : {w : S // w ≠ ρ₁} ↦ r.1.1) (fun r : {w : S // w ≠ ρ₁} ↦ (e r).1.1)).det) := by
+      (fun r : {w : S // w ≠ ρ₁} ↦ r.val.val) (fun r : {w : S // w ≠ ρ₁} ↦
+          (e r).val.val)).det) := by
   classical
   exact irreducible_det_submatrix_formalJacobian G
     (Subtype.val_injective.comp Subtype.val_injective)

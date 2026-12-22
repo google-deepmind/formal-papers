@@ -22,6 +22,11 @@ together with an explicit universe-polymorphic separation witness proving that
 - `CategoryTheory.TwoCat.not_isIso_interchange_twoCat`,
   `CategoryTheory.TwoCat.not_pseudoGrayCategory_twoCat`,
   `CategoryTheory.TwoCat.not_strictThreeCategory_twoCat`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

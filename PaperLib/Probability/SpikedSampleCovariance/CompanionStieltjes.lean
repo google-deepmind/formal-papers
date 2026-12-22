@@ -14,6 +14,8 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Data.Nat.Log
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.Probability.Distributions.MarchenkoPastur.Continuity
@@ -821,10 +823,6 @@ private theorem one_sub_integral_trunc_sq_le_pow_eight {Ω : Type*} [MeasurableS
       dsimp only [Pi.sub_apply]; split_ifs <;> ring)) (hX8.div_const _) hpw).trans <| by
     rw [integral_div]; exact div_le_div_of_nonneg_right hM₈ (by positivity)
 
-private theorem l2_opNorm_one_le (p : ℕ) : ‖(1 : Matrix (Fin p) (Fin p) ℝ)‖ ≤ 1 := by
-  rw [Matrix.l2_opNorm_def]
-  exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp [Matrix.toEuclideanLin]
-
 private theorem l2_opNorm_sampleCovariance_le_sum_sq {p n : ℕ} (hn : 0 < n)
     (M : Matrix (Fin p) (Fin n) ℝ) :
     ‖Matrix.sampleCovariance M‖ ≤ (n : ℝ)⁻¹ * ∑ i : Fin p, ∑ j : Fin n, (M i j) ^ 2 := by
@@ -851,7 +849,7 @@ private theorem l2_opNorm_sampleCovariance_sub_le {p n : ℕ} (hn : 0 < n)
   simp only [Matrix.anisotropicSampleCovariance_def, CFC.sqrt_one, Matrix.one_mul,
     Matrix.mul_one] at hle
   exact hle.trans <| (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (l2_opNorm_one_le p) (norm_nonneg _)) (by positivity)).trans_eq
+    (mul_le_mul_of_nonneg_right Matrix.l2_opNorm_one_le (norm_nonneg _)) (by positivity)).trans_eq
     (by ring)
 
 private noncomputable def truncScale (R μ σ x : ℝ) : ℝ := ((if |x| ≤ R then x else 0) - μ) / σ
@@ -1041,7 +1039,8 @@ private theorem measure_l2_opNorm_sampleCovariance_gt_le_of_bsa {Ω : Type*} [Me
       _ = 2 * (n : ℝ) * (16 * (2 + κ)) ^ k := by ring
   have htr_nn : ∀ ω, 0 ≤ ((Matrix.sampleCovariance (W ω)) ^ k).trace := fun ω ↦
     (pow_nonneg (norm_nonneg _) _).trans
-      ((Matrix.posSemidef_sampleCovariance (W ω)).l2_opNorm_pow_le_trace_pow hp k)
+      (((Matrix.posSemidef_sampleCovariance (W ω)).l2_opNorm_pow_le_re_trace_pow k
+        fun _ ↦ ⟨⟨0, hp⟩⟩).trans_eq RCLike.re_to_real)
   have htr_int : Integrable (fun ω ↦ ((Matrix.sampleCovariance (W ω)) ^ k).trace) P := by
     have hcont : Continuous (fun M : Matrix (Fin p) (Fin n) ℝ ↦
         ((Matrix.sampleCovariance M) ^ k).trace) := by
@@ -1070,7 +1069,8 @@ private theorem measure_l2_opNorm_sampleCovariance_gt_le_of_bsa {Ω : Type*} [Me
   have hsubW : {ω | 32 * (2 + κ) < ‖Matrix.sampleCovariance (W ω)‖} ⊆
       {ω | (32 * (2 + κ)) ^ k ≤ ((Matrix.sampleCovariance (W ω)) ^ k).trace} :=
     fun ω hω ↦ (pow_le_pow_left₀ hthr_pos.le (le_of_lt hω) k).trans
-      ((Matrix.posSemidef_sampleCovariance (W ω)).l2_opNorm_pow_le_trace_pow hp k)
+      (((Matrix.posSemidef_sampleCovariance (W ω)).l2_opNorm_pow_le_re_trace_pow k
+        fun _ ↦ ⟨⟨0, hp⟩⟩).trans_eq RCLike.re_to_real)
   have h2pow : ((n : ℝ) + 2) ^ 2 ≤ (2 : ℝ) ^ k := by
     have hlt := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) (n + 2)
     have hsq : (n + 2) ^ 2 ≤ 2 ^ k := by
@@ -1356,7 +1356,7 @@ theorem isBigOInProbability_l2_opNorm_anisotropicSampleCovariance
   have hsum_nn : 0 ≤ ∑ m ∈ Finset.range N, (C_A * (p m : ℝ) + 1) / ε :=
     Finset.sum_nonneg fun _ _ ↦ by positivity
   have hM_pos : 0 < M := by linarith
-  refine ⟨M, hM_pos, fun n ↦ ?_⟩
+  refine ⟨M, hM_pos, eventually_top.mpr fun n ↦ ?_⟩
   simp only [abs_one, mul_one, abs_norm]
   by_cases hn : N ≤ n
   · exact (measureReal_mono fun ω hω ↦ (by linarith : M₀ ≤ M).trans_lt hω).trans (hN n hn)
@@ -1446,7 +1446,7 @@ theorem tendsto_prob_l2_opNorm_rademacherSampleCovariance_gt :
             (rademacherMatrixSlice n n n ω)‖}) atTop (𝓝 0) :=
   let h := fun n ↦ isStandardizedFourthMomentMatrix_rademacherMatrixSlice n n n
   tendsto_prob_l2_opNorm_anisotropicSampleCovariance_gt zero_lt_one zero_le_one zero_le_one
-    tendsto_div_self_one (fun _ ↦ Matrix.PosSemidef.one) l2_opNorm_one_le
+    tendsto_div_self_one (fun _ ↦ Matrix.PosSemidef.one) (fun _ ↦ Matrix.l2_opNorm_one_le)
     (fun n ↦ (h n).iIndepFun) (fun n i j ↦ (h n).aemeasurable_entry i j)
     (fun n i j ↦ (h n).integral_entry i j) (fun n i j ↦ (h n).integral_sq_entry i j)
     (fun n i j ↦ (rademacherMatrixSlice_eighth_moment n i j).1)
@@ -1460,7 +1460,7 @@ theorem isBigOInProbability_l2_opNorm_rademacherSampleCovariance :
         (rademacherMatrixSlice n n n ω)‖) (fun _ ↦ 1) :=
   let h := fun n ↦ isStandardizedFourthMomentMatrix_rademacherMatrixSlice n n n
   isBigOInProbability_l2_opNorm_anisotropicSampleCovariance zero_lt_one zero_le_one zero_le_one
-    tendsto_div_self_one (fun _ ↦ Matrix.PosSemidef.one) l2_opNorm_one_le
+    tendsto_div_self_one (fun _ ↦ Matrix.PosSemidef.one) (fun _ ↦ Matrix.l2_opNorm_one_le)
     (fun n ↦ (h n).iIndepFun) (fun n i j ↦ (h n).aemeasurable_entry i j)
     (fun n i j ↦ (h n).integral_entry i j) (fun n i j ↦ (h n).integral_sq_entry i j)
     (fun n i j ↦ (rademacherMatrixSlice_eighth_moment n i j).1)

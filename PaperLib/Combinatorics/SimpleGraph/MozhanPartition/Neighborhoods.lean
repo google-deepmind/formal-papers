@@ -23,6 +23,11 @@ with concrete positive and negative witness instantiations on `K₉`, `K₈`, an
   `SimpleGraph.completeGraph_nine_hasCranstonRabernProperty`,
   `SimpleGraph.not_copy_k3JoinE6_completeGraph_eight`,
   `SimpleGraph.cycleGraph_five_join_completeGraph_six_mixed`.
+
+## References
+
+* Rachel Galindo, Jessica McDonald, *On graphs with chromatic number and maximum degree both
+  equal to nine*, arXiv:2408.12693 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,7 +116,8 @@ private lemma partComp_isRegularOfDegree_two_of_two [Finite V] [DecidableRel G.A
             subst heq
             exact (P.partComp j).loopless.irrefl _ hab
           · intro hab
-            exact hcl (eqv a).2 (eqv b).2 (fun h ↦ hab (eqv.injective (Subtype.ext h))) }
+            exact hcl (eqv a).property (eqv b).property (fun h ↦ hab (eqv.injective
+                (Subtype.ext h))) }
     have hdeg3 : ∀ x : Fin 3, (⊤ : SimpleGraph (Fin 3)).degree x = 2 := by decide
     intro u
     obtain ⟨x, rfl⟩ := iso.surjective u
@@ -155,29 +161,34 @@ private lemma partCompSet_sdiff_connected [Finite V] (hG : G.IsVertexCritical k)
     obtain ⟨c₀, hc₀⟩ := hne_v0
     let SQ : Set V := Q.partCompSet j \ {Q.special}
     have : Nonempty SQ :=
-      ⟨⟨(e c₀).1, ⟨(e c₀).2, fun h ↦ hc₀ (by
+      ⟨⟨(e c₀).val, ⟨(e c₀).property, fun h ↦ hc₀ (by
         have h1 : e c₀ = ⟨Q.special, Q.special_mem_partCompSet j⟩ := Subtype.ext h
         exact (e.symm_apply_apply c₀).symm.trans (congrArg e.symm h1))⟩⟩⟩
     refine Connected.mk fun a b ↦ ?_
-    have ha' : e.symm ⟨a.1, a.2.1⟩ ∈ ({v₀}ᶜ : Set (Fin (2 * m + 3))) := fun h ↦ a.2.2 (by
+    have ha' : e.symm ⟨a.val, a.property.1⟩ ∈ ({v₀}ᶜ : Set (Fin (2 * m + 3))) :=
+        fun h ↦ a.property.2 (by
       have h1 := congrArg e (Set.mem_singleton_iff.mp h)
       simp only [v₀, RelIso.apply_symm_apply] at h1
       exact congrArg Subtype.val h1)
-    have hb' : e.symm ⟨b.1, b.2.1⟩ ∈ ({v₀}ᶜ : Set (Fin (2 * m + 3))) := fun h ↦ b.2.2 (by
+    have hb' : e.symm ⟨b.val, b.property.1⟩ ∈ ({v₀}ᶜ : Set (Fin (2 * m + 3))) :=
+        fun h ↦ b.property.2 (by
       have h1 := congrArg e (Set.mem_singleton_iff.mp h)
       simp only [v₀, RelIso.apply_symm_apply] at h1
       exact congrArg Subtype.val h1)
-    obtain ⟨q⟩ := hconnC ⟨e.symm ⟨a.1, a.2.1⟩, ha'⟩ ⟨e.symm ⟨b.1, b.2.1⟩, hb'⟩
+    obtain ⟨q⟩ := hconnC ⟨e.symm ⟨a.val, a.property.1⟩, ha'⟩ ⟨e.symm ⟨b.val, b.property.1⟩, hb'⟩
     let f : (cycleGraph (2 * m + 3)).induce ({v₀}ᶜ : Set (Fin (2 * m + 3))) →g
         G.induce (Q.partCompSet j \ {Q.special}) :=
-      { toFun := fun x ↦ ⟨(e x.1).1, ⟨(e x.1).2, fun h ↦ x.2 (Set.mem_singleton_iff.mpr (by
-          have h1 : e x.1 = ⟨Q.special, Q.special_mem_partCompSet j⟩ := Subtype.ext h
-          exact (e.symm_apply_apply x.1).symm.trans (congrArg e.symm h1)))⟩⟩
+      { toFun := fun x ↦ ⟨(e x.val).val, ⟨(e x.val).property, fun h ↦ x.property
+          (Set.mem_singleton_iff.mpr (by
+          have h1 : e x.val = ⟨Q.special, Q.special_mem_partCompSet j⟩ := Subtype.ext h
+          exact (e.symm_apply_apply x.val).symm.trans (congrArg e.symm h1)))⟩⟩
         map_rel' := fun hadj ↦ e.map_rel_iff.mpr hadj }
-    have ha_eq : f ⟨e.symm ⟨a.1, a.2.1⟩, ha'⟩ = a :=
-      Subtype.ext (congrArg (fun x : Q.partCompSet j ↦ x.1) (e.apply_symm_apply ⟨a.1, a.2.1⟩))
-    have hb_eq : f ⟨e.symm ⟨b.1, b.2.1⟩, hb'⟩ = b :=
-      Subtype.ext (congrArg (fun x : Q.partCompSet j ↦ x.1) (e.apply_symm_apply ⟨b.1, b.2.1⟩))
+    have ha_eq : f ⟨e.symm ⟨a.val, a.property.1⟩, ha'⟩ = a :=
+      Subtype.ext (congrArg (fun x : Q.partCompSet j ↦ x.val)
+          (e.apply_symm_apply ⟨a.val, a.property.1⟩))
+    have hb_eq : f ⟨e.symm ⟨b.val, b.property.1⟩, hb'⟩ = b :=
+      Subtype.ext (congrArg (fun x : Q.partCompSet j ↦ x.val)
+          (e.apply_symm_apply ⟨b.val, b.property.1⟩))
     exact ⟨(q.map f).copy ha_eq hb_eq⟩
 
 private lemma partCompSet_sdiff_subset_of_adj {Q₁ Q₂ : G.MozhanPartition t} {j : Fin p}
@@ -191,10 +202,10 @@ private lemma partCompSet_sdiff_subset_of_adj {Q₁ Q₂ : G.MozhanPartition t} 
       (Set.mem_insert_of_mem Q₂.special (hsub hz₀)) hadj
   obtain ⟨q⟩ := hconn ⟨z₀, hz₀⟩ ⟨w, hw⟩
   let S₁ : Set V := Q₁.partCompSet j \ {Q₁.special}
-  let T : Set S₁ := {x | x.1 ∈ Q₂.partCompSet j}
+  let T : Set S₁ := {x | x.val ∈ Q₂.partCompSet j}
   have hclosed : ∀ u ∈ T, ∀ x, (G.induce S₁).Adj u x → x ∈ T :=
     fun u hu x hux ↦
-      Q₂.mem_partCompSet_of_adj j hu (Set.mem_insert_of_mem Q₂.special (hsub x.2)) hux
+      Q₂.mem_partCompSet_of_adj j hu (Set.mem_insert_of_mem Q₂.special (hsub x.property)) hux
   exact ⟨mem_of_walk_closedN hclosed q hz₀_comp₂, Q₂.ne_special_of_mem_part (hsub hw)⟩
 
 private lemma adj_special_iff_degree_sdiff_eq_one [DecidableRel G.Adj]
@@ -328,8 +339,8 @@ theorem MozhanPartition.shared_neighborhoods [Finite V] (hG : G.IsVertexCritical
         (G.induce S).degree ⟨w, hw⟩ = (G.induce S').degree ⟨w, hSS' ▸ hw⟩ := by
       intro w hw
       let iso : G.induce S ≃g G.induce S' :=
-        { toFun := fun x ↦ ⟨x.1, hSS' ▸ x.2⟩
-          invFun := fun x ↦ ⟨x.1, hSS'.symm ▸ x.2⟩
+        { toFun := fun x ↦ ⟨x.val, hSS' ▸ x.property⟩
+          invFun := fun x ↦ ⟨x.val, hSS'.symm ▸ x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -369,9 +380,9 @@ theorem completeGraph_nine_isVertexCritical :
   refine ⟨by simp [chromaticNumber_top], fun v ↦ ?_⟩
   have hcol : ((⊤ : SimpleGraph (Fin 9)).induce ({v}ᶜ : Set (Fin 9))).Colorable 8 := by
     refine ⟨Coloring.mk (fun x ↦
-      ⟨x.1.val - if v.val < x.1.val then 1 else 0, by
-        have hlt := x.1.isLt
-        have hne : x.1.val ≠ v.val := fun h ↦ x.2 (Fin.ext h)
+      ⟨x.val.val - if v.val < x.val.val then 1 else 0, by
+        have hlt := x.val.isLt
+        have hne : x.val.val ≠ v.val := fun h ↦ x.property (Fin.ext h)
         split_ifs <;> omega⟩) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab hEq
     have hab' : a ≠ b := hab

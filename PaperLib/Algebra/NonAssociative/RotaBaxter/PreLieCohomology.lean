@@ -37,6 +37,11 @@ non-associative left pre-Lie algebra `LinearMap.BilinAlg (LinearMap.nonAssocLeft
   `LeftPreLieAlgebra.nonAssocWitness_nontrivial_cohomology_one`,
   `LeftPreLieAlgebra.nonAssocWitness_nontrivial_cohomology_two`: `[Nontrivial R]` witnesses on a
   non-associative left pre-Lie algebra.
+
+## References
+
+* Jun Jiang, Yunhe Sheng, *Representations and cohomologies of relative Rota-Baxter Lie algebras
+  and applications*, arXiv:2108.08294 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -76,6 +76,11 @@ the Fomin–Zelevinsky / Nakanishi–Zelevinsky first and second dualities on to
   `ClusterAlgebra.not_isSignCoherentVec_signRectifiedCHatVector_b14ExchangeMatrix`,
   `ClusterAlgebra.exists_skewSymmetrizable_not_isSignCoherentVec_signRectifiedCHatVector`,
   `ClusterAlgebra.exists_zero_diag_not_firstDuality_and_not_isUnit_det_gMatrix`
+
+## References
+
+* Feiyang Lin, Gregg Musiker, Tomoki Nakanishi, *Two Formulas for $F$-Polynomials*,
+  arXiv:2112.11839 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Probability.Distributions.PhaseType.Absorption
 public import PaperLib.Probability.MarkovProcess.MatrixUniformization
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Probability.CDF
@@ -11,7 +12,11 @@ public import Mathlib.Probability.Distributions.Exponential
 
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.Analysis.Matrix.Exponential.Block
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Continuous Phase-Type Distributions and Risk-Reserve Fluid Embeddings
@@ -43,8 +48,8 @@ $\mathrm{Erlang}(2, \theta)$ laws, and the Cramér–Lundberg risk-reserve fluid
   `ProbabilityTheory.isPhaseTypeSubintensity_sub_smul_one`,
   `ProbabilityTheory.integral_exp_neg_mul_phaseTypeDistPDFReal_Ioi`,
   `ProbabilityTheory.integral_exp_neg_mul_phaseTypeDistMeasure`: first moment and Laplace transform.
-* `ProbabilityTheory.exp_fromBlocks_zero`, `ProbabilityTheory.phaseTypeMixInit`,
-  `ProbabilityTheory.phaseTypeMixMatrix`, `ProbabilityTheory.phaseTypeDistMeasure_phaseTypeMix`,
+* `ProbabilityTheory.phaseTypeMixInit`, `ProbabilityTheory.phaseTypeMixMatrix`,
+  `ProbabilityTheory.phaseTypeDistMeasure_phaseTypeMix`,
   `ProbabilityTheory.phaseTypeDistMeasure_unit_eq_expMeasure`, `ProbabilityTheory.erlangTwoInit`,
   `ProbabilityTheory.erlangTwoSubintensity`, `ProbabilityTheory.exp_smul_erlangTwoSubintensity`,
   `ProbabilityTheory.phaseTypeDistPDFReal_erlangTwo`, `ProbabilityTheory.mean_erlangTwo`,
@@ -57,9 +62,15 @@ $\mathrm{Erlang}(2, \theta)$ laws, and the Cramér–Lundberg risk-reserve fluid
   `ProbabilityTheory.isStationaryMeasure_uniformizedChain_phaseTypeRuinGen`,
   `ProbabilityTheory.dotProduct_phaseTypeRuinStationary_drift`,
   `ProbabilityTheory.phaseTypeRuinDrift_pos_iff`: risk-reserve fluid embedding and drift.
+
+## References
+
+* Anna Aksamit, Małgorzata M. O'Reilly, Zbigniew Palmowski, *Sensitivity analysis of Stochastic
+  Fluid Models: Stationary and transient quantities with applications*, arXiv:2605.21209 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -74,76 +85,69 @@ section Subintensity
 variable {ι : Type*}
 
 /-- Phase-type initial distribution: entrywise nonnegative vector summing to `1`. -/
-def IsPhaseTypeInitVec [Fintype ι] (α : ι → ℝ) : Prop := (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1
+@[expose] def IsPhaseTypeInitVec [Fintype ι] (α : ι → ℝ) : Prop :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeInit α
 @[simp, grind =] theorem isPhaseTypeInitVec_iff [Fintype ι] {α : ι → ℝ} :
-    IsPhaseTypeInitVec α ↔ (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1 := Iff.rfl
+    IsPhaseTypeInitVec α ↔ (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1 :=
+  PaperLib.ProbabilityTheory.isPhaseTypeInit_iff
 theorem IsPhaseTypeInitVec.nonneg [Fintype ι] {α : ι → ℝ} (hα : IsPhaseTypeInitVec α) (i : ι) :
-    0 ≤ α i := hα.1 i
+    0 ≤ α i := PaperLib.ProbabilityTheory.IsPhaseTypeInit.nonneg hα i
 theorem IsPhaseTypeInitVec.sum_eq_one [Fintype ι] {α : ι → ℝ} (hα : IsPhaseTypeInitVec α) :
-    ∑ i, α i = 1 := hα.2
+    ∑ i, α i = 1 := PaperLib.ProbabilityTheory.IsPhaseTypeInit.sum_eq_one hα
 /-- Any index set supporting a phase-type initial distribution is nonempty. -/
 theorem IsPhaseTypeInitVec.nonempty [Fintype ι] {α : ι → ℝ} (hα : IsPhaseTypeInitVec α) :
-    Nonempty ι := by
-  by_contra h
-  have : IsEmpty ι := not_nonempty_iff.mp h
-  simpa [Finset.univ_eq_empty] using hα.sum_eq_one
+    Nonempty ι := PaperLib.ProbabilityTheory.IsPhaseTypeInit.nonempty hα
 
 /-- Absorption exit vector `m = -M *ᵥ 1` of a square matrix `M`. -/
-def phaseTypeExitVec [Fintype ι] (M : Matrix ι ι ℝ) : ι → ℝ := fun i ↦ - ∑ j, M i j
+@[expose] def phaseTypeExitVec [Fintype ι] (M : Matrix ι ι ℝ) : ι → ℝ :=
+  PaperLib.ProbabilityTheory.phaseTypeExitRate M
 @[simp, grind =] theorem phaseTypeExitVec_apply [Fintype ι] (M : Matrix ι ι ℝ) (i : ι) :
-    phaseTypeExitVec M i = - ∑ j, M i j := rfl
+    phaseTypeExitVec M i = - ∑ j, M i j := by
+  rw [phaseTypeExitVec, PaperLib.ProbabilityTheory.phaseTypeExitRate_def]
 /-- Nonpositive row sums make `phaseTypeExitVec M` entrywise nonnegative. -/
 theorem phaseTypeExitVec_nonneg_of_row_sum_nonpos [Fintype ι] {M : Matrix ι ι ℝ}
-    (hrow : ∀ i, ∑ j, M i j ≤ 0) (i : ι) : 0 ≤ phaseTypeExitVec M i := neg_nonneg.mpr (hrow i)
+    (hrow : ∀ i, ∑ j, M i j ≤ 0) (i : ι) : 0 ≤ phaseTypeExitVec M i := by
+  rw [phaseTypeExitVec_apply]; exact neg_nonneg.mpr (hrow i)
 /-- `M *ᵥ 1 = -phaseTypeExitVec M`. -/
 theorem mulVec_one_eq_neg_phaseTypeExitVec [Fintype ι] (M : Matrix ι ι ℝ) :
-    M *ᵥ (fun _ ↦ (1 : ℝ)) = - phaseTypeExitVec M := by
-  ext i; simp [Matrix.mulVec, dotProduct, phaseTypeExitVec_apply]
+    M *ᵥ (fun _ ↦ (1 : ℝ)) = - phaseTypeExitVec M :=
+  eq_neg_of_add_eq_zero_left (PaperLib.ProbabilityTheory.mulVec_one_add_phaseTypeExitRate M)
 
 /-- Phase-type subintensity matrix: Metzler, nonpositive row sums, invertible, `(-M)⁻¹ ≥ 0`. -/
-def IsPhaseTypeSubintensity [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : Prop :=
-  M.IsMetzler ∧ (∀ i, ∑ j, M i j ≤ 0) ∧ IsUnit M ∧ ((-M)⁻¹).IsEntrywiseNonneg
+@[expose] def IsPhaseTypeSubintensity [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : Prop :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator M
 @[simp, grind =] theorem isPhaseTypeSubintensity_iff [Fintype ι] [DecidableEq ι]
     {M : Matrix ι ι ℝ} : IsPhaseTypeSubintensity M ↔
-      M.IsMetzler ∧ (∀ i, ∑ j, M i j ≤ 0) ∧ IsUnit M ∧ ((-M)⁻¹).IsEntrywiseNonneg := Iff.rfl
+      M.IsMetzler ∧ (∀ i, ∑ j, M i j ≤ 0) ∧ IsUnit M ∧ ((-M)⁻¹).IsEntrywiseNonneg :=
+  ⟨fun h ↦ let ⟨hm, hr, hu⟩ := PaperLib.ProbabilityTheory.isPhaseTypeSubgenerator_iff.mp h
+      ⟨hm, hr, hu, PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator.inv_neg_isEntrywiseNonneg h⟩,
+    fun h ↦ PaperLib.ProbabilityTheory.isPhaseTypeSubgenerator_iff.mpr ⟨h.1, h.2.1, h.2.2.1⟩⟩
 theorem IsPhaseTypeSubintensity.isMetzler [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
-    (hM : IsPhaseTypeSubintensity M) : M.IsMetzler := hM.1
+    (hM : IsPhaseTypeSubintensity M) : M.IsMetzler :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator.isMetzler hM
 theorem IsPhaseTypeSubintensity.row_sum_nonpos [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
-    (hM : IsPhaseTypeSubintensity M) (i : ι) : ∑ j, M i j ≤ 0 := hM.2.1 i
+    (hM : IsPhaseTypeSubintensity M) (i : ι) : ∑ j, M i j ≤ 0 :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator.row_sum_nonpos hM i
 theorem IsPhaseTypeSubintensity.isUnit [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
-    (hM : IsPhaseTypeSubintensity M) : IsUnit M := hM.2.2.1
+    (hM : IsPhaseTypeSubintensity M) : IsUnit M :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator.isUnit hM
 theorem IsPhaseTypeSubintensity.isUnit_neg [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
     (hM : IsPhaseTypeSubintensity M) : IsUnit (-M) := hM.isUnit.neg
 theorem IsPhaseTypeSubintensity.inv_neg_nonneg [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
-    (hM : IsPhaseTypeSubintensity M) : ((-M)⁻¹).IsEntrywiseNonneg := hM.2.2.2
+    (hM : IsPhaseTypeSubintensity M) : ((-M)⁻¹).IsEntrywiseNonneg :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator.inv_neg_isEntrywiseNonneg hM
 theorem IsPhaseTypeSubintensity.exitVec_nonneg [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
     (hM : IsPhaseTypeSubintensity M) (i : ι) : 0 ≤ phaseTypeExitVec M i :=
   phaseTypeExitVec_nonneg_of_row_sum_nonpos hM.row_sum_nonpos i
 /-- Every diagonal entry of a phase-type subintensity matrix is strictly negative. -/
 theorem IsPhaseTypeSubintensity.diag_neg [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
-    (hM : IsPhaseTypeSubintensity M) (i : ι) : M i i < 0 := by
-  have hoff : 0 ≤ ∑ j ∈ Finset.univ.erase i, M i j :=
-    Finset.sum_nonneg fun _ hj ↦ hM.isMetzler.offDiag (Finset.ne_of_mem_erase hj).symm
-  have hrow : M i i + ∑ j ∈ Finset.univ.erase i, M i j ≤ 0 := by
-    rw [Finset.add_sum_erase _ _ (Finset.mem_univ i)]; exact hM.row_sum_nonpos i
-  refine lt_of_le_of_ne (by linarith) fun hzero ↦ ?_
-  have hsum0 : ∑ j ∈ Finset.univ.erase i, M i j = 0 := by linarith
-  have hall0 : ∀ j, M i j = 0 := fun j ↦ by
-    by_cases hij : j = i
-    · subst hij; exact hzero
-    · exact (Finset.sum_eq_zero_iff_of_nonneg fun _ hj ↦
-        hM.isMetzler.offDiag (Finset.ne_of_mem_erase hj).symm).mp hsum0 j
-          (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ j⟩)
-  have hmul := congr_fun (congr_fun
-    (Matrix.mul_nonsing_inv M ((Matrix.isUnit_iff_isUnit_det M).mp hM.isUnit)) i) i
-  simp [Matrix.mul_apply, hall0] at hmul
+    (hM : IsPhaseTypeSubintensity M) (i : ι) : M i i < 0 :=
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator.diag_neg hM i
 /-- Fundamental absorption identity: `(-M)⁻¹ *ᵥ phaseTypeExitVec M = 1`. -/
 theorem inv_neg_mulVec_phaseTypeExitVec [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
     (hM : IsPhaseTypeSubintensity M) : (-M)⁻¹ *ᵥ phaseTypeExitVec M = fun _ ↦ (1 : ℝ) := by
-  have hdet : IsUnit (-M).det := (Matrix.isUnit_iff_isUnit_det (-M)).mp hM.isUnit_neg
-  have hneg : (-M) *ᵥ (fun _ ↦ (1 : ℝ)) = phaseTypeExitVec M := by
-    rw [Matrix.neg_mulVec, mulVec_one_eq_neg_phaseTypeExitVec, neg_neg]
-  rw [← hneg, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul (-M) hdet, Matrix.one_mulVec]
+  simpa [PaperLib.ProbabilityTheory.phaseTypeResolvent_def, phaseTypeExitVec] using
+    PaperLib.ProbabilityTheory.phaseTypeResolvent_mulVec_exitRate hM le_rfl
 
 private lemma inv_neg_mul_self [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
     (hunit : IsUnit M) : (-M)⁻¹ * M = -1 := by
@@ -251,12 +255,11 @@ theorem isPhaseTypeSubintensity_iff_exists_pos_mulVec_neg [Fintype ι] [Decidabl
       rw [hnegM, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hq.ne', one_smul,
         Matrix.mul_sub, Matrix.mul_one, hmulR]; abel
     have hunit_neg : IsUnit (-M) := ⟨⟨-M, q⁻¹ • S, hprodR, hprodL⟩, rfl⟩
-    refine ⟨hMet, hrow, by simpa using hunit_neg.neg, ?_⟩
-    rw [Matrix.inv_eq_right_inv hprodR]
-    exact (Matrix.isEntrywiseNonneg_tsum hsum_mat fun n ↦ hB_nn.pow n).smul (inv_nonneg.mpr hq.le)
+    exact PaperLib.ProbabilityTheory.isPhaseTypeSubgenerator_iff.mpr
+      ⟨hMet, hrow, by simpa using hunit_neg.neg⟩
   · have hemp : IsEmpty ι := not_nonempty_iff.mp hne
     have hM1 : M = 1 := by ext i; exact IsEmpty.elim' hemp i
-    exact ⟨hMet, hrow, hM1 ▸ isUnit_one, fun i ↦ IsEmpty.elim' hemp i⟩
+    exact PaperLib.ProbabilityTheory.isPhaseTypeSubgenerator_iff.mpr ⟨hMet, hrow, hM1 ▸ isUnit_one⟩
 
 /-- Entrywise nonnegativity of `NormedSpace.exp (y • M)` for Metzler `M` and `y ≥ 0`. -/
 theorem isEntrywiseNonneg_exp_smul [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
@@ -277,7 +280,7 @@ private lemma hasDerivAt_dotProduct_exp_smul_mulVec [Fintype ι] [DecidableEq ι
     simp [dotProduct, Matrix.mulVec, Finset.mul_sum]
   simp_rw [h]
   refine (HasDerivAt.fun_sum fun i _ ↦ HasDerivAt.fun_sum fun j _ ↦
-    ((Matrix.hasDerivAt_exp_smul_const_apply M y i j).mul_const (v j)).const_mul
+    ((Matrix.hasDerivAt_exp_smul_apply M i j y).mul_const (v j)).const_mul
       (α i)).congr_deriv ?_
   simp [dotProduct, Matrix.mulVec, Finset.mul_sum]
 
@@ -364,44 +367,59 @@ section PhaseTypeLaw
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Survival function `P(X > y)` of `PH(α, M)`. -/
-def phaseTypeDistSurvival (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ :=
-  if y < 0 then 1 else dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ))
+@[expose] def phaseTypeDistSurvival (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ :=
+  if y < 0 then 1 else PaperLib.ProbabilityTheory.phaseTypeSurvival α M y
 /-- Cumulative distribution function `P(X ≤ y)` of `PH(α, M)`. -/
-def phaseTypeDistCDF (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ :=
-  if y < 0 then 0 else 1 - dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ))
+@[expose] def phaseTypeDistCDF (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ :=
+  if y < 0 then 0 else PaperLib.ProbabilityTheory.phaseTypeCDF α M y
 /-- Real-valued Lebesgue density of `PH(α, M)` (zero on `(-∞, 0]`). -/
-def phaseTypeDistPDFReal (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ :=
-  if y ≤ 0 then 0 else dotProduct α (NormedSpace.exp (y • M) *ᵥ phaseTypeExitVec M)
+@[expose] def phaseTypeDistPDFReal (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ :=
+  if y ≤ 0 then 0 else PaperLib.ProbabilityTheory.phaseTypePDF α M y
 /-- `ℝ≥0∞`-valued Lebesgue density of `PH(α, M)`. -/
-def phaseTypeDistPDF (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ≥0∞ :=
+@[expose] def phaseTypeDistPDF (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (phaseTypeDistPDFReal α M y)
 /-- Continuous phase-type Borel measure `PH(α, M)` on `ℝ`. -/
-def phaseTypeDistMeasure (α : ι → ℝ) (M : Matrix ι ι ℝ) : Measure ℝ :=
-  volume.withDensity (phaseTypeDistPDF α M)
+@[expose] def phaseTypeDistMeasure (α : ι → ℝ) (M : Matrix ι ι ℝ) : Measure ℝ :=
+  PaperLib.ProbabilityTheory.phaseTypeMeasure α M
 theorem phaseTypeDistSurvival_def (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) :
     phaseTypeDistSurvival α M y =
-      if y < 0 then 1 else dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) := rfl
+      if y < 0 then 1 else dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) := by
+  simp only [phaseTypeDistSurvival, PaperLib.ProbabilityTheory.phaseTypeSurvival_eq_dotProduct]
 theorem phaseTypeDistCDF_def (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) : phaseTypeDistCDF α M y =
-    if y < 0 then 0 else 1 - dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) := rfl
+    if y < 0 then 0 else 1 - dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) := by
+  simp only [phaseTypeDistCDF, PaperLib.ProbabilityTheory.phaseTypeCDF_def,
+    PaperLib.ProbabilityTheory.phaseTypeSurvival_eq_dotProduct]
 theorem phaseTypeDistPDFReal_def (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) :
     phaseTypeDistPDFReal α M y =
-      if y ≤ 0 then 0 else dotProduct α (NormedSpace.exp (y • M) *ᵥ phaseTypeExitVec M) := rfl
+      if y ≤ 0 then 0 else dotProduct α (NormedSpace.exp (y • M) *ᵥ phaseTypeExitVec M) := by
+  simp only [phaseTypeDistPDFReal, PaperLib.ProbabilityTheory.phaseTypePDF_eq_dotProduct,
+    phaseTypeExitVec]
 theorem phaseTypeDistPDF_def (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) :
     phaseTypeDistPDF α M y = ENNReal.ofReal (phaseTypeDistPDFReal α M y) := rfl
 theorem phaseTypeDistMeasure_def (α : ι → ℝ) (M : Matrix ι ι ℝ) :
-    phaseTypeDistMeasure α M = volume.withDensity (phaseTypeDistPDF α M) := rfl
+    phaseTypeDistMeasure α M = volume.withDensity (phaseTypeDistPDF α M) := by
+  rw [phaseTypeDistMeasure, PaperLib.ProbabilityTheory.phaseTypeMeasure_def]
+  refine MeasureTheory.withDensity_congr_ae ?_
+  filter_upwards [compl_mem_ae_iff.mpr Real.volume_singleton] with y (hy : y ≠ 0)
+  by_cases h0 : y < 0
+  · simp [phaseTypeDistPDF, phaseTypeDistPDFReal, h0.le,
+      show y ∉ Ici (0 : ℝ) from not_le.mpr h0]
+  · have hy_pos : 0 < y := lt_of_le_of_ne (le_of_not_gt h0) hy.symm
+    simp [phaseTypeDistPDF, phaseTypeDistPDFReal, not_le.mpr hy_pos,
+      show y ∈ Ici (0 : ℝ) from hy_pos.le,
+      PaperLib.ProbabilityTheory.phaseTypePDF_eq_dotProduct]
 @[simp, grind =] theorem phaseTypeDistSurvival_of_neg (α : ι → ℝ) (M : Matrix ι ι ℝ) {y : ℝ}
     (hy : y < 0) : phaseTypeDistSurvival α M y = 1 := ite_eq_left hy
 @[simp, grind =] theorem phaseTypeDistSurvival_of_nonneg (α : ι → ℝ) (M : Matrix ι ι ℝ) {y : ℝ}
     (hy : 0 ≤ y) :
-    phaseTypeDistSurvival α M y = dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) :=
-  ite_eq_right (not_lt.mpr hy)
+    phaseTypeDistSurvival α M y = dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) := by
+  rw [phaseTypeDistSurvival_def, ite_eq_right (not_lt.mpr hy)]
 @[simp, grind =] theorem phaseTypeDistCDF_of_neg (α : ι → ℝ) (M : Matrix ι ι ℝ) {y : ℝ}
     (hy : y < 0) : phaseTypeDistCDF α M y = 0 := ite_eq_left hy
 @[simp, grind =] theorem phaseTypeDistCDF_of_nonneg (α : ι → ℝ) (M : Matrix ι ι ℝ) {y : ℝ}
     (hy : 0 ≤ y) :
-    phaseTypeDistCDF α M y = 1 - dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) :=
-  ite_eq_right (not_lt.mpr hy)
+    phaseTypeDistCDF α M y = 1 - dotProduct α (NormedSpace.exp (y • M) *ᵥ fun _ ↦ (1 : ℝ)) := by
+  rw [phaseTypeDistCDF_def, ite_eq_right (not_lt.mpr hy)]
 /-- `phaseTypeDistCDF` and `phaseTypeDistSurvival` sum to `1` everywhere. -/
 theorem phaseTypeDistCDF_eq_one_sub_phaseTypeDistSurvival (α : ι → ℝ) (M : Matrix ι ι ℝ) (y : ℝ) :
     phaseTypeDistCDF α M y = 1 - phaseTypeDistSurvival α M y := by
@@ -410,8 +428,8 @@ theorem phaseTypeDistCDF_eq_one_sub_phaseTypeDistSurvival (α : ι → ℝ) (M :
     (hy : y ≤ 0) : phaseTypeDistPDFReal α M y = 0 := ite_eq_left hy
 @[simp, grind =] theorem phaseTypeDistPDFReal_of_pos (α : ι → ℝ) (M : Matrix ι ι ℝ) {y : ℝ}
     (hy : 0 < y) :
-    phaseTypeDistPDFReal α M y = dotProduct α (NormedSpace.exp (y • M) *ᵥ phaseTypeExitVec M) :=
-  ite_eq_right (not_le.mpr hy)
+    phaseTypeDistPDFReal α M y = dotProduct α (NormedSpace.exp (y • M) *ᵥ phaseTypeExitVec M) := by
+  rw [phaseTypeDistPDFReal_def, ite_eq_right (not_le.mpr hy)]
 @[simp, grind =] theorem phaseTypeDistPDF_of_nonpos (α : ι → ℝ) (M : Matrix ι ι ℝ) {y : ℝ}
     (hy : y ≤ 0) : phaseTypeDistPDF α M y = 0 := by
   rw [phaseTypeDistPDF_def, phaseTypeDistPDFReal_of_nonpos α M hy, ENNReal.ofReal_zero]
@@ -447,7 +465,9 @@ theorem continuousOn_phaseTypeDistPDFReal (α : ι → ℝ) (M : Matrix ι ι �
     phaseTypeDistPDFReal_of_pos α M hy
 /-- `phaseTypeDistPDFReal α M` is Borel measurable. -/
 @[fun_prop] theorem measurable_phaseTypeDistPDFReal (α : ι → ℝ) (M : Matrix ι ι ℝ) :
-    Measurable (phaseTypeDistPDFReal α M) := Measurable.ite measurableSet_Iic measurable_const
+    Measurable (phaseTypeDistPDFReal α M) := by
+  rw [funext (phaseTypeDistPDFReal_def α M)]
+  exact Measurable.ite measurableSet_Iic measurable_const
     (continuous_dotProduct_exp_mulVec α (phaseTypeExitVec M) M).measurable
 /-- `phaseTypeDistPDF α M` is Borel measurable. -/
 @[fun_prop] theorem measurable_phaseTypeDistPDF (α : ι → ℝ) (M : Matrix ι ι ℝ) :
@@ -536,7 +556,7 @@ theorem integrable_phaseTypeDistMeasure_iff {α : ι → ℝ} (hα : IsPhaseType
     Integrable g (phaseTypeDistMeasure α M) ↔
       Integrable (fun y ↦ phaseTypeDistPDFReal α M y • g y) := by
   rw [phaseTypeDistMeasure_def, funext (fun y ↦ phaseTypeDistPDF_def α M y)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_phaseTypeDistPDFReal α M).aemeasurable
     (ae_of_all _ (phaseTypeDistPDFReal_nonneg hα hMet hrow))
 /-- Bochner integral transfer under `phaseTypeDistMeasure α M`. -/
@@ -544,7 +564,7 @@ theorem integral_phaseTypeDistMeasure_eq {α : ι → ℝ} (hα : IsPhaseTypeIni
     (hMet : M.IsMetzler) (hrow : ∀ i, ∑ j, M i j ≤ 0) (g : ℝ → E) :
     ∫ y, g y ∂phaseTypeDistMeasure α M = ∫ y, phaseTypeDistPDFReal α M y • g y := by
   rw [phaseTypeDistMeasure_def, funext (fun y ↦ phaseTypeDistPDF_def α M y)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_phaseTypeDistPDFReal α M).aemeasurable
     (ae_of_all _ (phaseTypeDistPDFReal_nonneg hα hMet hrow)) g
 end Transfer
@@ -654,10 +674,8 @@ theorem lintegral_phaseTypeDistPDF_eq_one {α : ι → ℝ} (hα : IsPhaseTypeIn
 /-- `phaseTypeDistMeasure α M` is a probability measure. -/
 theorem isProbabilityMeasure_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
     {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) :
-    IsProbabilityMeasure (phaseTypeDistMeasure α M) where
-  measure_univ := by
-    rw [phaseTypeDistMeasure_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      lintegral_phaseTypeDistPDF_eq_one hα hM]
+    IsProbabilityMeasure (phaseTypeDistMeasure α M) :=
+  PaperLib.ProbabilityTheory.isProbabilityMeasure_phaseTypeMeasure hα hM
 /-- `phaseTypeDistMeasure α M` assigns zero mass to `(-∞, 0]`. -/
 @[simp, grind =] theorem phaseTypeDistMeasure_Iic_zero (α : ι → ℝ) (M : Matrix ι ι ℝ) :
     phaseTypeDistMeasure α M (Iic 0) = 0 := by
@@ -677,24 +695,15 @@ instance nullSingletonClass_phaseTypeDistMeasure (α : ι → ℝ) (M : Matrix �
 theorem measureReal_Iic_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
     {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) (y : ℝ) :
     (phaseTypeDistMeasure α M).real (Iic y) = phaseTypeDistCDF α M y := by
-  rw [phaseTypeDistMeasure_def, Measure.real, withDensity_apply _ measurableSet_Iic,
-    show phaseTypeDistPDF α M = fun t ↦ ENNReal.ofReal (phaseTypeDistPDFReal α M t) from rfl,
-    ← ofReal_integral_eq_lintegral_ofReal (integrable_phaseTypeDistPDFReal hα hM).integrableOn
-      (ae_of_all _ (phaseTypeDistPDFReal_nonneg hα hM.isMetzler hM.row_sum_nonpos)),
-    ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_Iic fun t _ ↦
-      phaseTypeDistPDFReal_nonneg hα hM.isMetzler hM.row_sum_nonpos t)]
   by_cases hy : y < 0
-  · rw [phaseTypeDistCDF_of_neg α M hy]
-    exact setIntegral_eq_zero_of_forall_eq_zero fun t ht ↦
-      phaseTypeDistPDFReal_of_nonpos α M (le_trans ht hy.le)
+  · rw [phaseTypeDistCDF_of_neg α M hy, Measure.real,
+      measure_mono_null (Iic_subset_Iic.mpr hy.le) (phaseTypeDistMeasure_Iic_zero α M),
+      ENNReal.toReal_zero]
   · have hy0 : 0 ≤ y := le_of_not_gt hy
-    have hdisj : Disjoint (Iic (0 : ℝ)) (Ioc (0 : ℝ) y) :=
-      Set.disjoint_left.mpr fun _ h1 h2 ↦ (not_lt.mpr h1) h2.1
-    rw [(Iic_union_Ioc_eq_Iic hy0).symm, setIntegral_union hdisj measurableSet_Ioc
-        (integrable_phaseTypeDistPDFReal hα hM).integrableOn
-        (integrable_phaseTypeDistPDFReal hα hM).integrableOn,
-      setIntegral_eq_zero_of_forall_eq_zero (fun t ht ↦ phaseTypeDistPDFReal_of_nonpos α M ht),
-      zero_add, integral_phaseTypeDistPDFReal_Ioc hα M hy0]
+    rw [phaseTypeDistCDF_of_nonneg α M hy0, phaseTypeDistMeasure,
+      PaperLib.ProbabilityTheory.phaseTypeMeasure_Iic hα hM hy0,
+      PaperLib.ProbabilityTheory.phaseTypeCDF_def,
+      PaperLib.ProbabilityTheory.phaseTypeSurvival_eq_dotProduct]
 /-- Exact CDF: `ProbabilityTheory.cdf (phaseTypeDistMeasure α M) y = phaseTypeDistCDF α M y`. -/
 theorem cdf_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeInitVec α) {M : Matrix ι ι ℝ}
     (hM : IsPhaseTypeSubintensity M) (y : ℝ) :
@@ -792,90 +801,64 @@ theorem integral_id_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeIni
 `IsPhaseTypeSubintensity`. -/
 theorem isPhaseTypeSubintensity_sub_smul_one {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M)
     {s : ℝ} (hs : 0 ≤ s) : IsPhaseTypeSubintensity (M - s • (1 : Matrix ι ι ℝ)) := by
-  have hMet : (M - s • (1 : Matrix ι ι ℝ)).IsMetzler := by
-    rw [sub_eq_add_neg, ← neg_smul, Matrix.isMetzler_add_smul_one_iff]; exact hM.isMetzler
-  have hrow : ∀ i, ∑ j, (M - s • (1 : Matrix ι ι ℝ)) i j ≤ 0 := fun i ↦ by
-    simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Finset.sum_sub_distrib]
+  refine PaperLib.ProbabilityTheory.isPhaseTypeSubgenerator_iff.mpr ⟨?_, fun i ↦ ?_, ?_⟩
+  · rw [sub_eq_add_neg, ← neg_smul, Matrix.isMetzler_add_smul_one_iff]; exact hM.isMetzler
+  · simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Finset.sum_sub_distrib]
     have h1 : ∑ j, s * (1 : Matrix ι ι ℝ) i j = s := by
       rw [← Finset.mul_sum]; simp [Matrix.one_apply]
     linarith [hM.row_sum_nonpos i]
-  obtain ⟨u, hu_pos, hu_neg⟩ :=
-    (isPhaseTypeSubintensity_iff_exists_pos_mulVec_neg hM.isMetzler hM.row_sum_nonpos).mp hM
-  refine (isPhaseTypeSubintensity_iff_exists_pos_mulVec_neg hMet hrow).mpr ⟨u, hu_pos, fun i ↦ ?_⟩
-  simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, Pi.sub_apply, Pi.smul_apply,
-    smul_eq_mul]
-  linarith [hu_neg i, mul_nonneg hs (hu_pos i).le]
+  · simpa [neg_sub] using (PaperLib.ProbabilityTheory.isUnit_smul_one_sub hM hs).neg
 /-- For `IsPhaseTypeSubintensity M` and `s ≥ 0`, `s • 1 - M` is a unit. -/
 theorem IsPhaseTypeSubintensity.isUnit_smul_one_sub {M : Matrix ι ι ℝ}
     (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
-    IsUnit (s • (1 : Matrix ι ι ℝ) - M) := by
-  simpa [neg_sub] using (isPhaseTypeSubintensity_sub_smul_one hM hs).isUnit_neg
+    IsUnit (s • (1 : Matrix ι ι ℝ) - M) :=
+  PaperLib.ProbabilityTheory.isUnit_smul_one_sub hM hs
 /-- For `IsPhaseTypeSubintensity M` and `s ≥ 0`, `(s • 1 - M)⁻¹` is entrywise nonnegative. -/
 theorem isEntrywiseNonneg_inv_smul_one_sub {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M)
-    {s : ℝ} (hs : 0 ≤ s) : ((s • (1 : Matrix ι ι ℝ) - M)⁻¹).IsEntrywiseNonneg := by
-  simpa [neg_sub] using (isPhaseTypeSubintensity_sub_smul_one hM hs).inv_neg_nonneg
+    {s : ℝ} (hs : 0 ≤ s) : ((s • (1 : Matrix ι ι ℝ) - M)⁻¹).IsEntrywiseNonneg := fun i j ↦ by
+  rw [← PaperLib.ProbabilityTheory.phaseTypeResolvent_def]
+  exact PaperLib.ProbabilityTheory.phaseTypeResolvent_apply_nonneg hM hs i j
 
-private lemma laplace_antideriv_pair {α : ι → ℝ} (hα : IsPhaseTypeInitVec α) {M : Matrix ι ι ℝ}
-    (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
-    IntegrableOn (fun y : ℝ ↦ Real.exp (-s * y) * phaseTypeDistPDFReal α M y) (Ioi 0) ∧
-      ∫ y in Ioi (0 : ℝ), Real.exp (-s * y) * phaseTypeDistPDFReal α M y =
-        dotProduct α ((s • (1 : Matrix ι ι ℝ) - M)⁻¹ *ᵥ phaseTypeExitVec M) := by
-  let Ms := M - s • (1 : Matrix ι ι ℝ)
-  have hexp (y : ℝ) : NormedSpace.exp (y • Ms) = Real.exp (-s * y) • NormedSpace.exp (y • M) := by
-    have hsplit : y • Ms = (-s * y) • (1 : Matrix ι ι ℝ) + y • M := by
-      dsimp [Ms]; rw [smul_sub, smul_smul, sub_eq_add_neg, add_comm, ← neg_smul]; congr 2; ring
-    rw [hsplit, Matrix.exp_add_of_commute _ _ ((Commute.one_left (y • M)).smul_left (-s * y)),
-      Matrix.exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
-  have hderiv (y : ℝ) : HasDerivAt (fun t : ℝ ↦ -dotProduct (α ᵥ* (s • 1 - M)⁻¹)
-      (NormedSpace.exp (t • Ms) *ᵥ phaseTypeExitVec M))
-      (Real.exp (-s * y) * dotProduct α (NormedSpace.exp (y • M) *ᵥ phaseTypeExitVec M)) y := by
-    refine (hasDerivAt_dotProduct_exp_smul_mulVec (α ᵥ* (s • 1 - M)⁻¹) (phaseTypeExitVec M) Ms
-      y).neg.congr_deriv ?_
-    have hMs : s • (1 : Matrix ι ι ℝ) - M = -Ms := by simp [Ms]
-    rw [Matrix.exp_smul_mul_self, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-      Matrix.vecMul_vecMul, hMs,
-      inv_neg_mul_self (isPhaseTypeSubintensity_sub_smul_one hM hs).isUnit, Matrix.vecMul_neg,
-      Matrix.vecMul_one, neg_dotProduct, neg_neg, hexp y, Matrix.smul_mulVec, dotProduct_smul,
-      smul_eq_mul]
-  have htend : Tendsto (fun t : ℝ ↦ -dotProduct (α ᵥ* (s • (1 : Matrix ι ι ℝ) - M)⁻¹)
-      (NormedSpace.exp (t • Ms) *ᵥ phaseTypeExitVec M)) atTop (𝓝 0) := by
-    have ht := ((continuous_dotProduct_mulVec (α ᵥ* (s • 1 - M)⁻¹)
-      (phaseTypeExitVec M)).tendsto 0).comp
-        (tendsto_exp_smul_atTop (isPhaseTypeSubintensity_sub_smul_one hM hs))
-    rw [show dotProduct (α ᵥ* (s • (1 : Matrix ι ι ℝ) - M)⁻¹)
-      ((0 : Matrix ι ι ℝ) *ᵥ phaseTypeExitVec M) = 0 by simp] at ht
-    simpa using ht.neg
-  have hpair := integral_Ioi_mul_pdf_of_antideriv hα hM.isMetzler hM.row_sum_nonpos
-    (g := fun y ↦ Real.exp (-s * y)) hderiv
-    (fun y hy ↦ by rw [phaseTypeDistPDFReal_of_pos α M hy]) (fun _ _ ↦ (Real.exp_pos _).le) htend
-  refine ⟨hpair.1, hpair.2.trans ?_⟩
-  simp [zero_smul, NormedSpace.exp_zero, Matrix.one_mulVec, ← Matrix.dotProduct_mulVec]
-
-/-- Integrability on `(0, ∞)` of `y ↦ Real.exp (-s * y) * phaseTypeDistPDFReal α M y` (`s ≥ 0`). -/
-theorem integrableOn_exp_neg_mul_phaseTypeDistPDFReal_Ioi {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
-    {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
-    IntegrableOn (fun y : ℝ ↦ Real.exp (-s * y) * phaseTypeDistPDFReal α M y) (Ioi 0) :=
-  (laplace_antideriv_pair hα hM hs).1
 /-- Integrability of `y ↦ Real.exp (-s * y)` against `phaseTypeDistMeasure α M` for `s ≥ 0`. -/
 theorem integrable_exp_neg_mul_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
     {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
-    Integrable (fun y : ℝ ↦ Real.exp (-s * y)) (phaseTypeDistMeasure α M) :=
-  integrable_phaseTypeDistMeasure_of_integrableOn_Ioi hα hM.isMetzler hM.row_sum_nonpos
-    (integrableOn_exp_neg_mul_phaseTypeDistPDFReal_Ioi hα hM hs)
+    Integrable (fun y : ℝ ↦ Real.exp (-s * y)) (phaseTypeDistMeasure α M) := by
+  let _ := isProbabilityMeasure_phaseTypeDistMeasure hα hM
+  have hint := PaperLib.ProbabilityTheory.integrableOn_exp_neg_Ici (phaseTypeDistMeasure α M) hs
+  have hzero : IntegrableOn (fun y : ℝ ↦ Real.exp (-s * y)) (Iio 0)
+      (phaseTypeDistMeasure α M) := by
+    rw [IntegrableOn, phaseTypeDistMeasure, Measure.restrict_eq_zero.mpr
+      (PaperLib.ProbabilityTheory.phaseTypeMeasure_Iio_zero α M)]
+    exact integrable_zero_measure
+  rw [← integrableOn_univ, ← Iio_union_Ici (a := (0 : ℝ)), integrableOn_union]
+  exact ⟨hzero, by simpa [neg_mul] using hint⟩
+/-- Integrability on `(0, ∞)` of `y ↦ Real.exp (-s * y) * phaseTypeDistPDFReal α M y` (`s ≥ 0`). -/
+theorem integrableOn_exp_neg_mul_phaseTypeDistPDFReal_Ioi {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
+    {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
+    IntegrableOn (fun y : ℝ ↦ Real.exp (-s * y) * phaseTypeDistPDFReal α M y) (Ioi 0) := by
+  have hint := (integrable_phaseTypeDistMeasure_iff hα hM.isMetzler hM.row_sum_nonpos).mp
+    (integrable_exp_neg_mul_phaseTypeDistMeasure hα hM hs)
+  refine hint.integrableOn.congr_fun (fun y _ ↦ ?_) measurableSet_Ioi
+  simp [smul_eq_mul, mul_comm]
+/-- Unilateral Laplace transform against `phaseTypeDistMeasure α M` for `s ≥ 0`. -/
+theorem integral_exp_neg_mul_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
+    {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
+    ∫ y : ℝ, Real.exp (-s * y) ∂phaseTypeDistMeasure α M =
+      dotProduct α ((s • (1 : Matrix ι ι ℝ) - M)⁻¹ *ᵥ phaseTypeExitVec M) := by
+  have h := PaperLib.ProbabilityTheory.laplaceStieltjes_phaseTypeMeasure hα hM hs
+  rw [← PaperLib.ProbabilityTheory.laplaceStieltjesDeriv_zero,
+    PaperLib.ProbabilityTheory.laplaceStieltjesDeriv_eq_integral
+      (PaperLib.ProbabilityTheory.phaseTypeMeasure_Iio_zero α M)] at h
+  simpa [phaseTypeDistMeasure, PaperLib.ProbabilityTheory.phaseTypeResolvent_def, phaseTypeExitVec,
+    dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc, neg_mul] using h
 /-- Unilateral Laplace transform on `(0, ∞)` for `s ≥ 0`. -/
 theorem integral_exp_neg_mul_phaseTypeDistPDFReal_Ioi {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
     {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
     ∫ y in Ioi (0 : ℝ), Real.exp (-s * y) * phaseTypeDistPDFReal α M y =
       dotProduct α ((s • (1 : Matrix ι ι ℝ) - M)⁻¹ *ᵥ phaseTypeExitVec M) :=
-  (laplace_antideriv_pair hα hM hs).2
-/-- Unilateral Laplace transform against `phaseTypeDistMeasure α M` for `s ≥ 0`. -/
-theorem integral_exp_neg_mul_phaseTypeDistMeasure {α : ι → ℝ} (hα : IsPhaseTypeInitVec α)
-    {M : Matrix ι ι ℝ} (hM : IsPhaseTypeSubintensity M) {s : ℝ} (hs : 0 ≤ s) :
-    ∫ y : ℝ, Real.exp (-s * y) ∂phaseTypeDistMeasure α M =
-      dotProduct α ((s • (1 : Matrix ι ι ℝ) - M)⁻¹ *ᵥ phaseTypeExitVec M) :=
-  (integral_phaseTypeDistMeasure_of_integrableOn_Ioi hα hM.isMetzler hM.row_sum_nonpos
-    (integrableOn_exp_neg_mul_phaseTypeDistPDFReal_Ioi hα hM hs)).trans
-      (integral_exp_neg_mul_phaseTypeDistPDFReal_Ioi hα hM hs)
+  ((integral_phaseTypeDistMeasure_of_integrableOn_Ioi hα hM.isMetzler hM.row_sum_nonpos
+    (integrableOn_exp_neg_mul_phaseTypeDistPDFReal_Ioi hα hM hs)).symm).trans
+      (integral_exp_neg_mul_phaseTypeDistMeasure hα hM hs)
 end PhaseTypeLaw
 
 /-! ### 4. Mixtures, Exponential Specialization, Erlang(2), and Sharpness Witnesses -/
@@ -885,10 +868,10 @@ section BlockMixtures
 variable {ι₁ ι₂ : Type*}
 
 /-- Mixture initial vector `β α₁ ⊕ (1 - β) α₂` on `ι₁ ⊕ ι₂`. -/
-def phaseTypeMixInit (β : ℝ) (α₁ : ι₁ → ℝ) (α₂ : ι₂ → ℝ) : ι₁ ⊕ ι₂ → ℝ :=
+@[expose] def phaseTypeMixInit (β : ℝ) (α₁ : ι₁ → ℝ) (α₂ : ι₂ → ℝ) : ι₁ ⊕ ι₂ → ℝ :=
   Sum.elim (fun i ↦ β * α₁ i) (fun j ↦ (1 - β) * α₂ j)
 /-- Block-diagonal direct-sum subintensity matrix `fromBlocks M₁ 0 0 M₂` on `ι₁ ⊕ ι₂`. -/
-def phaseTypeMixMatrix (M₁ : Matrix ι₁ ι₁ ℝ) (M₂ : Matrix ι₂ ι₂ ℝ) :
+@[expose] def phaseTypeMixMatrix (M₁ : Matrix ι₁ ι₁ ℝ) (M₂ : Matrix ι₂ ι₂ ℝ) :
     Matrix (ι₁ ⊕ ι₂) (ι₁ ⊕ ι₂) ℝ := Matrix.fromBlocks M₁ 0 0 M₂
 theorem phaseTypeMixInit_def (β : ℝ) (α₁ : ι₁ → ℝ) (α₂ : ι₂ → ℝ) :
     phaseTypeMixInit β α₁ α₂ = Sum.elim (fun i ↦ β * α₁ i) (fun j ↦ (1 - β) * α₂ j) := rfl
@@ -912,9 +895,10 @@ variable [Fintype ι₁] [Fintype ι₂]
 theorem isPhaseTypeInitVec_phaseTypeMixInit {β : ℝ} (hβ : β ∈ Set.Icc 0 1) {α₁ : ι₁ → ℝ}
     {α₂ : ι₂ → ℝ} (h₁ : IsPhaseTypeInitVec α₁) (h₂ : IsPhaseTypeInitVec α₂) :
     IsPhaseTypeInitVec (phaseTypeMixInit β α₁ α₂) :=
-  ⟨fun x ↦ x.casesOn (fun i ↦ mul_nonneg hβ.1 (h₁.nonneg i))
-    (fun j ↦ mul_nonneg (sub_nonneg.mpr hβ.2) (h₂.nonneg j)),
-    by simp [Fintype.sum_sum_type, ← Finset.mul_sum, h₁.sum_eq_one, h₂.sum_eq_one]⟩
+  isPhaseTypeInitVec_iff.mpr
+    ⟨fun x ↦ x.casesOn (fun i ↦ mul_nonneg hβ.1 (h₁.nonneg i))
+      (fun j ↦ mul_nonneg (sub_nonneg.mpr hβ.2) (h₂.nonneg j)),
+      by simp [Fintype.sum_sum_type, ← Finset.mul_sum, h₁.sum_eq_one, h₂.sum_eq_one]⟩
 /-- Absorption exit vector of `phaseTypeMixMatrix M₁ M₂` is the direct sum of exit vectors. -/
 theorem phaseTypeExitVec_phaseTypeMixMatrix (M₁ : Matrix ι₁ ι₁ ℝ) (M₂ : Matrix ι₂ ι₂ ℝ) :
     phaseTypeExitVec (phaseTypeMixMatrix M₁ M₂) =
@@ -922,34 +906,6 @@ theorem phaseTypeExitVec_phaseTypeMixMatrix (M₁ : Matrix ι₁ ι₁ ℝ) (M�
   ext x; rcases x with i | j <;> simp [phaseTypeExitVec_apply, Fintype.sum_sum_type]
 
 variable [DecidableEq ι₁] [DecidableEq ι₂]
-/-- Matrix exponential of `fromBlocks A 0 0 D` equals `fromBlocks (exp A) 0 0 (exp D)`. -/
-theorem exp_fromBlocks_zero (A : Matrix ι₁ ι₁ ℝ) (D : Matrix ι₂ ι₂ ℝ) :
-    NormedSpace.exp (Matrix.fromBlocks A 0 0 D) =
-      Matrix.fromBlocks (NormedSpace.exp A) 0 0 (NormedSpace.exp D) := by
-  open scoped Matrix.Norms.Operator in
-  let emb₁ : Matrix ι₁ ι₁ ℝ →+ Matrix (ι₁ ⊕ ι₂) (ι₁ ⊕ ι₂) ℝ :=
-    ⟨⟨fun X ↦ Matrix.fromBlocks X 0 0 0, Matrix.fromBlocks_zero⟩,
-      fun X Y ↦ by simp [Matrix.fromBlocks_add]⟩
-  let emb₂ : Matrix ι₂ ι₂ ℝ →+ Matrix (ι₁ ⊕ ι₂) (ι₁ ⊕ ι₂) ℝ :=
-    ⟨⟨fun Y ↦ Matrix.fromBlocks 0 0 0 Y, Matrix.fromBlocks_zero⟩,
-      fun X Y ↦ by simp [Matrix.fromBlocks_add]⟩
-  have hc₁ : Continuous emb₁ := continuous_matrix fun i j ↦ by
-    rcases i with i | i <;> rcases j with j | j <;>
-      first | exact continuous_apply_apply i j | exact continuous_const
-  have hc₂ : Continuous emb₂ := continuous_matrix fun i j ↦ by
-    rcases i with i | i <;> rcases j with j | j <;>
-      first | exact continuous_apply_apply i j | exact continuous_const
-  have h1 : HasSum (fun k : ℕ ↦ Matrix.fromBlocks (((k.factorial : ℝ)⁻¹) • A ^ k) 0 0 0)
-      (Matrix.fromBlocks (NormedSpace.exp A) 0 0 0) :=
-    (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) A).map emb₁ hc₁
-  have h2 : HasSum (fun k : ℕ ↦ Matrix.fromBlocks 0 0 0 (((k.factorial : ℝ)⁻¹) • D ^ k))
-      (Matrix.fromBlocks 0 0 0 (NormedSpace.exp D)) :=
-    (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) D).map emb₂ hc₂
-  have hadd := h1.add h2
-  simp only [Matrix.fromBlocks_add, add_zero, zero_add] at hadd
-  exact (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (Matrix.fromBlocks A 0 0 D)).unique
-    (hadd.congr_fun fun k ↦ by
-      simp only [Matrix.fromBlocks_diagonal_pow, Matrix.fromBlocks_smul, smul_zero])
 /-- Explicit inverse of `-phaseTypeMixMatrix M₁ M₂` for subintensity matrices `M₁, M₂`. -/
 theorem inv_neg_phaseTypeMixMatrix {M₁ : Matrix ι₁ ι₁ ℝ} {M₂ : Matrix ι₂ ι₂ ℝ}
     (h₁ : IsPhaseTypeSubintensity M₁) (h₂ : IsPhaseTypeSubintensity M₂) :
@@ -987,7 +943,8 @@ theorem isPhaseTypeSubintensity_phaseTypeMixMatrix {M₁ : Matrix ι₁ ι₁ �
 theorem exp_smul_phaseTypeMixMatrix (M₁ : Matrix ι₁ ι₁ ℝ) (M₂ : Matrix ι₂ ι₂ ℝ) (y : ℝ) :
     NormedSpace.exp (y • phaseTypeMixMatrix M₁ M₂) =
       Matrix.fromBlocks (NormedSpace.exp (y • M₁)) 0 0 (NormedSpace.exp (y • M₂)) := by
-  simp only [phaseTypeMixMatrix_def, Matrix.fromBlocks_smul, smul_zero, exp_fromBlocks_zero]
+  simp only [phaseTypeMixMatrix_def, Matrix.fromBlocks_smul, smul_zero,
+    Matrix.exp_fromBlocks_diagonal]
 /-- Convex mixture identity for `phaseTypeDistSurvival`. -/
 theorem phaseTypeDistSurvival_phaseTypeMix (β : ℝ) (α₁ : ι₁ → ℝ) (α₂ : ι₂ → ℝ)
     (M₁ : Matrix ι₁ ι₁ ℝ) (M₂ : Matrix ι₂ ι₂ ℝ) (y : ℝ) :
@@ -1039,17 +996,17 @@ theorem phaseTypeDistMeasure_phaseTypeMix {β : ℝ} (hβ : β ∈ Set.Icc 0 1) 
     simp only [phaseTypeDistPDF_def, phaseTypeDistPDFReal_phaseTypeMix, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul, ENNReal.ofReal_add (mul_nonneg hβ.1 hp₁) (mul_nonneg (sub_nonneg.mpr hβ.2) hp₂),
       ENNReal.ofReal_mul hβ.1, ENNReal.ofReal_mul (sub_nonneg.mpr hβ.2)]
-  rw [phaseTypeDistMeasure_def, hsum,
+  simp_rw [phaseTypeDistMeasure_def]
+  rw [hsum,
     withDensity_add_left ((measurable_phaseTypeDistPDF α₁ M₁).const_smul _) _,
     withDensity_smul _ (measurable_phaseTypeDistPDF α₁ M₁),
     withDensity_smul _ (measurable_phaseTypeDistPDF α₂ M₂)]
-  rfl
 end BlockMixtures
 
 section ExponentialSpecialization
 /-- Constant vector `1` on `Unit` is a phase-type initial distribution. -/
 theorem isPhaseTypeInitVec_const_unit : IsPhaseTypeInitVec (fun _ : Unit ↦ (1 : ℝ)) :=
-  ⟨fun _ ↦ zero_le_one, by simp⟩
+  isPhaseTypeInitVec_iff.mpr ⟨fun _ ↦ zero_le_one, by simp⟩
 /-- For `r > 0`, `-(r • 1)` on `Unit` is a phase-type subintensity matrix. -/
 theorem isPhaseTypeSubintensity_neg_smul_one_unit {r : ℝ} (hr : 0 < r) :
     IsPhaseTypeSubintensity (-(r • (1 : Matrix Unit Unit ℝ))) := by
@@ -1107,9 +1064,9 @@ end ExponentialSpecialization
 
 section ErlangTwo
 /-- Initial probability vector `![1, 0]` for the 2-phase Erlang distribution. -/
-def erlangTwoInit : Fin 2 → ℝ := ![1, 0]
+@[expose] def erlangTwoInit : Fin 2 → ℝ := ![1, 0]
 /-- 2-phase Erlang subintensity matrix `!![-θ, θ; 0, -θ]` of rate `θ`. -/
-def erlangTwoSubintensity (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-θ, θ; 0, -θ]
+@[expose] def erlangTwoSubintensity (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-θ, θ; 0, -θ]
 theorem erlangTwoInit_def : erlangTwoInit = ![1, 0] := rfl
 @[simp, grind =] theorem erlangTwoInit_zero : erlangTwoInit 0 = 1 := rfl
 @[simp, grind =] theorem erlangTwoInit_one : erlangTwoInit 1 = 0 := rfl
@@ -1118,8 +1075,9 @@ theorem erlangTwoSubintensity_def (θ : ℝ) : erlangTwoSubintensity θ = !![-θ
     erlangTwoSubintensity θ i j = (!![-θ, θ; 0, -θ] : Matrix (Fin 2) (Fin 2) ℝ) i j := rfl
 /-- `erlangTwoInit` is a phase-type initial distribution. -/
 theorem isPhaseTypeInitVec_erlangTwoInit : IsPhaseTypeInitVec erlangTwoInit :=
-  ⟨fun i ↦ by fin_cases i <;> norm_num [erlangTwoInit_def],
-    by simp [erlangTwoInit_def, Fin.sum_univ_two]⟩
+  isPhaseTypeInitVec_iff.mpr
+    ⟨fun i ↦ by fin_cases i <;> norm_num [erlangTwoInit_def],
+      by simp [erlangTwoInit_def, Fin.sum_univ_two]⟩
 /-- Exit vector of `erlangTwoSubintensity θ` is `![0, θ]`. -/
 theorem phaseTypeExitVec_erlangTwoSubintensity (θ : ℝ) :
     phaseTypeExitVec (erlangTwoSubintensity θ) = ![0, θ] := by
@@ -1296,7 +1254,7 @@ section RiskReserveFluidEmbedding
 variable {ι : Type*}
 
 /-- Phase-type risk-reserve fluid embedding generator `T_ruin(λ, α, M)` on `Unit ⊕ ι`. -/
-def phaseTypeRuinGen [Fintype ι] (lam : ℝ) (α : ι → ℝ) (M : Matrix ι ι ℝ) :
+@[expose] def phaseTypeRuinGen [Fintype ι] (lam : ℝ) (α : ι → ℝ) (M : Matrix ι ι ℝ) :
     Matrix (Unit ⊕ ι) (Unit ⊕ ι) ℝ :=
   Matrix.fromBlocks (Matrix.of fun _ _ ↦ -lam) (Matrix.of fun _ j ↦ lam * α j)
     (Matrix.of fun i _ ↦ phaseTypeExitVec M i) M
@@ -1332,7 +1290,7 @@ theorem isMarkovGenerator_phaseTypeRuinGen [Fintype ι] {lam : ℝ} (hlam : 0 �
 
 variable [Fintype ι] [DecidableEq ι]
 /-- Normalized stationary vector on `Unit ⊕ ι` for `phaseTypeRuinGen lam α M`. -/
-def phaseTypeRuinStationary (lam : ℝ) (α : ι → ℝ) (M : Matrix ι ι ℝ) : Unit ⊕ ι → ℝ :=
+@[expose] def phaseTypeRuinStationary (lam : ℝ) (α : ι → ℝ) (M : Matrix ι ι ℝ) : Unit ⊕ ι → ℝ :=
   (1 + lam * dotProduct α ((-M)⁻¹ *ᵥ fun _ ↦ (1 : ℝ)))⁻¹ •
     Sum.elim (fun _ ↦ (1 : ℝ)) (fun j ↦ lam * (α ᵥ* (-M)⁻¹) j)
 theorem phaseTypeRuinStationary_def (lam : ℝ) (α : ι → ℝ) (M : Matrix ι ι ℝ) :

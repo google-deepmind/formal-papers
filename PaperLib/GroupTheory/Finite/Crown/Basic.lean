@@ -75,13 +75,14 @@ variable {G V W : Type*} [Group G] [AddCommGroup V] [DistribMulAction G V]
     f ∈ gEndSubring G V ↔ ∀ (g : G) (v : V), f (g • v) = g • f v := Iff.rfl
 
 @[simp] theorem Group.GEnd.map_smul (φ : GEnd G V) (g : G) (v : V) :
-    φ.1 (g • v) = g • φ.1 v := φ.2 g v
+    φ.val (g • v) = g • φ.val v := φ.property g v
 
 /-- Scalar multiplication by $\mathrm{End}_G(V)$ commutes with the action of $G$ on $V$. -/
-theorem Group.GEnd.smul_comm (φ : GEnd G V) (g : G) (v : V) : φ • (g • v) = g • (φ • v) := φ.2 g v
+theorem Group.GEnd.smul_comm (φ : GEnd G V) (g : G) (v : V) : φ • (g • v) = g • (φ • v) :=
+    φ.property g v
 
 instance Group.instFiniteGEnd [Finite V] : Finite (GEnd G V) :=
-  Finite.of_injective (fun φ : GEnd G V ↦ (φ.1 : V → V)) fun _ _ h ↦ Subtype.ext (DFunLike.ext' h)
+  Finite.of_injective (fun φ : GEnd G V ↦ (φ.val : V → V)) fun _ _ h ↦ Subtype.ext (DFunLike.ext' h)
 
 theorem Group.isGModuleIso_def :
     IsGModuleIso G V W ↔ ∃ e : V ≃+ W, ∀ (g : G) (v : V), e (g • v) = g • e v := Iff.rfl
@@ -157,8 +158,8 @@ theorem Group.IsIrreducibleGModule.isGModuleIso_of_surjective_pi {d : ℕ}
 
 /-- **Schur's lemma**: every nonzero element of $\mathrm{End}_G(V)$ is bijective. -/
 theorem Group.IsIrreducibleGModule.bijective_of_ne_zero (hV : IsIrreducibleGModule G V)
-    {φ : GEnd G V} (hφ : φ ≠ 0) : Function.Bijective φ.1 :=
-  hV.bijective_of_hom_ne_zero hV φ.1 φ.2 fun h0 ↦ hφ (Subtype.ext h0)
+    {φ : GEnd G V} (hφ : φ ≠ 0) : Function.Bijective φ.val :=
+  hV.bijective_of_hom_ne_zero hV φ.val φ.property fun h0 ↦ hφ (Subtype.ext h0)
 
 /-- **Schur's division ring**: $\mathrm{End}_G(V)$ is a division ring for irreducible $V$. -/
 @[instance_reducible]
@@ -167,18 +168,18 @@ noncomputable def Group.IsIrreducibleGModule.gEndDivisionRing (hV : IsIrreducibl
   classical
   let invFun : GEnd G V → GEnd G V := fun φ ↦
     if h : φ = 0 then 0 else
-      let e := AddEquiv.ofBijective φ.1 (hV.bijective_of_ne_zero h)
+      let e := AddEquiv.ofBijective φ.val (hV.bijective_of_ne_zero h)
       ⟨e.symm.toAddMonoidHom, fun g v ↦ by
         change e.symm (g • v) = g • e.symm v; apply e.injective; rw [e.apply_symm_apply]
-        change g • v = φ.1 (g • e.symm v); rw [φ.2]
+        change g • v = φ.val (g • e.symm v); rw [φ.property]
         exact congrArg (g • ·) (e.apply_symm_apply v).symm⟩
   exact { (inferInstance : Ring (GEnd G V)) with
     inv := invFun, inv_zero := by simp [invFun], nnqsmul := _, qsmul := _,
     exists_pair_ne := have := hV.1; let ⟨v₀, hv₀⟩ := exists_ne (0 : V)
-      ⟨1, 0, fun h ↦ hv₀ (by simpa using congrArg (fun φ : GEnd G V ↦ φ.1 v₀) h)⟩,
+      ⟨1, 0, fun h ↦ hv₀ (by simpa using congrArg (fun φ : GEnd G V ↦ φ.val v₀) h)⟩,
     mul_inv_cancel := fun φ hφ ↦ by
-      ext v; change φ.1 ((invFun φ).1 v) = v; simp only [invFun, hφ, ↓reduceDIte]
-      exact (AddEquiv.ofBijective φ.1 (hV.bijective_of_ne_zero hφ)).apply_symm_apply v }
+      ext v; change φ.val ((invFun φ).val v) = v; simp only [invFun, hφ, ↓reduceDIte]
+      exact (AddEquiv.ofBijective φ.val (hV.bijective_of_ne_zero hφ)).apply_symm_apply v }
 
 /-- **Schur–Wedderburn finite field**: $\mathrm{End}_G(V)$ is a field for finite irreducible $V$. -/
 @[instance_reducible]
@@ -250,7 +251,7 @@ theorem PaperLib.Subgroup.IsMinimalNormal.isIrreducibleGModule {N : Subgroup G} 
   · exact Or.inl (eq_bot_iff.mpr fun x hx ↦ Additive.toMul.injective (Subtype.ext
       (Subgroup.mem_bot.mp (hbot ▸ Subgroup.mem_map_of_mem N.subtype hx))))
   · exact Or.inr (eq_top_iff.mpr fun x _ ↦
-      let ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp (htop.symm ▸ x.toMul.2 : (x.toMul : G) ∈ K')
+      let ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp (htop.symm ▸ x.toMul.property : (x.toMul : G) ∈ K')
       (Additive.toMul.injective (Subtype.ext hyx) : Additive.ofMul y = x) ▸ hy)
 
 end IrreducibleGModules
@@ -271,7 +272,8 @@ def Subgroup.derivationSubmodule {G : Type*} [Group G] (N H : Subgroup G) [N.Nor
   zero_mem' := ⟨fun _ _ ↦ by simp, fun _ _ ↦ rfl⟩
   smul_mem' φ δ hδ := ⟨fun a b ↦ by
     simp only [Pi.smul_apply, hδ.1 a b, smul_add]
-    change φ.1 ((a : G) • δ b) + φ.1 (δ a) = (a : G) • φ.1 (δ b) + φ.1 (δ a); rw [φ.2],
+    change φ.val ((a : G) • δ b) + φ.val (δ a) =
+        (a : G) • φ.val (δ b) + φ.val (δ a); rw [φ.property],
     fun x hx ↦ by simp [hδ.2 x hx]⟩
 
 variable {G : Type*} [Group G] {N H : Subgroup G} [N.Normal] [IsMulCommutative N]
@@ -286,14 +288,15 @@ noncomputable def Subgroup.complementsContainingEquivDerivation
     (hNH : N.IsComplement' H) (X : Set G) (hX : X ⊆ (H : Set G)) :
     {K : Subgroup G // N.IsComplement' K ∧ X ⊆ (K : Set G)} ≃ derivationSubmodule N H X hX :=
   let extCoc : derivationSubmodule N H X hX → G → Additive N := fun δ g ↦
-    Additive.ofMul ⟨(hNH.equiv g).1.1, (hNH.equiv g).1.2⟩ +
-      δ.1 ⟨(hNH.equiv g).2.1, (hNH.equiv g).2.2⟩
+    Additive.ofMul ⟨(hNH.equiv g).1.val, (hNH.equiv g).1.property⟩ +
+      δ.val ⟨(hNH.equiv g).2.val, (hNH.equiv g).2.property⟩
   have hext_mul : ∀ (δ : derivationSubmodule N H X hX) (n : N) (h : H),
-      extCoc δ ((n : G) * (h : G)) = Additive.ofMul n + δ.1 h := fun δ n h ↦ by
-    have he := hNH.equiv.apply_symm_apply (⟨n.1, n.2⟩, ⟨h.1, h.2⟩)
-    simp only [extCoc, (Subtype.ext (congrArg (fun p ↦ p.1.1) he) :
-      (⟨(hNH.equiv ((n : G) * h)).1.1, _⟩ : N) = n),
-      (Subtype.ext (congrArg (fun p ↦ p.2.1) he) : (⟨(hNH.equiv ((n : G) * h)).2.1, _⟩ : H) = h)]
+      extCoc δ ((n : G) * (h : G)) = Additive.ofMul n + δ.val h := fun δ n h ↦ by
+    have he := hNH.equiv.apply_symm_apply (⟨n.val, n.property⟩, ⟨h.val, h.property⟩)
+    simp only [extCoc, (Subtype.ext (congrArg (fun p ↦ p.1.val) he) :
+      (⟨(hNH.equiv ((n : G) * h)).1.val, _⟩ : N) = n),
+      (Subtype.ext (congrArg (fun p ↦ p.2.val) he) : (⟨(hNH.equiv
+          ((n : G) * h)).2.val, _⟩ : H) = h)]
   have hext_coc : ∀ δ : derivationSubmodule N H X hX, IsCocycle₁ (extCoc δ) := fun δ g₁ g₂ ↦ by
     obtain ⟨⟨⟨a₁', ha₁⟩, ⟨b₁', hb₁⟩⟩, rfl⟩ := hNH.surjective g₁
     obtain ⟨⟨⟨a₂', ha₂⟩, ⟨b₂', hb₂⟩⟩, rfl⟩ := hNH.surjective g₂
@@ -307,24 +310,27 @@ noncomputable def Subgroup.complementsContainingEquivDerivation
     change extCoc δ (((a₁ : G) * b₁) * ((a₂ : G) * b₂)) =
       ((a₁ : G) * b₁) • extCoc δ ((a₂ : G) * b₂) + extCoc δ ((a₁ : G) * b₁)
     rw [heq, hext_mul, hext_mul δ a₂ b₂, hext_mul δ a₁ b₁, htriv, smul_add, ofMul_mul,
-      Additive.ofMul_smul, δ.2.1 b₁ b₂]
-    change Additive.ofMul a₁ + (b₁ : G) • Additive.ofMul a₂ + ((b₁ : G) • δ.1 b₂ + δ.1 b₁) =
-      (b₁ : G) • Additive.ofMul a₂ + (b₁ : G) • δ.1 b₂ + (Additive.ofMul a₁ + δ.1 b₁); abel
+      Additive.ofMul_smul, δ.property.1 b₁ b₂]
+    change Additive.ofMul a₁ + (b₁ : G) • Additive.ofMul a₂ + ((b₁ : G) • δ.val b₂ + δ.val b₁) =
+      (b₁ : G) • Additive.ofMul a₂ + (b₁ : G) • δ.val b₂ + (Additive.ofMul a₁ + δ.val b₁); abel
   have hext_n : ∀ (δ : derivationSubmodule N H X hX) (n : N), extCoc δ n = Additive.ofMul n :=
-    fun δ n ↦ by simpa [map_one_of_isCocycle₁ δ.2.1] using hext_mul δ n 1
+    fun δ n ↦ by simpa [map_one_of_isCocycle₁ δ.property.1] using hext_mul δ n 1
   { toFun := fun K ↦
-      ⟨fun h ↦ Additive.ofMul (K.2.1.crossedProjection h),
-        fun a b ↦ congrArg Additive.ofMul (K.2.1.isMulCocycle₁_crossedProjection a b),
-        fun x hx ↦ congrArg Additive.ofMul ((K.2.1.crossedProjection_eq_one_iff x).mpr (K.2.2 hx))⟩
+      ⟨fun h ↦ Additive.ofMul (K.property.1.crossedProjection h),
+        fun a b ↦ congrArg Additive.ofMul (K.property.1.isMulCocycle₁_crossedProjection a b),
+        fun x hx ↦ congrArg Additive.ofMul ((K.property.1.crossedProjection_eq_one_iff x).mpr
+            (K.property.2 hx))⟩
     invFun := fun δ ↦
       ⟨zeroLocus (hext_coc δ), isComplement'_zeroLocus (hext_coc δ) (hext_n δ), fun x hx ↦ by
-        rw [SetLike.mem_coe, mem_zeroLocus]; simpa [δ.2.2 x hx] using hext_mul δ 1 ⟨x, hX hx⟩⟩
+        rw [SetLike.mem_coe, mem_zeroLocus]; simpa [δ.property.2 x hx] using hext_mul δ 1 ⟨x, hX
+            hx⟩⟩
     left_inv := fun K ↦ Subtype.ext <| by
       ext g; obtain ⟨⟨⟨a', ha⟩, ⟨b', hb⟩⟩, rfl⟩ := hNH.surjective g
       let a : N := ⟨a', ha⟩; let b : H := ⟨b', hb⟩; dsimp only; rw [mem_zeroLocus]
-      change extCoc _ ((a : G) * b) = 0 ↔ (a : G) * b ∈ K.1
-      rw [hext_mul, ← K.2.1.crossedProjection_eq_one_iff, K.2.1.isMulCocycle₁_crossedProjection,
-        K.2.1.crossedProjection_coe, conjugationAction_coe_smul, mul_comm]
+      change extCoc _ ((a : G) * b) = 0 ↔ (a : G) * b ∈ K.val
+      rw [hext_mul, ← K.property.1.crossedProjection_eq_one_iff,
+          K.property.1.isMulCocycle₁_crossedProjection,
+        K.property.1.crossedProjection_coe, conjugationAction_coe_smul, mul_comm]
       exact ⟨fun h0 ↦ Additive.ofMul.injective h0, congrArg Additive.ofMul⟩
     right_inv := fun ⟨δ, hδ⟩ ↦ Subtype.ext <| funext fun h ↦ by
       change Additive.ofMul ((isComplement'_zeroLocus (hext_coc ⟨δ, hδ⟩)
@@ -422,7 +428,8 @@ attribute [local instance] Subgroup.conjugationAction Subgroup.normalSectionConj
 /-- Canonical isomorphism between `N ⧸ K.subgroupOf N` and `N.map (QuotientGroup.mk' K)`. -/
 noncomputable def Subgroup.normalSectionEquivMap (K N : Subgroup G) [K.Normal] :
     (N ⧸ K.subgroupOf N) ≃* N.map (mk' K) :=
-  let f : N →* N.map (mk' K) := ((mk' K).comp N.subtype).codRestrict _ fun x ↦ mem_map_of_mem _ x.2
+  let f : N →* N.map (mk' K) :=
+      ((mk' K).comp N.subtype).codRestrict _ fun x ↦ mem_map_of_mem _ x.property
   have hker : f.ker = K.subgroupOf N := by
     ext n; rw [MonoidHom.mem_ker, mem_subgroupOf, Subtype.ext_iff]; exact eq_one_iff (n : G)
   (quotientMulEquivOfEq hker.symm).trans
@@ -438,7 +445,8 @@ theorem Group.moduleCentralizer_additive_eq_centralizer (N : Subgroup G) [N.Norm
     fun hg v ↦ Additive.toMul.injective (Subtype.ext ?_)⟩
   · simpa [coe_conjugationAction_smul] using
       congrArg (fun x : Additive N ↦ (x.toMul : G)) (hg (Additive.ofMul ⟨n, hn⟩))
-  · rw [Additive.toMul_smul, coe_conjugationAction_smul, ← hg _ v.toMul.2, mul_inv_cancel_right]
+  · rw [Additive.toMul_smul, coe_conjugationAction_smul, ← hg _ v.toMul.property,
+      mul_inv_cancel_right]
 
 /-- $(K, N)$ is a *complemented chief factor* if $K \le N$ is a chief step complemented in $G/K$. -/
 def Subgroup.IsComplementedChiefFactor (K N : Subgroup G) : Prop :=
@@ -532,13 +540,13 @@ private lemma isGModuleIso_quotient_of_sup_inf {K₁ N₁ K₂ N₂ : Subgroup G
       IsGModuleIso G (Additive (N₁ ⧸ K₁.subgroupOf N₁)) (Additive (N₂ ⧸ K₂.subgroupOf N₂)) := by
   let φ := (mk' (K₂.subgroupOf N₂)).comp (inclusion hN₁N₂)
   have hsurj : Function.Surjective φ := fun q ↦ QuotientGroup.induction_on q fun x ↦ by
-    obtain ⟨n₁, hn₁, k₂, hk₂, hnk⟩ := mem_mul_of_sup (by rw [hsup]; exact x.2)
+    obtain ⟨n₁, hn₁, k₂, hk₂, hnk⟩ := mem_mul_of_sup (by rw [hsup]; exact x.property)
     refine ⟨⟨n₁, hn₁⟩, QuotientGroup.eq.mpr ?_⟩
     change (n₁ : G)⁻¹ * (x : G) ∈ K₂; rw [← hnk, inv_mul_cancel_left]; exact hk₂
   have hker : φ.ker = K₁.subgroupOf N₁ := by
     ext n₁; rw [MonoidHom.mem_ker, mem_subgroupOf]
-    change QuotientGroup.mk (⟨(n₁ : G), hN₁N₂ n₁.2⟩ : N₂) = 1 ↔ (n₁ : G) ∈ K₁
-    rw [eq_one_iff, mem_subgroupOf, ← hinf]; exact ⟨fun hk₂ ↦ ⟨n₁.2, hk₂⟩, fun h ↦ h.2⟩
+    change QuotientGroup.mk (⟨(n₁ : G), hN₁N₂ n₁.property⟩ : N₂) = 1 ↔ (n₁ : G) ∈ K₁
+    rw [eq_one_iff, mem_subgroupOf, ← hinf]; exact ⟨fun hk₂ ↦ ⟨n₁.property, hk₂⟩, fun h ↦ h.2⟩
   let e := (quotientMulEquivOfEq hker.symm).trans (quotientKerEquivOfSurjective φ hsurj)
   refine ⟨e.surjective.isMulCommutative, e.toAdditive, fun _ x ↦ ?_⟩
   obtain ⟨q, rfl⟩ := Additive.ofMul.surjective x; exact QuotientGroup.induction_on q fun _ ↦ rfl
@@ -553,8 +561,8 @@ private lemma isGModuleIso_quotient_inf_of_sup_eq {R K C : Subgroup G}
   have hsurj : Function.Surjective φ := fun ⟨q₁, q₂⟩ ↦
     QuotientGroup.induction_on q₁ fun c₁ ↦ QuotientGroup.induction_on q₂ fun c₂ ↦ by
       obtain ⟨r, hr, k, hk, hrk⟩ :=
-        mem_mul_of_sup (by rw [hsup]; exact C.mul_mem (C.inv_mem c₁.2) c₂.2)
-      refine ⟨⟨(c₁ : G) * r, C.mul_mem c₁.2 (hRC hr)⟩,
+        mem_mul_of_sup (by rw [hsup]; exact C.mul_mem (C.inv_mem c₁.property) c₂.property)
+      refine ⟨⟨(c₁ : G) * r, C.mul_mem c₁.property (hRC hr)⟩,
         Prod.ext (QuotientGroup.eq.mpr ?_) (QuotientGroup.eq.mpr ?_)⟩
       · change ((c₁ : G) * r)⁻¹ * c₁ ∈ R; simpa [mul_assoc] using R.inv_mem hr
       · change ((c₁ : G) * r)⁻¹ * c₂ ∈ K
@@ -909,9 +917,9 @@ private lemma eq_sSup_minimalNormal_of_frattini_eq_bot [Finite G] (hΦ : frattin
   let S : Subgroup G := sSup {A : Subgroup G | PaperLib.Subgroup.IsMinimalNormal A ∧ A ≤ F}
   have hSF : S ≤ F := sSup_le fun _ hA ↦ hA.2; have hSnorm : S.Normal := by
     rw [show S = ⨆ A : {A : Subgroup G // PaperLib.Subgroup.IsMinimalNormal A ∧
-      A ≤ F}, A.1 from sSup_eq_iSup' _]
-    have : ∀ A : {A : Subgroup G // PaperLib.Subgroup.IsMinimalNormal A ∧ A ≤ F}, A.1.Normal :=
-      fun A ↦ A.2.1.normal
+      A ≤ F}, A.val from sSup_eq_iSup' _]
+    have : ∀ A : {A : Subgroup G // PaperLib.Subgroup.IsMinimalNormal A ∧ A ≤ F}, A.val.Normal :=
+      fun A ↦ A.property.1.normal
     exact iSup_normal _
   have hSΦ : S ⊓ frattini G = ⊥ := by rw [hΦ, inf_bot_eq]
   obtain ⟨D, hDnorm, hDcomp⟩ :=
@@ -988,7 +996,8 @@ theorem Group.exists_split_crown_of_frattini_eq_bot [Finite G] [Group.IsSolvable
         let pK := QuotientGroup.map F K (MonoidHom.id G) (le_sup_right.trans hRFK_sub)
         let P := (fittingSubgroup (G ⧸ F)).map pK
         have : Group.IsNilpotent P := nilpotent_of_surjective
-          ((pK.comp (fittingSubgroup (G ⧸ F)).subtype).codRestrict P fun x ↦ mem_map_of_mem pK x.2)
+          ((pK.comp (fittingSubgroup
+              (G ⧸ F)).subtype).codRestrict P fun x ↦ mem_map_of_mem pK x.property)
           (by rintro ⟨_, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩)
         have : P.Normal := Normal.map inferInstance pK
           fun q ↦ let ⟨g, hg⟩ := mk'_surjective K q; ⟨mk' F g, hg⟩
@@ -999,7 +1008,8 @@ theorem Group.exists_split_crown_of_frattini_eq_bot [Finite G] [Group.IsSolvable
         refine QuotientGroup.induction_on q fun c ↦
           Additive.toMul.injective (QuotientGroup.eq.mpr ?_)
         have hce : ⁅mk' K g, mk' K (c : G)⁆ = 1 := mem_bot.mp
-          (hcb ▸ commutator_mem_commutator (mem_map.mpr ⟨mk' F g, hg, rfl⟩) (mem_map_of_mem _ c.2))
+          (hcb ▸ commutator_mem_commutator (mem_map.mpr ⟨mk' F g, hg, rfl⟩)
+              (mem_map_of_mem _ c.property))
         exact show (g * (c : G) * g⁻¹)⁻¹ * (c : G) ∈ K from QuotientGroup.eq.mp (mul_inv_eq_one.mp
           (by simpa [commutatorElement_def, map_mul, map_inv, mul_assoc] using hce))
       rw [moduleCentralizer_eq_of_isGModuleIso hCK_iso,
@@ -1045,7 +1055,8 @@ theorem Subgroup.eq_top_of_sup_crownKernel_and_sup_splitCrown_eq_top [Finite G]
   have hUC : U ≤ C := le_sup_right.trans hRU_sup.le; have hUcomm : IsMulCommutative U :=
     let φ := (mk' (R.subgroupOf C)).comp (inclusion hUC)
     have hinj : Function.Injective φ := (injective_iff_map_eq_one φ).mpr fun u hu ↦
-      Subtype.ext (mem_bot.mp (hRU_inf ▸ ⟨(eq_one_iff (⟨(u : G), hUC u.2⟩ : C)).mp hu, u.2⟩))
+      Subtype.ext (mem_bot.mp (hRU_inf ▸ ⟨(eq_one_iff
+          (⟨(u : G), hUC u.property⟩ : C)).mp hu, u.property⟩))
     ⟨⟨fun _ _ ↦ hinj (by rw [map_mul, map_mul, mul_comm'])⟩⟩
   by_contra hH; obtain ⟨M, hM, hHM⟩ := (IsCoatomic.eq_top_or_exists_le_coatom H).resolve_left hH
   have hMU : M ⊔ U = ⊤ := eq_top_iff.mpr (hHU ▸ sup_le_sup_right hHM U)

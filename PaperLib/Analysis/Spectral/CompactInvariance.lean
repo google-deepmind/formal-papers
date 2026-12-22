@@ -9,18 +9,21 @@ public import PaperLib.Analysis.Normed.BanachLattice.Basic
 public import PaperLib.Analysis.Normed.KreinRutman.Basic
 public import PaperLib.Analysis.Spectral.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.Transpose
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 public import TauCeti.Analysis.Normed.Module.Dual.Complexification
 public import TauCeti.Analysis.Normed.Module.Dual.Spectrum
 public import TauCeti.Analysis.Normed.Operator.Compact.Adjoint
 
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Spectral and Multiplicity Invariance for Compact and Positive Operators
 
 This module develops reusable spectral and algebraic-multiplicity invariance principles for
 positive operators on Banach lattices, Banach transposes, operator products, dense-range
-intertwiners, and compatible Banach-space intersections.
+intertwiners, and compatible couples of Banach spaces (`TauCeti.CompatibleCouple`).
 
 ## Main declarations
 
@@ -37,25 +40,31 @@ intertwiners, and compatible Banach-space intersections.
   `hasAscent_complexify_precomp_iff`, `algebraicMultiplicity_complexify_precomp`,
   `finrank_maxGenEigenspace_complexify_precomp`.
 * Product commutation (`A ∘L B` vs `B ∘L A`):
-  `zero_mem_spectrum_of_infiniteDimensional_of_isCompactOperator`,
   `spectrum_sdiff_zero_comp_comm`, `gelfandRadius_comp_comm`,
   `spectrum_comp_comm_of_finiteDimensional`, `spectrum_comp_comm_of_isCompactOperator`,
   `mapsTo_iteratedKernel_comp`, `iteratedKernelCompEquiv`, `finrank_iteratedKernel_comp_comm`,
   `hasAscent_comp_comm_iff`, `algebraicMultiplicity_comp_comm`, `maxGenEigenspaceCompEquiv`,
   `finrank_maxGenEigenspace_comp_comm`.
-* Dense intertwiners and compatible Banach intersections: `mapsTo_iteratedKernel_of_intertwine`,
-  `iteratedKernelIntertwineEquiv`, `finrank_iteratedKernel_eq_of_intertwine_denseRange`,
+* Dense intertwiners and compatible Banach couples (`TauCeti.CompatibleCouple`):
+  `mapsTo_iteratedKernel_of_intertwine`, `iteratedKernelIntertwineEquiv`,
+  `finrank_iteratedKernel_eq_of_intertwine_denseRange`,
   `hasAscent_iff_of_intertwine_denseRange`, `algebraicMultiplicity_eq_of_intertwine_denseRange`,
   `finrank_maxGenEigenspace_eq_of_intertwine_denseRange`,
-  `gelfandRadius_eq_of_intertwine_denseRange_of_isRCLikeNormedField`, `BanachIntersection`,
-  `BanachIntersection.fstCLM`, `BanachIntersection.sndCLM`, `BanachIntersection.clmOfConsistent`,
-  `BanachIntersection.spectrum_sdiff_zero_eq_of_consistent`,
-  `BanachIntersection.spectrum_eq_of_consistent_infiniteDimensional`,
-  `BanachIntersection.spectrum_eq_of_consistent_finiteDimensional`,
-  `BanachIntersection.gelfandRadius_eq_of_consistent`,
-  `BanachIntersection.hasAscent_iff_of_consistent`,
-  `BanachIntersection.algebraicMultiplicity_eq_of_consistent`,
-  `BanachIntersection.finrank_maxGenEigenspace_eq_of_consistent`.
+  `gelfandRadius_eq_of_intertwine_denseRange_of_isRCLikeNormedField`,
+  `TauCeti.CompatibleCouple.norm_interMap_le`,
+  `TauCeti.CompatibleCouple.spectrum_sdiff_zero_eq_of_consistent`,
+  `TauCeti.CompatibleCouple.spectrum_eq_of_consistent_infiniteDimensional`,
+  `TauCeti.CompatibleCouple.spectrum_eq_of_consistent_finiteDimensional`,
+  `TauCeti.CompatibleCouple.gelfandRadius_eq_of_consistent`,
+  `TauCeti.CompatibleCouple.hasAscent_iff_of_consistent`,
+  `TauCeti.CompatibleCouple.algebraicMultiplicity_eq_of_consistent`,
+  `TauCeti.CompatibleCouple.finrank_maxGenEigenspace_eq_of_consistent`.
+
+## References
+
+* Jean-François Delmas, Dylan Dronnier, Pierre-André Zitt, *The effective reproduction number:
+  convexity, concavity and invariance*, arXiv:2211.11862 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -365,20 +374,6 @@ end ComplexifiedTranspose
 
 section ProductCommutation
 
-/-- On an infinite-dimensional normed space over a complete nontrivially normed field, `0` always
-belongs to the spectrum of every compact operator. -/
-theorem zero_mem_spectrum_of_infiniteDimensional_of_isCompactOperator {𝕜 E : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (hinf : ¬ FiniteDimensional 𝕜 E) {T : E →L[𝕜] E} (hT : IsCompactOperator T) :
-    (0 : 𝕜) ∈ spectrum 𝕜 T := by
-  rw [spectrum.zero_mem_iff]
-  rintro ⟨u, hu⟩
-  have hid_eq : (1 : E →L[𝕜] E) = T.comp (↑u⁻¹ : E →L[𝕜] E) := by
-    rw [← mul_def, ← hu, Units.mul_inv]
-  have hid_cpt : IsCompactOperator (_root_.id : E → E) := by
-    change IsCompactOperator ⇑(1 : E →L[𝕜] E); rw [hid_eq]; exact hT.comp_clm _
-  exact hinf (FiniteDimensional.of_isCompactOperator_id hid_cpt)
-
 private lemma gelfandRadius_comp_le_comm {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     (A : F →L[𝕜] E) (B : E →L[𝕜] F) :
@@ -526,22 +521,22 @@ with polynomial inverse `y ↦ A (∑_{j < k} μ^{-(j+1)} (μ • 1 - B.comp A)^
 noncomputable def iteratedKernelCompEquiv (A : F →L[𝕜] E) (B : E →L[𝕜] F) {μ : 𝕜} (hμ : μ ≠ 0)
     (k : ℕ) :
     iteratedKernel (A.comp B) μ k ≃ₗ[𝕜] iteratedKernel (B.comp A) μ k where
-  toFun x := ⟨B x.1, mapsTo_iteratedKernel_comp A B μ k x.2⟩
-  invFun y := ⟨A (∑ j ∈ Finset.range k, (μ⁻¹) ^ (j + 1) • (shiftedCLM (B.comp A) μ ^ j) y.1),
-    mapsTo_iteratedKernel_comp B A μ k (mem_iteratedKernel_geom_sum μ k y.2)⟩
-  map_add' x y := Subtype.ext (map_add B x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul B c x.1)
+  toFun x := ⟨B x.val, mapsTo_iteratedKernel_comp A B μ k x.property⟩
+  invFun y := ⟨A (∑ j ∈ Finset.range k, (μ⁻¹) ^ (j + 1) • (shiftedCLM (B.comp A) μ ^ j) y.val),
+    mapsTo_iteratedKernel_comp B A μ k (mem_iteratedKernel_geom_sum μ k y.property)⟩
+  map_add' x y := Subtype.ext (map_add B x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul B c x.val)
   left_inv x := Subtype.ext <| by
-    have hinv := comp_geom_sum_shiftedCLM hμ k x.2
+    have hinv := comp_geom_sum_shiftedCLM hμ k x.property
     rw [comp_apply] at hinv
-    have hsum : (∑ j ∈ Finset.range k, (μ⁻¹) ^ (j + 1) • (shiftedCLM (B.comp A) μ ^ j) (B x.1)) =
-        B (∑ j ∈ Finset.range k, (μ⁻¹) ^ (j + 1) • (shiftedCLM (A.comp B) μ ^ j) x.1) := by
+    have hsum : (∑ j ∈ Finset.range k, (μ⁻¹) ^ (j + 1) • (shiftedCLM (B.comp A) μ ^ j) (B x.val)) =
+        B (∑ j ∈ Finset.range k, (μ⁻¹) ^ (j + 1) • (shiftedCLM (A.comp B) μ ^ j) x.val) := by
       rw [map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_smul, ← comp_apply (shiftedCLM (B.comp A) μ ^ j) B x.1,
+      rw [map_smul, ← comp_apply (shiftedCLM (B.comp A) μ ^ j) B x.val,
         ← comp_shiftedCLM_pow A B μ j, comp_apply]
     exact (congrArg A hsum).trans hinv
-  right_inv y := Subtype.ext (comp_geom_sum_shiftedCLM hμ k y.2)
+  right_inv y := Subtype.ext (comp_geom_sum_shiftedCLM hμ k y.property)
 
 @[simp]
 theorem iteratedKernelCompEquiv_apply_coe (A : F →L[𝕜] E) (B : E →L[𝕜] F) {μ : 𝕜} (hμ : μ ≠ 0)
@@ -663,8 +658,8 @@ theorem spectrum_comp_comm_of_isCompactOperator {A B : E →L[𝕜] E}
     spectrum 𝕜 (A.comp B) = spectrum 𝕜 (B.comp A) := by
   by_cases hfin : FiniteDimensional 𝕜 E
   · exact spectrum_comp_comm_of_finiteDimensional A B
-  · have h0AB := zero_mem_spectrum_of_infiniteDimensional_of_isCompactOperator hfin hAB
-    have h0BA := zero_mem_spectrum_of_infiniteDimensional_of_isCompactOperator hfin hBA
+  · have h0AB := hAB.zero_mem_spectrum hfin
+    have h0BA := hBA.zero_mem_spectrum hfin
     have hnonzero := spectrum_sdiff_zero_comp_comm A B
     ext μ
     by_cases hμ : μ = 0
@@ -859,7 +854,7 @@ end DenseIntertwine
 
 end ContinuousLinearMap
 
-/-! ### Section 4b: Banach intersection of embedded normed spaces and consistent operators -/
+/-! ### Section 4b: Compatible Banach couples and consistent operators -/
 
 private lemma norm_pow_restrictScalars_eq {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
     [NormedSpace 𝕜 G] (T : G →L[𝕜] G) (n : ℕ) :
@@ -894,384 +889,204 @@ theorem ContinuousLinearMap.gelfandRadius_eq_of_intertwine_denseRange_of_isRCLik
   exact ContinuousLinearMap.gelfandRadius_eq_of_intertwine_denseRange (ι := ι.restrictScalars ℝ)
     hinj hdense hTE hTF hcomm
 
-/-- The Banach intersection `{(x, y) ∈ E × F : ιE x = ιF y}` of two spaces embedded into an
-ambient space `X`, defined as a distinct type carrying the sum norm `‖u.fst‖ + ‖u.snd‖`. -/
-@[expose]
-def BanachIntersection {𝕜 E F X : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-    [TopologicalSpace E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] [AddCommMonoid X]
-    [Module 𝕜 X] [TopologicalSpace X] (ιE : E →L[𝕜] X) (ιF : F →L[𝕜] X) : Type _ :=
-  {p : E × F // ιE p.1 = ιF p.2}
+namespace TauCeti.CompatibleCouple
 
-namespace BanachIntersection
+private lemma interFst_interMap {𝕜 X₀ X₁ V Y₀ Y₁ W : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+    [NormedAddCommGroup Y₀] [NormedSpace 𝕜 Y₀] [NormedAddCommGroup Y₁] [NormedSpace 𝕜 Y₁]
+    [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W] [ContinuousAdd W]
+    (C : CompatibleCouple 𝕜 X₀ X₁ V) {D : CompatibleCouple 𝕜 Y₀ Y₁ W}
+    (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)))
+    (u : C.inter) :
+    D.interFst (C.interMap T₀ T₁ h u) = T₀ (C.interFst u) := by
+  rw [D.interFst_apply, C.interFst_apply, C.coe_interMap_fst]
 
-section Basic
+private lemma interSnd_interMap {𝕜 X₀ X₁ V Y₀ Y₁ W : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+    [NormedAddCommGroup Y₀] [NormedSpace 𝕜 Y₀] [NormedAddCommGroup Y₁] [NormedSpace 𝕜 Y₁]
+    [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W] [ContinuousAdd W]
+    (C : CompatibleCouple 𝕜 X₀ X₁ V) {D : CompatibleCouple 𝕜 Y₀ Y₁ W}
+    (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)))
+    (u : C.inter) :
+    D.interSnd (C.interMap T₀ T₁ h u) = T₁ (C.interSnd u) := by
+  rw [D.interSnd_apply, C.interSnd_apply, C.coe_interMap_snd]
 
-variable {𝕜 E F X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
-  {ιE : E →L[𝕜] X} {ιF : F →L[𝕜] X}
-
-/-- First coordinate in `E` of an element of `BanachIntersection ιE ιF`. -/
-@[expose] def fst (u : BanachIntersection ιE ιF) : E := u.1.1
-
-/-- Second coordinate in `F` of an element of `BanachIntersection ιE ιF`. -/
-@[expose] def snd (u : BanachIntersection ιE ιF) : F := u.1.2
-
-/-- Construct an element of `BanachIntersection ιE ιF` from `x : E`, `y : F`, and `ιE x = ιF y`. -/
-@[expose] def mk (x : E) (y : F) (h : ιE x = ιF y) : BanachIntersection ιE ιF := ⟨(x, y), h⟩
-
-/-- Compatibility equation `ιE u.fst = ιF u.snd` in `X`. -/
-theorem map_fst_eq_map_snd (u : BanachIntersection ιE ιF) : ιE u.fst = ιF u.snd := u.2
-
-/-- Extensionality of elements in `BanachIntersection ιE ιF` by their two coordinates. -/
-@[ext] theorem ext {u v : BanachIntersection ιE ιF} (h1 : u.fst = v.fst) (h2 : u.snd = v.snd) :
-    u = v := Subtype.ext (Prod.ext h1 h2)
-
-@[simp] theorem fst_mk (x : E) (y : F) (h : ιE x = ιF y) : (mk x y h).fst = x := rfl
-
-@[simp] theorem snd_mk (x : E) (y : F) (h : ιE x = ιF y) : (mk x y h).snd = y := rfl
-
-/-- Additive commutative group structure on `BanachIntersection ιE ιF`. -/
-instance instAddCommGroup : AddCommGroup (BanachIntersection ιE ιF) where
-  zero := mk 0 0 (by simp)
-  add u v := mk (u.fst + v.fst) (u.snd + v.snd)
-    (by rw [map_add, map_add, u.map_fst_eq_map_snd, v.map_fst_eq_map_snd])
-  neg u := mk (-u.fst) (-u.snd) (by rw [map_neg, map_neg, u.map_fst_eq_map_snd])
-  sub u v := mk (u.fst - v.fst) (u.snd - v.snd)
-    (by rw [map_sub, map_sub, u.map_fst_eq_map_snd, v.map_fst_eq_map_snd])
-  nsmul n u := mk (n • u.fst) (n • u.snd) (by rw [map_nsmul, map_nsmul, u.map_fst_eq_map_snd])
-  zsmul n u := mk (n • u.fst) (n • u.snd) (by rw [map_zsmul, map_zsmul, u.map_fst_eq_map_snd])
-  add_assoc _ _ _ := ext (add_assoc _ _ _) (add_assoc _ _ _)
-  zero_add _ := ext (zero_add _) (zero_add _)
-  add_zero _ := ext (add_zero _) (add_zero _)
-  neg_add_cancel _ := ext (neg_add_cancel _) (neg_add_cancel _)
-  sub_eq_add_neg _ _ := ext (sub_eq_add_neg _ _) (sub_eq_add_neg _ _)
-  add_comm _ _ := ext (add_comm _ _) (add_comm _ _)
-  nsmul_zero _ := ext (zero_nsmul _) (zero_nsmul _)
-  nsmul_succ _ _ := ext (succ_nsmul _ _) (succ_nsmul _ _)
-  zsmul_zero' _ := ext (zero_zsmul _) (zero_zsmul _)
-  zsmul_succ' _ _ := ext (SubNegMonoid.zsmul_succ' _ _) (SubNegMonoid.zsmul_succ' _ _)
-  zsmul_neg' _ _ := ext (SubNegMonoid.zsmul_neg' _ _) (SubNegMonoid.zsmul_neg' _ _)
-
-@[simp] theorem fst_zero : (0 : BanachIntersection ιE ιF).fst = 0 := rfl
-
-@[simp] theorem snd_zero : (0 : BanachIntersection ιE ιF).snd = 0 := rfl
-
-@[simp] theorem fst_add (u v : BanachIntersection ιE ιF) : (u + v).fst = u.fst + v.fst := rfl
-
-@[simp] theorem snd_add (u v : BanachIntersection ιE ιF) : (u + v).snd = u.snd + v.snd := rfl
-
-@[simp] theorem fst_neg (u : BanachIntersection ιE ιF) : (-u).fst = -u.fst := rfl
-
-@[simp] theorem snd_neg (u : BanachIntersection ιE ιF) : (-u).snd = -u.snd := rfl
-
-@[simp] theorem fst_sub (u v : BanachIntersection ιE ιF) : (u - v).fst = u.fst - v.fst := rfl
-
-@[simp] theorem snd_sub (u v : BanachIntersection ιE ιF) : (u - v).snd = u.snd - v.snd := rfl
-
-/-- `𝕜`-module structure on `BanachIntersection ιE ιF`. -/
-instance instModule : Module 𝕜 (BanachIntersection ιE ιF) where
-  smul c u := mk (c • u.fst) (c • u.snd) (by rw [map_smul, map_smul, u.map_fst_eq_map_snd])
-  one_smul _ := ext (one_smul _ _) (one_smul _ _)
-  mul_smul _ _ _ := ext (mul_smul _ _ _) (mul_smul _ _ _)
-  smul_zero _ := ext (smul_zero _) (smul_zero _)
-  smul_add _ _ _ := ext (smul_add _ _ _) (smul_add _ _ _)
-  add_smul _ _ _ := ext (add_smul _ _ _) (add_smul _ _ _)
-  zero_smul _ := ext (zero_smul _ _) (zero_smul _ _)
-
-@[simp] theorem fst_smul (c : 𝕜) (u : BanachIntersection ιE ιF) : (c • u).fst = c • u.fst := rfl
-
-@[simp] theorem snd_smul (c : 𝕜) (u : BanachIntersection ιE ιF) : (c • u).snd = c • u.snd := rfl
-
-/-- The sum norm `‖u‖ = ‖u.fst‖ + ‖u.snd‖` on `BanachIntersection ιE ιF`. -/
-instance instNorm : Norm (BanachIntersection ιE ιF) where norm u := ‖u.fst‖ + ‖u.snd‖
-
-/-- Definitional formula for the sum norm on `BanachIntersection ιE ιF`. -/
-theorem norm_def (u : BanachIntersection ιE ιF) : ‖u‖ = ‖u.fst‖ + ‖u.snd‖ := rfl
-
-/-- The `E`-norm of the first coordinate is bounded by the intersection norm. -/
-theorem norm_fst_le (u : BanachIntersection ιE ιF) : ‖u.fst‖ ≤ ‖u‖ :=
-  le_add_of_nonneg_right (norm_nonneg u.snd)
-
-/-- The `F`-norm of the second coordinate is bounded by the intersection norm. -/
-theorem norm_snd_le (u : BanachIntersection ιE ιF) : ‖u.snd‖ ≤ ‖u‖ :=
-  le_add_of_nonneg_left (norm_nonneg u.fst)
-
-/-- `NormedSpace.Core` witness for the sum norm on `BanachIntersection ιE ιF`. -/
-lemma normedSpaceCore : NormedSpace.Core 𝕜 (BanachIntersection ιE ιF) where
-  norm_nonneg u := add_nonneg (norm_nonneg u.fst) (norm_nonneg u.snd)
-  norm_eq_zero_iff u := by
-    rw [norm_def, add_eq_zero_iff_of_nonneg (norm_nonneg _) (norm_nonneg _), norm_eq_zero,
-      norm_eq_zero]
-    exact ⟨fun ⟨h1, h2⟩ ↦ ext h1 h2, fun h ↦ by rw [h]; exact ⟨fst_zero, snd_zero⟩⟩
-  norm_smul c u := by rw [norm_def, norm_def, fst_smul, snd_smul, norm_smul, norm_smul, mul_add]
-  norm_triangle u v := by
-    rw [norm_def, norm_def, norm_def, fst_add, snd_add]
-    linarith [norm_add_le u.fst v.fst, norm_add_le u.snd v.snd]
-
-/-- Normed additive group structure on `BanachIntersection ιE ιF` with the sum norm. -/
-noncomputable instance instNormedAddCommGroup : NormedAddCommGroup (BanachIntersection ιE ιF) :=
-  NormedAddCommGroup.ofCore normedSpaceCore
-
-/-- Normed `𝕜`-vector space structure on `BanachIntersection ιE ιF`. -/
-noncomputable instance instNormedSpace : NormedSpace 𝕜 (BanachIntersection ιE ιF) :=
-  NormedSpace.ofCore normedSpaceCore
-
-/-- Continuous linear projection `BanachIntersection ιE ιF →L[𝕜] E`. -/
-noncomputable def fstCLM (ιE : E →L[𝕜] X) (ιF : F →L[𝕜] X) : BanachIntersection ιE ιF →L[𝕜] E :=
-  LinearMap.mkContinuous ({ toFun := fst, map_add' := fst_add, map_smul' := fst_smul } :
-      BanachIntersection ιE ιF →ₗ[𝕜] E) 1 fun u ↦ by
-    change ‖u.fst‖ ≤ 1 * ‖u‖; simpa only [one_mul] using norm_fst_le u
-
-/-- Continuous linear projection `BanachIntersection ιE ιF →L[𝕜] F`. -/
-noncomputable def sndCLM (ιE : E →L[𝕜] X) (ιF : F →L[𝕜] X) : BanachIntersection ιE ιF →L[𝕜] F :=
-  LinearMap.mkContinuous ({ toFun := snd, map_add' := snd_add, map_smul' := snd_smul } :
-      BanachIntersection ιE ιF →ₗ[𝕜] F) 1 fun u ↦ by
-    change ‖u.snd‖ ≤ 1 * ‖u‖; simpa only [one_mul] using norm_snd_le u
-
-@[simp] theorem fstCLM_apply (u : BanachIntersection ιE ιF) : fstCLM ιE ιF u = u.fst := by rfl
-
-@[simp] theorem sndCLM_apply (u : BanachIntersection ιE ιF) : sndCLM ιE ιF u = u.snd := by rfl
-
-/-- The first-coordinate projection `fstCLM ιE ιF` has operator norm at most `1`. -/
-theorem norm_fstCLM_le_one : ‖fstCLM ιE ιF‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one fun u ↦ by
-    change ‖u.fst‖ ≤ 1 * ‖u‖; simpa only [one_mul] using norm_fst_le u
-
-/-- The second-coordinate projection `sndCLM ιE ιF` has operator norm at most `1`. -/
-theorem norm_sndCLM_le_one : ‖sndCLM ιE ιF‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one fun u ↦ by
-    change ‖u.snd‖ ≤ 1 * ‖u‖; simpa only [one_mul] using norm_snd_le u
-
-/-- If `ιF` is injective, then `fstCLM ιE ιF` is injective. -/
-theorem fstCLM_injective (hinjF : Function.Injective ιF) : Function.Injective (fstCLM ιE ιF) :=
-  fun u v h ↦ ext h <| hinjF <| by
-    rw [← u.map_fst_eq_map_snd, ← v.map_fst_eq_map_snd]; exact congrArg ιE h
-
-/-- If `ιE` is injective, then `sndCLM ιE ιF` is injective. -/
-theorem sndCLM_injective (hinjE : Function.Injective ιE) : Function.Injective (sndCLM ιE ιF) :=
-  fun u v h ↦ ext (hinjE <| by
-    rw [u.map_fst_eq_map_snd, v.map_fst_eq_map_snd]; exact congrArg ιF h) h
-
-/-- When `E` and `F` are Banach spaces and `X` is Hausdorff (`T2Space X`), `BanachIntersection`
-is a Banach space under the sum norm. -/
-instance instCompleteSpace [CompleteSpace E] [CompleteSpace F] [T2Space X] :
-    CompleteSpace (BanachIntersection ιE ιF) := by
-  refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
-  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete ((fstCLM ιE ιF).lipschitzWith.cauchySeq_comp hu)
-  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete ((sndCLM ιE ιF).lipschitzWith.cauchySeq_comp hu)
-  have hE : Tendsto (fun n ↦ ιE (u n).fst) atTop (𝓝 (ιE x)) := (ιE.continuous.tendsto x).comp hx
-  have hF : Tendsto (fun n ↦ ιF (u n).snd) atTop (𝓝 (ιF y)) := (ιF.continuous.tendsto y).comp hy
-  have heq : (fun n ↦ ιE (u n).fst) = fun n ↦ ιF (u n).snd :=
-    funext fun n ↦ (u n).map_fst_eq_map_snd
-  have hxy : ιE x = ιF y := tendsto_nhds_unique (heq ▸ hE) hF
-  refine ⟨mk x y hxy, ?_⟩
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hnorm : (fun n ↦ ‖u n - mk x y hxy‖) = fun n ↦ ‖(u n).fst - x‖ + ‖(u n).snd - y‖ :=
-    funext fun _ ↦ by simp [norm_def]
-  rw [hnorm, ← add_zero (0 : ℝ)]
-  exact (tendsto_iff_norm_sub_tendsto_zero.mp hx).add (tendsto_iff_norm_sub_tendsto_zero.mp hy)
-
-end Basic
+/-- The induced operator `C.interMap T₀ T₁ h` has operator norm bounded by `max ‖T₀‖ ‖T₁‖`. -/
+theorem norm_interMap_le {𝕜 X₀ X₁ V Y₀ Y₁ W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+    [NormedAddCommGroup Y₀] [NormedSpace 𝕜 Y₀] [NormedAddCommGroup Y₁] [NormedSpace 𝕜 Y₁]
+    [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W] [ContinuousAdd W]
+    (C : CompatibleCouple 𝕜 X₀ X₁ V) {D : CompatibleCouple 𝕜 Y₀ Y₁ W}
+    (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x))) :
+    ‖C.interMap T₀ T₁ h‖ ≤ max ‖T₀‖ ‖T₁‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (le_max_of_le_left (norm_nonneg T₀)) fun u ↦ by
+    rw [D.norm_inter, C.coe_interMap_fst, C.coe_interMap_snd, ← C.interFst_apply,
+      ← C.interSnd_apply]
+    exact max_le
+      ((T₀.le_opNorm _).trans
+        (mul_le_mul (le_max_left _ _) (C.norm_interFst_le u) (norm_nonneg _)
+          (le_max_of_le_left (norm_nonneg T₀))))
+      ((T₁.le_opNorm _).trans
+        (mul_le_mul (le_max_right _ _) (C.norm_interSnd_le u) (norm_nonneg _)
+          (le_max_of_le_left (norm_nonneg T₀))))
 
 section ConsistentOperators
 
-variable {𝕜 E F X : Type*} [NontriviallyNormedField 𝕜]
+variable {𝕜 E F X : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X] {ιE : E →L[𝕜] X} {ιF : F →L[𝕜] X}
-
-/-- Underlying linear map on `BanachIntersection ιE ιF` induced by consistent operators `T_E` and
-`T_F`. -/
-@[expose] def linearMapOfConsistent (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd)) :
-    BanachIntersection ιE ιF →ₗ[𝕜] BanachIntersection ιE ιF where
-  toFun u := mk (T_E u.fst) (T_F u.snd) (hcons u)
-  map_add' u v := ext (map_add T_E u.fst v.fst) (map_add T_F u.snd v.snd)
-  map_smul' c u := ext (map_smul T_E c u.fst) (map_smul T_F c u.snd)
-
-/-- Sequential closedness of the graph of `linearMapOfConsistent T_E T_F hcons`. -/
-theorem seqClosedGraph_linearMapOfConsistent (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
-    (u : ℕ → BanachIntersection ιE ιF) (v w : BanachIntersection ιE ιF)
-    (hu : Tendsto u atTop (𝓝 v))
-    (hw : Tendsto (linearMapOfConsistent T_E T_F hcons ∘ u) atTop (𝓝 w)) :
-    w = linearMapOfConsistent T_E T_F hcons v :=
-  ext (tendsto_nhds_unique (((fstCLM ιE ιF).continuous.tendsto w).comp hw)
-        ((T_E.continuous.tendsto v.fst).comp (((fstCLM ιE ιF).continuous.tendsto v).comp hu)))
-    (tendsto_nhds_unique (((sndCLM ιE ιF).continuous.tendsto w).comp hw)
-        ((T_F.continuous.tendsto v.snd).comp (((sndCLM ιE ιF).continuous.tendsto v).comp hu)))
-
-variable [CompleteSpace E] [CompleteSpace F] [T2Space X]
-
-/-- Continuous linear operator on `BanachIntersection ιE ιF` induced by consistent bounded
-operators `T_E : E →L[𝕜] E` and `T_F : F →L[𝕜] F`, constructed via the closed graph theorem. -/
-noncomputable def clmOfConsistent (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd)) :
-    BanachIntersection ιE ιF →L[𝕜] BanachIntersection ιE ιF :=
-  ContinuousLinearMap.ofSeqClosedGraph (seqClosedGraph_linearMapOfConsistent T_E T_F hcons)
-
-@[simp] theorem fst_clmOfConsistent (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
-    (u : BanachIntersection ιE ιF) : (clmOfConsistent T_E T_F hcons u).fst = T_E u.fst := by rfl
-
-@[simp] theorem snd_clmOfConsistent (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
-    (u : BanachIntersection ιE ιF) : (clmOfConsistent T_E T_F hcons u).snd = T_F u.snd := by rfl
-
-/-- The induced operator `clmOfConsistent T_E T_F hcons` has norm bounded by `max ‖T_E‖ ‖T_F‖`. -/
-theorem norm_clmOfConsistent_le (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd)) :
-    ‖clmOfConsistent T_E T_F hcons‖ ≤ max ‖T_E‖ ‖T_F‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (le_max_of_le_left (norm_nonneg T_E)) fun u ↦ by
-    rw [norm_def, fst_clmOfConsistent, snd_clmOfConsistent, norm_def, mul_add]
-    exact add_le_add ((T_E.le_opNorm u.fst).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
-      ((T_F.le_opNorm u.snd).trans
-        (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)))
-
-variable [IsRCLikeNormedField 𝕜]
-
-/-- On compatible Banach spaces (`DenseRange (fstCLM ιE ιF)` and `DenseRange (sndCLM ιE ιF)`),
-consistent compact operators `T_E` and `T_F` whose induced operator on `BanachIntersection ιE ιF`
-is compact have identical nonzero spectra. -/
-theorem spectrum_sdiff_zero_eq_of_consistent (hinjE : Function.Injective ιE)
-    (hinjF : Function.Injective ιF) (hdenseE : DenseRange (fstCLM ιE ιF))
-    (hdenseF : DenseRange (sndCLM ιE ιF)) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
-    (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
-    (hTI : IsCompactOperator (clmOfConsistent T_E T_F hcons)) :
-    spectrum 𝕜 T_E \ {0} = spectrum 𝕜 T_F \ {0} :=
-  (ContinuousLinearMap.spectrum_sdiff_zero_eq_of_intertwine_denseRange
-    (ι := (fstCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] E)) (fstCLM_injective hinjF) hdenseE
-    hTE hTI fun _ ↦ rfl).trans
-  (ContinuousLinearMap.spectrum_sdiff_zero_eq_of_intertwine_denseRange
-    (ι := (sndCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] F)) (sndCLM_injective hinjE) hdenseF
-    hTF hTI fun _ ↦ rfl).symm
-
-/-- On compatible infinite-dimensional Banach spaces, consistent compact operators `T_E` and `T_F`
-whose induced operator on `BanachIntersection ιE ιF` is compact have identical full spectra. -/
-theorem spectrum_eq_of_consistent_infiniteDimensional (hinjE : Function.Injective ιE)
-    (hinjF : Function.Injective ιF) (hdenseE : DenseRange (fstCLM ιE ιF))
-    (hdenseF : DenseRange (sndCLM ιE ιF)) (hinfE : ¬ FiniteDimensional 𝕜 E)
-    (hinfF : ¬ FiniteDimensional 𝕜 F) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
-    (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
-    (hTI : IsCompactOperator (clmOfConsistent T_E T_F hcons)) :
-    spectrum 𝕜 T_E = spectrum 𝕜 T_F := by
-  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  have h0E :=
-    ContinuousLinearMap.zero_mem_spectrum_of_infiniteDimensional_of_isCompactOperator hinfE hTE
-  have h0F :=
-    ContinuousLinearMap.zero_mem_spectrum_of_infiniteDimensional_of_isCompactOperator hinfF hTF
-  have hnonzero :=
-    spectrum_sdiff_zero_eq_of_consistent hinjE hinjF hdenseE hdenseF hcons hTE hTF hTI
-  ext μ
-  by_cases hμ : μ = 0
-  · subst hμ; exact ⟨fun _ ↦ h0F, fun _ ↦ h0E⟩
-  · simpa [hμ] using congrArg (μ ∈ ·) hnonzero
+  [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X] [ContinuousAdd X]
+  (C : CompatibleCouple 𝕜 E F X)
 
 /-- On compatible finite-dimensional spaces, consistent operators `T_E` and `T_F` have identical
 full spectra. -/
 theorem spectrum_eq_of_consistent_finiteDimensional [FiniteDimensional 𝕜 E]
-    [FiniteDimensional 𝕜 F] (hinjE : Function.Injective ιE) (hinjF : Function.Injective ιF)
-    (hdenseE : DenseRange (fstCLM ιE ιF)) (hdenseF : DenseRange (sndCLM ιE ιF))
+    [FiniteDimensional 𝕜 F] (hdenseE : DenseRange C.interFst) (hdenseF : DenseRange C.interSnd)
     (T_E : E →L[𝕜] E) (T_F : F →L[𝕜] F)
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd)) :
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u))) :
     spectrum 𝕜 T_E = spectrum 𝕜 T_F := by
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let fE : BanachIntersection ιE ιF →ₗ[𝕜] E := fstCLM ιE ιF
-  let fF : BanachIntersection ιE ιF →ₗ[𝕜] F := sndCLM ιE ιF
+  let fE : C.inter →ₗ[𝕜] E := C.interFst
+  let fF : C.inter →ₗ[𝕜] F := C.interSnd
   have hsurjE : Function.Surjective fE := LinearMap.range_eq_top.mp <| SetLike.ext' <|
     Set.eq_univ_of_subset (closure_minimal Subset.rfl
       (LinearMap.range fE).isClosed_of_finiteDimensional) hdenseE.closure_eq
   have hsurjF : Function.Surjective fF := LinearMap.range_eq_top.mp <| SetLike.ext' <|
     Set.eq_univ_of_subset (closure_minimal Subset.rfl
       (LinearMap.range fF).isClosed_of_finiteDimensional) hdenseF.closure_eq
-  have _ : FiniteDimensional 𝕜 (BanachIntersection ιE ιF) :=
-    Module.Finite.of_injective fE (fstCLM_injective hinjF)
-  let eE : BanachIntersection ιE ιF ≃L[𝕜] E :=
-    (LinearEquiv.ofBijective fE ⟨fstCLM_injective hinjF, hsurjE⟩).toContinuousLinearEquiv
-  let eF : BanachIntersection ιE ιF ≃L[𝕜] F :=
-    (LinearEquiv.ofBijective fF ⟨sndCLM_injective hinjE, hsurjF⟩).toContinuousLinearEquiv
-  let TI := clmOfConsistent T_E T_F hcons
+  have _ : FiniteDimensional 𝕜 C.inter := Module.Finite.of_injective fE C.interFst_injective
+  let eE : C.inter ≃L[𝕜] E :=
+    (LinearEquiv.ofBijective fE ⟨C.interFst_injective, hsurjE⟩).toContinuousLinearEquiv
+  let eF : C.inter ≃L[𝕜] F :=
+    (LinearEquiv.ofBijective fF ⟨C.interSnd_injective, hsurjF⟩).toContinuousLinearEquiv
+  let TI := C.interMap T_E T_F hcons
   have hconjE : eE.conjContinuousAlgEquiv TI = T_E := by
     ext x; obtain ⟨u, rfl⟩ := eE.surjective x
-    change eE (TI (eE.symm (eE u))) = T_E (eE u); rw [eE.symm_apply_apply]; rfl
+    change eE (TI (eE.symm (eE u))) = T_E (eE u)
+    rw [eE.symm_apply_apply]
+    exact C.interFst_interMap T_E T_F hcons u
   have hconjF : eF.conjContinuousAlgEquiv TI = T_F := by
     ext y; obtain ⟨u, rfl⟩ := eF.surjective y
-    change eF (TI (eF.symm (eF u))) = T_F (eF u); rw [eF.symm_apply_apply]; rfl
+    change eF (TI (eF.symm (eF u))) = T_F (eF u)
+    rw [eF.symm_apply_apply]
+    exact C.interSnd_interMap T_E T_F hcons u
   rw [← hconjE, ← hconjF, ← ContinuousAlgEquiv.coe_toAlgEquiv,
     ← ContinuousAlgEquiv.coe_toAlgEquiv, AlgEquiv.spectrum_eq, AlgEquiv.spectrum_eq]
 
-/-- On compatible Banach spaces, consistent compact operators `T_E` and `T_F` whose induced
-operator on `BanachIntersection ιE ιF` is compact have identical Gelfand spectral radii. -/
-theorem gelfandRadius_eq_of_consistent (hinjE : Function.Injective ιE)
-    (hinjF : Function.Injective ιF) (hdenseE : DenseRange (fstCLM ιE ιF))
-    (hdenseF : DenseRange (sndCLM ιE ιF)) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
+/-- On compatible spaces, consistent compact operators `T_E` and `T_F` whose induced operator on
+`C.inter` is compact have identical Riesz ascents at every `μ ≠ 0`. -/
+theorem hasAscent_iff_of_consistent (hdenseE : DenseRange C.interFst)
+    (hdenseF : DenseRange C.interSnd) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u)))
     (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
-    (hTI : IsCompactOperator (clmOfConsistent T_E T_F hcons)) :
-    gelfandRadius T_E = gelfandRadius T_F :=
-  (ContinuousLinearMap.gelfandRadius_eq_of_intertwine_denseRange_of_isRCLikeNormedField
-    (ι := (fstCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] E)) (fstCLM_injective hinjF) hdenseE
-    hTE hTI fun _ ↦ rfl).trans
-  (ContinuousLinearMap.gelfandRadius_eq_of_intertwine_denseRange_of_isRCLikeNormedField
-    (ι := (sndCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] F)) (sndCLM_injective hinjE) hdenseF
-    hTF hTI fun _ ↦ rfl).symm
-
-/-- On compatible Banach spaces, consistent compact operators `T_E` and `T_F` whose induced
-operator on `BanachIntersection ιE ιF` is compact have identical Riesz ascents at every `μ ≠ 0`. -/
-theorem hasAscent_iff_of_consistent (hinjE : Function.Injective ιE)
-    (hinjF : Function.Injective ιF) (hdenseE : DenseRange (fstCLM ιE ιF))
-    (hdenseF : DenseRange (sndCLM ιE ιF)) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
-    (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
-    (hTI : IsCompactOperator (clmOfConsistent T_E T_F hcons)) {μ : 𝕜} (hμ : μ ≠ 0) (α : ℕ) :
+    (hTI : IsCompactOperator (C.interMap T_E T_F hcons)) {μ : 𝕜} (hμ : μ ≠ 0) (α : ℕ) :
     ContinuousLinearMap.HasAscent T_E μ α ↔ ContinuousLinearMap.HasAscent T_F μ α :=
   (ContinuousLinearMap.hasAscent_iff_of_intertwine_denseRange
-    (ι := (fstCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] E)) (fstCLM_injective hinjF) hdenseE
-    hTE hTI (fun _ ↦ rfl) hμ α).trans
+    (ι := (C.interFst : C.inter →ₗ[𝕜] E)) C.interFst_injective hdenseE
+    hTE hTI (fun u ↦ (C.interFst_interMap T_E T_F hcons u).symm) hμ α).trans
   (ContinuousLinearMap.hasAscent_iff_of_intertwine_denseRange
-    (ι := (sndCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] F)) (sndCLM_injective hinjE) hdenseF
-    hTF hTI (fun _ ↦ rfl) hμ α).symm
+    (ι := (C.interSnd : C.inter →ₗ[𝕜] F)) C.interSnd_injective hdenseF
+    hTF hTI (fun u ↦ (C.interSnd_interMap T_E T_F hcons u).symm) hμ α).symm
 
-/-- On compatible Banach spaces, consistent compact operators `T_E` and `T_F` whose induced
-operator on `BanachIntersection ιE ιF` is compact have identical algebraic multiplicities at every
-`μ ≠ 0` and order `α`. -/
-theorem algebraicMultiplicity_eq_of_consistent (hinjE : Function.Injective ιE)
-    (hinjF : Function.Injective ιF) (hdenseE : DenseRange (fstCLM ιE ιF))
-    (hdenseF : DenseRange (sndCLM ιE ιF)) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
+/-- On compatible spaces, consistent compact operators `T_E` and `T_F` whose induced operator on
+`C.inter` is compact have identical algebraic multiplicities at every `μ ≠ 0` and order `α`. -/
+theorem algebraicMultiplicity_eq_of_consistent (hdenseE : DenseRange C.interFst)
+    (hdenseF : DenseRange C.interSnd) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u)))
     (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
-    (hTI : IsCompactOperator (clmOfConsistent T_E T_F hcons)) {μ : 𝕜} (hμ : μ ≠ 0) (α : ℕ) :
+    (hTI : IsCompactOperator (C.interMap T_E T_F hcons)) {μ : 𝕜} (hμ : μ ≠ 0) (α : ℕ) :
     ContinuousLinearMap.algebraicMultiplicity T_E μ α =
       ContinuousLinearMap.algebraicMultiplicity T_F μ α :=
   (ContinuousLinearMap.algebraicMultiplicity_eq_of_intertwine_denseRange
-    (ι := (fstCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] E)) (fstCLM_injective hinjF) hdenseE
-    hTE hTI (fun _ ↦ rfl) hμ α).trans
+    (ι := (C.interFst : C.inter →ₗ[𝕜] E)) C.interFst_injective hdenseE
+    hTE hTI (fun u ↦ (C.interFst_interMap T_E T_F hcons u).symm) hμ α).trans
   (ContinuousLinearMap.algebraicMultiplicity_eq_of_intertwine_denseRange
-    (ι := (sndCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] F)) (sndCLM_injective hinjE) hdenseF
-    hTF hTI (fun _ ↦ rfl) hμ α).symm
+    (ι := (C.interSnd : C.inter →ₗ[𝕜] F)) C.interSnd_injective hdenseF
+    hTF hTI (fun u ↦ (C.interSnd_interMap T_E T_F hcons u).symm) hμ α).symm
 
 /-- Order-free algebraic-multiplicity invariance (`Module.finrank` of `Module.End.maxGenEigenspace`)
-for consistent compact operators on compatible Banach spaces at every `μ ≠ 0`. -/
-theorem finrank_maxGenEigenspace_eq_of_consistent (hinjE : Function.Injective ιE)
-    (hinjF : Function.Injective ιF) (hdenseE : DenseRange (fstCLM ιE ιF))
-    (hdenseF : DenseRange (sndCLM ιE ιF)) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
-    (hcons : ∀ u : BanachIntersection ιE ιF, ιE (T_E u.fst) = ιF (T_F u.snd))
+for consistent compact operators on compatible spaces at every `μ ≠ 0`. -/
+theorem finrank_maxGenEigenspace_eq_of_consistent (hdenseE : DenseRange C.interFst)
+    (hdenseF : DenseRange C.interSnd) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u)))
     (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
-    (hTI : IsCompactOperator (clmOfConsistent T_E T_F hcons)) {μ : 𝕜} (hμ : μ ≠ 0) :
+    (hTI : IsCompactOperator (C.interMap T_E T_F hcons)) {μ : 𝕜} (hμ : μ ≠ 0) :
     Module.finrank 𝕜 (Module.End.maxGenEigenspace T_E.toLinearMap μ) =
       Module.finrank 𝕜 (Module.End.maxGenEigenspace T_F.toLinearMap μ) :=
   (ContinuousLinearMap.finrank_maxGenEigenspace_eq_of_intertwine_denseRange
-    (ι := (fstCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] E)) (fstCLM_injective hinjF) hdenseE
-    hTE hTI (fun _ ↦ rfl) hμ).trans
+    (ι := (C.interFst : C.inter →ₗ[𝕜] E)) C.interFst_injective hdenseE
+    hTE hTI (fun u ↦ (C.interFst_interMap T_E T_F hcons u).symm) hμ).trans
   (ContinuousLinearMap.finrank_maxGenEigenspace_eq_of_intertwine_denseRange
-    (ι := (sndCLM ιE ιF : BanachIntersection ιE ιF →ₗ[𝕜] F)) (sndCLM_injective hinjE) hdenseF
-    hTF hTI (fun _ ↦ rfl) hμ).symm
+    (ι := (C.interSnd : C.inter →ₗ[𝕜] F)) C.interSnd_injective hdenseF
+    hTF hTI (fun u ↦ (C.interSnd_interMap T_E T_F hcons u).symm) hμ).symm
+
+section Banach
+
+variable [CompleteSpace E] [CompleteSpace F] [T1Space X]
+
+/-- On compatible Banach spaces (`DenseRange C.interFst` and `DenseRange C.interSnd`), consistent
+compact operators `T_E` and `T_F` whose induced operator `C.interMap T_E T_F hcons` on `C.inter`
+is compact have identical nonzero spectra. -/
+theorem spectrum_sdiff_zero_eq_of_consistent (hdenseE : DenseRange C.interFst)
+    (hdenseF : DenseRange C.interSnd) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u)))
+    (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
+    (hTI : IsCompactOperator (C.interMap T_E T_F hcons)) :
+    spectrum 𝕜 T_E \ {0} = spectrum 𝕜 T_F \ {0} := by
+  have _ : CompleteSpace C.inter := C.completeSpace_inter_of_t1Space
+  exact (ContinuousLinearMap.spectrum_sdiff_zero_eq_of_intertwine_denseRange
+      (ι := (C.interFst : C.inter →ₗ[𝕜] E)) C.interFst_injective hdenseE
+      hTE hTI fun u ↦ (C.interFst_interMap T_E T_F hcons u).symm).trans
+    (ContinuousLinearMap.spectrum_sdiff_zero_eq_of_intertwine_denseRange
+      (ι := (C.interSnd : C.inter →ₗ[𝕜] F)) C.interSnd_injective hdenseF
+      hTF hTI fun u ↦ (C.interSnd_interMap T_E T_F hcons u).symm).symm
+
+/-- On compatible infinite-dimensional Banach spaces, consistent compact operators `T_E` and `T_F`
+whose induced operator `C.interMap T_E T_F hcons` on `C.inter` is compact have identical full
+spectra. -/
+theorem spectrum_eq_of_consistent_infiniteDimensional (hdenseE : DenseRange C.interFst)
+    (hdenseF : DenseRange C.interSnd) (hinfE : ¬ FiniteDimensional 𝕜 E)
+    (hinfF : ¬ FiniteDimensional 𝕜 F) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u)))
+    (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
+    (hTI : IsCompactOperator (C.interMap T_E T_F hcons)) :
+    spectrum 𝕜 T_E = spectrum 𝕜 T_F := by
+  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  have h0E := hTE.zero_mem_spectrum hinfE
+  have h0F := hTF.zero_mem_spectrum hinfF
+  have hnonzero := C.spectrum_sdiff_zero_eq_of_consistent hdenseE hdenseF hcons hTE hTF hTI
+  ext μ
+  by_cases hμ : μ = 0
+  · subst hμ; exact ⟨fun _ ↦ h0F, fun _ ↦ h0E⟩
+  · simpa [hμ] using congrArg (μ ∈ ·) hnonzero
+
+/-- On compatible Banach spaces, consistent compact operators `T_E` and `T_F` whose induced
+operator `C.interMap T_E T_F hcons` on `C.inter` is compact have identical Gelfand spectral
+radii. -/
+theorem gelfandRadius_eq_of_consistent (hdenseE : DenseRange C.interFst)
+    (hdenseF : DenseRange C.interSnd) {T_E : E →L[𝕜] E} {T_F : F →L[𝕜] F}
+    (hcons : ∀ u : C.inter, C.fstToSum (T_E (C.interFst u)) = C.sndToSum (T_F (C.interSnd u)))
+    (hTE : IsCompactOperator T_E) (hTF : IsCompactOperator T_F)
+    (hTI : IsCompactOperator (C.interMap T_E T_F hcons)) :
+    gelfandRadius T_E = gelfandRadius T_F := by
+  have _ : CompleteSpace C.inter := C.completeSpace_inter_of_t1Space
+  exact (ContinuousLinearMap.gelfandRadius_eq_of_intertwine_denseRange_of_isRCLikeNormedField
+      (ι := (C.interFst : C.inter →ₗ[𝕜] E)) C.interFst_injective hdenseE
+      hTE hTI fun u ↦ (C.interFst_interMap T_E T_F hcons u).symm).trans
+    (ContinuousLinearMap.gelfandRadius_eq_of_intertwine_denseRange_of_isRCLikeNormedField
+      (ι := (C.interSnd : C.inter →ₗ[𝕜] F)) C.interSnd_injective hdenseF
+      hTF hTI fun u ↦ (C.interSnd_interMap T_E T_F hcons u).symm).symm
+
+end Banach
 
 end ConsistentOperators
 
-end BanachIntersection
+end TauCeti.CompatibleCouple
 
 /-! ### Section 5: Concrete two-dimensional witnesses and sharpness counterexamples -/
 

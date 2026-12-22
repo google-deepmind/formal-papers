@@ -61,18 +61,18 @@ private theorem exists_locallyFinite_double_cover [LocallyCompactSpace M]
   -- For each shell `m + 1` and each `x ∈ Kdiff (m + 1)`, pick nested precompact open neighborhoods
   -- `W'_x ⊆ closure W'_x ⊆ V_x ⊆ closure V_x ⊆ W i_x \ K m`.
   have hnbhd : ∀ (m : ℕ) (x : Kdiff (m + 1)),
-      ∃ (w v : Set M) (i : ι), IsOpen w ∧ IsOpen v ∧ x.1 ∈ w ∧
+      ∃ (w v : Set M) (i : ι), IsOpen w ∧ IsOpen v ∧ x.val ∈ w ∧
         closure w ⊆ v ∧ IsCompact (closure v) ∧ closure v ⊆ W i ∧ Disjoint v (K m) := by
     intro m x
-    have hxW : ∃ i, x.1 ∈ W i := mem_iUnion.mp (hWcov.symm ▸ mem_univ x.1)
+    have hxW : ∃ i, x.val ∈ W i := mem_iUnion.mp (hWcov.symm ▸ mem_univ x.val)
     obtain ⟨i, hxi⟩ := hxW
-    have hxKm : x.1 ∈ (K m)ᶜ := fun hx' ↦ x.2.2 (K.subset_interior_succ m hx')
+    have hxKm : x.val ∈ (K m)ᶜ := fun hx' ↦ x.property.2 (K.subset_interior_succ m hx')
     have hUopen : IsOpen (W i ∩ (K m)ᶜ) := (hWopen i).inter (K.isClosed m).isOpen_compl
-    have hxU : x.1 ∈ W i ∩ (K m)ᶜ := ⟨hxi, hxKm⟩
+    have hxU : x.val ∈ W i ∩ (K m)ᶜ := ⟨hxi, hxKm⟩
     obtain ⟨v, hvopen, hxv_sub, hvsub, hvcomp⟩ :=
       exists_open_between_and_isCompact_closure isCompact_singleton hUopen
         (singleton_subset_iff.mpr hxU)
-    have hxv' : x.1 ∈ v := hxv_sub rfl
+    have hxv' : x.val ∈ v := hxv_sub rfl
     obtain ⟨w, hwopen, hxw_sub, hwsub, -⟩ :=
       exists_open_between_and_isCompact_closure isCompact_singleton hvopen
         (singleton_subset_iff.mpr hxv')
@@ -111,38 +111,38 @@ private theorem exists_locallyFinite_double_cover [LocallyCompactSpace M]
     exact hex.choose_spec
   let W' : ℕ → Set M := fun k ↦
     match pick k with
-    | some a => w a.1 a.2.1
+    | some a => w a.1 a.2.val
     | none => ∅
   let V : ℕ → Set M := fun k ↦
     match pick k with
-    | some a => v a.1 a.2.1
+    | some a => v a.1 a.2.val
     | none => ∅
   refine ⟨W', V, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro k
     simp only [W']
     cases pick k with
     | none => exact isOpen_empty
-    | some a => exact hwopen a.1 a.2.1
+    | some a => exact hwopen a.1 a.2.val
   · intro k
     simp only [V]
     cases pick k with
     | none => exact isOpen_empty
-    | some a => exact hvopen a.1 a.2.1
+    | some a => exact hvopen a.1 a.2.val
   · intro k
     simp only [W', V]
     cases pick k with
     | none => simp
-    | some a => exact hwsub a.1 a.2.1
+    | some a => exact hwsub a.1 a.2.val
   · intro k
     simp only [V]
     cases pick k with
     | none => simp
-    | some a => exact hvcomp a.1 a.2.1
+    | some a => exact hvcomp a.1 a.2.val
   · intro k hk
     simp only [V] at hk ⊢
     cases hp : pick k with
     | none => simp [hp] at hk
-    | some a => exact ⟨idx a.1 a.2.1, hvW a.1 a.2.1⟩
+    | some a => exact ⟨idx a.1 a.2.val, hvW a.1 a.2.val⟩
   · ext x
     simp only [mem_iUnion, mem_univ, iff_true]
     have hx := hT (K'.find x) (hKcov x)
@@ -171,7 +171,7 @@ private theorem exists_locallyFinite_double_cover [LocallyCompactSpace M]
       by_contra hlt
       have hgt : K'.find x + 2 < a.1 := not_le.mp hlt
       have hyKm : y ∈ K a.1 := K.subset (by omega) (interior_subset hyN)
-      exact (hvdisj a.1 a.2.1).le_bot ⟨hyV, hyKm⟩
+      exact (hvdisj a.1 a.2.val).le_bot ⟨hyV, hyKm⟩
 
 /-- A nonempty open subset of `Icc (1/4 : ℝ) (3/4)` contains a nonempty open interval `(a, b)`
 contained in `[1/4, 3/4]`. -/
@@ -181,21 +181,21 @@ private lemma exists_Ioo_subset_of_isOpen_Icc {U : Set (Icc (1 / 4 : ℝ) (3 / 4
   obtain ⟨x, hxU⟩ := hUne
   rw [isOpen_induced_iff] at hUo
   obtain ⟨V, hVo, rfl⟩ := hUo
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hVo x.1 hxU
-  let l : ℝ := max (1 / 4) (x.1 - ε / 2)
-  let r : ℝ := min (3 / 4) (x.1 + ε / 2)
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hVo x.val hxU
+  let l : ℝ := max (1 / 4) (x.val - ε / 2)
+  let r : ℝ := min (3 / 4) (x.val + ε / 2)
   have hlr : l < r := by
-    have hx1 : (1 / 4 : ℝ) ≤ x.1 := x.2.1
-    have hx2 : x.1 ≤ 3 / 4 := x.2.2
+    have hx1 : (1 / 4 : ℝ) ≤ x.val := x.property.1
+    have hx2 : x.val ≤ 3 / 4 := x.property.2
     simp only [l, r, max_lt_iff, lt_min_iff]
     exact ⟨⟨by norm_num, by linarith⟩, ⟨by linarith, by linarith⟩⟩
   refine ⟨l, r, hlr, fun y hy ↦ ?_⟩
   have hyIcc : y ∈ Icc (1 / 4 : ℝ) (3 / 4) :=
     ⟨le_trans (le_max_left _ _) hy.1.le, le_trans hy.2.le (min_le_left _ _)⟩
-  have hydist : dist y x.1 < ε := by
+  have hydist : dist y x.val < ε := by
     rw [Real.dist_eq, abs_lt]
-    have h1 : x.1 - ε / 2 < y := lt_of_le_of_lt (le_max_right _ _) hy.1
-    have h2 : y < x.1 + ε / 2 := lt_of_lt_of_le hy.2 (min_le_right _ _)
+    have h1 : x.val - ε / 2 < y := lt_of_le_of_lt (le_max_right _ _) hy.1
+    have h2 : y < x.val + ε / 2 := lt_of_lt_of_le hy.2 (min_le_right _ _)
     constructor <;> linarith
   exact ⟨⟨y, hyIcc⟩, hball hydist, rfl⟩
 
@@ -225,26 +225,26 @@ private theorem exists_baire_level_thresholds
   let K : CompactExhaustion M := CompactExhaustion.choice M
   let idxType := {F : Finset ℕ // F.card = n + 1} × ℕ
   have hcount : Countable idxType := inferInstance
-  let eF : ∀ F : {F : Finset ℕ // F.card = n + 1}, Fin (n + 1) ≃ F.1 :=
-    fun F ↦ (Fintype.equivFinOfCardEq (by simpa using F.2)).symm
+  let eF : ∀ F : {F : Finset ℕ // F.card = n + 1}, Fin (n + 1) ≃ F.val :=
+    fun F ↦ (Fintype.equivFinOfCardEq (by simpa using F.property)).symm
   let Φ : {F : Finset ℕ // F.card = n + 1} → M → (Fin (n + 1) → ℝ) :=
-    fun F x j ↦ ψ (eF F j).1 x
+    fun F x j ↦ ψ (eF F j).val x
   let π : {F : Finset ℕ // F.card = n + 1} → T → (Fin (n + 1) → ℝ) :=
-    fun F t j ↦ (t (eF F j).1).1
+    fun F t j ↦ (t (eF F j).val).val
   let G : idxType → Set T := fun p ↦ (π p.1) ⁻¹' (Φ p.1 '' K p.2)ᶜ
   have hGopen : ∀ p : idxType, IsOpen (G p) := by
     intro ⟨F, m⟩
     have hΦcont : Continuous (Φ F) :=
-      continuous_pi fun j ↦ (hψ (eF F j).1).continuous
+      continuous_pi fun j ↦ (hψ (eF F j).val).continuous
     have hπcont : Continuous (π F) :=
-      continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply (eF F j).1)
+      continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply (eF F j).val)
     exact ((K.isCompact m).image hΦcont).isClosed.isOpen_compl.preimage hπcont
   have hGdense : ∀ p : idxType, Dense (G p) := by
     intro ⟨F, m⟩
     -- First show `(Φ F '' K m)ᶜ` is dense in `Fin (n + 1) → ℝ` by Sard's theorem (`n < n + 1`).
     have hΦdiff : MDifferentiable I 𝓘(ℝ, Fin (n + 1) → ℝ) (Φ F) := by
       have hsm : ContMDiff I 𝓘(ℝ, Fin (n + 1) → ℝ) ∞ (Φ F) :=
-        contMDiff_pi_module_iff.mpr fun j ↦ hψ (eF F j).1
+        contMDiff_pi_module_iff.mpr fun j ↦ hψ (eF F j).val
       exact hsm.mdifferentiable (by simp)
     have hdim : Module.finrank ℝ E < Module.finrank ℝ (Fin (n + 1) → ℝ) := by
       rw [Module.finrank_pi, Fintype.card_fin]
@@ -261,9 +261,9 @@ private theorem exists_baire_level_thresholds
     obtain ⟨Iset, V, hV, hsub⟩ := hUo t₀ ht₀
     -- On each coordinate `eF F j`, find a nonempty open interval `(a j, b j) ⊆ Val '' (V _)`.
     have hIoo : ∀ j : Fin (n + 1), ∃ a b : ℝ, a < b ∧
-        Ioo a b ⊆ Subtype.val '' (if (eF F j).1 ∈ Iset then V (eF F j).1 else univ) := by
+        Ioo a b ⊆ Subtype.val '' (if (eF F j).val ∈ Iset then V (eF F j).val else univ) := by
       intro j
-      by_cases hj : (eF F j).1 ∈ Iset
+      by_cases hj : (eF F j).val ∈ Iset
       · simp only [hj, ↓reduceIte]
         exact exists_Ioo_subset_of_isOpen_Icc (hV _ hj).1 ⟨t₀ _, (hV _ hj).2⟩
       · simp only [hj, ↓reduceIte]
@@ -275,25 +275,25 @@ private theorem exists_baire_level_thresholds
       constructor <;> linarith [hab j]⟩
     obtain ⟨y, hybox, hycompl⟩ := dense_iff_inter_open.mp hcompl_dense box hbox_open hbox_ne
     have hyJ : ∀ j : Fin (n + 1), ∃ z : J,
-        z ∈ (if (eF F j).1 ∈ Iset then V (eF F j).1 else univ) ∧ z.1 = y j :=
+        z ∈ (if (eF F j).val ∈ Iset then V (eF F j).val else univ) ∧ z.val = y j :=
       fun j ↦ hIoo_sub j (hybox j (mem_univ j))
     choose z hzV hzy using hyJ
     -- Construct `t ∈ U ∩ G (F, m)` by updating `t₀` on coordinates in `F.1`.
     let t : T := fun k ↦
-      if hk : k ∈ F.1 then z ((eF F).symm ⟨k, hk⟩) else t₀ k
+      if hk : k ∈ F.val then z ((eF F).symm ⟨k, hk⟩) else t₀ k
     refine ⟨t, hsub fun k hkI ↦ ?_, ?_⟩
     · simp only [t]
       split_ifs with hkF
       · have hmem := hzV ((eF F).symm ⟨k, hkF⟩)
-        have heq : (eF F ((eF F).symm ⟨k, hkF⟩)).1 = k := by simp
+        have heq : (eF F ((eF F).symm ⟨k, hkF⟩)).val = k := by simp
         have hkI' : k ∈ Iset := Finset.mem_coe.mp hkI
         simpa [heq, hkI'] using hmem
       · exact (hV k hkI).2
     · change π F t ∈ (Φ F '' K m)ᶜ
       have hπt : π F t = y := by
         ext j
-        simp only [π, t, (eF F j).2, ↓reduceDIte]
-        have heq : (eF F).symm ⟨(eF F j).1, (eF F j).2⟩ = j := by
+        simp only [π, t, (eF F j).property, ↓reduceDIte]
+        have heq : (eF F).symm ⟨(eF F j).val, (eF F j).property⟩ = j := by
           exact (eF F).symm_apply_apply j
         rw [heq]
         exact hzy j
@@ -302,7 +302,7 @@ private theorem exists_baire_level_thresholds
   have hinter_dense : Dense (⋂ p : idxType, G p) := dense_iInter_of_isOpen hGopen hGdense
   have hTne : Nonempty T := ⟨fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩⟩
   obtain ⟨t, ht⟩ := hinter_dense.nonempty
-  refine ⟨fun k ↦ (t k).1, fun k ↦ (t k).2, fun F hF ↦ ?_⟩
+  refine ⟨fun k ↦ (t k).val, fun k ↦ (t k).property, fun F hF ↦ ?_⟩
   ext x
   simp only [mem_iInter, mem_ofPred_eq, mem_empty_iff_false, iff_false]
   intro hall
@@ -311,7 +311,7 @@ private theorem exists_baire_level_thresholds
   apply htm
   refine ⟨x, hxm, ?_⟩
   ext j
-  exact hall (eF ⟨F, hF⟩ j).1 (eF ⟨F, hF⟩ j).2
+  exact hall (eF ⟨F, hF⟩ j).val (eF ⟨F, hF⟩ j).property
 
 /-- Inductive thickening of a closed cover `K` of order `≤ n + 1` inside a locally finite
 precompact open cover `V` into an open cover `U'` of order `≤ n + 1` with `closure (U' k) ⊆ V k`. -/
@@ -336,7 +336,7 @@ private theorem exists_order_le_open_cover_of_closed [LocallyCompactSpace M] {n 
     (∀ k < m, IsOpen (g k) ∧ K k ⊆ g k ∧ closure (g k) ⊆ V k) ∧
     (∀ k ≥ m, g k = K k) ∧
     (∀ F : Finset ℕ, F.card = n + 2 → (⋂ k ∈ F, closure (g k)) = ∅) }
-  have hstep : ∀ (m : ℕ) (s : Step m), ∃ s' : Step (m + 1), ∀ k < m, s'.1 k = s.1 k := by
+  have hstep : ∀ (m : ℕ) (s : Step m), ∃ s' : Step (m + 1), ∀ k < m, s'.val k = s.val k := by
     intro m ⟨g, hlt, hge, hord⟩
     -- Find all indices `j` whose `V j` intersects the compact set `closure (V m)`.
     have hfin_hits : {j : ℕ | (V j ∩ closure (V m)).Nonempty}.Finite := by
@@ -420,32 +420,32 @@ private theorem exists_order_le_open_cover_of_closed [LocallyCompactSpace M] {n 
     simpa only [(hKclosed _).closure_eq] using hKord F hF
   let s0 : Step 0 := ⟨K, fun k hk ↦ (Nat.not_lt_zero k hk).elim, fun _ _ ↦ rfl, hKord_cl⟩
   let seq : ∀ m : ℕ, Step m := Nat.rec s0 (fun m s ↦ (hstep m s).choose)
-  have hseq_agree : ∀ {m₁ m₂ k : ℕ}, k < m₁ → m₁ ≤ m₂ → (seq m₂).1 k = (seq m₁).1 k := by
+  have hseq_agree : ∀ {m₁ m₂ k : ℕ}, k < m₁ → m₁ ≤ m₂ → (seq m₂).val k = (seq m₁).val k := by
     intro m₁ m₂ k hk hle
     induction hle with
     | refl => rfl
     | @step m' hm' ih =>
       exact ((hstep m' (seq m')).choose_spec k (lt_of_lt_of_le hk hm')).trans ih
-  let U' : ℕ → Set M := fun k ↦ (seq (k + 1)).1 k
+  let U' : ℕ → Set M := fun k ↦ (seq (k + 1)).val k
   refine ⟨U', ?_, ?_, ?_, ?_, ?_⟩
   · intro k
-    exact ((seq (k + 1)).2.1 k (Nat.lt_succ_self k)).1
+    exact ((seq (k + 1)).property.1 k (Nat.lt_succ_self k)).1
   · intro k
-    exact ((seq (k + 1)).2.1 k (Nat.lt_succ_self k)).2.1
+    exact ((seq (k + 1)).property.1 k (Nat.lt_succ_self k)).2.1
   · intro k
-    exact ((seq (k + 1)).2.1 k (Nat.lt_succ_self k)).2.2
+    exact ((seq (k + 1)).property.1 k (Nat.lt_succ_self k)).2.2
   · rw [eq_univ_iff_forall]
     intro x
     obtain ⟨k, hxk⟩ := mem_iUnion.mp (hKcov.symm ▸ mem_univ x)
-    exact mem_iUnion.mpr ⟨k, ((seq (k + 1)).2.1 k (Nat.lt_succ_self k)).2.1 hxk⟩
+    exact mem_iUnion.mpr ⟨k, ((seq (k + 1)).property.1 k (Nat.lt_succ_self k)).2.1 hxk⟩
   · intro F hF
     let M₀ : ℕ := F.sup id + 1
-    have heq : (⋂ k ∈ F, closure (U' k)) = ⋂ k ∈ F, closure ((seq M₀).1 k) := by
+    have heq : (⋂ k ∈ F, closure (U' k)) = ⋂ k ∈ F, closure ((seq M₀).val k) := by
       refine Set.iInter₂_congr fun k hk ↦ ?_
       have hkm : k + 1 ≤ M₀ := Nat.succ_le_succ (Finset.le_sup (f := id) hk)
       rw [hseq_agree (Nat.lt_succ_self k) hkm]
     rw [heq]
-    exact (seq M₀).2.2.2 F hF
+    exact (seq M₀).property.2.2 F hF
 
 end Helpers
 
@@ -610,7 +610,7 @@ theorem exists_colorable_open_refinement
     exact hex.choose_spec
   let U : Fin (n + 1) → ℕ → Set M := fun c k ↦
     match pick k with
-    | some A => if A.card = c.1 + 1 then B A else ∅
+    | some A => if A.card = c.val + 1 then B A else ∅
     | none => ∅
   refine ⟨U, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c k
@@ -705,7 +705,7 @@ theorem exists_colorable_open_refinement
     have hApos : 0 < A.card := Finset.card_pos.mpr hAne
     let c : Fin (n + 1) := ⟨A.card - 1, by omega⟩
     refine mem_iUnion.mpr ⟨c, mem_iUnion.mpr ⟨enc A, ?_⟩⟩
-    have hc_eq : A.card = c.1 + 1 := by simp [c]; omega
+    have hc_eq : A.card = c.val + 1 := by simp [c]; omega
     simp only [U, hpick_enc, hc_eq, ↓reduceIte]
     refine ⟨fun i hi ↦ hsupp_fin.mem_toFinset.mp hi, fun i hi j hj ↦ ?_⟩
     have hzero : ρ j x = 0 := by

@@ -34,6 +34,11 @@ Russo–Dye operator-norm contraction and Schatten `1`-norm contraction from
   `Matrix.sandwichedRenyiTrace_map_le_of_isPositive_isTracePreserving`,
   `Matrix.sandwichedRenyiDiv_map_le_of_isPositive_isTracePreserving`,
   `Matrix.exists_strict_sandwichedRenyiDiv_gap_fin_two`.
+
+## References
+
+* Eric A. Carlen, *A monotonicity version of a concavity theorem of Lieb*, arXiv:2203.02789
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

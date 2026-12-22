@@ -73,145 +73,157 @@ private lemma norm_eq_of_mem_initial_local {v : H →L[ℂ] H} {x : H}
 /-- Strong-operator sum existence for a pairwise doubly-orthogonal family of partial isometries
 in a concrete von Neumann algebra `M`. -/
 theorem exists_sotSumPartialIsometry {M : VonNeumannAlgebra H} {S : Set M}
-    (hpi : ∀ v ∈ S, IsPartialIsometry v)
+    (hpi : ∀ v ∈ S, IsStarPartialIsometry v)
     (horth : S.Pairwise fun v w ↦
       (star v * v) * (star w * w) = 0 ∧ (v * star v) * (w * star w) = 0) :
-    ∃ W : M, IsPartialIsometry W ∧
-      (∀ x : H, HasSum (fun v : S ↦ v.1.1 x) (W.1 x)) ∧
-      (∀ x : H, HasSum (fun v : S ↦ (star v.1.1 * v.1.1) x) ((star W * W).1 x)) ∧
-      (∀ x : H, HasSum (fun v : S ↦ (v.1.1 * star v.1.1) x) ((W * star W).1 x)) ∧
-      (∀ v : S, W * (star v.1 * v.1) = v.1) ∧
-      (∀ v : S, (v.1 * star v.1) * W = v.1) ∧
-      star W * W = projSupFamily (fun v : S ↦ star v.1 * v.1) ∧
-      W * star W = projSupFamily (fun v : S ↦ v.1 * star v.1) := by
+    ∃ W : M, IsStarPartialIsometry W ∧
+      (∀ x : H, HasSum (fun v : S ↦ v.val.val x) (W.val x)) ∧
+      (∀ x : H, HasSum (fun v : S ↦ (star v.val.val * v.val.val) x) ((star W * W).val x)) ∧
+      (∀ x : H, HasSum (fun v : S ↦ (v.val.val * star v.val.val) x) ((W * star W).val x)) ∧
+      (∀ v : S, W * (star v.val * v.val) = v.val) ∧
+      (∀ v : S, (v.val * star v.val) * W = v.val) ∧
+      star W * W = projSupFamily (fun v : S ↦ star v.val * v.val) ∧
+      W * star W = projSupFamily (fun v : S ↦ v.val * star v.val) := by
   classical
-  let U_src (v : S) := cornerSubspace (star v.1.1 * v.1.1)
-  let U_rng (v : S) := cornerSubspace (v.1.1 * star v.1.1)
+  let U_src (v : S) := cornerSubspace (star v.val.val * v.val.val)
+  let U_rng (v : S) := cornerSubspace (v.val.val * star v.val.val)
   have hU_src : OrthogonalFamily ℂ (fun v : S ↦ U_src v) (fun v ↦ (U_src v).subtypeₗᵢ) :=
     fun v w hvw x y ↦ inner_eq_zero_of_mul_eq_zero
-      (isStarProjection_coe_val (hpi v.1 v.2).isStarProjection_star_mul_self)
-      (congrArg Subtype.val (horth v.2 w.2 (Subtype.coe_ne_coe.mpr hvw)).1) x.2 y.2
+      (isStarProjection_coe_val (hpi v.val v.property).isStarProjection_star_mul_self)
+      (congrArg Subtype.val (horth v.property w.property
+          (Subtype.coe_ne_coe.mpr hvw)).1) x.property y.property
   have hU_rng : OrthogonalFamily ℂ (fun v : S ↦ U_rng v) (fun v ↦ (U_rng v).subtypeₗᵢ) :=
     fun v w hvw x y ↦ inner_eq_zero_of_mul_eq_zero
-      (isStarProjection_coe_val (hpi v.1 v.2).isStarProjection_mul_star_self)
-      (congrArg Subtype.val (horth v.2 w.2 (Subtype.coe_ne_coe.mpr hvw)).2) x.2 y.2
-  have hv_rng (v : S) (x : H) : v.1.1 x ∈ U_rng v := mem_cornerSubspace_iff.mpr <|
-    DFunLike.congr_fun (congrArg Subtype.val (hpi v.1 v.2).mul_star_mul_self) x
-  have hv_src (v : S) (x : H) : (star v.1.1 * v.1.1) x ∈ U_src v := mem_cornerSubspace_iff.mpr <|
-    DFunLike.congr_fun (congrArg Subtype.val
-      (hpi v.1 v.2).isStarProjection_star_mul_self.isIdempotentElem.eq) x
-  have hv_norm (v : S) (x : H) : ‖v.1.1 x‖ = ‖(star v.1.1 * v.1.1) x‖ := by
-    rw [← show v.1.1 ((star v.1.1 * v.1.1) x) = v.1.1 x from
-      DFunLike.congr_fun (congrArg Subtype.val (hpi v.1 v.2).mul_star_mul_self) x]
+      (isStarProjection_coe_val (hpi v.val v.property).isStarProjection_mul_star_self)
+      (congrArg Subtype.val (horth v.property w.property
+          (Subtype.coe_ne_coe.mpr hvw)).2) x.property y.property
+  have hv_rng (v : S) (x : H) : v.val.val x ∈ U_rng v := mem_cornerSubspace_iff.mpr <|
+    DFunLike.congr_fun (congrArg Subtype.val (hpi v.val v.property).mul_star_mul_self) x
+  have hv_src (v : S) (x : H) : (star v.val.val * v.val.val) x ∈ U_src v :=
+    mem_cornerSubspace_iff.mpr <| DFunLike.congr_fun (congrArg Subtype.val
+      (hpi v.val v.property).isStarProjection_star_mul_self.isIdempotentElem.eq) x
+  have hv_norm (v : S) (x : H) : ‖v.val.val x‖ = ‖(star v.val.val * v.val.val) x‖ := by
+    rw [← show v.val.val ((star v.val.val * v.val.val) x) = v.val.val x from
+      DFunLike.congr_fun (congrArg Subtype.val (hpi v.val v.property).mul_star_mul_self) x]
     exact norm_eq_of_mem_initial_local (mem_cornerSubspace_iff.mp (hv_src v x))
-  have hs_le (x : H) (F : Finset S) : ∑ v ∈ F, ‖v.1.1 x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
-    let q (v : S) : U_src v := ⟨(star v.1.1 * v.1.1) x, hv_src v x⟩
-    set A : ℝ := ∑ v ∈ F, ‖v.1.1 x‖ ^ 2
+  have hs_le (x : H) (F : Finset S) : ∑ v ∈ F, ‖v.val.val x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+    let q (v : S) : U_src v := ⟨(star v.val.val * v.val.val) x, hv_src v x⟩
+    set A : ℝ := ∑ v ∈ F, ‖v.val.val x‖ ^ 2
     have hA_nn : 0 ≤ A := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     have hsn : ‖∑ v ∈ F, (q v : H)‖ ^ 2 = A := (hU_src.norm_sum q F).trans <| Finset.sum_congr rfl
-      fun v _ ↦ by change ‖(star v.1.1 * v.1.1) x‖ ^ 2 = ‖v.1.1 x‖ ^ 2; rw [hv_norm v x]
+      fun v _ ↦ by
+        change ‖(star v.val.val * v.val.val) x‖ ^ 2 = ‖v.val.val x‖ ^ 2; rw [hv_norm v x]
     have hin : ⟪x, ∑ v ∈ F, (q v : H)⟫_ℂ = (A : ℂ) := by
       rw [inner_sum, Complex.ofReal_sum]; refine Finset.sum_congr rfl fun v _ ↦ ?_
-      change ⟪x, (star v.1.1 * v.1.1) x⟫_ℂ = _
+      change ⟪x, (star v.val.val * v.val.val) x⟫_ℂ = _
       rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
         ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]; simp
     have hcs : A ≤ ‖x‖ * ‖∑ v ∈ F, (q v : H)‖ := by
       rw [← show ‖(A : ℂ)‖ = A by rw [Complex.norm_real, Real.norm_of_nonneg hA_nn], ← hin]
       exact norm_inner_le_norm _ _
     nlinarith [(pow_le_pow_left₀ hA_nn hcs 2).trans_eq (by rw [mul_pow, hsn])]
-  have hsum_v (x : H) : Summable fun v : S ↦ v.1.1 x :=
-    (hU_rng.summable_iff_norm_sq_summable (fun v ↦ ⟨v.1.1 x, hv_rng v x⟩)).mpr
+  have hsum_v (x : H) : Summable fun v : S ↦ v.val.val x :=
+    (hU_rng.summable_iff_norm_sq_summable (fun v ↦ ⟨v.val.val x, hv_rng v x⟩)).mpr
       (summable_of_sum_le (fun _ ↦ sq_nonneg _) (hs_le x))
   have hmap {A : H →L[ℂ] H} {g : S → H} {y : H} (hg : HasSum g y) :
       HasSum (fun v ↦ A (g v)) (A y) := hg.map A.toLinearMap.toAddMonoidHom A.continuous
   let W : H →L[ℂ] H := LinearMap.mkContinuous
-    { toFun := fun x ↦ ∑' v : S, v.1.1 x
+    { toFun := fun x ↦ ∑' v : S, v.val.val x
       map_add' := fun x y ↦ by simp_rw [map_add]; exact (hsum_v x).tsum_add (hsum_v y)
       map_smul' := fun c x ↦ by
         simp_rw [map_smul, RingHom.id_apply]; exact ((hsum_v x).hasSum.const_smul c).tsum_eq }
     1 fun x ↦ by
       rw [one_mul]
       refine le_of_tendsto (hsum_v x).hasSum.norm (Eventually.of_forall fun F ↦ ?_)
-      have hF : ‖∑ v ∈ F, v.1.1 x‖ ^ 2 = ∑ v ∈ F, ‖v.1.1 x‖ ^ 2 :=
-        hU_rng.norm_sum (fun v ↦ ⟨v.1.1 x, hv_rng v x⟩) F
-      nlinarith [hs_le x F, norm_nonneg (∑ v ∈ F, v.1.1 x), norm_nonneg x]
+      have hF : ‖∑ v ∈ F, v.val.val x‖ ^ 2 = ∑ v ∈ F, ‖v.val.val x‖ ^ 2 :=
+        hU_rng.norm_sum (fun v ↦ ⟨v.val.val x, hv_rng v x⟩) F
+      nlinarith [hs_le x F, norm_nonneg (∑ v ∈ F, v.val.val x), norm_nonneg x]
   let Wm : M := ⟨W, M.commutant_commutant ▸ mem_commutant_iff.mpr fun B hB ↦
     ContinuousLinearMap.ext fun x ↦ by
-      change B (∑' v : S, v.1.1 x) = ∑' v : S, v.1.1 (B x)
+      change B (∑' v : S, v.val.val x) = ∑' v : S, v.val.val (B x)
       rw [← (hmap (A := B) (hsum_v x).hasSum).tsum_eq]
-      exact tsum_congr fun v ↦ (DFunLike.congr_fun (mem_commutant_iff.mp hB v.1.1 v.1.2) x).symm⟩
-  have hW_src_v (v : S) (x : H) : W ((star v.1.1 * v.1.1) x) = v.1.1 x := by
-    change ∑' w : S, w.1.1 ((star v.1.1 * v.1.1) x) = v.1.1 x
+      exact tsum_congr fun v ↦
+        (DFunLike.congr_fun (mem_commutant_iff.mp hB v.val.val v.val.property) x).symm⟩
+  have hW_src_v (v : S) (x : H) : W ((star v.val.val * v.val.val) x) = v.val.val x := by
+    change ∑' w : S, w.val.val ((star v.val.val * v.val.val) x) = v.val.val x
     rw [tsum_eq_single v fun w hw ↦ by
-      change (w.1 * (star v.1 * v.1)).1 x = 0
-      rw [show w.1 * (star v.1 * v.1) = 0 by
-        rw [← (hpi w.1 w.2).mul_star_mul_self, mul_assoc w.1, mul_assoc w.1,
-          (horth w.2 v.2 (Subtype.coe_ne_coe.mpr hw)).1, mul_zero]]; simp]
-    exact DFunLike.congr_fun (congrArg Subtype.val (hpi v.1 v.2).mul_star_mul_self) x
-  have hstarW_v (v : S) (x : H) : star W (v.1.1 x) = (star v.1.1 * v.1.1) x := by
+      change (w.val * (star v.val * v.val)).val x = 0
+      rw [show w.val * (star v.val * v.val) = 0 by
+        rw [← (hpi w.val w.property).mul_star_mul_self, mul_assoc w.val, mul_assoc w.val,
+          (horth w.property v.property (Subtype.coe_ne_coe.mpr hw)).1, mul_zero]]; simp]
+    exact DFunLike.congr_fun (congrArg Subtype.val (hpi v.val v.property).mul_star_mul_self) x
+  have hstarW_v (v : S) (x : H) : star W (v.val.val x) = (star v.val.val * v.val.val) x := by
     refine ext_inner_left ℂ fun y ↦ ?_
     rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-    let g : H →+ ℂ := ⟨⟨fun z ↦ ⟪z, v.1.1 x⟫_ℂ, inner_zero_left _⟩, fun _ _ ↦ inner_add_left _ _ _⟩
-    have hs1 : HasSum (fun w : S ↦ ⟪w.1.1 y, v.1.1 x⟫_ℂ) ⟪W y, v.1.1 x⟫_ℂ :=
+    let g : H →+ ℂ :=
+      ⟨⟨fun z ↦ ⟪z, v.val.val x⟫_ℂ, inner_zero_left _⟩, fun _ _ ↦ inner_add_left _ _ _⟩
+    have hs1 : HasSum (fun w : S ↦ ⟪w.val.val y, v.val.val x⟫_ℂ) ⟪W y, v.val.val x⟫_ℂ :=
       (hsum_v y).hasSum.map g (continuous_id.inner continuous_const)
-    have hs2 : HasSum (fun w : S ↦ ⟪w.1.1 y, v.1.1 x⟫_ℂ) ⟪v.1.1 y, v.1.1 x⟫_ℂ :=
-      hasSum_single v fun w hw ↦ hU_rng hw ⟨w.1.1 y, hv_rng w y⟩ ⟨v.1.1 x, hv_rng v x⟩
+    have hs2 : HasSum (fun w : S ↦ ⟪w.val.val y, v.val.val x⟫_ℂ) ⟪v.val.val y, v.val.val x⟫_ℂ :=
+      hasSum_single v fun w hw ↦ hU_rng hw ⟨w.val.val y, hv_rng w y⟩ ⟨v.val.val x, hv_rng v x⟩
     rw [hs1.unique hs2, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
       ContinuousLinearMap.adjoint_inner_right]
-  have hsum_src (x : H) : HasSum (fun v : S ↦ (star v.1.1 * v.1.1) x) ((star W * W) x) := by
+  have hsum_src (x : H) :
+      HasSum (fun v : S ↦ (star v.val.val * v.val.val) x) ((star W * W) x) := by
     have h := hmap (A := star W) (hsum_v x).hasSum; simp_rw [hstarW_v] at h; exact h
-  have hW_pi : IsPartialIsometry Wm := by
-    rw [TauCeti.isPartialIsometry_iff]; apply Subtype.ext; ext x
+  have hW_pi : IsStarPartialIsometry Wm := by
+    rw [isStarPartialIsometry_iff]; apply Subtype.ext; ext x
     have hs := hmap (A := W) (hsum_src x); simp_rw [hW_src_v] at hs
     exact hs.unique (hsum_v x).hasSum
-  have hW_mul_src (v : S) : Wm * (star v.1 * v.1) = v.1 := Subtype.ext <|
+  have hW_mul_src (v : S) : Wm * (star v.val * v.val) = v.val := Subtype.ext <|
     ContinuousLinearMap.ext fun x ↦ hW_src_v v x
-  have hrng_mul_W (v : S) : (v.1 * star v.1) * Wm = v.1 := Subtype.ext <|
+  have hrng_mul_W (v : S) : (v.val * star v.val) * Wm = v.val := Subtype.ext <|
     ContinuousLinearMap.ext fun x ↦ by
-      have hs := hmap (A := v.1.1 * star v.1.1) (hsum_v x).hasSum
-      have hterm : ∀ w : S, (v.1.1 * star v.1.1) (w.1.1 x) = if w = v then v.1.1 x else 0 := by
+      have hs := hmap (A := v.val.val * star v.val.val) (hsum_v x).hasSum
+      have hterm : ∀ w : S,
+          (v.val.val * star v.val.val) (w.val.val x) = if w = v then v.val.val x else 0 := by
         intro w; split_ifs with h
         · subst h
-          exact DFunLike.congr_fun (congrArg Subtype.val (hpi w.1 w.2).mul_star_mul_self) x
-        · change ((v.1 * star v.1) * w.1).1 x = 0
-          rw [show (v.1 * star v.1) * w.1 = 0 by
-            rw [← (hpi w.1 w.2).mul_star_mul_self, ← mul_assoc (v.1 * star v.1) (w.1 * star w.1),
-              (horth v.2 w.2 (Subtype.coe_ne_coe.mpr (Ne.symm h))).2, zero_mul]]; simp
-      have hsingle : HasSum (fun w : S ↦ (v.1.1 * star v.1.1) (w.1.1 x)) (v.1.1 x) := by
-        simpa [hterm] using hasSum_ite_eq v (v.1.1 x)
+          exact DFunLike.congr_fun (congrArg Subtype.val (hpi w.val w.property).mul_star_mul_self) x
+        · change ((v.val * star v.val) * w.val).val x = 0
+          rw [show (v.val * star v.val) * w.val = 0 by
+            rw [← (hpi w.val w.property).mul_star_mul_self,
+              ← mul_assoc (v.val * star v.val) (w.val * star w.val),
+              (horth v.property w.property (Subtype.coe_ne_coe.mpr (Ne.symm h))).2, zero_mul]]
+          simp
+      have hsingle : HasSum (fun w : S ↦ (v.val.val * star v.val.val) (w.val.val x))
+          (v.val.val x) := by
+        simpa [hterm] using hasSum_ite_eq v (v.val.val x)
       exact hs.unique hsingle
-  have hstar_mul_rng (v : S) : (star v.1 * v.1) * star v.1 = star v.1 := by
-    have h := congrArg star (hpi v.1 v.2).mul_star_mul_self
+  have hstar_mul_rng (v : S) : (star v.val * v.val) * star v.val = star v.val := by
+    have h := congrArg star (hpi v.val v.property).mul_star_mul_self
     simpa [star_mul, mul_assoc] using h
-  have hstarW_apply (x : H) : HasSum (fun v : S ↦ (star v.1.1) x) ((star W) x) := by
-    have hsum_star : Summable fun v : S ↦ (star v.1.1) x := by
-      refine (hU_src.summable_iff_norm_sq_summable (fun v ↦ ⟨(star v.1.1) x, ?_⟩)).mpr ?_
+  have hstarW_apply (x : H) : HasSum (fun v : S ↦ (star v.val.val) x) ((star W) x) := by
+    have hsum_star : Summable fun v : S ↦ (star v.val.val) x := by
+      refine (hU_src.summable_iff_norm_sq_summable (fun v ↦ ⟨(star v.val.val) x, ?_⟩)).mpr ?_
       · exact mem_cornerSubspace_iff.mpr <|
           DFunLike.congr_fun (congrArg Subtype.val (hstar_mul_rng v)) x
       · refine summable_of_sum_le (c := ‖x‖ ^ 2) (fun _ ↦ sq_nonneg _) fun F ↦ ?_
-        have hv_norm_s (v : S) : ‖(star v.1.1) x‖ = ‖(v.1.1 * star v.1.1) x‖ := by
-          have h1 : (star v.1.1) ((v.1.1 * star v.1.1) x) = (star v.1.1) x := by
-            have := congrArg star (hpi v.1 v.2).mul_star_mul_self
+        have hv_norm_s (v : S) : ‖(star v.val.val) x‖ = ‖(v.val.val * star v.val.val) x‖ := by
+          have h1 : (star v.val.val) ((v.val.val * star v.val.val) x) = (star v.val.val) x := by
+            have := congrArg star (hpi v.val v.property).mul_star_mul_self
             simp only [star_mul, star_star, mul_assoc] at this
             exact DFunLike.congr_fun (congrArg Subtype.val this) x
           rw [← h1]
-          have hmem : (star (star v.1.1) * star v.1.1) ((v.1.1 * star v.1.1) x) =
-              (v.1.1 * star v.1.1) x := by
+          have hmem : (star (star v.val.val) * star v.val.val) ((v.val.val * star v.val.val) x) =
+              (v.val.val * star v.val.val) x := by
             rw [star_star]
             exact DFunLike.congr_fun (congrArg Subtype.val
-              (hpi v.1 v.2).isStarProjection_mul_star_self.isIdempotentElem.eq) x
+              (hpi v.val v.property).isStarProjection_mul_star_self.isIdempotentElem.eq) x
           exact norm_eq_of_mem_initial_local hmem
-        let r (v : S) : U_rng v := ⟨(v.1.1 * star v.1.1) x, mem_cornerSubspace_iff.mpr <|
+        let r (v : S) : U_rng v := ⟨(v.val.val * star v.val.val) x, mem_cornerSubspace_iff.mpr <|
           DFunLike.congr_fun (congrArg Subtype.val
-            (hpi v.1 v.2).isStarProjection_mul_star_self.isIdempotentElem.eq) x⟩
-        set A : ℝ := ∑ v ∈ F, ‖(star v.1.1) x‖ ^ 2
+            (hpi v.val v.property).isStarProjection_mul_star_self.isIdempotentElem.eq) x⟩
+        set A : ℝ := ∑ v ∈ F, ‖(star v.val.val) x‖ ^ 2
         have hA_nn : 0 ≤ A := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
         have hsn : ‖∑ v ∈ F, (r v : H)‖ ^ 2 = A := (hU_rng.norm_sum r F).trans <|
           Finset.sum_congr rfl fun v _ ↦ by
-            change ‖(v.1.1 * star v.1.1) x‖ ^ 2 = ‖(star v.1.1) x‖ ^ 2; rw [hv_norm_s v]
+            change ‖(v.val.val * star v.val.val) x‖ ^ 2 = ‖(star v.val.val) x‖ ^ 2
+            rw [hv_norm_s v]
         have hin : ⟪x, ∑ v ∈ F, (r v : H)⟫_ℂ = (A : ℂ) := by
           rw [inner_sum, Complex.ofReal_sum]; refine Finset.sum_congr rfl fun v _ ↦ ?_
-          have h1 : ⟪x, (v.1.1 * star v.1.1) x⟫_ℂ = ⟪(star v.1.1) x, (star v.1.1) x⟫_ℂ := by
+          have h1 : ⟪x, (v.val.val * star v.val.val) x⟫_ℂ =
+              ⟪(star v.val.val) x, (star v.val.val) x⟫_ℂ := by
             rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
               ← ContinuousLinearMap.star_eq_adjoint]
           rw [h1, inner_self_eq_norm_sq_to_K]; simp
@@ -220,30 +232,32 @@ theorem exists_sotSumPartialIsometry {M : VonNeumannAlgebra H} {S : Set M}
           exact norm_inner_le_norm _ _
         change A ≤ ‖x‖ ^ 2
         nlinarith [(pow_le_pow_left₀ hA_nn hcs 2).trans_eq (by rw [mul_pow, hsn])]
-    have heq : ∑' v : S, (star v.1.1) x = (star W) x := by
+    have heq : ∑' v : S, (star v.val.val) x = (star W) x := by
       refine ext_inner_left ℂ fun y ↦ ?_
       rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
       let g : H →+ ℂ := ⟨⟨fun z ↦ ⟪y, z⟫_ℂ, inner_zero_right _⟩, fun _ _ ↦ inner_add_right _ _ _⟩
-      have hs1 : HasSum (fun v : S ↦ ⟪y, (star v.1.1) x⟫_ℂ) ⟪y, ∑' v : S, (star v.1.1) x⟫_ℂ :=
+      have hs1 :
+          HasSum (fun v : S ↦ ⟪y, (star v.val.val) x⟫_ℂ) ⟪y, ∑' v : S, (star v.val.val) x⟫_ℂ :=
         hsum_star.hasSum.map g (continuous_const.inner continuous_id)
       let g2 : H →+ ℂ := ⟨⟨fun z ↦ ⟪z, x⟫_ℂ, inner_zero_left _⟩, fun _ _ ↦ inner_add_left _ _ _⟩
-      have hs2 : HasSum (fun v : S ↦ ⟪v.1.1 y, x⟫_ℂ) ⟪W y, x⟫_ℂ :=
+      have hs2 : HasSum (fun v : S ↦ ⟪v.val.val y, x⟫_ℂ) ⟪W y, x⟫_ℂ :=
         (hsum_v y).hasSum.map g2 (continuous_id.inner continuous_const)
-      have hs2' : HasSum (fun v : S ↦ ⟪y, (star v.1.1) x⟫_ℂ) ⟪W y, x⟫_ℂ := by
+      have hs2' : HasSum (fun v : S ↦ ⟪y, (star v.val.val) x⟫_ℂ) ⟪W y, x⟫_ℂ := by
         convert hs2 using 1; ext v
         rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
       exact hs1.unique hs2'
     exact heq ▸ hsum_star.hasSum
-  have hsum_rng (x : H) : HasSum (fun v : S ↦ (v.1.1 * star v.1.1) x) ((W * star W) x) := by
+  have hsum_rng (x : H) :
+      HasSum (fun v : S ↦ (v.val.val * star v.val.val) x) ((W * star W) x) := by
     have h := hmap (A := W) (hstarW_apply x)
-    have hterm (v : S) : W ((star v.1.1) x) = (v.1.1 * star v.1.1) x := by
-      have h1 : (star v.1.1 * v.1.1) ((star v.1.1) x) = (star v.1.1) x :=
+    have hterm (v : S) : W ((star v.val.val) x) = (v.val.val * star v.val.val) x := by
+      have h1 : (star v.val.val * v.val.val) ((star v.val.val) x) = (star v.val.val) x :=
         DFunLike.congr_fun (congrArg Subtype.val (hstar_mul_rng v)) x
       rw [← h1, hW_src_v v, mul_apply_eq_comp]
     simpa [hterm] using h
   have hproj_sup_eq {P : M} (hP : IsStarProjection P) {q : S → M}
       (hq : ∀ v : S, IsStarProjection (q v))
-      (hsum : ∀ x : H, HasSum (fun v : S ↦ (q v).1 x) (P.1 x))
+      (hsum : ∀ x : H, HasSum (fun v : S ↦ (q v).val x) (P.val x))
       (hPq : ∀ v : S, P * q v = q v) : P = projSupFamily q := by
     apply Subtype.ext; rw [projSupFamily_def]
     obtain ⟨_, hP_eq⟩ :=
@@ -262,25 +276,25 @@ theorem exists_sotSumPartialIsometry {M : VonNeumannAlgebra H} {S : Set M}
       · refine Submodule.topologicalClosure_minimal _ (iSup_le fun v ↦
           Submodule.topologicalClosure_minimal _ ?_ hcl_P) hcl_P
         rintro _ ⟨x, rfl⟩
-        exact ⟨(q v).1 x, DFunLike.congr_fun (congrArg Subtype.val (hPq v)) x⟩
+        exact ⟨(q v).val x, DFunLike.congr_fun (congrArg Subtype.val (hPq v)) x⟩
     exact starProjection_congr_eq hsub
-  have hsrc_eq : star Wm * Wm = projSupFamily (fun v : S ↦ star v.1 * v.1) :=
+  have hsrc_eq : star Wm * Wm = projSupFamily (fun v : S ↦ star v.val * v.val) :=
     hproj_sup_eq hW_pi.isStarProjection_star_mul_self
-      (fun v ↦ (hpi v.1 v.2).isStarProjection_star_mul_self) hsum_src fun v ↦ by
+      (fun v ↦ (hpi v.val v.property).isStarProjection_star_mul_self) hsum_src fun v ↦ by
         rw [mul_assoc, hW_mul_src v]
         exact Subtype.ext (ContinuousLinearMap.ext fun x ↦ hstarW_v v x)
-  have hrng_eq : Wm * star Wm = projSupFamily (fun v : S ↦ v.1 * star v.1) :=
+  have hrng_eq : Wm * star Wm = projSupFamily (fun v : S ↦ v.val * star v.val) :=
     hproj_sup_eq hW_pi.isStarProjection_mul_star_self
-      (fun v ↦ (hpi v.1 v.2).isStarProjection_mul_star_self) hsum_rng fun v ↦ by
+      (fun v ↦ (hpi v.val v.property).isStarProjection_mul_star_self) hsum_rng fun v ↦ by
         have h1 := congrArg star (hrng_mul_W v)
         simp only [star_mul,
-          (hpi v.1 v.2).isStarProjection_mul_star_self.isSelfAdjoint.star_eq] at h1
+          (hpi v.val v.property).isStarProjection_mul_star_self.isSelfAdjoint.star_eq] at h1
         apply Subtype.ext; ext x
-        change W ((star W * (v.1.1 * star v.1.1)) x) = (v.1.1 * star v.1.1) x
-        have hsw : (star W * (v.1.1 * star v.1.1)) x = (star v.1.1) x :=
+        change W ((star W * (v.val.val * star v.val.val)) x) = (v.val.val * star v.val.val) x
+        have hsw : (star W * (v.val.val * star v.val.val)) x = (star v.val.val) x :=
           DFunLike.congr_fun (congrArg Subtype.val h1) x
         rw [hsw]
-        have h2 : (star v.1.1 * v.1.1) ((star v.1.1) x) = (star v.1.1) x :=
+        have h2 : (star v.val.val * v.val.val) ((star v.val.val) x) = (star v.val.val) x :=
           DFunLike.congr_fun (congrArg Subtype.val (hstar_mul_rng v)) x
         rw [← h2, hW_src_v v, mul_apply_eq_comp]
   exact ⟨Wm, hW_pi, fun x ↦ (hsum_v x).hasSum, hsum_src, hsum_rng, hW_mul_src, hrng_mul_W,
@@ -288,7 +302,7 @@ theorem exists_sotSumPartialIsometry {M : VonNeumannAlgebra H} {S : Set M}
 
 /-- Strong-operator sum of a pairwise doubly-orthogonal family of partial isometries in `M`. -/
 noncomputable def sotSumPartialIsometry {M : VonNeumannAlgebra H} {S : Set M}
-    (hpi : ∀ v ∈ S, IsPartialIsometry v)
+    (hpi : ∀ v ∈ S, IsStarPartialIsometry v)
     (horth : S.Pairwise fun v w ↦
       (star v * v) * (star w * w) = 0 ∧ (v * star v) * (w * star w) = 0) : M :=
   (exists_sotSumPartialIsometry hpi horth).choose
@@ -297,33 +311,33 @@ noncomputable def sotSumPartialIsometry {M : VonNeumannAlgebra H} {S : Set M}
 whose action, source projection, and range projection are the strong-operator sums (and projection
 suprema) of those of `S`, and which restricts to each `v ∈ S` on its initial and final spaces. -/
 lemma sotSumPartialIsometry_spec {M : VonNeumannAlgebra H} {S : Set M}
-    (hpi : ∀ v ∈ S, IsPartialIsometry v)
+    (hpi : ∀ v ∈ S, IsStarPartialIsometry v)
     (horth : S.Pairwise fun v w ↦
       (star v * v) * (star w * w) = 0 ∧ (v * star v) * (w * star w) = 0) :
     let W := sotSumPartialIsometry hpi horth
-    IsPartialIsometry W ∧
-      (∀ x : H, HasSum (fun v : S ↦ v.1.1 x) (W.1 x)) ∧
-      (∀ x : H, HasSum (fun v : S ↦ (star v.1.1 * v.1.1) x) ((star W * W).1 x)) ∧
-      (∀ x : H, HasSum (fun v : S ↦ (v.1.1 * star v.1.1) x) ((W * star W).1 x)) ∧
-      (∀ v : S, W * (star v.1 * v.1) = v.1) ∧
-      (∀ v : S, (v.1 * star v.1) * W = v.1) ∧
-      star W * W = projSupFamily (fun v : S ↦ star v.1 * v.1) ∧
-      W * star W = projSupFamily (fun v : S ↦ v.1 * star v.1) :=
+    IsStarPartialIsometry W ∧
+      (∀ x : H, HasSum (fun v : S ↦ v.val.val x) (W.val x)) ∧
+      (∀ x : H, HasSum (fun v : S ↦ (star v.val.val * v.val.val) x) ((star W * W).val x)) ∧
+      (∀ x : H, HasSum (fun v : S ↦ (v.val.val * star v.val.val) x) ((W * star W).val x)) ∧
+      (∀ v : S, W * (star v.val * v.val) = v.val) ∧
+      (∀ v : S, (v.val * star v.val) * W = v.val) ∧
+      star W * W = projSupFamily (fun v : S ↦ star v.val * v.val) ∧
+      W * star W = projSupFamily (fun v : S ↦ v.val * star v.val) :=
   (exists_sotSumPartialIsometry hpi horth).choose_spec
 
 /-- Strong-operator sum of an indexed pairwise doubly-orthogonal family of partial isometries in
 `M` (allowing zero terms). -/
 theorem exists_sotSum_indexed_partialIsometry {ι : Type*} {M : VonNeumannAlgebra H} (v : ι → M)
-    (hpi : ∀ i, IsPartialIsometry (v i))
+    (hpi : ∀ i, IsStarPartialIsometry (v i))
     (horth : ∀ i j, i ≠ j →
       (star (v i) * v i) * (star (v j) * v j) = 0 ∧
         (v i * star (v i)) * (v j * star (v j)) = 0) :
-    ∃ W : M, IsPartialIsometry W ∧
-      (∀ x : H, HasSum (fun i ↦ (v i).1 x) (W.1 x)) ∧
+    ∃ W : M, IsStarPartialIsometry W ∧
+      (∀ x : H, HasSum (fun i ↦ (v i).val x) (W.val x)) ∧
       star W * W = projSupFamily (fun i ↦ star (v i) * v i) ∧
       W * star W = projSupFamily (fun i ↦ v i * star (v i)) := by
   let S : Set M := {w | ∃ i, v i = w ∧ w ≠ 0}
-  have hpiS : ∀ w ∈ S, IsPartialIsometry w := by rintro _ ⟨i, rfl, -⟩; exact hpi i
+  have hpiS : ∀ w ∈ S, IsStarPartialIsometry w := by rintro _ ⟨i, rfl, -⟩; exact hpi i
   have horthS : S.Pairwise fun w₁ w₂ ↦
       (star w₁ * w₁) * (star w₂ * w₂) = 0 ∧ (w₁ * star w₁) * (w₂ * star w₂) = 0 := by
     rintro _ ⟨i, rfl, -⟩ _ ⟨j, rfl, -⟩ hne
@@ -336,15 +350,16 @@ theorem exists_sotSum_indexed_partialIsometry {ι : Type*} {M : VonNeumannAlgebr
     have h0 := (horth i j hne).1
     rw [← hij, (hpi i).isStarProjection_star_mul_self.isIdempotentElem.eq] at h0
     exact hi (star_mul_self_eq_zero.mp h0)
-  have hsum_idx (x : H) : HasSum (fun i ↦ (v i).1 x) (W.1 x) := by
+  have hsum_idx (x : H) : HasSum (fun i ↦ (v i).val x) (W.val x) := by
     let e : {i // v i ≠ 0} ≃ S :=
-      { toFun := fun i ↦ ⟨v i.1, i.1, rfl, i.2⟩
-        invFun := fun w ↦ ⟨w.2.choose, w.2.choose_spec.1.symm ▸ w.2.choose_spec.2⟩
+      { toFun := fun i ↦ ⟨v i.val, i.val, rfl, i.property⟩
+        invFun := fun w ↦ ⟨w.property.choose, w.property.choose_spec.1.symm ▸
+            w.property.choose_spec.2⟩
         left_inv := fun i ↦ Subtype.ext <| by
-          have hex : ∃ k, v k = v i.1 ∧ v i.1 ≠ 0 := ⟨i.1, rfl, i.2⟩
-          exact hinj hex.choose i.1 (hex.choose_spec.1.symm ▸ hex.choose_spec.2) hex.choose_spec.1
-        right_inv := fun w ↦ Subtype.ext w.2.choose_spec.1 }
-    have h1 : HasSum (fun i : {i // v i ≠ 0} ↦ (v i.1).1 x) (W.1 x) :=
+          have hex : ∃ k, v k = v i.val ∧ v i.val ≠ 0 := ⟨i.val, rfl, i.property⟩
+          exact hinj hex.choose i.val (hex.choose_spec.1.symm ▸ hex.choose_spec.2) hex.choose_spec.1
+        right_inv := fun w ↦ Subtype.ext w.property.choose_spec.1 }
+    have h1 : HasSum (fun i : {i // v i ≠ 0} ↦ (v i.val).val x) (W.val x) :=
       e.hasSum_iff.mpr (hWsum x)
     rw [← hasSum_subtype_iff_of_support_subset (s := {i | v i ≠ 0})
       (fun i hi ↦ by
@@ -352,15 +367,15 @@ theorem exists_sotSum_indexed_partialIsometry {ι : Type*} {M : VonNeumannAlgebr
         exact fun h0 ↦ hi (by simp [h0]))]
     exact h1
   have hsup_eq (f : M → M) (hf0 : f 0 = 0) :
-      projSupFamily (fun w : S ↦ f w.1) = projSupFamily (fun i ↦ f (v i)) := by
+      projSupFamily (fun w : S ↦ f w.val) = projSupFamily (fun i ↦ f (v i)) := by
     apply Subtype.ext; rw [projSupFamily_def, projSupFamily_def]
     refine starProjection_congr_eq ?_
     congr 1; refine le_antisymm (iSup_le fun w ↦ ?_) (iSup_le fun i ↦ ?_)
-    · obtain ⟨i, hi, -⟩ := w.2
+    · obtain ⟨i, hi, -⟩ := w.property
       exact hi ▸ le_iSup (fun j ↦ ((f (v j) : M) : H →L[ℂ] H).range.topologicalClosure) i
     · by_cases hi : v i = 0
       · simp [hi, hf0]
-      · exact le_iSup (fun w : S ↦ ((f w.1 : M) : H →L[ℂ] H).range.topologicalClosure)
+      · exact le_iSup (fun w : S ↦ ((f w.val : M) : H →L[ℂ] H).range.topologicalClosure)
           ⟨v i, i, rfl, hi⟩
   exact ⟨W, hWpi, hsum_idx,
     hsrc.trans (hsup_eq (fun w ↦ star w * w) (by simp)),
@@ -370,10 +385,8 @@ theorem exists_sotSum_indexed_partialIsometry {ι : Type*} {M : VonNeumannAlgebr
 sum `∑' i, (p i).1 x`. -/
 theorem projSupFamily_hasSum_of_pairwise_mul_eq_zero {ι : Type*} {M : VonNeumannAlgebra H}
     (p : ι → M) (hp : ∀ i, IsStarProjection (p i)) (horth : ∀ i j, i ≠ j → p i * p j = 0)
-    (x : H) : HasSum (fun i ↦ (p i).1 x) ((projSupFamily p).1 x) := by
-  have hpi : ∀ i, IsPartialIsometry (p i) := fun i ↦ by
-    rw [TauCeti.isPartialIsometry_iff, (hp i).isSelfAdjoint.star_eq,
-      (hp i).isIdempotentElem.eq, (hp i).isIdempotentElem.eq]
+    (x : H) : HasSum (fun i ↦ (p i).val x) ((projSupFamily p).val x) := by
+  have hpi : ∀ i, IsStarPartialIsometry (p i) := fun i ↦ (hp i).isStarPartialIsometry
   have horth' : ∀ i j, i ≠ j →
       (star (p i) * p i) * (star (p j) * p j) = 0 ∧
         (p i * star (p i)) * (p j * star (p j)) = 0 :=
@@ -388,22 +401,22 @@ theorem projSupFamily_hasSum_of_pairwise_mul_eq_zero {ι : Type*} {M : VonNeuman
       ContinuousLinearMap.adjoint_inner_right]
     let g1 : H →+ ℂ := ⟨⟨fun w ↦ ⟪w, z⟫_ℂ, inner_zero_left _⟩, fun _ _ ↦ inner_add_left _ _ _⟩
     let g2 : H →+ ℂ := ⟨⟨fun w ↦ ⟪u, w⟫_ℂ, inner_zero_right _⟩, fun _ _ ↦ inner_add_right _ _ _⟩
-    have hs1 : HasSum (fun i ↦ ⟪(p i).1 u, z⟫_ℂ) ⟪W.1 u, z⟫_ℂ :=
+    have hs1 : HasSum (fun i ↦ ⟪(p i).val u, z⟫_ℂ) ⟪W.val u, z⟫_ℂ :=
       (hsum u).map g1 (continuous_id.inner continuous_const)
-    have hs2 : HasSum (fun i ↦ ⟪u, (p i).1 z⟫_ℂ) ⟪u, W.1 z⟫_ℂ :=
+    have hs2 : HasSum (fun i ↦ ⟪u, (p i).val z⟫_ℂ) ⟪u, W.val z⟫_ℂ :=
       (hsum z).map g2 (continuous_const.inner continuous_id)
-    have heq : (fun i ↦ ⟪(p i).1 u, z⟫_ℂ) = (fun i ↦ ⟪u, (p i).1 z⟫_ℂ) := by
+    have heq : (fun i ↦ ⟪(p i).val u, z⟫_ℂ) = (fun i ↦ ⟪u, (p i).val z⟫_ℂ) := by
       ext i; rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
         (isStarProjection_coe_val (hp i)).isSelfAdjoint.star_eq]
     rw [heq] at hs1; exact hs1.unique hs2
   have hidem : W * W = W := by
     apply Subtype.ext; ext z
-    have h1' : HasSum (fun i ↦ W.1 ((p i).1 z)) (W.1 (W.1 z)) :=
-      (hsum z).map W.1.toLinearMap.toAddMonoidHom W.1.continuous
-    have hterm (i : ι) : W.1 ((p i).1 z) = (p i).1 z := by
-      have h1 := (hsum ((p i).1 z)).unique (hasSum_single i fun j hj ↦ by
-        change (p j * p i).1 z = 0; rw [horth j i hj]; simp)
-      have h2 : (p i).1 ((p i).1 z) = (p i).1 z :=
+    have h1' : HasSum (fun i ↦ W.val ((p i).val z)) (W.val (W.val z)) :=
+      (hsum z).map W.val.toLinearMap.toAddMonoidHom W.val.continuous
+    have hterm (i : ι) : W.val ((p i).val z) = (p i).val z := by
+      have h1 := (hsum ((p i).val z)).unique (hasSum_single i fun j hj ↦ by
+        change (p j * p i).val z = 0; rw [horth j i hj]; simp)
+      have h2 : (p i).val ((p i).val z) = (p i).val z :=
         DFunLike.congr_fun (congrArg Subtype.val (hp i).isIdempotentElem.eq) z
       exact h1.trans h2
     simp_rw [hterm] at h1'; exact h1'.unique (hsum z)
@@ -767,19 +780,6 @@ theorem trace_eq_dim_toReal {M : VonNeumannAlgebra H} {D : M → ℝ≥0∞}
     constructor <;> linarith
   · simp [him]
 
-private lemma isPartialIsometry_of_isStarProjection_star_mul_self {M : VonNeumannAlgebra H}
-    {v : M} (hsp : IsStarProjection (star v * v)) : IsPartialIsometry v := by
-  rw [TauCeti.isPartialIsometry_iff]
-  have h0 : star (v * (1 - star v * v)) * (v * (1 - star v * v)) = 0 := by
-    simp only [star_mul, star_sub, star_one, star_star, mul_assoc]
-    calc (1 - star v * v) * (star v * (v * (1 - star v * v)))
-        = (1 - star v * v) * ((star v * v) * (1 - star v * v)) := by simp [mul_assoc]
-      _ = (1 - star v * v) * (star v * v - (star v * v) * (star v * v)) := by rw [mul_sub, mul_one]
-      _ = 0 := by rw [hsp.isIdempotentElem.eq, sub_self, mul_zero]
-  have h1 : v * (1 - star v * v) = 0 := star_mul_self_eq_zero.mp h0
-  rw [mul_sub, mul_one, sub_eq_zero] at h1
-  rw [mul_assoc]; exact h1.symm
-
 /-- **Complete additivity of `τ` on pairwise orthogonal projections** in a Type $\mathrm{II}_1$
 factor `(M, D)`. -/
 theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
@@ -813,19 +813,19 @@ theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
   let S : Set ι := {i | p i ≠ 0}
   have _ : Countable S := hcnt.to_subtype
   obtain ⟨emb_fn, hemb_inj⟩ := Countable.exists_injective_nat S
-  let r : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then p h.choose.1 else 0
+  let r : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then p h.choose.val else 0
   have hr_proj (n : ℕ) : IsStarProjection (r n) := by
     dsimp [r]; split_ifs with h
-    · exact hp h.choose.1
+    · exact hp h.choose.val
     · exact IsStarProjection.zero M
   have hr_orth (m n : ℕ) (hmn : m ≠ n) : r m * r n = 0 := by
     dsimp [r]; split_ifs with hm hn
-    · refine horth hm.choose.1 hn.choose.1 fun heq ↦ hmn ?_
+    · refine horth hm.choose.val hn.choose.val fun heq ↦ hmn ?_
       rw [← hm.choose_spec, ← hn.choose_spec]; exact congrArg emb_fn (Subtype.ext heq)
     · simp
     · simp
     · simp
-  have hr_emb (s : S) : r (emb_fn s) = p s.1 := by
+  have hr_emb (s : S) : r (emb_fn s) = p s.val := by
     have hex : ∃ s' : S, emb_fn s' = emb_fn s := ⟨s, rfl⟩
     have hchoose : hex.choose = s := hemb_inj hex.choose_spec
     simp only [r, dite_eq_left, hex, hchoose]
@@ -834,17 +834,17 @@ theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
     refine starProjection_congr_eq ?_
     congr 1; refine le_antisymm (iSup_le fun n ↦ ?_) (iSup_le fun i ↦ ?_)
     · dsimp [r]; split_ifs with h
-      · exact le_iSup (fun j ↦ ((p j : M) : H →L[ℂ] H).range.topologicalClosure) h.choose.1
+      · exact le_iSup (fun j ↦ ((p j : M) : H →L[ℂ] H).range.topologicalClosure) h.choose.val
       · simp
     · by_cases hi : p i = 0
       · simp [hi]
       · rw [← hr_emb ⟨i, hi⟩]
         exact le_iSup (fun n ↦ ((r n : M) : H →L[ℂ] H).range.topologicalClosure) (emb_fn ⟨i, hi⟩)
   have htsum_r : ∑' n : ℕ, (τ (r n)).re = ∑' i : ι, (τ (p i)).re := by
-    have h1 : ∑' i : ι, (τ (p i)).re = ∑' s : S, (τ (p s.1)).re := by
+    have h1 : ∑' i : ι, (τ (p i)).re = ∑' s : S, (τ (p s.val)).re := by
       refine (tsum_subtype_eq_of_support_subset (s := S) (fun i hi ↦ ?_)).symm
       rw [hsupp_eq] at hi; exact hi
-    have h2 : ∑' n : ℕ, (τ (r n)).re = ∑' s : S, (τ (p s.1)).re := by
+    have h2 : ∑' n : ℕ, (τ (r n)).re = ∑' s : S, (τ (p s.val)).re := by
       have hsupp_r : Function.support (fun n : ℕ ↦ (τ (r n)).re) ⊆ Set.range emb_fn := by
         intro n hn; by_contra hnot
         have hnex : ¬ ∃ s : S, emb_fn s = n := fun ⟨s, hs⟩ ↦ hnot ⟨s, hs⟩
@@ -852,7 +852,7 @@ theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
         exact hn (by simp [hr0])
       rw [← tsum_subtype_eq_of_support_subset hsupp_r]
       let e : S ≃ Set.range emb_fn := Equiv.ofInjective emb_fn hemb_inj
-      rw [← e.tsum_eq (fun y : Set.range emb_fn ↦ (τ (r y.1)).re)]
+      rw [← e.tsum_eq (fun y : Set.range emb_fn ↦ (τ (r y.val)).re)]
       exact tsum_congr fun s ↦ by change (τ (r (emb_fn s))).re = _; rw [hr_emb s]
     rw [h2, h1]
   have hsumm_r : Summable fun n : ℕ ↦ (τ (r n)).re := by
@@ -887,10 +887,10 @@ theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
     (∀ j k, j ≠ k → (f j * star (f j)) * (f k * star (f k)) = 0)}
   have hex_next : ∀ n : ℕ, ∀ st : State n, ∃ v : M,
       star v * v = r n ∧ StarProjection.ProjLe (v * star v) s ∧
-      ∀ k : Fin n, (v * star v) * (st.1 k * star (st.1 k)) = 0 := by
+      ∀ k : Fin n, (v * star v) * (st.val k * star (st.val k)) = 0 := by
     intro n ⟨f, hsrc, hrng, horth_f⟩
-    have hf_pi (k : Fin n) : IsPartialIsometry (f k) :=
-      isPartialIsometry_of_isStarProjection_star_mul_self (hsrc k ▸ hr_proj k.val)
+    have hf_pi (k : Fin n) : IsStarPartialIsometry (f k) :=
+      isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (hsrc k ▸ hr_proj k.val)
     have hsp_sum : IsStarProjection (∑ k : Fin n, f k * star (f k)) :=
       (isStarProjection_finset_sum_of_pairwise_mul_eq_zero (fun k ↦ f k * star (f k))
         (fun k ↦ (hf_pi k).isStarProjection_mul_star_self) horth_f Finset.univ).1
@@ -946,51 +946,52 @@ theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
   let hstep : ∀ n : ℕ, State n → State (n + 1) := fun n st ↦
     let v := (hex_next n st).choose
     have hv := (hex_next n st).choose_spec
-    have hv_pi : IsPartialIsometry v :=
-      isPartialIsometry_of_isStarProjection_star_mul_self (hv.1 ▸ hr_proj n)
-    ⟨Fin.snoc st.1 v,
-      fun k ↦ Fin.lastCases (by simpa using hv.1) (fun k' ↦ by simpa using st.2.1 k') k,
-      fun k ↦ Fin.lastCases (by simpa using hv.2.1) (fun k' ↦ by simpa using st.2.2.1 k') k,
+    have hv_pi : IsStarPartialIsometry v :=
+      isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (hv.1 ▸ hr_proj n)
+    ⟨Fin.snoc st.val v,
+      fun k ↦ Fin.lastCases (by simpa using hv.1) (fun k' ↦ by simpa using st.property.1 k') k,
+      fun k ↦ Fin.lastCases (by simpa using hv.2.1) (fun k' ↦ by simpa using st.property.2.1 k') k,
       fun j k ↦ by
         refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · refine Fin.lastCases (fun h ↦ absurd rfl h) (fun k' _ ↦ ?_) k
           simpa [Fin.snoc_last, Fin.snoc_castSucc] using hv.2.2 k'
         · refine Fin.lastCases (fun _ ↦ ?_) (fun k' h' ↦ ?_) k
-          · have hj_pi : IsPartialIsometry (st.1 j') :=
-              isPartialIsometry_of_isStarProjection_star_mul_self (st.2.1 j' ▸ hr_proj j'.val)
+          · have hj_pi : IsStarPartialIsometry (st.val j') :=
+              isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr
+                  (st.property.1 j' ▸ hr_proj j'.val)
             simpa [Fin.snoc_last, Fin.snoc_castSucc] using
               StarProjection.mul_eq_zero_symm_of_isStarProjection
                 hv_pi.isStarProjection_mul_star_self hj_pi.isStarProjection_mul_star_self
                 (hv.2.2 j')
           · simpa [Fin.snoc_castSucc] using
-              st.2.2.2 j' k' fun h ↦ h' (congrArg Fin.castSucc h)⟩
+              st.property.2.2 j' k' fun h ↦ h' (congrArg Fin.castSucc h)⟩
   let seq : ∀ n : ℕ, State n :=
     fun n ↦ Nat.rec ⟨Fin.elim0, fun k ↦ k.elim0, fun k ↦ k.elim0, fun k ↦ k.elim0⟩ hstep n
-  have hseq_compat : ∀ m n (h : m < n), (seq n).1 ⟨m, h⟩ = (seq (m + 1)).1 (Fin.last m) := by
+  have hseq_compat : ∀ m n (h : m < n), (seq n).val ⟨m, h⟩ = (seq (m + 1)).val (Fin.last m) := by
     intro m n h
     induction n with
     | zero => exact absurd h (Nat.not_lt_zero m)
     | succ n ih =>
       rcases Nat.lt_succ_iff_lt_or_eq.mp h with hlt' | rfl
-      · have hsnoc : (seq (n + 1)).1 ⟨m, Nat.lt_succ_of_lt hlt'⟩ = (seq n).1 ⟨m, hlt'⟩ :=
-          Fin.snoc_castSucc (α := fun _ ↦ M) (hex_next n (seq n)).choose (seq n).1 ⟨m, hlt'⟩
+      · have hsnoc : (seq (n + 1)).val ⟨m, Nat.lt_succ_of_lt hlt'⟩ = (seq n).val ⟨m, hlt'⟩ :=
+          Fin.snoc_castSucc (α := fun _ ↦ M) (hex_next n (seq n)).choose (seq n).val ⟨m, hlt'⟩
         exact hsnoc.trans (ih hlt')
       · rfl
-  let v : ℕ → M := fun n ↦ (seq (n + 1)).1 (Fin.last n)
-  have hv_src (n : ℕ) : star (v n) * v n = r n := (seq (n + 1)).2.1 (Fin.last n)
+  let v : ℕ → M := fun n ↦ (seq (n + 1)).val (Fin.last n)
+  have hv_src (n : ℕ) : star (v n) * v n = r n := (seq (n + 1)).property.1 (Fin.last n)
   have hv_rng_le (n : ℕ) : StarProjection.ProjLe (v n * star (v n)) s :=
-    (seq (n + 1)).2.2.1 (Fin.last n)
-  have hv_pi (n : ℕ) : IsPartialIsometry (v n) :=
-    isPartialIsometry_of_isStarProjection_star_mul_self (hv_src n ▸ hr_proj n)
+    (seq (n + 1)).property.2.1 (Fin.last n)
+  have hv_pi (n : ℕ) : IsStarPartialIsometry (v n) :=
+    isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (hv_src n ▸ hr_proj n)
   have hv_orth (m n : ℕ) (hmn : m ≠ n) :
       (star (v m) * v m) * (star (v n) * v n) = 0 ∧
         (v m * star (v m)) * (v n * star (v n)) = 0 := by
     refine ⟨by rw [hv_src m, hv_src n]; exact hr_orth m n hmn, ?_⟩
     rcases lt_or_gt_of_ne hmn with hlt' | hgt'
-    · have h1 := (seq (n + 1)).2.2.2 ⟨m, Nat.lt_succ_of_lt hlt'⟩ (Fin.last n)
+    · have h1 := (seq (n + 1)).property.2.2 ⟨m, Nat.lt_succ_of_lt hlt'⟩ (Fin.last n)
         (by intro h; exact hlt'.ne (congrArg Fin.val h))
       rwa [hseq_compat m (n + 1) (Nat.lt_succ_of_lt hlt')] at h1
-    · have h1 := (seq (m + 1)).2.2.2 (Fin.last m) ⟨n, Nat.lt_succ_of_lt hgt'⟩
+    · have h1 := (seq (m + 1)).property.2.2 (Fin.last m) ⟨n, Nat.lt_succ_of_lt hgt'⟩
         (by intro h; exact hgt'.ne' (congrArg Fin.val h))
       rwa [hseq_compat n (m + 1) (Nat.lt_succ_of_lt hgt')] at h1
   obtain ⟨W, hWpi, _, hWsrc, hWrng⟩ := exists_sotSum_indexed_partialIsometry v hv_pi hv_orth
@@ -1011,7 +1012,7 @@ theorem hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero {ι : Type*}
       refine Submodule.topologicalClosure_minimal _ (iSup_le fun n ↦
         Submodule.topologicalClosure_minimal _ ?_ hcl_s) hcl_s
       rintro _ ⟨x, rfl⟩
-      exact ⟨(v n * star (v n)).1 x,
+      exact ⟨(v n * star (v n)).val x,
         DFunLike.congr_fun (congrArg Subtype.val ((hv_rng_le n).mul_eq_right
           (hv_pi n).isStarProjection_mul_star_self hs)) x⟩
     exact (Submodule.projLe_starProjection_iff.mpr hsub).mul_eq
@@ -1143,26 +1144,26 @@ theorem trace_projSupFamily_le_tsum {M : VonNeumannAlgebra H} {D : M → ℝ≥0
         exact Submodule.topologicalClosure_mono (iSup_le fun k ↦
           le_iSup (fun j : ℕ ↦ ((q j : M) : H →L[ℂ] H).range.topologicalClosure) k.val)
       rintro _ ⟨x, rfl⟩
-      exact hSn_le ⟨(r n).1 x, DFunLike.congr_fun
+      exact hSn_le ⟨(r n).val x, DFunLike.congr_fun
         (congrArg Subtype.val (hr_le_Sn.mul_eq_right (hr_proj n) (hS_proj n))) x⟩
     · refine Submodule.topologicalClosure_minimal _ (iSup_le fun n ↦
         Submodule.topologicalClosure_minimal _ ?_ (Submodule.isClosed_topologicalClosure _))
         (Submodule.isClosed_topologicalClosure _)
       rintro _ ⟨x, rfl⟩
-      have hqn_le : (S n).1 ((q n).1 x) = (q n).1 x := by
-        have hmem : (q n).1 x ∈ (⨆ k : Fin (n + 1),
+      have hqn_le : (S n).val ((q n).val x) = (q n).val x := by
+        have hmem : (q n).val x ∈ (⨆ k : Fin (n + 1),
             ((q k.val : M) : H →L[ℂ] H).range.topologicalClosure).topologicalClosure :=
           Submodule.le_topologicalClosure _ (Submodule.mem_iSup_of_mem (Fin.last n)
             (Submodule.le_topologicalClosure _ ⟨x, rfl⟩))
         exact Submodule.starProjection_eq_self_iff.mpr hmem
       let T := (⨆ i : ℕ, ((r i : M) : H →L[ℂ] H).range.topologicalClosure).topologicalClosure
-      change (q n).1 x ∈ T
+      change (q n).val x ∈ T
       rw [← hqn_le, ← hS_sum n,
-        show (∑ k ∈ Finset.range (n + 1), r k).1 = ∑ k ∈ Finset.range (n + 1), (r k).1 from
+        show (∑ k ∈ Finset.range (n + 1), r k).val = ∑ k ∈ Finset.range (n + 1), (r k).val from
           map_sum M.toStarSubalgebra.subtype r _,
         FunLike.coe_sum, Finset.sum_apply]
       refine Submodule.sum_mem _ fun k _ ↦ Submodule.le_topologicalClosure _ ?_
-      exact Submodule.mem_iSup_of_mem k (Submodule.le_topologicalClosure _ ⟨(q n).1 x, rfl⟩)
+      exact Submodule.mem_iSup_of_mem k (Submodule.le_topologicalClosure _ ⟨(q n).val x, rfl⟩)
   have hhasSum := hasSum_trace_projSupFamily_of_pairwise_mul_eq_zero hTM hτ hfaith r hr_proj hr_orth
   rw [hsup_eq] at hhasSum
   rw [← hhasSum.tsum_eq]

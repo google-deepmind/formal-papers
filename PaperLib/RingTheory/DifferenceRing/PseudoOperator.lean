@@ -45,6 +45,11 @@ together with exact two-sided formal inverses and operator conjugacy integrabili
 - `DifferenceRing.LaurentDiffOp.localTwoTermInv_mul`,
   `DifferenceRing.TaylorDiffOp.localTwoTermInv_mul`: exact two-term singular operator left inverse
   identities.
+
+## References
+
+* Louis Brady, Pavlos Xenitidis, *Systems of difference equations, symmetries and integrability
+  conditions*, arXiv:2209.00524 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,11 +76,11 @@ private lemma isPWO_Ici_multiplicative (a : ℤ) :
     (Set.Ici (Multiplicative.ofAdd a)).IsPWO := by
   have hwf : (Set.Ici (Multiplicative.ofAdd a)).IsWF := by
     refine (InvImage.wf (fun x : Set.Ici (Multiplicative.ofAdd a) ↦
-      (Multiplicative.toAdd x.1 - a).toNat) Nat.lt_wfRel.wf).mono fun x y hxy ↦ ?_
-    have hx : a ≤ Multiplicative.toAdd x.1 := x.2
-    have hy : a ≤ Multiplicative.toAdd y.1 := y.2
-    change Multiplicative.toAdd x.1 < Multiplicative.toAdd y.1 at hxy
-    change (Multiplicative.toAdd x.1 - a).toNat < (Multiplicative.toAdd y.1 - a).toNat
+      (Multiplicative.toAdd x.val - a).toNat) Nat.lt_wfRel.wf).mono fun x y hxy ↦ ?_
+    have hx : a ≤ Multiplicative.toAdd x.val := x.property
+    have hy : a ≤ Multiplicative.toAdd y.val := y.property
+    change Multiplicative.toAdd x.val < Multiplicative.toAdd y.val at hxy
+    change (Multiplicative.toAdd x.val - a).toNat < (Multiplicative.toAdd y.val - a).toNat
     omega
   exact hwf.isPWO
 
@@ -168,11 +173,11 @@ def toSkewLaurentSeries (P : TaylorDiffOp R σ) : SkewLaurentSeries R σ where
         (Function.support fun x : Multiplicative ℤ ↦ P.coeff (Multiplicative.toAdd x)).IsWF := by
       refine (InvImage.wf
         (fun x : Function.support (fun x : Multiplicative ℤ ↦ P.coeff (Multiplicative.toAdd x)) ↦
-          (Multiplicative.toAdd x.1 - b).toNat) Nat.lt_wfRel.wf).mono fun x y hxy ↦ ?_
-      have hx : b ≤ Multiplicative.toAdd x.1 := hb x.2
-      have hy : b ≤ Multiplicative.toAdd y.1 := hb y.2
-      change Multiplicative.toAdd x.1 < Multiplicative.toAdd y.1 at hxy
-      change (Multiplicative.toAdd x.1 - b).toNat < (Multiplicative.toAdd y.1 - b).toNat
+          (Multiplicative.toAdd x.val - b).toNat) Nat.lt_wfRel.wf).mono fun x y hxy ↦ ?_
+      have hx : b ≤ Multiplicative.toAdd x.val := hb x.property
+      have hy : b ≤ Multiplicative.toAdd y.val := hb y.property
+      change Multiplicative.toAdd x.val < Multiplicative.toAdd y.val at hxy
+      change (Multiplicative.toAdd x.val - b).toNat < (Multiplicative.toAdd y.val - b).toNat
       omega
     exact hwf.isPWO
 

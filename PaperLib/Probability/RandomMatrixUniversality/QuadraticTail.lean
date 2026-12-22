@@ -88,8 +88,8 @@ private lemma finset_prod_card_fiber_ge_two {p : ℕ} {ι : Type*} [Fintype ι] 
       (∑ f ∈ Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ ∀ r, f r = f (q r)),
           ∏ r : Fin (2 * p), ‖c (f r)‖) ≤
       ∑ h ∈ Fintype.piFinset (fun _ : img ↦ (Finset.univ : Finset ι)),
-          ∏ j : img, ‖c (h j)‖ ^ m j.1 := by
-    let ψ : (Fin (2 * p) → ι) → (img → ι) := fun f j ↦ f j.1
+          ∏ j : img, ‖c (h j)‖ ^ m j.val := by
+    let ψ : (Fin (2 * p) → ι) → (img → ι) := fun f j ↦ f j.val
     have hψ_inj : Set.InjOn ψ (Finset.univ.filter (fun f : Fin (2 * p) → ι ↦
         ∀ r, f r = f (q r)) : Set (Fin (2 * p) → ι)) := by
       intro f₁ hf₁ f₂ hf₂ heq
@@ -100,15 +100,15 @@ private lemma finset_prod_card_fiber_ge_two {p : ℕ} {ι : Type*} [Fintype ι] 
     calc ∑ f ∈ Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ ∀ r, f r = f (q r)),
             ∏ r : Fin (2 * p), ‖c (f r)‖
         = ∑ f ∈ Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ ∀ r, f r = f (q r)),
-            ∏ j : img, ‖c (ψ f j)‖ ^ m j.1 := Finset.sum_congr rfl fun f hf ↦ by
+            ∏ j : img, ‖c (ψ f j)‖ ^ m j.val := Finset.sum_congr rfl fun f hf ↦ by
           rw [hterm f (Finset.mem_filter.mp hf).2, ← Finset.prod_attach img]
           rfl
       _ = ∑ h ∈ (Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ ∀ r, f r = f (q r))).image ψ,
-            ∏ j : img, ‖c (h j)‖ ^ m j.1 :=
-          (Finset.sum_image (f := fun h : img → ι ↦ ∏ j : img, ‖c (h j)‖ ^ m j.1)
+            ∏ j : img, ‖c (h j)‖ ^ m j.val :=
+          (Finset.sum_image (f := fun h : img → ι ↦ ∏ j : img, ‖c (h j)‖ ^ m j.val)
             (g := ψ) (fun a ha b hb hab ↦ hψ_inj ha hb hab)).symm
       _ ≤ ∑ h ∈ Fintype.piFinset (fun _ : img ↦ (Finset.univ : Finset ι)),
-            ∏ j : img, ‖c (h j)‖ ^ m j.1 :=
+            ∏ j : img, ‖c (h j)‖ ^ m j.val :=
           Finset.sum_le_sum_of_subset_of_nonneg
             (fun _ _ ↦ Fintype.mem_piFinset.mpr fun _ ↦ Finset.mem_univ _)
             (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ pow_nonneg (norm_nonneg _) _)
@@ -116,12 +116,12 @@ private lemma finset_prod_card_fiber_ge_two {p : ℕ} {ι : Type*} [Fintype ι] 
   calc (∑ f ∈ Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ ∀ r, f r = f (q r)),
           ∏ r : Fin (2 * p), ‖c (f r)‖)
       ≤ ∑ h ∈ Fintype.piFinset (fun _ : img ↦ (Finset.univ : Finset ι)),
-          ∏ j : img, ‖c (h j)‖ ^ m j.1 := hsum_le
-    _ = ∏ j : img, ∑ i : ι, ‖c i‖ ^ m j.1 :=
-        (Fintype.prod_sum fun (j : img) (i : ι) ↦ ‖c i‖ ^ m j.1).symm
-    _ ≤ ∏ j : img, (Real.sqrt (∑ i : ι, ‖c i‖ ^ 2)) ^ m j.1 :=
+          ∏ j : img, ‖c (h j)‖ ^ m j.val := hsum_le
+    _ = ∏ j : img, ∑ i : ι, ‖c i‖ ^ m j.val :=
+        (Fintype.prod_sum fun (j : img) (i : ι) ↦ ‖c i‖ ^ m j.val).symm
+    _ ≤ ∏ j : img, (Real.sqrt (∑ i : ι, ‖c i‖ ^ 2)) ^ m j.val :=
         Finset.prod_le_prod₀ (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg (norm_nonneg _) _)
-          fun j _ ↦ sum_norm_pow_le_sum_sq_rpow c (hq j.1 j.2)
+          fun j _ ↦ sum_norm_pow_le_sum_sq_rpow c (hq j.val j.property)
     _ = (Real.sqrt (∑ i : ι, ‖c i‖ ^ 2)) ^ (∑ j ∈ img, m j) := by
         rw [← Finset.prod_pow_eq_pow_sum]
         exact Finset.prod_coe_sort img (fun j ↦ (Real.sqrt (∑ i : ι, ‖c i‖ ^ 2)) ^ m j)
@@ -481,7 +481,7 @@ private lemma memLp_sq_of_memLp_two_mul {Ω : Type*} [MeasurableSpace Ω] {P : M
   have hp_pos : (0 : ℝ) < p := Nat.cast_pos.mpr hp
   have hp_ne : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : p ≠ 0)
   have hp_top : (p : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top p
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne hp_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne hp_top
     (show AEStronglyMeasurable (fun ω ↦ ‖g ω‖ ^ 2) P from (hg.aestronglyMeasurable.norm).pow 2)]
   have h2p := (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
     (show ((2 * p : ℕ) : ℝ≥0∞) ≠ 0 by exact_mod_cast (by omega : 2 * p ≠ 0))
@@ -500,7 +500,7 @@ private lemma memLp_mul_of_indepFun {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     MemLp (fun ω ↦ f ω * g ω) (q : ℝ≥0∞) P := by
   have hq_ne : (q : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : q ≠ 0)
   have hq_top : (q : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top q
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq_ne hq_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hq_ne hq_top
     (show AEStronglyMeasurable (fun ω ↦ f ω * g ω) P from
       hf.aestronglyMeasurable.mul hg.aestronglyMeasurable)]
   have h1 := (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq_ne hq_top
@@ -704,7 +704,7 @@ private lemma card_bool_pair_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {i j 
     let φ : ({k : ι // k ∉ S} → Bool) → (ι → Bool) :=
       fun g k ↦ if hk : k = i then true else if hk' : k = j then false else
         g ⟨k, by simp [S, hk, hk']⟩
-    refine Finset.card_bij (fun (ξ : ι → Bool) _ ↦ fun k : {k : ι // k ∉ S} ↦ ξ k.1)
+    refine Finset.card_bij (fun (ξ : ι → Bool) _ ↦ fun k : {k : ι // k ∉ S} ↦ ξ k.val)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
     · intro ξ₁ hξ₁ ξ₂ hξ₂ heq
       rw [Finset.mem_filter] at hξ₁ hξ₂
@@ -809,29 +809,29 @@ theorem integral_norm_offDiag_quad_pow_two_mul_le {Ω ι : Type*} [MeasurableSpa
     let T := Finset.univ.filter fun k : ι ↦ ξ k = false
     have hdisj : Disjoint S T := Finset.disjoint_left.mpr fun k hkS hkT ↦ by
       rw [Finset.mem_filter] at hkS hkT; rw [hkS.2] at hkT; exact Bool.noConfusion hkT.2
-    have hST_indep : IndepFun (fun ω (i : S) ↦ X i.1 ω) (fun ω (j : T) ↦ X j.1 ω) P :=
+    have hST_indep : IndepFun (fun ω (i : S) ↦ X i.val ω) (fun ω (j : T) ↦ X j.val ω) P :=
       hX_indep.indepFun_finset S T hdisj hX_meas
-    have hS_indep : iIndepFun (fun (i : S) ω ↦ X i.1 ω) P :=
+    have hS_indep : iIndepFun (fun (i : S) ω ↦ X i.val ω) P :=
       hX_indep.precomp Subtype.val_injective
-    have hT_indep : iIndepFun (fun (j : T) ω ↦ X j.1 ω) P :=
+    have hT_indep : iIndepFun (fun (j : T) ω ↦ X j.val ω) P :=
       hX_indep.precomp Subtype.val_injective
     have hQ_eq (ω : Ω) :
-        Q ξ ω = ∑ i : S, ∑ j : T, star (X i.1 ω) * B i.1 j.1 * X j.1 ω := by
+        Q ξ ω = ∑ i : S, ∑ j : T, star (X i.val ω) * B i.val j.val * X j.val ω := by
       dsimp only [Q, S, T]
       rw [← Finset.sum_coe_sort (Finset.univ.filter fun k : ι ↦ ξ k = true)]
       exact Finset.sum_congr rfl fun i _ ↦
         (Finset.sum_coe_sort (Finset.univ.filter fun k : ι ↦ ξ k = false) _).symm
     simp_rw [hQ_eq]
     have hbil := integral_norm_bilinear_pow_two_mul_le hp hST_indep
-      hS_indep (fun i ↦ hX_meas i.1) (fun i ↦ hX_mem i.1) (fun i ↦ hX_mean i.1)
-      hT_indep (fun j ↦ hX_meas j.1) (fun j ↦ hX_mem j.1) (fun j ↦ hX_mean j.1)
-      hK (fun i ↦ hX_mom i.1) (fun j ↦ hX_mom j.1) (fun (i : S) (j : T) ↦ B i.1 j.1)
+      hS_indep (fun i ↦ hX_meas i.val) (fun i ↦ hX_mem i.val) (fun i ↦ hX_mean i.val)
+      hT_indep (fun j ↦ hX_meas j.val) (fun j ↦ hX_mem j.val) (fun j ↦ hX_mean j.val)
+      hK (fun i ↦ hX_mom i.val) (fun j ↦ hX_mom j.val) (fun (i : S) (j : T) ↦ B i.val j.val)
     refine hbil.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀
       (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) ?_ p) (sq_nonneg _))
-    calc ∑ i : S, ∑ j : T, ‖B i.1 j.1‖ ^ 2
+    calc ∑ i : S, ∑ j : T, ‖B i.val j.val‖ ^ 2
         = ∑ i ∈ S, ∑ j ∈ T, ‖B i j‖ ^ 2 := by
           rw [← Finset.sum_coe_sort S]
-          exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_coe_sort T (fun j ↦ ‖B i.1 j‖ ^ 2)
+          exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_coe_sort T (fun j ↦ ‖B i.val j‖ ^ 2)
       _ ≤ ∑ i ∈ S, ∑ j ∈ Finset.univ.erase i, ‖B i j‖ ^ 2 := Finset.sum_le_sum fun i hi ↦
           Finset.sum_le_sum_of_subset_of_nonneg
             (fun j hj ↦ Finset.mem_erase.mpr
@@ -846,15 +846,16 @@ theorem integral_norm_offDiag_quad_pow_two_mul_le {Ω ι : Type*} [MeasurableSpa
     have hdisj : Disjoint S T := Finset.disjoint_left.mpr fun k hkS hkT ↦ by
       rw [Finset.mem_filter] at hkS hkT; rw [hkS.2] at hkT; exact Bool.noConfusion hkT.2
     have hmem_ij (i : S) (j : T) :
-        MemLp (fun ω ↦ star (X i.1 ω) * B i.1 j.1 * X j.1 ω) ((2 * p : ℕ) : ℝ≥0∞) P := by
-      have hij : i.1 ≠ j.1 := fun h ↦ Finset.disjoint_left.mp hdisj i.2 (h ▸ j.2)
+        MemLp (fun ω ↦ star (X i.val ω) * B i.val j.val * X j.val ω) ((2 * p : ℕ) : ℝ≥0∞) P := by
+      have hij : i.val ≠ j.val := fun h ↦ Finset.disjoint_left.mp hdisj i.property (h ▸ j.property)
       refine memLp_mul_of_indepFun (by omega)
         ((hX_indep.indepFun hij).comp
           (Complex.continuous_conj.measurable.mul measurable_const) measurable_id)
-        ((Complex.conjCLE.toContinuousLinearMap.comp_memLp' (hX_mem i.1)).mul_const (B i.1 j.1))
-        (hX_mem j.1)
+        ((Complex.conjCLE.toContinuousLinearMap.comp_memLp' (hX_mem i.val)).mul_const
+            (B i.val j.val))
+        (hX_mem j.val)
     have hQ_mem : MemLp (Q ξ) ((2 * p : ℕ) : ℝ≥0∞) P := by
-      have hQ_eq : Q ξ = fun ω ↦ ∑ i : S, ∑ j : T, star (X i.1 ω) * B i.1 j.1 * X j.1 ω :=
+      have hQ_eq : Q ξ = fun ω ↦ ∑ i : S, ∑ j : T, star (X i.val ω) * B i.val j.val * X j.val ω :=
         funext fun ω ↦ by
           dsimp only [Q, S, T]
           rw [← Finset.sum_coe_sort (Finset.univ.filter fun k : ι ↦ ξ k = true)]

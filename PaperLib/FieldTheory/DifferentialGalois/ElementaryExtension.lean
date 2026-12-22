@@ -152,7 +152,7 @@ def expLaurentDerivation (D : Derivation k R R) (a : R) : Derivation k R[T;T⁻�
       ((AddMonoidAlgebra.coeffLinearEquiv R).restrictScalars k).toLinearMap
   map_one_eq_zero' := by
     rw [← LaurentPolynomial.single_zero_one_eq_one]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
       AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single, Finsupp.lsum_single,
       LinearMap.add_apply, Derivation.coeFn_coe, LinearMap.restrictScalars_apply,
       AddMonoidAlgebra.lsingle_apply]; simp
@@ -163,7 +163,8 @@ def expLaurentDerivation (D : Derivation k R R) (a : R) : Derivation k R[T;T⁻�
             (D.toLinearMap + m • LinearMap.mulLeft k a)).comp
           ((AddMonoidAlgebra.coeffLinearEquiv R).restrictScalars k).toLinearMap) (.single m r) =
           .single m (D r + (m : R) * a * r) := fun m r ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.restrictScalars_apply,
         AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single,
         Finsupp.lsum_single]
       change AddMonoidAlgebra.single m (D r + m • (a * r)) = _; rw [zsmul_eq_mul, mul_assoc]
@@ -183,7 +184,7 @@ def expLaurentDerivation (D : Derivation k R R) (a : R) : Derivation k R[T;T⁻�
     (m : ℤ) : (expLaurentDerivation D a p).coeff m = D (p.coeff m) + (m : R) * a * p.coeff m := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]; ring
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]; ring
   | C_mul_T n r =>
     rw [← LaurentPolynomial.single_eq_C_mul_T]
     change (((Finsupp.lsum k fun idx : ℤ ↦
@@ -191,7 +192,7 @@ def expLaurentDerivation (D : Derivation k R R) (a : R) : Derivation k R[T;T⁻�
           (D.toLinearMap + idx • LinearMap.mulLeft k a)).comp
         ((AddMonoidAlgebra.coeffLinearEquiv R).restrictScalars k).toLinearMap)
         (.single n r)).coeff m = _
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
       AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single, Finsupp.lsum_single,
       LinearMap.add_apply, Derivation.coeFn_coe, LinearMap.restrictScalars_apply,
       AddMonoidAlgebra.lsingle_apply, Finsupp.single_apply, zsmul_eq_mul, mul_assoc]
@@ -339,7 +340,8 @@ theorem laurentToRatFunc_def : laurentToRatFunc F =
 
 /-- `1 × 1` fundamental matrix `(X) ∈ GL₁(F(X))` for `expRatFuncCoeffMat a`. -/
 def expRatFuncFundMat : Matrix.GeneralLinearGroup (Fin 1) (RatFunc F) :=
-  TauCeti.diagGL fun _ : Fin 1 ↦ Units.mk0 (RatFunc.X : RatFunc F) RatFunc.X_ne_zero
+  Matrix.GeneralLinearGroup.diagonal fun _ : Fin 1 ↦
+    Units.mk0 (RatFunc.X : RatFunc F) RatFunc.X_ne_zero
 end FieldRatFunc
 
 section FieldRatFuncSimp
@@ -420,7 +422,7 @@ theorem primTransAlgEquiv_def (D_F : Derivation k F F) (c : D_F.constantSubfield
 theorem commute_primTransAlgEquiv (D_F : Derivation k F F) (a : F) (c : D_F.constantSubfield)
     (p : F[X]) : primTransAlgEquiv D_F c (primPolyDerivation D_F a p) =
       primPolyDerivation D_F a (primTransAlgEquiv D_F c p) := by
-  have hc0 : D_F (c : F) = 0 := mem_constantSubfield_iff.mp c.2
+  have hc0 : D_F (c : F) = 0 := mem_constantSubfield_iff.mp c.property
   have h_ext : ∀ r : F, primPolyDerivation D_F a (algebraMap F F[X] r) =
       algebraMap F F[X] (D_F r) := fun r ↦ by simp [Polynomial.algebraMap_eq]
   change Polynomial.aeval (Polynomial.X + Polynomial.C (c : F)) (primPolyDerivation D_F a p) =
@@ -534,13 +536,13 @@ def primDiffAutAddEquiv [CharZero F] (D_F : Derivation k F F) (a : F) (ha : ∀ 
     Multiplicative D_F.constantSubfield ≃* diffGal F (primPolyDerivation D_F a) where
   toFun c := ⟨primTransAlgEquiv D_F (Multiplicative.toAdd c),
     mem_diffGal_iff.mpr (commute_primTransAlgEquiv D_F a (Multiplicative.toAdd c))⟩
-  invFun σ := Multiplicative.ofAdd ⟨(σ.1 Polynomial.X).coeff 0, by
-    obtain ⟨c, hc, -⟩ := (primPoly_aut_iff D_F a ha σ.1).mp σ.2
+  invFun σ := Multiplicative.ofAdd ⟨(σ.val Polynomial.X).coeff 0, by
+    obtain ⟨c, hc, -⟩ := (primPoly_aut_iff D_F a ha σ.val).mp σ.property
     simp [hc]⟩
   left_inv c := Multiplicative.toAdd.injective <| Subtype.ext <| by simp
   right_inv σ := Subtype.ext <| by
-    obtain ⟨c, hc, -⟩ := (primPoly_aut_iff D_F a ha σ.1).mp σ.2
-    have hce : (⟨(σ.1 Polynomial.X).coeff 0, by simp [hc]⟩ :
+    obtain ⟨c, hc, -⟩ := (primPoly_aut_iff D_F a ha σ.val).mp σ.property
+    have hce : (⟨(σ.val Polynomial.X).coeff 0, by simp [hc]⟩ :
         D_F.constantSubfield) = c := Subtype.ext (by simp [hc])
     simpa [hce] using hc.symm
   map_mul' c₁ c₂ := Subtype.ext (primTransAlgEquiv_add D_F c₁.toAdd c₂.toAdd)
@@ -555,7 +557,7 @@ def primDiffAutAddEquiv [CharZero F] (D_F : Derivation k F F) (a : F) (ha : ∀ 
 @[simp] theorem primDiffAutAddEquiv_symm_apply [CharZero F] (D_F : Derivation k F F) (a : F)
     (ha : ∀ f : F, D_F f ≠ a) (σ : diffGal F (primPolyDerivation D_F a)) :
     ((Multiplicative.toAdd ((primDiffAutAddEquiv D_F a ha).symm σ) : D_F.constantSubfield) : F) =
-      (σ.1 Polynomial.X).coeff 0 := rfl
+      (σ.val Polynomial.X).coeff 0 := rfl
 
 /-- When `∀ f : F, D_F f ≠ a` in characteristic zero, `(RatFunc F, primRatFuncDerivation D_F a)`
 has no new constants over `(F, D_F)`. -/
@@ -632,7 +634,7 @@ theorem commute_expScaleAlgEquiv (D_F : Derivation k F F) (a : F) (u : D_F.const
   | add p q hp hq => simp [hp, hq]
   | C_mul_T n r =>
     have hc : D_F (((u ^ n : D_F.constantSubfieldˣ) : D_F.constantSubfield) : F) = 0 :=
-      mem_constantSubfield_iff.mp ((u ^ n : D_F.constantSubfieldˣ) : D_F.constantSubfield).2
+      mem_constantSubfield_iff.mp ((u ^ n : D_F.constantSubfieldˣ) : D_F.constantSubfield).property
     simp only [Derivation.leibniz, expLaurentDerivation_C, expLaurentDerivation_T,
       smul_eq_mul, map_add, map_mul, expScaleAlgEquiv_C, expScaleAlgEquiv_T, hc, map_zero]; ring
 
@@ -642,7 +644,7 @@ private lemma mem_constantSubring_expLaurent_monomial {D_F : Derivation k F F} {
       (expLaurentDerivation D_F a).constantSubring := by
   rw [mem_constantSubring_iff]; ext idx
   rw [coeff_expLaurentDerivation, LaurentPolynomial.coeff_C_mul, LaurentPolynomial.T_apply,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    AddMonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with hk; · subst hk; simpa [Int.cast_natCast] using hzero
   · simp
 
@@ -668,7 +670,7 @@ theorem expLaurent_tfae (D_F : Derivation k F F) (a : F) :
     · subst hn0; have hc := congrArg (fun q : F[T;T⁻¹] ↦ q.coeff m) hrn
       simp [u, AddMonoidAlgebra.coeff_sub, hm0] at hc; exact hf hc.symm
     · have hc := congrArg (fun q : F[T;T⁻¹] ↦ q.coeff 0) hrn
-      simp [u, AddMonoidAlgebra.coeff_sub, hn0, hm0] at hc
+      simp [u, AddMonoidAlgebra.coeff_sub, Ne.symm hn0, Ne.symm (Int.natCast_ne_zero.mpr hm0)] at hc
   tfae_have 2 → 3 := by
     intro ha p hp; rw [mem_constantSubring_iff] at hp
     have hc0 : D_F (p.coeff 0) = 0 := by simpa using congrArg (fun q : F[T;T⁻¹] ↦ q.coeff 0) hp
@@ -677,7 +679,7 @@ theorem expLaurent_tfae (D_F : Derivation k F F) (a : F) :
     symm; by_contra hpm
     have hm_eq := congrArg (fun q : F[T;T⁻¹] ↦ q.coeff m) hp
     simp only [coeff_expLaurentDerivation, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at hm_eq
+      zero_apply] at hm_eq
     by_cases hpos : 0 < m
     · lift m to ℕ using hpos.le
       exact ha m (by omega) (p.coeff m) hpm (by simpa [Int.cast_natCast] using hm_eq)
@@ -842,17 +844,17 @@ def expDiffAutMulEquiv (D_F : Derivation k F F) (a : F)
     D_F.constantSubfieldˣ ≃* diffGal F (expLaurentDerivation D_F a) where
   toFun u := ⟨expScaleAlgEquiv D_F u, mem_diffGal_iff.mpr (commute_expScaleAlgEquiv D_F a u)⟩
   invFun σ := Units.mk0
-    ⟨(σ.1 (LaurentPolynomial.T 1)).coeff 1, by
-      obtain ⟨u, hu, -⟩ := (expLaurent_aut_iff D_F a ha σ.1).mp σ.2
+    ⟨(σ.val (LaurentPolynomial.T 1)).coeff 1, by
+      obtain ⟨u, hu, -⟩ := (expLaurent_aut_iff D_F a ha σ.val).mp σ.property
       simp [hu]⟩
     (by
-      obtain ⟨u, hu, -⟩ := (expLaurent_aut_iff D_F a ha σ.1).mp σ.2
+      obtain ⟨u, hu, -⟩ := (expLaurent_aut_iff D_F a ha σ.val).mp σ.property
       intro h0
       exact u.ne_zero (Subtype.ext (by simpa [hu] using congrArg Subtype.val h0)))
   left_inv u := Units.ext <| Subtype.ext <| by simp
   right_inv σ := Subtype.ext <| by
-    obtain ⟨u, hu, -⟩ := (expLaurent_aut_iff D_F a ha σ.1).mp σ.2
-    have hue : Units.mk0 (⟨(σ.1 (LaurentPolynomial.T 1)).coeff 1, by
+    obtain ⟨u, hu, -⟩ := (expLaurent_aut_iff D_F a ha σ.val).mp σ.property
+    have hue : Units.mk0 (⟨(σ.val (LaurentPolynomial.T 1)).coeff 1, by
         simp [hu]⟩ : D_F.constantSubfield)
         (by
           intro h0
@@ -872,7 +874,7 @@ def expDiffAutMulEquiv (D_F : Derivation k F F) (a : F)
     (ha : ∀ m : ℕ, 1 ≤ m → ∀ f : F, f ≠ 0 → D_F f + (m : F) * a * f ≠ 0)
     (σ : diffGal F (expLaurentDerivation D_F a)) :
     ((((expDiffAutMulEquiv D_F a ha).symm σ : D_F.constantSubfieldˣ) : D_F.constantSubfield) : F) =
-      (σ.1 (LaurentPolynomial.T 1)).coeff 1 := rfl
+      (σ.val (LaurentPolynomial.T 1)).coeff 1 := rfl
 
 /-- `laurentToRatFunc F` intertwines `expLaurentDerivation D_F a` with
 `expRatFuncDerivation D_F a`. -/

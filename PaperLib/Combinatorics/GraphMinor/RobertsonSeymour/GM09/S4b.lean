@@ -595,8 +595,8 @@ theorem IsTransaction.exists_areInOrder_of_not_cross {F : Set (Graph α β)}
         omega
       · exact hB
     -- Define `a_list` and `b_list` so `a_list.reverse ++ b_list = L`.
-    let a_list := List.ofFn (fun i : Fin k => L[k - 1 - i.1]'(by omega))
-    let b_list := List.ofFn (fun i : Fin k => L[k + i.1]'(by omega))
+    let a_list := List.ofFn (fun i : Fin k => L[k - 1 - i.val]'(by omega))
+    let b_list := List.ofFn (fun i : Fin k => L[k + i.val]'(by omega))
     have ha_len : a_list.length = k := by simp [a_list]
     have hb_len : b_list.length = k := by simp [b_list]
     have hrev_append : a_list.reverse ++ b_list = L := by

@@ -30,9 +30,9 @@ homogeneous piece decompositions (`PaperLib.Algebra.DirectSum.Quotient`):
 
 ## Main declarations
 
-- `TauCeti.LinearMap.IsHomogeneous.exists_rightInverse_of_projective`,
-  `TauCeti.LinearMap.IsHomogeneous.homogeneousPart_comp_eq_id`,
-  `TauCeti.LinearMap.IsHomogeneous.exists_leftInverse`.
+- `LinearMap.IsHomogeneous.exists_rightInverse_of_projective`,
+  `LinearMap.IsHomogeneous.homogeneousPart_comp_eq_id`,
+  `LinearMap.IsHomogeneous.exists_leftInverse`.
 - `Submodule.isHomogeneous_subtype_homogeneousPiece`,
   `Submodule.isRetractionSplitting_homogeneousPart_zero`,
   `Submodule.RetractionSplitting.homogenize`,
@@ -43,13 +43,18 @@ homogeneous piece decompositions (`PaperLib.Algebra.DirectSum.Quotient`):
 - `Submodule.prodBidegreePiece`, `Submodule.shearedInlRetraction`,
   `Submodule.exists_inhomogeneous_retractionSplitting_homogenize_prod`,
   `Submodule.coe_homogenize_shearedInlRetraction_int_apply`.
+
+## References
+
+* R. García-Delgado, *Homogeneous quadratic Lie super algebras*, arXiv:2411.08830 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
 open scoped DirectSum
 
-namespace TauCeti.LinearMap
+namespace LinearMap
 
 namespace IsHomogeneous
 
@@ -65,35 +70,36 @@ degree `r` onto a projective `R`-module `N` admits a homogeneous `R`-linear righ
 `-r`. -/
 theorem exists_rightInverse_of_projective [Module.Projective R N] {f : M →ₗ[R] N} {r : ι}
     (hf : IsHomogeneous f ℳ 𝓝 r) (hsurj : Function.Surjective f) :
-    ∃ g : N →ₗ[R] M, f ∘ₗ g = _root_.LinearMap.id ∧ IsHomogeneous g 𝓝 ℳ (-r) := by
-  obtain ⟨s, hs⟩ := f.exists_rightInverse_of_surjective (_root_.LinearMap.range_eq_top.mpr hsurj)
-  refine ⟨homogeneousPart 𝓝 ℳ s (-r), ?_, isHomogeneous_homogeneousPart 𝓝 ℳ s (-r)⟩
+    ∃ g : N →ₗ[R] M, f ∘ₗ g = LinearMap.id ∧ IsHomogeneous g 𝓝 ℳ (-r) := by
+  obtain ⟨s, hs⟩ := f.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hsurj)
+  refine ⟨TauCeti.LinearMap.homogeneousPart 𝓝 ℳ s (-r), ?_,
+    TauCeti.LinearMap.isHomogeneous_homogeneousPart 𝓝 ℳ s (-r)⟩
   rw [TauCeti.LinearMap.comp_homogeneousPart s (-r) hf, hs, neg_add_cancel,
-    homogeneousPart_eq_self (isHomogeneous_id 𝓝)]
+    TauCeti.LinearMap.homogeneousPart_eq_self (isHomogeneous_id 𝓝)]
 
 /-- Over an arbitrary additive degree group `ι`, if a degree-`r` homogeneous `R`-linear map `f`
-admits an ungraded `R`-linear left inverse `p₀`, then `homogeneousPart 𝓝 ℳ p₀ (-r)` is also a left
-inverse to `f`. -/
+admits an ungraded `R`-linear left inverse `p₀`, then
+`TauCeti.LinearMap.homogeneousPart 𝓝 ℳ p₀ (-r)` is also a left inverse to `f`. -/
 theorem homogeneousPart_comp_eq_id {f : M →ₗ[R] N} {p₀ : N →ₗ[R] M} {r : ι}
-    (hf : IsHomogeneous f ℳ 𝓝 r) (hp₀ : p₀ ∘ₗ f = _root_.LinearMap.id) :
-    homogeneousPart 𝓝 ℳ p₀ (-r) ∘ₗ f = _root_.LinearMap.id := by
+    (hf : IsHomogeneous f ℳ 𝓝 r) (hp₀ : p₀ ∘ₗ f = LinearMap.id) :
+    TauCeti.LinearMap.homogeneousPart 𝓝 ℳ p₀ (-r) ∘ₗ f = LinearMap.id := by
   rw [← TauCeti.LinearMap.homogeneousPart_comp p₀ (-r) hf, hp₀, add_neg_cancel,
-    homogeneousPart_eq_self (isHomogeneous_id ℳ)]
+    TauCeti.LinearMap.homogeneousPart_eq_self (isHomogeneous_id ℳ)]
 
 /-- Over an arbitrary additive degree group `ι`, if a degree-`r` homogeneous `R`-linear map `f`
 admits any ungraded `R`-linear left inverse `p₀`, then it admits a homogeneous `R`-linear left
-inverse of degree `-r` (explicitly given by `homogeneousPart 𝓝 ℳ p₀ (-r)`). -/
+inverse of degree `-r` (explicitly given by `TauCeti.LinearMap.homogeneousPart 𝓝 ℳ p₀ (-r)`). -/
 theorem exists_leftInverse {f : M →ₗ[R] N} {p₀ : N →ₗ[R] M} {r : ι}
-    (hf : IsHomogeneous f ℳ 𝓝 r) (hp₀ : p₀ ∘ₗ f = _root_.LinearMap.id) :
-    ∃ p : N →ₗ[R] M, p ∘ₗ f = _root_.LinearMap.id ∧ IsHomogeneous p 𝓝 ℳ (-r) :=
-  ⟨homogeneousPart 𝓝 ℳ p₀ (-r), hf.homogeneousPart_comp_eq_id hp₀,
-    isHomogeneous_homogeneousPart 𝓝 ℳ p₀ (-r)⟩
+    (hf : IsHomogeneous f ℳ 𝓝 r) (hp₀ : p₀ ∘ₗ f = LinearMap.id) :
+    ∃ p : N →ₗ[R] M, p ∘ₗ f = LinearMap.id ∧ IsHomogeneous p 𝓝 ℳ (-r) :=
+  ⟨TauCeti.LinearMap.homogeneousPart 𝓝 ℳ p₀ (-r), hf.homogeneousPart_comp_eq_id hp₀,
+    TauCeti.LinearMap.isHomogeneous_homogeneousPart 𝓝 ℳ p₀ (-r)⟩
 
 end Inverses
 
 end IsHomogeneous
 
-end TauCeti.LinearMap
+end LinearMap
 
 namespace Submodule
 
@@ -105,8 +111,8 @@ variable {R ι M : Type*} [Semiring R] [AddMonoid ι] [AddCommMonoid M] [Module 
 inclusion `U.subtype` is homogeneous of degree `0` from `U.homogeneousPiece ℳ` to `ℳ`. -/
 @[simp]
 theorem isHomogeneous_subtype_homogeneousPiece (ℳ : ι → Submodule R M) (U : Submodule R M) :
-    TauCeti.LinearMap.IsHomogeneous U.subtype (U.homogeneousPiece ℳ) ℳ 0 := by
-  rw [TauCeti.LinearMap.isHomogeneous_def]
+    LinearMap.IsHomogeneous U.subtype (U.homogeneousPiece ℳ) ℳ 0 := by
+  rw [LinearMap.isHomogeneous_def]
   intro p u hu
   simpa only [coe_subtype, add_zero] using mem_homogeneousPiece_iff.mp hu
 
@@ -128,7 +134,7 @@ theorem isRetractionSplitting_homogeneousPart_zero (ℳ : ι → Submodule R M)
   have hcomp := TauCeti.LinearMap.homogeneousPart_comp (ℳ := U.homogeneousPiece ℳ)
     (𝓝 := ℳ) (𝒞 := U.homogeneousPiece ℳ) r 0 (isHomogeneous_subtype_homogeneousPiece ℳ U)
   rw [add_zero, hr, TauCeti.LinearMap.homogeneousPart_eq_self
-    (TauCeti.LinearMap.isHomogeneous_id (U.homogeneousPiece ℳ))] at hcomp
+    (LinearMap.isHomogeneous_id (U.homogeneousPiece ℳ))] at hcomp
   exact hcomp.symm
 
 /-- Homogenizes any ungraded bundled retraction splitting `s : U.RetractionSplitting` onto a
@@ -180,7 +186,7 @@ theorem RetractionSplitting.coe_homogenize_apply_of_mem {U : Submodule R M}
 theorem RetractionSplitting.isHomogeneous_homogenize {U : Submodule R M}
     (s : U.RetractionSplitting) (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hU : U.IsHomogeneous ℳ) :
-    TauCeti.LinearMap.IsHomogeneous (s.homogenize ℳ hU : M →ₗ[R] U) ℳ (U.homogeneousPiece ℳ) 0 := by
+    LinearMap.IsHomogeneous (s.homogenize ℳ hU : M →ₗ[R] U) ℳ (U.homogeneousPiece ℳ) 0 := by
   let _ : DirectSum.Decomposition (U.homogeneousPiece ℳ) := DirectSum.Decomposition.submodule ℳ U hU
   exact TauCeti.LinearMap.isHomogeneous_homogeneousPart ℳ (U.homogeneousPiece ℳ) (s : M →ₗ[R] U) 0
 
@@ -190,7 +196,7 @@ theorem RetractionSplitting.isHomogeneous_homogenize {U : Submodule R M}
 theorem RetractionSplitting.isHomogeneous_subtype_comp_homogenize {U : Submodule R M}
     (s : U.RetractionSplitting) (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hU : U.IsHomogeneous ℳ) :
-    TauCeti.LinearMap.IsHomogeneous (U.subtype ∘ₗ (s.homogenize ℳ hU : M →ₗ[R] U)) ℳ ℳ 0 := by
+    LinearMap.IsHomogeneous (U.subtype ∘ₗ (s.homogenize ℳ hU : M →ₗ[R] U)) ℳ ℳ 0 := by
   simpa only [add_zero] using
     (isHomogeneous_subtype_homogeneousPiece ℳ U).comp (s.isHomogeneous_homogenize ℳ hU)
 
@@ -231,8 +237,8 @@ theorem exists_homogeneous_retractionSplitting_of_projective (ℳ : ι → Submo
     [DirectSum.Decomposition ℳ] (U : Submodule R M) [Module.Projective R (M ⧸ U)]
     (hU : U.IsHomogeneous ℳ) :
     ∃ r : U.RetractionSplitting,
-      TauCeti.LinearMap.IsHomogeneous (r : M →ₗ[R] U) ℳ (U.homogeneousPiece ℳ) 0 ∧
-        TauCeti.LinearMap.IsHomogeneous (U.subtype ∘ₗ (r : M →ₗ[R] U)) ℳ ℳ 0 :=
+      LinearMap.IsHomogeneous (r : M →ₗ[R] U) ℳ (U.homogeneousPiece ℳ) 0 ∧
+        LinearMap.IsHomogeneous (U.subtype ∘ₗ (r : M →ₗ[R] U)) ℳ ℳ 0 :=
   ⟨U.mkQRetractionSplitting.homogenize ℳ hU,
     U.mkQRetractionSplitting.isHomogeneous_homogenize ℳ hU,
     U.mkQRetractionSplitting.isHomogeneous_subtype_comp_homogenize ℳ hU⟩
@@ -287,25 +293,25 @@ noncomputable instance instDecompositionProdBidegreePiece :
       by_cases hn0 : n = 0
       · subst hn0
         refine LinearMap.ext fun x ↦ ?_
-        rcases (by simpa only [prodBidegreePiece_zero] using x.2 : x.1 ∈ _) with ⟨a, ha⟩
+        rcases (by simpa only [prodBidegreePiece_zero] using x.property : x.val ∈ _) with ⟨a, ha⟩
         simp only [LinearMap.comp_apply, LinearMap.add_apply, DirectSum.coeLinearMap_lof,
           LinearMap.id_apply]
-        have h0 : inl0 (LinearMap.fst R R R x.1) = x := Subtype.ext (by simp [inl0, ← ha])
-        have h1 : inr1 (LinearMap.snd R R R x.1) = 0 := Subtype.ext (by simp [inr1, ← ha])
+        have h0 : inl0 (LinearMap.fst R R R x.val) = x := Subtype.ext (by simp [inl0, ← ha])
+        have h1 : inr1 (LinearMap.snd R R R x.val) = 0 := Subtype.ext (by simp [inr1, ← ha])
         rw [h0, h1, map_zero, add_zero]
       · by_cases hn1 : n = 1
         · subst hn1
           refine LinearMap.ext fun x ↦ ?_
-          rcases (by simpa only [prodBidegreePiece_one] using x.2 : x.1 ∈ _) with ⟨b, hb⟩
+          rcases (by simpa only [prodBidegreePiece_one] using x.property : x.val ∈ _) with ⟨b, hb⟩
           simp only [LinearMap.comp_apply, LinearMap.add_apply, DirectSum.coeLinearMap_lof,
             LinearMap.id_apply]
-          have h0 : inl0 (LinearMap.fst R R R x.1) = 0 := Subtype.ext (by simp [inl0, ← hb])
-          have h1 : inr1 (LinearMap.snd R R R x.1) = x := Subtype.ext (by simp [inr1, ← hb])
+          have h0 : inl0 (LinearMap.fst R R R x.val) = 0 := Subtype.ext (by simp [inl0, ← hb])
+          have h1 : inr1 (LinearMap.snd R R R x.val) = x := Subtype.ext (by simp [inr1, ← hb])
           rw [h0, h1, map_zero, zero_add]
         · refine LinearMap.ext fun x ↦ ?_
           have hbot : prodBidegreePiece R n = ⊥ := by
             rw [prodBidegreePiece_def, ite_eq_right hn0, ite_eq_right hn1]
-          have hx0 : x = 0 := Subtype.ext ((Submodule.eq_bot_iff _).mp hbot x.1 x.2)
+          have hx0 : x = 0 := Subtype.ext ((Submodule.eq_bot_iff _).mp hbot x.val x.property)
           rw [hx0, map_zero, map_zero])
 
 /-- Projecting `x : R × R` onto degree `0` of `prodBidegreePiece R` yields `(x.1, 0)`. -/
@@ -340,7 +346,7 @@ theorem coe_decompose_prodBidegreePiece_of_ne (x : R × R) {n : ℤ} (hn0 : n �
     (DirectSum.decompose (prodBidegreePiece R) x n : R × R) = 0 := by
   have hbot : prodBidegreePiece R n = ⊥ := by
     rw [prodBidegreePiece_def, ite_eq_right hn0, ite_eq_right hn1]
-  exact (Submodule.eq_bot_iff _).mp hbot _ (DirectSum.decompose (prodBidegreePiece R) x n).2
+  exact (Submodule.eq_bot_iff _).mp hbot _ (DirectSum.decompose (prodBidegreePiece R) x n).property
 
 /-- The first-factor submodule `LinearMap.range (LinearMap.inl R R R)` is homogeneous with respect
 to `prodBidegreePiece R`. -/
@@ -376,7 +382,7 @@ theorem coe_shearedInlRetraction_apply (p : R × R) :
 /-- Over any nontrivial semiring `R`, the sheared retraction `(a, b) ↦ (a + b, 0)` onto
 `LinearMap.range (LinearMap.inl R R R)` is not homogeneous of degree `0`. -/
 theorem not_isHomogeneous_shearedInlRetraction [Nontrivial R] :
-    ¬ TauCeti.LinearMap.IsHomogeneous
+    ¬ LinearMap.IsHomogeneous
         ((LinearMap.range (LinearMap.inl R R R)).subtype ∘ₗ
           (shearedInlRetraction R : (R × R) →ₗ[R] LinearMap.range (LinearMap.inl R R R)))
         (prodBidegreePiece R) (prodBidegreePiece R) 0 := by
@@ -414,9 +420,9 @@ theorem exists_inhomogeneous_retractionSplitting_homogenize_prod [Nontrivial R] 
     ∃ (U : Submodule R (R × R)) (hU : U.IsHomogeneous (prodBidegreePiece R))
       (s : U.RetractionSplitting),
       U ≠ ⊥ ∧ U ≠ ⊤ ∧
-        ¬ TauCeti.LinearMap.IsHomogeneous (U.subtype ∘ₗ (s : (R × R) →ₗ[R] U))
+        ¬ LinearMap.IsHomogeneous (U.subtype ∘ₗ (s : (R × R) →ₗ[R] U))
             (prodBidegreePiece R) (prodBidegreePiece R) 0 ∧
-        TauCeti.LinearMap.IsHomogeneous
+        LinearMap.IsHomogeneous
           (U.subtype ∘ₗ (s.homogenize (prodBidegreePiece R) hU : (R × R) →ₗ[R] U))
           (prodBidegreePiece R) (prodBidegreePiece R) 0 ∧
         ∀ a b : R, ((s.homogenize (prodBidegreePiece R) hU (a, b) : U) : R × R) = (a, 0) := by
@@ -441,7 +447,7 @@ evaluates to `(a, 0)` for all `a b : ℤ`. -/
 theorem coe_homogenize_shearedInlRetraction_int_apply (a b : ℤ) :
     ((shearedInlRetraction ℤ (a, b) : LinearMap.range (LinearMap.inl ℤ ℤ ℤ)) : ℤ × ℤ) =
         (a + b, 0) ∧
-      ¬ TauCeti.LinearMap.IsHomogeneous
+      ¬ LinearMap.IsHomogeneous
           ((LinearMap.range (LinearMap.inl ℤ ℤ ℤ)).subtype ∘ₗ
             (shearedInlRetraction ℤ : (ℤ × ℤ) →ₗ[ℤ] LinearMap.range (LinearMap.inl ℤ ℤ ℤ)))
           (prodBidegreePiece ℤ) (prodBidegreePiece ℤ) 0 ∧

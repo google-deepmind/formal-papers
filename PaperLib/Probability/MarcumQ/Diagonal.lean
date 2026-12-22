@@ -24,6 +24,11 @@ identity for $Q_1(\sqrt{2u}, \sqrt{2u})$.
 * `ProbabilityTheory.exp_mul_marcumQ1_sqrt_eq_integral`,
   `ProbabilityTheory.exp_mul_marcumQ_one_sqrt_eq_integral`: integral identity connecting
   $e^u Q_1(\sqrt{2u}, \sqrt{2u})$ with $\int_u^\infty I_0(2\sqrt{ut}) e^{-t}\,\mathrm{d}t$.
+
+## References
+
+* Roberto Vila, Helton Saulo, *On the bias of the Gini coefficient estimator for zero-truncated
+  Poisson distributions*, arXiv:2504.04518 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

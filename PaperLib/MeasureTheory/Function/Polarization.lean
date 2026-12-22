@@ -77,6 +77,11 @@ rearrangement `MeasureTheory.realSchwarzRearr` on $(\mathbb{R}, \mathrm{volume})
   `MeasureTheory.polarizeZero_eq_self_of_even_antitoneOn`,
   `MeasureTheory.polarizeZero_schwarzRearrangement`,
   `MeasureTheory.polarizeZero_realSchwarzRearr_ae`, `MeasureTheory.exists_polarizeZero_ne_ae`.
+
+## References
+
+* Christos Papadimitriou, *Integral means of solutions of the one-dimensional Poisson equation
+  with Robin boundary conditions*, arXiv:2312.12535 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

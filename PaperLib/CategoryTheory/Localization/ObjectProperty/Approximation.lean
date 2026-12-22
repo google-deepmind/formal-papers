@@ -3,7 +3,10 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 
-import TauCeti.CategoryTheory.ObjectProperty
+import TauCeti.CategoryTheory.ObjectProperty.Equivalence
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+import TauCeti.CategoryTheory.ObjectProperty.Small
 
 /-!
 # Left and Right Approximations and Functorially Finite Object Properties

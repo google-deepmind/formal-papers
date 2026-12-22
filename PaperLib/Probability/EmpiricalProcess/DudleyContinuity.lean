@@ -40,6 +40,11 @@ pseudometric spaces $(Z, d)$ (Dudley 1967, Buldygin--Kozachenko 1998, Ostrovsky 
 - `ProbabilityTheory.dudleyEntropyLinteg_Icc_zero_one_lt_top`,
   `ProbabilityTheory.dudleyEntropyLinteg_nat_eq_top`,
   `ProbabilityTheory.exists_nontrivial_dudley_continuity_witness`: positive and negative witnesses.
+
+## References
+
+* M. R. Formica, E. Ostrovsky, L. Sirota, *Generalization and refinement of Khintchin's
+  inequality*, arXiv:2110.01996 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -483,7 +488,8 @@ private lemma hasSubgaussianMGF_sub_integral_of_subgaussian_tail {Ω : Type*} [M
   have hW_meas : Measurable W := (hY_meas.sub measurable_const).max measurable_const
   have hY_Lp1 : eLpNorm Y 1 μ ≤ ENNReal.ofReal (17 * K) := by
     simpa using eLpNorm_le_of_subgaussian_tail hY_meas hY_nn hK htail le_rfl
-  have hY_int := memLp_one_iff_integrable.mp (hY_Lp1.trans_lt ENNReal.ofReal_lt_top)
+  have hY_int := memLp_one_iff_integrable.mp <|
+    (memLp_iff_eLpNorm_of_pos one_pos).mpr (hY_Lp1.trans_lt ENNReal.ofReal_lt_top)
   let M : ℝ := ∫ ω', Y ω' ∂μ
   have hM_nn : 0 ≤ M := integral_nonneg hY_nn
   have hM_le : M ≤ 17 * K := by
@@ -573,7 +579,7 @@ private lemma hasSubgaussianMGF_sub_integral_of_subgaussian_tail {Ω : Type*} [M
     have h12_exp : (12 : ℝ) ≤ Real.exp 4 := by
       have h4 : (2 : ℝ) ^ 4 ≤ (Real.exp 1) ^ 4 :=
         pow_le_pow_left₀ zero_le_two (by linarith [Real.add_one_le_exp (1 : ℝ)]) 4
-      rw [← Real.exp_nat_mul] at h4; norm_num at h4; linarith
+      rw [← Real.exp_natCast_mul] at h4; norm_num at h4; linarith
     have hmono : ∫ ω, Real.exp (t * Z ω) ∂μ ≤ Real.exp (18 * x) * ∫ ω, Real.exp (|t| * W ω) ∂μ := by
       rw [← integral_const_mul]
       refine integral_mono (hExp_int t) ((hExpW_int |t| (abs_nonneg t)).1.const_mul _) fun ω ↦ ?_
@@ -741,8 +747,8 @@ private lemma tendsto_X_net_ae {μ : Measure Ω} [IsProbabilityMeasure μ] {X : 
   have hE_meas : ∀ k, μ (E k) ≤ ENNReal.ofReal (2 * Real.exp (-((k : ℝ) + 1) ^ 2 / 2)) := fun k ↦ by
     let r : ℝ≥0 := (2 : ℝ≥0)⁻¹ ^ k
     have hsubg : HasSubgaussianMGF (fun ω ↦ X z ω - X (π k z) ω) (r ^ 2) μ :=
-      (hX.hasSubgaussianMGF_sub z (π k z)).mono (pow_le_pow_left' (by
-        rw [one_mul, ← NNReal.coe_le_coe, coe_nndist]; simpa [r] using hπ_dist k z) 2)
+      (hX.hasSubgaussianMGF_sub z (π k z)).mono (pow_le_pow_left (by
+        rw [one_mul, ← NNReal.coe_le_coe, coe_nnDist]; simpa [r] using hπ_dist k z) 2)
     have htail := hsubg.measure_abs_ge_le (pow_pos (by positivity : 0 < r) 2)
       (ε := ((k : ℝ) + 1) * (2 : ℝ)⁻¹ ^ k) (by positivity)
     rw [show -(((k : ℝ) + 1) * (2 : ℝ)⁻¹ ^ k) ^ 2 / (2 * ((r ^ 2 : ℝ≥0) : ℝ)) =
@@ -758,7 +764,7 @@ private lemma tendsto_X_net_ae {μ : Measure Ω} [IsProbabilityMeasure μ] {X : 
       rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hgeom]
       exact ENNReal.ofReal_ne_top
     exact ((tsum_le_tsum fun k ↦ (hE_meas k).trans (ENNReal.ofReal_le_ofReal (by
-      rw [← Real.exp_nat_mul]; gcongr
+      rw [← Real.exp_natCast_mul]; gcongr
       nlinarith [Nat.cast_nonneg (α := ℝ) k]))).trans_lt hne.lt_top).ne
   have hbc : ∀ᵐ ω ∂μ, ∀ᶠ k in atTop, ω ∉ E k := by
     rw [ae_iff]
@@ -784,16 +790,16 @@ private lemma tendsto_X_net_ae {μ : Measure Ω} [IsProbabilityMeasure μ] {X : 
 
 private lemma ciSup_eq_ciSup_dense {f : Z → ℝ} (hf_cont : Continuous f)
     {D : Set Z} (hD_dense : Dense D) [Nonempty Z] (hbdd : BddAbove (Set.range f)) :
-    (⨆ z : Z, f z) = ⨆ y : D, f y.1 := by
+    (⨆ z : Z, f z) = ⨆ y : D, f y.val := by
   have hD_ne : Nonempty D := let ⟨z₀⟩ := ‹Nonempty Z›
     let ⟨y, _, hyD⟩ := hD_dense.inter_open_nonempty Set.univ isOpen_univ ⟨z₀, Set.mem_univ z₀⟩
     ⟨⟨y, hyD⟩⟩
-  have hbddD : BddAbove (Set.range (fun y : D ↦ f y.1)) :=
-    let ⟨M, hM⟩ := hbdd; ⟨M, fun _ ⟨y, hy⟩ ↦ hy ▸ hM ⟨y.1, rfl⟩⟩
+  have hbddD : BddAbove (Set.range (fun y : D ↦ f y.val)) :=
+    let ⟨M, hM⟩ := hbdd; ⟨M, fun _ ⟨y, hy⟩ ↦ hy ▸ hM ⟨y.val, rfl⟩⟩
   refine le_antisymm (ciSup_le fun z ↦ isClosed_Iic.closure_subset_iff.mpr
     (by rintro _ ⟨y, hy, rfl⟩; exact le_ciSup hbddD ⟨y, hy⟩)
     (hf_cont.continuousOn.image_closure (Set.mem_image_of_mem f (hD_dense z))))
-    (ciSup_le fun y ↦ le_ciSup hbdd y.1)
+    (ciSup_le fun y ↦ le_ciSup hbdd y.val)
 
 private lemma measurable_ciSup_of_countable_dense [Nonempty Z] {D : Set Z} (hD_count : D.Countable)
     (hD_dense : Dense D) {g : Z → Ω → ℝ} (hg_meas : ∀ z, Measurable (g z))
@@ -804,21 +810,23 @@ private lemma measurable_ciSup_of_countable_dense [Nonempty Z] {D : Set Z} (hD_c
     let ⟨y, _, hyD⟩ := hD_dense.inter_open_nonempty Set.univ isOpen_univ ⟨z₀, Set.mem_univ z₀⟩
     ⟨⟨y, hyD⟩⟩
   have : Countable D := hD_count.to_subtype
-  have heq : (fun ω ↦ ⨆ z : Z, g z ω) = fun ω ↦ (⨆ y : D, ENNReal.ofReal (g y.1 ω)).toReal := by
+  have heq : (fun ω ↦ ⨆ z : Z, g z ω) = fun ω ↦ (⨆ y : D, ENNReal.ofReal (g y.val ω)).toReal := by
     funext ω; rw [ciSup_eq_ciSup_dense (hg_cont ω) hD_dense (hg_bdd ω)]
     obtain ⟨M, hM⟩ := hg_bdd ω
-    have hbddD : BddAbove (range (fun y : D ↦ g y.1 ω)) := ⟨M, fun _ ⟨y, hy⟩ ↦ hy ▸ hM ⟨y.1, rfl⟩⟩
-    have htop : (⨆ y : D, ENNReal.ofReal (g y.1 ω)) ≠ ⊤ :=
-      ((iSup_le fun y : D ↦ ENNReal.ofReal_le_ofReal (hM ⟨y.1, rfl⟩)).trans_lt
+    have hbddD : BddAbove (range (fun y : D ↦ g y.val ω)) :=
+        ⟨M, fun _ ⟨y, hy⟩ ↦ hy ▸ hM ⟨y.val, rfl⟩⟩
+    have htop : (⨆ y : D, ENNReal.ofReal (g y.val ω)) ≠ ⊤ :=
+      ((iSup_le fun y : D ↦ ENNReal.ofReal_le_ofReal (hM ⟨y.val, rfl⟩)).trans_lt
         ENNReal.ofReal_lt_top).ne
-    have hnn : 0 ≤ ⨆ y : D, g y.1 ω := let ⟨y₀⟩ := hD_ne; (hg_nn y₀.1 ω).trans (le_ciSup hbddD y₀)
-    have hofReal : ENNReal.ofReal (⨆ y : D, g y.1 ω) = ⨆ y : D, ENNReal.ofReal (g y.1 ω) :=
+    have hnn : 0 ≤ ⨆ y : D, g y.val ω := let ⟨y₀⟩ :=
+        hD_ne; (hg_nn y₀.val ω).trans (le_ciSup hbddD y₀)
+    have hofReal : ENNReal.ofReal (⨆ y : D, g y.val ω) = ⨆ y : D, ENNReal.ofReal (g y.val ω) :=
       le_antisymm ((ENNReal.ofReal_le_iff_le_toReal htop).mpr <| ciSup_le fun y : D ↦
-        (ENNReal.ofReal_le_iff_le_toReal htop).mp (le_iSup (fun y ↦ ENNReal.ofReal (g y.1 ω)) y))
+        (ENNReal.ofReal_le_iff_le_toReal htop).mp (le_iSup (fun y ↦ ENNReal.ofReal (g y.val ω)) y))
         (iSup_le fun y : D ↦ ENNReal.ofReal_le_ofReal (le_ciSup hbddD y))
     rw [← hofReal, ENNReal.toReal_ofReal hnn]
   rw [heq]
-  exact (Measurable.iSup fun y : D ↦ ENNReal.measurable_ofReal.comp (hg_meas y.1)).ennreal_toReal
+  exact (Measurable.iSup fun y : D ↦ ENNReal.measurable_ofReal.comp (hg_meas y.val)).ennreal_toReal
 
 section
 omit [PseudoMetricSpace Z] in
@@ -909,8 +917,8 @@ private lemma measureReal_iUnion_pair_bad_le {μ : Measure Ω} [IsProbabilityMea
       ENNReal.ofReal ((2 : ℝ)⁻¹ ^ (m + 1) * Real.exp (-u ^ 2 / 2)) := fun m ↦ by
     let c : ℝ≥0 := Real.toNNReal (3 * (2 : ℝ)⁻¹ ^ (m + 1)) ^ 2
     have hsubg : ∀ p ∈ P m, HasSubgaussianMGF (fun ω ↦ X p.1 ω - X p.2 ω) c μ := fun p hp ↦
-      (hX.hasSubgaussianMGF_sub p.1 p.2).mono (pow_le_pow_left' (by
-        rw [one_mul, ← NNReal.coe_le_coe, coe_nndist, Real.coe_toNNReal _ (by positivity)]
+      (hX.hasSubgaussianMGF_sub p.1 p.2).mono (pow_le_pow_left (by
+        rw [one_mul, ← NNReal.coe_le_coe, coe_nnDist, Real.coe_toNNReal _ (by positivity)]
         exact hP_dist m p hp) 2)
     let δ : ℝ := u ^ 2 / 2 + ((m : ℝ) + 1) * Real.log 2
     have hδ : 0 ≤ δ :=
@@ -930,7 +938,7 @@ private lemma measureReal_iUnion_pair_bad_le {μ : Measure Ω} [IsProbabilityMea
           simp only [δ]
           rw [show -(u ^ 2 / 2 + ((m : ℝ) + 1) * Real.log 2) =
                 -(((m + 1 : ℕ) : ℝ) * Real.log 2) + -u ^ 2 / 2 by push_cast; ring,
-            Real.exp_add, Real.exp_neg, Real.exp_nat_mul, Real.exp_log zero_lt_two, inv_pow]
+            Real.exp_add, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log zero_lt_two, inv_pow]
     rw [← ENNReal.ofReal_toReal (measure_ne_top μ _)]; exact ENNReal.ofReal_le_ofReal hprob
   have hgeom_eq : (fun m : ℕ ↦ (2 : ℝ)⁻¹ ^ (m + 1) * Real.exp (-u ^ 2 / 2)) =
       fun m ↦ (2⁻¹ * Real.exp (-u ^ 2 / 2)) * (2 : ℝ)⁻¹ ^ m := funext fun m ↦ by rw [pow_succ]; ring
@@ -1047,7 +1055,7 @@ theorem IsSubgaussianIncrementProcess.exists_continuous_modification_of_dudley
         refine ENNReal.ofReal_le_ofReal ((measureReal_union_le _ _).trans ?_)
         have h1 : 2 * Real.exp (-(n : ℝ) ^ 2 / 2) ≤
             2 * Real.exp (1 / 2) * (Real.exp (-1 / 2)) ^ n := by
-          rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+          rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
           gcongr; nlinarith [sq_nonneg ((n : ℝ) - 1)]
         linarith [hBadA_prob n (Nat.cast_nonneg n), hBadB_prob n (Nat.cast_nonneg n)]
       have hgeom : Summable (fun n : ℕ ↦ 2 * Real.exp (1 / 2) * (Real.exp (-1 / 2)) ^ n) :=
@@ -1240,8 +1248,8 @@ theorem IsSubgaussianIncrementProcess.exists_continuous_modification_of_dudley
       exact (lt_of_le_of_lt hsup_le htotal_lt).not_ge hω_ge
     have hT0_prob : μ.real {ω | ∃ x ∈ T 0, τ0 < |X x ω - X z₀ ω|} ≤ Real.exp (-u ^ 2 / 2) := by
       have hsubg : ∀ x ∈ T 0, HasSubgaussianMGF (fun ω ↦ X x ω - X z₀ ω) (Real.toNNReal D ^ 2) μ :=
-        fun x _ ↦ (hX_inc.hasSubgaussianMGF_sub x z₀).mono <| pow_le_pow_left' (by
-          rw [one_mul, ← NNReal.coe_le_coe, coe_nndist, Real.coe_toNNReal D hD_nn]
+        fun x _ ↦ (hX_inc.hasSubgaussianMGF_sub x z₀).mono <| pow_le_pow_left (by
+          rw [one_mul, ← NNReal.coe_le_coe, coe_nnDist, Real.coe_toNNReal D hD_nn]
           exact Metric.dist_le_diam_of_mem hbdd_univ (Set.mem_univ x) (Set.mem_univ z₀)) 2
       have hsub0 : {ω | ∃ x ∈ T 0, τ0 < |X x ω - X z₀ ω|} ⊆
           {ω | √(2 * ((Real.toNNReal D ^ 2 : ℝ≥0) : ℝ) *
@@ -1343,13 +1351,14 @@ theorem dudleyEntropyLinteg_Icc_zero_one_lt_top :
       change |(x : ℝ) - (k : ℝ) / (n : ℝ)| ≤ ε
       have hk_le_nx : (k : ℝ) ≤ (n : ℝ) * (x : ℝ) := by
         rcases le_or_gt (Nat.floor ((n : ℝ) * (x : ℝ))) n with hle | hgt
-        · simpa [k, min_eq_left hle] using Nat.floor_le (mul_nonneg hn_pos.le x.2.1)
+        · simpa [k, min_eq_left hle] using Nat.floor_le (mul_nonneg hn_pos.le x.property.1)
         · have : (n : ℝ) < (Nat.floor ((n : ℝ) * (x : ℝ)) : ℝ) := by exact_mod_cast hgt
-          simp only [k, min_eq_right hgt.le]; linarith [Nat.floor_le (mul_nonneg hn_pos.le x.2.1)]
+          simp only [k, min_eq_right hgt.le]; linarith [Nat.floor_le
+              (mul_nonneg hn_pos.le x.property.1)]
       have hnx_le_k1 : (n : ℝ) * (x : ℝ) ≤ (k : ℝ) + 1 := by
         rcases le_or_gt (Nat.floor ((n : ℝ) * (x : ℝ))) n with hle | hgt
         · simp only [k, min_eq_left hle]; exact (Nat.lt_floor_add_one ((n : ℝ) * (x : ℝ))).le
-        · simp only [k, min_eq_right hgt.le]; nlinarith [x.2.2]
+        · simp only [k, min_eq_right hgt.le]; nlinarith [x.property.2]
       have hsub_nn : 0 ≤ (x : ℝ) - (k : ℝ) / (n : ℝ) := by
         rw [sub_nonneg, div_le_iff₀ hn_pos]; linarith
       have hsub_le : (x : ℝ) - (k : ℝ) / (n : ℝ) ≤ (n : ℝ)⁻¹ := by
@@ -1442,7 +1451,7 @@ theorem exists_nontrivial_dudley_continuity_witness :
   let X : Set.Icc (0 : ℝ) 1 → ℝ → ℝ := fun t ω ↦ (t : ℝ) * ω
   have hX_inc : IsSubgaussianIncrementProcess X 1 TauCeti.Probability.rademacherMeasure := by
     refine ⟨fun _ ↦ measurable_const.mul measurable_id, fun t s ↦ ?_⟩
-    have hpar : NNReal.mk (((t : ℝ) - (s : ℝ)) ^ 2) (sq_nonneg _) * 1 = (1 * nndist t s) ^ 2 :=
+    have hpar : NNReal.mk (((t : ℝ) - (s : ℝ)) ^ 2) (sq_nonneg _) * 1 = (1 * nnDist t s) ^ 2 :=
       NNReal.coe_injective (by
         push_cast; rw [Subtype.dist_eq, Real.dist_eq, one_mul, mul_one, sq_abs])
     exact (hpar ▸ hasSubgaussianMGF_id_rademacherMeasure.const_mul ((t : ℝ) - (s : ℝ))).congr
@@ -1450,11 +1459,11 @@ theorem exists_nontrivial_dudley_continuity_witness :
   have hX_bdd : ∀ t : Set.Icc (0 : ℝ) 1,
       HasSubgaussianMGF (X t) (1 ^ 2) TauCeti.Probability.rademacherMeasure := fun t ↦ by
     have hle : NNReal.mk ((t : ℝ) ^ 2) (sq_nonneg _) * 1 ≤ 1 ^ 2 := by
-      rw [← NNReal.coe_le_coe]; push_cast; nlinarith [t.2.1, t.2.2]
+      rw [← NNReal.coe_le_coe]; push_cast; nlinarith [t.property.1, t.property.2]
     exact (hasSubgaussianMGF_id_rademacherMeasure.const_mul (t : ℝ)).mono hle
   have hX_sep : IsSeparableProcess X TauCeti.Probability.rademacherMeasure :=
     isSeparableProcess_of_ae_continuous (ae_of_all _ fun _ ↦
-      continuous_subtype_val.mul continuous_const)
+      continuous_subtypeVal.mul continuous_const)
   have hmain := hX_inc.ae_continuous_and_bounds_of_isSeparableProcess
     dudleyEntropyLinteg_Icc_zero_one_lt_top hX_bdd hX_sep
   exact ⟨hnt, inferInstance, dudleyEntropyLinteg_Icc_zero_one_lt_top,

@@ -39,6 +39,12 @@ positivity, uniform pointwise bounds, and sharp $L^1$ estimates with attainment 
   `ODE.integral_abs_clampedBeamGreen2_le`, `ODE.integral_abs_clampedBeamGreen2_zero`,
   `ODE.integral_abs_clampedBeamGreen2_one`, `ODE.integral_abs_clampedBeamGreen3_le`,
   `ODE.integral_abs_clampedBeamGreen3_zero`, `ODE.integral_abs_clampedBeamGreen3_one`.
+
+## References
+
+* Dang Quang A, Nguyen Thanh Huong, Dang Quang Long, *Existence results and numerical solution
+  of fully fourth order nonlinear functional differential equations*, arXiv:2208.05685 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

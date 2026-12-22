@@ -68,21 +68,21 @@ variable {n : ℕ}
 noncomputable def sectionalVolume (K : Set (EuclideanSpace ℝ (Fin n)))
     (ξ : EuclideanSpace ℝ (Fin n)) (t : ℝ) : ℝ :=
   (volume : Measure (orthogonalHyperplane ξ)).real
-    {y : orthogonalHyperplane ξ | t • ξ + y.1 ∈ K}
+    {y : orthogonalHyperplane ξ | t • ξ + y.val ∈ K}
 
 /-- Function-level unfolding of `MeasureTheory.sectionalVolume`. -/
 lemma sectionalVolume_def (K : Set (EuclideanSpace ℝ (Fin n)))
     (ξ : EuclideanSpace ℝ (Fin n)) :
     sectionalVolume K ξ = fun t : ℝ ↦
       (volume : Measure (orthogonalHyperplane ξ)).real
-        {y : orthogonalHyperplane ξ | t • ξ + y.1 ∈ K} := by rfl
+        {y : orthogonalHyperplane ξ | t • ξ + y.val ∈ K} := by rfl
 
 /-- Pointwise evaluation of `MeasureTheory.sectionalVolume`. -/
 @[simp, grind =] theorem sectionalVolume_apply (K : Set (EuclideanSpace ℝ (Fin n)))
     (ξ : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
     sectionalVolume K ξ t =
       (volume : Measure (orthogonalHyperplane ξ)).real
-        {y : orthogonalHyperplane ξ | t • ξ + y.1 ∈ K} := by rfl
+        {y : orthogonalHyperplane ξ | t • ξ + y.val ∈ K} := by rfl
 
 /-- Sectional volume is everywhere nonnegative. -/
 theorem sectionalVolume_nonneg (K : Set (EuclideanSpace ℝ (Fin n)))
@@ -103,8 +103,8 @@ theorem sectionalVolume_neg (K : Set (EuclideanSpace ℝ (Fin n)))
     (orthogonalHyperplaneNegEquiv ξ).toHomeomorph.toMeasurableEquiv
   have hmp : MeasurePreserving e volume volume :=
     (orthogonalHyperplaneNegEquiv ξ).measurePreserving
-  have hset : {y : ↥(orthogonalHyperplane (-ξ)) | (-t) • (-ξ) + y.1 ∈ K} =
-      e ⁻¹' {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ K} := by
+  have hset : {y : ↥(orthogonalHyperplane (-ξ)) | (-t) • (-ξ) + y.val ∈ K} =
+      e ⁻¹' {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ K} := by
     ext y
     simp [e, LinearIsometryEquiv.coe_toHomeomorph, smul_neg, neg_smul]
   rw [sectionalVolume_apply, sectionalVolume_apply, hset, Measure.real_def,
@@ -117,13 +117,13 @@ theorem sectionalVolume_vadd (K : Set (EuclideanSpace ℝ (Fin n)))
     sectionalVolume (v +ᵥ K) ξ t = sectionalVolume K ξ (t - ⟪v, ξ⟫_ℝ) := by
   let vperp : ↥(orthogonalHyperplane ξ) :=
     ⟨v - ⟪v, ξ⟫_ℝ • ξ, sub_inner_smul_mem_orthogonalHyperplane ξ hξ v⟩
-  have hset : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ v +ᵥ K} =
+  have hset : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ v +ᵥ K} =
       (fun y : ↥(orthogonalHyperplane ξ) ↦ y + (-vperp)) ⁻¹'
-        {y : ↥(orthogonalHyperplane ξ) | (t - ⟪v, ξ⟫_ℝ) • ξ + y.1 ∈ K} := by
+        {y : ↥(orthogonalHyperplane ξ) | (t - ⟪v, ξ⟫_ℝ) • ξ + y.val ∈ K} := by
     ext y
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_vadd_set_iff_neg_vadd_mem,
       vadd_eq_add]
-    have hvec : -v + (t • ξ + y.1) = (t - ⟪v, ξ⟫_ℝ) • ξ + (y + (-vperp)).1 := by
+    have hvec : -v + (t • ξ + y.val) = (t - ⟪v, ξ⟫_ℝ) • ξ + (y + (-vperp)).val := by
       rw [Submodule.coe_add, Submodule.coe_neg]
       dsimp only [vperp]
       module
@@ -139,11 +139,11 @@ theorem ofReal_sectionalVolume_eq_radonTransform
     (sectionalVolume K ξ t : ℂ) =
       radonTransform (Set.indicator K (fun _ ↦ (1 : ℂ))) ξ t := by
   let S : Set ↥(orthogonalHyperplane ξ) :=
-    {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ K}
+    {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ K}
   have hS_closed : IsClosed S :=
-    hK.isClosed.preimage (continuous_const.add continuous_subtype_val)
+    hK.isClosed.preimage (continuous_const.add continuous_subtypeVal)
   have hind : (fun y : ↥(orthogonalHyperplane ξ) ↦
-      Set.indicator K (fun _ ↦ (1 : ℂ)) (t • ξ + y.1)) =
+      Set.indicator K (fun _ ↦ (1 : ℂ)) (t • ξ + y.val)) =
       Set.indicator S (fun _ ↦ (1 : ℂ)) := by
     ext y
     by_cases hy : y ∈ S
@@ -173,14 +173,14 @@ theorem sectionalVolume_eq_zero_of_subset_closedBall
     {K : Set (EuclideanSpace ℝ (Fin n))} {R : ℝ} (hK : K ⊆ Metric.closedBall 0 R)
     {ξ : EuclideanSpace ℝ (Fin n)} (hξ : ‖ξ‖ = 1) {t : ℝ} (ht : R < |t|) :
     sectionalVolume K ξ t = 0 := by
-  have hS : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ K} = ∅ := by
+  have hS : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ K} = ∅ := by
     ext y
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     intro hy
     have hnorm := mem_closedBall_zero_iff.mp (hK hy)
-    have hinner : |t| = |⟪t • ξ + y.1, ξ⟫_ℝ| := by
+    have hinner : |t| = |⟪t • ξ + y.val, ξ⟫_ℝ| := by
       rw [inner_smul_add_orthogonalHyperplane ξ hξ t y]
-    have hcs := abs_real_inner_le_norm (t • ξ + y.1) ξ
+    have hcs := abs_real_inner_le_norm (t • ξ + y.val) ξ
     rw [hξ, mul_one, ← hinner] at hcs
     linarith
   rw [sectionalVolume_apply, hS, measureReal_empty]
@@ -198,12 +198,12 @@ theorem sectionalVolume_eq_zero_of_lt_sInf
     rintro _ ⟨x, hx, rfl⟩
     have hle := (abs_le.mp (by simpa [hξ] using abs_real_inner_le_norm x ξ)).1
     linarith [mem_closedBall_zero_iff.mp (hR hx)]
-  have hS : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ K} = ∅ := by
+  have hS : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ K} = ∅ := by
     ext y
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     intro hy
     have hmem : t ∈ (fun x ↦ ⟪x, ξ⟫_ℝ) '' K :=
-      ⟨t • ξ + y.1, hy, inner_smul_add_orthogonalHyperplane ξ hξ t y⟩
+      ⟨t • ξ + y.val, hy, inner_smul_add_orthogonalHyperplane ξ hξ t y⟩
     exact not_le_of_gt ht (csInf_le hbdd hmem)
   rw [sectionalVolume_apply, hS, measureReal_empty]
 
@@ -220,12 +220,12 @@ theorem sectionalVolume_eq_zero_of_sSup_lt
     rintro _ ⟨x, hx, rfl⟩
     have hle := (abs_le.mp (by simpa [hξ] using abs_real_inner_le_norm x ξ)).2
     linarith [mem_closedBall_zero_iff.mp (hR hx)]
-  have hS : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ K} = ∅ := by
+  have hS : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ K} = ∅ := by
     ext y
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     intro hy
     have hmem : t ∈ (fun x ↦ ⟪x, ξ⟫_ℝ) '' K :=
-      ⟨t • ξ + y.1, hy, inner_smul_add_orthogonalHyperplane ξ hξ t y⟩
+      ⟨t • ξ + y.val, hy, inner_smul_add_orthogonalHyperplane ξ hξ t y⟩
     exact not_le_of_gt ht (le_csSup hbdd hmem)
   rw [sectionalVolume_apply, hS, measureReal_empty]
 
@@ -273,28 +273,28 @@ theorem sectionalVolume_linearEquiv_image
   have hω : ‖ω‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hη_pos.le), inv_mul_cancel₀ hη_pos.ne']
   let L : ↥(orthogonalHyperplane ξ) ≃ₗ[ℝ] ↥(orthogonalHyperplane ω) :=
-    { toFun := fun y ↦ ⟨T.symm y.1, by
+    { toFun := fun y ↦ ⟨T.symm y.val, by
         rw [mem_orthogonalHyperplane_iff]
         dsimp only [ω]
         rw [inner_smul_right]
-        have hadj : ⟪T.symm y.1, η⟫_ℝ = ⟪Tₗ (T.symm y.1), ξ⟫_ℝ :=
-          LinearMap.adjoint_inner_right Tₗ (T.symm y.1) ξ
+        have hadj : ⟪T.symm y.val, η⟫_ℝ = ⟪Tₗ (T.symm y.val), ξ⟫_ℝ :=
+          LinearMap.adjoint_inner_right Tₗ (T.symm y.val) ξ
         rw [hadj]
-        simp only [Tₗ, LinearEquiv.coe_coe, T.apply_symm_apply]
-        rw [(mem_orthogonalHyperplane_iff ξ y.1).mp y.2, mul_zero]⟩
-      map_add' := fun y₁ y₂ ↦ Subtype.ext (T.symm.map_add y₁.1 y₂.1)
-      map_smul' := fun r y ↦ Subtype.ext (T.symm.map_smul r y.1)
-      invFun := fun w ↦ ⟨T w.1, by
+        simp only [Tₗ, LinearEquiv.coe_toLinearMap, T.apply_symm_apply]
+        rw [(mem_orthogonalHyperplane_iff ξ y.val).mp y.property, mul_zero]⟩
+      map_add' := fun y₁ y₂ ↦ Subtype.ext (T.symm.map_add y₁.val y₂.val)
+      map_smul' := fun r y ↦ Subtype.ext (T.symm.map_smul r y.val)
+      invFun := fun w ↦ ⟨T w.val, by
         rw [mem_orthogonalHyperplane_iff]
-        change ⟪Tₗ w.1, ξ⟫_ℝ = 0
-        rw [← LinearMap.adjoint_inner_right Tₗ w.1 ξ]
-        have hw0 : ⟪w.1, ω⟫_ℝ = 0 := (mem_orthogonalHyperplane_iff ω w.1).mp w.2
-        have hwη : ⟪w.1, η⟫_ℝ = 0 := by
-          have : ‖η‖⁻¹ * ⟪w.1, η⟫_ℝ = 0 := by simpa [ω, inner_smul_right] using hw0
+        change ⟪Tₗ w.val, ξ⟫_ℝ = 0
+        rw [← LinearMap.adjoint_inner_right Tₗ w.val ξ]
+        have hw0 : ⟪w.val, ω⟫_ℝ = 0 := (mem_orthogonalHyperplane_iff ω w.val).mp w.property
+        have hwη : ⟪w.val, η⟫_ℝ = 0 := by
+          have : ‖η‖⁻¹ * ⟪w.val, η⟫_ℝ = 0 := by simpa [ω, inner_smul_right] using hw0
           exact (mul_eq_zero.mp this).resolve_left (inv_ne_zero hη_pos.ne')
         exact hwη⟩
-      left_inv := fun y ↦ Subtype.ext (T.apply_symm_apply y.1)
-      right_inv := fun w ↦ Subtype.ext (T.symm_apply_apply w.1) }
+      left_inv := fun y ↦ Subtype.ext (T.apply_symm_apply y.val)
+      right_inv := fun w ↦ Subtype.ext (T.symm_apply_apply w.val) }
   have hL_cont : Continuous L :=
     (L : ↥(orthogonalHyperplane ξ) →ₗ[ℝ]
       ↥(orthogonalHyperplane ω)).continuous_of_finiteDimensional
@@ -328,26 +328,26 @@ theorem sectionalVolume_linearEquiv_image
   have himg (x : EuclideanSpace ℝ (Fin n)) : x ∈ T '' K ↔ T.symm x ∈ K :=
     ⟨fun ⟨z, hz, hzx⟩ ↦ by rwa [← hzx, T.symm_apply_apply],
      fun h ↦ ⟨T.symm x, h, T.apply_symm_apply x⟩⟩
-  have hset : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.1 ∈ T '' K} =
+  have hset : {y : ↥(orthogonalHyperplane ξ) | t • ξ + y.val ∈ T '' K} =
       Lm ⁻¹' ((fun w : ↥(orthogonalHyperplane ω) ↦ w + t • v₀) ⁻¹'
-        {w : ↥(orthogonalHyperplane ω) | (t / ‖η‖) • ω + w.1 ∈ K}) := by
+        {w : ↥(orthogonalHyperplane ω) | (t / ‖η‖) • ω + w.val ∈ K}) := by
     ext y
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, himg]
-    have hsub : (Lm y + t • v₀).1 = T.symm y.1 + t • v₀.1 := by
+    have hsub : (Lm y + t • v₀).val = T.symm y.val + t • v₀.val := by
       rw [Submodule.coe_add, Submodule.coe_smul]
       rfl
-    have hv : T.symm ξ = ‖η‖⁻¹ • ω + v₀.1 := by
+    have hv : T.symm ξ = ‖η‖⁻¹ • ω + v₀.val := by
       dsimp only [v₀]
       rw [hinner_ω]
       module
-    have hvec : T.symm (t • ξ + y.1) = (t / ‖η‖) • ω + (Lm y + t • v₀).1 := by
+    have hvec : T.symm (t • ξ + y.val) = (t / ‖η‖) • ω + (Lm y + t • v₀).val := by
       rw [hsub, map_add, map_smul, hv, smul_add, smul_smul, div_eq_mul_inv]
       module
     rw [hvec]
   rw [sectionalVolume_apply, sectionalVolume_apply, hset, Measure.real_def,
     ← Lm.map_apply (μ := volume)]
   change (μ' ((fun w : ↥(orthogonalHyperplane ω) ↦ w + t • v₀) ⁻¹'
-    {w : ↥(orthogonalHyperplane ω) | (t / ‖η‖) • ω + w.1 ∈ K})).toReal = _
+    {w : ↥(orthogonalHyperplane ω) | (t / ‖η‖) • ω + w.val ∈ K})).toReal = _
   rw [hhaar, _root_.smul_apply, measure_preimage_add_right, ENNReal.toReal_smul,
     NNReal.smul_def, smul_eq_mul, ← Measure.real_def]
 
@@ -681,13 +681,13 @@ lemma unitBallSectionFactor_def :
       volume.real (Metric.closedBall (0 : EuclideanSpace ℝ (Fin (n - 1))) 1) := by rfl
 
 private lemma zero_mem_parallelepiped {ι E : Type*} [Fintype ι] [AddCommGroup E] [Module ℝ E]
-    (v : ι → E) : (0 : E) ∈ parallelepiped v :=
+    (v : ι → E) : (0 : E) ∈ parallelepiped ℝ v :=
   (mem_parallelepiped_iff v 0).mpr ⟨0, ⟨le_rfl, zero_le_one⟩, by simp⟩
 
 private lemma volume_univ_of_subsingleton {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     [Subsingleton E] : (volume : Measure E) Set.univ = 1 := by
-  have hpar : parallelepiped (stdOrthonormalBasis ℝ E) = Set.univ :=
+  have hpar : parallelepiped ℝ (stdOrthonormalBasis ℝ E) = Set.univ :=
     Set.eq_univ_of_forall fun x ↦
       Subsingleton.elim x 0 ▸ zero_mem_parallelepiped (stdOrthonormalBasis ℝ E)
   rw [← hpar, (stdOrthonormalBasis ℝ E).volume_parallelepiped]
@@ -755,19 +755,19 @@ theorem sectionalVolume_closedBall_zero_one_of_abs_le {n : ℕ}
   let r : ℝ := Real.sqrt (1 - t ^ 2)
   have hr : 0 ≤ r := Real.sqrt_nonneg _
   have hset : {y : ↥(orthogonalHyperplane ξ) |
-      t • ξ + y.1 ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1} =
+      t • ξ + y.val ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1} =
       Metric.closedBall (0 : ↥(orthogonalHyperplane ξ)) r := by
     ext y
     simp only [Set.mem_ofPred_eq, Metric.mem_closedBall, dist_zero_right]
-    have horth : ⟪t • ξ, y.1⟫_ℝ = 0 := by
+    have horth : ⟪t • ξ, y.val⟫_ℝ = 0 := by
       rw [inner_smul_left, conj_trivial, real_inner_comm,
-        (mem_orthogonalHyperplane_iff ξ y.1).mp y.2, mul_zero]
-    have hsq : ‖t • ξ + y.1‖ ^ 2 = t ^ 2 + ‖y‖ ^ 2 := by
+        (mem_orthogonalHyperplane_iff ξ y.val).mp y.property, mul_zero]
+    have hsq : ‖t • ξ + y.val‖ ^ 2 = t ^ 2 + ‖y‖ ^ 2 := by
       rw [norm_add_sq_real, horth, mul_zero, add_zero, norm_smul, Real.norm_eq_abs, hξ, mul_one,
         sq_abs, Submodule.norm_coe]
-    have hnorm_iff : ‖t • ξ + y.1‖ ≤ 1 ↔ ‖t • ξ + y.1‖ ^ 2 ≤ 1 :=
-      ⟨fun h ↦ by nlinarith [norm_nonneg (t • ξ + y.1)],
-       fun h ↦ by nlinarith [norm_nonneg (t • ξ + y.1)]⟩
+    have hnorm_iff : ‖t • ξ + y.val‖ ≤ 1 ↔ ‖t • ξ + y.val‖ ^ 2 ≤ 1 :=
+      ⟨fun h ↦ by nlinarith [norm_nonneg (t • ξ + y.val)],
+       fun h ↦ by nlinarith [norm_nonneg (t • ξ + y.val)]⟩
     have hy_iff : ‖y‖ ≤ r ↔ ‖y‖ ^ 2 ≤ r ^ 2 :=
       ⟨fun h ↦ by nlinarith [norm_nonneg y],
        fun h ↦ by nlinarith [norm_nonneg y]⟩

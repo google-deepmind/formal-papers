@@ -50,7 +50,7 @@ private lemma vars_X_mem_eq {σ R : Type*} [CommRing R] {i j : σ}
   · subst h1
     rw [Finsupp.mem_support_iff, Finsupp.single_apply] at hjd
     split_ifs at hjd with h2
-    · exact h2.symm
+    · exact h2
     · exact (hjd rfl).elim
   · exact (hd rfl).elim
 
@@ -723,13 +723,13 @@ lemma nilpotent_basis_bijective {S₀ : Type u} [CommRing S₀] {ξ₀ : S₀}
           have hm : mk₁ (f.coeff m) = 0 := by
             have hcm := congrArg (fun p : MvPolynomial (Fin n) R₁ ↦ p.coeff m) h0
             rw [MvPolynomial.coeff_map] at hcm
-            simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using hcm
+            simpa only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] using hcm
           exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hm)
         refine ⟨∑ m ∈ f.support, MvPolynomial.monomial m (Classical.choose (hcoeff_div m)), ?_⟩
         ext m
         rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
         simp_rw [MvPolynomial.coeff_monomial]
-        rw [Finset.sum_ite_eq']
+        rw [Finset.sum_ite_eq]
         split_ifs with hm
         · exact Classical.choose_spec (hcoeff_div m)
         · rw [MvPolynomial.notMem_support_iff.mp hm, mul_zero]
@@ -853,7 +853,7 @@ lemma nilpotent_basis_bijective {S₀ : Type u} [CommRing S₀] {ξ₀ : S₀}
       have hm : mk_k (diff.coeff m) = 0 := by
         have hcm := congrArg (fun p : MvPolynomial (Fin n) Rk ↦ p.coeff m) hdiff0
         rw [MvPolynomial.coeff_map] at hcm
-        simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using hcm
+        simpa only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] using hcm
       exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hm)
     let h : MvPolynomial (Fin n) S₀ :=
       ∑ m ∈ diff.support, MvPolynomial.monomial m (Classical.choose (hdiff_div m))
@@ -861,7 +861,7 @@ lemma nilpotent_basis_bijective {S₀ : Type u} [CommRing S₀] {ξ₀ : S₀}
       ext m
       rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
       simp_rw [MvPolynomial.coeff_monomial]
-      rw [Finset.sum_ite_eq']
+      rw [Finset.sum_ite_eq]
       split_ifs with hm
       · exact Classical.choose_spec (hdiff_div m)
       · rw [MvPolynomial.notMem_support_iff.mp hm, mul_zero]
@@ -931,7 +931,7 @@ lemma nilpotent_basis_bijective {S₀ : Type u} [CommRing S₀] {ξ₀ : S₀}
           have hm : mk₁ (rem.coeff m) = 0 := by
             have hcm := congrArg (fun p : MvPolynomial (Fin n) R₁ ↦ p.coeff m) hrem0
             rw [MvPolynomial.coeff_map] at hcm
-            simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using hcm
+            simpa only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] using hcm
           exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hm)
         let w₀ : MvPolynomial (Fin n) S₀ :=
           ∑ m ∈ rem.support, MvPolynomial.monomial m (Classical.choose (hrem_div m))
@@ -939,7 +939,7 @@ lemma nilpotent_basis_bijective {S₀ : Type u} [CommRing S₀] {ξ₀ : S₀}
           ext m
           rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
           simp_rw [MvPolynomial.coeff_monomial]
-          rw [Finset.sum_ite_eq']
+          rw [Finset.sum_ite_eq]
           split_ifs with hm
           · exact Classical.choose_spec (hrem_div m)
           · rw [MvPolynomial.notMem_support_iff.mp hm, mul_zero]
@@ -990,7 +990,7 @@ abbrev InfExp (p : ℕ) := { e : ℕ →₀ ℕ // ∀ i : ℕ, e i < p }
 
 /-- The monomial `∏ i ∈ e.1.support, X i ^ (e.1 i)` in `MvPolynomial ℕ R`. -/
 noncomputable def infMonomial {R : Type*} [CommRing R] (e : InfExp p) : MvPolynomial ℕ R :=
-  MvPolynomial.monomial e.1 1
+  MvPolynomial.monomial e.val 1
 
 /-- The `k`-th stage ring `B_k := MvPolynomial ℕ (S₀ ⧸ (ξ₀ ^ k)) ⧸ (Em_n)`. -/
 noncomputable abbrev PrismStage {S₀ : Type u} [CommRing S₀] (ξ gLift : WittVector p S₀) (k : ℕ) :
@@ -1243,7 +1243,7 @@ lemma prismStageBasisMap_bijective {S₀ : Type u} [CommRing S₀] [CharP S₀ p
     obtain ⟨g, hg⟩ := hmem
     -- Pick `m ≥ k` above all variables appearing in `c.support`, `g.support`, `g n`, and `E_n`
     let sVars : Finset ℕ :=
-      c.support.biUnion (fun e ↦ e.1.support) ∪
+      c.support.biUnion (fun e ↦ e.val.support) ∪
       g.support.biUnion (fun n ↦ (g n).vars ∪ Finset.range (n + 2))
     let m : ℕ := max k (sVars.sup id)
     have hkm : k ≤ m := le_max_left _ _
@@ -1277,7 +1277,7 @@ lemma prismStageBasisMap_bijective {S₀ : Type u} [CommRing S₀] [CharP S₀ p
       -- Every `e ∈ c.support` equals `liftExp m e'` for a unique `e'`
       have hsupp : ∀ e ∈ c.support, ∃ e' : FinExp p (m + 1), liftExp m e' = e := by
         intro e he
-        refine ⟨fun i ↦ ⟨e.1 i.val, e.2 i.val⟩, Subtype.ext (Finsupp.ext fun j ↦ ?_)⟩
+        refine ⟨fun i ↦ ⟨e.val i.val, e.property i.val⟩, Subtype.ext (Finsupp.ext fun j ↦ ?_)⟩
         by_cases hj : j < m + 1
         · exact Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ ⟨j, hj⟩
         · have hnot : j ∉ Set.range (Fin.val : Fin (m + 1) → ℕ) := by
@@ -1289,27 +1289,27 @@ lemma prismStageBasisMap_bijective {S₀ : Type u} [CommRing S₀] [CharP S₀ p
       have hinj_liftExp : Function.Injective (liftExp m) := by
         intro e₁ e₂ h12
         funext i
-        have hi := congrArg (fun x : InfExp p ↦ x.1 i.val) h12
-        have h1 : (liftExp m e₁).1 i.val = (e₁ i : ℕ) :=
+        have hi := congrArg (fun x : InfExp p ↦ x.val i.val) h12
+        have h1 : (liftExp m e₁).val i.val = (e₁ i : ℕ) :=
           Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ i
-        have h2 : (liftExp m e₂).1 i.val = (e₂ i : ℕ) :=
+        have h2 : (liftExp m e₂).val i.val = (e₂ i : ℕ) :=
           Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ i
         rw [h1, h2] at hi
         exact Fin.ext hi
       rw [← Finset.sum_subset (Finset.subset_univ (c.support.preimage (liftExp m)
         (hinj_liftExp.injOn))) fun e' _ he' ↦ ?_]
-      · refine Finset.sum_nbij' (fun e ↦ fun i ↦ ⟨e.1 i.val, e.2 i.val⟩) (liftExp m)
+      · refine Finset.sum_nbij' (fun e ↦ fun i ↦ ⟨e.val i.val, e.property i.val⟩) (liftExp m)
           (fun e he ↦ by
             rw [Finset.mem_preimage]
             obtain ⟨e', he'⟩ := hsupp e he
-            have : (fun i : Fin (m + 1) ↦ (⟨e.1 i.val, e.2 i.val⟩ : Fin p)) = e' := by
+            have : (fun i : Fin (m + 1) ↦ (⟨e.val i.val, e.property i.val⟩ : Fin p)) = e' := by
               funext i; rw [← he']
               exact Fin.ext (Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ i)
             rw [this, he']; exact he)
           (fun e' he' ↦ Finset.mem_preimage.mp he')
           (fun e he ↦ by
             obtain ⟨e', he'⟩ := hsupp e he
-            have : (fun i : Fin (m + 1) ↦ (⟨e.1 i.val, e.2 i.val⟩ : Fin p)) = e' := by
+            have : (fun i : Fin (m + 1) ↦ (⟨e.val i.val, e.property i.val⟩ : Fin p)) = e' := by
               funext i; rw [← he']
               exact Fin.ext (Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ i)
             rw [this, he'])
@@ -1318,7 +1318,7 @@ lemma prismStageBasisMap_bijective {S₀ : Type u} [CommRing S₀] [CharP S₀ p
             exact Fin.ext (Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ i))
           (fun e he ↦ ?_)
         obtain ⟨e', he'⟩ := hsupp e he
-        have he'_eq : (fun i : Fin (m + 1) ↦ (⟨e.1 i.val, e.2 i.val⟩ : Fin p)) = e' := by
+        have he'_eq : (fun i : Fin (m + 1) ↦ (⟨e.val i.val, e.property i.val⟩ : Fin p)) = e' := by
           funext i; rw [← he']
           exact Fin.ext (Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ i)
         have hte : truncK m (embK m (finMonomial (p := p) e')) = finMonomial (p := p) e' := by
@@ -1345,7 +1345,7 @@ lemma prismStageBasisMap_bijective {S₀ : Type u} [CommRing S₀] [CharP S₀ p
     change c e = 0
     by_cases he : e ∈ c.support
     · obtain ⟨e', he'⟩ : ∃ e' : FinExp p (m + 1), liftExp m e' = e := by
-        refine ⟨fun i ↦ ⟨e.1 i.val, e.2 i.val⟩, Subtype.ext (Finsupp.ext fun j ↦ ?_)⟩
+        refine ⟨fun i ↦ ⟨e.val i.val, e.property i.val⟩, Subtype.ext (Finsupp.ext fun j ↦ ?_)⟩
         by_cases hj : j < m + 1
         · exact Finsupp.embDomain_apply_self ⟨Fin.val, Fin.val_injective⟩ _ ⟨j, hj⟩
         · have hnot : j ∉ Set.range (Fin.val : Fin (m + 1) → ℕ) := by

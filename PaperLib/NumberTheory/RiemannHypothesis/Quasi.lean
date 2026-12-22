@@ -41,6 +41,11 @@ standard axioms.
   `not_quasiRiemannHypothesis_quarter`:
   unconditional validity for $\beta \ge 1$ and unconditional refutation for all $\beta < 1 / 2$
   via Hardy's critical-line zeros (`riemannZetaCriticalLineZero`).
+
+## References
+
+* Shai Haran, *Meditations on the Farey Fractal*, arXiv:2105.14537 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

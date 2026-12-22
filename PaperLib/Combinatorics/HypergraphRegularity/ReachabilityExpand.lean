@@ -30,10 +30,10 @@ def joinTuple {V : Type*} {a b d : ℕ} (hab : a + b = d)
 theorem joinTuple_equiv {V : Type*} {a b d : ℕ} (hab : a + b = d) :
     Function.Bijective (fun p : (Fin a → V) × (Fin b → V) ↦ joinTuple hab p.1 p.2) := by
   refine ⟨fun ⟨u₁, v₁⟩ ⟨u₂, v₂⟩ h ↦ Prod.ext (funext fun i ↦ ?_) (funext fun j ↦ ?_), fun ρ ↦ ?_⟩
-  · simpa [joinTuple, i.isLt] using congrFun h ⟨i.1, by omega⟩
-  · simpa [joinTuple, show ¬a + j.1 < a by omega] using congrFun h ⟨a + j.1, by omega⟩
-  · refine ⟨(fun i ↦ ρ ⟨i.1, by omega⟩, fun j ↦ ρ ⟨a + j.1, by omega⟩), funext fun i ↦ ?_⟩
-    by_cases h : i.1 < a
+  · simpa [joinTuple, i.isLt] using congrFun h ⟨i.val, by omega⟩
+  · simpa [joinTuple, show ¬a + j.val < a by omega] using congrFun h ⟨a + j.val, by omega⟩
+  · refine ⟨(fun i ↦ ρ ⟨i.val, by omega⟩, fun j ↦ ρ ⟨a + j.val, by omega⟩), funext fun i ↦ ?_⟩
+    by_cases h : i.val < a
     · simp [joinTuple, h]
     · simp only [joinTuple, h, ↓reduceDIte]; congr 1; ext; dsimp; omega
 
@@ -132,7 +132,7 @@ theorem injective_of_mem_stepReachIter {d : ℕ} {V : Type*} [Fintype V] [Decida
 
 private lemma ofFn_inj {d : ℕ} {V : Type*} {f g : Fin d → V} (h : List.ofFn f = List.ofFn g) :
     f = g := funext fun i ↦ by
-  have h' : (List.ofFn f)[i.1]'(by simp) = (List.ofFn g)[i.1]'(by simp) := by simp only [h]
+  have h' : (List.ofFn f)[i.val]'(by simp) = (List.ofFn g)[i.val]'(by simp) := by simp only [h]
   simpa only [List.getElem_ofFn] using h'
 
 private lemma image_eq_toFinset {n : ℕ} {V : Type*} [DecidableEq V] (f : Fin n → V) :
@@ -357,7 +357,7 @@ theorem stepReachIter_dichotomy {d : ℕ} (hd : 1 ≤ d) {V : Type*} [Fintype V]
           have e : (univ.filter fun y : Fin 0 → V ↦
               joinTuple (by omega : (d - 0) + 0 = d) τ y ∈ rB (Fs 0)) = univ :=
             filter_true_of_mem fun y _ ↦ by convert hτ; funext i; simp [joinTuple]
-          simp [e]
+          rw [e]; simp
       | succ j ih =>
         obtain ⟨B, hB, hBe⟩ := ih (by omega)
         let αj := (α / 2) / (4 : ℝ) ^ j
@@ -430,7 +430,7 @@ theorem stepReachIter_dichotomy {d : ℕ} (hd : 1 ≤ d) {V : Type*} [Fintype V]
                   joinTuple h1 (Fin.cons x σ) y by
                 funext i; simp only [joinTuple]
                 split_ifs with a b <;> try omega
-                · simpa [e] using congrFun hτe ⟨i.1, b⟩
+                · simpa [e] using congrFun hτe ⟨i.val, b⟩
                 · congr 1; ext; dsimp; omega]] at hext
             have ht := card_filter_add_not (fun y : Fin j → V ↦ y ∈ goodY x)
             simp at ht; linarith

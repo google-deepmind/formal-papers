@@ -2,9 +2,19 @@ module
 
 public import PaperLib.RingTheory.ReesAlgebra.AssociatedGraded
 public import PaperLib.RingTheory.ReesAlgebra.LinearType
-public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
+public import TauCeti.AlgebraicGeometry.Blowup.CenterFiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
@@ -14,31 +24,29 @@ import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Hom
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Power
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Relative
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Splitting
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 
 /-!
-# Projective Normal Cones, Exceptional Divisors, and Linear-Type Centers
+# Projective Normal Cones, Linear-Type Centers, and Witnesses
 
-Equips `I.AssociatedGraded` with its canonical `(R ⧸ I)`-grading, builds the surjective graded
-projection `reesAlgebra.toAssociatedGradedGradedHom I` with kernel `I.map (algebraMap R _)`, and
-defines the projective normal cone `I.projectiveNormalCone = Proj (AssociatedGraded.grade I)`.
-Identifies `I.projectiveNormalConeι` with the exceptional Cartier divisor subscheme over both
-`Proj (reesAlgebra.grade I)` and `Spec (R ⧸ I)` via a cartesian square, proves the
-symmetric-algebra presentations for ideals of linear type, and constructs explicit witnesses over
-`ℚ[X]` and `ℚ[X₀, X₁]`.
+Defines the projective normal cone `I.projectiveNormalCone = Proj (Ideal.AssociatedGraded.grade I)`
+over `TauCeti`'s canonical `(R ⧸ I)`-grading on `I.AssociatedGraded` and center-fiber theory
+(`TauCeti.AlgebraicGeometry.Blowup.CenterFiber`), proves the symmetric-algebra presentations for
+ideals of linear type, and constructs explicit witnesses over `ℚ[X]` and `ℚ[X₀, X₁]`.
 
 ## Main declarations
 
-* `Ideal.AssociatedGraded.grade`, `Ideal.AssociatedGraded.gradedAlgebra`,
-  `reesAlgebra.toAssociatedGradedGradedHom`, `reesAlgebra.ker_toAssociatedGradedGradedHom`:
-  `(R ⧸ I)`-grading on `I.AssociatedGraded` and graded projection from `reesAlgebra I`.
-* `Ideal.projectiveNormalCone`, `Ideal.projectiveNormalConeToSpecQuotient`,
-  `Ideal.projectiveNormalConeι`, `Ideal.ker_projectiveNormalConeι`,
-  `Ideal.isPullback_projectiveNormalCone`, `Ideal.affineBlowupExceptionalToSpecQuotient`,
-  `Ideal.projectiveNormalConeIsoExceptional`: projective normal cone, cartesian identification,
-  and isomorphism with the exceptional divisor subscheme.
-* `Ideal.IsLinearType.projReesIsoSymmetric`,
+* `Ideal.projectiveNormalCone`, `Ideal.projectiveNormalCone_def`: projective normal cone
+  `Proj (gr_I R)`.
+* `reesAlgebra.toSymmetricAlgebraGraded`, `Ideal.IsLinearType.projReesIsoSymmetric`,
+  `Ideal.IsLinearType.isPullback_projectiveNormalCone_projSymmetric`,
   `Ideal.IsLinearType.projectiveNormalConeIsoProjSymmetric`: symmetric-algebra presentations for
   ideals of linear type.
 * `Ideal.NormalConeWitnesses`: witnesses over `ℚ[X]` and `ℚ[X₀, X₁]` for linear type,
@@ -52,206 +60,9 @@ open scoped TensorProduct
 
 universe u
 
-/-! ### 1. Associated graded `(R ⧸ I)`-grading and the projective normal cone -/
-
-namespace Ideal.AssociatedGraded
-
-variable {R : Type*} [CommRing R] (I : Ideal R)
-
-/-- Multiplication agreement on `I.AssociatedGraded` (`DirectSum.commRing` vs `semiring`). -/
-theorem mul_eq_semiring_mul (a b : I.AssociatedGraded) :
-    (DirectSum.commRing I.GradedPiece).mul a b = (DirectSum.semiring I.GradedPiece).mul a b := by
-  let s₁ := (DirectSum.commRing I.GradedPiece).toSemiring
-  let s₂ := DirectSum.semiring I.GradedPiece
-  induction a using DirectSum.induction_on with
-  | zero => exact (s₁.zero_mul b).trans (s₂.zero_mul b).symm
-  | add x y hx hy =>
-    exact (s₁.right_distrib x y b).trans
-      ((congrArg₂ (· + ·) hx hy).trans (s₂.right_distrib x y b).symm)
-  | of m xm =>
-    induction b using DirectSum.induction_on with
-    | zero => exact (s₁.mul_zero _).trans (s₂.mul_zero _).symm
-    | add x y hx hy =>
-      exact (s₁.left_distrib _ x y).trans
-        ((congrArg₂ (· + ·) hx hy).trans (s₂.left_distrib _ x y).symm)
-    | of n xn =>
-      exact (@DirectSum.of_mul_of ℕ inferInstance I.GradedPiece inferInstance
-        (fun i ↦ (inferInstance : AddCommGroup (I.GradedPiece i)).toAddCommMonoid)
-        (Ideal.gradedGCommRing (I := I)).toGRing.toGSemiring.toGNonUnitalNonAssocSemiring
-        m n xm xn).trans (@DirectSum.of_mul_of ℕ inferInstance I.GradedPiece inferInstance
-          inferInstance (Ideal.gradedGSemiring (I := I)).toGNonUnitalNonAssocSemiring
-          m n xm xn).symm
-
-/-- `R`-algebra structure on `I.AssociatedGraded` over `DirectSum.commRing`. -/
-noncomputable instance (priority := high) instAlgebraCommRing :
-    @Algebra R I.AssociatedGraded _ (DirectSum.commRing I.GradedPiece).toCommSemiring.toSemiring :=
-  let f := @algebraMap R I.AssociatedGraded _ _ (DirectSum.instAlgebra R I.GradedPiece)
-  @RingHom.toAlgebra R I.AssociatedGraded _ (DirectSum.commRing I.GradedPiece).toCommSemiring
-    ⟨⟨⟨f, map_one f⟩, fun r s ↦ (map_mul f r s).trans (mul_eq_semiring_mul I _ _).symm⟩,
-      map_zero f, map_add f⟩
-
-/-- `(R ⧸ I)`-algebra structure on `I.AssociatedGraded` over `DirectSum.commRing`. -/
-noncomputable instance (priority := high) instAlgebraQuotientCommRing :
-    @Algebra (R ⧸ I) I.AssociatedGraded (Ideal.Quotient.commRing I).toCommSemiring
-      (DirectSum.commRing I.GradedPiece).toCommSemiring.toSemiring :=
-  let f := @algebraMap (R ⧸ I) I.AssociatedGraded _ _ Ideal.AssociatedGraded.instAlgebraQuotient
-  @RingHom.toAlgebra (R ⧸ I) I.AssociatedGraded (Ideal.Quotient.commRing I).toCommSemiring
-    (DirectSum.commRing I.GradedPiece).toCommSemiring
-    ⟨⟨⟨f, map_one f⟩, fun q₁ q₂ ↦ (map_mul f q₁ q₂).trans (mul_eq_semiring_mul I _ _).symm⟩,
-      map_zero f, map_add f⟩
-
-/-- `AddSubgroupClass` for `(R ⧸ I)`-submodules of `I.AssociatedGraded`. -/
-@[expose] instance (priority := high) instAddSubgroupClassSubmoduleQuotient :
-    @AddSubgroupClass (@Submodule (R ⧸ I) I.AssociatedGraded _
-        (DirectSum.commRing I.GradedPiece).toCommSemiring.toAddCommMonoid
-        (@Algebra.toModule _ _ _ _ (instAlgebraQuotientCommRing I)))
-      I.AssociatedGraded (DirectSum.commRing I.GradedPiece).toAddCommGroup.toSubNegMonoid _ :=
-  @Submodule.addSubgroupClass (R ⧸ I) I.AssociatedGraded _
-    (DirectSum.commRing I.GradedPiece).toAddCommGroup
-    (@Algebra.toModule _ _ _ _ (instAlgebraQuotientCommRing I))
-
-/-- Scalar-tower compatibility `IsScalarTower R (R ⧸ I) I.AssociatedGraded`. -/
-@[expose] instance (priority := high) instIsScalarTowerCommRing :
-    @IsScalarTower R (R ⧸ I) I.AssociatedGraded _
-      (@Algebra.toSMul _ _ _ _ (instAlgebraQuotientCommRing I))
-      (@Algebra.toSMul _ _ _ _ (instAlgebraCommRing I)) :=
-  @IsScalarTower.of_algebraMap_eq R (R ⧸ I) I.AssociatedGraded _ _ _ _
-    (instAlgebraQuotientCommRing I) (instAlgebraCommRing I) fun r ↦
-      (algebraMap_quotient_mk (I := I) r).symm
-
-/-- The canonical `(R ⧸ I)`-submodule of homogeneous degree-`n` elements in `I.AssociatedGraded`,
-given by the `n`-th direct-sum summand `I ^ n ⧸ I ^ (n + 1)`. -/
-@[expose] noncomputable def grade (n : ℕ) :
-    @Submodule (R ⧸ I) I.AssociatedGraded _
-      (DirectSum.commRing I.GradedPiece).toCommSemiring.toAddCommMonoid
-      (@Algebra.toModule _ _ _ _ (instAlgebraQuotientCommRing I)) where
-  carrier := DirectSum.summand R I.GradedPiece n
-  add_mem' {a b} ha hb := (DirectSum.summand R I.GradedPiece n).add_mem (x := a) (y := b) ha hb
-  zero_mem' := (DirectSum.summand R I.GradedPiece n).zero_mem
-  smul_mem' q x hx := by
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
-    have hsmul : @HSMul.hSMul (R ⧸ I) I.AssociatedGraded I.AssociatedGraded
-        (@instHSMul _ _ (@Algebra.toSMul _ _ _ _ (instAlgebraQuotientCommRing I)))
-        (Ideal.Quotient.mk I r) x =
-        @HSMul.hSMul R I.AssociatedGraded I.AssociatedGraded
-          (@instHSMul _ _ (@Algebra.toSMul _ _ _ (DirectSum.semiring I.GradedPiece)
-            (DirectSum.instAlgebra R I.GradedPiece))) r x :=
-      (mul_eq_semiring_mul I _ x).trans (@Algebra.smul_def R I.AssociatedGraded _
-        (DirectSum.semiring I.GradedPiece) (DirectSum.instAlgebra R I.GradedPiece) r x).symm
-    rw [hsmul]; exact (DirectSum.summand R I.GradedPiece n).smul_mem r hx
-
-/-- The underlying set of `Ideal.AssociatedGraded.grade I n` is the `n`-th direct-sum summand. -/
-theorem grade_def (n : ℕ) :
-    (grade I n : Set I.AssociatedGraded) = DirectSum.summand R I.GradedPiece n := (rfl)
-
-/-- Membership in `Ideal.AssociatedGraded.grade I n` coincides with the `n`-th summand. -/
-@[grind =]
-theorem mem_grade_iff {n : ℕ} {x : I.AssociatedGraded} :
-    x ∈ grade I n ↔ ∃ m : I.GradedPiece n, DirectSum.of I.GradedPiece n m = x :=
-  DirectSum.mem_summand
-
-/-- Every homogeneous class `Ideal.AssociatedGraded.mk I n a` (`a ∈ I ^ n`) has degree `n`. -/
-theorem mk_mem_grade (n : ℕ) (a : ↥(I ^ n)) : mk I n a ∈ grade I n := by
-  rw [mk_apply, mem_grade_iff]; exact ⟨Submodule.Quotient.mk a, rfl⟩
-
-/-- Multiplicative grading law for `Ideal.AssociatedGraded.grade`. -/
-@[expose] instance instGradedMonoidGrade :
-    @SetLike.GradedMonoid ℕ I.AssociatedGraded _ _
-      (DirectSum.commRing I.GradedPiece).toMonoid _ (grade I) where
-  one_mem := (DirectSum.instGradedMonoidSummand (R := R) (M := I.GradedPiece)).one_mem
-  mul_mem {_ _ x y} hx hy := by
-    change (DirectSum.commRing I.GradedPiece).mul x y ∈ grade I _
-    rw [mul_eq_semiring_mul I x y]
-    exact (DirectSum.instGradedMonoidSummand (R := R) (M := I.GradedPiece)).mul_mem hx hy
-
-/-- Direct-sum decomposition instance for `Ideal.AssociatedGraded.grade`. -/
-noncomputable instance instDecompositionGrade :
-    @DirectSum.Decomposition ℕ I.AssociatedGraded _ _
-      (DirectSum.commRing I.GradedPiece).toCommSemiring.toAddCommMonoid _ _ (grade I) where
-  decompose' := DFinsupp.mapRange.addMonoidHom fun n ↦
-    { toFun := fun m ↦ ⟨DirectSum.of I.GradedPiece n m, (mem_grade_iff I).mpr ⟨m, rfl⟩⟩
-      map_zero' := Subtype.ext (map_zero _), map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
-  left_inv x := by
-    induction x using DirectSum.induction_on with
-    | zero => simp
-    | add _ _ ha hb => rw [map_add, map_add, ha, hb]
-    | of n m =>
-      rw [show (DFinsupp.mapRange.addMonoidHom fun k ↦
-          { toFun := fun m ↦ ⟨DirectSum.of I.GradedPiece k m, (mem_grade_iff I).mpr ⟨m, rfl⟩⟩
-            map_zero' := Subtype.ext (map_zero _)
-            map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) })
-          (DirectSum.of I.GradedPiece n m) = DirectSum.of (fun i ↦ ↥(grade I i)) n
-            ⟨DirectSum.of I.GradedPiece n m, (mem_grade_iff I).mpr ⟨m, rfl⟩⟩ from
-          DFinsupp.mapRange_single (hf := fun _ ↦ Subtype.ext (map_zero _)),
-        DirectSum.coeAddMonoidHom_of]
-  right_inv y := by
-    induction y using DirectSum.induction_on with
-    | zero => simp
-    | add _ _ ha hb => rw [map_add, map_add, ha, hb]
-    | of n s =>
-      obtain ⟨m, hm⟩ := (mem_grade_iff I).mp s.2
-      rw [show s = ⟨DirectSum.of I.GradedPiece n m, (mem_grade_iff I).mpr ⟨m, rfl⟩⟩ from
-        Subtype.ext hm.symm, DirectSum.coeAddMonoidHom_of]
-      exact DFinsupp.mapRange_single (hf := fun _ ↦ Subtype.ext (map_zero _))
-
-/-- `I.AssociatedGraded` is an internally `ℕ`-graded `(R ⧸ I)`-algebra via `grade I`. -/
-noncomputable instance gradedAlgebra :
-    @GradedAlgebra ℕ (R ⧸ I) I.AssociatedGraded _ _ (Ideal.Quotient.commRing I).toCommSemiring
-      (DirectSum.commRing I.GradedPiece).toCommSemiring.toSemiring
-      (instAlgebraQuotientCommRing I) (grade I) :=
-  { instGradedMonoidGrade I, instDecompositionGrade I with }
-
-/-- The `n`-th homogeneous component of `x : I.AssociatedGraded` under `grade I` is the `n`-th
-direct-sum coordinate `DirectSum.of I.GradedPiece n (x n)`. -/
-@[simp]
-theorem coe_decompose_grade (x : I.AssociatedGraded) (n : ℕ) :
-    (DirectSum.decompose (grade I) x n : I.AssociatedGraded) = DirectSum.of I.GradedPiece n (x n) :=
-  rfl
-
-end Ideal.AssociatedGraded
-
-namespace reesAlgebra
-
-variable {R : Type*} [CommRing R] (I : Ideal R)
-
-/-- `reesAlgebra.toAssociatedGraded I` preserves homogeneous degrees. -/
-theorem toAssociatedGraded_mem_grade {n : ℕ} {f : reesAlgebra I} (hf : f ∈ grade I n) :
-    toAssociatedGraded I f ∈ Ideal.AssociatedGraded.grade I n := by
-  obtain ⟨r, hr, hrf⟩ := mem_grade_iff.mp hf
-  have hfeq : f = ⟨monomial n r, monomial_mem.mpr hr⟩ := Subtype.ext hrf.symm
-  rw [hfeq, toAssociatedGraded_monomial]; exact Ideal.AssociatedGraded.mk_mem_grade I n ⟨r, hr⟩
-
-/-- Surjective `ℕ`-graded projection `reesAlgebra I →+*ᵍ I.AssociatedGraded`. -/
-noncomputable def toAssociatedGradedGradedHom :
-    @GradedRingHom ℕ (reesAlgebra I) I.AssociatedGraded _ _ _
-      (DirectSum.commRing I.GradedPiece).toCommSemiring.toSemiring _ _
-      (grade I) (Ideal.AssociatedGraded.grade I) where
-  toFun := toAssociatedGraded I
-  map_one' := map_one _; map_zero' := map_zero _; map_add' := map_add _
-  map_mul' f g := (map_mul (toAssociatedGraded I) f g).trans
-    (Ideal.AssociatedGraded.mul_eq_semiring_mul I _ _).symm
-  map_mem hf := toAssociatedGraded_mem_grade I hf
-
-/-- Evaluating `reesAlgebra.toAssociatedGradedGradedHom I` agrees with `toAssociatedGraded I`. -/
-@[simp, grind =]
-theorem toAssociatedGradedGradedHom_apply (f : reesAlgebra I) :
-    toAssociatedGradedGradedHom I f = toAssociatedGraded I f := (rfl)
-
-/-- `reesAlgebra.toAssociatedGradedGradedHom I` is surjective. -/
-theorem toAssociatedGradedGradedHom_surjective :
-    Function.Surjective (toAssociatedGradedGradedHom I) := toAssociatedGraded_surjective I
-
-/-- The kernel of `reesAlgebra.toAssociatedGradedGradedHom I` is `I.map (algebraMap R _)`. -/
-@[simp]
-theorem ker_toAssociatedGradedGradedHom :
-    RingHom.ker (toAssociatedGradedGradedHom I).toRingHom =
-      I.map (algebraMap R (reesAlgebra I)) := ker_toAssociatedGraded I
-
-end reesAlgebra
+/-! ### 1. The projective normal cone -/
 
 namespace Ideal
-
-open TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R]
 
@@ -262,182 +73,6 @@ variable {R : Type u} [CommRing R]
 /-- Definitional unfolding of `Ideal.projectiveNormalCone`. -/
 theorem projectiveNormalCone_def (I : Ideal R) :
     I.projectiveNormalCone = Proj (AssociatedGraded.grade I) := (rfl)
-
-/-- The canonical structure morphism `Proj (gr_I R) ⟶ Spec (R ⧸ I)`. -/
-noncomputable def projectiveNormalConeToSpecQuotient (I : Ideal R) :
-    I.projectiveNormalCone ⟶ Spec (.of (R ⧸ I)) := Proj.toSpecCoeff (AssociatedGraded.grade I)
-
-/-- Definitional unfolding of `Ideal.projectiveNormalConeToSpecQuotient`. -/
-theorem projectiveNormalConeToSpecQuotient_def (I : Ideal R) :
-    I.projectiveNormalConeToSpecQuotient = Proj.toSpecCoeff (AssociatedGraded.grade I) := (rfl)
-
-/-- Canonical closed immersion `Proj (gr_I R) ⟶ Proj (reesAlgebra.grade I)`. -/
-noncomputable def projectiveNormalConeι (I : Ideal R) :
-    I.projectiveNormalCone ⟶ Proj (reesAlgebra.grade I) :=
-  Proj.map (reesAlgebra.toAssociatedGradedGradedHom I)
-    (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-      (reesAlgebra.toAssociatedGradedGradedHom_surjective I))
-
-/-- Definitional unfolding of `Ideal.projectiveNormalConeι`. -/
-theorem projectiveNormalConeι_def (I : Ideal R) :
-    I.projectiveNormalConeι = Proj.map (reesAlgebra.toAssociatedGradedGradedHom I)
-      (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-        (reesAlgebra.toAssociatedGradedGradedHom_surjective I)) := (rfl)
-
-/-- The canonical embedding `Ideal.projectiveNormalConeι I` is a closed immersion. -/
-instance isClosedImmersion_projectiveNormalConeι (I : Ideal R) :
-    IsClosedImmersion I.projectiveNormalConeι :=
-  Proj.isClosedImmersion_map _ _ (reesAlgebra.toAssociatedGradedGradedHom_surjective I)
-
-/-- **Cartesian identification of the projective normal cone**: `I.projectiveNormalCone` is the
-fiber product of `Proj (reesAlgebra.grade I) ⟶ Spec R` along `Spec (R ⧸ I) ⟶ Spec R`. -/
-theorem isPullback_projectiveNormalCone (I : Ideal R) :
-    IsPullback I.projectiveNormalConeι I.projectiveNormalConeToSpecQuotient
-      (Proj.toSpecCoeff (reesAlgebra.grade I))
-      (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) := by
-  let sC := (DirectSum.commRing I.GradedPiece).toCommSemiring.toSemiring
-  let mR := @Algebra.toModule _ _ _ sC (AssociatedGraded.instAlgebraCommRing I)
-  let mQ := @Algebra.toModule _ _ _ sC (AssociatedGraded.instAlgebraQuotientCommRing I)
-  have hcomm : ∀ r : R,
-      reesAlgebra.toAssociatedGradedGradedHom I (algebraMap R (reesAlgebra I) r) =
-        @algebraMap R I.AssociatedGraded _ sC (AssociatedGraded.instAlgebraCommRing I) r :=
-    fun r ↦ @AlgHom.commutes R (reesAlgebra I) I.AssociatedGraded _ _
-      (DirectSum.semiring I.GradedPiece) _ (DirectSum.instAlgebra R I.GradedPiece)
-      (reesAlgebra.toAssociatedGraded I) r
-  let φlin := @AlgHom.toLinearMap R (reesAlgebra I) I.AssociatedGraded _ _ sC _
-    (AssociatedGraded.instAlgebraCommRing I)
-    (@AlgHom.mk R (reesAlgebra I) I.AssociatedGraded _ _ sC _
-      (AssociatedGraded.instAlgebraCommRing I)
-      (reesAlgebra.toAssociatedGradedGradedHom I).toRingHom hcomm)
-  have hbc : @IsBaseChange R (reesAlgebra I) I.AssociatedGraded (R ⧸ I) _ sC.toAddCommMonoid _
-      (Ideal.Quotient.commRing I).toCommSemiring _ _ mR mQ
-      (AssociatedGraded.instIsScalarTowerCommRing I) φlin := by
-    let e : @LinearEquiv (R ⧸ I) (R ⧸ I) _ _ (RingHom.id (R ⧸ I)) (RingHom.id (R ⧸ I)) _ _
-        ((R ⧸ I) ⊗[R] reesAlgebra I) I.AssociatedGraded _ sC.toAddCommMonoid _ mQ :=
-      { (reesAlgebra.tensorQuotientEquivAssociatedGraded I).toAddEquiv with
-        map_smul' q z := ((reesAlgebra.tensorQuotientEquivAssociatedGraded I).toLinearEquiv.map_smul
-          q z).trans ((@Algebra.smul_def (R ⧸ I) I.AssociatedGraded _
-            (DirectSum.semiring I.GradedPiece) Ideal.AssociatedGraded.instAlgebraQuotient q
-            (reesAlgebra.tensorQuotientEquivAssociatedGraded I z)).trans
-            (AssociatedGraded.mul_eq_semiring_mul I _ _).symm) }
-    refine @IsBaseChange.of_equiv R (reesAlgebra I) I.AssociatedGraded (R ⧸ I) _ sC.toAddCommMonoid
-      _ (Ideal.Quotient.commRing I).toCommSemiring _ _ mR mQ
-      (AssociatedGraded.instIsScalarTowerCommRing I) φlin e fun f ↦ ?_
-    change reesAlgebra.tensorQuotientEquivAssociatedGraded I (1 ⊗ₜ[R] f) =
-      reesAlgebra.toAssociatedGraded I f
-    rw [reesAlgebra.tensorQuotientEquivAssociatedGraded_tmul]
-    exact (@Algebra.toModule _ _ _ (DirectSum.semiring I.GradedPiece)
-      Ideal.AssociatedGraded.instAlgebraQuotient).one_smul _
-  have hp := Proj.isPullback_map_of_isBaseChange (reesAlgebra.grade I) (S := R ⧸ I)
-    (ℬ := AssociatedGraded.grade I) (reesAlgebra.toAssociatedGradedGradedHom I) hcomm hbc
-  rwa [show Proj.map (reesAlgebra.toAssociatedGradedGradedHom I)
-      (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange (reesAlgebra.grade I)
-        (reesAlgebra.toAssociatedGradedGradedHom I) hcomm hbc) = I.projectiveNormalConeι from
-      Proj.map_congr rfl _ _] at hp
-
-/-- `Ideal.projectiveNormalConeι` commutes with the projections over `Spec (R ⧸ I) ⟶ Spec R`. -/
-@[reassoc (attr := simp)]
-theorem projectiveNormalConeι_toSpecCoeff (I : Ideal R) :
-    I.projectiveNormalConeι ≫ Proj.toSpecCoeff (reesAlgebra.grade I) =
-      I.projectiveNormalConeToSpecQuotient ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) :=
-  (I.isPullback_projectiveNormalCone).w
-
-private lemma isClosedImmersion_specQuotient (I : Ideal R) :
-    IsClosedImmersion (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) :=
-  IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
-
-/-- The kernel ideal sheaf of `I.projectiveNormalConeι` is `affineBlowupExceptionalIdeal R I`. -/
-@[simp]
-theorem ker_projectiveNormalConeι (I : Ideal R) :
-    I.projectiveNormalConeι.ker = affineBlowupExceptionalIdeal R I := by
-  have := isClosedImmersion_specQuotient I
-  rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback
-    (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) I.isPullback_projectiveNormalCone,
-    Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, Ideal.mk_ker, toSpecCoeff_reesAlgebra,
-    affineBlowupExceptionalIdeal_def]
-
-/-- Induced projection `(affineBlowupExceptionalIdeal R I).subscheme ⟶ Spec (R ⧸ I)`. -/
-noncomputable def affineBlowupExceptionalToSpecQuotient (I : Ideal R) :
-    (affineBlowupExceptionalIdeal R I).subscheme ⟶ Spec (.of (R ⧸ I)) :=
-  have := isClosedImmersion_specQuotient I
-  IsClosedImmersion.lift (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
-    ((affineBlowupExceptionalIdeal R I).subschemeι ≫ Proj.toSpecCoeff (reesAlgebra.grade I)) (by
-      rw [Scheme.Hom.ker_comp, Scheme.IdealSheafData.ker_subschemeι,
-        Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.Hom.ker_Spec_map,
-        CommRingCat.hom_ofHom, Ideal.mk_ker, toSpecCoeff_reesAlgebra,
-        affineBlowupExceptionalIdeal_def])
-
-/-- Characterization of `Ideal.affineBlowupExceptionalToSpecQuotient` as the closed-immersion
-lift of the blowup projection from the exceptional subscheme. -/
-theorem affineBlowupExceptionalToSpecQuotient_def (I : Ideal R)
-    (hclosed : IsClosedImmersion (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))))
-    (hker : (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))).ker ≤
-      ((affineBlowupExceptionalIdeal R I).subschemeι ≫
-        Proj.toSpecCoeff (reesAlgebra.grade I)).ker) :
-    I.affineBlowupExceptionalToSpecQuotient =
-      IsClosedImmersion.lift (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
-        ((affineBlowupExceptionalIdeal R I).subschemeι ≫ Proj.toSpecCoeff (reesAlgebra.grade I))
-        hker := by
-  change IsClosedImmersion.lift _ _ _ = _; congr!
-
-/-- `affineBlowupExceptionalToSpecQuotient` lies over the blowup projection to `Spec R`. -/
-@[reassoc (attr := simp)]
-theorem affineBlowupExceptionalToSpecQuotient_specMap (I : Ideal R) :
-    I.affineBlowupExceptionalToSpecQuotient ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) =
-      (affineBlowupExceptionalIdeal R I).subschemeι ≫ Proj.toSpecCoeff (reesAlgebra.grade I) := by
-  have := isClosedImmersion_specQuotient I; exact IsClosedImmersion.lift_fac _ _ _
-
-private noncomputable def projectiveNormalConeToExceptional (I : Ideal R) :
-    I.projectiveNormalCone ⟶ (affineBlowupExceptionalIdeal R I).subscheme :=
-  IsClosedImmersion.lift (affineBlowupExceptionalIdeal R I).subschemeι I.projectiveNormalConeι
-    (by rw [Scheme.IdealSheafData.ker_subschemeι, I.ker_projectiveNormalConeι])
-
-private instance isIso_projectiveNormalConeToExceptional (I : Ideal R) :
-    IsIso (projectiveNormalConeToExceptional I) :=
-  IsClosedImmersion.isIso_lift (affineBlowupExceptionalIdeal R I).subschemeι I.projectiveNormalConeι
-    ((Scheme.IdealSheafData.ker_subschemeι _).trans I.ker_projectiveNormalConeι.symm)
-
-/-- Canonical scheme isomorphism between `I.projectiveNormalCone` and the exceptional subscheme
-over both `Proj (reesAlgebra.grade I)` and `Spec (R ⧸ I)`. -/
-noncomputable def projectiveNormalConeIsoExceptional (I : Ideal R) :
-    I.projectiveNormalCone ≅ (affineBlowupExceptionalIdeal R I).subscheme :=
-  asIso (projectiveNormalConeToExceptional I)
-
-/-- Definitional unfolding of `Ideal.projectiveNormalConeIsoExceptional.hom`. -/
-theorem projectiveNormalConeIsoExceptional_def (I : Ideal R) :
-    I.projectiveNormalConeIsoExceptional.hom =
-      IsClosedImmersion.lift (affineBlowupExceptionalIdeal R I).subschemeι I.projectiveNormalConeι
-        (by rw [Scheme.IdealSheafData.ker_subschemeι, I.ker_projectiveNormalConeι]) := (rfl)
-
-/-- `projectiveNormalConeIsoExceptional` commutes with the immersions into the blowup. -/
-@[reassoc (attr := simp)]
-theorem projectiveNormalConeIsoExceptional_hom_subschemeι (I : Ideal R) :
-    I.projectiveNormalConeIsoExceptional.hom ≫ (affineBlowupExceptionalIdeal R I).subschemeι =
-      I.projectiveNormalConeι := IsClosedImmersion.lift_fac _ _ _
-
-/-- Inverse compatibility of `projectiveNormalConeIsoExceptional` over the affine blowup. -/
-@[reassoc (attr := simp)]
-theorem projectiveNormalConeIsoExceptional_inv_projectiveNormalConeι (I : Ideal R) :
-    I.projectiveNormalConeIsoExceptional.inv ≫ I.projectiveNormalConeι =
-      (affineBlowupExceptionalIdeal R I).subschemeι := by
-  rw [← I.projectiveNormalConeIsoExceptional_hom_subschemeι, Iso.inv_hom_id_assoc]
-
-/-- `Ideal.projectiveNormalConeIsoExceptional` commutes with the projections to `Spec (R ⧸ I)`. -/
-@[reassoc (attr := simp)]
-theorem projectiveNormalConeIsoExceptional_hom_toSpecQuotient (I : Ideal R) :
-    I.projectiveNormalConeIsoExceptional.hom ≫ I.affineBlowupExceptionalToSpecQuotient =
-      I.projectiveNormalConeToSpecQuotient := by
-  have := isClosedImmersion_specQuotient I
-  rw [← cancel_mono (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))), Category.assoc,
-    I.affineBlowupExceptionalToSpecQuotient_specMap,
-    I.projectiveNormalConeIsoExceptional_hom_subschemeι_assoc, I.projectiveNormalConeι_toSpecCoeff]
-
-/-- The inverse of `Ideal.projectiveNormalConeIsoExceptional` commutes with `Spec (R ⧸ I)`. -/
-@[reassoc (attr := simp)]
-theorem projectiveNormalConeIsoExceptional_inv_toSpecQuotient (I : Ideal R) :
-    I.projectiveNormalConeIsoExceptional.inv ≫ I.projectiveNormalConeToSpecQuotient =
-      I.affineBlowupExceptionalToSpecQuotient := by
-  rw [← I.projectiveNormalConeIsoExceptional_hom_toSpecQuotient, Iso.inv_hom_id_assoc]
 
 end Ideal
 
@@ -521,11 +156,13 @@ theorem projReesIsoSymmetric_inv_toSpecCoeff (hI : I.IsLinearType) :
 
 /-- Transport of the projective normal cone pullback square along `projReesIsoSymmetric`. -/
 theorem isPullback_projectiveNormalCone_projSymmetric (hI : I.IsLinearType) :
-    IsPullback (I.projectiveNormalConeι ≫ hI.projReesIsoSymmetric.hom)
-      I.projectiveNormalConeToSpecQuotient
+    IsPullback (TauCeti.AlgebraicGeometry.affineBlowupAssociatedGradedι I ≫
+        hI.projReesIsoSymmetric.hom)
+      (Proj.toSpecCoeff (Ideal.AssociatedGraded.grade I))
       (Proj.toSpecCoeff (TauCeti.SymmetricAlgebra.homogeneousSubmodule R I))
       (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) :=
-  (I.isPullback_projectiveNormalCone).of_iso (Iso.refl _) hI.projReesIsoSymmetric
+  (TauCeti.AlgebraicGeometry.isPullback_affineBlowupAssociatedGradedι I).of_iso
+    (Iso.refl _) hI.projReesIsoSymmetric
     (Iso.refl _) (Iso.refl _) (Category.id_comp _).symm
     ((Category.comp_id _).trans (Category.id_comp _).symm)
     (by simp [Proj.toSpecCoeff_homogeneousSubmodule])
@@ -550,15 +187,19 @@ theorem projectiveNormalConeIsoProjSymmetric_def (hI : I.IsLinearType) :
 theorem projectiveNormalConeIsoProjSymmetric_hom_projToSpec (hI : I.IsLinearType) :
     hI.projectiveNormalConeIsoProjSymmetric.hom ≫
         TauCeti.SymmetricAlgebra.projToSpec (R ⧸ I) ((R ⧸ I) ⊗[R] I) =
-      I.projectiveNormalConeToSpecQuotient := by
-  rw [projectiveNormalConeIsoProjSymmetric_def, Iso.trans_hom, Iso.symm_hom, Category.assoc,
-    ← Proj.toSpecCoeff_homogeneousSubmodule, Proj.symmetricAlgebraBaseChangeIso_inv_toSpecCoeff,
-    IsPullback.isoPullback_hom_snd]
+      Proj.toSpecCoeff (Ideal.AssociatedGraded.grade I) := by
+  change ((hI.isPullback_projectiveNormalCone_projSymmetric).isoPullback ≪≫
+        (Proj.symmetricAlgebraBaseChangeIso R (R ⧸ I) I).symm).hom ≫
+      TauCeti.SymmetricAlgebra.projToSpec (R ⧸ I) ((R ⧸ I) ⊗[R] I) =
+    Proj.toSpecCoeff (Ideal.AssociatedGraded.grade I)
+  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, ← Proj.toSpecCoeff_homogeneousSubmodule,
+    Proj.symmetricAlgebraBaseChangeIso_inv_toSpecCoeff, IsPullback.isoPullback_hom_snd]
 
 /-- Inverse compatibility of `projectiveNormalConeIsoProjSymmetric` over `Spec (R ⧸ I)`. -/
 @[reassoc (attr := simp)]
 theorem projectiveNormalConeIsoProjSymmetric_inv_toSpecQuotient (hI : I.IsLinearType) :
-    hI.projectiveNormalConeIsoProjSymmetric.inv ≫ I.projectiveNormalConeToSpecQuotient =
+    hI.projectiveNormalConeIsoProjSymmetric.inv ≫
+        Proj.toSpecCoeff (Ideal.AssociatedGraded.grade I) =
       TauCeti.SymmetricAlgebra.projToSpec (R ⧸ I) ((R ⧸ I) ⊗[R] I) := by
   rw [← hI.projectiveNormalConeIsoProjSymmetric_hom_projToSpec, Iso.inv_hom_id_assoc]
 
@@ -585,19 +226,21 @@ private noncomputable def quotSpanXRatEquiv :
     (RingHom.quotientKerEquivOfSurjective fun q ↦ ⟨Polynomial.C q, Polynomial.eval_C⟩)
 
 private lemma isIso_projectiveNormalConeToSpecQuotient_span_X_rat :
-    IsIso (Ideal.span {(Polynomial.X : ℚ[X])}).projectiveNormalConeToSpecQuotient := by
+    IsIso (Proj.toSpecCoeff
+      (Ideal.AssociatedGraded.grade (Ideal.span {(Polynomial.X : ℚ[X])}))) := by
   have : IsIso (Proj.toSpecCoeff (reesAlgebra.grade (Ideal.span {(Polynomial.X : ℚ[X])}))) := by
     rw [toSpecCoeff_reesAlgebra]
     exact isIso_toSpecZero_reesAlgebra_span_singleton fun _ _ h ↦
       mul_left_cancel₀ Polynomial.X_ne_zero h
   exact IsPullback.isIso_snd_of_isIso
-    (Ideal.span {(Polynomial.X : ℚ[X])}).isPullback_projectiveNormalCone
+    (isPullback_affineBlowupAssociatedGradedι (Ideal.span {(Polynomial.X : ℚ[X])}))
 
 /-- Canonical scheme isomorphism `Proj (gr_{(X)}(ℚ[X])) ≅ Spec ℚ`. -/
 noncomputable def projectiveNormalConeSpanXRatIsoSpec :
     (Ideal.span {(Polynomial.X : ℚ[X])}).projectiveNormalCone ≅ Spec (.of ℚ) :=
-  have := isIso_projectiveNormalConeToSpecQuotient_span_X_rat
-  asIso (Ideal.span {(Polynomial.X : ℚ[X])}).projectiveNormalConeToSpecQuotient ≪≫
+  @asIso _ _ _ _
+    (Proj.toSpecCoeff (Ideal.AssociatedGraded.grade (Ideal.span {(Polynomial.X : ℚ[X])})))
+    isIso_projectiveNormalConeToSpecQuotient_span_X_rat ≪≫
     Scheme.Spec.mapIso quotSpanXRatEquiv.symm.toCommRingCatIso.op
 
 /-- Compatibility of `projectiveNormalConeSpanXRatIsoSpec` with the projections to
@@ -605,11 +248,15 @@ noncomputable def projectiveNormalConeSpanXRatIsoSpec :
 theorem projectiveNormalConeSpanXRatIsoSpec_hom_specMap :
     projectiveNormalConeSpanXRatIsoSpec.hom ≫
         Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : ℚ))) =
-      (Ideal.span {(Polynomial.X : ℚ[X])}).projectiveNormalConeι ≫
+      affineBlowupAssociatedGradedι (Ideal.span {(Polynomial.X : ℚ[X])}) ≫
         Proj.toSpecCoeff (reesAlgebra.grade (Ideal.span {(Polynomial.X : ℚ[X])})) := by
   have := isIso_projectiveNormalConeToSpecQuotient_span_X_rat
-  rw [projectiveNormalConeSpanXRatIsoSpec, Iso.trans_hom, asIso_hom, Category.assoc,
-    Scheme.Spec.mapIso_hom, Ideal.projectiveNormalConeι_toSpecCoeff]
+  change (asIso (Proj.toSpecCoeff
+      (Ideal.AssociatedGraded.grade (Ideal.span {(Polynomial.X : ℚ[X])}))) ≪≫
+      Scheme.Spec.mapIso quotSpanXRatEquiv.symm.toCommRingCatIso.op).hom ≫
+      Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : ℚ))) = _
+  rw [Iso.trans_hom, asIso_hom, Category.assoc, Scheme.Spec.mapIso_hom,
+    (isPullback_affineBlowupAssociatedGradedι (Ideal.span {(Polynomial.X : ℚ[X])})).w]
   congr 1
   change Spec.map (CommRingCat.ofHom quotSpanXRatEquiv.symm.toRingHom) ≫
     Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : ℚ))) = _
@@ -663,8 +310,8 @@ theorem isLinearType_span_pair_rat : mvPolySpanPairRat.IsLinearType := by
   have hφ1 : φ (MvPolynomial.X 1) = MvPolynomial.X 0 := by
     change Polynomial.eval 0 (MvPolynomial.finSuccEquiv ℚ 1 (MvPolynomial.X (Fin.succ 0))) = _
     rw [MvPolynomial.finSuccEquiv_X_succ, Polynomial.eval_C]
-  induction q₁ using Quotient.inductionOn' with | _ p₁ =>
-  induction q₂ using Quotient.inductionOn' with | _ p₂ =>
+  induction q₁ using Quotient.inductionOn with | _ p₁ =>
+  induction q₂ using Quotient.inductionOn with | _ p₂ =>
   have h0 : MvPolynomial.X (0 : Fin 1) * φ (p₁ - p₂) = 0 := by
     rw [← hφ1, ← map_mul]; exact (hker _).mp (by rw [mul_sub, ← Ideal.Quotient.eq]; exact hq)
   exact Ideal.Quotient.eq.mpr ((hker _).mpr
@@ -689,19 +336,16 @@ private noncomputable def symToReesGraded :
   map_mem hx := Graded.map_mem (SymmetricAlgebra.gradedLift ℚ reesGradeRat symLinearToRees) hx
 
 private noncomputable def symToAssociatedGraded :
-    @GradedRingHom ℕ (SymmetricAlgebra ℚ (Fin 2 → ℚ)) mvPolySpanPairRat.AssociatedGraded _ _ _
-      (DirectSum.commRing mvPolySpanPairRat.GradedPiece).toCommSemiring.toSemiring _ _
-      (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ))
-      (Ideal.AssociatedGraded.grade mvPolySpanPairRat) :=
-  (reesAlgebra.toAssociatedGradedGradedHom mvPolySpanPairRat).comp symToReesGraded
+    TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ) →+*ᵍ
+      Ideal.AssociatedGraded.grade mvPolySpanPairRat :=
+  (reesAlgebra.gradedToAssociatedGraded mvPolySpanPairRat).comp symToReesGraded
 
 private lemma symToAssociatedGraded_decompose (x : SymmetricAlgebra ℚ (Fin 2 → ℚ)) (n : ℕ) :
     symToAssociatedGraded
         (DirectSum.decompose (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)) x n) =
       (DirectSum.decompose (Ideal.AssociatedGraded.grade mvPolySpanPairRat)
         (symToAssociatedGraded x) n : mvPolySpanPairRat.AssociatedGraded) :=
-  @GradedRingHom.map_directSumDecompose ℕ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (Ideal.AssociatedGraded.gradedAlgebra mvPolySpanPairRat) symToAssociatedGraded x n
+  GradedRingHom.map_directSumDecompose _ _ symToAssociatedGraded
 
 private lemma evalOne_symToReesGraded (z : SymmetricAlgebra ℚ (Fin 2 → ℚ)) :
     reesAlgebra.evalOne mvPolySpanPairRat (symToReesGraded z) =
@@ -733,8 +377,8 @@ private lemma symToAssociatedGraded_of_mem {n : ℕ} {z : SymmetricAlgebra ℚ (
   have hfeq : symToReesGraded z =
       ⟨Polynomial.monomial n (SymmetricAlgebra.equivMvPolynomial (Pi.basisFun ℚ (Fin 2)) z),
         reesAlgebra.monomial_mem.mpr hr⟩ := Subtype.ext hrf.symm
-  change reesAlgebra.toAssociatedGraded mvPolySpanPairRat (symToReesGraded z) = _
-  rw [hfeq, reesAlgebra.toAssociatedGraded_monomial]
+  rw [symToAssociatedGraded, GradedRingHom.comp_apply, reesAlgebra.gradedToAssociatedGraded_apply,
+    hfeq, reesAlgebra.toAssociatedGraded_monomial]
 
 private lemma symToAssociatedGraded_bijective : Function.Bijective symToAssociatedGraded := by
   let e := SymmetricAlgebra.equivMvPolynomial (Pi.basisFun ℚ (Fin 2))
@@ -767,19 +411,19 @@ private lemma symToAssociatedGraded_bijective : Function.Bijective symToAssociat
       obtain ⟨xa, rfl⟩ := ha; obtain ⟨xb, rfl⟩ := hb; exact ⟨xa + xb, map_add _ _ _⟩
     | of n q =>
       induction q using Submodule.Quotient.induction_on with | _ x =>
-      let p := MvPolynomial.homogeneousComponent n x.1
+      let p := MvPolynomial.homogeneousComponent n x.val
       have hz_mem : e.symm p ∈ 𝒜 n := by
         rw [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff ℚ (Fin 2 → ℚ)
           (Pi.basisFun ℚ (Fin 2)) n (e.symm p)]
         simpa only [e, AlgEquiv.apply_symm_apply] using
-          MvPolynomial.homogeneousComponent_isHomogeneous n x.1
+          MvPolynomial.homogeneousComponent_isHomogeneous n x.val
       obtain ⟨_, hmk⟩ := symToAssociatedGraded_of_mem hz_mem
-      have hp_sub : p - x.1 ∈ mvPolySpanPairRat ^ (n + 1) := by
+      have hp_sub : p - x.val ∈ mvPolySpanPairRat ^ (n + 1) := by
         rw [mem_pow_mvPolySpanPairRat_iff]; intro d hd
-        rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_homogeneousComponent]
+        rw [AddMonoidAlgebra.coeff_sub, _root_.sub_apply, MvPolynomial.coeff_homogeneousComponent]
         split_ifs with hdn
         · exact sub_self _
-        · rw [(mem_pow_mvPolySpanPairRat_iff n x.1).mp x.2 d (by omega), sub_zero]
+        · rw [(mem_pow_mvPolySpanPairRat_iff n x.val).mp x.property d (by omega), sub_zero]
       refine ⟨e.symm p, ?_⟩
       rw [hmk, ← Ideal.AssociatedGraded.mk_apply]
       refine (Ideal.AssociatedGraded.mk_eq_mk_iff _ x).mpr ?_
@@ -788,21 +432,15 @@ private lemma symToAssociatedGraded_bijective : Function.Bijective symToAssociat
       simpa only [heeq] using hp_sub
 
 private noncomputable def associatedGradedToSym :
-    @GradedRingHom ℕ mvPolySpanPairRat.AssociatedGraded (SymmetricAlgebra ℚ (Fin 2 → ℚ)) _ _
-      (DirectSum.commRing mvPolySpanPairRat.GradedPiece).toCommSemiring.toSemiring _ _ _
-      (Ideal.AssociatedGraded.grade mvPolySpanPairRat)
-      (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)) :=
+    Ideal.AssociatedGraded.grade mvPolySpanPairRat →+*ᵍ
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ) :=
   let eqv := Equiv.ofBijective symToAssociatedGraded symToAssociatedGraded_bijective
   let hinj := symToAssociatedGraded_bijective.injective
   have hinv : ∀ w, symToAssociatedGraded (eqv.symm w) = w := eqv.apply_symm_apply
   { toFun := eqv.symm
     map_one' := hinj (by rw [hinv, map_one]), map_zero' := hinj (by rw [hinv, map_zero])
     map_add' a b := hinj (by rw [hinv, map_add, hinv, hinv])
-    map_mul' a b := hinj (by
-      change symToAssociatedGraded (eqv.symm ((DirectSum.commRing _).mul a b)) =
-        symToAssociatedGraded (eqv.symm a * eqv.symm b)
-      rw [hinv, map_mul, hinv, hinv]
-      exact Ideal.AssociatedGraded.mul_eq_semiring_mul mvPolySpanPairRat a b)
+    map_mul' a b := hinj (by rw [hinv, map_mul, hinv, hinv])
     map_mem {n w} hw := by
       let z := eqv.symm w
       have hz : symToAssociatedGraded
@@ -831,9 +469,10 @@ projections to `Spec (.of ℚ)`. -/
 theorem projectiveNormalConeSpanPairRatIsoProjectiveLine_hom_toSpecCoeff :
     projectiveNormalConeSpanPairRatIsoProjectiveLine.hom ≫
         Proj.toSpecCoeff (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)) =
-      mvPolySpanPairRat.projectiveNormalConeToSpecQuotient ≫
+      Proj.toSpecCoeff (Ideal.AssociatedGraded.grade mvPolySpanPairRat) ≫
         Spec.map (CommRingCat.ofHom
-          ((Ideal.Quotient.mk mvPolySpanPairRat).comp (MvPolynomial.C (σ := Fin 2) (R := ℚ)))) := by
+          ((Ideal.Quotient.mk mvPolySpanPairRat).comp
+            (MvPolynomial.C (σ := Fin 2) (R := ℚ)))) := by
   change (Proj.mapIso symToAssociatedGraded associatedGradedToSym
       symToGr_rightInv symToGr_leftInv).hom ≫
       Proj.toSpecCoeff (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)) =
@@ -842,21 +481,16 @@ theorem projectiveNormalConeSpanPairRatIsoProjectiveLine_hom_toSpecCoeff :
     Category.assoc, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
     ← CommRingCat.ofHom_comp]
   refine congrArg _ (congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun q ↦ Subtype.ext ?_)))
-  change reesAlgebra.toAssociatedGraded mvPolySpanPairRat
-    ((SymmetricAlgebra.gradedLift ℚ reesGradeRat symLinearToRees) (algebraMap ℚ _ q)) =
-      (@algebraMap (MvPolynomial (Fin 2) ℚ ⧸ mvPolySpanPairRat) mvPolySpanPairRat.AssociatedGraded
-        _ _ (Ideal.AssociatedGraded.instAlgebraQuotientCommRing mvPolySpanPairRat))
+  change symToAssociatedGraded (algebraMap ℚ _ q) =
+      algebraMap (MvPolynomial (Fin 2) ℚ ⧸ mvPolySpanPairRat) mvPolySpanPairRat.AssociatedGraded
         (Ideal.Quotient.mk mvPolySpanPairRat (MvPolynomial.C q))
+  rw [symToAssociatedGraded, GradedRingHom.comp_apply, reesAlgebra.gradedToAssociatedGraded_apply]
+  change reesAlgebra.toAssociatedGraded mvPolySpanPairRat
+    ((SymmetricAlgebra.gradedLift ℚ reesGradeRat symLinearToRees) (algebraMap ℚ _ q)) = _
   rw [SymmetricAlgebra.gradedLift_apply, AlgHom.commutes]
   have hrees : algebraMap ℚ (reesAlgebra mvPolySpanPairRat) q =
       algebraMap (MvPolynomial (Fin 2) ℚ) (reesAlgebra mvPolySpanPairRat) (MvPolynomial.C q) := rfl
-  rw [hrees]
-  exact (@AlgHom.commutes (MvPolynomial (Fin 2) ℚ) (reesAlgebra mvPolySpanPairRat)
-    mvPolySpanPairRat.AssociatedGraded _ _ (DirectSum.semiring mvPolySpanPairRat.GradedPiece) _
-    (DirectSum.instAlgebra _ mvPolySpanPairRat.GradedPiece)
-    (reesAlgebra.toAssociatedGraded mvPolySpanPairRat) (MvPolynomial.C q)).trans
-    (Ideal.AssociatedGraded.algebraMap_quotient_mk (I := mvPolySpanPairRat)
-      (MvPolynomial.C q)).symm
+  rw [hrees, AlgHom.commutes, Ideal.AssociatedGraded.algebraMap_quotient_mk]
 
 /-- The projective normal cone `Proj (gr_{(X₀, X₁)}(ℚ[X₀, X₁]))` is nontrivial. -/
 scoped instance instNontrivialProjectiveNormalConeSpanPairRat :
@@ -895,7 +529,7 @@ theorem lineBundleClass_twistingOne_span_pair_ne_one :
   intro h1
   let γ : reesAlgebra.grade mvPolySpanPairRat →+*ᵍ
       TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ) :=
-    associatedGradedToSym.comp (reesAlgebra.toAssociatedGradedGradedHom mvPolySpanPairRat)
+    associatedGradedToSym.comp (reesAlgebra.gradedToAssociatedGraded mvPolySpanPairRat)
   have hγ_irr : HomogeneousIdeal.irrelevant
       (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)) ≤
       (HomogeneousIdeal.irrelevant (reesAlgebra.grade mvPolySpanPairRat)).map γ :=

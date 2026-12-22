@@ -22,6 +22,11 @@ under standard Lean axioms: `(t, s)`-burst edits, error balls, and single-deleti
 (`burstEdit`, `burstBall`, `IsBurstCorrecting`), interval-localized `(2, 1)`-burst uniqueness and
 `schoenyTwoOneBurstCode`, binary RLL codes (`rllCode`) with `two_pow_sub_one_le_card_rllCode`, and
 concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Ziyang Lu, Yiwei Zhang, *t-Deletion-s-Insertion-Burst Correcting Codes*, arXiv:2201.10259
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -639,7 +644,7 @@ private lemma card_constRunWords_le (n L i : ℕ) (hi : i + (L + 1) ≤ n) (a : 
       have := congrArg Fin.val h; simp at this; omega), Finset.card_univ, Fintype.card_fin]
   let B := Finset.univ.filter fun x : Fin n → ZMod 2 ↦
     ∀ k : Fin (L + 1), x ⟨i + k.val, by omega⟩ = a
-  let f : (Fin n → ZMod 2) → (↥(Sᶜ : Finset (Fin n)) → ZMod 2) := fun x j ↦ x j.1
+  let f : (Fin n → ZMod 2) → (↥(Sᶜ : Finset (Fin n)) → ZMod 2) := fun x j ↦ x j.val
   have hinj : Set.InjOn f B := by
     intro x hx y hy hxy; rw [Finset.coe_filter, Set.mem_ofPred_eq] at hx hy; ext j
     by_cases hj : j ∈ S

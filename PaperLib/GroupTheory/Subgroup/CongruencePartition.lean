@@ -71,6 +71,11 @@ characteristic dichotomy, and exhibits domain-authentic positive and negative wi
     `Subgroup.not_isCongruencePartition_of_not_isMulCommutative`,
     `Subgroup.not_isCongruencePartition_dihedralGroup_three`,
     `Subgroup.not_isCongruencePartition_perm_fin_three`.
+
+## References
+
+* Koen Thas, *Infinite cyclic projective skew translation quadrangles do not exist*,
+  arXiv:2206.06812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -521,13 +526,13 @@ theorem mem_congruenceKernel_iff {T : J → AddSubgroup A} {φ : AddMonoid.End A
 `φ • a = φ.1 a`. -/
 @[simp, grind =]
 theorem congruenceKernel_smul_def {T : J → AddSubgroup A} (φ : congruenceKernel T) (a : A) :
-    φ • a = φ.1 a := rfl
+    φ • a = φ.val a := rfl
 
 /-- Canonical `Module (congruenceKernel T) (T i)` structure induced by restricting endomorphisms in
 `congruenceKernel T` to the invariant additive subgroup `T i`. -/
 instance instModuleCongruenceKernelComponent (T : J → AddSubgroup A) (i : J) :
     Module (congruenceKernel T) (T i) where
-  smul φ x := ⟨φ.1 x.1, φ.2 i x.1 x.2⟩
+  smul φ x := ⟨φ.val x.val, φ.property i x.val x.property⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
   smul_zero _ := Subtype.ext (map_zero _)
@@ -538,14 +543,14 @@ instance instModuleCongruenceKernelComponent (T : J → AddSubgroup A) (i : J) :
 /-- Coercion from `T i` to `A` commutes with scalar multiplication by `congruenceKernel T`. -/
 @[simp, grind =]
 theorem coe_congruenceKernel_smul_component {T : J → AddSubgroup A} {i : J}
-    (φ : congruenceKernel T) (x : T i) : ((φ • x : T i) : A) = φ.1 x.1 := rfl
+    (φ : congruenceKernel T) (x : T i) : ((φ • x : T i) : A) = φ.val x.val := rfl
 
 /-- Scalar compatibility between `Module (congruenceKernel T) (T i)` and
 `Module (congruenceKernel T) A` via `(T i)`-linear subspace inclusion. -/
 def congruenceKernelSubmodule (T : J → AddSubgroup A) (i : J) :
     Submodule (congruenceKernel T) A where
   toAddSubmonoid := (T i).toAddSubmonoid
-  smul_mem' φ x hx := φ.2 i x hx
+  smul_mem' φ x hx := φ.property i x hx
 
 /-- Membership in `AddSubgroup.congruenceKernelSubmodule T i` coincides with membership in `T i`. -/
 @[simp, grind =]
@@ -562,7 +567,7 @@ theorem IsCongruencePartition.nontrivial_congruenceKernel (hT : IsCongruencePart
   have _ : Nontrivial A := hT.nontrivial
   obtain ⟨x, y, hxy⟩ := exists_pair_ne A
   refine ⟨⟨0, 1, fun h01 ↦ sub_ne_zero.mpr hxy ?_⟩⟩
-  simpa using (congrArg (fun ψ : congruenceKernel T ↦ ψ.1 (x - y)) h01).symm
+  simpa using (congrArg (fun ψ : congruenceKernel T ↦ ψ.val (x - y)) h01).symm
 
 /-- Key cross-component vanishing step: if `φ ∈ congruenceKernel T` vanishes at a nonzero element
 `a ∈ T i`, then `φ` vanishes identically on every distinct component `T j` (`j ≠ i`). -/
@@ -640,32 +645,32 @@ theorem IsCongruencePartition.bijective_of_mem_congruenceKernel
 `congruenceKernel T` acts bijectively on `A`. -/
 theorem IsCongruencePartition.bijective_congruenceKernel
     (hT : IsCongruencePartition T) {φ : congruenceKernel T} (hφ0 : φ ≠ 0) :
-    Function.Bijective φ.1 :=
-  hT.bijective_of_mem_congruenceKernel φ.2 fun h ↦ hφ0 (Subtype.ext h)
+    Function.Bijective φ.val :=
+  hT.bijective_of_mem_congruenceKernel φ.property fun h ↦ hφ0 (Subtype.ext h)
 
 /-- Inverse additive endomorphism in `AddMonoid.End A` of a nonzero element
 `φ : congruenceKernel T`, constructed via `Equiv.ofBijective`. -/
 noncomputable def IsCongruencePartition.congruenceKernelSymmEnd
     (hT : IsCongruencePartition T) {φ : congruenceKernel T} (hφ0 : φ ≠ 0) : AddMonoid.End A :=
-  let e := Equiv.ofBijective φ.1 (hT.bijective_congruenceKernel hφ0)
+  let e := Equiv.ofBijective φ.val (hT.bijective_congruenceKernel hφ0)
   { toFun := e.symm
-    map_zero' := e.symm_apply_eq.mpr (map_zero φ.1).symm
+    map_zero' := e.symm_apply_eq.mpr (map_zero φ.val).symm
     map_add' := fun x y ↦ e.symm_apply_eq.mpr <| by
-      change x + y = φ.1 (e.symm x + e.symm y)
+      change x + y = φ.val (e.symm x + e.symm y)
       rw [map_add]
       exact congrArg₂ (· + ·) (e.apply_symm_apply x).symm (e.apply_symm_apply y).symm }
 
 @[simp, grind =]
 theorem IsCongruencePartition.congruenceKernelSymmEnd_apply_apply
     (hT : IsCongruencePartition T) {φ : congruenceKernel T} (hφ0 : φ ≠ 0) (a : A) :
-    hT.congruenceKernelSymmEnd hφ0 (φ.1 a) = a :=
-  (Equiv.ofBijective φ.1 (hT.bijective_congruenceKernel hφ0)).symm_apply_apply a
+    hT.congruenceKernelSymmEnd hφ0 (φ.val a) = a :=
+  (Equiv.ofBijective φ.val (hT.bijective_congruenceKernel hφ0)).symm_apply_apply a
 
 @[simp, grind =]
 theorem IsCongruencePartition.apply_congruenceKernelSymmEnd_apply
     (hT : IsCongruencePartition T) {φ : congruenceKernel T} (hφ0 : φ ≠ 0) (a : A) :
-    φ.1 (hT.congruenceKernelSymmEnd hφ0 a) = a :=
-  (Equiv.ofBijective φ.1 (hT.bijective_congruenceKernel hφ0)).apply_symm_apply a
+    φ.val (hT.congruenceKernelSymmEnd hφ0 a) = a :=
+  (Equiv.ofBijective φ.val (hT.bijective_congruenceKernel hφ0)).apply_symm_apply a
 
 /-- The inverse additive endomorphism `congruenceKernelSymmEnd` of a nonzero element
 `φ : congruenceKernel T` again lies in `congruenceKernel T`. -/
@@ -674,7 +679,7 @@ theorem IsCongruencePartition.symm_mem_congruenceKernel
     hT.congruenceKernelSymmEnd hφ0 ∈ congruenceKernel T := by
   rw [mem_congruenceKernel_iff]
   intro i a ha
-  obtain ⟨x, hx_mem, hx_eq⟩ := hT.exists_mem_apply_eq_of_mem_congruenceKernel φ.2
+  obtain ⟨x, hx_mem, hx_eq⟩ := hT.exists_mem_apply_eq_of_mem_congruenceKernel φ.property
     (fun h ↦ hφ0 (Subtype.ext h)) ha
   rwa [← hx_eq, hT.congruenceKernelSymmEnd_apply_apply hφ0 x]
 
@@ -699,14 +704,14 @@ theorem IsCongruencePartition.congruenceKernelInv_zero (hT : IsCongruencePartiti
 @[simp, grind =]
 theorem IsCongruencePartition.congruenceKernelInv_apply_apply
     (hT : IsCongruencePartition T) {φ : congruenceKernel T} (hφ : φ ≠ 0) (a : A) :
-    (hT.congruenceKernelInv φ).1 (φ.1 a) = a := by
+    (hT.congruenceKernelInv φ).val (φ.val a) = a := by
   rw [congruenceKernelInv_def, dite_eq_right hφ]
   exact hT.congruenceKernelSymmEnd_apply_apply hφ a
 
 @[simp, grind =]
 theorem IsCongruencePartition.apply_congruenceKernelInv_apply
     (hT : IsCongruencePartition T) {φ : congruenceKernel T} (hφ : φ ≠ 0) (a : A) :
-    φ.1 ((hT.congruenceKernelInv φ).1 a) = a := by
+    φ.val ((hT.congruenceKernelInv φ).val a) = a := by
   rw [congruenceKernelInv_def, dite_eq_right hφ]
   exact hT.apply_congruenceKernelSymmEnd_apply hφ a
 
@@ -757,32 +762,30 @@ end AddSubgroup
 section CharacteristicDichotomy
 
 /-- Every module `V` over a characteristic-zero division ring `K` is `ℕ`-divisible
-(`DivisibleBy V ℕ`), with `div v n = (n : K)⁻¹ • v` for `n ≠ 0` and `div v 0 = 0`. -/
-@[instance_reducible]
-def Module.divisibleByNatOfDivisionRingCharZero (K V : Type*) [DivisionRing K] [CharZero K]
-    [AddCommMonoid V] [Module K V] : DivisibleBy V ℕ where
-  div v n := if n = 0 then 0 else (n : K)⁻¹ • v
-  div_zero _ := ite_eq_left rfl
-  div_cancel {n} v hn := by
-    rw [ite_eq_right hn, ← Nat.cast_smul_eq_nsmul K, smul_smul,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), one_smul]
+(`IsDivisibleBy V ℕ`), with `(n : K)⁻¹ • v` witnessing `n • m = v` for `n ≠ 0`. -/
+theorem Module.divisibleByNatOfDivisionRingCharZero (K V : Type*) [DivisionRing K] [CharZero K]
+    [AddCommMonoid V] [Module K V] : IsDivisibleBy V ℕ where
+  exists_div v {n} hn :=
+    ⟨(n : K)⁻¹ • v, by
+      rw [← Nat.cast_smul_eq_nsmul K, smul_smul,
+        mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), one_smul]⟩
 
 namespace AddSubgroup
 
 /-- **Characteristic Dichotomy for Additive Congruence Partitions**: if an additive group `A`
 admits an additive congruence partition `T : J → AddSubgroup A`, then either `A` and all components
-`T i` are `ℕ`-divisible (`Nonempty (DivisibleBy A ℕ)` and `∀ i, Nonempty (DivisibleBy (T i) ℕ)`),
+`T i` are `ℕ`-divisible (`IsDivisibleBy A ℕ` and `∀ i, IsDivisibleBy (T i) ℕ`),
 or there exists a prime `p` annihilating every element of `A` and every component `T i`. -/
 theorem IsCongruencePartition.divisibleBy_or_exists_prime_nsmul_eq_zero
     {A : Type*} [AddGroup A] {J : Type*} {T : J → AddSubgroup A} (hT : IsCongruencePartition T) :
-    (Nonempty (DivisibleBy A ℕ) ∧ ∀ i : J, Nonempty (DivisibleBy (T i) ℕ)) ∨
+    (IsDivisibleBy A ℕ ∧ ∀ i : J, IsDivisibleBy (T i) ℕ) ∨
       ∃ p : ℕ, Nat.Prime p ∧ (∀ x : A, p • x = 0) ∧ ∀ i : J, ∀ x ∈ T i, p • x = 0 := by
   have _ : IsAddCommutative A := hT.isAddCommutative
   let _ : AddCommGroup A := { (inferInstance : AddGroup A) with add_comm := add_comm' }
   let _ : DivisionRing (congruenceKernel T) := congruenceKernelDivisionRing hT
   rcases CharP.exists' (congruenceKernel T) with hchar0 | ⟨p, hp_fact, hcharp⟩
-  · exact Or.inl ⟨⟨Module.divisibleByNatOfDivisionRingCharZero (congruenceKernel T) A⟩,
-      fun i ↦ ⟨Module.divisibleByNatOfDivisionRingCharZero (congruenceKernel T) (T i)⟩⟩
+  · exact Or.inl ⟨Module.divisibleByNatOfDivisionRingCharZero (congruenceKernel T) A,
+      fun i ↦ Module.divisibleByNatOfDivisionRingCharZero (congruenceKernel T) (T i)⟩
   · have hpx : ∀ x : A, p • x = 0 := fun x ↦ by
       rw [← Nat.cast_smul_eq_nsmul (congruenceKernel T),
         CharP.cast_eq_zero (congruenceKernel T) p, zero_smul]
@@ -796,9 +799,9 @@ theorem IsCongruencePartition.surjective_nsmul_or_exists_prime_nsmul_eq_zero
     (∀ n : ℕ, n ≠ 0 → Function.Surjective (fun x : A ↦ n • x) ∧
         ∀ i : J, Function.Surjective (fun x : T i ↦ n • x)) ∨
       ∃ p : ℕ, Nat.Prime p ∧ (∀ x : A, p • x = 0) ∧ ∀ i : J, ∀ x ∈ T i, p • x = 0 := by
-  rcases hT.divisibleBy_or_exists_prime_nsmul_eq_zero with ⟨⟨hA⟩, hTi⟩ | hp
-  · exact Or.inl fun n hn ↦ ⟨@DivisibleBy.surjective_smul A ℕ _ _ _ hA n hn,
-      fun i ↦ let ⟨h⟩ := hTi i; @DivisibleBy.surjective_smul (T i) ℕ _ _ _ h n hn⟩
+  rcases hT.divisibleBy_or_exists_prime_nsmul_eq_zero with ⟨hA, hTi⟩ | hp
+  · exact Or.inl fun n hn ↦ ⟨@IsDivisibleBy.surjective_smul A ℕ _ _ _ hA n hn,
+      fun i ↦ @IsDivisibleBy.surjective_smul (T i) ℕ _ _ _ (hTi i) n hn⟩
   · exact Or.inr hp
 
 end AddSubgroup
@@ -807,26 +810,25 @@ namespace Subgroup
 
 /-- **Characteristic Dichotomy for Multiplicative Congruence Partitions**: if a group `G` admits a
 congruence partition `T : J → Subgroup G`, then either `G` and all components `T i` are
-`ℕ`-rootable (`Nonempty (RootableBy G ℕ)` and `∀ i, Nonempty (RootableBy (T i) ℕ)`), or there
+`ℕ`-rootable (`IsRootableBy G ℕ` and `∀ i, IsRootableBy (T i) ℕ`), or there
 exists a prime `p` such that every element of `G` (and hence of every `T i`) has `p`-th power equal
 to `1`. -/
 theorem IsCongruencePartition.rootableBy_or_exists_prime_pow_eq_one
     {G : Type*} [Group G] {J : Type*} {T : J → Subgroup G} (hT : IsCongruencePartition T) :
-    (Nonempty (RootableBy G ℕ) ∧ ∀ i : J, Nonempty (RootableBy (T i) ℕ)) ∨
+    (IsRootableBy G ℕ ∧ ∀ i : J, IsRootableBy (T i) ℕ) ∨
       ∃ p : ℕ, Nat.Prime p ∧ (∀ g : G, g ^ p = 1) ∧ ∀ i : J, ∀ g ∈ T i, g ^ p = 1 := by
-  rcases hT.toAddSubgroup.divisibleBy_or_exists_prime_nsmul_eq_zero with ⟨⟨hdivG⟩, hdivT⟩ |
+  rcases hT.toAddSubgroup.divisibleBy_or_exists_prime_nsmul_eq_zero with ⟨hdivG, hdivT⟩ |
     ⟨p, hp, hG, hTi⟩
-  · refine Or.inl ⟨⟨rootableByOfPowLeftSurj G ℕ fun {n} hn g ↦ ?_⟩,
-      fun i ↦ ⟨rootableByOfPowLeftSurj (T i) ℕ fun {n} hn x ↦ ?_⟩⟩
-    · obtain ⟨y, hy⟩ := @DivisibleBy.surjective_smul (Additive G) ℕ _ _ _ hdivG n hn
+  · refine Or.inl ⟨(isRootableBy_iff_pow_surjective G ℕ).mpr fun {n} hn g ↦ ?_,
+      fun i ↦ (isRootableBy_iff_pow_surjective (T i) ℕ).mpr fun {n} hn x ↦ ?_⟩
+    · obtain ⟨y, hy⟩ := @IsDivisibleBy.surjective_smul (Additive G) ℕ _ _ _ hdivG n hn
         (Additive.ofMul g)
       exact ⟨Additive.toMul y, by simpa [toMul_nsmul] using congrArg Additive.toMul hy⟩
-    · obtain ⟨hdivTi⟩ := hdivT i
-      obtain ⟨y, hy⟩ := @DivisibleBy.surjective_smul (Subgroup.toAddSubgroup (T i)) ℕ _ _ _
-        hdivTi n hn ⟨Additive.ofMul x.1, x.2⟩
-      exact ⟨⟨Additive.toMul y.1, y.2⟩, Subtype.ext <| by
+    · obtain ⟨y, hy⟩ := @IsDivisibleBy.surjective_smul (Subgroup.toAddSubgroup (T i)) ℕ _ _ _
+        (hdivT i) n hn ⟨Additive.ofMul x.val, x.property⟩
+      exact ⟨⟨Additive.toMul y.val, y.property⟩, Subtype.ext <| by
         simpa [toMul_nsmul] using
-          congrArg (fun z : Subgroup.toAddSubgroup (T i) ↦ Additive.toMul z.1) hy⟩
+          congrArg (fun z : Subgroup.toAddSubgroup (T i) ↦ Additive.toMul z.val) hy⟩
   · refine Or.inr ⟨p, hp, fun g ↦ ?_, fun i g hg ↦ ?_⟩
     · simpa [toMul_nsmul] using congrArg Additive.toMul (hG (Additive.ofMul g))
     · simpa [toMul_nsmul] using congrArg Additive.toMul (hTi i (Additive.ofMul g) hg)
@@ -839,9 +841,9 @@ theorem IsCongruencePartition.surjective_pow_or_exists_prime_pow_eq_one
     (∀ n : ℕ, n ≠ 0 → Function.Surjective (fun g : G ↦ g ^ n) ∧
         ∀ i : J, Function.Surjective (fun x : T i ↦ x ^ n)) ∨
       ∃ p : ℕ, Nat.Prime p ∧ (∀ g : G, g ^ p = 1) ∧ ∀ i : J, ∀ g ∈ T i, g ^ p = 1 := by
-  rcases hT.rootableBy_or_exists_prime_pow_eq_one with ⟨⟨hG⟩, hTi⟩ | hp
-  · exact Or.inl fun n hn ↦ ⟨@RootableBy.surjective_pow G ℕ _ _ _ hG n hn,
-      fun i ↦ let ⟨h⟩ := hTi i; @RootableBy.surjective_pow (T i) ℕ _ _ _ h n hn⟩
+  rcases hT.rootableBy_or_exists_prime_pow_eq_one with ⟨hG, hTi⟩ | hp
+  · exact Or.inl fun n hn ↦ ⟨@IsRootableBy.surjective_pow G ℕ _ _ _ hG n hn,
+      fun i ↦ @IsRootableBy.surjective_pow (T i) ℕ _ _ _ (hTi i) n hn⟩
   · exact Or.inr hp
 
 end Subgroup
@@ -954,12 +956,11 @@ theorem isCongruencePartition_planarLineSpread_zmod_two :
 (`ℚ × ℚ`) and prime characteristic (`ZMod 2 × ZMod 2`). -/
 theorem exists_isCongruencePartition_witness :
     (∃ (A : Type) (_ : AddCommGroup A) (_ : Nontrivial A) (J : Type) (T : J → AddSubgroup A),
-        IsCongruencePartition T ∧ Nonempty (DivisibleBy A ℕ)) ∧
+        IsCongruencePartition T ∧ IsDivisibleBy A ℕ) ∧
       ∃ (A : Type) (_ : AddCommGroup A) (_ : Nontrivial A) (J : Type) (T : J → AddSubgroup A),
         IsCongruencePartition T ∧ ∀ x : A, 2 • x = 0 :=
   ⟨⟨ℚ × ℚ, inferInstance, inferInstance, Option ℚ, planarLineSpread ℚ,
-      isCongruencePartition_planarLineSpread_rat,
-      ⟨AddGroup.divisibleByNatOfDivisibleByInt (ℚ × ℚ)⟩⟩,
+      isCongruencePartition_planarLineSpread_rat, inferInstance⟩,
     ⟨ZMod 2 × ZMod 2, inferInstance, inferInstance, Option (ZMod 2), planarLineSpread (ZMod 2),
       isCongruencePartition_planarLineSpread_zmod_two,
       fun _ ↦ Prod.ext (CharTwo.two_nsmul _) (CharTwo.two_nsmul _)⟩⟩

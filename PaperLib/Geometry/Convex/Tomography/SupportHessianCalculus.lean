@@ -92,8 +92,8 @@ theorem integral_toSphere_neg (f : E3 → ℝ) :
       invFun := g
       left_inv := fun u ↦ Subtype.ext (neg_neg (u : E3))
       right_inv := fun u ↦ Subtype.ext (neg_neg (u : E3))
-      continuous_toFun := (continuous_neg.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_neg.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _ }
   have hemb : MeasurableEmbedding (hhomeo : S2 → S2) := hhomeo.measurableEmbedding
   have hmp : MeasurePreserving (hhomeo : S2 → S2)
       (volume : Measure E3).toSphere (volume : Measure E3).toSphere :=

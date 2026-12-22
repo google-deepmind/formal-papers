@@ -51,6 +51,12 @@ mechanisms on arbitrary measurable spaces:
   `InformationTheory.not_isApproxIndistinguishable_prod_unnormalized`:
   empty-index witness, strict-$\delta$ `Bool` product witness, and unnormalized finite-measure
   counterexample.
+
+## References
+
+* Daniel J. Spencer, Kaiyan Shi, Emil T. Khabiboulline, Gorjan Alagic, Alexey V. Gorshkov,
+  *Differentially private quantum sensor networks*, arXiv:2607.06521 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

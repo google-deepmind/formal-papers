@@ -15,7 +15,6 @@ import PaperLib.Probability.StochasticIntegration.WienerIntegral.ExponentialStab
 import PaperLib.Probability.StochasticIntegration.WienerIntegral.IntegrationByParts
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Zakai Stochastic Partial Differential Equation and Feynman–Kac Functional
@@ -43,6 +42,11 @@ Våge 1998; Janson 1997).
   `ProbabilityTheory.eLpNorm_toReal_zakaiFeynmanKac_le`,
   `ProbabilityTheory.memLp_zakaiFeynmanKac`, `ProbabilityTheory.isZakaiSPDESolution_zero`:
   Zakai Feynman–Kac functional, time-reversal `L²` identity, `L^q` bounds, and zero benchmark.
+
+## References
+
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,28 +67,18 @@ theorem eLpNorm_toReal_integral_le {α β : Type*} [MeasurableSpace α] [Measura
       (eLpNorm (fun y ↦ ∫ x, F x y ∂ν) (ENNReal.ofReal q) μ).toReal ≤
         ∫ x, (eLpNorm (F x) (ENNReal.ofReal q) μ).toReal ∂ν := by
   have hswap := (Measure.measurePreserving_swap (μ := μ) (ν := ν)).quasiMeasurePreserving
-  have hI_meas : AEStronglyMeasurable (fun y ↦ ∫ x, F x y ∂ν) μ :=
-    (hF_meas.comp_quasiMeasurePreserving hswap).integral_prod_right'
   have hq_pos : 0 < q := zero_lt_one.trans_le hq
   have hp0 : ENNReal.ofReal q ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hq_pos
-  have hp_top : ENNReal.ofReal q ≠ ∞ := ENNReal.ofReal_ne_top
   have h_mink : eLpNorm (fun y ↦ ∫ x, F x y ∂ν) (ENNReal.ofReal q) μ ≤
-      ∫⁻ x, eLpNorm (F x) (ENNReal.ofReal q) μ ∂ν := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hI_meas,
-      ENNReal.toReal_ofReal hq_pos.le]
-    refine (ENNReal.rpow_le_rpow (lintegral_mono fun _ ↦
-      ENNReal.rpow_le_rpow (eNorm_integral_le_lintegral_eNorm _) hq_pos.le) (by positivity)).trans
-      ((TauCeti.lintegral_Lp_lintegral_le (f := fun y x ↦ ‖F x y‖ₑ)
-        (hF_meas.eNorm.comp_quasiMeasurePreserving hswap) hq).trans_eq ?_)
-    refine lintegral_congr_ae (hF_meas.prodMk_left.mono fun x hx ↦ ?_)
-    have hx' : AEStronglyMeasurable (F x) μ := hx
-    dsimp only; rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hx',
-      ENNReal.toReal_ofReal hq_pos.le]
+      ∫⁻ x, eLpNorm (F x) (ENNReal.ofReal q) μ ∂ν :=
+    TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top (F := fun y x ↦ F x y)
+      (hF_meas.comp_quasiMeasurePreserving hswap) (by simpa using ENNReal.ofReal_le_ofReal hq)
+      ENNReal.ofReal_ne_top
   have h_le := h_mink.trans_eq <|
     (lintegral_congr_ae (hF_lp.mono fun _ hx ↦ ENNReal.ofReal_toReal hx.eLpNorm_lt_top.ne)).symm
       |>.trans (ofReal_integral_eq_lintegral_ofReal hF_int
         (.of_forall fun _ ↦ ENNReal.toReal_nonneg)).symm
-  exact ⟨h_le.trans_lt ENNReal.ofReal_lt_top,
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).mpr (h_le.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (integral_nonneg fun _ ↦ ENNReal.toReal_nonneg) h_le⟩
 
 /-- **Conditional expectation Fubini theorem** with a jointly measurable representative. -/
@@ -171,7 +165,8 @@ private lemma exists_parametricWienerIntegral_lp [IsFiniteMeasure P₀]
       memLp_indicator_const 2 hs.nullMeasurableSet (1 : ℝ) (Or.inr (measure_ne_top P₀ s))
     have hW : MemLp (⇑(hY.wienerIntegralL2 T c)) 2 P := Lp.memLp _
     have hφ_lp : MemLp φ 2 (P₀.prod P) := by
-      rw [memLp_iff, show φ = fun p : Ω₀ × Ω ↦ s.indicator (fun _ ↦ (1 : ℝ)) p.1 •
+      rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+        show φ = fun p : Ω₀ × Ω ↦ s.indicator (fun _ ↦ (1 : ℝ)) p.1 •
           (hY.wienerIntegralL2 T c : Ω → ℝ) p.2 from rfl,
         TauCeti.eLpNorm_prod_smul hind.aestronglyMeasurable hW.aestronglyMeasurable]
       exact ENNReal.mul_lt_top hind.eLpNorm_lt_top hW.eLpNorm_lt_top
@@ -450,20 +445,10 @@ theorem zakaiTimeRevIntegrand_def (h : EuclideanSpace ℝ (Fin d) → ℝ)
 
 private lemma integral_timeMeasure_eq_intervalIntegral_real (T : ℝ≥0) (g : ℝ → ℝ) :
     ∫ s, g (s : ℝ) ∂timeMeasure T = ∫ u in (0 : ℝ)..(T : ℝ), g u := by
-  have hsub : Ioc (0 : ℝ) T ⊆ Ici (0 : ℝ) := fun _ hu ↦ mem_Ici.mpr hu.1.le
-  have hmap : (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
-    rw [timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc,
-      NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe,
-      Measure.restrict_restrict measurableSet_Ici, inter_eq_right.mpr hsub]
-  by_cases hint : IntegrableOn g (Ioc (0 : ℝ) T) volume
-  · rw [intervalIntegral.integral_of_le T.coe_nonneg, ← hmap,
-      integral_map NNReal.continuous_coe.measurable.aemeasurable
-        (by rw [hmap]; exact hint.aestronglyMeasurable)]
-  · have hnot_dom : ¬ Integrable (fun s : ℝ≥0 ↦ g (s : ℝ)) (timeMeasure T) := fun h ↦ hint
-      (by rw [IntegrableOn, ← hmap]
-          exact NNReal.isClosedEmbedding_coe.measurableEmbedding.integrable_map_iff.mpr h)
-    rw [intervalIntegral.integral_of_le T.coe_nonneg, integral_undef hnot_dom,
-      integral_undef hint]
+  rw [integral_timeMeasure]
+  refine intervalIntegral.integral_congr fun u hu ↦ ?_
+  rw [Set.uIcc_of_le T.coe_nonneg] at hu
+  rw [Real.coe_toNNReal u hu.1]
 
 /-- **Time-reversal `L²` norm identity**: when `h` and `t ↦ ξ x t ω₀` are continuous, the squared
 `L²(timeMeasure T)` norm of `s ↦ h(ξ_x(T - s, ω₀))` equals `∫ s in 0..T, (h(ξ_x(s, ω₀)))² ds`. -/

@@ -10,7 +10,7 @@ public import PaperLib.Geometry.RetractRational.AnalyticChart
 public import PaperLib.Geometry.RetractRational.ApproximationSharpness
 public import PaperLib.Meta.Megatheorem
 
-import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
+import PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
 import PaperLib.AlgebraicGeometry.LineBundle.EffectiveCartierDivision
 import PaperLib.AlgebraicGeometry.Morphisms.Projective
 import PaperLib.AlgebraicGeometry.RegularLocus.Smooth
@@ -41,6 +41,11 @@ effective Cartier division (`PaperLib.AlgebraicGeometry.LineBundle.EffectiveCart
   nonempty Zariski-open subset `V ⊆ Fin n → ℝ` into a compact subset `Ybar ⊆ τ → ℝ` resolves
   through a compact nonsingular rational variety `Z ⊆ Fin m → ℝ` containing a Zariski-open copy
   `W` biregularly isomorphic to `V`.
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,11 +195,11 @@ private lemma isIntegral_projectiveSpace (n : ℕ) : IsIntegral (projectiveSpace
 private lemma isProjective_proj_quotientGrading {n : ℕ}
     (P : HomogeneousIdeal (homogeneousSubmodule (Fin (n + 1)) ℝ)) :
     IsProjective (Proj P.quotientGrading ↘ Spec (.of ℝ)) := by
-  have hcomp : projQuotientGradingι P ≫ (projectiveSpace ℝ n ↘ Spec (.of ℝ)) =
+  have hcomp : projQuotClosedImm P ≫ (projectiveSpace ℝ n ↘ Spec (.of ℝ)) =
       (Proj P.quotientGrading ↘ Spec (.of ℝ)) :=
-    CategoryTheory.comp_over (projQuotientGradingι P) (Spec (.of ℝ))
+    CategoryTheory.comp_over (projQuotClosedImm P) (Spec (.of ℝ))
   rw [← hcomp]
-  exact IsProjective.comp_closedImmersion (projQuotientGradingι P)
+  exact IsProjective.comp_closedImmersion (projQuotClosedImm P)
     (projectiveSpace ℝ n ↘ Spec (.of ℝ))
 
 private lemma toProjectiveSpace_universal_eq_id (n : ℕ) :
@@ -248,6 +253,90 @@ private lemma evalSection_congr_point {X : Scheme.{0}} [X.Over (Spec (.of ℝ))]
     p.evalSection U hp s = q.evalSection U hq s := by
   subst h; rfl
 
+private lemma eval_chartAnalytificationEquiv_symm_comp_chartIsoSpec {N : ℕ}
+    (y : Fin N → ℝ) (a : MvPolynomial (Fin N) ℝ) :
+    (Scheme.ΓSpecIso (.of ℝ)).hom
+        ((((projectiveSpaceChartAnalytificationEquiv ℝ N 0).symm y).hom ≫
+          (projectiveSpaceChartIsoSpec ℝ N 0).hom).appTop ((Scheme.ΓSpecIso _).inv a)) =
+      eval y a := by
+  let I := (⊥ : HomogeneousIdeal (homogeneousSubmodule (Fin (N + 1)) ℝ))
+  let x0 := Ideal.Quotient.mk I.toIdeal (MvPolynomial.X (0 : Fin (N + 1)))
+  let liftHom : HomogeneousLocalization.Away I.quotientGrading x0 →+* ℝ :=
+    HomogeneousLocalization.Away.lift I.quotientGrading
+      (quotientEvalRingHom ℝ N ((0 : Fin (N + 1)).insertNth 1 y))
+      (isUnit_quotientEvalRingHom_self ℝ N 0 y)
+  have hchart :
+      ((projectiveSpaceChartAnalytificationEquiv ℝ N 0).symm y).hom ≫
+          (projectiveSpaceChartIsoSpec ℝ N 0).hom =
+        Spec.map (CommRingCat.ofHom liftHom) ≫
+          Spec.map (CommRingCat.ofHom
+            (chartAwayEquivMvPolynomial ℝ N 0).symm.toRingEquiv.toRingHom) := by
+    let e0 := Proj.basicOpenIsoSpec I.quotientGrading x0
+      (I.mk_X_mem_quotientGrading 0) Nat.one_pos
+    have h1 :
+        ((projectiveSpaceChartAnalytificationEquiv ℝ N 0).symm y).hom =
+          Spec.map (CommRingCat.ofHom liftHom) ≫ e0.inv := by
+      refine (cancel_mono (Proj.basicOpen I.quotientGrading x0).ι).mp ?_
+      rw [Category.assoc, Proj.basicOpenIsoSpec_inv_ι]
+      change ((projectiveSpaceChartAnalytificationEquiv ℝ N 0).symm y).hom ≫
+        (projectiveSpaceBasicOpen ℝ N 0).ι = _
+      rw [← projectiveSpaceChartι_def, ← Scheme.Hom.analytificationMap_hom,
+        ← projectiveSpaceChartEmbedding_def, projectiveSpaceChartEmbedding_hom]
+    rw [h1, projectiveSpaceChartIsoSpec]
+    change (Spec.map (CommRingCat.ofHom liftHom) ≫ e0.inv) ≫
+      e0.hom ≫ Spec.map (CommRingCat.ofHom
+        (chartAwayEquivMvPolynomial ℝ N 0).symm.toRingEquiv.toRingHom) = _
+    rw [Category.assoc, Iso.inv_hom_id_assoc]
+  let φ : MvPolynomial (Fin N) ℝ →+* ℝ :=
+    liftHom.comp (chartAwayEquivMvPolynomial ℝ N 0).symm.toRingEquiv.toRingHom
+  rw [hchart, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  have hnat := ConcreteCategory.congr_hom
+    (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom φ)) a
+  simp only [CommRingCat.hom_comp, RingHom.comp_apply] at hnat
+  change (Scheme.ΓSpecIso (.of ℝ)).hom
+      ((Spec.map (CommRingCat.ofHom φ)).appTop ((Scheme.ΓSpecIso _).inv a)) = eval y a
+  rw [← hnat, Iso.inv_hom_id_apply]
+  change φ a = eval y a
+  have hφ : φ = eval y := by
+    apply MvPolynomial.ringHom_ext
+    · intro r
+      rw [eval_C]
+      change liftHom ((chartAwayEquivMvPolynomial ℝ N 0).symm (C r)) = r
+      rw [show (C r : MvPolynomial (Fin N) ℝ) = algebraMap ℝ _ r from rfl, AlgEquiv.commutes]
+      have h0 : algebraMap ℝ (HomogeneousLocalization.Away I.quotientGrading x0) r =
+          HomogeneousLocalization.Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading 0) 0
+            (Ideal.Quotient.mk I.toIdeal (C r)) (by
+              simp) := by
+        apply (chartAwayEquivMvPolynomial ℝ N 0).injective
+        rw [AlgEquiv.commutes, chartAwayEquivMvPolynomial_mk,
+          show (C r : MvPolynomial (Fin (N + 1)) ℝ) = algebraMap ℝ _ r from rfl,
+          AlgHom.commutes]
+      rw [h0, HomogeneousLocalization.Away.lift_mk, pow_zero, inv_one, Units.val_one, mul_one,
+        quotientEvalRingHom_mk, aeval_C]
+      rfl
+    · intro j
+      rw [eval_X]
+      change liftHom ((chartAwayEquivMvPolynomial ℝ N 0).symm (MvPolynomial.X j)) = y j
+      have hj : (chartAwayEquivMvPolynomial ℝ N 0).symm (MvPolynomial.X j) =
+          HomogeneousLocalization.Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading 0) 1
+            (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X j.succ)) (by
+              simpa using I.mk_X_mem_quotientGrading j.succ) := by
+        apply (chartAwayEquivMvPolynomial ℝ N 0).injective
+        rw [AlgEquiv.apply_symm_apply, chartAwayEquivMvPolynomial_mk, TauCeti.dehomogenize_X,
+          show j.succ = Fin.succAbove 0 j from rfl, Fin.insertNth_apply_succAbove]
+      rw [hj, HomogeneousLocalization.Away.lift_mk, pow_one, quotientEvalRingHom_mk, aeval_X,
+        show j.succ = Fin.succAbove 0 j from rfl, Fin.insertNth_apply_succAbove]
+      have h1 : (isUnit_quotientEvalRingHom_self ℝ N 0 y).unit.val = 1 := by
+        change quotientEvalRingHom ℝ N ((0 : Fin (N + 1)).insertNth 1 y) x0 = 1
+        rw [quotientEvalRingHom_mk, aeval_X, Fin.insertNth_apply_same]
+      have hinv : ((isUnit_quotientEvalRingHom_self ℝ N 0 y).unit⁻¹ : ℝˣ).val = 1 := by
+        have hmul : (isUnit_quotientEvalRingHom_self ℝ N 0 y).unit.val *
+            ((isUnit_quotientEvalRingHom_self ℝ N 0 y).unit⁻¹ : ℝˣ).val = 1 := by
+          exact_mod_cast Units.mul_inv (isUnit_quotientEvalRingHom_self ℝ N 0 y).unit
+        rwa [h1, one_mul] at hmul
+      rw [hinv, mul_one]
+  exact congrArg (fun f : MvPolynomial (Fin N) ℝ →+* ℝ ↦ f a) hφ
+
 private lemma evalSection_of_resLE_comp_chartIsoSpec {N : ℕ}
     {X : Scheme.{0}} [X.Over (Spec (.of ℝ))]
     (g : X ⟶ projectiveSpace ℝ N) [g.IsOver (Spec (.of ℝ))]
@@ -288,27 +377,8 @@ private lemma evalSection_of_resLE_comp_chartIsoSpec {N : ℕ}
       (Scheme.ΓSpecIso (.of ℝ)).hom
           ((((projectiveSpaceChartAnalytificationEquiv ℝ N 0).symm y).hom ≫
             (projectiveSpaceChartIsoSpec ℝ N 0).hom).appTop ((Scheme.ΓSpecIso _).inv a)) =
-        eval y a := by
-    let pSpec : (Spec (.of (MvPolynomial (Fin N) ℝ))).Analytification ℝ :=
-      (projectiveSpaceChartIsoSpec ℝ N 0).hom.analytificationMap
-        ((projectiveSpaceChartAnalytificationEquiv ℝ N 0).symm y)
-    have hpSpec : pSpec = (specMvPolynomialEquiv ℝ N).symm y := by
-      ext
-      change ((specMvPolynomialEquiv ℝ N).symm y).hom ≫ (projectiveSpaceChartIsoSpec ℝ N 0).inv ≫
-          (projectiveSpaceChartIsoSpec ℝ N 0).hom = ((specMvPolynomialEquiv ℝ N).symm y).hom
-      rw [Iso.inv_hom_id, Category.comp_id]
-    have hspec_eq : Spec.analytificationEquivAlgHom pSpec = aeval y := by
-      apply MvPolynomial.algHom_ext
-      intro j
-      have hj := congrFun ((specMvPolynomialEquiv ℝ N).apply_symm_apply y) j
-      rw [aeval_X, hpSpec]
-      exact hj
-    have hval := congrArg (fun f : MvPolynomial (Fin N) ℝ →ₐ[ℝ] ℝ ↦ f a) hspec_eq
-    rw [aeval_eq_eval] at hval
-    rw [← hval]
-    change (Scheme.ΓSpecIso (.of ℝ)).hom
-        (pSpec.hom.appTop ((Scheme.ΓSpecIso _).inv a)) = _
-    rw [← Scheme.Analytification.evalTop_apply, ← Spec.analytificationEquivAlgHom_apply]
+        eval y a :=
+    eval_chartAnalytificationEquiv_symm_comp_chartIsoSpec y a
   have hRHS :
       (Scheme.ΓSpecIso (.of ℝ)).hom
           ((qW.hom ≫ W.toSpecΓ ≫ Spec.map (CommRingCat.ofHom ψ)).appTop
@@ -323,7 +393,7 @@ private lemma evalSection_of_resLE_comp_chartIsoSpec {N : ℕ}
       have h := ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality ψHom) a
       exact h.symm
     rw [hnat, Scheme.Opens.toSpecΓ_appTop, CategoryTheory.comp_apply, Iso.inv_hom_id_apply]
-    have htop : (⊤ : (W : Scheme.{0}).Opens) ≤ W.ι ⁻¹ᵁ W := fun x _ ↦ x.2
+    have htop : (⊤ : (W : Scheme.{0}).Opens) ≤ W.ι ⁻¹ᵁ W := fun x _ ↦ x.property
     have hinv : W.topIso.inv (ψ a) = W.ι.appLE W ⊤ htop (ψ a) := by
       rw [Scheme.Opens.ι_appLE, Scheme.Opens.topIso_inv]
       rfl
@@ -438,8 +508,8 @@ private theorem realSmoothCompactification_fin {n : ℕ} {Y : Set (Fin n → ℝ
   let U₀ : X.Opens := ⟨X.regularLocus, hreg_open⟩ ⊓ V₀
   have : IsIso (f ∣_ U₀) := ((isStrongResolution_iff f).mp hf_res).2 U₀ (fun _ hx ↦ hx.1)
   have hU₀_eq_V₀ :
-      realProjectiveOpenImage (projQuotientGradingι P) U₀ =
-        realProjectiveOpenImage (projQuotientGradingι P) V₀ := by
+      realProjectiveOpenImage (projQuotClosedImm P) U₀ =
+        realProjectiveOpenImage (projQuotClosedImm P) V₀ := by
     refine Set.Subset.antisymm (fun A hA ↦ ?_) (fun A hA ↦ ?_)
     · obtain ⟨p, hpU₀, rfl⟩ := mem_realProjectiveOpenImage_iff.mp hA
       exact mem_realProjectiveOpenImage_iff.mpr ⟨p, hpU₀.2, rfl⟩
@@ -447,40 +517,35 @@ private theorem realSmoothCompactification_fin {n : ℕ} {Y : Set (Fin n → ℝ
       refine mem_realProjectiveOpenImage_iff.mpr ⟨p, ⟨?_, hpV₀⟩, rfl⟩
       change p.toScheme ∈ (Proj P.quotientGrading).regularLocus
       rw [toScheme_mem_regularLocus_iff_isRegularLocalRing_projQuotientGrading P 0 p hpV₀]
-      have hmapJ : Ideal.map (TauCeti.dehomogenize 0) P.toIdeal = J :=
-        Ideal.map_dehomogenize_homogenization
-      have hA_mem : realProjectivePoint n ((projQuotientGradingι P).analytificationMap p) ∈
-          realProjectiveOpenImage (projQuotientGradingι P) V₀ :=
+      have hmapJ := Ideal.map_dehomogenize_homogenization (J := J) (i := (0 : Fin (n + 1)))
+      have hA_mem : realProjectivePoint n ((projQuotClosedImm P).analytificationMap p) ∈
+          realProjectiveOpenImage (projQuotClosedImm P) V₀ :=
         mem_realProjectiveOpenImage_iff.mpr ⟨p, hpV₀, rfl⟩
-      rw [realProjectiveOpenImage_projQuotientGradingι_basicOpen] at hA_mem
+      rw [realProjectiveOpenImage_projQuotClosedImm_basicOpen] at hA_mem
       set w : Fin n → ℝ := projMatrixChartBackward n 0
-        (realProjectivePoint n ((projQuotientGradingι P).analytificationMap p))
+        (realProjectivePoint n ((projQuotClosedImm P).analytificationMap p))
       have hw_mem : w ∈ Y := by
         have hw0 := (mem_projModelZeroLocus_iff_projMatrixChartBackward_mem
           (mem_projModelZeroLocus_iff.mp hA_mem.1).1 hA_mem.2).mp hA_mem.1
         rwa [hmapJ, hZY] at hw0
       rw [hmapJ]
       change IsRegularLocalRing
-        (Localization.AtPrime (pointVanishingIdeal (⟨w, hw_mem⟩ : Y).1) ⧸
+        (Localization.AtPrime (pointVanishingIdeal (⟨w, hw_mem⟩ : Y).val) ⧸
           (vanishingIdeal ℝ Y).map
             (algebraMap (MvPolynomial (Fin n) ℝ)
-              (Localization.AtPrime (pointVanishingIdeal (⟨w, hw_mem⟩ : Y).1))))
+              (Localization.AtPrime (pointVanishingIdeal (⟨w, hw_mem⟩ : Y).val))))
       exact isNonsingularAt_iff_isRegularLocalRing_quotient_localization.mp
         (hYns ⟨w, hw_mem⟩)
   have hY_iso_U₀ :
-      AreBiregularlyIsomorphic Y (realProjectiveOpenImage (projQuotientGradingι P) U₀) := by
-    rw [hU₀_eq_V₀]
-    have hzero_eq : zeroLocus ℝ (Ideal.map (TauCeti.dehomogenize 0) P.toIdeal) = Y := by
-      rw [Ideal.map_dehomogenize_homogenization, hZY]
-    rw [← hzero_eq]
-    dsimp only [V₀]
+      AreBiregularlyIsomorphic Y (realProjectiveOpenImage (projQuotClosedImm P) U₀) := by
+    rw [hU₀_eq_V₀, ← hZY, ← Ideal.map_dehomogenize_homogenization (J := J) (i := 0)]
     exact areBiregularlyIsomorphic_zeroLocus_dehomogenize_realProjectiveOpenImage_basicOpen P 0
   let Z_mat : Set (Fin (M + 1) × Fin (M + 1) → ℝ) := realProjectiveImage i'
   let U_mat : Set (Fin (M + 1) × Fin (M + 1) → ℝ) := realProjectiveOpenImage i' (f ⁻¹ᵁ U₀)
   have hU_iso_U₀ :
-      AreBiregularlyIsomorphic U_mat (realProjectiveOpenImage (projQuotientGradingι P) U₀) :=
+      AreBiregularlyIsomorphic U_mat (realProjectiveOpenImage (projQuotClosedImm P) U₀) :=
     areBiregularlyIsomorphic_realProjectiveOpenImage_of_isIso_restrict
-      i' (projQuotientGradingι P) f U₀
+      i' (projQuotClosedImm P) f U₀
   have hY_iso_Umat : AreBiregularlyIsomorphic Y U_mat := hY_iso_U₀.trans hU_iso_U₀.symm
   have hUmat_open : IsZariskiOpenIn U_mat Z_mat :=
     isZariskiOpenIn_realProjectiveOpenImage i' (f ⁻¹ᵁ U₀)
@@ -595,7 +660,8 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
     have hrat :=
       sectionRatio_homogSection_eq_projectiveSpaceChartHom O1 Zc 0 d (F 0) (hF_hom 0) hU0_d
     rw [hF0_dehom] at hrat
-    rw [← hrat, InvertibleSheaf.basicOpen_sectionRatio, hU0_eq]
+    rw [← hrat, Scheme.basicOpen_res, InvertibleSheaf.basicOpen_sectionRatio,
+      ← inf_assoc, inf_eq_left.mpr hU0_d, hU0_eq]
   let V_open : (projectiveSpace ℝ n).Opens :=
     (projectiveSpace ℝ n).basicOpen (O1.projectiveSpaceChartHom ℝ Zc 0 P_V)
   let U_Q : (projectiveSpace ℝ n).Opens :=
@@ -658,8 +724,8 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
       hf_log.toIsPrincipalization.isEffectiveCartier_comap
   -- Chart agreement of `Φ` with `r` on every real point over `V`.
   have hΦ_eval : ∀ (p : Z_sch.Analytification ℝ) (v : V),
-      f.analytificationMap p = projectiveSpaceChartEmbedding ℝ n 0 v.1 →
-        Φ.analytificationMap p = projectiveSpaceChartEmbedding ℝ N 0 (r v).1 := by
+      f.analytificationMap p = projectiveSpaceChartEmbedding ℝ n 0 v.val →
+        Φ.analytificationMap p = projectiveSpaceChartEmbedding ℝ N 0 (r v).val := by
     intro p v hfp
     let W0 : Z_sch.Opens := f ⁻¹ᵁ U_Q
     have hW0_le :
@@ -687,15 +753,15 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
         p.evalSection W0 hpW0
             (f.appLE (O1.obj.nonvanishingLocus (Zc 0)) W0 hW0_i
               (O1.projectiveSpaceChartHom ℝ Zc 0 g)) =
-          eval v.1 g := fun g ↦ by
+          eval v.val g := fun g ↦ by
       rw [evalSection_appLE f (O1.obj.nonvanishingLocus (Zc 0)) W0 hW0_i p hpW0]
-      have hv_U0 : ⊤ ≤ (projectiveSpaceChartEmbedding ℝ n 0 v.1).hom ⁻¹ᵁ
+      have hv_U0 : ⊤ ≤ (projectiveSpaceChartEmbedding ℝ n 0 v.val).hom ⁻¹ᵁ
           (O1.obj.nonvanishingLocus (Zc 0)) := by
         rw [← hfp]
         exact hpW0.trans (Scheme.Hom.preimage_mono p.hom hW0_i)
       rw [evalSection_congr_point hfp (O1.obj.nonvanishingLocus (Zc 0)) _ hv_U0,
         evalSection_projectiveSpaceChartHom]
-    have hy_eq : y = (r v).1 := by
+    have hy_eq : y = (r v).val := by
       ext j
       have hyj : p.evalSection W0 hpW0 (ψ (X j)) = y j := by
         simpa [eval_X] using evalSection_of_resLE_comp_chartIsoSpec Φ W0 hW0_Phi ψ hψ_spec p hpW0
@@ -712,13 +778,14 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
   have hW_mat : IsZariskiOpenIn W_mat Z_mat :=
     isZariskiOpenIn_realProjectiveOpenImage i (f ⁻¹ᵁ U_sch)
   let e_VU : V ≃ realProjectiveOpenImage (𝟙 (projectiveSpace ℝ n)) U_sch :=
-    { toFun := fun v ↦ ⟨projMatrixChartForward n 0 v.1, by rw [hU_sch_img]; exact ⟨v.1, v.2, rfl⟩⟩
-      invFun := fun A ↦ ⟨projMatrixChartBackward n 0 A.1, by
-        obtain ⟨v, hv, hvA⟩ := (Set.ext_iff.mp hU_sch_img A.1).mp A.2
+    { toFun := fun v ↦ ⟨projMatrixChartForward n 0 v.val, by rw [hU_sch_img]; exact ⟨v.val,
+        v.property, rfl⟩⟩
+      invFun := fun A ↦ ⟨projMatrixChartBackward n 0 A.val, by
+        obtain ⟨v, hv, hvA⟩ := (Set.ext_iff.mp hU_sch_img A.val).mp A.property
         rw [← hvA, projMatrixChartBackward_projMatrixChartForward]; exact hv⟩
-      left_inv := fun v ↦ Subtype.ext (projMatrixChartBackward_projMatrixChartForward n 0 v.1)
+      left_inv := fun v ↦ Subtype.ext (projMatrixChartBackward_projMatrixChartForward n 0 v.val)
       right_inv := fun A ↦ by
-        obtain ⟨v, _, hvA⟩ := (Set.ext_iff.mp hU_sch_img A.1).mp A.2
+        obtain ⟨v, _, hvA⟩ := (Set.ext_iff.mp hU_sch_img A.val).mp A.property
         exact Subtype.ext (by
           dsimp only
           rw [← hvA, projMatrixChartBackward_projMatrixChartForward]) }
@@ -744,7 +811,7 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
   have he_mat_symm_reg : IsRegularMap e_mat.symm := he_VU_symm_reg.comp he_WU_reg
   have hW_mat_ne : W_mat.Nonempty := by
     obtain ⟨v₀, hv₀⟩ := hVne
-    exact ⟨(e_mat ⟨v₀, hv₀⟩).1, (e_mat ⟨v₀, hv₀⟩).2⟩
+    exact ⟨(e_mat ⟨v₀, hv₀⟩).val, (e_mat ⟨v₀, hv₀⟩).property⟩
   have hZ_mat_ne : Z_mat.Nonempty := hW_mat_ne.mono hW_mat.subset
   have hZ_mat_alg : IsAlgebraicSet ℝ Z_mat := isAlgebraicSet_realProjectiveImage i
   have hZ_mat_comp : IsCompact Z_mat := isCompact_realProjectiveImage i
@@ -758,33 +825,34 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
   let R_proj : Z_mat → projMatrixModel N := realProjectiveMap i Φ
   have hR_proj_reg : IsRegularMap R_proj := isRegularMap_realProjectiveMap i Φ
   have hR_proj_W : ∀ v : V,
-      (R_proj (Set.inclusion hW_mat.subset (e_mat v))).1 = projMatrixChartForward N 0 (r v).1 := by
+      (R_proj (Set.inclusion hW_mat.subset (e_mat v))).val =
+          projMatrixChartForward N 0 (r v).val := by
     intro v
-    obtain ⟨p, hpU, hpw⟩ := mem_realProjectiveOpenImage_iff.mp (e_mat v).2
-    have hfp : f.analytificationMap p = projectiveSpaceChartEmbedding ℝ n 0 v.1 := by
+    obtain ⟨p, hpU, hpw⟩ := mem_realProjectiveOpenImage_iff.mp (e_mat v).property
+    have hfp : f.analytificationMap p = projectiveSpaceChartEmbedding ℝ n 0 v.val := by
       have h1 : (e_WU ⟨realProjectivePoint M (i.analytificationMap p),
-          by rw [hpw]; exact (e_mat v).2⟩).1 =
+          by rw [hpw]; exact (e_mat v).property⟩).val =
           realProjectivePoint n (f.analytificationMap p) := by
         simpa [e_WU, Scheme.Hom.analytificationMap_id] using
           realProjectiveOpenEquivOfIsIsoRestrict_apply_val i (𝟙 (projectiveSpace ℝ n)) f U_sch
-            p hpU (by rw [hpw]; exact (e_mat v).2)
+            p hpU (by rw [hpw]; exact (e_mat v).property)
       have h2 : (e_WU ⟨realProjectivePoint M (i.analytificationMap p),
-          by rw [hpw]; exact (e_mat v).2⟩).1 = projMatrixChartForward n 0 v.1 := by
+          by rw [hpw]; exact (e_mat v).property⟩).val = projMatrixChartForward n 0 v.val := by
         have hsub : (⟨realProjectivePoint M (i.analytificationMap p),
-            by rw [hpw]; exact (e_mat v).2⟩ : W_mat) = e_mat v := Subtype.ext hpw
+            by rw [hpw]; exact (e_mat v).property⟩ : W_mat) = e_mat v := Subtype.ext hpw
         rw [hsub]
-        change (e_WU (e_WU.symm (e_VU v))).1 = _
+        change (e_WU (e_WU.symm (e_VU v))).val = _
         rw [e_WU.apply_symm_apply]
         rfl
       apply realProjectivePoint_injective n
       rw [← h1, h2, realProjectivePoint_chart]
-    have hΦp : Φ.analytificationMap p = projectiveSpaceChartEmbedding ℝ N 0 (r v).1 :=
+    have hΦp : Φ.analytificationMap p = projectiveSpaceChartEmbedding ℝ N 0 (r v).val :=
       hΦ_eval p v hfp
     have hsub : Set.inclusion hW_mat.subset (e_mat v) =
         ⟨realProjectivePoint M (i.analytificationMap p),
-          by rw [hpw]; exact hW_mat.subset (e_mat v).2⟩ := Subtype.ext hpw.symm
+          by rw [hpw]; exact hW_mat.subset (e_mat v).property⟩ := Subtype.ext hpw.symm
     rw [hsub]
-    change (realProjectiveMap i Φ ⟨realProjectivePoint M (i.analytificationMap p), _⟩).1 = _
+    change (realProjectiveMap i Φ ⟨realProjectivePoint M (i.analytificationMap p), _⟩).val = _
     rw [realProjectiveMap_apply, ← realProjectivePoint_def, hΦp, realProjectivePoint_chart]
   -- Compactness of `projMatrixChartForward N 0 '' Ybar` + density of `W_mat` in `Z_mat`
   -- forces `R_proj` to land globally inside `projMatrixChartForward N 0 '' Ybar`.
@@ -793,32 +861,32 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
     have hreg_fwd := isRegularMap_projMatrixChartForward_subset (M := N) 0
       (S := Set.univ) (T := Set.univ) (fun _ _ ↦ Set.mem_univ _)
     have hcont_fwd : Continuous (projMatrixChartForward N 0) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         (hreg_fwd.continuous.comp (continuous_id.subtype_mk (fun _ ↦ Set.mem_univ _)))
     exact (hYcomp.image hcont_fwd).isClosed
-  have hR_proj_mem : ∀ z : Z_mat, (R_proj z).1 ∈ Ybar₀ := by
+  have hR_proj_mem : ∀ z : Z_mat, (R_proj z).val ∈ Ybar₀ := by
     have hdense : Dense (Subtype.val ⁻¹' W_mat : Set Z_mat) :=
       IsNonsingular.dense_of_isZariskiOpenIn hZ_mat_alg hZ_mat_irr hZ_mat_ns hW_mat hW_mat_ne
-    have hcont : Continuous (fun z : Z_mat ↦ (R_proj z).1) :=
-      continuous_subtype_val.comp hR_proj_reg.continuous
+    have hcont : Continuous (fun z : Z_mat ↦ (R_proj z).val) :=
+      continuous_subtypeVal.comp hR_proj_reg.continuous
     have hsub_W :
-        (Subtype.val ⁻¹' W_mat : Set Z_mat) ⊆ (fun z : Z_mat ↦ (R_proj z).1) ⁻¹' Ybar₀ := by
+        (Subtype.val ⁻¹' W_mat : Set Z_mat) ⊆ (fun z : Z_mat ↦ (R_proj z).val) ⁻¹' Ybar₀ := by
       intro z hz
-      let v : V := e_mat.symm ⟨z.1, hz⟩
+      let v : V := e_mat.symm ⟨z.val, hz⟩
       have hz_eq : z = Set.inclusion hW_mat.subset (e_mat v) := by
         apply Subtype.ext
-        change z.1 = (e_mat (e_mat.symm ⟨z.1, hz⟩)).1
+        change z.val = (e_mat (e_mat.symm ⟨z.val, hz⟩)).val
         rw [e_mat.apply_symm_apply]
       rw [Set.mem_preimage, hz_eq, hR_proj_W v]
-      exact ⟨(r v).1, (r v).2, rfl⟩
-    have hclosed_pre : IsClosed ((fun z : Z_mat ↦ (R_proj z).1) ⁻¹' Ybar₀) :=
+      exact ⟨(r v).val, (r v).property, rfl⟩
+    have hclosed_pre : IsClosed ((fun z : Z_mat ↦ (R_proj z).val) ⁻¹' Ybar₀) :=
       hYbar₀_closed.preimage hcont
-    have huniv : ((fun z : Z_mat ↦ (R_proj z).1) ⁻¹' Ybar₀) = Set.univ :=
+    have huniv : ((fun z : Z_mat ↦ (R_proj z).val) ⁻¹' Ybar₀) = Set.univ :=
       Set.eq_univ_of_univ_subset (hdense.closure_eq ▸ closure_minimal hsub_W hclosed_pre)
     intro z
     exact (Set.eq_univ_iff_forall.mp huniv) z
   let R_mat : Z_mat → Ybar := fun z ↦
-    ⟨projMatrixChartBackward N 0 (R_proj z).1, by
+    ⟨projMatrixChartBackward N 0 (R_proj z).val, by
       obtain ⟨y, hy, hyR⟩ := hR_proj_mem z
       rw [← hyR, projMatrixChartBackward_projMatrixChartForward]; exact hy⟩
   have hR_mat_reg : IsRegularMap R_mat := by
@@ -826,11 +894,11 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
     have hdiag : ∀ A ∈ T_im, A (0, 0) ≠ 0 := by
       rintro A ⟨y, _, rfl⟩
       exact (projMatrixChartForward_mem N 0 y).2
-    let R_to_T : Z_mat → T_im := fun z ↦ ⟨(R_proj z).1, hR_proj_mem z⟩
+    let R_to_T : Z_mat → T_im := fun z ↦ ⟨(R_proj z).val, hR_proj_mem z⟩
     have hR_to_T_reg : IsRegularMap R_to_T := hR_proj_reg
     have hback_reg : IsRegularMap (fun A : T_im ↦
-        (⟨projMatrixChartBackward N 0 A.1, by
-          obtain ⟨y, hy, hyA⟩ := A.2
+        (⟨projMatrixChartBackward N 0 A.val, by
+          obtain ⟨y, hy, hyA⟩ := A.property
           rw [← hyA, projMatrixChartBackward_projMatrixChartForward]; exact hy⟩ : Ybar)) :=
       isRegularMap_projMatrixChartBackward_subset 0 hdiag (fun A hA ↦ by
         obtain ⟨y, hy, rfl⟩ := hA
@@ -839,7 +907,7 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
   have hR_mat_W : ∀ v : V, R_mat (Set.inclusion hW_mat.subset (e_mat v)) = r v := fun v ↦
     Subtype.ext (by
       change projMatrixChartBackward N 0
-        (R_proj (Set.inclusion hW_mat.subset (e_mat v))).1 = (r v).1
+        (R_proj (Set.inclusion hW_mat.subset (e_mat v))).val = (r v).val
       rw [hR_proj_W v, projMatrixChartBackward_projMatrixChartForward])
   -- Reindex `Fin (M + 1) × Fin (M + 1)` to `Fin ((M + 1) * (M + 1))`.
   let eFin : Fin (M + 1) × Fin (M + 1) ≃ Fin ((M + 1) * (M + 1)) := finProdFinEquiv
@@ -847,13 +915,13 @@ private theorem realRegularMapResolution_fin {n N : ℕ} {V : Set (Fin n → ℝ
   let W : Set (Fin ((M + 1) * (M + 1)) → ℝ) := (fun x ↦ x ∘ eFin) ⁻¹' W_mat
   have hW : IsZariskiOpenIn W Z := isZariskiOpenIn_preimage_comp_equiv eFin hW_mat
   let e_ZW : Z_mat ≃ Z :=
-    { toFun := fun z ↦ ⟨z.1 ∘ eFin.symm, by simp [Z, Function.comp_assoc, z.2]⟩
-      invFun := fun z ↦ ⟨z.1 ∘ eFin, z.2⟩
+    { toFun := fun z ↦ ⟨z.val ∘ eFin.symm, by simp [Z, Function.comp_assoc, z.property]⟩
+      invFun := fun z ↦ ⟨z.val ∘ eFin, z.property⟩
       left_inv := fun z ↦ Subtype.ext (funext fun p ↦ by simp)
       right_inv := fun z ↦ Subtype.ext (funext fun k ↦ by simp) }
   let e_WW : W_mat ≃ W :=
-    { toFun := fun w ↦ ⟨w.1 ∘ eFin.symm, by simp [W, Function.comp_assoc, w.2]⟩
-      invFun := fun w ↦ ⟨w.1 ∘ eFin, w.2⟩
+    { toFun := fun w ↦ ⟨w.val ∘ eFin.symm, by simp [W, Function.comp_assoc, w.property]⟩
+      invFun := fun w ↦ ⟨w.val ∘ eFin, w.property⟩
       left_inv := fun w ↦ Subtype.ext (funext fun p ↦ by simp)
       right_inv := fun w ↦ Subtype.ext (funext fun k ↦ by simp) }
   have he_WW_reg : IsRegularMap e_WW := fun k ↦ IsRegularFunction.coord (eFin.symm k)
@@ -894,8 +962,9 @@ theorem realRegularMapResolution_of_isCompact
         IsRegularMap R ∧ ∀ v : V, R (Set.inclusion hW.subset (e v)) = r v := by
   let eτ : τ ≃ Fin (Nat.card τ) := Finite.equivFin τ
   let Ybar' : Set (Fin (Nat.card τ) → ℝ) := (fun x ↦ x ∘ eτ) ⁻¹' Ybar
-  let toY' : Ybar → Ybar' := fun y ↦ ⟨y.1 ∘ eτ.symm, by simp [Ybar', Function.comp_assoc, y.2]⟩
-  let fromY' : Ybar' → Ybar := fun y ↦ ⟨y.1 ∘ eτ, y.2⟩
+  let toY' : Ybar → Ybar' :=
+      fun y ↦ ⟨y.val ∘ eτ.symm, by simp [Ybar', Function.comp_assoc, y.property]⟩
+  let fromY' : Ybar' → Ybar := fun y ↦ ⟨y.val ∘ eτ, y.property⟩
   have htoY'_reg : IsRegularMap toY' := fun k ↦ IsRegularFunction.coord (eτ.symm k)
   have hfromY'_reg : IsRegularMap fromY' := fun t ↦ IsRegularFunction.coord (eτ t)
   have hY'comp : IsCompact Ybar' := isCompact_preimage_comp_equiv eτ hYcomp

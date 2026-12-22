@@ -17,7 +17,7 @@ import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.Rouche
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Convex.SimplyConnected
@@ -191,7 +191,7 @@ theorem isOpen_uhpRightGraph {s : ℝ} {M : ℝ → ℝ} (hM : Continuous M) :
     IsOpen (uhpRightGraph s M) := by
   have heq : uhpRightGraph s M =
       upperHalfPlaneSet ∩ ((Subtype.val : ↥upperHalfPlaneSet → ℂ) ''
-        {ζ : ↥upperHalfPlaneSet | M (max ζ.1.im ζ.1.im⁻¹) < s * ζ.1.re}) := by
+        {ζ : ↥upperHalfPlaneSet | M (max ζ.val.im ζ.val.im⁻¹) < s * ζ.val.re}) := by
     ext ζ; constructor
     · rintro ⟨h1, h2⟩
       exact ⟨h1, ⟨⟨ζ, h1⟩, h2, rfl⟩⟩
@@ -199,14 +199,14 @@ theorem isOpen_uhpRightGraph {s : ℝ} {M : ℝ → ℝ} (hM : Continuous M) :
       exact ⟨h1, h2⟩
   rw [heq]
   refine UpperHalfPlane.isOpen_upperHalfPlaneSet.inter
-    (UpperHalfPlane.isOpen_upperHalfPlaneSet.isOpenMap_subtype_val _ ?_)
-  have hcont_im : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.1.im) :=
-    Complex.continuous_im.comp continuous_subtype_val
-  have hcont_re : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.1.re) :=
-    Complex.continuous_re.comp continuous_subtype_val
-  have hcont_inv : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.1.im⁻¹) :=
-    hcont_im.inv₀ fun ζ ↦ ne_of_gt (ζ.2)
-  have hcont_lhs : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ M (max ζ.1.im ζ.1.im⁻¹)) :=
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.isOpenMap_subtypeVal _ ?_)
+  have hcont_im : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.val.im) :=
+    Complex.continuous_im.comp continuous_subtypeVal
+  have hcont_re : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.val.re) :=
+    Complex.continuous_re.comp continuous_subtypeVal
+  have hcont_inv : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.val.im⁻¹) :=
+    hcont_im.inv₀ fun ζ ↦ ne_of_gt (ζ.property)
+  have hcont_lhs : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ M (max ζ.val.im ζ.val.im⁻¹)) :=
     hM.comp (hcont_im.max hcont_inv)
   exact isOpen_lt hcont_lhs (continuous_const.mul hcont_re)
 
@@ -214,9 +214,9 @@ private noncomputable def uhpRightGraphHomeomorph {s : ℝ} (hs : s ^ 2 = 1) {M 
     (hM : Continuous M) :
     (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ≃ₜ uhpRightGraph s M where
   toFun p :=
-    ⟨((s * (p.1.1 + M (max p.1.2 p.1.2⁻¹)) : ℝ) : ℂ) + (p.1.2 : ℂ) * I, by
-      have hu : 0 < p.1.1 := p.2.1
-      have hy : 0 < p.1.2 := p.2.2
+    ⟨((s * (p.val.1 + M (max p.val.2 p.val.2⁻¹)) : ℝ) : ℂ) + (p.val.2 : ℂ) * I, by
+      have hu : 0 < p.val.1 := p.property.1
+      have hy : 0 < p.val.2 := p.property.2
       simp only [mem_uhpRightGraph_iff, Complex.add_im, Complex.ofReal_im, zero_add,
         Complex.mul_im, Complex.I_re, mul_zero, Complex.I_im, mul_one, add_zero, Complex.add_re,
         Complex.ofReal_re, Complex.mul_re, sub_zero]
@@ -224,8 +224,9 @@ private noncomputable def uhpRightGraphHomeomorph {s : ℝ} (hs : s ^ 2 = 1) {M 
       rw [← mul_assoc, ← sq, hs, one_mul]
       linarith⟩
   invFun ζ :=
-    ⟨(s * ζ.1.re - M (max ζ.1.im ζ.1.im⁻¹), ζ.1.im),
-      ⟨sub_pos.mpr (mem_uhpRightGraph_iff.mp ζ.2).2, (mem_uhpRightGraph_iff.mp ζ.2).1⟩⟩
+    ⟨(s * ζ.val.re - M (max ζ.val.im ζ.val.im⁻¹), ζ.val.im),
+      ⟨sub_pos.mpr (mem_uhpRightGraph_iff.mp ζ.property).2,
+          (mem_uhpRightGraph_iff.mp ζ.property).1⟩⟩
   left_inv p := by
     apply Subtype.ext
     ext
@@ -243,25 +244,25 @@ private noncomputable def uhpRightGraphHomeomorph {s : ℝ} (hs : s ^ 2 = 1) {M 
     · simp
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    have h1 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦ p.1.1) :=
-      continuous_fst.comp continuous_subtype_val
-    have h2 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦ p.1.2) :=
-      continuous_snd.comp continuous_subtype_val
-    have hinv : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦ p.1.2⁻¹) :=
-      h2.inv₀ fun p ↦ (mem_Ioi.mp p.2.2).ne'
+    have h1 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦ p.val.1) :=
+      continuous_fst.comp continuous_subtypeVal
+    have h2 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦ p.val.2) :=
+      continuous_snd.comp continuous_subtypeVal
+    have hinv : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦ p.val.2⁻¹) :=
+      h2.inv₀ fun p ↦ (mem_Ioi.mp p.property.2).ne'
     have hre : Continuous fun p : (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) ↦
-        s * (p.1.1 + M (max p.1.2 p.1.2⁻¹)) :=
+        s * (p.val.1 + M (max p.val.2 p.val.2⁻¹)) :=
       (h1.add (hM.comp (h2.max hinv))).const_mul s
     exact (Complex.continuous_ofReal.comp hre).add
       ((Complex.continuous_ofReal.comp h2).mul continuous_const)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    have him : Continuous (fun ζ : uhpRightGraph s M ↦ ζ.1.im) :=
-      Complex.continuous_im.comp continuous_subtype_val
-    have hre : Continuous (fun ζ : uhpRightGraph s M ↦ ζ.1.re) :=
-      Complex.continuous_re.comp continuous_subtype_val
-    have hinv : Continuous (fun ζ : uhpRightGraph s M ↦ ζ.1.im⁻¹) :=
-      him.inv₀ fun ζ ↦ (mem_uhpRightGraph_iff.mp ζ.2).1.ne'
+    have him : Continuous (fun ζ : uhpRightGraph s M ↦ ζ.val.im) :=
+      Complex.continuous_im.comp continuous_subtypeVal
+    have hre : Continuous (fun ζ : uhpRightGraph s M ↦ ζ.val.re) :=
+      Complex.continuous_re.comp continuous_subtypeVal
+    have hinv : Continuous (fun ζ : uhpRightGraph s M ↦ ζ.val.im⁻¹) :=
+      him.inv₀ fun ζ ↦ (mem_uhpRightGraph_iff.mp ζ.property).1.ne'
     exact ((hre.const_mul s).sub (hM.comp (him.max hinv))).prodMk him
 
 /-- `uhpRightGraph s M` is connected for `s = ±1` and continuous `M`. -/
@@ -319,7 +320,7 @@ private lemma arg_mem_Ioo_pi_of_im_pos {ζ : ℂ} (hζ : 0 < ζ.im) : ζ.arg ∈
 theorem isOpen_uhpPolarSector {M : ℝ → ℝ} (hM : Continuous M) : IsOpen (uhpPolarSector M) := by
   have heq : uhpPolarSector M =
       upperHalfPlaneSet ∩ ((Subtype.val : ↥upperHalfPlaneSet → ℂ) ''
-        {ζ : ↥upperHalfPlaneSet | M (π / min ζ.1.arg (π - ζ.1.arg)) < ‖ζ.1‖}) := by
+        {ζ : ↥upperHalfPlaneSet | M (π / min ζ.val.arg (π - ζ.val.arg)) < ‖ζ.val‖}) := by
     ext ζ; constructor
     · rintro ⟨h1, h2⟩
       exact ⟨h1, ⟨⟨ζ, h1⟩, h2, rfl⟩⟩
@@ -327,64 +328,64 @@ theorem isOpen_uhpPolarSector {M : ℝ → ℝ} (hM : Continuous M) : IsOpen (uh
       exact ⟨h1, h2⟩
   rw [heq]
   refine UpperHalfPlane.isOpen_upperHalfPlaneSet.inter
-    (UpperHalfPlane.isOpen_upperHalfPlaneSet.isOpenMap_subtype_val _ ?_)
-  have harg : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.1.arg) :=
-    Complex.continuousOn_arg.comp_continuous continuous_subtype_val fun ζ ↦
-      Complex.mem_slitPlane_iff.mpr (Or.inr (ne_of_gt ζ.2))
-  have hmin : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ min ζ.1.arg (π - ζ.1.arg)) :=
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.isOpenMap_subtypeVal _ ?_)
+  have harg : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ ζ.val.arg) :=
+    Complex.continuousOn_arg.comp_continuous continuous_subtypeVal fun ζ ↦
+      Complex.mem_slitPlane_iff.mpr (Or.inr (ne_of_gt ζ.property))
+  have hmin : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ min ζ.val.arg (π - ζ.val.arg)) :=
     harg.min (continuous_const.sub harg)
-  have hmin_ne : ∀ ζ : ↥upperHalfPlaneSet, min ζ.1.arg (π - ζ.1.arg) ≠ 0 := fun ζ ↦ by
-    have hIoo := arg_mem_Ioo_pi_of_im_pos (ζ.2)
+  have hmin_ne : ∀ ζ : ↥upperHalfPlaneSet, min ζ.val.arg (π - ζ.val.arg) ≠ 0 := fun ζ ↦ by
+    have hIoo := arg_mem_Ioo_pi_of_im_pos (ζ.property)
     exact (lt_min hIoo.1 (sub_pos.mpr hIoo.2)).ne'
-  have hlhs : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ M (π / min ζ.1.arg (π - ζ.1.arg))) :=
+  have hlhs : Continuous (fun ζ : ↥upperHalfPlaneSet ↦ M (π / min ζ.val.arg (π - ζ.val.arg))) :=
     hM.comp (continuous_const.div hmin hmin_ne)
-  exact isOpen_lt hlhs (continuous_norm.comp continuous_subtype_val)
+  exact isOpen_lt hlhs (continuous_norm.comp continuous_subtypeVal)
 
 private noncomputable def uhpPolarSectorHomeomorph {M : ℝ → ℝ} (hM : Continuous M)
     (hM_pos : ∀ t : ℝ, 0 < M t) :
     (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ≃ₜ uhpPolarSector M where
   toFun p :=
-    ⟨(((p.1.1 + M (π / min p.1.2 (π - p.1.2))) : ℝ) : ℂ) * Complex.exp ((p.1.2 : ℂ) * I), by
-      have hu : 0 < p.1.1 := p.2.1
-      have hθ : p.1.2 ∈ Ioo 0 π := p.2.2
-      have hR_pos : 0 < p.1.1 + M (π / min p.1.2 (π - p.1.2)) :=
+    ⟨(((p.val.1 + M (π / min p.val.2 (π - p.val.2))) : ℝ) : ℂ) * Complex.exp ((p.val.2 : ℂ) * I), by
+      have hu : 0 < p.val.1 := p.property.1
+      have hθ : p.val.2 ∈ Ioo 0 π := p.property.2
+      have hR_pos : 0 < p.val.1 + M (π / min p.val.2 (π - p.val.2)) :=
         add_pos hu (hM_pos _)
-      have hIoc : p.1.2 ∈ Ioc (-π) π := ⟨(neg_lt_zero.mpr Real.pi_pos).trans hθ.1, hθ.2.le⟩
-      have hexp_eq : Complex.exp ((p.1.2 : ℂ) * I) =
-          Real.cos p.1.2 + Real.sin p.1.2 * I := by
+      have hIoc : p.val.2 ∈ Ioc (-π) π := ⟨(neg_lt_zero.mpr Real.pi_pos).trans hθ.1, hθ.2.le⟩
+      have hexp_eq : Complex.exp ((p.val.2 : ℂ) * I) =
+          Real.cos p.val.2 + Real.sin p.val.2 * I := by
         rw [Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
-      have him_pos : 0 < ((((p.1.1 + M (π / min p.1.2 (π - p.1.2))) : ℝ) : ℂ) *
-          Complex.exp ((p.1.2 : ℂ) * I)).im := by
+      have him_pos : 0 < ((((p.val.1 + M (π / min p.val.2 (π - p.val.2))) : ℝ) : ℂ) *
+          Complex.exp ((p.val.2 : ℂ) * I)).im := by
         rw [Complex.im_ofReal_mul, hexp_eq]
         simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.I_re, mul_zero,
           Complex.I_im, mul_one, add_zero, Complex.ofReal_re, zero_add]
         exact mul_pos hR_pos (Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2)
-      have harg_eq : ((((p.1.1 + M (π / min p.1.2 (π - p.1.2))) : ℝ) : ℂ) *
-          Complex.exp ((p.1.2 : ℂ) * I)).arg = p.1.2 := by
+      have harg_eq : ((((p.val.1 + M (π / min p.val.2 (π - p.val.2))) : ℝ) : ℂ) *
+          Complex.exp ((p.val.2 : ℂ) * I)).arg = p.val.2 := by
         rw [Complex.exp_mul_I]
         exact Complex.arg_mul_cos_add_sin_mul_I hR_pos hIoc
-      have hnorm_eq : ‖(((p.1.1 + M (π / min p.1.2 (π - p.1.2))) : ℝ) : ℂ) *
-          Complex.exp ((p.1.2 : ℂ) * I)‖ = p.1.1 + M (π / min p.1.2 (π - p.1.2)) := by
+      have hnorm_eq : ‖(((p.val.1 + M (π / min p.val.2 (π - p.val.2))) : ℝ) : ℂ) *
+          Complex.exp ((p.val.2 : ℂ) * I)‖ = p.val.1 + M (π / min p.val.2 (π - p.val.2)) := by
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hR_pos.le,
           Complex.norm_exp_ofReal_mul_I, mul_one]
       refine ⟨him_pos, ?_⟩
       rw [harg_eq, hnorm_eq]
       linarith⟩
   invFun ζ :=
-    ⟨(‖ζ.1‖ - M (π / min ζ.1.arg (π - ζ.1.arg)), ζ.1.arg),
-      ⟨sub_pos.mpr (mem_uhpPolarSector_iff.mp ζ.2).2,
-        arg_mem_Ioo_pi_of_im_pos (mem_uhpPolarSector_iff.mp ζ.2).1⟩⟩
+    ⟨(‖ζ.val‖ - M (π / min ζ.val.arg (π - ζ.val.arg)), ζ.val.arg),
+      ⟨sub_pos.mpr (mem_uhpPolarSector_iff.mp ζ.property).2,
+        arg_mem_Ioo_pi_of_im_pos (mem_uhpPolarSector_iff.mp ζ.property).1⟩⟩
   left_inv p := by
-    have hu : 0 < p.1.1 := p.2.1
-    have hθ : p.1.2 ∈ Ioo 0 π := p.2.2
-    have hR_pos : 0 < p.1.1 + M (π / min p.1.2 (π - p.1.2)) := add_pos hu (hM_pos _)
-    have hIoc : p.1.2 ∈ Ioc (-π) π := ⟨(neg_lt_zero.mpr Real.pi_pos).trans hθ.1, hθ.2.le⟩
-    have harg_eq : ((((p.1.1 + M (π / min p.1.2 (π - p.1.2))) : ℝ) : ℂ) *
-        Complex.exp ((p.1.2 : ℂ) * I)).arg = p.1.2 := by
+    have hu : 0 < p.val.1 := p.property.1
+    have hθ : p.val.2 ∈ Ioo 0 π := p.property.2
+    have hR_pos : 0 < p.val.1 + M (π / min p.val.2 (π - p.val.2)) := add_pos hu (hM_pos _)
+    have hIoc : p.val.2 ∈ Ioc (-π) π := ⟨(neg_lt_zero.mpr Real.pi_pos).trans hθ.1, hθ.2.le⟩
+    have harg_eq : ((((p.val.1 + M (π / min p.val.2 (π - p.val.2))) : ℝ) : ℂ) *
+        Complex.exp ((p.val.2 : ℂ) * I)).arg = p.val.2 := by
       rw [Complex.exp_mul_I]
       exact Complex.arg_mul_cos_add_sin_mul_I hR_pos hIoc
-    have hnorm_eq : ‖(((p.1.1 + M (π / min p.1.2 (π - p.1.2))) : ℝ) : ℂ) *
-        Complex.exp ((p.1.2 : ℂ) * I)‖ = p.1.1 + M (π / min p.1.2 (π - p.1.2)) := by
+    have hnorm_eq : ‖(((p.val.1 + M (π / min p.val.2 (π - p.val.2))) : ℝ) : ℂ) *
+        Complex.exp ((p.val.2 : ℂ) * I)‖ = p.val.1 + M (π / min p.val.2 (π - p.val.2)) := by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hR_pos.le,
         Complex.norm_exp_ofReal_mul_I, mul_one]
     ext <;> dsimp
@@ -393,39 +394,39 @@ private noncomputable def uhpPolarSectorHomeomorph {M : ℝ → ℝ} (hM : Conti
   right_inv ζ := by
     apply Subtype.ext
     dsimp
-    have hnorm_add : ‖ζ.1‖ - M (π / min ζ.1.arg (π - ζ.1.arg)) +
-        M (π / min ζ.1.arg (π - ζ.1.arg)) = ‖ζ.1‖ := sub_add_cancel _ _
+    have hnorm_add : ‖ζ.val‖ - M (π / min ζ.val.arg (π - ζ.val.arg)) +
+        M (π / min ζ.val.arg (π - ζ.val.arg)) = ‖ζ.val‖ := sub_add_cancel _ _
     rw [hnorm_add]
-    exact Complex.norm_mul_exp_arg_mul_I ζ.1
+    exact Complex.norm_mul_exp_arg_mul_I ζ.val
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    have h1 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦ p.1.1) :=
-      continuous_fst.comp continuous_subtype_val
-    have h2 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦ p.1.2) :=
-      continuous_snd.comp continuous_subtype_val
+    have h1 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦ p.val.1) :=
+      continuous_fst.comp continuous_subtypeVal
+    have h2 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦ p.val.2) :=
+      continuous_snd.comp continuous_subtypeVal
     have hmin : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦
-        min p.1.2 (π - p.1.2)) := h2.min (continuous_const.sub h2)
-    have hmin_ne : ∀ p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π), min p.1.2 (π - p.1.2) ≠ 0 :=
-      fun p ↦ (lt_min p.2.2.1 (sub_pos.mpr p.2.2.2)).ne'
+        min p.val.2 (π - p.val.2)) := h2.min (continuous_const.sub h2)
+    have hmin_ne : ∀ p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π), min p.val.2 (π - p.val.2) ≠ 0 :=
+      fun p ↦ (lt_min p.property.2.1 (sub_pos.mpr p.property.2.2)).ne'
     have hrad : Continuous fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦
-        ((p.1.1 + M (π / min p.1.2 (π - p.1.2)) : ℝ) : ℂ) :=
+        ((p.val.1 + M (π / min p.val.2 (π - p.val.2)) : ℝ) : ℂ) :=
       Complex.continuous_ofReal.comp
         (h1.add (hM.comp (Continuous.div continuous_const hmin hmin_ne)))
     have hexp : Continuous fun p : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) π) ↦
-        Complex.exp ((p.1.2 : ℂ) * I) :=
+        Complex.exp ((p.val.2 : ℂ) * I) :=
       Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp h2).mul continuous_const)
     exact hrad.mul hexp
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    have harg : Continuous (fun ζ : uhpPolarSector M ↦ ζ.1.arg) :=
-      Complex.continuousOn_arg.comp_continuous continuous_subtype_val fun ζ ↦
-        Complex.mem_slitPlane_iff.mpr (Or.inr (mem_uhpPolarSector_iff.mp ζ.2).1.ne')
-    have hmin : Continuous (fun ζ : uhpPolarSector M ↦ min ζ.1.arg (π - ζ.1.arg)) :=
+    have harg : Continuous (fun ζ : uhpPolarSector M ↦ ζ.val.arg) :=
+      Complex.continuousOn_arg.comp_continuous continuous_subtypeVal fun ζ ↦
+        Complex.mem_slitPlane_iff.mpr (Or.inr (mem_uhpPolarSector_iff.mp ζ.property).1.ne')
+    have hmin : Continuous (fun ζ : uhpPolarSector M ↦ min ζ.val.arg (π - ζ.val.arg)) :=
       harg.min (continuous_const.sub harg)
-    have hmin_ne : ∀ ζ : uhpPolarSector M, min ζ.1.arg (π - ζ.1.arg) ≠ 0 := fun ζ ↦ by
-      have hIoo := arg_mem_Ioo_pi_of_im_pos (mem_uhpPolarSector_iff.mp ζ.2).1
+    have hmin_ne : ∀ ζ : uhpPolarSector M, min ζ.val.arg (π - ζ.val.arg) ≠ 0 := fun ζ ↦ by
+      have hIoo := arg_mem_Ioo_pi_of_im_pos (mem_uhpPolarSector_iff.mp ζ.property).1
       exact (lt_min hIoo.1 (sub_pos.mpr hIoo.2)).ne'
-    exact ((continuous_norm.comp continuous_subtype_val).sub
+    exact ((continuous_norm.comp continuous_subtypeVal).sub
       (hM.comp (Continuous.div continuous_const hmin hmin_ne))).prodMk harg
 
 /-- `uhpPolarSector M` is connected when `M` is continuous and strictly positive. -/
@@ -470,28 +471,28 @@ theorem isOpen_complexRightEnv {M : ℝ → ℝ} (hM : Continuous M) : IsOpen (c
 private noncomputable def complexRightEnvHomeomorph {M : ℝ → ℝ} (hM : Continuous M) :
     (Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) ≃ₜ complexRightEnv M where
   toFun p :=
-    ⟨((p.1.1 + M |p.1.2| : ℝ) : ℂ) + (p.1.2 : ℂ) * I, by
+    ⟨((p.val.1 + M |p.val.2| : ℝ) : ℂ) + (p.val.2 : ℂ) * I, by
       simp only [mem_complexRightEnv_iff, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
         Complex.I_re, mul_zero, Complex.I_im, mul_one, Complex.ofReal_im, sub_zero, add_zero,
         Complex.add_im, zero_add]
-      simpa using mem_Ioi.mp p.2.1⟩
-  invFun ζ := ⟨(ζ.1.re - M |ζ.1.im|, ζ.1.im), ⟨sub_pos.mpr ζ.2, trivial⟩⟩
+      simpa using mem_Ioi.mp p.property.1⟩
+  invFun ζ := ⟨(ζ.val.re - M |ζ.val.im|, ζ.val.im), ⟨sub_pos.mpr ζ.property, trivial⟩⟩
   left_inv p := by ext <;> simp
   right_inv ζ := by
     apply Subtype.ext; apply Complex.ext <;> simp
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    have h1 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) ↦ p.1.1) :=
-      continuous_fst.comp continuous_subtype_val
-    have h2 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) ↦ p.1.2) :=
-      continuous_snd.comp continuous_subtype_val
+    have h1 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) ↦ p.val.1) :=
+      continuous_fst.comp continuous_subtypeVal
+    have h2 : Continuous (fun p : (Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) ↦ p.val.2) :=
+      continuous_snd.comp continuous_subtypeVal
     exact (Complex.continuous_ofReal.comp (h1.add (hM.comp h2.abs))).add
       ((Complex.continuous_ofReal.comp h2).mul continuous_const)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    exact ((Complex.continuous_re.comp continuous_subtype_val).sub
-      (hM.comp (Complex.continuous_im.comp continuous_subtype_val).abs)).prodMk
-      (Complex.continuous_im.comp continuous_subtype_val)
+    exact ((Complex.continuous_re.comp continuous_subtypeVal).sub
+      (hM.comp (Complex.continuous_im.comp continuous_subtypeVal).abs)).prodMk
+      (Complex.continuous_im.comp continuous_subtypeVal)
 
 /-- `complexRightEnv M` is connected when `M` is continuous. -/
 theorem isConnected_complexRightEnv {M : ℝ → ℝ} (hM : Continuous M) :

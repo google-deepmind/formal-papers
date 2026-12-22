@@ -2,15 +2,18 @@ module
 
 public import PaperLib.Analysis.Nevanlinna.Counting
 public import PaperLib.Analysis.Nevanlinna.RationalFunction
+public import PaperLib.Analysis.Nevanlinna.WeightedDeficiency
 public import Mathlib.Algebra.MvPolynomial.Derivation
 
 import PaperLib.Analysis.Complex.NevanlinnaLogDeriv
 import PaperLib.Analysis.MeromorphicDifference.Valiron
 import PaperLib.Analysis.Nevanlinna.LogDeriv
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 
 /-!
 # Differential Polynomials, Transcendence Characterization, Deficiency, and Clunie's Lemma
@@ -28,14 +31,20 @@ transcendence versus rationality, deficiency bounds, and Clunie's lemma for mero
   `ValueDistribution.isRationalFunction_of_finite_poles_isBigO_log`,
   `ValueDistribution.isTranscendental_iff_not_isRationalFunction`,
   `ValueDistribution.isTranscendental_of_finite_poles_not_isRationalFunction`
-* `ValueDistribution.deficiency`, `ValueDistribution.deficiency_nonneg`,
-  `ValueDistribution.deficiency_le_one`
+* `ValueDistribution.deficiency`, `ValueDistribution.deficiency_eq_classicalDeficiency`,
+  `ValueDistribution.deficiency_nonneg`, `ValueDistribution.deficiency_le_one`
 * `ValueDistribution.proximity_isSmallError_of_pow_mul_eq_diffPoly`,
   `ValueDistribution.isBigO_proximity_log_of_pow_mul_eq_diffPoly_finiteOrder`,
   `ValueDistribution.isBigO_proximity_log_of_pow_mul_eq_ratDiffPoly_finiteOrder`
+
+## References
+
+* Tania Biswas, Sayantan Maity, Abhijit Banerjee, *On transcendental meromorphic solutions of
+  certain types of differential equations*, arXiv:2103.14893 (2021) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open Asymptotics Filter MeasureTheory MeromorphicOn Metric Polynomial Real Set Topology
 open scoped ENNReal
@@ -48,11 +57,13 @@ namespace ValueDistribution
 section DiffPoly
 
 /-- Evaluate a differential polynomial `P : MvPolynomial ℕ (ℂ → ℂ)` on `f : ℂ → ℂ` at `z : ℂ`. -/
-noncomputable def evalMeromDiffPoly (P : MvPolynomial ℕ (ℂ → ℂ)) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+@[expose] noncomputable def evalMeromDiffPoly (P : MvPolynomial ℕ (ℂ → ℂ)) (f : ℂ → ℂ)
+    (z : ℂ) : ℂ :=
   ∑ d ∈ P.support, P.coeff d z * ∏ i ∈ d.support, iteratedDeriv i f z ^ d i
 
 /-- Evaluate a rational differential polynomial `P : MvPolynomial ℕ (RatFunc ℂ)` on `f` at `z`. -/
-noncomputable def evalRatDiffPoly (P : MvPolynomial ℕ (RatFunc ℂ)) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+@[expose] noncomputable def evalRatDiffPoly (P : MvPolynomial ℕ (RatFunc ℂ)) (f : ℂ → ℂ) (z : ℂ) :
+    ℂ :=
   ∑ d ∈ P.support, evalRatFunc (P.coeff d) z * ∏ i ∈ d.support, iteratedDeriv i f z ^ d i
 
 /-- Definitional unfolding of `ValueDistribution.evalMeromDiffPoly`. -/
@@ -119,13 +130,13 @@ private lemma prod_monomial_add (d₁ d₂ : ℕ →₀ ℕ) (g : ℕ → ℂ) :
   rw [hexp (d₁ + d₂) (d₁.support ∪ d₂.support) Finsupp.support_add,
     hexp d₁ (d₁.support ∪ d₂.support) Finset.subset_union_left,
     hexp d₂ (d₁.support ∪ d₂.support) Finset.subset_union_right, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [Finsupp.add_apply, pow_add]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [add_apply, pow_add]
 
 /-- Pointwise negation compatibility for `ValueDistribution.evalRatDiffPoly`. -/
 theorem evalRatDiffPoly_neg (P : MvPolynomial ℕ (RatFunc ℂ)) (f : ℂ → ℂ) (z : ℂ) :
     evalRatDiffPoly (-P) f z = -evalRatDiffPoly P f z := by
-  simp only [evalRatDiffPoly_def, MvPolynomial.support_neg, MvPolynomial.coeff_neg,
-    evalRatFunc_neg, neg_mul, Finset.sum_neg_distrib]
+  simp only [evalRatDiffPoly_def, MvPolynomial.support_neg, AddMonoidAlgebra.coeff_neg,
+    FunLike.coe_neg, Pi.neg_apply, evalRatFunc_neg, neg_mul, Finset.sum_neg_distrib]
 
 /-- Scalar multiplication compatibility for `ValueDistribution.evalRatDiffPoly` with `c : ℂ`. -/
 theorem evalRatDiffPoly_smul (c : ℂ) (P : MvPolynomial ℕ (RatFunc ℂ)) (f : ℂ → ℂ) (z : ℂ) :
@@ -171,7 +182,7 @@ theorem evalRatDiffPoly_add_eventuallyEq (P Q : MvPolynomial ℕ (RatFunc ℂ)) 
     evalRatDiffPoly_eq_sum_of_subset Finset.subset_union_left,
     evalRatDiffPoly_eq_sum_of_subset Finset.subset_union_right, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun d hd ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hz d hd, add_mul]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, hz d hd, add_mul]
 
 /-- Subtraction compatibility for `ValueDistribution.evalRatDiffPoly` on a codiscrete subset of
 `ℂ`. -/
@@ -251,10 +262,10 @@ private lemma coeff_map_monomial_sum (P : MvPolynomial ℕ (RatFunc ℂ)) (d : �
   classical
   simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
   by_cases hd : d ∈ P.support
-  · rw [Finset.sum_eq_single d (fun _ _ h ↦ by simp [h]) (fun h ↦ absurd hd h), ite_eq_left hd]
+  · rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h.symm) (fun h ↦ absurd hd h),
+      ite_eq_left hd]
     simp
-  · rw [Finset.sum_eq_zero fun b hb ↦ by simp [show b ≠ d from fun h ↦ hd (h ▸ hb)],
-      ite_eq_right hd]
+  · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right (by rintro rfl; exact hd hb), ite_eq_right hd]
 
 /-- Rational differential polynomial evaluation coincides with meromorphic differential polynomial
 evaluation after mapping coefficients through `evalRatFunc`. -/
@@ -275,7 +286,7 @@ theorem evalRatDiffPoly_eq_evalMeromDiffPoly (P : MvPolynomial ℕ (RatFunc ℂ)
 
 /-- Formal derivative on `RatFunc ℂ`, defined via the quotient rule on canonical numerator and
 denominator polynomials. -/
-noncomputable def ratFuncDeriv (r : RatFunc ℂ) : RatFunc ℂ :=
+@[expose] noncomputable def ratFuncDeriv (r : RatFunc ℂ) : RatFunc ℂ :=
   algebraMap ℂ[X] (RatFunc ℂ)
       (Polynomial.derivative r.num * r.denom - r.num * Polynomial.derivative r.denom) /
     algebraMap ℂ[X] (RatFunc ℂ) (r.denom ^ 2)
@@ -306,7 +317,8 @@ theorem evalRatFunc_ratFuncDeriv_eventuallyEq (r : RatFunc ℂ) :
     poly_eval_ne_zero_codiscrete_local (RatFunc.denom_ne_zero r)] with z hdz hqz
   have hdiv : evalRatFunc r = (fun x ↦ r.num.eval x) / (fun x ↦ r.denom.eval x) :=
     funext (evalRatFunc_def r)
-  rw [hdz, hdiv, ((r.num.hasDerivAt z).div (r.denom.hasDerivAt z) hqz).deriv]; simp
+  rw [hdz, hdiv, ((Polynomial.hasDerivAt r.num z).div (Polynomial.hasDerivAt r.denom z) hqz).deriv]
+  simp
 
 @[simp] theorem ratFuncDeriv_C (c : ℂ) : ratFuncDeriv (RatFunc.C c) = 0 := by simp [ratFuncDeriv]
 
@@ -358,7 +370,8 @@ theorem ratFuncDeriv_mul (r₁ r₂ : RatFunc ℂ) :
 
 /-- Total formal derivative `diffPolyDeriv` on `MvPolynomial ℕ (RatFunc ℂ)`, acting as the unique
 derivation sending `C r ↦ C (ratFuncDeriv r)` and `X i ↦ X (i + 1)`. -/
-noncomputable def diffPolyDeriv (P : MvPolynomial ℕ (RatFunc ℂ)) : MvPolynomial ℕ (RatFunc ℂ) :=
+@[expose] noncomputable def diffPolyDeriv (P : MvPolynomial ℕ (RatFunc ℂ)) :
+    MvPolynomial ℕ (RatFunc ℂ) :=
   (∑ d ∈ P.support, MvPolynomial.monomial d (ratFuncDeriv (P.coeff d))) +
     MvPolynomial.mkDerivation (RatFunc ℂ) (fun i ↦ MvPolynomial.X (i + 1)) P
 
@@ -377,8 +390,8 @@ private lemma coeff_coeffPart (P : MvPolynomial ℕ (RatFunc ℂ)) (d : ℕ →�
   classical
   simp only [coeffPart, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
   by_cases hd : d ∈ P.support
-  · rw [Finset.sum_eq_single d (fun _ _ h ↦ by simp [h]) (fun h ↦ absurd hd h)]; simp
-  · rw [Finset.sum_eq_zero fun b hb ↦ by simp [show b ≠ d from fun h ↦ hd (h ▸ hb)],
+  · rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h.symm) (fun h ↦ absurd hd h)]; simp
+  · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right (by rintro rfl; exact hd hb),
       MvPolynomial.notMem_support_iff.mp hd, ratFuncDeriv_zero]
 
 private lemma coeffPart_add (P Q : MvPolynomial ℕ (RatFunc ℂ)) :
@@ -506,7 +519,7 @@ theorem deriv_evalRatDiffPoly_eventuallyEq (P : MvPolynomial ℕ (RatFunc ℂ)) 
       evalRatDiffPoly_mul_X, evalRatDiffPoly_mul_X, ← iteratedDeriv_succ]
 
 /-- `k`-fold formal differentiation on `MvPolynomial ℕ (RatFunc ℂ)`. -/
-noncomputable def diffPolyIterDeriv (k : ℕ) (P : MvPolynomial ℕ (RatFunc ℂ)) :
+@[expose] noncomputable def diffPolyIterDeriv (k : ℕ) (P : MvPolynomial ℕ (RatFunc ℂ)) :
     MvPolynomial ℕ (RatFunc ℂ) :=
   diffPolyDeriv^[k] P
 
@@ -560,7 +573,7 @@ private lemma exists_iteratedDeriv_evalRatFunc_mul_cexp_poly (q : RatFunc ℂ) (
       with z hdz hdr hadd hmul hanr
     have hexp : HasDerivAt (fun w ↦ Complex.exp (Q.eval w))
         (Complex.exp (Q.eval z) * (Polynomial.derivative Q).eval z) z :=
-      (Complex.hasDerivAt_exp (Q.eval z)).comp z (Q.hasDerivAt z)
+      (Complex.hasDerivAt_exp (Q.eval z)).comp z (Polynomial.hasDerivAt Q z)
     have hprod : HasDerivAt (fun w ↦ evalRatFunc r w * Complex.exp (Q.eval w))
         (deriv (evalRatFunc r) z * Complex.exp (Q.eval z) +
           evalRatFunc r z * (Complex.exp (Q.eval z) * (Polynomial.derivative Q).eval z)) z :=
@@ -628,7 +641,7 @@ theorem evalRatDiffPoly_evalRatFunc_mul_cexp_poly (q : RatFunc ℂ) (Q : ℂ[X])
           iteratedDeriv i (fun w ↦ evalRatFunc q w * Complex.exp (Q.eval w)) z ^ e i =
         ∏ i ∈ e.support, (evalRatFunc (r i) z ^ e i * Complex.exp ((e i : ℂ) * Q.eval z)) :=
       Finset.prod_congr rfl fun i hi ↦ by
-        rw [hrz i (Finset.mem_biUnion.mpr ⟨e, he, hi⟩), mul_pow, ← Complex.exp_nat_mul]
+        rw [hrz i (Finset.mem_biUnion.mpr ⟨e, he, hi⟩), mul_pow, ← Complex.exp_natCast_mul]
     rw [h1, Finset.prod_mul_distrib, ← Complex.exp_sum, ← Finset.sum_mul, hmz e he]
     have hdeg_cast : (∑ i ∈ e.support, (e i : ℂ)) = (deg e : ℂ) := by
       simp only [deg, Finsupp.sum, Nat.cast_sum]
@@ -660,7 +673,8 @@ private lemma exists_entire_eq_poly_mul_of_finite_poles {f : ℂ → ℂ} (hf : 
   let D : ℂ[X] := ∏ a ∈ hfin.toFinset, (Polynomial.X - Polynomial.C a) ^ poleMultiplicity f a
   have hD0 : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun a _ ↦
     pow_ne_zero _ (Polynomial.X_sub_C_ne_zero a)
-  have hDm : Meromorphic (fun z ↦ D.eval z) := fun z ↦ (D.differentiable.analyticAt z).meromorphicAt
+  have hDm : Meromorphic (fun z ↦ D.eval z) :=
+    fun z ↦ ((Polynomial.differentiable D).analyticAt z).meromorphicAt
   let h : ℂ → ℂ := fun z ↦ D.eval z * f z
   have hh_m : Meromorphic h := hDm.fun_mul hf
   have hD_ord : ∀ z : ℂ, (poleMultiplicity f z : WithTop ℤ) ≤
@@ -673,15 +687,17 @@ private lemma exists_entire_eq_poly_mul_of_finite_poles {f : ℂ → ℂ} (hf : 
         ext w; simp [hQ, eval_mul, eval_pow, eval_sub, eval_X, eval_C]
       have hlin_an : AnalyticAt ℂ (fun w : ℂ ↦ w - z) z := analyticAt_id.sub analyticAt_const
       rw [heq, meromorphicOrderAt_mul (hlin_an.pow _).meromorphicAt
-        (Q.differentiable.analyticAt z).meromorphicAt,
+        ((Polynomial.differentiable Q).analyticAt z).meromorphicAt,
         meromorphicOrderAt_pow hlin_an.meromorphicAt]
       have hlin : meromorphicOrderAt (fun w : ℂ ↦ w - z) z = 1 := by
         rw [hlin_an.meromorphicOrderAt_eq, analyticOrderAt_id_sub_const_self]; rfl
       rw [hlin, mul_one]
-      exact le_add_of_nonneg_right (Q.differentiable.analyticAt z).meromorphicOrderAt_nonneg
+      exact le_add_of_nonneg_right
+        ((Polynomial.differentiable Q).analyticAt z).meromorphicOrderAt_nonneg
     · have hpm0 : poleMultiplicity f z = 0 := by
         by_contra hne; exact hz (hfin.mem_toFinset.mpr (Nat.pos_of_ne_zero hne))
-      rw [hpm0]; exact_mod_cast (D.differentiable.analyticAt z).meromorphicOrderAt_nonneg
+      rw [hpm0]
+      exact_mod_cast ((Polynomial.differentiable D).analyticAt z).meromorphicOrderAt_nonneg
   have hh_ord_nn : ∀ z : ℂ, 0 ≤ meromorphicOrderAt h z := fun z ↦ by
     have hmul_eq : h = (fun w ↦ D.eval w) * f := rfl
     rw [hmul_eq, meromorphicOrderAt_mul (hDm z) (hf z)]
@@ -772,7 +788,8 @@ private lemma isRationalFunction_of_finite_poles_frequently_le_log {f : ℂ → 
     rw [characteristic_congr_codiscrete hg_eq (by linarith)]
     have hmul : characteristic (fun z ↦ D.eval z * f z) ⊤ R ≤
         characteristic (fun z ↦ D.eval z) ⊤ R + characteristic f ⊤ R :=
-      characteristic_mul_top_le_add (fun z ↦ (D.differentiable.analyticAt z).meromorphicAt) hf hR1
+      characteristic_mul_top_le_add
+        (fun z ↦ ((Polynomial.differentiable D).analyticAt z).meromorphicAt) hf hR1
     linarith
   obtain ⟨p, hp⟩ := exists_poly_of_frequently_characteristic_le_mul_log hg_diff hg_freq
   refine (isRationalFunction_def f).mpr ⟨algebraMap ℂ[X] (RatFunc ℂ) p /
@@ -920,66 +937,38 @@ theorem isTranscendental_iff_not_isRationalFunction {f : ℂ → ℂ} (hf : Mero
     exact hnotrat (isRationalFunction_of_finite_poles_frequently_le_log hf hfin hfreq)
 
 /-- The Nevanlinna deficiency `δ(α, f) = 1 - limsup_{r → ∞} N(r, 1 / (f - α)) / T(r, f)`
-of a meromorphic function `f : ℂ → ℂ` at a finite complex value `α : ℂ`. -/
-noncomputable def deficiency (f : ℂ → ℂ) (α : ℂ) : ℝ :=
-  1 - (limsup (fun r : ℝ ↦
-    ENNReal.ofReal (logCounting (fun z ↦ f z - α) 0 r / characteristic f ⊤ r)) atTop).toReal
+of a meromorphic function `f : ℂ → ℂ` at a finite complex value `α : ℂ`, factored onto
+`ValueDistribution.classicalDeficiency`. -/
+@[expose] noncomputable def deficiency (f : ℂ → ℂ) (α : ℂ) : ℝ :=
+  classicalDeficiency f α
+
+/-- Unification of `ValueDistribution.deficiency` and `ValueDistribution.classicalDeficiency`. -/
+theorem deficiency_eq_classicalDeficiency (f : ℂ → ℂ) (α : ℂ) :
+    deficiency f α = classicalDeficiency f α := rfl
 
 /-- Definitional formula for `ValueDistribution.deficiency`. -/
 theorem deficiency_def (f : ℂ → ℂ) (α : ℂ) :
     deficiency f α =
       1 - (limsup (fun r : ℝ ↦
-        ENNReal.ofReal (logCounting (fun z ↦ f z - α) 0 r / characteristic f ⊤ r)) atTop).toReal :=
-  rfl
+        ENNReal.ofReal
+          (logCounting (fun z ↦ f z - α) 0 r / characteristic f ⊤ r)) atTop).toReal := by
+  have hlc : logCounting f (α : WithTop ℂ) = logCounting (fun z ↦ f z - α) 0 :=
+    logCounting_coe_eq_logCounting_sub_const_zero
+  rw [deficiency_eq_classicalDeficiency, classicalDeficiency_eq_one_sub_toReal_limsup]
+  simp_rw [hlc]
 
 /-- The Nevanlinna deficiency satisfies `deficiency f α ≤ 1`. -/
-theorem deficiency_le_one (f : ℂ → ℂ) (α : ℂ) : deficiency f α ≤ 1 := by
-  rw [deficiency_def]; linarith [ENNReal.toReal_nonneg (a := limsup (fun r : ℝ ↦
-    ENNReal.ofReal (logCounting (fun z ↦ f z - α) 0 r / characteristic f ⊤ r)) atTop)]
+theorem deficiency_le_one (f : ℂ → ℂ) (α : ℂ) : deficiency f α ≤ 1 :=
+  classicalDeficiency_le_one f α
 
 /-- For any transcendental meromorphic function `f` and any `α : ℂ`, the Nevanlinna deficiency
 satisfies `0 ≤ deficiency f α`. -/
 theorem deficiency_nonneg {f : ℂ → ℂ} (hf : IsTranscendental f) (α : ℂ) :
     0 ≤ deficiency f α := by
-  rw [deficiency_def, sub_nonneg]
-  let g : ℂ → ℂ := fun z ↦ f z - α
-  have hg : Meromorphic g := hf.meromorphic.fun_sub (Meromorphic.const α)
-  set K : ℝ := max |Real.log ‖g 0‖| |Real.log ‖meromorphicTrailingCoeffAt g 0‖|
-  set C : ℝ := K + posLog ‖-α‖ + Real.log 2
-  have hle_one : limsup (fun r : ℝ ↦
-      ENNReal.ofReal (logCounting g 0 r / characteristic f ⊤ r)) atTop ≤ 1 := by
-    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-    have hε_pos : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.mpr hε
-    have hlim : Tendsto (fun r : ℝ ↦ C / characteristic f ⊤ r) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop hf.tendsto_characteristic_top_atTop
-    have hev : ∀ᶠ r : ℝ in atTop,
-        ENNReal.ofReal (logCounting g 0 r / characteristic f ⊤ r) ≤ 1 + (ε : ℝ≥0∞) := by
-      filter_upwards [eventually_ge_atTop (1 : ℝ), ((isTranscendental_def f).mp hf).2.1,
-        hlim.eventually (Iio_mem_nhds hε_pos)] with r hr1 hT_pos hCdiv
-      have hT_sub : characteristic g ⊤ r ≤ characteristic f ⊤ r + posLog ‖-α‖ + Real.log 2 := by
-        have hadd := characteristic_add_top_le hf.meromorphic (Meromorphic.const (-α)) hr1
-        have hge : g = f + fun _ ↦ -α := funext fun z ↦ by simp [g, sub_eq_add_neg]
-        rw [← hge, characteristic_const] at hadd; exact hadd
-      have hinv : characteristic g⁻¹ ⊤ r ≤ characteristic g ⊤ r + K := by
-        linarith [(abs_le.mp (characteristic_sub_characteristic_inv_le hg (R := r))).1]
-      have hN_le : logCounting g 0 r ≤ characteristic f ⊤ r + C := by
-        have hm_nn : 0 ≤ proximity g⁻¹ ⊤ r := proximity_nonneg r
-        have hN_inv : logCounting g 0 r = logCounting g⁻¹ ⊤ r := by rw [logCounting_inv]
-        have hT_def : characteristic g⁻¹ ⊤ r = proximity g⁻¹ ⊤ r + logCounting g⁻¹ ⊤ r := rfl
-        dsimp only [C]; linarith
-      have hdiv : logCounting g 0 r / characteristic f ⊤ r ≤ 1 + (ε : ℝ) := calc
-        logCounting g 0 r / characteristic f ⊤ r
-            ≤ (characteristic f ⊤ r + C) / characteristic f ⊤ r :=
-              div_le_div_of_nonneg_right hN_le hT_pos.le
-        _ = 1 + C / characteristic f ⊤ r := by rw [add_div, div_self hT_pos.ne']
-        _ ≤ 1 + (ε : ℝ) := by linarith [mem_Iio.mp hCdiv]
-      calc ENNReal.ofReal (logCounting g 0 r / characteristic f ⊤ r)
-          ≤ ENNReal.ofReal (1 + (ε : ℝ)) := ENNReal.ofReal_le_ofReal hdiv
-        _ = 1 + (ε : ℝ≥0∞) := by
-            rw [ENNReal.ofReal_add zero_le_one hε_pos.le, ENNReal.ofReal_one,
-              ENNReal.ofReal_coe_nnreal]
-    exact Filter.limsup_le_of_le (by isBoundedDefault) hev
-  exact (ENNReal.toReal_mono ENNReal.one_ne_top hle_one).trans_eq ENNReal.toReal_one
+  rw [deficiency_eq_classicalDeficiency,
+    classicalDeficiency_eq_toReal_nevanlinnaDeficiency hf.meromorphic
+      hf.not_eventuallyEq_codiscrete_const α]
+  exact ENNReal.toReal_nonneg
 
 end TranscendenceAndDeficiency
 
@@ -1276,10 +1265,10 @@ end ClunieLemma
 
 section Witnesses
 
-/-- Positive witness for Clunie's lemma: `f = Complex.exp` is transcendental of finite order and
-satisfies `f ^ 1 * (f' - f) = 0`, yielding `proximity (evalRatDiffPoly (X 1 - X 0) exp) ⊤ = O(log)`.
--/
-theorem clunie_witness_exp :
+-- Positive witness for Clunie's lemma: `f = Complex.exp` is transcendental of finite order and
+-- satisfies `f ^ 1 * (f' - f) = 0`, yielding
+-- `proximity (evalRatDiffPoly (X 1 - X 0) exp) ⊤ = O(log)`.
+example :
     IsTranscendental Complex.exp ∧ IsFiniteNevanlinnaOrder Complex.exp ∧
       proximity (evalRatDiffPoly (MvPolynomial.X 1 - MvPolynomial.X 0) Complex.exp) ⊤
         =O[atTop] Real.log := by
@@ -1393,8 +1382,8 @@ theorem clunie_sharpness_cexp_sq :
   have hQ_supp : Q.support ⊆ {Finsupp.single 0 1} := fun d hd ↦ by
     rw [MvPolynomial.mem_support_iff] at hd
     simp only [Q, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X] at hd
-    by_cases h : Finsupp.single 0 1 = d
-    · exact Finset.mem_singleton.mpr h.symm
+    by_cases h : d = Finsupp.single 0 1
+    · exact Finset.mem_singleton.mpr h
     · simp [h] at hd
   have hne01 : (0 : ℕ →₀ ℕ) ≠ Finsupp.single 1 1 := (Finsupp.single_ne_zero.mpr one_ne_zero).symm
   have hne00 : (0 : ℕ →₀ ℕ) ≠ Finsupp.single 0 1 := (Finsupp.single_ne_zero.mpr one_ne_zero).symm
@@ -1403,17 +1392,17 @@ theorem clunie_sharpness_cexp_sq :
   have hP_supp : P.support ⊆ {0, Finsupp.single 1 1, Finsupp.single 0 1} := fun d hd ↦ by
     rw [MvPolynomial.mem_support_iff] at hd
     simp only [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, MvPolynomial.coeff_C_mul,
-      AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub, Finsupp.add_apply,
-      Finsupp.sub_apply] at hd
+      AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub, add_apply,
+      sub_apply] at hd
     by_contra hnot
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-    exact hd (by simp [Ne.symm hnot.1, Ne.symm hnot.2.1, Ne.symm hnot.2.2])
+    exact hd (by simp [hnot.1, hnot.2.1, hnot.2.2])
   have hP0 : P.coeff 0 = Complex.exp := by
-    simp [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, hne01.symm, hne00.symm]
+    simp [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, hne01, hne00]
   have hP1 : P.coeff (Finsupp.single 1 1) = (1 : ℂ → ℂ) := by
-    simp [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, hne01, hne10.symm]
+    simp [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, hne10]
   have hP01 : P.coeff (Finsupp.single 0 1) = fun z : ℂ ↦ -(2 * z) := by
-    ext z; simp [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, hne00, hne10]
+    ext z; simp [P, MvPolynomial.coeff_C, MvPolynomial.coeff_X, hne10.symm]
   have hQ01 : Q.coeff (Finsupp.single 0 1) = Complex.exp := by
     simp [Q, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
   have hP_eval : ∀ z : ℂ, evalMeromDiffPoly P f z = Complex.exp z := fun z ↦ by

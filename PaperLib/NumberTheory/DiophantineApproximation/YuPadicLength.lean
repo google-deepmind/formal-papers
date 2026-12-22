@@ -182,7 +182,7 @@ private theorem card_exactExp_succ (c' k : ℕ) :
 private theorem pow_ideal_span_eq_span_monomials {R : Type*} [CommRing R]
     {c : ℕ} (g : Fin c → R) (k : ℕ) :
     Ideal.span (Set.range g) ^ k =
-      Ideal.span (Set.range fun u : exactExp c k ↦ ∏ i : Fin c, g i ^ u.1 i) := by
+      Ideal.span (Set.range fun u : exactExp c k ↦ ∏ i : Fin c, g i ^ u.val i) := by
   classical
   set I := Ideal.span (Set.range g)
   induction k with
@@ -327,7 +327,7 @@ theorem length_localizedModule_pow_le
         Module.length_eq_add_of_exact (LinearMap.ker π).subtype π
           (Submodule.subtype_injective _) hπ_surj (LinearMap.exact_subtype_ker_map π)
       -- Surjection `Φ : (exactExp (c'+1) k → (R ⧸ I)_p) →ₗ[R_p] ker π`.
-      let mon : exactExp (c' + 1) k → R := fun u ↦ ∏ i : Fin (c' + 1), g i ^ u.1 i
+      let mon : exactExp (c' + 1) k → R := fun u ↦ ∏ i : Fin (c' + 1), g i ^ u.val i
       have hmon_mem : ∀ u, mon u ∈ I ^ k := by
         intro u
         rw [pow_ideal_span_eq_span_monomials]
@@ -345,7 +345,7 @@ theorem length_localizedModule_pow_le
         fun _ _ ↦ rfl
       have hq_μ : ∀ u (x : R ⧸ I), q (μ u x) = 0 := by
         intro u x
-        induction x using Quotient.inductionOn' with | h r =>
+        induction x using Quotient.inductionOn with | h r =>
         change q (Ideal.Quotient.mk (I ^ (k + 1)) (mon u * r)) = 0
         rw [hq_mk, Ideal.Quotient.eq_zero_iff_mem]
         exact Ideal.mul_mem_right r _ (hmon_mem u)
@@ -371,7 +371,7 @@ theorem length_localizedModule_pow_le
       have hΦ_surj : Function.Surjective Φ := by
         rintro ⟨z, hz⟩
         induction z using LocalizedModule.induction_on with | h x s =>
-        induction x using Quotient.inductionOn' with | h r =>
+        induction x using Quotient.inductionOn with | h r =>
         rw [LinearMap.mem_ker, hπ_mk] at hz
         have hmk0 : LocalizedModule.mk (Ideal.Quotient.mk (I ^ k) r) s =
             LocalizedModule.mk (0 : R ⧸ I ^ k) 1 := by
@@ -637,7 +637,7 @@ private theorem length_localizedModule_sup_pow_le {R : Type*} [CommRing R] (p : 
     let Φ : LocalizedModule p.primeCompl (R ⧸ I_1) →ₗ[R_p] LinearMap.ker π :=
       { toFun := fun z ↦ ⟨locMapOfLinear p μ z, by
           induction z using LocalizedModule.induction_on with | h y u =>
-          induction y using Quotient.inductionOn' with | h r =>
+          induction y using Quotient.inductionOn with | h r =>
           change LocalizedModule.mk (q (μ (Ideal.Quotient.mk I_1 r))) u = 0
           have h0 : q (μ (Ideal.Quotient.mk I_1 r)) = 0 := by
             change Ideal.Quotient.mk I_s (x ^ s * r) = 0
@@ -649,7 +649,7 @@ private theorem length_localizedModule_sup_pow_le {R : Type*} [CommRing R] (p : 
     have hΦ_surj : Function.Surjective Φ := by
       rintro ⟨z, hz⟩
       induction z using LocalizedModule.induction_on with | h y u =>
-      induction y using Quotient.inductionOn' with | h r =>
+      induction y using Quotient.inductionOn with | h r =>
       have hmk0 : LocalizedModule.mk (Ideal.Quotient.mk I_s r) u =
           LocalizedModule.mk (0 : R ⧸ I_s) 1 := by
         rw [LocalizedModule.zero_mk]; exact hz
@@ -799,7 +799,7 @@ private noncomputable def polyCoeffLift {k R : Type*} [CommRing k] [CommRing R] 
       (f.sum fun j r ↦ Polynomial.monomial j (d r)).coeff m = d (f.coeff m) := by
     intro f m
     simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-    rw [Finset.sum_ite_eq' f.support m]
+    rw [Finset.sum_ite_eq f.support m]
     by_cases hm : m ∈ f.support
     · simp [hm]
     · simp [hm, Polynomial.notMem_support_iff.mp hm]
@@ -838,7 +838,7 @@ private theorem polyCoeffLift_C {k R : Type*} [CommRing k] [CommRing R] [Algebra
     (Polynomial.C (d r)).coeff m
   simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
     Polynomial.coeff_C]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hm : m = 0
   · subst hm
     by_cases hr : r = 0
@@ -854,7 +854,7 @@ private theorem polyCoeffLift_X {k R : Type*} [CommRing k] [CommRing R] [Algebra
   ext m
   change ((Polynomial.X : R[X]).sum fun j a ↦ Polynomial.monomial j (d a)).coeff m = 0
   simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hm
   · rw [Polynomial.coeff_X]; split_ifs <;> simp [d.map_one_eq_zero]
   · rfl
@@ -1137,11 +1137,12 @@ theorem length_localizedModule_ge_prod_weighted
     have hof_eq : ∀ r : R, algebraMap R S r = AdjoinRoot.of f r := fun _ ↦ rfl
     let ψ : LocalizedModule p.primeCompl (S ⧸ J) →ₗ[R_p] M_q :=
       { toFun := fun x ↦ LocalizedModule.liftOn x
-          (fun a ↦ LocalizedModule.mk a.1 ⟨AdjoinRoot.of f a.2.1, hof_primeCompl a.2.1 a.2.2⟩)
+          (fun a ↦ LocalizedModule.mk a.1 ⟨AdjoinRoot.of f a.2.val, hof_primeCompl a.2.val
+              a.2.property⟩)
           (fun a b hab ↦ by
             rcases hab with ⟨u, hu⟩
             rw [LocalizedModule.mk_eq]
-            refine ⟨⟨AdjoinRoot.of f u.1, hof_primeCompl u.1 u.2⟩, ?_⟩
+            refine ⟨⟨AdjoinRoot.of f u.val, hof_primeCompl u.val u.property⟩, ?_⟩
             simpa only [Submonoid.smul_def, hR_smul] using hu)
         map_add' := fun x y ↦ by
           induction x using LocalizedModule.induction_on with | h x₁ s₁ =>
@@ -1160,10 +1161,10 @@ theorem length_localizedModule_ge_prod_weighted
           induction x using LocalizedModule.induction_on with | h x t =>
           change LocalizedModule.liftOn (Localization.mk r s • LocalizedModule.mk x t) _ _ =
             locMap (Localization.mk r s) •
-              LocalizedModule.mk x ⟨AdjoinRoot.of f t.1, hof_primeCompl t.1 t.2⟩
+              LocalizedModule.mk x ⟨AdjoinRoot.of f t.val, hof_primeCompl t.val t.property⟩
           have hloc : locMap (Localization.mk r s) =
               Localization.mk (AdjoinRoot.of f r)
-                ⟨AdjoinRoot.of f s.1, hof_primeCompl s.1 s.2⟩ := by
+                ⟨AdjoinRoot.of f s.val, hof_primeCompl s.val s.property⟩ := by
             rw [Localization.mk_eq_mk'_apply, Localization.mk_eq_mk'_apply]
             exact IsLocalization.map_mk' _ r s
           rw [LocalizedModule.mk_smul_mk, LocalizedModule.liftOn_mk, hloc,
@@ -1176,7 +1177,7 @@ theorem length_localizedModule_ge_prod_weighted
       induction s using Finset.induction_on with
       | empty => simp
       | insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+        rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
     have hψ_surj : Function.Surjective ψ := by
       intro z
       induction z using LocalizedModule.induction_on with | h y u =>
@@ -1332,7 +1333,7 @@ theorem length_localizedModule_ge_prod_weighted
         map_add' := fun x y ↦ by ext i; simp
         map_smul' := fun r x ↦ by
           ext i
-          rw [map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul]
+          rw [map_smul, smul_apply, smul_eq_mul, map_mul]
           rfl }
     have htoProd_surj : Function.Surjective toProd := by
       intro v
@@ -1342,10 +1343,10 @@ theorem length_localizedModule_ge_prod_weighted
       change Ideal.Quotient.mk I (b.repr (∑ j : Fin M, r j • b j) i) = v i
       rw [map_sum, hsum_apply, Finset.sum_eq_single i
         (fun j _ hj ↦ by
-          rw [map_smul, b.repr_self, Finsupp.smul_apply, Finsupp.single_eq_of_ne hj.symm,
+          rw [map_smul, b.repr_self, smul_apply, Finsupp.single_eq_of_ne hj.symm,
             smul_zero])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
-      rw [map_smul, b.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+      rw [map_smul, b.repr_self, smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
       exact hr i
     have htoProd_ker : LinearMap.ker toProd = J.restrictScalars R := by
       ext x
@@ -1367,7 +1368,7 @@ theorem length_localizedModule_ge_prod_weighted
           have hof : AdjoinRoot.of f r = r • (1 : S) := by
             rw [Algebra.smul_def, hof_eq, mul_one]
           change Ideal.Quotient.mk I (b.repr (AdjoinRoot.of f r) i) = 0
-          rw [hof, map_smul, Finsupp.smul_apply, smul_eq_mul, Ideal.Quotient.eq_zero_iff_mem]
+          rw [hof, map_smul, smul_apply, smul_eq_mul, Ideal.Quotient.eq_zero_iff_mem]
           exact Ideal.mul_mem_right _ _ hr
         · ext i
           have hrepr_y : ∀ j : Fin M, b.repr y j ∈ I := fun j ↦
@@ -1380,7 +1381,7 @@ theorem length_localizedModule_ge_prod_weighted
           change Ideal.Quotient.mk I (b.repr (s • y) i) = 0
           rw [hsy, map_sum, hsum_apply, map_sum]
           refine Finset.sum_eq_zero fun j _ ↦ ?_
-          rw [map_smul, Finsupp.smul_apply, smul_eq_mul, Ideal.Quotient.eq_zero_iff_mem]
+          rw [map_smul, smul_apply, smul_eq_mul, Ideal.Quotient.eq_zero_iff_mem]
           exact Ideal.mul_mem_right _ _ (hrepr_y j)
     let eQuot : (S ⧸ J) ≃ₗ[R] (Fin M → R ⧸ I) :=
       (Submodule.quotEquivOfEq (J.restrictScalars R) (LinearMap.ker toProd)

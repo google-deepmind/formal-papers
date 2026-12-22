@@ -58,6 +58,11 @@ quadratic-order separation witnesses.
   `PaperLib.Polynomial.not_decompositionMonoid_quadraticAlgebra_sqrtNegFive`,
   `PaperLib.Polynomial.not_isGCDMonoid_quadraticAlgebra_sqrtNegFive`, and
   `PaperLib.Polynomial.not_uniqueFactorizationMonoid_quadraticAlgebra_sqrtNegFive`.
+
+## References
+
+* Magdalena Jankowska, Lukasz Matysiak, *A polynomial composites and monoid domains as algebraic
+  structures and their applications*, arXiv:2105.15145 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

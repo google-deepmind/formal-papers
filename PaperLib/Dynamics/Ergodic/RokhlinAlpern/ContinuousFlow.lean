@@ -17,6 +17,11 @@ standard Lean axioms
 ## Main declarations
 
 - `MeasureTheory.exists_continuous_rokhlin_tower`.
+
+## References
+
+* Sovanlal Mondal, *Grid method for divergence of averages*, arXiv:2207.09032 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ private lemma crossSection_slice_Ico_dyadic {ρ : Measure ℝ} {L : ℝ} (hL : 0
   rw [hsub, hsplit (j - i) (Nat.sub_le j i |>.trans hj),
     measure_iUnion (hpair (j - i)) (fun _ ↦ measurableSet_Ico)]
   have hstep' : ∀ m : Fin (j - i), ρ (Ico ((m : ℝ) * d) (((m : ℕ) + 1 : ℝ) * d)) = ρ (Ico 0 d) :=
-    fun m ↦ hstep ⟨m.1, lt_of_lt_of_le m.2 (Nat.sub_le j i |>.trans hj)⟩
+    fun m ↦ hstep ⟨m.val, lt_of_lt_of_le m.isLt (Nat.sub_le j i |>.trans hj)⟩
   simp only [hstep', tsum_fintype, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, h0d]
   rw [← mul_assoc, mul_comm ((j - i : ℕ) : ℝ≥0∞) c, mul_assoc, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
@@ -616,10 +621,10 @@ private lemma exists_crossSection_tube_with_height {X : Type*} [MeasurableSpace 
   have hU_sm_m : MeasurableSet U_sm := hU₀m.inter (hπ₀m hS₁m)
   let M_step : ℕ := Nat.ceil (H / δ) + 1
   let piece : Fin M_step → Set X := fun m ↦
-    ((-((m.1 : ℝ) * δ)) +ᵥ · : X → X) ⁻¹' U_sm ∩
-      {y | (m.1 : ℝ) * δ + τ₀ ((-((m.1 : ℝ) * δ)) +ᵥ y) < H}
+    ((-((m.val : ℝ) * δ)) +ᵥ · : X → X) ⁻¹' U_sm ∩
+      {y | (m.val : ℝ) * δ + τ₀ ((-((m.val : ℝ) * δ)) +ᵥ y) < H}
   have hpiece_m : ∀ m : Fin M_step, MeasurableSet (piece m) := fun m ↦
-    (measurable_const_vadd (-((m.1 : ℝ) * δ)) hU_sm_m).inter <|
+    (measurable_const_vadd (-((m.val : ℝ) * δ)) hU_sm_m).inter <|
       ((measurable_const.add (hτ₀m.comp (measurable_const_vadd _))) measurableSet_Iio)
   let U₁ : Set X := ⋃ m : Fin M_step, piece m
   have hU₁m : MeasurableSet U₁ := MeasurableSet.iUnion hpiece_m
@@ -643,9 +648,9 @@ private lemma exists_crossSection_tube_with_height {X : Type*} [MeasurableSpace 
       by rw [mem_ofPred_eq, hsh, hrτ]; linarith [ht.2]⟩, by rw [hsh, hrτ]; ring⟩
   have hpiece_unique : ∀ y, ∀ m₁ m₂ : Fin M_step, y ∈ piece m₁ → y ∈ piece m₂ → m₁ = m₂ := by
     intro y m₁ m₂ ⟨hm₁U, hm₁H⟩ ⟨hm₂U, hm₂H⟩
-    let z₁ := (-((m₁.1 : ℝ) * δ)) +ᵥ y; let z₂ := (-((m₂.1 : ℝ) * δ)) +ᵥ y
+    let z₁ := (-((m₁.val : ℝ) * δ)) +ᵥ y; let z₂ := (-((m₂.val : ℝ) * δ)) +ᵥ y
     let x₁ := π₀ z₁; let x₂ := π₀ z₂
-    let t₁ := (m₁.1 : ℝ) * δ + τ₀ z₁; let t₂ := (m₂.1 : ℝ) * δ + τ₀ z₂
+    let t₁ := (m₁.val : ℝ) * δ + τ₀ z₁; let t₂ := (m₂.val : ℝ) * δ + τ₀ z₂
     have ht₁I : t₁ ∈ Ico 0 H := ⟨add_nonneg (mul_nonneg (Nat.cast_nonneg _) hδ.le)
       (hout₀ z₁ hm₁U.1).1.1, hm₁H⟩
     have ht₂I : t₂ ∈ Ico 0 H := ⟨add_nonneg (mul_nonneg (Nat.cast_nonneg _) hδ.le)
@@ -666,17 +671,17 @@ private lemma exists_crossSection_tube_with_height {X : Type*} [MeasurableSpace 
     apply Fin.ext; by_contra hne
     have hτ₁ := (hout₀ z₁ hm₁U.1).1; have hτ₂ := (hout₀ z₂ hm₂U.1).1
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hm : ((m₁.1 : ℝ) + 1) ≤ (m₂.1 : ℝ) := by exact_mod_cast hlt
+    · have hm : ((m₁.val : ℝ) + 1) ≤ (m₂.val : ℝ) := by exact_mod_cast hlt
       dsimp [t₁, t₂] at ht_eq; nlinarith [hτ₁.2, hτ₂.1]
-    · have hm : ((m₂.1 : ℝ) + 1) ≤ (m₁.1 : ℝ) := by exact_mod_cast hgt
+    · have hm : ((m₂.val : ℝ) + 1) ≤ (m₁.val : ℝ) := by exact_mod_cast hgt
       dsimp [t₁, t₂] at ht_eq; nlinarith [hτ₂.2, hτ₁.1]
   classical
   let τ₁ : X → ℝ := fun y ↦ Finset.univ.sum fun m : Fin M_step ↦
-    (piece m).indicator (fun z ↦ (m.1 : ℝ) * δ + τ₀ ((-((m.1 : ℝ) * δ)) +ᵥ z)) y
+    (piece m).indicator (fun z ↦ (m.val : ℝ) * δ + τ₀ ((-((m.val : ℝ) * δ)) +ᵥ z)) y
   have hτ₁m : Measurable τ₁ := Finset.measurable_sum Finset.univ fun m _ ↦
     (measurable_const.add (hτ₀m.comp (measurable_const_vadd _))).indicator (hpiece_m m)
   have hτ₁_piece : ∀ m : Fin M_step, ∀ y ∈ piece m,
-      τ₁ y = (m.1 : ℝ) * δ + τ₀ ((-((m.1 : ℝ) * δ)) +ᵥ y) := fun m y hy ↦ by
+      τ₁ y = (m.val : ℝ) * δ + τ₀ ((-((m.val : ℝ) * δ)) +ᵥ y) := fun m y hy ↦ by
     dsimp [τ₁]; rw [Finset.sum_eq_single m (fun m' _ hm' ↦
       indicator_of_notMem (fun hy' ↦ hm' (hpiece_unique y m' m hy' hy)) _) (by simp)]
     exact indicator_of_mem hy _
@@ -687,9 +692,9 @@ private lemma exists_crossSection_tube_with_height {X : Type*} [MeasurableSpace 
     rintro y hyU₁; rcases mem_iUnion.mp hyU₁ with ⟨m, hym⟩
     rw [hτ₁_piece m y hym]
     refine ⟨⟨add_nonneg (mul_nonneg (Nat.cast_nonneg _) hδ.le) (hout₀ _ hym.1.1).1.1, hym.2⟩, ?_⟩
-    have h : (-τ₀ ((-((m.1 : ℝ) * δ)) +ᵥ y)) +ᵥ ((-((m.1 : ℝ) * δ)) +ᵥ y) ∈ S₁ := hym.1.2
-    have heq : (-((m.1 : ℝ) * δ + τ₀ ((-((m.1 : ℝ) * δ)) +ᵥ y))) +ᵥ y =
-        (-τ₀ ((-((m.1 : ℝ) * δ)) +ᵥ y)) +ᵥ ((-((m.1 : ℝ) * δ)) +ᵥ y) := by
+    have h : (-τ₀ ((-((m.val : ℝ) * δ)) +ᵥ y)) +ᵥ ((-((m.val : ℝ) * δ)) +ᵥ y) ∈ S₁ := hym.1.2
+    have heq : (-((m.val : ℝ) * δ + τ₀ ((-((m.val : ℝ) * δ)) +ᵥ y))) +ᵥ y =
+        (-τ₀ ((-((m.val : ℝ) * δ)) +ᵥ y)) +ᵥ ((-((m.val : ℝ) * δ)) +ᵥ y) := by
       simp only [← add_vadd]; congr 1; ring
     exact heq ▸ h
   have hU₁A : U₁ ⊆ A := fun y hyU₁ ↦ by
@@ -752,43 +757,45 @@ private lemma exists_global_crossSection_tube_with_height {X : Type*} [Measurabl
           (fun h21 ↦ (hc hℱ₁c).2 hp₁ (h21 hp₂) hne)⟩, fun _ ↦ subset_sUnion_of_mem⟩
   obtain ⟨hℱ_good, hℱ_disj⟩ := hℱ_max.prop
   have hℱ_cnt : Countable ℱ := by
-    have hcnt : ({p : ℱ | 0 < μ (flowSat p.1.2.1)} : Set ℱ).Countable :=
-      Measure.countable_meas_pos_of_disjoint_iUnion (fun p ↦ hsat_meas (hℱ_good p.1 p.2).2.1)
-        (fun p₁ p₂ hne ↦ hℱ_disj p₁.2 p₂.2 (Subtype.coe_ne_coe.mpr hne))
-    have huniv : ({p : ℱ | 0 < μ (flowSat p.1.2.1)} : Set ℱ) = Set.univ :=
+    have hcnt : ({p : ℱ | 0 < μ (flowSat p.val.2.1)} : Set ℱ).Countable :=
+      Measure.countable_meas_pos_of_disjoint_iUnion (fun p ↦ hsat_meas
+          (hℱ_good p.val p.property).2.1)
+        (fun p₁ p₂ hne ↦ hℱ_disj p₁.property p₂.property (Subtype.coe_ne_coe.mpr hne))
+    have huniv : ({p : ℱ | 0 < μ (flowSat p.val.2.1)} : Set ℱ) = Set.univ :=
       eq_univ_of_forall fun p ↦
-        (hℱ_good p.1 p.2).2.2.1.trans_le (measure_mono (hsat_sub p.1.2.1))
+        (hℱ_good p.val p.property).2.2.1.trans_le (measure_mono (hsat_sub p.val.2.1))
     rw [huniv] at hcnt
     exact countable_univ_iff.mp hcnt
-  let S_all : Set X := ⋃ p : ℱ, p.1.1
-  let U_all : Set X := ⋃ p : ℱ, p.1.2.1
-  have hSm : MeasurableSet S_all := MeasurableSet.iUnion fun p ↦ (hℱ_good p.1 p.2).1
-  have hUm : MeasurableSet U_all := MeasurableSet.iUnion fun p ↦ (hℱ_good p.1 p.2).2.1
-  have hU_disj : Pairwise (Disjoint on fun p : ℱ ↦ p.1.2.1) := fun p₁ p₂ hne ↦
-    (hℱ_disj p₁.2 p₂.2 (Subtype.coe_ne_coe.mpr hne)).mono (hsat_sub _) (hsat_sub _)
+  let S_all : Set X := ⋃ p : ℱ, p.val.1
+  let U_all : Set X := ⋃ p : ℱ, p.val.2.1
+  have hSm : MeasurableSet S_all := MeasurableSet.iUnion fun p ↦ (hℱ_good p.val p.property).1
+  have hUm : MeasurableSet U_all := MeasurableSet.iUnion fun p ↦ (hℱ_good p.val p.property).2.1
+  have hU_disj : Pairwise (Disjoint on fun p : ℱ ↦ p.val.2.1) := fun p₁ p₂ hne ↦
+    (hℱ_disj p₁.property p₂.property (Subtype.coe_ne_coe.mpr hne)).mono (hsat_sub _) (hsat_sub _)
   classical
   let τ_all : X → ℝ := fun y ↦
-    if h : ∃ p : ℱ, y ∈ p.1.2.1 then (Classical.choose h).1.2.2 y else 0
-  have hτ_eq : ∀ (p : ℱ) {y : X}, y ∈ p.1.2.1 → τ_all y = p.1.2.2 y := fun p {y} hy ↦ by
-    have hex : ∃ q : ℱ, y ∈ q.1.2.1 := ⟨p, hy⟩
+    if h : ∃ p : ℱ, y ∈ p.val.2.1 then (Classical.choose h).val.2.2 y else 0
+  have hτ_eq : ∀ (p : ℱ) {y : X}, y ∈ p.val.2.1 → τ_all y = p.val.2.2 y := fun p {y} hy ↦ by
+    have hex : ∃ q : ℱ, y ∈ q.val.2.1 := ⟨p, hy⟩
     have hch : Classical.choose hex = p :=
       by_contra fun hne ↦ Set.disjoint_left.mp (hU_disj hne) (Classical.choose_spec hex) hy
     dsimp [τ_all]; split_ifs; rw [hch]
   have hτm : Measurable τ_all := measurable_disjoint_iUnion_glue
-    (fun p : ℱ ↦ (hℱ_good p.1 p.2).2.1) hU_disj (fun p ↦ (hℱ_good p.1 p.2).2.2.2.1) hτ_eq
+    (fun p : ℱ ↦ (hℱ_good p.val p.property).2.1) hU_disj (fun p ↦
+        (hℱ_good p.val p.property).2.2.2.1) hτ_eq
     (fun hall ↦ by
       dsimp [τ_all]; split_ifs with h
       · exact (hall h.choose h.choose_spec).elim
       · rfl)
   have hin_all : ∀ x ∈ S_all, ∀ t ∈ Ico 0 H, t +ᵥ x ∈ U_all ∧ τ_all (t +ᵥ x) = t := by
     intro x hx t ht; rcases mem_iUnion.mp hx with ⟨p, hxp⟩
-    obtain ⟨htU, htτ⟩ := (hℱ_good p.1 p.2).2.2.2.2.1 x hxp t ht
+    obtain ⟨htU, htτ⟩ := (hℱ_good p.val p.property).2.2.2.2.1 x hxp t ht
     exact ⟨mem_iUnion.mpr ⟨p, htU⟩, (hτ_eq p htU).trans htτ⟩
   have hout_all : ∀ y ∈ U_all, τ_all y ∈ Ico 0 H ∧ (-τ_all y) +ᵥ y ∈ S_all := by
     intro y hy; rcases mem_iUnion.mp hy with ⟨p, hyp⟩; rw [hτ_eq p hyp]
-    obtain ⟨hτI, hπS⟩ := (hℱ_good p.1 p.2).2.2.2.2.2 y hyp
+    obtain ⟨hτI, hπS⟩ := (hℱ_good p.val p.property).2.2.2.2.2 y hyp
     exact ⟨hτI, mem_iUnion.mpr ⟨p, hπS⟩⟩
-  have hsat_union : flowSat U_all = ⋃ p : ℱ, flowSat p.1.2.1 := by
+  have hsat_union : flowSat U_all = ⋃ p : ℱ, flowSat p.val.2.1 := by
     ext z; simp only [flowSat, U_all, image_iUnion, mem_iUnion]
     exact ⟨fun ⟨k, p, h⟩ ↦ ⟨p, k, h⟩, fun ⟨p, k, h⟩ ↦ ⟨k, p, h⟩⟩
   refine ⟨S_all, U_all, τ_all, hSm, hUm, hτm, hin_all, hout_all, ?_⟩
@@ -832,7 +839,8 @@ private lemma measure_compl_chopped_tower_le {X : Type*} [MeasurableSpace X]
     let S' : Set X := {x ∈ S | k_ret x ≠ ⊤}
     let U_L : Set X := U ∩ (fun y ↦ (-τ y) +ᵥ y) ⁻¹' S' ∩ τ ⁻¹' Ico 0 L
     let T_tower : Set X := ⋃ p : Σ m : ℕ, {k : ℕ // m < k},
-      (((p.1 : ℝ) * L) +ᵥ · : X → X) '' (U_L ∩ (fun y ↦ (-τ y) +ᵥ y) ⁻¹' {x ∈ S' | q_ret x = p.2.1})
+      (((p.1 : ℝ) * L) +ᵥ · : X →
+          X) '' (U_L ∩ (fun y ↦ (-τ y) +ᵥ y) ⁻¹' {x ∈ S' | q_ret x = p.2.val})
     (M : ℝ≥0∞) * μ (Set.univ \ T_tower) ≤ 1 := by
   intro H k_ret r_ret q_ret S' U_L T_tower
   have hH : 0 < H := mul_pos (Nat.cast_pos.mpr (by omega)) hL
@@ -862,32 +870,32 @@ private lemma measure_compl_chopped_tower_le {X : Type*} [MeasurableSpace X]
       _ = μ (⋃ k : ℕ, slice k) := (measure_iUnion hslice_disj hslice_m).symm
       _ ≤ μ U_L := measure_mono (iUnion_subset fun _ _ hx ↦ hx.1)
   have hM_mul_U_L : (M : ℝ≥0∞) * μ U_L ≤ 1 := by
-    let block : Fin M → Set X := fun j ↦ (((j.1 : ℝ) * L) +ᵥ · : X → X) '' U_L
+    let block : Fin M → Set X := fun j ↦ (((j.val : ℝ) * L) +ᵥ · : X → X) '' U_L
     have hblock_m : ∀ j : Fin M, MeasurableSet (block j) := fun j ↦ by
       dsimp [block]; rw [vadd_image_eq_preimage]; exact measurable_const_vadd _ hU_L_m
     have hblock_disj : Pairwise (Disjoint on block) := by
-      suffices ∀ {i₁ i₂ : Fin M}, i₁.1 < i₂.1 → Disjoint (block i₁) (block i₂) from
+      suffices ∀ {i₁ i₂ : Fin M}, i₁.val < i₂.val → Disjoint (block i₁) (block i₂) from
         fun j₁ j₂ hne ↦ (lt_or_gt_of_ne (Fin.val_ne_of_ne hne)).elim this fun hgt ↦ (this hgt).symm
       intro i₁ i₂ hlt; refine Set.disjoint_left.mpr ?_
       rintro _ ⟨y₁, hy₁, rfl⟩ ⟨y₂, hy₂, heq⟩
       let x₁ := (-τ y₁) +ᵥ y₁; let x₂ := (-τ y₂) +ᵥ y₂
       have hy₁_eq : τ y₁ +ᵥ x₁ = y₁ := by simp [x₁]
       have hy₂_eq : τ y₂ +ᵥ x₂ = y₂ := by simp [x₂]
-      have hpos : 0 < ((i₂.1 : ℝ) * L + τ y₂) - ((i₁.1 : ℝ) * L + τ y₁) := by
-        have hi : (i₁.1 : ℝ) + 1 ≤ (i₂.1 : ℝ) := by exact_mod_cast hlt
+      have hpos : 0 < ((i₂.val : ℝ) * L + τ y₂) - ((i₁.val : ℝ) * L + τ y₁) := by
+        have hi : (i₁.val : ℝ) + 1 ≤ (i₂.val : ℝ) := by exact_mod_cast hlt
         nlinarith [hy₁.2.2, hy₂.2.1]
-      have hlt_H : ((i₂.1 : ℝ) * L + τ y₂) - ((i₁.1 : ℝ) * L + τ y₁) < H := by
-        have hi₂ : (i₂.1 : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast i₂.isLt
+      have hlt_H : ((i₂.val : ℝ) * L + τ y₂) - ((i₁.val : ℝ) * L + τ y₁) < H := by
+        have hi₂ : (i₂.val : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast i₂.isLt
         dsimp [H]; nlinarith [hy₁.2.1, hy₂.2.2]
-      have hx_eq : (((i₂.1 : ℝ) * L + τ y₂) - ((i₁.1 : ℝ) * L + τ y₁)) +ᵥ x₂ = x₁ := by
-        have h : ((i₂.1 : ℝ) * L + τ y₂) +ᵥ x₂ = ((i₁.1 : ℝ) * L + τ y₁) +ᵥ x₁ := by
+      have hx_eq : (((i₂.val : ℝ) * L + τ y₂) - ((i₁.val : ℝ) * L + τ y₁)) +ᵥ x₂ = x₁ := by
+        have h : ((i₂.val : ℝ) * L + τ y₂) +ᵥ x₂ = ((i₁.val : ℝ) * L + τ y₁) +ᵥ x₁ := by
           simpa only [add_vadd, hy₁_eq, hy₂_eq] using heq
-        have h2 := congrArg (((-((i₁.1 : ℝ) * L + τ y₁)) +ᵥ · : X → X)) h
+        have h2 := congrArg (((-((i₁.val : ℝ) * L + τ y₁)) +ᵥ · : X → X)) h
         simp only [← add_vadd, neg_add_cancel, zero_vadd] at h2
         convert h2 using 2; ring
       exact hS_gap x₂ hy₂.1.2.1 _ ⟨hpos, hlt_H⟩ (hx_eq ▸ hy₁.1.2.1)
     have hstep : ∀ j : Fin M, μ (block j) = μ U_L := fun j ↦
-      measure_vadd_image ((j.1 : ℝ) * L) hU_L_m
+      measure_vadd_image ((j.val : ℝ) * L) hU_L_m
     calc (M : ℝ≥0∞) * μ U_L = ∑' j : Fin M, μ (block j) := by simp [hstep, tsum_fintype]
       _ = μ (⋃ j : Fin M, block j) := (measure_iUnion hblock_disj hblock_m).symm
       _ ≤ μ Set.univ := measure_mono (subset_univ _)
@@ -1093,7 +1101,7 @@ theorem exists_continuous_rokhlin_tower {X : Type*} [MeasurableSpace X]
     exact measurable_const_vadd _ <| hU_L_m.inter <|
       (hτm.neg.vadd measurable_id) (hS'm.inter (hq_m (measurableSet_singleton k)))
   have hT_cell_disj : Pairwise (Disjoint on fun p : Σ m : ℕ, {k : ℕ // m < k} ↦
-      T_cell p.1 p.2.1) := by
+      T_cell p.1 p.2.val) := by
     rintro ⟨m₁, k₁, hm₁⟩ ⟨m₂, k₂, hm₂⟩ hne
     suffices ∀ {a₁ b₁ a₂ b₂ : ℕ} (ha₁ : a₁ < b₁) (ha₂ : a₂ < b₂),
         (⟨a₁, b₁, ha₁⟩ : Σ m : ℕ, {k : ℕ // m < k}) ≠ ⟨a₂, b₂, ha₂⟩ → a₁ ≤ a₂ →
@@ -1128,25 +1136,25 @@ theorem exists_continuous_rokhlin_tower {X : Type*} [MeasurableSpace X]
         convert h2 using 2; ring
       exact (hr_prop x₂ hy₂q.1.1 hy₂q.1.2).2.2 _ ⟨htime_pos, htime_lt⟩ (hx_shift ▸ hy₁q.1.1)
   let F : Set X := ⋃ p : Σ m : ℕ, {k : ℕ // m < k},
-    (((p.1 : ℝ) * L) +ᵥ · : X → X) '' {x ∈ S' | q_ret x = p.2.1}
+    (((p.1 : ℝ) * L) +ᵥ · : X → X) '' {x ∈ S' | q_ret x = p.2.val}
   have hFm : MeasurableSet F := MeasurableSet.iUnion fun p ↦ by
     rw [vadd_image_eq_preimage]
-    exact measurable_const_vadd _ (hS'm.inter (hq_m (measurableSet_singleton p.2.1)))
-  let T_tower : Set X := ⋃ p : Σ m : ℕ, {k : ℕ // m < k}, T_cell p.1 p.2.1
-  have hTm : MeasurableSet T_tower := MeasurableSet.iUnion fun p ↦ hT_cell_m p.1 p.2.1
+    exact measurable_const_vadd _ (hS'm.inter (hq_m (measurableSet_singleton p.2.val)))
+  let T_tower : Set X := ⋃ p : Σ m : ℕ, {k : ℕ // m < k}, T_cell p.1 p.2.val
+  have hTm : MeasurableSet T_tower := MeasurableSet.iUnion fun p ↦ hT_cell_m p.1 p.2.val
   classical
   let τ_tower : X → ℝ := fun y ↦
-    if h : ∃ p : Σ m : ℕ, {k : ℕ // m < k}, y ∈ T_cell p.1 p.2.1 then
+    if h : ∃ p : Σ m : ℕ, {k : ℕ // m < k}, y ∈ T_cell p.1 p.2.val then
       τ ((-(((Classical.choose h).1 : ℝ) * L)) +ᵥ y)
     else 0
   have hτ_tower_eq : ∀ (p : Σ m : ℕ, {k : ℕ // m < k}) {y : X},
-      y ∈ T_cell p.1 p.2.1 → τ_tower y = τ ((-((p.1 : ℝ) * L)) +ᵥ y) := fun p {y} hy ↦ by
-    have hex : ∃ q : Σ m : ℕ, {k : ℕ // m < k}, y ∈ T_cell q.1 q.2.1 := ⟨p, hy⟩
+      y ∈ T_cell p.1 p.2.val → τ_tower y = τ ((-((p.1 : ℝ) * L)) +ᵥ y) := fun p {y} hy ↦ by
+    have hex : ∃ q : Σ m : ℕ, {k : ℕ // m < k}, y ∈ T_cell q.1 q.2.val := ⟨p, hy⟩
     have hch : Classical.choose hex = p :=
       by_contra fun hne ↦ Set.disjoint_left.mp (hT_cell_disj hne) (Classical.choose_spec hex) hy
     dsimp [τ_tower]; split_ifs; rw [hch]
   have hτ_tower_m : Measurable τ_tower := measurable_disjoint_iUnion_glue
-    (fun p : Σ m : ℕ, {k : ℕ // m < k} ↦ hT_cell_m p.1 p.2.1) hT_cell_disj
+    (fun p : Σ m : ℕ, {k : ℕ // m < k} ↦ hT_cell_m p.1 p.2.val) hT_cell_disj
     (fun p ↦ hτm.comp (measurable_const_vadd _)) hτ_tower_eq
     (fun hall ↦ by
       dsimp [τ_tower]; split_ifs with h
@@ -1158,7 +1166,7 @@ theorem exists_continuous_rokhlin_tower {X : Type*} [MeasurableSpace X]
     have htU_L : t +ᵥ x ∈ U_L :=
       ⟨⟨htU, by rw [mem_preimage, htτ, neg_vadd_vadd]; exact hxS'⟩,
         by rw [mem_preimage, htτ]; exact ht⟩
-    have hcell : t +ᵥ (((p.1 : ℝ) * L) +ᵥ x) ∈ T_cell p.1 p.2.1 :=
+    have hcell : t +ᵥ (((p.1 : ℝ) * L) +ᵥ x) ∈ T_cell p.1 p.2.val :=
       ⟨t +ᵥ x, ⟨htU_L, by rw [mem_preimage, htτ, neg_vadd_vadd]; exact ⟨hxS', hqx⟩⟩, by
         change ((p.1 : ℝ) * L) +ᵥ (t +ᵥ x) = t +ᵥ (((p.1 : ℝ) * L) +ᵥ x)
         rw [← add_vadd, ← add_vadd, add_comm ((p.1 : ℝ) * L) t]⟩
@@ -1167,7 +1175,7 @@ theorem exists_continuous_rokhlin_tower {X : Type*} [MeasurableSpace X]
       show -((p.1 : ℝ) * L) + t + (p.1 : ℝ) * L = t by ring, htτ]
   have hout_tower : ∀ y ∈ T_tower, τ_tower y ∈ Ico 0 L ∧ (-τ_tower y) +ᵥ y ∈ F := by
     intro y hy; rcases mem_iUnion.mp hy with ⟨p, ⟨z, ⟨hzU_L, hzq⟩, rfl⟩⟩
-    have hcell : ((p.1 : ℝ) * L) +ᵥ z ∈ T_cell p.1 p.2.1 := ⟨z, ⟨hzU_L, hzq⟩, rfl⟩
+    have hcell : ((p.1 : ℝ) * L) +ᵥ z ∈ T_cell p.1 p.2.val := ⟨z, ⟨hzU_L, hzq⟩, rfl⟩
     rw [hτ_tower_eq p hcell, neg_vadd_vadd]
     refine ⟨hzU_L.2, mem_iUnion.mpr ⟨p, (-τ z) +ᵥ z, hzq, ?_⟩⟩
     change ((p.1 : ℝ) * L) +ᵥ ((-τ z) +ᵥ z) = (-τ z) +ᵥ (((p.1 : ℝ) * L) +ᵥ z)

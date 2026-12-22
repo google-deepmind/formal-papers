@@ -318,19 +318,19 @@ variable {V W X Y Z : Type*} [TopologicalSpace V] [TopologicalSpace W] [Topologi
 def curry (Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) :
     BasedMap X (Ω Z z₀) x₀ (Path.refl z₀) :=
   ⟨⟨fun x ↦
-      { toFun t := Φ.1 (mk x₀ (t, x))
-        continuous_toFun := Φ.1.continuous.comp
+      { toFun t := Φ.val (mk x₀ (t, x))
+        continuous_toFun := Φ.val.continuous.comp
           ((mk x₀).continuous.comp (continuous_id.prodMk continuous_const))
-        source' := (congrArg Φ.1 (mk_zero x₀ x)).trans Φ.2
-        target' := (congrArg Φ.1 (mk_one x₀ x)).trans Φ.2 },
-    Path.continuous_uncurry_iff.1 <| Φ.1.continuous.comp
+        source' := (congrArg Φ.val (mk_zero x₀ x)).trans Φ.property
+        target' := (congrArg Φ.val (mk_one x₀ x)).trans Φ.property },
+    Path.continuous_uncurry_iff.1 <| Φ.val.continuous.comp
       ((mk x₀).continuous.comp (continuous_snd.prodMk continuous_fst))⟩,
-    Path.ext <| funext fun t ↦ (congrArg Φ.1 (mk_basepoint x₀ t)).trans Φ.2⟩
+    Path.ext <| funext fun t ↦ (congrArg Φ.val (mk_basepoint x₀ t)).trans Φ.property⟩
 
 /-- Pointwise evaluation of `ReducedSuspension.curry Φ`. -/
 @[simp, grind =]
 theorem curry_apply (Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) (x : X) (t : I) :
-    (curry Φ).1 x t = Φ.1 (mk x₀ (t, x)) := by
+    (curry Φ).val x t = Φ.val (mk x₀ (t, x)) := by
   rw [curry]; rfl
 
 /-- Loop-suspension uncurrying sending `Ψ : BasedMap X (Ω Z z₀) x₀ (Path.refl z₀)` to the based map
@@ -338,17 +338,17 @@ theorem curry_apply (Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀)
 def uncurry (Ψ : BasedMap X (Ω Z z₀) x₀ (Path.refl z₀)) :
     BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀ :=
   ⟨lift (x₀ := x₀)
-    ⟨fun p : I × X ↦ Ψ.1 p.2 p.1,
-      (Path.continuous_uncurry_iff.2 Ψ.1.continuous).comp (continuous_snd.prodMk continuous_fst)⟩
+    ⟨fun p : I × X ↦ Ψ.val p.2 p.1,
+      (Path.continuous_uncurry_iff.2 Ψ.val.continuous).comp (continuous_snd.prodMk continuous_fst)⟩
     z₀
-    (fun x ↦ (Ψ.1 x).source)
-    (fun x ↦ (Ψ.1 x).target)
-    (fun t ↦ by change Ψ.1 x₀ t = z₀; rw [Ψ.2]; rfl),
+    (fun x ↦ (Ψ.val x).source)
+    (fun x ↦ (Ψ.val x).target)
+    (fun t ↦ by change Ψ.val x₀ t = z₀; rw [Ψ.property]; rfl),
     lift_basepoint _ _ _ _ _⟩
 
 /-- Pointwise evaluation of `ReducedSuspension.uncurry Ψ` on `mk x₀ (t, x)`. -/
 @[simp, grind =] theorem uncurry_mk (Ψ : BasedMap X (Ω Z z₀) x₀ (Path.refl z₀)) (t : I) (x : X) :
-    (uncurry Ψ).1 (mk x₀ (t, x)) = Ψ.1 x t := by
+    (uncurry Ψ).val (mk x₀ (t, x)) = Ψ.val x t := by
   rw [uncurry, lift_mk]; rfl
 
 /-- Left inverse law `uncurry (curry Φ) = Φ`. -/
@@ -394,12 +394,12 @@ variable {V W X Y Z : Type*} [TopologicalSpace V] [TopologicalSpace W] [Topologi
 /-- Naturality of `ReducedSuspension.curry` in the source `(X, x₀)`. -/
 theorem curry_precomp_map (e : C(V, X)) (he : e v₀ = x₀)
     (Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) :
-    curry ⟨Φ.1.comp (map e he),
-      (ContinuousMap.comp_apply Φ.1 (map e he) (basepoint v₀)).trans
-        ((congrArg Φ.1 (map_basepoint e he)).trans Φ.2)⟩ =
-      ⟨(curry Φ).1.comp e,
-        (ContinuousMap.comp_apply (curry Φ).1 e v₀).trans
-          ((congrArg (curry Φ).1 he).trans (curry Φ).2)⟩ := by
+    curry ⟨Φ.val.comp (map e he),
+      (ContinuousMap.comp_apply Φ.val (map e he) (basepoint v₀)).trans
+        ((congrArg Φ.val (map_basepoint e he)).trans Φ.property)⟩ =
+      ⟨(curry Φ).val.comp e,
+        (ContinuousMap.comp_apply (curry Φ).val e v₀).trans
+          ((congrArg (curry Φ).val he).trans (curry Φ).property)⟩ := by
   apply Subtype.ext; ext v t; simp
 
 /-- Naturality of `ReducedSuspension.curry` in the target `(Z, z₀)`. -/
@@ -413,8 +413,8 @@ theorem curry_postcomp (g : C(Y, Z)) (hg : g y₀ = z₀)
 `(X, x₀) → Ω(Z, z₀)` are pointed-homotopic. -/
 theorem curry_homotopicRel_iff
     {Φ₀ Φ₁ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀} :
-    (curry Φ₀).1.HomotopicRel (curry Φ₁).1 {x₀} ↔
-      Φ₀.1.HomotopicRel Φ₁.1 {basepoint x₀} := by
+    (curry Φ₀).val.HomotopicRel (curry Φ₁).val {x₀} ↔
+      Φ₀.val.HomotopicRel Φ₁.val {basepoint x₀} := by
   constructor
   · rintro ⟨H⟩
     have hH_eval : Continuous fun p : I × (I × X) ↦ H (p.1, p.2.2) p.2.1 :=
@@ -428,27 +428,27 @@ theorem curry_homotopicRel_iff
       (H (s, x)).target
     have hKx (s t : I) : K (s, (t, x₀)) = ContinuousMap.const I z₀ s := by
       change H (s, x₀) t = z₀
-      rw [H.eq_fst s (mem_singleton x₀), curry_apply, mk_basepoint, Φ₀.2]
+      rw [H.eq_fst s (mem_singleton x₀), curry_apply, mk_basepoint, Φ₀.property]
     refine ⟨{
       toContinuousMap := liftProd (x₀ := x₀) K (ContinuousMap.const I z₀) hK0 hK1 hKx
       map_zero_left c := by
         induction c with
         | hmk p =>
           rcases p with ⟨t, x⟩
-          change liftProd (x₀ := x₀) K _ hK0 hK1 hKx (0, mk x₀ (t, x)) = Φ₀.1 (mk x₀ (t, x))
+          change liftProd (x₀ := x₀) K _ hK0 hK1 hKx (0, mk x₀ (t, x)) = Φ₀.val (mk x₀ (t, x))
           rw [liftProd_mk]
           exact congrArg (· t) (H.apply_zero x)
       map_one_left c := by
         induction c with
         | hmk p =>
           rcases p with ⟨t, x⟩
-          change liftProd (x₀ := x₀) K _ hK0 hK1 hKx (1, mk x₀ (t, x)) = Φ₁.1 (mk x₀ (t, x))
+          change liftProd (x₀ := x₀) K _ hK0 hK1 hKx (1, mk x₀ (t, x)) = Φ₁.val (mk x₀ (t, x))
           rw [liftProd_mk]
           exact congrArg (· t) (H.apply_one x)
       prop' s c hc := by
         rw [mem_singleton_iff.mp hc]
-        change liftProd (x₀ := x₀) K _ hK0 hK1 hKx (s, basepoint x₀) = Φ₀.1 (basepoint x₀)
-        rw [liftProd_basepoint, ContinuousMap.const_apply, Φ₀.2] }⟩
+        change liftProd (x₀ := x₀) K _ hK0 hK1 hKx (s, basepoint x₀) = Φ₀.val (basepoint x₀)
+        rw [liftProd_basepoint, ContinuousMap.const_apply, Φ₀.property] }⟩
   · rintro ⟨F⟩
     refine ⟨{
       toFun sx :=
@@ -457,9 +457,9 @@ theorem curry_homotopicRel_iff
             (continuous_const.prodMk ((mk x₀).continuous.comp
               (continuous_id.prodMk continuous_const)))
           source' := by
-            rw [mk_zero, F.eq_fst sx.1 (mem_singleton (basepoint x₀)), Φ₀.2]
+            rw [mk_zero, F.eq_fst sx.1 (mem_singleton (basepoint x₀)), Φ₀.property]
           target' := by
-            rw [mk_one, F.eq_fst sx.1 (mem_singleton (basepoint x₀)), Φ₀.2] }
+            rw [mk_one, F.eq_fst sx.1 (mem_singleton (basepoint x₀)), Φ₀.property] }
       continuous_toFun := Path.continuous_uncurry_iff.1 <| F.continuous.comp
         ((continuous_fst.comp continuous_fst).prodMk
           ((mk x₀).continuous.comp (continuous_snd.prodMk (continuous_snd.comp continuous_fst))))
@@ -467,7 +467,7 @@ theorem curry_homotopicRel_iff
       map_one_left x := Path.ext <| funext fun t ↦ F.apply_one (mk x₀ (t, x))
       prop' s x hx := by
         rw [mem_singleton_iff.mp hx]; ext t
-        change F (s, mk x₀ (t, x₀)) = (curry Φ₀).1 x₀ t
+        change F (s, mk x₀ (t, x₀)) = (curry Φ₀).val x₀ t
         rw [curry_apply, mk_basepoint, F.eq_fst s (mem_singleton (basepoint x₀))] }⟩
 
 end LoopAdjunctionMore
@@ -566,7 +566,7 @@ private def comulCyl (x₀ : X) :
           ((unitInterval.firstHalf.continuous.comp continuous_fst).prodMk continuous_snd)))
         ((WedgeSum.incl _ true).continuous.comp ((mk x₀).continuous.comp
           ((unitInterval.secondHalf.continuous.comp continuous_fst).prodMk continuous_snd)))
-        (continuous_subtype_val.comp continuous_fst) continuous_const
+        (continuous_subtypeVal.comp continuous_fst) continuous_const
         fun p hp ↦ by
           rw [unitInterval.firstHalf_of_ge_half hp.symm.le,
             unitInterval.secondHalf_of_le_half hp.le, mk_one, mk_zero,
@@ -682,16 +682,16 @@ def coinvHomeomorph (x₀ : X) : ReducedSuspension X x₀ ≃ₜ ReducedSuspensi
 def wedgeMul (Φ₁ Φ₂ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) :
     BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀ :=
   ⟨(WedgeSum.lift (x := fun _ : Bool ↦ basepoint x₀)
-      (fun b ↦ Bool.rec Φ₁.1 Φ₂.1 b) z₀
-      (fun b ↦ by cases b <;> [exact Φ₁.2; exact Φ₂.2])).comp (comul x₀),
+      (fun b ↦ Bool.rec Φ₁.val Φ₂.val b) z₀
+      (fun b ↦ by cases b <;> [exact Φ₁.property; exact Φ₂.property])).comp (comul x₀),
     by simp⟩
 
 /-- Underlying continuous map of `ReducedSuspension.wedgeMul Φ₁ Φ₂`. -/
 theorem wedgeMul_def (Φ₁ Φ₂ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) :
-    (wedgeMul Φ₁ Φ₂).1 =
+    (wedgeMul Φ₁ Φ₂).val =
       (WedgeSum.lift (x := fun _ : Bool ↦ basepoint x₀)
-        (fun b ↦ Bool.rec Φ₁.1 Φ₂.1 b) z₀
-        (fun b ↦ by cases b <;> [exact Φ₁.2; exact Φ₂.2])).comp (comul x₀) := by
+        (fun b ↦ Bool.rec Φ₁.val Φ₂.val b) z₀
+        (fun b ↦ by cases b <;> [exact Φ₁.property; exact Φ₂.property])).comp (comul x₀) := by
   rw [wedgeMul]
 
 /-- Under loop-suspension currying, `wedgeMul Φ₁ Φ₂` corresponds strictly to pointwise loop
@@ -704,26 +704,26 @@ theorem curry_wedgeMul (Φ₁ Φ₂ : BasedMap (ReducedSuspension X x₀) Z (bas
     ContinuousMap.comp_apply]
   split_ifs with ht
   · rw [comul_mk_of_le ht, WedgeSum.lift_incl, curry_apply]
-    refine congrArg (fun u : I ↦ Φ₁.1 (mk x₀ (u, x))) (Subtype.ext ?_)
+    refine congrArg (fun u : I ↦ Φ₁.val (mk x₀ (u, x))) (Subtype.ext ?_)
     rw [coe_projIcc]
-    have hlo : (0 : ℝ) ≤ 2 * (t : ℝ) := mul_nonneg zero_le_two t.2.1
+    have hlo : (0 : ℝ) ≤ 2 * (t : ℝ) := mul_nonneg zero_le_two t.property.1
     have hhi : 2 * (t : ℝ) ≤ 1 := by linarith
     rw [min_eq_right hhi, max_eq_right hlo]
   · rw [comul_mk_of_not_le ht, WedgeSum.lift_incl, curry_apply]
-    refine congrArg (fun u : I ↦ Φ₂.1 (mk x₀ (u, x))) (Subtype.ext ?_)
+    refine congrArg (fun u : I ↦ Φ₂.val (mk x₀ (u, x))) (Subtype.ext ?_)
     rw [coe_projIcc]
     have ht' : 1 / 2 < (t : ℝ) := not_le.mp ht
     have hlo : (0 : ℝ) ≤ 2 * (t : ℝ) - 1 := by linarith
-    have hhi : 2 * (t : ℝ) - 1 ≤ 1 := by linarith [t.2.2]
+    have hhi : 2 * (t : ℝ) - 1 ≤ 1 := by linarith [t.property.2]
     rw [min_eq_right hhi, max_eq_right hlo]
 
 /-- Under loop-suspension currying, precomposing with `coinv x₀` corresponds strictly to pointwise
 loop reversal `BasedMap.loopSymm`. -/
 @[simp, grind =]
 theorem curry_precomp_coinv (Φ : BasedMap (ReducedSuspension X x₀) Z (basepoint x₀) z₀) :
-    curry ⟨Φ.1.comp (coinv x₀),
-      (ContinuousMap.comp_apply Φ.1 (coinv x₀) (basepoint x₀)).trans
-        ((congrArg Φ.1 (coinv_basepoint x₀)).trans Φ.2)⟩ =
+    curry ⟨Φ.val.comp (coinv x₀),
+      (ContinuousMap.comp_apply Φ.val (coinv x₀) (basepoint x₀)).trans
+        ((congrArg Φ.val (coinv_basepoint x₀)).trans Φ.property)⟩ =
       BasedMap.loopSymm (curry Φ) := by
   apply Subtype.ext; ext x t; simp
 

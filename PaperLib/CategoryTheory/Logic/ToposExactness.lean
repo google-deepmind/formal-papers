@@ -58,6 +58,12 @@ image, and quantifier adjunction calculus on `CategoryTheory.PowerObject`:
   `CategoryTheory.PowerObject.predEquiv_memPred_le_existsImage`,
   `CategoryTheory.PowerObject.predEquiv_memPred_existsImage_of_mono`,
   `CategoryTheory.PowerObject.existsMor`, `CategoryTheory.PowerObject.forallMor`
+
+## References
+
+* Michael J. Lambert, *A Topos-Theoretic Semantics of Intuitionistic Modal Logic with an
+  Application to the Logic of Branching Spacetime*, arXiv:2410.13078 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -596,10 +602,10 @@ private noncomputable def regularEpiStrongFac [HasPowerObjects C] {X Y : C} (f :
     right := k₂
     w := hk_e
     isColimit := Cofork.IsColimit.mk _
-      (fun s ↦ (kernelPairDesc hk s.π s.condition).1)
-      (fun s ↦ (kernelPairDesc hk s.π s.condition).2)
+      (fun s ↦ (kernelPairDesc hk s.π s.condition).val)
+      (fun s ↦ (kernelPairDesc hk s.π s.condition).property)
       (fun s m hm ↦ (cancel_epi F.e).mp
-        (hm.trans (kernelPairDesc hk s.π s.condition).2.symm)) }
+        (hm.trans (kernelPairDesc hk s.π s.condition).property.symm)) }
 
 /-- **Coequalizers of Kernel Pairs**: in any category with finite limits and power objects, every
 kernel pair admits a coequalizer. -/
@@ -611,10 +617,10 @@ theorem hasCoequalizer_of_isKernelPair_of_hasPowerObjects [HasPowerObjects C]
     rw [← cancel_mono F.m, assoc, assoc, F.fac]
     exact hk.w
   exact ⟨⟨⟨Cofork.ofπ F.e hk_e, Cofork.IsColimit.mk _
-    (fun s ↦ (kernelPairDesc hk s.π s.condition).1)
-    (fun s ↦ (kernelPairDesc hk s.π s.condition).2)
+    (fun s ↦ (kernelPairDesc hk s.π s.condition).val)
+    (fun s ↦ (kernelPairDesc hk s.π s.condition).property)
     (fun s m hm ↦ (cancel_epi F.e).mp
-      (hm.trans (kernelPairDesc hk s.π s.condition).2.symm))⟩⟩⟩
+      (hm.trans (kernelPairDesc hk s.π s.condition).property.symm))⟩⟩⟩
 
 /-- **Regularity from Power Objects**: any category with finite limits and power objects is a
 regular category (kept as a `theorem` rather than an `instance` to avoid redundant typeclass

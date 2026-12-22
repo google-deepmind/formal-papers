@@ -52,6 +52,12 @@ preparing the full finite-jet normal-form classifications in
   `WaveFront.IsCusp52At`, `WaveFront.IsCusp53At`, `WaveFront.cusp52JetInvariant`.
 * `WaveFront.isRegularCurveAt_iff_isCurveAEquivAt`, `WaveFront.IsCusp32At.jet_nec`,
   `WaveFront.IsCusp43At.jet_nec`, `WaveFront.IsCusp52At.jet_nec`, `WaveFront.IsCusp53At.jet_nec`.
+
+## References
+
+* Michał Zwierzyński, *Singularities of the Wigner Caustic and the Centre Symmetry Set of
+  Frontal Curves in the Euclidean Plane*, arXiv:2609.14653 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

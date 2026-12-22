@@ -58,6 +58,12 @@ Comparison principles and uniqueness theorems for both equations live in
 ## Formalization notes
 
 None.
+
+## References
+
+* Achraf Bouhmady, Mustapha Serhani, Nadia Raissi, *Dynamic Decision Modeling for Viable Short
+  and Long Term Production Policies: An HJB Approach*, arXiv:2509.12205 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

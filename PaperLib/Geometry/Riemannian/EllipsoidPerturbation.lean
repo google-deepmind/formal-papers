@@ -50,6 +50,12 @@ ellipsoids near the unit round sphere `S² ⊂ ℝ³`:
   `TauCeti.Manifold.laplaceEigenvalue_ge_sphere_of_triaxial_posDef`.
 * `TauCeti.Manifold.laplaceEigenvalue_ellipsoid_self_one`,
   `TauCeti.Manifold.laplaceEigenvalue_ellipsoid_self_sub_multiplicity_witness`.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -199,29 +205,29 @@ theorem triaxialOddOffDiag_def (α β : ℝ) (l p : ℕ) :
 def triaxialCosEvenMatrix (α β γ : ℝ) (l : ℕ) :
     Matrix (Fin (l / 2 + 1)) (Fin (l / 2 + 1)) ℝ :=
   Matrix.symTridiag (l / 2 + 1)
-    (fun p ↦ triaxialEvenDiag α β γ l p.1)
-    (fun p ↦ triaxialEvenOffDiag α β l p.1)
+    (fun p ↦ triaxialEvenDiag α β γ l p.val)
+    (fun p ↦ triaxialEvenOffDiag α β l p.val)
 
 /-- Symmetric tridiagonal block `M_{sin,e}(l)` of size `(l / 2) × (l / 2)`. -/
 def triaxialSinEvenMatrix (α β γ : ℝ) (l : ℕ) :
     Matrix (Fin (l / 2)) (Fin (l / 2)) ℝ :=
   Matrix.symTridiag (l / 2)
-    (fun p ↦ triaxialEvenDiag α β γ l (p.1 + 1))
-    (fun p ↦ triaxialEvenOffDiag α β l (p.1 + 1))
+    (fun p ↦ triaxialEvenDiag α β γ l (p.val + 1))
+    (fun p ↦ triaxialEvenOffDiag α β l (p.val + 1))
 
 /-- Symmetric tridiagonal block `M_{cos,o}(l)` of size `((l + 1) / 2) × ((l + 1) / 2)`. -/
 def triaxialCosOddMatrix (α β γ : ℝ) (l : ℕ) :
     Matrix (Fin ((l + 1) / 2)) (Fin ((l + 1) / 2)) ℝ :=
   Matrix.symTridiag ((l + 1) / 2)
-    (fun p ↦ triaxialCosOddDiag α β γ l p.1)
-    (fun p ↦ triaxialOddOffDiag α β l p.1)
+    (fun p ↦ triaxialCosOddDiag α β γ l p.val)
+    (fun p ↦ triaxialOddOffDiag α β l p.val)
 
 /-- Symmetric tridiagonal block `M_{sin,o}(l)` of size `((l + 1) / 2) × ((l + 1) / 2)`. -/
 def triaxialSinOddMatrix (α β γ : ℝ) (l : ℕ) :
     Matrix (Fin ((l + 1) / 2)) (Fin ((l + 1) / 2)) ℝ :=
   Matrix.symTridiag ((l + 1) / 2)
-    (fun p ↦ triaxialSinOddDiag α β γ l p.1)
-    (fun p ↦ triaxialOddOffDiag α β l p.1)
+    (fun p ↦ triaxialSinOddDiag α β γ l p.val)
+    (fun p ↦ triaxialOddOffDiag α β l p.val)
 
 /-- Symmetry (`IsHermitian`) of `triaxialCosEvenMatrix`. -/
 theorem isHermitian_triaxialCosEvenMatrix (α β γ : ℝ) (l : ℕ) :
@@ -288,7 +294,7 @@ theorem triaxialEigenvalues_pos_of_posDef {α β γ : ℝ} {l : ℕ}
     by_cases hl2 : 2 ≤ l
     · exact (hse hl2).eigenvalues_pos k
     · exfalso
-      have hk := k.2
+      have hk := k.isLt
       omega
   · rw [Multiset.mem_map] at h3
     obtain ⟨k, _, rfl⟩ := h3
@@ -702,20 +708,20 @@ theorem ek_biaxial_ellipsoid_perturbation (L : ℕ) (α β : ℝ) :
         ∃ σ : (l : ℕ) → Equiv.Perm (Fin (2 * l + 1)),
           (∀ l ≤ L, ∀ j : Fin (2 * l + 1),
             let m : ℤ := ((σ l j : ℕ) : ℤ) - (l : ℤ)
-            |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.1) -
+            |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.val) -
               ((l : ℝ) * ((l : ℝ) + 1) + biaxialShift α β l m * ε)| ≤ C * ε ^ 2) ∧
           (α ≠ β →
             (∀ i : ℕ, (L + 1) ^ 2 ≤ i →
               (L : ℝ) * ((L : ℝ) + 1) + C * ε + C * ε ^ 2 <
                 laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) i) ∧
             (∀ l ≤ L, ∀ j : Fin (2 * l + 1),
-              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.1) ≤
+              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.val) ≤
                 (L : ℝ) * ((L : ℝ) + 1) + C * ε + C * ε ^ 2) ∧
             (∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (2 * l₁ + 1)) (j₂ : Fin (2 * l₂ + 1)),
               let m₁ : ℤ := ((σ l₁ j₁ : ℕ) : ℤ) - (l₁ : ℤ)
               let m₂ : ℤ := ((σ l₂ j₂ : ℕ) : ℤ) - (l₂ : ℤ)
-              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₁.1) =
-                laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.1) ↔
+              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₁.val) =
+                laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.val) ↔
                   l₁ = l₂ ∧ |m₁| = |m₂|)) := by
   obtain ⟨ε₀, hε₀, C, hC, hmain⟩ := ek_biaxial_ellipsoid_perturbation_bridge L α β
   refine ⟨ε₀, hε₀, C, hC, fun ε hε hlt ↦ ?_⟩
@@ -746,7 +752,7 @@ theorem ek_triaxial_ellipsoid_perturbation (L : ℕ) (α β γ : ℝ)
           ∃ μ : Fin (2 * l + 1) → ℝ,
             Multiset.ofList (List.ofFn μ) = triaxialEigenvalues α β γ l ∧
             ∀ j : Fin (2 * l + 1),
-              |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hB hC) (l ^ 2 + j.1) -
+              |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hB hC) (l ^ 2 + j.val) -
                 ((l : ℝ) * ((l : ℝ) + 1) + μ j * ε)| ≤ K * ε ^ 2 := by
   have hrate_pos : 0 < |α| + |β| + |γ| := by
     rcases hne with ha | hb | hc
@@ -854,7 +860,7 @@ theorem laplaceEigenvalue_ge_sphere_of_biaxialShift_pos (L : ℕ) (α β : ℝ)
       let jf : Fin (2 * l + 1) := ⟨j, hj_lt⟩
       let m : ℤ := ((σ l jf : ℕ) : ℤ) - (l : ℤ)
       have hm_le : |m| ≤ (l : ℤ) := by
-        have hlt_s : (σ l jf : ℕ) < 2 * l + 1 := (σ l jf).2
+        have hlt_s : (σ l jf : ℕ) < 2 * l + 1 := (σ l jf).isLt
         exact abs_le.mpr ⟨by omega, by omega⟩
       have hδμ : δ ≤ biaxialShift α β l m := by
         apply Finset.min'_le

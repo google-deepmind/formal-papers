@@ -27,6 +27,11 @@ Markov chains $Y_n = f(Z_n)$ on countable discrete target spaces, covering:
 * `ProbabilityTheory.inhomogLumpableInit`, `inhomogLumpableKernel`, `inhomogLumpableProj`:
   3-state witness showing that the aggregated chain of a homogeneous Markov chain satisfying the
   reachable-state Burke–Rosenblatt condition can be genuinely time-inhomogeneous Markov.
+
+## References
+
+* Fangyuan Lin, *Applications of the Theory of Aggregated Markov Processes in Stochastic
+  Learning Theory*, arXiv:2311.01476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,8 +129,8 @@ theorem markovChainLaw_inter_fiber_preimage_succ [MeasurableSingletonClass S_Y]
       markovChainLaw ν P {ω | f (ω n) = f z} * P z (f ⁻¹' B) := by
   have hinter : {ω : ℕ → S_Z | f (ω (n + 1)) ∈ B} =
       (fun ω : ℕ → S_Z ↦ ω (n + 1)) ⁻¹' (f ⁻¹' B) := rfl
-  rw [hinter, Measure.markovChainLaw_inter_preimage_eval_succ ν P n
-    (measurableSet_piLE_fiber hf n z) (hf hB)]
+  rw [hinter, Measure.markovChainLaw_inter_preimage_eval_add ν P n 1
+    (measurableSet_piLE_fiber hf n z) (hf hB), pow_one]
   have hcongr : ∀ ω ∈ {ω : ℕ → S_Z | f (ω n) = f z}, P (ω n) (f ⁻¹' B) = P z (f ⁻¹' B) :=
     fun ω hω ↦ (isBurkeRosenblattLumpable_iff_forall_measurableSet hf).1 hP (ω n) z hω B hB
   rw [setLIntegral_congr_fun (measurableSet_fiber hf n z) hcongr, setLIntegral_const, mul_comm]
@@ -139,8 +144,8 @@ theorem markovChainLaw_inter_singleton_preimage_succ [MeasurableSingletonClass S
       markovChainLaw ν P {ω | ω n = z} * P z (f ⁻¹' B) := by
   have hinter : {ω : ℕ → S_Z | f (ω (n + 1)) ∈ B} =
       (fun ω : ℕ → S_Z ↦ ω (n + 1)) ⁻¹' (f ⁻¹' B) := rfl
-  rw [hinter, Measure.markovChainLaw_inter_preimage_eval_succ ν P n
-    (measurableSet_piLE_singleton n z) (hf hB)]
+  rw [hinter, Measure.markovChainLaw_inter_preimage_eval_add ν P n 1
+    (measurableSet_piLE_singleton n z) (hf hB), pow_one]
   have hcongr : ∀ ω ∈ {ω : ℕ → S_Z | ω n = z}, P (ω n) (f ⁻¹' B) = P z (f ⁻¹' B) := by
     intro ω hω; rw [Set.mem_ofPred_eq] at hω; rw [hω]
   rw [setLIntegral_congr_fun (measurableSet_eval_singleton n z) hcongr,
@@ -497,18 +502,18 @@ theorem inhomogMarkovLaw_aggregatedPath_of_reachable [Countable S_Z] [Nonempty S
       (X := fun n ω ↦ f (ω n)) fun n ↦ (hX n).aemeasurable).2 ⟨?_, fun n ↦ ?_⟩
     · rw [← inhomogMarkovLaw_map_eval_zero ν η, Measure.map_map hf (measurable_pi_apply 0)]; rfl
     refine Measure.ext_prod fun {A C} hA hC ↦ ?_
-    have hpre : Measurable fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1) :=
+    have hpre : Measurable fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val) :=
       measurable_pi_iff.2 fun i ↦ hX i
     have hB : MeasurableSet[Filtration.piLE n]
-        ((fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1)) ⁻¹' A) := by
+        ((fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val)) ⁻¹' A) := by
       rw [Filtration.piLE_eq_comap_prefix]
       exact ⟨(fun (w : Fin (n + 1) → S_Z) i ↦ f (w i)) ⁻¹' A,
         hA.preimage (measurable_pi_iff.2 fun i ↦ hf.comp (measurable_pi_apply i)), rfl⟩
     rw [prefixLaw_compProd_apply_prod (κ n) hX n hA hC,
       Measure.map_apply (hpre.prodMk (hX _)) (hA.prod hC)]
-    change μ ((fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1)) ⁻¹' A ∩
+    change μ ((fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val)) ⁻¹' A ∩
         (fun ω : ℕ → S_Z ↦ ω (n + 1)) ⁻¹' (f ⁻¹' C)) =
-      ∫⁻ ω in (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1)) ⁻¹' A,
+      ∫⁻ ω in (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val)) ⁻¹' A,
         κ n (f (ω n)) C ∂μ
     rw [inhomogMarkovLaw_inter_preimage_eval_succ ν η n hB (hf hC)]
     refine lintegral_congr_ae ((ae_restrict_iff' (Filtration.le Filtration.piLE n _ hB)).2 ?_)
@@ -624,8 +629,8 @@ private theorem inhomogLumpable_zero_not_reachable {n : ℕ} (hn : n ≠ 0) :
   have hinter : {ω : ℕ → Fin 3 | ω (m + 1) = 0} =
       Set.univ ∩ (fun ω : ℕ → Fin 3 ↦ ω (m + 1)) ⁻¹' {0} := by
     ext ω; simp
-  rw [hinter, Measure.markovChainLaw_inter_preimage_eval_succ _ _ m
-    MeasurableSet.univ (measurableSet_singleton 0)]
+  rw [hinter, Measure.markovChainLaw_inter_preimage_eval_add _ _ m 1
+    MeasurableSet.univ (measurableSet_singleton 0), pow_one]
   have hfun : (fun ω : ℕ → Fin 3 ↦ inhomogLumpableKernel (ω m) {0}) = fun _ ↦ 0 := by
     ext ω
     generalize ω m = k
@@ -712,19 +717,19 @@ theorem inhomogLumpable_aggregatedChainLaw_ne_markovChainLaw :
       Set.indicator_of_notMem (mt Set.mem_singleton_iff.1 h)]
   have hpre_eq :
       ((aggregatedChainLaw inhomogLumpableInit inhomogLumpableKernel inhomogLumpableProj).map
-          fun y (i : Fin 3) ↦ y i.1) {wFFT} =
-        (μ.map fun z (i : Fin 3) ↦ z i.1)
+          fun y (i : Fin 3) ↦ y i.val) {wFFT} =
+        (μ.map fun z (i : Fin 3) ↦ z i.val)
           ((fun (u : Fin 3 → Fin 3) (i : Fin 3) ↦ inhomogLumpableProj (u i)) ⁻¹' {wFFT}) := by
-    have hc : (fun (y : ℕ → Bool) (i : Fin 3) ↦ y i.1) ∘ aggregatedPath inhomogLumpableProj =
+    have hc : (fun (y : ℕ → Bool) (i : Fin 3) ↦ y i.val) ∘ aggregatedPath inhomogLumpableProj =
         (fun (u : Fin 3 → Fin 3) (i : Fin 3) ↦ inhomogLumpableProj (u i)) ∘
-          fun (z : ℕ → Fin 3) (i : Fin 3) ↦ z i.1 := by
+          fun (z : ℕ → Fin 3) (i : Fin 3) ↦ z i.val := by
       ext z i; simp
     rw [aggregatedChainLaw_def, Measure.map_map (by fun_prop)
       (measurable_aggregatedPath Measurable.of_discrete), hc,
       ← Measure.map_map (by fun_prop) (by fun_prop),
       Measure.map_apply Measurable.of_discrete (measurableSet_singleton wFFT)]
   have hmFFT : 1 / 2 ≤ ((markovChainLaw (inhomogLumpableInit.map inhomogLumpableProj) Q).map
-      fun y (i : Fin 3) ↦ y i.1) {wFFT} := by
+      fun y (i : Fin 3) ↦ y i.val) {wFFT} := by
     rw [← heq, hpre_eq]
     refine le_trans (le_of_eq ?_) (measure_mono (Set.singleton_subset_iff.2
       (by ext i; fin_cases i <;> rfl :

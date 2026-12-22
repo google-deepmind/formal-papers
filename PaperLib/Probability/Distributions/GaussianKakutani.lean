@@ -42,6 +42,12 @@ dichotomy for infinite product Gaussian measures on `ℕ → ℝ` under standard
   `ProbabilityTheory.infinitePi_gaussianReal_mutuallySingular_of_not_summable`,
   `ProbabilityTheory.infinitePi_gaussianReal_measureEquiv_of_summable`,
   `ProbabilityTheory.infinitePi_gaussianReal_measureEquiv_iff_summable`.
+
+## References
+
+* Alessia Caponera, Vinicius Ferreira, Emilio Porcu, *Functional Gaussian Fields on Hyperspheres
+  with their Equivalent Gaussian Measures*, arXiv:2511.23008 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -268,7 +274,7 @@ theorem hellingerAffinity_gaussianReal_zero_one_le_exp {lam : ℝ} (hlam : 0 < l
     have hden : (√(1 + lam)) ^ 4 = (1 + lam) ^ 2 := by
       calc (√(1 + lam)) ^ 4 = ((√(1 + lam)) ^ 2) ^ 2 := by ring
         _ = (1 + lam) ^ 2 := by rw [Real.sq_sqrt h1p.le]
-    rw [div_pow, hnum, hden, ← Real.exp_nat_mul]
+    rw [div_pow, hnum, hden, ← exp_natCast_mul]
     have h4exp : (4 : ℕ) * (-((lam - 1) ^ 2) / (4 * (1 + lam) ^ 2)) =
         -((lam - 1) ^ 2 / (1 + lam) ^ 2) := by push_cast; field_simp [h1p.ne']
     have hlin : 4 * lam / (1 + lam) ^ 2 = 1 - (lam - 1) ^ 2 / (1 + lam) ^ 2 := by
@@ -292,7 +298,7 @@ theorem integral_sq_gaussianLikelihoodRatio {lam : ℝ} (hlo : 1 / 2 < lam) (hhi
         ((√(2 * π))⁻¹ * lam⁻¹) * Real.exp (-b * x ^ 2) := by
     rw [gaussianPDFReal_def, gaussianLikelihoodRatio_def, smul_eq_mul]
     simp only [NNReal.coe_one, mul_one, sub_zero]
-    rw [mul_pow, inv_pow, Real.sq_sqrt hlam.le, ← Real.exp_nat_mul]
+    rw [mul_pow, inv_pow, Real.sq_sqrt hlam.le, ← exp_natCast_mul]
     calc (√(2 * π))⁻¹ * Real.exp (-x ^ 2 / 2) *
             (lam⁻¹ * Real.exp (↑2 * (-(1 / 2 : ℝ) * (lam⁻¹ - 1) * x ^ 2)))
         = ((√(2 * π))⁻¹ * lam⁻¹) *
@@ -437,8 +443,8 @@ theorem integrable_finset_prod_infinitePi {ι : Type*}
     have hφ : Measurable fun (u : ({a} : Set ι) → ℝ) ↦ f a (u ⟨a, rfl⟩) :=
       (hf_meas a).comp (measurable_pi_apply _)
     have hψ : Measurable fun (v : (↑s : Set ι) → ℝ) ↦
-        ∏ i ∈ s.attach, f i.1 (v (⟨i.1, Finset.mem_coe.2 i.2⟩ : (↑s : Set ι))) :=
-      Finset.measurable_prod _ fun i _ ↦ (hf_meas i.1).comp (measurable_pi_apply _)
+        ∏ i ∈ s.attach, f i.val (v (⟨i.val, Finset.mem_coe.2 i.property⟩ : (↑s : Set ι))) :=
+      Finset.measurable_prod _ fun i _ ↦ (hf_meas i.val).comp (measurable_pi_apply _)
     have hind : IndepFun (fun x : ι → ℝ ↦ f a (x a))
         (fun x : ι → ℝ ↦ ∏ i ∈ s, f i (x i)) (Measure.infinitePi P) :=
       (hind_rest.comp hφ hψ).congr .rfl (ae_of_all _ fun x ↦ by
@@ -460,20 +466,20 @@ theorem integral_finset_prod_infinitePi {ι : Type*}
     (hf_int : ∀ i, Integrable (f i) (P i)) (s : Finset ι) :
     ∫ x : ι → ℝ, (∏ i ∈ s, f i (x i)) ∂(Measure.infinitePi P) =
       ∏ i ∈ s, ∫ u, f i u ∂(P i) := by
-  have hind : iIndepFun (fun (i : s) (x : ι → ℝ) ↦ f i.1 (x i.1)) (Measure.infinitePi P) :=
+  have hind : iIndepFun (fun (i : s) (x : ι → ℝ) ↦ f i.val (x i.val)) (Measure.infinitePi P) :=
     ((TauCeti.Probability.iIndepFun_eval_infinitePi P).precomp Subtype.val_injective).comp
-      (fun (i : s) (u : ℝ) ↦ f i.1 u) (fun i ↦ hf_meas i.1)
-  have hprod : (fun x : ι → ℝ ↦ ∏ i ∈ s, f i (x i)) = fun x ↦ ∏ i : s, f i.1 (x i.1) := by
+      (fun (i : s) (u : ℝ) ↦ f i.val u) (fun i ↦ hf_meas i.val)
+  have hprod : (fun x : ι → ℝ ↦ ∏ i ∈ s, f i (x i)) = fun x ↦ ∏ i : s, f i.val (x i.val) := by
     ext x; rw [← Finset.prod_attach s (fun i ↦ f i (x i))]; rfl
   rw [hprod, hind.integral_fun_prod_eq_prod_integral (fun i ↦ by
-    have hlaw := Measure.infinitePi_map_eval P i.1
-    have hi := hf_int i.1; rw [← hlaw] at hi
+    have hlaw := Measure.infinitePi_map_eval P i.val
+    have hi := hf_int i.val; rw [← hlaw] at hi
     exact ((integrable_map_measure hi.aestronglyMeasurable
-      (measurable_pi_apply i.1).aemeasurable).1 hi).aestronglyMeasurable),
+      (measurable_pi_apply i.val).aemeasurable).1 hi).aestronglyMeasurable),
     ← Finset.prod_coe_sort s (fun i ↦ ∫ u, f i u ∂(P i))]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [← Measure.infinitePi_map_eval P i.1,
-    integral_map (measurable_pi_apply i.1).aemeasurable (hf_meas i.1).aestronglyMeasurable]
+  rw [← Measure.infinitePi_map_eval P i.val,
+    integral_map (measurable_pi_apply i.val).aemeasurable (hf_meas i.val).aestronglyMeasurable]
 
 private lemma prod_le_prod_of_nonneg {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) : ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
@@ -515,10 +521,10 @@ private lemma measure_prod_gaussianLikelihoodRatio_lt_le {lam : ℕ → ℝ}
   let γ₁ : ℕ → Measure ℝ := fun n ↦ gaussianReal 0 (NNReal.mk (lam n) (hlam n).le)
   let γ₀ : ℕ → Measure ℝ := fun _ ↦ gaussianReal 0 1
   let s : Finset ℕ := Finset.range N
-  let B : Set (s → ℝ) := {y : s → ℝ | ∏ i : s, gaussianLikelihoodRatio (lam i.1) (y i) < c}
-  have hB_cont : Continuous (fun y : s → ℝ ↦ ∏ i : s, gaussianLikelihoodRatio (lam i.1) (y i)) :=
+  let B : Set (s → ℝ) := {y : s → ℝ | ∏ i : s, gaussianLikelihoodRatio (lam i.val) (y i) < c}
+  have hB_cont : Continuous (fun y : s → ℝ ↦ ∏ i : s, gaussianLikelihoodRatio (lam i.val) (y i)) :=
     continuous_prod_finset Finset.univ fun i _ ↦
-      (continuous_gaussianLikelihoodRatio (lam i.1)).comp (continuous_apply i)
+      (continuous_gaussianLikelihoodRatio (lam i.val)).comp (continuous_apply i)
   have hB_meas : MeasurableSet B := (isOpen_lt hB_cont continuous_const).measurableSet
   have hpre :
       {x : ℕ → ℝ | ∏ n ∈ s, gaussianLikelihoodRatio (lam n) (x n) < c} = s.restrict ⁻¹' B := by
@@ -527,24 +533,25 @@ private lemma measure_prod_gaussianLikelihoodRatio_lt_le {lam : ℕ → ℝ}
   rw [hpre, ← Measure.map_apply (Finset.measurable_restrict s) hB_meas,
     Measure.infinitePi_map_restrict]
   have hpi_dens :
-      (Measure.pi fun i : s ↦ γ₁ i.1) =
-        (Measure.pi fun i : s ↦ γ₀ i.1).withDensity
-          (fun y ↦ ENNReal.ofReal (∏ i : s, gaussianLikelihoodRatio (lam i.1) (y i))) := by
-    rw [show (fun i : s ↦ γ₁ i.1) = fun i : s ↦
-          (γ₀ i.1).withDensity (fun u ↦ ENNReal.ofReal (gaussianLikelihoodRatio (lam i.1) u)) from
-        funext fun i ↦ gaussianReal_zero_eq_withDensity_gaussianReal_one (hlam i.1),
-      TauCeti.pi_withDensity (fun i : s ↦ γ₀ i.1)
-        (fun i ↦ (measurable_gaussianLikelihoodRatio (lam i.1)).ennreal_ofReal)]
+      (Measure.pi fun i : s ↦ γ₁ i.val) =
+        (Measure.pi fun i : s ↦ γ₀ i.val).withDensity
+          (fun y ↦ ENNReal.ofReal (∏ i : s, gaussianLikelihoodRatio (lam i.val) (y i))) := by
+    rw [show (fun i : s ↦ γ₁ i.val) = fun i : s ↦
+          (γ₀ i.val).withDensity (fun u ↦
+            ENNReal.ofReal (gaussianLikelihoodRatio (lam i.val) u)) from
+        funext fun i ↦ gaussianReal_zero_eq_withDensity_gaussianReal_one (hlam i.val),
+      TauCeti.pi_withDensity (fun i : s ↦ γ₀ i.val)
+        (fun i ↦ (measurable_gaussianLikelihoodRatio (lam i.val)).ennreal_ofReal)]
     refine withDensity_congr_ae (.of_forall fun y ↦ ?_)
     dsimp only
     rw [ENNReal.ofReal_prod_of_nonneg
-      (fun i _ ↦ (gaussianLikelihoodRatio_pos (hlam i.1) (y i)).le)]
+      (fun i _ ↦ (gaussianLikelihoodRatio_pos (hlam i.val) (y i)).le)]
   rw [hpi_dens, withDensity_apply _ hB_meas]
-  calc ∫⁻ y in B, ENNReal.ofReal (∏ i : s, gaussianLikelihoodRatio (lam i.1) (y i))
-        ∂(Measure.pi fun i : s ↦ γ₀ i.1)
-      ≤ ∫⁻ _ in B, ENNReal.ofReal c ∂(Measure.pi fun i : s ↦ γ₀ i.1) :=
+  calc ∫⁻ y in B, ENNReal.ofReal (∏ i : s, gaussianLikelihoodRatio (lam i.val) (y i))
+        ∂(Measure.pi fun i : s ↦ γ₀ i.val)
+      ≤ ∫⁻ _ in B, ENNReal.ofReal c ∂(Measure.pi fun i : s ↦ γ₀ i.val) :=
         setLIntegral_mono' hB_meas fun y hy ↦ ENNReal.ofReal_le_ofReal (le_of_lt hy)
-    _ = ENNReal.ofReal c * (Measure.pi fun i : s ↦ γ₀ i.1) B := setLIntegral_const _ _
+    _ = ENNReal.ofReal c * (Measure.pi fun i : s ↦ γ₀ i.val) B := setLIntegral_const _ _
     _ ≤ ENNReal.ofReal c * 1 := mul_le_mul_of_nonneg_left prob_le_one zero_le
     _ = ENNReal.ofReal c := mul_one _
 
@@ -690,7 +697,7 @@ private lemma integrable_sq_gaussianLikelihoodRatio {lam : ℝ}
     rw [mul_comm, gaussianPDF_def, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 x),
       gaussianPDFReal_def, gaussianLikelihoodRatio_def]
     simp only [NNReal.coe_one, mul_one, sub_zero]
-    rw [mul_pow, inv_pow, Real.sq_sqrt hlam.le, ← Real.exp_nat_mul]
+    rw [mul_pow, inv_pow, Real.sq_sqrt hlam.le, ← exp_natCast_mul]
     calc (√(2 * π))⁻¹ * Real.exp (-x ^ 2 / 2) *
             (lam⁻¹ * Real.exp (↑2 * (-(1 / 2 : ℝ) * (lam⁻¹ - 1) * x ^ 2)))
         = ((√(2 * π))⁻¹ * lam⁻¹) *
@@ -846,18 +853,22 @@ private lemma infinitePi_gaussianReal_absolutelyContinuous_of_summable {lam : �
     have he_fun : (e : (ℕ → ℝ) → (S → ℝ) × (T → ℝ)) =
         fun x ↦ (S.domRestrict x, T.domRestrict x) := rfl
     have hmap_mid : P_mid.map e =
-        (Measure.infinitePi fun i : S ↦ γ₁ i.1).prod (Measure.infinitePi fun i : T ↦ γ₀ i.1) := by
+        (Measure.infinitePi fun i : S ↦ γ₁ i.val).prod (Measure.infinitePi fun i : T ↦ γ₀ i.val)
+          := by
       rw [he_fun, TauCeti.Probability.infinitePi_map_pair_domRestrict γ_mid hdisj,
-        show (fun i : S ↦ γ_mid i.1) = fun i : S ↦ γ₁ i.1 from funext fun i ↦ ite_eq_left i.2,
-        show (fun i : T ↦ γ_mid i.1) = fun i : T ↦ γ₀ i.1 from funext fun i ↦ ite_eq_right i.2]
+        show (fun i : S ↦ γ_mid i.val) =
+          fun i : S ↦ γ₁ i.val from funext fun i ↦ ite_eq_left i.property,
+        show (fun i : T ↦ γ_mid i.val) =
+          fun i : T ↦ γ₀ i.val from funext fun i ↦ ite_eq_right i.property]
     have hmap_P₀ : P₀.map e =
-        (Measure.infinitePi fun i : S ↦ γ₀ i.1).prod (Measure.infinitePi fun i : T ↦ γ₀ i.1) := by
+        (Measure.infinitePi fun i : S ↦ γ₀ i.val).prod (Measure.infinitePi fun i : T ↦ γ₀ i.val)
+          := by
       rw [he_fun, TauCeti.Probability.infinitePi_map_pair_domRestrict γ₀ hdisj]
     let _ : Fintype S := (Set.finite_lt_nat N₀).fintype
     have hfin_eq : MeasureEquiv
-        (Measure.infinitePi fun i : S ↦ γ₁ i.1) (Measure.infinitePi fun i : S ↦ γ₀ i.1) := by
+        (Measure.infinitePi fun i : S ↦ γ₁ i.val) (Measure.infinitePi fun i : S ↦ γ₀ i.val) := by
       rw [Measure.infinitePi_eq_pi, Measure.infinitePi_eq_pi]
-      exact pi_gaussianReal_measureEquiv fun (i : S) ↦ hlam i.1
+      exact pi_gaussianReal_measureEquiv fun (i : S) ↦ hlam i.val
     rw [← measureEquiv_map_iff_of_measurableEmbedding e.measurableEmbedding, hmap_mid, hmap_P₀]
     exact ⟨hfin_eq.1.prod Measure.AbsolutelyContinuous.rfl,
       hfin_eq.2.prod Measure.AbsolutelyContinuous.rfl⟩
@@ -942,18 +953,20 @@ private lemma infinitePi_gaussianReal_absolutelyContinuous_of_summable {lam : �
       let S₁ : Set ℕ := {n : ℕ | n < N₀ + j}; let S₂ : Set ℕ := {n : ℕ | N₀ + j ≤ n}
       have hdisj12 : Disjoint S₁ S₂ := Set.disjoint_left.2 fun n h1 h2 ↦ Nat.not_lt.2 h2 h1
       let φ₁ : (S₁ → ℝ) → ℝ := fun u ↦
-        (∏ m : Finset.range j, gaussianLikelihoodRatio (lam (N₀ + m.1))
-          (u ⟨N₀ + m.1, Set.mem_ofPred.2 (Nat.add_lt_add_left (Finset.mem_range.1 m.2) N₀)⟩)) ^ 2
+        (∏ m : Finset.range j, gaussianLikelihoodRatio (lam (N₀ + m.val))
+          (u ⟨N₀ + m.val,
+            Set.mem_ofPred.2 (Nat.add_lt_add_left (Finset.mem_range.1 m.property) N₀)⟩)) ^ 2
       let φ₂ : (S₂ → ℝ) → ℝ := fun w ↦
-        ∏ m : Finset.Ico j k, gaussianLikelihoodRatio (lam (N₀ + m.1))
-          (w ⟨N₀ + m.1, Set.mem_ofPred.2 (Nat.add_le_add_left (Finset.mem_Ico.1 m.2).1 N₀)⟩)
+        ∏ m : Finset.Ico j k, gaussianLikelihoodRatio (lam (N₀ + m.val))
+          (w ⟨N₀ + m.val,
+            Set.mem_ofPred.2 (Nat.add_le_add_left (Finset.mem_Ico.1 m.property).1 N₀)⟩)
       have hφ₁ : Measurable φ₁ :=
         (Finset.measurable_prod Finset.univ fun (m : Finset.range j) _ ↦
-          (measurable_gaussianLikelihoodRatio (lam (N₀ + m.1))).comp
+          (measurable_gaussianLikelihoodRatio (lam (N₀ + m.val))).comp
             (measurable_pi_apply _)).pow_const 2
       have hφ₂ : Measurable φ₂ :=
         Finset.measurable_prod Finset.univ fun (m : Finset.Ico j k) _ ↦
-          (measurable_gaussianLikelihoodRatio (lam (N₀ + m.1))).comp
+          (measurable_gaussianLikelihoodRatio (lam (N₀ + m.val))).comp
             (measurable_pi_apply _)
       have hind_prod : IndepFun (fun x : ℕ → ℝ ↦ (M j x) ^ 2) tail P_mid :=
         ((TauCeti.Probability.indepFun_domRestrict_infinitePi γ_mid hdisj12).comp
@@ -1009,86 +1022,89 @@ private lemma infinitePi_gaussianReal_absolutelyContinuous_of_summable {lam : �
           Finset.mem_range.2 (by
             have hle := Finset.le_sup (f := id) hi
             dsimp only [id, K_box] at hle hk; omega)
-        let B_I : Set (I → ℝ) := Set.pi {i : I | i.1 ∈ s} (fun i ↦ t i.1)
-        have hBI_meas : MeasurableSet B_I := MeasurableSet.pi (Set.to_countable _) fun i _ ↦ ht i.1
+        let B_I : Set (I → ℝ) := Set.pi {i : I | i.val ∈ s} (fun i ↦ t i.val)
+        have hBI_meas : MeasurableSet B_I :=
+          MeasurableSet.pi (Set.to_countable _) fun i _ ↦ ht i.val
         have hB_pre : B = I.restrict ⁻¹' B_I := by
           ext x
           simp only [B, B_I, Set.mem_pi, Set.mem_preimage, Finset.restrict, Set.mem_ofPred_eq]
-          exact ⟨fun h i hi ↦ h i.1 hi, fun h i hi ↦ h ⟨i, hsI i hi⟩ hi⟩
+          exact ⟨fun h i hi ↦ h i.val hi, fun h i hi ↦ h ⟨i, hsI i hi⟩ hi⟩
         let w_I : (I → ℝ) → ℝ := fun y ↦ ∏ j : Finset.range k,
-          gaussianLikelihoodRatio (lam (N₀ + j.1))
-            (y ⟨N₀ + j.1, Finset.mem_range.2 (by have := Finset.mem_range.1 j.2; omega)⟩)
+          gaussianLikelihoodRatio (lam (N₀ + j.val))
+            (y ⟨N₀ + j.val, Finset.mem_range.2 (by have := Finset.mem_range.1 j.property; omega)⟩)
         have hwI_cont : Continuous w_I := continuous_prod_finset _ fun j _ ↦
-          (continuous_gaussianLikelihoodRatio (lam (N₀ + j.1))).comp (continuous_apply _)
+          (continuous_gaussianLikelihoodRatio (lam (N₀ + j.val))).comp (continuous_apply _)
         have hwI_nonneg (y : I → ℝ) : 0 ≤ w_I y :=
-          Finset.prod_nonneg fun j _ ↦ (gaussianLikelihoodRatio_pos (hlam (N₀ + j.1)) _).le
+          Finset.prod_nonneg fun j _ ↦ (gaussianLikelihoodRatio_pos (hlam (N₀ + j.val)) _).le
         have hMk_comp : M k = w_I ∘ I.restrict := by
           ext x; dsimp [M, w_I, Finset.restrict]
           rw [← Finset.prod_attach (Finset.range k)
             (fun j ↦ gaussianLikelihoodRatio (lam (N₀ + j)) (x (N₀ + j)))]
         have hset_int :
-            ∫ x in B, M k x ∂P_mid = ∫ y in B_I, w_I y ∂(Measure.pi fun i : I ↦ γ_mid i.1) := by
+            ∫ x in B, M k x ∂P_mid = ∫ y in B_I, w_I y ∂(Measure.pi fun i : I ↦ γ_mid i.val) := by
           rw [hB_pre, hMk_comp]; dsimp only [Function.comp_apply]
           rw [← Measure.infinitePi_map_restrict γ_mid,
             setIntegral_map hBI_meas hwI_cont.aestronglyMeasurable
               (Finset.measurable_restrict I).aemeasurable]
         have hpi_eq :
-            (Measure.pi fun i : I ↦ γ_mid i.1).withDensity (fun y ↦ ENNReal.ofReal (w_I y)) =
-              Measure.pi fun i : I ↦ γ₁ i.1 := by
+            (Measure.pi fun i : I ↦ γ_mid i.val).withDensity (fun y ↦ ENNReal.ofReal (w_I y)) =
+              Measure.pi fun i : I ↦ γ₁ i.val := by
           let d_I : I → ℝ → ℝ≥0∞ := fun i u ↦
-            ENNReal.ofReal (if N₀ ≤ i.1 then gaussianLikelihoodRatio (lam i.1) u else 1)
-          have hdens_eq (i : I) : γ₁ i.1 = (γ_mid i.1).withDensity (d_I i) := by
-            dsimp only [d_I]; by_cases hi : N₀ ≤ i.1
+            ENNReal.ofReal (if N₀ ≤ i.val then gaussianLikelihoodRatio (lam i.val) u else 1)
+          have hdens_eq (i : I) : γ₁ i.val = (γ_mid i.val).withDensity (d_I i) := by
+            dsimp only [d_I]; by_cases hi : N₀ ≤ i.val
             · simp only [ite_eq_left hi]
-              have hγ : γ_mid i.1 = gaussianReal 0 1 := by
+              have hγ : γ_mid i.val = gaussianReal 0 1 := by
                 dsimp [γ_mid, γ₀]; exact ite_eq_right (Nat.not_lt.2 hi)
-              rw [hγ]; exact gaussianReal_zero_eq_withDensity_gaussianReal_one (hlam i.1)
+              rw [hγ]; exact gaussianReal_zero_eq_withDensity_gaussianReal_one (hlam i.val)
             · simp only [ite_eq_right hi, ENNReal.ofReal_one]
               rw [show (fun _ : ℝ ↦ (1 : ℝ≥0∞)) = 1 from rfl, withDensity_one]
               dsimp [γ_mid]; exact (ite_eq_left (Nat.lt_of_not_ge hi)).symm
           have hd_meas (i : I) : Measurable (d_I i) := by
             dsimp only [d_I]; split_ifs
-            · exact (measurable_gaussianLikelihoodRatio (lam i.1)).ennreal_ofReal
+            · exact (measurable_gaussianLikelihoodRatio (lam i.val)).ennreal_ofReal
             · exact measurable_const
-          rw [show (fun i : I ↦ γ₁ i.1) = _ from funext hdens_eq,
-            TauCeti.pi_withDensity (fun i : I ↦ γ_mid i.1) hd_meas]
+          rw [show (fun i : I ↦ γ₁ i.val) = _ from funext hdens_eq,
+            TauCeti.pi_withDensity (fun i : I ↦ γ_mid i.val) hd_meas]
           refine withDensity_congr_ae (.of_forall fun y ↦ ?_); dsimp only [w_I, d_I]
           rw [ENNReal.ofReal_prod_of_nonneg
-            (fun (j : Finset.range k) _ ↦ (gaussianLikelihoodRatio_pos (hlam (N₀ + j.1)) _).le),
-            ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : I ↦ N₀ ≤ i.1),
-            Finset.prod_eq_one (s := Finset.univ.filter fun i : I ↦ ¬ N₀ ≤ i.1) fun i hi ↦ by
+            (fun (j : Finset.range k) _ ↦ (gaussianLikelihoodRatio_pos (hlam (N₀ + j.val)) _).le),
+            ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : I ↦ N₀ ≤ i.val),
+            Finset.prod_eq_one (s := Finset.univ.filter fun i : I ↦ ¬ N₀ ≤ i.val) fun i hi ↦ by
               rw [ite_eq_right (Finset.mem_filter.1 hi).2, ENNReal.ofReal_one], mul_one]
           refine Finset.prod_bij
             (fun (j : Finset.range k) _ ↦
-              (⟨N₀ + j.1, Finset.mem_range.2 (by have := Finset.mem_range.1 j.2; omega)⟩ : I))
-            (fun j _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, Nat.le_add_right N₀ j.1⟩)
+              (⟨N₀ + j.val, Finset.mem_range.2 <| by
+                have := Finset.mem_range.1 j.property; omega⟩ : I))
+            (fun j _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, Nat.le_add_right N₀ j.val⟩)
             (fun a _ b _ hab ↦ Subtype.ext (Nat.add_left_cancel (congrArg Subtype.val hab)))
             (fun i hi ↦ by
-              have hge : N₀ ≤ i.1 := (Finset.mem_filter.1 hi).2
-              have hlt : i.1 < N₀ + k := Finset.mem_range.1 i.2
-              refine ⟨⟨i.1 - N₀, Finset.mem_range.2 (by omega)⟩, Finset.mem_univ _, Subtype.ext ?_⟩
+              have hge : N₀ ≤ i.val := (Finset.mem_filter.1 hi).2
+              have hlt : i.val < N₀ + k := Finset.mem_range.1 i.property
+              refine ⟨⟨i.val -
+                N₀, Finset.mem_range.2 (by omega)⟩, Finset.mem_univ _, Subtype.ext ?_⟩
               dsimp only; omega)
-            (fun j _ ↦ by rw [ite_eq_left (Nat.le_add_right N₀ j.1)])
-        have hwI_int : Integrable w_I (Measure.pi fun i : I ↦ γ_mid i.1) := by
+            (fun j _ ↦ by rw [ite_eq_left (Nat.le_add_right N₀ j.val)])
+        have hwI_int : Integrable w_I (Measure.pi fun i : I ↦ γ_mid i.val) := by
           rw [← Measure.infinitePi_map_restrict γ_mid]
           exact (integrable_map_measure hwI_cont.aestronglyMeasurable
             (Finset.measurable_restrict I).aemeasurable).2 (hMk_comp ▸ hM_int1 k)
         have hlint_eq :
-            ENNReal.ofReal (∫ x in B, M k x ∂P_mid) = (Measure.pi fun i : I ↦ γ₁ i.1) B_I := by
+            ENNReal.ofReal (∫ x in B, M k x ∂P_mid) = (Measure.pi fun i : I ↦ γ₁ i.val) B_I := by
           rw [hset_int, ofReal_integral_eq_lintegral_ofReal hwI_int.integrableOn
             (ae_of_all _ hwI_nonneg), ← withDensity_apply _ hBI_meas, hpi_eq]
         rw [← ENNReal.ofReal_toReal
-          (measure_ne_top (Measure.pi fun i : I ↦ γ₁ i.1) B_I)] at hlint_eq
+          (measure_ne_top (Measure.pi fun i : I ↦ γ₁ i.val) B_I)] at hlint_eq
         rw [(ENNReal.ofReal_eq_ofReal_iff
           (setIntegral_nonneg hB_meas fun x _ ↦ hM_nonneg k x) ENNReal.toReal_nonneg).1 hlint_eq]
         congr 1
-        have hBI_univ : B_I = Set.univ.pi fun i : I ↦ if i.1 ∈ s then t i.1 else Set.univ := by
+        have hBI_univ : B_I = Set.univ.pi fun i : I ↦ if i.val ∈ s then t i.val else Set.univ := by
           ext y; simp [B_I, Set.pi]
         rw [hBI_univ, Measure.pi_pi,
-          ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : I ↦ i.1 ∈ s),
-          Finset.prod_eq_one (s := Finset.univ.filter fun i : I ↦ ¬ i.1 ∈ s) fun i hi ↦ by
+          ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : I ↦ i.val ∈ s),
+          Finset.prod_eq_one (s := Finset.univ.filter fun i : I ↦ ¬ i.val ∈ s) fun i hi ↦ by
             simp [(Finset.mem_filter.1 hi).2], mul_one]
-        refine Finset.prod_bij (fun (i : I) _ ↦ i.1)
+        refine Finset.prod_bij (fun (i : I) _ ↦ i.val)
           (fun i hi ↦ (Finset.mem_filter.1 hi).2) (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun n hn ↦ ⟨⟨n, hsI n hn⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, hn⟩, rfl⟩)
           (fun i hi ↦ by simp [(Finset.mem_filter.1 hi).2])
@@ -1098,8 +1114,18 @@ private lemma infinitePi_gaussianReal_absolutelyContinuous_of_summable {lam : �
       rw [withDensity_apply _ hB_meas, ← ofReal_integral_eq_lintegral_ofReal
         hR_int.integrableOn (ae_of_all _ hR_nonneg), hint_eq, ENNReal.ofReal_toReal]
       exact ENNReal.prod_ne_top fun i _ ↦ measure_ne_top _ _
+    have hbox_eq' : ∀ (s : Finset ℕ) (t : ℕ → Set ℝ), (∀ i ∈ s, MeasurableSet (t i)) →
+        (P_mid.withDensity fun x ↦ ENNReal.ofReal (R x)) (Set.pi s t) = ∏ i ∈ s, γ₁ i (t i) := by
+      intro s t ht
+      let t' : ℕ → Set ℝ := fun i ↦ if i ∈ s then t i else Set.univ
+      have ht' : ∀ i, MeasurableSet (t' i) := fun i ↦ by
+        dsimp only [t']; split_ifs with hi; exacts [ht i hi, MeasurableSet.univ]
+      have hpi : Set.pi (↑s) t = Set.pi (↑s) t' :=
+        Set.pi_congr rfl fun i hi ↦ (ite_eq_left (Finset.mem_coe.mp hi)).symm
+      rw [hpi, hbox_eq s t' ht']
+      exact Finset.prod_congr rfl fun i hi ↦ congrArg _ (ite_eq_left hi)
     dsimp only [P₁]
-    rw [(Measure.eq_infinitePi γ₁ hbox_eq).symm]; exact withDensity_absolutelyContinuous _ _
+    rw [(Measure.eq_infinitePi γ₁ hbox_eq').symm]; exact withDensity_absolutelyContinuous _ _
   exact hP₁_ac_mid.trans hmid_eq_P₀.1
 
 /-- **Gaussian Kakutani equivalence theorem.** For strictly positive variances `0 < lam n`, if

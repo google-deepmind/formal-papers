@@ -67,6 +67,11 @@ remainder error bounds for two-derivative quadrature and stage rules.
   `TwoDerivativeButcherTableau.norm_integral_sub_quadRule_hermiteBirkhoff_le`,
   `TwoDerivativeButcherTableau.norm_integral_sub_quadOut_hermiteBirkhoff_le`:
   Banach-space Taylor remainder error bounds for two-derivative quadrature and stage rules.
+
+## References
+
+* Jochen Schütz, David C. Seal, Jonas Zeifang, *Parallel-in-time high-order multiderivative IMEX
+  solvers*, arXiv:2101.07846 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

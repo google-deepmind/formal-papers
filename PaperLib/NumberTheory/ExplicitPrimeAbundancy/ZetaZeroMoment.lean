@@ -394,7 +394,7 @@ private lemma sum_exp_neg_abs_sub_le {c : ℝ} (hc : 0 < c) (t : ℝ) {S : Finse
         ≤ ∑ ρ ∈ W, r ^ (φ ρ) := by
           refine Finset.sum_le_sum fun ρ hρ ↦ ?_
           have hpow : r ^ (φ ρ) = Real.exp (-c * (φ ρ : ℝ)) := by
-            dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring
+            dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring
           rw [hpow]
           exact Real.exp_le_exp.mpr (by nlinarith [hle ρ hρ])
       _ = ∑ k ∈ W.image φ, r ^ k := (Finset.sum_image (by

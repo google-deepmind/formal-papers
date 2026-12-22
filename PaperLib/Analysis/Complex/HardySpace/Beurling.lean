@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Hardy.Multiplier
 public import TauCeti.Analysis.Fourier.Hardy.ReproducingKernel
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Fourier.Hardy.BoundaryUniqueness
 import TauCeti.Analysis.Fourier.Uniqueness
 
@@ -17,6 +18,11 @@ import TauCeti.Analysis.Fourier.Uniqueness
 Shift-invariant subspace theory, analytic multiplier disk functions, atomic singular inner
 multipliers, zero removal, and Beurling's theorem on `TauCeti.HardySpace` ($H^2(\mathbb{T})$ on
 `UnitAddCircle`),
+
+## References
+
+* João Carmo, Ben-Hur Eidt, Waleed Noor, *Universal operators: topology and consequences of ISP
+  failure*, arXiv:2610.22694 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,7 +46,7 @@ private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 private lemma haar_vol : (volume : Measure UnitAddCircle) = μT := by
   simp [μT, AddCircle.volume_eq_smul_haarAddCircle]
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private def radialSeq (n : ℕ) : ℝ := 1 - 1 / ((n : ℝ) + 2)
 
@@ -65,8 +71,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+    smul_eq_mul, mul_one]
 
 private lemma toeplitz_mul_analytic {a b : LinfT} (hb : b ∈ hardyMultiplierAlgebra)
     (f : HardySpace) : toeplitz (a * b) f = toeplitz a (toeplitz b f) := by
@@ -78,10 +85,10 @@ private lemma toeplitz_mul_analytic {a b : LinfT} (hb : b ∈ hardyMultiplierAlg
 section ShiftAndMultipliers
 
 /-- The unilateral forward shift $S = T_{e_1}$ on `TauCeti.HardySpace`. -/
-def hardyShift : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+def hardyShift : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
 
 /-- Explicit definition of `TauCeti.hardyShift`. -/
-theorem hardyShift_def : hardyShift = toeplitz (fourierLp (T := 1) ∞ 1) := (rfl)
+theorem hardyShift_def : hardyShift = toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) := (rfl)
 
 /-- The forward shift raises the Hardy Hilbert basis index by one. -/
 @[simp] theorem hardyShift_hardyBasis (n : ℕ) : hardyShift (hardyBasis n) = hardyBasis (n + 1) :=
@@ -90,7 +97,7 @@ theorem hardyShift_def : hardyShift = toeplitz (fourierLp (T := 1) ∞ 1) := (rf
 /-- The forward shift acts on ambient `L²` as multiplication by the first Fourier mode. -/
 theorem coe_hardyShift_apply (f : HardySpace) :
     (hardyShift f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
-      fourierLp (T := 1) ∞ 1 • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) :=
+      AddCircle.fourierLp (T := 1) ∞ 1 • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) :=
   coe_toeplitz_fourierLp_one_apply f
 
 /-- The forward shift preserves the Hardy space norm. -/
@@ -103,7 +110,8 @@ theorem isometry_hardyShift : Isometry hardyShift :=
   AddMonoidHomClass.isometry_of_norm hardyShift norm_hardyShift_apply
 
 /-- Powers of the forward shift are the Toeplitz operators of nonnegative Fourier monomials. -/
-theorem hardyShift_pow (n : ℕ) : hardyShift ^ n = toeplitz (fourierLp (T := 1) ∞ (n : ℤ)) :=
+theorem hardyShift_pow (n : ℕ) : hardyShift ^ n = toeplitz (AddCircle.fourierLp (T :=
+    1) ∞ (n : ℤ)) :=
   (toeplitz_fourierLp_natCast n).symm
 
 /-- Powers of the forward shift raise the Hardy basis by the exponent. -/
@@ -113,14 +121,14 @@ theorem hardyShift_pow (n : ℕ) : hardyShift ^ n = toeplitz (fourierLp (T := 1)
 
 private theorem fourierCoeff_toeplitz_nat_of_mem_hardyMultiplierAlgebra
     {a : LinfT} (ha : a ∈ hardyMultiplierAlgebra) (f : HardySpace) (n : ℕ) :
-    fourierCoeff ((toeplitz a f : HardySpace) : L2T) n = ∑ k ∈ Finset.range (n + 1),
-      fourierCoeff a (k : ℤ) * fourierCoeff (f : L2T) ((n - k : ℕ) : ℤ) := by
+    AddCircle.fourierCoeff ((toeplitz a f : HardySpace) : L2T) n = ∑ k ∈ Finset.range (n + 1),
+      AddCircle.fourierCoeff a (k : ℤ) * AddCircle.fourierCoeff (f : L2T) ((n - k : ℕ) : ℤ) := by
   have hcoe : ((toeplitz a f : HardySpace) : L2T) =ᵐ[μT]
       (a : UnitAddCircle → ℂ) * ((f : L2T) : UnitAddCircle → ℂ) := by
     rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha f]
     exact (Lp.multiplicationOperator_ae a _).mono fun t ht ↦ by
       rw [Pi.mul_apply]; exact ht.trans (smul_eq_mul _ _)
-  rw [fourierCoeff_congr_ae hcoe,
+  rw [AddCircle.fourierCoeff_congr_ae hcoe,
     ← (((Lp.memLp a).mono_exponent le_top).hasSum_fourierCoeff_mul (Lp.memLp _) (n : ℤ)).tsum_eq,
     tsum_eq_sum (s := (Finset.range (n + 1)).image Int.ofNat) fun m hm ↦ by
       by_contra hne; rcases mul_ne_zero_iff.mp hne with ⟨h1, h2⟩
@@ -141,8 +149,8 @@ theorem diskFunction_toeplitz_apply
     (f : HardySpace) {w : ℂ} (hw : ‖w‖ < 1) :
     (toeplitz a f).diskFunction w =
       (toeplitz a (hardyBasis 0)).diskFunction w * f.diskFunction w := by
-  have ha0 (k : ℕ) : fourierCoeff ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) k =
-      fourierCoeff a k := by
+  have ha0 (k : ℕ) : AddCircle.fourierCoeff ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) k =
+      AddCircle.fourierCoeff a k := by
     rw [← hardyBasis_repr, hardyBasis_repr_toeplitz_apply, coe_hardyBasis,
       fourierCoeff_smul_fourierBasis, Nat.cast_zero, sub_zero]
   rw [HardySpace.diskFunction_def, HardySpace.diskFunction_def, HardySpace.diskFunction_def,
@@ -178,7 +186,7 @@ theorem adjoint_toeplitz_reproducingKernel
       starRingEnd ℂ ((toeplitz a (hardyBasis 0)).diskFunction w) •
         HardySpace.reproducingKernel w := ext_inner_right ℂ fun f ↦ by
   rw [ContinuousLinearMap.adjoint_inner_left, HardySpace.inner_reproducingKernel,
-    diskFunction_toeplitz_apply ha f (mem_ball_zero_iff.mp w.2), inner_smul_left,
+    diskFunction_toeplitz_apply ha f (mem_ball_zero_iff.mp w.property), inner_smul_left,
     RingHomCompTriple.comp_apply, RingHom.id_apply, HardySpace.inner_reproducingKernel]
 
 /-- The disk function of $a \in H^\infty(\mathbb{T})$ is bounded by $\|a\|_\infty$ on $B(0, 1)$. -/
@@ -283,7 +291,7 @@ theorem isInnerMultiplier_one :
 
 /-- Every nonnegative Fourier monomial `fourierLp ∞ (n : ℤ)` is an inner multiplier. -/
 theorem isInnerMultiplier_fourierLp_natCast (n : ℕ) :
-    IsInnerMultiplier (fourierLp (T := 1) ∞ (n : ℤ)) :=
+    IsInnerMultiplier (AddCircle.fourierLp (T := 1) ∞ (n : ℤ)) :=
   ⟨(fourierLp_mem_hardyMultiplierAlgebra_iff n).mpr (Int.natCast_nonneg n),
     ae_norm_fourierLp_eq_one ∞ (n : ℤ)⟩
 
@@ -339,8 +347,10 @@ theorem mem_hardyMultiplierAlgebra_and_diskFunction_eq_of_tendsto_ae
       (hp_R R hR0 (by change (‖w‖ + 1) / 2 < 1; linarith)).hasSum (by
         rw [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.coe_nnreal_eq]
         exact (ENNReal.ofReal_lt_ofReal_iff hR0).mpr (by change ‖w‖ < (‖w‖ + 1) / 2; linarith))
-  have hfc_n (n : ℕ) (m : ℤ) : fourierCoeff (Fr n) m = ∑' k : ℕ, (p.coeff k * (r n : ℂ) ^ k) *
-      fourierCoeff (fun t : UnitAddCircle ↦ (fourier (T := 1) (k : ℤ) t : ℂ)) m := by
+  have hfc_n (n : ℕ) (m : ℤ) : AddCircle.fourierCoeff (Fr n) m =
+    ∑' k : ℕ, (p.coeff k * (r n : ℂ) ^ k) *
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (AddCircle.fourier (T :=
+        1) (k : ℤ) t : ℂ)) m := by
     let R : ℝ≥0 := ⟨(r n + 1) / 2, by linarith [hr0 n]⟩
     have hR := hp_R R (by change (0 : ℝ) < (r n + 1) / 2; linarith [hr0 n])
       (by change (r n + 1) / 2 < 1; linarith [hr1 n])
@@ -351,57 +361,60 @@ theorem mem_hardyMultiplierAlgebra_and_diskFunction_eq_of_tendsto_ae
           (fun k ↦ mul_nonneg (norm_nonneg _) (pow_nonneg (hr0 n).le k))
           fun k ↦ mul_le_mul_of_nonneg_right
             (((p k).le_opNorm (fun _ ↦ (1 : ℂ))).trans_eq (by simp)) (pow_nonneg (hr0 n).le k)
-    have hpt (t : UnitAddCircle) : fourier (T := 1) (-m) t • Fr n t = ∑' k : ℕ,
-        fourier (T := 1) (-m) t • ((p.coeff k * (r n : ℂ) ^ k) * fourier (T := 1) (k : ℤ) t) := by
+    have hpt (t : UnitAddCircle) : AddCircle.fourier (T := 1) (-m) t • Fr n t = ∑' k : ℕ,
+        AddCircle.fourier (T := 1) (-m) t • ((p.coeff k * (r n : ℂ) ^ k) * AddCircle.fourier (T :=
+          1) (k : ℤ) t) := by
       dsimp only [Fr]
       rw [← (hp_hasSum (mem_ball_zero_iff.mp (mul_circle_mem_ball (hr0 n) (hr1 n) _))).tsum_eq,
         ← tsum_const_smul'' (f := fun k ↦ p.coeff k * ((r n : ℂ) * toC t) ^ k)]
       refine tsum_congr fun k ↦ ?_
-      have hf : fourier (T := 1) (k : ℤ) t = toC t ^ k := by
-        rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+      have hf : AddCircle.fourier (T := 1) (k : ℤ) t = toC t ^ k := by
+        rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
       rw [hf, mul_pow, mul_assoc]
-    rw [fourierCoeff]; simp_rw [hpt]
-    rw [integral_tsum (f := fun k t ↦ fourier (T := 1) (-m) t •
-        ((p.coeff k * (r n : ℂ) ^ k) * fourier (T := 1) (k : ℤ) t))
-      (fun k ↦ ((fourier (-m)).continuous.smul
-        (continuous_const.mul (fourier (k : ℤ)).continuous)).aestronglyMeasurable)]
+    rw [AddCircle.fourierCoeff]; simp_rw [hpt]
+    rw [integral_tsum (f := fun k t ↦ AddCircle.fourier (T := 1) (-m) t •
+        ((p.coeff k * (r n : ℂ) ^ k) * AddCircle.fourier (T := 1) (k : ℤ) t))
+      (fun k ↦ ((AddCircle.fourier (-m)).continuous.smul
+        (continuous_const.mul (AddCircle.fourier (k : ℤ)).continuous)).aestronglyMeasurable)]
     · exact tsum_congr fun k ↦ by
-        rw [fourierCoeff, ← integral_const_mul]
+        rw [AddCircle.fourierCoeff, ← integral_const_mul]
         exact integral_congr_ae (Eventually.of_forall fun _ ↦ by simp only [smul_eq_mul]; ring)
-    · have hlt : (∑' k : ℕ, ∫⁻ t : UnitAddCircle, ‖fourier (T := 1) (-m) t •
-          ((p.coeff k * (r n : ℂ) ^ k) * fourier (T := 1) (k : ℤ) t)‖ₑ ∂μT) =
+    · have hlt : (∑' k : ℕ, ∫⁻ t : UnitAddCircle, ‖AddCircle.fourier (T := 1) (-m) t •
+          ((p.coeff k * (r n : ℂ) ^ k) * AddCircle.fourier (T := 1) (k : ℤ) t)‖ₑ ∂μT) =
           ENNReal.ofReal (∑' k : ℕ, ‖p.coeff k‖ * r n ^ k) := by
         rw [ENNReal.ofReal_tsum_of_nonneg
           (fun k ↦ mul_nonneg (norm_nonneg _) (pow_nonneg (hr0 n).le k)) hsum]
         refine tsum_congr fun k ↦ ?_
-        simp_rw [← ofReal_norm, smul_eq_mul, norm_mul, norm_pow, fourier_apply, Circle.norm_coe,
-          one_mul, mul_one, Complex.norm_of_nonneg (hr0 n).le, lintegral_const, measure_univ,
-          mul_one]
+        simp_rw [← ofReal_norm, smul_eq_mul, norm_mul, norm_pow, AddCircle.fourier_apply,
+          Circle.norm_coe, one_mul, mul_one, Complex.norm_of_nonneg (hr0 n).le, lintegral_const,
+          measure_univ, mul_one]
       rw [hlt]; exact ENNReal.ofReal_ne_top
-  have hdct (m : ℤ) : Tendsto (fun n ↦ fourierCoeff (Fr n) m) atTop
-      (𝓝 (fourierCoeff (a : UnitAddCircle → ℂ) m)) := by
-    simp_rw [fourierCoeff]
+  have hdct (m : ℤ) : Tendsto (fun n ↦ AddCircle.fourierCoeff (Fr n) m) atTop
+      (𝓝 (AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) m)) := by
+    simp_rw [AddCircle.fourierCoeff]
     exact tendsto_integral_of_dominated_convergence (fun _ ↦ M)
-      (fun n ↦ ((fourier (-m)).continuous.smul (hF.continuousOn.comp_continuous
+      (fun n ↦ ((AddCircle.fourier (-m)).continuous.smul (hF.continuousOn.comp_continuous
         (continuous_const.mul cont_toC) fun _ ↦ mul_circle_mem_ball (hr0 n) (hr1 n) _))
         |>.aestronglyMeasurable) (integrable_const M)
       (fun n ↦ Eventually.of_forall fun _ ↦ by
-        rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+        rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
         exact hM _ (mul_circle_mem_ball (hr0 n) (hr1 n) _))
       (hae.mono fun _ ht ↦ tendsto_const_nhds.smul ht)
   refine ⟨(mem_hardyMultiplierAlgebra_iff a).mpr fun m hm ↦ tendsto_nhds_unique (hdct m) (by
-    simp_rw [hfc_n _ m, congrFun (fourierCoeff_fourier (T := 1) _) m, Pi.single_apply,
+    simp_rw [hfc_n _ m, congrFun (AddCircle.fourierCoeff_fourier (T := 1) _) m, Pi.single_apply,
       show ∀ n : ℕ, (∑' k : ℕ, (p.coeff k * (r n : ℂ) ^ k) *
         if m = (k : ℤ) then (1 : ℂ) else 0) = 0 from fun _ ↦
         (tsum_congr fun k ↦ by rw [ite_eq_right (by omega), mul_zero]).trans tsum_zero]
     exact tendsto_const_nhds), fun w hw ↦ ?_⟩
-  have ha_coeff (k : ℕ) : fourierCoeff (a : UnitAddCircle → ℂ) (k : ℤ) = p.coeff k :=
+  have ha_coeff (k : ℕ) : AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) (k : ℤ) = p.coeff k :=
     tendsto_nhds_unique (hdct (k : ℤ)) (by
-      simp_rw [show ∀ n : ℕ, fourierCoeff (Fr n) (k : ℤ) = p.coeff k * (r n : ℂ) ^ k from fun n ↦
+      simp_rw [show ∀ n : ℕ, AddCircle.fourierCoeff (Fr n) (k : ℤ) =
+        p.coeff k * (r n : ℂ) ^ k from fun n ↦
         by rw [hfc_n n (k : ℤ), tsum_eq_single k fun j hj ↦ by
-            rw [congrFun (fourierCoeff_fourier (T := 1) (j : ℤ)) (k : ℤ), Pi.single_apply,
+            rw [congrFun (AddCircle.fourierCoeff_fourier (T := 1) (j : ℤ)) (k : ℤ), Pi.single_apply,
               ite_eq_right (by omega), mul_zero],
-            congrFun (fourierCoeff_fourier (T := 1) (k : ℤ)) (k : ℤ), Pi.single_eq_same, mul_one]]
+            congrFun (AddCircle.fourierCoeff_fourier (T :=
+              1) (k : ℤ)) (k : ℤ), Pi.single_eq_same, mul_one]]
       simpa using
         ((Complex.continuous_ofReal.tendsto 1 |>.comp hr_lim).pow k).const_mul (p.coeff k))
   rw [HardySpace.diskFunction_def, ← (hp_hasSum (mem_ball_zero_iff.mp hw)).tsum_eq]
@@ -457,7 +470,8 @@ private lemma atomicSingularInner_spec (c : ℝ) (hc : 0 ≤ c) :
   refine mem_hardyMultiplierAlgebra_and_diskFunction_eq_of_tendsto_ae (M := 1)
     ((((differentiableOn_const _).mul ((differentiableOn_const 1).add differentiableOn_id)).div
       ((differentiableOn_const 1).sub differentiableOn_id) fun w hw h ↦ by
-        rw [sub_eq_zero] at h; rw [← h, mem_ball_zero_iff, norm_one] at hw; exact lt_irrefl 1 hw
+        dsimp only [Pi.sub_apply] at h; rw [sub_eq_zero] at h
+        rw [← h, mem_ball_zero_iff, norm_one] at hw; exact lt_irrefl 1 hw
       ).cexp)
     (fun w hw ↦ by
       have hw1 : ‖w‖ < 1 := mem_ball_zero_iff.mp hw
@@ -542,7 +556,7 @@ theorem exists_unique_hardyShift_sub_smul_eq_of_diskFunction_eq_zero
           ← HilbertBasis.repr_apply_apply, ih, pow_succ']; ring
     rw [show g = hardyBasis.repr g 0 • HardySpace.reproducingKernel ⟨w, hw⟩ from
         hardyBasis.repr.injective <| by
-          ext n; rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+          ext n; rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
             HardySpace.hardyBasis_repr_reproducingKernel, hcoeff n, mul_comm],
       inner_smul_left, HardySpace.inner_reproducingKernel, hf, mul_zero]
   exact ⟨h, hh, fun h' hh' ↦ hT_anti.injective (hh'.trans hh.symm)⟩
@@ -566,7 +580,8 @@ section BeurlingTheorem
 
 private lemma inner_hardyShift_pow_eq (x y : HardySpace) (n : ℕ) :
     ⟪x, (hardyShift ^ n) y⟫_ℂ =
-      ∫ t : UnitAddCircle, fourier (T := 1) (n : ℤ) t • (star ((x : L2T) t) * (y : L2T) t) ∂μT := by
+      ∫ t : UnitAddCircle, AddCircle.fourier (T :=
+        1) (n : ℤ) t • (star ((x : L2T) t) * (y : L2T) t) ∂μT := by
   change ⟪(x : L2T), (((hardyShift ^ n) y : HardySpace) : L2T)⟫_ℂ = _
   rw [L2.inner_def, hardyShift_pow, coe_toeplitz_fourierLp_natCast_apply]
   refine integral_congr_ae <| (coeFn_fourierLp_smul (n : ℤ) (y : L2T)).mono fun t ht ↦ ?_
@@ -578,22 +593,23 @@ private lemma wandering_inner_of_orth (φ : HardySpace) (hφ_norm : ‖φ‖ = 1
   let φ₂ : L2T := φ; let u : UnitAddCircle → ℂ := fun t ↦ star (φ₂ t) * φ₂ t - 1
   have hstar_int : Integrable (fun t : UnitAddCircle ↦ star (φ₂ t) * φ₂ t) μT :=
     ((Lp.memLp φ₂).star.integrable_mul (Lp.memLp φ₂)).congr (Eventually.of_forall fun _ ↦ rfl)
-  have hfc_neg (n : ℕ) (hn : 0 < n) : fourierCoeff u (-(n : ℤ)) = 0 := by
-    rw [fourierCoeff]; simp only [u, smul_sub, integral_sub (hstar_int.fourier_smul _)
-      ((integrable_const (1 : ℂ)).fourier_smul _)]
-    change fourierCoeff (fun t ↦ star (φ₂ t) * φ₂ t) (-(n : ℤ)) -
-      fourierCoeff (fun _ ↦ (1 : ℂ)) (-(n : ℤ)) = 0
-    rw [show fourierCoeff (fun _ : UnitAddCircle ↦ (1 : ℂ)) (-(n : ℤ)) = 0 by
-          rw [show (fun _ : UnitAddCircle ↦ (1 : ℂ)) = ⇑(fourier (T := 1) 0) from
-              funext fun _ ↦ by simp, congrFun (fourierCoeff_fourier (T := 1) 0) (-(n : ℤ)),
-            Pi.single_apply, ite_eq_right (by omega)],
-      sub_zero, fourierCoeff, neg_neg, ← inner_hardyShift_pow_eq φ φ n, hφ_orth n hn]
-  have hfc_all (k : ℤ) : fourierCoeff u k = 0 := by
+  have hfc_neg (n : ℕ) (hn : 0 < n) : AddCircle.fourierCoeff u (-(n : ℤ)) = 0 := by
+    rw [AddCircle.fourierCoeff]
+    simp_rw [u, smul_sub]
+    rw [integral_sub (hstar_int.fourier_smul _) ((integrable_const (1 : ℂ)).fourier_smul _)]
+    change AddCircle.fourierCoeff (fun t ↦ star (φ₂ t) * φ₂ t) (-(n : ℤ)) -
+      AddCircle.fourierCoeff (fun _ ↦ (1 : ℂ)) (-(n : ℤ)) = 0
+    rw [show AddCircle.fourierCoeff (fun _ : UnitAddCircle ↦ (1 : ℂ)) (-(n : ℤ)) = 0 by
+          rw [AddCircle.fourierCoeff_const, Pi.single_apply, ite_eq_right (by omega)],
+      sub_zero, AddCircle.fourierCoeff, neg_neg, ← inner_hardyShift_pow_eq φ φ n, hφ_orth n hn]
+  have hfc_all (k : ℤ) : AddCircle.fourierCoeff u k = 0 := by
     rcases lt_trichotomy k 0 with hk | rfl | hk
     · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -k)
       rw [show k = -(n : ℤ) by omega]; exact hfc_neg n (by omega)
-    · rw [fourierCoeff]; simp only [neg_zero, fourier_zero, one_smul, u, integral_sub hstar_int
-        (integrable_const (1 : ℂ)), integral_const, probReal_univ, one_smul]
+    · rw [AddCircle.fourierCoeff]
+      simp_rw [neg_zero, AddCircle.fourier_zero, one_smul, u]
+      rw [integral_sub hstar_int (integrable_const (1 : ℂ)), integral_const,
+        probReal_univ, one_smul]
       rw [show ∫ t : UnitAddCircle, star (φ₂ t) * φ₂ t ∂μT = (‖φ₂‖ ^ 2 : ℂ) from calc
           _ = ∫ t : UnitAddCircle, ((‖φ₂ t‖ ^ 2 : ℝ) : ℂ) ∂μT := integral_congr_ae <|
               Eventually.of_forall fun t ↦ by
@@ -602,10 +618,11 @@ private lemma wandering_inner_of_orth (φ : HardySpace) (hφ_norm : ‖φ‖ = 1
           _ = _ := by rw [Lp.integral_norm_sq_eq_norm_sq, Complex.ofReal_pow],
         show ‖φ₂‖ = ‖φ‖ from Submodule.norm_coe φ, hφ_norm]; simp
     · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk.le
-      have hconj : starRingEnd ℂ (fourierCoeff u (n : ℤ)) = fourierCoeff u (-(n : ℤ)) := by
-        rw [fourierCoeff, fourierCoeff, ← integral_conj]
+      have hconj : starRingEnd ℂ (AddCircle.fourierCoeff u (n : ℤ)) =
+        AddCircle.fourierCoeff u (-(n : ℤ)) := by
+        rw [AddCircle.fourierCoeff, AddCircle.fourierCoeff, ← integral_conj]
         exact integral_congr_ae (Eventually.of_forall fun t ↦ by
-          simp only [u, smul_eq_mul, map_mul, map_sub, map_one, fourier_neg, neg_neg,
+          simp only [u, smul_eq_mul, map_mul, map_sub, map_one, AddCircle.fourier_neg, neg_neg,
             RCLike.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_comm])
       have h0 := hfc_neg n (by omega); rwa [← hconj, map_eq_zero] at h0
   have hφ_ae : ∀ᵐ t ∂μT, ‖φ₂ t‖ = 1 := by
@@ -618,7 +635,7 @@ private lemma wandering_inner_of_orth (φ : HardySpace) (hφ_norm : ‖φ‖ = 1
   have hmem : MemLp (φ₂ : UnitAddCircle → ℂ) ∞ μT :=
     memLp_top_of_bound (Lp.aestronglyMeasurable _) 1 (hφ_ae.mono fun _ ht ↦ ht.le)
   refine ⟨hmem.toLp _, ⟨(mem_hardyMultiplierAlgebra_iff _).mpr fun n hn ↦ ?_, ?_⟩, hmem.coeFn_toLp⟩
-  · rw [fourierCoeff_congr_ae hmem.coeFn_toLp]; exact HardySpace.fourierCoeff_eq_zero φ hn
+  · rw [AddCircle.fourierCoeff_congr_ae hmem.coeFn_toLp]; exact HardySpace.fourierCoeff_eq_zero φ hn
   · filter_upwards [hmem.coeFn_toLp, hφ_ae] with t ht h1; rwa [ht]
 
 /-- **Beurling's Theorem.** Every nonzero closed subspace $M \subseteq H^2(\mathbb{T})$ invariant
@@ -651,7 +668,7 @@ theorem exists_isInnerMultiplier_range_eq_of_hardyShift_invariant
         obtain ⟨y, hy, rfl⟩ := ih z hz; exact ⟨y, hy, by rw [pow_succ', mul_apply_eq_comp]; rfl⟩
     exact hM_ne <| eq_bot_iff.mpr fun x hx ↦ (Submodule.mem_bot ℂ).mpr <|
       hardyBasis.repr.injective <| by
-        ext k; rw [map_zero, lp.coeFn_zero, Pi.zero_apply]
+        ext k; rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
         obtain ⟨y, _, hy⟩ := hM_div (k + 1) x hx
         rw [← hy, hardyShift_pow, hardyBasis_repr_toeplitz_apply, fourierCoeff_fourierLp_smul]
         exact HardySpace.fourierCoeff_eq_zero y (by omega)
@@ -672,9 +689,9 @@ theorem exists_isInnerMultiplier_range_eq_of_hardyShift_invariant
       coe_toeplitz_fourierLp_natCast_apply]
     exact Lp.ext <| by
       filter_upwards [Lp.multiplicationOperator_ae θ ((hardyBasis n : HardySpace) : L2T),
-        hθ_ae, coeFn_fourierLp (T := 1) 2 (n : ℤ), coeFn_fourierLp_smul (n : ℤ) (φ : L2T)]
+        hθ_ae, AddCircle.coeFn_fourierLp (T := 1) 2 (n : ℤ), coeFn_fourierLp_smul (n : ℤ) (φ : L2T)]
         with t h1 h2 h3 h4
-      rw [h1, h4, h2, coe_hardyBasis, coe_fourierBasis, h3, smul_eq_mul, mul_comm]
+      rw [h1, h4, h2, coe_hardyBasis, AddCircle.coe_fourierBasis, h3, smul_eq_mul, mul_comm]
   have hrange_le : (toeplitz θ).range ≤ M := by
     rintro _ ⟨f, rfl⟩
     refine (Submodule.dense_iff_topologicalClosure_eq_top.mpr hardyBasis.dense_span).induction
@@ -699,26 +716,26 @@ theorem exists_isInnerMultiplier_range_eq_of_hardyShift_invariant
   have hv_int : Integrable v μT :=
     ((Lp.memLp q₂).star.integrable_mul ((Lp.memLp θ).mono_exponent (p := 2) le_top)).congr
       (Eventually.of_forall fun _ ↦ rfl)
-  have hfc_v (k : ℤ) : fourierCoeff v k = 0 := by
+  have hfc_v (k : ℤ) : AddCircle.fourierCoeff v k = 0 := by
     rcases le_or_gt k 0 with hk | hk
     · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -k)
-      rw [show k = -(n : ℤ) by omega, fourierCoeff, neg_neg, show ∫ t : UnitAddCircle,
-          fourier (T := 1) (n : ℤ) t • v t ∂μT = ⟪q, toeplitz θ (hardyBasis n)⟫_ℂ from by
+      rw [show k = -(n : ℤ) by omega, AddCircle.fourierCoeff, neg_neg, show ∫ t : UnitAddCircle,
+          AddCircle.fourier (T := 1) (n : ℤ) t • v t ∂μT = ⟪q, toeplitz θ (hardyBasis n)⟫_ℂ from by
           change _ = ⟪q₂, ((toeplitz θ (hardyBasis n) : HardySpace) : L2T)⟫_ℂ
           rw [L2.inner_def, coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra hθ_in.1]
           refine integral_congr_ae ?_
           filter_upwards [Lp.multiplicationOperator_ae θ ((hardyBasis n : HardySpace) : L2T),
-            coeFn_fourierLp (T := 1) 2 (n : ℤ)] with t h1 h2
-          rw [h1, RCLike.inner_apply, coe_hardyBasis, coe_fourierBasis, h2]
+            AddCircle.coeFn_fourierLp (T := 1) 2 (n : ℤ)] with t h1 h2
+          rw [h1, RCLike.inner_apply, coe_hardyBasis, AddCircle.coe_fourierBasis, h2]
           simp only [v, smul_eq_mul, RCLike.star_def]; ring]
       exact inner_eq_zero_symm.mp ((Submodule.mem_orthogonal R q).mp hq_orth _ ⟨hardyBasis n, rfl⟩)
     · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk.le
       obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-      have hconj : starRingEnd ℂ (fourierCoeff v ((m + 1 : ℕ) : ℤ)) =
+      have hconj : starRingEnd ℂ (AddCircle.fourierCoeff v ((m + 1 : ℕ) : ℤ)) =
           ⟪φ, (hardyShift ^ (m + 1)) q⟫_ℂ := by
-        rw [fourierCoeff, ← integral_conj, inner_hardyShift_pow_eq φ q (m + 1)]
+        rw [AddCircle.fourierCoeff, ← integral_conj, inner_hardyShift_pow_eq φ q (m + 1)]
         exact integral_congr_ae (hθ_ae.mono fun t h1 ↦ by
-          simp only [v, q₂, smul_eq_mul, map_mul, fourier_neg, h1, RCLike.star_def,
+          simp only [v, q₂, smul_eq_mul, map_mul, AddCircle.fourier_neg, h1, RCLike.star_def,
             RingHomCompTriple.comp_apply, RingHom.id_apply]; ring)
       rw [pow_succ', mul_apply_eq_comp] at hconj
       have h0 : ⟪φ, hardyShift ((hardyShift ^ m) q)⟫_ℂ = 0 := inner_eq_zero_symm.mp

@@ -460,7 +460,7 @@ def ringEmbeddingEquiv (R S : Type*) [NonAssocRing R] [NonAssocRing S]
     [CompatibleRing R] [CompatibleRing S] :
     (R ↪[Language.ring] S) ≃ {f : R →+* S // Function.Injective f} where
   toFun f := ⟨ringHomEquiv R S f.toHom, f.injective⟩
-  invFun f := Embedding.ofInjective (f := (ringHomEquiv R S).symm f.1) f.2
+  invFun f := Embedding.ofInjective (f := (ringHomEquiv R S).symm f.val) f.property
   left_inv f := by ext x; rfl
   right_inv f := by ext x; rfl
 
@@ -473,20 +473,20 @@ theorem ringEmbeddingEquiv_def {R S : Type*} [NonAssocRing R] [NonAssocRing S]
 @[simp, grind =]
 theorem ringEmbeddingEquiv_apply {R S : Type*} [NonAssocRing R] [NonAssocRing S]
     [CompatibleRing R] [CompatibleRing S] (f : R ↪[Language.ring] S) (x : R) :
-    (ringEmbeddingEquiv R S f).1 x = f x := rfl
+    (ringEmbeddingEquiv R S f).val x = f x := rfl
 
 /-- Underlying ring homomorphism of `ringEmbeddingEquiv R S f` equals `ringHomEquiv R S f.toHom`. -/
 @[simp, grind =]
 theorem coe_ringEmbeddingEquiv_apply {R S : Type*} [NonAssocRing R] [NonAssocRing S]
     [CompatibleRing R] [CompatibleRing S] (f : R ↪[Language.ring] S) :
-    (ringEmbeddingEquiv R S f).1 = ringHomEquiv R S f.toHom := rfl
+    (ringEmbeddingEquiv R S f).val = ringHomEquiv R S f.toHom := rfl
 
 /-- Evaluation of the inverse `(ringEmbeddingEquiv R S).symm f` at `x` equals `f.1 x`. -/
 @[simp, grind =]
 theorem ringEmbeddingEquiv_symm_apply {R S : Type*} [NonAssocRing R] [NonAssocRing S]
     [CompatibleRing R] [CompatibleRing S]
     (f : {f : R →+* S // Function.Injective f}) (x : R) :
-    (ringEmbeddingEquiv R S).symm f x = f.1 x := rfl
+    (ringEmbeddingEquiv R S).symm f x = f.val x := rfl
 
 /-- Canonical order isomorphism between first-order `Language.ring`-substructures of a compatible
 ring `R` and bundled algebraic subrings `Subring R`. -/

@@ -28,6 +28,12 @@ This module proves the quantitative convergence theorems for Neumann series of B
    `SingularSturmLiouville.nsbfMomentOdd_tendsto_half_integral`: convergence of the normalized
    even and odd Fourier–Legendre moment partial sums `∑_{m < N} β_{2m}(x) / x` and
    `∑_{m < N} β_{2m+1}(x) / x` to `(1 / 2) ∫₀ˣ q(t) dt` for `x ∈ (0, l]`.
+
+## References
+
+* Vladislav V. Kravchenko, L. Estefania Murcia-Lozano, Nikolaos Pallikarakis, *Neumann series of
+  Bessel functions in direct and inverse spherically symmetric transmission eigenvalue
+  problems*, arXiv:2507.16554 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Set Topology
@@ -83,7 +89,7 @@ private lemma intervalRepresentativeL_eq_of_continuousOn
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     TauCeti.W1p.intervalRepresentativeL zero_lt_one u ⟨t, ht⟩ = f t := by
   let w : C(Icc (0 : ℝ) 1, ℝ) :=
-    ⟨fun x : Icc (0 : ℝ) 1 ↦ f x.1, continuousOn_iff_continuous_domRestrict.mp hf⟩
+    ⟨fun x : Icc (0 : ℝ) 1 ↦ f x.val, continuousOn_iff_continuous_domRestrict.mp hf⟩
   have hw : TauCeti.W1p.intervalRepresentativeL zero_lt_one u = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
     refine hae.trans ?_
@@ -255,7 +261,7 @@ theorem tendsto_abs_sub_legendreProj_of_w1p
       (contDiff_poly_eval P 1).continuous.continuousOn hwH_val ht
   have hnorm_grad : ‖TauCeti.W1p.gradient (u - wH)‖ < ε := by
     have hgrad_sub : TauCeti.W1p.gradient (u - wH) = TauCeti.W1p.gradient u -
-        TauCeti.W1p.gradient wH := TauCeti.W1p.gradient_sub u wH
+        TauCeti.W1p.gradient wH := map_sub TauCeti.W1p.gradient u wH
     obtain ⟨Mh, hMh⟩ := isCompact_Icc.exists_bound_of_continuousOn
       (Polynomial.continuous_legendreProj M g₀').continuousOn
     have hh_mem : MemLp h 2 (volume.restrict (Ioo (0 : ℝ) 1)) :=
@@ -345,12 +351,12 @@ theorem tendsto_abs_sub_legendreProj_of_w1p
   let Pproj : ℝ → ℝ := fun s ↦ P.eval (Set.projIcc 0 1 zero_le_one s)
   have hPproj_c : ContinuousOn Pproj (Icc (0 : ℝ) 1) :=
     ((contDiff_poly_eval P 1).continuous.comp
-      (continuous_subtype_val.comp continuous_projIcc)).continuousOn
+      (continuous_subtypeVal.comp continuous_projIcc)).continuousOn
   have hqdiff_eq (s : ℝ) : qdiff s = q s - Pproj s := by
     have hmem : (Set.projIcc 0 1 zero_le_one s : ℝ) ∈ Icc (0 : ℝ) 1 :=
-      (Set.projIcc 0 1 zero_le_one s).2
-    simp only [qdiff, q, Pproj, map_sub, ContinuousMap.sub_apply]
-    rw [hwH_rep (Set.projIcc 0 1 zero_le_one s).1 hmem]
+      (Set.projIcc 0 1 zero_le_one s).property
+    simp only [qdiff, q, Pproj, map_sub, sub_apply]
+    rw [hwH_rep (Set.projIcc 0 1 zero_le_one s).val hmem]
   have hbound := Polynomial.abs_sub_legendreProj_le_of_w1p (u - wH) hN1 ht
   have hlhs : TauCeti.W1p.intervalRepresentativeL zero_lt_one (u - wH) ⟨t, ht⟩ -
       Polynomial.legendreProj N qdiff t =
@@ -367,7 +373,7 @@ theorem tendsto_abs_sub_legendreProj_of_w1p
         Polynomial.legendreProj N q t - P.eval t := by
       rw [show qdiff = fun s ↦ q s - Pproj s from funext hqdiff_eq,
         legendreProj_sub N hq_cont hPproj_c t, hP_proj']
-    simp only [map_sub, ContinuousMap.sub_apply]
+    simp only [map_sub, sub_apply]
     rw [hwH_rep t ht, hproj]
     ring
   rw [hlhs] at hbound
@@ -789,7 +795,7 @@ theorem nsbf_uniform_strip_approx {l : ℝ} (hl : 0 ≤ l) {q : ℝ → ℂ}
             ∫ s in (0 : ℝ)..1, f s * Polynomial.shiftedLegendreOrthonormal m s := by
           refine intervalIntegral.integral_congr fun s hs ↦ ?_
           rw [uIcc_of_le zero_le_one] at hs
-          rw [hrep (Set.projIcc 0 1 zero_le_one s).1 (Set.projIcc 0 1 zero_le_one s).2,
+          rw [hrep (Set.projIcc 0 1 zero_le_one s).val (Set.projIcc 0 1 zero_le_one s).property,
             Set.projIcc_of_mem zero_le_one hs]
         rw [hint_eq]
       rw [hrep v₀ hv₀, hcongr_proj] at hv₀_lt
@@ -1281,7 +1287,7 @@ private lemma kernel_slice_endpoint_proj_tendsto {l : ℝ} (hl : 0 ≤ l) {q : �
           ∫ s in (0 : ℝ)..1, f s * Polynomial.shiftedLegendreOrthonormal m s := by
         refine intervalIntegral.integral_congr fun s hs ↦ ?_
         rw [uIcc_of_le zero_le_one] at hs
-        rw [hrep (Set.projIcc 0 1 zero_le_one s).1 (Set.projIcc 0 1 zero_le_one s).2,
+        rw [hrep (Set.projIcc 0 1 zero_le_one s).val (Set.projIcc 0 1 zero_le_one s).property,
           Set.projIcc_of_mem zero_le_one hs]
       rw [hint_eq]
     rw [hrep v hv, hcongr_proj, abs_sub_comm] at hlt

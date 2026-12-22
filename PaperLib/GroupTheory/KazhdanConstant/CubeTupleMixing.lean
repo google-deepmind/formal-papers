@@ -67,6 +67,8 @@ mean-zero vectors. Specializing to `ι = Fin 6` gives the `7`-step and `10`-step
 * J. D. Dixon and B. Mortimer, *Permutation Groups*, GTM 163, Springer, New York, 1996.
 * A. Lubotzky, *Discrete Groups, Expanding Graphs and Invariant Measures*,
   Progress in Mathematics 125, Birkhäuser Basel, 1994.
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 open scoped InnerProductSpace
@@ -84,17 +86,18 @@ public section
 /-- Projection of a cube point `ω : ι → Ω₀` onto its coordinates distinct from `j`. -/
 @[expose] def cubeFiberProj {ι : Type w} {Ω₀ : Type u} (j : ι) (ω : ι → Ω₀) :
     {i : ι // i ≠ j} → Ω₀ :=
-  fun i ↦ ω i.1
+  fun i ↦ ω i.val
 
 /-- Evaluation of `PaperLib.Equiv.Perm.cubeFiberProj` at a coordinate distinct from `j`. -/
 @[simp] theorem cubeFiberProj_apply {ι : Type w} {Ω₀ : Type u} (j : ι) (ω : ι → Ω₀)
-    (i : {i : ι // i ≠ j}) : cubeFiberProj j ω i = ω i.1 := (rfl)
+    (i : {i : ι // i ≠ j}) : cubeFiberProj j ω i = ω i.val := (rfl)
 
 /-- Updating coordinate `j` preserves `PaperLib.Equiv.Perm.cubeFiberProj j`. -/
 @[simp] theorem cubeFiberProj_update_self {ι : Type w} {Ω₀ : Type u} [DecidableEq ι]
     (j : ι) (ω : ι → Ω₀) (z : Ω₀) :
     cubeFiberProj j (Function.update ω j z) = cubeFiberProj j ω :=
-  funext fun i ↦ show Function.update ω j z i.1 = ω i.1 from Function.update_of_ne i.2 z ω
+  funext fun i ↦ show Function.update ω j z i.val =
+      ω i.val from Function.update_of_ne i.property z ω
 
 /-- Group homomorphism `({i : ι // i ≠ j} → Ω₀) → H →* Equiv.Perm (ι → Ω₀)` acting on the
 `j`-th coordinate independently along each coordinate-`j` fiber. -/
@@ -102,8 +105,8 @@ public section
     (H : Subgroup (_root_.Equiv.Perm Ω₀)) (j : ι) :
     (({i : ι // i ≠ j} → Ω₀) → H) →* _root_.Equiv.Perm (ι → Ω₀) where
   toFun α :=
-    { toFun ω := Function.update ω j ((α (cubeFiberProj j ω)).1 (ω j)),
-      invFun ω := Function.update ω j ((α (cubeFiberProj j ω)).1.symm (ω j)),
+    { toFun ω := Function.update ω j ((α (cubeFiberProj j ω)).val (ω j)),
+      invFun ω := Function.update ω j ((α (cubeFiberProj j ω)).val.symm (ω j)),
       left_inv ω := by dsimp only; rw [cubeFiberProj_update_self, Function.update_idem]; simp
       right_inv ω := by dsimp only; rw [cubeFiberProj_update_self, Function.update_idem]; simp }
   map_one' := by ext ω i; by_cases hi : i = j <;> simp [hi]
@@ -116,7 +119,7 @@ public section
 @[simp] theorem cubeCoordHom_apply_same {ι : Type w} {Ω₀ : Type u} [DecidableEq ι]
     (H : Subgroup (_root_.Equiv.Perm Ω₀)) (j : ι)
     (α : ({i : ι // i ≠ j} → Ω₀) → H) (ω : ι → Ω₀) :
-    cubeCoordHom H j α ω j = (α (cubeFiberProj j ω)).1 (ω j) := Function.update_self j _ ω
+    cubeCoordHom H j α ω j = (α (cubeFiberProj j ω)).val (ω j) := Function.update_self j _ ω
 
 /-- Evaluation of `PaperLib.Equiv.Perm.cubeCoordHom` at any coordinate `i ≠ j`. -/
 @[simp] theorem cubeCoordHom_apply_of_ne {ι : Type w} {Ω₀ : Type u} [DecidableEq ι]
@@ -171,7 +174,7 @@ elements `g : ∀ k : Fin L.length, cubeCoordSubgroup H (L.get k)`. -/
     (H : Subgroup (_root_.Equiv.Perm Ω₀)) (L : List ι)
     (g : ∀ k : Fin L.length, cubeCoordSubgroup H (L.get k)) :
     _root_.Equiv.Perm (ι → Ω₀) :=
-  (List.ofFn fun k ↦ (g k).1).reverse.prod
+  (List.ofFn fun k ↦ (g k).val).reverse.prod
 
 /-- Transition probability of a coordinate walk along `L` from `x : Fin t ↪ (ι → Ω₀)` to
 `y : Fin t → (ι → Ω₀)`. -/
@@ -255,9 +258,9 @@ private theorem card_filter_equiv_prod {α β γ : Type*} [Fintype α] [Fintype 
   simp_rw [Finset.card_filter, ← Equiv.sum_comp e.symm, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> rfl
 private theorem two_mul_card_lt_pairs_le_sq (t : ℕ) :
-    2 * ((Finset.univ : Finset (Fin t × Fin t)).filter fun p ↦ p.1.1 < p.2.1).card ≤ t ^ 2 := by
-  let S₁ : Finset (Fin t × Fin t) := Finset.univ.filter fun p ↦ p.1.1 < p.2.1
-  let S₂ : Finset (Fin t × Fin t) := Finset.univ.filter fun p ↦ p.2.1 < p.1.1
+    2 * ((Finset.univ : Finset (Fin t × Fin t)).filter fun p ↦ p.1.val < p.2.val).card ≤ t ^ 2 := by
+  let S₁ : Finset (Fin t × Fin t) := Finset.univ.filter fun p ↦ p.1.val < p.2.val
+  let S₂ : Finset (Fin t × Fin t) := Finset.univ.filter fun p ↦ p.2.val < p.1.val
   have hdisj : Disjoint S₁ S₂ := Finset.disjoint_left.mpr fun _ h1 h2 ↦ by
     simp only [S₁, S₂, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2; omega
   have hcard : S₂.card = S₁.card := card_filter_equiv (Equiv.prodComm (Fin t) (Fin t)) _
@@ -269,7 +272,7 @@ private theorem two_mul_card_not_injective_le {α β : Type*} [Fintype α] [Deci
       M * ((Finset.univ : Finset α).filter fun a ↦ f a r₁ = f a r₂).card ≤ Fintype.card α) :
     2 * M * ((Finset.univ : Finset α).filter fun a ↦ ¬ Function.Injective (f a)).card ≤
       t ^ 2 * Fintype.card α := by classical
-  let Pairs : Finset (Fin t × Fin t) := Finset.univ.filter fun p ↦ p.1.1 < p.2.1
+  let Pairs : Finset (Fin t × Fin t) := Finset.univ.filter fun p ↦ p.1.val < p.2.val
   let BadPair (p : Fin t × Fin t) : Finset α := Finset.univ.filter fun a ↦ f a p.1 = f a p.2
   have hsub : ((Finset.univ : Finset α).filter fun a ↦ ¬ Function.Injective (f a)) ⊆
       Pairs.biUnion BadPair := fun a ha ↦ by
@@ -290,16 +293,16 @@ private theorem two_mul_card_not_injective_le {α β : Type*} [Fintype α] [Deci
     (by rw [← mul_assoc]; exact Nat.mul_le_mul_right _ (two_mul_card_lt_pairs_le_sq t))
 private theorem card_hit_transitive [Fintype Ω₀] [DecidableEq Ω₀] (H : Subgroup (Equiv.Perm Ω₀))
     [Fintype H] (htrans : ∀ a b : Ω₀, ∃ h ∈ H, h a = b) (a b : Ω₀) :
-    Fintype.card Ω₀ * ((Finset.univ : Finset H).filter fun h : H ↦ h.1 a = b).card =
+    Fintype.card Ω₀ * ((Finset.univ : Finset H).filter fun h : H ↦ h.val a = b).card =
       Fintype.card H := by
-  have hcongr (b₁ b₂ : Ω₀) : ((Finset.univ : Finset H).filter fun h : H ↦ h.1 a = b₁).card =
-      ((Finset.univ : Finset H).filter fun h : H ↦ h.1 a = b₂).card := by
+  have hcongr (b₁ b₂ : Ω₀) : ((Finset.univ : Finset H).filter fun h : H ↦ h.val a = b₁).card =
+      ((Finset.univ : Finset H).filter fun h : H ↦ h.val a = b₂).card := by
     obtain ⟨g₀, hg₀_mem, hg₀_eq⟩ := htrans b₁ b₂; let gH : H := ⟨g₀, hg₀_mem⟩
     rw [card_filter_equiv ⟨(gH * ·), (gH⁻¹ * ·), inv_mul_cancel_left gH, mul_inv_cancel_left gH⟩]
     congr 1; ext h; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    change g₀.symm (h.1 a) = b₁ ↔ h.1 a = b₂; rw [Equiv.symm_apply_eq, hg₀_eq]
+    change g₀.symm (h.val a) = b₁ ↔ h.val a = b₂; rw [Equiv.symm_apply_eq, hg₀_eq]
   have hfib := Finset.card_eq_sum_card_fiberwise (s := (Finset.univ : Finset H))
-    (t := (Finset.univ : Finset Ω₀)) (f := fun h : H ↦ h.1 a) (fun _ _ ↦ Finset.mem_univ _)
+    (t := (Finset.univ : Finset Ω₀)) (f := fun h : H ↦ h.val a) (fun _ _ ↦ Finset.mem_univ _)
   rw [Finset.card_univ, ← Finset.sum_congr rfl fun c _ ↦ hcongr b c, Finset.sum_const,
     Finset.card_univ, smul_eq_mul] at hfib; exact hfib.symm
 private theorem card_pair_collision_le [Fintype ι] [DecidableEq ι] [Fintype Ω₀] [DecidableEq Ω₀]
@@ -314,18 +317,18 @@ private theorem card_pair_collision_le [Fintype ι] [DecidableEq ι] [Fintype Ω
       hne (funext fun i ↦ if hij : i = j then hij ▸ hj_eq else congrFun hy ⟨i, hij⟩)
     rw [Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun α _ h ↦ by
       rw [cubeCoordHom_apply_same, cubeCoordHom_apply_same] at h
-      change (α y₁).1 (ω₁ j) = (α y₂).1 (ω₂ j) at h; rw [hy] at h
-      exact hωj_ne ((α y₂).1.injective h)), mul_zero]; exact Nat.zero_le _
+      change (α y₁).val (ω₁ j) = (α y₂).val (ω₂ j) at h; rw [hy] at h
+      exact hωj_ne ((α y₂).val.injective h)), mul_zero]; exact Nat.zero_le _
   · let esplit : CoordFamily H j ≃ ({y : {i : ι // i ≠ j} → Ω₀ // y ≠ y₂} → H) × H :=
-      ⟨fun α ↦ (fun y ↦ α y.1, α y₂), fun p y ↦ if h : y = y₂ then p.2 else p.1 ⟨y, h⟩,
+      ⟨fun α ↦ (fun y ↦ α y.val, α y₂), fun p y ↦ if h : y = y₂ then p.2 else p.1 ⟨y, h⟩,
         fun _ ↦ funext fun y ↦ by dsimp; split_ifs with h <;> simp [h],
-        fun _ ↦ Prod.ext (funext fun y ↦ by simp [y.2]) (by simp)⟩
+        fun _ ↦ Prod.ext (funext fun y ↦ by simp [y.property]) (by simp)⟩
     rw [card_filter_equiv_prod esplit, Fintype.card_congr esplit, Fintype.card_prod, Finset.mul_sum]
     have hterm (rest) : Fintype.card Ω₀ * ((Finset.univ : Finset H).filter fun h : H ↦
         cubeCoordHom H j (esplit.symm (rest, h)) ω₁ j =
           cubeCoordHom H j (esplit.symm (rest, h)) ω₂ j).card = Fintype.card H := by
       simp only [cubeCoordHom_apply_same, esplit, y₁, y₂, hy, ↓reduceDIte, Equiv.coe_fn_symm_mk]
-      simpa only [eq_comm] using card_hit_transitive H htrans (ω₂ j) ((rest ⟨y₁, hy⟩).1 (ω₁ j))
+      simpa only [eq_comm] using card_hit_transitive H htrans (ω₂ j) ((rest ⟨y₁, hy⟩).val (ω₁ j))
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul, le_rfl]
 private theorem card_hit_tuple_of_injective_fiberProj [Fintype ι] [DecidableEq ι] [Fintype Ω₀]
     [DecidableEq Ω₀] (H : Subgroup (Equiv.Perm Ω₀)) [Fintype H]
@@ -340,13 +343,14 @@ private theorem card_hit_tuple_of_injective_fiberProj [Fintype ι] [DecidableEq 
     f.injective (congrArg Subtype.val (f.toEquivRange.apply_symm_apply ⟨f r, hmem r⟩))
   let esplit : CoordFamily H j ≃
       ({y : {i : ι // i ≠ j} → Ω₀ // y ∉ Set.range f} → H) × (Fin t → H) :=
-    ⟨fun α ↦ (fun y ↦ α y.1, fun r ↦ α (f r)),
+    ⟨fun α ↦ (fun y ↦ α y.val, fun r ↦ α (f r)),
       fun p y ↦ if hy : y ∈ Set.range f then p.2 (f.toEquivRange.symm ⟨y, hy⟩) else p.1 ⟨y, hy⟩,
       fun α ↦ funext fun y ↦ by
         dsimp; split_ifs with hy
         · obtain ⟨r, rfl⟩ := hy; exact congrArg (fun r ↦ α (f r)) (hback r)
         · rfl,
-      fun _ ↦ Prod.ext (funext fun y ↦ by simp [y.2]) (funext fun r ↦ by simp [hmem r, hback r])⟩
+      fun _ ↦ Prod.ext (funext fun y ↦ by simp [y.property])
+          (funext fun r ↦ by simp [hmem r, hback r])⟩
   rw [card_filter_equiv_prod esplit, Fintype.card_congr esplit, Fintype.card_prod, Finset.mul_sum]
   have hterm (rest) : (Fintype.card Ω₀) ^ t * ((Finset.univ : Finset (Fin t → H)).filter
       fun htup ↦ ∀ r : Fin t, cubeCoordHom H j (esplit.symm (rest, htup)) (x r) j = c r).card =
@@ -354,11 +358,11 @@ private theorem card_hit_tuple_of_injective_fiberProj [Fintype ι] [DecidableEq 
     rw [show ((Finset.univ : Finset (Fin t → H)).filter fun htup ↦
         ∀ r : Fin t, cubeCoordHom H j (esplit.symm (rest, htup)) (x r) j = c r) =
         Fintype.piFinset fun r : Fin t ↦ (Finset.univ : Finset H).filter
-          fun h ↦ h.1 (x r j) = c r from Finset.ext fun htup ↦ by
+          fun h ↦ h.val (x r j) = c r from Finset.ext fun htup ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset,
         cubeCoordHom_apply_same]
       exact forall_congr' fun r ↦ by
-        change ((esplit.symm (rest, htup)) (f r)).1 (x r j) = c r ↔ _
+        change ((esplit.symm (rest, htup)) (f r)).val (x r j) = c r ↔ _
         simp [esplit, hback r],
       Fintype.card_piFinset, Fintype.card_pi,
       show Fintype.card Ω₀ ^ t = ∏ _r : Fin t, Fintype.card Ω₀ by simp, ← Finset.prod_mul_distrib]
@@ -460,9 +464,9 @@ private theorem card_not_sep_walk_le [Fintype ι] [DecidableEq ι] [Fintype Ω�
     (L : List ι) (hnodup : L.Nodup) {t : ℕ} (x : Fin t ↪ Cube ι Ω₀) :
     2 * (Fintype.card Ω₀) ^ L.length * ((Finset.univ : Finset (WalkFamily H L)).filter fun γ ↦
         ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L} ↦
-          walkPerm H L γ (x r) k.1).card ≤ t ^ 2 * Fintype.card (WalkFamily H L) := by
+          walkPerm H L γ (x r) k.val).card ≤ t ^ 2 * Fintype.card (WalkFamily H L) := by
   refine two_mul_card_not_injective_le
-    (fun (γ : WalkFamily H L) (r : Fin t) (k : {i : ι // i ∈ L}) ↦ walkPerm H L γ (x r) k.1)
+    (fun (γ : WalkFamily H L) (r : Fin t) (k : {i : ι // i ∈ L}) ↦ walkPerm H L γ (x r) k.val)
     fun {r₁ r₂} hne ↦ ?_
   simpa only [funext_iff, Subtype.forall] using
     card_pair_collision_walk_le H htrans L hnodup (x.injective.ne hne)
@@ -483,7 +487,7 @@ private theorem isHybridSeparating_of_hybridStepAux [DecidableEq ι] {t : ℕ}
 private theorem hybridStepAux_of_pair [DecidableEq ι] {t : ℕ} (x y : Fin t → Cube ι Ω₀)
     (u₁ u₂ : Finset ι)
     (hsep : Function.Injective fun r : Fin t ↦
-      ((fun i : u₁ ↦ x r i.1), (fun i : u₂ ↦ y r i.1))) :
+      ((fun i : u₁ ↦ x r i.val), (fun i : u₂ ↦ y r i.val))) :
     ∀ (L : List ι) (s : Finset ι), (∀ j ∈ L, j ∉ u₁ ∧ j ∉ u₂) →
       Disjoint u₁ s → u₂ ⊆ s → hybridStepAux x y s L
   | [], _, _, _, _ => trivial
@@ -509,10 +513,10 @@ private theorem hybridStepAux_append [DecidableEq ι] {t : ℕ} (x y : Fin t →
 private theorem threeBlock_isHybridSeparating [DecidableEq ι] (A B C : List ι)
     (hAB_disj : List.Disjoint A B) (hAC_disj : List.Disjoint A C) (hBC_disj : List.Disjoint B C)
     {t : ℕ} {x₁ y : Fin t → Cube ι Ω₀}
-    (hx₁ : Function.Injective fun r : Fin t ↦ fun i : (A ++ B).toFinset ↦ x₁ r i.1)
-    (hy₂ : Function.Injective fun r : Fin t ↦ fun i : (C ++ A).toFinset ↦ y r i.1)
+    (hx₁ : Function.Injective fun r : Fin t ↦ fun i : (A ++ B).toFinset ↦ x₁ r i.val)
+    (hy₂ : Function.Injective fun r : Fin t ↦ fun i : (C ++ A).toFinset ↦ y r i.val)
     (hmid : Function.Injective fun r : Fin t ↦
-      ((fun i : B.toFinset ↦ x₁ r i.1), (fun i : C.toFinset ↦ y r i.1))) :
+      ((fun i : B.toFinset ↦ x₁ r i.val), (fun i : C.toFinset ↦ y r i.val))) :
     IsHybridSeparating x₁ y (C ++ A ++ B) :=
   isHybridSeparating_of_hybridStepAux x₁ y ∅ (C ++ A ++ B) x₁ (fun _ _ ↦ by simp)
     (hybridStepAux_append x₁ y (C ++ A) B ∅ (hybridStepAux_append x₁ y C A ∅
@@ -579,14 +583,15 @@ private theorem card_uniform_pair_collision [Fintype ι] [DecidableEq ι] [Finty
         ∀ i ∈ s, esplit.symm (rest, ω) r₁ i = esplit.symm (rest, ω) r₂ i).card =
       Fintype.card (Cube ι Ω₀) := by
     let e_sub : Cube ι Ω₀ ≃ ({i : ι // i ∉ s} → Ω₀) × (s → Ω₀) :=
-      ⟨fun ω ↦ (fun i ↦ ω i.1, fun i ↦ ω i.1),
+      ⟨fun ω ↦ (fun i ↦ ω i.val, fun i ↦ ω i.val),
         fun q i ↦ if hi : i ∈ s then q.2 ⟨i, hi⟩ else q.1 ⟨i, hi⟩,
         fun _ ↦ funext fun i ↦ by dsimp; split_ifs <;> rfl,
-        fun _ ↦ Prod.ext (funext fun i ↦ by simp [i.2]) (funext fun i ↦ by simp [i.2])⟩
+        fun _ ↦ Prod.ext (funext fun i ↦ by simp [i.property])
+            (funext fun i ↦ by simp [i.property])⟩
     rw [card_filter_equiv_prod e_sub, Fintype.card_congr e_sub, Fintype.card_prod, Finset.mul_sum]
     have hinner (q₁) : ((Finset.univ : Finset (s → Ω₀)).filter fun q₂ ↦ ∀ i ∈ s,
         esplit.symm (rest, e_sub.symm (q₁, q₂)) r₁ i =
-          esplit.symm (rest, e_sub.symm (q₁, q₂)) r₂ i) = {fun i : s ↦ rest ⟨r₁, hne⟩ i.1} :=
+          esplit.symm (rest, e_sub.symm (q₁, q₂)) r₂ i) = {fun i : s ↦ rest ⟨r₁, hne⟩ i.val} :=
       Finset.ext fun q₂ ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
         exact ⟨fun hall ↦ funext fun ⟨i, hi⟩ ↦ by
@@ -598,10 +603,10 @@ private theorem card_uniform_pair_collision [Fintype ι] [DecidableEq ι] [Finty
 private theorem card_uniform_not_sep_le [Fintype ι] [DecidableEq ι] [Fintype Ω₀] [DecidableEq Ω₀]
     (t : ℕ) (s : Finset ι) :
     2 * (Fintype.card Ω₀) ^ s.card * ((Finset.univ : Finset (Fin t → Cube ι Ω₀)).filter
-        fun y ↦ ¬ Function.Injective fun r : Fin t ↦ fun i : s ↦ y r i.1).card ≤
+        fun y ↦ ¬ Function.Injective fun r : Fin t ↦ fun i : s ↦ y r i.val).card ≤
       t ^ 2 * Fintype.card (Fin t → Cube ι Ω₀) := by
   refine two_mul_card_not_injective_le
-    (fun (y : Fin t → Cube ι Ω₀) (r : Fin t) (i : s) ↦ y r i.1) fun {r₁ r₂} hne ↦ ?_
+    (fun (y : Fin t → Cube ι Ω₀) (r : Fin t) (i : s) ↦ y r i.val) fun {r₁ r₂} hne ↦ ?_
   simpa only [funext_iff, Subtype.forall] using (card_uniform_pair_collision hne s).le
 private noncomputable def walkPushProb {α : Type*} [DecidableEq ι]
     (H : Subgroup (Equiv.Perm Ω₀)) (L : List ι) (φ : Equiv.Perm (Cube ι Ω₀) → α) (y : α) : ℝ :=
@@ -801,15 +806,15 @@ private theorem norm_cubeWalkPerm_sub_le [Fintype ι] [DecidableEq ι] [Fintype 
   | [], _, _ => by simp [cubeWalkPerm, List.ofFn_zero]
   | j :: L, hδ, g => by
     let π := ContRepresentation.ofPerm (embAct ι Ω₀ t)
-    let a := (g 0).1⁻¹; let b := (cubeWalkPerm H L (fun i ↦ g i.succ))⁻¹
-    have hperm : cubeWalkPerm H (j :: L) g = cubeWalkPerm H L (fun i ↦ g i.succ) * (g 0).1 := by
+    let a := (g 0).val⁻¹; let b := (cubeWalkPerm H L (fun i ↦ g i.succ))⁻¹
+    have hperm : cubeWalkPerm H (j :: L) g = cubeWalkPerm H L (fun i ↦ g i.succ) * (g 0).val := by
       simp only [cubeWalkPerm, List.ofFn_succ, List.reverse_cons, List.prod_append,
         List.prod_singleton]
     have hdecomp : π (a * b) v - v = π a (π b v - v) + (π a v - v) := by
       rw [map_mul]; change π a (π b v) - v = _; rw [map_sub, sub_add_sub_cancel]
     change ‖π ((cubeWalkPerm H (j :: L) g)⁻¹) v - v‖ ≤ _
     rw [hperm, mul_inv_rev, hdecomp, List.length_cons]
-    have ha : ‖π a v - v‖ ≤ δ * ‖v‖ := hδ j List.mem_cons_self a (inv_mem (g 0).2)
+    have ha : ‖π a v - v‖ ≤ δ * ‖v‖ := hδ j List.mem_cons_self a (inv_mem (g 0).property)
     have hb := norm_cubeWalkPerm_sub_le H t L
       (fun k hk ↦ hδ k (List.mem_cons_of_mem j hk)) (fun i ↦ g i.succ)
     have htri := (norm_add_le (π a (π b v - v)) (π a v - v)).trans
@@ -955,17 +960,17 @@ theorem card_goodCoord_cubeCoordSubgroup_ge {ι : Type w} {Ω₀ : Type u} [Fini
     (htrans : ∀ a b : Ω₀, ∃ h ∈ H, h a = b) (j₀ : ι) {t : ℕ} (x : Fin t ↪ (ι → Ω₀)) :
     2 * Fintype.card Ω₀ * Nat.card (cubeCoordSubgroup H j₀) ≤
       2 * Fintype.card Ω₀ *
-        {g : cubeCoordSubgroup H j₀ | Function.Injective fun r : Fin t ↦ g.1 (x r) j₀}.ncard +
+        {g : cubeCoordSubgroup H j₀ | Function.Injective fun r : Fin t ↦ g.val (x r) j₀}.ncard +
       t ^ 2 * Nat.card (cubeCoordSubgroup H j₀) := by classical
   let _ := Fintype.ofFinite ι; let _ := Fintype.ofFinite H
   let _ : Fintype (cubeCoordSubgroup H j₀) := Fintype.ofFinite _
   let Good : Finset (cubeCoordSubgroup H j₀) :=
-    Finset.univ.filter fun g ↦ Function.Injective fun r : Fin t ↦ g.1 (x r) j₀
+    Finset.univ.filter fun g ↦ Function.Injective fun r : Fin t ↦ g.val (x r) j₀
   rw [ncard_setOf_eq_card, Nat.card_eq_fintype_card]; let e0 := (cubeCoordEquiv H j₀).toEquiv
   have hbad_le : 2 * Fintype.card Ω₀ * Goodᶜ.card ≤
       t ^ 2 * Fintype.card (cubeCoordSubgroup H j₀) := by
     rw [show Goodᶜ = Finset.univ.filter fun g : cubeCoordSubgroup H j₀ ↦
-        ¬ Function.Injective fun r : Fin t ↦ g.1 (x r) j₀ from Finset.ext fun g ↦ by simp [Good],
+        ¬ Function.Injective fun r : Fin t ↦ g.val (x r) j₀ from Finset.ext fun g ↦ by simp [Good],
       card_filter_equiv e0.symm, ← Fintype.card_congr e0]
     exact two_mul_card_not_injective_le
       (fun (α : CoordFamily H j₀) r ↦ cubeCoordHom H j₀ α (x r) j₀)
@@ -978,7 +983,7 @@ theorem prob_goodCoord_cubeCoordSubgroup_ge {ι : Type w} {Ω₀ : Type u} [Fini
     [Fintype Ω₀] [Nonempty Ω₀] {H : Subgroup (_root_.Equiv.Perm Ω₀)}
     (htrans : ∀ a b : Ω₀, ∃ h ∈ H, h a = b) (j₀ : ι) {t : ℕ} (x : Fin t ↪ (ι → Ω₀)) :
     1 - (t : ℝ) ^ 2 / (2 * (Fintype.card Ω₀ : ℝ)) ≤
-      ({g : cubeCoordSubgroup H j₀ | Function.Injective fun r : Fin t ↦ g.1 (x r) j₀}.ncard : ℝ) /
+      ({g : cubeCoordSubgroup H j₀ | Function.Injective fun r : Fin t ↦ g.val (x r) j₀}.ncard : ℝ) /
         (Nat.card (cubeCoordSubgroup H j₀) : ℝ) := by
   have h2K : (0 : ℝ) < 2 * (Fintype.card Ω₀ : ℝ) :=
     mul_pos two_pos (Nat.cast_pos.mpr Fintype.card_pos)
@@ -994,7 +999,7 @@ theorem card_goodCoordZero_cubeCoordSubgroup_ge {ι : Type w} {Ω₀ : Type u} [
     (htrans : ∀ a b : Ω₀, ∃ h ∈ H, h a = b) {t : ℕ} (x : Fin t ↪ (ι → Ω₀)) :
     2 * Fintype.card Ω₀ * Nat.card (cubeCoordSubgroup H (0 : ι)) ≤
       2 * Fintype.card Ω₀ *
-        {g : cubeCoordSubgroup H (0 : ι) | Function.Injective fun r : Fin t ↦ g.1 (x r) 0}.ncard +
+        {g : cubeCoordSubgroup H (0 : ι) | Function.Injective fun r : Fin t ↦ g.val (x r) 0}.ncard +
       t ^ 2 * Nat.card (cubeCoordSubgroup H (0 : ι)) :=
   card_goodCoord_cubeCoordSubgroup_ge htrans (0 : ι) x
 
@@ -1005,7 +1010,7 @@ theorem prob_goodCoordZero_cubeCoordSubgroup_ge {ι : Type w} {Ω₀ : Type u} [
     {t : ℕ} (x : Fin t ↪ (ι → Ω₀)) :
     1 - (t : ℝ) ^ 2 / (2 * (Fintype.card Ω₀ : ℝ)) ≤
       ({g : cubeCoordSubgroup H (0 : ι) |
-          Function.Injective fun r : Fin t ↦ g.1 (x r) 0}.ncard : ℝ) /
+          Function.Injective fun r : Fin t ↦ g.val (x r) 0}.ncard : ℝ) /
         (Nat.card (cubeCoordSubgroup H (0 : ι)) : ℝ) :=
   prob_goodCoord_cubeCoordSubgroup_ge htrans (0 : ι) x
 
@@ -1017,11 +1022,11 @@ theorem card_not_injective_cubeWalk_le {ι : Type w} {Ω₀ : Type u} [Finite ι
     2 * (Fintype.card Ω₀) ^ L.length *
         {g : ∀ k : Fin L.length, cubeCoordSubgroup H (L.get k) |
           ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L} ↦
-            cubeWalkPerm H L g (x r) k.1}.ncard ≤
+            cubeWalkPerm H L g (x r) k.val}.ncard ≤
       t ^ 2 * Nat.card (∀ k : Fin L.length, cubeCoordSubgroup H (L.get k)) := by classical
   let _ := Fintype.ofFinite ι; let _ := Fintype.ofFinite H
   have h := subWalk_card_filter_eq H L fun w ↦
-    ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L} ↦ w (x r) k.1
+    ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L} ↦ w (x r) k.val
   rw [h.1, h.2, Nat.card_eq_fintype_card, ncard_setOf_eq_card]
   exact card_not_sep_walk_le H htrans L hnodup x
 
@@ -1075,9 +1080,9 @@ theorem tvDist_cubeReturnWalkProb_le {ι : Type w} {Ω₀ : Type u} [Fintype ι]
   let L₁ : List ι := [j₀]; let L₂ : List ι := L_rest ++ [j₀]
   let W₁ := WalkFamily H L₁; let Y := Fin t → Cube ι Ω₀; let s_rest : Finset ι := L_rest.toFinset
   let B₁ : Finset W₁ := Finset.univ.filter fun γ₁ ↦
-    ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L₁} ↦ walkPerm H L₁ γ₁ (x r) k.1
+    ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L₁} ↦ walkPerm H L₁ γ₁ (x r) k.val
   let B₂ : Finset Y := Finset.univ.filter fun y ↦
-    ¬ Function.Injective fun r : Fin t ↦ fun i : s_rest ↦ y r i.1
+    ¬ Function.Injective fun r : Fin t ↦ fun i : s_rest ↦ y r i.val
   have hL₂_nodup : L₂.Nodup := List.nodup_append.mpr ⟨h_nodup, List.nodup_singleton j₀,
     fun _ ha _ hb ↦ by rw [List.mem_singleton.mp hb]; rintro rfl; exact hj₀ ha⟩
   have hL₂_mem (i : ι) : i ∈ L₂ := by by_cases hi : i = j₀ <;> simp [L₂, hi, h_mem]
@@ -1149,11 +1154,11 @@ theorem tvDist_cubeThreeBlockWalkProb_le {ι : Type w} {Ω₀ : Type u} [Fintype
   let W₁ := WalkFamily H L₁; let Y := Fin t → Cube ι Ω₀
   let s_CA := (C ++ A).toFinset; let s_B := B.toFinset; let s_C := C.toFinset
   let midProj (p : W₁ × Y) (r : Fin t) : (s_B → Ω₀) × (s_C → Ω₀) :=
-    (fun i ↦ walkPerm H L₁ p.1 (x r) i.1, fun i ↦ p.2 r i.1)
+    (fun i ↦ walkPerm H L₁ p.1 (x r) i.val, fun i ↦ p.2 r i.val)
   let B₁ : Finset W₁ := Finset.univ.filter fun γ₁ ↦
-    ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L₁} ↦ walkPerm H L₁ γ₁ (x r) k.1
+    ¬ Function.Injective fun r : Fin t ↦ fun k : {i : ι // i ∈ L₁} ↦ walkPerm H L₁ γ₁ (x r) k.val
   let B₂ : Finset Y := Finset.univ.filter fun y ↦
-    ¬ Function.Injective fun r : Fin t ↦ fun i : s_CA ↦ y r i.1
+    ¬ Function.Injective fun r : Fin t ↦ fun i : s_CA ↦ y r i.val
   let B₃ : Finset (W₁ × Y) := Finset.univ.filter fun p ↦ ¬ Function.Injective (midProj p)
   have hK : 0 < Fintype.card Ω₀ := Fintype.card_pos
   have hb₃ : 2 * (Fintype.card Ω₀) ^ m * B₃.card ≤

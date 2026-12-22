@@ -40,6 +40,11 @@ continuous/Lipschitz coordinate weights on pseudometric spaces.
   `Topology.binaryCoverWeight_preimage_Iio_one`, `Topology.binaryCoverWeight_preimage_Ioi_zero`,
   `Topology.continuous_binaryCoverWeight`, `Topology.exists_lipschitzWith_binaryCoverWeight`:
   binary open-cover refinement and continuous/Lipschitz binary weights.
+
+## References
+
+* Yunping Wang, *Weighted Mean Topological Dimension*, arXiv:2109.11786 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,15 +278,15 @@ private lemma exists_open_shrinking_of_coverMinOrder_le {k n : ℕ} {U : Fin k �
     obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp (hUc ▸ Set.mem_univ x)
     exact Set.mem_iUnion₂.mpr ⟨U i, Finset.mem_image_of_mem U (Finset.mem_univ i), hxi⟩
   obtain ⟨𝒱, h𝒱o, h𝒱c, h𝒱r, h𝒱ord⟩ := (coverMinOrder_le_iff h𝒰o h𝒰c).mp (hle h𝒰o h𝒰c)
-  refine exists_open_shrinking_of_refinement (W := fun V : 𝒱 ↦ V.1) (fun V ↦ h𝒱o V.1 V.2)
-    (fun V ↦ by obtain ⟨A, hA, hVA⟩ := h𝒱r V.1 V.2
+  refine exists_open_shrinking_of_refinement (W := fun V : 𝒱 ↦ V.val) (fun V ↦ h𝒱o V.val V.property)
+    (fun V ↦ by obtain ⟨A, hA, hVA⟩ := h𝒱r V.val V.property
                 rcases Finset.mem_image.mp hA with ⟨i, _, rfl⟩; exact ⟨i, hVA⟩)
     (Set.eq_univ_of_forall fun x ↦ by
       obtain ⟨V, hV, hxV⟩ := Set.mem_iUnion₂.mp (h𝒱c ▸ Set.mem_univ x)
       exact Set.mem_iUnion.mpr ⟨⟨V, hV⟩, hxV⟩)
     fun x ↦ by
       rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-      have himg : (Subtype.val : 𝒱 → Set X) '' {V : 𝒱 | x ∈ V.1} =
+      have himg : (Subtype.val : 𝒱 → Set X) '' {V : 𝒱 | x ∈ V.val} =
           {V : Set X | V ∈ 𝒱 ∧ x ∈ V} := by
         ext W; exact ⟨by rintro ⟨⟨W, hW⟩, hx, rfl⟩; exact ⟨hW, hx⟩,
           fun ⟨hW, hx⟩ ↦ ⟨⟨W, hW⟩, hx, rfl⟩⟩
@@ -375,13 +380,13 @@ theorem isCoverCompatible_iff_subspace {f : X → Y} {𝒰 : Finset (Set X)} :
   classical rw [isCoverCompatible_iff]; constructor
   · rintro ⟨hf, 𝒱, h𝒱o, h𝒱c, h𝒱r⟩; refine ⟨hf, 𝒱.image (Subtype.val ⁻¹' ·), ?_, ?_, ?_⟩
     · intro W hW; rcases Finset.mem_image.mp hW with ⟨V, hV, rfl⟩
-      exact (h𝒱o V hV).preimage continuous_subtype_val
+      exact (h𝒱o V hV).preimage continuous_subtypeVal
     · refine Set.eq_univ_of_forall fun z ↦ ?_
-      obtain ⟨V, hV, hzV⟩ := Set.mem_iUnion₂.mp (h𝒱c z.2)
+      obtain ⟨V, hV, hzV⟩ := Set.mem_iUnion₂.mp (h𝒱c z.property)
       exact Set.mem_iUnion₂.mpr ⟨Subtype.val ⁻¹' V, Finset.mem_image_of_mem _ hV, hzV⟩
     · intro W hW; rcases Finset.mem_image.mp hW with ⟨V, hV, rfl⟩; exact h𝒱r V hV
   · rintro ⟨hf, 𝒱, h𝒱o, h𝒱c, h𝒱r⟩
-    choose W hWo hWeq using fun V : 𝒱 ↦ isOpen_induced_iff.mp (h𝒱o V.1 V.2)
+    choose W hWo hWeq using fun V : 𝒱 ↦ isOpen_induced_iff.mp (h𝒱o V.val V.property)
     refine ⟨hf, Finset.univ.image W, ?_, ?_, ?_⟩
     · intro A hA; rcases Finset.mem_image.mp hA with ⟨V, _, rfl⟩; exact hWo V
     · rintro y hy
@@ -389,8 +394,8 @@ theorem isCoverCompatible_iff_subspace {f : X → Y} {𝒰 : Finset (Set X)} :
       refine Set.mem_iUnion₂.mpr ⟨W ⟨V, hV⟩, Finset.mem_image_of_mem W (Finset.mem_univ _), ?_⟩
       change (⟨y, hy⟩ : Set.range f) ∈ Subtype.val ⁻¹' W ⟨V, hV⟩; rw [hWeq ⟨V, hV⟩]; exact hyV
     · intro A hA; rcases Finset.mem_image.mp hA with ⟨V, _, rfl⟩
-      obtain ⟨U, hU, hVU⟩ := h𝒱r V.1 V.2
-      exact ⟨U, hU, by rwa [show f ⁻¹' W V = Set.rangeFactorization f ⁻¹' V.1 by
+      obtain ⟨U, hU, hVU⟩ := h𝒱r V.val V.property
+      exact ⟨U, hU, by rwa [show f ⁻¹' W V = Set.rangeFactorization f ⁻¹' V.val by
         rw [← hWeq V]; rfl]⟩
 
 /-- Refinement monotonicity for `Topology.IsCoverCompatible`. -/
@@ -433,7 +438,7 @@ theorem IsCoverCompatible.of_fiber_preimage [CompactSpace X] [T2Space Y] {f : X 
     (hf : Continuous f) {𝒰 : Finset (Set X)} (h𝒰_open : ∀ U ∈ 𝒰, IsOpen U)
     (hfiber : ∀ y ∈ Set.range f, ∃ U ∈ 𝒰, f ⁻¹' {y} ⊆ U) : IsCoverCompatible f 𝒰 := by
   classical
-  choose U hU_mem hU_sub using fun y : Set.range f ↦ hfiber y.1 y.2
+  choose U hU_mem hU_sub using fun y : Set.range f ↦ hfiber y.val y.property
   let V : Set.range f → Set Y := fun y ↦ (f '' (U y)ᶜ)ᶜ
   have hV_open : ∀ y, IsOpen (V y) := fun y ↦
     ((h𝒰_open (U y) (hU_mem y)).isClosed_compl.isCompact.image hf).isClosed.isOpen_compl
@@ -526,11 +531,11 @@ private lemma coverMinOrder_le_of_isCoverCompatible_range {X K : Type*} [Topolog
     {𝒰 : Finset (Set X)} (hf : IsCoverCompatible f 𝒰) : coverMinOrder 𝒰 ≤ k := by
   classical
   obtain ⟨hf_cont, 𝒱, h𝒱o, h𝒱c, h𝒱r⟩ := isCoverCompatible_iff_subspace.mp hf
-  let r := 𝒱.card; let e := 𝒱.equivFin; let V : Fin r → Set (Set.range f) := fun i ↦ (e.symm i).1
+  let r := 𝒱.card; let e := 𝒱.equivFin; let V : Fin r → Set (Set.range f) := fun i ↦ (e.symm i).val
   have hVc : (⋃ i, V i) = Set.univ := Set.eq_univ_of_forall fun z ↦ by
     obtain ⟨A, hA, hzA⟩ := Set.mem_iUnion₂.mp (h𝒱c ▸ Set.mem_univ z)
     exact Set.mem_iUnion.mpr ⟨e ⟨A, hA⟩, by simpa [V] using hzA⟩
-  obtain ⟨W, hWo, hWsub, hWc, hWcard⟩ := hRange r V (fun i ↦ h𝒱o _ (e.symm i).2) hVc
+  obtain ⟨W, hWo, hWsub, hWc, hWcard⟩ := hRange r V (fun i ↦ h𝒱o _ (e.symm i).property) hVc
   let g : X → Set.range f := Set.rangeFactorization f
   let 𝒲 : Finset (Set X) := Finset.univ.image fun i ↦ g ⁻¹' W i
   have h𝒲o : ∀ A ∈ 𝒲, IsOpen A := fun A hA ↦ by
@@ -540,7 +545,7 @@ private lemma coverMinOrder_le_of_isCoverCompatible_range {X K : Type*} [Topolog
     exact Set.mem_iUnion₂.mpr ⟨g ⁻¹' W i, Finset.mem_image_of_mem _ (Finset.mem_univ i), hxi⟩
   have h𝒲r : ∀ A ∈ 𝒲, ∃ U ∈ 𝒰, A ⊆ U := fun A hA ↦ by
     rcases Finset.mem_image.mp hA with ⟨i, _, rfl⟩
-    obtain ⟨U, hU, hVU⟩ := h𝒱r (V i) (e.symm i).2
+    obtain ⟨U, hU, hVU⟩ := h𝒱r (V i) (e.symm i).property
     exact ⟨U, hU, (Set.preimage_mono (hWsub i)).trans hVU⟩
   have h𝒲ord : Dynamics.coverOrder 𝒲 ≤ k + 1 := Dynamics.coverOrder_le_of_forall 𝒲 fun x ↦ by
     have hsub : {A : Set X | A ∈ 𝒲 ∧ x ∈ A} ⊆
@@ -590,19 +595,19 @@ private lemma isEmpty_simplexFace_empty (r : ℕ) : IsEmpty (simplexFace r ∅) 
     linarith⟩
 
 private lemma simplexFace_eq_of_erase {r : ℕ} {s : Finset (Fin r)} {j₀ : Fin r} (hj₀ : j₀ ∈ s)
-    (w₁ w₂ : simplexFace r s) (heq : ∀ i ∈ s.erase j₀, w₁.1 i = w₂.1 i) : w₁ = w₂ := by
+    (w₁ w₂ : simplexFace r s) (heq : ∀ i ∈ s.erase j₀, w₁.val i = w₂.val i) : w₁ = w₂ := by
   refine Subtype.ext <| funext fun i ↦ ?_
   by_cases hi : i ∈ s
   · by_cases hij : i = j₀
     · subst hij
-      have hsum (w : simplexFace r s) : w.1 i + ∑ l ∈ s.erase i, w.1 l = 1 := by
-        rw [Finset.add_sum_erase s w.1 hj₀,
-          Finset.sum_subset (Finset.subset_univ s) fun l _ hl ↦ w.2.2.2 l hl, w.2.2.1]
-      have htail : ∑ l ∈ s.erase i, w₁.1 l = ∑ l ∈ s.erase i, w₂.1 l :=
+      have hsum (w : simplexFace r s) : w.val i + ∑ l ∈ s.erase i, w.val l = 1 := by
+        rw [Finset.add_sum_erase s w.val hj₀,
+          Finset.sum_subset (Finset.subset_univ s) fun l _ hl ↦ w.property.2.2 l hl, w.property.2.1]
+      have htail : ∑ l ∈ s.erase i, w₁.val l = ∑ l ∈ s.erase i, w₂.val l :=
         Finset.sum_congr rfl fun l hl ↦ heq l hl
       linarith [hsum w₁, hsum w₂]
     · exact heq i (Finset.mem_erase.mpr ⟨hij, hi⟩)
-  · exact (w₁.2.2.2 i hi).trans (w₂.2.2.2 i hi).symm
+  · exact (w₁.property.2.2 i hi).trans (w₂.property.2.2 i hi).symm
 
 private def piEquivHomeomorph {α β : Type*} (e : α ≃ β) : (α → ℝ) ≃ₜ (β → ℝ) where
   toFun f b := f (e.symm b); invFun g a := g (e a)
@@ -618,9 +623,9 @@ private lemma hasCoveringDimLE_simplexFace {r k : ℕ} {s : Finset (Fin r)} (hs 
   · have := isEmpty_simplexFace_empty r; exact hasCoveringDimLT_of_isEmpty _ _
   · let s' := s.erase j₀
     have hs'_card : s'.card ≤ k := by dsimp [s']; have := Finset.card_erase_add_one hj₀; omega
-    let π : simplexFace r s → (s' → ℝ) := fun w j ↦ w.1 j.1
+    let π : simplexFace r s → (s' → ℝ) := fun w j ↦ w.val j.val
     have hπ_cont : Continuous π :=
-      continuous_pi fun j ↦ (continuous_apply j.1).comp continuous_subtype_val
+      continuous_pi fun j ↦ (continuous_apply j.val).comp continuous_subtypeVal
     have hπ_inj : Function.Injective π := fun w₁ w₂ heq ↦
       simplexFace_eq_of_erase hj₀ w₁ w₂ fun i hi ↦ congrFun heq ⟨i, hi⟩
     have : CompactSpace (simplexFace r s) :=
@@ -631,14 +636,14 @@ private lemma hasCoveringDimLE_simplexFace {r k : ℕ} {s : Finset (Fin r)} (hs 
       (((homeo.hasCoveringDimLE s'.card).mpr (hasCoveringDimLE_pi_real s'.card)).mono hs'_card)
 
 private def simplexSkeleton (r k : ℕ) : Set (Fin r → ℝ) :=
-  ⋃ s : {s : Finset (Fin r) // s.card ≤ k + 1}, simplexFace r s.1
+  ⋃ s : {s : Finset (Fin r) // s.card ≤ k + 1}, simplexFace r s.val
 
 private lemma isCompact_simplexSkeleton (r k : ℕ) : IsCompact (simplexSkeleton r k) :=
-  isCompact_iUnion fun s ↦ isCompact_simplexFace r s.1
+  isCompact_iUnion fun s ↦ isCompact_simplexFace r s.val
 
 private lemma hasCoveringDimLE_simplexSkeleton (r k : ℕ) :
     HasCoveringDimLE (simplexSkeleton r k) k := by
-  let C : {s : Finset (Fin r) // s.card ≤ k + 1} → Set (Fin r → ℝ) := fun s ↦ simplexFace r s.1
+  let C : {s : Finset (Fin r) // s.card ≤ k + 1} → Set (Fin r → ℝ) := fun s ↦ simplexFace r s.val
   let U : Set (Fin r → ℝ) := ⋃ s, C s
   have hU_eq : simplexSkeleton r k = U := rfl
   let F : {s : Finset (Fin r) // s.card ≤ k + 1} → Set U :=
@@ -646,9 +651,9 @@ private lemma hasCoveringDimLE_simplexSkeleton (r k : ℕ) :
   have hF_cov : (⋃ s, F s) = Set.univ := Set.eq_univ_of_forall fun ⟨_, hw⟩ ↦
     let ⟨s, hws⟩ := Set.mem_iUnion.mp hw; Set.mem_iUnion.mpr ⟨s, hws⟩
   have hdimU : HasCoveringDimLE U k := hasCoveringDimLE_of_finite_closed_cover
-    (fun s ↦ (isClosed_simplexFace r s.1).preimage continuous_subtype_val) hF_cov fun s ↦
+    (fun s ↦ (isClosed_simplexFace r s.val).preimage continuous_subtypeVal) hF_cov fun s ↦
       ((Set.subtypePreimageHomeomorph (Set.subset_iUnion C s)).hasCoveringDimLE k).mpr
-        (hasCoveringDimLE_simplexFace s.2)
+        (hasCoveringDimLE_simplexFace s.property)
   exact hU_eq ▸ hdimU
 
 private lemma exists_simplexSkeleton_isCoverCompatible {X : Type*} [TopologicalSpace X]
@@ -657,8 +662,8 @@ private lemma exists_simplexSkeleton_isCoverCompatible {X : Type*} [TopologicalS
     ∃ (r : ℕ) (f : X → simplexSkeleton r k), IsCoverCompatible f 𝒰 := by
   classical
   obtain ⟨𝒱, h𝒱o, h𝒱c, h𝒱r, h𝒱ord⟩ := (coverMinOrder_le_iff h𝒰_open h𝒰_cov).mp hle
-  let r := 𝒱.card; let e := 𝒱.equivFin; let V : Fin r → Set X := fun j ↦ (e.symm j).1
-  have hVo : ∀ j, IsOpen (V j) := fun j ↦ h𝒱o _ (e.symm j).2
+  let r := 𝒱.card; let e := 𝒱.equivFin; let V : Fin r → Set X := fun j ↦ (e.symm j).val
+  have hVo : ∀ j, IsOpen (V j) := fun j ↦ h𝒱o _ (e.symm j).property
   have hVc : (⋃ j, V j) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
     obtain ⟨A, hA, hxA⟩ := Set.mem_iUnion₂.mp (h𝒱c ▸ Set.mem_univ x)
     exact Set.mem_iUnion.mpr ⟨e ⟨A, hA⟩, by simpa [V] using hxA⟩
@@ -683,7 +688,7 @@ private lemma exists_simplexSkeleton_isCoverCompatible {X : Type*} [TopologicalS
       have hinj : Function.Injective V := fun _ _ h ↦ e.symm.injective (Subtype.ext h)
       rw [← Set.ncard_image_of_injective _ hinj]
       have himg : V '' {j : Fin r | x ∈ V j} ⊆ {A : Set X | A ∈ 𝒱 ∧ x ∈ A} := by
-        rintro A ⟨j, hj, rfl⟩; exact ⟨(e.symm j).2, hj⟩
+        rintro A ⟨j, hj, rfl⟩; exact ⟨(e.symm j).property, hj⟩
       have hfin : {A : Set X | A ∈ 𝒱 ∧ x ∈ A}.Finite := by
         refine 𝒱.finite_toSet.subset ?_; rintro A ⟨hA, _⟩; exact hA
       exact (Set.ncard_le_ncard himg hfin).trans (Dynamics.coverOrder_le_iff.mp h𝒱ord x)
@@ -697,15 +702,15 @@ private lemma exists_simplexSkeleton_isCoverCompatible {X : Type*} [TopologicalS
       exact le_antisymm hle (div_nonneg (hψm j x).1 (hS_pos x).le)
   let f : X → simplexSkeleton r k := fun x ↦ ⟨α x, hα_mem x⟩
   refine ⟨r, f, isCoverCompatible_iff.mpr ⟨hα_cont.subtype_mk hα_mem,
-    Finset.univ.image fun j : Fin r ↦ {w : simplexSkeleton r k | 0 < w.1 j}, ?_, ?_, ?_⟩⟩
+    Finset.univ.image fun j : Fin r ↦ {w : simplexSkeleton r k | 0 < w.val j}, ?_, ?_, ?_⟩⟩
   · intro O hO; rcases Finset.mem_image.mp hO with ⟨j, _, rfl⟩
-    exact isOpen_lt continuous_const ((continuous_apply j).comp continuous_subtype_val)
+    exact isOpen_lt continuous_const ((continuous_apply j).comp continuous_subtypeVal)
   · rintro _ ⟨x, rfl⟩; obtain ⟨j, hxj⟩ := Set.mem_iUnion.mp (hWc ▸ Set.mem_univ x)
-    exact Set.mem_iUnion₂.mpr ⟨{w : simplexSkeleton r k | 0 < w.1 j},
+    exact Set.mem_iUnion₂.mpr ⟨{w : simplexSkeleton r k | 0 < w.val j},
       Finset.mem_image_of_mem _ (Finset.mem_univ j),
       div_pos (by rw [hψ1 j (subset_closure hxj)]; exact zero_lt_one) (hS_pos x)⟩
   · intro O hO; rcases Finset.mem_image.mp hO with ⟨j, _, rfl⟩
-    obtain ⟨U, hU, hVU⟩ := h𝒱r (V j) (e.symm j).2
+    obtain ⟨U, hU, hVU⟩ := h𝒱r (V j) (e.symm j).property
     refine ⟨U, hU, fun x hx ↦ hVU ?_⟩
     by_contra hxV; have hpos : 0 < α x j := hx; simp [α, hψ0 j hxV] at hpos
 
@@ -805,19 +810,20 @@ theorem not_coverMinOrder_le_of_isCoverCompatible_nonHausdorff :
       @t2_separation (Option X) tK hT2 none (some x₀) (by simp)
     exact Set.disjoint_left.mp hUV ((hUo.2 h0U).symm ▸ Set.mem_univ (some x₀)) hxV
   let e : X ≃ₜ Set.Icc (0 : Fin 2 → ℝ) 1 :=
-    { toFun := fun p ↦ ⟨![p.1.1, p.2.1],
-        fun i ↦ by fin_cases i <;> [exact p.1.2.1; exact p.2.2.1],
-        fun i ↦ by fin_cases i <;> [exact p.1.2.2; exact p.2.2.2]⟩
-      invFun := fun q ↦ (⟨q.1 0, q.2.1 0, q.2.2 0⟩, ⟨q.1 1, q.2.1 1, q.2.2 1⟩)
+    { toFun := fun p ↦ ⟨![p.1.val, p.2.val],
+        fun i ↦ by fin_cases i <;> [exact p.1.property.1; exact p.2.property.1],
+        fun i ↦ by fin_cases i <;> [exact p.1.property.2; exact p.2.property.2]⟩
+      invFun := fun q ↦ (⟨q.val 0, q.property.1 0, q.property.2 0⟩, ⟨q.val 1, q.property.1 1,
+          q.property.2 1⟩)
       left_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl
       right_inv := fun q ↦ Subtype.ext <| funext fun i ↦ by fin_cases i <;> rfl
       continuous_toFun := (continuous_pi fun i ↦ by
         fin_cases i
-        · exact continuous_subtype_val.comp continuous_fst
-        · exact continuous_subtype_val.comp continuous_snd).subtype_mk _
+        · exact continuous_subtypeVal.comp continuous_fst
+        · exact continuous_subtypeVal.comp continuous_snd).subtype_mk _
       continuous_invFun := Continuous.prodMk
-        ((continuous_apply 0).comp continuous_subtype_val |>.subtype_mk _)
-        ((continuous_apply 1).comp continuous_subtype_val |>.subtype_mk _) }
+        ((continuous_apply 0).comp continuous_subtypeVal |>.subtype_mk _)
+        ((continuous_apply 1).comp continuous_subtypeVal |>.subtype_mk _) }
   have hX_nlt : ¬ HasCoveringDimLT X 2 := fun hlt ↦
     not_hasCoveringDimLT_unitCube_pi 2 ((e.hasCoveringDimLT 2).mp hlt)
   rw [hasCoveringDimLT_iff] at hX_nlt; push Not at hX_nlt
@@ -858,26 +864,26 @@ private lemma hasCoveringDimLE_simplexSkeleton_prod (r₁ k₁ r₂ k₂ : ℕ) 
   let idx₁ := {s : Finset (Fin r₁) // s.card ≤ k₁ + 1}
   let idx₂ := {s : Finset (Fin r₂) // s.card ≤ k₂ + 1}
   let F : idx₁ × idx₂ → Set (simplexSkeleton r₁ k₁ × simplexSkeleton r₂ k₂) := fun p ↦
-    {q | q.1.1 ∈ simplexFace r₁ p.1.1 ∧ q.2.1 ∈ simplexFace r₂ p.2.1}
+    {q | q.1.val ∈ simplexFace r₁ p.1.val ∧ q.2.val ∈ simplexFace r₂ p.2.val}
   have hF_closed : ∀ p, IsClosed (F p) := fun p ↦
-    ((isClosed_simplexFace r₁ p.1.1).preimage (continuous_subtype_val.comp continuous_fst)).inter
-      ((isClosed_simplexFace r₂ p.2.1).preimage (continuous_subtype_val.comp continuous_snd))
+    ((isClosed_simplexFace r₁ p.1.val).preimage (continuous_subtypeVal.comp continuous_fst)).inter
+      ((isClosed_simplexFace r₂ p.2.val).preimage (continuous_subtypeVal.comp continuous_snd))
   have hF_cov : (⋃ p, F p) = Set.univ := Set.eq_univ_of_forall fun ⟨⟨_, hw₁⟩, ⟨_, hw₂⟩⟩ ↦
     let ⟨s₁, hs₁⟩ := Set.mem_iUnion.mp hw₁; let ⟨s₂, hs₂⟩ := Set.mem_iUnion.mp hw₂
     Set.mem_iUnion.mpr ⟨(s₁, s₂), hs₁, hs₂⟩
   refine hasCoveringDimLE_of_finite_closed_cover hF_closed hF_cov fun ⟨⟨s₁, hs₁⟩, ⟨s₂, hs₂⟩⟩ ↦ ?_
   let eF : F (⟨s₁, hs₁⟩, ⟨s₂, hs₂⟩) ≃ₜ (simplexFace r₁ s₁ × simplexFace r₂ s₂) :=
-    { toFun := fun q ↦ (⟨q.1.1.1, q.2.1⟩, ⟨q.1.2.1, q.2.2⟩)
-      invFun := fun q ↦ ⟨(⟨q.1.1, Set.mem_iUnion.mpr ⟨⟨s₁, hs₁⟩, q.1.2⟩⟩,
-        ⟨q.2.1, Set.mem_iUnion.mpr ⟨⟨s₂, hs₂⟩, q.2.2⟩⟩), q.1.2, q.2.2⟩
+    { toFun := fun q ↦ (⟨q.val.1.val, q.property.1⟩, ⟨q.val.2.val, q.property.2⟩)
+      invFun := fun q ↦ ⟨(⟨q.1.val, Set.mem_iUnion.mpr ⟨⟨s₁, hs₁⟩, q.1.property⟩⟩,
+        ⟨q.2.val, Set.mem_iUnion.mpr ⟨⟨s₂, hs₂⟩, q.2.property⟩⟩), q.1.property, q.2.property⟩
       left_inv := fun ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl
       continuous_toFun := Continuous.prodMk
-        ((continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)).subtype_mk _)
-        ((continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val)).subtype_mk _)
+        ((continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).subtype_mk _)
+        ((continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal)).subtype_mk _)
       continuous_invFun := (Continuous.prodMk
-        ((continuous_subtype_val.comp continuous_fst).subtype_mk _)
-        ((continuous_subtype_val.comp continuous_snd).subtype_mk _)).subtype_mk _ }
+        ((continuous_subtypeVal.comp continuous_fst).subtype_mk _)
+        ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)).subtype_mk _ }
   rw [eF.hasCoveringDimLE]
   rcases s₁.eq_empty_or_nonempty with rfl | ⟨j₁, hj₁⟩
   · have : IsEmpty (simplexFace r₁ ∅ × simplexFace r₂ s₂) :=
@@ -892,11 +898,11 @@ private lemma hasCoveringDimLE_simplexSkeleton_prod (r₁ k₁ r₂ k₂ : ℕ) 
     dsimp [s₁', s₂']
     have h1 := Finset.card_erase_add_one hj₁; have h2 := Finset.card_erase_add_one hj₂; omega
   let π : simplexFace r₁ s₁ × simplexFace r₂ s₂ → (s₁' ⊕ s₂' → ℝ) := fun q ↦
-    Sum.elim (fun i ↦ q.1.1 i.1) (fun j ↦ q.2.1 j.1)
+    Sum.elim (fun i ↦ q.1.val i.val) (fun j ↦ q.2.val j.val)
   have hπ_cont : Continuous π := continuous_pi fun i ↦ by
     rcases i with i | j
-    · exact (continuous_apply i.1).comp (continuous_subtype_val.comp continuous_fst)
-    · exact (continuous_apply j.1).comp (continuous_subtype_val.comp continuous_snd)
+    · exact (continuous_apply i.val).comp (continuous_subtypeVal.comp continuous_fst)
+    · exact (continuous_apply j.val).comp (continuous_subtypeVal.comp continuous_snd)
   have hπ_inj : Function.Injective π := fun q₁ q₂ heq ↦ Prod.ext
     (simplexFace_eq_of_erase hj₁ q₁.1 q₂.1 fun i hi ↦ congrFun heq (Sum.inl ⟨i, hi⟩))
     (simplexFace_eq_of_erase hj₂ q₁.2 q₂.2 fun j hj ↦ congrFun heq (Sum.inr ⟨j, hj⟩))
@@ -1080,8 +1086,8 @@ theorem exists_binary_open_cover_refinement {X : Type*} [TopologicalSpace X] [No
       (∀ W ∈ finsetCoverInterFin fun j ↦ {U j, V j}, ∃ A ∈ 𝒰, W ⊆ A) ∧
       (∀ σ : Fin r → Bool, ∃ A ∈ 𝒰, (⋂ j, if σ j then U j else V j) ⊆ A) := by
   classical
-  let r := 𝒰.card; let e := 𝒰.equivFin; let U : Fin r → Set X := fun j ↦ (e.symm j).1
-  have hUo : ∀ j, IsOpen (U j) := fun j ↦ h𝒰_open _ (e.symm j).2
+  let r := 𝒰.card; let e := 𝒰.equivFin; let U : Fin r → Set X := fun j ↦ (e.symm j).val
+  have hUo : ∀ j, IsOpen (U j) := fun j ↦ h𝒰_open _ (e.symm j).property
   have hUc : (⋃ j, U j) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
     obtain ⟨A, hA, hxA⟩ := Set.mem_iUnion₂.mp (h𝒰_cov ▸ Set.mem_univ x)
     exact Set.mem_iUnion.mpr ⟨e ⟨A, hA⟩, by simpa [U] using hxA⟩
@@ -1094,7 +1100,7 @@ theorem exists_binary_open_cover_refinement {X : Type*} [TopologicalSpace X] [No
     fun σ ↦ ?_⟩
   · obtain ⟨f, hf, rfl⟩ := mem_finsetCoverInterFin_iff.mp hB
     by_cases hex : ∃ j, f j = U j
-    · obtain ⟨j, hj⟩ := hex; exact ⟨U j, (e.symm j).2, hj ▸ Set.iInter_subset f j⟩
+    · obtain ⟨j, hj⟩ := hex; exact ⟨U j, (e.symm j).property, hj ▸ Set.iInter_subset f j⟩
     · push Not at hex
       have hallV : ∀ j, f j = V j := fun j ↦
         (Finset.mem_insert.mp (hf j)).elim (fun h ↦ absurd h (hex j)) Finset.mem_singleton.mp
@@ -1102,7 +1108,8 @@ theorem exists_binary_open_cover_refinement {X : Type*} [TopologicalSpace X] [No
       obtain ⟨j, hxj⟩ := Set.mem_iUnion.mp (hWc ▸ Set.mem_univ x)
       exact (hallV j ▸ Set.mem_iInter.mp hx j) (subset_closure hxj)
   · by_cases hex : ∃ j, σ j = true
-    · obtain ⟨j, hj⟩ := hex; exact ⟨U j, (e.symm j).2, (Set.iInter_subset _ j).trans (by simp [hj])⟩
+    · obtain ⟨j, hj⟩ :=
+        hex; exact ⟨U j, (e.symm j).property, (Set.iInter_subset _ j).trans (by simp [hj])⟩
     · push Not at hex
       refine ⟨A₀, hA₀, fun x hx ↦ False.elim ?_⟩
       obtain ⟨j, hxj⟩ := Set.mem_iUnion.mp (hWc ▸ Set.mem_univ x)

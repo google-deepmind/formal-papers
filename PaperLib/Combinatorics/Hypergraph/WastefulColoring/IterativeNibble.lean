@@ -35,6 +35,11 @@ greedy bounded-degree coloring (`EdgeColoring`):
 - `TauCeti.UniformHypergraph.isEdgeListColorable_of_nibbleDeltaMin_le`,
   `TauCeti.UniformHypergraph.listChromaticIndex_le_of_two_le`,
   `TauCeti.UniformHypergraph.molloyReedConst_nonneg`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,7 +161,7 @@ private lemma eight_mul_log_pow_four_add_two_le_rpow_inv {k Δ : ℕ} (hk : 2 �
       push_cast
       field_simp [hk_pos.ne']
     calc y ^ 5 ≤ (Real.exp y) ^ 5 := pow_le_pow_left₀ hy_nn hy_exp 5
-      _ = Real.exp ((5 : ℕ) * y) := (Real.exp_nat_mul y 5).symm
+      _ = Real.exp ((5 : ℕ) * y) := (Real.exp_natCast_mul 5 y).symm
       _ = Real.exp (Real.log (Δ : ℝ) * (k : ℝ)⁻¹) := by rw [h5y]
       _ = (Δ : ℝ) ^ ((k : ℝ)⁻¹) := (Real.rpow_def_of_pos hΔ_pos _).symm
   have h10_le : 10 * L_log ^ 4 ≤ y ^ 5 := by

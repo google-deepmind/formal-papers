@@ -47,6 +47,12 @@ demonstrating sharpness of the finite-vocabulary hypothesis (`FirstOrder.Languag
   `FirstOrder.Language.not_bfEquiv_omega0_finSuppBits_finSuppBitsWithAllTrue`: countably infinite
   elementarily equivalent `TauCeti.natPredicateLanguage`-structures failing depth-`1` and depth-`ω`
   back-and-forth equivalence.
+
+## References
+
+* Ahmet Faruk Saz, Siheng Xiong, Faramarz Fekri, *DISCD: Distributed Lossy Semantic
+  Communication for Logical Deduction of Hypothesis*, arXiv:2502.05744 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,21 +156,21 @@ noncomputable def toFormula [Finite (Σ l, L.Relations l)] :
     ∀ {k n : ℕ}, L.HintikkaCode k n → L.BoundedFormula Empty n
   | 0, n, A =>
     let A' : Set (TauCeti.AtomicIdx L n) := A
-    (BoundedFormula.iInf fun τ : A' ↦ τ.1.toFormula) ⊓
-      (BoundedFormula.iInf fun τ : (A'ᶜ : Set (TauCeti.AtomicIdx L n)) ↦ τ.1.toFormula.not)
+    (BoundedFormula.iInf fun τ : A' ↦ τ.val.toFormula) ⊓
+      (BoundedFormula.iInf fun τ : (A'ᶜ : Set (TauCeti.AtomicIdx L n)) ↦ τ.val.toFormula.not)
   | _ + 1, _, c =>
     c.1.toFormula ⊓
-      (BoundedFormula.iInf fun d : c.2 ↦ d.1.toFormula.ex) ⊓
-      (BoundedFormula.iSup fun d : c.2 ↦ d.1.toFormula).all
+      (BoundedFormula.iInf fun d : c.2 ↦ d.val.toFormula.ex) ⊓
+      (BoundedFormula.iSup fun d : c.2 ↦ d.val.toFormula).all
 
 /-- At depth `0`, `HintikkaCode.toFormula` conjoins all positive atomic tests in `A` and negated
 atomic tests outside `A`. -/
 @[simp, grind =] theorem toFormula_zero [Finite (Σ l, L.Relations l)] {n : ℕ}
     (A : Set (TauCeti.AtomicIdx L n)) :
     HintikkaCode.toFormula (L := L) (k := 0) A =
-      (BoundedFormula.iInf fun τ : A ↦ τ.1.toFormula) ⊓
+      (BoundedFormula.iInf fun τ : A ↦ τ.val.toFormula) ⊓
         (BoundedFormula.iInf fun τ : (Aᶜ : Set (TauCeti.AtomicIdx L n)) ↦
-          τ.1.toFormula.not) := rfl
+          τ.val.toFormula.not) := rfl
 
 /-- At depth `k + 1`, `HintikkaCode.toFormula` conjoins the depth-`k` formula, existential
 witnesses for every extension code in `c.2`, and universal closure over `c.2`. -/
@@ -172,8 +178,8 @@ witnesses for every extension code in `c.2`, and universal closure over `c.2`. -
     (c : L.HintikkaCode k n × Set (L.HintikkaCode k (n + 1))) :
     HintikkaCode.toFormula (L := L) (k := k + 1) c =
       c.1.toFormula ⊓
-        (BoundedFormula.iInf fun d : c.2 ↦ d.1.toFormula.ex) ⊓
-        (BoundedFormula.iSup fun d : c.2 ↦ d.1.toFormula).all := rfl
+        (BoundedFormula.iInf fun d : c.2 ↦ d.val.toFormula.ex) ⊓
+        (BoundedFormula.iSup fun d : c.2 ↦ d.val.toFormula).all := rfl
 
 /-- The formula associated to any depth-`k` Hintikka code has quantifier rank at most `k`. -/
 theorem quantifierRank_toFormula_le [Finite (Σ l, L.Relations l)] :
@@ -192,10 +198,10 @@ theorem quantifierRank_toFormula_le [Finite (Σ l, L.Relations l)] :
     refine ⟨⟨(quantifierRank_toFormula_le p.1).trans (Nat.le_succ k), ?_⟩, ?_⟩
     · refine BoundedFormula.quantifierRank_iInf_le fun d ↦ ?_
       rw [BoundedFormula.quantifierRank_ex]
-      exact Nat.succ_le_succ (quantifierRank_toFormula_le d.1)
+      exact Nat.succ_le_succ (quantifierRank_toFormula_le d.val)
     · rw [BoundedFormula.quantifierRank_all]
       exact Nat.succ_le_succ
-        (BoundedFormula.quantifierRank_iSup_le fun d ↦ quantifierRank_toFormula_le d.1)
+        (BoundedFormula.quantifierRank_iSup_le fun d ↦ quantifierRank_toFormula_le d.val)
 
 /-- Over a finite relational language, an `n`-tuple `b` in any `L`-structure `N` (possibly empty)
 realizes the code formula `c.toFormula` if and only if its depth-`k` Hintikka code equals `c`. -/
@@ -335,7 +341,7 @@ theorem exists_hintikkaCode_set_realize_iff_of_univ [L.IsRelational]
     ∃ C : Set (L.HintikkaCode k n), C.Finite ∧
       ∀ (P : Type w) [L.Structure P] (p : Fin n → P),
         φ.Realize Empty.elim p ↔
-          (BoundedFormula.iSup (L := L) fun c : C ↦ c.1.toFormula).Realize Empty.elim p := by
+          (BoundedFormula.iSup (L := L) fun c : C ↦ c.val.toFormula).Realize Empty.elim p := by
   let C : Set (L.HintikkaCode k n) :=
     {c | ∃ (Q : Type w) (instQ : L.Structure Q) (q : Fin n → Q),
       @hintikkaCode L _ Q instQ k n q = c ∧
@@ -434,7 +440,7 @@ theorem BoundedFormula.realize_iff_realize_iSup_realizedHintikkaCodes [L.IsRelat
     [Finite (Σ l, L.Relations l)] {k n : ℕ} {φ : L.BoundedFormula Empty n}
     (hφ : φ.quantifierRank ≤ k) {P : Type w} [L.Structure P] (p : Fin n → P) :
     φ.Realize Empty.elim p ↔
-      (BoundedFormula.iSup (L := L) fun c : φ.realizedHintikkaCodes k ↦ c.1.toFormula).Realize
+      (BoundedFormula.iSup (L := L) fun c : φ.realizedHintikkaCodes k ↦ c.val.toFormula).Realize
         Empty.elim p := by
   rw [BoundedFormula.realize_iSup]
   constructor
@@ -459,7 +465,7 @@ theorem exists_hintikkaCode_set_realize_iff [L.IsRelational]
     ∃ C : Set (L.HintikkaCode k n), C.Finite ∧ C = φ.realizedHintikkaCodes k ∧
       ∀ (P : Type w) [L.Structure P] (p : Fin n → P),
         φ.Realize Empty.elim p ↔
-          (BoundedFormula.iSup (L := L) fun c : C ↦ c.1.toFormula).Realize Empty.elim p :=
+          (BoundedFormula.iSup (L := L) fun c : C ↦ c.val.toFormula).Realize Empty.elim p :=
   ⟨φ.realizedHintikkaCodes k, Set.toFinite _, rfl,
     fun _ _ p ↦ φ.realize_iff_realize_iSup_realizedHintikkaCodes hφ p⟩
 
@@ -470,7 +476,7 @@ equivalent to agreement across all universes over finite relational languages by
 def BoundedFormula.semanticSetoid (L : Language.{u, v}) (k n : ℕ) :
     Setoid {φ : L.BoundedFormula Empty n // φ.quantifierRank ≤ k} where
   r φ ψ := ∀ (M : Type) [L.Structure M] (a : Fin n → M),
-    φ.1.Realize Empty.elim a ↔ ψ.1.Realize Empty.elim a
+    φ.val.Realize Empty.elim a ↔ ψ.val.Realize Empty.elim a
   iseqv :=
     ⟨fun _ _ _ _ ↦ Iff.rfl,
       fun h M _ a ↦ (h M a).symm,
@@ -481,7 +487,7 @@ def BoundedFormula.semanticSetoid (L : Language.{u, v}) (k n : ℕ) :
     {φ ψ : {φ : L.BoundedFormula Empty n // φ.quantifierRank ≤ k}} :
     BoundedFormula.semanticSetoid L k n φ ψ ↔
       ∀ (M : Type) [L.Structure M] (a : Fin n → M),
-        φ.1.Realize Empty.elim a ↔ ψ.1.Realize Empty.elim a := Iff.rfl
+        φ.val.Realize Empty.elim a ↔ ψ.val.Realize Empty.elim a := Iff.rfl
 
 private theorem realize_ulift_transfer {Q : Type} [L.Structure Q] {n : ℕ}
     (φ ψ : L.BoundedFormula Empty n) (q : Fin n → Q)
@@ -509,18 +515,18 @@ theorem BoundedFormula.semanticSetoid_iff_forall_univ [L.IsRelational]
     {φ ψ : {φ : L.BoundedFormula Empty n // φ.quantifierRank ≤ k}} :
     BoundedFormula.semanticSetoid L k n φ ψ ↔
       ∀ (M : Type w) [L.Structure M] (a : Fin n → M),
-        φ.1.Realize Empty.elim a ↔ ψ.1.Realize Empty.elim a := by
+        φ.val.Realize Empty.elim a ↔ ψ.val.Realize Empty.elim a := by
   constructor
   · intro h M _ a
-    have hcodes : φ.1.realizedHintikkaCodes k = ψ.1.realizedHintikkaCodes k := by
+    have hcodes : φ.val.realizedHintikkaCodes k = ψ.val.realizedHintikkaCodes k := by
       ext c
       simp only [mem_realizedHintikkaCodes_iff]
       exact exists_congr fun Q ↦ exists_congr fun instQ ↦ exists_congr fun q ↦
         and_congr_right fun _ ↦ @h Q instQ q
-    rw [φ.1.realize_iff_realize_iSup_realizedHintikkaCodes φ.2 a,
-      ψ.1.realize_iff_realize_iSup_realizedHintikkaCodes ψ.2 a, hcodes]
+    rw [φ.val.realize_iff_realize_iSup_realizedHintikkaCodes φ.property a,
+      ψ.val.realize_iff_realize_iSup_realizedHintikkaCodes ψ.property a, hcodes]
   · intro h Q instQ q
-    exact @realize_ulift_transfer L Q instQ n φ.1 ψ.1 q h
+    exact @realize_ulift_transfer L Q instQ n φ.val ψ.val q h
 
 namespace BoundedFormula
 
@@ -532,17 +538,17 @@ instance instFiniteQuotientSemanticSetoid [L.IsRelational]
   refine Finite.of_injective
     (Quotient.lift
       (fun φ : {φ : L.BoundedFormula Empty n // φ.quantifierRank ≤ k} ↦
-        φ.1.realizedHintikkaCodes k)
+        φ.val.realizedHintikkaCodes k)
       fun φ ψ h ↦ by
         ext c
         simp only [BoundedFormula.mem_realizedHintikkaCodes_iff]
         exact exists_congr fun Q ↦ exists_congr fun instQ ↦ exists_congr fun q ↦
           and_congr_right fun _ ↦ @h Q instQ q) ?_
   rintro ⟨φ⟩ ⟨ψ⟩ h
-  change φ.1.realizedHintikkaCodes k = ψ.1.realizedHintikkaCodes k at h
+  change φ.val.realizedHintikkaCodes k = ψ.val.realizedHintikkaCodes k at h
   refine Quotient.sound fun M _ a ↦ ?_
-  rw [φ.1.realize_iff_realize_iSup_realizedHintikkaCodes φ.2 a,
-    ψ.1.realize_iff_realize_iSup_realizedHintikkaCodes ψ.2 a, h]
+  rw [φ.val.realize_iff_realize_iSup_realizedHintikkaCodes φ.property a,
+    ψ.val.realize_iff_realize_iSup_realizedHintikkaCodes ψ.property a, h]
 
 /-- Over a finite relational language, the quotient of bounded `L`-formulas in `n` variables of
 quantifier rank at most `k` modulo logical equivalence `Theory.iffSetoid T` over any theory `T` is
@@ -655,10 +661,10 @@ def FinSuppBits : Type := {s : ℕ → Bool // {i : ℕ | s i = true}.Finite}
 namespace FinSuppBits
 
 /-- Evaluate a finitely supported bit sequence at index `i : ℕ`. -/
-def eval (s : FinSuppBits) (i : ℕ) : Bool := s.1 i
+def eval (s : FinSuppBits) (i : ℕ) : Bool := s.val i
 
 /-- Only finitely many coordinates of `s : FinSuppBits` equal `true`. -/
-theorem finite_true (s : FinSuppBits) : {i : ℕ | s.eval i = true}.Finite := s.2
+theorem finite_true (s : FinSuppBits) : {i : ℕ | s.eval i = true}.Finite := s.property
 
 /-- Extensionality for `FinSuppBits`: two sequences are equal if they agree at every index. -/
 @[ext] theorem ext {s₁ s₂ : FinSuppBits} (h : ∀ i : ℕ, s₁.eval i = s₂.eval i) : s₁ = s₂ :=

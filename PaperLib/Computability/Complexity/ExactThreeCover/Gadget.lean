@@ -105,7 +105,8 @@ lemma clause_satisfies_of_slot {Φ : ThreeSATInstance} {j : ℕ} (hj : j < Φ.cl
 lemma exists_slot_of_clause_satisfies {Φ : ThreeSATInstance} {j : ℕ}
     (hj : j < Φ.clauses.length) {τ : Fin Φ.numVars → Bool}
     (hsat : (Φ.clauses[j]'hj).Satisfies τ) :
-    ∃ r : Fin 3, τ ⟨clauseSlotVar Φ j r.1, clauseSlotVar_lt hj r.1⟩ = clauseSlotPol Φ j r.1 := by
+    ∃ r : Fin 3, τ ⟨clauseSlotVar Φ j r.val, clauseSlotVar_lt hj r.val⟩ =
+        clauseSlotPol Φ j r.val := by
   rw [ThreeSATClause.satisfies_iff] at hsat
   rcases hsat with h | h | h
   · exact ⟨0, by simpa [clauseSlotVar, clauseSlotPol, hj] using h⟩

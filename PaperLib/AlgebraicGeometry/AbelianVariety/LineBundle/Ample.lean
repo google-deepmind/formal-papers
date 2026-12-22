@@ -83,7 +83,8 @@ morphisms of schemes over an affine base `S` carrying ample line-bundle classes 
 theorem IsAmple.pullback_fst_mul_pullback_snd {S X Y : Scheme.{u}} [IsAffine S]
     (f : X ⟶ S) (g : Y ⟶ S) {a : LineBundleClass X} {b : LineBundleClass Y}
     (ha : a.IsAmple) (hb : b.IsAmple) :
-    (pullback (Limits.pullback.fst f g) a * pullback (Limits.pullback.snd f g) b).IsAmple := by
+    (LineBundleClass.pullback (Limits.pullback.fst f g) a *
+      LineBundleClass.pullback (Limits.pullback.snd f g) b).IsAmple := by
   have _ : CompactSpace X := ha.compactSpace
   have _ : CompactSpace Y := hb.compactSpace
   have _ : QuasiCompact f := QuasiCompact.of_comp (g := S.toSpecΓ) f
@@ -107,7 +108,8 @@ theorem IsAmple.pullback_fst_mul_pullback_snd {S X Y : Scheme.{u}} [IsAffine S]
   let t₂ : Γ(P₂.obj, ⊤) := p₂.pullbackSections Mn.obj ⊤ tn
   let E := InvertibleSheaf.tensorProduct P₁ P₂
   let u : Γ(E.obj, ⊤) := InvertibleSheaf.tmulSection P₁ P₂ ⊤ s₁ t₂
-  have hE : LineBundleClass.mk E = (pullback p₁ a * pullback p₂ b) ^ (m * n) := by
+  have hE : LineBundleClass.mk E =
+      (LineBundleClass.pullback p₁ a * LineBundleClass.pullback p₂ b) ^ (m * n) := by
     rw [mk_tensorProduct, ← pullback_mk, ← pullback_mk, InvertibleSheaf.mk_npow,
       InvertibleSheaf.mk_npow, hL, hM, ← pow_mul, ← pow_mul, mul_comm n m, ← pullbackHom_apply,
       ← pullbackHom_apply, map_pow, map_pow, mul_pow, pullbackHom_apply, pullbackHom_apply]

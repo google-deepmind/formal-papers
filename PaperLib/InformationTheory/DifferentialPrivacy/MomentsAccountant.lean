@@ -11,16 +11,17 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
+import PaperLib.InformationTheory.DifferentialPrivacy.RenyiMoments
 import PaperLib.InformationTheory.Renyi.Gaussian
-import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
-import Mathlib.Probability.Kernel.Composition.RadonNikodym
 
 /-!
 # Moments Accountant, Rényi-to-Approximate Privacy Conversion, and Adaptive Composition
 
 This module formalizes the Abadi–Chu–Goodfellow–McMahan–Mironov–Talwar–Zhang moments accountant
-framework and Rényi differential privacy conversion on general measurable spaces, proved
-unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+framework and Rényi differential privacy conversion on general measurable spaces (factoring the
+core tail conversion and adaptive composition product step onto
+`PaperLib.InformationTheory.DifferentialPrivacy.RenyiMoments`), proved unconditionally under
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 1. **Rényi-to-approximate indistinguishability conversion
    (`InformationTheory.isApproxIndistinguishable_of_renyiDiv_le`)**: converts a symmetric bound
@@ -90,6 +91,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.1007/978-3-030-61871-1`, `ISBN 978-3-030-61870-4`.
 * V. I. Bogachev, *Measure Theory*, Vol. I (2007), Springer-Verlag, Berlin, Ch. 3,
   `doi:10.1007/978-3-540-34514-5`, `ISBN 978-3-540-34513-8`.
+* Andrea P. Hernandez, Michael Ibrahim, Nagi Gebraeel, *Private and Distributionally Robust
+  Federated Multiclass Classification*, arXiv:2610.13631 (2026) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -107,190 +111,6 @@ namespace InformationTheory
 
 section RenyiConversion
 
-private lemma hellingerIntegral_le_of_renyiDiv_le {X : Type*} [MeasurableSpace X]
-    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {q c : ℝ} (hq : 1 < q) (hc : 0 ≤ c)
-    (h : renyiDiv (ENNReal.ofReal q) μ ν ≤ ENNReal.ofReal c) :
-    μ ≪ ν ∧ hellingerIntegral q μ ν ≤ ENNReal.ofReal (Real.exp ((q - 1) * c)) := by
-  have hq0 : 0 < q := zero_lt_one.trans hq
-  have hα0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq0).ne'
-  have hα1 : ENNReal.ofReal q ≠ 1 := fun h1 ↦
-    hq.ne' (by simpa [hq0.le] using congrArg ENNReal.toReal h1)
-  have hac : μ ≪ ν := by
-    by_contra hnot
-    have htop : renyiDiv (ENNReal.ofReal q) μ ν = ⊤ := by
-      rw [renyiDiv_ofReal hq0 hq.ne' μ ν, hellingerIntegral_of_one_lt_of_not_ac hq hnot,
-        ENNReal.log_top, EReal.coe_mul_top_of_pos (inv_pos.mpr (sub_pos.mpr hq)),
-        EReal.toENNReal_top]
-    rw [htop] at h
-    exact not_lt_of_ge h ENNReal.ofReal_lt_top
-  refine ⟨hac, ?_⟩
-  have hexp := exp_mul_renyiDiv (μ := μ) (ν := ν) hα0 hα1 ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_ofReal hq0.le] at hexp
-  have hle_ereal :
-      (((q - 1 : ℝ) : EReal) * (renyiDiv (ENNReal.ofReal q) μ ν : EReal)) ≤
-        (((q - 1) * c : ℝ) : EReal) := by
-    have h1 : (renyiDiv (ENNReal.ofReal q) μ ν : EReal) ≤ (c : EReal) := by
-      have h2 := EReal.coe_ennreal_le_coe_ennreal_iff.mpr h
-      rwa [EReal.coe_ennreal_ofReal, max_eq_left hc] at h2
-    calc
-      (((q - 1 : ℝ) : EReal) * (renyiDiv (ENNReal.ofReal q) μ ν : EReal))
-          ≤ ((q - 1 : ℝ) : EReal) * (c : EReal) :=
-            mul_le_mul_of_nonneg_left h1 (EReal.coe_nonneg.mpr (sub_nonneg.mpr hq.le))
-      _ = (((q - 1) * c : ℝ) : EReal) := (EReal.coe_mul (q - 1) c).symm
-  have hexp_le := EReal.exp_monotone hle_ereal
-  rw [hexp, EReal.exp_coe] at hexp_le
-  simpa [EReal.coe_ennreal_ofReal, max_eq_left (Real.exp_pos _).le] using hexp_le
-
-private lemma renyiDiv_le_of_hellingerIntegral_le {X : Type*} [MeasurableSpace X]
-    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {q c : ℝ} (hq : 1 < q)
-    (h : hellingerIntegral q μ ν ≤ ENNReal.ofReal (Real.exp ((q - 1) * c))) :
-    renyiDiv (ENNReal.ofReal q) μ ν ≤ ENNReal.ofReal c := by
-  have hq0 : 0 < q := zero_lt_one.trans hq
-  have hα0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq0).ne'
-  have hα1 : ENNReal.ofReal q ≠ 1 := fun h1 ↦
-    hq.ne' (by simpa [hq0.le] using congrArg ENNReal.toReal h1)
-  have hexp := exp_mul_renyiDiv (μ := μ) (ν := ν) hα0 hα1 ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_ofReal hq0.le] at hexp
-  have hexp_le :
-      EReal.exp (((q - 1 : ℝ) : EReal) * (renyiDiv (ENNReal.ofReal q) μ ν : EReal)) ≤
-        EReal.exp (((q - 1) * c : ℝ) : EReal) := by
-    rw [hexp, EReal.exp_coe]
-    simpa [EReal.coe_ennreal_ofReal, max_eq_left (Real.exp_pos _).le] using h
-  rw [EReal.exp_le_exp_iff] at hexp_le
-  rcases eq_or_ne (renyiDiv (ENNReal.ofReal q) μ ν) ⊤ with htop | htop
-  · rw [htop, EReal.coe_ennreal_top, EReal.coe_mul_top_of_pos (sub_pos.mpr hq)] at hexp_le
-    exact absurd hexp_le (not_le_of_gt (EReal.coe_lt_top _))
-  · nth_rw 1 [← ENNReal.ofReal_toReal htop]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hcoe : ((renyiDiv (ENNReal.ofReal q) μ ν : ℝ≥0∞) : EReal) =
-        ((renyiDiv (ENNReal.ofReal q) μ ν).toReal : EReal) := by
-      calc
-        ((renyiDiv (ENNReal.ofReal q) μ ν : ℝ≥0∞) : EReal)
-            = ((ENNReal.ofReal (renyiDiv (ENNReal.ofReal q) μ ν).toReal : ℝ≥0∞) : EReal) := by
-                rw [ENNReal.ofReal_toReal htop]
-        _ = ((max (renyiDiv (ENNReal.ofReal q) μ ν).toReal 0 : ℝ) : EReal) :=
-                EReal.coe_ennreal_ofReal
-        _ = ((renyiDiv (ENNReal.ofReal q) μ ν).toReal : EReal) := by
-                rw [max_eq_left ENNReal.toReal_nonneg]
-    rw [hcoe, ← EReal.coe_mul, EReal.coe_le_coe_iff] at hexp_le
-    nlinarith
-
-private lemma rnDeriv_le_exp_neg_mul_rpow {ε τ : ℝ} {d : ℝ≥0∞}
-    (hτ : 0 < τ) (hgt : ENNReal.ofReal (Real.exp ε) < d) :
-    d ≤ ENNReal.ofReal (Real.exp (-τ * ε)) * d ^ (1 + τ) := by
-  rcases eq_or_ne d ⊤ with rfl | htop
-  · rw [ENNReal.top_rpow_of_pos (by linarith : 0 < 1 + τ),
-      ENNReal.mul_top (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne']
-  · have hd_gt : Real.exp ε < d.toReal := by
-      have hlt := (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top htop).mpr hgt
-      rwa [ENNReal.toReal_ofReal (Real.exp_nonneg ε)] at hlt
-    have hd_pos : 0 < d.toReal := (Real.exp_pos ε).trans hd_gt
-    have hpow : Real.exp (τ * ε) ≤ d.toReal ^ τ := by
-      rw [mul_comm, Real.exp_mul]
-      exact Real.rpow_le_rpow (Real.exp_pos ε).le hd_gt.le hτ.le
-    have hreal_le : d.toReal ≤ Real.exp (-τ * ε) * d.toReal ^ (1 + τ) := by
-      rw [Real.rpow_add hd_pos, Real.rpow_one, neg_mul, Real.exp_neg]
-      calc
-        d.toReal = (Real.exp (τ * ε))⁻¹ * (Real.exp (τ * ε) * d.toReal) := by
-            rw [inv_mul_cancel_left₀ (Real.exp_ne_zero _)]
-        _ ≤ (Real.exp (τ * ε))⁻¹ * (d.toReal ^ τ * d.toReal) := by gcongr
-        _ = (Real.exp (τ * ε))⁻¹ * (d.toReal * d.toReal ^ τ) := by ring
-    have hof := ENNReal.ofReal_le_ofReal hreal_le
-    rwa [ENNReal.ofReal_toReal htop, ENNReal.ofReal_mul (Real.exp_nonneg _),
-      ← ENNReal.ofReal_rpow_of_pos hd_pos, ENNReal.ofReal_toReal htop] at hof
-
-private lemma measureReal_le_of_renyiDiv_le {X : Type*} [MeasurableSpace X]
-    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {τ α ε δ : ℝ} (hτ : 0 < τ) (hα : 0 ≤ α) (hδ0 : 0 < δ)
-    (hμν : ENNReal.ofReal τ * renyiDiv (ENNReal.ofReal (1 + τ)) μ ν ≤ ENNReal.ofReal α)
-    (hε : (α + Real.log (1 / δ)) / τ ≤ ε)
-    {S : Set X} (hS : MeasurableSet S) :
-    μ.real S ≤ Real.exp ε * ν.real S + δ := by
-  -- Step 1: Extract `μ ≪ ν` and the order-`(1 + τ)` Hellinger integral bound.
-  have hdiv_le : renyiDiv (ENNReal.ofReal (1 + τ)) μ ν ≤ ENNReal.ofReal (α / τ) := by
-    have hmul : ENNReal.ofReal τ * renyiDiv (ENNReal.ofReal (1 + τ)) μ ν ≤
-        ENNReal.ofReal τ * ENNReal.ofReal (α / τ) := by
-      rw [← ENNReal.ofReal_mul hτ.le, mul_div_cancel₀ α hτ.ne']
-      exact hμν
-    exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr hτ).ne'
-      ENNReal.ofReal_ne_top).mp hmul
-  obtain ⟨hac, hhell⟩ := hellingerIntegral_le_of_renyiDiv_le (by linarith : 1 < 1 + τ)
-    (div_nonneg hα hτ.le) hdiv_le
-  have hhell_int : ∫⁻ x, μ.rnDeriv ν x ^ (1 + τ) ∂ν ≤ ENNReal.ofReal (Real.exp α) := by
-    rw [hellingerIntegral_of_one_lt_of_ac (by linarith : 1 < 1 + τ) hac,
-      show (1 + τ - 1) * (α / τ) = α by field_simp; ring] at hhell
-    exact hhell
-  -- Step 2: Partition `S` at Radon–Nikodym threshold `exp ε`.
-  let T : ℝ≥0∞ := ENNReal.ofReal (Real.exp ε)
-  let S₁ : Set X := S ∩ {x | μ.rnDeriv ν x ≤ T}
-  let S₂ : Set X := S ∩ {x | T < μ.rnDeriv ν x}
-  have hS₁ : MeasurableSet S₁ :=
-    hS.inter (measurableSet_le (Measure.measurable_rnDeriv μ ν) measurable_const)
-  have hS₂ : MeasurableSet S₂ :=
-    hS.inter (measurableSet_lt measurable_const (Measure.measurable_rnDeriv μ ν))
-  have hdisj : Disjoint S₁ S₂ :=
-    Set.disjoint_left.mpr fun x hx₁ hx₂ ↦
-      not_lt_of_ge (Set.mem_ofPred_eq.mp hx₁.2) (Set.mem_ofPred_eq.mp hx₂.2)
-  have hunion : S₁ ∪ S₂ = S := by
-    ext x
-    simp only [S₁, S₂, Set.mem_union, Set.mem_inter_iff, Set.mem_ofPred_eq]
-    exact ⟨fun h ↦ h.elim And.left And.left,
-      fun hx ↦ (le_or_gt (μ.rnDeriv ν x) T).imp (And.intro hx) (And.intro hx)⟩
-  -- Step 3: Bound `μ S₁ ≤ e^ε ν S` and tail mass `μ S₂ ≤ δ`.
-  have hmeas₁ : μ S₁ ≤ T * ν S := by
-    have hle : μ S₁ ≤ T * ν S₁ := by
-      rw [← Measure.setLIntegral_rnDeriv' hac hS₁]
-      calc
-        ∫⁻ x in S₁, μ.rnDeriv ν x ∂ν
-            ≤ ∫⁻ _ in S₁, T ∂ν :=
-              setLIntegral_mono_ae aemeasurable_const (ae_of_all ν fun x hx ↦ hx.2)
-        _ = T * ν S₁ := by simp
-    exact hle.trans (mul_le_mul_of_nonneg_left (measure_mono Set.inter_subset_left) (by positivity))
-  have hmeas₂ : μ S₂ ≤ ENNReal.ofReal δ := by
-    have hle_int : μ S₂ ≤ ENNReal.ofReal (Real.exp (-τ * ε)) * ENNReal.ofReal (Real.exp α) := by
-      rw [← Measure.setLIntegral_rnDeriv' hac hS₂]
-      calc
-        ∫⁻ x in S₂, μ.rnDeriv ν x ∂ν
-            ≤ ∫⁻ x in S₂, ENNReal.ofReal (Real.exp (-τ * ε)) * μ.rnDeriv ν x ^ (1 + τ) ∂ν :=
-              setLIntegral_mono_ae
-                (((Measure.measurable_rnDeriv μ ν).pow_const (1 + τ)).const_mul _).aemeasurable
-                (ae_of_all ν fun x hx ↦ rnDeriv_le_exp_neg_mul_rpow hτ hx.2)
-        _ ≤ ∫⁻ x, ENNReal.ofReal (Real.exp (-τ * ε)) * μ.rnDeriv ν x ^ (1 + τ) ∂ν :=
-              setLIntegral_le_lintegral _ _
-        _ = ENNReal.ofReal (Real.exp (-τ * ε)) * ∫⁻ x, μ.rnDeriv ν x ^ (1 + τ) ∂ν :=
-              lintegral_const_mul _ ((Measure.measurable_rnDeriv μ ν).pow_const (1 + τ))
-        _ ≤ ENNReal.ofReal (Real.exp (-τ * ε)) * ENNReal.ofReal (Real.exp α) :=
-              mul_le_mul_of_nonneg_left hhell_int (by positivity)
-    have hexp_δ : Real.exp (-τ * ε) * Real.exp α ≤ δ := by
-      rw [← Real.exp_add]
-      have hle_log : -τ * ε + α ≤ Real.log δ := by
-        have h1 : α + Real.log (1 / δ) ≤ ε * τ := (div_le_iff₀ hτ).mp hε
-        rw [one_div, Real.log_inv] at h1
-        linarith
-      calc
-        Real.exp (-τ * ε + α) ≤ Real.exp (Real.log δ) := Real.exp_le_exp.mpr hle_log
-        _ = δ := Real.exp_log hδ0
-    calc
-      μ S₂ ≤ ENNReal.ofReal (Real.exp (-τ * ε)) * ENNReal.ofReal (Real.exp α) := hle_int
-      _ = ENNReal.ofReal (Real.exp (-τ * ε) * Real.exp α) :=
-            (ENNReal.ofReal_mul (Real.exp_nonneg _)).symm
-      _ ≤ ENNReal.ofReal δ := ENNReal.ofReal_le_ofReal hexp_δ
-  have hfin₁ : T * ν S ≠ ⊤ :=
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ν S)
-  have hreal₁ : μ.real S₁ ≤ Real.exp ε * ν.real S := by
-    have hto := ENNReal.toReal_mono hfin₁ hmeas₁
-    simpa [T, measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_nonneg ε)]
-      using hto
-  have hreal₂ : μ.real S₂ ≤ δ := by
-    have hto := ENNReal.toReal_mono ENNReal.ofReal_ne_top hmeas₂
-    simpa [measureReal_def, ENNReal.toReal_ofReal hδ0.le] using hto
-  calc
-    μ.real S = μ.real (S₁ ∪ S₂) := by rw [hunion]
-    _ = μ.real S₁ + μ.real S₂ := measureReal_union hdisj hS₂
-    _ ≤ Real.exp ε * ν.real S + δ := add_le_add hreal₁ hreal₂
-
 /-- **Rényi-to-approximate indistinguishability conversion**: for probability measures $\mu, \nu$,
 if $\tau > 0$, $\alpha \ge 0$, $\delta \in (0, 1]$,
 $\tau D_{1+\tau}(\mu \Vert \nu) \le \alpha$, $\tau D_{1+\tau}(\nu \Vert \mu) \le \alpha$, and
@@ -303,11 +123,15 @@ theorem isApproxIndistinguishable_of_renyiDiv_le {X : Type*} [MeasurableSpace X]
     (hνμ : ENNReal.ofReal τ * renyiDiv (ENNReal.ofReal (1 + τ)) ν μ ≤ ENNReal.ofReal α)
     (hε : (α + Real.log (1 / δ)) / τ ≤ ε) :
     IsApproxIndistinguishable ε δ μ ν := by
-  rw [isApproxIndistinguishable_iff_forall]
-  intro S hS
-  exact (approxIndistinguishableReal_iff _ _ _ _).mpr
-    ⟨measureReal_le_of_renyiDiv_le hτ hα hδ0 hμν hε hS,
-     measureReal_le_of_renyiDiv_le hτ hα hδ0 hνμ hε hS⟩
+  have hμν' : privacyLogMGF τ μ ν ≤ ENNReal.ofReal α := by
+    rwa [privacyLogMGF_def, add_comm τ 1]
+  have hνμ' : privacyLogMGF τ ν μ ≤ ENNReal.ofReal α := by
+    rwa [privacyLogMGF_def, add_comm τ 1]
+  have hδ : Real.exp (α - τ * ε) ≤ δ := by
+    have h1 : α + Real.log (1 / δ) ≤ ε * τ := (div_le_iff₀ hτ).mp hε
+    rw [one_div, Real.log_inv] at h1
+    exact (Real.exp_le_exp.mpr (by linarith)).trans_eq (Real.exp_log hδ0)
+  exact isApproxIndistinguishable_of_privacyLogMGF_le hτ hα hμν' hνμ' hδ
 
 private lemma isApproxIndistinguishable_one_right {X : Type*} [MeasurableSpace X]
     (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -384,56 +208,12 @@ theorem renyiDiv_compProd_le_add {X Y : Type*} [MeasurableSpace X] [MeasurableSp
     (hμν : renyiDiv (ENNReal.ofReal q) μ ν ≤ ENNReal.ofReal c₁)
     (hκη : ∀ x, renyiDiv (ENNReal.ofReal q) (κ x) (η x) ≤ ENNReal.ofReal c₂) :
     renyiDiv (ENNReal.ofReal q) (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ ENNReal.ofReal (c₁ + c₂) := by
-  have hq0 : 0 < q := zero_lt_one.trans hq
-  obtain ⟨hac_μν, hhell_μν⟩ := hellingerIntegral_le_of_renyiDiv_le hq hc₁ hμν
-  have hfib : ∀ x, κ x ≪ η x ∧
-      hellingerIntegral q (κ x) (η x) ≤ ENNReal.ofReal (Real.exp ((q - 1) * c₂)) :=
-    fun x ↦ hellingerIntegral_le_of_renyiDiv_le hq hc₂ (hκη x)
-  have hac_comp : μ ⊗ₘ κ ≪ ν ⊗ₘ η := hac_μν.compProd (ae_of_all μ fun x ↦ (hfib x).1)
-  refine renyiDiv_le_of_hellingerIntegral_le hq ?_
-  rw [hellingerIntegral_of_one_lt_of_ac hq hac_comp]
-  have hcongr :
-      ∫⁻ p, (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) p ^ q ∂(ν ⊗ₘ η) =
-        ∫⁻ p, (μ.rnDeriv ν p.1 * κ.rnDeriv η p.1 p.2) ^ q ∂(ν ⊗ₘ η) := by
-    refine lintegral_congr_ae ?_
-    filter_upwards [rnDeriv_measure_compProd μ ν κ η] with p hp
-    rw [hp]
-  have hmeas_prod : Measurable fun p : X × Y ↦
-      (μ.rnDeriv ν p.1 * κ.rnDeriv η p.1 p.2) ^ q :=
-    (((Measure.measurable_rnDeriv μ ν).comp measurable_fst).mul
-      (Kernel.measurable_rnDeriv κ η)).pow_const q
-  rw [hcongr, Measure.lintegral_compProd hmeas_prod]
-  have hinner : ∀ x : X,
-      (∫⁻ y, (μ.rnDeriv ν x * κ.rnDeriv η x y) ^ q ∂η x) ≤
-        μ.rnDeriv ν x ^ q * ENNReal.ofReal (Real.exp ((q - 1) * c₂)) := by
-    intro x
-    have hsplit : (fun y : Y ↦ (μ.rnDeriv ν x * κ.rnDeriv η x y) ^ q) =
-        fun y : Y ↦ μ.rnDeriv ν x ^ q * κ.rnDeriv η x y ^ q := by
-      ext y
-      exact ENNReal.mul_rpow_of_nonneg _ _ hq0.le
-    have hkern_meas : Measurable fun y : Y ↦ κ.rnDeriv η x y ^ q :=
-      ((Kernel.measurable_rnDeriv κ η).of_uncurry_left).pow_const q
-    rw [hsplit, lintegral_const_mul _ hkern_meas]
-    have hkern_eq :
-        ∫⁻ y, κ.rnDeriv η x y ^ q ∂η x = hellingerIntegral q (κ x) (η x) := by
-      rw [hellingerIntegral_of_one_lt_of_ac hq (hfib x).1]
-      refine lintegral_congr_ae ?_
-      filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := κ) (η := η) (a := x)] with y hy
-      rw [hy]
-    rw [hkern_eq]
-    exact mul_le_mul_of_nonneg_left (hfib x).2 (by positivity)
-  calc
-    ∫⁻ x, ∫⁻ y, (μ.rnDeriv ν x * κ.rnDeriv η x y) ^ q ∂η x ∂ν
-        ≤ ∫⁻ x, μ.rnDeriv ν x ^ q * ENNReal.ofReal (Real.exp ((q - 1) * c₂)) ∂ν :=
-          lintegral_mono hinner
-    _ = (∫⁻ x, μ.rnDeriv ν x ^ q ∂ν) * ENNReal.ofReal (Real.exp ((q - 1) * c₂)) :=
-          lintegral_mul_const _ ((Measure.measurable_rnDeriv μ ν).pow_const q)
-    _ = hellingerIntegral q μ ν * ENNReal.ofReal (Real.exp ((q - 1) * c₂)) := by
-          rw [hellingerIntegral_of_one_lt_of_ac hq hac_μν]
-    _ ≤ ENNReal.ofReal (Real.exp ((q - 1) * c₁)) * ENNReal.ofReal (Real.exp ((q - 1) * c₂)) :=
-          mul_le_mul_of_nonneg_right hhell_μν (by positivity)
-    _ = ENNReal.ofReal (Real.exp ((q - 1) * (c₁ + c₂))) := by
-          rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add, ← mul_add]
+  have _ := ‹MeasurableSpace.CountableOrCountablyGenerated X Y›
+  have hq1 : (1 : ℝ≥0∞) < ENNReal.ofReal q := by
+    rw [← ENNReal.ofReal_one]
+    exact (ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hq)).mpr hq
+  exact (renyiDiv_compProd_le_add_ennreal hq1 ENNReal.ofReal_ne_top hκη).trans
+    ((add_le_add hμν le_rfl).trans_eq (ENNReal.ofReal_add hc₁ hc₂).symm)
 
 private lemma mul_sq_div_two_mul_sq_le {d Δ σ τ : ℝ}
     (hd0 : 0 ≤ d) (hd : d ≤ Δ) (hτ : 0 < τ) (hσ : 0 < σ) :
@@ -497,14 +277,14 @@ section AdaptiveMomentsAccountant
 
 /-- Prefix family of output spaces `Y 0, ..., Y (k - 1)` for `k ≤ T`. -/
 abbrev adaptivePrefixSpaces {T : ℕ} (Y : Fin T → Type*) (k : ℕ) (hk : k ≤ T) : Fin k → Type _ :=
-  fun i ↦ Y ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩
+  fun i ↦ Y ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩
 
 /-- Transcript space generated by `T` adaptive rounds with round-$t$ output space `Y t`:
 empty-index dependent tuple `(i : Fin 0) → Y ⟨i.1, absurd i.2 (Nat.not_lt_zero i.1)⟩` for
 $T = 0$, and `AdaptiveTranscript (prefixSpaces) × Y (Fin.last n)` for $T = n + 1$. -/
 @[expose, reducible]
 def AdaptiveTranscript : ∀ {T : ℕ}, (Fin T → Type*) → Type _
-  | 0, Y => (i : Fin 0) → Y ⟨i.1, absurd i.2 (Nat.not_lt_zero i.1)⟩
+  | 0, Y => (i : Fin 0) → Y ⟨i.val, absurd i.isLt (Nat.not_lt_zero i.val)⟩
   | n + 1, Y => AdaptiveTranscript (adaptivePrefixSpaces Y n (Nat.le_succ n)) × Y (Fin.last n)
 
 /-- Canonical product measurable space on `AdaptiveTranscript Y`. -/
@@ -532,7 +312,7 @@ kernels `κ t : Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) 
 @[expose]
 noncomputable def adaptiveKernelChain :
     ∀ {T : ℕ} {Y : Fin T → Type*} [∀ t, MeasurableSpace (Y t)],
-      (∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)) →
+      (∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)) →
         Measure (AdaptiveTranscript Y)
   | 0, _, _, _ => Measure.dirac (fun i : Fin 0 ↦ Fin.elim0 i)
   | n + 1, Y, _, κ =>
@@ -542,7 +322,7 @@ noncomputable def adaptiveKernelChain :
 /-- Unfolding formula for `adaptiveKernelChain` at $T = 0$. -/
 @[simp]
 lemma adaptiveKernelChain_zero {Y : Fin 0 → Type*} [∀ t, MeasurableSpace (Y t)]
-    (κ : ∀ t : Fin 0, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)) :
+    (κ : ∀ t : Fin 0, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)) :
     adaptiveKernelChain κ = Measure.dirac (fun i : Fin 0 ↦ Fin.elim0 i) := by
   rw [adaptiveKernelChain]
 
@@ -550,7 +330,7 @@ lemma adaptiveKernelChain_zero {Y : Fin 0 → Type*} [∀ t, MeasurableSpace (Y 
 @[simp]
 lemma adaptiveKernelChain_succ {n : ℕ} {Y : Fin (n + 1) → Type*} [∀ t, MeasurableSpace (Y t)]
     (κ : ∀ t : Fin (n + 1),
-      Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)) :
+      Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)) :
     adaptiveKernelChain κ =
       adaptiveKernelChain (Y := adaptivePrefixSpaces Y n (Nat.le_succ n))
         (fun i : Fin n ↦ κ i.castSucc) ⊗ₘ κ (Fin.last n) := by
@@ -559,7 +339,7 @@ lemma adaptiveKernelChain_succ {n : ℕ} {Y : Fin (n + 1) → Type*} [∀ t, Mea
 /-- The transcript distribution of a sequence of Markov kernels is a probability measure. -/
 instance isProbabilityMeasure_adaptiveKernelChain :
     ∀ {T : ℕ} {Y : Fin T → Type*} [∀ t, MeasurableSpace (Y t)]
-      (κ : ∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t))
+      (κ : ∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t))
       [∀ t, IsMarkovKernel (κ t)],
       IsProbabilityMeasure (adaptiveKernelChain κ)
   | 0, _, _, _, _ => by
@@ -569,10 +349,10 @@ instance isProbabilityMeasure_adaptiveKernelChain :
       rw [adaptiveKernelChain_succ]
       have hprob : IsProbabilityMeasure
           (@adaptiveKernelChain n (adaptivePrefixSpaces Y n (Nat.le_succ n))
-            (fun i ↦ mY ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_succ n)⟩)
+            (fun i ↦ mY ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_succ n)⟩)
             (fun i : Fin n ↦ κ i.castSucc)) :=
         @isProbabilityMeasure_adaptiveKernelChain n (adaptivePrefixSpaces Y n (Nat.le_succ n))
-          (fun i ↦ mY ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_succ n)⟩)
+          (fun i ↦ mY ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_succ n)⟩)
           (fun i : Fin n ↦ κ i.castSucc) (fun i ↦ hκ i.castSucc)
       infer_instance
 
@@ -584,8 +364,9 @@ theorem renyiDiv_adaptiveKernelChain_le :
     ∀ {T : ℕ} {Y : Fin T → Type*} [∀ t, MeasurableSpace (Y t)]
       [∀ t : Fin T,
         MeasurableSpace.CountableOrCountablyGenerated
-          (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)]
-      (κ η : ∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t))
+          (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)]
+      (κ η : ∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le))
+          (Y t))
       [∀ t, IsMarkovKernel (κ t)] [∀ t, IsMarkovKernel (η t)]
       {q : ℝ} (_ : 1 < q) (c : Fin T → ℝ) (_ : ∀ t, 0 ≤ c t)
       (_ : ∀ t : Fin T, ∀ h,
@@ -601,7 +382,7 @@ theorem renyiDiv_adaptiveKernelChain_le :
           (AdaptiveTranscript (adaptivePrefixSpaces Y n (Nat.le_succ n))) (Y (Fin.last n)) :=
         hcg (Fin.last n)
       have ih := @renyiDiv_adaptiveKernelChain_le n (adaptivePrefixSpaces Y n (Nat.le_succ n))
-        (fun i ↦ mY ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_succ n)⟩)
+        (fun i ↦ mY ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_succ n)⟩)
         (fun i ↦ hcg i.castSucc)
         (fun i : Fin n ↦ κ i.castSucc) (fun i : Fin n ↦ η i.castSucc)
         (fun i ↦ hκ i.castSucc) (fun i ↦ hη i.castSucc)
@@ -621,8 +402,8 @@ theorem isApproxIndistinguishable_adaptiveKernelChain_of_quadratic
     {T : ℕ} {Y : Fin T → Type*} [∀ t, MeasurableSpace (Y t)]
     [∀ t : Fin T,
       MeasurableSpace.CountableOrCountablyGenerated
-        (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)]
-    (κ η : ∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t))
+        (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)]
+    (κ η : ∀ t : Fin T, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t))
     [∀ t, IsMarkovKernel (κ t)] [∀ t, IsMarkovKernel (η t)]
     (A : Fin T → ℝ) (hA : ∀ t, 0 ≤ A t)
     (hκ : ∀ t : Fin T, ∀ h, ∀ τ : ℝ, 0 < τ →
@@ -639,7 +420,7 @@ theorem isApproxIndistinguishable_adaptiveKernelChain_of_quadratic
   have hA_tot : 0 ≤ A_tot := Finset.sum_nonneg fun t _ ↦ hA t
   have hchain :
       ∀ (κ₁ κ₂ : ∀ t : Fin T,
-          Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t))
+          Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t))
         [∀ t, IsMarkovKernel (κ₁ t)] [∀ t, IsMarkovKernel (κ₂ t)],
         (∀ t : Fin T, ∀ h, ∀ τ : ℝ, 0 < τ →
           ENNReal.ofReal τ * renyiDiv (ENNReal.ofReal (1 + τ)) (κ₁ t h) (κ₂ t h) ≤
@@ -698,7 +479,7 @@ achieving explicit moments-accountant indistinguishability. -/
 theorem exists_adaptiveGaussianChain_privacy :
     let Y : Fin 2 → Type := fun _ ↦ ℝ
     ∃ (κ η : ∀ t : Fin 2,
-        Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)),
+        Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)),
       IsMarkovKernel (κ 0) ∧ IsMarkovKernel (κ 1) ∧
       IsMarkovKernel (η 0) ∧ IsMarkovKernel (η 1) ∧
       IsApproxIndistinguishable (1 / 4 + 2 * Real.sqrt ((1 / 4) * Real.log 2)) (1 / 2)
@@ -723,10 +504,10 @@ theorem exists_adaptiveGaussianChain_privacy :
     split_ifs <;> exact ProbabilityTheory.instIsProbabilityMeasureGaussianReal _ _⟩
   have hη₁ : IsMarkovKernel η₁ :=
     ⟨fun _ ↦ ProbabilityTheory.instIsProbabilityMeasureGaussianReal _ _⟩
-  let κ : ∀ t : Fin 2, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)
+  let κ : ∀ t : Fin 2, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)
     | ⟨0, _⟩ => κ₀
     | ⟨1, _⟩ => κ₁
-  let η : ∀ t : Fin 2, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.1 t.2.le)) (Y t)
+  let η : ∀ t : Fin 2, Kernel (AdaptiveTranscript (adaptivePrefixSpaces Y t.val t.isLt.le)) (Y t)
     | ⟨0, _⟩ => η₀
     | ⟨1, _⟩ => η₁
   have hκ : ∀ t : Fin 2, IsMarkovKernel (κ t)

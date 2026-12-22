@@ -49,6 +49,11 @@ Theory of Chein loops `L(G, *, g₀)` built from groups `G` with Klein-four cent
   and index properties of `CheinLoop G hV4 g₀`.
 - `Loop.dihedralFour_isKleinFourCentralQuotient`, `Loop.CheinLoop.dihedralFour_isRALoop`,
   `Loop.CheinLoop.not_mul_assoc_dihedralFour`: concrete `16`-element dihedral Chein loop witness.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

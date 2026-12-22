@@ -80,6 +80,11 @@ Riemannian gradients on smooth finite-dimensional manifolds:
   `Optimization.NaturalGradient.constrained_steepestDescent_in_range`,
   `Optimization.NaturalGradient.parabolaImmersion_pullback_ngd_witness`,
   `Optimization.NaturalGradient.shearEquiv_pullback_ngd_witness`.
+
+## References
+
+* Shaojun Dong, Fengyu Le, Meng Zhang, Si-Jing Tao, Chao Wang, et al., *Generalization to the
+  Natural Gradient Descent*, arXiv:2210.02764 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

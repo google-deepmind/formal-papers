@@ -1,15 +1,14 @@
 module
 
 public import PaperLib.RepresentationTheory.CharacterTable.Center
+public import TauCeti.RepresentationTheory.CharacterTable.Degree.Center
 public import TauCeti.RepresentationTheory.CharacterTable.Values
 public import TauCeti.RepresentationTheory.Induction.Mackey.Dihedral
 
 import Mathlib.Data.Fintype.Shrink
-import TauCeti.RepresentationTheory.CharacterTable.Degree
 import TauCeti.RepresentationTheory.Induction.Clifford.FullInertia
 import TauCeti.RepresentationTheory.Induction.Clifford.Surjectivity
 import TauCeti.RepresentationTheory.Quotient
-import TauCeti.RepresentationTheory.Tensor.External
 
 /-!
 # The Character Center over Integral Domains, Schur's Index Divisibility, and Itô's Theorem
@@ -64,10 +63,11 @@ index divisibility theorem and Itô's abelian normal subgroup degree theorem:
   `Representation.mem_scalarCenter_iff_norm_char_eq_char_one`,
   `Representation.scalarCenter_eq_of_char_eq`, `Representation.norm_det_apply_eq_one`: complex
   character center characterization and unit-norm determinant identity.
-* `Representation.finrank_dvd_index_of_le_center`, `Representation.finrank_dvd_index_center`,
-  `Representation.finrank_dvd_index_scalarCenter`, `FDRep.finrank_dvd_index_of_le_center`,
+* `Representation.finrank_dvd_index_center`, `Representation.finrank_dvd_index_scalarCenter`,
   `FDRep.finrank_dvd_index_center`, `FDRep.finrank_dvd_index_scalarCenter`: Schur's central index
-  divisibility theorem.
+  divisibility theorem specializations (building on `Representation.finrank_dvd_index_of_le_center`
+  and `FDRep.finrank_dvd_index_of_le_center` from
+  `TauCeti.RepresentationTheory.CharacterTable.Degree.Center`).
 * `FDRep.finrank_dvd_index_of_normal_of_isMulCommutative`,
   `Representation.finrank_dvd_index_of_normal_of_isMulCommutative`,
   `FDRep.finrank_dihedralFourTwoDim_dvd_index_rotations`,
@@ -77,7 +77,7 @@ index divisibility theorem and Itô's abelian normal subgroup degree theorem:
 
 public section
 
-open CategoryTheory TensorProduct
+open CategoryTheory
 open scoped commutatorElement
 
 universe u v w
@@ -197,23 +197,23 @@ theorem existsUnique_unit_apply_eq_smul (ρ : Representation R G V) {g : G}
 `g ∈ ρ.scalarCenter` to the unique unit scalar by which `ρ g` acts on a nontrivial torsion-free
 module `V` over an integral domain `R`. -/
 noncomputable def domainScalarCenterHom (ρ : Representation R G V) : ρ.scalarCenter →* Rˣ where
-  toFun g := Classical.choose (mem_scalarCenter_iff.mp g.2)
+  toFun g := Classical.choose (mem_scalarCenter_iff.mp g.property)
   map_one' := unit_eq_of_smul_one_eq (V := V) <| by
     have h1 := Classical.choose_spec (mem_scalarCenter_iff.mp ρ.scalarCenter.one_mem)
     simpa using h1.symm
   map_mul' x y := unit_eq_of_smul_one_eq (V := V) <| by
-    set cxy : Rˣ := Classical.choose (mem_scalarCenter_iff.mp (x * y).2)
-    set cx : Rˣ := Classical.choose (mem_scalarCenter_iff.mp x.2)
-    set cy : Rˣ := Classical.choose (mem_scalarCenter_iff.mp y.2)
-    have hxy : ρ (x * y).1 = (cxy : R) • (1 : Module.End R V) :=
-      Classical.choose_spec (mem_scalarCenter_iff.mp (x * y).2)
-    have hx : ρ x.1 = (cx : R) • (1 : Module.End R V) :=
-      Classical.choose_spec (mem_scalarCenter_iff.mp x.2)
-    have hy : ρ y.1 = (cy : R) • (1 : Module.End R V) :=
-      Classical.choose_spec (mem_scalarCenter_iff.mp y.2)
+    set cxy : Rˣ := Classical.choose (mem_scalarCenter_iff.mp (x * y).property)
+    set cx : Rˣ := Classical.choose (mem_scalarCenter_iff.mp x.property)
+    set cy : Rˣ := Classical.choose (mem_scalarCenter_iff.mp y.property)
+    have hxy : ρ (x * y).val = (cxy : R) • (1 : Module.End R V) :=
+      Classical.choose_spec (mem_scalarCenter_iff.mp (x * y).property)
+    have hx : ρ x.val = (cx : R) • (1 : Module.End R V) :=
+      Classical.choose_spec (mem_scalarCenter_iff.mp x.property)
+    have hy : ρ y.val = (cy : R) • (1 : Module.End R V) :=
+      Classical.choose_spec (mem_scalarCenter_iff.mp y.property)
     calc
-      (cxy : R) • (1 : Module.End R V) = ρ (x * y).1 := hxy.symm
-      _ = ρ x.1 * ρ y.1 := map_mul ρ x.1 y.1
+      (cxy : R) • (1 : Module.End R V) = ρ (x * y).val := hxy.symm
+      _ = ρ x.val * ρ y.val := map_mul ρ x.val y.val
       _ = ((cx * cy : Rˣ) : R) • (1 : Module.End R V) := by
         rw [hx, hy, Units.val_mul, mul_smul, smul_mul_assoc, one_mul]
 
@@ -221,13 +221,13 @@ noncomputable def domainScalarCenterHom (ρ : Representation R G V) : ρ.scalarC
 `ρ.domainScalarCenterHom g`. -/
 @[grind =]
 theorem domainScalarCenter_apply_eq_smul (ρ : Representation R G V) (g : ρ.scalarCenter) :
-    ρ g.1 = (ρ.domainScalarCenterHom g : R) • (1 : Module.End R V) :=
-  Classical.choose_spec (mem_scalarCenter_iff.mp g.2)
+    ρ g.val = (ρ.domainScalarCenterHom g : R) • (1 : Module.End R V) :=
+  Classical.choose_spec (mem_scalarCenter_iff.mp g.property)
 
 /-- Uniqueness elimination for `Representation.domainScalarCenterHom`: if `ρ g = c • 1`, then
 `ρ.domainScalarCenterHom g = c`. -/
 theorem domainScalarCenterHom_eq_of_apply_eq_smul (ρ : Representation R G V) (g : ρ.scalarCenter)
-    {c : Rˣ} (hc : ρ g.1 = (c : R) • (1 : Module.End R V)) :
+    {c : Rˣ} (hc : ρ g.val = (c : R) • (1 : Module.End R V)) :
     ρ.domainScalarCenterHom g = c :=
   unit_eq_of_smul_one_eq ((ρ.domainScalarCenter_apply_eq_smul g).symm.trans hc)
 
@@ -418,164 +418,23 @@ end Representation
 
 /-! ### Schur's Central Index Divisibility and Itô's Abelian Normal Subgroup Theorem -/
 
-private lemma nat_dvd_of_pow_dvd_pow_mul {d a c : ℕ} (hc : c ≠ 0)
-    (h : ∀ m : ℕ, 0 < m → d ^ m ∣ a ^ m * c) : d ∣ a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · exact dvd_zero d
-  · have hd : d ≠ 0 := by
-      intro hd0
-      have h1 := h 1 Nat.one_pos
-      rw [hd0, zero_pow one_ne_zero, zero_dvd_iff] at h1
-      exact mul_ne_zero (pow_ne_zero 1 ha) hc h1
-    rw [← Nat.factorization_le_iff_dvd hd ha]
-    intro p
-    by_contra hp
-    push Not at hp
-    set m := c.factorization p + 1
-    have hm := h m (Nat.succ_pos _)
-    have hfac := (Nat.factorization_le_iff_dvd (pow_ne_zero m hd)
-      (mul_ne_zero (pow_ne_zero m ha) hc)).mpr hm p
-    rw [Nat.factorization_pow, Nat.factorization_mul (pow_ne_zero m ha) hc,
-      Nat.factorization_pow] at hfac
-    simp only [Finsupp.coe_smul, Finsupp.coe_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul] at hfac
-    have hdiff : 1 ≤ d.factorization p - a.factorization p := by omega
-    have hmul : m * 1 ≤ m * d.factorization p - m * a.factorization p := by
-      rw [← Nat.mul_sub]
-      exact Nat.mul_le_mul_left m hdiff
-    omega
-
 namespace FDRep
 
 section SchurAndIto
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
 
-private theorem schur_pow_dvd_aux {G : Type v} [Group G] [Finite G]
-    (W : FDRep k G) [Simple W] {Z : Subgroup G} (hZ : Z ≤ Subgroup.center G)
-    (ω : Z →* kˣ) (hω : ∀ z : Z, W.ρ z.1 = (ω z : k) • (1 : Module.End k W)) :
-    ∀ m : ℕ, ∃ (Gm : Type v) (_ : Group Gm) (_ : Finite Gm) (Zm : Subgroup Gm)
-      (Wm : FDRep k Gm) (ωm : Zm →* kˣ),
-      Module.finrank k Wm = (Module.finrank k W) ^ m ∧
-      _root_.Representation.IsIrreducible Wm.ρ ∧
-      Zm ≤ Subgroup.center Gm ∧
-      Zm.index = Z.index ^ m ∧
-      ωm.range ≤ ω.range ∧
-      ∀ x : Zm, Wm.ρ x.1 = (ωm x : k) • (1 : Module.End k Wm)
-  | 0 =>
-    ⟨ULift.{v} PUnit, inferInstance, inferInstance, ⊤,
-      FDRep.of (_root_.Representation.trivial k (ULift.{v} PUnit) k), 1,
-      by change Module.finrank k k = _; rw [pow_zero, Module.finrank_self],
-      by change _root_.Representation.IsIrreducible (_root_.Representation.trivial k _ k);
-         infer_instance,
-      fun _ _ ↦ Subgroup.mem_center_iff.mpr fun _ ↦ Subsingleton.elim _ _,
-      by rw [pow_zero]; exact Subgroup.index_top,
-      by rintro _ ⟨_, rfl⟩; exact ω.range.one_mem,
-      fun x ↦ LinearMap.ext fun c ↦ by
-        change _root_.Representation.trivial k (ULift.{v} PUnit) k x.1 c = ((1 : kˣ) : k) • c
-        simp⟩
-  | m + 1 => by
-    obtain ⟨Gm, _, _, Zm, Wm, ωm, hdim, hirr, hcent, hidx, hrange, hact⟩ :=
-      schur_pow_dvd_aux W hZ ω hω m
-    let Zm' : Subgroup (G × Gm) := Z.prod Zm
-    let Wm' : FDRep k (G × Gm) := FDRep.of (_root_.Representation.externalTensor W.ρ Wm.ρ)
-    let ωm' : Zm' →* kˣ :=
-      { toFun := fun x ↦ ω ⟨x.1.1, x.2.1⟩ * ωm ⟨x.1.2, x.2.2⟩
-        map_one' := by
-          have h1 : (⟨(1 : G), Z.one_mem⟩ : Z) = 1 := rfl
-          have h2 : (⟨(1 : Gm), Zm.one_mem⟩ : Zm) = 1 := rfl
-          change ω ⟨(1 : G), _⟩ * ωm ⟨(1 : Gm), _⟩ = 1
-          rw [h1, h2, map_one, map_one, one_mul]
-        map_mul' := fun x y ↦ by
-          have h1 : (⟨(x * y).1.1, (x * y).2.1⟩ : Z) = ⟨x.1.1, x.2.1⟩ * ⟨y.1.1, y.2.1⟩ := rfl
-          have h2 : (⟨(x * y).1.2, (x * y).2.2⟩ : Zm) = ⟨x.1.2, x.2.2⟩ * ⟨y.1.2, y.2.2⟩ := rfl
-          rw [h1, h2, map_mul, map_mul]
-          ac_rfl }
-    refine ⟨G × Gm, inferInstance, inferInstance, Zm', Wm', ωm', ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · change Module.finrank k (W ⊗[k] Wm) = _
-      rw [Module.finrank_tensorProduct, hdim, pow_succ']
-    · change _root_.Representation.IsIrreducible (_root_.Representation.externalTensor W.ρ Wm.ρ)
-      exact _root_.Representation.isIrreducible_externalTensor W.ρ Wm.ρ
-        (FDRep.isIrreducible_of_simple W) hirr
-    · rintro ⟨g, x⟩ ⟨hg, hx⟩
-      rw [Subgroup.mem_center_iff]
-      rintro ⟨g', x'⟩
-      exact Prod.ext ((Subgroup.mem_center_iff.mp (hZ hg)) g')
-        ((Subgroup.mem_center_iff.mp (hcent hx)) x')
-    · rw [Subgroup.index_prod, hidx, pow_succ']
-    · rintro _ ⟨x, rfl⟩
-      exact ω.range.mul_mem ⟨⟨x.1.1, x.2.1⟩, rfl⟩ (hrange ⟨⟨x.1.2, x.2.2⟩, rfl⟩)
-    · intro x
-      have hWm' : Wm'.ρ x.1 = TensorProduct.map (W.ρ x.1.1) (Wm.ρ x.1.2) :=
-        _root_.Representation.externalTensor_apply W.ρ Wm.ρ x.1
-      have hωm' : ωm' x = ω ⟨x.1.1, x.2.1⟩ * ωm ⟨x.1.2, x.2.2⟩ := rfl
-      change Wm'.ρ x.1 = ((ωm' x : k) • (1 : Module.End k (W ⊗[k] Wm)))
-      rw [hWm', hωm', hω ⟨x.1.1, x.2.1⟩, hact ⟨x.1.2, x.2.2⟩]
-      refine TensorProduct.ext' fun v w ↦ ?_
-      simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
-
 section CharZero
 
 variable [CharZero k]
-
-private theorem schur_pow_dvd {G : Type v} [Group G] [Finite G]
-    (W : FDRep k G) [Simple W] {Z : Subgroup G} (hZ : Z ≤ Subgroup.center G)
-    (ω : Z →* kˣ) (hω : ∀ z : Z, W.ρ z.1 = (ω z : k) • (1 : Module.End k W)) (m : ℕ) :
-    (Module.finrank k W) ^ m ∣ Z.index ^ m * Nat.card Z := by
-  obtain ⟨Gm, _, _, Zm, Wm, ωm, hdim, hirr, hcent, hidx, hrange, hact⟩ :=
-    schur_pow_dvd_aux W hZ ω hω m
-  let Hm : Subgroup Gm := ωm.ker.map Zm.subtype
-  have hHm_le : Hm ≤ Zm := Subgroup.map_subtype_le ωm.ker
-  have hHm_norm : Hm.Normal := Subgroup.normal_of_le_center (hHm_le.trans hcent)
-  have hHm_ker : Hm ≤ MonoidHom.ker Wm.ρ := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [MonoidHom.mem_ker]
-    change Wm.ρ x.1 = 1
-    rw [hact x, MonoidHom.mem_ker.mp hx, Units.val_one, one_smul]
-  have hTriv : _root_.Representation.IsTrivial (Wm.ρ.comp Hm.subtype) :=
-    ⟨fun x ↦ MonoidHom.mem_ker.mp (hHm_ker x.2)⟩
-  let ρbar := _root_.Representation.ofQuotient Wm.ρ Hm
-  have hIrr : ρbar.IsIrreducible := by
-    have hcomp := _root_.Representation.ofQuotient_comp_mk' Wm.ρ Hm
-    rwa [← hcomp, MonoidHom.isIrreducible_comp_surjective_iff _ (QuotientGroup.mk'_surjective Hm)]
-      at hirr
-  have hdvd1 : Module.finrank k Wm ∣ Nat.card (Gm ⧸ Hm) :=
-    _root_.Representation.finrank_dvd_card ρbar
-  rw [hdim, ← Subgroup.index_eq_card, ← Subgroup.relIndex_mul_index hHm_le, hidx, mul_comm]
-    at hdvd1
-  have hsub : Hm.subgroupOf Zm = ωm.ker :=
-    Subgroup.comap_map_eq_self_of_injective Zm.subtype_injective ωm.ker
-  have hrel : Hm.relIndex Zm = Nat.card ωm.range := by
-    rw [Subgroup.relIndex, hsub, Subgroup.index_ker]
-  have hfin_range : Finite ω.range := Set.finite_range ω
-  have hdvd_range : Nat.card ωm.range ∣ Nat.card ω.range :=
-    Subgroup.card_dvd_of_le hrange
-  have hdvd_Z : Nat.card ω.range ∣ Nat.card Z := by
-    rw [← Subgroup.index_ker]
-    exact Subgroup.index_dvd_card ω.ker
-  exact hdvd1.trans (mul_dvd_mul_left (Z.index ^ m)
-    (hrel.symm ▸ (hdvd_range.trans hdvd_Z)))
-
-/-- **Schur's Central Index Divisibility Theorem** (`FDRep` form): over an algebraically closed
-field `k` of characteristic zero, the dimension of a simple representation `W : FDRep k G` of a
-finite group `G` divides the index `[G : Z]` of every central subgroup `Z ≤ Subgroup.center G`. -/
-theorem finrank_dvd_index_of_le_center {G : Type v} [Group G] [Finite G]
-    (W : FDRep k G) [Simple W] {Z : Subgroup G} (hZ : Z ≤ Subgroup.center G) :
-    Module.finrank k W ∣ Z.index := by
-  have hW : _root_.Representation.IsIrreducible W.ρ := FDRep.isIrreducible_of_simple W
-  have : Nontrivial W := hW.nontrivial
-  have hZ_sc : Z ≤ _root_.Representation.scalarCenter W.ρ :=
-    hZ.trans (_root_.Representation.center_le_scalarCenter W.ρ)
-  let ω : Z →* kˣ := (_root_.Representation.scalarCenterHom W.ρ).comp (Subgroup.inclusion hZ_sc)
-  have hω : ∀ z : Z, W.ρ z.1 = (ω z : k) • (1 : Module.End k W) :=
-    fun z ↦ _root_.Representation.apply_coe_eq_scalarCenterHom_smul W.ρ (Subgroup.inclusion hZ_sc z)
-  exact nat_dvd_of_pow_dvd_pow_mul Nat.card_pos.ne' fun m _ ↦ schur_pow_dvd W hZ ω hω m
 
 /-- **Schur's Central Index Theorem** (`FDRep` center specialization): over an algebraically closed
 field `k` of characteristic zero, `Module.finrank k W` divides `(Subgroup.center G).index` for every
 simple `W : FDRep k G` of a finite group `G`. -/
 theorem finrank_dvd_index_center {G : Type v} [Group G] [Finite G] (W : FDRep k G) [Simple W] :
-    Module.finrank k W ∣ (Subgroup.center G).index :=
-  W.finrank_dvd_index_of_le_center le_rfl
+    Module.finrank k W ∣ (Subgroup.center G).index := by
+  have : _root_.Representation.IsIrreducible W.ρ := FDRep.isIrreducible_of_simple W
+  exact W.finrank_dvd_index_of_le_center (Subgroup.center G) le_rfl
 
 /-- **Schur's Projective Central Index Theorem** (`FDRep` scalar-center form): over an algebraically
 closed field `k` of characteristic zero, `Module.finrank k W` divides `W.scalarCenter.index` for
@@ -590,22 +449,18 @@ theorem finrank_dvd_index_scalarCenter {G : Type v} [Group G] [Finite G]
   have hIrr : ρbar.IsIrreducible := by
     rwa [← hcomp,
       MonoidHom.isIrreducible_comp_surjective_iff _ (QuotientGroup.mk'_surjective K)] at hW
-  let Wbar : FDRep k (G ⧸ K) := FDRep.of ρbar
-  have hWbar_irr : _root_.Representation.IsIrreducible Wbar.ρ := hIrr
-  let _ : Simple Wbar := FDRep.simple_of_isIrreducible Wbar
   set Zbar : Subgroup (G ⧸ K) := W.scalarCenter.map (QuotientGroup.mk' K)
   have hZbar_cent : Zbar ≤ Subgroup.center (G ⧸ K) := by
     rw [show Zbar = (_root_.Representation.scalarCenter W.ρ).map (QuotientGroup.mk' K) by
       rw [← W.scalarCenter_def]]
     exact _root_.Representation.map_mk_scalarCenter_le_center W.ρ
-  have hdvd : Module.finrank k Wbar ∣ Zbar.index :=
-    Wbar.finrank_dvd_index_of_le_center hZbar_cent
+  have hdvd : Module.finrank k W ∣ Zbar.index :=
+    ρbar.finrank_dvd_index_of_le_center Zbar hZbar_cent
   have hidx : Zbar.index = W.scalarCenter.index := by
     refine Subgroup.index_map_eq W.scalarCenter (QuotientGroup.mk'_surjective K) ?_
     rw [QuotientGroup.ker_mk', W.scalarCenter_def]
     exact _root_.Representation.ker_le_scalarCenter W.ρ
-  have hdim : Module.finrank k Wbar = Module.finrank k W := rfl
-  rwa [hdim, hidx] at hdvd
+  rwa [hidx] at hdvd
 
 private theorem ito_same_univ (n : ℕ) :
     ∀ {G : Type u} [Group G] [Finite G], Nat.card G = n →
@@ -626,8 +481,8 @@ private theorem ito_same_univ (n : ℕ) :
         intro a ha
         rw [W.mem_scalarCenter_iff]
         have hA_comm : ∀ x y : A, Commute (W.ρ x) (W.ρ y) := fun x y ↦ by
-          change W.ρ x.1 * W.ρ y.1 = W.ρ y.1 * W.ρ x.1
-          rw [← map_mul, ← map_mul, setLike_mul_comm x.2 y.2]
+          change W.ρ x.val * W.ρ y.val = W.ρ y.val * W.ρ x.val
+          rw [← map_mul, ← map_mul, setLike_mul_comm x.property y.property]
         have hcomm_G : ∀ g : G, Commute (W.ρ a) (W.ρ g) :=
           fun g ↦ FDRep.commute_of_inertia_eq_top W hA_comm hσ hT ⟨a, ha⟩ g
         obtain ⟨c, hc⟩ := hW.exists_forall_apply_eq_smul (W.ρ a) fun g v ↦ by
@@ -751,25 +606,16 @@ private lemma simple_ofShrink {k : Type u} {G : Type v} {V : Type w} [Field k] [
 section SchurAndItoUnbundled
 
 variable {k : Type u} {G : Type v} {V : Type w} [Field k] [IsAlgClosed k] [CharZero k]
-  [Group G] [Finite G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-
-/-- **Schur's Central Index Divisibility Theorem** (unbundled `Representation` form): over an
-algebraically closed field `k` of characteristic zero, `Module.finrank k V` divides `Z.index` for
-every finite-dimensional irreducible `ρ : Representation k G V` of a finite group `G` and every
-central subgroup `Z ≤ Subgroup.center G`. -/
-theorem finrank_dvd_index_of_le_center (ρ : Representation k G V) [ρ.IsIrreducible]
-    {Z : Subgroup G} (hZ : Z ≤ Subgroup.center G) :
-    Module.finrank k V ∣ Z.index := by
-  let _ : Simple (FDRep.ofShrink ρ) := simple_ofShrink ρ
-  rw [← FDRep.finrank_ofShrink ρ]
-  exact (FDRep.ofShrink ρ).finrank_dvd_index_of_le_center hZ
+  [Group G] [Finite G] [AddCommGroup V] [Module k V]
 
 /-- **Schur's Central Index Theorem** (unbundled center specialization): over an algebraically
 closed field `k` of characteristic zero, `Module.finrank k V` divides `(Subgroup.center G).index`
-for every finite-dimensional irreducible `ρ : Representation k G V` of a finite group `G`. -/
+for every irreducible `ρ : Representation k G V` of a finite group `G`. -/
 theorem finrank_dvd_index_center (ρ : Representation k G V) [ρ.IsIrreducible] :
     Module.finrank k V ∣ (Subgroup.center G).index :=
-  ρ.finrank_dvd_index_of_le_center le_rfl
+  ρ.finrank_dvd_index_of_le_center (Subgroup.center G) le_rfl
+
+variable [FiniteDimensional k V]
 
 /-- **Schur's Projective Central Index Theorem** (unbundled scalar-center form): over an
 algebraically closed field `k` of characteristic zero, `Module.finrank k V` divides

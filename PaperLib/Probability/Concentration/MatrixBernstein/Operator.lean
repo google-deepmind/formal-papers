@@ -83,6 +83,11 @@ the dimension-free Operator Bernstein inequality of Minsker (2017) and Tropp (20
 * `ProbabilityTheory.operator_bernstein_witness_fin_two`,
   `ProbabilityTheory.operator_bernstein_witness_lp_two`,
   `ProbabilityTheory.not_operator_bernstein_of_zero_variance_zero_threshold`
+
+## References
+
+* Cong Ma, Reese Pathak, Martin J. Wainwright, *Optimally tackling covariate shift in RKHS-based
+  nonparametric regression*, arXiv:2205.02986 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private lemma two_div_five_lt_log_two : (2 / 5 : ℝ) < Real.log 2 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num : (0 : ℝ) < 2)]
   have he1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hpow : (Real.exp (2 / 5 : ℝ)) ^ 5 < (2 : ℝ) ^ 5 := by
-    rw [← Real.exp_nat_mul, show Real.exp ((5 : ℕ) * (2 / 5 : ℝ)) = Real.exp 1 * Real.exp 1 by
+    rw [← Real.exp_natCast_mul, show Real.exp ((5 : ℕ) * (2 / 5 : ℝ)) = Real.exp 1 * Real.exp 1 by
       rw [← Real.exp_add]; norm_num]; nlinarith [Real.exp_pos 1]
   by_contra h; push Not at h; linarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h 5]
 
@@ -540,15 +545,15 @@ variable {H κ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 subset `F : Finset κ` of a Hilbert basis `b : HilbertBasis κ ℝ H`, having entries
 `(i, j) ↦ ⟪b i.1, T (b j.1)⟫_ℝ`. -/
 def compressionMatrix (b : HilbertBasis κ ℝ H) (F : Finset κ) (T : H →L[ℝ] H) : Matrix F F ℝ :=
-  Matrix.of fun i j ↦ ⟪b i.1, T (b j.1)⟫_ℝ
+  Matrix.of fun i j ↦ ⟪b i.val, T (b j.val)⟫_ℝ
 
 /-- Definitional unfolding of `ContinuousLinearMap.compressionMatrix`. -/
 lemma compressionMatrix_def (b : HilbertBasis κ ℝ H) (F : Finset κ) (T : H →L[ℝ] H) :
-    compressionMatrix b F T = Matrix.of fun i j ↦ ⟪b i.1, T (b j.1)⟫_ℝ := by rfl
+    compressionMatrix b F T = Matrix.of fun i j ↦ ⟪b i.val, T (b j.val)⟫_ℝ := by rfl
 
 @[simp, grind =]
 lemma compressionMatrix_apply (b : HilbertBasis κ ℝ H) (F : Finset κ) (T : H →L[ℝ] H) (i j : F) :
-    compressionMatrix b F T i j = ⟪b i.1, T (b j.1)⟫_ℝ := by rfl
+    compressionMatrix b F T i j = ⟪b i.val, T (b j.val)⟫_ℝ := by rfl
 
 @[simp, grind =]
 lemma compressionMatrix_zero (b : HilbertBasis κ ℝ H) (F : Finset κ) :
@@ -578,7 +583,7 @@ lemma compressionMatrix_smul (b : HilbertBasis κ ℝ H) (F : Finset κ) (c : �
 private lemma dotProduct_compressionMatrix_mulVec (b : HilbertBasis κ ℝ H) (F : Finset κ)
     (T : H →L[ℝ] H) (x y : F → ℝ) :
     x ⬝ᵥ (compressionMatrix b F T) *ᵥ y =
-      ⟪∑ i : F, x i • b i.1, T (∑ j : F, y j • b j.1)⟫_ℝ := by
+      ⟪∑ i : F, x i • b i.val, T (∑ j : F, y j • b j.val)⟫_ℝ := by
   simp only [dotProduct, Matrix.mulVec, compressionMatrix_apply, map_sum, map_smul, sum_inner,
     inner_sum, inner_smul_left, inner_smul_right, conj_trivial, mul_sum]
   rw [Finset.sum_comm]
@@ -586,10 +591,10 @@ private lemma dotProduct_compressionMatrix_mulVec (b : HilbertBasis κ ℝ H) (F
 
 private lemma norm_sum_smul_hilbertBasis (b : HilbertBasis κ ℝ H) (F : Finset κ)
     (x : EuclideanSpace ℝ F) :
-    ‖∑ i : F, x.ofLp i • b i.1‖ = ‖x‖ := by
-  have hsq : ‖∑ i : F, x.ofLp i • b i.1‖ ^ 2 = ‖x‖ ^ 2 := by
+    ‖∑ i : F, x.ofLp i • b i.val‖ = ‖x‖ := by
+  have hsq : ‖∑ i : F, x.ofLp i • b i.val‖ ^ 2 = ‖x‖ ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, EuclideanSpace.norm_sq_eq]
-    have horth : Orthonormal ℝ (fun i : F ↦ b i.1) :=
+    have horth : Orthonormal ℝ (fun i : F ↦ b i.val) :=
       b.orthonormal.comp Subtype.val Subtype.val_injective
     have hinner := horth.inner_sum x.ofLp x.ofLp Finset.univ
     simp only [conj_trivial] at hinner
@@ -611,10 +616,10 @@ theorem norm_compressionMatrix_le [DecidableEq κ] (b : HilbertBasis κ ℝ H) (
       have h1 : ‖y‖ ^ 2 = ⟪y, Matrix.toEuclideanCLM (𝕜 := ℝ) (compressionMatrix b F T) x⟫_ℝ :=
         (real_inner_self_eq_norm_sq y).symm
       rw [h1, Matrix.inner_toEuclideanCLM, dotProduct_compressionMatrix_mulVec]
-      calc ⟪∑ i : F, y.ofLp i • b i.1, T (∑ j : F, x.ofLp j • b j.1)⟫_ℝ
-          ≤ ‖∑ i : F, y.ofLp i • b i.1‖ * ‖T (∑ j : F, x.ofLp j • b j.1)‖ :=
+      calc ⟪∑ i : F, y.ofLp i • b i.val, T (∑ j : F, x.ofLp j • b j.val)⟫_ℝ
+          ≤ ‖∑ i : F, y.ofLp i • b i.val‖ * ‖T (∑ j : F, x.ofLp j • b j.val)‖ :=
             real_inner_le_norm _ _
-        _ ≤ ‖∑ i : F, y.ofLp i • b i.1‖ * (‖T‖ * ‖∑ j : F, x.ofLp j • b j.1‖) :=
+        _ ≤ ‖∑ i : F, y.ofLp i • b i.val‖ * (‖T‖ * ‖∑ j : F, x.ofLp j • b j.val‖) :=
             mul_le_mul_of_nonneg_left (T.le_opNorm _) (norm_nonneg _)
         _ = ‖T‖ * ‖x‖ * ‖y‖ := by
             rw [norm_sum_smul_hilbertBasis b F y, norm_sum_smul_hilbertBasis b F x]; ring
@@ -648,31 +653,32 @@ theorem norm_compressionMatrix_mono [DecidableEq κ] (b : HilbertBasis κ ℝ H)
   rw [← Matrix.l2_opNorm_toEuclideanCLM, ← Matrix.l2_opNorm_toEuclideanCLM]
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
   let extVec : EuclideanSpace ℝ F₂ := WithLp.toLp 2 fun j : F₂ ↦
-    if hj : j.1 ∈ F₁ then x.ofLp ⟨j.1, hj⟩ else 0
+    if hj : j.val ∈ F₁ then x.ofLp ⟨j.val, hj⟩ else 0
   have hext_norm : ‖extVec‖ = ‖x‖ := by
     have hsq : ‖extVec‖ ^ 2 = ‖x‖ ^ 2 := by
       simp only [EuclideanSpace.norm_sq_eq, extVec, Real.norm_eq_abs, sq_abs]
       let g : κ → ℝ := fun j ↦ (if hj : j ∈ F₁ then x.ofLp ⟨j, hj⟩ else 0) ^ 2
-      have h1 : ∑ j : F₂, (if hj : j.1 ∈ F₁ then x.ofLp ⟨j.1, hj⟩ else 0) ^ 2 = ∑ j ∈ F₂, g j :=
+      have h1 : ∑ j : F₂, (if hj : j.val ∈ F₁ then x.ofLp ⟨j.val, hj⟩ else 0) ^ 2 = ∑ j ∈ F₂, g j :=
         Finset.sum_attach F₂ g
       have h2 : ∑ j ∈ F₁, g j = ∑ j : F₁, x.ofLp j ^ 2 := by
         rw [← Finset.sum_attach F₁ g]
-        exact Finset.sum_congr rfl fun j _ ↦ by simp [g, j.2]
+        exact Finset.sum_congr rfl fun j _ ↦ by simp [g, j.property]
       rw [h1, ← h2]
       exact (Finset.sum_subset hF fun j _ hj ↦ by simp [g, hj]).symm
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
   have hmul_eq (i : F₁) :
       (Matrix.toEuclideanCLM (𝕜 := ℝ) (compressionMatrix b F₁ T) x).ofLp i =
-        (Matrix.toEuclideanCLM (𝕜 := ℝ) (compressionMatrix b F₂ T) extVec).ofLp ⟨i.1, hF i.2⟩ := by
+        (Matrix.toEuclideanCLM (𝕜 :=
+            ℝ) (compressionMatrix b F₂ T) extVec).ofLp ⟨i.val, hF i.property⟩ := by
     simp only [Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct, compressionMatrix_apply,
       extVec]
     let g : κ → ℝ := fun j ↦
-      ⟪b i.1, T (b j)⟫_ℝ * (if hj : j ∈ F₁ then x.ofLp ⟨j, hj⟩ else 0)
-    have h1 : ∑ j : F₁, ⟪b i.1, T (b j.1)⟫_ℝ * x.ofLp j = ∑ j ∈ F₁, g j := by
+      ⟪b i.val, T (b j)⟫_ℝ * (if hj : j ∈ F₁ then x.ofLp ⟨j, hj⟩ else 0)
+    have h1 : ∑ j : F₁, ⟪b i.val, T (b j.val)⟫_ℝ * x.ofLp j = ∑ j ∈ F₁, g j := by
       rw [← Finset.sum_attach F₁ g]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [g, j.2]
-    have h2 : ∑ j : F₂, ⟪b i.1, T (b j.1)⟫_ℝ *
-        (if hj : j.1 ∈ F₁ then x.ofLp ⟨j.1, hj⟩ else 0) = ∑ j ∈ F₂, g j :=
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [g, j.property]
+    have h2 : ∑ j : F₂, ⟪b i.val, T (b j.val)⟫_ℝ *
+        (if hj : j.val ∈ F₁ then x.ofLp ⟨j.val, hj⟩ else 0) = ∑ j ∈ F₂, g j :=
       Finset.sum_attach F₂ g
     rw [h1, h2]
     exact Finset.sum_subset hF fun j _ hj ↦ by simp [g, hj]
@@ -682,8 +688,8 @@ theorem norm_compressionMatrix_mono [DecidableEq κ] (b : HilbertBasis κ ℝ H)
     refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
     simp_rw [hmul_eq]
-    let emb : F₁ ↪ F₂ := ⟨fun i ↦ ⟨i.1, hF i.2⟩, fun _ _ h ↦
-      Subtype.ext (congrArg (fun z : F₂ ↦ z.1) h)⟩
+    let emb : F₁ ↪ F₂ := ⟨fun i ↦ ⟨i.val, hF i.property⟩, fun _ _ h ↦
+      Subtype.ext (congrArg (fun z : F₂ ↦ z.val) h)⟩
     calc ∑ i : F₁, ((Matrix.toEuclideanCLM (𝕜 := ℝ) (compressionMatrix b F₂ T) extVec).ofLp
             (emb i)) ^ 2
         = ∑ j ∈ Finset.univ.map emb,
@@ -733,11 +739,11 @@ theorem iSup_norm_compressionMatrix_eq_norm [DecidableEq κ] (b : HilbertBasis �
         exact sum_le_hasSum (F m) (fun i _ ↦ sq_nonneg _) hparseval
       exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
     have hstep (m : ℕ) : |⟪proj m u, T (proj m v)⟫_ℝ| ≤ M * ‖u‖ * ‖v‖ := by
-      let xu : EuclideanSpace ℝ (F m) := WithLp.toLp 2 fun i : F m ↦ b.repr u i.1
-      let xv : EuclideanSpace ℝ (F m) := WithLp.toLp 2 fun i : F m ↦ b.repr v i.1
-      have hpu : proj m u = ∑ i : F m, xu.ofLp i • b i.1 := by
+      let xu : EuclideanSpace ℝ (F m) := WithLp.toLp 2 fun i : F m ↦ b.repr u i.val
+      let xv : EuclideanSpace ℝ (F m) := WithLp.toLp 2 fun i : F m ↦ b.repr v i.val
+      have hpu : proj m u = ∑ i : F m, xu.ofLp i • b i.val := by
         simp only [proj, xu]; exact (Finset.sum_attach (F m) _).symm
-      have hpv : proj m v = ∑ i : F m, xv.ofLp i • b i.1 := by
+      have hpv : proj m v = ∑ i : F m, xv.ofLp i • b i.val := by
         simp only [proj, xv]; exact (Finset.sum_attach (F m) _).symm
       rw [hpu, hpv, ← dotProduct_compressionMatrix_mulVec, ← Matrix.inner_toEuclideanCLM]
       calc |⟪xu, Matrix.toEuclideanCLM (𝕜 := ℝ) (compressionMatrix b (F m) T) xv⟫_ℝ|
@@ -776,7 +782,7 @@ variable {H κ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Comple
 theorem isSymm_compressionMatrix (b : HilbertBasis κ ℝ H) (F : Finset κ) {T : H →L[ℝ] H}
     (hT : IsSelfAdjoint T) : (compressionMatrix b F T).IsSymm := by
   ext i j
-  change ⟪b j.1, T (b i.1)⟫_ℝ = ⟪b i.1, T (b j.1)⟫_ℝ
+  change ⟪b j.val, T (b i.val)⟫_ℝ = ⟪b i.val, T (b j.val)⟫_ℝ
   rw [← adjoint_inner_left T, hT.adjoint_eq, real_inner_comm]
 
 /-- Galerkin compression preserves positivity as positive semidefiniteness. -/
@@ -786,7 +792,7 @@ theorem posSemidef_compressionMatrix (b : HilbertBasis κ ℝ H) (F : Finset κ)
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (Matrix.isHermitian_iff_isSymm.mpr (isSymm_compressionMatrix b F hpos.isSelfAdjoint)) fun x ↦ ?_
   simpa only [star_trivial, dotProduct_compressionMatrix_mulVec] using
-    hpos.inner_nonneg_right (∑ i : F, x i • b i.1)
+    hpos.inner_nonneg_right (∑ i : F, x i • b i.val)
 
 /-- Galerkin compression is monotone for the Loewner orders on `H →L[ℝ] H` and `Matrix F F ℝ`. -/
 theorem compressionMatrix_mono (b : HilbertBasis κ ℝ H) (F : Finset κ) {S T : H →L[ℝ] H}
@@ -812,7 +818,7 @@ theorem compressionMatrix_sq_le_compressionMatrix_comp [DecidableEq κ] (b : Hil
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (Matrix.isHermitian_iff_isSymm.mpr (hsymm_comp.sub hsymm_sq)) fun x ↦ ?_
   simp only [star_trivial, Matrix.sub_mulVec, dotProduct_sub, sub_nonneg]
-  set u : H := ∑ i : F, x i • b i.1
+  set u : H := ∑ i : F, x i • b i.val
   have hrhs : x ⬝ᵥ compressionMatrix b F (T ∘L T) *ᵥ x = ‖T u‖ ^ 2 := by
     rw [dotProduct_compressionMatrix_mulVec]
     change ⟪u, T (T u)⟫_ℝ = ‖T u‖ ^ 2
@@ -823,7 +829,7 @@ theorem compressionMatrix_sq_le_compressionMatrix_comp [DecidableEq κ] (b : Hil
       rw [sq, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
         ← Matrix.mulVec_transpose, (isSymm_compressionMatrix b F hT).eq]
     rw [hmul, dotProduct]
-    have hentry (i : F) : (compressionMatrix b F T *ᵥ x) i = ⟪b i.1, T u⟫_ℝ := by
+    have hentry (i : F) : (compressionMatrix b F T *ᵥ x) i = ⟪b i.val, T u⟫_ℝ := by
       simp only [Matrix.mulVec, dotProduct, compressionMatrix_apply, u, map_sum, map_smul,
         inner_sum, inner_smul_right, mul_comm]
     simp_rw [hentry, ← sq]
@@ -847,9 +853,9 @@ theorem trace_compressionMatrix_le_operatorTrace (b : HilbertBasis κ ℝ H) (F 
   have htsum := ContinuousLinearMap.tsum_inner_apply_eq_operatorTrace_of_mem_traceClass hV_mem b
   have hpos : V.IsPositive := ContinuousLinearMap.nonneg_iff_isPositive.mp hV_pos
   rw [← htsum, Matrix.trace]
-  have hattach : (∑ i : F, ⟪b i.1, V (b i.1)⟫_ℝ) = ∑ i ∈ F, ⟪b i, V (b i)⟫_ℝ :=
+  have hattach : (∑ i : F, ⟪b i.val, V (b i.val)⟫_ℝ) = ∑ i ∈ F, ⟪b i, V (b i)⟫_ℝ :=
     Finset.sum_attach F (fun i ↦ ⟪b i, V (b i)⟫_ℝ)
-  change ∑ i : F, ⟪b i.1, V (b i.1)⟫_ℝ ≤ ∑' i : κ, ⟪b i, V (b i)⟫_ℝ
+  change ∑ i : F, ⟪b i.val, V (b i.val)⟫_ℝ ≤ ∑' i : κ, ⟪b i, V (b i)⟫_ℝ
   rw [hattach]
   exact Summable.sum_le_tsum F (fun i _ ↦ hpos.inner_nonneg_right (b i)) hsum
 

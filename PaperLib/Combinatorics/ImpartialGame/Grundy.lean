@@ -61,6 +61,12 @@ digraph (`Digraph.nimHeap`):
 - `Digraph.cartSum`, `Digraph.cartSum_wellFounded_flip`, `Digraph.IsOutLocallyFinite.cartSum`,
   `Digraph.grundy_cartSum`
 - `Digraph.nimHeap`, `Digraph.grundy_nimHeap`
+
+## References
+
+* Ryohei Miyadera, Hikaru Manabe, Shunsuke Nakamura, *Previous Player's Positions of Impartial
+  Three-Dimensional Chocolate-Bar Games*, arXiv:2205.11884 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -76,7 +82,7 @@ numbers, defined as the minimum element of `Finset.range (s.card + 1) \ s` (whic
 the pigeonhole principle). -/
 def mex (s : Finset ℕ) : ℕ :=
   (Finset.range (s.card + 1) \ s).min' <| by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
     intro hsub
     have hcard := Finset.card_le_card hsub
     rw [Finset.card_range] at hcard
@@ -255,7 +261,7 @@ minimum excluded value of the Grundy values of out-neighbors. -/
 noncomputable def grundy (G : Digraph V) (hwf : WellFounded (flip G.Adj))
     (hfin : G.IsOutLocallyFinite) : V → ℕ :=
   hwf.fix fun s f ↦
-    ((hfin s).toFinset.attach.image fun t ↦ f t.1 ((hfin s).mem_toFinset.mp t.2)).mex
+    ((hfin s).toFinset.attach.image fun t ↦ f t.val ((hfin s).mem_toFinset.mp t.property)).mex
 
 /-- Recursive unfolding of `Digraph.grundy` via `Nat.mex` over `G.outNeighborSet s`. -/
 lemma grundy_def (G : Digraph V) (hwf : WellFounded (flip G.Adj)) (hfin : G.IsOutLocallyFinite)
@@ -264,7 +270,7 @@ lemma grundy_def (G : Digraph V) (hwf : WellFounded (flip G.Adj)) (hfin : G.IsOu
       Nat.mex (G.grundy hwf hfin '' G.outNeighborSet s)
         ((hfin s).image (G.grundy hwf hfin)) := by
   conv_lhs => rw [grundy, WellFounded.fix_eq]
-  change ((hfin s).toFinset.attach.image fun t ↦ G.grundy hwf hfin t.1).mex = _
+  change ((hfin s).toFinset.attach.image fun t ↦ G.grundy hwf hfin t.val).mex = _
   rw [Nat.mex]
   congr 1
   ext n
@@ -371,13 +377,13 @@ noncomputable def toPGame {V : Type u} (G : Digraph V) (hwf : WellFounded (flip 
     V → SetTheory.PGame.{u} :=
   hwf.fix fun s f ↦
     SetTheory.PGame.mk {t : V // G.Adj s t} {t : V // G.Adj s t}
-      (fun t ↦ f t.1 t.2) (fun t ↦ f t.1 t.2)
+      (fun t ↦ f t.val t.property) (fun t ↦ f t.val t.property)
 
 /-- Recursive unfolding equation for `Digraph.toPGame`. -/
 theorem toPGame_def {V : Type u} (G : Digraph V) (hwf : WellFounded (flip G.Adj)) (s : V) :
     G.toPGame hwf s =
       SetTheory.PGame.mk {t : V // G.Adj s t} {t : V // G.Adj s t}
-        (fun t ↦ G.toPGame hwf t.1) (fun t ↦ G.toPGame hwf t.1) :=
+        (fun t ↦ G.toPGame hwf t.val) (fun t ↦ G.toPGame hwf t.val) :=
   hwf.fix_eq _ s
 
 /-- Every pre-game `G.toPGame hwf s` arising from a well-founded game digraph is impartial. -/
@@ -387,7 +393,7 @@ instance instIsImpartialToPGame {V : Type u} (G : Digraph V) (hwf : WellFounded 
   | h s ih =>
     rw [toPGame_def]
     exact @SetTheory.PGame.IsImpartial.of_symm {t : V // G.Adj s t}
-      (fun t ↦ G.toPGame hwf t.1) (fun t ↦ ih t.1 t.2)
+      (fun t ↦ G.toPGame hwf t.val) (fun t ↦ ih t.val t.property)
 
 /-- When `G` is out-locally finite, `G.toPGame hwf s` is a short (hereditarily finite) pre-game. -/
 theorem isShort_toPGame {V : Type u} {G : Digraph V} (hwf : WellFounded (flip G.Adj))
@@ -398,7 +404,7 @@ theorem isShort_toPGame {V : Type u} {G : Digraph V} (hwf : WellFounded (flip G.
     rw [toPGame_def]
     have : Finite {t : V // G.Adj s t} := (hfin s).to_subtype
     exact SetTheory.PGame.isShort_mk_iff.mpr
-      ⟨inferInstance, inferInstance, fun t ↦ ih t.1 t.2, fun t ↦ ih t.1 t.2⟩
+      ⟨inferInstance, inferInstance, fun t ↦ ih t.val t.property, fun t ↦ ih t.val t.property⟩
 
 /-- The ordinal pre-game Grundy value of `G.toPGame hwf s` equals the natural-number digraph Grundy
 value `G.grundy hwf hfin s` cast into `Ordinal.{u}`. -/
@@ -435,7 +441,7 @@ theorem toPGame_equiv_zero_iff_isPPosition {V : Type u} {G : Digraph V}
   | h s ih =>
     have hImp : SetTheory.PGame.IsImpartial
         (SetTheory.PGame.mk {t : V // G.Adj s t} {t : V // G.Adj s t}
-          (fun t ↦ G.toPGame hwf t.1) (fun t ↦ G.toPGame hwf t.1)) :=
+          (fun t ↦ G.toPGame hwf t.val) (fun t ↦ G.toPGame hwf t.val)) :=
       toPGame_def G hwf s ▸ inferInstance
     rw [toPGame_def, @SetTheory.PGame.IsImpartial.equiv_zero_iff_forall_moveLeft_fuzzy_zero _ hImp,
       isPPosition_iff]

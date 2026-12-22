@@ -40,10 +40,10 @@ section SegParam
 /-- Linear reparametrization of `I = [0, 1]` from `a` to `b`. -/
 def segParam (a b : I) : C(I, I) :=
   ⟨fun t ↦ ⟨(1 - (t : ℝ)) * (a : ℝ) + (t : ℝ) * (b : ℝ),
-    ⟨by nlinarith [t.2.1, t.2.2, a.2.1, b.2.1],
-     by nlinarith [t.2.1, t.2.2, a.2.2, b.2.2]⟩⟩,
-    (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)).subtype_mk _⟩
+    ⟨by nlinarith [t.property.1, t.property.2, a.property.1, b.property.1],
+     by nlinarith [t.property.1, t.property.2, a.property.2, b.property.2]⟩⟩,
+    (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)).subtype_mk _⟩
 
 /-- Underlying real value of `segParam a b t`. -/
 @[simp] theorem segParam_coe (a b t : I) :
@@ -80,8 +80,8 @@ theorem segParam_range {a b : I} (hab : a < b) : range (segParam a b) = Icc a b 
   have hab' : (0 : ℝ) < (b : ℝ) - (a : ℝ) := sub_pos.mpr hab
   ext s; constructor
   · rintro ⟨t, rfl⟩
-    exact ⟨show (a : ℝ) ≤ _ by rw [segParam_coe]; nlinarith [t.2.1, t.2.2],
-      show _ ≤ (b : ℝ) by rw [segParam_coe]; nlinarith [t.2.1, t.2.2]⟩
+    exact ⟨show (a : ℝ) ≤ _ by rw [segParam_coe]; nlinarith [t.property.1, t.property.2],
+      show _ ≤ (b : ℝ) by rw [segParam_coe]; nlinarith [t.property.1, t.property.2]⟩
   · rintro ⟨hlo, hhi⟩
     have hlo' : (a : ℝ) ≤ (s : ℝ) := hlo; have hhi' : (s : ℝ) ≤ (b : ℝ) := hhi
     refine ⟨⟨((s : ℝ) - (a : ℝ)) / ((b : ℝ) - (a : ℝ)),
@@ -732,7 +732,7 @@ private lemma exists_intGrid_chain_in_open
     exact hδ₀_sub t (mem_closedBall.mpr
       (by linarith [dist_triangle (z / (M : ℂ)) (intGridPt p / (M : ℂ)) (γ t)]))
   let Ggrid : SimpleGraph good :=
-    { Adj := fun p q ↦ IntGridAdj p.1 q.1
+    { Adj := fun p q ↦ IntGridAdj p.val q.val
       symm := ⟨fun _ _ h ↦ by
         rcases h with ⟨h1, h2 | h2⟩ | ⟨h2, h1 | h1⟩
         · exact Or.inl ⟨h1.symm, Or.inr h2⟩
@@ -763,7 +763,7 @@ private lemma exists_intGrid_chain_in_open
       rw [Subtype.dist_eq, Real.dist_eq]; dsimp only [samp]
       rw [show (k.val : ℝ) / (K : ℝ) - ((k.val + 1 : ℕ) : ℝ) / (K : ℝ) = -1 / (K : ℝ) by
         push_cast; ring, abs_div, abs_neg, abs_one, abs_of_pos hK_real]; exact hstep_η)
-    let p₁ := (gPt ⟨k.val, by omega⟩).1; let p₂ := (gPt ⟨k.val + 1, by omega⟩).1
+    let p₁ := (gPt ⟨k.val, by omega⟩).val; let p₂ := (gPt ⟨k.val + 1, by omega⟩).val
     have hre_sub :
         |(γ (samp ⟨k.val, by omega⟩)).re - (γ (samp ⟨k.val + 1, by omega⟩)).re| <
         1 / (2 * (M : ℝ)) := by
@@ -825,10 +825,10 @@ private lemma exists_intGrid_chain_in_open
   obtain ⟨W⟩ := hreach_all K le_rfl
   let P := W.bypass
   let L : List (ℤ × ℤ) := P.support.map Subtype.val
-  have hg0_eq : (gPt ⟨0, by omega⟩).1 = roundPt u := by
+  have hg0_eq : (gPt ⟨0, by omega⟩).val = roundPt u := by
     have : samp ⟨0, by omega⟩ = 0 := Subtype.ext (by simp [samp])
     dsimp only [gPt]; rw [this, γ.source]
-  have hgK_eq : (gPt ⟨K, by omega⟩).1 = roundPt w := by
+  have hgK_eq : (gPt ⟨K, by omega⟩).val = roundPt w := by
     have : samp ⟨K, by omega⟩ = 1 := Subtype.ext (by simp [samp, hK_real.ne'])
     dsimp only [gPt]; rw [this, γ.target]
   have hstart_ne_end : gPt ⟨0, by omega⟩ ≠ gPt ⟨K, by omega⟩ := fun heq ↦ by
@@ -857,7 +857,8 @@ private lemma exists_intGrid_chain_in_open
   refine ⟨M, L, hM_pos, h1M_lt, W.bypass_isPath.support_nodup.map Subtype.val_injective,
     list_isChain_map (f := Subtype.val) (fun _ _ h ↦ h) P.isChain_adj_support, hL_len,
     ?_, ?_, ?_⟩
-  · intro p hp z hz; obtain ⟨q, -, rfl⟩ := List.mem_map.mp hp; exact hgood_ball q.1 q.2 z hz
+  · intro p hp z hz; obtain ⟨q, -, rfl⟩ :=
+      List.mem_map.mp hp; exact hgood_ball q.val q.property z hz
   · intro h0
     have hEq : L[0]'h0 = roundPt u := by
       dsimp only [L]
@@ -1013,7 +1014,7 @@ theorem exists_trimmed_subpath_between_disjoint
   let e : I := sInf S₂
   have he_mem : e ∈ S₂ :=
     (isClosed_Ici.inter (hC₂.preimage R.continuous)).csInf_mem
-      ⟨1, s.2.2, h1⟩ (OrderBot.bddBelow S₂)
+      ⟨1, s.property.2, h1⟩ (OrderBot.bddBelow S₂)
   have hs_lt_e : s < e := lt_of_le_of_ne he_mem.1 fun hse ↦
     Set.disjoint_left.mp hdisj hs_mem (hse ▸ he_mem.2)
   have hmid : ∀ t ∈ Ioo s e, R t ∉ C₁ ∧ R t ∉ C₂ := fun t ht ↦
@@ -1026,7 +1027,7 @@ theorem exists_trimmed_subpath_between_disjoint
   · intro U hU hUC₁ hsU
     obtain ⟨δ, hδ, hδ_sub⟩ := Metric.isOpen_iff.mp (hU.preimage R.continuous) s hsU
     let t : I := ⟨min ((s : ℝ) + δ / 2) (e : ℝ),
-      le_min (by linarith [s.2.1]) e.2.1, (min_le_right _ _).trans e.2.2⟩
+      le_min (by linarith [s.property.1]) e.property.1, (min_le_right _ _).trans e.property.2⟩
     have hst : s < t := show (s : ℝ) < min _ _ from lt_min (by linarith) hs_lt_e
     have hdt : dist t s < δ := by
       have hst' : (s : ℝ) < (t : ℝ) := hst
@@ -1036,8 +1037,8 @@ theorem exists_trimmed_subpath_between_disjoint
   · intro U hU hUC₂ heU
     obtain ⟨δ, hδ, hδ_sub⟩ := Metric.isOpen_iff.mp (hU.preimage R.continuous) e heU
     let t : I := ⟨max ((e : ℝ) - δ / 2) (((s : ℝ) + (e : ℝ)) / 2),
-      (le_max_right _ _).trans' (by linarith [s.2.1, e.2.1]),
-      max_le (by linarith [e.2.2]) (by linarith [s.2.2, e.2.2])⟩
+      (le_max_right _ _).trans' (by linarith [s.property.1, e.property.1]),
+      max_le (by linarith [e.property.2]) (by linarith [s.property.2, e.property.2])⟩
     have hse' : (s : ℝ) < (e : ℝ) := hs_lt_e
     have hte : t < e := show max _ _ < (e : ℝ) from max_lt (by linarith) (by linarith)
     have hst : s < t := show (s : ℝ) < max _ _ from lt_max_of_lt_right (by linarith)

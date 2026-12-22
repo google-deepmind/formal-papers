@@ -26,6 +26,11 @@ nonsingular Wishart and inverse-Wishart random matrices.
 * `ProbabilityTheory.integral_l2_opNorm_inv_inverseWishartMeasure_le`,
   `ProbabilityTheory.integral_l2_opNorm_inv_sq_inverseWishartMeasure_le`:
   inverse-Wishart specializations for $\Sigma^{-1}$ under $\Sigma \sim \mathcal{W}_p^{-1}(n, S)$.
+
+## References
+
+* Austin Brown, *Geometric ergodicity of Gibbs samplers for Bayesian error-in-variable
+  regression*, arXiv:2209.08301 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,7 +173,7 @@ theorem integrable_l2_opNorm_nonsingularWishartMeasure :
     simpa only [oneSym, Submodule.coe_mk, one_mul] using
       (memLp_trace_mul_nonsingularWishartMeasure oneSym S n 1).integrable le_rfl
   refine htr_int.mono' (Continuous.aestronglyMeasurable
-    (continuous_norm.comp continuous_subtype_val)) ?_
+    (continuous_norm.comp continuous_subtypeVal)) ?_
   filter_upwards [ae_posDef_nonsingularWishartMeasure n S] with W hW
   rw [Real.norm_of_nonneg (norm_nonneg _)]
   exact hW.posSemidef.l2_opNorm_le_trace
@@ -226,7 +231,7 @@ theorem integrable_l2_opNorm_sq_nonsingularWishartMeasure :
     have hmem := memLp_coe_apply_nonsingularWishartMeasure S n i j 2
     exact (memLp_two_iff_integrable_sq hmem.aestronglyMeasurable).mp hmem
   refine htr_int.mono'
-    (((continuous_norm.comp continuous_subtype_val).pow 2).aestronglyMeasurable) ?_
+    (((continuous_norm.comp continuous_subtypeVal).pow 2).aestronglyMeasurable) ?_
   filter_upwards [ae_posDef_nonsingularWishartMeasure n S] with W hW
   rw [Real.norm_of_nonneg (sq_nonneg _)]
   exact hW.posSemidef.l2_opNorm_sq_le_trace_sq
@@ -309,7 +314,7 @@ theorem integral_l2_opNorm_inv_inverseWishartMeasure_le :
   have hmeas :
       Measurable fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
         ‖(B : Matrix (Fin p) (Fin p) ℝ)⁻¹‖ :=
-    continuous_norm.measurable.comp (measurable_matrix_inv.comp measurable_subtype_coe)
+    continuous_norm.measurable.comp (measurable_matrix_inv.comp measurable_subtypeVal)
   have hint_W := integrable_l2_opNorm_nonsingularWishartMeasure hS.inv hn
   have hint_B :
       Integrable (fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
@@ -345,7 +350,7 @@ theorem integral_l2_opNorm_inv_sq_inverseWishartMeasure_le :
   have hmeas :
       Measurable fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
         ‖(B : Matrix (Fin p) (Fin p) ℝ)⁻¹‖ ^ 2 :=
-    (continuous_norm.measurable.comp (measurable_matrix_inv.comp measurable_subtype_coe)).pow_const
+    (continuous_norm.measurable.comp (measurable_matrix_inv.comp measurable_subtypeVal)).pow_const
       2
   have hint_W := integrable_l2_opNorm_sq_nonsingularWishartMeasure hS.inv hn
   have hint_B :

@@ -622,25 +622,25 @@ private lemma exists_fin_four_embedding_preserving_center_nat
         change g⁻¹ * (PresentedGroup.mk rels w⁻¹)⁻¹ ∈ Subgroup.center G
         rw [map_inv, inv_inv, inv_mul_eq_of_mem_center h]; exact Subgroup.inv_mem _ h }
   let B : Subgroup G₀ := (Subgroup.center G).prod evenHom.range
-  have hA_decode : ∀ x : A, oddHom ((oddDecode x.1.2).getD 1) = x.1.2 ∧
-      x.1.1 * (PresentedGroup.mk rels ((oddDecode x.1.2).getD 1))⁻¹ ∈ Subgroup.center G := by
+  have hA_decode : ∀ x : A, oddHom ((oddDecode x.val.2).getD 1) = x.val.2 ∧
+      x.val.1 * (PresentedGroup.mk rels ((oddDecode x.val.2).getD 1))⁻¹ ∈ Subgroup.center G := by
     rintro ⟨⟨g, v⟩, ⟨w, hv, hw⟩⟩; dsimp only at hv hw
     change oddHom ((oddDecode v).getD 1) = v ∧
       g * (PresentedGroup.mk rels ((oddDecode v).getD 1))⁻¹ ∈ Subgroup.center G
     rw [hv]; simp [oddDecode_oddHom, hw]
-  have hB_decode : ∀ y : B, evenHom ((evenDecode y.1.2).getD 1) = y.1.2 ∧
-      y.1.1 ∈ Subgroup.center G := by
+  have hB_decode : ∀ y : B, evenHom ((evenDecode y.val.2).getD 1) = y.val.2 ∧
+      y.val.1 ∈ Subgroup.center G := by
     rintro ⟨⟨g, v⟩, ⟨hg, ⟨w, hw⟩⟩⟩; dsimp only at hg hw
     change evenHom ((evenDecode v).getD 1) = v ∧ g ∈ Subgroup.center G
     rw [← hw]; exact ⟨by simp [evenDecode_evenHom], hg⟩
   let e : A ≃* B :=
     { toFun := fun x ↦
-        ⟨(x.1.1 * (PresentedGroup.mk rels ((oddDecode x.1.2).getD 1))⁻¹,
-          evenHom ((oddDecode x.1.2).getD 1)), ⟨(hA_decode x).2, ⟨_, rfl⟩⟩⟩
+        ⟨(x.val.1 * (PresentedGroup.mk rels ((oddDecode x.val.2).getD 1))⁻¹,
+          evenHom ((oddDecode x.val.2).getD 1)), ⟨(hA_decode x).2, ⟨_, rfl⟩⟩⟩
       invFun := fun y ↦
-        ⟨(y.1.1 * PresentedGroup.mk rels ((evenDecode y.1.2).getD 1),
-          oddHom ((evenDecode y.1.2).getD 1)),
-         ⟨(evenDecode y.1.2).getD 1, rfl, by simpa [mul_assoc] using (hB_decode y).2⟩⟩
+        ⟨(y.val.1 * PresentedGroup.mk rels ((evenDecode y.val.2).getD 1),
+          oddHom ((evenDecode y.val.2).getD 1)),
+         ⟨(evenDecode y.val.2).getD 1, rfl, by simpa [mul_assoc] using (hB_decode y).2⟩⟩
       left_inv := fun ⟨⟨_, _⟩, ⟨_, hv, _⟩⟩ ↦ by
         dsimp only at hv; ext <;> simp [hv, oddDecode_oddHom, evenDecode_evenHom, mul_assoc]
       right_inv := fun ⟨⟨_, _⟩, ⟨_, ⟨_, hw⟩⟩⟩ ↦ by

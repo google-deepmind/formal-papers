@@ -55,7 +55,7 @@ variable {m n F : Type*} [Field F]
 /-- Every matrix over a field with finite row and column index sets admits a finset `I` of row
 indices of cardinality `M.rank` whose rows are linearly independent and span the row space of
 `M`. -/
-theorem exists_rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem exists_rowBasisFinset [Finite m] [Finite n] (M : Matrix m n F) :
     ∃ I : Finset m,
       I.card = M.rank ∧
       LinearIndependent F (fun i : I ↦ M i) ∧
@@ -68,17 +68,17 @@ theorem exists_rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) :
   let I : Finset m := Finset.univ.image a
   let e : κ ≃ I :=
     { toFun := fun k ↦ ⟨a k, Finset.mem_image_of_mem a (Finset.mem_univ k)⟩
-      invFun := fun i ↦ (Finset.mem_image.mp i.2).choose
+      invFun := fun i ↦ (Finset.mem_image.mp i.property).choose
       left_inv := fun k ↦
         ha (Finset.mem_image.mp (Finset.mem_image_of_mem a (Finset.mem_univ k))).choose_spec.2
-      right_inv := fun i ↦ Subtype.ext (Finset.mem_image.mp i.2).choose_spec.2 }
+      right_inv := fun i ↦ Subtype.ext (Finset.mem_image.mp i.property).choose_spec.2 }
   have hli_I : LinearIndependent F (fun i : I ↦ M i) := (linearIndependent_equiv e).mp hli
   have hspan_I : Submodule.span F (Set.range fun i : I ↦ M i) =
       Submodule.span F (Set.range M) := by
     have hset : Set.range (fun i : I ↦ M i) = Set.range ((fun i : m ↦ M i) ∘ a) := by
       ext v
       exact ⟨fun ⟨i, hi⟩ ↦
-        ⟨e.symm i, (congrArg (fun x : I ↦ M x.1) (e.apply_symm_apply i)).trans hi⟩,
+        ⟨e.symm i, (congrArg (fun x : I ↦ M x.val) (e.apply_symm_apply i)).trans hi⟩,
         fun ⟨k, hk⟩ ↦ ⟨e k, hk⟩⟩
     rw [hset]
     exact hspan
@@ -86,25 +86,25 @@ theorem exists_rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) :
     have hfin : Module.finrank F (Submodule.span F (Set.range fun i : I ↦ M i)) = Fintype.card I :=
       (linearIndependent_iff_card_eq_finrank_span.mp hli_I).symm
     have hrow : Set.range M.row = Set.range M := rfl
-    rw [M.rank_eq_finrank_span_row, hrow, ← hspan_I]
+    rw [← M.finrank_span_range_row, hrow, ← hspan_I]
     simpa [Fintype.card_coe] using hfin.symm
   exact ⟨I, hcard, hli_I, hspan_I⟩
 
 /-- A chosen row-basis index finset of `M` of size `M.rank`. -/
-noncomputable def rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) : Finset m :=
+noncomputable def rowBasisFinset [Finite m] [Finite n] (M : Matrix m n F) : Finset m :=
   (exists_rowBasisFinset M).choose
 
 /-- The row-basis finset `M.rowBasisFinset` has cardinality `M.rank`. -/
-theorem card_rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem card_rowBasisFinset [Finite m] [Finite n] (M : Matrix m n F) :
     M.rowBasisFinset.card = M.rank := (exists_rowBasisFinset M).choose_spec.1
 
 /-- The rows indexed by `M.rowBasisFinset` are linearly independent over `F`. -/
-theorem linearIndependent_rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem linearIndependent_rowBasisFinset [Finite m] [Finite n] (M : Matrix m n F) :
     LinearIndependent F (fun i : M.rowBasisFinset ↦ M i) :=
   (exists_rowBasisFinset M).choose_spec.2.1
 
 /-- The rows indexed by `M.rowBasisFinset` span the entire row space of `M`. -/
-theorem span_rowBasisFinset [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem span_rowBasisFinset [Finite m] [Finite n] (M : Matrix m n F) :
     Submodule.span F (Set.range fun i : M.rowBasisFinset ↦ M i) =
       Submodule.span F (Set.range M) :=
   (exists_rowBasisFinset M).choose_spec.2.2
@@ -301,19 +301,19 @@ private lemma span_range_prependRow {F : Type*} [Field F] (M : Matrix m n F) (r 
 
 section FieldBordering
 
-variable {F : Type*} [Field F] [Finite m] [Fintype n]
+variable {F : Type*} [Field F] [Finite m] [Finite n]
 
 /-- Adding an all-ones row cannot decrease the rank of a matrix over a field. -/
 theorem rank_le_rank_borderOnesRow (M : Matrix m n F) :
     M.rank ≤ M.borderOnesRow.rank := by
-  rw [M.rank_eq_finrank_span_row, M.borderOnesRow.rank_eq_finrank_span_row,
+  rw [← M.finrank_span_range_row, ← M.borderOnesRow.finrank_span_range_row,
     borderOnesRow, span_range_prependRow]
   exact Submodule.finrank_mono le_sup_left
 
 /-- Adding an all-ones row increases the rank of a matrix over a field by at most `1`. -/
 theorem rank_borderOnesRow_le_rank_succ (M : Matrix m n F) :
     M.borderOnesRow.rank ≤ M.rank + 1 := by
-  rw [M.rank_eq_finrank_span_row, M.borderOnesRow.rank_eq_finrank_span_row,
+  rw [← M.finrank_span_range_row, ← M.borderOnesRow.finrank_span_range_row,
     borderOnesRow, span_range_prependRow]
   have hgrass := Submodule.finrank_sup_add_finrank_inf_eq
     (Submodule.span F (Set.range M.row))
@@ -329,7 +329,7 @@ space of `M`. -/
 theorem rank_borderOnesRow_eq_rank_iff (M : Matrix m n F) :
     M.borderOnesRow.rank = M.rank ↔
       (fun _ : n ↦ (1 : F)) ∈ Submodule.span F (Set.range M) := by
-  rw [M.rank_eq_finrank_span_row, M.borderOnesRow.rank_eq_finrank_span_row,
+  rw [← M.finrank_span_range_row, ← M.borderOnesRow.finrank_span_range_row,
     borderOnesRow, span_range_prependRow]
   have hle : Submodule.span F (Set.range M.row) ≤
       Submodule.span F (Set.range M.row) ⊔ Submodule.span F {fun _ : n ↦ (1 : F)} := le_sup_left
@@ -357,31 +357,31 @@ end FieldBordering
 
 /-- The affine column rank of a matrix `M : Matrix m n F`, defined as the rank of the bordered
 matrix `M.borderOnesRow` obtained by adjoining an all-ones row. -/
-noncomputable def affineColRank {F : Type*} [Field F] [Fintype n] (M : Matrix m n F) : ℕ :=
+noncomputable def affineColRank {F : Type*} [Field F] (M : Matrix m n F) : ℕ :=
   M.borderOnesRow.rank
 
-theorem affineColRank_def {F : Type*} [Field F] [Fintype n] (M : Matrix m n F) :
+theorem affineColRank_def {F : Type*} [Field F] (M : Matrix m n F) :
     M.affineColRank = M.borderOnesRow.rank := by rfl
 
 /-- The affine column rank equals the rank of `M.borderOnesRow`. -/
-theorem affineColRank_eq_rank_borderOnesRow {F : Type*} [Field F] [Fintype n] (M : Matrix m n F) :
+theorem affineColRank_eq_rank_borderOnesRow {F : Type*} [Field F] (M : Matrix m n F) :
     M.affineColRank = M.borderOnesRow.rank := by rfl
 
 /-- The linear rank of `M` is at most its affine column rank. -/
-theorem rank_le_affineColRank {F : Type*} [Field F] [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem rank_le_affineColRank {F : Type*} [Field F] [Finite m] [Finite n] (M : Matrix m n F) :
     M.rank ≤ M.affineColRank := M.rank_le_rank_borderOnesRow
 
 /-- The affine column rank of `M` exceeds its linear rank by at most `1`. -/
-theorem affineColRank_le_rank_succ {F : Type*} [Field F] [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem affineColRank_le_rank_succ {F : Type*} [Field F] [Finite m] [Finite n] (M : Matrix m n F) :
     M.affineColRank ≤ M.rank + 1 := M.rank_borderOnesRow_le_rank_succ
 
 /-- `M.affineColRank = M.rank` if and only if the all-ones vector lies in the row space of `M`. -/
-theorem affineColRank_eq_rank_iff {F : Type*} [Field F] [Finite m] [Fintype n] (M : Matrix m n F) :
+theorem affineColRank_eq_rank_iff {F : Type*} [Field F] [Finite m] [Finite n] (M : Matrix m n F) :
     M.affineColRank = M.rank ↔ (fun _ : n ↦ (1 : F)) ∈ Submodule.span F (Set.range M) :=
   M.rank_borderOnesRow_eq_rank_iff
 
 /-- If the all-ones vector lies in the row space of `M`, then `M.affineColRank = M.rank`. -/
-theorem affineColRank_eq_rank_of_mem_rowSpan {F : Type*} [Field F] [Finite m] [Fintype n]
+theorem affineColRank_eq_rank_of_mem_rowSpan {F : Type*} [Field F] [Finite m] [Finite n]
     (M : Matrix m n F) (h : (fun _ : n ↦ (1 : F)) ∈ Submodule.span F (Set.range M)) :
     M.affineColRank = M.rank := M.rank_borderOnesRow_eq_rank_of_mem_rowSpan h
 
@@ -466,8 +466,8 @@ theorem affineRank_le_finrank_span_succ (C : Finset V) :
   rw [affineRank_def]
   let P : Submodule F (V × F) := (Submodule.span F (C : Set V)).prod (⊤ : Submodule F F)
   let e : P ≃ₗ[F] Submodule.span F (C : Set V) × F :=
-    { toFun := fun x ↦ (⟨x.1.1, x.2.1⟩, x.1.2)
-      invFun := fun y ↦ ⟨(y.1.1, y.2), y.1.2, trivial⟩
+    { toFun := fun x ↦ (⟨x.val.1, x.property.1⟩, x.val.2)
+      invFun := fun y ↦ ⟨(y.1.val, y.2), y.1.property, trivial⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -570,7 +570,7 @@ theorem affineRank_le_iff_forall_not_affineIndependent (C : Finset V) (r : ℕ) 
     have hli : LinearIndependent F (fun x : s ↦ ((x : V), (1 : F))) :=
       (linearIndependent_prod_one_iff_affineIndependent _).mpr haff
     have hspan_le : Submodule.span F (Set.range fun x : s ↦ ((x : V), (1 : F))) ≤ S :=
-      Submodule.span_le.mpr fun _ ⟨x, hx⟩ ↦ hx ▸ Submodule.subset_span ⟨x.1, hs x.2, rfl⟩
+      Submodule.span_le.mpr fun _ ⟨x, hx⟩ ↦ hx ▸ Submodule.subset_span ⟨x.val, hs x.property, rfl⟩
     have hfin : s.card ≤ C.affineRank F := by
       have hcard_eq : Fintype.card s =
           Module.finrank F (Submodule.span F (Set.range fun x : s ↦ ((x : V), (1 : F)))) :=
@@ -597,17 +597,17 @@ theorem affineRank_le_iff_forall_not_affineIndependent (C : Finset V) (r : ℕ) 
     have hf_inj : Function.Injective f := fun _ _ hij ↦ emb.injective (ha (Subtype.ext hij))
     let s : Finset V := Finset.univ.image f
     have hs_sub : s ⊆ C := fun _ hv ↦ by
-      rcases Finset.mem_image.mp hv with ⟨i, _, rfl⟩; exact (a (emb i)).2
+      rcases Finset.mem_image.mp hv with ⟨i, _, rfl⟩; exact (a (emb i)).property
     have hs_card : s.card = r + 1 := by
       rw [Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_fin]
     have hli_f : LinearIndependent F (fun i : Fin (r + 1) ↦ (f i, (1 : F))) :=
       hli.comp emb emb.injective
     let es : Fin (r + 1) ≃ s :=
       { toFun := fun i ↦ ⟨f i, Finset.mem_image_of_mem f (Finset.mem_univ i)⟩
-        invFun := fun x ↦ (Finset.mem_image.mp x.2).choose
+        invFun := fun x ↦ (Finset.mem_image.mp x.property).choose
         left_inv := fun i ↦
           hf_inj (Finset.mem_image.mp (Finset.mem_image_of_mem f (Finset.mem_univ i))).choose_spec.2
-        right_inv := fun x ↦ Subtype.ext (Finset.mem_image.mp x.2).choose_spec.2 }
+        right_inv := fun x ↦ Subtype.ext (Finset.mem_image.mp x.property).choose_spec.2 }
     exact hno s hs_sub hs_card
       ((linearIndependent_prod_one_iff_affineIndependent _).mp
         ((linearIndependent_equiv es).mp hli_f))
@@ -736,13 +736,13 @@ namespace Matrix
 
 section AffineColRankEquiv
 
-variable {m n F : Type*} [Field F] [Fintype n]
+variable {m n F : Type*} [Field F]
 
 /-- The affine column rank of `M : Matrix m n F` equals the affine rank of its set of column
 vectors `Finset.univ.image fun j ↦ Mᵀ j`. -/
-theorem affineColRank_eq_affineRank_cols [DecidableEq (m → F)] (M : Matrix m n F) :
+theorem affineColRank_eq_affineRank_cols [Fintype n] [DecidableEq (m → F)] (M : Matrix m n F) :
     M.affineColRank = (Finset.univ.image fun j ↦ Mᵀ j).affineRank F := by
-  rw [affineColRank_def, Matrix.rank_eq_finrank_span_cols, Finset.affineRank_def]
+  rw [affineColRank_def, ← finrank_span_range_col, Finset.affineRank_def]
   let e : (Option m → F) ≃ₗ[F] ((m → F) × F) :=
     { toFun := fun w ↦ (fun i ↦ w (some i), w none)
       invFun := fun p o ↦ o.elim p.2 p.1
@@ -768,9 +768,10 @@ theorem affineColRank_eq_affineRank_cols [DecidableEq (m → F)] (M : Matrix m n
 
 /-- Prepending (or deleting) any constant row `fun _ ↦ d` preserves `Matrix.affineColRank`,
 including when `d = 0`. -/
-theorem affineColRank_prependRow_const (M : Matrix m n F) (d : F) :
+theorem affineColRank_prependRow_const [Finite n] (M : Matrix m n F) (d : F) :
     (M.prependRow (fun _ ↦ d)).affineColRank = M.affineColRank := by
   classical
+  have : Fintype n := Fintype.ofFinite n
   rw [affineColRank_eq_affineRank_cols, affineColRank_eq_affineRank_cols]
   let f : (m → F) →ₗ[F] (Option m → F) :=
     { toFun := fun v o ↦ o.elim 0 v
@@ -791,11 +792,12 @@ theorem affineColRank_prependRow_const (M : Matrix m n F) (d : F) :
 
 /-- **Block-row affine-rank pivot**: bordering `M` with a constant top row `d` and an extra column
 whose top entry is `μ ≠ d` increases `Matrix.affineColRank` by exactly `1` (even when `d = 0`). -/
-theorem affineColRank_prependCol_prependRow_const (M : Matrix m n F) (v : m → F)
+theorem affineColRank_prependCol_prependRow_const [Finite n] (M : Matrix m n F) (v : m → F)
     {d μ : F} (hne : d ≠ μ) :
     ((M.prependCol v).prependRow fun o ↦ o.elim μ (fun _ ↦ d)).affineColRank =
       M.affineColRank + 1 := by
   classical
+  have : Fintype n := Fintype.ofFinite n
   let N := (M.prependCol v).prependRow fun o ↦ o.elim μ (fun _ ↦ d)
   let A : Finset (Option m → F) := Finset.univ.image fun j ↦ (M.prependRow (fun _ ↦ d))ᵀ j
   let w : Option m → F := fun o ↦ o.elim μ v

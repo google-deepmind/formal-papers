@@ -47,6 +47,11 @@ constant-vorticity witnesses.
   `WaterWave.satisfiesStreamWaterWave_couetteStream`,
   `WaterWave.satisfiesEulerWaterWave_couetteStream`: stream-to-Euler reconstruction and Couette
   laminar witnesses.
+
+## References
+
+* Fengquan Li, Fei Xu, Yong Zhang, *The symmetry for two class of steady stratified periodic
+  water waves*, arXiv:2204.12671 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

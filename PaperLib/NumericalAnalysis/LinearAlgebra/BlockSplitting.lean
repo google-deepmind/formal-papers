@@ -55,6 +55,12 @@ stationary block matrix splittings on dependently typed block index spaces `Σ p
 - `Matrix.exists_blockSplitting_twoPass_witness`,
   `Matrix.exists_isUnit_not_isUnit_blockPreconds_witness`,
   `Matrix.exists_isBlockTridiagonal_and_not_witness`.
+
+## References
+
+* Radoslav Vuchkov, Eric C. Cyr, Aurya Javeed, Denis Ridzal, *A Parallel-in-Time Multigrid
+  Preconditioner for Optimal Control*, arXiv:2405.04808 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -841,23 +847,23 @@ private abbrev threeBlockFin : Fin 3 → Type := fun p ↦ Fin (if p = 0 then 2 
 
 private def posWitnessMat : Matrix (Σ p, twoBlockFin p) (Σ p, twoBlockFin p) ℝ :=
   Matrix.of fun ⟨p, i⟩ ⟨q, j⟩ ↦
-    if p = 0 ∧ q = 0 then (if i.1 = 0 ∧ j.1 = 0 then 2 else 1)
+    if p = 0 ∧ q = 0 then (if i.val = 0 ∧ j.val = 0 then 2 else 1)
     else if p = 1 ∧ q = 1 then 2
-    else if (p = 0 ∧ i.1 = 0 ∧ q = 1) ∨ (p = 1 ∧ q = 0 ∧ j.1 = 0) then 1
+    else if (p = 0 ∧ i.val = 0 ∧ q = 1) ∨ (p = 1 ∧ q = 0 ∧ j.val = 0) then 1
     else 0
 
 private def posWitnessInv : Matrix (Σ p, twoBlockFin p) (Σ p, twoBlockFin p) ℝ :=
   Matrix.of fun ⟨p, i⟩ ⟨q, j⟩ ↦
     if p = 0 ∧ q = 0 then
-      (if i.1 = 0 ∧ j.1 = 0 then 2 else if i.1 = 1 ∧ j.1 = 1 then 3 else -2)
+      (if i.val = 0 ∧ j.val = 0 then 2 else if i.val = 1 ∧ j.val = 1 then 3 else -2)
     else if p = 1 ∧ q = 1 then 1
-    else if (p = 0 ∧ i.1 = 0 ∧ q = 1) ∨ (p = 1 ∧ q = 0 ∧ j.1 = 0) then -1
+    else if (p = 0 ∧ i.val = 0 ∧ q = 1) ∨ (p = 1 ∧ q = 0 ∧ j.val = 0) then -1
     else 1
 
 private def negWitnessMat : Matrix (Σ p, twoBlockFin p) (Σ p, twoBlockFin p) ℝ :=
   Matrix.of fun ⟨p, i⟩ ⟨q, j⟩ ↦
-    if (p = 0 ∧ i.1 = 0 ∧ q = 1) ∨ (p = 1 ∧ q = 0 ∧ j.1 = 0) ∨
-        (p = 0 ∧ q = 0 ∧ i.1 = 1 ∧ j.1 = 1) then 1
+    if (p = 0 ∧ i.val = 0 ∧ q = 1) ∨ (p = 1 ∧ q = 0 ∧ j.val = 0) ∨
+        (p = 0 ∧ q = 0 ∧ i.val = 1 ∧ j.val = 1) then 1
     else 0
 
 private lemma posWitnessMat_diag_isUnit :

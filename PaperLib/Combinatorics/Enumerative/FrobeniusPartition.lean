@@ -38,6 +38,11 @@ This module formalizes $k$-colored generalized Frobenius partitions following An
 * `PowerSeries.CPhi_eq_constantTermZ_jSeries_pow`, `PowerSeries.rowGenFun`,
   `PowerSeries.CPhi_eq_constantTermZ_rowGenFun`.
 * `PowerSeries.CPhi_one_eq_partitionSeries`, `PowerSeries.cphi_one_eq_card_partition`.
+
+## References
+
+* Manjil P. Saikia, *Generalized Frobenius Partitions Modulo Powers of $2$*, arXiv:2609.11813
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -93,9 +98,9 @@ instance (k n : ℕ) : Fintype (GeneralizedFrobeniusPartition k n) :=
   Fintype.ofEquiv
     { ab : (Finset.range n ×ˢ (Finset.univ : Finset (Fin k))).powerset ×
         (Finset.range n ×ˢ (Finset.univ : Finset (Fin k))).powerset //
-      ab.1.1.card = ab.2.1.card ∧
-        ab.1.1.card + ∑ p ∈ ab.1.1, p.1 + ∑ p ∈ ab.2.1, p.1 = n }
-    { toFun := fun ab ↦ ⟨ab.1.1.1, ab.1.2.1, ab.2.1, ab.2.2⟩
+      ab.1.val.card = ab.2.val.card ∧
+        ab.1.val.card + ∑ p ∈ ab.1.val, p.1 + ∑ p ∈ ab.2.val, p.1 = n }
+    { toFun := fun ab ↦ ⟨ab.val.1.val, ab.val.2.val, ab.property.1, ab.property.2⟩
       invFun := fun p ↦
         ⟨(⟨p.top, Finset.mem_powerset.mpr (p.top_subset_range le_rfl)⟩,
           ⟨p.bot, Finset.mem_powerset.mpr (p.bot_subset_range le_rfl)⟩),
@@ -255,13 +260,13 @@ private lemma cphi_eq_sum_powerset (k n N : ℕ) (hN : n ≤ N) :
           then 1 else 0 := by
   set U := (Finset.range N ×ˢ (Finset.univ : Finset (Fin k))).powerset
   let e : GeneralizedFrobeniusPartition k n ≃
-      { ab : ↑U × ↑U // ab.1.1.card = ab.2.1.card ∧
-        ab.1.1.card + ∑ p ∈ ab.1.1, p.1 + ∑ p ∈ ab.2.1, p.1 = n } :=
+      { ab : ↑U × ↑U // ab.1.val.card = ab.2.val.card ∧
+        ab.1.val.card + ∑ p ∈ ab.1.val, p.1 + ∑ p ∈ ab.2.val, p.1 = n } :=
     { toFun := fun p ↦
         ⟨(⟨p.top, Finset.mem_powerset.mpr (p.top_subset_range hN)⟩,
           ⟨p.bot, Finset.mem_powerset.mpr (p.bot_subset_range hN)⟩),
          ⟨p.card_eq, p.sum_eq⟩⟩
-      invFun := fun ab ↦ ⟨ab.1.1.1, ab.1.2.1, ab.2.1, ab.2.2⟩
+      invFun := fun ab ↦ ⟨ab.val.1.val, ab.val.2.val, ab.property.1, ab.property.2⟩
       left_inv := fun p ↦ by ext <;> rfl
       right_inv := fun ab ↦ by rcases ab with ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, ⟨_, _⟩⟩; rfl }
   rw [cphi_def, Fintype.card_congr e, Fintype.card_subtype, Finset.card_filter,
@@ -269,11 +274,12 @@ private lemma cphi_eq_sum_powerset (k n N : ℕ) (hN : n ≤ N) :
   dsimp only
   rw [Finset.univ_eq_attach]
   have hinner : ∀ a : ↑U, (∑ b ∈ U.attach,
-      if a.1.card = b.1.card ∧ a.1.card + ∑ p ∈ a.1, p.1 + ∑ p ∈ b.1, p.1 = n then 1 else 0) =
-      ∑ b ∈ U, if a.1.card = b.card ∧ a.1.card + ∑ p ∈ a.1, p.1 + ∑ p ∈ b, p.1 = n
+      if a.val.card = b.val.card ∧
+          a.val.card + ∑ p ∈ a.val, p.1 + ∑ p ∈ b.val, p.1 = n then 1 else 0) =
+      ∑ b ∈ U, if a.val.card = b.card ∧ a.val.card + ∑ p ∈ a.val, p.1 + ∑ p ∈ b, p.1 = n
         then 1 else 0 := fun a ↦
     Finset.sum_attach U (fun b ↦
-      if a.1.card = b.card ∧ a.1.card + ∑ p ∈ a.1, p.1 + ∑ p ∈ b, p.1 = n then 1 else 0)
+      if a.val.card = b.card ∧ a.val.card + ∑ p ∈ a.val, p.1 + ∑ p ∈ b, p.1 = n then 1 else 0)
   rw [Finset.sum_congr rfl fun a _ ↦ hinner a]
   exact Finset.sum_attach U (fun a ↦ ∑ b ∈ U,
     if a.card = b.card ∧ a.card + ∑ p ∈ a, p.1 + ∑ p ∈ b, p.1 = n then 1 else 0)
@@ -486,7 +492,7 @@ private lemma laurent_coeff_finset_sum_fp {ι R : Type*} [Semiring R] (s : Finse
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 /-- **Andrews' Constant-Term Identity**: for every commutative ring $R$ and
 $k \in \mathbb{N}$, $\mathrm{C}\Phi_k(q) = \mathrm{CT}_z\bigl(J(z, q)^k\bigr)$. -/
@@ -639,7 +645,7 @@ theorem invEtaFactor_one_eq_partitionSeries (R : Type*) [CommRing R] :
 theorem CPhi_one_eq_partitionSeries (R : Type*) [CommRing R] :
     CPhi R 1 = Nat.Partition.partitionSeries R := by
   rw [CPhi_eq_constantTermZ_jSeries_pow, pow_one, jSeries_def]
-  change coeffZ 0 (map LaurentPolynomial.C (invEtaFactor R 1) * thetaZ R) =
+  change laurentCoeffZ 0 (map LaurentPolynomial.C (invEtaFactor R 1) * thetaZ R) =
     Nat.Partition.partitionSeries R
   rw [coeffZ_map_C_mul]
   change invEtaFactor R 1 * constantTermZ (thetaZ R) = Nat.Partition.partitionSeries R

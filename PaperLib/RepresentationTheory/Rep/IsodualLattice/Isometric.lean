@@ -6,7 +6,7 @@ public import TauCeti.Algebra.Module.ZLattice.Level
 # Isometric Equivalence and Isoduality of Euclidean Lattices
 
 For `ℤ`-submodules `L ⊆ E` and `M ⊆ F` of real inner product spaces, `L` and `M` are *isometric*
-(`PaperLib.ZLattice.IsIsometric L M`) if some linear isometry equivalence `e : E ≃ₗᵢ[ℝ] F` pulls
+(`PaperLib.ZLattice.IsIsometric L M`) if some linear isometry equivalence `e: E ≃ₗᵢ[ℝ] F` pulls
 `M` back to `L` via `ZLattice.comap ℝ M e.toLinearEquiv.toLinearMap = L` (equivalently, maps `L`
 onto `M`). A `ℤ`-submodule `L ⊆ E` is *isodual* (`PaperLib.ZLattice.IsIsodual L`) if it is
 isometric to its dual lattice `ZLattice.dual L`.
@@ -42,9 +42,9 @@ explicit non-integral (hence non-unimodular) full isodual lattices.
 
 ## Source correspondence
 
-* `\label{def:isometric-and-isodual}`: `PaperLib.ZLattice.IsIsometric`,
+* `PaperLib.ZLattice.IsIsometric`,
   `PaperLib.ZLattice.IsIsodual`.
-* `\label{prop:isometric-invariants}`: `PaperLib.ZLattice.IsIsometric.refl`,
+* `PaperLib.ZLattice.IsIsometric.refl`,
   `PaperLib.ZLattice.IsIsometric.symm`, `PaperLib.ZLattice.IsIsometric.trans`,
   `PaperLib.ZLattice.IsIsometric.discreteTopology`, `PaperLib.ZLattice.IsIsometric.isZLattice`,
   `PaperLib.ZLattice.IsIsometric.finrank_ambient_eq`, `PaperLib.ZLattice.IsIsometric.dual`,
@@ -59,10 +59,10 @@ explicit non-integral (hence non-unimodular) full isodual lattices.
   `PaperLib.ZLattice.IsUnimodular.isIsodual`, `PaperLib.ZLattice.IsIsometric.isIsodual_iff`,
   `PaperLib.ZLattice.isIsodual_dual_iff`, `PaperLib.ZLattice.IsIsodual.orthSum`,
   `PaperLib.ZLattice.isIsodual_orthSum_dual`.
-* `\label{thm:isodual-unimodular-rigidity}`: `PaperLib.ZLattice.IsIsodual.covolume_eq_one`,
+* `PaperLib.ZLattice.IsIsodual.covolume_eq_one`,
   `PaperLib.ZLattice.IsIsodual.det_eq_one`,
   `PaperLib.ZLattice.isUnimodular_iff_isIntegral_and_isIsodual`.
-* `\label{prop:isodual-rank-one-and-two}`: `PaperLib.ZLattice.isIsodual_span_singleton_iff`,
+* `PaperLib.ZLattice.isIsodual_span_singleton_iff`,
   `PaperLib.ZLattice.isIsodual_iff_isUnimodular_of_finrank_eq_one`,
   `PaperLib.ZLattice.isIsodual_orthSum_span_singleton_inv`,
   `PaperLib.ZLattice.not_isIntegral_orthSum_span_singleton_inv`,
@@ -108,7 +108,7 @@ theorem isIsometric_iff_exists_map {L : Submodule ℤ E} {M : Submodule ℤ F} :
       ∃ e : E ≃ₗᵢ[ℝ] F, L.map (e.toLinearEquiv.toLinearMap.restrictScalars ℤ) = M := by
   refine exists_congr fun e ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext y
-    simp only [Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv]
     refine ⟨?_, fun hy ↦ ⟨e.symm y, ?_, e.apply_symm_apply y⟩⟩
     · rintro ⟨x, hx, rfl⟩
@@ -118,7 +118,7 @@ theorem isIsometric_iff_exists_map {L : Submodule ℤ E} {M : Submodule ℤ F} :
       simpa using hy
   · ext x
     rw [mem_comap, ← h]
-    simp only [Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv]
     exact ⟨fun ⟨x', hx', hxx'⟩ ↦ e.injective hxx' ▸ hx', fun hx ↦ ⟨x, hx, rfl⟩⟩
 
@@ -126,7 +126,7 @@ theorem isIsometric_iff_exists_map {L : Submodule ℤ E} {M : Submodule ℤ F} :
 theorem isIsometric_iff_forall_mem {L : Submodule ℤ E} {M : Submodule ℤ F} :
     IsIsometric L M ↔ ∃ e : E ≃ₗᵢ[ℝ] F, ∀ x : E, e x ∈ M ↔ x ∈ L := by
   refine exists_congr fun e ↦ ?_
-  simp only [SetLike.ext_iff, mem_comap, LinearEquiv.coe_coe,
+  simp only [SetLike.ext_iff, mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- Every `ℤ`-submodule of a real inner product space is isometric to itself. -/

@@ -32,6 +32,11 @@ topological stable rank one for the complex field $\mathbb{C}$ (`Ring.hasTopStab
   `Ring.topologicalStableRank_continuousMap_unitInterval_complex`:
   `Ring.HasTopStableRankOne C(unitInterval, ℂ)` and
   `Ring.topologicalStableRank C(unitInterval, ℂ) = 1`.
+
+## References
+
+* K. Mahesh Krishna, *C*-algebraic Gauss-Lucas Theorem and C*-algebraic Sendov's Conjecture*,
+  arXiv:2203.06916 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

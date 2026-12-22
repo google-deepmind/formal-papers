@@ -177,12 +177,12 @@ private lemma exists_separated_seq_of_not_totallyBounded {X : Type u} [MetricSpa
   let seq : (n : ℕ) → { f : Fin n → X // (∀ i, f i ∈ W) ∧
       ∀ i j : Fin n, i ≠ j → δ ≤ dist (f i) (f j) } :=
     Nat.rec ⟨Fin.elim0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩ fun n prev ↦
-      let h := hstep n prev.1
+      let h := hstep n prev.val
       let x := h.choose
       let hxW := h.choose_spec.1
       let hdist := h.choose_spec.2
-      ⟨Fin.snoc prev.1 x,
-        fun i ↦ Fin.lastCases (by simpa using hxW) (fun j ↦ by simpa using prev.2.1 j) i,
+      ⟨Fin.snoc prev.val x,
+        fun i ↦ Fin.lastCases (by simpa using hxW) (fun j ↦ by simpa using prev.property.1 j) i,
         fun i j hij ↦ by
           induction i using Fin.lastCases with
           | last =>
@@ -196,27 +196,28 @@ private lemma exists_separated_seq_of_not_totallyBounded {X : Type u} [MetricSpa
               exact hdist i'
             | cast j' =>
               simp only [Fin.snoc_castSucc]
-              exact prev.2.2 i' j' fun heq ↦ hij (congrArg Fin.castSucc heq)⟩
-  have hcompat : ∀ n (i : Fin n), (seq (n + 1)).1 i.castSucc = (seq n).1 i := fun n i ↦ by
+              exact prev.property.2 i' j' fun heq ↦ hij (congrArg Fin.castSucc heq)⟩
+  have hcompat : ∀ n (i : Fin n), (seq (n + 1)).val i.castSucc = (seq n).val i := fun n i ↦ by
     simp [seq, Fin.snoc_castSucc]
   have hcompat_le : ∀ {m n : ℕ} (hmn : m ≤ n) (i : Fin m),
-      (seq n).1 ⟨i.1, lt_of_lt_of_le i.2 hmn⟩ = (seq m).1 i := by
+      (seq n).val ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩ = (seq m).val i := by
     intro m n hmn
     induction hmn with
     | refl => intro i; rfl
     | @step k hmk ih =>
       intro i
-      exact (hcompat k ⟨i.1, lt_of_lt_of_le i.2 hmk⟩).trans (ih i)
-  refine ⟨δ, hδ, fun k ↦ (seq (k + 1)).1 (Fin.last k), fun k ↦ (seq (k + 1)).2.1 (Fin.last k), ?_⟩
+      exact (hcompat k ⟨i.val, lt_of_lt_of_le i.isLt hmk⟩).trans (ih i)
+  refine ⟨δ, hδ, fun k ↦ (seq (k + 1)).val (Fin.last k),
+    fun k ↦ (seq (k + 1)).property.1 (Fin.last k), ?_⟩
   intro i j hij
   wlog hlt : i < j generalizing i j
   · rw [dist_comm]
     exact this j i hij.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
-  have hi_eq : (seq (j + 1)).1 ⟨i, Nat.lt_succ_of_lt hlt⟩ = (seq (i + 1)).1 (Fin.last i) :=
+  have hi_eq : (seq (j + 1)).val ⟨i, Nat.lt_succ_of_lt hlt⟩ = (seq (i + 1)).val (Fin.last i) :=
     hcompat_le (Nat.succ_le_of_lt (Nat.lt_succ_of_lt hlt)) (Fin.last i)
   dsimp only
   rw [← hi_eq]
-  exact (seq (j + 1)).2.2 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
+  exact (seq (j + 1)).property.2 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
     (by simp [Fin.ext_iff, ne_of_lt hlt])
 
 /-- In a non-locally-compact completely metrizable topological group $G$ equipped with a compatible
@@ -362,7 +363,7 @@ theorem exists_contraction_of_isAbsoluteRetractForMetrizable
   have hf₀_cont : ContinuousOn f₀ A :=
     (hf₀_A0.union_of_isClosed hf₀_A1 hA0_cl hA1_cl).union_of_isClosed hf₀_A2
       (hA0_cl.union hA1_cl) hA2_cl
-  let f_map : C(A, X) := ⟨fun p ↦ f₀ p.1, continuousOn_iff_continuous_domRestrict.mp hf₀_cont⟩
+  let f_map : C(A, X) := ⟨fun p ↦ f₀ p.val, continuousOn_iff_continuous_domRestrict.mp hf₀_cont⟩
   obtain ⟨H, hH⟩ := hAR.exists_extension hA_cl f_map
   refine ⟨H, fun x ↦ ?_, fun x ↦ ?_, fun t ↦ ?_⟩
   · have hmem : (t0, x) ∈ A := Or.inl (Or.inl ⟨rfl, trivial⟩)
@@ -408,21 +409,21 @@ end ContractionAndCompactSeparation
 section DyadicCurve
 
 private noncomputable def dyadicIndex (t : Set.Ioc (0 : ℝ) 1) : ℕ :=
-  Nat.find (exists_pow_lt_of_lt_one t.2.1 (by norm_num : (2⁻¹ : ℝ) < 1)) - 1
+  Nat.find (exists_pow_lt_of_lt_one t.property.1 (by norm_num : (2⁻¹ : ℝ) < 1)) - 1
 
 private lemma dyadicIndex_spec (t : Set.Ioc (0 : ℝ) 1) :
-    (2⁻¹ : ℝ) ^ (dyadicIndex t + 1) < t.1 ∧ t.1 ≤ (2⁻¹ : ℝ) ^ (dyadicIndex t) := by
-  have hex : ∃ n : ℕ, (2⁻¹ : ℝ) ^ n < t.1 :=
-    exists_pow_lt_of_lt_one t.2.1 (by norm_num : (2⁻¹ : ℝ) < 1)
+    (2⁻¹ : ℝ) ^ (dyadicIndex t + 1) < t.val ∧ t.val ≤ (2⁻¹ : ℝ) ^ (dyadicIndex t) := by
+  have hex : ∃ n : ℕ, (2⁻¹ : ℝ) ^ n < t.val :=
+    exists_pow_lt_of_lt_one t.property.1 (by norm_num : (2⁻¹ : ℝ) < 1)
   set N := Nat.find hex
-  have hN_spec : (2⁻¹ : ℝ) ^ N < t.1 := Nat.find_spec hex
+  have hN_spec : (2⁻¹ : ℝ) ^ N < t.val := Nat.find_spec hex
   have hN_pos : 0 < N := by
     by_contra h0
     have hN0 : N = 0 := Nat.eq_zero_of_not_pos h0
     rw [hN0, pow_zero] at hN_spec
-    linarith [t.2.2]
+    linarith [t.property.2]
   have hN_eq : dyadicIndex t + 1 = N := Nat.sub_add_cancel hN_pos
-  have hle : t.1 ≤ (2⁻¹ : ℝ) ^ (dyadicIndex t) := by
+  have hle : t.val ≤ (2⁻¹ : ℝ) ^ (dyadicIndex t) := by
     by_contra hlt
     push Not at hlt
     have hlt' : dyadicIndex t < N := by omega
@@ -430,7 +431,7 @@ private lemma dyadicIndex_spec (t : Set.Ioc (0 : ℝ) 1) :
   exact ⟨hN_eq.symm ▸ hN_spec, hle⟩
 
 private lemma dyadicIndex_eq_of_mem {t : Set.Ioc (0 : ℝ) 1} {j : ℕ}
-    (hlo : (2⁻¹ : ℝ) ^ (j + 1) < t.1) (hhi : t.1 ≤ (2⁻¹ : ℝ) ^ j) :
+    (hlo : (2⁻¹ : ℝ) ^ (j + 1) < t.val) (hhi : t.val ≤ (2⁻¹ : ℝ) ^ j) :
     dyadicIndex t = j := by
   obtain ⟨hlt', hle'⟩ := dyadicIndex_spec t
   by_contra hne
@@ -488,31 +489,31 @@ private lemma exists_separated_scale_tower
   let scale : ℕ → SeparatedScale G :=
     Nat.rec
       (let s₀ := shrink ((2⁻¹ : ℝ) ^ 2) (by positivity)
-       pickScale s₀.1 s₀.2.1)
+       pickScale s₀.val s₀.property.1)
       (fun j prev ↦
         let ε := min ((2⁻¹ : ℝ) ^ (j + 3)) (prev.δ / 8)
         have hε : 0 < ε := lt_min (by positivity) (by linarith [prev.hδ])
         let s := shrink ε hε
-        pickScale s.1 s.2.1)
+        pickScale s.val s.property.1)
   refine ⟨scale, fun j x hx s ↦ ?_, fun j y hy s ↦ ?_⟩
   · cases j with
-    | zero => exact (shrink ((2⁻¹ : ℝ) ^ 2) (by positivity)).2.2.2 x hx s
+    | zero => exact (shrink ((2⁻¹ : ℝ) ^ 2) (by positivity)).property.2.2 x hx s
     | succ j =>
       let prev := scale j
       let ε := min ((2⁻¹ : ℝ) ^ (j + 3)) (prev.δ / 8)
       have hε : 0 < ε := lt_min (by positivity) (by linarith [prev.hδ])
-      exact lt_of_lt_of_le ((shrink ε hε).2.2.2 x hx s) (min_le_left _ _)
+      exact lt_of_lt_of_le ((shrink ε hε).property.2.2 x hx s) (min_le_left _ _)
   · let prev := scale j
     let ε := min ((2⁻¹ : ℝ) ^ (j + 3)) (prev.δ / 8)
     have hε : 0 < ε := lt_min (by positivity) (by linarith [prev.hδ])
-    exact lt_of_lt_of_le ((shrink ε hε).2.2.2 y hy s) (min_le_right _ _)
+    exact lt_of_lt_of_le ((shrink ε hε).property.2.2 y hy s) (min_le_right _ _)
 
 private noncomputable def twoSegmentPath {G : Type u} [Group G] [TopologicalSpace G]
     (H : C(Set.Icc (0 : ℝ) 1 × G, G)) (x y : G) (u : Set.Icc (0 : ℝ) 1) : G :=
-  if hu : u.1 ≤ (1 : ℝ) / 2 then
-    H (⟨2 * u.1, by linarith [u.2.1], by linarith⟩, x) * y
+  if hu : u.val ≤ (1 : ℝ) / 2 then
+    H (⟨2 * u.val, by linarith [u.property.1], by linarith⟩, x) * y
   else
-    x * H (⟨2 - 2 * u.1, by linarith [u.2.2], by linarith⟩, y)
+    x * H (⟨2 - 2 * u.val, by linarith [u.property.2], by linarith⟩, y)
 
 private lemma twoSegmentPath_zero {G : Type u} [Group G] [TopologicalSpace G]
     (H : C(Set.Icc (0 : ℝ) 1 × G, G)) (hH0 : ∀ g : G, H (0, g) = 1) (x y : G) :
@@ -535,44 +536,45 @@ private lemma twoSegmentPath_one {G : Type u} [Group G] [TopologicalSpace G]
 private lemma continuous_twoSegmentPath {G : Type u} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (H : C(Set.Icc (0 : ℝ) 1 × G, G)) (hH1 : ∀ g : G, H (1, g) = g)
     (x y : G) : Continuous (twoSegmentPath H x y) := by
-  let S₁ : Set (Set.Icc (0 : ℝ) 1) := { u | u.1 ≤ (1 : ℝ) / 2 }
-  let S₂ : Set (Set.Icc (0 : ℝ) 1) := { u | (1 : ℝ) / 2 ≤ u.1 }
-  have hS₁_cl : IsClosed S₁ := isClosed_le continuous_subtype_val continuous_const
-  have hS₂_cl : IsClosed S₂ := isClosed_le continuous_const continuous_subtype_val
+  let S₁ : Set (Set.Icc (0 : ℝ) 1) := { u | u.val ≤ (1 : ℝ) / 2 }
+  let S₂ : Set (Set.Icc (0 : ℝ) 1) := { u | (1 : ℝ) / 2 ≤ u.val }
+  have hS₁_cl : IsClosed S₁ := isClosed_le continuous_subtypeVal continuous_const
+  have hS₂_cl : IsClosed S₂ := isClosed_le continuous_const continuous_subtypeVal
   have hcov : S₁ ∪ S₂ = Set.univ := by ext u; simp [S₁, S₂, le_total]
   let f₁ : Set.Icc (0 : ℝ) 1 → G := fun u ↦
-    H (Set.projIcc (0 : ℝ) 1 zero_le_one (2 * u.1), x) * y
+    H (Set.projIcc (0 : ℝ) 1 zero_le_one (2 * u.val), x) * y
   let f₂ : Set.Icc (0 : ℝ) 1 → G := fun u ↦
-    x * H (Set.projIcc (0 : ℝ) 1 zero_le_one (2 - 2 * u.1), y)
+    x * H (Set.projIcc (0 : ℝ) 1 zero_le_one (2 - 2 * u.val), y)
   have hf₁_cont : Continuous f₁ :=
     (H.continuous.comp
-      ((continuous_projIcc.comp (continuous_const.mul continuous_subtype_val)).prodMk
+      ((continuous_projIcc.comp (continuous_const.mul continuous_subtypeVal)).prodMk
         continuous_const)).mul continuous_const
   have hf₂_cont : Continuous f₂ :=
     continuous_const.mul (H.continuous.comp
       ((continuous_projIcc.comp
-        (continuous_const.sub (continuous_const.mul continuous_subtype_val))).prodMk
+        (continuous_const.sub (continuous_const.mul continuous_subtypeVal))).prodMk
         continuous_const))
   have hP_S₁ : ContinuousOn (twoSegmentPath H x y) S₁ := by
     refine hf₁_cont.continuousOn.congr fun u hu ↦ ?_
-    change u.1 ≤ (1 : ℝ) / 2 at hu
-    have hmem : 2 * u.1 ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [u.2.1], by linarith⟩
-    have hu' : u.1 ≤ (2⁻¹ : ℝ) := by linarith
+    change u.val ≤ (1 : ℝ) / 2 at hu
+    have hmem : 2 * u.val ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [u.property.1], by linarith⟩
+    have hu' : u.val ≤ (2⁻¹ : ℝ) := by linarith
     simp [twoSegmentPath, f₁, hu', Set.projIcc_of_mem zero_le_one hmem]
   have hP_S₂ : ContinuousOn (twoSegmentPath H x y) S₂ := by
     refine hf₂_cont.continuousOn.congr fun u hu ↦ ?_
-    change (1 : ℝ) / 2 ≤ u.1 at hu
+    change (1 : ℝ) / 2 ≤ u.val at hu
     dsimp only [twoSegmentPath, f₂]
     split_ifs with hle
-    · have heq : u.1 = (1 : ℝ) / 2 := le_antisymm hle hu
-      have hmem1 : (2 : ℝ) * u.1 = 1 := by linarith
-      have hmem2 : (2 : ℝ) - 2 * u.1 = 1 := by linarith
-      have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one (2 - 2 * u.1) = 1 := by
+    · have heq : u.val = (1 : ℝ) / 2 := le_antisymm hle hu
+      have hmem1 : (2 : ℝ) * u.val = 1 := by linarith
+      have hmem2 : (2 : ℝ) - 2 * u.val = 1 := by linarith
+      have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one (2 - 2 * u.val) = 1 := by
         ext; simp [hmem2]
-      have harg : (⟨2 * u.1, by linarith [u.2.1], by linarith⟩ : Set.Icc (0 : ℝ) 1) = 1 :=
+      have harg :
+          (⟨2 * u.val, by linarith [u.property.1], by linarith⟩ : Set.Icc (0 : ℝ) 1) = 1 :=
         Subtype.ext hmem1
       rw [harg, hproj, hH1, hH1]
-    · have hmem : 2 - 2 * u.1 ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [u.2.2], by linarith⟩
+    · have hmem : 2 - 2 * u.val ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [u.property.2], by linarith⟩
       rw [Set.projIcc_of_mem zero_le_one hmem]
   rw [← continuousOn_univ, ← hcov]
   exact hP_S₁.union_of_isClosed hP_S₂ hS₁_cl hS₂_cl
@@ -582,15 +584,15 @@ private lemma glue_dyadic_paths {X : Type u} [TopologicalSpace X]
     (hP_match : ∀ j, P j 0 = P (j + 1) 1) :
     ∃ γ : Set.Ioc (0 : ℝ) 1 → X, Continuous γ ∧
       ∀ (j : ℕ) (t : Set.Ioc (0 : ℝ) 1),
-        (2⁻¹ : ℝ) ^ (j + 1) ≤ t.1 → t.1 ≤ (2⁻¹ : ℝ) ^ j →
+        (2⁻¹ : ℝ) ^ (j + 1) ≤ t.val → t.val ≤ (2⁻¹ : ℝ) ^ j →
           ∃ u : Set.Icc (0 : ℝ) 1, γ t = P j u := by
   let param : ℕ → Set.Ioc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 := fun j t ↦
-    Set.projIcc (0 : ℝ) 1 zero_le_one ((2 : ℝ) ^ (j + 1) * t.1 - 1)
+    Set.projIcc (0 : ℝ) 1 zero_le_one ((2 : ℝ) ^ (j + 1) * t.val - 1)
   have hparam_cont : ∀ j, Continuous (param j) := fun j ↦
-    continuous_projIcc.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)
+    continuous_projIcc.comp ((continuous_const.mul continuous_subtypeVal).sub continuous_const)
   let γ : Set.Ioc (0 : ℝ) 1 → X := fun t ↦ P (dyadicIndex t) (param (dyadicIndex t) t)
   have hγ_eq : ∀ (j : ℕ) (t : Set.Ioc (0 : ℝ) 1),
-      (2⁻¹ : ℝ) ^ (j + 1) ≤ t.1 → t.1 ≤ (2⁻¹ : ℝ) ^ j → γ t = P j (param j t) := by
+      (2⁻¹ : ℝ) ^ (j + 1) ≤ t.val → t.val ≤ (2⁻¹ : ℝ) ^ j → γ t = P j (param j t) := by
     intro j t hlo hhi
     rcases lt_or_eq_of_le hlo with hlt | heq
     · have hidx : dyadicIndex t = j := dyadicIndex_eq_of_mem hlt hhi
@@ -598,12 +600,12 @@ private lemma glue_dyadic_paths {X : Type u} [TopologicalSpace X]
     · have ht_eq : t = ⟨(2⁻¹ : ℝ) ^ (j + 1), pow_pos (by norm_num) _,
           pow_le_one₀ (by norm_num) (by norm_num)⟩ := Subtype.ext heq.symm
       have hidx : dyadicIndex t = j + 1 := by rw [ht_eq]; exact dyadicIndex_pow_half j
-      have hmul1 : (2 : ℝ) ^ (j + 1 + 1) * t.1 - 1 = 1 := by
+      have hmul1 : (2 : ℝ) ^ (j + 1 + 1) * t.val - 1 = 1 := by
         rw [← heq, pow_succ, inv_pow]
         have hpos : (2 : ℝ) ^ (j + 1) ≠ 0 := by positivity
         field_simp
         ring
-      have hmul0 : (2 : ℝ) ^ (j + 1) * t.1 - 1 = 0 := by
+      have hmul0 : (2 : ℝ) ^ (j + 1) * t.val - 1 = 0 := by
         rw [← heq, inv_pow]
         have hpos : (2 : ℝ) ^ (j + 1) ≠ 0 := by positivity
         field_simp
@@ -614,16 +616,16 @@ private lemma glue_dyadic_paths {X : Type u} [TopologicalSpace X]
   have hγ_cont : Continuous γ := by
     rw [continuous_iff_continuousAt]
     intro t₀
-    obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one t₀.2.1 (by norm_num : (2⁻¹ : ℝ) < 1)
-    let U : Set (Set.Ioc (0 : ℝ) 1) := { t | (2⁻¹ : ℝ) ^ (J + 1) < t.1 }
-    have hU_open : IsOpen U := isOpen_lt continuous_const continuous_subtype_val
+    obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one t₀.property.1 (by norm_num : (2⁻¹ : ℝ) < 1)
+    let U : Set (Set.Ioc (0 : ℝ) 1) := { t | (2⁻¹ : ℝ) ^ (J + 1) < t.val }
+    have hU_open : IsOpen U := isOpen_lt continuous_const continuous_subtypeVal
     have ht₀_U : t₀ ∈ U := lt_trans
       (pow_lt_pow_right_of_lt_one₀ (by norm_num) (by norm_num) (Nat.lt_succ_self J)) hJ
     let F : ℕ → Set (Set.Ioc (0 : ℝ) 1) :=
-      fun j ↦ { t | (2⁻¹ : ℝ) ^ (j + 1) ≤ t.1 ∧ t.1 ≤ (2⁻¹ : ℝ) ^ j }
+      fun j ↦ { t | (2⁻¹ : ℝ) ^ (j + 1) ≤ t.val ∧ t.val ≤ (2⁻¹ : ℝ) ^ j }
     have hF_cl : ∀ j, IsClosed (F j) := fun j ↦
-      (isClosed_le continuous_const continuous_subtype_val).inter
-        (isClosed_le continuous_subtype_val continuous_const)
+      (isClosed_le continuous_const continuous_subtypeVal).inter
+        (isClosed_le continuous_subtypeVal continuous_const)
     have hF_cont : ∀ j, ContinuousOn γ (F j) := fun j ↦
       ((hP_cont j).comp (hparam_cont j)).continuousOn.congr fun t ht ↦ hγ_eq j t ht.1 ht.2
     have hU_sub : U ⊆ ⋃ j ∈ Finset.range (J + 1), F j := by
@@ -634,7 +636,7 @@ private lemma glue_dyadic_paths {X : Type u} [TopologicalSpace X]
         push Not at hge
         have hpow : (2⁻¹ : ℝ) ^ (dyadicIndex t) ≤ (2⁻¹ : ℝ) ^ (J + 1) :=
           pow_le_pow_of_le_one (by norm_num) (by norm_num) hge
-        have htU : (2⁻¹ : ℝ) ^ (J + 1) < t.1 := ht
+        have htU : (2⁻¹ : ℝ) ^ (J + 1) < t.val := ht
         linarith
       exact Set.mem_iUnion₂.mpr ⟨dyadicIndex t, Finset.mem_range.mpr hidx_lt, hlo.le, hhi⟩
     have hcont_union : ContinuousOn γ (⋃ j ∈ Finset.range (J + 1), F j) := by
@@ -668,7 +670,7 @@ theorem exists_curve_avoiding_isCompact
       ∀ E : Set G, IsCompact E →
         ∃ γ : Set.Ioc (0 : ℝ) 1 → G, Continuous γ ∧
           ∀ (j : ℕ) (t : Set.Ioc (0 : ℝ) 1),
-            (2⁻¹ : ℝ) ^ (j + 1) ≤ t.1 → t.1 ≤ (2⁻¹ : ℝ) ^ j →
+            (2⁻¹ : ℝ) ^ (j + 1) ≤ t.val → t.val ≤ (2⁻¹ : ℝ) ^ j →
               dist (1 : G) (γ t) < (2⁻¹ : ℝ) ^ (j + 1) ∧
                 ∀ e ∈ E, η j ≤ dist (γ t) e := by
   obtain ⟨H, hH0, hH1, hHone⟩ := exists_contraction_of_isAbsoluteRetractForMetrizable hAR (1 : G)
@@ -690,12 +692,12 @@ theorem exists_curve_avoiding_isCompact
        ⟨(scale 0).b h0.choose, (scale 0).hb_ball h0.choose, h0.choose_spec⟩)
       (fun j prev ↦
         let hj := exists_index_forall_le_dist_of_isCompact
-          (scale (j + 1)).hδ (scale (j + 1)).hb_sep (havoid_comp prev.1)
+          (scale (j + 1)).hδ (scale (j + 1)).hb_sep (havoid_comp prev.val)
         ⟨(scale (j + 1)).b hj.choose, (scale (j + 1)).hb_ball hj.choose, fun e he ↦
-          hj.choose_spec e ⟨(0, e), ⟨Set.mem_univ _, he⟩, by simp [hH0 prev.1]⟩⟩)
-  let x : ℕ → G := fun j ↦ (xStep j).1
-  have hx_ball : ∀ j, dist (1 : G) (x j) < (scale j).ρ := fun j ↦ (xStep j).2.1
-  have hx_far : ∀ j, ∀ e ∈ E, (scale j).δ / 4 ≤ dist (x j) e := fun j ↦ (xStep j).2.2
+          hj.choose_spec e ⟨(0, e), ⟨Set.mem_univ _, he⟩, by simp [hH0 prev.val]⟩⟩)
+  let x : ℕ → G := fun j ↦ (xStep j).val
+  have hx_ball : ∀ j, dist (1 : G) (x j) < (scale j).ρ := fun j ↦ (xStep j).property.1
+  have hx_far : ∀ j, ∀ e ∈ E, (scale j).δ / 4 ≤ dist (x j) e := fun j ↦ (xStep j).property.2
   have hx_succ_path_far : ∀ j (s : Set.Icc (0 : ℝ) 1), ∀ e ∈ E,
       (scale (j + 1)).δ / 4 ≤ dist (H (s, x j) * x (j + 1)) e := by
     intro j s e he
@@ -713,7 +715,7 @@ theorem exists_curve_avoiding_isCompact
       rw [pow_succ]; ring
     dsimp only [P, twoSegmentPath]
     split_ifs with hu
-    · let s : Set.Icc (0 : ℝ) 1 := ⟨2 * u.1, by linarith [u.2.1], by linarith⟩
+    · let s : Set.Icc (0 : ℝ) 1 := ⟨2 * u.val, by linarith [u.property.1], by linarith⟩
       have h1 := hscale_bound j (x j) (hx_ball j) s
       have h2 : dist (1 : G) (x (j + 1)) < (2⁻¹ : ℝ) ^ (j + 3) := by
         simpa [hH1, Nat.add_assoc] using hscale_bound (j + 1) (x (j + 1)) (hx_ball (j + 1)) 1
@@ -723,7 +725,7 @@ theorem exists_curve_avoiding_isCompact
       have hshift : dist (H (s, x j)) (H (s, x j) * x (j + 1)) = dist (1 : G) (x (j + 1)) := by
         simpa using hmL_inv (1 : G) (x (j + 1)) (H (s, x j))
       linarith
-    · let s : Set.Icc (0 : ℝ) 1 := ⟨2 - 2 * u.1, by linarith [u.2.2], by linarith⟩
+    · let s : Set.Icc (0 : ℝ) 1 := ⟨2 - 2 * u.val, by linarith [u.property.2], by linarith⟩
       have h1 : dist (1 : G) (x j) < (2⁻¹ : ℝ) ^ (j + 2) := by
         simpa [hH1] using hscale_bound j (x j) (hx_ball j) 1
       have h2 := hscale_bound (j + 1) (x (j + 1)) (hx_ball (j + 1)) s
@@ -738,7 +740,7 @@ theorem exists_curve_avoiding_isCompact
     dsimp only [P, twoSegmentPath]
     split_ifs with hu
     · exact (min_le_right _ _).trans (hx_succ_path_far j _ e he)
-    · let s : Set.Icc (0 : ℝ) 1 := ⟨2 - 2 * u.1, by linarith [u.2.2], by linarith⟩
+    · let s : Set.Icc (0 : ℝ) 1 := ⟨2 - 2 * u.val, by linarith [u.property.2], by linarith⟩
       have hfar := hx_far j e he
       have hsmall := hscale_next_theta j (x (j + 1)) (hx_ball (j + 1)) s
       have htri := dist_triangle (x j) (x j * H (s, x (j + 1))) e
@@ -917,16 +919,16 @@ theorem hasTorunczykDiscreteCellsProperty_of_topologicalGroup
   let step : (n : ℕ) →
       { g : Fin n → HilbertCube → G //
         (∀ i, Continuous (g i)) ∧
-        (∀ (i : Fin n) (z : HilbertCube), dist (f i.1 z) (g i z) < r (f i.1 z)) ∧
+        (∀ (i : Fin n) (z : HilbertCube), dist (f i.val z) (g i z) < r (f i.val z)) ∧
         (∀ (i j : Fin n), i < j → ∀ (k : ℕ) (z w : HilbertCube),
-          (2⁻¹ : ℝ) ^ (k + 1) ≤ r (f j.1 z) → r (f j.1 z) ≤ (2⁻¹ : ℝ) ^ k →
+          (2⁻¹ : ℝ) ^ (k + 1) ≤ r (f j.val z) → r (f j.val z) ≤ (2⁻¹ : ℝ) ^ k →
             η k ≤ dist (g j z) (g i w)) } :=
     Nat.rec
       ⟨Fin.elim0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩
       fun n prev ↦
-        let prevUnion : Set G := ⋃ i : Fin n, Set.range (prev.1 i)
+        let prevUnion : Set G := ⋃ i : Fin n, Set.range (prev.val i)
         have hprev_comp : IsCompact prevUnion :=
-          isCompact_iUnion fun i ↦ isCompact_range (prev.2.1 i)
+          isCompact_iUnion fun i ↦ isCompact_range (prev.property.1 i)
         let En : Set G := (fun p : G × G ↦ p.1⁻¹ * p.2) '' (Set.range (f n) ×ˢ prevUnion)
         have hEn_comp : IsCompact En :=
           ((isCompact_range (hf n)).prod hprev_comp).image (continuous_fst.inv.mul continuous_snd)
@@ -945,19 +947,20 @@ theorem hasTorunczykDiscreteCellsProperty_of_topologicalGroup
           exact h1.trans hlo
         have hgn_sep : ∀ (i : Fin n) (k : ℕ) (z w : HilbertCube),
             (2⁻¹ : ℝ) ^ (k + 1) ≤ r (f n z) → r (f n z) ≤ (2⁻¹ : ℝ) ^ k →
-              η k ≤ dist (gn z) (prev.1 i w) := by
+              η k ≤ dist (gn z) (prev.val i w) := by
           intro i k z w hlo hhi
           let t : Set.Ioc (0 : ℝ) 1 := ⟨r (f n z), hr_mem_Ioc (f n z)⟩
-          have hmem : (f n z)⁻¹ * prev.1 i w ∈ En :=
-            ⟨(f n z, prev.1 i w), ⟨⟨z, rfl⟩, Set.mem_iUnion.mpr ⟨i, ⟨w, rfl⟩⟩⟩, rfl⟩
+          have hmem : (f n z)⁻¹ * prev.val i w ∈ En :=
+            ⟨(f n z, prev.val i w), ⟨⟨z, rfl⟩, Set.mem_iUnion.mpr ⟨i, ⟨w, rfl⟩⟩⟩, rfl⟩
           have h2 := (hc.choose_spec.2 k t hlo hhi).2 _ hmem
-          have hshift : dist (gn z) (prev.1 i w) = dist (γ t) ((f n z)⁻¹ * prev.1 i w) := by
-            simpa [gn, t, mul_assoc] using hmL'_inv (γ t) ((f n z)⁻¹ * prev.1 i w) (f n z)
+          have hshift : dist (gn z) (prev.val i w) = dist (γ t) ((f n z)⁻¹ * prev.val i w) := by
+            simpa [gn, t, mul_assoc] using hmL'_inv (γ t) ((f n z)⁻¹ * prev.val i w) (f n z)
           rwa [hshift]
-        ⟨Fin.snoc prev.1 gn,
-          fun i ↦ Fin.lastCases (by simpa using hgn_cont) (fun j ↦ by simpa using prev.2.1 j) i,
+        ⟨Fin.snoc prev.val gn,
+          fun i ↦ Fin.lastCases (by simpa using hgn_cont)
+            (fun j ↦ by simpa using prev.property.1 j) i,
           fun i z ↦ Fin.lastCases (by simpa using hgn_close z)
-            (fun j ↦ by simpa using prev.2.2.1 j z) i,
+            (fun j ↦ by simpa using prev.property.2.1 j z) i,
           fun i j hij k z w hlo hhi ↦ by
             induction j using Fin.lastCases with
             | last =>
@@ -969,27 +972,29 @@ theorem hasTorunczykDiscreteCellsProperty_of_topologicalGroup
               | last => exact absurd hij (not_lt.mpr (Fin.le_last _))
               | cast i' =>
                 simp only [Fin.snoc_castSucc]
-                exact prev.2.2.2 i' j' hij k z w hlo hhi⟩
-  have hstep_compat : ∀ (n : ℕ) (i : Fin n), (step (n + 1)).1 i.castSucc = (step n).1 i :=
+                exact prev.property.2.2 i' j' hij k z w hlo hhi⟩
+  have hstep_compat : ∀ (n : ℕ) (i : Fin n), (step (n + 1)).val i.castSucc = (step n).val i :=
     fun n i ↦ by simp [step, Fin.snoc_castSucc]
   have hstep_le : ∀ {m n : ℕ} (hmn : m ≤ n) (i : Fin m),
-      (step n).1 ⟨i.1, lt_of_lt_of_le i.2 hmn⟩ = (step m).1 i := by
+      (step n).val ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩ = (step m).val i := by
     intro m n hmn
     induction hmn with
     | refl => intro i; rfl
-    | @step k hmk ih => intro i; exact (hstep_compat k ⟨i.1, lt_of_lt_of_le i.2 hmk⟩).trans (ih i)
-  let g : ℕ → HilbertCube → G := fun n ↦ (step (n + 1)).1 (Fin.last n)
+    | @step k hmk ih =>
+      intro i
+      exact (hstep_compat k ⟨i.val, lt_of_lt_of_le i.isLt hmk⟩).trans (ih i)
+  let g : ℕ → HilbertCube → G := fun n ↦ (step (n + 1)).val (Fin.last n)
   have hg_close : ∀ n z, dist (f n z) (g n z) < r (f n z) := fun n z ↦
-    (step (n + 1)).2.2.1 (Fin.last n) z
+    (step (n + 1)).property.2.1 (Fin.last n) z
   have hg_sep : ∀ {m n : ℕ}, m < n → ∀ (k : ℕ) (z w : HilbertCube),
       (2⁻¹ : ℝ) ^ (k + 1) ≤ r (f n z) → r (f n z) ≤ (2⁻¹ : ℝ) ^ k →
         η k ≤ dist (g n z) (g m w) := by
     intro m n hmn k z w hlo hhi
-    have hm_eq : (step (n + 1)).1 ⟨m, Nat.lt_succ_of_lt hmn⟩ = g m :=
+    have hm_eq : (step (n + 1)).val ⟨m, Nat.lt_succ_of_lt hmn⟩ = g m :=
       hstep_le (Nat.succ_le_of_lt (Nat.lt_succ_of_lt hmn)) (Fin.last m)
     rw [← hm_eq]
-    exact (step (n + 1)).2.2.2 ⟨m, Nat.lt_succ_of_lt hmn⟩ (Fin.last n) hmn k z w hlo hhi
-  refine ⟨g, fun n ↦ (step (n + 1)).2.1 (Fin.last n), fun n z ↦ ?_,
+    exact (step (n + 1)).property.2.2 ⟨m, Nat.lt_succ_of_lt hmn⟩ (Fin.last n) hmn k z w hlo hhi
+  refine ⟨g, fun n ↦ (step (n + 1)).property.1 (Fin.last n), fun n z ↦ ?_,
     isDiscreteFamily_range_of_dyadic_sep hr_pos hr_le hr_lip hη_pos hg_close hg_sep⟩
   obtain ⟨U, hU, hball⟩ := hr_ball (f n z)
   refine ⟨U, hU, hball (Metric.mem_ball_self (hr_pos _)), hball ?_⟩

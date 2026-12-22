@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Index.Basic
 
 import PaperLib.NumberTheory.NumberField.RootDiscriminant
 import PaperLib.RingTheory.AdjoinRoot.Uchida
-import TauCeti.Algebra.Polynomial.MapZMod
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.NumberTheory.NumberField.Index.DedekindCriterion
 import TauCeti.NumberTheory.NumberField.Minpoly
@@ -93,6 +93,8 @@ Lean axioms:
   1989, `doi:10.1017/cbo9780511661952`.
 * P. Ribenboim, *Classical Theory of Algebraic Numbers*, Universitext, Springer, 2001,
   `doi:10.1007/978-0-387-21690-4`.
+* Sumandeep Kaur, Surender Kumar, László Remete, *On the index of power compositional
+  polynomials*, arXiv:2404.17351 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,17 +113,17 @@ open TauCeti.NumberField.IntegralPrimitiveElement
 minimal polynomial have the same index. -/
 theorem index_eq_of_minpoly_eq {K₁ K₂ : Type*} [Field K₁] [NumberField K₁]
     [Field K₂] [NumberField K₂] (θ₁ : IntegralPrimitiveElement K₁)
-    (θ₂ : IntegralPrimitiveElement K₂) (hmin : minpoly ℤ θ₁.1 = minpoly ℤ θ₂.1) :
+    (θ₂ : IntegralPrimitiveElement K₂) (hmin : minpoly ℤ θ₁.val = minpoly ℤ θ₂.val) :
     θ₁.index = θ₂.index := by
   have hminQ : minpoly ℚ θ₁.powerBasis.gen = minpoly ℚ θ₂.powerBasis.gen := by
     rw [powerBasis_gen, powerBasis_gen, _root_.NumberField.RingOfIntegers.minpoly_rat_coe,
       _root_.NumberField.RingOfIntegers.minpoly_rat_coe, hmin]
   let e : K₁ ≃ₐ[ℚ] K₂ := θ₁.powerBasis.equivOfMinpoly θ₂.powerBasis hminQ
-  have he : e (θ₁.1 : K₁) = (θ₂.1 : K₂) := by
+  have he : e (θ₁.val : K₁) = (θ₂.val : K₂) := by
     rw [← θ₁.powerBasis_gen, PowerBasis.equivOfMinpoly_gen, θ₂.powerBasis_gen]
   let ψ : 𝓞 K₁ ≃ₐ[ℤ] 𝓞 K₂ :=
     (_root_.NumberField.RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv
-  have hψ : ψ θ₁.1 = θ₂.1 := by
+  have hψ : ψ θ₁.val = θ₂.val := by
     apply _root_.NumberField.RingOfIntegers.ext
     simpa [ψ] using he
   have hadj : θ₁.adjoin.map ψ.toAlgHom = θ₂.adjoin := by
@@ -139,12 +141,12 @@ theorem index_eq_of_minpoly_eq {K₁ K₂ : Type*} [Field K₁] [NumberField K�
 for a prime `p`, then `p` does not divide the index `[𝓞 K : ℤ[θ]]`. -/
 theorem not_dvd_index_of_eisenstein {K : Type*} [Field K] [NumberField K]
     (θ : IntegralPrimitiveElement K) {p : ℕ} [Fact p.Prime]
-    (hcoeff : ∀ i < (minpoly ℤ θ.1).natDegree, (p : ℤ) ∣ (minpoly ℤ θ.1).coeff i)
-    (h0 : ¬ (p : ℤ) ^ 2 ∣ (minpoly ℤ θ.1).coeff 0) : ¬ p ∣ θ.index := by
-  set f := minpoly ℤ θ.1 with hf_def
+    (hcoeff : ∀ i < (minpoly ℤ θ.val).natDegree, (p : ℤ) ∣ (minpoly ℤ θ.val).coeff i)
+    (h0 : ¬ (p : ℤ) ^ 2 ∣ (minpoly ℤ θ.val).coeff 0) : ¬ p ∣ θ.index := by
+  set f := minpoly ℤ θ.val with hf_def
   set n := f.natDegree
-  have hfmon : f.Monic := minpoly.monic θ.1.isIntegral
-  have hnpos : 0 < n := minpoly.natDegree_pos θ.1.isIntegral
+  have hfmon : f.Monic := minpoly.monic θ.val.isIntegral
+  have hnpos : 0 < n := minpoly.natDegree_pos θ.val.isIntegral
   let H : ℤ[X] := ∑ i ∈ Finset.range n, C (f.coeff i / (p : ℤ)) * X ^ i
   have hH : C (p : ℤ) * H = f - ∏ _ : Unit, (X : ℤ[X]) ^ n := by
     rw [Fintype.prod_unique]
@@ -190,26 +192,26 @@ theorem dvd_index_iff_exists_mem_span_sq {K : Type*} [Field K] [NumberField K]
     (θ : IntegralPrimitiveElement K) {p : ℕ} (hp : p.Prime) :
     p ∣ θ.index ↔
       ∃ g : ℤ[X], g.Monic ∧ Irreducible (g.map (Int.castRingHom (ZMod p))) ∧
-        minpoly ℤ θ.1 ∈ Ideal.span {(p : ℤ[X]), g} ^ 2 := by
+        minpoly ℤ θ.val ∈ Ideal.span {(p : ℤ[X]), g} ^ 2 := by
   -- Step 1: factor `f mod p` into distinct monic irreducibles and apply Dedekind's criterion.
   classical
   have : Fact p.Prime := ⟨hp⟩
-  set f := minpoly ℤ θ.1
+  set f := minpoly ℤ θ.val
   let π := Int.castRingHom (ZMod p)
   set f_bar := f.map π
-  have hf_mon : f.Monic := minpoly.monic θ.1.isIntegral
+  have hf_mon : f.Monic := minpoly.monic θ.val.isIntegral
   have hf_bar_mon : f_bar.Monic := hf_mon.map π
   have hf_bar_ne : f_bar ≠ 0 := hf_bar_mon.ne_zero
   set facs := UniqueFactorizationMonoid.normalizedFactors f_bar
   let S := facs.toFinset
   let φ : S → (ZMod p)[X] := Subtype.val
-  let e : S → ℕ := fun i ↦ facs.count i.1
+  let e : S → ℕ := fun i ↦ facs.count i.val
   have hφ : ∀ i : S, Irreducible (φ i) := fun i ↦
-    (Polynomial.mem_normalizedFactors_iff hf_bar_ne).mp (Multiset.mem_toFinset.mp i.2) |>.1
+    (Polynomial.mem_normalizedFactors_iff hf_bar_ne).mp (Multiset.mem_toFinset.mp i.property) |>.1
   have hφm : ∀ i : S, (φ i).Monic := fun i ↦
-    (Polynomial.mem_normalizedFactors_iff hf_bar_ne).mp (Multiset.mem_toFinset.mp i.2) |>.2.1
+    (Polynomial.mem_normalizedFactors_iff hf_bar_ne).mp (Multiset.mem_toFinset.mp i.property) |>.2.1
   have he : ∀ i : S, 0 < e i := fun i ↦
-    Multiset.count_pos.mpr (Multiset.mem_toFinset.mp i.2)
+    Multiset.count_pos.mpr (Multiset.mem_toFinset.mp i.property)
   have hprod_eq : f_bar = ∏ i : S, φ i ^ e i := by
     have hf_eq_prod : facs.prod = f_bar := by
       simpa [hf_bar_mon.leadingCoeff] using Polynomial.leadingCoeff_mul_prod_normalizedFactors f_bar
@@ -302,12 +304,12 @@ has index `1` (i.e. `ℤ[θ] = 𝓞 K`) if and only if `minpoly ℤ θ.1 ∉ M ^
 ideal `M` of `ℤ[X]`. -/
 theorem index_eq_one_iff_forall_isMaximal_notMem_sq {K : Type*} [Field K] [NumberField K]
     (θ : IntegralPrimitiveElement K) :
-    θ.index = 1 ↔ ∀ M : Ideal ℤ[X], M.IsMaximal → minpoly ℤ θ.1 ∉ M ^ 2 := by
+    θ.index = 1 ↔ ∀ M : Ideal ℤ[X], M.IsMaximal → minpoly ℤ θ.val ∉ M ^ 2 := by
   constructor
   · intro h1 M hM hmem
-    have hf_mem : minpoly ℤ θ.1 ∈ M := Ideal.pow_le_self two_ne_zero hmem
+    have hf_mem : minpoly ℤ θ.val ∈ M := Ideal.pow_le_self two_ne_zero hmem
     obtain ⟨p, g, hp, hg_mon, hg_irr, rfl⟩ :=
-      (Ideal.isMaximal_int_poly_iff_of_monic_mem (minpoly.monic θ.1.isIntegral) hf_mem).mp hM
+      (Ideal.isMaximal_int_poly_iff_of_monic_mem (minpoly.monic θ.val.isIntegral) hf_mem).mp hM
     have hdvd : p ∣ θ.index :=
       (dvd_index_iff_exists_mem_span_sq θ hp).mpr ⟨g, hg_mon, hg_irr, hmem⟩
     rw [h1] at hdvd
@@ -347,7 +349,7 @@ theorem minpoly_adjoinRootPrimitiveElement {f : ℤ[X]} (hf : f.Monic)
     (hirr : Irreducible (f.map (algebraMap ℤ ℚ))) :
     @minpoly ℤ (@_root_.NumberField.RingOfIntegers (AdjoinRoot (f.map (algebraMap ℤ ℚ)))
         (@AdjoinRoot.instField _ _ _ ⟨hirr⟩))
-      _ _ _ (adjoinRootPrimitiveElement hf hirr).1 = f := by
+      _ _ _ (adjoinRootPrimitiveElement hf hirr).val = f := by
   have : Fact (Irreducible (f.map (algebraMap ℤ ℚ))) := ⟨hirr⟩
   apply Polynomial.map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
   rw [← _root_.NumberField.RingOfIntegers.minpoly_rat_coe]
@@ -382,7 +384,7 @@ any integral primitive element `θ` of `K` with `minpoly ℤ θ.1 = f`,
 `intIndex hf hirr = θ.index`. -/
 theorem intIndex_eq_index {f : ℤ[X]} (hf : f.Monic)
     (hirr : Irreducible (f.map (algebraMap ℤ ℚ))) {K : Type*} [Field K] [NumberField K]
-    (θ : IntegralPrimitiveElement K) (hmin : minpoly ℤ θ.1 = f) :
+    (θ : IntegralPrimitiveElement K) (hmin : minpoly ℤ θ.val = f) :
     intIndex hf hirr = θ.index := by
   have : Fact (Irreducible (f.map (algebraMap ℤ ℚ))) := ⟨hirr⟩
   rw [intIndex_def]
@@ -423,18 +425,18 @@ theorem isMonogenic_iff_index_eq_one {f : ℤ[X]} (hf : f.Monic)
 /-- For any integral primitive element `θ` with minimal polynomial `f` over `ℤ`, `f` is monogenic
 if and only if `θ.index = 1`. -/
 theorem isMonogenic_iff_of_minpoly {K : Type*} [Field K] [NumberField K]
-    (θ : IntegralPrimitiveElement K) {f : ℤ[X]} (hmin : minpoly ℤ θ.1 = f) :
+    (θ : IntegralPrimitiveElement K) {f : ℤ[X]} (hmin : minpoly ℤ θ.val = f) :
     IsMonogenic f ↔ θ.index = 1 := by
-  have hf : f.Monic := hmin ▸ minpoly.monic θ.1.isIntegral
+  have hf : f.Monic := hmin ▸ minpoly.monic θ.val.isIntegral
   have hirr : Irreducible (f.map (algebraMap ℤ ℚ)) :=
-    hf.irreducible_iff_irreducible_map_fraction_map.mp (hmin ▸ minpoly.irreducible θ.1.isIntegral)
+    hf.irreducible_iff_irreducible_map_fraction_map.mp (hmin ▸ minpoly.irreducible θ.val.isIntegral)
   rw [isMonogenic_iff_index_eq_one hf hirr, intIndex_eq_index hf hirr θ hmin]
 
 /-- For any integral primitive element `θ` with minimal polynomial `f` over `ℤ`, `f` is monogenic
 if and only if `ℤ[θ] = 𝓞 K`. -/
 theorem isMonogenic_iff_adjoin_eq_top {K : Type*} [Field K] [NumberField K]
-    (θ : IntegralPrimitiveElement K) {f : ℤ[X]} (hmin : minpoly ℤ θ.1 = f) :
-    IsMonogenic f ↔ Algebra.adjoin ℤ {θ.1} = ⊤ := by
+    (θ : IntegralPrimitiveElement K) {f : ℤ[X]} (hmin : minpoly ℤ θ.val = f) :
+    IsMonogenic f ↔ Algebra.adjoin ℤ {θ.val} = ⊤ := by
   rw [isMonogenic_iff_of_minpoly θ hmin, IntegralPrimitiveElement.index_eq_one_iff, θ.adjoin_def]
 
 /-- A monic, rationally irreducible integer polynomial with squarefree discriminant is
@@ -461,7 +463,8 @@ theorem not_dvd_intIndex_iff_dedekind {f : ℤ[X]} (hf : f.Monic)
     ¬ p ∣ intIndex hf hirr ↔ ∀ i, e i = 1 ∨ ¬ φ i ∣ H.map (Int.castRingHom (ZMod p)) := by
   have : Fact (Irreducible (f.map (algebraMap ℤ ℚ))) := ⟨hirr⟩
   rw [intIndex_def]
-  have hH' : C (p : ℤ) * H = minpoly ℤ (adjoinRootPrimitiveElement hf hirr).1 - ∏ i, Φ i ^ e i := by
+  have hH' : C (p : ℤ) * H =
+      minpoly ℤ (adjoinRootPrimitiveElement hf hirr).val - ∏ i, Φ i ^ e i := by
     rw [minpoly_adjoinRootPrimitiveElement hf hirr]
     exact hH
   exact (adjoinRootPrimitiveElement hf hirr).not_dvd_index_iff hφ hφm hinj he hΦ hH'
@@ -565,7 +568,7 @@ theorem intIndex_X_sq_add_one (hf : (X ^ 2 + 1 : ℤ[X]).Monic)
   have : Fact (Irreducible ((X ^ 2 + 1 : ℤ[X]).map (algebraMap ℤ ℚ))) := ⟨hirr⟩
   rw [intIndex_def]
   exact GaussianRationals.index_eq_one
-    (minpoly_adjoinRootPrimitiveElement hf hirr) (adjoinRootPrimitiveElement hf hirr).2
+    (minpoly_adjoinRootPrimitiveElement hf hirr) (adjoinRootPrimitiveElement hf hirr).property
 
 /-- The polynomial `X ^ 2 + 1 : ℤ[X]` is monogenic (even though its discriminant `-4` is not
 squarefree). -/
@@ -582,15 +585,15 @@ theorem intIndex_X_sq_add_four (hf : (X ^ 2 + 4 : ℤ[X]).Monic)
   have : Fact (Irreducible ((X ^ 2 + 4 : ℤ[X]).map (algebraMap ℤ ℚ))) := ⟨hirr⟩
   let K := AdjoinRoot ((X ^ 2 + 4 : ℤ[X]).map (algebraMap ℤ ℚ))
   let θ := adjoinRootPrimitiveElement hf hirr
-  have hθsq : (θ.1 : K) ^ 2 = -4 := by
+  have hθsq : (θ.val : K) ^ 2 = -4 := by
     have ha := congrArg (algebraMap (𝓞 K) K)
-      (congrArg (Polynomial.aeval θ.1) (minpoly_adjoinRootPrimitiveElement hf hirr).symm)
-    have hz : aeval θ.1 (minpoly ℤ θ.1) = 0 := minpoly.aeval ℤ θ.1
+      (congrArg (Polynomial.aeval θ.val) (minpoly_adjoinRootPrimitiveElement hf hirr).symm)
+    have hz : aeval θ.val (minpoly ℤ θ.val) = 0 := minpoly.aeval ℤ θ.val
     rw [hz, map_zero] at ha
     simp only [map_add, map_pow, map_ofNat, aeval_X] at ha
     rw [← _root_.NumberField.RingOfIntegers.coe_eq_algebraMap] at ha
     linear_combination ha
-  let ωK : K := (θ.1 : K) / 2
+  let ωK : K := (θ.val : K) / 2
   have hωsq : ωK ^ 2 = -1 := by
     dsimp only [ωK]
     rw [div_pow, hθsq]
@@ -618,9 +621,9 @@ theorem intIndex_X_sq_add_four (hf : (X ^ 2 + 4 : ℤ[X]).Monic)
     exact (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hωint) hmon1
       (minpoly.isIntegrallyClosed_dvd hωint haevalK) (by rw [hdeg1]; exact h2le)).symm
   have hωgen : Algebra.adjoin ℚ {(ω : K)} = ⊤ := by
-    rw [eq_top_iff, ← θ.2, Algebra.adjoin_le_iff, Set.singleton_subset_iff]
-    have hθω : (θ.1 : K) = 2 * (ω : K) := by
-      change (θ.1 : K) = 2 * ((θ.1 : K) / 2)
+    rw [eq_top_iff, ← θ.property, Algebra.adjoin_le_iff, Set.singleton_subset_iff]
+    have hθω : (θ.val : K) = 2 * (ω : K) := by
+      change (θ.val : K) = 2 * ((θ.val : K) / 2)
       ring
     rw [hθω]
     exact Subalgebra.mul_mem _ (ofNat_mem _ 2) (Algebra.subset_adjoin (Set.mem_singleton _))

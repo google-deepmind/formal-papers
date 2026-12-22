@@ -31,6 +31,11 @@ In `namespace ProbabilityTheory`:
   `flowDiv (latticeFlow d ℓ) x = (if x = 0 then 1 else 0) - boxUniform d ℓ x`, support inside
   `latticeBlock d ℓ`, and dyadic-shell pointwise decay `latticeFlow_le_shell_sum` /
   `latticeFlow_le_full_sum`.
+
+## References
+
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,11 @@ $C$-sets, $\mathrm{central}^\ast$-sets, and $C^\ast$-sets in commutative additiv
 - `Set.IsAddJSet.prod`.
 - `Set.isAddCSet_even_pnat`, `Set.not_isAddCSet_singleton_pnat`, `Set.isAddCStarSet_even_pnat`,
   `Set.isAddCStarSet_ne_zero_int`.
+
+## References
+
+* Aninda Chakraborty, *Combined Algebraic Properties in Gaussian and Quaternion Ring*,
+  arXiv:2010.10306 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -174,13 +179,13 @@ theorem not_isAddJSet_empty {S : Type*} [AddCommSemigroup S] [Nonempty S] :
 
 private lemma blockIdx_injective {ι : Type} [Fintype ι] (e : ι ≃ Fin (Fintype.card ι)) :
     Function.Injective (fun p : ℕ+ × ι ↦
-      (⟨Fintype.card ι * ((p.1 : ℕ) - 1) + (e p.2).1 + 1, Nat.succ_pos _⟩ : ℕ+)) := by
+      (⟨Fintype.card ι * ((p.1 : ℕ) - 1) + (e p.2).val + 1, Nat.succ_pos _⟩ : ℕ+)) := by
   rintro ⟨n₁, i₁⟩ ⟨n₂, i₂⟩ h
-  have hval : Fintype.card ι * ((n₁ : ℕ) - 1) + (e i₁).1 =
-      Fintype.card ι * ((n₂ : ℕ) - 1) + (e i₂).1 := by
+  have hval : Fintype.card ι * ((n₁ : ℕ) - 1) + (e i₁).val =
+      Fintype.card ι * ((n₂ : ℕ) - 1) + (e i₂).val := by
     have := congrArg PNat.val h; dsimp at this; omega
   clear h
-  have hi₁ := (e i₁).2; have hi₂ := (e i₂).2
+  have hi₁ := (e i₁).isLt; have hi₂ := (e i₂).isLt
   have hn : (n₁ : ℕ) - 1 = (n₂ : ℕ) - 1 := by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -241,11 +246,11 @@ theorem IsAddJSet.or_of_union {S : Type*} [AddCommSemigroup S] {A₁ A₂ : Set 
   have hι_univ : (Finset.univ : Finset ι).Nonempty := Finset.univ_nonempty
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   let blockIdx : ℕ+ × ι ↪ ℕ+ :=
-    ⟨fun p ↦ ⟨Fintype.card ι * ((p.1 : ℕ) - 1) + (e p.2).1 + 1, Nat.succ_pos _⟩,
+    ⟨fun p ↦ ⟨Fintype.card ι * ((p.1 : ℕ) - 1) + (e p.2).val + 1, Nat.succ_pos _⟩,
       blockIdx_injective e⟩
   let g : (ι → ↥F₁ × ↥F₂) → (ℕ+ → S) := fun w n ↦
     Finset.univ.nonemptyAddSum hι_univ
-      (fun i ↦ (w i).1.1 (blockIdx (n, i)) + (w i).2.1 (blockIdx (n, i)))
+      (fun i ↦ (w i).1.val (blockIdx (n, i)) + (w i).2.val (blockIdx (n, i)))
   let x₁₀ : ↥F₁ := ⟨f₁₀, hf₁₀⟩
   let x₂₀ : ↥F₂ := ⟨f₂₀, hf₂₀⟩
   have hG_ne : ((Finset.univ : Finset (ι → ↥F₁ × ↥F₂)).image g).Nonempty :=
@@ -261,8 +266,8 @@ theorem IsAddJSet.or_of_union {S : Type*} [AddCommSemigroup S] {A₁ A₂ : Set 
   have hH' : H'.Nonempty := (hH.product hact).map
   fin_cases col
   · let rem₁ : ℕ+ → ι → S := fun n i ↦ match L.idxFun i with
-      | none => x₂₀.1 (blockIdx (n, i))
-      | some p => p.1.1 (blockIdx (n, i)) + p.2.1 (blockIdx (n, i))
+      | none => x₂₀.val (blockIdx (n, i))
+      | some p => p.1.val (blockIdx (n, i)) + p.2.val (blockIdx (n, i))
     let a' : S := a + H.nonemptyAddSum hH (fun n ↦ Finset.univ.nonemptyAddSum hι_univ (rem₁ n))
     obtain ⟨f₁, hf₁, hf₁_not⟩ := hF₁ a' H' hH'
     let x₁ : ↥F₁ := ⟨f₁, hf₁⟩
@@ -281,8 +286,8 @@ theorem IsAddJSet.or_of_union {S : Type*} [AddCommSemigroup S] {A₁ A₂ : Set 
       exact absurd (hC1.symm.trans (hL (x₁, x₂₀))) (by decide)
     exact hf₁_not (heq ▸ hmemA₁)
   · let rem₂ : ℕ+ → ι → S := fun n i ↦ match L.idxFun i with
-      | none => x₁₀.1 (blockIdx (n, i))
-      | some p => p.1.1 (blockIdx (n, i)) + p.2.1 (blockIdx (n, i))
+      | none => x₁₀.val (blockIdx (n, i))
+      | some p => p.1.val (blockIdx (n, i)) + p.2.val (blockIdx (n, i))
     let a'' : S := a + H.nonemptyAddSum hH (fun n ↦ Finset.univ.nonemptyAddSum hι_univ (rem₂ n))
     obtain ⟨f₂, hf₂, hf₂_not⟩ := hF₂ a'' H' hH'
     let x₂ : ↥F₂ := ⟨f₂, hf₂⟩
@@ -366,13 +371,13 @@ theorem not_isAddJSet_finite_of_injective_pnsmul {S : Type*} [AddCommSemigroup S
   obtain ⟨a, H, hH, hmem⟩ := hJ F hF
   let m : ℕ+ := ⟨H.card, Finset.card_pos.mpr hH⟩
   let φ : Fin (k + 1) → ↥hA.toFinset := fun j ↦
-    let nj : ℕ+ := ⟨j.1 + 1, Nat.succ_pos j.1⟩
+    let nj : ℕ+ := ⟨j.val + 1, Nat.succ_pos j.val⟩
     ⟨a + AddSemigroup.pnsmul x₀ (nj * m), by
       rw [Set.Finite.mem_toFinset, AddSemigroup.pnsmul_mul, ← Finset.nonemptyAddSum_const H hH]
-      exact hmem (seq j.1) (Finset.mem_image_of_mem seq (Finset.mem_range.mpr j.2))⟩
+      exact hmem (seq j.val) (Finset.mem_image_of_mem seq (Finset.mem_range.mpr j.isLt))⟩
   have hφ_inj : Function.Injective φ := fun i j hij ↦ by
-    let ni : ℕ+ := ⟨i.1 + 1, Nat.succ_pos i.1⟩
-    let nj : ℕ+ := ⟨j.1 + 1, Nat.succ_pos j.1⟩
+    let ni : ℕ+ := ⟨i.val + 1, Nat.succ_pos i.val⟩
+    let nj : ℕ+ := ⟨j.val + 1, Nat.succ_pos j.val⟩
     have hmul : ni * m = nj * m := hx₀ (add_left_cancel (congrArg Subtype.val hij))
     have hnat := congrArg PNat.val hmul
     rw [PNat.mul_coe, PNat.mul_coe] at hnat
@@ -600,28 +605,28 @@ private lemma partialCSetData_step {S : Type*} [AddCommSemigroup S]
         x = (Finset.univ : Finset (Fin k)).nonemptyAddSum (Finset.univ_nonempty_iff.mpr ⟨⟨0, hk⟩⟩)
           (fun i ↦ d.α (G i) + (d.H (G i)).nonemptyAddSum (d.hH (G i) (hG i)) (g i))}
     have hE_fin : E.Finite := by
-      let idxType := Σ k : Fin (n + 1), (Fin (k.1 + 1) → ↥Kprev) × (Fin (k.1 + 1) → ↥F)
+      let idxType := Σ k : Fin (n + 1), (Fin (k.val + 1) → ↥Kprev) × (Fin (k.val + 1) → ↥F)
       let eval : idxType → S := fun ⟨k, G, g⟩ ↦
-        (Finset.univ : Finset (Fin (k.1 + 1))).nonemptyAddSum Finset.univ_nonempty
-          (fun i ↦ d.α (G i).1 + (d.H (G i).1).nonemptyAddSum
-            (d.hH (G i).1 (Finset.mem_filter.mp (G i).2).2.1) (g i).1)
+        (Finset.univ : Finset (Fin (k.val + 1))).nonemptyAddSum Finset.univ_nonempty
+          (fun i ↦ d.α (G i).val + (d.H (G i).val).nonemptyAddSum
+            (d.hH (G i).val (Finset.mem_filter.mp (G i).property).2.1) (g i).val)
       refine (Set.finite_range eval).subset fun x ⟨k, hk, G, g, hG, hinc, hlast, hg, hx⟩ ↦ ?_
       have hsubF : ∀ i : Fin k, G i ⊂ F := fun i ↦ by
-        rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.2) with heq | hlt
+        rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.isLt) with heq | hlt
         · exact (Fin.ext heq : i = ⟨k - 1, Nat.sub_lt hk Nat.zero_lt_one⟩) ▸ hlast
         · exact (hinc i ⟨k - 1, Nat.sub_lt hk Nat.zero_lt_one⟩ hlt).trans hlast
       have hk_lt : k < n + 1 := hFcard ▸ card_chain_le_of_ssubset hk hG hinc hlast
       let k' : Fin (n + 1) := ⟨k - 1, by omega⟩
-      have hk_eq : k'.1 + 1 = k := by dsimp [k']; omega
-      let G' : Fin (k'.1 + 1) → ↥Kprev := fun i ↦
+      have hk_eq : k'.val + 1 = k := by dsimp [k']; omega
+      let G' : Fin (k'.val + 1) → ↥Kprev := fun i ↦
         let i' : Fin k := i.cast hk_eq
         ⟨G i', Finset.mem_filter.mpr
           ⟨Finset.mem_powerset.mpr (hsubF i').subset, hG i', hsubF i'⟩⟩
-      let g' : Fin (k'.1 + 1) → ↥F := fun i ↦ ⟨g (i.cast hk_eq), (hsubF _).subset (hg _)⟩
+      let g' : Fin (k'.val + 1) → ↥F := fun i ↦ ⟨g (i.cast hk_eq), (hsubF _).subset (hg _)⟩
       refine ⟨⟨k', G', g'⟩, ?_⟩
       rw [hx]; dsimp only [eval, G', g']
-      let eFin : Fin (k'.1 + 1) ↪ Fin k := (finCongr hk_eq).toEmbedding
-      have hmap_univ : (Finset.univ : Finset (Fin (k'.1 + 1))).map eFin = Finset.univ := by
+      let eFin : Fin (k'.val + 1) ↪ Fin k := (finCongr hk_eq).toEmbedding
+      have hmap_univ : (Finset.univ : Finset (Fin (k'.val + 1))).map eFin = Finset.univ := by
         ext i; simp only [Finset.mem_map, Finset.mem_univ, true_and, iff_true, eFin]
         exact ⟨(finCongr hk_eq).symm i, by simp⟩
       rw [← Finset.nonemptyAddSum_congr (hH₁ := Finset.univ_nonempty.map) hmap_univ
@@ -678,7 +683,7 @@ private lemma partialCSetData_step {S : Type*} [AddCommSemigroup S]
       exact (hchoose G hGeq).choose_spec.choose_spec.choose_spec.1 F hFne hFG s hs t ht
   · by_cases hlastLe : (G ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩).card ≤ n
     · have hall : ∀ i : Fin m, (G i).card ≤ n := fun i ↦ by
-        rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.2) with heq | hlt
+        rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.isLt) with heq | hlt
         · exact (Fin.ext heq : i = ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩) ▸ hlastLe
         · exact le_trans (le_of_lt (Finset.card_lt_card (hinc i _ hlt))) hlastLe
       have hcongr : (Finset.univ : Finset (Fin m)).nonemptyAddSum
@@ -754,7 +759,7 @@ private lemma isAddCSet_of_exists_idempotent_mem_addJUltrafilters {S : Type*}
     exact (tower G.card).hlt F G hFne hFG le_rfl s hs t ht
   · let N : ℕ := (G ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩).card
     have hall : ∀ i : Fin m, (G i).card ≤ N := fun i ↦ by
-      rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.2) with heq | hlt
+      rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.isLt) with heq | hlt
       · exact (Fin.ext heq : i = ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩) ▸ le_rfl
       · exact le_of_lt (Finset.card_lt_card (hinc i _ hlt))
     have hcongr : (Finset.univ : Finset (Fin m)).nonemptyAddSum
@@ -842,36 +847,36 @@ private lemma exists_idempotent_mem_addJUltrafilters_of_isAddCSet {S : Type*}
         rintro _ ⟨m₂, hm₂, G₂, f₂, hG₂, hF'G₂, hinc₂, hf₂, rfl⟩
         rw [mem_leftAddPreimageSet_iff]
         let G : Fin (m₁ + m₂) → Finset (ℕ+ → S) := fun i ↦
-          if hi : i.1 < m₁ then G₁ ⟨i.1, hi⟩ else G₂ ⟨i.1 - m₁, by omega⟩
+          if hi : i.val < m₁ then G₁ ⟨i.val, hi⟩ else G₂ ⟨i.val - m₁, by omega⟩
         let f : Fin (m₁ + m₂) → (ℕ+ → S) := fun i ↦
-          if hi : i.1 < m₁ then f₁ ⟨i.1, hi⟩ else f₂ ⟨i.1 - m₁, by omega⟩
+          if hi : i.val < m₁ then f₁ ⟨i.val, hi⟩ else f₂ ⟨i.val - m₁, by omega⟩
         have hG : ∀ i, (G i).Nonempty := fun i ↦ by
           dsimp only [G]; split_ifs with hi
-          · exact hG₁ ⟨i.1, hi⟩
-          · exact hG₂ ⟨i.1 - m₁, by omega⟩
+          · exact hG₁ ⟨i.val, hi⟩
+          · exact hG₂ ⟨i.val - m₁, by omega⟩
         have hG0 : G ⟨0, Nat.add_pos_left hm₁ m₂⟩ = G₁ ⟨0, hm₁⟩ := by
           simp [G, hm₁]
         have hinc : ∀ i j : Fin (m₁ + m₂), i < j → G i ⊂ G j := fun i j hij ↦ by
           dsimp only [G]; split_ifs with hi hj hj
-          · exact hinc₁ ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij
-          · have h1 : G₁ ⟨i.1, hi⟩ ⊆ F' := by
+          · exact hinc₁ ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
+          · have h1 : G₁ ⟨i.val, hi⟩ ⊆ F' := by
               rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt hi) with heq | hlt
-              · exact (Fin.ext heq : (⟨i.1, hi⟩ : Fin m₁) =
+              · exact (Fin.ext heq : (⟨i.val, hi⟩ : Fin m₁) =
                   ⟨m₁ - 1, Nat.sub_lt hm₁ Nat.zero_lt_one⟩) ▸ subset_rfl
-              · exact (hinc₁ ⟨i.1, hi⟩ _ hlt).subset
-            have h2 : G₂ ⟨0, hm₂⟩ ⊆ G₂ ⟨j.1 - m₁, by omega⟩ := by
-              rcases eq_or_lt_of_le (Nat.zero_le (j.1 - m₁)) with heq | hlt
-              · exact (Fin.ext heq.symm : (⟨j.1 - m₁, by omega⟩ : Fin m₂) =
+              · exact (hinc₁ ⟨i.val, hi⟩ _ hlt).subset
+            have h2 : G₂ ⟨0, hm₂⟩ ⊆ G₂ ⟨j.val - m₁, by omega⟩ := by
+              rcases eq_or_lt_of_le (Nat.zero_le (j.val - m₁)) with heq | hlt
+              · exact (Fin.ext heq.symm : (⟨j.val - m₁, by omega⟩ : Fin m₂) =
                   ⟨0, hm₂⟩) ▸ subset_rfl
-              · exact (hinc₂ ⟨0, hm₂⟩ ⟨j.1 - m₁, by omega⟩ hlt).subset
+              · exact (hinc₂ ⟨0, hm₂⟩ ⟨j.val - m₁, by omega⟩ hlt).subset
             exact ssubset_of_subset_of_ssubset h1 (ssubset_of_ssubset_of_subset hF'G₂ h2)
-          · exact absurd hij (by change ¬ i.1 < j.1; omega)
-          · exact hinc₂ ⟨i.1 - m₁, by omega⟩ ⟨j.1 - m₁, by omega⟩
-              (by change i.1 - m₁ < j.1 - m₁; change i.1 < j.1 at hij; omega)
+          · exact absurd hij (by change ¬ i.val < j.val; omega)
+          · exact hinc₂ ⟨i.val - m₁, by omega⟩ ⟨j.val - m₁, by omega⟩
+              (by change i.val - m₁ < j.val - m₁; change i.val < j.val at hij; omega)
         have hf : ∀ i, f i ∈ G i := fun i ↦ by
           dsimp only [f, G]; split_ifs with hi
-          · exact hf₁ ⟨i.1, hi⟩
-          · exact hf₂ ⟨i.1 - m₁, by omega⟩
+          · exact hf₁ ⟨i.val, hi⟩
+          · exact hf₂ ⟨i.val - m₁, by omega⟩
         refine ⟨m₁ + m₂, Nat.add_pos_left hm₁ m₂, G, f, hG, hG0 ▸ hFG₁, hinc, hf, ?_⟩
         rw [nonemptyAddSum_fin_add hm₁ hm₂]
         congr 1
@@ -879,21 +884,21 @@ private lemma exists_idempotent_mem_addJUltrafilters_of_isAddCSet {S : Type*}
           have hGi : G (Fin.castAdd m₂ i) = G₁ i := by
             dsimp only [G]; split_ifs with hi
             · rfl
-            · exact absurd i.2 hi
+            · exact absurd i.isLt hi
           have hfi : f (Fin.castAdd m₂ i) = f₁ i := by
             dsimp only [f]; split_ifs with hi
             · rfl
-            · exact absurd i.2 hi
+            · exact absurd i.isLt hi
           simp only [hGi, hfi]
         · refine Finset.nonemptyAddSum_congr rfl fun j _ ↦ ?_
           have hGi : G (Fin.natAdd m₁ j) = G₂ j := by
             dsimp only [G]; split_ifs with hj
-            · exact absurd hj (by change ¬ m₁ + j.1 < m₁; omega)
-            · congr 1; exact Fin.ext (by change m₁ + j.1 - m₁ = j.1; omega)
+            · exact absurd hj (by change ¬ m₁ + j.val < m₁; omega)
+            · congr 1; exact Fin.ext (by change m₁ + j.val - m₁ = j.val; omega)
           have hfi : f (Fin.natAdd m₁ j) = f₂ j := by
             dsimp only [f]; split_ifs with hj
-            · exact absurd hj (by change ¬ m₁ + j.1 < m₁; omega)
-            · congr 1; exact Fin.ext (by change m₁ + j.1 - m₁ = j.1; omega)
+            · exact absurd hj (by change ¬ m₁ + j.val < m₁; omega)
+            · congr 1; exact Fin.ext (by change m₁ + j.val - m₁ = j.val; omega)
           simp only [hGi, hfi],
         (Ultrafilter.isAddTwoSidedIdeal_addJUltrafilters S).add_right
           (Set.mem_iInter.mp hp ∅).2 q⟩
@@ -1178,17 +1183,18 @@ private lemma mem_idempotent_pnatFinset_of_isAddJSet {S : Type*} [AddCommSemigro
   have hTstar := Ultrafilter.betaStar_mem_of_isIdempotentElem hqq
     (Ultrafilter.compl_mem_iff_notMem.mpr hnot)
   let State := { B : Set PNatFinsetSemigroup // B ∈ q } × ℕ+
-  let hmem_ne : ∀ st : State, (Ultrafilter.betaStar q st.1.1 ∩ pnatTail st.2).Nonempty :=
+  let hmem_ne : ∀ st : State, (Ultrafilter.betaStar q st.1.val ∩ pnatTail st.2).Nonempty :=
     fun st ↦ Ultrafilter.nonempty_of_mem
-      (Filter.inter_mem (Ultrafilter.betaStar_mem_of_isIdempotentElem hqq st.1.2) (hq_tail st.2))
+      (Filter.inter_mem (Ultrafilter.betaStar_mem_of_isIdempotentElem hqq st.1.property)
+          (hq_tail st.2))
   let elem : State → PNatFinsetSemigroup := fun st ↦ (hmem_ne st).some
   let step : State → State := fun st ↦
-    (⟨st.1.1 ∩ leftPreimageSet (elem st) st.1.1, Filter.inter_mem st.1.2
+    (⟨st.1.val ∩ leftPreimageSet (elem st) st.1.val, Filter.inter_mem st.1.property
       (Ultrafilter.mem_betaStar_iff_leftPreimageSet.mp (hmem_ne st).some_mem.1).2⟩,
       (elem st).val.max' (elem st).nonempty + 1)
   let st : ℕ → State := Nat.rec (⟨Ultrafilter.betaStar q Tᶜ, hTstar⟩, 1) (fun _ s ↦ step s)
   let K : ℕ → PNatFinsetSemigroup := fun n ↦ elem (st n)
-  have hst_sub : ∀ {m n : ℕ}, m ≤ n → (st n).1.1 ⊆ (st m).1.1 := fun hmn ↦ by
+  have hst_sub : ∀ {m n : ℕ}, m ≤ n → (st n).1.val ⊆ (st m).1.val := fun hmn ↦ by
     induction hmn with
     | refl => exact subset_rfl
     | @step _ _ ih => exact Set.inter_subset_left.trans ih
@@ -1209,7 +1215,7 @@ private lemma mem_idempotent_pnatFinset_of_isAddJSet {S : Type*} [AddCommSemigro
       let ⟨j, hj⟩ := hG
       (K j).nonempty.mono (Finset.subset_biUnion_of_mem (fun k ↦ (K k).val) hj)⟩
   have hbiUnion_mem : ∀ (G : Finset ℕ) (hG : G.Nonempty) (n : ℕ), (∀ i ∈ G, n ≤ i) →
-      unionP G hG ∈ (st n).1.1 := by
+      unionP G hG ∈ (st n).1.val := by
     intro G
     induction G using Finset.eraseInduction with
     | H G ih =>
@@ -1229,7 +1235,7 @@ private lemma mem_idempotent_pnatFinset_of_isAddJSet {S : Type*} [AddCommSemigro
       · have hrec := ih i₀ hi₀G hne' (i₀ + 1) fun k hk ↦
           Nat.succ_le_of_lt (lt_of_le_of_ne (G.min'_le k (Finset.mem_of_mem_erase hk))
             (Ne.symm (Finset.ne_of_mem_erase hk)))
-        have hmul : K i₀ * unionP (G.erase i₀) hne' ∈ (st i₀).1.1 :=
+        have hmul : K i₀ * unionP (G.erase i₀) hne' ∈ (st i₀).1.val :=
           mem_leftPreimageSet_iff.mp hrec.2
         have hEq : unionP G hG = K i₀ * unionP (G.erase i₀) hne' :=
           pnatFinsetSemigroup_ext <| by

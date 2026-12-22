@@ -36,6 +36,11 @@ sum limit sets on `[0, 1]`, and provides refinement and finite-set partition con
   `PaperLib.RiemannSum.TaggedPartition.sum_subBlock_eq`,
   `PaperLib.RiemannSum.TaggedPartition.sum_subBlock_length`,
   `PaperLib.RiemannSum.TaggedPartition.mesh_le_of_sub`.
+
+## References
+
+* Denys Slobodianiuk, *The set of limits of Riemann integral sums of a multifunction and Banach
+  space geometry*, arXiv:2308.03178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,7 +343,7 @@ private lemma exists_gt_of_infinite_nat_set {s : Set ℕ} [Infinite s] (N : ℕ)
     ∃ k ∈ s, N < k := by
   by_contra hle
   push Not at hle
-  let f : s → Fin (N + 1) := fun x ↦ ⟨x.1, Nat.lt_succ_of_le (hle x.1 x.2)⟩
+  let f : s → Fin (N + 1) := fun x ↦ ⟨x.val, Nat.lt_succ_of_le (hle x.val x.property)⟩
   have hf : Function.Injective f := fun _ _ hxy ↦ Subtype.ext (Fin.mk.inj hxy)
   exact not_injective_infinite_finite f hf
 
@@ -723,8 +728,8 @@ theorem not_mem_Ioo_pts_ofFinset (S : Finset ℝ) (h0 : (0 : ℝ) ∈ S) (h1 : (
   rw [← hj] at hlo hhi
   have h1' : i.castSucc < j := P.strictMono.lt_iff_lt.1 hlo
   have h2' : j < i.succ := P.strictMono.lt_iff_lt.1 hhi
-  change i.1 < j.1 at h1'
-  change j.1 < i.1 + 1 at h2'
+  change i.val < j.val at h1'
+  change j.val < i.val + 1 at h2'
   omega
 
 /-- If `a < b` belong to `S` and no element of `S` lies in `Set.Ioo a b`, then `[a, b]` is a
@@ -741,20 +746,20 @@ theorem exists_of_no_Ioo_ofFinset (S : Finset ℝ) (h0 : (0 : ℝ) ∈ S) (h1 : 
   obtain ⟨k₀, hk₀⟩ := exists_pts_ofFinset_eq S h0 h1 hIcc tagFun htag ha
   obtain ⟨k₁, hk₁⟩ := exists_pts_ofFinset_eq S h0 h1 hIcc tagFun htag hb
   have hk_lt : k₀ < k₁ := P.strictMono.lt_iff_lt.1 (hk₀.symm ▸ hk₁.symm ▸ hab)
-  have hk₀_lt_size : k₀.1 < P.size := by
-    have hk₁_lt : k₁.1 < P.size + 1 := k₁.2
-    change k₀.1 < k₁.1 at hk_lt
+  have hk₀_lt_size : k₀.val < P.size := by
+    have hk₁_lt : k₁.val < P.size + 1 := k₁.isLt
+    change k₀.val < k₁.val at hk_lt
     omega
-  have hk_eq : k₁.1 = k₀.1 + 1 := by
+  have hk_eq : k₁.val = k₀.val + 1 := by
     by_contra hne
-    have hgap : k₀.1 + 1 < k₁.1 := by change k₀.1 < k₁.1 at hk_lt; omega
-    let k' : Fin (P.size + 1) := ⟨k₀.1 + 1, by omega⟩
-    have h1' : k₀ < k' := by change k₀.1 < k₀.1 + 1; omega
-    have h2' : k' < k₁ := by change k₀.1 + 1 < k₁.1; exact hgap
+    have hgap : k₀.val + 1 < k₁.val := by change k₀.val < k₁.val at hk_lt; omega
+    let k' : Fin (P.size + 1) := ⟨k₀.val + 1, by omega⟩
+    have h1' : k₀ < k' := by change k₀.val < k₀.val + 1; omega
+    have h2' : k' < k₁ := by change k₀.val + 1 < k₁.val; exact hgap
     refine hno (P.pts k') (pts_ofFinset_mem S h0 h1 hIcc tagFun htag k') ⟨?_, ?_⟩
     · rw [← hk₀]; exact P.strictMono h1'
     · rw [← hk₁]; exact P.strictMono h2'
-  let r : Fin P.size := ⟨k₀.1, hk₀_lt_size⟩
+  let r : Fin P.size := ⟨k₀.val, hk₀_lt_size⟩
   refine ⟨r, ?_, ?_⟩
   · have hcast : r.castSucc = k₀ := Fin.ext rfl
     rw [hcast, hk₀]
@@ -785,10 +790,10 @@ theorem subBlock_pairwiseDisjoint (P Q : TaggedPartition)
   have hP := P.strictMono i.castSucc_lt_succ
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · have hle : Q.pts j₁.succ ≤ Q.pts j₂.castSucc :=
-      Q.strictMono.monotone (by change j₁.1 + 1 ≤ j₂.1; exact hlt)
+      Q.strictMono.monotone (by change j₁.val + 1 ≤ j₂.val; exact hlt)
     linarith [hi₁.2, hi₂.1]
   · have hle : Q.pts j₂.succ ≤ Q.pts j₁.castSucc :=
-      Q.strictMono.monotone (by change j₂.1 + 1 ≤ j₁.1; exact hlt)
+      Q.strictMono.monotone (by change j₂.val + 1 ≤ j₁.val; exact hlt)
     linarith [hi₂.2, hi₁.1]
 
 private def subIdx (P Q : TaggedPartition)
@@ -823,7 +828,7 @@ private lemma subBlock_eq_filter_subIdx (P Q : TaggedPartition)
     (hPQ : ∀ j : Fin (Q.size + 1), ∃ k : Fin (P.size + 1), P.pts k = Q.pts j)
     (j : Fin Q.size) :
     P.subBlock Q j = Finset.univ.filter fun i : Fin P.size ↦
-      (subIdx P Q hPQ j.castSucc).1 ≤ i.1 ∧ i.1 < (subIdx P Q hPQ j.succ).1 := by
+      (subIdx P Q hPQ j.castSucc).val ≤ i.val ∧ i.val < (subIdx P Q hPQ j.succ).val := by
   ext i
   rw [mem_subBlock_iff, Finset.mem_filter, and_iff_right (Finset.mem_univ _),
     ← pts_subIdx P Q hPQ j.castSucc, ← pts_subIdx P Q hPQ j.succ,
@@ -838,21 +843,21 @@ theorem biUnion_subBlock (P Q : TaggedPartition)
   ext i
   simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, iff_true]
   let m : Finset (Fin (Q.size + 1)) :=
-    Finset.univ.filter fun k ↦ (subIdx P Q hPQ k).1 ≤ i.1
+    Finset.univ.filter fun k ↦ (subIdx P Q hPQ k).val ≤ i.val
   have hm0 : (0 : Fin (Q.size + 1)) ∈ m := by
     simp only [m, Finset.mem_filter, Finset.mem_univ, true_and, subIdx_zero]
     exact Nat.zero_le _
   let k₀ := m.max' ⟨0, hm0⟩
   have hk₀_mem : k₀ ∈ m := Finset.max'_mem m ⟨0, hm0⟩
-  have hk₀_le : (subIdx P Q hPQ k₀).1 ≤ i.1 := (Finset.mem_filter.1 hk₀_mem).2
-  have hk₀_lt : k₀.1 < Q.size := by
+  have hk₀_le : (subIdx P Q hPQ k₀).val ≤ i.val := (Finset.mem_filter.1 hk₀_mem).2
+  have hk₀_lt : k₀.val < Q.size := by
     by_contra hge
-    have hk₀_isLt : k₀.1 < Q.size + 1 := k₀.2
+    have hk₀_isLt : k₀.val < Q.size + 1 := k₀.isLt
     have hlast : k₀ = Fin.last Q.size := by ext; simp [Fin.val_last]; omega
     rw [hlast, subIdx_last, Fin.val_last] at hk₀_le
-    have : i.1 < P.size := i.2
+    have : i.val < P.size := i.isLt
     omega
-  let j : Fin Q.size := ⟨k₀.1, hk₀_lt⟩
+  let j : Fin Q.size := ⟨k₀.val, hk₀_lt⟩
   have hj_eq : j.castSucc = k₀ := by ext; rfl
   refine ⟨j, ?_⟩
   rw [subBlock_eq_filter_subIdx P Q hPQ, Finset.mem_filter, and_iff_right (Finset.mem_univ _),
@@ -862,7 +867,7 @@ theorem biUnion_subBlock (P Q : TaggedPartition)
   push Not at hnot
   have hj_mem : j.succ ∈ m := Finset.mem_filter.2 ⟨Finset.mem_univ _, hnot⟩
   have hj_le : j.succ ≤ k₀ := Finset.le_max' m j.succ hj_mem
-  change k₀.1 + 1 ≤ k₀.1 at hj_le
+  change k₀.val + 1 ≤ k₀.val at hj_le
   omega
 
 /-- Decompose a sum over `Fin P.size` into subblock sums over a coarser partition `Q`. -/
@@ -878,31 +883,32 @@ theorem sum_subBlock_eq {M : Type*} [AddCommMonoid M] (P Q : TaggedPartition)
 
 private lemma sum_filter_pts_sub_eq (P : TaggedPartition) :
     ∀ (b : ℕ) (hb : b ≤ P.size) (a : ℕ) (hab : a ≤ b),
-      ∑ i ∈ Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.1 ∧ i.1 < b),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.val ∧ i.val < b),
           (P.pts i.succ - P.pts i.castSucc) =
         P.pts ⟨b, Nat.lt_succ_of_le hb⟩ - P.pts ⟨a, Nat.lt_succ_of_le (hab.trans hb)⟩
   | 0, hb, a, hab => by
     have ha : a = 0 := by omega
     subst ha
-    have hemp : Finset.univ.filter (fun i : Fin P.size ↦ 0 ≤ i.1 ∧ i.1 < 0) = ∅ := by
+    have hemp : Finset.univ.filter (fun i : Fin P.size ↦ 0 ≤ i.val ∧ i.val < 0) = ∅ := by
       ext i; simp
     rw [hemp, Finset.sum_empty, sub_self]
   | b + 1, hb, a, hab => by
     rcases eq_or_lt_of_le hab with rfl | hlt
-    · have hemp : Finset.univ.filter (fun i : Fin P.size ↦ (b + 1) ≤ i.1 ∧ i.1 < b + 1) = ∅ := by
+    · have hemp : Finset.univ.filter (fun i : Fin P.size ↦ (b + 1) ≤ i.val ∧
+        i.val < b + 1) = ∅ := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
           iff_false, not_and, not_lt]; omega
       rw [hemp, Finset.sum_empty, sub_self]
     · have hab' : a ≤ b := Nat.lt_succ_iff.1 hlt
       have hb' : b ≤ P.size := Nat.le_of_lt hb
       let ib : Fin P.size := ⟨b, hb⟩
-      have hset : Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.1 ∧ i.1 < b + 1) =
-          insert ib (Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.1 ∧ i.1 < b)) := by
+      have hset : Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.val ∧ i.val < b + 1) =
+          insert ib (Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.val ∧ i.val < b)) := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, ib]
         omega
-      have hnot : ib ∉ Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.1 ∧ i.1 < b) := by
+      have hnot : ib ∉ Finset.univ.filter (fun i : Fin P.size ↦ a ≤ i.val ∧ i.val < b) := by
         simp [ib]
       rw [hset, Finset.sum_insert hnot, sum_filter_pts_sub_eq P b hb' a hab']
       have hcast : ib.castSucc = ⟨b, Nat.lt_succ_of_le hb'⟩ := rfl
@@ -917,14 +923,14 @@ theorem sum_subBlock_length (P Q : TaggedPartition)
     (j : Fin Q.size) :
     ∑ i ∈ P.subBlock Q j, (P.pts i.succ - P.pts i.castSucc) =
       Q.pts j.succ - Q.pts j.castSucc := by
-  have ha_le_b : (subIdx P Q hPQ j.castSucc).1 ≤ (subIdx P Q hPQ j.succ).1 :=
+  have ha_le_b : (subIdx P Q hPQ j.castSucc).val ≤ (subIdx P Q hPQ j.succ).val :=
     (subIdx_strictMono P Q hPQ j.castSucc_lt_succ).le
-  have hb_le : (subIdx P Q hPQ j.succ).1 ≤ P.size :=
-    Nat.lt_succ_iff.1 (subIdx P Q hPQ j.succ).2
+  have hb_le : (subIdx P Q hPQ j.succ).val ≤ P.size :=
+    Nat.lt_succ_iff.1 (subIdx P Q hPQ j.succ).isLt
   rw [subBlock_eq_filter_subIdx P Q hPQ, sum_filter_pts_sub_eq P _ hb_le _ ha_le_b]
-  have heq₁ : (⟨(subIdx P Q hPQ j.succ).1, Nat.lt_succ_of_le hb_le⟩ : Fin (P.size + 1)) =
+  have heq₁ : (⟨(subIdx P Q hPQ j.succ).val, Nat.lt_succ_of_le hb_le⟩ : Fin (P.size + 1)) =
       subIdx P Q hPQ j.succ := by ext; rfl
-  have heq₀ : (⟨(subIdx P Q hPQ j.castSucc).1,
+  have heq₀ : (⟨(subIdx P Q hPQ j.castSucc).val,
       Nat.lt_succ_of_le (ha_le_b.trans hb_le)⟩ : Fin (P.size + 1)) =
       subIdx P Q hPQ j.castSucc := by ext; rfl
   rw [heq₁, heq₀, pts_subIdx, pts_subIdx]
@@ -949,8 +955,8 @@ theorem subBlock_eq_singleton_of_not_split (P Q : TaggedPartition)
     (hno : ∀ k : Fin (P.size + 1), P.pts k ∉ Set.Ioo (Q.pts j.castSucc) (Q.pts j.succ)) :
     ∃ r : Fin P.size, P.subBlock Q j = {r} ∧
       P.pts r.castSucc = Q.pts j.castSucc ∧ P.pts r.succ = Q.pts j.succ := by
-  let a := (subIdx P Q hPQ j.castSucc).1
-  let b := (subIdx P Q hPQ j.succ).1
+  let a := (subIdx P Q hPQ j.castSucc).val
+  let b := (subIdx P Q hPQ j.succ).val
   have hab : a < b := subIdx_strictMono P Q hPQ j.castSucc_lt_succ
   have hb_eq : b = a + 1 := by
     by_contra hne
@@ -968,7 +974,7 @@ theorem subBlock_eq_singleton_of_not_split (P Q : TaggedPartition)
   · ext i
     rw [subBlock_eq_filter_subIdx P Q hPQ, Finset.mem_filter, Finset.mem_singleton,
       and_iff_right (Finset.mem_univ _), Fin.ext_iff]
-    change a ≤ i.1 ∧ i.1 < b ↔ i.1 = a
+    change a ≤ i.val ∧ i.val < b ↔ i.val = a
     omega
   · rw [← pts_subIdx P Q hPQ j.castSucc]
     exact congrArg P.pts (Fin.ext rfl)

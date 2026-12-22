@@ -1,11 +1,10 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.AdditionTheorem
+public import PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.SolidHarmonics
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import PaperLib.Analysis.Approximation.LegendreProjection
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
 # Spherical Coordinates, Semi-Normalized Harmonics, and 3D Laplace Multipole Expansions
@@ -41,9 +40,15 @@ non-vacuity dipole witnesses.
   `SphericalHarmonic.multipole_truncation_bound_closedBall`,
   `SphericalHarmonic.realMultipole_truncation_bound_closedBall`,
   `SphericalHarmonic.multipole_error_bound_eq`.
+
+## References
+
+* V A Kandappan, Vaishnavi Gujjula, Sivaram Ambikasaran, *HODLR3D: Hierarchical matrices for
+  $N$-body problems in three dimensions*, arXiv:2307.16303 (2023) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -55,22 +60,23 @@ namespace SphericalHarmonic
 
 /-- 3D vector in `EuclideanSpace ℝ (Fin 3)` with radial distance `r`, azimuth `θ`, and
 colatitude `φ`: $(r \sin\phi \cos\theta, r \sin\phi \sin\theta, r \cos\phi)$. -/
+@[expose]
 def sphericalVec (r θ φ : ℝ) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ![r * Real.sin φ * Real.cos θ, r * Real.sin φ * Real.sin θ, r * Real.cos φ]
+  polarPoint3D r φ θ
 
 lemma sphericalVec_def (r θ φ : ℝ) :
     sphericalVec r θ φ =
       WithLp.toLp 2 ![r * Real.sin φ * Real.cos θ, r * Real.sin φ * Real.sin θ, r * Real.cos φ] :=
-  rfl
+  polarPoint3D_def r φ θ
 
 @[simp, grind =] theorem sphericalVec_apply_zero (r θ φ : ℝ) :
-    sphericalVec r θ φ 0 = r * Real.sin φ * Real.cos θ := rfl
+    sphericalVec r θ φ 0 = r * Real.sin φ * Real.cos θ := polarPoint3D_zero r φ θ
 
 @[simp, grind =] theorem sphericalVec_apply_one (r θ φ : ℝ) :
-    sphericalVec r θ φ 1 = r * Real.sin φ * Real.sin θ := rfl
+    sphericalVec r θ φ 1 = r * Real.sin φ * Real.sin θ := polarPoint3D_one r φ θ
 
 @[simp, grind =] theorem sphericalVec_apply_two (r θ φ : ℝ) :
-    sphericalVec r θ φ 2 = r * Real.cos φ := rfl
+    sphericalVec r θ φ 2 = r * Real.cos φ := polarPoint3D_two r φ θ
 
 @[simp, grind =] theorem sphericalVec_zero_left (θ φ : ℝ) : sphericalVec 0 θ φ = 0 := by
   ext i; fin_cases i <;> simp
@@ -140,63 +146,16 @@ theorem exists_sphericalVec_eq (x : EuclideanSpace ℝ (Fin 3)) :
     ∃ θ : ℝ, ∃ φ ∈ Set.Icc (0 : ℝ) π, x = sphericalVec ‖x‖ θ φ := by
   by_cases hx : x = 0
   · subst hx; refine ⟨0, 0, ⟨le_rfl, Real.pi_pos.le⟩, ?_⟩; simp
-  · have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-    have hsq : x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = ‖x‖ ^ 2 := by
-      rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    let φ : ℝ := Real.arccos (x 2 / ‖x‖)
-    let z : ℂ := (x 0 : ℂ) + (x 1 : ℂ) * Complex.I
-    let θ : ℝ := Complex.arg z
-    have hφ : φ ∈ Set.Icc (0 : ℝ) π := ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-    have hx2_abs : |x 2| ≤ ‖x‖ := by
-      rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq hnorm_pos.le]
-      exact Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)])
-    have hx2_div : x 2 / ‖x‖ ∈ Set.Icc (-1 : ℝ) 1 := by
-      rw [Set.mem_Icc, ← abs_le, abs_div, abs_of_pos hnorm_pos]
-      exact div_le_one_of_le₀ hx2_abs hnorm_pos.le
-    have hcos_φ : Real.cos φ = x 2 / ‖x‖ := Real.cos_arccos hx2_div.1 hx2_div.2
-    have hsin_φ : Real.sin φ = Real.sqrt (x 0 ^ 2 + x 1 ^ 2) / ‖x‖ := by
-      rw [show φ = Real.arccos (x 2 / ‖x‖) from rfl, Real.sin_arccos,
-        show 1 - (x 2 / ‖x‖) ^ 2 = (x 0 ^ 2 + x 1 ^ 2) / ‖x‖ ^ 2 by
-          field_simp [hnorm_pos.ne']; linear_combination -hsq,
-        Real.sqrt_div (by positivity), Real.sqrt_sq hnorm_pos.le]
-    have hz_norm : ‖z‖ = Real.sqrt (x 0 ^ 2 + x 1 ^ 2) := by
-      rw [Complex.norm_def, show Complex.normSq z = x 0 ^ 2 + x 1 ^ 2 by
-        dsimp only [z]; rw [Complex.normSq_add_mul_I]]
+  · let ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
+      ⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hx)⟩
+    obtain ⟨φ, hφ, θ, _, hω⟩ := exists_colatSpherePoint_eq ω
     refine ⟨θ, φ, hφ, ?_⟩
-    ext i; fin_cases i
-    · change x 0 = ‖x‖ * Real.sin φ * Real.cos θ
-      by_cases hz0 : z = 0
-      · have hx0 : x 0 = 0 := by
-          have := congr_arg Complex.re hz0
-          simpa [z] using this
-        have hx1 : x 1 = 0 := by
-          have := congr_arg Complex.im hz0
-          simpa [z] using this
-        simp [hx0, hx1, hsin_φ]
-      · have hcos_θ : Real.cos θ = x 0 / ‖z‖ := by
-          simpa [θ, z] using Complex.cos_arg hz0
-        have hz_ne : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz0
-        rw [hsin_φ, hcos_θ, ← hz_norm]
-        field_simp [hnorm_pos.ne', hz_ne]
-    · change x 1 = ‖x‖ * Real.sin φ * Real.sin θ
-      by_cases hz0 : z = 0
-      · have hx1 : x 1 = 0 := by
-          have := congr_arg Complex.im hz0
-          simpa [z] using this
-        have hx0 : x 0 = 0 := by
-          have := congr_arg Complex.re hz0
-          simpa [z] using this
-        simp [hx0, hx1, hsin_φ]
-      · have hsin_θ : Real.sin θ = x 1 / ‖z‖ := by
-          simpa [θ, z] using Complex.sin_arg z
-        have hz_ne : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz0
-        rw [hsin_φ, hsin_θ, ← hz_norm]
-        field_simp [hnorm_pos.ne', hz_ne]
-    · change x 2 = ‖x‖ * Real.cos φ
-      rw [hcos_φ, mul_div_cancel₀ _ hnorm_pos.ne']
+    rw [sphericalVec, polarPoint3D_eq_smul_colatSpherePoint, hω]
+    exact (smul_inv_smul₀ (norm_ne_zero_iff.mpr hx) x).symm
 
 /-- Canonical spherical angles `(θ, φ)` for `x : EuclideanSpace ℝ (Fin 3)` with `φ ∈ [0, π]`
 and `sphericalVec ‖x‖ θ φ = x`. -/
+@[expose]
 def sphericalAngles (x : EuclideanSpace ℝ (Fin 3)) : ℝ × ℝ :=
   let h := exists_sphericalVec_eq x
   (h.choose, h.choose_spec.choose)
@@ -223,6 +182,7 @@ theorem sphericalAngles_snd_mem_Icc (x : EuclideanSpace ℝ (Fin 3)) :
 
 /-- Semi-normalized (Greengard–Rokhlin) complex spherical harmonic
 $\widehat{Y}_n^m(\theta, \phi) = \sqrt{\frac{4\pi}{2n + 1}} \tilde{Y}_n^m(\theta, \phi)$. -/
+@[expose]
 def semiNormHarmonic (n : ℕ) (m : ℤ) (θ φ : ℝ) : ℂ :=
   ((Real.sqrt (4 * π / (2 * (n : ℝ) + 1)) : ℝ) : ℂ) * sphericalHarmonicUnsigned n m θ φ
 
@@ -331,6 +291,7 @@ theorem norm_semiNormHarmonic_le_one (n : ℕ) (m : ℤ) (θ : ℝ)
 factorization of $P_n(\cos\gamma)$:
 $\mathrm{Re}\,\widehat{Y}_n^0$ for $m = 0$, $\sqrt{2}\,\mathrm{Re}\,\widehat{Y}_n^m$ for
 $m \ge 1$, and $\sqrt{2}\,\mathrm{Im}\,\widehat{Y}_n^{-m}$ for $m < 0$. -/
+@[expose]
 def realSemiNormHarmonic (n : ℕ) (m : ℤ) (θ φ : ℝ) : ℝ :=
   if m < 0 then Real.sqrt 2 * (semiNormHarmonic n (-m) θ φ).im
   else if m = 0 then (semiNormHarmonic n 0 θ φ).re
@@ -519,6 +480,7 @@ theorem singleSource_truncation_bound {r a ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρa : �
 /-- Complex multipole moment
 $M_n^m = \sum_{i \in s} q_i \rho_i^n \widehat{Y}_n^{-m}(\alpha_i, \beta_i)$
 associated with charges $q_i$ at spherical coordinates $(\rho_i, \alpha_i, \beta_i)$. -/
+@[expose]
 def multipoleMoment {ι : Type*} (s : Finset ι) (q : ι → ℝ) (ρ α β : ι → ℝ)
     (n : ℕ) (m : ℤ) : ℂ :=
   ∑ i ∈ s, (q i : ℂ) * ((ρ i ^ n : ℝ) : ℂ) * semiNormHarmonic n (-m) (α i) (β i)
@@ -541,6 +503,7 @@ theorem star_multipoleMoment_neg {ι : Type*} (s : Finset ι) (q : ι → ℝ) (
 
 /-- Real multipole moment
 $M_{n, \mathbb{R}}^m = \sum_{i \in s} q_i \rho_i^n R_n^m(\alpha_i, \beta_i)$. -/
+@[expose]
 def realMultipoleMoment {ι : Type*} (s : Finset ι) (q : ι → ℝ) (ρ α β : ι → ℝ)
     (n : ℕ) (m : ℤ) : ℝ :=
   ∑ i ∈ s, q i * (ρ i ^ n) * realSemiNormHarmonic n m (α i) (β i)
@@ -832,7 +795,7 @@ theorem realSemiNormHarmonic_zero_zero (θ φ : ℝ) : realSemiNormHarmonic 0 0 
 `(3, 0, 0)` (`r = 3`), the exact potential is `1 / 4`, the `p = 1` multipole approximation equals
 `2 / 9` (zero monopole and nonzero `n = 1` dipole moment), and the truncation error `1 / 36`
 strictly satisfies the bound `(2 / (3 - 1)) * (1 / 3) ^ 2 = 1 / 9`. -/
-theorem dipole_truncation_witness :
+example :
     let s : Finset (Fin 2) := Finset.univ
     let q : Fin 2 → ℝ := ![1, -1]
     let ρ : Fin 2 → ℝ := fun _ ↦ 1

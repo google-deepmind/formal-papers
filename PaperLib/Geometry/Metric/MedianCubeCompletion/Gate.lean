@@ -325,7 +325,8 @@ theorem finite_hull {V F : Set (H → Bool)} [IsMedianCubeSet V] (hFV : F ⊆ V)
     have hS : S.Finite :=
       hF.biUnion fun _ hu ↦ hF.biUnion fun _ hv ↦ IsMedianCubeSet.finite_diffSet (hFV hu) (hFV hv)
     have : Finite S := hS.to_subtype
-    refine Set.Finite.of_finite_image (f := fun (v : H → Bool) (h : S) ↦ v h.1) (Set.toFinite _) ?_
+    refine Set.Finite.of_finite_image (f :=
+        fun (v : H → Bool) (h : S) ↦ v h.val) (Set.toFinite _) ?_
     intro v₁ hv₁ v₂ hv₂ heq; ext h
     by_cases hh : h ∈ S
     · exact congrFun heq ⟨h, hh⟩
@@ -622,10 +623,10 @@ theorem ceil_mem_supportCube_verts (x : MedianCubeSpace V) : x.ceil ∈ x.suppor
 @[simp, grind =] theorem vertex_coord {v : H → Bool} (hv : v ∈ V) (h : H) :
     (vertex hv).coord h = if v h then 1 else 0 := rfl
 
-theorem vertex_injective : Function.Injective (fun v : V ↦ vertex v.2) := by
+theorem vertex_injective : Function.Injective (fun v : V ↦ vertex v.property) := by
   intro u v huv; apply Subtype.ext; ext h
   have hc := congrArg (fun x : MedianCubeSpace V ↦ x.coord h) huv
-  cases hu : u.1 h <;> cases hv : v.1 h <;> simp [hu, hv] at hc ⊢
+  cases hu : u.val h <;> cases hv : v.val h <;> simp [hu, hv] at hc ⊢
 
 /-- Canonical inclusion `MedianCubeSpace C → MedianCubeSpace V` induced by `C ⊆ V`. -/
 @[expose] def incl {C V : Set (H → Bool)} (hCV : C ⊆ V) (x : MedianCubeSpace C) :
@@ -720,7 +721,7 @@ theorem l2Dist_triangle [IsMedianCubeSet V] (x y z : MedianCubeSpace V) :
     by_cases h1 : x.coord h = y.coord h
     · exact hyz fun h2 ↦ hne (h1.trans h2)
     · exact hxy h1
-  let emb (p : MedianCubeSpace V) : EuclideanSpace ℝ s := WithLp.toLp 2 (fun i : s ↦ p.coord i.1)
+  let emb (p : MedianCubeSpace V) : EuclideanSpace ℝ s := WithLp.toLp 2 (fun i : s ↦ p.coord i.val)
   have hdist (p q : MedianCubeSpace V) (hpq : {h : H | p.coord h ≠ q.coord h} ⊆ (s : Set H)) :
       dist (emb p) (emb q) = l2Dist p q := by
     rw [EuclideanSpace.dist_eq, l2Dist_eq_sqrt_sum hpq]

@@ -263,7 +263,8 @@ theorem lapMatrixEigenvalues_eq_zero_of_rank_le (G : _root_.SimpleGraph V) [Deci
     rw [Fintype.linearIndependent_iff]
     intro c hc s₀
     have hc_val : ∑ s : Fin (r + 1), c s • (vec s : V → ℝ) = 0 := by
-      simpa using congrArg Subtype.val hc
+      simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ZeroMemClass.coe_zero] using
+        congrArg Subtype.val hc
     have hmul (s : Fin (r + 1)) :
         (vec s : V → ℝ) = lapMatrixEigenvalues G (idx s) • (b (e (idx s)) : V → ℝ) := by
       change (G.lapMatrix ℝ) *ᵥ (b (e (idx s)) : V → ℝ) = _
@@ -281,7 +282,8 @@ theorem lapMatrixEigenvalues_eq_zero_of_rank_le (G : _root_.SimpleGraph V) [Deci
     exact (mul_eq_zero.mp hzero).resolve_right (ne_of_gt (hpos_idx s₀))
   have hcard_le := hli.fintype_card_le_finrank
   rw [Fintype.card_fin] at hcard_le
-  have hrk : finrank ℝ (LinearMap.range (Matrix.toLin' (G.lapMatrix ℝ))) ≤ r := hr
+  have hrk : finrank ℝ (LinearMap.range (Matrix.toLin' (G.lapMatrix ℝ))) ≤ r := by
+    rwa [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
   omega
 end LapEigenvalues
 
@@ -439,7 +441,7 @@ namespace PaperLib.SimpleGraph
 
 open _root_.SimpleGraph
 
-/-! ### 3. Edge-Deletion Bounds for Graph Energy and `LEL` (`\label{3-3}`, `\label{3-4}`) -/
+/-! ### 3. Edge-Deletion Bounds for Graph Energy and `LEL` -/
 
 section EdgeDeletionBounds
 
@@ -675,23 +677,23 @@ theorem energy_induce_sdiff_bounds (G : _root_.SimpleGraph V) [DecidableRel G.Ad
       | inl a =>
         cases y with
         | inl b =>
-          have hiff : H'.Adj (e (Sum.inl a)) (e (Sum.inl b)) ↔ G.Adj a.1 b.1 := by
+          have hiff : H'.Adj (e (Sum.inl a)) (e (Sum.inl b)) ↔ G.Adj a.val b.val := by
             rw [map_adj]
             refine ⟨fun ⟨a', b', h, ha, hb⟩ ↦ ?_, fun h ↦ ⟨a, b, h, rfl, rfl⟩⟩
-            have ha' : a'.1 = a.1 := ha
-            have hb' : b'.1 = b.1 := hb
-            have hg : G.Adj a'.1 b'.1 := h
+            have ha' : a'.val = a.val := ha
+            have hb' : b'.val = b.val := hb
+            have hg : G.Adj a'.val b'.val := h
             rwa [ha', hb'] at hg
           simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm,
             Matrix.fromBlocks_apply₁₁, _root_.SimpleGraph.adjMatrix_apply, induce_adj]
-          by_cases hab : G.Adj a.1 b.1 <;> simp [hiff, hab]
+          by_cases hab : G.Adj a.val b.val <;> simp [hiff, hab]
         | inr b =>
           simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm,
             Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, _root_.SimpleGraph.adjMatrix_apply, H',
             map_adj, e, ite_eq_right_iff]
           rintro ⟨_, b', _, _, hb⟩
           have hval : (b' : V) = (b : V) := hb
-          exact absurd (hval ▸ b'.2) b.2
+          exact absurd (hval ▸ b'.property) b.property
       | inr a =>
         cases y <;>
         · simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm,
@@ -699,7 +701,7 @@ theorem energy_induce_sdiff_bounds (G : _root_.SimpleGraph V) [DecidableRel G.Ad
             _root_.SimpleGraph.adjMatrix_apply, H', map_adj, e, ite_eq_right_iff]
           rintro ⟨a', _, _, ha, _⟩
           have hval : (a' : V) = (a : V) := ha
-          exact absurd (hval ▸ a'.2) a.2
+          exact absurd (hval ▸ a'.property) a.property
     have hchar :
         (H'.adjMatrix ℝ).charpoly =
           ((G.induce s).adjMatrix ℝ).charpoly *

@@ -31,6 +31,11 @@ eventual entrywise agreement `ℙ(W_i^{(L)} ≠ W_i^{\mathrm{tr}, (L)}) → 0`.
   `ProbabilityTheory.tendsto_prob_wishartMatrix_ne_truncArray`,
   `ProbabilityTheory.tendsto_prob_wishartTraceStat_ne_truncArray`: convergence to zero of the
   truncation discrepancy probability `ℙ(W_i^{(L)} ≠ W_i^{\mathrm{tr}, (L)}) → 0`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

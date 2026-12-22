@@ -7,7 +7,10 @@ public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 
 import TauCeti.Geometry.Manifold.DifferentialForm.Leibniz
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -70,37 +73,37 @@ noncomputable instance instSMulContMDiffMap : SMul C^∞⟮I, M; ℝ⟯ (SmoothF
 
 /-- Underlying rough form of scalar multiplication by a smooth real function. -/
 @[simp, grind =] theorem coe_smul_contMDiffMap (f : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
-    ((f • φ : SmoothForm I M F k) : RoughForm I M F k) = fun x ↦ f x • φ.1 x := coe_funSMulₗ f φ
+    ((f • φ : SmoothForm I M F k) : RoughForm I M F k) = fun x ↦ f x • φ.val x := coe_funSMulₗ f φ
 
 /-- Pointwise evaluation of scalar multiplication of a smooth form by a smooth function. -/
 @[grind =] theorem smul_contMDiffMap_apply (f : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) (x : M)
-    (v : Fin k → TangentSpace I x) : (f • φ).1 x v = f x • φ.1 x v := by
-  rw [coe_smul_contMDiffMap, ContinuousAlternatingMap.smul_apply]
+    (v : Fin k → TangentSpace I x) : (f • φ).val x v = f x • φ.val x v := by
+  rw [coe_smul_contMDiffMap, smul_apply]
 
 /-- Smooth fixed-coefficient `k`-forms form a module over `C^∞⟮I, M; ℝ⟯`. -/
 noncomputable instance instModuleContMDiffMap : Module C^∞⟮I, M; ℝ⟯ (SmoothForm I M F k) where
-  one_smul φ := Subtype.ext <| (coe_funSMulₗ 1 φ).trans <| funext fun x ↦ one_smul ℝ (φ.1 x)
+  one_smul φ := Subtype.ext <| (coe_funSMulₗ 1 φ).trans <| funext fun x ↦ one_smul ℝ (φ.val x)
   mul_smul f g φ := Subtype.ext <| by
     rw [coe_smul_contMDiffMap, coe_smul_contMDiffMap, coe_smul_contMDiffMap]
-    exact funext fun x ↦ mul_smul (f x) (g x) (φ.1 x)
+    exact funext fun x ↦ mul_smul (f x) (g x) (φ.val x)
   smul_zero f := (funSMulₗ f).map_zero
   smul_add f φ ψ := (funSMulₗ f).map_add φ ψ
   add_smul f g φ := Subtype.ext <| by
     rw [coe_smul_contMDiffMap, add_toRoughForm, coe_smul_contMDiffMap, coe_smul_contMDiffMap]
-    exact funext fun x ↦ add_smul (f x) (g x) (φ.1 x)
-  zero_smul φ := Subtype.ext <| (coe_funSMulₗ 0 φ).trans <| funext fun x ↦ zero_smul ℝ (φ.1 x)
+    exact funext fun x ↦ add_smul (f x) (g x) (φ.val x)
+  zero_smul φ := Subtype.ext <| (coe_funSMulₗ 0 φ).trans <| funext fun x ↦ zero_smul ℝ (φ.val x)
 
 /-- Real and `C^∞⟮I, M; ℝ⟯` scalar multiplications on `SmoothForm I M F k` form a tower. -/
 instance instIsScalarTowerContMDiffMap : IsScalarTower ℝ C^∞⟮I, M; ℝ⟯ (SmoothForm I M F k) where
   smul_assoc r f φ := Subtype.ext <| by
     rw [coe_smul_contMDiffMap, smul_toRoughForm, coe_smul_contMDiffMap]
-    exact funext fun x ↦ mul_smul r (f x) (φ.1 x)
+    exact funext fun x ↦ mul_smul r (f x) (φ.val x)
 
 /-- Real scalar multiplication commutes with `C^∞⟮I, M; ℝ⟯`-multiplication on smooth forms. -/
 instance instSMulCommClassContMDiffMap : SMulCommClass ℝ C^∞⟮I, M; ℝ⟯ (SmoothForm I M F k) where
   smul_comm r f φ := Subtype.ext <| by
     rw [smul_toRoughForm, coe_smul_contMDiffMap, coe_smul_contMDiffMap, smul_toRoughForm]
-    exact funext fun x ↦ smul_comm r (f x) (φ.1 x)
+    exact funext fun x ↦ smul_comm r (f x) (φ.val x)
 
 /-- `degreeOneEquiv` preserves `C^∞⟮I, M; ℝ⟯`-scalar multiplication. -/
 @[simp, grind =] theorem degreeOneEquiv_smul_contMDiffMap (f : C^∞⟮I, M; ℝ⟯)
@@ -307,7 +310,8 @@ noncomputable def kaehlerToSmoothOneForm : Ω[C^∞⟮I, M; ℝ⟯⁄ℝ] →ₗ
 theorem degreeOneEquiv_mextDeriv_ofFunction (f : C^∞⟮I, M; ℝ⟯) (x : M) :
     degreeOneEquiv (mextDerivₗ I 0 (SmoothForm.ofFunction f)) x = mvfderiv I f x := by
   ext v; rw [degreeOneEquiv_apply_apply_vec, mextDerivₗ_apply, SmoothForm.coe_ofFunction,
-    mextDeriv_ofFunction_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+    mextDeriv_ofFunction_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 end KaehlerUniversal
 
@@ -322,7 +326,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 the first slot of `φ` and bundled as a smooth `k`-form. -/
 noncomputable def interior (φ : SmoothForm I M F (k + 1))
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) : SmoothForm I M F k :=
-  ⟨RoughForm.interior (F := F) (k := k) X φ.1,
+  ⟨RoughForm.interior (F := F) (k := k) X φ.val,
     (φ.isSmoothForm.interior X.contMDiff).mem_smoothBundleForms⟩
 
 /-- Underlying rough form of `φ.interior X`. -/
@@ -334,13 +338,13 @@ noncomputable def interior (φ : SmoothForm I M F (k + 1))
 /-- Pointwise evaluation formula `(φ.interior X) x v = φ x (X x, v)`. -/
 @[grind =] theorem interior_apply (φ : SmoothForm I M F (k + 1))
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (x : M) (v : Fin k → TangentSpace I x) :
-    (φ.interior X).1 x v = φ.1 x (Matrix.vecCons (X x) v) := by
+    (φ.interior X).val x v = φ.val x (Matrix.vecCons (X x) v) := by
   rw [coe_interior, RoughForm.interior_apply]
 
 /-- Contracting a smooth form with the zero vector field vanishes. -/
 @[simp, grind =] theorem interior_zero_field (φ : SmoothForm I M F (k + 1)) : φ.interior 0 = 0 :=
   Subtype.ext <| by
-    rw [coe_interior, Submodule.coe_zero]; exact RoughForm.interior_zero_field (F := F) φ.1
+    rw [coe_interior, Submodule.coe_zero]; exact RoughForm.interior_zero_field (F := F) φ.val
 
 /-- Contracting the zero smooth form with any vector field vanishes. -/
 @[simp, grind =] theorem interior_zero (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
@@ -353,14 +357,14 @@ noncomputable def interior (φ : SmoothForm I M F (k + 1))
     φ.interior (X + Y) = φ.interior X + φ.interior Y :=
   Subtype.ext <| by
     rw [coe_interior, add_toRoughForm, coe_interior, coe_interior, ContMDiffSection.coe_add]
-    exact RoughForm.interior_add_field (F := F) X Y φ.1
+    exact RoughForm.interior_add_field (F := F) X Y φ.val
 
 /-- `ℝ`-scalar homogeneity of `SmoothForm.interior` in the vector-field argument. -/
 @[simp, grind =] theorem interior_smul_field (c : ℝ) (φ : SmoothForm I M F (k + 1))
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) : φ.interior (c • X) = c • φ.interior X :=
   Subtype.ext <| by
     rw [coe_interior, smul_toRoughForm, coe_interior, ContMDiffSection.coe_smul]
-    exact RoughForm.interior_smul_field (F := F) (fun _ ↦ c) X φ.1
+    exact RoughForm.interior_smul_field (F := F) (fun _ ↦ c) X φ.val
 
 /-- Negation law for `SmoothForm.interior` in the vector-field argument. -/
 @[simp, grind =] theorem interior_neg_field (φ : SmoothForm I M F (k + 1))
@@ -380,7 +384,7 @@ noncomputable def interior (φ : SmoothForm I M F (k + 1))
   Subtype.ext <| by
     rw [coe_interior, coe_smul_contMDiffMap, coe_interior,
       show ⇑(f • X) = fun x ↦ f x • X x from funext fun x ↦ ContMDiffSection.smul_apply f X x]
-    exact RoughForm.interior_smul_field (F := F) f X φ.1
+    exact RoughForm.interior_smul_field (F := F) f X φ.val
 
 /-- Additivity of `SmoothForm.interior` in the form argument. -/
 @[simp, grind =] theorem interior_add (φ ψ : SmoothForm I M F (k + 1))
@@ -388,7 +392,7 @@ noncomputable def interior (φ : SmoothForm I M F (k + 1))
     (φ + ψ).interior X = φ.interior X + ψ.interior X :=
   Subtype.ext <| by
     rw [coe_interior, add_toRoughForm, add_toRoughForm, coe_interior, coe_interior]
-    exact RoughForm.interior_add (F := F) X φ.1 ψ.1
+    exact RoughForm.interior_add (F := F) X φ.val ψ.val
 
 /-- Negation law for `SmoothForm.interior` in the form argument. -/
 @[simp, grind =] theorem interior_neg (φ : SmoothForm I M F (k + 1))
@@ -407,7 +411,7 @@ noncomputable def interior (φ : SmoothForm I M F (k + 1))
     (c • φ).interior X = c • φ.interior X :=
   Subtype.ext <| by
     rw [coe_interior, smul_toRoughForm, smul_toRoughForm, coe_interior]
-    exact RoughForm.interior_smul (F := F) c X φ.1
+    exact RoughForm.interior_smul (F := F) c X φ.val
 
 /-- `C^∞⟮I, M; ℝ⟯`-linearity of `SmoothForm.interior` in the form argument. -/
 @[simp, grind =] theorem interior_smul_contMDiffMap (f : C^∞⟮I, M; ℝ⟯)
@@ -415,14 +419,14 @@ noncomputable def interior (φ : SmoothForm I M F (k + 1))
     (f • φ).interior X = f • φ.interior X :=
   Subtype.ext <| by
     rw [coe_interior, coe_smul_contMDiffMap, coe_smul_contMDiffMap, coe_interior]
-    exact RoughForm.interior_smul_pointwise (F := F) f X φ.1
+    exact RoughForm.interior_smul_pointwise (F := F) f X φ.val
 
 /-- Repeated interior product by the same vector field vanishes: `ι_X (ι_X φ) = 0`. -/
 @[simp, grind =] theorem interior_self (φ : SmoothForm I M F (k + 2))
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) : (φ.interior X).interior X = 0 :=
   Subtype.ext <| by
     rw [coe_interior, coe_interior, Submodule.coe_zero]
-    exact RoughForm.interior_self (F := F) X φ.1
+    exact RoughForm.interior_self (F := F) X φ.val
 
 /-- Interior products by two smooth vector fields anticommute. -/
 theorem interior_swap (φ : SmoothForm I M F (k + 2))
@@ -430,7 +434,7 @@ theorem interior_swap (φ : SmoothForm I M F (k + 2))
     (φ.interior Y).interior X = -(φ.interior X).interior Y :=
   Subtype.ext <| by
     rw [coe_interior, coe_interior, neg_toRoughForm, coe_interior, coe_interior]
-    exact RoughForm.interior_swap (F := F) X Y φ.1
+    exact RoughForm.interior_swap (F := F) X Y φ.val
 
 end Interior
 
@@ -446,11 +450,11 @@ noncomputable def lieDeriv {k : ℕ} (X : Cₛ^∞⟮I; E, (TangentSpace I : M �
   toFun φ := ⟨mlieDerivForm X (φ : RoughForm I M F k),
     SmoothForm.mlieDerivForm_mem_smoothBundleForms φ X.contMDiff⟩
   map_add' φ ψ := Subtype.ext <| funext fun x ↦ mlieDerivForm_add
-    (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt φ.1
+    (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt φ.val
       (φ.mdifferentiableAt x))
-    (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt ψ.1
+    (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt ψ.val
       (ψ.mdifferentiableAt x))
-  map_smul' c φ := Subtype.ext <| mlieDerivForm_smul c φ.1
+  map_smul' c φ := Subtype.ext <| mlieDerivForm_smul c φ.val
 
 /-- Underlying rough form of `lieDeriv X φ`. -/
 @[simp, grind =] theorem coe_lieDeriv {k : ℕ} (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
@@ -547,8 +551,8 @@ theorem mextDerivₗ_lieDeriv {k : ℕ} (X : Cₛ^∞⟮I; E, (TangentSpace I : 
 /-- Pointwise bracket evaluation formula for `SmoothForm.lieDeriv` on degree-one forms. -/
 theorem lieDeriv_apply_one (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (φ : SmoothForm I M F 1) (x : M) :
-    (lieDeriv X φ).1 x ![Y x] =
-      mvfderiv I (fun y ↦ φ.1 y ![Y y]) x (X x) - φ.1 x ![mlieBracket I X Y x] :=
+    (lieDeriv X φ).val x ![Y x] =
+      mvfderiv I (fun y ↦ φ.val y ![Y y]) x (X x) - φ.val x ![mlieBracket I X Y x] :=
   mlieDerivForm_apply_one (φ := (φ : RoughForm I M F 1)) (W := Y)
     (φ.mdifferentiableAt x) (Y.contMDiff.mdifferentiableAt (by simp))
 
@@ -571,33 +575,33 @@ theorem lieDeriv_interior [FiniteDimensional ℝ E] {k : ℕ}
     | succ i => exact hWd i
   have hZ_eq : ∀ y, (fun j ↦ Z j y) = Matrix.vecCons (Y y) (fun i ↦ W i y) := fun y ↦ by
     funext j; cases j using Fin.cases <;> rfl
-  have hLHS : (lieDeriv X (φ.interior Y)).1 x v =
-      mvfderiv I (fun y ↦ φ.1 y (Matrix.vecCons (Y y) (fun i ↦ W i y))) x (X x) -
-        ∑ i : Fin k, φ.1 x (Matrix.vecCons (Y x)
+  have hLHS : (lieDeriv X (φ.interior Y)).val x v =
+      mvfderiv I (fun y ↦ φ.val y (Matrix.vecCons (Y y) (fun i ↦ W i y))) x (X x) -
+        ∑ i : Fin k, φ.val x (Matrix.vecCons (Y x)
           (Function.update v i (mlieBracket I X (W i) x))) := by
     rw [← hWx]
     have h1 := mlieDerivForm_apply_vectorField (V := X) (φ := (φ.interior Y : RoughForm I M F k))
       (X := W) ((φ.interior Y).mdifferentiableAt x) hWd
-    change (lieDeriv X (φ.interior Y)).1 x (fun i ↦ W i x) = _
-    rw [show (lieDeriv X (φ.interior Y)).1 = mlieDerivForm X (φ.interior Y : RoughForm I M F k)
+    change (lieDeriv X (φ.interior Y)).val x (fun i ↦ W i x) = _
+    rw [show (lieDeriv X (φ.interior Y)).val = mlieDerivForm X (φ.interior Y : RoughForm I M F k)
       from rfl, h1]
     have hfun : (fun y ↦ (φ.interior Y : RoughForm I M F k) y (fun i ↦ W i y)) =
-        fun y ↦ φ.1 y (Matrix.vecCons (Y y) (fun i ↦ W i y)) :=
-      funext fun y ↦ RoughForm.interior_apply (F := F) Y φ.1 y _
+        fun y ↦ φ.val y (Matrix.vecCons (Y y) (fun i ↦ W i y)) :=
+      funext fun y ↦ RoughForm.interior_apply (F := F) Y φ.val y _
     rw [hfun, hWx]; congr 1
-    exact Finset.sum_congr rfl fun i _ ↦ RoughForm.interior_apply (F := F) Y φ.1 x _
-  have hRHS2 : ((lieDeriv X φ).interior Y).1 x v =
-      mvfderiv I (fun y ↦ φ.1 y (Matrix.vecCons (Y y) (fun i ↦ W i y))) x (X x) -
-        (φ.1 x (Matrix.vecCons (mlieBracket I X Y x) v) +
-          ∑ i : Fin k, φ.1 x (Matrix.vecCons (Y x)
+    exact Finset.sum_congr rfl fun i _ ↦ RoughForm.interior_apply (F := F) Y φ.val x _
+  have hRHS2 : ((lieDeriv X φ).interior Y).val x v =
+      mvfderiv I (fun y ↦ φ.val y (Matrix.vecCons (Y y) (fun i ↦ W i y))) x (X x) -
+        (φ.val x (Matrix.vecCons (mlieBracket I X Y x) v) +
+          ∑ i : Fin k, φ.val x (Matrix.vecCons (Y x)
             (Function.update v i (mlieBracket I X (W i) x)))) := by
     rw [interior_apply, ← hWx, ← hZ_eq x]
     have h2 := mlieDerivForm_apply_vectorField (V := X) (φ := (φ : RoughForm I M F (k + 1)))
       (X := Z) (φ.mdifferentiableAt x) hZd
     change mlieDerivForm X (φ : RoughForm I M F (k + 1)) x (fun j ↦ Z j x) = _
     rw [h2, show (fun y ↦ (φ : RoughForm I M F (k + 1)) y (fun j ↦ Z j y)) =
-      fun y ↦ φ.1 y (Matrix.vecCons (Y y) (fun i ↦ W i y)) from
-      funext fun y ↦ congrArg (φ.1 y) (hZ_eq y)]
+      fun y ↦ φ.val y (Matrix.vecCons (Y y) (fun i ↦ W i y)) from
+      funext fun y ↦ congrArg (φ.val y) (hZ_eq y)]
     congr 1; rw [Fin.sum_univ_succ]; congr 1
     · have hu0 : Function.update (fun j ↦ Z j x) 0 (mlieBracket I X (Z 0) x) =
           Matrix.vecCons (mlieBracket I X Y x) v := by
@@ -617,7 +621,7 @@ theorem lieDeriv_interior [FiniteDimensional ℝ E] {k : ℕ}
           · rw [Function.update_of_ne ((Fin.succ_injective _).ne hli), Matrix.cons_val_succ,
               Matrix.cons_val_succ, Function.update_of_ne hli]
       rw [hus, hWx]
-  rw [add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply, interior_apply,
+  rw [add_toRoughForm, Pi.add_apply, add_apply, interior_apply,
     LieAlgebroid.tangent_bracket_apply, hLHS, hRHS2]; abel
 
 /-- Commutator identity `[L_X, L_Y] φ = L_{[X, Y]} φ` on smooth `k`-forms. -/
@@ -652,23 +656,23 @@ theorem lieDeriv_smul_contMDiffMap {k : ℕ} (X : Cₛ^∞⟮I; E, (TangentSpace
   have h2 := mlieDerivForm_apply_vectorField (V := X) (φ := (φ : RoughForm I M ℝ k))
     (X := U) (φ.mdifferentiableAt x) hUd
   have hfun : (fun y ↦ (fφ : RoughForm I M ℝ k) y (fun i ↦ U i y)) =
-      fun y ↦ f y * φ.1 y (fun i ↦ U i y) :=
+      fun y ↦ f y * φ.val y (fun i ↦ U i y) :=
     funext fun y ↦ by rw [show fφ = f • φ from rfl, smul_contMDiffMap_apply, smul_eq_mul]
-  have hprod : mvfderiv I (fun y ↦ f y * φ.1 y (fun i ↦ U i y)) x (X x) =
-      f x * mvfderiv I (fun y ↦ φ.1 y (fun i ↦ U i y)) x (X x) +
-        φ.1 x v * mvfderiv I f x (X x) := by
+  have hprod : mvfderiv I (fun y ↦ f y * φ.val y (fun i ↦ U i y)) x (X x) =
+      f x * mvfderiv I (fun y ↦ φ.val y (fun i ↦ U i y)) x (X x) +
+        φ.val x v * mvfderiv I f x (X x) := by
     have hm := congrArg (· (X x)) (mvfderiv_mul (f.contMDiff.mdifferentiableAt (by simp))
       (φ.mdifferentiableAt_apply_vectorField hUd))
-    change mvfderiv I (⇑f * fun y ↦ φ.1 y (fun i ↦ U i y)) x (X x) = _
+    change mvfderiv I (⇑f * fun y ↦ φ.val y (fun i ↦ U i y)) x (X x) = _
     rw [hm, add_apply, smul_apply, smul_apply, hUx, smul_eq_mul, smul_eq_mul]
-  rw [add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply, smul_contMDiffMap_apply,
+  rw [add_toRoughForm, Pi.add_apply, add_apply, smul_contMDiffMap_apply,
     smul_contMDiffMap_apply, ContMDiffSection.vectorFieldDerivation_apply_apply, ← hUx]
   change mlieDerivForm X (fφ : RoughForm I M ℝ k) x (fun i ↦ U i x) =
     f x • mlieDerivForm X (φ : RoughForm I M ℝ k) x (fun i ↦ U i x) +
-      mvfderiv I f x (X x) • φ.1 x (fun i ↦ U i x)
+      mvfderiv I f x (X x) • φ.val x (fun i ↦ U i x)
   rw [h1, h2, hfun, hUx, hprod, show ∑ i : Fin k, (fφ : RoughForm I M ℝ k) x
       (Function.update v i (mlieBracket I X (U i) x)) =
-      f x * ∑ i : Fin k, φ.1 x (Function.update v i (mlieBracket I X (U i) x)) by
+      f x * ∑ i : Fin k, φ.val x (Function.update v i (mlieBracket I X (U i) x)) by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [show fφ = f • φ from rfl, smul_contMDiffMap_apply, smul_eq_mul]]
   simp only [smul_eq_mul]; ring

@@ -7,7 +7,10 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Compact Numerical Ranges and Crouzeix's Linear Bound
@@ -77,6 +80,11 @@ This module develops three companion chapters to
   `ContinuousLinearMap.norm_aeval_le_two_mul_sSup_numericalRange_of_natDegree_le_one`,
   `ContinuousLinearMap.opNorm_aeval_jordanShiftFinTwo_X_eq_two_mul_sSup_numericalRange`:
   Crouzeix conjecture predicates, proved linear case, and sharpness.
+
+## References
+
+* Thomas Ransford, Nathan Walsh, *Norms of polynomials of the Volterra operator*,
+  arXiv:2206.09947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

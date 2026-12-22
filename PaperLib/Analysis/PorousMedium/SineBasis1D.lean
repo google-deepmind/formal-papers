@@ -27,6 +27,11 @@ elliptic and parabolic uniqueness proofs.
 - `PorousMedium.regDiffusivityPoint`: uniformly elliptic truncated ratio `min(q/w, 1/ε) + ε`.
 - `PorousMedium.intervalIntegral_sq_mul_le`, `PorousMedium.abs_intervalIntegral_mul_le_sqrt`:
   interval-integral Cauchy–Schwarz inequalities.
+
+## References
+
+* Louigi Addario-Berry, Erin Beckman, Jessica Lin, *Symmetric cooperative motion in one
+  dimension*, arXiv:2204.03689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,8 +212,8 @@ theorem integral_deriv_sineBasis_mul_deriv_sineBasis {L : ℝ} (hL : 0 < L) (j k
   · simp only [hjk, ite_false] at hibp; linarith
 
 private lemma fourier_sub_fourier_reflect_twoL {L : ℝ} (hL : 0 < L) (n : ℤ) (y : ℝ) :
-    fourier (-n) (y : AddCircle (L - (-3 * L))) -
-        fourier (-n) ((-2 * L - y : ℝ) : AddCircle (L - (-3 * L))) =
+    AddCircle.fourier (-n) (y : AddCircle (L - (-3 * L))) -
+        AddCircle.fourier (-n) ((-2 * L - y : ℝ) : AddCircle (L - (-3 * L))) =
       -2 * Complex.I * Complex.exp (-(Real.pi * Complex.I * n * (-L) / (2 * L))) *
         (Real.sin (n * Real.pi * (y + L) / (2 * L)) : ℂ) := by
   have h2L : (2 * L : ℂ) ≠ 0 := by exact_mod_cast (by linarith : (2 * L : ℝ) ≠ 0)
@@ -220,7 +225,8 @@ private lemma fourier_sub_fourier_reflect_twoL {L : ℝ} (hL : 0 < L) (n : ℤ) 
     rw [Complex.exp_add, Complex.exp_add]
     linear_combination (-(Complex.exp C * Complex.exp (-Y * Complex.I) -
       Complex.exp C * Complex.exp (Y * Complex.I))) * Complex.I_sq
-  rw [fourier_coe_apply, fourier_coe_apply, Complex.ofReal_sin, Complex.sin, hrhs]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, Complex.ofReal_sin, Complex.sin,
+      hrhs]
   congr 2 <;>
   · simp only [C, Y]; push_cast
     rw [show (L : ℂ) - -3 * L = 4 * L by ring]
@@ -310,7 +316,7 @@ theorem hasSum_sq_integral_mul_sineBasis {L : ℝ} (hL : 0 < L) {g : ℝ → ℝ
   have hab : -3 * L < L := by linarith
   have hG_mem : MemLp (oddExtTwoL L g) 2 (volume.restrict (Ioc (-3 * L) L)) :=
     memLp_oddExtTwoL hL hg
-  have hparseval := hasSum_sq_fourierCoeffOn hab hG_mem
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hab hG_mem
   simp only [smul_eq_mul] at hparseval
   have hrhs : (L - -3 * L)⁻¹ * ∫ x in (-3 * L)..L, ‖oddExtTwoL L g x‖ ^ 2 =
       (1 / (2 * L)) * ∫ x in (-L)..L, g x ^ 2 := by
@@ -321,11 +327,11 @@ theorem hasSum_sq_integral_mul_sineBasis {L : ℝ} (hL : 0 < L) {g : ℝ → ℝ
     have : IsFiniteMeasure (volume.restrict (Ioc (-L) L)) := isFiniteMeasure_restrict.2 (by simp)
     exact (intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).2
       (hg.ofReal.integrable one_le_two)
-  have hcoeff_norm : ∀ n : ℤ, ‖fourierCoeffOn hab (oddExtTwoL L g) n‖ ^ 2 =
+  have hcoeff_norm : ∀ n : ℤ, ‖AddCircle.fourierCoeffOn hab (oddExtTwoL L g) n‖ ^ 2 =
       (1 / (4 * L)) * (∫ x in (-L)..L, g x * ((1 / Real.sqrt L) *
         Real.sin (n * Real.pi * (x + L) / (2 * L)))) ^ 2 := fun n ↦ by
-    set F : ℝ → ℂ := fun x ↦ fourier (-n) (x : AddCircle (L - -3 * L))
-    have hFc : Continuous F := (fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)
+    set F : ℝ → ℂ := fun x ↦ AddCircle.fourier (-n) (x : AddCircle (L - -3 * L))
+    have hFc : Continuous F := (AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)
     have hfold : ∫ x in (-3 * L)..L, F x * oddExtTwoL L g x =
         ∫ y in (-L)..L, (F y - F (-2 * L - y)) * (g y : ℂ) := by
       have hgi' : IntervalIntegrable (fun x ↦ (g (-2 * L - x) : ℂ)) volume (-3 * L) (-L) := by
@@ -361,7 +367,7 @@ theorem hasSum_sq_integral_mul_sineBasis {L : ℝ} (hL : 0 < L) {g : ℝ → ℝ
       rw [← intervalIntegral.integral_add_adjacent_intervals hintL hintR, hleft, hright,
         ← intervalIntegral.integral_add hint2 hint1]
       congr 1 with y; ring
-    rw [fourierCoeffOn_eq_integral]
+    rw [AddCircle.fourierCoeffOn_eq_integral]
     simp_rw [smul_eq_mul]
     rw [hfold]
     have hpt : ∀ y : ℝ, (F y - F (-2 * L - y)) * (g y : ℂ) =
@@ -386,9 +392,10 @@ theorem hasSum_sq_integral_mul_sineBasis {L : ℝ} (hL : 0 < L) {g : ℝ → ℝ
     simp only [div_pow, one_pow, Real.sq_sqrt hL.le]
     field_simp [hL.ne']; ring
   set a : ℕ → ℝ := fun k ↦ (1 / (4 * L)) * (∫ x in (-L)..L, g x * sineBasis L k x) ^ 2
-  have h0 : ‖fourierCoeffOn hab (oddExtTwoL L g) 0‖ ^ 2 = 0 := by
+  have h0 : ‖AddCircle.fourierCoeffOn hab (oddExtTwoL L g) 0‖ ^ 2 = 0 := by
     rw [hcoeff_norm 0]; simp
-  have hpos : ∀ k : ℕ, ‖fourierCoeffOn hab (oddExtTwoL L g) ((k + 1 : ℕ) : ℤ)‖ ^ 2 = a k :=
+  have hpos : ∀ k : ℕ, ‖AddCircle.fourierCoeffOn hab (oddExtTwoL L g) ((k + 1 : ℕ) : ℤ)‖ ^ 2 =
+    a k :=
     fun k ↦ by
       rw [hcoeff_norm ((k + 1 : ℕ) : ℤ)]
       dsimp only [a]
@@ -396,7 +403,7 @@ theorem hasSum_sq_integral_mul_sineBasis {L : ℝ} (hL : 0 < L) {g : ℝ → ℝ
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
       simp only [sineBasis, sineFreq]
       rw [mul_assoc]; congr 2; rw [← mul_assoc]; congr 1; push_cast; ring
-  have hneg : ∀ k : ℕ, ‖fourierCoeffOn hab (oddExtTwoL L g) (Int.negSucc k)‖ ^ 2 = a k :=
+  have hneg : ∀ k : ℕ, ‖AddCircle.fourierCoeffOn hab (oddExtTwoL L g) (Int.negSucc k)‖ ^ 2 = a k :=
     fun k ↦ by
       rw [hcoeff_norm (Int.negSucc k)]
       have hsin : ∀ x : ℝ,
@@ -412,7 +419,7 @@ theorem hasSum_sq_integral_mul_sineBasis {L : ℝ} (hL : 0 < L) {g : ℝ → ℝ
         congr 1 with x; ring
       rw [hint_eq, neg_sq]
   have hsymm_sum : ∀ N : ℕ, ∑ n ∈ Finset.Icc (-(N : ℤ)) N,
-      ‖fourierCoeffOn hab (oddExtTwoL L g) n‖ ^ 2 =
+      ‖AddCircle.fourierCoeffOn hab (oddExtTwoL L g) n‖ ^ 2 =
         2 * ∑ k ∈ Finset.range N, a k := fun N ↦ by
     induction N with
     | zero =>

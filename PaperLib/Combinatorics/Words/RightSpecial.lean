@@ -53,6 +53,11 @@ laws for subword complexity, right-extension cardinalities, and right-special fa
   `InfiniteWord.oneSidedComplexity_higherBlockMap_blockZero_ne`,
   `InfiniteWord.oneSidedComplexity_ternaryBranchWord_two_gt`:
   concrete hypothesis-sharpness and non-vacuity witnesses.
+
+## References
+
+* Natalie Priebe Frank, May Mei, Kitty Yang, *(Don't) Mind the Gap*, arXiv:2504.00184 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +144,7 @@ private lemma finset_sum_sub_one_eq_special_aux {α : Type*} {L₀ RS : Set (Lis
   have := hnot u (hL₀.mem_toFinset.mp hu) fun hrs ↦ hnot_mem (hRS.mem_toFinset.mpr hrs); omega
 
 private lemma finset_sum_eq_tsum_subtype {β : Type*} {S : Set β} (hS : S.Finite) (f : β → ℕ) :
-    ∑ u ∈ hS.toFinset, f u = ∑' u : S, f u.1 := by
+    ∑ u ∈ hS.toFinset, f u = ∑' u : S, f u.val := by
   classical
   let _ : Fintype S := hS.fintype
   rw [tsum_fintype, Finset.sum_subtype hS.toFinset (fun _ ↦ hS.mem_toFinset) f]
@@ -373,7 +378,7 @@ private lemma oneSidedComplexity_succ_eq_finset_sum_special [Finite α] (w : ℕ
 `p_w(n + 1) = p_w(n) + ∑' u : L_n(w), (|E_w(u)| - 1)`. -/
 theorem oneSidedComplexity_succ_eq_sum_sub_one [Finite α] (w : ℕ → α) (n : ℕ) :
     oneSidedComplexity w (n + 1) = oneSidedComplexity w n +
-      ∑' u : oneSidedLanguageOfLength w n, ((rightExtensions w u.1).ncard - 1) := by
+      ∑' u : oneSidedLanguageOfLength w n, ((rightExtensions w u.val).ncard - 1) := by
   have hL₀ := oneSidedLanguageOfLength_finite w n
   rw [oneSidedComplexity_def, oneSidedComplexity_def,
     ncard_succ_eq_finset_sum_aux hL₀ (oneSidedLanguageOfLength_finite w (n + 1))
@@ -385,14 +390,14 @@ theorem oneSidedComplexity_succ_eq_sum_sub_one [Finite α] (w : ℕ → α) (n :
 `p_w(n + 1) = p_w(n) + ∑' u : RS_n(w), (|E_w(u)| - 1)`. -/
 theorem oneSidedComplexity_succ_eq_sum_rightSpecial_sub_one [Finite α] (w : ℕ → α) (n : ℕ) :
     oneSidedComplexity w (n + 1) = oneSidedComplexity w n +
-      ∑' u : rightSpecialFactorsOfLength w n, ((rightExtensions w u.1).ncard - 1) := by
+      ∑' u : rightSpecialFactorsOfLength w n, ((rightExtensions w u.val).ncard - 1) := by
   rw [oneSidedComplexity_succ_eq_finset_sum_special,
     finset_sum_eq_tsum_subtype (rightSpecialFactorsOfLength_finite w n)]
 
 /-- Forward discrete derivative formulation of Cassaigne's complexity difference formula. -/
 theorem discreteDeriv_oneSidedComplexity_eq_sum_rightSpecial [Finite α] (w : ℕ → α) (n : ℕ) :
     discreteDeriv (oneSidedComplexity w) n =
-      ∑' u : rightSpecialFactorsOfLength w n, ((rightExtensions w u.1).ncard - 1) := by
+      ∑' u : rightSpecialFactorsOfLength w n, ((rightExtensions w u.val).ncard - 1) := by
   rw [discreteDeriv_apply, oneSidedComplexity_succ_eq_sum_rightSpecial_sub_one,
     Nat.add_sub_cancel_left]
 
@@ -634,7 +639,7 @@ private lemma biComplexity_succ_eq_finset_sum_special [Finite α] (w : ℤ → �
 /-- Bi-infinite Cassaigne complexity step identity summed over `biLanguageOfLength w n`. -/
 theorem biComplexity_succ_eq_sum_sub_one [Finite α] (w : ℤ → α) (n : ℕ) :
     biComplexity w (n + 1) = biComplexity w n +
-      ∑' u : biLanguageOfLength w n, ((biRightExtensions w u.1).ncard - 1) := by
+      ∑' u : biLanguageOfLength w n, ((biRightExtensions w u.val).ncard - 1) := by
   have hL₀ := biLanguageOfLength_finite w n
   rw [biComplexity_def, biComplexity_def,
     ncard_succ_eq_finset_sum_aux hL₀ (biLanguageOfLength_finite w (n + 1))
@@ -645,7 +650,7 @@ theorem biComplexity_succ_eq_sum_sub_one [Finite α] (w : ℤ → α) (n : ℕ) 
 /-- Bi-infinite Cassaigne complexity step identity restricted to `biRightSpecialFactorsOfLength`. -/
 theorem biComplexity_succ_eq_sum_biRightSpecial_sub_one [Finite α] (w : ℤ → α) (n : ℕ) :
     biComplexity w (n + 1) = biComplexity w n +
-      ∑' u : biRightSpecialFactorsOfLength w n, ((biRightExtensions w u.1).ncard - 1) := by
+      ∑' u : biRightSpecialFactorsOfLength w n, ((biRightExtensions w u.val).ncard - 1) := by
   rw [biComplexity_succ_eq_finset_sum_special,
     finset_sum_eq_tsum_subtype (biRightSpecialFactorsOfLength_finite w n)]
 
@@ -1110,7 +1115,7 @@ theorem injOn_higherBlockDecode_biLanguageOfLength (w : ℤ → α) {N n : ℕ}
   rw [getElem_biSlice, getElem_biSlice]; ext k
   rw [SymbolicDynamics.FullShift.twoSidedHigherBlockMap_apply,
     SymbolicDynamics.FullShift.twoSidedHigherBlockMap_apply, add_assoc, add_assoc]
-  exact_mod_cast getElem_eq_of_biSlice_eq hdec (r := j + k.1) (by omega)
+  exact_mod_cast getElem_eq_of_biSlice_eq hdec (r := j + k.val) (by omega)
 
 /-- For `1 ≤ N` and `1 ≤ n`, `higherBlockDecode hN` maps the length-`n` bi-infinite language of
 `SymbolicDynamics.FullShift.twoSidedHigherBlockMap N w` onto `biLanguageOfLength w (n + N - 1)`. -/

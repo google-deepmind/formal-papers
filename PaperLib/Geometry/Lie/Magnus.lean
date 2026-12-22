@@ -54,6 +54,12 @@ preservation in `SO(n)`, and commuting and non-commuting `so(3)` matrix witnesse
   `LieGroup.so3Witness_magnusTerm_two_ne_zero`,
   `LieGroup.so3Witness_magnusSum_mem_specialOrthogonalGroup`: special orthogonal flow
   preservation and commuting / non-commuting `so(3)` witnesses.
+
+## References
+
+* L. Blanco, F. Jiménez Alburquerque, J. de Lucas, C. Sardón, *Geometry preserving numerical
+  methods for physical systems with finite-dimensional Lie algebras*, arXiv:2308.00820 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,9 +83,9 @@ def magnusMajorantQ : ℕ → ℚ
   | 0 => 0
   | 1 => 1
   | n + 2 => (1 / 2 : ℚ) * ∑ j ∈ (Finset.Icc 1 (n + 1)).attach,
-      magnusMajorantQ j.1 * magnusMajorantQ (n + 2 - j.1)
+      magnusMajorantQ j.val * magnusMajorantQ (n + 2 - j.val)
 termination_by n => n
-decreasing_by all_goals (have := Finset.mem_Icc.mp j.2; omega)
+decreasing_by all_goals (have := Finset.mem_Icc.mp j.property; omega)
 
 @[simp]
 theorem magnusMajorantQ_zero : magnusMajorantQ 0 = 0 := by simp [magnusMajorantQ]

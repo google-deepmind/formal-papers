@@ -40,6 +40,12 @@ nodes, Lebesgue sums, and interpolation witnesses.
   `Quadrature.lebesgueSum_gaussLobattoNodes_two_half`,
   `Quadrature.lebesgueSum_gaussLobattoNodes_two_neg_half`,
   `Quadrature.sSup_lebesgueSum_gaussLobattoNodes_two`, and `Quadrature.gaussLobattoInterp_two_sq`.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

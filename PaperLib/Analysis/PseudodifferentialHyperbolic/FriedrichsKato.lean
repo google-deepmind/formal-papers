@@ -9,6 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.Order.ProjIcc
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Friedrichs–Kato Global `H^s` Well-Posedness for Linear Symmetric Hyperbolic Systems
@@ -68,7 +69,7 @@ private lemma eq_add_integral_of_hasDerivWithinAt {X : Type*} [NormedAddCommGrou
   let diff : ℝ → X := fun τ ↦ g τ - (g 0 + ∫ s in (0 : ℝ)..τ, g' s)
   have hd0 : ∀ τ ∈ Icc 0 T, HasDerivWithinAt diff 0 (Icc 0 T) τ := fun τ hτ ↦ by
     have hint := (hasDerivWithinAt_const τ (Icc 0 T) (g 0)).add
-      (hasDerivWithinAt_integral_Icc hg'_cont hτ)
+      (TauCeti.intervalIntegral.hasDerivWithinAt_integral hg'_cont ⟨le_rfl, hτ.1.trans hτ.2⟩ hτ)
     rw [zero_add] at hint
     have hsub := (hderiv τ hτ).sub (hint.congr (fun _ _ ↦ rfl) rfl)
     rwa [sub_self] at hsub
@@ -90,7 +91,7 @@ private lemma exists_uniform_limit_Icc {X : Type*} [NormedAddCommGroup X] [Compl
   let I : Type := Icc (0 : ℝ) T
   let clampI : ℝ → I := Set.projIcc (0 : ℝ) T hT.le
   let seq : ℕ → C(I, X) := fun n ↦
-    ⟨fun t ↦ f n t.1, continuousOn_iff_continuous_domRestrict.mp (hf_cont n)⟩
+    ⟨fun t ↦ f n t.val, continuousOn_iff_continuous_domRestrict.mp (hf_cont n)⟩
   have hcauchy : CauchySeq seq := by
     rw [Metric.cauchySeq_iff]
     intro η hη
@@ -99,7 +100,7 @@ private lemma exists_uniform_limit_Icc {X : Type*} [NormedAddCommGroup X] [Compl
     rw [dist_eq_norm]
     have hle : ‖seq n - seq m‖ ≤ η / 2 :=
       (ContinuousMap.norm_le (seq n - seq m) (by linarith)).mpr fun t ↦
-        (hN n hn m hm t.1 t.2).le
+        (hN n hn m hm t.val t.property).le
     linarith
   obtain ⟨LC, hLC⟩ := cauchySeq_tendsto_of_complete hcauchy
   let L : ℝ → X := fun t ↦ LC (clampI t)
@@ -164,7 +165,7 @@ private lemma hasDerivWithinAt_of_uniform_integral_limit {X : Type*} [NormedAddC
   have hF_deriv : HasDerivWithinAt (fun s : ℝ ↦ G 0 + ∫ τ in (0 : ℝ)..s, dG τ)
       (dG t) (Icc 0 T) t := by
     have hadd := (hasDerivWithinAt_const t (Icc 0 T) (G 0)).add
-      (hasDerivWithinAt_integral_Icc hdG_cont ht)
+      (TauCeti.intervalIntegral.hasDerivWithinAt_integral hdG_cont ⟨le_rfl, hT.le⟩ ht)
     rw [zero_add] at hadd
     exact hadd.congr (fun _ _ ↦ rfl) rfl
   exact hF_deriv.congr (fun s hs ↦ hG_int s hs) (hG_int t ht)

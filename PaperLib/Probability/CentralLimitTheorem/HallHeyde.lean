@@ -32,6 +32,12 @@ McLeish's predictable-stopping trigonometric product method under standard Lean 
 * `ProbabilityTheory.exists_optQuadVar_clt_witness`,
   `ProbabilityTheory.exists_optQuadVar_not_max_prob_counterexample`: non-vacuity and
   max-negligibility sharpness witnesses on `(ℕ → ℝ)` and `ℝ`.
+
+## References
+
+* David Beck-Tiefenbach, Robin Kaiser, Julia Überbacher, *Limit shape of single-source
+  stochastic sandpiles with $p$-topplings on $\mathbb{Z}$*, arXiv:2605.10361 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,13 +258,13 @@ private lemma tendsto_norm_integral_exp_sub_mcleishProd_lt {Ω : ℕ → Type*}
       hsum_sm.measurable measurableSet_Iic
     have hset2 : MeasurableSet[ℱ n j] {ω | ∀ r < j, |ξ n r ω| ≤ δ} := by
       have heq : {ω : Ω n | ∀ r < j, |ξ n r ω| ≤ δ} =
-          ⋂ r : {r : ℕ // r < j}, {ω | |ξ n r.1 ω| ≤ δ} := by
+          ⋂ r : {r : ℕ // r < j}, {ω | |ξ n r.val ω| ≤ δ} := by
         ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall]
       rw [heq]
       refine MeasurableSet.iInter fun r ↦ ?_
-      have hsm_r : StronglyMeasurable[ℱ n j] (ξ n r.1) :=
-        (hξ.stronglyMeasurable n (r.2.trans hj)).mono
-          ((ℱ n).mono (Nat.succ_le_of_lt r.2))
+      have hsm_r : StronglyMeasurable[ℱ n j] (ξ n r.val) :=
+        (hξ.stronglyMeasurable n (r.property.trans hj)).mono
+          ((ℱ n).mono (Nat.succ_le_of_lt r.property))
       exact (continuous_abs.comp_stronglyMeasurable hsm_r).measurable measurableSet_Iic
     have hHeq : H n j =
         ({ω | ∑ r ∈ Finset.range j, ξ n r ω ^ 2 ≤ K} ∩
@@ -867,9 +873,9 @@ theorem exists_optQuadVar_clt_witness :
       tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
         (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
     refine tendsto_const_nhds.congr' ((hsqrt.eventually (gt_mem_nhds hε)).mono fun n hn ↦ ?_)
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, |ξ n j.1 ω| < ε := fun j ↦ by
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, |ξ n j.val ω| < ε := fun j ↦ by
       filter_upwards [TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
-        (hmp j.1).map_eq] with ω hω
+        (hmp j.val).map_eq] with ω hω
       simp only [ξ, abs_mul, abs_of_pos (by positivity : 0 < (√((n : ℝ) + 1))⁻¹)]
       rcases hω with h | h <;> simpa [X, h] using hn
     have hzero : P.real {ω | ε ≤ (Finset.range (k n)).fold max (0 : ℝ)
@@ -883,8 +889,8 @@ theorem exists_optQuadVar_clt_witness :
       |(∑ j ∈ Finset.range (k n), ξ n j ω ^ 2) - 1|}) atTop (𝓝 0) := by
     intro ε hε
     refine tendsto_const_nhds.congr fun n ↦ ?_
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ξ n j.1 ω ^ 2 = ((n : ℝ) + 1)⁻¹ := fun j ↦ by
-      filter_upwards [hX_sq_ae j.1] with ω hω
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ξ n j.val ω ^ 2 = ((n : ℝ) + 1)⁻¹ := fun j ↦ by
+      filter_upwards [hX_sq_ae j.val] with ω hω
       dsimp only [ξ]; rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), hω, mul_one]
     have hzero : P.real {ω | ε ≤ |(∑ j ∈ Finset.range (k n), ξ n j ω ^ 2) - 1|} =
         P.real (∅ : Set (ℕ → ℝ)) := by
@@ -900,8 +906,8 @@ theorem exists_optQuadVar_clt_witness :
       ∫ ω, (Finset.range (k n)).fold max (0 : ℝ) (fun j ↦ ξ n j ω ^ 2) ∂P ≤ B := by
     refine ⟨1, fun n ↦ ?_⟩
     have hae : ∀ᵐ ω ∂P, (Finset.range (k n)).fold max (0 : ℝ) (fun j ↦ ξ n j ω ^ 2) ≤ 1 := by
-      have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ξ n j.1 ω ^ 2 = ((n : ℝ) + 1)⁻¹ := fun j ↦ by
-        filter_upwards [hX_sq_ae j.1] with ω hω
+      have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ξ n j.val ω ^ 2 = ((n : ℝ) + 1)⁻¹ := fun j ↦ by
+        filter_upwards [hX_sq_ae j.val] with ω hω
         dsimp only [ξ]; rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), hω, mul_one]
       filter_upwards [eventually_all.mpr hall] with ω hω
       exact fold_max_zero_le _ zero_le_one fun j hj ↦ by

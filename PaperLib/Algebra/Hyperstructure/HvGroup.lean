@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import PaperLib.Algebra.Hyperstructure.Basic
@@ -9,12 +14,15 @@ public import Mathlib.Basic.SetLike.Basic
 Building on the set-valued hyperoperations, liftings, and Marty hypergroups in
 `PaperLib.Algebra.Hyperstructure.Defs` and the morphism and transport infrastructure in
 `PaperLib.Algebra.Hyperstructure.Basic`, this module develops Vougiouklis's weak associativity
-and $H_v$-groups together with unpointed hypergroupoid morphisms, bijection transport, and
-subhypergroups / $H_v$-subgroups:
+and $H_v$-groups together with unpointed hypergroupoid morphisms, bijection transport, and the
+canonical theory of subhypergroups ($H_v$-subgroups) and restricted hyperoperations. All results
+are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
-1. **Weak associativity and raw $H_v$-group predicates (`Hyperop`)**: `Hyperop.IsWeakAssoc`,
-   `Hyperop.IsHvGroup`, and `Hyperop.IsSubhypergroup`, together with the implications from
-   associativity and Marty hypergroups, closure, setwise idempotence, and universal reproductivity.
+1. **Weak associativity, raw $H_v$-group predicates, and restricted hyperoperations (`Hyperop`)**:
+   `Hyperop.IsWeakAssoc`, `Hyperop.IsHvGroup`, `Hyperop.IsSubhypergroup`, and `Hyperop.restrictHop`,
+   together with implications from associativity and Marty hypergroups, closure, setwise
+   idempotence, good-homomorphism direct-image preservation, universal reproductivity, and inherited
+   $H_v$-group structure on restricted subtypes.
 2. **Additive $H_v$-groups (`AddHvGroup`) and separation**: the `AddHvGroup` typeclass, setwise
    universe absorption (`AddHvGroup.haddSet_univ_right`, `AddHvGroup.haddSet_univ_left`), the
    automatic instance `AddMartyHypergroup.instAddHvGroup`, and the strict commutative two-element
@@ -24,37 +32,58 @@ subhypergroups / $H_v$-subgroups:
    `Equiv.addHvGroup`, and `Equiv.addHypergroupoidEquiv` along arbitrary bijections `H ≃ H'`.
 4. **Subhypergroups and $H_v$-subgroups (`IsAddSubhypergroup`, `AddHvSubgroup`)**: the raw
    predicate `IsAddSubhypergroup`, the `SetLike` bundled structure `AddHvSubgroup` with
-   restricted hyperaddition `AddHvSubgroup.instHyperAdd`, structure inheritance
-   (`AddHvSubgroup.instAddHvGroup`, `AddHvSubgroup.instAddMartyHypergroup`), the improper
-   top subhypergroup `AddHvSubgroup.instTop`, and equivalence transport
+   restricted hyperaddition `AddHvSubgroup.instHyperAdd` via `Hyperop.restrictHop`, structure
+   inheritance (`AddHvSubgroup.instAddHvGroup`, `AddHvSubgroup.instAddMartyHypergroup`), the
+   improper top subhypergroup `AddHvSubgroup.instTop`, and equivalence transport
    `AddHypergroupoidEquiv.mapHvSubgroup`.
 
-## Main declarations
-- `Hyperop.IsWeakAssoc`, `Hyperop.IsHvGroup`, `Hyperop.IsSubhypergroup`: raw predicates for weak
-  associativity, Vougiouklis $H_v$-groups, and subhypergroups.
-- `AddHvGroup`, `AddMartyHypergroup.instAddHvGroup`, `exists_addHvGroup_not_assoc`: additive
-  $H_v$-group typeclass, automatic inclusion from `AddMartyHypergroup`, and strict non-associative
-  witness on `Bool`.
+## Main definitions
+- `Hyperop.IsWeakAssoc`, `Hyperop.IsHvGroup`, `Hyperop.IsSubhypergroup`, `Hyperop.restrictHop`:
+  raw predicates for weak associativity, Vougiouklis $H_v$-groups, subhypergroups, and subtype
+  restriction of binary hyperoperations.
+- `AddHvGroup`: additive Vougiouklis $H_v$-group typeclass.
 - `AddHypergroupoidHom`, `AddHypergroupoidEquiv`, `Equiv.addMartyHypergroup`,
   `Equiv.addHvGroup`, `Equiv.addHypergroupoidEquiv`: unpointed good morphisms, isomorphisms, and
   bijection transport.
-- `IsAddSubhypergroup`, `AddHvSubgroup`, `AddHvSubgroup.instHyperAdd`,
-  `AddHvSubgroup.instAddHvGroup`, `AddHvSubgroup.instAddMartyHypergroup`,
-  `AddHypergroupoidEquiv.mapHvSubgroup`: unbundled and bundled subhypergroups / $H_v$-subgroups
-  and their inherited structures and isomorphism transport.
+- `IsAddSubhypergroup`, `AddHvSubgroup`, `AddHypergroupoidEquiv.mapHvSubgroup`: unbundled and
+  bundled additive subhypergroups ($H_v$-subgroups) and isomorphism transport.
+
+## Main results
+- `Hyperop.IsTotal.isWeakAssoc_of_isAssoc`, `Hyperop.IsMartyHypergroup.isHvGroup`,
+  `AddMartyHypergroup.instAddHvGroup`, `exists_addHvGroup_not_assoc`: inclusion of Marty
+  hypergroups into $H_v$-groups and strict non-associative witness on `Bool`.
+- `Hyperop.IsSubhypergroup.hop_subset`, `Hyperop.IsSubhypergroup.hopSet_self`,
+  `Hyperop.IsSubhypergroup.hopSet_subset`, `Hyperop.IsSubhypergroup.image_of_isGoodHom`,
+  `Hyperop.IsSubhypergroup.isHvGroup_restrict`: closure, idempotence, good-homomorphism image
+  preservation, and restricted $H_v$-group inheritance for subhypergroups.
+- `AddHvSubgroup.instAddHvGroup`, `AddHvSubgroup.instAddMartyHypergroup`,
+  `AddHypergroupoidEquiv.isAddSubhypergroup_image_iff`: inherited hypergroup structures and
+  equivalence transport on bundled subhypergroups.
+
+## References
+- Thomas Vougiouklis, *$H_v$-groups defined on the same set*, Discrete Mathematics 155 (1996),
+  no. 1–3, 259–265, doi:10.1016/0012-365x(94)00390-5.
+- Piergiulio Corsini and Violeta Leoreanu, *Applications of Hyperstructure Theory*, Advances in
+  Mathematics, vol. 5, Springer, 2003, doi:10.1007/978-1-4757-3714-1.
+- Bijan Davvaz, *Polygroup Theory and Related Systems*, World Scientific, 2012,
+  doi:10.1142/8593.
+* Bijan Davvaz, Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups*, arXiv:1008.2438 (2010)
+  (source licensed under CC BY 3.0).
+## Tags
+hyperstructure, Hv-group, subhypergroup, Hv-subgroup, weak associativity
 -/
 
-@[expose] public section
+public section
 
 /-! ### Section 1: Weak Associativity, $H_v$-Groups, and Subhypergroups on Raw Operations -/
 
 namespace Hyperop
 section WeakAndSub
-variable {H : Type*}
+variable {H H' : Type*}
 
 /-- A binary hyperoperation is weakly associative (WASS) if `(a ∘ (b ∘ c)) ∩ ((a ∘ b) ∘ c)` is
 nonempty for all `a, b, c : H`. -/
-def IsWeakAssoc (hop : H → H → Set H) : Prop :=
+@[expose] def IsWeakAssoc (hop : H → H → Set H) : Prop :=
   ∀ a b c : H, (hopLeft hop a (hop b c) ∩ hopRight hop (hop a b) c).Nonempty
 
 /-- Definitional unfolding of `Hyperop.IsWeakAssoc`. -/
@@ -78,7 +107,7 @@ theorem IsTotal.isWeakAssoc_of_isAssoc {hop : H → H → Set H} (ht : IsTotal h
 
 /-- A Vougiouklis $H_v$-group hyperoperation is a total, weakly associative, reproductive binary
 hyperoperation. -/
-def IsHvGroup (hop : H → H → Set H) : Prop :=
+@[expose] def IsHvGroup (hop : H → H → Set H) : Prop :=
   IsTotal hop ∧ IsWeakAssoc hop ∧ IsReproductive hop
 
 /-- Definitional unfolding of `Hyperop.IsHvGroup`. -/
@@ -97,7 +126,7 @@ theorem IsMartyHypergroup.isHvGroup {hop : H → H → Set H} (hm : IsMartyHyper
 
 /-- A subset `K : Set H` is a subhypergroup (respectively $H_v$-subgroup) for `hop` if `K` is
 nonempty and satisfies two-sided reproduction `a ∘ K = K` and `K ∘ a = K` for all `a ∈ K`. -/
-def IsSubhypergroup (hop : H → H → Set H) (K : Set H) : Prop :=
+@[expose] def IsSubhypergroup (hop : H → H → Set H) (K : Set H) : Prop :=
   K.Nonempty ∧ ∀ a ∈ K, hopLeft hop a K = K ∧ hopRight hop K a = K
 
 /-- Definitional unfolding of `Hyperop.IsSubhypergroup`. -/
@@ -141,10 +170,107 @@ theorem IsSubhypergroup.hopSet_self {hop : H → H → Set H} {K : Set H}
       _ = hopSet hop {a} K := (hopSet_singleton_left hop a K).symm
       _ ⊆ hopSet hop K K := hopSet_mono (Set.singleton_subset_iff.mpr ha) Set.Subset.rfl
 
+/-- Setwise closure of a subhypergroup: `hopSet hop A B ⊆ K` whenever `A ⊆ K` and `B ⊆ K`. -/
+theorem IsSubhypergroup.hopSet_subset {hop : H → H → Set H} {K : Set H}
+    (hK : IsSubhypergroup hop K) {A B : Set H} (hA : A ⊆ K) (hB : B ⊆ K) :
+    hopSet hop A B ⊆ K := fun _ hz ↦ by
+  rcases mem_hopSet_iff.mp hz with ⟨a, ha, b, hb, hzab⟩
+  exact hK.hop_subset (hA ha) (hB hb) hzab
+
 /-- For any reproductive operation on a nonempty type `H`, `Set.univ` is a subhypergroup. -/
 theorem IsReproductive.isSubhypergroup_univ {hop : H → H → Set H} [Nonempty H]
     (hr : IsReproductive hop) : IsSubhypergroup hop Set.univ :=
   ⟨Set.univ_nonempty, fun a _ ↦ isReproductive_iff.mp hr a⟩
+
+/-- Direct image of a subhypergroup under a good homomorphism is a subhypergroup. -/
+theorem IsSubhypergroup.image_of_isGoodHom {hop : H → H → Set H} {hop' : H' → H' → Set H'}
+    {f : H → H'} (hf : IsGoodHom hop hop' f) {K : Set H} (hK : IsSubhypergroup hop K) :
+    IsSubhypergroup hop' (f '' K) := by
+  refine ⟨hK.1.image f, ?_⟩
+  rintro _ ⟨a, ha, rfl⟩
+  refine ⟨?_, ?_⟩
+  · ext y
+    simp only [mem_hopLeft_iff, Set.mem_image]
+    constructor
+    · rintro ⟨_, ⟨b, hb, rfl⟩, hy⟩
+      rw [← hf a b] at hy
+      rcases hy with ⟨z, hz, rfl⟩
+      exact ⟨z, hK.hop_subset ha hb hz, rfl⟩
+    · rintro ⟨z, hz, rfl⟩
+      have hz' : z ∈ hopLeft hop a K := (hK.hopLeft_eq ha).symm ▸ hz
+      rcases mem_hopLeft_iff.mp hz' with ⟨b, hb, hzab⟩
+      exact ⟨f b, ⟨b, hb, rfl⟩, hf a b ▸ ⟨z, hzab, rfl⟩⟩
+  · ext y
+    simp only [mem_hopRight_iff, Set.mem_image]
+    constructor
+    · rintro ⟨_, ⟨b, hb, rfl⟩, hy⟩
+      rw [← hf b a] at hy
+      rcases hy with ⟨z, hz, rfl⟩
+      exact ⟨z, hK.hop_subset hb ha hz, rfl⟩
+    · rintro ⟨z, hz, rfl⟩
+      have hz' : z ∈ hopRight hop K a := (hK.hopRight_eq ha).symm ▸ hz
+      rcases mem_hopRight_iff.mp hz' with ⟨b, hb, hzab⟩
+      exact ⟨f b, ⟨b, hb, rfl⟩, hf b a ▸ ⟨z, hzab, rfl⟩⟩
+
+/-- Restricted binary hyperoperation on a subtype `↥K`. -/
+@[expose] def restrictHop (hop : H → H → Set H) (K : Set H) (x y : K) : Set K :=
+  {z : K | (z : H) ∈ hop x.val y.val}
+
+/-- Definitional unfolding of `Hyperop.restrictHop`. -/
+lemma restrictHop_def (hop : H → H → Set H) (K : Set H) (x y : K) :
+    restrictHop hop K x y = {z : K | (z : H) ∈ hop x.val y.val} := rfl
+
+/-- Membership characterization for `Hyperop.restrictHop`. -/
+@[simp, grind =] lemma mem_restrictHop_iff {hop : H → H → Set H} {K : Set H} {x y z : K} :
+    z ∈ restrictHop hop K x y ↔ (z : H) ∈ hop x.val y.val := Iff.rfl
+
+/-- If `hop` is total and `K` is a subhypergroup, then `restrictHop hop K` is total. -/
+theorem IsSubhypergroup.isTotal_restrict {hop : H → H → Set H} (htot : IsTotal hop)
+    {K : Set H} (hK : IsSubhypergroup hop K) : IsTotal (restrictHop hop K) := fun x y ↦ by
+  obtain ⟨z, hz⟩ := htot x.val y.val
+  exact ⟨⟨z, hK.hop_subset x.property y.property hz⟩, hz⟩
+
+/-- If `hop` is weakly associative and `K` is a subhypergroup, then `restrictHop hop K`
+is weakly associative on `↥K`. -/
+theorem IsSubhypergroup.isWeakAssoc_restrict {hop : H → H → Set H} (hw : IsWeakAssoc hop)
+    {K : Set H} (hK : IsSubhypergroup hop K) : IsWeakAssoc (restrictHop hop K) := fun a b c ↦ by
+  obtain ⟨z, hzL, hzR⟩ := hw a.val b.val c.val
+  rcases mem_hopLeft_iff.mp hzL with ⟨v, hv, hzv⟩
+  rcases mem_hopRight_iff.mp hzR with ⟨u, hu, hzu⟩
+  have hvK : v ∈ K := hK.hop_subset b.property c.property hv
+  have hzK : z ∈ K := hK.hop_subset a.property hvK hzv
+  have huK : u ∈ K := hK.hop_subset a.property b.property hu
+  exact ⟨⟨z, hzK⟩, mem_hopLeft_iff.mpr ⟨⟨v, hvK⟩, hv, hzv⟩,
+    mem_hopRight_iff.mpr ⟨⟨u, huK⟩, hu, hzu⟩⟩
+
+/-- Internal reproduction of a subhypergroup `K` yields two-sided reproduction of
+`restrictHop hop K` on `↥K`. -/
+theorem IsSubhypergroup.isReproductive_restrict {hop : H → H → Set H} {K : Set H}
+    (hK : IsSubhypergroup hop K) : IsReproductive (restrictHop hop K) := fun a ↦ ⟨by
+  ext b
+  simp only [mem_hopLeft_iff, Set.mem_univ, iff_true, mem_restrictHop_iff]
+  have hb : b.val ∈ hopLeft hop a.val K := (hK.hopLeft_eq a.property).symm ▸ b.property
+  rcases mem_hopLeft_iff.mp hb with ⟨u, hu, hbu⟩
+  exact ⟨⟨u, hu⟩, trivial, hbu⟩, by
+  ext b
+  simp only [mem_hopRight_iff, Set.mem_univ, iff_true, mem_restrictHop_iff]
+  have hb : b.val ∈ hopRight hop K a.val := (hK.hopRight_eq a.property).symm ▸ b.property
+  rcases mem_hopRight_iff.mp hb with ⟨v, hv, hbv⟩
+  exact ⟨⟨v, hv⟩, trivial, hbv⟩⟩
+
+/-- If `hop` is commutative and `K` is a subset, then `restrictHop hop K` is commutative. -/
+theorem IsComm.restrictHop {hop : H → H → Set H} (hc : IsComm hop) (K : Set H) :
+    IsComm (restrictHop hop K) := fun x y ↦ by
+  ext z
+  simp only [mem_restrictHop_iff]
+  rw [hc x.val y.val]
+
+/-- Every subhypergroup `K` of an $H_v$-group forms an $H_v$-group on `↥K` under the restricted
+hyperoperation `restrictHop hop K`. -/
+theorem IsSubhypergroup.isHvGroup_restrict {hop : H → H → Set H}
+    (htot : IsTotal hop) (hw : IsWeakAssoc hop) {K : Set H}
+    (hK : IsSubhypergroup hop K) : IsHvGroup (restrictHop hop K) :=
+  ⟨hK.isTotal_restrict htot, hK.isWeakAssoc_restrict hw, hK.isReproductive_restrict⟩
 
 end WeakAndSub
 end Hyperop
@@ -254,7 +380,7 @@ preservation `f '' (x + y) = f x + f y`. -/
 namespace AddHypergroupoidHom
 
 /-- Identity hypergroupoid homomorphism on `H`. -/
-protected def id (H : Type*) [HyperAdd H] : AddHypergroupoidHom H H :=
+@[expose] protected def id (H : Type*) [HyperAdd H] : AddHypergroupoidHom H H :=
   ⟨fun x ↦ x, fun _ _ ↦ by simp⟩
 
 section Basic
@@ -289,7 +415,7 @@ theorem image_haddRight (f : AddHypergroupoidHom H H') (A : Set H) (y : H) :
   simpa only [← haddSet_singleton_right, Set.image_singleton] using f.image_haddSet A {y}
 
 /-- Composition of hypergroupoid homomorphisms. -/
-protected def comp (g : AddHypergroupoidHom H' H'') (f : AddHypergroupoidHom H H') :
+@[expose] protected def comp (g : AddHypergroupoidHom H' H'') (f : AddHypergroupoidHom H H') :
     AddHypergroupoidHom H H'' where
   toFun := g ∘ f
   image_hadd' x y := by rw [Set.image_comp, f.image_hadd, g.image_hadd]; rfl
@@ -311,7 +437,7 @@ end AddHypergroupoidHom
 namespace AddHypergroupoidEquiv
 
 /-- Reflexive hypergroupoid equivalence on `H`. -/
-protected def refl (H : Type*) [HyperAdd H] : AddHypergroupoidEquiv H H :=
+@[expose] protected def refl (H : Type*) [HyperAdd H] : AddHypergroupoidEquiv H H :=
   ⟨Equiv.refl H, fun _ _ ↦ by simp⟩
 
 section Basic
@@ -327,7 +453,7 @@ instance instEquivLike : EquivLike (AddHypergroupoidEquiv H H') H H' where
     cases e₁ with | mk e₁ _ => cases e₂ with | mk e₂ _ => congr; exact Equiv.ext (congrFun h₁)
 
 /-- Underlying hypergroupoid homomorphism of an `AddHypergroupoidEquiv`. -/
-def toAddHypergroupoidHom (e : AddHypergroupoidEquiv H H') : AddHypergroupoidHom H H' :=
+@[expose] def toAddHypergroupoidHom (e : AddHypergroupoidEquiv H H') : AddHypergroupoidHom H H' :=
   ⟨e, e.image_hadd'⟩
 
 /-- Coercion of `toEquiv` agrees with the underlying function. -/
@@ -357,7 +483,7 @@ theorem image_haddRight (e : AddHypergroupoidEquiv H H') (A : Set H) (y : H) :
     e '' haddRight A y = haddRight (e '' A) (e y) := e.toAddHypergroupoidHom.image_haddRight A y
 
 /-- Inverse hypergroupoid equivalence `H' ≃ H`. -/
-protected def symm (e : AddHypergroupoidEquiv H H') : AddHypergroupoidEquiv H' H where
+@[expose] protected def symm (e : AddHypergroupoidEquiv H H') : AddHypergroupoidEquiv H' H where
   toEquiv := e.toEquiv.symm
   image_hadd' x' y' := by
     have hxy : HyperAdd.hadd x' y' =
@@ -379,8 +505,8 @@ protected def symm (e : AddHypergroupoidEquiv H H') : AddHypergroupoidEquiv H' H
     e (e.symm y) = y := e.toEquiv.apply_symm_apply y
 
 /-- Transitive composition of hypergroupoid equivalences. -/
-protected def trans (e₁ : AddHypergroupoidEquiv H H') (e₂ : AddHypergroupoidEquiv H' H'') :
-    AddHypergroupoidEquiv H H'' where
+@[expose] protected def trans (e₁ : AddHypergroupoidEquiv H H')
+    (e₂ : AddHypergroupoidEquiv H' H'') : AddHypergroupoidEquiv H H'' where
   toEquiv := e₁.toEquiv.trans e₂.toEquiv
   image_hadd' x y := by
     change (e₂ ∘ e₁) '' HyperAdd.hadd x y = HyperAdd.hadd (e₂ (e₁ x)) (e₂ (e₁ y))
@@ -413,7 +539,7 @@ end AddHypergroupoidEquiv
 section EquivTransport
 
 /-- A bijection `e : H ≃ H'` forms an `AddHypergroupoidEquiv` against `e.hyperAdd` on `H'`. -/
-def Equiv.addHypergroupoidEquiv {H H' : Type*} [HyperAdd H] (e : H ≃ H') :
+@[expose] def Equiv.addHypergroupoidEquiv {H H' : Type*} [HyperAdd H] (e : H ≃ H') :
     @AddHypergroupoidEquiv H H' _ e.hyperAdd :=
   @AddHypergroupoidEquiv.mk H H' _ e.hyperAdd e fun x y ↦ by
     change e '' HyperAdd.hadd x y = e '' HyperAdd.hadd (e.symm (e x)) (e.symm (e y))
@@ -429,8 +555,8 @@ def Equiv.addHypergroupoidEquiv {H H' : Type*} [HyperAdd H] (e : H ≃ H') :
     @AddHypergroupoidEquiv.symm H H' _ e.hyperAdd e.addHypergroupoidEquiv x' = e.symm x' := rfl
 
 /-- Pushforward of an `AddMartyHypergroup` structure along a bijection `e : H ≃ H'`. -/
-@[reducible] def Equiv.addMartyHypergroup {H H' : Type*} [AddMartyHypergroup H] (e : H ≃ H') :
-    AddMartyHypergroup H' :=
+@[expose, reducible] def Equiv.addMartyHypergroup {H H' : Type*} [AddMartyHypergroup H]
+    (e : H ≃ H') : AddMartyHypergroup H' :=
   let _ : HyperAdd H' := e.hyperAdd
   let f := e.addHypergroupoidEquiv
   { toHyperAdd := e.hyperAdd
@@ -462,7 +588,8 @@ def Equiv.addHypergroupoidEquiv {H H' : Type*} [HyperAdd H] (e : H ≃ H') :
         _ = _root_.Set.univ := by rw [AddMartyHypergroup.reprod_right, huniv] }
 
 /-- Pushforward of an `AddHvGroup` structure along a bijection `e : H ≃ H'`. -/
-@[reducible] def Equiv.addHvGroup {H H' : Type*} [AddHvGroup H] (e : H ≃ H') : AddHvGroup H' :=
+@[expose, reducible] def Equiv.addHvGroup {H H' : Type*} [AddHvGroup H] (e : H ≃ H') :
+    AddHvGroup H' :=
   let _ : HyperAdd H' := e.hyperAdd
   let f := e.addHypergroupoidEquiv
   { toHyperAdd := e.hyperAdd
@@ -502,7 +629,7 @@ variable {H H' : Type*} [HyperAdd H] [HyperAdd H']
 
 /-- A subset `K : Set H` is an additive subhypergroup (respectively $H_v$-subgroup) if it is
 nonempty and satisfies `haddLeft a K = K` and `haddRight K a = K` for all `a ∈ K`. -/
-def IsAddSubhypergroup (K : Set H) : Prop :=
+@[expose] def IsAddSubhypergroup (K : Set H) : Prop :=
   Hyperop.IsSubhypergroup HyperAdd.hadd K
 
 /-- Definitional unfolding of `IsAddSubhypergroup`. -/
@@ -547,12 +674,8 @@ theorem AddHvGroup.isAddSubhypergroup_univ {H : Type*} [AddHvGroup H] [Nonempty 
 
 /-- Direct images under hypergroupoid equivalences preserve `IsAddSubhypergroup`. -/
 theorem AddHypergroupoidEquiv.isAddSubhypergroup_image {e : AddHypergroupoidEquiv H H'} {K : Set H}
-    (hK : IsAddSubhypergroup K) : IsAddSubhypergroup (e '' K) := by
-  rw [isAddSubhypergroup_iff]
-  refine ⟨hK.nonempty.image e, ?_⟩
-  rintro _ ⟨a, ha, rfl⟩
-  exact ⟨by rw [← e.image_haddLeft a K, hK.haddLeft_eq ha],
-    by rw [← e.image_haddRight K a, hK.haddRight_eq ha]⟩
+    (hK : IsAddSubhypergroup K) : IsAddSubhypergroup (e '' K) :=
+  Hyperop.IsSubhypergroup.image_of_isGoodHom e.image_hadd hK
 
 /-- Direct images under hypergroupoid equivalences reflect and preserve `IsAddSubhypergroup`. -/
 theorem AddHypergroupoidEquiv.isAddSubhypergroup_image_iff (e : AddHypergroupoidEquiv H H')
@@ -627,7 +750,7 @@ theorem haddSet_self (K : AddHvSubgroup H) : haddSet (K : Set H) K = K :=
   K.isAddSubhypergroup.haddSet_self
 
 /-- Construct an `AddHvSubgroup H` from a subset `K` satisfying `IsAddSubhypergroup K`. -/
-def ofIsAddSubhypergroup (K : Set H) (hK : IsAddSubhypergroup K) : AddHvSubgroup H where
+@[expose] def ofIsAddSubhypergroup (K : Set H) (hK : IsAddSubhypergroup K) : AddHvSubgroup H where
   carrier := K
   nonempty' := hK.nonempty
   haddLeft_eq' _ ha := hK.haddLeft_eq ha
@@ -641,9 +764,9 @@ def ofIsAddSubhypergroup (K : Set H) (hK : IsAddSubhypergroup K) : AddHvSubgroup
 @[simp, grind =] theorem mem_ofIsAddSubhypergroup {K : Set H} {hK : IsAddSubhypergroup K}
     {x : H} : x ∈ ofIsAddSubhypergroup K hK ↔ x ∈ K := Iff.rfl
 
-/-- Restricted hyperaddition on `K : AddHvSubgroup H` via preimage along `Subtype.val`. -/
+/-- Restricted hyperaddition on `K : AddHvSubgroup H` via `Hyperop.restrictHop`. -/
 instance instHyperAdd (K : AddHvSubgroup H) : HyperAdd K where
-  hadd x y := Subtype.val ⁻¹' HyperAdd.hadd (x : H) (y : H)
+  hadd := Hyperop.restrictHop HyperAdd.hadd (K : Set H)
 
 /-- Definitional formula for restricted hyperaddition on `K : AddHvSubgroup H`. -/
 lemma hadd_def (K : AddHvSubgroup H) (x y : K) :
@@ -657,50 +780,32 @@ lemma hadd_def (K : AddHvSubgroup H) (x y : K) :
 theorem image_coe_hadd (K : AddHvSubgroup H) (x y : K) :
     Subtype.val '' HyperAdd.hadd x y = HyperAdd.hadd (x : H) (y : H) := by
   rw [hadd_def, Set.image_preimage_eq_iff, Subtype.range_coe_subtype]
-  exact K.hadd_subset x.2 y.2
+  exact K.hadd_subset x.property y.property
 
 /-- Canonical inclusion of `K : AddHvSubgroup H` into `H` as an `AddHypergroupoidHom`. -/
-def subtype (K : AddHvSubgroup H) : AddHypergroupoidHom K H where
+@[expose] def subtype (K : AddHvSubgroup H) : AddHypergroupoidHom K H where
   toFun := Subtype.val
   image_hadd' := K.image_coe_hadd
 
 /-- Left reproductivity on a subhypergroup `K` under its restricted hyperaddition. -/
 theorem reprod_left (K : AddHvSubgroup H) (a : K) :
-    haddLeft a Set.univ = Set.univ := by
-  apply Set.image_injective.mpr Subtype.val_injective
-  calc Subtype.val '' haddLeft a Set.univ
-      = haddLeft (a : H) (Subtype.val '' Set.univ) := K.subtype.image_haddLeft a Set.univ
-    _ = haddLeft (a : H) (K : Set H) := by rw [Subtype.coe_image_univ]
-    _ = (K : Set H) := K.haddLeft_eq a.2
-    _ = Subtype.val '' Set.univ := (Subtype.coe_image_univ (K : Set H)).symm
+    haddLeft a Set.univ = Set.univ :=
+  (Hyperop.IsSubhypergroup.isReproductive_restrict K.isAddSubhypergroup a).1
 
 /-- Right reproductivity on a subhypergroup `K` under its restricted hyperaddition. -/
 theorem reprod_right (K : AddHvSubgroup H) (a : K) :
-    haddRight Set.univ a = Set.univ := by
-  apply Set.image_injective.mpr Subtype.val_injective
-  calc Subtype.val '' haddRight Set.univ a
-      = haddRight (Subtype.val '' Set.univ) (a : H) := K.subtype.image_haddRight Set.univ a
-    _ = haddRight (K : Set H) (a : H) := by rw [Subtype.coe_image_univ]
-    _ = (K : Set H) := K.haddRight_eq a.2
-    _ = Subtype.val '' Set.univ := (Subtype.coe_image_univ (K : Set H)).symm
+    haddRight Set.univ a = Set.univ :=
+  (Hyperop.IsSubhypergroup.isReproductive_restrict K.isAddSubhypergroup a).2
 
 end Basic
 
 /-- Every subhypergroup ($H_v$-subgroup) of an additive $H_v$-group inherits an `AddHvGroup`
 structure under restricted hyperaddition. -/
 instance instAddHvGroup {H : Type*} [AddHvGroup H] (K : AddHvSubgroup H) : AddHvGroup K where
-  hadd_nonempty x y := by
-    obtain ⟨z, hz⟩ := AddHvGroup.hadd_nonempty (x : H) (y : H)
-    exact ⟨⟨z, K.hadd_subset x.2 y.2 hz⟩, mem_hadd_iff.mpr hz⟩
-  hadd_weakAssoc a b c := by
-    obtain ⟨z, hzL, hzR⟩ := AddHvGroup.hadd_weakAssoc (a : H) (b : H) (c : H)
-    rcases mem_haddLeft_iff.mp hzL with ⟨v, hv, hzv⟩
-    rcases mem_haddRight_iff.mp hzR with ⟨u, hu, hzu⟩
-    have hvK : v ∈ K := K.hadd_subset b.2 c.2 hv
-    have huK : u ∈ K := K.hadd_subset a.2 b.2 hu
-    have hzK : z ∈ K := K.hadd_subset a.2 hvK hzv
-    exact ⟨⟨z, hzK⟩, mem_haddLeft_iff.mpr ⟨⟨v, hvK⟩, mem_hadd_iff.mpr hv, mem_hadd_iff.mpr hzv⟩,
-      mem_haddRight_iff.mpr ⟨⟨u, huK⟩, mem_hadd_iff.mpr hu, mem_hadd_iff.mpr hzu⟩⟩
+  hadd_nonempty :=
+    Hyperop.IsSubhypergroup.isTotal_restrict AddHvGroup.hadd_nonempty K.isAddSubhypergroup
+  hadd_weakAssoc :=
+    Hyperop.IsSubhypergroup.isWeakAssoc_restrict AddHvGroup.hadd_weakAssoc K.isAddSubhypergroup
   reprod_left := K.reprod_left
   reprod_right := K.reprod_right
 
@@ -708,9 +813,8 @@ instance instAddHvGroup {H : Type*} [AddHvGroup H] (K : AddHvSubgroup H) : AddHv
 under restricted hyperaddition. -/
 instance instAddMartyHypergroup {H : Type*} [AddMartyHypergroup H] (K : AddHvSubgroup H) :
     AddMartyHypergroup K where
-  hadd_nonempty x y := by
-    obtain ⟨z, hz⟩ := AddMartyHypergroup.hadd_nonempty (x : H) (y : H)
-    exact ⟨⟨z, K.hadd_subset x.2 y.2 hz⟩, mem_hadd_iff.mpr hz⟩
+  hadd_nonempty :=
+    Hyperop.IsSubhypergroup.isTotal_restrict AddMartyHypergroup.hadd_nonempty K.isAddSubhypergroup
   hadd_assoc a b c := by
     apply Set.image_injective.mpr Subtype.val_injective
     calc Subtype.val '' haddRight (HyperAdd.hadd a b) c
@@ -743,7 +847,7 @@ section MapSubhypergroup
 variable {H H' : Type*} [HyperAdd H] [HyperAdd H']
 
 /-- Transport of bundled subhypergroups along an `AddHypergroupoidEquiv`. -/
-def AddHypergroupoidEquiv.mapHvSubgroup (e : AddHypergroupoidEquiv H H') :
+@[expose] def AddHypergroupoidEquiv.mapHvSubgroup (e : AddHypergroupoidEquiv H H') :
     AddHvSubgroup H ≃ AddHvSubgroup H' where
   toFun K := AddHvSubgroup.ofIsAddSubhypergroup (e '' K)
     (AddHypergroupoidEquiv.isAddSubhypergroup_image (e := e) K.isAddSubhypergroup)

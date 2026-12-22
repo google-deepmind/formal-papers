@@ -46,6 +46,11 @@ Nekrasov–Okounkov polynomial of an integer partition over an arbitrary commuta
   `Nat.Partition.nekrasovOkounkovPoly_one`, `Nat.Partition.nekrasovOkounkovPoly_two`,
   `Nat.Partition.leadingCoeff_nekrasovOkounkovPoly`, `Nat.Partition.natDegree_nekrasovOkounkovPoly`,
   `Nat.Partition.linearHookSum_two_ne_nekrasovOkounkovPoly_two`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, with an appendix by Ken Ono, *Dominant Zeros of
+  Nekrasov--Okounkov Polynomials*, arXiv:2606.15394 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +214,7 @@ theorem hookPolynomial_ofPartition_ones (R : Type*) [CommRing R] [Algebra ℚ R]
   rw [hookPolynomial_of_rowLen_le_one R (rowLen_ofPartition_ones_le_one n 0), card_ofPartition]
 
 private lemma card_pos_of_ne_bot {μ : YoungDiagram} (hμ : μ ≠ ⊥) : 0 < μ.card := by
-  rw [YoungDiagram.card, Finset.card_pos, Finset.nonempty_iff_ne_empty]
+  rw [YoungDiagram.card, Finset.card_pos, ← Finset.ne_empty_iff_nonempty]
   intro hempty
   apply hμ
   ext c

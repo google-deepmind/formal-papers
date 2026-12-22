@@ -45,6 +45,11 @@ expansions, and permutation-to-embedding orbit multiplicity sums.
 - `Finpartition.sum_perm_comp_embedding_of_fintype`, `Finpartition.sum_perm_comp_embedding`,
   `Finpartition.sum_perm_comp_castLE`: permutation-to-embedding orbit sum theorems with fiber
   multiplicity `(n - v)!`.
+
+## References
+
+* Cordian Riener, Boris Shapiro, *Discriminants of derivatives: square graphs and sums of
+  squares*, arXiv:2605.25743 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ theorem sum_prod_of_le_ker_eq_prod_sum_prod {ι α R : Type*} [Fintype ι] [Deci
   have hdisj : (κ.parts : Set (Finset ι)).PairwiseDisjoint id := κ.disjoint
   have hlhs : ∑ s : ι → α with κ ≤ ker s, ∏ i : ι, f i (s i) =
       ∑ s ∈ (Fintype.piFinset fun _ : ι ↦ (univ : Finset α)).filter (fun s ↦ κ ≤ ker s),
-        ∏ K ∈ κ.parts.attach, g K.1 (s (κ.partRep K.2)) := by
+        ∏ K ∈ κ.parts.attach, g K.val (s (κ.partRep K.property)) := by
     rw [hpi]
     refine sum_congr rfl fun s hs ↦ ?_
     have hsle : κ ≤ ker s := (mem_filter.mp hs).2
@@ -95,7 +100,7 @@ theorem sum_prod_of_le_ker_eq_prod_sum_prod {ι α R : Type*} [Fintype ι] [Deci
       exact prod_biUnion hdisj
     rw [hprod, ← prod_attach κ.parts (fun B ↦ ∏ i ∈ B, f i (s i))]
     refine prod_congr rfl fun K _ ↦ prod_congr rfl fun i hi ↦ ?_
-    rw [apply_eq_apply_partRep_of_le_ker hsle K.2 hi]
+    rw [apply_eq_apply_partRep_of_le_ker hsle K.property hi]
   rw [hlhs, sum_prod_of_le_ker_eq_prod_sum]
   exact prod_attach κ.parts (fun B ↦ ∑ a : α, g B a)
 
@@ -198,7 +203,7 @@ def embeddingFinSuccEquiv (m : ℕ) (α : Type*) :
     (Fin (m + 1) ↪ α) ≃ Σ t : Fin m ↪ α, {a : α // a ∉ Set.range t} where
   toFun s := ⟨Fin.Embedding.tail s,
     ⟨s 0, fun ⟨i, hi⟩ ↦ Fin.succ_ne_zero i (s.injective hi)⟩⟩
-  invFun p := Fin.Embedding.cons p.1 p.2.2
+  invFun p := Fin.Embedding.cons p.1 p.2.property
   left_inv s := by
     ext i
     cases i using Fin.cases with
@@ -222,7 +227,7 @@ theorem embeddingFinSuccEquiv_apply {m : ℕ} {α : Type*} (s : Fin (m + 1) ↪ 
 @[simp, grind =]
 theorem embeddingFinSuccEquiv_symm_apply {m : ℕ} {α : Type*}
     (p : Σ t : Fin m ↪ α, {a : α // a ∉ Set.range t}) :
-    (embeddingFinSuccEquiv m α).symm p = Fin.Embedding.cons p.1 p.2.2 := by
+    (embeddingFinSuccEquiv m α).symm p = Fin.Embedding.cons p.1 p.2.property := by
   rfl
 
 /-- One-step peeling identity for sums over `Fin (m + 1) ↪ α` indexed by the subtype of values
@@ -230,7 +235,7 @@ outside `Set.range t`. -/
 theorem sum_embedding_fin_succ_subtype {m : ℕ} {α M : Type*} [Fintype α] [DecidableEq α]
     [AddCommMonoid M] (F : (Fin (m + 1) ↪ α) → M) :
     ∑ s : Fin (m + 1) ↪ α, F s =
-      ∑ t : Fin m ↪ α, ∑ a : {a : α // a ∉ Set.range t}, F (Fin.Embedding.cons t a.2) := by
+      ∑ t : Fin m ↪ α, ∑ a : {a : α // a ∉ Set.range t}, F (Fin.Embedding.cons t a.property) := by
   rw [← Fintype.sum_equiv (embeddingFinSuccEquiv m α).symm _ F (fun _ ↦ rfl),
     Fintype.sum_sigma]
   rfl
@@ -241,19 +246,19 @@ theorem sum_embedding_fin_succ {m : ℕ} {α M : Type*} [Fintype α] [DecidableE
     [AddCommMonoid M] (F : (Fin (m + 1) ↪ α) → M) :
     ∑ s : Fin (m + 1) ↪ α, F s =
       ∑ t : Fin m ↪ α, ∑ a ∈ (univ.filter (fun a ↦ a ∉ Set.range t)).attach,
-        F (Fin.Embedding.cons t (mem_filter.mp a.2).2) := by
+        F (Fin.Embedding.cons t (mem_filter.mp a.property).2) := by
   rw [sum_embedding_fin_succ_subtype F]
   refine sum_congr rfl fun t _ ↦ ?_
   let e : {a : α // a ∉ Set.range t} ≃
       (univ.filter (fun a ↦ a ∉ Set.range t) : Finset α) :=
-    { toFun := fun a ↦ ⟨a.1, mem_filter.mpr ⟨mem_univ _, a.2⟩⟩
-      invFun := fun a ↦ ⟨a.1, (mem_filter.mp a.2).2⟩
+    { toFun := fun a ↦ ⟨a.val, mem_filter.mpr ⟨mem_univ _, a.property⟩⟩
+      invFun := fun a ↦ ⟨a.val, (mem_filter.mp a.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  refine (Fintype.sum_equiv e _ (fun a ↦ F (Fin.Embedding.cons t (mem_filter.mp a.2).2))
+  refine (Fintype.sum_equiv e _ (fun a ↦ F (Fin.Embedding.cons t (mem_filter.mp a.property).2))
     (fun _ ↦ rfl)).trans ?_
   change ∑ a ∈ (univ : Finset (univ.filter fun a ↦ a ∉ Set.range t)),
-    F (Fin.Embedding.cons t (mem_filter.mp a.2).2) = _
+    F (Fin.Embedding.cons t (mem_filter.mp a.property).2) = _
   rw [Finset.univ_eq_attach]
 
 /-- One-step peeling identity for sums `∑ s : Fin (m + 1) ↪ α, G (Fin.Embedding.tail s) (s 0)`
@@ -265,9 +270,9 @@ theorem sum_embedding_fin_succ_tail {m : ℕ} {α M : Type*} [Fintype α] [Decid
   rw [sum_embedding_fin_succ]
   refine sum_congr rfl fun t _ ↦ ?_
   have hcongr : ∑ a ∈ (univ.filter (fun a ↦ a ∉ Set.range t)).attach,
-      G (Fin.Embedding.tail (Fin.Embedding.cons t (mem_filter.mp a.2).2))
-        (Fin.Embedding.cons t (mem_filter.mp a.2).2 0) =
-      ∑ a ∈ (univ.filter (fun a ↦ a ∉ Set.range t)).attach, G t a.1 := by
+      G (Fin.Embedding.tail (Fin.Embedding.cons t (mem_filter.mp a.property).2))
+        (Fin.Embedding.cons t (mem_filter.mp a.property).2 0) =
+      ∑ a ∈ (univ.filter (fun a ↦ a ∉ Set.range t)).attach, G t a.val := by
     refine sum_congr rfl fun a _ ↦ ?_
     simp [Fin.Embedding.tail_cons]
   rw [hcongr, sum_attach (univ.filter (fun a ↦ a ∉ Set.range t)) (fun a ↦ G t a)]
@@ -492,14 +497,14 @@ private noncomputable def stabPermEquivComplPerm {α β : Type*} (e₀ : α ↪ 
   let eId : Equiv.Perm {b : β // b ∈ Set.range e₀} := Equiv.refl _
   refine
     { toFun := fun ρ ↦
-        { toFun := fun b ↦ ⟨ρ.1 b.1, fun ⟨a, ha⟩ ↦ b.2 ⟨a, by
-            have hfix : ρ.1 (e₀ a) = e₀ a := DFunLike.congr_fun ρ.2 a
-            exact ρ.1.injective (hfix.trans ha)⟩⟩
-          invFun := fun b ↦ ⟨ρ.1.symm b.1, fun ⟨a, ha⟩ ↦ b.2 ⟨a, by
-            have hfix : ρ.1 (e₀ a) = e₀ a := DFunLike.congr_fun ρ.2 a
-            exact hfix.symm.trans ((congrArg ρ.1 ha).trans (ρ.1.apply_symm_apply b.1))⟩⟩
-          left_inv := fun b ↦ Subtype.ext (ρ.1.symm_apply_apply b.1)
-          right_inv := fun b ↦ Subtype.ext (ρ.1.apply_symm_apply b.1) }
+        { toFun := fun b ↦ ⟨ρ.val b.val, fun ⟨a, ha⟩ ↦ b.property ⟨a, by
+            have hfix : ρ.val (e₀ a) = e₀ a := DFunLike.congr_fun ρ.property a
+            exact ρ.val.injective (hfix.trans ha)⟩⟩
+          invFun := fun b ↦ ⟨ρ.val.symm b.val, fun ⟨a, ha⟩ ↦ b.property ⟨a, by
+            have hfix : ρ.val (e₀ a) = e₀ a := DFunLike.congr_fun ρ.property a
+            exact hfix.symm.trans ((congrArg ρ.val ha).trans (ρ.val.apply_symm_apply b.val))⟩⟩
+          left_inv := fun b ↦ Subtype.ext (ρ.val.symm_apply_apply b.val)
+          right_inv := fun b ↦ Subtype.ext (ρ.val.apply_symm_apply b.val) }
       invFun := fun π ↦
         ⟨Equiv.Perm.subtypeCongr eId π,
           DFunLike.ext _ _ fun a ↦ by
@@ -510,12 +515,12 @@ private noncomputable def stabPermEquivComplPerm {α β : Type*} (e₀ : α ↪ 
         ext b
         by_cases hb : b ∈ Set.range e₀
         · obtain ⟨a, rfl⟩ := hb
-          have hfix : ρ.1 (e₀ a) = e₀ a := DFunLike.congr_fun ρ.2 a
+          have hfix : ρ.val (e₀ a) = e₀ a := DFunLike.congr_fun ρ.property a
           exact (Equiv.Perm.subtypeCongr.left_apply eId _ ⟨a, rfl⟩).trans hfix.symm
         · exact Equiv.Perm.subtypeCongr.right_apply eId _ hb
       right_inv := fun π ↦ by
         ext b
-        exact Equiv.Perm.subtypeCongr.right_apply eId π b.2 }
+        exact Equiv.Perm.subtypeCongr.right_apply eId π b.property }
 
 /-- Orbit-stabilizer sum identity over arbitrary finite types: pushing a fixed embedding
 `e₀ : α ↪ β` forward along all permutations `σ : Equiv.Perm β` covers every embedding
@@ -540,17 +545,17 @@ theorem sum_perm_comp_embedding_of_fintype {α β M : Type*} [Fintype α] [Finty
     obtain ⟨τ, hτ⟩ := Equiv.Perm.exists_extending_pair e₀ ι e₀.injective ι.injective
     let eFib : {σ : Equiv.Perm β // e₀.trans σ.toEmbedding = ι} ≃
         {ρ : Equiv.Perm β // e₀.trans ρ.toEmbedding = e₀} :=
-      { toFun := fun σ ↦ ⟨τ⁻¹ * σ.1, DFunLike.ext _ _ fun a ↦ by
-          have h1 : σ.1 (e₀ a) = ι a := DFunLike.congr_fun σ.2 a
+      { toFun := fun σ ↦ ⟨τ⁻¹ * σ.val, DFunLike.ext _ _ fun a ↦ by
+          have h1 : σ.val (e₀ a) = ι a := DFunLike.congr_fun σ.property a
           simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding, Equiv.Perm.mul_apply,
             Equiv.Perm.inv_def]
           rw [h1, ← hτ a, τ.symm_apply_apply]⟩
-        invFun := fun ρ ↦ ⟨τ * ρ.1, DFunLike.ext _ _ fun a ↦ by
-          have h1 : ρ.1 (e₀ a) = e₀ a := DFunLike.congr_fun ρ.2 a
+        invFun := fun ρ ↦ ⟨τ * ρ.val, DFunLike.ext _ _ fun a ↦ by
+          have h1 : ρ.val (e₀ a) = e₀ a := DFunLike.congr_fun ρ.property a
           simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding, Equiv.Perm.mul_apply]
           rw [h1, hτ a]⟩
-        left_inv := fun σ ↦ Subtype.ext (mul_inv_cancel_left τ σ.1)
-        right_inv := fun ρ ↦ Subtype.ext (inv_mul_cancel_left τ ρ.1) }
+        left_inv := fun σ ↦ Subtype.ext (mul_inv_cancel_left τ σ.val)
+        right_inv := fun ρ ↦ Subtype.ext (inv_mul_cancel_left τ ρ.val) }
     have hcompl_card : Fintype.card {b : β // b ∉ Set.range e₀} =
         Fintype.card β - Fintype.card α := by
       rw [Fintype.card_subtype_compl, Fintype.card_range]

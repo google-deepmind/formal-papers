@@ -39,6 +39,12 @@ kernel bridge for $M/\mathrm{Hypo}/1/\infty$.
   `ProbabilityTheory.tendsto_tvDist_pow_comp_hypoInfUniformKernel`: complete ergodicity dichotomy
   ($\rho(\lambda, \mu) < 1$ iff a stationary probability law exists / the uniformized kernel is
   positive recurrent) and convergence to equilibrium.
+
+## References
+
+* Fan-Qi Ma, Quan-Lin Li, Yi-Han Liu, Yan-Xia Chang, *Stochastic Performance Modeling for
+  Practical Byzantine Fault Tolerance Consensus in Blockchain*, arXiv:2107.00183 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -570,7 +576,7 @@ theorem tendsto_linftyOpNorm_sub_hypoRateIter {lam : ℝ} {μ : Fin J → ℝ}
     abs_of_nonneg (((hypoRateMatrix lam μ)ᵀ - hypoRateIter lam μ n).linftyOpNorm_nonneg),
     Matrix.linftyOpNorm_def]
   let εnn : ℝ≥0 := ⟨ε, hε.le⟩
-  have hεnn : (0 : ℝ≥0) < εnn := Subtype.mk_lt_mk.mpr hε
+  have hεnn : (0 : ℝ≥0) < εnn := NNReal.coe_pos.mp hε
   have hsup : (univ.sup fun i : Fin J ↦ ∑ j : Fin J,
       ‖((hypoRateMatrix lam μ)ᵀ - hypoRateIter lam μ n) i j‖₊) < εnn := by
     refine (Finset.sup_lt_iff hεnn).mpr fun i _ ↦ ?_

@@ -45,6 +45,11 @@ This module develops the functional-analytic theory of algebraic $\ell^1$-direct
   $\ell^1$-direct sums.
 - `NormedSpace.L1DirectSum.not_completeSpace_nat`,
   `NormedSpace.L1DirectSum.not_surjective_toLp_nat`: non-completeness and proper density on `ℕ`.
+
+## References
+
+* A. Ya. Helemskii, T. Oikhberg, *Free and projective generalized multinormed spaces*,
+  arXiv:2109.01786 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

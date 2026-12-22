@@ -27,13 +27,15 @@ and the Ore commutation law $X \cdot C(r) = C(\sigma(r)) \cdot X$.
 - `Ring.SkewFormalPowerSeries`: carrier structure over `[Semiring R]` and `σ : R →+* R` with
   projection `Ring.SkewFormalPowerSeries.coeff` and constructor helper
   `Ring.SkewFormalPowerSeries.ofSeq`.
-- `Ring.SkewFormalPowerSeries.instSemiring`, `Ring.SkewFormalPowerSeries.instRing`: associative
-  unital semiring and ring structures on `Ring.SkewFormalPowerSeries R σ`.
+- `Ring.SkewFormalPowerSeries.instSemiring`, `Ring.SkewFormalPowerSeries.instRing`,
+  `Ring.SkewFormalPowerSeries.instSubsingleton`, `Ring.SkewFormalPowerSeries.instNontrivial`:
+  associative unital semiring and ring structures on `Ring.SkewFormalPowerSeries R σ`.
 - `Ring.SkewFormalPowerSeries.C`, `Ring.SkewFormalPowerSeries.X`,
-  `Ring.SkewFormalPowerSeries.constantCoeffRingHom`: scalar embedding
-  `R →+* Ring.SkewFormalPowerSeries R σ`, indeterminate `X`, and constant-term retraction
-  `Ring.SkewFormalPowerSeries R σ →+* R`, with `Ring.SkewFormalPowerSeries.X_mul_C` and
-  `Ring.SkewFormalPowerSeries.X_pow_mul_C`.
+  `Ring.SkewFormalPowerSeries.monomial`, `Ring.SkewFormalPowerSeries.constantCoeffRingHom`:
+  scalar embedding `R →+* Ring.SkewFormalPowerSeries R σ`, indeterminate `X`, left-coefficient
+  monomials, and constant-term retraction `Ring.SkewFormalPowerSeries R σ →+* R`, with
+  `Ring.SkewFormalPowerSeries.X_mul_C`, `Ring.SkewFormalPowerSeries.X_pow_mul_C`, and
+  `Ring.SkewFormalPowerSeries.monomial_mul_monomial`.
 - `Ring.SkewFormalPowerSeries.mapRingHom`, `Ring.SkewFormalPowerSeries.mapRingEquiv`,
   `Ring.SkewFormalPowerSeries.idEquivPowerSeries`: equivariant functoriality and canonical ring
   isomorphism `Ring.SkewFormalPowerSeries R (RingHom.id R) ≃+* PowerSeries R`.
@@ -41,6 +43,9 @@ and the Ore commutation law $X \cdot C(r) = C(\sigma(r)) \cdot X$.
   `Ring.SkewFormalPowerSeries.invAux_mul_eq_one`,
   `Ring.SkewFormalPowerSeries.isUnit_iff_constantCoeff`: recursive formal right-inversion and
   unconditional characterization of two-sided units over arbitrary `[Ring R]` and `σ : R →+* R`.
+- `Ring.SkewFormalPowerSeries.isIdempotentElem_eq_C_of_central_fixed`,
+  `Ring.SkewFormalPowerSeries.isIdempotentElem_eq_C_of_mem_center`: characteristic-free central
+  `σ`-fixed idempotent rigidity under standard Lean axioms.
 - `Ring.SkewFormalPowerSeries.mem_jacobson_iff_constantCoeff`,
   `Ring.SkewFormalPowerSeries.ker_constantCoeffRingHom_le_jacobson`,
   `Ring.SkewFormalPowerSeries.quotientKerConstantCoeffRingEquiv`,
@@ -57,9 +62,15 @@ and the Ore commutation law $X \cdot C(r) = C(\sigma(r)) \cdot X$.
   `Ring.SkewFormalPowerSeries.isUnit_one_sub_X`,
   `Ring.SkewFormalPowerSeries.isUnit_one_sub_X_int`: concrete noncommutativity witness over
   `ℚ × ℚ` and geometric-series unit witness over `ℤ`.
+
+## References
+
+* Peter Danchev, Arash Javan, Omid Hasanzadeh, Mina Doostalizadeh, Ahmad Moussavi, *Rings such
+  that, for each unit $u$, $u^n-1$ belongs to the $\Delta(R)$*, arXiv:2411.09416 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe u v w
 
@@ -82,7 +93,7 @@ section Semiring
 variable {R : Type u} [Semiring R] {σ : R →+* R}
 
 /-- Construct a skew formal power series from its sequence of left coefficients `c : ℕ → R`. -/
-def ofSeq (c : ℕ → R) : SkewFormalPowerSeries R σ := ⟨c⟩
+@[expose] def ofSeq (c : ℕ → R) : SkewFormalPowerSeries R σ := ⟨c⟩
 
 /-- Unfolding identity for `SkewFormalPowerSeries.ofSeq`. -/
 theorem ofSeq_def (c : ℕ → R) : (ofSeq c : SkewFormalPowerSeries R σ) = ⟨c⟩ := rfl
@@ -92,21 +103,36 @@ theorem ofSeq_def (c : ℕ → R) : (ofSeq c : SkewFormalPowerSeries R σ) = ⟨
 
 @[simp] theorem ofSeq_coeff (f : SkewFormalPowerSeries R σ) : ofSeq f.coeff = f := rfl
 
+/-- Coefficient projection of a `mk`-constructed skew formal power series. -/
+theorem coeff_mk (c : ℕ → R) (n : ℕ) : (mk (σ := σ) c).coeff n = c n := rfl
+
 /-- Coefficient projection is injective on `SkewFormalPowerSeries R σ`. -/
 theorem coeff_injective : Function.Injective (coeff : SkewFormalPowerSeries R σ → ℕ → R) := by
   rintro ⟨a⟩ ⟨b⟩ h; cases h; rfl
+
+@[simp, grind =]
+theorem coeff_inj {p q : SkewFormalPowerSeries R σ} : p.coeff = q.coeff ↔ p = q :=
+  coeff_injective.eq_iff
+
+/-- Over a subsingleton semiring, `SkewFormalPowerSeries R σ` is a subsingleton. -/
+instance instSubsingleton [Subsingleton R] :
+    Subsingleton (SkewFormalPowerSeries R σ) :=
+  coeff_injective.subsingleton
 
 /-- The zero skew formal power series, with all coefficients equal to `0`. -/
 instance instZero : Zero (SkewFormalPowerSeries R σ) := ⟨⟨fun _ ↦ 0⟩⟩
 
 /-- The multiplicative identity `1` of `SkewFormalPowerSeries R σ`, concentrated in degree `0`. -/
-instance instOne : One (SkewFormalPowerSeries R σ) := ⟨⟨fun n ↦ if n = 0 then 1 else 0⟩⟩
+instance instOne : One (SkewFormalPowerSeries R σ) :=
+  ⟨⟨fun n ↦ if n = 0 then 1 else 0⟩⟩
 
 /-- Coefficientwise addition of skew formal power series. -/
-instance instAdd : Add (SkewFormalPowerSeries R σ) := ⟨fun f g ↦ ⟨fun n ↦ f.coeff n + g.coeff n⟩⟩
+instance instAdd : Add (SkewFormalPowerSeries R σ) :=
+  ⟨fun f g ↦ ⟨fun n ↦ f.coeff n + g.coeff n⟩⟩
 
 /-- Coefficientwise natural-number scalar multiplication on `SkewFormalPowerSeries R σ`. -/
-instance instSMulNat : SMul ℕ (SkewFormalPowerSeries R σ) := ⟨fun m f ↦ ⟨fun n ↦ m • f.coeff n⟩⟩
+instance instSMulNat : SMul ℕ (SkewFormalPowerSeries R σ) :=
+  ⟨fun m f ↦ ⟨fun n ↦ m • f.coeff n⟩⟩
 
 /-- Canonical natural-number cast into degree `0` of `SkewFormalPowerSeries R σ`. -/
 instance instNatCast : NatCast (SkewFormalPowerSeries R σ) :=
@@ -122,6 +148,10 @@ instance instMul : Mul (SkewFormalPowerSeries R σ) :=
 @[simp, grind =] theorem coeff_one (n : ℕ) :
     (1 : SkewFormalPowerSeries R σ).coeff n = if n = 0 then 1 else 0 := rfl
 
+@[grind =] theorem coeff_one_zero : (1 : SkewFormalPowerSeries R σ).coeff 0 = 1 := rfl
+
+@[grind =] theorem coeff_one_succ (n : ℕ) : (1 : SkewFormalPowerSeries R σ).coeff (n + 1) = 0 := rfl
+
 @[simp, grind =] theorem coeff_add (f g : SkewFormalPowerSeries R σ) (n : ℕ) :
     (f + g).coeff n = f.coeff n + g.coeff n := rfl
 
@@ -134,6 +164,9 @@ instance instMul : Mul (SkewFormalPowerSeries R σ) :=
 @[simp, grind =] theorem coeff_mul (f g : SkewFormalPowerSeries R σ) (n : ℕ) :
     (f * g).coeff n =
       ∑ ij ∈ Finset.antidiagonal n, f.coeff ij.1 * (σ^[ij.1]) (g.coeff ij.2) := rfl
+
+@[grind =] theorem coeff_mul_zero (f g : SkewFormalPowerSeries R σ) :
+    (f * g).coeff 0 = f.coeff 0 * g.coeff 0 := by simp [coeff_mul]
 
 /-- Additive commutative monoid structure on `SkewFormalPowerSeries R σ`. -/
 instance instAddCommMonoid : AddCommMonoid (SkewFormalPowerSeries R σ) :=
@@ -222,10 +255,24 @@ instance instSemiring : Semiring (SkewFormalPowerSeries R σ) where
   one_mul := SkewFormalPowerSeries.one_mul
   mul_one := SkewFormalPowerSeries.mul_one
 
+/-- Extracting the `n`-th left coefficient as an additive monoid homomorphism. -/
+@[expose] def coeffAddMonoidHom (n : ℕ) : SkewFormalPowerSeries R σ →+ R where
+  toFun f := f.coeff n
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+@[simp, grind =]
+theorem coeffAddMonoidHom_apply (n : ℕ) (f : SkewFormalPowerSeries R σ) :
+    coeffAddMonoidHom n f = f.coeff n := rfl
+
+@[simp, grind =]
+theorem coeff_sum {ι : Type*} (s : Finset ι) (g : ι → SkewFormalPowerSeries R σ) (n : ℕ) :
+    (∑ i ∈ s, g i).coeff n = ∑ i ∈ s, (g i).coeff n :=
+  map_sum (coeffAddMonoidHom (σ := σ) n) g s
+
 /-- The constant-series ring homomorphism `C : R →+* SkewFormalPowerSeries R σ` embedding scalars
-into
-degree `0`. -/
-def C : R →+* SkewFormalPowerSeries R σ where
+into degree `0`. -/
+@[expose] def C : R →+* SkewFormalPowerSeries R σ where
   toFun r := ofSeq (fun n ↦ if n = 0 then r else 0)
   map_one' := by ext n; simp
   map_mul' r s := by
@@ -250,14 +297,43 @@ theorem C_def (r : R) :
 theorem coeff_C (r : R) (n : ℕ) :
     (C r : SkewFormalPowerSeries R σ).coeff n = if n = 0 then r else 0 := rfl
 
+@[grind =] theorem coeff_C_zero (r : R) : (C r : SkewFormalPowerSeries R σ).coeff 0 = r := rfl
+
+@[grind =]
+theorem coeff_C_succ (r : R) (n : ℕ) :
+    (C r : SkewFormalPowerSeries R σ).coeff (n + 1) = 0 := rfl
+
+theorem coeff_C_of_ne_zero {r : R} {n : ℕ} (hn : n ≠ 0) :
+    (C r : SkewFormalPowerSeries R σ).coeff n = 0 := by simp [hn]
+
 /-- The constant embedding `SkewFormalPowerSeries.C` is injective. -/
 theorem C_injective : Function.Injective (C : R →+* SkewFormalPowerSeries R σ) := by
   intro r s h
   simpa using congrArg (fun f ↦ f.coeff 0) h
 
+@[simp, grind =]
+theorem C_inj {a b : R} : (C a : SkewFormalPowerSeries R σ) = C b ↔ a = b := C_injective.eq_iff
+
+@[simp, grind =]
+theorem C_eq_zero_iff {a : R} : (C a : SkewFormalPowerSeries R σ) = 0 ↔ a = 0 := by
+  rw [← map_zero C, C_inj]
+
 /-- `SkewFormalPowerSeries R σ` is nontrivial whenever `R` is nontrivial. -/
 instance instNontrivial [Nontrivial R] : Nontrivial (SkewFormalPowerSeries R σ) :=
   C_injective.nontrivial
+
+/-- `SkewFormalPowerSeries R σ` is a subsingleton if and only if `R` is a subsingleton. -/
+protected theorem subsingleton_iff :
+    Subsingleton (SkewFormalPowerSeries R σ) ↔ Subsingleton R := by
+  refine ⟨fun _ ↦ ⟨fun a b ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  have hab : (ofSeq (fun _ ↦ a) : SkewFormalPowerSeries R σ) = ofSeq (fun _ ↦ b) :=
+    Subsingleton.elim _ _
+  exact congr_arg (fun f ↦ f.coeff 0) hab
+
+/-- `SkewFormalPowerSeries R σ` is nontrivial if and only if `R` is nontrivial. -/
+protected theorem nontrivial_iff : Nontrivial (SkewFormalPowerSeries R σ) ↔ Nontrivial R := by
+  rw [← not_subsingleton_iff_nontrivial, ← not_subsingleton_iff_nontrivial,
+    SkewFormalPowerSeries.subsingleton_iff]
 
 @[grind =] theorem coeff_C_mul (r : R) (f : SkewFormalPowerSeries R σ) (n : ℕ) :
     (C r * f).coeff n = r * f.coeff n := by
@@ -281,13 +357,38 @@ instance instNontrivial [Nontrivial R] : Nontrivial (SkewFormalPowerSeries R σ)
 
 /-- The formal indeterminate `X : SkewFormalPowerSeries R σ`, concentrated in degree `1` with
 coefficient `1`. -/
-def X : SkewFormalPowerSeries R σ := ofSeq (fun n ↦ if n = 1 then 1 else 0)
+@[expose] def X : SkewFormalPowerSeries R σ := ofSeq (fun n ↦ if n = 1 then 1 else 0)
 
 /-- Explicit sequence formula for `SkewFormalPowerSeries.X`. -/
 theorem X_def : (X : SkewFormalPowerSeries R σ) = ofSeq (fun n ↦ if n = 1 then 1 else 0) := rfl
 
 @[simp, grind =] theorem coeff_X (n : ℕ) :
     (X : SkewFormalPowerSeries R σ).coeff n = if n = 1 then 1 else 0 := rfl
+
+@[grind =] theorem coeff_X_zero : (X : SkewFormalPowerSeries R σ).coeff 0 = 0 := rfl
+
+@[grind =] theorem coeff_X_one : (X : SkewFormalPowerSeries R σ).coeff 1 = 1 := rfl
+
+@[simp]
+theorem X_ne_zero [Nontrivial R] : (X : SkewFormalPowerSeries R σ) ≠ 0 := fun h ↦ by
+  simpa using congr_arg (fun p ↦ p.coeff 1) h
+
+/-- Left-coefficient monomial `r Xⁿ` in `SkewFormalPowerSeries R σ`. -/
+@[expose] def monomial (n : ℕ) (r : R) : SkewFormalPowerSeries R σ :=
+  ofSeq (fun m ↦ if m = n then r else 0)
+
+/-- Explicit sequence formula for `SkewFormalPowerSeries.monomial`. -/
+theorem monomial_def (n : ℕ) (r : R) :
+    monomial (σ := σ) n r = ofSeq (fun m ↦ if m = n then r else 0) := rfl
+
+@[simp, grind =]
+theorem coeff_monomial (n : ℕ) (r : R) (m : ℕ) :
+    (monomial (σ := σ) n r).coeff m = if m = n then r else 0 := rfl
+
+@[simp, grind =]
+theorem monomial_zero_eq_C (r : R) : monomial (σ := σ) 0 r = C r := rfl
+
+theorem X_eq_monomial : (X : SkewFormalPowerSeries R σ) = monomial 1 1 := rfl
 
 @[simp, grind =] theorem coeff_X_pow (m n : ℕ) :
     ((X : SkewFormalPowerSeries R σ) ^ m).coeff n = if n = m then 1 else 0 := by
@@ -314,6 +415,10 @@ theorem X_def : (X : SkewFormalPowerSeries R σ) = ofSeq (fun n ↦ if n = 1 the
       · have hj : j ≠ 1 := by omega
         simp [ih, hi, hj]
       · simp [ih, hi]
+
+theorem X_pow_eq_monomial (k : ℕ) : (X : SkewFormalPowerSeries R σ) ^ k = monomial k 1 := by
+  ext n
+  simp
 
 /-- Coefficient formula for right multiplication by `X ^ m`. -/
 theorem coeff_mul_X_pow (f : SkewFormalPowerSeries R σ) (m n : ℕ) :
@@ -362,6 +467,32 @@ theorem coeff_X_pow_mul (f : SkewFormalPowerSeries R σ) (m n : ℕ) :
     have hi : i ≠ m := by omega
     simp [hi]
 
+@[grind =]
+theorem coeff_X_mul_zero (f : SkewFormalPowerSeries R σ) : (X * f).coeff 0 = 0 := by
+  simp
+
+@[grind =]
+theorem coeff_X_mul_succ (f : SkewFormalPowerSeries R σ) (n : ℕ) :
+    (X * f).coeff (n + 1) = σ (f.coeff n) := by
+  simpa using coeff_X_pow_mul f 1 (n + 1)
+
+@[grind =]
+theorem coeff_mul_X_zero (f : SkewFormalPowerSeries R σ) : (f * X).coeff 0 = 0 := by
+  simp
+
+@[grind =]
+theorem coeff_mul_X_succ (f : SkewFormalPowerSeries R σ) (n : ℕ) :
+    (f * X).coeff (n + 1) = f.coeff n := by
+  simpa using coeff_mul_X_pow f 1 (n + 1)
+
+/-- Left-monomial factorization `monomial n r = C r * X ^ n`. -/
+@[grind =]
+theorem monomial_eq_C_mul_X_pow (n : ℕ) (r : R) :
+    monomial (σ := σ) n r = C r * X ^ n := by
+  ext m
+  rw [coeff_monomial, coeff_C_mul, coeff_X_pow]
+  by_cases h : m = n <;> simp [h]
+
 /-- The fundamental Ore commutation relation `X * C r = C (σ r) * X` in
 `SkewFormalPowerSeries R σ`. -/
 @[simp, grind =] theorem X_mul_C (r : R) : (X : SkewFormalPowerSeries R σ) * C r = C (σ r) * X := by
@@ -379,10 +510,18 @@ theorem coeff_X_pow_mul (f : SkewFormalPowerSeries R σ) (m n : ℕ) :
   · subst hn; simp
   · simp
 
+/-- Twisted product rule for left monomials in `SkewFormalPowerSeries R σ`. -/
+@[grind =]
+theorem monomial_mul_monomial (i j : ℕ) (a b : R) :
+    monomial (σ := σ) i a * monomial j b = monomial (i + j) (a * σ^[i] b) := by
+  rw [monomial_eq_C_mul_X_pow, monomial_eq_C_mul_X_pow, monomial_eq_C_mul_X_pow,
+    mul_assoc, ← mul_assoc (X ^ i), X_pow_mul_C, mul_assoc (C _), ← pow_add, ← mul_assoc,
+    ← map_mul]
+
 variable (σ) in
 /-- The constant-coefficient ring homomorphism `SkewFormalPowerSeries R σ →+* R` sending `f` to
 `f.coeff 0`. -/
-def constantCoeffRingHom : SkewFormalPowerSeries R σ →+* R where
+@[expose] def constantCoeffRingHom : SkewFormalPowerSeries R σ →+* R where
   toFun f := f.coeff 0
   map_one' := by simp
   map_mul' f g := by simp
@@ -433,9 +572,9 @@ private lemma map_iterate_comm (φ : R →+* S) (hφ : ∀ r, φ (σ r) = τ (φ
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hφ, ih]
 
 /-- Coefficientwise ring homomorphism `SkewFormalPowerSeries R σ →+* SkewFormalPowerSeries S τ`
-induced by a
-ring homomorphism `φ : R →+* S` intertwining `σ` and `τ` (`∀ r, φ (σ r) = τ (φ r)`). -/
-def mapRingHom (φ : R →+* S) (hφ : ∀ r, φ (σ r) = τ (φ r)) :
+induced by a ring homomorphism `φ : R →+* S` intertwining `σ` and `τ` (`∀ r, φ (σ r) = τ (φ r)`).
+-/
+@[expose] def mapRingHom (φ : R →+* S) (hφ : ∀ r, φ (σ r) = τ (φ r)) :
     SkewFormalPowerSeries R σ →+* SkewFormalPowerSeries S τ where
   toFun f := ofSeq (fun n ↦ φ (f.coeff n))
   map_one' := by
@@ -460,6 +599,11 @@ theorem mapRingHom_def (φ : R →+* S) (hφ : ∀ r, φ (σ r) = τ (φ r)) (f 
     mapRingHom φ hφ (X : SkewFormalPowerSeries R σ) = X := by
   ext n; by_cases hn : n = 1 <;> simp [hn]
 
+@[simp, grind =] theorem mapRingHom_monomial (φ : R →+* S) (hφ : ∀ r, φ (σ r) = τ (φ r))
+    (n : ℕ) (r : R) :
+    mapRingHom φ hφ (monomial n r) = monomial n (φ r) := by
+  ext m; by_cases hm : m = n <;> simp [hm]
+
 @[simp] theorem mapRingHom_id :
     mapRingHom (RingHom.id R) (fun _ ↦ rfl : ∀ r, RingHom.id R (σ r) = σ (RingHom.id R r)) =
       RingHom.id (SkewFormalPowerSeries R σ) := by ext f n; rfl
@@ -469,10 +613,22 @@ theorem mapRingHom_def (φ : R →+* S) (hφ : ∀ r, φ (σ r) = τ (φ r)) (f 
     (mapRingHom ψ hψ).comp (mapRingHom φ hφ) =
       mapRingHom (ψ.comp φ) (fun r ↦ by simp [hφ, hψ]) := by ext f n; rfl
 
+/-- `mapRingHom φ hφ` is injective whenever `φ` is injective. -/
+theorem mapRingHom_injective {φ : R →+* S} (hφ : ∀ r, φ (σ r) = τ (φ r))
+    (hinj : Function.Injective φ) :
+    Function.Injective (mapRingHom φ hφ) := fun _ _ h ↦
+  SkewFormalPowerSeries.ext (funext fun n ↦ hinj (congr_arg (fun s ↦ s.coeff n) h))
+
+/-- `mapRingHom φ hφ` is surjective whenever `φ` is surjective. -/
+theorem mapRingHom_surjective {φ : R →+* S} (hφ : ∀ r, φ (σ r) = τ (φ r))
+    (hsurj : Function.Surjective φ) :
+    Function.Surjective (mapRingHom φ hφ) := fun q ↦
+  ⟨ofSeq fun n ↦ (hsurj (q.coeff n)).choose,
+    SkewFormalPowerSeries.ext (funext fun n ↦ (hsurj (q.coeff n)).choose_spec)⟩
+
 /-- Ring isomorphism `SkewFormalPowerSeries R σ ≃+* SkewFormalPowerSeries S τ` induced by a ring
-isomorphism
-`e : R ≃+* S` intertwining `σ` and `τ`. -/
-def mapRingEquiv (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) :
+isomorphism `e : R ≃+* S` intertwining `σ` and `τ`. -/
+@[expose] def mapRingEquiv (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) :
     SkewFormalPowerSeries R σ ≃+* SkewFormalPowerSeries S τ :=
   { mapRingHom e.toRingHom he with
     invFun := mapRingHom e.symm.toRingHom fun s ↦ e.injective (by simpa using (he (e.symm s)).symm)
@@ -490,11 +646,31 @@ theorem mapRingEquiv_def (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) :
     (g : SkewFormalPowerSeries S τ) (n : ℕ) :
     ((mapRingEquiv e he).symm g).coeff n = e.symm (g.coeff n) := rfl
 
+@[simp, grind =] theorem mapRingEquiv_C (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) (r : R) :
+    mapRingEquiv e he (C r) = C (e r) :=
+  mapRingHom_C e.toRingHom he r
+
+@[simp, grind =] theorem mapRingEquiv_X (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) :
+    mapRingEquiv e he (X : SkewFormalPowerSeries R σ) = X :=
+  mapRingHom_X e.toRingHom he
+
+@[simp, grind =] theorem mapRingEquiv_symm_C (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) (s : S) :
+    (mapRingEquiv e he).symm (C s) = C (e.symm s) := by
+  ext n; by_cases hn : n = 0 <;> simp [hn]
+
+@[simp, grind =] theorem mapRingEquiv_symm_X (e : R ≃+* S) (he : ∀ r, e (σ r) = τ (e r)) :
+    (mapRingEquiv e he).symm (X : SkewFormalPowerSeries S τ) = X := by
+  ext n; by_cases hn : n = 1 <;> simp [hn]
+
+@[simp, grind =] theorem mapRingEquiv_refl :
+    mapRingEquiv (σ := σ) (τ := σ) (RingEquiv.refl R) (fun _ ↦ rfl) =
+      RingEquiv.refl (SkewFormalPowerSeries R σ) :=
+  RingEquiv.ext fun _ ↦ rfl
+
 /-- Canonical ring isomorphism `SkewFormalPowerSeries R (RingHom.id R) ≃+* PowerSeries R`
-identifying
-unskewed skew formal power series over any (not necessarily commutative) semiring `R` with ordinary
-formal power series `PowerSeries R`. -/
-noncomputable def idEquivPowerSeries :
+identifying unskewed skew formal power series over any (not necessarily commutative) semiring `R`
+with ordinary formal power series `PowerSeries R`. -/
+@[expose] noncomputable def idEquivPowerSeries :
     SkewFormalPowerSeries R (RingHom.id R) ≃+* PowerSeries R where
   toFun f := PowerSeries.mk f.coeff
   invFun φ := ofSeq (fun n ↦ PowerSeries.coeff n φ)
@@ -523,6 +699,11 @@ theorem idEquivPowerSeries_def (f : SkewFormalPowerSeries R (RingHom.id R)) :
     idEquivPowerSeries (X : SkewFormalPowerSeries R (RingHom.id R)) = PowerSeries.X :=
   PowerSeries.ext fun n ↦ by rw [coeff_idEquivPowerSeries, coeff_X, PowerSeries.coeff_X]
 
+@[simp, grind =] theorem idEquivPowerSeries_monomial (n : ℕ) (r : R) :
+    idEquivPowerSeries (monomial n r : SkewFormalPowerSeries R (RingHom.id R)) =
+      PowerSeries.monomial n r :=
+  PowerSeries.ext fun m ↦ by simp [PowerSeries.coeff_monomial]
+
 @[simp, grind =] theorem idEquivPowerSeries_symm_C (r : R) :
     (idEquivPowerSeries.symm (PowerSeries.C r) : SkewFormalPowerSeries R (RingHom.id R)) = C r :=
   idEquivPowerSeries.injective (by simp)
@@ -543,10 +724,12 @@ variable {R : Type u} [Ring R] {σ : R →+* R}
 instance instNeg : Neg (SkewFormalPowerSeries R σ) := ⟨fun f ↦ ⟨fun n ↦ -f.coeff n⟩⟩
 
 /-- Coefficientwise subtraction on `SkewFormalPowerSeries R σ`. -/
-instance instSub : Sub (SkewFormalPowerSeries R σ) := ⟨fun f g ↦ ⟨fun n ↦ f.coeff n - g.coeff n⟩⟩
+instance instSub : Sub (SkewFormalPowerSeries R σ) :=
+  ⟨fun f g ↦ ⟨fun n ↦ f.coeff n - g.coeff n⟩⟩
 
 /-- Coefficientwise integer scalar multiplication on `SkewFormalPowerSeries R σ`. -/
-instance instSMulInt : SMul ℤ (SkewFormalPowerSeries R σ) := ⟨fun z f ↦ ⟨fun n ↦ z • f.coeff n⟩⟩
+instance instSMulInt : SMul ℤ (SkewFormalPowerSeries R σ) :=
+  ⟨fun z f ↦ ⟨fun n ↦ z • f.coeff n⟩⟩
 
 /-- Canonical integer cast into degree `0` of `SkewFormalPowerSeries R σ`. -/
 instance instIntCast : IntCast (SkewFormalPowerSeries R σ) :=
@@ -578,7 +761,7 @@ instance instRing : Ring (SkewFormalPowerSeries R σ) where
   intCast_negSucc m := by ext n; by_cases hn : n = 0 <;> simp [hn, Int.negSucc_eq]
 
 /-- Recursive sequence of left coefficients for the formal right-inverse candidate `invAux a f`. -/
-def invAuxCoeff (a : R) (f : SkewFormalPowerSeries R σ) : ℕ → R
+@[expose] def invAuxCoeff (a : R) (f : SkewFormalPowerSeries R σ) : ℕ → R
   | 0 => a
   | n + 1 =>
     -a * ∑ ij ∈ Finset.antidiagonal (n + 1),
@@ -586,7 +769,7 @@ def invAuxCoeff (a : R) (f : SkewFormalPowerSeries R σ) : ℕ → R
 
 /-- Formal right-inverse candidate series associated to `a : R` and `f : SkewFormalPowerSeries R σ`,
 defined recursively with `(invAux a f).coeff 0 = a`. -/
-def invAux (a : R) (f : SkewFormalPowerSeries R σ) : SkewFormalPowerSeries R σ :=
+@[expose] def invAux (a : R) (f : SkewFormalPowerSeries R σ) : SkewFormalPowerSeries R σ :=
   ofSeq (invAuxCoeff a f)
 
 /-- Unfolding formula for `SkewFormalPowerSeries.invAux`. -/
@@ -653,9 +836,9 @@ theorem invAux_mul_eq_one {a : R} {f : SkewFormalPowerSeries R σ}
   rwa [hfh]
 
 /-- Bundled two-sided unit in `(SkewFormalPowerSeries R σ)ˣ` built from
-`f : SkewFormalPowerSeries R σ` and a
-unit `u : Rˣ` witnessing `↑u = f.coeff 0`. -/
-def unitOfConstantCoeffUnit (f : SkewFormalPowerSeries R σ) (u : Rˣ) (hu : (u : R) = f.coeff 0) :
+`f : SkewFormalPowerSeries R σ` and a unit `u : Rˣ` witnessing `↑u = f.coeff 0`. -/
+@[expose] def unitOfConstantCoeffUnit (f : SkewFormalPowerSeries R σ) (u : Rˣ)
+    (hu : (u : R) = f.coeff 0) :
     (SkewFormalPowerSeries R σ)ˣ where
   val := f
   inv := invAux (↑u⁻¹ : R) f
@@ -676,8 +859,7 @@ theorem val_inv_unitOfConstantCoeffUnit (f : SkewFormalPowerSeries R σ) (u : R�
 
 /-- Over any associative unital ring `R` and any endomorphism `σ : R →+* R` (without injectivity or
 surjectivity hypotheses on `σ`), a skew formal power series `f : SkewFormalPowerSeries R σ` is a
-two-sided
-unit if and only if its constant term `f.coeff 0` is a two-sided unit in `R`. -/
+two-sided unit if and only if its constant term `f.coeff 0` is a two-sided unit in `R`. -/
 @[simp, grind =]
 theorem isUnit_iff_constantCoeff {f : SkewFormalPowerSeries R σ} :
     IsUnit f ↔ IsUnit (f.coeff 0) := by
@@ -725,7 +907,7 @@ variable (σ) in
 /-- Explicit computable ring isomorphism
 `(SkewFormalPowerSeries R σ ⧸ RingHom.ker (constantCoeffRingHom σ)) ≃+* R` induced by
 `constantCoeffRingHom σ` with right inverse `C`. -/
-def quotientKerConstantCoeffRingEquiv :
+@[expose] def quotientKerConstantCoeffRingEquiv :
     (SkewFormalPowerSeries R σ ⧸ RingHom.ker (constantCoeffRingHom σ)) ≃+* R :=
   RingHom.quotientKerEquivOfRightInverse (constantCoeffRingHom_rightInverse_C (σ := σ))
 
@@ -748,9 +930,8 @@ theorem quotientKerConstantCoeffRingEquiv_symm_apply (r : R) :
 variable (σ) in
 /-- Canonical computable ring isomorphism
 `(SkewFormalPowerSeries R σ ⧸ Ring.jacobson (SkewFormalPowerSeries R σ)) ≃+* (R ⧸ Ring.jacobson R)`
-induced by
-`constantCoeffRingHom σ` with inverse induced by `C`. -/
-def quotientJacobsonRingEquiv :
+induced by `constantCoeffRingHom σ` with inverse induced by `C`. -/
+@[expose] def quotientJacobsonRingEquiv :
     (SkewFormalPowerSeries R σ ⧸ Ring.jacobson (SkewFormalPowerSeries R σ)) ≃+*
       (R ⧸ Ring.jacobson R) :=
   { Ideal.Quotient.lift (Ring.jacobson (SkewFormalPowerSeries R σ))
@@ -800,9 +981,8 @@ instance instIsLocalRing [IsLocalRing R] : IsLocalRing (SkewFormalPowerSeries R 
     · exact Or.inr (isUnit_iff_constantCoeff.mpr (by simpa using hf))
 
 /-- Over any associative unital ring `R` and endomorphism `σ : R →+* R`,
-`SkewFormalPowerSeries R σ` is a
-local ring if and only if `R` is a local ring. -/
-@[simp, grind =]
+`SkewFormalPowerSeries R σ` is a local ring if and only if `R` is a local ring. -/
+@[grind =]
 theorem isLocalRing_iff : IsLocalRing (SkewFormalPowerSeries R σ) ↔ IsLocalRing R := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   have hnt : Nontrivial R := ⟨⟨0, 1, fun h01 ↦
@@ -831,10 +1011,9 @@ private lemma coeff_mul_eq_zero_of_lt {n : ℕ} {p : SkewFormalPowerSeries R σ}
   rw [hap, zero_mul]
 
 /-- In `SkewFormalPowerSeries R σ`, a series `f` belongs to the left ideal `Ideal.span {X ^ n}`
-if and
-only if all coefficients of `f` in degrees `< n` vanish; explicitly, `f = g * X ^ n` where
+if and only if all coefficients of `f` in degrees `< n` vanish; explicitly, `f = g * X ^ n` where
 `g = ofSeq (fun i ↦ f.coeff (i + n))`. -/
-@[simp, grind =]
+@[grind =]
 theorem ideal_span_X_pow_mem_iff {n : ℕ} {f : SkewFormalPowerSeries R σ} :
     f ∈ Ideal.span {(X : SkewFormalPowerSeries R σ) ^ n} ↔ ∀ k < n, f.coeff k = 0 := by
   rw [Ideal.mem_span_singleton']
@@ -919,9 +1098,8 @@ theorem ideal_span_X_pow_le_jacobson {n : ℕ} (hn : 1 ≤ n) :
 /-! ### Concrete noncommutativity and geometric-unit witnesses -/
 
 /-- Explicit geometric series `∑ n ≥ 0, X ^ n` in `SkewFormalPowerSeries R σ`, with all
-coefficients equal
-to `1`. -/
-def geomOne : SkewFormalPowerSeries R σ :=
+coefficients equal to `1`. -/
+@[expose] def geomOne : SkewFormalPowerSeries R σ :=
   ofSeq (fun _ ↦ 1)
 
 /-- Unfolding formula for `SkewFormalPowerSeries.geomOne`. -/
@@ -965,6 +1143,98 @@ theorem isUnit_one_sub_X : IsUnit (1 - (X : SkewFormalPowerSeries R σ)) := by
   simp
 
 end RingStruct
+
+/-! ### Central `σ`-fixed idempotent rigidity -/
+
+section Idempotents
+
+section SemiringIdempotents
+
+variable {R : Type u} [Semiring R] {σ : R →+* R}
+
+/-- The constant coefficient of an idempotent skew power series is idempotent in `R`. -/
+theorem isIdempotentElem_coeff_zero {p : SkewFormalPowerSeries R σ} (hp : IsIdempotentElem p) :
+    IsIdempotentElem (p.coeff 0) :=
+  hp.map (constantCoeffRingHom σ)
+
+@[simp, grind =]
+theorem isIdempotentElem_C_iff {e : R} :
+    IsIdempotentElem (C e : SkewFormalPowerSeries R σ) ↔ IsIdempotentElem e :=
+  ⟨isIdempotentElem_coeff_zero, fun he ↦ he.map C⟩
+
+/-- A scalar `r : R` that commutes with every element of `R` and is fixed by `σ` embeds via `C`
+into the center of `SkewFormalPowerSeries R σ`. -/
+theorem commute_C_of_commute_of_fixed {r : R} (hc : ∀ s : R, Commute r s) (hfix : σ r = r)
+    (q : SkewFormalPowerSeries R σ) : Commute (C r) q := by
+  ext n
+  rw [coeff_C_mul, coeff_mul_C, Function.iterate_fixed hfix n, (hc (q.coeff n)).eq]
+
+end SemiringIdempotents
+
+section RingIdempotents
+
+variable {R : Type u} [Ring R] {σ : R →+* R}
+
+/-- **Central `σ`-Fixed Idempotent Rigidity**: over any associative unital ring `R` (of arbitrary
+characteristic) and any ring endomorphism `σ : R →+* R`, if `p : SkewFormalPowerSeries R σ` is
+idempotent and its constant term `p.coeff 0` commutes with every element of `R` and satisfies
+`σ (p.coeff 0) = p.coeff 0`, then `p = C (p.coeff 0)`. -/
+theorem isIdempotentElem_eq_C_of_central_fixed {p : SkewFormalPowerSeries R σ}
+    (hp : IsIdempotentElem p) (hc : ∀ r : R, Commute (p.coeff 0) r)
+    (hfix : σ (p.coeff 0) = p.coeff 0) :
+    p = C (p.coeff 0) := by
+  have he₀ : IsIdempotentElem (p.coeff 0) := isIdempotentElem_coeff_zero hp
+  have hvanish : ∀ n : ℕ, 1 ≤ n → p.coeff n = 0 := fun n ↦ by
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      intro hn
+      have hpp : (p * p).coeff n = p.coeff n := congr_arg (fun q ↦ q.coeff n) hp.eq
+      rw [coeff_mul] at hpp
+      have hsum :
+          ∑ x ∈ Finset.antidiagonal n, p.coeff x.1 * σ^[x.1] (p.coeff x.2) =
+            p.coeff 0 * p.coeff n + p.coeff n * p.coeff 0 := by
+        have hsub : ({(0, n), (n, 0)} : Finset (ℕ × ℕ)) ⊆ Finset.antidiagonal n := by
+          intro x hx
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+          rcases hx with rfl | rfl <;> simp [Finset.mem_antidiagonal]
+        rw [← Finset.sum_subset hsub]
+        · have hne : (0, n) ≠ (n, 0) := fun h ↦ by
+            have hfst := congr_arg Prod.fst h
+            omega
+          rw [Finset.sum_pair hne, Function.iterate_zero_apply,
+            Function.iterate_fixed hfix n]
+        · intro x hx hnot
+          have hadd : x.1 + x.2 = n := Finset.mem_antidiagonal.mp hx
+          have hx1_ne0 : x.1 ≠ 0 := fun h0 ↦
+            hnot (Finset.mem_insert.mpr (Or.inl (Prod.ext h0 (by omega))))
+          have hx1_nen : x.1 ≠ n := fun hn' ↦
+            hnot (Finset.mem_insert_of_mem (Finset.mem_singleton.mpr (Prod.ext hn' (by omega))))
+          rw [ih x.1 (by omega) (by omega), zero_mul]
+      rw [hsum, (hc (p.coeff n)).symm.eq] at hpp
+      have hmul : p.coeff 0 * (p.coeff 0 * p.coeff n + p.coeff 0 * p.coeff n) =
+          p.coeff 0 * p.coeff n := congr_arg (p.coeff 0 * ·) hpp
+      rw [mul_add, ← mul_assoc, he₀.eq] at hmul
+      have hzero : p.coeff 0 * p.coeff n = 0 := by
+        have hsub := congr_arg (· - p.coeff 0 * p.coeff n) hmul
+        simpa only [add_sub_cancel_right, sub_self] using hsub
+      rw [← hpp, hzero, add_zero]
+  ext n
+  rcases n with _ | n
+  · simp
+  · rw [hvanish (n + 1) (Nat.succ_pos n), coeff_C]
+    simp
+
+/-- Central `σ`-fixed idempotent rigidity phrased via membership `p.coeff 0 ∈ Subring.center R`. -/
+theorem isIdempotentElem_eq_C_of_mem_center {p : SkewFormalPowerSeries R σ}
+    (hp : IsIdempotentElem p) (hc : p.coeff 0 ∈ Subring.center R)
+    (hfix : σ (p.coeff 0) = p.coeff 0) :
+    p = C (p.coeff 0) :=
+  isIdempotentElem_eq_C_of_central_fixed hp
+    (fun r ↦ (Subring.mem_center_iff.mp hc r).symm) hfix
+
+end RingIdempotents
+
+end Idempotents
 
 section Witnesses
 

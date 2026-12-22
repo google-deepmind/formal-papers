@@ -51,6 +51,8 @@ non-vacuity, rotation-essential, and area-obstruction witnesses.
   doi:10.1017/cbo9780511546587.
 - Pertti Mattila, *Geometry of Sets and Measures in Euclidean Spaces*,
   Cambridge University Press, 1995, doi:10.1017/cbo9780511623813.
+* Mingliang Zhu, Antal Joós, *Packing 1.35·10^{11} rectangles into a unit square*,
+  arXiv:2211.10356 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -685,30 +687,30 @@ between positive supports. -/
 theorem HasAxisParallelRectPacking.of_pos_support_equiv
     {w₁ h₁ : ι → ℝ} {w₂ h₂ : κ → ℝ} {W H : ℝ}
     (e : {i : ι // 0 < w₁ i ∧ 0 < h₁ i} ≃ {j : κ // 0 < w₂ j ∧ 0 < h₂ j})
-    (hew : ∀ i, w₂ (e i).1 = w₁ i.1) (heh : ∀ i, h₂ (e i).1 = h₁ i.1)
+    (hew : ∀ i, w₂ (e i).val = w₁ i.val) (heh : ∀ i, h₂ (e i).val = h₁ i.val)
     (ht : HasAxisParallelRectPacking w₂ h₂ W H) :
     HasAxisParallelRectPacking w₁ h₁ W H := by
   classical
   obtain ⟨x, y, hxy⟩ := ht
-  refine ⟨fun i ↦ if hi : 0 < w₁ i ∧ 0 < h₁ i then x (e ⟨i, hi⟩).1 else 0,
-    fun i ↦ if hi : 0 < w₁ i ∧ 0 < h₁ i then y (e ⟨i, hi⟩).1 else 0, hxy.1, hxy.2.1, ?_, ?_⟩
+  refine ⟨fun i ↦ if hi : 0 < w₁ i ∧ 0 < h₁ i then x (e ⟨i, hi⟩).val else 0,
+    fun i ↦ if hi : 0 < w₁ i ∧ 0 < h₁ i then y (e ⟨i, hi⟩).val else 0, hxy.1, hxy.2.1, ?_, ?_⟩
   · intro i hi
     simp only [dite_eq_left hi]
     rw [← hew ⟨i, hi⟩, ← heh ⟨i, hi⟩]
-    exact hxy.2.2.1 (e ⟨i, hi⟩).1 (e ⟨i, hi⟩).2
+    exact hxy.2.2.1 (e ⟨i, hi⟩).val (e ⟨i, hi⟩).property
   · intro i j hij hi hj
     simp only [dite_eq_left hi, dite_eq_left hj]
-    have hne : (e ⟨i, hi⟩).1 ≠ (e ⟨j, hj⟩).1 := fun hval ↦
+    have hne : (e ⟨i, hi⟩).val ≠ (e ⟨j, hj⟩).val := fun hval ↦
       hij (congrArg Subtype.val (e.injective (Subtype.ext hval)))
     rw [← hew ⟨i, hi⟩, ← heh ⟨i, hi⟩, ← hew ⟨j, hj⟩, ← heh ⟨j, hj⟩]
-    exact hxy.2.2.2 (e ⟨i, hi⟩).1 (e ⟨j, hj⟩).1 hne (e ⟨i, hi⟩).2 (e ⟨j, hj⟩).2
+    exact hxy.2.2.2 (e ⟨i, hi⟩).val (e ⟨j, hj⟩).val hne (e ⟨i, hi⟩).property (e ⟨j, hj⟩).property
 
 /-- Two rectangle families whose positive supports correspond by a dimension-preserving bijection
 admit fixed-orientation packings in `[0, W] × [0, H]` for the exact same containers. -/
 theorem hasAxisParallelRectPacking_iff_of_pos_support_equiv
     {w₁ h₁ : ι → ℝ} {w₂ h₂ : κ → ℝ} {W H : ℝ}
     (e : {i : ι // 0 < w₁ i ∧ 0 < h₁ i} ≃ {j : κ // 0 < w₂ j ∧ 0 < h₂ j})
-    (hew : ∀ i, w₂ (e i).1 = w₁ i.1) (heh : ∀ i, h₂ (e i).1 = h₁ i.1) :
+    (hew : ∀ i, w₂ (e i).val = w₁ i.val) (heh : ∀ i, h₂ (e i).val = h₁ i.val) :
     HasAxisParallelRectPacking w₁ h₁ W H ↔ HasAxisParallelRectPacking w₂ h₂ W H :=
   ⟨fun hs ↦ hs.of_pos_support_equiv e.symm (fun j ↦ by simpa using (hew (e.symm j)).symm)
       (fun j ↦ by simpa using (heh (e.symm j)).symm),
@@ -719,16 +721,16 @@ preserves each rectangle up to optional 90-degree rotation. -/
 theorem HasAxisParallelRotatableRectPacking.of_pos_support_equiv_or_swap
     {w₁ h₁ : ι → ℝ} {w₂ h₂ : κ → ℝ} {W H : ℝ}
     (e : {i : ι // 0 < w₁ i ∧ 0 < h₁ i} ≃ {j : κ // 0 < w₂ j ∧ 0 < h₂ j})
-    (hdim : ∀ i, (w₂ (e i).1 = w₁ i.1 ∧ h₂ (e i).1 = h₁ i.1) ∨
-      (w₂ (e i).1 = h₁ i.1 ∧ h₂ (e i).1 = w₁ i.1))
+    (hdim : ∀ i, (w₂ (e i).val = w₁ i.val ∧ h₂ (e i).val = h₁ i.val) ∨
+      (w₂ (e i).val = h₁ i.val ∧ h₂ (e i).val = w₁ i.val))
     (ht : HasAxisParallelRotatableRectPacking w₂ h₂ W H) :
     HasAxisParallelRotatableRectPacking w₁ h₁ W H := by
   classical
   obtain ⟨x, y, rot, hxy⟩ := ht
   let rot' : ι → Bool := fun i ↦
     if hi : 0 < w₁ i ∧ 0 < h₁ i then
-      if w₂ (e ⟨i, hi⟩).1 = w₁ i ∧ h₂ (e ⟨i, hi⟩).1 = h₁ i then rot (e ⟨i, hi⟩).1
-      else !rot (e ⟨i, hi⟩).1
+      if w₂ (e ⟨i, hi⟩).val = w₁ i ∧ h₂ (e ⟨i, hi⟩).val = h₁ i then rot (e ⟨i, hi⟩).val
+      else !rot (e ⟨i, hi⟩).val
     else false
   let w₁' : ι → ℝ := fun i ↦ if rot' i then h₁ i else w₁ i
   let h₁' : ι → ℝ := fun i ↦ if rot' i then w₁ i else h₁ i
@@ -739,23 +741,24 @@ theorem HasAxisParallelRotatableRectPacking.of_pos_support_equiv_or_swap
   have hpos₂ : ∀ j, (0 < w₂' j ∧ 0 < h₂' j) ↔ (0 < w₂ j ∧ 0 < h₂ j) := fun j ↦ by
     cases h : rot j <;> simp [w₂', h₂', h, and_comm]
   let e' : {i : ι // 0 < w₁' i ∧ 0 < h₁' i} ≃ {j : κ // 0 < w₂' j ∧ 0 < h₂' j} :=
-    { toFun := fun i ↦ ⟨(e ⟨i.1, (hpos₁ i.1).mp i.2⟩).1,
-        (hpos₂ _).mpr (e ⟨i.1, (hpos₁ i.1).mp i.2⟩).2⟩
-      invFun := fun j ↦ ⟨(e.symm ⟨j.1, (hpos₂ j.1).mp j.2⟩).1,
-        (hpos₁ _).mpr (e.symm ⟨j.1, (hpos₂ j.1).mp j.2⟩).2⟩
+    { toFun := fun i ↦ ⟨(e ⟨i.val, (hpos₁ i.val).mp i.property⟩).val,
+        (hpos₂ _).mpr (e ⟨i.val, (hpos₁ i.val).mp i.property⟩).property⟩
+      invFun := fun j ↦ ⟨(e.symm ⟨j.val, (hpos₂ j.val).mp j.property⟩).val,
+        (hpos₁ _).mpr (e.symm ⟨j.val, (hpos₂ j.val).mp j.property⟩).property⟩
       left_inv := fun i ↦ Subtype.ext <| by simp
       right_inv := fun j ↦ Subtype.ext <| by simp }
   have heq : ∀ i : {i : ι // 0 < w₁' i ∧ 0 < h₁' i},
-      w₂' (e' i).1 = w₁' i.1 ∧ h₂' (e' i).1 = h₁' i.1 := fun i ↦ by
-    have hi : 0 < w₁ i.1 ∧ 0 < h₁ i.1 := (hpos₁ i.1).mp i.2
-    have he' : (e' i).1 = (e ⟨i.1, hi⟩).1 := rfl
+      w₂' (e' i).val = w₁' i.val ∧ h₂' (e' i).val = h₁' i.val := fun i ↦ by
+    have hi : 0 < w₁ i.val ∧ 0 < h₁ i.val := (hpos₁ i.val).mp i.property
+    have he' : (e' i).val = (e ⟨i.val, hi⟩).val := rfl
     dsimp only [w₂', h₂', w₁', h₁']
     rw [he']
-    by_cases hs : w₂ (e ⟨i.1, hi⟩).1 = w₁ i.1 ∧ h₂ (e ⟨i.1, hi⟩).1 = h₁ i.1
-    · rw [show rot' i.1 = rot (e ⟨i.1, hi⟩).1 by simp [rot', hi, hs], hs.1, hs.2]; exact ⟨rfl, rfl⟩
-    · have hswap := (or_iff_right hs).mp (hdim ⟨i.1, hi⟩)
-      rw [show rot' i.1 = !rot (e ⟨i.1, hi⟩).1 by simp [rot', hi, hs], hswap.1, hswap.2]
-      cases rot (e ⟨i.1, hi⟩).1 <;> simp
+    by_cases hs : w₂ (e ⟨i.val, hi⟩).val = w₁ i.val ∧ h₂ (e ⟨i.val, hi⟩).val = h₁ i.val
+    · rw [show rot' i.val =
+        rot (e ⟨i.val, hi⟩).val by simp [rot', hi, hs], hs.1, hs.2]; exact ⟨rfl, rfl⟩
+    · have hswap := (or_iff_right hs).mp (hdim ⟨i.val, hi⟩)
+      rw [show rot' i.val = !rot (e ⟨i.val, hi⟩).val by simp [rot', hi, hs], hswap.1, hswap.2]
+      cases rot (e ⟨i.val, hi⟩).val <;> simp
   have hfix : HasAxisParallelRectPacking w₂' h₂' W H := ⟨x, y, hxy⟩
   obtain ⟨x', y', hxy'⟩ := hfix.of_pos_support_equiv e' (fun i ↦ (heq i).1) (fun i ↦ (heq i).2)
   exact ⟨x', y', rot', hxy'⟩
@@ -765,8 +768,8 @@ up to optional 90-degree rotation admit rotatable packings in the exact same con
 theorem hasAxisParallelRotatableRectPacking_iff_of_pos_support_equiv_or_swap
     {w₁ h₁ : ι → ℝ} {w₂ h₂ : κ → ℝ} {W H : ℝ}
     (e : {i : ι // 0 < w₁ i ∧ 0 < h₁ i} ≃ {j : κ // 0 < w₂ j ∧ 0 < h₂ j})
-    (hdim : ∀ i, (w₂ (e i).1 = w₁ i.1 ∧ h₂ (e i).1 = h₁ i.1) ∨
-      (w₂ (e i).1 = h₁ i.1 ∧ h₂ (e i).1 = w₁ i.1)) :
+    (hdim : ∀ i, (w₂ (e i).val = w₁ i.val ∧ h₂ (e i).val = h₁ i.val) ∨
+      (w₂ (e i).val = h₁ i.val ∧ h₂ (e i).val = w₁ i.val)) :
     HasAxisParallelRotatableRectPacking w₁ h₁ W H ↔
       HasAxisParallelRotatableRectPacking w₂ h₂ W H :=
   ⟨fun hs ↦ hs.of_pos_support_equiv_or_swap e.symm fun j ↦ by
@@ -780,7 +783,7 @@ positive supports. -/
 theorem HasAxisParallelRotatableRectPacking.of_pos_support_equiv
     {w₁ h₁ : ι → ℝ} {w₂ h₂ : κ → ℝ} {W H : ℝ}
     (e : {i : ι // 0 < w₁ i ∧ 0 < h₁ i} ≃ {j : κ // 0 < w₂ j ∧ 0 < h₂ j})
-    (hew : ∀ i, w₂ (e i).1 = w₁ i.1) (heh : ∀ i, h₂ (e i).1 = h₁ i.1)
+    (hew : ∀ i, w₂ (e i).val = w₁ i.val) (heh : ∀ i, h₂ (e i).val = h₁ i.val)
     (ht : HasAxisParallelRotatableRectPacking w₂ h₂ W H) :
     HasAxisParallelRotatableRectPacking w₁ h₁ W H :=
   ht.of_pos_support_equiv_or_swap e (fun i ↦ Or.inl ⟨hew i, heh i⟩)
@@ -790,7 +793,7 @@ admit rotatable packings in `[0, W] × [0, H]` for the exact same containers. -/
 theorem hasAxisParallelRotatableRectPacking_iff_of_pos_support_equiv
     {w₁ h₁ : ι → ℝ} {w₂ h₂ : κ → ℝ} {W H : ℝ}
     (e : {i : ι // 0 < w₁ i ∧ 0 < h₁ i} ≃ {j : κ // 0 < w₂ j ∧ 0 < h₂ j})
-    (hew : ∀ i, w₂ (e i).1 = w₁ i.1) (heh : ∀ i, h₂ (e i).1 = h₁ i.1) :
+    (hew : ∀ i, w₂ (e i).val = w₁ i.val) (heh : ∀ i, h₂ (e i).val = h₁ i.val) :
     HasAxisParallelRotatableRectPacking w₁ h₁ W H ↔
       HasAxisParallelRotatableRectPacking w₂ h₂ W H :=
   hasAxisParallelRotatableRectPacking_iff_of_pos_support_equiv_or_swap e
@@ -800,15 +803,15 @@ private noncomputable def posSupportEquivOfZeroOutside {w h : ι → ℝ} {f : �
     (hf : Function.Injective f) (hzero : ∀ i, i ∉ Set.range f → w i ≤ 0 ∨ h i ≤ 0) :
     {i : ι // 0 < w i ∧ 0 < h i} ≃ {k : κ // 0 < (w ∘ f) k ∧ 0 < (h ∘ f) k} :=
   let _ := Classical.propDecidable
-  have hmem : ∀ i : {i : ι // 0 < w i ∧ 0 < h i}, i.1 ∈ Set.range f := fun i ↦ by
+  have hmem : ∀ i : {i : ι // 0 < w i ∧ 0 < h i}, i.val ∈ Set.range f := fun i ↦ by
     by_contra hnot
-    rcases hzero i.1 hnot with hw | hh <;> linarith [i.2.1, i.2.2]
+    rcases hzero i.val hnot with hw | hh <;> linarith [i.property.1, i.property.2]
   { toFun := fun i ↦ ⟨(hmem i).choose, by
       change 0 < w (f (hmem i).choose) ∧ 0 < h (f (hmem i).choose)
-      rw [(hmem i).choose_spec]; exact i.2⟩
-    invFun := fun k ↦ ⟨f k.1, k.2⟩
+      rw [(hmem i).choose_spec]; exact i.property⟩
+    invFun := fun k ↦ ⟨f k.val, k.property⟩
     left_inv := fun i ↦ Subtype.ext (hmem i).choose_spec
-    right_inv := fun k ↦ Subtype.ext (hf (hmem ⟨f k.1, k.2⟩).choose_spec) }
+    right_inv := fun k ↦ Subtype.ext (hf (hmem ⟨f k.val, k.property⟩).choose_spec) }
 
 /-- Padding a fixed-orientation rectangle packing with zero or degenerate entries outside the
 range of an injection preserves packing feasibility. -/
@@ -819,8 +822,8 @@ theorem HasAxisParallelRectPacking.of_zero_outside {w h : ι → ℝ} {W H : ℝ
     HasAxisParallelRectPacking w h W H := by
   let e := posSupportEquivOfZeroOutside hf hzero
   exact hp.of_pos_support_equiv e
-    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ w x.1) (e.left_inv i))
-    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ h x.1) (e.left_inv i))
+    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ w x.val) (e.left_inv i))
+    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ h x.val) (e.left_inv i))
 
 /-- Padding a rotatable rectangle packing with zero or degenerate entries outside the range of an
 injection preserves packing feasibility. -/
@@ -831,8 +834,8 @@ theorem HasAxisParallelRotatableRectPacking.of_zero_outside {w h : ι → ℝ} {
     HasAxisParallelRotatableRectPacking w h W H := by
   let e := posSupportEquivOfZeroOutside hf hzero
   exact hp.of_pos_support_equiv e
-    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ w x.1) (e.left_inv i))
-    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ h x.1) (e.left_inv i))
+    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ w x.val) (e.left_inv i))
+    (fun i ↦ congrArg (fun x : {i : ι // 0 < w i ∧ 0 < h i} ↦ h x.val) (e.left_inv i))
 
 end Invariances
 

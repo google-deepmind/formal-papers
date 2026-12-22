@@ -52,6 +52,11 @@ envelope inequalities for $x + \sqrt{2x}$, and concrete Bernoulli sharpness witn
 * Non-vacuity and sharpness witnesses on `Bool`:
   `InformationTheory.exists_bool_bernoulli_klDiv_lt_integral_abs_llr`,
   `InformationTheory.exists_bool_bernoulli_two_le_klDiv_lt_integral_abs_llr`.
+
+## References
+
+* Nada Cvetković, Han Cheng Lie, *Upper and lower bounds for local Lipschitz stability of
+  Bayesian posteriors*, arXiv:2505.23541 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -734,7 +739,7 @@ theorem exists_bool_bernoulli_two_le_klDiv_lt_integral_abs_llr :
   have hlog99_gt : (3 : ℝ) < Real.log 99 := by
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have hexp3 : Real.exp 3 = (Real.exp 1) ^ 3 := by
-      rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, exp_natCast_mul]
     rw [hexp3]
     have hlt3 : Real.exp 1 < 3 := Real.exp_one_lt_three
     have hpos : 0 ≤ Real.exp 1 := (Real.exp_pos 1).le

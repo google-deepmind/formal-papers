@@ -63,6 +63,11 @@ Theorem 90 over finite fields:
   `ExpChar.frobeniusFixedSubring_prod_zmod_one`,
   `ExpChar.natCard_frobeniusFixedSubring_prod_zmod_one`: sharpness witnesses for `n ≥ 1` and
   `IsDomain`.
+
+## References
+
+* Longjiang Qu, Kangquan Li, *More infinite classes of APN-like Power Functions*,
+  arXiv:2209.13456 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -252,7 +257,7 @@ def iterateArtinSchreierLinearMap (n : ℕ) : R →ₗ[TauCeti.frobeniusFixedSub
   map_add' := map_add (iterateArtinSchreierHom R p n)
   map_smul' c x := by
     change ((c : R) * x) ^ p ^ n - (c : R) * x = (c : R) * (x ^ p ^ n - x)
-    rw [mul_pow, TauCeti.mem_frobeniusFixedSubring.mp c.2, mul_sub]
+    rw [mul_pow, TauCeti.mem_frobeniusFixedSubring.mp c.property, mul_sub]
 
 /-- Explicit evaluation of `ExpChar.iterateArtinSchreierLinearMap` in terms of
 `ExpChar.iterateArtinSchreierHom`. -/
@@ -374,7 +379,7 @@ noncomputable def frobeniusFixedSubringOneEquivZMod :
     ⟨fun a b hab ↦ ZMod.castHom_injective R (congrArg Subtype.val hab), fun y ↦ by
       have hy : (y : R) ∈ (ZMod.castHom dvd_rfl R).range := by
         rw [← frobeniusFixedSubring_one_eq_range_castHom]
-        exact y.2
+        exact y.property
       obtain ⟨c, hc⟩ := hy
       exact ⟨c, Subtype.ext hc⟩⟩
 

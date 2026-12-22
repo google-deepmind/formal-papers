@@ -506,15 +506,15 @@ private theorem loopClosure_walk_to_simple_reachable {V : Type*} {G : SimpleGrap
       fun h ↦ (Adj.reachable h).trans ih
 
 private theorem edgeComponent_loopClosure_empty_eq_component {V : Type*} {G : SimpleGraph V}
-    (C : (loopClosure G).ConnectedComponent) {v : V} (hv : v ∈ V(C.1)) :
-    edgeComponent (loopClosure G) ∅ s(v, v) = E(C.1) := by
+    (C : (loopClosure G).ConnectedComponent) {v : V} (hv : v ∈ V(C.val)) :
+    edgeComponent (loopClosure G) ∅ s(v, v) = E(C.val) := by
   ext e'; rw [mem_edgeComponent_loopClosure_selfLoop_iff (notMem_empty v)]; constructor
   · rintro ⟨_, r', hr'inc, _, q, _⟩
     exact C.property.isClosedSubgraph.closed hr'inc
       (C.property.isClosedSubgraph.mem_vertexSet_of_reachable hv
         (simple_walk_to_loopClosure_reachable q))
   · intro he'C
-    obtain ⟨a, _, hal⟩ := C.1.exists_isLink_of_mem_edgeSet he'C
+    obtain ⟨a, _, hal⟩ := C.val.exists_isLink_of_mem_edgeSet he'C
     obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp
       ((C.property.connected.reachable hv hal.left_mem).mono C.property.le)
     obtain ⟨q⟩ := loopClosure_walk_to_simple_reachable p
@@ -545,7 +545,7 @@ private theorem edgeComponent_mem_conesFrom {V : Type*} [Finite V] (H : Graph V 
     edgeComponent H X e ∈ conesFrom H X S := mem_conesFrom_iff.mpr ⟨e, he, rfl⟩
 
 private theorem map_inCone_attach_map {V : Type*} (L : List (Set (Sym2 V)))
-    (f : { c : Set (Sym2 V) // c ∈ L } → StratNode V) (hf : ∀ x, (f x).inCone = x.1) :
+    (f : { c : Set (Sym2 V) // c ∈ L } → StratNode V) (hf : ∀ x, (f x).inCone = x.val) :
     (L.attach.map f).map StratNode.inCone = L :=
   List.ext_getElem (by simp) fun i _ hi₂ ↦ by simp [hf ⟨L[i], List.getElem_mem hi₂⟩]
 
@@ -644,14 +644,14 @@ private noncomputable def buildSubtree {V : Type*} [Finite V] (G : SimpleGraph V
                 exact hwin' e₁ he₁_in hcap₁⟩
       let childCones := conesFrom (loopClosure G) step.X' cone
       let mkChild (x : { c : Set (Sym2 V) // c ∈ childCones }) :
-          { t : StratNode V // t.inCone = x.1 ∧ StratSubtreeSpec G k step.X' step.rem_c t } :=
-        let ⟨e, he_cone, hce⟩ := Classical.indefiniteDescription _ (mem_conesFrom_iff.mp x.2)
-        buildSubtree G k step.rem_c step.X' x.1 step.fin step.card
+          { t : StratNode V // t.inCone = x.val ∧ StratSubtreeSpec G k step.X' step.rem_c t } :=
+        let ⟨e, he_cone, hce⟩ := Classical.indefiniteDescription _ (mem_conesFrom_iff.mp x.property)
+        buildSubtree G k step.rem_c step.X' x.val step.fin step.card
           ⟨e, hce ▸ mem_edgeComponent_self (hconeE he_cone), hce⟩
           fun e₁ he₁ ↦ step.win e he_cone e₁ (hce ▸ he₁)
-      let children := childCones.attach.map (fun x ↦ (mkChild x).1)
+      let children := childCones.attach.map (fun x ↦ (mkChild x).val)
       have hmap : children.map StratNode.inCone = childCones :=
-        map_inCone_attach_map childCones (fun x ↦ (mkChild x).1) (fun x ↦ (mkChild x).2.1)
+        map_inCone_attach_map childCones (fun x ↦ (mkChild x).val) (fun x ↦ (mkChild x).property.1)
       exact ⟨⟨step.X', cone, step.isPl, step.isBr, step.pl, children⟩, rfl,
         StratSubtreeSpec.internal step.fin step.card ⟨e₀, he₀, hcone_eq⟩
           (fun hemp ↦ by
@@ -661,7 +661,7 @@ private noncomputable def buildSubtree {V : Type*} [Finite V] (G : SimpleGraph V
             rw [← hmap, hemp] at hm; simp at hm)
           huncap_all (hmap ▸ Finset.nodup_toList _) (children_biUnion_of_map_eq _ hmap)
           (children_comp_of_map_eq hconeE hmap) step.spec
-          fun _ hch ↦ by rcases List.mem_map.mp hch with ⟨x, _, rfl⟩; exact (mkChild x).2.2⟩
+          fun _ hch ↦ by rcases List.mem_map.mp hch with ⟨x, _, rfl⟩; exact (mkChild x).property.2⟩
 termination_by rem X_p => rem * (Nat.card V + 1) + X_p.ncard
 decreasing_by exact step.dec
 
@@ -691,7 +691,8 @@ private theorem finite_lookupFwd_domain {V : Type*} (t : StratNode V) :
     { q : List ℕ | (lookupFwd? t q).isSome = true }.Finite := by
   have hsub : { q : List ℕ | (lookupFwd? t q).isSome = true } ⊆
       insert [] (⋃ i : Fin t.children.length,
-        (fun r ↦ i.1 :: r) '' { r : List ℕ | (lookupFwd? t.children[i.1] r).isSome = true }) := by
+        (fun r ↦ i.val :: r) '' { r : List ℕ | (lookupFwd? t.children[i.val] r).isSome =
+            true }) := by
     intro q hq; cases q with | nil => exact mem_insert _ _ | cons i rest =>
       apply mem_insert_of_mem; simp only [mem_ofPred_eq, lookupFwd?] at hq
       cases hi : t.children[i]? with | none => simp [hi] at hq | some ch =>
@@ -701,10 +702,10 @@ private theorem finite_lookupFwd_domain {V : Type*} (t : StratNode V) :
           rw [List.getElem?_eq_getElem hilt] at hi; exact (Option.some.inj hi).symm
         simp only [hi, Option.bind_some] at hq; exact mem_iUnion.mpr ⟨⟨i, hilt⟩, rest, hq, rfl⟩
   refine (Set.Finite.insert [] (Set.finite_iUnion fun (i : Fin t.children.length) ↦
-    (finite_lookupFwd_domain t.children[i.1]).image _)).subset hsub
+    (finite_lookupFwd_domain t.children[i.val]).image _)).subset hsub
 termination_by sizeOf t
 decreasing_by
-  have hsz := List.sizeOf_lt_of_mem (List.getElem_mem i.2)
+  have hsz := List.sizeOf_lt_of_mem (List.getElem_mem i.isLt)
   cases t; simp only [StratNode.mk.sizeOf_spec] at hsz ⊢; omega
 
 private abbrev TreeAddr {V : Type*} (root : StratNode V) : Type :=
@@ -721,14 +722,14 @@ private theorem finite_treeAddr {V : Type*} (root : StratNode V) : Finite (TreeA
 private abbrev rootAddr {V : Type*} (root : StratNode V) : TreeAddr root := ⟨[], rfl⟩
 
 private def nodeOf {V : Type*} {root : StratNode V} (u : TreeAddr root) : StratNode V :=
-  (lookupFwd? root u.1.reverse).get u.2
+  (lookupFwd? root u.val.reverse).get u.property
 
 private def parentAddr {V : Type*} {root : StratNode V} (u : TreeAddr root) : TreeAddr root :=
-  ⟨u.1.tail, match hu : u.1 with
-    | [] => rfl | _ :: _ => lookupFwd?_reverse_cons_isSome (hu ▸ u.2)⟩
+  ⟨u.val.tail, match hu : u.val with
+    | [] => rfl | _ :: _ => lookupFwd?_reverse_cons_isSome (hu ▸ u.property)⟩
 
 private theorem parentAddr_length_lt {V : Type*} {root : StratNode V} {u : TreeAddr root}
-    (hne : u ≠ rootAddr root) : (parentAddr u).1.length < u.1.length := by
+    (hne : u ≠ rootAddr root) : (parentAddr u).val.length < u.val.length := by
   rcases u with ⟨_ | ⟨_, _⟩, _⟩; · exact (hne (Subtype.ext rfl)).elim
   · simp [parentAddr]
 
@@ -750,13 +751,13 @@ private theorem nodeOf_cons {V : Type*} {root : StratNode V} {i : ℕ} {p : List
 
 private def childAddr {V : Type*} {root : StratNode V} (p : TreeAddr root)
     (i : Fin (nodeOf p).children.length) : TreeAddr root :=
-  ⟨i.1 :: p.1, by
-    have hp : lookupFwd? root p.1.reverse = some (nodeOf p) := (Option.some_get p.2).symm
-    rw [lookupFwd?_reverse_cons, hp, Option.bind_some, List.getElem?_eq_getElem i.2]; rfl⟩
+  ⟨i.val :: p.val, by
+    have hp : lookupFwd? root p.val.reverse = some (nodeOf p) := (Option.some_get p.property).symm
+    rw [lookupFwd?_reverse_cons, hp, Option.bind_some, List.getElem?_eq_getElem i.isLt]; rfl⟩
 
 private theorem nodeOf_childAddr {V : Type*} {root : StratNode V} (p : TreeAddr root)
     (i : Fin (nodeOf p).children.length) :
-    nodeOf (childAddr p i) = (nodeOf p).children[i.1] := (nodeOf_cons (childAddr p i).2).2
+    nodeOf (childAddr p i) = (nodeOf p).children[i.val] := (nodeOf_cons (childAddr p i).property).2
 
 private def treeGraph {V : Type*} (root : StratNode V) : SimpleGraph (TreeAddr root) where
   Adj u v := (u ≠ rootAddr root ∧ parentAddr u = v) ∨ (v ≠ rootAddr root ∧ parentAddr v = u)
@@ -772,20 +773,20 @@ private def toRootPath {V : Type*} (root : StratNode V) (u : TreeAddr root) :
     (treeGraph root).Walk u (rootAddr root) :=
   if hu : u = rootAddr root then .copy .nil hu.symm rfl
   else .cons (treeGraph_adj_parent hu) (toRootPath root (parentAddr u))
-termination_by u.1.length
+termination_by u.val.length
 decreasing_by exact parentAddr_length_lt hu
 
 private theorem toRootPath_length {V : Type*} (root : StratNode V) (u : TreeAddr root) :
-    (toRootPath root u).length = u.1.length := by
-  induction hn : u.1.length using Nat.strong_induction_on generalizing u with | ind n ih =>
+    (toRootPath root u).length = u.val.length := by
+  induction hn : u.val.length using Nat.strong_induction_on generalizing u with | ind n ih =>
   rw [toRootPath]; split_ifs with hu
   · subst hu; rw [← hn]; simp
   · rw [Walk.length_cons, ih _ (hn ▸ parentAddr_length_lt hu) _ rfl]
     rcases u with ⟨_ | ⟨_, _⟩, _⟩ <;> simp_all [parentAddr, rootAddr]
 
 private theorem toRootPath_support_length_le {V : Type*} (root : StratNode V) (u : TreeAddr root) :
-    ∀ w ∈ (toRootPath root u).support, w.1.length ≤ u.1.length := by
-  induction hn : u.1.length using Nat.strong_induction_on generalizing u with | ind n ih =>
+    ∀ w ∈ (toRootPath root u).support, w.val.length ≤ u.val.length := by
+  induction hn : u.val.length using Nat.strong_induction_on generalizing u with | ind n ih =>
   intro w hw; rw [toRootPath] at hw; split_ifs at hw with hu
   · subst hu; simp only [Walk.support_copy, Walk.support_nil, List.mem_singleton] at hw
     subst hw; rw [← hn]
@@ -796,7 +797,7 @@ private theorem toRootPath_support_length_le {V : Type*} (root : StratNode V) (u
 
 private theorem toRootPath_isPath {V : Type*} (root : StratNode V) (u : TreeAddr root) :
     (toRootPath root u).IsPath := by
-  induction hn : u.1.length using Nat.strong_induction_on generalizing u with | ind n ih =>
+  induction hn : u.val.length using Nat.strong_induction_on generalizing u with | ind n ih =>
   rw [toRootPath]; split_ifs with hu
   · rw [Walk.isPath_def, Walk.support_copy]; exact List.nodup_singleton _
   · refine Walk.IsPath.cons (ih _ (hn ▸ parentAddr_length_lt hu) _ rfl) fun hmem ↦ ?_
@@ -809,12 +810,13 @@ private theorem isTree_treeGraph {V : Type*} (root : StratNode V) :
   have : Nonempty (TreeAddr root) := ⟨rootAddr root⟩
   refine ⟨⟨fun u v ↦ ⟨(toRootPath root u).append (toRootPath root v).reverse⟩⟩, fun {v} c hc ↦ ?_⟩
   obtain ⟨m, hm_mem, hm_max⟩ := c.support.toFinset.exists_max_image
-    (fun u ↦ u.1.length) ⟨v, by simp⟩
+    (fun u ↦ u.val.length) ⟨v, by simp⟩
   rw [List.mem_toFinset] at hm_mem
   let c' := c.rotate m hm_mem; have hc' : c'.IsCycle := hc.rotate hm_mem
-  have hxm : c'.snd.1.length ≤ m.1.length := hm_max c'.snd (List.mem_toFinset.mpr
+  have hxm : c'.snd.val.length ≤ m.val.length := hm_max c'.snd (List.mem_toFinset.mpr
     ((Walk.mem_support_rotate_iff c m hm_mem).mp (c'.getVert_mem_support 1)))
-  have hym : c'.penultimate.1.length ≤ m.1.length := hm_max c'.penultimate (List.mem_toFinset.mpr
+  have hym : c'.penultimate.val.length ≤ m.val.length :=
+      hm_max c'.penultimate (List.mem_toFinset.mpr
     ((Walk.mem_support_rotate_iff c m hm_mem).mp (c'.getVert_mem_support (c'.length - 1))))
   have hx_par : parentAddr m = c'.snd := (c'.adj_snd hc'.not_nil).elim
     (fun ⟨_, h⟩ ↦ h) fun ⟨hne, h⟩ ↦ by
@@ -826,7 +828,7 @@ private theorem isTree_treeGraph {V : Type*} (root : StratNode V) :
 
 private theorem treeGraph_vertexLength {V : Type*} {root : StratNode V}
     {hT : (treeGraph root).IsTree} (u : TreeAddr root) :
-    (treeGraph root).vertexLength (rootAddr root) u = u.1.length := by
+    (treeGraph root).vertexLength (rootAddr root) u = u.val.length := by
   have heq := hT.uniquePath_eq_of_isPath (toRootPath_isPath root u).reverse
   rw [vertexLength_def, ← hT.uniquePath_length_eq_dist, ← heq, Walk.length_reverse,
     toRootPath_length]
@@ -843,7 +845,7 @@ private theorem treeGraph_isChild_iff {V : Type*} {root : StratNode V}
       fun ⟨hne, hc⟩ ↦ ⟨hne, hc⟩
   · rintro ⟨hne, hc⟩; refine ⟨Or.inr ⟨hne, hc⟩, ?_⟩
     rcases c with ⟨_ | ⟨i, q⟩, hl⟩; · exact (hne (Subtype.ext rfl)).elim
-    · have hpar : q = p.1 := congrArg Subtype.val hc; simp [hpar]
+    · have hpar : q = p.val := congrArg Subtype.val hc; simp [hpar]
 
 private theorem treeGraph_parentAddr_of_isChild {V : Type*} {root : StratNode V}
     {hT : (treeGraph root).IsTree} {p c : TreeAddr root}
@@ -854,7 +856,7 @@ private theorem treeGraph_isChild_iff_cons {V : Type*} {root : StratNode V}
     hT.IsChild (rootAddr root) p c ↔ ∃ i : Fin (nodeOf p).children.length, c = childAddr p i := by
   rw [treeGraph_isChild_iff]; constructor
   · rintro ⟨hne, hpar⟩; rcases c with ⟨_ | ⟨i, q⟩, hl⟩; · exact (hne (Subtype.ext rfl)).elim
-    · have hqp : q = p.1 := congrArg Subtype.val hpar
+    · have hqp : q = p.val := congrArg Subtype.val hpar
       subst hqp; exact ⟨⟨i, (nodeOf_cons hl).1⟩, Subtype.ext rfl⟩
   · rintro ⟨i, rfl⟩; exact ⟨by simp [Subtype.ext_iff, childAddr, rootAddr], Subtype.ext rfl⟩
 
@@ -988,18 +990,19 @@ theorem StrategyTree.of_isEdgeCopWin {V : Type*} [Finite V] {G : SimpleGraph V} 
     let H := loopClosure G
     let rootCones := conesFrom H ∅ E(H)
     let mkRootChild (x : { c : Set (Sym2 V) // c ∈ rootCones }) :
-        { t : StratNode V // t.inCone = x.1 ∧ StratSubtreeSpec G k ∅ q t } :=
-      let ⟨e₀, hce⟩ := Classical.indefiniteDescription _ (mem_conesFrom_iff.mp x.2)
-      buildSubtree G k q ∅ x.1 finite_empty (by simp)
+        { t : StratNode V // t.inCone = x.val ∧ StratSubtreeSpec G k ∅ q t } :=
+      let ⟨e₀, hce⟩ := Classical.indefiniteDescription _ (mem_conesFrom_iff.mp x.property)
+      buildSubtree G k q ∅ x.val finite_empty (by simp)
         ⟨e₀, hce.2 ▸ mem_edgeComponent_self hce.1, hce.2⟩
         fun e₁ he₁ ↦ (isEdgeCopWin_iff.mp hwin) e₁
           ((edgeComponent_subset_edgeSet H ∅ e₀) (hce.2 ▸ he₁))
     let root : StratNode V :=
-      ⟨∅, ∅, false, false, none, rootCones.attach.map (fun x ↦ (mkRootChild x).1)⟩
+      ⟨∅, ∅, false, false, none, rootCones.attach.map (fun x ↦ (mkRootChild x).val)⟩
     have hroot_map : root.children.map StratNode.inCone = rootCones :=
-      map_inCone_attach_map rootCones (fun x ↦ (mkRootChild x).1) (fun x ↦ (mkRootChild x).2.1)
+      map_inCone_attach_map rootCones (fun x ↦ (mkRootChild x).val) (fun x ↦
+          (mkRootChild x).property.1)
     have hroot_spec : ∀ ch ∈ root.children, StratSubtreeSpec G k ∅ q ch := fun _ hch ↦ by
-      rcases List.mem_map.mp hch with ⟨x, _, rfl⟩; exact (mkRootChild x).2.2
+      rcases List.mem_map.mp hch with ⟨x, _, rfl⟩; exact (mkRootChild x).property.2
     have hT : (treeGraph root).IsTree := isTree_treeGraph root
     let r := rootAddr root
     let γ : TreeAddr root → TreeAddr root → Set (Sym2 V) := fun u v ↦
@@ -1024,7 +1027,7 @@ theorem StrategyTree.of_isEdgeCopWin {V : Type*} [Finite V] {G : SimpleGraph V} 
       ext f; simp only [mem_iUnion, hT.mem_children_iff, exists_prop]; constructor
       · rintro ⟨c, hc, hf⟩; obtain ⟨i, rfl⟩ := treeGraph_isChild_iff_cons.mp hc
         rw [hγ_child (treeGraph_isChild_iff_cons.mpr ⟨i, rfl⟩), nodeOf_childAddr] at hf
-        exact ⟨(nodeOf u).children[i.1], List.getElem_mem i.2, hf⟩
+        exact ⟨(nodeOf u).children[i.val], List.getElem_mem i.isLt, hf⟩
       · rintro ⟨ch, hch, hf⟩; obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hch
         refine ⟨childAddr u ⟨i, hi⟩, treeGraph_isChild_iff_cons.mpr ⟨⟨i, hi⟩, rfl⟩, ?_⟩
         rwa [hγ_child (treeGraph_isChild_iff_cons.mpr ⟨⟨i, hi⟩, rfl⟩), nodeOf_childAddr]
@@ -1049,10 +1052,10 @@ theorem StrategyTree.of_isEdgeCopWin {V : Type*} [Finite V] {G : SimpleGraph V} 
         ∃ e ∈ γ s c, γ s c = edgeComponent H (nodeOf s).bag e := fun s c _ hsc ↦ by
       rw [hγ_child hsc]; obtain ⟨i, rfl⟩ := treeGraph_isChild_iff_cons.mp hsc; rw [nodeOf_childAddr]
       by_cases hsr : s = r
-      · subst hsr; exact children_comp_of_map_eq Subset.rfl hroot_map _ (List.getElem_mem i.2)
+      · subst hsr; exact children_comp_of_map_eq Subset.rfl hroot_map _ (List.getElem_mem i.isLt)
       · obtain ⟨_, hsp, _⟩ := hspec_all s hsr
         exact (hsp.internal_of_children_ne_nil
-          (List.ne_nil_of_length_pos (Fin.pos i))).ch_comp _ (List.getElem_mem i.2)
+          (List.ne_nil_of_length_pos (Fin.pos i))).ch_comp _ (List.getElem_mem i.isLt)
     have hnodup_all : ∀ s : TreeAddr root, ((nodeOf s).children.map StratNode.inCone).Nodup := by
       intro s; by_cases hsr : s = r
       · subst hsr; rw [show nodeOf r = root from rfl, hroot_map]; exact Finset.nodup_toList _
@@ -1075,7 +1078,7 @@ theorem StrategyTree.of_isEdgeCopWin {V : Type*} [Finite V] {G : SimpleGraph V} 
         bag_root := rfl
         root_comp := fun C ↦ by
           obtain ⟨v, hv⟩ := C.property.nonempty
-          have hmem : E(C.1) ∈ rootCones := by
+          have hmem : E(C.val) ∈ rootCones := by
             rw [← edgeComponent_loopClosure_empty_eq_component C hv]
             exact edgeComponent_mem_conesFrom H ∅ (by simp [H])
           rw [← hroot_map, List.mem_map] at hmem; rcases hmem with ⟨ch, hch, heq⟩
@@ -1111,7 +1114,7 @@ theorem StrategyTree.of_isEdgeCopWin {V : Type*} [Finite V] {G : SimpleGraph V} 
                 rw [hγ_child htu₁, hγ_int htr (hne_nil (htr := htr))]
                 obtain ⟨i₁, rfl⟩ := treeGraph_isChild_iff_cons.mp htu₁; rw [nodeOf_childAddr]
                 exact disjoint_sdiff_self_right.mono_left fun e he ↦
-                  mem_iUnion₂.mpr ⟨(nodeOf t).children[i₁.1], List.getElem_mem i₁.2, he⟩
+                  mem_iUnion₂.mpr ⟨(nodeOf t).children[i₁.val], List.getElem_mem i₁.isLt, he⟩
               rcases hadj u₁ hu₁ with htu₁ | ⟨htr, rfl⟩ <;>
                 rcases hadj u₂ hu₂ with htu₂ | ⟨htr', rfl⟩
               · obtain ⟨e₁, _, heq₁⟩ := hchild_comp t u₁ hleaf htu₁
@@ -1122,8 +1125,8 @@ theorem StrategyTree.of_isEdgeCopWin {V : Type*} [Finite V] {G : SimpleGraph V} 
                 obtain ⟨i₁, rfl⟩ := treeGraph_isChild_iff_cons.mp htu₁
                 obtain ⟨i₂, rfl⟩ := treeGraph_isChild_iff_cons.mp htu₂
                 rw [nodeOf_childAddr, nodeOf_childAddr] at hsame
-                have hij : (⟨i₁.1, by simp⟩ :
-                    Fin ((nodeOf t).children.map StratNode.inCone).length) = ⟨i₂.1, by simp⟩ :=
+                have hij : (⟨i₁.val, by simp⟩ :
+                    Fin ((nodeOf t).children.map StratNode.inCone).length) = ⟨i₂.val, by simp⟩ :=
                   List.nodup_iff_injective_getElem.mp (hnodup_all t) (by simpa using hsame)
                 exact hne (congrArg (childAddr t) (Fin.ext (Fin.mk.inj hij)))
               · exact hdisj_cp htu₁ htr'

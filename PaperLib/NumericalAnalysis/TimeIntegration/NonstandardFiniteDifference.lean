@@ -52,6 +52,12 @@ arbitrary index types $\iota$.
   `NumericalAnalysis.hasDerivAt_sum_of_flux`:
   telescoping total-mass conservation for conservative pairwise flux production-destruction
   systems.
+
+## References
+
+* Achraf Zinihi, Matthias Ehrhardt, Moulay Rchid Sidi Ammi, *Structure-Preserving Neural ODEs
+  via Nonstandard Finite Difference Discretization*, arXiv:2607.10858 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

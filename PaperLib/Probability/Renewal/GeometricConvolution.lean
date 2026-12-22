@@ -49,6 +49,11 @@ with finite second moment and the unit-rate exponential distribution
   `ProbabilityTheory.kolmogorovSmirnovDist_geometricConvolution_nnrealExpMeasure_one`,
   `ProbabilityTheory.kolmogorovSmirnovDist_dirac_zero_expMeasure_one`,
   `ProbabilityTheory.kolmogorovSmirnovDist_sum_range_zero_eq_one`.
+
+## References
+
+* Sichen Wang, Zhipeng Lu, *On Completion Times under Memoryless Catastrophe*, arXiv:2609.16566
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

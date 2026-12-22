@@ -340,21 +340,21 @@ end RealOperatorsAndComplexBridge
 section ComplexSobolevJetAssembly
 
 private lemma multiIndicesLe_three_one_cases' (α : multiIndicesLe 3 1) :
-    α.1 = 0 ∨ ∃ k : Fin 3, α.1 = unitMultiIndex k := by
-  by_cases hα0 : α.1 = 0
+    α.val = 0 ∨ ∃ k : Fin 3, α.val = unitMultiIndex k := by
+  by_cases hα0 : α.val = 0
   · exact Or.inl hα0
   · right
-    have hsum_le : multiIndexAbs α.1 ≤ 1 := mem_multiIndicesLe.mp α.2
-    obtain ⟨k₀, hk₀_pos⟩ : ∃ k₀ : Fin 3, 0 < α.1 k₀ := by
+    have hsum_le : multiIndexAbs α.val ≤ 1 := mem_multiIndicesLe.mp α.property
+    obtain ⟨k₀, hk₀_pos⟩ : ∃ k₀ : Fin 3, 0 < α.val k₀ := by
       by_contra hall; push Not at hall
       exact hα0 (funext fun k ↦ Nat.le_zero.mp (hall k))
     refine ⟨k₀, funext fun k ↦ ?_⟩
     by_cases hk : k = k₀
     · subst hk
-      have hle1 : α.1 k ≤ 1 := (Finset.single_le_sum (f := α.1) (fun _ _ ↦ Nat.zero_le _)
+      have hle1 : α.val k ≤ 1 := (Finset.single_le_sum (f := α.val) (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_univ k)).trans hsum_le
       rw [unitMultiIndex_self]; omega
-    · have h2 : α.1 k₀ + α.1 k ≤ multiIndexAbs α.1 := by
+    · have h2 : α.val k₀ + α.val k ≤ multiIndexAbs α.val := by
         rw [multiIndexAbs_apply]
         exact Finset.add_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k₀)
           (Finset.mem_univ k) (Ne.symm hk)
@@ -379,12 +379,12 @@ public theorem exists_hasComplexSobolevJetVecOn_of_real_imag_weakPartialDeriv
   let vecDeriv (l : Fin 3) (x : Euclid3) : Vec3C :=
     WithLp.toLp 2 fun j : Fin 3 ↦ (dRe j l x : ℂ) + Complex.I * (dIm j l x : ℂ)
   let U : multiIndicesLe 3 1 → Euclid3 → Vec3C := fun α x ↦
-    if α.1 = 0 then u x
-    else if 0 < α.1 0 then vecDeriv 0 x
-    else if 0 < α.1 1 then vecDeriv 1 x
+    if α.val = 0 then u x
+    else if 0 < α.val 0 then vecDeriv 0 x
+    else if 0 < α.val 1 then vecDeriv 1 x
     else vecDeriv 2 x
   have hU0 : U ⟨0, by simp⟩ = u := funext fun x ↦ by simp [U]
-  have hUk (l : Fin 3) (α : multiIndicesLe 3 1) (hα : α.1 = unitMultiIndex l) :
+  have hUk (l : Fin 3) (α : multiIndicesLe 3 1) (hα : α.val = unitMultiIndex l) :
       U α = vecDeriv l := by
     have hne0 : unitMultiIndex l ≠ (0 : Fin 3 → ℕ) := fun h0 ↦ by
       have := congrFun h0 l; simp at this
@@ -452,7 +452,7 @@ public theorem exists_hasComplexSobolevJetVecOn_of_real_imag_weakPartialDeriv
       lpNorm_add_le (hterm_mem 0) (g := term 1) one_le_two
     linarith [hterm_bd 0, hterm_bd 1, hterm_bd 2]
   have hU_wd : ∀ (α : multiIndicesLe 3 1) (j : Fin 3),
-      HasComplexMultiIndexWeakDeriv Ω α.1 (fun x ↦ u x j) (fun x ↦ U α x j) := by
+      HasComplexMultiIndexWeakDeriv Ω α.val (fun x ↦ u x j) (fun x ↦ U α x j) := by
     intro α j
     rcases multiIndicesLe_three_one_cases' α with h0 | ⟨l, hl⟩
     · have hα : α = ⟨0, by simp⟩ := Subtype.ext h0
@@ -484,11 +484,11 @@ public theorem exists_hasComplexSobolevJetVecOn_of_real_imag_weakPartialDeriv
           · exact Or.inr (Or.inr (Or.inr hk))
       · rintro (rfl | rfl | rfl | rfl) <;> simp
     have hcard : ∀ α : multiIndicesLe 3 1, lpNorm (U α) 2 (volume.restrict Ω) ^ 2 ≤
-        if α.1 = 0 then lpNorm u 2 (volume.restrict Ω) ^ 2 else (6 * M) ^ 2 := fun α ↦ by
+        if α.val = 0 then lpNorm u 2 (volume.restrict Ω) ^ 2 else (6 * M) ^ 2 := fun α ↦ by
       rcases multiIndicesLe_three_one_cases' α with h0 | ⟨l, hl⟩
       · simp only [h0, ↓reduceIte]
         rw [show α = ⟨0, by simp⟩ from Subtype.ext h0, hU0]
-      · have hne : α.1 ≠ 0 := by
+      · have hne : α.val ≠ 0 := by
           rw [hl]; intro h0; have := congrFun h0 l; simp at this
         simp only [hne, ↓reduceIte]
         rw [hUk l α hl]
@@ -500,7 +500,7 @@ public theorem exists_hasComplexSobolevJetVecOn_of_real_imag_weakPartialDeriv
     rw [sobolevHmNormSqOn_apply]
     calc ∑ α : multiIndicesLe 3 1, lpNorm (U α) 2 (volume.restrict Ω) ^ 2
         ≤ ∑ α : multiIndicesLe 3 1,
-            (if α.1 = 0 then lpNorm u 2 (volume.restrict Ω) ^ 2 else (6 * M) ^ 2) :=
+            (if α.val = 0 then lpNorm u 2 (volume.restrict Ω) ^ 2 else (6 * M) ^ 2) :=
           Finset.sum_le_sum fun α _ ↦ hcard α
       _ = ∑ α ∈ multiIndicesLe 3 1,
             (if α = 0 then lpNorm u 2 (volume.restrict Ω) ^ 2 else (6 * M) ^ 2) :=

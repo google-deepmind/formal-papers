@@ -41,6 +41,11 @@ and Tingley-type extension problems on positive unit spheres of ordered normed s
 * `NormedSpace.IsComplexLinearIsometricOrderIso.positiveUnitSphereIsometryEquiv`
 * `NormedSpace.IsComplexLinearIsometricOrderIso.isPhaseIsometry_restrictPositiveUnitSphere`
 * `NormedSpace.IsComplexLinearIsometricOrderIso.isNormAdditiveMap_restrictPositiveUnitSphere`
+
+## References
+
+* Min-Ruei Lin, *Metric Rigidity in Anchored Sobolev Spaces on Intervals*, arXiv:2607.27646
+  (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -205,20 +210,20 @@ variable {E F : Type*}
 spheres. -/
 def restrictPositiveUnitSphere {Φ : E ≃ₗᵢ[ℂ] F} (hΦ : IsComplexLinearIsometricOrderIso Φ) :
     positiveUnitSphere E → positiveUnitSphere F :=
-  fun x ↦ ⟨Φ x.1, by rw [mem_positiveUnitSphere_iff, Φ.norm_map, hΦ x.1]; exact x.2⟩
+  fun x ↦ ⟨Φ x.val, by rw [mem_positiveUnitSphere_iff, Φ.norm_map, hΦ x.val]; exact x.property⟩
 
 @[simp, grind =]
 theorem restrictPositiveUnitSphere_coe {Φ : E ≃ₗᵢ[ℂ] F}
     (hΦ : IsComplexLinearIsometricOrderIso Φ) (x : positiveUnitSphere E) :
-    (hΦ.restrictPositiveUnitSphere x : F) = Φ x.1 :=
+    (hΦ.restrictPositiveUnitSphere x : F) = Φ x.val :=
   rfl
 
 theorem surjective_restrictPositiveUnitSphere {Φ : E ≃ₗᵢ[ℂ] F}
     (hΦ : IsComplexLinearIsometricOrderIso Φ) :
     Function.Surjective hΦ.restrictPositiveUnitSphere := fun y ↦
-  ⟨⟨Φ.symm y.1, by
-      rw [mem_positiveUnitSphere_iff, Φ.symm.norm_map, hΦ.symm y.1]; exact y.2⟩,
-    Subtype.ext (Φ.apply_symm_apply y.1)⟩
+  ⟨⟨Φ.symm y.val, by
+      rw [mem_positiveUnitSphere_iff, Φ.symm.norm_map, hΦ.symm y.val]; exact y.property⟩,
+    Subtype.ext (Φ.apply_symm_apply y.val)⟩
 
 /-- Bundle the restriction of a complex-linear isometric order isomorphism to positive unit spheres
 as a surjective isometry `positiveUnitSphere E ≃ᵢ positiveUnitSphere F`. -/
@@ -227,16 +232,16 @@ def positiveUnitSphereIsometryEquiv {Φ : E ≃ₗᵢ[ℂ] F}
     positiveUnitSphere E ≃ᵢ positiveUnitSphere F where
   toFun := hΦ.restrictPositiveUnitSphere
   invFun := hΦ.symm.restrictPositiveUnitSphere
-  left_inv x := Subtype.ext (Φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (Φ.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (Φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (Φ.apply_symm_apply y.val)
   isometry_toFun := isometry_iff_dist_eq.mpr fun x y ↦ by
-    change dist (Φ x.1) (Φ y.1) = dist x.1 y.1
-    exact Φ.isometry.dist_eq x.1 y.1
+    change dist (Φ x.val) (Φ y.val) = dist x.val y.val
+    exact Φ.isometry.dist_eq x.val y.val
 
 @[simp]
 theorem positiveUnitSphereIsometryEquiv_coe {Φ : E ≃ₗᵢ[ℂ] F}
     (hΦ : IsComplexLinearIsometricOrderIso Φ) (x : positiveUnitSphere E) :
-    (hΦ.positiveUnitSphereIsometryEquiv x : F) = Φ x.1 :=
+    (hΦ.positiveUnitSphereIsometryEquiv x : F) = Φ x.val :=
   rfl
 
 /-- Any complex-linear isometric order isomorphism restricts to a phase-isometry between positive

@@ -84,8 +84,8 @@ private noncomputable def zeroToType {θ : Cardinal.{u}} (hθ : θ.IsRegular) : 
 
 private noncomputable def succToType {θ : Cardinal.{u}} (hθ : θ.IsRegular)
     (a : θ.ord.ToType) : θ.ord.ToType :=
-  let o := ((Ordinal.ToType.mk (o := θ.ord)).symm a).1
-  have ho : o < θ.ord := ((Ordinal.ToType.mk (o := θ.ord)).symm a).2
+  let o := ((Ordinal.ToType.mk (o := θ.ord)).symm a).val
+  have ho : o < θ.ord := ((Ordinal.ToType.mk (o := θ.ord)).symm a).property
   Ordinal.ToType.mk ⟨o + 1, (isSuccLimit_ord hθ.aleph0_le).add_one_lt ho⟩
 
 private lemma lt_succToType {θ : Cardinal.{u}} (hθ : θ.IsRegular) (a : θ.ord.ToType) :
@@ -101,7 +101,7 @@ private lemma le_of_lt_succToType {θ : Cardinal.{u}} (hθ : θ.IsRegular)
   dsimp only [succToType] at h
   rw [OrderIso.symm_apply_apply] at h
   rw [← (Ordinal.ToType.mk (o := θ.ord)).symm.le_iff_le]
-  let o : Ordinal.{u} := ((Ordinal.ToType.mk (o := θ.ord)).symm a).1
+  let o : Ordinal.{u} := ((Ordinal.ToType.mk (o := θ.ord)).symm a).val
   exact Subtype.mk_le_mk.mpr
     (Order.lt_succ_iff.mp (Order.succ_eq_add_one o ▸ Subtype.mk_lt_mk.mp h))
 
@@ -141,7 +141,7 @@ theorem mem_cofinalOmegaSet_iff {θ : Cardinal.{u}} {α : θ.ord.ToType} :
 theorem isStationary_cofinalOmegaSet {θ : Cardinal.{u}} (hθ : θ.IsRegular) (hgt : ℵ₀ < θ) :
     IsStationary (cofinalOmegaSet θ) := by
   intro C hC
-  choose pick hpickC hpick_le using fun a : θ.ord.ToType ↦ hC.2 a
+  choose pick hpickC hpick_le using fun a : θ.ord.ToType ↦ hC.isCofinal a
   let f : ℕ → θ.ord.ToType := Nat.rec (pick (zeroToType hθ)) fun _ cur ↦ pick (succToType hθ cur)
   have hfC : ∀ n, f n ∈ C := fun n ↦ by cases n <;> exact hpickC _
   have hf_strict : StrictMono f :=
@@ -151,7 +151,7 @@ theorem isStationary_cofinalOmegaSet {θ : Cardinal.{u}} (hθ : θ.IsRegular) (h
   let α : θ.ord.ToType := lubOfBounded hbd
   have hαlub : IsLUB (Set.range f) α := isLUB_lubOfBounded hbd
   have hαC : α ∈ C :=
-    (dirSupClosed_iff_of_linearOrder.mp hC.1)
+    (dirSupClosed_iff_of_linearOrder.mp hC.dirSupClosed)
       (by rintro _ ⟨n, rfl⟩; exact hfC n) (Set.range_nonempty f) hαlub
   exact ⟨α, ⟨f, hf_strict, hαlub⟩, hαC⟩
 
@@ -219,7 +219,7 @@ theorem exists_pairwise_disjoint_stationary_cofinalOmegaSet {θ : Cardinal.{u}}
   choose nextVal hnext_ge hnext_stat using hstep_ex
   let b : θ.ord.ToType → θ.ord.ToType :=
     WellFoundedLT.fix fun ξ rec ↦
-      let U : Set θ.ord.ToType := Set.range fun ζ : Set.Iio ξ ↦ rec ζ.1 ζ.2
+      let U : Set θ.ord.ToType := Set.range fun ζ : Set.Iio ξ ↦ rec ζ.val ζ.property
       have hU : #U < θ := Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt ξ)
       nextVal (exists_gt_of_mk_lt_regular hθ hU).choose
   have hb_eq : ∀ ξ : θ.ord.ToType, ∃ u : θ.ord.ToType,
@@ -227,10 +227,10 @@ theorem exists_pairwise_disjoint_stationary_cofinalOmegaSet {θ : Cardinal.{u}}
     have hfix : b ξ =
         nextVal (exists_gt_of_mk_lt_regular hθ
           (Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt ξ) :
-            #(Set.range fun ζ : Set.Iio ξ ↦ b ζ.1) < θ)).choose := by
+            #(Set.range fun ζ : Set.Iio ξ ↦ b ζ.val) < θ)).choose := by
       dsimp only [b]
       rw [WellFoundedLT.fix_eq]
-    let hU : #(Set.range fun ζ : Set.Iio ξ ↦ b ζ.1) < θ :=
+    let hU : #(Set.range fun ζ : Set.Iio ξ ↦ b ζ.val) < θ :=
       Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt ξ)
     refine ⟨(exists_gt_of_mk_lt_regular hθ hU).choose, fun ζ hζ ↦ ?_, hfix⟩
     exact (exists_gt_of_mk_lt_regular hθ hU).choose_spec (b ζ) ⟨⟨ζ, hζ⟩, rfl⟩
@@ -263,7 +263,7 @@ theorem exists_partition_aleph_one_stationary_nat :
     Ordinal.ToType.mk ⟨(n : Ordinal.{u}), hnat_lt n⟩
   have hemb_inj : Function.Injective emb := fun m n h ↦ by
     have h1 := congrArg (fun x ↦ ((Ordinal.ToType.mk
-      (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm x).1) h
+      (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm x).val) h
     simp only [emb, OrderIso.symm_apply_apply] at h1
     exact Nat.cast_injective h1
   let U (n : ℕ) : Set (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType := E (emb n)
@@ -317,16 +317,16 @@ private lemma le_of_lt_succΩ₁ {x a : Ω₁.{u}} (h : x < succΩ₁ a) : x ≤
   le_of_lt_succToType Cardinal.isRegular_aleph_one h
 
 private lemma omegaOneEquivIio_val (a : Ω₁.{u}) :
-    (omegaOneEquivIio a).1 =
-      ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).1 := rfl
+    (omegaOneEquivIio a).val =
+      ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm a).val := rfl
 
-private lemma omegaOneEquivIio_zero : (omegaOneEquivIio (zeroΩ₁.{u})).1 = 0 := by
+private lemma omegaOneEquivIio_zero : (omegaOneEquivIio (zeroΩ₁.{u})).val = 0 := by
   rw [omegaOneEquivIio_val]
   dsimp only [zeroΩ₁, zeroToType]
   rw [OrderIso.symm_apply_apply]
 
 private lemma omegaOneEquivIio_succ (z : Ω₁.{u}) :
-    (omegaOneEquivIio (succΩ₁ z)).1 = (omegaOneEquivIio z).1 + 1 := by
+    (omegaOneEquivIio (succΩ₁ z)).val = (omegaOneEquivIio z).val + 1 := by
   rw [omegaOneEquivIio_val, omegaOneEquivIio_val]
   dsimp only [succΩ₁, succToType]
   rw [OrderIso.symm_apply_apply]
@@ -341,18 +341,18 @@ private lemma countable_Iic_aleph_one (a : Ω₁.{u}) : (Set.Iic a : Set Ω₁.{
 /-- An element `δ` of `(ℵ₁).ord.ToType` is a limit element iff its image in `Set.Iio ω₁` is a
 successor-limit ordinal. -/
 theorem isLimitElement_iff_isSuccLimit (δ : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType) :
-    Order.IsLimitElement δ ↔ Order.IsSuccLimit (omegaOneEquivIio δ).1 := by
+    Order.IsLimitElement δ ↔ Order.IsSuccLimit (omegaOneEquivIio δ).val := by
   let e := omegaOneEquivIio.{u}
   constructor
   · rintro ⟨⟨y₀, hy₀⟩, hstep⟩
     refine ⟨not_isMin_of_lt (Subtype.coe_lt_coe.mpr (e.strictMono hy₀)),
       Order.isSuccPrelimit_iff_succ_lt.mpr fun γ hγδ ↦ ?_⟩
-    let z : Ω₁.{u} := e.symm ⟨γ, hγδ.trans (e δ).2⟩
+    let z : Ω₁.{u} := e.symm ⟨γ, hγδ.trans (e δ).property⟩
     have hzδ : z < δ := by
       rw [← e.lt_iff_lt, e.apply_symm_apply]
       exact Subtype.mk_lt_mk.mpr hγδ
     obtain ⟨w, hzw, hwδ⟩ := hstep z hzδ
-    have hγw : γ < (e w).1 := by
+    have hγw : γ < (e w).val := by
       have h1 := e.strictMono hzw
       rw [e.apply_symm_apply] at h1
       exact h1
@@ -604,7 +604,8 @@ private theorem srp_extend_dense {X : Type u} {S : Set (CountableSubset X)}
       (fun n ↦ (hpseq_prop n).2.1 ▸ hα_lt n)
       (fun γ hγ ↦ let ⟨n, hn⟩ := hα_cof γ hγ; ⟨n, (hpseq_prop n).2.1 ▸ hn⟩)
       hseq_le hMX_cov
-    exact ⟨lim.1, (lim.2.2.2 0).trans (hpseq_prop 0).1, lim.2.1, by rw [lim.2.2.1]; exact haMX⟩
+    exact ⟨lim.val, (lim.property.2.2 0).trans
+        (hpseq_prop 0).1, lim.property.1, by rw [lim.property.2.1]; exact haMX⟩
   · have hpred : ∃ β < α, ∀ w < α, w ≤ β := by
       by_contra! hall
       exact hlim ⟨⟨p.top, hptop⟩, fun z hz ↦
@@ -751,7 +752,7 @@ theorem preservesStationaryOmegaOne_srpPoset {X : Type u}
     (hΩ_iff (succΩ₁ α)).mp (hM₂ _ ((hΩ_iff α).mpr hα) (by simp [g_unary]))
   have hδlim : Order.IsLimitElement δ :=
     ⟨⟨zeroΩ₁, h0δ⟩, fun z hz ↦ ⟨succΩ₁ z, lt_succΩ₁ z, hsucc_lt_δ z hz⟩⟩
-  have hδsuccLim : Order.IsSuccLimit (e δ).1 := (isLimitElement_iff_isSuccLimit δ).mp hδlim
+  have hδsuccLim : Order.IsSuccLimit (e δ).val := (isLimitElement_iff_isSuccLimit δ).mp hδlim
   have htop_lt_δ : ∀ r : SRPPoset S, Sum.inr (Sum.inl r) ∈ M → r.top < δ := fun r hrM ↦
     (hΩ_iff r.top).mp
       (hM₂ _ hrM
@@ -843,8 +844,8 @@ theorem preservesStationaryOmegaOne_srpPoset {X : Type u}
   let lim := srpChainLimit (fun n ↦ (seqPair n).1) hanti hδlim hMX_S
     (fun n ↦ (hseq_prop n).2.2.2.2.1) htop_cof
     (fun n ↦ hseq_le_MX _ (hseq_prop n).2.1) hMX_cov
-  have hdense_δ : IsDenseBelow lim.1 (C (e δ)) := by
-    refine hC.2.2 (e δ) hδsuccLim lim.1 fun β' hβ'δ ↦ isDenseBelow_iff.mpr fun r hr ↦ ?_
+  have hdense_δ : IsDenseBelow lim.val (C (e δ)) := by
+    refine hC.2.2 (e δ) hδsuccLim lim.val fun β' hβ'δ ↦ isDenseBelow_iff.mpr fun r hr ↦ ?_
     have hβδ : e.symm β' < δ := by rw [← e.lt_iff_lt, e.apply_symm_apply]; exact hβ'δ
     obtain ⟨n, hn⟩ : e.symm β' ∈ Set.range enumO := henumO ▸ hβδ
     have hβ_le : β' ≤ e (seqPair n).2 := by
@@ -853,9 +854,9 @@ theorem preservesStationaryOmegaOne_srpPoset {X : Type u}
     have hα_lt : e (seqPair n).2 < e δ :=
       e.strictMono ((hseq_prop n).2.2.2.1.trans (hseq_prop n).2.2.2.2.1)
     exact ⟨r, le_rfl, Set.mem_iUnion₂.mpr ⟨e (seqPair n).2, ⟨hβ_le, hα_lt⟩,
-      hC.1 _ (hr.trans (lim.2.2.2 n)) (hseq_prop n).2.2.2.2.2.1⟩⟩
-  obtain ⟨r, hr_lim, hrC⟩ := isDenseBelow_iff.mp hdense_δ lim.1 le_rfl
-  exact ⟨r, hr_lim.trans ((lim.2.2.2 0).trans (hseq_prop 0).1), e δ, hδT, hrC⟩
+      hC.1 _ (hr.trans (lim.property.2.2 n)) (hseq_prop n).2.2.2.2.2.1⟩⟩
+  obtain ⟨r, hr_lim, hrC⟩ := isDenseBelow_iff.mp hdense_δ lim.val le_rfl
+  exact ⟨r, hr_lim.trans ((lim.property.2.2 0).trans (hseq_prop 0).1), e δ, hδT, hrC⟩
 
 /-- **Strong Reflection Principle (`SRP`) from Martin's Maximum**: under `Forcing.MartinsMaximum`,
 every projective stationary family `S ⊆ [X]^{≤ω}` relative to an injection

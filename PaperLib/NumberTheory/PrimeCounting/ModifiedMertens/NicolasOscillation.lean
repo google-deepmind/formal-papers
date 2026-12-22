@@ -35,6 +35,11 @@ together with sharp conditional upper bounds on $R(x) - Q(x)$, $Q(x)$, and $R(x)
 - `PaperLib.EulerProduct.exists_abs_modifiedMertensRem_lt_of_rh`
 - `PaperLib.EulerProduct.exists_abs_mertensLogRem_lt_of_rh`
 - `PaperLib.EulerProduct.exists_abs_modifiedMertensRem_lt_rpow_of_rh`
+
+## References
+
+* Gennadiy Kalyabin, *Remainder in the Modified Mertens Formula and Ramanujan Inequality*,
+  arXiv:2201.02663 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

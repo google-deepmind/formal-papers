@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.Analytic.LargeSieve.Basic
 
 import PaperLib.NumberTheory.Analytic.HilbertInequality
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -35,6 +36,11 @@ sieve.
   residue-variance sieve.
 - `LargeSieve.cscKernel_half_fin_two`, `LargeSieve.exists_not_dual_additive_large_sieve_mv`,
   `LargeSieve.exists_not_additive_large_sieve_mv`: concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Norbert Hegyvári, *Covering shrinking polynomials by quasi progressions*, arXiv:2302.00408
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1086,20 +1092,20 @@ theorem farey_large_sieve_mv {Q : ℕ} (hQ : 1 ≤ Q) (c : ℤ → ℂ) (M : ℤ
     (Finset.Icc 1 Q).sigma fun q ↦ (Finset.Icc 1 q).filter (Nat.Coprime · q)
   have hQ_pos : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
   have hα : IsWellSpacedModOne (((Q : ℝ) ^ 2)⁻¹)
-      (fun p : {p // p ∈ idxSet} ↦ (p.1.2 : ℝ) / p.1.1) :=
+      (fun p : {p // p ∈ idxSet} ↦ (p.val.2 : ℝ) / p.val.1) :=
     isWellSpacedModOne_iff.mpr fun p p' hne ↦ by
-      obtain ⟨hq, ha⟩ := Finset.mem_sigma.mp p.2
-      obtain ⟨hq', ha'⟩ := Finset.mem_sigma.mp p'.2
+      obtain ⟨hq, ha⟩ := Finset.mem_sigma.mp p.property
+      obtain ⟨hq', ha'⟩ := Finset.mem_sigma.mp p'.property
       obtain ⟨ha_I, hcop⟩ := Finset.mem_filter.mp ha
       obtain ⟨ha'_I, hcop'⟩ := Finset.mem_filter.mp ha'
       rw [Finset.mem_Icc] at hq hq' ha_I ha'_I
-      have hne_pair : (p.1.1, p.1.2) ≠ (p'.1.1, p'.1.2) := fun heq ↦
+      have hne_pair : (p.val.1, p.val.2) ≠ (p'.val.1, p'.val.2) := fun heq ↦
         hne (Subtype.ext (Sigma.ext (Prod.mk.inj heq).1 (heq_of_eq (Prod.mk.inj heq).2)))
-      have hqq'_le : (p.1.1 : ℝ) * p'.1.1 ≤ (Q : ℝ) ^ 2 := by
-        have h1 : (p.1.1 : ℝ) ≤ Q := by exact_mod_cast hq.2
-        have h2 : (p'.1.1 : ℝ) ≤ Q := by exact_mod_cast hq'.2
+      have hqq'_le : (p.val.1 : ℝ) * p'.val.1 ≤ (Q : ℝ) ^ 2 := by
+        have h1 : (p.val.1 : ℝ) ≤ Q := by exact_mod_cast hq.2
+        have h2 : (p'.val.1 : ℝ) ≤ Q := by exact_mod_cast hq'.2
         nlinarith
-      exact (one_div ((p.1.1 : ℝ) * p'.1.1) ▸ inv_anti₀
+      exact (one_div ((p.val.1 : ℝ) * p'.val.1) ▸ inv_anti₀
         (mul_pos (Nat.cast_pos.mpr hq.1) (Nat.cast_pos.mpr hq'.1)) hqq'_le).trans
         (CircleMethod.inv_mul_le_distInt_div_sub_div
           hq.1 hq'.1 ha_I.1 ha_I.2 ha'_I.1 ha'_I.2 hcop hcop' hne_pair)

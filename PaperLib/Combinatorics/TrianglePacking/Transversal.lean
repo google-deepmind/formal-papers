@@ -34,6 +34,12 @@ duality inequalities `t_e(G) ≤ τ_△(G) ≤ 3 * t_e(G)`, and sharp witnesses 
 * `SimpleGraph.maxEdgeDisjointTriangles_le_minTriangleTransversal`,
   `SimpleGraph.minTriangleTransversal_le_three_mul_maxEdgeDisjointTriangles`.
 * Concrete positive and negative witnesses on `Fin 3` (`K₃`) and `Fin 4` (`K₄`).
+
+## References
+
+* Naivedya Amarnani, Amaury De Burgos, Wayne Broughton, *Packing and Covering Triangles in
+  Bilaterally-Complete Tripartite Graphs*, arXiv:2307.08824 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

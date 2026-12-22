@@ -52,6 +52,11 @@ instance and `PaperLib.Polynomial.isNoetherianRing_of_ring` from
   `AddMonoidAlgebra.exists_commEval_mul_ne_commEval_commConj`,
   `AddMonoidAlgebra.not_isTwoSided_commVanishingIdeal_singleton_i`: concrete quaternionic
   separating witnesses in $\mathbb{H}[x]$ and $\mathbb{H}[x, y]$.
+
+## References
+
+* Masood Aryapoor, *Hilbert's Nullstellensatz over quaternions*, arXiv:2312.10799 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

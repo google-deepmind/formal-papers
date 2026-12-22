@@ -46,6 +46,12 @@ Theory of Macdonald's modified Bessel function of the second kind `K_ν(x)` for 
 * `Real.summable_rpow_mul_besselK`, `Real.tendsto_tsum_rpow_mul_besselK_atTop`,
   `Complex.summable_cpow_mul_besselKOrder`, `Complex.differentiable_tsum_cpow_mul_besselKOrder`:
   convergence, large-argument decay, and entire holomorphy of modified Bessel series.
+
+## References
+
+* A. J. D. Farias Junior, A. Smirnov, Herondy F. Santana Mota, E. R. Bezerra de Mello, *Vacuum
+  Energy and Topological Mass in Interacting Elko and Scalar Field Theories*, arXiv:2512.08750
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -476,7 +482,7 @@ private lemma summable_rpow_mul_exp_neg (α : ℝ) {c : ℝ} (hc : 0 < c) :
   have hexp_eq : exp ((c / 2) * ((n + 1 : ℕ) : ℝ)) * exp (-c * ((n + 1 : ℕ) : ℝ)) =
       r ^ (n + 1) := by
     dsimp [r]
-    rw [← exp_nat_mul, ← exp_add]
+    rw [← exp_natCast_mul, ← exp_add]
     congr 1
     push_cast; ring
   calc ((n + 1 : ℕ) : ℝ) ^ α * exp (-c * (n + 1 : ℕ))

@@ -20,6 +20,11 @@ on `ℚ[X]`.
 - `AlgEquiv.isotropySubgroup`, `AlgEquiv.isotropySubgroup_def`,
   `AlgEquiv.mem_isotropySubgroup_iff`, `AlgEquiv.mem_isotropySubgroup_iff_conj`,
   `AlgEquiv.mem_isotropySubgroup_iff_apply`, `AlgEquiv.isotropySubgroup_conj`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

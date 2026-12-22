@@ -577,14 +577,14 @@ private lemma card_prod_powersetCard_subset {α V : Type*} [DecidableEq V]
 private lemma card_filter_induceClass {n : ℕ} {V : Type} [Fintype V] [DecidableEq (FlagClass σ n)]
     (G : Flag σ V) (H : FlagClass σ n) :
     ((G.unlabeled.powersetCard n).attach.filter (fun W : {x // x ∈ G.unlabeled.powersetCard n} ↦
-      G.induceClass W.1 (Finset.mem_powersetCard.mp W.2).1
-        (Finset.mem_powersetCard.mp W.2).2 = H)).card = subflagCount H.out G := by
+      G.induceClass W.val (Finset.mem_powersetCard.mp W.property).1
+        (Finset.mem_powersetCard.mp W.property).2 = H)).card = subflagCount H.out G := by
   classical
   unfold subflagCount; simp only [Fintype.card_fin, add_tsub_cancel_left]
-  refine Finset.card_bij (fun W _ ↦ W.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun W _ ↦ W.val) ?_ ?_ ?_
   · intro W hW; have hcls := (Finset.mem_filter.mp hW).2; rw [← H.mk_out] at hcls
-    exact Finset.mem_filter.mpr ⟨W.2, (H.out.matches_iff_of_subset
-      (Finset.mem_powersetCard.mp W.2).1).mpr ((G.induceClass_eq_mk_iff _ _ _).mp hcls)⟩
+    exact Finset.mem_filter.mpr ⟨W.property, (H.out.matches_iff_of_subset
+      (Finset.mem_powersetCard.mp W.property).1).mpr ((G.induceClass_eq_mk_iff _ _ _).mp hcls)⟩
   · intro _ _ _ _ h; exact Subtype.ext h
   · intro W hW; rcases Finset.mem_filter.mp hW with ⟨hWmem, hm⟩
     refine ⟨⟨W, hWmem⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, ?_⟩, rfl⟩
@@ -596,18 +596,18 @@ private lemma sum_powersetCard_eq_sum_flagClass {n : ℕ} {V : Type} [Fintype V]
     (hf : ∀ {W₁ W₂ : Type} [Fintype W₁] [Fintype W₂] {H₁ : Flag σ W₁} {H₂ : Flag σ W₂},
       H₁.IsIso H₂ → f H₁ = f H₂) :
     ∑ W ∈ (G.unlabeled.powersetCard n).attach,
-        f (G.induce W.1 (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W.2).1)) =
+        f (G.induce W.val (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W.property).1)) =
       ∑ H : FlagClass σ n, f H.out * subflagCount H.out G := by
   classical
   rw [← Finset.sum_fiberwise_of_maps_to
-    (g := fun W : {x // x ∈ G.unlabeled.powersetCard n} ↦ G.induceClass W.1
-      (Finset.mem_powersetCard.mp W.2).1 (Finset.mem_powersetCard.mp W.2).2)
+    (g := fun W : {x // x ∈ G.unlabeled.powersetCard n} ↦ G.induceClass W.val
+      (Finset.mem_powersetCard.mp W.property).1 (Finset.mem_powersetCard.mp W.property).2)
     (t := (Finset.univ : Finset (FlagClass σ n))) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun H _ ↦ ?_
   have hconst : ∀ W ∈ (G.unlabeled.powersetCard n).attach.filter
-      (fun W : {x // x ∈ G.unlabeled.powersetCard n} ↦ G.induceClass W.1
-        (Finset.mem_powersetCard.mp W.2).1 (Finset.mem_powersetCard.mp W.2).2 = H),
-      f (G.induce W.1 (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W.2).1)) =
+      (fun W : {x // x ∈ G.unlabeled.powersetCard n} ↦ G.induceClass W.val
+        (Finset.mem_powersetCard.mp W.property).1 (Finset.mem_powersetCard.mp W.property).2 = H),
+      f (G.induce W.val (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W.property).1)) =
       f H.out := fun W hW ↦ by
     have hcls := (Finset.mem_filter.mp hW).2; rw [← H.mk_out] at hcls
     exact hf ((G.induceClass_eq_mk_iff _ _ _).mp hcls).symm
@@ -634,14 +634,14 @@ private def projFromInduce {V : Type*} {W₂ : Finset V}
 
 private def liftToInduce {V : Type*} {W₂ : Finset V} (W₁ : Finset V) (h : W₁ ⊆ W₂) :
     Finset (Fin k ⊕ ↥W₂) :=
-  Finset.univ.map ⟨fun x : ↥W₁ ↦ Sum.inr ⟨x.1, h x.2⟩, by
+  Finset.univ.map ⟨fun x : ↥W₁ ↦ Sum.inr ⟨x.val, h x.property⟩, by
     rintro ⟨a, ha⟩ ⟨b, hb⟩ heq; simp only [Sum.inr.injEq, Subtype.mk.injEq] at heq
     exact Subtype.ext heq⟩
 
 private lemma mem_liftToInduce_inr {V : Type*} {W₁ W₂ : Finset V} (h : W₁ ⊆ W₂) (w : ↥W₂) :
-    Sum.inr w ∈ liftToInduce (k := k) W₁ h ↔ w.1 ∈ W₁ := by
+    Sum.inr w ∈ liftToInduce (k := k) W₁ h ↔ w.val ∈ W₁ := by
   unfold liftToInduce; rw [Finset.mem_map]; simp only [Finset.mem_univ, true_and]
-  exact ⟨fun ⟨⟨_, ha⟩, heq⟩ ↦ by cases heq; exact ha, fun hw ↦ ⟨⟨w.1, hw⟩, rfl⟩⟩
+  exact ⟨fun ⟨⟨_, ha⟩, heq⟩ ↦ by cases heq; exact ha, fun hw ↦ ⟨⟨w.val, hw⟩, rfl⟩⟩
 
 private lemma projFromInduce_liftToInduce {V : Type*} {W₁ W₂ : Finset V} (h : W₁ ⊆ W₂) :
     projFromInduce (liftToInduce (k := k) W₁ h) = W₁ := by
@@ -659,11 +659,11 @@ private lemma liftToInduce_subset_unlabeled {V : Type*} (G : Flag σ V) {W₁ W�
 
 private lemma projFromInduce_subset {V : Type*} {W₂ : Finset V}
     (W₁' : Finset (Fin k ⊕ ↥W₂)) : projFromInduce W₁' ⊆ W₂ := by
-  classical intro v hv; rcases Finset.mem_image.mp hv with ⟨w, _, rfl⟩; exact w.2
+  classical intro v hv; rcases Finset.mem_image.mp hv with ⟨w, _, rfl⟩; exact w.property
 
 private lemma mem_projFromInduce_iff {V : Type*} {W₂ : Finset V}
     (W₁' : Finset (Fin k ⊕ ↥W₂)) (w : ↥W₂) :
-    Sum.inr w ∈ W₁' ↔ w.1 ∈ projFromInduce W₁' := by
+    Sum.inr w ∈ W₁' ↔ w.val ∈ projFromInduce W₁' := by
   classical
   exact ⟨fun hw ↦ Finset.mem_image.mpr ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩, rfl⟩,
     fun hw ↦ by rcases Finset.mem_image.mp hw with ⟨w', hw', heq⟩
@@ -708,7 +708,7 @@ private lemma matches_induce_iff {U V : Type*} [Fintype V] (F : Flag σ U) (G : 
     { toIso :=
         { toEquiv := Equiv.sumCongr (Equiv.refl (Fin k))
             ⟨fun | ⟨Sum.inl i, hx⟩ => absurd hx (Set.disjoint_left.mp hW₁'d ⟨i, rfl⟩)
-                 | ⟨Sum.inr w, hx⟩ => ⟨w.1, (mem_projFromInduce_iff W₁' w).mp hx⟩,
+                 | ⟨Sum.inr w, hx⟩ => ⟨w.val, (mem_projFromInduce_iff W₁' w).mp hx⟩,
              fun ⟨v, hv⟩ ↦ ⟨Sum.inr ⟨v, h12 hv⟩, (mem_projFromInduce_iff W₁' ⟨v, h12 hv⟩).mpr hv⟩,
              fun | ⟨Sum.inl i, hx⟩ => absurd hx (Set.disjoint_left.mp hW₁'d ⟨i, rfl⟩)
                  | ⟨Sum.inr _, _⟩ => rfl,
@@ -759,9 +759,9 @@ theorem FlagClass.density_eq_sum_mul {n₁ n₂ n₃ : ℕ} (F : FlagClass σ n�
     rw [show subflagCount F G = S₁.card by simp [S₁, subflagCount], hdc,
       ← Finset.sum_attach (G.unlabeled.powersetCard n₂)]
     have hstep : ∀ W₂ ∈ (G.unlabeled.powersetCard n₂).attach,
-        (S₁.filter (fun W₁ ↦ W₁ ⊆ W₂.1)).card = subflagCount F (G.induce W₂.1
-          (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W₂.2).1)) := fun W₂ _ ↦ by
-      have hsub := (Finset.mem_powersetCard.mp W₂.2).1
+        (S₁.filter (fun W₁ ↦ W₁ ⊆ W₂.val)).card = subflagCount F (G.induce W₂.val
+          (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W₂.property).1)) := fun W₂ _ ↦ by
+      have hsub := (Finset.mem_powersetCard.mp W₂.property).1
       rw [subflagCount_induce F G hsub]; congr 1; ext W₁
       simp only [S₁, Finset.mem_filter, Finset.mem_powersetCard, Fintype.card_fin,
         add_tsub_cancel_left]
@@ -1043,9 +1043,9 @@ theorem FlagClass.pairDensity_eq_sum_mul {n₁ n₂ m₁ m₂ : ℕ}
     rw [show pairCount F₁ F₂ G = SP.card by simp [SP, pairCount], hdc,
       ← Finset.sum_attach (G.unlabeled.powersetCard m₁)]
     have hstep : ∀ W ∈ (G.unlabeled.powersetCard m₁).attach,
-        (SP.filter (fun p ↦ p.1 ∪ p.2 ⊆ W.1)).card = pairCount F₁ F₂ (G.induce W.1
-          (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W.2).1)) := fun W _ ↦ by
-      have hsub := (Finset.mem_powersetCard.mp W.2).1
+        (SP.filter (fun p ↦ p.1 ∪ p.2 ⊆ W.val)).card = pairCount F₁ F₂ (G.induce W.val
+          (G.subset_unlabeled_iff.mp (Finset.mem_powersetCard.mp W.property).1)) := fun W _ ↦ by
+      have hsub := (Finset.mem_powersetCard.mp W.property).1
       rw [pairCount_induce F₁ F₂ G hsub]; congr 1; ext ⟨W₁, W₂⟩
       simp only [SP, Finset.mem_filter, mem_disjointPairs, Finset.union_subset_iff,
         Fintype.card_fin, add_tsub_cancel_left]
@@ -1184,30 +1184,30 @@ lemma sum_disjointPairs_eq_sum_flagClass {n₁ n₂ : ℕ} {V : Type} [Fintype V
       H₁.IsIso H₂ → f H₁ = f H₂) :
     ∑ p ∈ ((disjointPairs G.unlabeled n₁ n₂).filter
         (fun p : Finset V × Finset V ↦ F₂.Matches G p.2)).attach,
-        f (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-          (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) =
+        f (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+          (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) =
       ∑ H : FlagClass σ n₁, f H.out * pairCount H.out F₂ G := by
   set SP := (disjointPairs G.unlabeled n₁ n₂).filter
     (fun p : Finset V × Finset V ↦ F₂.Matches G p.2)
   classical
   rw [← Finset.sum_fiberwise_of_maps_to
-    (g := fun p : {x // x ∈ SP} ↦ G.induceClass p.1.1
-      (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1
-      (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).2.1)
+    (g := fun p : {x // x ∈ SP} ↦ G.induceClass p.val.1
+      (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1
+      (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).2.1)
     (t := (Finset.univ : Finset (FlagClass σ n₁))) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun H _ ↦ ?_
   have hconst : ∀ p ∈ SP.attach.filter (fun p : {x // x ∈ SP} ↦
-      G.induceClass p.1.1 (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1
-        (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).2.1 = H),
-      f (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-        (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) = f H.out := fun p hp ↦ by
+      G.induceClass p.val.1 (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1
+        (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).2.1 = H),
+      f (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+        (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) = f H.out := fun p hp ↦ by
     have hcls := (Finset.mem_filter.mp hp).2; rw [← H.mk_out] at hcls
     exact hf ((G.induceClass_eq_mk_iff _ _ _).mp hcls).symm
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
   congr 1; unfold pairCount; simp only [Fintype.card_fin, add_tsub_cancel_left]
-  refine Finset.card_bij (fun p _ ↦ p.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun p _ ↦ p.val) ?_ ?_ ?_
   · intro p hp; have hcls := (Finset.mem_filter.mp hp).2; rw [← H.mk_out] at hcls
-    rcases Finset.mem_filter.mp p.2 with ⟨hdp, hm2⟩; simp only [Finset.mem_filter]
+    rcases Finset.mem_filter.mp p.property with ⟨hdp, hm2⟩; simp only [Finset.mem_filter]
     exact ⟨hdp, (H.out.matches_iff_of_subset (mem_disjointPairs.mp hdp).1).mpr
       ((G.induceClass_eq_mk_iff _ _ _).mp hcls), hm2⟩
   · intro _ _ _ _ h; exact Subtype.ext h
@@ -1251,10 +1251,11 @@ lemma sum_density_mul_pairDensity_succ {n₁ n₂ : ℕ}
           h.2.1.2, h.1.1.2.2.1, h.1.1.2.2.2.1, Disjoint.mono_left h.2.1.1 h.1.1.2.2.2.2⟩,
           h.2.2, h.1.2⟩, by simp [hWK]⟩
     rw [show pairCount F₁ F₂ G = SP.card by simp [SP, pairCount], hbij, ← Finset.sum_attach SP']
-    have hstep : ∀ p ∈ SP'.attach, ((p.1.1.powersetCard n₁).filter (F₁.Matches G)).card =
-        subflagCount F₁ (G.induce p.1.1 (G.subset_unlabeled_iff.mp
-          (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1)) := fun p _ ↦ by
-      rw [subflagCount_induce F₁ G (mem_disjointPairs.mp (Finset.mem_filter.mp p.2).1).1]; simp
+    have hstep : ∀ p ∈ SP'.attach, ((p.val.1.powersetCard n₁).filter (F₁.Matches G)).card =
+        subflagCount F₁ (G.induce p.val.1 (G.subset_unlabeled_iff.mp
+          (mem_disjointPairs.mp (Finset.mem_filter.mp p.property).1).1)) := fun p _ ↦ by
+      rw [subflagCount_induce F₁ G (mem_disjointPairs.mp
+        (Finset.mem_filter.mp p.property).1).1]; simp
     rw [Finset.sum_congr rfl hstep]
     exact sum_disjointPairs_eq_sum_flagClass F₂ G (fun H ↦ subflagCount F₁ H)
       (fun h ↦ subflagCount_congr (Flag.IsIso.refl F₁) h)

@@ -11,12 +11,14 @@ import PaperLib.Analysis.Matrix.SpectralFunction
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Block Resolvent Compression and Audenaert Schatten-Norm Inequalities
@@ -41,6 +43,8 @@ Audenaert block-matrix Schatten `p`-norm inequalities for `p ∈ [1, 2]` and `p 
 * K. M. R. Audenaert, *A norm compression inequality for block partitioned positive semidefinite
   matrices*, Linear Algebra Appl. 413(1):155–176, 2006.
 * R. Bhatia, *Matrix Analysis*, Springer, 1997.
+* Xing Li, Bin Zhou, *A negative exponent range for Audenaert's complementary McCarthy trace
+  inequality*, arXiv:2608.20937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +176,8 @@ private lemma eigenvalues₀_smul_pos {A : Matrix n n 𝕜} (hA : A.IsHermitian)
       hT.apply_eigenvectorBasis finrank_euclideanSpace i, IsHermitian.eigenvalues₀,
       smul_smul, RCLike.ofReal_mul]
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_real_smul s hA)) finrank_euclideanSpace w
+    (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_real_smul s hA)) finrank_euclideanSpace
+    w.toBasis
     (fun _ _ hij ↦ mul_le_mul_of_nonneg_left (hA.eigenvalues₀_antitone hij) hs.le) hw) k
 
 private lemma eigenvalues₀_sub_smul_one {A : Matrix n n 𝕜} (hA : A.IsHermitian)
@@ -189,7 +194,8 @@ private lemma eigenvalues₀_sub_smul_one {A : Matrix n n 𝕜} (hA : A.IsHermit
       IsHermitian.eigenvalues₀, RCLike.ofReal_sub, sub_smul]
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (hA.sub (isHermitian_real_smul c isHermitian_one)))
-    finrank_euclideanSpace w (fun _ _ hij ↦ sub_le_sub_right (hA.eigenvalues₀_antitone hij) c) hw)
+    finrank_euclideanSpace w.toBasis
+    (fun _ _ hij ↦ sub_le_sub_right (hA.eigenvalues₀_antitone hij) c) hw)
     k
 
 private lemma eigenvalues₀_posDef_inv_rev {A : Matrix n n 𝕜} (hA : A.PosDef)
@@ -217,7 +223,7 @@ private lemma eigenvalues₀_posDef_inv_rev {A : Matrix n n 𝕜} (hA : A.PosDef
       one_smul] at h2
     exact h2.symm
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hA.inv.isHermitian) finrank_euclideanSpace w
+    (isSymmetric_toEuclideanLin_iff.mpr hA.inv.isHermitian) finrank_euclideanSpace w.toBasis
     (fun _ _ hij ↦ inv_anti₀ (hpos _) (hA.isHermitian.eigenvalues₀_antitone (Fin.rev_anti hij)))
     hw) k
 
@@ -591,7 +597,7 @@ theorem PosDef.re_trace_neg_fromBlocks_add_smul_one_inv₁₂_mul_le {𝕜 n : T
   have hW'_eig_ge (k : Fin (Fintype.card n)) :
       (1 + hD.isHermitian.eigenvalues₀ k) ^ 2 ≤ hW'.eigenvalues₀ k :=
     (PosDef.eigenvalues₀_inv_add_mul_add_ge hR_t hD.posSemidef k).trans
-      (hW₀.eigenvalues₀_le_eigenvalues₀_of_le hW' hW₀_le_W' k)
+      ((PaperLib.Analysis.eigenvalues₀_le_eigenvalues₀_of_le hW₀) hW' hW₀_le_W' k)
   have hW'sub_pd : (W' - (t ^ 2) • (1 : Matrix n n 𝕜)).PosDef := by
     have hH := hW'.sub (isHermitian_real_smul (t ^ 2) isHermitian_one)
     rw [hH.posDef_iff_eigenvalues_pos]; intro i
@@ -744,7 +750,7 @@ private lemma hasDerivAt_traceSpectralFun_add_smul {𝕜 ι : Type*} [RCLike �
       (traceSpectralGradCLM f (A + t • J) J) t := by
   have : ContinuousSMul ℝ (selfAdjoint (Matrix ι ι 𝕜)) :=
     ⟨continuous_induced_rng.mpr
-      (continuous_fst.smul (continuous_subtype_val.comp continuous_snd))⟩
+      (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd))⟩
   let g : ℝ → selfAdjoint (Matrix ι ι 𝕜) := fun u ↦ A + u • J
   let L : ℝ →L[ℝ] selfAdjoint (Matrix ι ι 𝕜) := ContinuousLinearMap.toSpanSingleton ℝ J
   have hg_diff (u : ℝ) : g u - g t = L (u - t) := by
@@ -940,7 +946,7 @@ private lemma re_trace_neg_inv_add_smul_one_mul_J {𝕜 n : Type*} [RCLike 𝕜]
   have hBJ : (B * fromBlocks 0 Q Q 0).trace =
       (B.toBlocks₁₂ * Q).trace + (B.toBlocks₁₂ᴴ * Q).trace := by
     conv_lhs => rw [← fromBlocks_toBlocks B, hB21]
-    simp [fromBlocks_multiply, trace_fromBlocks]
+    simp [fromBlocks_multiply]
   have hstar : (B.toBlocks₁₂ᴴ * Q).trace = star (B.toBlocks₁₂ * Q).trace := by
     nth_rewrite 1 [← hQ.isHermitian.eq]
     rw [← conjTranspose_conjTranspose B.toBlocks₁₂, ← conjTranspose_mul, trace_conjTranspose,
@@ -1153,7 +1159,7 @@ private lemma re_trace_rpow_mul_J_le {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] 
     have hMt := PosDef.fromBlocks_smul_offDiag hM hQ.isHermitian ht
     rw [one_mul, one_mul, hα_eq, cfcₙ_rpowIntegrand₀₁_eq hMt.posSemidef hα hs, Matrix.sub_mul,
       Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul, trace_sub, trace_smul, trace_smul,
-      show (fromBlocks (0 : Matrix n n 𝕜) Q Q 0).trace = 0 by simp [trace_fromBlocks],
+      show (fromBlocks (0 : Matrix n n 𝕜) Q Q 0).trace = 0 by simp,
       smul_zero, zero_sub, RCLike.real_smul_eq_coe_mul, ← mul_neg, ← trace_neg,
       RCLike.re_ofReal_mul, re_trace_neg_inv_add_smul_one_mul_J hM hQ ht hs]
     refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
@@ -1205,14 +1211,14 @@ private lemma le_re_trace_rpow_mul_J {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] 
         2 * t * ∑ j : Fin (Fintype.card n), hQ.isHermitian.eigenvalues₀ j ^ 2 := by
       have hmul : (fromBlocks P (t • Q) (t • Q) R * fromBlocks 0 Q Q 0).trace =
           (t • (Q * Q)).trace + (t • (Q * Q)).trace := by
-        simp [fromBlocks_multiply, trace_fromBlocks]
+        simp [fromBlocks_multiply]
       rw [hmul, trace_smul, RCLike.real_smul_eq_coe_mul, map_add, RCLike.re_ofReal_mul, hQ2_sum]
       ring
     simp only [neg_one_mul, neg_le_neg_iff]
     rw [hβ_eq, cfcₙ_rpowIntegrand₁₂_eq hMt.posSemidef hβ hs, Matrix.smul_mul, trace_smul,
       RCLike.real_smul_eq_coe_mul, RCLike.re_ofReal_mul, Matrix.sub_mul, Matrix.add_mul,
       Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul, trace_sub, trace_add, trace_smul,
-      trace_smul, show (fromBlocks (0 : Matrix n n 𝕜) Q Q 0).trace = 0 by simp [trace_fromBlocks],
+      trace_smul, show (fromBlocks (0 : Matrix n n 𝕜) Q Q 0).trace = 0 by simp,
       sub_zero, map_add, RCLike.real_smul_eq_coe_mul, RCLike.re_ofReal_mul, hMJ,
       show RCLike.re (s • ((fromBlocks P (t • Q) (t • Q) R +
         s • (1 : Matrix (n ⊕ n) (n ⊕ n) 𝕜))⁻¹ * fromBlocks 0 Q Q 0).trace) =

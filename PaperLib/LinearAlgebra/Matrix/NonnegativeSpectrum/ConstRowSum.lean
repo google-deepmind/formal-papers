@@ -58,6 +58,11 @@ lemma:
 * `Matrix.exists_nonneg_diag_and_col_ge_of_nonnegSpectrum`, `Matrix.isRealizableWithDiag_iff`,
   `Matrix.isRealizableWithDiag_col_ge_iff`.
 * `Matrix.johnson_fin_three_witness`, `Matrix.sjc_sharpness_omega_nonneg_counterexample`.
+
+## References
+
+* Ana I. Julio, Oscar Rojo, Ricardo L. Soto, *Centrosymmetric nonnegative realization of
+  spectra*, arXiv:1902.09354 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -436,7 +441,7 @@ private lemma exists_proper_closed_subset_of_not_isIrreducible {n : ℕ} (hn : 2
       (∃ i, P i) ∧ (∃ j, ¬ P j) ∧ ∀ i j, P i → ¬ P j → A i j = 0 := by
     by_cases hzero : ∃ i₀ : Fin n, ∀ j : Fin n, A i₀ j = 0
     · obtain ⟨i₀, hi₀⟩ := hzero
-      let j₀ : Fin n := if i₀.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+      let j₀ : Fin n := if i₀.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
       have hj₀ : j₀ ≠ i₀ := by
         dsimp [j₀]; split_ifs with h0 <;> intro heq <;> simp [← heq] at h0
       exact ⟨(· = i₀), ⟨i₀, rfl⟩, ⟨j₀, hj₀⟩, fun i j hi _ ↦ hi ▸ hi₀ j⟩
@@ -465,8 +470,8 @@ private lemma exists_proper_closed_subset_of_not_isIrreducible {n : ℕ} (hn : 2
     simpa [Fintype.card_sum, Fintype.card_fin] using Fintype.card_congr e
   exact ⟨m₁, m₂, e, Fintype.card_pos_iff.mpr ⟨⟨j₁, hj₁⟩⟩,
     Fintype.card_pos_iff.mpr ⟨⟨i₁, hi₁⟩⟩, hsum, fun i j ↦ hclosed _ _
-      ((Fintype.equivFin {x : Fin n // P x}).symm i).2
-      ((Fintype.equivFin {x : Fin n // ¬ P x}).symm j).2⟩
+      ((Fintype.equivFin {x : Fin n // P x}).symm i).property
+      ((Fintype.equivFin {x : Fin n // ¬ P x}).symm j).property⟩
 
 private lemma exists_constRowSum_of_block_pair {n m₁ m₂ : ℕ} (hm₂ : 0 < m₂)
     (hsum : m₁ + m₂ = n) (B₁ : Matrix (Fin m₁) (Fin m₁) ℝ)
@@ -596,7 +601,7 @@ private lemma perronRoot_eq_of_charpoly_roots_cons {n : ℕ}
         rw [Polynomial.mem_roots (charpoly_monic _).ne_zero]
         exact mem_spectrum_iff_isRoot_charpoly.mp hz
       rw [hroots, Multiset.mem_cons] at hz_roots
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+      rw [← ofReal_norm]
       rcases hz_roots with rfl | hzS
       · simp [Complex.norm_real, Real.norm_of_nonneg hβ]
       · exact ENNReal.ofReal_le_ofReal (hdom z hzS)
@@ -604,7 +609,7 @@ private lemma perronRoot_eq_of_charpoly_roots_cons {n : ℕ}
         mem_spectrum_iff_isRoot_charpoly.mpr (Polynomial.isRoot_of_mem_roots
           (by rw [hroots]; exact Multiset.mem_cons_self _ _))
       refine le_iSup₂_of_le (β : ℂ) hβ_spec ?_
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_of_nonneg hβ]
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hβ]
   rw [perronRoot_def, hspec, ENNReal.toReal_ofReal hβ]
 
 private lemma nonneg_neg_sum_re_of_dom {S : Multiset ℂ} (hdom : ∀ z ∈ S, ‖z‖ ≤ -S.sum.re) :

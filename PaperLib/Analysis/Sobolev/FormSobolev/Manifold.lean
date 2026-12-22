@@ -28,7 +28,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Support
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.Measure
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
@@ -45,6 +45,11 @@ establishes `d(dθ) = 0`, compatibility with smooth forms, and a.e. uniqueness, 
 `ManifoldFormLp` distributional exterior derivative, the Sobolev graph norm
 `FormSobolev.ManifoldFormWppNorm`, and the closed/exact submodules
 `FormSobolev.ManifoldClosedFormLp` and `FormSobolev.ManifoldExactFormLp`.
+
+## References
+
+* Vladimir Gol'dshtein, Yaroslav Kopylov, Roman Panenko, *Some Poincaré--Sobolev inequalities
+  for differential forms*, arXiv:2507.05851 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] [LindelofSpace
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
 private lemma smoothForm_isSmoothForm {k : ℕ} (φ : SmoothForm I M ℝ k) :
-    IsSmoothForm I (⊤ : ℕ∞) φ.1 :=
+    IsSmoothForm I (⊤ : ℕ∞) φ.val :=
   φ.isSmoothForm
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
@@ -136,11 +141,11 @@ def HasManifoldDistributionalExtDeriv {n : ℕ} (o : Manifold.Orientation I M (F
   IsLocallyIntegrableForm I ω ∧
   IsLocallyIntegrableForm I η ∧
   (∀ (m : ℕ) (hm : k + 1 + m = n) (φ : compactlySupportedForms I M m),
-    Disjoint (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) (I.boundary M) →
+    Disjoint (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) (I.boundary M) →
     integralTopForm o (roughFormCast I (by omega : k + (m + 1) = n)
-      (RoughForm.wedge ω (mextDeriv φ.1.1))) =
+      (RoughForm.wedge ω (mextDeriv φ.val.val))) =
     (-1 : ℝ) ^ (k + 1) * integralTopForm o (roughFormCast I hm
-      (RoughForm.wedge η φ.1.1))) ∧
+      (RoughForm.wedge η φ.val.val))) ∧
   (n < k + 1 → ∀ᵐ x ∂riemannianVolume I M, η x = 0)
 
 theorem hasManifoldDistributionalExtDeriv_def {n : ℕ} (o : Manifold.Orientation I M (Fin n))
@@ -149,11 +154,11 @@ theorem hasManifoldDistributionalExtDeriv_def {n : ℕ} (o : Manifold.Orientatio
       IsLocallyIntegrableForm I ω ∧
       IsLocallyIntegrableForm I η ∧
       (∀ (m : ℕ) (hm : k + 1 + m = n) (φ : compactlySupportedForms I M m),
-        Disjoint (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) (I.boundary M) →
+        Disjoint (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) (I.boundary M) →
         integralTopForm o (roughFormCast I (by omega : k + (m + 1) = n)
-          (RoughForm.wedge ω (mextDeriv φ.1.1))) =
+          (RoughForm.wedge ω (mextDeriv φ.val.val))) =
         (-1 : ℝ) ^ (k + 1) * integralTopForm o (roughFormCast I hm
-          (RoughForm.wedge η φ.1.1))) ∧
+          (RoughForm.wedge η φ.val.val))) ∧
       (n < k + 1 → ∀ᵐ x ∂riemannianVolume I M, η x = 0) :=
   Iff.rfl
 
@@ -165,15 +170,15 @@ theorem HasManifoldDistributionalExtDeriv.congr_ae
     (hη : ∀ᵐ x ∂riemannianVolume I M, η x = η' x) :
     HasManifoldDistributionalExtDeriv o ω' η' := by
   refine ⟨h.1.congr_ae hω, h.2.1.congr_ae hη, fun m hm φ hdisj ↦ ?_, fun hn ↦ ?_⟩
-  · have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) :=
-      (mem_compactlySupportedForms I).mp φ.2
+  · have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) :=
+      (mem_compactlySupportedForms I).mp φ.property
     have hc_dφ : IsCompact (_root_.tsupport (α := E [⋀^Fin (m + 1)]→L[ℝ] ℝ)
-        (mextDeriv φ.1.1)) :=
+        (mextDeriv φ.val.val)) :=
       RoughForm.isCompact_tsupport_mextDeriv hφc
     have hL : integralTopForm o (roughFormCast I (by omega : k + (m + 1) = n)
-          (RoughForm.wedge ω (mextDeriv φ.1.1))) =
+          (RoughForm.wedge ω (mextDeriv φ.val.val))) =
         integralTopForm o (roughFormCast I (by omega : k + (m + 1) = n)
-          (RoughForm.wedge ω' (mextDeriv φ.1.1))) := by
+          (RoughForm.wedge ω' (mextDeriv φ.val.val))) := by
       refine integralTopForm_congr_ae o ?_ ?_ ?_
       · rw [tsupport_roughForm_cast]
         exact hc_dφ.of_isClosed_subset (_root_.isClosed_tsupport _)
@@ -185,8 +190,8 @@ theorem HasManifoldDistributionalExtDeriv.congr_ae
         ext v
         rw [roughFormCast_apply, roughFormCast_apply, roughForm_wedge_apply_eq,
           roughForm_wedge_apply_eq, hx]
-    have hR : integralTopForm o (roughFormCast I hm (RoughForm.wedge η φ.1.1)) =
-        integralTopForm o (roughFormCast I hm (RoughForm.wedge η' φ.1.1)) := by
+    have hR : integralTopForm o (roughFormCast I hm (RoughForm.wedge η φ.val.val)) =
+        integralTopForm o (roughFormCast I hm (RoughForm.wedge η' φ.val.val)) := by
       refine integralTopForm_congr_ae o ?_ ?_ ?_
       · rw [tsupport_roughForm_cast]
         exact hφc.of_isClosed_subset (_root_.isClosed_tsupport _)
@@ -220,29 +225,30 @@ theorem HasManifoldDistributionalExtDeriv.add [IsManifold I 2 M] [T2Space M]
     HasManifoldDistributionalExtDeriv o (ω₁ + ω₂) (η₁ + η₂) := by
   refine ⟨h₁.1.add h₂.1, h₁.2.1.add h₂.2.1, fun m hm φ hdisj ↦ ?_, fun hn ↦ ?_⟩
   · have haddL : roughFormCast I (by omega : k + (m + 1) = n)
-        (RoughForm.wedge (ω₁ + ω₂) (mextDeriv φ.1.1)) =
-        roughFormCast I (by omega : k + (m + 1) = n) (RoughForm.wedge ω₁ (mextDeriv φ.1.1)) +
-        roughFormCast I (by omega : k + (m + 1) = n) (RoughForm.wedge ω₂ (mextDeriv φ.1.1)) := by
+        (RoughForm.wedge (ω₁ + ω₂) (mextDeriv φ.val.val)) =
+        roughFormCast I (by omega : k + (m + 1) = n) (RoughForm.wedge ω₁ (mextDeriv φ.val.val)) +
+        roughFormCast I (by omega : k + (m + 1) =
+            n) (RoughForm.wedge ω₂ (mextDeriv φ.val.val)) := by
       ext x v
       simp only [roughFormCast_apply, roughForm_wedge_apply_eq, Pi.add_apply,
-        ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.pairedWedge_add_left]
-    have haddR : roughFormCast I hm (RoughForm.wedge (η₁ + η₂) φ.1.1) =
-        roughFormCast I hm (RoughForm.wedge η₁ φ.1.1) +
-        roughFormCast I hm (RoughForm.wedge η₂ φ.1.1) := by
+        _root_.add_apply, ContinuousAlternatingMap.pairedWedge_add_left]
+    have haddR : roughFormCast I hm (RoughForm.wedge (η₁ + η₂) φ.val.val) =
+        roughFormCast I hm (RoughForm.wedge η₁ φ.val.val) +
+        roughFormCast I hm (RoughForm.wedge η₂ φ.val.val) := by
       ext x v
       simp only [roughFormCast_apply, roughForm_wedge_apply_eq, Pi.add_apply,
-        ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.pairedWedge_add_left]
+        _root_.add_apply, ContinuousAlternatingMap.pairedWedge_add_left]
     obtain ⟨l, rfl⟩ := o.exists_lift
     let b := Module.finBasisOfFinrankEq ℝ E (by simpa using l.card_eq.symm)
-    have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) :=
-      (mem_compactlySupportedForms I).mp φ.2
-    have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.1.1 := smoothForm_isSmoothForm φ.1
-    have hdφ_s : IsSmoothForm I 0 (mextDeriv φ.1.1) := by
-      have h1 : IsSmoothForm I 0 (mextDerivₗ I m φ.1).1 :=
-        (smoothForm_isSmoothForm (mextDerivₗ I m φ.1)).of_le (by simp)
+    have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) :=
+      (mem_compactlySupportedForms I).mp φ.property
+    have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.val.val := smoothForm_isSmoothForm φ.val
+    have hdφ_s : IsSmoothForm I 0 (mextDeriv φ.val.val) := by
+      have h1 : IsSmoothForm I 0 (mextDerivₗ I m φ.val).val :=
+        (smoothForm_isSmoothForm (mextDerivₗ I m φ.val)).of_le (by simp)
       rwa [mextDerivₗ_apply] at h1
     have hdφ_c : IsCompact (_root_.tsupport (α := E [⋀^Fin (m + 1)]→L[ℝ] ℝ)
-        (mextDeriv φ.1.1)) :=
+        (mextDeriv φ.val.val)) :=
       RoughForm.isCompact_tsupport_mextDeriv hφc
     have hiL1 := integrableTopForm_cast I (by omega : k + (m + 1) = n)
       (integrableTopForm_wedge_of_locallyIntegrableForm
@@ -250,7 +256,7 @@ theorem HasManifoldDistributionalExtDeriv.add [IsManifold I 2 M] [T2Space M]
     have hiL2 := integrableTopForm_cast I (by omega : k + (m + 1) = n)
       (integrableTopForm_wedge_of_locallyIntegrableForm
         (b.reindex (finCongr (by omega))) h₂.1 hdφ_s hdφ_c)
-    have hφ_s : IsSmoothForm I 0 φ.1.1 := hφs.of_le (by simp)
+    have hφ_s : IsSmoothForm I 0 φ.val.val := hφs.of_le (by simp)
     have hiR1 := integrableTopForm_cast I hm
       (integrableTopForm_wedge_of_locallyIntegrableForm
         (b.reindex (finCongr hm.symm)) h₁.2.1 hφ_s hφc)
@@ -270,17 +276,17 @@ theorem HasManifoldDistributionalExtDeriv.smul {n : ℕ}
     HasManifoldDistributionalExtDeriv o (c • ω) (c • η) := by
   refine ⟨h.1.smul c, h.2.1.smul c, fun m hm φ hdisj ↦ ?_, fun hn ↦ ?_⟩
   · have hsmL : roughFormCast I (by omega : k + (m + 1) = n)
-        (RoughForm.wedge (c • ω) (mextDeriv φ.1.1)) =
+        (RoughForm.wedge (c • ω) (mextDeriv φ.val.val)) =
         c • roughFormCast I (by omega : k + (m + 1) = n)
-          (RoughForm.wedge ω (mextDeriv φ.1.1)) := by
+          (RoughForm.wedge ω (mextDeriv φ.val.val)) := by
       ext x v
       simp only [roughFormCast_apply, roughForm_wedge_apply_eq, Pi.smul_apply,
-        ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.pairedWedge_smul_left]
-    have hsmR : roughFormCast I hm (RoughForm.wedge (c • η) φ.1.1) =
-        c • roughFormCast I hm (RoughForm.wedge η φ.1.1) := by
+        _root_.smul_apply, ContinuousAlternatingMap.pairedWedge_smul_left]
+    have hsmR : roughFormCast I hm (RoughForm.wedge (c • η) φ.val.val) =
+        c • roughFormCast I hm (RoughForm.wedge η φ.val.val) := by
       ext x v
       simp only [roughFormCast_apply, roughForm_wedge_apply_eq, Pi.smul_apply,
-        ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.pairedWedge_smul_left]
+        _root_.smul_apply, ContinuousAlternatingMap.pairedWedge_smul_left]
     rw [hsmL, hsmR, integralTopForm_smul, integralTopForm_smul, h.2.2.1 m hm φ hdisj]
     ring
   · filter_upwards [h.2.2.2 hn] with x hx
@@ -312,43 +318,43 @@ theorem hasManifoldDistributionalExtDeriv_of_isSmoothForm
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     {n : ℕ} (o : Manifold.Orientation I M (Fin n)) {k : ℕ} (ω : SmoothForm I M ℝ k) :
-    HasManifoldDistributionalExtDeriv o ω.1 (TauCeti.mextDeriv ω.1) := by
+    HasManifoldDistributionalExtDeriv o ω.val (TauCeti.mextDeriv ω.val) := by
   let _ : SigmaCompactSpace M := TauCeti.Manifold.sigmaCompactSpace_of_lindelof (M := M)
-  have hω_d : IsSmoothForm I 0 (TauCeti.mextDeriv ω.1) := by
-    have h1 : IsSmoothForm I 0 (mextDerivₗ I k ω).1 :=
+  have hω_d : IsSmoothForm I 0 (TauCeti.mextDeriv ω.val) := by
+    have h1 : IsSmoothForm I 0 (mextDerivₗ I k ω).val :=
       (smoothForm_isSmoothForm (mextDerivₗ I k ω)).of_le (by simp)
     rwa [mextDerivₗ_apply] at h1
   refine ⟨IsLocallyIntegrableForm.of_isSmoothForm ((smoothForm_isSmoothForm ω).of_le (by simp)),
     IsLocallyIntegrableForm.of_isSmoothForm hω_d, fun m hm φ hdisj ↦ ?_, fun hn ↦ ?_⟩
-  · have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) :=
-      (mem_compactlySupportedForms I).mp φ.2
-    have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.1.1 := smoothForm_isSmoothForm φ.1
-    let Θ : SmoothForm I M ℝ (k + m) := ω.wedge φ.1
-    have hΘ_eq : Θ.1 = RoughForm.wedge ω.1 φ.1.1 := SmoothForm.coe_wedge ω φ.1
-    have hcΘ : IsCompact (_root_.tsupport (α := E [⋀^Fin (k + m)]→L[ℝ] ℝ) Θ.1) := by
+  · have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) :=
+      (mem_compactlySupportedForms I).mp φ.property
+    have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.val.val := smoothForm_isSmoothForm φ.val
+    let Θ : SmoothForm I M ℝ (k + m) := ω.wedge φ.val
+    have hΘ_eq : Θ.val = RoughForm.wedge ω.val φ.val.val := SmoothForm.coe_wedge ω φ.val
+    have hcΘ : IsCompact (_root_.tsupport (α := E [⋀^Fin (k + m)]→L[ℝ] ℝ) Θ.val) := by
       rw [hΘ_eq]
       exact hφc.of_isClosed_subset (_root_.isClosed_tsupport _)
         (tsupport_wedge_subset_right_roughForm I _ _)
-    have hdΘ : Disjoint (_root_.tsupport (α := E [⋀^Fin (k + m)]→L[ℝ] ℝ) Θ.1)
+    have hdΘ : Disjoint (_root_.tsupport (α := E [⋀^Fin (k + m)]→L[ℝ] ℝ) Θ.val)
         (I.boundary M) := by
       rw [hΘ_eq]
       exact hdisj.mono_left (tsupport_wedge_subset_right_roughForm I _ _)
     let o' : Manifold.Orientation I M (Fin (k + m + 1)) := o.reindex (finCongr (by omega))
     have hstokes := integralTopForm_mextDeriv_eq_zero_of_disjoint_boundary o'
       ((smoothForm_isSmoothForm Θ).of_le (by simp)) hcΘ hdΘ
-    have hleib : TauCeti.mextDeriv Θ.1 =
+    have hleib : TauCeti.mextDeriv Θ.val =
         roughFormCast I (by omega : k + 1 + m = k + m + 1)
-          (RoughForm.wedge (TauCeti.mextDeriv ω.1) φ.1.1) +
+          (RoughForm.wedge (TauCeti.mextDeriv ω.val) φ.val.val) +
         (-1 : ℝ) ^ k • roughFormCast I (by omega : k + (m + 1) = k + m + 1)
-          (RoughForm.wedge ω.1 (TauCeti.mextDeriv φ.1.1)) := by
+          (RoughForm.wedge ω.val (TauCeti.mextDeriv φ.val.val)) := by
       ext x v
-      rw [hΘ_eq, Pi.add_apply, ContinuousAlternatingMap.add_apply, Pi.smul_apply,
-        ContinuousAlternatingMap.smul_apply, roughFormCast_apply, roughFormCast_apply]
-      exact mextDeriv_wedge (ω.mdifferentiableAt x) (φ.1.mdifferentiableAt x) v
+      rw [hΘ_eq, Pi.add_apply, _root_.add_apply, Pi.smul_apply,
+        _root_.smul_apply, roughFormCast_apply, roughFormCast_apply]
+      exact mextDeriv_wedge (ω.mdifferentiableAt x) (φ.val.mdifferentiableAt x) v
     have hi1 : IntegrableTopForm (roughFormCast I (by omega : k + 1 + m = k + m + 1)
-        (RoughForm.wedge (TauCeti.mextDeriv ω.1) φ.1.1)) := by
-      have hs1 : IsSmoothForm I 0 (RoughForm.wedge (TauCeti.mextDeriv ω.1) φ.1.1) := by
-        have h1 : IsSmoothForm I 0 (RoughForm.wedge (mextDerivₗ I k ω).1 φ.1.1) :=
+        (RoughForm.wedge (TauCeti.mextDeriv ω.val) φ.val.val)) := by
+      have hs1 : IsSmoothForm I 0 (RoughForm.wedge (TauCeti.mextDeriv ω.val) φ.val.val) := by
+        have h1 : IsSmoothForm I 0 (RoughForm.wedge (mextDerivₗ I k ω).val φ.val.val) :=
           ((smoothForm_isSmoothForm (mextDerivₗ I k ω)).wedge hφs).of_le (by simp)
         rwa [mextDerivₗ_apply] at h1
       refine integrableTopForm_cast I (by omega : k + 1 + m = k + m + 1) (hs1.integrableTopForm
@@ -359,11 +365,11 @@ theorem hasManifoldDistributionalExtDeriv_of_isSmoothForm
       simpa [hm] using l.card_eq.symm
     have hi2 : IntegrableTopForm ((-1 : ℝ) ^ k •
         roughFormCast I (by omega : k + (m + 1) = k + m + 1)
-          (RoughForm.wedge ω.1 (TauCeti.mextDeriv φ.1.1))) := by
-      have hs2 : IsSmoothForm I 0 (RoughForm.wedge ω.1 (TauCeti.mextDeriv φ.1.1)) := by
-        have h1 : IsSmoothForm I 0 (RoughForm.wedge ω.1 (mextDerivₗ I m φ.1).1) :=
+          (RoughForm.wedge ω.val (TauCeti.mextDeriv φ.val.val))) := by
+      have hs2 : IsSmoothForm I 0 (RoughForm.wedge ω.val (TauCeti.mextDeriv φ.val.val)) := by
+        have h1 : IsSmoothForm I 0 (RoughForm.wedge ω.val (mextDerivₗ I m φ.val).val) :=
           ((smoothForm_isSmoothForm ω).wedge
-            (smoothForm_isSmoothForm (mextDerivₗ I m φ.1))).of_le (by simp)
+            (smoothForm_isSmoothForm (mextDerivₗ I m φ.val))).of_le (by simp)
         rwa [mextDerivₗ_apply] at h1
       refine (integrableTopForm_cast I
         (by omega : k + (m + 1) = k + m + 1) (hs2.integrableTopForm
@@ -384,9 +390,9 @@ theorem hasManifoldDistributionalExtDeriv_of_isSmoothForm
         · simp [_root_.Orientation.reindex_refl]
         · simp
     have heq1 : integralTopForm o' (roughFormCast I (by omega : k + 1 + m = k + m + 1)
-          (RoughForm.wedge (TauCeti.mextDeriv ω.1) φ.1.1)) =
+          (RoughForm.wedge (TauCeti.mextDeriv ω.val) φ.val.val)) =
         integralTopForm o (roughFormCast I hm
-          (RoughForm.wedge (TauCeti.mextDeriv ω.1) φ.1.1)) := by
+          (RoughForm.wedge (TauCeti.mextDeriv ω.val) φ.val.val)) := by
       have ho' : o' = (o.reindex (finCongr hm.symm)).reindex
           (finCongr (by omega : k + 1 + m = k + m + 1)) :=
         (orientation_reindex_trans I hm.symm (by omega) o).symm
@@ -398,9 +404,9 @@ theorem hasManifoldDistributionalExtDeriv_of_isSmoothForm
       conv_rhs => rw [ho2]
       exact (integralTopForm_reindex_cast I hm (o.reindex (finCongr hm.symm)) _).symm
     have heq2 : integralTopForm o' (roughFormCast I (by omega : k + (m + 1) = k + m + 1)
-          (RoughForm.wedge ω.1 (TauCeti.mextDeriv φ.1.1))) =
+          (RoughForm.wedge ω.val (TauCeti.mextDeriv φ.val.val))) =
         integralTopForm o (roughFormCast I (by omega : k + (m + 1) = n)
-          (RoughForm.wedge ω.1 (TauCeti.mextDeriv φ.1.1))) := by
+          (RoughForm.wedge ω.val (TauCeti.mextDeriv φ.val.val))) := by
       have hn1 : n = k + (m + 1) := by omega
       have ho' : o' = (o.reindex (finCongr hn1)).reindex
           (finCongr (by omega : k + (m + 1) = k + m + 1)) :=
@@ -421,10 +427,10 @@ theorem hasManifoldDistributionalExtDeriv_of_isSmoothForm
         rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
       linarith
     have hlin : (-1 : ℝ) ^ (k + 1) * integralTopForm o (roughFormCast I hm
-          (RoughForm.wedge (TauCeti.mextDeriv ω.1) φ.1.1)) +
+          (RoughForm.wedge (TauCeti.mextDeriv ω.val) φ.val.val)) +
         ((-1 : ℝ) ^ (k + 1) * (-1 : ℝ) ^ k) * integralTopForm o
           (roughFormCast I (by omega : k + (m + 1) = n)
-            (RoughForm.wedge ω.1 (TauCeti.mextDeriv φ.1.1))) = 0 := by
+            (RoughForm.wedge ω.val (TauCeti.mextDeriv φ.val.val))) = 0 := by
       linear_combination hmul
     rw [hpow] at hlin
     linarith
@@ -435,7 +441,7 @@ theorem hasManifoldDistributionalExtDeriv_of_isSmoothForm
       have hrank : Module.finrank ℝ E ≤ k := by
         have hc : Module.finrank ℝ E = n := by simpa using l.card_eq.symm
         omega
-      rw [mextDeriv_eq_zero_of_finrank_le hrank ω.1]
+      rw [mextDeriv_eq_zero_of_finrank_le hrank ω.val]
       exact ae_of_all _ fun _ ↦ rfl
 
 /-- `d(dθ) = 0` in the sense of distributions on `(M, o)`. -/
@@ -453,23 +459,23 @@ theorem HasManifoldDistributionalExtDeriv.extDeriv_eq_zero
   refine ⟨h.2.1, isLocallyIntegrableForm_zero (k + 2), fun m hm φ hdisj ↦ ?_,
     fun _ ↦ ae_of_all _ fun _ ↦ rfl⟩
   rw [roughForm_cast_wedge_zero_left, integralTopForm_zero]
-  have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) :=
-    (mem_compactlySupportedForms I).mp φ.2
-  have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.1.1 := smoothForm_isSmoothForm φ.1
+  have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) :=
+    (mem_compactlySupportedForms I).mp φ.property
+  have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.val.val := smoothForm_isSmoothForm φ.val
   let dφ : compactlySupportedForms I M (m + 1) :=
     compactlySupportedForms.mextDerivₗ I M m φ
-  have hdφ_disj : Disjoint (_root_.tsupport (α := E [⋀^Fin (m + 1)]→L[ℝ] ℝ) dφ.1.1)
+  have hdφ_disj : Disjoint (_root_.tsupport (α := E [⋀^Fin (m + 1)]→L[ℝ] ℝ) dφ.val.val)
       (I.boundary M) := by
     rw [compactlySupportedForms.coe_mextDerivₗ, mextDerivₗ_apply]
-    exact hdisj.mono_left (RoughForm.tsupport_mextDeriv_subset φ.1.1)
+    exact hdisj.mono_left (RoughForm.tsupport_mextDeriv_subset φ.val.val)
   have hstep := h.2.2.1 (m + 1) (by omega) dφ hdφ_disj
-  have hdd : mextDeriv dφ.1.1 = 0 := by
+  have hdd : mextDeriv dφ.val.val = 0 := by
     simp [dφ, compactlySupportedForms.coe_mextDerivₗ, mextDerivₗ_apply]
   have hL0 : roughFormCast I (by omega : k + (m + 1 + 1) = n)
-      (RoughForm.wedge θ (mextDeriv dφ.1.1)) = 0 := by
+      (RoughForm.wedge θ (mextDeriv dφ.val.val)) = 0 := by
     rw [hdd, roughForm_cast_wedge_zero_right]
   rw [hL0, integralTopForm_zero] at hstep
-  have hdφ_eq : mextDeriv φ.1.1 = dφ.1.1 := by
+  have hdφ_eq : mextDeriv φ.val.val = dφ.val.val := by
     rw [compactlySupportedForms.coe_mextDerivₗ, mextDerivₗ_apply]
   rw [hdφ_eq, mul_zero]
   exact (mul_eq_zero.mp hstep.symm).resolve_left (pow_ne_zero (k + 1) (by norm_num))
@@ -500,12 +506,12 @@ theorem HasManifoldDistributionalExtDeriv.ae_eq
     set η := η₁ - η₂
     have hη_loc : IsLocallyIntegrableForm I η := h₁.2.1.sub h₂.2.1
     have hint_zero : ∀ φ : compactlySupportedForms I M m,
-        Disjoint (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) (I.boundary M) →
-        integralTopForm o (roughFormCast I hm (RoughForm.wedge η φ.1.1)) = 0 := by
+        Disjoint (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) (I.boundary M) →
+        integralTopForm o (roughFormCast I hm (RoughForm.wedge η φ.val.val)) = 0 := by
       intro φ hdisj
-      have hadd : roughFormCast I hm (RoughForm.wedge η φ.1.1) =
-          roughFormCast I hm (RoughForm.wedge η₁ φ.1.1) +
-          (-roughFormCast I hm (RoughForm.wedge η₂ φ.1.1)) := by
+      have hadd : roughFormCast I hm (RoughForm.wedge η φ.val.val) =
+          roughFormCast I hm (RoughForm.wedge η₁ φ.val.val) +
+          (-roughFormCast I hm (RoughForm.wedge η₂ φ.val.val)) := by
         ext x v
         have hηx : η x = η₁ x + (-1 : ℝ) • η₂ x := by
           simp [η, sub_eq_add_neg]
@@ -515,10 +521,10 @@ theorem HasManifoldDistributionalExtDeriv.ae_eq
         simp [roughFormCast_apply, roughForm_wedge_apply_eq]
       obtain ⟨l, rfl⟩ := o.exists_lift
       let b := Module.finBasisOfFinrankEq ℝ E (by simpa using l.card_eq.symm)
-      have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.1.1) :=
-        (mem_compactlySupportedForms I).mp φ.2
-      have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.1.1 := smoothForm_isSmoothForm φ.1
-      have hφ_s : IsSmoothForm I 0 φ.1.1 := hφs.of_le (by simp)
+      have hφc : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ.val.val) :=
+        (mem_compactlySupportedForms I).mp φ.property
+      have hφs : IsSmoothForm I (⊤ : ℕ∞) φ.val.val := smoothForm_isSmoothForm φ.val
+      have hφ_s : IsSmoothForm I 0 φ.val.val := hφs.of_le (by simp)
       have hi1 := integrableTopForm_cast I hm
         (integrableTopForm_wedge_of_locallyIntegrableForm
           (b.reindex (finCongr hm.symm)) h₁.2.1 hφ_s hφc)
@@ -526,8 +532,8 @@ theorem HasManifoldDistributionalExtDeriv.ae_eq
         (integrableTopForm_wedge_of_locallyIntegrableForm
           (b.reindex (finCongr hm.symm)) h₂.2.1 hφ_s hφc)
       rw [hadd, integralTopForm_add_of_integrable (Manifold.Orientation.mk l) hi1 hi2.neg,
-        show (-roughFormCast I hm (RoughForm.wedge η₂ φ.1.1)) =
-          (-1 : ℝ) • roughFormCast I hm (RoughForm.wedge η₂ φ.1.1) from (neg_one_smul _ _).symm,
+        show (-roughFormCast I hm (RoughForm.wedge η₂ φ.val.val)) =
+          (-1 : ℝ) • roughFormCast I hm (RoughForm.wedge η₂ φ.val.val) from (neg_one_smul _ _).symm,
         integralTopForm_smul]
       have hunit : IsUnit ((-1 : ℝ) ^ (k + 1)) :=
         (pow_ne_zero (k + 1) (by norm_num : (-1 : ℝ) ≠ 0)).isUnit
@@ -677,16 +683,16 @@ theorem HasManifoldDistributionalExtDeriv.ae_eq
               by_cases hzg : z ∈ tsupport g
               · have hy_KM : (extChartAt I x₀).symm z ∈ K_M :=
                   ⟨z, hzg, by simp [ψ, extChartAt]⟩
-                simp only [φ_M, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+                simp only [φ_M, _root_.smul_apply, smul_eq_mul]
                 rw [hχ_one.self_of_nhdsSet _ hy_KM, one_mul]
                 exact h1
               · have hgz0 : g z = 0 := image_eq_zero_of_notMem_tsupport hzg
-                simp only [φ_M, ContinuousAlternatingMap.smul_apply, smul_eq_mul, hgz0, zero_smul]
+                simp only [φ_M, _root_.smul_apply, smul_eq_mul, hgz0, zero_smul]
                   at h1 ⊢
                 rw [h1]
                 simp
           rw [hwedge_eq, ContinuousAlternatingMap.wedge_smul_right,
-            ContinuousAlternatingMap.smul_apply]
+            _root_.smul_apply]
         · rw [RoughForm.signedInChartAt_apply, dite_eq_right hzt]
           have hzg0 : g z = 0 := image_eq_zero_of_notMem_tsupport fun hzg ↦ by
             obtain ⟨y, hy, rfl⟩ := hgs hzg
@@ -953,8 +959,8 @@ theorem HasManifoldDistributionalExtDeriv.ae_eq
       exact (riemannianVolume_eq_zero_iff_image_of_subset
         (inter_subset_right.trans hW_chart) b_std.toBasis.addHaar).mpr hvol0
     have hloc_null' : ∀ x₀ : ↑(I.boundary M)ᶜ,
-        ∃ W : Set M, IsOpen W ∧ x₀.1 ∈ W ∧ riemannianVolume I M (S ∩ W) = 0 :=
-      fun x₀ ↦ hloc_null x₀.1 x₀.2
+        ∃ W : Set M, IsOpen W ∧ x₀.val ∈ W ∧ riemannianVolume I M (S ∩ W) = 0 :=
+      fun x₀ ↦ hloc_null x₀.val x₀.property
     choose W hWopen hx₀W hWnull using hloc_null'
     obtain ⟨t, htc, htcov⟩ := TopologicalSpace.isOpen_iUnion_countable W hWopen
     have hS_sub : S ⊆ I.boundary M ∪ ⋃ x ∈ t, S ∩ W x := by

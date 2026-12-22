@@ -941,7 +941,7 @@ private lemma angularFourier_zero_eq_zero_of_pure_imag {ν : ℂ} {f g : ℝ →
         mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr ht.ne')
       have hν_eq : ν = (ν.im : ℂ) * Complex.I := by apply Complex.ext <;> simp [hre0]
       rw [Complex.cpow_def_of_ne_zero hz, Complex.log, norm_mul, Complex.norm_I, one_mul,
-        Complex.norm_real, Real.norm_of_nonneg ht.le, Complex.arg_mul_real ht, Complex.arg_I,
+        Complex.norm_real, Real.norm_of_nonneg ht.le, Complex.arg_mul_ofReal _ ht, Complex.arg_I,
         ← Complex.exp_add]
       conv_lhs => rw [hν_eq]
       congr 1; push_cast; ring_nf; rw [Complex.I_sq]; ring
@@ -1026,7 +1026,7 @@ theorem angularFourier_weyl_multiplier_of_integrable_of_re_nonneg {ν : ℂ} {f 
             have hz : Complex.I * ((1 / ((n : ℝ) + 1) : ℝ) : ℂ) ≠ 0 :=
               mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr hε.ne')
             rw [Complex.norm_cpow_of_ne_zero hz, norm_mul, Complex.norm_I, one_mul,
-              Complex.norm_real, Real.norm_of_nonneg hε.le, Complex.arg_mul_real hε,
+              Complex.norm_real, Real.norm_of_nonneg hε.le, Complex.arg_mul_ofReal _ hε,
               Complex.arg_I, div_eq_mul_inv, ← Real.exp_neg]; congr 2; ring
           rw [hnorm_eq]
           have hrpow : Tendsto (fun n : ℕ ↦ (1 / ((n : ℝ) + 1)) ^ ν.re) atTop (𝓝 0) := by

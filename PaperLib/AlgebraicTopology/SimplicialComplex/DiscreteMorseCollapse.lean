@@ -55,6 +55,8 @@ vertex types, under standard Lean axioms.
   Springer-Verlag, Berlin, 2007, doi:10.1007/978-3-540-75859-4.
 * M. M. Cohen, *A Course in Simple-Homotopy Theory*, Graduate Texts in Mathematics 10,
   Springer-Verlag, New York, 1973, doi:10.1007/978-1-4684-9372-6.
+* Darij Grinberg, *The Elser nuclei sum revisited*, arXiv:2009.11527 (2020) (source licensed
+  under CC0 1.0).
 
 ## Tags
 
@@ -86,7 +88,7 @@ private theorem mem_augFaces_iff_of_mem_iff_ne [DecidableEq ι]
 private theorem covBy_of_card_eq_max [DecidableEq ι]
     {K : PreAbstractSimplicialComplex ι} (hK : K.faces.Finite) {d : ℕ}
     (hmax : ∀ ω ∈ K, ω.card ≤ d) {μ : K.augFaces hK → K.augFaces hK}
-    (hμ_cov : ∀ x : K.augFaces hK, (μ x : Finset ι) ⋖ x.1 ∨ x.1 ⋖ (μ x : Finset ι))
+    (hμ_cov : ∀ x : K.augFaces hK, (μ x : Finset ι) ⋖ x.val ∨ x.val ⋖ (μ x : Finset ι))
     {τ : Finset ι} (hτK : τ ∈ K) (hτd : τ.card = d) :
     (μ ⟨τ, mem_augFaces_of_mem hK hτK⟩ : Finset ι) ⋖ τ := by
   rcases hμ_cov ⟨τ, mem_augFaces_of_mem hK hτK⟩ with hcov | hcov
@@ -94,7 +96,7 @@ private theorem covBy_of_card_eq_max [DecidableEq ι]
   · exfalso
     have hcov_card := Nat.covBy_iff_add_one_eq.mp hcov.card_finset
     dsimp only at hcov_card
-    rcases mem_augFaces_iff.mp (μ ⟨τ, mem_augFaces_of_mem hK hτK⟩).2 with h0 | hmemK
+    rcases mem_augFaces_iff.mp (μ ⟨τ, mem_augFaces_of_mem hK hτK⟩).property with h0 | hmemK
     · rw [h0, Finset.card_empty] at hcov_card; omega
     · have hmem_le := hmax _ hmemK; omega
 
@@ -110,9 +112,9 @@ private theorem exists_sink_of_isAcyclicMatching [DecidableEq ι]
   by_contra hno
   push Not at hno
   -- Step 1: Build an infinite orbit inside the finite set `U` by iterating a strict step map.
-  have hstep : ∀ x : U, ∃ y : U, y.1 ≠ x.1 ∧
-      (μ ⟨x.1, mem_augFaces_of_mem hK (hUK x.1 x.2)⟩ : Finset ι) ⋖ y.1 := fun x ↦
-    let ⟨ω, hωU, hne, hcov⟩ := hno x.1 x.2; ⟨⟨ω, hωU⟩, hne, hcov⟩
+  have hstep : ∀ x : U, ∃ y : U, y.val ≠ x.val ∧
+      (μ ⟨x.val, mem_augFaces_of_mem hK (hUK x.val x.property)⟩ : Finset ι) ⋖ y.val := fun x ↦
+    let ⟨ω, hωU, hne, hcov⟩ := hno x.val x.property; ⟨⟨ω, hωU⟩, hne, hcov⟩
   let step (x : U) : U := (hstep x).choose
   obtain ⟨τ₀, hτ₀⟩ := hU_ne
   let seq (k : ℕ) : U := step^[k] ⟨τ₀, hτ₀⟩
@@ -133,11 +135,11 @@ private theorem exists_sink_of_isAcyclicMatching [DecidableEq ι]
     exact (hstep (seq a)).choose_spec.1 (congrArg Subtype.val ha_eq)
   -- Step 3: Turn the minimal period into an injective alternating cycle contradicting acyclicity.
   let B : Fin n → K.augFaces hK := fun i ↦
-    ⟨(seq (a + i.val)).1, mem_augFaces_of_mem hK (hUK _ (seq (a + i.val)).2)⟩
+    ⟨(seq (a + i.val)).val, mem_augFaces_of_mem hK (hUK _ (seq (a + i.val)).property)⟩
   have hB_inj : Function.Injective B := fun i j hij ↦ by
     dsimp only [B] at hij
     have heq_sub : seq (a + i.val) = seq (a + j.val) :=
-      Subtype.ext (congrArg (fun z : K.augFaces hK ↦ z.1) hij)
+      Subtype.ext (congrArg (fun z : K.augFaces hK ↦ z.val) hij)
     by_contra hne_fin
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne_fin) with hlt | hgt
     · exact Nat.find_min hex_pos (m := j.val - i.val) (by omega)
@@ -146,8 +148,8 @@ private theorem exists_sink_of_isAcyclicMatching [DecidableEq ι]
     · exact Nat.find_min hex_pos (m := i.val - j.val) (by omega)
         ⟨by omega, a + j.val,
           by rw [show a + j.val + (i.val - j.val) = a + i.val by omega, heq_sub]⟩
-  refine hμ_cyc n hn_ge B hB_inj (fun i ↦ hU_up _ (seq (a + i.val)).2) (fun i ↦ ?_)
-  have hcov_succ : (μ (B i) : Finset ι) ⋖ (seq (a + i.val + 1)).1 := by
+  refine hμ_cyc n hn_ge B hB_inj (fun i ↦ hU_up _ (seq (a + i.val)).property) (fun i ↦ ?_)
+  have hcov_succ : (μ (B i) : Finset ι) ⋖ (seq (a + i.val + 1)).val := by
     dsimp only [seq]
     rw [show a + i.val + 1 = (a + i.val).succ from rfl, Function.iterate_succ_apply' step]
     exact (hstep (seq (a + i.val))).choose_spec.2
@@ -160,7 +162,7 @@ private theorem exists_sink_of_isAcyclicMatching [DecidableEq ι]
     have hidx : (⟨(i.val + 1) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = ⟨0, hn_pos⟩ :=
       Fin.ext (by dsimp; rw [hi_eq, Nat.mod_self])
     have hadd : a + i.val + 1 = a + n := by omega
-    rw [hidx]; change (μ (B i) : Finset ι) ⋖ (seq (a + 0)).1
+    rw [hidx]; change (μ (B i) : Finset ι) ⋖ (seq (a + 0)).val
     rw [add_zero, ← ha_eq, ← hadd]; exact hcov_succ
 
 private theorem isFreePair_of_top_sink [DecidableEq ι]
@@ -175,7 +177,7 @@ private theorem isFreePair_of_top_sink [DecidableEq ι]
   have hcardσ : σ.card + 1 = d := hτd ▸ Nat.covBy_iff_add_one_eq.mp hcov.card_finset
   have hσne : σ.Nonempty := Finset.card_pos.mp (by omega)
   have hσK : σ ∈ K :=
-    (mem_augFaces_iff.mp (μ ⟨τ, mem_augFaces_of_mem hK hτK⟩).2).resolve_left hσne.ne_empty
+    (mem_augFaces_iff.mp (μ ⟨τ, mem_augFaces_of_mem hK hτK⟩).property).resolve_left hσne.ne_empty
   refine ⟨hσK, hτK, hcov.lt, fun ω hωK hσω ↦ ?_⟩
   have hle_ω : σ.card ≤ ω.card := Finset.card_le_card hσω
   have hω_le : ω.card ≤ d := hmax ω hωK
@@ -205,24 +207,24 @@ private theorem isMorseCollapsible_augFaces_deletion_of_matched_freePair [Decida
         ⟨σ, mem_augFaces_of_mem hK hfree.lower_mem⟩ := Subtype.ext hμ_τ
     rw [← h1, hμ_inv]
   let μ' : (deletion K σ).augFaces hK' → (deletion K σ).augFaces hK' := fun x ↦ by
-    have hxK : x.1 ∈ K.augFaces hK := ((hmem_K'_aug x.1).mp x.2).1
-    refine ⟨(μ ⟨x.1, hxK⟩).1, (hmem_K'_aug _).mpr ⟨(μ ⟨x.1, hxK⟩).2, ?_, ?_⟩⟩
+    have hxK : x.val ∈ K.augFaces hK := ((hmem_K'_aug x.val).mp x.property).1
+    refine ⟨(μ ⟨x.val, hxK⟩).val, (hmem_K'_aug _).mpr ⟨(μ ⟨x.val, hxK⟩).property, ?_, ?_⟩⟩
     · intro hEq
       have hx_eq := congrArg μ
-        (Subtype.ext hEq : μ ⟨x.1, hxK⟩ = ⟨σ, mem_augFaces_of_mem hK hfree.lower_mem⟩)
+        (Subtype.ext hEq : μ ⟨x.val, hxK⟩ = ⟨σ, mem_augFaces_of_mem hK hfree.lower_mem⟩)
       rw [hμ_inv, hμ_σ] at hx_eq
-      exact ((hmem_K'_aug x.1).mp x.2).2.2 (congrArg Subtype.val hx_eq)
+      exact ((hmem_K'_aug x.val).mp x.property).2.2 (congrArg Subtype.val hx_eq)
     · intro hEq
       have hx_eq := congrArg μ
-        (Subtype.ext hEq : μ ⟨x.1, hxK⟩ = ⟨τ, mem_augFaces_of_mem hK hfree.upper_mem⟩)
+        (Subtype.ext hEq : μ ⟨x.val, hxK⟩ = ⟨τ, mem_augFaces_of_mem hK hfree.upper_mem⟩)
       rw [hμ_inv] at hx_eq
-      exact ((hmem_K'_aug x.1).mp x.2).2.1 ((congrArg Subtype.val hx_eq).trans hμ_τ)
+      exact ((hmem_K'_aug x.val).mp x.property).2.1 ((congrArg Subtype.val hx_eq).trans hμ_τ)
   refine (isMorseCollapsible_augFaces_iff hK').mpr ⟨μ', Finset.isAcyclicMatching_iff.mpr
     ⟨Finset.isCompleteMatching_iff.mpr ⟨fun x ↦ Subtype.ext (by
-        dsimp only [μ']; exact congrArg Subtype.val (hμ_inv ⟨x.1, _⟩)),
-      fun x ↦ hμ_cov ⟨x.1, _⟩⟩, fun m hm B' hB'_inj hB'_up hB'_cyc ↦ ?_⟩⟩
-  exact hμ_cyc m hm (fun i ↦ ⟨(B' i).1, ((hmem_K'_aug _).mp (B' i).2).1⟩)
-    (fun i j hij ↦ hB'_inj (Subtype.ext (congrArg (fun z : K.augFaces hK ↦ z.1) hij)))
+        dsimp only [μ']; exact congrArg Subtype.val (hμ_inv ⟨x.val, _⟩)),
+      fun x ↦ hμ_cov ⟨x.val, _⟩⟩, fun m hm B' hB'_inj hB'_up hB'_cyc ↦ ?_⟩⟩
+  exact hμ_cyc m hm (fun i ↦ ⟨(B' i).val, ((hmem_K'_aug _).mp (B' i).property).1⟩)
+    (fun i j hij ↦ hB'_inj (Subtype.ext (congrArg (fun z : K.augFaces hK ↦ z.val) hij)))
     hB'_up hB'_cyc
 
 private theorem collapsible_of_isMorseCollapsible_aux [DecidableEq ι] :
@@ -258,8 +260,8 @@ private theorem collapsible_of_isMorseCollapsible_aux [DecidableEq ι] :
     have hv_eq' : ({v} : Finset ι) = (μ ⟨∅, empty_mem_augFaces hK⟩ : Finset ι) := by
       simpa using hv_eq
     have hvK : ({v} : Finset ι) ∈ K :=
-      (mem_augFaces_iff.mp (hv_eq' ▸ (μ ⟨∅, empty_mem_augFaces hK⟩).2)).resolve_left
-        (Finset.singleton_ne_empty v)
+      (mem_augFaces_iff.mp (hv_eq' ▸ (μ ⟨∅, empty_mem_augFaces hK⟩).property)).resolve_left
+        (Finset.singleton_nonempty v).ne_empty
     have hK_eq : K = point v := by
       refine le_antisymm (fun σ hσK ↦ ?_) (point_le_iff.mpr hvK)
       have hσ_pos : 0 < σ.card := Finset.card_pos.mpr (K.isRelLowerSet_faces hσK).1
@@ -316,47 +318,48 @@ theorem isMorseCollapsible_augFaces_of_elementaryCollapsesTo [DecidableEq ι]
   have hmem_aug : ∀ ω : Finset ι, ω ∈ L.augFaces hL ↔ ω ∈ K.augFaces hK ∧ ω ≠ σ ∧ ω ≠ τ :=
     mem_augFaces_iff_of_mem_iff_ne hK hL hfree.lower_mem hfree.upper_mem hmemL
   let μK : K.augFaces hK → K.augFaces hK := fun x ↦
-    if hxσ : x.1 = σ then ⟨τ, mem_augFaces_of_mem hK hfree.upper_mem⟩
-    else if hxτ : x.1 = τ then ⟨σ, mem_augFaces_of_mem hK hfree.lower_mem⟩
-    else let hxL : x.1 ∈ L.augFaces hL := (hmem_aug x.1).mpr ⟨x.2, hxσ, hxτ⟩
-      ⟨(μL ⟨x.1, hxL⟩).1, ((hmem_aug _).mp (μL ⟨x.1, hxL⟩).2).1⟩
+    if hxσ : x.val = σ then ⟨τ, mem_augFaces_of_mem hK hfree.upper_mem⟩
+    else if hxτ : x.val = τ then ⟨σ, mem_augFaces_of_mem hK hfree.lower_mem⟩
+    else let hxL : x.val ∈ L.augFaces hL := (hmem_aug x.val).mpr ⟨x.property, hxσ, hxτ⟩
+      ⟨(μL ⟨x.val, hxL⟩).val, ((hmem_aug _).mp (μL ⟨x.val, hxL⟩).property).1⟩
   have hτσ : τ ≠ σ := hστ.ne.symm
   refine (isMorseCollapsible_augFaces_iff hK).mpr ⟨μK, Finset.isAcyclicMatching_iff.mpr
     ⟨Finset.isCompleteMatching_iff.mpr ⟨?_, ?_⟩, ?_⟩⟩
   -- Step 1: Verify `μK` is involutive.
   · intro x
-    by_cases hxσ : x.1 = σ
+    by_cases hxσ : x.val = σ
     · have h1 : μK x = ⟨τ, mem_augFaces_of_mem hK hfree.upper_mem⟩ := by simp [μK, hxσ]
       rw [h1]; exact Subtype.ext (by simp [μK, hτσ, hxσ])
-    · by_cases hxτ : x.1 = τ
+    · by_cases hxτ : x.val = τ
       · have h1 : μK x = ⟨σ, mem_augFaces_of_mem hK hfree.lower_mem⟩ := by simp [μK, hxτ, hτσ]
         rw [h1]; exact Subtype.ext (by simp [μK, hxτ])
-      · have hxL : x.1 ∈ L.augFaces hL := (hmem_aug x.1).mpr ⟨x.2, hxσ, hxτ⟩
-        have h1 : μK x = ⟨(μL ⟨x.1, hxL⟩).1, ((hmem_aug _).mp (μL ⟨x.1, hxL⟩).2).1⟩ := by
+      · have hxL : x.val ∈ L.augFaces hL := (hmem_aug x.val).mpr ⟨x.property, hxσ, hxτ⟩
+        have h1 : μK x =
+            ⟨(μL ⟨x.val, hxL⟩).val, ((hmem_aug _).mp (μL ⟨x.val, hxL⟩).property).1⟩ := by
           simp [μK, hxσ, hxτ]
-        have hy_not := ((hmem_aug _).mp (μL ⟨x.1, hxL⟩).2).2
+        have hy_not := ((hmem_aug _).mp (μL ⟨x.val, hxL⟩).property).2
         rw [h1]; apply Subtype.ext
         simp only [μK, dite_eq_right hy_not.1, dite_eq_right hy_not.2]
-        exact congrArg Subtype.val (hμL_inv ⟨x.1, hxL⟩)
+        exact congrArg Subtype.val (hμL_inv ⟨x.val, hxL⟩)
   -- Step 2: Verify `μK` pairs each face with a covering neighbor.
   · intro x
-    by_cases hxσ : x.1 = σ
+    by_cases hxσ : x.val = σ
     · exact Or.inr (by simp [μK, hxσ, hστ])
-    · by_cases hxτ : x.1 = τ
+    · by_cases hxτ : x.val = τ
       · exact Or.inl (by simp [μK, hxτ, hτσ, hστ])
-      · have hxL : x.1 ∈ L.augFaces hL := (hmem_aug x.1).mpr ⟨x.2, hxσ, hxτ⟩
-        simpa [μK, hxσ, hxτ] using hμL_cov ⟨x.1, hxL⟩
+      · have hxL : x.val ∈ L.augFaces hL := (hmem_aug x.val).mpr ⟨x.property, hxσ, hxτ⟩
+        simpa [μK, hxσ, hxτ] using hμL_cov ⟨x.val, hxL⟩
   -- Step 3: Verify acyclicity by showing no alternating cycle can visit `σ` or `τ`.
   · intro n hn B hB_inj hB_up hB_cyc
-    have hnot_σ : ∀ i : Fin n, (B i).1 ≠ σ := fun i hi ↦ by
-      have hcov_i := hB_up i; have hμ_eq : (μK (B i)).1 = τ := by simp [μK, hi]
+    have hnot_σ : ∀ i : Fin n, (B i).val ≠ σ := fun i hi ↦ by
+      have hcov_i := hB_up i; have hμ_eq : (μK (B i)).val = τ := by simp [μK, hi]
       rw [hμ_eq, hi] at hcov_i; exact hστ.lt.asymm hcov_i.lt
-    have hnot_τ : ∀ i : Fin n, (B i).1 ≠ τ := fun i hi ↦ by
+    have hnot_τ : ∀ i : Fin n, (B i).val ≠ τ := fun i hi ↦ by
       let j : Fin n := ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩
-      have hcov_j := hB_cyc i; have hμ_eq : (μK (B i)).1 = σ := by simp [μK, hi, hτσ]
+      have hcov_j := hB_cyc i; have hμ_eq : (μK (B i)).val = σ := by simp [μK, hi, hτσ]
       rw [hμ_eq] at hcov_j
-      have hj_ne : (B j).1 ≠ ∅ := fun hj0 ↦ by rw [hj0] at hcov_j; exact not_lt_bot hcov_j.lt
-      have hjK : (B j).1 ∈ K := (mem_augFaces_iff.mp (B j).2).resolve_left hj_ne
+      have hj_ne : (B j).val ≠ ∅ := fun hj0 ↦ by rw [hj0] at hcov_j; exact not_lt_bot hcov_j.lt
+      have hjK : (B j).val ∈ K := (mem_augFaces_iff.mp (B j).property).resolve_left hj_ne
       rcases hfree.eq_lower_or_eq_upper hjK hcov_j.le with hjσ | hjτ
       · exact hnot_σ j hjσ
       · have hmod : (i.val + 1) % n = i.val :=
@@ -366,13 +369,13 @@ theorem isMorseCollapsible_augFaces_of_elementaryCollapsesTo [DecidableEq ι]
         · have hi_last : i.val + 1 = n := by omega
           rw [hi_last, Nat.mod_self] at hmod; omega
     let BL : Fin n → L.augFaces hL :=
-      fun i ↦ ⟨(B i).1, (hmem_aug _).mpr ⟨(B i).2, hnot_σ i, hnot_τ i⟩⟩
+      fun i ↦ ⟨(B i).val, (hmem_aug _).mpr ⟨(B i).property, hnot_σ i, hnot_τ i⟩⟩
     refine hμL_cyc n hn BL
-      (fun i j hij ↦ hB_inj (Subtype.ext (congrArg (fun z : L.augFaces hL ↦ z.1) hij)))
+      (fun i j hij ↦ hB_inj (Subtype.ext (congrArg (fun z : L.augFaces hL ↦ z.val) hij)))
       (fun i ↦ ?_) (fun i ↦ ?_)
-    · have hμ_eq : (μK (B i)).1 = (μL (BL i)).1 := by simp [μK, hnot_σ i, hnot_τ i, BL]
+    · have hμ_eq : (μK (B i)).val = (μL (BL i)).val := by simp [μK, hnot_σ i, hnot_τ i, BL]
       simpa only [hμ_eq] using hB_up i
-    · have hμ_eq : (μK (B i)).1 = (μL (BL i)).1 := by simp [μK, hnot_σ i, hnot_τ i, BL]
+    · have hμ_eq : (μK (B i)).val = (μL (BL i)).val := by simp [μK, hnot_σ i, hnot_τ i, BL]
       simpa only [hμ_eq] using hB_cyc i
 
 /-- Finite simplicial collapses preserve Morse collapsibility backwards: if `CollapsesTo K L`
@@ -453,7 +456,7 @@ theorem contractibleSpace_of_isMorseCollapsible [DecidableEq ι]
     {K : PreAbstractSimplicialComplex ι} {A : AbstractSimplicialComplex ι}
     (hKA : K ≤ A.toPreAbstractSimplicialComplex) (hne : K ≠ ⊥) (hK : K.faces.Finite)
     (hM : Finset.IsMorseCollapsible (K.augFaces hK)) :
-    ContractibleSpace {x : AbstractSimplicialComplex.Realization A // x.1.support ∈ K} :=
+    ContractibleSpace {x : AbstractSimplicialComplex.Realization A // x.val.support ∈ K} :=
   ((collapsible_iff_isMorseCollapsible hK hne).mpr hM).contractibleSpace hKA
 
 /-- The geometric realization of an abstract simplicial complex `A` whose underlying precomplex is
@@ -471,7 +474,7 @@ theorem contractibleSpace_of_setIsMorseCollapsible
     {K : PreAbstractSimplicialComplex ι} {A : AbstractSimplicialComplex ι}
     (hKA : K ≤ A.toPreAbstractSimplicialComplex) (hne : K ≠ ⊥) (hK : K.faces.Finite)
     (hM : Set.IsMorseCollapsible (K.faceIdeal : Set (Set ι))) :
-    ContractibleSpace {x : AbstractSimplicialComplex.Realization A // x.1.support ∈ K} :=
+    ContractibleSpace {x : AbstractSimplicialComplex.Realization A // x.val.support ∈ K} :=
   ((collapsible_iff_setIsMorseCollapsible hK hne).mpr hM).contractibleSpace hKA
 
 /-- The geometric realization of an abstract simplicial complex `A` whose underlying precomplex is
@@ -512,34 +515,35 @@ theorem isMorseCollapsible_simplex_pair_fin_two
     Finset.IsMorseCollapsible ((simplex ({0, 1} : Finset (Fin 2))).augFaces hfin) := by
   let K : PreAbstractSimplicialComplex (Fin 2) := simplex {0, 1}
   let μ : K.augFaces hfin → K.augFaces hfin := fun x ↦
-    if h0 : (0 : Fin 2) ∈ x.1 then
-      ⟨x.1.erase 0, (x.1.erase 0).eq_empty_or_nonempty.elim
+    if h0 : (0 : Fin 2) ∈ x.val then
+      ⟨x.val.erase 0, (x.val.erase 0).eq_empty_or_nonempty.elim
         (fun h0e ↦ h0e ▸ empty_mem_augFaces hfin)
         fun hne ↦ mem_augFaces_of_mem hfin (mem_simplex.mpr ⟨hne, (Finset.erase_subset 0 _).trans
-          ((mem_augFaces_iff.mp x.2).elim (fun hx0 ↦ absurd (hx0 ▸ h0) (Finset.notMem_empty 0))
+          ((mem_augFaces_iff.mp x.property).elim (fun hx0 ↦ absurd (hx0 ▸ h0)
+              (Finset.notMem_empty 0))
             fun hxK ↦ (mem_simplex.mp hxK).2)⟩)⟩
     else
-      ⟨insert 0 x.1, mem_augFaces_of_mem hfin (mem_simplex.mpr ⟨Finset.insert_nonempty 0 x.1,
+      ⟨insert 0 x.val, mem_augFaces_of_mem hfin (mem_simplex.mpr ⟨Finset.insert_nonempty 0 x.val,
         Finset.insert_subset (Finset.mem_insert_self 0 {1})
-          ((mem_augFaces_iff.mp x.2).elim (fun hx0 ↦ hx0 ▸ Finset.empty_subset _)
+          ((mem_augFaces_iff.mp x.property).elim (fun hx0 ↦ hx0 ▸ Finset.empty_subset _)
             fun hxK ↦ (mem_simplex.mp hxK).2)⟩)⟩
   refine (isMorseCollapsible_augFaces_iff hfin).mpr ⟨μ, Finset.isAcyclicMatching_iff.mpr
     ⟨Finset.isCompleteMatching_iff.mpr ⟨?_, ?_⟩, ?_⟩⟩
-  · intro x; by_cases h0 : (0 : Fin 2) ∈ x.1
+  · intro x; by_cases h0 : (0 : Fin 2) ∈ x.val
     · exact Subtype.ext (by simp [μ, h0, Finset.insert_erase h0])
     · exact Subtype.ext (by simp [μ, h0, Finset.erase_insert h0])
-  · intro x; by_cases h0 : (0 : Fin 2) ∈ x.1
+  · intro x; by_cases h0 : (0 : Fin 2) ∈ x.val
     · refine Or.inl ?_; simp only [μ, dite_eq_left h0]; exact Finset.erase_covBy h0
     · refine Or.inr ?_; simp only [μ, dite_eq_right h0]; exact Finset.covBy_insert h0
   · intro n hn B hB_inj hB_up hB_cyc
-    have h0_in : ∀ i : Fin n, (0 : Fin 2) ∈ (B i).1 := fun i ↦ by
+    have h0_in : ∀ i : Fin n, (0 : Fin 2) ∈ (B i).val := fun i ↦ by
       by_contra hnot
       have hcov := hB_up i
-      have hμ_eq : (μ (B i) : Finset (Fin 2)) = insert 0 (B i).1 := by simp [μ, hnot]
+      have hμ_eq : (μ (B i) : Finset (Fin 2)) = insert 0 (B i).val := by simp [μ, hnot]
       rw [hμ_eq] at hcov; exact (Finset.ssubset_insert hnot).not_gt hcov.lt
     have hB01 : B ⟨0, by omega⟩ = B ⟨1, by omega⟩ := by
       have hcov := hB_cyc ⟨0, by omega⟩
-      have hμ_eq : (μ (B ⟨0, by omega⟩) : Finset (Fin 2)) = (B ⟨0, by omega⟩).1.erase 0 := by
+      have hμ_eq : (μ (B ⟨0, by omega⟩) : Finset (Fin 2)) = (B ⟨0, by omega⟩).val.erase 0 := by
         simp [μ, h0_in ⟨0, by omega⟩]
       have hj_eq : (⟨(0 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Fin n) = ⟨1, by omega⟩ :=
         Fin.ext (Nat.mod_eq_of_lt (by omega))

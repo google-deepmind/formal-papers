@@ -187,7 +187,7 @@ private theorem IsBlock.eq_of_isInit_same (hB : IsBlock B) {s t : Finset ℕ} {X
 
 private theorem IsBlock.nonempty_of_mem (hB : IsBlock B) {s : Finset ℕ} (hs : s ∈ B) :
     s.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   rintro rfl
   obtain ⟨x, hx⟩ := hB.infinite.nonempty
   obtain ⟨u, hu, hxu⟩ := mem_base.1 hx

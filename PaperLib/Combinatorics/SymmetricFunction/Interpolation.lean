@@ -6,6 +6,7 @@ public import Mathlib.Data.Finset.Sort
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Algebra.Polynomial.Div
@@ -43,6 +44,12 @@ polynomials (W. Y. C. Chen and J. D. Louck, *Interpolation for symmetric functio
   interpolation identity as an equality of polynomials and upon evaluation at any `x : Fin n → K`.
 * `MvPolynomial.symmetric_lagrange_interpolation_one`: specialization to `n = 1`, recovering
   classical univariate Lagrange interpolation.
+
+## References
+
+* Gabriel Frieden, Florian Schreier-Aigner, *$qt$RSK${}^*$: A probabilistic dual RSK
+  correspondence for Macdonald polynomials*, arXiv:2403.16243 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -463,12 +470,8 @@ private lemma degreeOf_X_sub_C_self {σ K : Type*} [CommRing K] [Nontrivial K] (
   refine le_antisymm ?_ ?_
   · simpa using degreeOf_X_sub_C_le j j c
   · have hmem : Finsupp.single j 1 ∈ (X j - C c : MvPolynomial σ K).support := by
-      rw [mem_support_iff, coeff_sub, coeff_X, coeff_C]
-      have hne : (0 : σ →₀ ℕ) ≠ Finsupp.single j 1 := by
-        intro h
-        have := congrFun (congrArg DFunLike.coe h) j
-        simp at this
-      simp [hne]
+      rw [mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, coeff_X, coeff_C]
+      simp
     simpa using monomial_le_degreeOf j hmem
 
 private lemma eq_zero_of_eval_finset_eq_zero_aux {K : Type*} [CommRing K] [IsDomain K] :
@@ -505,7 +508,7 @@ private lemma eq_zero_of_eval_finset_eq_zero_aux {K : Type*} [CommRing K] [IsDom
             have hle := (monomial_le_degreeOf j hmem).trans (hdeg j)
             simp [Nat.le_zero.mp hle]
           rw [mem_support_iff, not_not] at hnot
-          simp [hnot, coeff_C, Ne.symm hm]
+          simp [hnot, coeff_C, hm]
       have huniv : evalOnSortedFinset f a Finset.univ = 0 :=
         heval Finset.univ (by simp)
       rw [hfC, evalOnSortedFinset_C _ _ (by simp)] at huniv

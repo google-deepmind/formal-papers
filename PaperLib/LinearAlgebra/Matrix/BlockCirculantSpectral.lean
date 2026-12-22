@@ -48,6 +48,11 @@ identity.
 5. **Concrete witnesses**: `Matrix.completeBlockMatrix_fin3_real_witness`,
    `Matrix.blockRowCirculant_symm_odd_fin3_witness`,
    `Matrix.vandermonde_lagrange_fin3_rat_witness`, `Matrix.not_isBlockCirculant_fin2_witness`.
+
+## References
+
+* Priti Prasanna Mondal, Fouzul Atik, *On the distance spectrum of the Kronecker product of
+  distance regular graphs*, arXiv:2411.19784 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ theorem circulantRoot_def (n : ℕ) (j : Fin n) :
 /-- `circulantRoot n j` is the `j`-th power of `Complex.exp (2 * Real.pi * Complex.I / n)`. -/
 theorem circulantRoot_eq_pow (n : ℕ) (j : Fin n) :
     circulantRoot n j = (Complex.exp (2 * Real.pi * Complex.I / n)) ^ (j : ℕ) := by
-  rw [circulantRoot_def, ← Complex.exp_nat_mul]; congr 1; ring
+  rw [circulantRoot_def, ← Complex.exp_natCast_mul]; congr 1; ring
 
 @[simp, grind =]
 theorem circulantRoot_zero (n : ℕ) [NeZero n] : circulantRoot n 0 = 1 := by
@@ -79,7 +84,7 @@ theorem circulantRoot_zero (n : ℕ) [NeZero n] : circulantRoot n 0 = 1 := by
 @[simp, grind =]
 theorem circulantRoot_pow_n (n : ℕ) (j : Fin n) : (circulantRoot n j) ^ n = 1 := by
   have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr j.neZero.ne
-  rw [circulantRoot_def, ← Complex.exp_nat_mul,
+  rw [circulantRoot_def, ← Complex.exp_natCast_mul,
     show (n : ℂ) * (2 * Real.pi * Complex.I * (j : ℕ) / n) =
       (j : ℕ) * (2 * Real.pi * Complex.I) by field_simp [hn]]
   exact Complex.exp_nat_mul_two_pi_mul_I (j : ℕ)
@@ -141,7 +146,7 @@ theorem circulantRoot_mul (n : ℕ) (j₁ j₂ : Fin n) :
 /-- Symmetry of Fourier matrix exponents: `(circulantRoot n j) ^ k = (circulantRoot n k) ^ j`. -/
 theorem circulantRoot_pow_comm (n : ℕ) (j k : Fin n) :
     (circulantRoot n j) ^ (k : ℕ) = (circulantRoot n k) ^ (j : ℕ) := by
-  rw [circulantRoot_def, circulantRoot_def, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [circulantRoot_def, circulantRoot_def, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
   congr 1; ring
 
 /-- Modular additivity in the exponent of `circulantRoot n j`. -/
@@ -630,10 +635,10 @@ theorem blockCirculantBlock_symm_even {n h : ℕ} [NeZero n] (hh : 1 ≤ h) (hn 
   have hmid : (circulantRoot n j) ^ h = (-1 : ℂ) ^ (j : ℕ) := by
     have hh0 : (h : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hnC : (n : ℂ) = 2 * (h : ℂ) := by exact_mod_cast hn
-    rw [circulantRoot_def, ← Complex.exp_nat_mul, hnC,
+    rw [circulantRoot_def, ← Complex.exp_natCast_mul, hnC,
       show (h : ℂ) * (2 * Real.pi * Complex.I * (j : ℕ) / (2 * (h : ℂ))) =
         (j : ℕ) * (Real.pi * Complex.I) by field_simp [hh0],
-      Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+      Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
   rw [hval_h, hmid]
 
 end BlockRowCirculant
@@ -795,14 +800,14 @@ section VandermondeLagrange
 basis polynomial `Lagrange.basis Finset.univ x j`. -/
 noncomputable def lagrangeCoeffMatrix {m : ℕ} {K : Type*} [Field K] (x : Fin m → K) :
     Matrix (Fin m) (Fin m) K :=
-  Matrix.of fun i j ↦ (Lagrange.basis Finset.univ x j).coeff i.1
+  Matrix.of fun i j ↦ (Lagrange.basis Finset.univ x j).coeff i.val
 
 theorem lagrangeCoeffMatrix_def {m : ℕ} {K : Type*} [Field K] (x : Fin m → K) :
-    lagrangeCoeffMatrix x = Matrix.of fun i j ↦ (Lagrange.basis Finset.univ x j).coeff i.1 := rfl
+    lagrangeCoeffMatrix x = Matrix.of fun i j ↦ (Lagrange.basis Finset.univ x j).coeff i.val := rfl
 
 @[simp, grind =] theorem lagrangeCoeffMatrix_apply {m : ℕ} {K : Type*} [Field K]
     (x : Fin m → K) (i j : Fin m) :
-    lagrangeCoeffMatrix x i j = (Lagrange.basis Finset.univ x j).coeff i.1 := rfl
+    lagrangeCoeffMatrix x i j = (Lagrange.basis Finset.univ x j).coeff i.val := rfl
 
 /-- **Vandermonde--Lagrange right inverse identity**: for injective `x : Fin m → K`,
 `Matrix.vandermonde x * lagrangeCoeffMatrix x = 1`. -/
@@ -814,7 +819,7 @@ theorem vandermonde_mul_lagrangeCoeffMatrix {m : ℕ} {K : Type*} [Field K] {x :
     rw [Lagrange.natDegree_basis hx.injOn (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]
     exact Nat.sub_lt i.pos zero_lt_one
   have heval : (Lagrange.basis Finset.univ x j).eval (x i) =
-      ∑ k : Fin m, x i ^ (k : ℕ) * (Lagrange.basis Finset.univ x j).coeff k.1 := by
+      ∑ k : Fin m, x i ^ (k : ℕ) * (Lagrange.basis Finset.univ x j).coeff k.val := by
     rw [Polynomial.eval_eq_sum_range' hdeg, Finset.sum_range]
     exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
   simp_rw [Matrix.vandermonde_apply, lagrangeCoeffMatrix_apply, ← heval]

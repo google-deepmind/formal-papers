@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
@@ -75,7 +76,7 @@ private noncomputable def toFlatCLM (n : ℕ) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   cont := continuous_pi fun p ↦
-    (continuous_apply p.2).comp ((continuous_apply p.1).comp continuous_subtype_val)
+    (continuous_apply p.2).comp ((continuous_apply p.1).comp continuous_subtypeVal)
 
 @[simp]
 private lemma toFlatCLM_apply {n : ℕ} (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) (i j : Fin n) :
@@ -85,7 +86,7 @@ private lemma symPartCLM_toFlatCLM {n : ℕ} (A : selfAdjoint (Matrix (Fin n) (F
     symPartCLM n (toFlatCLM n A) = A := by
   have hA : (A : Matrix (Fin n) (Fin n) ℝ)ᵀ = A := by
     simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      isSelfAdjoint_iff.mp A.2
+      isSelfAdjoint_iff.mp A.property
   apply Subtype.ext; ext i j
   have hij : (A : Matrix (Fin n) (Fin n) ℝ) j i = (A : Matrix (Fin n) (Fin n) ℝ) i j :=
     congr_fun₂ hA i j
@@ -194,7 +195,7 @@ private lemma exists_orth_diag_selfAdjoint {n : ℕ}
     (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     ∃ U : Matrix (Fin n) (Fin n) ℝ, U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧
       (A : Matrix (Fin n) (Fin n) ℝ) = U * Matrix.diagonal (selfAdjointEigenvalues A) * Uᵀ := by
-  let hA := isHermitian_iff_isSelfAdjoint.mpr A.2
+  let hA := isHermitian_iff_isSelfAdjoint.mpr A.property
   let W : Matrix (Fin n) (Fin n) ℝ := hA.eigenvectorUnitary
   have hWWt : W * Wᵀ = 1 := by
     simpa [W, star_eq_conjTranspose] using Unitary.coe_mul_star_self hA.eigenvectorUnitary

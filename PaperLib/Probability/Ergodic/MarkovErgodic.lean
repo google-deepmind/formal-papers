@@ -29,6 +29,12 @@ ergodicity-versus-mixing separation on `(Bool, uniformBoolMeasure)`.
   `ProbabilityTheory.Kernel.Invariant.eq_of_isIrreducible`,
   `ProbabilityTheory.Kernel.Invariant.ae_tendsto_cesaro_of_isIrreducible`,
   `ProbabilityTheory.Kernel.Invariant.tendsto_integral_abs_cesaro_of_isIrreducible`.
+
+## References
+
+* Saikat Sengupta, Koulik Khamaru, Suvrojit Ghosh, Tirthankar Dasgupta, *Design Stability in
+  Adaptive Experiments: Implications for Treatment Effect Estimation*, arXiv:2510.22351 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

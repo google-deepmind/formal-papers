@@ -52,6 +52,11 @@ growth rate $|\beta - \alpha|^{-1/q}$ as $\beta - \alpha \to 0^+$.
     showing nontrivial generalized Lipschitz maps, scale compatibility, and linear growth.
   - `exists_not_isGeneralizedLipschitz_euclidean`: negative witness showing the quadratic map
     $u \mapsto \|u\|^2 e_0$ fails `IsGeneralizedLipschitz` on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Georgy Chargaziya, Alexei Daletskii, *Stochastic differential equations in a scale of Hilbert
+  spaces 2. Global solutions*, arXiv:2107.11875 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -226,7 +231,7 @@ theorem const_embed (a b : ℝ) (E : Type*) [NormedAddCommGroup E] [NormedSpace 
 
 /-- Restriction of a `BanachScale a b` to a subinterval `[a', b'] ⊆ [a, b]`. -/
 @[expose] def restrict {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b) : BanachScale a' b' where
-  space α := B.space ⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩
+  space α := B.space ⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩
   normedAddCommGroup _ := inferInstance
   normedSpace _ := inferInstance
   completeSpace _ := inferInstance
@@ -238,13 +243,14 @@ theorem const_embed (a b : ℝ) (E : Type*) [NormedAddCommGroup E] [NormedSpace 
 
 @[simp]
 theorem restrict_space {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b) (α : Set.Icc a' b') :
-    (B.restrict ha hb).space α = B.space ⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩ := rfl
+    (B.restrict ha hb).space α = B.space ⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩ := rfl
 
 @[simp]
 theorem restrict_embed {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b)
     {α β : Set.Icc a' b'} (h : α ≤ β) :
-    (B.restrict ha hb).embed h = B.embed (show (⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩ :
-      Set.Icc a b) ≤ ⟨β, ⟨ha.trans β.2.1, β.2.2.trans hb⟩⟩ from h) := rfl
+    (B.restrict ha hb).embed h =
+        B.embed (show (⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩ :
+      Set.Icc a b) ≤ ⟨β, ⟨ha.trans β.property.1, β.property.2.trans hb⟩⟩ from h) := rfl
 
 end BanachScale
 
@@ -322,7 +328,7 @@ theorem const_embed (a b : ℝ) (H : Type*) [NormedAddCommGroup H] [InnerProduct
 
 /-- Restriction of a `HilbertScale a b` to a subinterval `[a', b'] ⊆ [a, b]`. -/
 @[expose] def restrict {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b) : HilbertScale a' b' where
-  space α := X.space ⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩
+  space α := X.space ⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩
   normedAddCommGroup _ := inferInstance
   innerProductSpace _ := inferInstance
   completeSpace _ := inferInstance
@@ -334,13 +340,14 @@ theorem const_embed (a b : ℝ) (H : Type*) [NormedAddCommGroup H] [InnerProduct
 
 @[simp]
 theorem restrict_space {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b) (α : Set.Icc a' b') :
-    (X.restrict ha hb).space α = X.space ⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩ := rfl
+    (X.restrict ha hb).space α = X.space ⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩ := rfl
 
 @[simp]
 theorem restrict_embed {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b)
     {α β : Set.Icc a' b'} (h : α ≤ β) :
-    (X.restrict ha hb).embed h = X.embed (show (⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩ :
-      Set.Icc a b) ≤ ⟨β, ⟨ha.trans β.2.1, β.2.2.trans hb⟩⟩ from h) := rfl
+    (X.restrict ha hb).embed h =
+        X.embed (show (⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩ :
+      Set.Icc a b) ≤ ⟨β, ⟨ha.trans β.property.1, β.property.2.trans hb⟩⟩ from h) := rfl
 
 /-- The **Hilbert–Schmidt operator Hilbert scale** `α ↦ HilbertSchmidtOperator U (X.space α)`. -/
 @[expose] noncomputable def hsHilbertScale (U : Type*) [NormedAddCommGroup U]
@@ -412,13 +419,18 @@ attribute [instance] DecreasingBanachScale.normedAddCommGroup DecreasingBanachSc
 /-- Reparametrizing a decreasing Banach scale by `α ↦ a + b - α` gives an increasing scale. -/
 @[expose] def DecreasingBanachScale.toBanachScale {a b : ℝ} (D : DecreasingBanachScale a b) :
     BanachScale a b where
-  space α := D.space ⟨a + b - α, ⟨by linarith [α.2.1, α.2.2], by linarith [α.2.1, α.2.2]⟩⟩
+  space α := D.space ⟨a +
+      b - α, ⟨by linarith [α.property.1, α.property.2], by linarith [α.property.1, α.property.2]⟩⟩
   normedAddCommGroup _ := inferInstance
   normedSpace _ := inferInstance
   completeSpace _ := inferInstance
   embed {α β} h :=
-    D.embed (show (⟨a + b - β, ⟨by linarith [β.2.1, β.2.2], by linarith [β.2.1, β.2.2]⟩⟩ :
-      Set.Icc a b) ≤ ⟨a + b - α, ⟨by linarith [α.2.1, α.2.2], by linarith [α.2.1, α.2.2]⟩⟩ by
+    D.embed (show (⟨a +
+        b - β, ⟨by linarith [β.property.1, β.property.2], by linarith [β.property.1,
+            β.property.2]⟩⟩ :
+      Set.Icc a b) ≤
+          ⟨a + b - α, ⟨by linarith [α.property.1, α.property.2], by linarith [α.property.1,
+              α.property.2]⟩⟩ by
         change a + b - (β : ℝ) ≤ a + b - (α : ℝ); linarith [Subtype.coe_le_coe.mpr h])
   embed_refl _ := D.embed_refl _
   embed_comp _ _ := D.embed_comp _ _
@@ -427,13 +439,18 @@ attribute [instance] DecreasingBanachScale.normedAddCommGroup DecreasingBanachSc
 
 /-- Reparametrizing an increasing `BanachScale a b` by `α ↦ a + b - α` gives a decreasing scale. -/
 @[expose] def BanachScale.reverse {a b : ℝ} (B : BanachScale a b) : DecreasingBanachScale a b where
-  space α := B.space ⟨a + b - α, ⟨by linarith [α.2.1, α.2.2], by linarith [α.2.1, α.2.2]⟩⟩
+  space α := B.space ⟨a +
+      b - α, ⟨by linarith [α.property.1, α.property.2], by linarith [α.property.1, α.property.2]⟩⟩
   normedAddCommGroup _ := inferInstance
   normedSpace _ := inferInstance
   completeSpace _ := inferInstance
   embed {α β} h :=
-    B.embed (show (⟨a + b - α, ⟨by linarith [α.2.1, α.2.2], by linarith [α.2.1, α.2.2]⟩⟩ :
-      Set.Icc a b) ≤ ⟨a + b - β, ⟨by linarith [β.2.1, β.2.2], by linarith [β.2.1, β.2.2]⟩⟩ by
+    B.embed (show (⟨a +
+        b - α, ⟨by linarith [α.property.1, α.property.2], by linarith [α.property.1,
+            α.property.2]⟩⟩ :
+      Set.Icc a b) ≤
+          ⟨a + b - β, ⟨by linarith [β.property.1, β.property.2], by linarith [β.property.1,
+              β.property.2]⟩⟩ by
         change a + b - (α : ℝ) ≤ a + b - (β : ℝ); linarith [Subtype.coe_le_coe.mpr h])
   embed_refl _ := B.embed_refl _
   embed_comp _ _ := B.embed_comp _ _
@@ -444,12 +461,16 @@ attribute [instance] DecreasingBanachScale.normedAddCommGroup DecreasingBanachSc
 theorem DecreasingBanachScale.toBanachScale_space {a b : ℝ} (D : DecreasingBanachScale a b)
     (α : Set.Icc a b) :
     D.toBanachScale.space α =
-      D.space ⟨a + b - α, ⟨by linarith [α.2.1, α.2.2], by linarith [α.2.1, α.2.2]⟩⟩ := rfl
+      D.space ⟨a + b - α,
+        ⟨by linarith [α.property.1, α.property.2],
+          by linarith [α.property.1, α.property.2]⟩⟩ := rfl
 
 @[simp]
 theorem BanachScale.reverse_space {a b : ℝ} (B : BanachScale a b) (α : Set.Icc a b) :
     B.reverse.space α =
-      B.space ⟨a + b - α, ⟨by linarith [α.2.1, α.2.2], by linarith [α.2.1, α.2.2]⟩⟩ := rfl
+      B.space ⟨a + b - α,
+        ⟨by linarith [α.property.1, α.property.2],
+          by linarith [α.property.1, α.property.2]⟩⟩ := rfl
 
 end BanachAndHilbertScales
 
@@ -608,13 +629,13 @@ theorem linear_growth_of_uniform_zero_bound (hf : HasGeneralizedLipschitzConst B
   obtain ⟨C, hC0, hC⟩ := h0
   rcases le_or_gt b a with hba | hab
   · refine ⟨1, zero_lt_one, fun {α β} h ↦ ?_⟩
-    exfalso; linarith [α.2.1, β.2.2, (show (α : ℝ) < β from h)]
+    exfalso; linarith [α.property.1, β.property.2, (show (α : ℝ) < β from h)]
   · have hq : 0 < q := hf.q_pos
     let M : ℝ := C * (b - a) ^ (1 / q)
     refine hf.linear_growth_of_zero_bound ⟨M,
       mul_nonneg hC0 (Real.rpow_nonneg (sub_nonneg.mpr hab.le) _), fun {α β} h ↦ ?_⟩
     have hβα_pos : 0 < (β : ℝ) - (α : ℝ) := sub_pos.mpr h
-    have hβα_le : (β : ℝ) - (α : ℝ) ≤ b - a := by linarith [α.2.1, β.2.2]
+    have hβα_le : (β : ℝ) - (α : ℝ) ≤ b - a := by linarith [α.property.1, β.property.2]
     have hpow_le : ((β : ℝ) - (α : ℝ)) ^ (1 / q) ≤ (b - a) ^ (1 / q) :=
       Real.rpow_le_rpow hβα_pos.le hβα_le (by positivity)
     have hpow_pos : 0 < ((β : ℝ) - (α : ℝ)) ^ (1 / q) := Real.rpow_pos_of_pos hβα_pos _
@@ -629,7 +650,7 @@ theorem linear_growth_of_uniform_zero_bound (hf : HasGeneralizedLipschitzConst B
 theorem linear_growth_of_anchor (hf : HasGeneralizedLipschitzConst B₁ B₂ q L f)
     {hab : a < b} (y₀ : B₂.space ⟨a, ⟨le_rfl, hab.le⟩⟩)
     (hy₀ : ∀ {α β : Set.Icc a b} (h : α < β),
-      f h 0 = B₂.embed (show (⟨a, ⟨le_rfl, hab.le⟩⟩ : Set.Icc a b) ≤ β from β.2.1) y₀) :
+      f h 0 = B₂.embed (show (⟨a, ⟨le_rfl, hab.le⟩⟩ : Set.Icc a b) ≤ β from β.property.1) y₀) :
     ∃ K > 0, ∀ {α β : Set.Icc a b} (h : α < β) (u : B₁.space α),
       ‖f h u‖ ≤ (K / ((β : ℝ) - (α : ℝ)) ^ (1 / q)) * (1 + ‖u‖) :=
   hf.linear_growth_of_uniform_zero_bound ⟨‖y₀‖, norm_nonneg y₀, fun h ↦ by
@@ -639,8 +660,8 @@ theorem linear_growth_of_anchor (hf : HasGeneralizedLipschitzConst B₁ B₂ q L
 theorem restrict (hf : HasGeneralizedLipschitzConst B₁ B₂ q L f) {a' b' : ℝ}
     (ha : a ≤ a') (hb : b' ≤ b) :
     HasGeneralizedLipschitzConst (B₁.restrict ha hb) (B₂.restrict ha hb) q L
-      (fun {α β} (h : α < β) u ↦ f (show (⟨α, ⟨ha.trans α.2.1, α.2.2.trans hb⟩⟩ :
-        Set.Icc a b) < ⟨β, ⟨ha.trans β.2.1, β.2.2.trans hb⟩⟩ from h) u) :=
+      (fun {α β} (h : α < β) u ↦ f (show (⟨α, ⟨ha.trans α.property.1, α.property.2.trans hb⟩⟩ :
+        Set.Icc a b) < ⟨β, ⟨ha.trans β.property.1, β.property.2.trans hb⟩⟩ from h) u) :=
   ⟨hf.q_pos, hf.L_pos, fun hα hβ h₁ h₂ u ↦ hf.isScaleCompatible hα hβ h₁ h₂ u,
     fun h u v ↦ hf.norm_sub_le h u v⟩
 
@@ -654,7 +675,7 @@ theorem mono_exp (hf : HasGeneralizedLipschitzConst B₁ B₂ q L f)
     lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   refine ⟨hq', mul_pos hf.L_pos hmax_pos, hf.isScaleCompatible, fun {α β} h u v ↦ ?_⟩
   have hβα_pos : 0 < (β : ℝ) - (α : ℝ) := sub_pos.mpr h
-  have hβα_le : (β : ℝ) - (α : ℝ) ≤ b - a := by linarith [α.2.1, β.2.2]
+  have hβα_le : (β : ℝ) - (α : ℝ) ≤ b - a := by linarith [α.property.1, β.property.2]
   have hexp_nonneg : 0 ≤ 1 / q' - 1 / q := sub_nonneg.mpr (one_div_le_one_div_of_le hq' hqq')
   have hpow_le : ((β : ℝ) - (α : ℝ)) ^ (1 / q' - 1 / q) ≤ max 1 ((b - a) ^ (1 / q' - 1 / q)) :=
     (Real.rpow_le_rpow hβα_pos.le hβα_le hexp_nonneg).trans (le_max_right _ _)
@@ -691,7 +712,7 @@ theorem isGeneralizedLipschitz_of_uniform_lipschitz {a b q M : ℝ} (hab : a < b
     rw [B.embed_comp_apply h₁.le hβ, ← B.embed_comp_apply hα h₂.le, hcompat hα u]
   · intro α β h u v
     have hβα_pos : 0 < (β : ℝ) - (α : ℝ) := sub_pos.mpr h
-    have hβα_le : (β : ℝ) - (α : ℝ) ≤ b - a := by linarith [α.2.1, β.2.2]
+    have hβα_le : (β : ℝ) - (α : ℝ) ≤ b - a := by linarith [α.property.1, β.property.2]
     have hpow_pos : 0 < ((β : ℝ) - (α : ℝ)) ^ (1 / q) := Real.rpow_pos_of_pos hβα_pos _
     have hpow_le : ((β : ℝ) - (α : ℝ)) ^ (1 / q) ≤ (b - a) ^ (1 / q) :=
       Real.rpow_le_rpow hβα_pos.le hβα_le (by positivity)
@@ -727,7 +748,8 @@ private lemma expWeightSeq_add {δ₁ δ₂ : ℝ} (h₁ : 0 ≤ δ₁) (h₂ : 
 
 private lemma norm_expWeightSeq_le_one {δ : ℝ} (hδ : 0 ≤ δ) : ‖expWeightSeq δ hδ‖ ≤ 1 := by
   refine lp.norm_le_of_forall_le zero_le_one fun n ↦ ?_
-  simp only [expWeightSeq, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff]
+  simp only [expWeightSeq, lp.coe_mk, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),
+    Real.exp_le_one_iff]
   nlinarith [Nat.cast_nonneg (α := ℝ) n]
 
 private lemma diagonalCLM_expWeightSeq_injective {δ : ℝ} (hδ : 0 ≤ δ) :
@@ -769,7 +791,8 @@ private noncomputable def expTailVec (β : ℝ) (hβ : 0 < β) : ℓ^2(ℕ, ℝ)
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       exact Real.exp_lt_one_iff.mpr (by linarith)
     refine (summable_geometric_of_norm_lt_one hr).congr fun n ↦ ?_
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs, ← Real.exp_nat_mul]
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs, ←
+        Real.exp_natCast_mul]
     congr 1; push_cast; ring⟩
 
 private lemma norm_expTailVec_sq (β : ℝ) (hβ : 0 < β) :
@@ -779,7 +802,7 @@ private lemma norm_expTailVec_sq (β : ℝ) (hβ : 0 < β) :
   rw [hlp]
   have hterm (n : ℕ) : (expTailVec β hβ n) ^ 2 = (Real.exp (-2 * β)) ^ n := by
     change (Real.exp (-β * (n : ℝ))) ^ 2 = (Real.exp (-2 * β)) ^ n
-    rw [sq, ← Real.exp_add, ← Real.exp_nat_mul]; congr 1; ring
+    rw [sq, ← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; ring
   simp_rw [hterm]
   exact tsum_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by linarith))
 
@@ -879,17 +902,17 @@ theorem exists_isGeneralizedLipschitz_not_linear_growth.{u} :
           (K / ((β : ℝ) - (α : ℝ)) ^ (1 / 3 : ℝ)) * (1 + ‖u‖) < ‖f h u‖ := by
   let B₀ := expWeightedHilbertScale.toBanachScale
   let f₀ : ∀ {α β : Set.Icc (0 : ℝ) 1}, α < β → B₀.space α → B₀.space β :=
-    fun {α β} h _ ↦ expTailVec (β : ℝ) (lt_of_le_of_lt α.2.1 h)
+    fun {α β} h _ ↦ expTailVec (β : ℝ) (lt_of_le_of_lt α.property.1 h)
   have hf₀ : HasGeneralizedLipschitzConst B₀ B₀ 3 1 f₀ := by
     refine ⟨by norm_num, zero_lt_one, ?_, ?_⟩
     · intro α α' β β' _ hβ h₁ h₂ u
       change lp.diagonalCLM (expWeightSeq ((β' : ℝ) - (β : ℝ)) (sub_nonneg.mpr hβ))
-        (expTailVec (β : ℝ) (lt_of_le_of_lt α.2.1 h₁)) =
-        expTailVec (β' : ℝ) (lt_of_le_of_lt α'.2.1 h₂)
+        (expTailVec (β : ℝ) (lt_of_le_of_lt α.property.1 h₁)) =
+        expTailVec (β' : ℝ) (lt_of_le_of_lt α'.property.1 h₂)
       apply lp.ext; ext n
       change lp.diagonalCLM (p := 2) (expWeightSeq ((β' : ℝ) - (β : ℝ)) (sub_nonneg.mpr hβ))
-        (expTailVec (β : ℝ) (lt_of_le_of_lt α.2.1 h₁)) n =
-        expTailVec (β' : ℝ) (lt_of_le_of_lt α'.2.1 h₂) n
+        (expTailVec (β : ℝ) (lt_of_le_of_lt α.property.1 h₁)) n =
+        expTailVec (β' : ℝ) (lt_of_le_of_lt α'.property.1 h₂) n
       rw [lp.diagonalCLM_apply]
       change Real.exp (-((β' : ℝ) - (β : ℝ)) * (n : ℝ)) * Real.exp (-(β : ℝ) * (n : ℝ)) =
         Real.exp (-(β' : ℝ) * (n : ℝ))
@@ -936,7 +959,7 @@ theorem exists_isGeneralizedLipschitz_euclidean.{u} :
     refine ⟨by norm_num, by norm_num, fun _ _ _ _ _ ↦ rfl, fun {α β} h u v ↦ ?_⟩
     have hβα_pos : 0 < (β : ℝ) - (α : ℝ) := sub_pos.mpr h
     have hpow_le : ((β : ℝ) - (α : ℝ)) ^ (1 / 3 : ℝ) ≤ 1 :=
-      Real.rpow_le_one hβα_pos.le (by linarith [α.2.1, β.2.2]) (by norm_num)
+      Real.rpow_le_one hβα_pos.le (by linarith [α.property.1, β.property.2]) (by norm_num)
     have hpow_pos : 0 < ((β : ℝ) - (α : ℝ)) ^ (1 / 3 : ℝ) := Real.rpow_pos_of_pos hβα_pos _
     let u' : EuclideanSpace ℝ (Fin 2) := u
     let v' : EuclideanSpace ℝ (Fin 2) := v

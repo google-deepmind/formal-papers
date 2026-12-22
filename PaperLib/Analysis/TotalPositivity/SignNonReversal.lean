@@ -39,6 +39,12 @@ nonsingular total-nonnegativity lemma, and concrete `Fin 2` / `Fin 3` witnesses.
   `Matrix.exists_isTotallyNonneg_not_isTotallyPositive_isPMatrix_finTwo`,
   `Matrix.exists_isTotallyNonneg_det_zero_not_isPMatrix_finTwo`,
   `Matrix.exists_det_ne_zero_not_isTotallyNonneg_not_isPMatrix_finTwo`.
+
+## References
+
+* Projesh Nath Choudhury, *Characterizing total positivity: Single vector tests via linear
+  complementarity, sign non‐reversal and variation diminution*, arXiv:2103.05624 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,16 +108,16 @@ section AltSignOrthant
 /-- The **strictly alternating-sign open orthant** in `Fin n → ℝ`: vectors with all coordinates
 nonzero and strictly opposite signs on adjacent coordinates. -/
 def altSignOrthant (n : ℕ) : Set (Fin n → ℝ) :=
-  {x | (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.1 + 1 = j.1 → x i * x j < 0}
+  {x | (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.val + 1 = j.val → x i * x j < 0}
 
 theorem altSignOrthant_def (n : ℕ) :
     altSignOrthant n =
-      {x : Fin n → ℝ | (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.1 + 1 = j.1 → x i * x j < 0} := rfl
+      {x : Fin n → ℝ | (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.val + 1 = j.val → x i * x j < 0} := rfl
 
 @[simp, grind =]
 theorem mem_altSignOrthant_iff {n : ℕ} {x : Fin n → ℝ} :
     x ∈ altSignOrthant n ↔
-      (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.1 + 1 = j.1 → x i * x j < 0 := Iff.rfl
+      (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.val + 1 = j.val → x i * x j < 0 := Iff.rfl
 
 /-- Every vector in `altSignOrthant (n + 1)` is nonzero. -/
 theorem mem_altSignOrthant_ne_zero {n : ℕ} {x : Fin (n + 1) → ℝ}
@@ -140,17 +146,17 @@ private lemma neg_one_pow_mul_self (n : ℕ) : (-1 : ℝ) ^ n * (-1 : ℝ) ^ n =
   rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
 
 private lemma mem_altSignOrthant_of_neg_one_pow_mul {r : ℕ} {c : Fin r → ℝ}
-    (hc : ∀ i, 0 < c i) : (fun i : Fin r ↦ (-1 : ℝ) ^ i.1 * c i) ∈ altSignOrthant r := by
+    (hc : ∀ i, 0 < c i) : (fun i : Fin r ↦ (-1 : ℝ) ^ i.val * c i) ∈ altSignOrthant r := by
   refine ⟨fun i ↦ mul_ne_zero (pow_ne_zero _ (by norm_num)) (hc i).ne', fun i j hij ↦ ?_⟩
-  rw [show ((-1 : ℝ) ^ i.1 * c i) * ((-1 : ℝ) ^ j.1 * c j) =
-      ((-1 : ℝ) ^ i.1 * (-1 : ℝ) ^ j.1) * (c i * c j) by ring,
-    show (-1 : ℝ) ^ i.1 * (-1 : ℝ) ^ j.1 = -1 by
+  rw [show ((-1 : ℝ) ^ i.val * c i) * ((-1 : ℝ) ^ j.val * c j) =
+      ((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val) * (c i * c j) by ring,
+    show (-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val = -1 by
       rw [← hij, pow_add, pow_one, ← mul_assoc, neg_one_pow_mul_self, one_mul], neg_one_mul]
   exact neg_lt_zero.mpr (mul_pos (hc i) (hc j))
 
 private lemma adjugate_col_zero_apply_eq {s : ℕ} (A : Matrix (Fin (s + 1)) (Fin (s + 1)) ℝ)
     (i : Fin (s + 1)) : (A.adjugate *ᵥ Pi.single 0 1) i =
-      (-1 : ℝ) ^ i.1 * (A.submatrix (0 : Fin (s + 1)).succAbove i.succAbove).det := by
+      (-1 : ℝ) ^ i.val * (A.submatrix (0 : Fin (s + 1)).succAbove i.succAbove).det := by
   simp [mulVec_single, adjugate_fin_succ_eq_det_submatrix]
 
 /-- For `r ≥ 1`, if every `(r - 1) × (r - 1)` minor of `A : Matrix (Fin r) (Fin r) ℝ` is strictly
@@ -160,7 +166,7 @@ theorem adjugate_col_zero_mem_altSignOrthant {r : ℕ} (hr : 1 ≤ r) {A : Matri
       0 < (A.submatrix rows cols).det) : A.adjugate *ᵥ Pi.single ⟨0, hr⟩ 1 ∈ altSignOrthant r := by
   obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
   rw [show A.adjugate *ᵥ Pi.single (⟨0, hr⟩ : Fin (s + 1)) 1 = fun i : Fin (s + 1) ↦
-      (-1 : ℝ) ^ i.1 * (A.submatrix (0 : Fin (s + 1)).succAbove i.succAbove).det from
+      (-1 : ℝ) ^ i.val * (A.submatrix (0 : Fin (s + 1)).succAbove i.succAbove).det from
     funext (adjugate_col_zero_apply_eq A)]
   exact mem_altSignOrthant_of_neg_one_pow_mul fun i ↦
     hmin (Fin.strictMono_succAbove 0) (Fin.strictMono_succAbove i)
@@ -201,8 +207,8 @@ theorem isTotallyPositiveOfOrder_tfae_signNonReversal {m n : ℕ} (k : ℕ)
       ((hA.submatrix hrows hcols).mono (by simpa using hrk))).isPMatrix
   tfae_have 2 → 3 := fun h r hr1 hrk i₀ j₀ hi hj ↦ by
     rw [contiguousSubmatrix_def]
-    exact (h hr1 hrk (fun a b hab ↦ by change i₀ + a.1 < i₀ + b.1; omega)
-      (fun a b hab ↦ by change j₀ + a.1 < j₀ + b.1; omega)).mono (Set.subset_univ _)
+    exact (h hr1 hrk (fun a b hab ↦ by change i₀ + a.val < i₀ + b.val; omega)
+      (fun a b hab ↦ by change j₀ + a.val < j₀ + b.val; omega)).mono (Set.subset_univ _)
   tfae_have 3 → 1 := fun h ↦ by
     rw [isTotallyPositiveOfOrder_iff_hasPosContiguousMinorsOfOrder]
     have hrec : ∀ t : ℕ, t ≤ k → A.HasPosContiguousMinorsOfOrder t := by
@@ -220,8 +226,8 @@ theorem isTotallyPositiveOfOrder_tfae_signNonReversal {m n : ℕ} (k : ℕ)
           let B := A.contiguousSubmatrix (s + 1) hi hj
           have hB_TPs : B.IsTotallyPositiveOfOrder s := by
             dsimp only [B]; rw [contiguousSubmatrix_def]
-            exact hTPs.submatrix (fun a b hab ↦ by change i₀ + a.1 < i₀ + b.1; omega)
-              (fun a b hab ↦ by change j₀ + a.1 < j₀ + b.1; omega)
+            exact hTPs.submatrix (fun a b hab ↦ by change i₀ + a.val < i₀ + b.val; omega)
+              (fun a b hab ↦ by change j₀ + a.val < j₀ + b.val; omega)
           let z : Fin (s + 1) → ℝ := B.adjugate *ᵥ Pi.single 0 1
           have hz_mem := adjugate_col_zero_mem_altSignOrthant (Nat.succ_pos s)
             (fun r c hr hc ↦ hB_TPs le_rfl hr hc)
@@ -256,14 +262,15 @@ theorem principalMinor_add_diagonal_pos {ι : Type*} [DecidableEq ι] {A : Matri
     (s : Finset ι) : 0 < (A + diagonal d).principalMinor s := by
   let As : Matrix s s ℝ := A.submatrix Subtype.val Subtype.val
   have hsub : (A + diagonal d).submatrix (Subtype.val : s → ι) Subtype.val =
-      As + diagonal (fun j : s ↦ d j.1) := by ext r c; by_cases hrc : r = c <;> simp [As, hrc]
+      As + diagonal (fun j : s ↦ d j.val) := by ext r c; by_cases hrc : r = c <;> simp [As, hrc]
   rw [principalMinor_def, hsub, det_add_diagonal_eq_sum_principalMinor]
-  have h0 : 0 < (∏ j ∈ (∅ : Finset s)ᶜ, d j.1) * As.principalMinor ∅ := by
-    rw [principalMinor_empty, mul_one, Finset.compl_empty]; exact Finset.prod_pos fun j _ ↦ hd j.1
+  have h0 : 0 < (∏ j ∈ (∅ : Finset s)ᶜ, d j.val) * As.principalMinor ∅ := by
+    rw [principalMinor_empty, mul_one, Finset.compl_empty]
+    exact Finset.prod_pos fun j _ ↦ hd j.val
   refine lt_of_lt_of_le h0 (Finset.single_le_sum
-    (f := fun t : Finset s ↦ (∏ j ∈ tᶜ, d j.1) * As.principalMinor t) (fun t _ ↦ ?_)
+    (f := fun t : Finset s ↦ (∏ j ∈ tᶜ, d j.val) * As.principalMinor t) (fun t _ ↦ ?_)
     (Finset.mem_univ ∅))
-  refine mul_nonneg (Finset.prod_nonneg fun j _ ↦ (hd j.1).le) ?_
+  refine mul_nonneg (Finset.prod_nonneg fun j _ ↦ (hd j.val).le) ?_
   let emb : s ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
   change 0 ≤ (A.submatrix emb emb).principalMinor t
   rw [principalMinor_submatrix A emb t]; exact hA (t.map emb)
@@ -359,21 +366,23 @@ theorem isTotallyNonnegOfOrder_tfae_nonStrictSignNonReversal {m n : ℕ} (k : �
               rw [adjugate_mul, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one],
               Matrix.mul_apply] at hneg
             exact hneg.ne (Finset.sum_eq_zero fun j _ ↦ by rw [hrow0 j, zero_mul])
-          let d : Fin (s + 1) → ℝ := fun j ↦ (-1 : ℝ) ^ j.1
+          let d : Fin (s + 1) → ℝ := fun j ↦ (-1 : ℝ) ^ j.val
           let z : Fin (s + 1) → ℝ := B.adjugate *ᵥ d
-          have hz_eq : z = fun i ↦ (-1 : ℝ) ^ i.1 * S i := by
+          have hz_eq : z = fun i ↦ (-1 : ℝ) ^ i.val * S i := by
             ext i; simp only [z, mulVec, dotProduct, d, S, Finset.mul_sum]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            rw [adjugate_fin_succ_eq_det_submatrix, show (-1 : ℝ) ^ (j.1 + i.1) *
-                (B.submatrix j.succAbove i.succAbove).det * (-1 : ℝ) ^ j.1 =
-                ((-1 : ℝ) ^ i.1 * ((-1 : ℝ) ^ j.1 * (-1 : ℝ) ^ j.1)) *
-                  (B.submatrix j.succAbove i.succAbove).det by rw [add_comm j.1 i.1, pow_add]; ring,
+            rw [adjugate_fin_succ_eq_det_submatrix, show (-1 : ℝ) ^ (j.val + i.val) *
+                (B.submatrix j.succAbove i.succAbove).det * (-1 : ℝ) ^ j.val =
+                ((-1 : ℝ) ^ i.val * ((-1 : ℝ) ^ j.val * (-1 : ℝ) ^ j.val)) *
+                  (B.submatrix j.succAbove i.succAbove).det by
+                  rw [add_comm j.val i.val, pow_add]; ring,
               neg_one_pow_mul_self, mul_one]
           have hz_mem : z ∈ altSignOrthant (s + 1) :=
             hz_eq ▸ mem_altSignOrthant_of_neg_one_pow_mul hS_pos
           obtain ⟨i, _, hi_nn⟩ := h (Nat.succ_pos s) hsk hrows hcols z hz_mem
             (mem_altSignOrthant_ne_zero hz_mem)
-          rw [show z i * (B *ᵥ z) i = ((-1 : ℝ) ^ i.1 * (-1 : ℝ) ^ i.1) * (S i * B.det) by
+          rw [show z i * (B *ᵥ z) i =
+                ((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ i.val) * (S i * B.det) by
               have hBz : B *ᵥ z = B.det • d := by
                 rw [mulVec_mulVec, mul_adjugate, smul_mulVec, one_mulVec]
               rw [hBz, Pi.smul_apply, smul_eq_mul, hz_eq]; dsimp only [d]; ring,
@@ -608,12 +617,12 @@ end KoteljanskiiAndKarlin
 section Witnesses
 
 private def finThreeMat (a₀₀ a₀₁ a₀₂ a₁₀ a₁₁ a₁₂ a₂₀ a₂₁ a₂₂ : ℝ) :
-    Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦ match i.1, j.1 with
+    Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦ match i.val, j.val with
   | 0, 0 => a₀₀ | 0, 1 => a₀₁ | 0, 2 => a₀₂ | 1, 0 => a₁₀ | 1, 1 => a₁₁
   | 1, 2 => a₁₂ | 2, 0 => a₂₀ | 2, 1 => a₂₁ | _, _ => a₂₂
 
 private lemma strictMono_fin_two_eq_id {f : Fin 2 → Fin 2} (hf : StrictMono f) : f = id := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
   ext i; fin_cases i <;> simp <;> omega
 
 private lemma isTotallyNonneg_finTwo_of (A : Matrix (Fin 2) (Fin 2) ℝ)
@@ -652,7 +661,7 @@ private lemma finTwo_alt_mem :
   ⟨fun i ↦ by fin_cases i <;> norm_num, fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all⟩
 
 private lemma finThree_alt_mem_of {a b c : ℝ} (ha : 0 < a) (hb : b < 0) (hc : 0 < c) :
-    (fun i : Fin 3 ↦ match i.1 with | 0 => a | 1 => b | _ => c) ∈ altSignOrthant 3 :=
+    (fun i : Fin 3 ↦ match i.val with | 0 => a | 1 => b | _ => c) ∈ altSignOrthant 3 :=
   ⟨fun i ↦ by fin_cases i <;> simp [ha.ne', hb.ne, hc.ne'], fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> simp_all [mul_neg_of_pos_of_neg, mul_neg_of_neg_of_pos]⟩
 
@@ -672,7 +681,7 @@ totally positive, hence satisfies strict sign non-reversal on `Set.univ`. -/
 theorem exists_isTotallyPositive_hasSignNonReversalOn_finTwo :
     ∃ A : Matrix (Fin 2) (Fin 2) ℝ, A.IsTotallyPositive ∧ A.HasSignNonReversalOn Set.univ := by
   let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with | 0, 0 => 3 | 0, 1 => 1 | 1, 0 => 2 | _, _ => 2
+    match i.val, j.val with | 0, 0 => 3 | 0, 1 => 1 | 1, 0 => 2 | _, _ => 2
   have hTP := isTotallyPositive_finTwo_of A
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [A]) (by rw [det_fin_two]; norm_num [A])
   exact ⟨A, hTP, (isPMatrix_iff_hasSignNonReversalOn_univ A).mp hTP.isPMatrix⟩
@@ -725,7 +734,7 @@ theorem exists_isTotallyPositiveOfOrder_two_not_hasSignNonReversalOn_finThree :
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [A, finThreeMat])
   refine ⟨A, hTP2, ((isTotallyPositiveOfOrder_tfae_signNonReversal 2 A).out 1 2).mp hTP2,
     fun hsnr3 ↦ ?_⟩
-  let x : Fin 3 → ℝ := fun i ↦ match i.1 with | 0 => 1 | 1 => -2 | _ => 1
+  let x : Fin 3 → ℝ := fun i ↦ match i.val with | 0 => 1 | 1 => -2 | _ => 1
   obtain ⟨i, hi⟩ := hsnr3 x (finThree_alt_mem_of (by norm_num) (by norm_num) (by norm_num))
     (fun h0 ↦ by simpa [x] using congrFun h0 0)
   rw [show (A *ᵥ x) i = 0 by fin_cases i <;> simp [A, finThreeMat, x, mulVec, dotProduct,
@@ -743,7 +752,7 @@ theorem exists_isTotallyPositiveOfOrder_two_not_hasNonStrictSignNonReversalOn_fi
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [A, finThreeMat])
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [A, finThreeMat])
   refine ⟨A, hTP2, hTP2.isTotallyNonnegOfOrder, fun hns ↦ ?_⟩
-  let x : Fin 3 → ℝ := fun i ↦ match i.1 with | 0 => 12 | 1 => -27 | _ => 16
+  let x : Fin 3 → ℝ := fun i ↦ match i.val with | 0 => 12 | 1 => -27 | _ => 16
   obtain ⟨i, _, hi⟩ := hns x (finThree_alt_mem_of (by norm_num) (by norm_num) (by norm_num))
     (fun h0 ↦ by simpa [x] using congrFun h0 0)
   fin_cases i <;> simp [A, finThreeMat, x, mulVec, dotProduct, Fin.sum_univ_three] at hi <;>
@@ -779,7 +788,8 @@ therefore not totally nonnegative. -/
 theorem exists_nonneg_not_koteljanskii_finThree :
     ∃ (B : Matrix (Fin 3) (Fin 3) ℝ) (s : Finset (Fin 3)), (∀ i j, 0 ≤ B i j) ∧
       B.principalMinor s * B.principalMinor sᶜ < B.det ∧ ¬ B.IsTotallyNonneg := by
-  let B : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦ if (i.1 + 1) % 3 = j.1 then 1 else 0
+  let B : Matrix (Fin 3) (Fin 3) ℝ :=
+    Matrix.of fun i j ↦ if (i.val + 1) % 3 = j.val then 1 else 0
   have hdet : B.det = 1 := by rw [det_fin_three]; norm_num [B]
   have hpm0 : B.principalMinor ({0} : Finset (Fin 3)) = 0 := by
     rw [principalMinor_singleton]; norm_num [B]
@@ -797,7 +807,7 @@ is therefore a P-matrix. -/
 theorem exists_isTotallyNonneg_not_isTotallyPositive_isPMatrix_finTwo :
     ∃ A : Matrix (Fin 2) (Fin 2) ℝ,
       A.IsTotallyNonneg ∧ ¬ A.IsTotallyPositive ∧ A.det ≠ 0 ∧ A.IsPMatrix := by
-  let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.1 ≤ j.1 then 1 else 0
+  let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.val ≤ j.val then 1 else 0
   have hTN := isTotallyNonneg_finTwo_of A
     (fun i j ↦ by dsimp [A]; split_ifs <;> norm_num) (by rw [det_fin_two]; norm_num [A])
   have hdet : A.det ≠ 0 := by rw [det_fin_two]; norm_num [A]

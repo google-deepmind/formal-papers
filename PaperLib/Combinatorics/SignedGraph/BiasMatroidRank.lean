@@ -12,7 +12,6 @@ import PaperLib.Combinatorics.Graph.Tree
 import Mathlib.Tactic
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 import TauCeti.Combinatorics.Graph.Connectivity.Component
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Spanning Sets, Rank Formula, Incidence Matrix Rank, and Coloops of Bias Matroids
@@ -33,6 +32,11 @@ of a loopless-links `SignedBidirectedGraph V E` under standard Lean axioms:
 3. **Coloops**: `signedMatroid_coloop_iff_balancedCompCount`, `signedMatroid_coloop_iff`, and
    `biasMatroid_coloop_iff` characterize coloops of `Γ.signedMatroid` and `Γ.biasMatroid τ` via
    balanced-component increase and graph-theoretic bridge/balance conditions.
+
+## References
+
+* Eleon Bach, Matthias Beck, Sophie Rehberg, *Acyclotopes and Tocyclotopes*, arXiv:2409.15227
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,23 +74,23 @@ private lemma mapEdgeSpec_flags {V₁ V₂ : Type*} (fV : V₁ → V₂) (s : Si
 
 private lemma induceComponent_mapEdgeSpec {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent) (e : Γ.compEdges K) :
-    mapEdgeSpec Subtype.val ((Γ.induceComponent K).edge e) = Γ.edge e.1 := by
+    mapEdgeSpec Subtype.val ((Γ.induceComponent K).edge e) = Γ.edge e.val := by
   have hed : (Γ.induceComponent K).edge e =
-      match h : Γ.edge e.1 with
-      | .posLink u v => .posLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-          ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-      | .negLink u v => .negLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-          ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-      | .negLoop v => .negLoop ⟨v, e.2 v (by rw [h]; rfl)⟩
-      | .halfedge v => .halfedge ⟨v, e.2 v (by rw [h]; rfl)⟩ := rfl
+      match h : Γ.edge e.val with
+      | .posLink u v => .posLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+          ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+      | .negLink u v => .negLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+          ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+      | .negLoop v => .negLoop ⟨v, e.property v (by rw [h]; rfl)⟩
+      | .halfedge v => .halfedge ⟨v, e.property v (by rw [h]; rfl)⟩ := rfl
   split at hed <;> rename_i h <;> rw [hed] <;> exact h.symm
 
 private lemma induceComponent_restrictEdges_mapEdgeSpec {V E : Type*}
     (Γ : SignedBidirectedGraph V E) (F : Set E)
     (K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent)
     (e : (Γ.restrictEdges F).compEdges K) :
-    mapEdgeSpec Subtype.val (((Γ.restrictEdges F).induceComponent K).edge e) = Γ.edge e.1.1 :=
-  (induceComponent_mapEdgeSpec _ K e).trans (restrictEdges_edge Γ F e.1)
+    mapEdgeSpec Subtype.val (((Γ.restrictEdges F).induceComponent K).edge e) = Γ.edge e.val.val :=
+  (induceComponent_mapEdgeSpec _ K e).trans (restrictEdges_edge Γ F e.val)
 
 private lemma switchVertices_edge_eq {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (A : Set V) (e : E) :
@@ -155,10 +159,11 @@ private lemma mapEdgeSpec_isLink_imp {V₁ V₂ E₁ E₂ : Type*}
 private lemma induceComponent_restrictEdges_isLink_iff {V E : Type*}
     (Γ : SignedBidirectedGraph V E) (F : Set E)
     (K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent)
-    (e : (Γ.restrictEdges F).compEdges K) (x y : V(K.1)) :
+    (e : (Γ.restrictEdges F).compEdges K) (x y : V(K.val)) :
     ((Γ.restrictEdges F).induceComponent K).toLinkGraph.IsLink e x y ↔
-      Γ.toLinkGraph.IsLink e.1.1 x.1 y.1 := by
-  rw [← Γ.toLinkGraph_restrictEdges_isLink F e.1 x.1 y.1, toLinkGraph_isLink, toLinkGraph_isLink]
+      Γ.toLinkGraph.IsLink e.val.val x.val y.val := by
+  rw [← Γ.toLinkGraph_restrictEdges_isLink F e.val x.val y.val, toLinkGraph_isLink,
+    toLinkGraph_isLink]
   have hed := induceComponent_mapEdgeSpec (Γ.restrictEdges F) K e
   cases hs : ((Γ.restrictEdges F).induceComponent K).edge e <;> rw [hs] at hed <;>
     rw [← hed] <;> simp [mapEdgeSpec, Subtype.ext_iff]
@@ -242,27 +247,27 @@ private lemma isBalanced_iff_isSignedTree_of_pseudoTreeCases {V E : Type*}
       ((isUnbalancedCircle_iff_not_isBalancedCircle Γ C).mp (hP.2.2.2.2 C hC)).2
 
 private lemma subV_inj {V : Type*} {S₁ S₂ : Set V} (hS : S₁ ⊆ S₂) :
-    Injective (fun x : S₁ ↦ (⟨x.1, hS x.2⟩ : S₂)) :=
+    Injective (fun x : S₁ ↦ (⟨x.val, hS x.property⟩ : S₂)) :=
   fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : S₂ → V) h)
 
 private lemma mem_restrict_comp_iff {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (F : Set E) (u x : V) :
-    x ∈ V(((Γ.restrictEdges F).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).1) ↔
+    x ∈ V(((Γ.restrictEdges F).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).val) ↔
       (Γ.toLinkGraph.restrict F).Reachable u x := by
   rw [Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _),
     Γ.toLinkGraph_restrictEdges_reachable_iff F u x]
 
 private lemma restrict_comp_subset_of_subset {V E : Type*} (Γ : SignedBidirectedGraph V E)
     {F₁ F₂ : Set E} (hF : F₁ ⊆ F₂) (u : V) :
-    V(((Γ.restrictEdges F₁).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).1) ⊆
-      V(((Γ.restrictEdges F₂).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).1) :=
+    V(((Γ.restrictEdges F₁).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).val) ⊆
+      V(((Γ.restrictEdges F₂).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).val) :=
   fun _ hx ↦ (mem_restrict_comp_iff ..).mpr
     (((mem_restrict_comp_iff ..).mp hx).mono (Γ.toLinkGraph.restrict_mono_right hF))
 
 private lemma restrict_comp_subset_univ {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (F : Set E) (u : V) :
-    V(((Γ.restrictEdges F).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).1) ⊆
-      V((Γ.toLinkGraph.connectedComponentOf u (Set.mem_univ _)).1) := fun _ hx ↦
+    V(((Γ.restrictEdges F).toLinkGraph.connectedComponentOf u (Set.mem_univ _)).val) ⊆
+      V((Γ.toLinkGraph.connectedComponentOf u (Set.mem_univ _)).val) := fun _ hx ↦
   (Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)).mpr
     (((mem_restrict_comp_iff ..).mp hx).mono Graph.restrict_le)
 
@@ -275,25 +280,26 @@ private lemma restrictEdges_univ_reachable_iff {V E : Type*}
 private lemma comp_vertexSet_eq_of_reachable_iff {V E₁ E₂ : Type*}
     {G₁ : Graph V E₁} {G₂ : Graph V E₂} (hV₁ : V(G₁) = Set.univ) (hV₂ : V(G₂) = Set.univ)
     (hr : ∀ x y, G₁.Reachable x y ↔ G₂.Reachable x y)
-    (K₁ : G₁.ConnectedComponent) {v : V} (hv : v ∈ V(K₁.1)) :
-    V(K₁.1) = V((G₂.connectedComponentOf v (hV₂ ▸ Set.mem_univ _)).1) := by
+    (K₁ : G₁.ConnectedComponent) {v : V} (hv : v ∈ V(K₁.val)) :
+    V(K₁.val) = V((G₂.connectedComponentOf v (hV₂ ▸ Set.mem_univ _)).val) := by
   ext x; rw [K₁.eq_connectedComponentOf hv,
     Graph.mem_vertexSet_connectedComponentOf_iff (hV₁ ▸ Set.mem_univ _),
     Graph.mem_vertexSet_connectedComponentOf_iff (hV₂ ▸ Set.mem_univ _), hr]
 
 private def subCompE {V E : Type*} {Γ : SignedBidirectedGraph V E} {F₁ F₂ : Set E}
     (hF : F₁ ⊆ F₂) {K₁ : (Γ.restrictEdges F₁).toLinkGraph.ConnectedComponent}
-    {K₂ : (Γ.restrictEdges F₂).toLinkGraph.ConnectedComponent} (hV : V(K₁.1) ⊆ V(K₂.1)) :
+    {K₂ : (Γ.restrictEdges F₂).toLinkGraph.ConnectedComponent} (hV : V(K₁.val) ⊆ V(K₂.val)) :
     (Γ.restrictEdges F₁).compEdges K₁ → (Γ.restrictEdges F₂).compEdges K₂ := fun g ↦
-  ⟨⟨g.1.1, hF g.1.2⟩, ((Γ.restrictEdges F₂).mem_compEdges_iff_incVertex_mem K₂ _).mpr <| by
-    have hm := ((Γ.restrictEdges F₁).mem_compEdges_iff_incVertex_mem K₁ g.1).mp g.2
-    rw [restrictEdges_edge] at hm ⊢; exact hV hm⟩
+  ⟨⟨g.val.val, hF g.val.property⟩,
+    ((Γ.restrictEdges F₂).mem_compEdges_iff_incVertex_mem K₂ _).mpr <| by
+      have hm := ((Γ.restrictEdges F₁).mem_compEdges_iff_incVertex_mem K₁ g.val).mp g.property
+      rw [restrictEdges_edge] at hm ⊢; exact hV hm⟩
 
 private lemma subComp_hedge {V E : Type*} {Γ : SignedBidirectedGraph V E} {F₁ F₂ : Set E}
     (hF : F₁ ⊆ F₂) {K₁ : (Γ.restrictEdges F₁).toLinkGraph.ConnectedComponent}
-    {K₂ : (Γ.restrictEdges F₂).toLinkGraph.ConnectedComponent} (hV : V(K₁.1) ⊆ V(K₂.1))
+    {K₂ : (Γ.restrictEdges F₂).toLinkGraph.ConnectedComponent} (hV : V(K₁.val) ⊆ V(K₂.val))
     (g : (Γ.restrictEdges F₁).compEdges K₁) :
-    mapEdgeSpec (fun x : V(K₁.1) ↦ (⟨x.1, hV x.2⟩ : V(K₂.1)))
+    mapEdgeSpec (fun x : V(K₁.val) ↦ (⟨x.val, hV x.property⟩ : V(K₂.val)))
       (((Γ.restrictEdges F₁).induceComponent K₁).edge g) =
       ((Γ.restrictEdges F₂).induceComponent K₂).edge (subCompE hF hV g) :=
   mapEdgeSpec_inj Subtype.val_injective <| (mapEdgeSpec_comp ..).trans <|
@@ -302,26 +308,26 @@ private lemma subComp_hedge {V E : Type*} {Γ : SignedBidirectedGraph V E} {F₁
 
 private def univCompE {V E : Type*} {Γ : SignedBidirectedGraph V E} {F : Set E}
     {K' : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent}
-    {K : Γ.toLinkGraph.ConnectedComponent} (hV : V(K'.1) ⊆ V(K.1)) :
+    {K : Γ.toLinkGraph.ConnectedComponent} (hV : V(K'.val) ⊆ V(K.val)) :
     (Γ.restrictEdges F).compEdges K' → Γ.compEdges K :=
-  fun g ↦ ⟨g.1.1, (Γ.mem_compEdges_iff_incVertex_mem K _).mpr <| by
-    have hm := ((Γ.restrictEdges F).mem_compEdges_iff_incVertex_mem K' g.1).mp g.2
+  fun g ↦ ⟨g.val.val, (Γ.mem_compEdges_iff_incVertex_mem K _).mpr <| by
+    have hm := ((Γ.restrictEdges F).mem_compEdges_iff_incVertex_mem K' g.val).mp g.property
     rw [restrictEdges_edge] at hm; exact hV hm⟩
 
 private lemma isBalanced_induceComponent_of_subset {V E : Type*} (Γ : SignedBidirectedGraph V E)
     {F₁ F₂ : Set E} (hF : F₁ ⊆ F₂) {K₁ : (Γ.restrictEdges F₁).toLinkGraph.ConnectedComponent}
-    {K₂ : (Γ.restrictEdges F₂).toLinkGraph.ConnectedComponent} (hV : V(K₁.1) ⊆ V(K₂.1))
+    {K₂ : (Γ.restrictEdges F₂).toLinkGraph.ConnectedComponent} (hV : V(K₁.val) ⊆ V(K₂.val))
     (hbal : ((Γ.restrictEdges F₂).induceComponent K₂).IsBalanced) :
     ((Γ.restrictEdges F₁).induceComponent K₁).IsBalanced :=
   mapEdgeSpec_isBalanced (subV_inj hV)
-    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (·.1.1) h))) (subComp_hedge hF hV) hbal
+    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (·.val.val) h))) (subComp_hedge hF hV) hbal
 
 private lemma isBalanced_induceComponent_of_le {V E : Type*} (Γ : SignedBidirectedGraph V E)
     {F : Set E} {K' : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent}
-    {K : Γ.toLinkGraph.ConnectedComponent} (hV : V(K'.1) ⊆ V(K.1))
+    {K : Γ.toLinkGraph.ConnectedComponent} (hV : V(K'.val) ⊆ V(K.val))
     (hbal : (Γ.induceComponent K).IsBalanced) :
     ((Γ.restrictEdges F).induceComponent K').IsBalanced :=
-  mapEdgeSpec_isBalanced (subV_inj hV) (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (·.1) h)))
+  mapEdgeSpec_isBalanced (subV_inj hV) (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (·.val) h)))
     (fun g ↦ mapEdgeSpec_inj Subtype.val_injective <| (mapEdgeSpec_comp ..).trans <|
       (induceComponent_restrictEdges_mapEdgeSpec Γ F K' g).trans
         (induceComponent_mapEdgeSpec Γ K (univCompE hV g)).symm) hbal
@@ -329,15 +335,16 @@ private lemma isBalanced_induceComponent_of_le {V E : Type*} (Γ : SignedBidirec
 private lemma isBalanced_induceComponent_restrict_iff {V E : Type*}
     (Γ : SignedBidirectedGraph V E) {F : Set E}
     (K' : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent)
-    (K : Γ.toLinkGraph.ConnectedComponent) (hV : V(K'.1) = V(K.1))
-    (hE : ∀ g : Γ.compEdges K, g.1 ∈ F) :
+    (K : Γ.toLinkGraph.ConnectedComponent) (hV : V(K'.val) = V(K.val))
+    (hE : ∀ g : Γ.compEdges K, g.val ∈ F) :
     ((Γ.restrictEdges F).induceComponent K').IsBalanced ↔ (Γ.induceComponent K).IsBalanced :=
   mapEdgeSpec_equiv_isBalanced
-    ⟨fun x ↦ ⟨x.1, hV ▸ x.2⟩, fun y ↦ ⟨y.1, hV.symm ▸ y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    ⟨univCompE hV.subset, fun g ↦ ⟨⟨g.1, hE g⟩,
+    ⟨fun x ↦ ⟨x.val, hV ▸ x.property⟩, fun y ↦ ⟨y.val, hV.symm ▸ y.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨univCompE hV.subset, fun g ↦ ⟨⟨g.val, hE g⟩,
       ((Γ.restrictEdges F).mem_compEdges_iff_incVertex_mem K' _).mpr <| by
         rw [restrictEdges_edge]
-        exact hV.symm ▸ (Γ.mem_compEdges_iff_incVertex_mem K g.1).mp g.2⟩,
+        exact hV.symm ▸ (Γ.mem_compEdges_iff_incVertex_mem K g.val).mp g.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
     fun g ↦ mapEdgeSpec_inj Subtype.val_injective <| (mapEdgeSpec_comp ..).trans <|
       (induceComponent_restrictEdges_mapEdgeSpec Γ F K' g).trans
@@ -345,13 +352,13 @@ private lemma isBalanced_induceComponent_restrict_iff {V E : Type*}
 
 private def liftSubWalk {V E : Type*} (Γ : SignedBidirectedGraph V E) {F : Set E}
     (K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent) :
-    ∀ {a b : V} (w : Γ.toLinkGraph.Walk a b) (ha : a ∈ V(K.1)), (∀ g ∈ w.edges, g ∈ F) →
-    PSigma fun hb : b ∈ V(K.1) ↦
+    ∀ {a b : V} (w : Γ.toLinkGraph.Walk a b) (ha : a ∈ V(K.val)), (∀ g ∈ w.edges, g ∈ F) →
+    PSigma fun hb : b ∈ V(K.val) ↦
       ((Γ.restrictEdges F).induceComponent K).toLinkGraph.Walk ⟨a, ha⟩ ⟨b, hb⟩
   | _, _, .nil, ha, _ => ⟨ha, .nil⟩
   | a, _, .cons (y := c) g hg w, ha, hw =>
     let hgF : g ∈ F := hw g (by simp)
-    let hcK : c ∈ V(K.1) := K.property.isClosedSubgraph.mem_vertexSet_of_reachable ha
+    let hcK : c ∈ V(K.val) := K.property.isClosedSubgraph.mem_vertexSet_of_reachable ha
       ((Γ.toLinkGraph_restrictEdges_isLink F ⟨g, hgF⟩ a c).mpr hg).reachable
     let hgK : (⟨g, hgF⟩ : F) ∈ (Γ.restrictEdges F).compEdges K :=
       ((Γ.restrictEdges F).mem_compEdges_iff_incVertex_mem K _).mpr <| by
@@ -363,8 +370,8 @@ private def liftSubWalk {V E : Type*} (Γ : SignedBidirectedGraph V E) {F : Set 
 
 private lemma liftSubWalk_edges_support {V E : Type*} (Γ : SignedBidirectedGraph V E) {F : Set E}
     (K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent) :
-    ∀ {a b : V} (w : Γ.toLinkGraph.Walk a b) (ha : a ∈ V(K.1)) (hw : ∀ g ∈ w.edges, g ∈ F),
-      (liftSubWalk Γ K w ha hw).2.edges.map (fun g ↦ g.1.1) = w.edges ∧
+    ∀ {a b : V} (w : Γ.toLinkGraph.Walk a b) (ha : a ∈ V(K.val)) (hw : ∀ g ∈ w.edges, g ∈ F),
+      (liftSubWalk Γ K w ha hw).2.edges.map (fun g ↦ g.val.val) = w.edges ∧
         (liftSubWalk Γ K w ha hw).2.support.map Subtype.val = w.support
   | _, _, .nil, _, _ => by simp [liftSubWalk]
   | _, _, .cons _ _ w, ha, hw => by simp [liftSubWalk, liftSubWalk_edges_support Γ K w _ _]
@@ -402,7 +409,7 @@ private lemma no_unbalancedFigure_in_isSignedTree_comp {V E : Type*}
     (K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent)
     (hKT : ((Γ.restrictEdges F).induceComponent K).IsSignedTree)
     {U : Set E} (hUF : U ⊆ F) (hU : Γ.IsUnbalancedFigure U)
-    {x : V} (hxU : x ∈ Γ.figureVertexSet U) (hxK : x ∈ V(K.1)) : False := by
+    {x : V} (hxU : x ∈ Γ.figureVertexSet U) (hxK : x ∈ V(K.val)) : False := by
   classical
   have nonlink_absurd : ∀ e₀ v₀, U = {e₀} →
       (Γ.edge e₀ = .halfedge v₀ ∨ Γ.edge e₀ = .negLoop v₀) → False := by
@@ -444,15 +451,15 @@ private lemma not_isHandcuff_subset_insert_of_isSignedTree {V E : Type*}
     (K : (Γ.restrictEdges I).toLinkGraph.ConnectedComponent)
     (hKT : ((Γ.restrictEdges I).induceComponent K).IsSignedTree)
     {e : E} {D : Set E} (hDI : D ⊆ insert e I) (heD : e ∈ D) (hD : Γ.IsHandcuff D)
-    (hinc : ((Γ.edge e).isLink = false ∧ (Γ.edge e).incVertex ∈ V(K.1)) ∨
-      (∃ a b : V, Γ.toLinkGraph.IsLink e a b ∧ a ∈ V(K.1))) : False := by
+    (hinc : ((Γ.edge e).isLink = false ∧ (Γ.edge e).incVertex ∈ V(K.val)) ∨
+      (∃ a b : V, Γ.toLinkGraph.IsLink e a b ∧ a ∈ V(K.val))) : False := by
   obtain ⟨F₁, F₂, u, v, p, hF₁, hF₂, hdj, hu, hv, _, hp, hdjp, _, rfl⟩ := hD
   have handle_fig : ∀ {G₁ G₂ : Set E} {a b : V} (q : Γ.toLinkGraph.Walk a b),
       Γ.IsUnbalancedFigure G₁ → Γ.IsUnbalancedFigure G₂ → Disjoint G₁ G₂ →
       Disjoint {f | f ∈ q.edges} (G₁ ∪ G₂) → G₁ ∪ G₂ ∪ {f | f ∈ q.edges} ⊆ insert e I →
       a ∈ Γ.figureVertexSet G₁ → b ∈ Γ.figureVertexSet G₂ → e ∈ G₁ → False := by
     intro G₁ G₂ a b q hG₁ hG₂ hdj₁₂ hdjq hsub ha hb heG₁
-    have haK : a ∈ V(K.1) := by
+    have haK : a ∈ V(K.val) := by
       rcases hinc with ⟨hnl, hincK⟩ | ⟨x, y, hxy, hxK⟩
       · rcases hG₁ with hC | ⟨_, _, rfl, _⟩ | ⟨_, _, rfl, _⟩
         · exact absurd (isLink_of_mem_edgeSet_toLinkGraph (hC.1.subset_edgeSet heG₁))
@@ -520,7 +527,7 @@ private lemma isBalanced_induceComponent_of_isSignedTree_isBasis {V E : Type*} [
     (hI : Γ.signedMatroid.IsBasis I S) (K : (Γ.restrictEdges I).toLinkGraph.ConnectedComponent)
     (hKT : ((Γ.restrictEdges I).induceComponent K).IsSignedTree) :
     ∃ K_S : (Γ.restrictEdges S).toLinkGraph.ConnectedComponent,
-      V(K.1) = V(K_S.1) ∧ ((Γ.restrictEdges S).induceComponent K_S).IsBalanced := by
+      V(K.val) = V(K_S.val) ∧ ((Γ.restrictEdges S).induceComponent K_S).IsBalanced := by
   classical
   let ΓI := Γ.restrictEdges I; let ΓS := Γ.restrictEdges S
   have hPF : ΓI.IsSignedPseudoForest := (Γ.signedMatroid_indep_iff I).mp hI.indep
@@ -529,7 +536,7 @@ private lemma isBalanced_induceComponent_of_isSignedTree_isBasis {V E : Type*} [
   obtain ⟨v₀, hv₀⟩ := K.property.nonempty
   let K_S := ΓS.toLinkGraph.connectedComponentOf v₀ (Set.mem_univ _)
   have hno_cross : ∀ e ∈ S, ∀ u v : V, Γ.toLinkGraph.IsLink e u v →
-      u ∈ V(K.1) → v ∈ V(K.1) := fun e heS u v huv huK ↦ by_contra fun hvK ↦ by
+      u ∈ V(K.val) → v ∈ V(K.val) := fun e heS u v huv huK ↦ by_contra fun hvK ↦ by
     have heI : e ∉ I := fun heI ↦ hvK (K.property.isClosedSubgraph.mem_vertexSet_of_reachable huK
       ((Γ.toLinkGraph_restrictEdges_isLink I ⟨e, heI⟩ u v).mpr huv).reachable)
     refine hmax e ⟨heS, heI⟩ (by_contra fun hnot ↦ ?_)
@@ -539,24 +546,24 @@ private lemma isBalanced_induceComponent_of_isSignedTree_isBasis {V E : Type*} [
           fun f ⟨hfD, hfe⟩ ↦ (hDF hfD).resolve_left hfe).1
     · exact not_isHandcuff_subset_insert_of_isSignedTree Γ _ (K.eq_connectedComponentOf huK ▸ hKT)
         hDF heD hH (.inr ⟨u, v, huv, Graph.mem_vertexSet_connectedComponentOf_self _⟩)
-  have hV_eq : V(K.1) = V(K_S.1) := subset_antisymm
+  have hV_eq : V(K.val) = V(K_S.val) := subset_antisymm
     (K.eq_connectedComponentOf hv₀ ▸ restrict_comp_subset_of_subset Γ hI.subset v₀) fun x hx ↦ by
       obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp ((mem_restrict_comp_iff Γ S v₀ x).mp hx)
-      have h : ∀ {a b : V}, (Γ.toLinkGraph.restrict S).Walk a b → a ∈ V(K.1) → b ∈ V(K.1) := by
+      have h : ∀ {a b : V}, (Γ.toLinkGraph.restrict S).Walk a b → a ∈ V(K.val) → b ∈ V(K.val) := by
         intro a b w ha; induction w with
         | nil => exact ha | @cons _ _ _ f hf _ ih => exact ih (hno_cross f hf.1 _ _ hf.2 ha)
       exact h p hv₀
   obtain ⟨A, hA⟩ := (isBalanced_iff_exists_switchVertices_isPosLink (ΓI.induceComponent K)).mp
     ((isBalanced_iff_isSignedTree_of_pseudoTreeCases (hPF K)).mpr hKT)
-  let A' : Set V := {v : V | ∃ hv : v ∈ V(K.1), ⟨v, hv⟩ ∈ A}
-  have hI_pos : ∀ f : ΓI.compEdges K, ((Γ.switchVertices A').edge f.1.1).isPosLink = true :=
+  let A' : Set V := {v : V | ∃ hv : v ∈ V(K.val), ⟨v, hv⟩ ∈ A}
+  have hI_pos : ∀ f : ΓI.compEdges K, ((Γ.switchVertices A').edge f.val.val).isPosLink = true :=
     fun f ↦ by
       have hf := (mapEdgeSpec_flags
         Subtype.val (((ΓI.induceComponent K).switchVertices A).edge f)).1
       rw [mapEdgeSpec_switchVertices (induceComponent_restrictEdges_mapEdgeSpec Γ I K f) A A'
         fun ⟨x, hx⟩ ↦ ⟨fun h ↦ ⟨hx, h⟩, fun ⟨_, h⟩ ↦ h⟩] at hf
       exact hf.trans (hA f)
-  let A_S : Set V(K_S.1) := {x : V(K_S.1) | x.1 ∈ A'}
+  let A_S : Set V(K_S.val) := {x : V(K_S.val) | x.val ∈ A'}
   refine ⟨K_S, hV_eq, (isBalanced_iff_exists_switchVertices_isPosLink
     (ΓS.induceComponent K_S)).mpr ⟨A_S, fun e ↦ ?_⟩⟩
   have hf := (mapEdgeSpec_flags
@@ -564,34 +571,35 @@ private lemma isBalanced_induceComponent_of_isSignedTree_isBasis {V E : Type*} [
   rw [mapEdgeSpec_switchVertices (induceComponent_restrictEdges_mapEdgeSpec Γ S K_S e)
     A_S A' (fun _ ↦ Iff.rfl)] at hf
   rw [← hf]
-  have hm := (ΓS.mem_compEdges_iff_incVertex_mem K_S e.1).mp e.2; rw [restrictEdges_edge] at hm
-  by_cases heI : e.1.1 ∈ I
-  · exact hI_pos ⟨⟨e.1.1, heI⟩,
+  have hm := (ΓS.mem_compEdges_iff_incVertex_mem K_S e.val).mp e.property
+  rw [restrictEdges_edge] at hm
+  by_cases heI : e.val.val ∈ I
+  · exact hI_pos ⟨⟨e.val.val, heI⟩,
       (ΓI.mem_compEdges_iff_incVertex_mem K _).mpr (by rw [restrictEdges_edge]; exact hV_eq ▸ hm)⟩
   · obtain ⟨D, hDI, heD, hB | hH⟩ :=
-      exists_isSignedCircuit_mem_insert Γ hPF (hmax e.1.1 ⟨e.1.2, heI⟩)
+      exists_isSignedCircuit_mem_insert Γ hPF (hmax e.val.val ⟨e.val.property, heI⟩)
     · have hel := isLink_of_mem_edgeSet_toLinkGraph (hB.1.subset_edgeSet heD)
       have hfl := (mapEdgeSpec_flags Subtype.val ((ΓS.induceComponent K_S).edge e)).2.2.1
       rw [induceComponent_restrictEdges_mapEdgeSpec, hel] at hfl
       cases hs : (ΓS.induceComponent K_S).edge e with
       | negLoop _ | halfedge _ => rw [hs] at hfl; cases hfl
       | posLink u₀ v₀ | negLink u₀ v₀ =>
-        have hlink_e : Γ.toLinkGraph.IsLink e.1.1 u₀.1 v₀.1 :=
+        have hlink_e : Γ.toLinkGraph.IsLink e.val.val u₀.val v₀.val :=
           (induceComponent_restrictEdges_isLink_iff Γ S K_S e u₀ v₀).mp
             (by rw [toLinkGraph_isLink, hs]; tauto)
         have hBsw := (isBalancedCircle_switchVertices Γ A' D).mpr hB
         obtain ⟨q, _, _, hq_edges, _⟩ := hB.1.exists_isPath_split_of_mem heD hlink_e
-        have hneg_sub : {f ∈ D | ((Γ.switchVertices A').edge f).isNegLink = true} ⊆ {e.1.1} :=
+        have hneg_sub : {f ∈ D | ((Γ.switchVertices A').edge f).isNegLink = true} ⊆ {e.val.val} :=
           fun f ⟨hfD, hfn⟩ ↦ by_contra fun hne ↦ by
             have hfI : f ∈ I := (hDI hfD).resolve_left hne
             obtain ⟨x, y, hxy, q₁, _, hqeq⟩ := Graph.Walk.mem_edges_iff_exists_append.mp
               (show f ∈ q.edges from show f ∈ {g | g ∈ q.edges} from hq_edges ▸ ⟨hfD, hne⟩)
             have hq₁I : ∀ g ∈ q₁.edges, g ∈ I := fun g hg ↦
-              have hgD : g ∈ D \ {e.1.1} :=
+              have hgD : g ∈ D \ {e.val.val} :=
                 hq_edges ▸ (show g ∈ q.edges by rw [hqeq, Graph.Walk.edges_append]; simp [hg])
               (hDI hgD.1).resolve_left hgD.2
-            have hxK := K.property.isClosedSubgraph.mem_vertexSet_of_reachable (hV_eq.symm ▸ u₀.2)
-              (reachable_restrict_of_walk Γ q₁ hq₁I)
+            have hxK := K.property.isClosedSubgraph.mem_vertexSet_of_reachable
+              (hV_eq.symm ▸ u₀.property) (reachable_restrict_of_walk Γ q₁ hq₁I)
             have hyK := K.property.isClosedSubgraph.mem_vertexSet_of_reachable hxK
               ((Γ.toLinkGraph_restrictEdges_isLink I ⟨f, hfI⟩ x y).mpr hxy).reachable
             have hfpos := hI_pos ⟨⟨f, hfI⟩, (ΓI.mem_compEdges_iff_incVertex_mem K _).mpr <| by
@@ -600,21 +608,21 @@ private lemma isBalanced_induceComponent_of_isSignedTree_isBasis {V E : Type*} [
                 rw [h]; exacts [hxK, hyK]⟩
             cases hs' : (Γ.switchVertices A').edge f <;> rw [hs'] at hfn hfpos <;>
               first | exact Bool.noConfusion hfn | exact Bool.noConfusion hfpos
-        have hnot_neg : ((Γ.switchVertices A').edge e.1.1).isNegLink = false :=
+        have hnot_neg : ((Γ.switchVertices A').edge e.val.val).isNegLink = false :=
           Bool.eq_false_iff.mpr fun hne ↦ absurd ((subset_antisymm hneg_sub
-            (Set.singleton_subset_iff.mpr ⟨heD, hne⟩) ▸ hBsw.2 : Even ({e.1.1} : Set E).ncard))
+            (Set.singleton_subset_iff.mpr ⟨heD, hne⟩) ▸ hBsw.2 : Even ({e.val.val} : Set E).ncard))
             (by simp)
-        have hsw_link := (isLink_switchVertices Γ A' e.1.1).trans hel
-        cases hs' : (Γ.switchVertices A').edge e.1.1 with
+        have hsw_link := (isLink_switchVertices Γ A' e.val.val).trans hel
+        cases hs' : (Γ.switchVertices A').edge e.val.val with
         | posLink _ _ => rfl | negLink _ _ => rw [hs'] at hnot_neg; cases hnot_neg
         | negLoop _ | halfedge _ => rw [hs'] at hsw_link; cases hsw_link
     · refine False.elim <| not_isHandcuff_subset_insert_of_isSignedTree Γ _
         (K.eq_connectedComponentOf (hV_eq ▸ hm) ▸ hKT) hDI heD hH ?_
-      cases hel : (Γ.edge e.1.1).isLink with
+      cases hel : (Γ.edge e.val.val).isLink with
       | false => exact .inl ⟨rfl, Graph.mem_vertexSet_connectedComponentOf_self _⟩
       | true =>
         obtain ⟨u₀, v₀, hlink_e⟩ := Γ.toLinkGraph.exists_isLink_of_mem_edgeSet
-          ((Γ.edgeSet_toLinkGraph ▸ Set.mem_ofPred_eq.mpr hel : e.1.1 ∈ E(Γ.toLinkGraph)))
+          ((Γ.edgeSet_toLinkGraph ▸ Set.mem_ofPred_eq.mpr hel : e.val.val ∈ E(Γ.toLinkGraph)))
         rcases incVertex_mem_of_toLinkGraph_isLink Γ hlink_e with h | h
         exacts [.inr ⟨u₀, v₀, hlink_e, h ▸ Graph.mem_vertexSet_connectedComponentOf_self _⟩,
           .inr ⟨v₀, u₀, hlink_e.symm, h ▸ Graph.mem_vertexSet_connectedComponentOf_self _⟩]
@@ -672,25 +680,27 @@ private lemma not_isSignedPseudoForest_insert_of_isSignedSpanning {V E : Type*}
   classical
   intro hPF'; let ΓI := Γ.restrictEdges I; let Γ' := Γ.restrictEdges (insert e I)
   have emb_comp : ∀ (K₁ : ΓI.toLinkGraph.ConnectedComponent)
-      (K₂ : Γ'.toLinkGraph.ConnectedComponent) (hV : V(K₁.1) ⊆ V(K₂.1)),
+      (K₂ : Γ'.toLinkGraph.ConnectedComponent) (hV : V(K₁.val) ⊆ V(K₂.val)),
       ((∃ f : ΓI.compEdges K₁, ((ΓI.induceComponent K₁).edge f).isLink = false) ∨
         (∃ C : Set (ΓI.compEdges K₁), (ΓI.induceComponent K₁).toLinkGraph.IsCircle C)) →
-      (∃ g : Γ'.compEdges K₂, ((Γ'.induceComponent K₂).edge g).isLink = false ∧ g.1.1 ∈ I ∧
-          (Γ.edge g.1.1).incVertex ∈ V(K₁.1)) ∨
+      (∃ g : Γ'.compEdges K₂, ((Γ'.induceComponent K₂).edge g).isLink = false ∧ g.val.val ∈ I ∧
+          (Γ.edge g.val.val).incVertex ∈ V(K₁.val)) ∨
         (∃ C : Set (Γ'.compEdges K₂), (Γ'.induceComponent K₂).toLinkGraph.IsCircle C ∧
-          ∀ g ∈ C, g.1.1 ∈ I ∧ (Γ.edge g.1.1).incVertex ∈ V(K₁.1)) := by
+          ∀ g ∈ C, g.val.val ∈ I ∧ (Γ.edge g.val.val).incVertex ∈ V(K₁.val)) := by
     intro K₁ K₂ hV h
     let fE := subCompE (Set.subset_insert e I) hV
     have hedge := subComp_hedge (Set.subset_insert e I) hV (K₁ := K₁) (K₂ := K₂)
-    have hmem : ∀ f : ΓI.compEdges K₁, f.1.1 ∈ I ∧ (Γ.edge f.1.1).incVertex ∈ V(K₁.1) := fun f ↦
-      ⟨f.1.2, by have hm := (ΓI.mem_compEdges_iff_incVertex_mem K₁ f.1).mp f.2
-                 rwa [restrictEdges_edge] at hm⟩
+    have hmem : ∀ f : ΓI.compEdges K₁,
+        f.val.val ∈ I ∧ (Γ.edge f.val.val).incVertex ∈ V(K₁.val) := fun f ↦
+      ⟨f.val.property, by
+        have hm := (ΓI.mem_compEdges_iff_incVertex_mem K₁ f.val).mp f.property
+        rwa [restrictEdges_edge] at hm⟩
     rcases h with ⟨f, hf⟩ | ⟨C, hC⟩
-    · have hfl := (mapEdgeSpec_flags (fun x : V(K₁.1) ↦ (⟨x.1, hV x.2⟩ : V(K₂.1)))
+    · have hfl := (mapEdgeSpec_flags (fun x : V(K₁.val) ↦ (⟨x.val, hV x.property⟩ : V(K₂.val)))
         ((ΓI.induceComponent K₁).edge f)).2.2.1
       rw [hedge f] at hfl; exact .inl ⟨fE f, hfl.trans hf, hmem f⟩
     · exact .inr ⟨fE '' C, mapEdgeSpec_isCircle (subV_inj hV)
-        (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (·.1.1) h))) hedge hC,
+        (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (·.val.val) h))) hedge hC,
         by rintro _ ⟨f, _, rfl⟩; exact hmem f⟩
   cases hlink : (Γ.edge e).isLink with
   | false =>
@@ -715,7 +725,7 @@ private lemma not_isSignedPseudoForest_insert_of_isSignedSpanning {V E : Type*}
         (exists_nonlink_or_isCircle_of_not_isBalanced
           (hsp.2 K_Γ hK_Γ_nb K_I (restrict_comp_subset_univ Γ I v))) with
       ⟨g, hg_nl, hgI, _⟩ | ⟨C, hC, _⟩
-    · exact heI ((congrArg (·.1.1) (hobs.1 e' g he'_nl hg_nl) : e = g.1.1) ▸ hgI)
+    · exact heI ((congrArg (·.val.val) (hobs.1 e' g he'_nl hg_nl) : e = g.val.val) ▸ hgI)
     · exact hobs.2.1 e' C he'_nl hC
   | true =>
     obtain ⟨u, v, huv⟩ := Γ.toLinkGraph.exists_isLink_of_mem_edgeSet
@@ -724,24 +734,26 @@ private lemma not_isSignedPseudoForest_insert_of_isSignedSpanning {V E : Type*}
     let K_v := ΓI.toLinkGraph.connectedComponentOf v (Set.mem_univ _)
     let K_Γ := Γ.toLinkGraph.connectedComponentOf u (Set.mem_univ _)
     let K' := Γ'.toLinkGraph.connectedComponentOf u (Set.mem_univ _)
-    have hu_K' : u ∈ V(K'.1) := Graph.mem_vertexSet_connectedComponentOf_self _
-    have hv_K' : v ∈ V(K'.1) := (Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)).mpr
-      ((Γ.toLinkGraph_restrictEdges_isLink (insert e I) ⟨e, .inl rfl⟩ u v).mpr huv).reachable
-    have hVu_K' : V(K_u.1) ⊆ V(K'.1) := restrict_comp_subset_of_subset Γ (Set.subset_insert e I) u
-    have hVv_K' : V(K_v.1) ⊆ V(K'.1) := fun x hx ↦ K'.eq_connectedComponentOf hv_K' ▸
+    have hu_K' : u ∈ V(K'.val) := Graph.mem_vertexSet_connectedComponentOf_self _
+    have hv_K' : v ∈ V(K'.val) :=
+      (Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)).mpr
+        ((Γ.toLinkGraph_restrictEdges_isLink (insert e I) ⟨e, .inl rfl⟩ u v).mpr huv).reachable
+    have hVu_K' : V(K_u.val) ⊆ V(K'.val) :=
+      restrict_comp_subset_of_subset Γ (Set.subset_insert e I) u
+    have hVv_K' : V(K_v.val) ⊆ V(K'.val) := fun x hx ↦ K'.eq_connectedComponentOf hv_K' ▸
       restrict_comp_subset_of_subset Γ (Set.subset_insert e I) v hx
     let e' : Γ'.compEdges K' := ⟨⟨e, .inl rfl⟩,
       (Γ'.mem_compEdges_iff_incVertex_mem K' _).mpr <| by
         rw [restrictEdges_edge]; rcases incVertex_mem_of_toLinkGraph_isLink Γ huv with h | h <;>
           rw [h]; exacts [hu_K', hv_K']⟩
-    have mk_circ_with_e : ∀ hvKu : v ∈ V(K_u.1), ∃ C' : Set (Γ'.compEdges K'),
+    have mk_circ_with_e : ∀ hvKu : v ∈ V(K_u.val), ∃ C' : Set (Γ'.compEdges K'),
         (Γ'.induceComponent K').toLinkGraph.IsCircle C' ∧ e' ∈ C' := fun hvKu ↦ by
       obtain ⟨p₀, hp₀⟩ := ((ΓI.induceComponent_toLinkGraph_connected K_u).reachable
         (Set.mem_univ ⟨v, hvKu⟩) (Set.mem_univ
           ⟨u, Graph.mem_vertexSet_connectedComponentOf_self _⟩)).exists_isPath
-      let fV : V(K_u.1) → V(K'.1) := fun x ↦ ⟨x.1, hVu_K' x.2⟩
+      let fV : V(K_u.val) → V(K'.val) := fun x ↦ ⟨x.val, hVu_K' x.property⟩
       let fE := subCompE (Set.subset_insert e I) hVu_K'
-      let hl' : ∀ (g : ΓI.compEdges K_u) (x y : V(K_u.1)),
+      let hl' : ∀ (g : ΓI.compEdges K_u) (x y : V(K_u.val)),
           (ΓI.induceComponent K_u).toLinkGraph.IsLink g x y →
             (Γ'.induceComponent K').toLinkGraph.IsLink (fE g) (fV x) (fV y) := fun g x y h ↦
         (induceComponent_restrictEdges_isLink_iff Γ _ K' (fE g) (fV x) (fV y)).mpr
@@ -755,7 +767,8 @@ private lemma not_isSignedPseudoForest_insert_of_isSignedSpanning {V E : Type*}
               exact ((Graph.Walk.isPath_def _).mp hp₀).map (subV_inj hVu_K'),
            fun hm ↦ by
              rw [(mapWalk_edges_support fV fE hl' p₀).1, List.mem_map] at hm
-             obtain ⟨g, _, hge⟩ := hm; exact heI ((congrArg (·.1.1) hge : g.1.1 = e) ▸ g.1.2)⟩,
+             obtain ⟨g, _, hge⟩ := hm
+             exact heI ((congrArg (·.val.val) hge : g.val.val = e) ▸ g.val.property)⟩,
         by ext; simp⟩, Set.mem_insert e' _⟩
     have hobs := pseudoTree_atMostOne_unbal (hPF' K')
     by_cases hbal_u : (ΓI.induceComponent K_u).IsBalanced
@@ -783,12 +796,12 @@ private lemma not_isSignedPseudoForest_insert_of_isSignedSpanning {V E : Type*}
           have hK'' : K'' = K_Γ := Graph.ConnectedComponent.eq_of_mem_of_mem
             (hV_Kv_K'' ▸ Graph.mem_vertexSet_connectedComponentOf_self _)
             ((Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)).mpr huv.reachable)
-          have hmem : u ∈ V(K_v.1) := by
+          have hmem : u ∈ V(K_v.val) := by
             rw [hV_Kv_K'', hK'', Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)]
             exact Graph.Reachable.refl (Set.mem_univ _)
           exact huv_reach ((Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)).mp
             hmem).symm
-        have hdisj_uv : Disjoint V(K_u.1) V(K_v.1) := Set.disjoint_left.mpr fun z hzu hzv ↦ by
+        have hdisj_uv : Disjoint V(K_u.val) V(K_v.val) := Set.disjoint_left.mpr fun z hzu hzv ↦ by
           rw [Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)] at hzu hzv
           exact huv_reach (hzu.trans hzv.symm)
         rcases emb_comp K_u K' hVu_K' (exists_nonlink_or_isCircle_of_not_isBalanced hbal_u) with
@@ -828,7 +841,7 @@ private noncomputable def treeCompEquivBalancedCompOfIsBasis {V E : Type*} [Deci
       ((ex K hKT).choose_spec.1.symm.subset (Classical.choose_spec _))
   · let p := bwd K_S hbal
     exact Graph.ConnectedComponent.eq_of_mem_of_mem
-      ((ex p.1 p.2).choose_spec.1.subset (Graph.mem_vertexSet_connectedComponentOf_self _))
+      ((ex p.val p.property).choose_spec.1.subset (Graph.mem_vertexSet_connectedComponentOf_self _))
       (Classical.choose_spec K_S.property.nonempty)
 
 private lemma treeCompCount_eq_balancedCompCount_of_isBasis {V E : Type*} [DecidableEq V]
@@ -852,12 +865,12 @@ private lemma balancedCompCount_restrictEdges_univ {V E : Type*} (Γ : SignedBid
   let Γu := Γ.restrictEdges Set.univ
   have hr := restrictEdges_univ_reachable_iff Γ
   have hV₁ : ∀ K : Γu.toLinkGraph.ConnectedComponent,
-      V(K.1) = V((Γ.toLinkGraph.connectedComponentOf
-        (Classical.choose K.property.nonempty) (Set.mem_univ _)).1) := fun K ↦
+      V(K.val) = V((Γ.toLinkGraph.connectedComponentOf
+        (Classical.choose K.property.nonempty) (Set.mem_univ _)).val) := fun K ↦
     comp_vertexSet_eq_of_reachable_iff rfl rfl hr K (Classical.choose_spec K.property.nonempty)
   have hV₂ : ∀ K' : Γ.toLinkGraph.ConnectedComponent,
       V((Γu.toLinkGraph.connectedComponentOf
-        (Classical.choose K'.property.nonempty) (Set.mem_univ _)).1) = V(K'.1) := fun K' ↦
+        (Classical.choose K'.property.nonempty) (Set.mem_univ _)).val) = V(K'.val) := fun K' ↦
     (comp_vertexSet_eq_of_reachable_iff rfl rfl (fun x y ↦ (hr x y).symm) K'
       (Classical.choose_spec K'.property.nonempty)).symm
   refine Nat.card_congr
@@ -890,7 +903,7 @@ private lemma connected_comp_isBalanced_iff {V E : Type*} (Γ : SignedBidirected
     ∃ K₀ : Γ.toLinkGraph.ConnectedComponent,
       (∀ K, K = K₀) ∧ ((Γ.induceComponent K₀).IsBalanced ↔ Γ.IsBalanced) := by
   obtain ⟨v₀⟩ := hconn.nonempty; let K₀ := Γ.toLinkGraph.connectedComponentOf v₀ (Set.mem_univ _)
-  have hV : V(K₀.1) = Set.univ := by
+  have hV : V(K₀.val) = Set.univ := by
     ext x; rw [Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)]
     exact iff_of_true (hconn.reachable (Set.mem_univ v₀) (Set.mem_univ x)) (Set.mem_univ x)
   refine ⟨K₀, fun K ↦ let ⟨w, hw⟩ := K.property.nonempty
@@ -958,19 +971,20 @@ private lemma deleteElem_signedMatroid_rank_eq {V E : Type*} [DecidableEq V]
   have hE₁ : (Γ.signedMatroid.delete {e}).E = ({e}ᶜ : Set E) := by
     ext x; simp [Matroid.delete_ground, Γ.signedMatroid_ground]
   let f : ↥(Γ.signedMatroid.delete {e}).E ≃ ↥Γ'.signedMatroid.E :=
-    ⟨fun x ↦ ⟨⟨x.1, hE₁ ▸ x.2⟩, Γ'.signedMatroid_ground ▸ Set.mem_univ _⟩,
-      fun y ↦ ⟨y.1.1, hE₁.symm ▸ y.1.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨⟨x.val, hE₁ ▸ x.property⟩, Γ'.signedMatroid_ground ▸ Set.mem_univ _⟩,
+      fun y ↦ ⟨y.val.val, hE₁.symm ▸ y.val.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   refine (Matroid.Iso.ofForallIndep f fun I ↦ ?_).rank_eq
   let J : Set E := Subtype.val '' I; let J' : Set ({e}ᶜ : Set E) := Subtype.val '' (f '' I)
-  have hJ_sub : J ⊆ ({e}ᶜ : Set E) := by rintro _ ⟨x, _, rfl⟩; exact hE₁ ▸ x.2
+  have hJ_sub : J ⊆ ({e}ᶜ : Set E) := by rintro _ ⟨x, _, rfl⟩; exact hE₁ ▸ x.property
   let g : J' ≃ J :=
-    ⟨fun y ↦ ⟨y.1.1, by obtain ⟨_, ⟨x, hx, rfl⟩, hy⟩ := y.2; exact ⟨x, hx, congrArg (·.1) hy⟩⟩,
-      fun x ↦ ⟨⟨x.1, hJ_sub x.2⟩, by
-        obtain ⟨y, hy, hyx⟩ := x.2; exact ⟨f y, ⟨y, hy, rfl⟩, Subtype.ext hyx⟩⟩,
+    ⟨fun y ↦ ⟨y.val.val, by
+        obtain ⟨_, ⟨x, hx, rfl⟩, hy⟩ := y.property; exact ⟨x, hx, congrArg (·.val) hy⟩⟩,
+      fun x ↦ ⟨⟨x.val, hJ_sub x.property⟩, by
+        obtain ⟨y, hy, hyx⟩ := x.property; exact ⟨f y, ⟨y, hy, rfl⟩, Subtype.ext hyx⟩⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hinc : ∀ (y : ({e}ᶜ : Set E)) (v : V),
-      Γ'.incidenceCol (fun _ ↦ true) y v = Γ.incidenceCol (fun _ ↦ true) y.1 v := fun y v ↦ by
-    have hy := restrictEdges_edge Γ {e}ᶜ y; cases h : Γ.edge y.1
+      Γ'.incidenceCol (fun _ ↦ true) y v = Γ.incidenceCol (fun _ ↦ true) y.val v := fun y v ↦ by
+    have hy := restrictEdges_edge Γ {e}ᶜ y; cases h : Γ.edge y.val
     exacts [by rw [incidenceCol_posLink _ _ h, incidenceCol_posLink _ _ (hy.trans h)],
       by rw [incidenceCol_negLink _ _ h, incidenceCol_negLink _ _ (hy.trans h)],
       by rw [incidenceCol_negLoop _ _ h, incidenceCol_negLoop _ _ (hy.trans h)],
@@ -979,7 +993,7 @@ private lemma deleteElem_signedMatroid_rank_eq {V E : Type*} [DecidableEq V]
     ← Γ.linearIndependent_incidenceCol_rat_iff (fun _ ↦ true) J, Γ'.signedMatroid_indep_iff,
     ← Γ'.linearIndependent_incidenceCol_rat_iff (fun _ ↦ true) J',
     and_iff_left (fun heJ ↦ hJ_sub heJ rfl)]
-  exact (linearIndependent_equiv' g (by ext y v; exact congrArg Int.cast (hinc y.1 v))).symm
+  exact (linearIndependent_equiv' g (by ext y v; exact congrArg Int.cast (hinc y.val v))).symm
 
 private lemma not_isSignedSpanning_compl_singleton_iff {V E : Type*}
     (Γ : SignedBidirectedGraph V E) (e : E) :
@@ -1006,20 +1020,20 @@ private lemma not_isSignedSpanning_compl_singleton_iff {V E : Type*}
       show Γ.toLinkGraph.restrict ({e}ᶜ : Set E) = Γ.toLinkGraph.deleteEdges {e} by
         ext <;> simp [and_comm]]
   have hsub_K : ∀ (K' : Γ'.toLinkGraph.ConnectedComponent) (K : Γ.toLinkGraph.ConnectedComponent),
-      (∃ z, z ∈ V(K'.1) ∧ z ∈ V(K.1)) → V(K'.1) ⊆ V(K.1) := by
+      (∃ z, z ∈ V(K'.val) ∧ z ∈ V(K.val)) → V(K'.val) ⊆ V(K.val) := by
     rintro K' K ⟨z, hz', hz⟩ x hx; rw [K'.eq_connectedComponentOf hz', mem_restrict_comp_iff] at hx
     exact K.property.isClosedSubgraph.mem_vertexSet_of_reachable hz (hx.mono Graph.restrict_le)
-  have hout_eq : ∀ {K : Γ.toLinkGraph.ConnectedComponent}, K ≠ K_e → ∀ x₀ ∈ V(K.1),
-      V((K'_of x₀).1) = V(K.1) ∧
+  have hout_eq : ∀ {K : Γ.toLinkGraph.ConnectedComponent}, K ≠ K_e → ∀ x₀ ∈ V(K.val),
+      V((K'_of x₀).val) = V(K.val) ∧
         ((Γ'.induceComponent (K'_of x₀)).IsBalanced ↔ (Γ.induceComponent K).IsBalanced) := by
     intro K hne x₀ hx₀
-    have hve_not : v_e ∉ V(K.1) := fun hmem ↦ hne (Graph.ConnectedComponent.eq_of_mem_of_mem hmem
+    have hve_not : v_e ∉ V(K.val) := fun hmem ↦ hne (Graph.ConnectedComponent.eq_of_mem_of_mem hmem
       (Graph.mem_vertexSet_connectedComponentOf_self _))
-    have hV : V((K'_of x₀).1) = V(K.1) := subset_antisymm
+    have hV : V((K'_of x₀).val) = V(K.val) := subset_antisymm
       (hsub_K (K'_of x₀) K ⟨x₀, Graph.mem_vertexSet_connectedComponentOf_self _, hx₀⟩) fun y hy ↦
         (Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)).mpr <| by
           obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp (K.property.connected.reachable hx₀ hy)
-          have h : ∀ {a b : V}, K.1.Walk a b → a ∈ V(K.1) → Γ'.toLinkGraph.Reachable a b := by
+          have h : ∀ {a b : V}, K.val.Walk a b → a ∈ V(K.val) → Γ'.toLinkGraph.Reachable a b := by
             intro a b q ha; induction q with
             | nil => exact Graph.Reachable.refl (Set.mem_univ _)
             | @cons a c _ g hg _ ih =>
@@ -1032,15 +1046,15 @@ private lemma not_isSignedSpanning_compl_singleton_iff {V E : Type*}
                 hgl).reachable.trans (ih hcK)
           exact h p hx₀
     refine ⟨hV, isBalanced_induceComponent_restrict_iff Γ (K'_of x₀) K hV fun g hge ↦ hve_not <|
-      by dsimp [v_e]; rw [← show g.1 = e from hge]; exact
-        (Γ.mem_compEdges_iff_incVertex_mem K g.1).mp g.2⟩
-  have hmem_Ke : ∀ {a b : V}, Γ.toLinkGraph.IsLink e a b → a ∈ V(K_e.1) := fun {a b} hab ↦ by
+      by dsimp [v_e]; rw [← show g.val = e from hge]; exact
+        (Γ.mem_compEdges_iff_incVertex_mem K g.val).mp g.property⟩
+  have hmem_Ke : ∀ {a b : V}, Γ.toLinkGraph.IsLink e a b → a ∈ V(K_e.val) := fun {a b} hab ↦ by
     rw [Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)]
     rcases incVertex_mem_of_toLinkGraph_isLink Γ hab with h | h <;> dsimp [v_e] <;> rw [h]
     exacts [Graph.Reachable.refl (Set.mem_univ _), hab.symm.reachable]
   by_cases hbr : Γ.toLinkGraph.IsBridge e
   · obtain ⟨u, v, huv⟩ := Γ.toLinkGraph.exists_isLink_of_mem_edgeSet hbr.mem_edgeSet
-    have hK'_split : ∀ K' : Γ'.toLinkGraph.ConnectedComponent, V(K'.1) ⊆ V(K_e.1) →
+    have hK'_split : ∀ K' : Γ'.toLinkGraph.ConnectedComponent, V(K'.val) ⊆ V(K_e.val) →
         K' = K'_of u ∨ K' = K'_of v := fun K' hsub ↦ by
       obtain ⟨z, hz⟩ := K'.property.nonempty
       have mk_eq : ∀ {w : V}, (Γ.toLinkGraph.deleteEdges {e}).Reachable w z → K' = K'_of w :=
@@ -1072,14 +1086,14 @@ private lemma not_isSignedSpanning_compl_singleton_iff {V E : Type*}
           obtain ⟨K₁, hV₁⟩ := hsp.1 _ hbal_a; have haKe := hmem_Ke hab
           have hK₁ : K₁ = K_e := Graph.ConnectedComponent.eq_of_mem_of_mem
             (hV₁ ▸ Graph.mem_vertexSet_connectedComponentOf_self _) haKe
-          have hb_a : b ∈ V((K'_of a).1) := hV₁ ▸ hK₁ ▸
+          have hb_a : b ∈ V((K'_of a).val) := hV₁ ▸ hK₁ ▸
             K_e.property.isClosedSubgraph.mem_vertexSet_of_reachable haKe hab.reachable
           rw [Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _), hreach_del] at hb_a
           exact hbr.not_reachable_deleteEdges hab hb_a
         rcases hbal with h | h; exacts [hK'_sp u₁ v₁ hu₁v₁ h, hK'_sp v₁ u₁ hu₁v₁.symm h]
   · have hreach_eq : ∀ x y : V, Γ'.toLinkGraph.Reachable x y ↔ Γ.toLinkGraph.Reachable x y :=
       fun x y ↦ (hreach_del x y).trans (Graph.reachable_deleteEdges_iff_of_not_isBridge hbr)
-    have hV_e : V((K'_of v_e).1) = V(K_e.1) := comp_vertexSet_eq_of_reachable_iff rfl rfl
+    have hV_e : V((K'_of v_e).val) = V(K_e.val) := comp_vertexSet_eq_of_reachable_iff rfl rfl
       hreach_eq (K'_of v_e) (Graph.mem_vertexSet_connectedComponentOf_self _)
     refine ⟨fun hnot ↦ .inl ⟨hbr, by_contra fun hnb ↦ hnot ⟨fun K' _ ↦ ?_,
         fun K hnbK K' hsub ↦ ?_⟩⟩, ?_⟩
@@ -1119,7 +1133,7 @@ theorem signedMatroid_spanning_iff_isSignedSpanning (Γ : SignedBidirectedGraph 
     have h1 : ∀ K_S : (Γ.restrictEdges S).toLinkGraph.ConnectedComponent,
         ((Γ.restrictEdges S).induceComponent K_S).IsBalanced →
           ∃ K' : Γ.toLinkGraph.ConnectedComponent,
-            V(K_S.1) = V(K'.1) ∧ (Γ.induceComponent K').IsBalanced := fun K_S hbal ↦ by
+            V(K_S.val) = V(K'.val) ∧ (Γ.induceComponent K').IsBalanced := fun K_S hbal ↦ by
       obtain ⟨v₀, hv₀⟩ := K_S.property.nonempty
       let K := (Γ.restrictEdges I).toLinkGraph.connectedComponentOf v₀ (Set.mem_univ _)
       have hKT : ((Γ.restrictEdges I).induceComponent K).IsSignedTree :=
@@ -1132,7 +1146,7 @@ theorem signedMatroid_spanning_iff_isSignedSpanning (Γ : SignedBidirectedGraph 
       obtain ⟨K_u, hV_K_u, hbal_Ku⟩ :=
         isBalanced_induceComponent_of_isSignedTree_isBasis Γ hB_un K hKT
       let K' := Γ.toLinkGraph.connectedComponentOf v₀ (Set.mem_univ _)
-      have hV_Ku_K' : V(K_u.1) = V(K'.1) := comp_vertexSet_eq_of_reachable_iff rfl rfl
+      have hV_Ku_K' : V(K_u.val) = V(K'.val) := comp_vertexSet_eq_of_reachable_iff rfl rfl
         (restrictEdges_univ_reachable_iff Γ) K_u
         (hV_K_u ▸ Graph.mem_vertexSet_connectedComponentOf_self _)
       exact ⟨K', hK_S' ▸ hV_K_S'.1.symm.trans (hV_K_u.trans hV_Ku_K'),
@@ -1146,7 +1160,7 @@ theorem signedMatroid_spanning_iff_isSignedSpanning (Γ : SignedBidirectedGraph 
     have liftK : ∀ K : (Γ.restrictEdges I).toLinkGraph.ConnectedComponent,
         ((Γ.restrictEdges I).induceComponent K).IsBalanced →
         ∃ K_S : (Γ.restrictEdges S).toLinkGraph.ConnectedComponent,
-          V(K.1) = V(K_S.1) ∧ ((Γ.restrictEdges S).induceComponent K_S).IsBalanced :=
+          V(K.val) = V(K_S.val) ∧ ((Γ.restrictEdges S).induceComponent K_S).IsBalanced :=
       fun K hbal ↦ isBalanced_induceComponent_of_isSignedTree_isBasis Γ hI K
         ((isBalanced_iff_isSignedTree_of_pseudoTreeCases (hPF K)).mp hbal)
     have hspI : Γ.IsSignedSpanning I := ⟨fun K hbal ↦
@@ -1212,10 +1226,10 @@ theorem signedMatroid_rank_eq [Fintype V] [DecidableEq V]
 /-- **Incidence Matrix Rank over `ℚ`**: the rank of `Γ.incidenceMatrix τ` over `ℚ` equals
 `|V| - b(Γ)`. -/
 theorem rank_incidenceMatrix_rat_eq_card_sub_balancedCompCount [Fintype V] [DecidableEq V]
-    [Fintype E] (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) :
+    (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) :
     ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℚ)).rank =
       Fintype.card V - Γ.balancedCompCount := by
-  rw [Matrix.rank_eq_finrank_span_cols]
+  rw [← Matrix.finrank_span_range_col]
   have hcol : Set.range ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℚ)).col =
       (fun e v ↦ (Γ.incidenceCol τ e v : ℚ)) '' Set.univ := by ext f; simp [Matrix.col_apply']
   have : Module.Finite ℚ
@@ -1228,17 +1242,29 @@ theorem rank_incidenceMatrix_rat_eq_card_sub_balancedCompCount [Fintype V] [Deci
 /-- **Incidence Matrix Rank over `ℝ`**: the rank of `Γ.incidenceMatrix τ` over `ℝ` equals
 `|V| - b(Γ)`. -/
 theorem rank_incidenceMatrix_eq_card_sub_balancedCompCount [Fintype V] [DecidableEq V]
-    [Fintype E] (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) :
+    (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) :
     ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℝ)).rank =
       Fintype.card V - Γ.balancedCompCount := by
-  have hmap : (Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℝ) =
-      ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℚ)).map (Rat.castHom ℝ) := by ext; simp
-  rw [hmap, Matrix.rank_map, Γ.rank_incidenceMatrix_rat_eq_card_sub_balancedCompCount τ]
+  rw [← Matrix.finrank_span_range_col]
+  have hcol : Set.range ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℝ)).col =
+      (fun e v ↦ (Γ.incidenceCol τ e v : ℝ)) '' Set.univ := by ext f; simp [Matrix.col_apply']
+  have : Module.Finite ℝ
+      ↥(Submodule.span ℝ ((fun e v ↦ (Γ.incidenceCol τ e v : ℝ)) '' Set.univ)) :=
+    Module.Finite.iff_fg.mpr (Submodule.FG.of_le_of_isNoetherian le_top)
+  have hM : Matroid.vectorMatroid ℝ (fun e v ↦ (Γ.incidenceCol τ e v : ℝ)) Set.univ =
+      Γ.signedMatroid := by
+    refine Matroid.ext_indep ?_ fun I _ ↦ ?_
+    · rw [Matroid.vectorMatroid_ground, Γ.signedMatroid_ground]
+    · rw [Matroid.vectorMatroid_indep_iff, Γ.linearIndependent_incidenceCol_real_iff τ I,
+        Γ.signedMatroid_indep_iff I]
+      exact and_iff_right (Set.subset_univ I)
+  rw [hcol, ← Matroid.vectorMatroid_rank_eq_finrank ℝ
+      (fun e v ↦ (Γ.incidenceCol τ e v : ℝ)) Set.univ, hM, Γ.signedMatroid_rank_eq]
 
 /-- For a connected balanced signed bidirected graph, the real incidence matrix has rank
 `|V| - 1`. -/
 theorem rank_incidenceMatrix_eq_card_sub_one_of_isBalanced [Fintype V] [DecidableEq V]
-    [Fintype E] (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool)
+    (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool)
     (hconn : Γ.toLinkGraph.Connected) (hbal : Γ.IsBalanced) :
     ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℝ)).rank = Fintype.card V - 1 := by
   rw [Γ.rank_incidenceMatrix_eq_card_sub_balancedCompCount τ,
@@ -1246,7 +1272,7 @@ theorem rank_incidenceMatrix_eq_card_sub_one_of_isBalanced [Fintype V] [Decidabl
 
 /-- **Full-Rank Criterion**: for a connected loopless-links signed bidirected graph, the real
 incidence matrix has full row rank `|V|` if and only if `Γ` is unbalanced. -/
-theorem rank_incidenceMatrix_eq_card_iff [Fintype V] [DecidableEq V] [Fintype E]
+theorem rank_incidenceMatrix_eq_card_iff [Fintype V] [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool)
     (hconn : Γ.toLinkGraph.Connected) :
     ((Γ.incidenceMatrix τ).map (Int.cast : ℤ → ℝ)).rank = Fintype.card V ↔ ¬ Γ.IsBalanced := by

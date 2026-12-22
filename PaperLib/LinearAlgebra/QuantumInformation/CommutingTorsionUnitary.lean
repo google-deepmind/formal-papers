@@ -680,38 +680,41 @@ bijection between commuting $d$-torsion unitary families and projective measurem
 noncomputable def commutingTorsionUnitaryEquiv {ω : ℂ} (hω : IsPrimitiveRoot ω d) :
     {U : I → (H →ₗ[ℂ] H) // IsCommutingTorsionUnitary d U} ≃
       {P : (I → ZMod d) →₀ (H →ₗ[ℂ] H) // IsProjectiveMeasurement P} where
-  toFun U := ⟨projectiveMeasurementOfUnitary ω U.1,
-    isProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.2⟩
-  invFun P := ⟨unitaryOfProjectiveMeasurement ω P.1,
-    isCommutingTorsionUnitary_unitaryOfProjectiveMeasurement hω P.2⟩
-  left_inv U := Subtype.ext (unitaryOfProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.2)
-  right_inv P := Subtype.ext (projectiveMeasurementOfUnitary_unitaryOfProjectiveMeasurement hω P.2)
+  toFun U := ⟨projectiveMeasurementOfUnitary ω U.val,
+    isProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.property⟩
+  invFun P := ⟨unitaryOfProjectiveMeasurement ω P.val,
+    isCommutingTorsionUnitary_unitaryOfProjectiveMeasurement hω P.property⟩
+  left_inv U :=
+    Subtype.ext (unitaryOfProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.property)
+  right_inv P :=
+    Subtype.ext (projectiveMeasurementOfUnitary_unitaryOfProjectiveMeasurement hω P.property)
 
 /-- Unfolding identity for `commutingTorsionUnitaryEquiv`. -/
 lemma commutingTorsionUnitaryEquiv_def {ω : ℂ} (hω : IsPrimitiveRoot ω d) :
     commutingTorsionUnitaryEquiv (H := H) (I := I) hω =
-      { toFun := fun U ↦ ⟨projectiveMeasurementOfUnitary ω U.1,
-          isProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.2⟩
-        invFun := fun P ↦ ⟨unitaryOfProjectiveMeasurement ω P.1,
-          isCommutingTorsionUnitary_unitaryOfProjectiveMeasurement hω P.2⟩
+      { toFun := fun U ↦ ⟨projectiveMeasurementOfUnitary ω U.val,
+          isProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.property⟩
+        invFun := fun P ↦ ⟨unitaryOfProjectiveMeasurement ω P.val,
+          isCommutingTorsionUnitary_unitaryOfProjectiveMeasurement hω P.property⟩
         left_inv := fun U ↦
-          Subtype.ext (unitaryOfProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.2)
+          Subtype.ext (unitaryOfProjectiveMeasurement_projectiveMeasurementOfUnitary hω U.property)
         right_inv := fun P ↦
-          Subtype.ext (projectiveMeasurementOfUnitary_unitaryOfProjectiveMeasurement hω P.2) } :=
+          Subtype.ext
+            (projectiveMeasurementOfUnitary_unitaryOfProjectiveMeasurement hω P.property) } :=
   rfl
 
 /-- Underlying finitely supported operator family of `commutingTorsionUnitaryEquiv hω U`. -/
 @[simp, grind =] lemma commutingTorsionUnitaryEquiv_apply_coe {ω : ℂ} (hω : IsPrimitiveRoot ω d)
     (U : {U : I → (H →ₗ[ℂ] H) // IsCommutingTorsionUnitary d U}) :
     (commutingTorsionUnitaryEquiv hω U : (I → ZMod d) →₀ (H →ₗ[ℂ] H)) =
-      projectiveMeasurementOfUnitary ω U.1 := rfl
+      projectiveMeasurementOfUnitary ω U.val := rfl
 
 /-- Underlying unitary operator family of `(commutingTorsionUnitaryEquiv hω).symm P`. -/
 @[simp, grind =] lemma commutingTorsionUnitaryEquiv_symm_apply_coe {ω : ℂ}
     (hω : IsPrimitiveRoot ω d)
     (P : {P : (I → ZMod d) →₀ (H →ₗ[ℂ] H) // IsProjectiveMeasurement P}) :
     ((commutingTorsionUnitaryEquiv hω).symm P : I → (H →ₗ[ℂ] H)) =
-      unitaryOfProjectiveMeasurement ω P.1 := rfl
+      unitaryOfProjectiveMeasurement ω P.val := rfl
 
 end FiniteJointSpectral
 
@@ -899,13 +902,13 @@ lemma commutingTorsionUnitaryStdEquiv_def {I : Type*} [Fintype I] (d : ℕ) [NeZ
 @[simp, grind =] lemma commutingTorsionUnitaryStdEquiv_apply_coe {I : Type*} [Fintype I] (d : ℕ)
     [NeZero d] (U : {U : I → (H →ₗ[ℂ] H) // IsCommutingTorsionUnitary d U}) :
     (commutingTorsionUnitaryStdEquiv d U : (I → ZMod d) →₀ (H →ₗ[ℂ] H)) =
-      projectiveMeasurementOfUnitary (stdPrimitiveRoot d) U.1 := rfl
+      projectiveMeasurementOfUnitary (stdPrimitiveRoot d) U.val := rfl
 
 /-- Underlying unitary operator family of `(commutingTorsionUnitaryStdEquiv d).symm P`. -/
 @[simp, grind =] lemma commutingTorsionUnitaryStdEquiv_symm_apply_coe {I : Type*} [Fintype I]
     (d : ℕ) [NeZero d] (P : {P : (I → ZMod d) →₀ (H →ₗ[ℂ] H) // IsProjectiveMeasurement P}) :
     ((commutingTorsionUnitaryStdEquiv d).symm P : I → (H →ₗ[ℂ] H)) =
-      unitaryOfProjectiveMeasurement (stdPrimitiveRoot d) P.1 := rfl
+      unitaryOfProjectiveMeasurement (stdPrimitiveRoot d) P.val := rfl
 
 end HilbertSpaceTheory
 

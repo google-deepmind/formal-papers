@@ -31,6 +31,11 @@ Hilbert space `X`.
 * `Quaternion.leftMulCLM`, `Quaternion.Extension.adjoint_leftMulCLM`, and
   `ContinuousLinearMap.quatExtend`: bounded left-multiplication operators by quaternions and
   norm-preserving right-`ℍ`-linear extensions of real Hilbert-space operators.
+
+## References
+
+* K. Mahesh Krishna, *Quaternionic Kittaneh Numerical Radius Inequalities*, arXiv:2608.00020
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

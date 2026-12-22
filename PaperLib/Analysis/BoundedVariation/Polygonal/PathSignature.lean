@@ -30,6 +30,11 @@ curves (`TauCeti.IsPiecewiseC1On`) and polygonal paths (`IntervalSubdivision`), 
   `pathSignature_reverse`.
 - §5: `pathSignature_lineMap`, `polygonalPath`, `polygonalSignature`, subdivision/collinearity
   invariance, multi-segment expansion, weak Chen--Chow, and planar L-shape witness.
+
+## References
+
+* Felix Lotter, Rosa Preiß, *Cyclic polytopes through the lens of iterated integrals*,
+  arXiv:2412.11283 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,40 +473,42 @@ private lemma iteratedIntegral_cast (γ : ℝ → E) (a b : ℝ) {m n : ℕ} (h 
 theorem iteratedIntegral_chen {γ : ℝ → E} {a c b : ℝ}
     (h₁ : IsPiecewiseC1On γ a c) (h₂ : IsPiecewiseC1On γ c b) :
     ∀ (k : ℕ) (φ : Fin k → StrongDual ℝ E), iteratedIntegral γ a b k φ =
-      ∑ j : Fin (k + 1), iteratedIntegral γ a c j.1
+      ∑ j : Fin (k + 1), iteratedIntegral γ a c j.val
           (fun i ↦ φ (Fin.castLE (by have := j.isLt; omega) i)) *
-        iteratedIntegral γ c b (k - j.1) (fun i ↦ φ ⟨j.1 + i.1, by have := i.isLt; omega⟩)
+        iteratedIntegral γ c b (k - j.val) (fun i ↦ φ ⟨j.val + i.val, by have := i.isLt; omega⟩)
   | 0, φ => by simp
   | k + 1, φ => by
-    let pref (j : Fin (k + 1)) (i : Fin j.1) :=
+    let pref (j : Fin (k + 1)) (i : Fin j.val) :=
       φ (Fin.castLE (Nat.succ_le_of_lt j.isLt) i.castSucc)
-    let suf (j : Fin (k + 1)) (i : Fin (k - j.1)) := φ ⟨j.1 + i.1, by have := i.isLt; omega⟩
-    have hterm (j : Fin (k + 1)) : (∫ t in c..b, iteratedIntegral γ a c j.1 (pref j) *
-          (iteratedIntegral γ c t (k - j.1) (suf j) * φ (Fin.last k) (deriv γ t))) =
-        iteratedIntegral γ a c j.1 (fun i ↦ φ (Fin.castLE j.isLt.le i)) * iteratedIntegral γ c b
-          (k + 1 - j.1) (fun i ↦ φ ⟨j.1 + i.1, by have := i.isLt; omega⟩) := by
-      have hlen : k + 1 - j.1 = (k - j.1) + 1 := by have := j.isLt; omega
+    let suf (j : Fin (k + 1)) (i : Fin (k - j.val)) :=
+      φ ⟨j.val + i.val, by have := i.isLt; omega⟩
+    have hterm (j : Fin (k + 1)) : (∫ t in c..b, iteratedIntegral γ a c j.val (pref j) *
+          (iteratedIntegral γ c t (k - j.val) (suf j) * φ (Fin.last k) (deriv γ t))) =
+        iteratedIntegral γ a c j.val (fun i ↦ φ (Fin.castLE j.isLt.le i)) *
+          iteratedIntegral γ c b (k + 1 - j.val)
+            (fun i ↦ φ ⟨j.val + i.val, by have := i.isLt; omega⟩) := by
+      have hlen : k + 1 - j.val = (k - j.val) + 1 := by have := j.isLt; omega
       rw [intervalIntegral.integral_const_mul]; congr 1
       rw [iteratedIntegral_cast γ c b hlen, iteratedIntegral_succ]
       exact intervalIntegral.integral_congr fun _ _ ↦ by
         rw [congrArg φ (Fin.ext (by simp [Fin.val_last]; omega) :
-          ⟨j.1 + (Fin.cast hlen.symm (Fin.last (k - j.1))).1, by omega⟩ = Fin.last k)]; rfl
+          ⟨j.val + (Fin.cast hlen.symm (Fin.last (k - j.val))).val, by omega⟩ = Fin.last k)]; rfl
     rw [iteratedIntegral_succ, ← intervalIntegral.integral_add_adjacent_intervals
       (intervalIntegrable_iteratedIntegral_mul h₁ k (Fin.init φ) _ right_mem_uIcc)
       (intervalIntegrable_continuousOn_mul_clm_deriv h₂
         (continuousOn_iteratedIntegral_on_second h₁ h₂ k (Fin.init φ)) _),
       show ∫ t in c..b, iteratedIntegral γ a t k (Fin.init φ) * φ (Fin.last k) (deriv γ t) =
-        ∫ t in c..b, ∑ j : Fin (k + 1), iteratedIntegral γ a c j.1 (pref j) *
-          (iteratedIntegral γ c t (k - j.1) (suf j) * φ (Fin.last k) (deriv γ t)) from
+        ∫ t in c..b, ∑ j : Fin (k + 1), iteratedIntegral γ a c j.val (pref j) *
+          (iteratedIntegral γ c t (k - j.val) (suf j) * φ (Fin.last k) (deriv γ t)) from
         intervalIntegral.integral_congr fun t ht ↦ by
           rw [iteratedIntegral_chen h₁ (h₂.mono (uIcc_subset_uIcc left_mem_uIcc ht)) k _,
             Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by rw [mul_assoc]; rfl,
       intervalIntegral.integral_finsetSum fun j _ ↦ (intervalIntegrable_iteratedIntegral_mul h₂
-        (k - j.1) (suf j) _ right_mem_uIcc).const_mul _,
+        (k - j.val) (suf j) _ right_mem_uIcc).const_mul _,
       Finset.sum_congr rfl fun j _ ↦ hterm j, add_comm]
     conv_rhs => rw [Fin.sum_univ_castSucc]
     congr 1; rw [← iteratedIntegral_succ, iteratedIntegral_cast γ a c (Fin.val_last (k + 1)),
-      iteratedIntegral_cast γ c b (show k + 1 - (Fin.last (k + 1)).1 = 0 by simp),
+      iteratedIntegral_cast γ c b (show k + 1 - (Fin.last (k + 1)).val = 0 by simp),
       iteratedIntegral_zero, mul_one]
     exact congrArg (iteratedIntegral γ a c (k + 1)) (funext fun i ↦ congrArg φ (Fin.ext rfl))
 /-- **Chen's identity on tensor words.** -/
@@ -1178,7 +1185,7 @@ theorem polygonalSignature_omit_collinear {n : ℕ} (x : Fin (n + 2) → E) (i :
   have hrec : p.insertNth (α := fun _ ↦ E) (AffineMap.lineMap (x' i.castSucc) (x' i.succ) lam)
       x' = x := by
     rw [show x' i.castSucc = x i.castSucc.castSucc from by simp [x', Fin.removeNth,
-        Fin.succAbove_of_castSucc_lt p i.castSucc (Nat.lt_succ_self i.1)],
+        Fin.succAbove_of_castSucc_lt p i.castSucc (Nat.lt_succ_self i.val)],
       show x' i.succ = x i.succ.succ from by simp [x', Fin.removeNth,
         Fin.succAbove_of_le_castSucc p i.succ le_rfl],
       ← hx, Fin.insertNth_removeNth, Function.update_eq_self]
@@ -1187,61 +1194,69 @@ private abbrev PolyCut (n k : ℕ) :=
   { c : Fin (n + 1) → Fin (k + 1) // Monotone c ∧ c 0 = 0 ∧ c (Fin.last n) = Fin.last k }
 private noncomputable def cutTerm {n k : ℕ} (x : Fin (n + 1) → E)
     (φ : Fin k → StrongDual ℝ E) (c : PolyCut n k) : ℝ :=
-  ∏ i : Fin n, ((Nat.factorial ((c.1 i.succ).1 - (c.1 i.castSucc).1) : ℝ)⁻¹ *
-    ∏ m : Fin ((c.1 i.succ).1 - (c.1 i.castSucc).1), φ ⟨(c.1 i.castSucc).1 + m.1, by
-      have h1 := c.2.1 (Fin.castSucc_le_succ i); have h2 := c.2.1 (Fin.le_last i.succ)
-      rw [c.2.2.2] at h2; have hm := m.isLt; simp only [Fin.le_def, Fin.val_last] at h1 h2; omega⟩
-      (x i.succ - x i.castSucc))
+  ∏ i : Fin n, ((Nat.factorial ((c.val i.succ).val - (c.val i.castSucc).val) : ℝ)⁻¹ *
+    ∏ m : Fin ((c.val i.succ).val - (c.val i.castSucc).val),
+      φ ⟨(c.val i.castSucc).val + m.val, by
+        have h1 := c.property.1 (Fin.castSucc_le_succ i)
+        have h2 := c.property.1 (Fin.le_last i.succ)
+        rw [c.property.2.2] at h2; have hm := m.isLt
+        simp only [Fin.le_def, Fin.val_last] at h1 h2; omega⟩
+        (x i.succ - x i.castSucc))
 private lemma prod_fin_congr {α : Type*} [CommMonoid α] {m n : ℕ} (h : m = n) (f : Fin m → α)
     (g : Fin n → α) (hfg : ∀ i : Fin m, f i = g (Fin.cast h i)) :
     ∏ i : Fin m, f i = ∏ i : Fin n, g i := by subst h; exact Finset.prod_congr rfl fun i _ ↦ hfg i
 private def cutFiberEquiv (n k : ℕ) (j : Fin (k + 1)) :
-    PolyCut n (k - j.1) ≃ { c : PolyCut (n + 1) k // c.1 (0 : Fin (n + 1)).succ = j } where
-  toFun c' := ⟨⟨Fin.cons 0 fun m ↦ ⟨j.1 + (c'.1 m).1, by
-      have := j.isLt; have := (c'.1 m).isLt; omega⟩, fun a b hab ↦ by
+    PolyCut n (k - j.val) ≃ { c : PolyCut (n + 1) k // c.val (0 : Fin (n + 1)).succ = j } where
+  toFun c' := ⟨⟨Fin.cons 0 fun m ↦ ⟨j.val + (c'.val m).val, by
+      have := j.isLt; have := (c'.val m).isLt; omega⟩, fun a b hab ↦ by
     rcases Fin.eq_zero_or_eq_succ a with rfl | ⟨a, rfl⟩; · exact Fin.zero_le _
     rcases Fin.eq_zero_or_eq_succ b with rfl | ⟨b, rfl⟩
     · exact absurd hab (Fin.succ_pos a).not_ge
-    have h := c'.2.1 (Fin.succ_le_succ_iff.mp hab); simp only [Fin.le_def, Fin.cons_succ] at h ⊢
+    have h := c'.property.1 (Fin.succ_le_succ_iff.mp hab)
+    simp only [Fin.le_def, Fin.cons_succ] at h ⊢
     omega, Fin.cons_zero _ _, Fin.ext (by
-      have hl := congrArg Fin.val c'.2.2.2; rw [← Fin.succ_last n, Fin.cons_succ]
-      simp only [Fin.val_last] at hl ⊢; have := j.isLt; omega)⟩, Fin.ext (by simp [c'.2.2.1])⟩
-  invFun c := ⟨fun m ↦ ⟨(c.1.1 m.succ).1 - j.1, by
-      have h := c.1.2.1 (Fin.le_last m.succ); rw [c.1.2.2.2] at h
+      have hl := congrArg Fin.val c'.property.2.2; rw [← Fin.succ_last n, Fin.cons_succ]
+      simp only [Fin.val_last] at hl ⊢; have := j.isLt; omega)⟩,
+    Fin.ext (by simp [c'.property.2.1])⟩
+  invFun c := ⟨fun m ↦ ⟨(c.val.val m.succ).val - j.val, by
+      have h := c.val.property.1 (Fin.le_last m.succ); rw [c.val.property.2.2] at h
       simp only [Fin.le_def, Fin.val_last] at h; omega⟩, fun _ _ hm ↦ by
-    have h := c.1.2.1 (Fin.succ_le_succ_iff.mpr hm); simp only [Fin.le_def] at h ⊢; omega,
-    Fin.ext (by have hc := congrArg Fin.val c.2; simp only [Fin.val_zero]; omega), Fin.ext (by
-      have hl := congrArg Fin.val c.1.2.2.2
-      have hs := congrArg (fun idx ↦ (c.1.1 idx).1) (Fin.succ_last n)
+    have h := c.val.property.1 (Fin.succ_le_succ_iff.mpr hm)
+    simp only [Fin.le_def] at h ⊢; omega,
+    Fin.ext (by have hc := congrArg Fin.val c.property; simp only [Fin.val_zero]; omega),
+    Fin.ext (by
+      have hl := congrArg Fin.val c.val.property.2.2
+      have hs := congrArg (fun idx ↦ (c.val.val idx).val) (Fin.succ_last n)
       simp only [Fin.val_last] at hl ⊢; rw [hs, hl])⟩
   left_inv _ := Subtype.ext (funext fun _ ↦ Fin.ext (by simp))
   right_inv c := Subtype.ext (Subtype.ext (funext fun m ↦ by
     rcases Fin.eq_zero_or_eq_succ m with rfl | ⟨m, rfl⟩
-    · simp [c.1.2.2.1]
-    · have hj := c.1.2.1 (Fin.succ_le_succ_iff.mpr (Fin.zero_le m))
-      simp only [Fin.le_def, c.2] at hj; exact Fin.ext (by simp [Nat.add_sub_of_le hj])))
+    · simp [c.val.property.2.1]
+    · have hj := c.val.property.1 (Fin.succ_le_succ_iff.mpr (Fin.zero_le m))
+      simp only [Fin.le_def, c.property] at hj; exact Fin.ext (by simp [Nat.add_sub_of_le hj])))
 /-- **Multi-segment polynomial expansion of `polygonalSignature`.** -/
 theorem pathSignature_polygonalPath_apply_eq_sum :
     ∀ {n : ℕ} (x : Fin (n + 1) → E) (k : ℕ) (φ : Fin k → StrongDual ℝ E),
       polygonalSignature x (TensorWords.of ℝ (StrongDual ℝ E) k (PiTensorProduct.tprod ℝ φ)) =
         ∑ c : { c : Fin (n + 1) → Fin (k + 1) //
             Monotone c ∧ c 0 = 0 ∧ c (Fin.last n) = Fin.last k },
-          ∏ i : Fin n, ((Nat.factorial ((c.1 i.succ).1 - (c.1 i.castSucc).1) : ℝ)⁻¹ *
-            ∏ m : Fin ((c.1 i.succ).1 - (c.1 i.castSucc).1),
-              φ ⟨(c.1 i.castSucc).1 + m.1, by
-                have h1 := c.2.1 (Fin.castSucc_le_succ i); have h2 := c.2.1 (Fin.le_last i.succ)
-                rw [c.2.2.2] at h2; have hm := m.isLt
+          ∏ i : Fin n, ((Nat.factorial ((c.val i.succ).val - (c.val i.castSucc).val) : ℝ)⁻¹ *
+            ∏ m : Fin ((c.val i.succ).val - (c.val i.castSucc).val),
+              φ ⟨(c.val i.castSucc).val + m.val, by
+                have h1 := c.property.1 (Fin.castSucc_le_succ i)
+                have h2 := c.property.1 (Fin.le_last i.succ)
+                rw [c.property.2.2] at h2; have hm := m.isLt
                 simp only [Fin.le_def, Fin.val_last] at h1 h2; omega⟩ (x i.succ - x i.castSucc))
   | 0, x, k, φ => by
     rw [polygonalSignature_zero_dim]; rcases k with _ | k
     · rw [of_tprod_zero, TensorWords.counit_one, Finset.sum_eq_single
         (⟨fun _ ↦ 0, monotone_const, rfl, rfl⟩ : PolyCut 0 0) (fun c _ hc ↦ False.elim (hc
-          (Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i, c.2.2.1]))))
+          (Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i, c.property.2.1]))))
         (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
     · rw [TensorWords.counit_of_of_ne_zero ℝ _ k.succ_ne_zero]
       refine (Finset.sum_eq_zero fun c _ ↦ False.elim ?_).symm
-      exact absurd (congrArg Fin.val (c.2.2.1.symm.trans (by
-        simpa [Fin.last_zero] using c.2.2.2))) (by simp)
+      exact absurd (congrArg Fin.val (c.property.2.1.symm.trans (by
+        simpa [Fin.last_zero] using c.property.2.2))) (by simp)
   | n + 1, x, k, φ => by
     have hev := congrArg (fun f ↦ f.ofConv (twOf k φ)) (show WithConv.toConv
         (polygonalSignature x) = WithConv.toConv (pathSignature (AffineMap.lineMap (x 0) (x 1))
@@ -1252,27 +1267,27 @@ theorem pathSignature_polygonalPath_apply_eq_sum :
       TensorWords.deconcatenation_of, TensorWords.deconcatenationComponent_tprod, map_sum,
       TensorProduct.map_tmul, LinearMap.mul'_apply] at hev
     rw [hev]; refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans (Fintype.sum_fiberwise
-      (fun c : PolyCut (n + 1) k ↦ c.1 (0 : Fin (n + 1)).succ) (cutTerm x φ))
+      (fun c : PolyCut (n + 1) k ↦ c.val (0 : Fin (n + 1)).succ) (cutTerm x φ))
     rw [pathSignature_lineMap, pathSignature_polygonalPath_apply_eq_sum, Finset.mul_sum]
     refine Fintype.sum_equiv (cutFiberEquiv n k j) _ _ fun c' ↦ ?_
     symm; dsimp only [cutTerm]; rw [Fin.prod_univ_succ]; congr 1
-    · have hs1 : ((cutFiberEquiv n k j c').1.1 (0 : Fin (n + 1)).succ).1 -
-          ((cutFiberEquiv n k j c').1.1 (0 : Fin (n + 1)).castSucc).1 = j.1 := by
+    · have hs1 : ((cutFiberEquiv n k j c').val.val (0 : Fin (n + 1)).succ).val -
+          ((cutFiberEquiv n k j c').val.val (0 : Fin (n + 1)).castSucc).val = j.val := by
         simp only [cutFiberEquiv, Equiv.coe_fn_mk, Fin.cons_succ, Fin.castSucc_zero,
-          Fin.cons_zero, Fin.val_zero, tsub_zero, congrArg Fin.val c'.2.2.1, add_zero]
+          Fin.cons_zero, Fin.val_zero, tsub_zero, congrArg Fin.val c'.property.2.1, add_zero]
       exact congrArg₂ (· * ·) (by rw [hs1]) (prod_fin_congr hs1 _ _ fun _ ↦ by
         simp only [cutFiberEquiv, Equiv.coe_fn_mk, Fin.castSucc_zero, Fin.cons_zero, Fin.val_zero,
           zero_add]; rfl)
     · refine Finset.prod_congr rfl fun i _ ↦ ?_
       have hcs : i.succ.castSucc = i.castSucc.succ := Fin.ext rfl
-      have hsub : ((cutFiberEquiv n k j c').1.1 i.succ.succ).1 -
-          ((cutFiberEquiv n k j c').1.1 i.succ.castSucc).1 =
-          (c'.1 i.succ).1 - (c'.1 i.castSucc).1 := by
+      have hsub : ((cutFiberEquiv n k j c').val.val i.succ.succ).val -
+          ((cutFiberEquiv n k j c').val.val i.succ.castSucc).val =
+          (c'.val i.succ).val - (c'.val i.castSucc).val := by
         simp only [cutFiberEquiv, Equiv.coe_fn_mk, hcs, Fin.cons_succ]; omega
       refine congrArg₂ (· * ·) (by rw [hsub]) (prod_fin_congr hsub _ _ fun m ↦ congrArg
         (fun a ↦ φ a _) (Fin.ext (by
-          change ((cutFiberEquiv n k j c').1.1 i.castSucc.succ).1 + m.1 =
-            j.1 + ((c'.1 i.castSucc).1 + m.1)
+          change ((cutFiberEquiv n k j c').val.val i.castSucc.succ).val + m.val =
+            j.val + ((c'.val i.castSucc).val + m.val)
           simp only [cutFiberEquiv, Equiv.coe_fn_mk, Fin.cons_succ]; exact Nat.add_assoc _ _ _)))
 /-- Scaling vertices of a polygonal path by `r : ℝ` scales degree-`k` tensors by `r ^ k`. -/
 theorem polygonalSignature_smul_of {n : ℕ} (r : ℝ) (x : Fin (n + 1) → E) (k : ℕ)
@@ -1290,13 +1305,15 @@ theorem polygonalSignature_smul_of {n : ℕ} (r : ℝ) (x : Fin (n + 1) → E) (
         simp [(PiTensorProduct.tprod ℝ).map_smul_univ]
       | add x₁ x₂ ih₁ ih₂ => rw [map_add, ih₁, ih₂, smul_add], map_smul, map_smul, smul_eq_mul]
 private noncomputable def stepPath {k : ℕ} (u : Fin k → E) (S : Finset (Fin k))
-    (j : Fin (k + 1)) : E := ∑ m : Fin k, if m.1 < j.1 ∧ m ∈ S then u m else 0
+    (j : Fin (k + 1)) : E := ∑ m : Fin k, if m.val < j.val ∧ m ∈ S then u m else 0
 omit [NormedSpace ℝ E] in
 private lemma stepPath_sub {k : ℕ} (u : Fin k → E) (S : Finset (Fin k)) (i : Fin k) :
     stepPath u S i.succ - stepPath u S i.castSucc = if i ∈ S then u i else 0 := by
   simp only [stepPath, ← Finset.sum_sub_distrib, Fin.val_succ, Fin.val_castSucc]
-  rw [Finset.sum_eq_single i (fun m _ hm ↦ by simp [show (m.1 < i.1 + 1) ↔ (m.1 < i.1) from
-    by have : m.1 ≠ i.1 := fun h ↦ hm (Fin.ext h); omega]) (fun h ↦ absurd (Finset.mem_univ i) h)]
+  rw [Finset.sum_eq_single i (fun m _ hm ↦ by
+    simp [show (m.val < i.val + 1) ↔ (m.val < i.val) from
+      by have : m.val ≠ i.val := fun h ↦ hm (Fin.ext h); omega])
+    (fun h ↦ absurd (Finset.mem_univ i) h)]
   by_cases hi : i ∈ S <;> simp [hi]
 private lemma evalPower_tprod {k : ℕ} (u : Fin k → E) (φ : Fin k → StrongDual ℝ E) :
     (∑ S : Finset (Fin k), (-1 : ℝ) ^ (k - S.card) *
@@ -1304,12 +1321,13 @@ private lemma evalPower_tprod {k : ℕ} (u : Fin k → E) (φ : Fin k → Strong
   simp_rw [pathSignature_polygonalPath_apply_eq_sum, Finset.mul_sum]; rw [Finset.sum_comm]
   let idCut : PolyCut k k := ⟨id, monotone_id, rfl, rfl⟩
   rw [Finset.sum_eq_single idCut _ (fun hc ↦ absurd (Finset.mem_univ _) hc)]
-  · have hid (i : Fin k) : (idCut.1 i.succ).1 - (idCut.1 i.castSucc).1 = 1 := by simp [idCut]
+  · have hid (i : Fin k) : (idCut.val i.succ).val - (idCut.val i.castSucc).val = 1 := by
+      simp [idCut]
     rw [Finset.sum_eq_single Finset.univ _ (fun hu ↦ absurd (Finset.mem_univ _) hu)]
     · simp only [Finset.card_univ, Fintype.card_fin, tsub_self, pow_zero, one_mul]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       rw [stepPath_sub, ite_eq_left_iff.mpr fun h ↦ absurd (Finset.mem_univ i) h,
-        show (Nat.factorial ((idCut.1 i.succ).1 - (idCut.1 i.castSucc).1) : ℝ)⁻¹ = 1 by
+        show (Nat.factorial ((idCut.val i.succ).val - (idCut.val i.castSucc).val) : ℝ)⁻¹ = 1 by
           rw [hid i]; simp, one_mul, prod_fin_congr (hid i) _ (fun _ ↦ φ i (u i)) fun m ↦
           congrArg (fun idx ↦ φ idx (u i)) (Fin.ext (by
             have := m.isLt; simp only [idCut, id_eq, Fin.val_succ, Fin.val_castSucc] at this ⊢
@@ -1320,7 +1338,7 @@ private lemma evalPower_tprod {k : ℕ} (u : Fin k → E) (φ : Fin k → Strong
       rw [stepPath_sub, ite_eq_right_iff.mpr fun h ↦ absurd h hi₀,
         prod_fin_congr (hid i₀) _ (fun _ ↦ (0 : ℝ)) fun _ ↦ map_zero _]; simp
   · intro c _ hcne
-    by_cases hstep : ∃ i₀ : Fin k, (c.1 i₀.succ).1 = (c.1 i₀.castSucc).1
+    by_cases hstep : ∃ i₀ : Fin k, (c.val i₀.succ).val = (c.val i₀.castSucc).val
     · obtain ⟨i₀, hi₀⟩ := hstep
       have hT (S : Finset (Fin k)) :
           cutTerm (stepPath u (insert i₀ S)) φ c = cutTerm (stepPath u S) φ c :=
@@ -1338,9 +1356,10 @@ private lemma evalPower_tprod {k : ℕ} (u : Fin k → E) (φ : Fin k → Strong
         Finset.notMem_erase i₀ _ (hS h), hT S, show k - S.card = (k - (S.card + 1)) + 1 by omega,
         pow_succ]; ring
     · push Not at hstep
-      have hst : StrictMono c.1 := Fin.strictMono_iff_lt_succ.mpr fun i ↦
-        lt_of_le_of_ne (c.2.1 i.castSucc_le_succ) fun h ↦ hstep i (congrArg Fin.val h.symm)
-      let e := hst.orderIsoOfSurjective c.1 (Finite.injective_iff_surjective.mp hst.injective)
+      have hst : StrictMono c.val := Fin.strictMono_iff_lt_succ.mpr fun i ↦
+        lt_of_le_of_ne (c.property.1 i.castSucc_le_succ) fun h ↦
+          hstep i (congrArg Fin.val h.symm)
+      let e := hst.orderIsoOfSurjective c.val (Finite.injective_iff_surjective.mp hst.injective)
       exact absurd (Subtype.ext (funext fun j ↦ by
         simpa [e, StrictMono.coe_orderIsoOfSurjective, idCut] using
           DFunLike.congr_fun (Subsingleton.elim e (OrderIso.refl _)) j)) hcne
@@ -1356,8 +1375,9 @@ private lemma evalPower_eq_zero_contradiction (k : ℕ) (z : TensorPower ℝ k (
   have hmem {p : Fin k → _} (hp : p ∈ (Bk.repr z).support) (i : Fin k) : p i ∈ V :=
     Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
   let ev : E →ₗ[ℝ] (V → ℝ) :=
-    { toFun := fun x ν ↦ B ν.1 x, map_add' := fun _ _ ↦ funext fun ν ↦ (B ν.1).map_add _ _,
-      map_smul' := fun _ _ ↦ funext fun ν ↦ (B ν.1).map_smul _ _ }
+    { toFun := fun x ν ↦ B ν.val x
+      map_add' := fun _ _ ↦ funext fun ν ↦ (B ν.val).map_add _ _
+      map_smul' := fun _ _ ↦ funext fun ν ↦ (B ν.val).map_smul _ _ }
   have hsurj : LinearMap.range ev = ⊤ := by
     by_contra hne
     obtain ⟨g, hg0, hker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hne)

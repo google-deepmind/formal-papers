@@ -1,19 +1,22 @@
 module
 
+public import PaperLib.Combinatorics.Hypergraph.Factorization
 public import PaperLib.Combinatorics.Hypergraph.Kneser
-public import TauCeti.Combinatorics.Network.Rounding
 
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import PaperLib.Combinatorics.Hypergraph.BaranyaiPartition
+import TauCeti.Combinatorics.Network.Rounding
 
 /-!
-# Baranyai's Typed Hypergraph 1-Factorization Theorem and Balanced Bipartite Applications
+# Baranyai's Typed Hypergraph 1-Factorization Theorem and Complete / Bipartite Applications
 
 This module establishes Baranyai's (1975) typed hypergraph 1-factorization theorem under standard
 Lean axioms via the integer-rounding network circulation theorem
-(`TauCeti.exists_integerRounding_isCirculation`), together with its classical application to
-complete `r`-uniform hypergraphs (`completeUniform V r`), its balanced bipartite `r`-uniform
-refinement on `X ⊕ Y`, and concrete non-vacuity and sharpness witnesses.
+(`TauCeti.exists_integerRounding_isCirculation`), together with its classical applications to
+complete `r`-uniform hypergraphs (`Hypergraph.completeUniform V r` and
+`TauCeti.UniformHypergraph.complete k V`), its balanced bipartite `r`-uniform refinement on `X ⊕ Y`,
+and concrete non-vacuity and sharpness witnesses.
 
 ## Main declarations
 
@@ -30,6 +33,18 @@ refinement on `X ⊕ Y`, and concrete non-vacuity and sharpness witnesses.
 - `Hypergraph.exists_oneFactorization_completeUniform_fin_four`,
   `Hypergraph.not_exists_oneFactor_completeUniform_fin_three`: concrete witness on `Fin 4` and
   sharpness witness for divisibility on `Fin 3`.
+- `TauCeti.UniformHypergraph.IsOneFactorization.card_eq_of_complete`,
+  `TauCeti.UniformHypergraph.exists_isOneFactorization_complete_of_dvd`,
+  `TauCeti.UniformHypergraph.isOneFactorable_complete_iff`,
+  `TauCeti.UniformHypergraph.isOneFactorable_complete_iff_dvd`: Baranyai's 1-factorization theorem
+  and exact divisibility characterization on `TauCeti.UniformHypergraph.complete`, with witnesses
+  `isOneFactorable_complete_two_fin_one`, `isOneFactorable_complete_two_fin_four`, and
+  `not_isOneFactorable_complete_two_fin_three`.
+
+## References
+
+* Smruti Prava Dash, *Vertex-Domatic, Edge-Domatic and Total Domatic Number of Uniform
+  Hypergraphs*, arXiv:2009.02783 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,7 +65,7 @@ private def BaranyaiQuiver {T : Type*} {M k m : ℕ} (initType : Fin M → Fin k
     BaranyaiNode T M m → BaranyaiNode T M m → Type
   | Sum.inl (), Sum.inr (Sum.inl _) => Unit
   | Sum.inr (Sum.inl j), Sum.inr (Sum.inr ⟨τ, S⟩) =>
-      {i : Fin k // initType j i = τ ∧ assign j i = S.1}
+      {i : Fin k // initType j i = τ ∧ assign j i = S.val}
   | Sum.inr (Sum.inr _), Sum.inl () => Unit
   | _, _ => Empty
 
@@ -61,11 +76,8 @@ private local instance instBaranyaiQuiverFintype {T : Type*} [DecidableEq T] {M 
   | Sum.inl (), Sum.inr (Sum.inl _) => inferInstanceAs (Fintype Unit)
   | Sum.inr (Sum.inl _), Sum.inr (Sum.inr ⟨_, _⟩) => inferInstanceAs (Fintype {_i : Fin k // _})
   | Sum.inr (Sum.inr _), Sum.inl () => inferInstanceAs (Fintype Unit)
-  | Sum.inl (), Sum.inl () => inferInstanceAs (Fintype Empty)
-  | Sum.inl (), Sum.inr (Sum.inr _) => inferInstanceAs (Fintype Empty)
-  | Sum.inr (Sum.inl _), Sum.inl () => inferInstanceAs (Fintype Empty)
-  | Sum.inr (Sum.inl _), Sum.inr (Sum.inl _) => inferInstanceAs (Fintype Empty)
-  | Sum.inr (Sum.inr _), Sum.inr (Sum.inl _) => inferInstanceAs (Fintype Empty)
+  | Sum.inl (), Sum.inl () | Sum.inl (), Sum.inr (Sum.inr _) | Sum.inr (Sum.inl _), Sum.inl ()
+  | Sum.inr (Sum.inl _), Sum.inr (Sum.inl _) | Sum.inr (Sum.inr _), Sum.inr (Sum.inl _)
   | Sum.inr (Sum.inr _), Sum.inr (Sum.inr _) => inferInstanceAs (Fintype Empty)
 
 private def baranyaiArrow {T : Type*} {M k m : ℕ} (initType : Fin M → Fin k → T)
@@ -81,30 +93,25 @@ private lemma baranyai_assignment_arrow_eq {T K : Type*} {M k m : ℕ}
     (g : TauCeti.Assignment (BaranyaiQuiver initType assign) K) {j : Fin M} {τ : T}
     {S : {S : Finset ℕ // S ∈ (Finset.range m).powerset}}
     (e : BaranyaiQuiver initType assign (Sum.inr (Sum.inl j)) (Sum.inr (Sum.inr ⟨τ, S⟩))) :
-    g e = g (baranyaiArrow initType assign hsub j e.1) := by
-  rcases e with ⟨i, hτ, hS⟩
-  subst hτ
+    g e = g (baranyaiArrow initType assign hsub j e.val) := by
+  rcases e with ⟨i, hτ, hS⟩; subst hτ
   have hS' : (⟨assign j i, Finset.mem_powerset.mpr (hsub j i)⟩ :
       {S : Finset ℕ // S ∈ (Finset.range m).powerset}) = S := Subtype.ext hS
-  subst hS'
-  rfl
+  subst hS'; rfl
 
 private def baranyaiLeftSumEquiv {T : Type*} {M k m : ℕ}
     (initType : Fin M → Fin k → T) (assign : Fin M → Fin k → Finset ℕ)
     (hsub : ∀ j i, assign j i ⊆ Finset.range m) (j : Fin M) :
     (Σ p : T × {S : Finset ℕ // S ∈ (Finset.range m).powerset},
       BaranyaiQuiver initType assign (Sum.inr (Sum.inl j)) (Sum.inr (Sum.inr p))) ≃ Fin k where
-  toFun x := x.2.1
-  invFun i :=
-    ⟨(initType j i, ⟨assign j i, Finset.mem_powerset.mpr (hsub j i)⟩),
-      baranyaiArrow initType assign hsub j i⟩
+  toFun x := x.2.val
+  invFun i := ⟨(initType j i, ⟨assign j i, Finset.mem_powerset.mpr (hsub j i)⟩),
+    baranyaiArrow initType assign hsub j i⟩
   left_inv x := by
-    rcases x with ⟨⟨τ, S⟩, ⟨i, hτ, hS⟩⟩
-    subst hτ
+    rcases x with ⟨⟨τ, S⟩, ⟨i, hτ, hS⟩⟩; subst hτ
     have hS' : (⟨assign j i, Finset.mem_powerset.mpr (hsub j i)⟩ :
         {S : Finset ℕ // S ∈ (Finset.range m).powerset}) = S := Subtype.ext hS
-    subst hS'
-    rfl
+    subst hS'; rfl
   right_inv _ := rfl
 
 private def baranyaiRightSumEquiv {T : Type*} {M k m : ℕ}
@@ -112,9 +119,9 @@ private def baranyaiRightSumEquiv {T : Type*} {M k m : ℕ}
     (τ : T) (S : {S : Finset ℕ // S ∈ (Finset.range m).powerset}) :
     (Σ j : Fin M,
       BaranyaiQuiver initType assign (Sum.inr (Sum.inl j)) (Sum.inr (Sum.inr ⟨τ, S⟩))) ≃
-      {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S.1} where
-  toFun x := ⟨(x.1, x.2.1), x.2.2⟩
-  invFun p := ⟨p.1.1, ⟨p.1.2, p.2⟩⟩
+      {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S.val} where
+  toFun x := ⟨(x.1, x.2.val), x.2.property⟩
+  invFun p := ⟨p.val.1, ⟨p.val.2, p.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -128,15 +135,13 @@ private lemma baranyai_sum_in_left {T K : Type*} [Fintype T] [DecidableEq T] [Ad
       ∑ e : BaranyaiQuiver initType assign (Sum.inl x) (Sum.inr (Sum.inl j)), φ e =
       φ (x := Sum.inl ()) (y := Sum.inr (Sum.inl j)) () := by
     rw [Fintype.sum_unique]
-    refine Finset.sum_eq_single () (fun e _ he ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)
-    cases e; exact (he rfl).elim
-  have h1 : ∑ x : Fin M,
-      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inl x)) (Sum.inr (Sum.inl j)),
-        φ e = 0 :=
+    exact Finset.sum_eq_single () (fun e _ he ↦ by cases e; exact (he rfl).elim)
+      (fun h ↦ (h (Finset.mem_univ _)).elim)
+  have h1 : ∑ x : Fin M, ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inl x))
+      (Sum.inr (Sum.inl j)), φ e = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun e _ ↦ by cases e
   have h2 : ∑ p : T × {S : Finset ℕ // S ∈ (Finset.range m).powerset},
-      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr p)) (Sum.inr (Sum.inl j)),
-        φ e = 0 :=
+      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr p)) (Sum.inr (Sum.inl j)), φ e = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun e _ ↦ by cases e
   rw [h0, h1, h2, add_zero, add_zero]
 
@@ -149,11 +154,9 @@ private lemma baranyai_sum_out_left {T K : Type*} [Fintype T] [DecidableEq T] [A
   simp only [Fintype.sum_sum_type]
   have h0 : ∑ x : Unit,
       ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inl j)) (Sum.inl x), φ e = 0 := by
-    rw [Fintype.sum_unique]
-    exact Finset.sum_eq_zero fun e _ ↦ by cases e
-  have h1 : ∑ x : Fin M,
-      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inl j)) (Sum.inr (Sum.inl x)),
-        φ e = 0 :=
+    rw [Fintype.sum_unique]; exact Finset.sum_eq_zero fun e _ ↦ by cases e
+  have h1 : ∑ x : Fin M, ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inl j))
+      (Sum.inr (Sum.inl x)), φ e = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun e _ ↦ by cases e
   rw [h0, h1, zero_add, zero_add, ← Fintype.sum_sigma']
   refine Fintype.sum_equiv (baranyaiLeftSumEquiv initType assign hsub j) _
@@ -168,21 +171,20 @@ private lemma baranyai_sum_in_right {T K : Type*} [Fintype T] [DecidableEq T] [A
     (τ : T) (S : {S : Finset ℕ // S ∈ (Finset.range m).powerset}) :
     ∑ w : BaranyaiNode T M m,
         ∑ e : BaranyaiQuiver initType assign w (Sum.inr (Sum.inr ⟨τ, S⟩)), φ e =
-      ∑ p : {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S.1},
-        φ (baranyaiArrow initType assign hsub p.1.1 p.1.2) := by
+      ∑ p : {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S.val},
+        φ (baranyaiArrow initType assign hsub p.val.1 p.val.2) := by
   simp only [Fintype.sum_sum_type]
   have h0 : ∑ x : Unit,
       ∑ e : BaranyaiQuiver initType assign (Sum.inl x) (Sum.inr (Sum.inr ⟨τ, S⟩)), φ e = 0 := by
-    rw [Fintype.sum_unique]
-    exact Finset.sum_eq_zero fun e _ ↦ by cases e
+    rw [Fintype.sum_unique]; exact Finset.sum_eq_zero fun e _ ↦ by cases e
   have h2 : ∑ p : T × {S : Finset ℕ // S ∈ (Finset.range m).powerset},
-      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr p)) (Sum.inr (Sum.inr ⟨τ, S⟩)),
-        φ e = 0 :=
+      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr p))
+        (Sum.inr (Sum.inr ⟨τ, S⟩)), φ e = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun e _ ↦ by cases e
   rw [h0, h2, zero_add, add_zero, ← Fintype.sum_sigma']
-  refine Fintype.sum_equiv (baranyaiRightSumEquiv initType assign τ S) _
-    (fun p ↦ φ (baranyaiArrow initType assign hsub p.1.1 p.1.2)) fun x ↦ ?_
-  exact baranyai_assignment_arrow_eq hsub φ x.2
+  exact Fintype.sum_equiv (baranyaiRightSumEquiv initType assign τ S) _
+    (fun p ↦ φ (baranyaiArrow initType assign hsub p.val.1 p.val.2))
+    fun x ↦ baranyai_assignment_arrow_eq hsub φ x.2
 
 private lemma baranyai_sum_out_right {T K : Type*} [Fintype T] [DecidableEq T] [AddCommMonoid K]
     {M k m : ℕ} (initType : Fin M → Fin k → T) (assign : Fin M → Fin k → Finset ℕ)
@@ -196,15 +198,14 @@ private lemma baranyai_sum_out_right {T K : Type*} [Fintype T] [DecidableEq T] [
       ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr ⟨τ, S⟩)) (Sum.inl x), φ e =
       φ (x := Sum.inr (Sum.inr ⟨τ, S⟩)) (y := Sum.inl ()) () := by
     rw [Fintype.sum_unique]
-    refine Finset.sum_eq_single () (fun e _ he ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)
-    cases e; exact (he rfl).elim
-  have h1 : ∑ x : Fin M,
-      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr ⟨τ, S⟩)) (Sum.inr (Sum.inl x)),
-        φ e = 0 :=
+    exact Finset.sum_eq_single () (fun e _ he ↦ by cases e; exact (he rfl).elim)
+      (fun h ↦ (h (Finset.mem_univ _)).elim)
+  have h1 : ∑ x : Fin M, ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr ⟨τ, S⟩))
+      (Sum.inr (Sum.inl x)), φ e = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun e _ ↦ by cases e
   have h2 : ∑ p : T × {S : Finset ℕ // S ∈ (Finset.range m).powerset},
-      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr ⟨τ, S⟩)) (Sum.inr (Sum.inr p)),
-        φ e = 0 :=
+      ∑ e : BaranyaiQuiver initType assign (Sum.inr (Sum.inr ⟨τ, S⟩))
+        (Sum.inr (Sum.inr p)), φ e = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun e _ ↦ by cases e
   rw [h0, h1, h2, add_zero, add_zero]
 
@@ -243,10 +244,10 @@ private lemma baranyai_step {T : Type*} [Finite T] [DecidableEq T]
     match x, y, e with
     | Sum.inl (), Sum.inr (Sum.inl _), _ => 1
     | Sum.inr (Sum.inl _), Sum.inr (Sum.inr ⟨τ, S⟩), _ =>
-        ((target τ - #S.1 : ℕ) : ℚ) / ((N - m : ℕ) : ℚ)
+        ((target τ - #S.val : ℕ) : ℚ) / ((N - m : ℕ) : ℚ)
     | Sum.inr (Sum.inr ⟨τ, S⟩), Sum.inl (), _ =>
-        if #S.1 < target τ then
-          ((c τ * (N - m - 1).choose (target τ - #S.1 - 1) : ℕ) : ℚ)
+        if #S.val < target τ then
+          ((c τ * (N - m - 1).choose (target τ - #S.val - 1) : ℕ) : ℚ)
         else 0
     | Sum.inl (), Sum.inl (), e => Empty.elim e
     | Sum.inl (), Sum.inr (Sum.inr _), e => Empty.elim e
@@ -266,35 +267,35 @@ private lemma baranyai_step {T : Type*} [Finite T] [DecidableEq T]
       TauCeti.excessAt f (Sum.inr (Sum.inr p)) = 0 := by
     rintro ⟨τ, S⟩
     rw [TauCeti.excessAt_def, baranyai_sum_in_right _ _ hsub, baranyai_sum_out_right]
-    have hf_arr : ∀ p : {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S.1},
-        f (baranyaiArrow initType assign hsub p.1.1 p.1.2) =
-          ((target τ - #S.1 : ℕ) : ℚ) / ((N - m : ℕ) : ℚ) := fun p ↦ by
-      change ((target (initType p.1.1 p.1.2) - #(assign p.1.1 p.1.2) : ℕ) : ℚ) / _ = _
-      rw [p.2.1, p.2.2]
+    have hf_arr : ∀ p : {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S.val},
+        f (baranyaiArrow initType assign hsub p.val.1 p.val.2) =
+          ((target τ - #S.val : ℕ) : ℚ) / ((N - m : ℕ) : ℚ) := fun p ↦ by
+      change ((target (initType p.val.1 p.val.2) - #(assign p.val.1 p.val.2) : ℕ) : ℚ) / _ = _
+      rw [p.property.1, p.property.2]
     simp_rw [hf_arr, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_subtype]
     have hf_out : f (x := Sum.inr (Sum.inr ⟨τ, S⟩)) (y := Sum.inl ()) () =
-        if #S.1 < target τ then
-          ((c τ * (N - m - 1).choose (target τ - #S.1 - 1) : ℕ) : ℚ)
+        if #S.val < target τ then
+          ((c τ * (N - m - 1).choose (target τ - #S.val - 1) : ℕ) : ℚ)
         else 0 := rfl
     rw [hf_out]
     split_ifs with hlt
-    · rw [hcnt τ S.1 S.2 (le_of_lt hlt)]
+    · rw [hcnt τ S.val S.property (le_of_lt hlt)]
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hm
       have hd_eq : N - m = d + 1 := by omega
       have hd1_eq : N - m - 1 = d := by omega
-      have ht : target τ - #S.1 = (target τ - #S.1 - 1) + 1 := by omega
-      have hch := Nat.add_one_mul_choose_eq d (target τ - #S.1 - 1)
-      have hnat : c τ * (d + 1).choose (target τ - #S.1 - 1 + 1) * (target τ - #S.1 - 1 + 1) =
-          c τ * d.choose (target τ - #S.1 - 1) * (d + 1) := by
+      have ht : target τ - #S.val = (target τ - #S.val - 1) + 1 := by omega
+      have hch := Nat.add_one_mul_choose_eq d (target τ - #S.val - 1)
+      have hnat : c τ * (d + 1).choose (target τ - #S.val - 1 + 1) * (target τ - #S.val - 1 + 1) =
+          c τ * d.choose (target τ - #S.val - 1) * (d + 1) := by
         rw [mul_assoc, ← hch]; ring
       have hd_ne : ((d + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-      have hin_eq : ((c τ * (N - m).choose (target τ - #S.1) : ℕ) : ℚ) *
-          (((target τ - #S.1 : ℕ) : ℚ) / ((N - m : ℕ) : ℚ)) =
-          ((c τ * (N - m - 1).choose (target τ - #S.1 - 1) : ℕ) : ℚ) := by
+      have hin_eq : ((c τ * (N - m).choose (target τ - #S.val) : ℕ) : ℚ) *
+          (((target τ - #S.val : ℕ) : ℚ) / ((N - m : ℕ) : ℚ)) =
+          ((c τ * (N - m - 1).choose (target τ - #S.val - 1) : ℕ) : ℚ) := by
         rw [hd1_eq, hd_eq, ht, mul_div_assoc', div_eq_iff hd_ne]
         exact_mod_cast hnat
       rw [hin_eq, sub_self]
-    · have hz : target τ - #S.1 = 0 := by omega
+    · have hz : target τ - #S.val = 0 := by omega
       simp [hz]
   have hf_circ : TauCeti.IsCirculation f := by
     rw [TauCeti.isCirculation_iff]
@@ -412,18 +413,19 @@ private lemma baranyai_step {T : Type*} [Finite T] [DecidableEq T]
       change g (x := Sum.inr (Sum.inr ⟨τ, S'⟩)) (y := Sum.inl ()) () = _
       omega
     have hterm : ∀ p : {p : Fin M × Fin k // initType p.1 p.2 = τ ∧ assign p.1 p.2 = S},
-        g (baranyaiArrow initType assign hsub p.1.1 p.1.2) =
-          if g (arrow p.1.1 p.1.2) = 1 then (1 : ℤ) else 0 := fun p ↦ by
-      have h01 := hg_arr_bnd p.1.1 p.1.2
-      change g (arrow p.1.1 p.1.2) = _
+        g (baranyaiArrow initType assign hsub p.val.1 p.val.2) =
+          if g (arrow p.val.1 p.val.2) = 1 then (1 : ℤ) else 0 := fun p ↦ by
+      have h01 := hg_arr_bnd p.val.1 p.val.2
+      change g (arrow p.val.1 p.val.2) = _
       split_ifs with h1 <;> omega
     simp_rw [hterm, Finset.sum_boole] at hex
     rw [hout] at hex
     have heq_f : Finset.univ.filter (fun p : {p : Fin M × Fin k //
-          initType p.1 p.2 = τ ∧ assign p.1 p.2 = S} ↦ g (arrow p.1.1 p.1.2) = 1) =
+          initType p.1 p.2 = τ ∧ assign p.1 p.2 = S} ↦ g (arrow p.val.1 p.val.2) = 1) =
         (Finset.univ.filter (fun p : Fin M × Fin k ↦
           initType p.1 p.2 = τ ∧ assign p.1 p.2 = S ∧ g (arrow p.1 p.2) = 1)).attach.map
-          ⟨fun p ↦ ⟨p.1, (Finset.mem_filter.mp p.2).2.1, (Finset.mem_filter.mp p.2).2.2.1⟩,
+          ⟨fun p ↦ ⟨p.val, (Finset.mem_filter.mp p.property).2.1,
+              (Finset.mem_filter.mp p.property).2.2.1⟩,
             fun _ _ h ↦ by dsimp only at h; exact Subtype.ext (Subtype.mk.inj h)⟩ := by
       ext ⟨⟨j, i⟩, hj⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
@@ -548,14 +550,14 @@ theorem exists_typed_baranyai_factorization
   let T₀ : Finset T := Finset.univ.image fun p : Fin M × Fin k ↦ initType p.1 p.2
   let initType₀ : Fin M → Fin k → ↥T₀ := fun j i ↦
     ⟨initType j i, Finset.mem_image.mpr ⟨(j, i), Finset.mem_univ _, rfl⟩⟩
-  let target₀ : ↥T₀ → ℕ := fun τ ↦ target τ.1
-  let c₀ : ↥T₀ → ℕ := fun τ ↦ c τ.1
+  let target₀ : ↥T₀ → ℕ := fun τ ↦ target τ.val
+  let c₀ : ↥T₀ → ℕ := fun τ ↦ c τ.val
   have hcount₀ : ∀ τ : ↥T₀,
       #{p : Fin M × Fin k | initType₀ p.1 p.2 = τ} = c₀ τ * N.choose (target₀ τ) := fun τ ↦ by
     have heq : Finset.univ.filter (fun p : Fin M × Fin k ↦ initType₀ p.1 p.2 = τ) =
-        Finset.univ.filter (fun p : Fin M × Fin k ↦ initType p.1 p.2 = τ.1) := by
+        Finset.univ.filter (fun p : Fin M × Fin k ↦ initType p.1 p.2 = τ.val) := by
       ext p; simp [initType₀, Subtype.ext_iff]
-    rw [heq, hcount τ.1]
+    rw [heq, hcount τ.val]
   have hind : ∀ m : ℕ, m ≤ N → ∃ assign : Fin M → Fin k → Finset ℕ,
       (∀ j i, assign j i ⊆ Finset.range m) ∧
       (∀ j i, #(assign j i) ≤ target₀ (initType₀ j i)) ∧
@@ -658,94 +660,53 @@ theorem exists_oneFactorization_completeUniform {V : Type*} [Fintype V] {r : ℕ
   · have : IsEmpty V := Fintype.card_eq_zero_iff.mp h0
     refine ⟨0, Fin.elim0, by simp [Nat.choose_eq_zero_of_lt hr], fun j ↦ j.elim0,
       fun j ↦ j.elim0, fun j ↦ j.elim0, fun j ↦ j.elim0, fun j ↦ j.elim0, ?_⟩
-    ext e
-    simp only [Set.iUnion_of_empty, Set.mem_empty_iff_false, mem_completeUniform_edgeSet_iff,
+    ext e; simp only [Set.iUnion_of_empty, Set.mem_empty_iff_false, mem_completeUniform_edgeSet_iff,
       false_iff, not_and]
-    intro _ he_card
-    rw [Set.eq_empty_of_isEmpty e, Set.ncard_empty] at he_card
-    omega
-  · set k := Fintype.card V / r
-    have hcard : Fintype.card V = k * r := (Nat.div_mul_cancel hdvd).symm
-    have hk : 1 ≤ k := Nat.pos_of_ne_zero fun hk0 ↦ by rw [hk0, zero_mul] at hcard; omega
-    let M := (k * r - 1).choose (r - 1)
-    have hM_mul : M * k = (k * r).choose r := by
-      have hsucc := Nat.add_one_mul_choose_eq (k * r - 1) (r - 1)
-      have hkr1 : k * r - 1 + 1 = k * r := Nat.sub_add_cancel (Nat.mul_pos hk hr)
-      have hr1 : r - 1 + 1 = r := by omega
-      rw [hkr1, hr1] at hsucc
-      exact Nat.mul_left_cancel hr (by calc
-        r * (M * k) = (k * r) * M := by ring
-        _ = (k * r).choose r * r := hsucc
-        _ = r * (k * r).choose r := by ring)
-    obtain ⟨assign, hassign_card, hassign_disj, hassign_un, hassign_cnt⟩ :=
-      exists_typed_baranyai_factorization (T := Unit) (N := k * r) (M := M) (k := k)
-        (fun _ ↦ r) (fun _ ↦ 1) (fun _ _ ↦ ()) (fun _ ↦ Nat.le_mul_of_pos_left r hk)
-        (fun _ ↦ by simp [mul_comm]) (fun _ ↦ by simp [hM_mul])
-    let e : Fin (k * r) ≃ V := (Fintype.equivFinOfCardEq hcard).symm
-    let edgeMap : Finset (Fin (k * r)) → Set V := fun A ↦
-      ((A.map e.toEmbedding : Finset V) : Set V)
-    have hedgeMap_inj : Function.Injective edgeMap := fun A B hAB ↦
-      Finset.map_injective e.toEmbedding (Finset.coe_injective hAB)
-    let P : Fin M → Finset (Set V) := fun j ↦
-      Finset.univ.image fun i : Fin k ↦ edgeMap (assign j i)
-    have hinj_i : ∀ j : Fin M, Function.Injective (fun i : Fin k ↦ edgeMap (assign j i)) :=
-      fun j i₁ i₂ hEq ↦ by
-        by_contra hne
-        have hemp : assign j i₁ = ∅ :=
-          Disjoint.eq_bot_of_le (hassign_disj j hne) (hedgeMap_inj hEq).le
-        have hc := hassign_card j i₁
-        rw [hemp, Finset.card_empty] at hc
-        omega
-    refine ⟨M, P, by rw [hcard, hM_mul], fun j E hE ↦ ?_, fun j ↦ ?_,
-        fun j E₁ hE₁ E₂ hE₂ hne ↦ ?_, fun j ↦ ?_, fun j₁ j₂ hjne ↦ ?_, ?_⟩
-    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE)
-      exact ⟨Finset.finite_toSet _,
-        by rw [Set.ncard_coe_finset, Finset.card_map, hassign_card j i]⟩
-    · simp only [P, Finset.card_image_of_injective _ (hinj_i j), Finset.card_univ,
-        Fintype.card_fin]
-    · obtain ⟨i₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE₁)
-      obtain ⟨i₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE₂)
-      have hi_ne : i₁ ≠ i₂ := fun h ↦ hne (h ▸ rfl)
-      dsimp only [Function.onFun, id_eq]; rw [Set.disjoint_left]
-      intro v hv₁ hv₂
-      simp only [edgeMap, Finset.mem_coe, Finset.mem_map, Equiv.toEmbedding_apply] at hv₁ hv₂
-      obtain ⟨x₁, hx₁, hxv₁⟩ := hv₁
-      obtain ⟨x₂, hx₂, hxv₂⟩ := hv₂
-      exact Finset.disjoint_left.mp (hassign_disj j hi_ne) hx₁
-        (e.injective (hxv₁.trans hxv₂.symm) ▸ hx₂)
-    · ext v
-      simp only [Set.mem_sUnion, Finset.mem_coe, P, Finset.mem_image, Finset.mem_univ, true_and,
-        Set.mem_univ, iff_true]
-      have hv_mem : e.symm v ∈ Finset.univ.biUnion (assign j) := by
-        rw [hassign_un j]; exact Finset.mem_univ _
-      obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp hv_mem
-      exact ⟨edgeMap (assign j i), ⟨i, rfl⟩,
-        by simp [edgeMap, hi]⟩
-    · rw [Function.onFun, Finset.disjoint_left]
-      intro E hE₁ hE₂
-      obtain ⟨i₁, _, rfl⟩ := Finset.mem_image.mp hE₁
-      obtain ⟨i₂, _, hEq⟩ := Finset.mem_image.mp hE₂
-      have hcnt1 := hassign_cnt () (assign j₁ i₁) (hassign_card j₁ i₁)
-      have hsub2 : ({(j₁, i₁), (j₂, i₂)} : Finset (Fin M × Fin k)) ⊆
-          Finset.univ.filter (fun p ↦ () = () ∧ assign p.1 p.2 = assign j₁ i₁) := by
-        intro p hp; rcases Finset.mem_insert.mp hp with rfl | hp
-        · simp
-        · rw [Finset.mem_singleton.mp hp]; simp [(hedgeMap_inj hEq).symm]
-      have hcard2 := Finset.card_pair fun h : (j₁, i₁) = (j₂, i₂) ↦ hjne (congrArg Prod.fst h)
-      have hc2 := hcard2.symm.trans_le (Finset.card_le_card hsub2)
+    intro _ he; rw [Set.eq_empty_of_isEmpty e, Set.ncard_empty] at he; omega
+  · have hle : r ≤ Fintype.card V := Nat.le_of_dvd hpos hdvd
+    obtain ⟨Q, _, hQ_deg⟩ := Finset.exists_finpartition_powersetCard_of_dvd (V := V) hr hle hdvd
+    have hM_mul : #Q.parts * (Fintype.card V / r) = (Fintype.card V).choose r := by
+      have hsum : ∑ C ∈ Q.parts, #C = (Fintype.card V).choose r := by
+        simpa [Finset.card_powersetCard, Finset.card_univ] using Q.sum_card_parts
+      rw [← hsum, Finset.sum_congr rfl fun C hC ↦ (hQ_deg C hC).1, Finset.sum_const, smul_eq_mul]
+    let eQ : Fin #Q.parts ≃ Q.parts := Q.parts.equivFin.symm
+    let P : Fin #Q.parts → Finset (Set V) :=
+        fun j ↦ (eQ j).val.image (fun s : Finset V ↦ (s : Set V))
+    refine ⟨#Q.parts, P, hM_mul, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro j E hE; obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE)
+      exact ⟨Finset.finite_toSet s, by
+        rw [Set.ncard_coe_finset]; exact (Finset.mem_powersetCard.mp (Q.le (eQ j).property hs)).2⟩
+    · intro j; rw [Finset.card_image_of_injective _ Finset.coe_injective]
+      exact (hQ_deg (eQ j).val (eQ j).property).1
+    · intro j E₁ hE₁ E₂ hE₂ hne
+      obtain ⟨s₁, hs₁, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE₁)
+      obtain ⟨s₂, hs₂, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hE₂)
+      rw [Function.onFun, id_eq, Set.disjoint_left]; intro v hv₁ hv₂
+      have hcard1 := (hQ_deg (eQ j).val (eQ j).property).2 v
+      have hle2 : 2 ≤ #{s ∈ (eQ j).val | v ∈ s} := Finset.one_lt_card.mpr
+        ⟨s₁, Finset.mem_filter.mpr ⟨hs₁, hv₁⟩, s₂, Finset.mem_filter.mpr ⟨hs₂, hv₂⟩,
+          fun h ↦ hne (congrArg _ h)⟩
       omega
-    · ext E
-      simp only [Set.mem_iUnion, Finset.mem_coe, P, Finset.mem_image, Finset.mem_univ, true_and,
+    · intro j; ext v
+      simp only [Set.mem_sUnion, Finset.mem_coe, P, Finset.mem_image, Set.mem_univ, iff_true]
+      have hcard1 := (hQ_deg (eQ j).val (eQ j).property).2 v
+      obtain ⟨s, hs⟩ := Finset.card_pos.mp (by omega : 0 < #{s ∈ (eQ j).val | v ∈ s})
+      exact ⟨(s : Set V), ⟨s, (Finset.mem_filter.mp hs).1, rfl⟩, (Finset.mem_filter.mp hs).2⟩
+    · intro j₁ j₂ hjne; rw [Function.onFun, Finset.disjoint_left]; intro E hE₁ hE₂
+      obtain ⟨s₁, hs₁, rfl⟩ := Finset.mem_image.mp hE₁
+      obtain ⟨s₂, hs₂, hEq⟩ := Finset.mem_image.mp hE₂; obtain rfl := Finset.coe_injective hEq
+      exact Finset.disjoint_left.mp
+        (Q.disjoint (eQ j₁).property (eQ j₂).property (fun h ↦ hjne (eQ.injective
+            (Subtype.ext h)))) hs₁ hs₂
+    · ext E; simp only [Set.mem_iUnion, Finset.mem_coe, P, Finset.mem_image,
         mem_completeUniform_edgeSet_iff]
-      refine ⟨fun ⟨j, i, hEq⟩ ↦ hEq ▸ ⟨Finset.finite_toSet _,
-          by rw [Set.ncard_coe_finset, Finset.card_map, hassign_card j i]⟩,
-        fun ⟨hEfin, hEcard⟩ ↦ ?_⟩
-      let S : Finset (Fin (k * r)) := hEfin.toFinset.map e.symm.toEmbedding
-      have hS_card : #S = r := by
-        rw [Finset.card_map, ← Set.ncard_eq_toFinset_card E hEfin, hEcard]
-      obtain ⟨⟨j, i⟩, hji⟩ := Finset.card_pos.mp (by rw [hassign_cnt () S hS_card]; omega)
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hji
-      exact ⟨j, i, by rw [hji]; ext v; simp [edgeMap, S]⟩
+      constructor
+      · rintro ⟨j, s, hs, rfl⟩; exact ⟨Finset.finite_toSet s, by
+          rw [Set.ncard_coe_finset]; exact (Finset.mem_powersetCard.mp (Q.le (eQ j).property hs)).2⟩
+      · rintro ⟨hEfin, hEcard⟩
+        obtain ⟨C, hC, hsC⟩ := Q.exists_mem (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,
+          by rw [← Set.ncard_eq_toFinset_card E hEfin, hEcard]⟩)
+        exact ⟨eQ.symm ⟨C, hC⟩, hEfin.toFinset, by simpa using hsC, hEfin.coe_toFinset⟩
 
 end CompleteUniform
 
@@ -892,17 +853,17 @@ private lemma bipEdge_ncard_inter_inl {X Y : Type*} [DecidableEq X] [DecidableEq
     ext (x | y) <;> simp [bipEdge]
   rw [himg, (Sum.inl_injective.comp eX.injective).injOn.ncard_image, Set.ncard_coe_finset]
 
-private lemma card_filter_lt_two_mul (k : ℕ) : #{i : Fin (2 * k) | i.1 < k} = k := by
-  let eqv : {i : Fin (2 * k) // i.1 < k} ≃ Fin k :=
-    { toFun := fun i ↦ ⟨i.1.1, i.2⟩
-      invFun := fun i ↦ ⟨⟨i.1, by omega⟩, i.2⟩
+private lemma card_filter_lt_two_mul (k : ℕ) : #{i : Fin (2 * k) | i.val < k} = k := by
+  let eqv : {i : Fin (2 * k) // i.val < k} ≃ Fin k :=
+    { toFun := fun i ↦ ⟨i.val.val, i.property⟩
+      invFun := fun i ↦ ⟨⟨i.val, by omega⟩, i.isLt⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Fintype.card_subtype, Fintype.card_congr eqv, Fintype.card_fin]
 
-private lemma card_filter_not_lt_two_mul (k : ℕ) : #{i : Fin (2 * k) | ¬ i.1 < k} = k := by
+private lemma card_filter_not_lt_two_mul (k : ℕ) : #{i : Fin (2 * k) | ¬ i.val < k} = k := by
   have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin (2 * k))))
-    (p := fun i : Fin (2 * k) ↦ i.1 < k)
+    (p := fun i : Fin (2 * k) ↦ i.val < k)
   rw [Finset.card_univ, Fintype.card_fin, card_filter_lt_two_mul] at h
   omega
 
@@ -948,7 +909,7 @@ private lemma bipartite_stage_bool {X Y : Type*} [Fintype X] [Fintype Y]
     Nat.div_mul_cancel (dvd_choose_mul_choose ha har)
   let targetX : Bool → ℕ := fun t ↦ if t then a else b
   let cX : Bool → ℕ := fun t ↦ if t then N.choose b else N.choose a
-  let initTypeX : Fin M → Fin (2 * k) → Bool := fun _ i ↦ decide (i.1 < k)
+  let initTypeX : Fin M → Fin (2 * k) → Bool := fun _ i ↦ decide (i.val < k)
   have hsumX : ∀ j : Fin M, ∑ i : Fin (2 * k), targetX (initTypeX j i) = N := fun _ ↦ by
     simp only [targetX, initTypeX, decide_eq_true_eq, Finset.sum_ite, Finset.sum_const,
       smul_eq_mul, card_filter_lt_two_mul, card_filter_not_lt_two_mul]
@@ -959,14 +920,14 @@ private lemma bipartite_stage_bool {X Y : Type*} [Fintype X] [Fintype Y]
     rintro (rfl | rfl)
     · have hf : Finset.univ.filter (fun p : Fin M × Fin (2 * k) ↦ initTypeX p.1 p.2 = false) =
           (Finset.univ : Finset (Fin M)) ×ˢ
-            Finset.univ.filter (fun i : Fin (2 * k) ↦ ¬ i.1 < k) := by
+            Finset.univ.filter (fun i : Fin (2 * k) ↦ ¬ i.val < k) := by
         ext ⟨j, i⟩; simp [initTypeX]
       rw [hf, Finset.card_product, Finset.card_univ, Fintype.card_fin,
         card_filter_not_lt_two_mul, hM_mul]
       simp [cX, targetX]
     · have hf : Finset.univ.filter (fun p : Fin M × Fin (2 * k) ↦ initTypeX p.1 p.2 = true) =
           (Finset.univ : Finset (Fin M)) ×ˢ
-            Finset.univ.filter (fun i : Fin (2 * k) ↦ i.1 < k) := by
+            Finset.univ.filter (fun i : Fin (2 * k) ↦ i.val < k) := by
         ext ⟨j, i⟩; simp [initTypeX]
       rw [hf, Finset.card_product, Finset.card_univ, Fintype.card_fin,
         card_filter_lt_two_mul, hM_mul]
@@ -976,13 +937,13 @@ private lemma bipartite_stage_bool {X Y : Type*} [Fintype X] [Fintype Y]
       (fun t ↦ by cases t <;> dsimp [targetX, b] <;> exact le_trans (by omega) hkr_ge)
       hsumX hcountX
   let T₂ := {q : Bool × Finset (Fin N) // #q.2 = targetX q.1}
-  let targetY : T₂ → ℕ := fun q ↦ r - targetX q.1.1
+  let targetY : T₂ → ℕ := fun q ↦ r - targetX q.val.1
   let cY : T₂ → ℕ := fun _ ↦ 1
   let initTypeY : Fin M → Fin (2 * k) → T₂ := fun j i ↦
     ⟨(initTypeX j i, assignX j i), hXcard j i⟩
   have hsumY : ∀ j : Fin M, ∑ i : Fin (2 * k), targetY (initTypeY j i) = N := fun j ↦ by
     have hterm : ∀ i : Fin (2 * k),
-        targetY (initTypeY j i) = if i.1 < k then b else a := fun i ↦ by
+        targetY (initTypeY j i) = if i.val < k then b else a := fun i ↦ by
       dsimp [targetY, initTypeY, targetX, initTypeX]
       simp only [decide_eq_true_eq]; split_ifs <;> omega
     simp_rw [hterm, Finset.sum_ite, Finset.sum_const, smul_eq_mul,
@@ -1100,7 +1061,7 @@ private lemma bipartite_stage_bool {X Y : Type*} [Fintype X] [Fintype Y]
       obtain ⟨⟨j, i⟩, hji⟩ := Finset.card_pos.mp
         (by rw [hYcnt ⟨(τ, AX), hAX_t⟩ AY hAY_t]; simp [cY])
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hji
-      have hAX_eq : assignX j i = AX := congrArg (fun q : T₂ ↦ q.1.2) hji.1
+      have hAX_eq : assignX j i = AX := congrArg (fun q : T₂ ↦ q.val.2) hji.1
       refine Set.mem_iUnion.mpr
         ⟨j, Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, ?_⟩)⟩
       rw [hAX_eq, hji.2, hE_eq]
@@ -1248,15 +1209,15 @@ theorem exists_bipartite_baranyai_factorization {X Y : Type*} [Fintype X] [Finty
       Pairwise (Disjoint on Pa) ∧
       ∀ e : Set (X ⊕ Y), e ∈ (⋃ j : Fin Ma, (Pa j : Set (Set (X ⊕ Y)))) ↔
         e.Finite ∧ e.ncard = r ∧
-          ((e ∩ Set.range (Sum.inl : X → X ⊕ Y)).ncard = a.1 ∨
-           (e ∩ Set.range (Sum.inl : X → X ⊕ Y)).ncard = r - a.1) := fun a ↦ by
-    have ha_mem := Finset.mem_Icc.mp a.2
-    by_cases hal : a.1 < r - a.1
+          ((e ∩ Set.range (Sum.inl : X → X ⊕ Y)).ncard = a.val ∨
+           (e ∩ Set.range (Sum.inl : X → X ⊕ Y)).ncard = r - a.val) := fun a ↦ by
+    have ha_mem := Finset.mem_Icc.mp a.property
+    by_cases hal : a.val < r - a.val
     · exact bipartite_stage_bool ha_mem.1 hal hk hX hY
     · obtain ⟨Ma, Pa, h1, h2, h3, h4, h5, h6⟩ :=
-        bipartite_stage_even ha_mem.1 (by omega : 2 * a.1 = r) hk hX hY
+        bipartite_stage_even ha_mem.1 (by omega : 2 * a.val = r) hk hX hY
       exact ⟨Ma, Pa, h1, h2, h3, h4, h5, fun e ↦
-        (h6 e).trans (by simp [show r - a.1 = a.1 by omega])⟩
+        (h6 e).trans (by simp [show r - a.val = a.val by omega])⟩
   choose Ma Pa h_sub h_card h_disj_in h_cov h_disj_out h_mem using h_stage
   let Idx := Σ a : ↥A, Fin (Ma a)
   let M := Fintype.card Idx
@@ -1280,9 +1241,9 @@ theorem exists_bipartite_baranyai_factorization {X Y : Type*} [Fintype X] [Finty
       exact Finset.disjoint_left.mp (h_disj_out a₁ hk_ne) hE₁ hE₂
     · have h1 := (h_mem a₁ E).mp (Set.mem_iUnion.mpr ⟨k₁, hE₁⟩)
       have h2 := (h_mem a₂ E).mp (Set.mem_iUnion.mpr ⟨k₂, hE₂⟩)
-      have ha1 := Finset.mem_Icc.mp a₁.2
-      have ha2 := Finset.mem_Icc.mp a₂.2
-      have hval_ne : a₁.1 ≠ a₂.1 := fun h ↦ ha_ne (Subtype.ext h)
+      have ha1 := Finset.mem_Icc.mp a₁.property
+      have ha2 := Finset.mem_Icc.mp a₂.property
+      have hval_ne : a₁.val ≠ a₂.val := fun h ↦ ha_ne (Subtype.ext h)
       omega
   have hP_union : (⋃ j : Fin M, (P j : Set (Set (X ⊕ Y)))) = Ebip := by
     refine Set.Subset.antisymm (Set.iUnion_subset fun j ↦ hP_sub j)
@@ -1407,9 +1368,8 @@ theorem exists_oneFactorization_completeUniform_fin_four :
       (⋃ j : Fin 3, (P j : Set (Set (Fin 4)))) = E(completeUniform (Fin 4) 2) := by
   obtain ⟨M, P, hM, hsub, hcard, hdisj, hcov, hpair, hunion⟩ :=
     exists_oneFactorization_completeUniform (V := Fin 4) (r := 2) (by decide) (by decide)
-  have hM3 : M = 3 := by
+  obtain rfl : M = 3 := by
     simp only [Fintype.card_fin] at hM; have : Nat.choose 4 2 = 6 := (by decide); omega
-  subst hM3
   exact ⟨P, hsub, fun j ↦ by simpa using hcard j, hdisj, hcov, hpair, hunion⟩
 
 /-- Sharpness witness for the divisibility hypothesis `r ∣ Fintype.card V`:
@@ -1422,15 +1382,14 @@ theorem not_exists_oneFactor_completeUniform_fin_three :
       ⋃₀ (F : Set (Set (Fin 3))) = Set.univ := by
   classical
   rintro ⟨F, hsub, hdisj, hcov⟩
-  have htoFin : (F.biUnion fun e ↦ (Set.toFinite e).toFinset) = Finset.univ := by
-    ext v; simp only [Finset.mem_biUnion, Set.Finite.mem_toFinset, Finset.mem_univ, iff_true]
-    exact Set.mem_sUnion.mp (hcov.symm ▸ Set.mem_univ v)
-  have hsum := congrArg Finset.card htoFin
-  rw [Finset.card_biUnion (fun e₁ he₁ e₂ he₂ hne ↦ Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦
+  have hsum := congrArg Finset.card (show (F.biUnion fun e ↦ (Set.toFinite e).toFinset) =
+      Finset.univ from Finset.eq_univ_iff_forall.mpr fun v ↦ by
+    obtain ⟨e, he, hv⟩ := Set.mem_sUnion.mp (hcov.symm ▸ Set.mem_univ v)
+    exact Finset.mem_biUnion.mpr ⟨e, he, (Set.toFinite e).mem_toFinset.mpr hv⟩)
+  rw [Finset.card_biUnion fun e₁ he₁ e₂ he₂ hne ↦ Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦
       Set.disjoint_left.mp (hdisj he₁ he₂ hne)
-        ((Set.toFinite e₁).mem_toFinset.mp hv₁) ((Set.toFinite e₂).mem_toFinset.mp hv₂)),
-    Finset.card_univ, Fintype.card_fin,
-    Finset.sum_congr rfl fun e he ↦ by
+        ((Set.toFinite e₁).mem_toFinset.mp hv₁) ((Set.toFinite e₂).mem_toFinset.mp hv₂),
+    Finset.card_univ, Fintype.card_fin, Finset.sum_congr rfl fun e he ↦ by
       rw [← Set.ncard_eq_toFinset_card e (Set.toFinite e), (hsub he).2],
     Finset.sum_const, smul_eq_mul] at hsum
   omega
@@ -1438,3 +1397,99 @@ theorem not_exists_oneFactor_completeUniform_fin_three :
 end ConcreteWitnesses
 
 end Hypergraph
+
+namespace TauCeti.UniformHypergraph
+
+open Finset
+
+section BaranyaiComplete
+
+variable {k : ℕ} {V : Type*}
+
+/-- Every `1`-factorization `ℱ` of `complete k V` for `1 ≤ k ≤ Fintype.card V` has exact
+cardinality `(Fintype.card V - 1).choose (k - 1)`. -/
+theorem IsOneFactorization.card_eq_of_complete [Fintype V]
+    {ℱ : Finset (UniformHypergraph k V)} (hk : 1 ≤ k) (hle : k ≤ Fintype.card V)
+    (h : (complete k V).IsOneFactorization ℱ) :
+    #ℱ = (Fintype.card V - 1).choose (k - 1) := by
+  set n := Fintype.card V
+  have hn_pos : 0 < n := Nat.lt_of_lt_of_le hk hle
+  have hmul : #ℱ * n = k * n.choose k := by simpa [card_edges_complete] using h.card_mul_card_vert
+  have hsucc := Nat.add_one_mul_choose_eq (n - 1) (k - 1)
+  rw [Nat.sub_add_cancel hn_pos, Nat.sub_add_cancel hk] at hsucc
+  exact Nat.mul_right_cancel hn_pos (by rw [hmul, mul_comm k, ← hsucc, mul_comm])
+
+/-- **Baranyai's theorem** on `TauCeti.UniformHypergraph.complete`: whenever `1 ≤ k` and
+`k ∣ Fintype.card V`, the complete `k`-uniform hypergraph `complete k V` admits a
+`1`-factorization `ℱ : Finset (UniformHypergraph k V)`. -/
+theorem exists_isOneFactorization_complete_of_dvd [Fintype V]
+    (hk : 1 ≤ k) (hdvd : k ∣ Fintype.card V) :
+    ∃ ℱ : Finset (UniformHypergraph k V), (complete k V).IsOneFactorization ℱ := by
+  classical
+  rcases Nat.eq_zero_or_pos (Fintype.card V) with h0 | hpos
+  · refine ⟨∅, isOneFactorization_iff.mpr ⟨fun _ h ↦ (notMem_empty _ h).elim, by simp, fun e ↦ ?_⟩⟩
+    have : IsEmpty V := Fintype.card_eq_zero_iff.mp h0
+    simp only [mem_edges_complete, notMem_empty, false_and, exists_false, iff_false]
+    intro he; rw [Finset.eq_empty_of_isEmpty e, Finset.card_empty] at he; omega
+  · obtain ⟨Q, _, hQ_deg⟩ :=
+      Finset.exists_finpartition_powersetCard_of_dvd (V := V) hk (Nat.le_of_dvd hpos hdvd) hdvd
+    let mkFactor : Q.parts → UniformHypergraph k V := fun C ↦
+      ⟨C.val, fun _ he ↦ (mem_powersetCard.mp (Q.le C.property he)).2⟩
+    refine ⟨Finset.univ.image mkFactor, isOneFactorization_iff.mpr ⟨?_, ?_, fun e ↦ ?_⟩⟩
+    · rintro F hF; rcases mem_image.mp hF with ⟨C, -, rfl⟩
+      exact isOneFactor_iff_degree.mpr ⟨fun e he ↦ mem_edges_complete.mpr
+        ((mem_powersetCard.mp (Q.le C.property he)).2),
+        fun v ↦ by rw [degree_def, incEdges_def]; exact (hQ_deg C.val C.property).2 v⟩
+    · rintro F₁ hF₁ F₂ hF₂ hne
+      rcases mem_image.mp hF₁ with ⟨C₁, -, rfl⟩; rcases mem_image.mp hF₂ with ⟨C₂, -, rfl⟩
+      exact Q.disjoint C₁.property C₂.property fun h ↦ hne (congrArg mkFactor (Subtype.ext h))
+    · constructor
+      · intro he
+        obtain ⟨C, hC, heC⟩ :=
+          Q.exists_mem (mem_powersetCard.mpr ⟨subset_univ e, mem_edges_complete.mp he⟩)
+        exact ⟨mkFactor ⟨C, hC⟩, mem_image_of_mem mkFactor (mem_univ _), heC⟩
+      · rintro ⟨F, hF, heF⟩; rcases mem_image.mp hF with ⟨C, -, rfl⟩
+        exact mem_edges_complete.mpr ((mem_powersetCard.mp (Q.le C.property heF)).2)
+
+/-- **Complete Baranyai characterization** of `1`-factorability of `complete k V` for `1 ≤ k`:
+`complete k V` is `1`-factorable if and only if `k ∣ Fintype.card V` or `Fintype.card V < k`
+(in the latter case `complete k V` has no edges and is vacuously `1`-factorable with `ℱ = ∅`). -/
+theorem isOneFactorable_complete_iff [Fintype V] (hk : 1 ≤ k) :
+    (complete k V).IsOneFactorable ↔ k ∣ Fintype.card V ∨ Fintype.card V < k := by
+  constructor
+  · intro h; by_cases hlt : Fintype.card V < k
+    · exact Or.inr hlt
+    · exact Or.inl <| h.dvd_card_vert_of_nonempty <| Finset.card_pos.mp <| by
+        rw [card_edges_complete]; exact Nat.choose_pos (Nat.le_of_not_lt hlt)
+  · rintro (hdvd | hlt)
+    · exact exists_isOneFactorization_complete_of_dvd hk hdvd
+    · refine isOneFactorable_of_edges_eq_empty ?_
+      rw [← Finset.card_eq_zero, card_edges_complete]; exact Nat.choose_eq_zero_of_lt hlt
+
+/-- **Baranyai's divisibility equivalence**: when `1 ≤ k` and
+`Fintype.card V = 0 ∨ k ≤ Fintype.card V`, `complete k V` is `1`-factorable if and only if
+`k ∣ Fintype.card V`. -/
+theorem isOneFactorable_complete_iff_dvd [Fintype V] (hk : 1 ≤ k)
+    (hV : Fintype.card V = 0 ∨ k ≤ Fintype.card V) :
+    (complete k V).IsOneFactorable ↔ k ∣ Fintype.card V :=
+  (isOneFactorable_complete_iff hk).trans
+    ⟨(·.elim id fun _ ↦ hV.elim (fun h0 ↦ by rw [h0]; exact dvd_zero k) (fun _ ↦ by omega)),
+      Or.inl⟩
+
+/-- Boundary sharpness example: `complete 2 (Fin 1)` has no edges and is `1`-factorable despite
+`¬ (2 ∣ 1)`. -/
+theorem isOneFactorable_complete_two_fin_one :
+    (complete 2 (Fin 1)).IsOneFactorable ∧ ¬ (2 ∣ 1) :=
+  ⟨(isOneFactorable_complete_iff (V := Fin 1) (by omega)).mpr (Or.inr (by simp)), by omega⟩
+
+/-- Small base-case example: `complete 2 (Fin 4)` is `1`-factorable. -/
+theorem isOneFactorable_complete_two_fin_four : (complete 2 (Fin 4)).IsOneFactorable :=
+  (isOneFactorable_complete_iff (V := Fin 4) (by omega)).mpr (Or.inl (by simp))
+
+/-- Small impossibility example: `complete 2 (Fin 3)` is not `1`-factorable. -/
+theorem not_isOneFactorable_complete_two_fin_three : ¬ (complete 2 (Fin 3)).IsOneFactorable := by
+  rw [isOneFactorable_complete_iff (V := Fin 3) (by omega)]; simp
+
+end BaranyaiComplete
+
+end TauCeti.UniformHypergraph

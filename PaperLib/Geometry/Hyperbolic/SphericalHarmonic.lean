@@ -7,12 +7,15 @@ module
 
 public import PaperLib.Analysis.MvPolynomial.SphericalHarmonic
 public import PaperLib.Geometry.Hyperbolic.PolarCalculus
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 public import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
 
-import PaperLib.Analysis.Sobolev.SharpSobolev.SphereVolume
 import PaperLib.Geometry.Riemannian.SphereLaplacian
 import PaperLib.Geometry.Riemannian.SphereMoments
+import PaperLib.Geometry.Riemannian.SphereSobolev.Volume
 
 /-!
 # Spherical Harmonic Mode Decomposition on `HypSpace m`
@@ -47,6 +50,12 @@ Parseval expansions.
   `hasSum_hypRadialLaplace_hypPolarAt_sq`, `hasSum_laplaceBeltrami_hypPolarAt_sq`,
   `hasSum_integral_Ioi_of_nonneg`.
 * `hypPolarMode_comp_hypDist_eq_zero`, `hypPolarMode_nonradial_sq_witness`.
+
+## References
+
+* Elvise Berchio, Debdip Ganguly, Prasun Roychowdhury, *Hardy-Rellich and second order
+  Poincar\'e identities on the hyperbolic space via Bessel pairs*, arXiv:2106.03166 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,8 +63,7 @@ public section
 open Bundle Manifold MeasureTheory Metric Module MvPolynomial Set Filter Topology
 open TauCeti TauCeti.Manifold TauCeti.Probability
 open PaperLib.Geometry.Riemannian (integral_coord_pow_four_uniformSphereMeasure
-  integral_coord_sq_mul_coord_sq_uniformSphereMeasure
-  riemannianVolume_sphere_eq_smul_uniformSphereMeasure)
+  integral_coord_sq_mul_coord_sq_uniformSphereMeasure)
 open scoped ContDiff ENNReal InnerProductSpace Manifold Real
 
 noncomputable section
@@ -69,72 +77,13 @@ attribute [local instance] MvPolynomial.instIsOpenPosMeasureToSphereVolume
 
 section SphereMeasure
 
-private lemma riemannianTotalVolume_sphere_zero :
-    riemannianTotalVolume (𝓡 0) (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) = 2 := by
-  let E1 := EuclideanSpace ℝ (Fin 1)
-  let E0 := EuclideanSpace ℝ (Fin 0)
-  let S0 := sphere (0 : E1) 1
-  let v0 : E1 := EuclideanSpace.single 0 (1 : ℝ)
-  let e : S0 := ⟨v0, by
-    have hsq : ‖v0‖ ^ 2 = 1 := by rw [EuclideanSpace.real_norm_sq_eq]; simp [v0]
-    rw [mem_sphere_zero_iff_norm]; nlinarith [norm_nonneg v0]⟩
-  have hsingle (x : S0) : riemannianVolume (𝓡 0) S0 {x} = 1 := by
-    rw [riemannianVolume_apply_of_subset (singleton_subset_iff.mpr (mem_chart_source _ x)),
-      chartRiemannianVolume_apply x (measurableSet_singleton x)]
-    have himg : (extChartAt (𝓡 0) x) '' ({x} ∩ (extChartAt (𝓡 0) x).source) = Set.univ := by
-      ext y; simp [Subsingleton.elim y (extChartAt (𝓡 0) x x)]
-    have hdens : ∀ y : E0, chartVolumeDensity (I := 𝓡 0) x ((extChartAt (𝓡 0) x).symm y) = 1 :=
-      fun y ↦ by rw [chartVolumeDensity_def]; simp
-    rw [himg]
-    simp_rw [hdens, ENNReal.ofReal_one, setLIntegral_univ, lintegral_one]
-    have hpar : parallelepiped (Module.finBasis ℝ E0) = Set.univ := by
-      ext y; simp only [mem_univ, iff_true]
-      rw [Subsingleton.elim y 0]
-      exact ⟨0, by simp⟩
-    rw [← hpar]
-    have hhaar := @Module.Basis.addHaar_self (Fin (Module.finrank ℝ E0)) E0 _ _ _
-      TauCeti.extChartAtMeasurableSpaceE (TauCeti.extChartAtBorelSpaceE (E := E0))
-      (Module.finBasis ℝ E0)
-    exact hhaar
-  have hne : e ≠ -e := fun h ↦ by
-    have h0 := congrArg (fun z : S0 ↦ (z : E1) 0) h
-    have h1 : (e : E1) 0 = 1 := by simp [e, v0]
-    rw [h1] at h0
-    change (1 : ℝ) = -((e : E1) 0) at h0
-    rw [h1] at h0
-    norm_num at h0
-  have huniv : ({e} ∪ {-e} : Set S0) = Set.univ := by
-    ext x; simp only [mem_union, mem_singleton_iff, mem_univ, iff_true]
-    exact (TauCeti.eq_or_eq_neg_of_norm_eq_of_finrank_eq_one
-      (by rw [finrank_euclideanSpace_fin])
-      ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere e).symm)).imp
-      Subtype.ext Subtype.ext
-  have htot : riemannianVolume (𝓡 0) S0 Set.univ = 2 := by
-    rw [← huniv, measure_union (disjoint_singleton.mpr hne) (measurableSet_singleton _),
-      hsingle e, hsingle (-e)]; norm_num
-  rw [riemannianTotalVolume_def, measureReal_def, htot]; norm_num
-
 /-- On the unit round `m`-sphere `S^m ⊆ ℝ^{m+1}`, the Riemannian volume measure coincides with
 Mathlib's Euclidean polar surface measure
 `(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere` for every `m ≥ 0`. -/
 theorem riemannianVolume_sphere_eq_toSphere (m : ℕ) :
     riemannianVolume (𝓡 m) (sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) =
-      (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere := by
-  let E := EuclideanSpace ℝ (Fin (m + 1))
-  have hvol : ENNReal.ofReal (riemannianTotalVolume (𝓡 m) (sphere (0 : E) 1)) =
-      (volume : Measure E).toSphere Set.univ := by
-    rw [TauCeti.toSphere_volume_apply_univ, finrank_euclideanSpace_fin]
-    rcases m with _ | k
-    · rw [riemannianTotalVolume_sphere_zero, Nat.cast_one, Real.Gamma_one_half_eq,
-        ← Real.sqrt_eq_rpow, mul_div_cancel_right₀ _ (Real.sqrt_pos.mpr Real.pi_pos).ne']
-    · rw [TauCeti.riemannianTotalVolume_sphere (Nat.succ_pos k),
-        TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma]
-      norm_cast
-  have hpos : (volume : Measure E).toSphere Set.univ ≠ 0 :=
-    Measure.measure_univ_ne_zero.mpr (Measure.toSphere_ne_zero _)
-  rw [riemannianVolume_sphere_eq_smul_uniformSphereMeasure, hvol,
-    uniformSphereMeasure_def, smul_smul,
-    ENNReal.mul_inv_cancel hpos (measure_ne_top _ _), one_smul]
+      (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere :=
+  TauCeti.riemannianVolume_sphere_eq_toSphere
 
 end SphereMeasure
 
@@ -994,7 +943,7 @@ theorem hypPolarMode_comp_hypDist_eq_zero (x₀ : HypSpace m) (g : ℝ → ℝ)
       hP h1 (by omega : idx.1 ≠ 0)
     have heq : (fun θ : S ↦ sphereHarmonicBasis m idx θ) =
         fun θ : S ↦ MvPolynomial.sphereEval P θ * MvPolynomial.sphereEval 1 θ :=
-      funext fun θ ↦ by rw [hPY, map_one, ContinuousMap.one_apply, mul_one]
+      funext fun θ ↦ by rw [hPY, map_one, one_apply, mul_one]
     rw [heq, horth, mul_zero]
 
 /-- **Degree-`2` non-radial mode witness on `HypSpace 1` (`H²`):** for `u(x) = (x.ofWithMetric 0)²`
@@ -1024,8 +973,8 @@ theorem hypPolarMode_nonradial_sq_witness {r : ℝ} (hr : 0 < r) :
       have h := congrArg (· ^ 2) (norm_eq_of_mem_sphere θ)
       rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two] at h
       simpa using h
-    simp only [map_one, ContinuousMap.one_apply, map_sub, map_pow, ContinuousMap.sub_apply,
-      ContinuousMap.pow_apply, MvPolynomial.sphereEval_apply, MvPolynomial.eval_X]
+    simp only [map_one, one_apply, map_sub, map_pow, sub_apply, pow_apply,
+      MvPolynomial.sphereEval_apply, MvPolynomial.eval_X, Algebra.algebraMap_self, RingHom.id_apply]
     linarith
   have hvol_S1 : μ1 Set.univ = ENNReal.ofReal (2 * Real.pi) := by
     rw [TauCeti.toSphere_volume_apply_univ, finrank_euclideanSpace_fin]
@@ -1102,7 +1051,7 @@ theorem hypPolarMode_nonradial_sq_witness {r : ℝ} (hr : 0 < r) :
               (MvPolynomial.sphereEval
                 (MvPolynomial.X 0 ^ 2 - MvPolynomial.X 1 ^ 2 : MvPolynomial (Fin 2) ℝ) :
                 S1 → ℝ) := by
-        ext θ; rw [hpol θ, hdecomp θ]; simp [map_one, ContinuousMap.one_apply]; ring
+        ext θ; rw [hpol θ, hdecomp θ]; simp [map_one, one_apply]; ring
       rw [hfn, laplaceBeltrami_add (I := 𝓡 1) contMDiff_const hsmul_cd2 q,
         laplaceBeltrami_const, zero_add, laplaceBeltrami_smul (I := 𝓡 1) _ hse_cd2 q,
         MvPolynomial.laplaceBeltrami_sphereEval_sub_sq_fin_two q]
@@ -1113,8 +1062,8 @@ theorem hypPolarMode_nonradial_sq_witness {r : ℝ} (hr : 0 < r) :
             (q : EuclideanSpace ℝ (Fin 2)) 0 ^ 2 *
               (q : EuclideanSpace ℝ (Fin 2)) 1 ^ 2) := fun q ↦ by
       rw [hlap_pt q, hpol q]
-      simp only [map_sub, map_pow, ContinuousMap.sub_apply, ContinuousMap.pow_apply,
-        MvPolynomial.sphereEval_apply, MvPolynomial.eval_X]
+      simp only [map_sub, map_pow, sub_apply, pow_apply, MvPolynomial.sphereEval_apply,
+        MvPolynomial.eval_X, Algebra.algebraMap_self, RingHom.id_apply]
       ring
     simp_rw [hprod, integral_const_mul] at hgreen
     rw [hint_unif] at hgreen

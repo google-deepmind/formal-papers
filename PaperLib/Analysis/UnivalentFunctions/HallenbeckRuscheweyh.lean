@@ -56,6 +56,12 @@ All results are proved under standard Lean axioms.
 - `Complex.hallenbeckRuscheweyh_subordination`, `Complex.hallenbeckRuscheweyh_bestDominant`.
 - Witnesses: `Complex.hallenbeckRuscheweyhTransform_one_add_half_id`,
   `Complex.not_isSubordinate_add_two_mul_of_neg_one`.
+
+## References
+
+* Asena Cetinkaya, Sahsene Altinkaya, *Briot-Bouquet differential subordinations of analytic
+  functions involving the Mittag-Leffler function defined in Cardioid domain*, arXiv:2510.23560
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +134,7 @@ private lemma exists_ball_subset_open_of_closedBall_subset {r : ℝ} (hr : 0 ≤
   obtain ⟨z, hz_cb, hz_min⟩ := (isCompact_closedBall (0 : ℂ) r).exists_isMinOn
     ⟨0, mem_closedBall_self hr⟩ (Metric.continuous_infDist_pt Uᶜ).continuousOn
   have hd_pos : 0 < Metric.infDist z Uᶜ :=
-    (hU.isClosed_compl.notMem_iff_infDist_pos (Set.nonempty_iff_ne_empty.mpr hUc)).mp
+    (hU.isClosed_compl.notMem_iff_infDist_pos (Set.ne_empty_iff_nonempty.mp hUc)).mp
       (not_not.mpr (hsub hz_cb))
   refine ⟨Metric.infDist z Uᶜ / 2, half_pos hd_pos, fun w hw ↦ ?_⟩
   by_cases hwr : ‖w‖ ≤ r
@@ -204,10 +210,6 @@ private lemma integral_cpow_sub_one_zero_one {s : ℂ} (hs : 0 < s.re) :
     simpa using intervalIntegrable_cpow_sub_one_mul hs (φ := fun _ ↦ 1) continuousOn_const
   simpa using
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto zero_lt_one hderiv hint h0 h1
-
-private lemma ofReal_mul_cpow_of_pos {x u : ℝ} (hx : 0 < x) (hu : 0 < u) (s : ℂ) :
-    (((x * u : ℝ) : ℂ)) ^ s = (x : ℂ) ^ s * (u : ℂ) ^ s := by
-  rw [ofReal_mul, mul_cpow_ofReal_nonneg hx.le hu.le]
 
 private lemma cpow_eq_mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) :
     x ^ s = x * x ^ (s - 1) := by
@@ -446,11 +448,9 @@ theorem hallenbeckRuscheweyhTransform_ofReal_pos {μ : ℂ} (hμ : 0 < μ.re) {h
       simpa [← mul_assoc, mul_inv_cancel₀ hx_ne] using h1
     rw [← hstep, cpow_eq_mul_cpow_sub_one hx_ne, mul_assoc]
     congr 1
-    rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
-      intervalIntegral.integral_of_le zero_le_one]
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
-    rw [ofReal_mul_cpow_of_pos hx0 hu.1, mul_comm (x : ℂ) (u : ℂ)]
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun u _ ↦ ?_
+    rw [ofReal_mul, ofReal_mul_cpow hx0.le, mul_comm (x : ℂ) (u : ℂ)]
     ring
   have hxp_ne : (x : ℂ) ^ μ ≠ 0 :=
     fun h0 ↦ hx_ne ((cpow_eq_zero_iff _ _).mp h0).1

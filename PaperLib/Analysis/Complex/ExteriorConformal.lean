@@ -14,10 +14,11 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.RiemannMapping.Uniqueness
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.Contour.Winding.Number.Scale
-import TauCeti.Analysis.Contour.Winding.Proximity
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Normed.Field.Inversion
 
 /-!
@@ -77,6 +78,11 @@ component of $f(\partial \mathbb{D})$, and satisfies $f'(z) \neq 0$ for all $|z|
   of exterior conformal level curves and `C¹` boundary curves.
 * `Complex.isNormalizedExteriorConformal_id_unitBall`,
   `Complex.not_isNormalizedExteriorConformal_neg_unitBall`: positive and negative witnesses.
+
+## References
+
+* Lloyd N. Trefethen, *Rational approximation*, arXiv:2501.00902 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -393,21 +399,21 @@ private theorem exists_normalizedExteriorConformal_pair {D : Set ℂ}
   have hψ_cont : ContinuousOn ψ (ball (0 : ℂ) 1)ᶜ :=
     hhc.comp (continuousOn_const.mul continuousOn_id) hrot_ballc
   let e_rot : ((ball (0 : ℂ) 1)ᶜ : Set ℂ) ≃ₜ ((ball (0 : ℂ) 1)ᶜ : Set ℂ) :=
-    { toFun := fun w ↦ ⟨u * w.1, hrot_ballc w.2⟩
-      invFun := fun w ↦ ⟨u⁻¹ * w.1, hrot_inv_ballc w.2⟩
-      left_inv := fun w ↦ Subtype.ext (inv_mul_cancel_left₀ hu0 w.1)
-      right_inv := fun w ↦ Subtype.ext (mul_inv_cancel_left₀ hu0 w.1)
-      continuous_toFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_const.mul continuous_subtype_val).subtype_mk _ }
+    { toFun := fun w ↦ ⟨u * w.val, hrot_ballc w.property⟩
+      invFun := fun w ↦ ⟨u⁻¹ * w.val, hrot_inv_ballc w.property⟩
+      left_inv := fun w ↦ Subtype.ext (inv_mul_cancel_left₀ hu0 w.val)
+      right_inv := fun w ↦ Subtype.ext (mul_inv_cancel_left₀ hu0 w.val)
+      continuous_toFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _ }
   let E : ((ball (0 : ℂ) 1)ᶜ : Set ℂ) ≃ₜ (Dᶜ : Set ℂ) :=
     (e_rot.trans e).trans (Homeomorph.setCongr (by
       rw [isJordanDomain_filledHull_sdiff_frontier hD]))
-  have hE_apply : ∀ w : ((ball (0 : ℂ) 1)ᶜ : Set ℂ), (E w : ℂ) = ψ w := fun w ↦ he ⟨u * w.1, _⟩
+  have hE_apply : ∀ w : ((ball (0 : ℂ) 1)ᶜ : Set ℂ), (E w : ℂ) = ψ w := fun w ↦ he ⟨u * w.val, _⟩
   classical
   let φ : ℂ → ℂ := fun z ↦ if hz : z ∈ Dᶜ then (E.symm ⟨z, hz⟩ : ℂ) else 0
   have hφ_apply : ∀ {z : ℂ} (hz : z ∈ Dᶜ), φ z = (E.symm ⟨z, hz⟩ : ℂ) := fun hz ↦ dite_eq_left hz
   have hφ_left : LeftInvOn φ ψ (ball (0 : ℂ) 1)ᶜ := fun w hw ↦ by
-    have hψw : ψ w ∈ Dᶜ := by rw [← hE_apply ⟨w, hw⟩]; exact (E ⟨w, hw⟩).2
+    have hψw : ψ w ∈ Dᶜ := by rw [← hE_apply ⟨w, hw⟩]; exact (E ⟨w, hw⟩).property
     rw [hφ_apply hψw, ← show E ⟨w, hw⟩ = ⟨ψ w, hψw⟩ from Subtype.ext (hE_apply ⟨w, hw⟩),
       E.symm_apply_apply]
   have hφ_right : RightInvOn φ ψ Dᶜ := fun z hz ↦ by
@@ -415,8 +421,8 @@ private theorem exists_normalizedExteriorConformal_pair {D : Set ℂ}
   have hφ_cont : ContinuousOn φ Dᶜ := by
     rw [continuousOn_iff_continuous_domRestrict,
       show (Dᶜ : Set ℂ).domRestrict φ = fun z : (Dᶜ : Set ℂ) ↦ (E.symm z : ℂ) from
-        funext fun z ↦ hφ_apply z.2]
-    exact continuous_subtype_val.comp E.symm.continuous
+        funext fun z ↦ hφ_apply z.property]
+    exact continuous_subtypeVal.comp E.symm.continuous
   have hφ_bij_ext : BijOn φ (closure D)ᶜ (closedBall (0 : ℂ) 1)ᶜ :=
     hψ_ext.symm ⟨hφ_right.mono (compl_subset_compl.mpr subset_closure),
       hφ_left.mono (compl_closedBall_subset_compl_ball 1)⟩
@@ -453,7 +459,7 @@ private theorem exists_normalizedExteriorConformal_pair {D : Set ℂ}
       linarith [mem_closedBall_zero_iff.mp (hM_D hzD), le_max_right M M_D]
     by_contra hlt; push Not at hlt
     have hleM := hM (φ z) ⟨mem_closedBall_zero_iff.mpr (hlt.le.trans (le_max_left R 1)),
-      by rw [hφ_apply hz_compl]; exact (E.symm ⟨z, hz_compl⟩).2⟩
+      by rw [hφ_apply hz_compl]; exact (E.symm ⟨z, hz_compl⟩).property⟩
     rw [hφ_right hz_compl] at hleM; linarith [le_max_left M M_D]
   have hφ_lim : Tendsto (fun z ↦ φ z / z) (cobounded ℂ) (nhds ((‖a‖⁻¹ : ℝ) : ℂ)) := by
     have hcomp := (continuousAt_inv₀ (ofReal_ne_zero.mpr (norm_pos_iff.mpr ha0).ne')).tendsto.comp
@@ -728,10 +734,11 @@ theorem exteriorConformalInv_continuousOn {D : Set ℂ} (hD : TauCeti.IsJordanDo
 `Complex.exteriorConformalMap D` and `Complex.exteriorConformalInv D`. -/
 noncomputable def exteriorConformalHomeomorph {D : Set ℂ} (hD : TauCeti.IsJordanDomain D) :
     (Dᶜ : Set ℂ) ≃ₜ ((ball (0 : ℂ) 1)ᶜ : Set ℂ) where
-  toFun z := ⟨exteriorConformalMap D z.1, (exteriorConformalMap_bijOn_compl hD).mapsTo z.2⟩
-  invFun w := ⟨exteriorConformalInv D w.1, (exteriorConformalInv_bijOn_compl_ball hD).mapsTo w.2⟩
-  left_inv z := Subtype.ext (exteriorConformalInv_leftInvOn hD z.2)
-  right_inv w := Subtype.ext (exteriorConformalInv_rightInvOn hD w.2)
+  toFun z := ⟨exteriorConformalMap D z.val, (exteriorConformalMap_bijOn_compl hD).mapsTo z.property⟩
+  invFun w := ⟨exteriorConformalInv D w.val,
+      (exteriorConformalInv_bijOn_compl_ball hD).mapsTo w.property⟩
+  left_inv z := Subtype.ext (exteriorConformalInv_leftInvOn hD z.property)
+  right_inv w := Subtype.ext (exteriorConformalInv_rightInvOn hD w.property)
   continuous_toFun :=
     (exteriorConformalMap_continuousOn hD).mapsToRestrict
       (exteriorConformalMap_bijOn_compl hD).mapsTo
@@ -1272,7 +1279,8 @@ theorem unitCircleWindingNumber_exteriorConformalInv_mul {D : Set ℂ}
   have hhom : unitCircleWindingNumber (fun z ↦ ψ ((r : ℂ) * z)) p =
       unitCircleWindingNumber (fun z ↦ ψ ((R : ℂ) * z)) p := by
     rw [unitCircleWindingNumber_def, unitCircleWindingNumber_def]
-    exact TauCeti.Contour.windingNumber_eq_of_continuousOn_uncurry isPreconnected_Icc hcont_H hpw_H
+    exact TauCeti.Contour.windingNumber_eq_of_continuousOn_uncurry isPreconnected_Icc hcont_H
+      (fun s hs ↦ (hpw_H s hs).absolutelyContinuousOnInterval)
       hclosed_H havoid_H (Set.left_mem_Icc.mpr hR_gt_r.le) (Set.right_mem_Icc.mpr hR_gt_r.le)
   have hpw_lin : TauCeti.IsPiecewiseC1On
       (fun t : ℝ ↦ (a : ℂ) * ((R : ℂ) * Complex.exp ((t : ℂ) * I))) (-Real.pi) Real.pi :=
@@ -1282,7 +1290,8 @@ theorem unitCircleWindingNumber_exteriorConformalInv_mul {D : Set ℂ}
   have hleash : unitCircleWindingNumber (fun z ↦ ψ ((R : ℂ) * z)) p =
       unitCircleWindingNumber (fun z ↦ (a : ℂ) * ((R : ℂ) * z)) p := by
     rw [unitCircleWindingNumber_def, unitCircleWindingNumber_def]
-    refine hpw_lin.windingNumber_eq_of_dist_lt_dist (hpw_H R (Set.right_mem_Icc.mpr hR_gt_r.le))
+    refine hpw_lin.absolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist
+      (hpw_H R (Set.right_mem_Icc.mpr hR_gt_r.le)).absolutelyContinuousOnInterval
       (by rw [exp_neg_pi_mul_I_eq_exp_pi_mul_I']) (hclosed_H R (Set.right_mem_Icc.mpr hR_gt_r.le))
       fun t _ ↦ ?_
     let w : ℂ := (R : ℂ) * Complex.exp ((t : ℂ) * I)
@@ -1362,7 +1371,8 @@ theorem unitCircleWindingNumber_exteriorConformalInv {D : Set ℂ}
   have hEq : unitCircleWindingNumber (fun z ↦ ψ ((r : ℂ) * z)) p =
       unitCircleWindingNumber ψ p := by
     rw [unitCircleWindingNumber_def, unitCircleWindingNumber_def]
-    refine hγ.windingNumber_eq_of_dist_lt_dist hpw_r
+    refine hγ.absolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist
+      hpw_r.absolutelyContinuousOnInterval
       (congrArg ψ exp_neg_pi_mul_I_eq_exp_pi_mul_I')
       (by rw [exp_neg_pi_mul_I_eq_exp_pi_mul_I']) fun t ht ↦ ?_
     rw [Set.uIcc_of_le (by linarith [Real.pi_pos] : -Real.pi ≤ Real.pi)] at ht

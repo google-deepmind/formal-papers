@@ -29,6 +29,11 @@ adjacency lemma on Mathlib's `SimpleGraph` and `SimpleGraph.EdgeLabeling` types.
   `SimpleGraph.IsClassTwo.two_le_degree_of_isIndexCriticalEdge`: Vizing's adjacency lemma and
   degree-sum lower bounds for index-critical edges of Class 2 simple graphs, with concrete
   length-`2` multifan and tight adjacency witnesses on `K_3`.
+
+## References
+
+* Yan Cao, Guantao Chen, Songling Shan, *An improvement to the vertex-splitting conjecture*,
+  arXiv:2103.05171 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,12 +135,12 @@ endpoint `(α, β)`-Kempe linked to `x` under `φ`, and leaving all other edges 
 noncomputable def kempeSwap (φ : G.EdgeLabeling K) (α β : K) (x : V) : G.EdgeLabeling K :=
   fun e ↦ by
     classical
-    exact if ∃ w ∈ e.1, φ.AreKempeLinked α β x w then Equiv.swap α β (φ e) else φ e
+    exact if ∃ w ∈ e.val, φ.AreKempeLinked α β x w then Equiv.swap α β (φ e) else φ e
 
 lemma kempeSwap_def (φ : G.EdgeLabeling K) (α β : K) (x : V) (e : G.edgeSet) :
     φ.kempeSwap α β x e = by
       classical
-      exact if ∃ w ∈ e.1, φ.AreKempeLinked α β x w then Equiv.swap α β (φ e) else φ e := rfl
+      exact if ∃ w ∈ e.val, φ.AreKempeLinked α β x w then Equiv.swap α β (φ e) else φ e := rfl
 
 /-- On any edge incident to a vertex `u` that is `(α, β)`-linked to `x`, `φ.kempeSwap α β x`
 applies `Equiv.swap α β` to its color. -/
@@ -249,7 +254,7 @@ theorem IsProperEdgeColoring.kempeGraph_degree_le_two {φ : G.EdgeLabeling K}
     (φ.kempeGraph α β).degree z ≤ 2 := by
   rw [← card_neighborSet_eq_degree]; by_contra! hlt
   obtain ⟨a, b, c, hab, hac, hbc⟩ := Fintype.two_lt_card_iff.mp hlt
-  rcases hφ.kempeGraph_adj_three_eq a.2 b.2 c.2 with h | h | h
+  rcases hφ.kempeGraph_adj_three_eq a.property b.property c.property with h | h | h
   exacts [hab (Subtype.ext h), hac (Subtype.ext h), hbc (Subtype.ext h)]
 
 /-- Under a proper edge coloring `φ`, if `α ∈ φ.missingColorSet v`, then `v` has at most one
@@ -1031,7 +1036,8 @@ theorem IsClassTwo.vizing_adjacency_ncard (hc2 : G.IsClassTwo) {x y : V}
     rcases Sym2.eq_iff.mp heq with ⟨_, hw_eq⟩ | ⟨hx_eq, _⟩
     exacts [hnodup_cons.1 (hw_eq ▸ hw), hx_ne_y hx_eq]
   let imgColors : Finset (Fin G.maxDegree) :=
-    rest.toFinset.attach.image fun w ↦ φ.get x w.1 (hadj_rest w.1 (List.mem_toFinset.mp w.2))
+    rest.toFinset.attach.image fun w ↦ φ.get x w.val (hadj_rest w.val
+        (List.mem_toFinset.mp w.property))
   have hU_sub : φ.missingColorUnion (X : Set V) ⊆ (imgColors : Set (Fin G.maxDegree)) := by
     intro γ hγ
     obtain ⟨u, huX, hγu⟩ := EdgeLabeling.mem_missingColorUnion_iff.mp hγ
@@ -1127,7 +1133,7 @@ section Benchmark
 color `0` to `s(0, 2)` and color `1` to `s(1, 2)`. -/
 def topFinThreeDeleteEdgeColoring :
     ((⊤ : SimpleGraph (Fin 3)).deleteEdges {s(0, 1)}).EdgeLabeling (Fin 2) :=
-  fun e ↦ if (0 : Fin 3) ∈ e.1 then 0 else 1
+  fun e ↦ if (0 : Fin 3) ∈ e.val then 0 else 1
 
 /-- `topFinThreeDeleteEdgeColoring` is a proper edge coloring of `K_3 - s(0, 1)`. -/
 theorem isProperEdgeColoring_topFinThreeDelete :

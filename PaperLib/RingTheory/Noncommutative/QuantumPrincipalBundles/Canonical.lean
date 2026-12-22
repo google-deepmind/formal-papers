@@ -1,7 +1,27 @@
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Localization
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SmashProduct
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.HopfAlgebra.Cancellation
@@ -54,12 +74,16 @@ bundle over itself.
   `TauCeti.ComoduleAlgebra.instIsBalancedHopfGaloisSelf`,
   `TauCeti.ComoduleAlgebra.translationMap_self_apply`: the regular Hopf bundle structure of a Hopf
   algebra `H` over itself, with translation map `(S ⊗ id) ∘ Δ`.
-- `TauCeti.ComoduleAlgebra.trivial`,
-  `TauCeti.ComoduleAlgebra.isBalancedHopfGalois_addMonoidAlgebra_int_witness`,
-  `TauCeti.ComoduleAlgebra.not_hasSurjectiveCanonicalMap_trivial_int_addMonoidAlgebra`: the trivial
-  `H`-comodule algebra structure on an `R`-algebra `A`, used alongside `AddMonoidAlgebra ℤ ℤ` to
-  exhibit nontrivial positive and negative witnesses for `HasSurjectiveCanonicalMap` and
-  `IsBalancedHopfGalois`.
+- `TauCeti.ComoduleAlgebra.isBalancedHopfGalois_addMonoidAlgebra_int_witness`,
+  `TauCeti.ComoduleAlgebra.not_hasSurjectiveCanonicalMap_trivial_int_addMonoidAlgebra`: positive
+  and negative witnesses for `HasSurjectiveCanonicalMap` and `IsBalancedHopfGalois`, using
+  `AddMonoidAlgebra ℤ ℤ` and upstream
+  `TauCeti.Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra`.
+
+## References
+
+* Andrzej Borowiec, *Quantum Calculi: differential forms and vector fields in noncommutative
+  geometry*, arXiv:2202.12102 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +264,7 @@ theorem counitRight_coact (a : A) :
     counitRight R H A (Comodule.coact (R := R) (C := H) a) = a := by
   have h := LinearMap.congr_fun (restrictScalars_counitRight R H A)
     (Comodule.coact (R := R) (C := H) a)
-  simpa only [LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Comodule.lTensor_counit_coact, TensorProduct.rid_tmul, one_smul] using h
 
 variable (R H A) in
@@ -287,14 +311,14 @@ theorem cofreeCoact_comp_totalCanonicalMap :
   let : Comodule R H (A ⊗[R] H) := Comodule.cofree R H A
   refine TensorProduct.ext' fun a a' ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, totalCanonicalMap_tmul_eq_smul,
-    LinearMap.lTensor_tmul, LinearEquiv.coe_coe, ← mulLeft_rTensor_apply]
+    LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, ← mulLeft_rTensor_apply]
   have hcofree := (Comodule.Hom.cofreeMap (C := H) (LinearMap.mulLeft R a)).map_coact_apply
     (Comodule.coact (R := R) (C := H) a')
   change TensorProduct.map ((LinearMap.mulLeft R a).rTensor H) (LinearMap.id : H →ₗ[R] H)
       (Comodule.cofreeCoact R H A (Comodule.coact (R := R) (C := H) a')) =
     Comodule.cofreeCoact R H A
       ((LinearMap.mulLeft R a).rTensor H (Comodule.coact (R := R) (C := H) a')) at hcofree
-  rw [← hcofree, Comodule.cofreeCoact_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [← hcofree, Comodule.cofreeCoact_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← Comodule.coassoc_apply, LinearEquiv.symm_apply_apply]
   induction Comodule.coact (R := R) (C := H) a' using TensorProduct.inductionOn with
   | tmul x h =>
@@ -391,7 +415,7 @@ theorem mem_coinvariants_self_iff {h : H} :
   rw [mem_coinvariants, Comodule.instSelf_coact] at hh
   have hc := congrArg ((TensorProduct.lid R H).toLinearMap ∘ₗ (Coalgebra.counit (R := R)).rTensor H)
     hh
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul,
     LinearMap.rTensor_tmul, TensorProduct.lid_tmul, one_smul, Algebra.algebraMap_eq_smul_one]
     using hc
 
@@ -769,7 +793,7 @@ theorem lift_smul_translationMap_coact [IsBalancedHopfGalois R H A] (a : A) :
           (translationMap R H A))
         (Comodule.coact (R := R) (C := H) a) =
       Submodule.Quotient.mk ((1 : A) ⊗ₜ[R] a) := by
-  rw [lift_smul_translationMap_eq_symm, LinearEquiv.coe_coe, ← totalCanonicalMap_one_tmul,
+  rw [lift_smul_translationMap_eq_symm, LinearEquiv.coe_toLinearMap, ← totalCanonicalMap_one_tmul,
     balancedCanonicalEquiv_symm_totalCanonicalMap]
 
 end BalancedHopfGalois
@@ -898,23 +922,6 @@ end RegularHopfRing
 
 section TrivialAndWitnesses
 
-/-- The trivial right `H`-comodule algebra structure on any `R`-algebra `A`, with coaction
-`a ↦ a ⊗ₜ[R] 1`. Intentionally an explicit definition rather than a global instance. -/
-@[implicit_reducible]
-def trivial (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H] [Bialgebra R H]
-    [Semiring A] [Algebra R A] : ComoduleAlgebra R H A where
-  toComodule := Comodule.trivial (R := R) (C := H) (M := A)
-  coact_one := Algebra.TensorProduct.one_def.symm
-  coact_mul a b := by
-    change (a * b) ⊗ₜ[R] (1 : H) = (a ⊗ₜ[R] (1 : H)) * (b ⊗ₜ[R] (1 : H))
-    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-
-/-- Definitional underlying comodule of `ComoduleAlgebra.trivial`. -/
-theorem toComodule_trivial (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [Semiring A] [Algebra R A] :
-    (trivial R H A).toComodule = Comodule.trivial (R := R) (C := H) (M := A) :=
-  (rfl)
-
 private def coeffAtOneInt : AddMonoidAlgebra ℤ ℤ →ₗ[ℤ] ℤ where
   toFun p := p.coeff 1
   map_add' _ _ := rfl
@@ -966,11 +973,11 @@ coaction of the nontrivial Hopf algebra `AddMonoidAlgebra ℤ ℤ` fails both
 `HasSurjectiveCanonicalMap` and `IsBalancedHopfGalois`. -/
 theorem not_hasSurjectiveCanonicalMap_trivial_int_addMonoidAlgebra :
     let : ComoduleAlgebra ℤ (AddMonoidAlgebra ℤ ℤ) ℤ :=
-      trivial ℤ (AddMonoidAlgebra ℤ ℤ) ℤ
+      Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
     ¬ HasSurjectiveCanonicalMap ℤ (AddMonoidAlgebra ℤ ℤ) ℤ ∧
       ¬ IsBalancedHopfGalois ℤ (AddMonoidAlgebra ℤ ℤ) ℤ := by
   let : ComoduleAlgebra ℤ (AddMonoidAlgebra ℤ ℤ) ℤ :=
-    trivial ℤ (AddMonoidAlgebra ℤ ℤ) ℤ
+    Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
   have hnot : ¬ HasSurjectiveCanonicalMap ℤ (AddMonoidAlgebra ℤ ℤ) ℤ := by
     rw [hasSurjectiveCanonicalMap_iff]
     intro hsurj
@@ -981,8 +988,14 @@ theorem not_hasSurjectiveCanonicalMap_trivial_int_addMonoidAlgebra :
       intro w
       induction w using TensorProduct.inductionOn with
       | tmul a b =>
-        change coeffOne (a • (b ⊗ₜ[ℤ] (1 : AddMonoidAlgebra ℤ ℤ))) = 0
-        rw [TensorProduct.smul_tmul', smul_eq_mul]
+        rw [totalCanonicalMap_tmul]
+        have hco : Comodule.coact (R := ℤ) (C := AddMonoidAlgebra ℤ ℤ) b =
+            b ⊗ₜ[ℤ] (1 : AddMonoidAlgebra ℤ ℤ) := by
+          change @Comodule.coact ℤ (AddMonoidAlgebra ℤ ℤ) ℤ _ _ _ _ _ _
+            Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra.toComodule b = _
+          rw [IsRightComoduleAlgebra.toComoduleAlgebra_toComodule]
+          exact Comodule.trivial_coact_apply b
+        rw [hco, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
         change (a * b) * coeffAtOneInt 1 = 0
         rw [coeffAtOneInt_one, mul_zero]
       | add u v hu hv =>

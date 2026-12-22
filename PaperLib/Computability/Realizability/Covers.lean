@@ -34,6 +34,11 @@ canonical partitioned assembly cover $\varepsilon_X : \iota(\widehat{X}) \to X$
 - `Realizability.RTObj.partCoverAsm`, `Realizability.RTObj.isPartitioned_partCoverAsm`,
   `Realizability.RTObj.partCoverHom`, `Realizability.RTObj.isCover_partCoverHom`: canonical
   partitioned assembly cover of any object of $\mathsf{RT}(A, A')$.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -684,12 +689,12 @@ variable {A : Type u} [PartialCombinatoryAlgebra A] {A' : ElementarySubPCA A}
 `{(x, p) : X.carrier × A // p ∈ X.extent x}` and unique realizer `p` for `(x, p)`. -/
 @[expose] def partCoverAsm (X : RTObj.{u, v} A') : Assembly.{u, max u v} A where
   carrier := {xp : X.carrier × A // xp.2 ∈ X.extent xp.1}
-  Realizes r xp := r = xp.1.2
-  exists_realizer xp := ⟨xp.1.2, rfl⟩
+  Realizes r xp := r = xp.val.2
+  exists_realizer xp := ⟨xp.val.2, rfl⟩
 
 @[simp, grind =] lemma realizes_partCoverAsm_iff {X : RTObj.{u, v} A'}
     {r : A} {xp : X.partCoverAsm.carrier} :
-    X.partCoverAsm.Realizes r xp ↔ r = xp.1.2 := Iff.rfl
+    X.partCoverAsm.Realizes r xp ↔ r = xp.val.2 := Iff.rfl
 
 /-- `X.partCoverAsm` is a partitioned assembly. -/
 theorem isPartitioned_partCoverAsm (X : RTObj.{u, v} A') : X.partCoverAsm.IsPartitioned :=
@@ -697,13 +702,13 @@ theorem isPartitioned_partCoverAsm (X : RTObj.{u, v} A') : X.partCoverAsm.IsPart
 
 @[simp, grind =] lemma realizerOf_partCoverAsm (X : RTObj.{u, v} A')
     (xp : X.partCoverAsm.carrier) :
-    X.isPartitioned_partCoverAsm.realizerOf xp = xp.1.2 :=
+    X.isPartitioned_partCoverAsm.realizerOf xp = xp.val.2 :=
   (X.isPartitioned_partCoverAsm.eq_realizerOf rfl).symm
 
 private def partCoverFuncRel (X : RTObj.{u, v} A') :
     RTFuncRel (X.partCoverAsm.toRTObj A') X where
-  rel xp x := {u : A | (∃ r ∈ papp fstComb u, r = xp.1.2) ∧
-    (∃ q ∈ papp sndComb u, q ∈ X.eqRel xp.1.1 x)}
+  rel xp x := {u : A | (∃ r ∈ papp fstComb u, r = xp.val.2) ∧
+    (∃ q ∈ papp sndComb u, q ∈ X.eqRel xp.val.1 x)}
   exists_strict_left := ⟨fstComb, fstComb_mem A', fun _ _ _ ⟨⟨r, hr, hreq⟩, _⟩ ↦
     ⟨r, hr, rfl, hreq⟩⟩
   exists_strict_right := ⟨bCombApp₂ X.extentRightComb sndComb,
@@ -730,8 +735,8 @@ private def partCoverFuncRel (X : RTObj.{u, v} A') :
       exact ⟨d, mem_papp₂_sndTransSymmComb hq₁ hq₂ hq₁' hd, hxd⟩⟩
   exists_total := ⟨pairSplitComb iComb iComb,
     pairSplitComb_mem (iComb_mem A') (iComb_mem A'),
-    fun xp r ⟨_, hr⟩ ↦ ⟨xp.1.1, pair r r, mem_papp_pairSplitComb (by simp) (by simp),
-      ⟨r, by simp, hr⟩, ⟨r, by simp, hr.symm ▸ xp.2⟩⟩⟩
+    fun xp r ⟨_, hr⟩ ↦ ⟨xp.val.1, pair r r, mem_papp_pairSplitComb (by simp) (by simp),
+      ⟨r, by simp, hr⟩, ⟨r, by simp, hr.symm ▸ xp.property⟩⟩⟩
 
 /-- Canonical morphism $\varepsilon_X : \iota(\widehat{X}) \to X$ in $\mathsf{RT}(A, A')$. -/
 def partCoverHom (X : RTObj.{u, v} A') : RTHom A' (X.partCoverAsm.toRTObj A') X :=

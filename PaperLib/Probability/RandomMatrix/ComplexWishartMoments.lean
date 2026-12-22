@@ -53,6 +53,11 @@ low-dimensional sharpness witnesses.
   `ProbabilityTheory.integral_l2OpNorm_pinv_sq_stdProperComplexGaussianMatrix_le_sq_sub_one`,
   `ProbabilityTheory.not_integrable_frobenius_norm_pinv_sq_stdProperComplexGaussianMatrix_finOne`,
   `ProbabilityTheory.not_integrable_l2OpNorm_pinv_sq_stdProperComplexGaussianMatrix_finOne`.
+
+## References
+
+* Anna Yesypenko, *Quasi-Optimal Randomized Recovery of $\mathcal{H}^2$ Matrices*,
+  arXiv:2610.04574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -585,23 +590,23 @@ private lemma map_sqrt_sum_normSq_stdComplexGaussian {a : ℕ} (ha : 0 < a) :
 private def strictLowerSuccEquiv (m : ℕ) :
     strictLowerTriangle (m + 1) ≃ strictLowerTriangle m ⊕ Fin m where
   toFun ij :=
-    if h : ij.1.1.1 < m then
-      Sum.inl ⟨(⟨ij.1.1.1, h⟩, ⟨ij.1.2.1, lt_trans ij.2 h⟩), ij.2⟩
+    if h : ij.val.1.val < m then
+      Sum.inl ⟨(⟨ij.val.1.val, h⟩, ⟨ij.val.2.val, lt_trans ij.property h⟩), ij.property⟩
     else
-      Sum.inr ⟨ij.1.2.1, lt_of_lt_of_le ij.2 (Nat.le_of_lt_succ ij.1.1.isLt)⟩
+      Sum.inr ⟨ij.val.2.val, lt_of_lt_of_le ij.property (Nat.le_of_lt_succ ij.val.1.isLt)⟩
   invFun s := match s with
-    | Sum.inl kl => ⟨(kl.1.1.castSucc, kl.1.2.castSucc), kl.2⟩
+    | Sum.inl kl => ⟨(kl.val.1.castSucc, kl.val.2.castSucc), kl.property⟩
     | Sum.inr j => ⟨(Fin.last m, j.castSucc), Fin.castSucc_lt_last j⟩
   left_inv ij := by
-    by_cases h : ij.1.1.1 < m
+    by_cases h : ij.val.1.val < m
     · simp only [h, dite_true]; ext <;> simp
     · simp only [h, dite_false]
-      have hlast : ij.1.1.1 = m := by have := ij.1.1.isLt; omega
+      have hlast : ij.val.1.val = m := by have := ij.val.1.isLt; omega
       ext; · exact hlast.symm
       · simp
   right_inv s := by
     rcases s with kl | j
-    · simp [kl.1.1.isLt]
+    · simp [kl.val.1.isLt]
     · simp
 
 private def bartlettExtend (m : ℕ)
@@ -628,20 +633,20 @@ private lemma measurePreserving_bartlettExtend {m ν : ℕ} (hm1 : m + 1 ≤ ν)
         ((Measure.pi fun _ : Fin m ↦ stdComplexGaussianMeasure).prod
           (complexBartlettDiagMeasure (ν - m))))
       (complexBartlettMeasure (m + 1) ν) := by
-  let _ : ∀ j : Fin (m + 1), IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.1)) :=
+  let _ : ∀ j : Fin (m + 1), IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.val)) :=
     fun j ↦ isProbabilityMeasure_complexBartlettDiagMeasure
       (Nat.sub_pos_of_lt (lt_of_lt_of_le j.isLt hm1))
-  let _ : ∀ j : Fin m, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.1)) :=
+  let _ : ∀ j : Fin m, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.val)) :=
     fun j ↦ isProbabilityMeasure_complexBartlettDiagMeasure
       (Nat.sub_pos_of_lt (lt_of_lt_of_le (Nat.lt_succ_of_lt j.isLt) hm1))
   let _ : IsProbabilityMeasure (complexBartlettDiagMeasure (ν - m)) :=
     isProbabilityMeasure_complexBartlettDiagMeasure (by omega)
   have hd : MeasurePreserving (fun q : ℝ × (Fin m → ℝ) ↦ Fin.snoc q.2 q.1)
       ((complexBartlettDiagMeasure (ν - m)).prod
-        (Measure.pi fun j : Fin m ↦ complexBartlettDiagMeasure (ν - j.1)))
-      (Measure.pi fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.1)) := by
+        (Measure.pi fun j : Fin m ↦ complexBartlettDiagMeasure (ν - j.val)))
+      (Measure.pi fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.val)) := by
     have hsucc := (MeasureTheory.measurePreserving_piFinSuccAbove
-      (fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.1)) (Fin.last m)).symm
+      (fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.val)) (Fin.last m)).symm
     simp only [Fin.val_last, Fin.succAbove_last, Fin.val_castSucc] at hsucc
     refine hsucc.congr ?_ (ae_of_all _ fun ⟨r, d⟩ ↦ ?_)
     · refine measurable_pi_iff.mpr fun i ↦ Fin.lastCases ?_ (fun k ↦ ?_) i
@@ -670,7 +675,7 @@ private lemma measurePreserving_bartlettExtend {m ν : ℕ} (hm1 : m + 1 ≤ ν)
       rcases h : strictLowerSuccEquiv m ij with kl | j <;>
         simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply,
           MeasurableEquiv.sumPiEquivProdPi, h]
-  let μA := Measure.pi fun j : Fin m ↦ complexBartlettDiagMeasure (ν - j.1)
+  let μA := Measure.pi fun j : Fin m ↦ complexBartlettDiagMeasure (ν - j.val)
   let μB := Measure.pi fun _ : strictLowerTriangle m ↦ stdComplexGaussianMeasure
   let μC := Measure.pi fun _ : Fin m ↦ stdComplexGaussianMeasure
   let μD := complexBartlettDiagMeasure (ν - m)
@@ -690,17 +695,18 @@ private lemma measurePreserving_bartlettExtend {m ν : ℕ} (hm1 : m + 1 ≤ ν)
 private def stackRowsG {m ν : ℕ}
     (G₀ : Matrix (Fin m) (Fin ν) ℂ) (g : Matrix (Fin 1) (Fin ν) ℂ) :
     Matrix (Fin (m + 1)) (Fin ν) ℂ :=
-  Matrix.of fun i j ↦ if h : i.1 < m then G₀ ⟨i.1, h⟩ j else g 0 j
+  Matrix.of fun i j ↦ if h : i.val < m then G₀ ⟨i.val, h⟩ j else g 0 j
 
 private lemma measurable_stackRowsG (m ν : ℕ) :
     Measurable (Function.uncurry (stackRowsG (m := m) (ν := ν))) := by
   refine measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦ ?_
-  by_cases h : i.1 < m
+  by_cases h : i.val < m
   · change Measurable fun x : Matrix (Fin m) (Fin ν) ℂ × Matrix (Fin 1) (Fin ν) ℂ ↦
-      if h' : i.1 < m then x.1 ⟨i.1, h'⟩ j else x.2 0 j
-    simp only [h, dite_true]; exact (measurable_cmat_entry (⟨i.1, h⟩ : Fin m) j).comp measurable_fst
+      if h' : i.val < m then x.1 ⟨i.val, h'⟩ j else x.2 0 j
+    simp only [h, dite_true]
+    exact (measurable_cmat_entry (⟨i.val, h⟩ : Fin m) j).comp measurable_fst
   · change Measurable fun x : Matrix (Fin m) (Fin ν) ℂ × Matrix (Fin 1) (Fin ν) ℂ ↦
-      if h' : i.1 < m then x.1 ⟨i.1, h'⟩ j else x.2 0 j
+      if h' : i.val < m then x.1 ⟨i.val, h'⟩ j else x.2 0 j
     simp only [h, dite_false]; exact (measurable_cmat_entry (0 : Fin 1) j).comp measurable_snd
 
 private lemma stackRowsG_castSucc {m ν : ℕ}
@@ -1099,12 +1105,9 @@ theorem l2_opNorm_pinv_sq_of_posDef_mul_conjTranspose {k : ℕ} {n : Type*}
       have hsm := congrArg (((complexWishartMinEigenvalue W)⁻¹ : ℂ) • ·) h
       rw [smul_smul, inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr hlam_pos.ne'), one_smul] at hsm
       exact hsm.symm
-    have happ := Matrix.l2_opNorm_mulVec (W : CMat (m + 1))⁻¹ (WithLp.toLp 2 v)
-    have hlhs : ‖(EuclideanSpace.equiv (Fin (m + 1)) ℂ).symm
-        ((W : CMat (m + 1))⁻¹ *ᵥ (WithLp.toLp 2 v).ofLp)‖ =
-        (complexWishartMinEigenvalue W)⁻¹ := by
-      change ‖(WithLp.toLp 2 ((W : CMat (m + 1))⁻¹ *ᵥ v) :
-        EuclideanSpace ℂ (Fin (m + 1)))‖ = _
+    have happ := Matrix.l2_opNorm_mulVec (W : CMat (m + 1))⁻¹ v
+    have hlhs : ‖(WithLp.toLp 2 ((W : CMat (m + 1))⁻¹ *ᵥ v) :
+        EuclideanSpace ℂ (Fin (m + 1)))‖ = (complexWishartMinEigenvalue W)⁻¹ := by
       rw [hvinv, ← Complex.ofReal_inv, WithLp.toLp_smul, norm_smul, hv_norm, mul_one,
         Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hlam_pos.le)]
     rw [hlhs, hv_norm, mul_one] at happ; exact happ
@@ -1200,23 +1203,23 @@ private lemma integrable_and_integral_re_inv_gram_diag {m p : ℕ} (hp : 1 ≤ p
     have hfW_meas : Measurable fW :=
       Complex.continuous_re.measurable.comp
         ((measurable_cmat_entry (Fin.last m) (Fin.last m)).comp
-          ((measurable_cmat_inv (m + 1)).comp continuous_subtype_val.measurable))
+          ((measurable_cmat_inv (m + 1)).comp continuous_subtypeVal.measurable))
     have hlaw : (stdProperComplexGaussianMatrix (Fin (m + 1)) (Fin ν)).map complexGramHerm =
         (complexBartlettMeasure (m + 1) ν).map (complexCholeskyGram (m + 1)) := by
       rw [map_complexGramHerm_stdProperComplexGaussianMatrix hm1,
         map_complexCholeskyGram_bartlett_eq_wishart hm1]
-    let _ : ∀ j : Fin (m + 1), IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.1)) :=
+    let _ : ∀ j : Fin (m + 1), IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.val)) :=
       fun j ↦ isProbabilityMeasure_complexBartlettDiagMeasure
         (Nat.sub_pos_of_lt (lt_of_lt_of_le j.isLt hm1))
     have heval_mp : MeasurePreserving
         (fun q : (Fin (m + 1) → ℝ) × (strictLowerTriangle (m + 1) → ℂ) ↦ q.1 (Fin.last m))
         (complexBartlettMeasure (m + 1) ν) (complexBartlettDiagMeasure (p + 1)) := by
       rw [complexBartlettMeasure_def]
-      have hsub : ν - (Fin.last m).1 = p + 1 := by simp [ν]; omega
+      have hsub : ν - (Fin.last m).val = p + 1 := by simp [ν]; omega
       have hcomp := (MeasureTheory.measurePreserving_eval
-        (fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.1)) (Fin.last m)).comp
+        (fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.val)) (Fin.last m)).comp
         (MeasureTheory.measurePreserving_fst
-          (μ := Measure.pi fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.1))
+          (μ := Measure.pi fun j : Fin (m + 1) ↦ complexBartlettDiagMeasure (ν - j.val))
           (ν := Measure.pi fun _ : strictLowerTriangle (m + 1) ↦ stdComplexGaussianMeasure))
       rw [hsub] at hcomp
       exact hcomp.congr ((measurable_pi_apply (Fin.last m)).comp measurable_fst)

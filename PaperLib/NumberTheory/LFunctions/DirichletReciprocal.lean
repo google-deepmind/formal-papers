@@ -44,6 +44,11 @@ half-plane corollary under `GeneralizedQuasiRiemannHypothesis a`.
   corollary giving `‖invLFunction χ s‖ ≤ C * (q * (|s.im| + 4)) ^ ε` uniformly for all moduli `q`,
   characters `χ`, and `s` with `a + η ≤ s.re` under `GeneralizedQuasiRiemannHypothesis a`
   (`1 / 2 ≤ a`).
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

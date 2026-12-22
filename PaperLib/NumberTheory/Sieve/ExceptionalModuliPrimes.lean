@@ -28,6 +28,11 @@ standard Lean axioms.
   `1 ≤ n ≤ x ^ (373 / 1000)` with bounded Euler factor and no divisor in an exceptional set
   `calE` of cardinality at most `C_E * (Real.log x) ^ C₂` with elements exceeding
   `(Real.log x) ^ K₁`.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,19 +230,20 @@ private lemma excSet_card_le_familyPrimitiveZeroDensitySum (x K₁ η T₁ : ℝ
   rw [DirichletCharacter.familyPrimitiveZeroDensitySum_def]
   have hsub : excSet x K₁ η T₁ Q ⊆ Icc 1 Q := fun _ h ↦ (mem_excSet_iff.mp h).1
   rw [show ((excSet x K₁ η T₁ Q).card : ℝ) =
-      ∑ q ∈ (Icc 1 Q).attach, if q.1 ∈ excSet x K₁ η T₁ Q then (1 : ℝ) else 0 by
+      ∑ q ∈ (Icc 1 Q).attach, if q.val ∈ excSet x K₁ η T₁ Q then (1 : ℝ) else 0 by
     rw [sum_attach (Icc 1 Q) (fun q ↦ if q ∈ excSet x K₁ η T₁ Q then (1 : ℝ) else 0),
       sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hsub]]
   refine sum_le_sum fun q _ ↦ ?_
   split_ifs with hq
   · obtain ⟨_, _, he, ψ, hprim, hne, hcnt⟩ := mem_excSet_iff.mp hq
-    have hge : (1 : ℝ) ≤ (@DirichletCharacter.zeroDensityCount q.1
-        ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩ ψ (1 - η) T₁ : ℝ) := by
-      rw [show (⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩ : NeZero q.1) = he from Subsingleton.elim _ _]
+    have hge : (1 : ℝ) ≤ (@DirichletCharacter.zeroDensityCount q.val
+        ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩ ψ (1 - η) T₁ : ℝ) := by
+      rw [show (⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩ : NeZero q.val) = he from
+        Subsingleton.elim _ _]
       exact_mod_cast hcnt
     exact hge.trans (single_le_sum
-      (f := fun χ : DirichletCharacter ℂ q.1 ↦
-        (@DirichletCharacter.zeroDensityCount q.1 ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩
+      (f := fun χ : DirichletCharacter ℂ q.val ↦
+        (@DirichletCharacter.zeroDensityCount q.val ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩
           χ (1 - η) T₁ : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
       (by simp only [mem_filter, mem_univ, true_and]; exact ⟨hprim, hne⟩))
   · exact sum_nonneg fun _ _ ↦ Nat.cast_nonneg _

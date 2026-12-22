@@ -71,6 +71,11 @@ $(\Delta, D) = (2, 2)$ (attained by the $5$-cycle $C_5$, a Moore graph of diamet
 - M. Miller and J. Širáň, *Moore graphs and beyond: A survey of the degree/diameter problem*,
   Electron. J. Combin., Dynamic Survey DS14 (2013).
 - B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics 184, Springer (1998).
+
+## References
+
+* Ryosuke Mizuno, *New lower bounds for the degree/diameter problem via interaction with a
+  browser-accessible LLM*, arXiv:2606.15860 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

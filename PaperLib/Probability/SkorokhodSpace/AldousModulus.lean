@@ -37,6 +37,12 @@ immediately.
   `ProbabilityTheory.isTightMeasureSet_skorokhodD01_of_aldous_finite`,
   `ProbabilityTheory.isTightMeasureSet_skorokhodD01_of_aldous`,
   `ProbabilityTheory.isTightMeasureSet_skorokhodD01_of_aldous_natural`.
+
+## References
+
+* Pedro Cardoso, Patrícia Gonçalves, Byron Jiménez-Oviedo, *Diffusive fluctuations of long-range
+  symmetric exclusion with a slow barrier*, arXiv:2212.12089 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -98,11 +104,11 @@ lemma isFiniteStoppingTimeOn_min_add_const {Ω : Type*} {m : MeasurableSpace Ω}
     (hT : 0 ≤ T) (ℱ : Filtration (Icc (0 : ℝ) T) m) {τ : Ω → Icc (0 : ℝ) T}
     (hτ : IsFiniteStoppingTimeOn ℱ τ) {c : ℝ} (hc : 0 ≤ c) :
     IsFiniteStoppingTimeOn ℱ (fun ω ↦
-      ⟨min T ((τ ω : ℝ) + c), le_min hT (by linarith [(τ ω).2.1]), min_le_left _ _⟩) := by
+      ⟨min T ((τ ω : ℝ) + c), le_min hT (by linarith [(τ ω).property.1]), min_le_left _ _⟩) := by
   let τ' : Ω → Icc (0 : ℝ) T := fun ω ↦
-    ⟨min T ((τ ω : ℝ) + c), le_min hT (by linarith [(τ ω).2.1]), min_le_left _ _⟩
+    ⟨min T ((τ ω : ℝ) + c), le_min hT (by linarith [(τ ω).property.1]), min_le_left _ _⟩
   refine ⟨(hτ.finite_range.image fun s : Icc (0 : ℝ) T ↦
-    (⟨min T ((s : ℝ) + c), le_min hT (by linarith [s.2.1]), min_le_left _ _⟩ :
+    (⟨min T ((s : ℝ) + c), le_min hT (by linarith [s.property.1]), min_le_left _ _⟩ :
       Icc (0 : ℝ) T)).subset ?_, isStoppingTime_coe fun t ↦ ?_⟩
   · rintro _ ⟨ω, rfl⟩; exact ⟨τ ω, ⟨ω, rfl⟩, rfl⟩
   rcases le_or_gt T (t : ℝ) with hTt | htT
@@ -113,9 +119,9 @@ lemma isFiniteStoppingTimeOn_min_add_const {Ω : Type*} {m : MeasurableSpace Ω}
     · rw [show {ω : Ω | τ' ω ≤ t} = ∅ by
         ext ω; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
         change ¬ min T ((τ ω : ℝ) + c) ≤ (t : ℝ); intro hle
-        rcases min_cases T ((τ ω : ℝ) + c) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith [(τ ω).2.1]]
+        rcases min_cases T ((τ ω : ℝ) + c) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith [(τ ω).property.1]]
       exact @MeasurableSet.empty _ (ℱ t)
-    · let s : Icc (0 : ℝ) T := ⟨(t : ℝ) - c, sub_nonneg.mpr hct, by linarith [t.2.2]⟩
+    · let s : Icc (0 : ℝ) T := ⟨(t : ℝ) - c, sub_nonneg.mpr hct, by linarith [t.property.2]⟩
       have hst : s ≤ t := by change (t : ℝ) - c ≤ (t : ℝ); linarith
       rw [show {ω : Ω | τ' ω ≤ t} = {ω : Ω | τ ω ≤ s} by
         ext ω; simp only [mem_ofPred_eq]
@@ -497,12 +503,12 @@ private lemma hitStep_short_measurableSet {Ω : Type*} {mΩ : MeasurableSpace Ω
       (Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hb).1)))
 
 private noncomputable def clampShiftI (t : I) (θ : ℝ) : I :=
-  ⟨min 1 ((t : ℝ) + max 0 θ), le_min zero_le_one (add_nonneg t.2.1 (le_max_left 0 θ)),
+  ⟨min 1 ((t : ℝ) + max 0 θ), le_min zero_le_one (add_nonneg t.property.1 (le_max_left 0 θ)),
     min_le_left _ _⟩
 
 private lemma clampShiftI_eq {t : I} {θ : ℝ} (hθ : 0 ≤ θ) :
     clampShiftI t θ =
-      ⟨min 1 ((t : ℝ) + θ), le_min zero_le_one (add_nonneg t.2.1 hθ), min_le_left _ _⟩ := by
+      ⟨min 1 ((t : ℝ) + θ), le_min zero_le_one (add_nonneg t.property.1 hθ), min_le_left _ _⟩ := by
   ext1; simp [clampShiftI, max_eq_right hθ]
 
 private lemma hitStep_fubini_sum_le (m : ℕ) {η : ℝ} (f : SkorokhodD01) (k L : ℕ)
@@ -575,7 +581,7 @@ private lemma hitStep_prob_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {p : ℝ} (hp : ∀ τ : Ω → I, IsFiniteStoppingTimeOn ℱ τ →
       ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ θ₀ →
         P.real {ω | η / 2 ≤ |X ω ⟨min 1 ((τ ω : ℝ) + θ),
-          le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p)
+          le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p)
     (k : ℕ) :
     P.real {ω | hitNextBool m η (X ω) (hitSeqIdx m η (X ω) k) = true ∧
       hitSeqIdx m η (X ω) (k + 1) - hitSeqIdx m η (X ω) k ≤ L} ≤ 3 * p := by
@@ -672,8 +678,8 @@ private structure DyadicGridGood (m K L : ℕ) (η : ℝ) (f : SkorokhodD01) : P
 private lemma partition_of_capped_hitSeq {m K L p : ℕ} {η : ℝ} (hη : 0 < η)
     {f : SkorokhodD01} (hpK : p ≤ K)
     (hgap_all : ∀ j : Fin (p + 1),
-      L < (if j.succ.1 = p + 1 then 2 ^ m else hitSeqIdx m η f j.succ.1) -
-        hitSeqIdx m η f j.1)
+      L < (if j.succ.val = p + 1 then 2 ^ m else hitSeqIdx m η f j.succ.val) -
+        hitSeqIdx m η f j.val)
     (hlast : ∀ u v : ℕ, hitSeqIdx m η f p ≤ u → u ≤ 2 ^ m →
       hitSeqIdx m η f p ≤ v → v ≤ 2 ^ m → |f (dyadicPt m u) - f (dyadicPt m v)| < 6 * η) :
     ∃ (q : ℕ) (t : Fin (q + 2) → I),
@@ -683,43 +689,43 @@ private lemma partition_of_capped_hitSeq {m K L p : ℕ} {η : ℝ} (hη : 0 < �
         t j.castSucc ≤ dyadicPt m u → dyadicPt m u < t j.succ →
         t j.castSucc ≤ dyadicPt m v → dyadicPt m v < t j.succ →
         |f (dyadicPt m u) - f (dyadicPt m v)| < 6 * η := by
-  let idx : Fin (p + 2) → ℕ := fun i ↦ if i.1 = p + 1 then 2 ^ m else hitSeqIdx m η f i.1
+  let idx : Fin (p + 2) → ℕ := fun i ↦ if i.val = p + 1 then 2 ^ m else hitSeqIdx m η f i.val
   let t : Fin (p + 2) → I := fun i ↦ dyadicPt m (idx i)
   refine ⟨p, t, hpK, by simp [t, idx, hitSeqIdx, dyadicPt_zero],
     by simp [t, idx, dyadicPt_two_pow], fun j ↦ ?_, fun j u v hu2m hv2m hu1 hu2 hv1 hv2 ↦ ?_⟩
   · change (L : ℝ) / (2 : ℝ) ^ m <
       (dyadicPt m (idx j.succ) : ℝ) - (dyadicPt m (idx j.castSucc) : ℝ)
-    have hcs : idx j.castSucc = hitSeqIdx m η f j.1 := by
+    have hcs : idx j.castSucc = hitSeqIdx m η f j.val := by
       dsimp only [idx]; rw [Fin.val_castSucc, ite_eq_right (fun h ↦ (j.isLt.ne h).elim)]
     have hgap_idx : L < idx j.succ - idx j.castSucc := hcs ▸ hgap_all j
-    have hle1 : idx j.castSucc ≤ 2 ^ m := hcs ▸ hitSeqIdx_le_two_pow m η f j.1
+    have hle1 : idx j.castSucc ≤ 2 ^ m := hcs ▸ hitSeqIdx_le_two_pow m η f j.val
     have hle2 : idx j.succ ≤ 2 ^ m := by
       dsimp only [idx]; split_ifs; exacts [le_rfl, hitSeqIdx_le_two_pow m η f _]
     rw [dyadicPt_val_of_le hle2, dyadicPt_val_of_le hle1, ← sub_div]
     refine div_lt_div_of_pos_right ?_ (by positivity)
     have hle_cs : idx j.castSucc ≤ idx j.succ := by omega
     rw [← Nat.cast_sub hle_cs]; exact_mod_cast hgap_idx
-  · have hcs : idx j.castSucc = hitSeqIdx m η f j.1 := by
+  · have hcs : idx j.castSucc = hitSeqIdx m η f j.val := by
       dsimp only [idx]; rw [Fin.val_castSucc, ite_eq_right (fun h ↦ (j.isLt.ne h).elim)]
-    have hge_j : ∀ {w : ℕ}, t j.castSucc ≤ dyadicPt m w → hitSeqIdx m η f j.1 ≤ w := fun hw ↦ by
+    have hge_j : ∀ {w : ℕ}, t j.castSucc ≤ dyadicPt m w → hitSeqIdx m η f j.val ≤ w := fun hw ↦ by
       by_contra! hlt
       change dyadicPt m (idx j.castSucc) ≤ dyadicPt m _ at hw; rw [hcs] at hw
-      exact not_le_of_gt (dyadicPt_strictMono hlt (hitSeqIdx_le_two_pow m η f j.1)) hw
+      exact not_le_of_gt (dyadicPt_strictMono hlt (hitSeqIdx_le_two_pow m η f j.val)) hw
     have hau := hge_j hu1; have hav := hge_j hv1
-    by_cases hs : j.succ.1 = p + 1
-    · have hj_eq : j.1 = p := Nat.succ_injective hs
+    by_cases hs : j.succ.val = p + 1
+    · have hj_eq : j.val = p := Nat.succ_injective hs
       rw [hj_eq] at hau hav; exact hlast u v hau hu2m hav hv2m
-    · have hsucc_idx : idx j.succ = hitNextIdx m η f (hitSeqIdx m η f j.1) := by
+    · have hsucc_idx : idx j.succ = hitNextIdx m η f (hitSeqIdx m η f j.val) := by
         dsimp only [idx]; rw [ite_eq_right hs, Fin.val_succ, hitSeqIdx]
       have hlt_next : ∀ {w : ℕ}, dyadicPt m w < t j.succ →
-          w < hitNextIdx m η f (hitSeqIdx m η f j.1) := fun hw ↦ by
+          w < hitNextIdx m η f (hitSeqIdx m η f j.val) := fun hw ↦ by
         by_contra! hle
         change dyadicPt m _ < dyadicPt m (idx j.succ) at hw; rw [hsucc_idx] at hw
         exact not_lt_of_ge (dyadicPt_mono hle) hw
       linarith [lt_hitNextIdx_abs_lt hη hau (hlt_next hu2),
         lt_hitNextIdx_abs_lt hη hav (hlt_next hv2),
-        abs_sub_le (f (dyadicPt m u)) (f (dyadicPt m (hitSeqIdx m η f j.1))) (f (dyadicPt m v)),
-        abs_sub_comm (f (dyadicPt m v)) (f (dyadicPt m (hitSeqIdx m η f j.1)))]
+        abs_sub_le (f (dyadicPt m u)) (f (dyadicPt m (hitSeqIdx m η f j.val))) (f (dyadicPt m v)),
+        abs_sub_comm (f (dyadicPt m v)) (f (dyadicPt m (hitSeqIdx m η f j.val)))]
 
 private lemma dyadicGridGood_imp_partition {m K L : ℕ} {η : ℝ} (hη : 0 < η)
     (hL_pos : 1 ≤ L) (hL_le : 4 * L < 2 ^ m)
@@ -759,11 +765,11 @@ private lemma dyadicGridGood_imp_partition {m K L : ℕ} {η : ℝ} (hη : 0 < �
       refine partition_of_capped_hitSeq (p := r - 1) hη (by omega) (fun j ↦ ?_)
         (fun u v hu1 hu2 hv1 hv2 ↦ ?_)
       · split_ifs with hs
-        · have hj_last : j.1 + 1 = r := by simpa [hp1] using hs
-          have hg := hj_gap j.1 (by omega)
+        · have hj_last : j.val + 1 = r := by simpa [hp1] using hs
+          have hg := hj_gap j.val (by omega)
           have hle_r := hitSeqIdx_le_two_pow m η f r
           rw [← hj_last] at hle_r; omega
-        · exact hj_gap j.1 (by omega)
+        · exact hj_gap j.val (by omega)
       · have hbridge : ∀ {w : ℕ}, hitSeqIdx m η f (r - 1) ≤ w → w ≤ 2 ^ m →
             |f (dyadicPt m w) - f (dyadicPt m (hitSeqIdx m η f (r - 1)))| < 3 * η := by
           intro w hwa hw2
@@ -797,9 +803,9 @@ private lemma dyadicGridGood_imp_partition {m K L : ℕ} {η : ℝ} (hη : 0 < �
       (fun u v hu1 hu2 hv1 hv2 ↦ ?_)
     · split_ifs with hs
       · rw [Nat.succ_injective hs]; omega
-      · exact hj_gap j.1 (by
-          have : j.1 ≠ r := fun h ↦ hs (by simp [h])
-          have : j.1 < r + 1 := j.isLt
+      · exact hj_gap j.val (by
+          have : j.val ≠ r := fun h ↦ hs (by simp [h])
+          have : j.val < r + 1 := j.isLt
           omega)
     · linarith [hitNextBool_false_of_ge hη hr_false hu1 hu2,
         hitNextBool_false_of_ge hη hr_false hv1 hv2,
@@ -836,12 +842,12 @@ private lemma exists_stepModulus_le_of_dyadicGridGood_io {f : SkorokhodD01} {ε 
   choose t ht0 ht1 hgap hosc using hφ
   obtain ⟨s, _, ψ, hψ_mono, hψ_tend⟩ :=
     (isCompact_univ_pi fun _ : Fin (p + 2) ↦ isCompact_Icc (a := (0 : ℝ)) (b := 1)).tendsto_subseq
-      (x := fun n i ↦ (t n i : ℝ)) (fun n i _ ↦ (t n i).2)
+      (x := fun n i ↦ (t n i : ℝ)) (fun n i _ ↦ (t n i).property)
   have hψ_coord : ∀ i : Fin (p + 2), Tendsto (fun n ↦ (t (ψ n) i : ℝ)) atTop (𝓝 (s i)) :=
     tendsto_pi_nhds.mp hψ_tend
   have hs_mem : ∀ i : Fin (p + 2), s i ∈ I := fun i ↦
-    ⟨ge_of_tendsto (hψ_coord i) (Eventually.of_forall fun n ↦ (t (ψ n) i).2.1),
-      le_of_tendsto (hψ_coord i) (Eventually.of_forall fun n ↦ (t (ψ n) i).2.2)⟩
+    ⟨ge_of_tendsto (hψ_coord i) (Eventually.of_forall fun n ↦ (t (ψ n) i).property.1),
+      le_of_tendsto (hψ_coord i) (Eventually.of_forall fun n ↦ (t (ψ n) i).property.2)⟩
   let sI : Fin (p + 2) → I := fun i ↦ ⟨s i, hs_mem i⟩
   have hs0 : sI 0 = 0 := Subtype.ext (tendsto_nhds_unique (hψ_coord 0)
     (by simp [fun n ↦ congrArg Subtype.val (ht0 (ψ n))]))
@@ -859,7 +865,8 @@ private lemma exists_stepModulus_le_of_dyadicGridGood_io {f : SkorokhodD01} {ε 
       ∃ δw > 0, ∀ w' : I, w ≤ w' → (w' : ℝ) < (w : ℝ) + δw → |f w' - f w| < ε / 28 := by
     intro w _ hw2
     rcases Metric.tendsto_nhdsWithin_nhds.mp
-      (f.isCadlag.tendsto_nhdsGT (hw2.trans_le (sI j.succ).2.2)) (ε / 28) (by positivity) with
+      (f.isCadlag.tendsto_nhdsGT (hw2.trans_le (sI j.succ).property.2)) (ε / 28)
+          (by positivity) with
       ⟨δw, hδw, hδw_lt⟩
     refine ⟨δw, hδw, fun w' hww' hdist ↦ ?_⟩
     rcases eq_or_lt_of_le hww' with rfl | hlt
@@ -893,7 +900,7 @@ private lemma exists_stepModulus_le_of_dyadicGridGood_io {f : SkorokhodD01} {ε 
     have hx_ge_w : (w : ℝ) ≤ x := le_max_left _ _
     have hx_ge_cs : (t (ψ n) j.castSucc : ℝ) ≤ x := le_max_right _ _
     have hx_lt : x < (w : ℝ) + d_right / 8 := max_lt (by linarith) hcs
-    have hx_nn : 0 ≤ x := (w.2.1).trans hx_ge_w
+    have hx_nn : 0 ≤ x := (w.property.1).trans hx_ge_w
     let m : ℕ := φ (ψ n)
     let k : ℕ := ⌈x * (2 : ℝ) ^ m⌉₊
     have hk_le_2m : k ≤ 2 ^ m := by
@@ -901,7 +908,7 @@ private lemma exists_stepModulus_le_of_dyadicGridGood_io {f : SkorokhodD01} {ε 
       have hx1 : x ≤ 1 := by
         have : (w : ℝ) + d_right / 8 ≤ (sI j.succ : ℝ) := by
           linarith [min_le_right δw ((sI j.succ : ℝ) - (w : ℝ))]
-        exact (hx_lt.le.trans this).trans (sI j.succ).2.2
+        exact (hx_lt.le.trans this).trans (sI j.succ).property.2
       calc x * (2 : ℝ) ^ m ≤ 1 * (2 : ℝ) ^ m := mul_le_mul_of_nonneg_right hx1 (by positivity)
         _ = ((2 ^ m : ℕ) : ℝ) := by norm_num
     have hdx_ge : x ≤ (dyadicPt m k : ℝ) := by
@@ -992,10 +999,10 @@ private lemma dyadicGridGood_compl_measureReal_le
     (hL₁_ub : 2 * (L₁ : ℝ) / (2 : ℝ) ^ m ≤ θ₁)
     (hp₀ : ∀ τ : Ω → I, IsFiniteStoppingTimeOn ℱ τ → ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ θ₀ →
       P.real {ω | ε / 14 ≤ |X ω ⟨min 1 ((τ ω : ℝ) + θ),
-        le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₀)
+        le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₀)
     (hp₁ : ∀ τ : Ω → I, IsFiniteStoppingTimeOn ℱ τ → ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ θ₁ →
       P.real {ω | ε / 14 ≤ |X ω ⟨min 1 ((τ ω : ℝ) + θ),
-        le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₁) :
+        le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₁) :
     P.real {ω | DyadicGridGood m (2 * ⌈8 / θ₀⌉₊ + 2) L₁ (ε / 7) (X ω)}ᶜ ≤
       6 * p₀ + (3 * ((2 * ⌈8 / θ₀⌉₊ + 2 : ℕ) : ℝ) + 2) * p₁ := by
   let K : ℕ := 2 * ⌈8 / θ₀⌉₊ + 2
@@ -1171,10 +1178,10 @@ theorem measureReal_skorokhodStepModulus_le_of_aldous_two_scale
     (hθ1 : 0 < θ₁) (hθ1_le : θ₁ ≤ θ₀)
     (hp₀ : ∀ τ : Ω → I, IsFiniteStoppingTimeOn ℱ τ → ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ θ₀ →
       P.real {ω | ε / 14 ≤ |X ω ⟨min 1 ((τ ω : ℝ) + θ),
-        le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₀)
+        le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₀)
     (hp₁ : ∀ τ : Ω → I, IsFiniteStoppingTimeOn ℱ τ → ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ θ₁ →
       P.real {ω | ε / 14 ≤ |X ω ⟨min 1 ((τ ω : ℝ) + θ),
-        le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₁) :
+        le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ - X ω (τ ω)|} ≤ p₁) :
     P.real {ω | ε ≤ skorokhodStepModulus (X ω) (θ₁ / 16)} ≤
       6 * p₀ + (3 * ((2 * ⌈8 / θ₀⌉₊ + 2 : ℕ) : ℝ) + 2) * p₁ := by
   let K : ℕ := 2 * ⌈8 / θ₀⌉₊ + 2
@@ -1240,7 +1247,8 @@ theorem isTightMeasureSet_skorokhodD01_of_aldous_finite
     (hald : ∀ ε : ℝ, 0 < ε → ∀ η : ℝ, 0 < η → ∃ δ : ℝ, 0 < δ ∧
       ∀ i (τ : Ω i → I), IsFiniteStoppingTimeOn (ℱ i) τ → ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ δ →
         (P i).real {ω | ε ≤ |X i ω ⟨min 1 ((τ ω : ℝ) + θ),
-          le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X i ω (τ ω)|} ≤ η) :
+          le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ -
+              X i ω (τ ω)|} ≤ η) :
     IsTightMeasureSet (Set.range fun i ↦ (P i).map (X i)) := by
   refine isTightMeasureSet_skorokhodD01_of_modulus (fun η hη ↦ ?_) (fun ε hε η hη ↦ ?_)
   · rcases hsup η hη with ⟨M, hM, hMi⟩
@@ -1299,7 +1307,8 @@ theorem isTightMeasureSet_skorokhodD01_of_aldous
       ∀ i (τ : Ω i → I), IsStoppingTime (ℱ i) (fun ω ↦ (τ ω : WithTop I)) →
         ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ δ →
         (P i).real {ω | ε ≤ |X i ω ⟨min 1 ((τ ω : ℝ) + θ),
-          le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X i ω (τ ω)|} ≤ η) :
+          le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ -
+              X i ω (τ ω)|} ≤ η) :
     IsTightMeasureSet (Set.range fun i ↦ (P i).map (X i)) :=
   isTightMeasureSet_skorokhodD01_of_aldous_finite hX hX_adapt hsup
     fun ε hε η hη ↦ let ⟨δ, hδ, h⟩ := hald ε hε η hη
@@ -1319,7 +1328,8 @@ theorem isTightMeasureSet_skorokhodD01_of_aldous_natural
       ∀ i (τ : Ω i → I), IsFiniteStoppingTimeOn (naturalFiltrationD01 (X i) (hX i)) τ →
         ∀ (θ : ℝ) (hθ : 0 ≤ θ), θ ≤ δ →
         (P i).real {ω | ε ≤ |X i ω ⟨min 1 ((τ ω : ℝ) + θ),
-          le_min zero_le_one (add_nonneg (τ ω).2.1 hθ), min_le_left _ _⟩ - X i ω (τ ω)|} ≤ η) :
+          le_min zero_le_one (add_nonneg (τ ω).property.1 hθ), min_le_left _ _⟩ -
+              X i ω (τ ω)|} ≤ η) :
     IsTightMeasureSet (Set.range fun i ↦ (P i).map (X i)) :=
   isTightMeasureSet_skorokhodD01_of_aldous_finite hX
     (fun i t ↦ adapted_naturalFiltrationD01 (X i) (hX i) t) hsup hald

@@ -6,7 +6,10 @@ public import PaperLib.GroupTheory.GroupExtension.StemExtension
 import PaperLib.Algebra.KTheory.SteinbergGroup.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.Group
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Central Closedness of Unstable Steinberg Groups in Rank $\ge 5$
@@ -39,6 +42,8 @@ Steinberg groups over arbitrary associative unital rings using only standard Lea
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics, vol. 145, American Mathematical Society, Providence, RI, 2013, Chapter III,
   Proposition 5.5.1.
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,21 +338,21 @@ theorem isUniversalCentralExtension_toElementary_of_isCentralExtension
       refine ⟨fun x ↦ ?_, fun z hz ↦ Subgroup.mem_center_iff.mpr fun y ↦ ?_⟩
       · obtain ⟨e, he⟩ := hq.surjective (toElementary n R x)
         exact ⟨⟨(x, e), he.symm⟩, rfl⟩
-      · have hz1 : z.1.1 = 1 := hz
-        have hqz2 : q z.1.2 = 1 := by
-          have hrel : toElementary n R z.1.1 = q z.1.2 := z.2
+      · have hz1 : z.val.1 = 1 := hz
+        have hqz2 : q z.val.2 = 1 := by
+          have hrel : toElementary n R z.val.1 = q z.val.2 := z.property
           rw [hz1, map_one] at hrel
           exact hrel.symm
-        have hz2 : z.1.2 ∈ Subgroup.center E' := hq.ker_le_center hqz2
-        exact Subtype.ext (Prod.ext (by simp [hz1]) (Subgroup.mem_center_iff.mp hz2 y.1.2))
+        have hz2 : z.val.2 ∈ Subgroup.center E' := hq.ker_le_center hqz2
+        exact Subtype.ext (Prod.ext (by simp [hz1]) (Subgroup.mem_center_iff.mp hz2 y.val.2))
     have huid := isUniversalCentralExtension_id_unstableSteinbergGroup.{u, max u w} (R := R) hn
     obtain ⟨g, hg, -⟩ := huid.existsUnique_comp_eq hp₁
     let f : PaperLib.Algebra.KTheory.UnstableSteinbergGroup n R →* E' := p₂.comp g
     have hqf : q.comp f = toElementary n R := by
       refine MonoidHom.ext fun x ↦ ?_
-      have h1 : (g x).1.1 = x := DFunLike.congr_fun hg x
-      have hrel : toElementary n R (g x).1.1 = q (g x).1.2 := (g x).2
-      change q (g x).1.2 = toElementary n R x
+      have h1 : (g x).val.1 = x := DFunLike.congr_fun hg x
+      have hrel : toElementary n R (g x).val.1 = q (g x).val.2 := (g x).property
+      change q (g x).val.2 = toElementary n R x
       rw [← hrel, h1]
     have : Group.IsPerfect (PaperLib.Algebra.KTheory.UnstableSteinbergGroup n R) :=
       PaperLib.Algebra.KTheory.UnstableSteinbergGroup.isPerfect R (by omega)

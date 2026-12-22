@@ -65,6 +65,11 @@ countable ordinals `[0, ω₁)` and the space of irrational numbers:
   `TopologicalSpace.not_locallyCompactSpace_irrational`,
   `TopologicalSpace.exists_continuous_surjective_irrational_nat_to_nat`,
   `TopologicalSpace.exists_continuous_surjective_irrational_of_polishSpace`
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +102,7 @@ private lemma isClosed_and_discrete_of_local_subsingleton {X : Type*} [Topologic
         exact hyW
       · exact mem_singleton_iff.mpr (Subtype.ext (mem_singleton_iff.mp (hVD ⟨hWV hw, hwD⟩)))
     rw [heq]
-    exact hWo.preimage continuous_subtype_val
+    exact hWo.preimage continuous_subtypeVal
 
 /-- Every closed non-compact subset $F$ of a paracompact Hausdorff space $X$ contains an
 injective sequence $(x_n)_{n \in \mathbb{N}}$ whose range is closed and discrete in $X$, and in
@@ -115,12 +120,12 @@ theorem exists_closed_discrete_seq_of_isClosed_not_isCompact
   push Not at hnot_cc
   obtain ⟨T, -, hT_inf, hT_no_acc⟩ := hnot_cc
   let emb : ℕ ↪ ↥T := hT_inf.natEmbedding
-  let x : ℕ → X := fun n ↦ (emb n).1.1
+  let x : ℕ → X := fun n ↦ (emb n).val.val
   have hx_inj : Injective x :=
     Subtype.val_injective.comp (Subtype.val_injective.comp emb.injective)
   have hx_sub : Set.range x ⊆ F := by
     rintro _ ⟨n, rfl⟩
-    exact (emb n).1.2
+    exact (emb n).val.property
   have hloc : ∀ z : X, ∃ V ∈ 𝓝 z, V ∩ Set.range x ⊆ {z} := fun z ↦ by
     by_cases hzF : z ∈ F
     · have hno : ¬ AccPt (⟨z, hzF⟩ : ↥F) (𝓟 T) := fun hacc ↦ hT_no_acc ⟨z, hzF⟩ (mem_univ _) hacc
@@ -131,7 +136,7 @@ theorem exists_closed_discrete_seq_of_isClosed_not_isCompact
       obtain ⟨V, hVz, hVU⟩ := hU_nhds
       refine ⟨V, hVz, fun y ⟨hyV, n, hyn⟩ ↦ mem_singleton_iff.mpr ?_⟩
       subst hyn
-      have hyT : (emb n).1 ∈ U ∩ T := ⟨hVU hyV, (emb n).2⟩
+      have hyT : (emb n).val ∈ U ∩ T := ⟨hVU hyV, (emb n).property⟩
       exact congrArg Subtype.val (hU_miss _ hyT)
     · refine ⟨Fᶜ, hF_closed.isOpen_compl.mem_nhds hzF, fun y ⟨hyFc, n, hyn⟩ ↦ ?_⟩
       exact False.elim (hyFc (hx_sub ⟨n, hyn⟩))
@@ -335,7 +340,7 @@ theorem exists_clopen_decomp_isolated_sigmaCompact
     exact hi ⟨x, hxi, hxni⟩
   have hD_disc : DiscreteTopology D := discreteTopology_iff_isOpen_singleton.mpr fun ⟨x, hxD⟩ ↦ by
     rw [← Subtype.val_injective.preimage_image {⟨x, hxD⟩}, image_singleton]
-    exact (hD_iso x hxD).preimage continuous_subtype_val
+    exact (hD_iso x hxD).preimage continuous_subtypeVal
   have hY_lc : LocallyCompactSpace Y := hY_clopen.isClosed.locallyCompactSpace
   have hY_sigma : SigmaCompactSpace Y :=
     isSigmaCompact_iff_sigmaCompactSpace.mp (isSigmaCompact_biUnion hI_cnt fun i _ ↦ hC_sigma i)
@@ -396,7 +401,7 @@ theorem exists_discreteFamily_open_of_closed_discrete_paracompact
     have hw₂_mem : (w₂ : X) ∈ closure (G x₀) := by
       by_contra hnot
       exact hy₂U (mem_iUnion.mpr ⟨x₀, by simp [F, hnot, subset_closure hy₂G]⟩)
-    exact Subtype.ext (hGcl_sub x₀ ⟨hw₁_mem, w₁.2⟩ ⟨hw₂_mem, w₂.2⟩)
+    exact Subtype.ext (hGcl_sub x₀ ⟨hw₁_mem, w₁.property⟩ ⟨hw₂_mem, w₂.property⟩)
   · simp only [U, mem_compl_iff, mem_iUnion, not_exists]
     intro x hmem
     dsimp only [F] at hmem
@@ -458,23 +463,23 @@ theorem exists_isClosedEmbedding_onePoint_nat_prod_of_nonisolated_closed_discret
           exact False.elim (hyF' ⟨⟨j, hj.symm⟩, hyw⟩)
       have hw_open : IsOpen ({(w : X)} : Set X) :=
         isOpen_iff_mem_nhds.mpr fun z hz ↦ (mem_singleton_iff.mp hz) ▸ hw_nhds
-      exact hW_noniso w.1 w.2 hw_open
+      exact hW_noniso w.val w.property hw_open
     let recSeq : ∀ n : ℕ, {y : X // y ∈ U w ∩ B n ∧ y ≠ (w : X)} :=
       Nat.strongRec fun n ih ↦
-        let prev : Fin n → X := fun k ↦ (ih k.1 k.2).1
+        let prev : Fin n → X := fun k ↦ (ih k.val k.isLt).val
         let h := hstep n prev
         ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2.1⟩
-    have hrec_lt : ∀ {k n : ℕ}, k < n → (recSeq n).1 ≠ (recSeq k).1 := fun {k n} hkn ↦ by
+    have hrec_lt : ∀ {k n : ℕ}, k < n → (recSeq n).val ≠ (recSeq k).val := fun {k n} hkn ↦ by
       have heq : recSeq n =
-          (let prev : Fin n → X := fun j ↦ (recSeq j.1).1
+          (let prev : Fin n → X := fun j ↦ (recSeq j.val).val
            let h := hstep n prev
            ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2.1⟩) := by
         dsimp only [recSeq]; rw [Nat.strongRec_eq]
-      have hspec := (Classical.choose_spec (hstep n (fun j : Fin n ↦ (recSeq j.1).1))).2.2
+      have hspec := (Classical.choose_spec (hstep n (fun j : Fin n ↦ (recSeq j.val).val))).2.2
         ⟨k, hkn⟩
       exact (congrArg Subtype.val heq).symm ▸ hspec
-    refine ⟨fun n ↦ (recSeq n).1, fun a b hab ↦ ?_, fun n ↦
-      ⟨(recSeq n).2.1.1, (recSeq n).2.2⟩, ?_⟩
+    refine ⟨fun n ↦ (recSeq n).val, fun a b hab ↦ ?_, fun n ↦
+      ⟨(recSeq n).property.1.1, (recSeq n).property.2⟩, ?_⟩
     · rcases lt_trichotomy a b with hlt | rfl | hgt
       · exact False.elim (hrec_lt hlt hab.symm)
       · rfl
@@ -482,7 +487,7 @@ theorem exists_isClosedEmbedding_onePoint_nat_prod_of_nonisolated_closed_discret
     · rw [hB.toHasBasis.tendsto_right_iff]
       intro n _
       filter_upwards [Filter.eventually_ge_atTop n] with m hmn
-      exact hB.antitone hmn (recSeq m).2.1.2
+      exact hB.antitone hmn (recSeq m).property.1.2
   choose s hs_inj hs_mem hs_tend using hseq
   let e : OnePoint ℕ × W → X := fun p ↦ p.1.elim (p.2 : X) (s p.2)
   have he_cont : Continuous e := continuous_iff_continuousAt.mpr fun ⟨a, w⟩ ↦ by
@@ -691,7 +696,7 @@ theorem not_discreteTopology_indiscrete_bool :
   have hopen : IsOpen ({WithTopology.toTopology ⊤ true} : Set (WithTopology Bool ⊤)) :=
     @isOpen_discrete _ _ hdisc _
   rcases (IndiscreteTopology.isOpen_iff _).mp hopen with h | h
-  · exact Set.singleton_ne_empty _ h
+  · exact (Set.singleton_nonempty _).ne_empty h
   · have hmem := h.symm ▸ Set.mem_univ (WithTopology.toTopology ⊤ false)
     exact Bool.false_ne_true (congrArg WithTopology.ofTopology (Set.mem_singleton_iff.mp hmem))
 
@@ -763,7 +768,7 @@ theorem isQuotientMap_sigma_of_isKOmegaSpace {X : Type*} [TopologicalSpace X]
   refine ⟨?_, fun x ↦ ?_⟩
   · rw [isCoinducing_iff]
     have hcont : Continuous (fun p : Σ n : ℕ, K n ↦ (p.2 : X)) :=
-      continuous_sigma_iff.mpr fun _ ↦ continuous_subtype_val
+      continuous_sigma_iff.mpr fun _ ↦ continuous_subtypeVal
     intro U
     exact ⟨fun hU ↦ hKcoh.isOpen_iff.mpr fun s ⟨n, hn⟩ ↦ hn ▸ (isOpen_sigma_iff.mp hU n),
       fun hU ↦ hU.preimage hcont⟩
@@ -781,17 +786,17 @@ theorem firstCountableTopology_firstUncountableOrdinal_order :
   refine ⟨fun a ↦ ?_⟩
   rw [nhds_eq_order a]
   have hcnt : (Set.Iio a).Countable := by
-    have hord : (Set.Iio a.1).Countable :=
-      Cardinal.countable_Iio_of_lt_omega_one (lt_of_lt_of_eq a.2 (Cardinal.ord_aleph 1))
+    have hord : (Set.Iio a.val).Countable :=
+      Cardinal.countable_Iio_of_lt_omega_one (lt_of_lt_of_eq a.property (Cardinal.ord_aleph 1))
     exact (hord.preimage Subtype.val_injective).mono fun _ h ↦ h
   have : Filter.IsCountablyGenerated (⨅ x ∈ Iio a, 𝓟 (Ioi x)) := by
-    rw [show (⨅ x ∈ Iio a, 𝓟 (Ioi x)) = ⨅ x : ↥(Set.Iio a), 𝓟 (Ioi x.1) from iInf_subtype']
+    rw [show (⨅ x ∈ Iio a, 𝓟 (Ioi x)) = ⨅ x : ↥(Set.Iio a), 𝓟 (Ioi x.val) from iInf_subtype']
     have : Countable ↥(Set.Iio a) := hcnt.to_subtype
     exact inferInstance
-  have hsucc_lt : Order.succ a.1 < (Cardinal.aleph 1 : Cardinal.{0}).ord :=
-    (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).succ_lt a.2
-  let a' : FirstUncountableOrdinal := ⟨Order.succ a.1, hsucc_lt⟩
-  have ha_lt : a < a' := Order.lt_succ a.1
+  have hsucc_lt : Order.succ a.val < (Cardinal.aleph 1 : Cardinal.{0}).ord :=
+    (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).succ_lt a.property
+  let a' : FirstUncountableOrdinal := ⟨Order.succ a.val, hsucc_lt⟩
+  have ha_lt : a < a' := Order.lt_succ a.val
   have hright_eq : (⨅ b ∈ Ioi a, 𝓟 (Iio b)) = 𝓟 (Iio a') :=
     le_antisymm (iInf₂_le a' ha_lt) (le_iInf₂ fun b hab ↦
       principal_mono.mpr (Iio_subset_Iio (Subtype.coe_le_coe.mp
@@ -833,11 +838,11 @@ theorem not_weaklyLocallyCompactSpace_irrational :
   obtain ⟨K, hKc, hKx⟩ := exists_compact_mem_nhds x₀
   rw [nhds_subtype, mem_comap] at hKx
   obtain ⟨U, hUx, hUK⟩ := hKx
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (isOpen_interior) x₀.1
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (isOpen_interior) x₀.val
     (mem_interior_iff_mem_nhds.mpr hUx)
-  obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (show x₀.1 < x₀.1 + ε by linarith)
+  obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (show x₀.val < x₀.val + ε by linarith)
   have hseq_ex : ∀ n : ℕ, ∃ y : ℝ, Irrational y ∧
-      (q : ℝ) < y ∧ y < min (x₀.1 + ε) ((q : ℝ) + 1 / ((n : ℝ) + 1)) := fun n ↦
+      (q : ℝ) < y ∧ y < min (x₀.val + ε) ((q : ℝ) + 1 / ((n : ℝ) + 1)) := fun n ↦
     exists_irrational_btwn
       (lt_min hq_hi (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]))
   choose y hy_irr hy_lo hy_hi using hseq_ex
@@ -846,18 +851,18 @@ theorem not_weaklyLocallyCompactSpace_irrational :
     refine hUK (interior_subset (s := U) (hball ?_))
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]
     have h1 : (q : ℝ) < y n := hy_lo n
-    have h2 : y n < x₀.1 + ε := (hy_hi n).trans_le (min_le_left _ _)
+    have h2 : y n < x₀.val + ε := (hy_hi n).trans_le (min_le_left _ _)
     constructor <;> linarith
   obtain ⟨z, hzK, φ, hφ, hz_lim⟩ := hKc.isSeqCompact hpK
-  have hz_real : Tendsto (fun n ↦ (p (φ n)).1) atTop (𝓝 z.1) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hz_lim
+  have hz_real : Tendsto (fun n ↦ (p (φ n)).val) atTop (𝓝 z.val) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp hz_lim
   have hq_real : Tendsto y atTop (𝓝 (q : ℝ)) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa only [one_div, add_zero] using
         (tendsto_const_nhds (x := (q : ℝ))).add tendsto_one_div_add_atTop_nhds_zero_nat)
       (fun n ↦ (hy_lo n).le) (fun n ↦ (hy_hi n).le.trans (min_le_right _ _))
-  have heq : z.1 = (q : ℝ) := tendsto_nhds_unique hz_real (hq_real.comp hφ.tendsto_atTop)
-  exact z.2 ⟨q, heq.symm⟩
+  have heq : z.val = (q : ℝ) := tendsto_nhds_unique hz_real (hq_real.comp hφ.tendsto_atTop)
+  exact z.property ⟨q, heq.symm⟩
 
 /-- The space of irrational numbers $\{x \in \mathbb{R} \mid \mathrm{Irrational}\, x\}$ is not
 locally compact. -/
@@ -866,35 +871,35 @@ theorem not_locallyCompactSpace_irrational :
   fun _ ↦ not_weaklyLocallyCompactSpace_irrational inferInstance
 
 private noncomputable def cfStep (x : {r : ℝ // Irrational r}) : {r : ℝ // Irrational r} :=
-  ⟨(x.1 - (⌊x.1⌋ : ℝ))⁻¹, (x.2.sub_intCast ⌊x.1⌋).inv⟩
+  ⟨(x.val - (⌊x.val⌋ : ℝ))⁻¹, (x.property.sub_intCast ⌊x.val⌋).inv⟩
 
 private lemma continuous_cfStep : Continuous cfStep := by
   refine Continuous.subtype_mk ?_ _
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  have hlo : (⌊x.1⌋ : ℝ) < x.1 :=
-    lt_of_le_of_ne (Int.floor_le x.1) (fun h ↦ x.2.ne_int ⌊x.1⌋ h.symm)
-  have hhi : x.1 < (⌊x.1⌋ : ℝ) + 1 := Int.lt_floor_add_one x.1
-  let U : Set {r : ℝ // Irrational r} := Subtype.val ⁻¹' Ioo (⌊x.1⌋ : ℝ) ((⌊x.1⌋ : ℝ) + 1)
-  have hUo : IsOpen U := isOpen_Ioo.preimage continuous_subtype_val
+  have hlo : (⌊x.val⌋ : ℝ) < x.val :=
+    lt_of_le_of_ne (Int.floor_le x.val) (fun h ↦ x.property.ne_int ⌊x.val⌋ h.symm)
+  have hhi : x.val < (⌊x.val⌋ : ℝ) + 1 := Int.lt_floor_add_one x.val
+  let U : Set {r : ℝ // Irrational r} := Subtype.val ⁻¹' Ioo (⌊x.val⌋ : ℝ) ((⌊x.val⌋ : ℝ) + 1)
+  have hUo : IsOpen U := isOpen_Ioo.preimage continuous_subtypeVal
   have hxU : x ∈ U := ⟨hlo, hhi⟩
-  have hfloor_eq : ∀ y ∈ U, ⌊y.1⌋ = ⌊x.1⌋ := fun y hy ↦
+  have hfloor_eq : ∀ y ∈ U, ⌊y.val⌋ = ⌊x.val⌋ := fun y hy ↦
     Int.floor_eq_iff.mpr ⟨hy.1.le, hy.2⟩
-  have hcont_at : ContinuousAt (fun y : {r : ℝ // Irrational r} ↦ (y.1 - (⌊x.1⌋ : ℝ))⁻¹) x :=
-    (continuous_subtype_val.sub continuous_const).continuousAt.inv₀ (sub_ne_zero.mpr hlo.ne')
+  have hcont_at : ContinuousAt (fun y : {r : ℝ // Irrational r} ↦ (y.val - (⌊x.val⌋ : ℝ))⁻¹) x :=
+    (continuous_subtypeVal.sub continuous_const).continuousAt.inv₀ (sub_ne_zero.mpr hlo.ne')
   refine hcont_at.congr (Filter.eventually_of_mem (hUo.mem_nhds hxU) fun y hy ↦ ?_)
   dsimp only [cfStep]
   rw [hfloor_eq y hy]
 
 private noncomputable def cfDigit (x : {r : ℝ // Irrational r}) : ℕ :=
-  Int.toNat (⌊x.1⌋ - 1)
+  Int.toNat (⌊x.val⌋ - 1)
 
 private lemma continuous_cfDigit : Continuous cfDigit := by
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  have hlo : (⌊x.1⌋ : ℝ) < x.1 :=
-    lt_of_le_of_ne (Int.floor_le x.1) (fun h ↦ x.2.ne_int ⌊x.1⌋ h.symm)
-  have hhi : x.1 < (⌊x.1⌋ : ℝ) + 1 := Int.lt_floor_add_one x.1
-  let U : Set {r : ℝ // Irrational r} := Subtype.val ⁻¹' Ioo (⌊x.1⌋ : ℝ) ((⌊x.1⌋ : ℝ) + 1)
-  have hUo : IsOpen U := isOpen_Ioo.preimage continuous_subtype_val
+  have hlo : (⌊x.val⌋ : ℝ) < x.val :=
+    lt_of_le_of_ne (Int.floor_le x.val) (fun h ↦ x.property.ne_int ⌊x.val⌋ h.symm)
+  have hhi : x.val < (⌊x.val⌋ : ℝ) + 1 := Int.lt_floor_add_one x.val
+  let U : Set {r : ℝ // Irrational r} := Subtype.val ⁻¹' Ioo (⌊x.val⌋ : ℝ) ((⌊x.val⌋ : ℝ) + 1)
+  have hUo : IsOpen U := isOpen_Ioo.preimage continuous_subtypeVal
   refine (continuousAt_const (y := cfDigit x)).congr
     (Filter.eventually_of_mem (hUo.mem_nhds ⟨hlo, hhi⟩) fun y hy ↦ ?_)
   dsimp only [cfDigit]
@@ -1011,10 +1016,10 @@ theorem exists_continuous_surjective_irrational_nat_to_nat :
     have hlt := hle ((q 0).den + 1)
     omega
   let x : {r : ℝ // Irrational r} := ⟨x₀, hx₀_irr⟩
-  have hcf_eq : ∀ n : ℕ, (cfStep^[n + 1] x).1 = b n + t (n + 1) := fun n ↦ by
+  have hcf_eq : ∀ n : ℕ, (cfStep^[n + 1] x).val = b n + t (n + 1) := fun n ↦ by
     induction n with
     | zero =>
-      change (cfStep x).1 = b 0 + t 1
+      change (cfStep x).val = b 0 + t 1
       dsimp only [cfStep, x]
       have hfloor0 : ⌊x₀⌋ = 0 := Int.floor_eq_iff.mpr
         ⟨by simpa using (hx₀_eq ▸ ht_pos 0).le, by simpa using hx₀_eq ▸ ht_lt_one 0⟩

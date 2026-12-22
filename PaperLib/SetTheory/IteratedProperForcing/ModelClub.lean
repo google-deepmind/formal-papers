@@ -89,70 +89,71 @@ private theorem IsZFCModel.exists_monotone_club_stages {M : ZFClass.{u}} (hM : M
       obtain ⟨hYp, hYcnt⟩ := ZFSet.mem_sep.mp hY
       obtain ⟨hYH, hYM⟩ := mem_powersetM_iff.mp hYp
       exact hC.2.1 Y hYM hYH hYcnt)
-  have hsdiff1 : ModelDef M 3 (fun xs ↦ (xs 2).1 = (xs 0).1 \ {(xs 1).1}) :=
+  have hsdiff1 : ModelDef M 3 (fun xs ↦ (xs 2).val = (xs 0).val \ {(xs 1).val}) :=
     hzf.modelDef_sdiff_singleton
-  have hchPair : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ ch) :=
+  have hchPair : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ ch) :=
     ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨ch, hchM⟩
   -- Predicate for the new-stage branch on `(gp, s, X)`.
   have hbranch : ModelDef M 3 (fun xs ↦
-      (xs 1).1 ∉ ZFSet.pfaDm (xs 0).1 ∧
-      (∀ x ∈ (xs 1).1, (xs 1).1 \ {x} ∈ ZFSet.pfaDm (xs 0).1) ∧
+      (xs 1).val ∉ ZFSet.pfaDm (xs 0).val ∧
+      (∀ x ∈ (xs 1).val, (xs 1).val \ {x} ∈ ZFSet.pfaDm (xs 0).val) ∧
       ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
-          z ∈ (xs 1).1 ∨ ∃ x ∈ (xs 1).1, ∃ W ∈ C,
-            ZFSet.pair ((xs 1).1 \ {x}) W ∈ (xs 0).1 ∧ z ∈ W) ∧
-        ZFSet.pair Y (xs 2).1 ∈ ch) := by
-    have ha : ModelDef M 3 (fun xs ↦ (xs 1).1 ∉ ZFSet.pfaDm (xs 0).1) :=
+          z ∈ (xs 1).val ∨ ∃ x ∈ (xs 1).val, ∃ W ∈ C,
+            ZFSet.pair ((xs 1).val \ {x}) W ∈ (xs 0).val ∧ z ∈ W) ∧
+        ZFSet.pair Y (xs 2).val ∈ ch) := by
+    have ha : ModelDef M 3 (fun xs ↦ (xs 1).val ∉ ZFSet.pfaDm (xs 0).val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         rw [ZFSet.pfa_mem_dom_i]
         exact not_congr
-          ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hy)⟩, hy⟩,
-           fun ⟨y, hy⟩ ↦ ⟨y.1, hy⟩⟩) <|
+          ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hy)⟩, hy⟩,
+           fun ⟨y, hy⟩ ↦ ⟨y.val, hy⟩⟩) <|
         (ModelDef.ex ((uDef_pairMem.toModelDef htr).relabel ![2, 0, 1])).not
     have hb : ModelDef M 3
-        (fun xs ↦ ∀ x ∈ (xs 1).1, (xs 1).1 \ {x} ∈ ZFSet.pfaDm (xs 0).1) :=
+        (fun xs ↦ ∀ x ∈ (xs 1).val, (xs 1).val \ {x} ∈ ZFSet.pfaDm (xs 0).val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · intro h x hx
-          obtain ⟨y, hy⟩ := ZFSet.pfa_mem_dom_i.mp (h x.1 hx)
-          exact ⟨⟨(xs 1).1 \ {x.1}, hrud.sdiff_mem (xs 1).2 (hrud.singleton_mem x.2)⟩, rfl,
-            ⟨y, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hy)⟩, hy⟩
+          obtain ⟨y, hy⟩ := ZFSet.pfa_mem_dom_i.mp (h x.val hx)
+          exact ⟨⟨(xs 1).val \ {x.val}, hrud.sdiff_mem (xs 1).property
+              (hrud.singleton_mem x.property)⟩, rfl,
+            ⟨y, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hy)⟩, hy⟩
         · intro h x hx
-          obtain ⟨t, ht, y, hy⟩ := h ⟨x, htr.mem_of_mem (xs 1).2 hx⟩ hx
-          exact ZFSet.pfa_mem_dom_i.mpr ⟨y.1, ht ▸ hy⟩) <|
+          obtain ⟨t, ht, y, hy⟩ := h ⟨x, htr.mem_of_mem (xs 1).property hx⟩ hx
+          exact ZFSet.pfa_mem_dom_i.mpr ⟨y.val, ht ▸ hy⟩) <|
         ModelDef.all <| (ModelDef.of_mem 0 2).imp <| ModelDef.ex <|
           (hsdiff1.relabel ![3, 1, 0]).and <|
           ModelDef.ex ((uDef_pairMem.toModelDef htr).relabel ![1, 0, 3])
     have hc : ModelDef M 3 (fun xs ↦
         ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
-            z ∈ (xs 1).1 ∨ ∃ x ∈ (xs 1).1, ∃ W ∈ C,
-              ZFSet.pair ((xs 1).1 \ {x}) W ∈ (xs 0).1 ∧ z ∈ W) ∧
-          ZFSet.pair Y (xs 2).1 ∈ ch) :=
+            z ∈ (xs 1).val ∨ ∃ x ∈ (xs 1).val, ∃ W ∈ C,
+              ZFSet.pair ((xs 1).val \ {x}) W ∈ (xs 0).val ∧ z ∈ W) ∧
+          ZFSet.pair Y (xs 2).val ∈ ch) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · rintro ⟨Y, hY, hYiff, hYch⟩
-          refine ⟨⟨Y, htr.mem_of_mem hcntHM hY⟩, hY, fun z hz ↦ (hYiff z.1 hz).trans
+          refine ⟨⟨Y, htr.mem_of_mem hcntHM hY⟩, hY, fun z hz ↦ (hYiff z.val hz).trans
             (or_congr_right ?_), hYch⟩
           constructor
           · rintro ⟨x, hx, W, hWC, hp, hzW⟩
-            have hxM : x ∈ M := htr.mem_of_mem (xs 1).2 hx
+            have hxM : x ∈ M := htr.mem_of_mem (xs 1).property hx
             exact ⟨⟨x, hxM⟩, hx,
-              ⟨(xs 1).1 \ {x}, hrud.sdiff_mem (xs 1).2 (hrud.singleton_mem hxM)⟩,
+              ⟨(xs 1).val \ {x}, hrud.sdiff_mem (xs 1).property (hrud.singleton_mem hxM)⟩,
               rfl, ⟨W, htr.mem_of_mem hCM hWC⟩, hWC, hp, hzW⟩
           · rintro ⟨x, hx, t, ht, W, hWC, hp, hzW⟩
-            exact ⟨x.1, hx, W.1, hWC, ht ▸ hp, hzW⟩
+            exact ⟨x.val, hx, W.val, hWC, ht ▸ hp, hzW⟩
         · rintro ⟨Y, hY, hYiff, hYch⟩
-          refine ⟨Y.1, hY, fun z hz ↦ (hYiff ⟨z, htr.mem_of_mem hHM hz⟩ hz).trans
+          refine ⟨Y.val, hY, fun z hz ↦ (hYiff ⟨z, htr.mem_of_mem hHM hz⟩ hz).trans
             (or_congr_right ?_), hYch⟩
           constructor
           · rintro ⟨x, hx, t, ht, W, hWC, hp, hzW⟩
-            exact ⟨x.1, hx, W.1, hWC, ht ▸ hp, hzW⟩
+            exact ⟨x.val, hx, W.val, hWC, ht ▸ hp, hzW⟩
           · rintro ⟨x, hx, W, hWC, hp, hzW⟩
-            have hxM : x ∈ M := htr.mem_of_mem (xs 1).2 hx
+            have hxM : x ∈ M := htr.mem_of_mem (xs 1).property hx
             exact ⟨⟨x, hxM⟩, hx,
-              ⟨(xs 1).1 \ {x}, hrud.sdiff_mem (xs 1).2 (hrud.singleton_mem hxM)⟩,
+              ⟨(xs 1).val \ {x}, hrud.sdiff_mem (xs 1).property (hrud.singleton_mem hxM)⟩,
               rfl, ⟨W, htr.mem_of_mem hCM hWC⟩, hWC, hp, hzW⟩) <|
         ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨cntH, hcntHM⟩).and <|
         (ModelDef.all <| (ModelDef.of_mem_const 0 ⟨H, hHM⟩).imp <|
@@ -176,36 +177,36 @@ private theorem IsZFCModel.exists_monotone_club_stages {M : ZFClass.{u}} (hM : M
         ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
             z ∈ s ∨ ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ gp ∧ z ∈ W) ∧
           ZFSet.pair Y X ∈ ch))
-  have hdefStep : ModelDef M 2 (fun xs ↦ StepPred (xs 0).1 (xs 1).1) := by
-    have h1 : ModelDef M 2 (fun xs ↦ ZFSet.IsZFPartialFunc (xs 1).1) :=
+  have hdefStep : ModelDef M 2 (fun xs ↦ StepPred (xs 0).val (xs 1).val) := by
+    have h1 : ModelDef M 2 (fun xs ↦ ZFSet.IsZFPartialFunc (xs 1).val) :=
       (uDef_isPartialFunc.toModelDef htr).relabel ![1]
     have h2 : ModelDef M 2 (fun xs ↦
-        ∀ p ∈ (xs 1).1, ∃ s X, p = ZFSet.pair s X ∧ s ∈ finH ∧ X ∈ C) :=
+        ∀ p ∈ (xs 1).val, ∃ s X, p = ZFSet.pair s X ∧ s ∈ finH ∧ X ∈ C) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · intro h p hp
-          obtain ⟨s, X, hpEq, hs, hX⟩ := h p.1 hp
+          obtain ⟨s, X, hpEq, hs, hX⟩ := h p.val hp
           exact ⟨⟨s, htr.mem_of_mem hfinHM hs⟩,
             ⟨X, htr.mem_of_mem hCM hX⟩, hpEq, hs, hX⟩
         · intro h p hp
-          obtain ⟨s, X, hpEq, hs, hX⟩ := h ⟨p, htr.mem_of_mem (xs 1).2 hp⟩ hp
-          exact ⟨s.1, X.1, hpEq, hs, hX⟩) <|
+          obtain ⟨s, X, hpEq, hs, hX⟩ := h ⟨p, htr.mem_of_mem (xs 1).property hp⟩ hp
+          exact ⟨s.val, X.val, hpEq, hs, hX⟩) <|
         ModelDef.all <| (ModelDef.of_mem 0 2).imp <|
           ModelDef.ex <| ModelDef.ex <|
             ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
             (ModelDef.of_mem_const 1 ⟨finH, hfinHM⟩).and (ModelDef.of_mem_const 0 ⟨C, hCM⟩)
     have h3 : ModelDef M 2 (fun xs ↦
-        ∀ s ∈ finH, ∀ X ∈ C, ZFSet.pair s X ∈ (xs 1).1 ↔
-          ZFSet.pair s X ∈ (xs 0).1 ∨
-          (s ∉ ZFSet.pfaDm (xs 0).1 ∧ (∀ x ∈ s, s \ {x} ∈ ZFSet.pfaDm (xs 0).1) ∧
+        ∀ s ∈ finH, ∀ X ∈ C, ZFSet.pair s X ∈ (xs 1).val ↔
+          ZFSet.pair s X ∈ (xs 0).val ∨
+          (s ∉ ZFSet.pfaDm (xs 0).val ∧ (∀ x ∈ s, s \ {x} ∈ ZFSet.pfaDm (xs 0).val) ∧
             ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
                 z ∈ s ∨
-                  ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ (xs 0).1 ∧ z ∈ W) ∧
+                  ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ (xs 0).val ∧ z ∈ W) ∧
               ZFSet.pair Y X ∈ ch)) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        exact ⟨fun h s hs X hX ↦ h s.1 hs X.1 hX,
+        exact ⟨fun h s hs X hX ↦ h s.val hs X.val hX,
           fun h s hs X hX ↦
             h ⟨s, htr.mem_of_mem hfinHM hs⟩ hs ⟨X, htr.mem_of_mem hCM hX⟩ hX⟩) <|
         ModelDef.all <| (ModelDef.of_mem_const 0 ⟨finH, hfinHM⟩).imp <|
@@ -218,15 +219,15 @@ private theorem IsZFCModel.exists_monotone_club_stages {M : ZFClass.{u}} (hM : M
     ZFSet.IsZFPartialFunc gp ∧
       ∀ p ∈ gp, ∃ s X, p = ZFSet.pair s X ∧ s ∈ finH ∧ X ∈ C
   let Step : M → M → Prop := fun gp gn ↦
-    (IsValid gp.1 ∧ StepPred gp.1 gn.1) ∨ (¬ IsValid gp.1 ∧ gn.1 = ∅)
-  have hdefValid : ModelDef M 1 (fun xs ↦ IsValid (xs 0).1) :=
+    (IsValid gp.val ∧ StepPred gp.val gn.val) ∨ (¬ IsValid gp.val ∧ gn.val = ∅)
+  have hdefValid : ModelDef M 1 (fun xs ↦ IsValid (xs 0).val) :=
     (uDef_isPartialFunc.toModelDef htr).and <|
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        exact ⟨fun h p hp ↦ let ⟨s, X, hpEq, hs, hX⟩ := h p.1 hp
+        exact ⟨fun h p hp ↦ let ⟨s, X, hpEq, hs, hX⟩ := h p.val hp
             ⟨⟨s, htr.mem_of_mem hfinHM hs⟩, ⟨X, htr.mem_of_mem hCM hX⟩, hpEq, hs, hX⟩,
-          fun h p hp ↦ let ⟨s, X, hpEq, hs, hX⟩ := h ⟨p, htr.mem_of_mem (xs 0).2 hp⟩ hp
-            ⟨s.1, X.1, hpEq, hs, hX⟩⟩) <|
+          fun h p hp ↦ let ⟨s, X, hpEq, hs, hX⟩ := h ⟨p, htr.mem_of_mem (xs 0).property hp⟩ hp
+            ⟨s.val, X.val, hpEq, hs, hX⟩⟩) <|
       ModelDef.all <| (ModelDef.of_mem 0 1).imp <|
         ModelDef.ex <| ModelDef.ex <|
           ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
@@ -236,41 +237,41 @@ private theorem IsZFCModel.exists_monotone_club_stages {M : ZFClass.{u}} (hM : M
       (((hdefValid.relabel ![0]).not).and ((uDef_isEmpty.toModelDef htr).relabel ![1]))
   -- Prove existence and uniqueness for `Step`.
   have huniq : ∀ gp : M, ∃! gn : M, Step gp gn := fun gp ↦ by
-    by_cases hv : IsValid gp.1
+    by_cases hv : IsValid gp.val
     · let gn := (finH.prod C).sep fun p ↦
         ∃ s X, p = ZFSet.pair s X ∧
-          (ZFSet.pair s X ∈ gp.1 ∨
-            (s ∉ ZFSet.pfaDm gp.1 ∧ (∀ x ∈ s, s \ {x} ∈ ZFSet.pfaDm gp.1) ∧
+          (ZFSet.pair s X ∈ gp.val ∨
+            (s ∉ ZFSet.pfaDm gp.val ∧ (∀ x ∈ s, s \ {x} ∈ ZFSet.pfaDm gp.val) ∧
               ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
                   z ∈ s ∨
-                    ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ gp.1 ∧ z ∈ W) ∧
+                    ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ gp.val ∧ z ∈ W) ∧
                 ZFSet.pair Y X ∈ ch))
       have hgnM : gn ∈ M := by
-        have hpmgp : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ gp.1) :=
+        have hpmgp : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ gp.val) :=
           ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix gp
         have hbr : ModelDef M 2 (fun xs ↦
-            (xs 0).1 ∉ ZFSet.pfaDm gp.1 ∧
-            (∀ x ∈ (xs 0).1, (xs 0).1 \ {x} ∈ ZFSet.pfaDm gp.1) ∧
+            (xs 0).val ∉ ZFSet.pfaDm gp.val ∧
+            (∀ x ∈ (xs 0).val, (xs 0).val \ {x} ∈ ZFSet.pfaDm gp.val) ∧
             ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
-                z ∈ (xs 0).1 ∨ ∃ x ∈ (xs 0).1, ∃ W ∈ C,
-                  ZFSet.pair ((xs 0).1 \ {x}) W ∈ gp.1 ∧ z ∈ W) ∧
-              ZFSet.pair Y (xs 1).1 ∈ ch) := hbranch.fix gp
+                z ∈ (xs 0).val ∨ ∃ x ∈ (xs 0).val, ∃ W ∈ C,
+                  ZFSet.pair ((xs 0).val \ {x}) W ∈ gp.val ∧ z ∈ W) ∧
+              ZFSet.pair Y (xs 1).val ∈ ch) := hbranch.fix gp
         exact (ModelDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val]
-          exact ⟨fun ⟨s, X, hp, h⟩ ↦ ⟨⟨s, pfa_pairL_mem htr (hp ▸ (xs 0).2)⟩,
-              ⟨X, pfa_pairR_mem htr (hp ▸ (xs 0).2)⟩, hp, h⟩,
-            fun ⟨s, X, hp, h⟩ ↦ ⟨s.1, X.1, hp, h⟩⟩) <|
+          exact ⟨fun ⟨s, X, hp, h⟩ ↦ ⟨⟨s, pfa_pairL_mem htr (hp ▸ (xs 0).property)⟩,
+              ⟨X, pfa_pairR_mem htr (hp ▸ (xs 0).property)⟩, hp, h⟩,
+            fun ⟨s, X, hp, h⟩ ↦ ⟨s.val, X.val, hp, h⟩⟩) <|
           ModelDef.ex <| ModelDef.ex <|
             ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
             (hpmgp.relabel ![1, 0]).or (hbr.relabel ![1, 0])).sep_mem
           htr hzf.satisfiesComprehension (hrud.prod_mem hfinHM hCM)
       have hgnPair : ∀ s ∈ finH, ∀ X ∈ C, ZFSet.pair s X ∈ gn ↔
-          ZFSet.pair s X ∈ gp.1 ∨
-          (s ∉ ZFSet.pfaDm gp.1 ∧ (∀ x ∈ s, s \ {x} ∈ ZFSet.pfaDm gp.1) ∧
+          ZFSet.pair s X ∈ gp.val ∨
+          (s ∉ ZFSet.pfaDm gp.val ∧ (∀ x ∈ s, s \ {x} ∈ ZFSet.pfaDm gp.val) ∧
             ∃ Y ∈ cntH, (∀ z ∈ H, z ∈ Y ↔
                 z ∈ s ∨
-                  ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ gp.1 ∧ z ∈ W) ∧
+                  ∃ x ∈ s, ∃ W ∈ C, ZFSet.pair (s \ {x}) W ∈ gp.val ∧ z ∈ W) ∧
               ZFSet.pair Y X ∈ ch) := fun s hs X hX ↦ by
         rw [ZFSet.mem_sep, ZFSet.pair_mem_prod]
         refine ⟨fun ⟨_, s', X', hp, h⟩ ↦ ?_, fun h ↦ ⟨⟨hs, hX⟩, s, X, rfl, h⟩⟩
@@ -375,7 +376,7 @@ theorem IsZFCModel.exists_monotone_club_selector {M : ZFClass.{u}} (hM : M.IsZFC
   let hzf := hM.isZFModel; let htr := hzf.isTransitiveClass; let hrud := hzf.isRudimentaryClosed
   let finH := finSubsetsM M H
   let cntH := (powersetM M H).sep fun Y ↦ M.IsModelCountable Y
-  have hsdiff1 : ModelDef M 3 (fun xs ↦ (xs 2).1 = (xs 0).1 \ {(xs 1).1}) :=
+  have hsdiff1 : ModelDef M 3 (fun xs ↦ (xs 2).val = (xs 0).val \ {(xs 1).val}) :=
     hzf.modelDef_sdiff_singleton
   obtain ⟨ch, F, X₀, _, hFM, _, hchFunc, hchSub, hFpf, hFdom, hgAt_zero, hgAt_pair,
       hgAt_valid_step⟩ := hM.exists_monotone_club_stages hHM hCM hC
@@ -417,7 +418,7 @@ theorem IsZFCModel.exists_monotone_club_selector {M : ZFClass.{u}} (hM : M.IsZFC
         -- Build `Y_s ∈ cntH` and pick `X = ch(Y_s) ∈ C`.
         let F_s := C.sep fun W ↦ ∃ x ∈ s, ZFSet.pair (s \ {x}) W ∈ gAt n
         have hFsM : F_s ∈ M := by
-          have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ gAt n) :=
+          have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ gAt n) :=
             ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨gAt n, hgAt_mem n⟩
           exact (ModelDef.congr (fun xs ↦ by
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -427,7 +428,7 @@ theorem IsZFCModel.exists_monotone_club_selector {M : ZFClass.{u}} (hM : M.IsZFC
               have hxM : x ∈ M := htr.mem_of_mem hsM hx
               exact ⟨⟨x, hxM⟩, hx,
                 ⟨s \ {x}, hrud.sdiff_mem hsM (hrud.singleton_mem hxM)⟩, rfl, hp⟩
-            · rintro ⟨x, hx, _, ht, hp⟩; exact ⟨x.1, hx, ht ▸ hp⟩) <|
+            · rintro ⟨x, hx, _, ht, hp⟩; exact ⟨x.val, hx, ht ▸ hp⟩) <|
             ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨s, hsM⟩).and <|
             ModelDef.ex <|
               ((hsdiff1.fix ⟨s, hsM⟩).relabel ![1, 0]).and (hpmg.relabel ![0, 2])).sep_mem
@@ -442,17 +443,17 @@ theorem IsZFCModel.exists_monotone_club_selector {M : ZFClass.{u}} (hM : M.IsZFC
           let mp := (s.prod F_s).sep fun p ↦
             ∃ x W, p = ZFSet.pair x W ∧ ZFSet.pair (s \ {x}) W ∈ gAt n
           have hmpM : mp ∈ M := by
-            have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ gAt n) :=
+            have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ gAt n) :=
               ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨gAt n, hgAt_mem n⟩
             exact (ModelDef.congr (fun xs ↦ by
               simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
                 Matrix.cons_val]
               constructor
               · rintro ⟨x, W, hp, hW⟩
-                have hxM : x ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).2)
-                exact ⟨⟨x, hxM⟩, ⟨W, pfa_pairR_mem htr (hp ▸ (xs 0).2)⟩, hp,
+                have hxM : x ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).property)
+                exact ⟨⟨x, hxM⟩, ⟨W, pfa_pairR_mem htr (hp ▸ (xs 0).property)⟩, hp,
                   ⟨s \ {x}, hrud.sdiff_mem hsM (hrud.singleton_mem hxM)⟩, rfl, hW⟩
-              · rintro ⟨x, W, hp, _, ht, hW⟩; exact ⟨x.1, W.1, hp, ht ▸ hW⟩) <|
+              · rintro ⟨x, W, hp, _, ht, hW⟩; exact ⟨x.val, W.val, hp, ht ▸ hW⟩) <|
               ModelDef.ex <| ModelDef.ex <|
                 ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
                 ModelDef.ex <| ((hsdiff1.fix ⟨s, hsM⟩).relabel ![2, 0]).and
@@ -627,27 +628,27 @@ theorem IsZFCModel.mem_club_of_closed_under_monotone {M : ZFClass.{u}} (hM : M.I
         s ⊆ X ∧ ZFSet.pair s W ∈ g
   have hseqM : seq ∈ M := by
     have hfinHM : finSubsetsM M H ∈ M := hzf.finSubsetsM_mem hHM
-    have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ e) :=
+    have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ e) :=
       ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨e, heM⟩
-    have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ g) :=
+    have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ g) :=
       ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨g, hgM⟩
-    have hsubX : ModelDef M 1 (fun xs ↦ (xs 0).1 ⊆ X) :=
+    have hsubX : ModelDef M 1 (fun xs ↦ (xs 0).val ⊆ X) :=
       ((uDef_sub.toModelDef htr).relabel ![1, 0]).fix ⟨X, hXM⟩
     exact (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · rintro ⟨m, W, hp, s, hsFin, hsiff, hsX, hsg⟩
-        have hmM : m ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).2)
-        refine ⟨⟨m, hmM⟩, ⟨W, pfa_pairR_mem htr (hp ▸ (xs 0).2)⟩, hp,
+        have hmM : m ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).property)
+        refine ⟨⟨m, hmM⟩, ⟨W, pfa_pairR_mem htr (hp ▸ (xs 0).property)⟩, hp,
           ⟨s, htr.mem_of_mem hfinHM hsFin⟩, hsFin,
-          fun x hx ↦ (hsiff x.1 hx).trans ?_, hsX, hsg⟩
+          fun x hx ↦ (hsiff x.val hx).trans ?_, hsX, hsg⟩
         exact ⟨fun ⟨k, hk, hxk⟩ ↦ ⟨⟨k, htr.mem_of_mem hmM hk⟩, hk, hxk⟩,
-               fun ⟨k, hk, hxk⟩ ↦ ⟨k.1, hk, hxk⟩⟩
+               fun ⟨k, hk, hxk⟩ ↦ ⟨k.val, hk, hxk⟩⟩
       · rintro ⟨m, W, hp, s, hsFin, hsiff, hsX, hsg⟩
-        refine ⟨m.1, W.1, hp, s.1, hsFin, fun x hx ↦
+        refine ⟨m.val, W.val, hp, s.val, hsFin, fun x hx ↦
           (hsiff ⟨x, htr.mem_of_mem hXM hx⟩ hx).trans ?_, hsX, hsg⟩
-        exact ⟨fun ⟨k, hk, hxk⟩ ↦ ⟨k.1, hk, hxk⟩,
-               fun ⟨k, hk, hxk⟩ ↦ ⟨⟨k, htr.mem_of_mem m.2 hk⟩, hk, hxk⟩⟩) <|
+        exact ⟨fun ⟨k, hk, hxk⟩ ↦ ⟨k.val, hk, hxk⟩,
+               fun ⟨k, hk, hxk⟩ ↦ ⟨⟨k, htr.mem_of_mem m.property hk⟩, hk, hxk⟩⟩) <|
       ModelDef.ex <| ModelDef.ex <|
         ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
         ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨finSubsetsM M H, hfinHM⟩).and <|
@@ -660,12 +661,12 @@ theorem IsZFCModel.mem_club_of_closed_under_monotone {M : ZFClass.{u}} (hM : M.I
     X.sep fun x ↦ ∃ k ∈ (n : Ordinal.{u}).toZFSet, ZFSet.pair x k ∈ e
   have hsAt_fin : ∀ n : ℕ, sAt n ∈ finSubsetsM M H := fun n ↦ by
     have hnM : (n : Ordinal.{u}).toZFSet ∈ M := hrud.natCast_toZFSet_mem n
-    have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ e) :=
+    have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ e) :=
       ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨e, heM⟩
     have hsM : sAt n ∈ M := (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact ⟨fun ⟨k, hk, hxk⟩ ↦ ⟨⟨k, htr.mem_of_mem hnM hk⟩, hk, hxk⟩,
-             fun ⟨k, hk, hxk⟩ ↦ ⟨k.1, hk, hxk⟩⟩) <|
+             fun ⟨k, hk, hxk⟩ ↦ ⟨k.val, hk, hxk⟩⟩) <|
       ModelDef.ex ((ModelDef.of_mem_const 0 ⟨(n : Ordinal.{u}).toZFSet, hnM⟩).and
         (hpme.relabel ![1, 0]))).sep_mem htr hzf.satisfiesComprehension hXM
     let fn := ZFSet.zfRestrict e (sAt n)
@@ -756,31 +757,31 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
             ∃ n : ℕ, ∃ X, ZFSet.pair (n : Ordinal.{u}).toZFSet X ∈ f ∧ z ∈ X) =
           H.sep fun z ↦
             ∃ n : ℕ, ∃ X, ZFSet.pair (n : Ordinal.{u}).toZFSet X ∈ f ∧ z ∈ cl X) ∧
-      ModelDef M 2 (fun xs ↦ (xs 0).1 ⊆ H ∧ (xs 1).1 = cl (xs 0).1) := by
+      ModelDef M 2 (fun xs ↦ (xs 0).val ⊆ H ∧ (xs 1).val = cl (xs 0).val) := by
   let hzf := hM.isZFModel; let htr := hzf.isTransitiveClass; let hrud := hzf.isRudimentaryClosed
   let finH := finSubsetsM M H
   have hfinHM : finH ∈ M := hzf.finSubsetsM_mem hHM
   let step1 : ZFSet.{u} → ZFSet.{u} := fun A ↦
     H.sep fun z ↦
       z ∈ A ∨ ∃ s ∈ finH, s ⊆ A ∧ ∃ W ∈ C, ZFSet.pair s W ∈ g ∧ z ∈ W
-  have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ g) :=
+  have hpmg : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ g) :=
     ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨g, hgM⟩
   have hstep1_mem : ∀ A ∈ M, step1 A ∈ M := fun A hAM ↦ by
-    have hsubA : ModelDef M 1 (fun xs ↦ (xs 0).1 ⊆ A) :=
+    have hsubA : ModelDef M 1 (fun xs ↦ (xs 0).val ⊆ A) :=
       ((uDef_sub.toModelDef htr).relabel ![1, 0]).fix ⟨A, hAM⟩
     exact (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine or_congr_right ⟨fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦
           ⟨⟨s, htr.mem_of_mem hfinHM hs⟩, hs, hsA,
             ⟨W, htr.mem_of_mem hCM hW⟩, hW, hsg, hzW⟩,
-        fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦ ⟨s.1, hs, hsA, W.1, hW, hsg, hzW⟩⟩) <|
+        fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦ ⟨s.val, hs, hsA, W.val, hW, hsg, hzW⟩⟩) <|
       (ModelDef.of_mem_const 0 ⟨A, hAM⟩).or <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨finH, hfinHM⟩).and <|
         (hsubA.relabel ![0]).and <|
         ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨C, hCM⟩).and <|
           (hpmg.relabel ![1, 0]).and (ModelDef.of_mem 2 0)).sep_mem
       htr hzf.satisfiesComprehension hHM
-  have hdefStep1 : ModelDef M 2 (fun xs ↦ (xs 1).1 = step1 (xs 0).1) :=
+  have hdefStep1 : ModelDef M 2 (fun xs ↦ (xs 1).val = step1 (xs 0).val) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
@@ -791,7 +792,7 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
             ⟨⟨s, htr.mem_of_mem hfinHM hs⟩, hs, hsA,
               ⟨W, htr.mem_of_mem hCM hW⟩, hW, hsg, hzW⟩,
           fun h ↦ ⟨hz, h.imp id fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦
-            ⟨s.1, hs, hsA, W.1, hW, hsg, hzW⟩⟩⟩
+            ⟨s.val, hs, hsA, W.val, hW, hsg, hzW⟩⟩⟩
       · rintro ⟨hsub, hiff⟩
         refine ZFSet.ext fun z ↦ ?_
         rw [ZFSet.mem_sep]
@@ -799,7 +800,7 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
         · intro hz
           have hzH : z ∈ H := hsub hz
           exact ⟨hzH, ((hiff ⟨z, htr.mem_of_mem hHM hzH⟩ hzH).mp hz).imp id
-            fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦ ⟨s.1, hs, hsA, W.1, hW, hsg, hzW⟩⟩
+            fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦ ⟨s.val, hs, hsA, W.val, hW, hsg, hzW⟩⟩
         · rintro ⟨hzH, h⟩
           exact (hiff ⟨z, htr.mem_of_mem hHM hzH⟩ hzH).mpr (h.imp id
             fun ⟨s, hs, hsA, W, hW, hsg, hzW⟩ ↦
@@ -839,8 +840,8 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
       ZFSet.pfaDm F = Ordinal.omega0.toZFSet ∧
       ∀ n : ℕ, ZFSet.pair (n : Ordinal.{u}).toZFSet (iterStep n Y) ∈ F := fun Y hYM ↦ by
     obtain ⟨F, hFM, hFpf, hFdom, hF0, hFstep⟩ :=
-      hzf.exists_nat_rec (S := fun x y : M ↦ y.1 = step1 x.1) hYM hdefStep1
-        (fun x ↦ ⟨⟨step1 x.1, hstep1_mem x.1 x.2⟩, rfl, fun y hy ↦ Subtype.ext hy⟩)
+      hzf.exists_nat_rec (S := fun x y : M ↦ y.val = step1 x.val) hYM hdefStep1
+        (fun x ↦ ⟨⟨step1 x.val, hstep1_mem x.val x.property⟩, rfl, fun y hy ↦ Subtype.ext hy⟩)
     refine ⟨F, hFM, hFpf, hFdom, fun n ↦ ?_⟩
     induction n with
     | zero => exact hF0
@@ -1035,28 +1036,28 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
   have hnatSucc_eq : ∀ n : ℕ, ((n + 1 : ℕ) : Ordinal.{u}).toZFSet =
       insert (n : Ordinal.{u}).toZFSet (n : Ordinal.{u}).toZFSet := fun n ↦ ZFSet.ext fun w ↦ by
     rw [mem_natCast_succ_toZFSet_iff, ZFSet.mem_insert_iff, or_comm]
-  have hcl_def : ModelDef M 2 (fun xs ↦ (xs 0).1 ⊆ H ∧ (xs 1).1 = cl (xs 0).1) := by
+  have hcl_def : ModelDef M 2 (fun xs ↦ (xs 0).val ⊆ H ∧ (xs 1).val = cl (xs 0).val) := by
     have hrecDef : ModelDef M 2 (fun xs ↦
         ∃ F ∈ M, ZFSet.IsZFPartialFunc F ∧ ZFSet.pfaDm F = Ordinal.omega0.toZFSet ∧
-          ZFSet.pair ∅ (xs 0).1 ∈ F ∧
+          ZFSet.pair ∅ (xs 0).val ∈ F ∧
           (∀ n ∈ Ordinal.omega0.toZFSet, ∀ a b,
             ZFSet.pair n a ∈ F → ZFSet.pair (insert n n) b ∈ F → b = step1 a) ∧
-          (xs 1).1 = ZFSet.sUnion (ZFSet.pfaRn F)) := by
+          (xs 1).val = ZFSet.sUnion (ZFSet.pfaRn F)) := by
       have hStepClause : ModelDef M 3 (fun xs ↦
           ∀ n ∈ Ordinal.omega0.toZFSet, ∀ a b,
-            ZFSet.pair n a ∈ (xs 0).1 →
-              ZFSet.pair (insert n n) b ∈ (xs 0).1 → b = step1 a) :=
+            ZFSet.pair n a ∈ (xs 0).val →
+              ZFSet.pair (insert n n) b ∈ (xs 0).val → b = step1 a) :=
         ModelDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val]
           constructor
           · intro h n hn a b hna hnb
-            exact h n.1 hn a.1 b.1 hna (by
+            exact h n.val hn a.val b.val hna (by
               obtain ⟨s, hs, hsb⟩ := hnb; exact hs ▸ hsb)
           · intro h n hn a b hna hnb
             have hnM : n ∈ M := htr.mem_of_mem hzf.pfa_omega0_mem hn
-            exact h ⟨n, hnM⟩ hn ⟨a, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hna)⟩
-              ⟨b, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hnb)⟩ hna
+            exact h ⟨n, hnM⟩ hn ⟨a, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hna)⟩
+              ⟨b, pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hnb)⟩ hna
               ⟨⟨insert n n, hrud.insert_mem hnM hnM⟩, rfl, hnb⟩) <|
           ModelDef.all <|
           (ModelDef.of_mem_const 0 ⟨Ordinal.omega0.toZFSet, hzf.pfa_omega0_mem⟩).imp <|
@@ -1074,7 +1075,7 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
             ⟨⟨∅, hrud.empty_mem⟩, rfl, h0⟩, hst,
             ⟨⟨ZFSet.pfaRn F, hzf.zfRan_mem hFM⟩, rfl, hu⟩⟩
         · rintro ⟨F, hpf, ⟨_, hw, hdom⟩, ⟨_, he, h0⟩, hst, ⟨_, hr, hu⟩⟩
-          exact ⟨F.1, F.2, hpf, (hw ▸ hdom).symm, he ▸ h0, hst, hr ▸ hu⟩) <|
+          exact ⟨F.val, F.property, hpf, (hw ▸ hdom).symm, he ▸ h0, hst, hr ▸ hu⟩) <|
         ModelDef.ex <|
           ((uDef_isPartialFunc.toModelDef htr).relabel ![0]).and <|
           (ModelDef.ex (((uDef_isOmega.toModelDef htr).relabel ![0]).and
@@ -1087,18 +1088,18 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
     exact ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       refine and_congr_right fun hsub ↦ ⟨fun hEq ↦ ?_, ?_⟩
-      · obtain ⟨F, hFM, hFpf, hFdom, hFp⟩ := hcl_rec (xs 0).1 (xs 0).2
+      · obtain ⟨F, hFM, hFpf, hFdom, hFp⟩ := hcl_rec (xs 0).val (xs 0).property
         refine ⟨F, hFM, hFpf, hFdom, Ordinal.toZFSet_zero ▸ hFp 0, fun n hn a b hna hnb ↦ ?_,
-          hEq.trans (hcl_eq_sUnion (xs 0).1 hsub F hFpf hFdom hFp)⟩
+          hEq.trans (hcl_eq_sUnion (xs 0).val hsub F hFpf hFdom hFp)⟩
         obtain ⟨α, hα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hn
         obtain ⟨k, rfl⟩ := Ordinal.lt_omega0.mp hα
         rw [← hnatSucc_eq k] at hnb
-        have ha : a = iterStep k (xs 0).1 := hFpf.2 _ a _ hna (hFp k)
-        have hb : b = iterStep (k + 1) (xs 0).1 := hFpf.2 _ b _ hnb (hFp (k + 1))
+        have ha : a = iterStep k (xs 0).val := hFpf.2 _ a _ hna (hFp k)
+        have hb : b = iterStep (k + 1) (xs 0).val := hFpf.2 _ b _ hnb (hFp (k + 1))
         exact hb.trans (congrArg step1 ha.symm)
       · rintro ⟨F, _, hFpf, hFdom, hF0, hFst, hEq⟩
         have hFp : ∀ n : ℕ,
-            ZFSet.pair (n : Ordinal.{u}).toZFSet (iterStep n (xs 0).1) ∈ F := by
+            ZFSet.pair (n : Ordinal.{u}).toZFSet (iterStep n (xs 0).val) ∈ F := by
           intro n
           induction n with
           | zero => exact Ordinal.toZFSet_zero.symm ▸ hF0
@@ -1106,12 +1107,12 @@ theorem IsZFCModel.exists_clubClosure_op {M : ZFClass.{u}} (hM : M.IsZFCModel)
             have hn1 : ((n + 1 : ℕ) : Ordinal.{u}).toZFSet ∈ ZFSet.pfaDm F :=
               hFdom ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 (n + 1))
             obtain ⟨b, hb⟩ := ZFSet.pfa_mem_dom_i.mp hn1
-            have hbEq : b = step1 (iterStep n (xs 0).1) :=
+            have hbEq : b = step1 (iterStep n (xs 0).val) :=
               hFst _ (Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 n)) _ b ih
                 (hnatSucc_eq n ▸ hb)
-            exact show ZFSet.pair _ (step1 (iterStep n (xs 0).1)) ∈ F from by
+            exact show ZFSet.pair _ (step1 (iterStep n (xs 0).val)) ∈ F from by
               rw [← hbEq]; exact hb
-        exact hEq.trans (hcl_eq_sUnion (xs 0).1 hsub F hFpf hFdom hFp).symm) <|
+        exact hEq.trans (hcl_eq_sUnion (xs 0).val hsub F hFpf hFdom hFp).symm) <|
       (((uDef_sub.toModelDef htr).relabel ![1, 0]).fix ⟨H, hHM⟩ |>.relabel ![0]).and hrecDef
   exact ⟨cl, hcl_mem, hcl_club, hcl_mono, hcl_cont, hcl_def⟩
 

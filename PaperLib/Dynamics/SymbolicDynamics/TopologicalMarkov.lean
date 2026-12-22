@@ -43,6 +43,11 @@ topological Markov shifts.
   `SymbolicDynamics.FullShift.Subshift.IsOfFiniteType.exists_oneSidedMarkovShift_conjugacy`,
   `SymbolicDynamics.FullShift.Subshift.IsOfFiniteType.exists_twoSidedMarkovShift_conjugacy`:
   reduction of bounded-window and arbitrary SFTs on `ℕ` and `ℤ` to topological Markov shifts.
+
+## References
+
+* Yingzhe Jia, Daizhan Cheng, Jun-e Feng, *State Feedback Stabilization of Generic Logic Systems
+  via Ledley Antecedence Solution*, arXiv:2011.13103 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -324,16 +329,16 @@ variable {A : Type*}
 
 /-- The **`N`-th higher-block map** on `ℕ → A`, sending `x` to overlapping `N`-blocks
 `(x n, x (n + 1), …, x (n + N - 1))`. -/
-def higherBlockMap (N : ℕ) (x : ℕ → A) : ℕ → (Fin N → A) := fun n i ↦ x (n + i.1)
+def higherBlockMap (N : ℕ) (x : ℕ → A) : ℕ → (Fin N → A) := fun n i ↦ x (n + i.val)
 
 /-- Definitional expansion of `higherBlockMap`. -/
 theorem higherBlockMap_def (N : ℕ) (x : ℕ → A) :
-    higherBlockMap N x = fun n i ↦ x (n + i.1) := rfl
+    higherBlockMap N x = fun n i ↦ x (n + i.val) := rfl
 
 /-- Pointwise evaluation of `higherBlockMap N x` at position `n` and block index `i`. -/
 @[simp, grind =]
 theorem higherBlockMap_apply (N : ℕ) (x : ℕ → A) (n : ℕ) (i : Fin N) :
-    higherBlockMap N x n i = x (n + i.1) := rfl
+    higherBlockMap N x n i = x (n + i.val) := rfl
 
 /-- `higherBlockMap N` commutes with the additive shift on `ℕ`. -/
 theorem higherBlockMap_shift (N : ℕ) (k : ℕ) (x : ℕ → A) :
@@ -343,16 +348,16 @@ theorem higherBlockMap_shift (N : ℕ) (k : ℕ) (x : ℕ → A) :
 /-- The **two-sided `N`-th higher-block map** on `ℤ → A`, sending `x` to overlapping `N`-blocks
 `(x n, x (n + 1), …, x (n + N - 1))`. -/
 def twoSidedHigherBlockMap (N : ℕ) (x : ℤ → A) : ℤ → (Fin N → A) :=
-  fun n i ↦ x (n + (i.1 : ℤ))
+  fun n i ↦ x (n + (i.val : ℤ))
 
 /-- Definitional expansion of `twoSidedHigherBlockMap`. -/
 theorem twoSidedHigherBlockMap_def (N : ℕ) (x : ℤ → A) :
-    twoSidedHigherBlockMap N x = fun n i ↦ x (n + (i.1 : ℤ)) := rfl
+    twoSidedHigherBlockMap N x = fun n i ↦ x (n + (i.val : ℤ)) := rfl
 
 /-- Pointwise evaluation of `twoSidedHigherBlockMap N x` at position `n` and block index `i`. -/
 @[simp, grind =]
 theorem twoSidedHigherBlockMap_apply (N : ℕ) (x : ℤ → A) (n : ℤ) (i : Fin N) :
-    twoSidedHigherBlockMap N x n i = x (n + (i.1 : ℤ)) := rfl
+    twoSidedHigherBlockMap N x n i = x (n + (i.val : ℤ)) := rfl
 
 /-- `twoSidedHigherBlockMap N` commutes with the additive shift on `ℤ`. -/
 theorem twoSidedHigherBlockMap_shift (N : ℕ) (k : ℤ) (x : ℤ → A) :
@@ -512,13 +517,13 @@ variable {A : Type*} [TopologicalSpace A]
 /-- `higherBlockMap N` is continuous with respect to the product topologies. -/
 @[fun_prop]
 theorem continuous_higherBlockMap (N : ℕ) : Continuous (higherBlockMap (A := A) N) :=
-  continuous_pi fun n ↦ continuous_pi fun i ↦ continuous_apply (n + i.1)
+  continuous_pi fun n ↦ continuous_pi fun i ↦ continuous_apply (n + i.val)
 
 /-- `twoSidedHigherBlockMap N` is continuous with respect to the product topologies. -/
 @[fun_prop]
 theorem continuous_twoSidedHigherBlockMap (N : ℕ) :
     Continuous (twoSidedHigherBlockMap (A := A) N) :=
-  continuous_pi fun n ↦ continuous_pi fun i ↦ continuous_apply (n + (i.1 : ℤ))
+  continuous_pi fun n ↦ continuous_pi fun i ↦ continuous_apply (n + (i.val : ℤ))
 
 /-- `higherBlockProj hN` is continuous with respect to the product topologies. -/
 @[fun_prop]
@@ -589,31 +594,32 @@ theorem Subshift.mem_higherBlock_iff_overlap_and_proj [T2Space A] {X : Subshift 
 `higherBlockMap N` with explicit inverse `higherBlockProj hN`. -/
 def Subshift.higherBlockHomeomorph [T2Space A] (X : Subshift A ℕ) {N : ℕ} (hN : 0 < N) :
     X ≃ₜ X.higherBlock hN where
-  toFun x := ⟨higherBlockMap N x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun w := ⟨higherBlockProj hN w.1,
-    (Subshift.mem_higherBlock_iff_overlap_and_proj.mp w.2).2⟩
-  left_inv x := Subtype.ext (higherBlockProj_higherBlockMap hN x.1)
+  toFun x := ⟨higherBlockMap N x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun w := ⟨higherBlockProj hN w.val,
+    (Subshift.mem_higherBlock_iff_overlap_and_proj.mp w.property).2⟩
+  left_inv x := Subtype.ext (higherBlockProj_higherBlockMap hN x.val)
   right_inv w := Subtype.ext (higherBlockMap_higherBlockProj_of_mem hN
-    (Subshift.mem_higherBlock_iff_overlap_and_proj.mp w.2).1)
-  continuous_toFun := ((continuous_higherBlockMap N).comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_higherBlockProj hN).comp continuous_subtype_val).subtype_mk _
+    (Subshift.mem_higherBlock_iff_overlap_and_proj.mp w.property).1)
+  continuous_toFun := ((continuous_higherBlockMap N).comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_higherBlockProj hN).comp continuous_subtypeVal).subtype_mk _
 
 /-- Explicit forward evaluation of `Subshift.higherBlockHomeomorph`. -/
 theorem Subshift.higherBlockHomeomorph_def [T2Space A] (X : Subshift A ℕ) {N : ℕ} (hN : 0 < N)
-    (x : X) : X.higherBlockHomeomorph hN x = ⟨higherBlockMap N x.1, ⟨x.1, x.2, rfl⟩⟩ := rfl
+    (x : X) : X.higherBlockHomeomorph hN x =
+        ⟨higherBlockMap N x.val, ⟨x.val, x.property, rfl⟩⟩ := rfl
 
 /-- Coercion of `X.higherBlockHomeomorph hN x` equals `higherBlockMap N x`. -/
 @[simp, grind =]
 theorem Subshift.coe_higherBlockHomeomorph_apply [T2Space A] (X : Subshift A ℕ) {N : ℕ}
     (hN : 0 < N) (x : X) :
     ((X.higherBlockHomeomorph hN x : X.higherBlock hN) : ℕ → (Fin N → A)) =
-      higherBlockMap N x.1 := rfl
+      higherBlockMap N x.val := rfl
 
 /-- Coercion of `(X.higherBlockHomeomorph hN).symm w` equals `higherBlockProj hN w`. -/
 @[simp, grind =]
 theorem Subshift.coe_higherBlockHomeomorph_symm_apply [T2Space A] (X : Subshift A ℕ) {N : ℕ}
     (hN : 0 < N) (w : X.higherBlock hN) :
-    (((X.higherBlockHomeomorph hN).symm w : X) : ℕ → A) = higherBlockProj hN w.1 := rfl
+    (((X.higherBlockHomeomorph hN).symm w : X) : ℕ → A) = higherBlockProj hN w.val := rfl
 
 /-- `Subshift.higherBlockHomeomorph` intertwines the restricted shifts on `X` and
 `X.higherBlock hN`. -/
@@ -621,7 +627,7 @@ theorem Subshift.higherBlockHomeomorph_restrictShift [T2Space A] (X : Subshift A
     (hN : 0 < N) (k : ℕ) (x : X) :
     X.higherBlockHomeomorph hN (X.restrictShift k x) =
       (X.higherBlock hN).restrictShift k (X.higherBlockHomeomorph hN x) :=
-  Subtype.ext (higherBlockMap_shift N k x.1)
+  Subtype.ext (higherBlockMap_shift N k x.val)
 
 /-- For any two-sided subshift `X : Subshift A ℤ` over a `T₂` alphabet and `0 < N`, its **`N`-th
 higher-block presentation** `X^[N] = β_N '' X` is a subshift of `ℤ → (Fin N → A)`. -/
@@ -656,29 +662,29 @@ theorem Subshift.mem_twoSidedHigherBlock_iff_overlap_and_proj [T2Space A] {X : S
 /-- The **two-sided higher-block topological conjugacy** `X ≃ₜ X.twoSidedHigherBlock hN`. -/
 def Subshift.twoSidedHigherBlockHomeomorph [T2Space A] (X : Subshift A ℤ) {N : ℕ} (hN : 0 < N) :
     X ≃ₜ X.twoSidedHigherBlock hN where
-  toFun x := ⟨twoSidedHigherBlockMap N x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun w := ⟨twoSidedHigherBlockProj hN w.1,
-    (Subshift.mem_twoSidedHigherBlock_iff_overlap_and_proj.mp w.2).2⟩
-  left_inv x := Subtype.ext (twoSidedHigherBlockProj_twoSidedHigherBlockMap hN x.1)
+  toFun x := ⟨twoSidedHigherBlockMap N x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun w := ⟨twoSidedHigherBlockProj hN w.val,
+    (Subshift.mem_twoSidedHigherBlock_iff_overlap_and_proj.mp w.property).2⟩
+  left_inv x := Subtype.ext (twoSidedHigherBlockProj_twoSidedHigherBlockMap hN x.val)
   right_inv w := Subtype.ext (twoSidedHigherBlockMap_twoSidedHigherBlockProj_of_mem hN
-    (Subshift.mem_twoSidedHigherBlock_iff_overlap_and_proj.mp w.2).1)
+    (Subshift.mem_twoSidedHigherBlock_iff_overlap_and_proj.mp w.property).1)
   continuous_toFun :=
-    ((continuous_twoSidedHigherBlockMap N).comp continuous_subtype_val).subtype_mk _
+    ((continuous_twoSidedHigherBlockMap N).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((continuous_twoSidedHigherBlockProj hN).comp continuous_subtype_val).subtype_mk _
+    ((continuous_twoSidedHigherBlockProj hN).comp continuous_subtypeVal).subtype_mk _
 
 /-- Explicit forward evaluation of `Subshift.twoSidedHigherBlockHomeomorph`. -/
 theorem Subshift.twoSidedHigherBlockHomeomorph_def [T2Space A] (X : Subshift A ℤ) {N : ℕ}
     (hN : 0 < N) (x : X) :
     X.twoSidedHigherBlockHomeomorph hN x =
-      ⟨twoSidedHigherBlockMap N x.1, ⟨x.1, x.2, rfl⟩⟩ := rfl
+      ⟨twoSidedHigherBlockMap N x.val, ⟨x.val, x.property, rfl⟩⟩ := rfl
 
 /-- Coercion of `X.twoSidedHigherBlockHomeomorph hN x` equals `twoSidedHigherBlockMap N x`. -/
 @[simp, grind =]
 theorem Subshift.coe_twoSidedHigherBlockHomeomorph_apply [T2Space A] (X : Subshift A ℤ) {N : ℕ}
     (hN : 0 < N) (x : X) :
     ((X.twoSidedHigherBlockHomeomorph hN x : X.twoSidedHigherBlock hN) : ℤ → (Fin N → A)) =
-      twoSidedHigherBlockMap N x.1 := rfl
+      twoSidedHigherBlockMap N x.val := rfl
 
 /-- Coercion of `(X.twoSidedHigherBlockHomeomorph hN).symm w` equals
 `twoSidedHigherBlockProj hN w`. -/
@@ -686,7 +692,7 @@ theorem Subshift.coe_twoSidedHigherBlockHomeomorph_apply [T2Space A] (X : Subshi
 theorem Subshift.coe_twoSidedHigherBlockHomeomorph_symm_apply [T2Space A] (X : Subshift A ℤ)
     {N : ℕ} (hN : 0 < N) (w : X.twoSidedHigherBlock hN) :
     (((X.twoSidedHigherBlockHomeomorph hN).symm w : X) : ℤ → A) =
-      twoSidedHigherBlockProj hN w.1 := rfl
+      twoSidedHigherBlockProj hN w.val := rfl
 
 /-- `Subshift.twoSidedHigherBlockHomeomorph` intertwines the restricted shifts on `X` and
 `X.twoSidedHigherBlock hN`. -/
@@ -694,7 +700,7 @@ theorem Subshift.twoSidedHigherBlockHomeomorph_restrictShift [T2Space A] (X : Su
     {N : ℕ} (hN : 0 < N) (k : ℤ) (x : X) :
     X.twoSidedHigherBlockHomeomorph hN (X.restrictShift k x) =
       (X.twoSidedHigherBlock hN).restrictShift k (X.twoSidedHigherBlockHomeomorph hN x) :=
-  Subtype.ext (twoSidedHigherBlockMap_shift N k x.1)
+  Subtype.ext (twoSidedHigherBlockMap_shift N k x.val)
 
 end HigherBlockTopology
 
@@ -837,7 +843,7 @@ theorem Subshift.IsOfFiniteType.exists_oneSidedMarkovShift_conjugacy
     ((Subshift.ofForbidden F).higherBlockHomeomorph hN).trans
       (Homeomorph.setCongr (congrArg SetLike.coe heq)), fun k x ↦ ?_⟩
   ext n i
-  exact congrArg (fun z : (Subshift.ofForbidden F).higherBlock hN ↦ z.1 n i)
+  exact congrArg (fun z : (Subshift.ofForbidden F).higherBlock hN ↦ z.val n i)
     ((Subshift.ofForbidden F).higherBlockHomeomorph_restrictShift hN k x)
 
 /-- Extension of `combineHigherBlocks hN u v` to `ℤ → A` (`default` on negative integers). -/
@@ -1000,7 +1006,7 @@ theorem Subshift.IsOfFiniteType.exists_twoSidedMarkovShift_conjugacy
     ((Subshift.ofForbidden F').twoSidedHigherBlockHomeomorph hN).trans
       (Homeomorph.setCongr (congrArg SetLike.coe heq)), fun k x ↦ ?_⟩
   ext n i
-  exact congrArg (fun z : (Subshift.ofForbidden F').twoSidedHigherBlock hN ↦ z.1 n i)
+  exact congrArg (fun z : (Subshift.ofForbidden F').twoSidedHigherBlock hN ↦ z.val n i)
     ((Subshift.ofForbidden F').twoSidedHigherBlockHomeomorph_restrictShift hN k x)
 
 end SFTReduction

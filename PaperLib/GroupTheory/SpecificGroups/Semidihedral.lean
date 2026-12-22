@@ -277,7 +277,7 @@ theorem abelianizationMulEquiv_of (k : ℕ) (g : SemidihedralGroup k) :
 theorem isKleinFour_abelianization (k : ℕ) :
     IsKleinFour (Group.Abelianization (SemidihedralGroup k)) :=
   ((MulEquiv.prodMultiplicative (ZMod 2) (ZMod 2)).trans
-    (abelianizationMulEquiv k).symm).isKleinFour
+    (abelianizationMulEquiv k).symm).isKleinFour_congr.mp inferInstance
 
 /-- **Center of `SemidihedralGroup k`**: $Z(SD_k) = \langle (2^{k+2}, 0) \rangle$. -/
 theorem center_eq_zpowers (k : ℕ) :
@@ -506,10 +506,10 @@ private lemma base_sq_eq_one_iff (k : ℕ) (i : ZMod (2 ^ (k + 3))) :
 
 private def sqEqOneToFun (k : ℕ) (g : {g : SemidihedralGroup k // g ^ 2 = 1}) :
     Bool ⊕ ZMod (2 ^ (k + 2)) :=
-  if Multiplicative.toAdd g.1.right = 0 then
-    .inl (decide (Multiplicative.toAdd g.1.left = 0))
+  if Multiplicative.toAdd g.val.right = 0 then
+    .inl (decide (Multiplicative.toAdd g.val.left = 0))
   else
-    .inr (((Multiplicative.toAdd g.1.left).val / 2 : ℕ) : ZMod (2 ^ (k + 2)))
+    .inr (((Multiplicative.toAdd g.val.left).val / 2 : ℕ) : ZMod (2 ^ (k + 2)))
 
 private def sqEqOneInvFun (k : ℕ) :
     Bool ⊕ ZMod (2 ^ (k + 2)) → {g : SemidihedralGroup k // g ^ 2 = 1}
@@ -626,10 +626,10 @@ theorem natCard_sq_eq_one (k : ℕ) :
 private lemma natCard_sq_eq_one_congr {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
     Nat.card {g : G // g ^ 2 = 1} = Nat.card {h : H // h ^ 2 = 1} :=
   Nat.card_congr
-    { toFun := fun g ↦ ⟨e g.1, by rw [← map_pow, g.2, map_one]⟩
-      invFun := fun h ↦ ⟨e.symm h.1, by rw [← map_pow, h.2, map_one]⟩
-      left_inv := fun g ↦ Subtype.ext (e.symm_apply_apply g.1)
-      right_inv := fun h ↦ Subtype.ext (e.apply_symm_apply h.1) }
+    { toFun := fun g ↦ ⟨e g.val, by rw [← map_pow, g.property, map_one]⟩
+      invFun := fun h ↦ ⟨e.symm h.val, by rw [← map_pow, h.property, map_one]⟩
+      left_inv := fun g ↦ Subtype.ext (e.symm_apply_apply g.val)
+      right_inv := fun h ↦ Subtype.ext (e.apply_symm_apply h.val) }
 
 private lemma natCard_sq_eq_one_dihedral_two_pow (k : ℕ) :
     Nat.card {g : DihedralGroup (2 ^ (k + 3)) // g ^ 2 = 1} = 2 ^ (k + 3) + 2 := by

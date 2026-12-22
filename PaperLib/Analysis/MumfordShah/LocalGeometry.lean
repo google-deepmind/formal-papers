@@ -57,6 +57,11 @@ Mumford--Shah functional:
   `MeasureTheory.not_isJordanCurve_unitSegment`,
   `MeasureTheory.jordanInterior_unitSegment_eq_empty`,
   `MeasureTheory.hausdorffMeasure_one_unitSegment_inter_ball_ge`: positive and negative witnesses.
+
+## References
+
+* Francesco Deangelis, Camillo De Lellis, Matteo Focardi, *A remark on the global minimality of
+  the cracktip*, arXiv:2610.33900 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

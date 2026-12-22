@@ -77,7 +77,7 @@ theorem finiteMode_frequency {c : J → C(G, ℂ)} {T : ℝ → G → G}
     obtain ⟨a, ha⟩ := ih₁
     obtain ⟨b, hb⟩ := ih₂
     exact ⟨a+b, fun t x => by
-      simp only [ContinuousMap.mul_apply, ha, hb, phase_add_frequency]; ring⟩
+      simp only [mul_apply, ha, hb, phase_add_frequency]; ring⟩
   | conj _ ih =>
     obtain ⟨a, ha⟩ := ih
     exact ⟨-a, fun t x => by
@@ -116,8 +116,8 @@ variable {σ : Substitution} {β : ℝ} {ℓ : Letter → ℝ} (d : NativeTorusL
 /-- The circle character of one letter at one ancestor level. -/
 def historyCoordinate (j : ℕ × Letter) : C(d.historyGroup, ℂ) where
   toFun g := (AddCircle.toCircle (g.val j.1 j.2) : ℂ)
-  continuous_toFun := continuous_subtype_val.comp (AddCircle.continuous_toCircle.comp
-    ((continuous_apply j.2).comp ((continuous_apply j.1).comp continuous_subtype_val)))
+  continuous_toFun := continuous_subtypeVal.comp (AddCircle.continuous_toCircle.comp
+    ((continuous_apply j.2).comp ((continuous_apply j.1).comp continuous_subtypeVal)))
 
 theorem historyCoordinate_separates (x y : d.historyGroup) (hxy : x ≠ y) :
     ∃ j, d.historyCoordinate j x ≠ d.historyCoordinate j y := by

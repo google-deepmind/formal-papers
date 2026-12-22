@@ -5,6 +5,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Multiplicity
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
+public import TauCeti.RingTheory.Derivation.Basic
 
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Logic.Equiv.Fintype
@@ -22,7 +23,7 @@ factorization transfer to derivation kernels (`ker(D)`).
 
 - `Derivation.IsLocallyNilpotent`, `Derivation.locallyNilpotentSubalgebra`,
   `MvPolynomial.isLocallyNilpotent_iff_forall_X`, `Derivation.isLocallyNilpotent_pderiv`.
-- `Derivation.kerSubalgebra`, `Derivation.conjAlgEquiv`, `Derivation.kerSubalgebraAlgEquiv`,
+- `Derivation.kerSubalgebra`, `Derivation.kerSubalgebraAlgEquiv`,
   `Derivation.isLocallyNilpotent_conjAlgEquiv_iff`.
 - `Derivation.plinthIdeal`, `Derivation.plinthIdeal_eq_top_iff`,
   `Derivation.plinthIdeal_eq_bot_iff`, `Derivation.slicePolyAlgEquivOfRatAlgebra`,
@@ -38,6 +39,11 @@ factorization transfer to derivation kernels (`ker(D)`).
   `Derivation.emultiplicity_kerSubalgebra_eq`.
 - `Derivation.exists_nontrivial_isLocallyNilpotent_and_not_isLocallyNilpotent`,
   `Derivation.exists_nontrivial_isIrreducible_and_not_isIrreducible`.
+
+## References
+
+* Angelo Bianchi, Adriana Freitas, Marcelo Veloso, *On the tame isotropy group of a derivation*,
+  arXiv:2501.10520 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,23 +145,10 @@ theorem map_mul_of_mem_kerSubalgebra_left {D : Derivation R A A} {a : A}
     (ha : a ∈ D.kerSubalgebra) (b : A) : D (a * b) = a * D b := by
   rw [D.leibniz, (D.mem_kerSubalgebra_iff a).mp ha, smul_zero, add_zero, smul_eq_mul]
 
-/-- Conjugation $D^\sigma(a) = \sigma(D(\sigma^{-1}(a)))$ of an `R`-derivation `D` by an
-`R`-algebra automorphism `σ`. -/
-def conjAlgEquiv (D : Derivation R A A) (σ : A ≃ₐ[R] A) : Derivation R A A where
-  toLinearMap :=
-    σ.toLinearEquiv.toLinearMap.comp (D.toLinearMap.comp σ.symm.toLinearEquiv.toLinearMap)
-  map_one_eq_zero' := by simp
-  leibniz' a b := by
-    change σ (D (σ.symm (a * b))) = a • σ (D (σ.symm b)) + b • σ (D (σ.symm a))
-    rw [map_mul, D.leibniz, map_add, smul_eq_mul, smul_eq_mul, map_mul, map_mul,
-      σ.apply_symm_apply, σ.apply_symm_apply, smul_eq_mul, smul_eq_mul]
-
 theorem conjAlgEquiv_def (D : Derivation R A A) (σ : A ≃ₐ[R] A) :
     (D.conjAlgEquiv σ).toLinearMap =
-      σ.toLinearEquiv.toLinearMap.comp (D.toLinearMap.comp σ.symm.toLinearEquiv.toLinearMap) := rfl
-
-@[simp, grind =] theorem conjAlgEquiv_apply (D : Derivation R A A) (σ : A ≃ₐ[R] A) (a : A) :
-    D.conjAlgEquiv σ a = σ (D (σ.symm a)) := rfl
+      σ.toLinearEquiv.toLinearMap.comp (D.toLinearMap.comp σ.symm.toLinearEquiv.toLinearMap) := by
+  ext a; simp [conjAlgEquiv_apply]
 
 @[simp, grind =]
 theorem conjAlgEquiv_refl (D : Derivation R A A) : D.conjAlgEquiv AlgEquiv.refl = D := by
@@ -188,24 +181,28 @@ theorem isLocallyNilpotent_conjAlgEquiv_iff (D : Derivation R A A) (σ : A ≃�
 $\ker(D) \simeq_R \ker(D^\sigma)$. -/
 noncomputable def kerSubalgebraAlgEquiv (D : Derivation R A A) (σ : A ≃ₐ[R] A) :
     D.kerSubalgebra ≃ₐ[R] (D.conjAlgEquiv σ).kerSubalgebra where
-  toFun x := ⟨σ x.1, by
+  toFun x := ⟨σ x.val, by
     rw [mem_kerSubalgebra_iff, conjAlgEquiv_apply, σ.symm_apply_apply,
-      (D.mem_kerSubalgebra_iff x.1).mp x.2, map_zero]⟩
-  invFun y := ⟨σ.symm y.1, σ.injective (by have hy : σ (D (σ.symm y.1)) = 0 := y.2; rwa [map_zero])⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (σ.apply_symm_apply y.1)
-  map_mul' x₁ x₂ := Subtype.ext (map_mul σ x₁.1 x₂.1)
-  map_add' x₁ x₂ := Subtype.ext (map_add σ x₁.1 x₂.1)
-  commutes' r := Subtype.ext (σ.commutes r)
+      (D.mem_kerSubalgebra_iff x.val).mp x.property, map_zero]⟩
+  invFun y := ⟨σ.symm y.val, by
+    have hy : σ (D (σ.symm y.val)) = 0 := by
+      have h := (mem_kerSubalgebra_iff (D.conjAlgEquiv σ) y.val).mp y.property
+      rwa [conjAlgEquiv_apply] at h
+    exact σ.injective (by rwa [map_zero])⟩
+  left_inv x := Subtype.ext (σ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (σ.apply_symm_apply y.val)
+  map_mul' x₁ x₂ := Subtype.ext (map_mul σ x₁.val x₂.val)
+  map_add' x₁ x₂ := Subtype.ext (map_add σ x₁.val x₂.val)
+  map_smul' r x := Subtype.ext (_root_.map_smul σ r x.val)
 
 /-- Pointwise coercion of `Derivation.kerSubalgebraAlgEquiv` to the ambient algebra `A`. -/
 @[simp, grind =]
 theorem kerSubalgebraAlgEquiv_apply (D : Derivation R A A) (σ : A ≃ₐ[R] A) (x : D.kerSubalgebra) :
-    (D.kerSubalgebraAlgEquiv σ x : A) = σ x.1 := rfl
+    (D.kerSubalgebraAlgEquiv σ x : A) = σ x.val := rfl
 
 @[simp, grind =] theorem kerSubalgebraAlgEquiv_symm_apply (D : Derivation R A A) (σ : A ≃ₐ[R] A)
     (y : (D.conjAlgEquiv σ).kerSubalgebra) :
-    ((D.kerSubalgebraAlgEquiv σ).symm y : A) = σ.symm y.1 := rfl
+    ((D.kerSubalgebraAlgEquiv σ).symm y : A) = σ.symm y.val := rfl
 end KernelAndConjugation
 
 /-! ### 3. Plinth ideal and the Algebraic Slice Theorem -/
@@ -222,7 +219,7 @@ def plinthIdeal (D : Derivation R A A) : Ideal D.kerSubalgebra where
   smul_mem' := by
     rintro c x ⟨g, hg⟩
     exact ⟨(c : A) * g, by
-      rw [D.map_mul_of_mem_kerSubalgebra_left c.2, hg, smul_eq_mul, Subalgebra.coe_mul]⟩
+      rw [D.map_mul_of_mem_kerSubalgebra_left c.property, hg, smul_eq_mul, Subalgebra.coe_mul]⟩
 
 theorem plinthIdeal_def (D : Derivation R A A) :
     (D.plinthIdeal : Set D.kerSubalgebra) = {x : D.kerSubalgebra | ∃ g : A, D g = (x : A)} := rfl
@@ -263,7 +260,7 @@ private def toKerSubalgebraDerivation (D : Derivation R A A) : Derivation D.kerS
   toLinearMap :=
     { toFun := D
       map_add' := map_add D
-      map_smul' := fun c a ↦ D.map_mul_of_mem_kerSubalgebra_left c.2 a }
+      map_smul' := fun c a ↦ D.map_mul_of_mem_kerSubalgebra_left c.property a }
   map_one_eq_zero' := D.map_one_eq_zero
   leibniz' := D.leibniz
 end PlinthIdeal
@@ -608,7 +605,7 @@ theorem rank_fin_le_iff {R : Type*} [CommSemiring R] {n m : ℕ} (hm : m ≤ n)
   have hmem_u : ∀ i : Fin n, i ∈ u ↔ (i : ℕ) < m := fun i ↦ by
     simp only [u, Finset.mem_map, Finset.mem_univ, true_and, Fin.castLEEmb_apply, Fin.ext_iff,
       Fin.val_castLE]
-    exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ k.2, fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩⟩
+    exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ k.isLt, fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩⟩
   refine ⟨fun ⟨e, s, hs, hker⟩ ↦ ?_, fun ⟨e, he⟩ ↦ ⟨e, u, hu_card.le, fun j hj ↦
     he j (by rwa [hmem_u, not_lt] at hj)⟩⟩
   obtain ⟨t, hst, ht_card⟩ := Finset.exists_superset_card_eq hs (by simpa using hm)
@@ -748,13 +745,13 @@ theorem isUnit_kerSubalgebra_iff {D : Derivation R A A} (hD : D.IsLocallyNilpote
 characteristic-zero integral domain `A` agrees with divisibility in `A`. -/
 theorem dvd_kerSubalgebra_iff {D : Derivation R A A} (hD : D.IsLocallyNilpotent)
     (x y : D.kerSubalgebra) : x ∣ y ↔ (x : A) ∣ (y : A) := by
-  refine ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, congr_arg Subtype.val hz⟩, fun ⟨c, hc⟩ ↦ ?_⟩
+  refine ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, congr_arg Subtype.val hz⟩, fun ⟨c, hc⟩ ↦ ?_⟩
   by_cases hy0 : y = 0
   · exact hy0 ▸ dvd_zero x
   · have hyA : (y : A) ≠ 0 := fun h0 ↦ hy0 (Subtype.ext h0)
     have hxA : (x : A) ≠ 0 := fun h0 ↦ hyA (by simp [hc, h0])
     have hc0 : c ≠ 0 := fun h0 ↦ hyA (by simp [hc, h0])
-    exact ⟨⟨c, ((D.mul_mem_kerSubalgebra_iff hD hxA hc0).mp (hc ▸ y.2)).2⟩, Subtype.ext hc⟩
+    exact ⟨⟨c, ((D.mul_mem_kerSubalgebra_iff hD hxA hc0).mp (hc ▸ y.property)).2⟩, Subtype.ext hc⟩
 
 /-- Irreducibility in `Derivation.kerSubalgebra` agrees with irreducibility in `A`. -/
 theorem irreducible_kerSubalgebra_iff {D : Derivation R A A} (hD : D.IsLocallyNilpotent)
@@ -766,7 +763,7 @@ theorem irreducible_kerSubalgebra_iff {D : Derivation R A A} (hD : D.IsLocallyNi
   have hx0 : (x : A) ≠ 0 := fun h0 ↦ hx.ne_zero (Subtype.ext h0)
   have ha0 : a ≠ 0 := fun h0 ↦ hx0 (by simp [hab, h0])
   have hb0 : b ≠ 0 := fun h0 ↦ hx0 (by simp [hab, h0])
-  obtain ⟨ha_ker, hb_ker⟩ := (D.mul_mem_kerSubalgebra_iff hD ha0 hb0).mp (hab ▸ x.2)
+  obtain ⟨ha_ker, hb_ker⟩ := (D.mul_mem_kerSubalgebra_iff hD ha0 hb0).mp (hab ▸ x.property)
   exact (hx.isUnit_or_isUnit (Subtype.ext hab : x = ⟨a, ha_ker⟩ * ⟨b, hb_ker⟩)).imp
     (isUnit_kerSubalgebra_iff hD _).mp (isUnit_kerSubalgebra_iff hD _).mp
 
@@ -788,7 +785,7 @@ theorem uniqueFactorizationMonoid_kerSubalgebra [UniqueFactorizationMonoid A]
     refine Subrelation.wf (r := InvImage DvdNotUnit Subtype.val) (fun {x y} hxy ↦ ?_)
       (InvImage.wf Subtype.val wellFounded_dvdNotUnit)
     rcases hxy with ⟨hx0, c, hc_nu, rfl⟩
-    exact ⟨fun h0 ↦ hx0 (Subtype.ext h0), c.1, (isUnit_kerSubalgebra_iff hD c).not.mp hc_nu, rfl⟩
+    exact ⟨fun h0 ↦ hx0 (Subtype.ext h0), c.val, (isUnit_kerSubalgebra_iff hD c).not.mp hc_nu, rfl⟩
   refine { toWellFounded := hwf, irreducible_iff_prime := fun {p} ↦ ?_ }
   exact ⟨fun hp ↦ prime_kerSubalgebra_of_prime hD
     (UniqueFactorizationMonoid.irreducible_iff_prime.mp

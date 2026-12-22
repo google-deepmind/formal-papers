@@ -74,13 +74,13 @@ noncomputable def contPoissonExt {n : ℕ} (F : EuclideanSpace ℝ (Fin n) → �
 /-- Continuous radial Poisson maximal function `(P_* F)(x) = sup_{t > 0} ‖P_t F(x)‖ₑ`. -/
 noncomputable def contPoissonMaximalENorm {n : ℕ} (F : EuclideanSpace ℝ (Fin n) → ℂ)
     (x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
-  ⨆ t : {t : ℝ // 0 < t}, ‖contPoissonExt F t.1 x‖ₑ
+  ⨆ t : {t : ℝ // 0 < t}, ‖contPoissonExt F t.val x‖ₑ
 
 /-- Tangential Peetre maximal function `U^{**}_λ(x)` of the Poisson extension `P_t F`. -/
 noncomputable def peetreMaximalENorm {n : ℕ} (lam : ℝ) (F : EuclideanSpace ℝ (Fin n) → ℂ)
     (x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
   ⨆ t : {t : ℝ // 0 < t}, ⨆ y : EuclideanSpace ℝ (Fin n),
-    ‖contPoissonExt F t.1 y‖ₑ * ENNReal.ofReal ((1 + ‖x - y‖ / t.1) ^ (-lam))
+    ‖contPoissonExt F t.val y‖ₑ * ENNReal.ofReal ((1 + ‖x - y‖ / t.val) ^ (-lam))
 
 /-- Continuous grand maximal function `𝓜_N F(x)` over test functions `φ ∈ 𝓕_N`. -/
 noncomputable def grandMaximalENorm {n : ℕ} (N : ℕ) (F : EuclideanSpace ℝ (Fin n) → ℂ)
@@ -88,7 +88,7 @@ noncomputable def grandMaximalENorm {n : ℕ} (N : ℕ) (F : EuclideanSpace ℝ 
   ⨆ φ : {φ : EuclideanSpace ℝ (Fin n) → ℝ // IsGrandMaxTestFunc n N φ},
     ⨆ t : {t : ℝ // 0 < t},
       ‖∫ y : EuclideanSpace ℝ (Fin n),
-        ((t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • (x - y)) : ℝ) : ℂ) * F y‖ₑ
+        ((t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • (x - y)) : ℝ) : ℂ) * F y‖ₑ
 
 theorem contPoissonExt_def {n : ℕ} (F : EuclideanSpace ℝ (Fin n) → ℂ) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
@@ -104,14 +104,14 @@ theorem contPoissonExt_zero {n : ℕ} (t : ℝ) (x : EuclideanSpace ℝ (Fin n))
 theorem contPoissonMaximalENorm_def {n : ℕ} (F : EuclideanSpace ℝ (Fin n) → ℂ)
     (x : EuclideanSpace ℝ (Fin n)) :
     contPoissonMaximalENorm F x =
-      ⨆ t : {t : ℝ // 0 < t}, ‖contPoissonExt F t.1 x‖ₑ := by
+      ⨆ t : {t : ℝ // 0 < t}, ‖contPoissonExt F t.val x‖ₑ := by
   unfold contPoissonMaximalENorm; rfl
 
 theorem peetreMaximalENorm_def {n : ℕ} (lam : ℝ) (F : EuclideanSpace ℝ (Fin n) → ℂ)
     (x : EuclideanSpace ℝ (Fin n)) :
     peetreMaximalENorm lam F x =
       ⨆ t : {t : ℝ // 0 < t}, ⨆ y : EuclideanSpace ℝ (Fin n),
-        ‖contPoissonExt F t.1 y‖ₑ * ENNReal.ofReal ((1 + ‖x - y‖ / t.1) ^ (-lam)) := by
+        ‖contPoissonExt F t.val y‖ₑ * ENNReal.ofReal ((1 + ‖x - y‖ / t.val) ^ (-lam)) := by
   unfold peetreMaximalENorm; rfl
 
 theorem grandMaximalENorm_def {n : ℕ} (N : ℕ) (F : EuclideanSpace ℝ (Fin n) → ℂ)
@@ -120,7 +120,7 @@ theorem grandMaximalENorm_def {n : ℕ} (N : ℕ) (F : EuclideanSpace ℝ (Fin n
       ⨆ φ : {φ : EuclideanSpace ℝ (Fin n) → ℝ // IsGrandMaxTestFunc n N φ},
         ⨆ t : {t : ℝ // 0 < t},
           ‖∫ y : EuclideanSpace ℝ (Fin n),
-            ((t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • (x - y)) : ℝ) : ℂ) * F y‖ₑ := by
+            ((t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • (x - y)) : ℝ) : ℂ) * F y‖ₑ := by
   unfold grandMaximalENorm; rfl
 
 end
@@ -189,7 +189,7 @@ private lemma contPoissonExt_real_eq_halfSpacePoissonIntegral {n : ℕ}
     have hinner : ⟪(euclidLastUnit n : EuclideanSpace ℝ (Fin (n + 1))),
         z - (e y : EuclideanSpace ℝ (Fin (n + 1)))⟫ =
         ⟪(euclidLastUnit n : EuclideanSpace ℝ (Fin (n + 1))), z⟫ := by
-      rw [inner_sub_right, (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (e y).2,
+      rw [inner_sub_right, (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (e y).property,
         sub_zero]
     rw [hinner, zero_sub, norm_neg, norm_sub_rev]
   simp only [Function.comp_apply, hsymm, hkern]
@@ -311,7 +311,7 @@ private lemma measurable_contPoissonMaximalENorm {n : ℕ}
       ((Complex.continuous_ofReal.comp him).mul continuous_const)
   have hlsc : LowerSemicontinuous (contPoissonMaximalENorm F) := by
     rw [show contPoissonMaximalENorm F =
-        fun x ↦ ⨆ t : {t : ℝ // 0 < t}, ‖contPoissonExt F t.1 x‖ₑ from
+        fun x ↦ ⨆ t : {t : ℝ // 0 < t}, ‖contPoissonExt F t.val x‖ₑ from
       funext (contPoissonMaximalENorm_def F)]
     exact lowerSemicontinuous_iSup fun ⟨t, ht⟩ ↦
       (continuous_eNorm.comp (hcont_t t ht)).lowerSemicontinuous
@@ -560,7 +560,7 @@ private lemma peetreMaximalENorm_rpow_le_maximalFunction (n : ℕ) {lam r : ℝ}
   have habsorb : U ^ r ≤ RHS := by
     have hU_le : U ≤ RHS ^ r⁻¹ := by
       rw [show U = ⨆ t : {t : ℝ // 0 < t}, ⨆ y : EuclideanSpace ℝ (Fin n),
-          ‖contPoissonExt F t.1 y‖ₑ * ENNReal.ofReal ((1 + ‖x - y‖ / t.1) ^ (-lam)) from
+          ‖contPoissonExt F t.val y‖ₑ * ENNReal.ofReal ((1 + ‖x - y‖ / t.val) ^ (-lam)) from
         peetreMaximalENorm_def lam F x]
       refine iSup_le fun ⟨t, ht⟩ ↦ iSup_le fun y ↦ ?_
       rw [← ENNReal.rpow_le_rpow_iff hr₀, ENNReal.rpow_inv_rpow hr₀.ne']
@@ -693,7 +693,7 @@ private lemma peetreMaximalENorm_rpow_le_maximalFunction (n : ℕ) {lam r : ℝ}
             ≤ ∫⁻ z in ball x R, g z := lintegral_mono_set hball_inc
           _ = ∫⁻ z in ball x R, ‖g z‖ₑ := by simp
           _ ≤ volume (ball x R) * TauCeti.maximalFunction volume g x :=
-              TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hR_pos hμR_top
+              TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hμR_top
       have hdiv_le : A ≤ (ENNReal.ofReal (w ^ (-lam * r)) *
           (volume (ball x R) * TauCeti.maximalFunction volume g x) +
           ENNReal.ofReal (1 / 2) * U ^ r * volume (ball y (δ * t))) / volume (ball y (δ * t)) := by

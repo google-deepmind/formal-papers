@@ -89,6 +89,11 @@ over a complex inner product space `E`:
   `PaperLib.NumericalAnalysis.unitNormMri_optimal`,
   `PaperLib.NumericalAnalysis.exists_unitNormMri_eigenvector`: Gramian, Rayleigh-quotient, and
   unit-norm minimal rational interpolation.
+
+## References
+
+* Davide Pradovera, *Adaptive approximation of nonlinear eigenproblems by minimal rational
+  interpolation*, arXiv:2209.13205 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,13 +556,13 @@ private lemma analyticAt_poly_eval (p : ℂ[X]) (x : ℂ) : AnalyticAt ℂ (fun 
   rw [hfun]
   exact Finset.analyticAt_fun_sum p.support fun e _ ↦ analyticAt_const.mul (analyticAt_id.pow e)
 
-/-- **General order-`N` Laurent principal-part expansion** (`\label{eq:polesresidues}`):
-if `barycentricDenPoly Finset.univ z q ≠ 0` and `lam : ℂ` is a root of multiplicity `N > 0`
+/-- **General order-`N` Laurent principal-part expansion**:
+if `barycentricDenPoly Finset.univ z q ≠ 0` and `lam: ℂ` is a root of multiplicity `N > 0`
 (equivalently a finite generalized eigenvalue of `(RatFunc.barycentricPencilE z q,
 RatFunc.barycentricPencilB)` of algebraic multiplicity `N`), then there exist `N` residue vectors
-`r : Fin N → E`, an open neighborhood `Z` of `lam`, and an analytic remainder `s : ℂ → E` on `Z`
+`r: Fin N → E`, an open neighborhood `Z` of `lam`, and an analytic remainder `s: ℂ → E` on `Z`
 such that on `Z \ {lam}`, `barycentricDenPoly` is nonvanishing and
-`barycentricRationalInterp z u q x = s x + ∑ k : Fin N, ((x - lam) ^ (k.1 + 1))⁻¹ • r k`.
+`barycentricRationalInterp z u q x = s x + ∑ k: Fin N, ((x - lam) ^ (k.1 + 1))⁻¹ • r k`.
 Moreover, the highest-order residue `r ⟨N - 1, _⟩` is nonzero if and only if
 `barycentricClearedNum z u q lam ≠ 0`. -/
 theorem exists_laurent_barycentricRationalInterp {z : Fin S → ℂ} (u : Fin S → E) {q : Fin S → ℂ}
@@ -569,7 +574,7 @@ theorem exists_laurent_barycentricRationalInterp {z : Fin S → ℂ} (u : Fin S 
         (r ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ ≠ 0 ↔ barycentricClearedNum z u q lam ≠ 0) ∧
         ∀ x ∈ Z \ {lam}, (barycentricDenPoly Finset.univ z q).eval x ≠ 0 ∧
           barycentricRationalInterp z u q x =
-            s x + ∑ k : Fin N, ((x - lam) ^ (k.1 + 1))⁻¹ • r k := by
+            s x + ∑ k : Fin N, ((x - lam) ^ (k.val + 1))⁻¹ • r k := by
   intro N
   have hN : 0 < N := (Polynomial.rootMultiplicity_pos hq).mpr hlam
   obtain ⟨Q, hDQ, hndvd⟩ :=
@@ -589,7 +594,7 @@ theorem exists_laurent_barycentricRationalInterp {z : Fin S → ℂ} (u : Fin S 
         a 0 = (Ppoly j).eval lam / Q.eval lam :=
     fun j ↦ poly_div_pow_sub_mul (Ppoly j) Q lam hQlam N
   choose a R hPR ha0 using hdiv
-  let r : Fin N → E := fun k ↦ ∑ j : Fin S, a j (N - 1 - k.1) • u j
+  let r : Fin N → E := fun k ↦ ∑ j : Fin S, a j (N - 1 - k.val) • u j
   let Z : Set ℂ := {x : ℂ | Q.eval x ≠ 0}
   let s : ℂ → E := fun x ↦ ∑ j : Fin S, ((R j).eval x / Q.eval x) • u j
   have hZ_open : IsOpen Z := isOpen_ne.preimage Q.continuous
@@ -619,7 +624,7 @@ theorem exists_laurent_barycentricRationalInterp {z : Fin S → ℂ} (u : Fin S 
   refine ⟨hD_ne, ?_⟩
   have hterm_eq (j : Fin S) :
       ((barycentricDenPoly Finset.univ z q).eval x)⁻¹ * (Ppoly j).eval x =
-        (R j).eval x / Q.eval x + ∑ k : Fin N, a j (N - 1 - k.1) / (x - lam) ^ (k.1 + 1) := by
+        (R j).eval x / Q.eval x + ∑ k : Fin N, a j (N - 1 - k.val) / (x - lam) ^ (k.val + 1) := by
     have hPeval := congrArg (Polynomial.eval x) (hPR j)
     simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_finsetSum,
       Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X] at hPeval
@@ -630,23 +635,23 @@ theorem exists_laurent_barycentricRationalInterp {z : Fin S → ℂ} (u : Fin S 
     have hpoly_part :
         ((∑ m ∈ Finset.range N, a j m * (x - lam) ^ m) * Q.eval x) /
             ((x - lam) ^ N * Q.eval x) =
-          ∑ k : Fin N, a j (N - 1 - k.1) / (x - lam) ^ (k.1 + 1) := by
+          ∑ k : Fin N, a j (N - 1 - k.val) / (x - lam) ^ (k.val + 1) := by
       rw [mul_div_mul_right _ _ hxZ, Finset.sum_div, ← Fin.sum_univ_eq_sum_range]
       rw [← Equiv.sum_comp (Fin.revPerm (n := N))]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hk_lt : k.1 < N := k.2
-      have hrev : (Fin.revPerm k : Fin N).1 = N - 1 - k.1 := by simp [Fin.revPerm]; omega
-      have hexp : (x - lam) ^ N = (x - lam) ^ (k.1 + 1) * (x - lam) ^ (N - 1 - k.1) := by
+      have hk_lt : k.val < N := k.isLt
+      have hrev : (Fin.revPerm k : Fin N).val = N - 1 - k.val := by simp [Fin.revPerm]; omega
+      have hexp : (x - lam) ^ N = (x - lam) ^ (k.val + 1) * (x - lam) ^ (N - 1 - k.val) := by
         rw [← pow_add]; congr 1; omega
-      rw [hrev, hexp, mul_comm (a j (N - 1 - k.1)), mul_comm ((x - lam) ^ (k.1 + 1)),
+      rw [hrev, hexp, mul_comm (a j (N - 1 - k.val)), mul_comm ((x - lam) ^ (k.val + 1)),
         mul_div_mul_left _ _ (pow_ne_zero _ hxlam)]
     have hrem_part : ((x - lam) ^ N * (R j).eval x) / ((x - lam) ^ N * Q.eval x) =
         (R j).eval x / Q.eval x :=
       mul_div_mul_left _ _ (pow_ne_zero N hxlam)
     rw [hdiv_lhs, hpoly_part, hrem_part, add_comm]
   have hsum_k :
-      (∑ j : Fin S, ∑ k : Fin N, (a j (N - 1 - k.1) / (x - lam) ^ (k.1 + 1)) • u j) =
-        ∑ k : Fin N, ((x - lam) ^ (k.1 + 1))⁻¹ • r k := by
+      (∑ j : Fin S, ∑ k : Fin N, (a j (N - 1 - k.val) / (x - lam) ^ (k.val + 1)) • u j) =
+        ∑ k : Fin N, ((x - lam) ^ (k.val + 1))⁻¹ • r k := by
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [r, Finset.smul_sum, smul_smul, div_eq_inv_mul]
@@ -658,13 +663,13 @@ theorem exists_laurent_barycentricRationalInterp {z : Fin S → ℂ} (u : Fin S 
         Finset.sum_congr rfl fun j _ ↦ by rw [smul_smul, hP_eval]
     _ = ∑ j : Fin S,
           (((R j).eval x / Q.eval x) • u j +
-            (∑ k : Fin N, (a j (N - 1 - k.1) / (x - lam) ^ (k.1 + 1)) • u j)) :=
+            (∑ k : Fin N, (a j (N - 1 - k.val) / (x - lam) ^ (k.val + 1)) • u j)) :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [hterm_eq j, add_smul, Finset.sum_smul]
-    _ = s x + ∑ k : Fin N, ((x - lam) ^ (k.1 + 1))⁻¹ • r k := by
+    _ = s x + ∑ k : Fin N, ((x - lam) ^ (k.val + 1))⁻¹ • r k := by
         rw [Finset.sum_add_distrib, hsum_k]
 
-/-- **Simple-pole residue formula** (`\label{eq:residues}`): at a simple root `lam ∉ Set.range z`
+/-- **Simple-pole residue formula**: at a simple root `lam ∉ Set.range z`
 of `barycentricDen Finset.univ z q` where `deriv (barycentricDen Finset.univ z q) lam ≠ 0`
 (equivalently `-∑ j, q j / (lam - z j) ^ 2 ≠ 0` via `deriv_barycentricDen`),
 `(x - lam) • barycentricRationalInterp z u q x` converges along `𝓝[≠] lam` to

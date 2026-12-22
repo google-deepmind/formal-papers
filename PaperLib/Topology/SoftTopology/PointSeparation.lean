@@ -67,9 +67,14 @@ bijective soft maps.
   `SoftSubtopology.IsMaximalWith.congr`, `SoftSubtopology.isMaximalWith_iff_toTopologicalSpace`,
   `SoftSubtopology.isMaximalWith_iff_toTopologicalSpace_of`: general `Γ`-maximality for soft
   subtopologies.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set Topology
 
@@ -96,6 +101,7 @@ private lemma disjoint_toPointSet_iff {U V : SoftSet Z E} :
 
 /-- A soft topology `τ` is **soft $T_0$** if any two distinct soft points `p ≠ q` are separated by
 some `τ`-open soft set containing one and not the other. -/
+@[expose]
 def IsT0 (τ : SoftTopology Z E) : Prop :=
   ∀ ⦃p q : SoftPoint Z E⦄, p ≠ q → ∃ U, τ.IsOpen U ∧ ((p ∈ U ∧ q ∉ U) ∨ (q ∈ U ∧ p ∉ U))
 
@@ -129,6 +135,7 @@ theorem isT0_iff_t0Space (τ : SoftTopology Z E) :
 
 /-- A soft topology `τ` is **soft $T_1$** if for any two distinct soft points `p ≠ q`, there is a
 `τ`-open soft set containing `p` and not `q`. -/
+@[expose]
 def IsT1 (τ : SoftTopology Z E) : Prop :=
   ∀ ⦃p q : SoftPoint Z E⦄, p ≠ q → ∃ U, τ.IsOpen U ∧ p ∈ U ∧ q ∉ U
 
@@ -191,6 +198,7 @@ theorem IsT1.isClosed_point {τ : SoftTopology Z E} (h : τ.IsT1) (z : Z) (e : E
 
 /-- A soft topology `τ` is **soft $T_2$** (soft Hausdorff) if any two distinct soft points `p ≠ q`
 admit disjoint `τ`-open soft neighborhoods `U` and `V`. -/
+@[expose]
 def IsT2 (τ : SoftTopology Z E) : Prop :=
   ∀ ⦃p q : SoftPoint Z E⦄, p ≠ q →
     ∃ U V, τ.IsOpen U ∧ τ.IsOpen V ∧ p ∈ U ∧ q ∈ V ∧ Disjoint U V
@@ -303,6 +311,7 @@ variable {Z : Type u} {E : Type v}
 
 /-- A soft topology `τ` is **stable** if every `τ`-open soft set is stable (`SoftSet.IsStable`),
 meaning all of its parameter fibers coincide. -/
+@[expose]
 def IsStable (τ : SoftTopology Z E) : Prop :=
   ∀ ⦃U : SoftSet Z E⦄, τ.IsOpen U → SoftSet.IsStable U
 
@@ -354,17 +363,18 @@ theorem IsStable.subsingleton_of_isT2 [Nonempty Z] {τ : SoftTopology Z E}
 
 /-- Lift a crisp `TopologicalSpace Z` to a soft topology `ofConst t` on `(Z, E)` whose open soft
 sets are the constant soft sets `SoftSet.const S` for `t`-open sets `S`. -/
+@[expose]
 def ofConst (t : TopologicalSpace Z) : SoftTopology Z E where
   IsOpen U := ∃ S, IsOpen[t] S ∧ U = SoftSet.const S
-  isOpen_bot := ⟨∅, @isOpen_empty _ t, SoftSet.const_empty.symm⟩
-  isOpen_top := ⟨Set.univ, @isOpen_univ _ t, SoftSet.const_univ.symm⟩
+  isOpen_bot := ⟨∅, @isOpen_empty _ t, SoftSet.ext_iff_apply.mpr fun _ ↦ rfl⟩
+  isOpen_top := ⟨Set.univ, @isOpen_univ _ t, SoftSet.ext_iff_apply.mpr fun _ ↦ rfl⟩
   isOpen_inter := by
     rintro _ _ ⟨S₁, hS₁, rfl⟩ ⟨S₂, hS₂, rfl⟩
     exact ⟨S₁ ∩ S₂, @IsOpen.inter _ t _ _ hS₁ hS₂, SoftSet.ext_iff_apply.mpr fun _ ↦ rfl⟩
   isOpen_sSup := by
     intro 𝒮 h𝒮
     classical
-    choose A hA using fun U : 𝒮 ↦ h𝒮 U.1 U.2
+    choose A hA using fun U : 𝒮 ↦ h𝒮 U.val U.property
     refine ⟨⋃ U : 𝒮, A U, @isOpen_iUnion _ 𝒮 t _ fun U ↦ (hA U).1, ?_⟩
     refine SoftSet.ext_iff_apply.mpr fun e ↦ ?_
     rw [SoftSet.sSup_apply, SoftSet.const_apply]
@@ -461,6 +471,7 @@ section Submaximal
 variable {Z : Type u} {E : Type v}
 
 /-- A soft topology `τ` is **soft submaximal** if every `τ`-dense soft set is `τ`-open. -/
+@[expose]
 def IsSubmaximal (τ : SoftTopology Z E) : Prop :=
   ∀ ⦃D : SoftSet Z E⦄, τ.IsDense D → τ.IsOpen D
 
@@ -516,6 +527,7 @@ variable {Z : Type u} {E : Type v}
 
 /-- A soft topology `τ` is **`Γ`-maximal** (`τ.IsMaximalWith Γ`) if `Γ τ` holds and no strictly
 finer soft topology `τ < τ'` satisfies `Γ τ'`. -/
+@[expose]
 def IsMaximalWith (Γ : SoftTopology Z E → Prop) (τ : SoftTopology Z E) : Prop :=
   Γ τ ∧ ∀ τ', τ < τ' → ¬ Γ τ'
 
@@ -658,6 +670,7 @@ variable {Z : Type u} {E : Type v} {Y : SoftSet Z E}
 
 /-- A soft subtopology `σ` on `Y` is **soft submaximal** if every relatively `σ`-dense soft set is
 `σ`-open. -/
+@[expose]
 def IsSubmaximal (σ : SoftSubtopology Y) : Prop :=
   ∀ ⦃D : SoftSet Z E⦄, σ.IsDense D → σ.IsOpen D
 
@@ -685,7 +698,7 @@ theorem isSubmaximal_iff_isSubmaximalSpace (σ : SoftSubtopology Y) :
   · have hDY : SoftSet.ofPointSet (Subtype.val '' S) ≤ Y :=
       SoftSet.le_iff_mem.mpr fun _ hp ↦ by
         rcases SoftSet.mem_ofPointSet_iff.mp hp with ⟨q, -, rfl⟩
-        exact q.2
+        exact q.property
     have hDense : σ.IsDense (SoftSet.ofPointSet (Subtype.val '' S)) :=
       (isDense_iff_dense_toPointSet σ).mpr ⟨hDY, by
         rwa [SoftSet.toPointSet_ofPointSet, Subtype.coe_injective.preimage_image]⟩
@@ -712,6 +725,7 @@ variable {Z : Type u} {E : Type v} {Y : SoftSet Z E}
 
 /-- A soft subtopology `σ` on `Y` is **`Γ`-maximal** (`σ.IsMaximalWith Γ`) if `Γ σ` holds and no
 strictly finer soft subtopology `σ < σ'` satisfies `Γ σ'`. -/
+@[expose]
 def IsMaximalWith (Γ : SoftSubtopology Y → Prop) (σ : SoftSubtopology Y) : Prop :=
   Γ σ ∧ ∀ σ', σ < σ' → ¬ Γ σ'
 

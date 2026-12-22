@@ -84,26 +84,26 @@ lemma CNFFormula.satisfies_def (σ : ℕ → Bool) (φ : CNFFormula) :
 /-- Canonical truth-table CNF representation of `Q : (Fin m → Bool) → Bool`. -/
 noncomputable def boolPredToCNF {m : ℕ} (Q : (Fin m → Bool) → Bool) : CNFFormula :=
   ((Finset.univ : Finset (Fin m → Bool)).filter fun a ↦ !Q a).toList.map fun a ↦
-    (List.finRange m).map fun i ↦ (i.1, !(a i))
+    (List.finRange m).map fun i ↦ (i.val, !(a i))
 
 lemma boolPredToCNF_def {m : ℕ} (Q : (Fin m → Bool) → Bool) :
     boolPredToCNF Q = ((Finset.univ : Finset (Fin m → Bool)).filter fun a ↦ !Q a).toList.map
-      fun a ↦ (List.finRange m).map fun i ↦ (i.1, !(a i)) := by rfl
+      fun a ↦ (List.finRange m).map fun i ↦ (i.val, !(a i)) := by rfl
 
 /-- An assignment `σ` satisfies `boolPredToCNF Q` iff `Q (fun i ↦ σ i.1) = true`. -/
 theorem satisfies_boolPredToCNF_iff {m : ℕ} (Q : (Fin m → Bool) → Bool) (σ : ℕ → Bool) :
-    CNFFormula.Satisfies σ (boolPredToCNF Q) ↔ Q (fun i ↦ σ i.1) = true := by
+    CNFFormula.Satisfies σ (boolPredToCNF Q) ↔ Q (fun i ↦ σ i.val) = true := by
   simp only [CNFFormula.satisfies_iff, boolPredToCNF_def, List.mem_map, Finset.mem_toList,
     Finset.mem_filter, Finset.mem_univ, true_and, Clause.satisfies_iff, Literal.satisfies_iff,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
   refine ⟨fun h ↦ by
     by_contra hne
-    rcases h (fun i ↦ σ i.1) (by simp [Bool.eq_false_iff.mpr hne]) with ⟨_, ⟨i, _, rfl⟩, hi⟩
+    rcases h (fun i ↦ σ i.val) (by simp [Bool.eq_false_iff.mpr hne]) with ⟨_, ⟨i, _, rfl⟩, hi⟩
     simp at hi, fun h a hQa ↦ ?_⟩
-  obtain ⟨i, hi⟩ : ∃ i : Fin m, σ i.1 ≠ a i := by
+  obtain ⟨i, hi⟩ : ∃ i : Fin m, σ i.val ≠ a i := by
     by_contra hall; push Not at hall; rw [← funext hall, h] at hQa; cases hQa
-  refine ⟨(i.1, !(a i)), ⟨i, List.mem_finRange i, rfl⟩, ?_⟩
-  cases hσ : σ i.1 <;> cases ha : a i <;> simp_all
+  refine ⟨(i.val, !(a i)), ⟨i, List.mem_finRange i, rfl⟩, ?_⟩
+  cases hσ : σ i.val <;> cases ha : a i <;> simp_all
 
 /-- Concatenated truth assignment placing `u` on `[0, n₁)`, `v` on `[n₁, n₁ + n₂)`, else `false`. -/
 def qbfAssign {n₁ n₂ : ℕ} (u : Fin n₁ → Bool) (v : Fin n₂ → Bool) (k : ℕ) : Bool :=
@@ -114,11 +114,11 @@ lemma qbfAssign_def {n₁ n₂ : ℕ} (u : Fin n₁ → Bool) (v : Fin n₂ → 
       else if h₂ : k - n₁ < n₂ then v ⟨k - n₁, h₂⟩ else false := by rfl
 
 @[simp, grind =] lemma qbfAssign_left {n₁ n₂ : ℕ} (u : Fin n₁ → Bool) (v : Fin n₂ → Bool)
-    (i : Fin n₁) : qbfAssign u v i.1 = u i := by simp [qbfAssign_def, i.2]
+    (i : Fin n₁) : qbfAssign u v i.val = u i := by simp [qbfAssign_def, i.isLt]
 
 @[simp, grind =] lemma qbfAssign_right {n₁ n₂ : ℕ} (u : Fin n₁ → Bool) (v : Fin n₂ → Bool)
-    (j : Fin n₂) : qbfAssign u v (n₁ + j.1) = v j := by
-  simp [qbfAssign_def, show ¬ n₁ + j.1 < n₁ by omega, j.2]
+    (j : Fin n₂) : qbfAssign u v (n₁ + j.val) = v j := by
+  simp [qbfAssign_def, show ¬ n₁ + j.val < n₁ by omega, j.isLt]
 
 /-- A $\Pi_2$ quantified Boolean formula $\forall u\, \exists v\, \mathrm{matrix}(u, v)$. -/
 @[ext] structure Pi2QBF where
@@ -1072,7 +1072,7 @@ private lemma quant_evalOne {α αΓ : Type} {ea : α → List αΓ} {V : α × 
         · exact congrArg _ ih
     simp only [tape, List.reverse_append, List.filterMap_append, encodeProdList_apply, L, w, id_eq]
     rw [← List.map_reverse, ← List.map_reverse, List.reverse_reverse, hfm]
-    congr 1; simp [List.filterMap_map, Function.comp_def, decodeOpt]
+    congr 1; simp [List.filterMap_map, decodeOpt]
   have hw_le : w.length ≤ B := by simpa [w, hu] using List.length_filterMap_le id u.reverse
   have hp1 := h1 tape [] [] (by simp) (by simp)
   rw [List.append_nil, List.append_nil, hft] at hp1

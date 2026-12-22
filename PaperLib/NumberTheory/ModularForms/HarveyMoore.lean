@@ -235,9 +235,9 @@ def weightFourFaberPoly : ℕ → ℤ[X]
   | 0 => 1
   | n + 1 => jFaberPoly (n + 1) -
       ∑ k ∈ (Finset.range (n + 1)).attach,
-        C (240 * (σ 3 (n + 1 - k.1) : ℤ)) * weightFourFaberPoly k.1
+        C (240 * (σ 3 (n + 1 - k.val) : ℤ)) * weightFourFaberPoly k.val
 termination_by n => n
-decreasing_by have hk := Finset.mem_range.mp k.2; omega
+decreasing_by have hk := Finset.mem_range.mp k.property; omega
 
 /-- At $n = 0$, `weightFourFaberPoly 0` equals `1`. -/
 @[simp, grind =]
@@ -653,7 +653,7 @@ theorem laurentQExpansion_weightFourFaber_one_coeff (m : ℤ) :
 private lemma qParam_one_scaleGL_smul {a : ℕ} [NeZero a] (τ : ℍ) :
     𝕢 1 ((TauCeti.scaleGL a • τ : ℍ) : ℂ) = 𝕢 1 (τ : ℂ) ^ a := by
   rw [TauCeti.coe_scaleGL_smul]
-  simp only [Function.Periodic.qParam, ← Complex.exp_nat_mul]; congr 1; ring
+  simp only [Function.Periodic.qParam, ← Complex.exp_natCast_mul]; congr 1; ring
 
 private lemma qParam_one_upperTriRep_smul_pow {d : ℕ} (hd : 0 < d) (b : Fin d) (w : ℍ) :
     𝕢 1 ((Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ)
@@ -662,10 +662,10 @@ private lemma qParam_one_upperTriRep_smul_pow {d : ℕ} (hd : 0 < d) (b : Fin d)
     show 𝕢 (d : ℝ) (w : ℂ) ^ d = 𝕢 1 (w : ℂ) by
       simpa only [mul_one] using TauCeti.Periodic.qParam_nat_mul_pow (h := 1) hd.ne' (w : ℂ),
     show 𝕢 (d : ℝ) (b : ℂ) ^ d = 1 by
-      simp only [Function.Periodic.qParam, ← Complex.exp_nat_mul, Complex.ofReal_natCast]
+      simp only [Function.Periodic.qParam, ← Complex.exp_natCast_mul, Complex.ofReal_natCast]
       rw [show (d : ℂ) * (2 * Real.pi * Complex.I * (b : ℂ) / (d : ℂ)) =
           (b : ℕ) * (2 * Real.pi * Complex.I) by field_simp [Nat.cast_ne_zero.mpr hd.ne'],
-        Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow], mul_one]
+        Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow], mul_one]
 
 private lemma periodic_slash_natDiagGL_d_one {k : ℤ} {a : ℕ} [NeZero a] {f : ℍ → ℂ}
     (hfper : Function.Periodic (f ∘ ofComplex) 1) :

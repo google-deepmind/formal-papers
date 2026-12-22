@@ -24,6 +24,11 @@ function `f : C(Set.Icc a b, ℝ)`, establishes the closed-form degree-`0` relat
 * `Polynomial.isWeightedUniformEquioscillatingOn_invWeight_X_Icc` and
   `Polynomial.not_isWeightedUniformEquioscillatingOn_invWeight_one_X_Icc`: non-degenerate positive
   and negative witnesses for relative-error equioscillation of `x ↦ x` on `Set.Icc (1 : ℝ) 2`.
+
+## References
+
+* Mike Day, *Generalising the Fast Reciprocal Square Root Algorithm*, arXiv:2307.15600 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,15 +67,15 @@ theorem invWeight_pos {a b : ℝ} (f : C(Set.Icc a b, ℝ)) (hf : ∀ t, 0 < f t
 theorem invWeight_mul_sub_apply {a b : ℝ} (f : C(Set.Icc a b, ℝ)) (hf : ∀ t, 0 < f t) (p : ℝ[X])
     (t : Set.Icc a b) :
     (invWeight f hf * (f - p.toContinuousMapOn (Set.Icc a b))) t =
-      (f t - p.eval t.1) / f t := by
-  change (f t)⁻¹ * (f t - p.eval t.1) = (f t - p.eval t.1) / f t
+      (f t - p.eval t.val) / f t := by
+  change (f t)⁻¹ * (f t - p.eval t.val) = (f t - p.eval t.val) / f t
   rw [div_eq_inv_mul]
 
 /-- Pointwise identity `(invWeight f hf * (f - p|_{[a,b]})) t = 1 - p.eval t.1 / f t`. -/
 theorem invWeight_mul_sub_eq_one_sub_div {a b : ℝ} (f : C(Set.Icc a b, ℝ)) (hf : ∀ t, 0 < f t)
     (p : ℝ[X]) (t : Set.Icc a b) :
     (invWeight f hf * (f - p.toContinuousMapOn (Set.Icc a b))) t =
-      1 - p.eval t.1 / f t := by
+      1 - p.eval t.val / f t := by
   rw [invWeight_mul_sub_apply, sub_div, div_self (hf t).ne']
 
 /-- Exact relative uniform error of the harmonic-mean constant polynomial
@@ -141,7 +146,7 @@ theorem weightedBestUniformError_invWeight_zero {a b f₀ f₁ : ℝ} (f : C(Set
   rcases eq_or_lt_of_le hle with heq | hlt
   · rw [heq, sub_self, zero_div]
     exact weightedBestUniformError_nonneg a b 0 (invWeight f hf) f
-  · have hne : t₀.1 ≠ t₁.1 := fun h ↦ by
+  · have hne : t₀.val ≠ t₁.val := fun h ↦ by
       have hsub : t₀ = t₁ := Subtype.ext h
       linarith [hsub ▸ ht₀]
     have hval0 : (f₀ - c₀) / f₀ = -((f₁ - f₀) / (f₀ + f₁)) := by
@@ -151,11 +156,11 @@ theorem weightedBestUniformError_invWeight_zero {a b f₀ f₁ : ℝ} (f : C(Set
       dsimp only [c₀]
       field_simp [hsum_pos.ne', hf₁_pos.ne']; ring
     rcases lt_or_gt_of_ne hne with hlt_x | hgt_x
-    · let x : Fin 2 → ℝ := ![t₀.1, t₁.1]
+    · let x : Fin 2 → ℝ := ![t₀.val, t₁.val]
       have hx : ∀ k : Fin 2, x k ∈ Set.Icc a b := fun k ↦ by
         fin_cases k
-        · exact t₀.2
-        · exact t₁.2
+        · exact t₀.property
+        · exact t₁.property
       have hx_mono : StrictMono x := fun i j hij ↦ by
         fin_cases i <;> fin_cases j <;>
           simp only [x, Fin.zero_eta, Fin.isValue, Fin.mk_one, Matrix.cons_val_zero,
@@ -172,11 +177,11 @@ theorem weightedBestUniformError_invWeight_zero {a b f₀ f₁ : ℝ} (f : C(Set
         simp only [Fin.mk_one, Fin.isValue, pow_one, Polynomial.eval_C, hpt,
           invWeight_apply, ht₁]
         rw [← div_eq_inv_mul, hval1]; linarith
-    · let x : Fin 2 → ℝ := ![t₁.1, t₀.1]
+    · let x : Fin 2 → ℝ := ![t₁.val, t₀.val]
       have hx : ∀ k : Fin 2, x k ∈ Set.Icc a b := fun k ↦ by
         fin_cases k
-        · exact t₁.2
-        · exact t₀.2
+        · exact t₁.property
+        · exact t₀.property
       have hx_mono : StrictMono x := fun i j hij ↦ by
         fin_cases i <;> fin_cases j <;>
           simp only [x, Fin.zero_eta, Fin.isValue, Fin.mk_one, Matrix.cons_val_zero,
@@ -226,15 +231,15 @@ theorem weightedBestUniformError_invWeight_lt_one {a b : ℝ} (hab : a ≤ b) (n
 theorem isWeightedUniformEquioscillatingOn_invWeight_X_Icc :
     let f : C(Set.Icc (1 : ℝ) 2, ℝ) := Polynomial.X.toContinuousMapOn (Set.Icc (1 : ℝ) 2)
     have hf : ∀ t : Set.Icc (1 : ℝ) 2, 0 < f t := fun t ↦ by
-      have : f t = t.1 := by simp [f]
-      linarith [t.2.1]
+      have : f t = t.val := by simp [f]
+      linarith [t.property.1]
     IsWeightedUniformEquioscillatingOn 1 2 0 (invWeight f hf) f (Polynomial.C (4 / 3 : ℝ)) ∧
       ‖invWeight f hf * (f - (Polynomial.C (4 / 3 : ℝ)).toContinuousMapOn (Set.Icc (1 : ℝ) 2))‖ =
         1 / 3 := by
   intro f hf
   have hbounds : ∀ t : Set.Icc (1 : ℝ) 2, (1 : ℝ) ≤ f t ∧ f t ≤ 2 := fun t ↦ by
-    have : f t = t.1 := by simp [f]
-    rw [this]; exact t.2
+    have : f t = t.val := by simp [f]
+    rw [this]; exact t.property
   have hmin : ∃ t₀ : Set.Icc (1 : ℝ) 2, f t₀ = 1 := ⟨⟨1, by norm_num⟩, by simp [f]⟩
   have hmax : ∃ t₁ : Set.Icc (1 : ℝ) 2, f t₁ = 2 := ⟨⟨2, by norm_num⟩, by simp [f]⟩
   have hnorm :
@@ -259,8 +264,8 @@ theorem isWeightedUniformEquioscillatingOn_invWeight_X_Icc :
 theorem not_isWeightedUniformEquioscillatingOn_invWeight_one_X_Icc :
     let f : C(Set.Icc (1 : ℝ) 2, ℝ) := Polynomial.X.toContinuousMapOn (Set.Icc (1 : ℝ) 2)
     have hf : ∀ t : Set.Icc (1 : ℝ) 2, 0 < f t := fun t ↦ by
-      have : f t = t.1 := by simp [f]
-      linarith [t.2.1]
+      have : f t = t.val := by simp [f]
+      linarith [t.property.1]
     ¬ IsWeightedUniformEquioscillatingOn 1 2 0 (invWeight f hf) f (Polynomial.C (1 : ℝ)) := by
   intro f hf heq
   obtain ⟨_, x, hx, σ, _, hσ, halt⟩ := isWeightedUniformEquioscillatingOn_iff.mp heq

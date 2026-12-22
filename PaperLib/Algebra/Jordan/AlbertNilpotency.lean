@@ -48,6 +48,8 @@ None; all results are stated on canonical `Mathlib`, `TauCeti`, and `PaperLib` c
   Vol. 39, American Mathematical Society, 1968. ISBN: `978-0-8218-1039-2`.
 - R. D. Schafer, *An Introduction to Nonassociative Algebras*, Pure and Applied Mathematics,
   Vol. 22, Academic Press, 1966. ISBN: `978-0-12-622750-5`.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -4,8 +4,8 @@ public import Mathlib.Data.ENat.Lattice
 public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
-import PaperLib.GroupTheory.Presentation.Basic
-import PaperLib.GroupTheory.Presentation.Tietze.Deficiency
+import Mathlib.GroupTheory.FreeGroup.Reduce
+import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.PresentedGroup
 
 /-!
@@ -62,6 +62,11 @@ for one-relator groups and minimal normal generator counts:
   `FreeGroup.normalGenRank_eq_two_of_eq_normalClosure_pair`.
 * `Group.isCyclic_of_isOneRelatorGroup_of_finite`,
   `Group.not_isOneRelatorGroup_of_finite_of_not_isCyclic`.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ theorem isOneRelatorPresentation_singleton {α : Type u} (r : FreeGroup α) :
 theorem not_isOneRelatorPresentation_empty {α : Type u} :
     ¬ IsOneRelatorPresentation (∅ : Set (FreeGroup α)) := by
   rintro ⟨r, hr⟩
-  exact Set.empty_ne_singleton r hr
+  exact (Set.singleton_nonempty r).ne_empty hr.symm
 
 /-- Reindexing generators along an equivalence `e : α ≃ β` preserves one-relator presentations. -/
 theorem isOneRelatorPresentation_image_freeGroupCongr_iff {α : Type u} {β : Type v}
@@ -166,17 +171,17 @@ private lemma small_alphabet_of_mulEquiv_presentedGroup_singleton {G : Type u} [
   classical
   let supp : Finset α := (r.toWord.map Prod.fst).toFinset
   have hinj : Function.Injective
-      (fun x : {a : α // a ∉ supp} ↦ e.symm (PresentedGroup.of (rels := {r}) x.1)) := by
+      (fun x : {a : α // a ∉ supp} ↦ e.symm (PresentedGroup.of (rels := {r}) x.val)) := by
     intro x y hxy
-    have hof : (PresentedGroup.of (rels := {r}) x.1 : PresentedGroup ({r} : Set (FreeGroup α))) =
-        PresentedGroup.of y.1 := e.symm.injective hxy
-    have hx : x.1 ∉ r.toWord.map Prod.fst := by
-      simpa [supp] using x.2
+    have hof : (PresentedGroup.of (rels := {r}) x.val : PresentedGroup ({r} : Set (FreeGroup α))) =
+        PresentedGroup.of y.val := e.symm.injective hxy
+    have hx : x.val ∉ r.toWord.map Prod.fst := by
+      simpa [supp] using x.property
     obtain ⟨φ, hφx, hφne⟩ := exists_hom_int_of_notMem_relator_support r hx
     by_contra hne
-    have hval : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
-    have h1 : φ (PresentedGroup.of x.1) = φ (PresentedGroup.of y.1) := congrArg φ hof
-    rw [hφx, hφne y.1 hval.symm] at h1
+    have hval : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
+    have h1 : φ (PresentedGroup.of x.val) = φ (PresentedGroup.of y.val) := congrArg φ hof
+    rw [hφx, hφne y.val hval.symm] at h1
     exact (by decide : Multiplicative.ofAdd (1 : ℤ) ≠ 1) h1
   have hsmall_compl : Small.{u} {a : α // a ∉ supp} := small_of_injective hinj
   have hsmall_supp : Small.{u} {a : α // a ∈ supp} := inferInstance
@@ -255,7 +260,7 @@ theorem isOneRelatorGroup_freeGroup (α : Type u) :
         rcases Set.mem_singleton_iff.mp hx with rfl
         exact one_mem _
   let e : FreeGroup α ≃* PresentedGroup ({(1 : FreeGroup α)} : Set (FreeGroup α)) :=
-    (PresentedGroup.emptyRelatorsEquiv α).symm.trans
+    (PresentedGroup.emptyEquivFreeGroup (α := α)).symm.trans
       (PresentedGroup.equivOfNormalClosureEq hnorm)
   exact ⟨⟨α, 1, ⟨e⟩⟩⟩
 
@@ -586,14 +591,62 @@ theorem isCyclic_of_isOneRelatorGroup_of_finite {G : Type u} [Group G]
     Finite.of_injective (fun a : α ↦ (⟨a, hcov a⟩ : supp)) fun a b h ↦ congrArg Subtype.val h
   have hcard_le : Nat.card α ≤ 1 := by
     by_contra hgt
-    have hge2 : 2 ≤ Nat.card α := Nat.lt_of_not_ge hgt
-    have hpos : 0 <
-        PresentedGroup.deficiency ({r} : Set (FreeGroup α)) (Set.finite_singleton r) := by
-      rw [PresentedGroup.deficiency_singleton]
-      omega
-    have hinfP : Infinite (PresentedGroup ({r} : Set (FreeGroup α))) :=
-      PresentedGroup.infinite_of_pos_deficiency ({r} : Set (FreeGroup α))
-        (Set.finite_singleton r) hpos
+    have : Finite α := hfinα
+    have hge2 : 1 < Nat.card α := Nat.lt_of_not_ge hgt
+    have : Nontrivial α := Finite.one_lt_card_iff_nontrivial.mp hge2
+    obtain ⟨a, b, hab⟩ := exists_pair_ne α
+    let eaHom : FreeGroup α →* Multiplicative ℤ :=
+      FreeGroup.lift fun x ↦ if x = a then Multiplicative.ofAdd (1 : ℤ) else 1
+    let ebHom : FreeGroup α →* Multiplicative ℤ :=
+      FreeGroup.lift fun x ↦ if x = b then Multiplicative.ofAdd (1 : ℤ) else 1
+    have hlift_comb (u v : ℤ) (w : FreeGroup α) :
+        FreeGroup.lift (fun x ↦ if x = a then Multiplicative.ofAdd u else
+          if x = b then Multiplicative.ofAdd v else 1) w =
+          Multiplicative.ofAdd
+            (u * Multiplicative.toAdd (eaHom w) + v * Multiplicative.toAdd (ebHom w)) := by
+      induction w using FreeGroup.induction_on with
+      | one => simp
+      | of x =>
+        by_cases hxa : x = a
+        · subst hxa; simp [eaHom, ebHom, hab]
+        · by_cases hxb : x = b
+          · subst hxb; simp [eaHom, ebHom, hxa]
+          · simp [eaHom, ebHom, hxa, hxb]
+      | inv_of x ih =>
+        rw [MonoidHom.map_inv, eaHom.map_inv, ebHom.map_inv, ih, toAdd_inv, toAdd_inv, ← ofAdd_neg]
+        congr 1; ring
+      | mul w₁ w₂ ih₁ ih₂ =>
+        rw [MonoidHom.map_mul, eaHom.map_mul, ebHom.map_mul, ih₁, ih₂, toAdd_mul, toAdd_mul,
+          ← ofAdd_add]
+        congr 1; ring
+    have hex_nontriv : ∃ (u v : ℤ), (u ≠ 0 ∨ v ≠ 0) ∧
+        u * Multiplicative.toAdd (eaHom r) + v * Multiplicative.toAdd (ebHom r) = 0 := by
+      by_cases hea : Multiplicative.toAdd (eaHom r) = 0
+      · exact ⟨1, 0, Or.inl one_ne_zero, by simp [hea]⟩
+      · exact ⟨Multiplicative.toAdd (ebHom r), -Multiplicative.toAdd (eaHom r),
+          Or.inr (neg_ne_zero.mpr hea), by ring⟩
+    obtain ⟨u, v, huv, hzero⟩ := hex_nontriv
+    let f : α → Multiplicative ℤ :=
+      fun x ↦ if x = a then Multiplicative.ofAdd u else
+        if x = b then Multiplicative.ofAdd v else 1
+    have hf : ∀ w ∈ ({r} : Set (FreeGroup α)), FreeGroup.lift f w = 1 := by
+      intro w hw
+      rw [Set.mem_singleton_iff.mp hw, hlift_comb u v r, hzero]
+      rfl
+    let φ : PresentedGroup ({r} : Set (FreeGroup α)) →* Multiplicative ℤ :=
+      PresentedGroup.toGroup hf
+    have hinfP : Infinite (PresentedGroup ({r} : Set (FreeGroup α))) := by
+      rcases huv with hu | hv
+      · refine Infinite.of_injective (fun k : ℤ ↦ PresentedGroup.of a ^ k) fun k₁ k₂ hk ↦ ?_
+        have h1 := congrArg (fun x ↦ Multiplicative.toAdd (φ x)) hk
+        simp only [map_zpow, φ, PresentedGroup.toGroup.of, f, ite_true, toAdd_zpow, toAdd_ofAdd,
+          zsmul_eq_mul] at h1
+        exact mul_right_cancel₀ hu h1
+      · refine Infinite.of_injective (fun k : ℤ ↦ PresentedGroup.of b ^ k) fun k₁ k₂ hk ↦ ?_
+        have h1 := congrArg (fun x ↦ Multiplicative.toAdd (φ x)) hk
+        simp only [map_zpow, φ, PresentedGroup.toGroup.of, f, hab.symm, ite_false, ite_true,
+          toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] at h1
+        exact mul_right_cancel₀ hv h1
     exact not_finite (PresentedGroup ({r} : Set (FreeGroup α)))
   have hsub : Subsingleton α :=
     Finite.card_le_one_iff_subsingleton.mp hcard_le

@@ -35,6 +35,11 @@ kernels and the log-coordinate unitary equivalence with $L^2(\mathbb{R})$.
 * `Complex.bergmanLogEquiv`: the unitary equivalence
   $L^2(\mathbb{R}) \simeq_{\mathrm{li}} L^2((0, \infty), \mu_{\alpha})$ in logarithmic
   coordinates.
+
+## References
+
+* Artur Blois, Osmar R. Severiano, *Dynamics for affine composition operators on weighted
+  Bergman space of a half plane*, arXiv:2506.15822 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexConjugate InnerProductSpace ENNReal
@@ -224,7 +229,7 @@ private lemma memLp_mul_exp_neg_Ioi_of_memLp_bergmanLaplace {α x : ℝ} (hα : 
   refine (hFsq.const_mul C).mono' (h_aesm.norm.pow 2) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
   rw [Real.norm_of_nonneg (sq_nonneg _), norm_mul, Complex.norm_exp, mul_pow,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   have hre : (-(x : ℂ) * (t : ℂ)).re = -x * t := by simp
   rw [hre, show (2 : ℕ) * (-x * t) = -(2 * x) * t by push_cast; ring]
   have hbd : t ^ (α + 1) * Real.exp (-(2 * x) * t) ≤ ((α + 1) / (2 * x)) ^ (α + 1) :=
@@ -325,7 +330,7 @@ private lemma lintegral_weightedArea_eq_lintegral_bergmanLaplace {α : ℝ} (hα
         ((fun z : ℂ ↦ ENNReal.ofReal (‖f z‖ ^ 2)) ⁻¹' s)) :=
       (continuousOn_iff_continuous_domRestrict.mp hcont).measurable hs
     have himg :=
-      (MeasurableEmbedding.subtype_coe
+      (MeasurableEmbedding.subtypeVal
         isOpen_openRightHalfPlane.measurableSet).measurableSet_image.mpr hsub
     convert himg using 1
     ext z; simp [and_comm]
@@ -414,7 +419,7 @@ private lemma integral_rpow_mul_exp_neg_complex_Ioi {β : ℝ} (hβ : 0 < β) {w
         (by linarith) (mul_pos two_pos hr)
       refine hint.congr_fun (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht.le β),
-        Complex.norm_exp, mul_pow, ← Real.exp_nat_mul, ← Real.rpow_natCast,
+        Complex.norm_exp, mul_pow, ← Real.exp_natCast_mul, ← Real.rpow_natCast,
         ← Real.rpow_mul ht.le]
       have hre : (-(r : ℂ) * (t : ℂ)).re = -r * t := by simp
       rw [hre]; push_cast; ring_nf
@@ -523,7 +528,7 @@ private lemma memLp_and_eLpNorm_laplace_eq {α : ℝ} (hα : -1 < α) {F : ℝ �
       rw [halfPlaneLaplaceExt_of_mem_openRightHalfPlane _ hmem, ← hslice_eq y]
     have hnorm_σ : ∀ t : ℝ, ‖σ t‖ ^ 2 * Real.exp (-2 * r * t) =
         ‖F t‖ ^ 2 * Real.exp (-2 * x * t) := fun t ↦ by
-      simp only [σ, norm_mul, Complex.norm_exp, mul_pow, ← Real.exp_nat_mul]
+      simp only [σ, norm_mul, Complex.norm_exp, mul_pow, ← Real.exp_natCast_mul]
       have hre : (-(r : ℂ) * (t : ℂ)).re = -r * t := by simp
       rw [hre, mul_assoc, ← Real.exp_add]
       congr 2; simp only [Nat.cast_ofNat, r]; ring
@@ -540,7 +545,8 @@ private lemma memLp_and_eLpNorm_laplace_eq {α : ℝ} (hα : -1 < α) {F : ℝ �
   refine ⟨?_, hlint⟩
   have haesm_w : AEStronglyMeasurable (halfPlaneLaplace F) (weightedHalfPlaneAreaMeasure α) :=
     aestronglyMeasurable_weightedHalfPlaneAreaMeasure_of_continuousOn hdiff.continuousOn
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) haesm_w]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) haesm_w]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, one_div]
   have hfin : ∫⁻ t, ‖F t‖ₑ ^ 2 ∂bergmanLaplaceMeasure α < ⊤ := by
     have h := hF.eLpNorm_lt_top
@@ -659,17 +665,17 @@ private lemma shifted_hardy_of_bergman {α : ℝ} (hα : -1 < α)
 private lemma surjective_laplaceMap {α : ℝ} (hα : -1 < α) :
     Function.Surjective (laplaceMap hα) := by
   intro f
-  choose σ hσ using fun ε : {r : ℝ // 0 < r} ↦ shifted_hardy_of_bergman hα f ε.2
+  choose σ hσ using fun ε : {r : ℝ // 0 < r} ↦ shifted_hardy_of_bergman hα f ε.property
   let σ1 : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) := σ ⟨1, one_pos⟩
   let F : ℝ → ℂ := fun t ↦ (σ1 : ℝ → ℂ) t * exp (t : ℂ)
   have hF_aesm : AEStronglyMeasurable F (volume.restrict (Ioi (0 : ℝ))) :=
     (Lp.aestronglyMeasurable σ1).mul (Continuous.aestronglyMeasurable (by fun_prop))
   have hσ_ae : ∀ ε : {r : ℝ // 0 < r},
       (σ ε : ℝ → ℂ) =ᵐ[volume.restrict (Ioi (0 : ℝ))]
-        fun t : ℝ ↦ F t * exp (-(ε.1 : ℂ) * (t : ℂ)) := by
+        fun t : ℝ ↦ F t * exp (-(ε.val : ℂ) * (t : ℂ)) := by
     intro ε
     let g₁ : ℝ → ℂ := fun t ↦ (σ ε : ℝ → ℂ) t * exp (-(1 : ℂ) * (t : ℂ))
-    let g₂ : ℝ → ℂ := fun t ↦ (σ1 : ℝ → ℂ) t * exp (-(ε.1 : ℂ) * (t : ℂ))
+    let g₂ : ℝ → ℂ := fun t ↦ (σ1 : ℝ → ℂ) t * exp (-(ε.val : ℂ) * (t : ℂ))
     have hg₁ : MemLp g₁ 2 (volume.restrict (Ioi (0 : ℝ))) := by
       refine (Lp.memLp (σ ε)).mono
         ((Lp.aestronglyMeasurable (σ ε)).mul (Continuous.aestronglyMeasurable (by fun_prop))) ?_
@@ -683,10 +689,10 @@ private lemma surjective_laplaceMap {α : ℝ} (hα : -1 < α) :
         ((Lp.aestronglyMeasurable σ1).mul (Continuous.aestronglyMeasurable (by fun_prop))) ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
       rw [norm_mul, Complex.norm_exp]
-      have hre : (-(ε.1 : ℂ) * (t : ℂ)).re = -ε.1 * t := by simp
+      have hre : (-(ε.val : ℂ) * (t : ℂ)).re = -ε.val * t := by simp
       rw [hre]
       exact mul_le_of_le_one_right (norm_nonneg _)
-        (Real.exp_le_one_iff.mpr (by nlinarith [ε.2]))
+        (Real.exp_le_one_iff.mpr (by nlinarith [ε.property]))
     have hdiff_zero : ∀ w : ℝ, 0 < w → halfPlaneLaplace (g₁ - g₂) (w : ℂ) = 0 := by
       intro w hw
       have hwmem : (w : ℂ) ∈ openRightHalfPlane := by simp [mem_openRightHalfPlane_iff, hw]
@@ -695,10 +701,10 @@ private lemma surjective_laplaceMap {α : ℝ} (hα : -1 < α) :
           halfPlaneLaplace (σ ε : ℝ → ℂ) ((w : ℂ) + (1 : ℂ)) := by
         simpa [g₁] using halfPlaneLaplace_shift_eq (F := (σ ε : ℝ → ℂ)) 1 (w : ℂ)
       have h2 : halfPlaneLaplace g₂ (w : ℂ) =
-          halfPlaneLaplace (σ1 : ℝ → ℂ) ((w : ℂ) + (ε.1 : ℂ)) :=
-        halfPlaneLaplace_shift_eq (F := (σ1 : ℝ → ℂ)) ε.1 (w : ℂ)
+          halfPlaneLaplace (σ1 : ℝ → ℂ) ((w : ℂ) + (ε.val : ℂ)) :=
+        halfPlaneLaplace_shift_eq (F := (σ1 : ℝ → ℂ)) ε.val (w : ℂ)
       rw [h1, h2, ← hσ ε _ (by simp [mem_openRightHalfPlane_iff]; linarith),
-        ← hσ ⟨1, one_pos⟩ _ (by simp [mem_openRightHalfPlane_iff]; linarith [ε.2])]
+        ← hσ ⟨1, one_pos⟩ _ (by simp [mem_openRightHalfPlane_iff]; linarith [ε.property])]
       congr 1; push_cast; ring
     have hae_sub := ae_eq_zero_Ioi_of_forall_halfPlaneLaplace_eq_zero (hg₁.sub hg₂) hdiff_zero
     filter_upwards [hae_sub] with t ht
@@ -709,8 +715,8 @@ private lemma surjective_laplaceMap {α : ℝ} (hα : -1 < α) :
         = (σ ε : ℝ → ℂ) t * (exp (-(1 : ℂ) * (t : ℂ)) * exp (t : ℂ)) := by
             rw [← Complex.exp_add]; simp
       _ = (σ ε : ℝ → ℂ) t * exp (-(1 : ℂ) * (t : ℂ)) * exp (t : ℂ) := by ring
-      _ = (σ1 : ℝ → ℂ) t * exp (-(ε.1 : ℂ) * (t : ℂ)) * exp (t : ℂ) := hmul
-      _ = (σ1 : ℝ → ℂ) t * exp (t : ℂ) * exp (-(ε.1 : ℂ) * (t : ℂ)) := by ring
+      _ = (σ1 : ℝ → ℂ) t * exp (-(ε.val : ℂ) * (t : ℂ)) * exp (t : ℂ) := hmul
+      _ = (σ1 : ℝ → ℂ) t * exp (t : ℂ) * exp (-(ε.val : ℂ) * (t : ℂ)) := by ring
   have hlint : ∫⁻ z, ‖f z‖ₑ ^ 2 ∂weightedHalfPlaneAreaMeasure α =
       ∫⁻ t, ‖F t‖ₑ ^ 2 ∂bergmanLaplaceMeasure α := by
     refine lintegral_weightedArea_eq_lintegral_bergmanLaplace hα f.continuousOn hF_aesm ?_
@@ -729,7 +735,7 @@ private lemma surjective_laplaceMap {α : ℝ} (hα : -1 < α) :
     have hae_norm : (fun t : ℝ ↦ ‖(σr : ℝ → ℂ) t‖ ^ 2 * Real.exp (-2 * r * t)) =ᵐ[
         volume.restrict (Ioi (0 : ℝ))] fun t : ℝ ↦ ‖F t‖ ^ 2 * Real.exp (-2 * x * t) := by
       filter_upwards [hσ_ae ⟨r, hr⟩] with t ht
-      rw [ht, norm_mul, Complex.norm_exp, mul_pow, ← Real.exp_nat_mul, mul_assoc,
+      rw [ht, norm_mul, Complex.norm_exp, mul_pow, ← Real.exp_natCast_mul, mul_assoc,
         ← Real.exp_add]
       have hre : (-(r : ℂ) * (t : ℂ)).re = -r * t := by simp
       rw [hre]; congr 2; simp only [Nat.cast_ofNat, r]; ring
@@ -750,7 +756,8 @@ private lemma surjective_laplaceMap {α : ℝ} (hα : -1 < α) :
   have hF_mem : MemLp F 2 (bergmanLaplaceMeasure α) := by
     have hF_bm : AEStronglyMeasurable F (bergmanLaplaceMeasure α) :=
       hF_aesm.mono_ac (withDensity_absolutelyContinuous _ _)
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hF_bm]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hF_bm]
     simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, one_div]
     have hf_fin : ∫⁻ z, ‖f z‖ₑ ^ 2 ∂weightedHalfPlaneAreaMeasure α < ⊤ := by
       have h := f.memLp.eLpNorm_lt_top
@@ -823,7 +830,7 @@ private lemma memLp_reproducingKernelLaplaceFun {α : ℝ} (hα : -1 < α) (u : 
       (continuous_const.mul (Real.continuous_rpow_const (by linarith)))).mul (by fun_prop)
   rw [memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable,
     integrable_bergmanLaplaceMeasure_iff hα]
-  have hu : 0 < (u : ℂ).re := mem_openRightHalfPlane_iff.mp u.2
+  have hu : 0 < (u : ℂ).re := mem_openRightHalfPlane_iff.mp u.property
   have hint : IntegrableOn
       (fun t : ℝ ↦ (2 ^ α / Real.Gamma (α + 1)) * (t ^ (α + 1) * Real.exp (-(2 * (u : ℂ).re) * t)))
       (Ioi (0 : ℝ)) :=
@@ -836,7 +843,7 @@ private lemma memLp_reproducingKernelLaplaceFun {α : ℝ} (hα : -1 < α) (u : 
   have htpos : 0 < t ^ (α + 1) := Real.rpow_pos_of_pos ht (α + 1)
   have hnn : 0 ≤ 2 ^ α / Real.Gamma (α + 1) * t ^ (α + 1) := by positivity
   simp only [reproducingKernelLaplaceFun, smul_eq_mul, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg hnn, Complex.norm_exp, mul_pow, ← Real.exp_nat_mul]
+    Real.norm_of_nonneg hnn, Complex.norm_exp, mul_pow, ← Real.exp_natCast_mul]
   have hre : (-star (u : ℂ) * (t : ℂ)).re = -(u : ℂ).re * t := by simp
   rw [hre]
   have hexp : (2 : ℕ) * (-(u : ℂ).re * t) = -(2 * (u : ℂ).re) * t := by push_cast; ring
@@ -879,7 +886,7 @@ theorem reproducingKernel_def {α : ℝ} (hα : -1 < α) (u : openRightHalfPlane
   have hae : (reproducingKernelLaplace hα u : ℝ → ℂ) =ᵐ[volume.restrict (Ioi (0 : ℝ))]
       reproducingKernelLaplaceFun α u :=
     (ae_eq_bergmanLaplaceMeasure_iff hα).mp (reproducingKernelLaplace_coeFn_ae hα u)
-  rw [apply_eq_halfPlaneLaplace_symm hα f u.2, halfPlaneLaplace_def]
+  rw [apply_eq_halfPlaneLaplace_symm hα f u.property, halfPlaneLaplace_def]
   refine integral_congr_ae ?_
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioi] with t ht (htpos : 0 < t)
   rw [ht, RCLike.inner_apply, Complex.real_smul]
@@ -937,7 +944,7 @@ theorem reproducingKernel_apply {α : ℝ} (hα : -1 < α) (u : openRightHalfPla
   rw [setIntegral_congr_fun measurableSet_Ioi hfun, integral_const_mul]
   have hzu : z + star (u : ℂ) ∈ openRightHalfPlane := by
     simp only [mem_openRightHalfPlane_iff, add_re, star_def, conj_re]
-    linarith [mem_openRightHalfPlane_iff.mp hz, mem_openRightHalfPlane_iff.mp u.2]
+    linarith [mem_openRightHalfPlane_iff.mp hz, mem_openRightHalfPlane_iff.mp u.property]
   rw [integral_rpow_mul_exp_neg_complex_Ioi (by linarith : 0 < α + 1) hzu]
   have hG : Real.Gamma (α + 1 + 1) = (α + 1) * Real.Gamma (α + 1) :=
     Real.Gamma_add_one (by linarith)
@@ -959,9 +966,9 @@ theorem reproducingKernel_apply {α : ℝ} (hα : -1 < α) (u : openRightHalfPla
     rw [← inner_reproducingKernel hα u (reproducingKernel hα u)]
     simp [Complex.ofReal_pow]
   have hre := congrArg Complex.re hinner
-  rw [Complex.ofReal_re, reproducingKernel_apply hα u u.2] at hre
+  rw [Complex.ofReal_re, reproducingKernel_apply hα u u.property] at hre
   rw [hre]
-  have hu : 0 < (u : ℂ).re := mem_openRightHalfPlane_iff.mp u.2
+  have hu : 0 < (u : ℂ).re := mem_openRightHalfPlane_iff.mp u.property
   have hsum : (u : ℂ) + star (u : ℂ) = ((2 * (u : ℂ).re : ℝ) : ℂ) := by
     rw [star_def, Complex.add_conj]
   rw [hsum, ← Complex.ofReal_cpow (by positivity), ← Complex.ofReal_div, Complex.ofReal_re,
@@ -980,7 +987,7 @@ theorem reproducingKernel_apply {α : ℝ} (hα : -1 < α) (u : openRightHalfPla
   rw [h, norm_zero, zero_pow two_ne_zero] at hsq
   have hpos : 0 < (α + 1) / (4 * (u : ℂ).re ^ (α + 2)) :=
     div_pos (by linarith)
-      (mul_pos (by norm_num) (Real.rpow_pos_of_pos (mem_openRightHalfPlane_iff.mp u.2) _))
+      (mul_pos (by norm_num) (Real.rpow_pos_of_pos (mem_openRightHalfPlane_iff.mp u.property) _))
   linarith
 
 /-- Adjoint action of a bounded composition operator on reproducing kernels:
@@ -993,7 +1000,7 @@ theorem adjoint_compOp_reproducingKernel {α : ℝ} (hα : -1 < α) {φ : ℂ �
   rw [eq_reproducingKernel_iff hα ⟨φ u, hφu⟩]
   intro f
   rw [ContinuousLinearMap.adjoint_inner_left, inner_reproducingKernel,
-    (isCompositionOp_iff.mp hT) f u u.2]
+    (isCompositionOp_iff.mp hT) f u u.property]
 
 /-- For `α > -1`, `HalfPlaneWeightedBergmanSpace α` is nontrivial, witnessed by
 `reproducingKernel hα ⟨1, _⟩ ≠ 0`. -/
@@ -1162,13 +1169,13 @@ private lemma memLp_bergmanLogForwardFun {α : ℝ} (hα : -1 < α)
     (g : Lp ℂ 2 (volume : Measure ℝ)) :
     MemLp (bergmanLogForwardFun α (g : ℝ → ℂ)) 2 (bergmanLaplaceMeasure α) := by
   have ⟨_, heq⟩ := eLpNorm_bergmanLogForwardFun hα (Lp.aestronglyMeasurable g)
-  exact memLp_iff.mpr (heq.symm ▸ (Lp.memLp g).eLpNorm_lt_top)
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr (heq.symm ▸ (Lp.memLp g).eLpNorm_lt_top)
 
 private lemma memLp_bergmanLogInverseFun {α : ℝ} (hα : -1 < α)
     (F : Lp ℂ 2 (bergmanLaplaceMeasure α)) :
     MemLp (bergmanLogInverseFun α (F : ℝ → ℂ)) 2 (volume : Measure ℝ) := by
   have ⟨_, heq⟩ := eLpNorm_bergmanLogInverseFun hα (Lp.aestronglyMeasurable F)
-  exact memLp_iff.mpr (heq.symm ▸ (Lp.memLp F).eLpNorm_lt_top)
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr (heq.symm ▸ (Lp.memLp F).eLpNorm_lt_top)
 
 /-- The log-coordinate unitary equivalence
 `Lp ℂ 2 volume ≃ₗᵢ[ℂ] Lp ℂ 2 (bergmanLaplaceMeasure α)` for `α > -1`, mapping

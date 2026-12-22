@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.RandomMatrixUniversality.BGG.ExteriorExclusion
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Intermediate Spectral Exterior Exclusion
@@ -115,7 +116,7 @@ private lemma norm_wignerMinorShift_le_of_schur {N : ℕ} (hN : 1 ≤ N)
     (hoff : ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im)) :
@@ -225,7 +226,7 @@ private lemma spectralExclusion_on_weak {c₁ c₂ c₃ M_1 : ℝ}
   have hoff_i (i : Fin N) (j : {u : Fin N // u ≠ i}) :
       ‖∑ u : {u // u ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) j u *
-            A u.1 i‖ ≤
+            A u.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im) := by
@@ -236,10 +237,10 @@ private lemma spectralExclusion_on_weak {c₁ c₂ c₃ M_1 : ℝ}
     rw [h2, minorImDiag_def] at h1
     exact h1
   have hquad_i (i : Fin N) :
-      ‖star (fun u : {u // u ≠ i} ↦ A u.1 i) ⬝ᵥ
+      ‖star (fun u : {u // u ≠ i} ↦ A u.val i) ⬝ᵥ
             ((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-              fun u : {u // u ≠ i} ↦ A u.1 i) -
-          ∑ j : {u // u ≠ i}, (S i j.1 : ℂ) *
+              fun u : {u // u ≠ i} ↦ A u.val i) -
+          ∑ j : {u // u ≠ i}, (S i j.val : ℂ) *
             (((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
         B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -442,10 +443,10 @@ private lemma spectralExclusion_on_weak {c₁ c₂ c₃ M_1 : ℝ}
           ≤ 2 * (2 * (N : ℝ) ^ (-(71 / 240 : ℝ))) :=
             mul_le_mul hrt2_le hsqrt_im (Real.sqrt_nonneg _) zero_le_two
         _ = 4 * (N : ℝ) ^ (-(71 / 240 : ℝ)) := by ring
-    have hquad_bd : ‖star (fun u : {u // u ≠ i} ↦ A u.1 i) ⬝ᵥ
+    have hquad_bd : ‖star (fun u : {u // u ≠ i} ↦ A u.val i) ⬝ᵥ
           ((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-            fun u : {u // u ≠ i} ↦ A u.1 i) -
-        ∑ j : {u // u ≠ i}, (S i j.1 : ℂ) *
+            fun u : {u // u ≠ i} ↦ A u.val i) -
+        ∑ j : {u // u ≠ i}, (S i j.val : ℂ) *
           (((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
         4 * (N : ℝ) ^ (-(65 / 240 : ℝ)) := by
       calc _ ≤ ((N : ℝ) * B) * Real.sqrt (2 * (2 * Φ) / ((N : ℝ) * z.im)) :=
@@ -626,7 +627,7 @@ private lemma spectralExclusion_contra {c₁ c₂ c₃ M_1 : ℝ}
         have hoff_i (j : {u : Fin N // u ≠ i}) :
             ‖∑ u : {u // u ≠ i},
                 (((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) j u *
-                  A u.1 i‖ ≤
+                  A u.val i‖ ≤
               Real.sqrt B * Real.sqrt
                 (((((A.submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹) j j).im / z.im) := by
@@ -844,11 +845,11 @@ private lemma spectralExclusion_contra {c₁ c₂ c₃ M_1 : ℝ}
     have hm1 : mN_lam = resolventTransform (A.spectralMeasure hA : Measure ℝ) z_lam := by
       rw [Matrix.resolventTransform_spectralMeasure A hA
         (hA.notMem_spectrum_of_im_ne_zero (by simpa [hz_lam_im] using hη_pos.ne'))]
-      simp [mN_lam, Matrix.trace]
+      simp [mN_lam, Matrix.normalizedResolventTrace_def, Matrix.trace]
     have hm2 : mN = resolventTransform (A.spectralMeasure hA : Measure ℝ) z := by
       rw [Matrix.resolventTransform_spectralMeasure A hA
         (hA.notMem_spectrum_of_im_ne_zero (by simpa [hz_im] using hη_pos.ne'))]
-      simp [mN, Matrix.trace]
+      simp [mN, Matrix.normalizedResolventTrace_def, Matrix.trace]
     have hsub := norm_resolventTransform_sub_le (μ := (A.spectralMeasure hA : Measure ℝ))
       (z := z_lam) (w := z) (by rw [hz_lam_im]; exact hη_pos.ne')
       (by rw [hz_im]; exact hη_pos.ne')
@@ -1038,7 +1039,7 @@ theorem intermediate_spectral_exclusion_pi {c₁ c₂ c₃ M_1 C_K σ D : ℝ}
         (1 / 80 : ℝ) ≤ 1)
     nlinarith only [hNK'_le, h1, hN_pos]
   have hν' : ∀ e, HasSubgaussianMGF id K' (ν e) :=
-    fun e ↦ PaperLib.Probability.hasSubgaussianMGF_of_le (hν e) (le_max_left _ _)
+    fun e ↦ (hν e).mono (le_max_left _ _)
   let S : Fin N → Fin N → ℝ := fun i j ↦ ∫ r, r ^ 2 ∂(ν (upperIdx i j))
   let z_pt (a : Fin (4 * N ^ 6 + 1)) : ℂ := localLawGridPt N η_max η_min a (Fin.last _)
   have hz_im (a : Fin (4 * N ^ 6 + 1)) : (z_pt a).im = η_min := by

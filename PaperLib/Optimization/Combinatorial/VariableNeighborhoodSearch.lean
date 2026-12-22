@@ -208,9 +208,9 @@ theorem vndSweep_def [LT α] (f : X → α) (N : Fin m → X → X) (x : X) :
 
 private lemma vndSweepFrom_spec [LT α] (f : X → α) (N : Fin m → X → X) (x : X) (k : ℕ) :
     ((vndSweepFrom f N k x).1 = true ∧
-      ∃ i : Fin m, k ≤ i.1 ∧ f (N i x) < f x ∧ (vndSweepFrom f N k x).2 = N i x) ∨
+      ∃ i : Fin m, k ≤ i.val ∧ f (N i x) < f x ∧ (vndSweepFrom f N k x).2 = N i x) ∨
     ((vndSweepFrom f N k x).1 = false ∧ (vndSweepFrom f N k x).2 = x ∧
-      ∀ i : Fin m, k ≤ i.1 → ¬ f (N i x) < f x) := by
+      ∀ i : Fin m, k ≤ i.val → ¬ f (N i x) < f x) := by
   induction h : m - k generalizing k with
   | zero =>
     rw [vndSweepFrom_of_ge f N (by omega)]
@@ -225,9 +225,9 @@ private lemma vndSweepFrom_spec [LT α] (f : X → α) (N : Fin m → X → X) (
       rcases ih (k + 1) (by omega) with ⟨ht, i, hi, hlt, heq⟩ | ⟨hf, heq, hall⟩
       · exact Or.inl ⟨ht, i, by omega, hlt, heq⟩
       · refine Or.inr ⟨hf, heq, fun i hi ↦ ?_⟩
-        by_cases hik : k + 1 ≤ i.1
+        by_cases hik : k + 1 ≤ i.val
         · exact hall i hik
-        · exact (Fin.ext (show i.1 = k by omega) : i = ⟨k, hk⟩) ▸ hnot
+        · exact (Fin.ext (show i.val = k by omega) : i = ⟨k, hk⟩) ▸ hnot
 
 /-- `vndSweep` preserves any feasibility predicate closed under `N` at `x`. -/
 theorem vndSweep_preserves [LT α] {Feas : X → Prop} {f : X → α} {N : Fin m → X → X} {x : X}
@@ -406,14 +406,14 @@ otherwise rejecting and returning `(k.1 + 1, x)`. -/
 noncomputable def gvnsRound (k : Fin m) (x : X) : ℕ × X :=
   let x₁ := shake k x
   let x₂ := (vndLoop f vnd vndFuel x₁).2
-  by classical exact if f x₂ < f x then (0, x₂) else (k.1 + 1, x)
+  by classical exact if f x₂ < f x then (0, x₂) else (k.val + 1, x)
 
 /-- Definitional formula for `gvnsRound`. -/
 theorem gvnsRound_def (k : Fin m) (x : X) :
     gvnsRound f shake vnd vndFuel k x =
       let x₁ := shake k x
       let x₂ := (vndLoop f vnd vndFuel x₁).2
-      (by classical exact if f x₂ < f x then (0, x₂) else (k.1 + 1, x)) := by
+      (by classical exact if f x₂ < f x then (0, x₂) else (k.val + 1, x)) := by
   rw [gvnsRound]
 
 section GVNSRoundLemmas
@@ -431,7 +431,7 @@ theorem gvnsRound_of_lt {k : Fin m} {x : X}
 @[simp, grind =]
 theorem gvnsRound_of_not_lt {k : Fin m} {x : X}
     (h : ¬ f (vndLoop f vnd vndFuel (shake k x)).2 < f x) :
-    gvnsRound f shake vnd vndFuel k x = (k.1 + 1, x) := by
+    gvnsRound f shake vnd vndFuel k x = (k.val + 1, x) := by
   classical simp [gvnsRound_def, h]
 
 /-- `gvnsRound` resets the shaking index to `0` iff VND after shaking strictly improves `f x`. -/
@@ -925,7 +925,7 @@ example :
       (k : Fin 2) (x : Fin 3),
       let x₂ := (vndLoop f vnd 2 (shake k x)).2
       f x₂ < f (shake k x) ∧ ¬ f x₂ < f x ∧
-        gvnsRound f shake vnd 2 k x = (k.1 + 1, x) := by
+        gvnsRound f shake vnd 2 k x = (k.val + 1, x) := by
   refine ⟨witnessObj, rejectShake, rejectVnd, ⟨1, by decide⟩, 2, ?_, ?_, ?_⟩
   · change witnessObj (vndLoop witnessObj rejectVnd 2 1).2 < witnessObj 1
     rw [vndLoop_rejectVnd_one]; decide

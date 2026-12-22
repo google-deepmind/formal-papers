@@ -10,17 +10,15 @@ For a commutative semiring (or ring) `R` and a symmetric `R`-bimodule `M`, the t
 extension `TrivSqZeroExt R M` carries the augmentation homomorphism
 `TrivSqZeroExt.fstHom R R M : TrivSqZeroExt R M →ₐ[R] R` whose kernel is the square-zero ideal
 `TrivSqZeroExt.kerIdeal R M`. This module develops the membership, nilpotency, and degeneracy API
-of `kerIdeal R M`, functorial `R`-algebra equivalences induced by `R`-linear equivalences of the
-module summand, the `R`-linear identification `kerIdeal R M ≃ₗ[R] M`, the canonical quotient
-`R`-algebra and ring isomorphisms `(TrivSqZeroExt R M ⧸ kerIdeal R M) ≃ₐ[R] R`, split ideals of
-the form `J ⊕ N`, the order isomorphisms identifying ideals below `kerIdeal R M` with `R`-submodules
-of `M` and ideals above `kerIdeal R M` with ideals of `R`, and a concrete principal ideal of
-`TrivSqZeroExt ℤ ℤ` that is incomparable with `kerIdeal ℤ ℤ` and does not split as `J ⊕ N`.
+of `kerIdeal R M`, pullback invariance of `kerIdeal` along `TrivSqZeroExt.map`, the `R`-linear
+identification `kerIdeal R M ≃ₗ[R] M`, the canonical quotient `R`-algebra and ring isomorphisms
+`(TrivSqZeroExt R M ⧸ kerIdeal R M) ≃ₐ[R] R`, split ideals of the form `J ⊕ N`, the order
+isomorphisms identifying ideals below `kerIdeal R M` with `R`-submodules of `M` and ideals above
+`kerIdeal R M` with ideals of `R`, and a concrete principal ideal of `TrivSqZeroExt ℤ ℤ` that is
+incomparable with `kerIdeal ℤ ℤ` and does not split as `J ⊕ N`.
 
 ## Main definitions
 
-- `PaperLib.TrivSqZeroExt.mapAlgEquiv`: functorial `R`-algebra isomorphism
-  `TrivSqZeroExt R M ≃ₐ[R] TrivSqZeroExt R N` associated to `e : M ≃ₗ[R] N`.
 - `PaperLib.TrivSqZeroExt.kerIdealLinearEquiv`: canonical `R`-linear isomorphism
   `kerIdeal R M ≃ₗ[R] M`.
 - `PaperLib.TrivSqZeroExt.quotientKerIdealAlgEquiv`,
@@ -59,6 +57,8 @@ of `M` and ideals above `kerIdeal R M` with ideals of `R`, and a concrete princi
 - D. D. Anderson and M. Winders, *Idealization of a Module*, J. Commut. Algebra **1** (2009),
   no. 1, 3–56, doi:10.1216/jca-2009-1-1-3.
 - N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, ISBN 3-540-64243-9.
+* C. Bakkari, S. Kabbaj, N. Mahdou, *Trivial extensions defined by Prufer conditions*,
+  arXiv:0808.0275 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -77,7 +77,7 @@ variable {R M : Type*} [CommSemiring R]
 variable (R M) in
 /-- `TrivSqZeroExt.kerIdeal R M` is the ring-homomorphism kernel of the augmentation projection
 `TrivSqZeroExt.fstHom R R M`. -/
-theorem kerIdeal_def : kerIdeal R M = RingHom.ker (fstHom R R M) :=
+theorem kerIdeal_def : kerIdeal R M = RingHom.ker (fstHom R R M : TrivSqZeroExt R M →+* R) :=
   rfl
 
 /-- An element `x : TrivSqZeroExt R M` belongs to `TrivSqZeroExt.kerIdeal R M` if and only if its
@@ -143,69 +143,9 @@ end AugmentationIdeal
 
 section Functoriality
 
-variable {R M N P : Type*} [CommSemiring R]
+variable {R M N : Type*} [CommSemiring R]
   [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M]
   [AddCommMonoid N] [Module R N] [Module Rᵐᵒᵖ N] [IsCentralScalar R N]
-  [AddCommMonoid P] [Module R P] [Module Rᵐᵒᵖ P] [IsCentralScalar R P]
-
-/-- An `R`-linear equivalence `e : M ≃ₗ[R] N` of symmetric `R`-bimodules induces a canonical
-`R`-algebra equivalence `TrivSqZeroExt R M ≃ₐ[R] TrivSqZeroExt R N` acting as the identity on `R`
-and as `e` on the module summand. -/
-@[expose] def mapAlgEquiv (e : M ≃ₗ[R] N) : TrivSqZeroExt R M ≃ₐ[R] TrivSqZeroExt R N :=
-  AlgEquiv.ofAlgHom (map e.toLinearMap) (map e.symm.toLinearMap)
-    (by
-      apply algHom_ext
-      intro n
-      simp)
-    (by
-      apply algHom_ext
-      intro m
-      simp)
-
-/-- Definitional unfolding of `PaperLib.TrivSqZeroExt.mapAlgEquiv` in terms of `TrivSqZeroExt.map`
-applied to `e.toLinearMap` and `e.symm.toLinearMap`. -/
-theorem mapAlgEquiv_def (e : M ≃ₗ[R] N) :
-    mapAlgEquiv e =
-      AlgEquiv.ofAlgHom (map e.toLinearMap) (map e.symm.toLinearMap)
-        (by
-          apply algHom_ext
-          intro n
-          simp)
-        (by
-          apply algHom_ext
-          intro m
-          simp) :=
-  rfl
-
-/-- Applying `PaperLib.TrivSqZeroExt.mapAlgEquiv e` to `x` evaluates
-`TrivSqZeroExt.map e.toLinearMap x`. -/
-@[simp, grind =]
-theorem mapAlgEquiv_apply (e : M ≃ₗ[R] N) (x : TrivSqZeroExt R M) :
-    mapAlgEquiv e x = map e.toLinearMap x :=
-  rfl
-
-/-- The inverse of `PaperLib.TrivSqZeroExt.mapAlgEquiv e` is
-`PaperLib.TrivSqZeroExt.mapAlgEquiv e.symm`. -/
-@[simp, grind =]
-theorem mapAlgEquiv_symm (e : M ≃ₗ[R] N) :
-    (mapAlgEquiv e).symm = mapAlgEquiv e.symm :=
-  rfl
-
-/-- `PaperLib.TrivSqZeroExt.mapAlgEquiv` sends the identity linear equivalence to
-`AlgEquiv.refl`. -/
-@[simp]
-theorem mapAlgEquiv_refl :
-    mapAlgEquiv (LinearEquiv.refl R M) = AlgEquiv.refl := by
-  apply AlgEquiv.ext
-  intro x
-  ext <;> simp
-
-/-- `PaperLib.TrivSqZeroExt.mapAlgEquiv` preserves composition of `R`-linear equivalences. -/
-theorem mapAlgEquiv_trans (e₁ : M ≃ₗ[R] N) (e₂ : N ≃ₗ[R] P) :
-    mapAlgEquiv (e₁.trans e₂) = (mapAlgEquiv e₁).trans (mapAlgEquiv e₂) := by
-  apply AlgEquiv.ext
-  intro x
-  ext <;> simp
 
 /-- Pulling back the augmentation ideal `TrivSqZeroExt.kerIdeal R N` along `TrivSqZeroExt.map f`
 for any `R`-linear map `f : M →ₗ[R] N` recovers `TrivSqZeroExt.kerIdeal R M`. -/
@@ -225,21 +165,21 @@ variable (R M) in
 /-- The canonical `R`-linear equivalence `kerIdeal R M ≃ₗ[R] M` between the augmentation ideal of
 `TrivSqZeroExt R M` and the module summand `M`, given by `snd` and `inr`. -/
 @[expose] def kerIdealLinearEquiv : kerIdeal R M ≃ₗ[R] M where
-  toFun x := x.1.snd
+  toFun x := x.val.snd
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun m := ⟨inr m, inr_mem_kerIdeal m⟩
-  left_inv x := Subtype.ext ((mem_kerIdeal_iff_inr R M x.1).mp x.2).symm
+  left_inv x := Subtype.ext ((mem_kerIdeal_iff_inr R M x.val).mp x.property).symm
   right_inv _ := rfl
 
 /-- Definitional unfolding of `PaperLib.TrivSqZeroExt.kerIdealLinearEquiv`. -/
 theorem kerIdealLinearEquiv_def :
     kerIdealLinearEquiv R M =
-      { toFun := fun x ↦ x.1.snd
+      { toFun := fun x ↦ x.val.snd
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         invFun := fun m ↦ ⟨inr m, inr_mem_kerIdeal m⟩
-        left_inv := fun x ↦ Subtype.ext ((mem_kerIdeal_iff_inr R M x.1).mp x.2).symm
+        left_inv := fun x ↦ Subtype.ext ((mem_kerIdeal_iff_inr R M x.val).mp x.property).symm
         right_inv := fun _ ↦ rfl } :=
   rfl
 
@@ -247,7 +187,7 @@ theorem kerIdealLinearEquiv_def :
 `x.1.snd`. -/
 @[simp, grind =]
 theorem kerIdealLinearEquiv_apply (x : kerIdeal R M) :
-    kerIdealLinearEquiv R M x = x.1.snd :=
+    kerIdealLinearEquiv R M x = x.val.snd :=
   rfl
 
 /-- The inverse of `PaperLib.TrivSqZeroExt.kerIdealLinearEquiv R M` maps `m : M` to
@@ -394,7 +334,7 @@ and ideals of `TrivSqZeroExt R M` contained in the augmentation ideal `kerIdeal 
   toFun N :=
     ⟨prodIdeal ⊥ N (fun r hr m ↦ by rw [Ideal.mem_bot.mp hr, zero_smul]; exact N.zero_mem),
       fun _ hx ↦ mem_kerIdeal_iff.mpr (Ideal.mem_bot.mp hx.1)⟩
-  invFun I := (I.1.restrictScalars R).comap (inrHom R M)
+  invFun I := (I.val.restrictScalars R).comap (inrHom R M)
   left_inv N := by
     ext m
     simp
@@ -407,7 +347,7 @@ and ideals of `TrivSqZeroExt R M` contained in the augmentation ideal `kerIdeal 
       have hx : x = inr x.snd := (mem_kerIdeal_iff_inr R M x).mp (mem_kerIdeal_iff.mpr hx1)
       exact hx ▸ hx2
     · intro hx
-      have hker : x ∈ kerIdeal R M := I.2 hx
+      have hker : x ∈ kerIdeal R M := I.property hx
       refine ⟨mem_kerIdeal_iff.mp hker, ?_⟩
       have hxeq : x = inr x.snd := (mem_kerIdeal_iff_inr R M x).mp hker
       exact hxeq ▸ hx
@@ -460,7 +400,7 @@ variable (R M) in
 preimage `fst⁻¹(J) = J ⊕ M` and `I ≥ kerIdeal R M` to `inl⁻¹(I)`. -/
 @[expose] def idealOrderIsoIdealGEKerIdeal : Ideal R ≃o Set.Ici (kerIdeal R M) where
   toFun J := ⟨J.comap (fstHom R R M).toRingHom, Ideal.comap_mono bot_le⟩
-  invFun I := I.1.comap (inlHom R M)
+  invFun I := I.val.comap (inlHom R M)
   left_inv J := by
     ext r
     simp
@@ -471,11 +411,11 @@ preimage `fst⁻¹(J) = J ⊕ M` and `I ≥ kerIdeal R M` to `inl⁻¹(I)`. -/
     constructor
     · intro hx
       rw [← inl_fst_add_inr_snd_eq x]
-      exact I.1.add_mem hx (I.2 (inr_mem_kerIdeal x.snd))
+      exact I.val.add_mem hx (I.property (inr_mem_kerIdeal x.snd))
     · intro hx
       have hsub : inl x.fst = x - inr x.snd := eq_sub_of_add_eq (inl_fst_add_inr_snd_eq x)
       rw [hsub]
-      exact I.1.sub_mem hx (I.2 (inr_mem_kerIdeal x.snd))
+      exact I.val.sub_mem hx (I.property (inr_mem_kerIdeal x.snd))
   map_rel_iff' {J₁ J₂} := by
     constructor
     · intro h r hr

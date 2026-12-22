@@ -57,6 +57,11 @@ convergence dichotomy:
   `MeasureTheory.Martingale.ae_limsup_div_sqrt_predictableQuadVariation_le`,
   `MeasureTheory.Martingale.ae_dichotomy_predictableQuadVariation`: upper LIL on the divergence
   event and almost-sure convergence/LIL dichotomy.
+
+## References
+
+* José G. Llorente, Artur Nicolau, *The Law of the iterated logaritm for smooth functions*,
+  arXiv:2605.20018 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -497,7 +502,7 @@ private lemma martingale_stoppedProcess_of_memLp_two {Ω : Type*} {m0 : Measurab
 
 private def qvExitTime {Ω : Type*} {m0 : MeasurableSpace Ω}
     (X : ℕ → Ω → ℝ) (ℱ : Filtration ℕ m0) (μ : Measure Ω) (v : ℝ) : Ω → WithTop ℕ :=
-  hittingAfter (fun k ω ↦ predictableQuadVariation X ℱ μ (k + 1) ω) (Set.Ioi v) 0
+  fun ω ↦ Function.hittingAfter (fun k ↦ predictableQuadVariation X ℱ μ (k + 1) ω) (Set.Ioi v) 0
 
 private lemma isStoppingTime_qvExitTime {Ω : Type*} {m0 : MeasurableSpace Ω}
     (X : ℕ → Ω → ℝ) (ℱ : Filtration ℕ m0) (μ : Measure Ω) (v : ℝ) :
@@ -512,7 +517,7 @@ private lemma predictableQuadVariation_le_of_lt_qvExitTime {Ω : Type*} {m0 : Me
   by_contra hgt
   push Not at hgt
   have hle : qvExitTime X ℱ μ v ω ≤ (k : WithTop ℕ) :=
-    hittingAfter_le_iff.mpr ⟨k, ⟨Nat.zero_le k, le_rfl⟩, hgt⟩
+    Function.hittingAfter_le_iff.mpr ⟨k, ⟨Nat.zero_le k, le_rfl⟩, hgt⟩
   exact not_lt_of_ge hle hk
 
 private lemma qvExitTime_eq_top_of_forall_le {Ω : Type*} {m0 : MeasurableSpace Ω}
@@ -522,7 +527,7 @@ private lemma qvExitTime_eq_top_of_forall_le {Ω : Type*} {m0 : MeasurableSpace 
   by_contra hne
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp hne
   have hle : qvExitTime X ℱ μ v ω ≤ (r : WithTop ℕ) := hr.symm.le
-  obtain ⟨j, _, hj⟩ := hittingAfter_le_iff.mp hle
+  obtain ⟨j, _, hj⟩ := Function.hittingAfter_le_iff.mp hle
   exact not_lt_of_ge (hall (j + 1)) hj
 
 private lemma le_qvExitTime_of_predictableQuadVariation_le {Ω : Type*} {m0 : MeasurableSpace Ω}
@@ -535,7 +540,7 @@ private lemma le_qvExitTime_of_predictableQuadVariation_le {Ω : Type*} {m0 : Me
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hlt)
   have hrn : r < n := WithTop.coe_lt_coe.mp (hr.trans_lt hlt)
   have hle : qvExitTime X ℱ μ v ω ≤ (r : WithTop ℕ) := hr.symm.le
-  obtain ⟨j, ⟨_, hjr⟩, hj⟩ := hittingAfter_le_iff.mp hle
+  obtain ⟨j, ⟨_, hjr⟩, hj⟩ := Function.hittingAfter_le_iff.mp hle
   have hjr' : j ≤ r := by simpa using hjr
   have hV_le : predictableQuadVariation X ℱ μ (j + 1) ω ≤ v :=
     (hmono (by omega : j + 1 ≤ n)).trans hVn
@@ -692,15 +697,15 @@ private lemma three_lt_exp_two : (3 : ℝ) < Real.exp 2 := by
   have h2 : (3 : ℝ) < (2.7182818283 : ℝ) ^ 2 := by norm_num
   calc (3 : ℝ) < (2.7182818283 : ℝ) ^ 2 := h2
     _ < (Real.exp 1) ^ 2 := pow_lt_pow_left₀ h1 (by positivity) (by norm_num)
-    _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+    _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
 
 private lemma exp_exp_one_lt_sixteen : Real.exp (Real.exp 1) < (16 : ℝ) := by
   have hexp_lt : Real.exp 1 < (49 / 18 : ℝ) := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hpow : (Real.exp (Real.exp 1)) ^ 18 < (16 : ℝ) ^ 18 := by
     calc (Real.exp (Real.exp 1)) ^ 18 < (Real.exp (49 / 18 : ℝ)) ^ 18 :=
           pow_lt_pow_left₀ (Real.exp_lt_exp.mpr hexp_lt) (Real.exp_pos _).le (by norm_num)
-      _ = Real.exp 49 := by rw [← Real.exp_nat_mul]; norm_num
-      _ = (Real.exp 1) ^ 49 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 49 := by rw [← Real.exp_natCast_mul]; norm_num
+      _ = (Real.exp 1) ^ 49 := by rw [← Real.exp_natCast_mul]; norm_num
       _ < (27183 / 10000 : ℝ) ^ 49 :=
           pow_lt_pow_left₀ (lt_trans Real.exp_one_lt_d9 (by norm_num)) (Real.exp_pos _).le
             (by norm_num)
@@ -716,7 +721,7 @@ private lemma one_lt_log_log_of_sixteen_le {x : ℝ} (hx : 16 ≤ x) :
 private lemma log_two_gt_half : (1 / 2 : ℝ) < Real.log 2 := by
   have h1 : Real.exp 1 < (4 : ℝ) := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have h2 : (Real.exp (1 / 2 : ℝ)) ^ 2 < 2 ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
     exact h1
   have hexp : Real.exp (1 / 2 : ℝ) < 2 :=

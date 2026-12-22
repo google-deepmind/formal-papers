@@ -41,6 +41,11 @@ and single-element extension fiber equivalences.
 ## Formalization notes
 
 None.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -544,44 +549,46 @@ lemma mem_blockLeaders_iff (π : FinPartition n) (i : Fin n) :
 
 /-- The minimum element `blockMin π B` of a block `B ∈ π.blocks`. -/
 noncomputable def blockMin (π : FinPartition n) (B : π.blocks) : Fin n :=
-  B.1.min' (π.nonempty_of_mem_blocks B.2)
+  B.val.min' (π.nonempty_of_mem_blocks B.property)
 
 /-- `blockMin π B` belongs to `B`. -/
-lemma blockMin_mem (π : FinPartition n) (B : π.blocks) : π.blockMin B ∈ B.1 :=
-  Finset.min'_mem B.1 (π.nonempty_of_mem_blocks B.2)
+lemma blockMin_mem (π : FinPartition n) (B : π.blocks) : π.blockMin B ∈ B.val :=
+  Finset.min'_mem B.val (π.nonempty_of_mem_blocks B.property)
 
 /-- `blockMin π B` is a block leader of `π`. -/
 lemma blockMin_mem_blockLeaders (π : FinPartition n) (B : π.blocks) :
     π.blockMin B ∈ π.blockLeaders := by
   rw [mem_blockLeaders_iff]
   intro j hj
-  have hB : B.1 = π.block (π.blockMin B) := π.eq_block_of_mem_blocks B.2 (π.blockMin_mem B)
-  have hjB : j ∈ B.1 := hB ▸ (mem_block_iff π _ j).mpr hj
-  exact Finset.min'_le B.1 j hjB
+  have hB : B.val = π.block (π.blockMin B) := π.eq_block_of_mem_blocks B.property (π.blockMin_mem B)
+  have hjB : j ∈ B.val := hB ▸ (mem_block_iff π _ j).mpr hj
+  exact Finset.min'_le B.val j hjB
 
 /-- The map `blockMin π` is injective on `π.blocks`. -/
 theorem blockMin_injective (π : FinPartition n) : Function.Injective π.blockMin := by
   intro B₁ B₂ h
   apply Subtype.ext
-  have h1 : B₁.1 = π.block (π.blockMin B₁) := π.eq_block_of_mem_blocks B₁.2 (π.blockMin_mem B₁)
-  have h2 : B₂.1 = π.block (π.blockMin B₂) := π.eq_block_of_mem_blocks B₂.2 (π.blockMin_mem B₂)
+  have h1 : B₁.val = π.block (π.blockMin B₁) :=
+      π.eq_block_of_mem_blocks B₁.property (π.blockMin_mem B₁)
+  have h2 : B₂.val = π.block (π.blockMin B₂) :=
+      π.eq_block_of_mem_blocks B₂.property (π.blockMin_mem B₂)
   rw [h1, h2, h]
 
 /-- `π.blocks` and `π.blockLeaders` are in canonical bijection via `blockMin` and `block`. -/
 noncomputable def blocksEquivLeaders (π : FinPartition n) : π.blocks ≃ π.blockLeaders where
   toFun B := ⟨π.blockMin B, π.blockMin_mem_blockLeaders B⟩
-  invFun i := ⟨π.block i.1, π.block_mem_blocks i.1⟩
+  invFun i := ⟨π.block i.val, π.block_mem_blocks i.val⟩
   left_inv B := by
     apply Subtype.ext
-    exact (π.eq_block_of_mem_blocks B.2 (π.blockMin_mem B)).symm
+    exact (π.eq_block_of_mem_blocks B.property (π.blockMin_mem B)).symm
   right_inv i := by
     apply Subtype.ext
-    have hmin_mem : π.blockMin ⟨π.block i.1, π.block_mem_blocks i.1⟩ ∈ π.block i.1 :=
-      π.blockMin_mem ⟨π.block i.1, π.block_mem_blocks i.1⟩
-    have hle1 : π.blockMin ⟨π.block i.1, π.block_mem_blocks i.1⟩ ≤ i.1 :=
-      Finset.min'_le (π.block i.1) i.1 (π.self_mem_block i.1)
-    have hle2 : i.1 ≤ π.blockMin ⟨π.block i.1, π.block_mem_blocks i.1⟩ :=
-      (mem_blockLeaders_iff π i.1).mp i.2 _ ((mem_block_iff π i.1 _).mp hmin_mem)
+    have hmin_mem : π.blockMin ⟨π.block i.val, π.block_mem_blocks i.val⟩ ∈ π.block i.val :=
+      π.blockMin_mem ⟨π.block i.val, π.block_mem_blocks i.val⟩
+    have hle1 : π.blockMin ⟨π.block i.val, π.block_mem_blocks i.val⟩ ≤ i.val :=
+      Finset.min'_le (π.block i.val) i.val (π.self_mem_block i.val)
+    have hle2 : i.val ≤ π.blockMin ⟨π.block i.val, π.block_mem_blocks i.val⟩ :=
+      (mem_blockLeaders_iff π i.val).mp i.property _ ((mem_block_iff π i.val _).mp hmin_mem)
     exact le_antisymm hle1 hle2
 
 /-- The number of block leaders equals `π.numBlocks`. -/
@@ -596,15 +603,15 @@ noncomputable def blockEquiv (π : FinPartition n) : Fin π.numBlocks ≃ π.blo
 
 /-- The `r`-th block of `π` in increasing order of least elements. -/
 noncomputable def blockOfIndex (π : FinPartition n) (r : Fin π.numBlocks) : Finset (Fin n) :=
-  (π.blockEquiv r).1
+  (π.blockEquiv r).val
 
 /-- Unfolding formula for `FinPartition.blockOfIndex`. -/
 lemma blockOfIndex_def (π : FinPartition n) (r : Fin π.numBlocks) :
-    π.blockOfIndex r = (π.blockEquiv r).1 := rfl
+    π.blockOfIndex r = (π.blockEquiv r).val := rfl
 
 /-- Every indexed block `π.blockOfIndex r` lies in `π.blocks`. -/
 lemma blockOfIndex_mem_blocks (π : FinPartition n) (r : Fin π.numBlocks) :
-    π.blockOfIndex r ∈ π.blocks := (π.blockEquiv r).2
+    π.blockOfIndex r ∈ π.blocks := (π.blockEquiv r).property
 
 /-- The canonical block enumeration `r ↦ blockMin π (blockEquiv π r)` is strictly increasing. -/
 theorem strictMono_blockMin_blockEquiv (π : FinPartition n) :
@@ -612,13 +619,13 @@ theorem strictMono_blockMin_blockEquiv (π : FinPartition n) :
   intro r₁ r₂ hr
   dsimp only
   have h1 : π.blockMin (π.blockEquiv r₁) =
-      (π.blockLeaders.orderIsoOfFin π.card_blockLeaders r₁).1 := by
+      (π.blockLeaders.orderIsoOfFin π.card_blockLeaders r₁).val := by
     have := congrArg Subtype.val
       (π.blocksEquivLeaders.apply_symm_apply
         (π.blockLeaders.orderIsoOfFin π.card_blockLeaders r₁))
     simpa [blockEquiv, blocksEquivLeaders] using this
   have h2 : π.blockMin (π.blockEquiv r₂) =
-      (π.blockLeaders.orderIsoOfFin π.card_blockLeaders r₂).1 := by
+      (π.blockLeaders.orderIsoOfFin π.card_blockLeaders r₂).val := by
     have := congrArg Subtype.val
       (π.blocksEquivLeaders.apply_symm_apply
         (π.blockLeaders.orderIsoOfFin π.card_blockLeaders r₂))
@@ -649,7 +656,7 @@ theorem one_le_mergerSizes {π π' : FinPartition n} (h : π ≤ π') (r : Fin �
 theorem sum_mergerSizes {π π' : FinPartition n} (h : π ≤ π') :
     ∑ r : Fin π'.numBlocks, mergerSizes π π' r = π.numBlocks := by
   have hbij : ∑ r : Fin π'.numBlocks, π.subBlockCount (π'.blockOfIndex r) =
-      ∑ B' : π'.blocks, π.subBlockCount B'.1 :=
+      ∑ B' : π'.blocks, π.subBlockCount B'.val :=
     Fintype.sum_equiv π'.blockEquiv _ _ fun _ ↦ rfl
   rw [show (∑ r : Fin π'.numBlocks, mergerSizes π π' r) =
       ∑ r : Fin π'.numBlocks, π.subBlockCount (π'.blockOfIndex r) from rfl,
@@ -679,7 +686,7 @@ theorem mergerSizes_bot_top_apply (hn : 1 ≤ n) (r : Fin (⊤ : FinPartition n)
   have hsum := sum_mergerSizes (bot_le : (⊥ : FinPartition n) ≤ ⊤)
   have hcard : (⊤ : FinPartition n).numBlocks = 1 := top_numBlocks hn
   have huniq : ∀ s : Fin (⊤ : FinPartition n).numBlocks, s = r := fun s ↦ by
-    ext; have := s.2; have := r.2; omega
+    ext; have := s.isLt; have := r.isLt; omega
   rw [Fintype.sum_eq_single r (fun s hs ↦ (hs (huniq s)).elim), bot_numBlocks] at hsum
   exact hsum
 
@@ -724,9 +731,9 @@ theorem blockIndex_blockMin_blockEquiv (π : FinPartition n) (r : Fin π.numBloc
     π.blockIndex (π.blockMin (π.blockEquiv r)) = r := by
   apply π.blockEquiv.injective
   apply Subtype.ext
-  change π.blockOfIndex (π.blockIndex (π.blockMin (π.blockEquiv r))) = (π.blockEquiv r).1
+  change π.blockOfIndex (π.blockIndex (π.blockMin (π.blockEquiv r))) = (π.blockEquiv r).val
   rw [blockOfIndex_blockIndex]
-  exact (π.eq_block_of_mem_blocks (π.blockEquiv r).2 (π.blockMin_mem (π.blockEquiv r))).symm
+  exact (π.eq_block_of_mem_blocks (π.blockEquiv r).property (π.blockMin_mem (π.blockEquiv r))).symm
 
 /-- `blockIndex π` is surjective onto `Fin π.numBlocks`. -/
 theorem blockIndex_surjective (π : FinPartition n) : Function.Surjective π.blockIndex :=
@@ -740,7 +747,7 @@ theorem blockMin_lt_of_blockIndex_lt (π : FinPartition n) {r₁ r₂ : Fin π.n
     π.blockMin (π.blockEquiv r₁) < j := by
   have hlt := π.strictMono_blockMin_blockEquiv hr
   have hle : π.blockMin (π.blockEquiv r₂) ≤ j :=
-    Finset.min'_le (π.blockEquiv r₂).1 j hj
+    Finset.min'_le (π.blockEquiv r₂).val j hj
   exact lt_of_lt_of_le hlt hle
 
 /-- Lifting a partition `σ : FinPartition π.numBlocks` of the block indices of `π` to a coarser
@@ -780,7 +787,7 @@ lemma projBlocks_rel (π π' : FinPartition n) (r₁ r₂ : Fin π.numBlocks) :
 /-- Equivalence between `{π' : FinPartition n // π ≤ π'}` and `FinPartition π.numBlocks`. -/
 noncomputable def coarseEquiv (π : FinPartition n) :
     {π' : FinPartition n // π ≤ π'} ≃ FinPartition π.numBlocks where
-  toFun π' := π.projBlocks π'.1
+  toFun π' := π.projBlocks π'.val
   invFun σ := ⟨π.liftBlocks σ, π.le_liftBlocks σ⟩
   left_inv := fun ⟨π', h⟩ ↦ by
     apply Subtype.ext
@@ -789,10 +796,10 @@ noncomputable def coarseEquiv (π : FinPartition n) :
     simp only [liftBlocks_rel, projBlocks_rel]
     have hi : π.Rel i (π.blockMin (π.blockEquiv (π.blockIndex i))) := by
       rw [← block_eq_iff, ← blockOfIndex_blockIndex]
-      exact π.eq_block_of_mem_blocks (π.blockEquiv _).2 (π.blockMin_mem _)
+      exact π.eq_block_of_mem_blocks (π.blockEquiv _).property (π.blockMin_mem _)
     have hj : π.Rel j (π.blockMin (π.blockEquiv (π.blockIndex j))) := by
       rw [← block_eq_iff, ← blockOfIndex_blockIndex]
-      exact π.eq_block_of_mem_blocks (π.blockEquiv _).2 (π.blockMin_mem _)
+      exact π.eq_block_of_mem_blocks (π.blockEquiv _).property (π.blockMin_mem _)
     exact ⟨fun hij ↦ π'.rel_trans (h _ _ hi) (π'.rel_trans hij (π'.rel_symm (h _ _ hj))),
       fun hij ↦ π'.rel_trans (π'.rel_symm (h _ _ hi)) (π'.rel_trans hij (h _ _ hj))⟩
   right_inv σ := by
@@ -802,7 +809,7 @@ noncomputable def coarseEquiv (π : FinPartition n) :
 
 @[simp, grind =]
 lemma coarseEquiv_symm_val (π : FinPartition n) (σ : FinPartition π.numBlocks) :
-    (π.coarseEquiv.symm σ).1 = π.liftBlocks σ := rfl
+    (π.coarseEquiv.symm σ).val = π.liftBlocks σ := rfl
 
 /-- Under `liftBlocks`, the blocks of `π.liftBlocks σ` correspond order-isomorphically to the
 blocks of `σ`, so `(π.liftBlocks σ).numBlocks = σ.numBlocks`. -/
@@ -811,11 +818,11 @@ theorem numBlocks_liftBlocks (π : FinPartition n) (σ : FinPartition π.numBloc
   classical
   -- Map each block leader of σ to the corresponding block leader of π
   let f : σ.blockLeaders → (π.liftBlocks σ).blockLeaders := fun r ↦
-    ⟨π.blockMin (π.blockEquiv r.1), by
+    ⟨π.blockMin (π.blockEquiv r.val), by
       rw [mem_blockLeaders_iff]
       intro j hj
       rw [liftBlocks_rel, blockIndex_blockMin_blockEquiv] at hj
-      have hr_le : r.1 ≤ π.blockIndex j := (mem_blockLeaders_iff σ r.1).mp r.2 _ hj
+      have hr_le : r.val ≤ π.blockIndex j := (mem_blockLeaders_iff σ r.val).mp r.property _ hj
       rcases eq_or_lt_of_le hr_le with heq | hlt
       · rw [heq]
         exact Finset.min'_le _ j (π.mem_blockOfIndex_blockIndex j)
@@ -825,27 +832,28 @@ theorem numBlocks_liftBlocks (π : FinPartition n) (σ : FinPartition π.numBloc
     · apply Subtype.ext
       apply π.blockEquiv.injective
       exact π.blockMin_injective (congrArg Subtype.val heq)
-    · refine ⟨⟨π.blockIndex i.1, ?_⟩, ?_⟩
+    · refine ⟨⟨π.blockIndex i.val, ?_⟩, ?_⟩
       · rw [mem_blockLeaders_iff]
         intro s hs
         by_contra! hlt
-        have hrel : (π.liftBlocks σ).Rel i.1 (π.blockMin (π.blockEquiv s)) := by
+        have hrel : (π.liftBlocks σ).Rel i.val (π.blockMin (π.blockEquiv s)) := by
           rw [liftBlocks_rel, blockIndex_blockMin_blockEquiv]
           exact hs
-        have hle : i.1 ≤ π.blockMin (π.blockEquiv s) :=
-          (mem_blockLeaders_iff (π.liftBlocks σ) i.1).mp i.2 _ hrel
-        have hgt : π.blockMin (π.blockEquiv s) < i.1 :=
-          π.blockMin_lt_of_blockIndex_lt hlt (π.mem_blockOfIndex_blockIndex i.1)
+        have hle : i.val ≤ π.blockMin (π.blockEquiv s) :=
+          (mem_blockLeaders_iff (π.liftBlocks σ) i.val).mp i.property _ hrel
+        have hgt : π.blockMin (π.blockEquiv s) < i.val :=
+          π.blockMin_lt_of_blockIndex_lt hlt (π.mem_blockOfIndex_blockIndex i.val)
         exact not_lt_of_ge hle hgt
       · apply Subtype.ext
         dsimp only [f]
-        have hmem := π.mem_blockOfIndex_blockIndex i.1
-        have h1 : π.blockMin (π.blockEquiv (π.blockIndex i.1)) ≤ i.1 :=
-          Finset.min'_le _ i.1 hmem
-        have hrel : (π.liftBlocks σ).Rel i.1 (π.blockMin (π.blockEquiv (π.blockIndex i.1))) := by
+        have hmem := π.mem_blockOfIndex_blockIndex i.val
+        have h1 : π.blockMin (π.blockEquiv (π.blockIndex i.val)) ≤ i.val :=
+          Finset.min'_le _ i.val hmem
+        have hrel : (π.liftBlocks σ).Rel i.val (π.blockMin (π.blockEquiv
+            (π.blockIndex i.val))) := by
           rw [liftBlocks_rel, blockIndex_blockMin_blockEquiv]
-        have h2 : i.1 ≤ π.blockMin (π.blockEquiv (π.blockIndex i.1)) :=
-          (mem_blockLeaders_iff (π.liftBlocks σ) i.1).mp i.2 _ hrel
+        have h2 : i.val ≤ π.blockMin (π.blockEquiv (π.blockIndex i.val)) :=
+          (mem_blockLeaders_iff (π.liftBlocks σ) i.val).mp i.property _ hrel
         exact le_antisymm h1 h2
   rw [← card_blockLeaders, ← card_blockLeaders]
   have hcard := (Fintype.card_of_bijective hbij).symm
@@ -1003,7 +1011,7 @@ lemma restrictNat_def (n : ℕ) (π : Setoid ℕ) :
 /-- Relation characterization for `FinPartition.restrictNat`. -/
 @[simp, grind =]
 lemma restrictNat_rel (n : ℕ) (π : Setoid ℕ) (i j : Fin n) :
-    (restrictNat n π).Rel i j ↔ π.r i.1 j.1 := Iff.rfl
+    (restrictNat n π).Rel i j ↔ π.r i.val j.val := Iff.rfl
 
 /-- Restriction from `Setoid ℕ` is monotone. -/
 theorem restrictNat_mono (n : ℕ) {π₁ π₂ : Setoid ℕ} (h : π₁ ≤ π₂) :
@@ -1084,7 +1092,7 @@ noncomputable def extendStepEquiv {n : ℕ} (σ : FinPartition n) :
   toFun opt := ⟨σ.extendStep opt, σ.restrictLe_extendStep opt⟩
   invFun π' := by
     classical
-    exact if h : ∃ i : Fin n, π'.1.Rel i.castSucc (Fin.last n)
+    exact if h : ∃ i : Fin n, π'.val.Rel i.castSucc (Fin.last n)
       then some (σ.blockIndex h.choose)
       else none
   left_inv opt := by
@@ -1136,7 +1144,7 @@ noncomputable def extendStepEquiv {n : ℕ} (σ : FinPartition n) :
 
 @[simp, grind =]
 lemma extendStepEquiv_apply_val {n : ℕ} (σ : FinPartition n) (opt : Option (Fin σ.numBlocks)) :
-    (σ.extendStepEquiv opt).1 = σ.extendStep opt := rfl
+    (σ.extendStepEquiv opt).val = σ.extendStep opt := rfl
 
 @[simp]
 lemma blockIndex_orderEmbOfFin_blockLeaders {n : ℕ} (σ : FinPartition n) (s : Fin σ.numBlocks) :

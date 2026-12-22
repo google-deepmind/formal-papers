@@ -28,7 +28,8 @@ containing any abelian von Neumann subalgebra.
   `VonNeumannAlgebra.centerCommRing`, `VonNeumannAlgebra.centerMatrixDet`,
   `VonNeumannAlgebra.continuous_centerMatrixDet`, `VonNeumannAlgebra.centerMatrixDet_conj_unitary`.
 * Type classification predicates and center-valued traces:
-  `VonNeumannAlgebra.IsFinite`, `VonNeumannAlgebra.IsTypeIn`, `VonNeumannAlgebra.IsTypeII1`,
+  `PaperLib.Analysis.VonNeumannAlgebra.IsFinite`, `VonNeumannAlgebra.IsTypeIn`,
+  `VonNeumannAlgebra.IsTypeII1`,
   `VonNeumannAlgebra.IsProperlyInfinite`, `VonNeumannAlgebra.HasNoTypeIOddSummand`,
   `VonNeumannAlgebra.HasNoTypeIFiniteSummand`, `VonNeumannAlgebra.IsCenterValuedTrace`,
   `VonNeumannAlgebra.isTypeII1_cornerVonNeumannAlgebra`,
@@ -40,6 +41,11 @@ containing any abelian von Neumann subalgebra.
   `VonNeumannAlgebra.projSupSet_projLe`,
   `VonNeumannAlgebra.exists_proj_apply_dist_lt_of_directedOn`,
   `VonNeumannAlgebra.exists_masa_ge_of_isAbelian`.
+
+## References
+
+* B V Rajarama Bhat, Soumyashant Nayak, P Shankar, *On products of symmetries in von Neumann
+  algebras*, arXiv:2204.00009 (2022) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexOrder ENNReal InnerProductSpace Matrix
@@ -65,7 +71,7 @@ theorem center_isAbelian (M : VonNeumannAlgebra H) : M.center.IsAbelian := by
 
 /-- Multiplication in `M.center` is commutative. -/
 theorem mul_comm_center {M : VonNeumannAlgebra H} (x y : M.center) : x * y = y * x :=
-  Subtype.ext (mul_comm_of_mem_center x.2 (M.center_le y.2))
+  Subtype.ext (mul_comm_of_mem_center x.property (M.center_le y.property))
 
 /-- The commutative ring structure on the center `M.center`, packaged as an explicit definition
 rather than a global orphan instance. -/
@@ -225,22 +231,24 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- A concrete von Neumann algebra `M` is **finite** if its identity projection `1 : M` is
 Murray--von Neumann finite. -/
-def IsFinite (M : VonNeumannAlgebra H) : Prop :=
+def _root_.PaperLib.Analysis.VonNeumannAlgebra.IsFinite (M : VonNeumannAlgebra H) : Prop :=
   StarProjection.IsProjectionFinite M
 
-/-- Definitional unfolding of `VonNeumannAlgebra.IsFinite`. -/
-theorem isFinite_def (M : VonNeumannAlgebra H) :
-    M.IsFinite = StarProjection.IsProjectionFinite M := by
-  rw [IsFinite]
+/-- Definitional unfolding of `PaperLib.Analysis.VonNeumannAlgebra.IsFinite`. -/
+theorem _root_.PaperLib.Analysis.VonNeumannAlgebra.isFinite_def (M : VonNeumannAlgebra H) :
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) = StarProjection.IsProjectionFinite M := by
+  rw [PaperLib.Analysis.VonNeumannAlgebra.IsFinite]
 
 /-- Characterization of finiteness in terms of `StarProjection.IsFiniteProjection (1 : M)`. -/
 @[grind =] theorem isFinite_iff {M : VonNeumannAlgebra H} :
-    M.IsFinite ↔ StarProjection.IsFiniteProjection (1 : M) := by
-  rw [isFinite_def]
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ↔ StarProjection.IsFiniteProjection (1 : M) :=
+      by
+  rw [PaperLib.Analysis.VonNeumannAlgebra.isFinite_def]
   exact StarProjection.isProjectionFinite_iff
 
 /-- Every $*$-projection in a finite von Neumann algebra is Murray--von Neumann finite. -/
-theorem IsFinite.isFiniteProjection {M : VonNeumannAlgebra H} (hM : M.IsFinite) {p : M}
+theorem _root_.PaperLib.Analysis.VonNeumannAlgebra.IsFinite.isFiniteProjection
+  {M : VonNeumannAlgebra H} (hM : (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M)) {p : M}
     (hp : IsStarProjection p) : StarProjection.IsFiniteProjection p := by
   rw [StarProjection.isFiniteProjection_iff]
   refine ⟨hp, fun q hq hqp heq ↦ ?_⟩
@@ -267,19 +275,22 @@ theorem IsFinite.isFiniteProjection {M : VonNeumannAlgebra H} (hM : M.IsFinite) 
     _ = p := by abel
 
 /-- Every abelian concrete von Neumann algebra is finite. -/
-theorem isFinite_of_isAbelian {M : VonNeumannAlgebra H} (hM : M.IsAbelian) : M.IsFinite := by
+theorem isFinite_of_isAbelian {M : VonNeumannAlgebra H} (hM : M.IsAbelian) :
+  (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := by
   rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
   refine ⟨.one M, fun q _ _ ⟨v, hv1, hv2⟩ ↦ ?_⟩
   rw [← hv2, ← hv1]
-  exact Subtype.ext (hM.comm v.2 (star_mem v.2))
+  exact Subtype.ext (hM.comm v.property (star_mem v.property))
 
 /-- Every corner of a finite von Neumann algebra is finite. -/
-theorem IsFinite.cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} (hM : M.IsFinite) {p : M}
+theorem _root_.PaperLib.Analysis.VonNeumannAlgebra.IsFinite.cornerVonNeumannAlgebra
+  {M : VonNeumannAlgebra H} (hM : (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M)) {p : M}
     (hp : IsStarProjection p) :
-    (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp)).IsFinite := by
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite (cornerVonNeumannAlgebra M p.property
+      (isStarProjection_coe hp))) := by
   rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
   refine ⟨.one _, fun q hq _ heq ↦ ?_⟩
-  let emb := cornerEmbed M p.2 (isStarProjection_coe hp)
+  let emb := cornerEmbed M p.property (isStarProjection_coe hp)
   have hemb_one : emb 1 = p := Subtype.ext (liftCornerOp_one (isStarProjection_coe hp))
   have hq' : IsStarProjection (emb q) := ⟨by
       rw [IsIdempotentElem, ← map_mul, hq.isIdempotentElem.eq],
@@ -295,7 +306,7 @@ theorem IsFinite.cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} (hM : M.IsFin
   have hEq : emb q = emb 1 := by
     rw [hemb_one]
     exact (hM.isFiniteProjection hp).eq_of_projLe_of_equiv hq' hqp' heq'
-  exact cornerEmbed_injective M p.2 (isStarProjection_coe hp) hEq
+  exact cornerEmbed_injective M p.property (isStarProjection_coe hp) hEq
 
 /-- A concrete von Neumann algebra `M` is **Type $\mathrm{I}_n$** ($n \ge 1$) if it is nontrivial
 and its identity decomposes as the sum of $n$ pairwise orthogonal, pairwise Murray--von Neumann
@@ -350,8 +361,8 @@ theorem IsTypeIn.exists_halving_of_even {M : VonNeumannAlgebra H} {k : ℕ}
     ∃ E₁ E₂ : M, IsStarProjection E₁ ∧ IsStarProjection E₂ ∧ E₁ * E₂ = 0 ∧
       StarProjection.MurrayVonNeumannEquiv E₁ E₂ ∧ E₁ + E₂ = 1 := by
   obtain ⟨_, _, e, hab, horth, heq, hsum⟩ := isTypeIn_iff.mp hM
-  let i₁ : Fin k → Fin (2 * k) := fun j ↦ ⟨j.1, by omega⟩
-  let i₂ : Fin k → Fin (2 * k) := fun j ↦ ⟨k + j.1, by omega⟩
+  let i₁ : Fin k → Fin (2 * k) := fun j ↦ ⟨j.val, by omega⟩
+  let i₂ : Fin k → Fin (2 * k) := fun j ↦ ⟨k + j.val, by omega⟩
   let E₁ : M := ∑ j : Fin k, e (i₁ j)
   let E₂ : M := ∑ j : Fin k, e (i₂ j)
   have hproj : ∀ i, IsStarProjection (e i) := fun i ↦ (hab i).isStarProjection
@@ -451,18 +462,21 @@ theorem IsTypeIn.exists_halving_of_even {M : VonNeumannAlgebra H} {k : ℕ}
 /-- A concrete von Neumann algebra `M` is **Type $\mathrm{II}_1$** if it is nontrivial, finite,
 and contains no nonzero abelian projections. -/
 def IsTypeII1 (M : VonNeumannAlgebra H) : Prop :=
-  Nontrivial M ∧ M.IsFinite ∧ ∀ p : M, StarProjection.IsAbelianProjection p → p = 0
+  Nontrivial M ∧ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ∧ ∀ p : M,
+    StarProjection.IsAbelianProjection p → p = 0
 
 /-- Definitional unfolding of `VonNeumannAlgebra.IsTypeII1`. -/
 theorem isTypeII1_def (M : VonNeumannAlgebra H) :
     M.IsTypeII1 =
-      (Nontrivial M ∧ M.IsFinite ∧ ∀ p : M, StarProjection.IsAbelianProjection p → p = 0) := by
+      (Nontrivial M ∧ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ∧ ∀ p : M,
+        StarProjection.IsAbelianProjection p → p = 0) := by
   rw [IsTypeII1]
 
 /-- Characterization of `VonNeumannAlgebra.IsTypeII1`. -/
 @[grind =] theorem isTypeII1_iff {M : VonNeumannAlgebra H} :
     M.IsTypeII1 ↔
-      Nontrivial M ∧ M.IsFinite ∧ ∀ p : M, StarProjection.IsAbelianProjection p → p = 0 := by
+      Nontrivial M ∧ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ∧ ∀ p : M,
+        StarProjection.IsAbelianProjection p → p = 0 := by
   rw [isTypeII1_def]
 
 /-- Every Type $\mathrm{II}_1$ von Neumann algebra is nontrivial. -/
@@ -470,7 +484,8 @@ theorem IsTypeII1.nontrivial {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) : Nont
   (isTypeII1_iff.mp hM).1
 
 /-- Every Type $\mathrm{II}_1$ von Neumann algebra is finite. -/
-theorem IsTypeII1.isFinite {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) : M.IsFinite :=
+theorem IsTypeII1.isFinite {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) :
+  (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) :=
   (isTypeII1_iff.mp hM).2.1
 
 /-- Every abelian projection in a Type $\mathrm{II}_1$ von Neumann algebra is zero. -/
@@ -516,21 +531,21 @@ theorem IsProperlyInfinite.isInfiniteProjection_one {M : VonNeumannAlgebra H}
 
 /-- A properly infinite von Neumann algebra is not finite. -/
 theorem IsProperlyInfinite.not_isFinite {M : VonNeumannAlgebra H} (hM : M.IsProperlyInfinite) :
-    ¬ M.IsFinite := fun hfin ↦
+    ¬ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := fun hfin ↦
   hM.isInfiniteProjection_one.not_isFiniteProjection (isFinite_iff.mp hfin)
 
 /-- A concrete von Neumann algebra `M` has **no odd Type $\mathrm{I}$ direct summand** if no
 nonzero central corner $z M$ is of Type $\mathrm{I}_{2k+1}$. -/
 def HasNoTypeIOddSummand (M : VonNeumannAlgebra H) : Prop :=
   ∀ (z : M) (hz : StarProjection.IsCentralStarProjection z), z ≠ 0 → ∀ k : ℕ,
-    ¬ IsTypeIn (cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection))
+    ¬ IsTypeIn (cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection))
         (2 * k + 1)
 
 /-- Definitional unfolding of `VonNeumannAlgebra.HasNoTypeIOddSummand`. -/
 theorem hasNoTypeIOddSummand_def (M : VonNeumannAlgebra H) :
     M.HasNoTypeIOddSummand =
       (∀ (z : M) (hz : StarProjection.IsCentralStarProjection z), z ≠ 0 → ∀ k : ℕ,
-        ¬ IsTypeIn (cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection))
+        ¬ IsTypeIn (cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection))
             (2 * k + 1)) := by
   rw [HasNoTypeIOddSummand]
 
@@ -538,7 +553,7 @@ theorem hasNoTypeIOddSummand_def (M : VonNeumannAlgebra H) :
 @[grind =] theorem hasNoTypeIOddSummand_iff {M : VonNeumannAlgebra H} :
     M.HasNoTypeIOddSummand ↔
       ∀ (z : M) (hz : StarProjection.IsCentralStarProjection z), z ≠ 0 → ∀ k : ℕ,
-        ¬ IsTypeIn (cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection))
+        ¬ IsTypeIn (cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection))
             (2 * k + 1) := by
   rw [hasNoTypeIOddSummand_def]
 
@@ -547,14 +562,14 @@ nonzero central corner $z M$ is of Type $\mathrm{I}_n$ for any $n \in \mathbb{N}
 def HasNoTypeIFiniteSummand (M : VonNeumannAlgebra H) : Prop :=
   ∀ (z : M) (hz : StarProjection.IsCentralStarProjection z), z ≠ 0 → ∀ n : ℕ,
     ¬ IsTypeIn
-      (cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection)) n
+      (cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection)) n
 
 /-- Definitional unfolding of `VonNeumannAlgebra.HasNoTypeIFiniteSummand`. -/
 theorem hasNoTypeIFiniteSummand_def (M : VonNeumannAlgebra H) :
     M.HasNoTypeIFiniteSummand =
       (∀ (z : M) (hz : StarProjection.IsCentralStarProjection z), z ≠ 0 → ∀ n : ℕ,
         ¬ IsTypeIn
-          (cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection)) n) := by
+          (cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection)) n) := by
   rw [HasNoTypeIFiniteSummand]
 
 /-- Characterization of `VonNeumannAlgebra.HasNoTypeIFiniteSummand`. -/
@@ -562,7 +577,7 @@ theorem hasNoTypeIFiniteSummand_def (M : VonNeumannAlgebra H) :
     M.HasNoTypeIFiniteSummand ↔
       ∀ (z : M) (hz : StarProjection.IsCentralStarProjection z), z ≠ 0 → ∀ n : ℕ,
         ¬ IsTypeIn
-          (cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection)) n := by
+          (cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection)) n := by
   rw [hasNoTypeIFiniteSummand_def]
 
 /-- Having no finite Type $\mathrm{I}$ summand implies having no odd Type $\mathrm{I}$ summand. -/
@@ -572,30 +587,31 @@ theorem HasNoTypeIFiniteSummand.hasNoTypeIOddSummand {M : VonNeumannAlgebra H}
     hasNoTypeIFiniteSummand_iff.mp hM z hz hz0 (2 * k + 1)
 
 private lemma cornerEmbed_mul_compressOp {M : VonNeumannAlgebra H} {p : M}
-    (hp : IsStarProjection p) (q : cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp))
+    (hp : IsStarProjection p) (q : cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp))
     (a : M) :
-    cornerEmbed M p.2 (isStarProjection_coe hp) q * a *
-        cornerEmbed M p.2 (isStarProjection_coe hp) q =
-      cornerEmbed M p.2 (isStarProjection_coe hp)
-        (q * ⟨compressOp p.1 a.1,
-          compressOp_mem_cornerVonNeumannAlgebra p.2 (isStarProjection_coe hp) a.2⟩ * q) := by
+    cornerEmbed M p.property (isStarProjection_coe hp) q * a *
+        cornerEmbed M p.property (isStarProjection_coe hp) q =
+      cornerEmbed M p.property (isStarProjection_coe hp)
+        (q * ⟨compressOp p.val a.val,
+          compressOp_mem_cornerVonNeumannAlgebra p.property
+              (isStarProjection_coe hp) a.property⟩ * q) := by
   have hp' := isStarProjection_coe hp
-  have hlr := mul_liftCornerOp_eq hp' q.1
+  have hlr := mul_liftCornerOp_eq hp' q.val
   apply Subtype.ext
-  change liftCornerOp p.1 q.1 * a.1 * liftCornerOp p.1 q.1 =
-    liftCornerOp p.1 (q.1 * compressOp p.1 a.1 * q.1)
+  change liftCornerOp p.val q.val * a.val * liftCornerOp p.val q.val =
+    liftCornerOp p.val (q.val * compressOp p.val a.val * q.val)
   rw [liftCornerOp_mul, liftCornerOp_mul, liftCornerOp_compressOp hp']
-  calc liftCornerOp p.1 q.1 * a.1 * liftCornerOp p.1 q.1
-      = (liftCornerOp p.1 q.1 * p.1) * a.1 * (p.1 * liftCornerOp p.1 q.1) := by
+  calc liftCornerOp p.val q.val * a.val * liftCornerOp p.val q.val
+      = (liftCornerOp p.val q.val * p.val) * a.val * (p.val * liftCornerOp p.val q.val) := by
         rw [hlr.1, hlr.2]
-    _ = liftCornerOp p.1 q.1 * (p.1 * a.1 * p.1) * liftCornerOp p.1 q.1 := by
+    _ = liftCornerOp p.val q.val * (p.val * a.val * p.val) * liftCornerOp p.val q.val := by
         simp only [mul_assoc]
 
 /-- Every nonzero corner of a Type $\mathrm{II}_1$ von Neumann algebra is Type $\mathrm{II}_1$. -/
 theorem isTypeII1_cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} (hM : M.IsTypeII1)
     {p : M} (hp : IsStarProjection p) (hp0 : p ≠ 0) :
-    (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp)).IsTypeII1 := by
-  let emb := cornerEmbed M p.2 (isStarProjection_coe hp)
+    (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp)).IsTypeII1 := by
+  let emb := cornerEmbed M p.property (isStarProjection_coe hp)
   have hemb_one : emb 1 = p := Subtype.ext (liftCornerOp_one (isStarProjection_coe hp))
   rw [isTypeII1_iff]
   refine ⟨nontrivial_iff.mpr ⟨1, 0, fun h ↦ hp0 (by rw [← hemb_one, h, map_zero])⟩,
@@ -605,15 +621,18 @@ theorem isTypeII1_cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} (hM : M.IsTy
     refine ⟨⟨by rw [IsIdempotentElem, ← map_mul, hq.isStarProjection.isIdempotentElem.eq],
       by rw [IsSelfAdjoint, ← map_star, hq.isStarProjection.isSelfAdjoint.star_eq]⟩,
       fun x y ↦ ?_⟩
-    let cx : cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) :=
-      ⟨compressOp p.1 x.1, compressOp_mem_cornerVonNeumannAlgebra p.2 (isStarProjection_coe hp) x.2⟩
-    let cy : cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) :=
-      ⟨compressOp p.1 y.1, compressOp_mem_cornerVonNeumannAlgebra p.2 (isStarProjection_coe hp) y.2⟩
-    have hcomm := congrArg (cornerEmbed M p.2 (isStarProjection_coe hp)) (hq.corner_mul_comm cx cy)
+    let cx : cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) :=
+      ⟨compressOp p.val x.val, compressOp_mem_cornerVonNeumannAlgebra p.property
+          (isStarProjection_coe hp) x.property⟩
+    let cy : cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) :=
+      ⟨compressOp p.val y.val, compressOp_mem_cornerVonNeumannAlgebra p.property
+          (isStarProjection_coe hp) y.property⟩
+    have hcomm := congrArg (cornerEmbed M p.property (isStarProjection_coe hp))
+        (hq.corner_mul_comm cx cy)
     rw [cornerEmbed_mul_compressOp hp q x, cornerEmbed_mul_compressOp hp q y,
       ← map_mul, ← map_mul]
     exact hcomm
-  exact cornerEmbed_injective M p.2 (isStarProjection_coe hp)
+  exact cornerEmbed_injective M p.property (isStarProjection_coe hp)
     (by rw [map_zero]; exact hM.eq_zero_of_isAbelianProjection hq'_ab)
 
 
@@ -627,7 +646,8 @@ theorem IsTypeII1.hasNoTypeIFiniteSummand {M : VonNeumannAlgebra H} (hM : M.IsTy
   obtain ⟨_, hnt, e, hab, _, _, hsum⟩ := isTypeIn_iff.mp hIn
   have hall0 : ∀ i : Fin n, e i = 0 := fun i ↦ hII1.eq_zero_of_isAbelianProjection (hab i)
   have h01 :
-      (0 : cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection)) = 1 := by
+      (0 : cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection)) =
+          1 := by
     rw [← hsum]; simp [hall0]
   have _ := hnt
   exact zero_ne_one h01
@@ -640,7 +660,7 @@ def IsCenterValuedTrace (M : VonNeumannAlgebra H) (τ : M →ₗ[ℂ] M.center) 
   (∀ x : M, 0 ≤ x → 0 ≤ τ x) ∧
   (∀ x : M, τ (star x * x) = 0 → x = 0) ∧
   (∀ x y : M, τ (x * y) = τ (y * x)) ∧
-  (∀ (z : M.center) (x : M), τ (⟨z.1, M.center_le z.2⟩ * x) = z * τ x) ∧
+  (∀ (z : M.center) (x : M), τ (⟨z.val, M.center_le z.property⟩ * x) = z * τ x) ∧
   (∀ x : M, ‖τ x‖ ≤ ‖x‖) ∧
   (∀ x : M, τ (star x) = star (τ x)) ∧
   (∀ (S : Set M) (q₀ : M) (c : M.center), S.Nonempty → (∀ q ∈ S, IsStarProjection q) →
@@ -657,7 +677,7 @@ theorem isCenterValuedTrace_def (M : VonNeumannAlgebra H) (τ : M →ₗ[ℂ] M.
         (∀ x : M, 0 ≤ x → 0 ≤ τ x) ∧
         (∀ x : M, τ (star x * x) = 0 → x = 0) ∧
         (∀ x y : M, τ (x * y) = τ (y * x)) ∧
-        (∀ (z : M.center) (x : M), τ (⟨z.1, M.center_le z.2⟩ * x) = z * τ x) ∧
+        (∀ (z : M.center) (x : M), τ (⟨z.val, M.center_le z.property⟩ * x) = z * τ x) ∧
         (∀ x : M, ‖τ x‖ ≤ ‖x‖) ∧
         (∀ x : M, τ (star x) = star (τ x)) ∧
         (∀ (S : Set M) (q₀ : M) (c : M.center), S.Nonempty → (∀ q ∈ S, IsStarProjection q) →
@@ -675,7 +695,7 @@ theorem isCenterValuedTrace_def (M : VonNeumannAlgebra H) (τ : M →ₗ[ℂ] M.
       (∀ x : M, 0 ≤ x → 0 ≤ τ x) ∧
       (∀ x : M, τ (star x * x) = 0 → x = 0) ∧
       (∀ x y : M, τ (x * y) = τ (y * x)) ∧
-      (∀ (z : M.center) (x : M), τ (⟨z.1, M.center_le z.2⟩ * x) = z * τ x) ∧
+      (∀ (z : M.center) (x : M), τ (⟨z.val, M.center_le z.property⟩ * x) = z * τ x) ∧
       (∀ x : M, ‖τ x‖ ≤ ‖x‖) ∧
       (∀ x : M, τ (star x) = star (τ x)) ∧
       (∀ (S : Set M) (q₀ : M) (c : M.center), S.Nonempty → (∀ q ∈ S, IsStarProjection q) →
@@ -715,7 +735,7 @@ theorem IsCenterValuedTrace.map_mul_comm {M : VonNeumannAlgebra H} {τ : M →�
 /-- A center-valued trace is left $Z(M)$-linear. -/
 theorem IsCenterValuedTrace.map_center_mul {M : VonNeumannAlgebra H} {τ : M →ₗ[ℂ] M.center}
     (hτ : IsCenterValuedTrace M τ) (z : M.center) (x : M) :
-    τ (⟨z.1, M.center_le z.2⟩ * x) = z * τ x :=
+    τ (⟨z.val, M.center_le z.property⟩ * x) = z * τ x :=
   (isCenterValuedTrace_iff.mp hτ).2.2.2.2.1 z x
 
 /-- A center-valued trace is contractive. -/
@@ -755,8 +775,9 @@ theorem IsCenterValuedTrace.map_eq_of_murrayVonNeumannEquiv {M : VonNeumannAlgeb
 /-- A center-valued trace acts as the identity on the center `M.center`. -/
 theorem IsCenterValuedTrace.eq_self_of_mem_center {M : VonNeumannAlgebra H} {τ : M →ₗ[ℂ] M.center}
     (hτ : IsCenterValuedTrace M τ) (z : M.center) :
-    τ ⟨z.1, M.center_le z.2⟩ = z := by
-  have h1 : (⟨z.1, M.center_le z.2⟩ : M) = ⟨z.1, M.center_le z.2⟩ * 1 := (mul_one _).symm
+    τ ⟨z.val, M.center_le z.property⟩ = z := by
+  have h1 : (⟨z.val, M.center_le z.property⟩ : M) = ⟨z.val, M.center_le z.property⟩ * 1 :=
+      (mul_one _).symm
   rw [h1, hτ.map_center_mul, hτ.map_one, mul_one]
 
 /-- Every $*$-projection has nonnegative center-valued trace. -/
@@ -778,7 +799,7 @@ theorem IsCenterValuedTrace.map_le_of_projLe {M : VonNeumannAlgebra H} {τ : M �
 
 /-- Any concrete von Neumann algebra admitting a faithful center-valued trace is finite. -/
 theorem IsCenterValuedTrace.isFinite {M : VonNeumannAlgebra H} {τ : M →ₗ[ℂ] M.center}
-    (hτ : IsCenterValuedTrace M τ) : M.IsFinite := by
+    (hτ : IsCenterValuedTrace M τ) : (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := by
   rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
   refine ⟨.one M, fun q hq hq1 heq ↦ ?_⟩
   have hr : IsStarProjection (1 - q) := hq1.isStarProjection_sub hq (.one M)
@@ -826,7 +847,7 @@ private lemma projSupSubmodule_starProjection_mem {M : VonNeumannAlgebra H} {S :
       rintro _ ⟨v, rfl⟩
       change C ((q : H →L[ℂ] H) v) ∈ projSupSubmodule S
       have hcomm : C * (q : H →L[ℂ] H) = (q : H →L[ℂ] H) * C :=
-        (mem_commutant_iff.mp hC q.1 q.2).symm
+        (mem_commutant_iff.mp hC q.val q.property).symm
       have hCv : C ((q : H →L[ℂ] H) v) = (q : H →L[ℂ] H) (C v) :=
         congrArg (fun T : H →L[ℂ] H ↦ T v) hcomm
       rw [hCv]

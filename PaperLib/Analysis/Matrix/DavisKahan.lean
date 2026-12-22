@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import PaperLib.NumericalAnalysis.LinearAlgebra.GapBound
 public import Mathlib.Analysis.Matrix.Spectrum
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
@@ -27,11 +27,11 @@ finite index type `ι : Type*` as well as sorted `Fin M` eigendecompositions:
 2. **One-dimensional Yu–Wang–Samworth bound (operator norm, Frobenius norm, and `ℓ∞`)**: for
    real symmetric matrices `A` and `Ahat`, an orthonormal eigenbasis `(v, lam)` of `A`, a unit
    eigenvector `vhat` of `Ahat` with eigenvalue `μ` satisfying
-   `|μ - lam j| ≤ spectralNorm (Ahat - A)`, and a positive gap `0 < δ ≤ |lam k - lam j|` (`k ≠ j`),
-   there exists `s ∈ {1, -1}` with
-   `‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * spectralNorm (Ahat - A) / δ`,
-   hence `‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ` and coordinatewise
-   `|vhat i - s * v j i| ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ`.
+   `|μ - lam j| ≤ ‖Ahat - A‖` (for the `ℓ²` operator norm `Matrix.Norms.L2Operator`), and a
+   positive gap `0 < δ ≤ |lam k - lam j|` (`k ≠ j`), there exists `s ∈ {1, -1}` with
+   `‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ` (in `ℓ²` operator norm),
+   hence `‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ` (in Frobenius norm) and
+   coordinatewise `|vhat i - s * v j i| ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ`.
 3. **Antitone neighbor spectral gaps and sorted eigendecompositions**: equivalence between
    `∀ k ≠ j, δ ≤ |lam k - lam j|` and neighbor differences `min (λ_{j-1} - λ_j, λ_j - λ_{j+1})`
    for antitone spectra, `ENNReal` infinite-boundary gap `Matrix.eigenNeighborGap` (with
@@ -50,6 +50,11 @@ finite index type `ι : Type*` as well as sorted `Fin M` eigendecompositions:
   `Matrix.yuWangSamworth_sorted_ennreal_of_dotProduct_nonneg`
 * `Matrix.finTwo_yuWangSamworth_witness`, `Matrix.finTwo_yuWangSamworth_sorted_witness`,
   `Matrix.finOne_unit_eigenvector_aligned`
+
+## References
+
+* Jan O. Bauer, *Correlation Based Principal Loading Analysis*, arXiv:2102.09912 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,10 +114,10 @@ private lemma eigenvalues₀_eq_of_orthogonal_antitone {M : ℕ}
     w.reindex eCard
   have hanti0 : Antitone (lam ∘ eCard.symm) := fun i j hij ↦
     hanti (Fin.mk_le_mk.mpr hij)
-  have hAw0 : ∀ k, A.toEuclideanLin (w0 k) = (lam (eCard.symm k)) • w0 k := fun k ↦ by
-    simpa [w0] using hAw (eCard.symm k)
+  have hAw0 : ∀ k, A.toEuclideanLin (w0.toBasis k) = (lam (eCard.symm k)) • w0.toBasis k :=
+    fun k ↦ by simpa [w0] using hAw (eCard.symm k)
   have hsymm : A.toEuclideanLin.IsSymmetric := Matrix.isSymmetric_toEuclideanLin_iff.mpr hA
-  have heq := hsymm.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace w0 hanti0 hAw0
+  have heq := hsymm.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace w0.toBasis hanti0 hAw0
   funext k
   have hk := congrFun heq (eCard k)
   simpa [Matrix.IsHermitian.eigenvalues₀, eCard] using hk
@@ -185,32 +190,32 @@ for every `k ≠ j` holds if and only if `δ` is at most the left neighbor diffe
 theorem antitone_forall_ne_abs_sub_ge_iff {M : ℕ} {lam : Fin M → ℝ} (hanti : Antitone lam)
     (j : Fin M) (δ : ℝ) :
     (∀ k ≠ j, δ ≤ |lam k - lam j|) ↔
-      (∀ hj : 0 < j.1, δ ≤ lam ⟨j.1 - 1, by omega⟩ - lam j) ∧
-      (∀ hj : j.1 + 1 < M, δ ≤ lam j - lam ⟨j.1 + 1, hj⟩) := by
+      (∀ hj : 0 < j.val, δ ≤ lam ⟨j.val - 1, by omega⟩ - lam j) ∧
+      (∀ hj : j.val + 1 < M, δ ≤ lam j - lam ⟨j.val + 1, hj⟩) := by
   constructor
   · intro h
     refine ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩
-    · have hne : (⟨j.1 - 1, by omega⟩ : Fin M) ≠ j := by
-        intro heq; have hval : j.1 - 1 = j.1 := congrArg Fin.val heq; omega
-      have hge : lam j ≤ lam ⟨j.1 - 1, by omega⟩ :=
+    · have hne : (⟨j.val - 1, by omega⟩ : Fin M) ≠ j := by
+        intro heq; have hval : j.val - 1 = j.val := congrArg Fin.val heq; omega
+      have hge : lam j ≤ lam ⟨j.val - 1, by omega⟩ :=
         hanti (Fin.mk_le_mk.mpr (by omega))
-      simpa [abs_of_nonneg (sub_nonneg.mpr hge)] using h ⟨j.1 - 1, by omega⟩ hne
-    · have hne : (⟨j.1 + 1, hj⟩ : Fin M) ≠ j := by
-        intro heq; have hval : j.1 + 1 = j.1 := congrArg Fin.val heq; omega
-      have hle : lam ⟨j.1 + 1, hj⟩ ≤ lam j :=
+      simpa [abs_of_nonneg (sub_nonneg.mpr hge)] using h ⟨j.val - 1, by omega⟩ hne
+    · have hne : (⟨j.val + 1, hj⟩ : Fin M) ≠ j := by
+        intro heq; have hval : j.val + 1 = j.val := congrArg Fin.val heq; omega
+      have hle : lam ⟨j.val + 1, hj⟩ ≤ lam j :=
         hanti (Fin.mk_le_mk.mpr (by omega))
-      simpa [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)] using h ⟨j.1 + 1, hj⟩ hne
+      simpa [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)] using h ⟨j.val + 1, hj⟩ hne
   · rintro ⟨hleft, hright⟩ k hkj
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hkj) with hlt | hgt
-    · have hj : 0 < j.1 := by omega
-      have hkle : k ≤ ⟨j.1 - 1, by omega⟩ := Fin.mk_le_mk.mpr (by omega)
-      have hge1 : lam ⟨j.1 - 1, by omega⟩ ≤ lam k := hanti hkle
+    · have hj : 0 < j.val := by omega
+      have hkle : k ≤ ⟨j.val - 1, by omega⟩ := Fin.mk_le_mk.mpr (by omega)
+      have hge1 : lam ⟨j.val - 1, by omega⟩ ≤ lam k := hanti hkle
       have hge2 : lam j ≤ lam k := hanti (Fin.mk_le_mk.mpr hlt.le)
       rw [abs_of_nonneg (sub_nonneg.mpr hge2)]
       exact (hleft hj).trans (sub_le_sub_right hge1 _)
-    · have hj : j.1 + 1 < M := by omega
-      have hle_k : ⟨j.1 + 1, hj⟩ ≤ k := Fin.mk_le_mk.mpr (by omega)
-      have hle1 : lam k ≤ lam ⟨j.1 + 1, hj⟩ := hanti hle_k
+    · have hj : j.val + 1 < M := by omega
+      have hle_k : ⟨j.val + 1, hj⟩ ≤ k := Fin.mk_le_mk.mpr (by omega)
+      have hle1 : lam k ≤ lam ⟨j.val + 1, hj⟩ := hanti hle_k
       have hle2 : lam k ≤ lam j := hanti (Fin.mk_le_mk.mpr hgt.le)
       rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle2)]
       exact (hright hj).trans (sub_le_sub_left hle1 _)
@@ -219,15 +224,15 @@ theorem antitone_forall_ne_abs_sub_ge_iff {M : ℕ} {lam : Fin M → ℝ} (hanti
 standard boundary conventions `λ_{-1} = +∞` and `λ_M = -∞` (so boundary differences are `⊤`). -/
 @[expose] noncomputable def eigenNeighborGap {M : ℕ} (lam : Fin M → ℝ) (j : Fin M) : ENNReal :=
   min
-    (if hj : 0 < j.1 then ENNReal.ofReal (lam ⟨j.1 - 1, by omega⟩ - lam j) else ⊤)
-    (if hj : j.1 + 1 < M then ENNReal.ofReal (lam j - lam ⟨j.1 + 1, hj⟩) else ⊤)
+    (if hj : 0 < j.val then ENNReal.ofReal (lam ⟨j.val - 1, by omega⟩ - lam j) else ⊤)
+    (if hj : j.val + 1 < M then ENNReal.ofReal (lam j - lam ⟨j.val + 1, hj⟩) else ⊤)
 
 /-- Definitional expansion of `Matrix.eigenNeighborGap`. -/
 theorem eigenNeighborGap_def {M : ℕ} (lam : Fin M → ℝ) (j : Fin M) :
     eigenNeighborGap lam j =
       min
-        (if hj : 0 < j.1 then ENNReal.ofReal (lam ⟨j.1 - 1, by omega⟩ - lam j) else ⊤)
-        (if hj : j.1 + 1 < M then ENNReal.ofReal (lam j - lam ⟨j.1 + 1, hj⟩) else ⊤) :=
+        (if hj : 0 < j.val then ENNReal.ofReal (lam ⟨j.val - 1, by omega⟩ - lam j) else ⊤)
+        (if hj : j.val + 1 < M then ENNReal.ofReal (lam j - lam ⟨j.val + 1, hj⟩) else ⊤) :=
   rfl
 
 /-- For `M = 1`, the neighbor spectral gap is infinite (`⊤`). -/
@@ -246,20 +251,20 @@ theorem ofReal_le_eigenNeighborGap_iff {M : ℕ} {lam : Fin M → ℝ} (hanti : 
   · rintro ⟨h1, h2⟩
     refine ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩
     · simp only [hj, ↓reduceDIte] at h1
-      have hge : 0 ≤ lam ⟨j.1 - 1, by omega⟩ - lam j :=
+      have hge : 0 ≤ lam ⟨j.val - 1, by omega⟩ - lam j :=
         sub_nonneg.mpr (hanti (Fin.mk_le_mk.mpr (by omega)))
       exact (ENNReal.ofReal_le_ofReal_iff hge).1 h1
     · simp only [hj, ↓reduceDIte] at h2
-      have hge : 0 ≤ lam j - lam ⟨j.1 + 1, hj⟩ :=
+      have hge : 0 ≤ lam j - lam ⟨j.val + 1, hj⟩ :=
         sub_nonneg.mpr (hanti (Fin.mk_le_mk.mpr (by omega)))
       exact (ENNReal.ofReal_le_ofReal_iff hge).1 h2
   · rintro ⟨h1, h2⟩
     refine ⟨?_, ?_⟩
-    · by_cases hj : 0 < j.1
+    · by_cases hj : 0 < j.val
       · simp only [hj, ↓reduceDIte]
         exact ENNReal.ofReal_le_ofReal (h1 hj)
       · simp [hj]
-    · by_cases hj : j.1 + 1 < M
+    · by_cases hj : j.val + 1 < M
       · simp only [hj, ↓reduceDIte]
         exact ENNReal.ofReal_le_ofReal (h2 hj)
       · simp [hj]
@@ -270,28 +275,32 @@ end NeighborGaps
 
 section OneDimDavisKahan
 
+section OpNorm
+
+open scoped Matrix.Norms.L2Operator
+
 /-- **One-dimensional symmetric Davis–Kahan bound (Yu–Wang–Samworth 2015, Corollary 1,
 operator-norm form)**: given real symmetric matrices `A, Ahat`, an orthonormal eigenbasis `(v, lam)`
 of `A`, a unit eigenvector `vhat` of `Ahat` for eigenvalue `μ` satisfying
-`|μ - lam j| ≤ spectralNorm (Ahat - A)`, and `0 < δ ≤ |lam k - lam j|` for all `k ≠ j`, there
-exists `s ∈ {1, -1}` such that
-`‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * spectralNorm (Ahat - A) / δ`. -/
+`|μ - lam j| ≤ ‖Ahat - A‖` (in the `ℓ²` operator norm), and `0 < δ ≤ |lam k - lam j|` for all
+`k ≠ j`, there exists `s ∈ {1, -1}` such that
+`‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ`. -/
 theorem yuWangSamworth_oneDim_opNorm {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A Ahat : Matrix ι ι ℝ} (v : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι)) (lam : ι → ℝ)
     (hAv : ∀ k, A *ᵥ (v k).ofLp = lam k • (v k).ofLp)
     {vhat : EuclideanSpace ℝ ι} (hvhat : ‖vhat‖ = 1) {μ : ℝ}
     (hAhat_eig : Ahat *ᵥ vhat.ofLp = μ • vhat.ofLp)
     {j : ι} {δ : ℝ} (hδ_pos : 0 < δ) (hgap : ∀ k ≠ j, δ ≤ |lam k - lam j|)
-    (hweyl : |μ - lam j| ≤ spectralNorm (Ahat - A)) :
+    (hweyl : |μ - lam j| ≤ ‖Ahat - A‖) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
-      ‖vhat - s • v j‖ ≤ (2 : ℝ) ^ ((3 : ℝ) / 2) * spectralNorm (Ahat - A) / δ := by
+      ‖vhat - s • v j‖ ≤ (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ := by
   obtain ⟨s, hs_cases, _, hnorm_le_sqrt2, hnorm_le_sin⟩ :=
     EuclideanSpace.exists_sign_norm_sub_le_sqrt_two_mul_sin_vecAngle hvhat (v.norm_eq_one j)
   refine ⟨s, hs_cases, ?_⟩
   rw [← two_mul_sqrt_two_eq_rpow]
-  by_cases hbig : δ / 2 ≤ spectralNorm (Ahat - A)
-  · have hdiv : √2 ≤ 2 * √2 * spectralNorm (Ahat - A) / δ := by
-      have h1 : √2 * δ ≤ √2 * (2 * spectralNorm (Ahat - A)) :=
+  by_cases hbig : δ / 2 ≤ ‖Ahat - A‖
+  · have hdiv : √2 ≤ 2 * √2 * ‖Ahat - A‖ / δ := by
+      have h1 : √2 * δ ≤ √2 * (2 * ‖Ahat - A‖) :=
         mul_le_mul_of_nonneg_left (by linarith) (Real.sqrt_nonneg _)
       exact (le_div_iff₀ hδ_pos).2 (by linarith)
     exact hnorm_le_sqrt2.trans hdiv
@@ -313,60 +322,65 @@ theorem yuWangSamworth_oneDim_opNorm {ι : Type*} [Fintype ι] [DecidableEq ι]
       simp only [Matrix.toLpLin_apply, PiLp.sub_apply, PiLp.smul_apply, PiLp.neg_apply,
         Pi.sub_apply, Pi.smul_apply, Matrix.sub_mulVec, smul_eq_mul] at heig_i ⊢
       linarith
-    have hres_le : ‖A.toEuclideanLin vhat - μ • vhat‖ ≤ spectralNorm (Ahat - A) := by
-      rw [hres_eq, norm_neg]
-      simpa [hvhat, mul_one] using norm_toEuclideanLin_le_spectralNorm (Ahat - A) vhat
+    have hres_le : ‖A.toEuclideanLin vhat - μ • vhat‖ ≤ ‖Ahat - A‖ := by
+      rw [hres_eq, norm_neg, Matrix.toLpLin_apply]
+      simpa [hvhat, mul_one] using Matrix.l2_opNorm_mulVec (Ahat - A) vhat.ofLp
     have hsin_bound :
-        Real.sin (Submodule.vecAngle ℝ vhat (v j)) ≤ 2 * spectralNorm (Ahat - A) / δ := by
+        Real.sin (Submodule.vecAngle ℝ vhat (v j)) ≤ 2 * ‖Ahat - A‖ / δ := by
       refine hparlett.trans ?_
       rw [div_div_eq_mul_div]
       calc ‖A.toEuclideanLin vhat - μ • vhat‖ * 2 / δ
-          ≤ spectralNorm (Ahat - A) * 2 / δ :=
+          ≤ ‖Ahat - A‖ * 2 / δ :=
             div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hres_le zero_le_two) hδ_pos.le
-        _ = 2 * spectralNorm (Ahat - A) / δ := by ring
+        _ = 2 * ‖Ahat - A‖ / δ := by ring
     calc ‖vhat - s • v j‖
         ≤ √2 * Real.sin (Submodule.vecAngle ℝ vhat (v j)) := hnorm_le_sin
-      _ ≤ √2 * (2 * spectralNorm (Ahat - A) / δ) :=
+      _ ≤ √2 * (2 * ‖Ahat - A‖ / δ) :=
           mul_le_mul_of_nonneg_left hsin_bound (Real.sqrt_nonneg _)
-      _ = 2 * √2 * spectralNorm (Ahat - A) / δ := by ring
+      _ = 2 * √2 * ‖Ahat - A‖ / δ := by ring
+
+end OpNorm
 
 section FrobeniusAndEntrywise
 
-open scoped Matrix.Norms.Frobenius
-
 /-- **One-dimensional symmetric Davis–Kahan bound (Frobenius-norm form)**: under the hypotheses
-of `Matrix.yuWangSamworth_oneDim_opNorm` (with spectral-norm eigenvalue slack
-`|μ - lam j| ≤ spectralNorm (Ahat - A)`), there exists `s ∈ {1, -1}` such that
-`‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ`. -/
+of `Matrix.yuWangSamworth_oneDim_opNorm` (with `ℓ²` operator-norm eigenvalue slack
+`|μ - lam j| ≤ (open scoped Matrix.Norms.L2Operator in ‖Ahat - A‖)`), there exists `s ∈ {1, -1}`
+such that `‖vhat - s • v j‖ ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ` (for the Frobenius norm). -/
 theorem yuWangSamworth_oneDim_frobenius {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A Ahat : Matrix ι ι ℝ} (v : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι)) (lam : ι → ℝ)
     (hAv : ∀ k, A *ᵥ (v k).ofLp = lam k • (v k).ofLp)
     {vhat : EuclideanSpace ℝ ι} (hvhat : ‖vhat‖ = 1) {μ : ℝ}
     (hAhat_eig : Ahat *ᵥ vhat.ofLp = μ • vhat.ofLp)
     {j : ι} {δ : ℝ} (hδ_pos : 0 < δ) (hgap : ∀ k ≠ j, δ ≤ |lam k - lam j|)
-    (hweyl : |μ - lam j| ≤ spectralNorm (Ahat - A)) :
+    (hweyl : |μ - lam j| ≤ (open scoped Matrix.Norms.L2Operator in ‖Ahat - A‖)) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
-      ‖vhat - s • v j‖ ≤ (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ := by
+      ‖vhat - s • v j‖ ≤
+        (2 : ℝ) ^ ((3 : ℝ) / 2) * (open scoped Matrix.Norms.Frobenius in ‖Ahat - A‖) / δ := by
   obtain ⟨s, hs, hbound⟩ :=
     yuWangSamworth_oneDim_opNorm v lam hAv hvhat hAhat_eig hδ_pos hgap hweyl
-  have hfrob : spectralNorm (Ahat - A) ≤ ‖Ahat - A‖ := spectralNorm_le_frobenius_norm (Ahat - A)
+  have hfrob :
+      (open scoped Matrix.Norms.L2Operator in ‖Ahat - A‖) ≤
+        (open scoped Matrix.Norms.Frobenius in ‖Ahat - A‖) :=
+    Matrix.l2_opNorm_le_frobenius_norm (Ahat - A)
   have hdiv :
-      (2 : ℝ) ^ ((3 : ℝ) / 2) * spectralNorm (Ahat - A) / δ ≤
-        (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ :=
+      (2 : ℝ) ^ ((3 : ℝ) / 2) * (open scoped Matrix.Norms.L2Operator in ‖Ahat - A‖) / δ ≤
+        (2 : ℝ) ^ ((3 : ℝ) / 2) * (open scoped Matrix.Norms.Frobenius in ‖Ahat - A‖) / δ :=
     div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hfrob (by positivity)) hδ_pos.le
   exact ⟨s, hs, hbound.trans hdiv⟩
 
 /-- **Coordinatewise `ℓ∞` Yu–Wang–Samworth bound**: under the same hypotheses,
-`∀ i, |vhat i - s * v j i| ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ`. -/
+`∀ i, |vhat i - s * v j i| ≤ 2 ^ (3 / 2 : ℝ) * ‖Ahat - A‖ / δ` (for the Frobenius norm). -/
 theorem yuWangSamworth_oneDim_entrywise {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A Ahat : Matrix ι ι ℝ} (v : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι)) (lam : ι → ℝ)
     (hAv : ∀ k, A *ᵥ (v k).ofLp = lam k • (v k).ofLp)
     {vhat : EuclideanSpace ℝ ι} (hvhat : ‖vhat‖ = 1) {μ : ℝ}
     (hAhat_eig : Ahat *ᵥ vhat.ofLp = μ • vhat.ofLp)
     {j : ι} {δ : ℝ} (hδ_pos : 0 < δ) (hgap : ∀ k ≠ j, δ ≤ |lam k - lam j|)
-    (hweyl : |μ - lam j| ≤ spectralNorm (Ahat - A)) :
+    (hweyl : |μ - lam j| ≤ (open scoped Matrix.Norms.L2Operator in ‖Ahat - A‖)) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
-      ∀ i, |vhat i - s * v j i| ≤ (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ := by
+      ∀ i, |vhat i - s * v j i| ≤
+        (2 : ℝ) ^ ((3 : ℝ) / 2) * (open scoped Matrix.Norms.Frobenius in ‖Ahat - A‖) / δ := by
   obtain ⟨s, hs, hbound⟩ :=
     yuWangSamworth_oneDim_frobenius v lam hAv hvhat hAhat_eig hδ_pos hgap hweyl
   refine ⟨s, hs, fun i ↦ ?_⟩
@@ -423,8 +437,8 @@ theorem yuWangSamworth_sorted_fin {M : ℕ}
     (hVhat : Vhat ∈ orthogonalGroup (Fin M) ℝ) (hantiHat : Antitone lamHat)
     (hdecompHat : Ahat = Vhat * diagonal lamHat * Vhatᵀ)
     (j : Fin M) {δ : ℝ} (hδ_pos : 0 < δ)
-    (hleft : ∀ hj : 0 < j.1, δ ≤ lam ⟨j.1 - 1, by omega⟩ - lam j)
-    (hright : ∀ hj : j.1 + 1 < M, δ ≤ lam j - lam ⟨j.1 + 1, hj⟩) :
+    (hleft : ∀ hj : 0 < j.val, δ ≤ lam ⟨j.val - 1, by omega⟩ - lam j)
+    (hright : ∀ hj : j.val + 1 < M, δ ≤ lam j - lam ⟨j.val + 1, hj⟩) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
       ‖WithLp.toLp 2 (Vhat.col j) - s • WithLp.toLp 2 (V.col j)‖ ≤
         (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ ∧
@@ -438,16 +452,13 @@ theorem yuWangSamworth_sorted_fin {M : ℕ}
   have hvhat_norm : ‖vhat‖ = 1 := norm_toLp_col_of_orthogonal hVhat j
   have hAhat_eig : Ahat *ᵥ vhat.ofLp = lamHat j • vhat.ofLp :=
     col_eigenvector_of_decomp hVhat hdecompHat j
-  have hweyl : |lamHat j - lam j| ≤ spectralNorm (Ahat - A) := by
-    let j0 : Fin (Fintype.card (Fin M)) := Fin.cast (Fintype.card_fin M).symm j
-    have heqA : hA.eigenvalues₀ j0 = lam j :=
-      congrFun (eigenvalues₀_eq_of_orthogonal_antitone hA hV hanti hdecomp) j
-    have heqAhat : hAhat.eigenvalues₀ j0 = lamHat j :=
-      congrFun (eigenvalues₀_eq_of_orthogonal_antitone hAhat hVhat hantiHat hdecompHat) j
-    have hweyl0 : |hAhat.eigenvalues₀ j0 - hA.eigenvalues₀ j0| ≤ spectralNorm (Ahat - A) := by
-      rw [spectralNorm_eq_l2OpNorm]
-      exact hAhat.abs_eigenvalues₀_sub_le_norm hA j0
-    rwa [heqA, heqAhat] at hweyl0
+  let j0 : Fin (Fintype.card (Fin M)) := Fin.cast (Fintype.card_fin M).symm j
+  have heqA : hA.eigenvalues₀ j0 = lam j :=
+    congrFun (eigenvalues₀_eq_of_orthogonal_antitone hA hV hanti hdecomp) j
+  have heqAhat : hAhat.eigenvalues₀ j0 = lamHat j :=
+    congrFun (eigenvalues₀_eq_of_orthogonal_antitone hAhat hVhat hantiHat hdecompHat) j
+  have hweyl := hAhat.abs_eigenvalues₀_sub_le_norm hA j0
+  rw [heqA, heqAhat] at hweyl
   have hgap := (antitone_forall_ne_abs_sub_ge_iff hanti j δ).2 ⟨hleft, hright⟩
   obtain ⟨s, hs, hnorm⟩ :=
     yuWangSamworth_oneDim_frobenius v lam hAv hvhat_norm hAhat_eig hδ_pos hgap hweyl
@@ -471,8 +482,8 @@ theorem yuWangSamworth_sorted_fin_of_dotProduct_nonneg {M : ℕ}
     (hVhat : Vhat ∈ orthogonalGroup (Fin M) ℝ) (hantiHat : Antitone lamHat)
     (hdecompHat : Ahat = Vhat * diagonal lamHat * Vhatᵀ)
     (j : Fin M) (horient : 0 ≤ Vhat.col j ⬝ᵥ V.col j) {δ : ℝ} (hδ_pos : 0 < δ)
-    (hleft : ∀ hj : 0 < j.1, δ ≤ lam ⟨j.1 - 1, by omega⟩ - lam j)
-    (hright : ∀ hj : j.1 + 1 < M, δ ≤ lam j - lam ⟨j.1 + 1, hj⟩) :
+    (hleft : ∀ hj : 0 < j.val, δ ≤ lam ⟨j.val - 1, by omega⟩ - lam j)
+    (hright : ∀ hj : j.val + 1 < M, δ ≤ lam j - lam ⟨j.val + 1, hj⟩) :
     ‖WithLp.toLp 2 (Vhat.col j) - WithLp.toLp 2 (V.col j)‖ ≤
         (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ ∧
       ∀ i, |Vhat i j - V i j| ≤ (2 : ℝ) ^ ((3 : ℝ) / 2) * ‖Ahat - A‖ / δ := by
@@ -542,7 +553,7 @@ theorem yuWangSamworth_sorted_ennreal {M : ℕ}
       have hM2 : 2 ≤ M := by
         have hpos : 0 < M := j.pos
         omega
-      have hex : 0 < j.1 ∨ j.1 + 1 < M := by omega
+      have hex : 0 < j.val ∨ j.val + 1 < M := by omega
       rw [eigenNeighborGap_def, min_eq_top] at htop
       rcases hex with hj | hj
       · have h1 := htop.1
@@ -599,7 +610,7 @@ theorem yuWangSamworth_sorted_ennreal_of_dotProduct_nonneg {M : ℕ}
   · have hM1 : M = 1 := by
       by_contra hne
       have hpos : 0 < M := j.pos
-      have hex : 0 < j.1 ∨ j.1 + 1 < M := by omega
+      have hex : 0 < j.val ∨ j.val + 1 < M := by omega
       rw [eigenNeighborGap_def, min_eq_top] at htop
       rcases hex with hj | hj
       · have h1 := htop.1
@@ -664,7 +675,7 @@ private lemma exists_sorted_decomp_fin {M : ℕ} {A : Matrix (Fin M) (Fin M) ℝ
   let V : Matrix (Fin M) (Fin M) ℝ := U₀.submatrix id τ.symm
   have hanti : Antitone lam := fun i j hij ↦
     hA.eigenvalues₀_antitone (Fin.mk_le_mk.mpr hij)
-  have hU₀ : U₀ ∈ orthogonalGroup (Fin M) ℝ := hA.eigenvectorUnitary.2
+  have hU₀ : U₀ ∈ orthogonalGroup (Fin M) ℝ := hA.eigenvectorUnitary.property
   have hV : V ∈ orthogonalGroup (Fin M) ℝ := by
     rw [mem_orthogonalGroup_iff]
     ext i j
@@ -721,11 +732,9 @@ theorem finTwo_yuWangSamworth_witness :
     fin_cases k
     · exact False.elim (hk rfl)
     · norm_num [lam]
-  have hweyl : |(4 : ℝ) - lam 0| ≤ spectralNorm (Ahat - A) := by
-    norm_num [lam]
-    exact spectralNorm_nonneg _
   obtain ⟨s, hs, hbound⟩ :=
-    yuWangSamworth_oneDim_frobenius b lam hAv hvhat_norm hAhat_eig (by norm_num) hgap hweyl
+    yuWangSamworth_oneDim_frobenius b lam hAv hvhat_norm hAhat_eig (by norm_num) hgap
+      (by norm_num [lam]; rw [← Matrix.l2_opNorm_toEuclideanCLM]; exact norm_nonneg _)
   have hne0 : 0 < ‖vhat - s • b 0‖ := by
     rw [norm_pos_iff]
     intro h0

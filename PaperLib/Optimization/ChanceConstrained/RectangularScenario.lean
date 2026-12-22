@@ -63,6 +63,12 @@ Tempo, and Luque, *Proc. Amer. Control Conf.*, 2010):
   `ChanceConstrained.measureReal_sampleBoundingBox_ge_one_sub_beta`,
   `ChanceConstrained.measureReal_isMeasureJCCFeasible_of_sampleBoxVertex_ge_one_sub_beta`,
   `ChanceConstrained.measureReal_mulVec_affine_of_sampleBoxVertex_ge_one_sub_beta`.
+
+## References
+
+* Vladimir Dvorkin, Ferdinando Fioretto, Pascal Van Hentenryck, Jalal Kazempour, Pierre Pinson,
+  *Differentially Private Convex Optimization with Feasibility Guarantees*, arXiv:2006.12338
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,9 +517,9 @@ theorem binomialTail_le_of_margellosSampleBound {d N : ℕ} (hd : 1 ≤ d) {η �
     calc (1 - η * ((e - 1) / e)) ^ N
         ≤ (Real.exp (-(η * ((e - 1) / e)))) ^ N :=
           pow_le_pow_left₀ hbase_nonneg (by linarith [Real.add_one_le_exp (-(η * ((e - 1) / e)))]) N
-      _ = Real.exp (-(N : ℝ) * (η * ((e - 1) / e))) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(N : ℝ) * (η * ((e - 1) / e))) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hed : e ^ (d - 1) = Real.exp ((d : ℝ) - 1) := by
-    rw [show e ^ (d - 1) = (Real.exp 1) ^ (d - 1) from rfl, ← Real.exp_nat_mul, mul_one,
+    rw [show e ^ (d - 1) = (Real.exp 1) ^ (d - 1) from rfl, ← Real.exp_natCast_mul, mul_one,
       Nat.cast_sub hd, Nat.cast_one]
   have hexponent : ((d : ℝ) - 1) - (N : ℝ) * (η * ((e - 1) / e)) ≤ Real.log β := by
     have hpos_fac : 0 < η * ((e - 1) / e) := by positivity

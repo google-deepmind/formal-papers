@@ -63,6 +63,11 @@ deletion correspondence, all under standard Lean axioms:
   `RepresentationTheory.PSHAlgebra.rowLen_zero_update_deleteTopRow_glTrivPrim_lt`,
   `RepresentationTheory.PSHAlgebra.existsUnique_param_deleteTopRow_glTrivPrim`: Zelevinsky's
   half-identity parabolic invariants criterion and top-row deletion correspondence.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ noncomputable def glParabolicResTensorUnitIso (Fq : Type u) [CommRing Fq]
   have hinv : Representation.invariants (W_P.ρ.comp U.subtype) = ⊤ := by
     rw [eq_top_iff]; intro v _ u
     let v' : W.V := v
-    change W.ρ (u.1 : Matrix.GeneralLinearGroup (Fin (a + b)) Fq) v' = v'
+    change W.ρ (u.val : Matrix.GeneralLinearGroup (Fin (a + b)) Fq) v' = v'
     rw [FDRep.tensorUnit_ρ, LinearMap.id_apply]
   let eCarrier : glParabolicRes Fq W ≃ₗ[K]
       outerTensor (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin a) Fq)))
@@ -157,8 +162,8 @@ noncomputable def glParabolicResTensorUnitIso (Fq : Type u) [CommRing Fq]
       ((TensorProduct.lid K K).symm : K ≃ₗ[K] TensorProduct K K K)
   refine LinearEquiv.toFDRepIso eCarrier fun p x ↦ ?_
   have hl : (glParabolicRes Fq W).ρ p x = x := Subtype.ext <| by
-    let x₁ : W.V := x.1
-    change W.ρ (glLeviInl Fq a b p).1 x₁ = x₁
+    let x₁ : W.V := x.val
+    change W.ρ (glLeviInl Fq a b p).val x₁ = x₁
     rw [FDRep.tensorUnit_ρ, LinearMap.id_apply]
   have hr : ∀ y : outerTensor (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin a) Fq)))
         (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin b) Fq))),
@@ -167,7 +172,7 @@ noncomputable def glParabolicResTensorUnitIso (Fq : Type u) [CommRing Fq]
     let y' : TensorProduct K
         (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin a) Fq))).V
         (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin b) Fq))).V := y
-    rw [FDRep.externalTensor_ρ]
+    rw [FDRep.of_ρ']
     change Representation.externalTensor
       (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin a) Fq))).ρ
       (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin b) Fq))).ρ p y' = y'
@@ -195,14 +200,7 @@ private lemma nonempty_iso_outerTensor_tensorUnit_iff (Fq : Type u) [Field Fq] [
   let e1 : outerTensor (glTrivClass Fq K a).repr (glTrivClass Fq K b).repr ≅
       outerTensor (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin a) Fq)))
         (𝟙_ (FDRep K (Matrix.GeneralLinearGroup (Fin b) Fq))) :=
-    { hom := FDRep.externalTensorMap e1a.hom e1b.hom
-      inv := FDRep.externalTensorMap e1a.inv e1b.inv
-      hom_inv_id := by
-        rw [← FDRep.externalTensorMap_comp, e1a.hom_inv_id, e1b.hom_inv_id,
-          FDRep.externalTensorMap_id]
-      inv_hom_id := by
-        rw [← FDRep.externalTensorMap_comp, e1a.inv_hom_id, e1b.inv_hom_id,
-          FDRep.externalTensorMap_id] }
+    ((FDRep.isoToEquiv e1a).externalTensor (FDRep.isoToEquiv e1b)).toFDRepIso
   rcases h1 with ⟨i1⟩
   rcases h2 with ⟨i2⟩
   have heq : Nonempty (outerTensor ω₁.repr ω₂.repr ≅
@@ -322,7 +320,7 @@ theorem not_isPrimitive_glTrivClass_of_two_le (Fq : Type u) [Field Fq] [Fintype 
 @[simp, grind =]
 lemma coe_glTrivPrim (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] [IsAlgClosed K] :
-    (glTrivPrim Fq K).1 = ⟨1, glTrivClass Fq K 1⟩ := rfl
+    (glTrivPrim Fq K).val = ⟨1, glTrivClass Fq K 1⟩ := rfl
 
 /-- Every trivial class `glTrivClass Fq K k` ($k \in \mathbb{N}$) is purely supported on the
 degree-$1$ trivial primitive `glTrivPrim Fq K`. -/
@@ -334,7 +332,7 @@ theorem isPurePrim_glTrivClass (Fq : Type u) [Field Fq] [Fintype Fq]
   intro ρ hne
   by_contra hadj
   obtain ⟨τ, hτ⟩ := Finsupp.support_nonempty_iff.mpr hadj
-  have hsum : ρ.1.1 + τ.1 = k := add_deg_eq_of_mem_support_adj hτ
+  have hsum : ρ.val.1 + τ.1 = k := add_deg_eq_of_mem_support_adj hτ
   rw [Finsupp.mem_support_iff, P.adj_ofBasis_apply] at hτ
   rcases ρ with ⟨⟨d, ω⟩, hω⟩
   rcases τ with ⟨b, η⟩
@@ -387,16 +385,16 @@ private lemma glTrivClass_two_eq_alpha_or_beta (Fq : Type u) [Field Fq] [Fintype
   have hsc := glPSHAlgebra_structConst_eq_glMult (rfl : 2 = 1 + 1) c1 c1 c2
   change P.structConst ⟨1, c1⟩ ⟨1, c1⟩ ⟨2, c2⟩ =
     glMult Fq K (glTrivClass Fq K 1) (glTrivClass Fq K 1) (glTrivClass Fq K 2) at hsc
-  have h1 : P.inner (P.ofBasis (glTrivPrim Fq K).1 ^ 2)
+  have h1 : P.inner (P.ofBasis (glTrivPrim Fq K).val ^ 2)
       (P.ofBasis ⟨2, glTrivClass Fq K 2⟩) = 1 := by
     rw [sq, P.inner_ofBasis_right, P.ofBasis_mul_apply]
     change (P.structConst ⟨1, c1⟩ ⟨1, c1⟩ ⟨2, c2⟩ : ℤ) = 1
     rw [hsc, (glMult_glTrivClass_eq_one_iff Fq K _ _).mpr ⟨rfl, rfl⟩, Nat.cast_one]
   rw [s₀.sq_eq, map_add, AddMonoidHom.add_apply, P.inner_ofBasis_ofBasis,
     P.inner_ofBasis_ofBasis] at h1
-  by_cases hα : (⟨2 * (glTrivPrim Fq K).1.1, s₀.α⟩ : Σ n, P.Ω n) = ⟨2, glTrivClass Fq K 2⟩
+  by_cases hα : (⟨2 * (glTrivPrim Fq K).val.1, s₀.α⟩ : Σ n, P.Ω n) = ⟨2, glTrivClass Fq K 2⟩
   · exact Or.inl (eq_of_heq (Sigma.mk.inj hα).2).symm
-  · by_cases hβ : (⟨2 * (glTrivPrim Fq K).1.1, s₀.β⟩ : Σ n, P.Ω n) = ⟨2, glTrivClass Fq K 2⟩
+  · by_cases hβ : (⟨2 * (glTrivPrim Fq K).val.1, s₀.β⟩ : Σ n, P.Ω n) = ⟨2, glTrivClass Fq K 2⟩
     · exact Or.inr (eq_of_heq (Sigma.mk.inj hβ).2).symm
     · rw [ite_eq_right hα, ite_eq_right hβ] at h1; omega
 
@@ -414,7 +412,7 @@ theorem glTrivPrimSplit_β (Fq : Type u) [Field Fq] [Fintype Fq]
 private lemma adj_glTrivPrimSplit_α_ofBasis_glTrivClass (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] [IsAlgClosed K] (k : ℕ) :
     (glPSHAlgebra Fq K).adj
-        ((glPSHAlgebra Fq K).ofBasis ⟨2 * (glTrivPrim Fq K).1.1, (glTrivPrimSplit Fq K).α⟩)
+        ((glPSHAlgebra Fq K).ofBasis ⟨2 * (glTrivPrim Fq K).val.1, (glTrivPrimSplit Fq K).α⟩)
         ((glPSHAlgebra Fq K).ofBasis ⟨k, glTrivClass Fq K k⟩) = 0 := by
   let P := glPSHAlgebra Fq K
   let s := glTrivPrimSplit Fq K
@@ -455,7 +453,7 @@ theorem compBasis_glTrivPrimSplit (Fq : Type u) [Field Fq] [Fintype Fq]
     rw [hcast]
     exact isPurePrim_glTrivClass Fq K k
   have hα : (glPSHAlgebra Fq K).adj
-      ((glPSHAlgebra Fq K).ofBasis ⟨2 * (glTrivPrim Fq K).1.1, (glTrivPrimSplit Fq K).α⟩)
+      ((glPSHAlgebra Fq K).ofBasis ⟨2 * (glTrivPrim Fq K).val.1, (glTrivPrimSplit Fq K).α⟩)
       ((glPSHAlgebra Fq K).ofBasis ⟨k * 1, (Nat.mul_one k).symm ▸ glTrivClass Fq K k⟩) = 0 := by
     rw [hcast]
     exact adj_glTrivPrimSplit_α_ofBasis_glTrivClass Fq K k
@@ -562,7 +560,7 @@ theorem ofBasis_glParamEquiv (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] [IsAlgClosed K] (n : ℕ)
     (lam : {μ : (glPSHAlgebra Fq K).Param // μ.deg = n}) :
     (glPSHAlgebra Fq K).ofBasis ⟨n, glParamEquiv Fq K n lam⟩ =
-      lam.1.evalCarrier (glPrimSplit Fq K) :=
+      lam.val.evalCarrier (glPrimSplit Fq K) :=
   PSHAlgebra.ofBasis_paramEquiv (glPrimSplit Fq K) n lam
 
 /-- Product-of-Schur-elements expansion of `glParamEquiv Fq K n lam`. -/
@@ -570,8 +568,8 @@ theorem ofBasis_glParamEquiv_eq_prod (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] [IsAlgClosed K] (n : ℕ)
     (lam : {μ : (glPSHAlgebra Fq K).Param // μ.deg = n}) :
     (glPSHAlgebra Fq K).ofBasis ⟨n, glParamEquiv Fq K n lam⟩ =
-      ∏ ρ ∈ lam.1.support, schurElem (glPrimSplit Fq K ρ) (lam.1 ρ) :=
-  (ofBasis_glParamEquiv Fq K n lam).trans (lam.1.evalCarrier_def (glPrimSplit Fq K))
+      ∏ ρ ∈ lam.val.support, schurElem (glPrimSplit Fq K ρ) (lam.val ρ) :=
+  (ofBasis_glParamEquiv Fq K n lam).trans (lam.val.evalCarrier_def (glPrimSplit Fq K))
 
 /-- Basis factorization of an arbitrary irreducible representation class `ω` via its Zelevinsky
 parameter `glParamOfSimple Fq K ω`. -/
@@ -579,7 +577,7 @@ theorem ofBasis_glParamOfSimple (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] [IsAlgClosed K] {n : ℕ}
     (ω : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin n) Fq))) :
     (glPSHAlgebra Fq K).ofBasis ⟨n, ω⟩ =
-      (glParamOfSimple Fq K ω).1.evalCarrier (glPrimSplit Fq K) := by
+      (glParamOfSimple Fq K ω).val.evalCarrier (glPrimSplit Fq K) := by
   conv_lhs => rw [← glParamEquiv_glParamOfSimple Fq K ω]
   exact ofBasis_glParamEquiv Fq K n (glParamOfSimple Fq K ω)
 
@@ -645,7 +643,7 @@ theorem invariants_glLeftParabolic_eq_bot_iff_rowLen_lt (Fq : Type u) [Field Fq]
     Representation.invariants
         (V.ρ.comp ((glLeftParabolic Fq k (m - k)).map
           (glCast (Nat.add_sub_of_le hk)).toMonoidHom).subtype) = ⊥ ↔
-      ((glParamOfSimple Fq K (TauCeti.SimpleClasses.classOf V)).1
+      ((glParamOfSimple Fq K (TauCeti.SimpleClasses.classOf V)).val
         (glTrivPrim Fq K)).rowLen 0 < k := by
   let P := glPSHAlgebra Fq K
   let ωV := TauCeti.SimpleClasses.classOf V
@@ -661,7 +659,7 @@ theorem invariants_glLeftParabolic_eq_bot_iff_rowLen_lt (Fq : Type u) [Field Fq]
     constructor
     · intro h
       refine Finsupp.ext fun β ↦ ?_
-      rw [P.adj_ofBasis_apply, Finsupp.coe_zero, Pi.zero_apply]
+      rw [P.adj_ofBasis_apply, FunLike.coe_zero, Pi.zero_apply]
       rcases β with ⟨b, W⟩
       by_cases hb : k + b = m
       · have hbm : b = m - k := by omega
@@ -683,12 +681,12 @@ theorem invariants_glLeftParabolic_eq_bot_iff_rowLen_lt (Fq : Type u) [Field Fq]
       have hsc : (P.structConst ⟨k, ck⟩ ⟨m - k, W'⟩ ⟨m, ωV'⟩ : ℤ) =
           (P.mult ck W' (hkm.symm ▸ ωV') : ℤ) :=
         congrArg Nat.cast (P.structConst_eq_mult hkm ck W' ωV')
-      rw [P.adj_ofBasis_apply, Finsupp.coe_zero, Pi.zero_apply] at hW
+      rw [P.adj_ofBasis_apply, FunLike.coe_zero, Pi.zero_apply] at hW
       change (P.structConst ⟨k, ck⟩ ⟨m - k, W'⟩ ⟨m, ωV'⟩ : ℤ) = 0 at hW
       rw [hsc] at hW
       exact_mod_cast hW
   rw [hadj_iff, ofBasis_glParamOfSimple Fq K ωV,
-    adj_compGen_evalCarrier_eq_zero_iff (glPrimSplit Fq K) lam.1 (glTrivPrim Fq K) k]
+    adj_compGen_evalCarrier_eq_zero_iff (glPrimSplit Fq K) lam.val (glTrivPrim Fq K) k]
 
 /-- Morphism-space form of Zelevinsky's half-identity parabolic invariants criterion: there are
 no nonzero $P_{k, m-k}^{\mathrm{left}}$-equivariant morphisms from the trivial representation into
@@ -702,7 +700,7 @@ theorem hom_one_glLeftParabolic_subsingleton_iff_rowLen_lt
             (glCast (Nat.add_sub_of_le hk)).toMonoidHom)) ⟶
           Subgroup.resFDRep ((glLeftParabolic Fq k (m - k)).map
             (glCast (Nat.add_sub_of_le hk)).toMonoidHom) V) ↔
-      ((glParamOfSimple Fq K (TauCeti.SimpleClasses.classOf V)).1
+      ((glParamOfSimple Fq K (TauCeti.SimpleClasses.classOf V)).val
         (glTrivPrim Fq K)).rowLen 0 < k := by
   let Psub := (glLeftParabolic Fq k (m - k)).map (glCast (Nat.add_sub_of_le hk)).toMonoidHom
   have heqv := (FDRep.tensorUnitHomEquivInvariants (Subgroup.resFDRep Psub V)).toEquiv
@@ -718,21 +716,21 @@ theorem finrank_invariants_glLeftParabolic_eq_zero_iff_rowLen_lt
         (Representation.invariants
           (V.ρ.comp ((glLeftParabolic Fq k (m - k)).map
             (glCast (Nat.add_sub_of_le hk)).toMonoidHom).subtype)) = 0 ↔
-      ((glParamOfSimple Fq K (TauCeti.SimpleClasses.classOf V)).1
+      ((glParamOfSimple Fq K (TauCeti.SimpleClasses.classOf V)).val
         (glTrivPrim Fq K)).rowLen 0 < k := by
   rw [Submodule.finrank_eq_zero]
   exact invariants_glLeftParabolic_eq_bot_iff_rowLen_lt Fq K hk V
 
 private lemma deg_eq_add_deg_erase {P : PSHAlgebra} (lam : P.Param) (ρ : P.Primitive) :
-    lam.deg = ρ.1.1 * (lam ρ).card + (lam.erase ρ).deg := by
+    lam.deg = ρ.val.1 * (lam ρ).card + (lam.erase ρ).deg := by
   rw [PSHAlgebra.Param.deg_def, PSHAlgebra.Param.deg_def, PSHAlgebra.Param.support_erase]
-  have hcongr : ∑ σ ∈ lam.support.erase ρ, σ.1.1 * (lam.erase ρ σ).card =
-      ∑ σ ∈ lam.support.erase ρ, σ.1.1 * (lam σ).card :=
+  have hcongr : ∑ σ ∈ lam.support.erase ρ, σ.val.1 * (lam.erase ρ σ).card =
+      ∑ σ ∈ lam.support.erase ρ, σ.val.1 * (lam σ).card :=
     Finset.sum_congr rfl fun σ hσ ↦ by
       rw [PSHAlgebra.Param.erase_of_ne lam (Finset.mem_erase.mp hσ).1]
   rw [hcongr]
   by_cases hρ : ρ ∈ lam.support
-  · exact (Finset.add_sum_erase lam.support (fun σ ↦ σ.1.1 * (lam σ).card) hρ).symm
+  · exact (Finset.add_sum_erase lam.support (fun σ ↦ σ.val.1 * (lam σ).card) hρ).symm
   · have hbot : lam ρ = ⊥ := not_not.mp (mt PSHAlgebra.Param.mem_support_iff.mpr hρ)
     rw [hbot, show (⊥ : YoungDiagram).card = 0 from rfl, mul_zero, zero_add,
       Finset.erase_eq_of_notMem hρ]
@@ -748,7 +746,7 @@ private lemma erase_update_self {P : PSHAlgebra} (lam : P.Param) (ρ : P.Primiti
 
 private lemma deg_update_add {P : PSHAlgebra} (lam : P.Param) (ρ : P.Primitive)
     (d : YoungDiagram) :
-    (lam.update ρ d).deg + ρ.1.1 * (lam ρ).card = lam.deg + ρ.1.1 * d.card := by
+    (lam.update ρ d).deg + ρ.val.1 * (lam ρ).card = lam.deg + ρ.val.1 * d.card := by
   rw [deg_eq_add_deg_erase (lam.update ρ d) ρ, erase_update_self, PSHAlgebra.Param.update_self,
     deg_eq_add_deg_erase lam ρ]
   ring
@@ -763,7 +761,7 @@ theorem rowLen_zero_glTrivPrim_le_deg (Fq : Type u) [Field Fq] [Fintype Fq]
     (lam : (glPSHAlgebra Fq K).Param) :
     (lam (glTrivPrim Fq K)).rowLen 0 ≤ lam.deg := by
   have h1 := deg_eq_add_deg_erase lam (glTrivPrim Fq K)
-  have h2 : (glTrivPrim Fq K).1.1 = 1 := rfl
+  have h2 : (glTrivPrim Fq K).val.1 = 1 := rfl
   have h3 := rowLen_zero_le_card (lam (glTrivPrim Fq K))
   rw [h2, one_mul] at h1
   omega
@@ -776,7 +774,7 @@ theorem deg_update_deleteTopRow_glTrivPrim (Fq : Type u) [Field Fq] [Fintype Fq]
     (lam.update (glTrivPrim Fq K) (deleteTopRow (lam (glTrivPrim Fq K)))).deg =
       lam.deg - (lam (glTrivPrim Fq K)).rowLen 0 := by
   have h := deg_update_add lam (glTrivPrim Fq K) (deleteTopRow (lam (glTrivPrim Fq K)))
-  have hdeg : (glTrivPrim Fq K).1.1 = 1 := rfl
+  have hdeg : (glTrivPrim Fq K).val.1 = 1 := rfl
   have hcard := card_deleteTopRow (lam (glTrivPrim Fq K))
   rw [hdeg, one_mul, one_mul] at h
   omega
@@ -821,7 +819,7 @@ theorem existsUnique_param_deleteTopRow_glTrivPrim (Fq : Type u) [Field Fq] [Fin
     exact h.symm
   refine ⟨lam, ⟨?_, ?_, ?_⟩, fun μ ⟨hμ_deg, hμ_row, hμ_upd⟩ ↦ ?_⟩
   · have h := deg_update_add lam' ρ d₀
-    have hρ : ρ.1.1 = 1 := rfl
+    have hρ : ρ.val.1 = 1 := rfl
     rw [hρ, one_mul, one_mul, hdeg, hd₀_card] at h
     dsimp only [lam]
     omega

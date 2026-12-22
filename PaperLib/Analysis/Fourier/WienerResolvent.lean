@@ -42,6 +42,11 @@ theorem.
 * `MeasureTheory.exists_integrable_fourier_resolvent_exp_neg_abs`,
   `MeasureTheory.not_exists_integrable_fourier_resolvent_neg_half_exp_neg_abs`: positive and
   sharpness examples on $\mathbb{R}$.
+
+## References
+
+* Trinh Tuan, *Boundedness in $L_p$ spaces for the Hartley-Fourier convolutions operator and
+  their applications*, arXiv:2306.12378 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

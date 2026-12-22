@@ -34,6 +34,11 @@ half-plane parameters `u : ℂ` with `0 < u.im` and `0 < (u + a).re`:
   `Gamma (u + a)`.
 * `Complex.exists_norm_shiftedStirlingRatio_sub_one_le`: uniform `C / ‖u‖` error bound for
   `shiftedStirlingRatio a u - 1` when `0 < u.im`, `0 < (u + a).re`, and `R₀ ≤ u.im`.
+
+## References
+
+* R B Paris, *Asymptotics of some integrals involving modified Bessel and hyper-Bessel
+  functions*, arXiv:2102.02663 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

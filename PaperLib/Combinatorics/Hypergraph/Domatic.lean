@@ -34,6 +34,11 @@ set-finiteness hypotheses (`V(H).Finite`, `E(H).Finite`) without `[Fintype]` or 
   pigeonhole corollaries; `Hypergraph.edgeDomaticNumber_mul_le_size_of_forall_le_ncard`,
   `Hypergraph.edgeDomaticNumber_le_size_div`, vertex-cover constructions of (total) edge-dominating
   sets, `Hypergraph.Iso` invariance, and concrete witnesses on `Fin 3` and `Fin 4`.
+
+## References
+
+* Smruti Prava Dash, *Vertex-Domatic, Edge-Domatic and Total Domatic Number of Uniform
+  Hypergraphs*, arXiv:2009.02783 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,13 +280,13 @@ private lemma setPartition_cardSet_eq_finpartition {α : Type*} {S : Set α} [Fi
     let π : Finpartition (Finset.univ : Finset S) := Finpartition.ofExistsUnique parts
       (fun _ _ ↦ Finset.subset_univ _)
       (fun x _ ↦ by
-        have hxU : (x : α) ∈ ⋃₀ P := hun.symm ▸ x.2
+        have hxU : (x : α) ∈ ⋃₀ P := hun.symm ▸ x.property
         obtain ⟨A, hAP, hxA⟩ := Set.mem_sUnion.mp hxU
         refine ⟨toF A, ⟨Finset.mem_image.mpr ⟨A, hPfin.mem_toFinset.mpr hAP, rfl⟩,
           by simp [toF, hxA]⟩, fun B ⟨hB, hxB⟩ ↦ ?_⟩
         obtain ⟨A', hA'f, rfl⟩ := Finset.mem_image.mp hB
         rw [hdisj.eq (hPfin.mem_toFinset.mp hA'f) hAP
-          (Set.not_disjoint_iff.mpr ⟨x.1, by simpa [toF] using hxB, hxA⟩)])
+          (Set.not_disjoint_iff.mpr ⟨x.val, by simpa [toF] using hxB, hxA⟩)])
       (fun hbot ↦ by
         obtain ⟨A, hAf, hAeq⟩ := Finset.mem_image.mp hbot
         have hAP : A ∈ P := hPfin.mem_toFinset.mp hAf
@@ -310,11 +315,11 @@ private lemma setPartition_cardSet_eq_finpartition {α : Type*} {S : Set α} [Fi
         (Finset.disjoint_coe.mpr (π.disjoint hB₁ hB₂ fun h ↦ hne (congrArg toS h)))
     · ext a
       simp only [Set.mem_sUnion, Set.mem_image, Finset.mem_coe, exists_exists_and_eq_and, toS]
-      refine ⟨fun ⟨_, _, x, _, hx⟩ ↦ hx ▸ x.2, fun ha ↦ ?_⟩
+      refine ⟨fun ⟨_, _, x, _, hx⟩ ↦ hx ▸ x.property, fun ha ↦ ?_⟩
       obtain ⟨B, hB, hxB⟩ := π.exists_mem (Finset.mem_univ ⟨a, ha⟩)
       exact ⟨B, hB, ⟨a, ha⟩, hxB, rfl⟩
     · rintro _ ⟨B, hB, rfl⟩
-      rw [hQ (toS B) (by rintro _ ⟨x, -, rfl⟩; exact x.2),
+      rw [hQ (toS B) (by rintro _ ⟨x, -, rfl⟩; exact x.property),
         Set.preimage_image_eq _ Subtype.val_injective]
       exact hQπ B hB
     · rw [Set.ncard_image_of_injective _ hinj, Set.ncard_coe_finset, hk]
@@ -327,10 +332,10 @@ private lemma isDominatingSet_iff_primalGraph_induce (H : Hypergraph V) {A : Set
   rw [isDominatingSet_iff, SimpleGraph.isDominatingSet_iff]
   refine ⟨fun ⟨_, hdom⟩ u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
     fun hdom ↦ ⟨hsub, fun x hx ↦ ?_⟩⟩
-  · obtain ⟨y, hyA, hadj⟩ := hdom u.1 ⟨u.2, hu⟩
-    exact ⟨⟨y, hsub hyA⟩, hyA, ⟨fun h ↦ hu (show u.1 ∈ A from h.symm ▸ hyA), hadj⟩⟩
+  · obtain ⟨y, hyA, hadj⟩ := hdom u.val ⟨u.property, hu⟩
+    exact ⟨⟨y, hsub hyA⟩, hyA, ⟨fun h ↦ hu (show u.val ∈ A from h.symm ▸ hyA), hadj⟩⟩
   · obtain ⟨v, hvA, hadj⟩ := (hdom ⟨x, hx.1⟩).resolve_left hx.2
-    exact ⟨v.1, hvA, hadj.2⟩
+    exact ⟨v.val, hvA, hadj.2⟩
 
 private lemma isTotalDominatingSet_iff_primalGraph_induce (H : Hypergraph V) {A : Set V}
     (hsub : A ⊆ V(H)) :
@@ -340,11 +345,11 @@ private lemma isTotalDominatingSet_iff_primalGraph_induce (H : Hypergraph V) {A 
         ((Subtype.val : V(H) → V) ⁻¹' A) := by
   rw [isTotalDominatingSet_iff, PaperLib.SimpleGraph.isTotalDominatingSet_iff]
   refine ⟨fun ⟨_, hdom⟩ u ↦ ?_, fun hdom ↦ ⟨hsub, fun x hx ↦ ?_⟩⟩
-  · obtain ⟨y, hyA, hyN⟩ := hdom u.1 u.2
+  · obtain ⟨y, hyA, hyN⟩ := hdom u.val u.property
     rw [mem_neighborSet_iff] at hyN
     exact ⟨⟨y, hsub hyA⟩, hyA, ⟨hyN.1.symm, hyN.2⟩⟩
   · obtain ⟨v, hvA, hadj⟩ := hdom ⟨x, hx⟩
-    exact ⟨v.1, hvA, mem_neighborSet_iff.mpr ⟨hadj.1.symm, hadj.2⟩⟩
+    exact ⟨v.val, hvA, mem_neighborSet_iff.mpr ⟨hadj.1.symm, hadj.2⟩⟩
 
 private lemma isEdgeDominatingSet_iff_lineGraph (H : Hypergraph V) {C : Set (Set V)}
     (hsub : C ⊆ E(H)) :
@@ -353,12 +358,13 @@ private lemma isEdgeDominatingSet_iff_lineGraph (H : Hypergraph V) {C : Set (Set
   rw [isEdgeDominatingSet_iff, SimpleGraph.isDominatingSet_iff]
   refine ⟨fun ⟨_, hdom⟩ e ↦ or_iff_not_imp_left.mpr fun he ↦ ?_,
     fun hdom ↦ ⟨hsub, fun e he ↦ ?_⟩⟩
-  · obtain ⟨f, hfC, hadj⟩ := hdom e.1 ⟨e.2, he⟩
+  · obtain ⟨f, hfC, hadj⟩ := hdom e.val ⟨e.property, he⟩
     exact ⟨⟨f, hsub hfC⟩, hfC, lineGraph_adj.mpr
-      ⟨fun h ↦ he (show e.1 ∈ C from (congrArg Subtype.val h).symm ▸ hfC),
+      ⟨fun h ↦ he (show e.val ∈ C from (congrArg Subtype.val h).symm ▸ hfC),
         hadj.inter_nonempty⟩⟩
   · obtain ⟨f, hfC, hadj⟩ := (hdom ⟨e, he.1⟩).resolve_left he.2
-    exact ⟨f.1, hfC, ⟨he.1, f.2, Set.inter_nonempty.mp (lineGraph_adj.mp hadj).2⟩⟩
+    exact ⟨f.val, hfC, ⟨he.1, f.property, fun h ↦ he.2 (h ▸ hfC),
+      Set.inter_nonempty.mp (lineGraph_adj.mp hadj).2⟩⟩
 
 private lemma isTotalEdgeDominatingSet_iff_lineGraph (H : Hypergraph V) {C : Set (Set V)}
     (hsub : C ⊆ E(H)) :
@@ -367,12 +373,13 @@ private lemma isTotalEdgeDominatingSet_iff_lineGraph (H : Hypergraph V) {C : Set
         ((Subtype.val : E(H) → Set V) ⁻¹' C) := by
   rw [isTotalEdgeDominatingSet_iff, PaperLib.SimpleGraph.isTotalDominatingSet_iff]
   refine ⟨fun ⟨_, hdom⟩ e ↦ ?_, fun hdom ↦ ⟨hsub, fun e he ↦ ?_⟩⟩
-  · obtain ⟨f, hfC, hfe, hadj⟩ := hdom e.1 e.2
+  · obtain ⟨f, hfC, hfe, hadj⟩ := hdom e.val e.property
     exact ⟨⟨f, hsub hfC⟩, hfC, lineGraph_adj.mpr ⟨fun h ↦ hfe (congrArg Subtype.val h).symm,
       hadj.inter_nonempty⟩⟩
   · obtain ⟨f, hfC, hadj⟩ := hdom ⟨e, he⟩
-    exact ⟨f.1, hfC, fun h ↦ (lineGraph_adj.mp hadj).1 (Subtype.ext h.symm),
-      ⟨he, f.2, Set.inter_nonempty.mp (lineGraph_adj.mp hadj).2⟩⟩
+    have hne : e ≠ f.val := fun h ↦ (lineGraph_adj.mp hadj).1 (Subtype.ext h)
+    exact ⟨f.val, hfC, hne.symm,
+      ⟨he, f.property, hne, Set.inter_nonempty.mp (lineGraph_adj.mp hadj).2⟩⟩
 
 /-- Canonical vertex bridge: `H.domaticNumber` equals `SimpleGraph.domaticNumber` of the induced
 primal graph on `V(H)`. -/
@@ -396,7 +403,7 @@ theorem totalDomaticNumber_eq_primalGraph_induce (H : Hypergraph V) [Fintype V(H
 
 private def primalInduceUnivIso (H : Hypergraph V) (hspan : V(H) = Set.univ) :
     H.primalGraph.comap (Subtype.val : V(H) → V) ≃g H.primalGraph where
-  toFun u := u.1
+  toFun u := u.val
   invFun v := ⟨v, hspan.symm ▸ Set.mem_univ v⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -572,13 +579,15 @@ private lemma primalGraph_induce_eq_top_of_pairwise_adj {H : Hypergraph V}
   ext u v
   simp only [SimpleGraph.comap_adj, primalGraph_adj, SimpleGraph.top_adj, ne_eq,
     Subtype.coe_ne_coe]
-  exact ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, hadj u.1 u.2 v.1 v.2 (Subtype.coe_ne_coe.mpr hne)⟩⟩
+  exact ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, hadj u.val u.property v.val v.property
+      (Subtype.coe_ne_coe.mpr hne)⟩⟩
 
 private lemma lineGraph_eq_top_of_pairwise_inter {H : Hypergraph V}
     (hinter : ∀ e ∈ E(H), ∀ f ∈ E(H), e ≠ f → (e ∩ f).Nonempty) : H.lineGraph = ⊤ := by
   ext e f
   simp only [lineGraph_adj, SimpleGraph.top_adj, ne_eq]
-  exact ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, hinter e.1 e.2 f.1 f.2 (Subtype.coe_ne_coe.mpr hne)⟩⟩
+  exact ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, hinter e.val e.property f.val f.property
+      (Subtype.coe_ne_coe.mpr hne)⟩⟩
 
 /-- If every pair of distinct vertices in `V(H)` is adjacent, `H.domaticNumber = H.order`. -/
 theorem domaticNumber_eq_order_of_pairwise_adj {H : Hypergraph V} (hV : V(H).Finite)
@@ -698,7 +707,7 @@ theorem isEdgeDominatingSet_of_isVertexCover_sUnion {H : Hypergraph V} {D : Set 
   refine ⟨hsub, fun e he ↦ ?_⟩
   obtain ⟨x, hxe, hxU⟩ := hcov e he.1
   obtain ⟨f, hfD, hxf⟩ := Set.mem_sUnion.mp hxU
-  exact ⟨f, hfD, he.1, hsub hfD, x, hxe, hxf⟩
+  exact ⟨f, hfD, he.1, hsub hfD, fun h ↦ he.2 (h ▸ hfD), x, hxe, hxf⟩
 
 /-- An edge-dominating set `D` is total edge-dominating if every `e ∈ D` meets another `f ∈ D`. -/
 theorem isTotalEdgeDominatingSet_of_isEdgeDominatingSet {H : Hypergraph V} {D : Set (Set V)}
@@ -708,7 +717,7 @@ theorem isTotalEdgeDominatingSet_of_isEdgeDominatingSet {H : Hypergraph V} {D : 
   refine ⟨hdom.1, fun e he ↦ ?_⟩
   by_cases heD : e ∈ D
   · obtain ⟨f, hfD, hfe, hinter⟩ := htot e heD
-    exact ⟨f, hfD, hfe, he, hdom.1 hfD, Set.inter_nonempty.mp hinter⟩
+    exact ⟨f, hfD, hfe, he, hdom.1 hfD, hfe.symm, Set.inter_nonempty.mp hinter⟩
   · obtain ⟨f, hfD, hadj⟩ := hdom.2 e ⟨he, heD⟩
     exact ⟨f, hfD, fun h ↦ heD (h ▸ hfD), hadj⟩
 
@@ -735,13 +744,13 @@ private lemma mem_transportSet_iff {α β : Type*} {S₁ : Set α} {S₂ : Set �
   simp only [transportSet, Set.mem_image, Set.mem_preimage]
   refine ⟨?_, fun ⟨hy, hx⟩ ↦ ⟨⟨y, hy⟩, ⟨e.symm ⟨y, hy⟩, hx, by simp⟩, rfl⟩⟩
   rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-  exact ⟨(e x).2, by simpa using hx⟩
+  exact ⟨(e x).property, by simpa using hx⟩
 
 private lemma transportSet_symm_transportSet {α β : Type*} {S₁ : Set α} {S₂ : Set β} (e : S₁ ≃ S₂)
     {A : Set α} (hA : A ⊆ S₁) : transportSet e.symm (transportSet e A) = A := by
   ext x; simp only [mem_transportSet_iff]
   exact ⟨fun ⟨_, _, hx⟩ ↦ by simpa using hx,
-    fun hx ↦ ⟨hA hx, (e ⟨x, hA hx⟩).2, by simpa using hx⟩⟩
+    fun hx ↦ ⟨hA hx, (e ⟨x, hA hx⟩).property, by simpa using hx⟩⟩
 
 private lemma partition_cardSet_imp_of_equiv {α β : Type*} {S₁ : Set α} {S₂ : Set β} (e : S₁ ≃ S₂)
     {Q₁ : Set α → Prop} {Q₂ : Set β → Prop} (hmap : ∀ A ⊆ S₁, Q₁ A → Q₂ (transportSet e A))
@@ -755,7 +764,7 @@ private lemma partition_cardSet_imp_of_equiv {α β : Type*} {S₁ : Set α} {S�
   refine ⟨transportSet e '' P, hPfin.image _, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · rintro _ ⟨A, hAP, rfl⟩
     obtain ⟨a, haA⟩ := hne A hAP
-    exact ⟨e ⟨a, hsub A hAP haA⟩, (mem_transportSet_iff e).mpr ⟨(e _).2, by simpa using haA⟩⟩
+    exact ⟨e ⟨a, hsub A hAP haA⟩, (mem_transportSet_iff e).mpr ⟨(e _).property, by simpa using haA⟩⟩
   · rintro _ ⟨A₁, h₁, rfl⟩ _ ⟨A₂, h₂, rfl⟩ hneB
     refine Set.disjoint_left.mpr fun y hy₁ hy₂ ↦ ?_
     obtain ⟨_, hm₁⟩ := (mem_transportSet_iff e).mp hy₁
@@ -763,7 +772,7 @@ private lemma partition_cardSet_imp_of_equiv {α β : Type*} {S₁ : Set α} {S�
     exact Set.disjoint_left.mp (hdisj h₁ h₂ fun h ↦ hneB (congrArg (transportSet e) h)) hm₁ hm₂
   · ext y; simp only [Set.mem_sUnion, Set.mem_image, exists_exists_and_eq_and]
     refine ⟨fun ⟨_, _, hy⟩ ↦ ((mem_transportSet_iff e).mp hy).1, fun hy ↦ ?_⟩
-    have hxU : (e.symm ⟨y, hy⟩ : α) ∈ ⋃₀ P := hun.symm ▸ (e.symm ⟨y, hy⟩).2
+    have hxU : (e.symm ⟨y, hy⟩ : α) ∈ ⋃₀ P := hun.symm ▸ (e.symm ⟨y, hy⟩).property
     obtain ⟨A, hAP, hxA⟩ := Set.mem_sUnion.mp hxU
     exact ⟨A, hAP, (mem_transportSet_iff e).mpr ⟨hy, hxA⟩⟩
   · rintro _ ⟨A, hAP, rfl⟩; exact hmap A (hsub A hAP) (hQ₁ A hAP)
@@ -787,10 +796,13 @@ private lemma sSup_partition_eq_of_equiv {α β : Type*} {S₁ : Set α} {S₂ :
 
 private lemma iso_eAdj_mapSet {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
     {e₁ e₂ : Set V} (hadj : G.EAdj e₁ e₂) : H.EAdj (φ.mapSet e₁) (φ.mapSet e₂) := by
-  obtain ⟨he₁, he₂, x, hx₁, hx₂⟩ := hadj
-  exact ⟨φ.mapSet_mem_edgeSet he₁, φ.mapSet_mem_edgeSet he₂,
+  obtain ⟨he₁, he₂, hne, x, hx₁, hx₂⟩ := hadj
+  refine ⟨φ.mapSet_mem_edgeSet he₁, φ.mapSet_mem_edgeSet he₂, fun heq ↦ hne ?_,
     φ.toEquiv ⟨x, G.mem_vertexSet_of_mem_edgeSet he₁ hx₁⟩,
     φ.apply_mem_mapSet_iff.mpr hx₁, φ.apply_mem_mapSet_iff.mpr hx₂⟩
+  have h := congrArg φ.symm.mapSet heq
+  rwa [φ.symm_mapSet_mapSet (G.subset_vertexSet_of_mem_edgeSet he₁),
+    φ.symm_mapSet_mapSet (G.subset_vertexSet_of_mem_edgeSet he₂)] at h
 
 private lemma iso_transportSet_isDominatingSet {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
     {A : Set V} (hA : G.IsDominatingSet A) : H.IsDominatingSet (transportSet φ.toEquiv A) := by
@@ -798,10 +810,10 @@ private lemma iso_transportSet_isDominatingSet {G : Hypergraph V} {H : Hypergrap
   refine ⟨fun _ hy ↦ ((mem_transportSet_iff φ.toEquiv).mp hy).1, fun y hy ↦ ?_⟩
   let x : V(G) := φ.toEquiv.symm ⟨y, hy.1⟩
   have hxA : (x : V) ∉ A := fun h ↦ hy.2 ((mem_transportSet_iff φ.toEquiv).mpr ⟨hy.1, h⟩)
-  obtain ⟨z, hzA, hadj⟩ := hA.2 x.1 ⟨x.2, hxA⟩
+  obtain ⟨z, hzA, hadj⟩ := hA.2 x.val ⟨x.property, hxA⟩
   let z' : V(G) := ⟨z, hA.1 hzA⟩
   have hxy : (φ.toEquiv x : W) = y := by simp [x]
-  refine ⟨φ.toEquiv z', (mem_transportSet_iff φ.toEquiv).mpr ⟨(φ.toEquiv z').2, ?_⟩,
+  refine ⟨φ.toEquiv z', (mem_transportSet_iff φ.toEquiv).mpr ⟨(φ.toEquiv z').property, ?_⟩,
     hxy ▸ (φ.adj_iff (u := x) (v := z')).mpr hadj⟩
   rw [Equiv.symm_apply_apply]; exact hzA
 
@@ -811,11 +823,11 @@ private lemma iso_transportSet_isTotalDominatingSet {G : Hypergraph V} {H : Hype
   rw [isTotalDominatingSet_iff] at hA ⊢
   refine ⟨fun _ hy ↦ ((mem_transportSet_iff φ.toEquiv).mp hy).1, fun y hy ↦ ?_⟩
   let x : V(G) := φ.toEquiv.symm ⟨y, hy⟩
-  obtain ⟨z, hzA, hzN⟩ := hA.2 x.1 x.2
+  obtain ⟨z, hzA, hzN⟩ := hA.2 x.val x.property
   rw [mem_neighborSet_iff] at hzN
   let z' : V(G) := ⟨z, hA.1 hzA⟩
   have hxy : (φ.toEquiv x : W) = y := by simp [x]
-  refine ⟨φ.toEquiv z', (mem_transportSet_iff φ.toEquiv).mpr ⟨(φ.toEquiv z').2, ?_⟩,
+  refine ⟨φ.toEquiv z', (mem_transportSet_iff φ.toEquiv).mpr ⟨(φ.toEquiv z').property, ?_⟩,
     mem_neighborSet_iff.mpr ⟨fun heq ↦ hzN.1 (congrArg Subtype.val
       (φ.toEquiv.injective (Subtype.ext (heq.trans hxy.symm)))),
       hxy ▸ (φ.adj_iff (u := x) (v := z')).mpr hzN.2⟩⟩
@@ -828,11 +840,11 @@ private lemma iso_transportSet_isEdgeDominatingSet {G : Hypergraph V} {H : Hyper
   refine ⟨fun _ hf ↦ ((mem_transportSet_iff φ.edgeEquiv).mp hf).1, fun f hf ↦ ?_⟩
   let e : E(G) := φ.edgeEquiv.symm ⟨f, hf.1⟩
   have heC : (e : Set V) ∉ C := fun h ↦ hf.2 ((mem_transportSet_iff φ.edgeEquiv).mpr ⟨hf.1, h⟩)
-  obtain ⟨e', he'C, hadj⟩ := hC.2 e.1 ⟨e.2, heC⟩
+  obtain ⟨e', he'C, hadj⟩ := hC.2 e.val ⟨e.property, heC⟩
   let e'' : E(G) := ⟨e', hC.1 he'C⟩
-  have hfe : φ.mapSet e.1 = f := φ.mapSet_symm_mapSet (H.subset_vertexSet_of_mem_edgeSet hf.1)
+  have hfe : φ.mapSet e.val = f := φ.mapSet_symm_mapSet (H.subset_vertexSet_of_mem_edgeSet hf.1)
   refine ⟨(φ.edgeEquiv e'' : Set W),
-    (mem_transportSet_iff φ.edgeEquiv).mpr ⟨(φ.edgeEquiv e'').2, ?_⟩,
+    (mem_transportSet_iff φ.edgeEquiv).mpr ⟨(φ.edgeEquiv e'').property, ?_⟩,
     hfe ▸ iso_eAdj_mapSet φ hadj⟩
   rw [Equiv.symm_apply_apply]; exact he'C
 
@@ -842,11 +854,11 @@ private lemma iso_transportSet_isTotalEdgeDominatingSet {G : Hypergraph V} {H : 
   rw [isTotalEdgeDominatingSet_iff] at hC ⊢
   refine ⟨fun _ hf ↦ ((mem_transportSet_iff φ.edgeEquiv).mp hf).1, fun f hf ↦ ?_⟩
   let e : E(G) := φ.edgeEquiv.symm ⟨f, hf⟩
-  obtain ⟨e', he'C, hne, hadj⟩ := hC.2 e.1 e.2
+  obtain ⟨e', he'C, hne, hadj⟩ := hC.2 e.val e.property
   let e'' : E(G) := ⟨e', hC.1 he'C⟩
-  have hfe : φ.mapSet e.1 = f := φ.mapSet_symm_mapSet (H.subset_vertexSet_of_mem_edgeSet hf)
+  have hfe : φ.mapSet e.val = f := φ.mapSet_symm_mapSet (H.subset_vertexSet_of_mem_edgeSet hf)
   refine ⟨(φ.edgeEquiv e'' : Set W),
-    (mem_transportSet_iff φ.edgeEquiv).mpr ⟨(φ.edgeEquiv e'').2, ?_⟩,
+    (mem_transportSet_iff φ.edgeEquiv).mpr ⟨(φ.edgeEquiv e'').property, ?_⟩,
     fun heq ↦ hne ?_, hfe ▸ iso_eAdj_mapSet φ hadj⟩
   · rw [Equiv.symm_apply_apply]; exact he'C
   · have h := congrArg φ.symm.mapSet heq
@@ -912,13 +924,13 @@ private lemma exists_coSingleton_witness {n : ℕ} (hn : 3 ≤ n) :
       Set.ncard_sdiff (Set.subset_univ _) (Set.toFinite _), Set.ncard_univ,
       Nat.card_eq_fintype_card, Fintype.card_fin, Set.ncard_singleton]
   have hadj : ∀ x ∈ V(H), ∀ y ∈ V(H), x ≠ y → H.Adj x y := by
-    intro x _ y _ _
+    intro x _ y _ hxy
     have hlt : ({x, y} : Finset (Fin n)).card < (Finset.univ : Finset (Fin n)).card := by
       have h2 : ({x, y} : Finset (Fin n)).card ≤ 2 := Finset.card_le_two
       simp only [Finset.card_univ, Fintype.card_fin]; omega
     obtain ⟨z, _, hz⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hz
-    exact ⟨e z, ⟨z, rfl⟩, by simpa [e] using Ne.symm hz.1, by simpa [e] using Ne.symm hz.2⟩
+    exact ⟨hxy, e z, ⟨z, rfl⟩, by simpa [e] using Ne.symm hz.1, by simpa [e] using Ne.symm hz.2⟩
   have hr : H.order / 2 < n - 1 := by omega
   exact ⟨H, hu, hord, hsiz,
     by rw [domaticNumber_eq_order_of_pairwise_adj hV hadj, hord],
@@ -985,10 +997,10 @@ theorem exists_edgeDomaticNumber_lt_domaticNumber_fin_four :
           · exact (hne rfl).elim
         · rintro _ (rfl | rfl) <;> refine ⟨Set.subset_univ _, fun x hx ↦ ?_⟩ <;>
             (fin_cases x <;> simp at hx)
-          · exact ⟨0, by simp, {0, 1}, by simp [H], by simp, by simp⟩
-          · exact ⟨2, by simp, {2, 3}, by simp [H], by simp, by simp⟩
-          · exact ⟨1, by simp, {0, 1}, by simp [H], by simp, by simp⟩
-          · exact ⟨3, by simp, {2, 3}, by simp [H], by simp, by simp⟩
+          · exact ⟨0, by simp, by decide, {0, 1}, by simp [H], by simp, by simp⟩
+          · exact ⟨2, by simp, by decide, {2, 3}, by simp [H], by simp, by simp⟩
+          · exact ⟨1, by simp, by decide, {0, 1}, by simp [H], by simp, by simp⟩
+          · exact ⟨3, by simp, by decide, {2, 3}, by simp [H], by simp, by simp⟩
       simpa [Set.ncard_pair hPne] using hP.ncard_le_domaticNumber hV
   have htdom : H.totalDomaticNumber = 1 := by
     refine le_antisymm ?_ ?_
@@ -999,13 +1011,13 @@ theorem exists_edgeDomaticNumber_lt_domaticNumber_fin_four :
           fun _ hA ↦ hA ▸ ⟨Set.Subset.rfl, fun x _ ↦ ?_⟩⟩
         fin_cases x
         · exact ⟨1, trivial, mem_neighborSet_iff.mpr
-            ⟨by decide, {0, 1}, by simp [H], by simp, by simp⟩⟩
+            ⟨by decide, by decide, {0, 1}, by simp [H], by simp, by simp⟩⟩
         · exact ⟨0, trivial, mem_neighborSet_iff.mpr
-            ⟨by decide, {0, 1}, by simp [H], by simp, by simp⟩⟩
+            ⟨by decide, by decide, {0, 1}, by simp [H], by simp, by simp⟩⟩
         · exact ⟨3, trivial, mem_neighborSet_iff.mpr
-            ⟨by decide, {2, 3}, by simp [H], by simp, by simp⟩⟩
+            ⟨by decide, by decide, {2, 3}, by simp [H], by simp, by simp⟩⟩
         · exact ⟨2, trivial, mem_neighborSet_iff.mpr
-            ⟨by decide, {2, 3}, by simp [H], by simp, by simp⟩⟩
+            ⟨by decide, by decide, {2, 3}, by simp [H], by simp, by simp⟩⟩
       simpa using hP.ncard_le_totalDomaticNumber hV
   have hline : H.lineGraph = ⊥ := by
     ext ⟨e, he⟩ ⟨f, hf⟩

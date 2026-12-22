@@ -8,7 +8,7 @@ public import TauCeti.Algebra.Star.PartialIsometry
 # Projection Range Order and Murray–von Neumann Comparison
 
 This module develops the algebraic and spatial comparison theory of self-adjoint projections
-(`IsStarProjection`) via partial isometries (`TauCeti.IsPartialIsometry`), together with finite,
+(`IsStarProjection`) via partial isometries (`IsStarPartialIsometry`), together with finite,
 infinite, minimal, and abelian projections, diffuseness, and projection-finiteness at their
 natural $*$-algebraic and $C^*$-algebraic generality.
 
@@ -326,16 +326,16 @@ $*$-projections in a $*$-semigroup. -/
 @[instance_reducible]
 def starProjectionPartialOrder (M : Type*) [Semigroup M] [StarMul M] :
     PartialOrder (starProjectionSet M) where
-  le p q := ProjLe p.1 q.1
-  le_refl p := projLe_refl p.2
+  le p q := ProjLe p.val q.val
+  le_refl p := projLe_refl p.property
   le_trans _ _ _ hpq hqr := hpq.trans hqr
-  le_antisymm p q hpq hqp := Subtype.ext (hpq.antisymm p.2 q.2 hqp)
+  le_antisymm p q hpq hqp := Subtype.ext (hpq.antisymm p.property q.property hqp)
 
 /-- Ordering characterization for `StarProjection.starProjectionPartialOrder`. -/
 @[simp, grind =]
 lemma starProjectionPartialOrder_le_iff [Semigroup M] [StarMul M]
     {p q : starProjectionSet M} :
-    @LE.le (starProjectionSet M) (starProjectionPartialOrder M).toLE p q ↔ ProjLe p.1 q.1 :=
+    @LE.le (starProjectionSet M) (starProjectionPartialOrder M).toLE p q ↔ ProjLe p.val q.val :=
   Iff.rfl
 
 /-- For $p, q \in \mathcal{P}(M)$ with $p \le_{\mathrm{proj}} q$ in a non-unital $*$-ring, the
@@ -358,7 +358,7 @@ theorem ProjLe.sub_mul [NonUnitalNonAssocRing M] [StarRing M] {p q : M}
 
 /-- Partial-isometry normalization: for $p, q \in \mathcal{P}(M)$ in a $*$-semigroup, if
 $v^* v = p$ and $v v^* = q$, then $w \coloneqq q v p$ satisfies $w^* w = p$, $w w^* = q$,
-$q w = w$, $w p = w$, and `TauCeti.IsPartialIsometry w`. -/
+$q w = w$, $w p = w$, and `IsStarPartialIsometry w`. -/
 theorem normalized_partialIsometry_of_star_mul [Semigroup M] [StarMul M] {p q v : M}
     (hp : IsStarProjection p) (hq : IsStarProjection q)
     (hvp : star v * v = p) (hvq : v * star v = q) :
@@ -366,7 +366,7 @@ theorem normalized_partialIsometry_of_star_mul [Semigroup M] [StarMul M] {p q v 
       (q * v * p) * star (q * v * p) = q ∧
       q * (q * v * p) = q * v * p ∧
       (q * v * p) * p = q * v * p ∧
-      TauCeti.IsPartialIsometry (q * v * p) := by
+      IsStarPartialIsometry (q * v * p) := by
   have hqw : q * (q * v * p) = q * v * p := by
     rw [← mul_assoc q (q * v) p, ← mul_assoc q q v, hq.isIdempotentElem.eq]
   have hwp : (q * v * p) * p = q * v * p := by
@@ -387,7 +387,7 @@ theorem normalized_partialIsometry_of_star_mul [Semigroup M] [StarMul M] {p q v 
       _ = q * ((v * star v) * (v * star v)) * q := by simp only [mul_assoc]
       _ = q * (q * q) * q := by rw [hvq]
       _ = q := by rw [hq.isIdempotentElem.eq, hq.isIdempotentElem.eq, hq.isIdempotentElem.eq]
-  exact ⟨hww1, hww2, hqw, hwp, by rw [TauCeti.isPartialIsometry_iff, hww2, hqw]⟩
+  exact ⟨hww1, hww2, hqw, hwp, by rw [isStarPartialIsometry_iff, hww2, hqw]⟩
 
 /-- Normalized partial-isometry witness $w \coloneqq q v p$ associated to a Murray–von Neumann
 equivalence $p \sim_M q$. -/
@@ -427,10 +427,10 @@ lemma MurrayVonNeumannEquiv.normalizedWitness_mul_right [Semigroup M] [Star M] {
   rw [normalizedWitness_def, mul_assoc (q * h.witness) p p, hp.isIdempotentElem.eq]
 
 /-- For $p, q \in \mathcal{P}(M)$, `h.normalizedWitness` is a partial isometry in the sense of
-`TauCeti.IsPartialIsometry`. -/
+`IsStarPartialIsometry`. -/
 theorem MurrayVonNeumannEquiv.isPartialIsometry_normalizedWitness [Semigroup M] [StarMul M]
     {p q : M} (h : MurrayVonNeumannEquiv p q) (hp : IsStarProjection p) (hq : IsStarProjection q) :
-    TauCeti.IsPartialIsometry h.normalizedWitness :=
+    IsStarPartialIsometry h.normalizedWitness :=
   (normalized_partialIsometry_of_star_mul hp hq h.star_witness_mul_witness
     h.witness_mul_star_witness).2.2.2.2
 
@@ -475,11 +475,11 @@ theorem MurrayVonNeumannEquiv.trans [Semigroup M] [StarMul M] {p q r : M}
 /-- Equivalence relation (`Setoid`) induced by $\sim_M$ on $\mathcal{P}(M)$. -/
 def starProjectionSetoid (M : Type*) [Semigroup M] [StarMul M] :
     Setoid (starProjectionSet M) where
-  r p q := MurrayVonNeumannEquiv p.1 q.1
+  r p q := MurrayVonNeumannEquiv p.val q.val
   iseqv := {
-    refl := fun p ↦ murrayVonNeumannEquiv_refl p.2
+    refl := fun p ↦ murrayVonNeumannEquiv_refl p.property
     symm := fun h ↦ h.symm
-    trans := fun {p q r} hpq hqr ↦ hpq.trans p.2 q.2 r.2 hqr }
+    trans := fun {p q r} hpq hqr ↦ hpq.trans p.property q.property r.property hqr }
 
 /-- A $*$-projection is Murray–von Neumann equivalent to $0$ iff it equals $0$. -/
 @[simp, grind =]
@@ -946,7 +946,8 @@ instance instNontrivialEvenStarSubalgebra : Nontrivial evenStarSubalgebra :=
 whose only idempotent is $0$. -/
 theorem isDiffuse_evenStarSubalgebra : IsDiffuse evenStarSubalgebra := by
   rintro ⟨k, m, rfl⟩ hp
-  have hidem : (2 * m) * (2 * m) = 2 * m := congrArg Subtype.val hp.isStarProjection.1.eq
+  have hidem : (2 * m) * (2 * m) = 2 * m :=
+    congrArg Subtype.val hp.isStarProjection.isIdempotentElem.eq
   have hm0 : m = 0 := by
     rcases mul_eq_zero.mp (by linear_combination hidem : m * (4 * m - 2) = 0) with hm | hlin
     · exact hm

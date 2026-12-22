@@ -52,6 +52,11 @@ order-`m` hypermatrices on a finite index type `V`:
   `Hypermatrix.not_isStronglyPrimitive_unitTensor`,
   `Hypermatrix.not_isStronglyPrimitive_wielandtOrderThreeFinThree`,
   `Hypermatrix.exists_isPrimitive_not_isStronglyPrimitive_fin_three`
+
+## References
+
+* Pingzhi Yuan, Zilong He, Lihua You, *New result and some open problems on the primitive degree
+  of nonnegative tensors*, arXiv:1408.3457 (2014) (source licensed under CC BY 3.0).
 -/
 
 namespace Hypermatrix

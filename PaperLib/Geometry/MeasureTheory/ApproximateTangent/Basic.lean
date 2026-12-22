@@ -68,7 +68,8 @@ theorem countablyRectifiable [MeasurableSpace X] [BorelSpace X]
 
 /-- The empty set is strictly countably `k`-rectifiable in every dimension `k`. -/
 @[simp, grind .] theorem empty : IsCountableLipschitzImage k (∅ : Set X) :=
-  ⟨fun _ ↦ ∅, fun _ u ↦ False.elim u.2, fun _ ↦ ⟨0, fun u ↦ False.elim u.2⟩, empty_subset _⟩
+  ⟨fun _ ↦ ∅, fun _ u ↦ False.elim u.property, fun _ ↦ ⟨0, fun u ↦ False.elim u.property⟩,
+      empty_subset _⟩
 
 /-- Every singleton is strictly countably `k`-rectifiable in every dimension `k`. -/
 @[simp, grind .] theorem singleton (x : X) : IsCountableLipschitzImage k ({x} : Set X) :=
@@ -133,12 +134,12 @@ theorem image {Y : Type*} [EMetricSpace Y] {g : X → Y} {K : ℝ≥0}
     IsCountableLipschitzImage k (g '' s) := by
   classical obtain ⟨A, f, hf, hcov⟩ := hs; choose L hL using hf
   let B (i : ℕ) := {u : EuclideanSpace ℝ (Fin k) | ∃ hu : u ∈ A i, f i ⟨u, hu⟩ ∈ s}
-  refine ⟨B, fun i u ↦ g (f i ⟨u, u.2.choose⟩), fun i ↦ ⟨K * L i, ?_⟩, ?_⟩
-  · have hpi := (LipschitzWith.subtype_val (B i)).subtype_mk fun u ↦ u.2.choose
+  refine ⟨B, fun i u ↦ g (f i ⟨u, u.property.choose⟩), fun i ↦ ⟨K * L i, ?_⟩, ?_⟩
+  · have hpi := (LipschitzWith.subtypeVal (B i)).subtype_mk fun u ↦ u.property.choose
     simpa only [mul_one, Function.comp_def, domRestrict_apply] using
-      hg.to_restrict.comp (((hL i).comp hpi).subtype_mk fun u ↦ u.2.choose_spec)
+      hg.to_restrict.comp (((hL i).comp hpi).subtype_mk fun u ↦ u.property.choose_spec)
   · rintro _ ⟨x, hxs, rfl⟩; obtain ⟨i, u, rfl⟩ := mem_iUnion.mp (hcov hxs)
-    exact mem_iUnion.mpr ⟨i, ⟨u.1, u.2, hxs⟩, rfl⟩
+    exact mem_iUnion.mpr ⟨i, ⟨u.val, u.property, hxs⟩, rfl⟩
 
 /-- Strict countable `k`-rectifiability is invariant under isometric embeddings. -/
 theorem isometry_image_iff {Y : Type*} [EMetricSpace Y] {f : X → Y} (hf : Isometry f) :
@@ -420,20 +421,21 @@ theorem IsCountableLipschitzImage.prod {X Y : Type*} [EMetricSpace X] [EMetricSp
     { toFun := fun w ↦ WithLp.toLp 2 fun i ↦ w (Fin.natAdd j i)
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let C (a b : ℕ) := {w : EuclideanSpace ℝ (Fin (j + k)) | π₁ w ∈ A a ∧ π₂ w ∈ B b}
-  let F (a b : ℕ) (w : C a b) : X × Y := (f a ⟨π₁ w.1, w.2.1⟩, g b ⟨π₂ w.1, w.2.2⟩)
+  let F (a b : ℕ) (w : C a b) : X × Y :=
+      (f a ⟨π₁ w.val, w.property.1⟩, g b ⟨π₂ w.val, w.property.2⟩)
   have hF (a b : ℕ) : ∃ K, LipschitzWith K (F a b) :=
     ⟨_, (((hKf a).comp ((π₁.toContinuousLinearMap.lipschitzWith.comp
-      (LipschitzWith.subtype_val (C a b))).subtype_mk fun w ↦ w.2.1)).prodMk
+      (LipschitzWith.subtypeVal (C a b))).subtype_mk fun w ↦ w.property.1)).prodMk
       ((hKg b).comp ((π₂.toContinuousLinearMap.lipschitzWith.comp
-        (LipschitzWith.subtype_val (C a b))).subtype_mk fun w ↦ w.2.2)))⟩
+        (LipschitzWith.subtypeVal (C a b))).subtype_mk fun w ↦ w.property.2)))⟩
   refine ⟨fun n ↦ C (Nat.unpair n).1 (Nat.unpair n).2, fun n ↦ F (Nat.unpair n).1 (Nat.unpair n).2,
     fun n ↦ hF (Nat.unpair n).1 (Nat.unpair n).2, ?_⟩
   rw [Set.iUnion_unpair (fun a b ↦ range (F a b))]; rintro ⟨x, y⟩ ⟨hxS, hyT⟩
   obtain ⟨a, ua, rfl⟩ := mem_iUnion.mp (hcovS hxS); obtain ⟨b, vb, rfl⟩ := mem_iUnion.mp (hcovT hyT)
-  let w : EuclideanSpace ℝ (Fin (j + k)) := WithLp.toLp 2 (Fin.append ua.1.ofLp vb.1.ofLp)
-  have hw1 : π₁ w = ua.1 := by ext i; exact Fin.append_left ua.1.ofLp vb.1.ofLp i
-  have hw2 : π₂ w = vb.1 := by ext i; exact Fin.append_right ua.1.ofLp vb.1.ofLp i
-  exact mem_iUnion₂.mpr ⟨a, b, ⟨w, hw1 ▸ ua.2, hw2 ▸ vb.2⟩,
+  let w : EuclideanSpace ℝ (Fin (j + k)) := WithLp.toLp 2 (Fin.append ua.val.ofLp vb.val.ofLp)
+  have hw1 : π₁ w = ua.val := by ext i; exact Fin.append_left ua.val.ofLp vb.val.ofLp i
+  have hw2 : π₂ w = vb.val := by ext i; exact Fin.append_right ua.val.ofLp vb.val.ofLp i
+  exact mem_iUnion₂.mpr ⟨a, b, ⟨w, hw1 ▸ ua.property, hw2 ▸ vb.property⟩,
     Prod.ext (congrArg (f a) (Subtype.ext hw1)) (congrArg (g b) (Subtype.ext hw2))⟩
 
 private lemma image_prodEquivSymm_withLp {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -477,7 +479,7 @@ theorem prod_right_of_isCountableLipschitzImage {X Y : Type*} [EMetricSpace X] [
       (LipschitzWith.prod_fst (α := X) (β := B b)).prodMk
         (by simpa only [mul_one, Function.comp_def] using
           (hKg b).comp (LipschitzWith.prod_snd (α := X) (β := B b)))
-    let ι : X × B b → X × EuclideanSpace ℝ (Fin k) := fun p ↦ (p.1, p.2.1)
+    let ι : X × B b → X × EuclideanSpace ℝ (Fin k) := fun p ↦ (p.1, p.2.val)
     have hι : Isometry ι := fun _ _ ↦ rfl
     have hNB : μHE[j + k] (N ×ˢ (univ : Set (B b))) = 0 := by
       rw [← hι.euclideanHausdorffMeasure_image]

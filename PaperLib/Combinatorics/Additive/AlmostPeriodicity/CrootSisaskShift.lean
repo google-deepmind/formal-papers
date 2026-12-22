@@ -42,6 +42,8 @@ almost-periodicity bounds, together with inner-product stability under probabili
   Geom. Funct. Anal. 20 (2010), no. 6, 1367–1396.
 * T. Schoen and O. Sisask, *Roth's theorem for four variables and additive structures in sums of
   sparse sets*, Forum Math. Sigma 4 (2016), e5.
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

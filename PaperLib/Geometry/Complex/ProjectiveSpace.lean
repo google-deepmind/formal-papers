@@ -35,13 +35,13 @@ biholomorphic isometries on complex projective space `ℙ ℂ (Fin (d + 1) → �
 (see `PaperLib.Geometry.Complex.ProjectiveSpaceCurvature` for constant holomorphic sectional
 curvature, the Kähler–Einstein identity, and explicit first Laplace–Beltrami eigenfunctions):
 
-1. **Global Fubini–Study Kähler form and Riemannian metric** (`\label{def:cpn-fubini-study}`):
+1. **Global Fubini–Study Kähler form and Riemannian metric**:
    `TauCeti.fsR2`, `TauCeti.fsHinner`, `TauCeti.fsHerm`, `TauCeti.fsMetric`,
    `TauCeti.fubiniStudyKahlerForm`, `TauCeti.isKahler_fubiniStudyKahlerForm`,
    `TauCeti.fubiniStudyMetric`, `TauCeti.isKahlerStructure_fubiniStudy`,
    `TauCeti.fubiniStudyOrientation`.
 2. **Transitive $\mathrm{U}(d + 1)$ biholomorphic Riemannian isometries**
-   (`\label{prop:cpn-unitary-isometry}`):
+:
    `TauCeti.unitaryBiholomorph`, `TauCeti.mpullback_unitaryBiholomorph_fubiniStudyKahlerForm`,
    `TauCeti.exists_unitaryAction_eq`, `TauCeti.unitaryAction_isRiemannianIsometry`,
    `TauCeti.unitaryRiemannianIsometry`.
@@ -55,6 +55,11 @@ curvature, the Kähler–Einstein identity, and explicit first Laplace–Beltram
   `TauCeti.fubiniStudyOrientation`.
 - `TauCeti.fubiniStudyBasepoint`, `TauCeti.unitaryBiholomorph`, `TauCeti.exists_unitaryAction_eq`,
   `TauCeti.unitaryRiemannianIsometry`, `TauCeti.unitaryAction_isRiemannianIsometry`.
+
+## References
+
+* Mingwei Wang, Xiaokui Yang, *First eigenvalue estimates on complete Kähler manifolds*,
+  arXiv:2507.09203 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -412,8 +417,8 @@ theorem kksAmbientForm_eval₂ {d : ℕ} (M : Fin (d + 1) × Fin (d + 1) → ℂ
       ⟨⇑(Complex.reCLM.comp pij), (Complex.reCLM.comp pij).contDiff.contMDiff⟩
     have hcoe := congrFun (SmoothForm.coe_funSMulₗ g (SmoothTwoForm.const B')) M
     rw [SmoothBundleForm.eval₂_apply]
-    change (SmoothForm.funSMulₗ g (SmoothTwoForm.const B')).1 M ![u, v] = _
-    rw [hcoe, ContinuousAlternatingMap.smul_apply, smul_eq_mul, ← SmoothBundleForm.eval₂_apply]
+    change (SmoothForm.funSMulₗ g (SmoothTwoForm.const B')).val M ![u, v] = _
+    rw [hcoe, smul_apply, smul_eq_mul, ← SmoothBundleForm.eval₂_apply]
     congr 1
     rw [SmoothTwoForm.const_apply _ fun w ↦ by
       simp only [B', mulIm, pjk, pki, sub_apply, add_apply, bilinearComp_apply, smulRight_apply,
@@ -440,8 +445,8 @@ theorem kksAmbientForm_eval₂ {d : ℕ} (M : Fin (d + 1) × Fin (d + 1) → ℂ
       ⟨⇑(Complex.imCLM.comp pij), (Complex.imCLM.comp pij).contDiff.contMDiff⟩
     have hcoe := congrFun (SmoothForm.coe_funSMulₗ g (SmoothTwoForm.const B')) M
     rw [SmoothBundleForm.eval₂_apply]
-    change (SmoothForm.funSMulₗ g (SmoothTwoForm.const B')).1 M ![u, v] = _
-    rw [hcoe, ContinuousAlternatingMap.smul_apply, smul_eq_mul, ← SmoothBundleForm.eval₂_apply]
+    change (SmoothForm.funSMulₗ g (SmoothTwoForm.const B')).val M ![u, v] = _
+    rw [hcoe, smul_apply, smul_eq_mul, ← SmoothBundleForm.eval₂_apply]
     congr 1
     rw [SmoothTwoForm.const_apply _ fun w ↦ by
       simp only [B', mulRe, pjk, pki, sub_apply, bilinearComp_apply, smulRight_apply,
@@ -626,7 +631,7 @@ private lemma mpullback_conjFlatCLM_kksAmbientForm {d : ℕ}
   rw [hM', hA', hB', matTraceComm_eq_trace, hRHS]
   congr 1
   let U_mat : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ := U
-  have hU1 : star U_mat * U_mat = 1 := Unitary.star_mul_self_of_mem U.2
+  have hU1 : star U_mat * U_mat = 1 := Unitary.star_mul_self_of_mem U.property
   have hcomm : (U_mat * A_mat * star U_mat) * (U_mat * B_mat * star U_mat) -
       (U_mat * B_mat * star U_mat) * (U_mat * A_mat * star U_mat) =
       U_mat * (A_mat * B_mat - B_mat * A_mat) * star U_mat := by
@@ -952,9 +957,9 @@ theorem isClosed_fubiniStudyKahlerForm (d : ℕ) : (fubiniStudyKahlerForm d).IsC
   let ψ : (Fin d → ℂ) → ℙ ℂ (Fin (d + 1) → ℂ) := (affineChart (K := ℂ) 0).symm
   let ω₀ : SmoothTwoForm 𝓘(ℝ, Fin d → ℂ) (Fin d → ℂ) :=
     SmoothForm.mpullback ψ (contMDiff_affineChart_symm_real 0 ∞) (fubiniStudyKahlerForm d)
-  have hd0 : mextDeriv ω₀.1 0 = 0 := by
+  have hd0 : mextDeriv ω₀.val 0 = 0 := by
     rw [mextDeriv_eq_extDeriv]
-    let Θ : (Fin d → ℂ) → (Fin d → ℂ) [⋀^Fin 2]→L[ℝ] ℝ := ω₀.1
+    let Θ : (Fin d → ℂ) → (Fin d → ℂ) [⋀^Fin 2]→L[ℝ] ℝ := ω₀.val
     have hsm : ContDiff ℝ ∞ Θ := isSmoothForm_modelSpace_iff.mp ω₀.isSmoothForm
     have hdiff : Differentiable ℝ Θ := hsm.differentiable (by simp)
     ext v
@@ -969,9 +974,9 @@ theorem isClosed_fubiniStudyKahlerForm (d : ℕ) : (fubiniStudyKahlerForm d).IsC
             (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (u 1)] := by
         funext k
         fin_cases k <;> exact (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) z _).symm
-      calc Θ z u = ω₀.1 z ![(NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (u 0),
+      calc Θ z u = ω₀.val z ![(NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (u 0),
           (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (u 1)] :=
-          congrArg (ω₀.1 z) hvec
+          congrArg (ω₀.val z) hvec
         _ = ω₀.eval₂ z ((NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (u 0))
               ((NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (u 1)) :=
           (SmoothBundleForm.eval₂_apply _ _ _ _).symm
@@ -1058,13 +1063,13 @@ theorem isClosed_fubiniStudyKahlerForm (d : ℕ) : (fubiniStudyKahlerForm d).IsC
     rw [him_0.fderiv, zero_apply, smul_zero]
   have hψ_loc : IsLocalDiffeomorphAt 𝓘(ℝ, Fin d → ℂ) 𝓘(ℝ, Fin d → ℂ) ∞ ψ 0 :=
     (isLocalDiffeomorph_affineChart_symm (d := d) 0).restrictScalars ℝ 0
-  have hd_base : mextDeriv (fubiniStudyKahlerForm d).1 (fubiniStudyBasepoint d) = 0 := by
+  have hd_base : mextDeriv (fubiniStudyKahlerForm d).val (fubiniStudyBasepoint d) = 0 := by
     have hm0 : (SmoothForm.mpullback ψ (contMDiff_affineChart_symm_real 0 ∞)
-        (mextDerivₗ 𝓘(ℝ, Fin d → ℂ) 2 (fubiniStudyKahlerForm d))).1 0 = 0 := by
+        (mextDerivₗ 𝓘(ℝ, Fin d → ℂ) 2 (fubiniStudyKahlerForm d))).val 0 = 0 := by
       rw [← SmoothForm.mextDerivₗ_mpullback, mextDerivₗ_apply]
       exact hd0
     have hnat : TauCeti.mpullback 𝓘(ℝ, Fin d → ℂ) 𝓘(ℝ, Fin d → ℂ) ψ
-        (mextDeriv (fubiniStudyKahlerForm d).1) 0 = 0 := by
+        (mextDeriv (fubiniStudyKahlerForm d).val) 0 = 0 := by
       simpa only [SmoothForm.coe_mpullback, mextDerivₗ_apply] using hm0
     have hzero := (hψ_loc.mpullback_apply_eq_zero_iff (by simp)).mp hnat
     rwa [show ψ 0 = fubiniStudyBasepoint d from affineChart_symm_zero_eq_basepoint d] at hzero
@@ -1077,7 +1082,7 @@ theorem isClosed_fubiniStudyKahlerForm (d : ℕ) : (fubiniStudyKahlerForm d).IsC
   refine (hU_loc.mpullback_apply_eq_zero_iff (by simp)).mp ?_
   have hmU : (SmoothForm.mpullback (unitaryBiholomorph d U)
       ((unitaryBiholomorph d U).isLocalDiffeomorph.restrictScalars ℝ).contMDiff
-      (mextDerivₗ 𝓘(ℝ, Fin d → ℂ) 2 (fubiniStudyKahlerForm d))).1
+      (mextDerivₗ 𝓘(ℝ, Fin d → ℂ) 2 (fubiniStudyKahlerForm d))).val
       (fubiniStudyBasepoint d) = 0 := by
     rw [← SmoothForm.mextDerivₗ_mpullback, mpullback_unitaryBiholomorph_fubiniStudyKahlerForm,
       mextDerivₗ_apply]

@@ -43,6 +43,11 @@ of the associated 1D ray zeta and 2D Shintani cone zeta series:
 - `Shintani.rayZeta`, `Shintani.coneZeta`, `Shintani.summable_rayZeta`,
   `Shintani.differentiableOn_rayZeta`, `Shintani.summable_coneZeta`,
   `Shintani.differentiableOn_coneZeta`
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +215,7 @@ private lemma realEmbeddings_exhaustive {F : Type*} [Field F] [NumberField F]
     ⟨Complex.ofRealHom.comp σ, ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun _ ↦ by simp)⟩
   have hf_inj : Function.Injective f := fun a b hab ↦ RingHom.ext fun x ↦
     Complex.ofReal_injective (congrArg (fun u : {ψ : F →+* ℂ // ComplexEmbedding.IsReal ψ} ↦
-      u.1 x) hab)
+      u.val x) hab)
   let S : Finset {ψ : F →+* ℂ // ComplexEmbedding.IsReal ψ} := {f σ₁, f σ₂}
   have hS_card : S.card = 2 := Finset.card_pair fun h ↦ hσ (hf_inj h)
   have hcard_le : (Finset.univ : Finset {ψ : F →+* ℂ // ComplexEmbedding.IsReal ψ}).card ≤ 2 := by
@@ -280,7 +285,7 @@ private lemma existsUnique_rat_basis_repr {F : Type*} [Field F] [NumberField F]
   exact ⟨(c 0, c 1), hx_eq, fun q hq ↦ rat_eq q (c 0, c 1) (hq.symm.trans hx_eq)⟩
 
 private lemma existsUnique_nat_add_Ioc (q : ℚ) (hq : 0 < q) :
-    ∃! nr : ℕ × Set.Ioc (0 : ℚ) 1, q = (nr.1 : ℚ) + nr.2.1 := by
+    ∃! nr : ℕ × Set.Ioc (0 : ℚ) 1, q = (nr.1 : ℚ) + nr.2.val := by
   let m : ℕ := Nat.ceil q
   have hm0 : 0 < m := Nat.ceil_pos.mpr hq
   let n : ℕ := m - 1
@@ -291,21 +296,21 @@ private lemma existsUnique_nat_add_Ioc (q : ℚ) (hq : 0 < q) :
   let r : Set.Ioc (0 : ℚ) 1 := ⟨q - n, sub_pos.mpr hn_lt, sub_le_iff_le_add'.mpr hle_succ⟩
   refine ⟨(n, r), by simp [r], fun ⟨n', r'⟩ hq' ↦ ?_⟩
   have hlt_absurd : ∀ a b : ℕ, ∀ x y : Set.Ioc (0 : ℚ) 1,
-      (a : ℚ) + x.1 = (b : ℚ) + y.1 → a < b → False := fun a b x y heq hab ↦ by
+      (a : ℚ) + x.val = (b : ℚ) + y.val → a < b → False := fun a b x y heq hab ↦ by
     have : (a : ℚ) + 1 ≤ b := by exact_mod_cast hab
-    linarith [x.2.2, y.2.1]
+    linarith [x.property.2, y.property.1]
   have hn_eq : n' = n := by
     rcases lt_trichotomy n' n with hlt | heq | hgt
-    · exact (hlt_absurd n' n r' r (by linarith [hq', (by simp [r] : q = n + r.1)]) hlt).elim
+    · exact (hlt_absurd n' n r' r (by linarith [hq', (by simp [r] : q = n + r.val)]) hlt).elim
     · exact heq
-    · exact (hlt_absurd n n' r r' (by linarith [hq', (by simp [r] : q = n + r.1)]) hgt).elim
+    · exact (hlt_absurd n n' r r' (by linarith [hq', (by simp [r] : q = n + r.val)]) hgt).elim
   subst hn_eq; exact Prod.ext rfl (Subtype.ext (by simp only [r]; linarith))
 
 /-- Equivalence relation of belonging to the same `⟨ε⟩`-orbit on totally positive algebraic
 integers `(𝓞 F)^+`. -/
 @[expose] def orbitSetoid (F : Type*) [Field F] (ε : (𝓞 F)ˣ) :
     Setoid {α : 𝓞 F // IsTotallyPositive (α : F)} where
-  r α β := ∃ k : ℤ, ((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.1 = β.1
+  r α β := ∃ k : ℤ, ((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.val = β.val
   iseqv :=
     ⟨fun _ ↦ ⟨0, by simp⟩,
      fun ⟨k, hk⟩ ↦ ⟨-k, by
@@ -332,14 +337,14 @@ Shintani fundamental cone `Shintani.posCone (σ₁ ε) ∪ Shintani.rayCone`. -/
 `(ℚ ∩ (0, 1])^2` with `r₁ + r₂ ε ∈ (1/p) 𝓞 F`. -/
 @[expose] def coneShift₁ (F : Type*) [Field F] [NumberField F] (ε : (𝓞 F)ˣ) (p : ℕ) :
     Set (Set.Ioc (0 : ℚ) 1 × Set.Ioc (0 : ℚ) 1) :=
-  {r | algebraMap ℚ F r.1.1 + algebraMap ℚ F r.2.1 * ((ε : 𝓞 F) : F) ∈
+  {r | algebraMap ℚ F r.1.val + algebraMap ℚ F r.2.val * ((ε : 𝓞 F) : F) ∈
     (FractionalIdeal.spanSingleton (𝓞 F)⁰ ((p : F)⁻¹) : FractionalIdeal (𝓞 F)⁰ F)}
 
 /-- Finite shift set `R(2, (1/p) 𝓞 F)` parametrizing `C₂ ∩ 𝓞 F`: rationals `r₃ ∈ ℚ ∩ (0, 1]`
 with `r₃ ∈ (1/p) 𝓞 F`. -/
 @[expose] def coneShift₂ (F : Type*) [Field F] [NumberField F] (p : ℕ) :
     Set (Set.Ioc (0 : ℚ) 1) :=
-  {r | algebraMap ℚ F r.1 ∈
+  {r | algebraMap ℚ F r.val ∈
     (FractionalIdeal.spanSingleton (𝓞 F)⁰ ((p : F)⁻¹) : FractionalIdeal (𝓞 F)⁰ F)}
 
 @[simp, grind =]
@@ -347,7 +352,8 @@ theorem mem_coneShift₁_iff {F : Type*} [Field F] [NumberField F] {ε : (𝓞 F
     (hp : 0 < p) (r : Set.Ioc (0 : ℚ) 1 × Set.Ioc (0 : ℚ) 1) :
     r ∈ coneShift₁ F ε p ↔
       ∃ β : 𝓞 F,
-        (β : F) = (p : F) * (algebraMap ℚ F r.1.1 + algebraMap ℚ F r.2.1 * ((ε : 𝓞 F) : F)) := by
+        (β : F) = (p : F) * (algebraMap ℚ F r.1.val +
+          algebraMap ℚ F r.2.val * ((ε : 𝓞 F) : F)) := by
   have hp0 : (p : F) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne'
   simp only [coneShift₁, Set.mem_ofPred_eq, FractionalIdeal.mem_spanSingleton,
     Algebra.smul_def, RingOfIntegers.coe_eq_algebraMap]
@@ -358,7 +364,7 @@ theorem mem_coneShift₁_iff {F : Type*} [Field F] [NumberField F] {ε : (𝓞 F
 @[simp, grind =]
 theorem mem_coneShift₂_iff {F : Type*} [Field F] [NumberField F] {p : ℕ} (hp : 0 < p)
     (r : Set.Ioc (0 : ℚ) 1) :
-    r ∈ coneShift₂ F p ↔ ∃ β : 𝓞 F, (β : F) = (p : F) * algebraMap ℚ F r.1 := by
+    r ∈ coneShift₂ F p ↔ ∃ β : 𝓞 F, (β : F) = (p : F) * algebraMap ℚ F r.val := by
   have hp0 : (p : F) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne'
   simp only [coneShift₂, Set.mem_ofPred_eq, FractionalIdeal.mem_spanSingleton,
     Algebra.smul_def, RingOfIntegers.coe_eq_algebraMap]
@@ -379,7 +385,8 @@ private lemma coneDomainOrbit_bijective {F : Type*} [Field F] [NumberField F]
     (hF : Module.finrank ℚ F = 2) {σ₁ σ₂ : F →+* ℝ} {ε : (𝓞 F)ˣ}
     (hε₁ : 1 < σ₁ ((ε : 𝓞 F) : F)) (hε₂ : σ₁ ((ε : 𝓞 F) : F) * σ₂ ((ε : 𝓞 F) : F) = 1) :
     Function.Bijective (fun α : coneDomain F σ₁ σ₂ ε ↦
-      Quotient.mk (orbitSetoid F ε) ⟨α.1, coneDomain_isTotallyPositive hF hε₁ hε₂ α.2⟩) := by
+      Quotient.mk (orbitSetoid F ε) ⟨α.val,
+        coneDomain_isTotallyPositive hF hε₁ hε₂ α.property⟩) := by
   have hσ : σ₁ ≠ σ₂ := sigma_ne_of_unit hε₁ hε₂
   have hσ₂_inv : σ₂ ((ε : 𝓞 F) : F) = (σ₁ ((ε : 𝓞 F) : F))⁻¹ := eq_inv_of_mul_eq_one_right hε₂
   have hshift : ∀ (k : ℤ) (α : 𝓞 F),
@@ -400,25 +407,25 @@ private lemma coneDomainOrbit_bijective {F : Type*} [Field F] [NumberField F]
         ← RingOfIntegers.coe_eq_algebraMap (↑(ε ^ k) : 𝓞 F), hcoe, map_zpow₀, hσ₂_inv,
         inv_zpow', zpow_neg]
   have hrep : ∀ α : {α : 𝓞 F // IsTotallyPositive (α : F)},
-      ∃! k : ℤ, ((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.1 ∈ coneDomain F σ₁ σ₂ ε := fun α ↦ by
-    have hpos := (isTotallyPositive_iff_pos_embeddings hF hσ (α.1 : F)).mp α.2
+      ∃! k : ℤ, ((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.val ∈ coneDomain F σ₁ σ₂ ε := fun α ↦ by
+    have hpos := (isTotallyPositive_iff_pos_embeddings hF hσ (α.val : F)).mp α.property
     obtain ⟨k, hk, huniq⟩ := existsUnique_zpow_smul_mem_cone hε₁
-      (p := (σ₁ (α.1 : F), σ₂ (α.1 : F))) hpos.1 hpos.2
+      (p := (σ₁ (α.val : F), σ₂ (α.val : F))) hpos.1 hpos.2
     refine ⟨k, ?_, fun m hm ↦ huniq m ?_⟩
     · dsimp only [coneDomain, Set.mem_ofPred_eq]; rw [hshift]; exact hk
     · dsimp only [coneDomain, Set.mem_ofPred_eq] at hm; rw [hshift] at hm; exact hm
   constructor
   · intro α β hab
     obtain ⟨k, hk⟩ := Quotient.exact hab
-    have huniq := (hrep ⟨α.1, coneDomain_isTotallyPositive hF hε₁ hε₂ α.2⟩).unique
-      (hk ▸ β.2 : ((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.1 ∈ coneDomain F σ₁ σ₂ ε)
-      (by simp [α.2] : ((ε ^ (0 : ℤ) : (𝓞 F)ˣ) : 𝓞 F) * α.1 ∈ coneDomain F σ₁ σ₂ ε)
+    have huniq := (hrep ⟨α.val, coneDomain_isTotallyPositive hF hε₁ hε₂ α.property⟩).unique
+      (hk ▸ β.property : ((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.val ∈ coneDomain F σ₁ σ₂ ε)
+      (by simp [α.property] : ((ε ^ (0 : ℤ) : (𝓞 F)ˣ) : 𝓞 F) * α.val ∈ coneDomain F σ₁ σ₂ ε)
     subst huniq; exact Subtype.ext (by simpa using hk)
   · intro q
     induction q using Quotient.inductionOn with
     | h α =>
       obtain ⟨k, hk, _⟩ := hrep α
-      refine ⟨⟨((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.1, hk⟩, Quotient.sound ⟨-k, ?_⟩⟩
+      refine ⟨⟨((ε ^ k : (𝓞 F)ˣ) : 𝓞 F) * α.val, hk⟩, Quotient.sound ⟨-k, ?_⟩⟩
       rw [← mul_assoc, ← Units.val_mul, zpow_neg, inv_mul_cancel, Units.val_one, one_mul]
 
 /-- Every `⟨ε⟩`-orbit in `(𝓞 F)^+` has a unique representative in `Shintani.coneDomain`. -/
@@ -435,36 +442,39 @@ noncomputable def coneDomainSplitEquiv {F : Type*} [Field F] {σ₁ σ₂ : F �
     coneDomain F σ₁ σ₂ ε ≃ posConeIntegers F σ₁ σ₂ ε ⊕ rayConeIntegers F σ₁ σ₂ where
   toFun α := by
     classical
-    exact if h : α.1 ∈ posConeIntegers F σ₁ σ₂ ε then Sum.inl ⟨α.1, h⟩
-      else Sum.inr ⟨α.1, (α.2).resolve_left h⟩
-  invFun s := match s with | Sum.inl α => ⟨α.1, Or.inl α.2⟩ | Sum.inr α => ⟨α.1, Or.inr α.2⟩
-  left_inv α := by classical by_cases h : α.1 ∈ posConeIntegers F σ₁ σ₂ ε <;> simp [h]
+    exact if h : α.val ∈ posConeIntegers F σ₁ σ₂ ε then Sum.inl ⟨α.val, h⟩
+      else Sum.inr ⟨α.val, (α.property).resolve_left h⟩
+  invFun s := match s with | Sum.inl α => ⟨α.val, Or.inl α.property⟩ | Sum.inr α => ⟨α.val,
+    Or.inr α.property⟩
+  left_inv α := by classical by_cases h : α.val ∈ posConeIntegers F σ₁ σ₂ ε <;> simp [h]
   right_inv s := by
     classical
     rcases s with α | α
-    · simp [α.2]
-    · have hnot : α.1 ∉ posConeIntegers F σ₁ σ₂ ε := fun h ↦
-        Set.disjoint_left.mp (disjoint_posCone_rayCone hε₁) h α.2
+    · simp [α.property]
+    · have hnot : α.val ∉ posConeIntegers F σ₁ σ₂ ε := fun h ↦
+        Set.disjoint_left.mp (disjoint_posCone_rayCone hε₁) h α.property
       simp [hnot]
 
 private lemma exists_posCone_integer_of_shift {F : Type*} [Field F] [NumberField F]
     {σ₁ σ₂ : F →+* ℝ} {ε : (𝓞 F)ˣ} (hε₂ : σ₁ ((ε : 𝓞 F) : F) * σ₂ ((ε : 𝓞 F) : F) = 1)
     {p : ℕ} (hp : 0 < p) (r : coneShift₁ F ε p) (n₁ n₂ : ℕ) :
     ∃ α : posConeIntegers F σ₁ σ₂ ε,
-      (α.1 : F) = (p : F) * (algebraMap ℚ F ((n₁ : ℚ) + r.1.1.1) +
-        algebraMap ℚ F ((n₂ : ℚ) + r.1.2.1) * ((ε : 𝓞 F) : F)) := by
+      (α.val : F) = (p : F) * (algebraMap ℚ F ((n₁ : ℚ) + r.val.1.val) +
+        algebraMap ℚ F ((n₂ : ℚ) + r.val.2.val) * ((ε : 𝓞 F) : F)) := by
   have hσ₂_inv : σ₂ ((ε : 𝓞 F) : F) = (σ₁ ((ε : 𝓞 F) : F))⁻¹ := eq_inv_of_mul_eq_one_right hε₂
   have hpR : (0 : ℝ) < p := Nat.cast_pos.mpr hp
-  obtain ⟨β, hβ⟩ := (mem_coneShift₁_iff hp r.1).mp r.2
+  obtain ⟨β, hβ⟩ := (mem_coneShift₁_iff hp r.val).mp r.property
   let α : 𝓞 F := (p : 𝓞 F) * ((n₁ : 𝓞 F) + (n₂ : 𝓞 F) * (ε : 𝓞 F)) + β
-  have hα_coe : (α : F) = (p : F) * (algebraMap ℚ F ((n₁ : ℚ) + r.1.1.1) +
-      algebraMap ℚ F ((n₂ : ℚ) + r.1.2.1) * ((ε : 𝓞 F) : F)) := by
+  have hα_coe : (α : F) = (p : F) * (algebraMap ℚ F ((n₁ : ℚ) + r.val.1.val) +
+      algebraMap ℚ F ((n₂ : ℚ) + r.val.2.val) * ((ε : 𝓞 F) : F)) := by
     simp only [α, RingOfIntegers.coe_eq_algebraMap, map_add, map_mul, map_natCast]
     rw [← RingOfIntegers.coe_eq_algebraMap β, hβ]; ring
   have hmem : α ∈ posConeIntegers F σ₁ σ₂ ε := by
-    refine ⟨(p : ℝ) * ((n₁ : ℝ) + (r.1.1.1 : ℝ)), (p : ℝ) * ((n₂ : ℝ) + (r.1.2.1 : ℝ)),
-      mul_pos hpR (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n₁) (by exact_mod_cast r.1.1.2.1)),
-      mul_pos hpR (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n₂) (by exact_mod_cast r.1.2.2.1)),
+    refine ⟨(p : ℝ) * ((n₁ : ℝ) + (r.val.1.val : ℝ)), (p : ℝ) * ((n₂ : ℝ) + (r.val.2.val : ℝ)),
+      mul_pos hpR (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n₁)
+        (by exact_mod_cast r.val.1.property.1)),
+      mul_pos hpR (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n₂)
+        (by exact_mod_cast r.val.2.property.1)),
       ?_, ?_⟩
     · have h1 := congrArg σ₁ hα_coe
       simp only [map_mul, map_add, map_natCast, sigma_ratCast] at h1; linarith
@@ -487,27 +497,27 @@ private lemma posConeIntegersMap_bijective {F : Type*} [Field F] [NumberField F]
   constructor
   · intro x y hxy
     have hcoe : ((Classical.choose (exists_posCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂)
-        hε₂ hp x.1 x.2.1 x.2.2)).1 : F) =
+        hε₂ hp x.1 x.2.1 x.2.2)).val : F) =
         ((Classical.choose (exists_posCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂)
-        hε₂ hp y.1 y.2.1 y.2.2)).1 : F) :=
-      congrArg (fun z : posConeIntegers F σ₁ σ₂ ε ↦ (z.1 : F)) hxy
+        hε₂ hp y.1 y.2.1 y.2.2)).val : F) :=
+      congrArg (fun z : posConeIntegers F σ₁ σ₂ ε ↦ (z.val : F)) hxy
     rw [Classical.choose_spec
       (exists_posCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂) hε₂ hp x.1 x.2.1 x.2.2),
       Classical.choose_spec
       (exists_posCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂) hε₂ hp y.1 y.2.1 y.2.2)] at hcoe
     have hdiv := mul_left_cancel₀ hpF hcoe
-    let qx : ℚ × ℚ := ((x.2.1 : ℚ) + x.1.1.1.1, (x.2.2 : ℚ) + x.1.1.2.1)
-    let qy : ℚ × ℚ := ((y.2.1 : ℚ) + y.1.1.1.1, (y.2.2 : ℚ) + y.1.1.2.1)
+    let qx : ℚ × ℚ := ((x.2.1 : ℚ) + x.1.val.1.val, (x.2.2 : ℚ) + x.1.val.2.val)
+    let qy : ℚ × ℚ := ((y.2.1 : ℚ) + y.1.val.1.val, (y.2.2 : ℚ) + y.1.val.2.val)
     let w : F := algebraMap ℚ F qx.1 + algebraMap ℚ F qx.2 * ((ε : 𝓞 F) : F)
     have hq := (existsUnique_rat_basis_repr hF hε_ne w).unique (y₁ := qx) (y₂ := qy) rfl hdiv
     have hnr1 := (existsUnique_nat_add_Ioc qx.1 (add_pos_of_nonneg_of_pos (Nat.cast_nonneg x.2.1)
-      x.1.1.1.2.1)).unique (y₁ := (x.2.1, x.1.1.1)) (y₂ := (y.2.1, y.1.1.1)) rfl
+      x.1.val.1.property.1)).unique (y₁ := (x.2.1, x.1.val.1)) (y₂ := (y.2.1, y.1.val.1)) rfl
       (congrArg Prod.fst hq)
     have hnr2 := (existsUnique_nat_add_Ioc qx.2 (add_pos_of_nonneg_of_pos (Nat.cast_nonneg x.2.2)
-      x.1.1.2.2.1)).unique (y₁ := (x.2.2, x.1.1.2)) (y₂ := (y.2.2, y.1.1.2)) rfl
+      x.1.val.2.property.1)).unique (y₁ := (x.2.2, x.1.val.2)) (y₂ := (y.2.2, y.1.val.2)) rfl
       (congrArg Prod.snd hq)
-    have h11 : x.1.1.1 = y.1.1.1 := (Prod.ext_iff.mp hnr1).2
-    have h12 : x.1.1.2 = y.1.1.2 := (Prod.ext_iff.mp hnr2).2
+    have h11 : x.1.val.1 = y.1.val.1 := (Prod.ext_iff.mp hnr1).2
+    have h12 : x.1.val.2 = y.1.val.2 := (Prod.ext_iff.mp hnr2).2
     have h21 : x.2.1 = y.2.1 := (Prod.ext_iff.mp hnr1).1
     have h22 : x.2.2 = y.2.2 := (Prod.ext_iff.mp hnr2).1
     exact Prod.ext (Subtype.ext (Prod.ext h11 h12)) (Prod.ext h21 h22)
@@ -559,19 +569,19 @@ theorem posConeIntegersEquiv_apply_coe {F : Type*} [Field F] [NumberField F]
     (hε₁ : 1 < σ₁ ((ε : 𝓞 F) : F)) (hε₂ : σ₁ ((ε : 𝓞 F) : F) * σ₂ ((ε : 𝓞 F) : F) = 1)
     {p : ℕ} (hp : 0 < p) (x : coneShift₁ F ε p × ℕ × ℕ) :
     ((posConeIntegersEquiv hF hε₁ hε₂ hp x : 𝓞 F) : F) =
-      (p : F) * (algebraMap ℚ F ((x.2.1 : ℚ) + x.1.1.1.1) +
-        algebraMap ℚ F ((x.2.2 : ℚ) + x.1.1.2.1) * ((ε : 𝓞 F) : F)) :=
+      (p : F) * (algebraMap ℚ F ((x.2.1 : ℚ) + x.1.val.1.val) +
+        algebraMap ℚ F ((x.2.2 : ℚ) + x.1.val.2.val) * ((ε : 𝓞 F) : F)) :=
   Classical.choose_spec
     (exists_posCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂) hε₂ hp x.1 x.2.1 x.2.2)
 
 private lemma exists_rayCone_integer_of_shift {F : Type*} [Field F] [NumberField F]
     {σ₁ σ₂ : F →+* ℝ} {p : ℕ} (hp : 0 < p) (r : coneShift₂ F p) (n : ℕ) :
     ∃ α : rayConeIntegers F σ₁ σ₂,
-      (α.1 : F) = (p : F) * algebraMap ℚ F ((n : ℚ) + r.1.1) := by
+      (α.val : F) = (p : F) * algebraMap ℚ F ((n : ℚ) + r.val.val) := by
   have hpR : (0 : ℝ) < p := Nat.cast_pos.mpr hp
-  obtain ⟨β, hβ⟩ := (mem_coneShift₂_iff hp r.1).mp r.2
+  obtain ⟨β, hβ⟩ := (mem_coneShift₂_iff hp r.val).mp r.property
   let α : 𝓞 F := (p : 𝓞 F) * (n : 𝓞 F) + β
-  have hα_coe : (α : F) = (p : F) * algebraMap ℚ F ((n : ℚ) + r.1.1) := by
+  have hα_coe : (α : F) = (p : F) * algebraMap ℚ F ((n : ℚ) + r.val.val) := by
     simp only [α, map_add, map_mul, map_natCast]
     rw [← RingOfIntegers.coe_eq_algebraMap β, hβ]; ring
   have hmem : α ∈ rayConeIntegers F σ₁ σ₂ := by
@@ -579,7 +589,8 @@ private lemma exists_rayCone_integer_of_shift {F : Type*} [Field F] [NumberField
     simp only [map_mul, map_natCast, sigma_ratCast] at h1 h2
     refine ⟨?_, by dsimp only; rw [h1, h2]⟩
     dsimp only; rw [h1]
-    exact mul_pos hpR (Rat.cast_pos.mpr (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n) r.1.2.1))
+    exact mul_pos hpR (Rat.cast_pos.mpr (add_pos_of_nonneg_of_pos
+      (Nat.cast_nonneg n) r.val.property.1))
   exact ⟨⟨α, hmem⟩, hα_coe⟩
 
 private lemma rayConeIntegersMap_bijective {F : Type*} [Field F] [NumberField F]
@@ -596,19 +607,19 @@ private lemma rayConeIntegersMap_bijective {F : Type*} [Field F] [NumberField F]
   constructor
   · intro x y hxy
     have hcoe : ((Classical.choose (exists_rayCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂)
-        hp x.1 x.2)).1 : F) =
+        hp x.1 x.2)).val : F) =
         ((Classical.choose (exists_rayCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂)
-        hp y.1 y.2)).1 : F) :=
-      congrArg (fun z : rayConeIntegers F σ₁ σ₂ ↦ (z.1 : F)) hxy
+        hp y.1 y.2)).val : F) :=
+      congrArg (fun z : rayConeIntegers F σ₁ σ₂ ↦ (z.val : F)) hxy
     rw [Classical.choose_spec (exists_rayCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂) hp x.1 x.2),
       Classical.choose_spec (exists_rayCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂) hp y.1 y.2)]
       at hcoe
-    have hrat : (x.2 : ℚ) + x.1.1.1 = (y.2 : ℚ) + y.1.1.1 :=
+    have hrat : (x.2 : ℚ) + x.1.val.val = (y.2 : ℚ) + y.1.val.val :=
       (algebraMap ℚ F).injective (mul_left_cancel₀ hpF hcoe)
-    let qx : ℚ := (x.2 : ℚ) + x.1.1.1
+    let qx : ℚ := (x.2 : ℚ) + x.1.val.val
     have hnr := (existsUnique_nat_add_Ioc qx (add_pos_of_nonneg_of_pos (Nat.cast_nonneg x.2)
-      x.1.1.2.1)).unique (y₁ := (x.2, x.1.1)) (y₂ := (y.2, y.1.1)) rfl hrat
-    exact Prod.ext (Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.2.1) hnr)))
+      x.1.val.property.1)).unique (y₁ := (x.2, x.1.val)) (y₂ := (y.2, y.1.val)) rfl hrat
+    exact Prod.ext (Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.2.val) hnr)))
       (congrArg Prod.fst hnr)
   · intro ⟨α, hα⟩
     obtain ⟨⟨q₁, q₂⟩, hq, _⟩ := existsUnique_rat_basis_repr hF hε_ne ((α : F) / (p : F))
@@ -653,7 +664,7 @@ theorem rayConeIntegersEquiv_apply_coe {F : Type*} [Field F] [NumberField F]
     (hε₁ : 1 < σ₁ ((ε : 𝓞 F) : F)) (hε₂ : σ₁ ((ε : 𝓞 F) : F) * σ₂ ((ε : 𝓞 F) : F) = 1)
     {p : ℕ} (hp : 0 < p) (x : coneShift₂ F p × ℕ) :
     ((rayConeIntegersEquiv hF hε₁ hε₂ hp x : 𝓞 F) : F) =
-      (p : F) * algebraMap ℚ F ((x.2 : ℚ) + x.1.1.1) :=
+      (p : F) * algebraMap ℚ F ((x.2 : ℚ) + x.1.val.val) :=
   Classical.choose_spec
     (exists_rayCone_integer_of_shift (σ₁ := σ₁) (σ₂ := σ₂) hp x.1 x.2)
 

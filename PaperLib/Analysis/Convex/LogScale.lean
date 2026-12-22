@@ -61,6 +61,12 @@ This module develops the theory of the log-log transformation
   `Convex.not_convexOn_logLogTransform_one_sub_sq`, `Convex.convexOn_one_sub_Ioo`,
   `Convex.strictAntiOn_one_sub_Ioo`, `Convex.not_convexOn_logLogTransform_one_sub`,
   `Convex.convexOn_logLogTransform_sqrt`, `Convex.not_convexOn_sqrt_Ioi`.
+
+## References
+
+* Junaid Akhter, Paul David Fährmann, Konstantin Sonntag, Sebastian Peitz, Daniel Schwietert,
+  *Common pitfalls to avoid while using multiobjective optimization in machine learning*,
+  arXiv:2405.01480 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

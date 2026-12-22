@@ -55,6 +55,11 @@ polynomials $H_{n, \lambda}(X)$ and numbers $H_{n, \lambda}$.
   `Real.tendsto_eval_hetBellPoly_one`, `Combinatorics.exists_heterogeneousStirling_witness`:
   heterogeneous Bell polynomials and numbers, formal EGF, real Dobiński-type series, limits, and
   concrete witnesses.
+
+## References
+
+* Taekyun Kim, Dae San Kim, *Probabilistic heterogeneous Stirling numbers and Bell polynomials*,
+  arXiv:2601.09964 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

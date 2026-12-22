@@ -31,6 +31,11 @@ characterization, and nowhere differentiability.
   and only if $x$ is irrational.
 * `Real.not_differentiableAt_thomaeFunction`: Thomae's function is nowhere differentiable on
   $\mathbb{R}$.
+
+## References
+
+* Mohsen Soltanifar, *A Classification of Elements of Function Space
+  $F(\mathbb{R},\mathbb{R})$*, arXiv:2308.06297 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

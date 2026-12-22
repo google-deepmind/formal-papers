@@ -1,10 +1,10 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.KilbasSaigoBounds
-public import PaperLib.Analysis.SpecialFunctions.KilbasSaigoMonotonicity
 
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Probability.Distributions.Beta
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.HausdorffBernsteinWidder
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
@@ -34,6 +34,12 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   $0 < \alpha < 1$, $m > 0$, and $l > m - 1/\alpha$.
 - `Real.le_kilbasSaigo_neg_of_two_mul_sub_inv_le`: explicit rational lower bound with constant
   $\Gamma(1 + \alpha(l - m)) / \Gamma(1 + \alpha(l - m + 1))$ when $l \ge 2m - 1/\alpha$.
+
+## References
+
+* Ravshan Ashurov, Yusuf Fayziev, Muattar Khudoykulova, *Forward and Inverse Problems for
+  Subdiffusion Equation with Time-Dependent Coefficients*, arXiv:2304.00998 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -559,7 +565,7 @@ private lemma integral_pow_ksFactorLower {α m δ : ℝ} (hα0 : 0 < α) (hα1 :
       have h0 := integral_rpow_nnrealBetaLower hj_pos zero_lt_one (Nat.cast_nonneg k)
       simp only [Real.rpow_natCast] at h0
       rw [h0, ProbabilityTheory.beta_one_right (by linarith),
-        ProbabilityTheory.beta_one_right hj_pos]
+        ProbabilityTheory.beta_one_right hj_pos.le]
       field_simp [hj_pos.ne', (show (j : ℝ) + (k : ℝ) ≠ 0 by linarith)]
     rw [hbeta_u]
     simp only [integral_dirac, NNReal.coe_one, one_pow, smul_eq_mul, mul_one]
@@ -946,6 +952,25 @@ private lemma tendsto_ksSeqLower_prod_ratio {α m δ : ℝ} (hα0 : 0 < α) (hα
       ring
     simpa only [mul_one] using (ih.mul hstep).congr' (Eventually.of_forall hcongr)
 
+private lemma laplaceTransform_tendsto_kilbasSaigo_neg {α m l t : ℝ} (hα0 : 0 < α) (hm : 0 < m)
+    (hl : 0 < α * l + 1) (ht : 0 ≤ t) {μ : ℕ → Measure ℝ≥0} [∀ M, IsProbabilityMeasure (μ M)]
+    (hint : ∀ M k, Integrable (fun z : ℝ≥0 ↦ (z : ℝ) ^ k) (μ M))
+    (hmom : ∀ k, Tendsto (fun M ↦ ∫ z : ℝ≥0, (z : ℝ) ^ k ∂(μ M)) atTop
+      (𝓝 ((k.factorial : ℝ) * kilbasSaigoCoeff α m l k))) :
+    Tendsto (fun M ↦ TauCeti.laplaceTransform (μ M) t) atTop (𝓝 (kilbasSaigo α m l (-t))) := by
+  have h0 := laplaceTransform_tendsto_of_moments_lower
+    (fun k ↦ mul_nonneg (Nat.cast_nonneg _) (kilbasSaigoCoeff_pos hα0 hm.le hl k).le)
+    hint hmom (fun u hu ↦ by
+      refine (summable_norm_kilbasSaigo_pow (l := l) hα0 hm hu).congr fun k ↦ ?_
+      have hk_ne : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+      rw [Real.norm_of_nonneg (kilbasSaigoCoeff_pos hα0 hm.le hl k).le]
+      field_simp [hk_ne]) ht
+  rw [kilbasSaigo_eq_tsum]
+  convert h0 using 2
+  exact tsum_congr fun k ↦ by
+    have hk_ne : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+    field_simp [hk_ne]
+
 /-- **Rational lower bound for $E_{\alpha, m, l}(-t)$ on $(-\infty, 0]$** (Boudabsa–Simon 2021,
 Proposition 2): for every $\alpha \in (0, 1)$, $m > 0$, and $l > m - 1/\alpha$, there exists a
 constant $C > 0$ depending only on $(\alpha, m, l)$ such that
@@ -1052,30 +1077,14 @@ theorem exists_rational_lower_bound_kilbasSaigo_neg {α m l : ℝ}
       rw [heq1k] at hne ⊢
       field_simp [hne]
   have hlim : Tendsto (fun M : ℕ ↦ TauCeti.laplaceTransform (μ M) t) atTop
-      (𝓝 (kilbasSaigo α m l (-t))) := by
-    have h0 := laplaceTransform_tendsto_of_moments_lower
-      (μ := μ) (m := fun k : ℕ ↦ (k.factorial : ℝ) * kilbasSaigoCoeff α m l k)
-      (fun k ↦ mul_nonneg (Nat.cast_nonneg _) (kilbasSaigoCoeff_pos hα0 hm.le hl_pos k).le)
-      hμ_int
-      (fun k ↦ by
-        have htot := (tendsto_ksSeqLower_prod_ratio hα0 hα1 hm hδ.le k).const_mul
-          (∏ j ∈ Finset.Icc 1 k, ksSeqLower α m δ j)
-        rw [mul_one, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl_eq] at htot
-        refine htot.congr' (Eventually.of_forall fun M ↦ ?_)
-        dsimp only
-        rw [hμ_mom M k, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl_eq])
-      (fun u hu ↦ by
-        refine (summable_norm_kilbasSaigo_pow (l := l) hα0 hm hu).congr fun k ↦ ?_
-        have hk_ne : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-        have hc_pos := kilbasSaigoCoeff_pos hα0 hm.le hl_pos k
-        rw [Real.norm_of_nonneg hc_pos.le]
-        field_simp [hk_ne])
-      ht
-    rw [kilbasSaigo_eq_tsum]
-    convert h0 using 2
-    exact tsum_congr fun k ↦ by
-      have hk_ne : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-      field_simp [hk_ne]
+      (𝓝 (kilbasSaigo α m l (-t))) :=
+    laplaceTransform_tendsto_kilbasSaigo_neg hα0 hm hl_pos ht hμ_int fun k ↦ by
+      have htot := (tendsto_ksSeqLower_prod_ratio hα0 hα1 hm hδ.le k).const_mul
+        (∏ j ∈ Finset.Icc 1 k, ksSeqLower α m δ j)
+      rw [mul_one, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl_eq] at htot
+      refine htot.congr' (Eventually.of_forall fun M ↦ ?_)
+      dsimp only
+      rw [hμ_mom M k, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl_eq]
   have hstep_lb : ∀ M : ℕ, 1 / (1 + ((2 * c₂) / q) * t) ≤ TauCeti.laplaceTransform (μ M) t := by
     intro M
     have := isProbabilityMeasure_ksTailLower hα0 hα1 hm hδ.le M
@@ -1204,7 +1213,7 @@ theorem exists_rational_lower_bound_kilbasSaigo_neg {α m l : ℝ}
       filter_upwards [hae_prod] with p hp
       simp only [NNReal.coe_mul]
       refine Real.exp_le_exp.mpr ?_
-      have hmul : (p.1 : ℝ) * (p.2 : ℝ) ≤ (p.1 : ℝ) := mul_le_of_le_one_right p.1.2 hp
+      have hmul : (p.1 : ℝ) * (p.2 : ℝ) ≤ (p.1 : ℝ) := mul_le_of_le_one_right p.1.val_nonneg hp
       have hmul2 : t * ((p.1 : ℝ) * (p.2 : ℝ)) * c₂ ≤ t * (p.1 : ℝ) * c₂ :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hmul ht) hc₂.le
       linarith
@@ -1231,7 +1240,7 @@ theorem exists_rational_lower_bound_kilbasSaigo_neg {α m l : ℝ}
           integral_withDensity_eq_integral_smul (by unfold betaDensityLower; measurability)]
         refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
         have hbeta11 : ProbabilityTheory.beta (1 : ℝ) 1 = 1 := by
-          rw [ProbabilityTheory.beta_one_right zero_lt_one, div_one]
+          rw [ProbabilityTheory.beta_one_right zero_le_one, div_one]
         have hd_eq : betaDensityLower 1 1 u = 1 := by
           dsimp only [betaDensityLower]
           rw [hbeta11]
@@ -1300,70 +1309,181 @@ theorem le_kilbasSaigo_neg_of_two_mul_sub_inv_le {α m l t : ℝ}
     (hα0 : 0 < α) (hα1 : α < 1) (hm : 0 < m) (hl : 2 * m - 1 / α ≤ l) (ht : 0 ≤ t) :
     1 / (1 + (Real.Gamma (1 + α * (l - m)) / Real.Gamma (1 + α * (l - m + 1))) * t) ≤
       kilbasSaigo α m l (-t) := by
-  have hαlm : 0 < α * (l - m) + 1 := by
+  set l' : ℝ := l - m
+  have hαlm : 0 < α * l' + 1 := by
     have : α * (m - 1 / α) + 1 = α * m := by field_simp [hα0.ne']; ring
     have : 0 < α * m := mul_pos hα0 hm
-    nlinarith
-  have hlm_ge : m - 1 / α ≤ l - m := by linarith
-  have hanti := (isContinuousCompletelyMonotoneOnIoi_kilbasSaigo_neg hα0 hα1 hm hlm_ge).antitoneOn
-  have hbeta_pos : 0 < ProbabilityTheory.beta (α * (l - m) + 1) α :=
-    ProbabilityTheory.beta_pos hαlm hα0
-  have hbase : IntegrableOn (fun u : ℝ ↦ u ^ (α * (l - m)) * (1 - u) ^ (α - 1))
-      (Set.Ioo (0 : ℝ) 1) := by
-    simpa [add_sub_cancel_right] using
-      (TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff
-        (a := α * (l - m) + 1) (b := α)).mpr ⟨hαlm, hα0⟩
-  have hint2 : IntegrableOn
-      (fun u : ℝ ↦ u ^ (α * (l - m)) * (1 - u) ^ (α - 1) *
-        kilbasSaigo α m (l - m) (-(t * u ^ (α * m)))) (Set.Ioo (0 : ℝ) 1) := by
-    have hcont1 : ContinuousOn (fun u : ℝ ↦ u ^ (α * (l - m))) (Set.Ioo (0 : ℝ) 1) :=
-      (continuousOn_id (s := Set.Ioo (0 : ℝ) 1)).rpow_const fun _ hu ↦ Or.inl hu.1.ne'
-    have hcont2 : ContinuousOn (fun u : ℝ ↦ (1 - u) ^ (α - 1)) (Set.Ioo (0 : ℝ) 1) :=
-      (continuousOn_const.sub (continuousOn_id (s := Set.Ioo (0 : ℝ) 1))).rpow_const
-        fun _ hu ↦ Or.inl (sub_pos.mpr hu.2).ne'
-    have hcont3 : ContinuousOn
-        (fun u : ℝ ↦ kilbasSaigo α m (l - m) (-(t * u ^ (α * m)))) (Set.Ioo (0 : ℝ) 1) :=
-      (contDiff_kilbasSaigo hα0 hm (l - m)).continuous.comp_continuousOn
-        (continuousOn_const.mul
-          ((continuousOn_id (s := Set.Ioo (0 : ℝ) 1)).rpow_const
-            fun _ hu ↦ Or.inl hu.1.ne')).neg
-    refine hbase.mono' (((hcont1.mul hcont2).mul hcont3).aestronglyMeasurable measurableSet_Ioo) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    have harg : 0 ≤ t * u ^ (α * m) := mul_nonneg ht (Real.rpow_nonneg hu.1.le _)
-    have hw : 0 ≤ u ^ (α * (l - m)) * (1 - u) ^ (α - 1) :=
-      mul_nonneg (Real.rpow_nonneg hu.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hu.2.le) _)
-    rw [Real.norm_of_nonneg
-      (mul_nonneg hw (kilbasSaigo_neg_nonneg hα0 hα1 hm hlm_ge harg))]
-    exact mul_le_of_le_one_right hw (kilbasSaigo_neg_le_one_of_sub_inv_le hα0 hα1 hm hlm_ge harg)
-  have hbeta_eq : (∫ u in Set.Ioo (0 : ℝ) 1, u ^ (α * (l - m)) * (1 - u) ^ (α - 1)) =
-      ProbabilityTheory.beta (α * (l - m) + 1) α := by
-    rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-      ← intervalIntegral.integral_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
-    simpa [add_sub_cancel_right] using
-      TauCeti.integral_rpow_mul_one_sub_rpow (a := α * (l - m) + 1) (b := α) hαlm hα0
-  have hle : kilbasSaigo α m (l - m) (-t) ≤ kilbasSaigo α m l (-t) := by
-    have hshift := kilbasSaigo_add_self_neg_eq_integral_beta (l := l - m) hα0 hm hαlm t
-    rw [sub_add_cancel] at hshift
-    rw [hshift]
-    calc kilbasSaigo α m (l - m) (-t)
-        = (ProbabilityTheory.beta (α * (l - m) + 1) α)⁻¹ *
-            ∫ u in Set.Ioo (0 : ℝ) 1, u ^ (α * (l - m)) * (1 - u) ^ (α - 1) *
-              kilbasSaigo α m (l - m) (-t) := by
-          rw [integral_mul_const, hbeta_eq, inv_mul_cancel_left₀ hbeta_pos.ne']
-      _ ≤ (ProbabilityTheory.beta (α * (l - m) + 1) α)⁻¹ *
-            ∫ u in Set.Ioo (0 : ℝ) 1, u ^ (α * (l - m)) * (1 - u) ^ (α - 1) *
-              kilbasSaigo α m (l - m) (-(t * u ^ (α * m))) := by
-          refine mul_le_mul_of_nonneg_left
-            (setIntegral_mono_on (hbase.mul_const _) hint2 measurableSet_Ioo fun u hu ↦ ?_)
-            (inv_nonneg.mpr hbeta_pos.le)
-          exact mul_le_mul_of_nonneg_left
-            (hanti (Set.mem_Ici.mpr (mul_nonneg ht (Real.rpow_nonneg hu.1.le _)))
-              (Set.mem_Ici.mpr ht)
-              (mul_le_of_le_one_right ht
-                (Real.rpow_le_one hu.1.le hu.2.le (mul_pos hα0 hm).le)))
-            (mul_nonneg (Real.rpow_nonneg hu.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hu.2.le) _))
-  rw [kilbasSaigo_sub_self_neg hα0 hm t] at hle
-  let c₀ : ℝ := Real.Gamma (1 + α * (l - m)) / Real.Gamma (1 + α * (l - m + 1))
+    dsimp only [l']; nlinarith
+  have hαl : 0 < α * l + 1 := by
+    have : 0 < α * m := mul_pos hα0 hm
+    dsimp only [l'] at hαlm; linarith
+  let δ : ℝ := l' - (m - 1 / α)
+  have hδ : 0 ≤ δ := by dsimp only [δ, l']; linarith
+  have hl'_eq : m - 1 / α + δ = l' := by dsimp only [δ]; ring
+  let c12 : ℝ≥0 := Real.toNNReal (ksSeqLower α m δ 1 / ksSeqLower α m δ 2)
+  let first0 : Measure ℝ≥0 := nnrealScaleLower c12 (ksFactorLower α m δ 1)
+  let μ0 : ℕ → Measure ℝ≥0 := fun M ↦ nnrealMulLower first0 (ksTailLower α m δ M)
+  have hfirst0_prob : IsProbabilityMeasure first0 := by
+    have := isProbabilityMeasure_ksFactorLower hα0 hα1 hm hδ le_rfl
+    exact isProbabilityMeasure_nnrealScaleLower _ _
+  have hμ0_prob : ∀ M : ℕ, IsProbabilityMeasure (μ0 M) := fun M ↦ by
+    have := isProbabilityMeasure_ksTailLower hα0 hα1 hm hδ M
+    exact isProbabilityMeasure_nnrealMulLower _ _
+  have hμ0_int : ∀ M k : ℕ, Integrable (fun z : ℝ≥0 ↦ (z : ℝ) ^ k) (μ0 M) := fun M k ↦
+    integrable_pow_nnrealMulLower
+      (integrable_pow_nnrealScaleLower _ (integrable_pow_ksFactorLower hα0 hα1 hm hδ le_rfl k))
+      (integrable_pow_ksTailLower hα0 hα1 hm hδ M k)
+  have hμ0_mom : ∀ M k : ℕ,
+      (∫ z : ℝ≥0, (z : ℝ) ^ k ∂(μ0 M)) =
+        (∏ j ∈ Finset.Icc 1 k, ksSeqLower α m δ j) *
+          (ksSeqLower α m δ (M + 2) ^ k /
+            ∏ j ∈ Finset.Icc (M + 2) (M + 1 + k), ksSeqLower α m δ j) := by
+    intro M k
+    have := isProbabilityMeasure_ksTailLower hα0 hα1 hm hδ M
+    have := isProbabilityMeasure_ksFactorLower hα0 hα1 hm hδ le_rfl
+    have hc1 : ksSeqLower α m δ 1 ≠ 0 := (ksSeqLower_pos hα0 hm hδ le_rfl).ne'
+    have hc2 : ksSeqLower α m δ 2 ≠ 0 := (ksSeqLower_pos hα0 hm hδ (by omega)).ne'
+    have hfirst0_mom : (∫ x : ℝ≥0, (x : ℝ) ^ k ∂first0) =
+        ksSeqLower α m δ 1 / ksSeqLower α m δ (1 + k) := by
+      dsimp only [first0, c12]
+      rw [integral_pow_nnrealScaleLower, integral_pow_ksFactorLower hα0 hα1 hm hδ le_rfl k,
+        Real.coe_toNNReal _ (div_nonneg (ksSeqLower_pos hα0 hm hδ le_rfl).le
+          (ksSeqLower_pos hα0 hm hδ (by omega)).le),
+        mul_left_comm ((ksSeqLower α m δ 1 / ksSeqLower α m δ 2) ^ k), ← mul_pow,
+        div_mul_div_cancel₀ hc2, div_self hc1, one_pow, mul_one]
+    dsimp only [μ0]
+    rw [integral_pow_nnrealMulLower, hfirst0_mom, integral_pow_ksTailLower hα0 hα1 hm hδ M k]
+    rcases eq_or_ne k 0 with rfl | hk0
+    · simp [hc1]
+    · have hIcc1 : Finset.Icc 1 k = insert 1 (Finset.Icc 2 k) := by
+        ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hIcc2 : Finset.Icc 2 (k + 1) = insert (k + 1) (Finset.Icc 2 k) := by
+        ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      rw [hIcc1, hIcc2, Finset.prod_insert (by simp only [Finset.mem_Icc]; omega),
+        Finset.prod_insert (by simp only [Finset.mem_Icc]; omega), show 1 + k = k + 1 by omega]
+      field_simp [(ksSeqLower_pos hα0 hm hδ (by omega : 1 ≤ k + 1)).ne']
+  let bShift : Measure ℝ≥0 :=
+    (nnrealBetaLower (α * l' + 1) α).map fun b : ℝ≥0 ↦ Real.toNNReal ((b : ℝ) ^ (α * m))
+  have hbShift_prob : IsProbabilityMeasure bShift := by
+    have := isProbabilityMeasure_nnrealBetaLower hαlm hα0
+    exact ⟨by
+      dsimp only [bShift]
+      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  let ν : ℕ → Measure ℝ≥0 := fun M ↦ nnrealMulLower (μ0 M) bShift
+  have hν_prob : ∀ M : ℕ, IsProbabilityMeasure (ν M) := fun M ↦
+    isProbabilityMeasure_nnrealMulLower _ _
+  have hbShift_int : ∀ k : ℕ, Integrable (fun z : ℝ≥0 ↦ (z : ℝ) ^ k) bShift := fun k ↦ by
+    dsimp only [bShift]
+    rw [integrable_map_measure (by fun_prop) (by fun_prop)]
+    refine (integrable_rpow_nnrealBetaLower hαlm hα0
+      (mul_nonneg (mul_nonneg hα0.le hm.le) (Nat.cast_nonneg k))).congr
+      (Eventually.of_forall fun b ↦ ?_)
+    dsimp only [Function.comp_apply]
+    rw [Real.coe_toNNReal _ (Real.rpow_nonneg b.coe_nonneg _),
+      ← Real.rpow_natCast, ← Real.rpow_mul b.coe_nonneg]
+  have hbShift_mom : ∀ k : ℕ,
+      (∫ z : ℝ≥0, (z : ℝ) ^ k ∂bShift) * kilbasSaigoCoeff α m l' k =
+        kilbasSaigoCoeff α m l k := by
+    intro k
+    dsimp only [bShift]
+    rw [integral_map (by fun_prop) (by fun_prop)]
+    have heq : (fun b : ℝ≥0 ↦ ((Real.toNNReal ((b : ℝ) ^ (α * m)) : ℝ) ^ k)) =
+        fun b : ℝ≥0 ↦ (b : ℝ) ^ (α * m * (k : ℝ)) := by
+      ext b
+      rw [Real.coe_toNNReal _ (Real.rpow_nonneg b.coe_nonneg _),
+        ← Real.rpow_natCast, ← Real.rpow_mul b.coe_nonneg]
+    rw [heq, integral_rpow_nnrealBetaLower hαlm hα0
+        (mul_nonneg (mul_nonneg hα0.le hm.le) (Nat.cast_nonneg k)),
+      beta_eq_gamma_div_lower (by positivity) hα0, beta_eq_gamma_div_lower hαlm hα0]
+    have h1 := kilbasSaigoCoeff_sub_self_succ (α := α) (m := m) (l := l) k
+    change kilbasSaigoCoeff α m l' (k + 1) =
+      (Real.Gamma (1 + α * l') / Real.Gamma (1 + α * (l' + 1))) * kilbasSaigoCoeff α m l k at h1
+    rw [kilbasSaigoCoeff_succ] at h1
+    have hGα : Real.Gamma α ≠ 0 := (Real.Gamma_pos_of_pos hα0).ne'
+    have hGl1 : Real.Gamma (α * l' + 1) ≠ 0 := (Real.Gamma_pos_of_pos hαlm).ne'
+    have hGl2 : Real.Gamma (α * l' + 1 + α) ≠ 0 := (Real.Gamma_pos_of_pos (by linarith)).ne'
+    have hGk2 : Real.Gamma (α * ((k : ℝ) * m + l' + 1) + 1) ≠ 0 :=
+      (Real.Gamma_pos_of_pos (by nlinarith [Nat.cast_nonneg (α := ℝ) k, mul_pos hα0 hm])).ne'
+    have ha1 : 1 + α * l' = α * l' + 1 := by ring
+    have ha2 : 1 + α * (l' + 1) = α * l' + 1 + α := by ring
+    have ha3 : α * l' + 1 + α * m * (k : ℝ) = α * ((k : ℝ) * m + l') + 1 := by ring
+    have ha4 : α * ((k : ℝ) * m + l') + 1 + α = α * ((k : ℝ) * m + l' + 1) + 1 := by ring
+    rw [ha1, ha2] at h1
+    rw [ha3, ha4]
+    have hcross : (Real.Gamma (α * ((k : ℝ) * m + l') + 1) * Real.Gamma α /
+          Real.Gamma (α * ((k : ℝ) * m + l' + 1) + 1)) /
+        (Real.Gamma (α * l' + 1) * Real.Gamma α / Real.Gamma (α * l' + 1 + α)) *
+        kilbasSaigoCoeff α m l' k =
+        (Real.Gamma (α * l' + 1 + α) / Real.Gamma (α * l' + 1)) *
+          (kilbasSaigoCoeff α m l' k *
+            (Real.Gamma (α * ((k : ℝ) * m + l') + 1) /
+              Real.Gamma (α * ((k : ℝ) * m + l' + 1) + 1))) := by
+      field_simp [hGα, hGl1, hGl2, hGk2]
+    rw [hcross, h1]
+    field_simp [hGl1, hGl2]
+  have hlim_l' : Tendsto (fun M : ℕ ↦ TauCeti.laplaceTransform (μ0 M) t) atTop
+      (𝓝 (kilbasSaigo α m l' (-t))) :=
+    laplaceTransform_tendsto_kilbasSaigo_neg hα0 hm hαlm ht hμ0_int fun k ↦ by
+      have htot := (tendsto_ksSeqLower_prod_ratio hα0 hα1 hm hδ k).const_mul
+        (∏ j ∈ Finset.Icc 1 k, ksSeqLower α m δ j)
+      rw [mul_one, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl'_eq] at htot
+      refine htot.congr' (Eventually.of_forall fun M ↦ ?_)
+      dsimp only
+      rw [hμ0_mom M k, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl'_eq]
+  have hlim_l : Tendsto (fun M : ℕ ↦ TauCeti.laplaceTransform (ν M) t) atTop
+      (𝓝 (kilbasSaigo α m l (-t))) :=
+    laplaceTransform_tendsto_kilbasSaigo_neg hα0 hm hαl ht
+      (fun M k ↦ integrable_pow_nnrealMulLower (hμ0_int M k) (hbShift_int k)) fun k ↦ by
+      have htot := ((tendsto_ksSeqLower_prod_ratio hα0 hα1 hm hδ k).const_mul
+        (∏ j ∈ Finset.Icc 1 k, ksSeqLower α m δ j)).mul_const (∫ z : ℝ≥0, (z : ℝ) ^ k ∂bShift)
+      rw [mul_one, prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl'_eq, mul_assoc,
+        mul_comm (kilbasSaigoCoeff α m l' k), hbShift_mom k] at htot
+      refine htot.congr' (Eventually.of_forall fun M ↦ ?_)
+      dsimp only [ν]
+      rw [integral_pow_nnrealMulLower, hμ0_mom M k,
+        prod_ksSeqLower_eq_factorial_mul_coeff hα0 k, hl'_eq]
+  have hbShift_le_one : ∀ᵐ x : ℝ≥0 ∂bShift, (x : ℝ) ≤ 1 := by
+    dsimp only [bShift, nnrealBetaLower]
+    rw [ae_map_iff (by fun_prop) (measurableSet_le (by fun_prop) measurable_const),
+      ae_map_iff measurable_real_toNNReal.aemeasurable
+        (measurableSet_le (by fun_prop) measurable_const),
+      ae_withDensity_iff (by unfold betaDensityLower; measurability)]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu _
+    rw [Real.coe_toNNReal _ (Real.rpow_nonneg (NNReal.coe_nonneg _) _),
+      Real.coe_toNNReal u hu.1.le]
+    exact Real.rpow_le_one hu.1.le hu.2.le (mul_pos hα0 hm).le
+  have hstep : ∀ M : ℕ, TauCeti.laplaceTransform (μ0 M) t ≤ TauCeti.laplaceTransform (ν M) t := by
+    intro M
+    dsimp only [ν, nnrealMulLower]
+    rw [TauCeti.laplaceTransform_apply, TauCeti.laplaceTransform_apply,
+      integral_map (by fun_prop) (by fun_prop)]
+    have hint_exp : ∀ (f : ℝ≥0 × ℝ≥0 → ℝ), Measurable f → (∀ p, 0 ≤ f p) →
+        Integrable (fun p ↦ Real.exp (-(t * f p))) ((μ0 M).prod bShift) := fun f hf hnn ↦
+      Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1
+        (Eventually.of_forall fun p ↦ by
+          rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+          exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg ht (hnn p))))
+    have hprod_eq : (∫ x : ℝ≥0, Real.exp (-(t * (x : ℝ))) ∂(μ0 M)) =
+        ∫ p : ℝ≥0 × ℝ≥0, Real.exp (-(t * (p.1 : ℝ))) ∂((μ0 M).prod bShift) := by
+      rw [integral_prod _ (hint_exp (fun p ↦ (p.1 : ℝ)) (by fun_prop) fun p ↦ p.1.val_nonneg)]
+      simp [Measure.real]
+    rw [hprod_eq]
+    refine integral_mono_ae
+      (hint_exp (fun p ↦ (p.1 : ℝ)) (by fun_prop) fun p ↦ p.1.val_nonneg)
+      (hint_exp (fun p ↦ ((p.1 * p.2 : ℝ≥0) : ℝ)) (by fun_prop) fun p ↦ (p.1 * p.2).val_nonneg) ?_
+    have hae : ∀ᵐ p : ℝ≥0 × ℝ≥0 ∂((μ0 M).prod bShift), (p.2 : ℝ) ≤ 1 :=
+      (Measure.ae_prod_iff_ae_ae (measurableSet_le (by fun_prop) measurable_const)).mpr
+        (Eventually.of_forall fun _ ↦ hbShift_le_one)
+    filter_upwards [hae] with p hp
+    simp only [NNReal.coe_mul]
+    refine Real.exp_le_exp.mpr ?_
+    have hmul : (p.1 : ℝ) * (p.2 : ℝ) ≤ (p.1 : ℝ) := mul_le_of_le_one_right p.1.val_nonneg hp
+    have hmul2 : t * ((p.1 : ℝ) * (p.2 : ℝ)) ≤ t * (p.1 : ℝ) := mul_le_mul_of_nonneg_left hmul ht
+    linarith
+  have hle : kilbasSaigo α m l' (-t) ≤ kilbasSaigo α m l (-t) :=
+    le_of_tendsto_of_tendsto hlim_l' hlim_l (Eventually.of_forall hstep)
+  rw [show l' = l - m from rfl, kilbasSaigo_sub_self_neg hα0 hm t] at hle
+  let c₀ : ℝ := Real.Gamma (1 + α * l') / Real.Gamma (1 + α * (l' + 1))
   have hc₀_nn : 0 ≤ c₀ :=
     div_nonneg (Real.Gamma_pos_of_pos (by linarith)).le
       (Real.Gamma_pos_of_pos (by linarith)).le

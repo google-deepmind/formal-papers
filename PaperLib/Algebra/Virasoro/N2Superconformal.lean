@@ -10,6 +10,11 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 Constructs the twisted $N = 2$ superconformal Lie superalgebra `LieSuperalgebra.N2Superconformal`
 over a commutative `ℚ`-algebra `K` (`ν = 1 / 2` Neveu--Schwarz, `ν = 0` Ramond), its
 `ZMod 2`-grading, Virasoro embedding, Schwimmer--Seiberg spectral flow, and NS unitarity theory.
+
+## References
+
+* Alexander Belavin, Sergej Parkhomenko, *Conformal bootstrap and Heterotic string Gepner
+  models*, arXiv:2406.15144 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -37,11 +42,13 @@ variable {K : Type*} [CommRing K] {ν : ℚ}
 
 /-- Componentwise additive commutative group structure on `N2Superconformal K ν`. -/
 noncomputable instance instAddCommGroup : AddCommGroup (N2Superconformal K ν) where
-  zero := ⟨0, 0, 0, 0, 0⟩; neg x := ⟨-x.1, -x.2, -x.3, -x.4, -x.5⟩
-  add x y := ⟨x.1 + y.1, x.2 + y.2, x.3 + y.3, x.4 + y.4, x.5 + y.5⟩
-  sub x y := ⟨x.1 - y.1, x.2 - y.2, x.3 - y.3, x.4 - y.4, x.5 - y.5⟩
-  nsmul n x := ⟨n • x.1, n • x.2, n • x.3, n • x.4, n • x.5⟩
-  zsmul z x := ⟨z • x.1, z • x.2, z • x.3, z • x.4, z • x.5⟩
+  zero := ⟨0, 0, 0, 0, 0⟩; neg x := ⟨-x.lMode, -x.jMode, -x.gPlusMode, -x.gMinusMode, -x.central⟩
+  add x y := ⟨x.lMode + y.lMode, x.jMode + y.jMode, x.gPlusMode + y.gPlusMode, x.gMinusMode +
+      y.gMinusMode, x.central + y.central⟩
+  sub x y := ⟨x.lMode - y.lMode, x.jMode - y.jMode, x.gPlusMode - y.gPlusMode, x.gMinusMode -
+      y.gMinusMode, x.central - y.central⟩
+  nsmul n x := ⟨n • x.lMode, n • x.jMode, n • x.gPlusMode, n • x.gMinusMode, n • x.central⟩
+  zsmul z x := ⟨z • x.lMode, z • x.jMode, z • x.gPlusMode, z • x.gMinusMode, z • x.central⟩
   add_assoc _ _ _ := by ext : 1 <;> exact add_assoc _ _ _
   zero_add _ := by ext : 1 <;> exact zero_add _
   add_zero _ := by ext : 1 <;> exact add_zero _
@@ -57,7 +64,7 @@ noncomputable instance instAddCommGroup : AddCommGroup (N2Superconformal K ν) w
 noncomputable instance instInhabited : Inhabited (N2Superconformal K ν) := ⟨0⟩
 /-- Componentwise `K`-module structure on `N2Superconformal K ν`. -/
 noncomputable instance instModule : Module K (N2Superconformal K ν) where
-  smul r x := ⟨r • x.1, r • x.2, r • x.3, r • x.4, r • x.5⟩
+  smul r x := ⟨r • x.lMode, r • x.jMode, r • x.gPlusMode, r • x.gMinusMode, r • x.central⟩
   one_smul _ := by ext : 1 <;> exact one_smul _ _
   mul_smul _ _ _ := by ext : 1 <;> exact mul_smul _ _ _
   smul_zero _ := by ext : 1 <;> exact smul_zero _
@@ -162,7 +169,8 @@ private def fin4SumEquiv : ((ℤ ⊕ ℤ) ⊕ (ℤ ⊕ ℤ)) ⊕ Unit ≃ (Fin 4
 private def tupleEquiv :
     ((((ℤ →₀ K) × (ℤ →₀ K)) × ((ℤ →₀ K) × (ℤ →₀ K))) × K) ≃ₗ[K] N2Superconformal K ν where
   toFun p := ⟨p.1.1.1, p.1.1.2, p.1.2.1, p.1.2.2, p.2⟩
-  invFun x := (((x.1, x.2), (x.3, x.4)), x.5); left_inv _ := rfl; right_inv _ := rfl
+  invFun x := (((x.lMode, x.jMode), (x.gPlusMode, x.gMinusMode)), x.central); left_inv _ :=
+      rfl; right_inv _ := rfl
   map_add' _ _ := rfl; map_smul' _ _ := rfl
 /-- Canonical `K`-basis of `N2Superconformal K ν` indexed by `(Fin 4 × ℤ) ⊕ Unit`. -/
 noncomputable def basis : Module.Basis ((Fin 4 × ℤ) ⊕ Unit) K (N2Superconformal K ν) :=
@@ -233,37 +241,40 @@ theorem gMinus_mem_grading_one (n : ℤ) : gMinus K ν n ∈ grading K ν 1 := b
 /-- Internal `ZMod 2` direct-sum decomposition of `N2Superconformal K ν`. -/
 noncomputable instance instDecompositionGrading : DirectSum.Decomposition (grading K ν) :=
   let p0 : N2Superconformal K ν →ₗ[K] ↥(grading K ν 0) :=
-    ⟨⟨fun x ↦ ⟨⟨x.1, x.2, 0, 0, x.5⟩, by simp⟩, fun _ _ ↦ Subtype.ext (by ext : 1 <;> simp)⟩,
+    ⟨⟨fun x ↦ ⟨⟨x.lMode, x.jMode, 0, 0, x.central⟩, by simp⟩, fun _ _ ↦ Subtype.ext
+        (by ext : 1 <;> simp)⟩,
       fun _ _ ↦ Subtype.ext (by ext : 1 <;> simp)⟩
   let p1 : N2Superconformal K ν →ₗ[K] ↥(grading K ν 1) :=
-    ⟨⟨fun x ↦ ⟨⟨0, 0, x.3, x.4, 0⟩, by simp⟩, fun _ _ ↦ Subtype.ext (by ext : 1 <;> simp)⟩,
+    ⟨⟨fun x ↦ ⟨⟨0, 0, x.gPlusMode, x.gMinusMode, 0⟩, by simp⟩, fun _ _ ↦ Subtype.ext
+        (by ext : 1 <;> simp)⟩,
       fun _ _ ↦ Subtype.ext (by ext : 1 <;> simp)⟩
   DirectSum.Decomposition.ofLinearMap (grading K ν)
     ((DirectSum.lof K _ _ 0).comp p0 + (DirectSum.lof K _ _ 1).comp p1)
     (LinearMap.ext fun x ↦ by ext : 1 <;> simp [p0, p1])
     (DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun y ↦ by
       rcases Superalgebra.eq_zero_or_eq_one i with rfl | rfl
-      · have hy := (mem_grading_zero_iff K ν).mp y.2
-        simp [show p0 y.1 = y from Subtype.ext (by ext : 1 <;> simp [p0, hy.1, hy.2]),
-          show p1 y.1 = 0 from Subtype.ext (by ext : 1 <;> simp [p1, hy.1, hy.2])]
-      · have hy := (mem_grading_one_iff K ν).mp y.2
-        simp [show p0 y.1 = 0 from Subtype.ext (by ext : 1 <;> simp [p0, hy.1, hy.2.1, hy.2.2]),
-          show p1 y.1 = y from Subtype.ext (by ext : 1 <;> simp [p1, hy.1, hy.2.1, hy.2.2])])
+      · have hy := (mem_grading_zero_iff K ν).mp y.property
+        simp [show p0 y.val = y from Subtype.ext (by ext : 1 <;> simp [p0, hy.1, hy.2]),
+          show p1 y.val = 0 from Subtype.ext (by ext : 1 <;> simp [p1, hy.1, hy.2])]
+      · have hy := (mem_grading_one_iff K ν).mp y.property
+        simp [show p0 y.val = 0 from Subtype.ext (by ext : 1 <;> simp [p0, hy.1, hy.2.1, hy.2.2]),
+          show p1 y.val = y from Subtype.ext (by ext : 1 <;> simp [p1, hy.1, hy.2.1, hy.2.2])])
 
 private lemma proj_split (x : N2Superconformal K ν) (i : ZMod 2) :
     Superalgebra.proj (grading K ν) i x =
-      Superalgebra.proj (grading K ν) i ⟨x.1, x.2, 0, 0, x.5⟩ +
-        Superalgebra.proj (grading K ν) i ⟨0, 0, x.3, x.4, 0⟩ := by
+      Superalgebra.proj (grading K ν) i ⟨x.lMode, x.jMode, 0, 0, x.central⟩ +
+        Superalgebra.proj (grading K ν) i ⟨0, 0, x.gPlusMode, x.gMinusMode, 0⟩ := by
   rw [← map_add]; congr 1; ext : 1 <;> simp
 @[simp, grind =] theorem proj_grading_zero (x : N2Superconformal K ν) :
     Superalgebra.proj (grading K ν) 0 x = ⟨x.lMode, x.jMode, 0, 0, x.central⟩ := by
   rw [proj_split, Superalgebra.proj_of_mem_same _ (by simp),
-    Superalgebra.proj_of_mem_ne _ (by simp : (⟨0, 0, x.3, x.4, 0⟩ : _) ∈ grading K ν 1)
+    Superalgebra.proj_of_mem_ne _ (by simp :
+        (⟨0, 0, x.gPlusMode, x.gMinusMode, 0⟩ : _) ∈ grading K ν 1)
       (by decide), add_zero]
 @[simp, grind =] theorem proj_grading_one (x : N2Superconformal K ν) :
     Superalgebra.proj (grading K ν) 1 x = ⟨0, 0, x.gPlusMode, x.gMinusMode, 0⟩ := by
   rw [proj_split, Superalgebra.proj_of_mem_ne _
-      (by simp : (⟨x.1, x.2, 0, 0, x.5⟩ : _) ∈ grading K ν 0) (by decide),
+      (by simp : (⟨x.lMode, x.jMode, 0, 0, x.central⟩ : _) ∈ grading K ν 0) (by decide),
     Superalgebra.proj_of_mem_same _ (by simp), zero_add]
 
 private lemma sum_smul_eq_of_single (f : ℤ →₀ K) (g : ℤ → N2Superconformal K ν)
@@ -337,8 +348,8 @@ end Grading
 section LieSuperalgebraStructure
 private noncomputable def gen (K : Type*) [CommRing K] (ν : ℚ) (i : Fin 4) (n : ℤ) :
     N2Superconformal K ν :=
-  match i.1 with | 0 => L K ν n | 1 => J K ν n | 2 => gPlus K ν n | _ => gMinus K ν n
-private def genParity (i : Fin 4) : ZMod 2 := if i.1 < 2 then 0 else 1
+  match i.val with | 0 => L K ν n | 1 => J K ν n | 2 => gPlus K ν n | _ => gMinus K ν n
+private def genParity (i : Fin 4) : ZMod 2 := if i.val < 2 then 0 else 1
 private lemma basis_inl_eq (K : Type*) [CommRing K] (ν : ℚ) (i : Fin 4) (n : ℤ) :
     basis K ν (.inl (i, n)) = gen K ν i n := by fin_cases i <;> simp [gen]
 private lemma gen_mem_grading (K : Type*) [CommRing K] (ν : ℚ) (i : Fin 4) (n : ℤ) :
@@ -375,7 +386,7 @@ variable (K : Type*) [CommRing K] [Algebra ℚ K] (ν : ℚ)
 
 private noncomputable def modeBracket (i : Fin 4) (m : ℤ) (j : Fin 4) (n : ℤ) :
     N2Superconformal K ν :=
-  match i.1, j.1 with
+  match i.val, j.val with
   | 0, 0 => (m - n) • L K ν (m + n) +
       if m + n = 0 then algebraMap ℚ K (((m : ℚ) ^ 3 - m) / 12) • C K ν else 0
   | 0, 1 => (-n) • J K ν (m + n) | 1, 0 => m • J K ν (m + n)
@@ -783,22 +794,22 @@ private lemma even_bracket_self (x : ↥(grading K ν 0)) :
   have : Invertible (2 : K) := ⟨algebraMap ℚ K (1 / 2),
     by rw [← map_ofNat (algebraMap ℚ K) 2, ← map_mul]; norm_num,
     by rw [← map_ofNat (algebraMap ℚ K) 2, ← map_mul]; norm_num⟩
-  exact LieSuperalgebra.bracket_self_eq_zero_of_mem_zero (grading K ν) x.2
+  exact LieSuperalgebra.bracket_self_eq_zero_of_mem_zero (grading K ν) x.property
 
 /-- The even subalgebra `↥(grading K ν 0)` of `N2Superconformal K ν` is a `LieRing`. -/
 noncomputable instance instLieRingEven : LieRing ↥(grading K ν 0) where
-  bracket x y := ⟨bracket (grading K ν) x.1 y.1,
-    by simpa using LieSuperalgebra.bracket_mem_grading x.2 y.2⟩
+  bracket x y := ⟨bracket (grading K ν) x.val y.val,
+    by simpa using LieSuperalgebra.bracket_mem_grading x.property y.property⟩
   add_lie _ _ _ := Subtype.ext (by simp); lie_add _ _ _ := Subtype.ext (by simp)
   lie_self x := Subtype.ext (by exact even_bracket_self K ν x)
   leibniz_lie x y z := Subtype.ext <| by
-    simpa using LieSuperalgebra.bracket_jacobi (z : N2Superconformal K ν) x.2 y.2
+    simpa using LieSuperalgebra.bracket_jacobi (z : N2Superconformal K ν) x.property y.property
 /-- The even subalgebra `↥(grading K ν 0)` of `N2Superconformal K ν` is a `K`-Lie algebra. -/
 noncomputable instance instLieAlgebraEven : LieAlgebra K ↥(grading K ν 0) where
-  lie_smul r x y := Subtype.ext (map_smul (bracket (grading K ν) x.1) r y.1)
+  lie_smul r x y := Subtype.ext (map_smul (bracket (grading K ν) x.val) r y.val)
 @[simp, grind =] theorem coe_even_bracket (x y : ↥(grading K ν 0)) :
     ((⁅x, y⁆ : ↥(grading K ν 0)) : N2Superconformal K ν) =
-      bracket (grading K ν) x.1 y.1 := by rfl
+      bracket (grading K ν) x.val y.val := by rfl
 
 private noncomputable def virasoroToEvenLM : LieAlgebra.Virasoro K →ₗ[K] ↥(grading K ν 0) where
   toFun x := ⟨⟨-x.mode, 0, 0, 0, x.central⟩, (mem_grading_zero_iff K ν).mpr ⟨rfl, rfl⟩⟩
@@ -879,22 +890,26 @@ variable (K : Type*) [CommRing K]
 /-- Componentwise `K`-linear equivalence for equal twist parameters `ν₁ = ν₂`. -/
 noncomputable def reindexLinearEquiv {ν₁ ν₂ : ℚ} (_h : ν₁ = ν₂) :
     N2Superconformal K ν₁ ≃ₗ[K] N2Superconformal K ν₂ where
-  toFun x := ⟨x.1, x.2, x.3, x.4, x.5⟩; invFun y := ⟨y.1, y.2, y.3, y.4, y.5⟩
+  toFun x := ⟨x.lMode, x.jMode, x.gPlusMode, x.gMinusMode, x.central⟩; invFun y :=
+      ⟨y.lMode, y.jMode, y.gPlusMode, y.gMinusMode, y.central⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 @[simp, grind =] theorem reindexLinearEquiv_apply {ν₁ ν₂ : ℚ} (h : ν₁ = ν₂)
     (x : N2Superconformal K ν₁) :
-    reindexLinearEquiv K h x = ⟨x.1, x.2, x.3, x.4, x.5⟩ := by rfl
+    reindexLinearEquiv K h x = ⟨x.lMode, x.jMode, x.gPlusMode, x.gMinusMode, x.central⟩ := by rfl
 @[simp, grind =] theorem reindexLinearEquiv_symm_apply {ν₁ ν₂ : ℚ} (h : ν₁ = ν₂)
     (y : N2Superconformal K ν₂) :
-    (reindexLinearEquiv K h).symm y = ⟨y.1, y.2, y.3, y.4, y.5⟩ := by rfl
+    (reindexLinearEquiv K h).symm y =
+        ⟨y.lMode, y.jMode, y.gPlusMode, y.gMinusMode, y.central⟩ := by rfl
 
 variable [Algebra ℚ K]
 
 private lemma sf_cancel (ν₁ ν₂ η : ℚ) (x : N2Superconformal K ν₁) :
-    let y : N2Superconformal K ν₂ := ⟨x.1, x.2 + algebraMap ℚ K η • x.1, x.3, x.4,
-      x.5 + algebraMap ℚ K (η ^ 2 / 6) * x.1 0 + algebraMap ℚ K (η / 3) * x.2 0⟩
-    ⟨y.1, y.2 + algebraMap ℚ K (-η) • y.1, y.3, y.4,
-      y.5 + algebraMap ℚ K ((-η) ^ 2 / 6) * y.1 0 + algebraMap ℚ K ((-η) / 3) * y.2 0⟩ = x := by
+    let y : N2Superconformal K ν₂ :=
+        ⟨x.lMode, x.jMode + algebraMap ℚ K η • x.lMode, x.gPlusMode, x.gMinusMode,
+      x.central + algebraMap ℚ K (η ^ 2 / 6) * x.lMode 0 + algebraMap ℚ K (η / 3) * x.jMode 0⟩
+    ⟨y.lMode, y.jMode + algebraMap ℚ K (-η) • y.lMode, y.gPlusMode, y.gMinusMode,
+      y.central + algebraMap ℚ K ((-η) ^ 2 / 6) * y.lMode 0 +
+          algebraMap ℚ K ((-η) / 3) * y.jMode 0⟩ = x := by
   have hq : algebraMap ℚ K (η ^ 2 / 6) + algebraMap ℚ K ((-η) ^ 2 / 6) +
       algebraMap ℚ K ((-η) / 3) * algebraMap ℚ K η = 0 := by
     rw [← map_mul, ← map_add, ← map_add,
@@ -902,17 +917,17 @@ private lemma sf_cancel (ν₁ ν₂ η : ℚ) (x : N2Superconformal K ν₁) :
   have hj : algebraMap ℚ K (η / 3) + algebraMap ℚ K ((-η) / 3) = 0 := by
     rw [← map_add, show η / 3 + (-η) / 3 = 0 by ring, map_zero]
   refine N2Superconformal.ext rfl (Finsupp.ext fun _ ↦ by simp [map_neg]) rfl rfl ?_
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   linear_combination x.lMode 0 * hq + x.jMode 0 * hj
 
 /-- Schwimmer--Seiberg spectral flow `K`-linear equivalence
 `N2Superconformal K ν ≃ₗ[K] N2Superconformal K (ν + η)`. -/
 noncomputable def spectralFlowLinearEquiv (ν η : ℚ) :
     N2Superconformal K ν ≃ₗ[K] N2Superconformal K (ν + η) where
-  toFun x := ⟨x.1, x.2 + algebraMap ℚ K η • x.1, x.3, x.4,
-    x.5 + algebraMap ℚ K (η ^ 2 / 6) * x.1 0 + algebraMap ℚ K (η / 3) * x.2 0⟩
-  invFun y := ⟨y.1, y.2 + algebraMap ℚ K (-η) • y.1, y.3, y.4,
-    y.5 + algebraMap ℚ K ((-η) ^ 2 / 6) * y.1 0 + algebraMap ℚ K ((-η) / 3) * y.2 0⟩
+  toFun x := ⟨x.lMode, x.jMode + algebraMap ℚ K η • x.lMode, x.gPlusMode, x.gMinusMode,
+    x.central + algebraMap ℚ K (η ^ 2 / 6) * x.lMode 0 + algebraMap ℚ K (η / 3) * x.jMode 0⟩
+  invFun y := ⟨y.lMode, y.jMode + algebraMap ℚ K (-η) • y.lMode, y.gPlusMode, y.gMinusMode,
+    y.central + algebraMap ℚ K ((-η) ^ 2 / 6) * y.lMode 0 + algebraMap ℚ K ((-η) / 3) * y.jMode 0⟩
   left_inv x := sf_cancel K ν (ν + η) η x
   right_inv y := by simpa using sf_cancel K (ν + η) ν (-η) y
   map_add' _ _ := N2Superconformal.ext rfl (Finsupp.ext fun _ ↦ by simp [smul_add]; abel)
@@ -969,7 +984,7 @@ theorem spectralFlowLinearEquiv_trans (ν η₁ η₂ : ℚ) :
     (by simp [add_assoc, map_add, add_smul]) (by simp) (by simp) ?_
   simp only [LinearEquiv.trans_apply, spectralFlowLinearEquiv_central,
     spectralFlowLinearEquiv_lMode, spectralFlowLinearEquiv_jMode, reindexLinearEquiv_apply,
-    Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   rw [show (η₁ + η₂) ^ 2 / 6 = η₁ ^ 2 / 6 + η₂ ^ 2 / 6 + η₂ / 3 * η₁ by ring,
     show (η₁ + η₂) / 3 = η₁ / 3 + η₂ / 3 by ring, map_add, map_add, map_add, map_mul]; ring
 

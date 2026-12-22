@@ -55,6 +55,8 @@ nonnegative real coefficients on subsets of `[0, ∞)`.
   Princeton University Press, Princeton, NJ, 1941.
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 5th ed.,
   Cambridge University Press, Cambridge, 2021.
+* Oleksandr Volkov, Yurii Volkov, Nataliia Voinalovych, *Study of power series distributions
+  with specified covariances*, arXiv:2511.01081 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

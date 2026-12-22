@@ -47,7 +47,7 @@ private lemma lift_walk_induce {V : Type*} {G : SimpleGraph V} {B : Set V}
     exact hp.support_nodup.map Subtype.val_injective
   · rw [hsupp, List.mem_map] at hz
     obtain ⟨t, -, rfl⟩ := hz
-    exact t.2
+    exact t.property
 
 private lemma betaWeight_induce_compl_pair {V : Type*} [Finite V] (w : V → ℝ) {B : Set V}
     {a b : V} (ha : a ∈ B) (hb : b ∈ B) :
@@ -58,7 +58,7 @@ private lemma betaWeight_induce_compl_pair {V : Type*} [Finite V] (w : V → ℝ
     simp only [mem_image, mem_sdiff, mem_univ, mem_insert_iff, mem_singleton_iff, true_and]
     constructor
     · rintro ⟨x, hx, rfl⟩
-      refine ⟨x.2, ?_⟩
+      refine ⟨x.property, ?_⟩
       rintro (h | h)
       · exact hx (Or.inl (Subtype.ext h))
       · exact hx (Or.inr (Subtype.ext h))
@@ -223,7 +223,7 @@ theorem stmtA_step {n : ℕ} (hn : 4 ≤ n)
           exact this rfl⟩)
         (Set.toFinite univ)
     obtain ⟨q, hq_p, hq_noE, hq_wt⟩ := (ih' _ hVv_lt hC'_circ.three_le_natCard).1
-      rfl hC'_circ hC'_edge (w ∘ Subtype.val) (fun x ↦ hw x.1)
+      rfl hC'_circ hC'_edge (w ∘ Subtype.val) (fun x ↦ hw x.val)
     obtain ⟨p0, hp0_p, -, -, hp0_sub, -, hp0_w⟩ := lift_addEdge_avoiding q hq_noE
     have hp0_isPath : p0.IsPath := hp0_p hq_p
     have hp0_nn : ¬ p0.Nil := not_nil_of_ne p0 hua1
@@ -276,7 +276,7 @@ theorem stmtA_step {n : ℕ} (hn : 4 ≤ n)
               (betaWeight w (s.B \ {s.aT, v})) ^ logb 3 2 ≤ pathWeight w P2 := by
           intro hedge
           obtain ⟨PB, hPB_p, -, hPB_wt⟩ := (ih' _ s.card_B_lt hB3).1
-            rfl s.hB_circ hedge (w ∘ Subtype.val) (fun x ↦ hw x.1)
+            rfl s.hB_circ hedge (w ∘ Subtype.val) (fun x ↦ hw x.val)
           obtain ⟨P2, hP2_p, hP2_in, hP2_w⟩ := lift_walk_induce s.aT_mem_B s.v_mem_B PB
           rw [betaWeight_induce_compl_pair w s.aT_mem_B s.v_mem_B, ← hP2_w w] at hPB_wt
           exact ⟨P2, hP2_p hPB_p, hP2_in, hPB_wt⟩
@@ -294,24 +294,24 @@ theorem stmtA_step {n : ℕ} (hn : 4 ≤ n)
           have hP1_nn : ¬ P1.Nil := not_nil_of_ne P1 (fun h ↦ s.u_notMem_B (h ▸ hrB))
           have hP2_nn : ¬ P2.Nil := not_nil_of_ne P2 hrv
           have hP_len : 2 ≤ (P1.append P2).length := two_le_length_append_of_not_nil hP1_nn hP2_nn
-          have hB_wt : betaWeight w (s.B \ {v}) = (w r) ^ logb 2 3 + (w zB.1) ^ logb 2 3 := by
+          have hB_wt : betaWeight w (s.B \ {v}) = (w r) ^ logb 2 3 + (w zB.val) ^ logb 2 3 := by
             have h1 : s.B \ ({r, v} : Set V) = (s.B \ {v}) \ {r} := by
               ext x; simp only [mem_sdiff, mem_insert_iff, mem_singleton_iff]; tauto
             have h2 := betaWeight_induce_compl_pair w hrB s.v_mem_B
             rw [hcomplB, betaWeight_singleton, h1,
               betaWeight_diff_singleton w (show r ∈ s.B \ {v} from ⟨hrB, hrv⟩)] at h2
-            change (w zB.1) ^ logb 2 3 = betaWeight w (s.B \ {v}) - (w r) ^ logb 2 3 at h2
+            change (w zB.val) ^ logb 2 3 = betaWeight w (s.B \ {v}) - (w r) ^ logb 2 3 at h2
             linarith
-          have h3 := add_three_rpow_alpha_ge hW1_0 (hw r) (rpow_nonneg (hw zB.1) (logb 2 3))
-          have hzb_pow : ((w zB.1) ^ logb 2 3) ^ logb 3 2 = w zB.1 := by
-            rw [← rpow_mul (hw zB.1), mul_comm, ← inv_logb 2 3,
+          have h3 := add_three_rpow_alpha_ge hW1_0 (hw r) (rpow_nonneg (hw zB.val) (logb 2 3))
+          have hzb_pow : ((w zB.val) ^ logb 2 3) ^ logb 3 2 = w zB.val := by
+            rw [← rpow_mul (hw zB.val), mul_comm, ← inv_logb 2 3,
               inv_mul_cancel₀ (ne_of_gt beta_pos), rpow_one]
           rw [hzb_pow] at h3
           refine ⟨P1.append P2, hP_path, notMem_edges_of_isPath_two_le hP_path hP_len, ?_⟩
           rw [pathWeight_append w P1 P2 hP1_nn hP2_nn, hP2_w w, hPB_wt (w ∘ Subtype.val),
             hW_split.1, hB_wt, ← add_assoc]
-          change (betaWeight w (s.Bᶜ \ {u}) + (w r) ^ logb 2 3 + (w zB.1) ^ logb 2 3) ^ logb 3 2 ≤
-            pathWeight w P1 + w r + w zB.1
+          change (betaWeight w (s.Bᶜ \ {u}) + (w r) ^ logb 2 3 + (w zB.val) ^ logb 2 3) ^ logb 3 2 ≤
+            pathWeight w P1 + w r + w zB.val
           linarith
         · have h4B : 4 ≤ Nat.card s.B := by omega
           by_cases hcase1 :
@@ -329,7 +329,7 @@ theorem stmtA_step {n : ℕ} (hn : 4 ≤ n)
               exact (Subtype.ext hyv : y = ⟨v, s.v_mem_B⟩) ▸ hy
             have hrv' : (⟨r, hrB⟩ : s.B) ≠ ⟨v, s.v_mem_B⟩ := fun h ↦ hrv (congrArg Subtype.val h)
             obtain ⟨PB, hPB_p, -, hPB_wt⟩ := (ih' _ s.card_B_lt hB3).2
-              rfl s.hB_circ hr_cB hv_cB hrv' (w ∘ Subtype.val) (fun x ↦ hw x.1)
+              rfl s.hB_circ hr_cB hv_cB hrv' (w ∘ Subtype.val) (fun x ↦ hw x.val)
             obtain ⟨P2, hP2_p, hP2_in, hP2_w⟩ := lift_walk_induce hrB s.v_mem_B PB
             have hP_path : (P1.append P2).IsPath :=
               isPath_append_of_inter_eq_singleton hP1_p (hP2_p hPB_p) fun x hx1 hx2 ↦ by
@@ -437,7 +437,7 @@ theorem stmtA_step {n : ℕ} (hn : 4 ≤ n)
                   exact ⟨P_c1, hPc1_p, hPc1_noE, htot⟩
               · have hpTop3 : 3 ≤ s.pTop.support.length := by omega
                 by_cases hcut :
-                    ((G.induce s.B).induce ({x : s.B | x.1 ≠ s.aT} : Set s.B)).IsCutVertex
+                    ((G.induce s.B).induce ({x : s.B | x.val ≠ s.aT} : Set s.B)).IsCutVertex
                       ⟨⟨v, s.v_mem_B⟩, s.hav.symm⟩
                 · -- Inner 4 (Check 3A): cut-vertex split inside `s.B`
                   exact chopping_check3A hG₁ s hpTop3 hpBot3 hcut ih' w hw

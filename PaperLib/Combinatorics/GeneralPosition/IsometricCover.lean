@@ -51,9 +51,14 @@ graphs `G : SimpleGraph V` (Manuel–Klavžar 2018), reusing
   `SimpleGraph.IsTree.isSimplicial_iff_degree_le_one`,
   `SimpleGraph.IsTree.generalPositionNumber_eq_card_leaves`,
   `SimpleGraph.generalPositionNumber_pathGraph`.
+
+## References
+
+* Jing Tian, Sandi Klavžar, *General position sets, colinear sets, and Sierpiński product
+  graphs*, arXiv:2404.05481 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -309,25 +314,26 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- An indexed family `H : ι → G.Subgraph` is an *isometric cover* of `G` if each `(H i).coe`
 preserves extended distances from `G` and `(⋃ i, (H i).verts) = Set.univ`. -/
-def Subgraph.IsIsometricCover (G : SimpleGraph V) {ι : Type*} (H : ι → G.Subgraph) : Prop :=
-  (∀ i (u v : (H i).verts), (H i).coe.edist u v = G.edist u.1 v.1) ∧
+@[expose] def Subgraph.IsIsometricCover (G : SimpleGraph V) {ι : Type*}
+    (H : ι → G.Subgraph) : Prop :=
+  (∀ i (u v : (H i).verts), (H i).coe.edist u v = G.edist u.val v.val) ∧
     (⋃ i, (H i).verts) = Set.univ
 
 theorem Subgraph.isIsometricCover_def (G : SimpleGraph V) {ι : Type*} (H : ι → G.Subgraph) :
     Subgraph.IsIsometricCover G H =
-      ((∀ i (u v : (H i).verts), (H i).coe.edist u v = G.edist u.1 v.1) ∧
+      ((∀ i (u v : (H i).verts), (H i).coe.edist u v = G.edist u.val v.val) ∧
         (⋃ i, (H i).verts) = Set.univ) := rfl
 
 @[simp, grind =]
 theorem Subgraph.isIsometricCover_iff (G : SimpleGraph V) {ι : Type*} (H : ι → G.Subgraph) :
     Subgraph.IsIsometricCover G H ↔
-      (∀ i (u v : (H i).verts), (H i).coe.edist u v = G.edist u.1 v.1) ∧
+      (∀ i (u v : (H i).verts), (H i).coe.edist u v = G.edist u.val v.val) ∧
         (⋃ i, (H i).verts) = Set.univ := Iff.rfl
 
 private lemma Subgraph.isGeodesicBetween_iff_of_edist_eq {H : G.Subgraph}
-    (hedist : ∀ u v : H.verts, H.coe.edist u v = G.edist u.1 v.1) (x y z : H.verts) :
-    IsGeodesicBetween H.coe x y z ↔ IsGeodesicBetween G x.1 y.1 z.1 := by
-  have hreach : H.coe.Reachable x z ↔ G.Reachable x.1 z.1 := by
+    (hedist : ∀ u v : H.verts, H.coe.edist u v = G.edist u.val v.val) (x y z : H.verts) :
+    IsGeodesicBetween H.coe x y z ↔ IsGeodesicBetween G x.val y.val z.val := by
+  have hreach : H.coe.Reachable x z ↔ G.Reachable x.val z.val := by
     rw [← edist_ne_top_iff_reachable, ← edist_ne_top_iff_reachable, hedist x z]
   simp only [isGeodesicBetween_def, Subtype.val_injective.ne_iff, hreach,
     hedist x y, hedist y z, hedist x z]
@@ -335,7 +341,7 @@ private lemma Subgraph.isGeodesicBetween_iff_of_edist_eq {H : G.Subgraph}
 /-- General position sets in a distance-preserving subgraph correspond precisely to general
 position sets in `G` via image. -/
 theorem Subgraph.isGeneralPositionSet_image_iff_of_edist_eq {H : G.Subgraph}
-    (hedist : ∀ u v : H.verts, H.coe.edist u v = G.edist u.1 v.1) {T : Set H.verts} :
+    (hedist : ∀ u v : H.verts, H.coe.edist u v = G.edist u.val v.val) {T : Set H.verts} :
     G.IsGeneralPositionSet (Subtype.val '' T) ↔ H.coe.IsGeneralPositionSet T := by
   simp only [isGeneralPositionSet_iff_forall_not_isGeodesicBetween]
   constructor
@@ -349,7 +355,7 @@ theorem Subgraph.isGeneralPositionSet_image_iff_of_edist_eq {H : G.Subgraph}
 /-- Pulling back a general position set of `G` along a distance-preserving subgraph yields a
 general position set in `H.coe`. -/
 theorem Subgraph.isGeneralPositionSet_preimage_of_edist_eq {H : G.Subgraph}
-    (hedist : ∀ u v : H.verts, H.coe.edist u v = G.edist u.1 v.1) {S : Set V}
+    (hedist : ∀ u v : H.verts, H.coe.edist u v = G.edist u.val v.val) {S : Set V}
     (hS : G.IsGeneralPositionSet S) :
     H.coe.IsGeneralPositionSet (Subtype.val ⁻¹' S) :=
   (Subgraph.isGeneralPositionSet_image_iff_of_edist_eq hedist).mp

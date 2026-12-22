@@ -8,6 +8,7 @@ import PaperLib.Analysis.SeipSamplingInterpolation.FrameSynthesis
 import PaperLib.Analysis.WeakSeries.OrliczPettis
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
@@ -36,8 +37,6 @@ vectors are uniformly bounded below in norm consists of a pair of Hilbert frames
 * `NormedSpace.IsUnconditionalSchauderFrame.strongDual_of_surjective_inclusionInDoubleDual`: in a
   reflexive real or complex normed space, the dual pair `(bDual, inclusionInDoubleDual ∘ a)` of an
   unconditional Schauder frame is an unconditional Schauder frame of `StrongDual 𝕜 E`.
-* `InnerProductSpace.surjective_inclusionInDoubleDual_of_complete_innerProductSpace`: reflexivity of
-  Hilbert spaces via Riesz representation.
 * `NormedSpace.IsUnconditionalSchauderFrame.hilbert_symm`: symmetry between the primal and dual
   sequences of an unconditional Schauder frame in a Hilbert space.
 * `InnerProductSpace.pos_iInf_norm_iff_exists_pos_le`: equivalence between `0 < ⨅ i, ‖v i‖` and a
@@ -52,6 +51,12 @@ vectors are uniformly bounded below in norm consists of a pair of Hilbert frames
   `NormedSpace.not_isKunconditionalSchauderFrame_zero`,
   `NormedSpace.not_isKunconditionalSchauderFrame_lp_two_of_lt_one`, and
   `InnerProductSpace.exists_unconditionalSchauderFrame_not_isHilbertFrame_lp_two`.
+
+## References
+
+* Nir Lev, Anton Tselishchev, *There are no unconditional Schauder frames of translates in
+  $L^p(\mathbb{R})$, $1 \le p \le 2$*, arXiv:2312.01757 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -377,31 +382,6 @@ section HilbertReflexivity
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
 
-/-- Every Hilbert space over `ℝ` or `ℂ` is reflexive, via the Riesz representation isomorphism
-`InnerProductSpace.toDual 𝕜 H`. -/
-theorem surjective_inclusionInDoubleDual_of_complete_innerProductSpace :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 H) := by
-  intro Φ
-  let e := toDual 𝕜 H
-  let ψ : StrongDual 𝕜 H :=
-    { toFun := fun z ↦ star (Φ (e z))
-      map_add' := fun z w ↦ by simp [map_add]
-      map_smul' := fun c z ↦ by
-        simp only [map_smulₛₗ, RingHom.id_apply, smul_eq_mul, star_mul']
-        rw [RCLike.star_def, RCLike.conj_conj, mul_comm]
-      cont := continuous_star.comp (Φ.continuous.comp e.continuous) }
-  refine ⟨e.symm ψ, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  set y : H := e.symm f
-  have hfy : f = e y := (e.apply_symm_apply f).symm
-  rw [hfy, NormedSpace.dual_def]
-  have h1 : (e y) (e.symm ψ) = ⟪y, e.symm ψ⟫_𝕜 := toDual_apply_apply
-  have h2 : ⟪e.symm ψ, y⟫_𝕜 = ψ y :=
-    (toDual_apply_apply (x := e.symm ψ) (y := y)).symm.trans
-      (congrArg (fun g : StrongDual 𝕜 H ↦ g y) (e.apply_symm_apply ψ))
-  rw [h1, ← inner_conj_symm, h2]
-  change star (star (Φ (e y))) = Φ (e y)
-  exact star_star _
-
 /-- **Hilbert-space symmetry of unconditional Schauder frames**: if `(x, ⟪y ·, -⟫)` is an
 unconditional Schauder frame of a Hilbert space `H`, then `(y, ⟪x ·, -⟫)` is also an unconditional
 Schauder frame of `H`. -/
@@ -409,7 +389,7 @@ theorem _root_.NormedSpace.IsUnconditionalSchauderFrame.hilbert_symm {x y : ℕ 
     (hf : NormedSpace.IsUnconditionalSchauderFrame 𝕜 x (fun n ↦ innerSL 𝕜 (y n))) :
     NormedSpace.IsUnconditionalSchauderFrame 𝕜 y (fun n ↦ innerSL 𝕜 (x n)) := by
   have hdual := hf.strongDual_of_surjective_inclusionInDoubleDual
-    surjective_inclusionInDoubleDual_of_complete_innerProductSpace
+    TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace
   let e := toDual 𝕜 H
   refine NormedSpace.isUnconditionalSchauderFrame_iff.mpr fun z ↦ ?_
   have hmap : HasSum (fun n ↦ e.symm
@@ -468,7 +448,7 @@ theorem isBesselFamily_of_isUnconditionalSchauderFrame {x y : ℕ → H}
       have hsum_eq : ∑ i : F, ε i • v i = ∑ n ∈ F, (θ n * innerSL 𝕜 (y n) z) • x n := by
         rw [← Finset.sum_coe_sort F (fun n ↦ (θ n * innerSL 𝕜 (y n) z) • x n)]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [show θ i.1 = ((ε i : ℤ) : 𝕜) from dite_eq_left i.2]
+        rw [show θ i.val = ((ε i : ℤ) : 𝕜) from dite_eq_left i.property]
         simp only [v, innerSL_apply_apply, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, smul_smul]
       rw [hsum_eq]
       exact pow_le_pow_left₀ (norm_nonneg _) (hK.norm_sum_mul_le F z hθ) 2
@@ -553,15 +533,15 @@ theorem isKunconditionalSchauderFrame_lp_two (𝕜 : Type*) [NontriviallyNormedF
     exact pow_le_pow_left₀ (by positivity)
       (mul_le_of_le_one_left (norm_nonneg _) (hθ j)) 2
   let y : lp (fun _ : ℕ ↦ 𝕜) 2 := ⟨fun j ↦ θ j * x j, hmem⟩
+  have hy (j : ℕ) : y j = θ j * x j := rfl
   have hy_hasSum : HasSum (fun j : ℕ ↦ (θ j * lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 2 j x) •
       lp.single (2 : ℝ≥0∞) j (1 : 𝕜)) y := by
-    simpa only [lp.evalCLM_apply, ← lp.single_smul, smul_eq_mul, mul_one] using
+    simpa only [lp.evalCLM_apply, ← lp.single_smul, smul_eq_mul, mul_one, hy] using
       lp.hasSum_single (p := 2) (by norm_num) y
   refine ⟨hy_hasSum.summable, ?_⟩
   rw [hy_hasSum.tsum_eq, one_mul]
   exact lp.norm_mono (by norm_num) fun j ↦ by
-    change ‖θ j * x j‖ ≤ ‖x j‖
-    rw [norm_mul]
+    rw [hy j, norm_mul]
     exact mul_le_of_le_one_left (norm_nonneg _) (hθ j)
 
 /-- Negative witness: the zero pair on any nontrivial normed space is not a `K`-unconditional

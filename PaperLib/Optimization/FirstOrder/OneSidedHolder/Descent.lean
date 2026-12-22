@@ -30,6 +30,12 @@ Convergence and total-variation estimates for discrete gradient descent trajecto
   `Optimization.HasOneSidedHolderGrad.bounded_tendsto_zero` and
   `Optimization.HasOneSidedHolderGrad.bounded_converges`.
 - **Non-degenerate witness**: `Optimization.exists_hasOneSidedHolderGrad_descent_witness`.
+
+## References
+
+* Arzu Ahmadova, *Convergence results for gradient flow and gradient descent systems in the
+  artificial neural network training*, arXiv:2306.13086 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

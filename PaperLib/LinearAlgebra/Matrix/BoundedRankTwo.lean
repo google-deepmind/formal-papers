@@ -22,6 +22,11 @@ using standard Lean axioms.
   $\mathrm{GL}_n \times \mathrm{GL}_n$-equivalent to a subspace of `compressionSubspace K n 2 0`,
   `compressionSubspace K n 0 2`, or `compressionSubspace K n 1 1`, or to `skewThreeSubspace K n`
   (with $3 \le n$).
+
+## References
+
+* Annika Holtrup, Jeroen Zuiddam, *Concise tensors with maximal symmetries*, arXiv:2609.17280
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,13 +173,13 @@ private lemma transposeEquivFin_apply {R : Type*} [CommRing R] {n : ℕ}
 
 private def glTranspose {R : Type*} [CommRing R] {n : ℕ}
     (P : Matrix.GeneralLinearGroup (Fin n) R) : Matrix.GeneralLinearGroup (Fin n) R where
-  val := P.1ᵀ
-  inv := (P⁻¹).1ᵀ
+  val := P.valᵀ
+  inv := (P⁻¹).valᵀ
   val_inv := by
-    rw [← Matrix.transpose_mul, show (P⁻¹).1 * P.1 = 1 from Units.inv_mul P,
+    rw [← Matrix.transpose_mul, show (P⁻¹).val * P.val = 1 from Units.inv_mul P,
       Matrix.transpose_one]
   inv_val := by
-    rw [← Matrix.transpose_mul, show P.1 * (P⁻¹).1 = 1 from Units.mul_inv P,
+    rw [← Matrix.transpose_mul, show P.val * (P⁻¹).val = 1 from Units.mul_inv P,
       Matrix.transpose_one]
 
 private lemma areSubspaceEquiv_transpose {R : Type*} [CommRing R] {n : ℕ}
@@ -184,19 +189,19 @@ private lemma areSubspaceEquiv_transpose {R : Type*} [CommRing R] {n : ℕ}
   rcases areSubspaceEquiv_iff.mp h with ⟨P, Q, rfl⟩
   refine areSubspaceEquiv_iff.mpr ⟨glTranspose Q, glTranspose P, ?_⟩
   ext M
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply,
     transposeEquivFin_apply, glTranspose]
   constructor
   · rintro ⟨_, ⟨A, hA, rfl⟩, rfl⟩
     exact ⟨Aᵀ, ⟨A, hA, rfl⟩, by simp [Matrix.transpose_mul, Matrix.mul_assoc]⟩
   · rintro ⟨_, ⟨A, hA, rfl⟩, rfl⟩
-    exact ⟨P.1 * A * Q.1, ⟨A, hA, rfl⟩, by simp [Matrix.transpose_mul, Matrix.mul_assoc]⟩
+    exact ⟨P.val * A * Q.val, ⟨A, hA, rfl⟩, by simp [Matrix.transpose_mul, Matrix.mul_assoc]⟩
 
 private lemma map_transpose_compressionSubspace {R : Type*} [CommRing R] {n a b : ℕ} :
     (compressionSubspace R n a b).map (transposeEquivFin R n).toLinearMap =
       compressionSubspace R n b a := by
   ext M
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, transposeEquivFin_apply,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, transposeEquivFin_apply,
     mem_compressionSubspace_iff]
   constructor
   · rintro ⟨A, hA, rfl⟩ i j hi hj; exact hA j i hj hi
@@ -270,9 +275,9 @@ private def blockTopGL {R : Type*} [CommRing R] {m n : ℕ} (hm : m ≤ n)
 
 private lemma liftGLTopTwo_conj_rankNormalForm {R : Type*} [CommRing R] {n : ℕ} (hn : 2 ≤ n)
     (P : Matrix.GeneralLinearGroup (Fin 2) R) :
-    (blockTopGL hn (P⁻¹).1 P.1 (Units.inv_mul P) (Units.mul_inv P)).1 *
+    (blockTopGL hn (P⁻¹).val P.val (Units.inv_mul P) (Units.mul_inv P)).val *
       Matrix.rankNormalForm R n n 2 *
-      (blockTopGL hn P.1 (P⁻¹).1 (Units.mul_inv P) (Units.inv_mul P)).1 =
+      (blockTopGL hn P.val (P⁻¹).val (Units.mul_inv P) (Units.inv_mul P)).val =
       Matrix.rankNormalForm R n n 2 := by
   let pad2 (X : Matrix (Fin 2) (Fin 2) R) : Matrix (Fin n) (Fin n) R :=
     Matrix.of fun i j ↦
@@ -280,7 +285,7 @@ private lemma liftGLTopTwo_conj_rankNormalForm {R : Type*} [CommRing R] {n : ℕ
   have hE : Matrix.rankNormalForm R n n 2 = pad2 1 := by
     ext i j; simp only [rankNormalForm_apply, pad2, of_apply, Matrix.one_apply, Fin.ext_iff]
     by_cases hi : (i : ℕ) < 2 <;> by_cases hj : (j : ℕ) < 2 <;> simp [hi, hj]; omega
-  have hL : blockTopMat (n := n) (P⁻¹).1 * pad2 1 = pad2 (P⁻¹).1 := by
+  have hL : blockTopMat (n := n) (P⁻¹).val * pad2 1 = pad2 (P⁻¹).val := by
     ext i j; simp only [Matrix.mul_apply, blockTopMat, pad2, of_apply]
     by_cases hi : (i : ℕ) < 2
     · by_cases hj : (j : ℕ) < 2
@@ -297,7 +302,7 @@ private lemma liftGLTopTwo_conj_rankNormalForm {R : Type*} [CommRing R] {n : ℕ
       by_cases hk : i = k
       · subst hk; simp [hi]
       · simp [hk]
-  have hR : pad2 (P⁻¹).1 * blockTopMat (n := n) P.1 = pad2 ((P⁻¹).1 * P.1) := by
+  have hR : pad2 (P⁻¹).val * blockTopMat (n := n) P.val = pad2 ((P⁻¹).val * P.val) := by
     ext i j; simp only [Matrix.mul_apply, blockTopMat, pad2, of_apply]
     by_cases hi : (i : ℕ) < 2
     · by_cases hj : (j : ℕ) < 2
@@ -307,8 +312,8 @@ private lemma liftGLTopTwo_conj_rankNormalForm {R : Type*} [CommRing R] {n : ℕ
       · simp only [hi, hj, ↓reduceDIte]
         apply Finset.sum_eq_zero; intro k _; by_cases hk : (k : ℕ) < 2 <;> simp [hk]
     · simp [hi]
-  change blockTopMat (n := n) (P⁻¹).1 * Matrix.rankNormalForm R n n 2 *
-    blockTopMat (n := n) P.1 = _
+  change blockTopMat (n := n) (P⁻¹).val * Matrix.rankNormalForm R n n 2 *
+    blockTopMat (n := n) P.val = _
   rw [hE, hL, hR, Units.inv_mul]
 
 private lemma padThree_mul {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
@@ -376,7 +381,7 @@ private def shearColGL {K : Type*} [Field K] {n : ℕ} (k₀ : Fin n) (α : Fin 
 
 private lemma mul_shearColGL_apply {K : Type*} [Field K] {n : ℕ} (A : Matrix (Fin n) (Fin n) K)
     (k₀ : Fin n) (α : Fin n → K) (hα : α k₀ = 0) (i j : Fin n) :
-    (A * (shearColGL k₀ α hα).1) i j = A i j + A i k₀ * α j := by
+    (A * (shearColGL k₀ α hα).val) i j = A i j + A i k₀ * α j := by
   change (A * (1 + Matrix.of fun r c ↦ if r = k₀ then α c else 0)) i j = _
   rw [Matrix.mul_add, Matrix.mul_one]
   change A i j + (A * Matrix.of fun r c ↦ if r = k₀ then α c else 0) i j = _
@@ -400,7 +405,7 @@ private lemma rank_two_subcase_dep_upper_right {K : Type*} [Field K] [Infinite K
   have hn2 : 2 ≤ n := by omega
   rcases hdep with ⟨c₀, c₁, hc_ne, hdep⟩
   have hexP2 : ∃ P₂ : Matrix.GeneralLinearGroup (Fin 2) K,
-      (P₂⁻¹).1 1 0 = c₀ ∧ (P₂⁻¹).1 1 1 = c₁ := by
+      (P₂⁻¹).val 1 0 = c₀ ∧ (P₂⁻¹).val 1 1 = c₁ := by
     by_cases hc1 : c₁ ≠ 0
     · let M : Matrix (Fin 2) (Fin 2) K := ![![1, 0], ![c₀, c₁]]
       refine ⟨(Matrix.GeneralLinearGroup.mkOfDetNeZero M
@@ -411,19 +416,19 @@ private lemma rank_two_subcase_dep_upper_right {K : Type*} [Field K] [Infinite K
       refine ⟨(Matrix.GeneralLinearGroup.mkOfDetNeZero M
         (by rw [Matrix.det_fin_two]; simpa [M] using hc0))⁻¹, rfl, by rw [hc1']; rfl⟩
   rcases hexP2 with ⟨P₂, hP2_0, hP2_1⟩
-  let P_gl := blockTopGL hn2 (P₂⁻¹).1 P₂.1 (Units.inv_mul P₂) (Units.mul_inv P₂)
-  let Q_gl := blockTopGL hn2 P₂.1 (P₂⁻¹).1 (Units.mul_inv P₂) (Units.inv_mul P₂)
+  let P_gl := blockTopGL hn2 (P₂⁻¹).val P₂.val (Units.inv_mul P₂) (Units.mul_inv P₂)
+  let Q_gl := blockTopGL hn2 P₂.val (P₂⁻¹).val (Units.mul_inv P₂) (Units.inv_mul P₂)
   let V' := V.map (leftRightActionLinearEquiv P_gl Q_gl).toLinearMap
   have hEqV' : AreSubspaceEquiv V V' := areSubspaceEquiv_iff.mpr ⟨_, _, rfl⟩
   have hrank' : ∀ M ∈ V', M.rank ≤ 2 := hEqV'.forall_rank_le hrank
   have hE' : Matrix.rankNormalForm K n n 2 ∈ V' :=
     ⟨Matrix.rankNormalForm K n n 2, hE, by
-      simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply]
+      simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply]
       exact liftGLTopTwo_conj_rankNormalForm hn2 P₂⟩
   have hrow1_zero : ∀ A' ∈ V', ∀ j : Fin n, 2 ≤ (j : ℕ) → A' i1 j = 0 := by
     rintro _ ⟨A, hA, rfl⟩ j hj
-    simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply]
-    have hR : (P_gl.1 * A * Q_gl.1) i1 j = (P_gl.1 * A) i1 j := by
+    simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply]
+    have hR : (P_gl.val * A * Q_gl.val) i1 j = (P_gl.val * A) i1 j := by
       simp only [Matrix.mul_apply, Q_gl, blockTopGL, blockTopMat, of_apply]
       rw [Finset.sum_eq_single j]
       · simp [show ¬ (j : ℕ) < 2 by omega]
@@ -435,7 +440,7 @@ private lemma rank_two_subcase_dep_upper_right {K : Type*} [Field K] [Infinite K
     rw [sum_castLE_eq hn2 _ (fun k hk ↦ by simp [show ¬ (k : ℕ) < 2 by omega]),
       Fin.sum_univ_two]
     simp only [Fin.castLE]
-    change (P₂⁻¹).1 1 0 * A i0 j + (P₂⁻¹).1 1 1 * A i1 j = 0
+    change (P₂⁻¹).val 1 0 * A i0 j + (P₂⁻¹).val 1 1 * A i1 j = 0
     rw [hP2_0, hP2_1]; exact hdep A hA j hj
   obtain ⟨h22, ht2, hpol, ht3⟩ := rankNormalForm_two_identities hn V' hrank' hE'
   by_cases hrow0_all : ∀ A ∈ V', ∀ j : Fin n, 2 ≤ (j : ℕ) → A i0 j = 0
@@ -521,7 +526,7 @@ private lemma rank_two_subcase_dep_upper_right {K : Type*} [Field K] [Infinite K
       let W := V'.map (leftRightActionLinearEquiv 1 (permGL σ)).toLinearMap
       refine ⟨W, hEqV'.trans (areSubspaceEquiv_iff.mpr ⟨1, permGL σ, rfl⟩), Or.inr (Or.inr ?_)⟩
       rintro _ ⟨A, hA, rfl⟩; rw [mem_compressionSubspace_iff]; intro i j hi hj
-      simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply, Units.val_one,
+      simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply, Units.val_one,
         Matrix.one_mul]
       change (A * σ.permMatrix K) i j = 0
       rw [Matrix.mul_apply, Finset.sum_eq_single (σ j)]
@@ -560,7 +565,7 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
     (h_ll_ne : ∃ A ∈ V, ∃ i : Fin n, 2 ≤ (i : ℕ) ∧
       (A i ⟨0, by omega⟩ ≠ 0 ∨ A i ⟨1, by omega⟩ ≠ 0)) :
     ∃ Q : Matrix.GeneralLinearGroup (Fin n) K,
-      Matrix.rankNormalForm K n n 2 * Q.1 = Matrix.rankNormalForm K n n 2 ∧
+      Matrix.rankNormalForm K n n 2 * Q.val = Matrix.rankNormalForm K n n 2 ∧
       (∀ A ∈ V.map (leftRightActionLinearEquiv 1 Q).toLinearMap,
         ∀ r : Fin n, (r : ℕ) < 2 → ∀ j : Fin n, 3 ≤ (j : ℕ) → A r j = 0) := by
   let i0 : Fin n := ⟨0, by omega⟩
@@ -596,7 +601,7 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
   rcases hexB0 with ⟨B₀, hB₀, j₀, hj₀, hB₀_ne⟩
   let σ := Equiv.swap j₀ i2
   let Q₁ := permGL (R := K) σ
-  have hE_Q1 : Matrix.rankNormalForm K n n 2 * Q₁.1 = Matrix.rankNormalForm K n n 2 := by
+  have hE_Q1 : Matrix.rankNormalForm K n n 2 * Q₁.val = Matrix.rankNormalForm K n n 2 := by
     ext i j; simp only [Matrix.mul_apply, Q₁, permGL]
     rw [Finset.sum_eq_single (σ j)]
     · have hperm : σ.permMatrix K (σ j) j = 1 := by simp [Equiv.Perm.permMatrix, σ]
@@ -629,19 +634,19 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
         · subst h2; simpa [σ] using hj₀
         · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]; exact hj
     have h := hall _ ⟨A, hA, rfl⟩ (σ j) hj'
-    simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply, Units.val_one] at h
-    have hmul : ∀ r : Fin n, ((1 : Matrix (Fin n) (Fin n) K) * A * Q₁.1) r (σ j) = A r j := by
+    simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply, Units.val_one] at h
+    have hmul : ∀ r : Fin n, ((1 : Matrix (Fin n) (Fin n) K) * A * Q₁.val) r (σ j) = A r j := by
       intro r; rw [Matrix.one_mul, Matrix.mul_apply, Finset.sum_eq_single j]
       · simp [Q₁, permGL, Equiv.Perm.permMatrix, σ]
       · intro m _ hm; simp [Q₁, permGL, Equiv.Perm.permMatrix, σ.injective.ne hm]
       · intro habs; exact absurd (Finset.mem_univ _) habs
     rwa [hmul i0, hmul i1] at h
   let B₁ : Matrix (Fin n) (Fin n) K :=
-    (B₀ i0 j₀)⁻¹ • ((1 : Matrix (Fin n) (Fin n) K) * B₀ * Q₁.1)
+    (B₀ i0 j₀)⁻¹ • ((1 : Matrix (Fin n) (Fin n) K) * B₀ * Q₁.val)
   have hB₁_mem : B₁ ∈ V₁ :=
     V₁.smul_mem _ ⟨B₀, hB₀, by simp [leftRightActionLinearEquiv_apply]⟩
   have hB₁_02 : B₁ i0 i2 = 1 := by
-    have hmul : ((1 : Matrix (Fin n) (Fin n) K) * B₀ * Q₁.1) i0 i2 = B₀ i0 j₀ := by
+    have hmul : ((1 : Matrix (Fin n) (Fin n) K) * B₀ * Q₁.val) i0 i2 = B₀ i0 j₀ := by
       rw [Matrix.one_mul, Matrix.mul_apply, Finset.sum_eq_single j₀]
       · simp [Q₁, permGL, Equiv.Perm.permMatrix, σ]
       · intro m _ hm
@@ -649,23 +654,23 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
           hm (by have := congrArg σ h; simpa [σ] using this)
         simp [Q₁, permGL, Equiv.Perm.permMatrix, hne]
       · intro habs; exact absurd (Finset.mem_univ _) habs
-    change (B₀ i0 j₀)⁻¹ * ((1 : Matrix (Fin n) (Fin n) K) * B₀ * Q₁.1) i0 i2 = 1
+    change (B₀ i0 j₀)⁻¹ * ((1 : Matrix (Fin n) (Fin n) K) * B₀ * Q₁.val) i0 i2 = 1
     rw [hmul, inv_mul_cancel₀ hB₀_ne]
   let α : Fin n → K := fun j ↦ if 3 ≤ (j : ℕ) then -B₁ i0 j else 0
   have hα2 : α i2 = 0 := by simp [α, i2]
   let Q₂ := shearColGL i2 α hα2
-  have hE_Q2 : Matrix.rankNormalForm K n n 2 * Q₂.1 = Matrix.rankNormalForm K n n 2 := by
+  have hE_Q2 : Matrix.rankNormalForm K n n 2 * Q₂.val = Matrix.rankNormalForm K n n 2 := by
     ext i j; rw [mul_shearColGL_apply]
     have : Matrix.rankNormalForm K n n 2 i i2 = 0 := by simp [rankNormalForm_apply, i2]; omega
     rw [this, zero_mul, add_zero]
   refine ⟨Q₁ * Q₂, ?_, ?_⟩
-  · change Matrix.rankNormalForm K n n 2 * (Q₁.1 * Q₂.1) = _
+  · change Matrix.rankNormalForm K n n 2 * (Q₁.val * Q₂.val) = _
     rw [← Matrix.mul_assoc, hE_Q1, hE_Q2]
   · let V₂ := V₁.map (leftRightActionLinearEquiv 1 Q₂).toLinearMap
     have hV_eq : V.map (leftRightActionLinearEquiv 1 (Q₁ * Q₂)).toLinearMap = V₂ := by
-      ext M; simp only [V₂, V₁, Submodule.mem_map, LinearEquiv.coe_coe,
+      ext M; simp only [V₂, V₁, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
         leftRightActionLinearEquiv_apply, Units.val_one, Units.val_mul, Matrix.one_mul]
-      exact ⟨fun ⟨A, hA, h⟩ ↦ ⟨A * Q₁.1, ⟨A, hA, rfl⟩, by simpa [Matrix.mul_assoc] using h⟩,
+      exact ⟨fun ⟨A, hA, h⟩ ↦ ⟨A * Q₁.val, ⟨A, hA, rfl⟩, by simpa [Matrix.mul_assoc] using h⟩,
         fun ⟨_, ⟨A, hA, rfl⟩, h⟩ ↦ ⟨A, hA, by simpa [Matrix.mul_assoc] using h⟩⟩
     rw [hV_eq]
     have hEq₂ : AreSubspaceEquiv V V₂ := areSubspaceEquiv_iff.mpr ⟨1, Q₁ * Q₂, hV_eq.symm⟩
@@ -674,12 +679,12 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
       ⟨Matrix.rankNormalForm K n n 2, hE₁, by simp [leftRightActionLinearEquiv_apply, hE_Q2]⟩
     have h_ll_ne₂ : ∃ A ∈ V₂, ∃ i : Fin n, 2 ≤ (i : ℕ) ∧ (A i i0 ≠ 0 ∨ A i i1 ≠ 0) := by
       rcases h_ll_ne with ⟨A, hA, i, hi, hAi⟩
-      refine ⟨A * (Q₁ * Q₂).1, ?_, i, hi, ?_⟩
+      refine ⟨A * (Q₁ * Q₂).val, ?_, i, hi, ?_⟩
       · rw [← hV_eq]; exact ⟨A, hA, by simp [leftRightActionLinearEquiv_apply]⟩
-      · have hcol01 : ∀ c : Fin n, (c : ℕ) < 2 → (A * (Q₁ * Q₂).1) i c = A i c := by
+      · have hcol01 : ∀ c : Fin n, (c : ℕ) < 2 → (A * (Q₁ * Q₂).val) i c = A i c := by
           intro c hc
-          have hmul_assoc : A * (Q₁ * Q₂).1 = (A * Q₁.1) * Q₂.1 := by
-            change A * (Q₁.1 * Q₂.1) = _; rw [Matrix.mul_assoc]
+          have hmul_assoc : A * (Q₁ * Q₂).val = (A * Q₁.val) * Q₂.val := by
+            change A * (Q₁.val * Q₂.val) = _; rw [Matrix.mul_assoc]
           rw [hmul_assoc, mul_shearColGL_apply, show α c = 0 by simp [α]; omega, mul_zero,
             add_zero, Matrix.mul_apply, Finset.sum_eq_single c]
           · have hσc : σ c = c := Equiv.swap_apply_of_ne_of_ne
@@ -693,13 +698,13 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
           · intro habs; exact absurd (Finset.mem_univ _) habs
         rw [hcol01 i0 (by simp [i0]), hcol01 i1 (by simp [i1])]; exact hAi
     have hUR_det₂ := hUR_det_of V₂ hrank₂ hE₂ h_ll_ne₂
-    let B₂ := B₁ * Q₂.1
+    let B₂ := B₁ * Q₂.val
     have hB₂_mem : B₂ ∈ V₂ := ⟨B₁, hB₁_mem, by simp [B₂, leftRightActionLinearEquiv_apply]⟩
     have hB₂_02 : B₂ i0 i2 = 1 := by
-      change (B₁ * Q₂.1) i0 i2 = 1
+      change (B₁ * Q₂.val) i0 i2 = 1
       rw [mul_shearColGL_apply, hα2, mul_zero, add_zero, hB₁_02]
     have hB₂_0j : ∀ j : Fin n, 3 ≤ (j : ℕ) → B₂ i0 j = 0 := fun j hj ↦ by
-      change (B₁ * Q₂.1) i0 j = 0; rw [mul_shearColGL_apply, hB₁_02, one_mul]; simp [α, hj]
+      change (B₁ * Q₂.val) i0 j = 0; rw [mul_shearColGL_apply, hB₁_02, one_mul]; simp [α, hj]
     have hB₂_1j : ∀ j : Fin n, 3 ≤ (j : ℕ) → B₂ i1 j = 0 := fun j hj ↦ by
       have hd := hUR_det₂ B₂ hB₂_mem i2 j (by simp [i2]) (by omega)
       rw [hB₂_02, one_mul, hB₂_0j j hj, zero_mul, sub_zero] at hd; exact hd
@@ -707,12 +712,12 @@ private lemma upperRight_col_two_reduction {K : Type*} [Field K] [Infinite K] {n
         C₂ i1 j_c - B₂ i1 i2 * C₂ i0 j_c ≠ 0 := by
       by_contra hall; push Not at hall
       apply h_ur_full₁ ⟨-B₂ i1 i2, 1, Or.inr one_ne_zero, fun A₁ hA₁ j hj ↦ ?_⟩
-      let A₂ := A₁ * Q₂.1
+      let A₂ := A₁ * Q₂.val
       have hA₂ : A₂ ∈ V₂ := ⟨A₁, hA₁, by simp [A₂, leftRightActionLinearEquiv_apply]⟩
       have hA₁_eq : ∀ r : Fin n, A₁ r j = A₂ r j - A₂ r i2 * α j := fun r ↦ by
         have h1 : A₂ r j = A₁ r j + A₁ r i2 * α j := mul_shearColGL_apply A₁ i2 α hα2 r j
         have hi2_eq : A₂ r i2 = A₁ r i2 := by
-          change (A₁ * Q₂.1) r i2 = _; rw [mul_shearColGL_apply, hα2, mul_zero, add_zero]
+          change (A₁ * Q₂.val) r i2 = _; rw [mul_shearColGL_apply, hα2, mul_zero, add_zero]
         linear_combination -h1 + hi2_eq * α j
       rw [hA₁_eq i0, hA₁_eq i1]
       linear_combination hall A₂ hA₂ j hj - α j * hall A₂ hA₂ i2 (by simp [i2])
@@ -1008,19 +1013,19 @@ private lemma topThree_skew_reduction {K : Type*} [Field K] [Infinite K] {n : �
   have hC3 : C'.submatrix (Fin.castLE hn) (Fin.castLE hn) = C3 := by
     ext a b; fin_cases a <;> fin_cases b <;> simp [C3, Fin.castLE, hBC_rel.2, c10, b01,
       hC'00, hC'01, hC'02, hC'12, hC'20, hC'21, hC'22, i0, i1, i2]
-  have hPEQ : P_gl.1 * E * Q_gl.1 = skewThreeElem n ![1, 0, 0] := by
+  have hPEQ : P_gl.val * E * Q_gl.val = skewThreeElem n ![1, 0, 0] := by
     change blockTopMat P3 * E * blockTopMat Q3 = _
     rw [← hpad_eq E hE, padThree_mul hn P3 Q3, hE3]
     refine hpad_skew _ _ (by
       ext a b; simp only [Matrix.mul_apply, Fin.sum_univ_three]
       fin_cases a <;> fin_cases b <;> simp [P3, E3, Q3])
-  have hPBQ : P_gl.1 * B' * Q_gl.1 = skewThreeElem n ![0, 0, 1] := by
+  have hPBQ : P_gl.val * B' * Q_gl.val = skewThreeElem n ![0, 0, 1] := by
     change blockTopMat P3 * B' * blockTopMat Q3 = _
     rw [← hpad_eq B' hB', padThree_mul hn P3 Q3, hB3]
     refine hpad_skew _ _ (by
       ext a b; simp only [Matrix.mul_apply, Fin.sum_univ_three]
       fin_cases a <;> fin_cases b <;> simp [P3, B3, Q3, inv_mul_cancel₀ hβ_ne])
-  have hPCQ : P_gl.1 * C' * Q_gl.1 = skewThreeElem n ![0, -1, 0] := by
+  have hPCQ : P_gl.val * C' * Q_gl.val = skewThreeElem n ![0, -1, 0] := by
     change blockTopMat P3 * C' * blockTopMat Q3 = _
     rw [← hpad_eq C' hC', padThree_mul hn P3 Q3, hC3]
     refine hpad_skew _ _ (by
@@ -1069,7 +1074,7 @@ private lemma topThree_skew_reduction {K : Type*} [Field K] [Infinite K] {n : �
       calc A = D + A i0 i2 • B' + A i1 i2 • C' := by dsimp [D]; abel
         _ = D i0 i0 • E + A i0 i2 • B' + A i1 i2 • C' := by rw [← hD_spanE D hD hD02 hD12]
     rw [hA_decomp, map_add, map_add, map_smul, map_smul, map_smul]
-    simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply, hPEQ, hPBQ, hPCQ]
+    simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply, hPEQ, hPBQ, hPCQ]
     exact Submodule.add_mem _ (Submodule.add_mem _
       (Submodule.smul_mem _ _ (skewThreeElem_mem n _))
       (Submodule.smul_mem _ _ (skewThreeElem_mem n _)))
@@ -1137,7 +1142,7 @@ theorem exists_areSubspaceEquiv_of_rank_le_two
             rank_two_subcase_dep_upper_right hn3 V₁T hrank₁T hE₁T hdep_urT
           let W := WT.map (transposeEquivFin K n).toLinearMap
           have hV₁_eq : V₁T.map (transposeEquivFin K n).toLinearMap = V₁ := by
-            ext M; simp only [V₁T, Submodule.mem_map, LinearEquiv.coe_coe,
+            ext M; simp only [V₁T, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
               transposeEquivFin_apply]
             exact ⟨fun ⟨_, ⟨A, hA, h1⟩, h2⟩ ↦ by subst h1 h2; simpa using hA,
               fun hM ↦ ⟨Mᵀ, ⟨M, hM, rfl⟩, Matrix.transpose_transpose M⟩⟩
@@ -1199,39 +1204,39 @@ theorem exists_areSubspaceEquiv_of_rank_le_two
             rintro ⟨c₀, c₁, hc, hall⟩
             apply hdep_ll ⟨c₀, c₁, hc, fun A hA i hi ↦ ?_⟩
             obtain ⟨h22_1, _, _, _⟩ := rankNormalForm_two_identities hn3 V₁ hrank₁ hE₁
-            have hAQ_ic : ∀ c : Fin n, (c : ℕ) < 2 → (A * Q_ur.1) i c = A i c := fun c hc ↦ by
+            have hAQ_ic : ∀ c : Fin n, (c : ℕ) < 2 → (A * Q_ur.val) i c = A i c := fun c hc ↦ by
               rw [Matrix.mul_apply, sum_castLE_eq hn2 _ (fun k hk ↦ by
                 rw [h22_1 A hA i k hi hk, zero_mul]), Fin.sum_univ_two]
-              change A i i0 * Q_ur.1 i0 c + A i i1 * Q_ur.1 i1 c = A i c
+              change A i i0 * Q_ur.val i0 c + A i i1 * Q_ur.val i1 c = A i c
               rw [hE_entry hE_Qur i0 c (by simp [i0]), hE_entry hE_Qur i1 c (by simp [i1])]
               rcases show c = i0 ∨ c = i1 by
                   simp only [Fin.ext_iff, i0, i1]; omega with rfl | rfl <;>
                 simp [h01, h01.symm]
             have h := hall _
-              ⟨A * Q_ur.1, ⟨A, hA, by simp [leftRightActionLinearEquiv_apply]⟩, rfl⟩ i hi
-            change c₀ * (A * Q_ur.1) i i0 + c₁ * (A * Q_ur.1) i i1 = 0 at h
+              ⟨A * Q_ur.val, ⟨A, hA, by simp [leftRightActionLinearEquiv_apply]⟩, rfl⟩ i hi
+            change c₀ * (A * Q_ur.val) i i0 + c₁ * (A * Q_ur.val) i i1 = 0 at h
             rwa [hAQ_ic i0 (by simp [i0]), hAQ_ic i1 (by simp [i1])] at h
           have hdep_ur₂ : ¬ ∃ c₀ c₁ : K, (c₀ ≠ 0 ∨ c₁ ≠ 0) ∧
               ∀ A ∈ V₂, ∀ j : Fin n, 2 ≤ (j : ℕ) → c₀ * A i0 j + c₁ * A i1 j = 0 := by
             rintro ⟨c₀, c₁, hc, hall⟩
             apply hdep_ur ⟨c₀, c₁, hc, fun A hA j hj ↦ ?_⟩
-            have hE_Qinv : Matrix.rankNormalForm K n n 2 * (Q_ur⁻¹).1 =
+            have hE_Qinv : Matrix.rankNormalForm K n n 2 * (Q_ur⁻¹).val =
                 Matrix.rankNormalForm K n n 2 := by
-              calc Matrix.rankNormalForm K n n 2 * (Q_ur⁻¹).1
-                  = (Matrix.rankNormalForm K n n 2 * Q_ur.1) * (Q_ur⁻¹).1 := by rw [hE_Qur]
+              calc Matrix.rankNormalForm K n n 2 * (Q_ur⁻¹).val
+                  = (Matrix.rankNormalForm K n n 2 * Q_ur.val) * (Q_ur⁻¹).val := by rw [hE_Qur]
                 _ = Matrix.rankNormalForm K n n 2 := by
                   rw [Matrix.mul_assoc,
-                    show Q_ur.1 * (Q_ur⁻¹).1 = 1 from Units.mul_inv Q_ur, Matrix.mul_one]
-            let A₂ := A * Q_ur.1
+                    show Q_ur.val * (Q_ur⁻¹).val = 1 from Units.mul_inv Q_ur, Matrix.mul_one]
+            let A₂ := A * Q_ur.val
             have hA₂ : A₂ ∈ V₂ := ⟨A, hA, by simp [A₂, leftRightActionLinearEquiv_apply]⟩
-            have hA_eq : A = A₂ * (Q_ur⁻¹).1 := by
+            have hA_eq : A = A₂ * (Q_ur⁻¹).val := by
               dsimp [A₂]; rw [Matrix.mul_assoc,
-                show Q_ur.1 * (Q_ur⁻¹).1 = 1 from Units.mul_inv Q_ur, Matrix.mul_one]
+                show Q_ur.val * (Q_ur⁻¹).val = 1 from Units.mul_inv Q_ur, Matrix.mul_one]
             rw [hA_eq, Matrix.mul_apply, Matrix.mul_apply, Finset.mul_sum, Finset.mul_sum,
               ← Finset.sum_add_distrib]
             apply Finset.sum_eq_zero; intro k _
             by_cases hk2 : 2 ≤ (k : ℕ)
-            · linear_combination (Q_ur⁻¹).1 k j * hall A₂ hA₂ k hk2
+            · linear_combination (Q_ur⁻¹).val k j * hall A₂ hA₂ k hk2
             · simp [hE_entry hE_Qinv k j (by omega), show k ≠ j from fun h ↦ hk2 (h ▸ hj)]
           have h_ll_ne₂T : ∃ A ∈ V₂T, ∃ i : Fin n, 2 ≤ (i : ℕ) ∧ (A i i0 ≠ 0 ∨ A i i1 ≠ 0) := by
             by_contra hall; push Not at hall
@@ -1245,15 +1250,16 @@ theorem exists_areSubspaceEquiv_of_rank_le_two
           have hEq₃ : AreSubspaceEquiv V₂ V₃ := areSubspaceEquiv_iff.mpr ⟨P_ll, 1, rfl⟩
           have hV₃T_eq : V₂T.map (leftRightActionLinearEquiv 1 Q_ll).toLinearMap =
               V₃.map (transposeEquivFin K n).toLinearMap := by
-            ext M; simp only [V₂T, V₃, P_ll, glTranspose, Submodule.mem_map, LinearEquiv.coe_coe,
+            ext M; simp only [V₂T, V₃, P_ll, glTranspose, Submodule.mem_map,
+                LinearEquiv.coe_toLinearMap,
               leftRightActionLinearEquiv_apply, transposeEquivFin_apply, Units.val_one,
               Matrix.one_mul, Matrix.mul_one]
             exact ⟨fun ⟨_, ⟨A, hA, h1⟩, h2⟩ ↦
-                ⟨Q_ll.1ᵀ * A, ⟨A, hA, rfl⟩, by subst h1 h2; simp [Matrix.transpose_mul]⟩,
+                ⟨Q_ll.valᵀ * A, ⟨A, hA, rfl⟩, by subst h1 h2; simp [Matrix.transpose_mul]⟩,
               fun ⟨_, ⟨A, hA, h1⟩, h2⟩ ↦
                 ⟨Aᵀ, ⟨A, hA, rfl⟩, by subst h1 h2; simp [Matrix.transpose_mul]⟩⟩
           have hrank₃ := hEq₃.forall_rank_le hrank₂
-          have hE_Pll : P_ll.1 * Matrix.rankNormalForm K n n 2 =
+          have hE_Pll : P_ll.val * Matrix.rankNormalForm K n n 2 =
               Matrix.rankNormalForm K n n 2 := by
             have := congrArg Matrix.transpose hE_Qll
             simpa [P_ll, glTranspose, Matrix.transpose_mul,
@@ -1273,7 +1279,8 @@ theorem exists_areSubspaceEquiv_of_rank_le_two
             · by_cases hi2 : 2 ≤ (i : ℕ)
               · exact h22_3 A hA i j hi2 (by omega)
               · rcases hA with ⟨A₂, hA₂, rfl⟩
-                simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply, Units.val_one,
+                simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply,
+                    Units.val_one,
                   Matrix.mul_one]
                 rw [Matrix.mul_apply]
                 apply Finset.sum_eq_zero; intro k _
@@ -1290,35 +1297,36 @@ theorem exists_areSubspaceEquiv_of_rank_le_two
                 hcol_ur A₂ hA₂ i1 (by simp [i1]) j hj3]; ring
             · obtain rfl : j = i2 := Fin.ext (by change (j : ℕ) = 2; omega)
               obtain ⟨h22_2, _, _, _⟩ := rankNormalForm_two_identities hn3 V₂ hrank₂ hE₂
-              have hPA₂ : ∀ r : Fin n, (r : ℕ) < 2 → (P_ll.1 * A₂) r i2 = A₂ r i2 :=
+              have hPA₂ : ∀ r : Fin n, (r : ℕ) < 2 → (P_ll.val * A₂) r i2 = A₂ r i2 :=
                 fun r hr ↦ by
                   rw [Matrix.mul_apply, sum_castLE_eq hn2 _ (fun k hk ↦ by
                     rw [h22_2 A₂ hA₂ k i2 hk (by simp [i2]), mul_zero]), Fin.sum_univ_two]
-                  change P_ll.1 r i0 * A₂ i0 i2 + P_ll.1 r i1 * A₂ i1 i2 = A₂ r i2
+                  change P_ll.val r i0 * A₂ i0 i2 + P_ll.val r i1 * A₂ i1 i2 = A₂ r i2
                   rw [hE_entryL hE_Pll r i0 (by simp [i0]), hE_entryL hE_Pll r i1 (by simp [i1])]
                   rcases show r = i0 ∨ r = i1 by
                       simp only [Fin.ext_iff, i0, i1]; omega with rfl | rfl <;>
                     simp [h01, h01.symm]
               have h := hall _ ⟨A₂, hA₂, rfl⟩
-              simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply, Units.val_one,
+              simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply,
+                  Units.val_one,
                 Matrix.mul_one] at h
               rwa [hPA₂ i0 (by simp [i0]), hPA₂ i1 (by simp [i1])] at h
           have h_ll_ne₃ : ∃ A ∈ V₃, A i2 i0 ≠ 0 ∨ A i2 i1 ≠ 0 := by
             by_contra hall; push Not at hall
             apply hdep_ur₂T ⟨1, 0, Or.inl one_ne_zero, fun A₂T ⟨A₂, hA₂, hAT⟩ i hi ↦ ?_⟩
             subst hAT
-            have hE_Pinv : (P_ll⁻¹).1 * Matrix.rankNormalForm K n n 2 =
+            have hE_Pinv : (P_ll⁻¹).val * Matrix.rankNormalForm K n n 2 =
                 Matrix.rankNormalForm K n n 2 := by
-              calc (P_ll⁻¹).1 * Matrix.rankNormalForm K n n 2
-                  = (P_ll⁻¹).1 * (P_ll.1 * Matrix.rankNormalForm K n n 2) := by rw [hE_Pll]
+              calc (P_ll⁻¹).val * Matrix.rankNormalForm K n n 2
+                  = (P_ll⁻¹).val * (P_ll.val * Matrix.rankNormalForm K n n 2) := by rw [hE_Pll]
                 _ = Matrix.rankNormalForm K n n 2 := by
                   rw [← Matrix.mul_assoc,
-                    show (P_ll⁻¹).1 * P_ll.1 = 1 from Units.inv_mul P_ll, Matrix.one_mul]
-            let A₃ := P_ll.1 * A₂
+                    show (P_ll⁻¹).val * P_ll.val = 1 from Units.inv_mul P_ll, Matrix.one_mul]
+            let A₃ := P_ll.val * A₂
             have hA₃ : A₃ ∈ V₃ := ⟨A₂, hA₂, by simp [A₃, leftRightActionLinearEquiv_apply]⟩
-            have hA₂_eq : A₂ = (P_ll⁻¹).1 * A₃ := by
+            have hA₂_eq : A₂ = (P_ll⁻¹).val * A₃ := by
               dsimp [A₃]; rw [← Matrix.mul_assoc,
-                show (P_ll⁻¹).1 * P_ll.1 = 1 from Units.inv_mul P_ll, Matrix.one_mul]
+                show (P_ll⁻¹).val * P_ll.val = 1 from Units.inv_mul P_ll, Matrix.one_mul]
             have hA₂_i0 : A₂ i i0 = 0 := by
               rw [hA₂_eq, Matrix.mul_apply]; apply Finset.sum_eq_zero; intro k _
               by_cases hk3 : 3 ≤ (k : ℕ)

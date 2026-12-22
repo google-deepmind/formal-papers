@@ -40,6 +40,11 @@ under standard Lean axioms:
   `RankMetric.AreRectLinearEquiv.exists_linearEquiv`,
   `RankMetric.AreSquareLinearEquiv.exists_linearEquiv`,
   `RankMetric.AreRectLinearEquiv.isMRD_iff`, `RankMetric.AreSquareLinearEquiv.isMRD_iff`.
+
+## References
+
+* Daniele Bartoli, Giovanni Zini, Ferdinando Zullo, *Non-minimum tensor rank Gabidulin codes*,
+  arXiv:2201.08242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,42 +57,33 @@ namespace RankMetric
 
 section RankDistanceAndSingletonBound
 
-private lemma matrix_rank_pos_of_ne_zero {F m n : Type*} [Field F] [Fintype n]
-    {M : Matrix m n F} (hM : M ≠ 0) : 0 < M.rank := by
-  classical
-  have hex : ∃ i j, M i j ≠ 0 := by by_contra! hall; exact hM (Matrix.ext hall)
-  rcases hex with ⟨i₀, j₀, hij⟩
-  rw [Matrix.rank, Module.finrank_pos_iff_exists_ne_zero]
-  refine ⟨⟨M *ᵥ Pi.single j₀ 1, Pi.single j₀ 1, rfl⟩, fun hzero ↦ ?_⟩
-  have heval := congrFun (congrArg Subtype.val hzero) i₀
-  exact hij (by simpa [Matrix.mulVec, dotProduct, Pi.single_apply] using heval)
+private lemma matrix_rank_pos_of_ne_zero {F m n : Type*} [Field F] [Finite n]
+    {M : Matrix m n F} (hM : M ≠ 0) : 0 < M.rank :=
+  Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hM)
 
 /-- Evaluation formula for `RankMetric.rankDist`. -/
-@[simp, grind =] theorem rankDist_apply {F m n : Type*} [Field F] [Fintype n]
+@[grind =] theorem rankDist_apply {F m n : Type*} [Field F]
     (A B : Matrix m n F) : rankDist A B = (A - B).rank := by rfl
 
 /-- Triangle inequality for rank distance. -/
-theorem rankDist_triangle {F m n : Type*} [Field F] [Fintype n] (A B D : Matrix m n F) :
+theorem rankDist_triangle {F m n : Type*} [Field F] [Finite n] (A B D : Matrix m n F) :
     rankDist A D ≤ rankDist A B + rankDist B D := by
   rw [rankDist_apply, rankDist_apply, rankDist_apply]
   have hsub : A - D = (A - B) + (B - D) := by abel
   rw [hsub]; exact Matrix.rank_add_le (A - B) (B - D)
 
 /-- Rank distance vanishes if and only if the two matrices are equal. -/
-theorem rankDist_eq_zero_iff {F m n : Type*} [Field F] [Fintype n] {A B : Matrix m n F} :
+theorem rankDist_eq_zero_iff {F m n : Type*} [Field F] [Finite n] {A B : Matrix m n F} :
     rankDist A B = 0 ↔ A = B := by
-  rw [rankDist_apply]
-  refine ⟨fun h0 ↦ ?_, fun h ↦ by simp [h]⟩
-  by_contra hne
-  exact (matrix_rank_pos_of_ne_zero (sub_ne_zero.mpr hne)).ne' h0
+  rw [rankDist_apply, Matrix.rank_eq_zero_iff, sub_eq_zero]
 
 /-- Matrix transposition preserves `RankMetric.rankDist`. -/
-theorem rankDist_transpose {F m n : Type*} [Field F] [Fintype m] [Fintype n]
+theorem rankDist_transpose {F m n : Type*} [Field F] [Finite m] [Finite n]
     (A B : Matrix m n F) : rankDist Aᵀ Bᵀ = rankDist A B := by
   rw [rankDist_apply, rankDist_apply, ← Matrix.transpose_sub, Matrix.rank_transpose]
 
 /-- On a subsingleton set, `RankMetric.minRankDist` takes the totalized value `0`. -/
-theorem minRankDist_of_subsingleton {F m n : Type*} [Field F] [Fintype n]
+theorem minRankDist_of_subsingleton {F m n : Type*} [Field F]
     {C : Set (Matrix m n F)} (hC : C.Subsingleton) : minRankDist C = 0 := by
   rw [minRankDist_def]
   have hemp : {d : ℕ | ∃ A ∈ C, ∃ B ∈ C, A ≠ B ∧ (A - B).rank = d} = ∅ :=
@@ -95,13 +91,13 @@ theorem minRankDist_of_subsingleton {F m n : Type*} [Field F] [Fintype n]
   rw [hemp, Nat.sInf_empty]
 
 /-- Every pair of distinct matrices in `C` has rank distance at least `minRankDist C`. -/
-theorem minRankDist_le_of_mem {F m n : Type*} [Field F] [Fintype n] {C : Set (Matrix m n F)}
+theorem minRankDist_le_of_mem {F m n : Type*} [Field F] {C : Set (Matrix m n F)}
     {A B : Matrix m n F} (hA : A ∈ C) (hB : B ∈ C) (hne : A ≠ B) :
     minRankDist C ≤ (A - B).rank :=
   Nat.sInf_le ⟨A, hA, B, hB, hne, rfl⟩
 
 /-- Every nontrivial code `C` has `1 ≤ minRankDist C`. -/
-theorem one_le_minRankDist {F m n : Type*} [Field F] [Fintype n] {C : Set (Matrix m n F)}
+theorem one_le_minRankDist {F m n : Type*} [Field F] [Finite n] {C : Set (Matrix m n F)}
     (hC : C.Nontrivial) : 1 ≤ minRankDist C := by
   rcases hC with ⟨A₀, hA₀, B₀, hB₀, hne₀⟩
   have hne : {d : ℕ | ∃ A ∈ C, ∃ B ∈ C, A ≠ B ∧ (A - B).rank = d}.Nonempty :=
@@ -111,7 +107,7 @@ theorem one_le_minRankDist {F m n : Type*} [Field F] [Fintype n] {C : Set (Matri
     hd ▸ matrix_rank_pos_of_ne_zero (sub_ne_zero.mpr hAB)
 
 /-- Every nontrivial code `C` contains two distinct matrices attaining `minRankDist C`. -/
-theorem exists_mem_rank_sub_eq_minRankDist {F m n : Type*} [Field F] [Fintype n]
+theorem exists_mem_rank_sub_eq_minRankDist {F m n : Type*} [Field F]
     {C : Set (Matrix m n F)} (hC : C.Nontrivial) :
     ∃ A ∈ C, ∃ B ∈ C, A ≠ B ∧ (A - B).rank = minRankDist C := by
   rcases hC with ⟨A₀, hA₀, B₀, hB₀, hne₀⟩
@@ -151,28 +147,28 @@ theorem coe_nontrivial_of_ne_bot {F m n : Type*} [Field F] {C : Submodule F (Mat
   nontrivial_coe_submodule_iff.mpr hC
 
 /-- For a linear code `C`, `minRankDist` equals the infimum of ranks of nonzero codewords. -/
-theorem minRankDist_coe_submodule {F m n : Type*} [Field F] [Fintype n]
+theorem minRankDist_coe_submodule {F m n : Type*} [Field F]
     (C : Submodule F (Matrix m n F)) :
     minRankDist (C : Set (Matrix m n F)) = sInf {r : ℕ | ∃ A ∈ C, A ≠ 0 ∧ A.rank = r} :=
   minRankDist_submodule_eq_sInf_rank C
 
 /-- Every nonzero linear code `C ≠ ⊥` satisfies `1 ≤ minRankDist C`. -/
-theorem one_le_minRankDist_coe {F m n : Type*} [Field F] [Fintype n]
+theorem one_le_minRankDist_coe {F m n : Type*} [Field F] [Finite n]
     {C : Submodule F (Matrix m n F)} (hC : C ≠ ⊥) :
     1 ≤ minRankDist (C : Set (Matrix m n F)) :=
   minRankDist_pos_of_ne_bot hC
 
 private def restrictColsLinearMap (F : Type*) [Semiring F] (m : Type*) {n : Type*}
     (S : Finset n) : Matrix m n F →ₗ[F] Matrix m S F where
-  toFun A := Matrix.of fun i j ↦ A i j.1
+  toFun A := Matrix.of fun i j ↦ A i j.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 private lemma rank_le_card_compl_of_restrictCols_eq_zero {F m n : Type*} [Field F]
     [Fintype n] [DecidableEq n] {S : Finset n} {M : Matrix m n F}
     (h0 : restrictColsLinearMap F m S M = 0) : M.rank ≤ Sᶜ.card := by
-  rw [Matrix.rank_eq_finrank_span_cols]
-  let g : (Sᶜ : Finset n) → m → F := fun j ↦ M.col j.1
+  rw [← Matrix.finrank_span_range_col]
+  let g : (Sᶜ : Finset n) → m → F := fun j ↦ M.col j.val
   have hsub : Submodule.span F (Set.range M.col) ≤ Submodule.span F (Set.range g) := by
     rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
@@ -185,7 +181,7 @@ private lemma rank_le_card_compl_of_restrictCols_eq_zero {F m n : Type*} [Field 
   exact (Submodule.finrank_mono hsub).trans
     ((finrank_range_le_card g).trans_eq (Fintype.card_coe Sᶜ))
 
-private lemma minRankDist_image_transpose {F m n : Type*} [Field F] [Fintype m] [Fintype n]
+private lemma minRankDist_image_transpose {F m n : Type*} [Field F] [Finite m] [Finite n]
     (C : Set (Matrix m n F)) : minRankDist (Matrix.transpose '' C) = minRankDist C := by
   rw [minRankDist_def, minRankDist_def]; congr 1; ext d; constructor
   · rintro ⟨_, ⟨A, hA, rfl⟩, _, ⟨B, hB, rfl⟩, hne, rfl⟩
@@ -206,13 +202,13 @@ private lemma card_le_singleton_bound_of_le {F m n : Type*} [Field F] [Fintype F
     rw [Finset.card_univ]; omega
   obtain ⟨S, _, hScard⟩ := Finset.exists_subset_card_eq hk_le
   have hSc_card : Sᶜ.card = d - 1 := by rw [Finset.card_compl, hScard]; omega
-  let f : C → Matrix m S F := fun x ↦ restrictColsLinearMap F m S x.1
+  let f : C → Matrix m S F := fun x ↦ restrictColsLinearMap F m S x.val
   have hfinj : Function.Injective f := fun x y hxy ↦ Subtype.ext <| by
     by_contra hne
-    have hker : restrictColsLinearMap F m S (x.1 - y.1) = 0 := by
+    have hker : restrictColsLinearMap F m S (x.val - y.val) = 0 := by
       rw [map_sub, sub_eq_zero]; exact hxy
     have hle := rank_le_card_compl_of_restrictCols_eq_zero hker
-    have hge : d ≤ (x.1 - y.1).rank := minRankDist_le_of_mem x.2 y.2 hne
+    have hge : d ≤ (x.val - y.val).rank := minRankDist_le_of_mem x.property y.property hne
     omega
   calc Nat.card C
       ≤ Nat.card (Matrix m S F) := Nat.card_le_card_of_injective f hfinj
@@ -468,7 +464,7 @@ theorem AreSquareLinearEquiv.exists_linearEquiv {F n : Type*} [Field F] [Fintype
     rw [rank_matrixMulEquiv, Matrix.rank_transpose]
 
 private lemma minRankDist_map_of_rank_preserving {F m₁ n₁ m₂ n₂ : Type*} [Field F]
-    [Fintype n₁] [Fintype n₂] (e : Matrix m₁ n₁ F ≃ₗ[F] Matrix m₂ n₂ F)
+    (e : Matrix m₁ n₁ F ≃ₗ[F] Matrix m₂ n₂ F)
     (hrank : ∀ A, (e A).rank = A.rank) (C : Submodule F (Matrix m₁ n₁ F)) :
     minRankDist ((C.map e.toLinearMap : Submodule F (Matrix m₂ n₂ F)) : Set (Matrix m₂ n₂ F)) =
       minRankDist (C : Set (Matrix m₁ n₁ F)) := by

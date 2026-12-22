@@ -46,6 +46,11 @@ sharpness guards and tightness witnesses:
   `SimpleGraph.local_density_tight_turanGraph_six_two`,
   `SimpleGraph.local_density_non_tautology_bot_fin_four`: sharpness, tightness, and non-tautology
   witnesses.
+
+## References
+
+* Christian Reiher, *K_4-free graphs have sparse halves*, arXiv:2108.07297 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,37 +364,37 @@ private lemma degreeIn_W0_le_via_isolating {V : Type*} [Fintype V] [DecidableEq 
   let Y1 : Finset Ac := Y.subtype (· ∈ Aᶜ)
   have hNa_card : Na.card = G.degreeIn W0 a := by
     rw [G.degreeIn_def]
-    refine Finset.card_bij (fun u _ ↦ u.1)
+    refine Finset.card_bij (fun u _ ↦ u.val)
       (fun u hu ↦ Finset.mem_subtype.mp hu)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, hW0_sub_Ac (G.neighborFinsetIn_subset W0 a hw)⟩,
         Finset.mem_subtype.mpr hw, rfl⟩)
   have hX1_card : X1.card = X.card := by
-    refine Finset.card_bij (fun u _ ↦ u.1)
+    refine Finset.card_bij (fun u _ ↦ u.val)
       (fun u hu ↦ Finset.mem_subtype.mp hu)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, hB_sub (hX_sub hw)⟩, Finset.mem_subtype.mpr hw, rfl⟩)
   have hY1_card : Y1.card = Y.card := by
-    refine Finset.card_bij (fun u _ ↦ u.1)
+    refine Finset.card_bij (fun u _ ↦ u.val)
       (fun u hu ↦ Finset.mem_subtype.mp hu)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, hB_sub (hY_sub hw)⟩, Finset.mem_subtype.mpr hw, rfl⟩)
   have hX1_U : ∀ u ∈ X1, u ∈ U := fun u hu ↦ by
-    have huX : u.1 ∈ X := Finset.mem_subtype.mp hu
+    have huX : u.val ∈ X := Finset.mem_subtype.mp hu
     exact ⟨Finset.mem_coe.mpr (Finset.mem_subtype.mpr (hX_sub huX)),
-      by simpa using hX_unmatched u.1 huX⟩
+      by simpa using hX_unmatched u.val huX⟩
   have hY1_U : ∀ u ∈ Y1, u ∈ U := fun u hu ↦ by
-    have huY : u.1 ∈ Y := Finset.mem_subtype.mp hu
+    have huY : u.val ∈ Y := Finset.mem_subtype.mp hu
     exact ⟨Finset.mem_coe.mpr (Finset.mem_subtype.mpr (hY_sub huY)),
-      by simpa using hY_unmatched u.1 huY⟩
+      by simpa using hY_unmatched u.val huY⟩
   have hdisj_Na_X1 : Disjoint Na X1 := Finset.disjoint_left.mpr fun u huNa huX ↦ by
-    have huW0 : u.1 ∈ W0 := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp huNa)).1
-    have huX' : u.1 ∈ X := Finset.mem_subtype.mp huX
+    have huW0 : u.val ∈ W0 := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp huNa)).1
+    have huX' : u.val ∈ X := Finset.mem_subtype.mp huX
     rw [hW0, Finset.mem_sdiff] at huW0
     exact huW0.2 (Finset.mem_union_left Y (Finset.mem_union_right A huX'))
   have hdisj_Na_Y1 : Disjoint Na Y1 := Finset.disjoint_left.mpr fun u huNa huY ↦ by
-    have huW0 : u.1 ∈ W0 := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp huNa)).1
-    have huY' : u.1 ∈ Y := Finset.mem_subtype.mp huY
+    have huW0 : u.val ∈ W0 := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp huNa)).1
+    have huY' : u.val ∈ Y := Finset.mem_subtype.mp huY
     rw [hW0, Finset.mem_sdiff] at huW0
     exact huW0.2 (Finset.mem_union_right (A ∪ X) huY')
   have hdisj_X1_Y1 : Disjoint X1 Y1 := Finset.disjoint_left.mpr fun u huX huY ↦
@@ -400,9 +405,9 @@ private lemma degreeIn_W0_le_via_isolating {V : Type*} [Fintype V] [DecidableEq 
     have hv' : v ∈ Na ∨ v ∈ X1 ∨ v ∈ Y1 := by simpa [or_assoc] using hv
     rcases hu' with huNa | huX | huY
     · rcases hv' with hvNa | hvX | hvY
-      · have hau : G.Adj a u.1 := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp huNa)).2
-        have hav : G.Adj a v.1 := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp hvNa)).2
-        have huvG : G.Adj u.1 v.1 := G1.isolateSet_le U hadj
+      · have hau : G.Adj a u.val := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp huNa)).2
+        have hav : G.Adj a v.val := (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp hvNa)).2
+        have huvG : G.Adj u.val v.val := G1.isolateSet_le U hadj
         exact G.isIndepSet_neighborSet_of_triangleFree hG a hau hav
           (Subtype.coe_ne_coe.mpr huv) huvG
       · exact (G1.isolateSet_adj.mp hadj).2.1 (hX1_U v hvX)
@@ -503,7 +508,7 @@ theorem CliqueFree.exists_disjoint_isIndepSet_local_density {V : Type*} [Fintype
   let B : Finset V := B1.map ⟨Subtype.val, Subtype.val_injective⟩
   have hB_sub : B ⊆ Aᶜ := fun v hv ↦ by
     obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hv
-    exact u.2
+    exact u.property
   have hB_card : B.card = G1.indepNum := by
     rw [Finset.card_map, hB1_nind.card_eq]
   have hB_ind : G.IsIndepSet (B : Set V) := by
@@ -555,7 +560,7 @@ theorem CliqueFree.exists_disjoint_isIndepSet_local_density {V : Type*} [Fintype
           rw [← hB1_eq]; exact Finset.mem_subtype.mpr huB
         exact ⟨huM, huB1⟩
       · rintro ⟨huM, huB1⟩
-        have huB : u.1 ∈ B := Finset.mem_map.mpr ⟨u, huB1, rfl⟩
+        have huB : u.val ∈ B := Finset.mem_map.mpr ⟨u, huB1, rfl⟩
         refine ⟨huB, fun huU ↦ ?_⟩
         have hspec := (Finset.mem_filter.mp huU).2
         simp [huM] at hspec
@@ -563,7 +568,7 @@ theorem CliqueFree.exists_disjoint_isIndepSet_local_density {V : Type*} [Fintype
       refine Finset.card_bij (fun v hv ↦ (⟨v, hB_sub (Finset.mem_sdiff.mp hv).1⟩ : Ac)) ?_ ?_ ?_
       · intro v hv; exact Finset.mem_subtype.mpr hv
       · intro _ _ _ _ h; exact congrArg Subtype.val h
-      · intro u hu; exact ⟨u.1, Finset.mem_subtype.mp hu, Subtype.eta u u.2⟩
+      · intro u hu; exact ⟨u.val, Finset.mem_subtype.mp hu, Subtype.eta u u.property⟩
     have hBm_card : B_matched.card = (M.verts ∩ (B1 : Set Ac)).ncard := by
       rw [hBm1_card, ← Set.ncard_coe_finset Bm1, hBm1_set]
     have hsplit : B_matched.card + B_unmatched.card = B.card :=
@@ -1000,7 +1005,7 @@ private lemma card_edgeFinset_ge_mul_div_two_mul_sub_aux.{u} :
           have hx_not_X0 : x ∉ X0 := by
             intro hx0
             obtain ⟨u, _, huEq⟩ := Finset.mem_map.mp hx0
-            exact (Finset.mem_erase.mp u.2).1 huEq
+            exact (Finset.mem_erase.mp u.property).1 huEq
           let X : Finset V := insert x X0
           have hX_card : X.card = m := by
             rw [Finset.card_insert_of_notMem hx_not_X0, Finset.card_map, hY]
@@ -1015,11 +1020,11 @@ private lemma card_edgeFinset_ge_mul_div_two_mul_sub_aux.{u} :
           have hX0_mem : ∀ z ∈ X0, ∃ hzU : z ∈ U, (⟨z, hzU⟩ : (U : Set V)) ∈ Y := by
             intro z hz
             obtain ⟨u, huY, rfl⟩ := Finset.mem_map.mp hz
-            exact ⟨u.2, huY⟩
+            exact ⟨u.property, huY⟩
           have hiso : G'.induce (Y : Set (U : Set V)) ≃g G.induce (X0 : Set V) :=
-            { toFun := fun z ↦ ⟨z.1.1, Finset.mem_map.mpr ⟨z.1, z.2, rfl⟩⟩
+            { toFun := fun z ↦ ⟨z.val.val, Finset.mem_map.mpr ⟨z.val, z.property, rfl⟩⟩
               invFun := fun z ↦
-                ⟨⟨z.1, (hX0_mem z.1 z.2).choose⟩, (hX0_mem z.1 z.2).choose_spec⟩
+                ⟨⟨z.val, (hX0_mem z.val z.property).choose⟩, (hX0_mem z.val z.property).choose_spec⟩
               left_inv := fun z ↦ rfl
               right_inv := fun z ↦ rfl
               map_rel_iff' := Iff.rfl }

@@ -5,16 +5,18 @@ public import PaperLib.NumberTheory.ArithmeticFunction.UnitaryConvolution
 /-!
 # Unitary Divisors, Eckford Cohen's Unitary Convolution Ring, and Unitary Möbius Inversion
 
-Building on `PaperLib.NumberTheory.ArithmeticFunction.UnitaryConvolution`, this module
+Building on `PaperLib.NumberTheory.ArithmeticFunction.UnitaryConvolution` and
+`TauCeti.Data.Nat.ExactDivisor`, this module
 (`PaperLib.NumberTheory.ArithmeticFunction.UnitaryDivisors`) develops additional combinatorics of
-unitary divisors (`d ∣ n`, `n ≠ 0`, and `Nat.Coprime d (n / d)`), iterated unitary powers, and
-unitary divisor-count identities on `ArithmeticFunction R`:
+unitary divisors, iterated unitary powers, and unitary divisor-count identities on
+`ArithmeticFunction R`:
 
 1. **Unitary divisors, antidiagonals, and prime-factor powerset bijection** (`PaperLib.Nat`):
-   `PaperLib.Nat.IsUnitaryDivisor`, prime factorization criteria
-   (`PaperLib.Nat.isUnitaryDivisor_iff_factorization`), the antidiagonal equivalence
-   `PaperLib.Nat.unitaryDivisorsEquivAntidiagonal`, and the explicit powerset bijection
-   `PaperLib.Nat.unitaryDivisorsEquivPowerset`.
+   `PaperLib.Nat.IsUnitaryDivisor` (factored onto `TauCeti.Nat.IsExactDivisor` with `n ≠ 0`),
+   prime-factorization criteria (`PaperLib.Nat.isUnitaryDivisor_iff_factorization`), the
+   antidiagonal equivalence `PaperLib.Nat.unitaryDivisorsEquivAntidiagonal`, and the powerset
+   bijection `PaperLib.Nat.unitaryDivisorsEquivPowerset` (consolidated onto
+   `Nat.unitaryDivisorsEquivPowersetPrimeFactors`).
 2. **Eckford Cohen's unitary convolution algebra** (`PaperLib.ArithmeticFunction`):
    iterated unitary powers `PaperLib.ArithmeticFunction.unitaryPow`, ring subtraction/negation
    laws, strict separation from Dirichlet convolution, prime-power evaluations, and preservation of
@@ -22,17 +24,18 @@ unitary divisor-count identities on `ArithmeticFunction R`:
 3. **Unitary Möbius inversion, unitary divisor count, and unitary totient**
    (`PaperLib.ArithmeticFunction`): pointwise unitary Möbius inversion
    (`PaperLib.ArithmeticFunction.sum_unitaryDivisors_eq_iff`), the unitary divisor-count function
-   `PaperLib.ArithmeticFunction.unitaryDivisorCount` (`τ* = ζ *_u ζ`) together with Cohen's
-   square-divisor identity `∑_{d² ∣ n} τ*(n / d²) = σ₀(n)`, and ring-generalized unitary totient
-   convolution identities.
+   `PaperLib.ArithmeticFunction.unitaryDivisorCount` (consolidated onto
+   `ArithmeticFunction.unitarySigma 0`) together with Cohen's square-divisor identity
+   `∑_{d² ∣ n} τ*(n / d²) = σ₀(n)`, and ring-generalized unitary totient convolution identities.
 
 ## Main definitions
 
 * `PaperLib.Nat.IsUnitaryDivisor`, `PaperLib.Nat.unitaryDivisorsEquivAntidiagonal`,
-  `PaperLib.Nat.unitaryDivisorsEquivPowerset`: unitary divisibility predicate, antidiagonal
-  bijection, and prime-factor powerset bijection.
+  `PaperLib.Nat.unitaryDivisorsEquivPowerset`: unitary divisibility predicate (built on
+  `TauCeti.Nat.IsExactDivisor`), antidiagonal bijection, and prime-factor powerset bijection.
 * `PaperLib.ArithmeticFunction.unitaryPow`, `PaperLib.ArithmeticFunction.unitaryDivisorCount`:
-  iterated unitary convolution powers and the unitary divisor-count function.
+  iterated unitary convolution powers and the unitary divisor-count function
+  (`ArithmeticFunction.unitarySigma 0`).
 
 ## Main results
 
@@ -46,6 +49,13 @@ unitary divisor-count identities on `ArithmeticFunction R`:
 * `PaperLib.ArithmeticFunction.sum_divisors_filter_isSquare_unitaryDivisorCount`,
   `PaperLib.ArithmeticFunction.coe_unitaryTotient_eq_unitaryMul_coe_id_coe_unitaryMoebius`:
   Cohen's square-divisor identity and ring-generalized unitary totient convolution identity.
+
+## References
+
+* E. Cohen, *Arithmetical functions associated with the unitary divisors of an integer*,
+  Math. Z. **74** (1960), 66–80. DOI: `10.1007/bf01180473`.
+* P. J. McCarthy, *Introduction to Arithmetical Functions*, Springer, 1986.
+  DOI: `10.1007/978-1-4613-8620-9`.
 -/
 
 public section
@@ -59,48 +69,61 @@ open _root_.Nat
 /-! ### Unitary divisors, antidiagonals, and prime-factor powerset bijection -/
 
 /-- A natural number $d$ is a *unitary divisor* (or *block divisor*) of a nonzero natural number
-$n$, written $d \parallel n$, if $d \mid n$ and $\gcd(d, n / d) = 1$. -/
+$n$, written $d \parallel n$, if $d$ is an exact divisor of $n$ (`TauCeti.Nat.IsExactDivisor d n`)
+and $n \ne 0$. -/
 @[expose] def IsUnitaryDivisor (d n : ℕ) : Prop :=
-  d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d)
+  TauCeti.Nat.IsExactDivisor d n ∧ n ≠ 0
 
-/-- Definitional equality for `PaperLib.Nat.IsUnitaryDivisor`. -/
-theorem isUnitaryDivisor_def (d n : ℕ) :
-    IsUnitaryDivisor d n = (d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d)) :=
-  rfl
+/-- Equivalence expressing `PaperLib.Nat.IsUnitaryDivisor` in terms of `TauCeti.Nat.IsExactDivisor`
+and `n ≠ 0`. -/
+theorem isUnitaryDivisor_iff_isExactDivisor {d n : ℕ} :
+    IsUnitaryDivisor d n ↔ TauCeti.Nat.IsExactDivisor d n ∧ n ≠ 0 :=
+  Iff.rfl
 
 /-- Unfolding equivalence for `PaperLib.Nat.IsUnitaryDivisor`. -/
 @[grind =]
 theorem isUnitaryDivisor_iff {d n : ℕ} :
-    IsUnitaryDivisor d n ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) :=
-  Iff.rfl
+    IsUnitaryDivisor d n ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by
+  rw [isUnitaryDivisor_iff_isExactDivisor, TauCeti.Nat.isExactDivisor_iff]
+  tauto
+
+/-- Propositional unfolding equality for `PaperLib.Nat.IsUnitaryDivisor`. -/
+theorem isUnitaryDivisor_def (d n : ℕ) :
+    IsUnitaryDivisor d n = (d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d)) :=
+  propext isUnitaryDivisor_iff
 
 /-- Decidability of `PaperLib.Nat.IsUnitaryDivisor`. -/
 instance instDecidableRelIsUnitaryDivisor : DecidableRel IsUnitaryDivisor :=
-  fun d n ↦ inferInstanceAs (Decidable (d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d)))
+  fun d n ↦ decidable_of_iff (d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d)) isUnitaryDivisor_iff.symm
+
+/-- Every unitary divisor of $n$ is an exact divisor (`TauCeti.Nat.IsExactDivisor d n`). -/
+theorem IsUnitaryDivisor.isExactDivisor {d n : ℕ} (h : IsUnitaryDivisor d n) :
+    TauCeti.Nat.IsExactDivisor d n :=
+  h.1
 
 /-- Every unitary divisor of $n$ divides $n$. -/
 theorem IsUnitaryDivisor.dvd {d n : ℕ} (h : IsUnitaryDivisor d n) : d ∣ n :=
-  h.1
+  h.1.dvd
 
 /-- Any natural number admitting a unitary divisor is nonzero. -/
 theorem IsUnitaryDivisor.ne_zero_right {d n : ℕ} (h : IsUnitaryDivisor d n) : n ≠ 0 :=
-  h.2.1
+  h.2
 
 /-- A unitary divisor $d$ of $n$ is coprime to its complementary divisor $n / d$. -/
 theorem IsUnitaryDivisor.coprime_div {d n : ℕ} (h : IsUnitaryDivisor d n) : d.Coprime (n / d) :=
-  h.2.2
+  h.1.coprime
 
 /-- Every unitary divisor is nonzero. -/
 theorem IsUnitaryDivisor.ne_zero_left {d n : ℕ} (h : IsUnitaryDivisor d n) : d ≠ 0 :=
-  fun hd ↦ h.ne_zero_right (zero_dvd_iff.mp (hd ▸ h.dvd))
+  h.1.ne_zero
 
 /-- Every unitary divisor of $n$ satisfies $d \le n$. -/
 theorem IsUnitaryDivisor.le {d n : ℕ} (h : IsUnitaryDivisor d n) : d ≤ n :=
   Nat.le_of_dvd (Nat.pos_of_ne_zero h.ne_zero_right) h.dvd
 
 /-- Zero has no unitary divisors. -/
-theorem not_isUnitaryDivisor_zero (d : ℕ) : ¬ IsUnitaryDivisor d 0 := by
-  simp [isUnitaryDivisor_iff]
+theorem not_isUnitaryDivisor_zero (d : ℕ) : ¬ IsUnitaryDivisor d 0 :=
+  fun h ↦ h.2 rfl
 
 /-- Zero is not a unitary divisor of any natural number. -/
 theorem not_zero_isUnitaryDivisor (n : ℕ) : ¬ IsUnitaryDivisor 0 n :=
@@ -108,28 +131,24 @@ theorem not_zero_isUnitaryDivisor (n : ℕ) : ¬ IsUnitaryDivisor 0 n :=
 
 /-- For every nonzero natural number $n$, $1$ is a unitary divisor of $n$. -/
 theorem IsUnitaryDivisor.one_left {n : ℕ} (hn : n ≠ 0) : IsUnitaryDivisor 1 n :=
-  ⟨one_dvd n, hn, coprime_one_left _⟩
+  ⟨TauCeti.Nat.isExactDivisor_one, hn⟩
 
 /-- Every nonzero natural number $n$ is a unitary divisor of itself. -/
-theorem IsUnitaryDivisor.self {n : ℕ} (hn : n ≠ 0) : IsUnitaryDivisor n n := by
-  refine ⟨dvd_rfl, hn, ?_⟩
-  rw [Nat.div_self (Nat.pos_of_ne_zero hn)]
-  exact coprime_one_right n
+theorem IsUnitaryDivisor.self {n : ℕ} (hn : n ≠ 0) : IsUnitaryDivisor n n :=
+  ⟨TauCeti.Nat.isExactDivisor_self hn, hn⟩
 
 /-- Complementary divisor symmetry: if $d$ is a unitary divisor of $n$, then so is $n / d$. -/
 theorem IsUnitaryDivisor.div_symm {d n : ℕ} (h : IsUnitaryDivisor d n) :
-    IsUnitaryDivisor (n / d) n := by
-  refine ⟨Nat.div_dvd_of_dvd h.dvd, h.ne_zero_right, ?_⟩
-  rw [Nat.div_div_self h.dvd h.ne_zero_right]
-  exact h.coprime_div.symm
+    IsUnitaryDivisor (n / d) n :=
+  ⟨h.1.div h.2, h.2⟩
 
 /-- Transitivity of unitary divisibility: if $a \parallel b$ and $b \parallel c$, then
 $a \parallel c$. -/
 theorem IsUnitaryDivisor.trans {a b c : ℕ} (hab : IsUnitaryDivisor a b)
     (hbc : IsUnitaryDivisor b c) : IsUnitaryDivisor a c := by
-  refine ⟨dvd_trans hab.dvd hbc.dvd, hbc.ne_zero_right, ?_⟩
+  refine ⟨⟨dvd_trans hab.dvd hbc.dvd, ?_⟩, hbc.ne_zero_right⟩
   have hdiv : c / a = (b / a) * (c / b) := by
-    apply Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hab.ne_zero_left)
+    apply Nat.eq_of_mul_eq_mul_left hab.1.pos
     calc a * (c / a) = c := Nat.mul_div_cancel' (dvd_trans hab.dvd hbc.dvd)
       _ = b * (c / b) := (Nat.mul_div_cancel' hbc.dvd).symm
       _ = a * (b / a) * (c / b) := by rw [Nat.mul_div_cancel' hab.dvd]
@@ -146,9 +165,8 @@ theorem IsUnitaryDivisor.antisymm {a b : ℕ} (hab : IsUnitaryDivisor a b)
 divisibility. -/
 theorem isUnitaryDivisor_iff_dvd_of_squarefree {d n : ℕ} (hn : Squarefree n) :
     IsUnitaryDivisor d n ↔ d ∣ n := by
-  refine ⟨IsUnitaryDivisor.dvd, fun hdn ↦ ⟨hdn, hn.ne_zero, ?_⟩⟩
-  refine coprime_of_squarefree_mul ?_
-  rwa [Nat.mul_div_cancel' hdn]
+  refine ⟨IsUnitaryDivisor.dvd, fun hdn ↦ ⟨⟨hdn, ?_⟩, hn.ne_zero⟩⟩
+  exact coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdn).symm ▸ hn)
 
 /-- Prime-factorization characterization of unitary divisors: for $n \ne 0$, $d$ is a unitary
 divisor of $n$ if and only if $d \ne 0$ and for every $p \in \mathbb{N}$, the $p$-adic valuation of
@@ -156,32 +174,11 @@ $d$ is either $0$ or equal to that of $n$. -/
 theorem isUnitaryDivisor_iff_factorization {d n : ℕ} (hn : n ≠ 0) :
     IsUnitaryDivisor d n ↔
       d ≠ 0 ∧ ∀ p : ℕ, d.factorization p = 0 ∨ d.factorization p = n.factorization p := by
-  constructor
-  · intro h
-    have hd : d ≠ 0 := h.ne_zero_left
-    have hq : n / d ≠ 0 := fun h0 ↦ hn (by rw [← Nat.mul_div_cancel' h.dvd, h0, mul_zero])
-    refine ⟨hd, fun p ↦ ?_⟩
-    have hmin : min (d.factorization p) ((n / d).factorization p) = 0 := by
-      have hgcd := congrArg (fun f : ℕ →₀ ℕ ↦ f p) (Nat.factorization_gcd hd hq)
-      simpa [h.coprime_div.gcd_eq_one] using hgcd.symm
-    have hsum : n.factorization p = d.factorization p + (n / d).factorization p := by
-      conv_lhs => rw [← Nat.mul_div_cancel' h.dvd]
-      rw [Nat.factorization_mul hd hq, Finsupp.add_apply]
-    rcases min_eq_iff.mp hmin with ⟨hp0, _⟩ | ⟨hp0, _⟩
-    · exact Or.inl hp0
-    · exact Or.inr (by omega)
-  · rintro ⟨hd, hfac⟩
-    have hdn : d ∣ n := (Nat.factorization_le_iff_dvd hd hn).mp fun p ↦ by
-      rcases hfac p with hp0 | hpeq <;> omega
-    have hq : n / d ≠ 0 := fun h0 ↦ hn (by rw [← Nat.mul_div_cancel' hdn, h0, mul_zero])
-    refine ⟨hdn, hn, ?_⟩
-    rw [Nat.Coprime, Nat.eq_of_factorization_eq (Nat.gcd_ne_zero_left hd) one_ne_zero]
-    intro p
-    rw [Nat.factorization_gcd hd hq, Finsupp.inf_apply, Nat.factorization_div hdn,
-      Finsupp.tsub_apply, Nat.factorization_one, Finsupp.zero_apply]
-    rcases hfac p with hp0 | hpeq
-    · simp [hp0]
-    · simp [hpeq]
+  rw [isUnitaryDivisor_iff_isExactDivisor, and_iff_left hn,
+    TauCeti.Nat.isExactDivisor_iff_factorization hn]
+  refine ⟨fun ⟨hdn, hfac⟩ ↦ ⟨fun hd0 ↦ hn (zero_dvd_iff.mp (hd0 ▸ hdn)), hfac⟩,
+    fun ⟨hd, hfac⟩ ↦ ⟨(Nat.factorization_le_iff_dvd hd hn).mp fun p ↦ ?_, hfac⟩⟩
+  rcases hfac p with hp0 | hpeq <;> omega
 
 /-- Positive witness: $4$ is a unitary divisor of $12$ since $4 \mid 12$ and
 $\gcd(4, 12 / 4) = \gcd(4, 3) = 1$. -/
@@ -196,7 +193,10 @@ theorem not_isUnitaryDivisor_two_twelve : ¬ IsUnitaryDivisor 2 12 := by
 /-- Membership in `n.unitaryDivisors` is equivalent to `PaperLib.Nat.IsUnitaryDivisor d n`. -/
 theorem mem_unitaryDivisors_iff_isUnitaryDivisor {d n : ℕ} :
     d ∈ n.unitaryDivisors ↔ IsUnitaryDivisor d n := by
-  rw [mem_unitaryDivisors, isUnitaryDivisor_iff, and_comm (a := d.Coprime (n / d))]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [not_isUnitaryDivisor_zero]
+  · rw [mem_unitaryDivisors_iff_isExactDivisor hn, isUnitaryDivisor_iff_isExactDivisor,
+      and_iff_left hn]
 
 /-- Every unitary divisor of $n$ belongs to `n.divisors`. -/
 theorem unitaryDivisors_subset_divisors (n : ℕ) : n.unitaryDivisors ⊆ n.divisors := by
@@ -205,11 +205,8 @@ theorem unitaryDivisors_subset_divisors (n : ℕ) : n.unitaryDivisors ⊆ n.divi
 
 /-- For squarefree $n$, every divisor of $n$ is unitary. -/
 theorem unitaryDivisors_eq_divisors_of_squarefree {n : ℕ} (hn : Squarefree n) :
-    n.unitaryDivisors = n.divisors := by
-  ext d
-  rw [mem_unitaryDivisors_iff_isUnitaryDivisor, isUnitaryDivisor_iff_dvd_of_squarefree hn,
-    mem_divisors]
-  exact ⟨fun h ↦ ⟨h, hn.ne_zero⟩, And.left⟩
+    n.unitaryDivisors = n.divisors :=
+  (unitaryDivisors_eq_divisors_iff_squarefree hn.ne_zero).mpr hn
 
 /-- For every nonzero natural number $n$, $1$ belongs to `n.unitaryDivisors`. -/
 theorem one_mem_unitaryDivisors {n : ℕ} (hn : n ≠ 0) : 1 ∈ n.unitaryDivisors :=
@@ -267,10 +264,10 @@ theorem unitaryDivisorsAntidiagonal_prime {p : ℕ} (hp : p.Prime) :
 $d \mapsto (d, n / d)$ with inverse $(a, b) \mapsto a$. -/
 @[expose] def unitaryDivisorsEquivAntidiagonal (n : ℕ) :
     n.unitaryDivisors ≃ n.unitaryDivisorsAntidiagonal where
-  toFun d := ⟨(d.1, n / d.1), by
-    rcases mem_unitaryDivisors.mp d.2 with ⟨hdn, hcop, hn⟩
+  toFun d := ⟨(d.val, n / d.val), by
+    rcases mem_unitaryDivisors.mp d.property with ⟨hdn, hcop, hn⟩
     exact mem_unitaryDivisorsAntidiagonal.mpr ⟨Nat.mul_div_cancel' hdn, hcop, hn⟩⟩
-  invFun p := ⟨p.1.1, fst_mem_unitaryDivisors_of_mem_antidiagonal p.2⟩
+  invFun p := ⟨p.val.1, fst_mem_unitaryDivisors_of_mem_antidiagonal p.property⟩
   left_inv d := Subtype.ext rfl
   right_inv p := by
     rcases p with ⟨⟨a, b⟩, hp⟩
@@ -308,91 +305,36 @@ theorem sum_unitaryDivisorsAntidiagonal' {M : Type*} [AddCommMonoid M] (f : ℕ 
   rw [← map_swap_unitaryDivisorsAntidiagonal n, sum_map]
   exact sum_unitaryDivisorsAntidiagonal (fun x y ↦ f y x)
 
-private theorem factorization_prod_primeFactors_subset {n : ℕ} {S : Finset ℕ}
-    (hS : S ⊆ n.primeFactors) (q : ℕ) :
-    (∏ p ∈ S, p ^ n.factorization p).factorization q =
-      if q ∈ S then n.factorization q else 0 := by
-  have hne : ∀ p ∈ S, p ^ n.factorization p ≠ 0 :=
-    fun p hp ↦ pow_ne_zero _ (prime_of_mem_primeFactors (hS hp)).ne_zero
-  rw [Nat.factorization_prod hne, Finset.sum_apply']
-  have hterm : ∀ p ∈ S, (p ^ n.factorization p).factorization q =
-      if q = p then n.factorization p else 0 := by
-    intro p hp
-    rw [(prime_of_mem_primeFactors (hS hp)).factorization_pow, Finsupp.single_apply]
-    by_cases hqp : q = p
-    · rw [ite_eq_left hqp.symm, ite_eq_left hqp]
-    · rw [ite_eq_right (Ne.symm hqp), ite_eq_right hqp]
-  rw [Finset.sum_congr rfl hterm]
-  by_cases hq : q ∈ S
-  · rw [Finset.sum_eq_single q (fun p _ hpq ↦ ite_eq_right hpq.symm)
-      (fun hq' ↦ absurd hq hq')]
-    rw [ite_eq_left rfl, ite_eq_left hq]
-  · rw [ite_eq_right hq]
-    refine Finset.sum_eq_zero fun p hp ↦ ite_eq_right fun hqp ↦ hq ?_
-    rwa [hqp]
-
 /-- Explicit bijection between the unitary divisors of a nonzero natural number $n$ and the
-powerset of `n.primeFactors`, sending $d \mapsto d.\mathrm{primeFactors}$ with inverse
-$S \mapsto \prod_{p \in S} p^{v_p(n)}$. -/
+powerset of `n.primeFactors`, consolidated onto
+`Nat.unitaryDivisorsEquivPowersetPrimeFactors`. -/
 @[expose] def unitaryDivisorsEquivPowerset {n : ℕ} (hn : n ≠ 0) :
-    n.unitaryDivisors ≃ n.primeFactors.powerset where
-  toFun d := ⟨d.1.primeFactors,
-    mem_powerset.mpr (primeFactors_mono (mem_unitaryDivisors.mp d.2).1 hn)⟩
-  invFun S := ⟨∏ p ∈ S.1, p ^ n.factorization p, by
-    have hS : S.1 ⊆ n.primeFactors := mem_powerset.mp S.2
-    rw [mem_unitaryDivisors_iff_isUnitaryDivisor, isUnitaryDivisor_iff_factorization hn]
-    refine ⟨Finset.prod_ne_zero_iff.mpr fun p hp ↦
-      pow_ne_zero _ (prime_of_mem_primeFactors (hS hp)).ne_zero, fun q ↦ ?_⟩
-    rw [factorization_prod_primeFactors_subset hS q]
-    split_ifs
-    · exact Or.inr rfl
-    · exact Or.inl rfl⟩
-  left_inv d := by
-    apply Subtype.ext
-    have hd : IsUnitaryDivisor d.1 n := mem_unitaryDivisors_iff_isUnitaryDivisor.mp d.2
-    have hsub : d.1.primeFactors ⊆ n.primeFactors := primeFactors_mono hd.dvd hn
-    have hprod_ne : ∏ p ∈ d.1.primeFactors, p ^ n.factorization p ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun p hp ↦
-        pow_ne_zero _ (prime_of_mem_primeFactors (hsub hp)).ne_zero
-    apply Nat.eq_of_factorization_eq hprod_ne hd.ne_zero_left
-    intro q
-    rw [factorization_prod_primeFactors_subset hsub q]
-    by_cases hq : q ∈ d.1.primeFactors
-    · rw [ite_eq_left hq]
-      have hq_ne : d.1.factorization q ≠ 0 := Finsupp.mem_support_iff.mp hq
-      rcases ((isUnitaryDivisor_iff_factorization hn).mp hd).2 q with h0 | heq
-      · exact absurd h0 hq_ne
-      · exact heq.symm
-    · rw [ite_eq_right hq]
-      exact (Finsupp.notMem_support_iff.mp hq).symm
-  right_inv S := by
-    apply Subtype.ext
-    have hS : S.1 ⊆ n.primeFactors := mem_powerset.mp S.2
-    ext q
-    change q ∈ (∏ p ∈ S.1, p ^ n.factorization p).primeFactors ↔ q ∈ S.1
-    rw [← Nat.support_factorization, Finsupp.mem_support_iff,
-      factorization_prod_primeFactors_subset hS q]
-    constructor
-    · intro hne
-      by_contra hq
-      simp [hq] at hne
-    · intro hq
-      rw [ite_eq_left hq]
-      exact Finsupp.mem_support_iff.mp (hS hq)
+    n.unitaryDivisors ≃ n.primeFactors.powerset :=
+  unitaryDivisorsEquivPowersetPrimeFactors hn
+
+/-- Definitional equality identifying `PaperLib.Nat.unitaryDivisorsEquivPowerset` with
+`Nat.unitaryDivisorsEquivPowersetPrimeFactors`. -/
+theorem unitaryDivisorsEquivPowerset_eq {n : ℕ} (hn : n ≠ 0) :
+    unitaryDivisorsEquivPowerset hn = unitaryDivisorsEquivPowersetPrimeFactors hn :=
+  rfl
 
 /-- Pointwise characterization of `PaperLib.Nat.unitaryDivisorsEquivPowerset`. -/
 @[simp, grind =]
 theorem unitaryDivisorsEquivPowerset_apply {n : ℕ} (hn : n ≠ 0) (d : n.unitaryDivisors) :
     (unitaryDivisorsEquivPowerset hn d : Finset ℕ) = (d : ℕ).primeFactors :=
-  rfl
+  coe_unitaryDivisorsEquivPowersetPrimeFactors hn d
 
 /-- Pointwise characterization of `(PaperLib.Nat.unitaryDivisorsEquivPowerset hn).symm`. -/
 @[simp]
 theorem unitaryDivisorsEquivPowerset_symm_apply {n : ℕ} (hn : n ≠ 0)
     (S : n.primeFactors.powerset) :
     ((unitaryDivisorsEquivPowerset hn).symm S : ℕ) =
-      ∏ p ∈ (S : Finset ℕ), p ^ n.factorization p :=
-  rfl
+      ∏ p ∈ (S : Finset ℕ), p ^ n.factorization p := by
+  rw [unitaryDivisorsEquivPowerset_eq, coe_unitaryDivisorsEquivPowersetPrimeFactors_symm]
+  induction (S : Finset ℕ) using Finset.induction with
+  | empty => simp [TauCeti.Nat.prodPrimePow_empty]
+  | insert p t hpt ih =>
+    rw [TauCeti.Nat.prodPrimePow_insert hpt, Finset.prod_insert hpt, ih]
 
 end PaperLib.Nat
 
@@ -597,12 +539,8 @@ variable {R : Type*} [Ring R]
 arithmetic functions $f, g : \mathbb{N} \to R$ over a ring $R$. -/
 theorem unitaryMul_zeta_eq_iff {f g : ArithmeticFunction R} :
     unitaryMul f (ζ : ArithmeticFunction R) = g ↔
-      f = unitaryMul g (unitaryMoebius : ArithmeticFunction R) := by
-  constructor
-  · rintro rfl
-    rw [unitaryMul_assoc, coe_zeta_unitaryMul_coe_unitaryMoebius, unitaryMul_one]
-  · rintro rfl
-    rw [unitaryMul_assoc, coe_unitaryMoebius_unitaryMul_coe_zeta, unitaryMul_one]
+      f = unitaryMul g (unitaryMoebius : ArithmeticFunction R) :=
+  eq_comm.trans eq_unitaryMul_zeta_iff_eq_unitaryMul_unitaryMoebius
 
 /-- **Unitary Möbius Inversion** (left form): $\zeta *_u f = g \iff f = \mu^* *_u g$. -/
 theorem zeta_unitaryMul_eq_iff {f g : ArithmeticFunction R} :
@@ -662,24 +600,28 @@ theorem sum_unitaryDivisors_eq_iff {f g : ℕ → R} :
 
 end Inversion
 
-/-- The *unitary divisor-count function* $\tau^* = \zeta *_u \zeta : \mathbb{N} \to \mathbb{N}$,
+/-- The *unitary divisor-count function* $\tau^* = \sigma_0^* = \zeta *_u \zeta :
+\mathbb{N} \to \mathbb{N}$, consolidated onto `ArithmeticFunction.unitarySigma 0` and
 satisfying $\tau^*(n) = \#\mathrm{unitaryDivisors}(n) = 2^{\omega(n)}$ for $n \ge 1$. -/
 @[expose] def unitaryDivisorCount : ArithmeticFunction ℕ :=
-  unitaryMul ζ ζ
+  unitarySigma 0
 
-/-- Definitional equality for `PaperLib.ArithmeticFunction.unitaryDivisorCount`. -/
-theorem unitaryDivisorCount_def : unitaryDivisorCount = unitaryMul ζ ζ :=
+/-- Definitional equality identifying `PaperLib.ArithmeticFunction.unitaryDivisorCount` with
+`ArithmeticFunction.unitarySigma 0`. -/
+theorem unitaryDivisorCount_eq_unitarySigma_zero : unitaryDivisorCount = unitarySigma 0 :=
   rfl
+
+/-- Characterization of `PaperLib.ArithmeticFunction.unitaryDivisorCount` as $\zeta *_u \zeta$. -/
+theorem unitaryDivisorCount_def : unitaryDivisorCount = unitaryMul ζ ζ := by
+  rw [unitaryDivisorCount_eq_unitarySigma_zero, unitarySigma_def, pow_zero_eq_zeta]
 
 /-- Pointwise evaluation of `PaperLib.ArithmeticFunction.unitaryDivisorCount` as
 `#n.unitaryDivisors`. -/
 @[simp, grind =]
 theorem unitaryDivisorCount_apply (n : ℕ) :
     unitaryDivisorCount n = n.unitaryDivisors.card := by
-  rw [unitaryDivisorCount_def, zeta_unitaryMul_apply]
-  have h1 : ∀ d ∈ n.unitaryDivisors, ζ d = 1 := fun d hd ↦
-    zeta_apply_ne (mem_unitaryDivisors_iff_isUnitaryDivisor.mp hd).ne_zero_left
-  rw [Finset.sum_congr rfl h1, Finset.sum_const, smul_eq_mul, mul_one]
+  rw [unitaryDivisorCount_eq_unitarySigma_zero, unitarySigma_apply]
+  simp
 
 /-- At `0`, `PaperLib.ArithmeticFunction.unitaryDivisorCount` vanishes. -/
 theorem unitaryDivisorCount_zero : unitaryDivisorCount 0 = 0 :=
@@ -692,14 +634,13 @@ theorem unitaryDivisorCount_one : unitaryDivisorCount 1 = 1 := by
 /-- For $n \ne 0$, the unitary divisor-count function evaluates to $2^{\omega(n)}$. -/
 theorem unitaryDivisorCount_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
     unitaryDivisorCount n = 2 ^ n.primeFactors.card := by
-  rw [unitaryDivisorCount_apply, card_unitaryDivisors hn,
+  rw [unitaryDivisorCount_eq_unitarySigma_zero, unitarySigma_zero_apply hn,
     cardDistinctFactors_eq_card_primeFactors]
 
 /-- At any prime power $p^k$ ($k \ne 0$), $\tau^*(p^k) = 2$. -/
 theorem unitaryDivisorCount_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
     unitaryDivisorCount (p ^ k) = 2 := by
-  rw [unitaryDivisorCount_of_ne_zero (pow_ne_zero k hp.ne_zero),
-    Nat.primeFactors_pow p hk, hp.primeFactors, Finset.card_singleton, pow_one]
+  simp [unitaryDivisorCount_eq_unitarySigma_zero, unitarySigma_apply_prime_pow hp hk]
 
 /-- At every prime $p$, $\tau^*(p) = 2$. -/
 theorem unitaryDivisorCount_prime {p : ℕ} (hp : p.Prime) : unitaryDivisorCount p = 2 := by
@@ -713,7 +654,7 @@ theorem unitaryDivisorCount_eq_sigma_zero_of_squarefree {n : ℕ} (hn : Squarefr
 /-- Multiplicativity of `PaperLib.ArithmeticFunction.unitaryDivisorCount`. -/
 @[arith_mult]
 theorem isMultiplicative_unitaryDivisorCount : IsMultiplicative unitaryDivisorCount :=
-  isMultiplicative_zeta.unitaryMul isMultiplicative_zeta
+  isMultiplicative_unitarySigma
 
 private def posSquareIndicator : ArithmeticFunction ℕ where
   toFun d := if d ≠ 0 ∧ IsSquare d then 1 else 0
@@ -737,7 +678,7 @@ private theorem isMultiplicative_posSquareIndicator : IsMultiplicative posSquare
           have hgcd := congrArg (fun f : ℕ →₀ ℕ ↦ f p) (Nat.factorization_gcd ha hb)
           simpa [hcop.gcd_eq_one] using hgcd.symm
         have hp_ab := h p hp
-        rw [Nat.factorization_mul ha hb, Finsupp.add_apply] at hp_ab
+        rw [Nat.factorization_mul ha hb, add_apply] at hp_ab
         rcases min_eq_iff.mp hmin with ⟨ha0, _⟩ | ⟨hb0, _⟩
         · simp [ha0]
         · simpa [hb0] using hp_ab
@@ -745,12 +686,12 @@ private theorem isMultiplicative_posSquareIndicator : IsMultiplicative posSquare
           have hgcd := congrArg (fun f : ℕ →₀ ℕ ↦ f p) (Nat.factorization_gcd ha hb)
           simpa [hcop.gcd_eq_one] using hgcd.symm
         have hp_ab := h p hp
-        rw [Nat.factorization_mul ha hb, Finsupp.add_apply] at hp_ab
+        rw [Nat.factorization_mul ha hb, add_apply] at hp_ab
         rcases min_eq_iff.mp hmin with ⟨ha0, _⟩ | ⟨hb0, _⟩
         · simpa [ha0] using hp_ab
         · simp [hb0]
     · rintro ⟨ha_sq, hb_sq⟩ p hp
-      rw [Nat.factorization_mul ha hb, Finsupp.add_apply]
+      rw [Nat.factorization_mul ha hb, add_apply]
       exact (ha_sq p hp).add (hb_sq p hp)
   rw [posSquareIndicator_apply_of_ne_zero hab, posSquareIndicator_apply_of_ne_zero ha,
     posSquareIndicator_apply_of_ne_zero hb]
@@ -846,10 +787,8 @@ theorem unitaryTotient_prime {p : ℕ} (hp : p.Prime) : unitaryTotient p = p - 1
 /-- Separation witness between `unitaryTotient` and `Nat.totient`:
 $\varphi^*(4) = 3 \ne 2 = \varphi(4)$. -/
 theorem unitaryTotient_four_ne_totient_four : unitaryTotient 4 ≠ Nat.totient 4 := by
-  have hu : unitaryTotient 4 = 3 :=
-    unitaryTotient_apply_prime_pow (p := 2) (r := 2) Nat.prime_two (by decide)
-  have ht : Nat.totient 4 = 2 := by decide
-  omega
+  rw [unitaryTotient_four]
+  decide
 
 /-- Commuted unitary divisor-sum identity $\zeta *_u \varphi^* = \mathrm{id}$. -/
 @[simp]

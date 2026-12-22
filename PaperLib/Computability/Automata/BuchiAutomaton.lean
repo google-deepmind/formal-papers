@@ -518,7 +518,7 @@ private lemma hasFiniteRun_ofFn_exists_finSeq {A : NBA α σ} {q q' : σ} :
         simpa using hpe i
 
 private lemma apply₂_fin_eq {α : Type*} {n : ℕ} (f : ℕ → Fin n → α) {k₁ k₂ : ℕ}
-    {i₁ i₂ : Fin n} (hk : k₁ = k₂) (hi : i₁.1 = i₂.1) :
+    {i₁ i₂ : Fin n} (hk : k₁ = k₂) (hi : i₁.val = i₂.val) :
     f k₁ i₁ = f k₂ i₂ := by
   subst hk
   exact congrArg (f k₁) (Fin.ext hi)
@@ -571,10 +571,10 @@ theorem language_blockAutomaton_of_accept_eq_univ {A : NBA α σ} {m : ℕ}
       (mem_language_iff_of_accept_eq_univ hT d).mpr ⟨r, hr0, fun n ↦ by
         rw [hrstep n]; exact hPstep (n / m) ⟨n % m, Nat.mod_lt n hm⟩⟩
     refine ⟨d, hd_mem, fun k ↦ (hWenc k).symm.trans (congrArg enc (funext fun j ↦ ?_))⟩
-    have hdiv : (m * k + j.1) / m = k := by
-      rw [Nat.mul_add_div hm, Nat.div_eq_of_lt j.2, add_zero]
-    have hmod : (m * k + j.1) % m = j.1 := by
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+    have hdiv : (m * k + j.val) / m = k := by
+      rw [Nat.mul_add_div hm, Nat.div_eq_of_lt j.isLt, add_zero]
+    have hmod : (m * k + j.val) % m = j.val := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
     exact (apply₂_fin_eq W hdiv hmod).symm
   · rintro ⟨d, hd, hb⟩
     obtain ⟨r, hr0, hrrun⟩ := (mem_language_iff_of_accept_eq_univ hT d).mp hd

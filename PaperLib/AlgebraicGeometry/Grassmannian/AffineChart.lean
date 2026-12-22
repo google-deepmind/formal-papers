@@ -380,7 +380,7 @@ theorem homOfVector_basisAffineSpaceChartι (b : Module.Basis (ι ⊕ Fin k) R M
     AffineSpace.homOfVector (Spec.map (CommRingCat.ofHom (algebraMap R A)))
         (fun p : ι × Fin k ↦ (Scheme.ΓSpecIso (.of A)).inv (Φ p.1 p.2)) ≫
       basisAffineSpaceChartι b =
-    toSchemeHom ((chartBasisEquiv b A).symm Φ).1 := by
+    toSchemeHom ((chartBasisEquiv b A).symm Φ).val := by
   rw [← chartHomEquiv_aeval_comp_basisMvPolynomialAlgEquiv b Φ, toSchemeHom_chartHomEquiv]
   let ψ : MvPolynomial (ι × Fin k) R →ₐ[R] A := MvPolynomial.aeval fun p : ι × Fin k ↦ Φ p.1 p.2
   have h1 : AffineSpace.homOfVector (Spec.map (CommRingCat.ofHom (algebraMap R A)))
@@ -493,25 +493,25 @@ theorem smoothOfRelativeDimension_toSpec_of_basis (b : Module.Basis (Fin n) R M)
     SmoothOfRelativeDimension ((n - k) * k) (toSpec R M k) := by
   let I := {σ : Fin k → Fin n // Function.Injective σ}
   let 𝒰 : (scheme R M k).OpenCover := Scheme.Cover.mkOfCovers I _
-    (fun σ ↦ chartι R (b ∘ σ.1)) fun z ↦ by
+    (fun σ ↦ chartι R (b ∘ σ.val)) fun z ↦ by
       obtain ⟨σ, hσ, hz⟩ := exists_injective_mem_range_chartι_basis b z
       exact ⟨⟨σ, hσ⟩, hz⟩
   have := HasRingHomProperty.instIsZariskiLocalAtSource
     (P := @SmoothOfRelativeDimension ((n - k) * k))
   refine IsZariskiLocalAtSource.of_openCover 𝒰 fun σ ↦ ?_
-  change SmoothOfRelativeDimension ((n - k) * k) (chartι R (b ∘ σ.1) ≫ toSpec R M k)
+  change SmoothOfRelativeDimension ((n - k) * k) (chartι R (b ∘ σ.val) ≫ toSpec R M k)
   rw [chartι_toSpec,
     HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension ((n - k) * k))]
   apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
   let e₀ : Fin (n - k) ⊕ Fin k ≃ Fin n :=
     (finSumFinEquiv (m := n - k) (n := k)).trans (finCongr (Nat.sub_add_cancel hk))
-  obtain ⟨π, hπ⟩ := Equiv.Perm.exists_extending_pair (e₀ ∘ Sum.inr) σ.1
-    (e₀.injective.comp Sum.inr_injective) σ.2
+  obtain ⟨π, hπ⟩ := Equiv.Perm.exists_extending_pair (e₀ ∘ Sum.inr) σ.val
+    (e₀.injective.comp Sum.inr_injective) σ.property
   let e : Fin (n - k) ⊕ Fin k ≃ Fin n := e₀.trans π
-  have he : e ∘ Sum.inr = σ.1 := funext hπ
-  have hbσ : (b.reindex e.symm) ∘ Sum.inr = b ∘ σ.1 := by
+  have he : e ∘ Sum.inr = σ.val := funext hπ
+  have hbσ : (b.reindex e.symm) ∘ Sum.inr = b ∘ σ.val := by
     ext i
-    change (b.reindex e.symm) (Sum.inr i) = b (σ.1 i)
+    change (b.reindex e.symm) (Sum.inr i) = b (σ.val i)
     rw [Module.Basis.reindex_apply, Equiv.symm_symm,
       ← Function.comp_apply (f := e) (g := Sum.inr), he]
   rw [← hbσ]
@@ -575,25 +575,25 @@ theorem exists_mem_chart_inter_of_injective {R : Type u} [CommRing R]
   let e_sdiff : {x : Fin n // x ∈ J \ I} ≃ {x : Fin n // x ∈ I \ J} :=
     Finset.equivOfCardEq hsdiff
   let toI : {x : Fin n // x ∈ J} → {x : Fin n // x ∈ I} := fun z ↦
-    if hzI : z.1 ∈ I then ⟨z.1, hzI⟩
-    else ⟨(e_sdiff ⟨z.1, Finset.mem_sdiff.mpr ⟨z.2, hzI⟩⟩).1,
-      (Finset.mem_sdiff.mp (e_sdiff ⟨z.1, Finset.mem_sdiff.mpr ⟨z.2, hzI⟩⟩).2).1⟩
+    if hzI : z.val ∈ I then ⟨z.val, hzI⟩
+    else ⟨(e_sdiff ⟨z.val, Finset.mem_sdiff.mpr ⟨z.property, hzI⟩⟩).val,
+      (Finset.mem_sdiff.mp (e_sdiff ⟨z.val, Finset.mem_sdiff.mpr ⟨z.property, hzI⟩⟩).property).1⟩
   have htoI_inj : Function.Injective toI := by
     rintro ⟨x, hxJ⟩ ⟨y, hyJ⟩ hxy
-    have hval : (toI ⟨x, hxJ⟩).1 = (toI ⟨y, hyJ⟩).1 := congrArg Subtype.val hxy
+    have hval : (toI ⟨x, hxJ⟩).val = (toI ⟨y, hyJ⟩).val := congrArg Subtype.val hxy
     dsimp only [toI] at hval
     split_ifs at hval with hxI hyI hyI
     · exact Subtype.ext hval
     · exfalso
-      have hy_notJ : (e_sdiff ⟨y, Finset.mem_sdiff.mpr ⟨hyJ, hyI⟩⟩).1 ∉ J :=
-        (Finset.mem_sdiff.mp (e_sdiff ⟨y, Finset.mem_sdiff.mpr ⟨hyJ, hyI⟩⟩).2).2
+      have hy_notJ : (e_sdiff ⟨y, Finset.mem_sdiff.mpr ⟨hyJ, hyI⟩⟩).val ∉ J :=
+        (Finset.mem_sdiff.mp (e_sdiff ⟨y, Finset.mem_sdiff.mpr ⟨hyJ, hyI⟩⟩).property).2
       exact hy_notJ (hval ▸ hxJ)
     · exfalso
-      have hx_notJ : (e_sdiff ⟨x, Finset.mem_sdiff.mpr ⟨hxJ, hxI⟩⟩).1 ∉ J :=
-        (Finset.mem_sdiff.mp (e_sdiff ⟨x, Finset.mem_sdiff.mpr ⟨hxJ, hxI⟩⟩).2).2
+      have hx_notJ : (e_sdiff ⟨x, Finset.mem_sdiff.mpr ⟨hxJ, hxI⟩⟩).val ∉ J :=
+        (Finset.mem_sdiff.mp (e_sdiff ⟨x, Finset.mem_sdiff.mpr ⟨hxJ, hxI⟩⟩).property).2
       exact hx_notJ (hval.symm ▸ hyJ)
     · have heq := e_sdiff.injective (Subtype.ext hval)
-      exact Subtype.ext (congrArg (fun u : {z : Fin n // z ∈ J \ I} ↦ u.1) heq)
+      exact Subtype.ext (congrArg (fun u : {z : Fin n // z ∈ J \ I} ↦ u.val) heq)
   let eJ : Fin k ≃ {x : Fin n // x ∈ J} :=
     Equiv.ofBijective (fun r ↦ ⟨τ r, Finset.mem_image_of_mem τ (Finset.mem_univ r)⟩)
       ⟨fun r₁ r₂ h ↦ hτ (congrArg Subtype.val h), fun ⟨y, hy⟩ ↦ by
@@ -636,12 +636,12 @@ theorem exists_mem_chart_inter_of_injective {R : Type u} [CommRing R]
     · have hρ : ρ r = eI.symm (toI ⟨τ r, hmemJ⟩) := rfl
       simp [v, hmemI, hmemJ, hρ]
   let N_sub := (chartBaseChangeEquiv R R (b ∘ σ)).symm ⟨ψ, hψ_σ⟩
-  refine ⟨N_sub.1, N_sub.2, ?_⟩
+  refine ⟨N_sub.val, N_sub.property, ?_⟩
   rw [mem_chart_iff_isUnit_det_chartMatrix N_sub]
   have hmat : chartMatrix N_sub (fun r ↦ (1 : R) ⊗ₜ[R] b (τ r)) =
       Matrix.submatrix (1 : Matrix (Fin k) (Fin k) R) id ρ := by
     ext i r
-    have hval : (chartEquiv R _ N_sub).1 ((1 : R) ⊗ₜ[R] b (τ r)) = ψ (b (τ r)) := by
+    have hval : (chartEquiv R _ N_sub).val ((1 : R) ⊗ₜ[R] b (τ r)) = ψ (b (τ r)) := by
       rw [← chartBaseChangeEquiv_apply_apply, Equiv.apply_symm_apply]
     rw [chartMatrix_apply, hval, hψ_τ]
     simp [Matrix.one_apply, Pi.single_apply]
@@ -662,7 +662,7 @@ theorem nonempty_range_chartι_inter_of_injective {R M : Type u} [CommRing R] [N
   · let gσ := (chartHomEquiv R (b ∘ σ) R).symm ⟨N, hNσ⟩
     have h1 : toSchemeHom N =
         Spec.map (CommRingCat.ofHom (gσ : ChartAlgebra R (b ∘ σ) →+* R)) ≫ chartι R (b ∘ σ) := by
-      have hN_eq : (chartHomEquiv R (b ∘ σ) R gσ).1 = N :=
+      have hN_eq : (chartHomEquiv R (b ∘ σ) R gσ).val = N :=
         congrArg Subtype.val ((chartHomEquiv R (b ∘ σ) R).apply_symm_apply ⟨N, hNσ⟩)
       rw [← hN_eq, toSchemeHom_chartHomEquiv]
     exact ⟨Spec.map (CommRingCat.ofHom (gσ : ChartAlgebra R (b ∘ σ) →+* R)) p,
@@ -670,7 +670,7 @@ theorem nonempty_range_chartι_inter_of_injective {R M : Type u} [CommRing R] [N
   · let gτ := (chartHomEquiv R (b ∘ τ) R).symm ⟨N, hNτ⟩
     have h2 : toSchemeHom N =
         Spec.map (CommRingCat.ofHom (gτ : ChartAlgebra R (b ∘ τ) →+* R)) ≫ chartι R (b ∘ τ) := by
-      have hN_eq : (chartHomEquiv R (b ∘ τ) R gτ).1 = N :=
+      have hN_eq : (chartHomEquiv R (b ∘ τ) R gτ).val = N :=
         congrArg Subtype.val ((chartHomEquiv R (b ∘ τ) R).apply_symm_apply ⟨N, hNτ⟩)
       rw [← hN_eq, toSchemeHom_chartHomEquiv]
     exact ⟨Spec.map (CommRingCat.ofHom (gτ : ChartAlgebra R (b ∘ τ) →+* R)) p,
@@ -685,14 +685,14 @@ theorem isIntegral_scheme_of_basis {R M : Type u} [CommRing R] [IsDomain R]
   let σ₀ : Fin k → Fin n := Fin.castLE hk
   have hσ₀ : Function.Injective σ₀ := Fin.castLE_injective hk
   let 𝒰 : (scheme R M k).OpenCover := Scheme.Cover.mkOfCovers I _
-    (fun σ ↦ chartι R (b ∘ σ.1)) fun z ↦ by
+    (fun σ ↦ chartι R (b ∘ σ.val)) fun z ↦ by
       obtain ⟨σ, hσ, hz⟩ := exists_injective_mem_range_chartι_basis b z
       exact ⟨⟨σ, hσ⟩, hz⟩
-  have hIntChart (σ : I) : IsDomain (ChartAlgebra R (b ∘ σ.1)) := by
-    obtain ⟨e, he⟩ := exists_equiv_fin_sub_sum_fin_of_injective σ.2
-    have hbσ : (b.reindex e.symm) ∘ Sum.inr = b ∘ σ.1 := by
+  have hIntChart (σ : I) : IsDomain (ChartAlgebra R (b ∘ σ.val)) := by
+    obtain ⟨e, he⟩ := exists_equiv_fin_sub_sum_fin_of_injective σ.property
+    have hbσ : (b.reindex e.symm) ∘ Sum.inr = b ∘ σ.val := by
       ext i
-      change (b.reindex e.symm) (Sum.inr i) = b (σ.1 i)
+      change (b.reindex e.symm) (Sum.inr i) = b (σ.val i)
       rw [Module.Basis.reindex_apply, Equiv.symm_symm,
         ← Function.comp_apply (f := e) (g := Sum.inr), he]
     rw [← hbσ]
@@ -700,7 +700,7 @@ theorem isIntegral_scheme_of_basis {R M : Type u} [CommRing R] [IsDomain R]
     exact eR.toMulEquiv.isDomain (MvPolynomial (Fin (n - k) × Fin k) R)
   have hRedChart (i : 𝒰.I₀) : IsReduced (𝒰.X i) := by
     have := hIntChart i
-    exact inferInstanceAs (IsReduced (Spec (.of (ChartAlgebra R (b ∘ i.1)))))
+    exact inferInstanceAs (IsReduced (Spec (.of (ChartAlgebra R (b ∘ i.val)))))
   have hRed : IsReduced (scheme R M k) := IsReduced.of_openCover _ 𝒰
   have hNonempty : Nonempty (scheme R M k) := by
     have := hIntChart ⟨σ₀, hσ₀⟩

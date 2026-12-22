@@ -3,7 +3,8 @@ module
 public import PaperLib.GroupTheory.FiniteSimpleGroup.Basic
 public import PaperLib.GroupTheory.FiniteSimpleGroup.ExpectedOrder
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Suzuki
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeA
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeA.Basic
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeA.SplitTitsSystem
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeB.Two
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.TypeC
 
@@ -283,9 +284,9 @@ instance instFiniteGroup (d : ValidLieTypeIndex) : Finite d.Group := d.finite
 classification carrier `ValidLieTypeIndex.Group ⟨LieTypeIndex.A r q, hv⟩`. -/
 noncomputable def projectiveSpecialLinearEquivGroupA (r : ℕ) (q : PrimePower)
     (hv : (LieTypeIndex.A r q).Valid) :
-    Matrix.ProjectiveSpecialLinearGroup (Fin ((TypeALieIndex.ofA r q hv).1.rank + 1))
-        (GaloisField (TypeALieIndex.ofA r q hv).1.characteristic
-          (TypeALieIndex.ofA r q hv).1.fieldExponent) ≃*
+    Matrix.ProjectiveSpecialLinearGroup (Fin ((TypeALieIndex.ofA r q hv).val.rank + 1))
+        (GaloisField (TypeALieIndex.ofA r q hv).val.characteristic
+          (TypeALieIndex.ofA r q hv).val.fieldExponent) ≃*
       ValidLieTypeIndex.Group ⟨LieTypeIndex.A r q, hv⟩ :=
   (TypeALieIndex.projectiveSpecialLinearEquivGroup r q hv).trans <|
     FixedPointCandidate.congr (MulEquiv.refl _) <|
@@ -296,9 +297,9 @@ noncomputable def projectiveSpecialLinearEquivGroupA (r : ℕ) (q : PrimePower)
 @[simp]
 theorem projectiveSpecialLinearEquivGroupA_apply (r : ℕ) (q : PrimePower)
     (hv : (LieTypeIndex.A r q).Valid)
-    (g : Matrix.ProjectiveSpecialLinearGroup (Fin ((TypeALieIndex.ofA r q hv).1.rank + 1))
-      (GaloisField (TypeALieIndex.ofA r q hv).1.characteristic
-        (TypeALieIndex.ofA r q hv).1.fieldExponent)) :
+    (g : Matrix.ProjectiveSpecialLinearGroup (Fin ((TypeALieIndex.ofA r q hv).val.rank + 1))
+      (GaloisField (TypeALieIndex.ofA r q hv).val.characteristic
+        (TypeALieIndex.ofA r q hv).val.fieldExponent)) :
     projectiveSpecialLinearEquivGroupA r q hv g =
       FixedPointCandidate.congr (MulEquiv.refl _)
         (MonoidHom.ext <| DFunLike.congr_fun <|
@@ -315,11 +316,11 @@ theorem isNonabelianSimple_A {r : ℕ} {q : PrimePower} (hv : (LieTypeIndex.A r 
 classification carrier `ValidLieTypeIndex.Group ⟨LieTypeIndex.B 2 q, hv⟩`. -/
 noncomputable def projectiveSymplecticEquivGroupBTwo (q : PrimePower)
     (hv : (LieTypeIndex.B 2 q).Valid) :
-    GLSymplecticFin 2 (GaloisField (TypeB2LieIndex.of q hv).1.1.characteristic
-          (TypeB2LieIndex.of q hv).1.1.fieldExponent) ⧸
+    GLSymplecticFin 2 (GaloisField (TypeB2LieIndex.of q hv).val.val.characteristic
+          (TypeB2LieIndex.of q hv).val.val.fieldExponent) ⧸
         Subgroup.center (GLSymplecticFin 2
-          (GaloisField (TypeB2LieIndex.of q hv).1.1.characteristic
-            (TypeB2LieIndex.of q hv).1.1.fieldExponent)) ≃*
+          (GaloisField (TypeB2LieIndex.of q hv).val.val.characteristic
+            (TypeB2LieIndex.of q hv).val.val.fieldExponent)) ≃*
       ValidLieTypeIndex.Group ⟨LieTypeIndex.B 2 q, hv⟩ :=
   (TypeB2LieIndex.of q hv).projectiveSymplecticEquivGroup.trans <|
     FixedPointCandidate.congr (MulEquiv.refl _) <|
@@ -331,11 +332,11 @@ noncomputable def projectiveSymplecticEquivGroupBTwo (q : PrimePower)
 theorem projectiveSymplecticEquivGroupBTwo_apply (q : PrimePower)
     (hv : (LieTypeIndex.B 2 q).Valid)
     (g : GLSymplecticFin 2
-        (GaloisField (TypeB2LieIndex.of q hv).1.1.characteristic
-          (TypeB2LieIndex.of q hv).1.1.fieldExponent) ⧸
+        (GaloisField (TypeB2LieIndex.of q hv).val.val.characteristic
+          (TypeB2LieIndex.of q hv).val.val.fieldExponent) ⧸
       Subgroup.center (GLSymplecticFin 2
-        (GaloisField (TypeB2LieIndex.of q hv).1.1.characteristic
-          (TypeB2LieIndex.of q hv).1.1.fieldExponent))) :
+        (GaloisField (TypeB2LieIndex.of q hv).val.val.characteristic
+          (TypeB2LieIndex.of q hv).val.val.fieldExponent))) :
     projectiveSymplecticEquivGroupBTwo q hv g =
       FixedPointCandidate.congr (MulEquiv.refl _)
         (MonoidHom.ext <| DFunLike.congr_fun <|
@@ -353,11 +354,11 @@ classification carrier `ValidLieTypeIndex.Group ⟨LieTypeIndex.C r q, hv⟩`. -
 noncomputable def projectiveSymplecticEquivGroupC (r : ℕ) (q : PrimePower)
     (hv : (LieTypeIndex.C r q).Valid) :
     GLSymplecticFin ((TypeCLieIndex.of r q hv).carrierRank + 1)
-        (GaloisField (TypeCLieIndex.of r q hv).1.characteristic
-          (TypeCLieIndex.of r q hv).1.fieldExponent) ⧸
+        (GaloisField (TypeCLieIndex.of r q hv).val.characteristic
+          (TypeCLieIndex.of r q hv).val.fieldExponent) ⧸
         Subgroup.center (GLSymplecticFin ((TypeCLieIndex.of r q hv).carrierRank + 1)
-          (GaloisField (TypeCLieIndex.of r q hv).1.characteristic
-            (TypeCLieIndex.of r q hv).1.fieldExponent)) ≃*
+          (GaloisField (TypeCLieIndex.of r q hv).val.characteristic
+            (TypeCLieIndex.of r q hv).val.fieldExponent)) ≃*
       ValidLieTypeIndex.Group ⟨LieTypeIndex.C r q, hv⟩ :=
   (TypeCLieIndex.of r q hv).projectiveSymplecticEquivGroup.trans <|
     FixedPointCandidate.congr (MulEquiv.refl _) <|
@@ -369,11 +370,11 @@ noncomputable def projectiveSymplecticEquivGroupC (r : ℕ) (q : PrimePower)
 theorem projectiveSymplecticEquivGroupC_apply (r : ℕ) (q : PrimePower)
     (hv : (LieTypeIndex.C r q).Valid)
     (g : GLSymplecticFin ((TypeCLieIndex.of r q hv).carrierRank + 1)
-        (GaloisField (TypeCLieIndex.of r q hv).1.characteristic
-          (TypeCLieIndex.of r q hv).1.fieldExponent) ⧸
+        (GaloisField (TypeCLieIndex.of r q hv).val.characteristic
+          (TypeCLieIndex.of r q hv).val.fieldExponent) ⧸
       Subgroup.center (GLSymplecticFin ((TypeCLieIndex.of r q hv).carrierRank + 1)
-        (GaloisField (TypeCLieIndex.of r q hv).1.characteristic
-          (TypeCLieIndex.of r q hv).1.fieldExponent))) :
+        (GaloisField (TypeCLieIndex.of r q hv).val.characteristic
+          (TypeCLieIndex.of r q hv).val.fieldExponent))) :
     projectiveSymplecticEquivGroupC r q hv g =
       FixedPointCandidate.congr (MulEquiv.refl _)
         (MonoidHom.ext <| DFunLike.congr_fun <|

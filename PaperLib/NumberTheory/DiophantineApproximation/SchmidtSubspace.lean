@@ -11,19 +11,24 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.ApproxProd
 public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 public import TauCeti.NumberTheory.UnitEquation.Thue.Mahler
 
-import PaperLib.NumberTheory.DiophantineApproximation.SchmidtDescent
-import PaperLib.NumberTheory.DiophantineApproximation.SchmidtReduction
 import Mathlib.GroupTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.NumberTheory.Real.Irrational
+import PaperLib.NumberTheory.DiophantineApproximation.SchmidtDescent
+import PaperLib.NumberTheory.DiophantineApproximation.SchmidtReduction
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.NumberTheory.DiophantineApproximation.Roth.Theorem
 import TauCeti.NumberTheory.Height.Northcott
 import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
-import TauCeti.NumberTheory.SmoothNumbers
+import TauCeti.NumberTheory.SmoothNumbers.Basic
+import TauCeti.NumberTheory.SmoothNumbers.Count
+import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
+import TauCeti.NumberTheory.SmoothNumbers.MaxPrimeFac
+import TauCeti.NumberTheory.SmoothNumbers.Rankin
 
 /-!
 # Schmidt's Subspace Theorem and Diophantine Consequences
@@ -100,9 +105,9 @@ private lemma exists_rat_div_eq_of_ne_top {W : Submodule ℚ (Fin 2 → ℚ)} (h
   · push Not at hex; exact ⟨0, fun x hxW hx1 ↦ absurd (hex x hxW) hx1⟩
 
 private lemma finitePlace_val_ne_infinitePlace {K : Type*} [Field K] [NumberField K]
-    (v : FinitePlace K) (w : InfinitePlace K) : v.1 ≠ w.1 := fun heq ↦ by
-  have h2 : v.1 (2 : K) ≤ 1 :=
-    IsNonarchimedean.apply_natCast_le_one (f := v.1) (by simp) v.1.map_one v.add_le (n := 2)
+    (v : FinitePlace K) (w : InfinitePlace K) : v.val ≠ w.val := fun heq ↦ by
+  have h2 : v.val (2 : K) ≤ 1 :=
+    IsNonarchimedean.apply_natCast_le_one (f := v.val) (by simp) v.val.map_one v.add_le (n := 2)
   rw [heq, ← InfinitePlace.coe_apply] at h2
   linarith [show w (2 : K) = 2 by simpa using w.map_natCast 2]
 
@@ -114,7 +119,7 @@ private lemma algebraMap_rat_intermediateField (F : IntermediateField ℚ ℝ) (
   rw [← IsScalarTower.algebraMap_apply ℚ F ℝ]; rfl
 
 private lemma liesOver_abs_under_ratInfinitePlace (F : IntermediateField ℚ ℝ) :
-    ((AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F).LiesOver Rat.infinitePlace.1 :=
+    ((AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F).LiesOver Rat.infinitePlace.val :=
   ⟨AbsoluteValue.ext fun q ↦ by
     change |algebraMap F ℝ (algebraMap ℚ F q)| = Rat.infinitePlace q
     rw [algebraMap_rat_intermediateField, ratInfinitePlace_apply_real]⟩
@@ -207,7 +212,7 @@ private lemma exists_pellPair_notMem_finset_proper {T : Finset (Submodule ℚ (F
     (hT : ∀ W ∈ T, W ≠ ⊤) :
     ∃ n : ℕ, ∀ W ∈ T, (![((pellPair n).1 : ℚ), ((pellPair n).2 : ℚ)] : Fin 2 → ℚ) ∉ W := by
   classical
-  choose r hr using fun W : {W // W ∈ T} ↦ exists_rat_div_eq_of_ne_top (hT W.1 W.2)
+  choose r hr using fun W : {W // W ∈ T} ↦ exists_rat_div_eq_of_ne_top (hT W.val W.property)
   have hmono1 : StrictMono (fun n ↦ (pellPair n).1) :=
     strictMono_nat_of_lt_succ fun n ↦ by have := pellPair_pos n; simp only [pellPair]; omega
   have hmono2 : StrictMono (fun n ↦ (pellPair n).2) :=
@@ -272,14 +277,14 @@ rational linear forms
 `L` (`K = F = ℚ`) at `Rat.infinitePlace` in any dimension `2 ≤ Fintype.card ι`. -/
 theorem schmidt_subspace_ratForms {ι : Type*} [Fintype ι] (hι : 2 ≤ Fintype.card ι)
     (L : AbsoluteValue ℚ ℝ → ι → Module.Dual ℚ (ι → ℚ))
-    (hL : LinearIndependent ℚ (L Rat.infinitePlace.1)) {ε : ℝ} (hε : 0 < ε) :
+    (hL : LinearIndependent ℚ (L Rat.infinitePlace.val)) {ε : ℝ} (hε : 0 < ε) :
     ∃ T : Finset (Submodule ℚ (ι → ℚ)), (∀ W ∈ T, W ≠ ⊤) ∧
       ∀ x : ι → ℚ, x ≠ 0 →
         approxProd {Rat.infinitePlace} ∅ id L x ≤
           Height.mulHeight x ^ (-(Fintype.card ι : ℝ) - ε) →
         ∃ W ∈ T, x ∈ W := by
   classical
-  set l := L Rat.infinitePlace.1
+  set l := L Rat.infinitePlace.val
   set D : ℕ := ∏ p : ι × ι, (l p.1 (Pi.single p.2 1)).den
   have hD_pos : 0 < D := Finset.prod_pos fun p _ ↦ Rat.den_pos _
   have hD_real : (0 : ℝ) < D := Nat.cast_pos.mpr hD_pos
@@ -350,7 +355,7 @@ theorem schmidt_subspace_ratForms {ι : Type*} [Fintype ι] (hι : 2 ≤ Fintype
         Finset.prod_const, Finset.card_univ] at happrox_z
       rw [div_le_iff₀ (pow_pos hM_pos _)] at happrox_z
       rw [show (∏ i : ι, |(l i (fun j ↦ (z j : ℚ)) : ℝ)|) =
-          ∏ i : ι, Rat.infinitePlace.1 (L Rat.infinitePlace.1 i fun j ↦ (z j : ℚ)) from
+          ∏ i : ι, Rat.infinitePlace.val (L Rat.infinitePlace.val i fun j ↦ (z j : ℚ)) from
         Finset.prod_congr rfl fun i _ ↦ (ratInfinitePlace_apply_real _).symm]
       calc _ ≤ M ^ (-(Fintype.card ι : ℝ) - ε) * M ^ (Fintype.card ι : ℝ) := by
             rwa [Real.rpow_natCast]
@@ -622,7 +627,7 @@ theorem not_schmidt_subspace_of_transcendental {ε : ℝ} (hε : 0 < ε) :
   classical
   intro ξ; rintro ⟨T, hT_prop, hT_cov⟩
   have hliouv : Liouville ξ := liouville_liouvilleNumber (by norm_num : (2 : ℕ) ≤ 2)
-  choose r hr using fun W : {W // W ∈ T} ↦ exists_rat_div_eq_of_ne_top (hT_prop W.1 W.2)
+  choose r hr using fun W : {W // W ∈ T} ↦ exists_rat_div_eq_of_ne_top (hT_prop W.val W.property)
   obtain ⟨δ, hδ_pos, hδ_le⟩ : ∃ δ : ℝ, 0 < δ ∧ ∀ W : {W // W ∈ T}, δ ≤ |ξ - (r W : ℝ)| := by
     by_cases hT : T.Nonempty
     · obtain ⟨W, hW⟩ := hT
@@ -630,7 +635,7 @@ theorem not_schmidt_subspace_of_transcendental {ε : ℝ} (hε : 0 < ε) :
         (fun W : {W // W ∈ T} ↦ |ξ - (r W : ℝ)|) ⟨⟨W, hW⟩, Finset.mem_univ _⟩
       exact ⟨|ξ - (r W₀ : ℝ)|, abs_pos.mpr (sub_ne_zero.mpr (hliouv.irrational.ne_rat (r W₀))),
         fun W ↦ hmin W (Finset.mem_univ _)⟩
-    · exact ⟨1, one_pos, fun W ↦ (hT ⟨W.1, W.2⟩).elim⟩
+    · exact ⟨1, one_pos, fun W ↦ (hT ⟨W.val, W.property⟩).elim⟩
   set C : ℝ := |ξ| + 1; have hC_ge : 1 ≤ C := by linarith [abs_nonneg ξ]
   set k : ℕ := ⌈2 + ε⌉₊
   obtain ⟨m₁, hm₁⟩ := exists_nat_gt δ⁻¹; obtain ⟨m₂, hm₂⟩ := exists_nat_gt (C ^ k)
@@ -720,11 +725,11 @@ theorem schmidt_subspace_theorem {K F ι : Type*} [Field K] [NumberField K]
     (hι : 2 ≤ Fintype.card ι)
     (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ)
-    (hwInf : ∀ v ∈ Sinf, (w v.1).LiesOver v.1)
-    (hwFin : ∀ v ∈ Sfin, (w v.1).LiesOver v.1)
+    (hwInf : ∀ v ∈ Sinf, (w v.val).LiesOver v.val)
+    (hwFin : ∀ v ∈ Sfin, (w v.val).LiesOver v.val)
     (L : AbsoluteValue K ℝ → ι → Module.Dual F (ι → F))
-    (hLInf : ∀ v ∈ Sinf, LinearIndependent F (L v.1))
-    (hLFin : ∀ v ∈ Sfin, LinearIndependent F (L v.1))
+    (hLInf : ∀ v ∈ Sinf, LinearIndependent F (L v.val))
+    (hLFin : ∀ v ∈ Sfin, LinearIndependent F (L v.val))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ T : Finset (Submodule K (ι → K)),
       (∀ W ∈ T, W ≠ ⊤) ∧
@@ -743,7 +748,7 @@ namespace Int
 /-- **Archimedean Schmidt Subspace Theorem for integer tuples** over an algebraic extension `F / ℚ`
 with an archimedean absolute value `w` lying over `Rat.infinitePlace`. -/
 theorem schmidt_subspace_theorem {F ι : Type*} [Field F] [Algebra ℚ F] [Algebra.IsAlgebraic ℚ F]
-    [Fintype ι] (hι : 2 ≤ Fintype.card ι) (w : AbsoluteValue F ℝ) [w.LiesOver Rat.infinitePlace.1]
+    [Fintype ι] (hι : 2 ≤ Fintype.card ι) (w : AbsoluteValue F ℝ) [w.LiesOver Rat.infinitePlace.val]
     (L : ι → Module.Dual F (ι → F)) (hL : LinearIndependent F L) {ε : ℝ} (hε : 0 < ε) :
     ∃ T : Finset (Submodule ℚ (ι → ℚ)), (∀ W ∈ T, W ≠ ⊤) ∧
       ∀ x : ι → ℤ, x ≠ 0 →
@@ -791,7 +796,7 @@ theorem schmidt_subspace_theorem_real {ι : Type*} [Fintype ι] [DecidableEq ι]
   let F : IntermediateField ℚ ℝ := IntermediateField.adjoin ℚ S
   have : Algebra.IsAlgebraic ℚ F := IntermediateField.isAlgebraic_adjoin <|
     fun _ ⟨⟨i, j⟩, h⟩ ↦ h ▸ (halg i j).isIntegral
-  have : ((AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F).LiesOver Rat.infinitePlace.1 :=
+  have : ((AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F).LiesOver Rat.infinitePlace.val :=
     liesOver_abs_under_ratInfinitePlace F
   let cF : ι → ι → F := fun i j ↦
     ⟨L i (Pi.single j 1), IntermediateField.subset_adjoin ℚ S ⟨(i, j), rfl⟩⟩
@@ -839,36 +844,33 @@ theorem finite_setOf_abs_sub_mul_prod_padicNorm_le {α : ℝ} (hα : IsAlgebraic
   have : NumberField F := {}; have : Algebra.IsAlgebraic ℚ F := Algebra.IsAlgebraic.of_finite ℚ F
   let placeOfPrime : ∀ p : ℕ, p.Prime → FinitePlace ℚ := fun p hp ↦
     FinitePlace.mk ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, hp⟩)
-  let Sfin : Finset (FinitePlace ℚ) := S.attach.image fun p ↦ placeOfPrime p.1 (hS p.1 p.2)
-  have hex_fin : ∀ v : FinitePlace ℚ, ∃ wv : AbsoluteValue F ℝ, wv.LiesOver v.1 := fun v ↦ by
+  let Sfin : Finset (FinitePlace ℚ) :=
+      S.attach.image fun p ↦ placeOfPrime p.val (hS p.val p.property)
+  have hex_fin : ∀ v : FinitePlace ℚ, ∃ wv : AbsoluteValue F ℝ, wv.LiesOver v.val := fun v ↦ by
     obtain ⟨wv, hwv⟩ := NumberField.nonempty_setOf_liesOver_finitePlace_mk F v.maximalIdeal
     exact ⟨wv, (congrArg Subtype.val v.mk_maximalIdeal) ▸ hwv⟩
   choose wFin hwFin_all using hex_fin
   let wInf : AbsoluteValue F ℝ := (AbsoluteValue.abs : AbsoluteValue ℝ ℝ).under F
   let w : AbsoluteValue ℚ ℝ → AbsoluteValue F ℝ := fun v ↦
-    if h : ∃ u : FinitePlace ℚ, u.1 = v then wFin h.choose else wInf
-  have hwInf_eq : w Rat.infinitePlace.1 = wInf := by
-    simp [w, show ¬ ∃ u : FinitePlace ℚ, u.1 = Rat.infinitePlace.1 from
-      fun ⟨u, hu⟩ ↦ finitePlace_val_ne_infinitePlace u Rat.infinitePlace hu]
-  have hwFin_eq (u : FinitePlace ℚ) : (w u.1).LiesOver u.1 := by
-    have hex : ∃ u' : FinitePlace ℚ, u'.1 = u.1 := ⟨u, rfl⟩
+    if h : ∃ u : FinitePlace ℚ, u.val = v then wFin h.choose else wInf
+  have hwInf_eq : w Rat.infinitePlace.val = wInf := by
+    simp [w]
+  have hwFin_eq (u : FinitePlace ℚ) : (w u.val).LiesOver u.val := by
+    have hex : ∃ u' : FinitePlace ℚ, u'.val = u.val := ⟨u, rfl⟩
     simp only [w, hex, dite_true, show hex.choose = u from Subtype.ext hex.choose_spec]
     exact hwFin_all u
   let LInf : Fin 2 → Dual F (Fin 2 → F) :=
     ![LinearMap.proj (R := F) (0 : Fin 2) - a • LinearMap.proj (R := F) (1 : Fin 2),
       LinearMap.proj (R := F) (1 : Fin 2)]
   let L : AbsoluteValue ℚ ℝ → Fin 2 → Dual F (Fin 2 → F) := fun v ↦
-    if v = Rat.infinitePlace.1 then LInf
+    if v = Rat.infinitePlace.val then LInf
     else fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 2 ↦ F) i
   have hL_fin (u : FinitePlace ℚ) :
-      L u.1 = fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 2 ↦ F) i := by
+      L u.val = fun i ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 2 ↦ F) i := by
     simp [L, finitePlace_val_ne_infinitePlace u Rat.infinitePlace]
   have hL_proj_li :
       LinearIndependent F (fun i : Fin 2 ↦ LinearMap.proj (R := F) (φ := fun _ : Fin 2 ↦ F) i) :=
-    Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
-      fin_cases i
-      · simpa [Fin.sum_univ_two] using LinearMap.congr_fun hc (Pi.single 0 (1 : F))
-      · simpa [Fin.sum_univ_two] using LinearMap.congr_fun hc (Pi.single 1 (1 : F))
+    Module.Dual.linearIndependent_proj F (Fin 2)
   obtain ⟨T, hT_prop, hT_cov⟩ := NumberField.schmidt_subspace_theorem
     (K := ℚ) (F := F) (ι := Fin 2) (by decide) {Rat.infinitePlace} Sfin w
     (fun v hv ↦ by
@@ -877,7 +879,7 @@ theorem finite_setOf_abs_sub_mul_prod_padicNorm_le {α : ℝ} (hα : IsAlgebraic
     (fun v hv ↦ by
       rw [Finset.mem_singleton.mp hv]; simpa [L] using linearIndependent_sub_mul_proj_fin_two a)
     (fun v _ ↦ by rw [hL_fin v]; exact hL_proj_li) hε
-  choose r hr using fun W : {W // W ∈ T} ↦ exists_rat_div_eq_of_ne_top (hT_prop W.1 W.2)
+  choose r hr using fun W : {W // W ∈ T} ↦ exists_rat_div_eq_of_ne_top (hT_prop W.val W.property)
   refine (Finset.univ.image r).finite_toSet.subset fun q hq ↦ ?_
   set x : Fin 2 → ℚ := ![(q.num : ℚ), (q.den : ℚ)]
   have hx_ne : x ≠ 0 := fun h ↦ Nat.cast_ne_zero.mpr q.den_nz (congrFun h 1)
@@ -911,31 +913,32 @@ theorem finite_setOf_abs_sub_mul_prod_padicNorm_le {α : ℝ} (hα : IsAlgebraic
       exact h1v ▸ le_ciSup (f := fun k : Fin 2 ↦ v (x k)) (Finite.bddAbove_range _) 1
   have hfin_prod :
       (∏ v ∈ Sfin, ∏ i : Fin 2,
-          w v.1 (L v.1 i fun j ↦ algebraMap ℚ F (x j)) / ⨆ j : Fin 2, v (x j)) =
+          w v.val (L v.val i fun j ↦ algebraMap ℚ F (x j)) / ⨆ j : Fin 2, v (x j)) =
         ∏ p ∈ S, (padicNorm p q.num : ℝ) * (padicNorm p q.den : ℝ) := by
-    have hinj : Set.InjOn (fun p : {p // p ∈ S} ↦ placeOfPrime p.1 (hS p.1 p.2))
+    have hinj : Set.InjOn (fun p : {p // p ∈ S} ↦ placeOfPrime p.val (hS p.val p.property))
         (Finset.univ : Finset {p // p ∈ S}) := fun ⟨p₁, _⟩ _ ⟨p₂, _⟩ _ h ↦
       Subtype.ext (congrArg (fun u : Nat.Primes ↦ (u : ℕ))
         ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.injective
           (FinitePlace.mk_eq_iff.mp h)))
-    rw [show Sfin = Finset.univ.image (fun p : {p // p ∈ S} ↦ placeOfPrime p.1 (hS p.1 p.2)) from
+    rw [show Sfin =
+        Finset.univ.image (fun p : {p // p ∈ S} ↦ placeOfPrime p.val (hS p.val p.property)) from
       rfl, Finset.prod_image hinj, ← Finset.prod_attach S]
     refine Finset.prod_congr rfl fun p _ ↦ ?_
-    set v : FinitePlace ℚ := placeOfPrime p.1 (hS p.1 p.2)
-    have : (w v.1).LiesOver v.1 := hwFin_eq v
-    have hv_eq (r : ℚ) : v r = (padicNorm p.1 r : ℝ) :=
-      Nat.Primes.finitePlace_mk_apply ⟨p.1, hS p.1 p.2⟩ r
+    set v : FinitePlace ℚ := placeOfPrime p.val (hS p.val p.property)
+    have : (w v.val).LiesOver v.val := hwFin_eq v
+    have hv_eq (r : ℚ) : v r = (padicNorm p.val r : ℝ) :=
+      Nat.Primes.finitePlace_mk_apply ⟨p.val, hS p.val p.property⟩ r
     rw [hsup_fin v, hL_fin v, Fin.prod_univ_two]
-    simp only [LinearMap.proj_apply, div_one, LiesOver.apply_algebraMap v.1,
+    simp only [LinearMap.proj_apply, div_one, LiesOver.apply_algebraMap v.val,
       ← FinitePlace.coe_apply, hv_eq, x, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one]
   have hinf_le :
       (∏ v ∈ ({Rat.infinitePlace} : Finset (InfinitePlace ℚ)),
-          (∏ i : Fin 2, w v.1 (L v.1 i fun j ↦ algebraMap ℚ F (x j)) /
+          (∏ i : Fin 2, w v.val (L v.val i fun j ↦ algebraMap ℚ F (x j)) /
             ⨆ j : Fin 2, v (x j)) ^ v.mult) ≤ |(q : ℝ) - α| := by
     have hEq := approxProd_ratInfinitePlace_fin_two a x
     rw [approxProd_def, Finset.prod_empty, mul_one, Finset.prod_singleton] at hEq
-    rw [Finset.prod_singleton, hwInf_eq, show L Rat.infinitePlace.1 = LInf by simp [L]]
+    rw [Finset.prod_singleton, hwInf_eq, show L Rat.infinitePlace.val = LInf by simp [L]]
     have hsame : (∏ i : Fin 2, wInf (LInf i fun j ↦ algebraMap ℚ F (x j)) /
         ⨆ j : Fin 2, Rat.infinitePlace (x j)) ^ Rat.infinitePlace.mult =
         (|(q.num : ℝ) - α * (q.den : ℝ)| * |(q.den : ℝ)|) /
@@ -1024,33 +1027,6 @@ end IsAlgebraic
 /-! ### `S`-Unit Equations, Finitely Generated Unit Equations, and Thue–Mahler Equations -/
 
 section SUnitHelpers
-
-private lemma linearIndependent_update_sum_proj {K κ : Type*} [Field K] [Fintype κ] [DecidableEq κ]
-    (j₀ : κ) :
-    LinearIndependent K
-      (Function.update (fun j : κ ↦ LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) j) j₀
-        (∑ k : κ, LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) k)) := by
-  refine Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_
-  let f := Function.update (fun j : κ ↦ LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) j) j₀
-    (∑ m : κ, LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) m)
-  have heval (k : κ) : c j₀ + (if k = j₀ then 0 else c k) = 0 := by
-    have h := LinearMap.congr_fun hc (Pi.single k (1 : K))
-    rw [LinearMap.sum_apply, LinearMap.zero_apply,
-      ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j₀)] at h
-    have hj₀_term : (c j₀ • f j₀) (Pi.single k 1) = c j₀ := by simp [f, Pi.single_apply]
-    have hrest : (∑ j ∈ Finset.univ.erase j₀, (c j • f j) (Pi.single k 1)) =
-        if k = j₀ then 0 else c k := by
-      rw [Finset.sum_congr rfl fun j hj ↦ by
-        rw [LinearMap.smul_apply, show f j = LinearMap.proj j from
-          Function.update_of_ne (Finset.ne_of_mem_erase hj) _ _,
-          LinearMap.proj_apply, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero],
-        Finset.sum_ite_eq']
-      split_ifs with hk1 hk2 <;> simp_all
-    rwa [hj₀_term, hrest] at h
-  have hj₀ : c j₀ = 0 := by simpa using heval j₀
-  by_cases hi : i = j₀
-  · exact hi ▸ hj₀
-  · simpa [hj₀, hi] using heval i
 
 private lemma exists_ne_zero_sum_mul_eq_zero_of_ne_top {K κ : Type*} [Field K] [Fintype κ]
     {W : Submodule K (κ → K)} (hW : W ≠ ⊤) :
@@ -1195,44 +1171,46 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
       Function.update (fun j : κ ↦ LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) j) j₀
         (∑ k : κ, LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) k)
     let Lchoice : Choices → AbsoluteValue K ℝ → κ → Dual K (κ → K) := fun σ v ↦
-      if h : ∃ w : InfinitePlace K, w.1 = v then upd (σ.1 h.choose)
-      else if h' : ∃ w : FinitePlace K, w ∈ Sfin ∧ w.1 = v then
+      if h : ∃ w : InfinitePlace K, w.val = v then upd (σ.1 h.choose)
+      else if h' : ∃ w : FinitePlace K, w ∈ Sfin ∧ w.val = v then
         upd (σ.2 ⟨h'.choose, h'.choose_spec.1⟩)
       else fun j : κ ↦ LinearMap.proj (R := K) (φ := fun _ : κ ↦ K) j
-    have hLchoice_inf (σ : Choices) (v : InfinitePlace K) : Lchoice σ v.1 = upd (σ.1 v) := by
-      have hex : ∃ w : InfinitePlace K, w.1 = v.1 := ⟨v, rfl⟩
+    have hLchoice_inf (σ : Choices) (v : InfinitePlace K) : Lchoice σ v.val = upd (σ.1 v) := by
+      have hex : ∃ w : InfinitePlace K, w.val = v.val := ⟨v, rfl⟩
       simp only [Lchoice, hex, dite_true, show hex.choose = v from Subtype.ext hex.choose_spec]
     have hLchoice_fin (σ : Choices) (v : FinitePlace K) (hv : v ∈ Sfin) :
-        Lchoice σ v.1 = upd (σ.2 ⟨v, hv⟩) := by
-      have hnot : ¬ ∃ w : InfinitePlace K, w.1 = v.1 :=
+        Lchoice σ v.val = upd (σ.2 ⟨v, hv⟩) := by
+      have hnot : ¬ ∃ w : InfinitePlace K, w.val = v.val :=
         fun ⟨w, hw⟩ ↦ finitePlace_val_ne_infinitePlace v w hw.symm
-      have hex : ∃ w : FinitePlace K, w ∈ Sfin ∧ w.1 = v.1 := ⟨v, hv, rfl⟩
+      have hex : ∃ w : FinitePlace K, w ∈ Sfin ∧ w.val = v.val := ⟨v, hv, rfl⟩
       simp only [Lchoice, hnot, dite_false, hex, dite_true,
         show (⟨hex.choose, hex.choose_spec.1⟩ : Sfin) = ⟨v, hv⟩ from
           Subtype.ext (Subtype.ext hex.choose_spec.2)]
+    have hupd_li (j₀ : κ) : LinearIndependent K (upd j₀) :=
+      Module.Dual.linearIndependent_update_proj _ j₀ (by simp [Pi.single_apply])
     choose Tσ hTσ_prop hTσ_cov using fun σ : Choices ↦
       schmidt_subspace_theorem hκ_ge2 Finset.univ Sfin id
         (fun _ _ ↦ ⟨rfl⟩) (fun _ _ ↦ ⟨rfl⟩) (Lchoice σ)
-        (fun v _ ↦ by rw [hLchoice_inf]; exact linearIndependent_update_sum_proj _)
-        (fun v hv ↦ by rw [hLchoice_fin σ v hv]; exact linearIndependent_update_sum_proj _) one_pos
+        (fun v _ ↦ by rw [hLchoice_inf]; exact hupd_li _)
+        (fun v hv ↦ by rw [hLchoice_fin σ v hv]; exact hupd_li _) one_pos
     let Tall : Finset (Submodule K (κ → K)) := Finset.univ.biUnion Tσ
     have hTall_prop : ∀ W ∈ Tall, W ≠ ⊤ := fun W hW ↦ by
       rcases Finset.mem_biUnion.mp hW with ⟨σ, -, hWσ⟩; exact hTσ_prop σ W hWσ
     have hmem_Tall : ∀ z : ι → K,
         (∀ i, ∃ u ∈ (S' : Set (HeightOneSpectrum (𝓞 K))).unit K, (u : K) = z i) →
         TauCeti.IsNondegenerateHomogeneousSolution (fun _ ↦ (1 : K)) z →
-        ∃ W ∈ Tall, (fun j : κ ↦ z j.1) ∈ W := by
-      intro z hu hsol; set y : κ → K := fun j ↦ z j.1
+        ∃ W ∈ Tall, (fun j : κ ↦ z j.val) ∈ W := by
+      intro z hu hsol; set y : κ → K := fun j ↦ z j.val
       have hy_ne : y ≠ 0 := by
-        obtain ⟨j₀⟩ : Nonempty κ := inferInstance; obtain ⟨u, -, huj⟩ := hu j₀.1
+        obtain ⟨j₀⟩ : Nonempty κ := inferInstance; obtain ⟨u, -, huj⟩ := hu j₀.val
         exact fun hy0 ↦ u.ne_zero (huj.trans (congrFun hy0 j₀))
       have hmax (v : AbsoluteValue K ℝ) : ∃ j : κ, v (y j) = ⨆ k : κ, v (y k) := by
         obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ (fun k : κ ↦ v (y k))
           Finset.univ_nonempty
         exact ⟨j, le_antisymm (le_ciSup (f := fun k : κ ↦ v (y k)) (Finite.bddAbove_range _) j)
           (ciSup_le fun k ↦ hj k (Finset.mem_univ k))⟩
-      choose σInf hσInf using fun v : InfinitePlace K ↦ hmax v.1
-      choose σFin hσFin using fun v : Sfin ↦ hmax v.1.1
+      choose σInf hσInf using fun v : InfinitePlace K ↦ hmax v.val
+      choose σFin hσFin using fun v : Sfin ↦ hmax v.val.val
       let σ : Choices := (σInf, σFin)
       have hHy : Height.mulHeight y =
           (∏ v : InfinitePlace K, (⨆ j : κ, v (y j)) ^ v.mult) *
@@ -1243,7 +1221,7 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
           have hvS' : v.maximalIdeal ∉ S' := fun hm ↦
             hvS (Finset.mem_image.mpr ⟨v.maximalIdeal, hm, v.mk_maximalIdeal⟩)
           have hall1 (j : κ) : v (y j) = 1 := by
-            obtain ⟨u, huS', huj⟩ := hu j.1
+            obtain ⟨u, huS', huj⟩ := hu j.val
             rw [← v.mk_maximalIdeal, show y j = (u : K) from huj.symm]
             exact (Set.mem_unit_iff_finitePlace _ u).mp huS' v.maximalIdeal hvS'
           exact hv (by simp [hall1])
@@ -1256,7 +1234,7 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
           (∏ j : κ, v (upd j_v j y) / ⨆ k : κ, v (y k)) =
             (∏ i : ι, v (z i)) / (⨆ k : κ, v (y k)) ^ (Fintype.card κ + 1) := by
         have hv_pos : 0 < ⨆ k : κ, v (y k) := by
-          obtain ⟨u, -, huj⟩ := hu j_v.1
+          obtain ⟨u, -, huj⟩ := hu j_v.val
           rw [← hmax_v, show y j_v = (u : K) from huj.symm]; exact v.pos u.ne_zero
         have hnum : (∏ j : κ, v (upd j_v j y)) * v (y j_v) = ∏ i : ι, v (z i) := by
           rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j_v),
@@ -1275,19 +1253,19 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
           Height.mulHeight y ^ (-(Fintype.card κ : ℝ) - 1) := by
         rw [approxProd_def]; simp only [id_eq, Algebra.algebraMap_self, RingHom.id_apply]
         have hinf : (∏ v : InfinitePlace K,
-            (∏ j : κ, v.1 (Lchoice σ v.1 j y) / ⨆ k : κ, v (y k)) ^ v.mult) =
+            (∏ j : κ, v.val (Lchoice σ v.val j y) / ⨆ k : κ, v (y k)) ^ v.mult) =
             (∏ v : InfinitePlace K, (∏ i : ι, v (z i)) ^ v.mult) /
               (∏ v : InfinitePlace K, (⨆ k : κ, v (y k)) ^ v.mult) ^ (Fintype.card κ + 1) := by
           rw [← Finset.prod_pow, ← Finset.prod_div_distrib]
           refine Finset.prod_congr rfl fun v _ ↦ ?_
           rw [hLchoice_inf, ← pow_mul, mul_comm v.mult, pow_mul, ← div_pow]
-          exact congrArg (· ^ v.mult) (hloc v.1 (σInf v) (hσInf v))
-        have hfin : (∏ v ∈ Sfin, ∏ j : κ, v.1 (Lchoice σ v.1 j y) / ⨆ k : κ, v (y k)) =
+          exact congrArg (· ^ v.mult) (hloc v.val (σInf v) (hσInf v))
+        have hfin : (∏ v ∈ Sfin, ∏ j : κ, v.val (Lchoice σ v.val j y) / ⨆ k : κ, v (y k)) =
             (∏ v ∈ Sfin, ∏ i : ι, v (z i)) /
               (∏ v ∈ Sfin, ⨆ k : κ, v (y k)) ^ (Fintype.card κ + 1) := by
           rw [← Finset.prod_pow, ← Finset.prod_div_distrib]
           exact Finset.prod_congr rfl fun v hv ↦
-            (hLchoice_fin σ v hv) ▸ hloc v.1 (σFin ⟨v, hv⟩) (hσFin ⟨v, hv⟩)
+            (hLchoice_fin σ v hv) ▸ hloc v.val (σFin ⟨v, hv⟩) (hσFin ⟨v, hv⟩)
         have hnum1 : (∏ v : InfinitePlace K, (∏ i : ι, v (z i)) ^ v.mult) *
             (∏ v ∈ Sfin, ∏ i : ι, v (z i)) = 1 := by
           rw [(Finset.prod_congr rfl fun v _ ↦ (Finset.prod_pow _ _ _).symm).trans Finset.prod_comm,
@@ -1302,7 +1280,7 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
       obtain ⟨W, hWT, hyW⟩ := hTσ_cov σ y hy_ne happrox_eq.le
       exact ⟨W, Finset.mem_biUnion.mpr ⟨σ, Finset.mem_univ σ, hWT⟩, hyW⟩
     choose c hc_ne hc_vanish using fun W : {W // W ∈ Tall} ↦
-      exists_ne_zero_sum_mul_eq_zero_of_ne_top (hTall_prop W.1 W.2)
+      exists_ne_zero_sum_mul_eq_zero_of_ne_top (hTall_prop W.val W.property)
     let Pairs : Finset ({W // W ∈ Tall} × Finset κ) :=
       Finset.univ.product (Finset.univ.filter fun J : Finset κ ↦ 2 ≤ J.card)
     have hpiece : ∀ P ∈ Pairs,
@@ -1311,7 +1289,7 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
             (∀ i, ∃ u ∈ (S' : Set (HeightOneSpectrum (𝓞 K))).unit K, (u : K) = z i) ∧
             TauCeti.IsNondegenerateHomogeneousSolution (fun _ ↦ (1 : K)) z ∧
             TauCeti.IsNondegenerateHomogeneousSolution
-              (fun j : P.2 ↦ c P.1 j.1) (fun j : P.2 ↦ z j.1.1)}.Finite := by
+              (fun j : P.2 ↦ c P.1 j.val) (fun j : P.2 ↦ z j.val.val)}.Finite := by
       rintro ⟨W, J⟩ hWJ
       have hJ2 : 2 ≤ J.card := (Finset.mem_filter.mp (Finset.mem_product.mp hWJ).2).2
       obtain ⟨p₀, hp₀, q₀, hq₀, hpq⟩ := Finset.one_lt_card.mp (by omega : 1 < J.card)
@@ -1322,9 +1300,10 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
       let B : Set K := ratio '' {p : Projectivization K (J → K) |
         ∃ (x : J → K) (hx : x ≠ 0), p = Projectivization.mk K x hx ∧
           (∀ j, ∃ u ∈ (S' : Set (HeightOneSpectrum (𝓞 K))).unit K, (u : K) = x j) ∧
-          TauCeti.IsNondegenerateHomogeneousSolution (fun j : J ↦ c W j.1) x}
-      have hB_fin : B.Finite := (ih (Fintype.card J) hJ_lt rfl S' (fun j : J ↦ c W j.1)).image ratio
-      let ι' := {i : ι // i ≠ p₀.1}
+          TauCeti.IsNondegenerateHomogeneousSolution (fun j : J ↦ c W j.val) x}
+      have hB_fin : B.Finite :=
+          (ih (Fintype.card J) hJ_lt rfl S' (fun j : J ↦ c W j.val)).image ratio
+      let ι' := {i : ι // i ≠ p₀.val}
       have hι'_lt : Fintype.card ι' < n := by
         rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]; omega
       have hβ_fin (β : K) :
@@ -1332,67 +1311,68 @@ private theorem finite_projectivization_nondegenerateHomogeneousSolution_sUnits_
             ∃ (z : ι → K) (hz : z ≠ 0), p = Projectivization.mk K z hz ∧
               (∀ i, ∃ u ∈ (S' : Set (HeightOneSpectrum (𝓞 K))).unit K, (u : K) = z i) ∧
               TauCeti.IsNondegenerateHomogeneousSolution (fun _ ↦ (1 : K)) z ∧
-              z p₀.1 = β * z q₀.1}.Finite := by
+              z p₀.val = β * z q₀.val}.Finite := by
         have hih' := ih (Fintype.card ι') hι'_lt rfl S'
-          (fun i : ι' ↦ Function.update (fun _ : ι ↦ (1 : K)) q₀.1 (1 + β * 1) i.1)
-        let q' : ι' := ⟨q₀.1, fun h ↦ hpq (Subtype.ext h.symm)⟩
+          (fun i : ι' ↦ Function.update (fun _ : ι ↦ (1 : K)) q₀.val (1 + 1 * β) i.val)
+        let q' : ι' := ⟨q₀.val, fun h ↦ hpq (Subtype.ext h.symm)⟩
         let lift : (ι' → K) →ₗ[K] (ι → K) :=
-          { toFun := fun w i ↦ if h : i = p₀.1 then β * w q' else w ⟨i, h⟩
-            map_add' := fun w₁ w₂ ↦ by ext i; by_cases h : i = p₀.1 <;> simp [h, mul_add]
-            map_smul' := fun r w ↦ by ext i; by_cases h : i = p₀.1 <;> simp [h, mul_left_comm] }
+          { toFun := fun w i ↦ if h : i = p₀.val then β * w q' else w ⟨i, h⟩
+            map_add' := fun w₁ w₂ ↦ by ext i; by_cases h : i = p₀.val <;> simp [h, mul_add]
+            map_smul' := fun r w ↦ by ext i; by_cases h : i = p₀.val <;> simp [h, mul_left_comm] }
         have hlift_inj : Function.Injective lift := fun w₁ w₂ h ↦ by
           ext ⟨i, hi⟩; simpa [lift, hi] using congrFun h i
         refine (hih'.image (Projectivization.map lift hlift_inj)).subset ?_
         rintro p ⟨z, hz, rfl, huz, hsolz, hrel⟩
-        set w : ι' → K := fun i ↦ z i.1; obtain ⟨uq, -, huq⟩ := huz q₀.1
+        set w : ι' → K := fun i ↦ z i.val; obtain ⟨uq, -, huq⟩ := huz q₀.val
         have hw_ne : w ≠ 0 := fun hw0 ↦ uq.ne_zero (huq.trans (congrFun hw0 q'))
         have hlift_w : lift w = z := funext fun i ↦ by
-          by_cases h : i = p₀.1
+          by_cases h : i = p₀.val
           · subst h; simp [lift, w, q', hrel]
           · simp [lift, w, h]
-        refine ⟨Projectivization.mk K w hw_ne, ⟨w, hw_ne, rfl, fun i ↦ huz i.1,
+        refine ⟨Projectivization.mk K w hw_ne, ⟨w, hw_ne, rfl, fun i ↦ huz i.val,
           hsolz.merge (fun h ↦ hpq (Subtype.ext h)) hrel⟩, ?_⟩
         rw [Projectivization.map_mk, Projectivization.mk_eq_mk_iff]; exact ⟨1, by simp [hlift_w]⟩
       refine (hB_fin.biUnion fun β _ ↦ hβ_fin β).subset ?_
       rintro p ⟨z, hz, rfl, huz, hsolz, hsolJ⟩
-      set zJ : J → K := fun j ↦ z j.1.1
-      obtain ⟨up, -, hup⟩ := huz p₀.1; obtain ⟨uq, -, huq⟩ := huz q₀.1
+      set zJ : J → K := fun j ↦ z j.val.val
+      obtain ⟨up, -, hup⟩ := huz p₀.val; obtain ⟨uq, -, huq⟩ := huz q₀.val
       have hzJ_ne : zJ ≠ 0 := fun h0 ↦ up.ne_zero (hup.trans (congrFun h0 pJ))
-      have hβ_mem : z p₀.1 / z q₀.1 ∈ B := by
-        refine ⟨Projectivization.mk K zJ hzJ_ne, ⟨zJ, hzJ_ne, rfl, fun j ↦ huz j.1.1, hsolJ⟩, ?_⟩
+      have hβ_mem : z p₀.val / z q₀.val ∈ B := by
+        refine ⟨Projectivization.mk K zJ hzJ_ne, ⟨zJ, hzJ_ne, rfl, fun j ↦ huz j.val.val, hsolJ⟩,
+            ?_⟩
         obtain ⟨u, hu⟩ := Projectivization.exists_smul_eq_mk_rep K zJ hzJ_ne
-        simp only [ratio, show (Projectivization.mk K zJ hzJ_ne).rep pJ = (u : K) * z p₀.1 by
+        simp only [ratio, show (Projectivization.mk K zJ hzJ_ne).rep pJ = (u : K) * z p₀.val by
             simpa [zJ, pJ, Units.smul_def] using (congrFun hu pJ).symm,
-          show (Projectivization.mk K zJ hzJ_ne).rep qJ = (u : K) * z q₀.1 by
+          show (Projectivization.mk K zJ hzJ_ne).rep qJ = (u : K) * z q₀.val by
             simpa [zJ, qJ, Units.smul_def] using (congrFun hu qJ).symm]
         exact mul_div_mul_left _ _ u.ne_zero
       exact Set.mem_biUnion hβ_mem
-        ⟨z, hz, rfl, huz, hsolz, (div_mul_cancel₀ (z p₀.1) (huq ▸ uq.ne_zero)).symm⟩
+        ⟨z, hz, rfl, huz, hsolz, (div_mul_cancel₀ (z p₀.val) (huq ▸ uq.ne_zero)).symm⟩
     refine (Pairs.finite_toSet.biUnion hpiece).subset fun p ⟨z, hz, hp, huz, hsolz⟩ ↦ ?_
     subst hp; obtain ⟨W, hWT, hzW⟩ := hmem_Tall z huz hsolz
     let I : Finset κ := Finset.univ.filter fun j : κ ↦ c ⟨W, hWT⟩ j ≠ 0
     have hI_ne : I.Nonempty :=
       let ⟨j, hj⟩ := Function.ne_iff.mp (hc_ne ⟨W, hWT⟩)
       ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
-    have hI_sum : ∑ j ∈ I, c ⟨W, hWT⟩ j * z j.1 = 0 := by
-      rw [← hc_vanish ⟨W, hWT⟩ (fun j : κ ↦ z j.1) hzW]
+    have hI_sum : ∑ j ∈ I, c ⟨W, hWT⟩ j * z j.val = 0 := by
+      rw [← hc_vanish ⟨W, hWT⟩ (fun j : κ ↦ z j.val) hzW]
       exact Finset.sum_subset (Finset.subset_univ I) fun j _ hj ↦ by
         simp [show c ⟨W, hWT⟩ j = 0 by
           by_contra hne; exact hj (Finset.mem_filter.mpr ⟨by simp, hne⟩)]
     obtain ⟨J, hJC, hJmin⟩ := Finset.exists_min_image
-      (I.powerset.filter fun J ↦ J.Nonempty ∧ ∑ j ∈ J, c ⟨W, hWT⟩ j * z j.1 = 0) Finset.card
+      (I.powerset.filter fun J ↦ J.Nonempty ∧ ∑ j ∈ J, c ⟨W, hWT⟩ j * z j.val = 0) Finset.card
       ⟨I, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr Subset.rfl, hI_ne, hI_sum⟩⟩
     rcases Finset.mem_filter.mp hJC with ⟨hJI, hJ_ne, hJ_sum⟩; rw [Finset.mem_powerset] at hJI
     have hJ_card : 2 ≤ J.card := by
       by_contra hlt
       obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp (by have := hJ_ne.card_pos; omega : J.card = 1)
-      rw [Finset.sum_singleton] at hJ_sum; obtain ⟨uj, -, huj⟩ := huz j.1
+      rw [Finset.sum_singleton] at hJ_sum; obtain ⟨uj, -, huj⟩ := huz j.val
       exact mul_ne_zero (Finset.mem_filter.mp (hJI (Finset.mem_singleton_self j))).2
         (huj ▸ uj.ne_zero) hJ_sum
     have hJ_nondeg : TauCeti.IsNondegenerateHomogeneousSolution
-        (fun j : J ↦ c ⟨W, hWT⟩ j.1) (fun j : J ↦ z j.1.1) :=
+        (fun j : J ↦ c ⟨W, hWT⟩ j.val) (fun j : J ↦ z j.val.val) :=
       TauCeti.isNondegenerateHomogeneousSolution_iff.mpr
-        ⟨by rw [Finset.sum_coe_sort J (fun x ↦ c ⟨W, hWT⟩ x * z x.1)]; exact hJ_sum,
+        ⟨by rw [Finset.sum_coe_sort J (fun x ↦ c ⟨W, hWT⟩ x * z x.val)]; exact hJ_sum,
          fun K hKne hKuniv hK0 ↦ by
           let K' : Finset κ := K.map (Function.Embedding.subtype _)
           have hK'_sub : K' ⊆ J := fun j hj ↦ by

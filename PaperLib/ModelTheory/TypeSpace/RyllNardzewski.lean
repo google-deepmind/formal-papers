@@ -317,7 +317,7 @@ theorem exists_isolating_formula_of_finite_completeType {L : Language.{u, v}} (T
       exact ((r.not_mem_iff ψ).mp hnotr) hψr
     · exact hsub ψ
   let others : Finset (T.CompleteType (Fin n)) := Finset.univ.erase q
-  choose ψ hψq hψr using fun r : others => hsep r.1 (Finset.ne_of_mem_erase r.2)
+  choose ψ hψq hψr using fun r : others => hsep r.val (Finset.ne_of_mem_erase r.property)
   let S : Finset L[[Fin n]].Sentence := Finset.univ.image ψ
   let σ : L[[Fin n]].Sentence := S.toList.foldr (· ⊓ ·) ⊤
   have hσq : σ ∈ q := by
@@ -351,20 +351,20 @@ private noncomputable def fgEquivOfSameType {L : Language.{u, v}} {T : L.Theory}
     intro x hx
     rw [Substructure.mem_closure_iff_exists_term] at hx
     obtain ⟨t, rfl⟩ := hx
-    refine ⟨t.relabel fun s => s.2.choose, ?_⟩
+    refine ⟨t.relabel fun s => s.property.choose, ?_⟩
     rw [Term.realize_relabel]
     congr 1
     ext s
-    exact s.2.choose_spec
+    exact s.property.choose_spec
   have hcod : ∀ y ∈ codSub, ∃ t : L.Term (Fin n), Term.realize b t = y := by
     intro y hy
     rw [Substructure.mem_closure_iff_exists_term] at hy
     obtain ⟨t, rfl⟩ := hy
-    refine ⟨t.relabel fun s => s.2.choose, ?_⟩
+    refine ⟨t.relabel fun s => s.property.choose, ?_⟩
     rw [Term.realize_relabel]
     congr 1
     ext s
-    exact s.2.choose_spec
+    exact s.property.choose_spec
   have hterm_eq : ∀ t₁ t₂ : L.Term (Fin n),
       Term.realize a t₁ = Term.realize a t₂ ↔ Term.realize b t₁ = Term.realize b t₂ := by
     intro t₁ t₂
@@ -375,21 +375,21 @@ private noncomputable def fgEquivOfSameType {L : Language.{u, v}} {T : L.Theory}
   have ha_mem : ∀ t : L.Term (Fin n), Term.realize a t ∈ domSub :=
     fun t => Term.realize_mem t a fun i => Substructure.subset_closure ⟨i, rfl⟩
   let toFun : domSub → codSub := fun x =>
-    ⟨Term.realize b (hdom x.1 x.2).choose, hb_mem _⟩
+    ⟨Term.realize b (hdom x.val x.property).choose, hb_mem _⟩
   let invFun : codSub → domSub := fun y =>
-    ⟨Term.realize a (hcod y.1 y.2).choose, ha_mem _⟩
+    ⟨Term.realize a (hcod y.val y.property).choose, ha_mem _⟩
   have hleft : Function.LeftInverse invFun toFun := by
     intro x
     apply Subtype.ext
     dsimp [toFun, invFun]
-    have h1 := (hcod (Term.realize b (hdom x.1 x.2).choose) (hb_mem _)).choose_spec
-    exact ((hterm_eq _ _).mpr h1).trans (hdom x.1 x.2).choose_spec
+    have h1 := (hcod (Term.realize b (hdom x.val x.property).choose) (hb_mem _)).choose_spec
+    exact ((hterm_eq _ _).mpr h1).trans (hdom x.val x.property).choose_spec
   have hright : Function.RightInverse invFun toFun := by
     intro y
     apply Subtype.ext
     dsimp [toFun, invFun]
-    have h1 := (hdom (Term.realize a (hcod y.1 y.2).choose) (ha_mem _)).choose_spec
-    exact ((hterm_eq _ _).mp h1).trans (hcod y.1 y.2).choose_spec
+    have h1 := (hdom (Term.realize a (hcod y.val y.property).choose) (ha_mem _)).choose_spec
+    exact ((hterm_eq _ _).mp h1).trans (hcod y.val y.property).choose_spec
   refine ⟨⟨domSub, codSub, {
     toFun := toFun
     invFun := invFun
@@ -401,36 +401,37 @@ private noncomputable def fgEquivOfSameType {L : Language.{u, v}} {T : L.Theory}
   · intro k f xs
     apply Subtype.ext
     change Term.realize b _ =
-      Structure.funMap f fun i => Term.realize b (hdom (xs i).1 (xs i).2).choose
-    have hxs : Term.realize a (Term.func f fun i => (hdom (xs i).1 (xs i).2).choose) =
-        (Structure.funMap f xs : domSub).1 := by
-      change (Structure.funMap f fun i => Term.realize a (hdom (xs i).1 (xs i).2).choose) =
-        Structure.funMap f fun i => (xs i).1
+      Structure.funMap f fun i => Term.realize b (hdom (xs i).val (xs i).property).choose
+    have hxs : Term.realize a (Term.func f fun i => (hdom (xs i).val (xs i).property).choose) =
+        (Structure.funMap f xs : domSub).val := by
+      change (Structure.funMap f fun i => Term.realize a (hdom (xs i).val (xs i).property).choose) =
+        Structure.funMap f fun i => (xs i).val
       congr 1
       ext i
-      exact (hdom (xs i).1 (xs i).2).choose_spec
-    have h2 := (hdom (Structure.funMap f xs : domSub).1 (Structure.funMap f xs).2).choose_spec
+      exact (hdom (xs i).val (xs i).property).choose_spec
+    have h2 :=
+      (hdom (Structure.funMap f xs : domSub).val (Structure.funMap f xs).property).choose_spec
     have heq := (hterm_eq _ _).mp (h2.trans hxs.symm)
     simpa only [Term.realize] using heq
   · intro k R xs
-    change Structure.RelMap R (fun i => Term.realize b (hdom (xs i).1 (xs i).2).choose) ↔
-      Structure.RelMap R fun i => (xs i).1
-    let ts : Fin k → L.Term (Fin n) := fun i => (hdom (xs i).1 (xs i).2).choose
+    change Structure.RelMap R (fun i => Term.realize b (hdom (xs i).val (xs i).property).choose) ↔
+      Structure.RelMap R fun i => (xs i).val
+    let ts : Fin k → L.Term (Fin n) := fun i => (hdom (xs i).val (xs i).property).choose
     have hrel : (R.formula ts).Realize b ↔ (R.formula ts).Realize a := by
       rw [← Theory.CompleteType.formula_mem_typeOf (T := T), ← htype,
         Theory.CompleteType.formula_mem_typeOf]
     simp only [Formula.realize_rel] at hrel
     refine hrel.trans ?_
     refine iff_of_eq (congrArg (Structure.RelMap R) (funext fun i => ?_))
-    exact (hdom (xs i).1 (xs i).2).choose_spec
+    exact (hdom (xs i).val (xs i).property).choose_spec
 
 private theorem fgEquivOfSameType_apply {L : Language.{u, v}} {T : L.Theory}
     {N₁ : Type w} [L.Structure N₁] [Nonempty N₁] [N₁ ⊨ T]
     {N₂ : Type w'} [L.Structure N₂] [Nonempty N₂] [N₂ ⊨ T]
     {n : ℕ} (a : Fin n → N₁) (b : Fin n → N₂)
     (htype : T.typeOf a = T.typeOf b) (i : Fin n) :
-    ((fgEquivOfSameType a b htype).1.toEquiv
-      ⟨a i, Substructure.subset_closure ⟨i, rfl⟩⟩).1 = b i := by
+    ((fgEquivOfSameType a b htype).val.toEquiv
+      ⟨a i, Substructure.subset_closure ⟨i, rfl⟩⟩).val = b i := by
   classical
   change Term.realize b _ = b i
   let domSub : L.Substructure N₁ := Substructure.closure L (Set.range a)
@@ -438,11 +439,11 @@ private theorem fgEquivOfSameType_apply {L : Language.{u, v}} {T : L.Theory}
     intro x hx
     rw [Substructure.mem_closure_iff_exists_term] at hx
     obtain ⟨t, rfl⟩ := hx
-    refine ⟨t.relabel fun s => s.2.choose, ?_⟩
+    refine ⟨t.relabel fun s => s.property.choose, ?_⟩
     rw [Term.realize_relabel]
     congr 1
     ext s
-    exact s.2.choose_spec
+    exact s.property.choose_spec
   have hspec := (hdom (a i) (Substructure.subset_closure ⟨i, rfl⟩)).choose_spec
   have h1 : Term.realize a (hdom (a i) (Substructure.subset_closure ⟨i, rfl⟩)).choose =
       Term.realize a (Term.var i : L.Term (Fin n)) := hspec
@@ -456,17 +457,17 @@ private theorem fgEquivOfSameType_le_snoc {L : Language.{u, v}} {T : L.Theory}
     {k : ℕ} (u : Fin k → N₁) (v : Fin k → N₂) (h : T.typeOf u = T.typeOf v)
     (m : N₁) (m' : N₂) (hm : T.typeOf (Fin.snoc u m) = T.typeOf (Fin.snoc v m')) :
     fgEquivOfSameType u v h ≤ fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm := by
-  have hdom_le : (fgEquivOfSameType u v h).1.dom ≤
-      (fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).1.dom := by
+  have hdom_le : (fgEquivOfSameType u v h).val.dom ≤
+      (fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).val.dom := by
     apply Substructure.closure_mono
     rintro _ ⟨i, rfl⟩
     exact ⟨i.castSucc, by simp⟩
   refine ⟨hdom_le, ?_⟩
-  let sSub : Set.range u → (fgEquivOfSameType u v h).1.dom :=
-    fun s => ⟨s.1, Substructure.subset_closure s.2⟩
+  let sSub : Set.range u → (fgEquivOfSameType u v h).val.dom :=
+    fun s => ⟨s.val, Substructure.subset_closure s.property⟩
   have hterm_all : ∀ t : L.Term (Set.range u),
       Term.realize ((↑) : Set.range u → N₁) t =
-        ((Term.realize sSub t : (fgEquivOfSameType u v h).1.dom) : N₁) := by
+        ((Term.realize sSub t : (fgEquivOfSameType u v h).val.dom) : N₁) := by
     intro t
     induction t with
     | var s => rfl
@@ -477,30 +478,30 @@ private theorem fgEquivOfSameType_le_snoc {L : Language.{u, v}} {T : L.Theory}
       ext j
       exact ih j
   ext x
-  have hx : x.1 ∈ Substructure.closure L (Set.range u) := x.2
+  have hx : x.val ∈ Substructure.closure L (Set.range u) := x.property
   rw [Substructure.mem_closure_iff_exists_term] at hx
   obtain ⟨t, htx⟩ := hx
   have hterm := hterm_all t
-  let g1 : (fgEquivOfSameType u v h).1.dom →[L] N₂ :=
+  let g1 : (fgEquivOfSameType u v h).val.dom →[L] N₂ :=
     (Substructure.subtype _).toHom.comp
-      ((fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).1.toEquiv.toHom.comp
+      ((fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).val.toEquiv.toHom.comp
         (Substructure.inclusion hdom_le).toHom)
-  let g2 : (fgEquivOfSameType u v h).1.dom →[L] N₂ :=
-    (Substructure.subtype _).toHom.comp (fgEquivOfSameType u v h).1.toEquiv.toHom
+  let g2 : (fgEquivOfSameType u v h).val.dom →[L] N₂ :=
+    (Substructure.subtype _).toHom.comp (fgEquivOfSameType u v h).val.toEquiv.toHom
   have hg12_gen : ∀ s : Set.range u, g1 (sSub s) = g2 (sSub s) := by
     intro s
-    obtain ⟨i, hi⟩ := s.2
+    obtain ⟨i, hi⟩ := s.property
     have hgi2 := fgEquivOfSameType_apply u v h i
-    change ((fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).1.toEquiv
-      ⟨s.1, _⟩).1 = ((fgEquivOfSameType u v h).1.toEquiv ⟨s.1, _⟩).1
+    change ((fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).val.toEquiv
+      ⟨s.val, _⟩).val = ((fgEquivOfSameType u v h).val.toEquiv ⟨s.val, _⟩).val
     have hsnoc_u : Fin.snoc (α := fun _ => N₁) u m i.castSucc = u i := by simp
-    have hs1 : (⟨s.1, hdom_le (Substructure.subset_closure s.2)⟩ :
-        (fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).1.dom) =
+    have hs1 : (⟨s.val, hdom_le (Substructure.subset_closure s.property)⟩ :
+        (fgEquivOfSameType (Fin.snoc u m) (Fin.snoc v m') hm).val.dom) =
         ⟨Fin.snoc (α := fun _ => N₁) u m i.castSucc,
           Substructure.subset_closure ⟨i.castSucc, rfl⟩⟩ :=
       Subtype.ext (hi.symm.trans hsnoc_u.symm)
-    have hs2 : (⟨s.1, Substructure.subset_closure s.2⟩ :
-        (fgEquivOfSameType u v h).1.dom) =
+    have hs2 : (⟨s.val, Substructure.subset_closure s.property⟩ :
+        (fgEquivOfSameType u v h).val.dom) =
         ⟨u i, Substructure.subset_closure ⟨i, rfl⟩⟩ :=
       Subtype.ext hi.symm
     rw [hs1, hs2, fgEquivOfSameType_apply, hgi2]
@@ -568,7 +569,7 @@ theorem exists_equiv_extending_of_finite_completeType {L : Language.{u, v}} {T :
   let S : Set (L.FGEquiv N₁ N₂) :=
     {f | ∃ (k : ℕ) (u : Fin k → N₁) (v : Fin k → N₂) (h : T.typeOf u = T.typeOf v),
       f = fgEquivOfSameType u v h}
-  have hforth : ∀ f ∈ S, ∀ m : N₁, ∃ g ∈ S, m ∈ g.1.dom ∧ f ≤ g := by
+  have hforth : ∀ f ∈ S, ∀ m : N₁, ∃ g ∈ S, m ∈ g.val.dom ∧ f ≤ g := by
     rintro _ ⟨k, u, v, h, rfl⟩ m
     have := hfin (k + 1)
     obtain ⟨m', hm'⟩ := exists_snoc_sameType_of_finite u v h m
@@ -576,7 +577,7 @@ theorem exists_equiv_extending_of_finite_completeType {L : Language.{u, v}} {T :
       ⟨k + 1, Fin.snoc u m, Fin.snoc v m', hm', rfl⟩,
       Substructure.subset_closure ⟨Fin.last k, by simp⟩,
       fgEquivOfSameType_le_snoc u v h m m' hm'⟩
-  have hback : ∀ f ∈ S, ∀ m' : N₂, ∃ g ∈ S, m' ∈ g.1.cod ∧ f ≤ g := by
+  have hback : ∀ f ∈ S, ∀ m' : N₂, ∃ g ∈ S, m' ∈ g.val.cod ∧ f ≤ g := by
     rintro _ ⟨k, u, v, h, rfl⟩ m'
     have := hfin (k + 1)
     obtain ⟨m, hm⟩ := exists_snoc_sameType_of_finite v u h.symm m'
@@ -593,7 +594,7 @@ theorem exists_equiv_extending_of_finite_completeType {L : Language.{u, v}} {T :
   have hlhs : ((Substructure.subtype _).comp
       (e.toEmbedding.toPartialEquiv.toEquiv.toEmbedding.comp (Substructure.inclusion hdom_le)))
       ⟨a i, Substructure.subset_closure ⟨i, rfl⟩⟩ = e (a i) := rfl
-  have hrhs : ((Substructure.subtype _).comp (fgEquivOfSameType a b htype).1.toEquiv.toEmbedding)
+  have hrhs : ((Substructure.subtype _).comp (fgEquivOfSameType a b htype).val.toEquiv.toEmbedding)
       ⟨a i, Substructure.subset_closure ⟨i, rfl⟩⟩ = b i :=
     fgEquivOfSameType_apply a b htype i
   exact hlhs.symm.trans (happ.trans hrhs)
@@ -766,7 +767,7 @@ theorem finite_completeType_of_isOmegaCategorical {L : Language.{u, v}} {M : Typ
       (by
         rw [Cardinal.lift_aleph0]
         have : Finite (Set.range v) := Set.finite_range v
-        exact Cardinal.lift_le_aleph0.mpr (Cardinal.lt_aleph0_of_finite _).le)
+        exact Cardinal.lift_le_aleph0.mpr (Cardinal.mk_lt_aleph0 _).le)
       (by
         rw [Cardinal.lift_aleph0]
         exact Cardinal.lift_le_aleph0.mpr hcardL)
@@ -796,11 +797,11 @@ theorem finite_completeType_of_isOmegaCategorical {L : Language.{u, v}} {M : Typ
       obtain ⟨N, _, hNc, hNne, hNT, homit⟩ :=
         Theory.exists_countable_model_omitting.{u, v, w} (L := L) (T := T)
           (completeTheory.isSatisfiable L M)
-          (fun _ : Unit => p) (fun _ => hnp)
+          (fun _ : Unit => p) (fun _ => Theory.isolatesFO_iff.not.mpr hnp)
       have : Countable N := hNc
       have : Nonempty N := hNne
       obtain ⟨e⟩ := hiso N hNT
-      obtain ⟨ψ, hψp, hnot⟩ := homit () (e.symm ∘ a₀)
+      obtain ⟨ψ, hψp, hnot⟩ := omitsFOType_iff.mp (homit ()) (e.symm ∘ a₀)
       apply hnot
       have hψN := (StrongHomClass.realize_boundedFormula e.symm ψ
         (v := Empty.elim) (xs := a₀)).mpr hψp
@@ -1056,7 +1057,7 @@ theorem hasNoAlgebraicity_of_infinite_stabilizer_orbit {L : Language.{u, v}} {M 
         rcases f with f | c
         · exact g.map_fun' f xs
         · cases k with
-          | zero => exact hfix c.1 c.2
+          | zero => exact hfix c.val c.property
           | succ k => exact isEmptyElim c
       map_rel' := fun {k} R xs => by
         rcases R with R | r
@@ -1153,10 +1154,10 @@ theorem HasNoAlgebraicity.of_definable_relational_expansion
   apply hasNoAlgebraicity_of_infinite_stabilizer_orbit
   intro B a haB
   let eB : Fin B.card ≃ B := B.equivFin.symm
-  let c : Fin B.card → M := fun i => (eB i).1
+  let c : Fin B.card → M := fun i => (eB i).val
   have ha_range : a ∉ Set.range c := by
     rintro ⟨i, rfl⟩
-    exact haB (eB i).2
+    exact haB (eB i).property
   have hinf₀ := hna₀.infinite_stabilizer_orbit hcat₀ c ha_range
   refine hinf₀.mono ?_
   rintro b ⟨g₀, hfix₀, rfl⟩
@@ -1205,25 +1206,25 @@ theorem hasNoAlgebraicity_rat_order :
     have hS_fg : S.FG := Substructure.fg_closure (Finset.finite_toSet _)
     have hS_coe : (S : Set ℚ) = (insert y₁ B : Finset ℚ) :=
       Substructure.closure_eq_of_isRelational Language.order _
-    let fFun : S → ℚ := fun x => if x.1 = y₁ then y₂ else x.1
+    let fFun : S → ℚ := fun x => if x.val = y₁ then y₂ else x.val
     have hf_mono : StrictMono fFun := by
       intro u v huv
-      have hu_s : u.1 ∈ ((insert y₁ B : Finset ℚ) : Set ℚ) := hS_coe ▸ u.2
-      have hv_s : v.1 ∈ ((insert y₁ B : Finset ℚ) : Set ℚ) := hS_coe ▸ v.2
-      have hu_mem : u.1 = y₁ ∨ u.1 ∈ B := Finset.mem_insert.mp hu_s
-      have hv_mem : v.1 = y₁ ∨ v.1 ∈ B := Finset.mem_insert.mp hv_s
-      change (if u.1 = y₁ then y₂ else u.1) < (if v.1 = y₁ then y₂ else v.1)
-      have huv' : u.1 < v.1 := huv
+      have hu_s : u.val ∈ ((insert y₁ B : Finset ℚ) : Set ℚ) := hS_coe ▸ u.property
+      have hv_s : v.val ∈ ((insert y₁ B : Finset ℚ) : Set ℚ) := hS_coe ▸ v.property
+      have hu_mem : u.val = y₁ ∨ u.val ∈ B := Finset.mem_insert.mp hu_s
+      have hv_mem : v.val = y₁ ∨ v.val ∈ B := Finset.mem_insert.mp hv_s
+      change (if u.val = y₁ then y₂ else u.val) < (if v.val = y₁ then y₂ else v.val)
+      have huv' : u.val < v.val := huv
       rcases hu_mem with hu1 | huB <;> rcases hv_mem with hv1 | hvB
       · exfalso; linarith
-      · have hne : v.1 ≠ y₁ := fun h => hy₁B (h ▸ hvB)
+      · have hne : v.val ≠ y₁ := fun h => hy₁B (h ▸ hvB)
         simp only [hu1, ↓reduceIte, hne]
-        rcases hB_out v.1 hvB with hv_le | hv_ge <;> linarith
-      · have hne : u.1 ≠ y₁ := fun h => hy₁B (h ▸ huB)
+        rcases hB_out v.val hvB with hv_le | hv_ge <;> linarith
+      · have hne : u.val ≠ y₁ := fun h => hy₁B (h ▸ huB)
         simp only [hne, ↓reduceIte, hv1]
-        rcases hB_out u.1 huB with hu_le | hu_ge <;> linarith
-      · have hne_u : u.1 ≠ y₁ := fun h => hy₁B (h ▸ huB)
-        have hne_v : v.1 ≠ y₁ := fun h => hy₁B (h ▸ hvB)
+        rcases hB_out u.val huB with hu_le | hu_ge <;> linarith
+      · have hne_u : u.val ≠ y₁ := fun h => hy₁B (h ▸ huB)
+        have hne_v : v.val ≠ y₁ := fun h => hy₁B (h ▸ hvB)
         simp only [hne_u, hne_v, ↓reduceIte]
         exact huv'
     let fOrd : S ↪o ℚ := OrderEmbedding.ofStrictMono fFun hf_mono

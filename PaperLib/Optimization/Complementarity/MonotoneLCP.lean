@@ -49,6 +49,11 @@ over finite index types `ι`:
   `l2Norm_le_of_add_diagonal_mulVec_of_isMonotoneMatrix`,
   `l2Norm_le_of_add_diagonal_mulVec_of_isMonotoneMatrix_lt_one`.
 - `witnesses_isMonotoneMatrix_fin_two`, `exists_weightedCentralPath_and_principalPivot_fin_two`.
+
+## References
+
+* A. Dutta, A. K. Das, R. Jana, *Bounded Homotopy Path Approach to Find the Solution of Linear
+  Complementarity Problems*, arXiv:2108.06497 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -510,13 +515,13 @@ theorem existsUnique_weightedCentralPath {ι : Type*} [Fintype ι]
   have hK_compact : IsCompact K := isCompact_univ_pi fun _ ↦ isCompact_Icc
   let I01 := Set.Icc (0 : ℝ) 1
   let T : Set I01 := {t | ∃ x : ι → ℝ, (∀ i, 0 < x i) ∧ (∀ i, 0 < (M *ᵥ x + q) i) ∧
-    ∀ i, x i * (M *ᵥ x + q) i = ct t.1 i}
-  have hcont_ct : Continuous (fun t : I01 ↦ ct t.1) := continuous_pi fun _ ↦
-    ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)
+    ∀ i, x i * (M *ᵥ x + q) i = ct t.val i}
+  have hcont_ct : Continuous (fun t : I01 ↦ ct t.val) := continuous_pi fun _ ↦
+    ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)
   have hT_closed : IsClosed T := by
     let P : Set (I01 × (ι → ℝ)) :=
-      {p | p.2 ∈ K} ∩ ⋂ i : ι, {p | p.2 i * (M *ᵥ p.2 + q) i = ct p.1.1 i}
+      {p | p.2 ∈ K} ∩ ⋂ i : ι, {p | p.2 i * (M *ᵥ p.2 + q) i = ct p.1.val i}
     have hP_closed : IsClosed P := (hK_compact.isClosed.preimage continuous_snd).inter
       (isClosed_iInter fun i ↦ isClosed_eq (((continuous_apply i).comp continuous_snd).mul
         ((continuous_apply i).comp ((continuous_mulVec_add M q).comp continuous_snd)))
@@ -528,18 +533,19 @@ theorem existsUnique_weightedCentralPath {ι : Type*} [Fintype ι]
       · rintro ⟨x, hx, hs, hxc⟩; refine ⟨(t, x), ⟨fun i _ ↦ ?_, Set.mem_iInter.mpr hxc⟩, rfl⟩
         have hb := weightedCentralPath_box_bounds hM hxHat hsHat (fun j ↦ (hx j).le)
           (fun j ↦ (hs j).le)
-          (Finset.sum_le_sum fun j _ ↦ (hxc j).symm ▸ (hct_bounds t.1 t.2 j).2) i
+          (Finset.sum_le_sum fun j _ ↦ (hxc j).symm ▸ (hct_bounds t.val t.property j).2) i
         have hle2 : cMin i ≤ x i * (B / xHat i) :=
-          ((hxc i).symm ▸ (hct_bounds t.1 t.2 i).1).trans (mul_le_mul_of_nonneg_left hb.2 (hx i).le)
+          ((hxc i).symm ▸ (hct_bounds t.val t.property i).1).trans
+              (mul_le_mul_of_nonneg_left hb.2 (hx i).le)
         refine ⟨(div_le_iff₀ hB_pos).mpr ?_, hb.1⟩
         exact (mul_le_mul_of_nonneg_right hle2 (hxHat i).le).trans_eq
           (by field_simp [(hxHat i).ne'])
       · rintro ⟨⟨t', x⟩, ⟨hxK, hxc⟩, rfl⟩
-        have hxc' : ∀ i, x i * (M *ᵥ x + q) i = ct t'.1 i := Set.mem_iInter.mp hxc
+        have hxc' : ∀ i, x i * (M *ᵥ x + q) i = ct t'.val i := Set.mem_iInter.mp hxc
         have hxpos : ∀ i, 0 < x i := fun i ↦
           lt_of_lt_of_le (div_pos (mul_pos (hcMin i) (hxHat i)) hB_pos) (hxK i (Set.mem_univ i)).1
         exact ⟨x, hxpos, fun i ↦ pos_of_mul_pos_right ((hxc' i).symm ▸
-          lt_of_lt_of_le (hcMin i) (hct_bounds t'.1 t'.2 i).1) (hxpos i).le, hxc'⟩
+          lt_of_lt_of_le (hcMin i) (hct_bounds t'.val t'.property i).1) (hxpos i).le, hxc'⟩
     rw [hT_eq]; exact (hP_compact.image continuous_fst).isClosed
   have hT_open : IsOpen T := by
     rw [isOpen_iff_mem_nhds]; intro t₀ ⟨x₀, hx₀, hs₀, hxc₀⟩
@@ -550,12 +556,12 @@ theorem existsUnique_weightedCentralPath {ι : Type*} [Fintype ι]
     have hU := (isOpen_inter_forall_pos Φ.open_target Φ.continuousOn_symm).inter
       (isOpen_inter_forall_pos Φ.open_target
         ((continuous_mulVec_add M q).comp_continuousOn Φ.continuousOn_symm))
-    have hfx₀ : Φ x₀ = ct t₀.1 := funext hxc₀
-    have hm : ct t₀.1 ∈ Φ.target := hfx₀ ▸ Φ.map_source hf'.mem_toOpenPartialHomeomorph_source
-    have hsx : Φ.symm (ct t₀.1) = x₀ := hfx₀ ▸ Φ.left_inv hf'.mem_toOpenPartialHomeomorph_source
+    have hfx₀ : Φ x₀ = ct t₀.val := funext hxc₀
+    have hm : ct t₀.val ∈ Φ.target := hfx₀ ▸ Φ.map_source hf'.mem_toOpenPartialHomeomorph_source
+    have hsx : Φ.symm (ct t₀.val) = x₀ := hfx₀ ▸ Φ.left_inv hf'.mem_toOpenPartialHomeomorph_source
     refine Filter.mem_of_superset ((hU.preimage hcont_ct).mem_nhds ⟨⟨hm, fun i ↦ by
       simpa [hsx] using hx₀ i⟩, ⟨hm, fun i ↦ by simpa [hsx] using hs₀ i⟩⟩) fun t ht ↦ ?_
-    exact ⟨Φ.symm (ct t.1), ht.1.2, ht.2.2, fun i ↦ by
+    exact ⟨Φ.symm (ct t.val), ht.1.2, ht.2.2, fun i ↦ by
       simpa [Φ, complementarityMap] using congrFun (Φ.right_inv ht.1.1) i⟩
   obtain ⟨xStar, hxStar, hsStar, hxcStar⟩ : (⟨1, Set.right_mem_Icc.mpr zero_le_one⟩ : I01) ∈ T :=
     (@isPreconnected_univ I01 _ (Subtype.preconnectedSpace isPreconnected_Icc)).subset_isClopen
@@ -631,12 +637,13 @@ theorem isUnit_det_submatrix_posSupport_of_unique_strictComp {ι : Type*} [Finty
   let v : ι → ℝ := fun i ↦ if hi : i ∈ B then vB ⟨i, hi⟩ else 0
   have hvne : v ≠ 0 := by
     have ⟨k, hk⟩ : ∃ k : B, vB k ≠ 0 := by by_contra h; push Not at h; exact hvBne (funext h)
-    intro hv0; have hvk := congrFun hv0 k.1; simp only [v, k.2, ↓reduceDIte] at hvk; exact hk hvk
+    intro hv0; have hvk :=
+        congrFun hv0 k.val; simp only [v, k.property, ↓reduceDIte] at hvk; exact hk hvk
   have hMv_B : ∀ i (hi : i ∈ B), (M *ᵥ v) i = 0 := fun i hi ↦ by
     let e : {j // j ∈ B} ⊕ {j // j ∉ B} ≃ ι := Equiv.sumCompl (· ∈ B)
     have hsum : (M *ᵥ v) i = (M_BB *ᵥ vB) ⟨i, hi⟩ := by
       simp only [mulVec, dotProduct, M_BB, submatrix_apply]
-      rw [← Equiv.sum_comp e, Fintype.sum_sum_type]; simp [e, v, fun k : {j // j ∉ B} ↦ k.2]
+      rw [← Equiv.sum_comp e, Fintype.sum_sum_type]; simp [e, v, fun k : {j // j ∉ B} ↦ k.property]
     rw [hsum, congrFun hvB0 ⟨i, hi⟩, Pi.zero_apply]
   have hsStar_B : ∀ i ∈ B, (M *ᵥ xStar + q) i = 0 := fun i hi ↦
     (mul_eq_zero.mp (hx.mul_eq_zero i)).resolve_left (ne_of_gt hi)
@@ -648,7 +655,7 @@ theorem isUnit_det_submatrix_posSupport_of_unique_strictComp {ι : Type*} [Finty
   have hbound_pos : ∀ i, 0 < bound i := fun i ↦ by
     dsimp only [bound]; split_ifs with hi hv hm <;> [exact div_pos hi (neg_pos.mpr hv);
       exact one_pos; exact div_pos (hsStar_N i hi) (neg_pos.mpr hm); exact one_pos]
-  let eps : ℝ := Finset.univ.inf' ⟨k₀.1, Finset.mem_univ _⟩ bound
+  let eps : ℝ := Finset.univ.inf' ⟨k₀.val, Finset.mem_univ _⟩ bound
   have heps_pos : 0 < eps := (Finset.lt_inf'_iff _).mpr fun i _ ↦ hbound_pos i
   have heps_le : ∀ i, eps ≤ bound i := fun i ↦ Finset.inf'_le _ (Finset.mem_univ i)
   let y : ι → ℝ := xStar + eps • v
@@ -730,13 +737,13 @@ private lemma submatrix_sumCompl_mulVec {ι : Type*} [Fintype ι]
   let e := Equiv.sumCompl (· ∈ B)
   ext (i | j) <;> simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply, mulVec, dotProduct]
   · have h : (∑ k, fromBlocks (blkBB M B) (blkBN M B) (blkNB M B) (blkNN M B) (Sum.inl i) k *
-        Sum.elim (x ∘ Subtype.val) (x ∘ Subtype.val) k) = ∑ k, M i.1 (e k) * x (e k) :=
+        Sum.elim (x ∘ Subtype.val) (x ∘ Subtype.val) k) = ∑ k, M i.val (e k) * x (e k) :=
       Finset.sum_congr rfl fun k _ ↦ by rcases k with k | k <;> simp [e]
-    exact h.trans (Equiv.sum_comp e (fun z ↦ M i.1 z * x z))
+    exact h.trans (Equiv.sum_comp e (fun z ↦ M i.val z * x z))
   · have h : (∑ k, fromBlocks (blkBB M B) (blkBN M B) (blkNB M B) (blkNN M B) (Sum.inr j) k *
-        Sum.elim (x ∘ Subtype.val) (x ∘ Subtype.val) k) = ∑ k, M j.1 (e k) * x (e k) :=
+        Sum.elim (x ∘ Subtype.val) (x ∘ Subtype.val) k) = ∑ k, M j.val (e k) * x (e k) :=
       Finset.sum_congr rfl fun k _ ↦ by rcases k with k | k <;> simp [e]
-    exact h.trans (Equiv.sum_comp e (fun z ↦ M j.1 z * x z))
+    exact h.trans (Equiv.sum_comp e (fun z ↦ M j.val z * x z))
 
 private lemma principalPivotTransform_mulVec_sumCompl {ι : Type*} [Fintype ι] [DecidableEq ι]
     (M : Matrix ι ι ℝ) (B : Set ι) [DecidablePred (· ∈ B)] (u : ι → ℝ) :
@@ -791,7 +798,7 @@ theorem principalPivotTransform_mulVec_eq {ι : Type*} [Fintype ι] [DecidableEq
     congrArg (· ∘ Sum.inr) hblocks
   let lhsVec : ι → ℝ := fun i ↦ if i ∈ B then s i else x i
   have hlhs : lhsVec ∘ e = Sum.elim (s ∘ Subtype.val) (x ∘ Subtype.val) := by
-    ext u; rcases u with i | j <;> [simp [lhsVec, e, i.2]; simp [lhsVec, e, j.2]]
+    ext u; rcases u with i | j <;> [simp [lhsVec, e, i.property]; simp [lhsVec, e, j.property]]
   have hP := principalPivotTransform_mulVec_sumCompl M B lhsVec
   rw [hlhs, fromBlocks_mulVec_sumElim] at hP
   have hxB : (blkBB M B)⁻¹ *ᵥ (s ∘ Subtype.val) +
@@ -838,10 +845,10 @@ theorem isMonotoneMatrix_principalPivotTransform {ι : Type*} [Fintype ι] [Deci
     have hblocks := submatrix_sumCompl_mulVec M B x
     have hx_e : Sum.elim (x ∘ (Subtype.val : {i // i ∈ B} → ι))
         (x ∘ (Subtype.val : {i // i ∉ B} → ι)) = Sum.elim (w ∘ Subtype.val) (z ∘ Subtype.val) := by
-      ext u; rcases u with i | j <;> [simp [x, i.2]; simp [x, j.2]]
+      ext u; rcases u with i | j <;> [simp [x, i.property]; simp [x, j.property]]
     have hs_e : Sum.elim (s ∘ (Subtype.val : {i // i ∈ B} → ι))
         (s ∘ (Subtype.val : {i // i ∉ B} → ι)) = Sum.elim (z ∘ Subtype.val) (w ∘ Subtype.val) := by
-      ext u; rcases u with i | j <;> [simp [s, i.2]; simp [s, j.2]]
+      ext u; rcases u with i | j <;> [simp [s, i.property]; simp [s, j.property]]
     rw [hx_e, fromBlocks_mulVec_sumElim, hB_eq, hN_eq, ← hs_e] at hblocks
     ext i; have hi := congrFun hblocks (e.symm i)
     by_cases hmem : i ∈ B

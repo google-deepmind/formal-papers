@@ -43,6 +43,12 @@ bounds for integrated Brownian Itô increments in one and finite dimensions:
   `memLp_four_integral_Ioc_indepMultiIto_sub`,
   `integral_pow_four_integral_Ioc_indepMultiIto_sub_le`,
   `condExp_pow_four_integral_Ioc_indepMultiIto_sub_ae_le`.
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -505,9 +511,10 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.memLp_two_integral_Ioc_mul
       w s * (hW.itoIntegral H s ω - hW.itoIntegral H a ω) ∂nnvolume) 2 P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hw_int := integrableOn_of_bdd_Ioc hw_meas hw_bdd
-  exact (eLpNorm_two_integral_Ioc_mul_itoIntegral_sub_le hW hc hH hw_int).trans_lt
-    (ENNReal.mul_lt_top hw_int.2
-      (((hW.memLp_itoIntegral hc hH b).sub (hW.memLp_itoIntegral hc hH a)).eLpNorm_lt_top))
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr <|
+    (eLpNorm_two_integral_Ioc_mul_itoIntegral_sub_le hW hc hH hw_int).trans_lt
+      (ENNReal.mul_lt_top hw_int.2
+        (((hW.memLp_itoIntegral hc hH b).sub (hW.memLp_itoIntegral hc hH a)).eLpNorm_lt_top))
 
 /-- `L¹(P)` integrability of `ω ↦ ∫ s in Ioc a b, w s * (hW.itoIntegral H s ω - ... a ω)`. -/
 theorem TauCeti.Probability.IsFilteredPreBrownianReal.integrable_integral_Ioc_mul_itoIntegral_sub
@@ -712,9 +719,10 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.weighted_stochastic_fubini
           (lintegral_mono_set (Ioc_subset_Ioc_left hp.1.le))
       · simp
     have hlhs_lp (f : Lp ℝ 2 μab) : MemLp (lhsFn f) 2 P :=
-      (eLpNorm_two_integral_Ioc_mul_itoIntegral_sub_le hW hc hH (hLp_int f)).trans_lt
-        (ENNReal.mul_lt_top (hLp_int f).2
-          (((hW.memLp_itoIntegral hc hH b).sub (hW.memLp_itoIntegral hc hH a)).eLpNorm_lt_top))
+      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr <|
+        (eLpNorm_two_integral_Ioc_mul_itoIntegral_sub_le hW hc hH (hLp_int f)).trans_lt
+          (ENNReal.mul_lt_top (hLp_int f).2
+            (((hW.memLp_itoIntegral hc hH b).sub (hW.memLp_itoIntegral hc hH a)).eLpNorm_lt_top))
     exact ae_eq_of_tendsto_eLpNorm_two (fun n ↦ hlhs_lp (seq n)) (hlhs_lp g)
       (hW.memLp_itoIntegral hc (htail_bi_Lp g) b) hlhs_L2 (hrhs_L2.congr fun n ↦
         eLpNorm_congr_ae <| by
@@ -848,9 +856,10 @@ theorem ProbabilityTheory.IsFilteredIndepPreBrownian.memLp_two_integral_Ioc_mul_
       w s * (indepMultiIto hB H s ω - indepMultiIto hB H a ω) ∂nnvolume) 2 P := by
   have := hB.isProbabilityMeasure
   have hw_int := integrableOn_of_bdd_Ioc hw_meas hw_bdd
-  exact (eLpNorm_congr_ae (hB.weighted_multi_stochastic_fubini_Ioc_ae_eq hc hH hab hw_meas
-    hw_bdd)).trans_lt (hB.memLp_indepMultiIto hc
-      (fun i ↦ brownianIntegrable_tailWeight_mul_integrable (hH i) hw_int) b).eLpNorm_lt_top
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr <|
+    (eLpNorm_congr_ae (hB.weighted_multi_stochastic_fubini_Ioc_ae_eq hc hH hab hw_meas
+      hw_bdd)).trans_lt (hB.memLp_indepMultiIto hc
+        (fun i ↦ brownianIntegrable_tailWeight_mul_integrable (hH i) hw_int) b).eLpNorm_lt_top
 
 /-- `L¹(P)` integrability of the multidimensional weighted Lebesgue integral on `Ioc a b`. -/
 theorem
@@ -918,7 +927,8 @@ private lemma multiIto_ibp_zero_and_quadVar_le {ι Ω : Type*} [Fintype ι] {mΩ
     rw [indepMultiIto_apply]; exact Finset.sum_eq_zero fun i _ ↦ h1 i
   · have hae (i : ι) : ∀ᵐ ω ∂P, IntegrableOn (fun u ↦ (H i u ω) ^ 2) (Ioc 0 b) nnvolume := by
       filter_upwards [(hH i).locallyBrownianIntegrable.ae_memLp] with ω hω
-      have hm := hω b; rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+      have hm := hω b
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
       exact hm.integrable_sq
     filter_upwards [ae_all_iff.mpr hae] with ω hω
     refine ⟨?_, ?_⟩
@@ -1035,8 +1045,9 @@ theorem memLp_four_integral_Ioc_indepMultiIto_sub
     filter_upwards [hB.integral_Ioc_indepMultiIto_sub_ae_eq hc hH hab,
       hB.indepMultiIto_zero_time_ae_eq hc hK] with ω h1 (h2 : indepMultiIto hB K 0 ω = 0)
     rw [h2, sub_zero]; exact h1.symm
-  exact (eLpNorm_congr_ae hae.symm).trans_lt
-    (hB.memLp_four_indepMultiIto_sub hc hK (zero_le : (0 : ℝ≥0) ≤ b) hQK2).eLpNorm_lt_top
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
+    (eLpNorm_congr_ae hae.symm).trans_lt
+      (hB.memLp_four_indepMultiIto_sub hc hK (zero_le : (0 : ℝ≥0) ≤ b) hQK2).eLpNorm_lt_top
 
 /-- **Conditional fourth-moment BDG bound on `(a, b]`** for `indepMultiIto` given `ℱ a`. -/
 theorem condExp_pow_four_integral_Ioc_indepMultiIto_sub_ae_le

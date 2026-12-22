@@ -66,6 +66,8 @@ cases, 1D Gaussian curvature-sharpness witnesses, and a smooth non-analytic witn
 - D. Cordero-Erausquin, *"On matrix-valued log-concavity and related Prékopa and Brascamp--Lieb
   inequalities"*, *Advances in Mathematics*, Vol. 351 (2019), pp. 96--116,
   `doi:10.1016/j.aim.2019.04.046`, Theorem 4.
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

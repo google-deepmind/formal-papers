@@ -38,6 +38,8 @@ identically on `[0, ∞)`.
 * D. A. Hejhal, *The Selberg Trace Formula for `PSL(2, ℝ)`*, Vol. 1, LNM **548**, Springer (1976),
   Ch. 1–2.
 * H. Iwaniec, *Spectral Methods of Automorphic Forms*, 2nd ed., GSM **53**, AMS (2002), §1.8–1.9.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

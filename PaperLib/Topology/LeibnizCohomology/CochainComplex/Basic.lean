@@ -470,7 +470,7 @@ theorem leibnizInterior_coboundary_add_coboundary_leibnizInterior
     have hpow : (-1 : ℤ) ^ (n + 2) = -((-1 : ℤ) ^ (n + 1)) := by
       rw [pow_succ, mul_neg_one]
     have hinit : Fin.init w = Fin.cons x (Fin.init v) := by
-      simpa [w, Fin.succ_last] using Fin.removeNth_succ_cons (Fin.last n) x v
+      simp [w]
     simp [w, hinit, hpow]
   have hB : (∑ i : Fin (n + 1), ∑ j ∈ Finset.Ici i,
       (-1 : ℤ) ^ (i.val + 1) •

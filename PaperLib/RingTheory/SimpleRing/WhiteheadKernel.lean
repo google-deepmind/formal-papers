@@ -34,6 +34,8 @@ bijective.
 
 - P. Ara, K. R. Goodearl, and E. Pardo, *$K_0$ of purely infinite simple regular rings*,
   $K$-Theory **26** (2002), no. 1, 69–100, doi:10.1023/A:1016358107918, Theorem 2.4.
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -778,7 +780,7 @@ private def cuntzMatrixMulHom {R : Type u} [Ring R] (x₀ x₁ y₀ y₁ : R)
     let p : R := ∑ i : Fin n, s i * t i
     have hts : ∀ i j : Fin n, t i * s j = if i = j then 1 else 0 := by
       intro i j
-      rw [orthog_word_pair hy₀x₀ hy₁x₁ hy₀x₁ hy₁x₀ i.1 j.1]
+      rw [orthog_word_pair hy₀x₀ hy₁x₁ hy₀x₁ hy₁x₀ i.val j.val]
       by_cases hij : i = j
       · subst hij
         simp

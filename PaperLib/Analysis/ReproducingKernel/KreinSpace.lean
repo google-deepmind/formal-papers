@@ -27,6 +27,11 @@ space `Hp ⊖ Hm` realizing `RKHS.kernel Hp - RKHS.kernel Hm` for disjoint RKHS 
 - `RKHS.diffGenerator`, `RKHS.DiffSpace`, `RKHS.diffMk`, `RKHS.diffIso`, `RKHS.BoolDiffSpace`,
   `RKHS.exists_indefinite_vectors_boolDiffSpace`: Alpay difference space realizing
   `RKHS.kernel Hp - RKHS.kernel Hm` and concrete indefinite witnesses over `Bool`.
+
+## References
+
+* Kenta Kojin, Shuhei Kuwahara, Michio Seto, *Indefinite structure of the Bergman kernel on the
+  open unit disk*, arXiv:2508.17698 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -739,7 +744,7 @@ theorem diffMk_injective :
   rintro ⟨fp, fm⟩ ⟨gp, gm⟩ h; obtain ⟨rfl, rfl⟩ := diffMk_eq_diffMk_iff.mp h; rfl
 
 /-- Coercion of `F : DiffSpace Hp Hm` to `X → V` agrees with its ambient subtype value `F.1`. -/
-theorem coe_diffSpace_eq_val (F : DiffSpace Hp Hm) : (⇑F : X → V) = F.1 := by
+theorem coe_diffSpace_eq_val (F : DiffSpace Hp Hm) : (⇑F : X → V) = F.val := by
   obtain ⟨fp, fm, rfl⟩ := exists_eq_diffMk F
   change diffGenerator Hp Hm ((diffIso Hp Hm).symm (diffMk fp fm)) = _
   rw [diffIso_symm_diffMk]; rfl

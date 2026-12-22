@@ -70,6 +70,12 @@ orthogonality, and the complex unitary Cayley transform, all under standard Lean
   `Matrix.IsSkewHermitian.realCayley_mem_unitaryGroup`,
   `Matrix.IsSkewHermitian.realCayley_realCayley`,
   `Matrix.isSkewHermitian_realCayley_of_mem_unitaryGroup`
+
+## References
+
+* Yingxi Miao, Changjian Xie, *Efficient Hermitian and skew-Hermitian splitting methods for
+  linear systems in micromagnetic simulations*, arXiv:2608.24576 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

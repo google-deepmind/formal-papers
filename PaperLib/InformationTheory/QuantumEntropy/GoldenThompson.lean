@@ -18,7 +18,9 @@ import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Rpow
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 /-!
@@ -61,6 +63,11 @@ establishes:
   `Matrix.IsHermitian.re_trace_exp_add_eq_iff`,
   `Matrix.IsHermitian.re_trace_exp_add_lt_of_not_commute`.
 - `Matrix.exists_goldenThompson_strict_fin_two`.
+
+## References
+
+* Atirat Meunson, Tanapat Deesuwan, *Cumulant-based quantum relative Rényi functional*,
+  arXiv:2606.31205 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,7 +289,7 @@ private lemma exists_unitary_diag_eigenvalues₀_alt {m : ℕ} {A : Matrix (Fin 
     · intro b _ hb; simp [show j ≠ e b from fun h ↦ hb (e.symm_apply_eq.mpr h).symm]
     · intro h; exact absurd (Finset.mem_univ _) h
   let U₀ : Matrix (Fin m) (Fin m) 𝕜 := hA.eigenvectorUnitary
-  refine ⟨U₀ * P, mul_mem hA.eigenvectorUnitary.2 hP_unit, ?_⟩
+  refine ⟨U₀ * P, mul_mem hA.eigenvectorUnitary.property hP_unit, ?_⟩
   have hP_diag : P * diagonal (fun i : Fin m ↦
         (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin m).symm i) : 𝕜)) * Pᴴ =
       diagonal (fun i : Fin m ↦ (hA.eigenvalues i : 𝕜)) := by

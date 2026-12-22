@@ -34,6 +34,12 @@ second-order Krylov subspaces, Taylor moment matching for quadratic matrix penci
 * `Matrix.iteratedDeriv_inv_mul_eq_of_iteratedDeriv_eq`.
 * `Matrix.quadSISOTransfer_krylov_witness_fin_two`,
   `Matrix.not_quadSISOTransfer_krylov_witness_fin_two`.
+
+## References
+
+* Quirin Aumann, Steffen W. R. Werner, *Structured model order reduction for vibro-acoustic
+  problems using interpolation and balancing methods*, arXiv:2201.06518 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -830,12 +836,11 @@ theorem quadSISOTransfer_krylov_witness_fin_two :
   have hK₀_eq : K₀ = diagonal ![(1 : ℂ), 4] := witness_K0_props.1
   have hK₀_unit : IsUnit K₀ := witness_K0_props.2.1
   have hK₀_inv : K₀⁻¹ = diagonal ![(1 : ℂ), 4⁻¹] := witness_K0_props.2.2
-  have hstar4 : (starRingEnd ℂ) 4 = 4 := by apply Complex.ext <;> simp
   have hK₀H_eq : K₀ᴴ = K₀ := by
     rw [hK₀_eq]; ext i j; fin_cases i <;> fin_cases j <;> simp
   have hred₀_eq : Vᴴ * K₀ * V = Matrix.of fun _ _ : Fin 1 ↦ (5 / 4 : ℂ) := by
     rw [hK₀_eq]; ext i j; fin_cases i; fin_cases j
-    simp [V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, hstar4]; norm_num
+    simp [V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply]; norm_num
   have hred₀_unit : IsUnit (Vᴴ * K₀ * V) := by rw [hred₀_eq, isUnit_iff_isUnit_det]; norm_num
   have hkv0 : K₀⁻¹ *ᵥ f = ![1, (4 : ℂ)⁻¹] := by
     rw [hK₀_inv]; ext i; fin_cases i <;> simp [f, mulVec, dotProduct, Fin.sum_univ_two]
@@ -886,20 +891,20 @@ theorem quadSISOTransfer_krylov_witness_fin_two :
       iteratedDeriv_quadSISOTransfer (Vᴴ *ᵥ f) (Vᵀ *ᵥ f) hredK_unit 2]
     have hMhat : Vᴴ * M * V = Matrix.of fun _ _ : Fin 1 ↦ (17 / 16 : ℂ) := by
       ext i j; fin_cases i; fin_cases j
-      simp [M, V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, hstar4]; norm_num
+      simp [M, V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply]; norm_num
     have hChat : Vᴴ * C * V = Matrix.of fun _ _ : Fin 1 ↦ (9 / 8 : ℂ) := by
       ext i j; fin_cases i; fin_cases j
-      simp [C, V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, hstar4]; norm_num
+      simp [C, V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply]; norm_num
     have hKhat : Vᴴ * K * V = Matrix.of fun _ _ : Fin 1 ↦ (5 / 4 : ℂ) := by
       ext i j; fin_cases i; fin_cases j
-      simp [K, V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, hstar4]; norm_num
+      simp [K, V, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply]; norm_num
     have hKhat_inv : (quadPencil (Vᴴ * M * V) (Vᴴ * C * V) (Vᴴ * K * V) 0)⁻¹ =
         Matrix.of fun _ _ : Fin 1 ↦ (4 / 5 : ℂ) := by
       rw [quadPencil_zero, hKhat]
       refine inv_eq_right_inv ?_; ext i j; fin_cases i; fin_cases j; simp [Matrix.mul_apply]
     have hfhat : Vᴴ *ᵥ f = ![5 / 4] := by
       ext i; fin_cases i
-      simp [V, f, mulVec, dotProduct, Fin.sum_univ_two, conjTranspose_apply, hstar4]; norm_num
+      simp [V, f, mulVec, dotProduct, Fin.sum_univ_two, conjTranspose_apply]; norm_num
     have hghat : Vᵀ *ᵥ f = ![5 / 4] := by
       ext i; fin_cases i; simp [V, f, mulVec, dotProduct, Fin.sum_univ_two]; norm_num
     rw [hKhat_inv, hfhat, hghat, hMhat, hChat]

@@ -6,6 +6,7 @@ public import PaperLib.NumericalAnalysis.TimeIntegration.ExponentialIntegrator.P
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Analysis.Matrix.Exponential.Block
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
@@ -31,9 +32,9 @@ and `PaperLib.NumericalAnalysis.TimeIntegration.ExponentialIntegrator.PhiSeries`
   `det_fromBlocks_two_stage_add_one`, `det_exp_smul_ne_neg_one`, `mul_exp_smul_mul_inv`,
   `exp_smul_transpose`, `conj_exp_smul_eq_of_conj_neg_transpose`,
   `det_exp_smul_eq_one_of_conj_neg_transpose`, `conj_exp_smul_eq_of_conj_neg`,
-  `det_exp_smul_eq_one_of_conj_neg`, `exp_fromBlocks_zero`, `det_exp_fromBlocks_zero`,
-  `exp_smul_mul_eq_mul_exp_smul_of_mul_eq`, `trace_mul_eq_zero_of_skew_of_symm`,
-  `det_exp_smul_mul_eq_one_of_skew_of_symm`, `trace_eq_zero_of_det_one_add_half_smul_eq_sub`,
+  `det_exp_smul_eq_one_of_conj_neg`, `det_exp_fromBlocks_zero`,
+  `trace_mul_eq_zero_of_skew_of_symm`, `det_exp_smul_mul_eq_one_of_skew_of_symm`,
+  `trace_eq_zero_of_det_one_add_half_smul_eq_sub`,
   `det_exp_smul_eq_one_of_det_one_add_half_smul_eq_sub`.
 * `NumericalAnalysis` (blocks & $E(hK)$): `blockMatrixOf`, `blockDiagMatrix`, `rowBlockMatrix`,
   `colBlockMatrix`, `diagScalarBlockMatrix`, `finOneStageEquiv`, `finTwoProdEquivSum`,
@@ -209,55 +210,11 @@ theorem det_exp_smul_eq_one_of_conj_neg {P K : Matrix n n ℝ} (hP : IsUnit P.de
     (hK : P * K * P⁻¹ = -K) (h : ℝ) : (NormedSpace.exp (h • K)).det = 1 :=
   det_exp_smul_eq_one_of_trace_neg hP (by rw [hK, Matrix.trace_neg]) h
 
-private lemma fromBlocks_zero_pow (A : Matrix m m ℝ) (B : Matrix n n ℝ) (k : ℕ) :
-    (fromBlocks A (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) B) ^ k =
-      fromBlocks (A ^ k) 0 0 (B ^ k) := by
-  induction k with
-  | zero => simp [fromBlocks_one]
-  | succ k ih => rw [pow_succ, ih, fromBlocks_multiply]; simp [pow_succ]
-
-/-- Exponential of a block-diagonal `2 × 2` real matrix. -/
-theorem exp_fromBlocks_zero (K₁ : Matrix m m ℝ) (K₂ : Matrix n n ℝ) (h : ℝ) :
-    NormedSpace.exp (h • Matrix.fromBlocks K₁ (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) K₂) =
-      Matrix.fromBlocks (NormedSpace.exp (h • K₁)) 0 0 (NormedSpace.exp (h • K₂)) := by
-  rw [fromBlocks_smul, smul_zero, smul_zero]
-  ext (i | i) (j | j)
-  · exact Matrix.exp_apply_eq_of_forall_pow_apply_eq _ _ (Sum.inl i) (Sum.inl j) i j fun k ↦ by
-      rw [fromBlocks_zero_pow]; rfl
-  · exact (exp_apply_hasSum_real _ (Sum.inl i) (Sum.inr j)).unique (by simp [fromBlocks_zero_pow])
-  · exact (exp_apply_hasSum_real _ (Sum.inr i) (Sum.inl j)).unique (by simp [fromBlocks_zero_pow])
-  · exact Matrix.exp_apply_eq_of_forall_pow_apply_eq _ _ (Sum.inr i) (Sum.inr j) i j fun k ↦ by
-      rw [fromBlocks_zero_pow]; rfl
-
 /-- Determinant of the exponential of a block-diagonal `2 × 2` real matrix. -/
 theorem det_exp_fromBlocks_zero (K₁ : Matrix m m ℝ) (K₂ : Matrix n n ℝ) (h : ℝ) :
     (NormedSpace.exp (h • Matrix.fromBlocks K₁ (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) K₂)).det =
       (NormedSpace.exp (h • K₁)).det * (NormedSpace.exp (h • K₂)).det := by
-  rw [exp_fromBlocks_zero, det_fromBlocks_zero₂₁]
-
-/-- Intertwining property of real matrix exponentials: `K * J = J * L` implies
-`exp (t • K) * J = J * exp (t • L)`. -/
-theorem exp_smul_mul_eq_mul_exp_smul_of_mul_eq {K : Matrix m m ℝ} {L : Matrix n n ℝ}
-    {J : Matrix m n ℝ} (hKJ : K * J = J * L) (t : ℝ) :
-    NormedSpace.exp (t • K) * J = J * NormedSpace.exp (t • L) := by
-  have hpow : ∀ k : ℕ, (t • K) ^ k * J = J * (t • L) ^ k := fun k ↦ by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, pow_succ, Matrix.mul_assoc, Matrix.smul_mul, hKJ, ← Matrix.mul_smul,
-        ← Matrix.mul_assoc, ih, Matrix.mul_assoc]
-  ext i j
-  have hL : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) * ((t • K) ^ k * J) i j)
-      ((NormedSpace.exp (t • K) * J) i j) :=
-    (hasSum_sum fun l _ ↦ (exp_apply_hasSum_real (t • K) i l).mul_right (J l j)).congr_fun
-      fun k ↦ by simp [Matrix.mul_apply, Finset.mul_sum, mul_assoc]
-  have hR : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) * (J * (t • L) ^ k) i j)
-      ((J * NormedSpace.exp (t • L)) i j) :=
-    (hasSum_sum fun l _ ↦ (exp_apply_hasSum_real (t • L) l j).mul_left (J i l)).congr_fun
-      fun k ↦ by
-        simp only [Matrix.mul_apply, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun l _ ↦ by ring
-  exact (hL.congr_fun fun k ↦ by rw [hpow k]).unique hR
+  rw [fromBlocks_smul, smul_zero, smul_zero, Matrix.exp_fromBlocks_diagonal, det_fromBlocks_zero₂₁]
 
 /-- For skew-symmetric `J` and symmetric `S` in `Matrix n n ℝ`, `(exp (h • (J * S))).det = 1`. -/
 theorem det_exp_smul_mul_eq_one_of_skew_of_symm {J S : Matrix n n ℝ}
@@ -590,8 +547,8 @@ theorem expDiffBlock_mul_expDiffBlock (c : s → ℝ) (h : ℝ) (K : Matrix n n 
 theorem expDiffBlock_fromBlocks_zero (c : s → ℝ) (h : ℝ) (K₁ : Matrix m m ℝ)
     (K₂ : Matrix n n ℝ) (i j : s) :
     expDiffBlock c h (Matrix.fromBlocks K₁ (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) K₂) i j =
-      Matrix.fromBlocks (expDiffBlock c h K₁ i j) 0 0 (expDiffBlock c h K₂ i j) :=
-  Matrix.exp_fromBlocks_zero K₁ K₂ ((c i - c j) * h)
+      Matrix.fromBlocks (expDiffBlock c h K₁ i j) 0 0 (expDiffBlock c h K₂ i j) := by
+  simp only [expDiffBlock, Matrix.fromBlocks_smul, smul_zero, Matrix.exp_fromBlocks_diagonal]
 
 /-- Conjugating `expDiffBlock c h K i j` by `P` with `P * K * P⁻¹ = -Kᵀ` yields
 `expDiffBlock c (-h) Kᵀ i j`. -/
@@ -617,7 +574,7 @@ theorem expDiffBlock_mul_skew_eq {K J : Matrix n n ℝ} (hKJ : K * J = -J * Kᵀ
     (h : ℝ) (i j : s) : expDiffBlock c h K i j * J = J * (expDiffBlock c h K j i)ᵀ := by
   have hKJ' : K * J = J * (-Kᵀ) := by simpa [Matrix.mul_neg, Matrix.neg_mul] using hKJ
   simp only [expDiffBlock]
-  rw [Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq hKJ', Matrix.exp_smul_transpose, smul_neg,
+  rw [Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul hKJ', Matrix.exp_smul_transpose, smul_neg,
     ← neg_smul]
   congr 3; ring
 
@@ -945,7 +902,8 @@ theorem exp_fromBlocks_damped_oscillatory (h : ℝ) {N Ω Γ : Matrix n n ℝ}
         (dampedOscBlock21 h N Ω Γ) (dampedOscBlock22 h N Γ) := by
   let Lp : Matrix n n ℝ := (1 / 2 : ℝ) • (N + Γ); let Lm : Matrix n n ℝ := (1 / 2 : ℝ) • (N - Γ)
   obtain ⟨hP_unit, hP_inv, hLp_mul, hLpLm, hK_conj⟩ := dampedOsc_diag_conj hΓ hsq hcomm
-  rw [hK_conj, ← Matrix.mul_exp_smul_mul_inv hP_unit h, Matrix.exp_fromBlocks_zero, hP_inv]
+  rw [hK_conj, ← Matrix.mul_exp_smul_mul_inv hP_unit h, Matrix.fromBlocks_smul, smul_zero,
+    Matrix.exp_fromBlocks_diagonal, hP_inv]
   have hΓl : Γ⁻¹ * Γ = 1 := Matrix.nonsing_inv_mul Γ hΓ
   have hΓr : Γ * Γ⁻¹ = 1 := Matrix.mul_nonsing_inv Γ hΓ
   have hN_inv := commute_inv_right hΓ hcomm

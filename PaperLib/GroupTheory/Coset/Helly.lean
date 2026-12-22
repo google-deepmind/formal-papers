@@ -55,6 +55,12 @@ finiteness in $\mathbb{Z}$ and topological closedness in $S^1$ cannot be omitted
   `Circle.inter_inter_hellySharpnessCircleTriple_eq_empty`,
   `Circle.exists_three_isMulCoset_pairwise_inter_inter_empty_circle`: three-coset non-closed
   sharpness witness on `Circle`.
+
+## References
+
+* Jorge Luis Arocha, Javier Bracho, Luis Montejano, *Complex homothetic sections and projections
+  through a Helly type Theorem for cosets of $\S^1$*, arXiv:2310.06206 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

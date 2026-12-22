@@ -22,6 +22,11 @@ identities, and Seidel's contraction along `(n_k)`, its integer gauge form, and 
   `cfBlockDen_contraction_identity`: Plücker determinant splitting identities.
 - `contraction`, `intContraction`, `nums_contraction`, `dens_contraction`, `convs_contraction`,
   `convs'_contraction`, `tendsto_convs_contraction`, `contractionReal`: Seidel's contraction.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

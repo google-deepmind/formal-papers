@@ -59,6 +59,11 @@ Gaussian / Dirac witnesses:
   `MeasureTheory.tendstoInDistribution_of_tendsto_tvDist`
 * `ProbabilityTheory.steinKernel_gaussianPDFReal_unbounded_linear_witness`,
   `MeasureTheory.tvDist_dirac_gaussianReal_continuous_witness`
+
+## References
+
+* N. T. Dung, H. T. P. Thao, *Total variation bounds in the Lindeberg central limit theorem*,
+  arXiv:2511.02391 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

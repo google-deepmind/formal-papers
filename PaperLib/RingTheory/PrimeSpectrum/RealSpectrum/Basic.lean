@@ -64,6 +64,8 @@ $\mathbb{Q}$, and $\mathbb{Z}/2\mathbb{Z}$.
 - M. Marshall, *Positive Polynomials and Sums of Squares*, AMS, 2008.
   DOI: `10.1090/surv/146`.
 - N. Jacobson, *Basic Algebra II*, W. H. Freeman, 1989. ISBN: `0-7167-1933-9`.
+* Jakob Cimprič, *Semiprime and real submodules of arbitrary modules are intersections of prime
+  and real prime submodules*, arXiv:2610.15869 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +196,7 @@ variable (R) in
 /-- Order isomorphism between `RealSpectrum R` and `{P : Subsemiring R // P.IsOrdering}`. -/
 def equivSubtype : RealSpectrum R ≃o {P : Subsemiring R // P.IsOrdering} where
   toFun α := ⟨α.asSubsemiring, α.isOrdering⟩
-  invFun P := ⟨P.1, P.2⟩
+  invFun P := ⟨P.val, P.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -206,7 +208,7 @@ theorem equivSubtype_apply (α : RealSpectrum R) :
 
 @[simp]
 theorem equivSubtype_symm_apply (P : {P : Subsemiring R // P.IsOrdering}) :
-    (equivSubtype R).symm P = ⟨P.1, P.2⟩ := by
+    (equivSubtype R).symm P = ⟨P.val, P.property⟩ := by
   rfl
 
 end CarrierAndOrder
@@ -299,7 +301,7 @@ theorem isFormallyReal_iff_isReal_bot : IsFormallyReal R ↔ (⊥ : Ideal R).IsR
     rw [Ideal.mem_bot] at has ⊢
     have ha2 : a ^ 2 = 0 := IsFormallyReal.eq_zero_of_add_right (IsSquare.sq a).isSumSq hs has
     exact IsReduced.eq_zero a ⟨2, ha2⟩
-  · exact IsFormallyReal.of_eq_zero_of_eq_zero_of_mul_self_add fun {s a} hs has ↦
+  · exact IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs has ↦
       Ideal.mem_bot.mp (h hs (Ideal.mem_bot.mpr (by simpa [sq] using has)))
 
 /-- The intersection of `α.supportIdeal` over all $\alpha \in \mathrm{Sper}(R)$ equals the real

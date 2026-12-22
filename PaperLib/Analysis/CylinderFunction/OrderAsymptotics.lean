@@ -50,6 +50,12 @@ functions of the first kind `Complex.besselJ` and `Real.besselJ`:
   `Real.isBigO_besselJ_neg_natCast_div_stirling_sub_one`,
   `Real.isBigO_deriv_order_besselJ_neg_natCast_sub_one`,
   `Real.isBigO_deriv_order_besselJ_neg_natCast_stirling_sub_one`.
+
+## References
+
+* Mattia Cafasso, Giulio Ruzza, *Integrable equations associated with the finite-temperature
+  deformation of the discrete Bessel point process*, arXiv:2207.01421 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

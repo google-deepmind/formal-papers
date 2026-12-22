@@ -24,6 +24,11 @@ ground sets `V : Finset α`:
 * `HigherBruhat.flippablePackets`, `HigherBruhat.packetFlip`, `HigherBruhat.invSet_packetFlip`,
   `HigherBruhat.UpwardFlip`, `HigherBruhat.ManinSchechtmanLE`,
   `HigherBruhat.instPartialOrderHigherBruhatOrder`
+
+## References
+
+* Daniel Hothem, *Extending higher Bruhat orders to non-longest words in $S_n$*,
+  arXiv:2105.15181 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,13 +365,14 @@ theorem lt_restrict_iff (ρ : FinsetOrder S) (T : Finset β) [DecidablePred (· 
   · exact absurd (fwd h).2.2 (ρ.lt_asymm hab)
 
 private noncomputable def sortListBy (S : Finset β) (r : β → β → Prop) : List β := by
-  classical exact (S.attach.toList.mergeSort fun a b ↦ decide (r a.1 b.1 ∨ a = b)).map Subtype.val
+  classical exact (S.attach.toList.mergeSort fun a b ↦ decide (r a.val b.val ∨
+    a = b)).map Subtype.val
 
 private lemma sortListBy_perm (S : Finset β) (r : β → β → Prop) :
     (sortListBy S r).Perm S.toList := by
   classical
   have hp := (List.mergeSort_perm S.attach.toList
-    (fun a b : ↥S ↦ decide (r a.1 b.1 ∨ a = b))).map Subtype.val
+    (fun a b : ↥S ↦ decide (r a.val b.val ∨ a = b))).map Subtype.val
   have hnd : (S.attach.toList.map Subtype.val).Nodup :=
     S.attach.nodup_toList.map Subtype.val_injective
   exact hp.trans ((List.perm_ext_iff_of_nodup hnd S.nodup_toList).mpr fun x ↦ by
@@ -376,20 +382,21 @@ private lemma sortListBy_pairwise (S : Finset β) (r : β → β → Prop)
     (htr : ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, r a b → r b c → r a c)
     (htot : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → r a b ∨ r b a) : (sortListBy S r).Pairwise r := by
   classical
-  let le : ↥S → ↥S → Bool := fun a b ↦ decide (r a.1 b.1 ∨ a = b)
+  let le : ↥S → ↥S → Bool := fun a b ↦ decide (r a.val b.val ∨ a = b)
   have hle_tr : ∀ a b c : ↥S, le a b = true → le b c = true → le a c = true := by
     rintro a b c hab hbc; simp only [le, decide_eq_true_eq] at hab hbc ⊢
     rcases hab with hab | rfl
     · rcases hbc with hbc | rfl
-      · exact Or.inl (htr a.1 a.2 b.1 b.2 c.1 c.2 hab hbc)
+      · exact Or.inl (htr a.val a.property b.val b.property c.val c.property hab hbc)
       · exact Or.inl hab
     · exact hbc
   have hle_tot : ∀ a b : ↥S, (le a b || le b a) = true := fun a b ↦ by
     simp only [le, Bool.or_eq_true, decide_eq_true_eq]
     by_cases heq : a = b
     · exact Or.inl (Or.inr heq)
-    · exact (htot a.1 a.2 b.1 b.2 (fun h ↦ heq (Subtype.ext h))).imp Or.inl Or.inl
-  have hpw0 : (S.attach.toList.mergeSort le).Pairwise (fun x y : ↥S ↦ r x.1 y.1 ∨ x.1 = y.1) :=
+    · exact (htot a.val a.property b.val b.property (fun h ↦ heq (Subtype.ext h))).imp Or.inl Or.inl
+  have hpw0 : (S.attach.toList.mergeSort le).Pairwise (fun x y : ↥S ↦ r x.val y.val ∨
+    x.val = y.val) :=
     (List.pairwise_mergeSort hle_tr hle_tot S.attach.toList).imp fun {x y} hxy ↦ by
       simp only [le, decide_eq_true_eq] at hxy; exact hxy.imp id (congrArg Subtype.val)
   have hpw1 : (sortListBy S r).Pairwise (fun x y : β ↦ r x y ∨ x = y) :=

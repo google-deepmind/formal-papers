@@ -48,6 +48,11 @@ and the Ford–Mai–Sze main-diagonal characterization of self-conjugate $t$-co
   `YoungDiagram.IsSelfConjugate.isPairCore_iff_mainDiagHooks`,
   `Nat.Partition.IsSelfConjugate.isCore_iff_mainDiagHooks`: Ford–Mai–Sze characterization of
   self-conjugate $t$-cores and $(s, t)$-cores.
+
+## References
+
+* Huan Xiong, Lihong Yang, *A Self-Conjugate Partition Analog of $(t,t+1)$-Core Partitions with
+  Distinct Parts*, arXiv:2503.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -439,21 +444,21 @@ theorem card_ofMainDiagHooks {S : Finset ℕ} (hS : ∀ h ∈ S, Odd h) :
 finite subsets of odd positive integers. -/
 def selfConjugateEquivOddFinset :
     {μ : YoungDiagram // μ.IsSelfConjugate} ≃ {S : Finset ℕ // ∀ h ∈ S, Odd h} where
-  toFun μ := ⟨μ.1.mainDiagHooks, fun _ ↦ μ.2.odd_of_mem_mainDiagHooks⟩
-  invFun S := ⟨ofMainDiagHooks S.1, isSelfConjugate_ofMainDiagHooks S.1⟩
-  left_inv μ := Subtype.ext (ofMainDiagHooks_mainDiagHooks μ.2)
-  right_inv S := Subtype.ext (mainDiagHooks_ofMainDiagHooks S.2)
+  toFun μ := ⟨μ.val.mainDiagHooks, fun _ ↦ μ.property.odd_of_mem_mainDiagHooks⟩
+  invFun S := ⟨ofMainDiagHooks S.val, isSelfConjugate_ofMainDiagHooks S.val⟩
+  left_inv μ := Subtype.ext (ofMainDiagHooks_mainDiagHooks μ.property)
+  right_inv S := Subtype.ext (mainDiagHooks_ofMainDiagHooks S.property)
 
 /-- Forward evaluation of `YoungDiagram.selfConjugateEquivOddFinset`. -/
 @[simp]
 theorem selfConjugateEquivOddFinset_apply (μ : {μ : YoungDiagram // μ.IsSelfConjugate}) :
-    (selfConjugateEquivOddFinset μ : Finset ℕ) = μ.1.mainDiagHooks := rfl
+    (selfConjugateEquivOddFinset μ : Finset ℕ) = μ.val.mainDiagHooks := rfl
 
 /-- Inverse evaluation of `YoungDiagram.selfConjugateEquivOddFinset`. -/
 @[simp]
 theorem selfConjugateEquivOddFinset_symm_apply (S : {S : Finset ℕ // ∀ h ∈ S, Odd h}) :
     ((selfConjugateEquivOddFinset.symm S : {μ : YoungDiagram // μ.IsSelfConjugate}) :
-      YoungDiagram) = ofMainDiagHooks S.1 := rfl
+      YoungDiagram) = ofMainDiagHooks S.val := rfl
 
 end YoungDiagram
 
@@ -464,10 +469,10 @@ self-conjugate Young diagrams. -/
 def selfConjugateEquivYoungDiagram :
     (Σ n : ℕ, {p : n.Partition // p.IsSelfConjugate}) ≃
       {μ : YoungDiagram // μ.IsSelfConjugate} where
-  toFun x := ⟨YoungDiagram.ofPartition x.2.1, isSelfConjugate_iff_ofPartition.mp x.2.2⟩
-  invFun μ := ⟨μ.1.card, ⟨TauCeti.shapePartition μ.1, by
+  toFun x := ⟨YoungDiagram.ofPartition x.2.val, isSelfConjugate_iff_ofPartition.mp x.2.property⟩
+  invFun μ := ⟨μ.val.card, ⟨TauCeti.shapePartition μ.val, by
     rw [isSelfConjugate_iff_ofPartition, TauCeti.ofPartition_shapePartition]
-    exact μ.2⟩⟩
+    exact μ.property⟩⟩
   left_inv x := by
     rcases x with ⟨n, ⟨p, hp⟩⟩
     have key : ∀ {m : ℕ} (hm : m = n) (q : m.Partition) (hq : q.IsSelfConjugate),
@@ -477,19 +482,19 @@ def selfConjugateEquivYoungDiagram :
       exact congrArg (fun r ↦ (⟨m, r⟩ : Σ k : ℕ, {r : k.Partition // r.IsSelfConjugate}))
         (Subtype.ext (Nat.Partition.ext hparts))
     exact key (YoungDiagram.card_ofPartition p) _ _ (by simp)
-  right_inv μ := Subtype.ext (TauCeti.ofPartition_shapePartition μ.1)
+  right_inv μ := Subtype.ext (TauCeti.ofPartition_shapePartition μ.val)
 
 /-- Forward evaluation of `Nat.Partition.selfConjugateEquivYoungDiagram`. -/
 @[simp]
 theorem selfConjugateEquivYoungDiagram_apply
     (x : Σ n : ℕ, {p : n.Partition // p.IsSelfConjugate}) :
-    (selfConjugateEquivYoungDiagram x : YoungDiagram) = YoungDiagram.ofPartition x.2.1 := rfl
+    (selfConjugateEquivYoungDiagram x : YoungDiagram) = YoungDiagram.ofPartition x.2.val := rfl
 
 /-- Inverse evaluation size of `Nat.Partition.selfConjugateEquivYoungDiagram`. -/
 @[simp]
 theorem selfConjugateEquivYoungDiagram_symm_fst
     (μ : {μ : YoungDiagram // μ.IsSelfConjugate}) :
-    (selfConjugateEquivYoungDiagram.symm μ).1 = μ.1.card := rfl
+    (selfConjugateEquivYoungDiagram.symm μ).1 = μ.val.card := rfl
 
 /-- **Self-conjugate odd-set bijection for integer partitions**: graded self-conjugate partitions
 `(n, p)` correspond bijectively to finite subsets `S` of odd positive integers (with `n = ∑ S`). -/
@@ -501,13 +506,13 @@ def selfConjugateEquivOddFinset :
 @[simp]
 theorem selfConjugateEquivOddFinset_apply
     (x : Σ n : ℕ, {p : n.Partition // p.IsSelfConjugate}) :
-    (selfConjugateEquivOddFinset x : Finset ℕ) = (YoungDiagram.ofPartition x.2.1).mainDiagHooks :=
+    (selfConjugateEquivOddFinset x : Finset ℕ) = (YoungDiagram.ofPartition x.2.val).mainDiagHooks :=
   rfl
 
 /-- Inverse evaluation size of `Nat.Partition.selfConjugateEquivOddFinset`. -/
 @[simp]
 theorem selfConjugateEquivOddFinset_symm_fst (S : {S : Finset ℕ // ∀ h ∈ S, Odd h}) :
-    (selfConjugateEquivOddFinset.symm S).1 = (YoungDiagram.ofMainDiagHooks S.1).card := rfl
+    (selfConjugateEquivOddFinset.symm S).1 = (YoungDiagram.ofMainDiagHooks S.val).card := rfl
 
 end Nat.Partition
 

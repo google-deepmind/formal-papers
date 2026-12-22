@@ -54,6 +54,8 @@ centroid. All results are proved unconditionally under standard Lean axioms.
   York (1999), doi:10.1007/978-1-4612-0525-8.
 * M. Brešar, *Introduction to Noncommutative Algebra*, Universitext, Springer, Cham (2014),
   doi:10.1007/978-3-319-08693-4.
+* Xiaofei Qi, Jinchuan Hou, *Strong skew commutativity preserving maps on von Neumann algebras*,
+  arXiv:1204.1841 (2012) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -203,7 +205,7 @@ theorem algebraMap_apply (c : ExtendedCentroid R) :
 `Subring.center (MaxLeftQuotient R)`. -/
 def equivCenter : ExtendedCentroid R ≃+* Subring.center (MaxLeftQuotient R) where
   toFun c := ⟨c.val, c.mem_center⟩
-  invFun z := ⟨z.1, z.2⟩
+  invFun z := ⟨z.val, z.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -215,12 +217,12 @@ theorem equivCenter_apply (c : ExtendedCentroid R) :
 
 @[simp]
 theorem equivCenter_symm_apply_val (z : Subring.center (MaxLeftQuotient R)) :
-    (equivCenter.symm z).val = z.1 := by rfl
+    (equivCenter.symm z).val = z.val := by rfl
 
 /-- Canonical embedding of the center `Subring.center R` into `ExtendedCentroid R`. -/
 def centerHom : Subring.center R →+* ExtendedCentroid R where
-  toFun z := ⟨MaxLeftQuotient.coeHom z.1,
-    MaxLeftQuotient.coeHom_mem_center_of_mem_center z.2⟩
+  toFun z := ⟨MaxLeftQuotient.coeHom z.val,
+    MaxLeftQuotient.coeHom_mem_center_of_mem_center z.property⟩
   map_one' := by ext; exact map_one MaxLeftQuotient.coeHom
   map_mul' _ _ := by ext; exact map_mul MaxLeftQuotient.coeHom _ _
   map_zero' := by ext; exact map_zero MaxLeftQuotient.coeHom
@@ -228,7 +230,7 @@ def centerHom : Subring.center R →+* ExtendedCentroid R where
 
 @[simp]
 theorem centerHom_apply_val (z : Subring.center R) :
-    (centerHom z).val = MaxLeftQuotient.coeHom z.1 := by rfl
+    (centerHom z).val = MaxLeftQuotient.coeHom z.val := by rfl
 
 /-- The canonical embedding `centerHom : Subring.center R →+* ExtendedCentroid R` is injective. -/
 theorem centerHom_injective : Function.Injective (centerHom (R := R)) := by
@@ -693,7 +695,7 @@ theorem eq_zero_of_sum_mul_coeHom_mul_eq_zero_of_linearIndependent_left
     Module.Finite.span_of_finite (ExtendedCentroid R) (Set.finite_range Q)
   let b := Module.finBasis (ExtendedCentroid R) W
   let m := Module.finrank (ExtendedCentroid R) W
-  let B : Fin m → MaxLeftQuotient R := fun j ↦ (b j).1
+  let B : Fin m → MaxLeftQuotient R := fun j ↦ (b j).val
   have hB : LinearIndependent (ExtendedCentroid R) B :=
     b.linearIndependent.map' W.subtype (Submodule.ker_subtype W)
   let c : Fin n → Fin m → ExtendedCentroid R :=
@@ -781,10 +783,10 @@ private lemma exists_basis_sum_elim_of_span {V : Type*} [AddCommGroup V]
         B i = ∑ s : Fin k, γ s • E s + ∑ t : Fin r, β t • U t) := by
   let bW := Module.finBasis (ExtendedCentroid R) W
   let k := Module.finrank (ExtendedCentroid R) W
-  let E : Fin k → V := fun s ↦ (bW s).1
+  let E : Fin k → V := fun s ↦ (bW s).val
   have hE : LinearIndependent (ExtendedCentroid R) E :=
     bW.linearIndependent.map' W.subtype (Submodule.ker_subtype W)
-  have hW_mem : ∀ s : Fin k, E s ∈ W := fun s ↦ (bW s).2
+  have hW_mem : ∀ s : Fin k, E s ∈ W := fun s ↦ (bW s).property
   have hW_rep : ∀ w ∈ W, ∃ α : Fin k → ExtendedCentroid R, w = ∑ s : Fin k, α s • E s := by
     intro w hw
     refine ⟨fun s ↦ bW.repr ⟨w, hw⟩ s, ?_⟩
@@ -796,23 +798,23 @@ private lemma exists_basis_sum_elim_of_span {V : Type*} [AddCommGroup V]
     Module.Finite.span_of_finite (ExtendedCentroid R) (Set.finite_range _)
   let bq := Module.finBasis (ExtendedCentroid R) Vq
   let r := Module.finrank (ExtendedCentroid R) Vq
-  have hu_mem : ∀ t : Fin r, ∃ u : V, W.mkQ u = (bq t).1 :=
-    fun t ↦ W.mkQ_surjective (bq t).1
+  have hu_mem : ∀ t : Fin r, ∃ u : V, W.mkQ u = (bq t).val :=
+    fun t ↦ W.mkQ_surjective (bq t).val
   choose U hU using hu_mem
   have hEU : LinearIndependent (ExtendedCentroid R) (Sum.elim E U) := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
-    have hq_sum : ∑ t : Fin r, g (Sum.inr t) • (bq t).1 = 0 := by
+    have hq_sum : ∑ t : Fin r, g (Sum.inr t) • (bq t).val = 0 := by
       have hmk := congrArg W.mkQ hg
       rw [map_zero, map_sum, Fintype.sum_sum_type] at hmk
       simp only [Sum.elim_inl, Sum.elim_inr] at hmk
       have hE0 : ∑ s : Fin k, W.mkQ (g (Sum.inl s) • E s) = 0 :=
         Finset.sum_eq_zero fun s _ ↦ by
-          rw [map_smul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero W).mpr (bW s).2,
+          rw [map_smul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero W).mpr (bW s).property,
             smul_zero]
       rw [hE0, zero_add] at hmk
       simpa only [map_smul, hU] using hmk
-    have hq_indep : LinearIndependent (ExtendedCentroid R) (fun t : Fin r ↦ (bq t).1) :=
+    have hq_indep : LinearIndependent (ExtendedCentroid R) (fun t : Fin r ↦ (bq t).val) :=
       bq.linearIndependent.map' Vq.subtype (Submodule.ker_subtype Vq)
     have hg_right : ∀ t : Fin r, g (Sum.inr t) = 0 :=
       linearIndependent_iff'.mp hq_indep Finset.univ (fun t ↦ g (Sum.inr t)) hq_sum

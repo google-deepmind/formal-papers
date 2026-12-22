@@ -31,6 +31,11 @@ Thue–Morse morphism `TauCeti.thueMorseMorphism`:
   `List.restivoSalemi_factorization_unique`.
 - `List.baseOverlapFreeSquares`, `List.isOverlapFreeWord_and_isWordSquare_iff`,
   `List.exists_length_of_isOverlapFreeWord_isWordSquare`.
+
+## References
+
+* Jeffrey Shallit, *Ten Squares Force an Overlap*, arXiv:2605.28570 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

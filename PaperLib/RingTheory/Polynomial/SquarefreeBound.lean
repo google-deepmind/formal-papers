@@ -51,6 +51,9 @@ It also provides concrete `(ℤ, ℚ)` witnesses demonstrating both sides of the
   Communications in Algebra, 2020, DOI `10.1080/00927872.2019.1705474`.
 * S. Frisch, S. Nakato, and R. Rissner, *Split absolutely irreducible integer-valued polynomials
   over discrete valuation domains*, Journal of Algebra, 2022, DOI `10.1016/j.jalgebra.2022.03.006`.
+* Sarah Nakato, Roswitha Rissner, *Irreducible integer-valued polynomials with prescribed
+  minimal power that factors non-uniquely*, arXiv:2405.16131 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -313,7 +316,8 @@ private lemma squarefree_of_irreducible_of_hasSquarefreeDenom {D K : Type*} [Com
     simpa only [pow_one] using pow_dvd_of_squarefree_of_forall_prime_pow_dvd hb_sq 1
       fun p hp hpb ↦ by
         rw [pow_one]
-        have hbf := (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp (hred.eq ▸ F.2) a
+        have hbf := (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp
+            (hred.eq ▸ F.property) a
         have hpf : p ∣ q.eval a * h.eval a := by simpa only [hf_qh, eval_mul] using hpb.trans hbf
         exact (hp.dvd_or_dvd hpf).elim (fun hpq ↦ hpq.trans ((evalRingHom a).map_dvd ⟨r, rfl⟩)) id
   let H : intValued D K := ⟨C (algebraMap D K b)⁻¹ * h.map (algebraMap D K),
@@ -395,7 +399,8 @@ private lemma exists_edge_of_denom_prime {D K : Type*} [CommRing D] [IsDomain D]
     (hpj j).not_isUnit (hb_sq (pj j) (hb_eq ▸ mul_dvd_mul_left (pj j) hdiv))
   have hdiv_F : ∀ a : D, pj j ∣ intValuedEvalAlgHom (IsFractionRing.injective D K) a F :=
     fun a ↦ by
-      have hbf := (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp (hred.eq ▸ F.2) a
+      have hbf := (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp
+          (hred.eq ▸ F.property) a
       have hprod_eval : Associated (∏ i : Fin k, (fi i).eval a) (f.eval a) := by
         have hm := hf_prod.map (evalRingHom a).toMonoidHom
         simpa only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
@@ -418,7 +423,8 @@ private lemma exists_edge_of_denom_prime {D K : Type*} [CommRing D] [IsDomain D]
         simpa only [sq, hw, hb_eq, mul_assoc] using hpj_sq_f
       obtain ⟨w', rfl⟩ := ((hpj j).dvd_or_dvd ⟨z, mul_left_cancel₀ (hpj j).ne_zero
         (by simpa [mul_assoc] using hz)⟩).resolve_left hpb'
-      have hmem : C (algebraMap D K b)⁻¹ * f.map (algebraMap D K) ∈ intValued D K := hred.eq ▸ F.2
+      have hmem : C (algebraMap D K b)⁻¹ * f.map (algebraMap D K) ∈ intValued D K :=
+          hred.eq ▸ F.property
       have hF' : (⟨C (algebraMap D K b)⁻¹ * f.map (algebraMap D K), hmem⟩ : intValued D K) = F :=
         Subtype.ext hred.eq.symm
       exact ⟨w', mul_left_cancel₀ hred.ne_zero
@@ -447,7 +453,7 @@ private lemma mem_intValued_weighted_prod_of_no_crossing {D K : Type*} [CommRing
   rw [C_inv_mul_map_mem_intValued_iff_forall_dvd
     (mul_ne_zero (pow_ne_zero 2 hd₁₂_sq.of_mul_left.ne_zero) hd₁₂_sq.of_mul_right.ne_zero)]
   intro a
-  have hbf := (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp (hred.eq ▸ F.2) a
+  have hbf := (C_inv_mul_map_mem_intValued_iff_forall_dvd hred.ne_zero).mp (hred.eq ▸ F.property) a
   have hg_eval_assoc : Associated (g₁.eval a * g₂.eval a) (f.eval a) := by
     have hm := hg₁₂_assoc.map (evalRingHom a).toMonoidHom
     simpa only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
@@ -613,7 +619,7 @@ private lemma le_of_bipartiteEdge {D K : Type*} [CommRing D] [IsDomain D] [Field
     (hγ : Associated d (∏ j : Fin m, pj j ^ γ j))
     {j : Fin m} {i : Fin k} (hE : bipartiteEdge fi pj j i) : γ j ≤ α i := by
   obtain ⟨a, ha_dvd, ha_nsq, ha_other⟩ := hE
-  have hd_eval := (C_inv_mul_map_mem_intValued_iff_forall_dvd hr.ne_zero).mp (hr.eq ▸ H.2) a
+  have hd_eval := (C_inv_mul_map_mem_intValued_iff_forall_dvd hr.ne_zero).mp (hr.eq ▸ H.property) a
   have hpj_dvd_h : pj j ^ γ j ∣ h.eval a :=
     ((pow_dvd_prod_pow_iff (fun t _ ↦ hpj t) (fun _ _ _ _ hne ↦ hpj_pair hne)
       (Finset.mem_univ j)).mpr le_rfl).trans (hγ.symm.dvd.trans hd_eval)
@@ -843,7 +849,7 @@ theorem irreducible_ringChoose_X_two_intValued :
     fun {p d P} hPred hPimg hp1 h2d ↦ by
       obtain ⟨a₁, a₀, hp⟩ := exists_eq_X_add_C_of_natDegree_le_one hp1.le
       have hev := fun a : ℤ ↦ h2d.trans
-        ((C_inv_mul_map_mem_intValued_iff_forall_dvd hPred.ne_zero).mp (hPred.eq ▸ P.2) a)
+        ((C_inv_mul_map_mem_intValued_iff_forall_dvd hPred.ne_zero).mp (hPred.eq ▸ P.property) a)
       obtain ⟨k₀, hk₀⟩ : 2 ∣ a₀ := by simpa [hp] using hev 0
       obtain ⟨k₁, hk₁⟩ : 2 ∣ a₁ + a₀ := by simpa [hp] using hev 1
       exact Int.prime_two.not_isUnit (hPred.isPrimitive_of_isImagePrimitive hPimg 2
@@ -1037,8 +1043,10 @@ theorem irreducible_half_X_mul_X_sq_add_three :
     reducedFraction_mul_split isImagePrimitive_half_X_mul_X_sq_add_three hred hGH hnot.1 hnot.2
   obtain ⟨α₀, α₁, β₀, β₁, hs0, hs1, hga, hhb, hnz_a, hnz_b⟩ :=
     split_X_pow_mul_X_sq_add_three 1 hg_pos hh_pos (by simpa using hgh_assoc)
-  have hG_eval := (C_inv_mul_map_mem_intValued_iff_forall_dvd hGred.ne_zero).mp (hGred.eq ▸ G.2)
-  have hH_eval := (C_inv_mul_map_mem_intValued_iff_forall_dvd hHred.ne_zero).mp (hHred.eq ▸ H.2)
+  have hG_eval :=
+      (C_inv_mul_map_mem_intValued_iff_forall_dvd hGred.ne_zero).mp (hGred.eq ▸ G.property)
+  have hH_eval :=
+      (C_inv_mul_map_mem_intValued_iff_forall_dvd hHred.ne_zero).mp (hHred.eq ▸ H.property)
   have hcases : (Associated g X ∧ Associated h (X ^ 2 + 3)) ∨
       (Associated g (X ^ 2 + 3) ∧ Associated h X) := by
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (by omega : α₀ ≤ 1) with rfl | rfl <;>
@@ -1098,8 +1106,10 @@ private lemma irreducible_quarter_X_sq_mul_X_sq_add_three :
     reducedFraction_mul_split himg hred hAB hnot.1 hnot.2
   obtain ⟨α₀, α₁, β₀, β₁, hs0, hs1, haa, hbb, hnz_a, hnz_b⟩ :=
     split_X_pow_mul_X_sq_add_three 2 ha_pos hb_pos hab_assoc
-  have hA_eval := (C_inv_mul_map_mem_intValued_iff_forall_dvd hAred.ne_zero).mp (hAred.eq ▸ A.2)
-  have hB_eval := (C_inv_mul_map_mem_intValued_iff_forall_dvd hBred.ne_zero).mp (hBred.eq ▸ B.2)
+  have hA_eval :=
+      (C_inv_mul_map_mem_intValued_iff_forall_dvd hAred.ne_zero).mp (hAred.eq ▸ A.property)
+  have hB_eval :=
+      (C_inv_mul_map_mem_intValued_iff_forall_dvd hBred.ne_zero).mp (hBred.eq ▸ B.property)
   have hfail4 : ∀ {p₁ p₂ : ℤ[X]} {d₁ d₂ : ℤ}, (∀ x : ℤ, d₁ ∣ p₁.eval x) →
       (∀ x : ℤ, d₂ ∣ p₂.eval x) → Associated (d₁ * d₂) 4 → (∃ e : ℕ, Associated p₁ (X ^ e)) →
       (Associated p₂ (X ^ 2 + 3) ∨ Associated p₂ (X * (X ^ 2 + 3))) → False := by

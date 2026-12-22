@@ -31,6 +31,8 @@ hole graph `K_{x + 2km} \ K_x` admits a `C_m`-decomposition.
 
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,8 +314,8 @@ theorem twoBlock_hole_decomp_of_capacity {m y k' : ℕ} (hm_odd : Odd m) (hm7 : 
     have h2 : ∑ r, (b₀ r + b₁ r) = e := by simp_rw [h1]; exact hb_sum
     rw [Finset.sum_add_distrib, hb₀_sum] at h2; dsimp [e₁]; omega
   let Sr : Fin g → Finset (Fin y) := fun r ↦ (Finset.range (s r)).attach.image fun j ↦
-    ⟨prefixSum s r + j.1, by
-      have := prefixSum_add_le_sum s r; have := Finset.mem_range.1 j.2; omega⟩
+    ⟨prefixSum s r + j.val, by
+      have := prefixSum_add_le_sum s r; have := Finset.mem_range.1 j.property; omega⟩
   let Cr : Fin g → Finset (ZMod m) := fun r ↦
     (Finset.univ : Finset (Fin (a r))).image fun j ↦ (prefixSum a r : ZMod m) + (j.val : ZMod m)
   let D₀r : Fin g → Finset ℕ :=

@@ -29,6 +29,11 @@ enumerative recurrence `|I_n| = n! - ∑_{i=1}^{n-1} |I_i| (n - i)!`.
   `Combinatorics.sum_card_indecomposablePerms_mul_factorial`,
   `Combinatorics.card_indecomposablePerms_eq_factorial_sub`: finset of indecomposable permutations
   and King's 2006 decomposition recurrence.
+
+## References
+
+* Jonathan Parlett, *Fixed Point Homing Shuffles*, arXiv:2410.22548 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -138,26 +143,26 @@ theorem prefixStabilizedSize_le {n : ℕ} [NeZero n] (w : Perm (Fin n)) :
   simp [prefixStabilizedSize]
 
 private lemma set_lt_succ_eq_coe_Iic {n : ℕ} (k : Fin n) :
-    {i : Fin n | i.val < k.1 + 1} = (Finset.Iic k : Set (Fin n)) := by
+    {i : Fin n | i.val < k.val + 1} = (Finset.Iic k : Set (Fin n)) := by
   ext i
   simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_Iic, Fin.le_iff_val_le_val]
   omega
 
 /-- Pointwise order characterization of `Dynamics.IsIrreduciblePerm` valid for all `n : ℕ`. -/
 theorem isIrreduciblePerm_iff_forall_le {n : ℕ} (w : Perm (Fin n)) :
-    Dynamics.IsIrreduciblePerm w ↔ ∀ k : Fin n, (∀ x ≤ k, w x ≤ k) → k.1 + 1 = n := by
+    Dynamics.IsIrreduciblePerm w ↔ ∀ k : Fin n, (∀ x ≤ k, w x ≤ k) → k.val + 1 = n := by
   rw [Dynamics.isIrreduciblePerm_iff]
   constructor
   · intro h k hk
     by_contra hne
-    have hkn : k.1 + 1 < n := Nat.lt_of_le_of_ne k.isLt hne
+    have hkn : k.val + 1 < n := Nat.lt_of_le_of_ne k.isLt hne
     have himg : (Finset.Iic k).image w = Finset.Iic k := (image_Iic_eq_iff_forall_le w k).mpr hk
-    have hset : w '' {i : Fin n | i.val < k.1 + 1} = {i : Fin n | i.val < k.1 + 1} := by
+    have hset : w '' {i : Fin n | i.val < k.val + 1} = {i : Fin n | i.val < k.val + 1} := by
       rw [set_lt_succ_eq_coe_Iic k, ← Finset.coe_image, himg]
-    exact h (k.1 + 1) (Nat.succ_pos _) hkn hset
+    exact h (k.val + 1) (Nat.succ_pos _) hkn hset
   · intro h m hm1 hmn heq
     let k : Fin n := ⟨m - 1, by omega⟩
-    have hsucc : k.1 + 1 = m := by dsimp [k]; omega
+    have hsucc : k.val + 1 = m := by dsimp [k]; omega
     have hset : ((Finset.Iic k).image w : Set (Fin n)) = (Finset.Iic k : Set (Fin n)) := by
       rw [Finset.coe_image, ← set_lt_succ_eq_coe_Iic k, hsucc, heq]
     have himg : (Finset.Iic k).image w = Finset.Iic k := Finset.coe_inj.mp hset
@@ -166,10 +171,10 @@ theorem isIrreduciblePerm_iff_forall_le {n : ℕ} (w : Perm (Fin n)) :
 
 /-- For `n ≥ 1`, `Dynamics.IsIrreduciblePerm w` holds iff `w.prefixMinCut` is `n - 1`. -/
 theorem isIrreduciblePerm_iff_prefixMinCut_add_one {n : ℕ} [NeZero n] (w : Perm (Fin n)) :
-    Dynamics.IsIrreduciblePerm w ↔ w.prefixMinCut.1 + 1 = n := by
+    Dynamics.IsIrreduciblePerm w ↔ w.prefixMinCut.val + 1 = n := by
   rw [isIrreduciblePerm_iff_forall_le]
   refine ⟨fun h ↦ h w.prefixMinCut (prefixMinCut_spec w), fun h k hk ↦ ?_⟩
-  have hle : w.prefixMinCut.1 ≤ k.1 := Fin.le_iff_val_le_val.mp (prefixMinCut_le_of_forall hk)
+  have hle : w.prefixMinCut.val ≤ k.val := Fin.le_iff_val_le_val.mp (prefixMinCut_le_of_forall hk)
   omega
 
 /-- For `n ≥ 1`, `Dynamics.IsIrreduciblePerm w` holds iff `w.prefixStabilizedSize = n`. -/
@@ -191,8 +196,8 @@ theorem isIrreduciblePerm_of_apply_last_eq_zero {n : ℕ} [NeZero n] (w : Perm (
   obtain ⟨x, hxk, hwx⟩ := Finset.mem_image.mp h0
   have hx_eq : x = ⟨n - 1, Nat.sub_lt (NeZero.pos n) Nat.one_pos⟩ :=
     w.injective (hwx.trans hw.symm)
-  have hle : n - 1 ≤ k.1 := Fin.le_iff_val_le_val.mp (hx_eq ▸ Finset.mem_Iic.mp hxk)
-  have hlt : k.1 < n := k.isLt
+  have hle : n - 1 ≤ k.val := Fin.le_iff_val_le_val.mp (hx_eq ▸ Finset.mem_Iic.mp hxk)
+  have hlt : k.val < n := k.isLt
   omega
 
 end Equiv.Perm
@@ -205,14 +210,14 @@ open Equiv.Perm
 `0 < n` (`∅` for `n = 0`). -/
 @[expose] def indecomposablePerms (n : ℕ) : Finset (Perm (Fin n)) :=
   if 0 < n then Finset.univ.filter fun w : Perm (Fin n) ↦ ∀ k : Fin n, (∀ x ≤ k, w x ≤ k) →
-    k.1 + 1 = n
+    k.val + 1 = n
   else ∅
 
 /-- Definitional unfolding of `indecomposablePerms`. -/
 theorem indecomposablePerms_def (n : ℕ) :
     indecomposablePerms n =
       if 0 < n then
-        Finset.univ.filter fun w : Perm (Fin n) ↦ ∀ k : Fin n, (∀ x ≤ k, w x ≤ k) → k.1 + 1 = n
+        Finset.univ.filter fun w : Perm (Fin n) ↦ ∀ k : Fin n, (∀ x ≤ k, w x ≤ k) → k.val + 1 = n
       else ∅ := rfl
 
 /-- Membership in `indecomposablePerms n` is equivalent to
@@ -243,30 +248,30 @@ private def prefixGlue {n k : ℕ} (hk : k ≤ n) (u : Perm (Fin k)) (v : Perm (
   Equiv.permCongr (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hk))) (Equiv.sumCongr u v)
 
 private lemma prefixGlue_apply_of_lt {n k : ℕ} (hk : k ≤ n) (u : Perm (Fin k))
-    (v : Perm (Fin (n - k))) {x : Fin n} (hx : x.1 < k) :
-    prefixGlue hk u v x = ⟨(u ⟨x.1, hx⟩).1, lt_of_lt_of_le (u _).isLt hk⟩ := by
+    (v : Perm (Fin (n - k))) {x : Fin n} (hx : x.val < k) :
+    prefixGlue hk u v x = ⟨(u ⟨x.val, hx⟩).val, lt_of_lt_of_le (u _).isLt hk⟩ := by
   let e : Fin k ⊕ Fin (n - k) ≃ Fin n := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hk))
-  have h0 : prefixGlue hk u v x = prefixGlue hk u v (e (Sum.inl ⟨x.1, hx⟩)) :=
+  have h0 : prefixGlue hk u v x = prefixGlue hk u v (e (Sum.inl ⟨x.val, hx⟩)) :=
     congrArg (prefixGlue hk u v) (Fin.ext rfl)
   refine h0.trans ?_
   simp only [prefixGlue, permCongr_apply]
-  change e (Equiv.sumCongr u v (e.symm (e (Sum.inl ⟨x.1, hx⟩)))) = _
+  change e (Equiv.sumCongr u v (e.symm (e (Sum.inl ⟨x.val, hx⟩)))) = _
   rw [Equiv.symm_apply_apply]
   rfl
 
 private lemma prefixGlue_apply_of_le {n k : ℕ} (hk : k ≤ n) (u : Perm (Fin k))
-    (v : Perm (Fin (n - k))) {x : Fin n} (hx : k ≤ x.1) :
+    (v : Perm (Fin (n - k))) {x : Fin n} (hx : k ≤ x.val) :
     prefixGlue hk u v x =
-      ⟨k + (v ⟨x.1 - k, by have := x.isLt; omega⟩).1,
-        by have := (v ⟨x.1 - k, by have := x.isLt; omega⟩).isLt; omega⟩ := by
+      ⟨k + (v ⟨x.val - k, by have := x.isLt; omega⟩).val,
+        by have := (v ⟨x.val - k, by have := x.isLt; omega⟩).isLt; omega⟩ := by
   let e : Fin k ⊕ Fin (n - k) ≃ Fin n := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hk))
-  have hx_eq : x = e (Sum.inr ⟨x.1 - k, by have := x.isLt; omega⟩) := by
+  have hx_eq : x = e (Sum.inr ⟨x.val - k, by have := x.isLt; omega⟩) := by
     ext
-    change x.1 = k + (x.1 - k)
+    change x.val = k + (x.val - k)
     omega
   refine (congrArg (prefixGlue hk u v) hx_eq).trans ?_
   simp only [prefixGlue, permCongr_apply]
-  change e (Equiv.sumCongr u v (e.symm (e (Sum.inr ⟨x.1 - k, by have := x.isLt; omega⟩)))) = _
+  change e (Equiv.sumCongr u v (e.symm (e (Sum.inr ⟨x.val - k, by have := x.isLt; omega⟩)))) = _
   rw [Equiv.symm_apply_apply]
   ext
   rfl
@@ -277,21 +282,21 @@ private lemma prefixMinCut_prefixGlue {n k : ℕ} [NeZero n] (hk1 : 1 ≤ k) (hk
   have hu' := (isIrreduciblePerm_iff_forall_le u).mp hu
   rw [prefixMinCut_eq_iff]
   refine ⟨fun x hx ↦ ?_, fun j hj hforall ↦ ?_⟩
-  · have hx' : x.1 < k := by
+  · have hx' : x.val < k := by
       have := Fin.le_iff_val_le_val.mp hx
       dsimp at this
       omega
     rw [prefixGlue_apply_of_lt hk u v hx']
     exact Fin.le_iff_val_le_val.mpr (Nat.le_pred_of_lt (u _).isLt)
-  · have hj' : j.1 < k - 1 := Fin.lt_def.mp hj
-    let j' : Fin k := ⟨j.1, by omega⟩
-    have hj'_ne : j'.1 + 1 ≠ k := by
+  · have hj' : j.val < k - 1 := Fin.lt_def.mp hj
+    let j' : Fin k := ⟨j.val, by omega⟩
+    have hj'_ne : j'.val + 1 ≠ k := by
       dsimp [j']
       omega
     have hex : ¬ ∀ y ≤ j', u y ≤ j' := fun hall ↦ hj'_ne (hu' j' hall)
     push Not at hex
     obtain ⟨y, hyj, hjy⟩ := hex
-    let x : Fin n := ⟨y.1, lt_of_lt_of_le y.isLt hk⟩
+    let x : Fin n := ⟨y.val, lt_of_lt_of_le y.isLt hk⟩
     have hx_le : x ≤ j := Fin.le_iff_val_le_val.mpr (Fin.le_iff_val_le_val.mp hyj)
     have hgx := hforall x hx_le
     rw [prefixGlue_apply_of_lt hk u v
@@ -319,76 +324,78 @@ private lemma prefixSplit_of_prefixStabilizedSize {n : ℕ} [NeZero n] (w : Perm
   set k : ℕ := w.prefixStabilizedSize
   have hk1 : 1 ≤ k := one_le_prefixStabilizedSize w
   have hk : k ≤ n := prefixStabilizedSize_le w
-  have hw_lt : ∀ x : Fin n, x.1 < k → (w x).1 < k := by
+  have hw_lt : ∀ x : Fin n, x.val < k → (w x).val < k := by
     intro x hx
-    change x.1 < w.prefixMinCut.1 + 1 at hx
+    change x.val < w.prefixMinCut.val + 1 at hx
     have hle := Fin.le_iff_val_le_val.mp
       (prefixMinCut_spec w x (Fin.le_iff_val_le_val.mpr (by omega)))
-    change (w x).1 < w.prefixMinCut.1 + 1; omega
-  have hwinv_lt : ∀ y : Fin n, y.1 < k → (w.symm y).1 < k := by
+    change (w x).val < w.prefixMinCut.val + 1; omega
+  have hwinv_lt : ∀ y : Fin n, y.val < k → (w.symm y).val < k := by
     intro y hy
-    change y.1 < w.prefixMinCut.1 + 1 at hy
+    change y.val < w.prefixMinCut.val + 1 at hy
     have hy_mem : y ∈ (Finset.Iic w.prefixMinCut).image w := by
       rw [image_Iic_prefixMinCut w, Finset.mem_Iic]; exact Fin.le_iff_val_le_val.mpr (by omega)
     obtain ⟨x, hx, hxy⟩ := Finset.mem_image.mp hy_mem
     have hxeq : w.symm y = x := hxy ▸ w.symm_apply_apply x
     have hx' := Fin.le_iff_val_le_val.mp (Finset.mem_Iic.mp hx)
-    rw [hxeq]; change x.1 < w.prefixMinCut.1 + 1; omega
-  have hw_ge : ∀ x : Fin n, k ≤ x.1 → k ≤ (w x).1 := fun x hx ↦ by
+    rw [hxeq]; change x.val < w.prefixMinCut.val + 1; omega
+  have hw_ge : ∀ x : Fin n, k ≤ x.val → k ≤ (w x).val := fun x hx ↦ by
     by_contra hlt; have hinv := hwinv_lt (w x) (not_le.mp hlt); rw [w.symm_apply_apply] at hinv
     omega
-  have hwinv_ge : ∀ y : Fin n, k ≤ y.1 → k ≤ (w.symm y).1 := fun y hy ↦ by
+  have hwinv_ge : ∀ y : Fin n, k ≤ y.val → k ≤ (w.symm y).val := fun y hy ↦ by
     by_contra hlt; have hfw := hw_lt (w.symm y) (not_le.mp hlt); rw [w.apply_symm_apply] at hfw
     omega
   let u : Perm (Fin k) :=
-    { toFun := fun i ↦ ⟨(w ⟨i.1, lt_of_lt_of_le i.isLt hk⟩).1, hw_lt _ i.isLt⟩
-      invFun := fun i ↦ ⟨(w.symm ⟨i.1, lt_of_lt_of_le i.isLt hk⟩).1, hwinv_lt _ i.isLt⟩
+    { toFun := fun i ↦ ⟨(w ⟨i.val, lt_of_lt_of_le i.isLt hk⟩).val, hw_lt _ i.isLt⟩
+      invFun := fun i ↦ ⟨(w.symm ⟨i.val, lt_of_lt_of_le i.isLt hk⟩).val, hwinv_lt _ i.isLt⟩
       left_inv := fun i ↦ Fin.ext (by
-        change (w.symm (w ⟨i.1, lt_of_lt_of_le i.isLt hk⟩)).1 = i.1; rw [w.symm_apply_apply])
+        change (w.symm (w ⟨i.val, lt_of_lt_of_le i.isLt hk⟩)).val = i.val; rw [w.symm_apply_apply])
       right_inv := fun i ↦ Fin.ext (by
-        change (w (w.symm ⟨i.1, lt_of_lt_of_le i.isLt hk⟩)).1 = i.1; rw [w.apply_symm_apply]) }
-  have mk_eq : ∀ (σ : Perm (Fin n)) (hσ : ∀ z : Fin n, k ≤ z.1 → k ≤ (σ z).1)
+        change (w (w.symm ⟨i.val, lt_of_lt_of_le i.isLt hk⟩)).val =
+            i.val; rw [w.apply_symm_apply]) }
+  have mk_eq : ∀ (σ : Perm (Fin n)) (hσ : ∀ z : Fin n, k ≤ z.val → k ≤ (σ z).val)
       (j : Fin (n - k)) (hp₁ hp₂),
-      (⟨k + ((σ ⟨k + j.1, hp₁⟩).1 - k), hp₂⟩ : Fin n) = σ ⟨k + j.1, hp₁⟩ :=
+      (⟨k + ((σ ⟨k + j.val, hp₁⟩).val - k), hp₂⟩ : Fin n) = σ ⟨k + j.val, hp₁⟩ :=
     fun σ hσ j hp₁ _ ↦ Fin.ext (by
-      have := hσ ⟨k + j.1, hp₁⟩ (Nat.le_add_right _ _); dsimp; omega)
+      have := hσ ⟨k + j.val, hp₁⟩ (Nat.le_add_right _ _); dsimp; omega)
   let v : Perm (Fin (n - k)) :=
-    { toFun := fun j ↦ ⟨(w ⟨k + j.1, by omega⟩).1 - k, by
-        have hlt := (w ⟨k + j.1, by omega⟩).isLt
-        have hge := hw_ge ⟨k + j.1, by omega⟩ (Nat.le_add_right _ _); omega⟩
-      invFun := fun j ↦ ⟨(w.symm ⟨k + j.1, by omega⟩).1 - k, by
-        have hlt := (w.symm ⟨k + j.1, by omega⟩).isLt
-        have hge := hwinv_ge ⟨k + j.1, by omega⟩ (Nat.le_add_right _ _); omega⟩
+    { toFun := fun j ↦ ⟨(w ⟨k + j.val, by omega⟩).val - k, by
+        have hlt := (w ⟨k + j.val, by omega⟩).isLt
+        have hge := hw_ge ⟨k + j.val, by omega⟩ (Nat.le_add_right _ _); omega⟩
+      invFun := fun j ↦ ⟨(w.symm ⟨k + j.val, by omega⟩).val - k, by
+        have hlt := (w.symm ⟨k + j.val, by omega⟩).isLt
+        have hge := hwinv_ge ⟨k + j.val, by omega⟩ (Nat.le_add_right _ _); omega⟩
       left_inv := fun j ↦ Fin.ext (by
-        change (w.symm _).1 - k = j.1; rw [mk_eq w hw_ge j _ _, w.symm_apply_apply]; dsimp; omega)
+        change (w.symm _).val - k =
+            j.val; rw [mk_eq w hw_ge j _ _, w.symm_apply_apply]; dsimp; omega)
       right_inv := fun j ↦ Fin.ext (by
-        change (w _).1 - k = j.1; rw [mk_eq w.symm hwinv_ge j _ _, w.apply_symm_apply]
+        change (w _).val - k = j.val; rw [mk_eq w.symm hwinv_ge j _ _, w.apply_symm_apply]
         dsimp; omega) }
   have hu : Dynamics.IsIrreduciblePerm u := by
     rw [isIrreduciblePerm_iff_forall_le]
     intro j hj
     by_contra hjne
-    have hj_lt : j.1 < w.prefixMinCut.1 := by change j.1 < k - 1; omega
-    have hnot : ¬ ∀ x ≤ ⟨j.1, lt_of_lt_of_le j.isLt hk⟩,
-        w x ≤ ⟨j.1, lt_of_lt_of_le j.isLt hk⟩ := fun hall ↦
+    have hj_lt : j.val < w.prefixMinCut.val := by change j.val < k - 1; omega
+    have hnot : ¬ ∀ x ≤ ⟨j.val, lt_of_lt_of_le j.isLt hk⟩,
+        w x ≤ ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := fun hall ↦
       hj_lt.not_ge (Fin.le_iff_val_le_val.mp (prefixMinCut_le_of_forall hall))
     push Not at hnot
     obtain ⟨x, hxj, hjx⟩ := hnot
-    have hxk : x.1 < k := lt_of_le_of_lt (Fin.le_iff_val_le_val.mp hxj) j.isLt
+    have hxk : x.val < k := lt_of_le_of_lt (Fin.le_iff_val_le_val.mp hxj) j.isLt
     have hle := Fin.le_iff_val_le_val.mp
-      (hj ⟨x.1, hxk⟩ (Fin.le_iff_val_le_val.mpr (Fin.le_iff_val_le_val.mp hxj)))
-    change (w ⟨x.1, lt_of_lt_of_le hxk hk⟩).1 ≤ j.1 at hle
-    rw [(Fin.ext rfl : (⟨x.1, lt_of_lt_of_le hxk hk⟩ : Fin n) = x)] at hle
+      (hj ⟨x.val, hxk⟩ (Fin.le_iff_val_le_val.mpr (Fin.le_iff_val_le_val.mp hxj)))
+    change (w ⟨x.val, lt_of_lt_of_le hxk hk⟩).val ≤ j.val at hle
+    rw [(Fin.ext rfl : (⟨x.val, lt_of_lt_of_le hxk hk⟩ : Fin n) = x)] at hle
     have hlt := Fin.lt_def.mp hjx; dsimp at hlt; omega
   refine ⟨u, v, mem_indecomposablePerms.mpr ⟨hk1, hu⟩, ?_⟩
   ext x
-  by_cases hx : x.1 < k
+  by_cases hx : x.val < k
   · rw [prefixGlue_apply_of_lt hk u v hx]; rfl
-  · have hx' : k ≤ x.1 := not_lt.mp hx
+  · have hx' : k ≤ x.val := not_lt.mp hx
     rw [prefixGlue_apply_of_le hk u v hx']
     have hge := hw_ge x hx'
-    change k + ((w ⟨k + (x.1 - k), by have := x.isLt; omega⟩).1 - k) = (w x).1
-    rw [(Fin.ext (by dsimp; omega) : (⟨k + (x.1 - k), by have := x.isLt; omega⟩ : Fin n) = x)]
+    change k + ((w ⟨k + (x.val - k), by have := x.isLt; omega⟩).val - k) = (w x).val
+    rw [(Fin.ext (by dsimp; omega) : (⟨k + (x.val - k), by have := x.isLt; omega⟩ : Fin n) = x)]
     omega
 
 private lemma prefixGlue_k_eq {n k₁ k₂ : ℕ} [NeZero n]
@@ -397,7 +404,7 @@ private lemma prefixGlue_k_eq {n k₁ k₂ : ℕ} [NeZero n]
     {u₂ : Perm (Fin k₂)} (hu₂ : Dynamics.IsIrreduciblePerm u₂)
     {v₁ : Perm (Fin (n - k₁))} {v₂ : Perm (Fin (n - k₂))}
     (heq : prefixGlue hk₁ u₁ v₁ = prefixGlue hk₂ u₂ v₂) : k₁ = k₂ := by
-  have hcut := congrArg (fun g : Perm (Fin n) ↦ g.prefixMinCut.1) heq
+  have hcut := congrArg (fun g : Perm (Fin n) ↦ g.prefixMinCut.val) heq
   rw [prefixMinCut_prefixGlue hk₁1 hk₁ hu₁ v₁, prefixMinCut_prefixGlue hk₂1 hk₂ hu₂ v₂] at hcut
   dsimp at hcut
   omega

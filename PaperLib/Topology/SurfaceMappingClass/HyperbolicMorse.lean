@@ -423,7 +423,7 @@ theorem continuous_psl_smul_onePoint (g : PSL(2, ℝ)) :
       funext ξ; exact (discMobius_cayleyBoundary A ξ).symm
     rw [hfun]
     exact (continuousOn_discMobius A).comp_continuous
-      (continuous_subtype_val.comp cayleyBoundary.continuous)
+      (continuous_subtypeVal.comp cayleyBoundary.continuous)
       fun ξ ↦ mem_closedBall_zero_iff.mpr (by simp)
   have hcirc : Continuous (fun ξ : OnePoint ℝ ↦ cayleyBoundary ((A : PSL(2, ℝ)) • ξ)) :=
     Topology.IsInducing.subtypeVal.continuous_iff.mpr hcomp
@@ -965,7 +965,7 @@ theorem exists_tendsto_discCoordinate_I_of_quasiGeodesicRay {L C : ℝ} (hL : 1 
       (by positivity : 0 < Real.exp ((L⁻¹ * (n : ℝ) - B₀) / 2) / 2) hden_lo
     refine hdiv.trans_eq ?_
     dsimp [A, q]
-    rw [← Real.exp_nat_mul, div_div_eq_mul_div, div_eq_mul_inv, ← Real.exp_neg]
+    rw [← Real.exp_natCast_mul, div_div_eq_mul_div, div_eq_mul_inv, ← Real.exp_neg]
     have hmul : Real.exp (-((L⁻¹ * (n : ℝ) - B₀) / 2)) =
         Real.exp (B₀ / 2) * Real.exp ((n : ℝ) * -(L⁻¹ / 2)) := by
       rw [← Real.exp_add]; congr 1; ring

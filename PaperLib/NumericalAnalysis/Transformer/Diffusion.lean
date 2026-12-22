@@ -33,6 +33,12 @@ feature-wise shift equivariance, and steering-sensitivity witnesses.
   `NeuralNetwork.DiTBlock.evalSteered_add_const`, `NeuralNetwork.DiTBlock.evalStack_add_const`,
   `NeuralNetwork.DiTBlock.evalSteeredStack_add_const`,
   `NeuralNetwork.exists_diTBlock_smooth_and_steering_sensitive`.
+
+## References
+
+* Jihoon Hong, Alice Chan, Qiyue Dai, Julian Skifstad, Glen Chou, *Activation Steering of Video
+  Generation Models via Reduced-Order Linear Optimal Control*, arXiv:2606.04775 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

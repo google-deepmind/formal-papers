@@ -217,7 +217,7 @@ theorem Martingale.integrable_stoppedValueAtTop (hX : Martingale X ℱ μ)
     (hui : UniformIntegrable X 1 μ) (hτ : IsStoppingTime ℱ τ) :
     Integrable (stoppedValueAtTop X ℱ μ τ) μ :=
   hX.integrable_stoppedValueAtTop_of_ae_eq_condExp
-    ((hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt).integrable le_rfl)
+    ((hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt one_ne_zero).integrable le_rfl)
     (hX.ae_eq_condExp_limitProcess hui)
     (hX.submartingale.ae_tendsto_limitProcess_of_uniformIntegrable hui) hτ
 
@@ -228,7 +228,7 @@ theorem Martingale.stoppedValueAtTop_ae_eq_condExp_limitProcess (hX : Martingale
     (hui : UniformIntegrable X 1 μ) (hτ : IsStoppingTime ℱ τ) :
     stoppedValueAtTop X ℱ μ τ =ᵐ[μ] μ[ℱ.limitProcess X μ | hτ.measurableSpace] := by
   have hlim_int : Integrable (ℱ.limitProcess X μ) μ :=
-    (hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt).integrable le_rfl
+    (hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt one_ne_zero).integrable le_rfl
   refine hX.stoppedValueAtTop_ae_eq_condExp_of_ae_eq_condExp hlim_int
     (hX.ae_eq_condExp_limitProcess hui)
     (hX.submartingale.ae_tendsto_limitProcess_of_uniformIntegrable hui) ?_ hτ
@@ -243,7 +243,7 @@ theorem Martingale.uniformIntegrable_stoppedValueAtTop {κ : Type*} (hX : Martin
     (hσ : ∀ i, IsStoppingTime ℱ (σ i)) :
     UniformIntegrable (fun i ↦ stoppedValueAtTop X ℱ μ (σ i)) 1 μ := by
   have hlim_int : Integrable (ℱ.limitProcess X μ) μ :=
-    (hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt).integrable le_rfl
+    (hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt one_ne_zero).integrable le_rfl
   exact (hlim_int.uniformIntegrable_condExp fun i ↦ (hσ i).measurableSpace_le).ae_eq
     fun i ↦ (hX.stoppedValueAtTop_ae_eq_condExp_limitProcess hui (hσ i)).symm
 

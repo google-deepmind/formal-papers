@@ -247,16 +247,17 @@ theorem eqOn_Ici_of_isRohdeSchrammTrace {W : ℝ → ℝ} {g₁ g₂ : ℝ → �
       rw [ENNReal.ofReal_coe_nnreal, chordalExplosionTime_def] at hn
       obtain ⟨_, ⟨u, hu, rfl⟩, htu⟩ := lt_sSup_iff.mp (not_le.mp hn)
       rw [chordalMinGap_def]
-      refine lt_of_lt_of_le hu (le_csInf ⟨‖g 0 z - (W 0 : ℂ)‖, 0, ⟨le_rfl, t.2⟩, rfl⟩ ?_)
+      refine lt_of_lt_of_le hu (le_csInf ⟨‖g 0 z - (W 0 : ℂ)‖, 0, ⟨le_rfl, t.val_nonneg⟩, rfl⟩ ?_)
       rintro _ ⟨s, ⟨hs0, hst⟩, rfl⟩
       exact chordalMinGap_le_of_mem_Icc W g z u
         ⟨hs0, hst.trans (NNReal.coe_le_coe.mpr (ENNReal.coe_lt_coe.mp htu).le)⟩
     have hg1 := hexp_gt g₁ (hK₁ t ▸ hz); have hg2 := hexp_gt g₂ (hK₂ t ▸ hz)
     exact eqOn_of_satisfiesForwardLoewnerODE (t := t)
       (((hc₁.2 z hz_cl).1).trans ((hc₂.2 z hz_cl).1).symm)
-      ((hc₁.2 z hz_cl).2 t t.2 |>.2 hg1) ((hc₂.2 z hz_cl).2 t t.2 |>.2 hg2) hg1 hg2
+      ((hc₁.2 z hz_cl).2 t t.val_nonneg |>.2 hg1)
+      ((hc₂.2 z hz_cl).2 t t.val_nonneg |>.2 hg2) hg1 hg2
       (fun s hs ↦ chordalMinGap_le_of_mem_Icc W g₁ z t hs)
-      (fun s hs ↦ chordalMinGap_le_of_mem_Icc W g₂ z t hs) ⟨t.2, le_rfl⟩
+      (fun s hs ↦ chordalMinGap_le_of_mem_Icc W g₂ z t hs) ⟨t.val_nonneg, le_rfl⟩
   intro t (ht : 0 ≤ t); let tn : ℝ≥0 := ⟨t, ht⟩
   have hfeq : EqOn (f₁ tn) (f₂ tn) upperHalfPlaneSet := fun w hw ↦ by
     have hz : f₁ tn w ∈ hullComplement (K tn) := (hf₁ tn).2.1.mapsTo hw
@@ -697,7 +698,7 @@ theorem polygonalWalkCurve_ising_two_site_endpoints :
     let w : List ℂ := [(1 / 2 : ℂ) + (1 / 2 : ℂ) * I, (1 / 2 : ℂ) - (1 / 2 : ℂ) * I]
     IsIsingDomainWallInterface 1 {(0, 0), (1, 0)} {(0, 0)}
       ((1 / 2 : ℂ) + (1 / 2 : ℂ) * I) ((1 / 2 : ℂ) - (1 / 2 : ℂ) * I)
-      (fun x ↦ decide (x.1 = (0, 0))) w ∧
+      (fun x ↦ decide (x.val = (0, 0))) w ∧
       ContinuousOn (polygonalWalkCurve w) (Icc 0 1) ∧
       polygonalWalkCurve w 0 = (1 / 2 : ℂ) + (1 / 2 : ℂ) * I ∧
       polygonalWalkCurve w 1 = (1 / 2 : ℂ) - (1 / 2 : ℂ) * I ∧
@@ -805,7 +806,7 @@ theorem isIsingDomainWallInterface_unitDisc_allTrue :
     · rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, Complex.sq_norm, normSq_apply]; norm_num
   · let ps : List ((ℤ × ℤ) × (ℤ × ℤ)) :=
       [((-1, 0), (-1, 1)), ((0, 1), (-1, 1)), ((0, 1), (0, 2)), ((0, 1), (1, 1)), ((1, 0), (1, 1))]
-    refine ⟨(ps.getD i.1 (0, 0)).1, (ps.getD i.1 (0, 0)).2, ?_⟩
+    refine ⟨(ps.getD i.val (0, 0)).1, (ps.getD i.val (0, 0)).2, ?_⟩
     fin_cases i <;> simp only [ps, List.getD_cons_zero, List.getD_cons_succ]
     all_goals refine ⟨Or.inl ((hV_iff _).mpr (by norm_num)), by simp,
       pastedDobrushinSpinConfig_of_mem _ _ ((hV_iff _).mpr (by norm_num)),
@@ -860,7 +861,7 @@ theorem isIsingDomainWallInterface_unitDisc_allFalse :
   · let ps : List ((ℤ × ℤ) × (ℤ × ℤ)) :=
       [((-2, 0), (-1, 0)), ((-1, -1), (-1, 0)), ((-1, -1), (0, -1)), ((0, -2), (0, -1)),
        ((1, -1), (0, -1)), ((1, -1), (1, 0)), ((2, 0), (1, 0))]
-    let pr := ps.getD i.1 (0, 0)
+    let pr := ps.getD i.val (0, 0)
     have hv : (pr.2.1 : ℝ) ^ 2 + (pr.2.2 : ℝ) ^ 2 ≤ 1 := by
       fin_cases i <;> norm_num [pr, ps]
     have hn : pr.1 ∈ squareLatticeNeighbors pr.2 := by
@@ -892,7 +893,7 @@ remaining edge-simple (`(w.zip w.tail).Nodup`). -/
 theorem isIsingDomainWallInterface_checkerboard_revisit :
     let V : Finset (ℤ × ℤ) := {(0, 0), (1, 0), (0, 1), (1, 1)}
     let plusArc : Set (ℤ × ℤ) := {(0, -1), (1, -1), (2, 0), (2, 1), (1, 2), (0, 2)}
-    let σ : V → Bool := fun x ↦ decide (x.1 = (1, 0) ∨ x.1 = (0, 1))
+    let σ : V → Bool := fun x ↦ decide (x.val = (1, 0) ∨ x.val = (0, 1))
     let w : List ℂ :=
       [(-1 / 2 : ℂ) - (1 / 2 : ℂ) * I, (1 / 2 : ℂ) - (1 / 2 : ℂ) * I,
        (1 / 2 : ℂ) + (1 / 2 : ℂ) * I, (3 / 2 : ℂ) + (1 / 2 : ℂ) * I,
@@ -912,7 +913,7 @@ theorem isIsingDomainWallInterface_checkerboard_revisit :
   · let ps : List ((ℤ × ℤ) × (ℤ × ℤ)) :=
       [((0, -1), (0, 0)), ((1, 0), (0, 0)), ((1, 0), (1, 1)), ((2, 1), (1, 1)),
        ((1, 2), (1, 1)), ((0, 1), (1, 1)), ((0, 1), (0, 0)), ((0, 1), (-1, 1))]
-    refine ⟨(ps.getD i.1 (0, 0)).1, (ps.getD i.1 (0, 0)).2, ?_⟩
+    refine ⟨(ps.getD i.val (0, 0)).1, (ps.getD i.val (0, 0)).2, ?_⟩
     fin_cases i <;> simp only [ps, List.getD_cons_zero, List.getD_cons_succ]
     all_goals refine ⟨by simp [V], by simp, by simp [V, plusArc, σ], by simp [V, plusArc, σ],
       by apply Complex.ext <;> simp [w, pathStepMidpoint_def, squareLatticePoint_def] <;> norm_num,

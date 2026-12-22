@@ -37,6 +37,12 @@ and applies them to compare subsolutions and supersolutions against `ODE.driftRe
   `ODE.piecewise_subsolution_witness`, `ODE.piecewise_supersolution_witness`,
   `ODE.driftEllipticOp_zero_alpha_counterexample`,
   `ODE.piecewise_reversed_corner_counterexample`.
+
+## References
+
+* Léna Kläy, Léo Girardin, Vincent Calvez, Florence Débarre, *Pulled, pushed or failed: the
+  demographic impact of a gene drive can change the nature of its spatial spread*,
+  arXiv:2210.13935 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

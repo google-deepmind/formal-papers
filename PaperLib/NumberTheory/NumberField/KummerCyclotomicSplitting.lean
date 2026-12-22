@@ -13,12 +13,14 @@ import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.RingTheory.ZMod.UnitsCyclic
 import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.Data.ZMod.ReductionFiber
 import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.Polynomial.Roots
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -32,6 +34,12 @@ import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
    (`PaperLib.NumberTheory.exists_pow_cyclotomic_not_mem_kummerField`).
 
 All results depend only on standard Lean axioms.
+
+## References
+
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +230,7 @@ private theorem hasEnoughRootsOfUnity_iff_exists_mem
   refine ⟨fun _ ↦ ?_, fun ⟨ζ, hζ, hmem⟩ ↦ ⟨⟨⟨ζ, hmem⟩, (IsPrimitiveRoot.map_iff_of_injective
     (algebraMap (↥K) (SeparableClosure ℚ)).injective).mp hζ⟩, rootsOfUnity.isCyclic K n⟩⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-  exact ⟨ζ, hζ.map_of_injective (algebraMap (↥K) (SeparableClosure ℚ)).injective, ζ.2⟩
+  exact ⟨ζ, hζ.map_of_injective (algebraMap (↥K) (SeparableClosure ℚ)).injective, ζ.property⟩
 
 private theorem mem_of_pow_eq_one_of_hasEnoughRootsOfUnity
     {K : IntermediateField ℚ (SeparableClosure ℚ)} {n : ℕ} [NeZero n]
@@ -407,7 +415,7 @@ private theorem cycSubfield_finrank_and_gen
         exact (isPrimitiveRoot_pow_div hζ h_dvd1 hp0 (pow_ne_zero _ hp.ne_zero)).map_of_injective
           (cycSubfield K p a).val.injective
       have : NeZero (p ^ (a₀ + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
-      exact hnroot ((hasEnoughRootsOfUnity_iff_exists_mem K).mpr ⟨_, hprimK, c.2⟩)
+      exact hnroot ((hasEnoughRootsOfUnity_iff_exists_mem K).mpr ⟨_, hprimK, c.property⟩)
   have hfin_eq : Module.finrank K (cycSubfield K p a) = p ^ (a - a₀) := by
     rw [← IsGalois.card_aut_eq_finrank K (cycSubfield K p a),
       Nat.card_congr (MonoidHom.ofInjective hφ_inj).toEquiv, hrange_eq, hcard_ker]
@@ -488,7 +496,7 @@ private theorem adjoin_eq_top_of_mem_adjoin {K A : Type*} [Field K] [Field A] [A
     (hmem : ∀ x (hx : x ∈ s), (⟨x, hE ▸ subset_adjoin K s hx⟩ : E) ∈ L) :
     L = ⊤ := by
   refine top_unique fun z _ ↦ ?_
-  have hz : (z : A) ∈ adjoin K s := hE ▸ z.2
+  have hz : (z : A) ∈ adjoin K s := hE ▸ z.property
   refine IntermediateField.adjoin_induction K
     (motive := fun x hx ↦ (⟨x, hE ▸ hx⟩ : E) ∈ L) hmem
     (fun c ↦ by
@@ -833,7 +841,6 @@ theorem exists_pow_cyclotomic_not_mem_kummerField
         change y ^ (p ^ (a + 1)) = 1; rw [pow_succ, pow_mul, hy, one_pow])
     · exact subset_adjoin _ _ (Or.inr hy)
   let E_in_M := restrict hEa_le_M
-  have : FiniteDimensional K E_in_M := (restrictAlgEquiv hEa_le_M).toLinearEquiv.finiteDimensional
   have hE_ne_top : E_in_M ≠ ⊤ := fun htop ↦ hnotle <| le_trans
     (cycSubfield_le_mixedSubfield K p (α : K) (a + 1) a)
     (by have h1 := IntermediateField.lift_restrict hEa_le_M
@@ -900,7 +907,7 @@ theorem exists_pow_cyclotomic_not_mem_kummerField
     have hzM : (z : SeparableClosure ℚ) ∈ adjoin (↥K)
         ({x : SeparableClosure ℚ | x ^ (p ^ (a + 1)) = 1} ∪
           {x : SeparableClosure ℚ | x ^ (p ^ a) = algebraMap (↥K) (SeparableClosure ℚ) α}) :=
-      z.2
+      z.property
     exact IntermediateField.adjoin_induction (↥K)
       (motive := fun x hx ↦ σ ⟨x, hx⟩ = (⟨x, hx⟩ : M))
       (fun y hy ↦ by

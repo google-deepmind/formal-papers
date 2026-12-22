@@ -9,6 +9,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Smooth Boundary Flattening Charts and Pullback Quasilinear Operators
@@ -161,20 +162,6 @@ private lemma basis_decomp (v : EuclideanSpace ℝ (Fin n)) :
   · intro j _ hji; simp [hji.symm]
   · intro hi; exact (hi (Finset.mem_univ i)).elim
 
-private lemma gradient_coord_eq_fderiv (f : EuclideanSpace ℝ (Fin n) → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    gradient f x i = fderiv ℝ f x (EuclideanSpace.single i 1) := by
-  have h1 : inner ℝ (gradient f x) (EuclideanSpace.single i 1) =
-      fderiv ℝ f x (EuclideanSpace.single i 1) := by
-    rw [gradient, InnerProductSpace.toDual_symm_apply]
-  rw [← h1, EuclideanSpace.inner_single_right]
-  simp
-
-private lemma inner_gradient_eq_fderiv (f : EuclideanSpace ℝ (Fin n) → ℝ)
-    (x v : EuclideanSpace ℝ (Fin n)) :
-    inner ℝ (gradient f x) v = fderiv ℝ f x v := by
-  rw [gradient, InnerProductSpace.toDual_symm_apply]
-
 private lemma fderiv_euclidean_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g : E → EuclideanSpace ℝ (Fin n)} {x : E} (hg : DifferentiableAt ℝ g x) (i : Fin n) (v : E) :
     fderiv ℝ (fun y ↦ g y i) x v = (fderiv ℝ g x v) i := by
@@ -182,12 +169,6 @@ private lemma fderiv_euclidean_apply {E : Type*} [NormedAddCommGroup E] [NormedS
   rw [hcomp, fderiv_comp x (EuclideanSpace.proj i).differentiableAt hg,
     ContinuousLinearMap.fderiv]
   rfl
-
-private lemma contDiffAt_gradient_of_top {f : EuclideanSpace ℝ (Fin n) → ℝ}
-    {x : EuclideanSpace ℝ (Fin n)} (hf : ContDiffAt ℝ ∞ f x) :
-    ContDiffAt ℝ ∞ (gradient f) x := by
-  have hfd : ContDiffAt ℝ ∞ (fderiv ℝ f) x := hf.fderiv_right (m := ∞) (by simp)
-  exact (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.contDiff.contDiffAt.comp x hfd
 
 private lemma contDiffAt_hessianMatrix_entry_of_top {f : EuclideanSpace ℝ (Fin n) → ℝ}
     {x : EuclideanSpace ℝ (Fin n)} (hf : ContDiffAt ℝ ∞ f x) (i j : Fin n) :
@@ -360,7 +341,7 @@ theorem exists_boundaryChart (hn : 0 < n) {Q U : Set (EuclideanSpace ℝ (Fin n)
     rw [hsum0, add_zero, PiLp.smul_apply, smul_eq_mul, single_coord] at hw_last
     simp only [↓reduceIte, mul_one, neg_eq_zero] at hw_last
     have hinner : fderiv ℝ φ x₀ w = gradient φ x₀ k₀ * w k₀ := by
-      rw [← inner_gradient_eq_fderiv, EuclideanSpace.inner_eq_star_dotProduct]
+      rw [← inner_gradient_left, EuclideanSpace.inner_eq_star_dotProduct]
       simp only [dotProduct, star_trivial]
       rw [Finset.sum_eq_single k₀]
       · ring
@@ -879,7 +860,7 @@ lemma chart_grad_pullback_eq {hn : 0 < n} {Q U : Set (EuclideanSpace ℝ (Fin n)
       show (fun x' ↦ v (C.e x') t) = (fun y' ↦ v y' t) ∘ C.e from rfl,
       fderiv_comp x hv_diff_e (C.toFun_cd.differentiable (by simp) x), hΦx]
   ext i
-  rw [gradient_coord_eq_fderiv, hfd]
+  rw [gradient_apply_eq_fderiv_apply_single, hfd]
   change (fderiv ℝ (fun y' ↦ v y' t) y) (fderiv ℝ C.e x (EuclideanSpace.single i 1)) =
     (chartPullbackGrad C y (gradient (fun y' ↦ v y' t) y)) i
   have hsum_i : (chartPullbackGrad C y (gradient (fun y' ↦ v y' t) y)) i =
@@ -893,7 +874,8 @@ lemma chart_grad_pullback_eq {hn : 0 < n} {Q U : Set (EuclideanSpace ℝ (Fin n)
   conv_lhs => rw [basis_decomp (fderiv ℝ C.e x (EuclideanSpace.single i 1))]
   rw [map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_smul, smul_eq_mul, gradient_coord_eq_fderiv, chartJ, chartPsi_eq_of_mem_closedBall C hy]
+  rw [map_smul, smul_eq_mul, gradient_apply_eq_fderiv_apply_single, chartJ,
+    chartPsi_eq_of_mem_closedBall C hy]
 
 /-- Pure chain-rule Hessian identity for `v(y, t) = u(C.e.symm y, t)` at
 `y ∈ closedBall 0 C.R`. -/
@@ -990,7 +972,7 @@ lemma chart_hess_pullback_eq {hn : 0 < n} {Q U : Set (EuclideanSpace ℝ (Fin n)
           (EuclideanSpace.single i 1) = _
     rw [add_comm]
     congr 1
-    · rw [hΦx, ← gradient_coord_eq_fderiv, mul_comm]
+    · rw [hΦx, ← gradient_apply_eq_fderiv_apply_single, mul_comm]
       congr 1
       have hfd_J := fderiv_euclidean_apply
         (((C.toFun_cd.fderiv_right (m := ∞) (by simp)).clm_apply
@@ -1229,7 +1211,7 @@ lemma contDiff_chartGradG {hn : 0 < n} {Q U : Set (EuclideanSpace ℝ (Fin n))}
     {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : ∀ x ∈ U, ContDiffAt ℝ ∞ g x) :
     ContDiff ℝ ∞ (chartGradG C g) :=
   contDiff_bumpExtend_chart C fun y hy ↦
-    (contDiffAt_gradient_of_top (hg _ (C.symm_maps_U hy))).comp y (C.symm_cd y hy)
+    ((hg _ (C.symm_maps_U hy)).gradient_right (by simp)).comp y (C.symm_cd y hy)
 
 lemma contDiff_chartHessG {hn : 0 < n} {Q U : Set (EuclideanSpace ℝ (Fin n))}
     {x₀ : EuclideanSpace ℝ (Fin n)} (C : BoundaryChart hn Q U x₀)

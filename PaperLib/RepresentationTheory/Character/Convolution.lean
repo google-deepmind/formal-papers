@@ -80,7 +80,7 @@ theorem convOne_def : (convOne : ClassFunction k G) = classIndicator 1 := (rfl)
 /-- Pointwise evaluation of the identity indicator `convOne` at `x : G`. -/
 @[simp, grind =]
 theorem convOne_apply [DecidableEq G] (x : G) :
-    (convOne : ClassFunction k G).1 x = if x = 1 then 1 else 0 := by
+    (convOne : ClassFunction k G).val x = if x = 1 then 1 else 0 := by
   classical
   rw [convOne_def, classIndicator_apply]
   exact if_congr (ConjClasses.mk_eq_mk_iff_isConj.trans isConj_one_left) rfl rfl
@@ -105,7 +105,6 @@ theorem centerToClassFunction_one :
   ext x
   rw [centerToClassFunction_apply, convOne_apply, Subalgebra.coe_one, MonoidAlgebra.one_def,
     MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 end CenterOne
 
@@ -117,23 +116,23 @@ variable {k G : Type*} [CommSemiring k] [Group G] [Fintype G]
 group-algebra element $\sum_{g \in G} f(g)\,g \in Z(k[G])$, inverse to
 `TauCeti.centerToClassFunction`. -/
 noncomputable def toCenter : ClassFunction k G →ₗ[k] Subalgebra.center k (MonoidAlgebra k G) where
-  toFun f := ⟨∑ g : G, MonoidAlgebra.single g (f.1 g), by
+  toFun f := ⟨∑ g : G, MonoidAlgebra.single g (f.val g), by
     classical
     let z : Subalgebra.center k (MonoidAlgebra k G) := ofConjClassesCenter (toConjClasses f)
-    suffices ∑ g : G, MonoidAlgebra.single g (f.1 g) = (z : MonoidAlgebra k G) by
-      rw [this]; exact z.2
+    suffices ∑ g : G, MonoidAlgebra.single g (f.val g) = (z : MonoidAlgebra k G) by
+      rw [this]; exact z.property
     ext g; simp [z, MonoidAlgebra.coeff_sum, Finsupp.single_apply]⟩
   map_add' _ _ := Subtype.ext (by simp [Finset.sum_add_distrib])
   map_smul' _ _ := Subtype.ext (by simp [Finset.smul_sum])
 
 /-- Definitional expansion of `TauCeti.ClassFunction.toCenter` in `MonoidAlgebra k G`. -/
 theorem toCenter_def (f : ClassFunction k G) :
-    (toCenter f : MonoidAlgebra k G) = ∑ g : G, MonoidAlgebra.single g (f.1 g) := (rfl)
+    (toCenter f : MonoidAlgebra k G) = ∑ g : G, MonoidAlgebra.single g (f.val g) := (rfl)
 
 /-- The `g`-coefficient of `toCenter f` in `MonoidAlgebra k G` is `f.1 g`. -/
 @[simp, grind =]
 theorem coe_toCenter_coeff (f : ClassFunction k G) (g : G) :
-    (toCenter f : MonoidAlgebra k G).coeff g = f.1 g := by
+    (toCenter f : MonoidAlgebra k G).coeff g = f.val g := by
   classical
   rw [toCenter_def]; simp [MonoidAlgebra.coeff_sum, Finsupp.single_apply]
 
@@ -152,23 +151,23 @@ theorem toCenter_centerToClassFunction
 /-- Group convolution $(f_1 \star f_2)(x) = \sum_{g \in G} f_1(g)\,f_2(g^{-1} x)$ of two class
 functions on a finite group $G$ over a commutative semiring $k$. -/
 def conv (f₁ f₂ : ClassFunction k G) : ClassFunction k G where
-  val x := ∑ g : G, f₁.1 g * f₂.1 (g⁻¹ * x)
+  val x := ∑ g : G, f₁.val g * f₂.val (g⁻¹ * x)
   property := mem_iff.mpr fun x h ↦ by
-    calc ∑ g : G, f₁.1 g * f₂.1 (g⁻¹ * (h * x * h⁻¹))
-        = ∑ u : G, f₁.1 (h * u * h⁻¹) * f₂.1 ((h * u * h⁻¹)⁻¹ * (h * x * h⁻¹)) :=
+    calc ∑ g : G, f₁.val g * f₂.val (g⁻¹ * (h * x * h⁻¹))
+        = ∑ u : G, f₁.val (h * u * h⁻¹) * f₂.val ((h * u * h⁻¹)⁻¹ * (h * x * h⁻¹)) :=
           (((Equiv.mulLeft h).trans (Equiv.mulRight h⁻¹)).sum_comp _).symm
-      _ = ∑ u : G, f₁.1 u * f₂.1 (u⁻¹ * x) := Finset.sum_congr rfl fun u _ ↦ by
+      _ = ∑ u : G, f₁.val u * f₂.val (u⁻¹ * x) := Finset.sum_congr rfl fun u _ ↦ by
           have h₂ : (h * u * h⁻¹)⁻¹ * (h * x * h⁻¹) = h * (u⁻¹ * x) * h⁻¹ := by group
-          rw [mem_iff.mp f₁.2 u h, h₂, mem_iff.mp f₂.2 (u⁻¹ * x) h]
+          rw [mem_iff.mp f₁.property u h, h₂, mem_iff.mp f₂.property (u⁻¹ * x) h]
 
 /-- Definitional formula for the underlying function of `TauCeti.ClassFunction.conv`. -/
 theorem conv_def (f₁ f₂ : ClassFunction k G) :
-    (conv f₁ f₂).1 = fun x ↦ ∑ g : G, f₁.1 g * f₂.1 (g⁻¹ * x) := (rfl)
+    (conv f₁ f₂).val = fun x ↦ ∑ g : G, f₁.val g * f₂.val (g⁻¹ * x) := (rfl)
 
 /-- Pointwise evaluation of the convolution `conv f₁ f₂` at `x : G`. -/
 @[simp, grind =]
 theorem conv_apply (f₁ f₂ : ClassFunction k G) (x : G) :
-    (conv f₁ f₂).1 x = ∑ g : G, f₁.1 g * f₂.1 (g⁻¹ * x) := (rfl)
+    (conv f₁ f₂).val x = ∑ g : G, f₁.val g * f₂.val (g⁻¹ * x) := (rfl)
 
 /-- Reading coefficients carries multiplication in $Z(k[G])$ to class-function convolution. -/
 @[simp, grind =]
@@ -366,7 +365,6 @@ noncomputable def centerAlgEquivWithConv :
         (WithConv.linearEquiv k (ClassFunction k G)).toLinearMap
       left_inv := fun z ↦ by simp
       right_inv := fun f ↦ WithConv.ext (by simp) }
-    (WithConv.ext (by simp))
     (fun z₁ z₂ ↦ WithConv.ext (by simp))
 
 /-- Applying `centerAlgEquivWithConv` to a central element `z` wraps `centerToClassFunction z` in
@@ -403,7 +401,7 @@ theorem charIdempotent_def (ρ : Representation k G V) :
 /-- Pointwise evaluation of the normalized character idempotent `charIdempotent ρ` at `g : G`. -/
 @[simp, grind =]
 theorem charIdempotent_apply (ρ : Representation k G V) (g : G) :
-    (charIdempotent ρ).1 g = (Nat.card G : k)⁻¹ * ρ.character 1 * ρ.character g := by
+    (charIdempotent ρ).val g = (Nat.card G : k)⁻¹ * ρ.character 1 * ρ.character g := by
   rw [charIdempotent_def, SetLike.val_smul, Pi.smul_apply, ofCharacter_apply, smul_eq_mul]
 
 end FourierDefs
@@ -459,7 +457,7 @@ theorem conv_ofCharacter_ofCharacter (ρ : Representation k G V) (σ : Represent
 /-- Pointwise Fourier convolution formula for two irreducible characters at $x \in G$. -/
 theorem conv_ofCharacter_ofCharacter_apply (ρ : Representation k G V) (σ : Representation k G W)
     [ρ.IsIrreducible] [σ.IsIrreducible] [Decidable (Nonempty (ρ.Equiv σ))] (x : G) :
-    (conv (ofCharacter ρ) (ofCharacter σ)).1 x =
+    (conv (ofCharacter ρ) (ofCharacter σ)).val x =
       if Nonempty (ρ.Equiv σ) then ((Nat.card G : k) / ρ.character 1) * ρ.character x else 0 := by
   rw [conv_ofCharacter_ofCharacter]; split <;> simp [smul_eq_mul]
 
@@ -467,9 +465,9 @@ end CharConv
 
 section IrreducibleFourier
 
-variable [FiniteDimensional k V] [FiniteDimensional k W] [IsAlgClosed k]
-  [Invertible (Nat.card G : k)]
+variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
 
+omit [IsAlgClosed k] [Invertible (Nat.card G : k)] in
 /-- Applying `invMap ∘ centerToClassFunction` to `primitiveCentralIdempotentCenter ρ` yields the
 normalized character idempotent `charIdempotent ρ`. -/
 @[simp, grind =]
@@ -632,7 +630,7 @@ noncomputable def linearCharEquivDegreeOneIndex :
 with `(χ · : k)`. -/
 @[simp, grind =]
 theorem irreducibleCharacter_linearCharEquivDegreeOneIndex (χ : G →* kˣ) (g : G) :
-    irreducibleCharacter k (linearCharEquivDegreeOneIndex k G χ).1 g = (χ g : k) := by
+    irreducibleCharacter k (linearCharEquivDegreeOneIndex k G χ).val g = (χ g : k) := by
   have he := (ClassFunction.exists_nonempty_equiv (irreducibleRepresentation k)
     (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp)
     (Representation.ofLinearCharacter χ)).choose_spec.some
@@ -646,7 +644,7 @@ recovers `irreducibleCharacter k i.1`. -/
 theorem coe_linearCharEquivDegreeOneIndex_symm
     (i : {i : Fin (Nat.card (ConjClasses G)) // characterDegree k i = 1}) (g : G) :
     (((linearCharEquivDegreeOneIndex k G).symm i g : kˣ) : k) =
-      irreducibleCharacter k i.1 g := by
+      irreducibleCharacter k i.val g := by
   have h := irreducibleCharacter_linearCharEquivDegreeOneIndex k G
     ((linearCharEquivDegreeOneIndex k G).symm i) g
   rw [(linearCharEquivDegreeOneIndex k G).apply_symm_apply] at h; exact h.symm
@@ -655,7 +653,7 @@ theorem coe_linearCharEquivDegreeOneIndex_symm
 `G →* kˣ` biject with irreducible characters `χ ∈ irreducibleCharacters k G` satisfying
 `χ(1) = 1`. -/
 noncomputable def linearCharEquivDegreeOneIrreducible [CharZero k] :
-    (G →* kˣ) ≃ {χ : irreducibleCharacters k G // χ.1 1 = 1} :=
+    (G →* kˣ) ≃ {χ : irreducibleCharacters k G // χ.val 1 = 1} :=
   (linearCharEquivDegreeOneIndex k G).trans
     (Equiv.subtypeEquiv (finEquivIrreducibleCharacters k G) fun i ↦ by
       rw [coe_finEquivIrreducibleCharacters_apply, irreducibleCharacter_one, Nat.cast_eq_one])
@@ -664,15 +662,15 @@ noncomputable def linearCharEquivDegreeOneIrreducible [CharZero k] :
 `g : G` yields `(χ g : k)`. -/
 @[simp, grind =]
 theorem coe_linearCharEquivDegreeOneIrreducible_apply [CharZero k] (χ : G →* kˣ) (g : G) :
-    ((linearCharEquivDegreeOneIrreducible k G χ).1 : G → k) g = (χ g : k) := by
+    ((linearCharEquivDegreeOneIrreducible k G χ).val : G → k) g = (χ g : k) := by
   simp [linearCharEquivDegreeOneIrreducible]
 
 /-- Coercing the multiplicative character `(linearCharEquivDegreeOneIrreducible k G).symm χ` to `k`
 recovers the underlying function `χ.1.1`. -/
 @[simp, grind =]
 theorem coe_linearCharEquivDegreeOneIrreducible_symm_apply [CharZero k]
-    (χ : {χ : irreducibleCharacters k G // χ.1 1 = 1}) (g : G) :
-    (((linearCharEquivDegreeOneIrreducible k G).symm χ g : kˣ) : k) = χ.1.1 g := by
+    (χ : {χ : irreducibleCharacters k G // χ.val 1 = 1}) (g : G) :
+    (((linearCharEquivDegreeOneIrreducible k G).symm χ g : kˣ) : k) = χ.val.val g := by
   have h := coe_linearCharEquivDegreeOneIrreducible_apply k G
     ((linearCharEquivDegreeOneIrreducible k G).symm χ) g
   rw [(linearCharEquivDegreeOneIrreducible k G).apply_symm_apply] at h; exact h.symm
@@ -880,7 +878,7 @@ theorem coe_normal_eq_setOf_forall_irreducibleCharacter (N : Subgroup G) [N.Norm
         (∀ n ∈ N, irreducibleCharacter ℂ i n = irreducibleCharacter ℂ i 1) →
           irreducibleCharacter ℂ i g = irreducibleCharacter ℂ i 1} := by
   ext g; conv_lhs => rw [SetLike.mem_coe, normal_eq_iInf_irreducibleCharKer N]
-  simp only [Subgroup.mem_iInf, IsConcreteLE.le_iff, mem_irreducibleCharKer_iff, Set.mem_ofPred_eq]
+  simp only [Subgroup.mem_iInf, le_iff_mem_imp_mem, mem_irreducibleCharKer_iff, Set.mem_ofPred_eq]
 
 /-- Character-table simplicity criterion: a finite group $G$ is simple iff $G$ is nontrivial and
 every nontrivial complex irreducible character $\chi_i \neq \mathbf{1}_G$ has trivial kernel. -/
@@ -919,8 +917,9 @@ theorem commutator_eq_iInf_irreducibleCharKer_degree_one :
       (Group.Abelianization G) ℂ hne
     let ψ : G →* ℂˣ := φ.comp (Group.Abelianization.of (G := G))
     let idx := linearCharEquivDegreeOneIndex ℂ G ψ
-    have hval := hall idx.1 idx.2
-    rw [irreducibleCharacter_linearCharEquivDegreeOneIndex ℂ G ψ g, idx.2, Nat.cast_one] at hval
+    have hval := hall idx.val idx.property
+    rw [irreducibleCharacter_linearCharEquivDegreeOneIndex ℂ G ψ g,
+      idx.property, Nat.cast_one] at hval
     exact hφ (Units.ext hval)
 
 end NormalReconstruction

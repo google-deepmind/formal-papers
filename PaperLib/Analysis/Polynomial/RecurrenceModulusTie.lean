@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.Polynomial.RecurrenceMontelEnvelope
 
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.RootSum
@@ -19,6 +21,11 @@ direction) of the global Beraha--Kahane--Weiss theorem strictly under standard L
   separability, and non-proportionality, if at least two distinct characteristic roots of
   $\chi_f(x)$ achieve the maximum modulus at $x \in \mathbb{C}$, then `IsLimitOfZeros
   (linearRecurrenceSeq f init) x`.
+
+## References
+
+* Marilena Jianu, Leonard Daus, Vlad-Florin Dragoi, Valeriu Beiu, *Consecutive k-out-of-n:F
+  Systems Have Unbounded Roots*, arXiv:2208.14173 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,7 +490,7 @@ theorem isLimitOfZeros_of_max_modulus_tie {k : ℕ} (hk : 2 ≤ k) (f init : Fin
       rw [hsplit]
       simp [hlam0]
     have hf0 : ∀ j : Fin k, (f j).eval x = 0 := fun j ↦ by
-      have hj : (j : ℕ) < k := j.2
+      have hj : (j : ℕ) < k := j.isLt
       have hm : k - 1 - (j : ℕ) < k := by omega
       have hcoeff := coeff_linearRecurrenceCharPoly_of_lt hm f x
       rw [hchar_X, coeff_X_pow] at hcoeff
@@ -671,9 +678,10 @@ theorem isLimitOfZeros_of_max_modulus_tie {k : ℕ} (hk : 2 ≤ k) (f init : Fin
             have hqw : μ w / g w = c₁ := hq_const hw
             dsimp [h]; rw [← hqw, div_mul_cancel₀ _ (hg_ne₃ w hw'.1)]
           simpa [hhw] using IsRoot.def.mp hw'.2.2.2)
-      exact fun w hw ↦ (analyticOnNhd_eval_charPoly_comp_mt f
-        hh_an).eqOn_zero_of_preconnected_of_eventuallyEq_zero
-        (convex_ball x r₃).isPreconnected hw₁_r₃ hE_ev hw
+      exact fun w hw ↦
+        AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+          (analyticOnNhd_eval_charPoly_comp_mt f hh_an)
+          (convex_ball x r₃).isPreconnected hw₁_r₃ hE_ev hw
     let Q : ℂ → ℂ[X] := fun w ↦ linearRecurrenceCharPoly f w /ₘ (X - C (h w))
     have hprod_Q : ∀ w ∈ ball x r₃, (X - C (h w)) * Q w = linearRecurrenceCharPoly f w :=
       fun w hw ↦ (mul_divByMonic_eq_iff_isRoot).mpr (hh_root w hw)
@@ -698,7 +706,7 @@ theorem isLimitOfZeros_of_max_modulus_tie {k : ℕ} (hk : 2 ≤ k) (f init : Fin
       rw [mul_pow, mul_add, Finset.mul_sum]
       congr 1
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have hm_le : (m : ℕ) ≤ k - 1 := m.2.le
+      have hm_le : (m : ℕ) ≤ k - 1 := m.isLt.le
       have hpow_ne : (h w) ^ (k - 1 - (m : ℕ)) ≠ 0 := pow_ne_zero _ (hh_ne w hw)
       have hpow_eq : (h w) ^ (k - 1) = (h w) ^ (m : ℕ) * (h w) ^ (k - 1 - (m : ℕ)) := by
         rw [← pow_add, Nat.add_sub_cancel' hm_le]

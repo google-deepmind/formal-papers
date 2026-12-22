@@ -52,6 +52,11 @@ stochastic orders on Borel probability measures supported on `ℕ` (pushed forwa
   `ProbabilityTheory.exists_ne_convexOrder_map_natCast_logConvex_ratio`,
   `ProbabilityTheory.exists_not_convexOrder_map_natCast_rev`: concrete positive and negative
   discrete convex-order witnesses.
+
+## References
+
+* Madison Carlton, Ross McVinish, *Lorenz and convex ordering of parasite burden distributions
+  with density-dependent deaths*, arXiv:2607.21931 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,10 +4,10 @@ public import PaperLib.NumericalAnalysis.ModelReduction.LogLipschitz
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 
 import PaperLib.Analysis.Matrix.RayleighBound
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -55,6 +55,12 @@ Carathéodory trajectory error bounds, and `Fin 2` non-vacuity and sharpness wit
 - **Witnesses on `Fin 2`**: `Matrix.cubic_localQLogLipschitz_neg_witness_fin_two`,
   `Matrix.not_isLocalOneSidedQLipschitz_cubic_witness_fin_two`,
   `Matrix.matrixQLogNorm_symmCongrPart_witness_fin_two`.
+
+## References
+
+* Jonathan R. Cangelosi, Matthias Heinkenschloss, *Sensitivity of ODE Solutions and Quantities
+  of Interest with Respect to Component Functions in the Dynamics*, arXiv:2411.09655 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -528,7 +534,11 @@ theorem matrixQLogNorm_eq_sup'_eigenvalues_symmCongrPart [Nonempty n] {Q A C : M
         dotProduct_comm]
     have heig_le : hS.eigenvalues₀ ⟨0, Fintype.card_pos⟩ ≤
         Finset.univ.sup' Finset.univ_nonempty hS.eigenvalues := by
-      rw [← IsHermitian.eigenvalues_apply_equivOfCardEq hS ⟨0, Fintype.card_pos⟩]
+      have h0 : hS.eigenvalues
+          (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)) ⟨0, Fintype.card_pos⟩) =
+          hS.eigenvalues₀ ⟨0, Fintype.card_pos⟩ := by
+        simp only [IsHermitian.eigenvalues, Equiv.symm_apply_apply]
+      rw [← h0]
       exact Finset.le_sup' hS.eigenvalues (Finset.mem_univ _)
     change w ⬝ᵥ S *ᵥ w ≤ Finset.univ.sup' Finset.univ_nonempty hS.eigenvalues * (w ⬝ᵥ w)
     rw [hinner, hnorm]

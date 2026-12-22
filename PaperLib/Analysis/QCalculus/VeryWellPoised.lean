@@ -35,6 +35,11 @@ limit over complete normed fields and $\mathbb{C}$.
 * Non-vacuity and sharpness witnesses: `QCalculus.qPochhammerInt_neg_one_witness`,
   `QCalculus.tsum_sixPhiFive_witness`, `QCalculus.tsum_sixPhiFiveConfluent_witness`,
   `QCalculus.not_summable_sixPhiFive_at_one`.
+
+## References
+
+* Jun-Ming Zhu, *A new semi-finite form of the quintuple product identity*, arXiv:2107.11495
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +183,7 @@ theorem one_sub_mul_veryWellPoisedFactor (a q : R) (k : ℕ) :
   cases k with
   | zero => simp
   | succ k =>
-    rw [veryWellPoisedFactor_succ, TauCeti.qPochhammer_succ_left a q k]
+    rw [veryWellPoisedFactor_succ, TauCeti.qPochhammer_succ' a q k]
     ring
 
 end CommRing
@@ -209,10 +214,10 @@ theorem veryWellPoisedFactor_eq_sq_quot {a q u : K} (hu : u ^ 2 = a) (k : ℕ)
   | succ k =>
     subst hu
     have hu_left : TauCeti.qPochhammer u q (k + 1) = (1 - u) * TauCeti.qPochhammer (u * q) q k :=
-      TauCeti.qPochhammer_succ_left u q k
+      TauCeti.qPochhammer_succ' u q k
     have hnu_left : TauCeti.qPochhammer (-u) q (k + 1) =
         (1 + u) * TauCeti.qPochhammer (-u * q) q k := by
-      rw [TauCeti.qPochhammer_succ_left (-u) q k, sub_neg_eq_add]
+      rw [TauCeti.qPochhammer_succ' (-u) q k, sub_neg_eq_add]
     have h1u : 1 - u ≠ 0 := left_ne_zero_of_mul (hu_left ▸ hu1)
     have h1nu : 1 + u ≠ 0 := left_ne_zero_of_mul (hnu_left ▸ hu2)
     have h1a : 1 - u ^ 2 ≠ 0 := by
@@ -508,7 +513,7 @@ private lemma sixPhiFive_succ_telescope (a b c d : 𝕜) {q : 𝕜} (hq : ‖q�
     dsimp only [PB, t]; rw [TauCeti.qPochhammer_succ (b * q) q k, pow_succ']; ring
   have h_a_shift : (1 - a * q) * TauCeti.qPochhammer (a * q * q) q k =
       (1 - a * t) * PA := by
-    rw [← TauCeti.qPochhammer_succ_left (a * q) q k, TauCeti.qPochhammer_succ (a * q) q k]
+    rw [← TauCeti.qPochhammer_succ' (a * q) q k, TauCeti.qPochhammer_succ (a * q) q k]
     dsimp only [PA, t]; rw [pow_succ']; ring
   have hp_vwp1 : veryWellPoisedFactor a q (k + 1) = (1 - a * t ^ 2) * PA := by
     rw [veryWellPoisedFactor_succ, two_mul, pow_add]; dsimp only [PA, t]; ring
@@ -524,7 +529,7 @@ private lemma sixPhiFive_succ_telescope (a b c d : 𝕜) {q : 𝕜} (hq : ‖q�
       C * ((1 - a * t ^ 2) * (1 - b) * (1 - a * q / c * t) * (1 - a * q / d * t) *
         (q * a / (b * c * d))) := by
     dsimp only [sixPhiFiveTerm, C]
-    rw [hp_vwp1, TauCeti.qPochhammer_succ_left b q k, hc_inf, hd_inf,
+    rw [hp_vwp1, TauCeti.qPochhammer_succ' b q k, hc_inf, hd_inf,
       TauCeti.qPochhammer_succ q q k, ← pow_succ' q k, pow_succ (q * a / (b * c * d)) k]
     ring
   have hT2 : (1 - a * q) * (1 - a * q / (c * d)) * sixPhiFiveTerm (a * q) (b * q) c d q (k + 1) =

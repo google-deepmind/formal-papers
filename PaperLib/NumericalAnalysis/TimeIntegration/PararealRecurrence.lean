@@ -6,13 +6,17 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.Parareal
+public import PaperLib.NumericalAnalysis.TimeIntegration.Parareal.Recurrence
 public import Mathlib.Analysis.Normed.Group.Basic
+
+import PaperLib.NumericalAnalysis.TimeIntegration.Parareal.Convergence
 
 /-!
 # Two-Parameter Parareal Error Recurrences and Predictor–Corrector Bounds
 
 This module develops the discrete comparison theory and closed-form binomial error bounds for
-two-parameter parareal and surrogate-accelerated predictor–corrector recurrences:
+two-parameter parareal and surrogate-accelerated predictor–corrector recurrences, factored onto
+`Parareal.pararealRecurrence`, `Parareal.pararealHomog`, and `Parareal.pararealInhomog`:
 1. **Exact reference recurrence and binomial bounds (`pararealRecurrenceExact`,
    `pararealHomogBound`, `pararealRecurrenceBound`)**: recursive reference sequence
    $E_{k, i}$ with $E_{k, 0} = 0$, $E_{0, i+1} = B E_{0, i} + \gamma$, and
@@ -93,6 +97,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - M. J. Gander and E. Hairer, *Nonlinear convergence analysis for the parareal algorithm*, in
   *Domain Decomposition Methods in Science and Engineering XVII*, Lect. Notes Comput. Sci. Eng.
   **60**, Springer, Berlin, 2008, 45–56.
+* Guglielmo Gattiglio, Lyudmila Grigoryeva, Massimiliano Tamborrino, *Nearest Neighbors
+  GParareal: Improving Scalability of Gaussian Processes for Parallel-in-Time Solvers*,
+  arXiv:2405.12182 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -106,15 +113,9 @@ namespace NumericalAnalysis
 section ExactRecurrenceAndBounds
 
 /-- Exact two-parameter parareal reference sequence $\mathcal{E}_{A, B, \gamma, \Lambda}(k, i)$ on
-$\mathbb{N} \times \mathbb{N}$, defined recursively by $\mathcal{E}(k, 0) = 0$,
-$\mathcal{E}(0, i + 1) = B \mathcal{E}(0, i) + \gamma$, and
-$\mathcal{E}(k + 1, i + 1) = B \mathcal{E}(k + 1, i) + A \mathcal{E}(k, i) + \Lambda$. -/
-@[expose] def pararealRecurrenceExact (A B γ Λ : ℝ) : ℕ → ℕ → ℝ
-  | _, 0 => 0
-  | 0, i + 1 => B * pararealRecurrenceExact A B γ Λ 0 i + γ
-  | k + 1, i + 1 =>
-      B * pararealRecurrenceExact A B γ Λ (k + 1) i +
-        A * pararealRecurrenceExact A B γ Λ k i + Λ
+$\mathbb{N} \times \mathbb{N}$, factored onto `NumericalAnalysis.Parareal.pararealRecurrence`. -/
+@[expose] def pararealRecurrenceExact (A B γ Λ : ℝ) (k i : ℕ) : ℝ :=
+  Parareal.pararealRecurrence A B γ Λ i k
 
 /-- Equational unfolding of `pararealRecurrenceExact` at outer sweep $k$ and slice index $i$. -/
 lemma pararealRecurrenceExact_def (A B γ Λ : ℝ) (k i : ℕ) :
@@ -125,20 +126,23 @@ lemma pararealRecurrenceExact_def (A B γ Λ : ℝ) (k i : ℕ) :
       | m + 1, n + 1 =>
           B * pararealRecurrenceExact A B γ Λ (m + 1) n +
             A * pararealRecurrenceExact A B γ Λ m n + Λ := by
-  cases k <;> cases i <;> rfl
+  cases k <;> cases i <;>
+    simp only [pararealRecurrenceExact, Parareal.pararealRecurrence_zero_left,
+      Parareal.pararealRecurrence_succ_zero, Parareal.pararealRecurrence_succ_succ] <;> ring
 
 /-- Initial-slice boundary condition $\mathcal{E}_{A, B, \gamma, \Lambda}(k, 0) = 0$. -/
 @[simp, grind =]
 lemma pararealRecurrenceExact_zero_right (A B γ Λ : ℝ) (k : ℕ) :
-    pararealRecurrenceExact A B γ Λ k 0 = 0 := by
-  cases k <;> rfl
+    pararealRecurrenceExact A B γ Λ k 0 = 0 := rfl
 
 /-- Initial-sweep recurrence
 $\mathcal{E}_{A, B, \gamma, \Lambda}(0, i + 1) =
 B \mathcal{E}_{A, B, \gamma, \Lambda}(0, i) + \gamma$. -/
 @[simp, grind =]
 lemma pararealRecurrenceExact_zero_left_succ (A B γ Λ : ℝ) (i : ℕ) :
-    pararealRecurrenceExact A B γ Λ 0 (i + 1) = B * pararealRecurrenceExact A B γ Λ 0 i + γ := rfl
+    pararealRecurrenceExact A B γ Λ 0 (i + 1) =
+      B * pararealRecurrenceExact A B γ Λ 0 i + γ := by
+  simp only [pararealRecurrenceExact, Parareal.pararealRecurrence_succ_zero]; ring
 
 /-- Two-parameter step recurrence
 $\mathcal{E}(k + 1, i + 1) = B \mathcal{E}(k + 1, i) + A \mathcal{E}(k, i) + \Lambda$. -/
@@ -146,13 +150,14 @@ $\mathcal{E}(k + 1, i + 1) = B \mathcal{E}(k + 1, i) + A \mathcal{E}(k, i) + \La
 lemma pararealRecurrenceExact_succ_succ (A B γ Λ : ℝ) (k i : ℕ) :
     pararealRecurrenceExact A B γ Λ (k + 1) (i + 1) =
       B * pararealRecurrenceExact A B γ Λ (k + 1) i +
-        A * pararealRecurrenceExact A B γ Λ k i + Λ := rfl
+        A * pararealRecurrenceExact A B γ Λ k i + Λ := by
+  simp only [pararealRecurrenceExact, Parareal.pararealRecurrence_succ_succ]; ring
 
 /-- Closed-form homogeneous parareal binomial bound
 $\mathcal{H}_{A, B, \gamma}(k, i) = \gamma A^k \sum_{l=0}^{i-k-1} \binom{l + k}{l} B^l$, indexed
 over `Finset.range (i - k)` so that $\mathcal{H}_{A, B, \gamma}(k, i) = 0$ whenever $i \le k$. -/
 @[expose] def pararealHomogBound (A B γ : ℝ) (k i : ℕ) : ℝ :=
-  γ * A ^ k * ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B ^ l
+  Parareal.pararealHomog A B γ k i
 
 /-- Definitional unfolding of `pararealHomogBound`. -/
 lemma pararealHomogBound_def (A B γ : ℝ) (k i : ℕ) :
@@ -162,59 +167,27 @@ lemma pararealHomogBound_def (A B γ : ℝ) (k i : ℕ) :
 /-- At slice $i = 0$, `pararealHomogBound` vanishes for every sweep $k \in \mathbb{N}$. -/
 @[simp, grind =]
 lemma pararealHomogBound_zero_right (A B γ : ℝ) (k : ℕ) :
-    pararealHomogBound A B γ k 0 = 0 := by
-  simp only [pararealHomogBound_def, Nat.zero_sub, Finset.range_zero, Finset.sum_empty, mul_zero]
+    pararealHomogBound A B γ k 0 = 0 :=
+  Parareal.pararealHomog_zero_right A B γ k
 
 /-- On the subdiagonal $i \le k$, `pararealHomogBound` vanishes identically. -/
 @[grind =]
 lemma pararealHomogBound_of_le (A B γ : ℝ) {k i : ℕ} (hik : i ≤ k) :
-    pararealHomogBound A B γ k i = 0 := by
-  rw [pararealHomogBound_def, Nat.sub_eq_zero_of_le hik, Finset.range_zero, Finset.sum_empty,
-    mul_zero]
+    pararealHomogBound A B γ k i = 0 :=
+  Parareal.pararealHomog_of_le A B γ hik
 
 /-- At sweep $k = 0$, `pararealHomogBound` reduces to the geometric sum
 $\gamma \sum_{l=0}^{i-1} B^l$. -/
 lemma pararealHomogBound_zero_left (A B γ : ℝ) (i : ℕ) :
-    pararealHomogBound A B γ 0 i = γ * ∑ l ∈ Finset.range i, B ^ l := by
-  rw [pararealHomogBound_def, pow_zero, mul_one, Nat.sub_zero]
-  congr 1
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [add_zero, Nat.choose_self, Nat.cast_one, one_mul]
+    pararealHomogBound A B γ 0 i = γ * ∑ l ∈ Finset.range i, B ^ l :=
+  Parareal.pararealHomog_zero_left A B γ i
 
 /-- Initial-sweep recurrence
 $\mathcal{H}_{A, B, \gamma}(0, i + 1) = B \mathcal{H}_{A, B, \gamma}(0, i) + \gamma$. -/
 @[simp, grind =]
 lemma pararealHomogBound_zero_left_succ (A B γ : ℝ) (i : ℕ) :
-    pararealHomogBound A B γ 0 (i + 1) = B * pararealHomogBound A B γ 0 i + γ := by
-  rw [pararealHomogBound_zero_left, pararealHomogBound_zero_left, Finset.sum_range_succ', pow_zero]
-  have hsum : ∑ x ∈ Finset.range i, B ^ (x + 1) = B * ∑ x ∈ Finset.range i, B ^ x := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ ↦ pow_succ' B x
-  rw [hsum]
-  ring
-
-private lemma binomial_power_step (B : ℝ) (k d : ℕ) :
-    B * (∑ l ∈ Finset.range d, ((l + (k + 1)).choose l : ℝ) * B ^ l) +
-        ∑ l ∈ Finset.range (d + 1), ((l + k).choose l : ℝ) * B ^ l =
-      ∑ l ∈ Finset.range (d + 1), ((l + (k + 1)).choose l : ℝ) * B ^ l := by
-  rw [Finset.sum_range_succ' _ d, Finset.sum_range_succ' _ d, zero_add, zero_add,
-    Nat.choose_zero_right, Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Finset.mul_sum]
-  have hmerge :
-      (∑ x ∈ Finset.range d, B * (((x + (k + 1)).choose x : ℝ) * B ^ x)) +
-          ∑ x ∈ Finset.range d, (((x + 1 + k).choose (x + 1) : ℝ) * B ^ (x + 1)) =
-        ∑ x ∈ Finset.range d, (((x + 1 + (k + 1)).choose (x + 1) : ℝ) * B ^ (x + 1)) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    have hchoose : (l + k + 1).choose l + (l + k + 1).choose (l + 1) =
-        (l + 1 + (k + 1)).choose (l + 1) := by
-      have hp := (Nat.choose_succ_succ (l + k + 1) l).symm
-      have hidx : (l + k + 1).succ = l + 1 + (k + 1) := by omega
-      rwa [hidx] at hp
-    have hidx' : l + (k + 1) = l + k + 1 := by omega
-    have hidx'' : l + 1 + k = l + k + 1 := by omega
-    rw [hidx', hidx'', ← hchoose, Nat.cast_add]
-    ring
-  linarith [hmerge]
+    pararealHomogBound A B γ 0 (i + 1) = B * pararealHomogBound A B γ 0 i + γ :=
+  Parareal.pararealHomog_zero_left_succ A B γ i
 
 /-- Homogeneous two-parameter step identity
 $\mathcal{H}_{A, B, \gamma}(k + 1, i + 1) =
@@ -222,28 +195,8 @@ B \mathcal{H}_{A, B, \gamma}(k + 1, i) + A \mathcal{H}_{A, B, \gamma}(k, i)$. -/
 @[simp, grind =]
 lemma pararealHomogBound_succ_succ (A B γ : ℝ) (k i : ℕ) :
     pararealHomogBound A B γ (k + 1) (i + 1) =
-      B * pararealHomogBound A B γ (k + 1) i + A * pararealHomogBound A B γ k i := by
-  by_cases hik : i ≤ k
-  · have hik1 : i + 1 ≤ k + 1 := Nat.succ_le_succ hik
-    have hik' : i ≤ k + 1 := Nat.le_succ_of_le hik
-    rw [pararealHomogBound_of_le A B γ hik1, pararealHomogBound_of_le A B γ hik',
-      pararealHomogBound_of_le A B γ hik]
-    ring
-  · set d := i - (k + 1)
-    have hsub1 : (i + 1) - (k + 1) = d + 1 := by omega
-    have hsub2 : i - k = d + 1 := by omega
-    have hsub3 : i - (k + 1) = d := rfl
-    rw [pararealHomogBound_def, pararealHomogBound_def, pararealHomogBound_def,
-      hsub1, hsub2, hsub3, pow_succ' A k]
-    calc
-      γ * (A * A ^ k) * ∑ l ∈ Finset.range (d + 1), ((l + (k + 1)).choose l : ℝ) * B ^ l
-        = γ * (A * A ^ k) *
-            (B * (∑ l ∈ Finset.range d, ((l + (k + 1)).choose l : ℝ) * B ^ l) +
-              ∑ l ∈ Finset.range (d + 1), ((l + k).choose l : ℝ) * B ^ l) := by
-          rw [binomial_power_step]
-      _ = B * (γ * (A * A ^ k) * ∑ l ∈ Finset.range d, ((l + (k + 1)).choose l : ℝ) * B ^ l) +
-            A * (γ * A ^ k * ∑ l ∈ Finset.range (d + 1), ((l + k).choose l : ℝ) * B ^ l) := by
-          ring
+      B * pararealHomogBound A B γ (k + 1) i + A * pararealHomogBound A B γ k i :=
+  Parareal.pararealHomog_succ_succ A B γ k i
 
 /-- When $\gamma = 0$, `pararealHomogBound` vanishes for all $A, B \in \mathbb{R}$ and
 $k, i \in \mathbb{N}$. -/
@@ -268,8 +221,7 @@ theorem pararealHomogBound_eq_Icc (A B γ : ℝ) {k i : ℕ} (hki : k + 1 ≤ i)
 $\mathcal{B}_{A, B, \gamma, \Lambda}(k, i) = \mathcal{H}_{A, B, \gamma}(k, i) +
 \Lambda \sum_{j=0}^{k-1} A^j \sum_{l=0}^{i-j-1} \binom{l + j}{l} B^l$. -/
 @[expose] def pararealRecurrenceBound (A B γ Λ : ℝ) (k i : ℕ) : ℝ :=
-  pararealHomogBound A B γ k i +
-    Λ * ∑ j ∈ Finset.range k, A ^ j * ∑ l ∈ Finset.range (i - j), ((l + j).choose l : ℝ) * B ^ l
+  Parareal.pararealInhomog A B γ Λ k i
 
 /-- Definitional unfolding of `pararealRecurrenceBound`. -/
 lemma pararealRecurrenceBound_def (A B γ Λ : ℝ) (k i : ℕ) :
@@ -282,11 +234,8 @@ lemma pararealRecurrenceBound_def (A B γ Λ : ℝ) (k i : ℕ) :
 the sum of homogeneous kernels with initial forcing $\Lambda$ across sweeps $0 \le j < k$. -/
 lemma pararealRecurrenceBound_eq_add_sum_homog (A B γ Λ : ℝ) (k i : ℕ) :
     pararealRecurrenceBound A B γ Λ k i =
-      pararealHomogBound A B γ k i + ∑ j ∈ Finset.range k, pararealHomogBound A B Λ j i := by
-  rw [pararealRecurrenceBound_def, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [pararealHomogBound_def, mul_assoc]
+      pararealHomogBound A B γ k i + ∑ j ∈ Finset.range k, pararealHomogBound A B Λ j i :=
+  Parareal.pararealInhomog_eq_add_sum_homog A B γ Λ k i
 
 /-- Homogeneous specialization ($\Lambda = 0$) of `pararealRecurrenceBound`. -/
 @[simp, grind =]
@@ -297,23 +246,22 @@ lemma pararealRecurrenceBound_zero_inhomog (A B γ : ℝ) (k i : ℕ) :
 /-- At slice $i = 0$, `pararealRecurrenceBound` vanishes for every sweep $k \in \mathbb{N}$. -/
 @[simp, grind =]
 lemma pararealRecurrenceBound_zero_right (A B γ Λ : ℝ) (k : ℕ) :
-    pararealRecurrenceBound A B γ Λ k 0 = 0 := by
-  rw [pararealRecurrenceBound_eq_add_sum_homog, pararealHomogBound_zero_right, zero_add]
-  exact Finset.sum_eq_zero fun j _ ↦ pararealHomogBound_zero_right A B Λ j
+    pararealRecurrenceBound A B γ Λ k 0 = 0 :=
+  Parareal.pararealInhomog_zero_right A B γ Λ k
 
 /-- At sweep $k = 0$, `pararealRecurrenceBound` coincides with `pararealHomogBound`. -/
 lemma pararealRecurrenceBound_zero_left (A B γ Λ : ℝ) (i : ℕ) :
-    pararealRecurrenceBound A B γ Λ 0 i = pararealHomogBound A B γ 0 i := by
-  rw [pararealRecurrenceBound_def, Finset.range_zero, Finset.sum_empty, mul_zero, add_zero]
+    pararealRecurrenceBound A B γ Λ 0 i = pararealHomogBound A B γ 0 i :=
+  Parareal.pararealInhomog_zero_left A B γ Λ i
 
 /-- Initial-sweep recurrence
 $\mathcal{B}_{A, B, \gamma, \Lambda}(0, i + 1) =
 B \mathcal{B}_{A, B, \gamma, \Lambda}(0, i) + \gamma$. -/
 @[simp, grind =]
 lemma pararealRecurrenceBound_zero_left_succ (A B γ Λ : ℝ) (i : ℕ) :
-    pararealRecurrenceBound A B γ Λ 0 (i + 1) = B * pararealRecurrenceBound A B γ Λ 0 i + γ := by
-  rw [pararealRecurrenceBound_zero_left, pararealRecurrenceBound_zero_left,
-    pararealHomogBound_zero_left_succ]
+    pararealRecurrenceBound A B γ Λ 0 (i + 1) =
+      B * pararealRecurrenceBound A B γ Λ 0 i + γ :=
+  Parareal.pararealInhomog_zero_left_succ A B γ Λ i
 
 /-- Full two-parameter step identity
 $\mathcal{B}(k + 1, i + 1) = B \mathcal{B}(k + 1, i) + A \mathcal{B}(k, i) + \Lambda$. -/
@@ -321,19 +269,8 @@ $\mathcal{B}(k + 1, i + 1) = B \mathcal{B}(k + 1, i) + A \mathcal{B}(k, i) + \La
 lemma pararealRecurrenceBound_succ_succ (A B γ Λ : ℝ) (k i : ℕ) :
     pararealRecurrenceBound A B γ Λ (k + 1) (i + 1) =
       B * pararealRecurrenceBound A B γ Λ (k + 1) i +
-        A * pararealRecurrenceBound A B γ Λ k i + Λ := by
-  rw [pararealRecurrenceBound_eq_add_sum_homog A B γ Λ (k + 1) (i + 1),
-    pararealRecurrenceBound_eq_add_sum_homog A B γ Λ (k + 1) i,
-    pararealRecurrenceBound_eq_add_sum_homog A B γ Λ k i,
-    pararealHomogBound_succ_succ, Finset.sum_range_succ' _ k, Finset.sum_range_succ' _ k,
-    pararealHomogBound_zero_left_succ]
-  have hsum :
-      ∑ j ∈ Finset.range k, pararealHomogBound A B Λ (j + 1) (i + 1) =
-        B * (∑ j ∈ Finset.range k, pararealHomogBound A B Λ (j + 1) i) +
-          A * (∑ j ∈ Finset.range k, pararealHomogBound A B Λ j i) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ pararealHomogBound_succ_succ A B Λ j i
-  linarith [hsum]
+        A * pararealRecurrenceBound A B γ Λ k i + Λ :=
+  Parareal.pararealInhomog_succ_succ A B γ Λ k i
 
 /-- Homogeneous subdiagonal vanishing of `pararealRecurrenceBound`: when $\Lambda = 0$ and
 $i \le k$, $\mathcal{B}_{A, B, \gamma, 0}(k, i) = 0$. -/
@@ -346,16 +283,8 @@ lemma pararealRecurrenceBound_of_le (A B γ : ℝ) {k i : ℕ} (hik : i ≤ k) :
 $A, B, \gamma, \Lambda \in \mathbb{R}$ and all indices $k, i \in \mathbb{N}$ (with zero sign
 restrictions), `pararealRecurrenceExact` equals `pararealRecurrenceBound`. -/
 theorem pararealRecurrenceExact_eq_bound (A B γ Λ : ℝ) (k i : ℕ) :
-    pararealRecurrenceExact A B γ Λ k i = pararealRecurrenceBound A B γ Λ k i := by
-  induction i generalizing k with
-  | zero =>
-    rw [pararealRecurrenceExact_zero_right, pararealRecurrenceBound_zero_right]
-  | succ i ih =>
-    cases k with
-    | zero =>
-      rw [pararealRecurrenceExact_zero_left_succ, ih 0, pararealRecurrenceBound_zero_left_succ]
-    | succ k =>
-      rw [pararealRecurrenceExact_succ_succ, ih (k + 1), ih k, pararealRecurrenceBound_succ_succ]
+    pararealRecurrenceExact A B γ Λ k i = pararealRecurrenceBound A B γ Λ k i :=
+  Parareal.pararealRecurrence_eq_pararealInhomog A B γ Λ i k
 
 /-- Homogeneous specialization ($\Lambda = 0$) of `pararealRecurrenceExact`: for all
 $A, B, \gamma \in \mathbb{R}$ and $k, i \in \mathbb{N}$,
@@ -383,28 +312,9 @@ theorem pararealRecurrence_le_on {E : ℕ → ℕ → ℝ} {A B γ Λ : ℝ} {K 
     (hinit : ∀ i < N, E 0 (i + 1) ≤ B * E 0 i + γ)
     (hstep : ∀ k < K, ∀ i < N, E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i + Λ)
     {k i : ℕ} (hk : k ≤ K) (hi : i ≤ N) :
-    E k i ≤ pararealRecurrenceBound A B γ Λ k i := by
-  induction i generalizing k with
-  | zero =>
-    rw [pararealRecurrenceBound_zero_right]
-    exact h0 k hk
-  | succ i ih =>
-    have hi_lt : i < N := Nat.lt_of_succ_le hi
-    have hi_le : i ≤ N := Nat.le_of_lt hi_lt
-    cases k with
-    | zero =>
-      rw [pararealRecurrenceBound_zero_left_succ]
-      have h1 := hinit i hi_lt
-      have h2 := mul_le_mul_of_nonneg_left (ih (Nat.zero_le K) hi_le) hB
-      linarith
-    | succ k =>
-      have hk_lt : k < K := Nat.lt_of_succ_le hk
-      have hk_le : k ≤ K := Nat.le_of_lt hk_lt
-      rw [pararealRecurrenceBound_succ_succ]
-      have h1 := hstep k hk_lt i hi_lt
-      have h2 := mul_le_mul_of_nonneg_left (ih hk hi_le) hB
-      have h3 := mul_le_mul_of_nonneg_left (ih hk_le hi_le) hA
-      linarith
+    E k i ≤ pararealRecurrenceBound A B γ Λ k i :=
+  (Parareal.le_pararealRecurrence_of_le_of_lt hA hB h0 hinit hstep hk hi).trans_eq
+    (Parareal.pararealRecurrence_eq_pararealInhomog A B γ Λ i k)
 
 /-- Global double-index comparison theorem: if $A \ge 0$, $B \ge 0$, $E_{k, 0} \le 0$ for all $k$,
 $E_{0, i+1} \le B E_{0, i} + \gamma$ for all $i$, and
@@ -430,9 +340,9 @@ theorem pararealRecurrence_le_on_of_nonneg_init {E : ℕ → ℕ → ℝ} {A B �
     (hinit : ∀ i < N, E 0 (i + 1) ≤ β₀ * E 0 i + γ)
     (hstep : ∀ k < K, ∀ i < N, E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i + Λ)
     {k i : ℕ} (hk : k ≤ K) (hi : i ≤ N) :
-    E k i ≤ pararealRecurrenceBound A B γ Λ k i := by
-  refine pararealRecurrence_le_on hA hB h0 (fun m hm ↦ ?_) hstep hk hi
-  linarith [hinit m hm, mul_le_mul_of_nonneg_right hβ₀ (hE0_nonneg m hm)]
+    E k i ≤ pararealRecurrenceBound A B γ Λ k i :=
+  (Parareal.le_pararealRecurrence_of_nonneg_init hA hB hβ₀ hE0_nonneg h0 hinit hstep
+    hk hi).trans_eq (Parareal.pararealRecurrence_eq_pararealInhomog A B γ Λ i k)
 
 /-- Global comparison theorem with relaxed initial growth factor $\beta_0 \le B$: when
 $E_{0, i} \ge 0$ and $E_{0, i+1} \le \beta_0 E_{0, i} + \gamma$ for all $i \in \mathbb{N}$, one has
@@ -482,19 +392,8 @@ theorem pararealRecurrence_le_zero_of_le {E : ℕ → ℕ → ℝ} {A B : ℝ}
     (h0 : ∀ k, E k 0 ≤ 0)
     (hstep : ∀ k i, E (k + 1) (i + 1) ≤ B * E (k + 1) i + A * E k i)
     {k i : ℕ} (hik : i ≤ k) :
-    E k i ≤ 0 := by
-  induction i generalizing k with
-  | zero => exact h0 k
-  | succ i ih =>
-    cases k with
-    | zero => omega
-    | succ k =>
-      have hik' : i ≤ k := Nat.le_of_succ_le_succ hik
-      have h1 := hstep k i
-      have h2 : B * E (k + 1) i ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos hB (ih (Nat.le_succ_of_le hik'))
-      have h3 : A * E k i ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hA (ih hik')
-      linarith
+    E k i ≤ 0 :=
+  Parareal.le_zero_of_parareal_step_le hA hB h0 hstep hik
 
 /-- Subdiagonal exact vanishing for non-negative homogeneous error recurrences: if $A \ge 0$,
 $B \ge 0$, $E_{k, 0} \le 0$ for all $k$, $E_{k+1, i+1} \le B E_{k+1, i} + A E_{k, i}$ for all
@@ -515,34 +414,14 @@ section HockeyStickAndEnvelopeBounds
 $\sum_{l=0}^{m-1} \binom{l + k}{l} = \binom{m + k}{k + 1}$ in $\mathbb{R}$ (with both sides equal
 to $0$ at $m = 0$). -/
 theorem sum_range_choose_add_eq (m k : ℕ) :
-    ∑ l ∈ Finset.range m, ((l + k).choose l : ℝ) = ((m + k).choose (k + 1) : ℝ) := by
-  induction m with
-  | zero =>
-    rw [Finset.range_zero, Finset.sum_empty, zero_add,
-      Nat.choose_eq_zero_of_lt (Nat.lt_succ_self k), Nat.cast_zero]
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih, ← Nat.cast_add]
-    congr 1
-    have hsymm : (m + k).choose m = (m + k).choose k := Nat.choose_symm_add
-    have hpasc : (m + k).choose k + (m + k).choose (k + 1) = (m + 1 + k).choose (k + 1) := by
-      have hp := (Nat.choose_succ_succ (m + k) k).symm
-      have hidx : (m + k).succ = m + 1 + k := by omega
-      rwa [hidx] at hp
-    omega
+    ∑ l ∈ Finset.range m, ((l + k).choose l : ℝ) = ((m + k).choose (k + 1) : ℝ) :=
+  Parareal.sum_range_choose_add_eq m k
 
 /-- At unit amplification $B = 1$, `pararealHomogBound` simplifies unconditionally to
 $\gamma A^k \binom{i}{k + 1}$ for all $A, \gamma \in \mathbb{R}$ and $k, i \in \mathbb{N}$. -/
 theorem pararealHomogBound_one_right (A γ : ℝ) (k i : ℕ) :
-    pararealHomogBound A 1 γ k i = γ * A ^ k * (i.choose (k + 1) : ℝ) := by
-  by_cases hik : i ≤ k
-  · rw [pararealHomogBound_of_le A 1 γ hik,
-      Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le hik), Nat.cast_zero, mul_zero]
-  · rw [pararealHomogBound_def]
-    congr 1
-    have h1 : ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * (1 : ℝ) ^ l =
-        ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) :=
-      Finset.sum_congr rfl fun l _ ↦ by rw [one_pow, mul_one]
-    rw [h1, sum_range_choose_add_eq, Nat.sub_add_cancel (Nat.le_of_not_ge hik)]
+    pararealHomogBound A 1 γ k i = γ * A ^ k * (i.choose (k + 1) : ℝ) :=
+  Parareal.pararealHomog_one_right A γ k i
 
 /-- Power-envelope upper bound on `pararealHomogBound`: whenever $A \ge 0$, $B \ge 0$, and
 $\gamma \ge 0$, for all $k, i \in \mathbb{N}$ one has
@@ -550,62 +429,28 @@ $\mathcal{H}_{A, B, \gamma}(k, i) \le \gamma A^k \binom{i}{k + 1} \max(1, B)^{i 
 theorem pararealHomogBound_le_choose_mul_max_pow {A B γ : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (k i : ℕ) :
     pararealHomogBound A B γ k i ≤
-      γ * A ^ k * (i.choose (k + 1) : ℝ) * (max 1 B) ^ (i - k - 1) := by
-  by_cases hik : i ≤ k
-  · rw [pararealHomogBound_of_le A B γ hik,
-      Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le hik), Nat.cast_zero, mul_zero, zero_mul]
-  · rw [pararealHomogBound_def, mul_assoc (γ * A ^ k)]
-    refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hγ (pow_nonneg hA k))
-    calc
-      ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B ^ l
-        ≤ ∑ l ∈ Finset.range (i - k),
-            ((l + k).choose l : ℝ) * (max 1 B) ^ (i - k - 1) := by
-          refine Finset.sum_le_sum fun l hl ↦ ?_
-          have hl_lt : l < i - k := Finset.mem_range.mp hl
-          have hl_le : l ≤ i - k - 1 := by omega
-          have hpow1 : B ^ l ≤ (max 1 B) ^ l := pow_le_pow_left₀ hB (le_max_right 1 B) l
-          have hpow2 : (max 1 B) ^ l ≤ (max 1 B) ^ (i - k - 1) :=
-            pow_le_pow_right₀ (le_max_left 1 B) hl_le
-          exact mul_le_mul_of_nonneg_left (hpow1.trans hpow2) (Nat.cast_nonneg _)
-      _ = (∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ)) * (max 1 B) ^ (i - k - 1) := by
-          rw [← Finset.sum_mul]
-      _ = (i.choose (k + 1) : ℝ) * (max 1 B) ^ (i - k - 1) := by
-          rw [sum_range_choose_add_eq, Nat.sub_add_cancel (Nat.le_of_not_ge hik)]
+      γ * A ^ k * (i.choose (k + 1) : ℝ) * (max 1 B) ^ (i - k - 1) :=
+  Parareal.pararealHomog_le_choose_mul_max_pow hA hB hγ k i
 
 /-- Non-negativity of `pararealHomogBound` for $A, B, \gamma \ge 0$. -/
 theorem pararealHomogBound_nonneg {A B γ : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (k i : ℕ) :
-    0 ≤ pararealHomogBound A B γ k i := by
-  rw [pararealHomogBound_def]
-  exact mul_nonneg (mul_nonneg hγ (pow_nonneg hA k))
-    (Finset.sum_nonneg fun l _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hB l))
+    0 ≤ pararealHomogBound A B γ k i :=
+  Parareal.pararealHomog_nonneg hA hB hγ k i
 
 /-- Non-negativity of `pararealRecurrenceBound` for $A, B, \gamma, \Lambda \ge 0$. -/
 theorem pararealRecurrenceBound_nonneg {A B γ Λ : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (hΛ : 0 ≤ Λ) (k i : ℕ) :
-    0 ≤ pararealRecurrenceBound A B γ Λ k i := by
-  rw [pararealRecurrenceBound_eq_add_sum_homog]
-  exact add_nonneg (pararealHomogBound_nonneg hA hB hγ k i)
-    (Finset.sum_nonneg fun j _ ↦ pararealHomogBound_nonneg hA hB hΛ j i)
+    0 ≤ pararealRecurrenceBound A B γ Λ k i :=
+  Parareal.pararealInhomog_nonneg hA hB hγ hΛ k i
 
 /-- Joint parameter monotonicity of `pararealHomogBound` in $(A, B, \gamma)$ on $[0, \infty)^3$. -/
 theorem pararealHomogBound_mono_params {A₁ A₂ B₁ B₂ γ₁ γ₂ : ℝ}
     (hA₁ : 0 ≤ A₁) (hA : A₁ ≤ A₂)
     (hB₁ : 0 ≤ B₁) (hB : B₁ ≤ B₂)
     (hγ₁ : 0 ≤ γ₁) (hγ : γ₁ ≤ γ₂) (k i : ℕ) :
-    pararealHomogBound A₁ B₁ γ₁ k i ≤ pararealHomogBound A₂ B₂ γ₂ k i := by
-  rw [pararealHomogBound_def, pararealHomogBound_def]
-  have hA₂ : 0 ≤ A₂ := hA₁.trans hA
-  have hγA : γ₁ * A₁ ^ k ≤ γ₂ * A₂ ^ k :=
-    mul_le_mul hγ (pow_le_pow_left₀ hA₁ hA k) (pow_nonneg hA₁ k) (hγ₁.trans hγ)
-  have hsum_nonneg : 0 ≤ ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B₁ ^ l :=
-    Finset.sum_nonneg fun l _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hB₁ l)
-  have hsum_le :
-      ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B₁ ^ l ≤
-        ∑ l ∈ Finset.range (i - k), ((l + k).choose l : ℝ) * B₂ ^ l :=
-    Finset.sum_le_sum fun l _ ↦
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hB₁ hB l) (Nat.cast_nonneg _)
-  exact mul_le_mul hγA hsum_le hsum_nonneg (mul_nonneg (hγ₁.trans hγ) (pow_nonneg hA₂ k))
+    pararealHomogBound A₁ B₁ γ₁ k i ≤ pararealHomogBound A₂ B₂ γ₂ k i :=
+  Parareal.pararealHomog_mono_params hA₁ hA hB₁ hB hγ₁ hγ k i
 
 /-- Joint parameter monotonicity of `pararealRecurrenceBound` in $(A, B, \gamma, \Lambda)$ on
 $[0, \infty)^4$. -/
@@ -614,29 +459,22 @@ theorem pararealRecurrenceBound_mono_params {A₁ A₂ B₁ B₂ γ₁ γ₂ Λ�
     (hB₁ : 0 ≤ B₁) (hB : B₁ ≤ B₂)
     (hγ₁ : 0 ≤ γ₁) (hγ : γ₁ ≤ γ₂)
     (hΛ₁ : 0 ≤ Λ₁) (hΛ : Λ₁ ≤ Λ₂) (k i : ℕ) :
-    pararealRecurrenceBound A₁ B₁ γ₁ Λ₁ k i ≤ pararealRecurrenceBound A₂ B₂ γ₂ Λ₂ k i := by
-  rw [pararealRecurrenceBound_eq_add_sum_homog, pararealRecurrenceBound_eq_add_sum_homog]
-  exact add_le_add (pararealHomogBound_mono_params hA₁ hA hB₁ hB hγ₁ hγ k i)
-    (Finset.sum_le_sum fun j _ ↦ pararealHomogBound_mono_params hA₁ hA hB₁ hB hΛ₁ hΛ j i)
+    pararealRecurrenceBound A₁ B₁ γ₁ Λ₁ k i ≤ pararealRecurrenceBound A₂ B₂ γ₂ Λ₂ k i :=
+  Parareal.pararealInhomog_mono_params hA₁ hA hB₁ hB hγ₁ hγ hΛ₁ hΛ k i
 
 /-- Slice-index monotonicity of `pararealHomogBound`: when $A, B, \gamma \ge 0$, the bound
 $\mathcal{H}_{A, B, \gamma}(k, i)$ is non-decreasing in $i$. -/
 theorem pararealHomogBound_mono_right {A B γ : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (k : ℕ) {i₁ i₂ : ℕ} (hi : i₁ ≤ i₂) :
-    pararealHomogBound A B γ k i₁ ≤ pararealHomogBound A B γ k i₂ := by
-  rw [pararealHomogBound_def, pararealHomogBound_def]
-  refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hγ (pow_nonneg hA k))
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.sub_le_sub_right hi k))
-    fun l _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hB l)
+    pararealHomogBound A B γ k i₁ ≤ pararealHomogBound A B γ k i₂ :=
+  Parareal.pararealHomog_mono_right hA hB hγ k hi
 
 /-- Slice-index monotonicity of `pararealRecurrenceBound`: when $A, B, \gamma, \Lambda \ge 0$, the
 bound $\mathcal{B}_{A, B, \gamma, \Lambda}(k, i)$ is non-decreasing in $i$. -/
 theorem pararealRecurrenceBound_mono_right {A B γ Λ : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hγ : 0 ≤ γ) (hΛ : 0 ≤ Λ) (k : ℕ) {i₁ i₂ : ℕ} (hi : i₁ ≤ i₂) :
-    pararealRecurrenceBound A B γ Λ k i₁ ≤ pararealRecurrenceBound A B γ Λ k i₂ := by
-  rw [pararealRecurrenceBound_eq_add_sum_homog, pararealRecurrenceBound_eq_add_sum_homog]
-  exact add_le_add (pararealHomogBound_mono_right hA hB hγ k hi)
-    (Finset.sum_le_sum fun j _ ↦ pararealHomogBound_mono_right hA hB hΛ j hi)
+    pararealRecurrenceBound A B γ Λ k i₁ ≤ pararealRecurrenceBound A B γ Λ k i₂ :=
+  Parareal.pararealInhomog_mono_right hA hB hγ hΛ k hi
 
 end HockeyStickAndEnvelopeBounds
 
@@ -785,36 +623,10 @@ theorem norm_sub_seqTraj_pararealIter_le
     ‖seqTraj (fun _ ↦ F) U₀ i -
         pararealIter (fun _ ↦ G) (fun _ ↦ F) U₀ (seqTraj (fun _ ↦ G) U₀) k i‖ ≤
       pararealHomogBound α β γ k i := by
-  let U : ℕ → E := seqTraj (fun _ ↦ F) U₀
-  let y : ℕ → ℕ → E := pararealIter (fun _ ↦ G) (fun _ ↦ F) U₀ (seqTraj (fun _ ↦ G) U₀)
-  let err : ℕ → ℕ → ℝ := fun m n ↦ ‖U n - y m n‖
-  refine pararealRecurrence_le_on_homogeneous (E := err) (K := k) (N := N) hα hβ
-    (fun m _ ↦ ?_) (fun m hm ↦ ?_) (fun m _ n _ ↦ ?_) le_rfl hi
-  · -- Step 1: initial slice `i = 0` matches `U₀`.
-    dsimp only [err, U, y]
-    cases m with
-    | zero => rw [seqTraj_zero, pararealIter_zero, seqTraj_zero, sub_self, norm_zero]
-    | succ m => rw [seqTraj_zero, pararealIter_succ_zero, sub_self, norm_zero]
-  · -- Step 2: coarse initial sweep `k = 0`.
-    dsimp only [err]
-    have hy0 : ∀ n, y 0 n = seqTraj (fun _ ↦ G) U₀ n := fun _ ↦ rfl
-    rw [show U (m + 1) = F (U m) from seqTraj_succ (fun _ ↦ F) U₀ m,
-      hy0 (m + 1), seqTraj_succ, ← hy0 m]
-    exact norm_fine_sub_coarse_le (hG (U m) (y 0 m)) (hcons m hm)
-  · -- Step 3: parareal correction step `k + 1`.
-    dsimp only [err]
-    have hstep_y : y (m + 1) (n + 1) = G (y (m + 1) n) + (F (y m n) - G (y m n)) := by
-      dsimp only [y]
-      rw [pararealIter_succ, pararealStep_succ]
-    rw [show U (n + 1) = F (U n) from seqTraj_succ (fun _ ↦ F) U₀ n, hstep_y]
-    have hsplit :
-        F (U n) - (G (y (m + 1) n) + (F (y m n) - G (y m n))) =
-          (G (U n) - G (y (m + 1) n)) + ((F (U n) - G (U n)) - (F (y m n) - G (y m n))) := by
-      abel
-    rw [hsplit]
-    linarith [norm_add_le (G (U n) - G (y (m + 1) n))
-      ((F (U n) - G (U n)) - (F (y m n) - G (y m n))),
-      hG (U n) (y (m + 1) n), hFG (U n) (y m n)]
+  rw [norm_sub_rev]
+  exact Parareal.norm_pararealIter_sub_homog_on_le (fun _ ↦ G) (fun _ ↦ F) U₀ k N Set.univ
+    hα hβ (fun _ _ ↦ Set.mem_univ _) (fun _ _ _ _ ↦ Set.mem_univ _)
+    (fun _ _ u _ v _ ↦ hG u v) (fun _ _ u _ v _ ↦ hFG u v) hcons le_rfl hi
 
 end NormedPredictorCorrectorBounds
 

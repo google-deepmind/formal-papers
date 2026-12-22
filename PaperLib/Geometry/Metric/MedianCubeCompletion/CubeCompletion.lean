@@ -182,10 +182,10 @@ private lemma activeCoords_ncard_lt {C S : Set (H → Bool)} [IsMedianCubeSet C]
 private noncomputable def collarMap {C : Set (H → Bool)} (h : H)
     (p : _root_.WithLp 2 (MedianCubeSpace (carrier C h) × Set.Icc (0 : ℝ) 1)) :
     MedianCubeSpace C where
-  coord k := @ite _ (k = h) (Classical.propDecidable _) p.snd.1 (p.fst.coord k)
+  coord k := @ite _ (k = h) (Classical.propDecidable _) p.snd.val (p.fst.coord k)
   coord_mem_Icc k := by
     by_cases hk : k = h
-    · rw [ite_eq_left hk]; exact p.snd.2
+    · rw [ite_eq_left hk]; exact p.snd.property
     · rw [ite_eq_right hk]; exact p.fst.coord_mem_Icc k
   finite_fracSupp := (p.fst.finite_fracSupp.union (Set.finite_singleton h)).subset fun k hk ↦ by
     by_cases hkh : k = h
@@ -259,7 +259,7 @@ private lemma l2Dist_collarMap_sq {C : Set (H → Bool)} [IsMedianCubeSet C] (h 
     (a b : MedianCubeSpace (carrier C h)) (s t : Set.Icc (0 : ℝ) 1) :
     l2Dist (collarMap h (_root_.WithLp.toLp 2 (a, s)))
       (collarMap h (_root_.WithLp.toLp 2 (b, t))) ^ 2 =
-      l2Dist a b ^ 2 + (s.1 - t.1) ^ 2 := by
+      l2Dist a b ^ 2 + (s.val - t.val) ^ 2 := by
   classical
   have : IsMedianCubeSet (carrier C h) := IsMedianCubeSet.carrier h
   let p := collarMap h (_root_.WithLp.toLp 2 (a, s))
@@ -279,8 +279,8 @@ private lemma l2Dist_collarMap_sq {C : Set (H → Bool)} [IsMedianCubeSet C] (h 
         change @ite _ _ _ _ _ = @ite _ _ _ _ _
         rw [ite_eq_right hkh, ite_eq_right hkh]; exact heq
   rw [l2Dist_sq_eq_sum hpq_s, l2Dist_sq_eq_sum hab_s, Finset.sum_insert (Finset.notMem_erase h _)]
-  have hp_h : p.coord h = s.1 := by change @ite _ _ _ _ _ = _; rw [ite_eq_left rfl]; rfl
-  have hq_h : q.coord h = t.1 := by change @ite _ _ _ _ _ = _; rw [ite_eq_left rfl]; rfl
+  have hp_h : p.coord h = s.val := by change @ite _ _ _ _ _ = _; rw [ite_eq_left rfl]; rfl
+  have hq_h : q.coord h = t.val := by change @ite _ _ _ _ _ = _; rw [ite_eq_left rfl]; rfl
   rw [hp_h, hq_h, add_comm]
   congr 1
   refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -291,14 +291,14 @@ private lemma l2Dist_collarMap_sq {C : Set (H → Bool)} [IsMedianCubeSet C] (h 
 
 private lemma collarMap_coord_self {C : Set (H → Bool)} (h : H)
     (p : _root_.WithLp 2 (MedianCubeSpace (carrier C h) × Set.Icc (0 : ℝ) 1)) :
-    (collarMap h p).coord h = p.snd.1 := by
-  change @ite _ (h = h) (Classical.propDecidable _) p.snd.1 (p.fst.coord h) = _
+    (collarMap h p).coord h = p.snd.val := by
+  change @ite _ (h = h) (Classical.propDecidable _) p.snd.val (p.fst.coord h) = _
   rw [ite_eq_left rfl]
 
 private lemma collarMap_coord_ne {C : Set (H → Bool)} {h k : H} (hk : k ≠ h)
     (p : _root_.WithLp 2 (MedianCubeSpace (carrier C h) × Set.Icc (0 : ℝ) 1)) :
     (collarMap h p).coord k = p.fst.coord k := by
-  change @ite _ (k = h) (Classical.propDecidable _) p.snd.1 (p.fst.coord k) = _
+  change @ite _ (k = h) (Classical.propDecidable _) p.snd.val (p.fst.coord k) = _
   rw [ite_eq_right hk]
 
 private lemma dist_collarMap_le {C : Set (H → Bool)} [IsMedianCubeSet C] (h : H)
@@ -311,7 +311,7 @@ private lemma dist_collarMap_le {C : Set (H → Bool)} [IsMedianCubeSet C] (h : 
       IsCubeChain a b l →
       dist (collarMap h (_root_.WithLp.toLp 2 (a, s)))
           (collarMap h (_root_.WithLp.toLp 2 (b, t))) ≤
-        Real.sqrt (chainLength a b l ^ 2 + (s.1 - t.1) ^ 2) := by
+        Real.sqrt (chainLength a b l ^ 2 + (s.val - t.val) ^ 2) := by
     intro l; induction l with
     | nil =>
       intro a b s t hab
@@ -322,40 +322,41 @@ private lemma dist_collarMap_le {C : Set (H → Bool)} [IsMedianCubeSet C] (h : 
       set d₁ := l2Dist a z; set d₂ := chainLength z b zs
       have hd₁ : 0 ≤ d₁ := l2Dist_nonneg a z
       have hd₂ : 0 ≤ d₂ := chainLength_nonneg z b zs
-      change dist _ _ ≤ Real.sqrt ((d₁ + d₂) ^ 2 + (s.1 - t.1) ^ 2)
+      change dist _ _ ≤ Real.sqrt ((d₁ + d₂) ^ 2 + (s.val - t.val) ^ 2)
       rcases (add_nonneg hd₁ hd₂).eq_or_lt with hL0 | hLpos
       · have hd10 : d₁ = 0 := by linarith
         obtain rfl : a = z := l2Dist_eq_zero_iff.1 hd10
         simpa only [hd10, zero_add] using ih a b s t hzb
       · set L := d₁ + d₂
         have hLne : d₁ + d₂ ≠ 0 := hLpos.ne'
-        have hu_mem : (d₂ / L) * s.1 + (d₁ / L) * t.1 ∈ Set.Icc (0 : ℝ) 1 := by
+        have hu_mem : (d₂ / L) * s.val + (d₁ / L) * t.val ∈ Set.Icc (0 : ℝ) 1 := by
           have hw1 : 0 ≤ d₂ / L := div_nonneg hd₂ hLpos.le
           have hw2 : 0 ≤ d₁ / L := div_nonneg hd₁ hLpos.le
           have hsum : d₂ / L + d₁ / L = 1 := by simp only [L]; field_simp [hLne]; ring
-          exact ⟨by nlinarith [s.2.1, t.2.1], by nlinarith [s.2.2, t.2.2]⟩
-        let u : Set.Icc (0 : ℝ) 1 := ⟨(d₂ / L) * s.1 + (d₁ / L) * t.1, hu_mem⟩
-        have hsu : s.1 - u.1 = (d₁ / L) * (s.1 - t.1) := by
-          change s.1 - ((d₂ / L) * s.1 + (d₁ / L) * t.1) = _
+          exact ⟨by nlinarith [s.property.1, t.property.1], by nlinarith [s.property.2,
+              t.property.2]⟩
+        let u : Set.Icc (0 : ℝ) 1 := ⟨(d₂ / L) * s.val + (d₁ / L) * t.val, hu_mem⟩
+        have hsu : s.val - u.val = (d₁ / L) * (s.val - t.val) := by
+          change s.val - ((d₂ / L) * s.val + (d₁ / L) * t.val) = _
           simp only [L]; field_simp [hLne]; ring
-        have hut : u.1 - t.1 = (d₂ / L) * (s.1 - t.1) := by
-          change ((d₂ / L) * s.1 + (d₁ / L) * t.1) - t.1 = _
+        have hut : u.val - t.val = (d₂ / L) * (s.val - t.val) := by
+          change ((d₂ / L) * s.val + (d₁ / L) * t.val) - t.val = _
           simp only [L]; field_simp [hLne]; ring
         have hstep1 : dist (collarMap h (_root_.WithLp.toLp 2 (a, s)))
             (collarMap h (_root_.WithLp.toLp 2 (z, u))) ≤
-            (d₁ / L) * Real.sqrt (L ^ 2 + (s.1 - t.1) ^ 2) := by
+            (d₁ / L) * Real.sqrt (L ^ 2 + (s.val - t.val) ^ 2) := by
           rw [dist_eq_l2Dist_of_inSameCube (inSameCube_collarMap h haz s u),
             ← Real.sqrt_sq (l2Dist_nonneg _ _), l2Dist_collarMap_sq h a z s u, hsu]
-          have hfac : d₁ ^ 2 + ((d₁ / L) * (s.1 - t.1)) ^ 2 =
-              (d₁ / L) ^ 2 * (L ^ 2 + (s.1 - t.1) ^ 2) := by field_simp [hLpos.ne']
+          have hfac : d₁ ^ 2 + ((d₁ / L) * (s.val - t.val)) ^ 2 =
+              (d₁ / L) ^ 2 * (L ^ 2 + (s.val - t.val) ^ 2) := by field_simp [hLpos.ne']
           rw [hfac, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (div_nonneg hd₁ hLpos.le)]
         have hstep2 : dist (collarMap h (_root_.WithLp.toLp 2 (z, u)))
             (collarMap h (_root_.WithLp.toLp 2 (b, t))) ≤
-            (d₂ / L) * Real.sqrt (L ^ 2 + (s.1 - t.1) ^ 2) := by
+            (d₂ / L) * Real.sqrt (L ^ 2 + (s.val - t.val) ^ 2) := by
           refine (ih z b u t hzb).trans_eq ?_
           rw [hut]
-          have hfac : d₂ ^ 2 + ((d₂ / L) * (s.1 - t.1)) ^ 2 =
-              (d₂ / L) ^ 2 * (L ^ 2 + (s.1 - t.1) ^ 2) := by field_simp [hLpos.ne']
+          have hfac : d₂ ^ 2 + ((d₂ / L) * (s.val - t.val)) ^ 2 =
+              (d₂ / L) ^ 2 * (L ^ 2 + (s.val - t.val) ^ 2) := by field_simp [hLpos.ne']
           rw [hfac, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (div_nonneg hd₂ hLpos.le)]
         have hsum : d₁ / L + d₂ / L = 1 := by simp only [L]; field_simp [hLne]
         calc dist (collarMap h (_root_.WithLp.toLp 2 (a, s)))
@@ -365,12 +366,12 @@ private lemma dist_collarMap_le {C : Set (H → Bool)} [IsMedianCubeSet C] (h : 
               dist (collarMap h (_root_.WithLp.toLp 2 (z, u)))
                 (collarMap h (_root_.WithLp.toLp 2 (b, t))) :=
                 dist_triangle _ _ _
-          _ ≤ (d₁ / L) * Real.sqrt (L ^ 2 + (s.1 - t.1) ^ 2) +
-              (d₂ / L) * Real.sqrt (L ^ 2 + (s.1 - t.1) ^ 2) := add_le_add hstep1 hstep2
-          _ = Real.sqrt (L ^ 2 + (s.1 - t.1) ^ 2) := by rw [← add_mul, hsum, one_mul]
+          _ ≤ (d₁ / L) * Real.sqrt (L ^ 2 + (s.val - t.val) ^ 2) +
+              (d₂ / L) * Real.sqrt (L ^ 2 + (s.val - t.val) ^ 2) := add_le_add hstep1 hstep2
+          _ = Real.sqrt (L ^ 2 + (s.val - t.val) ^ 2) := by rw [← add_mul, hsum, one_mul]
   have hsq : dist (collarMap h p) (collarMap h q) ^ 2 ≤ dist p q ^ 2 := by
     rw [PaperLib.WithLp.prod_dist_sq_eq]
-    have hsnd : dist p.snd q.snd ^ 2 = (p.snd.1 - q.snd.1) ^ 2 := by
+    have hsnd : dist p.snd q.snd ^ 2 = (p.snd.val - q.snd.val) ^ 2 := by
       rw [Subtype.dist_eq, Real.dist_eq, sq_abs]
     rw [hsnd]
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -816,7 +817,7 @@ private lemma finite_compact_and_catZero :
             dsimp only [Ψ]; rw [dite_eq_left hx0]; rfl
           | hr ap =>
             rw [hΦ_mid]
-            have hcoord : (collarMap h ap).coord h = ap.snd.1 := collarMap_coord_self h ap
+            have hcoord : (collarMap h ap).coord h = ap.snd.val := collarMap_coord_self h ap
             dsimp only [Ψ]
             by_cases ht0 : (collarMap h ap).coord h = 0
             · rw [dite_eq_left ht0]
@@ -1087,7 +1088,7 @@ theorem finite_starVerts [IsLocallyFiniteCubeSet V] {u : H → Bool} (hu : u ∈
     (starVerts V u).Finite := by
   let S : Set H := {h : H | flipCoord u h ∈ V}
   have : Finite S := (IsLocallyFiniteCubeSet.finite_flip_mem hu).to_subtype
-  refine Set.Finite.of_finite_image (f := fun (v : H → Bool) (h : S) ↦ v h.1) (Set.toFinite _) ?_
+  refine Set.Finite.of_finite_image (f := fun (v : H → Bool) (h : S) ↦ v h.val) (Set.toFinite _) ?_
   intro v₁ hv₁ v₂ hv₂ heq; ext h
   by_cases hh : h ∈ S
   · exact congrFun heq ⟨h, hh⟩

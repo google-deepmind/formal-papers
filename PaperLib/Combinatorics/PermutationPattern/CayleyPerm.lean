@@ -26,6 +26,11 @@ segment `{0, …, k - 1}` of `Fin n`, following Cayley (1857), Mor and Fraenkel 
   `Combinatorics.CayleyPerm.avoids_ofPerm_ofPatternPerm`,
   `Combinatorics.CayleyPerm.Pattern.pat112`, `Combinatorics.CayleyPerm.Pattern.pat213`: ordered
   set partitions bijection, Cayley pattern avoidance, `112`/`213` criteria, and Fubini counts.
+
+## References
+
+* Giulio Cerbai, Anders Claesson, Bruce Sagan, *Modified difference ascent sequences and
+  Fishburn structures*, arXiv:2406.12610 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ theorem mem_range_of_le {n : ℕ} (α : CayleyPerm n) {x y : Fin n} (hxy : x ≤
     CayleyPerm n ≃
       {f : Fin n → Fin n // ∀ x y : Fin n, x ≤ y → y ∈ Set.range f → x ∈ Set.range f} :=
   ⟨fun α ↦ ⟨α, fun _ _ hxy hy ↦ α.mem_range_of_le hxy hy⟩,
-   fun f ↦ ⟨f.1, fun _ _ hxy hy ↦ f.2 _ _ hxy hy⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+   fun f ↦ ⟨f.val, fun _ _ hxy hy ↦ f.property _ _ hxy hy⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Computable decidable equality on `CayleyPerm n`. -/
 instance instDecidableEq {n : ℕ} : DecidableEq (CayleyPerm n) := fun α β ↦
@@ -470,7 +475,7 @@ def orderedPartitionEquiv (n : ℕ) :
         simp only [fiberBlocks_def, List.mem_ofFn, exists_exists_eq_and, mem_fiberBlock_iff,
           Finset.mem_univ, iff_true]
         exact ⟨⟨(α i : ℕ), α.val_apply_lt_maxVal i⟩, rfl⟩⟩⟩
-  invFun P := ofOrderedPartition P.1 P.2.1 P.2.2.1 P.2.2.2
+  invFun P := ofOrderedPartition P.val P.property.1 P.property.2.1 P.property.2.2
   left_inv α := ext_apply fun i ↦ Fin.ext <| by
     dsimp only [ofOrderedPartition]; rw [val_ofNatFun_apply]
     let k : Fin α.fiberBlocks.length :=

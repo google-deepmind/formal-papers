@@ -4,6 +4,7 @@ public import PaperLib.Analysis.UnivalentFunctions.Subordination
 public import Mathlib.Analysis.Complex.HasPrimitives
 
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -51,7 +52,7 @@ open scoped NNReal
 
 namespace Complex
 
-/-! ### Auxiliary ODE and norm-squared differentiation helpers -/
+/-! ### Auxiliary ODE helpers -/
 
 section Helpers
 
@@ -90,28 +91,6 @@ private lemma ode_eq_of_differentiableOn_ball {v : ℂ → ℂ}
     (by simp [h0]) t ht
   rw [zero_mul] at hdist
   exact dist_le_zero.mp hdist
-
-/-- Derivative within a subset `s ⊆ ℝ` of the squared modulus `r ↦ ‖γ r‖ ^ 2` along a curve
-`γ : ℝ → ℂ` with `HasDerivWithinAt γ w s t`. -/
-theorem hasDerivWithinAt_norm_sq {γ : ℝ → ℂ} {w : ℂ} {s : Set ℝ} {t : ℝ}
-    (hγ : HasDerivWithinAt γ w s t) :
-    HasDerivWithinAt (fun r ↦ ‖γ r‖ ^ 2) (2 * (starRingEnd ℂ (γ t) * w).re) s t := by
-  have hre : HasDerivWithinAt (fun r ↦ (γ r).re) w.re s t :=
-    Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt t hγ
-  have him : HasDerivWithinAt (fun r ↦ (γ r).im) w.im s t :=
-    Complex.imCLM.hasFDerivAt.comp_hasDerivWithinAt t hγ
-  have hsum : HasDerivWithinAt (fun r ↦ (γ r).re ^ 2 + (γ r).im ^ 2) _ s t :=
-    (hre.pow 2).add (him.pow 2)
-  rw [show (fun r ↦ (γ r).re ^ 2 + (γ r).im ^ 2) = fun r ↦ ‖γ r‖ ^ 2 from
-    funext fun r ↦ by rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring] at hsum
-  exact hsum.congr_deriv (by simp only [mul_re, conj_re, conj_im]; ring)
-
-/-- Two-sided derivative of the squared modulus `r ↦ ‖γ r‖ ^ 2` along a curve `γ : ℝ → ℂ` with
-`HasDerivAt γ w t`. -/
-theorem hasDerivAt_norm_sq {γ : ℝ → ℂ} {w : ℂ} {t : ℝ} (hγ : HasDerivAt γ w t) :
-    HasDerivAt (fun r ↦ ‖γ r‖ ^ 2) (2 * (starRingEnd ℂ (γ t) * w).re) t := by
-  rw [← hasDerivWithinAt_univ] at hγ ⊢
-  exact hasDerivWithinAt_norm_sq hγ
 
 end Helpers
 
@@ -271,8 +250,8 @@ private lemma re_conj_mul_nonneg_of_isInfinitesimalGeneratorOf {f : ℂ → ℂ}
         hφ.apply_eq_of_map_eq_zero (mem_ball_self one_pos) hf0 ht⟩) hz
   have hd0 : HasDerivWithinAt (fun s : ℝ ↦ φ s z) (-f z) (Set.Ici 0) 0 := by
     simpa [hφ.isHolomorphicSemigroup.zero_apply hz] using hφ.hasDerivWithinAt hz (le_refl 0)
-  have hnsq := hasDerivWithinAt_norm_sq hd0
-  rw [hφ.isHolomorphicSemigroup.zero_apply hz] at hnsq
+  have hnsq := hd0.norm_sq
+  rw [hφ.isHolomorphicSemigroup.zero_apply hz, Complex.inner, mul_comm (-f z)] at hnsq
   have hd_nonpos : 2 * (starRingEnd ℂ z * -f z).re ≤ 0 :=
     le_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope.mp hnsq).mono_left
       (nhdsWithin_mono (0 : ℝ) (s := Ioi 0) (t := Ici 0 \ {0}) fun _ ht ↦ ⟨ht.le, ht.ne'⟩))
@@ -872,9 +851,10 @@ private lemma globalSolution_rotated_ode_spec {p : ℂ → ℂ} (hp : IsNormaliz
   have hγ0 : γ 0 = z := ODE.globalSolution_zero v_cut hv_cut z
   have hN_anti : Antitone (fun s ↦ ‖γ s‖ ^ 2) :=
     antitone_of_deriv_nonpos (fun t ↦
-      (hasDerivAt_norm_sq (ODE.hasDerivAt_globalSolution v_cut hv_cut z t)).differentiableAt)
+      (ODE.hasDerivAt_globalSolution v_cut hv_cut z t).norm_sq.differentiableAt)
       fun t ↦ by
-        rw [(hasDerivAt_norm_sq (ODE.hasDerivAt_globalSolution v_cut hv_cut z t)).deriv]
+        rw [(ODE.hasDerivAt_globalSolution v_cut hv_cut z t).norm_sq.deriv, Complex.inner,
+          mul_comm (v_cut _)]
         let u := γ t; let uR := TauCeti.radialRetraction R u; let c : ℝ := min 1 (R / ‖u‖)
         have hc_nn : 0 ≤ c := le_min zero_le_one (div_nonneg hR0 (norm_nonneg u))
         have huR_mem := closedBall_subset_ball hR1 (TauCeti.radialRetraction_mem_closedBall hR0 u)
@@ -966,14 +946,14 @@ private lemma norm_sq_decay_of_ode {p : ℂ → ℂ} (hp : IsNormalizedCaratheod
           (Real.exp (2 * c * s) * (2 * c)) s := by
         simpa using ((hasDerivAt_id s).const_mul (2 * c)).exp
       have hd2 : HasDerivAt (fun r ↦ ‖γ r‖ ^ 2) (-(2 * ‖γ s‖ ^ 2 * (p (γ s)).re)) s := by
-        refine (hasDerivAt_norm_sq (hγd s hs)).congr_deriv ?_
+        refine (hγd s hs).norm_sq.congr_deriv ?_
         have huu : starRingEnd ℂ (γ s) * γ s = ((‖γ s‖ ^ 2 : ℝ) : ℂ) := by
           rw [conj_mul']; push_cast; rfl
         have hmul : starRingEnd ℂ (γ s) * -(Complex.exp (((0 : ℝ) : ℂ) * I) * (γ s * p (γ s))) =
             -(((‖γ s‖ ^ 2 : ℝ) : ℂ) * p (γ s)) := by
           simp only [ofReal_zero, zero_mul, Complex.exp_zero, one_mul]
           linear_combination -p (γ s) * huu
-        rw [hmul, neg_re, re_ofReal_mul]; ring
+        rw [Complex.inner, mul_comm (-_), hmul, neg_re, re_ofReal_mul]; ring
       exact (hd1.mul hd2).congr_deriv (by ring)
   have hE_anti : AntitoneOn E (Ici 0) :=
     antitoneOn_of_deriv_nonpos (convex_Ici 0)

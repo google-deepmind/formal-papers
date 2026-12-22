@@ -44,6 +44,11 @@ equivalence `I_Y + T ∘ S ↔ I_X + S ∘ T` under mutual range quasi-additivit
   identity `BoundedHomogeneousMap.comp_inv_id_add_comp_eq_inv_id_add_comp_comp`.
 - `BoundedHomogeneousMap.cubicRatioMap`: explicit nonlinear operator in
   `BoundedHomogeneousMap ℝ (EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2))` of norm `1`.
+
+## References
+
+* Jianbing Cao, Yifeng Xue, *Perturbation analysis of bounded homogeneous generalized inverses
+  on Banach spaces*, arXiv:1302.3965 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

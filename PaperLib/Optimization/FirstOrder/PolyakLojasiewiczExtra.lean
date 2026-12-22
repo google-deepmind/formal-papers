@@ -4,15 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Optimization.FirstOrder.RestartedFastGradient
 public import PaperLib.Optimization.FirstOrder.Smoothness
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
+import PaperLib.Optimization.FirstOrder.PolyakLojasiewiczGrowth
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
 
 /-!
 # Polyak–Łojasiewicz Inequality, Growth Conditions, and Strong Quasar-Convexity
@@ -36,8 +36,10 @@ product spaces (with completeness assumed only where constructing limit minimize
   `Optimization.HasQuadraticFunctionalGrowthOn.pos`,
   `Optimization.HasQuadraticFunctionalGrowthOn.bound`,
   `Optimization.HasQuadraticFunctionalGrowthOn.mono_const`,
-  `Optimization.HasQuadraticFunctionalGrowthOn.mono_set`: quadratic functional growth
-  `μq / 2 * Metric.infDist x XStar ^ 2 ≤ f x - fStar`.
+  `Optimization.HasQuadraticFunctionalGrowthOn.mono_set`,
+  `Optimization.hasQuadraticFunctionalGrowthOn_of_hasQuadraticGrowthOn`: quadratic functional
+  growth `μq / 2 * Metric.infDist x XStar ^ 2 ≤ f x - fStar` and bridge from canonical
+  `PaperLib.Optimization.HasQuadraticGrowthOn`.
 * `Optimization.HasQuadraticGradientGrowthOn`, `Optimization.hasQuadraticGradientGrowthOn_def`,
   `Optimization.hasQuadraticGradientGrowthOn_iff`,
   `Optimization.HasQuadraticGradientGrowthOn.pos`,
@@ -62,6 +64,12 @@ product spaces (with completeness assumed only where constructing limit minimize
   `Optimization.exists_quadraticFunctionalGrowth_not_polyakLojasiewicz`: non-convex PL witness on
   every nontrivial real inner product space and strict separation witness showing quadratic
   functional growth does not imply PL.
+
+## References
+
+* Hadi Abbaszadehpeivasti, Etienne de Klerk, Moslem Zamani, *Conditions for linear convergence
+  of the gradient method for non-convex optimization*, arXiv:2204.00647 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -171,34 +179,35 @@ theorem mono_set {μq : ℝ} {X Y XStar : Set E} {f : E → ℝ} {fStar : ℝ}
 
 end HasQuadraticFunctionalGrowthOn
 
+/-- Canonical `PaperLib.Optimization.HasQuadraticGrowthOn f X μ` implies
+`Optimization.HasQuadraticFunctionalGrowthOn μ X {z ∈ X | f z = sInf (f '' X)} f (sInf (f '' X))`.
+-/
+theorem hasQuadraticFunctionalGrowthOn_of_hasQuadraticGrowthOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → ℝ} {X : Set E} {μ : ℝ}
+    (h : PaperLib.Optimization.HasQuadraticGrowthOn f X μ) :
+    HasQuadraticFunctionalGrowthOn μ X {z ∈ X | f z = sInf (f '' X)} f (sInf (f '' X)) := by
+  obtain ⟨x₀, hx₀⟩ := h.nonempty
+  obtain ⟨xStar, hxStar_mem, hxStar_min, -⟩ := h.exists_isMinOn hx₀
+  have hsInf : sInf (f '' X) = f xStar :=
+    IsLeast.csInf_eq ⟨⟨xStar, hxStar_mem, rfl⟩,
+      by rintro _ ⟨y, hy, rfl⟩; exact hxStar_min y hy⟩
+  refine ⟨h.pos, fun x hx ↦ ?_⟩
+  obtain ⟨xBar, hxBar_mem, hxBar_min, hqg⟩ := h.exists_isMinOn hx
+  have hf_eq : f xBar = sInf (f '' X) :=
+    hsInf.symm ▸ le_antisymm (hxBar_min xStar hxStar_mem) (hxStar_min xBar hxBar_mem)
+  have hmem : xBar ∈ {z ∈ X | f z = sInf (f '' X)} := ⟨hxBar_mem, hf_eq⟩
+  have hd_le : Metric.infDist x {z ∈ X | f z = sInf (f '' X)} ≤ ‖x - xBar‖ :=
+    dist_eq_norm x xBar ▸ Metric.infDist_le_dist_of_mem hmem
+  have hsq : Metric.infDist x {z ∈ X | f z = sInf (f '' X)} ^ 2 ≤ ‖x - xBar‖ ^ 2 :=
+    pow_le_pow_left₀ Metric.infDist_nonneg hd_le 2
+  have hmul := mul_le_mul_of_nonneg_left hsq (div_nonneg h.pos.le zero_le_two)
+  linarith
+
 end NormedDefs
 
 section InnerProductDefs
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-private theorem norm_grad_sq_le_two_mul_sub_of_lowerBound {L fStar : ℝ} {f : E → ℝ} {g : E → E}
-    (hsmooth : TauCeti.HasLipschitzGrad L f g) (hL : 0 < L) (hmin : ∀ x : E, fStar ≤ f x)
-    (x : E) :
-    ‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar) := by
-  let y : E := x - (1 / L) • g x
-  have hy_sub : y - x = -((1 / L) • g x) := by
-    dsimp only [y]
-    abel
-  have hub := hsmooth.apply_le_add_inner_add_div_norm_sq x y
-  rw [hy_sub, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_neg,
-    norm_smul, Real.norm_of_nonneg (one_div_nonneg.2 hL.le)] at hub
-  have hlow : fStar ≤ f y := hmin y
-  have halg :
-      1 / (2 * L) * ‖g x‖ ^ 2 =
-        (1 / L) * ‖g x‖ ^ 2 - L / 2 * ((1 / L) * ‖g x‖) ^ 2 := by
-    field_simp
-    ring
-  have hstep : 1 / (2 * L) * ‖g x‖ ^ 2 ≤ f x - fStar := by linarith
-  have hmul : 2 * L * (1 / (2 * L) * ‖g x‖ ^ 2) ≤ 2 * L * (f x - fStar) :=
-    mul_le_mul_of_nonneg_left hstep (by linarith)
-  have hcancel : 2 * L * (1 / (2 * L) * ‖g x‖ ^ 2) = ‖g x‖ ^ 2 := by field_simp
-  linarith
 
 /-- On any domain containing a non-optimal point (`fStar < f x`), the Polyak–Łojasiewicz
 constant `μp` cannot exceed the gradient Lipschitz constant `L`. -/
@@ -207,18 +216,20 @@ theorem SatisfiesPolyakLojasiewiczOn.le_of_hasLipschitzGrad {μp L : ℝ} {X : S
     (hsmooth : TauCeti.HasLipschitzGrad L f g) (hL : 0 < L)
     (hmin : ∀ x : E, fStar ≤ f x) (hne : ∃ x ∈ X, fStar < f x) :
     μp ≤ L := by
-  obtain ⟨x, hx, hfx⟩ := hne
-  have h1 : f x - fStar ≤ 1 / (2 * μp) * ‖g x‖ ^ 2 := hpl.bound hx
-  have h2 : ‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar) :=
-    norm_grad_sq_le_two_mul_sub_of_lowerBound hsmooth hL hmin x
-  have hμ : 0 < μp := hpl.pos
-  have hmul : 2 * μp * (f x - fStar) ≤ 2 * L * (f x - fStar) := by
-    have h1' : 2 * μp * (f x - fStar) ≤ 2 * μp * (1 / (2 * μp) * ‖g x‖ ^ 2) :=
-      mul_le_mul_of_nonneg_left h1 (by linarith)
-    have hcancel : 2 * μp * (1 / (2 * μp) * ‖g x‖ ^ 2) = ‖g x‖ ^ 2 := by field_simp
-    linarith
-  have hgap : 0 < 2 * (f x - fStar) := by linarith
-  nlinarith
+  rcases lt_or_ge 0 L with _ | hL_le
+  · obtain ⟨x, hx, hfx⟩ := hne
+    have h1 : f x - fStar ≤ 1 / (2 * μp) * ‖g x‖ ^ 2 := hpl.bound hx
+    have h2 : ‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar) :=
+      norm_grad_sq_le_two_mul_sub_of_lowerBound hsmooth hmin x
+    have hμ : 0 < μp := hpl.pos
+    have hmul : 2 * μp * (f x - fStar) ≤ 2 * L * (f x - fStar) := by
+      have h1' : 2 * μp * (f x - fStar) ≤ 2 * μp * (1 / (2 * μp) * ‖g x‖ ^ 2) :=
+        mul_le_mul_of_nonneg_left h1 (by linarith)
+      have hcancel : 2 * μp * (1 / (2 * μp) * ‖g x‖ ^ 2) = ‖g x‖ ^ 2 := by field_simp
+      linarith
+    have hgap : 0 < 2 * (f x - fStar) := by linarith
+    nlinarith
+  · exact absurd hL hL_le.not_gt
 
 /-! ### Quadratic gradient growth -/
 
@@ -439,219 +450,6 @@ theorem SatisfiesPolyakLojasiewiczOn.gradStep_sub_le {μp L t : ℝ} {X : Set E}
   have hquad : L / 2 * (t * ‖g x‖) ^ 2 = (t ^ 2 * L / 2) * ‖g x‖ ^ 2 := by ring
   linarith
 
-private noncomputable def gdSeq (g : E → E) (t : ℝ) (x : E) : ℕ → E
-  | 0 => x
-  | k + 1 => gdSeq g t x k - t • g (gdSeq g t x k)
-
-private theorem gdSeq_zero (g : E → E) (t : ℝ) (x : E) : gdSeq g t x 0 = x := rfl
-
-private theorem gdSeq_succ (g : E → E) (t : ℝ) (x : E) (k : ℕ) :
-    gdSeq g t x (k + 1) = gdSeq g t x k - t • g (gdSeq g t x k) := rfl
-
-private theorem gdSeq_step_le {L t : ℝ} {f : E → ℝ} {g : E → E}
-    (hsmooth : TauCeti.HasLipschitzGrad L f g) (ht0 : 0 < t) (x : E) (k : ℕ) :
-    f (gdSeq g t x (k + 1)) ≤
-      f (gdSeq g t x k) - t * (1 - t * L / 2) * ‖g (gdSeq g t x k)‖ ^ 2 := by
-  rw [gdSeq_succ]
-  have hsub :
-      (gdSeq g t x k - t • g (gdSeq g t x k)) - gdSeq g t x k = -(t • g (gdSeq g t x k)) := by
-    abel
-  have hub := hsmooth.apply_le_add_inner_add_div_norm_sq (gdSeq g t x k)
-    (gdSeq g t x k - t • g (gdSeq g t x k))
-  rw [hsub, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_neg,
-    norm_smul, Real.norm_of_nonneg ht0.le] at hub
-  have hquad :
-      L / 2 * (t * ‖g (gdSeq g t x k)‖) ^ 2 = (t ^ 2 * L / 2) * ‖g (gdSeq g t x k)‖ ^ 2 := by
-    ring
-  linarith
-
-private theorem dist_limit_le_tsum_dist {X : Type*} [PseudoMetricSpace X] {z : ℕ → X} {zInf : X}
-    (hlim : Tendsto z atTop (𝓝 zInf)) (hsumm : Summable (fun k ↦ dist (z k) (z (k + 1)))) :
-    dist (z 0) zInf ≤ ∑' k, dist (z k) (z (k + 1)) := by
-  refine le_of_tendsto (tendsto_const_nhds.dist hlim) (Eventually.of_forall fun N ↦ ?_)
-  exact (dist_le_range_sum_dist z N).trans
-    (hsumm.sum_le_tsum (Finset.range N) (fun _ _ ↦ dist_nonneg))
-
-private theorem exists_minimizer_dist_bound [CompleteSpace E] {μp L c fStar t : ℝ}
-    {f : E → ℝ} {g : E → E}
-    (hpl : SatisfiesPolyakLojasiewiczOn μp {x | f x ≤ c} f g fStar)
-    (hsmooth : TauCeti.HasLipschitzGrad L f g) (hL : 0 < L)
-    (hmin : ∀ x : E, fStar ≤ f x) (ht0 : 0 < t) (ht1 : t < 1 / L)
-    {x : E} (hx : f x ≤ c) :
-    ∃ xStar : E, f xStar = fStar ∧
-      (1 - t * L / 2) * Real.sqrt (μp / 2) * dist x xStar ≤ Real.sqrt (f x - fStar) := by
-  rcases (hmin x).eq_or_lt with hfeq | hflt
-  · refine ⟨x, hfeq.symm, ?_⟩
-    simp [dist_self]
-  have hμL : μp ≤ L := hpl.le_of_hasLipschitzGrad hsmooth hL hmin ⟨x, hx, hflt⟩
-  have hμ : 0 < μp := hpl.pos
-  have htL0 : 0 < t * L := mul_pos ht0 hL
-  have htL1 : t * L < 1 := (lt_div_iff₀ hL).1 ht1
-  have ht2 : t < 2 / L := ht1.trans (div_lt_div_of_pos_right one_lt_two hL)
-  have hhalf : 0 < 1 - t * L / 2 := by linarith
-  have hstep_pos : 0 < t * (1 - t * L / 2) := mul_pos ht0 hhalf
-  set q : ℝ := 1 - t * L * (2 - t * L) * (μp / L)
-  have hq0 : 0 ≤ q := by
-    have h1 : μp / L ≤ 1 := (div_le_one hL).2 hμL
-    have h2 : t * L * (2 - t * L) ≤ 1 := by nlinarith [sq_nonneg (t * L - 1)]
-    have hprod : t * L * (2 - t * L) * (μp / L) ≤ 1 := by
-      nlinarith [div_nonneg hμ.le hL.le]
-    dsimp only [q]
-    linarith
-  have hq1 : q < 1 := by
-    have hprod : 0 < t * L * (2 - t * L) * (μp / L) :=
-      mul_pos (mul_pos htL0 (by linarith)) (div_pos hμ hL)
-    dsimp only [q]
-    linarith
-  let z : ℕ → E := gdSeq g t x
-  have hz_mem : ∀ k : ℕ, f (z k) ≤ c := by
-    intro k
-    induction k with
-    | zero => exact hx
-    | succ k ih =>
-      have hs : f (z (k + 1)) ≤ f (z k) - t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 :=
-        gdSeq_step_le hsmooth ht0 x k
-      have hnonneg : 0 ≤ t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 :=
-        mul_nonneg hstep_pos.le (sq_nonneg _)
-      linarith
-  have hz_anti : ∀ k : ℕ, f (z (k + 1)) ≤ f (z k) := fun k ↦ by
-    have hs : f (z (k + 1)) ≤ f (z k) - t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 :=
-      gdSeq_step_le hsmooth ht0 x k
-    have hnonneg : 0 ≤ t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 :=
-      mul_nonneg hstep_pos.le (sq_nonneg _)
-    linarith
-  have hz_geom : ∀ k : ℕ, f (z k) - fStar ≤ q ^ k * (f x - fStar) := by
-    intro k
-    induction k with
-    | zero => simp [z, gdSeq_zero]
-    | succ k ih =>
-      have hstep := hpl.gradStep_sub_le hsmooth hL ht0 ht2 (hz_mem k)
-      calc
-        f (z (k + 1)) - fStar ≤ q * (f (z k) - fStar) := hstep
-        _ ≤ q * (q ^ k * (f x - fStar)) := mul_le_mul_of_nonneg_left ih hq0
-        _ = q ^ (k + 1) * (f x - fStar) := by ring
-  set C : ℝ := (1 - t * L / 2) * Real.sqrt (μp / 2)
-  have hC : 0 < C := mul_pos hhalf (Real.sqrt_pos.2 (by linarith))
-  have hz_tele : ∀ k : ℕ,
-      C * dist (z k) (z (k + 1)) ≤
-        Real.sqrt (f (z k) - fStar) - Real.sqrt (f (z (k + 1)) - fStar) := by
-    intro k
-    set a : ℝ := f (z k) - fStar
-    set b : ℝ := f (z (k + 1)) - fStar
-    have hb0 : 0 ≤ b := sub_nonneg.2 (hmin _)
-    have hba : b ≤ a := sub_le_sub_right (hz_anti k) fStar
-    have ha0 : 0 ≤ a := hb0.trans hba
-    have hdist : dist (z k) (z (k + 1)) = t * ‖g (z k)‖ := by
-      rw [dist_eq_norm]
-      have hsub : z k - z (k + 1) = t • g (z k) := by
-        dsimp only [z]
-        rw [gdSeq_succ]
-        abel
-      rw [hsub, norm_smul, Real.norm_of_nonneg ht0.le]
-    have hgrad_step : t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 ≤ a - b := by
-      have hs : f (z (k + 1)) ≤ f (z k) - t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 :=
-        gdSeq_step_le hsmooth ht0 x k
-      dsimp only [a, b]
-      linarith
-    have hgrad_lower : Real.sqrt (2 * μp) * Real.sqrt a ≤ ‖g (z k)‖ := by
-      have h1 : 2 * μp * a ≤ ‖g (z k)‖ ^ 2 := by
-        have hb := hpl.bound (hz_mem k)
-        have hmul := mul_le_mul_of_nonneg_left hb (show 0 ≤ 2 * μp by linarith)
-        have hcancel : 2 * μp * (1 / (2 * μp) * ‖g (z k)‖ ^ 2) = ‖g (z k)‖ ^ 2 := by field_simp
-        linarith
-      calc
-        Real.sqrt (2 * μp) * Real.sqrt a = Real.sqrt (2 * μp * a) :=
-          (Real.sqrt_mul (by linarith) a).symm
-        _ ≤ Real.sqrt (‖g (z k)‖ ^ 2) := Real.sqrt_le_sqrt h1
-        _ = ‖g (z k)‖ := Real.sqrt_sq (norm_nonneg _)
-    have hsum_sqrt :
-        Real.sqrt (μp / 2) * (Real.sqrt a + Real.sqrt b) ≤ ‖g (z k)‖ := by
-      have hsb : Real.sqrt b ≤ Real.sqrt a := Real.sqrt_le_sqrt hba
-      have h4 : Real.sqrt 4 = 2 := by
-        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
-      have h2 : Real.sqrt (μp / 2) * 2 = Real.sqrt (2 * μp) := by
-        calc
-          Real.sqrt (μp / 2) * 2 = Real.sqrt (μp / 2) * Real.sqrt 4 := by rw [h4]
-          _ = Real.sqrt ((μp / 2) * 4) := (Real.sqrt_mul (by linarith) 4).symm
-          _ = Real.sqrt (2 * μp) := by
-            congr 1
-            ring
-      calc
-        Real.sqrt (μp / 2) * (Real.sqrt a + Real.sqrt b) ≤
-            Real.sqrt (μp / 2) * (2 * Real.sqrt a) :=
-          mul_le_mul_of_nonneg_left (by linarith) (Real.sqrt_nonneg _)
-        _ = (Real.sqrt (μp / 2) * 2) * Real.sqrt a := by ring
-        _ = Real.sqrt (2 * μp) * Real.sqrt a := by rw [h2]
-        _ ≤ ‖g (z k)‖ := hgrad_lower
-    have hprod_le :
-        (C * dist (z k) (z (k + 1))) * (Real.sqrt a + Real.sqrt b) ≤
-          (Real.sqrt a - Real.sqrt b) * (Real.sqrt a + Real.sqrt b) := by
-      have hsq_diff : (Real.sqrt a - Real.sqrt b) * (Real.sqrt a + Real.sqrt b) = a - b := by
-        nlinarith [Real.sq_sqrt ha0, Real.sq_sqrt hb0]
-      rw [hsq_diff]
-      calc
-        (C * dist (z k) (z (k + 1))) * (Real.sqrt a + Real.sqrt b) =
-            t * (1 - t * L / 2) * ‖g (z k)‖ *
-              (Real.sqrt (μp / 2) * (Real.sqrt a + Real.sqrt b)) := by
-          dsimp only [C]
-          rw [hdist]
-          ring
-        _ ≤ t * (1 - t * L / 2) * ‖g (z k)‖ * ‖g (z k)‖ :=
-          mul_le_mul_of_nonneg_left hsum_sqrt (mul_nonneg hstep_pos.le (norm_nonneg _))
-        _ = t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 := by ring
-        _ ≤ a - b := hgrad_step
-    rcases (add_nonneg (Real.sqrt_nonneg a) (Real.sqrt_nonneg b)).eq_or_lt with hzero | hpos
-    · have hsa0 : Real.sqrt a = 0 := by linarith [Real.sqrt_nonneg a, Real.sqrt_nonneg b]
-      have hsb0 : Real.sqrt b = 0 := by linarith [Real.sqrt_nonneg a, Real.sqrt_nonneg b]
-      have ha_eq : a = 0 := by nlinarith [Real.sq_sqrt ha0]
-      have hb_eq : b = 0 := by nlinarith [Real.sq_sqrt hb0]
-      have hgnorm : ‖g (z k)‖ = 0 := by
-        have hmul0 : t * (1 - t * L / 2) * ‖g (z k)‖ ^ 2 ≤ 0 := by linarith
-        have hsq0 : ‖g (z k)‖ ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hmul0 hstep_pos
-        have hsq_eq : ‖g (z k)‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖g (z k)‖]
-        by_contra hne
-        have hpos_sq : 0 < ‖g (z k)‖ ^ 2 :=
-          sq_pos_of_pos (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hne))
-        linarith
-      rw [hdist, hgnorm, hsa0, hsb0]
-      simp
-    · exact le_of_mul_le_mul_right hprod_le hpos
-  have hsum_range : ∀ N : ℕ,
-      ∑ k ∈ Finset.range N, dist (z k) (z (k + 1)) ≤ Real.sqrt (f x - fStar) / C := by
-    intro N
-    have h1 :
-        C * ∑ k ∈ Finset.range N, dist (z k) (z (k + 1)) ≤ Real.sqrt (f x - fStar) := by
-      rw [Finset.mul_sum]
-      calc
-        ∑ k ∈ Finset.range N, C * dist (z k) (z (k + 1)) ≤
-            ∑ k ∈ Finset.range N,
-              (Real.sqrt (f (z k) - fStar) - Real.sqrt (f (z (k + 1)) - fStar)) :=
-          Finset.sum_le_sum fun k _ ↦ hz_tele k
-        _ = Real.sqrt (f (z 0) - fStar) - Real.sqrt (f (z N) - fStar) :=
-          Finset.sum_range_sub' (fun k ↦ Real.sqrt (f (z k) - fStar)) N
-        _ ≤ Real.sqrt (f x - fStar) := by
-          simp only [z, gdSeq_zero]
-          linarith [Real.sqrt_nonneg (f (gdSeq g t x N) - fStar)]
-    exact (le_div_iff₀' hC).2 h1
-  have hsumm : Summable (fun k ↦ dist (z k) (z (k + 1))) :=
-    summable_of_sum_range_le (fun _ ↦ dist_nonneg) hsum_range
-  obtain ⟨zInf, hzInf⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_summable_dist hsumm)
-  refine ⟨zInf, ?_, ?_⟩
-  · have hlim_f : Tendsto (fun k ↦ f (z k) - fStar) atTop (𝓝 (f zInf - fStar)) :=
-      (hsmooth.continuous.sub continuous_const).continuousAt.tendsto.comp hzInf
-    have hlim_rhs : Tendsto (fun k ↦ q ^ k * (f x - fStar)) atTop (𝓝 0) := by
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const (f x - fStar)
-    have hlim0 : Tendsto (fun k ↦ f (z k) - fStar) atTop (𝓝 0) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim_rhs
-        (fun k ↦ sub_nonneg.2 (hmin (z k))) hz_geom
-    exact sub_eq_zero.1 (tendsto_nhds_unique hlim_f hlim0)
-  · have hdist_le : dist x zInf ≤ Real.sqrt (f x - fStar) / C := by
-      calc
-        dist x zInf = dist (z 0) zInf := rfl
-        _ ≤ ∑' k, dist (z k) (z (k + 1)) := dist_limit_le_tsum_dist hzInf hsumm
-        _ ≤ Real.sqrt (f x - fStar) / C := hsumm.tsum_le_of_sum_range_le hsum_range
-    exact (le_div_iff₀' hC).1 hdist_le
-
 /-- **Karimi–Nutini–Schmidt Theorem 2:** On a real Hilbert space, every `L`-smooth function
 (`L > 0`) satisfying the Polyak–Łojasiewicz inequality with constant `μp` on a sublevel set
 `{x | f x ≤ c}` satisfies quadratic functional growth on `{x | f x ≤ c}` relative to
@@ -662,46 +460,17 @@ theorem SatisfiesPolyakLojasiewiczOn.hasQuadraticFunctionalGrowthOn [CompleteSpa
     (hsmooth : TauCeti.HasLipschitzGrad L f g) (hL : 0 < L)
     (hmin : ∀ x : E, fStar ≤ f x) :
     HasQuadraticFunctionalGrowthOn μp {x | f x ≤ c} {x | f x = fStar} f fStar := by
-  have hμ : 0 < μp := hpl.pos
-  refine ⟨hμ, fun x hx ↦ ?_⟩
-  have hev : ∀ᶠ t : ℝ in 𝓝[>] 0,
-      (1 - t * L / 2) * Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar} ≤
-        Real.sqrt (f x - fStar) := by
-    filter_upwards [Ioo_mem_nhdsGT (one_div_pos.2 hL)] with t ht
-    obtain ⟨xStar, hxStar, hbound⟩ :=
-      exists_minimizer_dist_bound hpl hsmooth hL hmin ht.1 ht.2 hx
-    have hcoeff : 0 ≤ (1 - t * L / 2) * Real.sqrt (μp / 2) := by
-      have htL : t * L < 1 := (lt_div_iff₀ hL).1 ht.2
-      exact mul_nonneg (by linarith) (Real.sqrt_nonneg _)
-    calc
-      (1 - t * L / 2) * Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar} ≤
-          (1 - t * L / 2) * Real.sqrt (μp / 2) * dist x xStar :=
-        mul_le_mul_of_nonneg_left (Metric.infDist_le_dist_of_mem hxStar) hcoeff
-      _ ≤ Real.sqrt (f x - fStar) := hbound
-  have hlim :
-      Tendsto
-        (fun t : ℝ ↦ (1 - t * L / 2) * Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar})
-        (𝓝[>] 0)
-        (𝓝 ((1 - 0 * L / 2) * Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar})) :=
-    (by fun_prop : Continuous _).continuousWithinAt
-  have hsqrt :
-      Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar} ≤ Real.sqrt (f x - fStar) := by
-    simpa using le_of_tendsto hlim hev
-  have hsq := mul_self_le_mul_self
-    (mul_nonneg (Real.sqrt_nonneg _) Metric.infDist_nonneg) hsqrt
-  have hleft :
-      (Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar}) *
-          (Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar}) =
-        μp / 2 * Metric.infDist x {y | f y = fStar} ^ 2 := by
-    calc
-      (Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar}) *
-          (Real.sqrt (μp / 2) * Metric.infDist x {y | f y = fStar}) =
-        (Real.sqrt (μp / 2) * Real.sqrt (μp / 2)) * Metric.infDist x {y | f y = fStar} ^ 2 := by
-        ring
-      _ = μp / 2 * Metric.infDist x {y | f y = fStar} ^ 2 := by
-        rw [Real.mul_self_sqrt (div_nonneg hμ.le zero_le_two)]
-  rw [hleft, Real.mul_self_sqrt (sub_nonneg.2 (hmin x))] at hsq
-  exact hsq
+  rcases lt_or_ge 0 L with _ | hL_le
+  · have hμ : 0 < μp := hpl.pos
+    have hpl_sub : ∀ z : E, f z ≤ c → fStar ≤ f z ∧ 2 * μp * (f z - fStar) ≤ ‖g z‖ ^ 2 := by
+      intro z hz
+      refine ⟨hmin z, ?_⟩
+      have hmul := mul_le_mul_of_nonneg_left (hpl.bound hz) (show 0 ≤ 2 * μp by linarith)
+      have hcancel : 2 * μp * (1 / (2 * μp) * ‖g z‖ ^ 2) = ‖g z‖ ^ 2 := by field_simp [hμ.ne']
+      linarith
+    exact ⟨hμ, fun x hx ↦
+      half_mul_infDist_minimizers_sq_le_on_sublevel hμ hpl_sub hsmooth.hasFDerivAt hx⟩
+  · exact absurd hL hL_le.not_gt
 
 /-- Under the hypotheses of `SatisfiesPolyakLojasiewiczOn.hasQuadraticFunctionalGrowthOn`, if the
 sublevel set `{x | f x ≤ c}` is nonempty, then the global minimizer set `{x | f x = fStar}` is
@@ -712,11 +481,16 @@ theorem SatisfiesPolyakLojasiewiczOn.nonempty_minimizers [CompleteSpace E]
     (hsmooth : TauCeti.HasLipschitzGrad L f g) (hL : 0 < L)
     (hmin : ∀ x : E, fStar ≤ f x) (hne : {x | f x ≤ c}.Nonempty) :
     {x | f x = fStar}.Nonempty := by
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨xStar, hxStar, _⟩ := exists_minimizer_dist_bound hpl hsmooth hL hmin
-    (one_div_pos.2 (by linarith : (0 : ℝ) < 2 * L))
-    (one_div_lt_one_div_of_lt hL (by linarith : L < 2 * L)) hx
-  exact ⟨xStar, hxStar⟩
+  rcases lt_or_ge 0 L with _ | hL_le
+  · have hμ : 0 < μp := hpl.pos
+    have hpl_sub : ∀ z : E, f z ≤ c → fStar ≤ f z ∧ 2 * μp * (f z - fStar) ≤ ‖g z‖ ^ 2 := by
+      intro z hz
+      refine ⟨hmin z, ?_⟩
+      have hmul := mul_le_mul_of_nonneg_left (hpl.bound hz) (show 0 ≤ 2 * μp by linarith)
+      have hcancel : 2 * μp * (1 / (2 * μp) * ‖g z‖ ^ 2) = ‖g z‖ ^ 2 := by field_simp [hμ.ne']
+      linarith
+    exact nonempty_minimizers_sublevel_of_hasFDerivAt hμ hpl_sub hsmooth.hasFDerivAt hne
+  · exact absurd hL hL_le.not_gt
 
 end DescentAndGrowth
 

@@ -38,6 +38,11 @@ polar-blowup identities for streamfunctions `ψ(θ, φ) = sin² θ * Ψ(θ, φ)`
   `ψ(θ, φ) = sin² θ * Ψ(θ, φ)`.
 * `Geometry.Sphere.colatLaplacian_cos`, `Geometry.Sphere.colatUnitTheta_perturbed_dot_ne_zero`:
   spherical harmonic `cos θ` witness (`Δ_{S²}(cos θ) = -2 cos θ`) and frame/orthogonality witnesses.
+
+## References
+
+* Jinzi Mac Huang, Nicholas J. Moore, *A convective fluid pendulum revealing states of order and
+  chaos*, arXiv:2307.13146 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

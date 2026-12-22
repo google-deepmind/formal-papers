@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Normalized Adjacency Matrix, Degree Inner Products, and Extremal Eigenvalues
@@ -58,6 +59,11 @@ and Fan Chung's symmetric normalized adjacency operator `SimpleGraph.normSymmAdj
   `SimpleGraph.exists_normWalkMatrix_eigenvector_pair`,
   `SimpleGraph.exists_normWalkMatrix_eigenvector_of_connected`, and `Fin 1`/`K₂`/`K₃`/`K₂ ⊔ K₁`
   witnesses.
+
+## References
+
+* Wenbo Li, Shiping Liu, *On the nontrivial extremal eigenvalues of graphs*, arXiv:2310.17520
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -792,32 +798,36 @@ theorem finrank_ker_normLapMatrix_eq_card_connectedComponent (G : SimpleGraph V)
   let S := G.normLapConjugator; let Sinv := G.normLapConjugatorInv
   have hSSinv : S * Sinv = 1 := normLapConjugator_mul_inv G
   have hSinvS : Sinv * S = 1 := normLapConjugatorInv_mul G
-  let e : LinearMap.ker (G.normLapMatrix.toLin') ≃ₗ[ℝ] LinearMap.ker ((G.lapMatrix ℝ).toLin') :=
-    { toFun := fun y ↦ ⟨Sinv *ᵥ y.1, by
-        have hy : G.normLapMatrix *ᵥ y.1 = 0 :=
-          (Matrix.toLin'_apply G.normLapMatrix y.1).symm.trans (LinearMap.mem_ker.mp y.2)
-        rw [LinearMap.mem_ker, Matrix.toLin'_apply, ← normLapConjugator_mul_normLapMatrix_mul G,
+  let e : LinearMap.ker G.normLapMatrix.mulVecLin ≃ₗ[ℝ]
+      LinearMap.ker (G.lapMatrix ℝ).mulVecLin :=
+    { toFun := fun y ↦ ⟨Sinv *ᵥ y.val, by
+        have hy : G.normLapMatrix *ᵥ y.val = 0 :=
+          (Matrix.mulVecLin_apply G.normLapMatrix y.val).symm.trans
+            (LinearMap.mem_ker.mp y.property)
+        rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, ← normLapConjugator_mul_normLapMatrix_mul G,
           Matrix.mulVec_mulVec, show Sinv = G.normLapConjugatorInv from rfl,
           Matrix.mul_assoc (G.normLapConjugator * G.normLapMatrix), normLapConjugator_mul_inv G,
           Matrix.mul_one, ← Matrix.mulVec_mulVec, hy, Matrix.mulVec_zero]⟩
-      invFun := fun x ↦ ⟨S *ᵥ x.1, by
-        rw [LinearMap.mem_ker, Matrix.toLin'_apply]
-        have hx0 : G.lapMatrix ℝ *ᵥ x.1 = 0 :=
-          (Matrix.toLin'_apply (G.lapMatrix ℝ) x.1).symm.trans (LinearMap.mem_ker.mp x.2)
-        have hx : (S * G.normLapMatrix * S) *ᵥ x.1 = 0 := by
+      invFun := fun x ↦ ⟨S *ᵥ x.val, by
+        rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
+        have hx0 : G.lapMatrix ℝ *ᵥ x.val = 0 :=
+          (Matrix.mulVecLin_apply (G.lapMatrix ℝ) x.val).symm.trans
+            (LinearMap.mem_ker.mp x.property)
+        have hx : (S * G.normLapMatrix * S) *ᵥ x.val = 0 := by
           rwa [normLapConjugator_mul_normLapMatrix_mul G]
         have h' := congrArg (Sinv *ᵥ ·) hx
         rwa [Matrix.mulVec_mulVec, Matrix.mulVec_zero,
           ← Matrix.mul_assoc Sinv (S * G.normLapMatrix) S,
           ← Matrix.mul_assoc Sinv S G.normLapMatrix,
           hSinvS, Matrix.one_mul, ← Matrix.mulVec_mulVec] at h'⟩
-      map_add' := fun _ _ ↦ by ext; simp [Matrix.mulVec_add]
-      map_smul' := fun _ _ ↦ by ext; simp [Matrix.mulVec_smul]
+      map_add' := fun _ _ ↦ Subtype.ext (Matrix.mulVec_add ..)
+      map_smul' := fun _ _ ↦ Subtype.ext (Matrix.mulVec_smul ..)
       left_inv := fun _ ↦ Subtype.ext (by
         dsimp only; rw [Matrix.mulVec_mulVec, hSSinv, Matrix.one_mulVec])
       right_inv := fun _ ↦ Subtype.ext (by
         dsimp only; rw [Matrix.mulVec_mulVec, hSinvS, Matrix.one_mulVec]) }
-  rw [e.finrank_eq, G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix]
+  rw [Matrix.toLin'_apply', e.finrank_eq,
+    G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix]
 
 /-- The multiplicity of eigenvalue `1` in `G.normSymmAdjMatrix` unconditionally equals
 `Fintype.card G.ConnectedComponent`. -/
@@ -827,15 +837,16 @@ theorem card_filter_normAdjEigenvalue_eq_one (G : SimpleGraph V) [DecidableRel G
   let T : Module.End ℝ (EuclideanSpace ℝ V) := Matrix.toEuclideanLin G.normSymmAdjMatrix
   have hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr G.isHermitian_normSymmAdjMatrix
   have hcard := hT.card_filter_eigenvalues_eq (finrank_euclideanSpace (𝕜 := ℝ) (ι := V)) 1
-  let e : Module.End.eigenspace T 1 ≃ₗ[ℝ] LinearMap.ker (G.normLapMatrix.toLin') :=
-    { toFun := fun x ↦ ⟨x.1.ofLp, by
-        rw [LinearMap.mem_ker, Matrix.toLin'_apply, G.normLapMatrix_eq_one_sub_normSymmAdjMatrix,
+  let e : Module.End.eigenspace T 1 ≃ₗ[ℝ] LinearMap.ker G.normLapMatrix.mulVecLin :=
+    { toFun := fun x ↦ ⟨x.val.ofLp, by
+        rw [LinearMap.mem_ker, Matrix.mulVecLin_apply,
+          G.normLapMatrix_eq_one_sub_normSymmAdjMatrix,
           Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero]
         simpa [T, Matrix.toLpLin_apply] using
-          (congrArg WithLp.ofLp (Module.End.mem_eigenspace_iff.mp x.2)).symm⟩
-      invFun := fun y ↦ ⟨WithLp.toLp 2 y.1, by
-        have hy : (1 - G.normSymmAdjMatrix) *ᵥ y.1 = 0 := by
-          rw [← G.normLapMatrix_eq_one_sub_normSymmAdjMatrix]; exact LinearMap.mem_ker.mp y.2
+          (congrArg WithLp.ofLp (Module.End.mem_eigenspace_iff.mp x.property)).symm⟩
+      invFun := fun y ↦ ⟨WithLp.toLp 2 y.val, by
+        have hy : (1 - G.normSymmAdjMatrix) *ᵥ y.val = 0 := by
+          rw [← G.normLapMatrix_eq_one_sub_normSymmAdjMatrix]; exact LinearMap.mem_ker.mp y.property
         rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hy
         rw [Module.End.mem_eigenspace_iff]
         apply WithLp.ofLp_injective 2
@@ -844,7 +855,8 @@ theorem card_filter_normAdjEigenvalue_eq_one (G : SimpleGraph V) [DecidableRel G
       map_smul' := fun _ _ ↦ by ext; rfl
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun _ ↦ by ext; rfl }
-  rw [← G.finrank_ker_normLapMatrix_eq_card_connectedComponent, ← e.finrank_eq, ← hcard]
+  rw [← G.finrank_ker_normLapMatrix_eq_card_connectedComponent, Matrix.toLin'_apply',
+    ← e.finrank_eq, ← hcard]
   rfl
 
 /-- For any graph on `2 ≤ Fintype.card V` vertices, `μ₁(G) = 1 ↔ ¬ G.Connected`. -/
@@ -978,13 +990,13 @@ theorem normAdjEigenvalue_last_eq_neg_one_iff [Nonempty V] (G : SimpleGraph V)
     have hreach : ∀ {a b : V}, G.Walk a b → |f b| = |f a| := @fun a b w ↦ by
       induction w with | nil => rfl | cons hadj _ ih => rw [ih, hedge _ _ hadj, abs_neg]
     refine ⟨G.connectedComponentMk u₀, ⟨u₀, rfl, hdu₀⟩, ⟨Coloring.mk
-      (fun v ↦ if 0 < f v.1 then (0 : Fin 2) else 1) fun {u v} hadj ↦ ?_⟩⟩
-    obtain ⟨w⟩ := ConnectedComponent.exact u.2.symm
-    have hfu : f u.1 ≠ 0 := abs_ne_zero.mp ((hreach w).symm ▸ abs_ne_zero.mpr hfu₀)
-    have hfv : f v.1 = -f u.1 := hedge v.1 u.1 hadj.symm
+      (fun v ↦ if 0 < f v.val then (0 : Fin 2) else 1) fun {u v} hadj ↦ ?_⟩⟩
+    obtain ⟨w⟩ := ConnectedComponent.exact u.property.symm
+    have hfu : f u.val ≠ 0 := abs_ne_zero.mp ((hreach w).symm ▸ abs_ne_zero.mpr hfu₀)
+    have hfv : f v.val = -f u.val := hedge v.val u.val hadj.symm
     rcases lt_or_gt_of_ne hfu with hneg | hpos
-    · simp [not_lt.mpr hneg.le, show (0 : ℝ) < f v.1 by linarith]
-    · simp [hpos, not_lt.mpr (show f v.1 < 0 by linarith).le]
+    · simp [not_lt.mpr hneg.le, show (0 : ℝ) < f v.val by linarith]
+    · simp [hpos, not_lt.mpr (show f v.val < 0 by linarith).le]
   · rintro ⟨C, ⟨u₀, hu₀C, hdu₀⟩, ⟨c⟩⟩
     classical
     let f : V → ℝ := fun v ↦ if hv : v ∈ C.supp then (if c ⟨v, hv⟩ = 0 then 1 else -1) else 0
@@ -1064,13 +1076,13 @@ omit [DecidableEq V] in
 same degree as in `G`, hence positive degree. -/
 theorem degree_induce_posDegree (G : SimpleGraph V) [DecidableRel G.Adj]
     (u : {v : V // 0 < G.degree v}) :
-    (G.induce {v : V | 0 < G.degree v}).degree u = G.degree u.1 := by
+    (G.induce {v : V | 0 < G.degree v}).degree u = G.degree u.val := by
   let H := G.induce {v : V | 0 < G.degree v}
   rw [← H.card_neighborFinset_eq_degree, ← G.card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun (w : {v : V // 0 < G.degree v}) _ ↦ w.1)
-    (fun w hw ↦ (G.mem_neighborFinset u.1 w.1).mpr ((H.mem_neighborFinset u w).mp hw))
+  refine Finset.card_bij (fun (w : {v : V // 0 < G.degree v}) _ ↦ w.val)
+    (fun w hw ↦ (G.mem_neighborFinset u.val w.val).mpr ((H.mem_neighborFinset u w).mp hw))
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_)
-  have hadj : G.Adj u.1 w := (G.mem_neighborFinset u.1 w).mp hw
+  have hadj : G.Adj u.val w := (G.mem_neighborFinset u.val w).mp hw
   exact ⟨⟨w, G.degree_pos_of_adj hadj.symm⟩,
     (H.mem_neighborFinset u ⟨w, G.degree_pos_of_adj hadj.symm⟩).mpr hadj, rfl⟩
 
@@ -1085,7 +1097,7 @@ theorem charpoly_normSymmAdjMatrix_eq_induce_posDegree (G : SimpleGraph V) [Deci
   intro U
   let H := G.induce U
   let e : V ≃ ↑U ⊕ {v : V // v ∉ U} := (Equiv.sumCompl (· ∈ U)).symm
-  have hdeg_pos : ∀ a : ↑U, H.degree a = G.degree a.1 := G.degree_induce_posDegree
+  have hdeg_pos : ∀ a : ↑U, H.degree a = G.degree a.val := G.degree_induce_posDegree
   have hblock : G.normSymmAdjMatrix.reindex e e =
       Matrix.fromBlocks H.normSymmAdjMatrix 0 0
         (1 : Matrix {v : V // v ∉ U} {v : V // v ∉ U} ℝ) := by
@@ -1096,30 +1108,30 @@ theorem charpoly_normSymmAdjMatrix_eq_induce_posDegree (G : SimpleGraph V) [Deci
     · simp only [Equiv.sumCompl_apply_inl, Matrix.fromBlocks_apply₁₁]
       by_cases hab : a = b
       · subst hab; simp [hdeg_pos a]
-      · have hab' : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+      · have hab' : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
         by_cases hadj : H.Adj a b
-        · have hadj' : G.Adj a.1 b.1 := hadj
+        · have hadj' : G.Adj a.val b.val := hadj
           rw [G.normSymmAdjMatrix_apply_of_adj hadj', H.normSymmAdjMatrix_apply_of_adj hadj,
             hdeg_pos a, hdeg_pos b]
         · rw [G.normSymmAdjMatrix_apply_of_ne_not_adj hab' hadj,
             H.normSymmAdjMatrix_apply_of_ne_not_adj hab hadj]
-    · have hb0 : G.degree b.1 = 0 :=
-        Nat.eq_zero_of_not_pos (show ¬ 0 < G.degree b.1 from b.2)
-      have hne : a.1 ≠ b.1 := fun h ↦ by
-        have ha : 0 < G.degree a.1 := a.2; rw [h] at ha; omega
+    · have hb0 : G.degree b.val = 0 :=
+        Nat.eq_zero_of_not_pos (show ¬ 0 < G.degree b.val from b.property)
+      have hne : a.val ≠ b.val := fun h ↦ by
+        have ha : 0 < G.degree a.val := a.property; rw [h] at ha; omega
       simp [G.normSymmAdjMatrix_apply_of_ne_not_adj hne
         fun h ↦ (G.degree_pos_of_adj h.symm).ne' hb0]
-    · have ha0 : G.degree a.1 = 0 :=
-        Nat.eq_zero_of_not_pos (show ¬ 0 < G.degree a.1 from a.2)
-      have hne : a.1 ≠ b.1 := fun h ↦ by
-        have hb : 0 < G.degree b.1 := b.2; rw [← h] at hb; omega
+    · have ha0 : G.degree a.val = 0 :=
+        Nat.eq_zero_of_not_pos (show ¬ 0 < G.degree a.val from a.property)
+      have hne : a.val ≠ b.val := fun h ↦ by
+        have hb : 0 < G.degree b.val := b.property; rw [← h] at hb; omega
       simp [G.normSymmAdjMatrix_apply_of_ne_not_adj hne fun h ↦ (G.degree_pos_of_adj h).ne' ha0]
     · simp only [Equiv.sumCompl_apply_inr, Matrix.fromBlocks_apply₂₂]
-      have ha0 : G.degree a.1 = 0 :=
-        Nat.eq_zero_of_not_pos (show ¬ 0 < G.degree a.1 from a.2)
+      have ha0 : G.degree a.val = 0 :=
+        Nat.eq_zero_of_not_pos (show ¬ 0 < G.degree a.val from a.property)
       by_cases hab : a = b
       · subst hab; simp [ha0]
-      · have hab' : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+      · have hab' : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
         simp [G.normSymmAdjMatrix_apply_of_ne_not_adj hab'
           (fun h ↦ (G.degree_pos_of_adj h).ne' ha0), Matrix.one_apply_ne hab]
   have h1char : (1 : Matrix {v : V // v ∉ U} {v : V // v ∉ U} ℝ).charpoly =
@@ -1433,7 +1445,7 @@ theorem normAdjEigenvalue_k2_disjoint_k1 :
   intro G f _
   let C := G.connectedComponentMk (.inl 0)
   have hbip : (G.induce C.supp).IsBipartite := by
-    refine ⟨Coloring.mk (fun v ↦ match v.1 with | .inl a => a | .inr _ => 0) ?_⟩
+    refine ⟨Coloring.mk (fun v ↦ match v.val with | .inl a => a | .inr _ => 0) ?_⟩
     rintro ⟨a | _, _⟩ ⟨b | _, _⟩ hadj
     · exact fun h ↦ by fin_cases a <;> fin_cases b <;> simp_all [G]
     all_goals simp [G] at hadj

@@ -50,7 +50,7 @@ theorem lineHeatKernel_sq_eq {α r : ℝ} (hα : 0 < α) (hr : 0 < r) (z : ℝ) 
     linarith [hsq]
   have hexp : (Real.exp (-(z ^ 2) / (2 * α * r))) ^ 2 =
       Real.exp (-(z ^ 2) / (2 * (α / 2) * r)) := by
-    rw [← Real.exp_nat_mul]; congr 1
+    rw [← exp_natCast_mul]; congr 1
     have hne : α * r ≠ 0 := by positivity
     field_simp [hne]; ring
   calc ((2 * Real.pi * α * r) ^ (-(1 / 2 : ℝ)) * Real.exp (-(z ^ 2) / (2 * α * r))) ^ 2
@@ -311,7 +311,7 @@ noncomputable def lineHeatPropagatorPath (α T : ℝ) (z₀ : C(ℝ, ℝ)) :
   classical
   exact if h : 0 < α ∧ HasSubexpGrowth z₀ then
     ContinuousMap.curry
-      ⟨fun p : Icc (0 : ℝ) T × ℝ ↦ ∫ u : ℝ, lineHeatKernel 1 1 u * z₀ (p.2 - √(α * p.1.1) * u), by
+      ⟨fun p : Icc (0 : ℝ) T × ℝ ↦ ∫ u : ℝ, lineHeatKernel 1 1 u * z₀ (p.2 - √(α * p.1.val) * u), by
         rcases h with ⟨hα, C, hC, κ, hκ, hbound⟩
         rw [continuous_iff_continuousAt]
         intro ⟨t₀, x₀⟩
@@ -330,7 +330,7 @@ noncomputable def lineHeatPropagatorPath (α T : ℝ) (z₀ : C(ℝ, ℝ)) :
             lineHeatKernel 1 1 u * (C * Real.exp (κ * (|x₀| + 1)) *
               Real.exp ((κ * √(α * max T 0)) * |u|))) ?_ ?_ hdom_int ?_
         · refine Eventually.of_forall fun p ↦ ?_
-          have hc : Continuous (fun u : ℝ ↦ lineHeatKernel 1 1 u * z₀ (p.2 - √(α * p.1.1) * u)) :=
+          have hc : Continuous (fun u : ℝ ↦ lineHeatKernel 1 1 u * z₀ (p.2 - √(α * p.1.val) * u)) :=
             ((by fun_prop : Continuous fun u : ℝ ↦ (2 * Real.pi * 1 * 1) ^ (-(1 / 2 : ℝ)) *
               Real.exp (-(u ^ 2) / (2 * 1 * 1))).congr fun u ↦
                 (lineHeatKernel_of_pos one_pos one_pos u).symm).mul
@@ -343,20 +343,21 @@ noncomputable def lineHeatPropagatorPath (α T : ℝ) (z₀ : C(ℝ, ℝ)) :
           filter_upwards with u
           rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (lineHeatKernel_nonneg _ _ _)]
           refine mul_le_mul_of_nonneg_left ?_ (lineHeatKernel_nonneg _ _ _)
-          calc |z₀ (p.2 - √(α * p.1.1) * u)|
-              ≤ C * Real.exp (κ * |p.2 - √(α * p.1.1) * u|) := hbound _
+          calc |z₀ (p.2 - √(α * p.1.val) * u)|
+              ≤ C * Real.exp (κ * |p.2 - √(α * p.1.val) * u|) := hbound _
             _ ≤ C * Real.exp (κ * ((|x₀| + 1) + √(α * max T 0) * |u|)) := by
                 refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
                   (mul_le_mul_of_nonneg_left ?_ hκ)) hC
                 have hx : |p.2| ≤ |x₀| + 1 := by
                   have htri := abs_sub_abs_le_abs_sub p.2 x₀
                   linarith [hp]
-                have ht : √(α * p.1.1) ≤ √(α * max T 0) :=
-                  Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (p.1.2.2.trans (le_max_left T 0))
+                have ht : √(α * p.1.val) ≤ √(α * max T 0) :=
+                  Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (p.1.property.2.trans
+                      (le_max_left T 0))
                     hα.le)
-                calc |p.2 - √(α * p.1.1) * u|
-                    ≤ |p.2| + |√(α * p.1.1) * u| := abs_sub _ _
-                  _ = |p.2| + √(α * p.1.1) * |u| := by
+                calc |p.2 - √(α * p.1.val) * u|
+                    ≤ |p.2| + |√(α * p.1.val) * u| := abs_sub _ _
+                  _ = |p.2| + √(α * p.1.val) * |u| := by
                       rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
                   _ ≤ (|x₀| + 1) + √(α * max T 0) * |u| := by
                       gcongr
@@ -365,7 +366,7 @@ noncomputable def lineHeatPropagatorPath (α T : ℝ) (z₀ : C(ℝ, ℝ)) :
         · filter_upwards with u
           exact (continuous_const.mul (z₀.continuous.comp
             (continuous_snd.sub ((Real.continuous_sqrt.comp
-              (continuous_const.mul (continuous_subtype_val.comp continuous_fst))).mul
+              (continuous_const.mul (continuous_subtypeVal.comp continuous_fst))).mul
               continuous_const)))).continuousAt⟩
   else 0
 
@@ -386,8 +387,8 @@ theorem lineHeatPropagatorPath_zero {α T : ℝ} (hα : 0 < α) {z₀ : C(ℝ, �
 
 /-- Evaluation of `lineHeatPropagatorPath` at $t > 0$. -/
 theorem lineHeatPropagatorPath_of_pos {α T : ℝ} (hα : 0 < α) {z₀ : C(ℝ, ℝ)}
-    (hz₀ : HasSubexpGrowth z₀) {t : Icc (0 : ℝ) T} (ht : 0 < t.1) (x : ℝ) :
-    lineHeatPropagatorPath α T z₀ t x = lineHeatPropagator α t.1 z₀ x := by
+    (hz₀ : HasSubexpGrowth z₀) {t : Icc (0 : ℝ) T} (ht : 0 < t.val) (x : ℝ) :
+    lineHeatPropagatorPath α T z₀ t x = lineHeatPropagator α t.val z₀ x := by
   unfold lineHeatPropagatorPath
   rw [dite_eq_left ⟨hα, hz₀⟩, ContinuousMap.curry_apply]
   exact (lineHeatPropagator_eq_integral_std hα ht z₀ x).symm
@@ -399,41 +400,41 @@ theorem abs_lineHeatPropagatorPath_le {α T : ℝ} (hα : 0 < α) {z₀ : C(ℝ,
     |lineHeatPropagatorPath α T z₀ t x| ≤
       2 * C * Real.exp (κ ^ 2 * α * max T 0 / 2) * Real.exp (κ * |x|) := by
   have hz₀ : HasSubexpGrowth z₀ := ⟨C, hC, κ, hκ, hbound⟩
-  rcases eq_or_lt_of_le t.2.1 with ht0 | htpos
-  · have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, t.2.1.trans t.2.2⟩
+  rcases eq_or_lt_of_le t.property.1 with ht0 | htpos
+  · have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, t.property.1.trans t.property.2⟩
     rw [show t = ⟨0, h0⟩ from Subtype.ext ht0.symm, lineHeatPropagatorPath_zero hα hz₀ h0 x]
     have hexp : 1 ≤ Real.exp (κ ^ 2 * α * max T 0 / 2) :=
       Real.one_le_exp (by positivity)
     have h1 : C ≤ 2 * C * Real.exp (κ ^ 2 * α * max T 0 / 2) := by nlinarith
     exact (hbound x).trans (mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le)
   · rw [lineHeatPropagatorPath_of_pos hα hz₀ htpos x, lineHeatPropagator_def]
-    calc |∫ y : ℝ, lineHeatKernel α t.1 (x - y) * z₀ y|
-        ≤ ∫ y : ℝ, |lineHeatKernel α t.1 (x - y) * z₀ y| := abs_integral_le_integral_abs
-      _ ≤ ∫ y : ℝ, C * (lineHeatKernel α t.1 (x - y) * Real.exp (κ * |y|)) := by
+    calc |∫ y : ℝ, lineHeatKernel α t.val (x - y) * z₀ y|
+        ≤ ∫ y : ℝ, |lineHeatKernel α t.val (x - y) * z₀ y| := abs_integral_le_integral_abs
+      _ ≤ ∫ y : ℝ, C * (lineHeatKernel α t.val (x - y) * Real.exp (κ * |y|)) := by
           refine integral_mono ?_
             ((integrable_lineHeatKernel_mul_exp_abs hα htpos κ x).const_mul C) fun y ↦ ?_
           · refine ((integrable_lineHeatKernel_mul_exp_abs hα htpos κ x).const_mul C).mono' ?_
               (.of_forall fun y ↦ ?_)
             · refine (((by fun_prop : Continuous fun y : ℝ ↦
-                (2 * Real.pi * α * t.1) ^ (-(1 / 2 : ℝ)) *
-                  Real.exp (-((x - y) ^ 2) / (2 * α * t.1))).mul z₀.continuous).abs
+                (2 * Real.pi * α * t.val) ^ (-(1 / 2 : ℝ)) *
+                  Real.exp (-((x - y) ^ 2) / (2 * α * t.val))).mul z₀.continuous).abs
                 |>.aestronglyMeasurable).congr (.of_forall fun y ↦ ?_)
               simp [lineHeatKernel_of_pos hα htpos]
             · rw [Real.norm_of_nonneg (abs_nonneg _), abs_mul,
                 abs_of_nonneg (lineHeatKernel_nonneg _ _ _)]
-              have := mul_le_mul_of_nonneg_left (hbound y) (lineHeatKernel_nonneg α t.1 (x - y))
+              have := mul_le_mul_of_nonneg_left (hbound y) (lineHeatKernel_nonneg α t.val (x - y))
               linarith
           · rw [abs_mul, abs_of_nonneg (lineHeatKernel_nonneg _ _ _)]
-            have := mul_le_mul_of_nonneg_left (hbound y) (lineHeatKernel_nonneg α t.1 (x - y))
+            have := mul_le_mul_of_nonneg_left (hbound y) (lineHeatKernel_nonneg α t.val (x - y))
             linarith
-      _ = C * ∫ y : ℝ, lineHeatKernel α t.1 (x - y) * Real.exp (κ * |y|) :=
+      _ = C * ∫ y : ℝ, lineHeatKernel α t.val (x - y) * Real.exp (κ * |y|) :=
           MeasureTheory.integral_const_mul C _
-      _ ≤ C * (2 * Real.exp (κ ^ 2 * α * t.1 / 2) * Real.exp (κ * |x|)) :=
+      _ ≤ C * (2 * Real.exp (κ ^ 2 * α * t.val / 2) * Real.exp (κ * |x|)) :=
           mul_le_mul_of_nonneg_left (integral_lineHeatKernel_mul_exp_abs_le hα htpos hκ x) hC
       _ ≤ 2 * C * Real.exp (κ ^ 2 * α * max T 0 / 2) * Real.exp (κ * |x|) := by
-          have hexp : Real.exp (κ ^ 2 * α * t.1 / 2) ≤ Real.exp (κ ^ 2 * α * max T 0 / 2) :=
+          have hexp : Real.exp (κ ^ 2 * α * t.val / 2) ≤ Real.exp (κ ^ 2 * α * max T 0 / 2) :=
             Real.exp_le_exp.mpr (by
-              have htT : t.1 ≤ max T 0 := t.2.2.trans (le_max_left T 0)
+              have htT : t.val ≤ max T 0 := t.property.2.trans (le_max_left T 0)
               have hka : 0 ≤ κ ^ 2 * α := by positivity
               nlinarith)
           have hnn : 0 ≤ 2 * C * Real.exp (κ * |x|) := by positivity
@@ -695,7 +696,7 @@ theorem abs_lineHeatKernel_sub_le_of_ge {α r₀ : ℝ} (hα : 0 < α) (hr₀ : 
         have hsq_pos : (|u| / √(α * r₂)) ^ 2 = u ^ 2 / (α * r₂) := by
           rw [div_pow, sq_abs, Real.sq_sqrt (by positivity)]
         have hexp_sq : (Real.exp (u ^ 2 / (2 * α * r₂))) ^ 2 = Real.exp (u ^ 2 / (α * r₂)) := by
-          rw [← Real.exp_nat_mul]; congr 1; ring
+          rw [← exp_natCast_mul]; congr 1; ring
         have hle_exp : |u| / √(α * r₂) ≤ Real.exp (u ^ 2 / (2 * α * r₂)) :=
           le_of_sq_le_sq (by rw [hsq_pos, hexp_sq]; exact hsq1) (Real.exp_pos _).le
         rw [show -(u ^ 2) / (2 * α * r₂) = -(u ^ 2 / (2 * α * r₂)) by ring, Real.exp_neg]

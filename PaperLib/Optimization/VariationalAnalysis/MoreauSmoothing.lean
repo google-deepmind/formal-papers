@@ -43,6 +43,11 @@ space $H$, built on `VariationalAnalysis.proximalOp`, `TauCeti.moreauYosida`,
   `VariationalAnalysis.moreauSmoothing_mul_norm_exact`,
   `VariationalAnalysis.exists_nontrivial_moreauSmoothing_exact`,
   `VariationalAnalysis.exists_nontrivial_not_moreau_linear_bound`.
+
+## References
+
+* Ganzhao Yuan, *ADMM for Nonconvex Optimization under Minimal Continuity Assumption*,
+  arXiv:2405.03233 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

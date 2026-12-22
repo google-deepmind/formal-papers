@@ -40,6 +40,11 @@ return-time sets together with concrete quadratic and sharpness witnesses on `�
   `Combinatorics.isIPrStar_addPiecewiseSyndetic_polynomial_eval`,
   `Combinatorics.exists_isIPrStar_nonneg_even_sq_int`,
   `Combinatorics.not_isAddPiecewiseSyndeticSet_even_inter_const_one_int`.
+
+## References
+
+* Rongzhong Xiao, *Monochromatic quotients, products and polynomial sums in the rationals*,
+  arXiv:2212.09244 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,15 +127,16 @@ theorem exists_minimal_le [CompactSpace A] {X : MulSubshift A G}
     intro c hc hch hc_ne; have : Nonempty c := hc_ne.to_subtype
     let lb : Set (G → A) := ⋂ i : c, (i : Set (G → A))
     have hdir : Directed (· ⊇ ·) (fun i : c ↦ (i : Set (G → A))) := fun i j ↦
-      (hch.total i.2 j.2).elim (fun hij ↦ ⟨i, Set.Subset.rfl, hij⟩)
+      (hch.total i.property j.property).elim (fun hij ↦ ⟨i, Set.Subset.rfl, hij⟩)
         (fun hji ↦ ⟨j, hji, Set.Subset.rfl⟩)
     have hlb_ne : lb.Nonempty := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      _ hdir (fun i ↦ (hc i.2).2.1) (fun i ↦ (hc i.2).2.2.1.isCompact) (fun i ↦ (hc i.2).2.2.1)
+      _ hdir (fun i ↦ (hc i.property).2.1) (fun i ↦ (hc i.property).2.2.1.isCompact) (fun i ↦
+          (hc i.property).2.2.1)
     obtain ⟨K₀, hK₀⟩ := hc_ne
     refine ⟨lb, ⟨(Set.iInter_subset _ ⟨K₀, hK₀⟩).trans (hc hK₀).1, hlb_ne,
-      isClosed_iInter fun i : c ↦ (hc i.2).2.2.1, fun g x hx ↦ ?_⟩,
+      isClosed_iInter fun i : c ↦ (hc i.property).2.2.1, fun g x hx ↦ ?_⟩,
       fun K hK ↦ Set.iInter_subset (fun i : c ↦ (i : Set (G → A))) ⟨K, hK⟩⟩
-    rw [Set.mem_iInter] at hx ⊢; exact fun i ↦ (hc i.2).2.2.2 g (hx i)
+    rw [Set.mem_iInter] at hx ⊢; exact fun i ↦ (hc i.property).2.2.2 g (hx i)
   obtain ⟨K, hKX, hmin⟩ := zorn_superset_nonempty S hchain (X : Set (G → A))
     ⟨Set.Subset.rfl, hX, X.isClosed, X.mapsTo⟩
   let Y : MulSubshift A G := ⟨K, hmin.prop.2.2.1, hmin.prop.2.2.2⟩
@@ -139,13 +145,13 @@ theorem exists_minimal_le [CompactSpace A] {X : MulSubshift A G}
   rcases s.eq_empty_or_nonempty with rfl | hs_ne
   · exact Or.inl rfl
   · refine Or.inr ?_; let K' : Set (G → A) := ((↑) : Y → G → A) '' s
-    have hK'K : K' ⊆ K := by rintro _ ⟨y, _, rfl⟩; exact y.2
+    have hK'K : K' ⊆ K := by rintro _ ⟨y, _, rfl⟩; exact y.property
     have hK'_cl : IsClosed K' := Y.isClosed.isClosedEmbedding_subtypeVal.isClosedMap s hs_cl
     have hK'_maps : ∀ g : G, Set.MapsTo (mulShift g) K' K' := by
       rintro g _ ⟨y, hy, rfl⟩; exact ⟨g • y, hinv g (Set.mem_smul_set.mpr ⟨y, hy, rfl⟩), rfl⟩
     have hKK' : K ⊆ K' := hmin.le_of_le ⟨hK'K.trans hKX, hs_ne.image _, hK'_cl, hK'_maps⟩ hK'K
     ext y; refine ⟨fun _ ↦ Set.mem_univ y, fun _ ↦ ?_⟩
-    obtain ⟨z, hz, hzy⟩ := hKK' y.2; exact Subtype.ext hzy ▸ hz
+    obtain ⟨z, hz, hzy⟩ := hKK' y.property; exact Subtype.ext hzy ▸ hz
 
 /-- In a minimal subshift `Y : MulSubshift A G`, the hull of `{x}` (`x ∈ Y`) equals `Y`. -/
 @[to_additive
@@ -155,7 +161,7 @@ theorem hull_singleton_eq_of_isMinimal {Y : MulSubshift A G} [MulAction.IsMinima
   refine le_antisymm (hull_le_iff.mpr (Set.singleton_subset_iff.mpr hx)) fun y hy ↦ ?_
   rw [mem_hull_iff]
   refine closure_mono ?_ (image_closure_subset_closure_image (f := ((↑) : Y → G → A))
-    continuous_subtype_val ⟨⟨y, hy⟩, (MulAction.dense_orbit G (⟨x, hx⟩ : Y)) ⟨y, hy⟩, rfl⟩)
+    continuous_subtypeVal ⟨⟨y, hy⟩, (MulAction.dense_orbit G (⟨x, hx⟩ : Y)) ⟨y, hy⟩, rfl⟩)
   rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩; exact Set.mem_iUnion.mpr ⟨g, ⟨x, Set.mem_singleton x, rfl⟩⟩
 end CommMonoid
 end MulSubshift
@@ -196,11 +202,11 @@ theorem IsPiecewiseSyndeticSet.exists_minimal_hull_ne_false {G : Type*} [CommMon
   classical
   obtain ⟨F, _, hF⟩ := isPiecewiseSyndeticSet_iff.mp hA
   let X : MulSubshift Bool G := MulSubshift.hull {indicatorBool A}
-  let E : Finset G → Set X := fun K ↦ {w : X | ∀ k ∈ K, ∃ t ∈ F, w.1 (t * k) = true}
+  let E : Finset G → Set X := fun K ↦ {w : X | ∀ k ∈ K, ∃ t ∈ F, w.val (t * k) = true}
   have hE_cl : ∀ K : Finset G, IsClosed (E K) := fun K ↦ by
-    rw [show E K = ⋂ k ∈ K, ⋃ t ∈ F, {w : X | w.1 (t * k) = true} by ext w; simp [E]]
+    rw [show E K = ⋂ k ∈ K, ⋃ t ∈ F, {w : X | w.val (t * k) = true} by ext w; simp [E]]
     exact isClosed_biInter fun k _ ↦ F.finite_toSet.isClosed_biUnion fun t _ ↦
-      isClosed_eq_true ((continuous_apply (t * k)).comp continuous_subtype_val)
+      isClosed_eq_true ((continuous_apply (t * k)).comp continuous_subtypeVal)
   have hE_ne : ∀ K : Finset G, (E K).Nonempty := fun K ↦ by
     obtain ⟨s, hs⟩ := isThickSet_iff.mp hF K
     have hw₀ := X.mapsTo s (MulSubshift.subset_hull {indicatorBool A} (Set.mem_singleton _))
@@ -218,15 +224,15 @@ theorem IsPiecewiseSyndeticSet.exists_minimal_hull_ne_false {G : Type*} [CommMon
   let C : Set (G → Bool) := ⋃ t ∈ F, {w : G → Bool | w t = true}
   have hC_cl : IsClosed C := F.finite_toSet.isClosed_biUnion fun t _ ↦
     isClosed_eq_true (continuous_apply t)
-  let Z : MulSubshift Bool G := MulSubshift.hull {u.1}
-  have hZX : Z ≤ X := MulSubshift.hull_le_iff.mpr (Set.singleton_subset_iff.mpr u.2)
+  let Z : MulSubshift Bool G := MulSubshift.hull {u.val}
+  have hZX : Z ≤ X := MulSubshift.hull_le_iff.mpr (Set.singleton_subset_iff.mpr u.property)
   have hZC : (Z : Set (G → Bool)) ⊆ C := by
     rw [MulSubshift.coe_hull]; refine closure_minimal ?_ hC_cl
     rintro _ ⟨_, ⟨g, rfl⟩, _, rfl, rfl⟩
     obtain ⟨t, htF, htg⟩ := (Set.mem_iInter.mp hu {g}) g (Finset.mem_singleton_self g)
     exact Set.mem_iUnion₂.mpr ⟨t, htF, by simpa [mulShift_apply, mul_comm] using htg⟩
   obtain ⟨Y, hYZ, ⟨x, hxY⟩, hmin⟩ := MulSubshift.exists_minimal_le (X := Z)
-    ⟨u.1, MulSubshift.subset_hull {u.1} (Set.mem_singleton _)⟩
+    ⟨u.val, MulSubshift.subset_hull {u.val} (Set.mem_singleton _)⟩
   have : MulAction.IsMinimal G Y := hmin
   have hhull : MulSubshift.hull ({x} : Set (G → Bool)) = Y :=
     MulSubshift.hull_singleton_eq_of_isMinimal hxY
@@ -263,9 +269,9 @@ theorem exists_isPiecewiseSyndeticSet_inter_setPolynomial_of_degLe {G : Type*} [
   let x : G → Bool := mulShift g₁ x₀
   have hxY : x ∈ Y := Y.mapsTo g₁ (MulSubshift.subset_hull {x₀} (Set.mem_singleton _))
   have hx1 : x 1 = true := by simpa [x, mulShift_apply] using hg₁
-  let U₀ : Set Y := {w : Y | w.1 1 = true}
+  let U₀ : Set Y := {w : Y | w.val 1 = true}
   have hU₀_open : IsOpen U₀ :=
-    isOpen_eq_true ((continuous_apply (1 : G)).comp continuous_subtype_val)
+    isOpen_eq_true ((continuous_apply (1 : G)).comp continuous_subtypeVal)
   obtain ⟨I₀, hI₀⟩ := isCompact_univ.exists_finite_cover_smul G hU₀_open ⟨⟨x, hxY⟩, hx1⟩
   let F₀ : Finset G := I₀.image (·⁻¹)
   have hF₀ : ∀ g : G, ∃ h ∈ F₀, x (g * h) = true := fun g ↦ by
@@ -275,7 +281,7 @@ theorem exists_isPiecewiseSyndeticSet_inter_setPolynomial_of_degLe {G : Type*} [
     have hval : ((u⁻¹ • (g • (⟨x, hxY⟩ : Y)) : Y) : G → Bool) 1 = true := huU
     simpa [mul_smul, MulSubshift.coe_commShiftSMul, mulShift_apply, mul_comm] using hval
   obtain ⟨N, hN, hBL⟩ := exists_mono_setPolynomial_of_degLe (κ := F₀ → Bool) k d
-  refine ⟨N, hN, fun {S} hS p hp ↦ ?_⟩; let c : G → (F₀ → Bool) := fun g h ↦ x (g * h.1)
+  refine ⟨N, hN, fun {S} hS p hp ↦ ?_⟩; let c : G → (F₀ → Bool) := fun g h ↦ x (g * h.val)
   obtain ⟨g₀, α, col, hα, hc₀, hci⟩ := hBL c hS p hp
   obtain ⟨h₀, hh₀F, hxgh⟩ := hF₀ g₀; let z : G → Bool := mulShift (g₀ * h₀) x
   have hzY : z ∈ Y := Y.mapsTo (g₀ * h₀) hxY
@@ -285,11 +291,11 @@ theorem exists_isPiecewiseSyndeticSet_inter_setPolynomial_of_degLe {G : Type*} [
     have hmul : (g₀ * h₀) * p i α = (p i α * g₀) * h₀ := by
       rw [mul_assoc, mul_comm h₀ (p i α), ← mul_assoc, mul_comm g₀ (p i α)]
     simpa [z, c, mulShift_apply, hmul, hxgh] using hceq
-  let V : Set Y := {w : Y | w.1 1 = true ∧ ∀ i : Fin k, w.1 (p i α) = true}
+  let V : Set Y := {w : Y | w.val 1 = true ∧ ∀ i : Fin k, w.val (p i α) = true}
   have hV_open : IsOpen V := by
-    rw [show V = U₀ ∩ ⋂ i : Fin k, {w : Y | w.1 (p i α) = true} by ext w; simp [V, U₀]]
+    rw [show V = U₀ ∩ ⋂ i : Fin k, {w : Y | w.val (p i α) = true} by ext w; simp [V, U₀]]
     exact hU₀_open.inter (isOpen_iInter_of_finite fun i ↦
-      isOpen_eq_true ((continuous_apply (p i α)).comp continuous_subtype_val))
+      isOpen_eq_true ((continuous_apply (p i α)).comp continuous_subtypeVal))
   obtain ⟨I, hI⟩ := isCompact_univ.exists_finite_cover_smul G hV_open ⟨⟨z, hzY⟩, hz1, hzi⟩
   let E : Finset G := I.image (·⁻¹)
   have hI_ne : I.Nonempty := by

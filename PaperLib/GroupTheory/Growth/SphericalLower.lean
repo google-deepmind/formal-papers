@@ -373,7 +373,7 @@ private lemma exists_wordLength_le_of_finite_subgroup {G : Type*} [Group G] (S :
     ∃ L : ℕ, ∀ x ∈ N, Group.wordLength (S : Set G) x ≤ L := by
   classical
   let _ : Fintype N := Fintype.ofFinite N
-  let vals : Finset ℕ := Finset.univ.image fun x : N ↦ Group.wordLength (S : Set G) x.1
+  let vals : Finset ℕ := Finset.univ.image fun x : N ↦ Group.wordLength (S : Set G) x.val
   refine ⟨vals.sup id, fun x hx ↦ ?_⟩
   exact Finset.le_sup (f := id)
     (Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_univ _, rfl⟩)

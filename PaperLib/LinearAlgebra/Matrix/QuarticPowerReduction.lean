@@ -62,6 +62,12 @@ quartic-annihilated element of an `R`-algebra:
   `LinearRecurrence.matrix_pow_eq_tetranacci_linearComb`,
   `LinearRecurrence.quarticPowerReduction_fin_four_witness`,
   `LinearRecurrence.quarticPowerReduction_non_symm_det_ne_one_witness`.
+
+## References
+
+* José Concepción Torres-Guzmán, Alfredo Díaz-de-Anda, Jesús Arriaga, *Exact closed forms for
+  the transmittance of electromagnetic waves in one-dimensional anisotropic periodic media*,
+  arXiv:2403.00150 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1099,7 +1105,7 @@ theorem quarticPowerReduction_non_symm_det_ne_one_witness :
         (1 / 3 : ℚ) • 1 = 0 := by
     have h := M.inv_charpoly_fin_four
     rw [hη, hζ, hτ, hinv_det] at h
-    norm_num at h
+    norm_num only at h
     exact h
   have hpow5 :
       M ^ 5 = (16 : ℚ) • M ^ 3 - (38 : ℚ) • M ^ 2 + (32 : ℚ) • M - (15 : ℚ) • 1 := by

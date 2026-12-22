@@ -50,6 +50,12 @@ bounded linear operator on `MeasureTheory.LpInter E p r μ ν` by the closed gra
   `MeasureTheory.LpInter.not_injective_toLpRight_dirac_add_volume`,
   `MeasureTheory.exists_ae_eq_not_memLp_of_not_ac`:
   concrete `[Nontrivial]` witness on `(ℝ, volume)` and sharpness counterexamples.
+
+## References
+
+* Jean-François Delmas, Dylan Dronnier, Pierre-André Zitt, *The effective reproduction number:
+  convexity, concavity and invariance*, arXiv:2211.11862 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public noncomputable section
@@ -122,8 +128,7 @@ private lemma memLp_partition_tsum {α : Type*} [MeasurableSpace α] {D : ℕ �
       rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hs_geom]
       exact ENNReal.ofReal_lt_top
     exact (tsum_le_tsum hterm).trans_lt hgeom
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hs₀ hs hf_meas.aestronglyMeasurable]
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlint.ne
+  exact (memLp_iff_lintegral_rpow_eNorm_lt_top hs₀ hs hf_meas.aestronglyMeasurable).mpr hlint
 
 /-- On a measurable space equipped with two `σ`-finite measures `μ` and `ν`, for any exponents
 `p, r ∈ (0, ∞)`, there exists a measurable function `f : α → ℝ` that is strictly positive
@@ -427,11 +432,11 @@ variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
 
 /-- Underlying element of `Lp E p μ`. -/
 def toLeft (x : LpInter E p r μ ν) : Lp E p μ :=
-  x.val.1
+  x.val.val
 
 /-- Proof that the underlying `Lᵖ(μ)` representative belongs to `Lʳ(ν)`. -/
 theorem memLp_right (x : LpInter E p r μ ν) : MemLp (x.toLeft : α → E) r ν :=
-  x.val.2
+  x.val.property
 
 /-- Associated element of `Lp E r ν` obtained from the `MemLp · r ν` certificate. -/
 def toRight (x : LpInter E p r μ ν) : Lp E r ν :=
@@ -447,7 +452,7 @@ instance instCoeFun : CoeFun (LpInter E p r μ ν) (fun _ ↦ α → E) :=
 /-- Definitional unfolding of `MeasureTheory.LpInter.toLeft` on `LpInter.mk`. -/
 @[simp, grind =]
 theorem toLeft_mk (v : {f : Lp E p μ // MemLp (f : α → E) r ν}) :
-    (⟨v⟩ : LpInter E p r μ ν).toLeft = v.1 :=
+    (⟨v⟩ : LpInter E p r μ ν).toLeft = v.val :=
   rfl
 
 /-- Definitional unfolding of `MeasureTheory.LpInter.toLeft` on `LpInter.ofLp`. -/

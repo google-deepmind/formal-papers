@@ -121,12 +121,12 @@ noncomputable def Subobject.mapOrderIsoIcc {X Y : C} (f : X ⟶ Y) [Mono f] :
   toFun S := ⟨(Subobject.map f).obj S, bot_le, by
     rw [← Subobject.exists_iso_map, Subobject.exists_eq_mk_of_mono]
     exact Subobject.mk_le_mk_of_comm S.arrow rfl⟩
-  invFun V := (Subobject.pullback f).obj V.1
+  invFun V := (Subobject.pullback f).obj V.val
   left_inv S := Subobject.pullback_map_self f S
   right_inv V := Subtype.ext <| by
-    change (Subobject.map f).obj ((Subobject.pullback f).obj V.1) = V.1
+    change (Subobject.map f).obj ((Subobject.pullback f).obj V.val) = V.val
     rw [← Subobject.exists_iso_map, Subobject.exists_pullback_eq_inf_of_mono,
-      inf_eq_left.mpr V.2.2]
+      inf_eq_left.mpr V.property.2]
   map_rel_iff' {S₁ S₂} := by
     change (Subobject.map f).obj S₁ ≤ (Subobject.map f).obj S₂ ↔ S₁ ≤ S₂
     rw [← Subobject.exists_iso_map, Subobject.exists_le_exists_iff_of_mono]
@@ -137,7 +137,7 @@ theorem Subobject.map_covBy {X Y : C} (f : X ⟶ Y) [Mono f] {S₁ S₂ : Subobj
     (h : S₁ ⋖ S₂) : (Subobject.map f).obj S₁ ⋖ (Subobject.map f).obj S₂ := by
   have hcov := (apply_covBy_apply_iff (Subobject.mapOrderIsoIcc f)).mpr h
   exact ⟨hcov.lt, fun Z h₁ h₂ ↦
-    hcov.2 (c := ⟨Z, bot_le, h₂.le.trans (Subobject.mapOrderIsoIcc f S₂).2.2⟩) h₁ h₂⟩
+    hcov.2 (c := ⟨Z, bot_le, h₂.le.trans (Subobject.mapOrderIsoIcc f S₂).property.2⟩) h₁ h₂⟩
 
 /-- For an epimorphism `g : X ⟶ Y` in an abelian category, contravariant pullback
 `(Subobject.pullback g).obj` defines an order isomorphism
@@ -147,16 +147,16 @@ noncomputable def Subobject.pullbackOrderIsoIcc {X Y : C} (g : X ⟶ Y) [Epi g] 
     Subobject Y ≃o Set.Icc (kernelSubobject g) (⊤ : Subobject X) where
   toFun T := ⟨(Subobject.pullback g).obj T,
     Subobject.le_pullback_of_comm g 0 (by simp), le_top⟩
-  invFun U := imageSubobject (U.1.arrow ≫ g)
+  invFun U := imageSubobject (U.val.arrow ≫ g)
   left_inv T := Subobject.imageSubobject_pullback_arrow_comp_of_epi g T
   right_inv U := Subtype.ext <| by
     symm
-    have hle : U.1 ≤ (Subobject.pullback g).obj (imageSubobject (U.1.arrow ≫ g)) :=
-      Subobject.le_pullback_of_comm g (factorThruImageSubobject (U.1.arrow ≫ g))
-        (imageSubobject_arrow_comp (U.1.arrow ≫ g))
+    have hle : U.val ≤ (Subobject.pullback g).obj (imageSubobject (U.val.arrow ≫ g)) :=
+      Subobject.le_pullback_of_comm g (factorThruImageSubobject (U.val.arrow ≫ g))
+        (imageSubobject_arrow_comp (U.val.arrow ≫ g))
     refine Subobject.eq_of_le_of_inf_kernelSubobject_eq_of_imageSubobject_eq hle g ?_
       (Subobject.imageSubobject_pullback_arrow_comp_of_epi g _).symm
-    rw [inf_eq_right.mpr U.2.1, inf_eq_right.mpr (U.2.1.trans hle)]
+    rw [inf_eq_right.mpr U.property.1, inf_eq_right.mpr (U.property.1.trans hle)]
   map_rel_iff' {T₁ T₂} := by
     change (Subobject.pullback g).obj T₁ ≤ (Subobject.pullback g).obj T₂ ↔ T₁ ≤ T₂
     refine ⟨fun h ↦ ?_, fun h ↦ (Subobject.pullback g).monotone h⟩
@@ -171,7 +171,7 @@ theorem Subobject.pullback_covBy {X Y : C} (g : X ⟶ Y) [Epi g] {T₁ T₂ : Su
     (h : T₁ ⋖ T₂) : (Subobject.pullback g).obj T₁ ⋖ (Subobject.pullback g).obj T₂ := by
   have hcov := (apply_covBy_apply_iff (Subobject.pullbackOrderIsoIcc g)).mpr h
   exact ⟨hcov.lt, fun Z h₁ h₂ ↦
-    hcov.2 (c := ⟨Z, (Subobject.pullbackOrderIsoIcc g T₁).2.1.trans h₁.le, le_top⟩) h₁ h₂⟩
+    hcov.2 (c := ⟨Z, (Subobject.pullbackOrderIsoIcc g T₁).property.1.trans h₁.le, le_top⟩) h₁ h₂⟩
 
 end ModularAndIntervals
 
@@ -233,7 +233,7 @@ theorem objectLength_eq_intervalLength (X : C) [HasZeroObject C] :
   apply WithBot.coe_injective
   rw [coe_objectLength, Order.coe_intervalLength bot_le]
   exact Order.krullDim_eq_of_orderIso
-    { toFun S := ⟨S, bot_le, le_top⟩, invFun S := S.1,
+    { toFun S := ⟨S, bot_le, le_top⟩, invFun S := S.val,
       left_inv _ := rfl, right_inv _ := rfl, map_rel_iff' := Iff.rfl }
 
 /-- For any subobject `U : Subobject X`, `objectLength (U : C)` equals `Order.height U`. -/
@@ -260,7 +260,7 @@ theorem isFiniteLengthObject_iff_exists_compositionSeries (X : C) :
     have : WellFoundedLT (Subobject X) := isArtinianObject.prop_of_is X
     have : WellFoundedGT (Subobject X) := isNoetherianObject.prop_of_is X
     obtain ⟨f, f0, n, hn⟩ := exists_covBy_seq_of_wellFoundedLT_wellFoundedGT (Subobject X)
-    exact ⟨⟨n, fun i ↦ f i, fun i ↦ hn.2 i i.2⟩, f0.eq_bot, hn.1.eq_top⟩
+    exact ⟨⟨n, fun i ↦ f i, fun i ↦ hn.2 i i.isLt⟩, f0.eq_bot, hn.1.eq_top⟩
   · rintro ⟨s, hs₁, hs₂⟩
     exact ⟨(isArtinianObject.is_iff X).mpr
         (ModularLattice.wellFoundedLT_of_compositionSeries s hs₁ hs₂),

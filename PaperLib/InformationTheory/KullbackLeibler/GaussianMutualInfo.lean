@@ -11,7 +11,8 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Multivariate Gaussian Differential Entropy and Additive Gaussian Mutual Information
@@ -57,6 +58,11 @@ on `EuclideanSpace ℝ ι` and `ι → ℝ`:
 * `InformationTheory.mutualInfoRV_add_stdGaussian_finTwo_witness`,
   `InformationTheory.mutualInfoRV_add_zero_signal_witness`: intended-domain non-vacuity and
   boundary-sharpness witnesses.
+
+## References
+
+* Jieao Zhu, Zijian Zhang, Zhongzhichao Wan, Linglong Dai, *Finite-Time Capacity: Making
+  Exceed-Shannon Possible?*, arXiv:2111.00444 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

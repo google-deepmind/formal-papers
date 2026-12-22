@@ -319,7 +319,7 @@ theorem deriv2_gammaLambda_neg {d : ℝ} (hd : 0 < d) : deriv^[2] gammaLambda d 
   have hpow : gammaLambdaA d ^ 3 < exp d * gammaLambdaB d ^ 3 := by
     calc gammaLambdaA d ^ 3 < (exp (d / 3) * gammaLambdaB d) ^ 3 :=
           pow_lt_pow_left₀ (gammaLambdaA_lt_exp_third_mul_gammaLambdaB hd) hA.le (by norm_num)
-      _ = exp d * gammaLambdaB d ^ 3 := by rw [mul_pow, ← exp_nat_mul]; congr 2; ring
+      _ = exp d * gammaLambdaB d ^ 3 := by rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
   exact div_neg_of_neg_of_pos (by linarith) (by positivity)
 
 /-- `Real.gammaLambda` is strictly concave on `(0, ∞)`. -/

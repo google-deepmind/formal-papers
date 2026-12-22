@@ -49,6 +49,8 @@ answers `A`, and a Boolean correctness relation `κ : Q → A → Bool`. A morph
 - F. Borceux, *Handbook of Categorical Algebra: Volume 1, Basic Category Theory*,
   Encyclopedia Math. Appl. 50, Cambridge Univ. Press, 1994, ISBN `0-521-44178-1`,
   `doi:10.1017/cbo9780511525858`.
+* Andrea Censi, Emilio Frazzoli, Jonathan Lorand, Gioele Zardini, *Categorification of Negative
+  Information using Enrichment*, arXiv:2207.13589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,6 +43,11 @@ structures over an arbitrary first-order language `L`:
 - `PaperLib.FirstOrder.Language.Formula.ma_literal_conj_fiber_dichotomy`
 - `PaperLib.FirstOrder.Language.Structure.isMutuallyAlgebraic_of_equiv`,
   `PaperLib.FirstOrder.Language.Structure.isMutuallyAlgebraic_iff_of_equiv`
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,13 +295,13 @@ private lemma subst_const_edge_isBC {n : ℕ}
   let toSum (i : Fin m) : Fin S.card ⊕ Fin 1 :=
     if hi : i = r₀ then Sum.inr 0
     else Sum.inl (eS ⟨i, Finset.mem_erase.mpr ⟨hi, Finset.mem_univ i⟩⟩)
-  let ofSum : Fin S.card ⊕ Fin 1 → Fin m := Sum.elim (fun j ↦ (eS.symm j).1) (fun _ ↦ r₀)
+  let ofSum : Fin S.card ⊕ Fin 1 → Fin m := Sum.elim (fun j ↦ (eS.symm j).val) (fun _ ↦ r₀)
   let e₁ : Fin m ≃ Fin S.card ⊕ Fin 1 :=
     { toFun := toSum, invFun := ofSum
       left_inv := fun i ↦ by dsimp only [toSum, ofSum]; split_ifs with hi; exacts [hi.symm, by simp]
       right_inv := fun u ↦ by
         rcases u with j | r
-        · have hne : (eS.symm j).1 ≠ r₀ := (Finset.mem_erase.mp (eS.symm j).2).1
+        · have hne : (eS.symm j).val ≠ r₀ := (Finset.mem_erase.mp (eS.symm j).property).1
           dsimp only [toSum, ofSum]; split_ifs with h; exacts [absurd h hne, by simp]
         · rw [Fin.eq_zero r]; dsimp only [toSum, ofSum]; simp }
   let ψ₁ : L[[M]].Formula (Fin S.card ⊕ Fin 1) := ψ.relabel e₁
@@ -304,13 +309,13 @@ private lemma subst_const_edge_isBC {n : ℕ}
   let ψ₂ : L[[M]].Formula (Fin S.card) :=
     ψ₁.subst (Sum.elim Term.var fun (_ : Fin 1) ↦ (L.con y₀).term)
   have hψ₂ : IsMutuallyAlgebraic M ψ₂ := hψ₁.subst_sum_const (fun _ ↦ y₀)
-  have hne_inr : ∀ j : Fin S.card, ι (eS.symm j).1 ≠ Sum.inr 0 := fun j h ↦
-    (Finset.mem_erase.mp (eS.symm j).2).1 (ι.injective (h.trans hr₀.symm))
+  have hne_inr : ∀ j : Fin S.card, ι (eS.symm j).val ≠ Sum.inr 0 := fun j h ↦
+    (Finset.mem_erase.mp (eS.symm j).property).1 (ι.injective (h.trans hr₀.symm))
   let ι' : Fin S.card ↪ Fin n :=
-    { toFun := fun j ↦ extractInl (ι (eS.symm j).1) (hne_inr j)
+    { toFun := fun j ↦ extractInl (ι (eS.symm j).val) (hne_inr j)
       inj' := fun j₁ j₂ hEq ↦ eS.symm.injective (Subtype.ext (ι.injective
         (extractInl_inj (hne_inr j₁) (hne_inr j₂) hEq))) }
-  have hι'_eq : ∀ j : Fin S.card, (Sum.inl (ι' j) : Fin n ⊕ Fin 1) = ι (eS.symm j).1 := fun j ↦
+  have hι'_eq : ∀ j : Fin S.card, (Sum.inl (ι' j) : Fin n ⊕ Fin 1) = ι (eS.symm j).val := fun j ↦
     extractInl_inl (hne_inr j)
   refine ⟨ψ₂.relabel ι', fun a ↦ ?_,
     IsBooleanCombinationOfMutuallyAlgebraic.of_relabel hψ₂ ι'⟩
@@ -345,11 +350,11 @@ private lemma encard_ge_iff_exists_injective {α : Type*} (S : Set α) (s : ℕ)
         rw [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]; exact hs
       obtain ⟨f⟩ := (Function.Embedding.nonempty_of_card_le (by simpa using hle) :
         Nonempty (Fin s ↪ ↥hfin.toFinset))
-      exact ⟨fun u ↦ (f u).1, fun _ _ h ↦ f.injective (Subtype.ext h),
-        fun u ↦ hfin.mem_toFinset.mp (f u).2⟩
+      exact ⟨fun u ↦ (f u).val, fun _ _ h ↦ f.injective (Subtype.ext h),
+        fun u ↦ hfin.mem_toFinset.mp (f u).property⟩
     · obtain ⟨t, htS, hcard⟩ := hinf.exists_subset_card_eq s
       let e := (Fintype.equivFinOfCardEq (by simp [hcard]) : ↥t ≃ Fin s).symm
-      exact ⟨fun u ↦ (e u).1, fun _ _ h ↦ e.injective (Subtype.ext h), fun u ↦ htS (e u).2⟩
+      exact ⟨fun u ↦ (e u).val, fun _ _ h ↦ e.injective (Subtype.ext h), fun u ↦ htS (e u).property⟩
   · rintro ⟨ys, hinj, hmem⟩
     have hcard : (s : ℕ∞) = (Set.range ys).encard := by
       rw [← Set.image_univ, hinj.encard_image]; simp
@@ -447,7 +452,7 @@ private lemma exists_hasAtLeast_isBC {n s : ℕ} (hs : 1 ≤ s)
       cases hsw : finSumFinEquiv.symm w with
       | inl k =>
         have hw_eq : w = finSumFinEquiv (Sum.inl k) := by rw [← hsw]; simp
-        obtain ⟨u, e, he, i, hi⟩ := hA_of_x (eU.symm k).1 (eU.symm k).2
+        obtain ⟨u, e, he, i, hi⟩ := hA_of_x (eU.symm k).val (eU.symm k).property
         obtain ⟨r₀, hr₀⟩ := hr u e he
         have hj : (embedEdge u e he).2.2 r₀ = yPt u := by
           change finSumFinEquiv (embedVal u e he r₀) = yPt u
@@ -464,7 +469,7 @@ private lemma exists_hasAtLeast_isBC {n s : ℕ} (hs : 1 ≤ s)
         cases hsw : finSumFinEquiv.symm w with
         | inl k =>
           have hw_eq : w = finSumFinEquiv (Sum.inl k) := by rw [← hsw]; simp
-          obtain ⟨u, e, he, i, hi⟩ := hA_of_x (eU.symm k).1 (eU.symm k).2
+          obtain ⟨u, e, he, i, hi⟩ := hA_of_x (eU.symm k).val (eU.symm k).property
           obtain ⟨r₀, hr₀⟩ := hr u e he
           have hj : (embedEdge u e he).2.2 r₀ = yPt u := by
             change finSumFinEquiv (embedVal u e he r₀) = yPt u
@@ -511,7 +516,7 @@ private lemma exists_hasAtLeast_isBC {n s : ℕ} (hs : 1 ≤ s)
   let Φex : L[[M]].Formula (Fin U.card) := (Φsum ⊓ distinctYs).iExs (Fin s)
   have hΦexMA : IsMutuallyAlgebraic M Φex := (hΦsumMA.inf_left distinctYs).iExs
   let ι_U : Fin U.card ↪ Fin n :=
-    ⟨fun j ↦ (eU.symm j).1, fun _ _ h ↦ eU.symm.injective (Subtype.ext h)⟩
+    ⟨fun j ↦ (eU.symm j).val, fun _ _ h ↦ eU.symm.injective (Subtype.ext h)⟩
   refine ⟨Φex.relabel ι_U, fun a ↦ ?_,
     IsBooleanCombinationOfMutuallyAlgebraic.of_relabel hΦexMA ι_U⟩
   rw [Formula.realize_relabel]
@@ -552,7 +557,7 @@ private lemma exists_hasAtLeast_isBC {n s : ℕ} (hs : 1 ≤ s)
       cases h : e.2.2 i with
       | inl x =>
         obtain ⟨_, heq⟩ := hembed_inl u e he i x h; rw [heq]
-        change a (eU.symm (eU ⟨x, _⟩)).1 = a x; simp
+        change a (eU.symm (eU ⟨x, _⟩)).val = a x; simp
       | inr r => rw [hembed_inr u e he i r h]; simp only [Sum.elim_inr]
     constructor
     · intro h u e he
@@ -709,7 +714,7 @@ theorem exists_isBC_of_elim_ma_literal_conj {n : ℕ}
     let P : M → Prop := fun y ↦ unaryConj.Realize (fun _ ↦ y)
     rcases Set.finite_or_infinite {y : M | P y} with hfin | hinf
     · choose subF hsubEq hsubBC using fun (y₀ : M) (e : {e // e ∈ negEdges}) ↦
-        subst_const_edge_isBC e.1 (hNegOK e.1 e.2).1 (hNegOK e.1 e.2).2.2 y₀
+        subst_const_edge_isBC e.val (hNegOK e.val e.property).1 (hNegOK e.val e.property).2.2 y₀
       let branch (y₀ : M) : L[[M]].Formula (Fin n) :=
         BoundedFormula.listInf (negEdges.attach.map fun e ↦ ∼(subF y₀ e))
       have hbranchBC : ∀ y₀, IsBooleanCombinationOfMutuallyAlgebraic M (branch y₀) := fun y₀ ↦
@@ -1124,25 +1129,27 @@ theorem Formula.ma_literal_conj_fiber_dichotomy {M : Type w} [L.Structure M] {n 
       refine (Set.encard_mono fun y hy ↦ hfin.mem_toFinset.mpr ((hmaster a y).mp hy).2.1).trans ?_
       rw [Set.encard_coe_eq_coe_finsetCard]
     · choose bound hbound using fun e (he : e ∈ negEdges) ↦ (hNegOK e he).1
-      let K : ℕ := ∑ e ∈ negEdges.attach.toFinset, bound e.1 e.2
+      let K : ℕ := ∑ e ∈ negEdges.attach.toFinset, bound e.val e.property
       refine ⟨P, K, Or.inr ⟨hinf, fun a ↦ ?_⟩⟩
       by_cases hf : freePart.Realize a
       · refine Or.inr ?_
         have hsub : {y : M | P y ∧
               ¬ Formula.Realize (BoundedFormula.listInf lits) (Sum.elim a fun _ ↦ y)} ⊆
             ⋃ e ∈ negEdges.attach.toFinset,
-              {y : M | e.1.2.1.Realize (Sum.elim a (fun _ ↦ y) ∘ ⇑e.1.2.2)} := by
+              {y : M | e.val.2.1.Realize (Sum.elim a (fun _ ↦ y) ∘ ⇑e.val.2.2)} := by
           rintro y ⟨hyP, hnot⟩
           rw [hmaster a y, hpos] at hnot; push Not at hnot
           obtain ⟨e, he, hsat⟩ := hnot hf hyP (fun _ h ↦ by simp at h)
           exact Set.mem_iUnion₂.mpr ⟨⟨e, he⟩, List.mem_toFinset.mpr (List.mem_attach _ _), hsat⟩
         refine (Set.encard_mono hsub).trans ((Formula.encard_biUnion_finset_le _ _).trans ?_)
         have hsum : ∑ e ∈ negEdges.attach.toFinset,
-              ({y : M | e.1.2.1.Realize (Sum.elim a (fun _ ↦ y) ∘ ⇑e.1.2.2)}).encard ≤
-            ∑ e ∈ negEdges.attach.toFinset, (bound e.1 e.2 : ℕ∞) :=
+              ({y : M | e.val.2.1.Realize (Sum.elim a (fun _ ↦ y) ∘ ⇑e.val.2.2)}).encard ≤
+            ∑ e ∈ negEdges.attach.toFinset, (bound e.val e.property : ℕ∞) :=
           Finset.sum_le_sum fun e _ ↦
-            (hbound e.1 e.2).fiber_encard_le (hNegOK e.1 e.2).2.1 e.1.2.2 (hNegOK e.1 e.2).2.2 a
-        exact hsum.trans_eq (cast_sum_enat negEdges.attach.toFinset (fun e ↦ bound e.1 e.2)).symm
+            (hbound e.val e.property).fiber_encard_le (hNegOK e.val e.property).2.1 e.val.2.2
+                (hNegOK e.val e.property).2.2 a
+        exact hsum.trans_eq (cast_sum_enat negEdges.attach.toFinset
+            (fun e ↦ bound e.val e.property)).symm
       · exact Or.inl fun y _ hy ↦ hf ((hmaster a y).mp hy).1
 
 private lemma mapWithConstants_onTerm_relabel {L₁ L₂ : Language} (φ : L₁ →ᴸ L₂)

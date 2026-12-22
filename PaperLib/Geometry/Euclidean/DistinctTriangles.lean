@@ -32,6 +32,11 @@ extremal conjectures in discrete Euclidean geometry.
   `EuclideanGeometry.squareLatticePatch`, `EuclideanGeometry.FourDistinctTrianglesMaxConjecture`,
   `EuclideanGeometry.SquareLatticeMinDistinctTrianglesConjecture`: regular `n`-gon vertex sets,
   planar lattice patches, and canonical open extremal conjectures.
+
+## References
+
+* Eyvindur A. Palsson, Edward Yu, *On Optimal Point Sets Determining Distinct Triangles*,
+  arXiv:2308.13107 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,18 +50,18 @@ variable {E F : Type*}
 abbrev PointTriple (P : Set E) : Type _ := {T : Set E // T ⊆ P ∧ T.ncard = 3}
 
 /-- Every `T : PointTriple P` is a subset of `P`. -/
-theorem PointTriple.subset {P : Set E} (T : PointTriple P) : T.1 ⊆ P := T.2.1
+theorem PointTriple.subset {P : Set E} (T : PointTriple P) : T.val ⊆ P := T.property.1
 
 /-- Every `T : PointTriple P` has `ncard` equal to `3`. -/
-theorem PointTriple.ncard_eq {P : Set E} (T : PointTriple P) : T.1.ncard = 3 := T.2.2
+theorem PointTriple.ncard_eq {P : Set E} (T : PointTriple P) : T.val.ncard = 3 := T.property.2
 
 /-- Every `T : PointTriple P` is finite. -/
-theorem PointTriple.finite {P : Set E} (T : PointTriple P) : T.1.Finite :=
-  finite_of_ncard_ne_zero (by rw [T.2.2]; decide)
+theorem PointTriple.finite {P : Set E} (T : PointTriple P) : T.val.Finite :=
+  finite_of_ncard_ne_zero (by rw [T.property.2]; decide)
 
 /-- Every `T : PointTriple P` has `encard` equal to `3`. -/
-theorem PointTriple.encard_eq {P : Set E} (T : PointTriple P) : T.1.encard = 3 := by
-  rw [← T.finite.cast_ncard_eq, T.2.2]; rfl
+theorem PointTriple.encard_eq {P : Set E} (T : PointTriple P) : T.val.encard = 3 := by
+  rw [← T.finite.cast_ncard_eq, T.property.2]; rfl
 
 private lemma ncard_triple {a b c : E} (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
     ({a, b, c} : Set E).ncard = 3 := by
@@ -70,30 +75,31 @@ def PointTriple.ofTriple {P : Set E} {a b c : E} (ha : a ∈ P) (hb : b ∈ P) (
 
 @[simp] theorem PointTriple.val_ofTriple {P : Set E} {a b c : E} (ha : a ∈ P) (hb : b ∈ P)
     (hc : c ∈ P) (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
-    (PointTriple.ofTriple ha hb hc hab hbc hca).1 = {a, b, c} := by rfl
+    (PointTriple.ofTriple ha hb hc hab hbc hca).val = {a, b, c} := by rfl
 
 /-- If `P` is finite, then `PointTriple P` is finite. -/
 theorem Finite.finite_pointTriple {P : Set E} (hP : P.Finite) : Finite (PointTriple P) := by
   have := hP.powerset.to_subtype
-  exact Finite.of_injective (fun T : PointTriple P ↦ (⟨T.1, T.2.1⟩ : 𝒫 P))
+  exact Finite.of_injective (fun T : PointTriple P ↦ (⟨T.val, T.property.1⟩ : 𝒫 P))
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : 𝒫 P → Set E) h)
 
 private def mapSubSet {P : Set E} {Q : Set F} (e : P ≃ Q) (T : Set E) : Set F :=
   (fun x : P ↦ (e x : F)) '' (Subtype.val ⁻¹' T)
 
 private lemma mapSubSet_subset {P : Set E} {Q : Set F} (e : P ≃ Q) (T : Set E) :
-    mapSubSet e T ⊆ Q := by rintro _ ⟨x, -, rfl⟩; exact (e x).2
+    mapSubSet e T ⊆ Q := by rintro _ ⟨x, -, rfl⟩; exact (e x).property
 
 private def equivMapSubSet {P : Set E} {Q : Set F} (e : P ≃ Q) {T : Set E} (hT : T ⊆ P) :
     T ≃ mapSubSet e T where
-  toFun x := ⟨(e ⟨x.1, hT x.2⟩ : F), ⟨⟨x.1, hT x.2⟩, x.2, rfl⟩⟩
-  invFun y := ⟨(e.symm ⟨y.1, mapSubSet_subset e T y.2⟩ : E), by
-    rcases y.2 with ⟨x, hx, heq⟩
-    rwa [show (⟨y.1, mapSubSet_subset e T y.2⟩ : Q) = e x from Subtype.ext heq.symm,
+  toFun x := ⟨(e ⟨x.val, hT x.property⟩ : F), ⟨⟨x.val, hT x.property⟩, x.property, rfl⟩⟩
+  invFun y := ⟨(e.symm ⟨y.val, mapSubSet_subset e T y.property⟩ : E), by
+    rcases y.property with ⟨x, hx, heq⟩
+    rwa [show (⟨y.val, mapSubSet_subset e T y.property⟩ : Q) = e x from Subtype.ext heq.symm,
       e.symm_apply_apply]⟩
   left_inv x := by simp
   right_inv y := Subtype.ext (by
-    change (e (e.symm ⟨y.1, mapSubSet_subset e T y.2⟩) : F) = y.1; rw [e.apply_symm_apply])
+    change (e (e.symm ⟨y.val, mapSubSet_subset e T y.property⟩) : F) =
+        y.val; rw [e.apply_symm_apply])
 
 private lemma mapSubSet_symm_mapSubSet {P : Set E} {Q : Set F} (e : P ≃ Q) {T : Set E}
     (hT : T ⊆ P) : mapSubSet e.symm (mapSubSet e T) = T := by
@@ -103,14 +109,15 @@ private lemma mapSubSet_symm_mapSubSet {P : Set E} {Q : Set F} (e : P ≃ Q) {T 
 
 private def pointTripleEquivOfEquiv {P : Set E} {Q : Set F} (e : P ≃ Q) :
     PointTriple P ≃ PointTriple Q where
-  toFun T := ⟨mapSubSet e T.1, mapSubSet_subset e T.1, by
-    rw [← Nat.card_coe_set_eq, ← Nat.card_congr (equivMapSubSet e T.2.1), Nat.card_coe_set_eq,
-      T.2.2]⟩
-  invFun T := ⟨mapSubSet e.symm T.1, mapSubSet_subset e.symm T.1, by
-    rw [← Nat.card_coe_set_eq, ← Nat.card_congr (equivMapSubSet e.symm T.2.1),
-      Nat.card_coe_set_eq, T.2.2]⟩
-  left_inv T := Subtype.ext (mapSubSet_symm_mapSubSet e T.2.1)
-  right_inv T := Subtype.ext (by simpa using mapSubSet_symm_mapSubSet e.symm T.2.1)
+  toFun T := ⟨mapSubSet e T.val, mapSubSet_subset e T.val, by
+    rw [← Nat.card_coe_set_eq, ← Nat.card_congr
+        (equivMapSubSet e T.property.1), Nat.card_coe_set_eq,
+      T.property.2]⟩
+  invFun T := ⟨mapSubSet e.symm T.val, mapSubSet_subset e.symm T.val, by
+    rw [← Nat.card_coe_set_eq, ← Nat.card_congr (equivMapSubSet e.symm T.property.1),
+      Nat.card_coe_set_eq, T.property.2]⟩
+  left_inv T := Subtype.ext (mapSubSet_symm_mapSubSet e T.property.1)
+  right_inv T := Subtype.ext (by simpa using mapSubSet_symm_mapSubSet e.symm T.property.1)
 
 end PointTriple
 
@@ -119,11 +126,11 @@ variable {E F : Type*} [PseudoMetricSpace E] [PseudoMetricSpace F]
 
 /-- Congruence setoid on `PointTriple P` via `Set.AreCongruent`. -/
 def distinctTriangleSetoid (P : Set E) : Setoid (PointTriple P) where
-  r T₁ T₂ := T₁.1.AreCongruent T₂.1
-  iseqv := ⟨fun T ↦ AreCongruent.refl T.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r T₁ T₂ := T₁.val.AreCongruent T₂.val
+  iseqv := ⟨fun T ↦ AreCongruent.refl T.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 @[simp] theorem distinctTriangleSetoid_rel {P : Set E} (T₁ T₂ : PointTriple P) :
-    (distinctTriangleSetoid P).r T₁ T₂ ↔ T₁.1.AreCongruent T₂.1 := by rfl
+    (distinctTriangleSetoid P).r T₁ T₂ ↔ T₁.val.AreCongruent T₂.val := by rfl
 
 /-- Extended-natural number (`ℕ∞`) of congruence classes of three-point subsets of `P`. -/
 noncomputable def distinctTriangleCount (P : Set E) : ℕ∞ :=
@@ -167,7 +174,7 @@ theorem distinctTriangleCount_mono {P Q : Set E} (hPQ : P ⊆ Q) :
     P.distinctTriangleCount ≤ Q.distinctTriangleCount := by
   let f : Quotient (distinctTriangleSetoid P) → Quotient (distinctTriangleSetoid Q) :=
     Quotient.lift (fun T ↦ @Quotient.mk _ (distinctTriangleSetoid Q)
-      ⟨T.1, T.2.1.trans hPQ, T.2.2⟩) fun _ _ h ↦ Quotient.sound h
+      ⟨T.val, T.property.1.trans hPQ, T.property.2⟩) fun _ _ h ↦ Quotient.sound h
   refine ENat.card_le_card_of_injective (f := f) fun x y hxy ↦ ?_
   induction x using Quotient.ind with | _ T₁ =>
   induction y using Quotient.ind with | _ T₂ =>
@@ -183,25 +190,27 @@ theorem distinctTriangleNatCard_mono {P Q : Set E} (hPQ : P ⊆ Q) (hQ : Q.Finit
 
 private lemma areCongruent_pointTripleEquiv_of_similar {P : Set E} {Q : Set F} {e : P ≃ Q}
     (he : Similar (fun x : P ↦ (x : E)) (fun x : P ↦ (e x : F)))
-    {T₁ T₂ : PointTriple P} (hc : T₁.1.AreCongruent T₂.1) :
-    (pointTripleEquivOfEquiv e T₁).1.AreCongruent (pointTripleEquivOfEquiv e T₂).1 := by
+    {T₁ T₂ : PointTriple P} (hc : T₁.val.AreCongruent T₂.val) :
+    (pointTripleEquivOfEquiv e T₁).val.AreCongruent (pointTripleEquivOfEquiv e T₂).val := by
   obtain ⟨r, hr0, hdist⟩ := he; obtain ⟨g, hg⟩ := hc
-  let φ₁ := equivMapSubSet e T₁.2.1; let φ₂ := equivMapSubSet e T₂.2.1
+  let φ₁ := equivMapSubSet e T₁.property.1; let φ₂ := equivMapSubSet e T₂.property.1
   refine ⟨φ₁.symm.trans (g.trans φ₂), fun u v ↦ ?_⟩
   refine (ENNReal.mul_right_inj (ENNReal.coe_ne_zero.mpr hr0) ENNReal.coe_ne_top).mp ?_
-  have hu : (⟨u.1, mapSubSet_subset e T₁.1 u.2⟩ : Q) =
-      e ⟨(φ₁.symm u).1, T₁.2.1 (φ₁.symm u).2⟩ :=
+  have hu : (⟨u.val, mapSubSet_subset e T₁.val u.property⟩ : Q) =
+      e ⟨(φ₁.symm u).val, T₁.property.1 (φ₁.symm u).property⟩ :=
     Subtype.ext (congrArg Subtype.val (φ₁.apply_symm_apply u)).symm
-  have hv : (⟨v.1, mapSubSet_subset e T₁.1 v.2⟩ : Q) =
-      e ⟨(φ₁.symm v).1, T₁.2.1 (φ₁.symm v).2⟩ :=
+  have hv : (⟨v.val, mapSubSet_subset e T₁.val v.property⟩ : Q) =
+      e ⟨(φ₁.symm v).val, T₁.property.1 (φ₁.symm v).property⟩ :=
     Subtype.ext (congrArg Subtype.val (φ₁.apply_symm_apply v)).symm
-  have h₁ : (r : ENNReal) * edist u.1 v.1 = edist (φ₁.symm u).1 (φ₁.symm v).1 := by
+  have h₁ : (r : ENNReal) * edist u.val v.val = edist (φ₁.symm u).val (φ₁.symm v).val := by
     simpa [← hu, ← hv] using
-      (hdist ⟨(φ₁.symm u).1, T₁.2.1 (φ₁.symm u).2⟩ ⟨(φ₁.symm v).1, T₁.2.1 (φ₁.symm v).2⟩).symm
-  have h₂ : (r : ENNReal) * edist (φ₂ (g (φ₁.symm u))).1 (φ₂ (g (φ₁.symm v))).1 =
-      edist (g (φ₁.symm u)).1 (g (φ₁.symm v)).1 := by
-    simpa [φ₂, equivMapSubSet] using (hdist ⟨(g (φ₁.symm u)).1, T₂.2.1 (g (φ₁.symm u)).2⟩
-      ⟨(g (φ₁.symm v)).1, T₂.2.1 (g (φ₁.symm v)).2⟩).symm
+      (hdist ⟨(φ₁.symm u).val, T₁.property.1
+          (φ₁.symm u).property⟩ ⟨(φ₁.symm v).val, T₁.property.1 (φ₁.symm v).property⟩).symm
+  have h₂ : (r : ENNReal) * edist (φ₂ (g (φ₁.symm u))).val (φ₂ (g (φ₁.symm v))).val =
+      edist (g (φ₁.symm u)).val (g (φ₁.symm v)).val := by
+    simpa [φ₂, equivMapSubSet] using (hdist ⟨(g (φ₁.symm u)).val, T₂.property.1 (g
+        (φ₁.symm u)).property⟩
+      ⟨(g (φ₁.symm v)).val, T₂.property.1 (g (φ₁.symm v)).property⟩).symm
   exact h₁.trans ((hg (φ₁.symm u) (φ₁.symm v)).trans h₂.symm)
 
 /-- Bijection between distinct-triangle quotients induced by a similarity `P.AreSimilar Q`. -/
@@ -251,7 +260,7 @@ theorem distinctTriangleCount_eq_zero_iff {P : Set E} :
     obtain ⟨T, hTP, hTcard⟩ := exists_subset_encard_eq (Order.succ_le_of_lt hgt : 3 ≤ P.encard)
     have hTfin : T.Finite := encard_ne_top_iff.mp (by rw [hTcard]; decide)
     exact hempty.false ⟨T, hTP, Nat.cast_injective (by rwa [hTfin.cast_ncard_eq])⟩
-  · have h3 : (3 : ℕ∞) ≤ P.encard := by rw [← T.encard_eq]; exact encard_le_encard T.2.1
+  · have h3 : (3 : ℕ∞) ≤ P.encard := by rw [← T.encard_eq]; exact encard_le_encard T.property.1
     exact absurd (h3.trans hle) (by decide)
 
 /-- A set `P` spans at least one congruence class of triangles if and only if `3 ≤ P.encard`. -/
@@ -270,7 +279,8 @@ theorem distinctTriangleCount_triple {a b c : E} (hab : a ≠ b) (hbc : b ≠ c)
     { default := Quotient.mk'' ⟨P, Subset.rfl, hPcard⟩
       uniq := fun q ↦ Quotient.inductionOn q fun T ↦
         congrArg (Quotient.mk'' (s₁ := distinctTriangleSetoid P))
-          (Subtype.ext (eq_of_subset_of_ncard_le T.2.1 (by rw [hPcard, T.2.2]) hPfin)) }
+          (Subtype.ext (eq_of_subset_of_ncard_le T.property.1
+              (by rw [hPcard, T.property.2]) hPfin)) }
   rw [distinctTriangleCount_def, ENat.card_eq_coe_natCard, Nat.card_unique, Nat.cast_one]
 
 /-- Natural-number form of `Set.distinctTriangleCount_triple`. -/
@@ -289,8 +299,8 @@ theorem distinctTriangleNatCard_le_choose_three {P : Set E} (hP : P.Finite) :
   let s : Finset E := hP.toFinset
   let ι : PointTriple P → {t : Finset E // t ∈ s.powersetCard 3} := fun T ↦
     ⟨T.finite.toFinset, Finset.mem_powersetCard.mpr
-      ⟨fun x hx ↦ hP.mem_toFinset.mpr (T.2.1 (T.finite.mem_toFinset.mp hx)),
-        by rw [← ncard_eq_toFinset_card T.1 T.finite, T.2.2]⟩⟩
+      ⟨fun x hx ↦ hP.mem_toFinset.mpr (T.property.1 (T.finite.mem_toFinset.mp hx)),
+        by rw [← ncard_eq_toFinset_card T.val T.finite, T.property.2]⟩⟩
   have hι : Function.Injective ι := fun T₁ T₂ h ↦ by
     have hfin : T₁.finite.toFinset = T₂.finite.toFinset := congrArg Subtype.val h
     exact Subtype.ext <| Set.ext fun x ↦ by
@@ -303,7 +313,7 @@ theorem distinctTriangleNatCard_le_choose_three {P : Set E} (hP : P.Finite) :
 /-- Pairwise non-congruent triples `f : Fin k → PointTriple P` witness
 `k ≤ P.distinctTriangleCount`. -/
 theorem le_distinctTriangleCount_of_pairwise_not_areCongruent {P : Set E} {k : ℕ}
-    (f : Fin k → PointTriple P) (hf : Pairwise fun i j ↦ ¬ (f i).1.AreCongruent (f j).1) :
+    (f : Fin k → PointTriple P) (hf : Pairwise fun i j ↦ ¬ (f i).val.AreCongruent (f j).val) :
     (k : ℕ∞) ≤ P.distinctTriangleCount := by
   have hinj : Function.Injective
       (fun i : Fin k ↦ Quotient.mk'' (s₁ := distinctTriangleSetoid P) (f i)) :=
@@ -313,7 +323,7 @@ theorem le_distinctTriangleCount_of_pairwise_not_areCongruent {P : Set E} {k : �
 /-- Natural-number form of `Set.le_distinctTriangleCount_of_pairwise_not_areCongruent`. -/
 theorem le_distinctTriangleNatCard_of_pairwise_not_areCongruent {P : Set E} (hP : P.Finite)
     {k : ℕ} (f : Fin k → PointTriple P)
-    (hf : Pairwise fun i j ↦ ¬ (f i).1.AreCongruent (f j).1) :
+    (hf : Pairwise fun i j ↦ ¬ (f i).val.AreCongruent (f j).val) :
     k ≤ P.distinctTriangleNatCard := by
   have hle := le_distinctTriangleCount_of_pairwise_not_areCongruent f hf
   rw [distinctTriangleCount_eq_natCast_of_finite hP] at hle; exact Nat.cast_le.mp hle
@@ -321,12 +331,12 @@ theorem le_distinctTriangleNatCard_of_pairwise_not_areCongruent {P : Set E} (hP 
 /-- Four pairwise non-congruent triples in `P` witness `4 ≤ P.distinctTriangleCount`. -/
 theorem four_le_distinctTriangleCount_of_pairwise_not_areCongruent {P : Set E}
     (T₁ T₂ T₃ T₄ : PointTriple P)
-    (h₁₂ : ¬ T₁.1.AreCongruent T₂.1) (h₁₃ : ¬ T₁.1.AreCongruent T₃.1)
-    (h₁₄ : ¬ T₁.1.AreCongruent T₄.1) (h₂₃ : ¬ T₂.1.AreCongruent T₃.1)
-    (h₂₄ : ¬ T₂.1.AreCongruent T₄.1) (h₃₄ : ¬ T₃.1.AreCongruent T₄.1) :
+    (h₁₂ : ¬ T₁.val.AreCongruent T₂.val) (h₁₃ : ¬ T₁.val.AreCongruent T₃.val)
+    (h₁₄ : ¬ T₁.val.AreCongruent T₄.val) (h₂₃ : ¬ T₂.val.AreCongruent T₃.val)
+    (h₂₄ : ¬ T₂.val.AreCongruent T₄.val) (h₃₄ : ¬ T₃.val.AreCongruent T₄.val) :
     4 ≤ P.distinctTriangleCount := by
   let f : Fin 4 → PointTriple P := fun i ↦
-    match i.1 with | 0 => T₁ | 1 => T₂ | 2 => T₃ | _ => T₄
+    match i.val with | 0 => T₁ | 1 => T₂ | 2 => T₃ | _ => T₄
   refine le_distinctTriangleCount_of_pairwise_not_areCongruent f fun i j hij hc ↦ ?_
   fin_cases i <;> fin_cases j <;> dsimp [f] at hij hc <;> first
     | exact hij rfl | exact h₁₂ hc | exact h₁₃ hc | exact h₁₄ hc | exact h₂₃ hc | exact h₂₄ hc
@@ -497,10 +507,11 @@ theorem finite_latticePatch (a b : EuclideanSpace ℝ (Fin 2)) (n : ℕ) :
 theorem ncard_latticePatch_sq {a b : EuclideanSpace ℝ (Fin 2)}
     (hab : LinearIndependent ℝ ![a, b]) (m : ℕ) :
     (latticePatch a b (m ^ 2)).ncard = m ^ 2 := by
-  let φ : Fin m × Fin m → EuclideanSpace ℝ (Fin 2) := fun p ↦ (p.1.1 : ℝ) • a + (p.2.1 : ℝ) • b
+  let φ : Fin m × Fin m → EuclideanSpace ℝ (Fin 2) := fun p ↦ (p.1.val : ℝ) • a + (p.2.val : ℝ) • b
   have hφ_inj : Function.Injective φ := by
     rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
-    have hlin := Fintype.linearIndependent_iff.mp hab ![(i₁.1 : ℝ) - i₂.1, (j₁.1 : ℝ) - j₂.1] (by
+    have hlin := Fintype.linearIndependent_iff.mp hab ![(i₁.val : ℝ) - i₂.val, (j₁.val : ℝ) -
+        j₂.val] (by
       rw [Fin.sum_univ_two]
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, sub_smul]
       simpa only [φ, add_sub_add_comm] using sub_eq_zero.mpr heq)
@@ -509,8 +520,8 @@ theorem ncard_latticePatch_sq {a b : EuclideanSpace ℝ (Fin 2)}
   have hrange : latticePatch a b (m ^ 2) = Set.range φ := by
     ext x; rw [mem_latticePatch_iff, Set.mem_range]
     rw [show Real.sqrt ((m ^ 2 : ℕ) : ℝ) = m by push_cast; exact Real.sqrt_sq (Nat.cast_nonneg m)]
-    refine ⟨?_, fun ⟨⟨i, j⟩, h⟩ ↦ ⟨i.1, j.1, Nat.cast_nonneg i.1, by exact_mod_cast i.2,
-      Nat.cast_nonneg j.1, by exact_mod_cast j.2, by simpa [φ] using h.symm⟩⟩
+    refine ⟨?_, fun ⟨⟨i, j⟩, h⟩ ↦ ⟨i.val, j.val, Nat.cast_nonneg i.val, by exact_mod_cast i.isLt,
+      Nat.cast_nonneg j.val, by exact_mod_cast j.isLt, by simpa [φ] using h.symm⟩⟩
     rintro ⟨u, v, hu0, hum, hv0, hvm, rfl⟩
     have hum' : u < (m : ℤ) := by exact_mod_cast hum
     have hvm' : v < (m : ℤ) := by exact_mod_cast hvm

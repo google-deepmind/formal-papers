@@ -63,6 +63,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   455–500 (`doi:10.1137/07070111x`).
 - S. Liu, *Matrix results on the Khatri-Rao and Tracy-Singh products*, Linear Algebra and its
   Applications (1999) (`doi:10.1016/s0024-3795(98)10209-4`).
+* Hussam Al Daas, Grey Ballard, Laura Grigori, Mariana Martinez Aguilar, Arvind K. Saibaba, et
+  al., *Adaptive Randomized Tensor Train Rounding Using Khatri–Rao Products*, arXiv:2511.03598
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -322,7 +325,7 @@ section RankBounds
 
 /-- **Submultiplicativity of matrix rank under `Matrix.khatriRao`**: over any field `K` and finite
 column index type `ℓ`, `(A.khatriRao B).rank ≤ A.rank * B.rank`. -/
-theorem rank_khatriRao_le_mul {K m n ℓ : Type*} [Field K] [Fintype ℓ]
+theorem rank_khatriRao_le_mul {K m n ℓ : Type*} [Field K] [Finite ℓ]
     (A : Matrix m ℓ K) (B : Matrix n ℓ K) :
     (A.khatriRao B).rank ≤ A.rank * B.rank := by
   rw [khatriRao_eq_submatrix_kronecker]
@@ -345,7 +348,7 @@ theorem rank_khatriRao_le_min {K m n ℓ : Type*} [Field K] [Fintype ℓ]
 
 /-- **Iterated rank submultiplicativity on `Fin d`**: over any field `K` and finite column index
 type `ℓ`, `(piKhatriRao F).rank ≤ ∏ i : Fin d, (F i).rank`. -/
-theorem rank_piKhatriRao_fin_le_prod.{u, v, w} {K : Type v} {ℓ : Type w} [Field K] [Fintype ℓ] :
+theorem rank_piKhatriRao_fin_le_prod.{u, v, w} {K : Type v} {ℓ : Type w} [Field K] [Finite ℓ] :
     ∀ {d : ℕ} {α : Fin d → Type u} (F : (i : Fin d) → Matrix (α i) ℓ K),
       (piKhatriRao F).rank ≤ ∏ i : Fin d, (F i).rank
   | 0, α, F => by
@@ -365,7 +368,7 @@ theorem rank_piKhatriRao_fin_le_prod.{u, v, w} {K : Type v} {ℓ : Type w} [Fiel
 /-- **Iterated rank submultiplicativity for `Matrix.piKhatriRao`**: over any field `K`, finite mode
 index type `ι`, and finite column index type `ℓ`,
 `(piKhatriRao F).rank ≤ ∏ t : ι, (F t).rank`. -/
-theorem rank_piKhatriRao_le_prod {K ι ℓ : Type*} [Field K] [Fintype ι] [Fintype ℓ]
+theorem rank_piKhatriRao_le_prod {K ι ℓ : Type*} [Field K] [Fintype ι] [Finite ℓ]
     {α : ι → Type*} (F : (t : ι) → Matrix (α t) ℓ K) :
     (piKhatriRao F).rank ≤ ∏ t : ι, (F t).rank := by
   classical

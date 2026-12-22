@@ -44,6 +44,11 @@ single-cube Hales--Jewett partition regularity of $CR$-sets, and the Stone--Čec
   `Ultrafilter.exists_idempotent_mem_crUltrafilters`,
   `Ultrafilter.isCompactUltraMulIdeal_kCRUltrafilters`,
   `Ultrafilter.exists_idempotent_mem_kCRUltrafilters`: partition regularity and Stone--Čech ideals.
+
+## References
+
+* Sujan Pal, *Abundance of progression in large set for non commutative semigroup*,
+  arXiv:2312.08129 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,13 +478,13 @@ private lemma exists_surjective_fin_of_card_le {α : Type*} {F : Finset α} (hF 
     {k : ℕ} (hcard : F.card ≤ k) :
     ∃ φ : Fin k → α, (∀ j, φ j ∈ F) ∧ ∀ f ∈ F, ∃ j : Fin k, φ j = f := by
   let e : Fin F.card ≃ ↥F := F.equivFin.symm
-  refine ⟨fun j ↦ if hj : j.1 < F.card then (e ⟨j.1, hj⟩).1 else hF.choose, fun j ↦ ?_,
+  refine ⟨fun j ↦ if hj : j.val < F.card then (e ⟨j.val, hj⟩).val else hF.choose, fun j ↦ ?_,
     fun f hf ↦ ?_⟩
   · dsimp only; split_ifs with hj
-    · exact (e ⟨j.1, hj⟩).2
+    · exact (e ⟨j.val, hj⟩).property
     · exact hF.choose_spec
   · let i : Fin F.card := e.symm ⟨f, hf⟩
-    exact ⟨⟨i.1, lt_of_lt_of_le i.2 hcard⟩, by simp [i.2, i]⟩
+    exact ⟨⟨i.val, lt_of_lt_of_le i.isLt hcard⟩, by simp [i.isLt, i]⟩
 
 section Commutative
 variable {S : Type*} [AddCommSemigroup S]
@@ -578,7 +583,7 @@ theorem isAddMatrixCRSet_iff_isAddCRSet {A : Set S} :
     IsAddMatrixCRSet A ↔ IsAddCRSet A := by
   classical
   let ι : ∀ r : ℕ+, Fin r ↪ ℕ+ := fun r ↦
-    ⟨fun i ↦ ⟨i.1 + 1, Nat.succ_pos i.1⟩, fun _ _ h ↦ Fin.ext (by
+    ⟨fun i ↦ ⟨i.val + 1, Nat.succ_pos i.val⟩, fun _ _ h ↦ Fin.ext (by
       have := congrArg PNat.val h; dsimp at this; omega)⟩
   refine ⟨fun h k ↦ ?_, fun h k ↦ ?_⟩
   · obtain ⟨r, hr⟩ := h k; refine ⟨r, fun F hF hcard ↦ ?_⟩
@@ -586,7 +591,7 @@ theorem isAddMatrixCRSet_iff_isAddCRSet {A : Set S} :
     obtain ⟨a, H₀, hH₀, hmem⟩ := hr (fun i j ↦ φ j (ι r i))
     refine ⟨a, H₀.map (ι r), hH₀.map, fun t ht ↦ ?_, fun f hf ↦ ?_⟩
     · obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp ht
-      exact (PNat.coe_le_coe _ _).mp (by change i.1 + 1 ≤ (r : ℕ); omega)
+      exact (PNat.coe_le_coe _ _).mp (by change i.val + 1 ≤ (r : ℕ); omega)
     · obtain ⟨j, rfl⟩ := hφ_surj f hf
       rw [Finset.nonemptyAddSum_map H₀ hH₀ (ι r) hH₀.map]; exact hmem j
   · obtain ⟨r, hr⟩ := h k; refine ⟨r, fun M ↦ ?_⟩
@@ -602,13 +607,13 @@ theorem isAddMatrixCRSet_iff_isAddCRSet {A : Set S} :
       let i : Fin r := ⟨(t : ℕ) - 1, by omega⟩
       have hit : ι r i = t := PNat.eq (by change (t : ℕ) - 1 + 1 = (t : ℕ); omega)
       exact ⟨i, hit.symm ▸ ht, hit⟩
-    have hH₀ : H₀.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ by
+    have hH₀ : H₀.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦ by
       rw [h0] at hmap_eq; exact hH.ne_empty (by simpa using hmap_eq.symm)
     refine ⟨a, H₀, hH₀, fun j ↦ ?_⟩
     have hcol : ∀ i ∈ H₀, M i j = col j (ι r i) := fun i _ ↦ by
       dsimp only [col, ι]; split_ifs with ht
       · congr 1
-      · exact absurd i.2 ht
+      · exact absurd i.isLt ht
     have hs1 : H₀.nonemptyAddSum hH₀ (fun i ↦ M i j) =
         H₀.nonemptyAddSum hH₀ (fun i ↦ col j (ι r i)) := Finset.nonemptyAddSum_congr rfl hcol
     rw [hs1, ← Finset.nonemptyAddSum_map H₀ hH₀ (ι r) hH₀.map,
@@ -676,7 +681,8 @@ theorem IsCRSet.mono {A B : Set S} (hA : IsCRSet A) (hAB : A ⊆ B) : IsCRSet B 
   fun k ↦ (hA k).mono hAB
 
 private lemma strictMono_fin_one_pnat {α : Type*} [Preorder α] (t : Fin (1 : ℕ+) → α) :
-    StrictMono t := fun i j hij ↦ absurd hij (by have := i.2; have := j.2; change _ < 1 at *; omega)
+    StrictMono t := fun i j hij ↦
+  absurd hij (by have := i.isLt; have := j.isLt; change _ < 1 at *; omega)
 
 /-- The universal set `Set.univ` is a $k$-$CR$-set in every semigroup $S$. -/
 theorem isKCRSet_univ (k : ℕ+) : IsKCRSet k (Set.univ : Set S) :=
@@ -1106,18 +1112,18 @@ theorem IsCRSet.or_of_union {S : Type*} [Semigroup S] {A₁ A₂ : Set S}
     refine ⟨φ, fun M a t ht hle ↦ ?_⟩
     obtain ⟨g, hgF, hgA⟩ := hbad M a t ht hle; obtain ⟨u, rfl⟩ := hφ_surj g hgF; exact ⟨u, hgA⟩
   obtain ⟨f₁, hf₁⟩ := counterex hnk₁; obtain ⟨f₂, hf₂⟩ := counterex hnk₂
-  let idx : ℕ+ → Fin N → ℕ+ := fun n j ↦ ⟨N * ((n : ℕ) - 1) + j.1 + 1, Nat.succ_pos _⟩
+  let idx : ℕ+ → Fin N → ℕ+ := fun n j ↦ ⟨N * ((n : ℕ) - 1) + j.val + 1, Nat.succ_pos _⟩
   have hidx_mono : ∀ n, StrictMono (idx n) := fun _ j₁ j₂ hj ↦
-    (PNat.coe_lt_coe _ _).mp (by have : j₁.1 < j₂.1 := hj; dsimp [idx]; omega)
+    (PNat.coe_lt_coe _ _).mp (by have : j₁.val < j₂.val := hj; dsimp [idx]; omega)
   have hidx_lt : ∀ {n₁ n₂ : ℕ+}, n₁ < n₂ → ∀ j₁ j₂ : Fin N, idx n₁ j₁ < idx n₂ j₂ := by
     intro n₁ n₂ hn j₁ _
-    have : (n₁ : ℕ) < (n₂ : ℕ) := hn; have := n₁.pos; have := j₁.2
+    have : (n₁ : ℕ) < (n₂ : ℕ) := hn; have := n₁.pos; have := j₁.isLt
     have hmul : N * (n₁ : ℕ) ≤ N * ((n₂ : ℕ) - 1) := Nat.mul_le_mul_left N (by omega)
     have hexp : N * ((n₁ : ℕ) - 1) + N = N * (n₁ : ℕ) := by rw [← Nat.mul_succ]; congr 1; omega
     exact (PNat.coe_lt_coe _ _).mp (by dsimp [idx]; omega)
   have hidx_le : ∀ {n : ℕ+}, n ≤ R → ∀ j : Fin N, idx n j ≤ R' := by
     intro n hn j
-    have : (n : ℕ) ≤ (R : ℕ) := hn; have := R.pos; have := j.2
+    have : (n : ℕ) ≤ (R : ℕ) := hn; have := R.pos; have := j.isLt
     have hmul : N * ((n : ℕ) - 1) ≤ N * ((R : ℕ) - 1) := Nat.mul_le_mul_left N (by omega)
     have hexp : N * ((R : ℕ) - 1) + N = N * (R : ℕ) := by rw [← Nat.mul_succ]; congr 1; omega
     exact (PNat.coe_le_coe _ _).mp (by dsimp [idx, R']; omega)
@@ -1374,10 +1380,10 @@ theorem isAddCRSet_even_pnat : IsAddCRSet {n : ℕ+ | Even (n : ℕ)} := by
   intro k; refine ⟨⟨2 ^ (k : ℕ) + 1, Nat.succ_pos _⟩, fun F hF hcard ↦ ?_⟩
   obtain ⟨φ, _, hφ_surj⟩ := exists_surjective_fin_of_card_le hF hcard
   let profile : Fin (2 ^ (k : ℕ) + 1) → (Fin k → Bool) :=
-    fun i j ↦ decide (Even ((φ j ⟨i.1 + 1, Nat.succ_pos i.1⟩ : ℕ+) : ℕ))
+    fun i j ↦ decide (Even ((φ j ⟨i.val + 1, Nat.succ_pos i.val⟩ : ℕ+) : ℕ))
   obtain ⟨i₁, i₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt profile (by simp)
-  let t₁ : ℕ+ := ⟨i₁.1 + 1, Nat.succ_pos i₁.1⟩
-  let t₂ : ℕ+ := ⟨i₂.1 + 1, Nat.succ_pos i₂.1⟩
+  let t₁ : ℕ+ := ⟨i₁.val + 1, Nat.succ_pos i₁.val⟩
+  let t₂ : ℕ+ := ⟨i₂.val + 1, Nat.succ_pos i₂.val⟩
   have ht_ne : t₁ ∉ ({t₂} : Finset ℕ+) := by
     rw [Finset.mem_singleton]; intro ht; apply hne; ext
     have := congrArg PNat.val ht; dsimp [t₁, t₂] at this; omega

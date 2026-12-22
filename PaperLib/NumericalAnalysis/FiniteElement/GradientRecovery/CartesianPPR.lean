@@ -30,6 +30,11 @@ sharpness witnesses under standard Lean axioms.
   `FiniteElement.cartesianPPRToLpLM_interp_eq_iteratedGradient`.
 * Witnesses: `FiniteElement.exists_cartesianPPR_unitSquare_witness`,
   `FiniteElement.exists_cartesianPPR_not_exact_cubic_witness`.
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,15 +79,15 @@ theorem le_patchCellStart1D_add_two {M v : ℕ} (hM2 : 2 ≤ M) (hv : v ≤ M) :
 /-- Global `CartesianNodeIdx M r` of local node `s` in the `2^d`-cell vertex patch around `v`. -/
 def cartesianPatchNodeIdx {d : ℕ} (M : Fin d → ℕ) (r : ℕ) (hM2 : ∀ k, 2 ≤ M k)
     (v : CartesianVertexIdx M) (s : CartesianPatchNodeIdx d r) : CartesianNodeIdx M r :=
-  fun k ↦ ⟨r * patchCellStart1D (M k) (v k).1 + (s k).1, by
+  fun k ↦ ⟨r * patchCellStart1D (M k) (v k).val + (s k).val, by
     have := patchCellStart1D_add_two_le (hM2 k) (Nat.le_of_lt_succ (v k).isLt)
     nlinarith [(s k).isLt]⟩
 
 @[simp, grind =]
 theorem val_cartesianPatchNodeIdx_apply {d : ℕ} (M : Fin d → ℕ) (r : ℕ) (hM2 : ∀ k, 2 ≤ M k)
     (v : CartesianVertexIdx M) (s : CartesianPatchNodeIdx d r) (k : Fin d) :
-    (cartesianPatchNodeIdx M r hM2 v s k).1 =
-      r * patchCellStart1D (M k) (v k).1 + (s k).1 := by rfl
+    (cartesianPatchNodeIdx M r hM2 v s k).val =
+      r * patchCellStart1D (M k) (v k).val + (s k).val := by rfl
 
 /-- Spatial sample node `y^{(v)}_s ∈ closure (openBox a b)` of the vertex patch at `v`. -/
 def cartesianPatchNode {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ) (r : ℕ) (hM2 : ∀ k, 2 ≤ M k)
@@ -108,7 +113,7 @@ theorem isNodallyInjective_cartesianPatchNode {d : ℕ} {a b : Fin d → ℝ} {M
     IsNodallyInjective (coordPolySubmodule (fun _ : Fin d ↦ r + 1))
       (cartesianPatchNode a b M r hM2 v) := by
   let t : ∀ k : Fin d, Fin (2 * r + 1) → ℝ := fun k j ↦
-    uniformNode1D (a k) (b k) (M k) r ⟨r * patchCellStart1D (M k) (v k).1 + j.1, by
+    uniformNode1D (a k) (b k) (M k) r ⟨r * patchCellStart1D (M k) (v k).val + j.val, by
       have := patchCellStart1D_add_two_le (hM2 k) (Nat.le_of_lt_succ (v k).isLt)
       nlinarith [j.isLt]⟩
   rw [show cartesianPatchNode a b M r hM2 v =
@@ -123,21 +128,21 @@ theorem isNodallyInjective_cartesianPatchNode {d : ℕ} {a b : Fin d → ℝ} {M
 vertex `v : Fin (M + 1)`: weight `1` at `v = j / r` when `r ∣ j`, and convex weights
 `1 - (j % r) / r` and `(j % r) / r` at `j / r` and `j / r + 1` otherwise. -/
 def pprWeight1D (M r : ℕ) (j : Fin (r * M + 1)) (v : Fin (M + 1)) : ℝ :=
-  if j.1 % r = 0 then (if v.1 = j.1 / r then 1 else 0)
-  else if v.1 = j.1 / r then 1 - ((j.1 % r : ℕ) : ℝ) / (r : ℝ)
-  else if v.1 = j.1 / r + 1 then ((j.1 % r : ℕ) : ℝ) / (r : ℝ) else 0
+  if j.val % r = 0 then (if v.val = j.val / r then 1 else 0)
+  else if v.val = j.val / r then 1 - ((j.val % r : ℕ) : ℝ) / (r : ℝ)
+  else if v.val = j.val / r + 1 then ((j.val % r : ℕ) : ℝ) / (r : ℝ) else 0
 
 theorem pprWeight1D_def (M r : ℕ) (j : Fin (r * M + 1)) (v : Fin (M + 1)) :
     pprWeight1D M r j v =
-      if j.1 % r = 0 then (if v.1 = j.1 / r then 1 else 0)
-      else if v.1 = j.1 / r then 1 - ((j.1 % r : ℕ) : ℝ) / (r : ℝ)
-      else if v.1 = j.1 / r + 1 then ((j.1 % r : ℕ) : ℝ) / (r : ℝ) else 0 := by rfl
+      if j.val % r = 0 then (if v.val = j.val / r then 1 else 0)
+      else if v.val = j.val / r then 1 - ((j.val % r : ℕ) : ℝ) / (r : ℝ)
+      else if v.val = j.val / r + 1 then ((j.val % r : ℕ) : ℝ) / (r : ℝ) else 0 := by rfl
 
 /-- Nonnegativity of the univariate PPR convex weights when `1 ≤ r`. -/
 theorem pprWeight1D_nonneg {M r : ℕ} (hr : 1 ≤ r) (j : Fin (r * M + 1)) (v : Fin (M + 1)) :
     0 ≤ pprWeight1D M r j v := by
   have hr_pos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
-  have hmod_lt : ((j.1 % r : ℕ) : ℝ) < r := Nat.cast_lt.mpr (Nat.mod_lt j.1 hr)
+  have hmod_lt : ((j.val % r : ℕ) : ℝ) < r := Nat.cast_lt.mpr (Nat.mod_lt j.val hr)
   rw [pprWeight1D_def]
   split_ifs
   exacts [zero_le_one, le_rfl, sub_nonneg.mpr ((div_le_one hr_pos).mpr hmod_lt.le),
@@ -146,50 +151,51 @@ theorem pprWeight1D_nonneg {M r : ℕ} (hr : 1 ≤ r) (j : Fin (r * M + 1)) (v :
 /-- Partition of unity for the univariate PPR weights: `∑ v, pprWeight1D M r j v = 1`. -/
 theorem sum_pprWeight1D {M r : ℕ} (hr : 1 ≤ r) (j : Fin (r * M + 1)) :
     ∑ v : Fin (M + 1), pprWeight1D M r j v = 1 := by
-  by_cases hmod : j.1 % r = 0
-  · have hdiv_le : j.1 / r ≤ M := by
-      have h1 := Nat.div_add_mod j.1 r; rw [hmod, add_zero] at h1; nlinarith [j.isLt]
-    let v₀ : Fin (M + 1) := ⟨j.1 / r, Nat.lt_succ_of_le hdiv_le⟩
+  by_cases hmod : j.val % r = 0
+  · have hdiv_le : j.val / r ≤ M := by
+      have h1 := Nat.div_add_mod j.val r; rw [hmod, add_zero] at h1; nlinarith [j.isLt]
+    let v₀ : Fin (M + 1) := ⟨j.val / r, Nat.lt_succ_of_le hdiv_le⟩
     exact (Finset.sum_eq_single v₀
-      (fun v _ hv ↦ by simp [pprWeight1D_def, hmod, show v.1 ≠ j.1 / r from fun h ↦ hv (Fin.ext h)])
+      (fun v _ hv ↦ by simp [pprWeight1D_def, hmod, show v.val ≠ j.val / r from fun h ↦ hv
+          (Fin.ext h)])
       fun h ↦ absurd (Finset.mem_univ v₀) h).trans (by simp [pprWeight1D_def, hmod, v₀])
-  · have hj_lt : j.1 < r * M := (Nat.le_of_lt_succ j.isLt).lt_of_ne fun heq ↦
+  · have hj_lt : j.val < r * M := (Nat.le_of_lt_succ j.isLt).lt_of_ne fun heq ↦
       hmod (by rw [heq, Nat.mul_mod_right])
-    have hdiv_lt : j.1 / r < M := (Nat.div_lt_iff_lt_mul hr).mpr (by nlinarith)
-    let vL : Fin (M + 1) := ⟨j.1 / r, by omega⟩; let vR : Fin (M + 1) := ⟨j.1 / r + 1, by omega⟩
+    have hdiv_lt : j.val / r < M := (Nat.div_lt_iff_lt_mul hr).mpr (by nlinarith)
+    let vL : Fin (M + 1) := ⟨j.val / r, by omega⟩; let vR : Fin (M + 1) := ⟨j.val / r + 1, by omega⟩
     have hvLR : vL ≠ vR := fun h ↦ by have := congrArg Fin.val h; dsimp [vL, vR] at this; omega
     rw [← Finset.sum_subset (Finset.subset_univ ({vL, vR} : Finset (Fin (M + 1)))) fun v _ hv ↦ by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hv
-      simp [pprWeight1D_def, hmod, show v.1 ≠ j.1 / r from fun h ↦ hv.1 (Fin.ext h),
-        show v.1 ≠ j.1 / r + 1 from fun h ↦ hv.2 (Fin.ext h)], Finset.sum_pair hvLR]
+      simp [pprWeight1D_def, hmod, show v.val ≠ j.val / r from fun h ↦ hv.1 (Fin.ext h),
+        show v.val ≠ j.val / r + 1 from fun h ↦ hv.2 (Fin.ext h)], Finset.sum_pair hvLR]
     simp only [pprWeight1D_def, hmod, ↓reduceIte, vL, vR,
-      show j.1 / r + 1 ≠ j.1 / r by omega]; ring
+      show j.val / r + 1 ≠ j.val / r by omega]; ring
 
 /-- At a coarse vertex node `j.1 = r * v₀.1`, the univariate PPR weight is the Kronecker delta. -/
 theorem pprWeight1D_vertex {M r : ℕ} (hr : 1 ≤ r) {j : Fin (r * M + 1)} {v₀ : Fin (M + 1)}
-    (hj : j.1 = r * v₀.1) (v : Fin (M + 1)) :
+    (hj : j.val = r * v₀.val) (v : Fin (M + 1)) :
     pprWeight1D M r j v = if v = v₀ then 1 else 0 := by
-  simp only [pprWeight1D_def, show j.1 % r = 0 by rw [hj, Nat.mul_mod_right], ↓reduceIte,
-    show j.1 / r = v₀.1 by rw [hj, Nat.mul_div_right _ hr]]
+  simp only [pprWeight1D_def, show j.val % r = 0 by rw [hj, Nat.mul_mod_right], ↓reduceIte,
+    show j.val / r = v₀.val by rw [hj, Nat.mul_div_right _ hr]]
   by_cases hv : v = v₀
   · subst hv; simp
-  · have hv' : v.1 ≠ v₀.1 := fun h ↦ hv (Fin.ext h)
+  · have hv' : v.val ≠ v₀.val := fun h ↦ hv (Fin.ext h)
     simp [hv, hv']
 
 private theorem cell_corner_of_pprWeight1D_ne_zero {M r : ℕ} (hr : 1 ≤ r) {e : ℕ}
-    {j : Fin (r * M + 1)} {v : Fin (M + 1)} (hj : r * e ≤ j.1 ∧ j.1 ≤ r * (e + 1))
-    (hw : pprWeight1D M r j v ≠ 0) : e ≤ v.1 ∧ v.1 ≤ e + 1 := by
+    {j : Fin (r * M + 1)} {v : Fin (M + 1)} (hj : r * e ≤ j.val ∧ j.val ≤ r * (e + 1))
+    (hw : pprWeight1D M r j v ≠ 0) : e ≤ v.val ∧ v.val ≤ e + 1 := by
   rw [pprWeight1D_def] at hw
-  by_cases hmod : j.1 % r = 0
+  by_cases hmod : j.val % r = 0
   · simp only [hmod, ↓reduceIte] at hw
-    by_cases hv : v.1 = j.1 / r
-    · have h1 := Nat.div_add_mod j.1 r; rw [hmod, add_zero, ← hv] at h1
+    by_cases hv : v.val = j.val / r
+    · have h1 := Nat.div_add_mod j.val r; rw [hmod, add_zero, ← hv] at h1
       rw [← h1] at hj; exact ⟨by nlinarith, by nlinarith⟩
     · simp [hv] at hw
   · simp only [hmod, ↓reduceIte] at hw
-    have hj_lt : j.1 < r * (e + 1) :=
+    have hj_lt : j.val < r * (e + 1) :=
       lt_of_le_of_ne hj.2 fun h ↦ hmod (by rw [h, Nat.mul_mod_right])
-    have hdiv : j.1 / r = e := le_antisymm
+    have hdiv : j.val / r = e := le_antisymm
       (Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hr).mpr (by nlinarith)))
       ((Nat.le_div_iff_mul_le hr).mpr (by nlinarith [hj.1]))
     split_ifs at hw <;> first | omega | exact absurd rfl hw
@@ -220,7 +226,7 @@ theorem sum_pprVertexWeight {d : ℕ} {M : Fin d → ℕ} {r : ℕ} (hr : 1 ≤ 
 
 /-- At a coarse vertex node `(ν k).1 = r * (v₀ k).1`, `pprVertexWeight` is the Kronecker delta. -/
 theorem pprVertexWeight_vertex {d : ℕ} {M : Fin d → ℕ} {r : ℕ} (hr : 1 ≤ r)
-    {ν : CartesianNodeIdx M r} {v₀ : CartesianVertexIdx M} (hν : ∀ k, (ν k).1 = r * (v₀ k).1)
+    {ν : CartesianNodeIdx M r} {v₀ : CartesianVertexIdx M} (hν : ∀ k, (ν k).val = r * (v₀ k).val)
     (v : CartesianVertexIdx M) : pprVertexWeight M r ν v = if v = v₀ then 1 else 0 := by
   rw [pprVertexWeight_apply]; simp_rw [fun k ↦ pprWeight1D_vertex hr (hν k) (v k)]
   by_cases hv : v = v₀
@@ -233,8 +239,8 @@ theorem pprVertexWeight_vertex {d : ℕ} {M : Fin d → ℕ} {r : ℕ} (hr : 1 �
 `v` is one of the `2^d` corner vertices of cell `α`. -/
 theorem cell_corner_of_pprVertexWeight_ne_zero {d : ℕ} {M : Fin d → ℕ} {r : ℕ} (hr : 1 ≤ r)
     {α : CartesianCellIdx M} {ν : CartesianNodeIdx M r} {v : CartesianVertexIdx M}
-    (hν : ∀ k, r * (α k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((α k).1 + 1))
-    (hw : pprVertexWeight M r ν v ≠ 0) : ∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1 :=
+    (hν : ∀ k, r * (α k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((α k).val + 1))
+    (hw : pprVertexWeight M r ν v ≠ 0) : ∀ k, (α k).val ≤ (v k).val ∧ (v k).val ≤ (α k).val + 1 :=
   fun k ↦ cell_corner_of_pprWeight1D_ne_zero hr (hν k) fun hk0 ↦
     hw (by rw [pprVertexWeight_apply]; exact Finset.prod_eq_zero (Finset.mem_univ k) hk0)
 
@@ -242,8 +248,9 @@ theorem cell_corner_of_pprVertexWeight_ne_zero {d : ℕ} {M : Fin d → ℕ} {r 
 closed cell `α` containing node `ν`. -/
 theorem pprVertexWeight_eq_zero_of_not_cell_corner {d : ℕ} {M : Fin d → ℕ} {r : ℕ} (hr : 1 ≤ r)
     {α : CartesianCellIdx M} {ν : CartesianNodeIdx M r} {v : CartesianVertexIdx M}
-    (hν : ∀ k, r * (α k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((α k).1 + 1))
-    (hv : ¬ ∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1) : pprVertexWeight M r ν v = 0 := by
+    (hν : ∀ k, r * (α k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((α k).val + 1))
+    (hv : ¬ ∀ k, (α k).val ≤ (v k).val ∧
+        (v k).val ≤ (α k).val + 1) : pprVertexWeight M r ν v = 0 := by
   by_contra hw; exact hv (cell_corner_of_pprVertexWeight_ne_zero hr hν hw)
 
 end PatchesAndWeights
@@ -627,8 +634,8 @@ theorem exists_cartesianPPR_not_exact_cubic_witness :
     rw [tensorLagrangeInterp_cartesianNode hab (fun k ↦ by have := hM2 k; omega) le_rfl]
     dsimp only [p3, q2]; rw [cartesianNode_apply, uniformNode1D_apply]
     simp only [Pi.zero_apply, Pi.one_apply, Matrix.cons_val_zero, sub_zero, mul_one, zero_add]
-    have hj : (ν 0).1 < 3 := by simpa using (ν 0).isLt
-    interval_cases hval : (ν 0).1 <;> norm_num
+    have hj : (ν 0).val < 3 := by simpa using (ν 0).isLt
+    interval_cases hval : (ν 0).val <;> norm_num
   have h0_cl : (0 : EuclideanSpace ℝ (Fin 2)) ∈
       closure (openBox (0 : Fin 2 → ℝ) (1 : Fin 2 → ℝ) : Set _) := by
     rw [closure_openBox hab]; exact fun _ ↦ ⟨le_rfl, zero_le_one⟩

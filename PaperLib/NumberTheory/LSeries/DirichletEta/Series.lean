@@ -2,6 +2,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 
 /-!
@@ -345,8 +346,7 @@ theorem summable_dirichletEtaTerm_iff {s : ℂ} :
 private lemma one_div_two_mul_add_two_cpow (s : ℂ) (k : ℕ) :
     1 / (2 * k + 2 : ℂ) ^ s = (2 : ℂ) ^ (-s) * (1 / (k + 1 : ℂ) ^ s) := by
   have h1 : (2 * k + 2 : ℂ) = (2 : ℝ) * ((k + 1 : ℝ) : ℂ) := by push_cast; ring
-  have hk : 0 ≤ (k + 1 : ℝ) := by positivity
-  rw [h1, mul_cpow_ofReal_nonneg zero_le_two hk s, ofReal_ofNat,
+  rw [h1, ofReal_mul_cpow zero_le_two, ofReal_ofNat,
     show ((k + 1 : ℝ) : ℂ) = (k + 1 : ℂ) by push_cast; rfl, cpow_neg]
   ring
 
@@ -493,8 +493,8 @@ private lemma sub_one_mul_tsum_dirichletEtaPairTerm {s : ℂ} (hs : 0 < s.re) :
     have hsub : z - 1 ≠ 0 := sub_ne_zero.mpr hz1
     rw [tsum_dirichletEtaPairTerm_eq_of_one_lt_re hz, riemannZeta_eq_inv_sub_mul hz1]
     field_simp [hsub]
-  exact hL.eqOn_of_preconnected_of_eventuallyEq hR (convex_halfSpace_re_gt 0).isPreconnected
-    (by norm_num : (2 : ℂ) ∈ {z : ℂ | 0 < z.re}) heq hs
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hL hR
+    (convex_halfSpace_re_gt 0).isPreconnected (by norm_num : (2 : ℂ) ∈ {z : ℂ | 0 < z.re}) heq hs
 
 /-- For every complex number $s$ with $\mathrm{Re}(s) > 0$ and $s \neq 1$, the sum of the odd-even
 paired series equals $(1 - 2^{1 - s})\zeta(s)$. -/

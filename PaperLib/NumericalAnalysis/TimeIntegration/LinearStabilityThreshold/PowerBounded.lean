@@ -27,6 +27,12 @@ $2 \times 2$ real matrices of unit determinant, following Blanes, Casas, and Mur
   `NumericalAnalysis.isPowerBoundedMatrix_iff_isSimilarToRotationArccos`,
   `NumericalAnalysis.isPowerBoundedMatrix_iff_isDiagModulusOneComplex`: three-way stability
   equivalence on $\mathrm{SL}_2(\mathbb{R})$.
+
+## References
+
+* Kevin Schäfers, Jacob Finkenrath, Michael Günther, Francesco Knechtli, *Numerical stability of
+  force-gradient integrators and their Hessian-free variants in lattice QCD simulations*,
+  arXiv:2506.08813 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

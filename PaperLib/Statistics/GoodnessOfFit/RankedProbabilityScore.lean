@@ -41,6 +41,11 @@ empirical interval coverage calibration bridged to `Statistics.brierScore`.
   `Statistics.exists_nontrivial_coverageCalibrationMse_bounds`: `[Nontrivial]` witnesses on `Fin 2`
   demonstrating calibrated spread improvement over collapsed ensembles and overconfident versus
   conservative calibration errors.
+
+## References
+
+* Orion Ciftja, Adrien Guénard, Nefton Pali, *On the distribution of charges in a conducting
+  needle*, arXiv:2509.24029 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -53,6 +53,11 @@ standard Lean axioms:
   $F(y) = \{-1, 1\}$ on $\mathbb{R}$.
 - `ODE.not_exists_caratheodory_sol_discontinuous_sign_real`: sharpness witness demonstrating that
   lower hemicontinuity cannot be dropped even for nonempty compact bounded values in $\mathbb{R}$.
+
+## References
+
+* Biagio Ricceri, *A constrained approximation theorem for integral functionals on $L^p$*,
+  arXiv:2512.08347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,14 +129,14 @@ private lemma trajSet_mem_closedBall {E : Type*} [NormedAddCommGroup E] {y₀ : 
   calc
     dist (γ t) (γ ⟨0, left_mem_Icc.mpr ha⟩)
         ≤ (M₁ : ℝ) * dist t ⟨0, left_mem_Icc.mpr ha⟩ := hγ.2.dist_le_mul _ _
-    _ = (M₁ : ℝ) * t.1 := by
-        rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg t.2.1]
-    _ ≤ (M₁ : ℝ) * a := mul_le_mul_of_nonneg_left t.2.2 M₁.2
+    _ = (M₁ : ℝ) * t.val := by
+        rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg t.property.1]
+    _ ≤ (M₁ : ℝ) * a := mul_le_mul_of_nonneg_left t.property.2 M₁.val_nonneg
     _ ≤ r := hMa
 
 private lemma nonempty_trajSet {E : Type*} [NormedAddCommGroup E] (y₀ : E) {a : ℝ} (ha : 0 ≤ a)
     (M₁ : ℝ≥0) : (trajSet y₀ ha M₁).Nonempty :=
-  ⟨BoundedContinuousFunction.const _ y₀, rfl, (LipschitzWith.const y₀).weaken M₁.2⟩
+  ⟨BoundedContinuousFunction.const _ y₀, rfl, (LipschitzWith.const y₀).weaken M₁.val_nonneg⟩
 
 private lemma convex_trajSet {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (y₀ : E) {a : ℝ} (ha : 0 ≤ a) (M₁ : ℝ≥0) :
@@ -183,20 +188,20 @@ private lemma isCompact_trajSet {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     (Metric.closedBall y₀ ((M₁ : ℝ) * a)) (isCompact_closedBall _ _)
     (trajSet y₀ ha M₁) (isClosed_trajSet y₀ ha M₁)
     (fun _ t hγ ↦ trajSet_mem_closedBall le_rfl hγ t)
-    ((LipschitzWith.uniformEquicontinuous _ M₁ fun γ ↦ γ.2.2).equicontinuous)
+    ((LipschitzWith.uniformEquicontinuous _ M₁ fun γ ↦ γ.property.2).equicontinuous)
 
 private def pullF {E : Type*} [NormedAddCommGroup E] {y₀ : E} {r a : ℝ} (ha : 0 ≤ a) {M₁ : ℝ≥0}
     (hMa : (M₁ : ℝ) * a ≤ r) (F : Metric.closedBall y₀ r → Set E)
     (γ : trajSet y₀ ha M₁) (s : ℝ) : Set E :=
-  F ⟨γ.1 (clampIcc ha s), trajSet_mem_closedBall hMa γ.2 (clampIcc ha s)⟩
+  F ⟨γ.val (clampIcc ha s), trajSet_mem_closedBall hMa γ.property (clampIcc ha s)⟩
 
 private lemma lowerHemicontinuous_pullF {E : Type*} [NormedAddCommGroup E] {y₀ : E} {r a : ℝ}
     (ha : 0 ≤ a) {M₁ : ℝ≥0} (hMa : (M₁ : ℝ) * a ≤ r) {F : Metric.closedBall y₀ r → Set E}
     (hlhc : LowerHemicontinuous F) (γ : trajSet y₀ ha M₁) :
     LowerHemicontinuous (pullF ha hMa F γ) := by
-  have hcont : Continuous (fun s : ℝ ↦ (⟨γ.1 (clampIcc ha s),
-      trajSet_mem_closedBall hMa γ.2 (clampIcc ha s)⟩ : Metric.closedBall y₀ r)) :=
-    (γ.1.continuous.comp (lipschitzWith_clampIcc ha).continuous).subtype_mk _
+  have hcont : Continuous (fun s : ℝ ↦ (⟨γ.val (clampIcc ha s),
+      trajSet_mem_closedBall hMa γ.property (clampIcc ha s)⟩ : Metric.closedBall y₀ r)) :=
+    (γ.val.continuous.comp (lipschitzWith_clampIcc ha).continuous).subtype_mk _
   exact hlhc.comp hcont
 
 private def nemytskiiSet {E : Type*} [NormedAddCommGroup E] {y₀ : E} {r a : ℝ} (ha : 0 ≤ a)
@@ -211,8 +216,8 @@ private lemma nonempty_nemytskiiSet {E : Type*} [NormedAddCommGroup E] [Complete
     (hbdd : ∀ y, ∀ v ∈ F y, ‖v‖ ≤ M) (hlhc : LowerHemicontinuous F)
     (γ : trajSet y₀ ha M₁) :
     (nemytskiiSet ha hMa F γ).Nonempty := by
-  have hlhc_I : LowerHemicontinuous (fun t : Set.Icc 0 a ↦ pullF ha hMa F γ t.1) :=
-    (lowerHemicontinuous_pullF ha hMa hlhc γ).comp continuous_subtype_val
+  have hlhc_I : LowerHemicontinuous (fun t : Set.Icc 0 a ↦ pullF ha hMa F γ t.val) :=
+    (lowerHemicontinuous_pullF ha hMa hlhc γ).comp continuous_subtypeVal
   obtain ⟨u₀, hu₀_sm, hu₀_mem⟩ :=
     SetValued.exists_stronglyMeasurable_mem_of_lowerHemicontinuousOn
       (Ψ := pullF ha hMa F γ) (fun _ _ ↦ ⟨hne _, hcl _⟩) hlhc_I
@@ -313,12 +318,12 @@ private lemma seqLowerHemicontinuous_nemytskiiSet_borel {E : Type*} [NormedAddCo
     have hlim_ae : ∀ᵐ s ∂μ, Tendsto (fun n ↦ ‖w n s - v₀ s‖) atTop (𝓝 (0 : ℝ)) := by
       filter_upwards [hu₀, hv₀_ae] with s hu₀_s hv₀_s
       have hv₀_mem : v₀ s ∈ pullF ha hMa F γ₀ s := hv₀_s ▸ hu₀_s
-      have hpt_lim : Tendsto (fun n ↦ (⟨(γSeq n).1 (clampIcc ha s),
-          trajSet_mem_closedBall hMa (γSeq n).2 (clampIcc ha s)⟩ : Metric.closedBall y₀ r))
-          atTop (𝓝 ⟨γ₀.1 (clampIcc ha s),
-            trajSet_mem_closedBall hMa γ₀.2 (clampIcc ha s)⟩) := by
-        have hγ_val : Tendsto (fun n ↦ (γSeq n).1) atTop (𝓝 γ₀.1) :=
-          continuous_subtype_val.continuousAt.tendsto.comp hγSeq
+      have hpt_lim : Tendsto (fun n ↦ (⟨(γSeq n).val (clampIcc ha s),
+          trajSet_mem_closedBall hMa (γSeq n).property (clampIcc ha s)⟩ : Metric.closedBall y₀ r))
+          atTop (𝓝 ⟨γ₀.val (clampIcc ha s),
+            trajSet_mem_closedBall hMa γ₀.property (clampIcc ha s)⟩) := by
+        have hγ_val : Tendsto (fun n ↦ (γSeq n).val) atTop (𝓝 γ₀.val) :=
+          continuous_subtypeVal.continuousAt.tendsto.comp hγSeq
         exact tendsto_iff_dist_tendsto_zero.mpr <| squeeze_zero (fun _ ↦ dist_nonneg)
           (fun n ↦ by
             rw [Subtype.dist_eq]
@@ -426,26 +431,26 @@ theorem exists_lipschitzWith_deriv_mem_of_lowerHemicontinuous
       hℱ_lhc
   have hg_int : ∀ γ : trajSet y₀ ha.le M₁, IntervalIntegrable (g γ : ℝ → E) volume 0 a := fun γ ↦
     (intervalIntegrable_iff_integrableOn_Icc_of_le ha.le).mpr (L1.integrable_coeFn (g γ))
-  let TFun : trajSet y₀ ha.le M₁ → I → E := fun γ t ↦ y₀ + ∫ s in (0 : ℝ)..t.1, g γ s
+  let TFun : trajSet y₀ ha.le M₁ → I → E := fun γ t ↦ y₀ + ∫ s in (0 : ℝ)..t.val, g γ s
   have hTFun_lip : ∀ γ, LipschitzWith M₁ (TFun γ) := by
     intro γ
     rw [lipschitzWith_iff_dist_le_mul]
     intro t₁ t₂
-    have ht₁_u : t₁.1 ∈ Set.uIcc 0 a := (Set.uIcc_of_le ha.le).symm ▸ t₁.2
-    have ht₂_u : t₂.1 ∈ Set.uIcc 0 a := (Set.uIcc_of_le ha.le).symm ▸ t₂.2
-    have h0_t₁ : IntervalIntegrable (g γ : ℝ → E) volume 0 t₁.1 :=
+    have ht₁_u : t₁.val ∈ Set.uIcc 0 a := (Set.uIcc_of_le ha.le).symm ▸ t₁.property
+    have ht₂_u : t₂.val ∈ Set.uIcc 0 a := (Set.uIcc_of_le ha.le).symm ▸ t₂.property
+    have h0_t₁ : IntervalIntegrable (g γ : ℝ → E) volume 0 t₁.val :=
       (hg_int γ).mono_set (Set.uIcc_subset_uIcc left_mem_uIcc ht₁_u)
-    have ht₁_t₂ : IntervalIntegrable (g γ : ℝ → E) volume t₁.1 t₂.1 :=
+    have ht₁_t₂ : IntervalIntegrable (g γ : ℝ → E) volume t₁.val t₂.val :=
       (hg_int γ).mono_set (Set.uIcc_subset_uIcc ht₁_u ht₂_u)
-    have hsub : TFun γ t₂ - TFun γ t₁ = ∫ s in t₁.1..t₂.1, g γ s := by
+    have hsub : TFun γ t₂ - TFun γ t₁ = ∫ s in t₁.val..t₂.val, g γ s := by
       dsimp only [TFun]
       rw [add_sub_add_left_eq_sub,
         ← intervalIntegral.integral_add_adjacent_intervals h0_t₁ ht₁_t₂, add_sub_cancel_left]
     rw [dist_comm, dist_eq_norm, hsub, Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
-    have hae_uIoc : ∀ᵐ s ∂volume, s ∈ Set.uIoc t₁.1 t₂.1 → ‖g γ s‖ ≤ (M₁ : ℝ) := by
+    have hae_uIoc : ∀ᵐ s ∂volume, s ∈ Set.uIoc t₁.val t₂.val → ‖g γ s‖ ≤ (M₁ : ℝ) := by
       have hae_I := (ae_restrict_iff' measurableSet_Icc).mp (hg_mem γ)
       filter_upwards [hae_I] with s hs hmem
-      have hsub_s : Set.uIoc t₁.1 t₂.1 ⊆ Set.Icc 0 a :=
+      have hsub_s : Set.uIoc t₁.val t₂.val ⊆ Set.Icc 0 a :=
         Set.uIoc_subset_uIcc.trans (by
           rw [← Set.uIcc_of_le ha.le]
           exact Set.uIcc_subset_uIcc ht₁_u ht₂_u)
@@ -464,14 +469,14 @@ theorem exists_lipschitzWith_deriv_mem_of_lowerHemicontinuous
     obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp hg_cont.continuousAt ε hε
     refine ⟨δ, hδ, fun γ hγ ↦ lt_of_le_of_lt ?_ (hball hγ)⟩
     refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun t ↦ ?_
-    have ht_u : t.1 ∈ Set.uIcc 0 a := (Set.uIcc_of_le ha.le).symm ▸ t.2
-    have hsub_u : Set.uIcc 0 t.1 ⊆ Set.uIcc 0 a := Set.uIcc_subset_uIcc left_mem_uIcc ht_u
-    have hint1 : IntervalIntegrable (g γ : ℝ → E) volume 0 t.1 := (hg_int γ).mono_set hsub_u
-    have hint2 : IntervalIntegrable (g γ₀ : ℝ → E) volume 0 t.1 := (hg_int γ₀).mono_set hsub_u
-    change dist (y₀ + ∫ s in (0 : ℝ)..t.1, g γ s) (y₀ + ∫ s in (0 : ℝ)..t.1, g γ₀ s) ≤
+    have ht_u : t.val ∈ Set.uIcc 0 a := (Set.uIcc_of_le ha.le).symm ▸ t.property
+    have hsub_u : Set.uIcc 0 t.val ⊆ Set.uIcc 0 a := Set.uIcc_subset_uIcc left_mem_uIcc ht_u
+    have hint1 : IntervalIntegrable (g γ : ℝ → E) volume 0 t.val := (hg_int γ).mono_set hsub_u
+    have hint2 : IntervalIntegrable (g γ₀ : ℝ → E) volume 0 t.val := (hg_int γ₀).mono_set hsub_u
+    change dist (y₀ + ∫ s in (0 : ℝ)..t.val, g γ s) (y₀ + ∫ s in (0 : ℝ)..t.val, g γ₀ s) ≤
       dist (g γ) (g γ₀)
     rw [dist_eq_norm, add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub hint1 hint2,
-      intervalIntegral.integral_of_le t.2.1]
+      intervalIntegral.integral_of_le t.property.1]
     have hint_diff : IntegrableOn (fun s ↦ ‖g γ s - g γ₀ s‖) I volume :=
       ((L1.integrable_coeFn (g γ)).sub (L1.integrable_coeFn (g γ₀))).norm
     have hae_sub : (fun s ↦ ‖g γ s - g γ₀ s‖) =ᵐ[μ]
@@ -480,11 +485,11 @@ theorem exists_lipschitzWith_deriv_mem_of_lowerHemicontinuous
       have hs' : (g γ - g γ₀ : Lp E 1 μ) s = g γ s - g γ₀ s := hs
       rw [hs']
     calc
-      ‖∫ s in Set.Ioc 0 t.1, (g γ s - g γ₀ s)‖
-          ≤ ∫ s in Set.Ioc 0 t.1, ‖g γ s - g γ₀ s‖ := norm_integral_le_integral_norm _
+      ‖∫ s in Set.Ioc 0 t.val, (g γ s - g γ₀ s)‖
+          ≤ ∫ s in Set.Ioc 0 t.val, ‖g γ s - g γ₀ s‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ s in I, ‖g γ s - g γ₀ s‖ :=
           setIntegral_mono_set hint_diff (Eventually.of_forall fun _ ↦ norm_nonneg _)
-            (Eventually.of_forall fun s hs ↦ ⟨hs.1.le, hs.2.trans t.2.2⟩)
+            (Eventually.of_forall fun s hs ↦ ⟨hs.1.le, hs.2.trans t.property.2⟩)
       _ = ∫ s, ‖(g γ - g γ₀ : Lp E 1 μ) s‖ ∂μ := integral_congr_ae hae_sub
       _ = ‖g γ - g γ₀‖ := by
           rw [L1.norm_def, ← integral_norm_eq_lintegral_eNorm (Lp.aestronglyMeasurable _)]
@@ -493,18 +498,19 @@ theorem exists_lipschitzWith_deriv_mem_of_lowerHemicontinuous
     ⟨fun γ ↦ ⟨Tbcf γ, hTbcf_mem γ⟩, hTbcf_cont.subtype_mk hTbcf_mem⟩
   obtain ⟨γStar, hfp⟩ := TauCeti.schauderFixedPoint_compactConvex hK_compact
     (convex_trajSet y₀ ha.le M₁) (nonempty_trajSet y₀ ha.le M₁) Top
-  have hfp_eq : ∀ t : I, γStar.1 t = y₀ + ∫ s in (0 : ℝ)..t.1, g γStar s := fun t ↦ by
-    have h1 : (Top γStar).1 t = γStar.1 t := congrArg (fun x : trajSet y₀ ha.le M₁ ↦ x.1 t) hfp
+  have hfp_eq : ∀ t : I, γStar.val t = y₀ + ∫ s in (0 : ℝ)..t.val, g γStar s := fun t ↦ by
+    have h1 : (Top γStar).val t = γStar.val t :=
+        congrArg (fun x : trajSet y₀ ha.le M₁ ↦ x.val t) hfp
     exact h1.symm
-  let φ : ℝ → E := fun s ↦ γStar.1 (clampIcc ha.le s)
+  let φ : ℝ → E := fun s ↦ γStar.val (clampIcc ha.le s)
   have hφ0 : φ 0 = y₀ := by
     dsimp only [φ]
     rw [clampIcc_zero ha.le]
-    exact γStar.2.1
+    exact γStar.property.1
   have hφ_ball : ∀ s ∈ I, φ s ∈ Metric.closedBall y₀ r :=
-    fun s _ ↦ trajSet_mem_closedBall hMa γStar.2 (clampIcc ha.le s)
+    fun s _ ↦ trajSet_mem_closedBall hMa γStar.property (clampIcc ha.le s)
   have hφ_lip : LipschitzWith M₁ φ :=
-    (mul_one M₁) ▸ γStar.2.2.comp (lipschitzWith_clampIcc ha.le)
+    (mul_one M₁) ▸ γStar.property.2.comp (lipschitzWith_clampIcc ha.le)
   have hφ_rep : ∀ t ∈ I, φ t = φ 0 + ∫ s in (0 : ℝ)..t, g γStar s := by
     intro t ht
     rw [hφ0]
@@ -519,7 +525,8 @@ theorem exists_lipschitzWith_deriv_mem_of_lowerHemicontinuous
   · rwa [hderiv.deriv]
   · rw [hderiv.deriv]
     have hsub_eq : (⟨φ s, hs_ball⟩ : Metric.closedBall y₀ r) =
-        ⟨γStar.1 (clampIcc ha.le s), trajSet_mem_closedBall hMa γStar.2 (clampIcc ha.le s)⟩ :=
+        ⟨γStar.val (clampIcc ha.le s), trajSet_mem_closedBall hMa γStar.property
+            (clampIcc ha.le s)⟩ :=
       Subtype.ext rfl
     rwa [hsub_eq]
 
@@ -548,7 +555,7 @@ theorem exists_lipschitzWith_deriv_mem_of_lowerHemicontinuousOn
   obtain ⟨a, L, φ, ha, hφ0, hball, hlip, hac, hae⟩ :=
     exists_lipschitzWith_deriv_mem_of_lowerHemicontinuous y₀ hr hM
       ((Metric.closedBall y₀ r).domRestrict F)
-      (fun y ↦ hne y.1 y.2) (fun y ↦ hcl y.1 y.2) (fun y ↦ hbdd y.1 y.2)
+      (fun y ↦ hne y.val y.property) (fun y ↦ hcl y.val y.property) (fun y ↦ hbdd y.val y.property)
       (lowerHemicontinuous_restrict_iff.mpr hlhc)
   refine ⟨a, L, φ, ha, hφ0, hball, hlip, hac, ?_⟩
   filter_upwards [hae] with s ⟨_, hderiv, hmem⟩

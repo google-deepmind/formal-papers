@@ -83,14 +83,14 @@ theorem sub_ne_zero_of_mem_dysonWeylChamber {N : ℕ} {x : Fin N → ℝ} (hx : 
 
 /-- Intersection-of-open-halfspaces representation of `dysonWeylChamber N`. -/
 theorem dysonWeylChamber_eq_iInter (N : ℕ) :
-    dysonWeylChamber N = ⋂ p : Fin N, ⋂ q : {q : Fin N // p < q}, {x | x p < x q.1} := by
+    dysonWeylChamber N = ⋂ p : Fin N, ⋂ q : {q : Fin N // p < q}, {x | x p < x q.val} := by
   ext x; simp only [mem_dysonWeylChamber_iff, StrictMono, mem_iInter, Subtype.forall]; rfl
 
 /-- The Weyl chamber `dysonWeylChamber N` is an open subset of `Fin N → ℝ`. -/
 theorem isOpen_dysonWeylChamber (N : ℕ) : IsOpen (dysonWeylChamber N) := by
   rw [dysonWeylChamber_eq_iInter]
   exact isOpen_iInter_of_finite fun p ↦ isOpen_iInter_of_finite fun q ↦
-    isOpen_lt (continuous_apply p) (continuous_apply q.1)
+    isOpen_lt (continuous_apply p) (continuous_apply q.val)
 
 /-- The Weyl chamber `dysonWeylChamber N` is a convex subset of `Fin N → ℝ`. -/
 theorem convex_dysonWeylChamber (N : ℕ) : Convex ℝ (dysonWeylChamber N) := by

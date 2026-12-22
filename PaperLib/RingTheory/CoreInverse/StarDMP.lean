@@ -41,6 +41,11 @@ and unital `StarRing`s, together with orthogonal and Zhuang–Chen commuting Dra
   `StarRing.isStarDMP_add_iff_one_add_drazinInverse_mul_of_commute`,
   `StarRing.isGroupInvertible_and_not_isStarDMP_int_matrix`,
   `StarRing.isStarDMP_and_not_isEP_int_matrix`, `StarRing.isEP_int_matrix`.
+
+## References
+
+* Ali Ghaffari, Fatemeh Zamiri, Marjan Sheibani, *New additive results of *-DMP elements on
+  Banach algebras*, arXiv:2307.09849 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -47,8 +47,8 @@ variable {Λ A P : Type*} [CommRing A] [Algebra ℝ A]
 /-- Transport of sections `L D ≃ₗ[ℝ] L E` along an equality `D = E` in `Λ`. -/
 def castSection (L : Λ → Submodule ℝ A) {D E : Λ} (hDE : D = E) :
     L D ≃ₗ[ℝ] L E where
-  toFun s := ⟨(s : A), hDE ▸ s.2⟩
-  invFun s := ⟨(s : A), hDE.symm ▸ s.2⟩
+  toFun s := ⟨(s : A), hDE ▸ s.property⟩
+  invFun s := ⟨(s : A), hDE.symm ▸ s.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -56,7 +56,7 @@ def castSection (L : Λ → Submodule ℝ A) {D E : Λ} (hDE : D = E) :
 
 /-- Definitional unfolding of `Submodule.castSection`. -/
 theorem castSection_def (L : Λ → Submodule ℝ A) {D E : Λ} (hDE : D = E) (s : L D) :
-    castSection L hDE s = ⟨(s : A), hDE ▸ s.2⟩ := rfl
+    castSection L hDE s = ⟨(s : A), hDE ▸ s.property⟩ := rfl
 
 /-- Coercing a transported section `Submodule.castSection L hDE s` to `A` returns `(s : A)`. -/
 @[simp, grind =]
@@ -103,7 +103,7 @@ class IsMulEvalFamily (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L]
   eval_one : ∀ p : P, ev p 0 ⟨1, SetLike.one_mem_graded L⟩ = 1
   /-- Evaluation commutes with graded multiplication across `D, E : Λ`. -/
   eval_mul : ∀ (p : P) {D E : Λ} (f : L D) (g : L E),
-    ev p (D + E) ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.2 g.2⟩ =
+    ev p (D + E) ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.property g.property⟩ =
       ev p D f * ev p E g
 
 /-- Characterization of `Submodule.IsMulEvalFamily` by unit and product preservation. -/
@@ -113,14 +113,15 @@ theorem isMulEvalFamily_iff (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L
     IsMulEvalFamily L ev ↔
       (∀ p : P, ev p 0 ⟨1, SetLike.one_mem_graded L⟩ = 1) ∧
         ∀ (p : P) {D E : Λ} (f : L D) (g : L E),
-          ev p (D + E) ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.2 g.2⟩ = ev p D f * ev p E g :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+          ev p (D + E) ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.property g.property⟩ =
+              ev p D f * ev p E g :=
+  ⟨fun h ↦ ⟨h.eval_one, h.eval_mul⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- Bilinear graded multiplication `L D →ₗ[ℝ] L E →ₗ[ℝ] L (D + E)` on `L`. -/
 def sectionMul (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L] (D E : Λ) :
     L D →ₗ[ℝ] L E →ₗ[ℝ] L (D + E) where
   toFun f :=
-    { toFun := fun g ↦ ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.2 g.2⟩
+    { toFun := fun g ↦ ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.property g.property⟩
       map_add' := fun g₁ g₂ ↦ Subtype.ext (mul_add (f : A) (g₁ : A) (g₂ : A))
       map_smul' := fun r g ↦ Subtype.ext (mul_smul_comm r (f : A) (g : A)) }
   map_add' f₁ f₂ := LinearMap.ext fun g ↦ Subtype.ext (add_mul (f₁ : A) (f₂ : A) (g : A))
@@ -129,7 +130,7 @@ def sectionMul (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L] (D E : Λ) 
 /-- Definitional unfolding of `Submodule.sectionMul`. -/
 theorem sectionMul_def (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L] (D E : Λ)
     (f : L D) (g : L E) :
-    sectionMul L D E f g = ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.2 g.2⟩ := rfl
+    sectionMul L D E f g = ⟨(f : A) * (g : A), SetLike.mul_mem_graded f.property g.property⟩ := rfl
 
 /-- Coercing `Submodule.sectionMul L D E f g` to `A` returns `(f : A) * (g : A)`. -/
 @[simp, grind =]
@@ -173,12 +174,12 @@ theorem eval_sectionPairMul (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L
 /-- The squaring map `s ↦ s^2` from `L D` to `L (2 • D)`. -/
 def sectionSq (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L] (D : Λ) (s : L D) :
     L (2 • D) :=
-  ⟨(s : A) ^ 2, two_nsmul D ▸ sq (s : A) ▸ SetLike.mul_mem_graded s.2 s.2⟩
+  ⟨(s : A) ^ 2, two_nsmul D ▸ sq (s : A) ▸ SetLike.mul_mem_graded s.property s.property⟩
 
 /-- Definitional unfolding of `Submodule.sectionSq`. -/
 theorem sectionSq_def (L : Λ → Submodule ℝ A) [SetLike.GradedMonoid L] (D : Λ) (s : L D) :
     sectionSq L D s =
-      ⟨(s : A) ^ 2, two_nsmul D ▸ sq (s : A) ▸ SetLike.mul_mem_graded s.2 s.2⟩ := rfl
+      ⟨(s : A) ^ 2, two_nsmul D ▸ sq (s : A) ▸ SetLike.mul_mem_graded s.property s.property⟩ := rfl
 
 /-- Coercing `Submodule.sectionSq L D s` to `A` returns `(s : A) ^ 2`. -/
 @[simp, grind =]
@@ -242,7 +243,8 @@ def nonnegSectionCone (L : Λ → Submodule ℝ A) (ev : P → ∀ D : Λ, L D �
   carrier := {f : L (2 • D) | ∀ p : P, 0 ≤ ev p (2 • D) f}
   zero_mem' := by simp
   add_mem' hf hg p := map_add (ev p (2 • D)) _ _ ▸ add_nonneg (hf p) (hg p)
-  smul_mem' c _ hf p := LinearMap.map_smul_of_tower (ev p (2 • D)) c _ ▸ mul_nonneg c.2 (hf p)
+  smul_mem' c _ hf p :=
+      LinearMap.map_smul_of_tower (ev p (2 • D)) c _ ▸ mul_nonneg c.val_nonneg (hf p)
 
 /-- Definitional unfolding of `Submodule.nonnegSectionCone`. -/
 theorem nonnegSectionCone_def (L : Λ → Submodule ℝ A) (ev : P → ∀ D : Λ, L D →ₗ[ℝ] ℝ)
@@ -294,7 +296,7 @@ noncomputable def sumSqSectionCone (L : Λ → Submodule ℝ A) (D : Λ) :
     refine ⟨k, fun i ↦ Real.sqrt (c : ℝ) • h i, ?_⟩
     have hterm : ∀ i : Fin k, ((Real.sqrt (c : ℝ) • h i : L D) : A) ^ 2 = (c : ℝ) • (h i : A) ^ 2 :=
       fun i ↦ by rw [Submodule.coe_smul_of_tower, Algebra.smul_def, mul_pow, ← map_pow,
-        Real.sq_sqrt c.2, ← Algebra.smul_def]
+        Real.sq_sqrt c.val_nonneg, ← Algebra.smul_def]
     simp_rw [hterm, ← Finset.smul_sum, hsum]
     rfl
 
@@ -726,7 +728,7 @@ theorem prod_even_mem_graded {ι : Type*} [Fintype ι] (D : ι → Λ)
     (f : ∀ i : ι, L (2 • D i)) :
     (∏ i : ι, (f i : A)) ∈ L (2 • ∑ i : ι, D i) := by
   rw [Finset.smul_sum]
-  exact SetLike.prod_mem_graded L (fun i ↦ 2 • D i) (fun i ↦ (f i : A)) fun i _ ↦ (f i).2
+  exact SetLike.prod_mem_graded L (fun i ↦ 2 • D i) (fun i ↦ (f i : A)) fun i _ ↦ (f i).property
 
 private lemma prod_mem_sumSqSectionCone_aux :
     ∀ (t : ℕ) (D : Fin (t + 1) → Λ) (f : ∀ i : Fin (t + 1), L (2 • D i)),
@@ -887,7 +889,7 @@ multipliers for degree `0` in `degreeLEFiltration ℝ`. -/
 theorem supportsSumSqMultipliers_degreeLEEval_zero_zero :
     Submodule.SupportsSumSqMultipliers (degreeLEFiltration ℝ) degreeLEEval 0 0 := by
   intro f hf
-  have hdeg : (f : ℝ[X]).degree ≤ 0 := mem_degreeLE.mp f.2
+  have hdeg : (f : ℝ[X]).degree ≤ 0 := mem_degreeLE.mp f.property
   have hconst : (f : ℝ[X]) = C ((f : ℝ[X]).coeff 0) := eq_C_of_degree_le_zero hdeg
   have hnn : 0 ≤ (f : ℝ[X]).coeff 0 := by
     have h0 := hf 0
@@ -910,7 +912,7 @@ theorem X_sq_sub_one_mem_noMultiplierSet_degreeLE :
   intro g hg_ne hprod
   have hnn := Submodule.sumSqSectionCone_le_nonnegSectionCone
     (degreeLEFiltration ℝ) degreeLEEval (1 + 0) hprod
-  have hg_deg : (g : ℝ[X]).degree ≤ 0 := mem_degreeLE.mp g.2
+  have hg_deg : (g : ℝ[X]).degree ≤ 0 := mem_degreeLE.mp g.property
   have hg_eq : (g : ℝ[X]) = C ((g : ℝ[X]).coeff 0) := eq_C_of_degree_le_zero hg_deg
   have hc_ne : (g : ℝ[X]).coeff 0 ≠ 0 := fun hc0 ↦
     hg_ne (Subtype.ext (by rw [hg_eq, hc0, map_zero, Submodule.coe_zero]))
@@ -955,7 +957,7 @@ theorem not_supportsSumSqMultipliers_degreeLEEval_pos :
   have hnn_R := Submodule.sumSqSectionCone_le_nonnegSectionCone
     (degreeLEFiltration ℝ) degreeLEEval (1 + 0) hprod
   have hg_eq : (g : ℝ[X]) = C ((g : ℝ[X]).coeff 0) :=
-    eq_C_of_degree_le_zero (mem_degreeLE.mp g.2)
+    eq_C_of_degree_le_zero (mem_degreeLE.mp g.property)
   have hc_ne : (g : ℝ[X]).coeff 0 ≠ 0 := fun hc0 ↦
     hg_ne (Subtype.ext (by rw [hg_eq, hc0, map_zero, Submodule.coe_zero]))
   have heval : ∀ x : ℝ, 0 ≤ (x - 1) * (g : ℝ[X]).coeff 0 := fun x ↦ by

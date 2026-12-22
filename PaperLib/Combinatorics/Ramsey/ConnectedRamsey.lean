@@ -72,6 +72,10 @@ This module establishes three connected and multipartite Ramsey-type graph resul
   `SimpleGraph.exists_multipartite_biclique_or_empty`, `SimpleGraph.multipartiteBicliqueRamsey`,
   `SimpleGraph.multipartiteBicliqueRamsey_le_iff`,
   `SimpleGraph.four_le_multipartiteBicliqueRamsey_two_two`.
+
+## References
+
+* Jin Sun, *Some Ramsey-type results*, arXiv:2305.01909 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,9 +270,9 @@ private lemma exists_top_or_starGraph_of_le_ncard_neighborSet {V : Type*} [Finit
     rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
     exact hdeg
   obtain ⟨emb⟩ := Function.Embedding.nonempty_of_card_le hcard_N
-  let u : Fin (cliqueRamsey n n) → V := fun i ↦ (emb i).1
+  let u : Fin (cliqueRamsey n n) → V := fun i ↦ (emb i).val
   have hu_inj : Function.Injective u := Subtype.val_injective.comp emb.injective
-  have hu_adj : ∀ i, G.Adj v (u i) := fun i ↦ (emb i).2
+  have hu_adj : ∀ i, G.Adj v (u i) := fun i ↦ (emb i).property
   let C : TopEdgeLabeling (Fin (cliqueRamsey n n)) (Fin 2) :=
     EdgeLabeling.mk (fun i j _ ↦ if G.Adj (u i) (u j) then 0 else 1) fun i j _ ↦ by
       simp [G.adj_comm]
@@ -688,11 +692,11 @@ theorem exists_inducedMatching_fun_of_botNeighborSet_ncard_le [Finite X] [Finite
     have hcard_emb : Fintype.card (Fin (p' + 1)) ≤ Fintype.card Y' := by
       simpa only [Fintype.card_fin, Fintype.card_coe] using hp_le
     obtain ⟨emb⟩ := Function.Embedding.nonempty_of_card_le hcard_emb
-    let y : Fin (p' + 1) → Y := fun i ↦ (emb i).1
+    let y : Fin (p' + 1) → Y := fun i ↦ (emb i).val
     have hy_inj : Function.Injective y := Subtype.val_injective.comp emb.injective
-    choose x hx_adj hx_uniq using fun i ↦ hpriv (y i) (emb i).2
+    choose x hx_adj hx_uniq using fun i ↦ hpriv (y i) (emb i).property
     have hadj_iff : ∀ i j : Fin (p' + 1), B.Adj (x i) (y j) ↔ i = j := fun i j ↦
-      ⟨fun h ↦ hy_inj (hx_uniq i (y j) (emb j).2 h).symm, fun h ↦ h ▸ hx_adj i⟩
+      ⟨fun h ↦ hy_inj (hx_uniq i (y j) (emb j).property h).symm, fun h ↦ h ▸ hx_adj i⟩
     have hx_inj : Function.Injective x := fun i j h ↦ by
       have hadj : B.Adj (x i) (y j) := h ▸ hx_adj j
       exact (hadj_iff i j).mp hadj
@@ -855,12 +859,12 @@ theorem not_exists_isInducedMatching_toSimpleGraph_tightMatchingBipartite {p n :
       · exact ⟨_, Sym2.mem_mk_right _ _⟩
       · exact ⟨_, Sym2.mem_mk_left _ _⟩
       · exact False.elim hadj
-  choose f hf using fun e : M ↦ hproj e.1 e.2
+  choose f hf using fun e : M ↦ hproj e.val e.property
   have hfinj : Function.Injective f := by
     intro e₁ e₂ heq
     by_contra hne
-    have hne' : e₁.1 ≠ e₂.1 := fun h ↦ hne (Subtype.ext h)
-    exact (hM.not_mem_of_ne e₁.2 e₂.2 hne' (hf e₁)) (heq ▸ hf e₂)
+    have hne' : e₁.val ≠ e₂.val := fun h ↦ hne (Subtype.ext h)
+    exact (hM.not_mem_of_ne e₁.property e₂.property hne' (hf e₁)) (heq ▸ hf e₂)
   have hle := Fintype.card_le_of_injective f hfinj
   simp only [Fintype.card_coe, Fintype.card_fin] at hle
   omega
@@ -911,7 +915,7 @@ theorem exists_inducedMatching_between_finsets {V : Type*} {G : SimpleGraph V} [
       have hcard_eq : Nat.card (BG.botNeighborSet ⟨b, hb⟩) =
           Nat.card (A.filter fun a ↦ G.Adj a b) :=
         Nat.card_congr
-          { toFun := fun ⟨a, ha⟩ ↦ ⟨a.1, Finset.mem_filter.mpr ⟨a.2, ha⟩⟩
+          { toFun := fun ⟨a, ha⟩ ↦ ⟨a.val, Finset.mem_filter.mpr ⟨a.property, ha⟩⟩
             invFun := fun ⟨a, ha⟩ ↦ ⟨⟨a, (Finset.mem_filter.mp ha).1⟩, (Finset.mem_filter.mp ha).2⟩
             left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
             right_inv := fun ⟨_, _⟩ ↦ rfl }
@@ -922,7 +926,7 @@ theorem exists_inducedMatching_between_finsets {V : Type*} {G : SimpleGraph V} [
     simpa only [Nat.card_coe_set_eq, Set.ncard_coe_finset] using hcard
   obtain ⟨x, y, hx, hy, hadj⟩ :=
     BipartiteGraph.exists_inducedMatching_fun_of_botNeighborSet_ncard_le hX hY hcard'
-  refine ⟨fun i ↦ (x i).1, fun i ↦ (y i).1, fun i ↦ (x i).2, fun i ↦ (y i).2,
+  refine ⟨fun i ↦ (x i).val, fun i ↦ (y i).val, fun i ↦ (x i).property, fun i ↦ (y i).property,
     Subtype.val_injective.comp hx, Subtype.val_injective.comp hy, fun i j ↦ hadj i j⟩
 
 /-- `SimpleGraph` wrapper for two **disjoint** finsets `A B : Finset V`, additionally guaranteeing
@@ -1160,7 +1164,7 @@ theorem exists_isMultipartiteBicliqueRamsey (k q : ℕ) :
     let f : Fin k → Fin N ↪ Fin m := fun i ↦
       (eT i).toEmbedding.trans (Function.Embedding.subtype _)
     let pick : {e : Finset (Fin N) // e.card = 1} → Fin N := fun e ↦
-      e.1.min' (Finset.card_pos.mp (by rw [e.2]; exact Nat.zero_lt_one))
+      e.val.min' (Finset.card_pos.mp (by rw [e.property]; exact Nat.zero_lt_one))
     let sing : Fin N → {e : Finset (Fin N) // e.card = 1} := fun x ↦
       ⟨{x}, Finset.card_singleton x⟩
     have hpick_sing : ∀ x : Fin N, pick (sing x) = x := fun x ↦ Finset.min'_singleton x
@@ -1173,13 +1177,13 @@ theorem exists_isMultipartiteBicliqueRamsey (k q : ℕ) :
     let U : Fin k → Finset (Fin m) := fun i ↦ (M i).map (f i)
     refine ⟨U, fun i ↦ ⟨fun u hu ↦ ?_, (Finset.card_map (f i)).trans (hM_card i)⟩, ?_⟩
     · obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp hu
-      exact hTP i (eT i x).2
+      exact hTP i (eT i x).property
     · intro i j hij
       have h_adj_eq : ∀ x ∈ M i, ∀ y ∈ M j,
           decide (G.Adj (f i x) (f j y)) = γ i j := fun x hx y hy ↦ by
         let E : Fin k → {e : Finset (Fin N) // e.card = 1} := fun t ↦
           if t = i then sing x else if t = j then sing y else sing (z t)
-        have hEM : ∀ t, (E t).1 ⊆ M t := fun t ↦ by
+        have hEM : ∀ t, (E t).val ⊆ M t := fun t ↦ by
           dsimp only [E]
           split_ifs with hti htj
           · subst hti; exact Finset.singleton_subset_iff.mpr hx

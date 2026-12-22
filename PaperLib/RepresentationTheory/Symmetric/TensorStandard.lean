@@ -67,6 +67,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   DOI: `10.2307/2371610`.
 * Frank-Olaf Schreyer, "A standard basis approach to syzygies of canonical curves," *Journal für
   die reine und angewandte Mathematik* 421 (1991), 83–121. DOI: `10.1515/crll.1991.421.83`.
+* Darij Grinberg, *Petrie symmetric functions*, arXiv:2004.11194 (2020) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -531,7 +533,7 @@ private theorem finrank_hom_spechtModule_tprod_indTrivial {d : ℕ}
       rfl
     rw [hL, ← Subgroup.indClassFun_ofFDRep_character]
     have hproj := congrFun (Subgroup.indClassFun_comp_subtype_mul H
-      (ClassFunction.ofFDRep Vlam).2 (Representation.trivial ℚ H ℚ).character) σ
+      (ClassFunction.ofFDRep Vlam).property (Representation.trivial ℚ H ℚ).character) σ
     rw [Pi.mul_apply, mul_comm, ClassFunction.ofFDRep_apply] at hproj
     rw [← hproj]; congr 1; funext s
     simp [Representation.char_trivial, ClassFunction.ofFDRep_apply, Subgroup.resFDRep,
@@ -924,8 +926,8 @@ private theorem twoRow_partition_ext {d : ℕ} {κ ν : d.Partition}
   rcases r with _ | _ | r
   · omega
   · rw [h1]
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hcolκ.trans (by omega)),
-      YoungDiagram.rowLen_eq_zero_of_colLen_le (hcolν.trans (by omega))]
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hcolκ.trans (by omega)),
+      YoungDiagram.rowLen_eq_zero_iff.mpr (hcolν.trans (by omega))]
 
 private theorem interlacedBy_indiscrete_iff {a b : ℕ} (κ : (a + b).Partition) :
     (ofPartition κ).InterlacedBy (ofPartition (Nat.Partition.indiscrete a)) ↔
@@ -947,7 +949,7 @@ private theorem interlacedBy_indiscrete_iff {a b : ℕ} (κ : (a + b).Partition)
     rcases i with _ | i
     · exact ⟨h1, h0⟩
     · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
-      exact ⟨by rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol.trans (by omega))],
+      exact ⟨by rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hcol.trans (by omega))],
         Nat.zero_le _⟩
 
 private theorem interlace_indiscrete_two_iff {m : ℕ} (κ : (m + 4).Partition) :
@@ -998,7 +1000,7 @@ private theorem character_finSumPermHom_res_spechtModule {a b : ℕ}
       Rν.character (y₁ * x₁ * y₁⁻¹, y₂ * x₂ * y₂⁻¹) = Rν.character (x₁, x₂) := by
     intro x₁ y₁ x₂ y₂
     simpa only [ClassFunction.ofFDRep_apply, Prod.mk_mul_mk, Prod.inv_mk] using
-      ClassFunction.mem_iff.mp (ClassFunction.ofFDRep Rν).2 (x₁, x₂) (y₁, y₂)
+      ClassFunction.mem_iff.mp (ClassFunction.ofFDRep Rν).property (x₁, x₂) (y₁, y₂)
   have h1 : ∀ σ₀ τ₀, Rν.character (σ₀, τ₀) = ∑ β : b.Partition, c β σ₀ * spechtChar β τ₀ := by
     intro σ₀ τ₀
     let f : ClassFunction ℚ (Equiv.Perm (Fin b)) :=
@@ -1262,7 +1264,7 @@ private theorem character_indFDRep_trivial_finBlockSubgroup_two {m : ℕ}
       ClassFunction.ofFDRep_apply, ← spechtChar_cast, ← spechtChar_cast, spechtChar_indiscrete,
       spechtChar_indiscrete, Representation.char_trivial]; simp
   rw [houter, FDRep.character_outerTensorInd,
-    congrArg (fun f : ClassFunction ℚ _ ↦ f.1 σ)
+    congrArg (fun f : ClassFunction ℚ _ ↦ f.val σ)
       (outerIndProd_spechtModule_indiscrete_eq_sum (a := m + 2) (b := 2)
         (Nat.Partition.indiscrete (m + 2)))]
   simp_rw [Submodule.coe_sum, Finset.sum_apply, ClassFunction.ofFDRep_apply, ← spechtChar_cast]

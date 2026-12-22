@@ -52,6 +52,8 @@ biproducts across arbitrary `K`-degrees, proved under standard Lean axioms (`pro
   Topology **1** (2010), no. 3, 209–273, `doi:10.4171/qt/6`, `arXiv:0909.3140`.
 * V. Turaev and A. Virelizier, *Monoidal Categories and Topological Field Theory*, Progress in
   Mathematics, vol. 322, Birkhäuser, 2017, `doi:10.1007/978-3-319-49834-8`.
+* Noah Lanier, *Anomalous Actions of Groups on Tensor Categories*, arXiv:2505.01826 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

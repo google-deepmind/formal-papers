@@ -46,6 +46,11 @@ is omitted.
   `MeasureTheory.exists_not_isStoppingTime_hittingAfter_of_not_isRightContinuous`: positive
   benchmark on `Set.Ico (1 / 2 : ℝ) 1` with a non-constant filtration and jumping paths, and
   sharpness counterexample refuting `IsStoppingTime` when `[ℱ.IsRightContinuous]` is dropped.
+
+## References
+
+* Fabian Crocce, Ernesto Mordecki, *Optimal stopping for Markov processes with positive jumps*,
+  arXiv:2411.08796 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,23 +305,24 @@ private lemma nullMeasurableSet_hittingAfter_lt_of_metric
     (hrc : ∀ ω, IsRightContinuous (fun t ↦ X t ω))
     {B : Set E} (hB : MeasurableSet B)
     (P : Measure Ω) [IsFiniteMeasure P] (a t : ℝ≥0) :
-    @NullMeasurableSet Ω (ℱ t) {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)}
+    @NullMeasurableSet Ω (ℱ t) {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)}
       (P.trim (ℱ.le t)) := by
   by_cases hat : a < t
   · rcases isEmpty_or_nonempty E with hE_empty | hE_ne
-    · have heq : {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)} = ∅ := by
+    · have heq : {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)} = ∅ := by
         ext ω
-        simp only [mem_ofPred_eq, hittingAfter_lt_iff, mem_empty_iff_false, iff_false, not_exists]
+        simp only [mem_ofPred_eq, Function.hittingAfter_lt_iff, mem_empty_iff_false, iff_false,
+          not_exists]
         exact fun s ↦ hE_empty.elim (X s ω)
       rw [heq]
       exact @nullMeasurableSet_empty Ω (ℱ t) _
     · obtain ⟨e₀⟩ := hE_ne
       let Q := DyadicWindow a t
-      let Φ : Ω → (Q → E) := fun ω q ↦ X (dyadicRightPt q.1.1 q.1.2) ω
+      let Φ : Ω → (Q → E) := fun ω q ↦ X (dyadicRightPt q.val.1 q.val.2) ω
       have hΦ_meas : @Measurable Ω (Q → E) (ℱ t) _ Φ :=
         let : MeasurableSpace Ω := ℱ t
         Measurable.of_eval fun q ↦
-          (hX (dyadicRightPt q.1.1 q.1.2)).mono (ℱ.mono q.2.2.le) le_rfl
+          (hX (dyadicRightPt q.val.1 q.val.2)).mono (ℱ.mono q.property.2.le) le_rfl
       let W : Set ((Q → E) × ℝ≥0 × E) :=
         {p | a ≤ p.2.1 ∧ p.2.1 < t ∧ p.2.2 ∈ B ∧
           ∀ j : ℕ, ∃ N : ℕ, ∀ k ≥ N,
@@ -364,9 +370,11 @@ private lemma nullMeasurableSet_hittingAfter_lt_of_metric
           simp only [dyadicWindowApprox, dyadicWindowEval,
             dite_eq_left (And.intro hk_ge hk_lt), Φ]
         exact ((hrc ω s).tendsto.comp hq_gt).congr' hev
-      have hpre : Φ ⁻¹' (Prod.fst '' W) = {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)} := by
+      have hpre : Φ ⁻¹' (Prod.fst '' W) =
+          {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)} := by
         ext ω
-        simp only [mem_preimage, mem_image, Prod.exists, mem_ofPred_eq, hittingAfter_lt_iff]
+        simp only [mem_preimage, mem_image, Prod.exists, mem_ofPred_eq,
+          Function.hittingAfter_lt_iff]
         constructor
         · rintro ⟨_, s, y, ⟨has, hst, hyB, hlim⟩, hΦ_eq⟩
           subst hΦ_eq
@@ -387,18 +395,18 @@ private lemma nullMeasurableSet_hittingAfter_lt_of_metric
       let : MeasurableSpace Ω := ℱ t
       exact hA_an.nullMeasurableSet_preimage (μ := P.trim (ℱ.le t)) hΦ_meas.aemeasurable
   · have hta : t ≤ a := not_lt.mp hat
-    have heq : {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)} = ∅ := by
+    have heq : {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)} = ∅ := by
       ext ω
       simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-      exact (WithTop.coe_le_coe.mpr hta).trans (le_hittingAfter ω)
+      exact Function.le_hittingAfter fun _ hs _ ↦ WithTop.coe_le_coe.mpr (hta.trans hs)
     rw [heq]
     exact @nullMeasurableSet_empty Ω (ℱ t) _
 
 /-- **Dellacherie's pre-horizon Borel début null-measurability theorem**: for any Polish Borel
 state space `E`, raw filtration `ℱ : Filtration ℝ≥0 mΩ`, `ℱ`-adapted process `X : ℝ≥0 → Ω → E`
 with everywhere right-continuous paths, Borel target `B ⊆ E`, finite measure `P` on `Ω`, and
-times `a, t : ℝ≥0`, the strict entrance event `{ω | hittingAfter X B a ω < t}` is null-measurable
-in `ℱ t` with respect to the trimmed measure `P.trim (ℱ.le t)`. -/
+times `a, t : ℝ≥0`, the strict entrance event `{ω | Function.hittingAfter (X · ω) B a < t}` is
+null-measurable in `ℱ t` with respect to the trimmed measure `P.trim (ℱ.le t)`. -/
 theorem Adapted.nullMeasurableSet_hittingAfter_lt
     {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -406,7 +414,7 @@ theorem Adapted.nullMeasurableSet_hittingAfter_lt
     (hrc : ∀ ω, IsRightContinuous (fun t ↦ X t ω))
     {B : Set E} (hB : MeasurableSet B)
     (P : Measure Ω) [IsFiniteMeasure P] (a t : ℝ≥0) :
-    @NullMeasurableSet Ω (ℱ t) {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)}
+    @NullMeasurableSet Ω (ℱ t) {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)}
       (P.trim (ℱ.le t)) := by
   let mE : MetricSpace E := TopologicalSpace.completelyMetrizableMetric E
   have hcompE : @CompleteSpace E mE.toUniformSpace :=
@@ -416,7 +424,7 @@ theorem Adapted.nullMeasurableSet_hittingAfter_lt
 
 /-- **Pre-horizon `ℱ t`-measurability under family universal completeness**: without assuming
 right-continuity of `ℱ`, if `A ∈ ℱ t` holds whenever `A` is `(P i).trim (ℱ.le t)`-null-measurable
-for all `i : ι`, then `{ω | hittingAfter X B a ω < t} ∈ ℱ t`. -/
+for all `i : ι`, then `{ω | Function.hittingAfter (X · ω) B a < t} ∈ ℱ t`. -/
 theorem Adapted.measurableSet_hittingAfter_lt_of_measurableSet_family
     {Ω E ι : Type*} {mΩ : MeasurableSpace Ω}
     [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -428,12 +436,12 @@ theorem Adapted.measurableSet_hittingAfter_lt_of_measurableSet_family
     {X : ℝ≥0 → Ω → E} (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (fun s ↦ X s ω))
     {B : Set E} (hB : MeasurableSet B) (a : ℝ≥0) :
-    MeasurableSet[ℱ t] {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)} :=
+    MeasurableSet[ℱ t] {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)} :=
   hcomp _ fun i ↦ hX.nullMeasurableSet_hittingAfter_lt hrc hB (P i) a t
 
 /-- **Pre-horizon `ℱ t`-measurability under `P`-completeness**: without assuming right-continuity
-of `ℱ`, for any finite measure `P` with `[ℱ.IsComplete P]`, `{ω | hittingAfter X B a ω < t} ∈ ℱ t`
-holds for every `t : ℝ≥0`. -/
+of `ℱ`, for any finite measure `P` with `[ℱ.IsComplete P]`,
+`{ω | Function.hittingAfter (X · ω) B a < t} ∈ ℱ t` holds for every `t : ℝ≥0`. -/
 theorem Adapted.measurableSet_hittingAfter_lt_of_measurableSet
     {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -441,15 +449,16 @@ theorem Adapted.measurableSet_hittingAfter_lt_of_measurableSet
     {X : ℝ≥0 → Ω → E} (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (fun s ↦ X s ω))
     {B : Set E} (hB : MeasurableSet B) (a t : ℝ≥0) :
-    MeasurableSet[ℱ t] {ω | hittingAfter X B a ω < (t : WithTop ℝ≥0)} :=
+    MeasurableSet[ℱ t] {ω | Function.hittingAfter (X · ω) B a < (t : WithTop ℝ≥0)} :=
   hX.measurableSet_hittingAfter_lt_of_measurableSet_family (P := fun _ : Unit ↦ P)
     (fun A hA ↦ @NullMeasurableSet.measurable_of_complete Ω (ℱ t) (P.trim (ℱ.le t)) A (hA ())
       inferInstance)
     hrc hB a
 
 /-- **Borel début theorem on `ℱ.rightCont`**: for any `P`-complete filtration `ℱ` (`P` finite)
-without assuming `[ℱ.IsRightContinuous]`, the Borel début `hittingAfter X B a` of an `ℱ`-adapted
-right-continuous Polish-valued process `X` is an `ℱ.rightCont`-stopping time. -/
+without assuming `[ℱ.IsRightContinuous]`, the Borel début
+`fun ω ↦ Function.hittingAfter (X · ω) B a` of an `ℱ`-adapted right-continuous Polish-valued
+process `X` is an `ℱ.rightCont`-stopping time. -/
 theorem Adapted.isStoppingTime_rightCont_hittingAfter_of_measurableSet
     {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -457,15 +466,16 @@ theorem Adapted.isStoppingTime_rightCont_hittingAfter_of_measurableSet
     {X : ℝ≥0 → Ω → E} (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (fun s ↦ X s ω))
     {B : Set E} (hB : MeasurableSet B) (a : ℝ≥0) :
-    IsStoppingTime ℱ.rightCont (hittingAfter X B a) :=
+    IsStoppingTime ℱ.rightCont (fun ω ↦ Function.hittingAfter (X · ω) B a) :=
   isStoppingTime_of_measurableSet_lt_of_isRightContinuous fun t ↦
     ℱ.le_rightCont t _ (hX.measurableSet_hittingAfter_lt_of_measurableSet P hrc hB a t)
 
 /-- **Dellacherie's Borel début theorem for universally complete right-continuous filtrations**:
 given a right-continuous filtration `ℱ` on `ℝ≥0` and a family `P : ι → Measure Ω` of finite
 measures such that `ℱ t` is closed under simultaneous `(P i).trim (ℱ.le t)`-null-measurability at
-each `t : ℝ≥0`, the hitting time `hittingAfter X B a` of any Borel set `B` in a Polish space `E`
-by an `ℱ`-adapted everywhere right-continuous process `X` is an `ℱ`-stopping time. -/
+each `t : ℝ≥0`, the hitting time `fun ω ↦ Function.hittingAfter (X · ω) B a` of any Borel set `B`
+in a Polish space `E` by an `ℱ`-adapted everywhere right-continuous process `X` is an `ℱ`-stopping
+time. -/
 theorem Adapted.isStoppingTime_hittingAfter_of_measurableSet_family
     {Ω E ι : Type*} {mΩ : MeasurableSpace Ω}
     [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -477,14 +487,15 @@ theorem Adapted.isStoppingTime_hittingAfter_of_measurableSet_family
     {X : ℝ≥0 → Ω → E} (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (fun t ↦ X t ω))
     {B : Set E} (hB : MeasurableSet B) (a : ℝ≥0) :
-    IsStoppingTime ℱ (hittingAfter X B a) :=
+    IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) B a) :=
   isStoppingTime_of_measurableSet_lt_of_isRightContinuous fun t ↦
     hX.measurableSet_hittingAfter_lt_of_measurableSet_family (hcomp t) hrc hB a
 
 /-- **Dellacherie's Borel début theorem under usual conditions (`P`-complete right-continuous
 filtrations)**: for any finite measure `P` on `Ω`, right-continuous `P`-complete filtration `ℱ`
 on `ℝ≥0`, `ℱ`-adapted everywhere right-continuous Polish-valued process `X`, Borel set `B ⊆ E`,
-and starting time `a : ℝ≥0`, `hittingAfter X B a` is an `ℱ`-stopping time. -/
+and starting time `a : ℝ≥0`, `fun ω ↦ Function.hittingAfter (X · ω) B a` is an `ℱ`-stopping
+time. -/
 theorem Adapted.isStoppingTime_hittingAfter_of_measurableSet
     {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -493,7 +504,7 @@ theorem Adapted.isStoppingTime_hittingAfter_of_measurableSet
     {X : ℝ≥0 → Ω → E} (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (fun t ↦ X t ω))
     {B : Set E} (hB : MeasurableSet B) (a : ℝ≥0) :
-    IsStoppingTime ℱ (hittingAfter X B a) :=
+    IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) B a) :=
   hX.isStoppingTime_hittingAfter_of_measurableSet_family (P := fun _ : Unit ↦ P)
     (fun t A hA ↦ @NullMeasurableSet.measurable_of_complete Ω (ℱ t) (P.trim (ℱ.le t)) A (hA ())
       inferInstance)
@@ -509,9 +520,9 @@ section Witnesses
 `Set.Ico (1 / 2 : ℝ) 1` is Borel measurable, neither open nor closed in `ℝ`, and on `Bool` equipped
 with the finite counting measure, a non-constant right-continuous complete filtration
 (`ℱ t = ⊥` for `t < 1 / 4`, `ℱ t = ⊤` for `t ≥ 1 / 4`), and an `ℱ`-adapted right-continuous
-jumping process `X`, the Borel début `hittingAfter X (Ico (1 / 2) 1) 0` is an `ℱ`-stopping time
-taking distinct finite values `1 / 2` (attained in `Ico (1 / 2) 1`) and `1` (not attained in
-`Ico (1 / 2) 1`). -/
+jumping process `X`, the Borel début `fun ω ↦ Function.hittingAfter (X · ω) (Ico (1 / 2) 1) 0` is an
+`ℱ`-stopping time taking distinct finite values `1 / 2` (attained in `Ico (1 / 2) 1`) and `1` (not
+attained in `Ico (1 / 2) 1`). -/
 theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
     let B : Set ℝ := Set.Ico (1 / 2 : ℝ) 1
     MeasurableSet B ∧ ¬ IsOpen B ∧ ¬ IsClosed B ∧
@@ -519,10 +530,10 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
         (P : Measure Bool) (_ : IsFiniteMeasure P) (_ : ℱ.IsRightContinuous) (_ : ℱ.IsComplete P)
         (X : ℝ≥0 → Bool → ℝ),
         ℱ 0 ≠ ℱ 1 ∧ Adapted ℱ X ∧ (∀ b, IsRightContinuous (fun t ↦ X t b)) ∧
-        IsStoppingTime ℱ (hittingAfter X B 0) ∧
-        hittingAfter X B 0 true = ((1 / 2 : ℝ≥0) : WithTop ℝ≥0) ∧
+        IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) B 0) ∧
+        Function.hittingAfter (X · true) B 0 = ((1 / 2 : ℝ≥0) : WithTop ℝ≥0) ∧
         X (1 / 2 : ℝ≥0) true ∈ B ∧
-        hittingAfter X B 0 false = ((1 : ℝ≥0) : WithTop ℝ≥0) ∧
+        Function.hittingAfter (X · false) B 0 = ((1 : ℝ≥0) : WithTop ℝ≥0) ∧
         X (1 : ℝ≥0) false ∉ B := by
   intro B
   have hB_meas : MeasurableSet B := measurableSet_Ico
@@ -581,7 +592,7 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
     have htrue : MeasurableSet[(⊥ : MeasurableSpace Bool)] ({true} : Set Bool) := by
       rw [← h0, heq, h1]; trivial
     rcases MeasurableSpace.measurableSet_bot_iff.mp htrue with hem | huniv
-    · exact singleton_ne_empty true hem
+    · exact (singleton_nonempty true).ne_empty hem
     · have hf : false ∈ ({true} : Set Bool) := huniv ▸ mem_univ false; simp at hf
   have hX_adap : Adapted ℱ X := fun t ↦ by
     by_cases ht : t < q
@@ -607,7 +618,7 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
         filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
         exact ite_eq_right fun hsq ↦ ht (hs.trans hsq)
       exact hg.continuousWithinAt.congr_of_eventuallyEq hev (ite_eq_right ht)
-  have hstop : IsStoppingTime ℱ (hittingAfter X B 0) :=
+  have hstop : IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) B 0) :=
     hX_adap.isStoppingTime_hittingAfter_of_measurableSet P hX_rc hB_meas 0
   have hX_true_mem : X (1 / 2 : ℝ≥0) true ∈ B := by
     have hnq : ¬ ((1 / 2 : ℝ≥0) < q) := by
@@ -618,10 +629,11 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
       norm_num
     rw [hval]
     exact ⟨le_rfl, by norm_num⟩
-  have hhit_true : hittingAfter X B 0 true = ((1 / 2 : ℝ≥0) : WithTop ℝ≥0) := by
+  have hhit_true : Function.hittingAfter (X · true) B 0 = ((1 / 2 : ℝ≥0) : WithTop ℝ≥0) := by
     refine le_antisymm
-      (hittingAfter_le_of_mem (u := X) (s := B) (n := 0) (i := 1 / 2) zero_le hX_true_mem) ?_
-    rw [← not_lt, hittingAfter_lt_iff]
+      (Function.hittingAfter_le_of_mem (f := (X · true)) (A := B) (t₀ := 0) (t := 1 / 2)
+        zero_le hX_true_mem) ?_
+    rw [← not_lt, Function.hittingAfter_lt_iff]
     rintro ⟨s, ⟨_, hs_lt⟩, hsB⟩
     have hs_real : (s : ℝ) < 1 / 2 := by exact_mod_cast hs_lt
     by_cases hsq : s < q
@@ -641,11 +653,11 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
     rw [hval]
     intro hmem
     exact lt_irrefl (1 : ℝ) hmem.2
-  have hhit_false : hittingAfter X B 0 false = ((1 : ℝ≥0) : WithTop ℝ≥0) := by
+  have hhit_false : Function.hittingAfter (X · false) B 0 = ((1 : ℝ≥0) : WithTop ℝ≥0) := by
     refine le_antisymm ?_ ?_
     · rw [← not_lt]
       intro hgt
-      cases hτ : hittingAfter X B 0 false with
+      cases hτ : Function.hittingAfter (X · false) B 0 with
       | top =>
         have hnq54 : ¬ ((5 / 4 : ℝ≥0) < q) := by
           rw [not_lt, ← NNReal.coe_le_coe]; norm_num [q]
@@ -658,7 +670,8 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
           rw [hval]
           exact ⟨by norm_num, by norm_num⟩
         have hle54 :=
-          hittingAfter_le_of_mem (u := X) (s := B) (n := 0) (i := 5 / 4) zero_le hmem54
+          Function.hittingAfter_le_of_mem (f := (X · false)) (A := B) (t₀ := 0) (t := 5 / 4)
+            zero_le hmem54
         rw [hτ] at hle54
         exact WithTop.coe_ne_top (top_le_iff.mp hle54)
       | coe r =>
@@ -689,10 +702,11 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
           rw [hval]
           exact ⟨by linarith, by linarith⟩
         have hle_s :=
-          hittingAfter_le_of_mem (u := X) (s := B) (n := 0) (i := s) zero_le hsB
+          Function.hittingAfter_le_of_mem (f := (X · false)) (A := B) (t₀ := 0) (t := s)
+            zero_le hsB
         rw [hτ] at hle_s
         exact (WithTop.coe_lt_coe.mpr hsr).not_ge hle_s
-    · rw [← not_lt, hittingAfter_lt_iff]
+    · rw [← not_lt, Function.hittingAfter_lt_iff]
       rintro ⟨s, ⟨_, hs_lt⟩, hsB⟩
       have hs_real : (s : ℝ) < 1 := by exact_mod_cast hs_lt
       by_cases hsq : s < q
@@ -712,15 +726,15 @@ theorem exists_isStoppingTime_hittingAfter_not_isOpen_not_isClosed :
 counting measure `P` and the `P`-complete filtration `ℱ 0 = ⊥`, `ℱ t = ⊤` (`t > 0`), the
 continuous `ℱ`-adapted process `X t b = if b then t else -t` and open Borel target `Ioi (0 : ℝ)`
 satisfy every hypothesis of `MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_measurableSet`
-except filtration right-continuity, yet `hittingAfter X (Ioi 0) 0` is **not** an `ℱ`-stopping
-time. -/
+except filtration right-continuity, yet `fun ω ↦ Function.hittingAfter (X · ω) (Ioi 0) 0` is
+**not** an `ℱ`-stopping time. -/
 theorem exists_not_isStoppingTime_hittingAfter_of_not_isRightContinuous :
     ∃ (ℱ : Filtration ℝ≥0 (⊤ : MeasurableSpace Bool))
       (P : Measure Bool) (_ : IsFiniteMeasure P) (_ : ℱ.IsComplete P)
       (X : ℝ≥0 → Bool → ℝ),
       ¬ ℱ.IsRightContinuous ∧ Adapted ℱ X ∧ (∀ b, Continuous (fun t ↦ X t b)) ∧
       (∀ b, IsRightContinuous (fun t ↦ X t b)) ∧
-      ¬ IsStoppingTime ℱ (hittingAfter X (Set.Ioi (0 : ℝ)) 0) := by
+      ¬ IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) (Set.Ioi (0 : ℝ)) 0) := by
   let ℱ : Filtration ℝ≥0 (⊤ : MeasurableSpace Bool) :=
     { seq := fun t ↦ if t = 0 then ⊥ else ⊤
       mono' := fun s t hst ↦ by
@@ -740,7 +754,7 @@ theorem exists_not_isStoppingTime_hittingAfter_of_not_isRightContinuous :
   have hnot_bot_true : ¬ MeasurableSet[(⊥ : MeasurableSpace Bool)] ({true} : Set Bool) := by
     intro h
     rcases MeasurableSpace.measurableSet_bot_iff.mp h with hem | huniv
-    · exact singleton_ne_empty true hem
+    · exact (singleton_nonempty true).ne_empty hem
     · have hf : false ∈ ({true} : Set Bool) := huniv ▸ mem_univ false; simp at hf
   have hF0 : ℱ 0 = ⊥ := ite_eq_left rfl
   have hℱ_not_rc : ¬ ℱ.IsRightContinuous := by
@@ -769,14 +783,15 @@ theorem exists_not_isStoppingTime_hittingAfter_of_not_isRightContinuous :
     · exact NNReal.continuous_coe
   have hX_rc (b : Bool) : IsRightContinuous (fun t ↦ X t b) := fun t ↦
     (hX_cont b).continuousWithinAt
-  have hhit_true : hittingAfter X (Set.Ioi (0 : ℝ)) 0 true = ((0 : ℝ≥0) : WithTop ℝ≥0) := by
-    refine le_antisymm ?_ (le_hittingAfter true)
+  have hhit_true : Function.hittingAfter (X · true) (Set.Ioi (0 : ℝ)) 0 =
+      ((0 : ℝ≥0) : WithTop ℝ≥0) := by
+    refine le_antisymm ?_ (Function.le_hittingAfter fun _ hs _ ↦ WithTop.coe_le_coe.mpr hs)
     rw [← not_lt]
     intro hpos
-    cases hτ : hittingAfter X (Set.Ioi (0 : ℝ)) 0 true with
+    cases hτ : Function.hittingAfter (X · true) (Set.Ioi (0 : ℝ)) 0 with
     | top =>
-      have hle1 := hittingAfter_le_of_mem (u := X) (s := Set.Ioi (0 : ℝ)) (n := 0) (i := 1)
-        (ω := true) zero_le (by simp [X])
+      have hle1 := Function.hittingAfter_le_of_mem (f := (X · true)) (A := Set.Ioi (0 : ℝ))
+        (t₀ := 0) (t := 1) zero_le (by simp [X])
       rw [hτ] at hle1
       exact WithTop.coe_ne_top (top_le_iff.mp hle1)
     | coe r =>
@@ -787,20 +802,22 @@ theorem exists_not_isStoppingTime_hittingAfter_of_not_isRightContinuous :
       have hsr : r / 2 < r := by
         have hr_real : (0 : ℝ) < (r : ℝ) := by exact_mod_cast hr
         rw [← NNReal.coe_lt_coe]; push_cast; linarith
-      have hle_half := hittingAfter_le_of_mem (u := X) (s := Set.Ioi (0 : ℝ)) (n := 0)
-        (i := r / 2) (ω := true) zero_le (by simpa [X, mem_Ioi] using hs_pos)
+      have hle_half := Function.hittingAfter_le_of_mem (f := (X · true)) (A := Set.Ioi (0 : ℝ))
+        (t₀ := 0) (t := r / 2) zero_le (by simpa [X, mem_Ioi] using hs_pos)
       rw [hτ] at hle_half
       exact (WithTop.coe_lt_coe.mpr hsr).not_ge hle_half
-  have hhit_false : hittingAfter X (Set.Ioi (0 : ℝ)) 0 false = ⊤ := by
-    rw [hittingAfter_eq_top_iff]
+  have hhit_false : Function.hittingAfter (X · false) (Set.Ioi (0 : ℝ)) 0 = ⊤ := by
+    rw [Function.hittingAfter_eq_top_iff]
     intro s _
     simp only [X, Bool.false_eq_true, ↓reduceIte, mem_Ioi, not_lt]
     exact neg_nonpos.mpr s.coe_nonneg
-  have hnot_stop : ¬ IsStoppingTime ℱ (hittingAfter X (Set.Ioi (0 : ℝ)) 0) := by
+  have hnot_stop :
+      ¬ IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) (Set.Ioi (0 : ℝ)) 0) := by
     intro hst
     have h0 := hst 0
     have hset :
-        {b : Bool | hittingAfter X (Set.Ioi (0 : ℝ)) 0 b ≤ ((0 : ℝ≥0) : WithTop ℝ≥0)} = {true} := by
+        {b : Bool | Function.hittingAfter (X · b) (Set.Ioi (0 : ℝ)) 0 ≤
+          ((0 : ℝ≥0) : WithTop ℝ≥0)} = {true} := by
       ext b
       cases b <;> simp [hhit_true, hhit_false]
     rw [hset, hF0] at h0

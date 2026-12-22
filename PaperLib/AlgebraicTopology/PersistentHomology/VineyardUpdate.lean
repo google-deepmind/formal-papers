@@ -1,37 +1,40 @@
 module
 
 public import PaperLib.AlgebraicTopology.PersistentHomology.RUDecomposition
+public import Mathlib.LinearAlgebra.Matrix.Permutation
+
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
-# Swap Permutation Matrices and the Vineyard $RU$ Update Operator
+# Adjacent Swap Conjugation and the Vineyard $RU$ Update Operator
 
-This module develops swap permutation matrices, elementary transvection involutions, adjacent
-conjugation of strictly upper-triangular square-zero differential matrices, pivot-column lookup,
-and the algebraic properties of the Cohen-Steiner--Edelsbrunner--Morozov four-case vineyard $RU$
-update operator over `ZMod 2` under standard Lean axioms.
+This module develops swap permutation conjugation (using Mathlib's `Equiv.Perm.permMatrix`),
+elementary transvection involutions, adjacent conjugation of strictly upper-triangular square-zero
+differential matrices, pivot-column lookup, and the algebraic properties of the
+Cohen-Steiner--Edelsbrunner--Morozov four-case vineyard $RU$ update operator over `ZMod 2` under
+standard Lean axioms.
 
 Given an `n × n` strictly upper-triangular square-zero differential matrix `D` over a field `F`
-with an $RU$ decomposition `D = R * U` and `D k ⟨k.1 + 1, hk⟩ = 0`, conjugating `D` by the
-adjacent swap permutation matrix `P = Matrix.swapPermMatrix F k ⟨k.1 + 1, hk⟩` preserves strict
+with an $RU$ decomposition `D = R * U` and `D k ⟨k.val + 1, hk⟩ = 0`, conjugating `D` by the
+adjacent swap permutation matrix `P = (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix F` preserves strict
 upper-triangularity and square-zero, and forces the `2 × 2` principal block of `R` on
-`{k, ⟨k.1 + 1, hk⟩}` to vanish. Over `ZMod 2`, the operators `Matrix.vineyardUpdateR` and
+`{k, ⟨k.val + 1, hk⟩}` to vanish. Over `ZMod 2`, the operators `Matrix.vineyardUpdateR` and
 `Matrix.vineyardUpdateU` satisfy `R' * U' = P * (R * U) * P`, preserve unit upper-triangularity
 of `U`, and factor through at most two elementary column additions on `P * R * P` and at most two
 elementary row additions on `P * U * P`.
 
 ## Main declarations
 
-* `Matrix.swapPermMatrix`, `Matrix.swapPermMatrix_def`, `Matrix.swapPermMatrix_apply`,
-  `Matrix.swapPermMatrix_self`, `Matrix.swapPermMatrix_comm`, `Matrix.transpose_swapPermMatrix`,
-  `Matrix.swapPermMatrix_mul_apply`, `Matrix.mul_swapPermMatrix_apply`,
-  `Matrix.swapPermMatrix_mul_self`, `Matrix.conj_swapPermMatrix_apply`: swap permutation matrices.
+* `Matrix.permMatrix_swap_mul_apply`, `Matrix.mul_permMatrix_swap_apply`,
+  `Matrix.permMatrix_swap_mul_self`, `Matrix.conj_permMatrix_swap_apply`: swap permutation matrix
+  multiplication and conjugation helpers over `Equiv.Perm.permMatrix`.
 * `Matrix.mul_one_add_single_apply_same`, `Matrix.mul_one_add_single_apply_of_ne`,
   `Matrix.one_add_single_mul_apply_same`, `Matrix.one_add_single_mul_apply_of_ne`,
   `Matrix.isUpperUnitriangular_one_add_single`, `Matrix.one_add_single_mul_self`,
   `Matrix.isUnit_one_add_single`: elementary transvections and `ZMod 2` involutions.
-* `Matrix.conj_swapPermMatrix_mul_self_eq_zero`,
-  `Matrix.isStrictlyUpperTriangular_conj_swapPermMatrix_iff`,
-  `Matrix.isStrictlyUpperTriangular_conj_swapPermMatrix`,
+* `Matrix.conj_permMatrix_swap_mul_self_eq_zero`,
+  `Matrix.isStrictlyUpperTriangular_conj_permMatrix_swap_iff`,
+  `Matrix.isStrictlyUpperTriangular_conj_permMatrix_swap`,
   `Matrix.IsRUDecomposition.apply_adj_eq_zero`, `Matrix.IsRUDecomposition.adj_block_eq_zero`:
   adjacent conjugation of differential matrices and vanishing of the `2 × 2` block of `R`.
 * `Matrix.pivotCol`, `Matrix.pivotCol_def`, `Matrix.pivotCol_eq_none_iff`,
@@ -44,6 +47,11 @@ elementary row additions on `P * U * P`.
 * `Matrix.vineyardUpdateR_mul_vineyardUpdateU`, `Matrix.IsUpperUnitriangular.vineyardUpdateU`,
   `Matrix.exists_elementary_vineyardUpdate`: algebraic factorization, preservation of unit
   upper-triangularity, and bounded-rank elementary factorization.
+
+## References
+
+* Abigail Hickok, *Computing Persistence Diagram Bundles*, arXiv:2210.06424 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,77 +62,37 @@ namespace Matrix
 
 section SwapPerm
 
-/-- The permutation matrix on `Fin n` with entries in `R₀` associated to `Equiv.swap i j`, having
-entry `1` when `r = Equiv.swap i j s` and `0` otherwise. -/
-def swapPermMatrix {n : ℕ} (R₀ : Type*) [Zero R₀] [One R₀] (i j : Fin n) :
-    Matrix (Fin n) (Fin n) R₀ :=
-  Matrix.of fun r s ↦ if r = Equiv.swap i j s then 1 else 0
+private lemma permMatrixHom_swap {n : ℕ} (R₀ : Type*) [NonAssocSemiring R₀] (i j : Fin n) :
+    Matrix.permMatrixHom (R := R₀) (Equiv.swap i j) = (Equiv.swap i j).permMatrix R₀ := by
+  rw [Matrix.permMatrixHom_apply, Equiv.Perm.inv_def, Equiv.symm_swap]
 
-/-- Definitional unfolding of `Matrix.swapPermMatrix`. -/
-theorem swapPermMatrix_def {n : ℕ} (R₀ : Type*) [Zero R₀] [One R₀] (i j : Fin n) :
-    swapPermMatrix R₀ i j = Matrix.of fun r s ↦ if r = Equiv.swap i j s then 1 else 0 := by
-  rfl
-
-/-- Entrywise evaluation of `Matrix.swapPermMatrix`. -/
+/-- Left multiplication by `(Equiv.swap i j).permMatrix R₀` permutes rows by `Equiv.swap i j`. -/
 @[simp, grind =]
-theorem swapPermMatrix_apply {n : ℕ} (R₀ : Type*) [Zero R₀] [One R₀] (i j r s : Fin n) :
-    swapPermMatrix R₀ i j r s = if r = Equiv.swap i j s then 1 else 0 := by
-  rfl
-
-/-- The swap permutation matrix of `(i, i)` is the identity matrix. -/
-@[simp]
-theorem swapPermMatrix_self {n : ℕ} (R₀ : Type*) [Zero R₀] [One R₀] (i : Fin n) :
-    swapPermMatrix R₀ i i = 1 := by
-  ext r s; simp [Matrix.one_apply]
-
-/-- `Matrix.swapPermMatrix` is symmetric in the swapped indices `i` and `j`. -/
-theorem swapPermMatrix_comm {n : ℕ} (R₀ : Type*) [Zero R₀] [One R₀] (i j : Fin n) :
-    swapPermMatrix R₀ i j = swapPermMatrix R₀ j i := by
-  ext r s; simp [Equiv.swap_comm]
-
-/-- Every swap permutation matrix is symmetric under matrix transposition. -/
-theorem transpose_swapPermMatrix {n : ℕ} (R₀ : Type*) [Zero R₀] [One R₀] (i j : Fin n) :
-    (swapPermMatrix R₀ i j)ᵀ = swapPermMatrix R₀ i j := by
-  ext r s
-  simp only [Matrix.transpose_apply, swapPermMatrix_apply]
-  have heq : (s = Equiv.swap i j r) ↔ (r = Equiv.swap i j s) :=
-    ⟨fun h ↦ by rw [h, Equiv.swap_apply_self], fun h ↦ by rw [h, Equiv.swap_apply_self]⟩
-  simp [heq]
-
-/-- Left multiplication by `swapPermMatrix R₀ i j` permutes rows by `Equiv.swap i j`. -/
-@[simp, grind =]
-theorem swapPermMatrix_mul_apply {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀] (i j : Fin n)
+theorem permMatrix_swap_mul_apply {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀] (i j : Fin n)
     (A : Matrix (Fin n) (Fin n) R₀) (r s : Fin n) :
-    (swapPermMatrix R₀ i j * A) r s = A (Equiv.swap i j r) s := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (Equiv.swap i j r)]
-  · simp
-  · intro l _ hl
-    have hne : r ≠ Equiv.swap i j l := fun h ↦ hl (by rw [h, Equiv.swap_apply_self])
-    simp [hne]
-  · exact fun h ↦ absurd (Finset.mem_univ _) h
+    ((Equiv.swap i j).permMatrix R₀ * A) r s = A (Equiv.swap i j r) s := by
+  rw [← permMatrixHom_swap, Matrix.permMatrixHom_mul_apply, Equiv.symm_swap]
 
-/-- Right multiplication by `swapPermMatrix R₀ i j` permutes columns by `Equiv.swap i j`. -/
+/-- Right multiplication by `(Equiv.swap i j).permMatrix R₀` permutes columns by `Equiv.swap i j`.
+-/
 @[simp, grind =]
-theorem mul_swapPermMatrix_apply {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀] (i j : Fin n)
+theorem mul_permMatrix_swap_apply {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀] (i j : Fin n)
     (A : Matrix (Fin n) (Fin n) R₀) (r s : Fin n) :
-    (A * swapPermMatrix R₀ i j) r s = A r (Equiv.swap i j s) := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (Equiv.swap i j s)]
-  · simp
-  · intro l _ hl; simp [hl]
-  · exact fun h ↦ absurd (Finset.mem_univ _) h
+    (A * (Equiv.swap i j).permMatrix R₀) r s = A r (Equiv.swap i j s) := by
+  rw [← permMatrixHom_swap, Matrix.mul_permMatrixHom_apply]
 
 /-- Every swap permutation matrix is an involution (`P * P = 1`). -/
 @[simp]
-theorem swapPermMatrix_mul_self {n : ℕ} (R₀ : Type*) [NonAssocSemiring R₀] (i j : Fin n) :
-    swapPermMatrix R₀ i j * swapPermMatrix R₀ i j = 1 := by
-  ext r s; simp [Matrix.one_apply]
+theorem permMatrix_swap_mul_self {n : ℕ} (R₀ : Type*) [NonAssocSemiring R₀] (i j : Fin n) :
+    (Equiv.swap i j).permMatrix R₀ * (Equiv.swap i j).permMatrix R₀ = 1 := by
+  rw [← Matrix.permMatrix_mul, Equiv.swap_mul_self, Matrix.permMatrix_one]
 
-/-- Conjugating `A` by `swapPermMatrix R₀ i j` permutes both rows and columns by `Equiv.swap i j`.
--/
+/-- Conjugating `A` by `(Equiv.swap i j).permMatrix R₀` permutes both rows and columns by
+`Equiv.swap i j`. -/
 @[grind =]
-theorem conj_swapPermMatrix_apply {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀] (i j : Fin n)
+theorem conj_permMatrix_swap_apply {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀] (i j : Fin n)
     (A : Matrix (Fin n) (Fin n) R₀) (r s : Fin n) :
-    (swapPermMatrix R₀ i j * A * swapPermMatrix R₀ i j) r s =
+    ((Equiv.swap i j).permMatrix R₀ * A * (Equiv.swap i j).permMatrix R₀) r s =
       A (Equiv.swap i j r) (Equiv.swap i j s) := by
   simp
 
@@ -164,7 +132,7 @@ theorem isUpperUnitriangular_one_add_single {n : ℕ} {R₀ : Type*} [AddCommGro
     {p q : Fin n} (hpq : p < q) (a : R₀) :
     (1 + Matrix.single p q a).IsUpperUnitriangular := by
   rw [← isStrictlyUpperTriangular_sub_one_iff_isUpperUnitriangular, add_sub_cancel_left]
-  exact isStrictlyBlockTriangular_single (b := id) hpq a
+  exact strictBlockTriangular_single (b := id) hpq a
 
 private lemma zmod_two_add_self (x : ZMod 2) : x + x = 0 := by fin_cases x <;> rfl
 
@@ -199,83 +167,83 @@ end Elementary
 
 section AdjacentConjugation
 
-private lemma adjSwap_val {n : ℕ} {k : Fin n} (hk : k.1 + 1 < n) (x : Fin n) :
-    (Equiv.swap k ⟨k.1 + 1, hk⟩ x).1 =
-      if x.1 = k.1 then k.1 + 1 else if x.1 = k.1 + 1 then k.1 else x.1 := by
+private lemma adjSwap_val {n : ℕ} {k : Fin n} (hk : k.val + 1 < n) (x : Fin n) :
+    (Equiv.swap k ⟨k.val + 1, hk⟩ x).val =
+      if x.val = k.val then k.val + 1 else if x.val = k.val + 1 then k.val else x.val := by
   by_cases hxk : x = k
   · subst x; simp
-  · have hxk_val : x.1 ≠ k.1 := Fin.val_ne_of_ne hxk
-    by_cases hxk' : x = ⟨k.1 + 1, hk⟩
+  · have hxk_val : x.val ≠ k.val := Fin.val_ne_of_ne hxk
+    by_cases hxk' : x = ⟨k.val + 1, hk⟩
     · subst x; simp
-    · have hxk'_val : x.1 ≠ k.1 + 1 := fun hv ↦ hxk' (Fin.ext hv)
+    · have hxk'_val : x.val ≠ k.val + 1 := fun hv ↦ hxk' (Fin.ext hv)
       rw [Equiv.swap_apply_of_ne_of_ne hxk hxk']
       simp [hxk_val, hxk'_val]
 
-private lemma adjSwap_lt_of_lt {n : ℕ} {k : Fin n} (hk : k.1 + 1 < n) {s r : Fin n}
-    (hsr : s < r) (hne : ¬ (s = k ∧ r = ⟨k.1 + 1, hk⟩)) :
-    Equiv.swap k ⟨k.1 + 1, hk⟩ s < Equiv.swap k ⟨k.1 + 1, hk⟩ r := by
-  have hne_val : ¬ (s.1 = k.1 ∧ r.1 = k.1 + 1) := fun ⟨h1, h2⟩ ↦ hne ⟨Fin.ext h1, Fin.ext h2⟩
-  have hsr_val : s.1 < r.1 := hsr
+private lemma adjSwap_lt_of_lt {n : ℕ} {k : Fin n} (hk : k.val + 1 < n) {s r : Fin n}
+    (hsr : s < r) (hne : ¬ (s = k ∧ r = ⟨k.val + 1, hk⟩)) :
+    Equiv.swap k ⟨k.val + 1, hk⟩ s < Equiv.swap k ⟨k.val + 1, hk⟩ r := by
+  have hne_val : ¬ (s.val = k.val ∧ r.val = k.val + 1) :=
+    fun ⟨h1, h2⟩ ↦ hne ⟨Fin.ext h1, Fin.ext h2⟩
+  have hsr_val : s.val < r.val := hsr
   rw [Fin.lt_def, adjSwap_val hk s, adjSwap_val hk r]
   split_ifs <;> omega
 
 /-- Conjugating a square-zero matrix `D` by any swap permutation matrix preserves square-zero. -/
-theorem conj_swapPermMatrix_mul_self_eq_zero {n : ℕ} {R₀ : Type*} [Semiring R₀]
+theorem conj_permMatrix_swap_mul_self_eq_zero {n : ℕ} {R₀ : Type*} [Semiring R₀]
     {D : Matrix (Fin n) (Fin n) R₀} (hD_sq : D * D = 0) (i j : Fin n) :
-    (swapPermMatrix R₀ i j * D * swapPermMatrix R₀ i j) *
-      (swapPermMatrix R₀ i j * D * swapPermMatrix R₀ i j) = 0 := by
-  let P := swapPermMatrix R₀ i j
+    ((Equiv.swap i j).permMatrix R₀ * D * (Equiv.swap i j).permMatrix R₀) *
+      ((Equiv.swap i j).permMatrix R₀ * D * (Equiv.swap i j).permMatrix R₀) = 0 := by
+  let P := (Equiv.swap i j).permMatrix R₀
   calc
     (P * D * P) * (P * D * P) = P * D * (P * P) * D * P := by simp only [Matrix.mul_assoc]
-    _ = P * (D * D) * P := by rw [swapPermMatrix_mul_self, Matrix.mul_one, Matrix.mul_assoc P D D]
+    _ = P * (D * D) * P := by
+        rw [permMatrix_swap_mul_self, Matrix.mul_one, Matrix.mul_assoc P D D]
     _ = 0 := by rw [hD_sq, Matrix.mul_zero, Matrix.zero_mul]
 
 /-- For a strictly upper-triangular matrix `D`, the adjacent swap conjugate `P * D * P` at
-`(k, ⟨k.1 + 1, hk⟩)` is strictly upper-triangular if and only if `D k ⟨k.1 + 1, hk⟩ = 0`. -/
-theorem isStrictlyUpperTriangular_conj_swapPermMatrix_iff {n : ℕ} {R₀ : Type*}
+`(k, ⟨k.val + 1, hk⟩)` is strictly upper-triangular if and only if `D k ⟨k.val + 1, hk⟩ = 0`. -/
+theorem isStrictlyUpperTriangular_conj_permMatrix_swap_iff {n : ℕ} {R₀ : Type*}
     [NonAssocSemiring R₀] {D : Matrix (Fin n) (Fin n) R₀}
-    (hD_strict : D.IsStrictlyUpperTriangular) (k : Fin n) (hk : k.1 + 1 < n) :
-    (swapPermMatrix R₀ k ⟨k.1 + 1, hk⟩ * D *
-      swapPermMatrix R₀ k ⟨k.1 + 1, hk⟩).IsStrictlyUpperTriangular ↔
-      D k ⟨k.1 + 1, hk⟩ = 0 := by
-  let k' : Fin n := ⟨k.1 + 1, hk⟩
-  let P := swapPermMatrix R₀ k k'
-  refine ⟨fun hconj ↦ ?_, fun hD_adj ↦ isStrictlyUpperTriangular_iff_le.mpr fun r s hsr ↦ ?_⟩
+    (hD_strict : D.IsStrictlyUpperTriangular) (k : Fin n) (hk : k.val + 1 < n) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix R₀ * D *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix R₀).IsStrictlyUpperTriangular ↔
+      D k ⟨k.val + 1, hk⟩ = 0 := by
+  let k' : Fin n := ⟨k.val + 1, hk⟩
+  let P := (Equiv.swap k k').permMatrix R₀
+  refine ⟨fun hconj ↦ ?_, fun hD_adj r s hsr ↦ ?_⟩
   · have h0 : (P * D * P) k' k = 0 :=
-      isStrictlyUpperTriangular_iff_le.mp hconj (Fin.le_def.mpr (Nat.le_succ k.1))
+      hconj (Fin.le_def.mpr (Nat.le_succ k.val))
     simpa [P, k'] using h0
-  · simp only [conj_swapPermMatrix_apply]
+  · simp only [conj_permMatrix_swap_apply]
     rcases eq_or_lt_of_le hsr with rfl | hlt
-    · exact hD_strict.diag_eq_zero _
+    · exact hD_strict le_rfl
     · by_cases hpair : s = k ∧ r = k'
       · rcases hpair with ⟨rfl, rfl⟩; simpa [k'] using hD_adj
-      · exact isStrictlyUpperTriangular_iff_le.mp hD_strict
-          (le_of_lt (adjSwap_lt_of_lt hk hlt hpair))
+      · exact hD_strict (le_of_lt (adjSwap_lt_of_lt hk hlt hpair))
 
 /-- Conjugating a strictly upper-triangular matrix `D` by the adjacent swap permutation matrix at
-`(k, ⟨k.1 + 1, hk⟩)` preserves strict upper-triangularity when `D k ⟨k.1 + 1, hk⟩ = 0`. -/
-theorem isStrictlyUpperTriangular_conj_swapPermMatrix {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀]
-    {D : Matrix (Fin n) (Fin n) R₀} {k : Fin n} {hk : k.1 + 1 < n}
-    (hD_strict : D.IsStrictlyUpperTriangular) (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0) :
-    (swapPermMatrix R₀ k ⟨k.1 + 1, hk⟩ * D *
-      swapPermMatrix R₀ k ⟨k.1 + 1, hk⟩).IsStrictlyUpperTriangular :=
-  (isStrictlyUpperTriangular_conj_swapPermMatrix_iff hD_strict k hk).mpr hD_adj
+`(k, ⟨k.val + 1, hk⟩)` preserves strict upper-triangularity when `D k ⟨k.val + 1, hk⟩ = 0`. -/
+theorem isStrictlyUpperTriangular_conj_permMatrix_swap {n : ℕ} {R₀ : Type*} [NonAssocSemiring R₀]
+    {D : Matrix (Fin n) (Fin n) R₀} {k : Fin n} {hk : k.val + 1 < n}
+    (hD_strict : D.IsStrictlyUpperTriangular) (hD_adj : D k ⟨k.val + 1, hk⟩ = 0) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix R₀ * D *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix R₀).IsStrictlyUpperTriangular :=
+  (isStrictlyUpperTriangular_conj_permMatrix_swap_iff hD_strict k hk).mpr hD_adj
 
 /-- If `D` is strictly upper-triangular, `D = R * U` is an $RU$ decomposition over a field `F`,
-and `D k ⟨k.1 + 1, hk⟩ = 0`, then `R k ⟨k.1 + 1, hk⟩ = 0`. -/
+and `D k ⟨k.val + 1, hk⟩ = 0`, then `R k ⟨k.val + 1, hk⟩ = 0`. -/
 theorem IsRUDecomposition.apply_adj_eq_zero {n : ℕ} {F : Type*} [Field F]
     {D R U : Matrix (Fin n) (Fin n) F} (hRU : D.IsRUDecomposition R U)
-    (hD_strict : D.IsStrictlyUpperTriangular) {k : Fin n} {hk : k.1 + 1 < n}
-    (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0) :
-    R k ⟨k.1 + 1, hk⟩ = 0 := by
-  let k' : Fin n := ⟨k.1 + 1, hk⟩
+    (hD_strict : D.IsStrictlyUpperTriangular) {k : Fin n} {hk : k.val + 1 < n}
+    (hD_adj : D k ⟨k.val + 1, hk⟩ = 0) :
+    R k ⟨k.val + 1, hk⟩ = 0 := by
+  let k' : Fin n := ⟨k.val + 1, hk⟩
   have hR_strict : R.IsStrictlyUpperTriangular := hRU.isStrictlyUpperTriangular_left hD_strict
   have hexp : D k k' = R k k' * U k' k' := by
     rw [hRU.eq_mul, Matrix.mul_apply, Finset.sum_eq_single k']
     · intro s _ hsk'
       rcases lt_or_gt_of_ne hsk' with hlt | hgt
-      · rw [isStrictlyUpperTriangular_iff_le.mp hR_strict
-          (Fin.le_def.mpr (Nat.lt_succ_iff.mp hlt)), zero_mul]
+      · rw [hR_strict (Fin.le_def.mpr (Nat.lt_succ_iff.mp hlt)), zero_mul]
       · rw [hRU.isUpperTriangular hgt, mul_zero]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [hD_adj] at hexp
@@ -283,18 +251,17 @@ theorem IsRUDecomposition.apply_adj_eq_zero {n : ℕ} {F : Type*} [Field F]
     ((isUnit_iff_forall_diag_ne_zero hRU.isUpperTriangular).mp hRU.isUnit k')
 
 /-- **Vanishing principal $2 \times 2$ block of `R`.** If `D` is strictly upper-triangular,
-`D = R * U` is an $RU$ decomposition over a field `F`, and `D k ⟨k.1 + 1, hk⟩ = 0`, then all four
-entries of `R` on `{k, ⟨k.1 + 1, hk⟩} × {k, ⟨k.1 + 1, hk⟩}` vanish. -/
+`D = R * U` is an $RU$ decomposition over a field `F`, and `D k ⟨k.val + 1, hk⟩ = 0`, then all four
+entries of `R` on `{k, ⟨k.val + 1, hk⟩} × {k, ⟨k.val + 1, hk⟩}` vanish. -/
 theorem IsRUDecomposition.adj_block_eq_zero {n : ℕ} {F : Type*} [Field F]
     {D R U : Matrix (Fin n) (Fin n) F} (hRU : D.IsRUDecomposition R U)
-    (hD_strict : D.IsStrictlyUpperTriangular) {k : Fin n} {hk : k.1 + 1 < n}
-    (hD_adj : D k ⟨k.1 + 1, hk⟩ = 0) :
-    R k k = 0 ∧ R k ⟨k.1 + 1, hk⟩ = 0 ∧
-      R ⟨k.1 + 1, hk⟩ k = 0 ∧ R ⟨k.1 + 1, hk⟩ ⟨k.1 + 1, hk⟩ = 0 := by
+    (hD_strict : D.IsStrictlyUpperTriangular) {k : Fin n} {hk : k.val + 1 < n}
+    (hD_adj : D k ⟨k.val + 1, hk⟩ = 0) :
+    R k k = 0 ∧ R k ⟨k.val + 1, hk⟩ = 0 ∧
+      R ⟨k.val + 1, hk⟩ k = 0 ∧ R ⟨k.val + 1, hk⟩ ⟨k.val + 1, hk⟩ = 0 := by
   have hR_strict : R.IsStrictlyUpperTriangular := hRU.isStrictlyUpperTriangular_left hD_strict
-  exact ⟨hR_strict.diag_eq_zero k, hRU.apply_adj_eq_zero hD_strict hD_adj,
-    isStrictlyUpperTriangular_iff_le.mp hR_strict (Fin.le_def.mpr (Nat.le_succ k.1)),
-    hR_strict.diag_eq_zero ⟨k.1 + 1, hk⟩⟩
+  exact ⟨hR_strict le_rfl, hRU.apply_adj_eq_zero hD_strict hD_adj,
+    hR_strict (Fin.le_def.mpr (Nat.le_succ k.val)), hR_strict le_rfl⟩
 
 end AdjacentConjugation
 
@@ -357,11 +324,11 @@ end PivotCol
 section VineyardDefs
 
 /-- The Cohen-Steiner--Edelsbrunner--Morozov four-case vineyard updated reduced factor `R'` over
-`ZMod 2` for the adjacent transposition `k ↔ ⟨k.1 + 1, hk⟩`. -/
+`ZMod 2` for the adjacent transposition `k ↔ ⟨k.val + 1, hk⟩`. -/
 noncomputable def vineyardUpdateR {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) : Matrix (Fin n) (Fin n) (ZMod 2) :=
-  let k' : Fin n := ⟨k.1 + 1, hk⟩
-  let P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+    (k : Fin n) (hk : k.val + 1 < n) : Matrix (Fin n) (Fin n) (ZMod 2) :=
+  let k' : Fin n := ⟨k.val + 1, hk⟩
+  let P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   let L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
   let T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
   match R.colLow k, R.colLow k' with
@@ -378,10 +345,10 @@ noncomputable def vineyardUpdateR {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 
 
 /-- Definitional unfolding of `Matrix.vineyardUpdateR`. -/
 theorem vineyardUpdateR_def {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) :
+    (k : Fin n) (hk : k.val + 1 < n) :
     vineyardUpdateR R U k hk =
-      let k' : Fin n := ⟨k.1 + 1, hk⟩
-      let P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+      let k' : Fin n := ⟨k.val + 1, hk⟩
+      let P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
       let L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
       let T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
       match R.colLow k, R.colLow k' with
@@ -399,11 +366,11 @@ theorem vineyardUpdateR_def {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
   rfl
 
 /-- The Cohen-Steiner--Edelsbrunner--Morozov four-case vineyard updated unit upper-triangular
-factor `U'` over `ZMod 2` for the adjacent transposition `k ↔ ⟨k.1 + 1, hk⟩`. -/
+factor `U'` over `ZMod 2` for the adjacent transposition `k ↔ ⟨k.val + 1, hk⟩`. -/
 noncomputable def vineyardUpdateU {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) : Matrix (Fin n) (Fin n) (ZMod 2) :=
-  let k' : Fin n := ⟨k.1 + 1, hk⟩
-  let P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+    (k : Fin n) (hk : k.val + 1 < n) : Matrix (Fin n) (Fin n) (ZMod 2) :=
+  let k' : Fin n := ⟨k.val + 1, hk⟩
+  let P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   let L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
   let T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
   let U₁ : Matrix (Fin n) (Fin n) (ZMod 2) :=
@@ -421,10 +388,10 @@ noncomputable def vineyardUpdateU {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 
 
 /-- Definitional unfolding of `Matrix.vineyardUpdateU`. -/
 theorem vineyardUpdateU_def {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) :
+    (k : Fin n) (hk : k.val + 1 < n) :
     vineyardUpdateU R U k hk =
-      let k' : Fin n := ⟨k.1 + 1, hk⟩
-      let P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+      let k' : Fin n := ⟨k.val + 1, hk⟩
+      let P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
       let L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
       let T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
       let U₁ : Matrix (Fin n) (Fin n) (ZMod 2) :=
@@ -445,54 +412,54 @@ theorem vineyardUpdateU_def {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
   rfl
 
 /-- Evaluation of `Matrix.vineyardUpdateR` in the positive--positive case
-(`R.colLow k = none` and `R.colLow ⟨k.1 + 1, hk⟩ = none`). -/
+(`R.colLow k = none` and `R.colLow ⟨k.val + 1, hk⟩ = none`). -/
 theorem vineyardUpdateR_of_none_none {n : ℕ} {R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n} (hk0 : R.colLow k = none)
-    (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = none) :
+    {k : Fin n} {hk : k.val + 1 < n} (hk0 : R.colLow k = none)
+    (hk1 : R.colLow ⟨k.val + 1, hk⟩ = none) :
     vineyardUpdateR R U k hk =
-      let P := swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩
-      match R.pivotCol k, R.pivotCol ⟨k.1 + 1, hk⟩ with
+      let P := (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)
+      match R.pivotCol k, R.pivotCol ⟨k.val + 1, hk⟩ with
       | some l, some m =>
-        if ⟨k.1 + 1, hk⟩ < l ∧ ⟨k.1 + 1, hk⟩ < m ∧ R k m = 1 then
+        if ⟨k.val + 1, hk⟩ < l ∧ ⟨k.val + 1, hk⟩ < m ∧ R k m = 1 then
           (P * R * P) * (1 + Matrix.single (min l m) (max l m) 1)
         else P * R * P
       | _, _ => P * R * P := by
   rw [vineyardUpdateR_def]; simp only [hk0, hk1]
 
 /-- Evaluation of `Matrix.vineyardUpdateR` in the negative--negative case
-(`R.colLow k = some i₀` and `R.colLow ⟨k.1 + 1, hk⟩ = some i₁`). -/
+(`R.colLow k = some i₀` and `R.colLow ⟨k.val + 1, hk⟩ = some i₁`). -/
 theorem vineyardUpdateR_of_some_some {n : ℕ} {R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k i₀ i₁ : Fin n} {hk : k.1 + 1 < n} (hk0 : R.colLow k = some i₀)
-    (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = some i₁) :
+    {k i₀ i₁ : Fin n} {hk : k.val + 1 < n} (hk0 : R.colLow k = some i₀)
+    (hk1 : R.colLow ⟨k.val + 1, hk⟩ = some i₁) :
     vineyardUpdateR R U k hk =
-      let P := swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩
-      if U k ⟨k.1 + 1, hk⟩ = 1 then
-        if i₀ < i₁ then (P * R * P) * (1 + Matrix.single ⟨k.1 + 1, hk⟩ k 1)
-        else (P * R * P) * (1 + Matrix.single ⟨k.1 + 1, hk⟩ k 1) *
-          (1 + Matrix.single k ⟨k.1 + 1, hk⟩ 1)
+      let P := (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)
+      if U k ⟨k.val + 1, hk⟩ = 1 then
+        if i₀ < i₁ then (P * R * P) * (1 + Matrix.single ⟨k.val + 1, hk⟩ k 1)
+        else (P * R * P) * (1 + Matrix.single ⟨k.val + 1, hk⟩ k 1) *
+          (1 + Matrix.single k ⟨k.val + 1, hk⟩ 1)
       else P * R * P := by
   rw [vineyardUpdateR_def]; simp only [hk0, hk1]
 
 /-- Evaluation of `Matrix.vineyardUpdateR` in the positive--negative case
-(`R.colLow k = none` and `R.colLow ⟨k.1 + 1, hk⟩ = some i₁`). -/
+(`R.colLow k = none` and `R.colLow ⟨k.val + 1, hk⟩ = some i₁`). -/
 theorem vineyardUpdateR_of_none_some {n : ℕ} {R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k i₁ : Fin n} {hk : k.1 + 1 < n} (hk0 : R.colLow k = none)
-    (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = some i₁) :
+    {k i₁ : Fin n} {hk : k.val + 1 < n} (hk0 : R.colLow k = none)
+    (hk1 : R.colLow ⟨k.val + 1, hk⟩ = some i₁) :
     vineyardUpdateR R U k hk =
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-        swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ := by
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+        (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) := by
   rw [vineyardUpdateR_def]; simp only [hk0, hk1]
 
 /-- Evaluation of `Matrix.vineyardUpdateR` in the negative--positive case
-(`R.colLow k = some i₀` and `R.colLow ⟨k.1 + 1, hk⟩ = none`). -/
+(`R.colLow k = some i₀` and `R.colLow ⟨k.val + 1, hk⟩ = none`). -/
 theorem vineyardUpdateR_of_some_none {n : ℕ} {R U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k i₀ : Fin n} {hk : k.1 + 1 < n} (hk0 : R.colLow k = some i₀)
-    (hk1 : R.colLow ⟨k.1 + 1, hk⟩ = none) :
+    {k i₀ : Fin n} {hk : k.val + 1 < n} (hk0 : R.colLow k = some i₀)
+    (hk1 : R.colLow ⟨k.val + 1, hk⟩ = none) :
     vineyardUpdateR R U k hk =
-      let P := swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩
-      if U k ⟨k.1 + 1, hk⟩ = 1 then
-        (P * R * P) * (1 + Matrix.single ⟨k.1 + 1, hk⟩ k 1) *
-          (1 + Matrix.single k ⟨k.1 + 1, hk⟩ 1)
+      let P := (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)
+      if U k ⟨k.val + 1, hk⟩ = 1 then
+        (P * R * P) * (1 + Matrix.single ⟨k.val + 1, hk⟩ k 1) *
+          (1 + Matrix.single k ⟨k.val + 1, hk⟩ 1)
       else P * R * P := by
   rw [vineyardUpdateR_def]; simp only [hk0, hk1]
 
@@ -502,16 +469,16 @@ end VineyardDefs
 
 section VineyardAlgebraic
 
-private lemma adj_ne {n : ℕ} (k : Fin n) (hk : k.1 + 1 < n) : k ≠ ⟨k.1 + 1, hk⟩ :=
-  fun h ↦ Nat.ne_of_lt (Nat.lt_succ_self k.1) (congrArg Fin.val h)
+private lemma adj_ne {n : ℕ} (k : Fin n) (hk : k.val + 1 < n) : k ≠ ⟨k.val + 1, hk⟩ :=
+  fun h ↦ Nat.ne_of_lt (Nat.lt_succ_self k.val) (congrArg Fin.val h)
 
-private lemma adj_lt {n : ℕ} (k : Fin n) (hk : k.1 + 1 < n) : k < ⟨k.1 + 1, hk⟩ :=
-  Fin.lt_def.mpr (Nat.lt_succ_self k.1)
+private lemma adj_lt {n : ℕ} (k : Fin n) (hk : k.val + 1 < n) : k < ⟨k.val + 1, hk⟩ :=
+  Fin.lt_def.mpr (Nat.lt_succ_self k.val)
 
 private lemma vineyardUpdate_branches {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) :
-    let k' : Fin n := ⟨k.1 + 1, hk⟩
-    let P := swapPermMatrix (ZMod 2) k k'
+    (k : Fin n) (hk : k.val + 1 < n) :
+    let k' : Fin n := ⟨k.val + 1, hk⟩
+    let P := (Equiv.swap k k').permMatrix (ZMod 2)
     let L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
     let T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
     let U₁ := if U k k' = 1 then L * (P * U * P) else P * U * P
@@ -526,7 +493,7 @@ private lemma vineyardUpdate_branches {n : ℕ} (R U : Matrix (Fin n) (Fin n) (Z
       vineyardUpdateU R U k hk = T * (L * (P * U * P))) := by
   dsimp only
   rw [vineyardUpdateR_def, vineyardUpdateU_def]; dsimp only
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   cases hk0 : R.colLow k with
   | none =>
     cases R.colLow k' with
@@ -562,40 +529,42 @@ private lemma vineyardUpdate_branches {n : ℕ} (R U : Matrix (Fin n) (Fin n) (Z
       · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
 
 private lemma conj_mul_L_eq_of_colLow_eq_none {n : ℕ} {R : Matrix (Fin n) (Fin n) (ZMod 2)}
-    {k : Fin n} {hk : k.1 + 1 < n} (hk0 : R.colLow k = none) :
-    (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R * swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩) *
-      (1 + Matrix.single ⟨k.1 + 1, hk⟩ k 1) =
-    swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R * swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ := by
+    {k : Fin n} {hk : k.val + 1 < n} (hk0 : R.colLow k = none) :
+    ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+        (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)) *
+      (1 + Matrix.single ⟨k.val + 1, hk⟩ k 1) =
+    (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) := by
   ext r s
   by_cases hsk : s = k
   · subst s
     rw [mul_one_add_single_apply_same]
-    have hR0 : (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * R *
-        swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩) r ⟨k.1 + 1, hk⟩ = 0 := by
+    have hR0 : ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * R *
+        (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)) r ⟨k.val + 1, hk⟩ = 0 := by
       simp [colLow_eq_none_iff.mp hk0]
     rw [hR0, zero_mul, add_zero]
   · exact mul_one_add_single_apply_of_ne _ _ _ _ _ _ hsk
 
 private lemma conj_mul_conj_eq {n : ℕ} (A B : Matrix (Fin n) (Fin n) (ZMod 2)) (i j : Fin n) :
-    (swapPermMatrix (ZMod 2) i j * A * swapPermMatrix (ZMod 2) i j) *
-      (swapPermMatrix (ZMod 2) i j * B * swapPermMatrix (ZMod 2) i j) =
-    swapPermMatrix (ZMod 2) i j * (A * B) * swapPermMatrix (ZMod 2) i j := by
-  let P := swapPermMatrix (ZMod 2) i j
+    ((Equiv.swap i j).permMatrix (ZMod 2) * A * (Equiv.swap i j).permMatrix (ZMod 2)) *
+      ((Equiv.swap i j).permMatrix (ZMod 2) * B * (Equiv.swap i j).permMatrix (ZMod 2)) =
+    (Equiv.swap i j).permMatrix (ZMod 2) * (A * B) * (Equiv.swap i j).permMatrix (ZMod 2) := by
+  let P := (Equiv.swap i j).permMatrix (ZMod 2)
   calc
     (P * A * P) * (P * B * P) = P * A * (P * P) * B * P := by simp only [Matrix.mul_assoc]
-    _ = P * (A * B) * P := by rw [swapPermMatrix_mul_self, Matrix.mul_one, Matrix.mul_assoc P A B]
+    _ = P * (A * B) * P := by rw [permMatrix_swap_mul_self, Matrix.mul_one, Matrix.mul_assoc P A B]
 
 /-- For all `R, U` over `ZMod 2`, the product `vineyardUpdateR R U k hk * vineyardUpdateU R U k hk`
 equals the conjugated product `P * (R * U) * P`. -/
 theorem vineyardUpdateR_mul_vineyardUpdateU {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) :
+    (k : Fin n) (hk : k.val + 1 < n) :
     vineyardUpdateR R U k hk * vineyardUpdateU R U k hk =
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * (R * U) *
-        swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ := by
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * (R * U) *
+        (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) := by
   have hbr := vineyardUpdate_branches R U k hk
   dsimp only at hbr
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  set P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  set P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   set L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
   set T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
   have hL_sq : L * L = 1 := one_add_single_mul_self (adj_ne k hk).symm
@@ -636,15 +605,16 @@ theorem vineyardUpdateR_mul_vineyardUpdateU {n : ℕ} (R U : Matrix (Fin n) (Fin
       _ = P * (R * U) * P := by rw [hL_sq, Matrix.mul_one, conj_mul_conj_eq]
 
 private lemma isUpperUnitriangular_vineyardU1 {n : ℕ} {U : Matrix (Fin n) (Fin n) (ZMod 2)}
-    (hU : U.IsUpperUnitriangular) (k : Fin n) (hk : k.1 + 1 < n) :
-    (if U k ⟨k.1 + 1, hk⟩ = 1 then
-      (1 + Matrix.single ⟨k.1 + 1, hk⟩ k 1) *
-        (swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * U * swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩)
+    (hU : U.IsUpperUnitriangular) (k : Fin n) (hk : k.val + 1 < n) :
+    (if U k ⟨k.val + 1, hk⟩ = 1 then
+      (1 + Matrix.single ⟨k.val + 1, hk⟩ k 1) *
+        ((Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * U *
+          (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2))
     else
-      swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩ * U *
-        swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩).IsUpperUnitriangular := by
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
-  set P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+      (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2) * U *
+        (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)).IsUpperUnitriangular := by
+  set k' : Fin n := ⟨k.val + 1, hk⟩
+  set P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   split_ifs with hu
   · rw [isUpperUnitriangular_def]
     refine ⟨fun r s hsr ↦ ?_, fun r ↦ ?_⟩
@@ -659,14 +629,14 @@ private lemma isUpperUnitriangular_vineyardU1 {n : ℕ} {U : Matrix (Fin n) (Fin
         · have hsk_lt : s < k :=
             Fin.lt_def.mpr (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hsr) (Fin.val_ne_of_ne hsk))
           have h1 : (P * U * P) k' s = 0 := by
-            simp only [P, conj_swapPermMatrix_apply]
+            simp only [P, conj_permMatrix_swap_apply]
             exact hU.isUpperTriangular (adjSwap_lt_of_lt hk hsr (fun ⟨h, _⟩ ↦ hsk h))
           have h2 : (P * U * P) k s = 0 := by
-            simp only [P, conj_swapPermMatrix_apply]
+            simp only [P, conj_permMatrix_swap_apply]
             exact hU.isUpperTriangular (adjSwap_lt_of_lt hk hsk_lt (fun ⟨_, h⟩ ↦ adj_ne k hk h))
           rw [h1, h2, add_zero]
       · rw [one_add_single_mul_apply_of_ne _ _ _ _ _ _ hrk']
-        simp only [P, conj_swapPermMatrix_apply]
+        simp only [P, conj_permMatrix_swap_apply]
         exact hU.isUpperTriangular (adjSwap_lt_of_lt hk hsr (fun ⟨_, hr⟩ ↦ hrk' hr))
     · by_cases hrk' : r = k'
       · subst r
@@ -681,7 +651,7 @@ private lemma isUpperUnitriangular_vineyardU1 {n : ℕ} {U : Matrix (Fin n) (Fin
   · have hu0 : U k k' = 0 := zmod_two_ne_one_iff.mp hu
     rw [isUpperUnitriangular_def]
     refine ⟨fun r s hsr ↦ ?_, fun r ↦ by simpa [P] using hU.apply_diag (Equiv.swap k k' r)⟩
-    simp only [P, conj_swapPermMatrix_apply]
+    simp only [P, conj_permMatrix_swap_apply]
     by_cases hpair : s = k ∧ r = k'
     · rcases hpair with ⟨rfl, rfl⟩; simpa using hu0
     · exact hU.isUpperTriangular (adjSwap_lt_of_lt hk hsr hpair)
@@ -690,13 +660,13 @@ private lemma isUpperUnitriangular_vineyardU1 {n : ℕ} {U : Matrix (Fin n) (Fin
 upper-triangular for any matrix `R`. -/
 theorem IsUpperUnitriangular.vineyardUpdateU {n : ℕ} {U : Matrix (Fin n) (Fin n) (ZMod 2)}
     (hU : U.IsUpperUnitriangular) (R : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) :
+    (k : Fin n) (hk : k.val + 1 < n) :
     (Matrix.vineyardUpdateU R U k hk).IsUpperUnitriangular := by
   have hU₁ := isUpperUnitriangular_vineyardU1 hU k hk
-  have hT : (1 + Matrix.single k ⟨k.1 + 1, hk⟩ (1 : ZMod 2)).IsUpperUnitriangular :=
+  have hT : (1 + Matrix.single k ⟨k.val + 1, hk⟩ (1 : ZMod 2)).IsUpperUnitriangular :=
     isUpperUnitriangular_one_add_single (adj_lt k hk) 1
   rw [vineyardUpdateU_def]; dsimp only
-  set k' : Fin n := ⟨k.1 + 1, hk⟩
+  set k' : Fin n := ⟨k.val + 1, hk⟩
   cases R.colLow k with
   | none =>
     cases R.colLow k' with
@@ -733,8 +703,8 @@ theorem IsUpperUnitriangular.vineyardUpdateU {n : ℕ} {U : Matrix (Fin n) (Fin 
 `vineyardUpdateR R U k hk` and `vineyardUpdateU R U k hk` are obtained from `P * R * P` and
 `P * U * P` by at most two elementary column additions and at most two elementary row additions. -/
 theorem exists_elementary_vineyardUpdate {n : ℕ} (R U : Matrix (Fin n) (Fin n) (ZMod 2))
-    (k : Fin n) (hk : k.1 + 1 < n) :
-    let P := swapPermMatrix (ZMod 2) k ⟨k.1 + 1, hk⟩
+    (k : Fin n) (hk : k.val + 1 < n) :
+    let P := (Equiv.swap k ⟨k.val + 1, hk⟩).permMatrix (ZMod 2)
     ∃ E₁ E₂ F₁ F₂ : Matrix (Fin n) (Fin n) (ZMod 2),
       (E₁ = 1 ∨ ∃ p q : Fin n, p ≠ q ∧ E₁ = 1 + Matrix.single p q 1) ∧
       (E₂ = 1 ∨ ∃ p q : Fin n, p ≠ q ∧ E₂ = 1 + Matrix.single p q 1) ∧
@@ -745,8 +715,8 @@ theorem exists_elementary_vineyardUpdate {n : ℕ} (R U : Matrix (Fin n) (Fin n)
   dsimp only
   have hbr := vineyardUpdate_branches R U k hk
   dsimp only at hbr
-  let k' : Fin n := ⟨k.1 + 1, hk⟩
-  let P : Matrix (Fin n) (Fin n) (ZMod 2) := swapPermMatrix (ZMod 2) k k'
+  let k' : Fin n := ⟨k.val + 1, hk⟩
+  let P : Matrix (Fin n) (Fin n) (ZMod 2) := (Equiv.swap k k').permMatrix (ZMod 2)
   let L : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k' k 1
   let T : Matrix (Fin n) (Fin n) (ZMod 2) := 1 + Matrix.single k k' 1
   let IsElem : Matrix (Fin n) (Fin n) (ZMod 2) → Prop :=

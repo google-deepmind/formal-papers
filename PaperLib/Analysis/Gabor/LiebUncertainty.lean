@@ -1,9 +1,10 @@
 module
 
-public import PaperLib.Analysis.Fourier.SharpHausdorffYoung.OneDimBeckner
 public import PaperLib.Analysis.Gabor.Moyal
 public import PaperLib.Analysis.Gabor.ShortTimeFourier
 public import PaperLib.MeasureTheory.Integral.SharpYoung.OneDim
+
+import PaperLib.Analysis.Fourier.SharpHausdorffYoung.GaussianHypercontractivity
 
 /-!
 # Lieb's Sharp $L^p$ Uncertainty Principle for the Short-Time Fourier Transform
@@ -20,7 +21,7 @@ $\varphi, \psi \in \mathcal{S}(\mathbb{R}, \mathbb{C})$, the frequency slice
 $\omega \mapsto V_\varphi \psi(x, \omega)$ is the Fourier transform of
 $t \mapsto \psi(t) \overline{\varphi(t - x)}$; applying Beckner's sharp one-dimensional
 Hausdorff--Young inequality
-(`MeasureTheory.Integrable.eLpNorm_fourier_real_le_becknerYoungConst`) at conjugate exponents
+(`MeasureTheory.Integrable.eLpNorm_fourier_oneDim_le_becknerYoungConst`) at conjugate exponents
 $(q, p) = (p/(p-1), p)$ followed by Barthe--Beckner's sharp one-dimensional
 Young convolution inequality (`MeasureTheory.lintegral_rpow_conv_le_becknerYoungConst`) at exponents
 $(2(p-1)/p, 2(p-1)/p, p-1)$ yields the sharp constant $2 / p$. Approximation in
@@ -38,6 +39,11 @@ witnesses exact sharpness at $p = 2$.
 - Bochner and iterated integral Lieb bounds (`Gabor.Euclidean`): `integral_rpow_norm_stft_le`,
   `integral_integral_rpow_norm_stft_le`.
 - Sharpness witness (`Gabor.Euclidean`): `integral_rpow_norm_stft_gaussian_two_eq`.
+
+## References
+
+* Mohd Younus Bhat, Aamir Hamid Dar, Didar Urynbassarova, Altyn Urynbassarova, *Quadratic phase
+  wave packet transform*, arXiv:2202.12942 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,10 +73,8 @@ private lemma lintegral_enorm_sq_schwartz (φ : 𝓢(ℝ, ℂ)) :
       ENNReal.ofReal (‖φ.toLp 2 (volume : Measure ℝ)‖ ^ 2) := by
   rw [lintegral_enorm_rpow_eq_eLpNorm_rpow φ.continuous.aestronglyMeasurable zero_lt_two,
     ENNReal.ofReal_ofNat, ENNReal.rpow_two,
-    ← ENNReal.ofReal_toReal (φ.memLp 2 volume).eLpNorm_lt_top.ne,
-    ← Lp.norm_toLp (φ : ℝ → ℂ) (φ.memLp 2 volume),
-    ENNReal.ofReal_pow (norm_nonneg _)]
-  rfl
+    ← ENNReal.ofReal_toReal (φ.memLp 2 two_ne_zero volume).eLpNorm_lt_top.ne,
+    ← φ.norm_toLp, ENNReal.ofReal_pow (norm_nonneg _)]
 
 private lemma lintegral_enorm_sq_schwartz_rpow (φ : 𝓢(ℝ, ℂ)) {p : ℝ} (hp : 0 < p) :
     (∫⁻ t : ℝ, ‖(φ : ℝ → ℂ) t‖ₑ ^ (2 : ℝ)) ^ (p / 2) =
@@ -246,21 +250,21 @@ private lemma lintegral_rpow_stft_slice_schwartz {p : ℝ} (hp : 2 < p)
   let h : ℝ → ℂ := fun t ↦ (ψ : ℝ → ℂ) t * star ((φ : ℝ → ℂ) (t - x))
   have hh_int : Integrable h volume := by
     have hφ_sub : MemLp (fun t : ℝ ↦ star ((φ : ℝ → ℂ) (t - x))) 2 volume :=
-      ((φ.memLp 2 volume).comp_measurePreserving
+      ((φ.memLp 2 two_ne_zero volume).comp_measurePreserving
         (measurePreserving_sub_right volume x)).norm.mono'
         (continuous_star.comp
           (φ.continuous.comp (continuous_id.sub continuous_const))).aestronglyMeasurable
         (.of_forall fun t ↦ by simp)
-    exact (ψ.memLp 2 volume).integrable_mul hφ_sub
+    exact (ψ.memLp 2 two_ne_zero volume).integrable_mul hφ_sub
   have hh_cont : Continuous h :=
     ψ.continuous.mul (continuous_star.comp
       (φ.continuous.comp (continuous_id.sub continuous_const)))
   have hstft_ft : (fun ω : ℝ ↦ stft (φ.toLp 2 volume) (ψ.toLp 2 volume) x ω) = 𝓕 h := by
     ext ω
-    rw [show φ.toLp 2 volume = (φ.memLp 2 volume).toLp φ from rfl,
-      show ψ.toLp 2 volume = (ψ.memLp 2 volume).toLp ψ from rfl,
-      stft_toLp_eq_stftFun (φ.memLp 2 volume) (ψ.memLp 2 volume), stftFun_eq_fourier]
-  have hhy := hh_int.eLpNorm_fourier_real_le_becknerYoungConst hqₑ_gt hqₑ_le
+    rw [φ.toLp_of_ne_zero two_ne_zero, ψ.toLp_of_ne_zero two_ne_zero,
+      stft_toLp_eq_stftFun (φ.memLp 2 two_ne_zero volume) (ψ.memLp 2 two_ne_zero volume),
+      stftFun_eq_fourier]
+  have hhy := hh_int.eLpNorm_fourier_oneDim_le_becknerYoungConst hqₑ_gt.le hqₑ_le
   rw [← hstft_ft, hconj_eq, hqₑ_toReal] at hhy
   have hrpow := ENNReal.rpow_le_rpow hhy hp0.le
   have hlhs_cont : Continuous (fun ω : ℝ ↦ stft (φ.toLp 2 volume) (ψ.toLp 2 volume) x ω) :=
@@ -482,8 +486,10 @@ theorem memLp_stft_of_two_le {p : ℝ} (hp : 2 ≤ p)
     MemLp (fun q : ℝ × ℝ ↦ stft g f q.1 q.2) (ENNReal.ofReal p) volume := by
   have hp0 : 0 < p := by linarith
   have hp_ne : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne ENNReal.ofReal_ne_top
-    (continuous_stft g f).aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp_ne,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne ENNReal.ofReal_ne_top
+      (continuous_stft g f).aestronglyMeasurable,
+    ENNReal.toReal_ofReal hp0.le]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
     ((lintegral_rpow_stft_le hp g f).trans_lt ENNReal.ofReal_lt_top).ne
 

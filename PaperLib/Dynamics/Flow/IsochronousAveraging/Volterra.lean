@@ -4,8 +4,8 @@ public import PaperLib.Dynamics.Flow.IsochronousAveraging.Basic
 public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 
 import Mathlib.Analysis.ODE.ExistUnique
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Topology.Instances.Real.TwistedExtension
 
 /-!
@@ -18,8 +18,7 @@ uniqueness and $T$-periodic gluing.
 
 ## Main declarations
 
-- `PaperLib.Dynamics.dysonSeries_congr`, `PaperLib.Dynamics.dysonSeriesLeft_congr`: interval
-  locality of `TauCeti.dysonSeries` and `TauCeti.dysonSeriesLeft`.
+- `PaperLib.Dynamics.dysonSeriesLeft_congr`: interval locality of `TauCeti.dysonSeriesLeft`.
 - `PaperLib.Dynamics.volterraOperator`, `PaperLib.Dynamics.volterraInverse`,
   `PaperLib.Dynamics.volterraEquiv`: bounded Volterra Picard operator on $C([0, 1], E)$, explicit
   Dyson variation-of-constants inverse, and continuous linear equivalence.
@@ -32,6 +31,11 @@ uniqueness and $T$-periodic gluing.
 - `PaperLib.Dynamics.eqOn_of_hasDerivWithinAt_Ici`,
   `PaperLib.Dynamics.exists_periodic_c2_of_hasDerivWithinAt_Ici`:
   global-in-$U$ trajectory uniqueness for $C^1$ vector fields and $C^2$ $T$-periodic gluing.
+
+## References
+
+* Clara Cufí-Cabré, Jaume Llibre, *Limit cycles of linear vector fields on $(\mathbb{S}^2)^m
+  \times \mathbb{R}^n$*, arXiv:2207.07006 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,35 +51,15 @@ noncomputable section VolterraOperator
 
 section DysonLocality
 
-variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [CompleteSpace B]
+variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B]
 
-/-- Interval locality of the right Dyson series: for continuous paths `p₁, p₂`,
-`TauCeti.dysonSeries` at time `t` depends only on the values on `uIcc 0 t`. -/
-theorem dysonSeries_congr {p₁ p₂ : ℝ → B} (hp₁ : Continuous p₁) (hp₂ : Continuous p₂)
-    {t : ℝ} (h : EqOn p₁ p₂ (uIcc 0 t)) :
-    TauCeti.dysonSeries p₁ t = TauCeti.dysonSeries p₂ t := by
-  have ht : ∀ n : ℕ, ∀ s ∈ uIcc 0 t, TauCeti.dysonTerm p₁ n s = TauCeti.dysonTerm p₂ n s := by
-    intro n
-    induction n with
-    | zero => intro _ _; simp
-    | succ n ih =>
-      intro s hs
-      rw [TauCeti.dysonTerm_succ, TauCeti.dysonTerm_succ]
-      refine intervalIntegral.integral_congr fun r hr ↦ ?_
-      have hr' : r ∈ uIcc 0 t := uIcc_subset_uIcc_left hs hr
-      rw [ih r hr', h hr']
-  exact (TauCeti.hasSum_dysonSeries hp₁ t).unique
-    ((funext fun n ↦ ht n t right_mem_uIcc) ▸ TauCeti.hasSum_dysonSeries hp₂ t)
-
-/-- Interval locality of the left Dyson series: for continuous paths `p₁, p₂`,
-`TauCeti.dysonSeriesLeft` at time `t` depends only on the values on `uIcc 0 t`. -/
-theorem dysonSeriesLeft_congr {p₁ p₂ : ℝ → B} (hp₁ : Continuous p₁) (hp₂ : Continuous p₂)
-    {t : ℝ} (h : EqOn p₁ p₂ (uIcc 0 t)) :
+/-- Interval locality of the left Dyson series: `TauCeti.dysonSeriesLeft` at time `t` depends
+only on the values on `uIcc 0 t`. -/
+theorem dysonSeriesLeft_congr {p₁ p₂ : ℝ → B} {t : ℝ} (h : EqOn p₁ p₂ (uIcc 0 t)) :
     TauCeti.dysonSeriesLeft p₁ t = TauCeti.dysonSeriesLeft p₂ t := by
   apply MulOpposite.op_injective
   rw [TauCeti.op_dysonSeriesLeft, TauCeti.op_dysonSeriesLeft]
-  exact dysonSeries_congr (MulOpposite.continuous_op.comp hp₁)
-    (MulOpposite.continuous_op.comp hp₂) fun r hr ↦ congrArg MulOpposite.op (h hr)
+  exact TauCeti.dysonSeries_congr fun r hr ↦ congrArg MulOpposite.op (h hr)
 
 end DysonLocality
 
@@ -138,9 +122,11 @@ theorem volterraOperator_eq_zero_imp (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E))
     exact intervalIntegral.norm_integral_le_of_norm_le ht.1 (Filter.Eventually.of_forall
       fun r _ ↦ hnorm_pt r) ((continuous_const.mul (continuous_norm.comp
         (k.continuous.comp continuous_projIcc))).intervalIntegrable _ _)
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ (norm_nonneg A) hbound
+  have hgr := fun s (hs : s ∈ Icc (0 : ℝ) 1) ↦
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc (norm_nonneg A)
+      (ae_restrict_of_forall_mem measurableSet_Icc hbound) hs (hbound s hs)
   ext s
-  have hs := hgr s s.2
+  have hs := hgr s s.property
   simp only [φ, projIcc_val zero_le_one s, zero_mul, norm_le_zero_iff] at hs
   exact hs
 
@@ -158,11 +144,11 @@ def volterraInverse (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E)) :
   let ΓL : C(Icc (0 : ℝ) 1, E →L[ℝ] E) :=
     ⟨fun s ↦ TauCeti.dysonSeriesLeft (fun r ↦ A (projIcc 0 1 zero_le_one r)) s,
       (TauCeti.continuous_dysonSeriesLeft (A.continuous.comp continuous_projIcc)).comp
-        continuous_subtype_val⟩
+        continuous_subtypeVal⟩
   let ΓR : C(Icc (0 : ℝ) 1, E →L[ℝ] E) :=
     ⟨fun s ↦ TauCeti.dysonSeries (-(fun r ↦ A (projIcc 0 1 zero_le_one r))) s,
       (TauCeti.continuous_dysonSeries (A.continuous.comp continuous_projIcc).neg).comp
-        continuous_subtype_val⟩
+        continuous_subtypeVal⟩
   ContinuousLinearMap.id ℝ C(Icc (0 : ℝ) 1, E) +
     (ContinuousMap.applyContinuousLinearMap ΓL).comp
       (ContinuousMap.unitIntervalIntegral.comp
@@ -175,11 +161,11 @@ theorem volterraInverse_def (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E)) :
       let ΓL : C(Icc (0 : ℝ) 1, E →L[ℝ] E) :=
         ⟨fun s ↦ TauCeti.dysonSeriesLeft (fun r ↦ A (projIcc 0 1 zero_le_one r)) s,
           (TauCeti.continuous_dysonSeriesLeft (A.continuous.comp continuous_projIcc)).comp
-            continuous_subtype_val⟩
+            continuous_subtypeVal⟩
       let ΓR : C(Icc (0 : ℝ) 1, E →L[ℝ] E) :=
         ⟨fun s ↦ TauCeti.dysonSeries (-(fun r ↦ A (projIcc 0 1 zero_le_one r))) s,
           (TauCeti.continuous_dysonSeries (A.continuous.comp continuous_projIcc).neg).comp
-            continuous_subtype_val⟩
+            continuous_subtypeVal⟩
       ContinuousLinearMap.id ℝ C(Icc (0 : ℝ) 1, E) +
         (ContinuousMap.applyContinuousLinearMap ΓL).comp
           (ContinuousMap.unitIntervalIntegral.comp
@@ -197,12 +183,12 @@ theorem volterraInverse_apply (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E))
             (A (projIcc 0 1 zero_le_one r) (g (projIcc 0 1 zero_le_one r)))) := by
   rw [volterraInverse_def]
   simp only [add_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.comp_apply,
-    ContinuousMap.add_apply, ContinuousMap.applyContinuousLinearMap_apply,
-    ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.coe_mk]
+    ContinuousMap.applyContinuousLinearMap_apply, ContinuousMap.unitIntervalIntegral_apply,
+    ContinuousMap.coe_mk]
   congr 2
   refine intervalIntegral.integral_congr fun r hr ↦ ?_
-  rw [uIcc_of_le s.2.1] at hr
-  simp [projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.2.2⟩]
+  rw [uIcc_of_le s.property.1] at hr
+  simp [projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.property.2⟩]
 
 /-- Right-inverse identity $L_A(L_A^{-1} g) = g$ for `PaperLib.Dynamics.volterraOperator`. -/
 theorem volterraOperator_volterraInverse_apply (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E))
@@ -230,8 +216,8 @@ theorem volterraOperator_volterraInverse_apply (A : C(Icc (0 : ℝ) 1, E →L[�
       A (projIcc 0 1 zero_le_one r) (volterraInverse A g (projIcc 0 1 zero_le_one r))) =
       ∫ r in (0 : ℝ)..(s : ℝ), A_ext r (g_ext r + w r) := by
     refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    rw [uIcc_of_le s.2.1] at hr
-    simp [A_ext, g_ext, hval, projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.2.2⟩]
+    rw [uIcc_of_le s.property.1] at hr
+    simp [A_ext, g_ext, hval, projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.property.2⟩]
   have hint_ftc : (∫ r in (0 : ℝ)..(s : ℝ), A_ext r (g_ext r + w r)) = w s - w 0 :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hw_deriv r)
       ((hA.clm_apply (hg.add (continuous_iff_continuousAt.2
@@ -261,15 +247,15 @@ theorem volterraInverse_comp_volterraOperator (A : C(Icc (0 : ℝ) 1, E →L[ℝ
 $C([0, 1], E) \simeq_L C([0, 1], E)$ with inverse `PaperLib.Dynamics.volterraInverse`. -/
 def volterraEquiv (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E)) :
     C(Icc (0 : ℝ) 1, E) ≃L[ℝ] C(Icc (0 : ℝ) 1, E) :=
-  ContinuousLinearEquiv.equivOfInverse (volterraOperator A) (volterraInverse A)
-    (volterraInverse_volterraOperator_apply A) (volterraOperator_volterraInverse_apply A)
+  ContinuousLinearEquiv.ofContinuousLinearMap (volterraOperator A) (volterraInverse A)
+    (volterraOperator_comp_volterraInverse A) (volterraInverse_comp_volterraOperator A)
 
 /-- Definitional unfolding of `PaperLib.Dynamics.volterraEquiv`. -/
 theorem volterraEquiv_def (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E)) :
     volterraEquiv A =
-      ContinuousLinearEquiv.equivOfInverse (volterraOperator A) (volterraInverse A)
-        (volterraInverse_volterraOperator_apply A)
-        (volterraOperator_volterraInverse_apply A) := by rfl
+      ContinuousLinearEquiv.ofContinuousLinearMap (volterraOperator A) (volterraInverse A)
+        (volterraOperator_comp_volterraInverse A)
+        (volterraInverse_comp_volterraOperator A) := by rfl
 
 @[simp, grind =]
 theorem coe_volterraEquiv (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E)) :
@@ -297,7 +283,7 @@ private def clampedRightDysonNegCM (A : C(Icc (0 : ℝ) 1, E →L[ℝ] E)) :
     C(Icc (0 : ℝ) 1, E →L[ℝ] E) :=
   ⟨fun s ↦ TauCeti.dysonSeries (-(fun r ↦ A (projIcc 0 1 zero_le_one r))) s,
     (TauCeti.continuous_dysonSeries (A.continuous.comp continuous_projIcc).neg).comp
-      continuous_subtype_val⟩
+      continuous_subtypeVal⟩
 
 /-- The unit-time inverse Dyson operator $A \mapsto \Gamma^R(-A)(1)$ depends $C^\infty$-smoothly on
 the continuous operator path $A \in C([0, 1], \mathcal{L}(E, E))$. -/
@@ -318,16 +304,15 @@ theorem contDiff_dysonSeries_neg_unit :
     let A_ext : ℝ → X := fun r ↦ A (projIcc 0 1 zero_le_one r)
     have hA : Continuous A_ext := A.continuous.comp continuous_projIcc
     ext s
-    simp only [Φ, ContinuousMap.sub_apply, ContinuousMap.zero_apply, volterraOperator_apply,
-      c₁, ContinuousMap.const_apply]
+    simp only [Φ, sub_apply, zero_apply, volterraOperator_apply, c₁, ContinuousMap.const_apply]
     have hint : (∫ r in (0 : ℝ)..(s : ℝ),
         rightMulNeg A (projIcc 0 1 zero_le_one r)
           (clampedRightDysonNegCM A (projIcc 0 1 zero_le_one r))) =
         ∫ r in (0 : ℝ)..(s : ℝ), TauCeti.dysonSeries (-A_ext) r * (-A_ext r) := by
       refine intervalIntegral.integral_congr fun r hr ↦ ?_
-      rw [uIcc_of_le s.2.1] at hr
+      rw [uIcc_of_le s.property.1] at hr
       simp [rightMulNeg, clampedRightDysonNegCM, A_ext,
-        projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.2.2⟩]
+        projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.property.2⟩]
     have hftc : (∫ r in (0 : ℝ)..(s : ℝ), TauCeti.dysonSeries (-A_ext) r * (-A_ext r)) =
         TauCeti.dysonSeries (-A_ext) s - TauCeti.dysonSeries (-A_ext) 0 :=
       intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -614,9 +599,9 @@ theorem exists_periodic_c2_of_hasDerivWithinAt_Ici {E : Type*} [NormedAddCommGro
     (hx_end : x T = x 0) :
     ∃ y : ℝ → E, ContDiff ℝ 2 y ∧ Function.Periodic y T ∧ EqOn y x (Icc 0 T) ∧
       (∀ t, y t ∈ U) ∧ ∀ t, HasDerivAt y (V (t, y t)) t := by
-  obtain ⟨y, hy_cont, hy_per_smul, hy_eq⟩ :=
-    TauCeti.exists_continuous_add_eq_smul_eqOn hT one_ne_zero hx_cont (by simp [hx_end])
-  have hy_per : Function.Periodic y T := fun t ↦ by simpa using hy_per_smul t
+  obtain ⟨y, hy_cont, hy_per_app, hy_eq⟩ :=
+    TauCeti.exists_continuous_add_eq_apply_eqOn hT (Homeomorph.refl E) hx_cont hx_end
+  have hy_per : Function.Periodic y T := fun t ↦ by simpa using hy_per_app t
   have hshift : ∀ t : ℝ, y (t - ⌊t / T⌋ * T) = y t ∧
       t - ⌊t / T⌋ * T ∈ Ico 0 T ∧ t < ⌊t / T⌋ * T + T := fun t ↦ by
     have hk_le : (⌊t / T⌋ : ℝ) * T ≤ t := (le_div_iff₀ hT).1 (Int.floor_le (t / T))

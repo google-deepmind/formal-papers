@@ -12,7 +12,6 @@ public import Mathlib.Data.Finsupp.Basic
 import Mathlib.Algebra.Group.Irreducible.Lemmas
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.Data.Finsupp.Order
-import TauCeti.Algebra.Group.Equiv.Pi
 
 /-!
 # Automorphisms of Free Commutative Monoids and Direct Products of $\mathbb{N}$
@@ -213,10 +212,10 @@ theorem isIndecomposable_single_one {ι : Type*} (i : ι) :
   refine ⟨single_ne_zero.mpr one_ne_zero, fun a b hab ↦ ?_⟩
   have hi : a i + b i = 1 := by
     have h := DFunLike.congr_fun hab i
-    rwa [_root_.Finsupp.add_apply, single_eq_same] at h
+    rwa [add_apply, single_eq_same] at h
   have hj : ∀ j ≠ i, a j = 0 ∧ b j = 0 := fun j hne ↦ by
     have h := DFunLike.congr_fun hab j
-    rw [_root_.Finsupp.add_apply, single_eq_of_ne hne] at h
+    rw [add_apply, single_eq_of_ne hne] at h
     omega
   rcases (by omega : a i = 0 ∨ b i = 0) with ha0 | hb0
   · left; ext j
@@ -481,8 +480,9 @@ theorem domCongr_symm_apply {ι κ M : Type*} [Add M] (σ : ι ≃ κ) (y : κ �
 /-- The inverse of `PaperLib.Pi.domCongr σ` is `PaperLib.Pi.domCongr σ.symm`. -/
 @[simp, grind =]
 theorem domCongr_symm {ι κ M : Type*} [Add M] (σ : ι ≃ κ) :
-    (domCongr (M := M) σ).symm = domCongr σ.symm :=
-  AddEquiv.arrowCongr_symm σ (AddEquiv.refl M)
+    (domCongr (M := M) σ).symm = domCongr σ.symm := by
+  ext x i
+  rfl
 
 /-- `PaperLib.Pi.domCongr` sends `Equiv.refl ι` to `AddEquiv.refl (ι → M)`. -/
 @[simp, grind =]

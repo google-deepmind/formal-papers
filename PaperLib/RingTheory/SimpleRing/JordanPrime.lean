@@ -44,6 +44,11 @@ witnesses.
   `Matrix.exists_bijective_isJordanRingHom_prod_neither_mul_nor_swap_rat`,
   `Polynomial.not_exists_idempotent_twoSidedIdeal_rat`,
   `Polynomial.exists_bijective_isZeroProductPreserving_not_algEquiv_rat`.
+
+## References
+
+* Hayden Julius, *Fixed product preserving mappings on Banach algebras*, arXiv:2201.12912 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -745,7 +750,7 @@ end BresarIdempotent
 
 end LinearMap
 
-/-! ### 5. domain-authentic witnesses and sharpness counterexamples (under standard Lean axioms)-/
+/-! ### 5. domain-authentic witnesses and sharpness counterexamples (under standard Lean axioms) -/
 
 section Witnesses
 
@@ -762,8 +767,7 @@ private noncomputable def matrixConjAlgEquiv :
   right_inv X := by simp [← mul_assoc]
   map_mul' X Y := by simp [mul_assoc]
   map_add' X Y := by simp [mul_add, add_mul]
-  commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, Units.mul_inv]
+  map_smul' r X := by simp
 
 private lemma rat_two_torsion_free (X : Matrix (Fin 2) (Fin 2) ℚ) (h : (2 : ℕ) • X = 0) :
     X = 0 :=

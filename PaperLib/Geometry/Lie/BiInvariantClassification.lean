@@ -666,19 +666,20 @@ theorem exists_isBiInvariantRiemannianMetric_iff_compact_prod_vector.{u_E, u_H, 
       have h1 := congrArg splitGt hcomm
       simpa [map_mul] using h1
     have _ : DiscreteTopology Γ := by
-      have hinV (y : Γ) : splitGt.symm y.1 ∈ Γ₀ := by
-        obtain ⟨x, hx, hxy⟩ := y.2
-        have : splitGt.symm y.1 = x := by rw [← hxy]; simp
+      have hinV (y : Γ) : splitGt.symm y.val ∈ Γ₀ := by
+        obtain ⟨x, hx, hxy⟩ := y.property
+        have : splitGt.symm y.val = x := by rw [← hxy]; simp
         rwa [this]
       let eΓ : Γ₀ ≃ₜ Γ :=
-        { toFun := fun x ↦ ⟨splitGt x.1, ⟨x.1, x.2, rfl⟩⟩
-          invFun := fun y ↦ ⟨splitGt.symm y.1, hinV y⟩
-          left_inv := fun x ↦ Subtype.ext (splitGt.symm_apply_apply x.1)
-          right_inv := fun y ↦ Subtype.ext (splitGt.apply_symm_apply y.1)
+        { toFun := fun x ↦ ⟨splitGt x.val, ⟨x.val, x.property, rfl⟩⟩
+          invFun := fun y ↦ ⟨splitGt.symm y.val, hinV y⟩
+          left_inv := fun x ↦ Subtype.ext (splitGt.symm_apply_apply x.val)
+          right_inv := fun y ↦ Subtype.ext (splitGt.apply_symm_apply y.val)
           continuous_toFun :=
-            (splitGt.continuous.comp continuous_subtype_val).subtype_mk fun x ↦ ⟨x.1, x.2, rfl⟩
+            (splitGt.continuous.comp continuous_subtypeVal).subtype_mk fun x ↦ ⟨x.val, x.property,
+                rfl⟩
           continuous_invFun :=
-            (splitGt.symm.continuous.comp continuous_subtype_val).subtype_mk hinV }
+            (splitGt.symm.continuous.comp continuous_subtypeVal).subtype_mk hinV }
       exact eΓ.discreteTopology
     have _ : Γ.Normal := Subgroup.normal_of_le_center hΓ_cent
     -- 4. Identify `G ≃ₜ* (K₀ × Multiplicative Z) ⧸ Γ`.

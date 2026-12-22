@@ -45,6 +45,11 @@ divergence bounds for `TauCeti.entropicTransportCost`, `TauCeti.entropicGibbsFac
   `MeasureTheory.entropicTransportCost_dirac_dirac`, `MeasureTheory.sinkhornDivergence_dirac_dirac`,
   `MeasureTheory.entropicTransportCost_ofReal_dist_sq_dirac_mul_real`,
   `MeasureTheory.exists_lt_entropicTransportCost_ofReal_dist_sq_map_of_lt_one`.
+
+## References
+
+* Joonhun Lee, Myeongho Jeon, Myungjoo Kang, Kyunghyun Park, *Feature-aligned N-BEATS with
+  Sinkhorn divergence*, arXiv:2305.15196 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,7 +560,7 @@ theorem exists_lt_entropicTransportCost_ofReal_dist_sq_map_of_lt_one :
       rw [div_le_div_iff₀ (by norm_num) hden_pos]; linarith
     have hpow : Real.exp (((K : ℝ) ^ 2) * Real.log 2) ^ 4 < Real.exp (2 * a) ^ 4 := by
       have h1 : Real.exp (((K : ℝ) ^ 2) * Real.log 2) ^ 4 = 2 := by
-        rw [← Real.exp_nat_mul, show (4 : ℕ) * (((K : ℝ) ^ 2) * Real.log 2) = Real.log 2 by
+        rw [← Real.exp_natCast_mul, show (4 : ℕ) * (((K : ℝ) ^ 2) * Real.log 2) = Real.log 2 by
           simp [K]; ring, Real.exp_log two_pos]
       have h2 : (4 / 3 : ℝ) ^ 4 ≤ Real.exp (2 * a) ^ 4 := by
         rw [show 2 * a = Real.log (2 / (1 + Real.exp (-1))) by dsimp [a]; ring,

@@ -37,6 +37,11 @@ constraint system `appendRow A g *ᵥ Δ = Sum.elim (0 : m → ℝ) (fun _ ↦ �
 - **Concrete `Fin 2` witnesses**: `Matrix.weightedMinEnergy_sub_fin_two_witness`,
   `Matrix.schurAugmented_feasible_fin_two_witness`,
   `Matrix.schurAugmented_infeasible_fin_two_witness`.
+
+## References
+
+* Alina Ene, Ta Duy Nguyen, Adrian Vladu, *Improved $\ell_{p}$ Regression via Iteratively
+  Reweighted Least Squares*, arXiv:2510.01729 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

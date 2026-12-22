@@ -15,6 +15,12 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 Constructs an explicit `12 × 12` Paley-type Hadamard matrix `H12`, the `2^m × 2^m` Walsh–Hadamard
 matrices `walsh m`, and their Kronecker product `hadamardMat m` of order `12 * 2^m`, proving
 `±1` entry bounds and row/column orthogonality.
+
+## References
+
+* Neophytos Charalambides, Mert Pilanci, Alfred O. Hero III, *Approximate Matrix Multiplication
+  through Joint Leverage Score Sampling*, arXiv:2610.29466 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -27,10 +33,10 @@ namespace JohnsonSzankowski
 
 /-- Integer entries of the `12 × 12` Paley-type Hadamard matrix. -/
 def h12Z (i j : Fin 12) : ℤ :=
-  if i.1 = 0 ∨ j.1 = 0 then 1
-  else if i.1 = j.1 then -1
+  if i.val = 0 ∨ j.val = 0 then 1
+  else if i.val = j.val then -1
   else
-    let d := (i.1 - 1 + 11 - (j.1 - 1)) % 11
+    let d := (i.val - 1 + 11 - (j.val - 1)) % 11
     if d = 1 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ d = 9 then 1 else -1
 
 theorem h12Z_pm (i j : Fin 12) : h12Z i j = 1 ∨ h12Z i j = -1 := by

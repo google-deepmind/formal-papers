@@ -41,6 +41,11 @@ Haar probability measure `haarAddCircle`:
   `AddCircle.summable_integral_norm_circlePartialSum_sub_circleCesaroMean_sq`,
   `AddCircle.tsum_integral_norm_circlePartialSum_sub_circleCesaroMean_sq`: finite-sum,
   summability, and `4 / 3`-constant `tsum` bounds for lacunary partial-sum–Cesàro differences.
+
+## References
+
+* Ushangi Goginava, *A Critical-Scale Extension of Zhizhiashvili's Theorem for Rectangular
+  Fourier Series*, arXiv:2606.21637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -792,8 +797,8 @@ private lemma integral_norm_finset_sum_fourier_sq (S : Finset ℤ) (c : ℤ → 
       ext x; simp [P]
     have hint : ∀ k ∈ S, Integrable (c k • ⇑(fourier (T := T) k)) haarAddCircle :=
       fun k _ ↦ Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
-    rw [hsum_fn, congr_fun (fourierCoeff.sum S _ hint) i, Finset.sum_apply]
-    simp_rw [fourierCoeff.const_smul, fourierCoeff_fourier, smul_eq_mul]
+    rw [hsum_fn, congr_fun (fourierCoeff_sum S _ hint) i, Finset.sum_apply]
+    simp_rw [fourierCoeff_const_smul, fourierCoeff_fourier, smul_eq_mul]
     by_cases hi : i ∈ S
     · rw [Finset.sum_eq_single i (fun k _ hki ↦ by simp [Pi.single_eq_of_ne hki.symm])
         (fun h ↦ absurd hi h)]

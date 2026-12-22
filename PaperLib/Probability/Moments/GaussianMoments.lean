@@ -11,14 +11,18 @@ import PaperLib.Probability.Moments.SecondMomentMatrix
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Standard Gaussian Moments and Stein Integration by Parts
 
-Moment integrability, exact second and fourth norm moments, Nesterov–Spokoiny polynomial
+Moment integrability, exact fourth norm moment, Nesterov–Spokoiny polynomial
 norm-moment inequalities, multivariate Stein integration by parts for `L`-smooth functions,
 and the unnormalized Lebesgue Gaussian density bridge for `stdGaussian`.
 
@@ -26,9 +30,6 @@ and the unnormalized Lebesgue Gaussian density bridge for `stdGaussian`.
 
 * `ProbabilityTheory.integrable_norm_pow_stdGaussian_of_inner`: Bochner integrability of
   `u ↦ ‖u‖ ^ p` for every `p : ℕ` under `stdGaussian E`.
-* `ProbabilityTheory.integral_norm_sq_stdGaussian_of_inner`: exact second norm moment
-  `∫ u, ‖u‖ ^ 2 ∂(stdGaussian E) = Module.finrank ℝ E` on any finite-dimensional real inner
-  product space `E`.
 * `ProbabilityTheory.integral_norm_pow_four_stdGaussian_of_inner`: exact fourth norm moment
   `∫ u, ‖u‖ ^ 4 ∂(stdGaussian E) = d * (d + 2)` where `d = Module.finrank ℝ E`.
 * `ProbabilityTheory.integral_norm_pow_four_stdGaussian_le`: Nesterov–Spokoiny fourth-moment
@@ -51,6 +52,12 @@ and the unnormalized Lebesgue Gaussian density bridge for `stdGaussian`.
   identity `∫ u, ((f (x + μ • u) - f x) / μ) • u ∂(stdGaussian E) = ∫ u, gradf (x + μ • u) ...`.
 * `ProbabilityTheory.integral_stdGaussian_eq_lebesgue_density`: Lebesgue density normalization
   bridge on `EuclideanSpace ℝ (Fin d)`.
+
+## References
+
+* Yi Shen, Yan Zhang, Scott Nivison, Zachary I. Bell, Michael M. Zavlanos, *Asynchronous
+  Zeroth-Order Distributed Optimization with Residual Feedback*, arXiv:2109.13866 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,16 +85,6 @@ theorem integrable_norm_pow_stdGaussian_of_inner (p : ℕ) :
     simp
   · simpa [id_eq] using (IsGaussian.memLp_id (stdGaussian E) (p : ℝ≥0∞)
       (ENNReal.natCast_ne_top p)).integrable_norm_pow hp
-
-/-- Expected squared norm of a standard Gaussian vector on any finite-dimensional real inner
-product space `E` equals `Module.finrank ℝ E`. -/
-theorem integral_norm_sq_stdGaussian_of_inner :
-    ∫ u : E, ‖u‖ ^ 2 ∂(stdGaussian E) = (Module.finrank ℝ E : ℝ) := by
-  set e : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] E :=
-    (stdOrthonormalBasis ℝ E).repr.symm
-  rw [← stdGaussian_map e, integral_map e.continuous.aemeasurable (by fun_prop)]
-  simp_rw [e.norm_map]
-  rw [ProbabilityTheory.integral_norm_sq_stdGaussian, Fintype.card_fin]
 
 /-- Expected fourth power of the norm of a standard Gaussian vector on any finite-dimensional
 real inner product space `E` equals `d * (d + 2)` where `d = Module.finrank ℝ E`. -/
@@ -137,7 +134,7 @@ theorem integral_norm_pow_three_stdGaussian_le :
     funext fun u ↦ by rw [Real.rpow_two]; ring
   rw [hpow3]
   refine hholder.trans ?_
-  rw [hpow2, hpow4, integral_norm_sq_stdGaussian_of_inner E,
+  rw [hpow2, hpow4, TauCeti.Probability.integral_norm_sq_stdGaussian E,
     integral_norm_pow_four_stdGaussian_of_inner E]
   have hmul : d ^ (1 / (2 : ℝ)) * (d * (d + 2)) ^ (1 / (2 : ℝ)) =
       (d ^ 2 * (d + 2)) ^ (1 / (2 : ℝ)) := by
@@ -181,7 +178,7 @@ theorem integral_norm_stdGaussian_le_of_inner :
     _ ≤ (∫ u : E, ‖u‖ ^ (2 : ℝ) ∂(stdGaussian E)) ^ (1 / (2 : ℝ)) *
           (∫ _ : E, (1 : ℝ) ^ (2 : ℝ) ∂(stdGaussian E)) ^ (1 / (2 : ℝ)) := hholder
     _ = d ^ (1 / (2 : ℝ)) * (1 : ℝ) ^ (1 / (2 : ℝ)) := by
-        rw [hpow2, integral_norm_sq_stdGaussian_of_inner E]
+        rw [hpow2, TauCeti.Probability.integral_norm_sq_stdGaussian E]
         simp [d]
     _ = Real.sqrt d := by
         rw [Real.one_rpow, mul_one, ← Real.sqrt_eq_rpow]
@@ -524,7 +521,7 @@ theorem integral_stdGaussian_eq_lebesgue_density {d : ℕ} {G : Type*}
       volume.withDensity (fun u ↦ ENNReal.ofReal (ρ u)) := by
     simpa [c, ρ] using TauCeti.Probability.stdGaussian_eq_withDensity (ι := Fin d)
   have hg_ρ : Integrable (fun u : EuclideanSpace ℝ (Fin d) ↦ ρ u • g u) volume :=
-    (TauCeti.Probability.integrable_withDensity_ofReal_iff hρ hnn).1 (hstd ▸ hg)
+    (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hρ hnn).1 (hstd ▸ hg)
   have hg_exp : Integrable
       (fun u : EuclideanSpace ℝ (Fin d) ↦ Real.exp (-‖u‖ ^ 2 / 2) • g u) volume := by
     have h_eq : (fun u : EuclideanSpace ℝ (Fin d) ↦ Real.exp (-‖u‖ ^ 2 / 2) • g u) =
@@ -538,7 +535,7 @@ theorem integral_stdGaussian_eq_lebesgue_density {d : ℕ} {G : Type*}
         = ∫ _ : EuclideanSpace ℝ (Fin d), (1 : ℝ) ∂(stdGaussian (EuclideanSpace ℝ (Fin d))) := by
           simp
       _ = ∫ u : EuclideanSpace ℝ (Fin d), ρ u • (1 : ℝ) ∂volume := by
-          rw [hstd, TauCeti.Probability.integral_withDensity_ofReal hρ hnn]
+          rw [hstd, TauCeti.MeasureTheory.integral_withDensity_ofReal hρ hnn]
       _ = c * ∫ u : EuclideanSpace ℝ (Fin d), Real.exp (-‖u‖ ^ 2 / 2) := by
           simp [ρ, integral_const_mul]
   have h_inv : (∫ u : EuclideanSpace ℝ (Fin d), Real.exp (-‖u‖ ^ 2 / 2))⁻¹ = c := by
@@ -551,7 +548,7 @@ theorem integral_stdGaussian_eq_lebesgue_density {d : ℕ} {G : Type*}
     rw [h_eq, inv_inv]
   calc ∫ u, g u ∂(stdGaussian (EuclideanSpace ℝ (Fin d)))
       = ∫ u : EuclideanSpace ℝ (Fin d), ρ u • g u ∂volume := by
-        rw [hstd, TauCeti.Probability.integral_withDensity_ofReal hρ hnn]
+        rw [hstd, TauCeti.MeasureTheory.integral_withDensity_ofReal hρ hnn]
     _ = ∫ u : EuclideanSpace ℝ (Fin d), c • (Real.exp (-‖u‖ ^ 2 / 2) • g u) ∂volume := by
         refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
         simp [ρ, smul_smul]

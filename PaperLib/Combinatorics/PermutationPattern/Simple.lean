@@ -50,6 +50,11 @@ length-`3` and length-`4` subpatterns of simple permutations under standard Lean
   `PatternPerm.not_inductivelySeparable_of_isSimplePerm_of_three_le`,
   `PatternPerm.IsSimplePerm.perm2413_le_or_perm3142_le`, and
   `PatternPerm.IsSimplePerm.length_three_patterns_le`.
+
+## References
+
+* Kai Ting Keshia Yap, David Wehlau, Imed Zaguia, *Permutations Avoiding Certain
+  Partially-ordered Patterns*, arXiv:2101.12061 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -911,9 +916,9 @@ irreducible. -/
 theorem existsUnique_directSum_right_irreducible {π : PatternPerm} (h : π.IsSumReducible) :
     ∃! p : PatternPerm × PatternPerm, p.2.IsSumIrreducible ∧ π = p.1.directSum p.2 := by
   let x : {ρ : PatternPerm // ρ.IsSumReducible} := ⟨π, h⟩
-  refine ⟨(sumLastSplitEquiv x).1,
-    ⟨(sumLastSplitEquiv x).2, (directSum_sumLastSplitEquiv x).symm⟩, fun q ⟨hq1, hq2⟩ ↦ ?_⟩
-  obtain ⟨h1, h2⟩ := directSum_inj_of_isSumIrreducible_right hq1 (sumLastSplitEquiv x).2
+  refine ⟨(sumLastSplitEquiv x).val,
+    ⟨(sumLastSplitEquiv x).property, (directSum_sumLastSplitEquiv x).symm⟩, fun q ⟨hq1, hq2⟩ ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := directSum_inj_of_isSumIrreducible_right hq1 (sumLastSplitEquiv x).property
     (hq2.symm.trans (directSum_sumLastSplitEquiv x).symm)
   exact Prod.ext h1 h2
 
@@ -922,9 +927,9 @@ irreducible. -/
 theorem existsUnique_skewSum_left_irreducible {π : PatternPerm} (h : π.IsSkewReducible) :
     ∃! p : PatternPerm × PatternPerm, p.1.IsSkewIrreducible ∧ π = p.1.skewSum p.2 := by
   let x : {ρ : PatternPerm // ρ.IsSkewReducible} := ⟨π, h⟩
-  refine ⟨(skewFirstSplitEquiv x).1,
-    ⟨(skewFirstSplitEquiv x).2, (skewSum_skewFirstSplitEquiv x).symm⟩, fun q ⟨hq1, hq2⟩ ↦ ?_⟩
-  obtain ⟨h1, h2⟩ := skewSum_inj_of_isSkewIrreducible_left hq1 (skewFirstSplitEquiv x).2
+  refine ⟨(skewFirstSplitEquiv x).val,
+    ⟨(skewFirstSplitEquiv x).property, (skewSum_skewFirstSplitEquiv x).symm⟩, fun q ⟨hq1, hq2⟩ ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := skewSum_inj_of_isSkewIrreducible_left hq1 (skewFirstSplitEquiv x).property
     (hq2.symm.trans (skewSum_skewFirstSplitEquiv x).symm)
   exact Prod.ext h1 h2
 

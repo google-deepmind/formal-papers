@@ -42,6 +42,11 @@ bound `≤ 3`, and exact diameter `3` for the order-super-commuting graph
 * **Exact diameter `3` criterion and witness**:
   `Equiv.Perm.diam_reducedOrderSuperCommutingGraph_eq_three_iff`,
   `Equiv.Perm.diam_reducedOrderSuperCommutingGraph_nine`.
+
+## References
+
+* Janko Bra ci c, Bojan Kuzma, *On the diameter of a super-order-commuting graph*,
+  arXiv:2401.14335 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,32 +283,33 @@ section PermConnectedAndDiam
 
 private lemma exists_reducedVert_of_primePowSum_le (n : ℕ) {m : ℕ} (hn : 3 ≤ n)
     (hm : 1 < m) (hsum : Nat.primePowSum m ≤ n) :
-    ∃ x : RVert n, orderOf x.1 = m := by
+    ∃ x : RVert n, orderOf x.val = m := by
   rw [Nat.primePowSum_def] at hsum
   obtain ⟨σ, hσ⟩ := exists_orderOf_eq_iff_sum_primeFactors_pow_le.mpr (Or.inr ⟨by omega, hsum⟩)
   have hσ1 : σ ≠ 1 := fun h1 ↦ by rw [h1, orderOf_one] at hσ; omega
   exact ⟨⟨σ, mt (isUniversal_orderSuperCommutingGraph_iff hn).mp hσ1⟩, hσ⟩
 
 private lemma reducedOrderSuperCommutingGraph_edist_le_one_of_dvd {n : ℕ} {x y : RVert n}
-    (hdvd : orderOf y.1 ∣ orderOf x.1) : (RGraph n).edist x y ≤ 1 := by
+    (hdvd : orderOf y.val ∣ orderOf x.val) : (RGraph n).edist x y ≤ 1 := by
   rw [SimpleGraph.edist_le_one_iff_adj_or_eq, Group.reducedOrderSuperCommutingGraph_adj,
     Group.orderSuperCommutingGraph_adj, Subtype.ext_iff]
-  rcases eq_or_ne x.1 y.1 with heq | hne
+  rcases eq_or_ne x.val y.val with heq | hne
   · exact Or.inr heq
-  · refine Or.inl ⟨hne, x.1, x.1 ^ (orderOf x.1 / orderOf y.1), rfl, ?_, Commute.self_pow _ _⟩
-    have hx_pos := orderOf_pos x.1; have hy_pos := orderOf_pos y.1
+  · refine Or.inl
+      ⟨hne, x.val, x.val ^ (orderOf x.val / orderOf y.val), rfl, ?_, Commute.self_pow _ _⟩
+    have hx_pos := orderOf_pos x.val; have hy_pos := orderOf_pos y.val
     rw [orderOf_pow, Nat.gcd_eq_right (Nat.div_dvd_of_dvd hdvd)]
     exact Nat.div_div_self hdvd (by omega)
 
 private lemma reducedOrderSuperCommutingGraph_edist_le_one_of_sum_le {n : ℕ} {x y : RVert n}
-    (hsum : Nat.primePowSum (orderOf x.1) + Nat.primePowSum (orderOf y.1) ≤ n) :
+    (hsum : Nat.primePowSum (orderOf x.val) + Nat.primePowSum (orderOf y.val) ≤ n) :
     (RGraph n).edist x y ≤ 1 := by
   rw [SimpleGraph.edist_le_one_iff_adj_or_eq, Group.reducedOrderSuperCommutingGraph_adj,
     Group.orderSuperCommutingGraph_adj, Subtype.ext_iff]
-  rcases eq_or_ne x.1 y.1 with heq | hne
+  rcases eq_or_ne x.val y.val with heq | hne
   · exact Or.inr heq
-  · set a := orderOf x.1; set b := orderOf y.1
-    have ha_pos := orderOf_pos x.1; have hb_pos := orderOf_pos y.1
+  · set a := orderOf x.val; set b := orderOf y.val
+    have ha_pos := orderOf_pos x.val; have hb_pos := orderOf_pos y.val
     set L := Nat.lcm a b
     have hL_pos : 0 < L := Nat.lcm_pos ha_pos hb_pos
     have hL_sum : ∑ p ∈ L.primeFactors, p ^ L.factorization p ≤ n := by
@@ -393,12 +399,13 @@ theorem ediam_reducedOrderSuperCommutingGraph_le_three {n : ℕ} (hn : 4 ≤ n)
     (by decide : 1 < 2) (by rw [Nat.primePowSum_prime Nat.prime_two]; omega)
   have h_edist_tau_le_two : ∀ z : RVert n, (RGraph n).edist z τ ≤ 2 := by
     intro z
-    have hz1 : z.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr z.2
-    have hord_gt1 : 1 < orderOf z.1 := by
-      have := orderOf_pos z.1; have := mt orderOf_eq_one_iff.mp hz1; omega
-    set r := (orderOf z.1).minFac
+    have hz1 : z.val ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr z.property
+    have hord_gt1 : 1 < orderOf z.val := by
+      have := orderOf_pos z.val; have := mt orderOf_eq_one_iff.mp hz1; omega
+    set r := (orderOf z.val).minFac
     have hr : r.Prime := Nat.minFac_prime (by omega)
-    have hr_le_n : r ≤ n := (Nat.minFac_le_primePowSum hord_gt1).trans (primePowSum_orderOf_le z.1)
+    have hr_le_n : r ≤ n :=
+      (Nat.minFac_le_primePowSum hord_gt1).trans (primePowSum_orderOf_le z.val)
     have hr_le_sub2 : r ≤ n - 2 := by
       by_contra hgt
       rcases (by omega : r = n - 1 ∨ r = n) with hr_sub | hr_eq
@@ -413,15 +420,15 @@ theorem ediam_reducedOrderSuperCommutingGraph_le_three {n : ℕ} (hn : 4 ≤ n)
       rw [hzr, hτ, Nat.primePowSum_prime hr, Nat.primePowSum_prime Nat.prime_two]; omega
     exact SimpleGraph.edist_triangle.trans (add_le_add h1 h2)
   refine SimpleGraph.ediam_le_of_edist_le fun x y ↦ ?_
-  have hx1 : x.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr x.2
-  have hy1 : y.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr y.2
-  have hx_gt1 : 1 < orderOf x.1 := by
-    have := orderOf_pos x.1; have := mt orderOf_eq_one_iff.mp hx1; omega
-  have hy_gt1 : 1 < orderOf y.1 := by
-    have := orderOf_pos y.1; have := mt orderOf_eq_one_iff.mp hy1; omega
-  have hx_le : Nat.primePowSum (orderOf x.1) ≤ n := primePowSum_orderOf_le x.1
-  have hy_le : Nat.primePowSum (orderOf y.1) ≤ n := primePowSum_orderOf_le y.1
-  by_cases hx_small : Nat.primePowSum (orderOf x.1) ≤ n - 2
+  have hx1 : x.val ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr x.property
+  have hy1 : y.val ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr y.property
+  have hx_gt1 : 1 < orderOf x.val := by
+    have := orderOf_pos x.val; have := mt orderOf_eq_one_iff.mp hx1; omega
+  have hy_gt1 : 1 < orderOf y.val := by
+    have := orderOf_pos y.val; have := mt orderOf_eq_one_iff.mp hy1; omega
+  have hx_le : Nat.primePowSum (orderOf x.val) ≤ n := primePowSum_orderOf_le x.val
+  have hy_le : Nat.primePowSum (orderOf y.val) ≤ n := primePowSum_orderOf_le y.val
+  by_cases hx_small : Nat.primePowSum (orderOf x.val) ≤ n - 2
   · have hx_tau : (RGraph n).edist x τ ≤ 1 := by
       refine reducedOrderSuperCommutingGraph_edist_le_one_of_sum_le ?_
       rw [hτ, Nat.primePowSum_prime Nat.prime_two]; omega
@@ -431,7 +438,7 @@ theorem ediam_reducedOrderSuperCommutingGraph_le_three {n : ℕ} (hn : 4 ≤ n)
           rw [SimpleGraph.edist_comm (u := τ) (v := y)]
       _ ≤ 1 + 2 := add_le_add hx_tau (h_edist_tau_le_two y)
       _ = 3 := rfl
-  · by_cases hy_small : Nat.primePowSum (orderOf y.1) ≤ n - 2
+  · by_cases hy_small : Nat.primePowSum (orderOf y.val) ≤ n - 2
     · have hy_tau : (RGraph n).edist y τ ≤ 1 := by
         refine reducedOrderSuperCommutingGraph_edist_le_one_of_sum_le ?_
         rw [hτ, Nat.primePowSum_prime Nat.prime_two]; omega
@@ -441,7 +448,7 @@ theorem ediam_reducedOrderSuperCommutingGraph_le_three {n : ℕ} (hn : 4 ≤ n)
             rw [SimpleGraph.edist_comm (u := τ) (v := y)]
         _ ≤ 2 + 1 := add_le_add (h_edist_tau_le_two x) hy_tau
         _ = 3 := rfl
-    · set p := (orderOf x.1).minFac; set q := (orderOf y.1).minFac
+    · set p := (orderOf x.val).minFac; set q := (orderOf y.val).minFac
       have hp : p.Prime := Nat.minFac_prime (by omega)
       have hq : q.Prime := Nat.minFac_prime (by omega)
       have h2p : 2 * p < n :=
@@ -486,7 +493,7 @@ private lemma not_connected_reducedOrderSuperCommutingGraph_of_prime_order {n m 
   obtain ⟨xz, hxz⟩ := exists_reducedVert_of_primePowSum_le n (by omega) (by decide : 1 < 2)
     (by rw [Nat.primePowSum_prime Nat.prime_two]; omega)
   obtain ⟨p⟩ := hconn xw xz
-  have hinv : ∀ {u v : RVert n}, (RGraph n).Walk u v → orderOf u.1 = m → orderOf v.1 = m := by
+  have hinv : ∀ {u v : RVert n}, (RGraph n).Walk u v → orderOf u.val = m → orderOf v.val = m := by
     intro u v walk
     induction walk with
     | nil => exact id
@@ -499,10 +506,11 @@ private lemma not_connected_reducedOrderSuperCommutingGraph_of_prime_order {n m 
           (by simpa using hm_prime) (by simp) (by simpa using hm_ge) ?_ hcomm
         simpa [ha] using hw'
       simp only [Finset.prod_singleton, pow_one] at hdvd
-      have hb1 : b.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr b.2
+      have hb1 : b.val ≠ 1 :=
+        mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr b.property
       have hvb_ne1 : orderOf v' ≠ 1 := by rw [hv']; exact mt orderOf_eq_one_iff.mp hb1
       exact ih (hv'.symm.trans (((Nat.dvd_prime hm_prime).mp hdvd).resolve_left hvb_ne1))
-  have heq : orderOf xz.1 = m := hinv p hxw
+  have heq : orderOf xz.val = m := hinv p hxw
   rw [hxz] at heq; have := hm_prime.two_le; omega
 
 /-- **Connectedness criterion for the reduced order-super-commuting graph on `Equiv.Perm (Fin n)`**:
@@ -556,7 +564,7 @@ theorem diam_reducedOrderSuperCommutingGraph_eq_three_iff {n : ℕ} (hn : 4 ≤ 
     obtain ⟨x, y, hxy_edist⟩ := SimpleGraph.exists_edist_eq_ediam_of_finite (G := RGraph n)
     rw [hed_eq] at hxy_edist
     have h_not_both_small :
-        ¬ (Nat.primePowSum (orderOf x.1) ≤ n - 2 ∧ Nat.primePowSum (orderOf y.1) ≤ n - 2) := by
+        ¬ (Nat.primePowSum (orderOf x.val) ≤ n - 2 ∧ Nat.primePowSum (orderOf y.val) ≤ n - 2) := by
       rintro ⟨hx_sm, hy_sm⟩
       have hx_tau : (RGraph n).edist x τ ≤ 1 := by
         refine reducedOrderSuperCommutingGraph_edist_le_one_of_sum_le ?_
@@ -573,28 +581,28 @@ theorem diam_reducedOrderSuperCommutingGraph_eq_three_iff {n : ℕ} (hn : 4 ≤ 
           _ = 2 := rfl
       rw [hxy_edist] at hle2; exact absurd hle2 (by decide)
     suffices h_of_ge : ∀ a b : RVert n,
-        (RGraph n).edist a b = 3 → n - 1 ≤ Nat.primePowSum (orderOf a.1) →
+        (RGraph n).edist a b = 3 → n - 1 ≤ Nat.primePowSum (orderOf a.val) →
         ∃ T₁ T₂ : Finset ℕ, T₁.Nonempty ∧ T₂.Nonempty ∧ _root_.Disjoint T₁ T₂ ∧
           (∀ p ∈ T₁, p.Prime ∧ p ≤ n) ∧ (∀ q ∈ T₂, q.Prime ∧ q ≤ n) ∧
           ∃ α β : ℕ → ℕ, (∀ p ∈ T₁, 0 < α p) ∧ (∀ q ∈ T₂, 0 < β q) ∧
             (∑ p ∈ T₁, p ^ α p = n - 1 ∨ ∑ p ∈ T₁, p ^ α p = n) ∧
             ∑ q ∈ T₂, q ^ β q ≤ n ∧
             ∀ p ∈ T₁, n < p + ∑ q ∈ T₂, q ^ β q by
-      have hx_le_n : Nat.primePowSum (orderOf x.1) ≤ n := primePowSum_orderOf_le x.1
-      by_cases hx_ge : n - 1 ≤ Nat.primePowSum (orderOf x.1)
+      have hx_le_n : Nat.primePowSum (orderOf x.val) ≤ n := primePowSum_orderOf_le x.val
+      by_cases hx_ge : n - 1 ≤ Nat.primePowSum (orderOf x.val)
       · exact h_of_ge x y hxy_edist hx_ge
       · exact h_of_ge y x (by rw [SimpleGraph.edist_comm]; exact hxy_edist) (by omega)
     intro a b hab_edist ha_ge
-    have ha1 : a.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr a.2
-    have hb1 : b.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr b.2
-    have ha_gt1 : 1 < orderOf a.1 := by
-      have := orderOf_pos a.1; have := mt orderOf_eq_one_iff.mp ha1; omega
-    have hb_gt1 : 1 < orderOf b.1 := by
-      have := orderOf_pos b.1; have := mt orderOf_eq_one_iff.mp hb1; omega
-    have ha_le : Nat.primePowSum (orderOf a.1) ≤ n := primePowSum_orderOf_le a.1
-    have hb_le : Nat.primePowSum (orderOf b.1) ≤ n := primePowSum_orderOf_le b.1
-    have hex_zp : ∀ {p : ℕ}, p ∈ (orderOf a.1).primeFactors →
-        ∃ zp : RVert n, orderOf zp.1 = p ∧ (RGraph n).edist a zp ≤ 1 := by
+    have ha1 : a.val ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr a.property
+    have hb1 : b.val ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr b.property
+    have ha_gt1 : 1 < orderOf a.val := by
+      have := orderOf_pos a.val; have := mt orderOf_eq_one_iff.mp ha1; omega
+    have hb_gt1 : 1 < orderOf b.val := by
+      have := orderOf_pos b.val; have := mt orderOf_eq_one_iff.mp hb1; omega
+    have ha_le : Nat.primePowSum (orderOf a.val) ≤ n := primePowSum_orderOf_le a.val
+    have hb_le : Nat.primePowSum (orderOf b.val) ≤ n := primePowSum_orderOf_le b.val
+    have hex_zp : ∀ {p : ℕ}, p ∈ (orderOf a.val).primeFactors →
+        ∃ zp : RVert n, orderOf zp.val = p ∧ (RGraph n).edist a zp ≤ 1 := by
       intro p hp
       have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
       have hp_le_n : p ≤ n :=
@@ -603,13 +611,13 @@ theorem diam_reducedOrderSuperCommutingGraph_eq_three_iff {n : ℕ} (hn : 4 ≤ 
         (by rw [Nat.primePowSum_prime hpp]; exact hp_le_n)
       exact ⟨zp, hzp, reducedOrderSuperCommutingGraph_edist_le_one_of_dvd
         (hzp ▸ Nat.dvd_of_mem_primeFactors hp)⟩
-    refine ⟨(orderOf a.1).primeFactors, (orderOf b.1).primeFactors,
+    refine ⟨(orderOf a.val).primeFactors, (orderOf b.val).primeFactors,
       Nat.nonempty_primeFactors.mpr ha_gt1, Nat.nonempty_primeFactors.mpr hb_gt1, ?_,
       fun p hp ↦ ⟨Nat.prime_of_mem_primeFactors hp,
         (Nat.prime_le_primePowSum_of_mem_primeFactors (by omega) hp).trans ha_le⟩,
       fun q hq ↦ ⟨Nat.prime_of_mem_primeFactors hq,
         (Nat.prime_le_primePowSum_of_mem_primeFactors (by omega) hq).trans hb_le⟩,
-      (orderOf a.1).factorization, (orderOf b.1).factorization,
+      (orderOf a.val).factorization, (orderOf b.val).factorization,
       fun p hp ↦ ((Nat.prime_of_mem_primeFactors hp).dvd_iff_one_le_factorization (by omega)).mp
         (Nat.dvd_of_mem_primeFactors hp),
       fun q hq ↦ ((Nat.prime_of_mem_primeFactors hq).dvd_iff_one_le_factorization (by omega)).mp
@@ -661,7 +669,7 @@ theorem diam_reducedOrderSuperCommutingGraph_eq_three_iff {n : ℕ} (hn : 4 ≤ 
         (SimpleGraph.edist_ne_top_iff_reachable.mp hne_top).exists_walk_length_eq_edist
       have hlen_le2 : walk.length ≤ 2 := by
         rw [← Nat.cast_le (α := ℕ∞), hwalk_len]; exact hle2
-      have hdvd_m₁ : ∀ {w : RVert n}, (RGraph n).Adj u w → orderOf w.1 ∣ m₁ := by
+      have hdvd_m₁ : ∀ {w : RVert n}, (RGraph n).Adj u w → orderOf w.val ∣ m₁ := by
         intro w hadj
         rw [Group.reducedOrderSuperCommutingGraph_adj, Group.orderSuperCommutingGraph_adj] at hadj
         obtain ⟨-, u', w', hu', hw', hcomm⟩ := hadj
@@ -683,10 +691,11 @@ theorem diam_reducedOrderSuperCommutingGraph_eq_three_iff {n : ℕ} (hn : 4 ≤ 
       | .cons hadj_uw (.cons hadj_wv .nil) =>
         have hw_dvd := hdvd_m₁ hadj_uw
         rename_i w
-        have hw1 : w.1 ≠ 1 := mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr w.2
-        have hw_gt1 : 1 < orderOf w.1 := by
-          have := orderOf_pos w.1; have := mt orderOf_eq_one_iff.mp hw1; omega
-        set p₀ := (orderOf w.1).minFac
+        have hw1 : w.val ≠ 1 :=
+          mt (isUniversal_orderSuperCommutingGraph_iff (by omega)).mpr w.property
+        have hw_gt1 : 1 < orderOf w.val := by
+          have := orderOf_pos w.val; have := mt orderOf_eq_one_iff.mp hw1; omega
+        set p₀ := (orderOf w.val).minFac
         have hp₀ : p₀.Prime := Nat.minFac_prime (by omega)
         have hp₀_T₁ : p₀ ∈ T₁ := by
           have hmem : p₀ ∈ m₁.primeFactors :=

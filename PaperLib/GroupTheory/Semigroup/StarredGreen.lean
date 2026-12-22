@@ -64,6 +64,12 @@ on an arbitrary semigroup `S`, complementing `Semigroup.GreenRStar` from
 - `PaperLib.Semigroup.exists_greenLStar_and_not_greenL`,
   `PaperLib.Semigroup.exists_greenHStar_and_not_greenH`,
   `PaperLib.Semigroup.exists_greenDStar_and_not_greenD`.
+
+## References
+
+* B. Ali, M. A. Jada, M. M. Zubairu, *On the Ranks of Semigroup of Order-preserving or
+  Order-reversing Partial Contraction Mappings on a Finite Chain*, arXiv:2206.15299 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

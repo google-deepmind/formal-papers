@@ -43,6 +43,11 @@ grade-palindromicity of Proudfoot–Wakefield–Young $Z$-functions:
   sharpness.
 - `PaperLib.IncidenceAlgebra.isGradePalindromic_zFunction`: grade-palindromicity of the
   $Z$-function.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,15 +183,16 @@ private noncomputable def rightKLSFun (κ : IncidenceAlgebra R[X] α) (a : α) :
     if a = b then 1
     else negLowerHalf (relRank a b)
       (∑ z ∈ (Ico a b).attach,
-        let h := mem_Ico.1 z.2
-        have : #(Icc a z.1) < #(Icc a b) :=
+        let h := mem_Ico.1 z.property
+        have : #(Icc a z.val) < #(Icc a b) :=
           card_lt_card (Icc_ssubset_Icc_right (h.1.trans h.2.le) le_rfl h.2)
-        rightKLSFun κ a z.1 * κ z.1 b)
+        rightKLSFun κ a z.val * κ z.val b)
 termination_by b => #(Icc a b)
 
 private lemma rightKLSFun_apply (κ : IncidenceAlgebra R[X] α) (a b : α) :
     rightKLSFun κ a b = if a = b then 1
-      else negLowerHalf (relRank a b) (∑ z ∈ (Ico a b).attach, rightKLSFun κ a z.1 * κ z.1 b) := by
+      else negLowerHalf (relRank a b) (∑ z ∈
+          (Ico a b).attach, rightKLSFun κ a z.val * κ z.val b) := by
   rw [rightKLSFun]
 
 /-- Explicit recursive candidate for the right KLS function of $\kappa \in I(\alpha, R[X])$,
@@ -272,15 +278,16 @@ private noncomputable def leftKLSFun (κ : IncidenceAlgebra R[X] α) (b : α) : 
     if a = b then 1
     else negLowerHalf (relRank a b)
       (∑ z ∈ (Ioc a b).attach,
-        let h := mem_Ioc.1 z.2
-        have : #(Icc z.1 b) < #(Icc a b) :=
+        let h := mem_Ioc.1 z.property
+        have : #(Icc z.val b) < #(Icc a b) :=
           card_lt_card (Icc_ssubset_Icc_left (h.1.le.trans h.2) h.1 le_rfl)
-        κ a z.1 * leftKLSFun κ b z.1)
+        κ a z.val * leftKLSFun κ b z.val)
 termination_by a => #(Icc a b)
 
 private lemma leftKLSFun_apply (κ : IncidenceAlgebra R[X] α) (a b : α) :
     leftKLSFun κ b a = if a = b then 1
-      else negLowerHalf (relRank a b) (∑ z ∈ (Ioc a b).attach, κ a z.1 * leftKLSFun κ b z.1) := by
+      else negLowerHalf (relRank a b) (∑ z ∈
+          (Ioc a b).attach, κ a z.val * leftKLSFun κ b z.val) := by
   rw [leftKLSFun]
 
 /-- Explicit recursive candidate for the left KLS function of $\kappa \in I(\alpha, R[X])$,

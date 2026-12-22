@@ -39,6 +39,11 @@ Selberg–Delange method:
   $x^{k+1}(\log x)^{\alpha - 2^k}$ to $x(\log x)^{\alpha - 1}$ with leading factor $(k+1)!$.
 * `Complex.keyhole_hankel_contour_shift_zero`: Non-vacuity check for $H = 0$.
 * `Real.monotone_integral_asymp_id`: Concrete check of monotone differencing on $g_0(x) = x$.
+
+## References
+
+* Greg Martin, Chau Nguyen, *The least primary factor of the multiplicative group*,
+  arXiv:2403.02548 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set Topology

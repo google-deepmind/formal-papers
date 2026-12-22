@@ -74,7 +74,7 @@ private lemma one_sub_sum_le_prod_one_sub {ι : Type*} (s : Finset ι) {f : ι �
 private lemma exp_third_le_two : Real.exp (1 / 3 : ℝ) ≤ 2 := by
   have hlt : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
   have hpow : Real.exp (1 / 3 : ℝ) ^ 3 = Real.exp 1 := by
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← Real.exp_natCast_mul]; norm_num
   nlinarith [Real.exp_pos (1 / 3 : ℝ), sq_nonneg (Real.exp (1 / 3 : ℝ) - 2)]
 
 theorem lacunary_ge_pow {a : ℕ → ℝ} (ha2 : ∀ n, 2 * a n ≤ a (n + 1)) :
@@ -199,9 +199,9 @@ private lemma lacunary_prod_one_add_inv_sq_le {a : ℕ → ℝ} (ha0 : 1 ≤ a 0
   have hexp : Real.exp (4 / 3 : ℝ) ≤ 4 := by
     have hlt : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
     have hpow : Real.exp (4 / 3 : ℝ) ^ 3 = Real.exp 4 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     have h4 : Real.exp 4 = Real.exp 1 ^ 4 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     have hlt64 : Real.exp (4 / 3 : ℝ) ^ 3 < 4 ^ 3 := by
       rw [hpow, h4]
       have h1_pos : (0 : ℝ) ≤ Real.exp 1 := (Real.exp_pos 1).le

@@ -17,6 +17,7 @@ import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Strict Positivity for Solutions of the Heat Equation on Riemannian Manifolds
@@ -38,6 +39,12 @@ under standard Lean axioms only.
 * `PaperLib.RiemannianGeometry.pos_of_heat_eq_of_forall_pos_exists`: if a nonnegative smooth
   solution of the heat equation is strictly positive at some point at every time `t > 0`, then it
   is strictly positive everywhere on `M × (0, ∞)`.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -276,8 +283,7 @@ private theorem coneBarrier_elliptic (A : Matrix ι ι ℝ) (b z₀ z : Euclidea
   have hg_cd : ContDiffAt ℝ 2 g z :=
     (contDiff_const.mul ((contDiff_id.sub contDiff_const).norm_sq ℝ)).exp.contDiffAt
   rw [hwt, sum_mul_fderiv_fderiv_add_fderiv_add_smul contDiffAt_const hg_cd]
-  simp only [fderiv_fun_const, fderiv_zero, Pi.zero_apply, _root_.zero_apply,
-    mul_zero, Finset.sum_const_zero, zero_add]
+  simp only [fderiv_fun_const, _root_.zero_apply, mul_zero, Finset.sum_const_zero, zero_add]
   rw [sum_mul_fderiv_fderiv_add_fderiv_exp_neg_mul_norm_sub_sq]
   have hME : M_t * Real.exp (-α * ‖z - z₀‖ ^ 2) = C * Real.exp (α * (s_val - ‖z - z₀‖ ^ 2)) := by
     dsimp only [M_t]
@@ -683,9 +689,6 @@ private theorem chartEucEquiv_symm_single (hdim : Module.finrank ℝ E = n + 1) 
       (((Module.finBasis ℝ E).reindex (finCongr hdim)) i)) j
   rw [Module.Basis.equivFun_apply, Module.Basis.repr_self, Finsupp.single_apply,
     PiLp.single_apply]
-  by_cases h : i = j
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 variable (I) in
 private def toEuc (hdim : Module.finrank ℝ E = n + 1) (α : M) :
@@ -779,7 +782,9 @@ private theorem mvfderiv_chartLocalFrame_fromEuc (hdim : Module.finrank ℝ E = 
     mvfderiv I f y (chartLocalFrame (I := I) α ((finCongr hdim).symm i) y) =
       fderiv ℝ (f ∘ fromEuc I hdim α) (toEuc I hdim α y) (EuclideanSpace.single i 1) := by
   let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  rw [mvfderiv_chartLocalFrame α hy hf]
+  rw [chartLocalFrame_def,
+    (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin α hy f,
+    I.range_eq_univ, fderivWithin_univ]
   have hsymm_eq : (chartEucEquiv hdim).symm (toEuc I hdim α y) = extChartAt I α y :=
     (chartEucEquiv hdim).symm_apply_apply _
   have hdiff_ext : DifferentiableAt ℝ (f ∘ (extChartAt I α).symm)

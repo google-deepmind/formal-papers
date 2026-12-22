@@ -49,6 +49,8 @@ periods.
   polynomial*, Journal of Number Theory 180 (2017), 138–153, doi:10.1016/j.jnt.2017.03.006.
 - Alain M. Robert, *A Course in $p$-adic Analysis*, Graduate Texts in Mathematics, Springer, 2000,
   doi:10.1007/978-1-4757-3254-2.
+* Will Boultinghouse, Jane Long, Olena Kozhushkina, Justin Trulen, *2-adic Valuations of
+  Quadratic Sequences*, arXiv:2012.10332 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

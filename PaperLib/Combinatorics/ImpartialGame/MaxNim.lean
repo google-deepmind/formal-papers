@@ -49,6 +49,12 @@ of **Half-Pile Maximum Nim** (`Digraph.maxNimHalf`, where `f x = x / 2`):
 - `Digraph.maxNimHalf`, `Digraph.maxNimHalf_def`, `Digraph.maxNimHalf_adj_iff`,
   `Digraph.grundy_maxNimHalf_two_mul`, `Digraph.grundy_maxNimHalf_two_pow_mul_sub_one`,
   `Digraph.grundy_maxNimHalf_eq_iff`, `Digraph.maxNimHalf_witness`
+
+## References
+
+* Ryohei Miyadera, Shoei Takahashi, Aoi Murakami, Akito Tsujii, Hikaru Manabe, *Impartial and
+  Partizan Restricted Chocolate Bar Games*, arXiv:2308.06694 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

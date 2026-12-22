@@ -43,6 +43,8 @@ Fejér-smoothed trigonometric polynomial approximant `Polynomial.jacobiRegTrigPo
 * G. Mastroianni and G. V. Milovanović, *Interpolation Processes: Basic Theory and Applications*,
   Springer, 2008.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,16 +93,18 @@ private lemma split_interval_three' {f : ℝ → ℝ} {a b c d : ℝ}
     ← intervalIntegral.integral_add_adjacent_intervals h1 h2]
 
 private lemma fourier_sub_eq' (k : ℤ) (t u : ℝ) :
-    fourier (T := 2 * Real.pi) k ((t - u : ℝ) : AddCircle (2 * Real.pi)) =
-      fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi)) *
-        fourier (T := 2 * Real.pi) (-k) (u : AddCircle (2 * Real.pi)) := by
-  rw [fourier_coe_apply, fourier_coe_apply, fourier_coe_apply, ← Complex.exp_add]
+    AddCircle.fourier (T := 2 * Real.pi) k ((t - u : ℝ) : AddCircle (2 * Real.pi)) =
+      AddCircle.fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi)) *
+        AddCircle.fourier (T := 2 * Real.pi) (-k) (u : AddCircle (2 * Real.pi)) := by
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, ←
+      Complex.exp_add]
   congr 1; push_cast; ring
 
 private lemma hasDerivAt_fourier_two_pi' (k : ℤ) (t : ℝ) :
-    HasDerivAt (fun x : ℝ ↦ fourier (T := 2 * Real.pi) k (x : AddCircle (2 * Real.pi)))
-      (Complex.I * (k : ℂ) * fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi))) t := by
-  have hf := hasDerivAt_fourier (2 * Real.pi) k t
+    HasDerivAt (fun x : ℝ ↦ AddCircle.fourier (T := 2 * Real.pi) k (x : AddCircle (2 * Real.pi)))
+      (Complex.I * (k : ℂ) * AddCircle.fourier (T :=
+          2 * Real.pi) k (t : AddCircle (2 * Real.pi))) t := by
+  have hf := AddCircle.hasDerivAt_fourier (2 * Real.pi) k t
   have hfac : 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) / (2 * Real.pi : ℝ) = Complex.I * (k : ℂ) :=
     by push_cast; field_simp [Real.pi_ne_zero]
   rwa [hfac] at hf
@@ -110,7 +114,7 @@ private lemma fejerReal_eq_sum' (n : ℕ) (v : ℝ) :
       ∑ k ∈ Finset.Ioo (-(n : ℤ)) n, (1 - |(k : ℝ)| / (n : ℝ)) * Real.cos ((k : ℝ) * v) := by
   simp only [fejerReal_apply, AddCircle.circleFejerKernel_def, Complex.re_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [fourier_coe_apply,
+  rw [AddCircle.fourier_coe_apply,
     show 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * (v : ℂ) / (2 * Real.pi : ℝ) =
       (((k : ℝ) * v : ℝ) : ℂ) * Complex.I by push_cast; field_simp [Real.pi_ne_zero],
     Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
@@ -789,7 +793,7 @@ theorem jacobiRegTrigPoly_mem_trigPolySubspace (A B : ℝ) {n s : ℕ} (hn : 1 �
       fejerPowNormConst n s by field_simp [Real.two_pi_pos.ne']]
   have hKs_eval : ∀ v : ℝ, (K0 ^ s) (v : AddCircle (2 * Real.pi)) =
       ((fejerReal n v ^ s : ℝ) : ℂ) := fun v ↦ by
-    simp only [K0, ContinuousMap.coe_pow, Pi.pow_apply, ContinuousMap.coe_mk]
+    simp only [K0, FunLike.coe_pow, Pi.pow_apply, ContinuousMap.coe_mk]
     rw [← AddCircle.ofReal_re_circleFejerKernel n (v : AddCircle (2 * Real.pi)),
       ← Complex.ofReal_pow, fejerReal_apply]
   have hint_eq : ∫ a in (-Real.pi)..Real.pi,
@@ -815,29 +819,30 @@ private lemma hasDerivAt_jacobiRegTrigPoly (A B : ℝ) {n s : ℕ} (hn : 1 ≤ n
   have hKs := fejerKernelPow_mem_trigPolySubspace n s hn
   set b := AddCircle.trigPolyBasis (T := 2 * Real.pi) N; set c := b.repr ⟨K0 ^ s, hKs⟩
   have hsum : ∀ v : AddCircle (2 * Real.pi),
-      (K0 ^ s) v = ∑ k : Finset.Icc (-(N : ℤ)) N, c k • fourier (T := 2 * Real.pi) k.1 v :=
+      (K0 ^ s) v = ∑ k : Finset.Icc (-(N : ℤ)) N, c k • AddCircle.fourier (T :=
+          2 * Real.pi) k.val v :=
     fun v ↦ by
       simpa [b, c, AddCircle.coe_trigPolyBasis] using
         congrArg (fun x : AddCircle.trigPolySubspace (2 * Real.pi) N ↦
           (x : C(AddCircle (2 * Real.pi), ℂ)) v) (b.sum_repr ⟨K0 ^ s, hKs⟩).symm
   have hKs_eval : ∀ v : ℝ, (K0 ^ s) (v : AddCircle (2 * Real.pi)) =
       ((fejerReal n v ^ s : ℝ) : ℂ) := fun v ↦ by
-    simp only [K0, ContinuousMap.coe_pow, Pi.pow_apply, ContinuousMap.coe_mk]
+    simp only [K0, FunLike.coe_pow, Pi.pow_apply, ContinuousMap.coe_mk]
     rw [← AddCircle.ofReal_re_circleFejerKernel n (v : AddCircle (2 * Real.pi)),
       ← Complex.ofReal_pow, fejerReal_apply]
   have hKs_deriv_eq : ∀ v : ℝ,
-      ∑ k : Finset.Icc (-(N : ℤ)) N, c k * (Complex.I * (k.1 : ℂ)) *
-        fourier (T := 2 * Real.pi) k.1 (v : AddCircle (2 * Real.pi)) =
+      ∑ k : Finset.Icc (-(N : ℤ)) N, c k * (Complex.I * (k.val : ℂ)) *
+        AddCircle.fourier (T := 2 * Real.pi) k.val (v : AddCircle (2 * Real.pi)) =
         (((s : ℝ) * fejerReal n v ^ (s - 1) * fejerDeriv n v : ℝ) : ℂ) := fun v ↦ by
     have hd1 : HasDerivAt (fun t : ℝ ↦ (K0 ^ s) (t : AddCircle (2 * Real.pi)))
-        (∑ k : Finset.Icc (-(N : ℤ)) N, c k * (Complex.I * (k.1 : ℂ)) *
-          fourier (T := 2 * Real.pi) k.1 (v : AddCircle (2 * Real.pi))) v := by
+        (∑ k : Finset.Icc (-(N : ℤ)) N, c k * (Complex.I * (k.val : ℂ)) *
+          AddCircle.fourier (T := 2 * Real.pi) k.val (v : AddCircle (2 * Real.pi))) v := by
       rw [show (fun t : ℝ ↦ (K0 ^ s) (t : AddCircle (2 * Real.pi))) = fun t : ℝ ↦
-          ∑ k : Finset.Icc (-(N : ℤ)) N, c k * fourier (T := 2 * Real.pi) k.1
+          ∑ k : Finset.Icc (-(N : ℤ)) N, c k * AddCircle.fourier (T := 2 * Real.pi) k.val
             (t : AddCircle (2 * Real.pi)) from _root_.funext fun t ↦ hsum _]
       exact HasDerivAt.fun_sum fun k _ ↦ by
         simpa only [mul_assoc, mul_left_comm] using
-          (hasDerivAt_fourier_two_pi' k.1 v).const_mul (c k)
+          (hasDerivAt_fourier_two_pi' k.val v).const_mul (c k)
     have hd2 : HasDerivAt (fun t : ℝ ↦ ((fejerReal n t ^ s : ℝ) : ℂ))
         (((s : ℝ) * fejerReal n v ^ (s - 1) * fejerDeriv n v : ℝ) : ℂ) v := by
       simpa only [Pi.pow_apply, Complex.ofReal_mul, Complex.ofReal_natCast, mul_assoc] using
@@ -847,57 +852,59 @@ private lemma hasDerivAt_jacobiRegTrigPoly (A B : ℝ) {n s : ℕ} (hn : 1 ≤ n
     exact hd1.unique hd2
   have hg_cont := Complex.continuous_ofReal.comp (continuous_jacobiRegTrigWeight A B hn)
   let coeff : Finset.Icc (-(N : ℤ)) N → ℂ := fun k ↦ (fejerPowNormConst n s : ℂ) * c k *
-    ∫ u in (-Real.pi)..Real.pi, fourier (T := 2 * Real.pi) (-k.1) (u : AddCircle (2 * Real.pi)) *
+    ∫ u in (-Real.pi)..Real.pi, AddCircle.fourier (T :=
+        2 * Real.pi) (-k.val) (u : AddCircle (2 * Real.pi)) *
       (jacobiRegTrigWeight A B n u : ℂ)
   have hpi_eq : ∀ t : ℝ, (jacobiRegTrigPoly A B n s t : ℂ) = ∑ k : Finset.Icc (-(N : ℤ)) N,
-      coeff k * fourier (T := 2 * Real.pi) k.1 (t : AddCircle (2 * Real.pi)) := fun t ↦ by
+      coeff k * AddCircle.fourier (T := 2 * Real.pi) k.val (t : AddCircle (2 * Real.pi)) :=
+          fun t ↦ by
     rw [jacobiRegTrigPoly_eq_fejerReal, Complex.ofReal_mul, ← intervalIntegral.integral_ofReal]
     have hterm : ∀ u : ℝ, ((fejerReal n (t - u) ^ s * jacobiRegTrigWeight A B n u : ℝ) : ℂ) =
-        ∑ k : Finset.Icc (-(N : ℤ)) N, c k * fourier (T := 2 * Real.pi) k.1
-            (t : AddCircle (2 * Real.pi)) * (fourier (T := 2 * Real.pi) (-k.1)
+        ∑ k : Finset.Icc (-(N : ℤ)) N, c k * AddCircle.fourier (T := 2 * Real.pi) k.val
+            (t : AddCircle (2 * Real.pi)) * (AddCircle.fourier (T := 2 * Real.pi) (-k.val)
             (u : AddCircle (2 * Real.pi)) * (jacobiRegTrigWeight A B n u : ℂ)) := fun u ↦ by
       rw [Complex.ofReal_mul, ← hKs_eval (t - u), hsum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [fourier_sub_eq' k.1 t u]; simp; ring
+      refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [fourier_sub_eq' k.val t u]; simp; ring
     have hint : ∀ k ∈ (Finset.univ : Finset (Finset.Icc (-(N : ℤ)) N)),
-        IntervalIntegrable (fun u : ℝ ↦ c k * fourier (T := 2 * Real.pi) k.1
-          (t : AddCircle (2 * Real.pi)) * (fourier (T := 2 * Real.pi) (-k.1)
+        IntervalIntegrable (fun u : ℝ ↦ c k * AddCircle.fourier (T := 2 * Real.pi) k.val
+          (t : AddCircle (2 * Real.pi)) * (AddCircle.fourier (T := 2 * Real.pi) (-k.val)
           (u : AddCircle (2 * Real.pi)) * (jacobiRegTrigWeight A B n u : ℂ)))
           volume (-Real.pi) Real.pi := fun k _ ↦ Continuous.intervalIntegrable
-      (continuous_const.mul (((fourier (T := 2 * Real.pi) (-k.1)).continuous.comp
+      (continuous_const.mul (((AddCircle.fourier (T := 2 * Real.pi) (-k.val)).continuous.comp
         (AddCircle.continuous_mk' (2 * Real.pi))).mul hg_cont)) _ _
     simp_rw [hterm]; rw [intervalIntegral.integral_finsetSum hint, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [intervalIntegral.integral_const_mul]; dsimp [coeff]; ring
   have hd_complex : HasDerivAt (fun t : ℝ ↦ (jacobiRegTrigPoly A B n s t : ℂ))
-      (∑ k : Finset.Icc (-(N : ℤ)) N, coeff k * (Complex.I * (k.1 : ℂ)) *
-        fourier (T := 2 * Real.pi) k.1 (θ : AddCircle (2 * Real.pi))) θ := by
+      (∑ k : Finset.Icc (-(N : ℤ)) N, coeff k * (Complex.I * (k.val : ℂ)) *
+        AddCircle.fourier (T := 2 * Real.pi) k.val (θ : AddCircle (2 * Real.pi))) θ := by
     rw [_root_.funext hpi_eq]; exact HasDerivAt.fun_sum fun k _ ↦ by
-      simpa only [mul_assoc] using (hasDerivAt_fourier_two_pi' k.1 θ).const_mul (coeff k)
+      simpa only [mul_assoc] using (hasDerivAt_fourier_two_pi' k.val θ).const_mul (coeff k)
   have hint_t : ∀ k ∈ (Finset.univ : Finset (Finset.Icc (-(N : ℤ)) N)),
-      IntervalIntegrable (fun u : ℝ ↦ c k * (Complex.I * (k.1 : ℂ)) *
-        fourier (T := 2 * Real.pi) k.1 ((θ - u : ℝ) : AddCircle (2 * Real.pi)) *
+      IntervalIntegrable (fun u : ℝ ↦ c k * (Complex.I * (k.val : ℂ)) *
+        AddCircle.fourier (T := 2 * Real.pi) k.val ((θ - u : ℝ) : AddCircle (2 * Real.pi)) *
           (jacobiRegTrigWeight A B n u : ℂ)) volume (-Real.pi) Real.pi := fun k _ ↦
-    Continuous.intervalIntegrable ((continuous_const.mul ((fourier (T := 2 * Real.pi)
-      k.1).continuous.comp ((AddCircle.continuous_mk' (2 * Real.pi)).comp
+    Continuous.intervalIntegrable ((continuous_const.mul ((AddCircle.fourier (T := 2 * Real.pi)
+      k.val).continuous.comp ((AddCircle.continuous_mk' (2 * Real.pi)).comp
       (continuous_const.sub continuous_id)))).mul hg_cont) _ _
-  have hd_val : ∑ k : Finset.Icc (-(N : ℤ)) N, coeff k * (Complex.I * (k.1 : ℂ)) *
-      fourier (T := 2 * Real.pi) k.1 (θ : AddCircle (2 * Real.pi)) =
+  have hd_val : ∑ k : Finset.Icc (-(N : ℤ)) N, coeff k * (Complex.I * (k.val : ℂ)) *
+      AddCircle.fourier (T := 2 * Real.pi) k.val (θ : AddCircle (2 * Real.pi)) =
       ((fejerPowNormConst n s * ∫ u in (-Real.pi)..Real.pi, ((s : ℝ) * fejerReal n (θ - u) ^
         (s - 1) * fejerDeriv n (θ - u)) * jacobiRegTrigWeight A B n u : ℝ) : ℂ) := by
-    have hterm_eq : ∑ k : Finset.Icc (-(N : ℤ)) N, coeff k * (Complex.I * (k.1 : ℂ)) *
-        fourier (T := 2 * Real.pi) k.1 (θ : AddCircle (2 * Real.pi)) =
+    have hterm_eq : ∑ k : Finset.Icc (-(N : ℤ)) N, coeff k * (Complex.I * (k.val : ℂ)) *
+        AddCircle.fourier (T := 2 * Real.pi) k.val (θ : AddCircle (2 * Real.pi)) =
         (fejerPowNormConst n s : ℂ) * ∑ k : Finset.Icc (-(N : ℤ)) N,
-          ∫ u in (-Real.pi)..Real.pi, c k * (Complex.I * (k.1 : ℂ)) *
-            fourier (T := 2 * Real.pi) k.1 ((θ - u : ℝ) : AddCircle (2 * Real.pi)) *
+          ∫ u in (-Real.pi)..Real.pi, c k * (Complex.I * (k.val : ℂ)) *
+            AddCircle.fourier (T := 2 * Real.pi) k.val ((θ - u : ℝ) : AddCircle (2 * Real.pi)) *
               (jacobiRegTrigWeight A B n u : ℂ) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hfactor : ∀ u : ℝ, c k * (Complex.I * (k.1 : ℂ)) *
-          fourier (T := 2 * Real.pi) k.1 ((θ - u : ℝ) : AddCircle (2 * Real.pi)) *
+      have hfactor : ∀ u : ℝ, c k * (Complex.I * (k.val : ℂ)) *
+          AddCircle.fourier (T := 2 * Real.pi) k.val ((θ - u : ℝ) : AddCircle (2 * Real.pi)) *
             (jacobiRegTrigWeight A B n u : ℂ) =
-          (c k * (Complex.I * (k.1 : ℂ)) * fourier (T := 2 * Real.pi) k.1
-            (θ : AddCircle (2 * Real.pi))) * (fourier (T := 2 * Real.pi) (-k.1)
+          (c k * (Complex.I * (k.val : ℂ)) * AddCircle.fourier (T := 2 * Real.pi) k.val
+            (θ : AddCircle (2 * Real.pi))) * (AddCircle.fourier (T := 2 * Real.pi) (-k.val)
             (u : AddCircle (2 * Real.pi)) * (jacobiRegTrigWeight A B n u : ℂ)) :=
-        fun u ↦ by rw [fourier_sub_eq' k.1 θ u]; ring
+        fun u ↦ by rw [fourier_sub_eq' k.val θ u]; ring
       simp_rw [hfactor, intervalIntegral.integral_const_mul]; dsimp only [coeff]; ring
     rw [hterm_eq, ← intervalIntegral.integral_finsetSum hint_t]
     simp_rw [← Finset.sum_mul, hKs_deriv_eq, ← Complex.ofReal_mul]

@@ -40,6 +40,11 @@ All declarations below reside in `namespace MeasureTheory.Katugampola`:
   `ContinuousOn.katugampolaIntegrable`, `ContinuousOn.katugampolaIntegrableRight`,
   `katugampolaIntegral_one_eq_riemannLiouvilleIntegral`, `katugampolaIntegral_const`,
   `katugampolaIntegralRight_const`
+
+## References
+
+* Peter Olamide Olanipekun, *Fractional Integral Estimates of Hermite-Hadamard type in Global
+  Nonpositive Curvature Spaces*, arXiv:2404.09400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -526,11 +531,11 @@ theorem aestronglyMeasurable_xcpMeasure_iff {c a b : ℝ} (ha : 0 ≤ a) {f : �
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
   rw [smul_smul, ← Real.rpow_add (ha.trans_lt ht.1), neg_add_cancel, Real.rpow_zero, one_smul]
 
-/-- For $a \ge 0$, `MemXcp c p a b f` is equivalent to `MemLp (fun t ↦ (t ^ c) • f t) p
-(xcpMeasure a b)`. -/
-theorem memXcp_iff_memLp {c : ℝ} {p : ℝ≥0∞} {a b : ℝ} (ha : 0 ≤ a) {f : ℝ → E} :
+/-- For $a \ge 0$ and $p \ne 0$, `MemXcp c p a b f` is equivalent to
+`MemLp (fun t ↦ (t ^ c) • f t) p (xcpMeasure a b)`. -/
+theorem memXcp_iff_memLp {c : ℝ} {p : ℝ≥0∞} {a b : ℝ} (ha : 0 ≤ a) (hp : p ≠ 0) {f : ℝ → E} :
     MemXcp c p a b f ↔ MemLp (fun t ↦ (t ^ c) • f t) p (xcpMeasure a b) := by
-  rw [memXcp_iff, memLp_iff, xcpENorm_def]
+  rw [memXcp_iff, memLp_iff_eLpNorm_of_ne_zero hp, xcpENorm_def]
   exact ⟨fun h ↦ h.2, fun h ↦
     ⟨(aestronglyMeasurable_xcpMeasure_iff ha).mp (aestronglyMeasurable_of_eLpNorm_ne_top h.ne), h⟩⟩
 
@@ -600,10 +605,15 @@ theorem xcpNorm_add_le {c : ℝ} {p : ℝ≥0∞} {a b : ℝ} {f g : ℝ → E}
 /-- `MemXcp` is closed under addition when $a \ge 0$. -/
 theorem MemXcp.add {c : ℝ} {p : ℝ≥0∞} {a b : ℝ} {f g : ℝ → E}
     (ha : 0 ≤ a) (hf : MemXcp c p a b f) (hg : MemXcp c p a b g) : MemXcp c p a b (f + g) := by
-  rw [memXcp_iff_memLp ha] at hf hg ⊢
-  rw [show (fun t ↦ (t ^ c) • (f + g) t) =
-    (fun t ↦ (t ^ c) • f t) + (fun t ↦ (t ^ c) • g t) from funext fun _ ↦ smul_add _ _ _]
-  exact hf.add hg
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine ⟨hf.1.add hg.1, ?_⟩
+    rw [xcpENorm_def,
+      eLpNorm_exponent_zero ((aestronglyMeasurable_xcpMeasure_iff ha).mpr (hf.1.add hg.1))]
+    exact ENNReal.zero_lt_top
+  · rw [memXcp_iff_memLp ha hp] at hf hg ⊢
+    rw [show (fun t ↦ (t ^ c) • (f + g) t) =
+      (fun t ↦ (t ^ c) • f t) + (fun t ↦ (t ^ c) • g t) from funext fun _ ↦ smul_add _ _ _]
+    exact hf.add hg
 
 /-- `MemXcp` is closed under subtraction when $a \ge 0$. -/
 theorem MemXcp.sub {c : ℝ} {p : ℝ≥0∞} {a b : ℝ} {f g : ℝ → E}
@@ -778,7 +788,8 @@ theorem xcpENorm_inv_eq_eLpNorm {p : ℝ≥0∞} {a b : ℝ} (ha : 0 ≤ a) (f :
 /-- Membership equivalence $f \in X_{1/p}^p(a, b) \iff f \in L^p(a, b)$ when $a \ge 0$. -/
 theorem memXcp_inv_iff_memLp {p : ℝ≥0∞} {a b : ℝ} (ha : 0 ≤ a) (f : ℝ → E) :
     MemXcp (p.toReal⁻¹) p a b f ↔ MemLp f p (volume.restrict (Ioo a b)) := by
-  rw [memXcp_iff, memLp_iff, xcpENorm_inv_eq_eLpNorm ha]
+  have : IsFiniteMeasure (volume.restrict (Ioo a b)) := ⟨by simp⟩
+  rw [memXcp_iff, memLp_iff_eLpNorm_of_isFiniteMeasure, xcpENorm_inv_eq_eLpNorm ha]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨aestronglyMeasurable_of_eLpNorm_ne_top h.ne, h⟩⟩
 
 /-- Real norm equality $\|f\|_{X_{1/p}^p(a, b)} = \|f\|_{L^p(a, b)}$ when $a \ge 0$. -/

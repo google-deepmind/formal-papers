@@ -41,6 +41,11 @@ summable weighted graphs $(X, b)$.
   `WeightedGraph.coarea_edgeBoundaryMeasure_le`,
   `WeightedGraph.layerCake_vertexMeasure_rpow`, `WeightedGraph.layerCake_vertexMeasure`,
   `WeightedGraph.layerCake_norm_le_integral_vertexMeasure_rpow`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

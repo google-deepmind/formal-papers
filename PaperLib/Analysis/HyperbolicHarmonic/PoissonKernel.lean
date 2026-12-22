@@ -68,6 +68,12 @@ Ahlfors–Stoll Möbius automorphisms `Real.unitBallMobiusSphere`.
 * `Real.isHyperbolicHarmonic_hyperbolicPoissonKernel_witness`,
   `Real.not_isHyperbolicHarmonic_norm_sq_fin_three`: three-dimensional non-vacuity and negative
   witnesses.
+
+## References
+
+* Adel Khalfallah, Fathi Haggui, Miodrag Mateljević, *Khavinson conjecture for hyperbolic
+  harmonic functions on the unit ball*, arXiv:2103.00638 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -585,10 +591,10 @@ theorem continuous_hyperbolicPoissonKernel_sphere {n : ℕ}
       hyperbolicPoissonKernel a ζ) := by
   have hne : ∀ ζ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖a - (ζ : _)‖ ^ 2 ≠ 0 :=
     fun ζ ↦ by
-      rw [← mobiusBracketSq_eq_norm_sub_sq_of_mem_sphere a ζ.2]
-      exact mobiusBracketSq_ne_zero ha (sphere_subset_closedBall ζ.2)
+      rw [← mobiusBracketSq_eq_norm_sub_sq_of_mem_sphere a ζ.property]
+      exact mobiusBracketSq_ne_zero ha (sphere_subset_closedBall ζ.property)
   exact (continuous_const.div
-    ((continuous_const.sub continuous_subtype_val).norm.pow 2) hne).pow (n - 1)
+    ((continuous_const.sub continuous_subtypeVal).norm.pow 2) hne).pow (n - 1)
 
 private lemma hasFDerivAt_norm_sub_sq_zero {n : ℕ} (ζ : EuclideanSpace ℝ (Fin n)) :
     HasFDerivAt (fun x : EuclideanSpace ℝ (Fin n) ↦ ‖x - ζ‖ ^ 2)
@@ -1083,7 +1089,7 @@ private lemma integral_toSphere_eq_integral_comp_unitBallMobiusSphere {n : ℕ} 
     have hH_sph : ∀ η : Metric.sphere (0 : E) 1,
         H η = hyperbolicPoissonKernel a η * f (unitBallMobiusSphere ha η) := fun η ↦ by
       dsimp only [H, Q]
-      rw [mobiusBracketSq_eq_norm_sub_sq_of_mem_sphere a η.2, ← hyperbolicPoissonKernel_def,
+      rw [mobiusBracketSq_eq_norm_sub_sq_of_mem_sphere a η.property, ← hyperbolicPoissonKernel_def,
         ← coe_unitBallMobiusSphere ha η, hG_sphere]
     simpa only [hH_sph] using tendsto_ball_radial_limit hH_cont
   have hcov : ∀ α : ℝ, 0 < α →

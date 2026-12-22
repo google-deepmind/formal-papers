@@ -53,6 +53,11 @@ equivariant orbit-quotient homeomorphisms:
 - `Manifold.orbitRelQuotientHomeomorphOfEquivariant`,
   `Manifold.orbitRelQuotientHomeomorphOfSubsingleton`,
   `Manifold.orbitRelQuotientHomeomorphOfStabilizerEqBot`.
+
+## References
+
+* Anton Ayzenberg, Dmitry Gugnin, *On actions of tori and quaternionic tori on products of
+  spheres*, arXiv:2309.05611 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,13 +169,15 @@ theorem mfderiv_smul_mem_orbitTangentSubspace (h : G) {x : X} {v : TangentSpace 
     exact (mfderiv_comp_apply_of_eq (1 : G)
       (((ContMDiffSMul.contMDiff_const_smul (I := IG) (I' := IX) (n := ∞) h).contMDiffAt
         ).mdifferentiableAt (by simp))
-      (ContMDiffSMul.mdifferentiableAt_smul_const (I := IG) (I' := IX) x 1) (one_smul G x) ξ).symm
+      (ContMDiffSMul.mdifferentiableAt_smul_const (I := IG) (I' := IX) (n := ∞) (by simp) x 1)
+        (one_smul G x) ξ).symm
   let ξ' : GroupLieAlgebra IG G := mfderiv IG IG (fun g : G ↦ h * g * h⁻¹) 1 ξ
   have h2 : mfderiv IG IX ((fun g : G ↦ g • (h • x)) ∘ fun g : G ↦ h * g * h⁻¹) 1 ξ =
       fundamentalVectorField IX ξ' (h • x) := by
     rw [fundamentalVectorField_apply]
     exact mfderiv_comp_apply_of_eq (1 : G)
-      (ContMDiffSMul.mdifferentiableAt_smul_const (I := IG) (I' := IX) (h • x) (1 : G))
+      (ContMDiffSMul.mdifferentiableAt_smul_const (I := IG) (I' := IX) (n := ∞) (by simp)
+        (h • x) (1 : G))
       (hconj.contMDiffAt.mdifferentiableAt (by simp)) (by simp) ξ
   exact ⟨ξ', (h1.trans (by rw [hcomm, h2])).symm⟩
 
@@ -187,7 +194,7 @@ theorem isotropyTangentRepresentation_mem_orbitTangentSubspace {x : X}
   refine ⟨ξ, ?_⟩
   have hfund : (fundamentalVectorField IX ξ ((h : G) • x) : EX) =
       (fundamentalVectorField IX ξ x : EX) :=
-    congrArg (fun y : X ↦ (fundamentalVectorField IX ξ y : EX)) h.2
+    congrArg (fun y : X ↦ (fundamentalVectorField IX ξ y : EX)) h.property
   exact hfund.symm.trans
     (hξ.trans (isotropyTangentRepresentation_apply_eq_mfderiv IG IX G x h v).symm)
 

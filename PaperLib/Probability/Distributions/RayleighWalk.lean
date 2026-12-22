@@ -39,6 +39,11 @@ connecting successive step counts via the Irwin–Hall spline density.
   `s ↦ s * rayleighWalkDensity n s` in terms of `TauCeti.Probability.irwinHallPDFReal` and the
   spherical-shell convolution recursion expressing `rayleighWalkDensity (n + 1) r` as an interval
   integral of `s * rayleighWalkDensity n s` over `[|r - 1|, r + 1]`.
+
+## References
+
+* Jason Cantarella, Tetsuo Deguchi, Clayton Shonkwiler, Erica Uehara, *Random graph embeddings
+  with general edge potentials*, arXiv:2205.09049 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

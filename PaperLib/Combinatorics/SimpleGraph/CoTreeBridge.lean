@@ -36,8 +36,7 @@ exact characterizations of bridges in `SimpleGraph V`:
 
 ## Main declarations
 
-* `SimpleGraph.isSpanningTree_edgeSet_iff`, `SimpleGraph.isSpanningForest_edgeSet_iff`,
-  `SimpleGraph.Connected.exists_spanning_tree`
+* `SimpleGraph.isSpanningTree_edgeSet_iff`, `SimpleGraph.Connected.exists_spanning_tree`
 * `SimpleGraph.coTree`, `SimpleGraph.coTree_adj`, `SimpleGraph.edgeSet_coTree`,
   `SimpleGraph.edgeFinset_coTree`, `SimpleGraph.card_edgeFinset_coTree`,
   `SimpleGraph.card_edgeFinset_coTree_add_card_verts`
@@ -82,12 +81,6 @@ tree of `G` iff `T ≤ G` and `T.IsTree`. -/
 theorem isSpanningTree_edgeSet_iff {G T : SimpleGraph V} :
     PaperLib.SimpleGraph.IsSpanningTree G T.edgeSet ↔ T ≤ G ∧ T.IsTree := by
   rw [isSpanningTree_iff, edgeSet_subset_edgeSet, fromEdgeSet_edgeSet]
-
-/-- Subgraph characterization of `SimpleGraph.IsSpanningForest`: `T.edgeSet` is a maximal
-spanning forest of `G` iff `T ≤ G`, `T` is acyclic, and `T.Reachable = G.Reachable`. -/
-theorem isSpanningForest_edgeSet_iff {G T : SimpleGraph V} :
-    G.IsSpanningForest T.edgeSet ↔ T ≤ G ∧ T.IsAcyclic ∧ T.Reachable = G.Reachable := by
-  rw [isSpanningForest_iff, edgeSet_subset_edgeSet, fromEdgeSet_edgeSet]
 
 /-- Every connected simple graph (on an arbitrary vertex type) admits a spanning tree subgraph
 `T ≤ G` with `T.IsTree`. -/
@@ -452,38 +445,38 @@ e_c.1 ∈ {-1, 0, 1}`. -/
 noncomputable def tuckerMatrix (G : SimpleGraph V) {T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree) :
     Matrix T.edgeFinset (G.coTree T).edgeFinset ℝ :=
-  Matrix.of fun et ec ↦ hT.fundamentalPathSign et.1 ec.1
+  Matrix.of fun et ec ↦ hT.fundamentalPathSign et.val ec.val
 
 theorem tuckerMatrix_def (G : SimpleGraph V) {T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree) :
-    G.tuckerMatrix hT = Matrix.of fun et ec ↦ hT.fundamentalPathSign et.1 ec.1 := rfl
+    G.tuckerMatrix hT = Matrix.of fun et ec ↦ hT.fundamentalPathSign et.val ec.val := rfl
 
 @[simp, grind =]
 theorem tuckerMatrix_apply (G : SimpleGraph V) {T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree)
     (et : T.edgeFinset) (ec : (G.coTree T).edgeFinset) :
-    G.tuckerMatrix hT et ec = hT.fundamentalPathSign et.1 ec.1 := rfl
+    G.tuckerMatrix hT et ec = hT.fundamentalPathSign et.val ec.val := rfl
 
 /-- Every entry of `G.tuckerMatrix hT` belongs to `{-1, 0, 1}`. -/
 theorem tuckerMatrix_mem_neg_one_zero_one (G : SimpleGraph V) {T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree)
     (et : T.edgeFinset) (ec : (G.coTree T).edgeFinset) :
     G.tuckerMatrix hT et ec ∈ ({-1, 0, 1} : Set ℝ) :=
-  hT.fundamentalPathSign_mem_neg_one_zero_one et.1 ec.1
+  hT.fundamentalPathSign_mem_neg_one_zero_one et.val ec.val
 
 /-- An entry `(et, ec)` of `G.tuckerMatrix hT` is nonzero iff `et` lies on the unique fundamental
 path in `T` between the endpoints of the chord `ec`. -/
 theorem tuckerMatrix_ne_zero_iff (G : SimpleGraph V) {T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree)
     (et : T.edgeFinset) (ec : (G.coTree T).edgeFinset) :
-    G.tuckerMatrix hT et ec ≠ 0 ↔ et.1 ∈ (hT.uniquePath ec.1.out.1 ec.1.out.2).edges :=
-  hT.fundamentalPathSign_ne_zero_iff et.1 ec.1
+    G.tuckerMatrix hT et ec ≠ 0 ↔ et.val ∈ (hT.uniquePath ec.val.out.1 ec.val.out.2).edges :=
+  hT.fundamentalPathSign_ne_zero_iff et.val ec.val
 
 theorem tuckerMatrix_eq_zero_iff (G : SimpleGraph V) {T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree)
     (et : T.edgeFinset) (ec : (G.coTree T).edgeFinset) :
-    G.tuckerMatrix hT et ec = 0 ↔ et.1 ∉ (hT.uniquePath ec.1.out.1 ec.1.out.2).edges :=
-  hT.fundamentalPathSign_eq_zero_iff et.1 ec.1
+    G.tuckerMatrix hT et ec = 0 ↔ et.val ∉ (hT.uniquePath ec.val.out.1 ec.val.out.2).edges :=
+  hT.fundamentalPathSign_eq_zero_iff et.val ec.val
 
 /-- Every nonzero entry of `G.tuckerMatrix hT` squares to `1`. -/
 theorem tuckerMatrix_sq_eq_one_of_ne_zero {G T : SimpleGraph V}
@@ -500,8 +493,8 @@ fundamental cut `T.edgeSide et.1.out.1 et.1.out.2`. -/
 theorem tuckerMatrix_ne_zero_iff_crosses_edgeSide [Fintype V] (G : SimpleGraph V)
     {T : SimpleGraph V} [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree)
     (et : T.edgeFinset) (ec : (G.coTree T).edgeFinset) :
-    G.tuckerMatrix hT et ec ≠ 0 ↔ ec.1.Crosses (T.edgeSide et.1.out.1 et.1.out.2) :=
-  hT.fundamentalPathSign_ne_zero_iff_crosses_edgeSide (mem_edgeFinset.mp et.2) ec.1
+    G.tuckerMatrix hT et ec ≠ 0 ↔ ec.val.Crosses (T.edgeSide et.val.out.1 et.val.out.2) :=
+  hT.fundamentalPathSign_ne_zero_iff_crosses_edgeSide (mem_edgeFinset.mp et.property) ec.val
 
 /-- Every bridge of `G` belongs to every spanning tree `T ≤ G`. -/
 theorem isBridge_mem_spanningTree_edgeSet {G T : SimpleGraph V} (hTG : T ≤ G) (hT : T.IsTree)
@@ -568,9 +561,10 @@ zero. -/
 theorem isBridge_iff_forall_tuckerMatrix_eq_zero {G T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hTG : T ≤ G) (hT : T.IsTree)
     (et : T.edgeFinset) :
-    G.IsBridge et.1 ↔ ∀ ec : (G.coTree T).edgeFinset, G.tuckerMatrix hT et ec = 0 := by
-  rw [isBridge_iff_forall_not_mem_uniquePath_edges hTG hT (mem_edgeFinset.mp et.2)]
-  exact ⟨fun h ec ↦ (G.tuckerMatrix_eq_zero_iff hT et ec).mpr (h ec.1 (mem_edgeFinset.mp ec.2)),
+    G.IsBridge et.val ↔ ∀ ec : (G.coTree T).edgeFinset, G.tuckerMatrix hT et ec = 0 := by
+  rw [isBridge_iff_forall_not_mem_uniquePath_edges hTG hT (mem_edgeFinset.mp et.property)]
+  exact ⟨fun h ec ↦ (G.tuckerMatrix_eq_zero_iff hT et ec).mpr (h ec.val
+      (mem_edgeFinset.mp ec.property)),
     fun h c hc ↦ (G.tuckerMatrix_eq_zero_iff hT et ⟨c, mem_edgeFinset.mpr hc⟩).mp
       (h ⟨c, mem_edgeFinset.mpr hc⟩)⟩
 
@@ -579,7 +573,7 @@ in `G.tuckerMatrix hT` has a nonzero entry. -/
 theorem exists_tuckerMatrix_ne_zero_iff_not_isBridge {G T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hTG : T ≤ G) (hT : T.IsTree)
     (et : T.edgeFinset) :
-    (∃ ec : (G.coTree T).edgeFinset, G.tuckerMatrix hT et ec ≠ 0) ↔ ¬G.IsBridge et.1 := by
+    (∃ ec : (G.coTree T).edgeFinset, G.tuckerMatrix hT et ec ≠ 0) ↔ ¬G.IsBridge et.val := by
   rw [isBridge_iff_forall_tuckerMatrix_eq_zero hTG hT et]; push Not; rfl
 
 /-- **Five-Way Bridge Equivalence (`TFAE`)**: for a finite spanning tree `T ≤ G` and tree edge
@@ -589,12 +583,12 @@ are all equivalent. -/
 theorem isBridge_tfae [Fintype V] {G T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hTG : T ≤ G) (hT : T.IsTree)
     (et : T.edgeFinset) :
-    [G.IsBridge et.1,
-      ∀ ⦃u : V⦄ (p : G.Walk u u), p.IsCycle → et.1 ∉ p.edges,
-      ∀ c ∈ (G.coTree T).edgeSet, et.1 ∉ (hT.uniquePath c.out.1 c.out.2).edges,
-      ∀ c ∈ (G.coTree T).edgeSet, ¬c.Crosses (T.edgeSide et.1.out.1 et.1.out.2),
+    [G.IsBridge et.val,
+      ∀ ⦃u : V⦄ (p : G.Walk u u), p.IsCycle → et.val ∉ p.edges,
+      ∀ c ∈ (G.coTree T).edgeSet, et.val ∉ (hT.uniquePath c.out.1 c.out.2).edges,
+      ∀ c ∈ (G.coTree T).edgeSet, ¬c.Crosses (T.edgeSide et.val.out.1 et.val.out.2),
       ∀ ec : (G.coTree T).edgeFinset, G.tuckerMatrix hT et ec = 0].TFAE := by
-  have hetT : et.1 ∈ T.edgeSet := mem_edgeFinset.mp et.2
+  have hetT : et.val ∈ T.edgeSet := mem_edgeFinset.mp et.property
   tfae_have 1 ↔ 2 := G.isBridge_iff_forall_cycle_notMem (edgeSet_mono hTG hetT)
   tfae_have 1 ↔ 3 := isBridge_iff_forall_not_mem_uniquePath_edges hTG hT hetT
   tfae_have 1 ↔ 4 := isBridge_iff_forall_not_crosses_edgeSide hTG hT hetT
@@ -607,10 +601,10 @@ theorem exists_tuckerMatrix_ne_zero_of_coTree {G T : SimpleGraph V}
     [Fintype T.edgeSet] [Fintype (G.coTree T).edgeSet] (hT : T.IsTree)
     (ec : (G.coTree T).edgeFinset) :
     ∃ et : T.edgeFinset, G.tuckerMatrix hT et ec ≠ 0 := by
-  have hne : ec.1.out.1 ≠ ec.1.out.2 := fun heq ↦
-    (G.coTree T).not_isDiag_of_mem_edgeFinset ec.2 <| by
-      rwa [← Sym2.mk_fst_out_snd_out ec.1, Sym2.mk_isDiag_iff]
-  let p := hT.uniquePath ec.1.out.1 ec.1.out.2
+  have hne : ec.val.out.1 ≠ ec.val.out.2 := fun heq ↦
+    (G.coTree T).not_isDiag_of_mem_edgeFinset ec.property <| by
+      rwa [← Sym2.mk_fst_out_snd_out ec.val, Sym2.mk_isDiag_iff]
+  let p := hT.uniquePath ec.val.out.1 ec.val.out.2
   have hnotnil : ¬p.Nil := Walk.not_nil_of_ne hne
   have hmem : (p.firstDart hnotnil).edge ∈ p.edges :=
     Walk.edge_mem_edges_of_mem_darts (Walk.firstDart_mem_darts hnotnil)
@@ -725,7 +719,8 @@ theorem pawGraph_bridge_and_tucker_witness :
   have h23_zero : ∀ ec : (pawGraph.coTree pawSpanningTree).edgeFinset,
       pawGraph.tuckerMatrix hT e23 ec = 0 := by
     intro ec
-    have hec : ec.1 = s(0, 2) := Finset.mem_singleton.mp (edgeFinset_pawGraph_coTree ▸ ec.2)
+    have hec : ec.val = s(0, 2) :=
+        Finset.mem_singleton.mp (edgeFinset_pawGraph_coTree ▸ ec.property)
     rw [pawGraph.tuckerMatrix_eq_zero_iff hT e23 ec, hec,
       mem_uniquePath_pawSpanningTree_chord_edges]; decide
   have h01_nz : pawGraph.tuckerMatrix hT e01 c02 ≠ 0 := by
@@ -741,7 +736,8 @@ theorem pawGraph_bridge_and_tucker_witness :
       ⟨c02, h01_nz⟩,
     (exists_tuckerMatrix_ne_zero_iff_not_isBridge pawSpanningTree_le_pawGraph hT e12).mp
       ⟨c02, h12_nz⟩,
-    not_isBridge_of_mem_coTree_edgeSet pawSpanningTree_le_pawGraph hT (mem_edgeFinset.mp c02.2)⟩
+    not_isBridge_of_mem_coTree_edgeSet pawSpanningTree_le_pawGraph hT
+        (mem_edgeFinset.mp c02.property)⟩
 
 end Witnesses
 

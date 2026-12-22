@@ -42,6 +42,11 @@ their one-point compactifications $\mathrm{OnePoint}(E)$:
    exponents.
 
 All results are proved under standard Lean axioms with zero external axioms.
+
+## References
+
+* Chiara Amorino, Arnaud Gloter, *Factorization by extremal privacy mechanisms: new insights
+  into efficiency*, arXiv:2507.21769 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,23 +112,23 @@ theorem exists_compact_exhaustion
       exact ⟨i, hm hi, hxi⟩
     let nextCompact : ℕ → {C : Set E // IsCompact C} → {C : Set E // IsCompact C} :=
       fun n prev ↦
-        let target : Set E := prev.1 ∪ closure (U n)
-        have htarget : IsCompact target := prev.2.union (hU_comp n)
+        let target : Set E := prev.val ∪ closure (U n)
+        have htarget : IsCompact target := prev.property.union (hU_comp n)
         let m : ℕ := Classical.choose (hstep target htarget)
         ⟨⋃ i ∈ Finset.range m, closure (U i),
           (Finset.range m).isCompact_biUnion fun i _ ↦ hU_comp i⟩
     let Kpair : ℕ → {C : Set E // IsCompact C} :=
       Nat.rec ⟨closure (U 0), hU_comp 0⟩ nextCompact
-    refine ⟨fun n ↦ (Kpair n).1, fun n ↦ (Kpair n).2, ?_, ?_⟩
+    refine ⟨fun n ↦ (Kpair n).val, fun n ↦ (Kpair n).property, ?_, ?_⟩
     · intro n
-      let target : Set E := (Kpair n).1 ∪ closure (U n)
-      have htarget : IsCompact target := (Kpair n).2.union (hU_comp n)
+      let target : Set E := (Kpair n).val ∪ closure (U n)
+      have htarget : IsCompact target := (Kpair n).property.union (hU_comp n)
       let m : ℕ := Classical.choose (hstep target htarget)
       have hm : target ⊆ ⋃ i ∈ Finset.range m, U i :=
         Classical.choose_spec (hstep target htarget)
       have hopen : IsOpen (⋃ i ∈ Finset.range m, U i) :=
         isOpen_biUnion fun i _ ↦ hU_open i
-      have hsub : (⋃ i ∈ Finset.range m, U i) ⊆ (Kpair (n + 1)).1 := by
+      have hsub : (⋃ i ∈ Finset.range m, U i) ⊆ (Kpair (n + 1)).val := by
         intro x hx
         change x ∈ ⋃ i ∈ Finset.range m, closure (U i)
         simp only [mem_iUnion] at hx ⊢
@@ -134,8 +139,8 @@ theorem exists_compact_exhaustion
       simp only [mem_iUnion, mem_univ, iff_true]
       have hx : x ∈ ⋃ n, U n := by rw [hU_union]; trivial
       obtain ⟨n, hxn⟩ := mem_iUnion.mp hx
-      let target : Set E := (Kpair n).1 ∪ closure (U n)
-      have htarget : IsCompact target := (Kpair n).2.union (hU_comp n)
+      let target : Set E := (Kpair n).val ∪ closure (U n)
+      have htarget : IsCompact target := (Kpair n).property.union (hU_comp n)
       let m : ℕ := Classical.choose (hstep target htarget)
       have hm : target ⊆ ⋃ i ∈ Finset.range m, U i :=
         Classical.choose_spec (hstep target htarget)
@@ -459,14 +464,14 @@ theorem exists_countable_uniformlyDense_cc
   refine ⟨D, hS_count.preimage onePointExtendCc_injective, ?_⟩
   intro f ε hε
   let F : R := ⟨onePointExtendCc f, mem_range_self f⟩
-  have hopen : IsOpen {G : R | dist G.1 (onePointExtendCc f) < ε} :=
-    (Metric.isOpen_ball (x := onePointExtendCc f) (ε := ε)).preimage continuous_subtype_val
-  have hmem : F ∈ {G : R | dist G.1 (onePointExtendCc f) < ε} := by
+  have hopen : IsOpen {G : R | dist G.val (onePointExtendCc f) < ε} :=
+    (Metric.isOpen_ball (x := onePointExtendCc f) (ε := ε)).preimage continuous_subtypeVal
+  have hmem : F ∈ {G : R | dist G.val (onePointExtendCc f) < ε} := by
     change dist (onePointExtendCc f) (onePointExtendCc f) < ε
     simpa using hε
   obtain ⟨G, hG_ball, hG_S₀⟩ :=
     (Dense.inter_open_nonempty hS₀_dense _ hopen ⟨F, hmem⟩)
-  obtain ⟨g, hg⟩ := G.2
+  obtain ⟨g, hg⟩ := G.property
   refine ⟨g, ?_, ?_⟩
   · change onePointExtendCc g ∈ S
     rw [hg]

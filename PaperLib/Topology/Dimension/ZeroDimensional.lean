@@ -22,6 +22,11 @@ zero-dimensional unions, and rational-coordinate strata (`rationalCoordStratum`,
   `exists_pairwiseDisjoint_isOpen_of_disjoint_closure_left`,
   `hasCoveringDimLT_of_finite_cover_hasCoveringDimLE_zero`, `rationalCoordStratum`,
   `rationalCoordCell`, `hasCoveringDimLE_iUnion_rationalCoordStratum`.
+
+## References
+
+* Olga Frolkina, *All projections of a typical Cantor set are Cantor sets*, arXiv:2212.02982
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,7 +52,7 @@ theorem HasLargeInductiveDimensionLT.hasCoveringDimLT {m : ℕ}
     let _ : NormalSpace B := hBc.isClosedEmbedding_subtypeVal.normalSpace
     have hBdim : HasCoveringDimLT B n := hasCoveringDimLT_of_finite_closed_cover
       (F := fun i : Fin k ↦ Subtype.val ⁻¹' frontier (G i))
-      (fun _ ↦ isClosed_frontier.preimage continuous_subtype_val)
+      (fun _ ↦ isClosed_frontier.preimage continuous_subtypeVal)
       (eq_univ_of_forall fun ⟨_, hx⟩ ↦
         let ⟨i, h⟩ := mem_iUnion.mp hx; mem_iUnion.mpr ⟨i, h⟩)
       fun i ↦ by
@@ -56,7 +61,7 @@ theorem HasLargeInductiveDimensionLT.hasCoveringDimLT {m : ℕ}
         exact (Set.subtypePreimageHomeomorph (subset_iUnion _ i)).hasCoveringDimLT n |>.mpr
           (ih (hfG i))
     obtain ⟨CB, -, hCBc, hCBcl, hCBcard⟩ := hasCoveringDimLT_iff_exists_closure_shrinking.mp
-      hBdim k (fun i ↦ Subtype.val ⁻¹' U i) (fun i ↦ (hUo i).preimage continuous_subtype_val)
+      hBdim k (fun i ↦ Subtype.val ⁻¹' U i) (fun i ↦ (hUo i).preimage continuous_subtypeVal)
       (by rw [← preimage_iUnion, hUc, preimage_univ])
     let C : Fin k → Set X := fun i ↦ (Subtype.val : B → X) '' closure (CB i)
     obtain ⟨W, hWo, hCW, hWcl, -, hWcard⟩ := exists_open_swelling_of_isClosed
@@ -67,7 +72,7 @@ theorem HasLargeInductiveDimensionLT.hasCoveringDimLT {m : ℕ}
             (hCBcard ⟨x, hxB⟩)
           rintro _ ⟨⟨_, _⟩, h, rfl⟩; exact h
         · rw [show {i : Fin k | x ∈ C i} = ∅ from eq_empty_iff_forall_notMem.mpr
-            fun _ ⟨y, _, hyx⟩ ↦ hxB (hyx ▸ y.2), Set.ncard_empty]; exact Nat.zero_le n
+            fun _ ⟨y, _, hyx⟩ ↦ hxB (hyx ▸ y.property), Set.ncard_empty]; exact Nat.zero_le n
     let H : Fin k → Set X := fun i ↦ G i \ ⋃ (j : Fin k) (_ : j < i), closure (G j)
     have hHo (i : Fin k) : IsOpen (H i) := (hGo i).sdiff <| isClosed_iUnion_of_finite fun j ↦ by
       by_cases hji : j < i <;> simp [hji, isClosed_closure]
@@ -182,10 +187,10 @@ theorem ultranormalSpace_of_lindelofSpace_zeroDimensionalSpace [LindelofSpace X]
       exact ⟨∅, isClopen_empty, fun x ↦ he.elim x, Set.empty_disjoint B⟩
     · let _ : Countable t := ht_cnt.to_subtype; let _ : Nonempty t := ht_ne.to_subtype
       obtain ⟨f, hf⟩ := exists_surjective_nat t
-      let C (n : ℕ) : Set X := U (f n).1
+      let C (n : ℕ) : Set X := U (f n).val
       let D (n : ℕ) : Set X := C n \ ⋃ j < n, C j
       have hDc (n : ℕ) : IsClopen (D n) :=
-        (hUc (f n).1).diff ((finite_lt_nat n).isClopen_biUnion fun j _ ↦ hUc (f j).1)
+        (hUc (f n).val).diff ((finite_lt_nat n).isClopen_biUnion fun j _ ↦ hUc (f j).val)
       have hDcov (x : X) : ∃ n, x ∈ D n := by
         classical
         obtain ⟨y, hy, hxU'⟩ := mem_iUnion₂.mp (ht_cov (mem_univ x))
@@ -209,7 +214,7 @@ theorem ultranormalSpace_of_lindelofSpace_zeroDimensionalSpace [LindelofSpace X]
         Set.disjoint_left.mpr fun _ hxV hxB ↦
           let ⟨_, hPn, hxn⟩ := mem_iUnion₂.mp hxV; hPn hxn.1 hxB⟩
       obtain ⟨n, hxn⟩ := hDcov x
-      exact (hUsub (f n).1).elim (fun hA' ↦ (hA' hxn.1 hxA).elim) fun hB' ↦
+      exact (hUsub (f n).val).elim (fun hA' ↦ (hA' hxn.1 hxA).elim) fun hB' ↦
         mem_iUnion₂.mpr ⟨n, hB', hxn⟩
 
 variable (X) [ZeroDimensionalSpace X] in
@@ -387,7 +392,7 @@ theorem hasCoveringDimLT_of_finite_cover_hasCoveringDimLE_zero {α : Type*} [Fin
       Z r ⊆ (⋃ i, W i) ∧ Pairwise (Disjoint on W) := by
     obtain ⟨C, hCo, hCU, hCcov, hCcard⟩ := hZ_dim r k
       (fun i ↦ (Subtype.val : Z r → X) ⁻¹' U i)
-      (fun i ↦ (hUo i).preimage continuous_subtype_val)
+      (fun i ↦ (hUo i).preimage continuous_subtypeVal)
       (by rw [← preimage_iUnion, hUc, preimage_univ])
     have hCdisj : Pairwise (Disjoint on C) := fun i j hij ↦
       Set.disjoint_left.mpr fun z hzi hzj ↦ by
@@ -422,7 +427,7 @@ theorem hasCoveringDimLT_of_finite_cover_hasCoveringDimLE_zero {α : Type*} [Fin
     fun x ↦ ?_⟩
   classical
   let S : Set α := {r : α | ∃ i : Fin k, x ∈ W r i}
-  choose idx hidx using fun r : S ↦ r.2
+  choose idx hidx using fun r : S ↦ r.property
   have hsub : {i | x ∈ ⋃ r, W r i} ⊆ idx '' univ := fun i hi ↦ by
     obtain ⟨r, hxr⟩ := mem_iUnion.mp hi; refine ⟨⟨r, i, hxr⟩, mem_univ _, ?_⟩
     by_contra hne; exact Set.disjoint_left.mp (hWdisj r hne) (hidx ⟨r, i, hxr⟩) hxr
@@ -508,7 +513,7 @@ theorem isClosed_preimage_rationalCoordCell (n : ℕ) (S : Finset (Fin n)) (q : 
         fun hiS ↦ ⟨q i, (hS i hiS).symm⟩).trans_eq hx
     rw [Set.ncard_insert_of_notMem (by simpa using hjS), Set.ncard_coe_finset] at hle; omega
   exact heq ▸ (isClosed_biInter fun j _ ↦
-    isClosed_eq (PiLp.continuous_apply 2 _ j) continuous_const).preimage continuous_subtype_val
+    isClosed_eq (PiLp.continuous_apply 2 _ j) continuous_const).preimage continuous_subtypeVal
 
 /-- Every rational-coordinate cell $C_{n, S, q}$ is zero-dimensional. -/
 theorem zeroDimensionalSpace_rationalCoordCell (n : ℕ) (S : Finset (Fin n)) (q : Fin n → ℚ) :
@@ -521,8 +526,8 @@ theorem zeroDimensionalSpace_rationalCoordCell (n : ℕ) (S : Finset (Fin n)) (q
       Real.sqrt_pos.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn))
     let δ : ℝ := ε / (2 * Real.sqrt n)
     have hδ : 0 < δ := div_pos hε (mul_pos zero_lt_two hnpos)
-    choose a ha₁ ha₂ using fun j : Fin n ↦ exists_rat_btwn (sub_lt_self (x.1 j) hδ)
-    choose b hb₁ hb₂ using fun j : Fin n ↦ exists_rat_btwn (lt_add_of_pos_right (x.1 j) hδ)
+    choose a ha₁ ha₂ using fun j : Fin n ↦ exists_rat_btwn (sub_lt_self (x.val j) hδ)
+    choose b hb₁ hb₂ using fun j : Fin n ↦ exists_rat_btwn (lt_add_of_pos_right (x.val j) hδ)
     let Uo : Set (EuclideanSpace ℝ (Fin n)) :=
       ⋂ j, {y | (a j : ℝ) < y j} ∩ {y | y j < (b j : ℝ)}
     let Uc : Set (EuclideanSpace ℝ (Fin n)) :=
@@ -538,23 +543,23 @@ theorem zeroDimensionalSpace_rationalCoordCell (n : ℕ) (S : Finset (Fin n)) (q
         simp only [Uo, Uc, mem_preimage, mem_iInter, mem_inter_iff, mem_ofPred_eq]
         refine forall_congr' fun j ↦ ⟨fun h ↦ ⟨h.1.le, h.2.le⟩, fun h ↦ ?_⟩
         by_cases hjS : j ∈ S
-        · rw [hy.1 j hjS, ← x.2.1 j hjS]; exact ⟨ha₂ j, hb₁ j⟩
+        · rw [hy.1 j hjS, ← x.property.1 j hjS]; exact ⟨ha₂ j, hb₁ j⟩
         · exact ⟨lt_of_le_of_ne h.1 fun heq ↦ hy.2 j hjS ⟨a j, heq⟩,
             lt_of_le_of_ne h.2 fun heq ↦ hy.2 j hjS ⟨b j, heq.symm⟩⟩
-    refine ⟨Subtype.val ⁻¹' Uo, ⟨hueq ▸ hUc.preimage continuous_subtype_val,
-        hUo.preimage continuous_subtype_val⟩,
+    refine ⟨Subtype.val ⁻¹' Uo, ⟨hueq ▸ hUc.preimage continuous_subtypeVal,
+        hUo.preimage continuous_subtypeVal⟩,
       mem_iInter.mpr fun j ↦ ⟨ha₂ j, hb₁ j⟩, fun y hy z hz ↦ ?_⟩
-    have hcoord (j : Fin n) : |y.1 j - z.1 j| ≤ 2 * δ := by
-      have hy₁ : (a j : ℝ) < y.1 j := (mem_iInter.mp hy j).1
-      have hy₂ : y.1 j < (b j : ℝ) := (mem_iInter.mp hy j).2
-      have hz₁ : (a j : ℝ) < z.1 j := (mem_iInter.mp hz j).1
-      have hz₂ : z.1 j < (b j : ℝ) := (mem_iInter.mp hz j).2
+    have hcoord (j : Fin n) : |y.val j - z.val j| ≤ 2 * δ := by
+      have hy₁ : (a j : ℝ) < y.val j := (mem_iInter.mp hy j).1
+      have hy₂ : y.val j < (b j : ℝ) := (mem_iInter.mp hy j).2
+      have hz₁ : (a j : ℝ) < z.val j := (mem_iInter.mp hz j).1
+      have hz₂ : z.val j < (b j : ℝ) := (mem_iInter.mp hz j).2
       have hxaj := ha₁ j; have hxbj := hb₂ j; exact abs_le.mpr ⟨by linarith, by linarith⟩
-    calc dist y z = Real.sqrt (∑ j : Fin n, ‖y.1 j - z.1 j‖ ^ 2) :=
-          EuclideanSpace.norm_eq (y.1 - z.1)
+    calc dist y z = Real.sqrt (∑ j : Fin n, ‖y.val j - z.val j‖ ^ 2) :=
+          EuclideanSpace.norm_eq (y.val - z.val)
       _ ≤ Real.sqrt (∑ _ : Fin n, (2 * δ) ^ 2) := Real.sqrt_le_sqrt <|
           Finset.sum_le_sum fun j _ ↦
-            Real.norm_eq_abs _ ▸ sq_le_sq' (by linarith [abs_nonneg (y.1 j - z.1 j)]) (hcoord j)
+            Real.norm_eq_abs _ ▸ sq_le_sq' (by linarith [abs_nonneg (y.val j - z.val j)]) (hcoord j)
       _ = Real.sqrt n * (2 * δ) := by
           rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
             Real.sqrt_mul (Nat.cast_nonneg n), Real.sqrt_sq (by positivity)]
@@ -569,7 +574,7 @@ theorem hasCoveringDimLE_rationalCoordCell (n : ℕ) (S : Finset (Fin n)) (q : F
 /-- Cell decomposition $Y_{n, k} = \bigcup_{|S| = k} \bigcup_{q \in \mathbb{Q}^n} C_{n, S, q}$. -/
 theorem rationalCoordStratum_eq_iUnion_rationalCoordCell (n k : ℕ) :
     rationalCoordStratum n k = ⋃ (S : {S : Finset (Fin n) // S.card = k}) (q : Fin n → ℚ),
-      rationalCoordCell n S.1 q := by
+      rationalCoordCell n S.val q := by
   ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · classical
     let S : Finset (Fin n) := {j : Fin n | x j ∈ range ((↑) : ℚ → ℝ)}.toFinset
@@ -587,7 +592,7 @@ theorem hasCoveringDimLE_rationalCoordStratum (n k : ℕ) :
     HasCoveringDimLE (rationalCoordStratum n k) 0 := by
   let Idx := {S : Finset (Fin n) // S.card = k} × (Fin n → ℚ)
   let F : Idx → Set (rationalCoordStratum n k) := fun p ↦
-    (Subtype.val : rationalCoordStratum n k → _) ⁻¹' rationalCoordCell n p.1.1 p.2
+    (Subtype.val : rationalCoordStratum n k → _) ⁻¹' rationalCoordCell n p.1.val p.2
   have hFc (p : Idx) : IsClosed (F p) := by
     obtain ⟨⟨S, rfl⟩, q⟩ := p; exact isClosed_preimage_rationalCoordCell n S q
   have hFcov : (⋃ p : Idx, F p) = univ := eq_univ_of_forall fun ⟨x, hx⟩ ↦ by
@@ -606,7 +611,7 @@ theorem zeroDimensionalSpace_rationalCoordStratum (n k : ℕ) :
 
 /-- Partition of $\mathbb{R}^n$ into the $n + 1$ rational-coordinate strata $Y_{n, k}$. -/
 theorem iUnion_rationalCoordStratum_eq_univ (n : ℕ) :
-    (⋃ k : Fin (n + 1), rationalCoordStratum n k.1) = univ := eq_univ_of_forall fun x ↦
+    (⋃ k : Fin (n + 1), rationalCoordStratum n k.val) = univ := eq_univ_of_forall fun x ↦
   have hle : {j : Fin n | x j ∈ range ((↑) : ℚ → ℝ)}.ncard ≤ n := (Set.ncard_le_ncard
     (subset_univ _)).trans_eq (by rw [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fin])
   mem_iUnion.mpr ⟨⟨_, Nat.lt_succ_of_le hle⟩, rfl⟩
@@ -614,10 +619,10 @@ theorem iUnion_rationalCoordStratum_eq_univ (n : ℕ) :
 /-- The union of the $n + 1$ rational-coordinate strata of $\mathbb{R}^n$ has covering dimension
 at most $n$. -/
 theorem hasCoveringDimLE_iUnion_rationalCoordStratum (n : ℕ) :
-    HasCoveringDimLE (⋃ k : Fin (n + 1), rationalCoordStratum n k.1 :
+    HasCoveringDimLE (⋃ k : Fin (n + 1), rationalCoordStratum n k.val :
       Set (EuclideanSpace ℝ (Fin n))) n := by
   have hlt := hasCoveringDimLT_of_finite_cover_hasCoveringDimLE_zero
-    (iUnion_rationalCoordStratum_eq_univ n) fun k ↦ hasCoveringDimLE_rationalCoordStratum n k.1
+    (iUnion_rationalCoordStratum_eq_univ n) fun k ↦ hasCoveringDimLE_rationalCoordStratum n k.val
   rw [Fintype.card_fin] at hlt
   exact (((Homeomorph.setCongr (iUnion_rationalCoordStratum_eq_univ n)).trans
     (Homeomorph.Set.univ _)).hasCoveringDimLE n).mpr hlt

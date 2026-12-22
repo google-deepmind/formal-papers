@@ -7,11 +7,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Basic.ENNReal.Holder
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 import PaperLib.Analysis.Convex.PositivelyHomogeneousGauge
-import PaperLib.Analysis.Convex.SmoothGauge
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Tactic.FinCases
 
@@ -75,6 +74,11 @@ comparison theory of `ℓ_q` seminorms (`EuclideanSpace.lpSeminorm`) on `Euclide
 * `EuclideanSpace.dualInner_lpSeminorm_one_fin2_witness`,
   `EuclideanSpace.mem_subdifferential_lpSeminorm_one_corner_iff`,
   `EuclideanSpace.mem_subdifferential_lpSeminorm_one_smooth_iff`.
+
+## References
+
+* Daan Otto, Jannis Kurtz, Dick den Hertog, Ilker Birbil, *Linear Model Extraction via Factual
+  and Counterfactual Queries*, arXiv:2602.09748 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,7 +404,8 @@ with respect to the inner-product pairing `innerₗ E`. -/
 theorem IsNorm.mem_subdifferential_innerₗ_iff {N : Seminorm ℝ E} (hN : N.IsNorm) (x₀ v : E) :
     v ∈ TauCeti.subdifferential (innerₗ E) (fun x : E ↦ (N x : EReal)) x₀ ↔
       ⟪v, x₀⟫_ℝ = N x₀ ∧ N.dualInner v ≤ 1 := by
-  rw [TauCeti.mem_subdifferential_innerₗ_coe_iff]
+  rw [TauCeti.mem_subdifferential_coe_iff]
+  simp_rw [innerₗ_apply_apply, real_inner_comm v]
   constructor
   · intro h
     have h0 := h 0; simp only [zero_sub, inner_neg_right, map_zero] at h0

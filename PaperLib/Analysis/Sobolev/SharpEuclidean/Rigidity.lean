@@ -13,8 +13,8 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convex.Differentiability
-import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
@@ -443,10 +443,15 @@ private theorem ae_alexandrov_slice_properties
     obtain ⟨hpos, hexp⟩ := hx (interior_subset hxD)
     have hne_sub : ∀ᶠ x' in 𝓝 x,
         (subdifferential (innerₗ (EuclideanSpace ℝ (Fin n))) φ x').Nonempty :=
-      Filter.mem_of_superset (isOpen_interior.mem_nhds hxD) fun _ ↦
-        nonempty_subdifferential_of_mem_interior hconv hbot
-    have hgrad := hasGradientAt_toReal_of_forall_mem_subdifferential_norm_sub_le hne_sub hexp
-    have htaylor := isLittleO_of_forall_mem_subdifferential_norm_sub_le hne_sub hexp
+      eventually_nonempty_subdifferential hconv hbot (mem_interior_iff_mem_nhds.mp hxD)
+    have hexp' :
+        (fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) ↦
+          p.2 - gradient F x - H x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ (EuclideanSpace ℝ (Fin n))) φ x]
+        fun p ↦ p.1 - x :=
+      isLittleO_subdifferentialNhds_iff.mpr hexp
+    have hgrad := hasGradientAt_toReal_of_isLittleO_subdifferentialNhds hne_sub hexp'
+    have htaylor := isLittleO_of_isLittleO_subdifferentialNhds hne_sub hexp'
     have hy0_mem : x - ⟪e, x⟫_ℝ • e ∈ (ℝ ∙ e)ᗮ := by
       rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
         real_inner_smul_left, real_inner_self_eq_norm_sq, he, one_pow, mul_one,
@@ -1336,10 +1341,10 @@ theorem exists_affine_ae_eq_gradient_of_hessian_eq_smul_id
           ((∂_{v} ψ : 𝓓(Ω, ℝ)) : EuclideanSpace ℝ (Fin n) → ℝ) =
             fun y ↦ lineDeriv ℝ (ψ : EuclideanSpace ℝ (Fin n) → ℝ) y v from
         fun v ↦ funext fun y ↦ TestFunction.lineDerivOp_apply ψ v y]
-      rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ ePlus ePlus x,
-        TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ eMinus eMinus x,
-        TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ (e i) (e j) x,
-        TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ (e j) (e i) x]
+      rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ le_top ePlus ePlus x,
+        TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ le_top eMinus eMinus x,
+        TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ le_top (e i) (e j) x,
+        TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv ψ le_top (e j) (e i) x]
       simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_const_apply,
         ContinuousLinearMap.comp_zero, add_apply, zero_apply, ContinuousLinearMap.flip_apply]
       set B := fderiv ℝ (fderiv ℝ (ψ : EuclideanSpace ℝ (Fin n) → ℝ)) x

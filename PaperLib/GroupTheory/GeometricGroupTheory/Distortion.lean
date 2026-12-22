@@ -39,6 +39,11 @@ laws, the real-character obstruction on `Multiplicative ℤ`, and `Group.dyadicT
   (`dyadicTransPerm`, `dyadicDoublePerm`, `dyadicDoublePerm_pow_conj_dyadicTransPerm`,
   `not_isOfFinOrder_dyadicTransPerm`, `isDistortedElement_dyadicTransPerm`,
   `isInfiniteOrderDistorted_dyadicTransPerm`, `not_isDistortedIn_zpowers_dyadicTransPerm`).
+
+## References
+
+* Juliusz Banecki, Tomasz Szarek, *Distortion in the group of circle homeomorphisms*,
+  arXiv:2104.11973 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -307,7 +312,7 @@ theorem wordLength_image_subtypeVal {G : Type*} [Group G] (H : Subgroup G)
             by simp [hut]⟩
         · exact ⟨s⁻¹ :: u, fun b hb ↦ (List.mem_cons.mp hb).elim
             (· ▸ inv_mem_symmUnit_of_mem (subset_symmUnit S hs)) (hu b),
-            by simp [hut, show (s⁻¹ : H).1 = a by simp [hinv]]⟩
+            by simp [hut, show (s⁻¹ : H).val = a by simp [hinv]]⟩
         · exact ⟨1 :: u, fun b hb ↦ (List.mem_cons.mp hb).elim (· ▸ one_mem_symmUnit S) (hu b),
             by simp [hut]⟩
     obtain ⟨u, hu, hu_map⟩ := hlift w hw.1
@@ -448,7 +453,7 @@ theorem isDistortedIn_iff_exists_finite_subset {H : Subgroup G} {g : G} :
     IsDistortedIn H g ↔
       ∃ S : Set G, S.Finite ∧ S ⊆ H ∧ g ∈ Subgroup.closure S ∧ wordTranslationLength S g = 0 := by
   refine ⟨fun ⟨hg, S_H, hS_H, hg_H, hτ⟩ ↦ ⟨(Subtype.val : H → G) '' S_H, hS_H.image _,
-      fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2, ?_,
+      fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property, ?_,
       (wordTranslationLength_image_subtypeVal H S_H ⟨g, hg⟩).trans hτ⟩,
     fun ⟨S, hS, hSH, hgS, hτ⟩ ↦ ?_⟩
   · change H.subtype ⟨g, hg⟩ ∈ Subgroup.closure (H.subtype '' S_H)
@@ -719,13 +724,13 @@ its cyclic subgroup `Subgroup.zpowers dyadicTransPerm`. -/
 theorem not_isDistortedIn_zpowers_dyadicTransPerm :
     ¬ IsDistortedIn (Subgroup.zpowers dyadicTransPerm) dyadicTransPerm := fun ⟨_, hdist⟩ ↦ by
   let φ : Subgroup.zpowers dyadicTransPerm →* Multiplicative ℝ :=
-    { toFun := fun f ↦ Multiplicative.ofAdd ((f.1 0 : ℚ) : ℝ)
+    { toFun := fun f ↦ Multiplicative.ofAdd ((f.val 0 : ℚ) : ℝ)
       map_one' := by simp
       map_mul' := fun f g ↦ by
-        obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp f.2
-        obtain ⟨l, hl⟩ := Subgroup.mem_zpowers_iff.mp g.2
-        rw [← ofAdd_add, show (f * g).1 0 = f.1 0 + g.1 0 by
-          change f.1 (g.1 0) = f.1 0 + g.1 0
+        obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp f.property
+        obtain ⟨l, hl⟩ := Subgroup.mem_zpowers_iff.mp g.property
+        rw [← ofAdd_add, show (f * g).val 0 = f.val 0 + g.val 0 by
+          change f.val (g.val 0) = f.val 0 + g.val 0
           rw [← hk, ← hl, dyadicTransPerm_zpow_apply, dyadicTransPerm_zpow_apply,
             dyadicTransPerm_zpow_apply]; ring, Rat.cast_add] }
   exact not_isDistortedElement_of_hom_multiplicative_real φ (by simp [φ]) hdist

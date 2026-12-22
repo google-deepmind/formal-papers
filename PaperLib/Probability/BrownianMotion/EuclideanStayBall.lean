@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.BrownianMotion.BesselProcess
 public import PaperLib.Probability.BrownianMotion.ReflectionHitting.ReflectionLaw
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.Distributions.Exponential.Basic
 
 import PaperLib.Probability.GaussianTail.MillsRatio
@@ -16,7 +17,7 @@ import Mathlib.Topology.Instances.Rat
 
 This module develops quantitative short-time exit bounds, independent unit-exponential killing
 asymptotics, and uniform positive-tube lower bounds for one-dimensional (`IsBrownianReal`) and
-multidimensional (`IsIndepBrownian`) Euclidean Brownian motions:
+multidimensional (`IsBrownianVector`) Euclidean Brownian motions:
 
 1. **Rational-time measurability and one-dimensional two-sided supremum tail bound**:
    for any `IsBrownianReal B P` (without assuming everywhere continuity or a pre-specified
@@ -25,7 +26,7 @@ multidimensional (`IsIndepBrownian`) Euclidean Brownian motions:
    reflection law together with the Chernoff Gaussian tail bound gives for all `0 < a`, `0 < h`:
    `P.real {ω | ∃ s ≤ h, a < |B s ω|} ≤ 4 * P.real {ω | a ≤ B h ω} ≤ 4 * exp (-a^2 / (2 * h))`.
 2. **Multidimensional short-time ball exit bound and $o(h)$ decay**:
-   for `IsIndepBrownian W P` on `EuclideanSpace ℝ ι` (`[Fintype ι]`), `0 < ρ`, `0 < h`, the
+   for `IsBrownianVector W P` on `EuclideanSpace ℝ ι` (`[Fintype ι]`), `0 < ρ`, `0 < h`, the
    coordinate union bound yields
    `P.real {ω | ∃ s ≤ h, ρ < ‖W s ω‖} ≤ 4 * d * exp (-ρ^2 / (2 * d * h))`
    (when `Nonempty ι`, and `= 0` when `IsEmpty ι`), hence
@@ -39,7 +40,7 @@ multidimensional (`IsIndepBrownian`) Euclidean Brownian motions:
 4. **Small-ball corridor positivity and uniform tube positivity**:
    an `N`-step corridor induction proves `0 < P.real {∀ s ≤ T, |B s| ≤ δ}` for every
    `δ > 0`, `T : ℝ≥0`, yielding uniform target-tube lower bounds for 1D `IsBrownianReal`,
-   multidimensional `IsIndepBrownian`, and `IsIndepBrownian` paired with an independent `Exp(1)`
+   multidimensional `IsBrownianVector`, and `IsBrownianVector` paired with an independent `Exp(1)`
    lifetime.
 5. **Domain-authentic `[Nontrivial]` positive and negative witnesses**:
    explicit realization on `piGluedWienerMeasure (Fin 2)` and its product with `expMeasure 1`,
@@ -54,23 +55,28 @@ multidimensional (`IsIndepBrownian`) Euclidean Brownian motions:
   `ProbabilityTheory.IsBrownianReal.probReal_exit_Icc_le_four_mul`,
   `ProbabilityTheory.IsBrownianReal.probReal_exit_Icc_le_four_mul_exp`,
   `ProbabilityTheory.IsBrownianReal.tendsto_probReal_exit_Icc_div_zero`.
-* `ProbabilityTheory.IsIndepBrownian.ae_eq_rat_stay_ball`,
-  `ProbabilityTheory.IsIndepBrownian.nullMeasurableSet_stay_ball`,
-  `ProbabilityTheory.IsIndepBrownian.nullMeasurableSet_exit_ball`,
+* `TauCeti.Probability.IsBrownianVector.ae_eq_rat_stay_ball`,
+  `TauCeti.Probability.IsBrownianVector.nullMeasurableSet_stay_ball`,
+  `TauCeti.Probability.IsBrownianVector.nullMeasurableSet_exit_ball`,
   `ProbabilityTheory.probReal_exit_ball_eq_zero_of_isEmpty`,
-  `ProbabilityTheory.IsIndepBrownian.probReal_exit_ball_le_four_mul_card_mul_exp`,
-  `ProbabilityTheory.IsIndepBrownian.tendsto_probReal_exit_ball_div_zero`.
-* `ProbabilityTheory.IsIndepBrownian.probReal_survive_and_stay_ball_eq`,
-  `ProbabilityTheory.IsIndepBrownian.tendsto_one_sub_probReal_survive_and_stay_ball_div`,
-  `ProbabilityTheory.IsIndepBrownian.probReal_death_Ioc_and_stay_ball_eq`,
-  `ProbabilityTheory.IsIndepBrownian.tendsto_probReal_death_Ioc_and_stay_ball_div`.
+  `TauCeti.Probability.IsBrownianVector.probReal_exit_ball_le_four_mul_card_mul_exp`,
+  `TauCeti.Probability.IsBrownianVector.tendsto_probReal_exit_ball_div_zero`.
+* `TauCeti.Probability.IsBrownianVector.probReal_survive_and_stay_ball_eq`,
+  `TauCeti.Probability.IsBrownianVector.tendsto_one_sub_probReal_survive_and_stay_ball_div`,
+  `TauCeti.Probability.IsBrownianVector.probReal_death_Ioc_and_stay_ball_eq`,
+  `TauCeti.Probability.IsBrownianVector.tendsto_probReal_death_Ioc_and_stay_ball_div`.
 * `ProbabilityTheory.IsBrownianReal.probReal_stay_Icc_pos`,
   `ProbabilityTheory.IsBrownianReal.exists_pos_le_probReal_tube`,
-  `ProbabilityTheory.IsIndepBrownian.probReal_stay_ball_pos`,
-  `ProbabilityTheory.IsIndepBrownian.exists_pos_le_probReal_tube`,
-  `ProbabilityTheory.IsIndepBrownian.exists_pos_le_probReal_survive_and_tube`.
+  `TauCeti.Probability.IsBrownianVector.probReal_stay_ball_pos`,
+  `TauCeti.Probability.IsBrownianVector.exists_pos_le_probReal_tube`,
+  `TauCeti.Probability.IsBrownianVector.exists_pos_le_probReal_survive_and_tube`.
 * `ProbabilityTheory.exists_nontrivial_euclideanStayBall_witness`,
-  `ProbabilityTheory.IsIndepBrownian.probReal_stay_ball_zero_eq_zero`.
+  `TauCeti.Probability.IsBrownianVector.probReal_stay_ball_zero_eq_zero`.
+
+## References
+
+* Xi Wang, Victor Solo, *Geometry-preserving Numerical Scheme for Riemannian Stochastic
+  Differential Equations*, arXiv:2504.12631 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,7 +204,7 @@ private lemma isBrownianReal_exists_clean_version (hB : IsBrownianReal B P) :
 `P`-almost surely with the countable rational-time intersection over `ratGridIcc 0 h`. -/
 theorem IsBrownianReal.ae_eq_rat_stay_Icc (hB : IsBrownianReal B P) (h : ℝ≥0) (r : ℝ) :
     {ω | ∀ s : ℝ≥0, s ≤ h → |B s ω| ≤ r} =ᵐ[P]
-      ⋂ s : ratGridIcc 0 h, {ω | |B s.1 ω| ≤ r} := by
+      ⋂ s : ratGridIcc 0 h, {ω | |B s.val ω| ≤ r} := by
   filter_upwards [hB.cont] with ω hω
   have hiff := forall_Icc_le_iff_forall_ratGridIcc (g := fun s ↦ |B s ω|)
     (continuous_abs.comp hω) (zero_le (a := h)) r
@@ -209,9 +215,10 @@ theorem IsBrownianReal.ae_eq_rat_stay_Icc (hB : IsBrownianReal B P) (h : ℝ≥0
 theorem IsBrownianReal.nullMeasurableSet_stay_Icc (hB : IsBrownianReal B P) (h : ℝ≥0) (r : ℝ) :
     NullMeasurableSet {ω | ∀ s : ℝ≥0, s ≤ h → |B s ω| ≤ r} P := by
   have : Countable (ratGridIcc 0 h) := (countable_ratGridIcc 0 h).to_subtype
-  have hmeas : NullMeasurableSet (⋂ s : ratGridIcc 0 h, {ω | |B s.1 ω| ≤ r}) P :=
+  have hmeas : NullMeasurableSet (⋂ s : ratGridIcc 0 h, {ω | |B s.val ω| ≤ r}) P :=
     NullMeasurableSet.iInter fun s ↦
-      (continuous_abs.measurable.comp_aemeasurable (hB.aemeasurable s.1)).nullMeasurableSet_preimage
+      (continuous_abs.measurable.comp_aemeasurable
+          (hB.aemeasurable s.val)).nullMeasurableSet_preimage
         measurableSet_Iic
   exact hmeas.congr (hB.ae_eq_rat_stay_Icc h r).symm
 
@@ -356,47 +363,6 @@ theorem IsBrownianReal.tendsto_probReal_exit_Icc_div_zero (hB : IsBrownianReal B
 
 variable {ι : Type*} [Fintype ι] {W : ι → ℝ≥0 → Ω → ℝ}
 
-/-- For a multidimensional independent Brownian motion `W`, staying inside the closed Euclidean
-ball of radius `ρ` on `[0, h]` coincides `P`-almost surely with the countable rational-time
-intersection over `ratGridIcc 0 h`. -/
-theorem IsIndepBrownian.ae_eq_rat_stay_ball (hW : IsIndepBrownian W P) (h : ℝ≥0) (ρ : ℝ) :
-    {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} =ᵐ[P]
-      ⋂ s : ratGridIcc 0 h, {ω | ‖euclideanDisplacedProcess 0 W s.1 ω‖ ≤ ρ} := by
-  filter_upwards [ae_all_iff.mpr fun i ↦ hW.ae_continuous i] with ω hω
-  have hcont_vec : Continuous (fun s : ℝ≥0 ↦ euclideanDisplacedProcess 0 W s ω) :=
-    (PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).comp
-      (continuous_pi fun i ↦ continuous_const.add (hω i))
-  have hiff := forall_Icc_le_iff_forall_ratGridIcc hcont_vec.norm (zero_le (a := h)) ρ
-  simp only [zero_le, true_imp_iff] at hiff
-  simpa only [mem_ofPred_eq, mem_iInter, Subtype.forall] using hiff
-
-/-- Null-measurability of the multidimensional closed-ball retention event on `[0, h]`. -/
-theorem IsIndepBrownian.nullMeasurableSet_stay_ball (hW : IsIndepBrownian W P)
-    (h : ℝ≥0) (ρ : ℝ) :
-    NullMeasurableSet {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} P := by
-  have : Countable (ratGridIcc 0 h) := (countable_ratGridIcc 0 h).to_subtype
-  have hmeas : NullMeasurableSet
-      (⋂ s : ratGridIcc 0 h, {ω | ‖euclideanDisplacedProcess 0 W s.1 ω‖ ≤ ρ}) P := by
-    refine NullMeasurableSet.iInter fun s ↦ ?_
-    have hpi : AEMeasurable (fun ω (i : ι) ↦ (0 : EuclideanSpace ℝ ι) i + W i s.1 ω) P :=
-      AEMeasurable.of_eval fun i ↦
-        aemeasurable_const.add ((hW.toIsIndepPreBrownian.coord i).aemeasurable s.1)
-    have hnorm : AEMeasurable (fun ω ↦ ‖euclideanDisplacedProcess 0 W s.1 ω‖) P :=
-      continuous_norm.measurable.comp_aemeasurable
-        ((PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable.comp_aemeasurable hpi)
-    exact hnorm.nullMeasurableSet_preimage measurableSet_Iic
-  exact hmeas.congr (hW.ae_eq_rat_stay_ball h ρ).symm
-
-/-- Null-measurability of the multidimensional strict ball-exit event on `[0, h]`. -/
-theorem IsIndepBrownian.nullMeasurableSet_exit_ball (hW : IsIndepBrownian W P)
-    (h : ℝ≥0) (ρ : ℝ) :
-    NullMeasurableSet {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} P := by
-  have hcompl : {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} =
-      {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ}ᶜ := by
-    ext ω; simp [not_le]
-  rw [hcompl]
-  exact (hW.nullMeasurableSet_stay_ball h ρ).compl
-
 /-- When `ι` is empty, the Euclidean displaced process is identically `0`, so the exit probability
 outside any positive radius `ρ > 0` vanishes. -/
 theorem probReal_exit_ball_eq_zero_of_isEmpty [IsEmpty ι]
@@ -411,14 +377,66 @@ theorem probReal_exit_ball_eq_zero_of_isEmpty [IsEmpty ι]
     exact hρ.le
   rw [hempty, measureReal_empty]
 
-/-- **Multidimensional exponential short-time exit bound**: for `IsIndepBrownian W P` with
+end ShortTimeExitBounds
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section ShortTimeExitBoundsVec
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {ι : Type*} [Fintype ι] {W : ι → ℝ≥0 → Ω → ℝ}
+
+/-- For a multidimensional independent Brownian motion `W`, staying inside the closed Euclidean
+ball of radius `ρ` on `[0, h]` coincides `P`-almost surely with the countable rational-time
+intersection over `ratGridIcc 0 h`. -/
+theorem IsBrownianVector.ae_eq_rat_stay_ball (hW : IsBrownianVector W P) (h : ℝ≥0) (ρ : ℝ) :
+    {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} =ᵐ[P]
+      ⋂ s : ratGridIcc 0 h, {ω | ‖euclideanDisplacedProcess 0 W s.val ω‖ ≤ ρ} := by
+  filter_upwards [ae_all_iff.mpr fun i ↦ hW.ae_continuous i] with ω hω
+  have hcont_vec : Continuous (fun s : ℝ≥0 ↦ euclideanDisplacedProcess 0 W s ω) :=
+    (PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).comp
+      (continuous_pi fun i ↦ continuous_const.add (hω i))
+  have hiff := forall_Icc_le_iff_forall_ratGridIcc hcont_vec.norm (zero_le (a := h)) ρ
+  simp only [zero_le, true_imp_iff] at hiff
+  simpa only [mem_ofPred_eq, mem_iInter, Subtype.forall] using hiff
+
+/-- Null-measurability of the multidimensional closed-ball retention event on `[0, h]`. -/
+theorem IsBrownianVector.nullMeasurableSet_stay_ball (hW : IsBrownianVector W P)
+    (h : ℝ≥0) (ρ : ℝ) :
+    NullMeasurableSet {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} P := by
+  have : Countable (ratGridIcc 0 h) := (countable_ratGridIcc 0 h).to_subtype
+  have hmeas : NullMeasurableSet
+      (⋂ s : ratGridIcc 0 h, {ω | ‖euclideanDisplacedProcess 0 W s.val ω‖ ≤ ρ}) P := by
+    refine NullMeasurableSet.iInter fun s ↦ ?_
+    have hpi : AEMeasurable (fun ω (i : ι) ↦ (0 : EuclideanSpace ℝ ι) i + W i s.val ω) P :=
+      AEMeasurable.of_eval fun i ↦
+        aemeasurable_const.add (hW.aemeasurable i s.val)
+    have hnorm : AEMeasurable (fun ω ↦ ‖euclideanDisplacedProcess 0 W s.val ω‖) P :=
+      continuous_norm.measurable.comp_aemeasurable
+        ((PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable.comp_aemeasurable hpi)
+    exact hnorm.nullMeasurableSet_preimage measurableSet_Iic
+  exact hmeas.congr (hW.ae_eq_rat_stay_ball h ρ).symm
+
+/-- Null-measurability of the multidimensional strict ball-exit event on `[0, h]`. -/
+theorem IsBrownianVector.nullMeasurableSet_exit_ball (hW : IsBrownianVector W P)
+    (h : ℝ≥0) (ρ : ℝ) :
+    NullMeasurableSet {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} P := by
+  have hcompl : {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} =
+      {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ}ᶜ := by
+    ext ω; simp [not_le]
+  rw [hcompl]
+  exact (hW.nullMeasurableSet_stay_ball h ρ).compl
+
+/-- **Multidimensional exponential short-time exit bound**: for `IsBrownianVector W P` with
 `[Nonempty ι]`, `0 < ρ`, and `0 < h`,
 `P.real {ω | ∃ s ≤ h, ρ < ‖W s ω‖} ≤ 4 * d * Real.exp (-ρ ^ 2 / (2 * d * h))`. -/
-theorem IsIndepBrownian.probReal_exit_ball_le_four_mul_card_mul_exp [Nonempty ι]
-    (hW : IsIndepBrownian W P) {ρ : ℝ} (hρ : 0 < ρ) {h : ℝ≥0} (hh : 0 < h) :
+theorem IsBrownianVector.probReal_exit_ball_le_four_mul_card_mul_exp [Nonempty ι]
+    (hW : IsBrownianVector W P) {ρ : ℝ} (hρ : 0 < ρ) {h : ℝ≥0} (hh : 0 < h) :
     P.real {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} ≤
       4 * (Fintype.card ι : ℝ) * Real.exp (-ρ ^ 2 / (2 * (Fintype.card ι : ℝ) * (h : ℝ))) := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   have hd_pos : (0 : ℝ) < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
   have ha_pos : 0 < ρ / Real.sqrt (Fintype.card ι : ℝ) := div_pos hρ (Real.sqrt_pos.mpr hd_pos)
   have hsub : {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} ⊆
@@ -452,14 +470,14 @@ theorem IsIndepBrownian.probReal_exit_ball_le_four_mul_card_mul_exp [Nonempty ι
     _ ≤ ∑ _i : ι, 4 * Real.exp (-ρ ^ 2 / (2 * (Fintype.card ι : ℝ) * (h : ℝ))) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
         rw [← hexp_eq]
-        exact (hW.coord_isBrownianReal i).probReal_exit_Icc_le_four_mul_exp ha_pos hh
+        exact (hW.isBrownianReal i).probReal_exit_Icc_le_four_mul_exp ha_pos hh
     _ = 4 * (Fintype.card ι : ℝ) * Real.exp (-ρ ^ 2 / (2 * (Fintype.card ι : ℝ) * (h : ℝ))) := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
-/-- **Multidimensional short-time ball exit probability is `o(h)`**: for `IsIndepBrownian W P`
+/-- **Multidimensional short-time ball exit probability is `o(h)`**: for `IsBrownianVector W P`
 and any `ρ > 0`,
 `P.real {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} / h → 0` as `h → 0+`. -/
-theorem IsIndepBrownian.tendsto_probReal_exit_ball_div_zero (hW : IsIndepBrownian W P)
+theorem IsBrownianVector.tendsto_probReal_exit_ball_div_zero (hW : IsBrownianVector W P)
     {ρ : ℝ} (hρ : 0 < ρ) :
     Tendsto
       (fun h : ℝ≥0 ↦
@@ -492,7 +510,7 @@ theorem IsIndepBrownian.tendsto_probReal_exit_ball_div_zero (hW : IsIndepBrownia
             (Real.exp (-(ρ ^ 2 / (2 * (Fintype.card ι : ℝ))) / (h : ℝ)) / (h : ℝ)) :=
           mul_div_assoc _ _ _
 
-end ShortTimeExitBounds
+end ShortTimeExitBoundsVec
 
 /-! ### 3. Independent Unit-Exponential Lifetime and Ball-Retention Asymptotics -/
 
@@ -501,27 +519,27 @@ section ExponentialLifetimeRetention
 variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {W : ι → ℝ≥0 → Ω → ℝ} {E : Ω → ℝ}
 
-private lemma probReal_inter_stay_ball_eq_mul (hW : IsIndepBrownian W P)
+private lemma probReal_inter_stay_ball_eq_mul (hW : IsBrownianVector W P)
     (hIndep : IndepFun (fun ω i t ↦ W i t ω) E P) {S : Set ℝ} (hS : MeasurableSet S)
     (h : ℝ≥0) (ρ : ℝ) :
     P.real {ω | E ω ∈ S ∧ ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} =
       P.real (E ⁻¹' S) *
         P.real {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   have : Countable (ratGridIcc 0 h) := (countable_ratGridIcc 0 h).to_subtype
   let Bset : Set (ι → ℝ≥0 → ℝ) :=
     ⋂ s : ratGridIcc 0 h,
-      {f | ‖WithLp.toLp 2 (fun i : ι ↦ (0 : EuclideanSpace ℝ ι) i + f i s.1)‖ ≤ ρ}
+      {f | ‖WithLp.toLp 2 (fun i : ι ↦ (0 : EuclideanSpace ℝ ι) i + f i s.val)‖ ≤ ρ}
   have hBset_meas : MeasurableSet Bset := by
     refine MeasurableSet.iInter fun s ↦ ?_
     have hmap : Measurable (fun f : ι → ℝ≥0 → ℝ ↦
-        ‖WithLp.toLp 2 (fun i : ι ↦ (0 : EuclideanSpace ℝ ι) i + f i s.1)‖) :=
+        ‖WithLp.toLp 2 (fun i : ι ↦ (0 : EuclideanSpace ℝ ι) i + f i s.val)‖) :=
       continuous_norm.measurable.comp ((PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable.comp
         (Measurable.of_eval fun i ↦ measurable_const.add
-          ((measurable_pi_apply s.1).comp (measurable_pi_apply i))))
+          ((measurable_pi_apply s.val).comp (measurable_pi_apply i))))
     exact measurableSet_Iic.preimage hmap
   have hpre_eq : (fun ω i t ↦ W i t ω) ⁻¹' Bset =
-      ⋂ s : ratGridIcc 0 h, {ω | ‖euclideanDisplacedProcess 0 W s.1 ω‖ ≤ ρ} := by
+      ⋂ s : ratGridIcc 0 h, {ω | ‖euclideanDisplacedProcess 0 W s.val ω‖ ≤ ρ} := by
     ext ω; simp [Bset, euclideanDisplacedProcess_def]
   have hstay_ae : {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} =ᵐ[P]
       (fun ω i t ↦ W i t ω) ⁻¹' Bset := by
@@ -535,11 +553,11 @@ private lemma probReal_inter_stay_ball_eq_mul (hW : IsIndepBrownian W P)
     hIndep.measure_inter_preimage_eq_mul Bset S hBset_meas hS, ENNReal.toReal_mul,
     ← measureReal_def, ← measureReal_def, mul_comm]
 
-/-- **Survival-and-stay probability factorization**: for `IsIndepBrownian W P` and an independent
+/-- **Survival-and-stay probability factorization**: for `IsBrownianVector W P` and an independent
 `Exp(1)` lifetime `E`,
 `P.real {ω | (h : ℝ) < E ω ∧ ∀ s ≤ h, ‖W s ω‖ ≤ ρ}` equals
 `Real.exp (-(h : ℝ)) * P.real {ω | ∀ s ≤ h, ‖W s ω‖ ≤ ρ}`. -/
-theorem IsIndepBrownian.probReal_survive_and_stay_ball_eq (hW : IsIndepBrownian W P)
+theorem IsBrownianVector.probReal_survive_and_stay_ball_eq (hW : IsBrownianVector W P)
     (hE : HasLaw E (expMeasure 1) P) (hIndep : IndepFun (fun ω i t ↦ W i t ω) E P)
     (h : ℝ≥0) (ρ : ℝ) :
     P.real {ω | (h : ℝ) < E ω ∧ ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} =
@@ -571,11 +589,11 @@ private lemma tendsto_one_sub_exp_neg_mul_div (c : ℝ) :
       (eventually_nhdsWithin_of_forall fun _ hh ↦ NNReal.coe_pos.mpr hh)
   exact hslope.comp hcoe
 
-/-- **Short-time survival-and-stay asymptotic `s_h(ρ) = 1 - h + o(h)`**: for `IsIndepBrownian W P`,
+/-- **Short-time survival-and-stay asymptotic `s_h(ρ) = 1 - h + o(h)`**: for `IsBrownianVector W P`,
 an independent `Exp(1)` lifetime `E`, and any `ρ > 0`,
 `(1 - P.real {h < E ∧ ∀ s ≤ h, ‖W_s‖ ≤ ρ}) / h → 1` as `h → 0+`. -/
-theorem IsIndepBrownian.tendsto_one_sub_probReal_survive_and_stay_ball_div
-    (hW : IsIndepBrownian W P) (hE : HasLaw E (expMeasure 1) P)
+theorem IsBrownianVector.tendsto_one_sub_probReal_survive_and_stay_ball_div
+    (hW : IsBrownianVector W P) (hE : HasLaw E (expMeasure 1) P)
     (hIndep : IndepFun (fun ω i t ↦ W i t ω) E P) {ρ : ℝ} (hρ : 0 < ρ) :
     Tendsto
       (fun h : ℝ≥0 ↦
@@ -583,7 +601,7 @@ theorem IsIndepBrownian.tendsto_one_sub_probReal_survive_and_stay_ball_div
           {ω | (h : ℝ) < E ω ∧ ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ}) /
           (h : ℝ))
       (𝓝[>] 0) (𝓝 1) := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   have hstay_compl (h : ℝ≥0) :
       P.real {ω | ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} =
         1 - P.real {ω | ∃ s : ℝ≥0, s ≤ h ∧ ρ < ‖euclideanDisplacedProcess 0 W s ω‖} := by
@@ -615,11 +633,11 @@ theorem IsIndepBrownian.tendsto_one_sub_probReal_survive_and_stay_ball_div
   rw [hW.probReal_survive_and_stay_ball_eq hE hIndep h ρ, hstay_compl h]
   ring
 
-/-- **Death-in-`(κ h, h]`-and-stay probability factorization**: for `IsIndepBrownian W P`, an
+/-- **Death-in-`(κ h, h]`-and-stay probability factorization**: for `IsBrownianVector W P`, an
 independent `Exp(1)` lifetime `E`, and `κ ∈ [0, 1]`,
 `P.real {ω | κ * (h : ℝ) < E ω ∧ E ω ≤ (h : ℝ) ∧ ∀ s ≤ h, ‖W_s‖ ≤ ρ}` equals
 `(Real.exp (-κ * (h : ℝ)) - Real.exp (-(h : ℝ))) * P.real {ω | ∀ s ≤ h, ‖W_s‖ ≤ ρ}`. -/
-theorem IsIndepBrownian.probReal_death_Ioc_and_stay_ball_eq (hW : IsIndepBrownian W P)
+theorem IsBrownianVector.probReal_death_Ioc_and_stay_ball_eq (hW : IsBrownianVector W P)
     (hE : HasLaw E (expMeasure 1) P) (hIndep : IndepFun (fun ω i t ↦ W i t ω) E P)
     {κ : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) (h : ℝ≥0) (ρ : ℝ) :
     P.real {ω | κ * (h : ℝ) < E ω ∧ E ω ≤ (h : ℝ) ∧
@@ -651,10 +669,10 @@ theorem IsIndepBrownian.probReal_death_Ioc_and_stay_ball_eq (hW : IsIndepBrownia
   rw [hset, hfac, hIoc]
 
 /-- **Short-time death-in-`(κ h, h]`-and-stay asymptotic `c_h(κ, ρ) = (1 - κ) h + o(h)`**:
-for `IsIndepBrownian W P`, independent `Exp(1)` lifetime `E`, `κ ∈ [0, 1]`, and `ρ > 0`,
+for `IsBrownianVector W P`, independent `Exp(1)` lifetime `E`, `κ ∈ [0, 1]`, and `ρ > 0`,
 `P.real {κ h < E ≤ h ∧ ∀ s ≤ h, ‖W_s‖ ≤ ρ} / h → 1 - κ` as `h → 0+`. -/
-theorem IsIndepBrownian.tendsto_probReal_death_Ioc_and_stay_ball_div
-    (hW : IsIndepBrownian W P) (hE : HasLaw E (expMeasure 1) P)
+theorem IsBrownianVector.tendsto_probReal_death_Ioc_and_stay_ball_div
+    (hW : IsBrownianVector W P) (hE : HasLaw E (expMeasure 1) P)
     (hIndep : IndepFun (fun ω i t ↦ W i t ω) E P)
     {κ : ℝ} (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) {ρ : ℝ} (hρ : 0 < ρ) :
     Tendsto
@@ -662,7 +680,7 @@ theorem IsIndepBrownian.tendsto_probReal_death_Ioc_and_stay_ball_div
         P.real {ω | κ * (h : ℝ) < E ω ∧ E ω ≤ (h : ℝ) ∧
             ∀ s : ℝ≥0, s ≤ h → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} / (h : ℝ))
       (𝓝[>] 0) (𝓝 (1 - κ)) := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   have h1 : Tendsto (fun h : ℝ≥0 ↦ (1 - Real.exp (-(h : ℝ))) / (h : ℝ)) (𝓝[>] 0) (𝓝 1) := by
     simpa [neg_one_mul] using tendsto_one_sub_exp_neg_mul_div 1
   have hκ : Tendsto (fun h : ℝ≥0 ↦ (1 - Real.exp (-κ * (h : ℝ))) / (h : ℝ)) (𝓝[>] 0) (𝓝 κ) :=
@@ -708,6 +726,10 @@ theorem IsIndepBrownian.tendsto_probReal_death_Ioc_and_stay_ball_div
   rw [hW.probReal_death_Ioc_and_stay_ball_eq hE hIndep hκ0 hκ1 h ρ, mul_div_right_comm]
 
 end ExponentialLifetimeRetention
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory
 
 /-! ### 4. Small-Ball Corridor Positivity and Uniform Tube Positivity -/
 
@@ -816,7 +838,7 @@ private lemma probReal_corridor_step_induction (hB : IsBrownianReal B P)
     set t₁ : ℝ≥0 := ((n + 1 : ℕ) : ℝ≥0) * Δ
     have ht₁_eq : t₁ = t₀ + Δ := by
       simp only [t₁, t₀, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-    let past : Ω → Set.Iic t₀ → ℝ := fun ω u ↦ B u.1 ω
+    let past : Ω → Set.Iic t₀ → ℝ := fun ω u ↦ B u.val ω
     let fut : Ω → ℝ≥0 → ℝ := fun ω u ↦ B (t₀ + u) ω - B t₀ ω
     have hind : IndepFun fut past P := hB.toIsPreBrownianReal.indepFun_shift t₀
     have hfut_bm : IsBrownianReal (fun u ω ↦ B (t₀ + u) ω - B t₀ ω) P := hB.shift t₀
@@ -824,14 +846,14 @@ private lemma probReal_corridor_step_induction (hB : IsBrownianReal B P)
     have : Countable (ratGridIcc 0 Δ) := (countable_ratGridIcc 0 Δ).to_subtype
     let Aplus : Set (Set.Iic t₀ → ℝ) :=
       {f | 0 ≤ f ⟨t₀, le_rfl⟩ ∧ f ⟨t₀, le_rfl⟩ ≤ δ / 2} ∩
-        ⋂ s : ratGridIcc 0 t₀, {f | |f ⟨s.1, (mem_ratGridIcc_iff.mp s.2).2.2⟩| ≤ δ}
+        ⋂ s : ratGridIcc 0 t₀, {f | |f ⟨s.val, (mem_ratGridIcc_iff.mp s.property).2.2⟩| ≤ δ}
     let Aminus : Set (Set.Iic t₀ → ℝ) :=
       {f | -(δ / 2) ≤ f ⟨t₀, le_rfl⟩ ∧ f ⟨t₀, le_rfl⟩ < 0} ∩
-        ⋂ s : ratGridIcc 0 t₀, {f | |f ⟨s.1, (mem_ratGridIcc_iff.mp s.2).2.2⟩| ≤ δ}
+        ⋂ s : ratGridIcc 0 t₀, {f | |f ⟨s.val, (mem_ratGridIcc_iff.mp s.property).2.2⟩| ≤ δ}
     let Fneg : Set (ℝ≥0 → ℝ) :=
-      {g | g Δ ∈ Icc (-(δ / 2)) 0} ∩ ⋂ u : ratGridIcc 0 Δ, {g | |g u.1| ≤ δ / 2}
+      {g | g Δ ∈ Icc (-(δ / 2)) 0} ∩ ⋂ u : ratGridIcc 0 Δ, {g | |g u.val| ≤ δ / 2}
     let Fpos : Set (ℝ≥0 → ℝ) :=
-      {g | g Δ ∈ Icc 0 (δ / 2)} ∩ ⋂ u : ratGridIcc 0 Δ, {g | |g u.1| ≤ δ / 2}
+      {g | g Δ ∈ Icc 0 (δ / 2)} ∩ ⋂ u : ratGridIcc 0 Δ, {g | |g u.val| ≤ δ / 2}
     have hAplus_m : MeasurableSet Aplus :=
       ((measurableSet_Ici.preimage (measurable_pi_apply _)).inter
         (measurableSet_Iic.preimage (measurable_pi_apply _))).inter
@@ -845,11 +867,11 @@ private lemma probReal_corridor_step_induction (hB : IsBrownianReal B P)
     have hFneg_m : MeasurableSet Fneg :=
       (measurableSet_Icc.preimage (measurable_pi_apply Δ)).inter
         (MeasurableSet.iInter fun u ↦
-          measurableSet_Iic.preimage (continuous_abs.measurable.comp (measurable_pi_apply u.1)))
+          measurableSet_Iic.preimage (continuous_abs.measurable.comp (measurable_pi_apply u.val)))
     have hFpos_m : MeasurableSet Fpos :=
       (measurableSet_Icc.preimage (measurable_pi_apply Δ)).inter
         (MeasurableSet.iInter fun u ↦
-          measurableSet_Iic.preimage (continuous_abs.measurable.comp (measurable_pi_apply u.1)))
+          measurableSet_Iic.preimage (continuous_abs.measurable.comp (measurable_pi_apply u.val)))
     have hstep := one_step_corridor_lower_bounds hfut_bm (half_pos hδ) hΔ hsmall
     have hFneg_p : (1 / 6 : ℝ) ≤ P.real (fut ⁻¹' Fneg) := by
       have hae : (fut ⁻¹' Fneg) =ᵐ[P]
@@ -857,7 +879,7 @@ private lemma probReal_corridor_step_induction (hB : IsBrownianReal B P)
             ∀ u : ℝ≥0, u ≤ Δ → |B (t₀ + u) ω - B t₀ ω| ≤ δ / 2} := by
         filter_upwards [hfut_bm.ae_eq_rat_stay_Icc Δ (δ / 2)] with ω hω
         have hiff : (∀ u : ℝ≥0, u ≤ Δ → |B (t₀ + u) ω - B t₀ ω| ≤ δ / 2) ↔
-            ∀ u : ratGridIcc 0 Δ, |B (t₀ + u.1) ω - B t₀ ω| ≤ δ / 2 := by
+            ∀ u : ratGridIcc 0 Δ, |B (t₀ + u.val) ω - B t₀ ω| ≤ δ / 2 := by
           simpa only [mem_ofPred_eq, mem_iInter] using hω
         simpa only [mem_preimage, Fneg, mem_inter_iff, mem_ofPred_eq, mem_iInter, fut] using
           and_congr_right fun _ ↦ hiff.symm
@@ -868,7 +890,7 @@ private lemma probReal_corridor_step_induction (hB : IsBrownianReal B P)
             ∀ u : ℝ≥0, u ≤ Δ → |B (t₀ + u) ω - B t₀ ω| ≤ δ / 2} := by
         filter_upwards [hfut_bm.ae_eq_rat_stay_Icc Δ (δ / 2)] with ω hω
         have hiff : (∀ u : ℝ≥0, u ≤ Δ → |B (t₀ + u) ω - B t₀ ω| ≤ δ / 2) ↔
-            ∀ u : ratGridIcc 0 Δ, |B (t₀ + u.1) ω - B t₀ ω| ≤ δ / 2 := by
+            ∀ u : ratGridIcc 0 Δ, |B (t₀ + u.val) ω - B t₀ ω| ≤ δ / 2 := by
           simpa only [mem_ofPred_eq, mem_iInter] using hω
         simpa only [mem_preimage, Fpos, mem_inter_iff, mem_ofPred_eq, mem_iInter, fut] using
           and_congr_right fun _ ↦ hiff.symm
@@ -935,25 +957,25 @@ private lemma probReal_corridor_step_induction (hB : IsBrownianReal B P)
     have hAminus_nm : NullMeasurableSet (past ⁻¹' Aminus) P := by
       have hpre : past ⁻¹' Aminus =
           ({ω | -(δ / 2) ≤ B t₀ ω} ∩ {ω | B t₀ ω < 0}) ∩
-            ⋂ s : ratGridIcc 0 t₀, {ω | |B s.1 ω| ≤ δ} := by
+            ⋂ s : ratGridIcc 0 t₀, {ω | |B s.val ω| ≤ δ} := by
         ext ω; simp [Aminus, past]
       rw [hpre]
       exact (((hB.aemeasurable t₀).nullMeasurableSet_preimage measurableSet_Ici).inter
         ((hB.aemeasurable t₀).nullMeasurableSet_preimage measurableSet_Iio)).inter
         (NullMeasurableSet.iInter fun s ↦
           (continuous_abs.measurable.comp_aemeasurable
-            (hB.aemeasurable s.1)).nullMeasurableSet_preimage measurableSet_Iic)
+            (hB.aemeasurable s.val)).nullMeasurableSet_preimage measurableSet_Iic)
     have hFpos_nm : NullMeasurableSet (fut ⁻¹' Fpos) P := by
       have hpre : fut ⁻¹' Fpos =
           {ω | B (t₀ + Δ) ω - B t₀ ω ∈ Icc 0 (δ / 2)} ∩
-            ⋂ u : ratGridIcc 0 Δ, {ω | |B (t₀ + u.1) ω - B t₀ ω| ≤ δ / 2} := by
+            ⋂ u : ratGridIcc 0 Δ, {ω | |B (t₀ + u.val) ω - B t₀ ω| ≤ δ / 2} := by
         ext ω; simp [Fpos, fut]
       rw [hpre]
       exact (((hB.aemeasurable (t₀ + Δ)).sub (hB.aemeasurable t₀)).nullMeasurableSet_preimage
         measurableSet_Icc).inter
         (NullMeasurableSet.iInter fun u ↦
           (continuous_abs.measurable.comp_aemeasurable
-            ((hB.aemeasurable (t₀ + u.1)).sub (hB.aemeasurable t₀))).nullMeasurableSet_preimage
+            ((hB.aemeasurable (t₀ + u.val)).sub (hB.aemeasurable t₀))).nullMeasurableSet_preimage
             measurableSet_Iic)
     have hm2 : NullMeasurableSet ((fut ⁻¹' Fpos) ∩ (past ⁻¹' Aminus)) P := hFpos_nm.inter hAminus_nm
     have hprod1 : P.real ((fut ⁻¹' Fneg) ∩ (past ⁻¹' Aplus)) =
@@ -1076,13 +1098,13 @@ theorem IsBrownianReal.exists_pos_le_probReal_tube (hB : IsBrownianReal B P)
       (measurable_pi_apply (⟨h, le_rfl⟩ : Set.Iic h))
     exact hcomp
   have : Countable (ratGridIcc 0 (T - h)) := (countable_ratGridIcc 0 (T - h)).to_subtype
-  let Gset : Set (ℝ≥0 → ℝ) := ⋂ u : ratGridIcc 0 (T - h), {g | |g u.1| ≤ δ / 2}
+  let Gset : Set (ℝ≥0 → ℝ) := ⋂ u : ratGridIcc 0 (T - h), {g | |g u.val| ≤ δ / 2}
   have hGset_meas : MeasurableSet Gset :=
     MeasurableSet.iInter fun u ↦
-      measurableSet_Iic.preimage (continuous_abs.measurable.comp (measurable_pi_apply u.1))
+      measurableSet_Iic.preimage (continuous_abs.measurable.comp (measurable_pi_apply u.val))
   let Ixy : Set ℝ := Icc ((y - x) - δ / 2) ((y - x) + δ / 2)
   have hG_pre : (fun ω u ↦ Bsh u ω) ⁻¹' Gset =
-      ⋂ s : ratGridIcc 0 (T - h), {ω | |Bsh s.1 ω| ≤ δ / 2} := by
+      ⋂ s : ratGridIcc 0 (T - h), {ω | |Bsh s.val ω| ≤ δ / 2} := by
     ext ω; simp [Gset]
   have hG_ae : ((fun ω u ↦ Bsh u ω) ⁻¹' Gset) =ᵐ[P]
       {ω | ∀ u : ℝ≥0, u ≤ T - h → |Bsh u ω| ≤ δ / 2} := by
@@ -1118,21 +1140,30 @@ theorem IsBrownianReal.exists_pos_le_probReal_tube (hB : IsBrownianReal B P)
     _ ≤ P.real {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T → |x + B s ω - y| ≤ δ} :=
         measureReal_mono_ae' hsub_ae
 
-variable {ι : Type*} [Fintype ι] {W : ι → ℝ≥0 → Ω → ℝ} {E : Ω → ℝ}
+end CorridorAndTubePositivity
 
-private lemma probReal_iInter_coord_tube_eq_prod (hW : IsIndepBrownian W P)
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section CorridorAndTubePositivityVec
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {ι : Type*} [Fintype ι] {W : ι → ℝ≥0 → Ω → ℝ} {E : Ω → ℝ}
+
+private lemma probReal_iInter_coord_tube_eq_prod (hW : IsBrownianVector W P)
     (a b : ℝ≥0) (hab : a ≤ b) (x y : EuclideanSpace ℝ ι) (δ : ℝ) :
     P.real (⋂ i : ι, {ω | ∀ s : ℝ≥0, a ≤ s → s ≤ b → |x i + W i s ω - y i| ≤ δ}) =
       ∏ i : ι, P.real {ω | ∀ s : ℝ≥0, a ≤ s → s ≤ b → |x i + W i s ω - y i| ≤ δ} := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   have : Countable (ratGridIcc a b) := (countable_ratGridIcc a b).to_subtype
   let Si : ι → Set (ℝ≥0 → ℝ) := fun i ↦
-    ⋂ s : ratGridIcc a b, {f | |x i + f s.1 - y i| ≤ δ}
+    ⋂ s : ratGridIcc a b, {f | |x i + f s.val - y i| ≤ δ}
   have hSi_meas (i : ι) : MeasurableSet (Si i) :=
     MeasurableSet.iInter fun s ↦
       measurableSet_Iic.preimage
         (continuous_abs.measurable.comp
-          ((measurable_const.add (measurable_pi_apply s.1)).sub measurable_const))
+          ((measurable_const.add (measurable_pi_apply s.val)).sub measurable_const))
   have hae_coord (i : ι) :
       {ω | ∀ s : ℝ≥0, a ≤ s → s ≤ b → |x i + W i s ω - y i| ≤ δ} =ᵐ[P]
         (fun ω t ↦ W i t ω) ⁻¹' (Si i) := by
@@ -1146,18 +1177,18 @@ private lemma probReal_iInter_coord_tube_eq_prod (hW : IsIndepBrownian W P)
         ⋂ i : ι, (fun ω t ↦ W i t ω) ⁻¹' (Si i) :=
     EventuallyEqSet.countable_iInter hae_coord
   rw [measureReal_congr hae_inter, measureReal_def,
-    (hW.toIsIndepPreBrownian.iIndepFun).meas_iInter (fun i ↦ ⟨Si i, hSi_meas i, rfl⟩),
+    hW.iIndepFun.meas_iInter (fun i ↦ ⟨Si i, hSi_meas i, rfl⟩),
     ENNReal.toReal_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [← measureReal_def, measureReal_congr (hae_coord i)]
 
-/-- **Multidimensional Brownian small-ball retention positivity**: for any `IsIndepBrownian W P`,
+/-- **Multidimensional Brownian small-ball retention positivity**: for any `IsBrownianVector W P`,
 `ρ > 0`, and horizon `T : ℝ≥0`,
 `0 < P.real {ω | ∀ s : ℝ≥0, s ≤ T → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ}`. -/
-theorem IsIndepBrownian.probReal_stay_ball_pos (hW : IsIndepBrownian W P)
+theorem IsBrownianVector.probReal_stay_ball_pos (hW : IsBrownianVector W P)
     {ρ : ℝ} (hρ : 0 < ρ) (T : ℝ≥0) :
     0 < P.real {ω | ∀ s : ℝ≥0, s ≤ T → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   rcases isEmpty_or_nonempty ι with hEmpty | hNonempty
   · have huniv : {ω | ∀ s : ℝ≥0, s ≤ T → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ ρ} = univ := by
       ext ω
@@ -1195,20 +1226,20 @@ theorem IsIndepBrownian.probReal_stay_ball_pos (hW : IsIndepBrownian W P)
           |(0 : EuclideanSpace ℝ ι) i + W i s ω - (0 : EuclideanSpace ℝ ι) i| ≤ δ} =
           {ω | ∀ s : ℝ≥0, s ≤ T → |W i s ω| ≤ δ} := by ext ω; simp
       rw [heq]
-      exact (hW.coord_isBrownianReal i).probReal_stay_Icc_pos hδ_pos T
+      exact (hW.isBrownianReal i).probReal_stay_Icc_pos hδ_pos T
     rw [← probReal_iInter_coord_tube_eq_prod hW 0 T (zero_le (a := T)) 0 0 δ] at hprod_pos
     exact hprod_pos.trans_le (measureReal_mono hsub)
 
-/-- **Multidimensional uniform target-tube positivity**: for `IsIndepBrownian W P`, `R : ℝ`,
+/-- **Multidimensional uniform target-tube positivity**: for `IsBrownianVector W P`, `R : ℝ`,
 `ρ > 0`, and `0 < h ≤ T`, there exists `p > 0` such that for all `x, y : EuclideanSpace ℝ ι`
 with `‖x - y‖ ≤ R`,
 `p ≤ P.real {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T → ‖euclideanDisplacedProcess x W s ω - y‖ ≤ ρ}`. -/
-theorem IsIndepBrownian.exists_pos_le_probReal_tube (hW : IsIndepBrownian W P)
+theorem IsBrownianVector.exists_pos_le_probReal_tube (hW : IsBrownianVector W P)
     {R ρ : ℝ} (hρ : 0 < ρ) {h T : ℝ≥0} (hh : 0 < h) (hhT : h ≤ T) :
     ∃ p > 0, ∀ x y : EuclideanSpace ℝ ι, ‖x - y‖ ≤ R →
       p ≤ P.real {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T →
         ‖euclideanDisplacedProcess x W s ω - y‖ ≤ ρ} := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   rcases isEmpty_or_nonempty ι with hEmpty | hNonempty
   · refine ⟨1, zero_lt_one, fun x y _ ↦ ?_⟩
     have huniv : {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T →
@@ -1224,7 +1255,7 @@ theorem IsIndepBrownian.exists_pos_le_probReal_tube (hW : IsIndepBrownian W P)
     have hδ_pos : 0 < δ := div_pos hρ (Real.sqrt_pos.mpr hd_pos)
     have h1d : ∀ i : ι, ∃ p > 0, ∀ a b : ℝ, |a - b| ≤ R →
         p ≤ P.real {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T → |a + W i s ω - b| ≤ δ} :=
-      fun i ↦ (hW.coord_isBrownianReal i).exists_pos_le_probReal_tube hδ_pos hh T
+      fun i ↦ (hW.isBrownianReal i).exists_pos_le_probReal_tube hδ_pos hh T
     choose p hp_pos hp_le using h1d
     refine ⟨∏ i : ι, p i, Finset.prod_pos fun i _ ↦ hp_pos i, fun x y hxy ↦ ?_⟩
     have hsub : (⋂ i : ι, {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T → |x i + W i s ω - y i| ≤ δ}) ⊆
@@ -1257,29 +1288,29 @@ theorem IsIndepBrownian.exists_pos_le_probReal_tube (hW : IsIndepBrownian W P)
             ‖euclideanDisplacedProcess x W s ω - y‖ ≤ ρ} := measureReal_mono hsub
 
 /-- **Multidimensional uniform target-tube + `Exp(1)` survival positivity**: for
-`IsIndepBrownian W P`, an independent `Exp(1)` lifetime `E`, `R : ℝ`, `ρ > 0`, and `0 < h ≤ T`,
+`IsBrownianVector W P`, an independent `Exp(1)` lifetime `E`, `R : ℝ`, `ρ > 0`, and `0 < h ≤ T`,
 there exists `p > 0` such that for all `x, y : EuclideanSpace ℝ ι` with `‖x - y‖ ≤ R`,
 `p ≤ P.real {ω | (T : ℝ) < E ω ∧ ∀ s : ℝ≥0, h ≤ s → s ≤ T → ‖x + W s ω - y‖ ≤ ρ}`. -/
-theorem IsIndepBrownian.exists_pos_le_probReal_survive_and_tube (hW : IsIndepBrownian W P)
+theorem IsBrownianVector.exists_pos_le_probReal_survive_and_tube (hW : IsBrownianVector W P)
     (hE : HasLaw E (expMeasure 1) P) (hIndep : IndepFun (fun ω i t ↦ W i t ω) E P)
     {R ρ : ℝ} (hρ : 0 < ρ) {h T : ℝ≥0} (hh : 0 < h) (hhT : h ≤ T) :
     ∃ p > 0, ∀ x y : EuclideanSpace ℝ ι, ‖x - y‖ ≤ R →
       p ≤ P.real {ω | (T : ℝ) < E ω ∧ ∀ s : ℝ≥0, h ≤ s → s ≤ T →
         ‖euclideanDisplacedProcess x W s ω - y‖ ≤ ρ} := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   obtain ⟨p₀, hp₀_pos, hp₀_le⟩ := hW.exists_pos_le_probReal_tube (R := R) hρ hh hhT
   refine ⟨Real.exp (-(T : ℝ)) * p₀, mul_pos (Real.exp_pos _) hp₀_pos, fun x y hxy ↦ ?_⟩
   have : Countable (ratGridIcc h T) := (countable_ratGridIcc h T).to_subtype
   let Bset : Set (ι → ℝ≥0 → ℝ) :=
-    ⋂ s : ratGridIcc h T, {f | ‖WithLp.toLp 2 (fun i : ι ↦ x i + f i s.1) - y‖ ≤ ρ}
+    ⋂ s : ratGridIcc h T, {f | ‖WithLp.toLp 2 (fun i : ι ↦ x i + f i s.val) - y‖ ≤ ρ}
   have hBset_meas : MeasurableSet Bset := by
     refine MeasurableSet.iInter fun s ↦ ?_
     have hmap : Measurable (fun f : ι → ℝ≥0 → ℝ ↦
-        ‖WithLp.toLp 2 (fun i : ι ↦ x i + f i s.1) - y‖) :=
+        ‖WithLp.toLp 2 (fun i : ι ↦ x i + f i s.val) - y‖) :=
       continuous_norm.measurable.comp
         (((PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable.comp
           (Measurable.of_eval fun i ↦ measurable_const.add
-            ((measurable_pi_apply s.1).comp (measurable_pi_apply i)))).sub measurable_const)
+            ((measurable_pi_apply s.val).comp (measurable_pi_apply i)))).sub measurable_const)
     exact measurableSet_Iic.preimage hmap
   have htube_ae :
       {ω | ∀ s : ℝ≥0, h ≤ s → s ≤ T → ‖euclideanDisplacedProcess x W s ω - y‖ ≤ ρ} =ᵐ[P]
@@ -1307,21 +1338,21 @@ theorem IsIndepBrownian.exists_pos_le_probReal_survive_and_tube (hW : IsIndepBro
     ← measureReal_congr htube_ae, mul_comm (P.real _)]
   exact mul_le_mul_of_nonneg_left (hp₀_le x y hxy) (Real.exp_pos _).le
 
-end CorridorAndTubePositivity
+end CorridorAndTubePositivityVec
 
 /-! ### 5. Domain-Authentic `[Nontrivial]` Positive and Negative Witnesses -/
 
-section Witnesses
+section WitnessesVec
 
 variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {W : ι → ℝ≥0 → Ω → ℝ}
 
 /-- **Negative sharpness witness (radius `ρ = 0`)**: when `Nonempty ι` and `0 < T`, staying inside
 the closed ball of radius `0` on `[0, T]` has probability `0`. -/
-theorem IsIndepBrownian.probReal_stay_ball_zero_eq_zero [Nonempty ι]
-    (hW : IsIndepBrownian W P) {T : ℝ≥0} (hT : 0 < T) :
+theorem IsBrownianVector.probReal_stay_ball_zero_eq_zero [Nonempty ι]
+    (hW : IsBrownianVector W P) {T : ℝ≥0} (hT : 0 < T) :
     P.real {ω | ∀ s : ℝ≥0, s ≤ T → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ 0} = 0 := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.isProbabilityMeasure
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   have hsub : {ω | ∀ s : ℝ≥0, s ≤ T → ‖euclideanDisplacedProcess 0 W s ω‖ ≤ 0} ⊆
       {ω | W i₀ T ω = 0} := by
@@ -1334,11 +1365,19 @@ theorem IsIndepBrownian.probReal_stay_ball_zero_eq_zero [Nonempty ι]
       hcoord
   have hzero : P.real {ω | W i₀ T ω = 0} = 0 := by
     have := nullSingletonClass_gaussianReal (μ := 0) hT.ne'
-    rw [((hW.toIsIndepPreBrownian.coord i₀).hasLaw_eval T).measureReal_eq
+    rw [((hW.isPreBrownianReal i₀).hasLaw_eval T).measureReal_eq
       (p := fun x : ℝ ↦ x = 0) (measurableSet_singleton 0),
       show {x : ℝ | x = 0} = {(0 : ℝ)} from rfl, measureReal_def, measure_singleton,
       ENNReal.toReal_zero]
   exact le_antisymm ((measureReal_mono hsub).trans hzero.le) measureReal_nonneg
+
+end WitnessesVec
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+section Witnesses
 
 /-- **Domain-authentic `[Nontrivial]` witness for short-time ball retention, independent `Exp(1)`
 killing asymptotics, uniform tube positivity, and sharp radius-zero collapse** on the product
@@ -1350,7 +1389,7 @@ theorem exists_nontrivial_euclideanStayBall_witness :
     let W₀ : Fin 2 → ℝ≥0 → Ω₀ → ℝ := fun i t p ↦ piGluedWienerProcess (Fin 2) i t p.1
     let E₀ : Ω₀ → ℝ := Prod.snd
     Nontrivial Ω₀ ∧
-      IsIndepBrownian W₀ P₀ ∧
+      IsBrownianVector W₀ P₀ ∧
       HasLaw E₀ (expMeasure 1) P₀ ∧
       IndepFun (fun p i t ↦ W₀ i t p) E₀ P₀ ∧
       Tendsto
@@ -1367,15 +1406,14 @@ theorem exists_nontrivial_euclideanStayBall_witness :
   intro Ω₀ P₀ W₀ E₀
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   have : IsProbabilityMeasure P₀ := by dsimp [P₀]; infer_instance
-  have hW_base := isIndepBrownian_piGluedWienerProcess (Fin 2)
+  have hW_base := isBrownianVector_piGluedWienerProcess (Fin 2)
   have hfst : MeasurePreserving (Prod.fst : Ω₀ → Fin 2 → ℕ → C(unitInterval, ℝ)) P₀
       (piGluedWienerMeasure (Fin 2)) := measurePreserving_fst
   have hsnd : MeasurePreserving (Prod.snd : Ω₀ → ℝ) P₀ (expMeasure 1) := measurePreserving_snd
   have hE₀ : HasLaw E₀ (expMeasure 1) P₀ := hsnd.hasLaw
-  have hW₀_pre : IsIndepPreBrownian W₀ P₀ := by
-    refine ⟨inferInstance, fun i ↦
-      ⟨fun I ↦ ((hW_base.toIsIndepPreBrownian.coord i).hasLaw I).comp hfst.hasLaw⟩, ?_⟩
-    have hind_base := hW_base.toIsIndepPreBrownian.iIndepFun
+  have hW₀_pre : IsPreBrownianVector W₀ P₀ := by
+    refine ⟨fun i ↦ ⟨fun I ↦ ((hW_base.isPreBrownianReal i).hasLaw I).comp hfst.hasLaw⟩, ?_⟩
+    have hind_base := hW_base.iIndepFun
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul] at hind_base ⊢
     intro S sets hsets
     have hm (i : Fin 2) : Measurable (fun ω t ↦ piGluedWienerProcess (Fin 2) i t ω) :=
@@ -1391,7 +1429,7 @@ theorem exists_nontrivial_euclideanStayBall_witness :
     rw [show (fun p t ↦ W₀ i t p) ⁻¹' sets i =
         Prod.fst ⁻¹' ((fun ω t ↦ piGluedWienerProcess (Fin 2) i t ω) ⁻¹' sets i) from rfl,
       hfst.measure_preimage ((hsets i hi).preimage (hm i)).nullMeasurableSet]
-  have hW₀ : IsIndepBrownian W₀ P₀ :=
+  have hW₀ : IsBrownianVector W₀ P₀ :=
     ⟨hW₀_pre, fun i ↦ Eventually.of_forall fun p ↦ continuous_gluedWienerProcess (p.1 i)⟩
   have hIndep : IndepFun (fun p i t ↦ W₀ i t p) E₀ P₀ := by
     rw [indepFun_iff_measure_inter_preimage_eq_mul]

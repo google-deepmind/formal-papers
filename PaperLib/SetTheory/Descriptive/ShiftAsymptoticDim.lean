@@ -37,6 +37,11 @@ is hyperfinite (`[DJK, Corollary 8.2]`), proved under standard Lean axioms:
 - `PiNat.hasBorelAsymptoticDimLe_one_shift_fin_two`,
   `PiNat.not_hasBorelAsymptoticDimLe_zero_shift_fin_two`,
   `PiNat.hasBorelAsymptoticDimLe_zero_shift_unit`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Petr Naryshkin, Andrea Vaccaro, *Hyperfiniteness and Borel asymptotic dimension of boundary
+  actions of hyperbolic groups*, arXiv:2306.02056 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -788,15 +793,15 @@ private lemma isHyperfiniteBorel_shiftTailEquivSetoid_bool :
     let seq : ℕ → Σ' M : Set (ℕ → Bool), {B : ℕ // MeasurableSet M ∧ M ⊆ A ∧
         (∀ x ∉ P, ∃ k ≤ B, shift^[k] x ∈ M)} :=
       Nat.rec ⟨A, 0, hA_meas, Subset.refl _, fun _ hx ↦ ⟨0, le_rfl, hx⟩⟩ fun n p ↦
-        ⟨(hstep n p).1, (hstep n p).2.1, (hstep n p).2.2.1,
-          (hstep n p).2.2.2.1.trans p.2.2.2.1, (hstep n p).2.2.2.2.2⟩
+        ⟨(hstep n p).1, (hstep n p).2.val, (hstep n p).2.property.1,
+          (hstep n p).2.property.2.1.trans p.2.property.2.1, (hstep n p).2.property.2.2.2⟩
     let M : ℕ → Set (ℕ → Bool) := fun n ↦ (seq n).1
-    let B : ℕ → ℕ := fun n ↦ (seq n).2.1
-    have hM_meas : ∀ n : ℕ, MeasurableSet (M n) := fun n ↦ (seq n).2.2.1
-    have hM_sub_A : ∀ n : ℕ, M n ⊆ A := fun n ↦ (seq n).2.2.2.1
+    let B : ℕ → ℕ := fun n ↦ (seq n).2.val
+    have hM_meas : ∀ n : ℕ, MeasurableSet (M n) := fun n ↦ (seq n).2.property.1
+    have hM_sub_A : ∀ n : ℕ, M n ⊆ A := fun n ↦ (seq n).2.property.2.1
     have hM_syn : ∀ (n : ℕ) (x : ℕ → Bool), x ∉ P → ∃ k ≤ B n, shift^[k] x ∈ M n :=
-      fun n ↦ (seq n).2.2.2.2
-    have hM_succ_sub : ∀ n : ℕ, M (n + 1) ⊆ M n := fun n ↦ (hstep n (seq n)).2.2.2.1
+      fun n ↦ (seq n).2.property.2.2
+    have hM_succ_sub : ∀ n : ℕ, M (n + 1) ⊆ M n := fun n ↦ (hstep n (seq n)).2.property.2.1
     have hM_anti : ∀ {m n : ℕ}, m ≤ n → M n ⊆ M m := by
       intro m n hmn
       induction hmn with
@@ -804,7 +809,7 @@ private lemma isHyperfiniteBorel_shiftTailEquivSetoid_bool :
       | step _ ih => exact (hM_succ_sub _).trans ih
     have hM_spaced : ∀ (n : ℕ) (x : ℕ → Bool), x ∈ M (n + 1) →
         ∀ k ∈ Finset.Icc 1 (n + 1), shift^[k] x ∉ M (n + 1) :=
-      fun n ↦ (hstep n (seq n)).2.2.2.2.1
+      fun n ↦ (hstep n (seq n)).2.property.2.2.1
     let M_inf : Set (ℕ → Bool) := ⋂ n : ℕ, M n
     have hMinf_meas : MeasurableSet M_inf := MeasurableSet.iInter hM_meas
     have hMinf_one : ∀ (x : ℕ → Bool), x ∈ M_inf → ∀ k : ℕ, 1 ≤ k → shift^[k] x ∉ M_inf := by
@@ -840,58 +845,59 @@ private lemma isHyperfiniteBorel_shiftTailEquivSetoid_bool :
       measurable_shift_iterate_of_le (measurable_firstHitIn (hN_meas n) (2 * B n + 1))
         (fun _ ↦ firstHitIn_le)
     let F : ℕ → Setoid A := fun n ↦
-      { r := fun x y ↦ μ n x.1 = μ n y.1
+      { r := fun x y ↦ μ n x.val = μ n y.val
         iseqv := ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩ }
-    have : StandardBorelSpace A := (MeasurableEmbedding.subtype_coe hA_meas).standardBorel
+    have : StandardBorelSpace A := (MeasurableEmbedding.subtypeVal hA_meas).standardBorel
     have hE_cnt :
         ((shiftTailEquivSetoid Bool).comap (Subtype.val : A → ℕ → Bool)).IsCountableBorel :=
       isCountableBorel_shiftTailEquivSetoid.subtype A
     refine Setoid.IsHyperfiniteBorel.of_exists_isSmooth hE_cnt (F := F) ?_ ?_ ?_
     · intro n
       rw [Setoid.isSmooth_iff]
-      exact ⟨fun x ↦ μ n x.1, (hμ_meas n).comp measurable_subtype_coe, fun _ _ ↦ Iff.rfl⟩
+      exact ⟨fun x ↦ μ n x.val, (hμ_meas n).comp measurable_subtypeVal, fun _ _ ↦ Iff.rfl⟩
     · intro n x y hxy
-      change μ (n + 1) x.1 = μ (n + 1) y.1
-      change μ n x.1 = μ n y.1 at hxy
+      change μ (n + 1) x.val = μ (n + 1) y.val
+      change μ n x.val = μ n y.val at hxy
       have hx_hit : ∀ {z : A},
-          μ (n + 1) z.1 = μ (n + 1) (μ n z.1) := by
+          μ (n + 1) z.val = μ (n + 1) (μ n z.val) := by
         intro z
-        have hz_ap : μ n z.1 ∉ P := by
-          dsimp [μ]; rw [mem_shiftEventuallyPeriodicSet_iterate_iff]; exact z.2
-        have hn1 : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.1)] (μ n z.1) ∈
+        have hz_ap : μ n z.val ∉ P := by
+          dsimp [μ]; rw [mem_shiftEventuallyPeriodicSet_iterate_iff]; exact z.property
+        have hn1 : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.val)] (μ n z.val) ∈
             N (n + 1) :=
-          shift_iterate_firstHitIn_mem (hN_syn (n + 1) (μ n z.1) hz_ap)
-        have hsum_in : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.1) +
-            firstHitIn (N n) (2 * B n + 1) z.1] z.1 ∈ N (n + 1) := by
+          shift_iterate_firstHitIn_mem (hN_syn (n + 1) (μ n z.val) hz_ap)
+        have hsum_in : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.val) +
+            firstHitIn (N n) (2 * B n + 1) z.val] z.val ∈ N (n + 1) := by
           rwa [Function.iterate_add_apply]
-        have hsum_le : firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.1) +
-            firstHitIn (N n) (2 * B n + 1) z.1 ≤ 2 * B (n + 1) + 1 := by
-          have hle_z : firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.1 ≤ 2 * B (n + 1) + 1 :=
+        have hsum_le : firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.val) +
+            firstHitIn (N n) (2 * B n + 1) z.val ≤ 2 * B (n + 1) + 1 := by
+          have hle_z : firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.val ≤ 2 * B (n + 1) + 1 :=
             firstHitIn_le
-          have hmem_z : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.1] z.1 ∈ N (n + 1) :=
-            shift_iterate_firstHitIn_mem (hN_syn (n + 1) z.1 z.2)
-          have hge : firstHitIn (N n) (2 * B n + 1) z.1 ≤
-              firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.1 := by
+          have hmem_z : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.val] z.val ∈ N (n +
+              1) :=
+            shift_iterate_firstHitIn_mem (hN_syn (n + 1) z.val z.property)
+          have hge : firstHitIn (N n) (2 * B n + 1) z.val ≤
+              firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.val := by
             by_contra hlt
             exact notMem_of_lt_firstHitIn (not_le.mp hlt) (hN_anti n hmem_z)
-          have hmem_sub : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.1 -
-              firstHitIn (N n) (2 * B n + 1) z.1] (μ n z.1) ∈ N (n + 1) := by
+          have hmem_sub : shift^[firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.val -
+              firstHitIn (N n) (2 * B n + 1) z.val] (μ n z.val) ∈ N (n + 1) := by
             dsimp [μ]
             rwa [← Function.iterate_add_apply, Nat.sub_add_cancel hge]
-          have hle_hit : firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.1) ≤
-              firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.1 -
-              firstHitIn (N n) (2 * B n + 1) z.1 := by
+          have hle_hit : firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.val) ≤
+              firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) z.val -
+              firstHitIn (N n) (2 * B n + 1) z.val := by
             by_contra hlt
             exact notMem_of_lt_firstHitIn (not_le.mp hlt) hmem_sub
           omega
-        have hmin : ∀ j < firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.1) +
-            firstHitIn (N n) (2 * B n + 1) z.1, shift^[j] z.1 ∉ N (n + 1) := by
+        have hmin : ∀ j < firstHitIn (N (n + 1)) (2 * B (n + 1) + 1) (μ n z.val) +
+            firstHitIn (N n) (2 * B n + 1) z.val, shift^[j] z.val ∉ N (n + 1) := by
           intro j hj hmem_j
-          by_cases hlt_n : j < firstHitIn (N n) (2 * B n + 1) z.1
+          by_cases hlt_n : j < firstHitIn (N n) (2 * B n + 1) z.val
           · exact notMem_of_lt_firstHitIn hlt_n (hN_anti n hmem_j)
-          · have hge_n : firstHitIn (N n) (2 * B n + 1) z.1 ≤ j := not_lt.mp hlt_n
+          · have hge_n : firstHitIn (N n) (2 * B n + 1) z.val ≤ j := not_lt.mp hlt_n
             have hnot := notMem_of_lt_firstHitIn (M := N (n + 1)) (B := 2 * B (n + 1) + 1)
-              (x := μ n z.1) (j := j - firstHitIn (N n) (2 * B n + 1) z.1) (by omega)
+              (x := μ n z.val) (j := j - firstHitIn (N n) (2 * B n + 1) z.val) (by omega)
             apply hnot
             dsimp [μ]
             rwa [← Function.iterate_add_apply, Nat.sub_add_cancel hge_n]
@@ -903,11 +909,11 @@ private lemma isHyperfiniteBorel_shiftTailEquivSetoid_bool :
       constructor
       · rintro ⟨a, b, hab⟩
         let S₀ : Set (ℕ → Bool) :=
-          {z : ℕ → Bool | ∃ k < a, shift^[k] x.1 = z} ∪
-          {z : ℕ → Bool | ∃ k < b, shift^[k] y.1 = z}
+          {z : ℕ → Bool | ∃ k < a, shift^[k] x.val = z} ∪
+          {z : ℕ → Bool | ∃ k < b, shift^[k] y.val = z}
         have hS₀_fin : S₀.Finite :=
-          ((Set.finite_lt_nat a).image (fun k ↦ shift^[k] x.1)).union
-            ((Set.finite_lt_nat b).image (fun k ↦ shift^[k] y.1))
+          ((Set.finite_lt_nat a).image (fun k ↦ shift^[k] x.val)).union
+            ((Set.finite_lt_nat b).image (fun k ↦ shift^[k] y.val))
         have hnot_in : ∀ z ∈ S₀, ∃ n : ℕ, z ∉ N n := by
           intro z _
           by_contra hall
@@ -915,7 +921,7 @@ private lemma isHyperfiniteBorel_shiftTailEquivSetoid_bool :
           have hmem_empty : z ∈ ⋂ n : ℕ, N n := Set.mem_iInter.mpr hall
           rw [hN_inter_empty] at hmem_empty
           exact hmem_empty
-        choose n_of hn_of using fun z : S₀ ↦ hnot_in z.1 z.2
+        choose n_of hn_of using fun z : S₀ ↦ hnot_in z.val z.property
         classical
         let n := hS₀_fin.toFinset.sup fun z ↦
           if hz : z ∈ S₀ then n_of ⟨z, hz⟩ else 0
@@ -928,48 +934,48 @@ private lemma isHyperfiniteBorel_shiftTailEquivSetoid_bool :
           have hmono : N n ⊆ N (n_of ⟨z, hz⟩) := fun w hw ↦
             ⟨hM_anti hle hw.1, hw.2⟩
           exact hn_of ⟨z, hz⟩ (hmono hmem)
-        have hhit_x : firstHitIn (N n) (2 * B n + 1) x.1 =
-            firstHitIn (N n) (2 * B n + 1) (shift^[a] x.1) + a := by
-          have hle_x : firstHitIn (N n) (2 * B n + 1) x.1 ≤ 2 * B n + 1 := firstHitIn_le
-          have hmem_x : shift^[firstHitIn (N n) (2 * B n + 1) x.1] x.1 ∈ N n :=
-            shift_iterate_firstHitIn_mem (hN_syn n x.1 x.2)
-          have ha_le : a ≤ firstHitIn (N n) (2 * B n + 1) x.1 := by
+        have hhit_x : firstHitIn (N n) (2 * B n + 1) x.val =
+            firstHitIn (N n) (2 * B n + 1) (shift^[a] x.val) + a := by
+          have hle_x : firstHitIn (N n) (2 * B n + 1) x.val ≤ 2 * B n + 1 := firstHitIn_le
+          have hmem_x : shift^[firstHitIn (N n) (2 * B n + 1) x.val] x.val ∈ N n :=
+            shift_iterate_firstHitIn_mem (hN_syn n x.val x.property)
+          have ha_le : a ≤ firstHitIn (N n) (2 * B n + 1) x.val := by
             by_contra hlt
             exact hS₀_not_N _ (Or.inl ⟨_, not_le.mp hlt, rfl⟩) hmem_x
-          have hmin_w : ∀ j < firstHitIn (N n) (2 * B n + 1) x.1 - a,
-              shift^[j] (shift^[a] x.1) ∉ N n := fun j hj ↦ by
+          have hmin_w : ∀ j < firstHitIn (N n) (2 * B n + 1) x.val - a,
+              shift^[j] (shift^[a] x.val) ∉ N n := fun j hj ↦ by
             rw [← Function.iterate_add_apply]
             exact notMem_of_lt_firstHitIn (M := N n) (B := 2 * B n + 1) (by omega)
-          have hhit_w_eq : firstHitIn (N n) (2 * B n + 1) (shift^[a] x.1) =
-              firstHitIn (N n) (2 * B n + 1) x.1 - a :=
+          have hhit_w_eq : firstHitIn (N n) (2 * B n + 1) (shift^[a] x.val) =
+              firstHitIn (N n) (2 * B n + 1) x.val - a :=
             firstHitIn_eq_of_mem_of_lt_notMem
               ((Nat.sub_le _ a).trans (firstHitIn_le (B := 2 * B n + 1)))
               (by rwa [← Function.iterate_add_apply, Nat.sub_add_cancel ha_le]) hmin_w
           omega
-        have hhit_y : firstHitIn (N n) (2 * B n + 1) y.1 =
-            firstHitIn (N n) (2 * B n + 1) (shift^[b] y.1) + b := by
-          have hle_y : firstHitIn (N n) (2 * B n + 1) y.1 ≤ 2 * B n + 1 := firstHitIn_le
-          have hmem_y : shift^[firstHitIn (N n) (2 * B n + 1) y.1] y.1 ∈ N n :=
-            shift_iterate_firstHitIn_mem (hN_syn n y.1 y.2)
-          have hb_le : b ≤ firstHitIn (N n) (2 * B n + 1) y.1 := by
+        have hhit_y : firstHitIn (N n) (2 * B n + 1) y.val =
+            firstHitIn (N n) (2 * B n + 1) (shift^[b] y.val) + b := by
+          have hle_y : firstHitIn (N n) (2 * B n + 1) y.val ≤ 2 * B n + 1 := firstHitIn_le
+          have hmem_y : shift^[firstHitIn (N n) (2 * B n + 1) y.val] y.val ∈ N n :=
+            shift_iterate_firstHitIn_mem (hN_syn n y.val y.property)
+          have hb_le : b ≤ firstHitIn (N n) (2 * B n + 1) y.val := by
             by_contra hlt
             exact hS₀_not_N _ (Or.inr ⟨_, not_le.mp hlt, rfl⟩) hmem_y
-          have hmin_w : ∀ j < firstHitIn (N n) (2 * B n + 1) y.1 - b,
-              shift^[j] (shift^[b] y.1) ∉ N n := fun j hj ↦ by
+          have hmin_w : ∀ j < firstHitIn (N n) (2 * B n + 1) y.val - b,
+              shift^[j] (shift^[b] y.val) ∉ N n := fun j hj ↦ by
             rw [← Function.iterate_add_apply]
             exact notMem_of_lt_firstHitIn (M := N n) (B := 2 * B n + 1) (by omega)
-          have hhit_w_eq : firstHitIn (N n) (2 * B n + 1) (shift^[b] y.1) =
-              firstHitIn (N n) (2 * B n + 1) y.1 - b :=
+          have hhit_w_eq : firstHitIn (N n) (2 * B n + 1) (shift^[b] y.val) =
+              firstHitIn (N n) (2 * B n + 1) y.val - b :=
             firstHitIn_eq_of_mem_of_lt_notMem
               ((Nat.sub_le _ b).trans (firstHitIn_le (B := 2 * B n + 1)))
               (by rwa [← Function.iterate_add_apply, Nat.sub_add_cancel hb_le]) hmin_w
           omega
         refine ⟨n, ?_⟩
-        change μ n x.1 = μ n y.1
+        change μ n x.val = μ n y.val
         dsimp [μ]
         rw [hhit_x, hhit_y, Function.iterate_add_apply, Function.iterate_add_apply, hab]
       · rintro ⟨n, heq⟩
-        exact ⟨firstHitIn (N n) (2 * B n + 1) x.1, firstHitIn (N n) (2 * B n + 1) y.1, heq⟩
+        exact ⟨firstHitIn (N n) (2 * B n + 1) x.val, firstHitIn (N n) (2 * B n + 1) y.val, heq⟩
   exact Setoid.IsHyperfiniteBorel.of_compl_cover hP_meas hP_inv hP_hyp hA_hyp
 
 private noncomputable def cumLen {S : Type*} (e : S → ℕ) (x : ℕ → S) (n : ℕ) : ℕ :=
@@ -1110,7 +1116,7 @@ private lemma measurable_unaryEncode {S : Type*} [MeasurableSpace S] [Measurable
   let decHasCode : DecidablePred hasCode := Classical.decPred _
   have htrue : (fun x : ℕ → S ↦ unaryEncode e x m) ⁻¹' {true} =
       ⋃ w : Fin (m + 1) → S,
-        if hasCode w then ⋂ i : Fin (m + 1), {x : ℕ → S | x i.1 = w i} else ∅ := by
+        if hasCode w then ⋂ i : Fin (m + 1), {x : ℕ → S | x i.val = w i} else ∅ := by
     ext x
     simp only [mem_preimage, mem_singleton_iff, mem_iUnion]
     constructor
@@ -1121,19 +1127,19 @@ private lemma measurable_unaryEncode {S : Type*} [MeasurableSpace S] [Measurable
         have h1 : m + 1 < k + 1 := by omega
         have h2 := cumLen_ge e x (k + 1)
         omega
-      refine ⟨fun i ↦ x i.1, ?_⟩
-      have hsum_eq : cumLen e (pad (fun i ↦ x i.1)) (k + 1) = cumLen e x (k + 1) := by
+      refine ⟨fun i ↦ x i.val, ?_⟩
+      have hsum_eq : cumLen e (pad (fun i ↦ x i.val)) (k + 1) = cumLen e x (k + 1) := by
         refine Finset.sum_congr rfl fun i hi ↦ ?_
         have hi_lt : i < m + 1 := (Finset.mem_range.mp hi).trans_le (by omega)
-        have hpad : pad (fun i ↦ x i.1) i = x i := dite_eq_left hi_lt
+        have hpad : pad (fun i ↦ x i.val) i = x i := dite_eq_left hi_lt
         rw [hpad]
-      have hcond : hasCode (fun i ↦ x i.1) := ⟨k, hkm, hk.trans hsum_eq.symm⟩
+      have hcond : hasCode (fun i ↦ x i.val) := ⟨k, hkm, hk.trans hsum_eq.symm⟩
       simp only [ite_eq_left hcond, mem_iInter, mem_ofPred_eq, implies_true]
     · rintro ⟨w, hw⟩
       by_cases hcond : hasCode w
       · rw [ite_eq_left hcond] at hw
         obtain ⟨k, hkm, hk⟩ := hcond
-        have hxw : ∀ i : Fin (m + 1), x i.1 = w i := by simpa using hw
+        have hxw : ∀ i : Fin (m + 1), x i.val = w i := by simpa using hw
         rw [unaryEncode_eq_true_iff]
         refine ⟨k, hk.trans (Finset.sum_congr rfl fun i hi ↦ ?_)⟩
         have him : i < m + 1 := (Finset.mem_range.mp hi).trans_le (by omega)
@@ -1147,8 +1153,8 @@ private lemma measurable_unaryEncode {S : Type*} [MeasurableSpace S] [Measurable
     by_cases hcond : hasCode w
     · rw [ite_eq_left hcond]
       refine MeasurableSet.iInter fun i ↦ ?_
-      change MeasurableSet ((fun x : ℕ → S ↦ x i.1) ⁻¹' {w i})
-      exact (measurable_pi_apply i.1) (measurableSet_singleton (w i))
+      change MeasurableSet ((fun x : ℕ → S ↦ x i.val) ⁻¹' {w i})
+      exact (measurable_pi_apply i.val) (measurableSet_singleton (w i))
     · rw [ite_eq_right hcond]
       exact MeasurableSet.empty
   cases b

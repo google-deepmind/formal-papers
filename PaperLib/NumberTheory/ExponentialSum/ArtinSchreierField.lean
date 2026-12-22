@@ -7,6 +7,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProgressionFourier
 import TauCeti.FieldTheory.FunctionField.Different.ArtinSchreier.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # Artin–Schreier Splitting, $L$-Series Factorization, and Euler Product over Finite Fields
@@ -470,7 +471,7 @@ private lemma sum_fibre_artinSchreierField (p : ℕ) [Fact p.Prime] {k K E : Typ
           exact (algebraMap (ZMod p) P.ResidueField).injective hc) hprod
       have hsupp : (Function.support fun Q : Place k E ↦
           if Q.restrict k K = P ∧ Q.degree ∣ n then (Q.degree : ℂ) else 0) ⊆
-          (Finset.univ.image (fun t : ZMod p ↦ (e t).1) : Set (Place k E)) := by
+          (Finset.univ.image (fun t : ZMod p ↦ (e t).val) : Set (Place k E)) := by
         intro Q hQ
         simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at hQ
         rw [Finset.mem_coe, Finset.mem_image]
@@ -479,10 +480,12 @@ private lemma sum_fibre_artinSchreierField (p : ℕ) [Fact p.Prime] {k K E : Typ
         Finset.sum_image (fun _ _ _ _ h ↦ e.injective (Subtype.ext h))]
       simp only [htr0, mul_zero, ↓reduceIte]
       have hsum_eq : ∑ t : ZMod p,
-          (if (e t).1.restrict k K = P ∧ (e t).1.degree ∣ n then ((e t).1.degree : ℂ) else 0) =
+          (if (e t).val.restrict k K = P ∧
+              (e t).val.degree ∣ n then ((e t).val.degree : ℂ) else 0) =
           ∑ _t : ZMod p, if P.degree ∣ n then (P.degree : ℂ) else 0 :=
         Finset.sum_congr rfl fun t _ ↦ by
-          rw [Place.degree_eq_degree_restrict_mul_relativeDegree k K (e t).1, (e t).2, he t,
+          rw [Place.degree_eq_degree_restrict_mul_relativeDegree k K (e t).val,
+              (e t).property, he t,
             natDegree_X_sub_C, mul_one]; simp
       rw [hsum_eq, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]; split_ifs <;> ring
     · have hirr_res : Irreducible (X ^ p - X - C xP : P.ResidueField[X]) :=
@@ -495,8 +498,8 @@ private lemma sum_fibre_artinSchreierField (p : ℕ) [Fact p.Prime] {k K E : Typ
       obtain ⟨e, he⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue
         (k' := k) (F' := E) hK P hgen hφ_min (ι := Unit) (γ := fun _ ↦ X ^ p - X - C xP)
         (fun _ ↦ hmonic_res) (fun _ ↦ hirr_res) (fun _ _ _ ↦ rfl) (by simp [hφ_res])
-      set Q₀ : Place k E := (e ()).1
-      have hQ₀_res : Q₀.restrict k K = P := (e ()).2
+      set Q₀ : Place k E := (e ()).val
+      have hQ₀_res : Q₀.restrict k K = P := (e ()).property
       have hdegQ₀ : Q₀.degree = P.degree * p := by
         rw [Place.degree_eq_degree_restrict_mul_relativeDegree k K Q₀, hQ₀_res, he (),
           natDegree_sub_C, natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt]

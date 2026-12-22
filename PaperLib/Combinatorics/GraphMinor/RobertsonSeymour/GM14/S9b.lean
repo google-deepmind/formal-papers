@@ -126,7 +126,7 @@ theorem theorem_9_5_proof :
         have hj₂_ne_h : j₂ ≠ h := hj12.ne'
         simp only [C_new, Function.update_self, Function.update_of_ne hj₂_ne_h, hdiscIns_C']
         have hnext_le_j₂ : h_next ≤ j₂ :=
-            by change beta / 2 + 2 ≤ j₂.1; change beta / 2 + 1 < j₂.1 at hj12; omega
+            by change beta / 2 + 2 ≤ j₂.val; change beta / 2 + 1 < j₂.val at hj12; omega
         rcases eq_or_lt_of_le hnext_le_j₂ with rfl | hlt_j₂
         · rwa [← hbd_Δ_next]
         · exact (hcl'_sub.trans sdiff_subset).trans
@@ -292,7 +292,7 @@ theorem theorem_9_5_proof :
   have hFree_X : IsFreeSet (clearedSubdrawing H Λ_h).toHypergraph T'
       (θ - 4 * (3 * beta + 3) - 2) (range v_v) := by
     let idx_78 : Fin (beta / 2) → Fin (beta + 1) := fun i =>
-      ⟨beta / 2 + 1 + i.1, by obtain ⟨m, rfl⟩ := heven; have := i.2; omega⟩
+      ⟨beta / 2 + 1 + i.val, by obtain ⟨m, rfl⟩ := heven; have := i.isLt; omega⟩
     let C_78 : Fin (beta / 2) → Drawing S := fun i => C (idx_78 i)
     let Δ_78 : Fin (beta / 2) → Set S := fun i => discIns (closure Λ₁) (C_78 i)
     have hv_C : ∀ i : Fin (beta / 2),
@@ -300,7 +300,7 @@ theorem theorem_9_5_proof :
         subBd (Δ_78 i) = (C_78 i).U ∧ Δ_h ⊆ Δ_78 i ∧ Δ_78 i ⊆ closure Λ₁ := by
       intro i
       have hp_i := hC.disc_props hS hZone₁.isClosedDisc_closure (idx_78 i)
-      have hh_le_i : h ≤ idx_78 i := by change beta / 2 + 1 ≤ beta / 2 + 1 + i.1; omega
+      have hh_le_i : h ≤ idx_78 i := by change beta / 2 + 1 ≤ beta / 2 + 1 + i.val; omega
       exact ⟨(hC.1 (idx_78 i)).2.1, (hC.1 (idx_78 i)).1, hp_i.2.1,
         by rw [subBd_eq_frontier, hp_i.2.2.2.1], hC.2.2.1 hh_le_i, hp_i.1⟩
     have hv_dis : Pairwise (fun i₁ i₂ : Fin (beta / 2) => Disjoint (C_78 i₁).V (C_78 i₂).V) := by

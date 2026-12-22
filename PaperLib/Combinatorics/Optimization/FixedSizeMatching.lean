@@ -58,6 +58,11 @@ infinite) vertex types `A` and `B`:
   `BipartiteMatching.not_exists_k3DisjointEdge_matching_distribution`,
   `BipartiteMatching.not_exists_fixedSize_matching_distribution_three_fourths`: `[Nontrivial]`
   positive witness and sharpness counterexamples for bipartiteness and weight-sum integrality.
+
+## References
+
+* Cosmin Pohoata, Dmitriy Zakharov, *On the number of high-dimensional partitions*,
+  arXiv:2112.02436 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -542,14 +547,14 @@ theorem fixedSizeFractionalMatchingPolytope_inter_intPoints [Fintype E]
       matchingIndicator_mem_intPoints M⟩
 
 private lemma sum_active_left_fibers [Fintype E] [DecidableEq A] (fst : E → A) (f : E → ℝ) :
-    (∑ a : Finset.univ.image fst, ∑ e : E, if fst e = a.1 then f e else 0) = ∑ e : E, f e := by
+    (∑ a : Finset.univ.image fst, ∑ e : E, if fst e = a.val then f e else 0) = ∑ e : E, f e := by
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   let a₀ : Finset.univ.image fst := ⟨fst e, Finset.mem_image_of_mem fst (Finset.mem_univ e)⟩
   rw [Finset.sum_eq_single a₀]
   · simp [a₀]
   · intro a _ hne
-    have hval : fst e ≠ a.1 := fun h ↦ hne (Subtype.ext h.symm)
+    have hval : fst e ≠ a.val := fun h ↦ hne (Subtype.ext h.symm)
     simp [hval]
   · exact fun hmem ↦ False.elim (hmem (Finset.mem_univ a₀))
 
@@ -586,20 +591,20 @@ theorem integerHull_fixedSizeFractionalMatchingPolytope_eq [Fintype E]
     { toFun := fun z e ↦ z (Sum.inl e), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hrow_inl (z : E ⊕ A' → ℝ) (a : A') :
       (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inl a) =
-        (∑ e : E, if fst e = a.1 then z (Sum.inl e) else 0) + z (Sum.inr a) := by
+        (∑ e : E, if fst e = a.val then z (Sum.inl e) else 0) + z (Sum.inr a) := by
     simp only [C, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.map_apply,
       incMatrix_apply_inl, colLeft, Sum.elim_inl, Sum.elim_inr, id_eq, apply_ite,
       Int.cast_one, Int.cast_zero]
     congr 1
     · refine Finset.sum_congr rfl fun e _ ↦ ?_
-      by_cases h : fst e = a.1 <;> simp [Subtype.ext_iff, h]
+      by_cases h : fst e = a.val <;> simp [Subtype.ext_iff, h]
     · rw [Finset.sum_eq_single a]
       · simp
       · intro a₂ _ hne; simp [hne]
       · exact fun hm ↦ False.elim (hm (Finset.mem_univ a))
   have hrow_inr_inl (z : E ⊕ A' → ℝ) (b : B') :
       (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inr (Sum.inl b)) =
-        ∑ e : E, if snd e = b.1 then z (Sum.inl e) else 0 := by
+        ∑ e : E, if snd e = b.val then z (Sum.inl e) else 0 := by
     simp [C, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, colRight, Subtype.ext_iff, apply_ite]
   have hrow_inr_inr (z : E ⊕ A' → ℝ) :
       (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inr (Sum.inr ())) = ∑ a : A', z (Sum.inr a) := by
@@ -611,20 +616,20 @@ theorem integerHull_fixedSizeFractionalMatchingPolytope_eq [Fintype E]
       rcases mem_fixedSizeFractionalMatchingPolytope_iff_ite.mp hf with
         ⟨hf0, hf1, hfA, hfB, hfs⟩
       let z : E ⊕ A' → ℝ :=
-        Sum.elim f fun a ↦ 1 - ∑ e : E, if fst e = a.1 then f e else 0
+        Sum.elim f fun a ↦ 1 - ∑ e : E, if fst e = a.val then f e else 0
       have hsum_y : ∑ a : A', z (Sum.inr a) = (A'.card : ℝ) - (m : ℝ) := by
         simp only [z, Sum.elim_inr, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
           Fintype.card_coe, nsmul_eq_mul, mul_one]
-        rw [show (∑ a : A', ∑ e : E, if fst e = a.1 then f e else 0) = ∑ e : E, f e from
+        rw [show (∑ a : A', ∑ e : E, if fst e = a.val then f e else 0) = ∑ e : E, f e from
           sum_active_left_fibers fst f, hfs]
       refine ⟨z, ⟨fun j ↦ ?_, fun j ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩, rfl⟩
       · cases j with
         | inl e => simpa [z] using hf0 e
-        | inr a => simp only [Int.cast_zero, z, Sum.elim_inr, sub_nonneg]; exact hfA a.1
+        | inr a => simp only [Int.cast_zero, z, Sum.elim_inr, sub_nonneg]; exact hfA a.val
       · cases j with
         | inl e => simpa [z] using hf1 e
         | inr a =>
-          have hnonneg : 0 ≤ ∑ e : E, if fst e = a.1 then f e else 0 :=
+          have hnonneg : 0 ≤ ∑ e : E, if fst e = a.val then f e else 0 :=
             Finset.sum_nonneg fun e _ ↦ by split_ifs <;> [exact hf0 e; exact le_rfl]
           simp only [Int.cast_one, z, Sum.elim_inr]; linarith
       · rcases i with a | (b | ⟨⟩)
@@ -639,7 +644,7 @@ theorem integerHull_fixedSizeFractionalMatchingPolytope_eq [Fintype E]
         · rw [hrow_inl]; simp [b₂, z]
         · change (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inr (Sum.inl b)) ≤
             ((b₂ (Sum.inr (Sum.inl b)) : ℤ) : ℝ)
-          rw [hrow_inr_inl]; simpa [b₂, z] using hfB b.1
+          rw [hrow_inr_inl]; simpa [b₂, z] using hfB b.val
         · change (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inr (Sum.inr ())) ≤
             ((b₂ (Sum.inr (Sum.inr ())) : ℤ) : ℝ)
           rw [hrow_inr_inr, hsum_y]; simp [b₂]
@@ -651,7 +656,7 @@ theorem integerHull_fixedSizeFractionalMatchingPolytope_eq [Fintype E]
       have hf1 (e : E) : z (Sum.inl e) ≤ 1 := by simpa using hz1 (Sum.inl e)
       have hy0 (a : A') : 0 ≤ z (Sum.inr a) := by simpa using hz0 (Sum.inr a)
       have heq_inl (a : A') :
-          (∑ e : E, if fst e = a.1 then z (Sum.inl e) else 0) + z (Sum.inr a) = 1 := by
+          (∑ e : E, if fst e = a.val then z (Sum.inl e) else 0) + z (Sum.inr a) = 1 := by
         have hlo : 1 ≤ (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inl a) := by
           simpa [b₁] using hzb₁ (Sum.inl a)
         have hhi : (C.map (Int.cast : ℤ → ℝ) *ᵥ z) (Sum.inl a) ≤ 1 := by
@@ -683,10 +688,10 @@ theorem integerHull_fixedSizeFractionalMatchingPolytope_eq [Fintype E]
             hb (h ▸ Finset.mem_image_of_mem snd (Finset.mem_univ e))
           simp [h0]
       · have hsum_all :
-            ∑ a : A', ((∑ e : E, if fst e = a.1 then z (Sum.inl e) else 0) + z (Sum.inr a)) =
+            ∑ a : A', ((∑ e : E, if fst e = a.val then z (Sum.inl e) else 0) + z (Sum.inr a)) =
               (A'.card : ℝ) := by simp [heq_inl]
         rw [Finset.sum_add_distrib,
-          show (∑ a : A', ∑ e : E, if fst e = a.1 then z (Sum.inl e) else 0) =
+          show (∑ a : A', ∑ e : E, if fst e = a.val then z (Sum.inl e) else 0) =
             ∑ e : E, z (Sum.inl e) from sum_active_left_fibers fst fun e ↦ z (Sum.inl e),
           heq_agg] at hsum_all
         linarith
@@ -865,7 +870,7 @@ theorem exists_matching_distribution_filter [Fintype E] [DecidableEq E] [Decidab
 
 private lemma map_subtype_filter_attach [DecidableEq (A × B)] {G M : Finset (A × B)}
     (hMG : M ⊆ G) :
-    (G.attach.filter fun x : {e : A × B // e ∈ G} ↦ x.1 ∈ M).map
+    (G.attach.filter fun x : {e : A × B // e ∈ G} ↦ x.val ∈ M).map
       (Function.Embedding.subtype (· ∈ G)) = M := by
   ext e
   simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
@@ -875,7 +880,7 @@ private lemma map_subtype_filter_attach [DecidableEq (A × B)] {G M : Finset (A 
 private lemma filter_attach_mem_map_subtype [DecidableEq (A × B)] (G : Finset (A × B))
     (M₀ : Finset {e : A × B // e ∈ G}) :
     (G.attach.filter fun x : {e : A × B // e ∈ G} ↦
-      x.1 ∈ M₀.map (Function.Embedding.subtype (· ∈ G))) = M₀ := by
+      x.val ∈ M₀.map (Function.Embedding.subtype (· ∈ G))) = M₀ := by
   ext x
   simp only [Finset.mem_filter, Finset.mem_attach, true_and, Finset.mem_map,
     Function.Embedding.coe_subtype]
@@ -898,16 +903,16 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
       ∀ e ∈ G, ∑ M ∈ bipartiteRelFixedSizeMatchings G m, μ M * matchingIndicator M e = f e := by
   classical
   let E := {e : A × B // e ∈ G}
-  let fst₀ : E → A := fun x ↦ x.1.1
-  let snd₀ : E → B := fun x ↦ x.1.2
-  let f₀ : E → ℝ := fun x ↦ f x.1
+  let fst₀ : E → A := fun x ↦ x.val.1
+  let snd₀ : E → B := fun x ↦ x.val.2
+  let f₀ : E → ℝ := fun x ↦ f x.val
   have hA₀ (a : A) : ∑ x : E, {x' : E | fst₀ x' = a}.indicator f₀ x ≤ 1 := by
     rw [Finset.univ_eq_attach]
     have heq : ∑ x ∈ G.attach, {x' : E | fst₀ x' = a}.indicator f₀ x =
         ∑ e ∈ G, {e' : A × B | e'.1 = a}.indicator f e := by
       rw [← Finset.sum_attach G]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      by_cases h : x.1.1 = a <;> simp [fst₀, f₀, h]
+      by_cases h : x.val.1 = a <;> simp [fst₀, f₀, h]
     rw [heq]; exact hA a
   have hB₀ (b : B) : ∑ x : E, {x' : E | snd₀ x' = b}.indicator f₀ x ≤ 1 := by
     rw [Finset.univ_eq_attach]
@@ -915,13 +920,13 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
         ∑ e ∈ G, {e' : A × B | e'.2 = b}.indicator f e := by
       rw [← Finset.sum_attach G]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      by_cases h : x.1.2 = b <;> simp [snd₀, f₀, h]
+      by_cases h : x.val.2 = b <;> simp [snd₀, f₀, h]
     rw [heq]; exact hB b
   have hsum₀ : ∑ x : E, f₀ x = (m : ℝ) := by
     rw [Finset.univ_eq_attach, Finset.sum_attach G]
     exact hsum
   obtain ⟨μ₀, hμ₀0, hsupp₀, hμ₀1, hmarg₀⟩ :=
-    exists_matching_distribution (fun x : E ↦ hf0 x.1 x.2) hA₀ hB₀ hsum₀
+    exists_matching_distribution (fun x : E ↦ hf0 x.val x.property) hA₀ hB₀ hsum₀
   let emb : E ↪ A × B := Function.Embedding.subtype (· ∈ G)
   let φ : Finset E ↪ Finset (A × B) := ⟨fun M₀ ↦ M₀.map emb, Finset.map_injective emb⟩
   let S₀ : Finset (Finset E) := fixedSizeMatchings fst₀ snd₀ m
@@ -932,7 +937,7 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
     · rintro ⟨M₀, hM₀_mem, rfl⟩
       obtain ⟨hM₀, hcard₀⟩ := mem_fixedSizeMatchings_iff.mp hM₀_mem
       refine ⟨fun e he ↦ ?_, ⟨?_, ?_⟩, by simpa [φ] using hcard₀⟩
-      · obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp he; exact x.2
+      · obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp he; exact x.property
       · intro e₁ he₁ e₂ he₂ h12
         obtain ⟨x₁, hx₁, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he₁)
         obtain ⟨x₂, hx₂, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he₂)
@@ -942,7 +947,7 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
         obtain ⟨x₂, hx₂, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp he₂)
         exact congrArg emb (hM₀.2 hx₁ hx₂ h12)
     · rintro ⟨hMG, hM, hcard⟩
-      let M₀ : Finset E := G.attach.filter fun x ↦ x.1 ∈ M
+      let M₀ : Finset E := G.attach.filter fun x ↦ x.val ∈ M
       have hφM₀ : φ M₀ = M := map_subtype_filter_attach hMG
       refine ⟨M₀, mem_fixedSizeMatchings_iff.mpr ⟨⟨?_, ?_⟩, ?_⟩, hφM₀⟩
       · intro x₁ hx₁ x₂ hx₂ h12
@@ -956,13 +961,13 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
         exact hcm.symm.trans hcard
   let μ : Finset (A × B) → ℝ := fun M ↦
     if hMG : M ⊆ G then
-      let M₀ : Finset E := G.attach.filter fun x ↦ x.1 ∈ M
+      let M₀ : Finset E := G.attach.filter fun x ↦ x.val ∈ M
       if M₀ ∈ S₀ then μ₀ M₀ else 0
     else 0
   have hμ_φ (M₀ : Finset E) (hM₀ : M₀ ∈ S₀) : μ (φ M₀) = μ₀ M₀ := by
     have hsub : φ M₀ ⊆ G := by
-      intro e he; obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp he; exact x.2
-    have hpull : (G.attach.filter fun x : E ↦ x.1 ∈ φ M₀) = M₀ :=
+      intro e he; obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp he; exact x.property
+    have hpull : (G.attach.filter fun x : E ↦ x.val ∈ φ M₀) = M₀ :=
       filter_attach_mem_map_subtype G M₀
     simp only [μ, hsub, ↓reduceDIte, hpull, hM₀, ↓reduceIte]
   refine ⟨μ, fun M ↦ ?_, fun M hne ↦ ?_, ?_, fun e heG ↦ ?_⟩
@@ -971,7 +976,7 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
       split_ifs <;> [exact hμ₀0 _; exact le_rfl]
     · simp [μ, hMG]
   · by_cases hMG : M ⊆ G
-    · let M₀ : Finset E := G.attach.filter fun x ↦ x.1 ∈ M
+    · let M₀ : Finset E := G.attach.filter fun x ↦ x.val ∈ M
       have hM₀_mem : M₀ ∈ S₀ := by
         by_contra hnot
         exact hne (by simp [μ, hMG, M₀, hnot])
@@ -990,7 +995,7 @@ theorem exists_bipartiteRel_matching_distribution {G : Finset (A × B)} {m : ℕ
       · have he : e ∉ φ M₀ := by
           intro hmem
           obtain ⟨y, hy, hy_eq⟩ := Finset.mem_map.mp hmem
-          have hyval : y.1 = x.1 := hy_eq
+          have hyval : y.val = x.val := hy_eq
           exact hx (Subtype.ext hyval ▸ hy)
         simp [hx, he]
     calc

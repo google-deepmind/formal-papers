@@ -8,7 +8,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -36,6 +38,12 @@ of jointly Gaussian real random variables, built on Mathlib's `HasGaussianLaw` a
   `integral_mul_mul_sin_mul_sin_of_hasGaussianLaw_cov`.
 - **Non-degenerate correlated witness**:
   `ProbabilityTheory.exists_nontrivial_gaussianTrigonometric_witness`.
+
+## References
+
+* Humberto C. F. Lemos, Emmanuel Pereira, *Heat Current Properties of a Rotor Chain Type Model
+  with Next-Nearest-Neighbor Interactions*, arXiv:2309.03328 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

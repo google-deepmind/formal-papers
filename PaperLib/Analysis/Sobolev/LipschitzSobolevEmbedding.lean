@@ -71,6 +71,9 @@ Euclidean spaces `EuclideanSpace ℝ (Fin N)`:
 * T. Aubin, Espaces de Sobolev sur les variétés riemanniennes, Bull. Sci. Math. 100 (1976),
   149--173.
 * L. C. Evans, Partial Differential Equations, 2nd ed., Section 5.6.1, Theorem 2.
+* Tiziano Granucci, *On the local everywhere H\"older continuity for weak solutions of a class
+  of not convex vectorial problems of the Calculus of Variations*, arXiv:2302.02387 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +171,7 @@ theorem finSplitEquiv_def {N : ℕ} (hN : 1 ≤ N) (x : EuclideanSpace ℝ (Fin 
     finSplitEquiv hN x =
       WithLp.toLp 2
         (x ⟨0, Nat.lt_of_lt_of_le Nat.zero_lt_one hN⟩,
-          WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) := by
+          WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) := by
   apply WithLp.ofLp_injective 2
   ext1
   · simp [finSplitEquiv, finCongrEquiv, finSuccSplitEquiv]
@@ -187,7 +190,7 @@ theorem fst_finSplitEquiv {N : ℕ} (hN : 1 ≤ N) (x : EuclideanSpace ℝ (Fin 
 @[simp, grind =]
 theorem snd_finSplitEquiv {N : ℕ} (hN : 1 ≤ N) (x : EuclideanSpace ℝ (Fin N)) :
     (finSplitEquiv hN x).snd =
-      WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ := by
+      WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ := by
   simp [finSplitEquiv_def]
 
 end EuclideanSpace

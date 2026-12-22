@@ -60,7 +60,7 @@ private def basedConst (W : Type*) [TopologicalSpace W] (w₀ : W) {X : Type*} [
 private def basedPrecomp {V W X : Type*} [TopologicalSpace V] [TopologicalSpace W]
     [TopologicalSpace X] {v₀ : V} {w₀ : W} {x₀ : X} (e : C(V, W)) (he : e v₀ = w₀)
     (u : BasedMap W X w₀ x₀) : BasedMap V X v₀ x₀ :=
-  ⟨u.1.comp e, (ContinuousMap.comp_apply u.1 e v₀).trans ((congrArg u.1 he).trans u.2)⟩
+  ⟨u.val.comp e, (ContinuousMap.comp_apply u.val e v₀).trans ((congrArg u.val he).trans u.property)⟩
 
 /-- The pointed homotopy set `[W, X]_*` of based continuous maps `(W, w₀) → (X, x₀)` modulo
 homotopy relative to `{w₀}`, universe-polymorphic in both `W` and `X`. -/
@@ -123,14 +123,14 @@ variable {U V W X Y Z : Type*} [TopologicalSpace U] [TopologicalSpace V] [Topolo
 /-- Two based maps determine the same pointed homotopy class if and only if their underlying
 continuous maps are homotopic relative to `{w₀}`. -/
 @[simp, grind =] theorem mk_eq_mk_iff {u v : BasedMap W X w₀ x₀} :
-    mk u = mk v ↔ u.1.HomotopicRel v.1 {w₀} := by
+    mk u = mk v ↔ u.val.HomotopicRel v.val {w₀} := by
   change Quotient.mk (pointedHomotopySetoid w₀ x₀) u =
     Quotient.mk (pointedHomotopySetoid w₀ x₀) v ↔ _
   rw [Quotient.eq, pointedHomotopySetoid_iff]
 
 /-- A based map represents `const` iff it is homotopic relative to `{w₀}` to `const W x₀`. -/
 theorem mk_eq_const_iff {u : BasedMap W X w₀ x₀} :
-    mk u = const W w₀ X x₀ ↔ u.1.HomotopicRel (ContinuousMap.const W x₀) {w₀} := by
+    mk u = const W w₀ X x₀ ↔ u.val.HomotopicRel (ContinuousMap.const W x₀) {w₀} := by
   rw [const_def, mk_eq_mk_iff]
 
 /-- Covariant postcomposition `g_* : [W, X]_* → [W, Y]_*` along `g : C(X, Y)` (`hg : g x₀ = y₀`). -/
@@ -138,8 +138,10 @@ def mapRight (g : C(X, Y)) (hg : g x₀ = y₀) :
     PointedHomotopySet W w₀ X x₀ → PointedHomotopySet W w₀ Y y₀ :=
   Quotient.map (sa := pointedHomotopySetoid w₀ x₀) (sb := pointedHomotopySetoid w₀ y₀)
     (BasedMap.map g hg) fun u v h ↦ pointedHomotopySetoid_iff.mpr <| by
-      have h0 : (BasedMap.map g hg u).1 = g.comp u.1 := ContinuousMap.ext (BasedMap.map_apply _ _ _)
-      have h1 : (BasedMap.map g hg v).1 = g.comp v.1 := ContinuousMap.ext (BasedMap.map_apply _ _ _)
+      have h0 : (BasedMap.map g hg u).val = g.comp u.val :=
+        ContinuousMap.ext (BasedMap.map_apply _ _ _)
+      have h1 : (BasedMap.map g hg v).val = g.comp v.val :=
+        ContinuousMap.ext (BasedMap.map_apply _ _ _)
       rw [h0, h1]; exact (pointedHomotopySetoid_iff.mp h).comp_continuousMap g
 
 /-- Evaluation of `mapRight g hg` on a representative `mk u`. -/
@@ -170,9 +172,12 @@ theorem mapRight_eq_of_homotopicRel {g₀ g₁ : C(X, Y)} (hg₀ : g₀ x₀ = y
       mapRight g₁ hg₁ := by
   funext c; induction c with | hmk u =>
   rw [mapRight_mk, mapRight_mk, mk_eq_mk_iff]
-  have h0 : (BasedMap.map g₀ hg₀ u).1 = g₀.comp u.1 := ContinuousMap.ext (BasedMap.map_apply _ _ _)
-  have h1 : (BasedMap.map g₁ hg₁ u).1 = g₁.comp u.1 := ContinuousMap.ext (BasedMap.map_apply _ _ _)
-  rw [h0, h1]; exact (h.precomp u.1).mono fun w hw ↦ by rw [mem_singleton_iff.mp hw]; exact u.2
+  have h0 : (BasedMap.map g₀ hg₀ u).val = g₀.comp u.val :=
+    ContinuousMap.ext (BasedMap.map_apply _ _ _)
+  have h1 : (BasedMap.map g₁ hg₁ u).val = g₁.comp u.val :=
+    ContinuousMap.ext (BasedMap.map_apply _ _ _)
+  rw [h0, h1]; exact (h.precomp u.val).mono fun w hw ↦
+    by rw [mem_singleton_iff.mp hw]; exact u.property
 
 /-- Contravariant precomposition `e^* : [W, X]_* → [V, X]_*` along `e : C(V, W)` (`he : e v₀ = w₀`).
 -/
@@ -186,7 +191,8 @@ def mapLeft (e : C(V, W)) (he : e v₀ = w₀) :
 /-- Evaluation of `mapLeft e he` on a representative `mk u`. -/
 @[simp, grind =] theorem mapLeft_mk (e : C(V, W)) (he : e v₀ = w₀) (u : BasedMap W X w₀ x₀) :
     mapLeft e he (mk u) =
-      mk ⟨u.1.comp e, (ContinuousMap.comp_apply u.1 e v₀).trans ((congrArg u.1 he).trans u.2)⟩ := by
+      mk ⟨u.val.comp e,
+        (ContinuousMap.comp_apply u.val e v₀).trans ((congrArg u.val he).trans u.property)⟩ := by
   rw [mapLeft, mk, mk]; rfl
 
 /-- `mapLeft e he` preserves the distinguished constant class `const`. -/
@@ -199,7 +205,7 @@ def mapLeft (e : C(V, W)) (he : e v₀ = w₀) :
     mapLeft (ContinuousMap.id W) rfl c = c := by
   induction c with | hmk u =>
   exact (mapLeft_mk (ContinuousMap.id W) rfl u).trans
-    (congrArg mk (Subtype.ext (ContinuousMap.comp_id u.1)))
+    (congrArg mk (Subtype.ext (ContinuousMap.comp_id u.val)))
 
 /-- Contravariant composition law for precomposition `mapLeft`. -/
 @[simp, grind =] theorem mapLeft_comp (e₁ : C(V, W)) (he₁ : e₁ v₀ = w₀) (e₂ : C(U, V))
@@ -215,7 +221,7 @@ theorem mapLeft_eq_of_homotopicRel {e₀ e₁ : C(V, W)} (he₀ : e₀ v₀ = w�
     (mapLeft e₀ he₀ : PointedHomotopySet W w₀ X x₀ → PointedHomotopySet V v₀ X x₀) =
       mapLeft e₁ he₁ := by
   funext c; induction c with | hmk u =>
-  rw [mapLeft_mk, mapLeft_mk, mk_eq_mk_iff]; exact h.comp_continuousMap u.1
+  rw [mapLeft_mk, mapLeft_mk, mk_eq_mk_iff]; exact h.comp_continuousMap u.val
 
 /-- Contravariant precomposition `e^*` and covariant postcomposition `g_*` commute on `[W, X]_*`. -/
 theorem mapLeft_mapRight (e : C(V, W)) (he : e v₀ = w₀) (g : C(X, Y)) (hg : g x₀ = y₀)
@@ -238,15 +244,16 @@ noncomputable def equivPointedHomotopyCatHom
   toFun := Quotient.lift (s := pointedHomotopySetoid w₀ x₀)
     (fun u : BasedMap W X w₀ x₀ ↦
       PointedHomotopyCat.quotient.map
-        (⟨u.1, u.2⟩ : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩))
+        (⟨u.val, u.property⟩ : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩))
     fun u v h ↦ (PointedHomotopyCat.quotient_map_eq_iff
-      (⟨u.1, u.2⟩ : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩) ⟨v.1, v.2⟩).mpr
+      (⟨u.val, u.property⟩ : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩) ⟨v.val,
+        v.property⟩).mpr
         (pointedHomotopySetoid_iff.mp h)
   invFun φ :=
     let f := PointedHomotopyCat.quotient.preimage φ; mk ⟨f.toContinuousMap, f.map_basepoint⟩
   left_inv c := by
     induction c with | hmk u =>
-    let uHom : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩ := ⟨u.1, u.2⟩
+    let uHom : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩ := ⟨u.val, u.property⟩
     exact mk_eq_mk_iff.mpr ((PointedHomotopyCat.quotient_map_eq_iff _ uHom).mp
       (PointedHomotopyCat.quotient.map_preimage (PointedHomotopyCat.quotient.map uHom)))
   right_inv φ := PointedHomotopyCat.quotient.map_preimage φ
@@ -257,7 +264,7 @@ noncomputable def equivPointedHomotopyCatHom
     (u : BasedMap W X w₀ x₀) :
     equivPointedHomotopyCatHom W w₀ X x₀ (mk u) =
       PointedHomotopyCat.quotient.map
-        (⟨u.1, u.2⟩ : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩) := by
+        (⟨u.val, u.property⟩ : (⟨W, w₀⟩ : BasedTopologicalSpace.{u}) ⟶ ⟨X, x₀⟩) := by
   rw [equivPointedHomotopyCatHom, mk]; rfl
 
 /-- Inverse evaluation of `equivPointedHomotopyCatHom` on a quotient morphism. -/
@@ -464,22 +471,22 @@ variable {W X Y : Type*} [TopologicalSpace W] [TopologicalSpace X] [TopologicalS
 -/
 noncomputable def loopTrans (u v : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) :
     BasedMap W (Ω X x₀) w₀ (Path.refl x₀) :=
-  ⟨⟨fun w ↦ (u.1 w).trans (v.1 w), u.1.continuous.path_trans v.1.continuous⟩,
-    (congrArg₂ Path.trans u.2 v.2).trans Path.refl_trans_refl⟩
+  ⟨⟨fun w ↦ (u.val w).trans (v.val w), u.val.continuous.path_trans v.val.continuous⟩,
+    (congrArg₂ Path.trans u.property v.property).trans Path.refl_trans_refl⟩
 
 /-- Pointwise evaluation of `BasedMap.loopTrans`. -/
 @[simp, grind =] theorem loopTrans_apply (u v : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) (w : W) :
-    (loopTrans u v).1 w = (u.1 w).trans (v.1 w) := by rw [loopTrans]; rfl
+    (loopTrans u v).val w = (u.val w).trans (v.val w) := by rw [loopTrans]; rfl
 
 /-- Pointwise loop reversal `(u⁻¹)(w) = (u(w))⁻¹` on `BasedMap W (Ω X x₀) w₀ (.refl x₀)`. -/
 def loopSymm (u : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) :
     BasedMap W (Ω X x₀) w₀ (Path.refl x₀) :=
-  ⟨⟨fun w ↦ (u.1 w).symm, Path.continuous_symm.comp u.1.continuous⟩,
-    (congrArg Path.symm u.2).trans Path.refl_symm⟩
+  ⟨⟨fun w ↦ (u.val w).symm, Path.continuous_symm.comp u.val.continuous⟩,
+    (congrArg Path.symm u.property).trans Path.refl_symm⟩
 
 /-- Pointwise evaluation of `BasedMap.loopSymm`. -/
 @[simp, grind =] theorem loopSymm_apply (u : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) (w : W) :
-    (loopSymm u).1 w = (u.1 w).symm := by rw [loopSymm]; rfl
+    (loopSymm u).val w = (u.val w).symm := by rw [loopSymm]; rfl
 
 /-- Postcomposition along `f.loopMap hf` distributes over `BasedMap.loopTrans`. -/
 @[simp, grind =] theorem map_loopMap_loopTrans (f : C(X, Y)) (hf : f x₀ = y₀)
@@ -504,40 +511,40 @@ private theorem continuous_boolBranch {P X : Type*} [TopologicalSpace P] [Topolo
 /-- For `S^0 = (Bool, false)`, evaluation at `true` gives a homeomorphism
 `BasedMap Bool X false x₀ ≃ₜ X`. -/
 def boolHomeomorph (X : Type*) [TopologicalSpace X] (x₀ : X) : BasedMap Bool X false x₀ ≃ₜ X where
-  toFun u := u.1 true
+  toFun u := u.val true
   invFun x := ⟨⟨fun b ↦ Bool.rec x₀ x b, continuous_of_discreteTopology⟩, rfl⟩
   left_inv u := by
     apply Subtype.ext; ext b; cases b
-    · exact u.2.symm
+    · exact u.property.symm
     · rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val.eval continuous_const
+  continuous_toFun := continuous_subtypeVal.eval continuous_const
   continuous_invFun := (ContinuousMap.continuous_of_continuous_uncurry _
     (continuous_boolBranch x₀ (ContinuousMap.id X))).subtype_mk _
 
 /-- Forward evaluation of `BasedMap.boolHomeomorph` at `true`. -/
 @[simp, grind =] theorem boolHomeomorph_apply {X : Type*} [TopologicalSpace X] {x₀ : X}
-    (u : BasedMap Bool X false x₀) : boolHomeomorph X x₀ u = u.1 true := by
+    (u : BasedMap Bool X false x₀) : boolHomeomorph X x₀ u = u.val true := by
   rw [boolHomeomorph]; rfl
 
 /-- Value at `true` of the inverse of `BasedMap.boolHomeomorph`. -/
 @[simp, grind =] theorem boolHomeomorph_symm_apply_true {X : Type*} [TopologicalSpace X] {x₀ : X}
-    (x : X) : ((boolHomeomorph X x₀).symm x).1 true = x := by rw [boolHomeomorph]; rfl
+    (x : X) : ((boolHomeomorph X x₀).symm x).val true = x := by rw [boolHomeomorph]; rfl
 
 /-- Value at `false` of the inverse of `BasedMap.boolHomeomorph`. -/
 @[simp, grind =] theorem boolHomeomorph_symm_apply_false {X : Type*} [TopologicalSpace X] {x₀ : X}
-    (x : X) : ((boolHomeomorph X x₀).symm x).1 false = x₀ := by rw [boolHomeomorph]; rfl
+    (x : X) : ((boolHomeomorph X x₀).symm x).val false = x₀ := by rw [boolHomeomorph]; rfl
 
 /-- Two based maps `Bool → X` are pointed-homotopic iff their values at `true` are joined. -/
 theorem bool_homotopicRel_iff_joined {X : Type*} [TopologicalSpace X] {x₀ : X}
     {u v : BasedMap Bool X false x₀} :
-    u.1.HomotopicRel v.1 {false} ↔ Joined (u.1 true) (v.1 true) :=
+    u.val.HomotopicRel v.val {false} ↔ Joined (u.val true) (v.val true) :=
   ⟨fun ⟨H⟩ ↦ ⟨H.toHomotopy.evalAt true⟩, fun ⟨γ⟩ ↦
     ⟨{ toFun tb := Bool.rec x₀ (γ tb.1) tb.2
        continuous_toFun := continuous_boolBranch x₀ γ.toContinuousMap
-       map_zero_left | false => u.2.symm | true => γ.source
-       map_one_left | false => v.2.symm | true => γ.target
-       prop' _ b hb := by rw [mem_singleton_iff.mp hb]; exact u.2.symm }⟩⟩
+       map_zero_left | false => u.property.symm | true => γ.source
+       map_one_left | false => v.property.symm | true => γ.target
+       prop' _ b hb := by rw [mem_singleton_iff.mp hb]; exact u.property.symm }⟩⟩
 end BoolHomeomorph
 
 end BasedMap
@@ -549,31 +556,31 @@ variable {V W X Y Z : Type*} [TopologicalSpace V] [TopologicalSpace W] [Topologi
   [TopologicalSpace Y] [TopologicalSpace Z] {v₀ : V} {w₀ : W} {x₀ : X} {y₀ : Y} {z₀ : Z}
 
 private theorem loopTrans_homotopicRel {u₁ u₂ v₁ v₂ : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)}
-    (hu : u₁.1.HomotopicRel u₂.1 {w₀}) (hv : v₁.1.HomotopicRel v₂.1 {w₀}) :
-    (BasedMap.loopTrans u₁ v₁).1.HomotopicRel (BasedMap.loopTrans u₂ v₂).1 {w₀} := by
+    (hu : u₁.val.HomotopicRel u₂.val {w₀}) (hv : v₁.val.HomotopicRel v₂.val {w₀}) :
+    (BasedMap.loopTrans u₁ v₁).val.HomotopicRel (BasedMap.loopTrans u₂ v₂).val {w₀} := by
   obtain ⟨Fu⟩ := hu; obtain ⟨Fv⟩ := hv
   exact ⟨{ toFun sw := (Fu sw).trans (Fv sw)
            continuous_toFun := Fu.continuous.path_trans Fv.continuous
            map_zero_left w := by simp
            map_one_left w := by simp
            prop' s w hw := by
-             change (Fu (s, w)).trans (Fv (s, w)) = (u₁.1 w).trans (v₁.1 w)
+             change (Fu (s, w)).trans (Fv (s, w)) = (u₁.val w).trans (v₁.val w)
              rw [Fu.eq_fst s hw, Fv.eq_fst s hw] }⟩
 
 private theorem loopSymm_homotopicRel {u₁ u₂ : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)}
-    (hu : u₁.1.HomotopicRel u₂.1 {w₀}) :
-    (BasedMap.loopSymm u₁).1.HomotopicRel (BasedMap.loopSymm u₂).1 {w₀} := by
+    (hu : u₁.val.HomotopicRel u₂.val {w₀}) :
+    (BasedMap.loopSymm u₁).val.HomotopicRel (BasedMap.loopSymm u₂).val {w₀} := by
   obtain ⟨Fu⟩ := hu
   exact ⟨{ toFun sw := (Fu sw).symm
            continuous_toFun := Path.continuous_symm.comp Fu.continuous
            map_zero_left w := by simp
            map_one_left w := by simp
-           prop' s w hw := by change (Fu (s, w)).symm = (u₁.1 w).symm; rw [Fu.eq_fst s hw] }⟩
+           prop' s w hw := by change (Fu (s, w)).symm = (u₁.val w).symm; rw [Fu.eq_fst s hw] }⟩
 
 private theorem loopTrans_assoc_homotopicRel
     (u v z : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) :
-    (BasedMap.loopTrans (BasedMap.loopTrans u v) z).1.HomotopicRel
-      (BasedMap.loopTrans u (BasedMap.loopTrans v z)).1 {w₀} := by
+    (BasedMap.loopTrans (BasedMap.loopTrans u v) z).val.HomotopicRel
+      (BasedMap.loopTrans u (BasedMap.loopTrans v z)).val {w₀} := by
   let φ : I → I := fun t ↦
     ⟨Path.Homotopy.transAssocReparamAux t, Path.Homotopy.transAssocReparamAux_mem_I t⟩
   have hφ : Continuous φ := by fun_prop
@@ -581,79 +588,81 @@ private theorem loopTrans_assoc_homotopicRel
   have hφ₁ : φ 1 = 1 := Subtype.ext Path.Homotopy.transAssocReparamAux_one
   let hrep := Path.reparamHomotopy (X := X) (x := x₀) (y := x₀) φ hφ hφ₀ hφ₁
   refine ⟨{
-    toFun sw := hrep (σ sw.1, (BasedMap.loopTrans u (BasedMap.loopTrans v z)).1 sw.2)
+    toFun sw := hrep (σ sw.1, (BasedMap.loopTrans u (BasedMap.loopTrans v z)).val sw.2)
     continuous_toFun := hrep.continuous.comp
       ((unitInterval.continuous_symm.comp continuous_fst).prodMk
-        ((BasedMap.loopTrans u (BasedMap.loopTrans v z)).1.continuous.comp continuous_snd))
+        ((BasedMap.loopTrans u (BasedMap.loopTrans v z)).val.continuous.comp continuous_snd))
     map_zero_left w := by
-      change hrep (σ 0, (BasedMap.loopTrans u (BasedMap.loopTrans v z)).1 w) =
-        (BasedMap.loopTrans (BasedMap.loopTrans u v) z).1 w
+      change hrep (σ 0, (BasedMap.loopTrans u (BasedMap.loopTrans v z)).val w) =
+        (BasedMap.loopTrans (BasedMap.loopTrans u v) z).val w
       rw [symm_zero, hrep.apply_one, BasedMap.loopTrans_apply, BasedMap.loopTrans_apply,
         BasedMap.loopTrans_apply, BasedMap.loopTrans_apply]
-      exact (Path.Homotopy.trans_assoc_reparam (u.1 w) (v.1 w) (z.1 w)).symm
+      exact (Path.Homotopy.trans_assoc_reparam (u.val w) (v.val w) (z.val w)).symm
     map_one_left w := by rw [show (1, w).1 = (1 : I) from rfl, symm_one]; exact hrep.apply_zero _
     prop' s w hw := by
       rw [mem_singleton_iff.mp hw]
-      change hrep (σ s, (BasedMap.loopTrans u (BasedMap.loopTrans v z)).1 w₀) =
-        (BasedMap.loopTrans (BasedMap.loopTrans u v) z).1 w₀
-      rw [(BasedMap.loopTrans u (BasedMap.loopTrans v z)).2,
-        (BasedMap.loopTrans (BasedMap.loopTrans u v) z).2]
+      change hrep (σ s, (BasedMap.loopTrans u (BasedMap.loopTrans v z)).val w₀) =
+        (BasedMap.loopTrans (BasedMap.loopTrans u v) z).val w₀
+      rw [(BasedMap.loopTrans u (BasedMap.loopTrans v z)).property,
+        (BasedMap.loopTrans (BasedMap.loopTrans u v) z).property]
       ext t; rw [Path.reparamHomotopy_apply]; rfl }⟩
 
 private theorem loopTrans_one_left_homotopicRel
     (u : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) :
-    (BasedMap.loopTrans (basedConst W w₀ (Path.refl x₀)) u).1.HomotopicRel u.1 {w₀} :=
-  ⟨{ toFun sw := Path.delayReflLeft sw.1 (u.1 sw.2)
+    (BasedMap.loopTrans (basedConst W w₀ (Path.refl x₀)) u).val.HomotopicRel u.val {w₀} :=
+  ⟨{ toFun sw := Path.delayReflLeft sw.1 (u.val sw.2)
      continuous_toFun := Path.continuous_delayReflLeft.comp
-       (continuous_fst.prodMk (u.1.continuous.comp continuous_snd))
-     map_zero_left w := Path.delayReflLeft_zero (u.1 w)
-     map_one_left w := Path.delayReflLeft_one (u.1 w)
+       (continuous_fst.prodMk (u.val.continuous.comp continuous_snd))
+     map_zero_left w := Path.delayReflLeft_zero (u.val w)
+     map_one_left w := Path.delayReflLeft_one (u.val w)
      prop' s w hw := by
        rw [mem_singleton_iff.mp hw]
-       change Path.delayReflLeft s (u.1 w₀) =
-         (BasedMap.loopTrans (basedConst W w₀ (Path.refl x₀)) u).1 w₀
-       rw [BasedMap.loopTrans_apply, u.2, show (basedConst W w₀ (Path.refl x₀)).1 w₀ = Path.refl x₀
+       change Path.delayReflLeft s (u.val w₀) =
+         (BasedMap.loopTrans (basedConst W w₀ (Path.refl x₀)) u).val w₀
+       rw [BasedMap.loopTrans_apply, u.property, show (basedConst W w₀ (Path.refl x₀)).val w₀ =
+         Path.refl x₀
          from rfl, Path.refl_trans_refl]; rfl }⟩
 
 private theorem loopTrans_one_right_homotopicRel
     (u : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) :
-    (BasedMap.loopTrans u (basedConst W w₀ (Path.refl x₀))).1.HomotopicRel u.1 {w₀} :=
-  ⟨{ toFun sw := Path.delayReflRight sw.1 (u.1 sw.2)
+    (BasedMap.loopTrans u (basedConst W w₀ (Path.refl x₀))).val.HomotopicRel u.val {w₀} :=
+  ⟨{ toFun sw := Path.delayReflRight sw.1 (u.val sw.2)
      continuous_toFun := Path.continuous_delayReflRight.comp
-       (continuous_fst.prodMk (u.1.continuous.comp continuous_snd))
-     map_zero_left w := Path.delayReflRight_zero (u.1 w)
-     map_one_left w := Path.delayReflRight_one (u.1 w)
+       (continuous_fst.prodMk (u.val.continuous.comp continuous_snd))
+     map_zero_left w := Path.delayReflRight_zero (u.val w)
+     map_one_left w := Path.delayReflRight_one (u.val w)
      prop' s w hw := by
        rw [mem_singleton_iff.mp hw]
-       change Path.delayReflRight s (u.1 w₀) =
-         (BasedMap.loopTrans u (basedConst W w₀ (Path.refl x₀))).1 w₀
-       rw [BasedMap.loopTrans_apply, u.2, show (basedConst W w₀ (Path.refl x₀)).1 w₀ = Path.refl x₀
+       change Path.delayReflRight s (u.val w₀) =
+         (BasedMap.loopTrans u (basedConst W w₀ (Path.refl x₀))).val w₀
+       rw [BasedMap.loopTrans_apply, u.property, show (basedConst W w₀ (Path.refl x₀)).val w₀ =
+         Path.refl x₀
          from rfl, Path.refl_trans_refl]; rfl }⟩
 
 private theorem loopSymm_trans_homotopicRel
     (u : BasedMap W (Ω X x₀) w₀ (Path.refl x₀)) :
-    (BasedMap.loopTrans (BasedMap.loopSymm u) u).1.HomotopicRel
+    (BasedMap.loopTrans (BasedMap.loopSymm u) u).val.HomotopicRel
       (ContinuousMap.const W (Path.refl x₀)) {w₀} :=
-  ⟨{ toFun sw := (Path.Homotopy.reflSymmTrans (u.1 sw.2)).eval (σ sw.1)
+  ⟨{ toFun sw := (Path.Homotopy.reflSymmTrans (u.val sw.2)).eval (σ sw.1)
      continuous_toFun := Path.continuous_uncurry_iff.1 <|
-       (Path.continuous_uncurry_iff.2 (Path.continuous_symm.comp u.1.continuous)).comp
+       (Path.continuous_uncurry_iff.2 (Path.continuous_symm.comp u.val.continuous)).comp
          ((continuous_snd.comp continuous_fst).prodMk <| Continuous.subtype_mk
            (Path.Homotopy.continuous_reflTransSymmAux.comp
              ((unitInterval.continuous_symm.comp (continuous_fst.comp continuous_fst)).prodMk
                continuous_snd)) _)
      map_zero_left w := by
-       change (Path.Homotopy.reflSymmTrans (u.1 w)).eval (σ 0) =
-         (BasedMap.loopTrans (BasedMap.loopSymm u) u).1 w
+       change (Path.Homotopy.reflSymmTrans (u.val w)).eval (σ 0) =
+         (BasedMap.loopTrans (BasedMap.loopSymm u) u).val w
        rw [symm_zero, BasedMap.loopTrans_apply, BasedMap.loopSymm_apply]
-       exact (Path.Homotopy.reflSymmTrans (u.1 w)).eval_one
+       exact (Path.Homotopy.reflSymmTrans (u.val w)).eval_one
      map_one_left w := by
-       change (Path.Homotopy.reflSymmTrans (u.1 w)).eval (σ 1) = Path.refl x₀
-       rw [symm_one]; exact (Path.Homotopy.reflSymmTrans (u.1 w)).eval_zero
+       change (Path.Homotopy.reflSymmTrans (u.val w)).eval (σ 1) = Path.refl x₀
+       rw [symm_one]; exact (Path.Homotopy.reflSymmTrans (u.val w)).eval_zero
      prop' s w hw := by
        rw [mem_singleton_iff.mp hw]; ext t
-       change (Path.Homotopy.reflSymmTrans (u.1 w₀)).eval (σ s) t =
-         ((BasedMap.loopTrans (BasedMap.loopSymm u) u).1 w₀) t
-       rw [u.2, (BasedMap.loopTrans (BasedMap.loopSymm u) u).2]; rfl }⟩
+       change (Path.Homotopy.reflSymmTrans (u.val w₀)).eval (σ s) t =
+         ((BasedMap.loopTrans (BasedMap.loopSymm u) u).val w₀) t
+       rw [u.property, (BasedMap.loopTrans (BasedMap.loopSymm u) u).property]; rfl }⟩
 
 /-- Pointwise loop concatenation descended to `[W, Ω X]_*`. -/
 noncomputable def loopMul (a b : PointedHomotopySet W w₀ (Ω X x₀) (Path.refl x₀)) :
@@ -735,21 +744,21 @@ private noncomputable def doubleLoopInnerTrans
     (u v : BasedMap W (Ω (Ω X x₀) (Path.refl x₀)) w₀ (Path.refl (Path.refl x₀))) :
     BasedMap W (Ω (Ω X x₀) (Path.refl x₀)) w₀ (Path.refl (Path.refl x₀)) :=
   ⟨⟨fun w ↦
-      { toFun s := (u.1 w s).trans (v.1 w s)
-        continuous_toFun := (u.1 w).continuous.path_trans (v.1 w).continuous
-        source' := by rw [(u.1 w).source, (v.1 w).source, Path.refl_trans_refl]
-        target' := by rw [(u.1 w).target, (v.1 w).target, Path.refl_trans_refl] },
+      { toFun s := (u.val w s).trans (v.val w s)
+        continuous_toFun := (u.val w).continuous.path_trans (v.val w).continuous
+        source' := by rw [(u.val w).source, (v.val w).source, Path.refl_trans_refl]
+        target' := by rw [(u.val w).target, (v.val w).target, Path.refl_trans_refl] },
     Path.continuous_uncurry_iff.1 <|
-      ((Path.continuous_uncurry_iff.2 u.1.continuous).path_trans
-        (Path.continuous_uncurry_iff.2 v.1.continuous))⟩,
+      ((Path.continuous_uncurry_iff.2 u.val.continuous).path_trans
+        (Path.continuous_uncurry_iff.2 v.val.continuous))⟩,
     by
-      ext s t; change ((u.1 w₀ s).trans (v.1 w₀ s)) t = x₀
-      rw [u.2, v.2, Path.refl_apply, Path.refl_trans_refl]; rfl⟩
+      ext s t; change ((u.val w₀ s).trans (v.val w₀ s)) t = x₀
+      rw [u.property, v.property, Path.refl_apply, Path.refl_trans_refl]; rfl⟩
 
 private theorem doubleLoopInnerTrans_homotopicRel
     {u₁ u₂ v₁ v₂ : BasedMap W (Ω (Ω X x₀) (Path.refl x₀)) w₀ (Path.refl (Path.refl x₀))}
-    (hu : u₁.1.HomotopicRel u₂.1 {w₀}) (hv : v₁.1.HomotopicRel v₂.1 {w₀}) :
-    (doubleLoopInnerTrans u₁ v₁).1.HomotopicRel (doubleLoopInnerTrans u₂ v₂).1 {w₀} := by
+    (hu : u₁.val.HomotopicRel u₂.val {w₀}) (hv : v₁.val.HomotopicRel v₂.val {w₀}) :
+    (doubleLoopInnerTrans u₁ v₁).val.HomotopicRel (doubleLoopInnerTrans u₂ v₂).val {w₀} := by
   obtain ⟨Fu⟩ := hu; obtain ⟨Fv⟩ := hv
   exact ⟨{
     toFun qw :=
@@ -763,30 +772,30 @@ private theorem doubleLoopInnerTrans_homotopicRel
     map_zero_left w := by ext s t; simp [doubleLoopInnerTrans]
     map_one_left w := by ext s t; simp [doubleLoopInnerTrans]
     prop' q w hw := by
-      ext s t; change ((Fu (q, w) s).trans (Fv (q, w) s)) t = ((u₁.1 w s).trans (v₁.1 w s)) t
+      ext s t; change ((Fu (q, w) s).trans (Fv (q, w) s)) t = ((u₁.val w s).trans (v₁.val w s)) t
       rw [Fu.eq_fst q hw, Fv.eq_fst q hw] }⟩
 
 private theorem doubleLoop_delay_homotopicRel
     (d : I → Ω X x₀ → Ω X x₀) (hd : Continuous fun p : I × Ω X x₀ ↦ d p.1 p.2)
     (hd1 : ∀ p, d 1 p = p) (hdr : ∀ q, d q (Path.refl x₀) = Path.refl x₀)
     (u' u : BasedMap W (Ω (Ω X x₀) (Path.refl x₀)) w₀ (Path.refl (Path.refl x₀)))
-    (hu0 : ∀ w s, u'.1 w s = d 0 (u.1 w s)) :
-    u'.1.HomotopicRel u.1 {w₀} :=
+    (hu0 : ∀ w s, u'.val w s = d 0 (u.val w s)) :
+    u'.val.HomotopicRel u.val {w₀} :=
   ⟨{ toFun qw :=
-       { toFun s := d qw.1 (u.1 qw.2 s)
-         continuous_toFun := hd.comp (continuous_const.prodMk (u.1 qw.2).continuous)
-         source' := by rw [(u.1 qw.2).source, hdr]
-         target' := by rw [(u.1 qw.2).target, hdr] }
+       { toFun s := d qw.1 (u.val qw.2 s)
+         continuous_toFun := hd.comp (continuous_const.prodMk (u.val qw.2).continuous)
+         source' := by rw [(u.val qw.2).source, hdr]
+         target' := by rw [(u.val qw.2).target, hdr] }
      continuous_toFun := Path.continuous_uncurry_iff.1 <| hd.comp
        ((continuous_fst.comp continuous_fst).prodMk
-         ((Path.continuous_uncurry_iff.2 u.1.continuous).comp
+         ((Path.continuous_uncurry_iff.2 u.val.continuous).comp
            ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))
      map_zero_left w := by ext s t; exact (congrArg (· t) (hu0 w s)).symm
-     map_one_left w := by ext s t; exact congrArg (· t) (hd1 (u.1 w s))
+     map_one_left w := by ext s t; exact congrArg (· t) (hd1 (u.val w s))
      prop' q w hw := by
        rw [mem_singleton_iff.mp hw]; ext s t
-       change d q (u.1 w₀ s) t = u'.1 w₀ s t
-       rw [u.2, u'.2, Path.refl_apply, hdr] }⟩
+       change d q (u.val w₀ s) t = u'.val w₀ s t
+       rw [u.property, u'.property, Path.refl_apply, hdr] }⟩
 
 private theorem doubleLoop_interchange
     (a b c d : BasedMap W (Ω (Ω X x₀) (Path.refl x₀)) w₀ (Path.refl (Path.refl x₀))) :
@@ -819,13 +828,13 @@ theorem mul_comm_doubleLoop
         rw [one_loop_def, const_def, hm₁_mk, mk_eq_mk_iff]
         exact doubleLoop_delay_homotopicRel Path.delayReflLeft Path.continuous_delayReflLeft
           Path.delayReflLeft_one (fun _ ↦ Path.ext <| funext fun _ ↦ rfl) _ u
-          fun w s ↦ (Path.delayReflLeft_zero (u.1 w s)).symm
+          fun w s ↦ (Path.delayReflLeft_zero (u.val w s)).symm
       right_id := fun c ↦ by
         induction c with | hmk u =>
         rw [one_loop_def, const_def, hm₁_mk, mk_eq_mk_iff]
         exact doubleLoop_delay_homotopicRel Path.delayReflRight Path.continuous_delayReflRight
           Path.delayReflRight_one (fun _ ↦ Path.ext <| funext fun _ ↦ rfl) _ u
-          fun w s ↦ (Path.delayReflRight_zero (u.1 w s)).symm }
+          fun w s ↦ (Path.delayReflRight_zero (u.val w s)).symm }
   have hu₂ : EckmannHilton.IsUnital (· * ·)
       (1 : PointedHomotopySet W w₀ (Ω (Ω X x₀) (Path.refl x₀)) (Path.refl (Path.refl x₀))) :=
     { left_id := one_mul, right_id := mul_one }
@@ -946,7 +955,7 @@ noncomputable def boolEquivZerothHomotopy :
 
 /-- Representative evaluation of `boolEquivZerothHomotopy`. -/
 @[simp, grind =] theorem boolEquivZerothHomotopy_mk (u : BasedMap Bool X false x₀) :
-    boolEquivZerothHomotopy X x₀ (mk u) = ZerothHomotopy.mk (u.1 true) := by
+    boolEquivZerothHomotopy X x₀ (mk u) = ZerothHomotopy.mk (u.val true) := by
   change Quotient.congr (BasedMap.boolHomeomorph X x₀).toEquiv _
     (Quotient.mk (pointedHomotopySetoid false x₀) u) = _
   rw [Quotient.congr_mk]; exact congrArg ZerothHomotopy.mk (BasedMap.boolHomeomorph_apply u)
@@ -984,17 +993,17 @@ noncomputable def boolLoopMulEquivFundamentalGroupOp :
     rw [hmk, hmk, hmk, HomotopyGroup.zerothHomotopyLoopSpaceEquivFundamentalGroup_mk,
       HomotopyGroup.zerothHomotopyLoopSpaceEquivFundamentalGroup_mk,
       HomotopyGroup.zerothHomotopyLoopSpaceEquivFundamentalGroup_mk]
-    ext; exact Path.Homotopic.Quotient.mk_trans (u.1 true) (v.1 true)
+    ext; exact Path.Homotopic.Quotient.mk_trans (u.val true) (v.val true)
 
 /-- Representative evaluation of `boolLoopMulEquivFundamentalGroupOp`. -/
 @[simp, grind =] theorem boolLoopMulEquivFundamentalGroupOp_mk
     (u : BasedMap Bool (Ω X x₀) false (Path.refl x₀)) :
     boolLoopMulEquivFundamentalGroupOp X x₀ (mk u) =
-      op (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (u.1 true))) := by
+      op (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (u.val true))) := by
   change op (HomotopyGroup.zerothHomotopyLoopSpaceEquivFundamentalGroup
     (boolEquivZerothHomotopy (Ω X x₀) (Path.refl x₀) (mk u))) = _
   rw [boolEquivZerothHomotopy_mk]
-  exact congrArg op (HomotopyGroup.zerothHomotopyLoopSpaceEquivFundamentalGroup_mk (u.1 true))
+  exact congrArg op (HomotopyGroup.zerothHomotopyLoopSpaceEquivFundamentalGroup_mk (u.val true))
 
 variable (X x₀) in
 /-- Canonical group isomorphism `[S^0, Ω X]_* ≃* FundamentalGroup X x₀` via group inversion. -/
@@ -1013,12 +1022,12 @@ theorem boolLoopMulEquivFundamentalGroup_def :
 @[simp, grind =] theorem boolLoopMulEquivFundamentalGroup_mk
     (u : BasedMap Bool (Ω X x₀) false (Path.refl x₀)) :
     boolLoopMulEquivFundamentalGroup X x₀ (mk u) =
-      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (u.1 true).symm) := by
+      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (u.val true).symm) := by
   rw [boolLoopMulEquivFundamentalGroup_def, MulEquiv.trans_apply,
     boolLoopMulEquivFundamentalGroupOp_mk]
-  change (unop (op (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (u.1 true)))))⁻¹ = _
+  change (unop (op (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (u.val true)))))⁻¹ = _
   rw [unop_op, FundamentalGroup.inv_def]
-  ext; exact (Path.Homotopic.Quotient.mk_symm (u.1 true)).symm
+  ext; exact (Path.Homotopic.Quotient.mk_symm (u.val true)).symm
 end BoolZeroSphere
 
 end PointedHomotopySet

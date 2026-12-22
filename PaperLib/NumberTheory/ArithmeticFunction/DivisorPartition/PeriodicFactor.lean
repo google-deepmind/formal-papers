@@ -50,6 +50,11 @@ and two-sided comparability on `(0, 1]`.
   `2`-periodicity, positivity, continuity, uniform bounds, and two-sided comparability on `(0, 1]`.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +456,7 @@ theorem exists_divisorChainTailGen_mul_le
         (divisorChainGen (Complex.exp (-((((d : ℝ) + 3) * c * u : ℝ) : ℂ)))).re : ℝ) : ℂ) := by
     intro d
     rw [show z ^ (d + 3) = Complex.exp (-((((d : ℝ) + 3) * c * u : ℝ) : ℂ)) by
-      dsimp [z]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring]
+      dsimp [z]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring]
     have hF : divisorChainGen (Complex.exp (-((((d : ℝ) + 3) * c * u : ℝ) : ℂ))) =
         ((divisorChainGen (Complex.exp (-((((d : ℝ) + 3) * c * u : ℝ) : ℂ)))).re : ℂ) :=
       Complex.ext rfl (by
@@ -464,7 +469,7 @@ theorem exists_divisorChainTailGen_mul_le
       (le_trans zero_le_one (divisorChainGen_exp_neg_ofReal (hpos_d d)).2))
       (fun d ↦ by
         have hexp_d : Real.exp (-(((d : ℝ) + 3) * c * u)) ≤ (Real.exp (-(c * u))) ^ d := by
-          rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by nlinarith)
+          rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by nlinarith)
         exact mul_le_mul hexp_d
           (divisorChainGen_exp_neg_antitone h3cu_pos (hpos_d d) (by nlinarith))
           (le_trans zero_le_one (divisorChainGen_exp_neg_ofReal (hpos_d d)).2) (by positivity))
@@ -512,7 +517,7 @@ theorem exists_divisorChainTailGen_mul_le
             (C₂ * u ^ (β + 1) * (binaryPartitionGen (Complex.exp (-((2 : ℝ) * u : ℂ)))).re) := by
           rw [← tsum_geometric_of_lt_one (Real.exp_pos _).le hexp_lt1, ← tsum_mul_right]
           exact ((summable_nat_add_iff 3).mpr hreal_sum).tsum_le_tsum (fun k ↦ mul_le_mul
-            (by rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by push_cast; nlinarith))
+            (by rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by push_cast; nlinarith))
             (le_trans (divisorChainGen_exp_neg_antitone h6cu_pos (hpos_d (k + 3))
               (by push_cast; nlinarith)) (hb₂ u hu))
             (le_trans zero_le_one (divisorChainGen_exp_neg_ofReal (hpos_d (k + 3))).2)
@@ -872,7 +877,7 @@ private lemma continuousOn_divisorChainTailGen_exp_neg :
     Complex.continuous_re.continuousAt.comp
       (hcont_Icc.continuousAt (Icc_mem_nhds (half_lt_self ht) (lt_add_one t)))
   exact ContinuousAt.comp (g := fun s : ℝ ↦ (divisorChainTailGen (Complex.exp (-(s : ℂ)))).re)
-    hcat continuous_subtype_val.continuousAt
+    hcat continuous_subtypeVal.continuousAt
 
 private lemma continuousOn_binaryPartitionGen_exp_neg :
     ContinuousOn (fun t : ℝ ↦ (binaryPartitionGen (Complex.exp (-(t : ℂ)))).re) (Set.Ioi 0) :=
@@ -909,7 +914,7 @@ theorem continuousOn_divisorChainPeriodicFactor :
       exact le_trans (hbound _ (mul_pos (zpow_pos zero_lt_two r) hs_pos))
         (by simpa [mul_assoc] using mul_le_mul_of_nonneg_left (hM s hs r) hC.le)
   exact (hcont_Icc.continuousAt (Icc_mem_nhds (half_lt_self ht) (lt_add_one t))).comp
-    continuous_subtype_val.continuousAt
+    continuous_subtypeVal.continuousAt
 
 private lemma exists_shift_to_Icc_one_two {t : ℝ} (ht : 0 < t) :
     ∃ k : ℤ, (2 : ℝ) ^ (-k) * t ∈ Set.Icc (1 : ℝ) 2 := by
@@ -1006,10 +1011,10 @@ private lemma divisorChainRatio_exp_neg_eq {t : ℝ} (ht : 0 < t) :
   rw [divisorChainRatio_def, Complex.ofReal_tsum]; congr 1; ext r
   have h1 : (Complex.exp (-(t : ℂ))) ^ (2 ^ r) =
       Complex.exp (-(((2 : ℝ) ^ (r : ℤ) * t : ℝ) : ℂ)) := by
-    rw [← Complex.exp_nat_mul]; congr 1; rw [zpow_natCast]; push_cast; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; rw [zpow_natCast]; push_cast; ring
   have h2 : (Complex.exp (-(t : ℂ))) ^ (2 ^ (r + 1)) =
       Complex.exp (-(((2 : ℝ) ^ ((r : ℤ) + 1) * t : ℝ) : ℂ)) := by
-    rw [← Complex.exp_nat_mul]; congr 1
+    rw [← Complex.exp_natCast_mul]; congr 1
     rw [zpow_add_one₀ (two_ne_zero : (2 : ℝ) ≠ 0), zpow_natCast]; push_cast; ring
   have hr1 : 0 < (2 : ℝ) ^ (r : ℤ) * t := mul_pos (zpow_pos zero_lt_two _) ht
   have hr2 : 0 < (2 : ℝ) ^ ((r : ℤ) + 1) * t := mul_pos (zpow_pos zero_lt_two _) ht
@@ -1054,7 +1059,7 @@ theorem exists_divisorChainGen_asymp_binaryPartitionGen :
     have h := congr_arg Complex.re (divisorChainGen_eq_binaryPartitionGen_mul_ratio hz)
     rw [divisorChainRatio_exp_neg_eq ht.1,
       show (Complex.exp (-(t : ℂ))) ^ 2 = ((Real.exp (-(2 * t)) : ℝ) : ℂ) by
-        rw [← Complex.exp_nat_mul, Complex.ofReal_exp]; congr 1; push_cast; ring,
+        rw [← Complex.exp_natCast_mul, Complex.ofReal_exp]; congr 1; push_cast; ring,
       Complex.mul_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
       Complex.ofReal_re, Complex.ofReal_im, (divisorChainGen_exp_neg_ofReal ht.1).1,
       (binaryPartitionGen_exp_neg_ofReal ht.1).1] at h

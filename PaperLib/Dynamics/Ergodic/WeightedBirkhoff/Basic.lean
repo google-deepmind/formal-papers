@@ -84,6 +84,8 @@ weighted Birkhoff pointwise ergodic theorem:
   doi:10.1007/978-1-4612-5775-2.
 - M. Einsiedler and T. Ward, *Ergodic Theory: With a View Towards Number Theory*, Springer, 2010.
   doi:10.1007/978-0-85729-021-2.
+* Maria Bou-Sakr-El-Tayar, Jason J. Bramburger, Matthew J. Colbrook, *Weighted Birkhoff Averages
+  Accelerate Data-Driven Methods*, arXiv:2511.17772 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

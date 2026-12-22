@@ -153,12 +153,12 @@ private lemma coeff_coeff_shiftA_monomial {K : Type*} [CommRing K]
         ext i; fin_cases i <;> simp [m2_def, h3.2.2.1, h3.2.2.2]
       simp [hu_eq]
     · rw [hprod_eq, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
-      have hu_ne : m2 x.1 x.2 ≠ u := by
+      have hu_ne : u ≠ m2 x.1 x.2 := by
         intro heq
         apply h3
         refine ⟨h1, h2, ?_, ?_⟩
-        · have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simpa [m2_def] using this.symm
-        · have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq; simpa [m2_def] using this.symm
+        · have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simpa [m2_def] using this
+        · have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq; simpa [m2_def] using this
       simp [hu_ne]
     · omega
     · simp
@@ -197,7 +197,7 @@ public lemma shiftA_eqMod_zero {K : Type*} [CommRing K] {N k : ℕ} (hk : k ≤ 
     EqMod (N - k) (((shiftA p).coeff k).coeff u) 0 := by
   classical
   intro t ht
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   rw [p.as_sum, map_sum, ← Polynomial.lcoeff_apply, map_sum, MvPolynomial.coeff_sum,
     MvPolynomial.coeff_sum]
   refine Finset.sum_eq_zero fun s hs ↦ ?_
@@ -208,12 +208,12 @@ public lemma shiftA_eqMod_zero {K : Type*} [CommRing K] {N k : ℕ} (hk : k ≤ 
     · have hs_gt : N < s 0 + s 1 := by
         by_contra hle
         have h0 := hp s (by omega)
-        simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
+        simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at h0
         exact MvPolynomial.mem_support_iff.mp hs h0
       have h0 : t 0 = s 0 - u 0 := by
-        have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simpa [m2_def] using this.symm
+        have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simpa [m2_def] using this
       have h1 : t 1 = s 1 - u 1 := by
-        have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq; simpa [m2_def] using this.symm
+        have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq; simpa [m2_def] using this
       omega
     · rfl
   · simp
@@ -259,7 +259,7 @@ public lemma coeff_shiftA_monomial_general {K : Type*} [CommRing K]
       rw [h2]
       ring
     · rw [MvPolynomial.coeff_monomial]
-      have hne : m2 (s 0 - i) (s 1 - j) ≠ m2 a b := by
+      have hne : m2 a b ≠ m2 (s 0 - i) (s 1 - j) := by
         intro heq
         apply h2
         have h0 := congrArg (fun g : Fin 2 →₀ ℕ ↦ g 0) heq
@@ -317,7 +317,7 @@ private lemma polyEqMod_add {K : Type*} [CommRing K] {M : ℕ}
     (hP : PolyEqMod M P₁ P₂) (hQ : PolyEqMod M Q₁ Q₂) :
     PolyEqMod M (P₁ + Q₁) (P₂ + Q₂) :=
   fun j hj u ↦ by
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [AddMonoidAlgebra.coeff_add, add_apply]
     exact eqMod_add (hP j hj u) (hQ j hj u)
 
 private lemma polyEqMod_mul {K : Type*} [CommRing K] {M : ℕ}
@@ -485,7 +485,7 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
         Polynomial.coeff_monomial_apply]
       by_cases hkn : k = n
       · subst hkn; simp only [↓reduceIte, map_pow]; ring
-      · simp [hkn, Ne.symm hkn]
+      · simp [hkn]
   let S := scale (shiftA (evZ g))
   have hS_coeff : ∀ k : ℕ, S.coeff k = MvPolynomial.C (lam ^ k) * (shiftA (evZ g)).coeff k :=
     fun k ↦ hscale_coeff k (shiftA (evZ g))
@@ -625,11 +625,11 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
     rcases j with _ | _ | _ | _ | j
     · simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow_mul', show ¬ (2 : ℕ) ≤ 0 by omega,
         show ¬ (3 : ℕ) ≤ 0 by omega, show ¬ (4 : ℕ) ≤ 0 by omega, ↓reduceIte, add_zero,
-        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        AddMonoidAlgebra.coeff_zero, zero_apply]
       exact eqMod_refl _ 0
     · simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow_mul', show ¬ (2 : ℕ) ≤ 1 by omega,
         show ¬ (3 : ℕ) ≤ 1 by omega, show ¬ (4 : ℕ) ≤ 1 by omega, ↓reduceIte, add_zero,
-        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        AddMonoidAlgebra.coeff_zero, zero_apply]
       exact eqMod_refl _ 0
     · simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow_mul', show (2 : ℕ) ≤ 2 by omega,
         show ¬ (3 : ℕ) ≤ 2 by omega, show ¬ (4 : ℕ) ≤ 2 by omega, ↓reduceIte, tsub_self,
@@ -637,7 +637,7 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
       rw [MvPolynomial.coeff_mul]
       intro s hs
       rw [MvPolynomial.coeff_sum]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       have := eqMod_mul (hε1_mod hN1 x.1) (eqMod_refl (N - 1) (ε1.coeff x.2)) s hs
       simpa using this
@@ -648,7 +648,7 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
       rw [MvPolynomial.coeff_mul]
       intro s hs
       rw [MvPolynomial.coeff_sum]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       have h2ε : EqMod (N - 1) ((2 * ε1).coeff x.1) 0 := by
         rw [show (2 : MvPolynomial (Fin 2) (MvPolynomial (Fin 2) K)) * ε1 =
@@ -718,20 +718,20 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
         Finset.Nat.antidiagonal_zero, Finset.sum_singleton]
       rw [hΔ0, hΔ1, hΔ2, hD2_0, mul_zero, add_zero, ← mul_assoc, ← map_mul,
         show lam * lam ^ 2 = lam ^ 3 by ring]
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul]
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul]
       ring
     have hε_term : EqMod (N - 2) ((D2_poly.coeff 1 * ε1).coeff u) 0 := by
       rw [MvPolynomial.coeff_mul]
       intro s hs
       rw [MvPolynomial.coeff_sum]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       have := eqMod_mul (eqMod_refl (N - 2) ((D2_poly.coeff 1).coeff x.1))
         (eqMod_mono (show N - 2 ≤ N - 1 by omega) (hε1_mod hN1 x.2)) s hs
       simpa using this
     have hsum0 : EqMod (N - 2) ((P_graph.coeff 2).coeff u + lam ^ 3 * Q2.coeff u) 0 := by
       have h1 := eqMod_trans (eqMod_symm htay2) hS2_zero
-      rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hD2Δ_2] at h1
+      rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_add, add_apply, hD2Δ_2] at h1
       have h2 := eqMod_sub h1 hε_term
       have heq : (P_graph.coeff 2).coeff u +
             ((D2_poly.coeff 1 * ε1).coeff u + lam ^ 3 * Q2.coeff u) -
@@ -768,19 +768,19 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
         MvPolynomial.C ℓ₁ * MvPolynomial.X 1 := by
       apply MvPolynomial.ext
       intro u
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul,
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul,
         MvPolynomial.coeff_X]
       by_cases hdeg : u 0 + u 1 = 1
       · have h01 : (u 0 = 1 ∧ u 1 = 0) ∨ (u 0 = 0 ∧ u 1 = 1) := by omega
         rcases h01 with ⟨a, b⟩ | ⟨a, b⟩
         · have hu : u = m2 1 0 := by ext i; fin_cases i <;> simp [m2_def, a, b]
           have h0 : Finsupp.single (0 : Fin 2) 1 = u := by rw [hu]; simp [m2_def]
-          have h1 : Finsupp.single (1 : Fin 2) 1 ≠ u := by
+          have h1 : u ≠ Finsupp.single (1 : Fin 2) 1 := by
             intro h; have := congrArg (fun q : Fin 2 →₀ ℕ ↦ q 0) h; simp [a] at this
           simp only [h0, h1, ↓reduceIte, mul_one, mul_zero, add_zero]
           rw [hu]
         · have hu : u = m2 0 1 := by ext i; fin_cases i <;> simp [m2_def, a, b]
-          have h0 : Finsupp.single (0 : Fin 2) 1 ≠ u := by
+          have h0 : u ≠ Finsupp.single (0 : Fin 2) 1 := by
             intro h; have := congrArg (fun q : Fin 2 →₀ ℕ ↦ q 0) h; simp [a] at this
           have h1 : Finsupp.single (1 : Fin 2) 1 = u := by rw [hu]; simp [m2_def]
           simp only [h0, h1, ↓reduceIte, mul_one, mul_zero, zero_add]
@@ -792,10 +792,10 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
             Fin.sum_univ_two]
           exact hdeg
         rw [hD2_1_hom.coeff_eq_zero hwt]
-        have h0 : Finsupp.single (0 : Fin 2) 1 ≠ u := by
-          intro h; apply hdeg; rw [← h]; simp
-        have h1 : Finsupp.single (1 : Fin 2) 1 ≠ u := by
-          intro h; apply hdeg; rw [← h]; simp
+        have h0 : u ≠ Finsupp.single (0 : Fin 2) 1 := by
+          intro h; apply hdeg; rw [h]; simp
+        have h1 : u ≠ Finsupp.single (1 : Fin 2) 1 := by
+          intro h; apply hdeg; rw [h]; simp
         simp [h0, h1]
     have hP3_rel : ∀ u : Fin 2 →₀ ℕ,
         EqMod (N - 3) (lam * (P_graph.coeff 3).coeff u)
@@ -819,13 +819,13 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
           Finset.Nat.antidiagonal_zero, Finset.sum_singleton]
         rw [hΔ0, hΔ1, hΔ2, hΔ3, hD2_0, mul_zero, add_zero, ← mul_assoc, ← map_mul,
           show lam * lam ^ 3 = lam ^ 4 by ring]
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul, L1]
+        simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul, L1]
         ring
       have hε_term : EqMod (N - 3) ((D2_poly.coeff 2 * ε1).coeff u) 0 := by
         rw [MvPolynomial.coeff_mul]
         intro s hs
         rw [MvPolynomial.coeff_sum]
-        simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
         refine Finset.sum_eq_zero fun x _ ↦ ?_
         have := eqMod_mul (eqMod_refl (N - 3) ((D2_poly.coeff 2).coeff x.1))
           (eqMod_mono (show N - 3 ≤ N - 1 by omega) (hε1_mod hN1 x.2)) s hs
@@ -834,7 +834,7 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
           ((P_graph.coeff 3).coeff u + (L1 * (MvPolynomial.C (lam ^ 2) * Q2)).coeff u +
             lam ^ 4 * Q3.coeff u) 0 := by
         have h1 := eqMod_trans (eqMod_symm htay3) hS3_zero
-        rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hD2Δ_3] at h1
+        rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_add, add_apply, hD2Δ_3] at h1
         have h2 := eqMod_sub h1 hε_term
         have heq : (P_graph.coeff 3).coeff u +
               ((D2_poly.coeff 2 * ε1).coeff u + (L1 * (MvPolynomial.C (lam ^ 2) * Q2)).coeff u +
@@ -860,7 +860,7 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
             _ = L1 * (MvPolynomial.C (lam ^ 3) * Q2) := by rw [this]
         rw [hl1, MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
         intro s hs
-        rw [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+        rw [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_neg, neg_apply,
           MvPolynomial.coeff_sum, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [MvPolynomial.coeff_C_mul]
@@ -931,21 +931,21 @@ public theorem graph_surfP2_surfP3_eqMod {K : Type*} [Field K] {e N : ℕ}
           rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
             MvPolynomial.monomial_mul_monomial, mul_one]; rfl
         rw [mul_assoc, hX, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
-        have heq : m2 p q = m2 i j ↔ i = p ∧ j = q := by
+        have heq : m2 i j = m2 p q ↔ i = p ∧ j = q := by
           constructor
           · intro h
             have h0 := congrArg (fun t : Fin 2 →₀ ℕ ↦ t 0) h
             have h1 := congrArg (fun t : Fin 2 →₀ ℕ ↦ t 1) h
-            simp only [m2_def, Finsupp.add_apply, Finsupp.single_eq_same,
+            simp only [m2_def, add_apply, Finsupp.single_eq_same,
               Finsupp.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide),
               Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide),
               add_zero, zero_add] at h0 h1
-            exact ⟨h0.symm, h1.symm⟩
+            exact ⟨h0, h1⟩
           · rintro ⟨rfl, rfl⟩; rfl
         by_cases h : i = p ∧ j = q
-        · simp [heq.mpr h, h]
+        · simp [h]
         · simp [mt heq.mp h, h]
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+      simp only [AddMonoidAlgebra.coeff_add, add_apply]
       have hw := hc w 3 0; have hx := hc x 2 1; have hy := hc y 1 2; have hz := hc z 0 3
       simp only [pow_zero, pow_one, mul_one] at hw hx hy hz
       rw [hw, hx, hy, hz]

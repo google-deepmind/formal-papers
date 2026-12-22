@@ -29,6 +29,11 @@ $T : [0, 1] \to \alpha$, preserving independence from any auxiliary random eleme
   `ProbabilityTheory.exists_pair_unitInterval_hasLaw_indepFun`: universal simulation of any
   Borel probability measure on a product `α₁ × α₂` of standard Borel spaces (and in particular on
   `unitInterval × unitInterval`) from a single independent uniform seed.
+
+## References
+
+* Yurui Zheng, Ying Jin, *Prediction Sets for Counterfactual Decisions: Coverage, Optimality,
+  and Conformal Prediction*, arXiv:2607.02206 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,15 +62,15 @@ theorem quantileUnitInterval_apply (μ : Measure ℝ) (u : unitInterval) :
 @[fun_prop]
 theorem measurable_quantileUnitInterval (μ : Measure ℝ) :
     Measurable (quantileUnitInterval μ) :=
-  (Measure.measurable_quantile μ).comp measurable_subtype_coe
+  (Measure.measurable_quantile μ).comp measurable_subtypeVal
 
 /-- Pushing `volume : Measure unitInterval` forward along `quantileUnitInterval μ` recovers any
 real probability measure `μ`. -/
 theorem map_quantileUnitInterval (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     (volume : Measure unitInterval).map (quantileUnitInterval μ) = μ := by
   have hcomp : quantileUnitInterval μ = μ.quantile ∘ (Subtype.val : unitInterval → ℝ) := rfl
-  rw [hcomp, ← Measure.map_map (Measure.measurable_quantile μ) measurable_subtype_coe,
-    unitInterval.measurePreserving_coe.map_eq, ← MeasureTheory.restrict_Ioo_eq_restrict_Icc,
+  rw [hcomp, ← Measure.map_map (Measure.measurable_quantile μ) measurable_subtypeVal,
+    unitInterval.measurePreserving_subtypeVal.map_eq, ← MeasureTheory.restrict_Ioo_eq_restrict_Icc,
     Measure.map_quantile_volume_Ioo μ]
 
 end RealQuantileUnitInterval

@@ -70,6 +70,11 @@ Racicot and Rosso (2022).
   `SimpleGraph.knodelModPrimeDominationConjecture_witness_eight`,
   `SimpleGraph.knodelModPrimeDominationConjecture_witness_twelve`,
   `SimpleGraph.knodelAsymptoticDominationConjecture_lower_bound`).
+
+## References
+
+* Jesse Racicot, Giovanni Rosso, *Domination in Knödel Graphs*, arXiv:2102.00505 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,32 +259,32 @@ theorem isBipartite_knodelGraph {n : ℕ} (hn : Even n) :
 
 /-- Explicit equivalence between even vertices of `Fin n` and `Fin (n / 2)` when `n` is even. -/
 def knodelEvenFinEquiv {n : ℕ} (hn : Even n) : {x : Fin n // Even x.val} ≃ Fin (n / 2) where
-  toFun x := ⟨x.1.val / 2, by
+  toFun x := ⟨x.val.val / 2, by
     obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp hn
-    have := x.1.isLt
+    have := x.val.isLt
     omega⟩
   invFun i := ⟨⟨2 * i.val, by
     obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp hn
     have := i.isLt
     omega⟩, even_two_mul i.val⟩
   left_inv x := Subtype.ext (Fin.ext (by
-    obtain ⟨k, hk⟩ := even_iff_two_dvd.mp x.2
+    obtain ⟨k, hk⟩ := even_iff_two_dvd.mp x.property
     dsimp
     omega))
   right_inv i := Fin.ext (by dsimp; omega)
 
 /-- Explicit equivalence between odd vertices of `Fin n` and `Fin (n / 2)` when `n` is even. -/
 def knodelOddFinEquiv {n : ℕ} (hn : Even n) : {x : Fin n // Odd x.val} ≃ Fin (n / 2) where
-  toFun x := ⟨x.1.val / 2, by
+  toFun x := ⟨x.val.val / 2, by
     obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp hn
-    have := x.1.isLt
+    have := x.val.isLt
     omega⟩
   invFun i := ⟨⟨2 * i.val + 1, by
     obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp hn
     have := i.isLt
     omega⟩, ⟨i.val, rfl⟩⟩
   left_inv x := Subtype.ext (Fin.ext (by
-    obtain ⟨k, hk⟩ := x.2
+    obtain ⟨k, hk⟩ := x.property
     dsimp
     omega))
   right_inv i := Fin.ext (by dsimp; omega)

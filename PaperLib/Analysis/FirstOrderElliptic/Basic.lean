@@ -740,9 +740,10 @@ private theorem toLp_lineDerivOp_compSchwartz_eq_sum [Nontrivial E] [MeasurableS
     rw [ae_all_iff]; intro j
     filter_upwards [Lp.coeFn_lpSMul (r := 2) (mLp j) ((𝓕 (gS j)).toLp 2 (volume : Measure E)),
       (memLp_recoveryEntrySymbol hA (bE i) (bW j) (bV k)).coeFn_toLp,
-      (𝓕 (gS j)).coeFn_toLp 2 (volume : Measure E)] with ξ h₁ h₂ h₃
+      (𝓕 (gS j)).coeFn_toLp (p := 2) (by simp) (volume : Measure E)] with ξ h₁ h₂ h₃
     rw [h₁, Pi.smul_apply', h₂, h₃, smul_eq_mul]
-  filter_upwards [(𝓕 (∂_{bE i} (compSchwartz hu hc (bV k)))).coeFn_toLp 2 (volume : Measure E),
+  filter_upwards [(𝓕 (∂_{bE i} (compSchwartz hu hc (bV k)))).coeFn_toLp (p := 2) (by simp)
+      (volume : Measure E),
     hsum_ae, hsmul_ae] with ξ hL hS hM
   rw [hL, hS, Finset.sum_apply, fourier_lineDerivOp_compSchwartz_eq_sum hA hu hc i k ξ]
   exact Finset.sum_congr rfl fun j _ ↦ (hM j).symm
@@ -775,18 +776,20 @@ private theorem exists_eLpNorm_fderiv_le_inner [Nontrivial E] [MeasurableSpace E
     intro i k
     set mLp : Fin (Module.finrank ℝ W) → Lp ℂ ∞ (volume : Measure E) :=
       fun j ↦ (memLp_recoveryEntrySymbol hA (bE i) (bW j) (bV k)).toLp _
-    rw [← eLpNorm_congr_ae ((∂_{bE i} (compSchwartz hu hc (bV k))).coeFn_toLp 2 volume),
+    rw [← eLpNorm_congr_ae ((∂_{bE i} (compSchwartz hu hc (bV k))).coeFn_toLp (p := 2) (by simp)
+        volume),
       toLp_lineDerivOp_compSchwartz_eq_sum hA hu hc i k,
       eLpNorm_congr_ae (lp_coeFn_sum Finset.univ _)]
     calc eLpNorm (∑ j, ⇑(Lp.fourierMultiplierCLM ℂ (mLp j) ((gS j).toLp 2 volume))) p volume
         ≤ ∑ j, eLpNorm (⇑(Lp.fourierMultiplierCLM ℂ (mLp j) ((gS j).toLp 2 volume))) p volume :=
           eLpNorm_sum_le hp.le
       _ ≤ ∑ j, (C_MH : ℝ≥0∞) * (M i j k : ℝ≥0∞) * eLpNorm (⇑((gS j).toLp 2 volume)) p volume :=
-          Finset.sum_le_sum fun j _ ↦ hMH (contDiffOn_recoveryEntrySymbol hA (bE i) (bW j) (bV k))
+          Finset.sum_le_sum fun j _ ↦ hMH
+            ((contDiffOn_recoveryEntrySymbol hA (bE i) (bW j) (bV k)).of_le (by simp))
             (hM i j k) _ (memLp_recoveryEntrySymbol hA (bE i) (bW j) (bV k)).coeFn_toLp _
       _ ≤ ∑ j, (C_MH : ℝ≥0∞) * (M i j k : ℝ≥0∞) * eLpNorm (firstOrderApply A u) p volume := by
           refine Finset.sum_le_sum fun j _ ↦ ?_; gcongr
-          rw [eLpNorm_congr_ae ((gS j).coeFn_toLp 2 volume)]
+          rw [eLpNorm_congr_ae ((gS j).coeFn_toLp (p := 2) (by simp) volume)]
           refine eLpNorm_mono (gS j).continuous.aestronglyMeasurable fun x ↦ ?_
           rw [compSchwartz_apply, Complex.norm_real, Real.norm_eq_abs]
           simpa [bW.orthonormal.1 j] using abs_real_inner_le_norm (firstOrderApply A u x) (bW j)
@@ -1023,7 +1026,7 @@ private def adjointCLM : (E →L[ℝ] E) →L[ℝ] (E →L[ℝ] E) :=
 
 /-- The full gradient symbol `ξ, v ↦ (h ↦ ⟪ξ, h⟫ • v)`. -/
 def fullGradSymbol : E →L[ℝ] (V →L[ℝ] (E →L[ℝ] V)) :=
-  (ContinuousLinearMap.smulRightL ℝ E V).comp (toDualCLM E)
+  (StrongDual.smulRightL ℝ E V).comp (toDualCLM E)
 
 /-- Definitional expansion of `fullGradSymbol`. -/
 theorem fullGradSymbol_def (ξ : E) (v : V) :
@@ -1144,7 +1147,7 @@ theorem exists_eLpNorm_fderiv_le_symmPartOp [Nontrivial E] [MeasurableSpace E] [
 def traceFreeSymmGradSymbol : E →L[ℝ] (E →L[ℝ] (E →L[ℝ] E)) :=
   symmGradSymbol E -
     ((Module.finrank ℝ E : ℝ)⁻¹ •
-      (((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] E)).flip
+      (((StrongDual.smulRightL ℝ E (E →L[ℝ] E)).flip
         (ContinuousLinearMap.id ℝ E)).comp (toDualCLM E)))
 
 /-- Definitional expansion of `traceFreeSymmGradSymbol`. -/

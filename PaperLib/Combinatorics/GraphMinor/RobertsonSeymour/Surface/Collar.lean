@@ -131,9 +131,9 @@ theorem cis'_mul (a b : ℝ) : cis' a * cis' b = cis' (a + b) := by
     obtain ⟨φ⟩ := hD.isOArc_discBd
     obtain ⟨f, -, -⟩ := id hQ
     refine not_injective_circle_real
-      (f := fun w => ((f.symm ⟨(φ w).1, hcon _ (φ w).2⟩ : 𝕀) : ℝ))
-      (continuous_subtype_val.comp (f.symm.continuous.comp
-        (Continuous.subtype_mk (continuous_subtype_val.comp φ.continuous) _))) fun w w' he => ?_
+      (f := fun w => ((f.symm ⟨(φ w).val, hcon _ (φ w).property⟩ : 𝕀) : ℝ))
+      (continuous_subtypeVal.comp (f.symm.continuous.comp
+        (Continuous.subtype_mk (continuous_subtypeVal.comp φ.continuous) _))) fun w w' he => ?_
     have h1 := f.symm.injective (Subtype.ext he)
     exact φ.injective (Subtype.ext (congrArg (Subtype.val : Q → S) h1))
   obtain ⟨h₀, g₀, c₀⟩ := hD.exists_isChart
@@ -575,7 +575,7 @@ theorem exists_disc_around [T2Space S] (hman : ∀ x : S, IsManifoldPoint x) {Δ
     exact hD₁D₂ (discInt_mono hman hΔ h2 h6)
 
 /-- The circle is the unit sphere of the plane. -/
-theorem exists_circle_sphere : ∃ o : Circle ≃ₜ sphere (0 : ℂ) 1, ∀ w : Circle, (o w).1 = w := by
+theorem exists_circle_sphere : ∃ o : Circle ≃ₜ sphere (0 : ℂ) 1, ∀ w : Circle, (o w).val = w := by
   have hemb : IsEmbedding fun w : Circle => (w : ℂ) := IsEmbedding.subtypeVal
   have hr : range (fun w : Circle => (w : ℂ)) = sphere 0 1 := by
     ext z
@@ -594,7 +594,7 @@ radius `2`, such that the unit disc is the smaller disc, with a given boundary p
     ∃ (c : ℂ → S) (c' : S → ℂ), ContinuousOn c (closedBall 0 2) ∧ ContinuousOn c' Δ' ∧
       MapsTo c (closedBall 0 2) Δ' ∧ MapsTo c' Δ' (closedBall 0 2) ∧
       LeftInvOn c' c (closedBall 0 2) ∧ RightInvOn c' c Δ' ∧ c '' closedBall 0 1 = Δ ∧
-      c '' sphere 0 2 = discBd Δ' ∧ ∀ w : Circle, c w = (p w).1 := by
+      c '' sphere 0 2 = discBd Δ' ∧ ∀ w : Circle, c w = (p w).val := by
   classical
   obtain ⟨h', g', cD⟩ := hΔ'.exists_isChart
   have hsubD : Δ ⊆ Δ' := fun x hx => (hin hx).1
@@ -612,7 +612,7 @@ radius `2`, such that the unit disc is the smaller disc, with a given boundary p
   have hoS : Nonempty (Circle ≃ₜ sphere (0 : ℂ) 1) := ⟨o⟩
   obtain ⟨Ψ, hΨ, hΨi⟩ := exists_plane_homeomorph hoS hFo m₀
   rw [closedInner_sphere, ← hEeq] at hΨi
-  have hh₀ : ∀ w : Circle, h₀ w = h' (p w).1 := fun w => by
+  have hh₀ : ∀ w : Circle, h₀ w = h' (p w).val := fun w => by
     have h1 := hv₀ (o w)
     rw [ho w] at h1
     rw [h1]
@@ -697,6 +697,6 @@ radius `2`, such that the unit disc is the smaller disc, with a given boundary p
     change g' (Ψ (Θ w)) = _
     rw [hid hw']
     change g' (Ψ w) = _
-    rw [hΨ hw, hh₀, cD.gh (hsubD (hbdΔ (p w).2))]
+    rw [hΨ hw, hh₀, cD.gh (hsubD (hbdΔ (p w).property))]
 
 end PaperLib.GraphMinor.Surface

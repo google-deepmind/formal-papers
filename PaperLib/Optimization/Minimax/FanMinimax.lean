@@ -6,11 +6,11 @@ module
 
 public import PaperLib.Optimization.GameTheory.ZeroSum
 public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Semicontinuity.Basic
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Ky Fan's Minimax Theorem for Concave-Like and Convex-Like Kernels
@@ -24,33 +24,46 @@ of both domains, Ky Fan's theorem imposes no linear or topological structure on 
 structure on $Y$, replacing concavity/convexity by the purely algebraic concave-like and
 convex-like conditions. The proof proceeds via finite open subcovers on compact $Y$, Hahn--Banach
 separation in $\mathbb{R}^n$, and finite convex combinations under the concave-like hypothesis.
+All results are proved under standard Lean axioms.
 
 ## Main declarations
 
 * `Optimization.IsConcaveLikeOn`, `Optimization.isConcaveLikeOn_def`,
   `Optimization.isConcaveLikeOn_iff`, `Optimization.IsConcaveLikeOn.of_concaveOn`,
-  `Optimization.IsConcaveLikeOn.exists_finset_sum_le`: concave-like kernels on $X \times Y$,
-  specialization from `ConcaveOn`, and finite convex-combination domination.
+  `Optimization.IsConcaveLikeOn.exists_finset_sum_le`,
+  `Optimization.isConcaveLikeOn_iff_forall_finset_sum_le`: concave-like kernels on $X \times Y$,
+  specialization from `ConcaveOn`, and equivalence with finite convex-combination domination.
 * `Optimization.IsConvexLikeOn`, `Optimization.isConvexLikeOn_def`,
   `Optimization.isConvexLikeOn_iff`, `Optimization.isConvexLikeOn_iff_isConcaveLikeOn_neg_flip`,
-  `Optimization.IsConvexLikeOn.of_convexOn`, `Optimization.IsConvexLikeOn.exists_le_finset_sum`:
-  convex-like kernels on $X \times Y$, duality with `IsConcaveLikeOn`, specialization from
-  `ConvexOn`, and finite convex-combination lower domination.
+  `Optimization.IsConvexLikeOn.of_convexOn`, `Optimization.IsConvexLikeOn.exists_le_finset_sum`,
+  `Optimization.isConvexLikeOn_iff_forall_le_finset_sum`: convex-like kernels on $X \times Y$,
+  duality with `IsConcaveLikeOn`, specialization from `ConvexOn`, and equivalence with finite
+  convex-combination lower domination.
 * `Optimization.fan_minimax_exists_gt`, `Optimization.fan_minimax_forall_exists_lt_iff`: Ky Fan's
   strict threshold theorem and strict quantifier-swap equivalence on compact $Y$.
-* `Optimization.fan_minimax_sSup_sInf_eq`, `Optimization.fan_minimax_exists_min`,
-  `Optimization.fan_minimax`, `Optimization.fan_minimax_gameTheory`,
-  `Optimization.fan_minimax_duality_gap_zero`: real-valued minimax equality, outer-minimum
-  attainment on compact $Y$, `GameTheory` bridge, and zero-duality-gap saddle-point
-  characterization.
-* `Optimization.exists_fan_minimax_nontrivial_witness`,
-  `Optimization.fan_minimax_nonconvex_domain_witness`,
-  `Optimization.matchingPennies_not_isConvexLikeOn_and_gap`: non-vacuity witnesses (quadratic
-  interior saddle on $[0, 1]^2$ and non-convex quarter-circle domain $X$) and sharpness
-  counterexample via Matching Pennies.
+* `Optimization.fan_minimax_sSup_sInf_eq`, `Optimization.fan_minimax_iSup_iInf_eq`,
+  `Optimization.fan_minimax_iInf_iSup_eq`, `Optimization.fan_minimax_exists_min`,
+  `Optimization.fan_minimax_exists_max_iInf`, `Optimization.fan_minimax`,
+  `Optimization.fan_minimax_gameTheory`, `Optimization.fan_minimax_duality_gap_zero`: real-valued
+  minimax equalities (in `sSup`/`sInf` and indexed `iSup`/`iInf` forms), outer-extremum attainment
+  on compact $Y$, `GameTheory` bridge, and zero-duality-gap saddle-point characterization.
+* `Optimization.matchingPennies_not_isConvexLikeOn_and_gap`: sharpness counterexample via
+  Matching Pennies.
+
+## References
+
+* K. Fan, *Minimax theorems*, Proceedings of the National Academy of Sciences of the United States
+  of America **39** (1953), 42–47, doi:10.1073/pnas.39.1.42.
+* M. Sion, *On general minimax theorems*, Pacific Journal of Mathematics **8** (1958), 171–176,
+  doi:10.2140/pjm.1958.8.171.
+* I. Ekeland and R. Témam, *Convex Analysis and Variational Problems*, North-Holland, Amsterdam,
+  1976, doi:10.1016/c2009-0-19672-1.
+* Paria Rashidinejad, Yuandong Tian, *Sail into the Headwind: Alignment via Robust Rewards and
+  Dynamic Labels against Reward Hacking*, arXiv:2412.09544 (2024) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set Topology
 
@@ -63,6 +76,7 @@ section ConcaveConvexLike
 /-- A kernel $f : \alpha \to \beta \to \mathbb{R}$ is **concave-like** on $X \times Y$ if for
 every $x_1, x_2 \in X$ and every $t \in [0, 1]$ there exists $x_3 \in X$ such that
 $t f(x_1, y) + (1 - t) f(x_2, y) \le f(x_3, y)$ uniformly for all $y \in Y$. -/
+@[expose]
 def IsConcaveLikeOn {α β : Type*} (X : Set α) (Y : Set β) (f : α → β → ℝ) : Prop :=
   ∀ x₁ ∈ X, ∀ x₂ ∈ X, ∀ t ∈ Set.Icc (0 : ℝ) 1,
     ∃ x₃ ∈ X, ∀ y ∈ Y, t * f x₁ y + (1 - t) * f x₂ y ≤ f x₃ y
@@ -85,6 +99,7 @@ theorem isConcaveLikeOn_iff {α β : Type*} {X : Set α} {Y : Set β} {f : α �
 /-- A kernel $f : \alpha \to \beta \to \mathbb{R}$ is **convex-like** on $X \times Y$ if for
 every $y_1, y_2 \in Y$ and every $t \in [0, 1]$ there exists $y_3 \in Y$ such that
 $f(x, y_3) \le t f(x, y_1) + (1 - t) f(x, y_2)$ uniformly for all $x \in X$. -/
+@[expose]
 def IsConvexLikeOn {α β : Type*} (X : Set α) (Y : Set β) (f : α → β → ℝ) : Prop :=
   ∀ y₁ ∈ Y, ∀ y₂ ∈ Y, ∀ t ∈ Set.Icc (0 : ℝ) 1,
     ∃ y₃ ∈ Y, ∀ x ∈ X, f x y₃ ≤ t * f x y₁ + (1 - t) * f x y₂
@@ -208,6 +223,64 @@ theorem IsConvexLikeOn.exists_le_finset_sum {α β ι : Type*}
   simp only [mul_neg, Finset.sum_neg_distrib, neg_le_neg_iff] at h
   exact h
 
+/-- Equivalence between pairwise `IsConcaveLikeOn` and finite convex-combination domination over
+nonempty finite subsets of $X$. -/
+theorem isConcaveLikeOn_iff_forall_finset_sum_le {α β : Type*}
+    {X : Set α} {Y : Set β} {f : α → β → ℝ} :
+    IsConcaveLikeOn X Y f ↔
+      ∀ (s : Finset α), s.Nonempty → (s : Set α) ⊆ X →
+        ∀ w : α → ℝ, (∀ x ∈ s, 0 ≤ w x) → ∑ x ∈ s, w x = 1 →
+          ∃ x₀ ∈ X, ∀ y ∈ Y, ∑ x ∈ s, w x * f x y ≤ f x₀ y := by
+  classical
+  constructor
+  · intro hf s _ hsX w hw hsum
+    exact hf.exists_finset_sum_le (fun x hx ↦ hsX hx) hw hsum
+  · intro hfin x₁ hx₁ x₂ hx₂ t ht
+    by_cases h12 : x₁ = x₂
+    · subst h12
+      exact ⟨x₁, hx₁, fun y _ ↦ by linarith⟩
+    · let s : Finset α := {x₁, x₂}
+      have hsne : s.Nonempty := ⟨x₁, Finset.mem_insert_self x₁ {x₂}⟩
+      have hsX : (s : Set α) ⊆ X := by
+        intro x hx
+        simp only [s, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+          Set.mem_singleton_iff] at hx
+        rcases hx with rfl | rfl <;> assumption
+      let w : α → ℝ := fun x ↦ if x = x₁ then t else 1 - t
+      have hw : ∀ x ∈ s, 0 ≤ w x := fun x _ ↦ by
+        simp only [w]
+        split_ifs
+        · exact ht.1
+        · linarith [ht.2]
+      have hsum : ∑ x ∈ s, w x = 1 := by
+        simp [s, w, Finset.sum_pair h12, Ne.symm h12]
+      obtain ⟨x₀, hx₀, hle⟩ := hfin s hsne hsX w hw hsum
+      refine ⟨x₀, hx₀, fun y hy ↦ ?_⟩
+      simpa [s, w, Finset.sum_pair h12, Ne.symm h12] using hle y hy
+
+/-- Equivalence between pairwise `IsConvexLikeOn` and finite convex-combination lower domination
+over nonempty finite subsets of $Y$. -/
+theorem isConvexLikeOn_iff_forall_le_finset_sum {α β : Type*}
+    {X : Set α} {Y : Set β} {f : α → β → ℝ} :
+    IsConvexLikeOn X Y f ↔
+      ∀ (s : Finset β), s.Nonempty → (s : Set β) ⊆ Y →
+        ∀ w : β → ℝ, (∀ y ∈ s, 0 ≤ w y) → ∑ y ∈ s, w y = 1 →
+          ∃ y₀ ∈ Y, ∀ x ∈ X, f x y₀ ≤ ∑ y ∈ s, w y * f x y := by
+  rw [isConvexLikeOn_iff_isConcaveLikeOn_neg_flip, isConcaveLikeOn_iff_forall_finset_sum_le]
+  constructor
+  · intro h s hsne hsY w hw hsum
+    obtain ⟨y₀, hy₀, hle⟩ := h s hsne hsY w hw hsum
+    refine ⟨y₀, hy₀, fun x hx ↦ ?_⟩
+    have h' := hle x hx
+    simp only [mul_neg, Finset.sum_neg_distrib, neg_le_neg_iff] at h'
+    exact h'
+  · intro h s hsne hsY w hw hsum
+    obtain ⟨y₀, hy₀, hle⟩ := h s hsne hsY w hw hsum
+    refine ⟨y₀, hy₀, fun x hx ↦ ?_⟩
+    have h' := hle x hx
+    simp only [mul_neg, Finset.sum_neg_distrib, neg_le_neg_iff]
+    exact h'
+
 end ConcaveConvexLike
 
 /-! ### Ky Fan's strict threshold theorem -/
@@ -253,10 +326,10 @@ theorem fan_minimax_exists_gt {α β : Type*} [TopologicalSpace β]
     exact ⟨x₀, hx₀, fun _ hy ↦ False.elim hy⟩
   -- Step 1: Extract a finite cover of compact `Y` by strict superlevel sets `{y | c < f x y}`.
   let U : X → Set β := fun x ↦
-    ⋃ (V : Set β) (_ : IsOpen V) (_ : V ∩ Y ⊆ {y | c < f x.1 y}), V
+    ⋃ (V : Set β) (_ : IsOpen V) (_ : V ∩ Y ⊆ {y | c < f x.val y}), V
   have hU_open : ∀ x : X, IsOpen (U x) := fun _ ↦
     isOpen_iUnion fun _ ↦ isOpen_iUnion fun hV ↦ isOpen_iUnion fun _ ↦ hV
-  have hU_sub : ∀ (x : X) (y : β), y ∈ U x → y ∈ Y → c < f x.1 y := by
+  have hU_sub : ∀ (x : X) (y : β), y ∈ U x → y ∈ Y → c < f x.val y := by
     intro x y hyU hyY
     simp only [U, Set.mem_iUnion] at hyU
     obtain ⟨V, _, hVY, hyV⟩ := hyU
@@ -280,15 +353,15 @@ theorem fan_minimax_exists_gt {α β : Type*} [TopologicalSpace β]
   have hn_pos : 0 < n := Finset.Nonempty.card_pos ht_ne
   let _ : Nonempty (Fin n) := ⟨⟨0, hn_pos⟩⟩
   let e : t ≃ Fin n := t.equivFin
-  let x : Fin n → α := fun i ↦ (e.symm i).1.1
-  have hx_mem : ∀ i : Fin n, x i ∈ X := fun i ↦ (e.symm i).1.2
+  let x : Fin n → α := fun i ↦ (e.symm i).val.val
+  have hx_mem : ∀ i : Fin n, x i ∈ X := fun i ↦ (e.symm i).val.property
   have hfin_cov : ∀ y ∈ Y, ∃ i : Fin n, c < f (x i) y := by
     intro y hy
     have hy_mem := ht_cov hy
     simp only [Set.mem_iUnion] at hy_mem
     obtain ⟨z, hz, hyU⟩ := hy_mem
     refine ⟨e ⟨z, hz⟩, ?_⟩
-    have hval : x (e ⟨z, hz⟩) = z.1 := by simp [x]
+    have hval : x (e ⟨z, hz⟩) = z.val := by simp [x]
     rw [hval]
     exact hU_sub z y hyU hy
   -- Step 2: Uniform positive margin `ε > 0` via l.s.c. finite supremum on compact `Y`.
@@ -623,6 +696,87 @@ theorem fan_minimax_duality_gap_zero {α β : Type*} [TopologicalSpace β]
   exact ⟨hsaddle, le_antisymm hle_sup (hgap.symm.le.trans hinf_le),
     le_antisymm (hle_sup.trans hgap.symm.le) hinf_le⟩
 
+open scoped Pointwise in
+private lemma iSup_neg_eq_neg_iInf {ι : Type*} (g : ι → ℝ) :
+    (⨆ i : ι, -g i) = -⨅ i : ι, g i := by
+  have hrange : Set.range (fun i : ι ↦ -g i) = -(Set.range g) := by
+    ext r
+    simp [Set.mem_neg, neg_eq_iff_eq_neg]
+  simpa only [iSup, iInf, hrange] using Real.sSup_neg (Set.range g)
+
+open scoped Pointwise in
+private lemma iInf_neg_eq_neg_iSup {ι : Type*} (g : ι → ℝ) :
+    (⨅ i : ι, -g i) = -⨆ i : ι, g i := by
+  have hrange : Set.range (fun i : ι ↦ -g i) = -(Set.range g) := by
+    ext r
+    simp [Set.mem_neg, neg_eq_iff_eq_neg]
+  simpa only [iSup, iInf, hrange] using Real.sInf_neg (Set.range g)
+
+/-- **Ky Fan's minimax equality (indexed `iSup`/`iInf` form)**: equivalent subtype-indexed form
+of `fan_minimax_sSup_sInf_eq`, stating
+$\sup_{x \in X} \inf_{y \in Y} f(x, y) = \inf_{y \in Y} \sup_{x \in X} f(x, y)$. -/
+theorem fan_minimax_iSup_iInf_eq {α β : Type*} [TopologicalSpace β]
+    {X : Set α} {Y : Set β} {f : α → β → ℝ}
+    (hX : X.Nonempty) (hY : Y.Nonempty) (hY_comp : IsCompact Y)
+    (hbdd_above : ∀ y ∈ Y, BddAbove ((fun x ↦ f x y) '' X))
+    (hlsc : ∀ x ∈ X, LowerSemicontinuousOn (f x) Y)
+    (hconc : IsConcaveLikeOn X Y f) (hconv : IsConvexLikeOn X Y f) :
+    (⨆ x : X, ⨅ y : Y, f x.val y.val) = ⨅ y : Y, ⨆ x : X, f x.val y.val := by
+  have h := fan_minimax_sSup_sInf_eq hX hY hY_comp hbdd_above hlsc hconc hconv
+  simpa only [Set.image_eq_range, iSup, iInf] using h
+
+/-- **Ky Fan's minimax equality (dual indexed `iInf`/`iSup` form)**: for a real-valued kernel
+$f : \alpha \to \beta \to \mathbb{R}$ on a nonempty set $X$ and a nonempty compact topological
+space $Y$ such that each column $\{f(x, y) : x \in X\}$ ($y \in Y$) is bounded below, each row
+slice $f(x, \cdot)$ ($x \in X$) is upper semicontinuous on $Y$, and $-f$ is concave-like and
+convex-like on $X \times Y$, we have
+$\inf_{x \in X} \sup_{y \in Y} f(x, y) = \sup_{y \in Y} \inf_{x \in X} f(x, y)$. -/
+theorem fan_minimax_iInf_iSup_eq {α β : Type*} [TopologicalSpace β]
+    {X : Set α} {Y : Set β} {f : α → β → ℝ}
+    (hX : X.Nonempty) (hY : Y.Nonempty) (hY_comp : IsCompact Y)
+    (hbdd_below : ∀ y ∈ Y, BddBelow ((fun x ↦ f x y) '' X))
+    (husc : ∀ x ∈ X, UpperSemicontinuousOn (f x) Y)
+    (hconv : IsConcaveLikeOn X Y (fun x y ↦ -f x y))
+    (hconc : IsConvexLikeOn X Y (fun x y ↦ -f x y)) :
+    (⨅ x : X, ⨆ y : Y, f x.val y.val) = ⨆ y : Y, ⨅ x : X, f x.val y.val := by
+  have hbdd_neg : ∀ y ∈ Y, BddAbove ((fun x ↦ -f x y) '' X) := by
+    intro y hy
+    obtain ⟨m, hm⟩ := hbdd_below y hy
+    refine ⟨-m, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact neg_le_neg (hm ⟨x, hx, rfl⟩)
+  have h := fan_minimax_iSup_iInf_eq hX hY hY_comp hbdd_neg (fun x hx ↦ (husc x hx).neg)
+    hconv hconc
+  simp only [iInf_neg_eq_neg_iSup, iSup_neg_eq_neg_iInf] at h
+  exact neg_inj.mp h
+
+/-- **Outer-maximum attainment of the pointwise infimum**: for a nonempty set $X$ and a nonempty
+compact space $Y$, if each column $\{f(x, y) : x \in X\}$ ($y \in Y$) is bounded below and each
+row slice $f(x, \cdot)$ ($x \in X$) is upper semicontinuous on $Y$, then
+$y \mapsto \inf_{x \in X} f(x, y)$ attains its maximum on $Y$. -/
+theorem fan_minimax_exists_max_iInf {α β : Type*} [TopologicalSpace β]
+    {X : Set α} {Y : Set β} {f : α → β → ℝ}
+    (hX : X.Nonempty) (hY : Y.Nonempty) (hY_comp : IsCompact Y)
+    (hbdd_below : ∀ y ∈ Y, BddBelow ((fun x ↦ f x y) '' X))
+    (husc : ∀ x ∈ X, UpperSemicontinuousOn (f x) Y) :
+    ∃ yStar ∈ Y, IsMaxOn (fun y ↦ ⨅ x : X, f x.val y) Y yStar := by
+  have hbdd_neg : ∀ y ∈ Y, BddAbove ((fun x ↦ -f x y) '' X) := by
+    intro y hy
+    obtain ⟨m, hm⟩ := hbdd_below y hy
+    refine ⟨-m, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact neg_le_neg (hm ⟨x, hx, rfl⟩)
+  have hlsc_neg :
+      LowerSemicontinuousOn (fun y ↦ sSup ((fun x ↦ -f x y) '' X)) Y :=
+    lowerSemicontinuousOn_sSup_image hX hbdd_neg fun x hx ↦ (husc x hx).neg
+  obtain ⟨yStar, hyStar, hmin⟩ := hlsc_neg.exists_isMinOn hY hY_comp
+  refine ⟨yStar, hyStar, fun y hy ↦ ?_⟩
+  have hle : sSup ((fun x ↦ -f x yStar) '' X) ≤ sSup ((fun x ↦ -f x y) '' X) := hmin hy
+  rw [Set.image_eq_range, Set.image_eq_range] at hle
+  change (⨆ x : X, -f x.val yStar) ≤ ⨆ x : X, -f x.val y at hle
+  rw [iSup_neg_eq_neg_iInf, iSup_neg_eq_neg_iInf, neg_le_neg_iff] at hle
+  exact hle
+
 end FanMinimaxEquality
 
 /-! ### Non-vacuity witnesses and sharpness counterexamples -/
@@ -634,7 +788,7 @@ quadratic kernel $f(x, y) = (y - \tfrac{1}{2})^2 - (x - \tfrac{1}{2})^2 +
 (x - \tfrac{1}{2})(y - \tfrac{1}{2}) + 1$ satisfies every hypothesis of Ky Fan's minimax theorem,
 has common minimax value $1$ (strictly nonzero), and attains an interior saddle point at
 $(\tfrac{1}{2}, \tfrac{1}{2})$. -/
-theorem exists_fan_minimax_nontrivial_witness :
+private theorem exists_fan_minimax_nontrivial_witness :
     let X : Set ℝ := Set.Icc 0 1
     let Y : Set ℝ := Set.Icc 0 1
     let f : ℝ → ℝ → ℝ := fun x y ↦
@@ -745,7 +899,7 @@ theorem exists_fan_minimax_nontrivial_witness :
 circle $X = \{(u, v) \in \mathbb{R}^2 : u^2 + v^2 = 1,\, u \ge 0,\, v \ge 0\}$ and compact
 interval $Y = [0, 1]$, the kernel $f((u, v), y) = u y + v (1 - y)$ is concave-like and convex-like
 despite $X$ failing to be convex, with common minimax value $1 / \sqrt{2}$. -/
-theorem fan_minimax_nonconvex_domain_witness :
+private theorem fan_minimax_nonconvex_domain_witness :
     let X : Set (ℝ × ℝ) := {p | p.1 ^ 2 + p.2 ^ 2 = 1 ∧ 0 ≤ p.1 ∧ 0 ≤ p.2}
     let Y : Set ℝ := Set.Icc 0 1
     let f : (ℝ × ℝ) → ℝ → ℝ := fun p y ↦ p.1 * y + p.2 * (1 - y)

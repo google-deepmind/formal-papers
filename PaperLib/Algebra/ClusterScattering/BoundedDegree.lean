@@ -419,7 +419,7 @@ theorem boundedPosPred_smul_iff {I : Type*} [Fintype I] {B₀ : Matrix I I ℤ} 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [Pi.smul_apply, smul_eq_mul, Nat.cast_mul]; ring
   have hleft : (((r • a) k : ℕ) : ℤ) = (r : ℤ) * (a k : ℤ) := by
-    simp [Pi.smul_apply, smul_eq_mul]
+    simp [Pi.smul_apply]
   rw [hleft, hsum]
   exact mul_le_mul_iff_right₀ hrpos
 
@@ -435,7 +435,7 @@ theorem boundedNegPred_smul_iff {I : Type*} [Fintype I] {B₀ : Matrix I I ℤ} 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [Pi.smul_apply, smul_eq_mul, Nat.cast_mul]; ring
   have hleft : (((r • a) k : ℕ) : ℤ) = (r : ℤ) * (a k : ℤ) := by
-    simp [Pi.smul_apply, smul_eq_mul]
+    simp [Pi.smul_apply]
   rw [hleft, hsum]
   exact mul_le_mul_iff_right₀ hrpos
 

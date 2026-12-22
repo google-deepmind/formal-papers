@@ -71,6 +71,12 @@ finite fields), and concrete non-vacuity and sharpness witnesses over `ZMod 3` a
   `PaperLib.Matrix.not_exists_disjoint_injective_fin_two_zmod_three`,
   `PaperLib.Matrix.entry_ne_zero_and_not_isTotallyNonsingular_ones_fin_two_zmod_three`,
   `PaperLib.Matrix.exists_sharpness_single_entry_perturbation_gf4`
+
+## References
+
+* Myna Vajha, Vinayak Ramkumar, M. Nikhil Krishnan, P. Vijay Kumar, *Explicit Rate-Optimal
+  Streaming Codes with Smaller Field Size*, arXiv:2105.04432 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -309,8 +315,8 @@ theorem det_ne_zero_of_notMem_range_of_submatrix_ne_zero {K L ι : Type*} [Field
   have hmat : ((M.submatrix ef ef).submatrix (ef.symm i₀).succAbove (ef.symm j₀).succAbove) =
       N'.submatrix id π := by
     ext p q
-    have hrow_eq : (erow p).1 = ef ((ef.symm i₀).succAbove p) := rfl
-    have hcol_eq : (ecol q).1 = ef ((ef.symm j₀).succAbove q) := rfl
+    have hrow_eq : (erow p).val = ef ((ef.symm i₀).succAbove p) := rfl
+    have hcol_eq : (ecol q).val = ef ((ef.symm j₀).succAbove q) := rfl
     simp [N', π, hrow_eq, hcol_eq]
   rw [hmat, Matrix.det_permute']
   rcases Int.units_eq_one_or (Equiv.Perm.sign π) with hs | hs <;> simp [hs, hN']
@@ -387,25 +393,25 @@ variable {R : Type*} [Zero R] [One R] {a m : ℕ}
 /-- The `a × (a + m)` systematic parity-check matrix `[I_a | C]`. -/
 def systematicParityCheck (C : Matrix (Fin a) (Fin m) R) : Matrix (Fin a) (Fin (a + m)) R :=
   Matrix.of fun i j ↦
-    if h : j.1 < a then (1 : Matrix (Fin a) (Fin a) R) i ⟨j.1, h⟩ else C i ⟨j.1 - a, by omega⟩
+    if h : j.val < a then (1 : Matrix (Fin a) (Fin a) R) i ⟨j.val, h⟩ else C i ⟨j.val - a, by omega⟩
 
 /-- Definitional unfolding of `PaperLib.Matrix.systematicParityCheck`. -/
 theorem systematicParityCheck_def (C : Matrix (Fin a) (Fin m) R) :
     systematicParityCheck C = Matrix.of fun i j ↦
-      if h : j.1 < a then (1 : Matrix (Fin a) (Fin a) R) i ⟨j.1, h⟩
-      else C i ⟨j.1 - a, by omega⟩ := by rfl
+      if h : j.val < a then (1 : Matrix (Fin a) (Fin a) R) i ⟨j.val, h⟩
+      else C i ⟨j.val - a, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem systematicParityCheck_apply_lt (C : Matrix (Fin a) (Fin m) R) (i : Fin a)
-    {j : Fin (a + m)} (h : j.1 < a) :
-    systematicParityCheck C i j = if i.1 = j.1 then 1 else 0 := by
+    {j : Fin (a + m)} (h : j.val < a) :
+    systematicParityCheck C i j = if i.val = j.val then 1 else 0 := by
   simp [systematicParityCheck, h, Matrix.one_apply, Fin.ext_iff]
 
 @[simp, grind =]
 theorem systematicParityCheck_apply_ge (C : Matrix (Fin a) (Fin m) R) (i : Fin a)
-    {j : Fin (a + m)} (h : a ≤ j.1) :
-    systematicParityCheck C i j = C i ⟨j.1 - a, by omega⟩ := by
-  simp [systematicParityCheck, show ¬ j.1 < a by omega]
+    {j : Fin (a + m)} (h : a ≤ j.val) :
+    systematicParityCheck C i j = C i ⟨j.val - a, by omega⟩ := by
+  simp [systematicParityCheck, show ¬ j.val < a by omega]
 
 end SystematicBasic
 
@@ -413,9 +419,9 @@ end SystematicBasic
 theorem map_systematicParityCheck {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S)
     {a m : ℕ} (C : Matrix (Fin a) (Fin m) R) :
     (systematicParityCheck C).map φ = systematicParityCheck (C.map φ) := by
-  ext i j; by_cases h : j.1 < a
+  ext i j; by_cases h : j.val < a
   · simp [h, apply_ite φ]
-  · simp [show a ≤ j.1 by omega]
+  · simp [show a ≤ j.val by omega]
 
 section TwistedBasic
 
@@ -426,96 +432,97 @@ extension to `L` and replacing entry `(0, a + m - 1)` with `α : L`. -/
 def twistedSystematicParityCheck (C : Matrix (Fin a) (Fin m) K) (α : L) :
     Matrix (Fin a) (Fin (a + m)) L :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 + 1 = a + m then α else algebraMap K L (systematicParityCheck C i j)
+    if i.val = 0 ∧ j.val + 1 = a + m then α else algebraMap K L (systematicParityCheck C i j)
 
 /-- Definitional unfolding of `PaperLib.Matrix.twistedSystematicParityCheck`. -/
 theorem twistedSystematicParityCheck_def (C : Matrix (Fin a) (Fin m) K) (α : L) :
     twistedSystematicParityCheck C α = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 + 1 = a + m then α
+      if i.val = 0 ∧ j.val + 1 = a + m then α
       else algebraMap K L (systematicParityCheck C i j) := by rfl
 
 /-- General entry formula for `PaperLib.Matrix.twistedSystematicParityCheck`. -/
 theorem twistedSystematicParityCheck_apply (C : Matrix (Fin a) (Fin m) K) (α : L)
     (i : Fin a) (j : Fin (a + m)) :
     twistedSystematicParityCheck C α i j =
-      if i.1 = 0 ∧ j.1 + 1 = a + m then α
+      if i.val = 0 ∧ j.val + 1 = a + m then α
       else algebraMap K L (systematicParityCheck C i j) := by rfl
 
 @[simp, grind =]
 theorem twistedSystematicParityCheck_apply_twisted (C : Matrix (Fin a) (Fin m) K) (α : L)
-    {i : Fin a} {j : Fin (a + m)} (hi : i.1 = 0) (hj : j.1 + 1 = a + m) :
+    {i : Fin a} {j : Fin (a + m)} (hi : i.val = 0) (hj : j.val + 1 = a + m) :
     twistedSystematicParityCheck C α i j = α := by simp [twistedSystematicParityCheck, hi, hj]
 
 @[simp, grind =]
 theorem twistedSystematicParityCheck_apply_of_row_ne_zero (C : Matrix (Fin a) (Fin m) K) (α : L)
-    {i : Fin a} (hi : i.1 ≠ 0) (j : Fin (a + m)) :
+    {i : Fin a} (hi : i.val ≠ 0) (j : Fin (a + m)) :
     twistedSystematicParityCheck C α i j = algebraMap K L (systematicParityCheck C i j) := by
   simp [twistedSystematicParityCheck, hi]
 
 @[simp, grind =]
 theorem twistedSystematicParityCheck_apply_of_col_lt (C : Matrix (Fin a) (Fin m) K) (α : L)
-    (i : Fin a) {j : Fin (a + m)} (hj : j.1 + 1 < a + m) :
+    (i : Fin a) {j : Fin (a + m)} (hj : j.val + 1 < a + m) :
     twistedSystematicParityCheck C α i j = algebraMap K L (systematicParityCheck C i j) := by
-  simp [twistedSystematicParityCheck, show j.1 + 1 ≠ a + m by omega]
+  simp [twistedSystematicParityCheck, show j.val + 1 ≠ a + m by omega]
 
 end TwistedBasic
 
 section SystematicHelpers
 
 private lemma val_succAbove_eq {n : ℕ} (r₀ : Fin (n + 1)) (p : Fin n) :
-    (r₀.succAbove p).1 = if p.1 < r₀.1 then p.1 else p.1 + 1 := by
+    (r₀.succAbove p).val = if p.val < r₀.val then p.val else p.val + 1 := by
   by_cases h : p.castSucc < r₀
-  · have hval : p.1 < r₀.1 := h; simp [Fin.succAbove_of_castSucc_lt r₀ p h, hval]
-  · have hval : ¬ p.1 < r₀.1 := h; simp [Fin.succAbove_of_le_castSucc r₀ p (le_of_not_gt h), hval]
+  · have hval : p.val < r₀.val := h; simp [Fin.succAbove_of_castSucc_lt r₀ p h, hval]
+  · have hval : ¬ p.val < r₀.val :=
+      h; simp [Fin.succAbove_of_le_castSucc r₀ p (le_of_not_gt h), hval]
 
 private def systematicColLift {a m : ℕ} (r₀ : Fin (a + 1)) : Fin (a + m) ↪ Fin (a + 1 + m) :=
-  ⟨fun j ↦ ⟨if j.1 < r₀.1 then j.1 else j.1 + 1, by have := j.2; split_ifs <;> omega⟩,
+  ⟨fun j ↦ ⟨if j.val < r₀.val then j.val else j.val + 1, by have := j.isLt; split_ifs <;> omega⟩,
     fun j₁ j₂ h ↦ Fin.ext <| by
       have hv := congrArg (Fin.val (n := a + 1 + m)) h; dsimp only at hv
       split_ifs at hv <;> omega⟩
 
 private lemma val_systematicColLift_ne {a m : ℕ} (r₀ : Fin (a + 1)) (j : Fin (a + m)) :
-    (systematicColLift r₀ j).1 ≠ r₀.1 := by
-  change (if j.1 < r₀.1 then j.1 else j.1 + 1) ≠ r₀.1; split_ifs <;> omega
+    (systematicColLift r₀ j).val ≠ r₀.val := by
+  change (if j.val < r₀.val then j.val else j.val + 1) ≠ r₀.val; split_ifs <;> omega
 
 private lemma systematicParityCheck_submatrix_succAbove {R : Type*} [Zero R] [One R] {a m : ℕ}
     (C : Matrix (Fin (a + 1)) (Fin m) R) (r₀ : Fin (a + 1)) :
     (systematicParityCheck C).submatrix r₀.succAbove (systematicColLift r₀) =
       systematicParityCheck (C.submatrix r₀.succAbove id) := by
   ext p j
-  have hj : (systematicColLift r₀ j).1 = if j.1 < r₀.1 then j.1 else j.1 + 1 := rfl
-  by_cases hlt : j.1 < a
-  · have hlt' : (systematicColLift r₀ j).1 < a + 1 := by rw [hj]; split_ifs <;> omega
+  have hj : (systematicColLift r₀ j).val = if j.val < r₀.val then j.val else j.val + 1 := rfl
+  by_cases hlt : j.val < a
+  · have hlt' : (systematicColLift r₀ j).val < a + 1 := by rw [hj]; split_ifs <;> omega
     rw [Matrix.submatrix_apply, systematicParityCheck_apply_lt C _ hlt',
       systematicParityCheck_apply_lt _ p hlt]
-    have heq : ((r₀.succAbove p).1 = (systematicColLift r₀ j).1) ↔ p.1 = j.1 := by
+    have heq : ((r₀.succAbove p).val = (systematicColLift r₀ j).val) ↔ p.val = j.val := by
       rw [val_succAbove_eq, hj]; split_ifs <;> omega
     simp only [heq]
-  · have hge : a ≤ j.1 := by omega
-    have hge' : a + 1 ≤ (systematicColLift r₀ j).1 := by
-      have := r₀.2; rw [hj]; split_ifs <;> omega
+  · have hge : a ≤ j.val := by omega
+    have hge' : a + 1 ≤ (systematicColLift r₀ j).val := by
+      have := r₀.isLt; rw [hj]; split_ifs <;> omega
     rw [Matrix.submatrix_apply, systematicParityCheck_apply_ge C _ hge',
       systematicParityCheck_apply_ge _ p hge, Matrix.submatrix_apply, id_eq]
     congr 1; apply Fin.ext
-    change (systematicColLift r₀ j).1 - (a + 1) = j.1 - a
-    have := r₀.2; rw [hj]; split_ifs <;> omega
+    change (systematicColLift r₀ j).val - (a + 1) = j.val - a
+    have := r₀.isLt; rw [hj]; split_ifs <;> omega
 
 private def systematicColDrop {a m k : ℕ} (r₀ : Fin (a + 1)) (f : Fin k ↪ Fin (a + 1 + m))
-    (hne : ∀ q : Fin k, (f q).1 ≠ r₀.1) : Fin k ↪ Fin (a + m) :=
-  ⟨fun q ↦ ⟨if (f q).1 < r₀.1 then (f q).1 else (f q).1 - 1, by
-      have := (f q).2; have := r₀.2; have := hne q; split_ifs <;> omega⟩,
+    (hne : ∀ q : Fin k, (f q).val ≠ r₀.val) : Fin k ↪ Fin (a + m) :=
+  ⟨fun q ↦ ⟨if (f q).val < r₀.val then (f q).val else (f q).val - 1, by
+      have := (f q).isLt; have := r₀.isLt; have := hne q; split_ifs <;> omega⟩,
     fun q₁ q₂ h ↦ f.injective <| Fin.ext <| by
       have hv := congrArg (Fin.val (n := a + m)) h; dsimp only at hv
       have := hne q₁; have := hne q₂; split_ifs at hv <;> omega⟩
 
 private lemma systematicColLift_drop {a m k : ℕ} (r₀ : Fin (a + 1))
-    (f : Fin k ↪ Fin (a + 1 + m)) (hne : ∀ q : Fin k, (f q).1 ≠ r₀.1) (q : Fin k) :
+    (f : Fin k ↪ Fin (a + 1 + m)) (hne : ∀ q : Fin k, (f q).val ≠ r₀.val) (q : Fin k) :
     systematicColLift r₀ (systematicColDrop r₀ f hne q) = f q := by
   apply Fin.ext
-  have hd : (systematicColDrop r₀ f hne q).1 =
-    if (f q).1 < r₀.1 then (f q).1 else (f q).1 - 1 := rfl
-  have hl : ∀ j : Fin (a + m), (systematicColLift r₀ j).1 =
-    if j.1 < r₀.1 then j.1 else j.1 + 1 := fun _ ↦ rfl
+  have hd : (systematicColDrop r₀ f hne q).val =
+    if (f q).val < r₀.val then (f q).val else (f q).val - 1 := rfl
+  have hl : ∀ j : Fin (a + m), (systematicColLift r₀ j).val =
+    if j.val < r₀.val then j.val else j.val + 1 := fun _ ↦ rfl
   have := hne q; rw [hl, hd]; split_ifs <;> omega
 
 private lemma linearIndepOn_col_of_forall_det_submatrix_ne_zero {F : Type*} [Field F] {a m : ℕ}
@@ -574,9 +581,9 @@ theorem det_submatrix_systematicParityCheck_ne_zero {C : Matrix (Fin a) (Fin m) 
   | zero => simp
   | succ a ih =>
     let A : Matrix (Fin (a + 1)) (Fin (a + 1)) F := (systematicParityCheck C).submatrix id f
-    by_cases hex : ∃ k₀ : Fin (a + 1), (f k₀).1 < a + 1
+    by_cases hex : ∃ k₀ : Fin (a + 1), (f k₀).val < a + 1
     · obtain ⟨k₀, hk₀⟩ := hex
-      let r₀ : Fin (a + 1) := ⟨(f k₀).1, hk₀⟩
+      let r₀ : Fin (a + 1) := ⟨(f k₀).val, hk₀⟩
       have hcol_k₀ : ∀ i : Fin (a + 1), A i k₀ = if i = r₀ then 1 else 0 := fun i ↦ by
         simp [A, hk₀, r₀, Fin.ext_iff]
       have hdet_A : A.det =
@@ -586,7 +593,7 @@ theorem det_submatrix_systematicParityCheck_ne_zero {C : Matrix (Fin a) (Fin m) 
         · intro i _ hi; simp [hcol_k₀ i, hi]
         · simp
       change A.det ≠ 0; rw [hdet_A]; refine mul_ne_zero (pow_ne_zero _ (by norm_num)) ?_
-      have hne_fk₀ : ∀ q : Fin a, (f (k₀.succAbove q)).1 ≠ r₀.1 := fun q hval ↦
+      have hne_fk₀ : ∀ q : Fin a, (f (k₀.succAbove q)).val ≠ r₀.val := fun q hval ↦
         Fin.succAbove_ne k₀ q (f.injective (Fin.ext hval))
       let g := systematicColDrop r₀ (k₀.succAboveEmb.trans f) hne_fk₀
       let C' : Matrix (Fin a) (Fin m) F := C.submatrix r₀.succAbove id
@@ -599,9 +606,9 @@ theorem det_submatrix_systematicParityCheck_ne_zero {C : Matrix (Fin a) (Fin m) 
       rw [hsub_eq]; exact ih hC' g
     · push Not at hex
       let g : Fin (a + 1) ↪ Fin m :=
-        ⟨fun k ↦ ⟨(f k).1 - (a + 1), by have := (f k).2; have := hex k; omega⟩,
+        ⟨fun k ↦ ⟨(f k).val - (a + 1), by have := (f k).isLt; have := hex k; omega⟩,
           fun k₁ k₂ hk ↦ f.injective (Fin.ext (by
-            have hval : (f k₁).1 - (a + 1) = (f k₂).1 - (a + 1) := congrArg Fin.val hk
+            have hval : (f k₁).val - (a + 1) = (f k₂).val - (a + 1) := congrArg Fin.val hk
             have := hex k₁; have := hex k₂; omega))⟩
       have hA_eq : A = C.submatrix (Function.Embedding.refl _) g := by
         ext i k; exact systematicParityCheck_apply_ge C i (hex k)
@@ -655,7 +662,7 @@ theorem isTotallyNonsingular_of_forall_det_submatrix_systematicParityCheck_ne_ze
       let C' : Matrix (Fin a) (Fin m) F := C.submatrix r₀.succAbove id
       have hC' : IsTotallyNonsingular C' := ih fun g ↦ by
         let fn : Fin (a + 1) → Fin (a + 1 + m) :=
-          Fin.cases ⟨r₀.1, by have := r₀.2; omega⟩ fun q ↦ systematicColLift r₀ (g q)
+          Fin.cases ⟨r₀.val, by have := r₀.isLt; omega⟩ fun q ↦ systematicColLift r₀ (g q)
         let f : Fin (a + 1) ↪ Fin (a + 1 + m) := ⟨fn, fun u₁ u₂ hu ↦ by
           rcases Fin.eq_zero_or_eq_succ u₁ with rfl | ⟨q₁, rfl⟩ <;>
             rcases Fin.eq_zero_or_eq_succ u₂ with rfl | ⟨q₂, rfl⟩
@@ -665,8 +672,8 @@ theorem isTotallyNonsingular_of_forall_det_submatrix_systematicParityCheck_ne_ze
           · exact congrArg Fin.succ (g.injective ((systematicColLift r₀).injective hu))⟩
         let A := (systematicParityCheck C).submatrix id f
         have hcol0 : ∀ i : Fin (a + 1), A i 0 = if i = r₀ then 1 else 0 := fun i ↦ by
-          have hf0 : (f 0).1 = r₀.1 := rfl
-          have hf0_lt : (f 0).1 < a + 1 := by rw [hf0]; exact r₀.2
+          have hf0 : (f 0).val = r₀.val := rfl
+          have hf0_lt : (f 0).val < a + 1 := by rw [hf0]; exact r₀.isLt
           simp [A, systematicParityCheck_apply_lt C i hf0_lt, hf0, Fin.ext_iff]
         have hdet_A : A.det = (-1 : F) ^ (r₀ : ℕ) * (A.submatrix r₀.succAbove Fin.succ).det := by
           rw [Matrix.det_succ_column A 0, Finset.sum_eq_single r₀]
@@ -677,7 +684,7 @@ theorem isTotallyNonsingular_of_forall_det_submatrix_systematicParityCheck_ne_ze
             (systematicParityCheck C').submatrix id g := by
           rw [← systematicParityCheck_submatrix_succAbove]; rfl
         intro h0; apply hdet f; change A.det = 0; rw [hdet_A, hsub, h0, mul_zero]
-      have hne : ∀ u : Fin k, (ρ u).1 ≠ r₀.1 := fun u h ↦ hr₀ ⟨u, Fin.ext h⟩
+      have hne : ∀ u : Fin k, (ρ u).val ≠ r₀.val := fun u h ↦ hr₀ ⟨u, Fin.ext h⟩
       let ρ' : Fin k ↪ Fin a := systematicColDrop (m := 0) r₀ ρ hne
       have hρ' : ∀ u : Fin k, r₀.succAbove (ρ' u) = ρ u := fun u ↦ Fin.ext <| by
         rw [val_succAbove_eq]; exact congrArg Fin.val (systematicColLift_drop (m := 0) r₀ ρ hne u)
@@ -689,12 +696,12 @@ theorem isTotallyNonsingular_of_forall_det_submatrix_systematicParityCheck_ne_ze
       subst hk
       let π : Equiv.Perm (Fin (a + 1)) := Equiv.ofBijective ρ hbij
       let f : Fin (a + 1) ↪ Fin (a + 1 + m) :=
-        ⟨fun u ↦ ⟨a + 1 + (κ u).1, by have := (κ u).2; omega⟩, fun u₁ u₂ hu ↦
+        ⟨fun u ↦ ⟨a + 1 + (κ u).val, by have := (κ u).isLt; omega⟩, fun u₁ u₂ hu ↦
           κ.injective (Fin.ext (by have := congrArg Fin.val hu; dsimp only at this; omega))⟩
       have hf_eq : (systematicParityCheck C).submatrix id f = C.submatrix id κ := by
         ext i u; rw [Matrix.submatrix_apply, id_eq,
-          systematicParityCheck_apply_ge C i (j := f u) (Nat.le_add_right (a + 1) (κ u).1)]
-        exact congrArg (C i) (Fin.ext (Nat.add_sub_cancel_left (a + 1) (κ u).1))
+          systematicParityCheck_apply_ge C i (j := f u) (Nat.le_add_right (a + 1) (κ u).val)]
+        exact congrArg (C i) (Fin.ext (Nat.add_sub_cancel_left (a + 1) (κ u).val))
       have hdet_id : (C.submatrix id κ).det ≠ 0 := by rw [← hf_eq]; exact hdet f
       have hperm : C.submatrix ρ κ = (C.submatrix id κ).submatrix π id := rfl
       rw [hperm, Matrix.det_permute]
@@ -747,13 +754,14 @@ coordinates by its restriction to the complement `sᶜ`. -/
 theorem injective_restrict_compl_checkedBy_systematicParityCheck {C : Matrix (Fin a) (Fin m) F}
     (hC : IsTotallyNonsingular C) {s : Set (Fin (a + m))} (hs : s.ncard ≤ a) :
     Function.Injective
-      (fun x : (systematicParityCheck C).checkedBy ↦ fun i : (sᶜ : Set (Fin (a + m))) ↦ x.1 i) := by
+      (fun x : (systematicParityCheck C).checkedBy ↦ fun i : (sᶜ : Set (Fin (a +
+          m))) ↦ x.val i) := by
   intro x y hxy; apply Subtype.ext; ext i
   by_cases his : i ∈ s
   · classical
-    let z : Fin (a + m) → F := x.1 - y.1
+    let z : Fin (a + m) → F := x.val - y.val
     have hz : systematicParityCheck C *ᵥ z = 0 :=
-      Matrix.mem_checkedBy_iff.mp (Submodule.sub_mem _ x.2 y.2)
+      Matrix.mem_checkedBy_iff.mp (Submodule.sub_mem _ x.property y.property)
     have hli := (linearIndepOn_iff'.mp (linearIndepOn_col_systematicParityCheck hC hs))
       s.toFinset z (by simp)
     have hsum : ∑ j ∈ s.toFinset, z j • (systematicParityCheck C).col j = 0 := by
@@ -796,7 +804,7 @@ theorem det_submatrix_twistedSystematicParityCheck_ne_zero (ha : 0 < a) (hm : 0 
           rw [Matrix.det_succ_column (H.submatrix id f) k₀,
             Matrix.det_succ_column (H₀.submatrix id f) k₀]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hfk₀_lt : (f k₀).1 + 1 < r + 1 + m := by rw [hk₀]; dsimp only [j_zero]; omega
+          have hfk₀_lt : (f k₀).val + 1 < r + 1 + m := by rw [hk₀]; dsimp only [j_zero]; omega
           have hentry : H i (f k₀) = H₀ i (f k₀) :=
             twistedSystematicParityCheck_apply_of_col_lt C α i hfk₀_lt
           by_cases hi0 : i = 0
@@ -807,7 +815,7 @@ theorem det_submatrix_twistedSystematicParityCheck_ne_zero (ha : 0 < a) (hm : 0 
               exact twistedSystematicParityCheck_apply_of_row_ne_zero C α (by simp) _
             simp only [Matrix.submatrix_apply, id_eq, hentry, hminor_eq]
           · have hzero_entry : H₀ i (f k₀) = 0 := by
-              have hi_ne : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+              have hi_ne : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
               dsimp only [H₀, Matrix.map_apply]
               rw [hk₀, systematicParityCheck_apply_lt C i (by simp [j_zero])]; simp [j_zero, hi_ne]
             simp only [Matrix.submatrix_apply, id_eq, hentry, hzero_entry, mul_zero, zero_mul]
@@ -821,11 +829,11 @@ theorem det_submatrix_twistedSystematicParityCheck_ne_zero (ha : 0 < a) (hm : 0 
           simpa [Matrix.submatrix_apply, htw] using hα
         · intro i k hik
           simp only [Matrix.submatrix_apply, id_eq, H, twistedSystematicParityCheck_apply]
-          have hnot : ¬ (i.1 = 0 ∧ (f k).1 + 1 = r + 1 + m) := fun ⟨hi0, _hfk⟩ ↦
+          have hnot : ¬ (i.val = 0 ∧ (f k).val + 1 = r + 1 + m) := fun ⟨hi0, _hfk⟩ ↦
             hik <| Prod.ext (Fin.ext hi0) <| f.injective <| by
               rw [hk_last]; exact Fin.ext (by dsimp only [j_last]; omega)
           simp only [hnot, ↓reduceIte]; exact ⟨systematicParityCheck C i (f k), rfl⟩
-        · have hne0 : ∀ q : Fin r, (f (k_last.succAbove q)).1 ≠ (0 : Fin (r + 1)).1 := fun q h ↦
+        · have hne0 : ∀ q : Fin r, (f (k_last.succAbove q)).val ≠ (0 : Fin (r + 1)).val := fun q h ↦
             hzero ⟨k_last.succAbove q, Fin.ext h⟩
           let g := systematicColDrop 0 (k_last.succAboveEmb.trans f) hne0
           let C' : Matrix (Fin r) (Fin m) K := C.submatrix Fin.succ id
@@ -845,8 +853,8 @@ theorem det_submatrix_twistedSystematicParityCheck_ne_zero (ha : 0 < a) (hm : 0 
     · have hsub_eq : H.submatrix id f = H₀.submatrix id f := by
         ext i k
         have hfk_ne : f k ≠ j_last := fun h ↦ hlast ⟨k, h⟩
-        have hfk_lt : (f k).1 + 1 < r + 1 + m := by
-          have := (f k).2; have : (f k).1 ≠ r + m := fun hv ↦ hfk_ne (Fin.ext hv); omega
+        have hfk_lt : (f k).val + 1 < r + 1 + m := by
+          have := (f k).isLt; have : (f k).val ≠ r + m := fun hv ↦ hfk_ne (Fin.ext hv); omega
         exact twistedSystematicParityCheck_apply_of_col_lt C α i hfk_lt
       change (H.submatrix id f).det ≠ 0; rwa [hsub_eq]
 
@@ -864,7 +872,8 @@ theorem linearIndependent_row_twistedSystematicParityCheck (hm : 0 < m)
     (C : Matrix (Fin a) (Fin m) K) (α : L) :
     LinearIndependent L (twistedSystematicParityCheck C α).row := by
   refine linearIndependent_row_of_submatrix_castAdd_eq_one ?_; ext i j
-  have hj_lt : (Fin.castAdd m j).1 + 1 < a + m := by have := j.2; simp only [Fin.val_castAdd]; omega
+  have hj_lt : (Fin.castAdd m j).val + 1 < a + m := by
+      have := j.isLt; simp only [Fin.val_castAdd]; omega
   rw [Matrix.submatrix_apply, id_eq, twistedSystematicParityCheck_apply_of_col_lt C α i hj_lt]
   simp [Matrix.one_apply, apply_ite (algebraMap K L), Fin.ext_iff]
 
@@ -938,7 +947,7 @@ theorem exists_cauchyMatrix_isTotallyNonsingular_of_le_enatCard {r c : ℕ}
     isTotallyNonsingular_cauchySubMatrix
       (emb.injective.comp (Fin.castAdd_injective r c))
       (emb.injective.comp (Fin.natAdd_injective c r)) fun i j h ↦ ?_⟩
-  have hval := congrArg Fin.val (emb.injective h); have := i.2
+  have hval := congrArg Fin.val (emb.injective h); have := i.isLt
   simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; omega
 
 /-- **Standard Cauchy existence of totally nonsingular matrices** (finite field): over a finite
@@ -953,17 +962,17 @@ theorem exists_cauchyMatrix_isTotallyNonsingular_of_le_natCard [Finite F] {r c :
 column `c`. -/
 def extendedCauchyMatrix {r c : ℕ} (x : Fin r → F) (y : Fin c → F) :
     Matrix (Fin r) (Fin (c + 1)) F :=
-  Matrix.of fun i j ↦ if h : j.1 < c then (x i - y ⟨j.1, h⟩)⁻¹ else 1
+  Matrix.of fun i j ↦ if h : j.val < c then (x i - y ⟨j.val, h⟩)⁻¹ else 1
 
 /-- Definitional unfolding of `PaperLib.Matrix.extendedCauchyMatrix`. -/
 theorem extendedCauchyMatrix_def {r c : ℕ} (x : Fin r → F) (y : Fin c → F) :
     extendedCauchyMatrix x y =
-      Matrix.of fun i j ↦ if h : j.1 < c then (x i - y ⟨j.1, h⟩)⁻¹ else 1 := by rfl
+      Matrix.of fun i j ↦ if h : j.val < c then (x i - y ⟨j.val, h⟩)⁻¹ else 1 := by rfl
 
 @[simp, grind =]
 theorem extendedCauchyMatrix_apply_lt {r c : ℕ} (x : Fin r → F) (y : Fin c → F)
-    (i : Fin r) {j : Fin (c + 1)} (h : j.1 < c) :
-    extendedCauchyMatrix x y i j = (x i - y ⟨j.1, h⟩)⁻¹ := by simp [extendedCauchyMatrix, h]
+    (i : Fin r) {j : Fin (c + 1)} (h : j.val < c) :
+    extendedCauchyMatrix x y i j = (x i - y ⟨j.val, h⟩)⁻¹ := by simp [extendedCauchyMatrix, h]
 
 @[simp, grind =]
 theorem extendedCauchyMatrix_apply_last {r c : ℕ} (x : Fin r → F) (y : Fin c → F) (i : Fin r) :
@@ -1007,8 +1016,8 @@ theorem det_extendedCauchyMatrix {c : ℕ} {x : Fin (c + 1) → F} {y : Fin c �
       (x (Fin.last c) - x u.castSucc) * ((Matrix.of fun u v : Fin c ↦
         (x (Fin.last c) - y v)⁻¹ * Matrix.cauchySubMatrix (x ∘ Fin.castSucc) y u v) u v) := by
     ext u v
-    have hv : v.castSucc.1 < c := v.2
-    have hveq : (⟨v.castSucc.1, hv⟩ : Fin c) = v := Fin.ext rfl
+    have hv : v.castSucc.val < c := v.isLt
+    have hveq : (⟨v.castSucc.val, hv⟩ : Fin c) = v := Fin.ext rfl
     simp only [Matrix.submatrix_apply, hA_cast, M, extendedCauchyMatrix_apply_lt _ _ _ hv,
       hveq, Matrix.of_apply, Matrix.cauchySubMatrix_apply, Function.comp_apply]
     have h1 : x u.castSucc - y v ≠ 0 := sub_ne_zero.mpr (hxy _ _)
@@ -1066,11 +1075,11 @@ theorem isTotallyNonsingular_extendedCauchyMatrix {r c : ℕ} {x : Fin r → F} 
       let π : Equiv.Perm (Fin (n + 1)) := Equiv.swap k₀ (Fin.last n)
       have hne : ∀ s : Fin n, π s.castSucc ≠ k₀ := fun s h ↦ Fin.castSucc_ne_last s
         (π.injective (h.trans (Equiv.swap_apply_right k₀ (Fin.last n)).symm))
-      have hg_lt : ∀ s : Fin n, (g (π s.castSucc)).1 < c := fun s ↦
+      have hg_lt : ∀ s : Fin n, (g (π s.castSucc)).val < c := fun s ↦
         Fin.val_lt_last fun h ↦ hne s (g.injective (h.trans hk₀.symm))
-      let g' : Fin n ↪ Fin c := ⟨fun s ↦ ⟨(g (π s.castSucc)).1, hg_lt s⟩, fun s₁ s₂ hs ↦
+      let g' : Fin n ↪ Fin c := ⟨fun s ↦ ⟨(g (π s.castSucc)).val, hg_lt s⟩, fun s₁ s₂ hs ↦
         Fin.castSucc_inj.mp (π.injective (g.injective (Fin.ext (congrArg (Fin.val (n := c)) hs))))⟩
-      have hg'_app : ∀ s : Fin n, g' s = ⟨(g (π s.castSucc)).1, hg_lt s⟩ := fun _ ↦ rfl
+      have hg'_app : ∀ s : Fin n, g' s = ⟨(g (π s.castSucc)).val, hg_lt s⟩ := fun _ ↦ rfl
       have hperm_eq : ((extendedCauchyMatrix x y).submatrix f g).submatrix id π =
           extendedCauchyMatrix (x ∘ f) (y ∘ g') := by
         ext i j; refine Fin.lastCases ?_ (fun s ↦ ?_) j
@@ -1088,10 +1097,10 @@ theorem isTotallyNonsingular_extendedCauchyMatrix {r c : ℕ} {x : Fin r → F} 
       have hperm_det := Matrix.det_permute' π ((extendedCauchyMatrix x y).submatrix f g)
       rw [hperm_eq] at hperm_det
       intro h0; rw [h0, mul_zero] at hperm_det; exact hdet_ext hperm_det
-  · have hg_lt : ∀ k : Fin m, (g k).1 < c := fun k ↦ Fin.val_lt_last fun h ↦ hlast ⟨k, h⟩
-    let g' : Fin m ↪ Fin c := ⟨fun k ↦ ⟨(g k).1, hg_lt k⟩, fun k₁ k₂ hk ↦
+  · have hg_lt : ∀ k : Fin m, (g k).val < c := fun k ↦ Fin.val_lt_last fun h ↦ hlast ⟨k, h⟩
+    let g' : Fin m ↪ Fin c := ⟨fun k ↦ ⟨(g k).val, hg_lt k⟩, fun k₁ k₂ hk ↦
       g.injective (Fin.ext (congrArg (Fin.val (n := c)) hk))⟩
-    have hg'_app : ∀ k : Fin m, g' k = ⟨(g k).1, hg_lt k⟩ := fun _ ↦ rfl
+    have hg'_app : ∀ k : Fin m, g' k = ⟨(g k).val, hg_lt k⟩ := fun _ ↦ rfl
     have hsub : (extendedCauchyMatrix x y).submatrix f g =
         Matrix.cauchySubMatrix (x ∘ f) (y ∘ g') := by
       ext a b; simp [hg'_app, hg_lt b, Matrix.cauchySubMatrix_apply]
@@ -1110,8 +1119,9 @@ theorem explicitSuperregularMatrix_def {r c : ℕ} (emb : Fin (r + c) ↪ F) :
 
 @[simp, grind =]
 theorem explicitSuperregularMatrix_apply_lt {r c : ℕ} (emb : Fin (r + c) ↪ F)
-    (i : Fin r) {j : Fin (c + 1)} (h : j.1 < c) :
-    explicitSuperregularMatrix emb i j = (emb (Fin.castAdd c i) - emb (Fin.natAdd r ⟨j.1, h⟩))⁻¹ :=
+    (i : Fin r) {j : Fin (c + 1)} (h : j.val < c) :
+    explicitSuperregularMatrix emb i j =
+        (emb (Fin.castAdd c i) - emb (Fin.natAdd r ⟨j.val, h⟩))⁻¹ :=
   extendedCauchyMatrix_apply_lt _ _ i h
 
 @[simp, grind =]
@@ -1125,7 +1135,7 @@ theorem isTotallyNonsingular_explicitSuperregularMatrix {r c : ℕ} (emb : Fin (
   refine isTotallyNonsingular_extendedCauchyMatrix
     (emb.injective.comp (Fin.castAdd_injective r c))
     (emb.injective.comp (Fin.natAdd_injective c r)) fun i j h ↦ ?_
-  have hval := congrArg Fin.val (emb.injective h); have := i.2
+  have hval := congrArg Fin.val (emb.injective h); have := i.isLt
   simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; omega
 
 /-- Over any field `F` (finite or infinite) with `0 < m` and
@@ -1182,7 +1192,7 @@ theorem exists_systematicParityCheck_isMDS_of_le_enatCard [DecidableEq F] {a c :
         (∀ s : Set (Fin (a + c)), s.ncard ≤ a → LinearIndepOn F (systematicParityCheck C).col s) ∧
         (∀ s : Set (Fin (a + c)), s.ncard ≤ a →
           Function.Injective (fun x : (systematicParityCheck C).checkedBy ↦
-            fun i : (sᶜ : Set (Fin (a + c))) ↦ x.1 i)) := by
+            fun i : (sᶜ : Set (Fin (a + c))) ↦ x.val i)) := by
   obtain ⟨C, hC⟩ := exists_isTotallyNonsingular_of_le_enatCard hc hcard
   exact ⟨C, hC, isMDS_checkedBy_systematicParityCheck hc hC,
     finrank_checkedBy_systematicParityCheck C,
@@ -1204,7 +1214,7 @@ theorem exists_systematicParityCheck_isMDS_of_le_natCard [Finite F] [DecidableEq
         (∀ s : Set (Fin (a + c)), s.ncard ≤ a → LinearIndepOn F (systematicParityCheck C).col s) ∧
         (∀ s : Set (Fin (a + c)), s.ncard ≤ a →
           Function.Injective (fun x : (systematicParityCheck C).checkedBy ↦
-            fun i : (sᶜ : Set (Fin (a + c))) ↦ x.1 i)) :=
+            fun i : (sᶜ : Set (Fin (a + c))) ↦ x.val i)) :=
   exists_systematicParityCheck_isMDS_of_le_enatCard hc
     (by rw [ENat.card_eq_coe_natCard]; exact_mod_cast hcard)
 
@@ -1216,13 +1226,13 @@ section Witnesses
 
 /-- Concrete `2 × 2` extended Cauchy matrix over `ZMod 3` (`r = 2`, `c = 1`, `r + c = 3`). -/
 def zmodThreeExtendedCauchy2 : Matrix (Fin 2) (Fin 2) (ZMod 3) :=
-  explicitSuperregularMatrix ⟨fun i : Fin (2 + 1) ↦ (i.1 : ZMod 3), fun a b hab ↦ by
+  explicitSuperregularMatrix ⟨fun i : Fin (2 + 1) ↦ (i.val : ZMod 3), fun a b hab ↦ by
     fin_cases a <;> fin_cases b <;> revert hab <;> decide⟩
 
 /-- Definitional unfolding of `PaperLib.Matrix.zmodThreeExtendedCauchy2`. -/
 theorem zmodThreeExtendedCauchy2_def :
     zmodThreeExtendedCauchy2 = explicitSuperregularMatrix
-      ⟨fun i : Fin (2 + 1) ↦ (i.1 : ZMod 3), fun a b hab ↦ by
+      ⟨fun i : Fin (2 + 1) ↦ (i.val : ZMod 3), fun a b hab ↦ by
         fin_cases a <;> fin_cases b <;> revert hab <;> decide⟩ := by rfl
 
 /-- Positive non-vacuity witness: `zmodThreeExtendedCauchy2` is totally nonsingular. -/

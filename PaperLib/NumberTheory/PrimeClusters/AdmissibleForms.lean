@@ -36,6 +36,11 @@ quantitative refinement with unconditional base cases and non-admissibility shar
   `Nat.dicksonPrimeClustersConjecture_of_quantitativeDicksonConjecture`,
   `Nat.frequently_prime_add_const`, `Nat.exists_prime_shifts_of_one_le_delta`,
   `Nat.not_forall_prime_add_zero_one`, and `Nat.not_frequently_forall_prime_add_zero_one`.
+
+## References
+
+* Yong-Gao Chen, Yuchen Ding, *Quantitative results of the Romanov type representation
+  functions*, arXiv:2204.12287 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -382,25 +387,26 @@ private noncomputable def siftedFamilyChain {s : ℕ} (u v : Fin s → ℤ)
   | 0 => ⟨Finset.univ, Fintype.card_fin s⟩
   | k + 1 =>
     let prev := siftedFamilyChain u v hcop k
-    let step := exists_sifted_subset hcop (Nat.prime_nth_prime k) prev.1
-    ⟨step.choose, by rw [step.choose_spec.2.1, prev.2]; rfl⟩
+    let step := exists_sifted_subset hcop (Nat.prime_nth_prime k) prev.val
+    ⟨step.choose, by rw [step.choose_spec.2.1, prev.property]; rfl⟩
 
 private lemma siftedFamilyChain_succ_subset {s : ℕ} (u v : Fin s → ℤ)
     (hcop : ∀ j : Fin s, IsCoprime (u j) (v j)) (k : ℕ) :
-    (siftedFamilyChain u v hcop (k + 1)).1 ⊆ (siftedFamilyChain u v hcop k).1 :=
-  (exists_sifted_subset hcop (Nat.prime_nth_prime k) (siftedFamilyChain u v hcop k).1).choose_spec.1
+    (siftedFamilyChain u v hcop (k + 1)).val ⊆ (siftedFamilyChain u v hcop k).val :=
+  (exists_sifted_subset hcop (Nat.prime_nth_prime k)
+      (siftedFamilyChain u v hcop k).val).choose_spec.1
 
 private lemma siftedFamilyChain_antitone {s : ℕ} (u v : Fin s → ℤ)
     (hcop : ∀ j : Fin s, IsCoprime (u j) (v j)) :
-    Antitone (fun k ↦ (siftedFamilyChain u v hcop k).1) :=
+    Antitone (fun k ↦ (siftedFamilyChain u v hcop k).val) :=
   antitone_nat_of_succ_le (siftedFamilyChain_succ_subset u v hcop)
 
 private lemma siftedFamilyChain_exists_not_dvd {s : ℕ} (u v : Fin s → ℤ)
     (hcop : ∀ j : Fin s, IsCoprime (u j) (v j)) (k : ℕ) :
-    ∃ m : ℤ, ∀ j ∈ (siftedFamilyChain u v hcop (k + 1)).1,
+    ∃ m : ℤ, ∀ j ∈ (siftedFamilyChain u v hcop (k + 1)).val,
       ¬ ((Nat.nth Nat.Prime k : ℤ) ∣ u j * m + v j) :=
   (exists_sifted_subset hcop (Nat.prime_nth_prime k)
-    (siftedFamilyChain u v hcop k).1).choose_spec.2.2
+    (siftedFamilyChain u v hcop k).val).choose_spec.2.2
 
 private lemma exists_prod_primesLE_ge_div_log :
     ∃ c : ℝ, 0 < c ∧ ∀ P : ℕ, 2 ≤ P →
@@ -523,8 +529,8 @@ theorem exists_admissible_subfamily_of_coprime :
       simp [siftedCardSeq, Nat.nth_prime_zero_eq_two]
     omega
   have hP_le_s : P ≤ s := hP_le_succ.trans hℓ_le
-  let S_t := (siftedFamilyChain u v hcop t).1
-  have hS_t_card : S_t.card = ℓ := (siftedFamilyChain u v hcop t).2
+  let S_t := (siftedFamilyChain u v hcop t).val
+  have hS_t_card : S_t.card = ℓ := (siftedFamilyChain u v hcop t).property
   let emb : Fin ℓ ↪ Fin s := (S_t.orderEmbOfFin hS_t_card).toEmbedding
   have hemb_mem : ∀ r : Fin ℓ, emb r ∈ S_t := fun r ↦ S_t.orderEmbOfFin_mem hS_t_card r
   refine ⟨ℓ, emb, hℓ_pos, ?_, ?_⟩
@@ -552,7 +558,7 @@ theorem exists_admissible_subfamily_of_coprime :
     by_cases hkt : k < t
     · obtain ⟨m, hm⟩ := siftedFamilyChain_exists_not_dvd u v hcop k
       rw [hpk] at hm
-      have hsub : S_t ⊆ (siftedFamilyChain u v hcop (k + 1)).1 :=
+      have hsub : S_t ⊆ (siftedFamilyChain u v hcop (k + 1)).val :=
         siftedFamilyChain_antitone u v hcop (by omega : k + 1 ≤ t)
       exact ⟨m, fun r ↦ hm (emb r) (hsub (hemb_mem r))⟩
     · have hlt_p : ℓ < p := by

@@ -144,10 +144,6 @@ theorem riemannZeta_real_le {α : ℝ} (hα : 0 < α) :
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The unit ideal has absolute norm `1`, so `1 ≤ dedekindZetaCoeff K 1`. -/
-private theorem one_le_dedekindZetaCoeff_one : 1 ≤ dedekindZetaCoeff K 1 := by
-  rw [← card_normFiber_eq_dedekindZetaCoeff K one_ne_zero, normFiber_one, Finset.card_singleton]
-
 /-- For real `σ > 1`, `dedekindZeta K σ` is real and at least `1`. -/
 theorem dedekindZeta_real_ge_one {σ : ℝ} (hσ : 1 < σ) :
     (dedekindZeta K (σ : ℂ)).im = 0 ∧ 1 ≤ (dedekindZeta K (σ : ℂ)).re := by
@@ -177,8 +173,7 @@ theorem dedekindZeta_real_ge_one {σ : ℝ} (hσ : 1 < σ) :
   rw [Complex.ofReal_re]
   have h1 : (1 : ℝ) ≤ (if (1 : ℕ) = 0 then (0 : ℝ)
       else (dedekindZetaCoeff K 1 : ℝ) / ((1 : ℕ) : ℝ) ^ σ) := by
-    simp only [one_ne_zero, ↓reduceIte, Nat.cast_one, Real.one_rpow, div_one]
-    exact_mod_cast one_le_dedekindZetaCoeff_one (K := K)
+    simp [dedekindZetaCoeff_one]
   exact h1.trans (hreal_sum.le_tsum 1 fun n _ ↦ by split_ifs <;> positivity)
 
 /-- **Real Euler-product comparison**: for every number field `K` and real `σ > 1`,
@@ -1049,7 +1044,7 @@ theorem siegel_lang_residue_lower_bound_of_bound {B : ℝ} (hB1 : 1 ≤ B)
         exact Nat.lt_floor_add_one _
       calc (5 / 6 : ℝ) ^ M
           ≤ (Real.exp (-(1 / 6 : ℝ))) ^ M := pow_le_pow_left₀ (by norm_num) hexp1 M
-        _ = Real.exp (-(M : ℝ) / 6) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-(M : ℝ) / 6) := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (-Real.log (48 * B)) := Real.exp_le_exp.mpr (by linarith)
         _ = (48 * B)⁻¹ := by rw [Real.exp_neg, Real.exp_log (by linarith)]
     rw [Real.norm_eq_abs] at htsum_bound
@@ -1078,7 +1073,7 @@ theorem siegel_lang_residue_lower_bound_of_bound {B : ℝ} (hB1 : 1 ≤ B)
     have h1β_le1 : 1 - β ≤ 1 := by linarith
     calc z₀ ^ M
         ≤ (Real.exp (1 - β)) ^ M := pow_le_pow_left₀ hz0_nonneg hz0_exp M
-      _ = Real.exp ((M : ℝ) * (1 - β)) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((M : ℝ) * (1 - β)) := by rw [← Real.exp_natCast_mul]
       _ ≤ Real.exp (1 + 6 * (1 - β) * Real.log (48 * B)) := by
           refine Real.exp_le_exp.mpr ?_
           nlinarith

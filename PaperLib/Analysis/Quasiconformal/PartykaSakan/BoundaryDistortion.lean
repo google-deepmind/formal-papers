@@ -918,16 +918,18 @@ theorem boundary_chord_distortion_of_isQuasiconformalDiffeoOn_unitBall {K : ℝ}
     let e : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 :=
       Continuous.homeoOfEquivCompactToT2
         (f := Equiv.ofBijective (fun z : closedBall (0 : ℂ) 1 ↦
-          (⟨F z.1, hF_bij.mapsTo z.2⟩ : closedBall (0 : ℂ) 1))
-          ⟨fun z₁ z₂ h ↦ Subtype.ext (hF_bij.injOn z₁.2 z₂.2 (congrArg Subtype.val h)),
-            fun w ↦ let ⟨z, hz, hfz⟩ := hF_bij.surjOn w.2; ⟨⟨z, hz⟩, Subtype.ext hfz⟩⟩)
-        (by exact (hF_cont.domRestrict.subtype_mk fun z ↦ hF_bij.mapsTo z.2))
-    have hG_eq_e : ∀ w : closedBall (0 : ℂ) 1, G w.1 = (e.symm w).1 := fun w ↦ by
-      have h1 : F (e.symm w).1 = w.1 := congrArg Subtype.val (e.apply_symm_apply w)
-      exact hF_bij.injOn (hG_bij.mapsTo w.2) (e.symm w).2 (by rw [hF_bij.invOn_invFunOn.2 w.2, h1])
+          (⟨F z.val, hF_bij.mapsTo z.property⟩ : closedBall (0 : ℂ) 1))
+          ⟨fun z₁ z₂ h ↦ Subtype.ext (hF_bij.injOn z₁.property z₂.property
+              (congrArg Subtype.val h)),
+            fun w ↦ let ⟨z, hz, hfz⟩ := hF_bij.surjOn w.property; ⟨⟨z, hz⟩, Subtype.ext hfz⟩⟩)
+        (by exact (hF_cont.domRestrict.subtype_mk fun z ↦ hF_bij.mapsTo z.property))
+    have hG_eq_e : ∀ w : closedBall (0 : ℂ) 1, G w.val = (e.symm w).val := fun w ↦ by
+      have h1 : F (e.symm w).val = w.val := congrArg Subtype.val (e.apply_symm_apply w)
+      exact hF_bij.injOn (hG_bij.mapsTo w.property) (e.symm w).property
+          (by rw [hF_bij.invOn_invFunOn.2 w.property, h1])
     rw [continuousOn_iff_continuous_domRestrict]
-    have hc : Continuous (fun w : closedBall (0 : ℂ) 1 ↦ (e.symm w).1) :=
-      continuous_subtype_val.comp e.symm.continuous
+    have hc : Continuous (fun w : closedBall (0 : ℂ) 1 ↦ (e.symm w).val) :=
+      continuous_subtypeVal.comp e.symm.continuous
     exact hc.congr fun w ↦ (hG_eq_e w).symm
   have hG_eq : Set.EqOn G g (ball (0 : ℂ) 1) := fun w hw ↦ by
     have h1 : g w ∈ ball (0 : ℂ) 1 := hg.2.2.2.1.mapsTo hw

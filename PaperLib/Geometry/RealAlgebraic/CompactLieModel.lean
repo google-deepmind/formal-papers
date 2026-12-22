@@ -59,6 +59,8 @@ closed orbit-type strata is realized as a compact semialgebraic subset of Euclid
   ihrer Grenzgebiete 36, Springer, 1998.
 * G. W. Schwarz, *Smooth functions invariant under the action of a compact Lie group*, Topology
   14 (1975), 63–68.
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,9 +117,9 @@ private lemma exists_finset_subset_ideal_span_eq {R : Type*} [CommRing R] [IsNoe
     (S : Set R) : ∃ F : Finset R, (F : Set R) ⊆ S ∧ Ideal.span (F : Set R) = Ideal.span S := by
   classical
   obtain ⟨T, hT⟩ := IsNoetherian.noetherian (Ideal.span S)
-  have hsub : ∀ t : T, ∃ G : Finset R, (G : Set R) ⊆ S ∧ t.1 ∈ Ideal.span (G : Set R) := fun t ↦
-    Submodule.mem_span_finite_of_mem_span (show t.1 ∈ Ideal.span S by
-      rw [← hT]; exact Ideal.subset_span t.2)
+  have hsub : ∀ t : T, ∃ G : Finset R, (G : Set R) ⊆ S ∧ t.val ∈ Ideal.span (G : Set R) := fun t ↦
+    Submodule.mem_span_finite_of_mem_span (show t.val ∈ Ideal.span S by
+      rw [← hT]; exact Ideal.subset_span t.property)
   choose G hG_sub hG_mem using hsub
   have hU : (Finset.univ.biUnion G : Set R) ⊆ S := by
     intro x hx
@@ -237,13 +239,13 @@ private lemma continuous_realifyMatrix (D : ℕ) : Continuous (realifyMatrix (D 
 
 private def unitaryToOrthogonalHom (D : ℕ) :
     Matrix.unitaryGroup (Fin D) ℂ →* Matrix.orthogonalGroup (Fin (D + D)) ℝ where
-  toFun U := ⟨realifyMatrix U.1, by
+  toFun U := ⟨realifyMatrix U.val, by
     rw [Matrix.mem_orthogonalGroup_iff', realifyMatrix_conjTranspose, ← realifyMatrix_mul]
-    have hU : U.1ᴴ * U.1 = 1 := by
-      simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2
+    have hU : U.valᴴ * U.val = 1 := by
+      simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.property
     rw [hU, realifyMatrix_one]⟩
   map_one' := Subtype.ext (realifyMatrix_one D)
-  map_mul' U V := Subtype.ext (realifyMatrix_mul U.1 V.1)
+  map_mul' U V := Subtype.ext (realifyMatrix_mul U.val V.val)
 
 private noncomputable def directSumProj {ι : Type*} [Fintype ι]
     (d : ι → ℕ) (e : (Σ i : ι, Fin (d i)) ≃ Fin (∑ i : ι, d i)) (i : ι) :
@@ -332,19 +334,20 @@ theorem exists_faithful_orthogonal_embedding
       TauCeti.exists_contRepresentation_apply_ne (𝕜 := ℂ) g 1 (fun h1 ↦ hg (h1 ▸ h1W))
     exact ⟨n, π, hπ, by simpa [map_one] using hneq⟩
   choose dim rep hrep_cont hrep_ne using hcov
-  let V : ↥(Wᶜ : Set G) → Set G := fun g ↦ {x : G | rep g.1 g.2 x ≠ 1}
+  let V : ↥(Wᶜ : Set G) → Set G := fun g ↦ {x : G | rep g.val g.property x ≠ 1}
   obtain ⟨s, hs⟩ := hW_open.isClosed_compl.isCompact.elim_finite_subcover V
-    (fun g ↦ isClosed_singleton.isOpen_compl.preimage (hrep_cont g.1 g.2))
+    (fun g ↦ isClosed_singleton.isOpen_compl.preimage (hrep_cont g.val g.property))
     (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hrep_ne x hx⟩)
-  let d : s → ℕ := fun i ↦ dim i.1.1 i.1.2
+  let d : s → ℕ := fun i ↦ dim i.val.val i.val.property
   let D : ℕ := ∑ i : s, d i
   let e : (Σ i : s, Fin (d i)) ≃ Fin D :=
     Fintype.equivFinOfCardEq (by simp [Fintype.card_sigma, D])
   let Tfun : G → (EuclideanSpace ℂ (Fin D) →L[ℂ] EuclideanSpace ℂ (Fin D)) := fun g ↦
-    ∑ i : s, (directSumIncl d e i).comp ((rep i.1.1 i.1.2 g).comp (directSumProj d e i))
+    ∑ i : s, (directSumIncl d e i).comp ((rep i.val.val i.val.property g).comp
+        (directSumProj d e i))
   have hT_one : Tfun 1 = 1 := by
     change (∑ i : s, (directSumIncl d e i).comp
-      ((rep i.1.1 i.1.2 1).comp (directSumProj d e i))) = ContinuousLinearMap.id ℂ _
+      ((rep i.val.val i.val.property 1).comp (directSumProj d e i))) = ContinuousLinearMap.id ℂ _
     simp only [map_one]; exact sum_directSumIncl_comp_directSumProj d e
   have hT_mul : ∀ g h : G, Tfun (g * h) = Tfun g * Tfun h := fun g h ↦ by
     change Tfun (g * h) = (Tfun g).comp (Tfun h)
@@ -353,8 +356,8 @@ theorem exists_faithful_orthogonal_embedding
       WithLp.ofLp_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hproj : directSumProj d e i
-        (∑ j : s, directSumIncl d e j ((rep j.1.1 j.1.2 h) (directSumProj d e j v))) =
-        (rep i.1.1 i.1.2 h) (directSumProj d e i v) := by
+        (∑ j : s, directSumIncl d e j ((rep j.val.val j.val.property h) (directSumProj d e j v))) =
+        (rep i.val.val i.val.property h) (directSumProj d e i v) := by
       rw [map_sum, Finset.sum_eq_single i]
       · have hpi := directSumProj_comp_directSumIncl d e i i
         simp only [dite_true] at hpi
@@ -373,17 +376,18 @@ theorem exists_faithful_orthogonal_embedding
       (EuclideanSpace ℂ (Fin (d i))) (EuclideanSpace ℂ (Fin (d i)))).flip (directSumProj d e i)
     let L2 := ContinuousLinearMap.compL ℂ (EuclideanSpace ℂ (Fin D))
       (EuclideanSpace ℂ (Fin (d i))) (EuclideanSpace ℂ (Fin D)) (directSumIncl d e i)
-    exact L2.continuous.comp (L1.continuous.comp (hrep_cont i.1.1 i.1.2))
+    exact L2.continuous.comp (L1.continuous.comp (hrep_cont i.val.val i.val.property))
   have hT_ker : T.toMonoidHom.ker = ⊥ := by
     refine htriv T.toMonoidHom.ker fun g hg ↦ hWU ?_
     by_contra hgW
     obtain ⟨i, hi, hgi⟩ := Set.mem_iUnion₂.mp (hs hgW)
     have hTg : T g = 1 := hg
     have hcomp : ∀ w : EuclideanSpace ℂ (Fin (d ⟨i, hi⟩)),
-        directSumProj d e ⟨i, hi⟩ (T g (directSumIncl d e ⟨i, hi⟩ w)) = rep i.1 i.2 g w := by
+        directSumProj d e ⟨i, hi⟩ (T g (directSumIncl d e ⟨i, hi⟩ w)) =
+            rep i.val i.property g w := by
       intro w
       have hTapp : T g (directSumIncl d e ⟨i, hi⟩ w) =
-          ∑ j : s, directSumIncl d e j (rep j.1.1 j.1.2 g
+          ∑ j : s, directSumIncl d e j (rep j.val.val j.val.property g
             (directSumProj d e j (directSumIncl d e ⟨i, hi⟩ w))) := by
         change Tfun g (directSumIncl d e ⟨i, hi⟩ w) = _
         simp only [Tfun, sum_apply, ContinuousLinearMap.comp_apply]
@@ -444,7 +448,7 @@ theorem exists_faithful_orthogonal_embedding
     hπU_inj (ContinuousLinearMap.coe_injective
       ((LinearMap.toMatrix b.toBasis b.toBasis).injective (congrArg Subtype.val h)))
   exact ⟨D + D, (unitaryToOrthogonalHom D).comp Φ,
-    (((continuous_realifyMatrix D).comp continuous_subtype_val).subtype_mk _).comp hΦ_cont,
+    (((continuous_realifyMatrix D).comp continuous_subtypeVal).subtype_mk _).comp hΦ_cont,
     fun _ _ h ↦ hΦ_inj (Subtype.ext (realifyMatrix_injective D (congrArg Subtype.val h)))⟩
 
 end FaithfulOrthogonalEmbedding
@@ -591,16 +595,16 @@ private lemma continuous_matrixRealCoords (N : ℕ) :
 private lemma isTopologicalGroup_orthogonalGroup (N : ℕ) :
     IsTopologicalGroup (Matrix.orthogonalGroup (Fin N) ℝ) where
   continuous_mul :=
-    ((continuous_subtype_val.comp continuous_fst).matrix_mul
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_fst).matrix_mul
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
   continuous_inv := by
     refine Continuous.subtype_mk ?_ _
-    have hstar : (fun g : Matrix.orthogonalGroup (Fin N) ℝ ↦ star g.1) = fun g ↦ g.1ᵀ :=
+    have hstar : (fun g : Matrix.orthogonalGroup (Fin N) ℝ ↦ star g.val) = fun g ↦ g.valᵀ :=
       funext fun g ↦ by rw [Matrix.star_eq_conjTranspose,
         Matrix.conjTranspose_eq_transpose_of_trivial]
     rw [hstar]
     exact (continuous_matrix fun i j ↦ (continuous_apply i).comp (continuous_apply j)).comp
-      continuous_subtype_val
+      continuous_subtypeVal
 
 private lemma compactSpace_orthogonalGroup (N : ℕ) :
     CompactSpace (Matrix.orthogonalGroup (Fin N) ℝ) := by
@@ -620,9 +624,9 @@ private lemma exists_rightInvariant_poly_sep {N : ℕ}
     (hK : IsClosed (K : Set (Matrix.orthogonalGroup (Fin N) ℝ)))
     {g₀ : Matrix.orthogonalGroup (Fin N) ℝ} (hg₀ : g₀ ∉ K) :
     ∃ r : MvPolynomial (Fin (N * N)) ℝ,
-      (∀ k : K, rightTransAlgHom k.1.1 r = r) ∧
+      (∀ k : K, rightTransAlgHom k.val.val r = r) ∧
       MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) r = 0 ∧
-      MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g₀.1) r ≠ 0 := by
+      MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g₀.val) r ≠ 0 := by
   have : IsTopologicalGroup (Matrix.orthogonalGroup (Fin N) ℝ) :=
     isTopologicalGroup_orthogonalGroup N
   have : CompactSpace (Matrix.orthogonalGroup (Fin N) ℝ) := compactSpace_orthogonalGroup N
@@ -637,30 +641,31 @@ private lemma exists_rightInvariant_poly_sep {N : ℕ}
     exact hg₀ (by simpa using K.mul_mem hx (K.inv_mem hk))
   obtain ⟨ψ, hψ0, hψ1, _⟩ := exists_continuous_zero_one_of_isClosed hK hg₀K_cl hdisj
   obtain ⟨p, hp_bound⟩ := exists_mvPoly_approx_of_injective
-    (fun g : Matrix.orthogonalGroup (Fin N) ℝ ↦ _root_.RealAlgebraic.matrixRealCoords N g.1)
-    ((continuous_matrixRealCoords N).comp continuous_subtype_val)
+    (fun g : Matrix.orthogonalGroup (Fin N) ℝ ↦ _root_.RealAlgebraic.matrixRealCoords N g.val)
+    ((continuous_matrixRealCoords N).comp continuous_subtypeVal)
     (fun _ _ h ↦ Subtype.ext ((_root_.RealAlgebraic.matrixRealCoords N).injective h))
     ψ (show (0 : ℝ) < 1 / 4 by norm_num)
   let μ : Measure ↥K := TauCeti.haarProb ↥K
   let q : MvPolynomial (Fin (N * N)) ℝ :=
     ∑ α ∈ monomialsOfDegLe (N * N) p.totalDegree,
-      MvPolynomial.monomial α (∫ k : K, (rightTransAlgHom k.1.1 p).coeff α ∂μ)
+      MvPolynomial.monomial α (∫ k : K, (rightTransAlgHom k.val.val p).coeff α ∂μ)
   have hint_coeff : ∀ α : Fin (N * N) →₀ ℕ,
-      Integrable (fun k : K ↦ (rightTransAlgHom k.1.1 p).coeff α) μ := fun α ↦ by
-    have hcont : Continuous fun k : K ↦ (rightTransAlgHom k.1.1 p).coeff α := by
+      Integrable (fun k : K ↦ (rightTransAlgHom k.val.val p).coeff α) μ := fun α ↦ by
+    have hcont : Continuous fun k : K ↦ (rightTransAlgHom k.val.val p).coeff α := by
       simp_rw [coeff_rightTransAlgHom]
       exact (MvPolynomial.continuous_eval _).comp
-        ((continuous_matrixRealCoords N).comp (continuous_subtype_val.comp continuous_subtype_val))
+        ((continuous_matrixRealCoords N).comp (continuous_subtypeVal.comp continuous_subtypeVal))
     exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hq_eval : ∀ X : Matrix (Fin N) (Fin N) ℝ,
       MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N X) q =
-        ∫ k : K, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (X * k.1.1)) p ∂μ := by
+        ∫ k : K, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N
+            (X * k.val.val)) p ∂μ := by
     intro X
     simp only [q, map_sum, MvPolynomial.eval_monomial]
     have h1 : ∀ α ∈ monomialsOfDegLe (N * N) p.totalDegree,
-        (∫ k : K, (rightTransAlgHom k.1.1 p).coeff α ∂μ) *
+        (∫ k : K, (rightTransAlgHom k.val.val p).coeff α ∂μ) *
           (α.prod fun i e ↦ _root_.RealAlgebraic.matrixRealCoords N X i ^ e) =
-        ∫ k : K, (rightTransAlgHom k.1.1 p).coeff α *
+        ∫ k : K, (rightTransAlgHom k.val.val p).coeff α *
           (∏ i : Fin (N * N), _root_.RealAlgebraic.matrixRealCoords N X i ^ α i) ∂μ := by
       intro α _; rw [← integral_mul_const]; congr 1; ext k; congr 1; rw [Finsupp.prod]
       exact Finset.prod_subset (Finset.subset_univ _) fun i _ hi ↦ by
@@ -668,55 +673,57 @@ private lemma exists_rightInvariant_poly_sep {N : ℕ}
     rw [Finset.sum_congr rfl h1, ← integral_sum_finset _ _ fun α _ ↦ (hint_coeff α).mul_const _]
     refine integral_congr_ae (Filter.Eventually.of_forall fun k ↦ ?_)
     dsimp only
-    rw [← eval_eq_sum_monomialsOfDegLe (totalDegree_rightTransAlgHom_le k.1.1 p),
+    rw [← eval_eq_sum_monomialsOfDegLe (totalDegree_rightTransAlgHom_le k.val.val p),
       eval_rightTransAlgHom]
-  have hq_inv : ∀ k₀ : K, rightTransAlgHom k₀.1.1 q = q := fun k₀ ↦ by
+  have hq_inv : ∀ k₀ : K, rightTransAlgHom k₀.val.val q = q := fun k₀ ↦ by
     apply MvPolynomial.funext; intro x
     obtain ⟨X, rfl⟩ := (_root_.RealAlgebraic.matrixRealCoords N).surjective x
     rw [eval_rightTransAlgHom, hq_eval, hq_eval]
     have hassoc : (fun k : K ↦
-        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (X * k₀.1.1 * k.1.1)) p) =
+        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N
+            (X * k₀.val.val * k.val.val)) p) =
         fun k : K ↦ MvPolynomial.eval
-          (_root_.RealAlgebraic.matrixRealCoords N (X * (k₀ * k).1.1)) p := by
+          (_root_.RealAlgebraic.matrixRealCoords N (X * (k₀ * k).val.val)) p := by
       ext k; simp [Matrix.mul_assoc]
     rw [hassoc]
     exact MeasureTheory.integral_mul_left_eq_self
-      (fun k : K ↦ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (X * k.1.1)) p) k₀
+      (fun k : K ↦ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (X * k.val.val)) p) k₀
   have hint_ev : ∀ X : Matrix (Fin N) (Fin N) ℝ,
       Integrable (fun k : K ↦
-        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (X * k.1.1)) p) μ := fun X ↦
+        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (X * k.val.val)) p) μ := fun X ↦
     ((MvPolynomial.continuous_eval p).comp
       ((continuous_matrixRealCoords N).comp
         (continuous_const.matrix_mul
-          (continuous_subtype_val.comp continuous_subtype_val)))).integrable_of_hasCompactSupport
+          (continuous_subtypeVal.comp continuous_subtypeVal)))).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hq1_le : MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) q ≤ 1 / 4 := by
     rw [hq_eval]
     have hle : ∀ k : K,
-        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * k.1.1)) p ≤ 1 / 4 :=
+        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * k.val.val)) p ≤ 1 / 4 :=
           fun k ↦ by
-      have hk := hp_bound k.1
-      rw [hψ0 k.2, Pi.zero_apply, sub_zero] at hk; rw [Matrix.one_mul]
+      have hk := hp_bound k.val
+      rw [hψ0 k.property, Pi.zero_apply, sub_zero] at hk; rw [Matrix.one_mul]
       exact le_of_lt (lt_of_le_of_lt (le_abs_self _) hk)
-    calc ∫ k : K, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * k.1.1)) p ∂μ
+    calc ∫ k : K, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * k.val.val)) p ∂μ
         ≤ ∫ _ : K, (1 / 4 : ℝ) ∂μ := integral_mono (hint_ev 1) (integrable_const _) hle
       _ = 1 / 4 := by simp [μ]
-  have hqg0_ge : 3 / 4 ≤ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g₀.1) q := by
+  have hqg0_ge : 3 / 4 ≤ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g₀.val) q := by
     rw [hq_eval]
     have hge : ∀ k : K,
-        3 / 4 ≤ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (g₀.1 * k.1.1)) p :=
+        3 / 4 ≤ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N
+            (g₀.val * k.val.val)) p :=
           fun k ↦ by
-      have hk := hp_bound (g₀ * k.1)
-      rw [hψ1 ⟨k.1, k.2, rfl⟩, Pi.one_apply] at hk
+      have hk := hp_bound (g₀ * k.val)
+      rw [hψ1 ⟨k.val, k.property, rfl⟩, Pi.one_apply] at hk
       have hlow : -(1 / 4 : ℝ) <
-          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (g₀ * k.1).1) p - 1 :=
+          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (g₀ * k.val).val) p - 1 :=
         (abs_lt.mp hk).1
-      change 3 / 4 ≤ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (g₀ * k.1).1) p
+      change 3 / 4 ≤ MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (g₀ * k.val).val) p
       linarith
     calc (3 / 4 : ℝ) = ∫ _ : K, (3 / 4 : ℝ) ∂μ := by simp [μ]
       _ ≤ ∫ k : K, MvPolynomial.eval
-            (_root_.RealAlgebraic.matrixRealCoords N (g₀.1 * k.1.1)) p ∂μ :=
-          integral_mono (integrable_const _) (hint_ev g₀.1) hge
+            (_root_.RealAlgebraic.matrixRealCoords N (g₀.val * k.val.val)) p ∂μ :=
+          integral_mono (integrable_const _) (hint_ev g₀.val) hge
   let r : MvPolynomial (Fin (N * N)) ℝ :=
     q - MvPolynomial.C (MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) q)
   refine ⟨r, fun k ↦ by simp [r, map_sub, hq_inv k], by simp [r], ?_⟩
@@ -726,35 +733,36 @@ private lemma exists_fin_rightInvariant_generators {N : ℕ}
     (K : Subgroup (Matrix.orthogonalGroup (Fin N) ℝ))
     (hK : IsClosed (K : Set (Matrix.orthogonalGroup (Fin N) ℝ))) :
     ∃ (m : ℕ) (r : Fin m → MvPolynomial (Fin (N * N)) ℝ),
-      (∀ (j : Fin m) (k : K), rightTransAlgHom k.1.1 (r j) = r j) ∧
+      (∀ (j : Fin m) (k : K), rightTransAlgHom k.val.val (r j) = r j) ∧
       (∀ j : Fin m, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) (r j) = 0) ∧
       ∀ g : Matrix.orthogonalGroup (Fin N) ℝ,
-        (∀ j : Fin m, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1) (r j) = 0) ↔
+        (∀ j : Fin m, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val) (r j) = 0) ↔
           g ∈ K := by
   classical
   let S_K : Set (MvPolynomial (Fin (N * N)) ℝ) :=
-    {f | (∀ k : K, rightTransAlgHom k.1.1 f = f) ∧
+    {f | (∀ k : K, rightTransAlgHom k.val.val f = f) ∧
       MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) f = 0}
   obtain ⟨G, hG_sub, hG_span⟩ := exists_finset_subset_ideal_span_eq S_K
   let e : Fin G.card ≃ G := G.equivFin.symm
-  refine ⟨G.card, fun j ↦ (e j).1,
-    fun j ↦ (hG_sub (e j).2).1, fun j ↦ (hG_sub (e j).2).2, fun g ↦ ⟨fun hvan ↦ ?_, fun hg j ↦ ?_⟩⟩
+  refine ⟨G.card, fun j ↦ (e j).val,
+    fun j ↦ (hG_sub (e j).property).1, fun j ↦ (hG_sub
+        (e j).property).2, fun g ↦ ⟨fun hvan ↦ ?_, fun hg j ↦ ?_⟩⟩
   · by_contra hgK
     obtain ⟨p, hp_inv, hp1, hpg⟩ := exists_rightInvariant_poly_sep K hK hgK
     have hp_mem : p ∈ Ideal.span (G : Set (MvPolynomial (Fin (N * N)) ℝ)) :=
       hG_span.symm ▸ Ideal.subset_span ⟨hp_inv, hp1⟩
     refine hpg (Submodule.span_induction (p := fun q _ ↦
-      MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1) q = 0)
+      MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val) q = 0)
       (fun q hq ↦ by simpa using hvan (e.symm ⟨q, hq⟩)) (by simp)
       (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ _ hx ↦ by simp [hx]) hp_mem)
-  · calc MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1) (e j).1
-        = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * g.1)) (e j).1 := by
+  · calc MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val) (e j).val
+        = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * g.val)) (e j).val := by
           rw [Matrix.one_mul]
       _ = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1)
-            (rightTransAlgHom g.1 (e j).1) := (eval_rightTransAlgHom g.1 1 (e j).1).symm
-      _ = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) (e j).1 := by
-          rw [(hG_sub (e j).2).1 ⟨g, hg⟩]
-      _ = 0 := (hG_sub (e j).2).2
+            (rightTransAlgHom g.val (e j).val) := (eval_rightTransAlgHom g.val 1 (e j).val).symm
+      _ = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) (e j).val := by
+          rw [(hG_sub (e j).property).1 ⟨g, hg⟩]
+      _ = 0 := (hG_sub (e j).property).2
 
 /-- **Chevalley's real-algebraic theorem for closed orthogonal subgroups**: every closed subgroup
 `K ≤ Matrix.orthogonalGroup (Fin N) ℝ` maps under `RealAlgebraic.matrixRealCoords N` onto a real
@@ -772,13 +780,13 @@ theorem isAlgebraicSet_of_isClosed_subgroup_orthogonal
         {x : Fin (N * N) → ℝ | ∀ j : Fin m, MvPolynomial.eval x (r j) = 0} := by
     ext x; constructor
     · rintro ⟨g, hg, rfl⟩
-      exact ⟨_root_.RealAlgebraic.matrixRealCoords_mem_orthogonalGroupLocus_iff.mpr g.2,
+      exact ⟨_root_.RealAlgebraic.matrixRealCoords_mem_orthogonalGroupLocus_iff.mpr g.property,
         fun j ↦ (hr_iff g).mpr hg j⟩
     · rintro ⟨hxO, hxr⟩
       let g : Matrix.orthogonalGroup (Fin N) ℝ :=
         ⟨(_root_.RealAlgebraic.matrixRealCoords N).symm x,
           _root_.RealAlgebraic.mem_orthogonalGroupLocus_iff.mp hxO⟩
-      have hgx : _root_.RealAlgebraic.matrixRealCoords N g.1 = x :=
+      have hgx : _root_.RealAlgebraic.matrixRealCoords N g.val = x :=
         (_root_.RealAlgebraic.matrixRealCoords N).apply_symm_apply x
       exact ⟨g, (hr_iff g).mp fun j ↦ by simpa [hgx] using hxr j, hgx⟩
   rw [heq]
@@ -790,14 +798,14 @@ private noncomputable def polySpaceEquiv (N m d : ℕ)
       Fin (Fintype.card (Fin m × monomialsOfDegLe (N * N) d))) :
     (Fin m → MvPolynomial.restrictTotalDegree (Fin (N * N)) ℝ d) ≃ₗ[ℝ]
       (Fin (Fintype.card (Fin m × monomialsOfDegLe (N * N) d)) → ℝ) where
-  toFun f a := (f (e.symm a).1).1.coeff (e.symm a).2.1
+  toFun f a := (f (e.symm a).1).val.coeff (e.symm a).2.val
   invFun v j :=
-    ⟨∑ α : monomialsOfDegLe (N * N) d, MvPolynomial.monomial α.1 (v (e (j, α))), by
+    ⟨∑ α : monomialsOfDegLe (N * N) d, MvPolynomial.monomial α.val (v (e (j, α))), by
       rw [MvPolynomial.mem_restrictTotalDegree]
       refine totalDegree_sum_le Finset.univ _ d fun α _ ↦ ?_
       by_cases h0 : v (e (j, α)) = 0
       · simp [h0]
-      · rw [MvPolynomial.totalDegree_monomial _ h0]; exact mem_monomialsOfDegLe_iff.mp α.2⟩
+      · rw [MvPolynomial.totalDegree_monomial _ h0]; exact mem_monomialsOfDegLe_iff.mp α.property⟩
   left_inv f := by
     classical
     ext j α
@@ -805,27 +813,27 @@ private noncomputable def polySpaceEquiv (N m d : ℕ)
     by_cases hα : α ∈ monomialsOfDegLe (N * N) d
     · rw [Finset.sum_eq_single ⟨α, hα⟩]
       · simp
-      · intro β _ hβα; simp [show β.1 ≠ α from fun h ↦ hβα (Subtype.ext h)]
+      · intro β _ hβα; simp [show α ≠ β.val from fun h ↦ hβα (Subtype.ext h.symm)]
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [Finset.sum_eq_zero]
       · symm; by_contra hc
         exact hα (support_subset_monomialsOfDegLe
-          ((MvPolynomial.mem_restrictTotalDegree _ _ _).mp (f j).2)
+          ((MvPolynomial.mem_restrictTotalDegree _ _ _).mp (f j).property)
           (MvPolynomial.mem_support_iff.mpr hc))
-      · intro β _; simp [show β.1 ≠ α from fun h ↦ hα (h ▸ β.2)]
+      · intro β _; simp [show α ≠ β.val from fun h ↦ hα (h.symm ▸ β.property)]
   right_inv v := by
     classical
     ext a
     simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
     rw [Finset.sum_eq_single (e.symm a).2]
     · simp
-    · intro β _ hβ; simp [show β.1 ≠ (e.symm a).2.1 from fun h ↦ hβ (Subtype.ext h)]
+    · intro β _ hβ; simp [hβ.symm]
     · intro h; exact absurd (Finset.mem_univ _) h
   map_add' f₁ f₂ := by
-    ext a; exact map_add (MvPolynomial.lcoeff ℝ (e.symm a).2.1)
-      (f₁ (e.symm a).1).1 (f₂ (e.symm a).1).1
+    ext a; exact map_add (MvPolynomial.lcoeff ℝ (e.symm a).2.val)
+      (f₁ (e.symm a).1).val (f₂ (e.symm a).1).val
   map_smul' c f := by
-    ext a; exact map_smul (MvPolynomial.lcoeff ℝ (e.symm a).2.1) c (f (e.symm a).1).1
+    ext a; exact map_smul (MvPolynomial.lcoeff ℝ (e.symm a).2.val) c (f (e.symm a).1).val
 
 private lemma polySpace_rightTrans_intertwine (N m d : ℕ)
     (e : (Fin m × monomialsOfDegLe (N * N) d) ≃
@@ -833,18 +841,18 @@ private lemma polySpace_rightTrans_intertwine (N m d : ℕ)
     (g : Matrix.orthogonalGroup (Fin N) ℝ)
     (f : Fin m → MvPolynomial.restrictTotalDegree (Fin (N * N)) ℝ d)
     (a : Fin (Fintype.card (Fin m × monomialsOfDegLe (N * N) d))) :
-    (∑ b, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1)
+    (∑ b, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val)
       (if (e.symm a).1 = (e.symm b).1 then
-        (univRightTrans N (MvPolynomial.monomial (e.symm b).2.1 1)).coeff (e.symm a).2.1
+        (univRightTrans N (MvPolynomial.monomial (e.symm b).2.val 1)).coeff (e.symm a).2.val
       else 0) * polySpaceEquiv N m d e f b) =
-      (rightTransAlgHom g.1 (f (e.symm a).1).1).coeff (e.symm a).2.1 := by
+      (rightTransAlgHom g.val (f (e.symm a).1).val).coeff (e.symm a).2.val := by
   classical
-  have hdecomp : (f (e.symm a).1).1 = ∑ β ∈ monomialsOfDegLe (N * N) d,
-      ((f (e.symm a).1).1.coeff β) • MvPolynomial.monomial β (1 : ℝ) := by
-    have hsup : (f (e.symm a).1).1.support ⊆ monomialsOfDegLe (N * N) d :=
+  have hdecomp : (f (e.symm a).1).val = ∑ β ∈ monomialsOfDegLe (N * N) d,
+      ((f (e.symm a).1).val.coeff β) • MvPolynomial.monomial β (1 : ℝ) := by
+    have hsup : (f (e.symm a).1).val.support ⊆ monomialsOfDegLe (N * N) d :=
       support_subset_monomialsOfDegLe
-        ((MvPolynomial.mem_restrictTotalDegree _ _ _).mp (f (e.symm a).1).2)
-    conv_lhs => rw [(f (e.symm a).1).1.as_sum]
+        ((MvPolynomial.mem_restrictTotalDegree _ _ _).mp (f (e.symm a).1).property)
+    conv_lhs => rw [(f (e.symm a).1).val.as_sum]
     refine (Finset.sum_subset hsup fun α _ hα ↦ by
       rw [MvPolynomial.notMem_support_iff.mp hα, map_zero]).trans
       (Finset.sum_congr rfl fun α _ ↦ ?_)
@@ -852,26 +860,27 @@ private lemma polySpace_rightTrans_intertwine (N m d : ℕ)
   rw [← e.sum_comp, Fintype.sum_prod_type, Finset.sum_eq_single (e.symm a).1]
   · conv_rhs => rw [hdecomp, map_sum, MvPolynomial.coeff_sum]
     have hlhs : (∑ β : monomialsOfDegLe (N * N) d,
-        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1)
+        MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val)
           (if (e.symm a).1 = (e.symm (e ((e.symm a).1, β))).1 then
-            (univRightTrans N (MvPolynomial.monomial (e.symm (e ((e.symm a).1, β))).2.1 1)).coeff
-              (e.symm a).2.1
+            (univRightTrans N (MvPolynomial.monomial (e.symm (e ((e.symm a).1, β))).2.val 1)).coeff
+              (e.symm a).2.val
           else 0) * polySpaceEquiv N m d e f (e ((e.symm a).1, β))) =
         ∑ β ∈ monomialsOfDegLe (N * N) d,
-          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1)
-            ((univRightTrans N (MvPolynomial.monomial β 1)).coeff (e.symm a).2.1) *
-            (f (e.symm a).1).1.coeff β := by
+          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val)
+            ((univRightTrans N (MvPolynomial.monomial β 1)).coeff (e.symm a).2.val) *
+            (f (e.symm a).1).val.coeff β := by
       conv_rhs =>
         rw [← Finset.sum_coe_sort (monomialsOfDegLe (N * N) d) fun β ↦
-          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1)
-            ((univRightTrans N (MvPolynomial.monomial β 1)).coeff (e.symm a).2.1) *
-            (f (e.symm a).1).1.coeff β]
+          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val)
+            ((univRightTrans N (MvPolynomial.monomial β 1)).coeff (e.symm a).2.val) *
+            (f (e.symm a).1).val.coeff β]
       refine Finset.sum_congr rfl fun β _ ↦ ?_
       simp only [polySpaceEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
         Equiv.symm_apply_apply, ↓reduceIte]
     rw [hlhs]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [map_smul, MvPolynomial.coeff_smul, smul_eq_mul, coeff_rightTransAlgHom, mul_comm]
+    rw [map_smul, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+      coeff_rightTransAlgHom, mul_comm]
   · intro j₂ _ hj₂
     refine Finset.sum_eq_zero fun β _ ↦ ?_
     rw [Equiv.symm_apply_apply, ite_eq_right_iff.mpr fun h ↦ absurd h (Ne.symm hj₂),
@@ -889,7 +898,7 @@ theorem exists_polynomial_action_stabilizer_eq
       (v₀ : Fin M → ℝ),
       (∀ (g : Matrix.orthogonalGroup (Fin N) ℝ) (v : Fin M → ℝ) (i : Fin M),
         ρ g v i = ∑ j : Fin M,
-          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1) (P i j) * v j) ∧
+          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val) (P i j) * v j) ∧
       ∀ g : Matrix.orthogonalGroup (Fin N) ℝ, ρ g v₀ = v₀ ↔ g ∈ K := by
   classical
   obtain ⟨m, r, hr_inv, hr_one, hr_iff⟩ := exists_fin_rightInvariant_generators K hK
@@ -899,18 +908,18 @@ theorem exists_polynomial_action_stabilizer_eq
   let e : ι ≃ Fin M := Fintype.equivFin ι
   let P : Fin M → Fin M → MvPolynomial (Fin (N * N)) ℝ := fun a b ↦
     if (e.symm a).1 = (e.symm b).1 then
-      (univRightTrans N (MvPolynomial.monomial (e.symm b).2.1 1)).coeff (e.symm a).2.1
+      (univRightTrans N (MvPolynomial.monomial (e.symm b).2.val 1)).coeff (e.symm a).2.val
     else 0
   let Φ := polySpaceEquiv N m d e
   let actPoly (g : Matrix.orthogonalGroup (Fin N) ℝ)
       (f : Fin m → MvPolynomial.restrictTotalDegree (Fin (N * N)) ℝ d) :
       Fin m → MvPolynomial.restrictTotalDegree (Fin (N * N)) ℝ d := fun j ↦
-    ⟨rightTransAlgHom g.1 (f j).1, (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr <|
-      (totalDegree_rightTransAlgHom_le g.1 (f j).1).trans
-        ((MvPolynomial.mem_restrictTotalDegree _ _ _).mp (f j).2)⟩
+    ⟨rightTransAlgHom g.val (f j).val, (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr <|
+      (totalDegree_rightTransAlgHom_le g.val (f j).val).trans
+        ((MvPolynomial.mem_restrictTotalDegree _ _ _).mp (f j).property)⟩
   let matAct (g : Matrix.orthogonalGroup (Fin N) ℝ) : (Fin M → ℝ) →ₗ[ℝ] (Fin M → ℝ) :=
     { toFun := fun v a ↦
-        ∑ b : Fin M, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1) (P a b) * v b
+        ∑ b : Fin M, MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val) (P a b) * v b
       map_add' := fun _ _ ↦ by ext a; simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by
         ext a; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -935,14 +944,14 @@ theorem exists_polynomial_action_stabilizer_eq
   refine ⟨M, P, ρ, Φ f₀, fun g v i ↦ rfl, fun g ↦ ⟨fun hstab ↦ ?_, fun hg ↦ ?_⟩⟩
   · have hstab' : matAct g (Φ f₀) = Φ f₀ := hstab
     have hact : actPoly g f₀ = f₀ := Φ.injective ((hinter g f₀).symm.trans hstab')
-    have hfix : ∀ j : Fin m, rightTransAlgHom g.1 (r j) = r j := fun j ↦
+    have hfix : ∀ j : Fin m, rightTransAlgHom g.val (r j) = r j := fun j ↦
       congrArg Subtype.val (congrFun hact j)
     refine (hr_iff g).mp fun j ↦ ?_
-    calc MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.1) (r j)
-        = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * g.1)) (r j) := by
+    calc MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N g.val) (r j)
+        = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N (1 * g.val)) (r j) := by
           rw [Matrix.one_mul]
       _ = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1)
-            (rightTransAlgHom g.1 (r j)) := (eval_rightTransAlgHom g.1 1 (r j)).symm
+            (rightTransAlgHom g.val (r j)) := (eval_rightTransAlgHom g.val 1 (r j)).symm
       _ = MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N 1) (r j) := by rw [hfix j]
       _ = 0 := hr_one j
   · change matAct g (Φ f₀) = Φ f₀
@@ -1141,14 +1150,14 @@ theorem fg_invariantSubalgebra_compactLinear
           funext fun h ↦ map_add _ f g
         rw [hadd]; exact integral_add (hint_eval f x) (hint_eval g x)
       map_smul' := fun b f ↦ Subtype.ext <| MvPolynomial.funext fun x ↦ by
-        change MvPolynomial.eval x (compactReynolds ρ (b.1 * f)) =
-          MvPolynomial.eval x (b.1 * compactReynolds ρ f)
+        change MvPolynomial.eval x (compactReynolds ρ (b.val * f)) =
+          MvPolynomial.eval x (b.val * compactReynolds ρ f)
         rw [eval_compactReynolds ρ hρ, map_mul, eval_compactReynolds ρ hρ, ← integral_const_mul]
         refine integral_congr_ae (Filter.Eventually.of_forall fun h ↦ ?_)
-        dsimp only; rw [map_mul, b.2 h x] }
+        dsimp only; rw [map_mul, b.property h x] }
   have hE_id : ∀ b : B, E b = b := fun b ↦ Subtype.ext <| MvPolynomial.funext fun x ↦ by
-    change MvPolynomial.eval x (compactReynolds ρ b.1) = MvPolynomial.eval x b.1
-    rw [eval_compactReynolds ρ hρ]; simp_rw [b.2 _ x]; simp
+    change MvPolynomial.eval x (compactReynolds ρ b.val) = MvPolynomial.eval x b.val
+    rw [eval_compactReynolds ρ hρ]; simp_rw [b.property _ x]; simp
   have hE_homog : ∀ (n : ℕ) (f : S),
       f ∈ MvPolynomial.homogeneousSubmodule (Fin M) ℝ n →
         (E f : S) ∈ MvPolynomial.homogeneousSubmodule (Fin M) ℝ n := fun n f hf ↦ by
@@ -1168,17 +1177,16 @@ theorem fg_invariantSubalgebra_compactLinear
               (Finsupp.mem_support_iff.mpr hi)
           have hpos : 0 < α i := Nat.pos_of_ne_zero hi
           omega
-        rw [hf.coeff_eq_zero hne, MvPolynomial.coeff_C,
-          ite_eq_right_iff.mpr fun h ↦ absurd h.symm hα]
+        rw [hf.coeff_eq_zero hne, MvPolynomial.coeff_C, ite_eq_right hα]
     rw [hfC]; exact Subalgebra.algebraMap_mem ⊥ (f.coeff 0)
   have : GradedAlgebra (MvPolynomial.homogeneousSubmodule (Fin M) ℝ) := MvPolynomial.gradedAlgebra
   obtain ⟨s, hs⟩ := Subalgebra.fg_of_retraction_mem_grade
     (MvPolynomial.homogeneousSubmodule (Fin M) ℝ) h𝒜0 B E hE_id hE_homog
   let e : Fin s.card ≃ s := s.equivFin.symm
-  refine ⟨s.card, fun j ↦ (e j).1, fun j h x ↦ (hs ▸ Algebra.subset_adjoin (e j).2) h x,
+  refine ⟨s.card, fun j ↦ (e j).val, fun j h x ↦ (hs ▸ Algebra.subset_adjoin (e j).property) h x,
     fun f hf ↦ ?_⟩
-  have hrange : Set.range (fun j : Fin s.card ↦ (e j).1) = (s : Set S) := by
-    ext q; exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hq ↦ ⟨e.symm ⟨q, hq⟩, by simp⟩⟩
+  have hrange : Set.range (fun j : Fin s.card ↦ (e j).val) = (s : Set S) := by
+    ext q; exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hq ↦ ⟨e.symm ⟨q, hq⟩, by simp⟩⟩
   rw [hrange, hs]; exact hf
 
 /-- **Polynomial orbit separation for compact linear groups**: finitely many invariant real
@@ -1216,11 +1224,11 @@ theorem exists_polynomial_orbit_separation
   let Cset : Set (Fin M → ℝ) := Ox ∪ Oy
   have : CompactSpace Cset := isCompact_iff_compactSpace.mp (hOx_comp.union hOy_comp)
   obtain ⟨ϕ, hϕ0, hϕ1, _⟩ := exists_continuous_zero_one_of_isClosed
-    (hOx_comp.isClosed.preimage (continuous_subtype_val (p := (· ∈ Cset))))
-    (hOy_comp.isClosed.preimage (continuous_subtype_val (p := (· ∈ Cset))))
+    (hOx_comp.isClosed.preimage (continuous_subtypeVal (p := (· ∈ Cset))))
+    (hOy_comp.isClosed.preimage (continuous_subtypeVal (p := (· ∈ Cset))))
     (hdisj.preimage Subtype.val)
   obtain ⟨f, hf_bound⟩ := exists_mvPoly_approx_of_injective (Subtype.val : Cset → Fin M → ℝ)
-    continuous_subtype_val Subtype.val_injective ϕ (show (0 : ℝ) < 1 / 4 by norm_num)
+    continuous_subtypeVal Subtype.val_injective ϕ (show (0 : ℝ) < 1 / 4 by norm_num)
   let q : MvPolynomial (Fin M) ℝ := compactReynolds ρ f
   have hqx_le : MvPolynomial.eval x q ≤ 1 / 4 := by
     rw [eval_compactReynolds ρ hρ]
@@ -1230,7 +1238,7 @@ theorem exists_polynomial_orbit_separation
     have hle : ∀ h : H, MvPolynomial.eval (ρ h x) f ≤ 1 / 4 := fun h ↦ by
       let z : Cset := ⟨ρ h x, Or.inl ⟨h, rfl⟩⟩
       have hz := hf_bound z
-      rw [hϕ0 (show z.1 ∈ Ox from ⟨h, rfl⟩), Pi.zero_apply, sub_zero] at hz
+      rw [hϕ0 (show z.val ∈ Ox from ⟨h, rfl⟩), Pi.zero_apply, sub_zero] at hz
       exact le_of_lt (lt_of_le_of_lt (le_abs_self _) hz)
     calc ∫ h : H, MvPolynomial.eval (ρ h x) f ∂TauCeti.haarProb H
         ≤ ∫ _ : H, (1 / 4 : ℝ) ∂TauCeti.haarProb H := integral_mono hint (integrable_const _) hle
@@ -1243,7 +1251,7 @@ theorem exists_polynomial_orbit_separation
     have hge : ∀ h : H, 3 / 4 ≤ MvPolynomial.eval (ρ h y) f := fun h ↦ by
       let z : Cset := ⟨ρ h y, Or.inr ⟨h, rfl⟩⟩
       have hz := hf_bound z
-      rw [hϕ1 (show z.1 ∈ Oy from ⟨h, rfl⟩), Pi.one_apply] at hz
+      rw [hϕ1 (show z.val ∈ Oy from ⟨h, rfl⟩), Pi.one_apply] at hz
       have hlow : -(1 / 4 : ℝ) < MvPolynomial.eval (ρ h y) f - 1 := (abs_lt.mp hz).1
       linarith
     calc (3 / 4 : ℝ) = ∫ _ : H, (3 / 4 : ℝ) ∂TauCeti.haarProb H := by simp
@@ -1336,13 +1344,13 @@ theorem exists_semialgebraic_homogeneous_orbit_model
     refine continuous_pi fun i ↦ ?_
     have heq : (fun p : Matrix.orthogonalGroup (Fin N) ℝ × (Fin M → ℝ) ↦ α p.1 p.2 i) =
         fun p ↦ ∑ j : Fin M,
-          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N p.1.1) (Pmat i j) * p.2 j :=
+          MvPolynomial.eval (_root_.RealAlgebraic.matrixRealCoords N p.1.val) (Pmat i j) * p.2 j :=
       funext fun p ↦ hα_poly p.1 p.2 i
     rw [heq]
     refine continuous_sum_finset Finset.univ _ fun j _ ↦ ?_
     exact ((MvPolynomial.continuous_eval (Pmat i j)).comp
       ((continuous_matrixRealCoords N).comp
-        (continuous_subtype_val.comp continuous_fst))).mul
+        (continuous_subtypeVal.comp continuous_fst))).mul
       ((continuous_apply j).comp continuous_snd)
   have hι_wd : ∀ g₁ g₂ : G, (g₁ : G ⧸ L) = (g₂ : G ⧸ L) → α (ρG g₁) v₀ = α (ρG g₂) v₀ := by
     intro g₁ g₂ hq
@@ -1369,10 +1377,10 @@ theorem exists_semialgebraic_homogeneous_orbit_model
   let ρH : H →* ((Fin M → ℝ) →ₗ[ℝ] (Fin M → ℝ)) := α.comp (ρG.comp H.subtype)
   have hρH_cont : Continuous fun p : H × (Fin M → ℝ) ↦ ρH p.1 p.2 :=
     hα_cont.comp ((hρG_cont.comp
-      (continuous_subtype_val.comp continuous_fst)).prodMk continuous_snd)
+      (continuous_subtypeVal.comp continuous_fst)).prodMk continuous_snd)
   have hι_equiv : ∀ (h : H) (x : G ⧸ L), ι (h • x) = ρH h (ι x) := fun h x ↦ by
     induction x using QuotientGroup.induction_on with | H g =>
-    change α (ρG (h.1 * g)) v₀ = α (ρG h.1) (α (ρG g) v₀); simp [map_mul]
+    change α (ρG (h.val * g)) v₀ = α (ρG h.val) (α (ρG g) v₀); simp [map_mul]
   let X : Set (Fin M → ℝ) := Set.range ι
   have hX_comp : IsCompact X := isCompact_range hι_cont
   have hX_eq : X = (fun (a : Fin (N * N) → ℝ) (i : Fin M) ↦
@@ -1380,7 +1388,7 @@ theorem exists_semialgebraic_homogeneous_orbit_model
     ext w; constructor
     · rintro ⟨x, rfl⟩
       induction x using QuotientGroup.induction_on with | H g =>
-      exact ⟨_root_.RealAlgebraic.matrixRealCoords N (ρG g).1, ⟨ρG g, ⟨g, rfl⟩, rfl⟩,
+      exact ⟨_root_.RealAlgebraic.matrixRealCoords N (ρG g).val, ⟨ρG g, ⟨g, rfl⟩, rfl⟩,
         by ext i; simp [ι, hα_poly]⟩
     · rintro ⟨_, ⟨_, ⟨g, rfl⟩, rfl⟩, rfl⟩
       exact ⟨(g : G ⧸ L), by ext i; simp [ι, hα_poly]⟩
@@ -1407,10 +1415,10 @@ theorem exists_semialgebraic_homogeneous_orbit_model
     hθ_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective θ_fun hθ_bij)
   refine ⟨P, Y, θ, hX_comp.image hπP_cont, hX_sa.image_eval p, fun K _ ↦ ?_⟩
   let W_K : Submodule ℝ (Fin M → ℝ) :=
-    { carrier := {v : Fin M → ℝ | ∀ k : K, ρH k.1 v = v}
-      add_mem' := fun hu hv k ↦ by change ρH k.1 (_ + _) = _; simp [map_add, hu k, hv k]
+    { carrier := {v : Fin M → ℝ | ∀ k : K, ρH k.val v = v}
+      add_mem' := fun hu hv k ↦ by change ρH k.val (_ + _) = _; simp [map_add, hu k, hv k]
       zero_mem' := fun _ ↦ by simp
-      smul_mem' := fun c _ hv k ↦ by change ρH k.1 (c • _) = _; rw [map_smul, hv k] }
+      smul_mem' := fun c _ hv k ↦ by change ρH k.val (c • _) = _; rw [map_smul, hv k] }
   have hWK_alg : MvPolynomial.IsAlgebraicSet ℝ (W_K : Set (Fin M → ℝ)) :=
     isAlgebraicSet_submodule W_K
   let X_K : Set (Fin M → ℝ) := X ∩ (W_K : Set (Fin M → ℝ))
@@ -1437,10 +1445,10 @@ theorem exists_semialgebraic_homogeneous_orbit_model
       refine ⟨(⟨h, hhH⟩, v), ⟨trivial, hvK⟩, funext fun i ↦ ?_⟩
       dsimp only; rw [happend_eval]; exact hα_poly (ρG h) v i
     · rintro ⟨⟨h, v⟩, ⟨_, hvK⟩, rfl⟩
-      let a := _root_.RealAlgebraic.matrixRealCoords N (ρG h.1).1
+      let a := _root_.RealAlgebraic.matrixRealCoords N (ρG h.val).val
       refine ⟨Fin.appendEquiv (N * N) M (a, v),
-        ⟨(a, v), ⟨⟨ρG h.1, ⟨h.1, h.2, rfl⟩, rfl⟩, hvK⟩, rfl⟩, funext fun i ↦ ?_⟩
-      dsimp only; rw [happend_eval]; exact (hα_poly (ρG h.1) v i).symm
+        ⟨(a, v), ⟨⟨ρG h.val, ⟨h.val, h.property, rfl⟩, rfl⟩, hvK⟩, rfl⟩, funext fun i ↦ ?_⟩
+      dsimp only; rw [happend_eval]; exact (hα_poly (ρG h.val) v i).symm
   have hXgeK_comp : IsCompact XgeK := by
     rw [hXgeK_eq]; exact (isCompact_univ.prod (hX_comp.inter_right hWK_alg.isClosed)).image hρH_cont
   have himage_eq :
@@ -1449,9 +1457,9 @@ theorem exists_semialgebraic_homogeneous_orbit_model
         Subgroup.IsSubconjugate K (MulAction.stabilizer H x)}) = πP '' XgeK := by
     ext y; constructor
     · rintro ⟨q, ⟨x, rfl, ⟨h, hh⟩⟩, rfl⟩
-      have hfix_inv : ∀ k : K, ρH k.1 (ι (h⁻¹ • x)) = ι (h⁻¹ • x) := fun k ↦ by
-        have hconj : (h * k.1 * h⁻¹) • x = x := hh ⟨k.1, k.2, rfl⟩
-        have hkx : k.1 • (h⁻¹ • x) = h⁻¹ • x := by
+      have hfix_inv : ∀ k : K, ρH k.val (ι (h⁻¹ • x)) = ι (h⁻¹ • x) := fun k ↦ by
+        have hconj : (h * k.val * h⁻¹) • x = x := hh ⟨k.val, k.property, rfl⟩
+        have hkx : k.val • (h⁻¹ • x) = h⁻¹ • x := by
           simpa [mul_smul] using congrArg (fun z : G ⧸ L ↦ h⁻¹ • z) hconj
         rw [← hι_equiv, hkx]
       have hw_mem : ι x ∈ XgeK := by

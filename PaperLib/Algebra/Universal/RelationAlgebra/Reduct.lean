@@ -157,12 +157,12 @@ abbrev Signature : Type := Set Op
 @[expose]
 def reductSymbols (τ : Signature) :
     Set (Σ n, PaperLib.FirstOrder.Language.relationAlgebra.Functions n) :=
-  {s | s.2.1 ∈ τ}
+  {s | s.2.val ∈ τ}
 
 @[simp, grind =]
 theorem mem_reductSymbols {τ : Signature}
     {s : Σ n, PaperLib.FirstOrder.Language.relationAlgebra.Functions n} :
-    s ∈ reductSymbols τ ↔ s.2.1 ∈ τ := Iff.rfl
+    s ∈ reductSymbols τ ↔ s.2.val ∈ τ := Iff.rfl
 
 /-- First-order sublanguage of `PaperLib.FirstOrder.Language.relationAlgebra` retaining symbols
 in `τ`. -/
@@ -170,7 +170,7 @@ abbrev reductLang (τ : Signature) : Language.{0, 0} :=
   Language.symbSublang (reductSymbols τ) ∅
 
 instance instIsAlgebraicReductLang (τ : Signature) : (reductLang τ).IsAlgebraic :=
-  fun _ ↦ ⟨fun r ↦ r.1.elim⟩
+  fun _ ↦ ⟨fun r ↦ r.val.elim⟩
 
 /-- Package `op ∈ τ` as a function symbol of `reductLang τ`. -/
 abbrev Op.toReductFunc {τ : Signature} (op : Op) (h : op ∈ τ) :
@@ -185,7 +185,7 @@ def reductIncl (τ : Signature) :
 
 @[simp]
 theorem reductIncl_onFunction {τ : Signature} {n : ℕ} (f : (reductLang τ).Functions n) :
-    (reductIncl τ).onFunction f = f.1 := by simp [reductIncl]
+    (reductIncl τ).onFunction f = f.val := by simp [reductIncl]
 
 theorem reductIncl_injective (τ : Signature) : (reductIncl τ).Injective :=
   Language.symbSublangIncl_injective (reductSymbols τ) ∅
@@ -194,14 +194,14 @@ theorem reductIncl_injective (τ : Signature) : (reductIncl τ).Injective :=
 inclusion `τ₁ ⊆ τ₂`. -/
 @[expose]
 def reductSubIncl {τ₁ τ₂ : Signature} (h : τ₁ ⊆ τ₂) : reductLang τ₁ →ᴸ reductLang τ₂ where
-  onFunction _ f := ⟨f.1, h f.2⟩
-  onRelation _ r := ⟨r.1, r.2⟩
+  onFunction _ f := ⟨f.val, h f.property⟩
+  onRelation _ r := ⟨r.val, r.property⟩
 
 /-- Action of `reductSubIncl h` on function symbols. -/
 @[simp]
 theorem reductSubIncl_onFunction {τ₁ τ₂ : Signature} (h : τ₁ ⊆ τ₂) {n : ℕ}
     (f : (reductLang τ₁).Functions n) :
-    (reductSubIncl h).onFunction f = ⟨f.1, h f.2⟩ :=
+    (reductSubIncl h).onFunction f = ⟨f.val, h f.property⟩ :=
   rfl
 
 /-- Compatibility of `reductSubIncl` with inclusions into
@@ -211,20 +211,20 @@ theorem reductIncl_comp_reductSubIncl {τ₁ τ₂ : Signature} (h : τ₁ ⊆ �
     (reductIncl τ₂).comp (reductSubIncl h) = reductIncl τ₁ := by
   ext n x
   · simp
-  · exact x.1.elim
+  · exact x.val.elim
 
 /-- Any sublanguage inclusion `reductSubIncl h` is injective on symbols. -/
 theorem reductSubIncl_injective {τ₁ τ₂ : Signature} (h : τ₁ ⊆ τ₂) :
     (reductSubIncl h).Injective where
   onFunction hf := Subtype.ext (Subtype.mk.inj hf)
-  onRelation {_} r := r.1.elim
+  onRelation {_} r := r.val.elim
 
 /-- Canonical interpretation of `PaperLib.FirstOrder.Language.relationAlgebra` on any
 `RelationAlgebra`. -/
 instance instLanguageStructure {α : Type u} [RelationAlgebra α] :
     PaperLib.FirstOrder.Language.relationAlgebra.Structure α where
   funMap {n} f xs :=
-    match n, f.1, f.2 with
+    match n, f.val, f.property with
     | 0, .zero, _ => ⊥
     | 0, .top, _ => ⊤
     | 1, .compl, _ => (xs 0)ᶜ
@@ -246,10 +246,10 @@ structure along `reductSubIncl h` whenever `τ₁ ⊆ τ₂`. -/
 instance instIsExpansionOnReductSubIncl {τ₁ τ₂ : Signature} (h : τ₁ ⊆ τ₂) {α : Type u}
     [RelationAlgebra α] : (reductSubIncl h).IsExpansionOn α where
   map_onFunction f xs := by
-    change Language.Structure.funMap ((reductIncl τ₂).onFunction ⟨f.1, h f.2⟩) xs =
+    change Language.Structure.funMap ((reductIncl τ₂).onFunction ⟨f.val, h f.property⟩) xs =
       Language.Structure.funMap ((reductIncl τ₁).onFunction f) xs
     simp
-  map_onRelation r _ := r.1.elim
+  map_onRelation r _ := r.val.elim
 
 section FunMapSimp
 
@@ -467,7 +467,7 @@ a function `f : α → β` preserving the operations present in `τ`. -/
     | id hop => simpa using hid hop
     | conv hop => simpa using hconv hop (x 0)
     | comp hop => simpa using hcomp hop (x 0) (x 1)
-  map_rel' r _ := r.1.elim
+  map_rel' r _ := r.val.elim
 
 /-- Applying `mkReductHom` evaluates the underlying function. -/
 @[simp]
@@ -517,7 +517,7 @@ bijection `e : α ≃ β` preserving the operations present in `τ`. -/
     α ≃[reductLang τ] β where
   toEquiv := e
   map_fun' := (mkReductHom τ e hzero htop hcompl hadd hmeet hid hconv hcomp).map_fun'
-  map_rel' r _ := r.1.elim
+  map_rel' r _ := r.val.elim
 
 /-- Applying `mkReductEquiv` evaluates the underlying equivalence. -/
 @[simp]
@@ -608,14 +608,14 @@ substructure `S`. -/
 instance instRelationAlgebraSubstructure : RelationAlgebra S :=
   let _ : Top S := ⟨⟨⊤, top_mem S⟩⟩
   let _ : Bot S := ⟨⟨⊥, bot_mem S⟩⟩
-  let _ : Compl S := ⟨fun x ↦ ⟨(x : α)ᶜ, compl_mem S x.2⟩⟩
-  let _ : Max S := ⟨fun x y ↦ ⟨(x : α) ⊔ y, sup_mem S x.2 y.2⟩⟩
-  let _ : Min S := ⟨fun x y ↦ ⟨(x : α) ⊓ y, inf_mem S x.2 y.2⟩⟩
-  let _ : SDiff S := ⟨fun x y ↦ ⟨(x : α) \ y, sdiff_mem S x.2 y.2⟩⟩
-  let _ : HImp S := ⟨fun x y ↦ ⟨(x : α) ⇨ y, himp_mem S x.2 y.2⟩⟩
+  let _ : Compl S := ⟨fun x ↦ ⟨(x : α)ᶜ, compl_mem S x.property⟩⟩
+  let _ : Max S := ⟨fun x y ↦ ⟨(x : α) ⊔ y, sup_mem S x.property y.property⟩⟩
+  let _ : Min S := ⟨fun x y ↦ ⟨(x : α) ⊓ y, inf_mem S x.property y.property⟩⟩
+  let _ : SDiff S := ⟨fun x y ↦ ⟨(x : α) \ y, sdiff_mem S x.property y.property⟩⟩
+  let _ : HImp S := ⟨fun x y ↦ ⟨(x : α) ⇨ y, himp_mem S x.property y.property⟩⟩
   let _ : One S := ⟨⟨1, one_mem S⟩⟩
-  let _ : Mul S := ⟨fun x y ↦ ⟨(x : α) * y, mul_mem S x.2 y.2⟩⟩
-  let _ : Star S := ⟨fun x ↦ ⟨star (x : α), star_mem S x.2⟩⟩
+  let _ : Mul S := ⟨fun x y ↦ ⟨(x : α) * y, mul_mem S x.property y.property⟩⟩
+  let _ : Star S := ⟨fun x ↦ ⟨star (x : α), star_mem S x.property⟩⟩
   RelationAlgebra.ofInjective (Subtype.val : S → α) Subtype.val_injective
     Iff.rfl Iff.rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) rfl rfl (fun _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
@@ -845,7 +845,7 @@ open _root_.FirstOrder _root_.FirstOrder.Language
         Language.Structure.funMap (L := reductLang τ₁) g (f ∘ x)
       rw [← (reductSubIncl h).map_onFunction g x, f.map_fun,
         (reductSubIncl h).map_onFunction g (f ∘ x)]
-    map_rel' := fun r _ ↦ r.1.elim }
+    map_rel' := fun r _ ↦ r.val.elim }
 
 @[simp]
 theorem reductEmbeddingOfSubset_apply {τ₁ τ₂ : Signature} (h : τ₁ ⊆ τ₂) {M : Type u}
@@ -863,7 +863,7 @@ theorem reductEmbeddingOfSubset_apply {τ₁ τ₂ : Signature} (h : τ₁ ⊆ �
       Language.Structure.funMap (L := reductLang τ₁) g (f ∘ x)
     rw [← (reductSubIncl h).map_onFunction g x, f.map_fun,
       (reductSubIncl h).map_onFunction g (f ∘ x)]
-  map_rel' r _ := r.1.elim
+  map_rel' r _ := r.val.elim
 
 @[simp]
 theorem reductEmbeddingMono_apply {τ₁ τ₂ : Signature} (h : τ₁ ⊆ τ₂) {α : Type u} {β : Type v}
@@ -1321,7 +1321,7 @@ theorem hasFiniteRepresentationProperty_of_subset_id_comp {τ : Signature}
               rw [funMap_reduct_comp, Function.comp_apply, Function.comp_apply]
               conv_lhs => rw [hxs]
               exact @cayleyRightRel_mul M monM (xs 0) (xs 1)
-          map_rel' := fun r _ ↦ r.1.elim }
+          map_rel' := fun r _ ↦ r.val.elim }
       exact isFinitelyRepresentable_of_embedding emb
     · let equivOpt : Option M ≃ WithOne M :=
         { toFun := fun o ↦ match o with | none => 1 | some a => (a : WithOne M)
@@ -1346,7 +1346,7 @@ theorem hasFiniteRepresentationProperty_of_subset_id_comp {τ : Signature}
               rw [funMap_reduct_comp, Function.comp_apply, Function.comp_apply]
               conv_lhs => rw [hxs]
               exact @cayleySemigroupRel_mul M semM (xs 0) (xs 1)
-          map_rel' := fun r _ ↦ r.1.elim }
+          map_rel' := fun r _ ↦ r.val.elim }
       exact isFinitelyRepresentable_of_embedding emb
   · classical
     by_cases hid : Op.id ∈ τ
@@ -1384,7 +1384,7 @@ theorem hasFiniteRepresentationProperty_of_subset_id_comp {τ : Signature}
               rw [funMap_reduct_id, Unique.eq_default xs]
               exact hθ_one
             | comp hop => exact (hcomp hop).elim
-          map_rel' := fun r _ ↦ r.1.elim }
+          map_rel' := fun r _ ↦ r.val.elim }
       exact isFinitelyRepresentable_of_embedding emb
     · let θ (m : M) : FullRelAlgebra (Option M) :=
         FullRelAlgebra.ofSetRel {(none, some m)}
@@ -1402,7 +1402,7 @@ theorem hasFiniteRepresentationProperty_of_subset_id_comp {τ : Signature}
               exact absurd (hτ hop) (by decide)
             | id hop => exact (hid hop).elim
             | comp hop => exact (hcomp hop).elim
-          map_rel' := fun r _ ↦ r.1.elim }
+          map_rel' := fun r _ ↦ r.val.elim }
       exact isFinitelyRepresentable_of_embedding emb
 
 /-- Sharpness of generalized vs. square proper representations: `Bool × Bool` satisfies `1 = ⊤` and

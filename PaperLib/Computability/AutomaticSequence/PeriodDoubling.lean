@@ -46,6 +46,11 @@ This module develops the binary period-doubling automatic sequence
 - `TauCeti.not_eventually_periodic_periodDoubling`,
   `TauCeti.not_isAutomatic_periodDoubling_of_mulIndep`,
   `TauCeti.not_isAutomatic_periodDoubling_of_odd`: non-eventual-periodicity and base dependence.
+
+## References
+
+* Yining Hu, Alain Lasjaunias, *Period-doubling Continued Fractions are Algebraic in
+  Characteristic $2$*, arXiv:2204.01068 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

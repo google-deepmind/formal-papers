@@ -41,6 +41,11 @@ continuous `ℝ`-linear projections.
   `AddCircle.coe_projRealEvenSobolev_add_projRealOddSobolev`: closed real odd and even Sobolev
   subspaces of `TauCeti.CircleSobolev s ℂ`, completeness instances, continuous `ℝ`-linear
   projections, and direct-sum parity decomposition of real-valued Sobolev loops.
+
+## References
+
+* Sultan Aitzhan, Benjamin F. Akers, David M. Ambrose, *Coherent Structures in Flame Fronts*,
+  arXiv:2507.20918 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,12 +285,13 @@ theorem isReal_iff_forall_toContinuousMap_im_eq_zero (T : ℝ) [Fact (0 < T)] (h
         starRingEnd ℂ (toContinuousMap T hs a x) = toContinuousMap T hs a x :=
       fun x ↦ Complex.conj_eq_iff_im.mpr (h x)
     rw [← fourierCoeff_toContinuousMap T hs a (-n),
-      ← fourierCoeff_toContinuousMap T hs a n]
-    simp only [Complex.star_def, fourierCoeff, smul_eq_mul]
+      ← fourierCoeff_toContinuousMap T hs a n,
+      AddCircle.fourierCoeff, AddCircle.fourierCoeff]
+    simp only [Complex.star_def, smul_eq_mul]
     rw [← integral_conj]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
     dsimp only
-    rw [map_mul, ← fourier_neg, neg_neg, hconj x]
+    rw [map_mul, ← AddCircle.fourier_neg, neg_neg, hconj x]
 
 /-- On `AddCircle T` (`0 < T`), a vector-valued periodic Sobolev loop of order `s > 1 / 2` is even
 if and only if its continuous representative is an even function on `AddCircle T`. -/
@@ -296,7 +302,7 @@ theorem isEven_iff_forall_toContinuousMap_neg (T : ℝ) [Fact (0 < T)] (hs : 1 /
   · intro ha x
     rw [toContinuousMap_apply, toContinuousMap_apply]
     conv_rhs => rw [← (Equiv.neg ℤ).tsum_eq]
-    exact tsum_congr fun n ↦ by simp [fourier_apply, ha n]
+    exact tsum_congr fun n ↦ by simp [ha n]
   · intro h n
     rw [← fourierCoeff_toContinuousMap T hs a (-n),
       ← fourierCoeff_toContinuousMap T hs a n,
@@ -312,12 +318,13 @@ theorem isOdd_iff_forall_toContinuousMap_neg (T : ℝ) [Fact (0 < T)] (hs : 1 / 
   · intro ha x
     rw [toContinuousMap_apply, toContinuousMap_apply, ← tsum_neg]
     conv_rhs => rw [← (Equiv.neg ℤ).tsum_eq]
-    exact tsum_congr fun n ↦ by simp [fourier_apply, ha n]
+    exact tsum_congr fun n ↦ by simp [ha n]
   · intro h n
     rw [← fourierCoeff_toContinuousMap T hs a (-n),
       ← fourierCoeff_toContinuousMap T hs a n,
-      ← TauCeti.fourierCoeff_comp_neg (toContinuousMap T hs a) n]
-    simp only [h, fourierCoeff, smul_neg, integral_neg]
+      ← TauCeti.fourierCoeff_comp_neg (toContinuousMap T hs a) n,
+      AddCircle.fourierCoeff, AddCircle.fourierCoeff]
+    simp only [h, smul_neg, integral_neg]
 
 end ContinuousRepresentatives
 
@@ -670,13 +677,13 @@ theorem coeff_coe_projRealEvenSobolev (s : ℝ) (a : CircleSobolev s ℂ) (n : �
 /-- `AddCircle.projRealEvenSobolev s` acts as the identity on `AddCircle.realEvenSobolev s`. -/
 @[simp]
 theorem projRealEvenSobolev_coe_self {s : ℝ} (w : realEvenSobolev s) :
-    projRealEvenSobolev s w.1 = w := by
+    projRealEvenSobolev s w.val = w := by
   apply Subtype.ext
   ext n
-  rw [coeff_coe_projRealEvenSobolev, w.2.2 n, add_self_div_two]
+  rw [coeff_coe_projRealEvenSobolev, w.property.2 n, add_self_div_two]
   apply Complex.ext
   · simp
-  · simp [w.2.1.coeff_im_eq_zero_of_isEven w.2.2 n]
+  · simp [w.property.1.coeff_im_eq_zero_of_isEven w.property.2 n]
 
 private lemma projRealOddSobolev_mem (s : ℝ) (a : CircleSobolev s ℂ) :
     (1 / 2 : ℝ) • (((1 / 2 : ℝ) • (a + conjFlipCLM s a)) -
@@ -716,29 +723,30 @@ theorem coeff_coe_projRealOddSobolev (s : ℝ) (a : CircleSobolev s ℂ) (n : �
 /-- `AddCircle.projRealOddSobolev s` acts as the identity on `AddCircle.realOddSobolev s`. -/
 @[simp]
 theorem projRealOddSobolev_coe_self {s : ℝ} (v : realOddSobolev s) :
-    projRealOddSobolev s v.1 = v := by
+    projRealOddSobolev s v.val = v := by
   apply Subtype.ext
   ext n
-  rw [coeff_coe_projRealOddSobolev, v.2.2 n, Complex.neg_im, sub_neg_eq_add, add_self_div_two]
+  rw [coeff_coe_projRealOddSobolev, v.property.2 n, Complex.neg_im, sub_neg_eq_add,
+    add_self_div_two]
   apply Complex.ext
-  · simp [v.2.1.coeff_re_eq_zero_of_isOdd v.2.2 n]
+  · simp [v.property.1.coeff_re_eq_zero_of_isOdd v.property.2 n]
   · simp
 
 /-- `AddCircle.projRealEvenSobolev s` annihilates `AddCircle.realOddSobolev s`. -/
 @[simp]
 theorem projRealEvenSobolev_coe_realOddSobolev {s : ℝ} (v : realOddSobolev s) :
-    projRealEvenSobolev s v.1 = 0 := by
+    projRealEvenSobolev s v.val = 0 := by
   apply Subtype.ext
   ext n
-  simp [coeff_coe_projRealEvenSobolev, v.2.2 n]
+  simp [coeff_coe_projRealEvenSobolev, v.property.2 n]
 
 /-- `AddCircle.projRealOddSobolev s` annihilates `AddCircle.realEvenSobolev s`. -/
 @[simp]
 theorem projRealOddSobolev_coe_realEvenSobolev {s : ℝ} (w : realEvenSobolev s) :
-    projRealOddSobolev s w.1 = 0 := by
+    projRealOddSobolev s w.val = 0 := by
   apply Subtype.ext
   ext n
-  simp [coeff_coe_projRealOddSobolev, w.2.2 n]
+  simp [coeff_coe_projRealOddSobolev, w.property.2 n]
 
 /-- Every real-valued periodic Sobolev loop decomposes as the sum of its real-even and real-odd
 projections. -/

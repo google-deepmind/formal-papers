@@ -54,6 +54,11 @@ characteristic-zero field `k` and proves its fundamental identities under standa
   255–264, Theorem 3.
 * J. E. Humphreys (1990), *Reflection Groups and Coxeter Groups*, Cambridge Studies in Advanced
   Mathematics 29, Proposition 1.11.
+
+## References
+
+* Hasan Arslan, *A New Approach to a Theorem of Eng*, arXiv:2001.04022 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +163,7 @@ noncomputable def evalGroupAlgebra (k G : Type*) [CommSemiring k] [Algebra ℚ k
             (fun g q ↦ q • f g) (fun _ _ ↦ zero_smul _ _),
           Finsupp.sum, Finset.smul_sum]
         refine Finset.sum_congr rfl fun g _ ↦ ?_
-        rw [Finsupp.smul_apply, smul_eq_mul, mul_smul] }
+        rw [smul_apply, smul_eq_mul, mul_smul] }
   map_add' f₁ f₂ := LinearMap.ext fun x ↦ by
     change x.coeff.sum (fun g q ↦ q • (f₁ g + f₂ g)) =
       x.coeff.sum (fun g q ↦ q • f₁ g) + x.coeff.sum (fun g q ↦ q • f₂ g)
@@ -352,10 +357,10 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
 private noncomputable def cosetQuotientProdBackward (I J : Set B)
     (q : Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-      W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1)) :
+      W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val)) :
     (W ⧸ cs.parabolic I) × (W ⧸ cs.parabolic J) :=
-  let d := q.1.1
-  let hd := q.1.2
+  let d := q.1.val
+  let hd := q.1.property
   Quotient.liftOn q.2
     (fun g : W ↦ ((g * d : W ⧸ cs.parabolic I), (g : W ⧸ cs.parabolic J)))
     (fun g₁ g₂ hrel ↦ by
@@ -373,12 +378,12 @@ private noncomputable def cosetQuotientProdBackward (I J : Set B)
 private lemma cosetQuotientProdBackward_mk {I J : Set B}
     (d : {d : W // cs.IsMinimalDoubleCosetRep J I d}) (g : W) :
     cosetQuotientProdBackward cs I J ⟨d, QuotientGroup.mk g⟩ =
-      (QuotientGroup.mk (g * d.1), QuotientGroup.mk g) := rfl
+      (QuotientGroup.mk (g * d.val), QuotientGroup.mk g) := rfl
 
 private noncomputable def cosetQuotientProdForward (I J : Set B)
     (p : (W ⧸ cs.parabolic I) × (W ⧸ cs.parabolic J)) :
     Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-      W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1) :=
+      W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val) :=
   let x := Quotient.out p.1
   let y := Quotient.out p.2
   let d := cs.minimalDoubleCosetRep J I (y⁻¹ * x)
@@ -392,16 +397,16 @@ private noncomputable def cosetQuotientProdForward (I J : Set B)
 
 private lemma sigma_coset_eq_of_eq {I J : Set B}
     {d₁ d₂ : {d : W // cs.IsMinimalDoubleCosetRep J I d}} (hd : d₁ = d₂) {a b : W}
-    (hab : a⁻¹ * b ∈ cs.parabolic (cs.kilmoyerSet J I d₂.1)) :
-    (⟨d₁, (QuotientGroup.mk a : W ⧸ cs.parabolic (cs.kilmoyerSet J I d₁.1))⟩ :
+    (hab : a⁻¹ * b ∈ cs.parabolic (cs.kilmoyerSet J I d₂.val)) :
+    (⟨d₁, (QuotientGroup.mk a : W ⧸ cs.parabolic (cs.kilmoyerSet J I d₁.val))⟩ :
       Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-        W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1)) =
+        W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val)) =
       ⟨d₂, QuotientGroup.mk b⟩ := by
   subst hd
   exact congrArg
-    (fun q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d₁.1) ↦
+    (fun q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d₁.val) ↦
       (⟨d₁, q⟩ : Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-        W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1)))
+        W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val)))
     (QuotientGroup.eq.mpr hab)
 
 private lemma sigma_fixed_eq_of_sigma_eq {α : Type*} {β : α → Type*}
@@ -418,7 +423,7 @@ fiber on the right. -/
 noncomputable def cosetQuotientProdEquiv (I J : Set B) :
     (W ⧸ cs.parabolic I) × (W ⧸ cs.parabolic J) ≃
       Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-        W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1) where
+        W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val) where
   toFun := cosetQuotientProdForward cs I J
   invFun := cosetQuotientProdBackward cs I J
   left_inv p := by
@@ -514,7 +519,7 @@ theorem cosetQuotientProdEquiv_smul (I J : Set B) (g : W)
   have hbw : g • cosetQuotientProdBackward cs I J ⟨d, QuotientGroup.mk x⟩ =
       cosetQuotientProdBackward cs I J ⟨d, g • QuotientGroup.mk x⟩ := by
     rw [cosetQuotientProdBackward_mk]
-    change (QuotientGroup.mk (g * (x * d.1)), QuotientGroup.mk (g * x)) =
+    change (QuotientGroup.mk (g * (x * d.val)), QuotientGroup.mk (g * x)) =
       cosetQuotientProdBackward cs I J ⟨d, QuotientGroup.mk (g * x)⟩
     rw [cosetQuotientProdBackward_mk, mul_assoc]
   rw [hbw]
@@ -561,7 +566,7 @@ theorem indTrivialCharacter_mem_classFunction (k : Type*) [Field k] (J : Set B) 
     exact TauCeti.ClassFunction.ofCharacter_apply _ g
   rw [← h]
   exact (TauCeti.ClassFunction.ofCharacter
-    ((Representation.trivial k (cs.parabolic J) k).ind (cs.parabolic J).subtype)).2
+    ((Representation.trivial k (cs.parabolic J) k).ind (cs.parabolic J).subtype)).property
 
 /-- `cs.indTrivialCharacter k Set.univ` is the constant trivial character `1`. -/
 @[simp]
@@ -602,7 +607,7 @@ theorem indTrivialCharacter_mul (k : Type*) [Field k] [Finite W] (I J : Set B) :
   have hfix :
       {p : (W ⧸ cs.parabolic I) × (W ⧸ cs.parabolic J) // g • p = p} ≃
         Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-          {q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1) // g • q = q} :=
+          {q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val) // g • q = q} :=
     { toFun := fun ⟨p, hp⟩ ↦
         let q := cs.cosetQuotientProdEquiv I J p
         ⟨q.1, ⟨q.2, by
@@ -627,7 +632,7 @@ theorem indTrivialCharacter_mul (k : Type*) [Field k] [Finite W] (I J : Set B) :
           Nat.card {q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d) // g • q = q} := by
     let _ : Fintype {d : W // cs.IsMinimalDoubleCosetRep J I d} := Fintype.ofFinite _
     let _ : ∀ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-        Fintype {q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d.1) // g • q = q} :=
+        Fintype {q : W ⧸ cs.parabolic (cs.kilmoyerSet J I d.val) // g • q = q} :=
       fun _ ↦ Fintype.ofFinite _
     rw [Nat.card_congr hfix, Nat.card_eq_fintype_card, Fintype.card_sigma]
     simp_rw [← Nat.card_eq_fintype_card]
@@ -727,7 +732,7 @@ theorem solomonHom_minimalCosetSum [Finite W] (k : Type*) [Field k] [CharZero k]
 
 private lemma sum_parabolic_signCharacter (k : Type*) [Field k] (J : Set B)
     [Fintype (cs.parabolic J)] :
-    ∑ h : cs.parabolic J, cs.signCharacter k h.1 = if J = ∅ then 1 else 0 := by
+    ∑ h : cs.parabolic J, cs.signCharacter k h.val = if J = ∅ then 1 else 0 := by
   classical
   by_cases hJ : J = ∅
   · subst hJ
@@ -739,20 +744,21 @@ private lemma sum_parabolic_signCharacter (k : Type*) [Field k] (J : Set B)
       exfalso
       apply hne
       ext1
-      exact Subgroup.mem_bot.mp (hbot ▸ h.2)
+      exact Subgroup.mem_bot.mp (hbot ▸ h.property)
     · intro h1
       exact absurd (Finset.mem_univ _) h1
   · rw [ite_eq_right hJ]
-    obtain ⟨j, hj⟩ := Set.nonempty_iff_ne_empty.mpr hJ
+    obtain ⟨j, hj⟩ := Set.ne_empty_iff_nonempty.mp hJ
     refine Finset.sum_involution
-      (fun (h : cs.parabolic J) _ ↦ ⟨cs.simple j * h.1, mul_mem (cs.simple_mem_parabolic hj) h.2⟩)
+      (fun (h : cs.parabolic J) _ ↦
+        ⟨cs.simple j * h.val, mul_mem (cs.simple_mem_parabolic hj) h.property⟩)
       ?_ ?_ ?_ ?_
     · intro h _
       rw [cs.signCharacter_mul, cs.signCharacter_simple]
       ring
     · intro h _ _ heq
       have heq' := congrArg Subtype.val heq
-      have h1 : cs.simple j * h.1 = 1 * h.1 := heq'.trans (one_mul h.1).symm
+      have h1 : cs.simple j * h.val = 1 * h.val := heq'.trans (one_mul h.val).symm
       exact cs.simple_ne_one j (mul_right_cancel h1)
     · intro h _; exact Finset.mem_univ _
     · intro h _
@@ -782,7 +788,7 @@ private lemma characterPairing_indTrivial_signCharacter [Fintype W] (J : Set B) 
   simp only [cs.indTrivialCharacter_apply, cs.signCharacter_inv]
   have hsum :
       ∑ g : W, ((Nat.card {q : W ⧸ cs.parabolic J // g • q = q} : ℚ) * cs.signCharacter ℚ g) =
-        ∑ _q : W ⧸ cs.parabolic J, ∑ h : cs.parabolic J, cs.signCharacter ℚ h.1 := by
+        ∑ _q : W ⧸ cs.parabolic J, ∑ h : cs.parabolic J, cs.signCharacter ℚ h.val := by
     have hcard : ∀ g : W,
         (Nat.card {q : W ⧸ cs.parabolic J // g • q = q} : ℚ) * cs.signCharacter ℚ g =
           ∑ q : W ⧸ cs.parabolic J, if g • q = q then cs.signCharacter ℚ g else 0 := by
@@ -813,13 +819,13 @@ private lemma characterPairing_indTrivial_signCharacter [Fintype W] (J : Set B) 
       dsimp only at hval
       exact mul_left_cancel (mul_right_cancel hval)
     · intro h _
-      refine ⟨x * h.1 * x⁻¹, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+      refine ⟨x * h.val * x⁻¹, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
       · rw [← hq_mk]
-        change QuotientGroup.mk (x * h.1 * x⁻¹ * x) = QuotientGroup.mk x
+        change QuotientGroup.mk (x * h.val * x⁻¹ * x) = QuotientGroup.mk x
         refine QuotientGroup.eq.mpr ?_
-        have heq : (x * h.1 * x⁻¹ * x)⁻¹ * x = h.1⁻¹ := by group
+        have heq : (x * h.val * x⁻¹ * x)⁻¹ * x = h.val⁻¹ := by group
         rw [heq]
-        exact (cs.parabolic J).inv_mem h.2
+        exact (cs.parabolic J).inv_mem h.property
       · ext1; group
     · intro g _
       simp only [cs.signCharacter_mul, cs.signCharacter_inv]
@@ -872,8 +878,7 @@ private lemma sum_powerset_neg_one_pow_rat [DecidableEq B] (s : Finset B) :
           have hay : a ∉ y := fun h ↦ has (Finset.mem_powerset.mp hy h)
           have h1 := congrArg (fun u ↦ Finset.erase u a) hxy
           simpa only [Finset.erase_insert hax, Finset.erase_insert hay] using h1
-      rw [himg, add_neg_cancel,
-        ite_eq_right_iff.mpr (fun h ↦ absurd h (Finset.insert_ne_empty a s))]
+      rw [himg, add_neg_cancel, ite_eq_right (Finset.insert_nonempty a s).ne_empty]
     · refine Finset.disjoint_left.mpr fun t ht₁ ht₂ ↦ ?_
       rw [Finset.mem_image] at ht₂
       obtain ⟨u, _, rfl⟩ := ht₂
@@ -1062,7 +1067,7 @@ private lemma solomonHom_longestElement_rat [Finite W] :
       ite_eq_left_iff.mpr fun h ↦ absurd (cs.self_mem_supersetFinset ∅) h]
   have hεε : TauCeti.ClassFunction.characterPairing ε ε = 1 := by
     rw [TauCeti.ClassFunction.characterPairing_apply]
-    have hsq : ∀ g : W, ε.1 g * ε.1 g⁻¹ = 1 := by
+    have hsq : ∀ g : W, ε.val g * ε.val g⁻¹ = 1 := by
       intro g
       change cs.signCharacter ℚ g * cs.signCharacter ℚ g⁻¹ = 1
       rw [cs.signCharacter_inv, cs.signCharacter_apply, ← pow_add, ← two_mul]
@@ -1075,9 +1080,9 @@ private lemma solomonHom_longestElement_rat [Finite W] :
     simp only [map_sub, LinearMap.sub_apply, TauCeti.ClassFunction.characterPairing_symm ε χ,
       hχχ, hχε, hεε]
     ring
-  have hinv_diff : ∀ g : W, (χ - ε).1 g⁻¹ = (χ - ε).1 g := by
+  have hinv_diff : ∀ g : W, (χ - ε).val g⁻¹ = (χ - ε).val g := by
     intro g
-    have hχinv : χ.1 g⁻¹ = χ.1 g := by
+    have hχinv : χ.val g⁻¹ = χ.val g := by
       simp only [χ, Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul, hindClass_coe, cs.indTrivialCharacter_apply]
       refine Finset.sum_congr rfl fun J _ ↦ ?_
@@ -1088,21 +1093,22 @@ private lemma solomonHom_longestElement_rat [Finite W] :
           invFun := fun ⟨q, hq⟩ ↦ ⟨q, inv_smul_eq_iff.mpr hq.symm⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
-    have hεinv : ε.1 g⁻¹ = ε.1 g := cs.signCharacter_inv ℚ g
-    change χ.1 g⁻¹ - ε.1 g⁻¹ = χ.1 g - ε.1 g
+    have hεinv : ε.val g⁻¹ = ε.val g := cs.signCharacter_inv ℚ g
+    change χ.val g⁻¹ - ε.val g⁻¹ = χ.val g - ε.val g
     rw [hχinv, hεinv]
   rw [TauCeti.ClassFunction.characterPairing_apply] at hdiff
-  have hsum_sq : (Nat.card W : ℚ)⁻¹ * ∑ g : W, ((χ - ε).1 g) ^ 2 = 0 := by
+  have hsum_sq : (Nat.card W : ℚ)⁻¹ * ∑ g : W, ((χ - ε).val g) ^ 2 = 0 := by
     simpa only [hinv_diff, sq] using hdiff
   have hinv_ne : (Nat.card W : ℚ)⁻¹ ≠ 0 :=
     inv_ne_zero (Nat.cast_ne_zero.mpr (Nat.card_pos (α := W)).ne')
-  have hsum0 : ∑ g : W, ((χ - ε).1 g) ^ 2 = 0 :=
+  have hsum0 : ∑ g : W, ((χ - ε).val g) ^ 2 = 0 :=
     (mul_eq_zero.mp hsum_sq).resolve_left hinv_ne
-  have hpt : ∀ g : W, χ.1 g = ε.1 g := by
+  have hpt : ∀ g : W, χ.val g = ε.val g := by
     intro g
-    have hg := (Finset.sum_eq_zero_iff_of_nonneg (fun g _ ↦ sq_nonneg ((χ - ε).1 g))).mp hsum0
-      g (Finset.mem_univ g)
-    have h0 : (χ - ε).1 g = 0 := sq_eq_zero_iff.mp hg
+    have hg :=
+      (Finset.sum_eq_zero_iff_of_nonneg (fun g _ ↦ sq_nonneg ((χ - ε).val g))).mp hsum0
+        g (Finset.mem_univ g)
+    have h0 : (χ - ε).val g = 0 := sq_eq_zero_iff.mp hg
     exact sub_eq_zero.mp h0
   rw [← hχ_coe]
   ext g

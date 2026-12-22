@@ -23,6 +23,11 @@ This module formalizes the ribbon-angle Kauer leaf-slide move on a Brauer tree `
    `star_or_exists_leafSlideDatum_lt`: around a canonical root `w₀` outside
    which all multiplicities equal `1`, every Brauer tree is either star-shaped around `w₀` or admits
    a leaf-slide move strictly decreasing `brauerTreeTotalDist`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

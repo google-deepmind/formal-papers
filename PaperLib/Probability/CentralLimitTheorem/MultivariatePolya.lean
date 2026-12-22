@@ -53,6 +53,11 @@ uniform orthant convergence of Studentized inverse-covariance-square-root whiten
   `ProbabilityTheory.tendsto_sSup_orthant_inv_cfc_sqrt_hat`.
 * `ProbabilityTheory.exists_multivariatePolya_whitening_witness`,
   `ProbabilityTheory.exists_not_tendsto_sSup_orthant_shift_witness`.
+
+## References
+
+* Harvey Klyne, Rajen D. Shah, *Average partial effect estimation using double machine
+  learning*, arXiv:2308.09207 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +332,7 @@ private lemma sum_powerset_neg_one_pow_card {ι : Type*} [DecidableEq ι] (T : F
   induction T using Finset.induction with
   | empty => simp
   | insert j₀ T₀ hj₀ _ =>
-    rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.insert_ne_empty j₀ T₀),
+    rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.insert_nonempty j₀ T₀).ne_empty,
       Finset.powerset_insert, Finset.sum_union, Finset.sum_image]
     · have hcancel : (∑ x ∈ T₀.powerset, (-1 : ℝ) ^ (insert j₀ x).card) =
           -(∑ x ∈ T₀.powerset, (-1 : ℝ) ^ x.card) := by
@@ -377,7 +382,7 @@ private lemma indicator_halfOpenBox_eq_sum_orthant {ι : Type*} [Fintype ι] [De
         ⟨lt_of_not_ge fun hle ↦ Finset.notMem_empty j
           (hT ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ j, hle⟩), hxb j⟩
       simp [hT, Set.indicator_of_mem hbox]
-    · obtain ⟨j, hjT⟩ := Finset.nonempty_iff_ne_empty.mpr hT
+    · obtain ⟨j, hjT⟩ := Finset.ne_empty_iff_nonempty.mp hT
       have hnbox : x ∉ {y : EuclideanSpace ℝ ι | ∀ j, a j < y j ∧ y j ≤ b j} :=
         fun hx ↦ not_lt_of_ge (Finset.mem_filter.mp hjT).2 (hx j).1
       simp [hT, Set.indicator_of_notMem hnbox]
@@ -833,6 +838,7 @@ theorem tendsto_sSup_abs_orthantCdf_sub_of_tendsto
     filter_upwards [hgrid_ev, hmarg_a_ev, hmarg_b_ev] with i hi_grid hi_a hi_b
     rw [Real.dist_eq, sub_zero,
       abs_of_nonneg (Real.sSup_nonneg fun _ hy ↦ by rcases hy with ⟨t, rfl⟩; exact abs_nonneg _)]
+    have hη_le : η ≤ d * η := le_mul_of_one_le_left hη_pos.le hd1
     have hpt_bound (t : ι → ℝ) :
         |orthantCdf (μs i : Measure (EuclideanSpace ℝ ι)) t -
           orthantCdf (μ : Measure (EuclideanSpace ℝ ι)) t| ≤ 5 * d * η := by
@@ -843,7 +849,9 @@ theorem tendsto_sSup_abs_orthantCdf_sub_of_tendsto
         have hnn1 := orthantCdf_nonneg (μs i : Measure (EuclideanSpace ℝ ι)) t
         have hnn2 := orthantCdf_nonneg (μ : Measure (EuclideanSpace ℝ ι)) t
         have ha1 := ha_bound j₀; have ha2 := hi_a j₀
-        rw [abs_le]; exact ⟨by dsimp [d]; nlinarith, by dsimp [d]; nlinarith⟩
+        rw [abs_le]
+        exact ⟨by linarith only [hnn1, h1, ha1, hη_le, hη_pos],
+          by linarith only [hnn2, h2, ha2, hη_le, hη_pos]⟩
       · push Not at hlow
         let t' : ι → ℝ := fun j ↦ min (t j) b
         have ht'_le : t' ≤ t := fun j ↦ min_le_left (t j) b
@@ -851,9 +859,9 @@ theorem tendsto_sSup_abs_orthantCdf_sub_of_tendsto
             orthantCdf (μ : Measure _) t' ≤ d * η :=
           orthantCdf_sub_min_le _ t hη_pos.le fun j ↦ (hb_bound j).le
         have hdiff_μs : orthantCdf (μs i : Measure _) t -
-            orthantCdf (μs i : Measure _) t' ≤ 2 * d * η := by
-          linarith [orthantCdf_sub_min_le (μs i : Measure _) t (by positivity : 0 ≤ 2 * η)
-            fun j ↦ (hi_b j).le]
+            orthantCdf (μs i : Measure _) t' ≤ 2 * d * η :=
+          (orthantCdf_sub_min_le (μs i : Measure (EuclideanSpace ℝ ι)) t (b := b) (c := 2 * η)
+            (by positivity) fun j ↦ (hi_b j).le).trans_eq (by dsimp [d]; ring)
         obtain ⟨G_lo, G_hi, hG_lo, hG_hi, hG_inc⟩ := hbracket t hlow
         let u_lo : ι → ℝ := fun j ↦ q (G_lo j)
         let u_hi : ι → ℝ := fun j ↦ q (G_hi j)
@@ -868,10 +876,13 @@ theorem tendsto_sSup_abs_orthantCdf_sub_of_tendsto
         have hg_lo := abs_lt.mp (hi_grid G_lo); have hg_hi := abs_lt.mp (hi_grid G_hi)
         have ht'_diff : |orthantCdf (μs i : Measure _) t' -
             orthantCdf (μ : Measure _) t'| ≤ 2 * d * η :=
-          abs_le.mpr ⟨by dsimp [d]; nlinarith, by dsimp [d]; nlinarith⟩
+          abs_le.mpr ⟨by linarith only [hμs_lo, hμ_hi, hg_lo.1, hμ_gap, hη_le],
+            by linarith only [hμs_hi, hμ_lo, hg_hi.2, hμ_gap, hη_le]⟩
         have hnn_μ := sub_nonneg.mpr (orthantCdf_mono (μ : Measure _) ht'_le)
         have hnn_μs := sub_nonneg.mpr (orthantCdf_mono (μs i : Measure _) ht'_le)
-        rw [abs_le] at ht'_diff ⊢; exact ⟨by linarith, by linarith⟩
+        rw [abs_le] at ht'_diff ⊢
+        exact ⟨by linarith only [ht'_diff.1, hdiff_μ, hnn_μs, hη_le, hη_pos],
+          by linarith only [ht'_diff.2, hdiff_μs, hnn_μ, hη_le, hη_pos]⟩
     have hsup_le : sSup (Set.range fun t : ι → ℝ ↦
         |orthantCdf (μs i : Measure (EuclideanSpace ℝ ι)) t -
           orthantCdf (μ : Measure (EuclideanSpace ℝ ι)) t|) ≤ 5 * d * η :=
@@ -946,12 +957,14 @@ theorem tendstoInDistribution_multivariateGaussian_iff_sSup_orthant
         |(P i).real {ω | ∀ j, X i ω j ≤ t j} -
           orthantCdf (multivariateGaussian m S) t|)) l (𝓝 0) := by
   let μ_lim : ProbabilityMeasure (EuclideanSpace ℝ ι) :=
-    ⟨multivariateGaussian m S, inferInstance⟩
+    (multivariateGaussian m S).toProbabilityMeasure
   let μ_seq : κ → ProbabilityMeasure (EuclideanSpace ℝ ι) := fun i ↦
-    ⟨(P i).map (X i), (Measure.isProbabilityMeasure_map_iff (hX i)).mpr inferInstance⟩
-  have hZ_prob : IsProbabilityMeasure (P'.map Z) :=
+    letI : IsProbabilityMeasure ((P i).map (X i)) :=
+      (Measure.isProbabilityMeasure_map_iff (hX i)).mpr inferInstance
+    ((P i).map (X i)).toProbabilityMeasure
+  have : IsProbabilityMeasure (P'.map Z) :=
     (Measure.isProbabilityMeasure_map_iff hZ.aemeasurable).mpr inferInstance
-  have hZ_eq : (⟨P'.map Z, hZ_prob⟩ : ProbabilityMeasure (EuclideanSpace ℝ ι)) = μ_lim :=
+  have hZ_eq : (P'.map Z).toProbabilityMeasure = μ_lim :=
     ProbabilityMeasure.toMeasure_injective hZ.map_eq
   have hatom (j : ι) : NullSingletonClass
       ((μ_lim : Measure (EuclideanSpace ℝ ι)).map (fun x : EuclideanSpace ℝ ι ↦ x j)) :=
@@ -959,9 +972,7 @@ theorem tendstoInDistribution_multivariateGaussian_iff_sSup_orthant
   have htd_iff : TendstoInDistribution X l Z P P' ↔ Tendsto μ_seq l (𝓝 μ_lim) := by
     constructor
     · intro htd
-      have ht :
-          Tendsto μ_seq l (𝓝 (⟨P'.map Z, hZ_prob⟩ : ProbabilityMeasure (EuclideanSpace ℝ ι))) :=
-        htd.tendsto
+      have ht : Tendsto μ_seq l (𝓝 (P'.map Z).toProbabilityMeasure) := htd.tendsto
       rwa [hZ_eq] at ht
     · intro hlim
       refine ⟨hX, hZ.aemeasurable, ?_⟩
@@ -1226,13 +1237,13 @@ theorem tendstoInDistribution_inv_cfc_sqrt_hat_multivariateGaussian
     have hcov : A₀ * S * A₀ᵀ = 1 := by
       dsimp only [A₀]; rw [hS.inv_cfc_sqrt_transpose, hS.inv_cfc_sqrt_mul_mul_inv_cfc_sqrt]
     simpa only [add_zero, map_zero, hcov] using haff
-  have hZ_prob : IsProbabilityMeasure (P''.map Z) :=
+  have : IsProbabilityMeasure (P''.map Z) :=
     (Measure.isProbabilityMeasure_map_iff hZ.aemeasurable).mpr inferInstance
-  have hAY_prob : IsProbabilityMeasure (P'.map (fun ω' ↦ A₀.toEuclideanLin (Y ω'))) :=
+  have : IsProbabilityMeasure (P'.map (fun ω' ↦ A₀.toEuclideanLin (Y ω'))) :=
     (Measure.isProbabilityMeasure_map_iff
       (hcont.measurable.comp_aemeasurable hY.aemeasurable)).mpr inferInstance
-  have hpm_eq : (⟨P'.map (fun ω' ↦ A₀.toEuclideanLin (Y ω')), hAY_prob⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ ι)) = ⟨P''.map Z, hZ_prob⟩ :=
+  have hpm_eq : (P'.map (fun ω' ↦ A₀.toEuclideanLin (Y ω'))).toProbabilityMeasure =
+      (P''.map Z).toProbabilityMeasure :=
     ProbabilityMeasure.toMeasure_injective (hmap_A₀.trans hZ.map_eq.symm)
   refine ⟨hfwd.forall_aemeasurable, hZ.aemeasurable, ?_⟩
   have ht := hfwd.tendsto; rwa [hpm_eq] at ht

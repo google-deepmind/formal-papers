@@ -40,6 +40,8 @@ This module formalizes classical shortest-path distance centrality indices on fi
 * P. Boldi and S. Vigna, *Axioms for centrality*, Internet Math. 10 (2014), 222–262.
 
 This formalization relies only on standard Lean axioms.
+* Gabriel Istrate, Cosmin Bonchiş, *Being Central on the Cheap: Stability in Heterogeneous
+  Multiagent Centrality Games*, arXiv:2011.13163 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,6 +101,16 @@ theorem unnormalizedClosenessCentrality_nonneg (G : SimpleGraph V) (i : V) :
     0 ≤ G.unnormalizedClosenessCentrality i := by
   rw [unnormalizedClosenessCentrality_eq_inv_sum_dist]
   exact inv_nonneg.mpr (Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _)
+
+/-- Graph isomorphisms preserve `SimpleGraph.unnormalizedClosenessCentrality`. -/
+theorem Iso.unnormalizedClosenessCentrality_eq {W : Type*} [Fintype W] {G : SimpleGraph V}
+    {H : SimpleGraph W} (e : G ≃g H) (i : V) :
+    H.unnormalizedClosenessCentrality (e i) = G.unnormalizedClosenessCentrality i := by
+  rw [unnormalizedClosenessCentrality_eq_inv_sum_dist,
+    unnormalizedClosenessCentrality_eq_inv_sum_dist]
+  congr 1
+  exact (Fintype.sum_equiv e.toEquiv (fun t ↦ (G.dist i t : ℝ))
+    (fun w ↦ (H.dist (e i) w : ℝ)) fun t ↦ congrArg Nat.cast (e.dist_eq i t).symm).symm
 
 /-- **Unnormalized harmonic centrality** (Boldi–Vigna 2014): sum of reciprocals `d_G(i, j)⁻¹`
 over all vertices `j ≠ i` reachable from `i`. -/
@@ -226,7 +238,7 @@ theorem eccentricityCentrality_top [Nontrivial V] (i : V) :
   classical
   obtain ⟨j, hij⟩ := exists_ne i
   have hne : (⊤ : SimpleGraph V).neighborSet i ≠ ∅ :=
-    Set.nonempty_iff_ne_empty.mp ⟨j, (top_adj i j).mpr hij.symm⟩
+    Set.ne_empty_iff_nonempty.mpr ⟨j, (top_adj i j).mpr hij.symm⟩
   have hsup : (@Finset.filter V ((⊤ : SimpleGraph V).Reachable i)
       (fun _ ↦ Classical.propDecidable _) Finset.univ).sup ((⊤ : SimpleGraph V).dist i) = 1 := by
     refine le_antisymm (Finset.sup_le fun k _ ↦ ?_) ?_
@@ -263,7 +275,7 @@ theorem eccentricityCentrality_eq_inf' (G : SimpleGraph V) (i : V)
     · exact Finset.le_sup' (G.dist i)
         (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hji, (Finset.mem_filter.mp hj).2⟩)
   rw [eccentricityCentrality_def,
-    ite_eq_right_iff.mpr fun h ↦ absurd h (Set.nonempty_iff_ne_empty.mp ⟨k, hik⟩)]
+    ite_eq_right_iff.mpr fun h ↦ absurd h (Set.ne_empty_iff_nonempty.mpr ⟨k, hik⟩)]
   change ((Fintype.card V - 1 : ℕ) : ℝ) / ((R.sup (G.dist i) : ℕ) : ℝ) =
     S.inf' hS fun j ↦ ((Fintype.card V - 1 : ℕ) : ℝ) / (G.dist i j : ℝ)
   rw [hsup_eq]

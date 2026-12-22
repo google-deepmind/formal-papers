@@ -58,6 +58,11 @@ Thompson isometry preserves operator geometric means and point reflections.
   `CStarAlgebra.map_geomMean_of_surjOn_thompsonIsometry`,
   `CStarAlgebra.map_thompsonReflect_of_surjOn_thompsonIsometry`,
   `CStarAlgebra.map_ringInverse_of_surjOn_thompsonIsometry_of_map_one`.
+
+## References
+
+* Michiya Mori, Shiho Oi, *Multiplicatively spectrum-preserving maps on $C^{*}$-algebras*,
+  arXiv:2404.04563 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -621,17 +626,18 @@ variable {A B : Type*}
 /-- Every Thompson isometry between strictly positive cones is injective. -/
 theorem injective_of_thompsonIsometry
     {Φ : {x : A // IsStrictlyPositive x} → {y : B // IsStrictlyPositive y}}
-    (hiso : ∀ x y, thompsonDist (Φ x).1 (Φ y).1 = thompsonDist x.1 y.1) :
+    (hiso : ∀ x y, thompsonDist (Φ x).val (Φ y).val = thompsonDist x.val y.val) :
     Function.Injective Φ := by
   intro x y hxy
   apply Subtype.ext
-  rw [← thompsonDist_eq_zero_iff x.2 y.2, ← hiso x y, hxy, thompsonDist_self (Φ y).2]
+  rw [← thompsonDist_eq_zero_iff x.property y.property, ← hiso x y, hxy,
+    thompsonDist_self (Φ y).property]
 
 /-- Every surjective Thompson isometry between strictly positive cones is bijective. -/
 theorem bijective_of_surjective_thompsonIsometry
     {Φ : {x : A // IsStrictlyPositive x} → {y : B // IsStrictlyPositive y}}
     (hsurj : Function.Surjective Φ)
-    (hiso : ∀ x y, thompsonDist (Φ x).1 (Φ y).1 = thompsonDist x.1 y.1) :
+    (hiso : ∀ x y, thompsonDist (Φ x).val (Φ y).val = thompsonDist x.val y.val) :
     Function.Bijective Φ :=
   ⟨injective_of_thompsonIsometry hiso, hsurj⟩
 
@@ -639,20 +645,20 @@ theorem bijective_of_surjective_thompsonIsometry
 topologies. -/
 theorem continuous_of_thompsonIsometry
     {Φ : {x : A // IsStrictlyPositive x} → {y : B // IsStrictlyPositive y}}
-    (hiso : ∀ x y, thompsonDist (Φ x).1 (Φ y).1 = thompsonDist x.1 y.1) :
+    (hiso : ∀ x y, thompsonDist (Φ x).val (Φ y).val = thompsonDist x.val y.val) :
     Continuous Φ := by
   rw [continuous_iff_continuousAt]
   intro x₀
   rw [ContinuousAt, tendsto_subtype_rng]
-  have hx₀ : Tendsto (fun z : {x : A // IsStrictlyPositive x} ↦ z.1) (𝓝 x₀) (𝓝 x₀.1) :=
-    continuous_subtype_val.continuousAt
-  have hd : Tendsto (fun z : {x : A // IsStrictlyPositive x} ↦ thompsonDist z.1 x₀.1)
+  have hx₀ : Tendsto (fun z : {x : A // IsStrictlyPositive x} ↦ z.val) (𝓝 x₀) (𝓝 x₀.val) :=
+    continuous_subtypeVal.continuousAt
+  have hd : Tendsto (fun z : {x : A // IsStrictlyPositive x} ↦ thompsonDist z.val x₀.val)
       (𝓝 x₀) (𝓝 0) :=
-    (tendsto_thompsonDist_zero_iff_tendsto_norm (fun z ↦ z.2) x₀.2).mpr hx₀
-  have hd' : Tendsto (fun z : {x : A // IsStrictlyPositive x} ↦ thompsonDist (Φ z).1 (Φ x₀).1)
+    (tendsto_thompsonDist_zero_iff_tendsto_norm (fun z ↦ z.property) x₀.property).mpr hx₀
+  have hd' : Tendsto (fun z : {x : A // IsStrictlyPositive x} ↦ thompsonDist (Φ z).val (Φ x₀).val)
       (𝓝 x₀) (𝓝 0) := by
     simpa only [hiso _ x₀] using hd
-  exact (tendsto_thompsonDist_zero_iff_tendsto_norm (fun z ↦ (Φ z).2) (Φ x₀).2).mp hd'
+  exact (tendsto_thompsonDist_zero_iff_tendsto_norm (fun z ↦ (Φ z).property) (Φ x₀).property).mp hd'
 
 /-- **Väisälä's midpoint theorem (subtype form):** every surjective Thompson isometry
 $\Phi : A_+^{-1} \to B_+^{-1}$ between the strictly positive cones of unital $C^*$-algebras
@@ -660,42 +666,43 @@ preserves operator geometric means: $\Phi(x \# y) = \Phi(x) \# \Phi(y)$. -/
 theorem geomMean_map_of_surjective_thompsonIsometry
     {Φ : {x : A // IsStrictlyPositive x} → {y : B // IsStrictlyPositive y}}
     (hsurj : Function.Surjective Φ)
-    (hiso : ∀ x y, thompsonDist (Φ x).1 (Φ y).1 = thompsonDist x.1 y.1)
+    (hiso : ∀ x y, thompsonDist (Φ x).val (Φ y).val = thompsonDist x.val y.val)
     (x y : {x : A // IsStrictlyPositive x}) :
-    (Φ ⟨geomMean x.1 y.1, geomMean_isStrictlyPositive x.2 y.2⟩).1 =
-      geomMean (Φ x).1 (Φ y).1 := by
+    (Φ ⟨geomMean x.val y.val, geomMean_isStrictlyPositive x.property y.property⟩).val =
+      geomMean (Φ x).val (Φ y).val := by
   let e := Equiv.ofBijective Φ (bijective_of_surjective_thompsonIsometry hsurj hiso)
   have he_iso (u v : {x : A // IsStrictlyPositive x}) :
-      thompsonDist (e u).1 (e v).1 = thompsonDist u.1 v.1 := hiso u v
-  let r : ℝ := 2⁻¹ * thompsonDist x.1 y.1
+      thompsonDist (e u).val (e v).val = thompsonDist u.val v.val := hiso u v
+  let r : ℝ := 2⁻¹ * thompsonDist x.val y.val
   let inMidA (z : {x : A // IsStrictlyPositive x}) : Prop :=
-    thompsonDist x.1 z.1 ≤ r ∧ thompsonDist y.1 z.1 ≤ r
+    thompsonDist x.val z.val ≤ r ∧ thompsonDist y.val z.val ≤ r
   let inMidB (w : {y : B // IsStrictlyPositive y}) : Prop :=
-    thompsonDist (Φ x).1 w.1 ≤ r ∧ thompsonDist (Φ y).1 w.1 ≤ r
+    thompsonDist (Φ x).val w.val ≤ r ∧ thompsonDist (Φ y).val w.val ≤ r
   have hmid_iff (z : {x : A // IsStrictlyPositive x}) : inMidB (e z) ↔ inMidA z := by
     dsimp only [inMidB, inMidA]
-    change thompsonDist (e x).1 (e z).1 ≤ r ∧ thompsonDist (e y).1 (e z).1 ≤ r ↔ _
+    change thompsonDist (e x).val (e z).val ≤ r ∧ thompsonDist (e y).val (e z).val ≤ r ↔ _
     rw [he_iso x z, he_iso y z]
   let SA (a z : {x : A // IsStrictlyPositive x}) : {x : A // IsStrictlyPositive x} :=
-    ⟨thompsonReflect a.1 z.1, thompsonReflect_isStrictlyPositive a.2 z.2⟩
+    ⟨thompsonReflect a.val z.val, thompsonReflect_isStrictlyPositive a.property z.property⟩
   let SB (b w : {y : B // IsStrictlyPositive y}) : {y : B // IsStrictlyPositive y} :=
-    ⟨thompsonReflect b.1 w.1, thompsonReflect_isStrictlyPositive b.2 w.2⟩
+    ⟨thompsonReflect b.val w.val, thompsonReflect_isStrictlyPositive b.property w.property⟩
   let m : {x : A // IsStrictlyPositive x} :=
-    ⟨geomMean x.1 y.1, geomMean_isStrictlyPositive x.2 y.2⟩
+    ⟨geomMean x.val y.val, geomMean_isStrictlyPositive x.property y.property⟩
   let m' : {y : B // IsStrictlyPositive y} :=
-    ⟨geomMean (Φ x).1 (Φ y).1, geomMean_isStrictlyPositive (Φ x).2 (Φ y).2⟩
+    ⟨geomMean (Φ x).val (Φ y).val, geomMean_isStrictlyPositive (Φ x).property (Φ y).property⟩
   let q : {y : B // IsStrictlyPositive y} := e m
   have hm_mid : inMidA m :=
-    ⟨(thompsonDist_geomMean_left x.2 y.2).le, (thompsonDist_geomMean_right x.2 y.2).le⟩
+    ⟨(thompsonDist_geomMean_left x.property y.property).le,
+      (thompsonDist_geomMean_right x.property y.property).le⟩
   have hq_mid : inMidB q := (hmid_iff m).mpr hm_mid
   have hm'_mid : inMidB m' := by
     refine ⟨?_, ?_⟩
-    · rw [thompsonDist_geomMean_left (Φ x).2 (Φ y).2, hiso x y]
-    · rw [thompsonDist_geomMean_right (Φ x).2 (Φ y).2, hiso x y]
+    · rw [thompsonDist_geomMean_left (Φ x).property (Φ y).property, hiso x y]
+    · rw [thompsonDist_geomMean_right (Φ x).property (Φ y).property, hiso x y]
   have hSAm_mid {z : {x : A // IsStrictlyPositive x}} (hz : inMidA z) : inMidA (SA m z) :=
-    thompsonReflect_geomMean_mem_midpoints x.2 y.2 z.2 hz
+    thompsonReflect_geomMean_mem_midpoints x.property y.property z.property hz
   have hSBm'_mid {w : {y : B // IsStrictlyPositive y}} (hw : inMidB w) : inMidB (SB m' w) :=
-    thompsonReflect_geomMean_mem_midpoints (Φ x).2 (Φ y).2 w.2 hw
+    thompsonReflect_geomMean_mem_midpoints (Φ x).property (Φ y).property w.property hw
   let g (w : {y : B // IsStrictlyPositive y}) : {y : B // IsStrictlyPositive y} :=
     e (SA m (e.symm w))
   have hg_mid {w : {y : B // IsStrictlyPositive y}} (hw : inMidB w) : inMidB (g w) := by
@@ -705,31 +712,33 @@ theorem geomMean_map_of_surjective_thompsonIsometry
     dsimp only [g, q]
     rw [e.symm_apply_apply]
     congr 1
-    exact Subtype.ext (thompsonReflect_self m.2)
+    exact Subtype.ext (thompsonReflect_self m.property)
   have hg_iso (w₁ w₂ : {y : B // IsStrictlyPositive y}) :
-      thompsonDist (g w₁).1 (g w₂).1 = thompsonDist w₁.1 w₂.1 := by
+      thompsonDist (g w₁).val (g w₂).val = thompsonDist w₁.val w₂.val := by
     dsimp only [g]
-    rw [he_iso, thompsonDist_thompsonReflect m.2 (e.symm w₁).2 (e.symm w₂).2, ← he_iso,
+    rw [he_iso, thompsonDist_thompsonReflect m.property (e.symm w₁).property (e.symm w₂).property,
+      ← he_iso,
       e.apply_symm_apply, e.apply_symm_apply]
   have hg_double (w : {y : B // IsStrictlyPositive y}) :
-      thompsonDist (g w).1 w.1 = 2 * thompsonDist w.1 q.1 := by
-    calc thompsonDist (g w).1 w.1
-        = thompsonDist (e (SA m (e.symm w))).1 (e (e.symm w)).1 := by rw [e.apply_symm_apply]
-      _ = thompsonDist (SA m (e.symm w)).1 (e.symm w).1 := he_iso _ _
-      _ = 2 * thompsonDist (e.symm w).1 m.1 := thompsonDist_thompsonReflect_self m.2 (e.symm w).2
-      _ = 2 * thompsonDist (e (e.symm w)).1 (e m).1 := by rw [he_iso]
-      _ = 2 * thompsonDist w.1 q.1 := by rw [e.apply_symm_apply]
+      thompsonDist (g w).val w.val = 2 * thompsonDist w.val q.val := by
+    calc thompsonDist (g w).val w.val
+        = thompsonDist (e (SA m (e.symm w))).val (e (e.symm w)).val := by rw [e.apply_symm_apply]
+      _ = thompsonDist (SA m (e.symm w)).val (e.symm w).val := he_iso _ _
+      _ = 2 * thompsonDist (e.symm w).val m.val :=
+        thompsonDist_thompsonReflect_self m.property (e.symm w).property
+      _ = 2 * thompsonDist (e (e.symm w)).val (e m).val := by rw [he_iso]
+      _ = 2 * thompsonDist w.val q.val := by rw [e.apply_symm_apply]
   let u : ℕ → {y : B // IsStrictlyPositive y} :=
     Nat.rec q fun _ uk ↦ g (SB m' uk)
   let v (k : ℕ) : {y : B // IsStrictlyPositive y} := SB m' (u k)
-  let δ : ℝ := thompsonDist q.1 m'.1
-  let a (k : ℕ) : ℝ := thompsonDist (u k).1 m'.1
-  let b (k : ℕ) : ℝ := thompsonDist (v k).1 q.1
+  let δ : ℝ := thompsonDist q.val m'.val
+  let a (k : ℕ) : ℝ := thompsonDist (u k).val m'.val
+  let b (k : ℕ) : ℝ := thompsonDist (v k).val q.val
   have hind (k : ℕ) : inMidB (u k) ∧ δ ≤ b k - a k ∧ (2 * (k : ℝ) + 1) * δ ≤ a k := by
     induction k with
     | zero =>
       refine ⟨hq_mid, ?_, ?_⟩
-      · have hb0 : b 0 = 2 * δ := thompsonDist_thompsonReflect_self m'.2 q.2
+      · have hb0 : b 0 = 2 * δ := thompsonDist_thompsonReflect_self m'.property q.property
         have ha0 : a 0 = δ := rfl
         linarith
       · have ha0 : a 0 = δ := rfl
@@ -739,29 +748,30 @@ theorem geomMean_map_of_surjective_thompsonIsometry
       have hvk_mid : inMidB (v k) := hSBm'_mid huk_mid
       have huk1_mid : inMidB (u (k + 1)) := hg_mid hvk_mid
       have h1 : 2 * b k ≤ a (k + 1) + a k := by
-        have hdouble : thompsonDist (u (k + 1)).1 (v k).1 = 2 * b k := hg_double (v k)
-        have hvm' : thompsonDist m'.1 (v k).1 = a k := by
-          have hm'_fix : SB m' m' = m' := Subtype.ext (thompsonReflect_self m'.2)
-          calc thompsonDist m'.1 (v k).1
-              = thompsonDist (SB m' m').1 (SB m' (u k)).1 := by rw [hm'_fix]
-            _ = thompsonDist m'.1 (u k).1 := thompsonDist_thompsonReflect m'.2 m'.2 (u k).2
-            _ = a k := thompsonDist_comm m'.2 (u k).2
-        calc 2 * b k = thompsonDist (u (k + 1)).1 (v k).1 := hdouble.symm
-          _ ≤ thompsonDist (u (k + 1)).1 m'.1 + thompsonDist m'.1 (v k).1 :=
-              thompsonDist_triangle (u (k + 1)).2 m'.2 (v k).2
+        have hdouble : thompsonDist (u (k + 1)).val (v k).val = 2 * b k := hg_double (v k)
+        have hvm' : thompsonDist m'.val (v k).val = a k := by
+          have hm'_fix : SB m' m' = m' := Subtype.ext (thompsonReflect_self m'.property)
+          calc thompsonDist m'.val (v k).val
+              = thompsonDist (SB m' m').val (SB m' (u k)).val := by rw [hm'_fix]
+            _ = thompsonDist m'.val (u k).val :=
+              thompsonDist_thompsonReflect m'.property m'.property (u k).property
+            _ = a k := thompsonDist_comm m'.property (u k).property
+        calc 2 * b k = thompsonDist (u (k + 1)).val (v k).val := hdouble.symm
+          _ ≤ thompsonDist (u (k + 1)).val m'.val + thompsonDist m'.val (v k).val :=
+              thompsonDist_triangle (u (k + 1)).property m'.property (v k).property
           _ = a (k + 1) + a k := by rw [hvm']
       have hak1_sub : δ ≤ a (k + 1) - b k := by linarith
       have h2 : 2 * a (k + 1) ≤ b (k + 1) + b k := by
-        have hdouble : thompsonDist (v (k + 1)).1 (u (k + 1)).1 = 2 * a (k + 1) :=
-          thompsonDist_thompsonReflect_self m'.2 (u (k + 1)).2
-        have hqu : thompsonDist q.1 (u (k + 1)).1 = b k := by
-          calc thompsonDist q.1 (u (k + 1)).1
-              = thompsonDist (g q).1 (g (v k)).1 := by rw [hg_fix]
-            _ = thompsonDist q.1 (v k).1 := hg_iso q (v k)
-            _ = b k := thompsonDist_comm q.2 (v k).2
-        calc 2 * a (k + 1) = thompsonDist (v (k + 1)).1 (u (k + 1)).1 := hdouble.symm
-          _ ≤ thompsonDist (v (k + 1)).1 q.1 + thompsonDist q.1 (u (k + 1)).1 :=
-              thompsonDist_triangle (v (k + 1)).2 q.2 (u (k + 1)).2
+        have hdouble : thompsonDist (v (k + 1)).val (u (k + 1)).val = 2 * a (k + 1) :=
+          thompsonDist_thompsonReflect_self m'.property (u (k + 1)).property
+        have hqu : thompsonDist q.val (u (k + 1)).val = b k := by
+          calc thompsonDist q.val (u (k + 1)).val
+              = thompsonDist (g q).val (g (v k)).val := by rw [hg_fix]
+            _ = thompsonDist q.val (v k).val := hg_iso q (v k)
+            _ = b k := thompsonDist_comm q.property (v k).property
+        calc 2 * a (k + 1) = thompsonDist (v (k + 1)).val (u (k + 1)).val := hdouble.symm
+          _ ≤ thompsonDist (v (k + 1)).val q.val + thompsonDist q.val (u (k + 1)).val :=
+              thompsonDist_triangle (v (k + 1)).property q.property (u (k + 1)).property
           _ = b (k + 1) + b k := by rw [hqu]
       refine ⟨huk1_mid, by linarith, ?_⟩
       push_cast
@@ -772,15 +782,15 @@ theorem geomMean_map_of_surjective_thompsonIsometry
     obtain ⟨k, hk⟩ := exists_nat_gt (r / δ)
     obtain ⟨huk_mid, -, hak⟩ := hind k
     have hak_le : a k ≤ 2 * r := by
-      calc a k ≤ thompsonDist (u k).1 (Φ x).1 + thompsonDist (Φ x).1 m'.1 :=
-            thompsonDist_triangle (u k).2 (Φ x).2 m'.2
-        _ = thompsonDist (Φ x).1 (u k).1 + thompsonDist (Φ x).1 m'.1 := by
-            rw [thompsonDist_comm (u k).2 (Φ x).2]
+      calc a k ≤ thompsonDist (u k).val (Φ x).val + thompsonDist (Φ x).val m'.val :=
+            thompsonDist_triangle (u k).property (Φ x).property m'.property
+        _ = thompsonDist (Φ x).val (u k).val + thompsonDist (Φ x).val m'.val := by
+            rw [thompsonDist_comm (u k).property (Φ x).property]
         _ ≤ r + r := add_le_add huk_mid.1 hm'_mid.1
         _ = 2 * r := by ring
     have hr_lt : r < (k : ℝ) * δ := (div_lt_iff₀ hδ_pos).mp hk
     linarith
-  exact (thompsonDist_eq_zero_iff q.2 m'.2).mp hδ0
+  exact (thompsonDist_eq_zero_iff q.property m'.property).mp hδ0
 
 /-- **Väisälä's reflection theorem (subtype form):** every surjective Thompson isometry
 $\Phi : A_+^{-1} \to B_+^{-1}$ between the strictly positive cones of unital $C^*$-algebras
@@ -788,17 +798,19 @@ preserves point reflections: $\Phi(a x^{-1} a) = \Phi(a)\,\Phi(x)^{-1}\,\Phi(a)$
 theorem thompsonReflect_map_of_surjective_thompsonIsometry
     {Φ : {x : A // IsStrictlyPositive x} → {y : B // IsStrictlyPositive y}}
     (hsurj : Function.Surjective Φ)
-    (hiso : ∀ x y, thompsonDist (Φ x).1 (Φ y).1 = thompsonDist x.1 y.1)
+    (hiso : ∀ x y, thompsonDist (Φ x).val (Φ y).val = thompsonDist x.val y.val)
     (a x : {x : A // IsStrictlyPositive x}) :
-    (Φ ⟨thompsonReflect a.1 x.1, thompsonReflect_isStrictlyPositive a.2 x.2⟩).1 =
-      thompsonReflect (Φ a).1 (Φ x).1 := by
+    (Φ ⟨thompsonReflect a.val x.val,
+      thompsonReflect_isStrictlyPositive a.property x.property⟩).val =
+      thompsonReflect (Φ a).val (Φ x).val := by
   let y : {x : A // IsStrictlyPositive x} :=
-    ⟨thompsonReflect a.1 x.1, thompsonReflect_isStrictlyPositive a.2 x.2⟩
-  have ha_eq : a = ⟨geomMean x.1 y.1, geomMean_isStrictlyPositive x.2 y.2⟩ :=
-    Subtype.ext <| (thompsonReflect_eq_iff_eq_geomMean x.2 y.2 a.2).mp rfl
-  have hΦa : (Φ a).1 = geomMean (Φ x).1 (Φ y).1 := by
+    ⟨thompsonReflect a.val x.val, thompsonReflect_isStrictlyPositive a.property x.property⟩
+  have ha_eq : a = ⟨geomMean x.val y.val, geomMean_isStrictlyPositive x.property y.property⟩ :=
+    Subtype.ext <| (thompsonReflect_eq_iff_eq_geomMean x.property y.property a.property).mp rfl
+  have hΦa : (Φ a).val = geomMean (Φ x).val (Φ y).val := by
     rw [ha_eq, geomMean_map_of_surjective_thompsonIsometry hsurj hiso x y]
-  exact ((thompsonReflect_eq_iff_eq_geomMean (Φ x).2 (Φ y).2 (Φ a).2).mpr hΦa).symm
+  exact ((thompsonReflect_eq_iff_eq_geomMean (Φ x).property (Φ y).property
+    (Φ a).property).mpr hΦa).symm
 
 /-- Unbundled injectivity: any map $\Phi : A \to B$ preserving `thompsonDist` on strictly positive
 elements is injective on $\{x : A \mid \mathrm{IsStrictlyPositive}\,x\}$. -/
@@ -809,8 +821,9 @@ theorem injOn_of_thompsonIsometry {Φ : A → B}
     Set.InjOn Φ {x : A | IsStrictlyPositive x} := by
   intro x hx y hy hxy
   let Φ' : {z : A // IsStrictlyPositive z} → {w : B // IsStrictlyPositive w} :=
-    fun z ↦ ⟨Φ z.1, hmaps z.2⟩
-  have hinj := injective_of_thompsonIsometry (Φ := Φ') fun u v ↦ hiso u.1 v.1 u.2 v.2
+    fun z ↦ ⟨Φ z.val, hmaps z.property⟩
+  have hinj := injective_of_thompsonIsometry (Φ :=
+    Φ') fun u v ↦ hiso u.val v.val u.property v.property
   exact congrArg Subtype.val (hinj (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) (Subtype.ext hxy))
 
 /-- Unbundled norm continuity: any map $\Phi : A \to B$ mapping the strictly positive cone into the
@@ -823,9 +836,10 @@ theorem continuousOn_of_thompsonIsometry {Φ : A → B}
     ContinuousOn Φ {x : A | IsStrictlyPositive x} := by
   rw [continuousOn_iff_continuous_domRestrict]
   let Φ' : {z : A // IsStrictlyPositive z} → {w : B // IsStrictlyPositive w} :=
-    fun z ↦ ⟨Φ z.1, hmaps z.2⟩
-  have hcont := continuous_of_thompsonIsometry (Φ := Φ') fun u v ↦ hiso u.1 v.1 u.2 v.2
-  exact continuous_subtype_val.comp hcont
+    fun z ↦ ⟨Φ z.val, hmaps z.property⟩
+  have hcont := continuous_of_thompsonIsometry (Φ :=
+    Φ') fun u v ↦ hiso u.val v.val u.property v.property
+  exact continuous_subtypeVal.comp hcont
 
 /-- **Väisälä's midpoint theorem (unbundled form):** if $\Phi : A \to B$ maps the strictly positive
 cone of $A$ surjectively onto the strictly positive cone of $B$ and preserves `thompsonDist`, then
@@ -838,12 +852,12 @@ theorem map_geomMean_of_surjOn_thompsonIsometry {Φ : A → B}
     {x y : A} (hx : IsStrictlyPositive x) (hy : IsStrictlyPositive y) :
     Φ (geomMean x y) = geomMean (Φ x) (Φ y) := by
   let Φ' : {z : A // IsStrictlyPositive z} → {w : B // IsStrictlyPositive w} :=
-    fun z ↦ ⟨Φ z.1, hmaps z.2⟩
+    fun z ↦ ⟨Φ z.val, hmaps z.property⟩
   have hsurj' : Function.Surjective Φ' := fun w ↦ by
-    obtain ⟨z, hz, hzw⟩ := hsurj w.2
+    obtain ⟨z, hz, hzw⟩ := hsurj w.property
     exact ⟨⟨z, hz⟩, Subtype.ext hzw⟩
   exact geomMean_map_of_surjective_thompsonIsometry hsurj'
-    (fun u v ↦ hiso u.1 v.1 u.2 v.2) ⟨x, hx⟩ ⟨y, hy⟩
+    (fun u v ↦ hiso u.val v.val u.property v.property) ⟨x, hx⟩ ⟨y, hy⟩
 
 /-- **Väisälä's reflection theorem (unbundled form):** if $\Phi : A \to B$ maps the strictly
 positive cone of $A$ surjectively onto the strictly positive cone of $B$ and preserves
@@ -857,12 +871,12 @@ theorem map_thompsonReflect_of_surjOn_thompsonIsometry {Φ : A → B}
     {a x : A} (ha : IsStrictlyPositive a) (hx : IsStrictlyPositive x) :
     Φ (thompsonReflect a x) = thompsonReflect (Φ a) (Φ x) := by
   let Φ' : {z : A // IsStrictlyPositive z} → {w : B // IsStrictlyPositive w} :=
-    fun z ↦ ⟨Φ z.1, hmaps z.2⟩
+    fun z ↦ ⟨Φ z.val, hmaps z.property⟩
   have hsurj' : Function.Surjective Φ' := fun w ↦ by
-    obtain ⟨z, hz, hzw⟩ := hsurj w.2
+    obtain ⟨z, hz, hzw⟩ := hsurj w.property
     exact ⟨⟨z, hz⟩, Subtype.ext hzw⟩
   exact thompsonReflect_map_of_surjective_thompsonIsometry hsurj'
-    (fun u v ↦ hiso u.1 v.1 u.2 v.2) ⟨a, ha⟩ ⟨x, hx⟩
+    (fun u v ↦ hiso u.val v.val u.property v.property) ⟨a, ha⟩ ⟨x, hx⟩
 
 /-- A unital ($\Phi(1) = 1$) surjective Thompson isometry preserves operator inverses on the
 strictly positive cone: $\Phi(x^{-1}) = \Phi(x)^{-1}$. -/

@@ -28,6 +28,12 @@ theorem for regular Sturm–Liouville equations under separated boundary conditi
 * `SturmLiouville.sturm_oscillation_ode`: Sturm's oscillation theorem showing that the `n`-th
   eigenfunction of an $L^2$-complete separated-boundary Sturm–Liouville problem has precisely `n`
   simple interior zeros in `(a, b)`.
+
+## References
+
+* Y. Sh. Ilyasov, N. F. Valeev, *On an inverse spectral problem and a generalized Sturm's nodal
+  theorem for nonlinear boundary value problems*, arXiv:1809.00229 (2018) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,8 +100,8 @@ private lemma isSlOdeSolOn_slShootingPair {q : ℝ → ℝ} {a b : ℝ} (hab : a
     dsimp only [slOdeRhs] at hzt; linarith
   let g : ℝ → ℝ := fun s ↦ (slShootingPair hab hq lam y₀ y₀' (projIcc a b hab s)).2
   have hg_cont : Continuous g := (continuous_snd.comp_continuousOn hZ_cont).comp_continuous
-    (continuous_subtype_val.comp (continuous_projIcc (a := a) (b := b) (h := hab)))
-    fun s ↦ (projIcc a b hab s).2
+    (continuous_subtypeVal.comp (continuous_projIcc (a := a) (b := b) (h := hab)))
+    fun s ↦ (projIcc a b hab s).property
   refine ⟨continuous_fst.comp_continuousOn hZ_cont, continuous_snd.comp_continuousOn hZ_cont, hq,
     fun t ht ↦ ?_, fun t ht ↦ ?_⟩
   · have hprim := (intervalIntegral.integral_hasDerivAt_right (hg_cont.intervalIntegrable a t)

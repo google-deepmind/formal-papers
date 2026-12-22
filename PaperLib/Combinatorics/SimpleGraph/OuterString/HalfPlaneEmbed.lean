@@ -62,7 +62,7 @@ transverse proper crossings of segments and polygonal paths.
   J. Combin. Theory Ser. B 52 (1991), 67–78. DOI: `10.1016/0095-8956(91)90091-w`.
 * M. M. Sysło, *Characterizations of outerplanar graphs*, Discrete Math. 26 (1979), 47–53.
   DOI: `10.1016/0012-365x(79)90060-8`.
-* T. Antić, V. Jelínek, J. Kratochvíl, and P. Stumpf, *Preprint*, `arXiv:2605.12253` (Section 4).
+* J. Matoušek, *Lectures on Discrete Geometry*, Springer, 2002. DOI: `10.1007/978-1-4613-0039-7`.
 -/
 
 public section
@@ -510,19 +510,19 @@ theorem polygonalPath_eq_segParam {m : ℕ} (hm : 0 < m)
   have hs_lo : (k : ℝ) ≤ (t : ℝ) * m := (div_le_iff₀ hm_pos).mp hlo
   have hs_hi : (t : ℝ) * m ≤ (k : ℝ) + 1 := (le_div_iff₀ hm_pos).mp hhi
   rcases eq_or_lt_of_le hs_hi with heq | hlt
-  · have hfl : Nat.floor ((t : ℝ) * m) = k.1 + 1 := by
-      rw [heq]; exact_mod_cast Nat.floor_natCast (k.1 + 1)
-    by_cases hkm : k.1 + 1 < m
-    · have hmin : min (Nat.floor ((t : ℝ) * m)) (m - 1) = k.1 + 1 := by omega
-      have hsub : (t : ℝ) * m - ((k.1 + 1 : ℕ) : ℝ) = 0 := by push_cast; linarith
+  · have hfl : Nat.floor ((t : ℝ) * m) = k.val + 1 := by
+      rw [heq]; exact_mod_cast Nat.floor_natCast (k.val + 1)
+    by_cases hkm : k.val + 1 < m
+    · have hmin : min (Nat.floor ((t : ℝ) * m)) (m - 1) = k.val + 1 := by omega
+      have hsub : (t : ℝ) * m - ((k.val + 1 : ℕ) : ℝ) = 0 := by push_cast; linarith
       dsimp only [polygonalPath]; simp only [hmin, hsub, segParam_zero]
       rw [show (t : ℝ) * m - k = 1 by linarith, segParam_one]; exact congrArg pts (Fin.ext rfl)
-    · dsimp only [polygonalPath]; simp only [show min (Nat.floor ((t : ℝ) * m)) (m - 1) = k.1 by
-        have := k.2; omega]
-  · have hfl : Nat.floor ((t : ℝ) * m) = k.1 :=
-      (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg k.1) hs_lo)).mpr ⟨hs_lo, by exact_mod_cast hlt⟩
-    dsimp only [polygonalPath]; simp only [show min (Nat.floor ((t : ℝ) * m)) (m - 1) = k.1 by
-      have := k.2; omega]
+    · dsimp only [polygonalPath]; simp only [show min (Nat.floor ((t : ℝ) * m)) (m - 1) = k.val by
+        have := k.isLt; omega]
+  · have hfl : Nat.floor ((t : ℝ) * m) = k.val :=
+      (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg k.val) hs_lo)).mpr ⟨hs_lo, by exact_mod_cast hlt⟩
+    dsimp only [polygonalPath]; simp only [show min (Nat.floor ((t : ℝ) * m)) (m - 1) = k.val by
+      have := k.isLt; omega]
 
 @[simp, grind =] theorem polygonalPath_zero {m : ℕ} (hm : 0 < m)
     (pts : Fin (m + 1) → EuclideanSpace ℝ (Fin 2)) : polygonalPath hm pts 0 = pts 0 := by
@@ -552,10 +552,10 @@ theorem polygonalPath_eq_segParam {m : ℕ} (hm : 0 < m)
     have hk : t ∈ S k := ⟨(div_le_iff₀ hm_pos).mpr hlo, (le_div_iff₀ hm_pos).mpr hhi⟩
     exact ⟨k, hk, by dsimp only [g]; rwa [← polygonalPath_eq_segParam hm pts k t hk.1 hk.2]⟩
   rw [heq]; refine isClosed_iUnion_of_finite fun k ↦ IsClosed.inter
-    ((isClosed_le continuous_const continuous_subtype_val).inter
-      (isClosed_le continuous_subtype_val continuous_const))
+    ((isClosed_le continuous_const continuous_subtypeVal).inter
+      (isClosed_le continuous_subtypeVal continuous_const))
     (hC.preimage ((continuous_segParam _ _).comp
-      ((continuous_subtype_val.mul continuous_const).sub continuous_const)))
+      ((continuous_subtypeVal.mul continuous_const).sub continuous_const)))
 
 /-- The image of `polygonalPath hm pts` is the union of its `m` closed segments. -/
 theorem range_polygonalPath {m : ℕ} (hm : 0 < m)
@@ -569,7 +569,7 @@ theorem range_polygonalPath {m : ℕ} (hm : 0 < m)
       ((le_div_iff₀ hm_pos).mpr hhi)]; exact segParam_mem_segment _ _ ⟨by linarith, by linarith⟩⟩
   · rw [← range_segParam_unitInterval] at hk; obtain ⟨u, rfl⟩ := hk
     have := unitInterval.nonneg u; have := unitInterval.le_one u
-    have hkm : (k : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast k.2
+    have hkm : (k : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast k.isLt
     refine ⟨⟨((k : ℝ) + (u : ℝ)) / m,
       ⟨div_nonneg (by positivity) hm_pos.le, (div_le_one hm_pos).mpr (by linarith)⟩⟩, ?_⟩
     rw [polygonalPath_eq_segParam hm pts k _ (div_le_div_of_nonneg_right (by linarith) hm_pos.le)
@@ -582,10 +582,10 @@ meet only at their shared vertex and non-adjacent segments are disjoint. -/
 theorem injective_polygonalPath {m : ℕ} (hm : 0 < m)
     (pts : Fin (m + 1) → EuclideanSpace ℝ (Fin 2))
     (hne : ∀ k : Fin m, pts k.castSucc ≠ pts k.succ)
-    (hcons : ∀ i j : Fin m, j.1 = i.1 + 1 →
+    (hcons : ∀ i j : Fin m, j.val = i.val + 1 →
       segment ℝ (pts i.castSucc) (pts i.succ) ∩ segment ℝ (pts j.castSucc) (pts j.succ) ⊆
         {pts i.succ})
-    (hdisj : ∀ i j : Fin m, i.1 + 1 < j.1 →
+    (hdisj : ∀ i j : Fin m, i.val + 1 < j.val →
       Disjoint (segment ℝ (pts i.castSucc) (pts i.succ))
         (segment ℝ (pts j.castSucc) (pts j.succ))) :
     Function.Injective (polygonalPath hm pts) := by
@@ -603,14 +603,14 @@ theorem injective_polygonalPath {m : ℕ} (hm : 0 < m)
     obtain ⟨hes, hms⟩ := hseg s; obtain ⟨het, hmt⟩ := hseg t; rw [← heq] at hmt
     set i := segOf s; set j := segOf t
     rcases lt_or_eq_of_le (min_le_min_right (m - 1) (Nat.floor_mono
-        (mul_le_mul_of_nonneg_right hst hm_pos.le)) : i.1 ≤ j.1) with hlt | heq_ij
+        (mul_le_mul_of_nonneg_right hst hm_pos.le)) : i.val ≤ j.val) with hlt | heq_ij
     · rcases eq_or_lt_of_le (Nat.succ_le_of_lt hlt) with hsucc | hfar
       · have hp := Set.mem_singleton_iff.mp (hcons i j hsucc.symm ⟨hms, hmt⟩)
-        have hs1 : (s : ℝ) * m - i.1 = 1 :=
+        have hs1 : (s : ℝ) * m - i.val = 1 :=
           injective_segParam (hne i) (by rw [← hes, hp, segParam_one])
-        have ht0 : (t : ℝ) * m - j.1 = 0 := injective_segParam (hne j) (by
+        have ht0 : (t : ℝ) * m - j.val = 0 := injective_segParam (hne j) (by
           rw [← het, ← heq, hp, ← show j.castSucc = i.succ from Fin.ext hsucc.symm, segParam_zero])
-        have : (j.1 : ℝ) = (i.1 : ℝ) + 1 := by exact_mod_cast hsucc.symm
+        have : (j.val : ℝ) = (i.val : ℝ) + 1 := by exact_mod_cast hsucc.symm
         exact Subtype.ext (mul_right_cancel₀ hm_pos.ne' (by linarith))
       · exact (Set.disjoint_left.mp (hdisj i j hfar) hms hmt).elim
     · have harg := injective_segParam (hne i)
@@ -702,23 +702,23 @@ theorem isProperCrossing_segment_transverse_on_open
       exact ((mul_lt_mul_of_pos_left (mem_ball_zero_iff.mp hx) hr).trans_eq (mul_one r)).trans_le
         (min_le_right _ _)
     rwa [map_smul, show p₀ + r • L (ψ x) = x from ψ.left_inv x] at hm
-  have hinv (y : Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) : ψ.symm y.1 ∈ U := by
-    rw [Set.mem_preimage, ψ.apply_symm_apply]; exact y.2
+  have hinv (y : Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) : ψ.symm y.val ∈ U := by
+    rw [Set.mem_preimage, ψ.apply_symm_apply]; exact y.property
   let φ : U ≃ₜ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
-    { toFun := fun x ↦ ⟨ψ x.1, x.2⟩, invFun := fun y ↦ ⟨ψ.symm y.1, hinv y⟩
-      left_inv := fun x ↦ Subtype.ext (ψ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (ψ.apply_symm_apply y.1)
-      continuous_toFun := (ψ.continuous.comp continuous_subtype_val).subtype_mk (·.2)
-      continuous_invFun := (ψ.symm.continuous.comp continuous_subtype_val).subtype_mk hinv }
+    { toFun := fun x ↦ ⟨ψ x.val, x.property⟩, invFun := fun y ↦ ⟨ψ.symm y.val, hinv y⟩
+      left_inv := fun x ↦ Subtype.ext (ψ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (ψ.apply_symm_apply y.val)
+      continuous_toFun := (ψ.continuous.comp continuous_subtypeVal).subtype_mk (·.property)
+      continuous_invFun := (ψ.symm.continuous.comp continuous_subtypeVal).subtype_mk hinv }
   have coord_lt (y : Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (i : Fin 2) :
-      |y.1.ofLp i| < 1 := lt_of_le_of_lt
-    (by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le y.1 i) (mem_ball_zero_iff.mp y.2)
+      |y.val.ofLp i| < 1 := lt_of_le_of_lt
+    (by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le y.val i) (mem_ball_zero_iff.mp y.property)
   have hiff (C D : Set (EuclideanSpace ℝ (Fin 2))) (hCD : C ∩ V = D ∩ V) {x : U} :
-      x.1 ∈ C ↔ x.1 ∈ D := ⟨fun hx ↦ ((Set.ext_iff.mp hCD x.1).mp ⟨hx, hUV x.2⟩).1,
-        fun hx ↦ ((Set.ext_iff.mp hCD x.1).mpr ⟨hx, hUV x.2⟩).1⟩
+      x.val ∈ C ↔ x.val ∈ D := ⟨fun hx ↦ ((Set.ext_iff.mp hCD x.val).mp ⟨hx, hUV x.property⟩).1,
+        fun hx ↦ ((Set.ext_iff.mp hCD x.val).mpr ⟨hx, hUV x.property⟩).1⟩
   have hr_le : r ≤ min (min s₀ (1 - s₀)) (min t₀ (1 - t₀)) := min_le_left _ _
-  have hseg (x : U) (v : EuclideanSpace ℝ (Fin 2)) (hv : x.1 - p₀ = L v) :
-      (φ x).1 = r⁻¹ • v := by change r⁻¹ • L.symm (x.1 - p₀) = _; rw [hv, L.symm_apply_apply]
+  have hseg (x : U) (v : EuclideanSpace ℝ (Fin 2)) (hv : x.val - p₀ = L v) :
+      (φ x).val = r⁻¹ • v := by change r⁻¹ • L.symm (x.val - p₀) = _; rw [hv, L.symm_apply_apply]
   refine ⟨⟨((Set.ext_iff.mp h1 p₀).mpr ⟨segParam_mem_segment _ _ ⟨hs₀.1.le, hs₀.2.le⟩, hpV⟩).1,
       ((Set.ext_iff.mp h2 p₀).mpr ⟨(by
         dsimp only [p₀]; rw [heq]; exact segParam_mem_segment _ _ ⟨ht₀.1.le, ht₀.2.le⟩), hpV⟩).1⟩,
@@ -726,27 +726,27 @@ theorem isProperCrossing_segment_transverse_on_open
     fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [hiff C₁ _ h1, ← range_segParam_unitInterval]; refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun hy1 ↦ ?_⟩
     · simp [hseg x (WithLp.toLp 2 ![(s : ℝ) - s₀, 0]) (by
-        change x.1 - p₀ = ((s : ℝ) - s₀) • (b₁ - a₁) + (0 : ℝ) • (b₂ - a₂)
+        change x.val - p₀ = ((s : ℝ) - s₀) • (b₁ - a₁) + (0 : ℝ) • (b₂ - a₂)
         rw [zero_smul, add_zero, ← hs]; dsimp only [p₀, segParam]; module)]
     · have := abs_lt.mp (coord_lt (φ x) 0)
       have := hr_le.trans ((min_le_left _ _).trans (min_le_left _ _))
       have := hr_le.trans ((min_le_left _ _).trans (min_le_right _ _))
-      refine ⟨⟨s₀ + r * (φ x).1.ofLp 0, ⟨by nlinarith, by nlinarith⟩⟩, ?_⟩
-      dsimp only; rw [(ψ.symm_apply_apply x.1).symm]
-      change segParam a₁ b₁ (s₀ + r * (φ x).1.ofLp 0) =
-        p₀ + r • ((φ x).1.ofLp 0 • (b₁ - a₁) + (φ x).1.ofLp 1 • (b₂ - a₂))
+      refine ⟨⟨s₀ + r * (φ x).val.ofLp 0, ⟨by nlinarith, by nlinarith⟩⟩, ?_⟩
+      dsimp only; rw [(ψ.symm_apply_apply x.val).symm]
+      change segParam a₁ b₁ (s₀ + r * (φ x).val.ofLp 0) =
+        p₀ + r • ((φ x).val.ofLp 0 • (b₁ - a₁) + (φ x).val.ofLp 1 • (b₂ - a₂))
       rw [hy1, zero_smul, add_zero]; dsimp only [p₀, segParam]; module
   · rw [hiff C₂ _ h2, ← range_segParam_unitInterval]; refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun hy0 ↦ ?_⟩
     · simp [hseg x (WithLp.toLp 2 ![0, (t : ℝ) - t₀]) (by
-        change x.1 - p₀ = (0 : ℝ) • (b₁ - a₁) + ((t : ℝ) - t₀) • (b₂ - a₂)
+        change x.val - p₀ = (0 : ℝ) • (b₁ - a₁) + ((t : ℝ) - t₀) • (b₂ - a₂)
         rw [zero_smul, zero_add, ← ht]; dsimp only [p₀]; rw [heq]; dsimp only [segParam]; module)]
     · have := abs_lt.mp (coord_lt (φ x) 1)
       have := hr_le.trans ((min_le_right _ _).trans (min_le_left _ _))
       have := hr_le.trans ((min_le_right _ _).trans (min_le_right _ _))
-      refine ⟨⟨t₀ + r * (φ x).1.ofLp 1, ⟨by nlinarith, by nlinarith⟩⟩, ?_⟩
-      dsimp only; rw [(ψ.symm_apply_apply x.1).symm]
-      change segParam a₂ b₂ (t₀ + r * (φ x).1.ofLp 1) =
-        p₀ + r • ((φ x).1.ofLp 0 • (b₁ - a₁) + (φ x).1.ofLp 1 • (b₂ - a₂))
+      refine ⟨⟨t₀ + r * (φ x).val.ofLp 1, ⟨by nlinarith, by nlinarith⟩⟩, ?_⟩
+      dsimp only; rw [(ψ.symm_apply_apply x.val).symm]
+      change segParam a₂ b₂ (t₀ + r * (φ x).val.ofLp 1) =
+        p₀ + r • ((φ x).val.ofLp 0 • (b₁ - a₁) + (φ x).val.ofLp 1 • (b₂ - a₂))
       rw [hy0, zero_smul, zero_add]; dsimp only [p₀]; rw [heq]; dsimp only [segParam]; module
 
 /-- Two closed segments intersecting transversely (`det2d (b₁ - a₁) (b₂ - a₂) ≠ 0`) at an open
@@ -811,7 +811,7 @@ theorem isProperCrossing_polygonalPath {mP mQ : ℕ} (hmP : 0 < mP) (hmQ : 0 < m
       (segParam (ptsP i.castSucc) (ptsP i.succ) s₀) := by
   have hseg_cl (a b : EuclideanSpace ℝ (Fin 2)) : IsClosed (segment ℝ a b) :=
     range_segParam_unitInterval a b ▸
-      (isCompact_range ((continuous_segParam a b).comp continuous_subtype_val)).isClosed
+      (isCompact_range ((continuous_segParam a b).comp continuous_subtypeVal)).isClosed
   let V : Set (EuclideanSpace ℝ (Fin 2)) :=
     ((⋃ k ∈ Finset.univ.erase i, segment ℝ (ptsP k.castSucc) (ptsP k.succ)) ∪
       ⋃ l ∈ Finset.univ.erase j, segment ℝ (ptsQ l.castSucc) (ptsQ l.succ))ᶜ

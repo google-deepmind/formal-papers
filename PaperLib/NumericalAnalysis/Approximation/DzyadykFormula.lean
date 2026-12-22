@@ -39,6 +39,9 @@ together with the determinantal identity for the orthogonal complement vector of
   of a linear combination of absolutely monotonic kernels*, Izv. Akad. Nauk SSSR Ser. Mat. 38
   (1974), 937–967; and *Introduction to the Theory of Uniform Approximation of Functions by
   Polynomials*, Nauka, 1977.
+* Stanislav Morozov, Dmitry Zheltkov, Alexander Osinsky, *Accelerated alternating minimization
+  algorithm for low-rank approximations in the Chebyshev norm*, arXiv:2410.05247 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open scoped Matrix

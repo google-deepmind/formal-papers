@@ -7,6 +7,7 @@ public import TauCeti.Probability.Kernel.Composition.Power
 import PaperLib.Probability.CoveringHittingTimes.MeanHitting
 import PaperLib.Probability.MarkovProcess.WeightedErgodicity
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
 # Kendall's Return-Time Geometric Ergodicity Theorem
@@ -15,16 +16,14 @@ This module develops exponential return-time and entry-time moment theory and pr
 Douc–Moulines–Priouret–Soulier's geometric ergodicity theorem for discrete-time Markov kernels on
 arbitrary measurable spaces without topological or countability assumptions:
 
-1. **First return and first entry times** (`ProbabilityTheory.firstReturnTime`,
-   `ProbabilityTheory.firstEntryTime`): canonical trajectory stopping times
-   `inf {k ≥ 1 | ω k ∈ C}` and `inf {k ≥ 0 | ω k ∈ C}` valued in `WithTop ℕ`, with boundary,
-   outside-set coincidence, shift-additivity, stopping-time, and measurability APIs.
-2. **Exponential return-time and entry-time moments** (`ProbabilityTheory.returnExpMoment`,
+1. **Exponential return-time and entry-time moments** (`ProbabilityTheory.returnExpMoment`,
    `ProbabilityTheory.entryExpMoment`): path-law expectations `E_x[β^{T_C^+}]` and `E_x[β^{H_C}]`
-   in `ℝ≥0∞` evaluating to `⊤` on `{T_C^+ = ⊤}` (respectively `{H_C = ⊤}`), mixture disintegration
-   against arbitrary initial measures `ξ`, one-step Markov Bellman equations, almost-sure return
-   finiteness from `< ⊤`, and uniform geometric bounds under bounded escape probabilities.
-3. **Kendall's geometric ergodicity theorem** (Kendall; Douc–Moulines–Priouret–Soulier): if `κ`
+   in `ℝ≥0∞` expressed directly over Mathlib's `Function.hittingAfter ω C 1` and
+   `Function.hittingAfter ω C 0` (evaluating to `⊤` on `{Function.hittingAfter = ⊤}`), mixture
+   disintegration against arbitrary initial measures `ξ`, one-step Markov Bellman equations,
+   almost-sure return finiteness from `< ⊤`, and uniform geometric bounds under bounded escape
+   probabilities.
+2. **Kendall's geometric ergodicity theorem** (Kendall; Douc–Moulines–Priouret–Soulier): if `κ`
    satisfies one-step small-set Doeblin minorization `IsSmallSetDoeblinMinorized κ C ε ν` on a
    measurable set `C` with `0 < ε` and `0 < ν C`, and for some `1 < β` and `0 ≤ M_C` the return
    moment satisfies `∀ x ∈ C, returnExpMoment κ C β x ≤ ENNReal.ofReal M_C` and
@@ -34,19 +33,13 @@ arbitrary measurable spaces without topological or countability assumptions:
    `∑' k, ENNReal.ofReal (δ ^ (k + 1) * tvDist (ξ.bind (κ ^ (k + 1))) π) ≤
      ENNReal.ofReal ζ * ∫⁻ x, returnExpMoment κ C β x ∂ξ`,
    together with real `Summable` and `tsum` corollaries when the integrated return moment is finite.
-4. **Two-state positive and sharpness witnesses on `Bool`**: a nonconstant-moment positive witness
+3. **Two-state positive and sharpness witnesses on `Bool`**: a nonconstant-moment positive witness
    via `resetMixtureKernel` on `Bool` with `C = {false}`, and a periodic sharpness witness via
    `swapBoolKernel` on `Bool` with `C = {false}` and `ν = Measure.dirac true` showing that the
    aperiodicity condition `0 < ν C` cannot be dropped even when all other hypotheses hold.
 
 ## Main declarations
 
-* `ProbabilityTheory.firstReturnTime`, `ProbabilityTheory.firstEntryTime`,
-  `ProbabilityTheory.firstEntryTime_eq_zero_of_mem`,
-  `ProbabilityTheory.firstEntryTime_eq_firstReturnTime_of_notMem`,
-  `ProbabilityTheory.firstReturnTime_eq_one_add_firstEntryTime_shift`,
-  `ProbabilityTheory.measurable_firstReturnTime`, `ProbabilityTheory.measurable_firstEntryTime`:
-  trajectory first return and first entry stopping times.
 * `ProbabilityTheory.returnExpMoment`, `ProbabilityTheory.entryExpMoment`,
   `ProbabilityTheory.lintegral_returnExpMoment_eq`,
   `ProbabilityTheory.lintegral_entryExpMoment_eq`,
@@ -66,6 +59,11 @@ arbitrary measurable spaces without topological or countability assumptions:
 * `ProbabilityTheory.exists_kendall_geometric_ergodic_bool`,
   `ProbabilityTheory.not_kendall_ergodic_swapBoolKernel_of_measure_zero`:
   nontrivial positive witness and `0 < ν C` sharpness witness on `Bool`.
+
+## References
+
+* Charly Andral, Randal Douc, Hugo Marival, Christian P. Robert, *The Importance Markov Chain*,
+  arXiv:2207.08271 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,194 +75,50 @@ open scoped ENNReal BigOperators Topology
 
 namespace ProbabilityTheory
 
-/-! ### 1. Trajectory First Return and First Entry Stopping Times -/
-
-section TrajectoryHittingTimes
-
-variable {S : Type*}
-
-/-- **First positive return time** `T_C^+(ω) = inf {k ≥ 1 | ω k ∈ C}` of a discrete-time path
-`ω : ℕ → S` to a target set `C : Set S`, valued in `WithTop ℕ` (`⊤` if no `k ≥ 1` visits `C`). -/
-def firstReturnTime (C : Set S) (ω : ℕ → S) : WithTop ℕ :=
-  hittingAfter (fun k (w : ℕ → S) ↦ w k) C 1 ω
-
-/-- Definitional unfolding of `ProbabilityTheory.firstReturnTime`. -/
-theorem firstReturnTime_def (C : Set S) (ω : ℕ → S) :
-    firstReturnTime C ω = hittingAfter (fun k (w : ℕ → S) ↦ w k) C 1 ω := rfl
-
-@[simp, grind =]
-theorem firstReturnTime_empty (ω : ℕ → S) : firstReturnTime (∅ : Set S) ω = ⊤ := by
-  simp [firstReturnTime_def]
-
-@[simp, grind =]
-theorem firstReturnTime_univ (ω : ℕ → S) : firstReturnTime (Set.univ : Set S) ω = 1 := by
-  simp [firstReturnTime_def]
-
-/-- Every positive return time is at least `1`. -/
-theorem one_le_firstReturnTime (C : Set S) (ω : ℕ → S) :
-    (1 : WithTop ℕ) ≤ firstReturnTime C ω := by
-  simpa [firstReturnTime_def] using
-    le_hittingAfter (u := fun k (w : ℕ → S) ↦ w k) (s := C) (n := 1) ω
-
-/-- The first positive return time never equals `0`. -/
-theorem firstReturnTime_ne_zero (C : Set S) (ω : ℕ → S) : firstReturnTime C ω ≠ 0 := by
-  intro h0
-  have h1 := one_le_firstReturnTime C ω
-  rw [h0] at h1
-  exact not_le_of_gt (WithTop.coe_lt_coe.mpr Nat.zero_lt_one) h1
-
-/-- Upper-bound characterization of `ProbabilityTheory.firstReturnTime` at a finite horizon `n`. -/
-theorem firstReturnTime_le_iff {C : Set S} {ω : ℕ → S} {n : ℕ} :
-    firstReturnTime C ω ≤ (n : WithTop ℕ) ↔ ∃ k ∈ Set.Icc 1 n, ω k ∈ C := by
-  rw [firstReturnTime_def, Nat.cast_withTop, hittingAfter_le_iff]
-
-/-- Strict upper-bound characterization of `ProbabilityTheory.firstReturnTime` at `n`. -/
-theorem firstReturnTime_lt_iff {C : Set S} {ω : ℕ → S} {n : ℕ} :
-    firstReturnTime C ω < (n : WithTop ℕ) ↔ ∃ k ∈ Set.Ico 1 n, ω k ∈ C := by
-  rw [firstReturnTime_def, Nat.cast_withTop, hittingAfter_lt_iff]
-
-/-- Infinite-value characterization of `ProbabilityTheory.firstReturnTime`. -/
-theorem firstReturnTime_eq_top_iff {C : Set S} {ω : ℕ → S} :
-    firstReturnTime C ω = ⊤ ↔ ∀ k, 1 ≤ k → ω k ∉ C := by
-  rw [firstReturnTime_def, hittingAfter_eq_top_iff]
-
-/-- **First entry time** `H_C(ω) = inf {k ≥ 0 | ω k ∈ C}` of a discrete-time path `ω : ℕ → S`
-into a target set `C : Set S`, valued in `WithTop ℕ` (`⊤` if `ω` never visits `C`). -/
-def firstEntryTime (C : Set S) (ω : ℕ → S) : WithTop ℕ :=
-  hittingAfter (fun k (w : ℕ → S) ↦ w k) C 0 ω
-
-/-- Definitional unfolding of `ProbabilityTheory.firstEntryTime`. -/
-theorem firstEntryTime_def (C : Set S) (ω : ℕ → S) :
-    firstEntryTime C ω = hittingAfter (fun k (w : ℕ → S) ↦ w k) C 0 ω := rfl
-
-@[simp, grind =]
-theorem firstEntryTime_empty (ω : ℕ → S) : firstEntryTime (∅ : Set S) ω = ⊤ := by
-  simp [firstEntryTime_def]
-
-@[simp, grind =]
-theorem firstEntryTime_univ (ω : ℕ → S) : firstEntryTime (Set.univ : Set S) ω = 0 := by
-  simp [firstEntryTime_def]
-
-/-- Upper-bound characterization of `ProbabilityTheory.firstEntryTime` at a finite horizon `n`. -/
-theorem firstEntryTime_le_iff {C : Set S} {ω : ℕ → S} {n : ℕ} :
-    firstEntryTime C ω ≤ (n : WithTop ℕ) ↔ ∃ k ≤ n, ω k ∈ C := by
-  rw [firstEntryTime_def, Nat.cast_withTop, hittingAfter_le_iff]
-  simp
-
-/-- Strict upper-bound characterization of `ProbabilityTheory.firstEntryTime` at `n`. -/
-theorem firstEntryTime_lt_iff {C : Set S} {ω : ℕ → S} {n : ℕ} :
-    firstEntryTime C ω < (n : WithTop ℕ) ↔ ∃ k < n, ω k ∈ C := by
-  rw [firstEntryTime_def, Nat.cast_withTop, hittingAfter_lt_iff]
-  simp
-
-/-- Infinite-value characterization of `ProbabilityTheory.firstEntryTime`. -/
-theorem firstEntryTime_eq_top_iff {C : Set S} {ω : ℕ → S} :
-    firstEntryTime C ω = ⊤ ↔ ∀ k, ω k ∉ C := by
-  rw [firstEntryTime_def, hittingAfter_eq_top_iff]
-  simp
-
-/-- The first entry time never exceeds the first positive return time. -/
-theorem firstEntryTime_le_firstReturnTime (C : Set S) (ω : ℕ → S) :
-    firstEntryTime C ω ≤ firstReturnTime C ω :=
-  hittingAfter_apply_mono (fun k (w : ℕ → S) ↦ w k) C ω (Nat.zero_le 1)
-
-/-- When the initial state `ω 0` lies in `C`, the first entry time `firstEntryTime C ω` is `0`. -/
-theorem firstEntryTime_eq_zero_of_mem {C : Set S} {ω : ℕ → S} (h0 : ω 0 ∈ C) :
-    firstEntryTime C ω = 0 := by
-  rw [firstEntryTime_def]
-  exact le_bot_iff.mp (hittingAfter_le_of_mem (u := fun k (w : ℕ → S) ↦ w k) (i := 0) le_rfl h0)
-
-@[simp, grind =]
-theorem firstEntryTime_eq_zero_iff {C : Set S} {ω : ℕ → S} :
-    firstEntryTime C ω = 0 ↔ ω 0 ∈ C := by
-  refine ⟨fun h0 ↦ ?_, firstEntryTime_eq_zero_of_mem⟩
-  have hle : firstEntryTime C ω ≤ (0 : WithTop ℕ) := by simp [h0]
-  obtain ⟨k, hk0, hkC⟩ := firstEntryTime_le_iff.mp hle
-  rwa [Nat.le_zero.mp hk0] at hkC
-
-/-- When `ω 0 ∉ C`, the first entry time into `C` coincides with the first positive return time. -/
-theorem firstEntryTime_eq_firstReturnTime_of_notMem {C : Set S} {ω : ℕ → S} (h0 : ω 0 ∉ C) :
-    firstEntryTime C ω = firstReturnTime C ω := by
-  apply WithTop.eq_of_forall_le_coe_iff
-  intro n
-  rw [← Nat.cast_withTop, firstEntryTime_le_iff, firstReturnTime_le_iff]
-  refine ⟨fun ⟨k, hkn, hkC⟩ ↦ ?_, fun ⟨k, ⟨_, hkn⟩, hkC⟩ ↦ ⟨k, hkn, hkC⟩⟩
-  rcases eq_or_ne k 0 with rfl | hk0
-  · exact absurd hkC h0
-  · exact ⟨k, ⟨Nat.pos_of_ne_zero hk0, hkn⟩, hkC⟩
-
-/-- **One-step shift decomposition**: `firstReturnTime C ω = 1 + firstEntryTime C (shift S ω)`
-for every path `ω : ℕ → S`. -/
-theorem firstReturnTime_eq_one_add_firstEntryTime_shift (C : Set S) (ω : ℕ → S) :
-    firstReturnTime C ω = 1 + firstEntryTime C (shift S ω) := by
-  rw [firstReturnTime_def, firstEntryTime_def]
-  exact Kernel.hittingAfter_one_eq_one_add_shift C ω
-
-end TrajectoryHittingTimes
-
-section MeasurableHittingTimes
-
-variable {S : Type*} [MeasurableSpace S]
-
-/-- `firstReturnTime C` is a stopping time with respect to the natural coordinate filtration
-`Filtration.piLE` whenever `C` is measurable. -/
-theorem isStoppingTime_firstReturnTime {C : Set S} (hC : MeasurableSet C) :
-    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S)) (firstReturnTime C) :=
-  Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) hC
-
-/-- `firstEntryTime C` is a stopping time with respect to the natural coordinate filtration
-`Filtration.piLE` whenever `C` is measurable. -/
-theorem isStoppingTime_firstEntryTime {C : Set S} (hC : MeasurableSet C) :
-    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S)) (firstEntryTime C) :=
-  Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hC
-
-/-- Measurability of `ProbabilityTheory.firstReturnTime` for a measurable target set `C`. -/
-@[fun_prop]
-theorem measurable_firstReturnTime {C : Set S} (hC : MeasurableSet C) :
-    Measurable (firstReturnTime C) :=
-  (isStoppingTime_firstReturnTime hC).measurable'
-
-/-- Measurability of `ProbabilityTheory.firstEntryTime` for a measurable target set `C`. -/
-@[fun_prop]
-theorem measurable_firstEntryTime {C : Set S} (hC : MeasurableSet C) :
-    Measurable (firstEntryTime C) :=
-  (isStoppingTime_firstEntryTime hC).measurable'
-
-end MeasurableHittingTimes
-
-/-! ### 2. Exponential Return-Time and Entry-Time Moments and Bellman Equations -/
+/-! ### 1. Exponential Return-Time and Entry-Time Moments and Bellman Equations -/
 
 section ExponentialMoments
 
 variable {S : Type*} [MeasurableSpace S]
+
+private lemma isStoppingTime_hittingAfter_coord {C : Set S} (hC : MeasurableSet C) (m : ℕ) :
+    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S))
+      (fun ω : ℕ → S ↦ Function.hittingAfter ω C m) :=
+  Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hC
+
+private lemma measurable_hittingAfter_coord {C : Set S} (hC : MeasurableSet C) (m : ℕ) :
+    Measurable (fun ω : ℕ → S ↦ Function.hittingAfter ω C m) :=
+  (isStoppingTime_hittingAfter_coord hC m).measurable'
 
 private def expWeight (β : ℝ) (t : WithTop ℕ) : ℝ≥0∞ :=
   t.recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
 
 /-- **Exponential first-return-time moment** `E_x[β^{T_C^+}]` in `ℝ≥0∞` under
 `markovChainLaw (Measure.dirac x) κ`, evaluating to `(ENNReal.ofReal β) ^ k` when
-`firstReturnTime C ω = (k : WithTop ℕ)` and to `⊤` when `firstReturnTime C ω = ⊤`. -/
+`Function.hittingAfter ω C 1 = (k : WithTop ℕ)` and to `⊤` when `Function.hittingAfter ω C 1 = ⊤`.
+-/
 def returnExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S) (β : ℝ) (x : S) : ℝ≥0∞ :=
-  ∫⁻ ω, (firstReturnTime C ω).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
+  ∫⁻ ω, (Function.hittingAfter ω C 1).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
     ∂markovChainLaw (Measure.dirac x) κ
 
 /-- Definitional unfolding of `ProbabilityTheory.returnExpMoment`. -/
 theorem returnExpMoment_def (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S) (β : ℝ) (x : S) :
     returnExpMoment κ C β x =
-      ∫⁻ ω, (firstReturnTime C ω).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
+      ∫⁻ ω, (Function.hittingAfter ω C 1).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
         ∂markovChainLaw (Measure.dirac x) κ := rfl
 
 /-- **Exponential first-entry-time moment** `E_x[β^{H_C}]` in `ℝ≥0∞` under
 `markovChainLaw (Measure.dirac x) κ`, evaluating to `(ENNReal.ofReal β) ^ k` when
-`firstEntryTime C ω = (k : WithTop ℕ)` and to `⊤` when `firstEntryTime C ω = ⊤`. -/
+`Function.hittingAfter ω C 0 = (k : WithTop ℕ)` and to `⊤` when `Function.hittingAfter ω C 0 = ⊤`.
+-/
 def entryExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S) (β : ℝ) (x : S) : ℝ≥0∞ :=
-  ∫⁻ ω, (firstEntryTime C ω).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
+  ∫⁻ ω, (Function.hittingAfter ω C 0).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
     ∂markovChainLaw (Measure.dirac x) κ
 
 /-- Definitional unfolding of `ProbabilityTheory.entryExpMoment`. -/
 theorem entryExpMoment_def (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S) (β : ℝ) (x : S) :
     entryExpMoment κ C β x =
-      ∫⁻ ω, (firstEntryTime C ω).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
+      ∫⁻ ω, (Function.hittingAfter ω C 0).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
         ∂markovChainLaw (Measure.dirac x) κ := rfl
 
 private lemma measurable_expWeight (β : ℝ) : Measurable (expWeight β) :=
@@ -276,10 +130,10 @@ theorem measurable_returnExpMoment (κ : Kernel S S) [IsMarkovKernel κ] {C : Se
     (hC : MeasurableSet C) (β : ℝ) :
     Measurable (returnExpMoment κ C β) := by
   have heq : returnExpMoment κ C β = fun x ↦
-      ∫⁻ ω, expWeight β (firstReturnTime C ω) ∂κ.markovChainKernel x :=
+      ∫⁻ ω, expWeight β (Function.hittingAfter ω C 1) ∂κ.markovChainKernel x :=
     funext fun x ↦ by rw [returnExpMoment_def, Kernel.markovChainKernel_apply]; rfl
   exact heq ▸ Measurable.lintegral_kernel
-    ((measurable_expWeight β).comp (measurable_firstReturnTime hC))
+    ((measurable_expWeight β).comp (measurable_hittingAfter_coord hC 1))
 
 /-- Measurability of `ProbabilityTheory.entryExpMoment` for a measurable set `C`. -/
 @[fun_prop]
@@ -287,22 +141,22 @@ theorem measurable_entryExpMoment (κ : Kernel S S) [IsMarkovKernel κ] {C : Set
     (hC : MeasurableSet C) (β : ℝ) :
     Measurable (entryExpMoment κ C β) := by
   have heq : entryExpMoment κ C β = fun x ↦
-      ∫⁻ ω, expWeight β (firstEntryTime C ω) ∂κ.markovChainKernel x :=
+      ∫⁻ ω, expWeight β (Function.hittingAfter ω C 0) ∂κ.markovChainKernel x :=
     funext fun x ↦ by rw [entryExpMoment_def, Kernel.markovChainKernel_apply]; rfl
   exact heq ▸ Measurable.lintegral_kernel
-    ((measurable_expWeight β).comp (measurable_firstEntryTime hC))
+    ((measurable_expWeight β).comp (measurable_hittingAfter_coord hC 0))
 
 /-- **Initial-law disintegration of `returnExpMoment`**: under `markovChainLaw ξ κ` for any
 initial measure `ξ : Measure S`, the expected exponential return moment equals
 `∫⁻ x, returnExpMoment κ C β x ∂ξ`. -/
 theorem lintegral_returnExpMoment_eq (κ : Kernel S S) [IsMarkovKernel κ] (ξ : Measure S)
     {C : Set S} (hC : MeasurableSet C) (β : ℝ) :
-    ∫⁻ ω, (firstReturnTime C ω).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
+    ∫⁻ ω, (Function.hittingAfter ω C 1).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
         ∂markovChainLaw ξ κ =
       ∫⁻ x, returnExpMoment κ C β x ∂ξ := by
-  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (firstReturnTime C ω) :=
-    (measurable_expWeight β).comp (measurable_firstReturnTime hC)
-  change ∫⁻ ω, expWeight β (firstReturnTime C ω) ∂markovChainLaw ξ κ = _
+  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (Function.hittingAfter ω C 1) :=
+    (measurable_expWeight β).comp (measurable_hittingAfter_coord hC 1)
+  change ∫⁻ ω, expWeight β (Function.hittingAfter ω C 1) ∂markovChainLaw ξ κ = _
   rw [Measure.markovChainLaw_eq_comp,
     Measure.lintegral_bind κ.markovChainKernel.measurable.aemeasurable hm.aemeasurable]
   refine lintegral_congr fun x ↦ ?_
@@ -314,38 +168,38 @@ initial measure `ξ : Measure S`, the expected exponential entry moment equals
 `∫⁻ x, entryExpMoment κ C β x ∂ξ`. -/
 theorem lintegral_entryExpMoment_eq (κ : Kernel S S) [IsMarkovKernel κ] (ξ : Measure S)
     {C : Set S} (hC : MeasurableSet C) (β : ℝ) :
-    ∫⁻ ω, (firstEntryTime C ω).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
+    ∫⁻ ω, (Function.hittingAfter ω C 0).recTopCoe ⊤ (fun k ↦ (ENNReal.ofReal β) ^ k)
         ∂markovChainLaw ξ κ =
       ∫⁻ x, entryExpMoment κ C β x ∂ξ := by
-  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (firstEntryTime C ω) :=
-    (measurable_expWeight β).comp (measurable_firstEntryTime hC)
-  change ∫⁻ ω, expWeight β (firstEntryTime C ω) ∂markovChainLaw ξ κ = _
+  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (Function.hittingAfter ω C 0) :=
+    (measurable_expWeight β).comp (measurable_hittingAfter_coord hC 0)
+  change ∫⁻ ω, expWeight β (Function.hittingAfter ω C 0) ∂markovChainLaw ξ κ = _
   rw [Measure.markovChainLaw_eq_comp,
     Measure.lintegral_bind κ.markovChainKernel.measurable.aemeasurable hm.aemeasurable]
   refine lintegral_congr fun x ↦ ?_
   rw [Kernel.markovChainKernel_apply, entryExpMoment_def]
   rfl
 
-/-- Finiteness `returnExpMoment κ C β x < ⊤` forces `firstReturnTime C ω ≠ ⊤` almost surely
+/-- Finiteness `returnExpMoment κ C β x < ⊤` forces `Function.hittingAfter ω C 1 ≠ ⊤` almost surely
 under `markovChainLaw (Measure.dirac x) κ`. -/
-theorem ae_firstReturnTime_ne_top_of_returnExpMoment_lt_top {κ : Kernel S S} [IsMarkovKernel κ]
+theorem ae_hittingAfter_one_ne_top_of_returnExpMoment_lt_top {κ : Kernel S S} [IsMarkovKernel κ]
     {C : Set S} (hC : MeasurableSet C) {β : ℝ} {x : S}
     (hfin : returnExpMoment κ C β x < ⊤) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, firstReturnTime C ω ≠ ⊤ := by
-  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (firstReturnTime C ω) :=
-    (measurable_expWeight β).comp (measurable_firstReturnTime hC)
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω C 1 ≠ ⊤ := by
+  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (Function.hittingAfter ω C 1) :=
+    (measurable_expWeight β).comp (measurable_hittingAfter_coord hC 1)
   filter_upwards [ae_lt_top hm hfin.ne] with ω hω htop
   rw [htop] at hω
   exact lt_irrefl ⊤ hω
 
-/-- Finiteness `entryExpMoment κ C β x < ⊤` forces `firstEntryTime C ω ≠ ⊤` almost surely
+/-- Finiteness `entryExpMoment κ C β x < ⊤` forces `Function.hittingAfter ω C 0 ≠ ⊤` almost surely
 under `markovChainLaw (Measure.dirac x) κ`. -/
-theorem ae_firstEntryTime_ne_top_of_entryExpMoment_lt_top {κ : Kernel S S} [IsMarkovKernel κ]
+theorem ae_hittingAfter_zero_ne_top_of_entryExpMoment_lt_top {κ : Kernel S S} [IsMarkovKernel κ]
     {C : Set S} (hC : MeasurableSet C) {β : ℝ} {x : S}
     (hfin : entryExpMoment κ C β x < ⊤) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, firstEntryTime C ω ≠ ⊤ := by
-  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (firstEntryTime C ω) :=
-    (measurable_expWeight β).comp (measurable_firstEntryTime hC)
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω C 0 ≠ ⊤ := by
+  have hm : Measurable fun ω : ℕ → S ↦ expWeight β (Function.hittingAfter ω C 0) :=
+    (measurable_expWeight β).comp (measurable_hittingAfter_coord hC 0)
   filter_upwards [ae_lt_top hm hfin.ne] with ω hω htop
   rw [htop] at hω
   exact lt_irrefl ⊤ hω
@@ -354,22 +208,23 @@ theorem ae_firstEntryTime_ne_top_of_entryExpMoment_lt_top {κ : Kernel S S} [IsM
 theorem entryExpMoment_eq_one_of_mem (κ : Kernel S S) [IsMarkovKernel κ] {C : Set S}
     (hC : MeasurableSet C) (β : ℝ) {x : S} (hx : x ∈ C) :
     entryExpMoment κ C β x = 1 := by
-  change ∫⁻ ω, expWeight β (firstEntryTime C ω) ∂markovChainLaw (Measure.dirac x) κ = 1
-  have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, expWeight β (firstEntryTime C ω) = 1 := by
+  change ∫⁻ ω, expWeight β (Function.hittingAfter ω C 0) ∂markovChainLaw (Measure.dirac x) κ = 1
+  have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ,
+      expWeight β (Function.hittingAfter ω C 0) = 1 := by
     filter_upwards [κ.ae_eval_zero_mem_of_mem hC hx] with ω hω
-    rw [firstEntryTime_eq_zero_of_mem hω]
-    rfl
+    rw [Function.hittingAfter_eq_start hω]
+    exact pow_zero _
   rw [lintegral_congr_ae hae, lintegral_const, measure_univ, mul_one]
 
 /-- Starting from `x ∉ C`, `entryExpMoment κ C β x = returnExpMoment κ C β x`. -/
 theorem entryExpMoment_eq_returnExpMoment_of_notMem (κ : Kernel S S) [IsMarkovKernel κ]
     {C : Set S} (hC : MeasurableSet C) (β : ℝ) {x : S} (hx : x ∉ C) :
     entryExpMoment κ C β x = returnExpMoment κ C β x := by
-  change ∫⁻ ω, expWeight β (firstEntryTime C ω) ∂markovChainLaw (Measure.dirac x) κ =
-    ∫⁻ ω, expWeight β (firstReturnTime C ω) ∂markovChainLaw (Measure.dirac x) κ
+  change ∫⁻ ω, expWeight β (Function.hittingAfter ω C 0) ∂markovChainLaw (Measure.dirac x) κ =
+    ∫⁻ ω, expWeight β (Function.hittingAfter ω C 1) ∂markovChainLaw (Measure.dirac x) κ
   refine lintegral_congr_ae ?_
   filter_upwards [κ.ae_eval_zero_mem_of_mem hC.compl hx] with ω hω
-  rw [firstEntryTime_eq_firstReturnTime_of_notMem hω]
+  rw [← MeasureTheory.hittingAfter_succ_of_notMem (u := fun k (w : ℕ → S) ↦ w k) hω]
 
 private lemma expWeight_mono_of_one_le {β : ℝ} (hβ : 1 ≤ β) {t₁ t₂ : WithTop ℕ} (hle : t₁ ≤ t₂) :
     expWeight β t₁ ≤ expWeight β t₂ := by
@@ -379,13 +234,13 @@ private lemma expWeight_mono_of_one_le {β : ℝ} (hβ : 1 ≤ β) {t₁ t₂ : 
   | coe k₁ =>
     cases t₂ using WithTop.recTopCoe with
     | top => exact le_top
-    | coe k₂ => exact pow_le_pow_right' hb1 (WithTop.coe_le_coe.mp hle)
+    | coe k₂ => exact pow_le_pow_right hb1 (WithTop.coe_le_coe.mp hle)
 
 /-- For `1 ≤ β`, `1 ≤ entryExpMoment κ C β x` at every state `x : S`. -/
 theorem one_le_entryExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S) {β : ℝ}
     (hβ : 1 ≤ β) (x : S) :
     1 ≤ entryExpMoment κ C β x := by
-  change 1 ≤ ∫⁻ ω, expWeight β (firstEntryTime C ω) ∂markovChainLaw (Measure.dirac x) κ
+  change 1 ≤ ∫⁻ ω, expWeight β (Function.hittingAfter ω C 0) ∂markovChainLaw (Measure.dirac x) κ
   have h1 : (1 : ℝ≥0∞) = ∫⁻ _, expWeight β 0 ∂markovChainLaw (Measure.dirac x) κ := by
     change (1 : ℝ≥0∞) = ∫⁻ _, 1 ∂markovChainLaw (Measure.dirac x) κ
     rw [lintegral_const, measure_univ, mul_one]
@@ -397,12 +252,13 @@ theorem ofReal_le_returnExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set
     (hβ : 1 ≤ β) (x : S) :
     ENNReal.ofReal β ≤ returnExpMoment κ C β x := by
   change ENNReal.ofReal β ≤
-    ∫⁻ ω, expWeight β (firstReturnTime C ω) ∂markovChainLaw (Measure.dirac x) κ
+    ∫⁻ ω, expWeight β (Function.hittingAfter ω C 1) ∂markovChainLaw (Measure.dirac x) κ
   have hb : ENNReal.ofReal β = ∫⁻ _, expWeight β 1 ∂markovChainLaw (Measure.dirac x) κ := by
     change ENNReal.ofReal β = ∫⁻ _, (ENNReal.ofReal β) ^ 1 ∂markovChainLaw (Measure.dirac x) κ
     rw [pow_one, lintegral_const, measure_univ, mul_one]
   rw [hb]
-  exact lintegral_mono fun ω ↦ expWeight_mono_of_one_le hβ (one_le_firstReturnTime C ω)
+  exact lintegral_mono fun ω ↦
+    expWeight_mono_of_one_le hβ (Function.start_le_hittingAfter ω C 1)
 
 /-- For `1 ≤ β`, `1 ≤ returnExpMoment κ C β x` at every state `x : S`. -/
 theorem one_le_returnExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S) {β : ℝ}
@@ -414,7 +270,8 @@ theorem one_le_returnExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S)
 theorem entryExpMoment_le_returnExpMoment (κ : Kernel S S) [IsMarkovKernel κ] (C : Set S)
     {β : ℝ} (hβ : 1 ≤ β) (x : S) :
     entryExpMoment κ C β x ≤ returnExpMoment κ C β x :=
-  lintegral_mono fun ω ↦ expWeight_mono_of_one_le hβ (firstEntryTime_le_firstReturnTime C ω)
+  lintegral_mono fun ω ↦
+    expWeight_mono_of_one_le hβ (Function.hittingAfter_start_monotone ω C (Nat.zero_le 1))
 
 /-- **One-step Markov Bellman identity for `returnExpMoment`**: for `0 < β` and measurable `C`,
 every state `x : S` (including every `x ∈ C`) satisfies
@@ -424,21 +281,21 @@ theorem returnExpMoment_eq_mul_lintegral_entryExpMoment (κ : Kernel S S) [IsMar
     returnExpMoment κ C β x = ENNReal.ofReal β * ∫⁻ y, entryExpMoment κ C β y ∂(κ x) := by
   have hb_ne : ENNReal.ofReal β ≠ 0 := (ENNReal.ofReal_pos.mpr hβ).ne'
   have hshift_pt (ω : ℕ → S) :
-      expWeight β (firstReturnTime C ω) =
-        ENNReal.ofReal β * expWeight β (firstEntryTime C (shift S ω)) := by
-    rw [firstReturnTime_eq_one_add_firstEntryTime_shift]
-    cases firstEntryTime C (shift S ω) using WithTop.recTopCoe with
+      expWeight β (Function.hittingAfter ω C 1) =
+        ENNReal.ofReal β * expWeight β (Function.hittingAfter (shift S ω) C 0) := by
+    rw [Kernel.hittingAfter_one_eq_one_add_shift]
+    cases Function.hittingAfter (shift S ω) C 0 using WithTop.recTopCoe with
     | top =>
       change (⊤ : ℝ≥0∞) = ENNReal.ofReal β * ⊤
       rw [ENNReal.mul_top hb_ne]
     | coe m =>
       change (ENNReal.ofReal β) ^ (1 + m) = ENNReal.ofReal β * (ENNReal.ofReal β) ^ m
       rw [pow_add, pow_one]
-  have hm_ent : Measurable fun w : ℕ → S ↦ expWeight β (firstEntryTime C w) :=
-    (measurable_expWeight β).comp (measurable_firstEntryTime hC)
-  have hm_sh : Measurable fun ω : ℕ → S ↦ expWeight β (firstEntryTime C (shift S ω)) :=
+  have hm_ent : Measurable fun w : ℕ → S ↦ expWeight β (Function.hittingAfter w C 0) :=
+    (measurable_expWeight β).comp (measurable_hittingAfter_coord hC 0)
+  have hm_sh : Measurable fun ω : ℕ → S ↦ expWeight β (Function.hittingAfter (shift S ω) C 0) :=
     hm_ent.comp measurable_shift
-  change ∫⁻ ω, expWeight β (firstReturnTime C ω) ∂markovChainLaw (Measure.dirac x) κ = _
+  change ∫⁻ ω, expWeight β (Function.hittingAfter ω C 1) ∂markovChainLaw (Measure.dirac x) κ = _
   simp_rw [hshift_pt]
   rw [lintegral_const_mul _ hm_sh]
   congr 1
@@ -482,8 +339,9 @@ private lemma markovChainLaw_avoid_le_pow {κ : Kernel S S} [IsMarkovKernel κ] 
           rcases eq_or_lt_of_le hj2 with rfl | hlt
           · exact h2
           · exact h1 j ⟨hj1, Nat.lt_succ_iff.mp hlt⟩⟩
-    rw [hsplit, Measure.markovChainLaw_inter_preimage_eval_succ (Measure.dirac x) κ n hA_pi
+    rw [hsplit, Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac x) κ n 1 hA_pi
       hC.compl]
+    simp only [pow_one]
     calc ∫⁻ ω in A, κ (ω n) Cᶜ ∂markovChainLaw (Measure.dirac x) κ
         ≤ ∫⁻ _ in A, ENNReal.ofReal q ∂markovChainLaw (Measure.dirac x) κ :=
           setLIntegral_mono measurable_const fun ω _ ↦ hq (ω n)
@@ -502,42 +360,42 @@ theorem returnExpMoment_le_of_forall_compl_le {κ : Kernel S S} [IsMarkovKernel 
   set P := markovChainLaw (Measure.dirac x) κ
   have hβ0 : 0 < β := zero_lt_one.trans_le hβ1
   have hq_lt1 : q < 1 := by nlinarith
-  have htop_le (n : ℕ) : P {ω | firstReturnTime C ω = ⊤} ≤ ENNReal.ofReal (q ^ n) := by
+  have htop_le (n : ℕ) : P {ω | Function.hittingAfter ω C 1 = ⊤} ≤ ENNReal.ofReal (q ^ n) := by
     rw [ENNReal.ofReal_pow hq0]
     refine (measure_mono fun ω hω ↦ ?_).trans (markovChainLaw_avoid_le_pow hC hq x n)
     intro j hj
-    exact (firstReturnTime_eq_top_iff.mp hω) j (Finset.mem_Icc.mp hj).1
+    exact (Function.hittingAfter_eq_top_iff.mp hω) j (Finset.mem_Icc.mp hj).1
   have htend_q : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (q ^ n)) atTop (𝓝 0) := by
     simpa only [ENNReal.ofReal_zero] using
       ENNReal.tendsto_ofReal (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq_lt1)
-  have htop_zero : P {ω | firstReturnTime C ω = ⊤} = 0 :=
+  have htop_zero : P {ω | Function.hittingAfter ω C 1 = ⊤} = 0 :=
     le_antisymm (ge_of_tendsto' htend_q htop_le) bot_le
-  let E : ℕ → Set (ℕ → S) := fun k ↦ {ω | firstReturnTime C ω = WithTop.some (k + 1)}
+  let E : ℕ → Set (ℕ → S) := fun k ↦ {ω | Function.hittingAfter ω C 1 = WithTop.some (k + 1)}
   have hEm (k : ℕ) : MeasurableSet (E k) :=
-    (measurableSet_singleton (WithTop.some (k + 1))).preimage (measurable_firstReturnTime hC)
+    (measurableSet_singleton (WithTop.some (k + 1))).preimage (measurable_hittingAfter_coord hC 1)
   have hPE_le (k : ℕ) : P (E k) ≤ (ENNReal.ofReal q) ^ k := by
     refine (measure_mono fun ω hω ↦ ?_).trans (markovChainLaw_avoid_le_pow hC hq x k)
     intro j hj
-    have hlt : WithTop.some j < hittingAfter (fun m (w : ℕ → S) ↦ w m) C 1 ω := by
-      rw [← firstReturnTime_def, mem_ofPred_eq.mp hω]
+    have hlt : WithTop.some j < Function.hittingAfter ω C 1 := by
+      rw [mem_ofPred_eq.mp hω]
       exact WithTop.coe_lt_coe.mpr (Nat.lt_succ_of_le (Finset.mem_Icc.mp hj).2)
-    exact notMem_of_lt_hittingAfter (u := fun m (w : ℕ → S) ↦ w m) hlt (Finset.mem_Icc.mp hj).1
-  have hae_fin : ∀ᵐ ω ∂P, firstReturnTime C ω ≠ ⊤ :=
-    ae_iff.mpr (show P {ω | ¬ firstReturnTime C ω ≠ ⊤} = 0 by simpa using htop_zero)
+    exact Function.notMem_of_lt_hittingAfter (Finset.mem_Icc.mp hj).1 hlt
+  have hae_fin : ∀ᵐ ω ∂P, Function.hittingAfter ω C 1 ≠ ⊤ :=
+    ae_iff.mpr (show P {ω | ¬ Function.hittingAfter ω C 1 ≠ ⊤} = 0 by simpa using htop_zero)
   have hae_sum : ∀ᵐ ω ∂P,
-      expWeight β (firstReturnTime C ω) =
+      expWeight β (Function.hittingAfter ω C 1) =
         ∑' k : ℕ, (E k).indicator (fun _ ↦ (ENNReal.ofReal β) ^ (k + 1)) ω := by
     filter_upwards [hae_fin] with ω hfin
     obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hfin
     have hm1 : 1 ≤ m := by
-      have h1 := one_le_firstReturnTime C ω
-      rw [← hm, show (1 : WithTop ℕ) = WithTop.some 1 from rfl] at h1
+      have h1 := Function.start_le_hittingAfter ω C 1
+      rw [← hm] at h1
       exact WithTop.coe_le_coe.mp h1
     set k₀ : ℕ := m - 1
     have hk₀ : k₀ + 1 = m := Nat.sub_add_cancel hm1
     rw [tsum_eq_single k₀]
     · have hmem : ω ∈ E k₀ := by
-        change firstReturnTime C ω = WithTop.some (k₀ + 1)
+        change Function.hittingAfter ω C 1 = WithTop.some (k₀ + 1)
         rw [hk₀, hm]
       rw [indicator_of_mem hmem, ← hm, ← hk₀]
       rfl
@@ -546,7 +404,7 @@ theorem returnExpMoment_le_of_forall_compl_le {κ : Kernel S S} [IsMarkovKernel 
       have heq : WithTop.some (k + 1) = WithTop.some (k₀ + 1) :=
         (mem_ofPred_eq.mp hmem).symm.trans (hm.symm.trans (congrArg WithTop.some hk₀.symm))
       exact Nat.succ.inj (WithTop.coe_inj.mp heq)
-  change ∫⁻ ω, expWeight β (firstReturnTime C ω) ∂P ≤ _
+  change ∫⁻ ω, expWeight β (Function.hittingAfter ω C 1) ∂P ≤ _
   rw [lintegral_congr_ae hae_sum,
     lintegral_tsum fun k ↦ (measurable_const.indicator (hEm k)).aemeasurable]
   have hterm_le (k : ℕ) :
@@ -572,7 +430,7 @@ theorem returnExpMoment_le_of_forall_compl_le {κ : Kernel S S} [IsMarkovKernel 
 
 end ExponentialMoments
 
-/-! ### 3. Kendall's Return-Time Geometric Ergodicity Theorem -/
+/-! ### 2. Kendall's Return-Time Geometric Ergodicity Theorem -/
 
 section KendallTheorem
 
@@ -596,20 +454,21 @@ private lemma pow_succ_le_apply_of_smallSet {κ : Kernel S S} [IsMarkovKernel κ
           setLIntegral_mono' hC fun z hz ↦ pow_succ_le_apply_of_smallSet hC hmin r hz hB
       _ ≤ ∫⁻ z, (κ ^ (r + 1)) z B ∂(κ y) := setLIntegral_le_lintegral C _
 
-private lemma markovChainLaw_firstEntryTime_lt_ge_half {κ : Kernel S S} [IsMarkovKernel κ]
+private lemma markovChainLaw_hittingAfter_zero_lt_ge_half {κ : Kernel S S} [IsMarkovKernel κ]
     {C : Set S} (hC : MeasurableSet C) {β R : ℝ} (hβ1 : 1 ≤ β) {m₀ : ℕ}
     (hrm : R / β ^ m₀ ≤ 1 / 2) {x : S} (hent : entryExpMoment κ C β x ≤ ENNReal.ofReal R) :
     (1 / 2 : ℝ≥0∞) ≤
-      markovChainLaw (Measure.dirac x) κ {ω : ℕ → S | firstEntryTime C ω < WithTop.some m₀} := by
+      markovChainLaw (Measure.dirac x) κ
+        {ω : ℕ → S | Function.hittingAfter ω C 0 < WithTop.some m₀} := by
   set P := markovChainLaw (Measure.dirac x) κ
   have hβ0 : 0 < β := zero_lt_one.trans_le hβ1
-  let A_ge : Set (ℕ → S) := {ω : ℕ → S | WithTop.some m₀ ≤ firstEntryTime C ω}
+  let A_ge : Set (ℕ → S) := {ω : ℕ → S | WithTop.some m₀ ≤ Function.hittingAfter ω C 0}
   have hA_meas : MeasurableSet A_ge :=
-    measurableSet_Ici.preimage (measurable_firstEntryTime hC)
+    measurableSet_Ici.preimage (measurable_hittingAfter_coord hC 0)
   have hmarkov : (ENNReal.ofReal β) ^ m₀ * P A_ge ≤ ENNReal.ofReal R := by
     calc (ENNReal.ofReal β) ^ m₀ * P A_ge
         = ∫⁻ _ in A_ge, expWeight β (WithTop.some m₀) ∂P := (setLIntegral_const A_ge _).symm
-      _ ≤ ∫⁻ ω in A_ge, expWeight β (firstEntryTime C ω) ∂P :=
+      _ ≤ ∫⁻ ω in A_ge, expWeight β (Function.hittingAfter ω C 0) ∂P :=
           setLIntegral_mono' hA_meas fun ω hω ↦
             expWeight_mono_of_one_le hβ1 (mem_ofPred_eq.mp hω)
       _ ≤ entryExpMoment κ C β x := setLIntegral_le_lintegral A_ge _
@@ -625,7 +484,7 @@ private lemma markovChainLaw_firstEntryTime_lt_ge_half {κ : Kernel S S} [IsMark
     have hhalf : ENNReal.ofReal (1 / 2) = (1 / 2 : ℝ≥0∞) := by
       rw [one_div, ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat, one_div]
     exact hdiv.trans ((ENNReal.ofReal_le_ofReal hrm).trans_eq hhalf)
-  have hcompl : A_geᶜ = {ω : ℕ → S | firstEntryTime C ω < WithTop.some m₀} := by
+  have hcompl : A_geᶜ = {ω : ℕ → S | Function.hittingAfter ω C 0 < WithTop.some m₀} := by
     ext ω; simp [A_ge]
   rw [← hcompl, prob_compl_eq_one_sub hA_meas]
   exact (by norm_num : (1 / 2 : ℝ≥0∞) = 1 - 1 / 2).trans_le (tsub_le_tsub_left hPA_le 1)
@@ -649,9 +508,10 @@ private lemma isSmallSetDoeblinMinorized_pow_sublevel {κ : Kernel S S} [IsMarko
     rw [← ENNReal.ofReal_toReal (hfin x).ne]
     exact ENNReal.ofReal_le_ofReal (mem_ofPred_eq.mp hx)
   set P := markovChainLaw (Measure.dirac x) κ
-  have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S)) (firstEntryTime C) :=
-    isStoppingTime_firstEntryTime hC
-  let E : ℕ → Set (ℕ → S) := fun k ↦ {ω : ℕ → S | firstEntryTime C ω = WithTop.some k}
+  let τ : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω C 0
+  have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S)) τ :=
+    isStoppingTime_hittingAfter_coord hC 0
+  let E : ℕ → Set (ℕ → S) := fun k ↦ {ω : ℕ → S | τ ω = WithTop.some k}
   have hE_meas (k : ℕ) : MeasurableSet (E k) :=
     (measurableSet_singleton (WithTop.some k)).preimage hτ.measurable'
   have hE_stop (k : ℕ) : MeasurableSet[hτ.measurableSpace] (E k) :=
@@ -673,19 +533,19 @@ private lemma isSmallSetDoeblinMinorized_pow_sublevel {κ : Kernel S S} [IsMarko
     let B_path : Set (ℕ → S) := (fun w : ℕ → S ↦ w d) ⁻¹' B
     have hBp_meas : MeasurableSet B_path := hB.preimage (measurable_pi_apply d)
     have hset_eq : E k ∩ (fun ω : ℕ → S ↦ ω m₀) ⁻¹' B =
-        E k ∩ {ω | firstEntryTime C ω ≠ ⊤} ∩
-          stoppedValue (fun n ↦ (shift S)^[n]) (firstEntryTime C) ⁻¹' B_path := by
+        E k ∩ {ω | τ ω ≠ ⊤} ∩
+          stoppedValue (fun n ↦ (shift S)^[n]) τ ⁻¹' B_path := by
       ext ω
       simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, stoppedValue, B_path]
       refine ⟨fun ⟨hEk, hm₀B⟩ ↦ ⟨⟨hEk, ?_⟩, ?_⟩, fun ⟨⟨hEk, _⟩, hsh⟩ ↦ ⟨hEk, ?_⟩⟩
       · rw [hEk]; exact WithTop.coe_ne_top
-      · have hu : (firstEntryTime C ω).untopA = k := by rw [hEk]; rfl
+      · have hu : (τ ω).untopA = k := by rw [hEk]; rfl
         rw [hu, shift_iterate_apply, show d + k = m₀ by omega]
         exact hm₀B
-      · have hu : (firstEntryTime C ω).untopA = k := by rw [hEk]; rfl
+      · have hu : (τ ω).untopA = k := by rw [hEk]; rfl
         rw [hu, shift_iterate_apply, show d + k = m₀ by omega] at hsh
         exact hsh
-    have hE_inter : E k ∩ {ω | firstEntryTime C ω ≠ ⊤} = E k := by
+    have hE_inter : E k ∩ {ω | τ ω ≠ ⊤} = E k := by
       ext ω; simp only [mem_inter_iff, mem_ofPred_eq, and_iff_left_iff_imp]
       intro h; rw [h]; exact WithTop.coe_ne_top
     rw [hset_eq, Measure.markovChainLaw_inter_preimage_stoppedValue_shift_iterate
@@ -693,16 +553,17 @@ private lemma isSmallSetDoeblinMinorized_pow_sublevel {κ : Kernel S S} [IsMarko
     calc c₀ * P (E k)
         = ∫⁻ _ in E k, c₀ ∂P := (setLIntegral_const (E k) c₀).symm
       _ ≤ ∫⁻ ω in E k,
-            markovChainLaw (Measure.dirac (stoppedValue (fun n w ↦ w n) (firstEntryTime C) ω))
+            markovChainLaw (Measure.dirac (stoppedValue (fun n w ↦ w n) τ ω))
               κ B_path ∂P := by
           refine setLIntegral_mono' (hE_meas k) fun ω hω ↦ ?_
-          have hne : hittingAfter (fun n (w : ℕ → S) ↦ w n) C 0 ω ≠ ⊤ := by
-            rw [← firstEntryTime_def, mem_ofPred_eq.mp hω]; exact WithTop.coe_ne_top
-          have hmemC : stoppedValue (fun n (w : ℕ → S) ↦ w n) (firstEntryTime C) ω ∈ C :=
-            hittingAfter_mem_set_of_ne_top hne
+          have hne : Function.hittingAfter ω C 0 ≠ ⊤ := by
+            rw [show Function.hittingAfter ω C 0 = τ ω from rfl, mem_ofPred_eq.mp hω]
+            exact WithTop.coe_ne_top
+          have hmemC : stoppedValue (fun n (w : ℕ → S) ↦ w n) τ ω ∈ C :=
+            Function.hittingAfter_mem_of_ne_top hne
           have hlaw : markovChainLaw
-              (Measure.dirac (stoppedValue (fun n w ↦ w n) (firstEntryTime C) ω)) κ B_path =
-              (κ ^ d) (stoppedValue (fun n w ↦ w n) (firstEntryTime C) ω) B := by
+              (Measure.dirac (stoppedValue (fun n w ↦ w n) τ ω)) κ B_path =
+              (κ ^ d) (stoppedValue (fun n w ↦ w n) τ ω) B := by
             rw [← Measure.map_apply (measurable_pi_apply d) hB, Measure.markovChainLaw_map_eval,
               Measure.dirac_bind (κ ^ d).measurable]
           rw [hlaw, hd_succ]
@@ -713,16 +574,16 @@ private lemma isSmallSetDoeblinMinorized_pow_sublevel {κ : Kernel S S} [IsMarko
             _ ≤ (κ ^ ((m₀ - 1 - k) + 1)) _ B :=
                 pow_succ_le_apply_of_smallSet hC hmin (m₀ - 1 - k) hmemC hB
   have hunion : (⋃ k ∈ Finset.range m₀, E k) =
-      {ω : ℕ → S | firstEntryTime C ω < WithTop.some m₀} := by
+      {ω : ℕ → S | τ ω < WithTop.some m₀} := by
     ext ω
     simp only [mem_iUnion, Finset.mem_range, mem_ofPred_eq, E]
-    cases firstEntryTime C ω using WithTop.recTopCoe with
+    cases τ ω using WithTop.recTopCoe with
     | top => simp
     | coe k =>
       exact ⟨fun ⟨j, hj, hkj⟩ ↦ WithTop.coe_lt_coe.mpr (WithTop.coe_inj.mp hkj ▸ hj),
         fun hlt ↦ ⟨k, WithTop.coe_lt_coe.mp hlt, rfl⟩⟩
   have hsum_E : ∑ k ∈ Finset.range m₀, P (E k) =
-      P {ω : ℕ → S | firstEntryTime C ω < WithTop.some m₀} := by
+      P {ω : ℕ → S | τ ω < WithTop.some m₀} := by
     rw [← hunion, measure_biUnion_finset (fun i _ j _ hij ↦ hdisj hij) (fun k _ ↦ hE_meas k)]
   have hdisj_inter : Pairwise fun i j : ℕ ↦
       Disjoint (E i ∩ (fun ω : ℕ → S ↦ ω m₀) ⁻¹' B) (E j ∩ (fun ω : ℕ → S ↦ ω m₀) ⁻¹' B) :=
@@ -746,8 +607,8 @@ private lemma isSmallSetDoeblinMinorized_pow_sublevel {κ : Kernel S S} [IsMarko
     ac_rfl
   rw [← hPm₀_eq, hα₀_eq]
   calc c₀ * (1 / 2 : ℝ≥0∞)
-      ≤ c₀ * P {ω : ℕ → S | firstEntryTime C ω < WithTop.some m₀} := by
-        gcongr; exact markovChainLaw_firstEntryTime_lt_ge_half hC hβ1 hrm hent_le
+      ≤ c₀ * P {ω : ℕ → S | τ ω < WithTop.some m₀} := by
+        gcongr; exact markovChainLaw_hittingAfter_zero_lt_ge_half hC hβ1 hrm hent_le
     _ = ∑ k ∈ Finset.range m₀, c₀ * P (E k) := by rw [← hsum_E, Finset.mul_sum]
     _ ≤ ∑ k ∈ Finset.range m₀, P (E k ∩ (fun ω : ℕ → S ↦ ω m₀) ⁻¹' B) := Finset.sum_le_sum heach
     _ = P (⋃ k ∈ Finset.range m₀, (E k ∩ (fun ω : ℕ → S ↦ ω m₀) ⁻¹' B)) :=
@@ -1185,7 +1046,7 @@ theorem tvDist_bind_pow_le_of_returnExpMoment_smallSet
 
 end KendallTheorem
 
-/-! ### 4. Two-State Positive and Sharpness Witnesses on `Bool` -/
+/-! ### 3. Two-State Positive and Sharpness Witnesses on `Bool` -/
 
 section Witnesses
 

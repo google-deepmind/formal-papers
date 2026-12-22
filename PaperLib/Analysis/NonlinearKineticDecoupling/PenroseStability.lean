@@ -47,6 +47,12 @@ $\mathbb{T}^d \times \mathbb{R}^d$:
   `MeasureTheory.electricEnergy_mFourierCoeff_vlasovElectricField`,
   `MeasureTheory.electricEnergy_eq_tsum_of_isVlasovPoissonSolution`,
   `MeasureTheory.electricEnergy_le_half_sq_vecSobolevNorm`
+
+## References
+
+* Jaemin Oh, Seung Yeon Cho, Seok-Bae Yun, Eunbyung Park, Youngjoon Hong, *Separable
+  Physics-informed Neural Networks for Solving the BGK Model of the Boltzmann Equation*,
+  arXiv:2403.06342 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -781,7 +787,7 @@ lemma integrable_fourier_gevrey_standardMaxwellian (d : ℕ) (lam₀ mu₀ : ℝ
     rw [penrose_fourier_standardMaxwellian,
       show (-2 * (π : ℂ) ^ 2 * (‖η‖ : ℂ) ^ 2 : ℂ) = ((-2 * π ^ 2 * ‖η‖ ^ 2 : ℝ) : ℂ) by
         push_cast; ring, ← Complex.ofReal_exp, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]; congr 1; ring
+      Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]; congr 1; ring
   have hc : Continuous (fun η : EuclideanSpace ℝ (Fin d) ↦
       rexp (-4 * π ^ 2 * ‖η‖ ^ 2) * rexp (2 * lam₀ * ‖η‖ ^ (1 : ℝ)) * (1 + ‖η‖ ^ 2) ^ mu₀) :=
     ((Real.continuous_exp.comp (by fun_prop)).mul
@@ -1390,7 +1396,7 @@ theorem const_single_not_ae_eq_zero_unitAddTorus (i : Fin 2) :
     simpa [EuclideanSpace.single, PiLp.single_apply] using congr_fun (congr_arg WithLp.ofLp hx) i)
 
 private lemma not_integrable_inv_equivIco_unitAddTorus :
-    ¬ Integrable (fun x : UnitAddTorus (Fin 2) ↦ ((AddCircle.equivIco (1 : ℝ) 0 (x 0)).1)⁻¹)
+    ¬ Integrable (fun x : UnitAddTorus (Fin 2) ↦ ((AddCircle.equivIco (1 : ℝ) 0 (x 0)).val)⁻¹)
       volume := by
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   have hmp0 : MeasurePreserving (fun x : UnitAddTorus (Fin 2) ↦ x 0) volume volume :=
@@ -1398,12 +1404,12 @@ private lemma not_integrable_inv_equivIco_unitAddTorus :
   have hmp1 : MeasurePreserving (QuotientAddGroup.mk : ℝ → UnitAddCircle)
       (volume.restrict (Set.Ioc (0 : ℝ) (0 + 1))) volume := by
     simpa [AddCircle.volume_eq_smul_haarAddCircle] using AddCircle.measurePreserving_mk 1 0
-  have hm : Measurable fun y : UnitAddCircle ↦ ((AddCircle.equivIco (1 : ℝ) 0 y).1)⁻¹ :=
-    measurable_inv.comp (measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable)
+  have hm : Measurable fun y : UnitAddCircle ↦ ((AddCircle.equivIco (1 : ℝ) 0 y).val)⁻¹ :=
+    measurable_inv.comp (measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable)
   intro hint
   have hc := (hmp1.integrable_comp hm.aestronglyMeasurable).mpr
     ((hmp0.integrable_comp hm.aestronglyMeasurable).mp hint)
-  have hae : ((fun y : UnitAddCircle ↦ ((AddCircle.equivIco (1 : ℝ) 0 y).1)⁻¹) ∘
+  have hae : ((fun y : UnitAddCircle ↦ ((AddCircle.equivIco (1 : ℝ) 0 y).val)⁻¹) ∘
         QuotientAddGroup.mk) =ᵐ[volume.restrict (Set.Ioc 0 (0 + 1))] fun s : ℝ ↦ s⁻¹ := by
     rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
@@ -1417,13 +1423,13 @@ private lemma not_integrable_inv_equivIco_unitAddTorus :
 /-- Negative non-tautology witness for `LandauDampingMemTorusSobolev` on $\mathbb{T}^2$. -/
 theorem not_landauDampingMemTorusSobolev_inv_equivIco (r : ℝ) :
     ¬ LandauDampingMemTorusSobolev r
-      (fun x : UnitAddTorus (Fin 2) ↦ ((AddCircle.equivIco (1 : ℝ) 0 (x 0)).1)⁻¹) :=
+      (fun x : UnitAddTorus (Fin 2) ↦ ((AddCircle.equivIco (1 : ℝ) 0 (x 0)).val)⁻¹) :=
   fun h ↦ not_integrable_inv_equivIco_unitAddTorus h.integrable
 
 /-- Negative non-tautology witness for `LandauDampingMemVecSobolev` on $\mathbb{T}^2$. -/
 theorem not_landauDampingMemVecSobolev_inv_equivIco (r : ℝ) :
     ¬ LandauDampingMemVecSobolev r (fun x : UnitAddTorus (Fin 2) ↦
-      EuclideanSpace.single (0 : Fin 2) (((AddCircle.equivIco (1 : ℝ) 0 (x 0)).1)⁻¹)) :=
+      EuclideanSpace.single (0 : Fin 2) (((AddCircle.equivIco (1 : ℝ) 0 (x 0)).val)⁻¹)) :=
   fun h ↦ not_integrable_inv_equivIco_unitAddTorus <|
     ((EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).integrable_comp
       h.integrable).congr (.of_forall fun _ ↦ by simp [EuclideanSpace.proj, EuclideanSpace.single])

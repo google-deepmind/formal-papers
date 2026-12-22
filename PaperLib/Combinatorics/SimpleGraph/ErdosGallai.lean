@@ -32,6 +32,12 @@ graphical sequences of sum at least `2 * (n - 1)`.
   `Fin n` (`1 ≤ n`) with `2 * (n - 1) ≤ ∑ i, d i` admits a connected simple graph realization.
 * Concrete `[Nontrivial]` and boundary witnesses: `SimpleGraph.isErdosGallai_fin5_witness`,
   `SimpleGraph.not_isErdosGallai_fin4_witness`, `SimpleGraph.not_isErdosGallai_fin1_two`.
+
+## References
+
+* Martin Knor, Riste Škrekovski, Slobodan Filipovski, Darko Dimitrov, *Extremizing antiregular
+  graphs by modifying total $\sigma$-irregularity*, arXiv:2411.01530 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -172,7 +178,7 @@ theorem IsGraphical.isErdosGallaiPrefix {n : ℕ} {d : Fin n → ℕ}
     ext i
     simp [S]
   have hScard : #S ≤ k := by
-    let f : S → Fin k := fun i ↦ ⟨i.1.val, (mem_filter.mp i.2).2⟩
+    let f : S → Fin k := fun i ↦ ⟨i.val.val, (mem_filter.mp i.property).2⟩
     have hinj : Function.Injective f := fun a b hab ↦ by
       have hval : (f a).val = (f b).val := congrArg (Fin.val : Fin k → ℕ) hab
       exact Subtype.ext (Fin.ext hval)
@@ -799,7 +805,7 @@ private lemma tvw_aug_step {n : ℕ} {d : Fin n → ℕ} (hd : IsErdosGallai d)
     simp [S]
   have hScard : #S = r + 1 := by
     let e : S ≃ Fin (r + 1) :=
-      { toFun := fun i ↦ ⟨i.1.val, (mem_filter.mp i.2).2⟩
+      { toFun := fun i ↦ ⟨i.val.val, (mem_filter.mp i.property).2⟩
         invFun := fun j ↦ ⟨⟨j.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, j.isLt⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
@@ -1175,7 +1181,7 @@ theorem exists_connected_of_isGraphical {n : ℕ} (hn : 1 ≤ n) {d : Fin n → 
         have hmem_supp : x ∈ p.support := p.fst_mem_support_of_mem_edges he
         exact hnot_reach_ux ⟨p.takeUntil x hmem_supp⟩
       induction e with
-      | h a b =>
+      | mk a b =>
         rw [mem_edgeSet] at heG ⊢
         rw [editEdges_adj G D A hA_diag]
         exact Or.inl ⟨heG, by simp [D, he_ne_uv, he_ne_xy]⟩

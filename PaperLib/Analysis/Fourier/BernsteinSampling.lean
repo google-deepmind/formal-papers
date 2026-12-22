@@ -60,6 +60,11 @@ Under standard Lean axioms, this module develops:
 * `SchwartzMap.exists_real_bandLimited_cardinal_interpolation`,
   `SchwartzMap.exists_real_bandLimited_lattice_interpolation`,
   `SchwartzMap.exists_complex_bandLimited_lattice_interpolation`
+
+## References
+
+* Jianjie Zhao, *Minimal subsystems of given mean dimension in Bernstein spaces*,
+  arXiv:2204.03902 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,7 +360,7 @@ theorem IsBandLimitedOn.eq_zero_of_samples_eq_zero
         change ‖f x * h x‖ ≤ ‖f‖ * ‖h x‖; rw [norm_mul]
         exact mul_le_mul_of_nonneg_right (norm_coe_le_norm f x) (norm_nonneg (h x)))
   have hF_memLp : MemLp F 2 volume :=
-    ((h.memLp 2 volume).norm.const_mul ‖f‖).mono' hF_cont.aestronglyMeasurable
+    ((h.memLp 2 two_ne_zero volume).norm.const_mul ‖f‖).mono' hF_cont.aestronglyMeasurable
       (Filter.Eventually.of_forall fun x ↦ by
         change ‖f x * h x‖ ≤ ‖f‖ * ‖h x‖; rw [norm_mul]
         exact mul_le_mul_of_nonneg_right (norm_coe_le_norm f x) (norm_nonneg (h x)))
@@ -490,15 +495,15 @@ theorem IsRealBandLimitedOn.eq_of_samples_eq
 theorem BernsteinSpace.eq_of_samples_eq
     {a d : ℝ} (hd : 0 < d) (had : 2 * a * d < 1)
     {f g : BernsteinSpace (Set.Icc (-a) a)}
-    (h : ∀ n : ℤ, f.1 (d * (n : ℝ)) = g.1 (d * (n : ℝ))) : f = g :=
-  BernsteinSpace.ext (f.2.2.eq_of_samples_eq hd had g.2.2 h)
+    (h : ∀ n : ℤ, f.val (d * (n : ℝ)) = g.val (d * (n : ℝ))) : f = g :=
+  BernsteinSpace.ext (f.property.2.eq_of_samples_eq hd had g.property.2 h)
 
 /-- Oversampled lattice uniqueness on `RealBernsteinSpace (Set.Icc (-a) a)`. -/
 theorem RealBernsteinSpace.eq_of_samples_eq
     {a d : ℝ} (hd : 0 < d) (had : 2 * a * d < 1)
     {f g : RealBernsteinSpace (Set.Icc (-a) a)}
-    (h : ∀ n : ℤ, f.1 (d * (n : ℝ)) = g.1 (d * (n : ℝ))) : f = g :=
-  RealBernsteinSpace.ext (f.2.2.eq_of_samples_eq hd had g.2.2 h)
+    (h : ∀ n : ℤ, f.val (d * (n : ℝ)) = g.val (d * (n : ℝ))) : f = g :=
+  RealBernsteinSpace.ext (f.property.2.eq_of_samples_eq hd had g.property.2 h)
 
 /-- Critical Nyquist sine wave `x ↦ sin(π x / d)` in `ℝ →ᵇ ℝ`. -/
 def nyquistSine (d : ℝ) : ℝ →ᵇ ℝ :=
@@ -569,7 +574,7 @@ theorem nyquistSine_samples_eq_zero {d : ℝ} (hd : d ≠ 0) (n : ℤ) :
 `RealBernsteinSpace (Set.Icc (-(1 / (2 * d))) (1 / (2 * d)))` vanishing on `d * ℤ`. -/
 theorem exists_nonzero_realBernsteinSpace_samples_eq_zero {d : ℝ} (hd : 0 < d) :
     ∃ f : RealBernsteinSpace (Set.Icc (-(1 / (2 * d))) (1 / (2 * d))),
-      f ≠ 0 ∧ ∀ n : ℤ, f.1 (d * (n : ℝ)) = 0 := by
+      f ≠ 0 ∧ ∀ n : ℤ, f.val (d * (n : ℝ)) = 0 := by
   refine ⟨⟨nyquistSine d, norm_nyquistSine_le_one d, isRealBandLimitedOn_nyquistSine hd⟩, ?_,
     nyquistSine_samples_eq_zero hd.ne'⟩
   intro h0

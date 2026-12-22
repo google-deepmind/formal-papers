@@ -1,13 +1,11 @@
 module
 
-public import CslibFrontier.Foundations.Data.BitString.Threshold
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Finsupp.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
 public import PaperLib.Computability.Circuit.BooleanDegreeClosure
 
-import CslibFrontier.Foundations.Data.MvPolynomial.Degrees
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Degrees
 import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -53,19 +51,153 @@ and its basic closure, composition, and error-reduction laws.
 
 public section
 
-open Finset Real MvPolynomial Cslib Cslib.BitString
+open Finset Real MvPolynomial
 open scoped BigOperators
 
 namespace PaperLib
 
 namespace BooleanCube
 
+/-- Boolean functions on `n`-bit inputs. -/
+abbrev BooleanFunction (n : ℕ) : Type := BitString n → Bool
+
+/-- Threshold function `Th^n_j`: `true` iff at least `j` bits of `x` are `true`. -/
+@[expose]
+def threshold (n j : ℕ) : BooleanFunction n :=
+  fun x ↦ decide (j ≤ weight x)
+
+/-- Strict majority function on `n` bits: `true` iff strictly more than `n / 2` bits are `true`. -/
+@[expose]
+def strictMajority (n : ℕ) : BooleanFunction n :=
+  threshold n (n / 2 + 1)
+
+private lemma bitVal_true {R : Type*} [Semiring R] : bitVal R true = 1 := rfl
+private lemma bitVal_false {R : Type*} [Semiring R] : bitVal R false = 0 := rfl
+
+private lemma strictMajority_eq_true_iff {n : ℕ} {x : BitString n} :
+    strictMajority n x = true ↔ n / 2 < weight x := by simp [strictMajority, threshold]
+
+private lemma strictMajority_eq_false_iff {n : ℕ} {x : BitString n} :
+    strictMajority n x = false ↔ weight x ≤ n / 2 := by
+  rw [← Bool.not_eq_true, strictMajority_eq_true_iff, not_lt]
+
+private def weightLayer (n k : ℕ) : Finset (BitString n) := univ.filter fun x ↦ weight x = k
+
+private lemma mem_weightLayer {n k : ℕ} {x : BitString n} :
+    x ∈ weightLayer n k ↔ weight x = k := by simp [weightLayer]
+
+private lemma card_weightLayer (n k : ℕ) : #(weightLayer n k) = n.choose k := by
+  have h : n.choose k = #(Finset.powersetCard k (univ : Finset (Fin n))) := by simp
+  rw [h]
+  refine Finset.card_bij (fun (a : BitString n) _ ↦ univ.filter fun i ↦ a i = true) ?_ ?_ ?_
+  · intro a ha; exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, mem_weightLayer.mp ha⟩
+  · intro a₁ _ a₂ _ h
+    funext i
+    have hi : (i ∈ univ.filter fun j ↦ a₁ j = true) ↔ (i ∈ univ.filter fun j ↦ a₂ j = true) :=
+      by rw [h]
+    simp only [mem_filter, mem_univ, true_and] at hi
+    cases h₁ : a₁ i <;> cases h₂ : a₂ i <;> simp_all
+  · intro S hS
+    refine ⟨fun i ↦ decide (i ∈ S), mem_weightLayer.mpr ?_, by ext i; simp⟩
+    have : (univ.filter fun i : Fin n ↦ decide (i ∈ S) = true) = S := by ext i; simp
+    simpa [weight, this] using (Finset.mem_powersetCard.mp hS).2
+
+/-- Multilinear Lagrange indicator polynomial `∏ i, (if a i then X i else 1 - X i)`. -/
+@[expose] noncomputable def indicatorPoly {ι R : Type*} [CommRing R] [Fintype ι] (a : ι → Bool) :
+    MvPolynomial ι R := ∏ i : ι, if a i then X i else 1 - X i
+
+/-- Multilinear extension `∑ a, C (g a) * indicatorPoly a` of `g : (ι → Bool) → R`. -/
+@[expose] noncomputable def multilinearExtension {ι R : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (g : (ι → Bool) → R) : MvPolynomial ι R :=
+  ∑ a : ι → Bool, C (g a) * indicatorPoly a
+
+private lemma eval_indicatorPoly_apply {ι R : Type*} [CommRing R] [Fintype ι]
+    (a : ι → Bool) (z : ι → R) :
+    MvPolynomial.eval z (indicatorPoly a : MvPolynomial ι R) =
+      ∏ i : ι, if a i then z i else 1 - z i := by
+  simp only [indicatorPoly, map_prod]; exact Finset.prod_congr rfl fun i _ ↦ by cases a i <;> simp
+
+private lemma eval_multilinearExtension_eq_sum {ι R : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (g : (ι → Bool) → R) (z : ι → R) :
+    MvPolynomial.eval z (multilinearExtension g) =
+      ∑ a : ι → Bool, g a * MvPolynomial.eval z (indicatorPoly a : MvPolynomial ι R) := by
+  simp [multilinearExtension, map_sum]
+
+private lemma eval_multilinearExtension {ι R : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (g : (ι → Bool) → R) (z : ι → Bool) :
+    evalBitString (multilinearExtension g) z = g z := by
+  classical
+  change MvPolynomial.eval (bitPoint z) (multilinearExtension g) = g z
+  rw [eval_multilinearExtension_eq_sum, Finset.sum_eq_single z]
+  · rw [eval_indicatorPoly_apply, Finset.prod_eq_one fun i _ ↦ ?_, mul_one]
+    cases hz : z i <;> simp [hz, bitPoint, bitVal]
+  · intro a _ haz
+    rw [eval_indicatorPoly_apply]
+    have hex : ∃ i, z i ≠ a i := by
+      by_contra hall; push Not at hall; exact haz (funext fun i ↦ (hall i).symm)
+    obtain ⟨i, hi⟩ := hex
+    rw [Finset.prod_eq_zero (Finset.mem_univ i), mul_zero]
+    cases hzi : z i <;> cases hai : a i <;> simp_all [bitPoint, bitVal]
+  · intro h; exact absurd (Finset.mem_univ z) h
+
+private lemma totalDegree_X_le {ι R : Type*} [CommSemiring R] (i : ι) :
+    (X i : MvPolynomial ι R).totalDegree ≤ 1 := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (X i : MvPolynomial ι R) 0, totalDegree_zero]; exact Nat.zero_le 1
+  · exact (totalDegree_X (R := R) i).le
+
+private lemma totalDegree_neg {ι R : Type*} [CommRing R] (p : MvPolynomial ι R) :
+    (-p).totalDegree ≤ p.totalDegree := by
+  rw [show -p = C (-1) * p by simp]
+  exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add])
+
+private lemma totalDegree_sub {ι R : Type*} [CommRing R] (p q : MvPolynomial ι R) :
+    (p - q).totalDegree ≤ max p.totalDegree q.totalDegree := by
+  rw [sub_eq_add_neg]
+  exact (totalDegree_add _ _).trans (max_le (le_max_left _ _)
+    ((totalDegree_neg q).trans (le_max_right _ _)))
+
+private lemma totalDegree_multilinearExtension_le {ι R : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (g : (ι → Bool) → R) :
+    (multilinearExtension g).totalDegree ≤ Fintype.card ι := by
+  refine totalDegree_finsetSum_le fun a _ ↦ (totalDegree_mul _ _).trans ?_
+  rw [totalDegree_C, zero_add]
+  refine (totalDegree_finsetProd Finset.univ _).trans ?_
+  calc ∑ i : ι, (if a i then (X i : MvPolynomial ι R) else 1 - X i).totalDegree
+      ≤ ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ ↦ by
+        cases a i
+        · exact (totalDegree_sub _ _).trans (max_le (by simp) (totalDegree_X_le i))
+        · simpa using totalDegree_X_le (R := R) i
+    _ = Fintype.card ι := by simp
+
+private lemma totalDegree_eq_zero_iff_eq_C {ι R : Type*} [CommSemiring R]
+    {P : MvPolynomial ι R} : P.totalDegree = 0 ↔ P = C (P.coeff 0) := by
+  classical
+  constructor
+  · intro h; ext m; rw [coeff_C]; split_ifs with hm
+    · subst hm; rfl
+    · by_contra hne
+      have hle : m.sum (fun _ e ↦ e) = 0 :=
+        Nat.eq_zero_of_le_zero (h ▸ le_totalDegree (mem_support_iff.mpr hne))
+      refine hm (Finsupp.ext fun i ↦ Nat.eq_zero_of_le_zero ?_)
+      by_cases hi : i ∈ m.support
+      · exact hle ▸ Finset.single_le_sum (f := fun j ↦ m j) (fun _ _ ↦ Nat.zero_le _) hi
+      · simp [Finsupp.notMem_support_iff.mp hi]
+  · intro h; conv_lhs => rw [h]; exact totalDegree_C _
+
+private lemma evalBitString_aeval {ι κ R : Type*} [CommRing R]
+    (g : ι → MvPolynomial κ R) (P : MvPolynomial ι R) (x : κ → Bool) :
+    evalBitString (MvPolynomial.aeval g P) x =
+      MvPolynomial.eval (fun i ↦ evalBitString (g i) x) P := by
+  change MvPolynomial.eval (bitPoint x) (MvPolynomial.aeval g P) = _
+  rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval]
+  rfl
+
 /-! ### Finite-support probabilistic polynomials -/
 
 /-- A **probabilistic polynomial** on `n` Boolean variables over a commutative ring `R`: a finitely
 supported probability distribution `dist : MvPolynomial (Fin n) R →₀ ℝ`. -/
-@[ext]
-structure ProbPoly (R : Type*) [CommRing R] (n : ℕ) where
+@[ext] structure ProbPoly (R : Type*) [CommRing R] (n : ℕ) where
   /-- Finitely supported probability mass function on `MvPolynomial (Fin n) R`. -/
   dist : MvPolynomial (Fin n) R →₀ ℝ
   /-- Every probability weight is nonnegative. -/
@@ -74,51 +206,33 @@ structure ProbPoly (R : Type*) [CommRing R] (n : ℕ) where
   sum_eq_one : ∑ Q ∈ dist.support, dist Q = 1
 
 namespace ProbPoly
-
 section Basic
-
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- Deterministic polynomial viewed as a point-mass probabilistic polynomial. -/
 noncomputable def pure (Q : MvPolynomial (Fin n) R) : ProbPoly R n where
   dist := Finsupp.single Q 1
-  weight_nonneg P := by
-    classical
-    by_cases h : P = Q <;> simp [h]
-  sum_eq_one := by
-    classical
-    simp
+  weight_nonneg P := by classical by_cases h : P = Q <;> simp [h]
+  sum_eq_one := by classical simp
 
-noncomputable instance instInhabited : Inhabited (ProbPoly R n) :=
-  ⟨pure 0⟩
+noncomputable instance instInhabited : Inhabited (ProbPoly R n) := ⟨pure 0⟩
 
 theorem support_nonempty (P : ProbPoly R n) : P.dist.support.Nonempty := by
-  by_contra hemp
-  rw [not_nonempty_iff_eq_empty] at hemp
-  have h := P.sum_eq_one
-  rw [hemp, sum_empty] at h
-  norm_num at h
+  by_contra hemp; rw [not_nonempty_iff_eq_empty] at hemp
+  have h := P.sum_eq_one; rw [hemp, sum_empty] at h; norm_num at h
 
 theorem weight_pos_of_mem_support (P : ProbPoly R n) {Q : MvPolynomial (Fin n) R}
     (hQ : Q ∈ P.dist.support) : 0 < P.dist Q :=
   lt_of_le_of_ne (P.weight_nonneg Q) (Finsupp.mem_support_iff.mp hQ).symm
 
 /-- The degree of a probabilistic polynomial: the maximum total degree over its finite support. -/
-noncomputable def degree (P : ProbPoly R n) : ℕ :=
-  P.dist.support.sup MvPolynomial.totalDegree
-
+noncomputable def degree (P : ProbPoly R n) : ℕ := P.dist.support.sup MvPolynomial.totalDegree
 theorem degree_le_iff {P : ProbPoly R n} {d : ℕ} :
-    P.degree ≤ d ↔ ∀ Q ∈ P.dist.support, Q.totalDegree ≤ d :=
-  Finset.sup_le_iff
-
+    P.degree ≤ d ↔ ∀ Q ∈ P.dist.support, Q.totalDegree ≤ d := Finset.sup_le_iff
 theorem totalDegree_le_degree (P : ProbPoly R n) {Q : MvPolynomial (Fin n) R}
-    (hQ : Q ∈ P.dist.support) : Q.totalDegree ≤ P.degree :=
-  Finset.le_sup hQ
-
-@[simp]
-theorem degree_pure (Q : MvPolynomial (Fin n) R) : (pure Q).degree = Q.totalDegree := by
-  classical
-  simp [degree, pure]
+    (hQ : Q ∈ P.dist.support) : Q.totalDegree ≤ P.degree := Finset.le_sup hQ
+@[simp] theorem degree_pure (Q : MvPolynomial (Fin n) R) : (pure Q).degree = Q.totalDegree := by
+  classical simp [degree, pure]
 
 /-- Expectation of a real-valued functional `g` with respect to a probabilistic polynomial `P`. -/
 @[expose] noncomputable def expect (P : ProbPoly R n) (g : MvPolynomial (Fin n) R → ℝ) : ℝ :=
@@ -126,8 +240,7 @@ theorem degree_pure (Q : MvPolynomial (Fin n) R) : (pure Q).degree = Q.totalDegr
 
 /-- Probability that a random draw `Q ~ P` satisfies predicate `ev`. -/
 noncomputable def prob (P : ProbPoly R n) (ev : MvPolynomial (Fin n) R → Prop) : ℝ := by
-  classical
-  exact ∑ Q ∈ P.dist.support.filter ev, P.dist Q
+  classical exact ∑ Q ∈ P.dist.support.filter ev, P.dist Q
 
 theorem prob_eq_expect (P : ProbPoly R n) (ev : MvPolynomial (Fin n) R → Prop)
     [DecidablePred ev] :
@@ -262,7 +375,8 @@ noncomputable def ofFinDist {Ω : Type*} [Fintype Ω] (w : Ω → ℝ)
     induction s using Finset.induction_on with
     | empty => simp
     | insert a t ha ih =>
-        rw [sum_insert ha, Finsupp.add_apply, ih, sum_insert ha, Finsupp.single_apply]
+        rw [sum_insert ha, add_apply, ih, sum_insert ha, Finsupp.single_apply]
+        simp only [eq_comm]
   refine
     { dist := ∑ ω : Ω, Finsupp.single (Φ ω) (w ω)
       weight_nonneg := fun Q ↦ by
@@ -301,7 +415,8 @@ theorem mem_support_ofFinDist {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     induction s using Finset.induction_on with
     | empty => simp
     | insert a t ha ih =>
-        rw [sum_insert ha, Finsupp.add_apply, ih, sum_insert ha, Finsupp.single_apply]
+        rw [sum_insert ha, add_apply, ih, sum_insert ha, Finsupp.single_apply]
+        simp only [eq_comm]
   have hne : (ofFinDist w hw hsum Φ).dist Q ≠ 0 := Finsupp.mem_support_iff.mp hQ
   change (∑ ω : Ω, Finsupp.single (Φ ω) (w ω)) Q ≠ 0 at hne
   rw [hsum_at] at hne
@@ -330,7 +445,8 @@ theorem expect_ofFinDist {Ω : Type*} [Fintype Ω] (w : Ω → ℝ)
     induction s using Finset.induction_on with
     | empty => simp
     | insert a t ha ih =>
-        rw [sum_insert ha, Finsupp.add_apply, ih, sum_insert ha, Finsupp.single_apply]
+        rw [sum_insert ha, add_apply, ih, sum_insert ha, Finsupp.single_apply]
+        simp only [eq_comm]
   let P := ofFinDist w hw hsum Φ
   let img : Finset (MvPolynomial (Fin n) R) := univ.image Φ
   have hsub : P.dist.support ⊆ img := fun Q hQ ↦ by
@@ -405,13 +521,13 @@ noncomputable def indepCombine {k : ℕ} {m : Fin k → ℕ}
     (Φ : (∀ i : Fin k, MvPolynomial (Fin (m i)) R) → MvPolynomial (Fin n) R) :
     ProbPoly R n :=
   ofFinDist (Ω := ∀ i : Fin k, (Ps i).dist.support)
-    (fun ω ↦ ∏ i : Fin k, (Ps i).dist (ω i).1)
-    (fun ω ↦ prod_nonneg fun i _ ↦ (Ps i).weight_nonneg (ω i).1)
+    (fun ω ↦ ∏ i : Fin k, (Ps i).dist (ω i).val)
+    (fun ω ↦ prod_nonneg fun i _ ↦ (Ps i).weight_nonneg (ω i).val)
     (by
-      rw [(Fintype.prod_sum (fun i (q : (Ps i).dist.support) ↦ (Ps i).dist q.1)).symm]
+      rw [(Fintype.prod_sum (fun i (q : (Ps i).dist.support) ↦ (Ps i).dist q.val)).symm]
       refine prod_eq_one fun i _ ↦ ?_
       exact (sum_attach ((Ps i).dist.support) (fun Q ↦ (Ps i).dist Q)).trans (Ps i).sum_eq_one)
-    (fun ω ↦ Φ (fun i ↦ (ω i).1))
+    (fun ω ↦ Φ (fun i ↦ (ω i).val))
 
 theorem degree_indepCombine_le {k : ℕ} {m : Fin k → ℕ}
     (Ps : ∀ i : Fin k, ProbPoly R (m i))
@@ -421,46 +537,46 @@ theorem degree_indepCombine_le {k : ℕ} {m : Fin k → ℕ}
       (∀ i, (Q i).totalDegree ≤ (Ps i).degree) → (Φ Q).totalDegree ≤ d) :
     (indepCombine Ps Φ).degree ≤ d := by
   rw [indepCombine]
-  exact degree_ofFinDist_le fun ω _ ↦ hd (fun i ↦ (ω i).1)
-    fun i ↦ (Ps i).totalDegree_le_degree (ω i).2
+  exact degree_ofFinDist_le fun ω _ ↦ hd (fun i ↦ (ω i).val)
+    fun i ↦ (Ps i).totalDegree_le_degree (ω i).property
 
 theorem prob_indepCombine {k : ℕ} {m : Fin k → ℕ}
     (Ps : ∀ i : Fin k, ProbPoly R (m i))
     (Φ : (∀ i : Fin k, MvPolynomial (Fin (m i)) R) → MvPolynomial (Fin n) R)
     (ev : MvPolynomial (Fin n) R → Prop)
-    [DecidablePred fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ev (Φ (fun i ↦ (ω i).1))] :
+    [DecidablePred fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ev (Φ (fun i ↦ (ω i).val))] :
     (indepCombine Ps Φ).prob ev =
       ∑ ω ∈ univ.filter
-        (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ev (Φ (fun i ↦ (ω i).1))),
-        ∏ i : Fin k, (Ps i).dist (ω i).1 :=
+        (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ev (Φ (fun i ↦ (ω i).val))),
+        ∏ i : Fin k, (Ps i).dist (ω i).val :=
   prob_ofFinDist _ _ _ _ ev
 
 /-- Product rule for coordinatewise events under `indepCombine`. -/
 theorem sum_prod_coord_event {k : ℕ} {m : Fin k → ℕ}
     (Ps : ∀ i : Fin k, ProbPoly R (m i))
     (ev : ∀ i : Fin k, MvPolynomial (Fin (m i)) R → Prop)
-    [DecidablePred fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∀ i, ev i (ω i).1] :
+    [DecidablePred fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∀ i, ev i (ω i).val] :
     (∑ ω ∈ univ.filter
-      (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∀ i, ev i (ω i).1),
-      ∏ i : Fin k, (Ps i).dist (ω i).1) =
+      (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∀ i, ev i (ω i).val),
+      ∏ i : Fin k, (Ps i).dist (ω i).val) =
     ∏ i : Fin k, (Ps i).prob (ev i) := by
   let dEv : ∀ i, DecidablePred (ev i) := fun _ _ ↦ Classical.propDecidable _
   let S : ∀ i : Fin k, Finset (Ps i).dist.support :=
-    fun i ↦ @Finset.filter _ (fun q : (Ps i).dist.support ↦ ev i q.1) (fun q ↦ dEv i q.1) univ
+    fun i ↦ @Finset.filter _ (fun q : (Ps i).dist.support ↦ ev i q.val) (fun q ↦ dEv i q.val) univ
   have hset : (∑ ω ∈ @Finset.filter _ (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦
-        ∀ i, ev i (ω i).1) ‹_› univ, ∏ i : Fin k, (Ps i).dist (ω i).1) =
-      ∑ ω ∈ Fintype.piFinset S, ∏ i : Fin k, (Ps i).dist (ω i).1 := by
+        ∀ i, ev i (ω i).val) ‹_› univ, ∏ i : Fin k, (Ps i).dist (ω i).val) =
+      ∑ ω ∈ Fintype.piFinset S, ∏ i : Fin k, (Ps i).dist (ω i).val := by
     refine sum_congr ?_ fun _ _ ↦ rfl
     ext ω; simp [S, Fintype.mem_piFinset]
-  rw [hset, ← prod_univ_sum S (fun i q ↦ (Ps i).dist q.1)]
+  rw [hset, ← prod_univ_sum S (fun i q ↦ (Ps i).dist q.val)]
   refine prod_congr rfl fun i _ ↦ ?_
   rw [prob_eq_expect, expect]
   let fi : Finset (MvPolynomial (Fin (m i)) R) :=
     @Finset.filter _ (ev i) (dEv i) (Ps i).dist.support
-  calc ∑ q ∈ S i, (Ps i).dist q.1
+  calc ∑ q ∈ S i, (Ps i).dist q.val
       = ∑ Q ∈ fi, (Ps i).dist Q :=
-        sum_bij (fun q _ ↦ q.1)
-          (fun q hq ↦ by simp only [S, fi, mem_filter] at hq ⊢; exact ⟨q.2, hq.2⟩)
+        sum_bij (fun q _ ↦ q.val)
+          (fun q hq ↦ by simp only [S, fi, mem_filter] at hq ⊢; exact ⟨q.property, hq.2⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun Q hQ ↦ by
             simp only [S, fi, mem_filter] at hQ ⊢
@@ -475,47 +591,47 @@ theorem sum_prod_coord_event {k : ℕ} {m : Fin k → ℕ}
 theorem sum_exists_coord_event_le {k : ℕ} {m : Fin k → ℕ}
     (Ps : ∀ i : Fin k, ProbPoly R (m i))
     (ev : ∀ i : Fin k, MvPolynomial (Fin (m i)) R → Prop)
-    [DecidablePred fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∃ i, ev i (ω i).1] :
+    [DecidablePred fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∃ i, ev i (ω i).val] :
     (∑ ω ∈ univ.filter
-      (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∃ i, ev i (ω i).1),
-      ∏ i : Fin k, (Ps i).dist (ω i).1) ≤
+      (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦ ∃ i, ev i (ω i).val),
+      ∏ i : Fin k, (Ps i).dist (ω i).val) ≤
     ∑ i : Fin k, (Ps i).prob (ev i) := by
   let decEv : ∀ i, DecidablePred (ev i) := fun _ _ ↦ Classical.propDecidable _
-  let _ : ∀ i, DecidablePred (fun ω : (∀ j : Fin k, (Ps j).dist.support) ↦ ev i (ω i).1) :=
-    fun i ω ↦ decEv i (ω i).1
+  let _ : ∀ i, DecidablePred (fun ω : (∀ j : Fin k, (Ps j).dist.support) ↦ ev i (ω i).val) :=
+    fun i ω ↦ decEv i (ω i).val
   let Ω := ∀ i : Fin k, (Ps i).dist.support
   let _ : DecidableEq Ω := Classical.decEq Ω
-  have hw : ∀ ω : Ω, 0 ≤ ∏ i : Fin k, (Ps i).dist (ω i).1 :=
-    fun ω ↦ prod_nonneg fun i _ ↦ (Ps i).weight_nonneg (ω i).1
-  have hbi : (∑ ω ∈ @Finset.filter Ω (fun ω ↦ ∃ i, ev i (ω i).1) ‹_› univ,
-        ∏ i : Fin k, (Ps i).dist (ω i).1) =
-      ∑ ω ∈ univ.biUnion (fun i : Fin k ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).1)),
-        ∏ i : Fin k, (Ps i).dist (ω i).1 := by
+  have hw : ∀ ω : Ω, 0 ≤ ∏ i : Fin k, (Ps i).dist (ω i).val :=
+    fun ω ↦ prod_nonneg fun i _ ↦ (Ps i).weight_nonneg (ω i).val
+  have hbi : (∑ ω ∈ @Finset.filter Ω (fun ω ↦ ∃ i, ev i (ω i).val) ‹_› univ,
+        ∏ i : Fin k, (Ps i).dist (ω i).val) =
+      ∑ ω ∈ univ.biUnion (fun i : Fin k ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).val)),
+        ∏ i : Fin k, (Ps i).dist (ω i).val := by
     refine sum_congr ?_ fun _ _ ↦ rfl
     ext ω; simp
   have hbiu_le : ∀ s : Finset (Fin k),
-      (∑ ω ∈ s.biUnion (fun i ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).1)),
-        ∏ i : Fin k, (Ps i).dist (ω i).1) ≤
-      ∑ i ∈ s, ∑ ω ∈ univ.filter (fun ω : Ω ↦ ev i (ω i).1),
-        ∏ j : Fin k, (Ps j).dist (ω j).1 := fun s ↦ by
+      (∑ ω ∈ s.biUnion (fun i ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).val)),
+        ∏ i : Fin k, (Ps i).dist (ω i).val) ≤
+      ∑ i ∈ s, ∑ ω ∈ univ.filter (fun ω : Ω ↦ ev i (ω i).val),
+        ∏ j : Fin k, (Ps j).dist (ω j).val := fun s ↦ by
     induction s using Finset.induction_on with
     | empty => simp
     | insert a t ha ih =>
         rw [biUnion_insert, sum_insert ha]
         have hun := sum_union_inter
-          (s₁ := univ.filter (fun ω : Ω ↦ ev a (ω a).1))
-          (s₂ := t.biUnion (fun i ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).1)))
-          (f := fun ω ↦ ∏ i : Fin k, (Ps i).dist (ω i).1)
-        have hnn : 0 ≤ ∑ ω ∈ univ.filter (fun ω : Ω ↦ ev a (ω a).1) ∩
-            t.biUnion (fun i ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).1)),
-            ∏ i : Fin k, (Ps i).dist (ω i).1 := sum_nonneg fun ω _ ↦ hw ω
+          (s₁ := univ.filter (fun ω : Ω ↦ ev a (ω a).val))
+          (s₂ := t.biUnion (fun i ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).val)))
+          (f := fun ω ↦ ∏ i : Fin k, (Ps i).dist (ω i).val)
+        have hnn : 0 ≤ ∑ ω ∈ univ.filter (fun ω : Ω ↦ ev a (ω a).val) ∩
+            t.biUnion (fun i ↦ univ.filter (fun ω : Ω ↦ ev i (ω i).val)),
+            ∏ i : Fin k, (Ps i).dist (ω i).val := sum_nonneg fun ω _ ↦ hw ω
         linarith
   rw [hbi]
   refine (hbiu_le univ).trans (le_of_eq (sum_congr rfl fun i₀ _ ↦ ?_))
-  have hfilt : (∑ ω ∈ univ.filter (fun ω : Ω ↦ ev i₀ (ω i₀).1),
-      ∏ j : Fin k, (Ps j).dist (ω j).1) =
+  have hfilt : (∑ ω ∈ univ.filter (fun ω : Ω ↦ ev i₀ (ω i₀).val),
+      ∏ j : Fin k, (Ps j).dist (ω j).val) =
       ∏ i : Fin k, (Ps i).prob (fun Q ↦ if i = i₀ then ev i Q else True) := by
-    let _ : DecidablePred (fun ω : Ω ↦ ∀ i, if i = i₀ then ev i (ω i).1 else True) :=
+    let _ : DecidablePred (fun ω : Ω ↦ ∀ i, if i = i₀ then ev i (ω i).val else True) :=
       fun _ ↦ Classical.propDecidable _
     rw [← sum_prod_coord_event Ps (fun i Q ↦ if i = i₀ then ev i Q else True)]
     refine sum_congr ?_ fun _ _ ↦ rfl
@@ -547,16 +663,16 @@ theorem prob_indepCombine_le_sum_of_imp {k : ℕ} {m : Fin k → ℕ}
       (∀ i, Q i ∈ (Ps i).dist.support) → ev (Φ Q) → ∃ i, bad i (Q i)) :
     (indepCombine Ps Φ).prob ev ≤ ∑ i : Fin k, (Ps i).prob (bad i) := by
   let d1 : DecidablePred (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦
-    ev (Φ (fun i ↦ (ω i).1))) := fun _ ↦ Classical.propDecidable _
+    ev (Φ (fun i ↦ (ω i).val))) := fun _ ↦ Classical.propDecidable _
   let d2 : DecidablePred (fun ω : (∀ i : Fin k, (Ps i).dist.support) ↦
-    ∃ i, bad i (ω i).1) := fun _ ↦ Classical.propDecidable _
+    ∃ i, bad i (ω i).val) := fun _ ↦ Classical.propDecidable _
   rw [@prob_indepCombine _ _ _ _ _ Ps Φ ev d1]
   refine (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ ↦
-    prod_nonneg fun i _ ↦ (Ps i).weight_nonneg (ω i).1).trans
+    prod_nonneg fun i _ ↦ (Ps i).weight_nonneg (ω i).val).trans
     (@sum_exists_coord_event_le _ _ _ _ Ps bad d2)
   intro ω hω
   exact (@mem_filter _ _ d2 _ _).mpr ⟨mem_univ ω,
-    himp (fun i ↦ (ω i).1) (fun i ↦ (ω i).2) ((@mem_filter _ _ d1 _ _).mp hω).2⟩
+    himp (fun i ↦ (ω i).val) (fun i ↦ (ω i).property) ((@mem_filter _ _ d1 _ _).mp hω).2⟩
 
 /-- Pointwise approximation error `Pr_{Q ~ P}[Q(x) ≠ f(x)]`. -/
 @[expose] noncomputable def errorProb (P : ProbPoly R n) (f : BooleanFunction n)
@@ -593,16 +709,16 @@ theorem approximates_pure {Q : MvPolynomial (Fin n) R} {f : BooleanFunction n}
 homomorphism, or variable restriction). -/
 noncomputable def mapPoly {S : Type*} [CommRing S] {m : ℕ} (P : ProbPoly R n)
     (ψ : MvPolynomial (Fin n) R → MvPolynomial (Fin m) S) : ProbPoly S m :=
-  ofFinDist (Ω := P.dist.support) (fun q ↦ P.dist q.1)
-    (fun q ↦ P.weight_nonneg q.1)
+  ofFinDist (Ω := P.dist.support) (fun q ↦ P.dist q.val)
+    (fun q ↦ P.weight_nonneg q.val)
     ((sum_attach P.dist.support (fun Q ↦ P.dist Q)).trans P.sum_eq_one)
-    (fun q ↦ ψ q.1)
+    (fun q ↦ ψ q.val)
 
 theorem degree_mapPoly_le {S : Type*} [CommRing S] {m : ℕ} (P : ProbPoly R n)
     (ψ : MvPolynomial (Fin n) R → MvPolynomial (Fin m) S) {d : ℕ}
     (hψ : ∀ Q ∈ P.dist.support, (ψ Q).totalDegree ≤ d) :
     (P.mapPoly ψ).degree ≤ d := by
-  rw [mapPoly]; exact degree_ofFinDist_le fun q _ ↦ hψ q.1 q.2
+  rw [mapPoly]; exact degree_ofFinDist_le fun q _ ↦ hψ q.val q.property
 
 theorem prob_mapPoly {S : Type*} [CommRing S] {m : ℕ} (P : ProbPoly R n)
     (ψ : MvPolynomial (Fin n) R → MvPolynomial (Fin m) S)
@@ -610,8 +726,8 @@ theorem prob_mapPoly {S : Type*} [CommRing S] {m : ℕ} (P : ProbPoly R n)
     (P.mapPoly ψ).prob ev = P.prob (fun Q ↦ ev (ψ Q)) := by
   classical
   rw [prob_eq_expect, mapPoly]
-  refine (expect_ofFinDist (Ω := P.dist.support) (fun q ↦ P.dist q.1) _ _
-    (fun q ↦ ψ q.1) _).trans ?_
+  refine (expect_ofFinDist (Ω := P.dist.support) (fun q ↦ P.dist q.val) _ _
+    (fun q ↦ ψ q.val) _).trans ?_
   rw [prob_eq_expect, expect,
     ← sum_attach P.dist.support (fun Q ↦ P.dist Q * if ev (ψ Q) then 1 else 0)]
   rfl
@@ -735,13 +851,13 @@ theorem one_le_probDegree_of_ne [Nontrivial R] {n : ℕ} {ε : ℝ} (hε0 : 0 �
       _ ≤ P.errorProb f x + P.errorProb f y := P.prob_or_le _ _
   linarith [hPf x, hPf y]
 
-private lemma totalDegree_bind₁_le {ι κ : Type*} (g : ι → MvPolynomial κ R)
+private lemma totalDegree_aeval_le {ι κ : Type*} (g : ι → MvPolynomial κ R)
     (P : MvPolynomial ι R) {d : ℕ} (hg : ∀ i, (g i).totalDegree ≤ d) :
-    (MvPolynomial.bind₁ g P).totalDegree ≤ P.totalDegree * d := by
+    (MvPolynomial.aeval g P).totalDegree ≤ P.totalDegree * d := by
   classical
   conv_lhs => rw [P.as_sum, map_sum]
   refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
-  rw [bind₁_monomial]
+  rw [aeval_monomial, algebraMap_eq]
   refine (totalDegree_mul _ _).trans ?_
   rw [totalDegree_C, zero_add]
   refine (totalDegree_finsetProd _ _).trans ?_
@@ -781,16 +897,16 @@ theorem probDegree_comp_not {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) (f : BooleanFu
     let sub : Fin n → MvPolynomial (Fin n) R := fun i ↦ 1 - X i
     have hsub_deg : ∀ i, (sub i).totalDegree ≤ 1 := fun i ↦
       (totalDegree_sub _ _).trans (max_le (by simp) (totalDegree_X_le i))
-    let P' := P.mapPoly (MvPolynomial.bind₁ sub)
+    let P' := P.mapPoly (MvPolynomial.aeval sub)
     refine probDegree_le_of_approximates (P := P')
       (P.degree_mapPoly_le _ fun Q hQ ↦ by
-        simpa using (totalDegree_bind₁_le sub Q hsub_deg).trans
+        simpa using (totalDegree_aeval_le sub Q hsub_deg).trans
           (Nat.mul_le_mul_right 1 ((P.totalDegree_le_degree hQ).trans hPd))) fun x ↦ ?_
     rw [ProbPoly.errorProb, ProbPoly.prob_mapPoly]
     refine (P.prob_mono fun Q _ hne hQ ↦ hne ?_).trans (hPg (fun i ↦ !(x i)))
-    have hev : evalBitString (MvPolynomial.bind₁ sub Q) x =
+    have hev : evalBitString (MvPolynomial.aeval sub Q) x =
         evalBitString Q (fun i ↦ !(x i)) := by
-      rw [evalBitString_bind₁]
+      rw [evalBitString_aeval]
       change MvPolynomial.eval (fun i ↦ evalBitString (sub i) x) Q =
         MvPolynomial.eval (bitPoint (fun i ↦ !(x i))) Q
       have hpt : (fun i ↦ evalBitString (sub i) x) = bitPoint (fun i ↦ !(x i)) := by
@@ -817,16 +933,16 @@ theorem probDegree_subcube_le {m n : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
     dsimp [sub]; cases wire i with
     | inl j => exact totalDegree_X_le j
     | inr b => simp
-  let P' := P.mapPoly (MvPolynomial.bind₁ sub)
+  let P' := P.mapPoly (MvPolynomial.aeval sub)
   refine probDegree_le_of_approximates (P := P')
     (P.degree_mapPoly_le _ fun Q hQ ↦ by
-      simpa using (totalDegree_bind₁_le sub Q hsub_deg).trans
+      simpa using (totalDegree_aeval_le sub Q hsub_deg).trans
         (Nat.mul_le_mul_right 1 ((P.totalDegree_le_degree hQ).trans hPd))) fun x ↦ ?_
   let y : BitString n := fun i ↦ Sum.elim (fun j ↦ x j) id (wire i)
   rw [ProbPoly.errorProb, ProbPoly.prob_mapPoly]
   refine (P.prob_mono fun Q _ hne hQ ↦ hne ?_).trans (hPf y)
-  have hev : evalBitString (MvPolynomial.bind₁ sub Q) x = evalBitString Q y := by
-    rw [evalBitString_bind₁]
+  have hev : evalBitString (MvPolynomial.aeval sub Q) x = evalBitString Q y := by
+    rw [evalBitString_aeval]
     change MvPolynomial.eval (fun i ↦ evalBitString (sub i) x) Q =
       MvPolynomial.eval (bitPoint y) Q
     have hpt : (fun i ↦ evalBitString (sub i) x) = bitPoint y := by
@@ -937,12 +1053,12 @@ noncomputable def ProbPoly.majorityAmplify {n : ℕ} (P : ProbPoly R n) (k : ℕ
   let ℓ := 2 * k + 1
   let M : MvPolynomial (Fin ℓ) R :=
     multilinearExtension (fun a : BitString ℓ ↦ bitVal R (strictMajority ℓ a))
-  ProbPoly.indepCombine (fun _ : Fin ℓ ↦ P) (fun Qs ↦ MvPolynomial.bind₁ Qs M)
+  ProbPoly.indepCombine (fun _ : Fin ℓ ↦ P) (fun Qs ↦ MvPolynomial.aeval Qs M)
 
 theorem ProbPoly.degree_majorityAmplify_le {n : ℕ} (P : ProbPoly R n) (k : ℕ) :
     (P.majorityAmplify k).degree ≤ (2 * k + 1) * P.degree := by
   refine ProbPoly.degree_indepCombine_le _ _ fun Qs hQs ↦ ?_
-  refine (totalDegree_bind₁_le Qs _ hQs).trans ?_
+  refine (totalDegree_aeval_le Qs _ hQs).trans ?_
   refine Nat.mul_le_mul_right P.degree ?_
   simpa using totalDegree_multilinearExtension_le (R := R)
     (fun a : BitString (2 * k + 1) ↦ bitVal R (strictMajority (2 * k + 1) a))
@@ -961,9 +1077,9 @@ theorem ProbPoly.errorProb_majorityAmplify_le_binomial {n : ℕ} (P : ProbPoly R
   rw [ProbPoly.errorProb, majorityAmplify, ProbPoly.prob_indepCombine]
   -- If `evalBitString (bind₁ Qs M) x ≠ bitVal R (f x)`, then strictly fewer than `k + 1`
   -- coordinates agree with `f x`, so at least `k + 1` coordinates satisfy `isBad`.
-  let badMask : Ω → BitString ℓ := fun ω j ↦ decide (isBad (ω j).1)
+  let badMask : Ω → BitString ℓ := fun ω j ↦ decide (isBad (ω j).val)
   have hsub : univ.filter (fun ω : Ω ↦
-      evalBitString (MvPolynomial.bind₁ (fun j ↦ (ω j).1)
+      evalBitString (MvPolynomial.aeval (fun j ↦ (ω j).val)
         (multilinearExtension (fun a : BitString ℓ ↦ bitVal R (strictMajority ℓ a)))) x ≠
         bitVal R (f x)) ⊆
       univ.filter (fun ω : Ω ↦ k + 1 ≤ weight (badMask ω)) := by
@@ -971,42 +1087,40 @@ theorem ProbPoly.errorProb_majorityAmplify_le_binomial {n : ℕ} (P : ProbPoly R
     simp only [mem_filter, mem_univ, true_and] at hω ⊢
     by_contra hlt
     apply hω
-    rw [evalBitString_bind₁]
+    rw [evalBitString_aeval]
     refine eval_multilinearExtension_majority_of_majority_eq k (f x)
-      (fun j ↦ evalBitString (ω j).1 x) ?_
+      (fun j ↦ evalBitString (ω j).val x) ?_
     have hpart := card_filter_add_card_filter_not (s := (univ : Finset (Fin ℓ)))
-      (fun j ↦ isBad (ω j).1)
+      (fun j ↦ isBad (ω j).val)
     simp only [card_univ, Fintype.card_fin] at hpart
-    have hbad_eq : #(univ.filter (fun j : Fin ℓ ↦ isBad (ω j).1)) = weight (badMask ω) := by
+    have hbad_eq : #(univ.filter (fun j : Fin ℓ ↦ isBad (ω j).val)) = weight (badMask ω) := by
       simp [weight, badMask]
-    have hgood_eq : #(univ.filter (fun j : Fin ℓ ↦ ¬isBad (ω j).1)) =
-        #(univ.filter (fun j : Fin ℓ ↦ evalBitString (ω j).1 x = bitVal R (f x))) := by
+    have hgood_eq : #(univ.filter (fun j : Fin ℓ ↦ ¬isBad (ω j).val)) =
+        #(univ.filter (fun j : Fin ℓ ↦ evalBitString (ω j).val x = bitVal R (f x))) := by
       congr 1; ext j; simp [isBad]
     convert (show k + 1 ≤
-        #(univ.filter (fun j : Fin ℓ ↦ evalBitString (ω j).1 x = bitVal R (f x))) by omega)
+        #(univ.filter (fun j : Fin ℓ ↦ evalBitString (ω j).val x = bitVal R (f x))) by omega)
       using 2
   have hsum_le : (∑ ω ∈ univ.filter (fun ω : Ω ↦
-        evalBitString (MvPolynomial.bind₁ (fun j ↦ (ω j).1)
+        evalBitString (MvPolynomial.aeval (fun j ↦ (ω j).val)
           (multilinearExtension (fun a : BitString ℓ ↦ bitVal R (strictMajority ℓ a)))) x ≠
           bitVal R (f x)),
-        ∏ j : Fin ℓ, P.dist (ω j).1) ≤
+        ∏ j : Fin ℓ, P.dist (ω j).val) ≤
       ∑ ω ∈ univ.filter (fun ω : Ω ↦ k + 1 ≤ weight (badMask ω)),
-        ∏ j : Fin ℓ, P.dist (ω j).1 :=
+        ∏ j : Fin ℓ, P.dist (ω j).val :=
     sum_le_sum_of_subset_of_nonneg hsub fun ω _ _ ↦
-      prod_nonneg fun j _ ↦ P.weight_nonneg (ω j).1
+      prod_nonneg fun j _ ↦ P.weight_nonneg (ω j).val
   refine (le_of_eq (by refine sum_congr ?_ fun _ _ ↦ rfl; ext ω; simp [ℓ])).trans
     (hsum_le.trans (le_of_eq ?_))
   -- Partition `Ω` by the exact bad-coordinate mask `a : BitString ℓ` with `k + 1 ≤ weight a`.
   have hmask_prob : ∀ a : BitString ℓ,
-      (∑ ω ∈ univ.filter (fun ω : Ω ↦ badMask ω = a), ∏ j : Fin ℓ, P.dist (ω j).1) =
+      (∑ ω ∈ univ.filter (fun ω : Ω ↦ badMask ω = a), ∏ j : Fin ℓ, P.dist (ω j).val) =
         p ^ weight a * (1 - p) ^ (ℓ - weight a) := by
     intro a
     have hfilt : univ.filter (fun ω : Ω ↦ badMask ω = a) =
-        univ.filter (fun ω : Ω ↦ ∀ j : Fin ℓ, if a j then isBad (ω j).1 else ¬isBad (ω j).1) := by
-      ext ω
-      simp only [mem_filter, mem_univ, true_and, funext_iff, badMask]
-      refine forall_congr' fun j ↦ ?_
-      cases a j <;> simp
+        univ.filter fun ω : Ω ↦ ∀ j : Fin ℓ, if a j then isBad (ω j).val else ¬isBad (ω j).val := by
+      ext ω; simp only [mem_filter, mem_univ, true_and, funext_iff, badMask]
+      exact forall_congr' fun j ↦ by cases a j <;> simp
     rw [hfilt, ProbPoly.sum_prod_coord_event (fun _ : Fin ℓ ↦ P)
       (fun j Q ↦ if a j = true then isBad Q else ¬isBad Q)]
     have hfac : ∀ j : Fin ℓ, P.prob (fun Q ↦ if a j then isBad Q else ¬isBad Q) =
@@ -1014,8 +1128,7 @@ theorem ProbPoly.errorProb_majorityAmplify_le_binomial {n : ℕ} (P : ProbPoly R
       cases a j
       · simpa [p, ProbPoly.errorProb, isBad] using P.prob_not isBad
       · rfl
-    simp_rw [hfac]
-    rw [prod_ite, prod_const, prod_const]
+    simp_rw [hfac]; rw [prod_ite, prod_const, prod_const]
     have ht : #(univ.filter (fun j : Fin ℓ ↦ a j = true)) = weight a := rfl
     have hf : #(univ.filter (fun j : Fin ℓ ↦ ¬a j = true)) = ℓ - weight a := by
       have hp' := card_filter_add_card_filter_not (s := (univ : Finset (Fin ℓ)))
@@ -1186,7 +1299,7 @@ theorem exists_majority_error_reduction {n : ℕ} {δ ε : ℝ}
           have h1e : (1 - ε) ^ 2 ≤ 1 := by nlinarith
           nlinarith
         have hexp : Real.exp (-(Real.log (1 / ε) / 2)) ^ 2 = ε := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           have : (2 : ℕ) * -(Real.log (1 / ε) / 2) = -Real.log (1 / ε) := by push_cast; ring
           rw [this, Real.exp_neg, Real.exp_log (one_div_pos.mpr hε_pos), inv_div, div_one]
         exact le_of_sq_le_sq (hsq.trans hexp.symm.le) (Real.exp_pos _).le
@@ -1194,7 +1307,7 @@ theorem exists_majority_error_reduction {n : ℕ} {δ ε : ℝ}
           ≤ Real.exp (-(Real.log (1 / ε) / 2)) ^ k :=
             pow_le_pow_left₀ (by nlinarith) h4_le k
         _ = Real.exp (-(k : ℝ) * Real.log (1 / ε) / 2) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (-Real.log (1 / δ)) := by
             apply Real.exp_le_exp.mpr
             have hkr : 2 * Real.log (1 / δ) ≤ (k : ℝ) * Real.log (1 / ε) := by
@@ -1224,7 +1337,7 @@ theorem exists_majority_error_reduction {n : ℕ} {δ ε : ℝ}
           have he : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
           have h3 : (2.7 : ℝ) ^ 3 < Real.exp 1 ^ 3 :=
             pow_lt_pow_left₀ he (by norm_num) (by norm_num)
-          rw [← Real.exp_nat_mul] at h3
+          rw [← Real.exp_natCast_mul] at h3
           norm_num at h3
           linarith
         exact (Real.log_lt_iff_lt_exp (one_div_pos.mpr hε_pos)).mpr (hlt16.trans h16_lt_exp3)
@@ -1239,7 +1352,7 @@ theorem exists_majority_error_reduction {n : ℕ} {δ ε : ℝ}
       calc (4 * ε * (1 - ε)) ^ k
           ≤ Real.exp (-(1 / 10 : ℝ)) ^ k :=
             pow_le_pow_left₀ (by nlinarith) (h89.trans h89_exp) k
-        _ = Real.exp (-((k : ℝ) / 10)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-((k : ℝ) / 10)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (-Real.log (1 / δ)) := Real.exp_le_exp.mpr (by linarith)
         _ = δ := by rw [Real.exp_neg, Real.exp_log (one_div_pos.mpr hδ), inv_div, div_one]
 
@@ -1282,7 +1395,7 @@ theorem probDegree_comp_le (R : Type*) [CommRing R] {k m : ℕ}
   let dims : Fin (k + 1) → ℕ := Fin.cases k (fun _ ↦ m)
   let Ps : ∀ j : Fin (k + 1), ProbPoly R (dims j) := Fin.cases Pf Pg
   let combine : (∀ j : Fin (k + 1), MvPolynomial (Fin (dims j)) R) → MvPolynomial (Fin m) R :=
-    fun Qs ↦ MvPolynomial.bind₁ (fun i : Fin k ↦ Qs i.succ) (Qs 0)
+    fun Qs ↦ MvPolynomial.aeval (fun i : Fin k ↦ Qs i.succ) (Qs 0)
   let Ph : ProbPoly R m := ProbPoly.indepCombine Ps combine
   refine probDegree_le_of_approximates (P := Ph) ?_ fun x ↦ ?_
   · refine ProbPoly.degree_indepCombine_le Ps combine fun Qs hQs ↦ ?_
@@ -1290,10 +1403,10 @@ theorem probDegree_comp_le (R : Type*) [CommRing R] {k m : ℕ}
     have hi : ∀ i : Fin k, (Qs i.succ).totalDegree ≤ dmax := fun i ↦
       (hQs i.succ).trans ((hPgd i).trans
         (Finset.le_sup (f := fun j : Fin k ↦ probDegree R δ (g j)) (mem_univ i)))
-    have hbind : (MvPolynomial.bind₁ (σ := Fin k) (τ := Fin m)
+    have hbind : (MvPolynomial.aeval (σ := Fin k) (S₁ := MvPolynomial (Fin m) R)
         (fun i : Fin k ↦ Qs i.succ) (Qs 0)).totalDegree ≤
         (Qs 0 : MvPolynomial (Fin k) R).totalDegree * dmax :=
-      @totalDegree_bind₁_le R _ (Fin k) (Fin m) (fun i ↦ Qs i.succ) (Qs 0) dmax hi
+      @totalDegree_aeval_le R _ (Fin k) (Fin m) (fun i ↦ Qs i.succ) (Qs 0) dmax hi
     exact hbind.trans (Nat.mul_le_mul_right dmax h0)
   · let y : BitString k := fun i ↦ g i x
     let bad : ∀ j : Fin (k + 1), MvPolynomial (Fin (dims j)) R → Prop :=
@@ -1304,7 +1417,7 @@ theorem probDegree_comp_le (R : Type*) [CommRing R] {k m : ℕ}
     · by_contra hnone
       push Not at hnone
       apply hne
-      have hev := evalBitString_bind₁ (R := R)
+      have hev := evalBitString_aeval (R := R)
         (fun i : Fin k ↦ (Qs i.succ : MvPolynomial (Fin m) R))
         (Qs 0 : MvPolynomial (Fin k) R) x
       have hcoord : (fun i : Fin k ↦ evalBitString (Qs i.succ : MvPolynomial (Fin m) R) x) =

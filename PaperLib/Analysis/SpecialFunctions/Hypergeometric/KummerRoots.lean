@@ -44,6 +44,12 @@ monotonicity of the first positive root for Kummer's confluent hypergeometric fu
   `Real.kummerM_eq_zero_iff_exists_kummerPosRoot`, `Real.eq_kummerPosRoot_of_strictMono`.
 * `Real.kummerM_pos_of_lt_kummerPosRoot_one`, `Real.kummerPosRoot_one_strictMono_right`,
   `Real.kummerPosRoot_neg_one`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -440,7 +446,7 @@ private lemma kummerM_posZeros_orderEmb_sign (a : ℝ) {b : ℝ} (hb : 0 < b) :
     let r := Z.orderEmbOfFin rfl
     ∀ j : ℕ, (hj : j < Z.card) →
       0 < (-1 : ℝ) ^ (j + 1) * deriv (kummerM a b) (r ⟨j, hj⟩) ∧
-      ∀ z : ℝ, r ⟨j, hj⟩ < z → (∀ l : Fin Z.card, j < l.1 → z < r l) →
+      ∀ z : ℝ, r ⟨j, hj⟩ < z → (∀ l : Fin Z.card, j < l.val → z < r l) →
         0 < (-1 : ℝ) ^ (j + 1) * kummerM a b z := by
   intro Z r j
   have hr_mem : ∀ i : Fin Z.card, 0 < r i ∧ kummerM a b (r i) = 0 := fun i ↦
@@ -457,7 +463,7 @@ private lemma kummerM_posZeros_orderEmb_sign (a : ℝ) {b : ℝ} (hb : 0 < b) :
       rw [one_mul]
       refine kummerM_pos_before_first_posZero a hb ht.1.le fun w hw hw0 ↦ ?_
       obtain ⟨l, rfl⟩ := hZ_exhaust w hw hw0
-      exact ht.2.trans_le (r.monotone (Fin.mk_le_mk.mpr (Nat.zero_le l.1)))
+      exact ht.2.trans_le (r.monotone (Fin.mk_le_mk.mpr (Nat.zero_le l.val)))
     have hd_le := deriv_nonpos_of_pos_Ioo_left hb (hr_mem ⟨0, hj⟩).1 (hr_mem ⟨0, hj⟩).2 hleft_pos
     rw [one_mul] at hd_le
     have hd_neg : deriv (kummerM a b) (r ⟨0, hj⟩) < 0 :=
@@ -486,7 +492,7 @@ private lemma kummerM_posZeros_orderEmb_sign (a : ℝ) {b : ℝ} (hb : 0 < b) :
     refine ⟨hd_sign, fun z hz hnext ↦ pos_after_posZero_of_deriv_pos hb
       (pow_ne_zero _ (by norm_num)) (hr_mem ⟨k + 1, hj⟩).2 hd_sign hz fun c hc1 hc2 hc0 ↦ ?_⟩
     obtain ⟨l, rfl⟩ := hZ_exhaust c ((hr_mem ⟨k + 1, hj⟩).1.trans hc1) hc0
-    have hl_gt : k + 1 < l.1 := by
+    have hl_gt : k + 1 < l.val := by
       by_contra hle_l; push Not at hle_l
       exact hc1.not_ge (r.monotone (Fin.mk_le_mk.mpr hle_l))
     exact (hnext l hl_gt).not_ge hc2
@@ -719,9 +725,9 @@ theorem ncard_posZeros_kummerM (a : ℝ) {b : ℝ} (hb : 0 < b) :
       have ha_lt_M : a < -(M : ℝ) := by push_cast at ha_lt; linarith
       have hsignM := kummerM_posZeros_orderEmb_sign (-(M : ℝ)) hb
       have hexists_fin : ∀ i : Fin ZM.card, ∃ s : ℝ,
-          (if hi : i.1 = 0 then s ∈ Ioo 0 (r i)
-           else s ∈ Ioo (r ⟨i.1 - 1, by omega⟩) (r i)) ∧ kummerM a b s = 0 := fun i ↦ by
-        by_cases hi : i.1 = 0
+          (if hi : i.val = 0 then s ∈ Ioo 0 (r i)
+           else s ∈ Ioo (r ⟨i.val - 1, by omega⟩) (r i)) ∧ kummerM a b s = 0 := fun i ↦ by
+        by_cases hi : i.val = 0
         · simp only [hi, ↓reduceDIte]
           rw [show i = ⟨0, hZM_pos⟩ from Fin.ext hi]
           have hs0 := (hsignM 0 hZM_pos).1
@@ -733,34 +739,35 @@ theorem ncard_posZeros_kummerM (a : ℝ) {b : ℝ} (hb : 0 < b) :
             (ZM.orderIsoOfFin rfl).surjective ⟨w, hfinM.mem_toFinset.mpr ⟨hw, hw0⟩⟩
           have hrl : w = r l := (congrArg Subtype.val hl).symm
           rw [hrl]
-          exact hz.2.trans_le (r.monotone (Fin.mk_le_mk.mpr (Nat.zero_le l.1)))
+          exact hz.2.trans_le (r.monotone (Fin.mk_le_mk.mpr (Nat.zero_le l.val)))
         · simp only [hi, ↓reduceDIte]
-          have hj_lt : i.1 - 1 < ZM.card := by omega
-          have hj1_lt : (i.1 - 1) + 1 < ZM.card := by omega
-          rw [show i = ⟨(i.1 - 1) + 1, hj1_lt⟩ from Fin.ext (by simp; omega)]
-          have hsj := hsignM (i.1 - 1) hj_lt
-          have hsj1 := (hsignM ((i.1 - 1) + 1) hj1_lt).1
-          rw [pow_succ (-1 : ℝ) ((i.1 - 1) + 1)] at hsj1
-          refine exists_kummerM_root_Ioo_consecutive hb (hr_mem ⟨i.1 - 1, hj_lt⟩).1
-            (r.strictMono (show (⟨i.1 - 1, hj_lt⟩ : Fin ZM.card) < ⟨(i.1 - 1) + 1, hj1_lt⟩ by simp))
-            ha_lt_M (hr_mem ⟨i.1 - 1, hj_lt⟩).2 (hr_mem ⟨(i.1 - 1) + 1, hj1_lt⟩).2
+          have hj_lt : i.val - 1 < ZM.card := by omega
+          have hj1_lt : (i.val - 1) + 1 < ZM.card := by omega
+          rw [show i = ⟨(i.val - 1) + 1, hj1_lt⟩ from Fin.ext (by simp; omega)]
+          have hsj := hsignM (i.val - 1) hj_lt
+          have hsj1 := (hsignM ((i.val - 1) + 1) hj1_lt).1
+          rw [pow_succ (-1 : ℝ) ((i.val - 1) + 1)] at hsj1
+          refine exists_kummerM_root_Ioo_consecutive hb (hr_mem ⟨i.val - 1, hj_lt⟩).1
+            (r.strictMono (show (⟨i.val - 1, hj_lt⟩ : Fin ZM.card) < ⟨(i.val - 1) +
+                1, hj1_lt⟩ by simp))
+            ha_lt_M (hr_mem ⟨i.val - 1, hj_lt⟩).2 (hr_mem ⟨(i.val - 1) + 1, hj1_lt⟩).2
             (fun z hz ↦ hsj.2 z hz.1 fun l hl ↦ hz.2.trans_le
               (r.monotone (Fin.mk_le_mk.mpr (by omega))))
             hsj.1 (by linarith)
       choose s hs_mem hs_root using hexists_fin
       have hs_pos : ∀ i : Fin ZM.card, 0 < s i := fun i ↦ by
         have hm := hs_mem i
-        by_cases hi : i.1 = 0 <;> simp only [hi, ↓reduceDIte] at hm
+        by_cases hi : i.val = 0 <;> simp only [hi, ↓reduceDIte] at hm
         · exact hm.1
-        · exact (hr_mem ⟨i.1 - 1, by omega⟩).1.trans hm.1
+        · exact (hr_mem ⟨i.val - 1, by omega⟩).1.trans hm.1
       have hs_strict : StrictMono s := fun i₁ i₂ hlt ↦ by
         have hm₁ := hs_mem i₁; have hm₂ := hs_mem i₂
-        have hi₂ : i₂.1 ≠ 0 := by have : i₁.1 < i₂.1 := hlt; omega
+        have hi₂ : i₂.val ≠ 0 := by have : i₁.val < i₂.val := hlt; omega
         simp only [hi₂, ↓reduceDIte] at hm₂
         have h_upper₁ : s i₁ < r i₁ := by
-          by_cases hi₁ : i₁.1 = 0 <;> simp only [hi₁, ↓reduceDIte] at hm₁ <;> exact hm₁.2
+          by_cases hi₁ : i₁.val = 0 <;> simp only [hi₁, ↓reduceDIte] at hm₁ <;> exact hm₁.2
         exact (h_upper₁.trans_le
-          (r.monotone (Fin.mk_le_mk.mpr (by have : i₁.1 < i₂.1 := hlt; omega)))).trans hm₂.1
+          (r.monotone (Fin.mk_le_mk.mpr (by have : i₁.val < i₂.val := hlt; omega)))).trans hm₂.1
       have hM_le : M ≤ {z : ℝ | 0 < z ∧ kummerM a b z = 0}.ncard := by
         calc M = ZM.card := hZM_card.symm
           _ = (univ : Set (Fin ZM.card)).ncard := by simp
@@ -863,10 +870,10 @@ theorem kummerM_eq_zero_iff_exists_kummerPosRoot (a : ℝ) {b z : ℝ} (hb : 0 <
     (hfin.toFinset.orderIsoOfFin rfl).surjective ⟨z, hfin.mem_toFinset.mpr ⟨hz, hroot⟩⟩
   have hcard : hfin.toFinset.card = ⌈-a⌉₊ := by
     rw [← Set.ncard_eq_toFinset_card _ hfin, ncard_posZeros_kummerM a hb]
-  have ha_lt : a < -(((i.1 + 1 : ℕ) : ℝ) - 1) :=
+  have ha_lt : a < -(((i.val + 1 : ℕ) : ℝ) - 1) :=
     (lt_neg_sub_one_iff_le_ceil (by omega) a).mpr (by omega)
-  refine ⟨i.1 + 1, by omega, ha_lt, ?_⟩
-  have h : 1 ≤ i.1 + 1 ∧ a < -(((i.1 + 1 : ℕ) : ℝ) - 1) ∧ 0 < b := ⟨by omega, ha_lt, hb⟩
+  refine ⟨i.val + 1, by omega, ha_lt, ?_⟩
+  have h : 1 ≤ i.val + 1 ∧ a < -(((i.val + 1 : ℕ) : ℝ) - 1) ∧ 0 < b := ⟨by omega, ha_lt, hb⟩
   rw [kummerPosRoot_def, dite_eq_left_of_eq_true (eq_true h)]
   simpa using (congrArg Subtype.val hi).symm
 
@@ -883,8 +890,8 @@ theorem eq_kummerPosRoot_of_strictMono {a b : ℝ} (hb : 0 < b) {f : ℕ → ℝ
   have hZcard : Z.card = ⌈-a⌉₊ := by
     rw [← Set.ncard_eq_toFinset_card _ hfin, ncard_posZeros_kummerM a hb]
   let g : Fin Z.card ↪o ℝ :=
-    OrderEmbedding.ofStrictMono (fun i : Fin Z.card ↦ f (i.1 + 1)) fun i₁ i₂ hlt ↦
-      hf_mono (by omega) (by have : i₁.1 < i₂.1 := hlt; omega) (by omega)
+    OrderEmbedding.ofStrictMono (fun i : Fin Z.card ↦ f (i.val + 1)) fun i₁ i₂ hlt ↦
+      hf_mono (by omega) (by have : i₁.val < i₂.val := hlt; omega) (by omega)
   have hg_range : Set.range g = (Z : Set ℝ) := by
     have hsub : Set.range g ⊆ (Z : Set ℝ) := by
       rintro _ ⟨i, rfl⟩
@@ -898,7 +905,7 @@ theorem eq_kummerPosRoot_of_strictMono {a b : ℝ} (hb : 0 < b) {f : ℕ → ℝ
     rw [← hfin_range.coe_toFinset, heq_fin]
   have heq : g = Z.orderEmbOfFin rfl :=
     OrderEmbedding.eq_of_range_eq (by rw [hg_range, Finset.range_orderEmbOfFin])
-  have h_eval : f ((⟨m - 1, by omega⟩ : Fin Z.card).1 + 1) =
+  have h_eval : f ((⟨m - 1, by omega⟩ : Fin Z.card).val + 1) =
       (Z.orderEmbOfFin rfl) ⟨m - 1, by omega⟩ :=
     congrFun (congrArg DFunLike.coe heq) ⟨m - 1, by omega⟩
   rw [Fin.val_mk, show m - 1 + 1 = m by omega] at h_eval
@@ -919,7 +926,7 @@ theorem kummerM_pos_of_lt_kummerPosRoot_one {a b z : ℝ} (ha : a < 0) (hb : 0 <
     (hfin.toFinset.orderIsoOfFin rfl).surjective ⟨w, hfin.mem_toFinset.mpr ⟨hw, hw0⟩⟩
   have hrl : w = (hfin.toFinset.orderEmbOfFin rfl) l := (congrArg Subtype.val hl).symm
   rw [hrl]
-  exact (hfin.toFinset.orderEmbOfFin rfl).monotone (Fin.mk_le_mk.mpr (Nat.zero_le l.1))
+  exact (hfin.toFinset.orderEmbOfFin rfl).monotone (Fin.mk_le_mk.mpr (Nat.zero_le l.val))
 
 /-- Strict monotonicity of the first positive spatial root `Real.kummerPosRoot a b 1` with respect
 to the middle parameter `b > 0` whenever `a < 0`. -/
@@ -940,8 +947,7 @@ theorem kummerPosRoot_one_strictMono_right {a b b' : ℝ} (ha : a < 0) (hb : 0 <
   have hw_int : IntervalIntegrable
       (fun t : ℝ ↦ t ^ (b - 1) * (1 - t) ^ (b' - b - 1) * kummerM a b (t * z'))
       volume 0 1 :=
-    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hb hq
-      ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩).mul_continuousOn
+    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hb hq).mul_continuousOn
       (show Continuous (fun t : ℝ ↦ kummerM a b (t * z')) from
         (continuous_kummerM a (add_natCast_ne_zero_of_pos' hb)).comp
           (continuous_id.mul continuous_const)).continuousOn

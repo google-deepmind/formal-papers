@@ -40,6 +40,11 @@ singular square matrices over an arbitrary field $F$, without any infinite-field
   at $(\mathbb{F}_2, 2)$, exhibiting the $2$-dimensional strictly affine subspace
   $\{\bigl(\begin{smallmatrix} a & b \\ 1 + b & 1 + a \end{smallmatrix}\bigr)\}$ of singular
   matrices over $\mathbb{F}_2$ with neither a common left nor a common right nonzero nullvector.
+
+## References
+
+* Alexander Guterman, Andrey Yurkov, *Linear varieties and matroids with applications to the
+  Cullis' determinant*, arXiv:2512.21098 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Matrix
@@ -142,7 +147,8 @@ private lemma finrank_map_add_finrank_inf_ker {U V F : Type*} [Field F]
     rw [LinearMap.range_comp, Submodule.range_subtype]
   have hker : finrank F (LinearMap.ker fres) = finrank F ↥(S ⊓ LinearMap.ker f) := by
     let e : LinearMap.ker fres ≃ₗ[F] ↥(S ⊓ LinearMap.ker f) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩,
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩, invFun :=
+        fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact e.finrank_eq
@@ -225,7 +231,7 @@ private lemma finrank_span_image_eq_card {n : ℕ} {F : Type*} [Field F]
     {x : Fin n → (Fin n → F)} {S : Finset (Fin n)}
     (hx : LinearIndepOn F x (S : Set (Fin n))) :
     finrank F (Submodule.span F (x '' (S : Set (Fin n)))) = S.card := by
-  have himg : x '' (S : Set (Fin n)) = Set.range (fun i : S ↦ x i.1) := by ext v; simp
+  have himg : x '' (S : Set (Fin n)) = Set.range (fun i : S ↦ x i.val) := by ext v; simp
   rw [himg]; exact (finrank_span_eq_card hx).trans (Fintype.card_coe S)
 
 private lemma linearIndepOn_update_insert {n : ℕ} {F : Type*} [Field F]
@@ -243,10 +249,10 @@ private lemma linearIndepOn_update_insert {n : ℕ} {F : Type*} [Field F]
     exact ⟨fun ⟨k, hk, hkv⟩ ↦ ⟨k, hk, h_eq_on k hk ▸ hkv⟩,
       fun ⟨k, hk, hkv⟩ ↦ ⟨k, hk, (h_eq_on k hk).symm ▸ hkv⟩⟩
   have hx'_li : LinearIndepOn F x' ((S.erase j : Finset (Fin n)) : Set (Fin n)) := by
-    have heq : (fun k : (S.erase j : Finset (Fin n)) ↦ x' k.1) =
-        (fun k : (S.erase j : Finset (Fin n)) ↦ x k.1) := by
-      ext k i; exact congrFun (h_eq_on k.1 k.2) i
-    change LinearIndependent F (fun k : (S.erase j : Finset (Fin n)) ↦ x' k.1); rw [heq]; exact hx
+    have heq : (fun k : (S.erase j : Finset (Fin n)) ↦ x' k.val) =
+        (fun k : (S.erase j : Finset (Fin n)) ↦ x k.val) := by
+      ext k i; exact congrFun (h_eq_on k.val k.property) i
+    change LinearIndependent F (fun k : (S.erase j : Finset (Fin n)) ↦ x' k.val); rw [heq]; exact hx
   rw [← Finset.insert_erase hj, Finset.coe_insert]
   refine (linearIndepOn_insert (by simp)).mpr ⟨hx'_li, ?_⟩
   rw [himg_eq]; change Function.update x j y j ∉ _; rw [Function.update_self]; exact hy
@@ -303,7 +309,7 @@ private lemma forall_eq_zero_and_ker_eq_of_affine_hyperplanes {n : ℕ} {F : Typ
     (hc_zero_of_mem j ((hc_zero_of_mem j₀ hj₀).1 ▸ Finset.mem_univ j)).2
   refine ⟨hc_zero, fun b ↦ ?_⟩; by_contra hne
   let i₀ : Fin n := ⟨0, by omega⟩
-  obtain ⟨x₀, hx₀_ker, hx₀_not⟩ := IsConcreteLE.not_le_iff_exists.mp (fun hle ↦ hne
+  obtain ⟨x₀, hx₀_ker, hx₀_not⟩ := not_le_iff_exists_mem_notMem.mp (fun hle ↦ hne
     (Submodule.eq_of_le_of_finrank_eq hle
       (by rw [finrank_ker_linearFunctional (hα i₀), finrank_ker_linearFunctional (hα b)])).symm)
   have hb_ne : b ≠ i₀ := fun h ↦ hx₀_not (h ▸ hx₀_ker)
@@ -332,7 +338,7 @@ private lemma forall_eq_zero_and_ker_eq_of_affine_hyperplanes {n : ℕ} {F : Typ
           fun s hs ↦ Finset.mem_erase.mpr ⟨by rintro rfl; exact hbT hs, Finset.mem_univ s⟩)
       have hW'_lt : finrank F W' < finrank F (LinearMap.ker (α r)) := by
         rw [finrank_span_image_eq_card hx'li, hcardTe, finrank_ker_linearFunctional (hα r)]; omega
-      obtain ⟨y, hy_ker, hy_not⟩ := IsConcreteLE.not_le_iff_exists.mp
+      obtain ⟨y, hy_ker, hy_not⟩ := not_le_iff_exists_mem_notMem.mp
         (fun hle ↦ not_lt_of_ge (Submodule.finrank_mono hle) hW'_lt)
       refine ⟨Function.update x' r y, ?_, fun s hs ↦ ?_,
         linearIndepOn_update_insert hrT hx'li hy_not⟩
@@ -352,7 +358,7 @@ private lemma forall_eq_zero_and_ker_eq_of_affine_hyperplanes {n : ℕ} {F : Typ
     (Submodule.eq_of_le_of_finrank_eq hle
       (by rw [finrank_ker_linearFunctional (hα b), hW_dim])) ▸
       (hx'0 ▸ Submodule.subset_span ⟨i₀, Finset.mem_erase.mpr ⟨hb_ne.symm, Finset.mem_univ _⟩, rfl⟩)
-  obtain ⟨yb, hyb_ker, hyb_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le_W
+  obtain ⟨yb, hyb_ker, hyb_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_le_W
   have hx_li : LinearIndependent F (Function.update x' b yb) := by
     rw [← linearIndepOn_univ_iff, ← Finset.coe_univ]
     exact linearIndepOn_update_insert (Finset.mem_univ b) hx'li hyb_not
@@ -731,14 +737,14 @@ private lemma exists_equiv_fin_two_sum {m : ℕ} (j k : Fin (m + 3)) (hkj : k �
       Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]; omega
   let eRest : s ≃ Fin (m + 1) :=
     (Fintype.equivFin s).trans (finCongr (by rw [Fintype.card_coe, hs_card]))
-  refine ⟨{ toFun := Sum.elim ![j, k] (fun t ↦ (eRest.symm t).1)
+  refine ⟨{ toFun := Sum.elim ![j, k] (fun t ↦ (eRest.symm t).val)
             invFun := fun c ↦ if hcj : c = j then Sum.inl 0 else if hck : c = k then Sum.inl 1
               else Sum.inr (eRest ⟨c, Finset.mem_erase.mpr
                 ⟨hck, Finset.mem_erase.mpr ⟨hcj, Finset.mem_univ c⟩⟩⟩)
             left_inv := fun x ↦ by
               rcases x with a | t
               · fin_cases a <;> simp [hkj]
-              · have h := (eRest.symm t).2
+              · have h := (eRest.symm t).property
                 simp only [s, Finset.mem_erase] at h
                 simp [h.1, h.2.1]
             right_inv := fun c ↦ by
@@ -893,7 +899,7 @@ private lemma exists_mulVec_eq_zero_of_col_affine_dep {m : ℕ} {F : Type*} [Fie
     have hsum_li : LinearIndependent F (Sum.elim ![u, T u] (fun t ↦ (bW t : Fin (m + 3) → F))) :=
       hli.sum_type (bW.linearIndependent.map' W.subtype W.ker_subtype)
         (hUW.disjoint.mono_right (Submodule.span_le.mpr
-          (Set.range_subset_iff.mpr fun t ↦ (bW t).2)))
+          (Set.range_subset_iff.mpr fun t ↦ (bW t).property)))
     exact (Matrix.nonsingular_iff_det_ne_zero.mp (Matrix.Nonsingular.of_linearIndependent_col
       ((linearIndependent_equiv eDom).mp (hM_comp ▸ hsum_li)))) hM_det
   have hT_scale : ∀ u : Fin (m + 3) → F, u ≠ 0 → ∃ μ : F, T u = μ • u := fun u hu ↦ by
@@ -1013,19 +1019,20 @@ private lemma exists_mulVec_eq_zero_or_transpose_succ_succ_succ {m : ℕ} {F : T
         finrank F Vj := finrank_map_add_finrank_inf_ker Vj (delRowColLinearMap F i j)
     have := hK'_le i; omega
   let sumWij : (Π i : Fin (m + 3), Wij i) →ₗ[F] Vj :=
-    { toFun := fun f ↦ ⟨∑ i : Fin (m + 3), (f i).1, Vj.sum_mem fun i _ ↦ (f i).2.1⟩
+    { toFun := fun f ↦ ⟨∑ i : Fin (m + 3), (f i).val, Vj.sum_mem fun i _ ↦ (f i).property.1⟩
       map_add' := fun f g ↦ Subtype.ext (by simp [Finset.sum_add_distrib]),
       map_smul' := fun c f ↦ Subtype.ext (by simp [Finset.smul_sum]) }
   have hsum_inj : Function.Injective sumWij := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; rintro f hf; rw [LinearMap.mem_ker] at hf
-    have hsum0 : (∑ i : Fin (m + 3), (f i).1) = 0 := congrArg Subtype.val hf
+    have hsum0 : (∑ i : Fin (m + 3), (f i).val) = 0 := congrArg Subtype.val hf
     ext i r c; by_cases hri : r = i
     · subst hri; have hentry := congrFun (congrFun hsum0 r) c
       rw [Matrix.sum_apply, Matrix.zero_apply, Finset.sum_eq_single r] at hentry
       · exact hentry
-      · intro s _ hsr; exact mem_inf_ker_del_eq_zero_of_ne (f s).2.1.2 (f s).2.2 hsr.symm c
+      · intro s _ hsr; exact mem_inf_ker_del_eq_zero_of_ne (f s).property.1.2
+          (f s).property.2 hsr.symm c
       · intro hr'; exact absurd (Finset.mem_univ r) hr'
-    · exact mem_inf_ker_del_eq_zero_of_ne (f i).2.1.2 (f i).2.2 hri c
+    · exact mem_inf_ker_del_eq_zero_of_ne (f i).property.1.2 (f i).property.2 hri c
   have hsum_le : (∑ i : Fin (m + 3), finrank F (Wij i)) ≤ (m + 3) * (m + 1) := by
     simpa [Module.finrank_pi_fintype, hVj_dim] using
       LinearMap.finrank_le_finrank_of_injective hsum_inj
@@ -1067,17 +1074,18 @@ private lemma exists_mulVec_eq_zero_or_transpose_succ_succ_succ {m : ℕ} {F : T
         obtain ⟨M', hM', rfl⟩ := hM; obtain ⟨B, hBVj, rfl⟩ := Submodule.mem_map.mp hM'
         obtain ⟨f, hf⟩ :=
           (show (⟨B, hBVj⟩ : Vj) ∈ LinearMap.range sumWij by rw [hsum_surj]; trivial)
-        have hf_eq : B = ∑ s : Fin (m + 3), (f s).1 := (congrArg Subtype.val hf).symm
-        refine Submodule.mem_map.mpr ⟨(f (i.succAbove r')).1, (f (i.succAbove r')).2, ?_⟩
-        ext c; change (f (i.succAbove r')).1 (i.succAbove r') (j.succAbove c) =
+        have hf_eq : B = ∑ s : Fin (m + 3), (f s).val := (congrArg Subtype.val hf).symm
+        refine Submodule.mem_map.mpr ⟨(f (i.succAbove r')).val, (f (i.succAbove r')).property, ?_⟩
+        ext c; change (f (i.succAbove r')).val (i.succAbove r') (j.succAbove c) =
           (delRowColLinearMap F i j B)ᵀ c r'
         rw [hf_eq, transpose_apply]
-        have hdel_sum : delRowColLinearMap F i j (∑ s : Fin (m + 3), (f s).1) r' c =
-            ∑ s : Fin (m + 3), (f s).1 (i.succAbove r') (j.succAbove c) := by
-          change (∑ s : Fin (m + 3), (f s).1) (i.succAbove r') (j.succAbove c) = _
+        have hdel_sum : delRowColLinearMap F i j (∑ s : Fin (m + 3), (f s).val) r' c =
+            ∑ s : Fin (m + 3), (f s).val (i.succAbove r') (j.succAbove c) := by
+          change (∑ s : Fin (m + 3), (f s).val) (i.succAbove r') (j.succAbove c) = _
           rw [Matrix.sum_apply]
         rw [hdel_sum, Finset.sum_eq_single (i.succAbove r')]
-        · intro s _ hs; exact mem_inf_ker_del_eq_zero_of_ne (f s).2.1.2 (f s).2.2 hs.symm _
+        · intro s _ hs; exact mem_inf_ker_del_eq_zero_of_ne (f s).property.1.2
+            (f s).property.2 hs.symm _
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
       have hdim_lt : finrank F ↥(KT'.direction.map (colLinearMap (m + 2) F r')) < m + 2 :=
         (Submodule.finrank_mono hle).trans_lt ((Submodule.finrank_map_le _ _).trans_lt
@@ -1155,20 +1163,20 @@ private lemma exists_mulVec_eq_zero_or_transpose_succ_succ_succ {m : ℕ} {F : T
     constructor
     · intro hB; refine ⟨fun r ↦ congrFun (LinearMap.mem_ker.mp hB.2) r, ?_⟩
       obtain ⟨f, hf⟩ := (show (⟨B, hB⟩ : Vj) ∈ LinearMap.range sumWij by rw [hsum_surj]; trivial)
-      have hf_eq : B = ∑ s : Fin (m + 3), (f s).1 := (congrArg Subtype.val hf).symm
+      have hf_eq : B = ∑ s : Fin (m + 3), (f s).val := (congrArg Subtype.val hf).symm
       ext r; rw [hf_eq, sum_mulVec]; simp only [Finset.sum_apply, Pi.zero_apply]
       rw [Finset.sum_eq_single r]
-      · have hfr_mem : rowExtractLinearMap F j r (f r).1 ∈ H r :=
-          Submodule.mem_map_of_mem (f := rowExtractLinearMap F j r) (f r).2
+      · have hfr_mem : rowExtractLinearMap F j r (f r).val ∈ H r :=
+          Submodule.mem_map_of_mem (f := rowExtractLinearMap F j r) (f r).property
         rw [hH_all r, LinearMap.mem_ker] at hfr_mem
-        change (∑ b : Fin (m + 2), (f r).1 r (j.succAbove b) * w 0 b) = 0 at hfr_mem
-        have hdot : (∑ b : Fin (m + 2), (f r).1 r (j.succAbove b) * v₀ (j.succAbove b)) = 0 := by
+        change (∑ b : Fin (m + 2), (f r).val r (j.succAbove b) * w 0 b) = 0 at hfr_mem
+        have hdot : (∑ b : Fin (m + 2), (f r).val r (j.succAbove b) * v₀ (j.succAbove b)) = 0 := by
           simpa [hv₀_succ] using hfr_mem
-        change (∑ c : Fin (m + 3), (f r).1 r c * v₀ c) = 0
-        rw [Fin.sum_univ_succAbove (fun c ↦ (f r).1 r c * v₀ c) j, hv₀_j, mul_zero, zero_add,
+        change (∑ c : Fin (m + 3), (f r).val r c * v₀ c) = 0
+        rw [Fin.sum_univ_succAbove (fun c ↦ (f r).val r c * v₀ c) j, hv₀_j, mul_zero, zero_add,
           hdot]
       · intro s _ hsr; simp [mulVec, dotProduct, fun c ↦
-          mem_inf_ker_del_eq_zero_of_ne (f s).2.1.2 (f s).2.2 hsr.symm c]
+          mem_inf_ker_del_eq_zero_of_ne (f s).property.1.2 (f s).property.2 hsr.symm c]
       · intro hr'; exact absurd (Finset.mem_univ r) hr'
     · rintro ⟨hBj, hBv⟩
       choose B_r hB_r_mem hB_r_eq using fun r : Fin (m + 3) ↦ Submodule.mem_map.mp (by
@@ -1310,7 +1318,7 @@ private lemma exists_mulVec_eq_zero_or_transpose_submodule_fin_two {F : Type*} [
   obtain ⟨P, Q, hP, hQ, hPAQ⟩ := exists_isUnit_mul_mul_eq_e00_fin_two hA₁_ne (hdet A₁ hA₁_mem)
   let E00 : Matrix (Fin 2) (Fin 2) F := Matrix.of fun i j ↦ if i = 0 ∧ j = 0 then (1 : F) else 0
   have hE00 : P * A₁ * Q = E00 := hPAQ
-  obtain ⟨B₀, hB₀_mem, hB₀_not⟩ := IsConcreteLE.not_le_iff_exists.mp
+  obtain ⟨B₀, hB₀_mem, hB₀_not⟩ := not_le_iff_exists_mem_notMem.mp
     (show ¬ S ≤ Submodule.span F {A₁} from fun hle ↦ by
       have := Submodule.finrank_mono hle; rw [hdim] at this
       have hsp : finrank F (Submodule.span F ({A₁} : Set (Matrix (Fin 2) (Fin 2) F))) ≤ 1 :=

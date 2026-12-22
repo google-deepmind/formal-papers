@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 # Routh–Kirchhoff Method-of-Images Point-Vortex Dynamics on the Upper Half-Plane
 
 This module develops the method-of-images formulation for finitely many inviscid point vortices on
-the open upper half-plane $\mathbb{R}^2_+ \cong \{z \in \mathbb{C} : \mathrm{Im}\,z > 0\}$ bounded
+the open upper half-plane $\mathbb{R}^2_+ \cong \{z \in \mathbb{C}: \mathrm{Im}\,z > 0\}$ bounded
 by an impermeable slip wall $\mathrm{Im}\,z = 0$. Reflecting each vortex at $z_k$ with circulation
 $\Gamma_k$ to an opposite-signed mirror image at $\overline{z_k}$ with circulation $-\Gamma_k$
 embeds upper half-plane Routh–Kirchhoff vortex dynamics into whole-plane Kirchhoff dynamics on
@@ -21,7 +21,7 @@ horizontal translation of a single half-plane vortex.
 ## Main declarations
 
 * `TauCeti.PDE.IsUpperHalfPlaneVortexConfig`, `TauCeti.PDE.upperHalfPlaneConfigSet`: collision-free
-  configurations $z : \iota \to \mathbb{C}$ in the open upper half-plane $\mathrm{Im}\,z_j > 0$,
+  configurations $z: \iota \to \mathbb{C}$ in the open upper half-plane $\mathrm{Im}\,z_j > 0$,
   forming an open subset of $\mathbb{C}^\iota$ when $\iota$ is finite.
 * `TauCeti.PDE.mirrorCirculation`, `TauCeti.PDE.mirrorConfig`: doubled circulation tuple
   $(\Gamma, -\Gamma)$ and reflected position tuple $(z, \overline{z})$ on $\iota \oplus \iota$.
@@ -51,14 +51,14 @@ horizontal translation of a single half-plane vortex.
 
 ## Source correspondence
 
-* `\label{sec:hpv-overview}`, `\label{sec:hpv-half-plane-vortex}` — module overview and upper
+* — module overview and upper
   half-plane method-of-images setup.
-* `\label{def:hpv-half-plane-vortex}` — `TauCeti.PDE.IsUpperHalfPlaneVortexConfig`,
+* — `TauCeti.PDE.IsUpperHalfPlaneVortexConfig`,
   `TauCeti.PDE.upperHalfPlaneConfigSet`, `TauCeti.PDE.mirrorCirculation`,
   `TauCeti.PDE.mirrorConfig`, `TauCeti.PDE.halfPlaneVortexVelocity`,
   `TauCeti.PDE.halfPlaneVortexVelocity_eq_sum_erase`, `TauCeti.PDE.IsHalfPlaneVortexTrajectoryOn`,
   `TauCeti.PDE.halfPlaneVortexHamiltonian`, `TauCeti.PDE.halfPlaneImpulse`.
-* `\label{thm:hpv-half-plane-hamiltonian}` — `TauCeti.PDE.conj_planarBiotSavartKernel`,
+* — `TauCeti.PDE.conj_planarBiotSavartKernel`,
   `TauCeti.PDE.isOpen_upperHalfPlaneConfigSet`,
   `TauCeti.PDE.IsUpperHalfPlaneVortexConfig.pairwise_ne_mirrorConfig`,
   `TauCeti.PDE.halfPlaneVortexVelocity_eq_kirchhoffVelocity_mirror_inl`,
@@ -76,10 +76,15 @@ horizontal translation of a single half-plane vortex.
   `TauCeti.PDE.linearImpulse_mirrorConfig`,
   `TauCeti.PDE.IsHalfPlaneVortexTrajectoryOn.halfPlaneImpulse_eq`,
   `TauCeti.PDE.IsHalfPlaneVortexTrajectoryOn.halfPlaneVortexHamiltonian_eq`.
-* `\label{prop:hpv-single-half-plane-vortex}` — `TauCeti.PDE.singleHalfPlaneVortex`,
+* — `TauCeti.PDE.singleHalfPlaneVortex`,
   `TauCeti.PDE.isHalfPlaneVortexTrajectoryOn_singleHalfPlaneVortex`,
   `TauCeti.PDE.norm_deriv_singleHalfPlaneVortex`,
   `TauCeti.PDE.not_isHalfPlaneVortexTrajectoryOn_const_single`.
+
+## References
+
+* Boris Khesin, Hanchun Wang, *The Golden Ratio and Hydrodynamics*, arXiv:2104.02225 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -173,7 +178,7 @@ theorem isOpen_upperHalfPlaneConfigSet [Finite ι] :
   · exact isOpen_iInter_of_finite fun j ↦
       isOpen_lt continuous_const (Complex.continuous_im.comp (continuous_apply j))
   · exact isOpen_iInter_of_finite fun j ↦ isOpen_iInter_of_finite fun k ↦
-      isOpen_ne_fun (continuous_apply j) (continuous_apply k.1)
+      isOpen_ne_fun (continuous_apply j) (continuous_apply k.val)
 
 /-- Doubled mirror circulation tuple $(\Gamma, -\Gamma) : \iota \oplus \iota \to \mathbb{R}$
 assigning $-\Gamma_j$ to the reflected image of vortex $j$. -/

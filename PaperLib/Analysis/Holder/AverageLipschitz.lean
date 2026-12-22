@@ -70,6 +70,11 @@ hierarchy (`1 = 1 = 1`) and strict separation of all three functionals (`1 < 2 <
   `PaperLib.MeasureTheory.strongAvgLipschitz_unitInterval_sqrt_le_two`,
   `PaperLib.MeasureTheory.weakAvgLipschitz_unitInterval_sqrt`: sharpness and separation witnesses
   on `unitInterval`.
+
+## References
+
+* Ariel Elperin, Aryeh Kontorovich, *Bounded variation separates weak and strong average
+  Lipschitz*, arXiv:2506.16930 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -752,7 +757,7 @@ slope equal to `1`. -/
 @[simp] theorem Metric.globalLocalSlope_unitInterval_coe (x : unitInterval) :
     Metric.globalLocalSlope (fun y : unitInterval ↦ (y : ℝ)) x = 1 := by
   refine le_antisymm
-    (Metric.globalLocalSlope_le_of_lipschitzWith (LipschitzWith.subtype_val unitInterval) x) ?_
+    (Metric.globalLocalSlope_le_of_lipschitzWith (LipschitzWith.subtypeVal unitInterval) x) ?_
   by_cases hx0 : x = 0
   · have h10 : (1 : unitInterval) ≠ x := hx0 ▸ one_ne_zero
     have hquot : edist (x : ℝ) ((1 : unitInterval) : ℝ) / edist x (1 : unitInterval) = 1 :=
@@ -825,7 +830,7 @@ theorem Metric.globalLocalSlope_unitInterval_sqrt_of_pos {x : unitInterval} (hx 
     have hdiff : |(x : ℝ) - (y : ℝ)| =
         |Real.sqrt (x : ℝ) - Real.sqrt (y : ℝ)| * (Real.sqrt (x : ℝ) + Real.sqrt (y : ℝ)) := by
       calc |(x : ℝ) - (y : ℝ)| = |Real.sqrt (x : ℝ) ^ 2 - Real.sqrt (y : ℝ) ^ 2| := by
-            rw [Real.sq_sqrt hx.le, Real.sq_sqrt y.2.1]
+            rw [Real.sq_sqrt hx.le, Real.sq_sqrt y.property.1]
         _ = |(Real.sqrt (x : ℝ) - Real.sqrt (y : ℝ)) *
               (Real.sqrt (x : ℝ) + Real.sqrt (y : ℝ))| := by ring_nf
         _ = |Real.sqrt (x : ℝ) - Real.sqrt (y : ℝ)| *
@@ -867,7 +872,7 @@ theorem MeasureTheory.strongAvgLipschitz_unitInterval_sqrt :
     refine Filter.eventuallyEq_iff_exists_mem.mpr ⟨({0}ᶜ : Set unitInterval), ?_, fun x hx ↦ ?_⟩
     · rw [mem_ae_iff, compl_compl]
       exact measure_singleton (0 : unitInterval)
-    · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.2.1 fun h ↦ hx (Subtype.ext h.symm)
+    · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.property.1 fun h ↦ hx (Subtype.ext h.symm)
       rw [Metric.globalLocalSlope_unitInterval_sqrt_of_pos hx_pos]
       dsimp [g]
       congr 1
@@ -884,7 +889,7 @@ theorem MeasureTheory.strongAvgLipschitz_unitInterval_sqrt :
   calc strongAvgLipschitz (fun x : unitInterval ↦ Real.sqrt (x : ℝ)) volume
     _ = ∫⁻ x : unitInterval, g (x : ℝ) ∂volume := lintegral_congr_ae hae
     _ = ∫⁻ t in Set.Icc (0 : ℝ) 1, g t ∂volume :=
-      unitInterval.measurePreserving_coe.lintegral_comp hg_meas
+      unitInterval.measurePreserving_subtypeVal.lintegral_comp hg_meas
     _ = ∫⁻ t in Set.Ioc (0 : ℝ) 1, g t ∂volume :=
       setLIntegral_congr Ioc_ae_eq_Icc.symm
     _ = ENNReal.ofReal (∫ t in Set.Ioc (0 : ℝ) 1, t ^ (-1 / 2 : ℝ) ∂volume) :=
@@ -926,8 +931,8 @@ separation `weakAvgLipschitz < strongAvgLipschitz < eLipschitzSeminorm` (`1 < 2 
           Set.Iic u := by
         intro x hx; rw [mem_ofPred_eq] at hx
         by_cases hx0 : x = 0
-        · exact hx0 ▸ u.2.1
-        · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.2.1 fun h ↦ hx0 (Subtype.ext h.symm)
+        · exact hx0 ▸ u.property.1
+        · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.property.1 fun h ↦ hx0 (Subtype.ext h.symm)
           rw [Metric.globalLocalSlope_unitInterval_sqrt_of_pos hx_pos] at hx
           have hsqrt_le : Real.sqrt (x : ℝ) ≤ t⁻¹ := (le_inv_comm₀ ht (Real.sqrt_pos.mpr hx_pos)).mp
             ((ENNReal.ofReal_le_ofReal_iff (inv_nonneg.mpr (Real.sqrt_nonneg _))).mp hx)
@@ -949,10 +954,10 @@ separation `weakAvgLipschitz < strongAvgLipschitz < eLipschitzSeminorm` (`1 < 2 
       ext x; simp only [mem_ofPred_eq, mem_univ, iff_true]
       by_cases hx0 : x = 0
       · simp [hx0, f]
-      · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.2.1 fun h ↦ hx0 (Subtype.ext h.symm)
+      · have hx_pos : 0 < (x : ℝ) := lt_of_le_of_ne x.property.1 fun h ↦ hx0 (Subtype.ext h.symm)
         rw [Metric.globalLocalSlope_unitInterval_sqrt_of_pos hx_pos]
         exact ENNReal.ofReal_le_ofReal
-          ((one_le_inv₀ (Real.sqrt_pos.mpr hx_pos)).mpr (Real.sqrt_le_one.mpr x.2.2))
+          ((one_le_inv₀ (Real.sqrt_pos.mpr hx_pos)).mpr (Real.sqrt_le_one.mpr x.property.2))
     have h1 := mul_measure_ge_le_eWeakL1Norm (Metric.globalLocalSlope f) volume zero_lt_one
     rwa [huniv, ENNReal.ofReal_one, measure_univ, mul_one] at h1
 

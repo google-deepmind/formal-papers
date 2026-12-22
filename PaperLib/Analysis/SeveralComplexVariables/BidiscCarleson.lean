@@ -28,6 +28,12 @@ embedding constant $K C$ where $K > 0$ depends only on $a$.
 * `Complex.lintegral_bidisc_le_of_carleson`:
   two-dimensional Carleson measure embedding theorem for $A^2_a(\mathbb{D}^2)$ ($a > -1$) via
   product polar Whitney decompositions and bounded-overlap subharmonic mean-value estimates.
+
+## References
+
+* Athanasios Beslikas, *Composition Operators and Rational Inner Functions II: Boundedness
+  between two different Bergman Spaces*, arXiv:2509.04366 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section

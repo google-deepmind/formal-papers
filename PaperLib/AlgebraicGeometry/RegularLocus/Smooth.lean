@@ -1,9 +1,14 @@
 module
 
 public import PaperLib.AlgebraicGeometry.RegularLocus.Basic
+public import TauCeti.RingTheory.RegularLocalRing.Smooth
+public import TauCeti.RingTheory.Smooth.Regular
 
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus
-import TauCeti.RingTheory.RegularLocalRing.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 import TauCeti.RingTheory.Smooth.Field
 
 /-!
@@ -14,11 +19,11 @@ schemes, establishes generic regularity on arbitrary reduced rings and schemes w
 assumptions, and proves that the singular locus of a locally Noetherian normal scheme has
 codimension at least two.
 
-Over any regular ring `R` or regular scheme `S`, the relative smooth locus of a finitely presented
-algebra or morphism locally of finite presentation is contained in the regular locus. Over a field
-`k`, the smooth locus and regular locus agree at every prime or point whose residue field is
-formally smooth over `k`; in particular, over a perfect field `k`, the two loci coincide globally
-and the regular locus of any finite-type algebra or locally finite-type scheme over `k` is open.
+Over any regular scheme `S`, the relative smooth locus of a morphism locally of finite presentation
+is contained in the regular locus. Over a field `k`, the smooth locus and regular locus agree at
+every point whose residue field is formally smooth over `k`; in particular, over a perfect field
+`k`, the two loci coincide globally and the regular locus of any finite-type algebra or locally
+finite-type scheme over `k` is open.
 
 Independently of any base field or Noetherian hypothesis, localizing a reduced commutative ring at
 a minimal prime produces a field, whence every minimal prime lies in the regular locus and the
@@ -29,13 +34,11 @@ ring stalk and therefore lies in the regular locus, so every singular point has 
 
 ## Main declarations
 
-* `TauCeti.Excellence.smoothLocus_subset_regularLocus` and
-  `AlgebraicGeometry.Scheme.Hom.smoothLocus_subset_regularLocus`: inclusion of the relative smooth
+* `AlgebraicGeometry.Scheme.Hom.smoothLocus_subset_regularLocus`: inclusion of the relative smooth
   locus in the regular locus over a regular base.
-* `TauCeti.Excellence.mem_smoothLocus_iff_mem_regularLocus`,
-  `TauCeti.Excellence.smoothLocus_eq_regularLocus_of_perfectField`, and
+* `TauCeti.Excellence.smoothLocus_eq_regularLocus_of_perfectField` and
   `TauCeti.Excellence.isOpen_regularLocus_of_finiteType_of_perfectField`: comparison of smooth and
-  regular loci for algebras over fields and openness over perfect fields.
+  regular loci for algebras over perfect fields and openness of the regular locus.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_iff_mem_regularLocus`,
   `AlgebraicGeometry.Scheme.Hom.smoothLocus_eq_regularLocus_of_perfectField`, and
   `AlgebraicGeometry.Scheme.Hom.isOpen_regularLocus_of_perfectField`: comparison of smooth and
@@ -61,39 +64,12 @@ namespace TauCeti.Excellence
 
 section SmoothLocus
 
-/-- For a finitely presented algebra `A` over a regular ring `R`, the relative smooth locus
-`Algebra.smoothLocus R A` is contained in `regularLocus A`. -/
-theorem smoothLocus_subset_regularLocus {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [IsRegularRing R] [Algebra.FinitePresentation R A] :
-    Algebra.smoothLocus R A ⊆ regularLocus A := by
-  intro p hp
-  have : Algebra.IsSmoothAt R p.asIdeal := hp
-  exact mem_regularLocus.mpr
-    (TauCeti.isRegularLocalRing_localization_of_isSmoothAt (R := R) p.asIdeal)
-
-/-- Let `A` be an algebra essentially of finite type over a field `k`. At a prime `p` of `A` whose
-residue field `κ(p)` is formally smooth over `k`, membership in `Algebra.smoothLocus k A` is
-equivalent to membership in `regularLocus A`. -/
-theorem mem_smoothLocus_iff_mem_regularLocus (k : Type*) [Field k] {A : Type*} [CommRing A]
-    [Algebra k A] [Algebra.EssFiniteType k A] {p : PrimeSpectrum A}
-    [Algebra.FormallySmooth k (IsLocalRing.ResidueField (Localization.AtPrime p.asIdeal))] :
-    p ∈ Algebra.smoothLocus k A ↔ p ∈ regularLocus A := by
-  have : Algebra.EssFiniteType A (Localization.AtPrime p.asIdeal) :=
-    .of_isLocalization _ p.asIdeal.primeCompl
-  have : Algebra.EssFiniteType k (Localization.AtPrime p.asIdeal) := .comp k A _
-  rw [mem_regularLocus]
-  refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
-  · have : Algebra.FormallySmooth k (Localization.AtPrime p.asIdeal) := hp
-    exact TauCeti.IsRegularLocalRing.of_formallySmooth (R := k)
-  · exact TauCeti.formallySmooth_of_isRegularLocalRing (k := k)
-
 /-- Over a perfect field `k`, the relative smooth locus of any `k`-algebra `A` essentially of
 finite type coincides with `regularLocus A`. -/
 theorem smoothLocus_eq_regularLocus_of_perfectField (k : Type*) [Field k] [PerfectField k]
     (A : Type*) [CommRing A] [Algebra k A] [Algebra.EssFiniteType k A] :
-    Algebra.smoothLocus k A = regularLocus A := by
-  ext p
-  exact mem_smoothLocus_iff_mem_regularLocus k
+    Algebra.smoothLocus k A = regularLocus A :=
+  (regularLocus_eq_smoothLocus k).symm
 
 /-- For any algebra `A` of finite type over a perfect field `k`, the regular locus `regularLocus A`
 is open in `PrimeSpectrum A`. -/

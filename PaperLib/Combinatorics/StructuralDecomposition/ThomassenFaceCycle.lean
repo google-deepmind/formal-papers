@@ -479,7 +479,7 @@ theorem exists_outer_vertex_fan [Finite V] {G : SimpleGraph V}
         have : c * cross2D e₀ (D.ν w_last - D.ν z) < 0 := mul_neg_of_neg_of_pos hneg hcr_fl
         linarith
       · have harg_eq : (D.ν v - D.ν z).arg = e₀.arg := by
-          rw [hc, Complex.real_smul, Complex.arg_real_mul _ hpos]
+          rw [hc, Complex.real_smul, Complex.arg_ofReal_mul hpos]
         exact hvf (arg_inj_on_neighbors D.planar hzv hzw_first harg_eq)
     have hgt2 : 0 < cross2D (D.ν v - D.ν z) (D.ν w_last - D.ν z) := by
       refine lt_of_le_of_ne hge2 (Ne.symm fun h0 ↦ ?_)
@@ -496,7 +496,7 @@ theorem exists_outer_vertex_fan [Finite V] {G : SimpleGraph V}
         have : c * cross2D e₀ (D.ν w_last - D.ν z) < 0 := mul_neg_of_neg_of_pos hneg hcr_fl
         linarith
       · have harg_eq : (D.ν v - D.ν z).arg = (D.ν w_last - D.ν z).arg := by
-          rw [hc, Complex.real_smul, Complex.arg_real_mul _ hpos]
+          rw [hc, Complex.real_smul, Complex.arg_ofReal_mul hpos]
         exact hvl (arg_inj_on_neighbors D.planar hzv hzw_last harg_eq)
     have hφv : 0 < φ v ∧ φ v < Real.pi := by
       apply arg_pos_and_lt_pi_of_im_pos

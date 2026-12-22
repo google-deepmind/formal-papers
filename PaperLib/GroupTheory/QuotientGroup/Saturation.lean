@@ -576,32 +576,32 @@ def liftNormalIsolatorEquiv (H : Subgroup G) :
     (G ⧸ H.normalIsolator →* Q) ≃ {φ : G →* Q // H ≤ φ.ker} where
   toFun ψ := ⟨ψ.comp (QuotientGroup.mk' H.normalIsolator), fun g hg ↦ by
     simp [(QuotientGroup.eq_one_iff g).mpr (H.le_normalIsolator hg)]⟩
-  invFun φ := liftNormalIsolator H φ.1 φ.2
+  invFun φ := liftNormalIsolator H φ.val φ.property
   left_inv _ := (liftNormalIsolator_unique _ rfl).symm
-  right_inv φ := Subtype.ext (liftNormalIsolator_comp_mk' H φ.1 φ.2)
+  right_inv φ := Subtype.ext (liftNormalIsolator_comp_mk' H φ.val φ.property)
 
 /-- Definitional unfolding of `QuotientGroup.liftNormalIsolatorEquiv`. -/
 theorem liftNormalIsolatorEquiv_def (H : Subgroup G) :
     (liftNormalIsolatorEquiv H : (G ⧸ H.normalIsolator →* Q) ≃ {φ : G →* Q // H ≤ φ.ker}) =
       { toFun := fun ψ ↦ ⟨ψ.comp (QuotientGroup.mk' H.normalIsolator), fun g hg ↦ by
           simp [(QuotientGroup.eq_one_iff g).mpr (H.le_normalIsolator hg)]⟩
-        invFun := fun φ ↦ liftNormalIsolator H φ.1 φ.2
+        invFun := fun φ ↦ liftNormalIsolator H φ.val φ.property
         left_inv := fun _ ↦ (liftNormalIsolator_unique _ rfl).symm
-        right_inv := fun φ ↦ Subtype.ext (liftNormalIsolator_comp_mk' H φ.1 φ.2) } :=
+        right_inv := fun φ ↦ Subtype.ext (liftNormalIsolator_comp_mk' H φ.val φ.property) } :=
   rfl
 
 /-- Applying `QuotientGroup.liftNormalIsolatorEquiv H` to `ψ` yields
 `ψ.comp (QuotientGroup.mk' H.normalIsolator)`. -/
 @[simp, grind =]
 theorem liftNormalIsolatorEquiv_apply (H : Subgroup G) (ψ : G ⧸ H.normalIsolator →* Q) :
-    (liftNormalIsolatorEquiv H ψ).1 = ψ.comp (QuotientGroup.mk' H.normalIsolator) :=
+    (liftNormalIsolatorEquiv H ψ).val = ψ.comp (QuotientGroup.mk' H.normalIsolator) :=
   rfl
 
 /-- Applying `(QuotientGroup.liftNormalIsolatorEquiv H).symm` to `φ` yields
 `liftNormalIsolator H φ.1 φ.2`. -/
 @[simp, grind =]
 theorem liftNormalIsolatorEquiv_symm_apply (H : Subgroup G) (φ : {φ : G →* Q // H ≤ φ.ker}) :
-    (liftNormalIsolatorEquiv H).symm φ = liftNormalIsolator H φ.1 φ.2 :=
+    (liftNormalIsolatorEquiv H).symm φ = liftNormalIsolator H φ.val φ.property :=
   rfl
 
 end Group

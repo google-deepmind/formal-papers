@@ -31,6 +31,11 @@ alphabets used in the Stein-regime and Shimokawa–Han–Amari achievability pro
   `PaperLib.InformationTheory.card_filter_jointEntropy_le`,
   `PaperLib.InformationTheory.card_filter_vecTypicalSet_le`: combinatorial bounds on conditional
   and entropy-constrained type classes.
+
+## References
+
+* Shun Watanabe, *On Sub-optimality of Random Binning for Distributed Hypothesis Testing*,
+  arXiv:2201.13005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ $\beta_n : A_\infty \to A_n$.
   `CStarAlgebra.not_isContinuousField_lp_onePoint_nat`,
   `CStarAlgebra.not_isContinuousField_const_Icc`, `CStarAlgebra.not_isContinuousField_const_real`,
   `CStarAlgebra.not_isContinuousField_restrict_Ioo`: positive and negative sharpness witnesses.
+
+## References
+
+* V. Manuilov, *A continuous field of Roe algebras*, arXiv:2312.09363 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -356,7 +361,7 @@ theorem IsContinuousField.eq_zero_of_dense (h : IsContinuousField T A fiber π) 
 /-- For a continuous field of $C^*$-algebras, `lpStarAlgHom π` is injective. -/
 theorem IsContinuousField.lpStarAlgHom_injective (h : IsContinuousField T A fiber π) :
     Function.Injective (lpStarAlgHom π) :=
-  fun _ _ hab ↦ h.eq_of_forall fun t ↦ congrFun (congrArg Subtype.val hab) t
+  fun _ _ hab ↦ h.eq_of_forall fun t ↦ DFunLike.congr_fun hab t
 
 /-- For a continuous field of $C^*$-algebras, `lpStarAlgHom π` is an isometry into `lp fiber ∞`. -/
 theorem IsContinuousField.isometry_lpStarAlgHom (h : IsContinuousField T A fiber π) :
@@ -382,7 +387,7 @@ theorem IsContinuousField.norm_eq_sSup_of_compactSpace [CompactSpace T]
       map_mul' x y := lp.ext <| funext fun t ↦ map_mul (π t) x y
       map_star' x := lp.ext <| funext fun t ↦ map_star (π t) x }
   have hΦ_inj : Function.Injective Φ :=
-    fun x y hxy ↦ h.eq_of_forall fun t ↦ congrFun (congrArg Subtype.val hxy) t
+    fun x y hxy ↦ h.eq_of_forall fun t ↦ DFunLike.congr_fun hxy t
   rw [← NonUnitalStarAlgHom.norm_map Φ hΦ_inj a, lp.norm_eq_ciSup]; rfl
 
 /-- Over a compact nonempty base $T$, the section norm is attained at some fiber $t \in T$. -/
@@ -420,7 +425,7 @@ theorem isContinuousField_iff_zeroAtInfty_smul [LocallyCompactSpace T] [T2Space 
   refine ⟨hsurj, hfaith, hcont, hzero, fun x hx0 hloc ↦ ?_⟩
   have hΦ_inj : Function.Injective (lpStarAlgHom π) := fun a b hab ↦
     sub_eq_zero.mp <| hfaith (a - b) fun t ↦ by
-      have ht : π t a = π t b := congrFun (congrArg Subtype.val hab) t
+      have ht : π t a = π t b := DFunLike.congr_fun hab t
       rw [map_sub, ht, sub_self]
   have hΦ_iso : Isometry (lpStarAlgHom π) := NonUnitalStarAlgHom.isometry (lpStarAlgHom π) hΦ_inj
   -- Step 1: `x` is bounded, hence defines an element of `lp fiber ∞`.
@@ -481,25 +486,25 @@ theorem isContinuousField_iff_zeroAtInfty_smul [LocallyCompactSpace T] [T2Space 
       · exact hf01 _ s
       · exact ⟨le_rfl, zero_le_one⟩
     let φ_real : Fin m → T → ℝ := fun i s ↦
-      g i.1 s * ∏ j ∈ Finset.range i.1, (1 - g j s)
+      g i.val s * ∏ j ∈ Finset.range i.val, (1 - g j s)
     have hφ_cont : ∀ i : Fin m, Continuous (φ_real i) := fun i ↦ by
       dsimp only [φ_real]
-      have hprod : Continuous fun s ↦ ∏ j ∈ Finset.range i.1, (1 - g j s) := by
-        induction i.1 with
+      have hprod : Continuous fun s ↦ ∏ j ∈ Finset.range i.val, (1 - g j s) := by
+        induction i.val with
         | zero => simpa using continuous_const
         | succ k ih =>
           have hstep : Continuous fun s ↦
               (∏ j ∈ Finset.range k, (1 - g j s)) * (1 - g k s) :=
             ih.mul (continuous_const.sub (g k).continuous)
           simpa only [Finset.prod_range_succ] using hstep
-      exact (g i.1).continuous.mul hprod
+      exact (g i.val).continuous.mul hprod
     have hφ_nonneg : ∀ (i : Fin m) (s : T), 0 ≤ φ_real i s := fun i s ↦
-      mul_nonneg (hg01 i.1 s).1 <| Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (hg01 j s).2
+      mul_nonneg (hg01 i.val s).1 <| Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (hg01 j s).2
     have hφ_zero_of_notMem : ∀ (i : Fin m) (s : T),
         s ∉ tsupport (f_loc (L.get i)) → φ_real i s = 0 := by
       intro i s hs
       have h0 : f_loc (L.get i) s = 0 := image_eq_zero_of_notMem_tsupport hs
-      have hg0 : g i.1 s = 0 := by dsimp only [g]; rw [dite_eq_left i.2]; exact h0
+      have hg0 : g i.val s = 0 := by dsimp only [g]; rw [dite_eq_left i.isLt]; exact h0
       simp [φ_real, hg0]
     let φ_c0 : Fin m → C₀(T, ℂ) := fun i ↦
       { toFun := fun s ↦ (φ_real i s : ℂ)
@@ -542,9 +547,9 @@ theorem isContinuousField_iff_zeroAtInfty_smul [LocallyCompactSpace T] [T2Space 
       have hrem_le : ‖(r : ℂ) • x s‖ ≤ r * (ε / 2) := by
         by_cases hsK : s ∈ K
         · obtain ⟨i₀, hi₀⟩ := hL_cover s hsK
-          have hg1 : g i₀.1 s = 1 := by
-            dsimp only [g]; rw [dite_eq_left i₀.2]; exact hf1 (L.get i₀) hi₀
-          have hr0 : r = 0 := Finset.prod_eq_zero (Finset.mem_range.mpr i₀.2) <| by
+          have hg1 : g i₀.val s = 1 := by
+            dsimp only [g]; rw [dite_eq_left i₀.isLt]; exact hf1 (L.get i₀) hi₀
+          have hr0 : r = 0 := Finset.prod_eq_zero (Finset.mem_range.mpr i₀.isLt) <| by
             simp [hg1]
           simp [hr0]
         · rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg hprod_mem.1]
@@ -564,7 +569,7 @@ theorem isContinuousField_iff_zeroAtInfty_smul [LocallyCompactSpace T] [T2Space 
   have hclosed : IsClosed (Set.range (lpStarAlgHom π)) :=
     hΦ_iso.isUniformInducing.isComplete_range.isClosed
   obtain ⟨a, ha⟩ := hclosed.closure_subset hx_mem_closure
-  exact ⟨a, fun t ↦ congrFun (congrArg Subtype.val ha) t⟩
+  exact ⟨a, fun t ↦ DFunLike.congr_fun ha t⟩
 
 end StructuralProperties
 
@@ -756,7 +761,7 @@ instance isClosed_asymptoticZeroIdeal :
     filter_upwards [(Metric.tendsto_nhds.mp ha.2) (ε / 2) (half_pos hε)] with n han
     rw [Real.dist_0_eq_abs, abs_norm] at han ⊢
     have hle : ‖x n‖ ≤ ‖x - a‖ + ‖a n‖ := by
-      simpa only [lp.coeFn_sub, Pi.sub_apply, sub_add_cancel] using
+      simpa only [FunLike.coe_sub, Pi.sub_apply, sub_add_cancel] using
         (norm_add_le ((x - a) n) (a n)).trans
           (add_le_add (lp.norm_apply_le_norm ENNReal.top_ne_zero (x - a) n) le_rfl)
     exact hle.trans_lt ((add_lt_add (dist_eq_norm x a ▸ hxa) han).trans_eq (add_halves ε))
@@ -1012,7 +1017,7 @@ instance isClosed_asymptoticFieldSubalgebra :
 
 /-- Coordinate evaluation $*$-homomorphism $\pi_t : A \to \mathcal{A}_t$ on
 `asymptoticFieldSubalgebra`. -/
-def asymptoticFieldEval (t : OnePoint ℕ) :
+noncomputable def asymptoticFieldEval (t : OnePoint ℕ) :
     asymptoticFieldSubalgebra β hcontr hstar hmul →⋆ₙₐ[ℂ] AsymptoticFiber A_nat A_infty t where
   toFun x := (x : lp (AsymptoticFiber A_nat A_infty) ∞) t
   map_smul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl
@@ -1056,7 +1061,7 @@ theorem mem_ker_asymptoticFieldEval_infty_iff
       (x : lp (AsymptoticFiber A_nat A_infty) ∞) ∈ asymptoticZeroIdeal A_nat A_infty := by
   rw [TwoSidedIdeal.mem_ker, asymptoticFieldEval_apply]
   refine ⟨fun hx0 ↦ ?_, fun hxJ ↦ (mem_asymptoticZeroIdeal_iff.mp hxJ).1⟩
-  have hsub := (sub_asymptoticSection_mem_asymptoticZeroIdeal_iff β hcontr).mp x.2
+  have hsub := (sub_asymptoticSection_mem_asymptoticZeroIdeal_iff β hcontr).mp x.property
   let S : A_infty := (x : lp (AsymptoticFiber A_nat A_infty) ∞) OnePoint.infty
   have h0 : asymptoticSection β hcontr S = 0 := by rw [show S = 0 from hx0, map_zero]
   change (x : lp (AsymptoticFiber A_nat A_infty) ∞) - asymptoticSection β hcontr S ∈ _ at hsub
@@ -1078,18 +1083,18 @@ theorem exists_mem_asymptoticFieldSubalgebra_of_locally_approx
     rw [Metric.tendsto_nhds]
     intro ε hε
     obtain ⟨a, ha⟩ := hloc OnePoint.infty (ε / 3) (by positivity)
-    have hainf : ‖x OnePoint.infty - a.1 OnePoint.infty‖ < ε / 3 := ha.self_of_nhds
+    have hainf : ‖x OnePoint.infty - a.val OnePoint.infty‖ < ε / 3 := ha.self_of_nhds
     have ha_sub : Tendsto
-        (fun n : ℕ ↦ ‖(a.1 - asymptoticSection β hcontr (a.1 OnePoint.infty)) n‖) atTop (𝓝 0) :=
-      (mem_asymptoticFieldSubalgebra_iff β hcontr hstar hmul).mp a.2
-    let b_a := asymptoticSection β hcontr (a.1 OnePoint.infty)
+        (fun n : ℕ ↦ ‖(a.val - asymptoticSection β hcontr (a.val OnePoint.infty)) n‖) atTop (𝓝 0) :=
+      (mem_asymptoticFieldSubalgebra_iff β hcontr hstar hmul).mp a.property
+    let b_a := asymptoticSection β hcontr (a.val OnePoint.infty)
     filter_upwards [hcoe.eventually ha,
       (Metric.tendsto_nhds.mp ha_sub) (ε / 3) (by positivity)] with n hn1 hn2
     rw [Real.dist_0_eq_abs, abs_norm] at hn2 ⊢
     have hdecomp : x n - b_inf n =
-        (x n - a.1 n) + (a.1 n - b_a n) + (b_a n - b_inf n) := by abel
-    have hcontr_n : ‖b_a n - b_inf n‖ ≤ ‖x OnePoint.infty - a.1 OnePoint.infty‖ := by
-      let S_a : A_infty := a.1 OnePoint.infty
+        (x n - a.val n) + (a.val n - b_a n) + (b_a n - b_inf n) := by abel
+    have hcontr_n : ‖b_a n - b_inf n‖ ≤ ‖x OnePoint.infty - a.val OnePoint.infty‖ := by
+      let S_a : A_infty := a.val OnePoint.infty
       let S_x : A_infty := x OnePoint.infty
       have hsub_sec : b_a - b_inf = asymptoticSection β hcontr (S_a - S_x) :=
         (map_sub (asymptoticSection β hcontr) S_a S_x).symm
@@ -1099,13 +1104,13 @@ theorem exists_mem_asymptoticFieldSubalgebra_of_locally_approx
             lp.norm_apply_le_norm ENNReal.top_ne_zero (b_a - b_inf) (n : OnePoint ℕ)
         _ = ‖asymptoticSection β hcontr (S_a - S_x)‖ := congrArg norm hsub_sec
         _ = ‖S_a - S_x‖ := norm_asymptoticSection β hcontr (S_a - S_x)
-        _ = ‖x OnePoint.infty - a.1 OnePoint.infty‖ := norm_sub_rev S_a S_x
-    have hn1' : ‖x n - a.1 n‖ < ε / 3 := hn1
-    have hn2' : ‖a.1 n - b_a n‖ < ε / 3 := hn2
+        _ = ‖x OnePoint.infty - a.val OnePoint.infty‖ := norm_sub_rev S_a S_x
+    have hn1' : ‖x n - a.val n‖ < ε / 3 := hn1
+    have hn2' : ‖a.val n - b_a n‖ < ε / 3 := hn2
     calc ‖x n - b_inf n‖
-        = ‖(x n - a.1 n) + (a.1 n - b_a n) + (b_a n - b_inf n)‖ := congrArg norm hdecomp
-      _ ≤ ‖(x n - a.1 n) + (a.1 n - b_a n)‖ + ‖b_a n - b_inf n‖ := norm_add_le _ _
-      _ ≤ ‖x n - a.1 n‖ + ‖a.1 n - b_a n‖ + ‖x OnePoint.infty - a.1 OnePoint.infty‖ :=
+        = ‖(x n - a.val n) + (a.val n - b_a n) + (b_a n - b_inf n)‖ := congrArg norm hdecomp
+      _ ≤ ‖(x n - a.val n) + (a.val n - b_a n)‖ + ‖b_a n - b_inf n‖ := norm_add_le _ _
+      _ ≤ ‖x n - a.val n‖ + ‖a.val n - b_a n‖ + ‖x OnePoint.infty - a.val OnePoint.infty‖ :=
           add_le_add (norm_add_le _ _) hcontr_n
       _ < ε / 3 + ε / 3 + ε / 3 := by linarith
       _ = ε := by ring
@@ -1142,7 +1147,7 @@ theorem isContinuousField_asymptotic
   ⟨asymptoticFieldEval_surjective β hcontr hstar hmul,
    fun _ hx ↦ Subtype.ext (lp.ext <| funext hx),
    fun x ↦ (OnePoint.continuous_iff_from_nat _).mpr
-     (tendsto_norm_of_mem_asymptoticSectionSumSubspace hisom x.2),
+     (tendsto_norm_of_mem_asymptoticSectionSumSubspace hisom x.property),
    fun _ ↦ by rw [Filter.cocompact_eq_bot]; exact tendsto_bot,
    fun x _ hloc ↦ exists_mem_asymptoticFieldSubalgebra_of_locally_approx β hcontr hstar hmul x hloc⟩
 
@@ -1306,7 +1311,8 @@ theorem not_isContinuousField_asymptoticZeroMapAlgebra :
 
 /-- Coordinate evaluation $*$-homomorphism on $\ell^\infty(\mathbb{N} \cup \{\infty\},
 \mathbb{C})$. -/
-def lpOnePointNatEval (t : OnePoint ℕ) : lp (fun _ : OnePoint ℕ ↦ ℂ) ∞ →⋆ₙₐ[ℂ] ℂ where
+noncomputable def lpOnePointNatEval (t : OnePoint ℕ) :
+    lp (fun _ : OnePoint ℕ ↦ ℂ) ∞ →⋆ₙₐ[ℂ] ℂ where
   toFun x := x t
   map_smul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl
   map_mul' _ _ := rfl; map_star' _ := rfl
@@ -1338,7 +1344,7 @@ theorem not_isContinuousField_const_Icc :
       (fun _ ↦ NonUnitalStarAlgHom.id ℂ ℂ) := by
   intro hcf
   let φ : C(Set.Icc (0 : ℝ) 1, ℂ) :=
-    ⟨fun t ↦ (t.1 : ℂ), Complex.continuous_ofReal.comp continuous_subtype_val⟩
+    ⟨fun t ↦ (t.val : ℂ), Complex.continuous_ofReal.comp continuous_subtypeVal⟩
   obtain ⟨b, hb⟩ := hcf.exists_smul_continuousMap φ (1 : ℂ)
   have h0 : b = 0 := by simpa [φ] using hb ⟨0, left_mem_Icc.mpr zero_le_one⟩
   have h1 : b = 1 := by simpa [φ] using hb ⟨1, right_mem_Icc.mpr zero_le_one⟩
@@ -1357,7 +1363,8 @@ theorem not_isContinuousField_const_real :
 $(0, 1) \subset [0, 1]$ fails `IsContinuousField` (violating vanishing at infinity on $(0, 1)$). -/
 theorem not_isContinuousField_restrict_Ioo :
     ¬ IsContinuousField (Set.Ioo (0 : ℝ) 1) C(Set.Icc (0 : ℝ) 1, ℂ) (fun _ ↦ ℂ)
-      (fun t ↦ continuousMapEval (Set.Icc (0 : ℝ) 1) ℂ ⟨t.1, Ioo_subset_Icc_self t.2⟩) := by
+      (fun t ↦ continuousMapEval (Set.Icc (0 : ℝ) 1) ℂ ⟨t.val,
+        Ioo_subset_Icc_self t.property⟩) := by
   intro hcf
   have hnc : NoncompactSpace (Set.Ioo (0 : ℝ) 1) := by
     refine ⟨fun hcomp ↦ ?_⟩

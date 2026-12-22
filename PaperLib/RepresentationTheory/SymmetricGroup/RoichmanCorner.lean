@@ -14,7 +14,10 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Young.HookLength.Erase
 import TauCeti.Combinatorics.Young.HookLength.Formula
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 
 /-!
 # Corner-Probability Bounds and Two-Step Supermultiplicativity

@@ -32,6 +32,11 @@ Sormani--Vega null distance `nullDist τ_or τ` globally encode the Lipschitz ca
   criterion showing that a locally anti-Lipschitz time function encodes causality whenever every
   level set `τ ⁻¹' {a}` (`a ∈ range τ`) intersects every past-inextendible locally Lipschitz causal
   curve starting in `{q | a ≤ τ q}`.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

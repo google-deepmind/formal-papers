@@ -5,7 +5,8 @@ public import PaperLib.Analysis.Matrix.GrassmannMultiplier
 import PaperLib.Analysis.Matrix.CompactSVD
 import PaperLib.Analysis.Matrix.VanLoanGsvd
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 
 /-!
 # Principal Angles, Grassmann Geodesic Distance, Mirsky Bounds, and CS Decomposition
@@ -41,6 +42,12 @@ cosine–sine (CS) decomposition with its associated Grassmann geodesic frame on
   `Matrix.exists_grassmann_geodesic_frame`.
 * **Concrete low-dimensional examples**: `Matrix.principalAngles_witness_fin4_fin2` (`k ≤ d - k`
   regime), and `Matrix.principalAngles_witness_fin3_fin2` (`d - k < k` regime).
+
+## References
+
+* Xiaolu Wang, Jiang Hu, Hoi-To Wai, *Incremental Aggregation on the Grassmannian for
+  Asynchronous Eigenspace Computation*, arXiv:2608.04406 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open scoped InnerProductSpace
@@ -118,22 +125,14 @@ private lemma isUnit_iff_pos_singularValue_last {p : Type*} [Fintype p] [Decidab
     have hU₁ : IsUnit U₁ := isUnit_iff_exists_inv.mpr ⟨U₁ᵀ, mul_eq_one_comm.mp hU₁tU₁⟩
     have hV₁t : IsUnit V₁ᵀ := isUnit_iff_exists_inv.mpr ⟨V₁, hV₁tV₁⟩
     have hσ_pos : ∀ k : p, 0 < σ k := fun k ↦
-      lt_of_lt_of_le hpos (A.singularValue_antitone (by have := (e k).2; omega))
+      lt_of_lt_of_le hpos (A.singularValue_antitone (by have := (e k).isLt; omega))
     have hD : IsUnit (Matrix.diagonal σ) := isUnit_iff_exists_inv.mpr
       ⟨Matrix.diagonal (fun k ↦ (σ k)⁻¹), by
         rw [diagonal_mul_diagonal]
         convert diagonal_one (n := p) (α := ℝ) with k
         exact mul_inv_cancel₀ (hσ_pos k).ne'⟩
     rw [hA']; exact (hU₁.mul hD).mul hV₁t
-  · obtain ⟨B, hAB⟩ := isUnit_iff_exists_inv.mp hunit
-    have hsurj : Function.Surjective A.mulVecLin := fun y ↦
-      ⟨B.mulVecLin y, by
-        change A *ᵥ (B *ᵥ y) = y
-        rw [Matrix.mulVec_mulVec, hAB, Matrix.one_mulVec]⟩
-    have hrank : A.rank = Fintype.card p := by
-      change Module.finrank ℝ (LinearMap.range A.mulVecLin) = Fintype.card p
-      rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_pi]
-    rw [singularValue_pos_iff, hrank]
+  · rw [singularValue_pos_iff, A.rank_of_isUnit hunit]
     have hcard : 0 < Fintype.card p := Fintype.card_pos
     omega
 
@@ -584,7 +583,7 @@ theorem grassmannGeodesicDist_comm (X Y : Matrix n p ℝ) :
 
 @[simp] theorem grassmannGeodesicDistSq_self_of_mem_stiefelMatrixSet {X : Matrix n p ℝ}
     (hX : X ∈ stiefelMatrixSet n p) : grassmannGeodesicDistSq X X = 0 :=
-  Finset.sum_eq_zero fun i _ ↦ by rw [principalAngle_self_of_lt hX i.2, sq, mul_zero]
+  Finset.sum_eq_zero fun i _ ↦ by rw [principalAngle_self_of_lt hX i.isLt, sq, mul_zero]
 
 @[simp] theorem grassmannGeodesicDist_self_of_mem_stiefelMatrixSet {X : Matrix n p ℝ}
     (hX : X ∈ stiefelMatrixSet n p) : grassmannGeodesicDist X X = 0 := by
@@ -660,7 +659,7 @@ theorem grassmannGeodesicDist_le_sqrt_card_mul_principalAngle_last
       grassmannGeodesicDistSq X Y
           ≤ ∑ _ : Fin (Fintype.card p), principalAngle X Y (Fintype.card p - 1) ^ 2 :=
             Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (principalAngle_nonneg X Y i)
-              (principalAngle_monotone X Y (by have := i.2; omega)) 2
+              (principalAngle_monotone X Y (by have := i.isLt; omega)) 2
       _ = (Fintype.card p : ℝ) * principalAngle X Y (Fintype.card p - 1) ^ 2 := by
             rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   refine (sq_le_sq₀ (grassmannGeodesicDist_nonneg X Y)
@@ -908,7 +907,7 @@ theorem grassmannGeodesicDist_le_pi_div_two_mul_norm_sub_mul_orthogonal {d k : �
       grassmannGeodesicDistSq U U' := by
     rw [grassmannGeodesicDistSq_comm, grassmannGeodesicDistSq_fin]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [principalAngle_self_of_lt hU' (by simpa only [Fintype.card_fin] using i.2), sub_zero]
+    rw [principalAngle_self_of_lt hU' (by simpa only [Fintype.card_fin] using i.isLt), sub_zero]
   rw [hLHS] at h1
   refine (sq_le_sq₀ (grassmannGeodesicDist_nonneg U U')
     (mul_nonneg (by positivity) (norm_nonneg _))).mp ?_
@@ -994,7 +993,7 @@ private lemma col_eq_zero_of_gram_diag_zero {m p : ℕ} {W : Matrix (Fin m) (Fin
 private lemma isOrthonormalCols_activeCols {m p : ℕ} {W : Matrix (Fin m) (Fin p) ℝ}
     {s : Fin p → ℝ} (hW : Wᵀ * W = Matrix.diagonal (fun j ↦ s j ^ 2)) :
     (Matrix.of fun (l : Fin m) (j : ↥(Finset.univ.filter fun j : Fin p ↦ 0 < s j)) ↦
-      (s j.1)⁻¹ * W l j.1).IsOrthonormalCols := by
+      (s j.val)⁻¹ * W l j.val).IsOrthonormalCols := by
   rw [isOrthonormalCols_iff]; ext ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩
   have hj₁_pos : 0 < s j₁ := (Finset.mem_filter.mp hj₁).2
   have hw_entry : ∑ l : Fin m, W l j₁ * W l j₂ = (Matrix.diagonal (fun j ↦ s j ^ 2)) j₁ j₂ := by
@@ -1015,21 +1014,21 @@ private lemma exists_orthogonal_mul_rect_of_gram_eq_diag_sq {m p : ℕ} (hpm : p
     (hW : Wᵀ * W = Matrix.diagonal (fun j ↦ s j ^ 2)) :
     ∃ Q₂ : Matrix (Fin m) (Fin m) ℝ,
       Q₂ᵀ * Q₂ = 1 ∧ Q₂ * Q₂ᵀ = 1 ∧
-      W = Q₂ * Matrix.of (fun (r : Fin m) (j : Fin p) ↦ if r.1 = j.1 then s j else 0) := by
+      W = Q₂ * Matrix.of (fun (r : Fin m) (j : Fin p) ↦ if r.val = j.val then s j else 0) := by
   let S_pos : Finset (Fin p) := Finset.univ.filter fun j : Fin p ↦ 0 < s j
-  let U_pos : Matrix (Fin m) S_pos ℝ := Matrix.of fun i j ↦ (s j.1)⁻¹ * W i j.1
+  let U_pos : Matrix (Fin m) S_pos ℝ := Matrix.of fun i j ↦ (s j.val)⁻¹ * W i j.val
   have hU_pos : U_pos.IsOrthonormalCols := isOrthonormalCols_activeCols hW
   obtain ⟨U_perp, hU_perp, horth, _⟩ := exists_isOrthonormalCols_compl_of_fintype hU_pos
   let T : Finset (Fin m) := S_pos.map ⟨Fin.castLE hpm, Fin.castLE_injective hpm⟩
   let e₁_inv : S_pos ≃ T :=
-    { toFun := fun j ↦ ⟨Fin.castLE hpm j.1, Finset.mem_map_of_mem _ j.2⟩
+    { toFun := fun j ↦ ⟨Fin.castLE hpm j.val, Finset.mem_map_of_mem _ j.property⟩
       invFun := fun r ↦
-        have hrp : r.1.1 < p := by
-          rcases Finset.mem_map.mp r.2 with ⟨j, _, hjr⟩
-          rw [← hjr]; exact j.2
-        ⟨⟨r.1.1, hrp⟩, by
-          rcases Finset.mem_map.mp r.2 with ⟨j, hjS, hjr⟩
-          have hj_eq : (⟨r.1.1, hrp⟩ : Fin p) = j := Fin.ext (congrArg Fin.val hjr).symm
+        have hrp : r.val.val < p := by
+          rcases Finset.mem_map.mp r.property with ⟨j, _, hjr⟩
+          rw [← hjr]; exact j.isLt
+        ⟨⟨r.val.val, hrp⟩, by
+          rcases Finset.mem_map.mp r.property with ⟨j, hjS, hjr⟩
+          have hj_eq : (⟨r.val.val, hrp⟩ : Fin p) = j := Fin.ext (congrArg Fin.val hjr).symm
           rwa [hj_eq]⟩
       left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
@@ -1065,7 +1064,7 @@ private lemma exists_orthogonal_mul_rect_of_gram_eq_diag_sq {m p : ℕ} (hpm : p
   rw [Matrix.mul_apply]
   rw [Finset.sum_eq_single (Fin.castLE hpm j)
     (fun r _ hne ↦ by
-      have hval : r.1 ≠ j.1 := fun hv ↦ hne (Fin.ext hv)
+      have hval : r.val ≠ j.val := fun hv ↦ hne (Fin.ext hv)
       simp [hval])
     (fun h ↦ absurd (Finset.mem_univ _) h)]
   simp only [Matrix.of_apply, Fin.val_castLE, ↓reduceIte]
@@ -1094,7 +1093,7 @@ theorem exists_csDecomposition_of_le {k m : ℕ} (hkm : k ≤ m)
       Z₁ = Q₁ * Matrix.diagonal (fun i : Fin k ↦ Real.cos (Real.arccos (Z₁.singularValue i))) *
         Rᵀ ∧
       Z₂ = Q₂ * (Matrix.of fun (r : Fin m) (j : Fin k) ↦
-        if r.1 = j.1 then Real.sin (Real.arccos (Z₁.singularValue j)) else 0) * Rᵀ := by
+        if r.val = j.val then Real.sin (Real.arccos (Z₁.singularValue j)) else 0) * Rᵀ := by
   obtain ⟨Q₁, R, hQ₁t, hQ₁, hRt, hR, hZ₁⟩ := exists_square_svd Z₁
   let s : Fin k → ℝ := fun j ↦ Real.sin (Real.arccos (Z₁.singularValue j))
   have hs_nn : ∀ j : Fin k, 0 ≤ s j := fun j ↦
@@ -1109,7 +1108,7 @@ theorem exists_csDecomposition_of_le {k m : ℕ} (hkm : k ≤ m)
       (singularValue_le_one_of_gram_add_eq_one hGram j)).symm
   · calc
       Z₂ = (Z₂ * R) * Rᵀ := by rw [Matrix.mul_assoc, hR, Matrix.mul_one]
-      _ = Q₂ * (Matrix.of fun (r : Fin m) (j : Fin k) ↦ if r.1 = j.1 then s j else 0) * Rᵀ := by
+      _ = Q₂ * (Matrix.of fun (r : Fin m) (j : Fin k) ↦ if r.val = j.val then s j else 0) * Rᵀ := by
         rw [hZ₂R]
 
 /-- **CS decomposition (`m < k` regime)**: if `Z₁ : Matrix (Fin k) (Fin k) ℝ` and
@@ -1120,7 +1119,7 @@ columns `j = (k - m) + r`. -/
 theorem exists_csDecomposition_of_lt {k m : ℕ} (hmk : m < k)
     (Z₁ : Matrix (Fin k) (Fin k) ℝ) (Z₂ : Matrix (Fin m) (Fin k) ℝ)
     (hGram : Z₁ᵀ * Z₁ + Z₂ᵀ * Z₂ = 1) :
-    (∀ i : Fin k, i.1 < k - m →
+    (∀ i : Fin k, i.val < k - m →
       Z₁.singularValue i = 1 ∧ Real.arccos (Z₁.singularValue i) = 0) ∧
     ∃ (Q₁ R : Matrix (Fin k) (Fin k) ℝ) (Q₂ : Matrix (Fin m) (Fin m) ℝ),
       Q₁ᵀ * Q₁ = 1 ∧ Q₁ * Q₁ᵀ = 1 ∧
@@ -1129,7 +1128,8 @@ theorem exists_csDecomposition_of_lt {k m : ℕ} (hmk : m < k)
       Z₁ = Q₁ * Matrix.diagonal (fun i : Fin k ↦ Real.cos (Real.arccos (Z₁.singularValue i))) *
         Rᵀ ∧
       Z₂ = Q₂ * (Matrix.of fun (r : Fin m) (j : Fin k) ↦
-        if j.1 = (k - m) + r.1 then Real.sin (Real.arccos (Z₁.singularValue j)) else 0) * Rᵀ := by
+        if j.val = (k - m) +
+            r.val then Real.sin (Real.arccos (Z₁.singularValue j)) else 0) * Rᵀ := by
   obtain ⟨Q₁, R, hQ₁t, hQ₁, hRt, hR, hZ₁⟩ := exists_square_svd Z₁
   let W : Matrix (Fin m) (Fin k) ℝ := Z₂ * R
   let s : Fin k → ℝ := fun j ↦ Real.sin (Real.arccos (Z₁.singularValue j))
@@ -1137,7 +1137,7 @@ theorem exists_csDecomposition_of_lt {k m : ℕ} (hmk : m < k)
     Real.sin_nonneg_of_nonneg_of_le_pi (Real.arccos_nonneg _) (Real.arccos_le_pi _)
   have hW : Wᵀ * W = Matrix.diagonal (fun j ↦ s j ^ 2) :=
     gram_mul_right_svd_eq_diag_sin_sq hQ₁t hRt hZ₁ hGram
-  have hfirst : ∀ i : Fin k, i.1 < k - m →
+  have hfirst : ∀ i : Fin k, i.val < k - m →
       Z₁.singularValue i = 1 ∧ Real.arccos (Z₁.singularValue i) = 0 := by
     let S_pos : Finset (Fin k) := Finset.univ.filter fun j : Fin k ↦ 0 < s j
     have hcard_le : Fintype.card S_pos ≤ m := by
@@ -1148,7 +1148,7 @@ theorem exists_csDecomposition_of_lt {k m : ℕ} (hmk : m < k)
       by_contra hlt
       push Not at hlt
       let emb : Fin (m + 1) → S_pos := fun t ↦
-        let jt : Fin k := ⟨i.1 + t.1, by omega⟩
+        let jt : Fin k := ⟨i.val + t.val, by omega⟩
         ⟨jt, Finset.mem_filter.mpr ⟨Finset.mem_univ jt, by
           have hσ_lt : Z₁.singularValue jt < 1 :=
             lt_of_le_of_lt (Z₁.singularValue_antitone (by simp [jt])) hlt
@@ -1159,54 +1159,54 @@ theorem exists_csDecomposition_of_lt {k m : ℕ} (hmk : m < k)
             nlinarith [Z₁.singularValue_nonneg jt]
           nlinarith [hs_nn jt]⟩⟩
       have hinj : Function.Injective emb := fun t₁ t₂ h ↦ by
-        have hv : i.1 + t₁.1 = i.1 + t₂.1 := congrArg (fun x : S_pos ↦ x.1.1) h
+        have hv : i.val + t₁.val = i.val + t₂.val := congrArg (fun x : S_pos ↦ x.val.val) h
         exact Fin.ext (by omega)
       have hle' : m + 1 ≤ Fintype.card S_pos := by
         simpa only [Fintype.card_fin] using Fintype.card_le_of_injective emb hinj
       omega
     exact ⟨hσ1, by rw [hσ1, Real.arccos_one]⟩
   let W_tail : Matrix (Fin m) (Fin m) ℝ :=
-    Matrix.of fun l (r : Fin m) ↦ W l ⟨(k - m) + r.1, by omega⟩
-  let s_tail : Fin m → ℝ := fun r ↦ s ⟨(k - m) + r.1, by omega⟩
+    Matrix.of fun l (r : Fin m) ↦ W l ⟨(k - m) + r.val, by omega⟩
+  let s_tail : Fin m → ℝ := fun r ↦ s ⟨(k - m) + r.val, by omega⟩
   have hW_tail : W_tailᵀ * W_tail = Matrix.diagonal (fun r ↦ s_tail r ^ 2) := by
     ext r₁ r₂
-    have h := congrFun (congrFun hW ⟨(k - m) + r₁.1, by omega⟩) ⟨(k - m) + r₂.1, by omega⟩
+    have h := congrFun (congrFun hW ⟨(k - m) + r₁.val, by omega⟩) ⟨(k - m) + r₂.val, by omega⟩
     by_cases h12 : r₁ = r₂
     · subst h12
       simpa [W_tail, s_tail, Matrix.mul_apply] using h
-    · have hne : (⟨(k - m) + r₁.1, by omega⟩ : Fin k) ≠ ⟨(k - m) + r₂.1, by omega⟩ :=
+    · have hne : (⟨(k - m) + r₁.val, by omega⟩ : Fin k) ≠ ⟨(k - m) + r₂.val, by omega⟩ :=
         fun hv ↦ h12 (Fin.ext (by have := Fin.mk.inj hv; omega))
       simpa [W_tail, s_tail, h12, hne, Matrix.mul_apply] using h
   obtain ⟨Q₂, hQ₂t, hQ₂, hWt_eq⟩ := exists_orthogonal_mul_rect_of_gram_eq_diag_sq (le_refl m)
     W_tail s_tail (fun r ↦ hs_nn _) hW_tail
   have hW_eq : W = Q₂ * (Matrix.of fun (r : Fin m) (j : Fin k) ↦
-      if j.1 = (k - m) + r.1 then s j else 0) := by
+      if j.val = (k - m) + r.val then s j else 0) := by
     ext l j
-    by_cases hj : j.1 < k - m
+    by_cases hj : j.val < k - m
     · have hs0 : s j = 0 := by
         dsimp only [s]; rw [(hfirst j hj).2, Real.sin_zero]
       have hw0 : W l j = 0 := col_eq_zero_of_gram_diag_zero hW (by simp [hs0]) l
       rw [hw0, Matrix.mul_apply]
       symm
       exact Finset.sum_eq_zero fun r _ ↦ by
-        have hne : j.1 ≠ (k - m) + r.1 := by omega
+        have hne : j.val ≠ (k - m) + r.val := by omega
         simp [hne]
-    · let r₀ : Fin m := ⟨j.1 - (k - m), by omega⟩
-      have hj_eq : j = ⟨(k - m) + r₀.1, by omega⟩ := Fin.ext (by dsimp [r₀]; omega)
+    · let r₀ : Fin m := ⟨j.val - (k - m), by omega⟩
+      have hj_eq : j = ⟨(k - m) + r₀.val, by omega⟩ := Fin.ext (by dsimp [r₀]; omega)
       have h1 : W l j = W_tail l r₀ := by simp [W_tail, ← hj_eq]
       rw [h1, hWt_eq, Matrix.mul_apply, Matrix.mul_apply]
       rw [Finset.sum_eq_single r₀
         (fun r _ hne ↦ by
-          have hv : r.1 ≠ r₀.1 := fun h ↦ hne (Fin.ext h)
+          have hv : r.val ≠ r₀.val := fun h ↦ hne (Fin.ext h)
           simp [hv])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
       symm
       rw [Finset.sum_eq_single r₀
         (fun r _ hne ↦ by
-          have hv : j.1 ≠ (k - m) + r.1 := fun h ↦ hne (Fin.ext (by dsimp [r₀]; omega))
+          have hv : j.val ≠ (k - m) + r.val := fun h ↦ hne (Fin.ext (by dsimp [r₀]; omega))
           simp [hv])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
-      have hj_val : j.1 = (k - m) + r₀.1 := by dsimp [r₀]; omega
+      have hj_val : j.val = (k - m) + r₀.val := by dsimp [r₀]; omega
       simp [hj_val, s_tail, ← hj_eq]
   refine ⟨hfirst, Q₁, R, Q₂, hQ₁t, hQ₁, hQ₂t, hQ₂, hRt, hR, ?_, ?_⟩
   · conv_lhs => rw [hZ₁]
@@ -1216,7 +1216,7 @@ theorem exists_csDecomposition_of_lt {k m : ℕ} (hmk : m < k)
   · calc
       Z₂ = W * Rᵀ := by dsimp only [W]; rw [Matrix.mul_assoc, hR, Matrix.mul_one]
       _ = Q₂ * (Matrix.of fun (r : Fin m) (j : Fin k) ↦
-            if j.1 = (k - m) + r.1 then s j else 0) * Rᵀ := by rw [hW_eq]
+            if j.val = (k - m) + r.val then s j else 0) * Rᵀ := by rw [hW_eq]
 
 /-- **Grassmann geodesic frame**: for any `Y, Z ∈ stiefelMatrixSet (Fin d) (Fin k)`, there exist
 `Q₁, R ∈ O(k)` and a horizontal frame `W : Matrix (Fin d) (Fin k) ℝ` (`Yᵀ * W = 0`) whose columns
@@ -1326,10 +1326,10 @@ theorem principalAngles_witness_fin4_fin2 :
       principalAngle X Y 1 = Real.pi / 4 ∧
       principalAngle X Y 0 < principalAngle X Y 1 ∧
       grassmannGeodesicDist X Y = Real.pi / 4 := by
-  let X : Matrix (Fin 4) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  let X : Matrix (Fin 4) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   let Y : Matrix (Fin 4) (Fin 2) ℝ := Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then 1
-    else if (i.1 = 1 ∨ i.1 = 2) ∧ j.1 = 1 then Real.sqrt 2 / 2 else 0
+    if i.val = 0 ∧ j.val = 0 then 1
+    else if (i.val = 1 ∨ i.val = 2) ∧ j.val = 1 then Real.sqrt 2 / 2 else 0
   have hsq2 : (Real.sqrt 2 / 2) * (Real.sqrt 2 / 2) = 1 / 2 := by
     rw [show (Real.sqrt 2 / 2) * (Real.sqrt 2 / 2) = Real.sqrt 2 ^ 2 / 4 by ring,
       Real.sq_sqrt (by norm_num)]; norm_num
@@ -1384,11 +1384,11 @@ theorem principalAngles_witness_fin3_fin2 :
       principalAngle X Y 1 = Real.pi / 3 ∧
       0 < principalAngle X Y 1 ∧
       grassmannGeodesicDist X Y = Real.pi / 3 := by
-  let X : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  let X : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   let Y : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then 1
-    else if i.1 = 1 ∧ j.1 = 1 then 1 / 2
-    else if i.1 = 2 ∧ j.1 = 1 then Real.sqrt 3 / 2 else 0
+    if i.val = 0 ∧ j.val = 0 then 1
+    else if i.val = 1 ∧ j.val = 1 then 1 / 2
+    else if i.val = 2 ∧ j.val = 1 then Real.sqrt 3 / 2 else 0
   have hsq3 : (Real.sqrt 3 / 2) * (Real.sqrt 3 / 2) = 3 / 4 := by
     rw [show (Real.sqrt 3 / 2) * (Real.sqrt 3 / 2) = Real.sqrt 3 ^ 2 / 4 by ring,
       Real.sq_sqrt (by norm_num)]

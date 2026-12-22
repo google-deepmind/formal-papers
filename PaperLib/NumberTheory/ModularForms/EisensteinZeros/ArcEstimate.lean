@@ -47,6 +47,11 @@ $k \bmod 12 \in \{0, 6\}$).
   `ModularForm.eisensteinArcReal_two_pi_mul_div_neg`: positivity and negativity at the cosine
   extremal angles $\theta_j = 2\pi j / k$ (covering $\theta = \pi / 3$ when
   $k \bmod 12 \in \{0, 6\}$).
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +99,7 @@ private def arcTerm (k : ℕ) (θ : ℝ) (x : Fin 2 → ℤ) : ℂ :=
     (x 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ (-(k : ℤ))
 
 private lemma E_apply_eq_tsum {k : ℕ} (hk : 3 ≤ k) (z : ℍ) :
-    E hk z = (1 / 2 : ℂ) * ∑' x : gammaSet 1 1 0, eisSummand (k : ℤ) x.1 z := by
+    E hk z = (1 / 2 : ℂ) * ∑' x : gammaSet 1 1 0, eisSummand (k : ℤ) x.val z := by
   rw [show E hk z = (1 / 2 : ℂ) • eisensteinSeriesSIF (N := 1) 0 k z from rfl,
     eisensteinSeriesSIF_apply, eisensteinSeries]
   rfl
@@ -107,7 +112,7 @@ private lemma cexp_mul_eisSummand {k : ℕ} (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 R
   have hexp :
       Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ) / 2) =
         Complex.exp (-Complex.I * (θ : ℂ) / 2) ^ (-(k : ℤ)) := by
-    rw [zpow_neg, zpow_natCast, ← Complex.exp_nat_mul, ← Complex.exp_neg]
+    rw [zpow_neg, zpow_natCast, ← exp_natCast_mul, ← Complex.exp_neg]
     congr 1
     ring
   rw [eisSummand, UpperHalfPlane.coe_mk, hexp, ← mul_zpow, arcTerm]
@@ -117,44 +122,44 @@ private lemma cexp_mul_eisSummand {k : ℕ} (θ : ℝ) (hθ : θ ∈ Set.Ioo 0 R
     show -Complex.I * (θ : ℂ) / 2 + Complex.I * (θ : ℂ) = Complex.I * (θ : ℂ) / 2 by ring]
 
 private lemma summable_arcTerm {k : ℕ} (hk : 3 ≤ k) {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Real.pi) :
-    Summable fun x : gammaSet 1 1 0 ↦ arcTerm k θ x.1 := by
+    Summable fun x : gammaSet 1 1 0 ↦ arcTerm k θ x.val := by
   let z : ℍ := ⟨Complex.exp (Complex.I * (θ : ℂ)), im_cexp_I_mul_pos hθ⟩
-  have hsum : Summable fun x : gammaSet 1 1 0 ↦ eisSummand (k : ℤ) x.1 z :=
+  have hsum : Summable fun x : gammaSet 1 1 0 ↦ eisSummand (k : ℤ) x.val z :=
     (summable_norm_eisSummand (Int.toNat_le.mp hk) z).subtype _ |>.of_norm
-  have heq : (fun x : gammaSet 1 1 0 ↦ arcTerm k θ x.1) =
+  have heq : (fun x : gammaSet 1 1 0 ↦ arcTerm k θ x.val) =
       fun x : gammaSet 1 1 0 ↦
-        Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ) / 2) * eisSummand (k : ℤ) x.1 z := by
+        Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ) / 2) * eisSummand (k : ℤ) x.val z := by
     ext x
-    exact (cexp_mul_eisSummand θ hθ x.1).symm
+    exact (cexp_mul_eisSummand θ hθ x.val).symm
   rw [heq]
   exact hsum.mul_left _
 
 private lemma summable_norm_arcTerm {k : ℕ} (hk : 3 ≤ k) {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Real.pi) :
-    Summable fun x : gammaSet 1 1 0 ↦ ‖arcTerm k θ x.1‖ := by
+    Summable fun x : gammaSet 1 1 0 ↦ ‖arcTerm k θ x.val‖ := by
   let z : ℍ := ⟨Complex.exp (Complex.I * (θ : ℂ)), im_cexp_I_mul_pos hθ⟩
-  have hsum : Summable fun x : gammaSet 1 1 0 ↦ ‖eisSummand (k : ℤ) x.1 z‖ :=
+  have hsum : Summable fun x : gammaSet 1 1 0 ↦ ‖eisSummand (k : ℤ) x.val z‖ :=
     (summable_norm_eisSummand (Int.toNat_le.mp hk) z).subtype _
-  have heq : (fun x : gammaSet 1 1 0 ↦ ‖arcTerm k θ x.1‖) =
+  have heq : (fun x : gammaSet 1 1 0 ↦ ‖arcTerm k θ x.val‖) =
       fun x : gammaSet 1 1 0 ↦
-        ‖Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ) / 2)‖ * ‖eisSummand (k : ℤ) x.1 z‖ := by
+        ‖Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ) / 2)‖ * ‖eisSummand (k : ℤ) x.val z‖ := by
     ext x
-    rw [← norm_mul, cexp_mul_eisSummand θ hθ x.1]
+    rw [← norm_mul, cexp_mul_eisSummand θ hθ x.val]
   rw [heq]
   exact hsum.mul_left _
 
 private lemma eisensteinArcVal_eq_tsum {k : ℕ} (hk : 3 ≤ k) {θ : ℝ}
     (hθ : θ ∈ Set.Ioo 0 Real.pi) :
-    eisensteinArcVal hk θ = (1 / 2 : ℂ) * ∑' x : gammaSet 1 1 0, arcTerm k θ x.1 := by
+    eisensteinArcVal hk θ = (1 / 2 : ℂ) * ∑' x : gammaSet 1 1 0, arcTerm k θ x.val := by
   rw [eisensteinArcVal_def, UpperHalfPlane.ofComplex_apply_of_im_pos (im_cexp_I_mul_pos hθ),
     E_apply_eq_tsum hk, mul_left_comm, ← tsum_mul_left]
   congr 1
-  refine tsum_congr fun x ↦ cexp_mul_eisSummand θ hθ x.1
+  refine tsum_congr fun x ↦ cexp_mul_eisSummand θ hθ x.val
 
 private def swapGammaSet : gammaSet 1 1 0 ≃ gammaSet 1 1 0 where
-  toFun x := ⟨![x.1 1, x.1 0], (gammaSet_one_mem_iff 1 ![x.1 1, x.1 0]).mpr (by
-    simpa [Int.gcd_comm] using (gammaSet_one_mem_iff 1 x.1).mp x.2)⟩
-  invFun x := ⟨![x.1 1, x.1 0], (gammaSet_one_mem_iff 1 ![x.1 1, x.1 0]).mpr (by
-    simpa [Int.gcd_comm] using (gammaSet_one_mem_iff 1 x.1).mp x.2)⟩
+  toFun x := ⟨![x.val 1, x.val 0], (gammaSet_one_mem_iff 1 ![x.val 1, x.val 0]).mpr (by
+    simpa [Int.gcd_comm] using (gammaSet_one_mem_iff 1 x.val).mp x.property)⟩
+  invFun x := ⟨![x.val 1, x.val 0], (gammaSet_one_mem_iff 1 ![x.val 1, x.val 0]).mpr (by
+    simpa [Int.gcd_comm] using (gammaSet_one_mem_iff 1 x.val).mp x.property)⟩
   left_inv x := by
     ext i
     fin_cases i <;> rfl
@@ -334,11 +339,11 @@ private lemma mem_boxOneVectors_iff (v : Fin 2 → ℤ) :
 private def boxOneGamma : Finset (gammaSet 1 1 0) :=
   boxOneVectors.attach.map
     ⟨fun v : {v // v ∈ boxOneVectors} ↦
-        (⟨v.1, ((mem_boxOneVectors_iff v.1).mp v.2).1⟩ : gammaSet 1 1 0),
-      fun _ _ h ↦ Subtype.ext (congrArg (fun x : gammaSet 1 1 0 ↦ x.1) h)⟩
+        (⟨v.val, ((mem_boxOneVectors_iff v.val).mp v.property).1⟩ : gammaSet 1 1 0),
+      fun _ _ h ↦ Subtype.ext (congrArg (fun x : gammaSet 1 1 0 ↦ x.val) h)⟩
 
 private lemma mem_boxOneGamma_iff (x : gammaSet 1 1 0) :
-    x ∈ boxOneGamma ↔ max (x.1 0).natAbs (x.1 1).natAbs = 1 := by
+    x ∈ boxOneGamma ↔ max (x.val 0).natAbs (x.val 1).natAbs = 1 := by
   rw [boxOneGamma, Finset.mem_map]
   constructor
   · rintro ⟨⟨v, hv⟩, _, hvx⟩
@@ -346,27 +351,27 @@ private lemma mem_boxOneGamma_iff (x : gammaSet 1 1 0) :
     rw [← congrArg Subtype.val hvx]
     exact hv'.2
   · intro hmax
-    have hv : x.1 ∈ boxOneVectors := (mem_boxOneVectors_iff x.1).mpr ⟨x.2, hmax⟩
-    exact ⟨⟨x.1, hv⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
+    have hv : x.val ∈ boxOneVectors := (mem_boxOneVectors_iff x.val).mpr ⟨x.property, hmax⟩
+    exact ⟨⟨x.val, hv⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
 
 private lemma two_le_max_natAbs_of_notMem_boxOneGamma {x : gammaSet 1 1 0}
-    (hx : x ∉ boxOneGamma) : 2 ≤ max (x.1 0).natAbs (x.1 1).natAbs := by
-  have h1 : max (x.1 0).natAbs (x.1 1).natAbs ≠ 1 := fun h ↦ hx ((mem_boxOneGamma_iff x).mpr h)
-  have h0 : max (x.1 0).natAbs (x.1 1).natAbs ≠ 0 := by
+    (hx : x ∉ boxOneGamma) : 2 ≤ max (x.val 0).natAbs (x.val 1).natAbs := by
+  have h1 : max (x.val 0).natAbs (x.val 1).natAbs ≠ 1 := fun h ↦ hx ((mem_boxOneGamma_iff x).mpr h)
+  have h0 : max (x.val 0).natAbs (x.val 1).natAbs ≠ 0 := by
     intro h
-    have h00 : x.1 0 = 0 ∧ x.1 1 = 0 := by omega
-    have hg := (gammaSet_one_mem_iff 1 x.1).mp x.2
+    have h00 : x.val 0 = 0 ∧ x.val 1 = 0 := by omega
+    have hg := (gammaSet_one_mem_iff 1 x.val).mp x.property
     rw [h00.1, h00.2] at hg
     norm_num at hg
   omega
 
 private lemma sum_boxOneGamma_eq {k : ℕ} (hk2 : Even k) (θ : ℝ) :
-    (1 / 2 : ℂ) * ∑ x ∈ boxOneGamma, arcTerm k θ x.1 =
+    (1 / 2 : ℂ) * ∑ x ∈ boxOneGamma, arcTerm k θ x.val =
       2 * (Real.cos ((k : ℝ) * θ / 2) : ℂ) +
         ((2 * Real.cos (θ / 2) : ℝ) : ℂ) ^ (-(k : ℤ)) +
         (2 * Complex.I * Real.sin (θ / 2)) ^ (-(k : ℤ)) := by
   have hsub :
-      ∑ x ∈ boxOneGamma, arcTerm k θ x.1 = ∑ v ∈ boxOneVectors, arcTerm k θ v := by
+      ∑ x ∈ boxOneGamma, arcTerm k θ x.val = ∑ v ∈ boxOneVectors, arcTerm k θ v := by
     rw [boxOneGamma, Finset.sum_map]
     exact Finset.sum_attach boxOneVectors (fun v ↦ arcTerm k θ v)
   rw [hsub]
@@ -395,13 +400,13 @@ private lemma sum_boxOneGamma_eq {k : ℕ} (hk2 : Even k) (θ : ℝ) :
   have h01 : arcTerm k θ ![0, 1] = Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ) / 2) := by
     simp only [arcTerm, Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_zero, zero_mul,
       Int.cast_one, one_mul, zero_add, zpow_neg]
-    rw [zpow_natCast, ← Complex.exp_nat_mul, ← Complex.exp_neg]
+    rw [zpow_natCast, ← exp_natCast_mul, ← Complex.exp_neg]
     congr 1
     ring
   have h10 : arcTerm k θ ![1, 0] = Complex.exp (-(Complex.I * (k : ℂ) * (θ : ℂ) / 2)) := by
     simp only [arcTerm, Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_one, one_mul,
       Int.cast_zero, zero_mul, add_zero, zpow_neg]
-    rw [zpow_natCast, ← Complex.exp_nat_mul, ← Complex.exp_neg]
+    rw [zpow_natCast, ← exp_natCast_mul, ← Complex.exp_neg]
     congr 1
     ring
   have h11 : arcTerm k θ ![1, 1] = ((2 * Real.cos (θ / 2) : ℝ) : ℂ) ^ (-(k : ℤ)) := by
@@ -511,18 +516,18 @@ private lemma hasSum_inv_add_two_mul_add_one :
 
 private lemma norm_tail_sum_le {k : ℕ} (hk : 12 ≤ k) {θ : ℝ}
     (hθ : θ ∈ Set.Icc (Real.pi / 3) (Real.pi / 2)) :
-    ‖(1 / 2 : ℂ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.1.1‖ ≤
+    ‖(1 / 2 : ℂ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.val.val‖ ≤
       32 / 729 := by
   have hθoo : θ ∈ Set.Ioo 0 Real.pi :=
     ⟨lt_of_lt_of_le (by positivity) hθ.1, lt_of_le_of_lt hθ.2 (by linarith [Real.pi_pos])⟩
-  have hsumm_c : Summable fun x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ ↦ arcTerm k θ x.1.1 :=
+  have hsumm_c : Summable fun x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ ↦ arcTerm k θ x.val.val :=
     (summable_arcTerm (by omega) hθoo).subtype _
   have hsumm_norm_c :
-      Summable fun x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ ↦ ‖arcTerm k θ x.1.1‖ :=
+      Summable fun x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ ↦ ‖arcTerm k θ x.val.val‖ :=
     (summable_norm_arcTerm (by omega) hθoo).subtype _
   have hle_norm :
-      ‖∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.1.1‖ ≤
-        ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.1.1‖ :=
+      ‖∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.val.val‖ ≤
+        ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.val.val‖ :=
     norm_tsum_le_tsum_norm hsumm_norm_c
   let g : (Σ n : ℕ, ↥(Finset.box (α := ℤ × ℤ) (n + 2))) → ℝ := fun s ↦
     (4 / 3 : ℝ) ^ 6 / ((s.1 + 2 : ℝ) ^ 12)
@@ -575,17 +580,17 @@ private lemma norm_tail_sum_le {k : ℕ} (hk : 12 ≤ k) {θ : ℝ}
   let ι : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ →
       Σ n : ℕ, ↥(Finset.box (α := ℤ × ℤ) (n + 2)) :=
     fun x ↦
-      ⟨max (x.1.1 0).natAbs (x.1.1 1).natAbs - 2,
-        ⟨(x.1.1 0, x.1.1 1), by
-          have h2 := two_le_max_natAbs_of_notMem_boxOneGamma x.2
-          rw [Int.mem_box, show max (x.1.1 0).natAbs (x.1.1 1).natAbs - 2 + 2 =
-            max (x.1.1 0).natAbs (x.1.1 1).natAbs by omega]⟩⟩
+      ⟨max (x.val.val 0).natAbs (x.val.val 1).natAbs - 2,
+        ⟨(x.val.val 0, x.val.val 1), by
+          have h2 := two_le_max_natAbs_of_notMem_boxOneGamma x.property
+          rw [Int.mem_box, show max (x.val.val 0).natAbs (x.val.val 1).natAbs - 2 + 2 =
+            max (x.val.val 0).natAbs (x.val.val 1).natAbs by omega]⟩⟩
   have hι_inj : Function.Injective ι := by
     intro x y hxy
-    have h1 : x.1.1 0 = y.1.1 0 ∧ x.1.1 1 = y.1.1 1 := by
-      have hsnd' : ((ι x).2.1 : ℤ × ℤ) = (ι y).2.1 :=
+    have h1 : x.val.val 0 = y.val.val 0 ∧ x.val.val 1 = y.val.val 1 := by
+      have hsnd' : ((ι x).2.val : ℤ × ℤ) = (ι y).2.val :=
         congrArg (fun s : Σ n : ℕ, ↥(Finset.box (α := ℤ × ℤ) (n + 2)) ↦
-          (s.2.1 : ℤ × ℤ)) hxy
+          (s.2.val : ℤ × ℤ)) hxy
       exact Prod.mk.inj hsnd'
     apply Subtype.ext
     apply Subtype.ext
@@ -593,45 +598,45 @@ private lemma norm_tail_sum_le {k : ℕ} (hk : 12 ≤ k) {θ : ℝ}
     fin_cases i
     · exact h1.1
     · exact h1.2
-  have hpt : ∀ x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.1.1‖ ≤ g (ι x) := by
+  have hpt : ∀ x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.val.val‖ ≤ g (ι x) := by
     intro x
-    let N : ℕ := max (x.1.1 0).natAbs (x.1.1 1).natAbs
-    have hN2 : 2 ≤ N := two_le_max_natAbs_of_notMem_boxOneGamma x.2
+    let N : ℕ := max (x.val.val 0).natAbs (x.val.val 1).natAbs
+    have hN2 : 2 ≤ N := two_le_max_natAbs_of_notMem_boxOneGamma x.property
     have hNsub : (ι x).1 + 2 = N := by
       dsimp only [ι, N]
       omega
     have hbase_sq : (3 / 4 : ℝ) * (N : ℝ) ^ 2 ≤
-        ‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-          (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ 2 := by
-      have h := norm_arcTerm_base_sq_ge_three_fourths hθ x.1.1
+        ‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+          (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ 2 := by
+      have h := norm_arcTerm_base_sq_ge_three_fourths hθ x.val.val
       simpa only [N, Nat.cast_max] using h
     have h34_ge : (1 : ℝ) ≤ (3 / 4 : ℝ) * (N : ℝ) ^ 2 := by
       have hN2R : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN2
       nlinarith
     have hbase_ge : 1 ≤
-        ‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-          (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ := by
-      nlinarith [norm_nonneg ((x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-        (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2))]
-    have hterm_le : ‖arcTerm k θ x.1.1‖ ≤ ((3 / 4 : ℝ) * (N : ℝ) ^ 2) ^ (-6 : ℝ) := by
+        ‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+          (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ := by
+      nlinarith [norm_nonneg ((x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+        (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2))]
+    have hterm_le : ‖arcTerm k θ x.val.val‖ ≤ ((3 / 4 : ℝ) * (N : ℝ) ^ 2) ^ (-6 : ℝ) := by
       rw [arcTerm, norm_zpow, zpow_neg, zpow_natCast, ← Real.rpow_natCast,
         ← Real.rpow_neg (norm_nonneg _)]
       have hstep1 :
-          ‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-              (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ (-(k : ℝ)) ≤
-            ‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-              (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ (-12 : ℝ) :=
+          ‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+              (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ (-(k : ℝ)) ≤
+            ‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+              (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ (-12 : ℝ) :=
         Real.rpow_le_rpow_of_exponent_le hbase_ge (by exact_mod_cast (by omega : -(k : ℤ) ≤ -12))
       have hbase_sq_eq :
-          ‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-              (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ (-12 : ℝ) =
-            (‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-              (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ 2) ^ (-6 : ℝ) := by
+          ‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+              (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ (-12 : ℝ) =
+            (‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+              (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ 2) ^ (-6 : ℝ) := by
         rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
         norm_num
       have hstep2 :
-          (‖(x.1.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-              (x.1.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ 2) ^ (-6 : ℝ) ≤
+          (‖(x.val.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+              (x.val.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)‖ ^ 2) ^ (-6 : ℝ) ≤
             ((3 / 4 : ℝ) * (N : ℝ) ^ 2) ^ (-6 : ℝ) :=
         Real.rpow_le_rpow_of_nonpos (by positivity) hbase_sq (by norm_num)
       exact hstep1.trans (hbase_sq_eq ▸ hstep2)
@@ -643,7 +648,7 @@ private lemma norm_tail_sum_le {k : ℕ} (hk : 12 ≤ k) {θ : ℝ}
     have hN0 : (N : ℝ) ≠ 0 := by positivity
     field_simp
   have hsum_inj :
-      ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.1.1‖ ≤ ∑' s, g s :=
+      ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.val.val‖ ≤ ∑' s, g s :=
     hsumm_norm_c.tsum_le_tsum_of_inj ι hι_inj (fun _ _ ↦ by dsimp [g]; positivity) hpt hg_summ
   have hg_eval : ∑' s, g s ≤ 64 / 729 := by
     rw [hg_summ.tsum_sigma' (fun n ↦ (hasSum_fintype _).summable)]
@@ -655,10 +660,10 @@ private lemma norm_tail_sum_le {k : ℕ} (hk : 12 ≤ k) {θ : ℝ}
       _ = 64 / 729 := by
           rw [tsum_mul_left, hasSum_inv_add_two_mul_add_one.tsum_eq, mul_one]
   calc
-    ‖(1 / 2 : ℂ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.1.1‖
-      = (1 / 2 : ℝ) * ‖∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.1.1‖ := by
+    ‖(1 / 2 : ℂ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.val.val‖
+      = (1 / 2 : ℝ) * ‖∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.val.val‖ := by
         rw [norm_mul, Complex.norm_div, norm_one, Complex.norm_two]
-    _ ≤ (1 / 2 : ℝ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.1.1‖ :=
+    _ ≤ (1 / 2 : ℝ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, ‖arcTerm k θ x.val.val‖ :=
         mul_le_mul_of_nonneg_left hle_norm (by positivity)
     _ ≤ (1 / 2 : ℝ) * 64 / 729 := by linarith [hsum_inj.trans hg_eval]
     _ = 32 / 729 := by norm_num
@@ -680,7 +685,7 @@ theorem abs_eisensteinArcReal_sub_two_mul_cos_le {k : ℕ} (hk : 12 ≤ k) (hk2 
       eisensteinArcVal (by omega : 3 ≤ k) θ - 2 * (Real.cos ((k : ℝ) * θ / 2) : ℂ) =
         ((2 * Real.cos (θ / 2) : ℝ) : ℂ) ^ (-(k : ℤ)) +
           (2 * Complex.I * Real.sin (θ / 2)) ^ (-(k : ℤ)) +
-          (1 / 2 : ℂ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.1.1 := by
+          (1 / 2 : ℂ) * ∑' x : ↑(boxOneGamma : Set (gammaSet 1 1 0))ᶜ, arcTerm k θ x.val.val := by
     rw [eisensteinArcVal_eq_tsum (by omega) hθoo, ← hsplit, mul_add, sum_boxOneGamma_eq hk2 θ]
     ring
   have hre :

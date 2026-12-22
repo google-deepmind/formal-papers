@@ -49,6 +49,12 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `HilbertStiefel.hilbertStiefelExp_ne_self_of_pos_of_le_pi_of_hypothesis`.
 * `HilbertStiefel.cubic_tangentProj_error_of_hypothesis`,
   `HilbertStiefel.cubic_tangentProj_error_one`.
+
+## References
+
+* Harshwardhan Praveen, Jacob Brown, Christopher Earls, *chebgreen: Learning and Interpolating
+  Continuous Empirical Green's Functions from Data*, arXiv:2501.18715 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -635,7 +641,7 @@ private lemma exists_finite_dim_curve_approx {E : Type*} [NormedAddCommGroup E]
       rw [hexp_V]
       exact hP_V_self _ fun k ↦ by
         rw [← hexp_V]
-        exact (hilbertStiefelExp ΦV ΨV k).2
+        exact (hilbertStiefelExp ΦV ΨV k).property
     have hTexp_mem : hilbertStiefelExp TΦ TΨ ∈ stiefelSet (EuclideanSpace ℝ (Fin m)) K :=
       hilbertStiefelExp_mem hTΦ hTΨ
     rw [hproj1, ← hilbertStiefelExp_mapQuasimatrix, qfMap_eq_self_of_mem_stiefelSet hTexp_mem]
@@ -1193,7 +1199,7 @@ theorem cubic_tangentProj_error_of_hypothesis {E : Type*} [NormedAddCommGroup E]
     simp [hv0]
   · let E₀ := EuclideanSpace ℝ (Fin (2 * K))
     let Φ₀ : PiLp 2 (fun _ : Fin K ↦ E₀) :=
-      WithLp.toLp 2 fun j : Fin K ↦ EuclideanSpace.basisFun (Fin (2 * K)) ℝ ⟨j.1, by omega⟩
+      WithLp.toLp 2 fun j : Fin K ↦ EuclideanSpace.basisFun (Fin (2 * K)) ℝ ⟨j.val, by omega⟩
     have hΦ₀ : Φ₀ ∈ stiefelSet E₀ K := by
       rw [mem_stiefelSet_iff]
       ext i j
@@ -1209,15 +1215,15 @@ theorem cubic_tangentProj_error_of_hypothesis {E : Type*} [NormedAddCommGroup E]
     have hv₁ : v₁ ∈ tangentSubmodule E₀ K Φ₁ := by
       rw [mem_tangentSubmodule_iff, ← transpose_outerProd, hOO₂, transpose_outerProd]
       exact (mem_tangentSubmodule_iff (Φ := Φ) (Ψ := v)).mp hv
-    let u : Fin (2 * K) → E₀ := fun i ↦ if hi : i.1 < K then Φ₁ ⟨i.1, hi⟩ else 0
-    let s : Set (Fin (2 * K)) := {i : Fin (2 * K) | i.1 < K}
+    let u : Fin (2 * K) → E₀ := fun i ↦ if hi : i.val < K then Φ₁ ⟨i.val, hi⟩ else 0
+    let s : Set (Fin (2 * K)) := {i : Fin (2 * K) | i.val < K}
     have hu_orth : Orthonormal ℝ (s.domRestrict u) := by
       have horth₁ := mem_stiefelSet_iff.mp hΦ₁
       rw [orthonormal_iff_ite]
       rintro ⟨i, hi⟩ ⟨j, hj⟩
-      have hi' : i.1 < K := hi
-      have hj' : j.1 < K := hj
-      have hij := congrFun (congrFun horth₁ ⟨i.1, hi'⟩) ⟨j.1, hj'⟩
+      have hi' : i.val < K := hi
+      have hj' : j.val < K := hj
+      have hij := congrFun (congrFun horth₁ ⟨i.val, hi'⟩) ⟨j.val, hj'⟩
       simpa [u, dite_eq_left hi', dite_eq_left hj', outerProd_apply, Fin.ext_iff,
         Matrix.one_apply] using hij
     have hcard : Module.finrank ℝ E₀ = Fintype.card (Fin (2 * K)) := by simp [E₀]
@@ -1226,7 +1232,7 @@ theorem cubic_tangentProj_error_of_hypothesis {E : Type*} [NormedAddCommGroup E]
       (b.equiv (EuclideanSpace.basisFun (Fin (2 * K)) ℝ) (Equiv.refl _)).toLinearIsometry
     have hUΦ : mapQuasimatrix U Φ₁ = Φ₀ := by
       ext j : 1
-      let idx : Fin (2 * K) := ⟨j.1, by omega⟩
+      let idx : Fin (2 * K) := ⟨j.val, by omega⟩
       have hj_mem : idx ∈ s := by simp [s, idx]
       have hbj : b idx = Φ₁ j := by simpa [u, idx] using hb idx hj_mem
       simp only [mapQuasimatrix_apply, Φ₀, U, LinearIsometryEquiv.coe_toLinearIsometry]

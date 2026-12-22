@@ -28,6 +28,12 @@ real unit-circle polynomial filtration (`unitCircleLayer`) and induced complex s
 * `LieEquiv.pow_sub_unitCircleComplexAction_mem`,
   `LieEquiv.pow_sub_real_smul_mem_unitCircleLayer`: exact congruence modulo lower layers.
 * `LieEquiv.center_le_iSup_unitCircleLayer`: decomposition of `𝔤⁰` into unit-circle layers.
+
+## References
+
+* Thiago Cavalheiro, Alexandre Santana, João Cossich, Victor Ayala, *Controllability of
+  discrete-time linear systems on solvable Lie groups*, arXiv:2302.00145 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -193,8 +199,8 @@ theorem tendsto_pow_zero_of_mem_stable
     | mem α a ha =>
       rw [Module.End.mem_maxGenEigenspace] at ha
       obtain ⟨m, hm⟩ := ha
-      have hm' : ((f' - α.1 • 1) ^ m) (eℂ a) = 0 := by rw [hf'_sub_pow, hm, map_zero]
-      obtain ⟨r, hr1, hr2⟩ := exists_between α.2
+      have hm' : ((f' - α.val • 1) ^ m) (eℂ a) = 0 := by rw [hf'_sub_pow, hm, map_zero]
+      obtain ⟨r, hr1, hr2⟩ := exists_between α.property
       obtain ⟨C, _, hCb⟩ := pow_apply_mem_norm_lt_bound f' hr1 hm'
       rw [tendsto_zero_iff_norm_tendsto_zero]
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
@@ -379,12 +385,12 @@ theorem exists_norm_pow_le_of_stable
       simp [f', LinearEquiv.conj_apply]
   have hfin : {α : ℂ | maxGenEigenspace f α ≠ ⊥}.Finite := by
     have hli : LinearIndependent ℂ (fun α : {α : ℂ // maxGenEigenspace f α ≠ ⊥} ↦
-        (Classical.choose (Submodule.exists_mem_ne_zero_of_ne_bot α.2) : ℂ ⊗[ℝ] L)) :=
+        (Classical.choose (Submodule.exists_mem_ne_zero_of_ne_bot α.property) : ℂ ⊗[ℝ] L)) :=
       (Module.End.independent_maxGenEigenspace f).comp Subtype.coe_injective
         |>.linearIndependent _ (fun α ↦ Classical.choose_spec
-          (Submodule.exists_mem_ne_zero_of_ne_bot α.2) |>.1)
+          (Submodule.exists_mem_ne_zero_of_ne_bot α.property) |>.1)
         (fun α ↦ (Classical.choose_spec
-          (Submodule.exists_mem_ne_zero_of_ne_bot α.2)).2)
+          (Submodule.exists_mem_ne_zero_of_ne_bot α.property)).2)
     let _ : Finite {α : ℂ // maxGenEigenspace f α ≠ ⊥} := hli.finite
     exact Set.toFinite _
   let S₀ : Finset ℂ := hfin.toFinset.filter (fun α ↦ ‖α‖ < 1)
@@ -433,7 +439,7 @@ theorem exists_norm_pow_le_of_stable
       conv_lhs => rw [← bD.sum_repr u]
       rw [map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by simp only [eD, LinearMap.coe_toContinuousLinearMap',
-        LinearEquiv.coe_coe, LinearEquiv.trans_apply, Finsupp.linearEquivFunOnFinite_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Finsupp.linearEquivFunOnFinite_apply,
         map_smul]
     rw [hrep]
     calc p (∑ j, (eD u j) • R (bD j))
@@ -450,7 +456,7 @@ theorem exists_norm_pow_le_of_stable
   have hbasis_bound : ∀ i : ι, ∃ Ci : ℝ, 0 ≤ Ci ∧
       ∀ k : ℕ, p ((((ξ : L →ₗ⁅ℝ⁆ L) : Module.End ℝ L) ^ k) (b i : L)) ≤ Ci * ρ ^ k := by
     intro i
-    have hi : (b i : L) ∈ ξ.stableSubalgebra := (b i).2
+    have hi : (b i : L) ∈ ξ.stableSubalgebra := (b i).property
     rw [stableSubalgebra_def] at hi
     have htmul_pow : ∀ k : ℕ,
         (1 : ℂ) ⊗ₜ[ℝ] ((((ξ : L →ₗ⁅ℝ⁆ L) : Module.End ℝ L) ^ k) (b i : L)) =
@@ -475,14 +481,14 @@ theorem exists_norm_pow_le_of_stable
         exact (norm_add_le _ _).trans (by
           rw [add_mul]; exact add_le_add (hb₁ k) (hb₂ k))
       | mem α a ha =>
-        by_cases hne : maxGenEigenspace f α.1 = ⊥
+        by_cases hne : maxGenEigenspace f α.val = ⊥
         · rw [hne, Submodule.mem_bot] at ha
           exact ⟨0, le_rfl, fun k ↦ by simp [ha]⟩
-        · have hmemS : α.1 ∈ S₀ := Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, α.2⟩
+        · have hmemS : α.val ∈ S₀ := Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, α.property⟩
           rw [Module.End.mem_maxGenEigenspace] at ha
           obtain ⟨m, hm⟩ := ha
-          have hm' : ((f' - α.1 • 1) ^ m) (eℂ a) = 0 := by rw [hf'_sub_pow, hm, map_zero]
-          exact pow_apply_mem_norm_lt_bound f' (hρ_gt α.1 hmemS) hm'
+          have hm' : ((f' - α.val • 1) ^ m) (eℂ a) = 0 := by rw [hf'_sub_pow, hm, map_zero]
+          exact pow_apply_mem_norm_lt_bound f' (hρ_gt α.val hmemS) hm'
     obtain ⟨C, hC0, hCb⟩ := hCℂ
     refine ⟨MR * C, mul_nonneg hMR0 hC0, fun k ↦ ?_⟩
     have heq : (((ξ : L →ₗ⁅ℝ⁆ L) : Module.End ℝ L) ^ k) (b i : L) =
@@ -497,7 +503,7 @@ theorem exists_norm_pow_le_of_stable
   choose Ci hCi0 hCib using hbasis_bound
   let pSub : Seminorm ℝ ξ.stableSubalgebra := p.comp ξ.stableSubalgebra.subtype
   have hpSub : ∀ x : ξ.stableSubalgebra, pSub x = 0 → x = 0 := fun x hx ↦
-    Subtype.ext (hp x.1 hx)
+    Subtype.ext (hp x.val hx)
   obtain ⟨M, hM0, hM⟩ := exists_coord_le_seminorm b pSub hpSub
   have hsum_le : ∀ X : ξ.stableSubalgebra,
       (∑ i : ι, ‖(b.repr X) i‖ * Ci i) ≤ (∑ i : ι, M * Ci i) * p (X : L) := fun X ↦ by
@@ -869,14 +875,14 @@ private theorem baseChange_unitCirclePolyEnd_eq (ξ : L ≃ₗ⁅ℝ⁆ L) {α :
 /-- Every element of `𝔤⁰` lies in the supremum of `unitCircleLayer ξ α j`. -/
 theorem center_le_iSup_unitCircleLayer (ξ : L ≃ₗ⁅ℝ⁆ L) :
     (ξ.centerSubalgebra : Submodule ℝ L) ≤
-      ⨆ (p : {α : ℂ // ‖α‖ = 1} × ℕ), unitCircleLayer ξ p.1.1 p.2 := by
+      ⨆ (p : {α : ℂ // ‖α‖ = 1} × ℕ), unitCircleLayer ξ p.1.val p.2 := by
   let f : Module.End ℂ (ℂ ⊗[ℝ] L) :=
     ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) : Module.End ℂ (ℂ ⊗[ℝ] L))
   intro x hx
   rw [LieSubalgebra.mem_toSubmodule, centerSubalgebra_def] at hx
   have hmemℂ : ∀ u : ℂ ⊗[ℝ] L,
-      u ∈ ⨆ (α : {α : ℂ // ‖α‖ = 1}), maxGenEigenspace f α.1 →
-      TauCeti.realPart L u ∈ ⨆ (p : {α : ℂ // ‖α‖ = 1} × ℕ), unitCircleLayer ξ p.1.1 p.2 := by
+      u ∈ ⨆ (α : {α : ℂ // ‖α‖ = 1}), maxGenEigenspace f α.val →
+      TauCeti.realPart L u ∈ ⨆ (p : {α : ℂ // ‖α‖ = 1} × ℕ), unitCircleLayer ξ p.1.val p.2 := by
     intro u hu
     induction hu using Submodule.iSup_induction' with
     | zero => simp
@@ -885,8 +891,8 @@ theorem center_le_iSup_unitCircleLayer (ξ : L ≃ₗ⁅ℝ⁆ L) :
       rw [Module.End.mem_maxGenEigenspace] at ha
       obtain ⟨j, hj⟩ := ha
       have hpow_base : ∀ (k : ℕ) (v : ℂ ⊗[ℝ] L),
-          ((unitCirclePolyEnd ξ α.1).baseChange ℂ ^ k) v =
-            (((unitCirclePolyEnd ξ α.1) ^ k).baseChange ℂ) v := by
+          ((unitCirclePolyEnd ξ α.val).baseChange ℂ ^ k) v =
+            (((unitCirclePolyEnd ξ α.val) ^ k).baseChange ℂ) v := by
         intro k v
         induction k generalizing v with
         | zero => simp
@@ -894,19 +900,19 @@ theorem center_le_iSup_unitCircleLayer (ξ : L ≃ₗ⁅ℝ⁆ L) :
           rw [pow_succ', mul_apply_eq_comp, ih, pow_succ',
             ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
           rfl
-      have hreal : ∀ (v : ℂ ⊗[ℝ] L), ((f - α.1 • 1) ^ j) v = 0 →
-          TauCeti.realPart L v ∈ unitCircleLayer ξ α.1 j := by
+      have hreal : ∀ (v : ℂ ⊗[ℝ] L), ((f - α.val • 1) ^ j) v = 0 →
+          TauCeti.realPart L v ∈ unitCircleLayer ξ α.val j := by
         intro v hv
         rw [unitCircleLayer_def, LinearMap.mem_ker]
-        have hvan : (((unitCirclePolyEnd ξ α.1) ^ j).baseChange ℂ) v = 0 := by
-          rw [← hpow_base j v, baseChange_unitCirclePolyEnd_eq ξ α.2]
-          by_cases him : α.1.im = 0
+        have hvan : (((unitCirclePolyEnd ξ α.val) ^ j).baseChange ℂ) v = 0 := by
+          rw [← hpow_base j v, baseChange_unitCirclePolyEnd_eq ξ α.property]
+          by_cases him : α.val.im = 0
           · simp only [him, ↓reduceIte]; exact hv
           · simp only [him, ↓reduceIte]
-            have hcomm : Commute (f - (starRingEnd ℂ α.1) • 1) (f - α.1 • 1) := by
+            have hcomm : Commute (f - (starRingEnd ℂ α.val) • 1) (f - α.val • 1) := by
               refine LinearMap.ext fun w ↦ ?_
-              change (f - (starRingEnd ℂ α.1) • 1) ((f - α.1 • 1) w) =
-                (f - α.1 • 1) ((f - (starRingEnd ℂ α.1) • 1) w)
+              change (f - (starRingEnd ℂ α.val) • 1) ((f - α.val • 1) w) =
+                (f - α.val • 1) ((f - (starRingEnd ℂ α.val) • 1) w)
               simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
                 map_sub, map_smul]
               module

@@ -478,7 +478,7 @@ theorem exists_infinite_monomial_basis_of_ne (k : Type*) [Field k] {α : Type*}
     let Y : FreeLieAlgebra k α := FreeLieAlgebra.of k y
     ∃ (S : Set (FreeMagma α)) (b : Module.Basis S k (FreeLieAlgebra k α)),
       S.Infinite ∧
-      (∀ m : S, b m = TauCeti.FreeLieAlgebra.word k m.1) ∧
+      (∀ m : S, b m = TauCeti.FreeLieAlgebra.word k m.val) ∧
       ({X, Y, ⁅X, Y⁆, ⁅X, ⁅X, Y⁆⁆, ⁅Y, ⁅X, Y⁆⁆,
         ⁅X, ⁅X, ⁅X, Y⁆⁆⁆, ⁅X, ⁅Y, ⁅X, Y⁆⁆⁆, ⁅Y, ⁅Y, ⁅X, Y⁆⁆⁆} :
           Set (FreeLieAlgebra k α)) ⊆ Set.range b := by
@@ -493,8 +493,8 @@ theorem exists_infinite_monomial_basis_of_ne (k : Type*) [Field k] {α : Type*}
   obtain ⟨S, -, hsub, hspan_le, hli_S⟩ :=
     exists_linearIndepOn_extension hli_on (Set.subset_univ _)
   have htop_S : ⊤ ≤ Submodule.span k
-      (Set.range (fun m : S ↦ TauCeti.FreeLieAlgebra.word k m.1)) := by
-    have hrange : Set.range (fun m : S ↦ TauCeti.FreeLieAlgebra.word k m.1) =
+      (Set.range (fun m : S ↦ TauCeti.FreeLieAlgebra.word k m.val)) := by
+    have hrange : Set.range (fun m : S ↦ TauCeti.FreeLieAlgebra.word k m.val) =
         TauCeti.FreeLieAlgebra.word k '' S := by
       ext z
       simp only [Set.mem_range, Subtype.exists, exists_prop, Set.mem_image]
@@ -543,7 +543,7 @@ theorem freeLieAlgebra_singleton_and_pair (k : Type*) [Field k] :
       let y : FreeLieAlgebra k Bool := FreeLieAlgebra.of k true
       ∃ (S : Set (FreeMagma Bool)) (b : Module.Basis S k (FreeLieAlgebra k Bool)),
         S.Infinite ∧
-        (∀ m : S, b m = TauCeti.FreeLieAlgebra.word k m.1) ∧
+        (∀ m : S, b m = TauCeti.FreeLieAlgebra.word k m.val) ∧
         ({x, y, ⁅x, y⁆, ⁅x, ⁅x, y⁆⁆, ⁅y, ⁅x, y⁆⁆,
           ⁅x, ⁅x, ⁅x, y⁆⁆⁆, ⁅x, ⁅y, ⁅x, y⁆⁆⁆, ⁅y, ⁅y, ⁅x, y⁆⁆⁆} :
             Set (FreeLieAlgebra k Bool)) ⊆ Set.range b) :=

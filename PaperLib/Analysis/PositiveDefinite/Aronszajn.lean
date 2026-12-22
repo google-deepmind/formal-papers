@@ -3,7 +3,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 
-import TauCeti.Analysis.InnerProductSpace.Gram.PosSemidef
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Feature Realizations, Aronszajn's Membership and Inclusion Theorems, and Pullback Spaces
@@ -40,6 +42,11 @@ non-membership witnesses (`RKHS`).
   `RKHS.not_exists_coe_eq_ofKernel_const_finTwo`,
   `RKHS.not_posSemidef_smul_const_op_sub_outerKernel_finTwo`, `RKHS.aronszajn_finTwo_witnesses`:
   strict Loewner dominance and non-membership witnesses on `Fin 2`.
+
+## References
+
+* Song Liu, *Estimating the Arc Length of the Optimal ROC Curve and Lower Bounding the Maximal
+  AUC*, arXiv:2110.09651 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +65,7 @@ theorem posSemidef_of_inner_eq {𝕜 : Type*} [RCLike 𝕜] {X : Type*} {E₀ : 
     [SeminormedAddCommGroup E₀] [InnerProductSpace 𝕜 E₀] {Φ₀ : X → E₀} {K : X → X → 𝕜}
     (h : ∀ x y, ⟪Φ₀ x, Φ₀ y⟫_𝕜 = K x y) : Matrix.PosSemidef K := by
   rw [show K = Matrix.gram 𝕜 Φ₀ from Matrix.ext fun x y ↦ (h x y).symm]
-  exact posSemidef_gram 𝕜 Φ₀
+  exact Matrix.posSemidef_gram 𝕜 Φ₀
 
 private lemma inner_kerFun_one_eq_of_scalar_rkhs_kernel_eq {𝕜 : Type*} [RCLike 𝕜] {X : Type*}
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [RKHS 𝕜 H X 𝕜] [CompleteSpace H]

@@ -2,8 +2,10 @@ module
 
 public import PaperLib.RingTheory.BigCohenMacaulay.Basic
 public import PaperLib.RingTheory.Flat.Splinter
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.RingTheory.MvPolynomial.Ideal
 
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -46,7 +48,7 @@ Cohen–Macaulay Algebra Existence Theorem:
      non-reduced, hence not regular, module-finite and injective, yet not linearly split.
    * **Non-finite and non-injective extensions of `ℤ`**: `ℤ ↪ ℚ` (regular base, injective, not
      finite, not split) and `ℤ → ZMod 2` (regular base, finite, not injective, not split).
-   * **Non-Noetherian local domain** (`Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)`):
+   * **Non-Noetherian local domain** (`Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)`):
      local integral domain that is not Noetherian and admits no balanced big Cohen–Macaulay
      module or algebra.
    * **Non-domain complete Noetherian local ring**
@@ -82,9 +84,7 @@ Cohen–Macaulay Algebra Existence Theorem:
   `Ring.sharpness_not_isRegularRing_zModFourParitySubring`, `Rat.not_finite_int`,
   `Rat.sharpness_not_finite_int`, `ZMod.sharpness_not_injective_int_two`: finite non-regular,
   non-finite, and non-injective sharpness counterexamples for the Direct Summand Theorem.
-* `MvPolynomial.homogMaxIdeal`, `MvPolynomial.homogMaxIdeal_def`,
-  `MvPolynomial.mem_homogMaxIdeal_iff`, `MvPolynomial.isMaximal_homogMaxIdeal`,
-  `MvPolynomial.not_isNoetherianRing_localization_nat_rat`,
+* `MvPolynomial.not_isNoetherianRing_localization_nat_rat`,
   `MvPolynomial.not_exists_balancedBigCohenMacaulay_module_localization_nat_rat`,
   `MvPolynomial.not_exists_balancedBigCohenMacaulay_localization_nat_rat`: non-Noetherian local
   domain sharpness counterexample for balanced big Cohen–Macaulay module and algebra existence.
@@ -93,6 +93,11 @@ Cohen–Macaulay Algebra Existence Theorem:
   `TrivSqZeroExt.not_injective_of_isBalancedBigCohenMacaulay_padicInt_two`,
   `TrivSqZeroExt.exists_balancedBigCohenMacaulay_algebra_padicInt_two`: non-domain complete
   Noetherian local ring sharpness counterexample in mixed characteristic `(0, 2)`.
+
+## References
+
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -369,8 +374,8 @@ instance isNoetherianRing_cuspSubring (K : Type u) [CommRing K] [IsNoetherianRin
   have hfg : S.FG := ⟨{X ^ 2, X ^ 3}, by simpa using hgen⟩
   have : IsNoetherianRing S := isNoetherianRing_of_fg hfg
   let e : S ≃+* cuspSubring K :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
@@ -410,7 +415,7 @@ private lemma cuspSubring_not_exists_mul_X_sq_eq_X_cube {K : Type u} [CommRing K
     rw [hr, pow_succ']
   have h1 : (Polynomial.X : K[X]).coeff 1 = 0 := by
     rw [← hrX]
-    exact Polynomial.mem_cuspSubring_iff.mp r.2
+    exact Polynomial.mem_cuspSubring_iff.mp r.property
   rw [Polynomial.coeff_X_one] at h1
   exact one_ne_zero h1
 
@@ -521,7 +526,7 @@ theorem Ring.not_isRegularRing_zModFourParitySubring :
   let a : Ring.zModFourParitySubring := ⟨(2, 2), rfl⟩
   have ha2 : a ^ 2 = 0 := Subtype.ext (by decide)
   have ha0 : a = 0 := hred.eq_zero a ⟨2, ha2⟩
-  exact (by decide : (2 : ZMod 4) ≠ 0) (congrArg (fun x ↦ x.1.1) ha0)
+  exact (by decide : (2 : ZMod 4) ≠ 0) (congrArg (fun x ↦ x.val.1) ha0)
 
 /-- Finite-ring sharpness witness for the regularity hypothesis in the Direct Summand Theorem:
 `Ring.zModFourParitySubring ↪ ZMod 4 × ZMod 4` is injective and module-finite over a non-regular
@@ -599,42 +604,12 @@ end FiniteAndIntSharpness
 
 section NonNoetherianSharpness
 
-/-- The homogeneous ideal `(X_i)_{i ∈ σ}` in `MvPolynomial σ R`, defined as the kernel of
-evaluation at `0`. Over a field `K`, it is a maximal ideal (`MvPolynomial.isMaximal_homogMaxIdeal`).
--/
-noncomputable def MvPolynomial.homogMaxIdeal (σ : Type u) (R : Type v) [CommSemiring R] :
-    Ideal (MvPolynomial σ R) :=
-  RingHom.ker (MvPolynomial.eval (fun _ : σ ↦ (0 : R)))
-
-/-- Defining equation for `MvPolynomial.homogMaxIdeal`. -/
-lemma MvPolynomial.homogMaxIdeal_def (σ : Type u) (R : Type v) [CommSemiring R] :
-    MvPolynomial.homogMaxIdeal σ R = RingHom.ker (MvPolynomial.eval (fun _ : σ ↦ (0 : R))) :=
-  rfl
-
-/-- Membership in `MvPolynomial.homogMaxIdeal σ R` means vanishing at the zero assignment. -/
-@[simp, grind =]
-theorem MvPolynomial.mem_homogMaxIdeal_iff {σ : Type u} {R : Type v} [CommSemiring R]
-    {f : MvPolynomial σ R} :
-    f ∈ MvPolynomial.homogMaxIdeal σ R ↔ MvPolynomial.eval (fun _ : σ ↦ (0 : R)) f = 0 :=
-  Iff.rfl
-
-namespace MvPolynomial
-
-/-- Over any field `K`, `MvPolynomial.homogMaxIdeal σ K` is a maximal (hence prime) ideal of
-`MvPolynomial σ K`. -/
-instance isMaximal_homogMaxIdeal (σ : Type u) (K : Type v) [Field K] :
-    (homogMaxIdeal σ K).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective (eval (fun _ : σ ↦ (0 : K)))
-    fun q ↦ ⟨C q, eval_C q⟩
-
-end MvPolynomial
-
-/-- The localization of `ℚ[X₀, X₁, …]` at `MvPolynomial.homogMaxIdeal ℕ ℚ` is a local integral
+/-- The localization of `ℚ[X₀, X₁, …]` at `MvPolynomial.idealOfVars ℕ ℚ` is a local integral
 domain that is not Noetherian. -/
 theorem MvPolynomial.not_isNoetherianRing_localization_nat_rat :
-    ¬ IsNoetherianRing (Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)) := by
+    ¬ IsNoetherianRing (Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)) := by
   classical
-  set P := MvPolynomial.homogMaxIdeal ℕ ℚ
+  set P := MvPolynomial.idealOfVars ℕ ℚ
   set R := Localization.AtPrime P
   intro hnoeth
   obtain ⟨s, hs⟩ := (IsNoetherian.noetherian (IsLocalRing.maximalIdeal R))
@@ -657,17 +632,17 @@ theorem MvPolynomial.not_isNoetherianRing_localization_nat_rat :
       IsLocalization.map_units R (⟨f, hf_not⟩ : P.primeCompl)
     exact (IsLocalRing.mem_maximalIdeal _).mp hf_max hu
   choose f u hxu hfP using hrep
-  let N : ℕ := (s.attach.biUnion fun x ↦ (f x.1 x.2).vars).sup id + 1
+  let N : ℕ := (s.attach.biUnion fun x ↦ (f x.val x.property).vars).sup id + 1
   have hN_notMem : ∀ (x : R) (hx : x ∈ s), N ∉ (f x hx).vars := by
     intro x hx hmem
-    have hle : N ≤ (s.attach.biUnion fun y ↦ (f y.1 y.2).vars).sup id :=
+    have hle : N ≤ (s.attach.biUnion fun y ↦ (f y.val y.property).vars).sup id :=
       Finset.le_sup (f := id)
         (Finset.mem_biUnion.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, hmem⟩)
     omega
   have hXN_mem : algebraMap (MvPolynomial ℕ ℚ) R (MvPolynomial.X N) ∈
       IsLocalRing.maximalIdeal R := by
     rw [← Localization.AtPrime.map_eq_maximalIdeal]
-    exact Ideal.mem_map_of_mem _ (by simp [P])
+    exact Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨N, rfl⟩)
   rw [← hs, Submodule.mem_span_finset] at hXN_mem
   obtain ⟨c, -, hc⟩ := hXN_mem
   have hcrep : ∀ x : R, ∃ (g : MvPolynomial ℕ ℚ) (v : P.primeCompl),
@@ -676,112 +651,114 @@ theorem MvPolynomial.not_isNoetherianRing_localization_nat_rat :
     change IsLocalization.mk' R g v = c x at hgv
     exact ⟨g, v, hgv.symm⟩
   choose g v hcv using hcrep
-  let W : P.primeCompl := ∏ x ∈ s.attach, (u x.1 x.2 * v x.1)
+  let W : P.primeCompl := ∏ x ∈ s.attach, (u x.val x.property * v x.val)
   have hprod_eq : algebraMap (MvPolynomial ℕ ℚ) R ((W : MvPolynomial ℕ ℚ) * MvPolynomial.X N) =
       algebraMap (MvPolynomial ℕ ℚ) R
         (∑ x ∈ s.attach,
-          ((∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1)) *
-            g x.1) * f x.1 x.2) := by
+          ((∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val)) *
+            g x.val) * f x.val x.property) := by
     rw [map_mul, ← hc, ← Finset.sum_attach s (fun x ↦ c x • x), Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     have hW_split : (W : MvPolynomial ℕ ℚ) =
-        (∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1)) *
-          ((u x.1 x.2 : MvPolynomial ℕ ℚ) * v x.1) := by
+        (∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val)) *
+          ((u x.val x.property : MvPolynomial ℕ ℚ) * v x.val) := by
       have hsub : (W : MvPolynomial ℕ ℚ) =
-          ∏ y ∈ s.attach, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1) := by
+          ∏ y ∈ s.attach, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val) := by
         simp [W]
       rw [hsub, ← Finset.prod_erase_mul s.attach _ (Finset.mem_attach _ x)]
-    have h1 : algebraMap (MvPolynomial ℕ ℚ) R (u x.1 x.2) * x.1 =
-        algebraMap (MvPolynomial ℕ ℚ) R (f x.1 x.2) := by
-      nth_rw 2 [hxu x.1 x.2]
-      exact IsLocalization.mk'_spec' R (f x.1 x.2) (u x.1 x.2)
-    have h2 : algebraMap (MvPolynomial ℕ ℚ) R (v x.1) * c x.1 =
-        algebraMap (MvPolynomial ℕ ℚ) R (g x.1) := by
-      rw [hcv x.1]
-      exact IsLocalization.mk'_spec' R (g x.1) (v x.1)
+    have h1 : algebraMap (MvPolynomial ℕ ℚ) R (u x.val x.property) * x.val =
+        algebraMap (MvPolynomial ℕ ℚ) R (f x.val x.property) := by
+      nth_rw 2 [hxu x.val x.property]
+      exact IsLocalization.mk'_spec' R (f x.val x.property) (u x.val x.property)
+    have h2 : algebraMap (MvPolynomial ℕ ℚ) R (v x.val) * c x.val =
+        algebraMap (MvPolynomial ℕ ℚ) R (g x.val) := by
+      rw [hcv x.val]
+      exact IsLocalization.mk'_spec' R (g x.val) (v x.val)
     rw [smul_eq_mul, hW_split]
     simp only [map_mul]
     calc
       (algebraMap (MvPolynomial ℕ ℚ) R
-          (∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1))) *
-          (algebraMap (MvPolynomial ℕ ℚ) R (u x.1 x.2) *
-            algebraMap (MvPolynomial ℕ ℚ) R (v x.1)) * (c x.1 * x.1)
+          (∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val))) *
+          (algebraMap (MvPolynomial ℕ ℚ) R (u x.val x.property) *
+            algebraMap (MvPolynomial ℕ ℚ) R (v x.val)) * (c x.val * x.val)
         = (algebraMap (MvPolynomial ℕ ℚ) R
-            (∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1))) *
-            (algebraMap (MvPolynomial ℕ ℚ) R (v x.1) * c x.1) *
-            (algebraMap (MvPolynomial ℕ ℚ) R (u x.1 x.2) * x.1) := by ring
+            (∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val))) *
+            (algebraMap (MvPolynomial ℕ ℚ) R (v x.val) * c x.val) *
+            (algebraMap (MvPolynomial ℕ ℚ) R (u x.val x.property) * x.val) := by ring
       _ = (algebraMap (MvPolynomial ℕ ℚ) R
-            (∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1))) *
-            algebraMap (MvPolynomial ℕ ℚ) R (g x.1) *
-            algebraMap (MvPolynomial ℕ ℚ) R (f x.1 x.2) := by rw [h1, h2]
+            (∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val))) *
+            algebraMap (MvPolynomial ℕ ℚ) R (g x.val) *
+            algebraMap (MvPolynomial ℕ ℚ) R (f x.val x.property) := by rw [h1, h2]
   have hinj : Function.Injective (algebraMap (MvPolynomial ℕ ℚ) R) :=
     IsLocalization.injective R P.primeCompl_le_nonZeroDivisors
   have hpoly : (W : MvPolynomial ℕ ℚ) * MvPolynomial.X N =
       ∑ x ∈ s.attach,
-        ((∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1)) *
-          g x.1) * f x.1 x.2 :=
+        ((∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val)) *
+          g x.val) * f x.val x.property :=
     hinj hprod_eq
   have hlhs_ne :
       ((W : MvPolynomial ℕ ℚ) * MvPolynomial.X N).coeff (Finsupp.single N 1) ≠ 0 := by
     have hcoeff :
         ((W : MvPolynomial ℕ ℚ) * MvPolynomial.X N).coeff (Finsupp.single N 1) =
-        MvPolynomial.eval (fun _ : ℕ ↦ (0 : ℚ)) (W : MvPolynomial ℕ ℚ) := by
+        MvPolynomial.constantCoeff (W : MvPolynomial ℕ ℚ) := by
       have h0 : (0 : ℕ →₀ ℕ) + Finsupp.single N 1 = Finsupp.single N 1 := zero_add _
-      rw [← h0, MvPolynomial.coeff_mul_X, ← MvPolynomial.constantCoeff_eq,
-        ← MvPolynomial.eval_zero']
+      rw [← h0, MvPolynomial.coeff_mul_X, ← MvPolynomial.constantCoeff_eq]
     rw [hcoeff]
-    exact W.2
+    intro h0
+    exact W.property ((SetLike.ext_iff.mp (MvPolynomial.ker_constantCoeff (σ := ℕ) (R := ℚ))
+      (W : MvPolynomial ℕ ℚ)).mp (RingHom.mem_ker.mpr h0))
   have hrhs_eq :
       (∑ x ∈ s.attach,
-        ((∏ y ∈ s.attach.erase x, ((u y.1 y.2 : MvPolynomial ℕ ℚ) * v y.1)) *
-          g x.1) * f x.1 x.2).coeff (Finsupp.single N 1) = 0 := by
+        ((∏ y ∈ s.attach.erase x, ((u y.val y.property : MvPolynomial ℕ ℚ) * v y.val)) *
+          g x.val) * f x.val x.property).coeff (Finsupp.single N 1) = 0 := by
     rw [MvPolynomial.coeff_sum]
     refine Finset.sum_eq_zero fun x _ ↦ ?_
     rw [MvPolynomial.coeff_mul]
     refine Finset.sum_eq_zero fun ab hab ↦ ?_
     rw [Finset.mem_antidiagonal] at hab
-    have hb_coeff : (f x.1 x.2).coeff ab.2 = 0 := by
+    have hb_coeff : (f x.val x.property).coeff ab.2 = 0 := by
       by_cases hN0 : ab.2 N = 0
       · have hb0 : ab.2 = 0 := by
           ext i
-          simp only [Finsupp.coe_zero, Pi.zero_apply]
+          simp only [FunLike.coe_zero, Pi.zero_apply]
           by_cases hi : i = N
           · subst hi; exact hN0
           · have hsum : ab.1 i + ab.2 i = 0 := by
               have h := DFunLike.congr_fun hab i
-              rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hi] at h
+              rw [add_apply, Finsupp.single_eq_of_ne hi] at h
               exact h
             omega
-        rw [hb0, ← MvPolynomial.constantCoeff_eq, ← MvPolynomial.eval_zero']
-        exact hfP x.1 x.2
+        rw [hb0, ← MvPolynomial.constantCoeff_eq]
+        exact RingHom.mem_ker.mp ((SetLike.ext_iff.mp
+          (MvPolynomial.ker_constantCoeff (σ := ℕ) (R := ℚ)) _).mpr (hfP x.val x.property))
       · by_contra hne
-        have hmem_supp : ab.2 ∈ (f x.1 x.2).support := MvPolynomial.mem_support_iff.mpr hne
-        have hmem_vars : N ∈ (f x.1 x.2).vars := by
+        have hmem_supp : ab.2 ∈ (f x.val x.property).support := MvPolynomial.mem_support_iff.mpr hne
+        have hmem_vars : N ∈ (f x.val x.property).vars := by
           rw [MvPolynomial.mem_vars_iff_mem_support]
           exact ⟨ab.2, hmem_supp, Finsupp.mem_support_iff.mpr hN0⟩
-        exact hN_notMem x.1 x.2 hmem_vars
+        exact hN_notMem x.val x.property hmem_vars
     rw [hb_coeff, mul_zero]
   exact hlhs_ne (hpoly ▸ hrhs_eq)
 
 /-- Sharpness witness for the Noetherian hypothesis in balanced big Cohen–Macaulay module
-existence: the non-Noetherian local domain `Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)`
+existence: the non-Noetherian local domain `Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)`
 admits no balanced big Cohen–Macaulay module in any universe `u`. -/
 theorem MvPolynomial.not_exists_balancedBigCohenMacaulay_module_localization_nat_rat :
     ¬ ∃ (H : Type u) (_ : AddCommGroup H)
-      (_ : Module (Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)) H),
+      (_ : Module (Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)) H),
       Module.IsBalancedBigCohenMacaulay
-        (Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)) H := by
+        (Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)) H := by
   rintro ⟨H, _, _, hH⟩
   exact MvPolynomial.not_isNoetherianRing_localization_nat_rat hH.isNoetherianRing
 
 /-- Sharpness witness for the Noetherian hypothesis in balanced big Cohen–Macaulay algebra
-existence: the non-Noetherian local domain `Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)`
+existence: the non-Noetherian local domain `Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)`
 admits no balanced big Cohen–Macaulay algebra in any universe `u`. -/
 theorem MvPolynomial.not_exists_balancedBigCohenMacaulay_localization_nat_rat :
     ¬ ∃ (B : Type u) (_ : CommRing B)
-      (_ : Algebra (Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)) B),
+      (_ : Algebra (Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)) B),
       Module.IsBalancedBigCohenMacaulay
-        (Localization.AtPrime (MvPolynomial.homogMaxIdeal ℕ ℚ)) B := by
+        (Localization.AtPrime (MvPolynomial.idealOfVars ℕ ℚ)) B := by
   rintro ⟨B, _, _, hB⟩
   exact MvPolynomial.not_exists_balancedBigCohenMacaulay_module_localization_nat_rat
     ⟨B, inferInstance, inferInstance, hB⟩

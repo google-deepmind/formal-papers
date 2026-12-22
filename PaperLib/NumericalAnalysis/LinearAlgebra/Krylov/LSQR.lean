@@ -37,6 +37,11 @@ $3 \times 2$ positive and rank-deficient negative witnesses.
   `Matrix.IsGolubKahanBidiag.norm_sub_eq_lsqrBidiag`,
   `Matrix.IsGolubKahanBidiag.eq_lsqrIterate_iff_isLeastSquaresSol_bidiag`.
 - **Tall `Fin 3 × Fin 2` witnesses**: `Matrix.exists_lsqrIterate_fin_three_two`.
+
+## References
+
+* Davide Bianchi, Alessandro Buccini, Marco Donatelli, Emma Randazzo, *Graph Laplacian for image
+  deblurring*, arXiv:2102.10327 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -632,7 +637,7 @@ theorem IsGolubKahanBidiag.range_toEuclideanLin_V_eq_krylovSubspace {m n k : ℕ
   apply le_antisymm
   · rw [hVrange, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    exact Module.End.krylovSubspace_mono B w₀ j.isLt (hv_mem j.1 j.isLt)
+    exact Module.End.krylovSubspace_mono B w₀ j.isLt (hv_mem j.val j.isLt)
   · rw [Module.End.krylovSubspace_def, Submodule.span_le]
     rintro _ ⟨j, hj, rfl⟩
     rw [hVrange]

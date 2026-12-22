@@ -21,6 +21,11 @@ Halberstam--Richert's $\log\log h$ upper bound for $\prod_{p \mid h} (1 + 1/p)$.
   `Int.sum_divisors_oddSiftingProd_lcm_le`: shifted prime-pair count and local/LCM bounds.
 - `BoundingSieve.shiftedPrime*`, `BoundingSieve.log_sqrt_add_one_sq_le_mul_selbergSum_shiftedPrime`,
   `Nat.shiftedPrimePairCount_le`, `Nat.exists_shiftedPrimePairCount_le*`: Selberg sieve and bounds.
+
+## References
+
+* Yuchen Ding, *Solutions to a Romanoff type problem*, arXiv:2403.12874 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,7 +56,7 @@ theorem prod_primeFactors_one_add_inv_le_exp_seven_mul {h : ℕ} (hh : 27 ≤ h)
     ∏ p ∈ h.primeFactors, (1 + (p : ℝ)⁻¹) ≤ Real.exp 7 * Real.log (Real.log (h : ℝ)) := by
   have hh_pos : (0 : ℝ) < h := by exact_mod_cast (by omega : 0 < h)
   have hexp3_lt : Real.exp 3 < (h : ℝ) := by
-    have h3 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
     have hpow := pow_lt_pow_left₀ Real.exp_one_lt_three (Real.exp_pos 1).le (by decide : 3 ≠ 0)
     have h27 : (27 : ℝ) ≤ h := by exact_mod_cast hh
     linarith [show (3 : ℝ) ^ 3 = 27 by norm_num]

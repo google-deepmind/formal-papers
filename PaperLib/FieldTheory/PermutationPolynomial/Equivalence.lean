@@ -67,6 +67,11 @@ separate families of permutation polynomials over finite fields:
   `FiniteField.isLinearlyEquivalent_two_mul_X_pow_five_X_zmod_five`,
   `FiniteField.not_isQMEquivalent_X_add_one_X_zmod_five`: concrete positive and negative equivalence
   witnesses over `ZMod 5`.
+
+## References
+
+* Sartaj Ul Hasan, Ramandeep Kaur, *Some new classes of permutation polynomials and their
+  compositional inverses*, arXiv:2407.12688 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -306,7 +306,7 @@ theorem neumannHeatSemigroup_add (S : NeumannEigenbasis hn Ω hΩ ρ)
   rw [← (summable_neumannHeatSemigroup_terms S h₁ ht x).tsum_add
     (summable_neumannHeatSemigroup_terms S h₂ ht x)]
   congr 1; funext i
-  rw [map_add, lp.coeFn_add, Pi.add_apply]; ring
+  rw [map_add, FunLike.coe_add, Pi.add_apply]; ring
 
 @[simp]
 theorem neumannHeatSemigroup_smul (S : NeumannEigenbasis hn Ω hΩ ρ) (c : ℝ)
@@ -316,7 +316,7 @@ theorem neumannHeatSemigroup_smul (S : NeumannEigenbasis hn Ω hΩ ρ) (c : ℝ)
   unfold neumannHeatSemigroup
   rw [← tsum_mul_left]
   congr 1; funext i
-  rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+  rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
 
 /-- Joint `C^∞` smoothness of the Neumann heat kernel on `(0, ∞) × ℝⁿ × ℝⁿ`. -/
 theorem contDiffAt_neumannHeatKernel_uncurry (S : NeumannEigenbasis hn Ω hΩ ρ)
@@ -1201,7 +1201,7 @@ private theorem tendsto_expDiagMulLp2_zero {ι : Type*} (lam : ι → ℝ) (hlam
   rw [← Real.sqrt_sq (norm_nonneg (expDiagMulLp2 lam hlam t c - c)), lp2_norm_sq_eq_tsum]
   congr 2; funext i
   dsimp only [expDiagMulLp2]
-  rw [lp.coeFn_sub, Pi.sub_apply, diagMulLp2_apply, max_eq_left (Set.mem_Ici.mp ht),
+  rw [FunLike.coe_sub, Pi.sub_apply, diagMulLp2_apply, max_eq_left (Set.mem_Ici.mp ht),
     sub_mul, one_mul]
 
 /-- The `L²(Ω)` Neumann heat contraction operator `e^{tΔ_N}` (`t ≥ 0`), extended as `id` for
@@ -1363,7 +1363,7 @@ theorem integral_sq_neumannHeatSemigroup (S : NeumannEigenbasis hn Ω hΩ ρ)
     rw [hx]; simp [sq]
   rw [h1, ← S.basis.repr.norm_map (neumannHeatOpL2 S t h), lp2_norm_sq_eq_tsum]
   congr 1; funext i
-  rw [repr_neumannHeatOpL2 S ht.le h i, mul_pow, ← Real.exp_nat_mul]
+  rw [repr_neumannHeatOpL2 S ht.le h i, mul_pow, ← Real.exp_natCast_mul]
   congr 2; ring
 
 /-- Large-time (`t ≥ 1`) uniform exponential decay of `p(t, x, y) - |Ω|⁻¹` on

@@ -333,10 +333,10 @@ theorem exists_normalFrame_of_span {d : ℕ} (hd : 2 ≤ d)
     ∃ u : Fin (d - (d - 2)) → EuclideanSpace ℝ (Fin d),
       Orthonormal ℝ u ∧
       ∀ j : Fin (d - 2),
-        normalProjCLM u (q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩) = 0 := by
+        normalProjCLM u (q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩) = 0 := by
   let E := EuclideanSpace ℝ (Fin d)
   let W : Submodule ℝ E := Submodule.span ℝ
-    (Set.range fun j : Fin (d - 2) ↦ q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩)
+    (Set.range fun j : Fin (d - 2) ↦ q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩)
   have hW_le : Module.finrank ℝ W ≤ d - 2 := by
     refine (finrank_span_le_card _).trans ?_
     rw [Set.toFinset_range]
@@ -345,22 +345,22 @@ theorem exists_normalFrame_of_span {d : ℕ} (hd : 2 ≤ d)
   rw [finrank_euclideanSpace_fin] at hW_add
   have hWperp_ge : d - (d - 2) ≤ Module.finrank ℝ Wᗮ := by omega
   let b := stdOrthonormalBasis ℝ Wᗮ
-  let u : Fin (d - (d - 2)) → E := fun a ↦ (b ⟨a.1, lt_of_lt_of_le a.2 hWperp_ge⟩ : E)
+  let u : Fin (d - (d - 2)) → E := fun a ↦ (b ⟨a.val, lt_of_lt_of_le a.isLt hWperp_ge⟩ : E)
   have hu_orth : Orthonormal ℝ u := by
-    refine ⟨fun a ↦ b.orthonormal.1 ⟨a.1, lt_of_lt_of_le a.2 hWperp_ge⟩,
+    refine ⟨fun a ↦ b.orthonormal.1 ⟨a.val, lt_of_lt_of_le a.isLt hWperp_ge⟩,
       fun a₁ a₂ hne ↦ ?_⟩
-    have hne' : (⟨a₁.1, lt_of_lt_of_le a₁.2 hWperp_ge⟩ : Fin (Module.finrank ℝ Wᗮ)) ≠
-        ⟨a₂.1, lt_of_lt_of_le a₂.2 hWperp_ge⟩ := fun h ↦ by
+    have hne' : (⟨a₁.val, lt_of_lt_of_le a₁.isLt hWperp_ge⟩ : Fin (Module.finrank ℝ Wᗮ)) ≠
+        ⟨a₂.val, lt_of_lt_of_le a₂.isLt hWperp_ge⟩ := fun h ↦ by
       have hv := congrArg Fin.val h; exact hne (Fin.ext hv)
     exact b.orthonormal.2 hne'
   refine ⟨u, hu_orth, fun j ↦ ?_⟩
   rw [normalProjCLM_apply]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
-  have hmem : q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩ ∈ W :=
+  have hmem : q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩ ∈ W :=
     Submodule.subset_span ⟨j, rfl⟩
-  have h0 : ⟪u a, q ⟨j.1 + 1, by omega⟩ - q ⟨0, by omega⟩⟫_ℝ = 0 := by
+  have h0 : ⟪u a, q ⟨j.val + 1, by omega⟩ - q ⟨0, by omega⟩⟫_ℝ = 0 := by
     rw [real_inner_comm]
-    exact (b ⟨a.1, lt_of_lt_of_le a.2 hWperp_ge⟩).2 _ hmem
+    exact (b ⟨a.val, lt_of_lt_of_le a.isLt hWperp_ge⟩).property _ hmem
   rw [h0, zero_smul]
 
 /-- The shifted solid-ball oscillation $\mathrm{harmonicSolidOsc}(h_m(y_m + \cdot), r)$ converges
@@ -564,29 +564,30 @@ theorem exists_harmonic_subseq_tendstoUniformlyOn {d : ℕ}
       (11 / 2)).norm_image_sub_le_of_norm_fderiv_le hdiff hder hy hx
   let f_m : ℕ → BoundedContinuousFunction K ℝ := fun m ↦
     BoundedContinuousFunction.mkOfBound
-      ⟨fun x : K ↦ h_m m x.1,
+      ⟨fun x : K ↦ h_m m x.val,
         ((hh m).mono (closedBall_subset_closedBall (by norm_num))).continuousOn.comp_continuous
-          continuous_subtype_val (fun x ↦ x.2)⟩
+          continuous_subtypeVal (fun x ↦ x.property)⟩
       (2 * B) (fun x y ↦ by
         rw [Real.dist_eq]
-        have hx := hval_bd m x.1 x.2; have hy := hval_bd m y.1 y.2
+        have hx := hval_bd m x.val x.property; have hy := hval_bd m y.val y.property
         rw [Real.norm_eq_abs] at hx hy
-        calc |h_m m x.1 - h_m m y.1| ≤ |h_m m x.1| + |h_m m y.1| := abs_sub _ _
+        calc |h_m m x.val - h_m m y.val| ≤ |h_m m x.val| + |h_m m y.val| := abs_sub _ _
           _ ≤ B + B := add_le_add hx hy
           _ = 2 * B := by ring)
   let A : Set (BoundedContinuousFunction K ℝ) := Set.range f_m
   have hA_in : ∀ (f : BoundedContinuousFunction K ℝ) (x : K),
       f ∈ A → f x ∈ closedBall (0 : ℝ) B := by
-    rintro f x ⟨m, rfl⟩; rw [mem_closedBall_zero_iff]; exact hval_bd m x.1 x.2
-  have hA_equi : Equicontinuous (fun (f : A) (x : K) ↦ f.1 x) := by
+    rintro f x ⟨m, rfl⟩; rw [mem_closedBall_zero_iff]; exact hval_bd m x.val x.property
+  have hA_equi : Equicontinuous (fun (f : A) (x : K) ↦ f.val x) := by
     intro x; rw [Metric.equicontinuousAt_iff]; intro ε hε
     refine ⟨ε / B, div_pos hε hB_pos, ?_⟩
     rintro y hy ⟨_, m, rfl⟩
     simp only [f_m, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
     rw [dist_eq_norm]
-    have hxy : ‖x.1 - y.1‖ < ε / B := by
+    have hxy : ‖x.val - y.val‖ < ε / B := by
       rw [norm_sub_rev]; simpa [Subtype.dist_eq, dist_eq_norm] using hy
-    calc ‖h_m m x.1 - h_m m y.1‖ ≤ B * ‖x.1 - y.1‖ := hlip m x.1 x.2 y.1 y.2
+    calc ‖h_m m x.val - h_m m y.val‖ ≤ B * ‖x.val - y.val‖ :=
+        hlip m x.val x.property y.val y.property
       _ < B * (ε / B) := mul_lt_mul_of_pos_left hxy hB_pos
       _ = ε := mul_div_cancel₀ ε hB_pos.ne'
   obtain ⟨g, -, φ, hφ_mono, hφ_lim⟩ :=
@@ -1033,14 +1034,14 @@ theorem exists_harmonic_jonesBetaSq_le {d : ℕ} (hd : 2 ≤ d) {K : ℝ} (hK : 
             one_pow, mul_one]
         rw [← h1]; dsimp only [Q, LinearMap.coe_mk, AddHom.coe_mk]; rw [sum_inner]
         refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [real_inner_smul_left]; ring
-    let w_norm : Fin (d - (d - 2)) → E := fun a ↦ e ⟨(d - 2) + a.1, by omega⟩
+    let w_norm : Fin (d - (d - 2)) → E := fun a ↦ e ⟨(d - 2) + a.val, by omega⟩
     have hw_norm_orth : Orthonormal ℝ w_norm :=
       ⟨fun a ↦ e.orthonormal.1 _, fun a₁ a₂ hne ↦ e.orthonormal.2 fun h ↦
         hne (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))⟩
     let k_piv : Fin d := ⟨d - 2, by omega⟩
     have hbeta_le : jonesBetaSq (d - 2) x r I 0 1 ≤ 2 * μ k_piv := by
       have hpe : planeEnergy (d - 2) x r I 0 1 x_cm w_norm =
-          ∑ a : Fin (d - (d - 2)), μ ⟨(d - 2) + a.1, by omega⟩ := by
+          ∑ a : Fin (d - (d - 2)), μ ⟨(d - 2) + a.val, by omega⟩ := by
         rw [planeEnergy_def, inv_one, one_pow, one_mul]
         have hsum_ind : ∑ i ∈ I, (ball (0 : E) 1).indicator
             (fun _ ↦ r i ^ (d - 2) * ‖normalProjCLM w_norm (x i - x_cm)‖ ^ 2) (x i) =
@@ -1050,13 +1051,13 @@ theorem exists_harmonic_jonesBetaSq_le {d : ℕ} (hd : 2 ≤ d) {K : ℝ} (hK : 
               Finset.mul_sum]
             exact Finset.sum_congr rfl fun a _ ↦ by rw [real_inner_comm]
         rw [hsum_ind, Finset.sum_comm]
-        exact Finset.sum_congr rfl fun a _ ↦ (hμ_eq ⟨(d - 2) + a.1, by omega⟩).symm
+        exact Finset.sum_congr rfl fun a _ ↦ (hμ_eq ⟨(d - 2) + a.val, by omega⟩).symm
       have hsum_le :
-          ∑ a : Fin (d - (d - 2)), μ ⟨(d - 2) + a.1, by omega⟩ ≤ 2 * μ k_piv := by
-        calc ∑ a : Fin (d - (d - 2)), μ ⟨(d - 2) + a.1, by omega⟩
+          ∑ a : Fin (d - (d - 2)), μ ⟨(d - 2) + a.val, by omega⟩ ≤ 2 * μ k_piv := by
+        calc ∑ a : Fin (d - (d - 2)), μ ⟨(d - 2) + a.val, by omega⟩
             ≤ ∑ _a : Fin (d - (d - 2)), μ k_piv := Finset.sum_le_sum fun a _ ↦
-                hμ_anti (show k_piv ≤ ⟨(d - 2) + a.1, by omega⟩ by
-                  change d - 2 ≤ (d - 2) + a.1; omega)
+                hμ_anti (show k_piv ≤ ⟨(d - 2) + a.val, by omega⟩ by
+                  change d - 2 ≤ (d - 2) + a.val; omega)
           _ = ((d - (d - 2) : ℕ) : ℝ) * μ k_piv := by
                 rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
           _ = 2 * μ k_piv := by
@@ -1069,21 +1070,21 @@ theorem exists_harmonic_jonesBetaSq_le {d : ℕ} (hd : 2 ≤ d) {K : ℝ} (hK : 
       exact Finset.sum_nonneg fun i hi ↦ mul_nonneg (hw_nn i hi) (sq_nonneg _)
     rcases hμ_piv_nn.eq_or_lt with hμ0 | hμ_pos
     · rw [← hμ0, mul_zero] at hbeta_le; exact hbeta_le.trans hRHS_nn
-    · let v : Fin (d - 1) → E := fun j ↦ e ⟨j.1, by omega⟩
+    · let v : Fin (d - 1) → E := fun j ↦ e ⟨j.val, by omega⟩
       have hv_orth : Orthonormal ℝ v :=
         ⟨fun j ↦ e.orthonormal.1 _, fun j₁ j₂ hne ↦ e.orthonormal.2 fun h ↦
           hne (Fin.ext (by simpa using congrArg Fin.val h))⟩
-      have hμ_ge : ∀ j : Fin (d - 1), μ k_piv ≤ μ ⟨j.1, by omega⟩ := fun j ↦
-        hμ_anti (show (⟨j.1, by omega⟩ : Fin d) ≤ k_piv by change j.1 ≤ d - 2; omega)
-      have hμj_pos : ∀ j : Fin (d - 1), 0 < μ ⟨j.1, by omega⟩ := fun j ↦
+      have hμ_ge : ∀ j : Fin (d - 1), μ k_piv ≤ μ ⟨j.val, by omega⟩ := fun j ↦
+        hμ_anti (show (⟨j.val, by omega⟩ : Fin d) ≤ k_piv by change j.val ≤ d - 2; omega)
+      have hμj_pos : ∀ j : Fin (d - 1), 0 < μ ⟨j.val, by omega⟩ := fun j ↦
         lt_of_lt_of_le hμ_pos (hμ_ge j)
       let α : Fin (d - 1) → Fin n → ℝ := fun j i ↦
-        -(μ ⟨j.1, by omega⟩)⁻¹ * w i * ⟪v j, x i - x_cm⟫_ℝ
+        -(μ ⟨j.val, by omega⟩)⁻¹ * w i * ⟪v j, x i - x_cm⟫_ℝ
       let a_c : Fin (d - 1) → ℝ := fun j ↦ -(∑ i ∈ I, α j i * Λ i)
       let b_c : Fin (d - 1) → ℝ := fun j ↦ -(∑ i ∈ I, α j i * Λ i * h (x i))
       have hα_sum0 : ∀ j : Fin (d - 1), ∑ i ∈ I, α j i = 0 := fun j ↦ by
         have h1 : ∑ i ∈ I, α j i =
-            -(μ ⟨j.1, by omega⟩)⁻¹ * ⟪v j, ∑ i ∈ I, w i • (x i - x_cm)⟫_ℝ := by
+            -(μ ⟨j.val, by omega⟩)⁻¹ * ⟪v j, ∑ i ∈ I, w i • (x i - x_cm)⟫_ℝ := by
           rw [inner_sum, Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ ↦ by
             rw [real_inner_smul_right]; dsimp only [α]; ring
@@ -1096,14 +1097,14 @@ theorem exists_harmonic_jonesBetaSq_le {d : ℕ} (hd : 2 ≤ d) {K : ℝ} (hK : 
             exact Finset.sum_congr rfl fun i _ ↦ by rw [← smul_sub]; congr 1; abel
           rw [hsplit, hα_sum0 j, zero_smul, zero_sub]
           have hQ_eq : -∑ i ∈ I, α j i • (x i - x_cm) =
-              (μ ⟨j.1, by omega⟩)⁻¹ • Q (v j) := by
+              (μ ⟨j.val, by omega⟩)⁻¹ • Q (v j) := by
             dsimp only [Q, LinearMap.coe_mk, AddHom.coe_mk]
             rw [Finset.smul_sum, ← Finset.sum_neg_distrib]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [smul_smul, ← neg_smul]; congr 1; dsimp only [α]
             rw [real_inner_comm (x i - x_cm) (v j)]; ring
           rw [hQ_eq]
-          change (μ ⟨j.1, by omega⟩)⁻¹ • Q (e ⟨j.1, by omega⟩) = e ⟨j.1, by omega⟩
+          change (μ ⟨j.val, by omega⟩)⁻¹ • Q (e ⟨j.val, by omega⟩) = e ⟨j.val, by omega⟩
           rw [hQ_e, smul_smul, inv_mul_cancel₀ (hμj_pos j).ne', one_smul]
       have hpt_le : ∀ (j : Fin (d - 1)) (y : E),
           (⟪v j, ∇ h y⟫_ℝ + a_c j * h y - b_c j) ^ 2 ≤ (μ k_piv)⁻¹ *
@@ -1121,28 +1122,28 @@ theorem exists_harmonic_jonesBetaSq_le {d : ℕ} (hd : 2 ≤ d) {K : ℝ} (hK : 
           exact Finset.sum_congr rfl fun i _ ↦ by ring
         rw [hcomb]
         have hcs := Finset.sum_mul_sq_le_sq_mul_sq I
-          (fun i ↦ -(μ ⟨j.1, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ)
+          (fun i ↦ -(μ ⟨j.val, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ)
           (fun i ↦ Real.sqrt (w i) * (⟪y - x i, ∇ h y⟫_ℝ - Λ i * (h y - h (x i))))
         have hlhs_eq : ∑ i ∈ I,
-            (-(μ ⟨j.1, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ) *
+            (-(μ ⟨j.val, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ) *
             (Real.sqrt (w i) * (⟪y - x i, ∇ h y⟫_ℝ - Λ i * (h y - h (x i)))) =
             ∑ i ∈ I, α j i * (⟪y - x i, ∇ h y⟫_ℝ - Λ i * (h y - h (x i))) :=
           Finset.sum_congr rfl fun i hi ↦ by
             have hsq := Real.mul_self_sqrt (hw_nn i hi); dsimp only [α]
-            calc _ = -(μ ⟨j.1, by omega⟩)⁻¹ * (Real.sqrt (w i) * Real.sqrt (w i)) *
+            calc _ = -(μ ⟨j.val, by omega⟩)⁻¹ * (Real.sqrt (w i) * Real.sqrt (w i)) *
                     ⟪v j, x i - x_cm⟫_ℝ *
                     (⟪y - x i, ∇ h y⟫_ℝ - Λ i * (h y - h (x i))) := by ring
               _ = _ := by rw [hsq]
         have hrhs1 : ∑ i ∈ I,
-            (-(μ ⟨j.1, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ) ^ 2 =
-            (μ ⟨j.1, by omega⟩)⁻¹ := by
+            (-(μ ⟨j.val, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ) ^ 2 =
+            (μ ⟨j.val, by omega⟩)⁻¹ := by
           have hterm : ∀ i ∈ I,
-              (-(μ ⟨j.1, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ) ^ 2 =
-              ((μ ⟨j.1, by omega⟩)⁻¹) ^ 2 *
-                (w i * ⟪x i - x_cm, e ⟨j.1, by omega⟩⟫_ℝ ^ 2) := fun i hi ↦ by
+              (-(μ ⟨j.val, by omega⟩)⁻¹ * Real.sqrt (w i) * ⟪v j, x i - x_cm⟫_ℝ) ^ 2 =
+              ((μ ⟨j.val, by omega⟩)⁻¹) ^ 2 *
+                (w i * ⟪x i - x_cm, e ⟨j.val, by omega⟩⟫_ℝ ^ 2) := fun i hi ↦ by
             rw [real_inner_comm (v j), mul_pow, mul_pow, neg_sq, Real.sq_sqrt (hw_nn i hi)]
             dsimp only [v]; ring
-          rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hμ_eq ⟨j.1, by omega⟩]
+          rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hμ_eq ⟨j.val, by omega⟩]
           field_simp [(hμj_pos j).ne']
         have hrhs2 : ∑ i ∈ I,
             (Real.sqrt (w i) * (⟪y - x i, ∇ h y⟫_ℝ - Λ i * (h y - h (x i)))) ^ 2 =

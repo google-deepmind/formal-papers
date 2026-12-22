@@ -4,7 +4,10 @@ public import PaperLib.Analysis.Normed.BanachLattice.OrderContinuity
 public import PaperLib.Analysis.Normed.BanachLattice.OrderedDual
 
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Distinguished Subset Classes and the Order-Continuous Part of a Banach Lattice
@@ -39,6 +42,11 @@ $E^a$ (`BanachLattice.orderContinuousPart`):
   `BanachLattice.instHasOrderContinuousNormOrderContinuousPart`,
   `BanachLattice.orderContinuousPart_eq_top_iff`,
   `BanachLattice.IsLWeaklyCompactSet.subset_orderContinuousPart`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +74,7 @@ theorem isWeakStarNullSeq_def (f : ℕ → OrderedDual X) :
 theorem isWeakStarNullSeq_iff_tendsto_toWeakDual {f : ℕ → OrderedDual X} :
     IsWeakStarNullSeq f ↔
       Tendsto (fun n ↦ StrongDual.toWeakDual (ofOrderedDual (f n))) atTop (𝓝 0) := by
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]; rfl
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]; rfl
 
 /-- Every weak*-null sequence in `OrderedDual X` on a complete space is uniformly norm-bounded. -/
 theorem IsWeakStarNullSeq.exists_norm_le [CompleteSpace X] {f : ℕ → OrderedDual X}
@@ -91,7 +99,7 @@ theorem isWeakStarTendsto_def (f : ℕ → OrderedDual X) (g : OrderedDual X) :
 theorem isWeakStarTendsto_iff_tendsto_toWeakDual {f : ℕ → OrderedDual X} {g : OrderedDual X} :
     IsWeakStarTendsto f g ↔ Tendsto (fun n ↦ StrongDual.toWeakDual (ofOrderedDual (f n))) atTop
       (𝓝 (StrongDual.toWeakDual (ofOrderedDual g))) := by
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]; rfl
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]; rfl
 
 @[simp]
 theorem isWeakStarTendsto_zero_iff {f : ℕ → OrderedDual X} :
@@ -1392,11 +1400,11 @@ instance instIsClosedOrderContinuousPart : IsClosed (orderContinuousPart E : Set
 
 /-- Induced vector lattice structure on `orderContinuousPart E`. -/
 instance instLatticeOrderContinuousPart : Lattice (orderContinuousPart E) where
-  sup a b := ⟨(a : E) ⊔ (b : E), sup_mem_orderContinuousPart a.2 b.2⟩
+  sup a b := ⟨(a : E) ⊔ (b : E), sup_mem_orderContinuousPart a.property b.property⟩
   le_sup_left _ _ := le_sup_left
   le_sup_right _ _ := le_sup_right
   sup_le _ _ _ h1 h2 := sup_le h1 h2
-  inf a b := ⟨(a : E) ⊓ (b : E), inf_mem_orderContinuousPart a.2 b.2⟩
+  inf a b := ⟨(a : E) ⊓ (b : E), inf_mem_orderContinuousPart a.property b.property⟩
   inf_le_left _ _ := inf_le_left
   inf_le_right _ _ := inf_le_right
   le_inf _ _ _ h1 h2 := le_inf h1 h2
@@ -1428,11 +1436,11 @@ instance instHasOrderContinuousNormOrderContinuousPart :
   have hy_anti : Antitone y := fun _ _ hmn ↦ sub_le_sub_left (α := E) (hx_mono hmn) (b : E)
   have hy0 (n : ℕ) : 0 ≤ y n := sub_nonneg.mpr (hb ⟨n, rfl⟩)
   have hy_le : y 0 ≤ |(b : E)| := (sub_le_self (b : E) (hx0 0)).trans (le_abs_self _)
-  obtain ⟨v, hv⟩ := b.2 y hy_anti hy0 hy_le
+  obtain ⟨v, hv⟩ := b.property y hy_anti hy0 hy_le
   have hxlim : Tendsto (fun n ↦ (x n : E)) atTop (𝓝 ((b : E) - v)) := by
     simpa [y, sub_sub_cancel] using (tendsto_const_nhds (x := (b : E))).sub hv
   have hmem : (b : E) - v ∈ orderContinuousPart E :=
-    isClosed_orderContinuousPart.mem_of_tendsto hxlim (Eventually.of_forall fun n ↦ (x n).2)
+    isClosed_orderContinuousPart.mem_of_tendsto hxlim (Eventually.of_forall fun n ↦ (x n).property)
   exact ⟨⟨(b : E) - v, hmem⟩, tendsto_subtype_rng.mpr hxlim⟩
 
 /-- `orderContinuousPart E = ⊤` if and only if `E` has order-continuous norm. -/

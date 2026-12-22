@@ -6,10 +6,14 @@ public import Mathlib.LinearAlgebra.Multilinear.Curry
 import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -719,20 +723,6 @@ theorem covFormOpNorm_nonneg (p : ℕ) {x : M} (T : CovForm I M p x) :
   rintro r ⟨v, -, rfl⟩
   exact abs_nonneg _
 
-private theorem finset_prod_le_one_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ}
-    (hf0 : ∀ i ∈ s, 0 ≤ f i) (hf1 : ∀ i ∈ s, f i ≤ 1) : ∏ i ∈ s, f i ≤ 1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-      rw [Finset.prod_insert ha]
-      have h1 := hf1 a (Finset.mem_insert_self a s)
-      have h2 := ih (fun i hi ↦ hf0 i (Finset.mem_insert_of_mem hi))
-        (fun i hi ↦ hf1 i (Finset.mem_insert_of_mem hi))
-      have hp0 : 0 ≤ ∏ i ∈ s, f i :=
-        Finset.prod_nonneg fun i hi ↦ hf0 i (Finset.mem_insert_of_mem hi)
-      nlinarith [hf0 a (Finset.mem_insert_self a s)]
-
 theorem covFormOpNorm_le_iff (p : ℕ) {x : M} (T : CovForm I M p x) {A : ℝ} :
     covFormOpNorm I M p T ≤ A ↔
       ∀ v : Fin (p + 1) → TangentSpace I x, (∀ i, ‖v i‖ ≤ 1) → |evalCov I M p T v| ≤ A := by
@@ -751,7 +741,7 @@ theorem covFormOpNorm_le_iff (p : ℕ) {x : M} (T : CovForm I M p x) {A : ℝ} :
     refine ⟨covFormNorm I M p T, ?_⟩
     rintro r ⟨v, hv, rfl⟩
     have hple : ∏ j : Fin (p + 1), ‖v j‖ ≤ 1 :=
-      finset_prod_le_one_of_nonneg Finset.univ (fun j _ ↦ norm_nonneg (v j)) (fun j _ ↦ hv j)
+      Finset.prod_le_one₀ (fun j _ ↦ norm_nonneg (v j)) (fun j _ ↦ hv j)
     calc |evalCov I M p T v|
         ≤ covFormNorm I M p T * ∏ j, ‖v j‖ := abs_evalCov_le_covFormNorm_mul_prod I M p T v
       _ ≤ covFormNorm I M p T * 1 := mul_le_mul_of_nonneg_left hple (covFormNorm_nonneg I M p T)
@@ -774,7 +764,7 @@ theorem covFormOpNorm_le_covFormNorm (p : ℕ) {x : M} (T : CovForm I M p x) :
   rw [covFormOpNorm_le_iff I M p T]
   intro v hv
   have hple : ∏ j : Fin (p + 1), ‖v j‖ ≤ 1 :=
-    finset_prod_le_one_of_nonneg Finset.univ (fun j _ ↦ norm_nonneg (v j)) (fun j _ ↦ hv j)
+    Finset.prod_le_one₀ (fun j _ ↦ norm_nonneg (v j)) (fun j _ ↦ hv j)
   calc |evalCov I M p T v|
       ≤ covFormNorm I M p T * ∏ j, ‖v j‖ := abs_evalCov_le_covFormNorm_mul_prod I M p T v
     _ ≤ covFormNorm I M p T * 1 := mul_le_mul_of_nonneg_left hple (covFormNorm_nonneg I M p T)
@@ -879,35 +869,6 @@ theorem evalCov_covFormConnOfCov
       rw [hfun]
       ring
 
-/-- The trivial connection on `Bundle.Trivial M ℝ` has identically zero curvature tensor. -/
-private theorem curvatureTensor_trivial_eq_zero [T2Space M] (x : M)
-    (a c : TangentSpace I x) (v : Bundle.Trivial M ℝ x) :
-    (CovariantDerivative.trivial (I := I) (M := M) ℝ).curvatureTensor x a c v = 0 := by
-  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ a
-  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ c
-  let σ : Π y : M, Bundle.Trivial M ℝ y := fun _ ↦ v
-  have hσ : ContMDiff I (I.prod 𝓘(ℝ, ℝ)) ∞
-      (fun y ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial M ℝ) y (σ y)) := by
-    intro y
-    rw [contMDiffAt_totalSpace_iff]
-    exact ⟨contMDiffAt_id, contMDiffAt_const⟩
-  rw [curvatureTensor_apply (CovariantDerivative.trivial (I := I) (M := M) ℝ) x hX hY hσ,
-    curvatureOperator_apply]
-  have htriv (f : M → ℝ) (y : M) (w : TangentSpace I y) :
-      (CovariantDerivative.trivial (I := I) (M := M) ℝ f y w : ℝ) = mvfderiv I f y w :=
-    congrArg (fun L : TangentSpace I y →L[ℝ] ℝ ↦ L w)
-      (CovariantDerivative.trivial_apply (I := I) (F := ℝ) f y)
-  have hz (Z : Π y : M, TangentSpace I y) :
-      (fun y ↦ CovariantDerivative.trivial (I := I) (M := M) ℝ σ y (Z y)) = 0 := by
-    funext y; change (CovariantDerivative.trivial (I := I) (M := M) ℝ σ y (Z y) : ℝ) = 0
-    rw [htriv (fun _ ↦ (v : ℝ)) y (Z y), mvfderiv_const]; rfl
-  simp only [hz]
-  change (CovariantDerivative.trivial (I := I) (M := M) ℝ (0 : M → ℝ) x (X x) : ℝ) -
-      (CovariantDerivative.trivial (I := I) (M := M) ℝ (0 : M → ℝ) x (Y x) : ℝ) -
-      (CovariantDerivative.trivial (I := I) (M := M) ℝ σ x _ : ℝ) = 0
-  rw [htriv 0, htriv 0, htriv (fun _ ↦ (v : ℝ)), mvfderiv_const]
-  simp
-
 /-- Curvature tensor action of `covFormConnOfCov`:
 `(R(a, c) · T)(w_0, ..., w_p) = -∑_s T(w_0, ..., R(a, c) w_s, ..., w_p)`. -/
 theorem evalCov_curvatureTensor_covFormConnOfCov [T2Space M]
@@ -921,14 +882,14 @@ theorem evalCov_curvatureTensor_covFormConnOfCov [T2Space M]
   | 0, x, a, c, T, w => by
       have h := CovariantDerivative.curvatureTensor_hom_apply cov
         (CovariantDerivative.trivial (I := I) ℝ) x a c T (w 0)
-      have htriv := curvatureTensor_trivial_eq_zero I M x a c (T (w 0))
       have hsum : ∑ s : Fin 1, evalCov I M 0 T
             (Function.update w s (cov.curvatureTensor x a c (w s))) =
           T (cov.curvatureTensor x a c (w 0)) := by
         rw [Fin.sum_univ_one, evalCov_zero, Function.update_self]
       rw [evalCov_zero, hsum]
       change ((cov.hom (CovariantDerivative.trivial (I := I) ℝ)).curvatureTensor x a c T) (w 0) = _
-      rw [h, htriv, zero_sub]
+      rw [h]
+      simp
   | p + 1, x, a, c, T, w => by
       let _ := instContMDiffCovariantDerivativeCovFormConnOfCov I M cov p
       have h := CovariantDerivative.curvatureTensor_hom_apply cov
@@ -1231,19 +1192,6 @@ theorem contMDiff_covFormNormSq (p : ℕ) {T : Π x : M, CovForm I M p x}
     (hT : ContMDiff I (I.prod 𝓘(ℝ, CovFormModel E p)) ∞ (covFormSection I M p T)) :
     ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ covFormNormSq I M p (T y)) :=
   contMDiff_covFormInner I M p hT hT
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [T2Space M] in
-/-- `mvfderiv` of a finite sum of `MDifferentiableAt` scalar functions. -/
-theorem mvfderiv_finset_sum_apply {ι : Type*} (s : Finset ι) {f : ι → M → ℝ} {x : M}
-    (hf : ∀ i ∈ s, MDifferentiableAt I 𝓘(ℝ) (f i) x) (v : TangentSpace I x) :
-    mvfderiv I (fun y ↦ ∑ i ∈ s, f i y) x v = ∑ i ∈ s, mvfderiv I (f i) x v := by
-  have hfun : (fun y ↦ ∑ i ∈ s, f i y) = ∑ i ∈ s, f i := by ext y; simp
-  have hH : HasMFDerivAt I 𝓘(ℝ) (∑ i ∈ s, f i) x (∑ i ∈ s, mvfderiv I (f i) x) :=
-    HasMFDerivAt.sum fun i hi ↦ (hf i hi).hasMFDerivAt
-  rw [hfun, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
-  exact _root_.sum_apply ..
 
 end CovFormConnection
 

@@ -40,12 +40,12 @@ private noncomputable instance instFintypePolySpace (b d : ℕ) (F : Type*) [Fie
 private lemma card_subtype_notMem {V : Type*} [Fintype V] [DecidableEq V] (R : Finset V) :
     Fintype.card {v : V // v ∉ R} = #(Finset.univ \ R) := by
   rw [← Finset.card_univ]
-  exact Finset.card_bij (fun s _ ↦ s.1) (fun s _ ↦ Finset.mem_sdiff.mpr ⟨mem_univ _, s.2⟩)
+  exact Finset.card_bij (fun s _ ↦ s.val) (fun s _ ↦ Finset.mem_sdiff.mpr ⟨mem_univ _, s.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ⟨⟨v, (Finset.mem_sdiff.mp hv).2⟩, mem_univ _, rfl⟩)
 
 private noncomputable def evalPointsLM (b d : ℕ) (F : Type*) [CommSemiring F] {r : ℕ}
     (z : Fin r → (Fin b ⊕ Fin b → F)) : PolySpace b d F →ₗ[F] (Fin r → F) where
-  toFun P i := MvPolynomial.eval (z i) P.1
+  toFun P i := MvPolynomial.eval (z i) P.val
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp [Algebra.smul_def]
 
@@ -58,7 +58,7 @@ private lemma evalPointsLM_surjective {b d : ℕ} {F : Type*} [Field F] {r : ℕ
   have hdiff (i j : Fin r) (hij : i ≠ j) : ∃ c : Fin b ⊕ Fin b, z i c ≠ z j c := by
     by_contra! hall; exact hij (hz (funext hall))
   let factor (i : Fin r) (j : {j : Fin r // j ≠ i}) : MvPolynomial (Fin b ⊕ Fin b) F :=
-    let c := (hdiff i j.1 j.2.symm).choose; C (z i c - z j.1 c)⁻¹ * (X c - C (z j.1 c))
+    let c := (hdiff i j.val j.property.symm).choose; C (z i c - z j.val c)⁻¹ * (X c - C (z j.val c))
   let lagr (i : Fin r) := ∏ j : {j : Fin r // j ≠ i}, factor i j
   have hlagr_deg (i : Fin r) : (lagr i).totalDegree ≤ d := by
     refine (totalDegree_finsetProd _ _).trans <|
@@ -71,7 +71,7 @@ private lemma evalPointsLM_surjective {b d : ℕ} {F : Type*} [Field F] {r : ℕ
   have hlagr_diag (i : Fin r) : MvPolynomial.eval (z i) (lagr i) = 1 := by
     rw [map_prod]; exact Finset.prod_eq_one fun j _ ↦ by
       simp only [factor, map_mul, eval_C, map_sub, eval_X]
-      exact inv_mul_cancel₀ (sub_ne_zero.mpr (hdiff i j.1 j.2.symm).choose_spec)
+      exact inv_mul_cancel₀ (sub_ne_zero.mpr (hdiff i j.val j.property.symm).choose_spec)
   have hlagr_off {i k : Fin r} (hki : k ≠ i) : MvPolynomial.eval (z k) (lagr i) = 0 := by
     rw [map_prod]
     exact Finset.prod_eq_zero (mem_univ (⟨k, hki⟩ : {j : Fin r // j ≠ i})) (by simp [factor])
@@ -100,8 +100,8 @@ private lemma card_fiber_of_surjective {W U : Type*} [AddCommGroup W] [Fintype W
 private def algBipGraph {S₀ : Type*} {b d : ℕ} {F : Type*} [CommSemiring F]
     (ω : S₀ → PolySpace b d F) : SimpleGraph ((Fin b → F) ⊕ (Fin b → F)) where
   Adj
-    | .inl x, .inr y => ∀ s : S₀, MvPolynomial.eval (Sum.elim x y) (ω s).1 = 0
-    | .inr y, .inl x => ∀ s : S₀, MvPolynomial.eval (Sum.elim x y) (ω s).1 = 0
+    | .inl x, .inr y => ∀ s : S₀, MvPolynomial.eval (Sum.elim x y) (ω s).val = 0
+    | .inr y, .inl x => ∀ s : S₀, MvPolynomial.eval (Sum.elim x y) (ω s).val = 0
     | .inl _, .inl _ => False | .inr _, .inr _ => False
   symm := ⟨fun u v h ↦ by cases u <;> cases v <;> exact h⟩
   loopless := ⟨fun u h ↦ by cases u <;> exact h⟩
@@ -109,8 +109,8 @@ private def algBipGraph {S₀ : Type*} {b d : ℕ} {F : Type*} [CommSemiring F]
 private instance instDecidableRelAlgBipGraph {S₀ : Type*} [Fintype S₀] {b d : ℕ} {F : Type*}
     [CommSemiring F] [DecidableEq F] (ω : S₀ → PolySpace b d F) :
     DecidableRel (algBipGraph ω).Adj
-  | .inl x, .inr y => inferInstanceAs (Decidable (∀ s : S₀, eval (Sum.elim x y) (ω s).1 = 0))
-  | .inr y, .inl x => inferInstanceAs (Decidable (∀ s : S₀, eval (Sum.elim x y) (ω s).1 = 0))
+  | .inl x, .inr y => inferInstanceAs (Decidable (∀ s : S₀, eval (Sum.elim x y) (ω s).val = 0))
+  | .inr y, .inl x => inferInstanceAs (Decidable (∀ s : S₀, eval (Sum.elim x y) (ω s).val = 0))
   | .inl _, .inl _ => inferInstanceAs (Decidable False)
   | .inr _, .inr _ => inferInstanceAs (Decidable False)
 
@@ -134,7 +134,7 @@ private lemma card_filter_algBipGraph_adj_mul {S₀ : Type*} [Fintype S₀] [Dec
       ∀ i : Fin r, (algBipGraph ω).Adj (.inl (pts i).1) (.inr (pts i).2)) =
       Finset.univ.filter (fun ω ↦ L ω = 0) := by
     ext ω; simp only [Finset.mem_filter, mem_univ, true_and]
-    change (∀ (i : Fin r) (s : S₀), eval (z i) (ω s).1 = 0) ↔ L ω = 0
+    change (∀ (i : Fin r) (s : S₀), eval (z i) (ω s).val = 0) ↔ L ω = 0
     simp only [funext_iff, Pi.zero_apply, L, AddMonoidHom.mk'_apply, evalPointsLM,
       LinearMap.coe_mk, AddHom.coe_mk]; exact forall_comm
   rwa [← hfilt, show Fintype.card (S₀ → Fin r → F) = (Fintype.card F) ^ (Fintype.card S₀ * r) by
@@ -427,13 +427,13 @@ private lemma card_valid_omega_mul_pow_le {V : Type*} [Fintype V] [DecidableEq V
           hb ▸ (isBalancedRooted_iff_mul_le.mp hbal).2.2 (A t) (hA_sub t)).trans ?_
       rw [Finset.sum_congr rfl fun _ _ ↦ Nat.mul_comm _ _, ← Finset.mul_sum]
       exact Nat.mul_le_mul_left a hm_sum_ge
-    let pts : Fin m → (Fin b → F) × (Fin b → F) := fun i ↦ (Eset.equivFin.symm i).1
+    let pts : Fin m → (Fin b → F) × (Fin b → F) := fun i ↦ (Eset.equivFin.symm i).val
     have hsub_omega : (Finset.univ.filter fun ω : Ω ↦
         ∀ t : Fin p, xs t ∈ extensionFinset H' R φ τ ω) ⊆
         Finset.univ.filter fun ω : Ω ↦
           ∀ i : Fin m, (algBipGraph ω).Adj (.inl (pts i).1) (.inr (pts i).2) := fun ω hω ↦ by
       refine Finset.mem_filter.mpr ⟨mem_univ ω, fun i ↦ ?_⟩
-      obtain ⟨t, -, hstep⟩ := Finset.mem_biUnion.mp (Eset.equivFin.symm i).2
+      obtain ⟨t, -, hstep⟩ := Finset.mem_biUnion.mp (Eset.equivFin.symm i).property
       obtain ⟨e, he, hpt_eq⟩ := Finset.mem_image.mp hstep
       rw [show pts i = edgeMap t e from hpt_eq.symm]
       induction e using Sym2.ind with | _ u v =>
@@ -477,13 +477,13 @@ private lemma sum_over_profiles_le {α β Y Z : Type*} [Fintype α] [DecidableEq
     Finset.univ.filter fun a : α ↦ π (eIdx (.inr a)) = eIdx (.inr a)
   have hcard_profile (π : Fin N → Fin N) :
       #(Finset.univ.filter fun x : α → Z ↦ profile x = π) ≤ (Fintype.card Z) ^ #(NewAlpha π) := by
-    let res (x : α → Z) (a : NewAlpha π) : Z := x a.1
+    let res (x : α → Z) (a : NewAlpha π) : Z := x a.val
     refine (Finset.card_le_card_of_injOn res (fun _ _ ↦ mem_univ _) ?_).trans_eq
       (by simp [Fintype.card_pi])
     intro x₁ hx₁ x₂ hx₂ hres
     have hx₁' : profile x₁ = π := (Finset.mem_filter.mp hx₁).2
     have hx₂' : profile x₂ = π := (Finset.mem_filter.mp hx₂).2
-    have hval_eq (n : ℕ) : ∀ i : Fin N, i.1 = n → valOf x₁ i = valOf x₂ i := by
+    have hval_eq (n : ℕ) : ∀ i : Fin N, i.val = n → valOf x₁ i = valOf x₂ i := by
       induction n using Nat.strong_induction_on with
       | ind n ih =>
         intro i hi
@@ -497,8 +497,8 @@ private lemma sum_over_profiles_le {α β Y Z : Type*} [Fintype α] [DecidableEq
             simp [valOf, hsym, hza]
         · rw [show valOf x₁ i = valOf x₁ (π i) by rw [← congrFun hx₁' i, hvalOf_profile],
             show valOf x₂ i = valOf x₂ (π i) by rw [← congrFun hx₂' i, hvalOf_profile]]
-          exact ih (π i).1 (by rw [← congrFun hx₁' i, ← hi]; exact hlt) (π i) rfl
-    funext a; have hv := hval_eq (eIdx (.inr a)).1 (eIdx (.inr a)) rfl
+          exact ih (π i).val (by rw [← congrFun hx₁' i, ← hi]; exact hlt) (π i) rfl
+    funext a; have hv := hval_eq (eIdx (.inr a)).val (eIdx (.inr a)) rfl
     simp only [valOf, Equiv.symm_apply_apply] at hv; exact hemb a hv
   have hNewAlpha_eq (x : α → Z) :
       NewAlpha (profile x) = Finset.univ.filter fun a : α ↦
@@ -559,8 +559,8 @@ private lemma sum_card_extensionFinset_pow_le {V : Type*} [Fintype V] [Decidable
       finSumFinEquiv (.inr (finProdFinEquiv (t₂, eS s₂)))
     rw [Fin.lt_def, finSumFinEquiv_apply_right, finSumFinEquiv_apply_right, Fin.val_natAdd,
       Fin.val_natAdd]
-    change #R + ((eS s₁).1 + a * t₁.1) < #R + ((eS s₂).1 + a * t₂.1)
-    have := (eS s₁).isLt; have hmul : a * (t₁.1 + 1) ≤ a * t₂.1 := Nat.mul_le_mul_left a ht
+    change #R + ((eS s₁).val + a * t₁.val) < #R + ((eS s₂).val + a * t₂.val)
+    have := (eS s₁).isLt; have hmul : a * (t₁.val + 1) ≤ a * t₂.val := Nat.mul_le_mul_left a ht
     rw [Nat.mul_add, Nat.mul_one] at hmul; omega
   let emb (ts : Fin p × S₀) (z : Fin b → F) : (Fin b → F) ⊕ (Fin b → F) :=
     cond (τ ts.2) (.inr z) (.inl z)
@@ -590,7 +590,7 @@ private lemma sum_card_extensionFinset_pow_le {V : Type*} [Fintype V] [Decidable
   let A (t : Fin p) : Finset V :=
     (Finset.univ.filter fun s : S₀ ↦ (t, s) ∈ Fresh).map ⟨Subtype.val, Subtype.val_injective⟩
   have hA_sub (t : Fin p) : A t ⊆ Finset.univ \ R := fun _ hv ↦ by
-    obtain ⟨s, _, rfl⟩ := Finset.mem_map.mp hv; exact Finset.mem_sdiff.mpr ⟨mem_univ _, s.2⟩
+    obtain ⟨s, _, rfl⟩ := Finset.mem_map.mp hv; exact Finset.mem_sdiff.mpr ⟨mem_univ _, s.property⟩
   have hcard_eq : #Fresh = ∑ t : Fin p, #(A t) := by
     simp_rw [show ∀ t, #(A t) = #(Finset.univ.filter fun s : S₀ ↦ (t, s) ∈ Fresh) from
       fun _ ↦ Finset.card_map _, ← Finset.card_sigma]
@@ -602,8 +602,8 @@ private lemma sum_card_extensionFinset_pow_le {V : Type*} [Fintype V] [Decidable
   refine card_valid_omega_mul_pow_le hbal hb hpb φ τ xs A hA_sub fun {t j} hj {v} hv w heq ↦ ?_
   obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp hv
   obtain ⟨hroot, hearlier⟩ := (Finset.mem_filter.mp (Finset.mem_filter.mp hs).2).2
-  change extVertex φ τ (xs t) s.1 = extVertex φ τ (xs j) w at heq
-  simp only [extVertex, s.2, dite_false] at heq
+  change extVertex φ τ (xs t) s.val = extVertex φ τ (xs j) w at heq
+  simp only [extVertex, s.property, dite_false] at heq
   by_cases hwR : w ∈ R
   · simp only [hwR, dite_true] at heq; exact hroot ⟨w, hwR⟩ (heIdx_inl_lt_inr ⟨w, hwR⟩ t s) heq
   · simp only [hwR, dite_false] at heq
@@ -657,8 +657,9 @@ private lemma exists_extensionFinset_dichotomy {V : Type*} [Fintype V] [Decidabl
     let PairsSame :=
       {uv : V × V // uv.1 ≠ uv.2 ∧ (uv.1 ∉ R ∨ uv.2 ∉ R) ∧ sideOf uv.1 = sideOf uv.2}
     have hcard_PairsSame : Fintype.card PairsSame ≤ Fintype.card Pairs :=
-      Fintype.card_le_of_injective (fun π : PairsSame ↦ (⟨π.1, π.2.1, π.2.2.1⟩ : Pairs))
-        (fun _ _ h ↦ Subtype.ext (congrArg (fun p : Pairs ↦ p.1) h))
+      Fintype.card_le_of_injective (fun π : PairsSame ↦
+          (⟨π.val, π.property.1, π.property.2.1⟩ : Pairs))
+        (fun _ _ h ↦ Subtype.ext (congrArg (fun p : Pairs ↦ p.val) h))
     let eVar : Option (S₀ × Fin b) ≃ Fin mVar := Fintype.equivFin _
     let eEq : Option (EdgeType × S₀) ≃ Fin rEq := Fintype.equivFin _
     let coordPoly (v : V) (c : Fin b) : MvPolynomial (Fin mVar) F :=
@@ -669,28 +670,28 @@ private lemma exists_extensionFinset_dichotomy {V : Type*} [Fintype V] [Decidabl
     let mkPt (x : S₀ → Fin b → F) (z : F) (i : Fin mVar) : F :=
       match eVar.symm i with | none => z | some (s, c) => x s c
     let subFinset (γ : PairsSame → Fin b) := (extensionFinset H' R φ τ ω).filter fun x ↦
-      ∀ π : PairsSame, vVec x π.1.1 (γ π) ≠ vVec x π.1.2 (γ π)
+      ∀ π : PairsSame, vVec x π.val.1 (γ π) ≠ vVec x π.val.2 (γ π)
     have hcover : extensionFinset H' R φ τ ω ⊆
         (Finset.univ : Finset (PairsSame → Fin b)).biUnion subFinset := fun x hx ↦ by
-      have hex_c (π : PairsSame) : ∃ c : Fin b, vVec x π.1.1 c ≠ vVec x π.1.2 c := by
+      have hex_c (π : PairsSame) : ∃ c : Fin b, vVec x π.val.1 c ≠ vVec x π.val.2 c := by
         by_contra! hall
-        exact π.2.1 ((Finset.mem_filter.mp hx).2.1
-          (by rw [hext_eq x π.1.1, hext_eq x π.1.2, π.2.2.2, funext hall]))
+        exact π.property.1 ((Finset.mem_filter.mp hx).2.1
+          (by rw [hext_eq x π.val.1, hext_eq x π.val.2, π.property.2.2, funext hall]))
       exact Finset.mem_biUnion.mpr ⟨fun π ↦ (hex_c π).choose, mem_univ _,
         Finset.mem_filter.mpr ⟨hx, fun π ↦ (hex_c π).choose_spec⟩⟩
-    let leftEnd (e : EdgeType) : V := cond (sideOf e.1.1) e.1.2 e.1.1
-    let rightEnd (e : EdgeType) : V := cond (sideOf e.1.1) e.1.1 e.1.2
+    let leftEnd (e : EdgeType) : V := cond (sideOf e.val.1) e.val.2 e.val.1
+    let rightEnd (e : EdgeType) : V := cond (sideOf e.val.1) e.val.1 e.val.2
     let edgeSubst (e : EdgeType) : Fin b ⊕ Fin b → MvPolynomial (Fin mVar) F :=
       Sum.elim (coordPoly (leftEnd e)) (coordPoly (rightEnd e))
     have hsub_dich (γ : PairsSame → Fin b) :
         #(subFinset γ) ≤ C₀ ∨ Fintype.card F ≤ C₀ * #(subFinset γ) := by
       let rabPoly : MvPolynomial (Fin mVar) F :=
         MvPolynomial.X (eVar none) *
-          (∏ π : PairsSame, (coordPoly π.1.1 (γ π) - coordPoly π.1.2 (γ π))) - 1
+          (∏ π : PairsSame, (coordPoly π.val.1 (γ π) - coordPoly π.val.2 (γ π))) - 1
       let Pγ (j : Fin rEq) : MvPolynomial (Fin mVar) F :=
         match eEq.symm j with
         | none => rabPoly
-        | some (e, s) => MvPolynomial.aeval (edgeSubst e) (ω s).1
+        | some (e, s) => MvPolynomial.aeval (edgeSubst e) (ω s).val
       have hPγ_deg (j : Fin rEq) : (Pγ j).totalDegree ≤ dMax := by
         dsimp only [Pγ]; cases eEq.symm j with
         | none =>
@@ -706,11 +707,12 @@ private lemma exists_extensionFinset_dichotomy {V : Type*} [Fintype V] [Decidabl
           exact h1.trans ((Nat.add_le_add_left hcard_PairsSame 1).trans (le_max_right _ _))
         | some es =>
           exact (totalDegree_aeval_le_of_le_one _ (fun bc ↦ by cases bc <;> exact hcoord_deg _ _)
-            _).trans (((mem_restrictTotalDegree _ _ _).mp (ω es.2).2).trans (le_max_left _ _))
+            _).trans (((mem_restrictTotalDegree _ _ _).mp (ω es.2).property).trans
+                (le_max_left _ _))
       have hcard_eq : #(subFinset γ) = MvPolynomial.affineCommonZeroCard F Pγ := by
         rw [MvPolynomial.affineCommonZeroCard_eq_card_finset]
         let prodVal (x : S₀ → Fin b → F) : F :=
-          ∏ π : PairsSame, (vVec x π.1.1 (γ π) - vVec x π.1.2 (γ π))
+          ∏ π : PairsSame, (vVec x π.val.1 (γ π) - vVec x π.val.2 (γ π))
         have hcoord_y (y : Fin mVar → F) (v : V) (c : Fin b) :
             MvPolynomial.eval y (coordPoly v c) =
               vVec (fun s c' ↦ y (eVar (some (s, c')))) v c := by
@@ -719,23 +721,24 @@ private lemma exists_extensionFinset_dichotomy {V : Type*} [Fintype V] [Decidabl
             y (eVar none) * prodVal (fun s c ↦ y (eVar (some (s, c)))) - 1 := by
           simp [rabPoly, prodVal, map_prod, hcoord_y]
         have heval_edge (y : Fin mVar → F) (e : EdgeType) (s : S₀) :
-            MvPolynomial.eval y (MvPolynomial.aeval (edgeSubst e) (ω s).1) =
+            MvPolynomial.eval y (MvPolynomial.aeval (edgeSubst e) (ω s).val) =
               let x : S₀ → Fin b → F := fun s' c ↦ y (eVar (some (s', c)))
-              MvPolynomial.eval (Sum.elim (vVec x (leftEnd e)) (vVec x (rightEnd e))) (ω s).1 := by
-          change MvPolynomial.aeval y (MvPolynomial.aeval (edgeSubst e) (ω s).1) = _
-          rw [MvPolynomial.aeval_eq_bind₁ (edgeSubst e), MvPolynomial.aeval_bind₁]
-          change MvPolynomial.eval (fun bc ↦ MvPolynomial.eval y (edgeSubst e bc)) (ω s).1 = _
+              MvPolynomial.eval (Sum.elim (vVec x (leftEnd e)) (vVec x (rightEnd e)))
+                  (ω s).val := by
+          change MvPolynomial.aeval y (MvPolynomial.aeval (edgeSubst e) (ω s).val) = _
+          rw [MvPolynomial.comp_aeval_apply]
+          change MvPolynomial.eval (fun bc ↦ MvPolynomial.eval y (edgeSubst e bc)) (ω s).val = _
           rw [show (fun bc ↦ MvPolynomial.eval y (edgeSubst e bc)) =
             Sum.elim (vVec (fun s' c ↦ y (eVar (some (s', c)))) (leftEnd e))
               (vVec (fun s' c ↦ y (eVar (some (s', c)))) (rightEnd e)) by
             ext bc; cases bc <;> simp [edgeSubst, hcoord_y]]
         have hadj_iff_eval (x : S₀ → Fin b → F) (e : EdgeType) :
-            (algBipGraph ω).Adj (extVertex φ τ x e.1.1) (extVertex φ τ x e.1.2) ↔
+            (algBipGraph ω).Adj (extVertex φ τ x e.val.1) (extVertex φ τ x e.val.2) ↔
               ∀ s : S₀, MvPolynomial.eval (Sum.elim (vVec x (leftEnd e)) (vVec x (rightEnd e)))
-                (ω s).1 = 0 := by
-          have hne_side := hside_adj e.1.1 e.1.2 e.2
-          rw [hext_eq x e.1.1, hext_eq x e.1.2]; dsimp only [leftEnd, rightEnd]
-          cases hs1 : sideOf e.1.1 <;> cases hs2 : sideOf e.1.2 <;>
+                (ω s).val = 0 := by
+          have hne_side := hside_adj e.val.1 e.val.2 e.property
+          rw [hext_eq x e.val.1, hext_eq x e.val.2]; dsimp only [leftEnd, rightEnd]
+          cases hs1 : sideOf e.val.1 <;> cases hs2 : sideOf e.val.2 <;>
             first | rfl | exact False.elim (hne_side (hs1.trans hs2.symm))
         refine Finset.card_bij (fun x _ ↦ mkPt x (prodVal x)⁻¹)
           (fun x hx ↦ ?_) (fun _ _ _ _ heq ↦ funext fun s ↦ funext fun c ↦ by
@@ -752,13 +755,13 @@ private lemma exists_extensionFinset_dichotomy {V : Type*} [Fintype V] [Decidabl
           | some es =>
             rw [heval_edge]; dsimp only; rw [heta]
             exact (hadj_iff_eval x es.1).mp
-              ((Finset.mem_filter.mp hx_ext).2.2 es.1.1.1 es.1.1.2 es.1.2) es.2
+              ((Finset.mem_filter.mp hx_ext).2.2 es.1.val.1 es.1.val.2 es.1.property) es.2
         · have hy0 := (MvPolynomial.mem_affineCommonZeroFinset_iff F).mp hy
           let x : S₀ → Fin b → F := fun s c ↦ y (eVar (some (s, c)))
           have hrab0 := hy0 (eEq none)
           simp only [Pγ, Equiv.symm_apply_apply, heval_rab] at hrab0
           have hmul1 : y (eVar none) * prodVal x = 1 := sub_eq_zero.mp hrab0
-          have hx_sep (π : PairsSame) : vVec x π.1.1 (γ π) ≠ vVec x π.1.2 (γ π) := fun h0 ↦
+          have hx_sep (π : PairsSame) : vVec x π.val.1 (γ π) ≠ vVec x π.val.2 (γ π) := fun h0 ↦
             right_ne_zero_of_mul_eq_one hmul1
               (Finset.prod_eq_zero (mem_univ π) (sub_eq_zero.mpr h0))
           have hx_adj (u v : V) (huv : H'.Adj u v) :
@@ -800,7 +803,7 @@ private lemma exists_extensionFinset_dichotomy {V : Type*} [Fintype V] [Decidabl
       ext x; simp only [extensionFinset, Finset.mem_filter, mem_univ, true_and,
         Finset.notMem_empty, iff_false]
       rintro ⟨hinj, hadj⟩; apply hcompat
-      refine ⟨fun r₁ r₂ hr ↦ Subtype.ext (hinj (by simp [extVertex, r₁.2, r₂.2, hr])),
+      refine ⟨fun r₁ r₂ hr ↦ Subtype.ext (hinj (by simp [extVertex, r₁.property, r₂.property, hr])),
         fun u v huv hside ↦ ?_⟩
       have ha := hadj u v huv; rw [hext_eq x u, hext_eq x v, hside] at ha
       cases hs : sideOf v <;> rw [hs] at ha <;> exact ha, Finset.card_empty]
@@ -829,13 +832,13 @@ private lemma extremalNumber_mono_left_of_card_le {W : Type*} [Fintype W]
   have hfree' : F.Free G' := by
     rintro ⟨f⟩
     let NonIso : Finset W := Finset.univ.filter fun w : W ↦ ∃ w' : W, F.Adj w w'
-    have hlt (w : W) (hw : w ∈ NonIso) : (f w).1 < m := by
+    have hlt (w : W) (hw : w ∈ NonIso) : (f w).val < m := by
       obtain ⟨w', hww'⟩ := (Finset.mem_filter.mp hw).2
       obtain ⟨_, a, _, _, ha, _⟩ := f.toHom.map_adj hww'
-      change (f.toHom w).1 < m; rw [← ha]; exact a.isLt
+      change (f.toHom w).val < m; rw [← ha]; exact a.isLt
     let g₀ : {w : W // w ∈ NonIso} ↪ Fin m :=
-      ⟨fun w ↦ ⟨(f w.1).1, hlt w.1 w.2⟩, fun _ _ h ↦
-        Subtype.ext (f.injective (Fin.ext (congrArg (fun x : Fin m ↦ x.1) h)))⟩
+      ⟨fun w ↦ ⟨(f w.val).val, hlt w.val w.property⟩, fun _ _ h ↦
+        Subtype.ext (f.injective (Fin.ext (congrArg (fun x : Fin m ↦ x.val) h)))⟩
     let Used : Finset (Fin m) := Finset.univ.map g₀
     have hcard_rem : #(Finset.univ \ NonIso) ≤ #(Finset.univ \ Used) := by
       have h1 := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ NonIso)
@@ -846,18 +849,18 @@ private lemma extremalNumber_mono_left_of_card_le {W : Type*} [Fintype W]
       ((Finset.univ \ NonIso).equivFin.toEmbedding.trans (Fin.castLEEmb hcard_rem)).trans
         (Finset.univ \ Used).equivFin.symm.toEmbedding
     let g (w : W) : Fin m :=
-      if hw : w ∈ NonIso then g₀ ⟨w, hw⟩ else (g₁ ⟨w, Finset.mem_sdiff.mpr ⟨mem_univ w, hw⟩⟩).1
+      if hw : w ∈ NonIso then g₀ ⟨w, hw⟩ else (g₁ ⟨w, Finset.mem_sdiff.mpr ⟨mem_univ w, hw⟩⟩).val
     have hg_inj : Function.Injective g := fun w₁ w₂ heq ↦ by
       dsimp only [g] at heq; by_cases h1 : w₁ ∈ NonIso <;> by_cases h2 : w₂ ∈ NonIso
       · rw [dite_eq_left h1, dite_eq_left h2] at heq; exact congrArg Subtype.val (g₀.injective heq)
       · rw [dite_eq_left h1, dite_eq_right h2] at heq
-        have hmem : (g₁ ⟨w₂, Finset.mem_sdiff.mpr ⟨mem_univ w₂, h2⟩⟩).1 ∈ Used :=
+        have hmem : (g₁ ⟨w₂, Finset.mem_sdiff.mpr ⟨mem_univ w₂, h2⟩⟩).val ∈ Used :=
           heq ▸ Finset.mem_map.mpr ⟨⟨w₁, h1⟩, mem_univ _, rfl⟩
-        exact False.elim ((Finset.mem_sdiff.mp (g₁ _).2).2 hmem)
+        exact False.elim ((Finset.mem_sdiff.mp (g₁ _).property).2 hmem)
       · rw [dite_eq_right h1, dite_eq_left h2] at heq
-        have hmem : (g₁ ⟨w₁, Finset.mem_sdiff.mpr ⟨mem_univ w₁, h1⟩⟩).1 ∈ Used :=
+        have hmem : (g₁ ⟨w₁, Finset.mem_sdiff.mpr ⟨mem_univ w₁, h1⟩⟩).val ∈ Used :=
           heq.symm ▸ Finset.mem_map.mpr ⟨⟨w₂, h2⟩, mem_univ _, rfl⟩
-        exact False.elim ((Finset.mem_sdiff.mp (g₁ _).2).2 hmem)
+        exact False.elim ((Finset.mem_sdiff.mp (g₁ _).property).2 hmem)
       · rw [dite_eq_right h1, dite_eq_right h2] at heq
         exact congrArg Subtype.val (g₁.injective (Subtype.ext heq))
     refine hfree ⟨⟨⟨g, fun {u v} huv ↦ ?_⟩, hg_inj⟩⟩

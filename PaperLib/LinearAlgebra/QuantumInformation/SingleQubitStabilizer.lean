@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.InformationTheory.QuantumEntropy.Bipartite
-public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 public import PaperLib.InformationTheory.QuantumEntropy.Multipartite
 public import PaperLib.LinearAlgebra.QuantumInformation.MultiQubitPauli
 
@@ -499,11 +498,20 @@ theorem sum_pauliLabel {M : Type*} [AddCommMonoid M] (f : PauliLabel → M) :
     ∑ P : PauliLabel, f P = f .X + f .Y + f .Z := by
   change ({.X, .Y, .Z} : Finset PauliLabel).sum f = _; simp [add_assoc]
 
-/-- The $2 \times 2$ complex Pauli matrix on `Bool` indexed by `PauliLabel`. -/
-noncomputable def PauliLabel.mat : PauliLabel → Matrix Bool Bool ℂ
-  | .X => Matrix.of fun a b ↦ if a = b then 0 else 1
-  | .Y => Matrix.of fun | false, true => -Complex.I | true, false => Complex.I | _, _ => 0
-  | .Z => Matrix.of fun | false, false => 1 | true, true => -1 | _, _ => 0
+private def PauliLabel.xBit : PauliLabel → Bool
+  | .X => true
+  | .Y => true
+  | .Z => false
+
+private def PauliLabel.zBit : PauliLabel → Bool
+  | .X => false
+  | .Y => true
+  | .Z => true
+
+/-- The $2 \times 2$ complex Pauli matrix on `Bool` indexed by `PauliLabel`, factored onto
+`QuantumInformation.pauliBitMat`. -/
+noncomputable def PauliLabel.mat (P : PauliLabel) : Matrix Bool Bool ℂ :=
+  (pauliBitMat P.xBit P.zBit).reindex finTwoEquiv finTwoEquiv
 
 /-- Definitional expansion of `PauliLabel.mat`. -/
 theorem PauliLabel.mat_def (P : PauliLabel) :
@@ -511,31 +519,37 @@ theorem PauliLabel.mat_def (P : PauliLabel) :
       | .X => Matrix.of fun a b ↦ if a = b then 0 else 1
       | .Y => Matrix.of fun | false, true => -Complex.I | true, false => Complex.I | _, _ => 0
       | .Z => Matrix.of fun | false, false => 1 | true, true => -1 | _, _ => 0 := by
-  cases P <;> rfl
+  cases P <;> ext a b <;> cases a <;> cases b <;>
+    simp [PauliLabel.mat, PauliLabel.xBit, PauliLabel.zBit, finTwoEquiv]
 
 /-- Entrywise evaluation of `PauliLabel.X.mat`. -/
 @[simp, grind =] theorem PauliLabel.mat_X_apply (a b : Bool) :
-    PauliLabel.X.mat a b = if a = b then 0 else 1 := by cases a <;> cases b <;> rfl
+    PauliLabel.X.mat a b = if a = b then 0 else 1 := by
+  cases a <;> cases b <;> simp [PauliLabel.mat_def]
 
 /-- Entrywise evaluation of `PauliLabel.Y.mat`. -/
 @[simp, grind =] theorem PauliLabel.mat_Y_apply (a b : Bool) :
     PauliLabel.Y.mat a b =
       match a, b with | false, true => -Complex.I | true, false => Complex.I | _, _ => 0 := by
-  cases a <;> cases b <;> rfl
+  cases a <;> cases b <;> simp [PauliLabel.mat_def]
 
 /-- Entrywise evaluation of `PauliLabel.Z.mat`. -/
 @[simp, grind =] theorem PauliLabel.mat_Z_apply (a b : Bool) :
     PauliLabel.Z.mat a b =
       match a, b with | false, false => 1 | true, true => -1 | _, _ => 0 := by
-  cases a <;> cases b <;> rfl
+  cases a <;> cases b <;> simp [PauliLabel.mat_def]
 
 /-- Every single-qubit Pauli matrix `P.mat` is Hermitian. -/
 theorem PauliLabel.isHermitian_mat (P : PauliLabel) : P.mat.IsHermitian := by
-  ext a b; cases P <;> cases a <;> cases b <;> simp [Matrix.conjTranspose_apply]
+  ext a b
+  simpa [PauliLabel.mat, Matrix.conjTranspose_apply] using
+    congrFun₂ (pauliBitMat_isHermitian P.xBit P.zBit).eq
+      (finTwoEquiv.symm a) (finTwoEquiv.symm b)
 
 /-- Every single-qubit Pauli matrix is involutive: $P^2 = I_2$. -/
 @[simp] theorem PauliLabel.mat_mul_self (P : PauliLabel) : P.mat * P.mat = 1 := by
-  ext a b; cases P <;> cases a <;> cases b <;> simp [Matrix.mul_apply]
+  rw [PauliLabel.mat, Matrix.reindex_apply, Matrix.submatrix_mul_equiv _ _ _ finTwoEquiv.symm,
+    pauliBitMat_mul_self, Matrix.submatrix_one_equiv]
 
 /-- Every single-qubit Pauli matrix belongs to `Matrix.unitaryGroup Bool ℂ`. -/
 theorem PauliLabel.mat_mem_unitaryGroup (P : PauliLabel) :
@@ -545,17 +559,63 @@ theorem PauliLabel.mat_mem_unitaryGroup (P : PauliLabel) :
 
 /-- Every single-qubit Pauli matrix is traceless. -/
 @[simp] theorem PauliLabel.trace_mat (P : PauliLabel) : P.mat.trace = 0 := by
-  cases P <;> simp [Matrix.trace]
+  cases P <;> simp [PauliLabel.mat_def, Matrix.trace]
 
-/-- Site-$i$ lift of a single-qubit Pauli operator `P` to the multi-qubit register `V → Bool`. -/
+private noncomputable def siteCoordEquiv (V : Type*) [Fintype V] :
+    (V → Bool) ≃ (Fin (Fintype.card V) → Bool) where
+  toFun x k := x ((Fintype.equivFin V).symm k)
+  invFun y v := y (Fintype.equivFin V v)
+  left_inv x := funext fun v ↦ by simp
+  right_inv y := funext fun k ↦ by simp
+
+/-- Site-$i$ lift of a single-qubit Pauli operator `P` to the multi-qubit register `V → Bool`,
+factored onto `QuantumInformation.pauliNMat 0`. -/
 noncomputable def PauliLabel.siteMat {V : Type*} [Fintype V] [DecidableEq V]
     (P : PauliLabel) (i : V) : Matrix (V → Bool) (V → Bool) ℂ :=
-  Matrix.subsystemLift (α := fun _ : V ↦ Bool) i P.mat
+  (pauliNMat 0
+    (fun k ↦ if (Fintype.equivFin V).symm k = i then P.xBit else false)
+    (fun k ↦ if (Fintype.equivFin V).symm k = i then P.zBit else false)).reindex
+      (siteCoordEquiv V).symm (siteCoordEquiv V).symm
 
 /-- Definitional expansion of `PauliLabel.siteMat`. -/
 theorem PauliLabel.siteMat_def {V : Type*} [Fintype V] [DecidableEq V]
     (P : PauliLabel) (i : V) :
-    P.siteMat i = Matrix.subsystemLift (α := fun _ : V ↦ Bool) i P.mat := by rfl
+    P.siteMat i = Matrix.subsystemLift (α := fun _ : V ↦ Bool) i P.mat := by
+  ext a b
+  rw [PauliLabel.siteMat, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm,
+    pauliNMat_def, pauliPhase_zero, one_mul, Matrix.subsystemLift_apply]
+  have hprod :
+      (∏ k : Fin (Fintype.card V),
+        pauliBitMat
+          (if (Fintype.equivFin V).symm k = i then P.xBit else false)
+          (if (Fintype.equivFin V).symm k = i then P.zBit else false)
+          (finTwoEquiv.symm (siteCoordEquiv V a k))
+          (finTwoEquiv.symm (siteCoordEquiv V b k))) =
+      ∏ v : V,
+        pauliBitMat
+          (if v = i then P.xBit else false)
+          (if v = i then P.zBit else false)
+          (finTwoEquiv.symm (a v)) (finTwoEquiv.symm (b v)) := by
+    refine Fintype.prod_equiv (Fintype.equivFin V).symm _ _ fun k ↦ ?_
+    simp [siteCoordEquiv]
+  rw [hprod]
+  split_ifs with hall
+  · rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
+    have hrest :
+        (∏ v ∈ Finset.univ.erase i,
+          pauliBitMat (if v = i then P.xBit else false) (if v = i then P.zBit else false)
+            (finTwoEquiv.symm (a v)) (finTwoEquiv.symm (b v))) = 1 := by
+      refine Finset.prod_eq_one fun v hv ↦ ?_
+      have hvi : v ≠ i := (Finset.mem_erase.mp hv).1
+      simp only [hvi, ↓reduceIte, hall v hvi, pauliBitMat_false_false, Matrix.one_apply_eq]
+    rw [hrest, mul_one]
+    simp only [↓reduceIte]
+    rfl
+  · push Not at hall
+    obtain ⟨v, hvi, hne⟩ := hall
+    refine Finset.prod_eq_zero (Finset.mem_univ v) ?_
+    simp only [hvi, ↓reduceIte, pauliBitMat_false_false,
+      Matrix.one_apply_ne (finTwoEquiv.symm.injective.ne hne)]
 
 /-- Entrywise evaluation of `PauliLabel.siteMat`. -/
 @[simp, grind =] theorem PauliLabel.siteMat_apply {V : Type*} [Fintype V] [DecidableEq V]
@@ -565,7 +625,9 @@ theorem PauliLabel.siteMat_def {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Every site-lifted Pauli operator is Hermitian. -/
 theorem PauliLabel.isHermitian_siteMat {V : Type*} [Fintype V] [DecidableEq V]
-    (P : PauliLabel) (i : V) : (P.siteMat i).IsHermitian := P.isHermitian_mat.subsystemLift i
+    (P : PauliLabel) (i : V) : (P.siteMat i).IsHermitian := by
+  rw [siteMat_def]
+  exact P.isHermitian_mat.subsystemLift i
 
 /-- Every site-lifted Pauli operator is involutive: $P_i^2 = I$. -/
 @[simp] theorem PauliLabel.siteMat_mul_self {V : Type*} [Fintype V] [DecidableEq V]
@@ -590,56 +652,50 @@ theorem PauliLabel.commute_siteMat_of_ne {V : Type*} [Fintype V] [DecidableEq V]
   rw [siteMat_def, siteMat_def]
   exact Matrix.commute_subsystemLift_of_ne (α := fun _ : V ↦ Bool) hij P.mat Q.mat
 
-private lemma siteMat_eq_pauliNMat_aux {n : ℕ} (P : PauliLabel) (i : Fin n)
-    (x z : Fin n → Bool) (hother : ∀ j, j ≠ i → x j = false ∧ z j = false)
-    (hmatch : ∀ a b : Bool,
-      P.mat a b = pauliBitMat (x i) (z i) (finTwoEquiv.symm a) (finTwoEquiv.symm b)) :
-    P.siteMat i = pauliNMat 0 x z := by
-  ext a b; rw [PauliLabel.siteMat_apply, pauliNMat_def, pauliPhase_zero, one_mul]
+private lemma siteMat_fin_eq_pauliNMat {n : ℕ} (P : PauliLabel) (i : Fin n) :
+    P.siteMat i =
+      pauliNMat 0 (Function.update (fun _ ↦ false) i P.xBit)
+        (Function.update (fun _ ↦ false) i P.zBit) := by
+  ext a b
+  rw [PauliLabel.siteMat_apply, pauliNMat_def, pauliPhase_zero, one_mul]
   split_ifs with hall
   · rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
     have hrest :
         (∏ j ∈ Finset.univ.erase i,
-          pauliBitMat (x j) (z j) (finTwoEquiv.symm (a j)) (finTwoEquiv.symm (b j))) = 1 := by
+          pauliBitMat (Function.update (fun _ : Fin n ↦ false) i P.xBit j)
+            (Function.update (fun _ : Fin n ↦ false) i P.zBit j)
+            (finTwoEquiv.symm (a j)) (finTwoEquiv.symm (b j))) = 1 := by
       refine Finset.prod_eq_one fun j hj ↦ ?_
       have hji : j ≠ i := (Finset.mem_erase.mp hj).1
-      obtain ⟨hxj, hzj⟩ := hother j hji
-      rw [hxj, hzj, hall j hji, pauliBitMat_false_false, Matrix.one_apply_eq]
-    rw [hrest, mul_one, hmatch]
-  · push Not at hall; obtain ⟨j, hji, hne⟩ := hall; obtain ⟨hxj, hzj⟩ := hother j hji
+      rw [Function.update_of_ne hji, Function.update_of_ne hji, hall j hji,
+        pauliBitMat_false_false, Matrix.one_apply_eq]
+    rw [hrest, mul_one, Function.update_self, Function.update_self]
+    rfl
+  · push Not at hall
+    obtain ⟨j, hji, hne⟩ := hall
     exact (Finset.prod_eq_zero (Finset.mem_univ j) (by
-      rw [hxj, hzj, pauliBitMat_false_false,
+      rw [Function.update_of_ne hji, Function.update_of_ne hji, pauliBitMat_false_false,
         Matrix.one_apply_ne (finTwoEquiv.symm.injective.ne hne)])).symm
 
 /-- On `Fin n`, `PauliLabel.X.siteMat i` coincides with `pauliSiteX i`. -/
 theorem PauliLabel.siteMat_X_eq_pauliSiteX {n : ℕ} (i : Fin n) :
     PauliLabel.X.siteMat i = (pauliSiteX i : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
   rw [pauliSiteX_def, coe_pauliNUnitary]
-  refine siteMat_eq_pauliNMat_aux .X i _ _ (fun j hj ↦ by simp [hj]) fun a b ↦ ?_
-  have h0 : finTwoEquiv.symm false = (0 : Fin 2) := rfl
-  have h1 : finTwoEquiv.symm true = (1 : Fin 2) := rfl
-  simp only [Function.update_self, pauliBitMat_true_false, pauliXMatC_apply]
-  cases a <;> cases b <;> simp [h0, h1]
+  simpa [PauliLabel.xBit, PauliLabel.zBit, Function.update_eq_self] using
+    siteMat_fin_eq_pauliNMat .X i
 
 /-- On `Fin n`, `PauliLabel.Y.siteMat i` coincides with `pauliSiteY i`. -/
 theorem PauliLabel.siteMat_Y_eq_pauliSiteY {n : ℕ} (i : Fin n) :
     PauliLabel.Y.siteMat i = (pauliSiteY i : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
   rw [pauliSiteY_def, coe_pauliNUnitary]
-  refine siteMat_eq_pauliNMat_aux .Y i _ _ (fun j hj ↦ by simp [hj]) fun a b ↦ ?_
-  have h0 : finTwoEquiv.symm false = (0 : Fin 2) := rfl
-  have h1 : finTwoEquiv.symm true = (1 : Fin 2) := rfl
-  simp only [Function.update_self, pauliBitMat_true_true]
-  cases a <;> cases b <;> simp [h0, h1]
+  exact siteMat_fin_eq_pauliNMat .Y i
 
 /-- On `Fin n`, `PauliLabel.Z.siteMat i` coincides with `pauliSiteZ i`. -/
 theorem PauliLabel.siteMat_Z_eq_pauliSiteZ {n : ℕ} (i : Fin n) :
     PauliLabel.Z.siteMat i = (pauliSiteZ i : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
   rw [pauliSiteZ_def, coe_pauliNUnitary]
-  refine siteMat_eq_pauliNMat_aux .Z i _ _ (fun j hj ↦ by simp [hj]) fun a b ↦ ?_
-  have h0 : finTwoEquiv.symm false = (0 : Fin 2) := rfl
-  have h1 : finTwoEquiv.symm true = (1 : Fin 2) := rfl
-  simp only [Function.update_self, pauliBitMat_false_true, pauliZMatC_apply]
-  cases a <;> cases b <;> simp [h0, h1]
+  simpa [PauliLabel.xBit, PauliLabel.zBit, Function.update_eq_self] using
+    siteMat_fin_eq_pauliNMat .Z i
 
 end PauliOperators
 

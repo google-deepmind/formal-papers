@@ -52,6 +52,11 @@ probability measure for every $\mu \in \mathbb{R}$.
 - `ProbabilityTheory.poissonPDMPPrefix`, `ProbabilityTheory.poissonPDMPPrefixJumpTime`,
   `ProbabilityTheory.poissonPDMPPrefixPostJump`, `ProbabilityTheory.map_poissonPDMPPrefix_step`,
   `ProbabilityTheory.integral_poissonPDMPPrefix_step`: finite-prefix independence splitting.
+
+## References
+
+* Renato Vizuete, Paolo Frasca, Elena Panteley, *SIS epidemics on open networks: A
+  replacement-based approximation*, arXiv:2403.16727 (2024) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter Topology
@@ -633,11 +638,11 @@ variable {E : Type u} {M : Type v}
 /-- Finite prefix projection $\omega \mapsto (x_0, (\tau_j, m_j)_{j < k})$ retaining the initial
 state and the first $k$ waiting-time/mark pairs. -/
 def poissonPDMPPrefix (k : ℕ) (ω : PoissonPDMPSample E M) : E × (Fin k → ℝ≥0 × M) :=
-  (ω.1, fun j : Fin k ↦ ω.2 j.1)
+  (ω.1, fun j : Fin k ↦ ω.2 j.val)
 
 /-- Definitional expansion of `poissonPDMPPrefix`. -/
 theorem poissonPDMPPrefix_def (k : ℕ) (ω : PoissonPDMPSample E M) :
-    poissonPDMPPrefix k ω = (ω.1, fun j : Fin k ↦ ω.2 j.1) := by unfold poissonPDMPPrefix; rfl
+    poissonPDMPPrefix k ω = (ω.1, fun j : Fin k ↦ ω.2 j.val) := by unfold poissonPDMPPrefix; rfl
 
 /-- Cumulative jump time $T_k$ reconstructed from the finite prefix `(x₀, (τ_j, m_j)_{j < k})`. -/
 def poissonPDMPPrefixJumpTime (k : ℕ) (p : E × (Fin k → ℝ≥0 × M)) : ℝ :=
@@ -697,10 +702,10 @@ variable [MeasurableSpace E] [MeasurableSpace M]
 /-- Measurability of the finite prefix projection `poissonPDMPPrefix k`. -/
 theorem measurable_poissonPDMPPrefix (k : ℕ) :
     Measurable (poissonPDMPPrefix (E := E) (M := M) k) := by
-  rw [show poissonPDMPPrefix (E := E) (M := M) k = fun ω ↦ (ω.1, fun j : Fin k ↦ ω.2 j.1) from
+  rw [show poissonPDMPPrefix (E := E) (M := M) k = fun ω ↦ (ω.1, fun j : Fin k ↦ ω.2 j.val) from
     funext fun ω ↦ poissonPDMPPrefix_def k ω]
   exact measurable_fst.prodMk (Measurable.of_eval fun j ↦
-    (measurable_pi_apply j.1).comp measurable_snd)
+    (measurable_pi_apply j.val).comp measurable_snd)
 
 /-- Measurability of `poissonPDMPPrefixJumpTime k`. -/
 theorem measurable_poissonPDMPPrefixJumpTime (k : ℕ) :
@@ -756,33 +761,33 @@ theorem map_poissonPDMPPrefix_step (ρ₀ : Measure E) (μ : ℝ) (ν : Measure 
   have hindep_fin := (iIndepFun_infinitePi (P := fun _ : ℕ ↦ η) (X := fun _ z ↦ z)
     (fun _ ↦ measurable_id)).indepFun_finset (Finset.range k) {k}
     (by simp [Finset.disjoint_singleton_right]) (fun n ↦ measurable_pi_apply n)
-  have hindep_seq : IndepFun (fun w : ℕ → ℝ≥0 × M ↦ fun j : Fin k ↦ w j.1)
+  have hindep_seq : IndepFun (fun w : ℕ → ℝ≥0 × M ↦ fun j : Fin k ↦ w j.val)
       (fun w : ℕ → ℝ≥0 × M ↦ w k) Pseq :=
     hindep_fin.comp
       (Measurable.of_eval fun j : Fin k ↦
-        measurable_pi_apply (⟨j.1, Finset.mem_range.mpr j.2⟩ : ↥(Finset.range k)))
+        measurable_pi_apply (⟨j.val, Finset.mem_range.mpr j.isLt⟩ : ↥(Finset.range k)))
       (measurable_pi_apply (⟨k, Finset.mem_singleton_self k⟩ : ↥({k} : Finset ℕ)))
-  have hm_pre : Measurable (fun w : ℕ → ℝ≥0 × M ↦ fun j : Fin k ↦ w j.1) :=
-    Measurable.of_eval fun j ↦ measurable_pi_apply j.1
+  have hm_pre : Measurable (fun w : ℕ → ℝ≥0 × M ↦ fun j : Fin k ↦ w j.val) :=
+    Measurable.of_eval fun j ↦ measurable_pi_apply j.val
   have hm_k : Measurable (fun w : ℕ → ℝ≥0 × M ↦ w k) := measurable_pi_apply k
-  have hmap_seq : Pseq.map (fun w ↦ ((fun j : Fin k ↦ w j.1), w k)) =
-      (Pseq.map (fun w (j : Fin k) ↦ w j.1)).prod η := by
+  have hmap_seq : Pseq.map (fun w ↦ ((fun j : Fin k ↦ w j.val), w k)) =
+      (Pseq.map (fun w (j : Fin k) ↦ w j.val)).prod η := by
     rw [(indepFun_iff_map_prod_eq_prod_map_map hm_pre.aemeasurable hm_k.aemeasurable).mp hindep_seq,
       (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ η) k).map_eq]
   have hmap_pre : (ρ₀.prod Pseq).map (poissonPDMPPrefix k) =
-      ρ₀.prod (Pseq.map (fun w (j : Fin k) ↦ w j.1)) := by
-    rw [show poissonPDMPPrefix (E := E) (M := M) k = Prod.map id (fun w (j : Fin k) ↦ w j.1) from
+      ρ₀.prod (Pseq.map (fun w (j : Fin k) ↦ w j.val)) := by
+    rw [show poissonPDMPPrefix (E := E) (M := M) k = Prod.map id (fun w (j : Fin k) ↦ w j.val) from
       funext fun ω ↦ poissonPDMPPrefix_def k ω,
       ← Measure.map_prod_map _ _ measurable_id hm_pre, Measure.map_id]
   rw [hmap_pre,
     show (fun ω : PoissonPDMPSample E M ↦ (poissonPDMPPrefix k ω, ω.2 k)) =
       (MeasurableEquiv.prodAssoc).symm ∘
-        Prod.map id (fun w : ℕ → ℝ≥0 × M ↦ ((fun j : Fin k ↦ w j.1), w k)) from
+        Prod.map id (fun w : ℕ → ℝ≥0 × M ↦ ((fun j : Fin k ↦ w j.val), w k)) from
       funext fun ω ↦ by rw [poissonPDMPPrefix_def]; rfl,
     ← Measure.map_map MeasurableEquiv.prodAssoc.symm.measurable
       (measurable_id.prodMap (hm_pre.prodMk hm_k)),
     ← Measure.map_prod_map _ _ measurable_id (hm_pre.prodMk hm_k), Measure.map_id, hmap_seq]
-  exact (measurePreserving_prodAssoc ρ₀ (Pseq.map fun w (j : Fin k) ↦ w j.1) η).symm.map_eq
+  exact (measurePreserving_prodAssoc ρ₀ (Pseq.map fun w (j : Fin k) ↦ w j.val) η).symm.map_eq
 
 /-- Iterated expectation over step $k$ conditioning on the finite prefix up to step $k$ when
 $\mu > 0$. -/

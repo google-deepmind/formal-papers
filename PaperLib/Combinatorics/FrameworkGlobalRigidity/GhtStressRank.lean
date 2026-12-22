@@ -36,22 +36,6 @@ namespace EuclideanGeometry
 
 section GhtStressRankProof
 
-private lemma rank_eq_card_of_linearIndependent_row {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ)
-    (hli : LinearIndependent ℝ M.row) : M.rank = m := by
-  have h1 : LinearIndependent ℝ Mᵀ.col := by simpa [Matrix.col_transpose] using hli
-  have hinj : Function.Injective Mᵀ.mulVecLin := by
-    rw [injective_iff_map_eq_zero]
-    intro v hv
-    have hsum : ∑ i : Fin m, v i • Mᵀ.col i = 0 := by
-      ext j
-      have hj := congr_fun hv j
-      rw [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] at hj
-      simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.col_apply, mul_comm] using hj
-    exact funext fun i ↦ Fintype.linearIndependent_iff.mp h1 v hsum i
-  rw [← Matrix.rank_transpose]
-  change Module.finrank ℝ (LinearMap.range Mᵀ.mulVecLin) = m
-  rw [LinearMap.finrank_range_of_inj hinj, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
-
 private lemma choose_two_add_eq {d l : ℕ} :
     d * (l + 1) - (d + 1).choose 2 = d * l - d.choose 2 := by
   have hch : (d + 1).choose 2 = d.choose 2 + d := by
@@ -93,7 +77,7 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
   let Csub : Submodule ℝ K₀ := Submodule.span ℝ {⟨Function.const V (1 : ℝ), h1_mem⟩}
   obtain ⟨K₁_sub, hcompl⟩ := Submodule.exists_isCompl Csub
   let K₁ : Submodule ℝ (V → ℝ) := K₁_sub.map K₀.subtype
-  have hK₁_le : K₁ ≤ K₀ := by rintro x ⟨y, _, rfl⟩; exact y.2
+  have hK₁_le : K₁ ≤ K₀ := by rintro x ⟨y, _, rfl⟩; exact y.property
   have hfin_Csub : Module.finrank ℝ Csub = 1 := finrank_span_singleton h1_ne
   have hfin_K₁ : Module.finrank ℝ K₁ = Module.finrank ℝ K₀ - 1 := by
     have hadd := Submodule.finrank_add_eq_of_isCompl hcompl
@@ -116,13 +100,13 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
       rw [hcompl.sup_eq_top]; exact Submodule.mem_top
     obtain ⟨u, hu, y, hy, huy⟩ := Submodule.mem_sup.mp hmem_sup
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hu
-    let y₁ : K₁ := ⟨y.1, ⟨y, hy, rfl⟩⟩
+    let y₁ : K₁ := ⟨y.val, ⟨y, hy, rfl⟩⟩
     refine ⟨c, fun a ↦ b.repr y₁ a, fun i ↦ ?_⟩
-    have hxi : x i = u.1 i + y.1 i := congr_fun (congrArg Subtype.val huy.symm) i
-    have hui : u.1 i = c := by
+    have hxi : x i = u.val i + y.val i := congr_fun (congrArg Subtype.val huy.symm) i
+    have hui : u.val i = c := by
       have := congr_fun (congrArg Subtype.val hc.symm) i
       simpa using this
-    have hyi : y.1 i = ∑ a : Fin l, b.repr y₁ a * bval a i := by
+    have hyi : y.val i = ∑ a : Fin l, b.repr y₁ a * bval a i := by
       have hsum : (y₁ : V → ℝ) i = ((∑ a : Fin l, b.repr y₁ a • b a : K₁) : V → ℝ) i :=
         congr_fun (congrArg Subtype.val (b.sum_repr y₁).symm) i
       simp only [Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul, Pi.smul_apply,
@@ -136,15 +120,15 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
     have hz₁_val : ∀ i : V, (z₁ : V → ℝ) i = c := fun i ↦ by
       simpa [z₁, bval, Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul, Pi.smul_apply,
         smul_eq_mul] using hwc i
-    have hz₁_mem_K₁sub : (⟨(z₁ : V → ℝ), hK₁_le z₁.2⟩ : K₀) ∈ K₁_sub := by
-      rcases z₁.2 with ⟨y, hy, hy_eq⟩
-      have hsub : (⟨(z₁ : V → ℝ), hK₁_le z₁.2⟩ : K₀) = y := Subtype.ext hy_eq.symm
+    have hz₁_mem_K₁sub : (⟨(z₁ : V → ℝ), hK₁_le z₁.property⟩ : K₀) ∈ K₁_sub := by
+      rcases z₁.property with ⟨y, hy, hy_eq⟩
+      have hsub : (⟨(z₁ : V → ℝ), hK₁_le z₁.property⟩ : K₀) = y := Subtype.ext hy_eq.symm
       rwa [hsub]
-    have hz₁_mem_Csub : (⟨(z₁ : V → ℝ), hK₁_le z₁.2⟩ : K₀) ∈ Csub := by
+    have hz₁_mem_Csub : (⟨(z₁ : V → ℝ), hK₁_le z₁.property⟩ : K₀) ∈ Csub := by
       refine Submodule.mem_span_singleton.mpr ⟨c, Subtype.ext (funext fun i ↦ ?_)⟩
       simpa using (hz₁_val i).symm
-    have hz₁_zero_K₀ : (⟨(z₁ : V → ℝ), hK₁_le z₁.2⟩ : K₀) = 0 := by
-      have hmem : (⟨(z₁ : V → ℝ), hK₁_le z₁.2⟩ : K₀) ∈ Csub ⊓ K₁_sub :=
+    have hz₁_zero_K₀ : (⟨(z₁ : V → ℝ), hK₁_le z₁.property⟩ : K₀) = 0 := by
+      have hmem : (⟨(z₁ : V → ℝ), hK₁_le z₁.property⟩ : K₀) ∈ Csub ⊓ K₁_sub :=
         ⟨hz₁_mem_Csub, hz₁_mem_K₁sub⟩
       rwa [hcompl.inf_eq_bot, Submodule.mem_bot] at hmem
     have hc0 : c = 0 := by
@@ -170,7 +154,7 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
       have heq : (fun i ↦ qC C i s) = (∑ a : Fin l, C s a • (b a : V → ℝ)) := by
         ext i; simp [qC, bval, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       rw [heq]
-      exact Submodule.sum_mem K₁ fun a _ ↦ Submodule.smul_mem K₁ _ (b a).2
+      exact Submodule.sum_mem K₁ fun a _ ↦ Submodule.smul_mem K₁ _ (b a).property
     exact hK₁_le hmem_K₁
   have hp_sub_eq : ∀ i j : V, p i - p j = qC C₀ i - qC C₀ j := fun i j ↦ by
     ext s
@@ -178,7 +162,7 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
     rw [hC₀_eq s i, hC₀_eq s j]
     ring
   have hC₀ : C₀.rank = d := by
-    refine rank_eq_card_of_linearIndependent_row C₀ ?_
+    suffices LinearIndependent ℝ C₀.row by simpa using this.rank_matrix
     rw [Fintype.linearIndependent_iff]
     intro α hα
     let ℓ : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] ℝ :=
@@ -226,7 +210,7 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
           fun i j ↦ by
             dsimp only
             congr 1
-            refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun a' _ ↦ by ring⟩ e.1
+            refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun a' _ ↦ by ring⟩ e.val
       map_add' := fun X Y ↦ by
         ext ⟨e, he⟩
         induction e using Sym2.inductionOn with | _ i j =>
@@ -250,7 +234,7 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_aux {V : Type*} [Fintype V
       L_raw (fun a a' ↦ (Cᵀ * C) a a') =
         WithLp.toLp 2 (fun e : G.edgeSet ↦
           Sym2.lift ⟨fun i j ↦ (1 / 2 : ℝ) * ‖qC C i - qC C j‖ ^ 2,
-            fun i j ↦ by dsimp only; rw [norm_sub_rev]⟩ e.1) := by
+            fun i j ↦ by dsimp only; rw [norm_sub_rev]⟩ e.val) := by
     intro C
     ext ⟨e, he⟩
     induction e using Sym2.inductionOn with | _ i j =>

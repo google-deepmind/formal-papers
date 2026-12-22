@@ -44,6 +44,11 @@ Evans, Robins, and Shpitser 2023, *Ann. Statist.* 51(1):334–361).
   `ProbabilityTheory.MixedGraph.aridProjection_eq_self_of_isArid_of_isMaximal`,
   `ProbabilityTheory.MixedGraph.aridProjection_idem`,
   `ProbabilityTheory.MixedGraph.nonAridGraphFinFive`
+
+## References
+
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,10 +62,10 @@ namespace MixedGraph
 section Closures
 variable {V : Type*}
 private lemma induce_dir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.1 y.1 := by
+    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.val y.val := by
   rw [dir_induce, Digraph.induce_adj]
 private lemma induce_bidir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.1 y.1 := by
+    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.val y.val := by
   rw [bidir_induce]; rfl
 private lemma isBidirectedConnected_induce_iff {G : MixedGraph V} {S : Set V} :
     G.IsBidirectedConnected S ↔
@@ -69,7 +74,7 @@ private lemma isBidirectedConnected_induce_iff {G : MixedGraph V} {S : Set V} :
   rw [isBidirectedConnected_iff, ← bidir_induce]
 private lemma induce_bidir_reachable_mono {G : MixedGraph V} {C₁ C₂ : Set V} (h : C₁ ⊆ C₂)
     {x y : C₁} (hr : (G.induce C₁).bidir.Reachable x y) :
-    (G.induce C₂).bidir.Reachable ⟨x.1, h x.2⟩ ⟨y.1, h y.2⟩ := by
+    (G.induce C₂).bidir.Reachable ⟨x.val, h x.property⟩ ⟨y.val, h y.property⟩ := by
   let φ : (G.induce C₁).bidir →g (G.induce C₂).bidir :=
     ⟨Set.inclusion h, fun hadj ↦ by
       have h' := induce_bidir_adj.mp hadj
@@ -77,7 +82,7 @@ private lemma induce_bidir_reachable_mono {G : MixedGraph V} {C₁ C₂ : Set V}
   exact SimpleGraph.Reachable.map φ hr
 private lemma induce_dir_reflTransGen_mono {G : MixedGraph V} {C₁ C₂ : Set V} (h : C₁ ⊆ C₂)
     {x y : C₁} (hr : ReflTransGen (G.induce C₁).dir.Adj x y) :
-    ReflTransGen (G.induce C₂).dir.Adj ⟨x.1, h x.2⟩ ⟨y.1, h y.2⟩ := by
+    ReflTransGen (G.induce C₂).dir.Adj ⟨x.val, h x.property⟩ ⟨y.val, h y.property⟩ := by
   induction hr with
   | refl => exact .refl
   | tail _ hadj ih =>
@@ -217,7 +222,7 @@ theorem closure_subset_ancestors (G : MixedGraph V) (B : Set V) :
   obtain ⟨b, hbB, _, hdir⟩ := (G.isDistAncClosed_closure B).2.2 hx
   refine ⟨b, hbB, ?_⟩
   suffices ∀ {u v : G.closure B},
-      ReflTransGen (G.induce (G.closure B)).dir.Adj u v → ReflTransGen G.dir.Adj u.1 v.1 from
+      ReflTransGen (G.induce (G.closure B)).dir.Adj u v → ReflTransGen G.dir.Adj u.val v.val from
     this hdir
   intro u v h
   induction h with
@@ -238,18 +243,18 @@ theorem closure_induce_eq_preimage {G : MixedGraph V} {B S : Set V} (hBS : G.clo
     · rintro _ ⟨x, hxC', rfl⟩
       obtain ⟨b, hbB, hbC', hbi⟩ := hC'.2.1 hxC'
       let φ : ((G.induce S).induce C').bidir →g (G.induce (Subtype.val '' C')).bidir :=
-        ⟨fun z ↦ ⟨z.1.1, z.1, z.2, rfl⟩, fun hadj ↦ by
+        ⟨fun z ↦ ⟨z.val.val, z.val, z.property, rfl⟩, fun hadj ↦ by
           have h1 := induce_bidir_adj.mp hadj
           have h2 := induce_bidir_adj.mp h1
           exact induce_bidir_adj.mpr h2⟩
-      exact ⟨b.1, hbB, ⟨b, hbC', rfl⟩, SimpleGraph.Reachable.map φ hbi⟩
+      exact ⟨b.val, hbB, ⟨b, hbC', rfl⟩, SimpleGraph.Reachable.map φ hbi⟩
     · rintro _ ⟨x, hxC', rfl⟩
       obtain ⟨b, hbB, hbC', hdir⟩ := hC'.2.2 hxC'
-      refine ⟨b.1, hbB, ⟨b, hbC', rfl⟩, ?_⟩
+      refine ⟨b.val, hbB, ⟨b, hbC', rfl⟩, ?_⟩
       suffices ∀ {u v : C'},
           ReflTransGen ((G.induce S).induce C').dir.Adj u v →
             ReflTransGen (G.induce (Subtype.val '' C')).dir.Adj
-              ⟨u.1.1, u.1, u.2, rfl⟩ ⟨v.1.1, v.1, v.2, rfl⟩ from this hdir
+              ⟨u.val.val, u.val, u.property, rfl⟩ ⟨v.val.val, v.val, v.property, rfl⟩ from this hdir
       intro u v h
       induction h with
       | refl => exact .refl
@@ -263,7 +268,7 @@ theorem closure_induce_eq_preimage {G : MixedGraph V} {B S : Set V} (hBS : G.clo
     · obtain ⟨b, hbB, hbC, hbi⟩ := hC.2.1 hx
       let ψ : (G.induce (G.closure B)).bidir →g
           ((G.induce S).induce (Subtype.val ⁻¹' (G.closure B))).bidir :=
-        ⟨fun z ↦ ⟨⟨z.1, hBS z.2⟩, z.2⟩, fun hadj ↦ by
+        ⟨fun z ↦ ⟨⟨z.val, hBS z.property⟩, z.property⟩, fun hadj ↦ by
           simp only [induce_bidir_adj] at hadj ⊢
           exact hadj⟩
       exact ⟨⟨b, hBS hbC⟩, hbB, hbC, SimpleGraph.Reachable.map ψ hbi⟩
@@ -272,7 +277,8 @@ theorem closure_induce_eq_preimage {G : MixedGraph V} {B S : Set V} (hBS : G.clo
       suffices ∀ {u v : G.closure B},
           ReflTransGen (G.induce (G.closure B)).dir.Adj u v →
             ReflTransGen ((G.induce S).induce (Subtype.val ⁻¹' (G.closure B))).dir.Adj
-              ⟨⟨u.1, hBS u.2⟩, u.2⟩ ⟨⟨v.1, hBS v.2⟩, v.2⟩ from this hdir
+              ⟨⟨u.val, hBS u.property⟩, u.property⟩
+              ⟨⟨v.val, hBS v.property⟩, v.property⟩ from this hdir
       intro u v h
       induction h with
       | refl => exact .refl
@@ -285,7 +291,7 @@ theorem closure_induce_eq_preimage {G : MixedGraph V} {B S : Set V} (hBS : G.clo
     (G.induce (G.closure B)).closure (Subtype.val ⁻¹' B) = Set.univ := by
   rw [closure_induce_eq_preimage Subset.rfl]
   ext x
-  exact ⟨fun _ ↦ trivial, fun _ ↦ x.2⟩
+  exact ⟨fun _ ↦ trivial, fun _ ↦ x.property⟩
 /-- One induced-district pruning step `\mathrm{dis}_{G[S]}(B ∩ S)` toward `G.closure B`. -/
 def closureDistStep (G : MixedGraph V) (B S : Set V) : Set V :=
   {x : V | ∃ hx : x ∈ S, ∃ b ∈ B, ∃ hb : b ∈ S, (G.induce S).bidir.Reachable ⟨x, hx⟩ ⟨b, hb⟩}
@@ -573,7 +579,7 @@ private lemma exists_mem_forall_not_transGen {W : Type*} [Finite W] {H : MixedGr
     exact hH.isAcyclic_dir.not_transGen_self v (hflat hvv)
   have _ : Nonempty T := Set.nonempty_coe_sort.mpr hT
   obtain ⟨u, hu⟩ := (hDt.induce T).exists_isSink
-  exact ⟨u.1, u.2, fun w hw htr ↦ hu.not_adj ⟨w, hw⟩ (Digraph.induce_adj.mpr htr)⟩
+  exact ⟨u.val, u.property, fun w hw htr ↦ hu.not_adj ⟨w, hw⟩ (Digraph.induce_adj.mpr htr)⟩
 private lemma nonempty_univ_sdiff_of_ne_univ {α : Type*} {s : Set α} (h : s ≠ Set.univ) :
     (Set.univ \ s).Nonempty := by
   classical
@@ -590,8 +596,8 @@ theorem IsADMG.isDistAncClosed_of_forall_not_isFixableIn [Finite V] {G : MixedGr
   let H := G.induce R
   have hH : H.IsADMG := hG.induce R
   let B' : Set R := Subtype.val ⁻¹' B
-  have hnoH : ∀ u : R, u ∉ B' → ¬ H.IsFixable u :=
-    fun u hu hfix ↦ hno u.1 ⟨u.2, hu⟩ (isFixableIn_iff_isFixable_induce.mpr ⟨u.2, hfix⟩)
+  have hnoH : ∀ u : R, u ∉ B' → ¬ H.IsFixable u := fun u hu hfix ↦
+    hno u.val ⟨u.property, hu⟩ (isFixableIn_iff_isFixable_induce.mpr ⟨u.property, hfix⟩)
   have hdis : H.districtSet B' = Set.univ := by
     by_contra hne
     obtain ⟨u, ⟨_, hunD⟩, humax⟩ :=
@@ -620,10 +626,10 @@ theorem IsADMG.isDistAncClosed_of_forall_not_isFixableIn [Finite V] {G : MixedGr
   refine ⟨hBR, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · have hx' : (⟨x, hx⟩ : R) ∈ H.districtSet B' := hdis.symm ▸ trivial
     obtain ⟨b, hbB, hbx⟩ := mem_districtSet_iff.mp hx'
-    exact ⟨b.1, hbB, b.2, hbx.symm⟩
+    exact ⟨b.val, hbB, b.property, hbx.symm⟩
   · have hx' : (⟨x, hx⟩ : R) ∈ H.ancestors B' := hanc.symm ▸ trivial
     obtain ⟨b, hbB, hxb⟩ := mem_ancestors_iff.mp hx'
-    exact ⟨b.1, hbB, b.2, hxb⟩
+    exact ⟨b.val, hbB, b.property, hxb⟩
 private lemma isBidirectedConnected_closure_of_subset {G : MixedGraph V} {B R : Set V}
     (hBR : B ⊆ R) (hRC : R ⊆ G.closure B) (hconn : G.IsBidirectedConnected R) :
     G.IsBidirectedConnected (G.closure B) := by
@@ -853,7 +859,7 @@ theorem IsADMG.pair_dichotomy_of_not_denselyConnected [Finite V] {G : MixedGraph
   have hcover : H.district ⟨v, hvR⟩ ∪ H.district ⟨w, hwR⟩ = Set.univ := by
     ext u
     refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
-    obtain ⟨b, hb, hbR, hub⟩ := hclosed.2.1 u.2
+    obtain ⟨b, hb, hbR, hub⟩ := hclosed.2.1 u.property
     rcases Set.mem_insert_iff.mp hb with rfl | hbw
     · exact .inl (mem_district_iff.mpr hub.symm)
     · have hbw' := Set.mem_singleton_iff.mp hbw; subst hbw'
@@ -871,12 +877,13 @@ theorem IsADMG.pair_dichotomy_of_not_denselyConnected [Finite V] {G : MixedGraph
     · exact hdis
   have hnoH : ∀ u : R, u ≠ ⟨v, hvR⟩ → u ≠ ⟨w, hwR⟩ → ¬ H.IsFixable u := by
     intro u huv huw hfix
-    have hun : u.1 ∉ ({v, w} : Set V) := by
+    have hun : u.val ∉ ({v, w} : Set V) := by
       intro hm
       rcases Set.mem_insert_iff.mp hm with h1 | h2
       · exact huv (Subtype.ext h1)
       · exact huw (Subtype.ext (Set.mem_singleton_iff.mp h2))
-    exact hno u.1 ⟨u.2, hun⟩ (isFixableIn_iff_isFixable_induce.mpr ⟨u.2, hfix⟩)
+    exact hno u.val ⟨u.property, hun⟩
+      (isFixableIn_iff_isFixable_induce.mpr ⟨u.property, hfix⟩)
   have hanc_sub : ∀ (a b : R), a ≠ b → Disjoint (H.district a) (H.district b) →
       (∀ u : R, u ≠ a → u ≠ b → ¬ H.IsFixable u) → H.district a ⊆ H.ancestors {a} := by
     intro a b hab hdisab hnoab
@@ -940,7 +947,7 @@ theorem IsADMG.transGen_of_children_nonempty_of_not_denselyConnected [Finite V] 
   intro hvR hwR H
   obtain ⟨_, _, hcover, hanc_v, hanc_w, _, _, _, hvcl, hnwpa⟩ :=
     hG.pair_dichotomy_of_not_denselyConnected hne hnd hR hvw hno
-  obtain ⟨c, hc⟩ := Set.nonempty_iff_ne_empty.mpr hchw
+  obtain ⟨c, hc⟩ := Set.ne_empty_iff_nonempty.mp hchw
   have hc_adj : H.dir.Adj ⟨w, hwR⟩ c := mem_children_iff.mp hc
   have hc_mem : c ∈ H.district ⟨v, hvR⟩ ∪ H.district ⟨w, hwR⟩ := hcover.symm ▸ trivial
   have hc_dv : c ∈ H.district ⟨v, hvR⟩ := by
@@ -954,12 +961,12 @@ theorem IsADMG.transGen_of_children_nonempty_of_not_denselyConnected [Finite V] 
   have hvne : (⟨v, hvR⟩ : R) ≠ ⟨w, hwR⟩ := fun h ↦ hne (congrArg Subtype.val h)
   have hdesc : ⟨v, hvR⟩ ∈ H.descendants {⟨w, hwR⟩} \ {⟨w, hwR⟩} :=
     ⟨mem_descendants_iff.mpr ⟨⟨w, hwR⟩, rfl, .head hc_adj hcv⟩, hvne⟩
-  have hcw_ne : c.1 ≠ w := fun h ↦
+  have hcw_ne : c.val ≠ w := fun h ↦
     (hG.induce R).isLoopless_dir.ne_of_adj hc_adj (Subtype.ext h.symm)
-  have hcncl : c.1 ∉ G.vertexClosure v :=
-    fun hcl ↦ hnwpa (mem_parentSet_iff.mpr ⟨c.1, hcl, induce_dir_adj.mp hc_adj⟩)
+  have hcncl : c.val ∉ G.vertexClosure v :=
+    fun hcl ↦ hnwpa (mem_parentSet_iff.mpr ⟨c.val, hcl, induce_dir_adj.mp hc_adj⟩)
   exact ⟨hdesc, ssubset_iff_subset_not_subset.mpr
-    ⟨hvcl, fun hsub ↦ hcncl (hsub ⟨c.2, hcw_ne⟩)⟩⟩
+    ⟨hvcl, fun hsub ↦ hcncl (hsub ⟨c.property, hcw_ne⟩)⟩⟩
 /-- A mixed graph `G` is maximal if every densely connected pair of vertices is adjacent in `G`. -/
 def IsMaximal (G : MixedGraph V) : Prop :=
   ∀ ⦃a b : V⦄, G.DenselyConnected a b → G.Adj a b
@@ -975,8 +982,8 @@ theorem IsMaximal.adj_iff_denselyConnected {G : MixedGraph V} (h : G.IsMaximal) 
 `a ∈ G.parentSet (G.vertexClosure b)` and bow-free bidirected edges on remaining pairs whose
 two-vertex closure `G.closure {a, b}` is bidirected-connected in `G`. -/
 def aridProjection (G : MixedGraph V) : MixedGraph V where
-  dir := ⟨fun a b ↦ a ∈ G.parentSet (G.vertexClosure b)⟩
-  bidir :=
+  directed := ⟨fun a b ↦ a ∈ G.parentSet (G.vertexClosure b)⟩
+  bidirected :=
     { Adj := fun a b ↦
         a ≠ b ∧ G.IsBidirectedConnected (G.closure {a, b}) ∧
           a ∉ G.parentSet (G.vertexClosure b) ∧ b ∉ G.parentSet (G.vertexClosure a)
@@ -1015,11 +1022,11 @@ theorem not_hasBow_aridProjection (G : MixedGraph V) (a b : V) :
 @[simp] theorem ancestors_aridProjection (G : MixedGraph V) (S : Set V) :
     G.aridProjection.ancestors S = G.ancestors S := by
   ext u
-  simp [mem_ancestors_iff]
+  simp only [mem_ancestors_iff, reflTransGen_aridProjection_dir_iff]
 @[simp] theorem descendants_aridProjection (G : MixedGraph V) (S : Set V) :
     G.aridProjection.descendants S = G.descendants S := by
   ext w
-  simp [mem_descendants_iff]
+  simp only [mem_descendants_iff, reflTransGen_aridProjection_dir_iff]
 @[simp] theorem isAcyclic_aridProjection_dir_iff {G : MixedGraph V} :
     G.aridProjection.dir.IsAcyclic ↔ G.dir.IsAcyclic := by
   simp [Digraph.isAcyclic_iff]
@@ -1065,29 +1072,29 @@ private lemma subset_aridLiftSet_closure_pair {G : MixedGraph V} {C' : Set V} {x
 private lemma aridLiftSet_bidir_reachable {G : MixedGraph V} {C' : Set V} {u v : C'}
     (hr : (G.aridProjection.induce C').bidir.Reachable u v) :
     (G.induce (aridLiftSet G C')).bidir.Reachable
-      ⟨u.1, mem_aridLiftSet_of_mem u.2⟩ ⟨v.1, mem_aridLiftSet_of_mem v.2⟩ := by
+      ⟨u.val, mem_aridLiftSet_of_mem u.property⟩ ⟨v.val, mem_aridLiftSet_of_mem v.property⟩ := by
   rcases hr with ⟨p⟩
   induction p with
   | nil => exact .refl _
   | @cons x y _ hadj _ ih =>
-    have hxy : G.aridProjection.bidir.Adj x.1 y.1 := induce_bidir_adj.mp hadj
-    have hsub := subset_aridLiftSet_closure_pair x.2 y.2 hxy
+    have hxy : G.aridProjection.bidir.Adj x.val y.val := induce_bidir_adj.mp hadj
+    have hsub := subset_aridLiftSet_closure_pair x.property y.property hxy
     have hconn := (isBidirectedConnected_induce_iff.mp hxy.2.1).2
-      (G.subset_closure {x.1, y.1} (.inl rfl)) (G.subset_closure {x.1, y.1} (.inr rfl))
+      (G.subset_closure {x.val, y.val} (.inl rfl)) (G.subset_closure {x.val, y.val} (.inr rfl))
     exact (induce_bidir_reachable_mono hsub hconn).trans ih
 private lemma aridLiftSet_dir_reflTransGen {G : MixedGraph V} {C' : Set V} {u v : C'}
     (hr : ReflTransGen (G.aridProjection.induce C').dir.Adj u v) :
     ReflTransGen (G.induce (aridLiftSet G C')).dir.Adj
-      ⟨u.1, mem_aridLiftSet_of_mem u.2⟩ ⟨v.1, mem_aridLiftSet_of_mem v.2⟩ := by
+      ⟨u.val, mem_aridLiftSet_of_mem u.property⟩ ⟨v.val, mem_aridLiftSet_of_mem v.property⟩ := by
   induction hr with
   | refl => exact .refl
   | @tail x y _ hadj ih =>
-    have hadj' : G.aridProjection.dir.Adj x.1 y.1 := induce_dir_adj.mp hadj
+    have hadj' : G.aridProjection.dir.Adj x.val y.val := induce_dir_adj.mp hadj
     obtain ⟨z, hzy, hxz⟩ := mem_parentSet_iff.mp hadj'
-    have hsub := subset_aridLiftSet_vertexClosure (G := G) y.2
+    have hsub := subset_aridLiftSet_vertexClosure (G := G) y.property
     have hzW : z ∈ aridLiftSet G C' := hsub hzy
     have hstep : (G.induce (aridLiftSet G C')).dir.Adj
-        ⟨x.1, mem_aridLiftSet_of_mem x.2⟩ ⟨z, hzW⟩ := induce_dir_adj.mpr hxz
+        ⟨x.val, mem_aridLiftSet_of_mem x.property⟩ ⟨z, hzW⟩ := induce_dir_adj.mpr hxz
     have hrest := induce_dir_reflTransGen_mono hsub (reflTransGen_induce_vertexClosure hzy)
     exact ih.trans (.head hstep hrest)
 private lemma isDistAncClosed_aridLiftSet {G : MixedGraph V} {B C' : Set V}
@@ -1152,7 +1159,7 @@ theorem isArid_aridProjection (G : MixedGraph V) : G.aridProjection.IsArid := by
     have hdir := reflTransGen_induce_vertexClosure hu_mem
     rcases ReflTransGen.cases_head hdir with heq | ⟨z, huz, _⟩
     · exact huv.1 (congrArg Subtype.val heq)
-    · exact huv.2.2.1 (mem_parentSet_iff.mpr ⟨z.1, z.2, induce_dir_adj.mp huz⟩)
+    · exact huv.2.2.1 (mem_parentSet_iff.mpr ⟨z.val, z.property, induce_dir_adj.mp huz⟩)
   refine Subset.antisymm (fun x hx ↦ ?_)
     (Set.singleton_subset_iff.mpr (G.aridProjection.self_mem_vertexClosure v))
   have hconn := (isBidirectedConnected_induce_iff.mp
@@ -1162,7 +1169,7 @@ theorem isArid_aridProjection (G : MixedGraph V) : G.aridProjection.IsArid := by
   cases p with
   | nil => rfl
   | @cons _ w _ hadj _ =>
-    exact False.elim (hnobidir w.1 w.2 (induce_bidir_adj.mp hadj))
+    exact False.elim (hnobidir w.val w.property (induce_bidir_adj.mp hadj))
 /-- The maximal arid projection `G.aridProjection` of any mixed graph `G` is maximal. -/
 theorem isMaximal_aridProjection (G : MixedGraph V) : G.aridProjection.IsMaximal := by
   intro a b hd
@@ -1217,9 +1224,9 @@ section FiniteWitnesses
 bidirected edges `1 ↔ 2`, `2 ↔ 4`, `1 ↔ 3`, which is neither arid nor maximal and whose maximal
 arid projection adds `0 → 3` and `3 ↔ 4` while deleting the bow edge `1 ↔ 3`. -/
 def nonAridGraphFinFive : MixedGraph (Fin 5) where
-  dir :=
+  directed :=
     ⟨fun u v ↦ (u = 0 ∧ v = 1) ∨ (u = 1 ∧ v = 3) ∨ (u = 1 ∧ v = 4) ∨ (u = 2 ∧ v = 3)⟩
-  bidir :=
+  bidirected :=
     { Adj := fun u v ↦
         (u = 1 ∧ v = 2) ∨ (u = 2 ∧ v = 1) ∨
         (u = 2 ∧ v = 4) ∨ (u = 4 ∧ v = 2) ∨

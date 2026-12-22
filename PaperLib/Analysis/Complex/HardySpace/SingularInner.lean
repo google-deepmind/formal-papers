@@ -6,7 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Complex.HardySpace.CanonicalFactorization
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
 import PaperLib.Analysis.Complex.HardySpace.Sarason
@@ -82,6 +83,8 @@ multipliers on `TauCeti.HardySpace` ($H^2(\mathbb{T})$ on `UnitAddCircle`),
 - J. B. Garnett, *Bounded Analytic Functions*, Revised 1st ed., Graduate Texts in Mathematics 236,
   Springer (2007), Chapter II, Section 6, pp. 69–75.
 - W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill (1987), Chapter 17.
+* V. A. Anjali, P. Muthukumar, P. Shankar, *Singular inner eigenfunctions of composition
+  operators*, arXiv:2608.29722 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +125,7 @@ private lemma measurableEmbedding_toCircle :
   coe_circleMeasEquiv ▸ circleMeasEquiv.measurableEmbedding
 
 private lemma cont_toC : Continuous toC :=
-  continuous_subtype_val.comp AddCircle.continuous_toCircle
+  continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma cont_int {α E : Type*} [TopologicalSpace α] [CompactSpace α] [MeasurableSpace α]
     [OpensMeasurableSpace α] [NormedAddCommGroup E] (μ : Measure α) [IsFiniteMeasure μ]
@@ -131,7 +134,7 @@ private lemma cont_int {α E : Type*} [TopologicalSpace α] [CompactSpace α] [M
 
 private lemma cont_herglotzKernel {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
-  (continuous_subtype_val.add continuous_const).div (continuous_subtype_val.sub continuous_const)
+  (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
     fun z h0 ↦ by
       have hz1 : ‖(z : ℂ)‖ = 1 := Circle.norm_coe z
       rw [sub_eq_zero] at h0; rw [← h0, mem_ball_zero_iff, hz1] at hw
@@ -181,8 +184,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+      smul_eq_mul, mul_one]
 
 private lemma toeplitz_mul_analytic {a b : LinfT} (hb : b ∈ hardyMultiplierAlgebra)
     (f : HardySpace) : toeplitz (a * b) f = toeplitz a (toeplitz b f) := by
@@ -1271,7 +1275,7 @@ theorem hasSum_herglotzTransform_atomicPart (μ : Measure Circle) [IsFiniteMeasu
       (μ.real {(p : Circle)} : ℂ) * (((p : ℂ) + w) / ((p : ℂ) - w)))
       (μ.atomicPart.herglotzTransform w) := by
   have hcont : Continuous (fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w)) :=
-    (continuous_subtype_val.add continuous_const).div (continuous_subtype_val.sub continuous_const)
+    (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
       fun z h0 ↦ by
         have hz1 : ‖(z : ℂ)‖ = 1 := Circle.norm_coe z
         rw [sub_eq_zero] at h0; rw [← h0, mem_ball_zero_iff, hz1] at hw

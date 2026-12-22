@@ -88,6 +88,8 @@ for local-density bounds on binary cosets of Reed–Solomon lattices.
   1999. DOI: `10.1007/978-1-4757-6568-7`.
 - J. Martinet, *Perfect Lattices in Euclidean Spaces*, Springer, 2003.
   DOI: `10.1007/978-3-662-05167-2`.
+* Huck Bennett, Minki Hhan, Zihan Li, Noah Stephens-Davidowitz, *Lattices with Large Kissing
+  Number from Local Density*, arXiv:2610.14380 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +105,7 @@ $v \in \mathbb{Z}^q$ (embedded into $\mathbb{R}^q$) satisfying the $m$ power-sum
 $\sum_{i=1}^q i^j v_i \equiv 0 \pmod{q}$ for $0 \le j < m$. -/
 def rsLattice (q m : ℕ) : Submodule ℤ (Fin q → ℝ) where
   carrier := {x : Fin q → ℝ | ∃ v : Fin q → ℤ, (∀ i, x i = (v i : ℝ)) ∧
-    ∀ j : Fin m, ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) = 0}
+    ∀ j : Fin m, ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) = 0}
   zero_mem' := ⟨0, fun _ ↦ by simp, fun _ ↦ by simp⟩
   add_mem' := by
     rintro x y ⟨vx, hxv, hxmod⟩ ⟨vy, hyv, hymod⟩
@@ -113,26 +115,26 @@ def rsLattice (q m : ℕ) : Submodule ℤ (Fin q → ℝ) where
   smul_mem' := by
     rintro c x ⟨v, hxv, hxmod⟩
     refine ⟨c • v, fun i ↦ by simp [hxv i, zsmul_eq_mul], fun j ↦ ?_⟩
-    calc ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * ((c • v) i : ZMod q)
-      _ = ∑ i : Fin q, (c : ZMod q) * ((((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q)) := by
+    calc ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * ((c • v) i : ZMod q)
+      _ = ∑ i : Fin q, (c : ZMod q) * ((((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q)) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp only [Pi.smul_apply, smul_eq_mul, Int.cast_mul]
         ring
-      _ = (c : ZMod q) * ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) :=
+      _ = (c : ZMod q) * ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) :=
         (Finset.mul_sum _ _ _).symm
       _ = 0 := by rw [hxmod j, mul_zero]
 
 /-- Definitional characterization of membership in `PaperLib.ReedSolomonLattice.rsLattice`. -/
 theorem mem_rsLattice_iff {q m : ℕ} {x : Fin q → ℝ} :
     x ∈ rsLattice q m ↔ ∃ v : Fin q → ℤ, (∀ i, x i = (v i : ℝ)) ∧
-      ∀ j : Fin m, ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) = 0 :=
+      ∀ j : Fin m, ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) = 0 :=
   Iff.rfl
 
 /-- Bridge characterizing membership in `PaperLib.ReedSolomonLattice.rsLattice` via integer
 congruences modulo `q`. -/
 theorem mem_rsLattice_iff_modEq {q m : ℕ} {x : Fin q → ℝ} :
     x ∈ rsLattice q m ↔ ∃ v : Fin q → ℤ, (∀ i, x i = (v i : ℝ)) ∧
-      ∀ j : Fin m, (∑ i : Fin q, (((i.1 + 1 : ℕ) : ℤ) ^ j.1) * v i) ≡ 0 [ZMOD q] := by
+      ∀ j : Fin m, (∑ i : Fin q, (((i.val + 1 : ℕ) : ℤ) ^ j.val) * v i) ≡ 0 [ZMOD q] := by
   rw [mem_rsLattice_iff]
   refine exists_congr fun v ↦ and_congr_right fun _ ↦ forall_congr' fun j ↦ ?_
   rw [Int.modEq_zero_iff_dvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
@@ -142,7 +144,7 @@ theorem mem_rsLattice_iff_modEq {q m : ℕ} {x : Fin q → ℝ} :
 `PaperLib.ReedSolomonLattice.rsLattice`. -/
 theorem intCast_mem_rsLattice_iff {q m : ℕ} (v : Fin q → ℤ) :
     (fun i ↦ (v i : ℝ)) ∈ rsLattice q m ↔
-      ∀ j : Fin m, ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) = 0 := by
+      ∀ j : Fin m, ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) = 0 := by
   rw [mem_rsLattice_iff]
   constructor
   · rintro ⟨w, hvw, hw⟩
@@ -156,7 +158,7 @@ theorem intCast_mem_rsLattice_iff {q m : ℕ} (v : Fin q → ℤ) :
 theorem rsLattice_antitone {q m₁ m₂ : ℕ} (h : m₁ ≤ m₂) : rsLattice q m₂ ≤ rsLattice q m₁ := by
   intro x hx
   rcases mem_rsLattice_iff.mp hx with ⟨v, hxv, hv⟩
-  exact mem_rsLattice_iff.mpr ⟨v, hxv, fun j ↦ hv ⟨j.1, lt_of_lt_of_le j.2 h⟩⟩
+  exact mem_rsLattice_iff.mpr ⟨v, hxv, fun j ↦ hv ⟨j.val, lt_of_lt_of_le j.isLt h⟩⟩
 
 /-- Every multiple of `q` in $\mathbb{Z}^q$ belongs to
 `PaperLib.ReedSolomonLattice.rsLattice q m`. -/
@@ -196,8 +198,8 @@ $\sum_{i=1}^q i^j v_i \equiv 0 \pmod{q}$ for $1 \le j < m$. -/
 def craigLattice (q m : ℕ) : Submodule ℤ (Fin q → ℝ) where
   carrier := {x : Fin q → ℝ | ∃ v : Fin q → ℤ, (∀ i, x i = (v i : ℝ)) ∧
     (∑ i : Fin q, v i = 0) ∧
-    ∀ j : Fin m, 1 ≤ j.1 →
-      ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) = 0}
+    ∀ j : Fin m, 1 ≤ j.val →
+      ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) = 0}
   zero_mem' := ⟨0, fun _ ↦ by simp, by simp, fun _ _ ↦ by simp⟩
   add_mem' := by
     rintro x y ⟨vx, hxv, hxsum, hxmod⟩ ⟨vy, hyv, hysum, hymod⟩
@@ -212,12 +214,13 @@ def craigLattice (q m : ℕ) : Submodule ℤ (Fin q → ℝ) where
         _ = ∑ i : Fin q, c * v i := Finset.sum_congr rfl fun i _ ↦ rfl
         _ = c * ∑ i : Fin q, v i := (Finset.mul_sum _ _ _).symm
         _ = 0 := by rw [hvsum, mul_zero]
-    · calc ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * ((c • v) i : ZMod q)
-        _ = ∑ i : Fin q, (c : ZMod q) * ((((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q)) := by
+    · calc ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * ((c • v) i : ZMod q)
+        _ = ∑ i : Fin q, (c : ZMod q) * ((((i.val +
+          1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q)) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           simp only [Pi.smul_apply, smul_eq_mul, Int.cast_mul]
           ring
-        _ = (c : ZMod q) * ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) :=
+        _ = (c : ZMod q) * ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) :=
           (Finset.mul_sum _ _ _).symm
         _ = 0 := by rw [hxmod j hj, mul_zero]
 
@@ -225,8 +228,8 @@ def craigLattice (q m : ℕ) : Submodule ℤ (Fin q → ℝ) where
 theorem mem_craigLattice_iff {q m : ℕ} {x : Fin q → ℝ} :
     x ∈ craigLattice q m ↔ ∃ v : Fin q → ℤ, (∀ i, x i = (v i : ℝ)) ∧
       (∑ i : Fin q, v i = 0) ∧
-      ∀ j : Fin m, 1 ≤ j.1 →
-        ∑ i : Fin q, (((i.1 + 1 : ℕ) : ZMod q) ^ j.1) * (v i : ZMod q) = 0 :=
+      ∀ j : Fin m, 1 ≤ j.val →
+        ∑ i : Fin q, (((i.val + 1 : ℕ) : ZMod q) ^ j.val) * (v i : ZMod q) = 0 :=
   Iff.rfl
 
 /-- Bridge characterizing membership in `PaperLib.ReedSolomonLattice.craigLattice` via integer
@@ -234,8 +237,8 @@ congruences modulo `q`. -/
 theorem mem_craigLattice_iff_modEq {q m : ℕ} {x : Fin q → ℝ} :
     x ∈ craigLattice q m ↔ ∃ v : Fin q → ℤ, (∀ i, x i = (v i : ℝ)) ∧
       (∑ i : Fin q, v i = 0) ∧
-      ∀ j : Fin m, 1 ≤ j.1 →
-        (∑ i : Fin q, (((i.1 + 1 : ℕ) : ℤ) ^ j.1) * v i) ≡ 0 [ZMOD q] := by
+      ∀ j : Fin m, 1 ≤ j.val →
+        (∑ i : Fin q, (((i.val + 1 : ℕ) : ℤ) ^ j.val) * v i) ≡ 0 [ZMOD q] := by
   rw [mem_craigLattice_iff]
   refine exists_congr fun v ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     forall₂_congr fun j _ ↦ ?_
@@ -251,7 +254,7 @@ theorem craigLattice_eq_rsLattice_inf_sumZero (q m : ℕ) :
   constructor
   · rintro ⟨v, hxv, hvsum, hvmod⟩
     refine ⟨⟨v, hxv, fun j ↦ ?_⟩, ?_⟩
-    · rcases Nat.eq_zero_or_pos j.1 with hj0 | hj1
+    · rcases Nat.eq_zero_or_pos j.val with hj0 | hj1
       · simp only [hj0, pow_zero, one_mul, ← Int.cast_sum, hvsum, Int.cast_zero]
       · exact hvmod j hj1
     · calc ∑ i : Fin q, x i
@@ -288,30 +291,30 @@ section BinaryCosets
 `i < h` and `0` elsewhere. When `h ≤ q`, its Hamming weight is `h`. -/
 @[expose]
 def prefixBinaryVec (q h : ℕ) : Fin q → ℝ :=
-  fun i ↦ if i.1 < h then 1 else 0
+  fun i ↦ if i.val < h then 1 else 0
 
 /-- Definitional expansion of `PaperLib.ReedSolomonLattice.prefixBinaryVec`. -/
 theorem prefixBinaryVec_def (q h : ℕ) :
-    prefixBinaryVec q h = fun i ↦ if i.1 < h then 1 else 0 := by
+    prefixBinaryVec q h = fun i ↦ if i.val < h then 1 else 0 := by
   rfl
 
 /-- Coordinatewise evaluation of `PaperLib.ReedSolomonLattice.prefixBinaryVec`. -/
 @[simp]
 theorem prefixBinaryVec_apply (q h : ℕ) (i : Fin q) :
-    prefixBinaryVec q h i = if i.1 < h then 1 else 0 := by
+    prefixBinaryVec q h i = if i.val < h then 1 else 0 := by
   rfl
 
 /-- Every coordinate of `PaperLib.ReedSolomonLattice.prefixBinaryVec` is `0` or `1`. -/
 theorem prefixBinaryVec_zero_or_one (q h : ℕ) (i : Fin q) :
     prefixBinaryVec q h i = 0 ∨ prefixBinaryVec q h i = 1 := by
-  by_cases hi : i.1 < h <;> simp [prefixBinaryVec_apply, hi]
+  by_cases hi : i.val < h <;> simp [prefixBinaryVec_apply, hi]
 
 /-- When `h ≤ q`, the coordinate sum of `PaperLib.ReedSolomonLattice.prefixBinaryVec q h`
 equals `h`. -/
 theorem sum_prefixBinaryVec {q h : ℕ} (hq : h ≤ q) :
     ∑ i : Fin q, prefixBinaryVec q h i = (h : ℝ) := by
-  have hcard : (Finset.univ.filter (fun i : Fin q ↦ i.1 < h)).card = h := by
-    have hbij : Finset.image Fin.val (Finset.univ.filter (fun i : Fin q ↦ i.1 < h)) =
+  have hcard : (Finset.univ.filter (fun i : Fin q ↦ i.val < h)).card = h := by
+    have hbij : Finset.image Fin.val (Finset.univ.filter (fun i : Fin q ↦ i.val < h)) =
         Finset.range h := by
       ext n
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
@@ -320,10 +323,10 @@ theorem sum_prefixBinaryVec {q h : ℕ} (hq : h ≤ q) :
       · intro hn; exact ⟨⟨n, lt_of_lt_of_le hn hq⟩, hn, rfl⟩
     rw [← Finset.card_image_of_injective _ Fin.val_injective, hbij, Finset.card_range]
   calc ∑ i : Fin q, prefixBinaryVec q h i
-    _ = ∑ i : Fin q, (if i.1 < h then (1 : ℝ) else 0) := rfl
-    _ = ∑ _i ∈ Finset.univ.filter (fun i : Fin q ↦ i.1 < h), (1 : ℝ) := by
+    _ = ∑ i : Fin q, (if i.val < h then (1 : ℝ) else 0) := rfl
+    _ = ∑ _i ∈ Finset.univ.filter (fun i : Fin q ↦ i.val < h), (1 : ℝ) := by
       rw [← Finset.sum_filter]
-    _ = ((Finset.univ.filter (fun i : Fin q ↦ i.1 < h)).card : ℝ) := by
+    _ = ((Finset.univ.filter (fun i : Fin q ↦ i.val < h)).card : ℝ) := by
       simp
     _ = (h : ℝ) := by rw [hcard]
 
@@ -396,14 +399,14 @@ theorem ncard_rsBinaryCoset_one (q h : ℕ) :
           simp only [f, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
             Finset.sum_const, nsmul_eq_mul, mul_one, hscard]
         refine ⟨?_, fun i ↦ by by_cases hi : i ∈ s <;> simp [f, hi], hsum_f⟩
-        let v : Fin q → ℤ := fun i ↦ (if i ∈ s then 1 else 0) - (if i.1 < h then 1 else 0)
+        let v : Fin q → ℤ := fun i ↦ (if i ∈ s then 1 else 0) - (if i.val < h then 1 else 0)
         have hsub : f s - prefixBinaryVec q h = fun i ↦ (v i : ℝ) := by
           ext i
           simp only [Pi.sub_apply, f, prefixBinaryVec_apply, v, Int.cast_sub]
-          by_cases hi : i ∈ s <;> by_cases hih : i.1 < h <;> simp [hi, hih]
+          by_cases hi : i ∈ s <;> by_cases hih : i.val < h <;> simp [hi, hih]
         rw [hsub, intCast_mem_rsLattice_iff]
         intro j
-        have hj0 : j.1 = 0 := Nat.lt_one_iff.mp j.2
+        have hj0 : j.val = 0 := Nat.lt_one_iff.mp j.isLt
         simp only [hj0, pow_zero, one_mul]
         have hv_sum : ∑ i : Fin q, v i = 0 := by
           have hreal : ((∑ i : Fin q, v i : ℤ) : ℝ) = 0 := by
@@ -472,7 +475,7 @@ instance discreteTopology_rsLattice (q m : ℕ) : DiscreteTopology (rsLattice q 
   have hle := rsLattice_le_zspan q m
   let ι : rsLattice q m → Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin q))) :=
     Submodule.inclusion hle
-  have hcont : Continuous ι := continuous_subtype_val.subtype_mk _
+  have hcont : Continuous ι := continuous_subtypeVal.subtype_mk _
   have hinj : Function.Injective ι := Submodule.inclusion_injective hle
   have : DiscreteTopology (Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin q)))) :=
     ZSpan.discreteTopology_pi_basisFun
@@ -483,7 +486,7 @@ instance discreteTopology_rsLattice (q m : ℕ) : DiscreteTopology (rsLattice q 
 instance discreteTopology_craigLattice (q m : ℕ) : DiscreteTopology (craigLattice q m) := by
   have hle := craigLattice_le_rsLattice q m
   let ι : craigLattice q m → rsLattice q m := Submodule.inclusion hle
-  have hcont : Continuous ι := continuous_subtype_val.subtype_mk _
+  have hcont : Continuous ι := continuous_subtypeVal.subtype_mk _
   have hinj : Function.Injective ι := Submodule.inclusion_injective hle
   exact DiscreteTopology.of_continuous_injective hcont hinj
 
@@ -568,7 +571,7 @@ private lemma span_craigLattice_eq_ker (q m : ℕ) :
             _ = (q : ℤ) * (1 - 1) := by
               simp [Finset.sum_sub_distrib]
             _ = 0 := by ring
-        · calc ∑ k : Fin q, (((k.1 + 1 : ℕ) : ZMod q) ^ j.1) * (w k : ZMod q)
+        · calc ∑ k : Fin q, (((k.val + 1 : ℕ) : ZMod q) ^ j.val) * (w k : ZMod q)
             _ = ∑ k : Fin q, 0 := by
               refine Finset.sum_congr rfl fun k _ ↦ ?_
               simp [w]
@@ -630,13 +633,13 @@ theorem sum_abs_ge_two_mul_of_mem_rsLattice {q m : ℕ} (hq : q.Prime) (hm : 1 �
   norm_cast
   by_contra! hlt
   have : Fact q.Prime := ⟨hq⟩
-  let f : Fin q → ZMod q := fun i ↦ ((i.1 + 1 : ℕ) : ZMod q)
+  let f : Fin q → ZMod q := fun i ↦ ((i.val + 1 : ℕ) : ZMod q)
   have hf_inj : Function.Injective f := by
     intro i i' hii'
-    have h1 : (i.1 : ZMod q) + 1 = (i'.1 : ZMod q) + 1 := by simpa [f] using hii'
-    have h2 : (i.1 : ZMod q) = (i'.1 : ZMod q) := add_right_cancel h1
+    have h1 : (i.val : ZMod q) + 1 = (i'.val : ZMod q) + 1 := by simpa [f] using hii'
+    have h2 : (i.val : ZMod q) = (i'.val : ZMod q) := add_right_cancel h1
     have h3 := congrArg ZMod.val h2
-    rw [ZMod.val_natCast_of_lt i.2, ZMod.val_natCast_of_lt i'.2] at h3
+    rw [ZMod.val_natCast_of_lt i.isLt, ZMod.val_natCast_of_lt i'.isLt] at h3
     exact Fin.ext h3
   let P₀ : Multiset (Fin q) := ∑ i : Fin q, Multiset.replicate (v i).toNat i
   let N₀ : Multiset (Fin q) := ∑ i : Fin q, Multiset.replicate (-v i).toNat i

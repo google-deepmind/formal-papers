@@ -37,6 +37,11 @@ order-density vacuity results, proved under standard Lean axioms (`propext`, `Cl
   `Order.empty_of_isClosed_strictOrder_isOrderDenseSub_compact`
 - `Order.peleg_debreu_continuous_strictMono`
 - `Order.nachbin_debreu_continuous_strictMono`
+
+## References
+
+* Shravan Luckraz, *Time Structure in Infinite Extensive Games*, arXiv:2606.26582 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,13 +118,13 @@ theorem empty_of_isClosed_strictOrder_orderDense_compact {V : Type*} [Topologica
         rcases htot hm hz with hmz | hzm
         · exact ⟨z, hz, hmz.resolve_left (fun heq ↦ hnot (heq ▸ hleR_refl m))⟩
         · exact False.elim (hnot hzm)
-      let F : c → Set V := fun z ↦ S ∩ {w : V | r z.1 w}
+      let F : c → Set V := fun z ↦ S ∩ {w : V | r z.val w}
       have hF_closed : ∀ z : c, IsClosed (F z) := fun z ↦
         hS_closed.inter (hcl.preimage (continuous_const.prodMk continuous_id))
       have hF_fip : ∀ t : Finset c, (⋂ z ∈ t, F z).Nonempty := by
         intro t
         have hfin_max : ∀ s : Finset c, s.Nonempty →
-            ∃ z₀ ∈ s, ∀ z ∈ s, leR z.1 z₀.1 := by
+            ∃ z₀ ∈ s, ∀ z ∈ s, leR z.val z₀.val := by
           intro s
           induction s using Finset.induction with
           | empty => intro hs; exact (Finset.not_nonempty_empty hs).elim
@@ -130,7 +135,7 @@ theorem empty_of_isClosed_strictOrder_orderDense_compact {V : Type*} [Topologica
                 simp only [Finset.mem_insert, Finset.notMem_empty, or_false] at hz
                 subst hz; exact hleR_refl _⟩
             · obtain ⟨z₀, hz₀, hle⟩ := ih hsne
-              rcases htot a.2 z₀.2 with haz | hza
+              rcases htot a.property z₀.property with haz | hza
               · exact ⟨z₀, Finset.mem_insert_of_mem hz₀, fun z hz ↦ by
                   rcases Finset.mem_insert.mp hz with rfl | hzs
                   · exact haz
@@ -142,7 +147,7 @@ theorem empty_of_isClosed_strictOrder_orderDense_compact {V : Type*} [Topologica
         rcases t.eq_empty_or_nonempty with rfl | htne
         · exact ⟨x₀, by simp⟩
         · obtain ⟨z₀, -, hz₀_max⟩ := hfin_max t htne
-          obtain ⟨w, hw_c, hzw⟩ := hstep z₀.1 z₀.2
+          obtain ⟨w, hw_c, hzw⟩ := hstep z₀.val z₀.property
           refine ⟨w, Set.mem_iInter₂.mpr fun z hz ↦ ⟨hcS hw_c, ?_⟩⟩
           rcases hz₀_max z hz with heq | hlt
           · exact heq ▸ hzw
@@ -441,13 +446,13 @@ theorem peleg_debreu_continuous_strictMono {V : Type*} [TopologicalSpace V] {r :
   obtain ⟨hD_count, hD_dense⟩ := isOrderDenseSub_iff.mp hD
   have hdense : ∀ x y : V, r x y → ∃ d : V, r x d ∧ r d y := fun x y hxy ↦
     let ⟨d, _, hxd, hdy⟩ := hD_dense x y hxy; ⟨d, hxd, hdy⟩
-  let I : Type _ := {p : D × D // r p.1.1 p.2.1}
+  let I : Type _ := {p : D × D // r p.1.val p.2.val}
   by_cases hI : Nonempty I
   · have : Countable D := hD_count.to_subtype
     have : Countable I := Subtype.countable
     obtain ⟨enum, henum⟩ := exists_surjective_nat I
     choose u hu_cont hu_bnd hu_mono hu_zero hu_one using fun n : ℕ ↦
-      peleg_single_pair hopen hspac hdense (enum n).2
+      peleg_single_pair hopen hspac hdense (enum n).property
     let f : V → ℝ := fun x ↦ ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) * u n x
     have hsum_w : Summable (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1)) := by
       have heq : (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1)) = fun n ↦ (2⁻¹ : ℝ) * (1 / 2 : ℝ) ^ n := by
@@ -492,9 +497,9 @@ theorem nachbin_debreu_continuous_strictMono (V : Type*) [PartialOrder V] [Topol
   have hBc : B.Countable := TopologicalSpace.countable_countableBasis V
   have hBbasis := TopologicalSpace.isBasis_countableBasis V
   let P : Type _ :=
-    {p : B × B // Disjoint (lowerClosure (closure p.1.1) : Set V)
-      (upperClosure (closure p.2.1) : Set V)}
-  have hsep : ∀ ⦃x y : V⦄, x < y → ∃ p : P, x ∈ p.1.1.1 ∧ y ∈ p.1.2.1 := by
+    {p : B × B // Disjoint (lowerClosure (closure p.1.val) : Set V)
+      (upperClosure (closure p.2.val) : Set V)}
+  have hsep : ∀ ⦃x y : V⦄, x < y → ∃ p : P, x ∈ p.val.1.val ∧ y ∈ p.val.2.val := by
     intro x y hxy
     obtain ⟨φ, hφy, hφx⟩ :=
       Order.exists_continuousOrderHom_Icc_one_zero_of_not_le (not_le_of_gt hxy)
@@ -531,10 +536,10 @@ theorem nachbin_debreu_continuous_strictMono (V : Type*) [PartialOrder V] [Topol
     have : Countable P := Subtype.countable
     obtain ⟨enum, henum⟩ := exists_surjective_nat P
     have hex_hom : ∀ p : P, ∃ g : ContinuousOrderHom V (Icc (0 : ℝ) 1),
-        (∀ x ∈ p.1.1.1, g x = 0) ∧ (∀ x ∈ p.1.2.1, g x = 1) := fun p ↦ by
+        (∀ x ∈ p.val.1.val, g x = 0) ∧ (∀ x ∈ p.val.2.val, g x = 1) := fun p ↦ by
       obtain ⟨g, hg0, hg1⟩ := Order.IsNormallyOrderedSpace.exists_continuousOrderHom_Icc
         isClosed_closure.isCompact.isClosed_lowerClosure (LowerSet.lower _)
-        isClosed_closure.isCompact.isClosed_upperClosure (UpperSet.upper _) p.2
+        isClosed_closure.isCompact.isClosed_upperClosure (UpperSet.upper _) p.property
       exact ⟨g, fun x hx ↦ hg0 x (subset_lowerClosure (subset_closure hx)),
         fun x hx ↦ hg1 x (subset_upperClosure (subset_closure hx))⟩
     choose g hg0 hg1 using fun n : ℕ ↦ hex_hom (enum n)
@@ -545,21 +550,21 @@ theorem nachbin_debreu_continuous_strictMono (V : Type*) [PartialOrder V] [Topol
       rw [heq]
       exact summable_geometric_two.mul_left _
     have hsum_x : ∀ x : V, Summable (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * (g n x : ℝ)) := fun x ↦
-      Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (by positivity) (g n x).2.1)
-        (fun n ↦ mul_le_of_le_one_right (by positivity) (g n x).2.2) hsum_w
+      Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (by positivity) (g n x).property.1)
+        (fun n ↦ mul_le_of_le_one_right (by positivity) (g n x).property.2) hsum_w
     have hf_cont : Continuous f :=
       continuous_tsum
-        (fun n ↦ continuous_const.mul (continuous_subtype_val.comp (g n).continuous_toFun))
+        (fun n ↦ continuous_const.mul (continuous_subtypeVal.comp (g n).continuous_toFun))
         hsum_w fun n x ↦ by
-          rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by positivity) (g n x).2.1)]
-          exact mul_le_of_le_one_right (by positivity) (g n x).2.2
+          rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by positivity) (g n x).property.1)]
+          exact mul_le_of_le_one_right (by positivity) (g n x).property.2
     refine ⟨f, hf_cont, fun x y hxy ↦ ?_⟩
     obtain ⟨p₀, hx0, hy0⟩ := hsep hxy
     obtain ⟨n₀, hn₀⟩ := henum p₀
     have hn₀x : (g n₀ x : ℝ) = 0 := congrArg Subtype.val (hg0 n₀ x (hn₀.symm ▸ hx0))
     have hn₀y : (g n₀ y : ℝ) = 1 := congrArg Subtype.val (hg1 n₀ y (hn₀.symm ▸ hy0))
     refine (hsum_x y).tsum_lt_tsum_of_nonneg (i := n₀)
-      (fun n ↦ mul_nonneg (by positivity) (g n x).2.1)
+      (fun n ↦ mul_nonneg (by positivity) (g n x).property.1)
       (fun n ↦ mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.mpr ((g n).monotone' hxy.le))
         (by positivity)) ?_
     rw [hn₀x, hn₀y, mul_zero, mul_one]

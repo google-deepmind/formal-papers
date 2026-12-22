@@ -46,6 +46,12 @@ one-dimensional variational homogenization and $\Gamma$-convergence:
 * `MeasureTheory.setLIntegral_iSup_le_of_superadditive`: Braides' supremum lemma on open subsets of
   $\mathbb{R}$, plus `MeasureTheory.setLIntegral_iSup_le_of_superadditive_unitInterval_witness` on
   $(0, 1)$ with $\iota = \mathrm{Fin}\,2$ and $\kappa = \mathrm{volume}$.
+
+## References
+
+* Veronika Auer-Volkmann, Lisa Beck, Bernd Schmidt, *Eigendamage: an Eigendeformation model for
+  the variational approximation of cohesive fracture -- a one-dimensional case study*,
+  arXiv:2106.06470 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -446,21 +452,21 @@ theorem open_set_lower_bound_of_Ioo {Ω : Set ℝ} {α : Set ℝ → ℝ≥0∞}
           · exact (subset_iUnion (fun k : ℕ ↦ Ioo (-(k + 1 : ℝ)) (k + 1 : ℝ)) n).trans (hu ▸ hCΩ)
           · exact hmono _ univ isOpen_Ioo isOpen_univ (subset_univ _) hCΩ
   let S : Set (Set ℝ) := connectedComponentIn A '' A
-  have hS_open : ∀ C : S, IsOpen C.1 := by
+  have hS_open : ∀ C : S, IsOpen C.val := by
     rintro ⟨_, ⟨x, _, rfl⟩⟩; exact hA.connectedComponentIn
-  have hS_ne : ∀ C : S, C.1.Nonempty := by
+  have hS_ne : ∀ C : S, C.val.Nonempty := by
     rintro ⟨_, ⟨x, hxA, rfl⟩⟩; exact ⟨x, mem_connectedComponentIn hxA⟩
-  have hS_ord : ∀ C : S, OrdConnected C.1 := by
+  have hS_ord : ∀ C : S, OrdConnected C.val := by
     rintro ⟨_, ⟨x, _, rfl⟩⟩
     exact isPreconnected_iff_ordConnected.mp isPreconnected_connectedComponentIn
-  have hS_sub : ∀ C : S, C.1 ⊆ A := by
+  have hS_sub : ∀ C : S, C.val ⊆ A := by
     rintro ⟨_, ⟨x, _, rfl⟩⟩; exact connectedComponentIn_subset A x
   have hS_disj : S.PairwiseDisjoint id := by
     rintro C₁ ⟨x₁, _, rfl⟩ C₂ ⟨x₂, _, rfl⟩ hne
     rw [Function.onFun, Set.disjoint_left]; intro y hy₁ hy₂
     exact hne ((connectedComponentIn_eq hy₁).trans (connectedComponentIn_eq hy₂).symm)
   have hS_cnt : S.Countable := by
-    have hrat : ∀ C : S, ∃ q : ℚ, (q : ℝ) ∈ C.1 := fun C ↦ by
+    have hrat : ∀ C : S, ∃ q : ℚ, (q : ℝ) ∈ C.val := fun C ↦ by
       obtain ⟨x, hx⟩ := hS_ne C
       obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (hS_open C) x hx
       obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (lt_add_of_pos_right x hε)
@@ -470,28 +476,28 @@ theorem open_set_lower_bound_of_Ioo {Ω : Set ℝ} {α : Set ℝ → ℝ≥0∞}
     choose q hq using hrat
     have hinj : Function.Injective q := fun C₁ C₂ heq ↦ by
       by_contra hne
-      exact Set.disjoint_left.mp (hS_disj C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne))
+      exact Set.disjoint_left.mp (hS_disj C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne))
         (hq C₁) (heq ▸ hq C₂)
     exact Countable.to_set (Function.Injective.countable hinj)
-  have hA_eq : A = ⋃ C : S, C.1 := ext fun x ↦ by
+  have hA_eq : A = ⋃ C : S, C.val := ext fun x ↦ by
     simp only [mem_iUnion, Subtype.exists]
     exact ⟨fun hx ↦ ⟨connectedComponentIn A x, ⟨x, hx, rfl⟩, mem_connectedComponentIn hx⟩,
       fun ⟨_, ⟨y, _, rfl⟩, hx⟩ ↦ connectedComponentIn_subset A y hx⟩
   have _ : Countable S := hS_cnt.to_subtype
-  have hdisj_sub : Pairwise (Disjoint on fun C : S ↦ C.1) := fun C₁ C₂ hne ↦ by
-    simpa [Function.onFun] using hS_disj C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne)
+  have hdisj_sub : Pairwise (Disjoint on fun C : S ↦ C.val) := fun C₁ C₂ hne ↦ by
+    simpa [Function.onFun] using hS_disj C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne)
   calc
-    μ A = μ (⋃ C : S, C.1) := by rw [← hA_eq]
-    _ = ∑' C : S, μ C.1 := measure_iUnion hdisj_sub fun C ↦ (hS_open C).measurableSet
-    _ ≤ ∑' C : S, α C.1 := tsum_le_tsum fun C ↦
-        hcomp_le C.1 (hS_open C) (hS_ord C) (hS_ne C) (hS_sub C)
-    _ = ⨆ F : Finset S, ∑ C ∈ F, α C.1 := tsum_eq_iSup_sum
+    μ A = μ (⋃ C : S, C.val) := by rw [← hA_eq]
+    _ = ∑' C : S, μ C.val := measure_iUnion hdisj_sub fun C ↦ (hS_open C).measurableSet
+    _ ≤ ∑' C : S, α C.val := tsum_le_tsum fun C ↦
+        hcomp_le C.val (hS_open C) (hS_ord C) (hS_ne C) (hS_sub C)
+    _ = ⨆ F : Finset S, ∑ C ∈ F, α C.val := tsum_eq_iSup_sum
     _ ≤ α A := by
       refine iSup_le fun F ↦ ?_
-      have hbi : (⋃ C ∈ F, C.1) ⊆ A := iUnion₂_subset fun C _ ↦ hS_sub C
+      have hbi : (⋃ C ∈ F, C.val) ⊆ A := iUnion₂_subset fun C _ ↦ hS_sub C
       exact (alpha_finset_biUnion_le hsup F (fun C _ ↦ hS_open C)
         (fun C _ ↦ (hS_sub C).trans hAΩ) (fun C₁ _ C₂ _ hne ↦ hdisj_sub hne)).trans
-          (hmono (⋃ C ∈ F, C.1) A (isOpen_biUnion fun C _ ↦ hS_open C) hA hbi hAΩ)
+          (hmono (⋃ C ∈ F, C.val) A (isOpen_biUnion fun C _ ↦ hS_open C) hA hbi hAΩ)
 
 /-- **Braides' measure-theoretic supremum lemma** (Braides 2002, *$\Gamma$-convergence for
 Beginners*, Lemma 15.2): let `Ω ⊆ ℝ` be open, `α : Set ℝ → ℝ≥0∞` be monotone and superadditive on
@@ -516,13 +522,13 @@ theorem setLIntegral_iSup_le_of_superadditive {ι : Type*} [Finite ι] {Ω : Set
   let B : Fin (Fintype.card ι) → Set ℝ := fun m ↦
     {x ∈ A | φ (equiv.symm m) x = ⨆ i : ι, φ i x} \
       ⋃ k : {k : Fin (Fintype.card ι) // k < m},
-        {x ∈ A | φ (equiv.symm k.1) x = ⨆ i : ι, φ i x}
+        {x ∈ A | φ (equiv.symm k.val) x = ⨆ i : ι, φ i x}
   have hmeas_sup : Measurable (fun x : ℝ ↦ ⨆ i : ι, φ i x) := .iSup hφ_meas
   have hE_meas (m : Fin (Fintype.card ι)) :
       MeasurableSet {x ∈ A | φ (equiv.symm m) x = ⨆ i : ι, φ i x} :=
     hA.measurableSet.inter (measurableSet_eq_fun (hφ_meas _) hmeas_sup)
   have hB_meas (m : Fin (Fintype.card ι)) : MeasurableSet (B m) :=
-    (hE_meas m).diff (MeasurableSet.iUnion fun k ↦ hE_meas k.1)
+    (hE_meas m).diff (MeasurableSet.iUnion fun k ↦ hE_meas k.val)
   have hB_sub (m : Fin (Fintype.card ι)) : B m ⊆ A := fun x hx ↦ hx.1.1
   have hB_disj : Pairwise (Disjoint on B) := by
     intro m₁ m₂ hne
@@ -540,18 +546,18 @@ theorem setLIntegral_iSup_le_of_superadditive {ι : Type*} [Finite ι] {Ω : Set
       exact ⟨equiv i, by simpa using hi⟩
     let m₀ := Nat.find (p := fun n : ℕ ↦ ∃ h : n < Fintype.card ι,
       φ (equiv.symm ⟨n, h⟩) x = ⨆ i : ι, φ i x)
-      (let ⟨m, hm⟩ := hex; ⟨m.1, m.2, hm⟩)
+      (let ⟨m, hm⟩ := hex; ⟨m.val, m.isLt, hm⟩)
     have hm₀_spec := Nat.find_spec (p := fun n : ℕ ↦ ∃ h : n < Fintype.card ι,
       φ (equiv.symm ⟨n, h⟩) x = ⨆ i : ι, φ i x)
-      (let ⟨m, hm⟩ := hex; ⟨m.1, m.2, hm⟩)
+      (let ⟨m, hm⟩ := hex; ⟨m.val, m.isLt, hm⟩)
     obtain ⟨hm₀_lt, hm₀_eq⟩ := hm₀_spec
     refine ⟨⟨m₀, hm₀_lt⟩, ⟨hxA, hm₀_eq⟩, ?_⟩
     simp only [mem_iUnion, Subtype.exists, not_exists]
     intro k hk_lt hk_mem
     have hmin := Nat.find_min (p := fun n : ℕ ↦ ∃ h : n < Fintype.card ι,
       φ (equiv.symm ⟨n, h⟩) x = ⨆ i : ι, φ i x)
-      (let ⟨m, hm⟩ := hex; ⟨m.1, m.2, hm⟩) hk_lt
-    exact hmin ⟨k.2, hk_mem.2⟩
+      (let ⟨m, hm⟩ := hex; ⟨m.val, m.isLt, hm⟩) hk_lt
+    exact hmin ⟨k.isLt, hk_mem.2⟩
   have hB_eq (m : Fin (Fintype.card ι)) {x : ℝ} (hx : x ∈ B m) :
       (⨆ i : ι, φ i x) = φ (equiv.symm m) x := hx.1.2.symm
   -- Truncate at level `M : ℕ` so each piece is a finite measure on `A` and hence inner regular.
@@ -606,10 +612,10 @@ theorem setLIntegral_iSup_le_of_superadditive {ι : Type*} [Finite ι] {Ω : Set
         obtain ⟨δA, hδA, hthA⟩ := (hKc m).exists_thickening_subset_open hA
           ((hKB m).trans (hB_sub m))
         have hex_pair (m' : {m' : Fin (Fintype.card ι) // m' ≠ m}) :
-            ∃ δ > 0, Disjoint (Metric.thickening δ (K m)) (Metric.thickening δ (K m'.1)) := by
-          have hdisj_cl : Disjoint (K m) (K m'.1) := hK_disj m'.2.symm
+            ∃ δ > 0, Disjoint (Metric.thickening δ (K m)) (Metric.thickening δ (K m'.val)) := by
+          have hdisj_cl : Disjoint (K m) (K m'.val) := hK_disj m'.property.symm
           obtain ⟨δ₀, hδ₀, hth₀⟩ := (hKc m).exists_thickening_subset_open
-            (hKc m'.1).isClosed.isOpen_compl hdisj_cl.subset_compl_right
+            (hKc m'.val).isClosed.isOpen_compl hdisj_cl.subset_compl_right
           refine ⟨δ₀ / 2, half_pos hδ₀, Set.disjoint_left.mpr fun z hz₁ hz₂ ↦ ?_⟩
           rw [Metric.mem_thickening_iff] at hz₁ hz₂
           obtain ⟨x₁, hx₁, hd₁⟩ := hz₁

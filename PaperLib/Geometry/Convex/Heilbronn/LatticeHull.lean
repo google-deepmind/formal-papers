@@ -39,6 +39,11 @@ Lean with standard Lean axioms:
 * `EuclideanGeometry.sub_two_div_two_le_volumeReal_convexHull_intToEuclidean`
 * `EuclideanGeometry.exists_collinear_card_eq_in_rectGrid`
 * `EuclideanGeometry.exists_collinear_card_eq_in_intRectGrid`
+
+## References
+
+* Rishikesh Gajjala, Jayanth Ravi, *Improved upper bounds for the Heilbronn's Problem for
+  $k$-gons*, arXiv:2405.12945 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

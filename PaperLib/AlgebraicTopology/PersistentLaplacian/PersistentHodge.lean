@@ -42,6 +42,11 @@ counts, orthonormal-basis matrices, persistent harmonic spaces, and a concrete n
 - `AlgebraicTopology.witnessEdgeComplex`, `AlgebraicTopology.witnessTriangleComplex`,
   `AlgebraicTopology.witnessInclusion`, `AlgebraicTopology.persistentBetti_witnessInclusion_zero`,
   `AlgebraicTopology.zeroEigenvalueCount_witnessInclusion_zero`.
+
+## References
+
+* Dong Chen, Jian Liu, Jie Wu, Guo-Wei Wei, *Persistent hyperdigraph homology and persistent
+  hyperdigraph Laplacians*, arXiv:2304.00345 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,11 +158,11 @@ def ofSubmoduleFamily (X : FiniteHilbertComplex.{u}) (S : ∀ n, Submodule ℝ (
   chain n := S n; normedAddCommGroup _ := inferInstance; innerProductSpace _ := inferInstance
   completeSpace n := (Submodule.isClosed_of_finiteDimensional (S n)).completeSpace_coe
   finiteDimensional _ := inferInstance; d n := (X.d n).restrict (hS n)
-  d_comp n := by ext x; exact X.d_comp_apply n x.1
+  d_comp n := by ext x; exact X.d_comp_apply n x.val
 
 @[simp, grind =] theorem coe_ofSubmoduleFamily_d (X : FiniteHilbertComplex.{u})
     (S : ∀ n, Submodule ℝ (X.chain n)) (hS : ∀ n, ∀ x ∈ S (n + 1), X.d n x ∈ S n)
-    (n : ℕ) (x : S (n + 1)) : (((X.ofSubmoduleFamily S hS).d n x : S n).1) = X.d n x.1 := rfl
+    (n : ℕ) (x : S (n + 1)) : (((X.ofSubmoduleFamily S hS).d n x : S n).val) = X.d n x.val := rfl
 
 end FiniteHilbertComplex
 
@@ -205,7 +210,7 @@ def ofSubmoduleLE {X : FiniteHilbertComplex.{u}} {S T : ∀ n, Submodule ℝ (X.
 @[simp, grind =] theorem coe_ofSubmoduleLE_map {X : FiniteHilbertComplex.{u}}
     {S T : ∀ n, Submodule ℝ (X.chain n)} (hS : ∀ n, ∀ x ∈ S (n + 1), X.d n x ∈ S n)
     (hT : ∀ n, ∀ x ∈ T (n + 1), X.d n x ∈ T n) (hST : ∀ n, S n ≤ T n) (n : ℕ) (x : S n) :
-    (((ofSubmoduleLE hS hT hST).map n x : T n).1) = x.1 := rfl
+    (((ofSubmoduleLE hS hT hST).map n x : T n).val) = x.val := rfl
 
 /-- An isometric chain map carries `n`-cycles of `A` to `n`-cycles of `B`. -/
 theorem map_mem_ker_outBoundary (j : IsometricChainHom A B) : (n : ℕ) → ∀ ⦃x : A.chain n⦄,
@@ -232,7 +237,7 @@ def homologyMap (j : IsometricChainHom A B) (n : ℕ) : A.Homology n →ₗ[ℝ]
 @[simp, grind =] theorem homologyMap_mk (j : IsometricChainHom A B) (n : ℕ)
     (x : LinearMap.ker (A.outBoundary n).toLinearMap) :
     j.homologyMap n (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨j.map n x.1, j.map_mem_ker_outBoundary n x.2⟩ := rfl
+      Submodule.Quotient.mk ⟨j.map n x.val, j.map_mem_ker_outBoundary n x.property⟩ := rfl
 
 @[simp, grind =] theorem homologyMap_id (A : FiniteHilbertComplex.{u}) (n : ℕ) :
     (id A).homologyMap n = LinearMap.id := by ext ⟨x, hx⟩; rfl
@@ -298,9 +303,9 @@ theorem persistentBoundary_def (j : IsometricChainHom A B) (n : ℕ) :
       ((B.d n).comp (persistentDomain j n).subtypeL) := rfl
 
 @[simp, grind =] theorem map_persistentBoundary (j : IsometricChainHom A B) (n : ℕ)
-    (x : persistentDomain j n) : j.map n (persistentBoundary j n x) = B.d n x.1 := by
-  obtain ⟨u, hu⟩ := x.2; change j.map n u = B.d n x.1 at hu
-  change j.map n ((j.map n).toContinuousLinearMap.adjoint (B.d n x.1)) = B.d n x.1
+    (x : persistentDomain j n) : j.map n (persistentBoundary j n x) = B.d n x.val := by
+  obtain ⟨u, hu⟩ := x.property; change j.map n u = B.d n x.val at hu
+  change j.map n ((j.map n).toContinuousLinearMap.adjoint (B.d n x.val)) = B.d n x.val
   rw [← hu]; exact congrArg (j.map n) (DFunLike.congr_fun (j.map n).adjoint_comp_self u)
 
 /-- `y ∈ \mathrm{im} d_{n + 1}^{A, B}` iff `j_n y ∈ \mathrm{im} d_n^B`. -/
@@ -308,7 +313,7 @@ theorem mem_range_persistentBoundary_iff (j : IsometricChainHom A B) (n : ℕ) {
     y ∈ LinearMap.range (persistentBoundary j n).toLinearMap ↔
       j.map n y ∈ LinearMap.range (B.d n).toLinearMap := by
   constructor
-  · rintro ⟨x, rfl⟩; exact ⟨x.1, (map_persistentBoundary j n x).symm⟩
+  · rintro ⟨x, rfl⟩; exact ⟨x.val, (map_persistentBoundary j n x).symm⟩
   · rintro ⟨z, hz⟩; change B.d n z = j.map n y at hz
     have hz_mem : z ∈ persistentDomain j n := by rw [mem_persistentDomain_iff, hz]; exact ⟨y, rfl⟩
     refine ⟨⟨z, hz_mem⟩, (j.map n).injective ?_⟩
@@ -476,7 +481,7 @@ theorem existsUnique_persistentHodge_decomposition (x : A.chain n) :
 `\mathrm{im} d_{n + 1}^{A, B}`. -/
 theorem homologyMap_mk_eq_of_add_mem_range_persistentBoundary
     {z h : LinearMap.ker (A.outBoundary n).toLinearMap} {b : A.chain n}
-    (hb : b ∈ LinearMap.range (persistentBoundary j n).toLinearMap) (hbh : b + h.1 = z.1) :
+    (hb : b ∈ LinearMap.range (persistentBoundary j n).toLinearMap) (hbh : b + h.val = z.val) :
     j.homologyMap n (Submodule.Quotient.mk h) = j.homologyMap n (Submodule.Quotient.mk z) := by
   have hq : (Submodule.Quotient.mk z : A.Homology n) = Submodule.Quotient.mk
       ⟨b, range_persistentBoundary_le_ker_outBoundary j n hb⟩ + Submodule.Quotient.mk h := by
@@ -492,16 +497,17 @@ def kerPersistentLaplacianHomologyEquiv :
     LinearMap.ker (persistentLaplacian j n).toLinearMap ≃ₗ[ℝ] j.persistentHomology n :=
   LinearEquiv.ofBijective
     { toFun := fun h ↦ ⟨j.homologyMap n (Submodule.Quotient.mk
-          ⟨h.1, ker_persistentLaplacian_le_ker_outBoundary j n h.2⟩),
-          ⟨Submodule.Quotient.mk ⟨h.1, ker_persistentLaplacian_le_ker_outBoundary j n h.2⟩, rfl⟩⟩
+          ⟨h.val, ker_persistentLaplacian_le_ker_outBoundary j n h.property⟩),
+          ⟨Submodule.Quotient.mk ⟨h.val, ker_persistentLaplacian_le_ker_outBoundary j n h.property⟩,
+            rfl⟩⟩
       map_add' := fun h₁ h₂ ↦ Subtype.ext (by
-        change j.homologyMap n (Submodule.Quotient.mk ⟨h₁.1 + h₂.1, _⟩) =
-          j.homologyMap n (Submodule.Quotient.mk ⟨h₁.1, _⟩) +
-            j.homologyMap n (Submodule.Quotient.mk ⟨h₂.1, _⟩)
+        change j.homologyMap n (Submodule.Quotient.mk ⟨h₁.val + h₂.val, _⟩) =
+          j.homologyMap n (Submodule.Quotient.mk ⟨h₁.val, _⟩) +
+            j.homologyMap n (Submodule.Quotient.mk ⟨h₂.val, _⟩)
         rw [← map_add, ← Submodule.Quotient.mk_add]; rfl)
       map_smul' := fun r h ↦ Subtype.ext (by
-        change j.homologyMap n (Submodule.Quotient.mk ⟨r • h.1, _⟩) =
-          r • j.homologyMap n (Submodule.Quotient.mk ⟨h.1, _⟩)
+        change j.homologyMap n (Submodule.Quotient.mk ⟨r • h.val, _⟩) =
+          r • j.homologyMap n (Submodule.Quotient.mk ⟨h.val, _⟩)
         rw [← map_smul, ← Submodule.Quotient.mk_smul]; rfl) }
     ⟨by rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; rintro ⟨h, hh⟩ h0
         have hq : Submodule.Quotient.mk ⟨j.map n h, j.map_mem_ker_outBoundary n
@@ -513,7 +519,7 @@ def kerPersistentLaplacianHomologyEquiv :
           ((disjoint_range_persistentBoundary_ker_persistentLaplacian j n).le_bot ⟨hq, hh⟩)),
      by rintro ⟨_, ⟨q, rfl⟩⟩; obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ q
         obtain ⟨b, hb, h, hh, hbh⟩ := Submodule.mem_sup.mp
-          (show z.1 ∈ _ by rw [← ker_outBoundary_eq_sup_persistent j n]; exact z.2)
+          (show z.val ∈ _ by rw [← ker_outBoundary_eq_sup_persistent j n]; exact z.property)
         exact ⟨⟨h, hh⟩, Subtype.ext (homologyMap_mk_eq_of_add_mem_range_persistentBoundary j n hb
           (h := ⟨h, ker_persistentLaplacian_le_ker_outBoundary j n hh⟩) hbh)⟩⟩
 
@@ -521,20 +527,20 @@ def kerPersistentLaplacianHomologyEquiv :
     (h : LinearMap.ker (persistentLaplacian j n).toLinearMap) :
     ((kerPersistentLaplacianHomologyEquiv j n h : B.Homology n)) =
       j.homologyMap n (Submodule.Quotient.mk
-        ⟨h.1, ker_persistentLaplacian_le_ker_outBoundary j n h.2⟩) := rfl
+        ⟨h.val, ker_persistentLaplacian_le_ker_outBoundary j n h.property⟩) := rfl
 
 theorem kerPersistentLaplacianHomologyEquiv_symm_apply
     (z : LinearMap.ker (A.outBoundary n).toLinearMap) :
     ((kerPersistentLaplacianHomologyEquiv j n).symm ⟨j.homologyMap n (Submodule.Quotient.mk z),
         ⟨Submodule.Quotient.mk z, rfl⟩⟩ : A.chain n) =
-      (LinearMap.ker (persistentLaplacian j n).toLinearMap).starProjection z.1 := by
+      (LinearMap.ker (persistentLaplacian j n).toLinearMap).starProjection z.val := by
   obtain ⟨b, hb, h, hh, hbh⟩ := Submodule.mem_sup.mp
-    (show z.1 ∈ _ by rw [← ker_outBoundary_eq_sup_persistent j n]; exact z.2)
+    (show z.val ∈ _ by rw [← ker_outBoundary_eq_sup_persistent j n]; exact z.property)
   have hb0 : (LinearMap.ker (persistentLaplacian j n).toLinearMap).starProjection b = 0 :=
     LinearMap.mem_ker.mp ((LinearMap.ker
         (persistentLaplacian j n).toLinearMap).ker_starProjection.symm ▸
       Submodule.isOrtho_iff_le.mp (isOrtho_range_persistentBoundary_ker_persistentLaplacian j n) hb)
-  have hproj : (LinearMap.ker (persistentLaplacian j n).toLinearMap).starProjection z.1 = h := by
+  have hproj : (LinearMap.ker (persistentLaplacian j n).toLinearMap).starProjection z.val = h := by
     rw [← hbh, map_add, hb0, Submodule.starProjection_eq_self_iff.mpr hh, zero_add]
   have hsymm : (kerPersistentLaplacianHomologyEquiv j n).symm
       ⟨j.homologyMap n (Submodule.Quotient.mk z), ⟨Submodule.Quotient.mk z, rfl⟩⟩ = ⟨h, hh⟩ := by
@@ -833,12 +839,12 @@ def harmonicHomologyEquiv : A.harmonicSubspace n ≃ₗ[ℝ] A.Homology n :=
 
 @[simp, grind =] theorem harmonicHomologyEquiv_apply (h : A.harmonicSubspace n) :
     A.harmonicHomologyEquiv n h =
-      Submodule.Quotient.mk ⟨h.1, A.harmonicSubspace_le_ker_outBoundary n h.2⟩ := rfl
+      Submodule.Quotient.mk ⟨h.val, A.harmonicSubspace_le_ker_outBoundary n h.property⟩ := rfl
 
 @[simp, grind =] theorem harmonicHomologyEquiv_symm_apply_mk
     (z : LinearMap.ker (A.outBoundary n).toLinearMap) :
     ((A.harmonicHomologyEquiv n).symm (Submodule.Quotient.mk z) : A.chain n) =
-      A.harmonicProjection n z.1 := by
+      A.harmonicProjection n z.val := by
   have h := kerPersistentLaplacianHomologyEquiv_symm_apply (IsometricChainHom.id A) n z
   have hmk : (⟨((IsometricChainHom.id A).homologyMap n) (Submodule.Quotient.mk z),
       ⟨Submodule.Quotient.mk z, rfl⟩⟩ : (IsometricChainHom.id A).persistentHomology n) =
@@ -870,9 +876,9 @@ theorem persistentHarmonicSpace_def : persistentHarmonicSpace j n = LinearMap.ra
 of `j_n h` for some `h ∈ ℋ_n(A)`. -/
 theorem mem_persistentHarmonicSpace_iff {h' : B.harmonicSubspace n} :
     h' ∈ persistentHarmonicSpace j n ↔
-      ∃ h ∈ A.harmonicSubspace n, B.harmonicProjection n (j.map n h) = h'.1 := by
+      ∃ h ∈ A.harmonicSubspace n, B.harmonicProjection n (j.map n h) = h'.val := by
   rw [persistentHarmonicSpace_def, LinearMap.mem_range]; constructor
-  · rintro ⟨h, hh⟩; refine ⟨h.1, h.2, ?_⟩
+  · rintro ⟨h, hh⟩; refine ⟨h.val, h.property, ?_⟩
     rw [FiniteHilbertComplex.harmonicProjection_def, Submodule.starProjection_apply]
     exact congrArg Subtype.val hh
   · rintro ⟨h, hh, heq⟩; refine ⟨⟨h, hh⟩, Subtype.ext ?_⟩
@@ -882,18 +888,18 @@ theorem mem_persistentHarmonicSpace_iff {h' : B.harmonicSubspace n} :
 /-- Under `B.harmonicHomologyEquiv n`, `ℋ_n^{A, B}` is the preimage of `H_n^{A, B}`. -/
 theorem persistentHarmonicSpace_eq_comap : persistentHarmonicSpace j n =
     (j.persistentHomology n).comap (B.harmonicHomologyEquiv n).toLinearMap := by
-  ext h'; rw [mem_persistentHarmonicSpace_iff, Submodule.mem_comap, LinearEquiv.coe_coe,
+  ext h'; rw [mem_persistentHarmonicSpace_iff, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     IsometricChainHom.persistentHomology_def, LinearMap.mem_range]; constructor
   · rintro ⟨h, hh, heq⟩; refine ⟨A.harmonicHomologyEquiv n ⟨h, hh⟩, ?_⟩
     apply (B.harmonicHomologyEquiv n).symm.injective; rw [LinearEquiv.symm_apply_apply]
     apply Subtype.ext; rw [FiniteHilbertComplex.harmonicHomologyEquiv_apply,
       IsometricChainHom.homologyMap_mk, FiniteHilbertComplex.harmonicHomologyEquiv_symm_apply_mk]
     exact heq
-  · rintro ⟨q, hq⟩; let h := (A.harmonicHomologyEquiv n).symm q; refine ⟨h.1, h.2, ?_⟩
+  · rintro ⟨q, hq⟩; let h := (A.harmonicHomologyEquiv n).symm q; refine ⟨h.val, h.property, ?_⟩
     have hq' : j.homologyMap n (A.harmonicHomologyEquiv n h) = B.harmonicHomologyEquiv n h' := by
       simpa [h] using hq
     have hproj : (B.harmonicHomologyEquiv n).symm (j.homologyMap n (Submodule.Quotient.mk
-        ⟨h.1, A.harmonicSubspace_le_ker_outBoundary n h.2⟩)) = h' := by
+        ⟨h.val, A.harmonicSubspace_le_ker_outBoundary n h.property⟩)) = h' := by
       rw [← FiniteHilbertComplex.harmonicHomologyEquiv_apply A n h, hq',
         LinearEquiv.symm_apply_apply]
     simpa [IsometricChainHom.homologyMap_mk,
@@ -904,24 +910,25 @@ def persistentHarmonicSpaceEquiv : persistentHarmonicSpace j n ≃ₗ[ℝ] j.per
   LinearEquiv.ofBijective
     (((B.harmonicHomologyEquiv n).toLinearMap.domRestrict (persistentHarmonicSpace j n)).codRestrict
       (j.persistentHomology n) fun x ↦ by
-        let y : B.harmonicSubspace n := x.1; have hy : y ∈ persistentHarmonicSpace j n := x.2
+        let y : B.harmonicSubspace n := x.val; have hy : y ∈ persistentHarmonicSpace j n :=
+          x.property
         rw [persistentHarmonicSpace_eq_comap, Submodule.mem_comap] at hy; exact hy)
     ⟨fun x y hxy ↦ Subtype.ext ((B.harmonicHomologyEquiv n).injective
         (by simpa using congrArg Subtype.val hxy)),
       fun ⟨y, hy⟩ ↦ ⟨⟨(B.harmonicHomologyEquiv n).symm y, by
-        rw [persistentHarmonicSpace_eq_comap, Submodule.mem_comap, LinearEquiv.coe_coe,
+        rw [persistentHarmonicSpace_eq_comap, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
           LinearEquiv.apply_symm_apply]; exact hy⟩,
         Subtype.ext ((B.harmonicHomologyEquiv n).apply_symm_apply y)⟩⟩
 
 @[simp, grind =] theorem persistentHarmonicSpaceEquiv_apply (h' : persistentHarmonicSpace j n) :
-    ((persistentHarmonicSpaceEquiv j n h' : B.Homology n)) = B.harmonicHomologyEquiv n h'.1 := rfl
+    ((persistentHarmonicSpaceEquiv j n h' : B.Homology n)) = B.harmonicHomologyEquiv n h'.val := rfl
 
 @[simp, grind =] theorem persistentHarmonicSpaceEquiv_symm_apply (y : j.persistentHomology n) :
     (((persistentHarmonicSpaceEquiv j n).symm y : B.harmonicSubspace n)) =
-      (B.harmonicHomologyEquiv n).symm y.1 := by
+      (B.harmonicHomologyEquiv n).symm y.val := by
   apply (B.harmonicHomologyEquiv n).injective
   have h : ((persistentHarmonicSpaceEquiv j n
-      ((persistentHarmonicSpaceEquiv j n).symm y) : B.Homology n)) = y.1 :=
+      ((persistentHarmonicSpaceEquiv j n).symm y) : B.Homology n)) = y.val :=
     congrArg Subtype.val ((persistentHarmonicSpaceEquiv j n).apply_symm_apply y)
   rw [persistentHarmonicSpaceEquiv_apply] at h; rw [h, LinearEquiv.apply_symm_apply]
 
@@ -1037,8 +1044,8 @@ theorem persistentBetti_witnessInclusion_zero : witnessInclusion.persistentBetti
     · rintro ⟨c, rfl⟩ _ ⟨x, rfl⟩
       rw [ContinuousLinearMap.coe_coe, ← (witnessInclusion.map 0).inner_map_map,
         map_persistentBoundary]
-      obtain ⟨u, hu⟩ := x.2
-      have hx12 : x.1 1 + x.1 2 = 0 := by
+      obtain ⟨u, hu⟩ := x.property
+      have hx12 : x.val 1 + x.val 2 = 0 := by
         simpa [witnessInclusion] using (congrArg (fun w : EuclideanSpace ℝ (Fin 3) ↦ w 2) hu).symm
       simp only [witnessInclusion, PiLp.inner_apply, Fin.sum_univ_three, v₀]; simp
       linear_combination -c * hx12

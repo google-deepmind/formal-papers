@@ -7,7 +7,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weakly Continuous Duality Mappings and Opial Inequalities
@@ -61,6 +64,11 @@ on every real sequence space `lp (fun _ : ι ↦ ℝ) p` (`1 < p < ⊤`) over an
   `lp.instHasWeaklyContinuousDualityMap`,
   `NormedSpace.not_hasWeaklyContinuousDualityMap_lp_two_prod_real`: canonical Hilbert and
   $\ell^p(\iota; \mathbb{R})$ instances and negative separation witness.
+
+## References
+
+* Asrifa Sultana, *Weak convergence of the iterations for asymptotically $G$-nonexpansive maps
+  on Banach spaces with a graph*, arXiv:2202.12728 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -377,7 +385,7 @@ theorem isWeakSeqContinuousDuality_iff_forall_apply {J : E → StrongDual ℝ E}
         ∀ y : E, Tendsto (fun n ↦ J (u n) y) atTop (𝓝 (J x y)) := by
   rw [isWeakSeqContinuousDuality_iff]
   exact forall₂_congr fun _ _ ↦
-    imp_congr_right fun _ ↦ tendsto_iff_forall_eval_tendsto_topDualPairing
+    imp_congr_right fun _ ↦ WeakDual.tendsto_iff_forall_eval_tendsto
 
 /-- Pointwise evaluation convergence from `NormedSpace.IsWeakSeqContinuousDuality`. -/
 theorem IsWeakSeqContinuousDuality.tendsto_apply {J : E → StrongDual ℝ E}

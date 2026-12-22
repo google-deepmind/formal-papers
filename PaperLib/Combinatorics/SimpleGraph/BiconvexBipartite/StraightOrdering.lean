@@ -27,6 +27,12 @@ on `B` fixed) forming a biconvex `S`-ordering.
   `SimpleGraph.isBiconvexBipartite_iff_exists_isBiconvexSOrdering_of_connected`:
   characterization of connected finite biconvex bipartite graphs by existence of a biconvex
   `S`-ordering.
+
+## References
+
+* Dhanyamol Antony, Anita Das, Shirish Gosavi, Dalu Jacob, Shashanka Kulamarva, *Spanning
+  caterpillar in biconvex bipartite graphs*, arXiv:2312.10956 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -40,64 +46,64 @@ section StraightOrderingProof
 private noncomputable def nbrFinsetR {V : Type*} (G : SimpleGraph V) (A B : Set V)
     [Fintype B] (a : A) : Finset B :=
   let _ := Classical.propDecidable
-  Finset.univ.filter fun b : B ↦ G.Adj a.1 b.1
+  Finset.univ.filter fun b : B ↦ G.Adj a.val b.val
 
 private lemma nbrFinsetR_nonempty {V : Type*} {G : SimpleGraph V} {A B : Set V}
-    [Fintype B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a : A) :
+    [Fintype B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a : A) :
     (nbrFinsetR G A B a).Nonempty := by
   classical
   let ⟨b, hb⟩ := h a
   exact ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩⟩
 
 private noncomputable def minNbr {V : Type*} (G : SimpleGraph V) (A B : Set V)
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a : A) : B :=
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a : A) : B :=
   (nbrFinsetR G A B a).min' (nbrFinsetR_nonempty h a)
 
 private noncomputable def maxNbr {V : Type*} (G : SimpleGraph V) (A B : Set V)
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a : A) : B :=
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a : A) : B :=
   (nbrFinsetR G A B a).max' (nbrFinsetR_nonempty h a)
 
 private lemma adj_minNbr {V : Type*} {G : SimpleGraph V} {A B : Set V}
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a : A) :
-    G.Adj a.1 (minNbr G A B h a).1 := by
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a : A) :
+    G.Adj a.val (minNbr G A B h a).val := by
   classical
   exact (Finset.mem_filter.mp (Finset.min'_mem _ (nbrFinsetR_nonempty h a))).2
 
 private lemma adj_maxNbr {V : Type*} {G : SimpleGraph V} {A B : Set V}
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a : A) :
-    G.Adj a.1 (maxNbr G A B h a).1 := by
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a : A) :
+    G.Adj a.val (maxNbr G A B h a).val := by
   classical
   exact (Finset.mem_filter.mp (Finset.max'_mem _ (nbrFinsetR_nonempty h a))).2
 
 private lemma minNbr_le_of_adj {V : Type*} {G : SimpleGraph V} {A B : Set V}
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1)
-    {a : A} {b : B} (hadj : G.Adj a.1 b.1) : minNbr G A B h a ≤ b := by
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val)
+    {a : A} {b : B} (hadj : G.Adj a.val b.val) : minNbr G A B h a ≤ b := by
   classical
   exact Finset.min'_le _ b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hadj⟩)
 
 private lemma le_maxNbr_of_adj {V : Type*} {G : SimpleGraph V} {A B : Set V}
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1)
-    {a : A} {b : B} (hadj : G.Adj a.1 b.1) : b ≤ maxNbr G A B h a := by
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val)
+    {a : A} {b : B} (hadj : G.Adj a.val b.val) : b ≤ maxNbr G A B h a := by
   classical
   exact Finset.le_max' _ b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hadj⟩)
 
 private lemma minNbr_le_maxNbr {V : Type*} {G : SimpleGraph V} {A B : Set V}
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a : A) :
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a : A) :
     minNbr G A B h a ≤ maxNbr G A B h a :=
   minNbr_le_of_adj h (adj_maxNbr h a)
 
 private lemma adj_of_minNbr_le_le_maxNbr {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [Fintype B] [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B)
-    (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) {a : A} {b : B}
-    (h1 : minNbr G A B h a ≤ b) (h2 : b ≤ maxNbr G A B h a) : G.Adj a.1 b.1 :=
+    (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) {a : A} {b : B}
+    (h1 : minNbr G A B h a ≤ b) (h2 : b ≤ maxNbr G A B h a) : G.Adj a.val b.val :=
   hG.adj_of_le_of_le_right h1 h2 (adj_minNbr h a) (adj_maxNbr h a)
 
 private def IntervalLt {V : Type*} (G : SimpleGraph V) (A B : Set V)
-    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) (a₁ a₂ : A) : Prop :=
+    [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val) (a₁ a₂ : A) : Prop :=
   minNbr G A B h a₁ < minNbr G A B h a₂ ∧ maxNbr G A B h a₁ < maxNbr G A B h a₂
 
 private lemma isBiconvexSOrdering_iff_forall_intervalLt {V : Type*} {G : SimpleGraph V}
-    {A B : Set V} [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1)
+    {A B : Set V} [Fintype B] [LinearOrder B] (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val)
     (ordA : LinearOrder A) (hG : @IsBiconvexOrdering V G A B ordA ‹LinearOrder B›) :
     @IsBiconvexSOrdering V G A B ordA ‹LinearOrder B› ↔
       ∀ ⦃a₁ a₂ : A⦄, IntervalLt G A B h a₁ a₂ → ordA.lt a₁ a₂ := by
@@ -136,13 +142,13 @@ private lemma isBiconvexSOrdering_iff_forall_intervalLt {V : Type*} {G : SimpleG
 private def IsUnsplit {V : Type*} (G : SimpleGraph V) (A B : Set V) [LinearOrder A]
     (L R : A) : Prop :=
   ∀ b : B,
-    (∀ a : A, L ≤ a → a ≤ R → ¬ G.Adj a.1 b.1) ∨
-    (∀ a : A, L ≤ a → a ≤ R → G.Adj a.1 b.1) ∨
-    (∀ a : A, a < L ∨ R < a → ¬ G.Adj a.1 b.1)
+    (∀ a : A, L ≤ a → a ≤ R → ¬ G.Adj a.val b.val) ∨
+    (∀ a : A, L ≤ a → a ≤ R → G.Adj a.val b.val) ∨
+    (∀ a : A, a < L ∨ R < a → ¬ G.Adj a.val b.val)
 
 private lemma exists_isUnsplit_of_intervalLt_rev {V : Type*} {G : SimpleGraph V}
     {A B : Set V} [Finite A] [Fintype B] [LinearOrder A] [LinearOrder B]
-    (hG : G.IsBiconvexOrdering A B) (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1)
+    (hG : G.IsBiconvexOrdering A B) (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val)
     {u v : A} (huv : u < v) (hvu : IntervalLt G A B h v u) :
     ∃ L R : A, L ≤ u ∧ v ≤ R ∧ IsUnsplit G A B L R ∧ IntervalLt G A B h R L := by
   classical
@@ -159,11 +165,11 @@ private lemma exists_isUnsplit_of_intervalLt_rev {V : Type*} {G : SimpleGraph V}
   by_contra hsplit
   simp only [IsUnsplit, not_forall, not_or, not_not] at hsplit
   obtain ⟨b, ⟨a₁, ha₁L, ha₁R, ha₁⟩, ⟨a₂, ha₂L, ha₂R, ha₂⟩, ⟨a₃, ha₃_out, ha₃⟩⟩ := hsplit
-  have hnot_both : ¬ (G.Adj L.1 b.1 ∧ G.Adj R.1 b.1) := fun ⟨hLb, hRb⟩ ↦
+  have hnot_both : ¬ (G.Adj L.val b.val ∧ G.Adj R.val b.val) := fun ⟨hLb, hRb⟩ ↦
     ha₂ (hG.adj_of_le_of_le_left ha₂L ha₂R hLb hRb)
   rcases ha₃_out with ha₃L | hRa₃
-  · have hLb : G.Adj L.1 b.1 := hG.adj_of_le_of_le_left ha₃L.le ha₁L ha₃ ha₁
-    have hRb : ¬ G.Adj R.1 b.1 := fun hR ↦ hnot_both ⟨hLb, hR⟩
+  · have hLb : G.Adj L.val b.val := hG.adj_of_le_of_le_left ha₃L.le ha₁L ha₃ ha₁
+    have hRb : ¬ G.Adj R.val b.val := fun hR ↦ hnot_both ⟨hLb, hR⟩
     have hlRb : minNbr G A B h R < b := lt_of_lt_of_le hRL_iv.1 (minNbr_le_of_adj h hLb)
     have hrRb : maxNbr G A B h R < b := by
       rcases lt_trichotomy (maxNbr G A B h R) b with hlt | heq | hgt
@@ -173,10 +179,10 @@ private lemma exists_isUnsplit_of_intervalLt_rev {V : Type*} {G : SimpleGraph V}
     have hlRa₃ : minNbr G A B h R < minNbr G A B h a₃ := by
       by_contra hle
       push Not at hle
-      have ha₃_lR : G.Adj a₃.1 (minNbr G A B h R).1 :=
+      have ha₃_lR : G.Adj a₃.val (minNbr G A B h R).val :=
         adj_of_minNbr_le_le_maxNbr hG h hle
           (le_trans (minNbr_le_maxNbr h R) (le_trans hrRb.le (le_maxNbr_of_adj h ha₃)))
-      have hL_lR : G.Adj L.1 (minNbr G A B h R).1 :=
+      have hL_lR : G.Adj L.val (minNbr G A B h R).val :=
         hG.adj_of_lt_of_lt_left ha₃L hLR ha₃_lR (adj_minNbr h R)
       exact lt_irrefl _ (lt_of_lt_of_le hRL_iv.1 (minNbr_le_of_adj h hL_lR))
     have hmem : (a₃, R) ∈ S := Finset.mem_filter.mpr
@@ -190,8 +196,8 @@ private lemma exists_isUnsplit_of_intervalLt_rev {V : Type*} {G : SimpleGraph V}
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
       exact ⟨le_trans ha₃L.le ha.1, ha.2⟩
     exact lt_irrefl _ (lt_of_lt_of_le hlt_w (hp_max (a₃, R) hmem))
-  · have hRb : G.Adj R.1 b.1 := hG.adj_of_le_of_le_left ha₁R hRa₃.le ha₁ ha₃
-    have hLb : ¬ G.Adj L.1 b.1 := fun hL ↦ hnot_both ⟨hL, hRb⟩
+  · have hRb : G.Adj R.val b.val := hG.adj_of_le_of_le_left ha₁R hRa₃.le ha₁ ha₃
+    have hLb : ¬ G.Adj L.val b.val := fun hL ↦ hnot_both ⟨hL, hRb⟩
     have hbrL : b < maxNbr G A B h L := lt_of_le_of_lt (le_maxNbr_of_adj h hRb) hRL_iv.2
     have hblL : b < minNbr G A B h L := by
       rcases lt_trichotomy b (minNbr G A B h L) with hlt | heq | hgt
@@ -201,10 +207,10 @@ private lemma exists_isUnsplit_of_intervalLt_rev {V : Type*} {G : SimpleGraph V}
     have hr_lt : maxNbr G A B h a₃ < maxNbr G A B h L := by
       by_contra hle
       push Not at hle
-      have ha₃_rL : G.Adj a₃.1 (maxNbr G A B h L).1 :=
+      have ha₃_rL : G.Adj a₃.val (maxNbr G A B h L).val :=
         adj_of_minNbr_le_le_maxNbr hG h
           (le_trans (minNbr_le_of_adj h ha₃) (le_trans hblL.le (minNbr_le_maxNbr h L))) hle
-      have hR_rL : G.Adj R.1 (maxNbr G A B h L).1 :=
+      have hR_rL : G.Adj R.val (maxNbr G A B h L).val :=
         hG.adj_of_lt_of_lt_left hLR hRa₃ (adj_maxNbr h L) ha₃_rL
       exact lt_irrefl _ (lt_of_le_of_lt (le_maxNbr_of_adj h hR_rL) hRL_iv.2)
     have hmem : (L, a₃) ∈ S := Finset.mem_filter.mpr
@@ -221,7 +227,7 @@ private lemma exists_isUnsplit_of_intervalLt_rev {V : Type*} {G : SimpleGraph V}
 
 private lemma exists_isUnsplit_of_intervalLt_fwd {V : Type*} {G : SimpleGraph V}
     {A B : Set V} [Finite A] [Fintype B] [LinearOrder A] [LinearOrder B]
-    (hG : G.IsBiconvexOrdering A B) (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1)
+    (hG : G.IsBiconvexOrdering A B) (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val)
     {u v : A} (huv : u < v) (huv_iv : IntervalLt G A B h u v) :
     ∃ L R : A, L ≤ u ∧ v ≤ R ∧ IsUnsplit G A B L R ∧ IntervalLt G A B h L R := by
   obtain ⟨R, L, hvR, hLu, hUnsplit_dual, hLR_iv⟩ :=
@@ -240,7 +246,7 @@ private lemma exists_isUnsplit_of_intervalLt_fwd {V : Type*} {G : SimpleGraph V}
 
 private lemma exists_left_linearOrder_prime {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [Finite A] [Finite B] [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B)
-    (h : ∀ a : A, ∃ b : B, G.Adj a.1 b.1)
+    (h : ∀ a : A, ∃ b : B, G.Adj a.val b.val)
     (hNoProper : ¬ ∃ L R : A, L < R ∧ IsUnsplit G A B L R ∧
       ¬ (IsLeast (Set.univ : Set A) L ∧ IsGreatest (Set.univ : Set A) R)) :
     ∃ (_ : LinearOrder A), G.IsBiconvexSOrdering A B := by
@@ -283,7 +289,7 @@ private lemma exists_common_adj_of_isUnsplit {V : Type*} {G : SimpleGraph V} {A 
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (hconn : G.Connected)
     {L R : A} (hLR : L < R) (hUnsplit : IsUnsplit G A B L R)
     (hNotAll : ¬ (IsLeast (Set.univ : Set A) L ∧ IsGreatest (Set.univ : Set A) R)) :
-    ∃ b : B, ∀ a ∈ Set.Icc L R, G.Adj a.1 b.1 := by
+    ∃ b : B, ∀ a ∈ Set.Icc L R, G.Adj a.val b.val := by
   classical
   let I : Set A := Set.Icc L R
   have hL : L ∈ I := ⟨le_rfl, hLR.le⟩
@@ -295,13 +301,13 @@ private lemma exists_common_adj_of_isUnsplit {V : Type*} {G : SimpleGraph V} {A 
   obtain ⟨a₀, ha₀_out⟩ := ha₀
   by_contra hnoBI
   push Not at hnoBI
-  let T : Set V := {v : V | (∃ a ∈ I, a.1 = v) ∨ ∃ b : B, b.1 = v ∧ ∃ a ∈ I, G.Adj a.1 b.1}
+  let T : Set V := {v : V | (∃ a ∈ I, a.val = v) ∨ ∃ b : B, b.val = v ∧ ∃ a ∈ I, G.Adj a.val b.val}
   have hT_closed : ∀ {u v : V}, u ∈ T → G.Adj u v → v ∈ T := by
     intro u v hu huv
     rcases hu with ⟨a, haI, rfl⟩ | ⟨b, rfl, a, haI, hab⟩
-    · have hvB : v ∈ B := hG.1.mem_of_mem_adj a.2 huv
+    · have hvB : v ∈ B := hG.1.mem_of_mem_adj a.property huv
       exact Or.inr ⟨⟨v, hvB⟩, rfl, a, haI, huv⟩
-    · have hvA : v ∈ A := hG.1.mem_of_mem_adj' b.2 huv.symm
+    · have hvA : v ∈ A := hG.1.mem_of_mem_adj' b.property huv.symm
       let a' : A := ⟨v, hvA⟩
       by_cases ha'I : a' ∈ I
       · exact Or.inl ⟨a', ha'I, rfl⟩
@@ -319,14 +325,14 @@ private lemma exists_common_adj_of_isUnsplit {V : Type*} {G : SimpleGraph V} {A 
     induction p with
     | nil => exact id
     | @cons _ _ _ hxy _ ih => exact fun hx ↦ ih (hT_closed hx hxy)
-  obtain ⟨p⟩ := hconn.preconnected L.1 a₀.1
-  have ha₀T : a₀.1 ∈ T := walk_closed p (Or.inl ⟨L, hL, rfl⟩)
+  obtain ⟨p⟩ := hconn.preconnected L.val a₀.val
+  have ha₀T : a₀.val ∈ T := walk_closed p (Or.inl ⟨L, hL, rfl⟩)
   rcases ha₀T with ⟨a, haI, haeq⟩ | ⟨b, hbeq, _⟩
   · exact ha₀_out (Subtype.ext haeq ▸ haI)
-  · exact Set.disjoint_left.mp hG.disjoint a₀.2 (hbeq ▸ b.2)
+  · exact Set.disjoint_left.mp hG.disjoint a₀.property (hbeq ▸ b.property)
 
 private def outSet {V : Type*} (A B : Set V) (I : Set A) (L : A) : Set V :=
-  B ∪ {v : V | ∃ a : A, a.1 = v ∧ (a ∉ I ∨ a = L)}
+  B ∪ {v : V | ∃ a : A, a.val = v ∧ (a ∉ I ∨ a = L)}
 
 private noncomputable def outProj {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
@@ -335,17 +341,17 @@ private noncomputable def outProj {V : Type*} {G : SimpleGraph V} {A B : Set V}
   if hvB : v ∈ B then ⟨v, Or.inl hvB⟩
   else
     let hvA : v ∈ A := (Set.eq_univ_iff_forall.mp hG.union_eq_univ v).resolve_right hvB
-    if hI : (⟨v, hvA⟩ : A) ∈ I then ⟨L.1, Or.inr ⟨L, rfl, Or.inr rfl⟩⟩
+    if hI : (⟨v, hvA⟩ : A) ∈ I then ⟨L.val, Or.inr ⟨L, rfl, Or.inr rfl⟩⟩
     else ⟨v, Or.inr ⟨⟨v, hvA⟩, rfl, Or.inl hI⟩⟩
 
 private lemma outProj_self {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
-    (hL : L ∈ I) (x : outSet A B I L) : outProj hG I L x.1 = x := by
+    (hL : L ∈ I) (x : outSet A B I L) : outProj hG I L x.val = x := by
   classical
   rcases x with ⟨v, hv⟩
   rcases hv with hvB | ⟨a, rfl, ha⟩
   · simp [outProj, hvB]
-  · have haB : a.1 ∉ B := fun hB ↦ Set.disjoint_left.mp hG.disjoint a.2 hB
+  · have haB : a.val ∉ B := fun hB ↦ Set.disjoint_left.mp hG.disjoint a.property hB
     simp only [outProj, haB, ↓reduceDIte]
     rcases ha with ha_out | rfl
     · simp only [Subtype.coe_eta, ha_out, ↓reduceDIte]
@@ -353,44 +359,44 @@ private lemma outProj_self {V : Type*} {G : SimpleGraph V} {A B : Set V}
 
 private lemma outProj_mem_B {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
-    (b : B) : outProj hG I L b.1 = ⟨b.1, Or.inl b.2⟩ := by
+    (b : B) : outProj hG I L b.val = ⟨b.val, Or.inl b.property⟩ := by
   classical
-  simp [outProj, b.2]
+  simp [outProj, b.property]
 
 private lemma outProj_mem_I {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
     {a : A} (ha : a ∈ I) :
-    outProj hG I L a.1 = ⟨L.1, Or.inr ⟨L, rfl, Or.inr rfl⟩⟩ := by
+    outProj hG I L a.val = ⟨L.val, Or.inr ⟨L, rfl, Or.inr rfl⟩⟩ := by
   classical
-  have haB : a.1 ∉ B := fun hB ↦ Set.disjoint_left.mp hG.disjoint a.2 hB
+  have haB : a.val ∉ B := fun hB ↦ Set.disjoint_left.mp hG.disjoint a.property hB
   simp [outProj, haB, ha]
 
 private lemma outProj_not_mem_I {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
     {a : A} (ha : a ∉ I) :
-    outProj hG I L a.1 = ⟨a.1, Or.inr ⟨a, rfl, Or.inl ha⟩⟩ := by
+    outProj hG I L a.val = ⟨a.val, Or.inr ⟨a, rfl, Or.inl ha⟩⟩ := by
   classical
-  have haB : a.1 ∉ B := fun hB ↦ Set.disjoint_left.mp hG.disjoint a.2 hB
+  have haB : a.val ∉ B := fun hB ↦ Set.disjoint_left.mp hG.disjoint a.property hB
   simp [outProj, haB, ha]
 
 private lemma outProj_mem_A_iff {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
-    (z : V) : (outProj hG I L z).1 ∈ A ↔ z ∈ A := by
+    (z : V) : (outProj hG I L z).val ∈ A ↔ z ∈ A := by
   classical
   by_cases hzB : z ∈ B
   · simp only [outProj, hzB, ↓reduceDIte]
   · have hzA := (Set.eq_univ_iff_forall.mp hG.union_eq_univ z).resolve_right hzB
     simp only [outProj, hzB, ↓reduceDIte]
-    split_ifs <;> simp only [hzA, L.2]
+    split_ifs <;> simp only [hzA, L.property]
 
 private lemma outProj_mem_B_iff {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
-    (z : V) : (outProj hG I L z).1 ∈ B ↔ z ∈ B := by
+    (z : V) : (outProj hG I L z).val ∈ B ↔ z ∈ B := by
   classical
   by_cases hzB : z ∈ B
   · simp only [outProj, hzB, ↓reduceDIte]
   · simp only [outProj, hzB, ↓reduceDIte]
-    have hLB : L.1 ∉ B := Set.disjoint_left.mp hG.disjoint L.2
+    have hLB : L.val ∉ B := Set.disjoint_left.mp hG.disjoint L.property
     split_ifs <;> simp only [hLB, hzB]
 
 private def outGraph {V : Type*} {G : SimpleGraph V} {A B : Set V}
@@ -416,43 +422,43 @@ private lemma outGraph_connected {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (hconn : G.Connected)
     (I : Set A) (L : A) (hL : L ∈ I) : (outGraph hG I L).Connected := by
   let f : G →g outGraph hG I L := ⟨outProj hG I L, fun hadj ↦ outProj_hom_adj hG I L hadj⟩
-  have : Nonempty (outSet A B I L) := ⟨outProj hG I L L.1⟩
+  have : Nonempty (outSet A B I L) := ⟨outProj hG I L L.val⟩
   refine ⟨fun x y ↦ ?_⟩
-  obtain ⟨p⟩ := hconn.preconnected x.1 y.1
+  obtain ⟨p⟩ := hconn.preconnected x.val y.val
   exact ⟨(p.map f).copy (outProj_self hG I L hL x) (outProj_self hG I L hL y)⟩
 
 private lemma outGraph_adj_iff {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) (I : Set A) (L : A)
-    (hL : L ∈ I) (x : {x : outSet A B I L | x.1 ∈ A}) (y : {y : outSet A B I L | y.1 ∈ B}) :
-    (outGraph hG I L).Adj x.1 y.1 ↔
-      @ite Prop (x.1.1 = L.1) (Classical.propDecidable _)
-        (∃ a ∈ I, G.Adj a.1 y.1.1) (G.Adj x.1.1 y.1.1) := by
+    (hL : L ∈ I) (x : {x : outSet A B I L | x.val ∈ A}) (y : {y : outSet A B I L | y.val ∈ B}) :
+    (outGraph hG I L).Adj x.val y.val ↔
+      @ite Prop (x.val.val = L.val) (Classical.propDecidable _)
+        (∃ a ∈ I, G.Adj a.val y.val.val) (G.Adj x.val.val y.val.val) := by
   classical
-  have hx_cases : ∃ ax : A, ax.1 = x.1.1 ∧ (ax ∉ I ∨ ax = L) := by
-    rcases x.1.2 with hxB | hA
-    · exact False.elim (Set.disjoint_left.mp hG.disjoint x.2 hxB)
+  have hx_cases : ∃ ax : A, ax.val = x.val.val ∧ (ax ∉ I ∨ ax = L) := by
+    rcases x.val.property with hxB | hA
+    · exact False.elim (Set.disjoint_left.mp hG.disjoint x.property hxB)
     · exact hA
   rcases hx_cases with ⟨ax, hax_eq, hax_out⟩
   constructor
   · rintro ⟨_, u, v, hu, hv, huv⟩
-    have hv_eq : v = y.1.1 := by
+    have hv_eq : v = y.val.val := by
       by_cases hvB : v ∈ B
-      · exact (congrArg (fun z : outSet A B I L ↦ z.1)
+      · exact (congrArg (fun z : outSet A B I L ↦ z.val)
           (hv.symm.trans (outProj_mem_B hG I L ⟨v, hvB⟩))).symm
-      · have hv_inA : (outProj hG I L v).1 ∈ A :=
+      · have hv_inA : (outProj hG I L v).val ∈ A :=
           (outProj_mem_A_iff hG I L v).mpr
             ((Set.eq_univ_iff_forall.mp hG.union_eq_univ v).resolve_right hvB)
-        exact False.elim (Set.disjoint_left.mp hG.disjoint (hv ▸ hv_inA) y.2)
+        exact False.elim (Set.disjoint_left.mp hG.disjoint (hv ▸ hv_inA) y.property)
     subst hv_eq
-    have huA : u ∈ A := hG.1.mem_of_mem_adj' y.2 huv
+    have huA : u ∈ A := hG.1.mem_of_mem_adj' y.property huv
     let au : A := ⟨u, huA⟩
     by_cases hauI : au ∈ I
-    · have hxuL : x.1.1 = L.1 :=
-        congrArg (fun z : outSet A B I L ↦ z.1) (hu.symm.trans (outProj_mem_I hG I L hauI))
+    · have hxuL : x.val.val = L.val :=
+        congrArg (fun z : outSet A B I L ↦ z.val) (hu.symm.trans (outProj_mem_I hG I L hauI))
       simp only [hxuL, ↓reduceIte]
       exact ⟨au, hauI, huv⟩
-    · have hxu : x.1.1 = u :=
-        congrArg (fun z : outSet A B I L ↦ z.1) (hu.symm.trans (outProj_not_mem_I hG I L hauI))
+    · have hxu : x.val.val = u :=
+        congrArg (fun z : outSet A B I L ↦ z.val) (hu.symm.trans (outProj_not_mem_I hG I L hauI))
       split_ifs with hL_eq
       · have haxL : ax = L := Subtype.ext (hax_eq.trans hL_eq)
         have hau_eq : au = L := haxL ▸ Subtype.ext (hxu.symm.trans hax_eq.symm)
@@ -461,35 +467,36 @@ private lemma outGraph_adj_iff {V : Type*} {G : SimpleGraph V} {A B : Set V}
   · intro hcond
     split_ifs at hcond with hL_eq
     · obtain ⟨a, haI, ha_adj⟩ := hcond
-      have hproj_a : outProj hG I L a.1 = x.1 := by
+      have hproj_a : outProj hG I L a.val = x.val := by
         rw [outProj_mem_I hG I L haI]
         exact Subtype.ext hL_eq.symm
-      refine ⟨fun heq ↦ Set.disjoint_left.mp hG.disjoint x.2 (heq ▸ y.2),
-        a.1, y.1.1, hproj_a, outProj_mem_B hG I L ⟨y.1.1, y.2⟩, ha_adj⟩
+      refine ⟨fun heq ↦ Set.disjoint_left.mp hG.disjoint x.property (heq ▸ y.property),
+        a.val, y.val.val, hproj_a, outProj_mem_B hG I L ⟨y.val.val, y.property⟩, ha_adj⟩
     · have hax_notI : ax ∉ I := hax_out.resolve_right fun heq ↦
         hL_eq (hax_eq.symm.trans (congrArg Subtype.val heq))
-      have hproj_ax : outProj hG I L ax.1 = x.1 := by
+      have hproj_ax : outProj hG I L ax.val = x.val := by
         rw [outProj_not_mem_I hG I L hax_notI]
         exact Subtype.ext hax_eq
-      refine ⟨fun heq ↦ Set.disjoint_left.mp hG.disjoint x.2 (heq ▸ y.2),
-        ax.1, y.1.1, hproj_ax, outProj_mem_B hG I L ⟨y.1.1, y.2⟩, hax_eq.symm ▸ hcond⟩
+      refine ⟨fun heq ↦ Set.disjoint_left.mp hG.disjoint x.property (heq ▸ y.property),
+        ax.val, y.val.val, hproj_ax, outProj_mem_B hG I L ⟨y.val.val, y.property⟩, hax_eq.symm ▸
+            hcond⟩
 
 private noncomputable abbrev outOrderA {V : Type*} (A B : Set V) [LinearOrder A]
-    (I : Set A) (L : A) : LinearOrder {x : outSet A B I L | x.1 ∈ A} :=
-  LinearOrder.lift' (fun x : {x : outSet A B I L | x.1 ∈ A} ↦ (⟨x.1.1, x.2⟩ : A))
-    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : A ↦ a.1) h)))
+    (I : Set A) (L : A) : LinearOrder {x : outSet A B I L | x.val ∈ A} :=
+  LinearOrder.lift' (fun x : {x : outSet A B I L | x.val ∈ A} ↦ (⟨x.val.val, x.property⟩ : A))
+    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : A ↦ a.val) h)))
 
 private noncomputable abbrev outOrderB {V : Type*} (A B : Set V) [LinearOrder B]
-    (I : Set A) (L : A) : LinearOrder {y : outSet A B I L | y.1 ∈ B} :=
-  LinearOrder.lift' (fun y : {y : outSet A B I L | y.1 ∈ B} ↦ (⟨y.1.1, y.2⟩ : B))
-    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun b : B ↦ b.1) h)))
+    (I : Set A) (L : A) : LinearOrder {y : outSet A B I L | y.val ∈ B} :=
+  LinearOrder.lift' (fun y : {y : outSet A B I L | y.val ∈ B} ↦ (⟨y.val.val, y.property⟩ : B))
+    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun b : B ↦ b.val) h)))
 
 private lemma outGraph_isBiconvexOrdering {V : Type*} {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) {L R : A}
-    (hLR : L < R) (hBI : ∃ b : B, ∀ a ∈ Set.Icc L R, G.Adj a.1 b.1) :
+    (hLR : L < R) (hBI : ∃ b : B, ∀ a ∈ Set.Icc L R, G.Adj a.val b.val) :
     @IsBiconvexOrdering (outSet A B (Set.Icc L R) L)
       (outGraph hG (Set.Icc L R) L)
-      {x | x.1 ∈ A} {y | y.1 ∈ B}
+      {x | x.val ∈ A} {y | y.val ∈ B}
       (outOrderA A B (Set.Icc L R) L) (outOrderB A B (Set.Icc L R) L) := by
   classical
   let I : Set A := Set.Icc L R
@@ -504,31 +511,31 @@ private lemma outGraph_isBiconvexOrdering {V : Type*} {G : SimpleGraph V} {A B :
         hv ▸ (outProj_mem_B_iff hG I L v).mpr hvB⟩
     · exact Or.inr ⟨hu ▸ (outProj_mem_B_iff hG I L u).mpr huB,
         hv ▸ (outProj_mem_A_iff hG I L v).mpr hvA⟩
-  · exact Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp hG.union_eq_univ x.1
+  · exact Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp hG.union_eq_univ x.val
   · intro b hbB
     refine ⟨fun a₁ ha₁ a₃ ha₃ a₂ ⟨h12, h23⟩ ↦ ?_⟩
-    let b' : {y : outSet A B I L | y.1 ∈ B} := ⟨b, hbB⟩
-    change (outGraph hG I L).Adj a₁.1 b'.1 at ha₁
-    change (outGraph hG I L).Adj a₃.1 b'.1 at ha₃
-    change (outGraph hG I L).Adj a₂.1 b'.1
+    let b' : {y : outSet A B I L | y.val ∈ B} := ⟨b, hbB⟩
+    change (outGraph hG I L).Adj a₁.val b'.val at ha₁
+    change (outGraph hG I L).Adj a₃.val b'.val at ha₃
+    change (outGraph hG I L).Adj a₂.val b'.val
     rw [outGraph_adj_iff hG I L hL] at ha₁ ha₃ ⊢
-    let x₁ : A := ⟨a₁.1.1, a₁.2⟩
-    let x₂ : A := ⟨a₂.1.1, a₂.2⟩
-    let x₃ : A := ⟨a₃.1.1, a₃.2⟩
+    let x₁ : A := ⟨a₁.val.val, a₁.property⟩
+    let x₂ : A := ⟨a₂.val.val, a₂.property⟩
+    let x₃ : A := ⟨a₃.val.val, a₃.property⟩
     have hx12 : x₁ ≤ x₂ := h12
     have hx23 : x₂ ≤ x₃ := h23
-    have hx_notI (a : {x : outSet A B I L | x.1 ∈ A}) (hne : a.1.1 ≠ L.1) :
-        (⟨a.1.1, a.2⟩ : A) ∉ I := by
-      rcases a.1.2 with hB | ⟨ax, hax_eq, hax_out⟩
-      · exact False.elim (Set.disjoint_left.mp hG.disjoint a.2 hB)
-      · have hax_eq' : ax = ⟨a.1.1, a.2⟩ := Subtype.ext hax_eq
+    have hx_notI (a : {x : outSet A B I L | x.val ∈ A}) (hne : a.val.val ≠ L.val) :
+        (⟨a.val.val, a.property⟩ : A) ∉ I := by
+      rcases a.val.property with hB | ⟨ax, hax_eq, hax_out⟩
+      · exact False.elim (Set.disjoint_left.mp hG.disjoint a.property hB)
+      · have hax_eq' : ax = ⟨a.val.val, a.property⟩ := Subtype.ext hax_eq
         rw [← hax_eq']
         exact hax_out.resolve_right fun heq ↦ hne (hax_eq.symm.trans (congrArg Subtype.val heq))
-    by_cases h2L : a₂.1.1 = L.1
+    by_cases h2L : a₂.val.val = L.val
     · simp only [h2L, ↓reduceIte]
-      by_cases h1L : a₁.1.1 = L.1
+      by_cases h1L : a₁.val.val = L.val
       · simp only [h1L, ↓reduceIte] at ha₁; exact ha₁
-      · by_cases h3L : a₃.1.1 = L.1
+      · by_cases h3L : a₃.val.val = L.val
         · simp only [h3L, ↓reduceIte] at ha₃; exact ha₃
         · simp only [h1L, h3L, ↓reduceIte] at ha₁ ha₃
           have hx2_eq : x₂ = L := Subtype.ext h2L
@@ -536,8 +543,8 @@ private lemma outGraph_isBiconvexOrdering {V : Type*} {G : SimpleGraph V} {A B :
           exact ⟨L, hL, hG.adj_of_le_of_le_left hx12 hx23 ha₁ ha₃⟩
     · simp only [h2L, ↓reduceIte]
       have hx2_out : x₂ ∉ I := hx_notI a₂ h2L
-      have ha₁' : ∃ u₁ : A, u₁ ≤ x₂ ∧ G.Adj u₁.1 b'.1.1 := by
-        by_cases h1L : a₁.1.1 = L.1
+      have ha₁' : ∃ u₁ : A, u₁ ≤ x₂ ∧ G.Adj u₁.val b'.val.val := by
+        by_cases h1L : a₁.val.val = L.val
         · simp only [h1L, ↓reduceIte] at ha₁
           obtain ⟨u₁, hu₁I, hu₁_adj⟩ := ha₁
           have hx1_eq : x₁ = L := Subtype.ext h1L
@@ -546,8 +553,8 @@ private lemma outGraph_isBiconvexOrdering {V : Type*} {G : SimpleGraph V} {A B :
           have hRx2 : R < x₂ := lt_of_not_ge fun hle ↦ hx2_out ⟨hx1L.le, hle⟩
           exact ⟨u₁, le_trans hu₁I.2 hRx2.le, hu₁_adj⟩
         · simp only [h1L, ↓reduceIte] at ha₁; exact ⟨x₁, hx12, ha₁⟩
-      have ha₃' : ∃ u₃ : A, x₂ ≤ u₃ ∧ G.Adj u₃.1 b'.1.1 := by
-        by_cases h3L : a₃.1.1 = L.1
+      have ha₃' : ∃ u₃ : A, x₂ ≤ u₃ ∧ G.Adj u₃.val b'.val.val := by
+        by_cases h3L : a₃.val.val = L.val
         · simp only [h3L, ↓reduceIte] at ha₃
           obtain ⟨u₃, hu₃I, hu₃_adj⟩ := ha₃
           have hx3_eq : x₃ = L := Subtype.ext h3L
@@ -560,17 +567,18 @@ private lemma outGraph_isBiconvexOrdering {V : Type*} {G : SimpleGraph V} {A B :
       exact hG.adj_of_le_of_le_left hu₁x hxu₃ hu₁_adj hu₃_adj
   · intro a haA
     refine ⟨fun b₁ hb₁ b₃ hb₃ b₂ ⟨h12, h23⟩ ↦ ?_⟩
-    let a' : {x : outSet A B I L | x.1 ∈ A} := ⟨a, haA⟩
-    change (outGraph hG I L).Adj a'.1 b₁.1 at hb₁
-    change (outGraph hG I L).Adj a'.1 b₃.1 at hb₃
-    change (outGraph hG I L).Adj a'.1 b₂.1
+    let a' : {x : outSet A B I L | x.val ∈ A} := ⟨a, haA⟩
+    change (outGraph hG I L).Adj a'.val b₁.val at hb₁
+    change (outGraph hG I L).Adj a'.val b₃.val at hb₃
+    change (outGraph hG I L).Adj a'.val b₂.val
     rw [outGraph_adj_iff hG I L hL] at hb₁ hb₃ ⊢
-    by_cases haL : a'.1.1 = L.1
+    by_cases haL : a'.val.val = L.val
     · simp only [haL, ↓reduceIte] at hb₁ hb₃ ⊢
       obtain ⟨u₁, hu₁I, hu₁_adj⟩ := hb₁
       obtain ⟨u₃, hu₃I, hu₃_adj⟩ := hb₃
       obtain ⟨bStar, hbStar⟩ := hBI
-      let bStar' : {y : outSet A B I L | y.1 ∈ B} := ⟨⟨bStar.1, Or.inl bStar.2⟩, bStar.2⟩
+      let bStar' : {y : outSet A B I L | y.val ∈ B} :=
+          ⟨⟨bStar.val, Or.inl bStar.property⟩, bStar.property⟩
       rcases le_total b₂ bStar' with hle | hge
       · exact ⟨u₁, hu₁I, hG.adj_of_le_of_le_right h12 hle hu₁_adj (hbStar u₁ hu₁I)⟩
       · exact ⟨u₃, hu₃I, hG.adj_of_le_of_le_right hge h23 (hbStar u₃ hu₃I) hu₃_adj⟩
@@ -593,18 +601,18 @@ private lemma not_mem_Icc_iff_lt_or_gt {A : Type*} [LinearOrder A] {L R a : A} :
 
 private lemma card_outA_lt {V : Type*} [Finite V] {G : SimpleGraph V} {A B : Set V}
     [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B) {L R : A} (hLR : L < R) :
-    Nat.card {x : outSet A B (Set.Icc L R) L | x.1 ∈ A} < Nat.card A := by
+    Nat.card {x : outSet A B (Set.Icc L R) L | x.val ∈ A} < Nat.card A := by
   let _ : Fintype V := Fintype.ofFinite V
   let _ : Fintype A := Fintype.ofFinite A
-  let _ : Fintype {x : outSet A B (Set.Icc L R) L | x.1 ∈ A} := Fintype.ofFinite _
+  let _ : Fintype {x : outSet A B (Set.Icc L R) L | x.val ∈ A} := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-  let f : {x : outSet A B (Set.Icc L R) L | x.1 ∈ A} → A := fun x ↦ ⟨x.1.1, x.2⟩
+  let f : {x : outSet A B (Set.Icc L R) L | x.val ∈ A} → A := fun x ↦ ⟨x.val.val, x.property⟩
   refine Fintype.card_lt_of_injective_of_notMem f
-    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : A ↦ a.1) h))) (b := R) ?_
+    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : A ↦ a.val) h))) (b := R) ?_
   rintro ⟨⟨⟨v, hv⟩, _⟩, hveq⟩
-  have hv_eq : v = R.1 := congrArg (fun a : A ↦ a.1) hveq
+  have hv_eq : v = R.val := congrArg (fun a : A ↦ a.val) hveq
   rcases hv with hB | ⟨a, ha_eq, ha_out | haL⟩
-  · exact Set.disjoint_left.mp hG.disjoint R.2 (hv_eq ▸ hB)
+  · exact Set.disjoint_left.mp hG.disjoint R.property (hv_eq ▸ hB)
   · have haR : a = R := Subtype.ext (ha_eq.trans hv_eq)
     rw [haR] at ha_out
     exact ha_out ⟨hLR.le, le_rfl⟩
@@ -613,19 +621,19 @@ private lemma card_outA_lt {V : Type*} [Finite V] {G : SimpleGraph V} {A B : Set
 
 private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} {A B : Set V}
     [Fintype B] [LinearOrder A] [LinearOrder B] (hG : G.IsBiconvexOrdering A B)
-    (hAdjA : ∀ a : A, ∃ b : B, G.Adj a.1 b.1) {L R : A} (hLR : L < R)
+    (hAdjA : ∀ a : A, ∃ b : B, G.Adj a.val b.val) {L R : A} (hLR : L < R)
     (hUnsplit : IsUnsplit G A B L R) {bStar : B}
-    (hbStar : ∀ a ∈ Set.Icc L R, G.Adj a.1 bStar.1)
-    (ordAout' : LinearOrder {x : outSet A B (Set.Icc L R) L | x.1 ∈ A})
+    (hbStar : ∀ a ∈ Set.Icc L R, G.Adj a.val bStar.val)
+    (ordAout' : LinearOrder {x : outSet A B (Set.Icc L R) L | x.val ∈ A})
     (hGout_S : @IsBiconvexSOrdering (outSet A B (Set.Icc L R) L)
-      (outGraph hG (Set.Icc L R) L) {x | x.1 ∈ A} {y | y.1 ∈ B}
+      (outGraph hG (Set.Icc L R) L) {x | x.val ∈ A} {y | y.val ∈ B}
       ordAout' (outOrderB A B (Set.Icc L R) L))
     (hGout_conn : (outGraph hG (Set.Icc L R) L).Connected)
     (ordI : LinearOrder (InnerVert (Set.Icc L R)))
-    (hordI_conv : ∀ b : B, (∃ a ∈ Set.Icc L R, G.Adj a.1 b.1) →
-      (∃ a ∈ Set.Icc L R, ¬ G.Adj a.1 b.1) →
+    (hordI_conv : ∀ b : B, (∃ a ∈ Set.Icc L R, G.Adj a.val b.val) →
+      (∃ a ∈ Set.Icc L R, ¬ G.Adj a.val b.val) →
       ∀ a₁ a₂ a₃ : InnerVert (Set.Icc L R), ordI.le a₁ a₂ → ordI.le a₂ a₃ →
-        G.Adj a₁.val.1 b.1 → G.Adj a₃.val.1 b.1 → G.Adj a₂.val.1 b.1)
+        G.Adj a₁.val.val b.val → G.Adj a₃.val.val b.val → G.Adj a₂.val.val b.val)
     (hordI_lt : ∀ a₁ a₂ : InnerVert (Set.Icc L R),
       IntervalLt G A B hAdjA a₁.val a₂.val → ordI.lt a₁ a₂) :
     ∃ (_ : LinearOrder A), G.IsBiconvexSOrdering A B := by
@@ -633,25 +641,25 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
   let I : Set A := Set.Icc L R
   have hL : L ∈ I := ⟨le_rfl, hLR.le⟩
   let Gout := outGraph hG I L
-  let Aout : Set (outSet A B I L) := {x | x.1 ∈ A}
-  let Bout : Set (outSet A B I L) := {y | y.1 ∈ B}
+  let Aout : Set (outSet A B I L) := {x | x.val ∈ A}
+  let Bout : Set (outSet A B I L) := {y | y.val ∈ B}
   let _ : Fintype Bout := Fintype.ofFinite Bout
   let instBout : LinearOrder Bout := outOrderB A B I L
   let instAout : LinearOrder Aout := ordAout'
   let instInner : LinearOrder (InnerVert I) := ordI
-  let L_out : Aout := ⟨⟨L.1, Or.inr ⟨L, rfl, Or.inr rfl⟩⟩, L.2⟩
+  let L_out : Aout := ⟨⟨L.val, Or.inr ⟨L, rfl, Or.inr rfl⟩⟩, L.property⟩
   let L_I : InnerVert I := ⟨L, hL⟩
   let glue : A → Aout ×ₗ InnerVert I := fun a ↦
-    toLex (⟨outProj hG I L a.1, by
+    toLex (⟨outProj hG I L a.val, by
       by_cases haI : a ∈ I
-      · rw [outProj_mem_I hG I L haI]; exact L.2
-      · rw [outProj_not_mem_I hG I L haI]; exact a.2⟩,
+      · rw [outProj_mem_I hG I L haI]; exact L.property
+      · rw [outProj_not_mem_I hG I L haI]; exact a.property⟩,
       if haI : a ∈ I then ⟨a, haI⟩ else L_I)
   have hfst_of_mem {a : A} (ha : a ∈ I) : (ofLex (glue a)).1 = L_out :=
     Subtype.ext (outProj_mem_I hG I L ha)
-  have hfst_val_notMem {a : A} (ha : a ∉ I) : (ofLex (glue a)).1.1.1 = a.1 :=
-    congrArg (fun z : outSet A B I L ↦ z.1) (outProj_not_mem_I hG I L ha)
-  have hfst_ne_notMem {a : A} (ha : a ∉ I) : (ofLex (glue a)).1.1.1 ≠ L.1 := fun heq ↦
+  have hfst_val_notMem {a : A} (ha : a ∉ I) : (ofLex (glue a)).1.val.val = a.val :=
+    congrArg (fun z : outSet A B I L ↦ z.val) (outProj_not_mem_I hG I L ha)
+  have hfst_ne_notMem {a : A} (ha : a ∉ I) : (ofLex (glue a)).1.val.val ≠ L.val := fun heq ↦
     ha (Subtype.ext ((hfst_val_notMem ha).symm.trans heq) ▸ hL)
   have hglue_inj : Function.Injective glue := by
     intro a₁ a₂ heq
@@ -660,35 +668,35 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
     by_cases h1 : a₁ ∈ I <;> by_cases h2 : a₂ ∈ I
     · simp only [glue, h1, h2, ↓reduceDIte] at hsnd
       exact congrArg InnerVert.val hsnd
-    · have h12 := (congrArg (fun x : Aout ↦ x.1.1) (hfst_of_mem h1).symm).trans
-        ((congrArg (fun x : Aout ↦ x.1.1) hfst).trans (hfst_val_notMem h2))
+    · have h12 := (congrArg (fun x : Aout ↦ x.val.val) (hfst_of_mem h1).symm).trans
+        ((congrArg (fun x : Aout ↦ x.val.val) hfst).trans (hfst_val_notMem h2))
       exact False.elim (h2 (Subtype.ext h12.symm ▸ hL))
     · have h12 := (hfst_val_notMem h1).symm.trans
-        ((congrArg (fun x : Aout ↦ x.1.1) hfst).trans
-          (congrArg (fun x : Aout ↦ x.1.1) (hfst_of_mem h2)))
+        ((congrArg (fun x : Aout ↦ x.val.val) hfst).trans
+          (congrArg (fun x : Aout ↦ x.val.val) (hfst_of_mem h2)))
       exact False.elim (h1 (Subtype.ext h12 ▸ hL))
     · exact Subtype.ext ((hfst_val_notMem h1).symm.trans
-        ((congrArg (fun x : Aout ↦ x.1.1) hfst).trans (hfst_val_notMem h2)))
+        ((congrArg (fun x : Aout ↦ x.val.val) hfst).trans (hfst_val_notMem h2)))
   have hadj_out_of_mem {a : A} (ha : a ∈ I) (y : Bout) :
-      Gout.Adj (ofLex (glue a)).1.1 y.1 ↔ ∃ a' ∈ I, G.Adj a'.1 y.1.1 := by
+      Gout.Adj (ofLex (glue a)).1.val y.val ↔ ∃ a' ∈ I, G.Adj a'.val y.val.val := by
     rw [outGraph_adj_iff hG I L hL (ofLex (glue a)).1 y]
-    have hL_eq : (ofLex (glue a)).1.1.1 = L.1 :=
-      congrArg (fun x : Aout ↦ x.1.1) (hfst_of_mem ha)
+    have hL_eq : (ofLex (glue a)).1.val.val = L.val :=
+      congrArg (fun x : Aout ↦ x.val.val) (hfst_of_mem ha)
     simp only [hL_eq, ↓reduceIte]
   have hadj_out_of_notMem {a : A} (ha : a ∉ I) (y : Bout) :
-      Gout.Adj (ofLex (glue a)).1.1 y.1 ↔ G.Adj a.1 y.1.1 := by
-    have hne : a.1 ≠ L.1 := fun heq ↦ ha (Subtype.ext heq ▸ hL)
+      Gout.Adj (ofLex (glue a)).1.val y.val ↔ G.Adj a.val y.val.val := by
+    have hne : a.val ≠ L.val := fun heq ↦ ha (Subtype.ext heq ▸ hL)
     rw [outGraph_adj_iff hG I L hL (ofLex (glue a)).1 y, hfst_val_notMem ha]
     simp only [hne, ↓reduceIte]
-  have hadj_out_L (y : Bout) : Gout.Adj L_out.1 y.1 ↔ ∃ a' ∈ I, G.Adj a'.1 y.1.1 := by
+  have hadj_out_L (y : Bout) : Gout.Adj L_out.val y.val ↔ ∃ a' ∈ I, G.Adj a'.val y.val.val := by
     rw [outGraph_adj_iff hG I L hL L_out y]
     simp only [L_out, ↓reduceIte]
-  have h_conv : ∀ b₀ : B, ∀ a₁ a₃ : A, G.Adj a₁.1 b₀.1 → G.Adj a₃.1 b₀.1 →
-      ∀ a₂ : A, glue a₁ ≤ glue a₂ → glue a₂ ≤ glue a₃ → G.Adj a₂.1 b₀.1 := by
+  have h_conv : ∀ b₀ : B, ∀ a₁ a₃ : A, G.Adj a₁.val b₀.val → G.Adj a₃.val b₀.val →
+      ∀ a₂ : A, glue a₁ ≤ glue a₂ → glue a₂ ≤ glue a₃ → G.Adj a₂.val b₀.val := by
     intro b₀ a₁ a₃ ha₁ ha₃ a₂ h12 h23
-    let b_out : Bout := ⟨⟨b₀.1, Or.inl b₀.2⟩, b₀.2⟩
-    by_cases h_strict : (∃ a ∈ I, G.Adj a.1 b₀.1) ∧ (∃ a ∈ I, ¬ G.Adj a.1 b₀.1)
-    · have hnot_out : ∀ a ∉ I, ¬ G.Adj a.1 b₀.1 := fun a ha_out hab ↦ by
+    let b_out : Bout := ⟨⟨b₀.val, Or.inl b₀.property⟩, b₀.property⟩
+    by_cases h_strict : (∃ a ∈ I, G.Adj a.val b₀.val) ∧ (∃ a ∈ I, ¬ G.Adj a.val b₀.val)
+    · have hnot_out : ∀ a ∉ I, ¬ G.Adj a.val b₀.val := fun a ha_out hab ↦ by
         rcases hUnsplit b₀ with hdisj | hfull | hout
         · obtain ⟨x, hxI, hx⟩ := h_strict.1; exact hdisj x hxI.1 hxI.2 hx
         · obtain ⟨x, hxI, hx⟩ := h_strict.2; exact hx (hfull x hxI.1 hxI.2)
@@ -702,10 +710,10 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
           · rw [hfst_of_mem ha₁I] at hlt1; rw [hfst_of_mem ha₃I] at hlt2
             exact lt_irrefl _ (lt_trans hlt1 hlt2)
           · have h2_val := (hfst_val_notMem hnot).symm.trans
-              (congrArg (fun x : Aout ↦ x.1.1) (heq2.trans (hfst_of_mem ha₃I)))
+              (congrArg (fun x : Aout ↦ x.val.val) (heq2.trans (hfst_of_mem ha₃I)))
             exact hnot (Subtype.ext h2_val ▸ hL)
         · have h2_val := (hfst_val_notMem hnot).symm.trans
-            (congrArg (fun x : Aout ↦ x.1.1) (heq1.symm.trans (hfst_of_mem ha₁I)))
+            (congrArg (fun x : Aout ↦ x.val.val) (heq1.symm.trans (hfst_of_mem ha₁I)))
           exact hnot (Subtype.ext h2_val ▸ hL)
       have ha_le_I {x y : A} (hx : x ∈ I) (hy : y ∈ I) (hxy : glue x ≤ glue y) :
           ordI.le ⟨x, hx⟩ ⟨y, hy⟩ := by
@@ -715,38 +723,39 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
       exact hordI_conv b₀ h_strict.1 h_strict.2 ⟨a₁, ha₁I⟩ ⟨a₂, ha₂I⟩ ⟨a₃, ha₃I⟩
         (ha_le_I ha₁I ha₂I h12) (ha_le_I ha₂I ha₃I h23) ha₁ ha₃
     · by_cases ha₂I : a₂ ∈ I
-      · by_cases h_full : ∀ a ∈ I, G.Adj a.1 b₀.1
+      · by_cases h_full : ∀ a ∈ I, G.Adj a.val b₀.val
         · exact h_full a₂ ha₂I
-        · have hnone_I : ∀ a ∈ I, ¬ G.Adj a.1 b₀.1 := fun a haI hab ↦
+        · have hnone_I : ∀ a ∈ I, ¬ G.Adj a.val b₀.val := fun a haI hab ↦
             h_strict ⟨⟨a, haI, hab⟩, by push Not at h_full; exact h_full⟩
           have ha₁_notI : a₁ ∉ I := fun h1 ↦ hnone_I a₁ h1 ha₁
           have ha₃_notI : a₃ ∉ I := fun h3 ↦ hnone_I a₃ h3 ha₃
           have h1_adj := (hadj_out_of_notMem ha₁_notI b_out).mpr ha₁
           have h3_adj := (hadj_out_of_notMem ha₃_notI b_out).mpr ha₃
-          have h2_adj : Gout.Adj L_out.1 b_out.1 := by
+          have h2_adj : Gout.Adj L_out.val b_out.val := by
             rw [← hfst_of_mem ha₂I]
             exact hGout_S.isBiconvexOrdering.adj_of_le_of_le_left
               (Prod.Lex.le_iff.mp h12 |>.elim le_of_lt fun h ↦ h.1.le)
               (Prod.Lex.le_iff.mp h23 |>.elim le_of_lt fun h ↦ h.1.le) h1_adj h3_adj
           obtain ⟨a, haI, ha_adj⟩ := (hadj_out_L b_out).mp h2_adj
           exact False.elim (hnone_I a haI ha_adj)
-      · have h_adj_out (a : A) (ha : G.Adj a.1 b₀.1) : Gout.Adj (ofLex (glue a)).1.1 b_out.1 := by
+      · have h_adj_out (a : A) (ha : G.Adj a.val b₀.val) : Gout.Adj (ofLex
+          (glue a)).1.val b_out.val := by
           by_cases haI : a ∈ I
           · exact (hadj_out_of_mem haI b_out).mpr ⟨a, haI, ha⟩
           · exact (hadj_out_of_notMem haI b_out).mpr ha
-        have h2_adj : Gout.Adj (ofLex (glue a₂)).1.1 b_out.1 :=
+        have h2_adj : Gout.Adj (ofLex (glue a₂)).1.val b_out.val :=
           hGout_S.isBiconvexOrdering.adj_of_le_of_le_left
             (Prod.Lex.le_iff.mp h12 |>.elim le_of_lt fun h ↦ h.1.le)
             (Prod.Lex.le_iff.mp h23 |>.elim le_of_lt fun h ↦ h.1.le)
             (h_adj_out a₁ ha₁) (h_adj_out a₃ ha₃)
         exact (hadj_out_of_notMem ha₂I b_out).mp h2_adj
-  have hAdj_out : ∀ a : Aout, ∃ b : Bout, Gout.Adj a.1 b.1 := fun a ↦
+  have hAdj_out : ∀ a : Aout, ∃ b : Bout, Gout.Adj a.val b.val := fun a ↦
     let ⟨b, hbB, hadj⟩ := hGout_S.isBiconvexOrdering.1.exists_adj_mem_right_of_connected hGout_conn
-      ⟨⟨bStar.1, Or.inl bStar.2⟩, bStar.2⟩ a.2
+      ⟨⟨bStar.val, Or.inl bStar.property⟩, bStar.property⟩ a.property
     ⟨⟨b, hbB⟩, hadj⟩
   have hlt_out := (isBiconvexSOrdering_iff_forall_intervalLt hAdj_out instAout
     hGout_S.isBiconvexOrdering).mp hGout_S
-  let toB (y : Bout) : B := ⟨y.1.1, y.2⟩
+  let toB (y : Bout) : B := ⟨y.val.val, y.property⟩
   have h_lt : ∀ a₁ a₂ : A, IntervalLt G A B hAdjA a₁ a₂ → glue a₁ < glue a₂ := by
     intro a₁ a₂ h12
     by_cases h1 : a₁ ∈ I <;> by_cases h2 : a₂ ∈ I
@@ -754,10 +763,11 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
       simp only [glue, h1, h2, ↓reduceDIte]
       exact hordI_lt ⟨a₁, h1⟩ ⟨a₂, h2⟩ h12
     · refine Prod.Lex.lt_iff.mpr (Or.inl (hlt_out ⟨?_, ?_⟩))
-      · have hb₁_out := (hadj_out_of_mem h1 ⟨⟨(minNbr G A B hAdjA a₁).1,
-          Or.inl (minNbr G A B hAdjA a₁).2⟩, (minNbr G A B hAdjA a₁).2⟩).mpr
+      · have hb₁_out := (hadj_out_of_mem h1 ⟨⟨(minNbr G A B hAdjA a₁).val,
+          Or.inl (minNbr G A B hAdjA a₁).property⟩, (minNbr G A B hAdjA a₁).property⟩).mpr
           ⟨a₁, h1, adj_minNbr hAdjA a₁⟩
-        have hmin₂_G : G.Adj a₂.1 (toB (minNbr Gout Aout Bout hAdj_out (ofLex (glue a₂)).1)).1 :=
+        have hmin₂_G : G.Adj a₂.val (toB (minNbr Gout Aout Bout hAdj_out (ofLex
+            (glue a₂)).1)).val :=
           (hadj_out_of_notMem h2 _).mp (adj_minNbr hAdj_out (ofLex (glue a₂)).1)
         have h1_le : toB (minNbr Gout Aout Bout hAdj_out (ofLex (glue a₁)).1) ≤
             minNbr G A B hAdjA a₁ :=
@@ -771,18 +781,19 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
         have hmax_le_r2 : bStar_max < maxNbr G A B hAdjA a₂ := by
           by_contra hge; push Not at hge
           let r₂ : B := maxNbr G A B hAdjA a₂
-          have hr₂_aStar : G.Adj aStar.1 r₂.1 := adj_of_minNbr_le_le_maxNbr hG hAdjA
+          have hr₂_aStar : G.Adj aStar.val r₂.val := adj_of_minNbr_le_le_maxNbr hG hAdjA
             (le_trans (minNbr_le_of_adj hAdjA (hbStar aStar haStar_I))
               (le_trans (le_maxNbr_of_adj hAdjA (hbStar a₁ h1)) h12.2.le))
             (le_trans hge (le_maxNbr_of_adj hAdjA haStar_adj))
-          have hr₂_not_a₁ : ¬ G.Adj a₁.1 r₂.1 := fun hadj ↦
+          have hr₂_not_a₁ : ¬ G.Adj a₁.val r₂.val := fun hadj ↦
             lt_irrefl r₂ (lt_of_le_of_lt (le_maxNbr_of_adj hAdjA hadj) h12.2)
           rcases hUnsplit r₂ with hdisj | hfull | hout
           · exact hdisj aStar haStar_I.1 haStar_I.2 hr₂_aStar
           · exact hr₂_not_a₁ (hfull a₁ h1.1 h1.2)
           · exact hout a₂ (not_mem_Icc_iff_lt_or_gt.mp h2) (adj_maxNbr hAdjA a₂)
-        have hr₂_out := (hadj_out_of_notMem h2 ⟨⟨(maxNbr G A B hAdjA a₂).1,
-          Or.inl (maxNbr G A B hAdjA a₂).2⟩, (maxNbr G A B hAdjA a₂).2⟩).mpr (adj_maxNbr hAdjA a₂)
+        have hr₂_out := (hadj_out_of_notMem h2 ⟨⟨(maxNbr G A B hAdjA a₂).val,
+          Or.inl (maxNbr G A B hAdjA a₂).property⟩, (maxNbr G A B hAdjA a₂).property⟩).mpr
+              (adj_maxNbr hAdjA a₂)
         exact lt_of_lt_of_le hmax_le_r2 (le_maxNbr_of_adj hAdj_out hr₂_out)
     · refine Prod.Lex.lt_iff.mpr (Or.inl (hlt_out ⟨?_, ?_⟩))
       · obtain ⟨aStar, haStar_I, haStar_adj⟩ :=
@@ -791,23 +802,25 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
         have hl1_lt_min : minNbr G A B hAdjA a₁ < bStar_min := by
           by_contra hge; push Not at hge
           let l₁ : B := minNbr G A B hAdjA a₁
-          have hl₁_aStar : G.Adj aStar.1 l₁.1 := adj_of_minNbr_le_le_maxNbr hG hAdjA
+          have hl₁_aStar : G.Adj aStar.val l₁.val := adj_of_minNbr_le_le_maxNbr hG hAdjA
             (le_trans (minNbr_le_of_adj hAdjA haStar_adj) hge)
             (le_trans h12.1.le (le_trans (minNbr_le_of_adj hAdjA (hbStar a₂ h2))
               (le_maxNbr_of_adj hAdjA (hbStar aStar haStar_I))))
-          have hl₁_not_a₂ : ¬ G.Adj a₂.1 l₁.1 := fun hadj ↦
+          have hl₁_not_a₂ : ¬ G.Adj a₂.val l₁.val := fun hadj ↦
             lt_irrefl l₁ (lt_of_lt_of_le h12.1 (minNbr_le_of_adj hAdjA hadj))
           rcases hUnsplit l₁ with hdisj | hfull | hout
           · exact hdisj aStar haStar_I.1 haStar_I.2 hl₁_aStar
           · exact hl₁_not_a₂ (hfull a₂ h2.1 h2.2)
           · exact hout a₁ (not_mem_Icc_iff_lt_or_gt.mp h1) (adj_minNbr hAdjA a₁)
-        have hl₁_out := (hadj_out_of_notMem h1 ⟨⟨(minNbr G A B hAdjA a₁).1,
-          Or.inl (minNbr G A B hAdjA a₁).2⟩, (minNbr G A B hAdjA a₁).2⟩).mpr (adj_minNbr hAdjA a₁)
+        have hl₁_out := (hadj_out_of_notMem h1 ⟨⟨(minNbr G A B hAdjA a₁).val,
+          Or.inl (minNbr G A B hAdjA a₁).property⟩, (minNbr G A B hAdjA a₁).property⟩).mpr
+              (adj_minNbr hAdjA a₁)
         exact lt_of_le_of_lt (minNbr_le_of_adj hAdj_out hl₁_out) hl1_lt_min
-      · have hb₂_out := (hadj_out_of_mem h2 ⟨⟨(maxNbr G A B hAdjA a₂).1,
-          Or.inl (maxNbr G A B hAdjA a₂).2⟩, (maxNbr G A B hAdjA a₂).2⟩).mpr
+      · have hb₂_out := (hadj_out_of_mem h2 ⟨⟨(maxNbr G A B hAdjA a₂).val,
+          Or.inl (maxNbr G A B hAdjA a₂).property⟩, (maxNbr G A B hAdjA a₂).property⟩).mpr
           ⟨a₂, h2, adj_maxNbr hAdjA a₂⟩
-        have hmax₁_G : G.Adj a₁.1 (toB (maxNbr Gout Aout Bout hAdj_out (ofLex (glue a₁)).1)).1 :=
+        have hmax₁_G : G.Adj a₁.val (toB (maxNbr Gout Aout Bout hAdj_out (ofLex
+            (glue a₁)).1)).val :=
           (hadj_out_of_notMem h1 _).mp (adj_maxNbr hAdj_out (ofLex (glue a₁)).1)
         have h2_ge : maxNbr G A B hAdjA a₂ ≤
             toB (maxNbr Gout Aout Bout hAdj_out (ofLex (glue a₂)).1) :=
@@ -816,9 +829,11 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
           toB (maxNbr Gout Aout Bout hAdj_out (ofLex (glue a₂)).1)
         exact lt_of_lt_of_le (lt_of_le_of_lt (le_maxNbr_of_adj hAdjA hmax₁_G) h12.2) h2_ge
     · refine Prod.Lex.lt_iff.mpr (Or.inl (hlt_out ⟨?_, ?_⟩))
-      · have hb₁_out := (hadj_out_of_notMem h1 ⟨⟨(minNbr G A B hAdjA a₁).1,
-          Or.inl (minNbr G A B hAdjA a₁).2⟩, (minNbr G A B hAdjA a₁).2⟩).mpr (adj_minNbr hAdjA a₁)
-        have hmin₂_G : G.Adj a₂.1 (toB (minNbr Gout Aout Bout hAdj_out (ofLex (glue a₂)).1)).1 :=
+      · have hb₁_out := (hadj_out_of_notMem h1 ⟨⟨(minNbr G A B hAdjA a₁).val,
+          Or.inl (minNbr G A B hAdjA a₁).property⟩, (minNbr G A B hAdjA a₁).property⟩).mpr
+              (adj_minNbr hAdjA a₁)
+        have hmin₂_G : G.Adj a₂.val (toB (minNbr Gout Aout Bout hAdj_out (ofLex
+            (glue a₂)).1)).val :=
           (hadj_out_of_notMem h2 _).mp (adj_minNbr hAdj_out (ofLex (glue a₂)).1)
         have h1_le : toB (minNbr Gout Aout Bout hAdj_out (ofLex (glue a₁)).1) ≤
             minNbr G A B hAdjA a₁ :=
@@ -826,9 +841,11 @@ private lemma glue_biconvexSOrdering {V : Type*} [Finite V] {G : SimpleGraph V} 
         change toB (minNbr Gout Aout Bout hAdj_out (ofLex (glue a₁)).1) <
           toB (minNbr Gout Aout Bout hAdj_out (ofLex (glue a₂)).1)
         exact lt_of_le_of_lt h1_le (lt_of_lt_of_le h12.1 (minNbr_le_of_adj hAdjA hmin₂_G))
-      · have hb₂_out := (hadj_out_of_notMem h2 ⟨⟨(maxNbr G A B hAdjA a₂).1,
-          Or.inl (maxNbr G A B hAdjA a₂).2⟩, (maxNbr G A B hAdjA a₂).2⟩).mpr (adj_maxNbr hAdjA a₂)
-        have hmax₁_G : G.Adj a₁.1 (toB (maxNbr Gout Aout Bout hAdj_out (ofLex (glue a₁)).1)).1 :=
+      · have hb₂_out := (hadj_out_of_notMem h2 ⟨⟨(maxNbr G A B hAdjA a₂).val,
+          Or.inl (maxNbr G A B hAdjA a₂).property⟩, (maxNbr G A B hAdjA a₂).property⟩).mpr
+              (adj_maxNbr hAdjA a₂)
+        have hmax₁_G : G.Adj a₁.val (toB (maxNbr Gout Aout Bout hAdj_out (ofLex
+            (glue a₁)).1)).val :=
           (hadj_out_of_notMem h1 _).mp (adj_maxNbr hAdj_out (ofLex (glue a₁)).1)
         have h2_ge : maxNbr G A B hAdjA a₂ ≤
             toB (maxNbr Gout Aout Bout hAdj_out (ofLex (glue a₂)).1) :=
@@ -859,10 +876,10 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
     by_cases hSubA : Subsingleton A
     · refine ⟨‹LinearOrder A›, (isBiconvexSOrdering_iff).mpr ⟨hG, fun a₁ a₂ _ _ ha _ _ _ ↦
         False.elim (ne_of_lt ha (Subsingleton.elim a₁ a₂))⟩⟩
-    have hNonemptyB : B.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hB ↦
-      hEmptyB ⟨fun b ↦ Set.mem_empty_iff_false b.1 |>.mp (hB ▸ b.2)⟩
-    have hAdjA : ∀ a : A, ∃ b : B, G.Adj a.1 b.1 := fun a ↦
-      let ⟨b, hbB, hadj⟩ := hG.1.exists_adj_mem_right_of_connected hconn hNonemptyB a.2
+    have hNonemptyB : B.Nonempty := Set.ne_empty_iff_nonempty.mp fun hB ↦
+      hEmptyB ⟨fun b ↦ Set.mem_empty_iff_false b.val |>.mp (hB ▸ b.property)⟩
+    have hAdjA : ∀ a : A, ∃ b : B, G.Adj a.val b.val := fun a ↦
+      let ⟨b, hbB, hadj⟩ := hG.1.exists_adj_mem_right_of_connected hconn hNonemptyB a.property
       ⟨⟨b, hbB⟩, hadj⟩
     let _ : Fintype V := Fintype.ofFinite V
     let _ : Fintype A := Fintype.ofFinite A
@@ -877,12 +894,12 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
         exact hNotAll ⟨⟨Set.mem_univ L, fun a _ ↦ (hnone a).1⟩,
           ⟨Set.mem_univ R, fun a _ ↦ (hnone a).2⟩⟩
       obtain ⟨a₀, ha₀_out⟩ := ha₀_ex
-      have hBI_ex : ∃ b : B, ∀ a ∈ I, G.Adj a.1 b.1 :=
+      have hBI_ex : ∃ b : B, ∀ a ∈ I, G.Adj a.val b.val :=
         exists_common_adj_of_isUnsplit hG hconn hLR hUnsplit hNotAll
       -- Step A: Apply IH to the outer contracted graph `outGraph`
       let Gout := outGraph hG I L
-      let Aout : Set (outSet A B I L) := {x | x.1 ∈ A}
-      let Bout : Set (outSet A B I L) := {y | y.1 ∈ B}
+      let Aout : Set (outSet A B I L) := {x | x.val ∈ A}
+      let Bout : Set (outSet A B I L) := {y | y.val ∈ B}
       let ordAout := outOrderA A B I L
       let ordBout := outOrderB A B I L
       have hGout_bic := outGraph_isBiconvexOrdering hG hLR hBI_ex
@@ -892,7 +909,7 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
         @ih (Nat.card Aout) hcard_out (outSet A B I L) (Fintype.finite inferInstance) Gout
           Aout Bout ordAout ordBout rfl hGout_bic hGout_conn
       -- Step B: Analyze B_I, B_strict, B_L, B_R, I_L, I_R, I_mid
-      let BI : Set B := {b : B | ∀ a ∈ I, G.Adj a.1 b.1}
+      let BI : Set B := {b : B | ∀ a ∈ I, G.Adj a.val b.val}
       let BIfin : Finset B := Finset.univ.filter fun b : B ↦ b ∈ BI
       have hBIfin : BIfin.Nonempty :=
         let ⟨b, hb⟩ := hBI_ex
@@ -905,7 +922,7 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
         Finset.min'_le BIfin b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩)
       have hle_rStar : ∀ b ∈ BI, b ≤ rStar := fun b hb ↦
         Finset.le_max' BIfin b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩)
-      let Bstrict : Set B := {b : B | (∃ a ∈ I, G.Adj a.1 b.1) ∧ b ∉ BI}
+      let Bstrict : Set B := {b : B | (∃ a ∈ I, G.Adj a.val b.val) ∧ b ∉ BI}
       have hBstrict_split : ∀ b ∈ Bstrict, b < lStar ∨ rStar < b := by
         intro b ⟨_, hb_not⟩
         rcases lt_or_ge b lStar with h1 | h1
@@ -916,10 +933,10 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
               hG.adj_of_le_of_le_right h1 h2 (hlStar_mem a ha) (hrStar_mem a ha))
       let BL : Set B := {b : B | b ∈ Bstrict ∧ b < lStar}
       let BR : Set B := {b : B | b ∈ Bstrict ∧ rStar < b}
-      let IL : Set A := {a : A | a ∈ I ∧ ∃ b ∈ BL, G.Adj a.1 b.1}
-      let IR : Set A := {a : A | a ∈ I ∧ ∃ b ∈ BR, G.Adj a.1 b.1}
+      let IL : Set A := {a : A | a ∈ I ∧ ∃ b ∈ BL, G.Adj a.val b.val}
+      let IR : Set A := {a : A | a ∈ I ∧ ∃ b ∈ BR, G.Adj a.val b.val}
       let Imid : Set A := {a : A | a ∈ I ∧ a ∉ IL ∧ a ∉ IR}
-      have hImid_adj : ∀ a ∈ Imid, ∀ b : B, G.Adj a.1 b.1 ↔ b ∈ BI := by
+      have hImid_adj : ∀ a ∈ Imid, ∀ b : B, G.Adj a.val b.val ↔ b ∈ BI := by
         intro a ⟨haI, haL, haR⟩ b
         refine ⟨fun hab ↦ ?_, fun hb ↦ hb a haI⟩
         by_contra hb_not
@@ -929,9 +946,9 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
         · exact haR ⟨haI, b, ⟨hbS, hgt⟩, hab⟩
       -- Step C: Construct `ordI : LinearOrder (InnerVert I)`
       have h_ordI_ex : ∃ ordI : LinearOrder (InnerVert I),
-          (∀ b : B, (∃ a ∈ I, G.Adj a.1 b.1) → (∃ a ∈ I, ¬ G.Adj a.1 b.1) →
+          (∀ b : B, (∃ a ∈ I, G.Adj a.val b.val) → (∃ a ∈ I, ¬ G.Adj a.val b.val) →
             ∀ a₁ a₂ a₃ : InnerVert I, ordI.le a₁ a₂ → ordI.le a₂ a₃ →
-              G.Adj a₁.val.1 b.1 → G.Adj a₃.val.1 b.1 → G.Adj a₂.val.1 b.1) ∧
+              G.Adj a₁.val.val b.val → G.Adj a₃.val.val b.val → G.Adj a₂.val.val b.val) ∧
           (∀ a₁ a₂ : InnerVert I, IntervalLt G A B hAdjA a₁.val a₂.val → ordI.lt a₁ a₂) := by
         by_cases hInt : (IL ∩ IR).Nonempty
         · obtain ⟨aMid, haMidL, haMidR⟩ := hInt
@@ -942,75 +959,75 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
           let B₀ : Set S₀ := Subtype.val ⁻¹' B
           have hG₀_bic : @IsBiconvexOrdering S₀ G₀ A₀ B₀
               restrictSetLinearOrder restrictSetLinearOrder := hG.induce S₀
-          have hS₀_A_iff (x : S₀) : x ∈ A₀ ↔ ∃ a ∈ I₀, a.1 = x.1 := by
+          have hS₀_A_iff (x : S₀) : x ∈ A₀ ↔ ∃ a ∈ I₀, a.val = x.val := by
             refine ⟨fun hxA ↦ ?_, fun ⟨a, _, haeq⟩ ↦ ?_⟩
-            · rcases x.2 with ⟨a, haI₀, haeq⟩ | ⟨b, _, hbeq⟩
+            · rcases x.property with ⟨a, haI₀, haeq⟩ | ⟨b, _, hbeq⟩
               · exact ⟨a, haI₀, haeq⟩
-              · exact False.elim (Set.disjoint_left.mp hG.disjoint hxA (hbeq ▸ b.2))
-            · change x.1 ∈ A; rw [← haeq]; exact a.2
-          have hS₀_B_iff (y : S₀) : y ∈ B₀ ↔ ∃ b ∈ Bstrict, b.1 = y.1 := by
+              · exact False.elim (Set.disjoint_left.mp hG.disjoint hxA (hbeq ▸ b.property))
+            · change x.val ∈ A; rw [← haeq]; exact a.property
+          have hS₀_B_iff (y : S₀) : y ∈ B₀ ↔ ∃ b ∈ Bstrict, b.val = y.val := by
             refine ⟨fun hxB ↦ ?_, fun ⟨b, _, hbeq⟩ ↦ ?_⟩
-            · rcases y.2 with ⟨a, _, haeq⟩ | ⟨b, hbS, hbeq⟩
-              · exact False.elim (Set.disjoint_left.mp hG.disjoint (haeq ▸ a.2) hxB)
+            · rcases y.property with ⟨a, _, haeq⟩ | ⟨b, hbS, hbeq⟩
+              · exact False.elim (Set.disjoint_left.mp hG.disjoint (haeq ▸ a.property) hxB)
               · exact ⟨b, hbS, hbeq⟩
-            · change y.1 ∈ B; rw [← hbeq]; exact b.2
+            · change y.val ∈ B; rw [← hbeq]; exact b.property
           have hG₀_conn : G₀.Connected := by
             have haMid_I₀ : aMid ∈ I₀ := Or.inl haMidL
-            let v₀ : S₀ := ⟨aMid.1, Or.inl ⟨aMid, haMid_I₀, rfl⟩⟩
+            let v₀ : S₀ := ⟨aMid.val, Or.inl ⟨aMid, haMid_I₀, rfl⟩⟩
             have : Nonempty S₀ := ⟨v₀⟩
             obtain ⟨b₀L, hb₀L, hadj₀L⟩ := haMidL.2
             obtain ⟨b₀R, hb₀R, hadj₀R⟩ := haMidR.2
-            let w₀L : S₀ := ⟨b₀L.1, Or.inr ⟨b₀L, hb₀L.1, rfl⟩⟩
-            let w₀R : S₀ := ⟨b₀R.1, Or.inr ⟨b₀R, hb₀R.1, rfl⟩⟩
+            let w₀L : S₀ := ⟨b₀L.val, Or.inr ⟨b₀L, hb₀L.1, rfl⟩⟩
+            let w₀R : S₀ := ⟨b₀R.val, Or.inr ⟨b₀R, hb₀R.1, rfl⟩⟩
             have hBL_reach : ∀ b ∈ BL, ∀ hbS : b ∈ Bstrict,
-                G₀.Reachable ⟨b.1, Or.inr ⟨b, hbS, rfl⟩⟩ v₀ := by
+                G₀.Reachable ⟨b.val, Or.inr ⟨b, hbS, rfl⟩⟩ v₀ := by
               intro b hbL hbS
-              let vb : S₀ := ⟨b.1, Or.inr ⟨b, hbS, rfl⟩⟩
+              let vb : S₀ := ⟨b.val, Or.inr ⟨b, hbS, rfl⟩⟩
               rcases le_total b b₀L with hle | hge
               · obtain ⟨a₁, ha₁I, ha₁b⟩ := hbS.1
                 have ha₁_I₀ : a₁ ∈ I₀ := Or.inl ⟨ha₁I, b, hbL, ha₁b⟩
-                let va₁ : S₀ := ⟨a₁.1, Or.inl ⟨a₁, ha₁_I₀, rfl⟩⟩
-                have ha₁_b₀L : G.Adj a₁.1 b₀L.1 := hG.adj_of_le_of_le_right hle hb₀L.2.le
+                let va₁ : S₀ := ⟨a₁.val, Or.inl ⟨a₁, ha₁_I₀, rfl⟩⟩
+                have ha₁_b₀L : G.Adj a₁.val b₀L.val := hG.adj_of_le_of_le_right hle hb₀L.2.le
                   ha₁b (hlStar_mem a₁ ha₁I)
                 have h1 : G₀.Adj vb va₁ := ha₁b.symm
                 have h2 : G₀.Adj va₁ w₀L := ha₁_b₀L
                 have h3 : G₀.Adj w₀L v₀ := hadj₀L.symm
                 exact h1.reachable.trans (h2.reachable.trans h3.reachable)
-              · have haMid_b : G.Adj aMid.1 b.1 := hG.adj_of_le_of_le_right hge hbL.2.le
+              · have haMid_b : G.Adj aMid.val b.val := hG.adj_of_le_of_le_right hge hbL.2.le
                   hadj₀L (hlStar_mem aMid haMidL.1)
                 have hadj : G₀.Adj vb v₀ := haMid_b.symm
                 exact hadj.reachable
             have hBR_reach : ∀ b ∈ BR, ∀ hbS : b ∈ Bstrict,
-                G₀.Reachable ⟨b.1, Or.inr ⟨b, hbS, rfl⟩⟩ v₀ := by
+                G₀.Reachable ⟨b.val, Or.inr ⟨b, hbS, rfl⟩⟩ v₀ := by
               intro b hbR hbS
-              let vb : S₀ := ⟨b.1, Or.inr ⟨b, hbS, rfl⟩⟩
+              let vb : S₀ := ⟨b.val, Or.inr ⟨b, hbS, rfl⟩⟩
               rcases le_total b₀R b with hle | hge
               · obtain ⟨a₁, ha₁I, ha₁b⟩ := hbS.1
                 have ha₁_I₀ : a₁ ∈ I₀ := Or.inr ⟨ha₁I, b, hbR, ha₁b⟩
-                let va₁ : S₀ := ⟨a₁.1, Or.inl ⟨a₁, ha₁_I₀, rfl⟩⟩
-                have ha₁_b₀R : G.Adj a₁.1 b₀R.1 := hG.adj_of_le_of_le_right hb₀R.2.le hle
+                let va₁ : S₀ := ⟨a₁.val, Or.inl ⟨a₁, ha₁_I₀, rfl⟩⟩
+                have ha₁_b₀R : G.Adj a₁.val b₀R.val := hG.adj_of_le_of_le_right hb₀R.2.le hle
                   (hrStar_mem a₁ ha₁I) ha₁b
                 have h1 : G₀.Adj vb va₁ := ha₁b.symm
                 have h2 : G₀.Adj va₁ w₀R := ha₁_b₀R
                 have h3 : G₀.Adj w₀R v₀ := hadj₀R.symm
                 exact h1.reachable.trans (h2.reachable.trans h3.reachable)
-              · have haMid_b : G.Adj aMid.1 b.1 := hG.adj_of_le_of_le_right hbR.2.le hge
+              · have haMid_b : G.Adj aMid.val b.val := hG.adj_of_le_of_le_right hbR.2.le hge
                   (hrStar_mem aMid haMidR.1) hadj₀R
                 have hadj : G₀.Adj vb v₀ := haMid_b.symm
                 exact hadj.reachable
             have hAll_reach : ∀ x : S₀, G₀.Reachable x v₀ := by
               intro x
-              rcases x.2 with ⟨a, haI₀, haeq⟩ | ⟨b, hbS, hbeq⟩
-              · have hx_eq : x = ⟨a.1, Or.inl ⟨a, haI₀, rfl⟩⟩ := Subtype.ext haeq.symm
+              rcases x.property with ⟨a, haI₀, haeq⟩ | ⟨b, hbS, hbeq⟩
+              · have hx_eq : x = ⟨a.val, Or.inl ⟨a, haI₀, rfl⟩⟩ := Subtype.ext haeq.symm
                 rw [hx_eq]
                 rcases haI₀ with ⟨haI, b, hbL, hab⟩ | ⟨haI, b, hbR, hab⟩
-                · have h1 : G₀.Adj ⟨a.1, Or.inl ⟨a, Or.inl ⟨haI, b, hbL, hab⟩, rfl⟩⟩
-                      ⟨b.1, Or.inr ⟨b, hbL.1, rfl⟩⟩ := hab
+                · have h1 : G₀.Adj ⟨a.val, Or.inl ⟨a, Or.inl ⟨haI, b, hbL, hab⟩, rfl⟩⟩
+                      ⟨b.val, Or.inr ⟨b, hbL.1, rfl⟩⟩ := hab
                   exact h1.reachable.trans (hBL_reach b hbL hbL.1)
-                · have h1 : G₀.Adj ⟨a.1, Or.inl ⟨a, Or.inr ⟨haI, b, hbR, hab⟩, rfl⟩⟩
-                      ⟨b.1, Or.inr ⟨b, hbR.1, rfl⟩⟩ := hab
+                · have h1 : G₀.Adj ⟨a.val, Or.inl ⟨a, Or.inr ⟨haI, b, hbR, hab⟩, rfl⟩⟩
+                      ⟨b.val, Or.inr ⟨b, hbR.1, rfl⟩⟩ := hab
                   exact h1.reachable.trans (hBR_reach b hbR hbR.1)
-              · have hx_eq : x = ⟨b.1, Or.inr ⟨b, hbS, rfl⟩⟩ := Subtype.ext hbeq.symm
+              · have hx_eq : x = ⟨b.val, Or.inr ⟨b, hbS, rfl⟩⟩ := Subtype.ext hbeq.symm
                 rw [hx_eq]
                 rcases hBstrict_split b hbS with hlt | hgt
                 · exact hBL_reach b ⟨hbS, hlt⟩ hbS
@@ -1020,18 +1037,19 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
             rw [← hn]
             let _ : Fintype A₀ := Fintype.ofFinite A₀
             rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-            refine Fintype.card_lt_of_injective_of_notMem (fun x : A₀ ↦ (⟨x.1.1, x.2⟩ : A))
-              (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : A ↦ a.1) h))) (b := a₀) ?_
+            refine Fintype.card_lt_of_injective_of_notMem (fun x : A₀ ↦
+                (⟨x.val.val, x.property⟩ : A))
+              (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : A ↦ a.val) h))) (b := a₀) ?_
             rintro ⟨⟨x, hxA⟩, hxeq⟩
             obtain ⟨a, haI₀, haeq⟩ := (hS₀_A_iff x).mp hxA
-            have ha_eq : a = a₀ := Subtype.ext (haeq.trans (congrArg (fun a : A ↦ a.1) hxeq))
+            have ha_eq : a = a₀ := Subtype.ext (haeq.trans (congrArg (fun a : A ↦ a.val) hxeq))
             rcases haI₀ with ⟨haI, _⟩ | ⟨haI, _⟩ <;> exact ha₀_out (ha_eq ▸ haI)
           obtain ⟨ordA₀', hG₀_S⟩ :=
             @ih (Nat.card A₀) hcard_A₀ S₀ (Fintype.finite inferInstance) G₀ A₀ B₀
               restrictSetLinearOrder restrictSetLinearOrder rfl hG₀_bic hG₀_conn
           let _ := ordA₀'
           let instB₀ : LinearOrder B₀ := restrictSetLinearOrder
-          let toA₀ (a : A) (ha : a ∈ I₀) : A₀ := ⟨⟨a.1, Or.inl ⟨a, ha, rfl⟩⟩, a.2⟩
+          let toA₀ (a : A) (ha : a ∈ I₀) : A₀ := ⟨⟨a.val, Or.inl ⟨a, ha, rfl⟩⟩, a.property⟩
           let a₀_A₀ : A₀ := toA₀ aMid (Or.inl haMidL)
           let embI : InnerVert I → Bool ×ₗ (A₀ ×ₗ A) := fun a ↦
             toLex (decide (a.val ∈ I₀),
@@ -1043,7 +1061,7 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
           · rintro b ⟨a_yes, ha_yes, hab_yes⟩ ⟨a_no, ha_no, hab_no⟩ a₁ a₂ a₃ h12 h23 ha₁ ha₃
             have hbS : b ∈ Bstrict := ⟨⟨a_yes, ha_yes, hab_yes⟩,
               fun hBI ↦ hab_no (hBI a_no ha_no)⟩
-            have ha_in_I₀ {a : InnerVert I} (ha : G.Adj a.val.1 b.1) : a.val ∈ I₀ := by
+            have ha_in_I₀ {a : InnerVert I} (ha : G.Adj a.val.val b.val) : a.val ∈ I₀ := by
               rcases hBstrict_split b hbS with hlt | hgt
               · exact Or.inl ⟨a.mem, b, ⟨hbS, hlt⟩, ha⟩
               · exact Or.inr ⟨a.mem, b, ⟨hbS, hgt⟩, ha⟩
@@ -1067,7 +1085,7 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
               · rcases Prod.Lex.le_iff.mp hsnd with hlt_mid | ⟨heq_mid, _⟩
                 · simp only [embI, hx, hy, ↓reduceDIte] at hlt_mid; exact hlt_mid.le
                 · simp only [embI, hx, hy, ↓reduceDIte] at heq_mid; exact le_of_eq heq_mid
-            let b₀ : S₀ := ⟨b.1, Or.inr ⟨b, hbS, rfl⟩⟩
+            let b₀ : S₀ := ⟨b.val, Or.inr ⟨b, hbS, rfl⟩⟩
             exact hG₀_S.isBiconvexOrdering.adj_of_le_of_le_left
               (a₁ := toA₀ a₁.val ha₁_I₀) (a₂ := toA₀ a₂.val ha₂_I₀)
               (a₃ := toA₀ a₃.val ha₃_I₀) (b := b₀)
@@ -1095,25 +1113,25 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
             have ha₂_I₀ : a₂.val ∈ I₀ := by
               by_contra hnot
               exact ha₂_not_mid ⟨a₂.mem, fun hL' ↦ hnot (Or.inl hL'), fun hR' ↦ hnot (Or.inr hR')⟩
-            have hAdj₀ : ∀ a : A₀, ∃ b : B₀, G₀.Adj a.1 b.1 := fun a ↦
+            have hAdj₀ : ∀ a : A₀, ∃ b : B₀, G₀.Adj a.val b.val := fun a ↦
               let ⟨b₀L, hb₀L, _⟩ := haMidL.2
               let ⟨b, hbB, hadj⟩ := hG₀_bic.1.exists_adj_mem_right_of_connected hG₀_conn
-                ⟨⟨b₀L.1, Or.inr ⟨b₀L, hb₀L.1, rfl⟩⟩, b₀L.2⟩ a.2
+                ⟨⟨b₀L.val, Or.inr ⟨b₀L, hb₀L.1, rfl⟩⟩, b₀L.property⟩ a.property
               ⟨⟨b, hbB⟩, hadj⟩
             have hmin_lt : minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀) <
                 minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀) := by
               have hmin₁_adj :
-                  G.Adj a₁.val.1 (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).1.1 :=
+                  G.Adj a₁.val.val (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).val.val :=
                 adj_minNbr hAdj₀ (toA₀ a₁.val ha₁_I₀)
               have hmin₂_adj :
-                  G.Adj a₂.val.1 (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).1.1 :=
+                  G.Adj a₂.val.val (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).val.val :=
                 adj_minNbr hAdj₀ (toA₀ a₂.val ha₂_I₀)
-              let b₁_B : B := ⟨(minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).1.1,
-                (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).2⟩
-              let b₂_B : B := ⟨(minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).1.1,
-                (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).2⟩
+              let b₁_B : B := ⟨(minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).val.val,
+                (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).property⟩
+              let b₂_B : B := ⟨(minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).val.val,
+                (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).property⟩
               obtain ⟨b₂S, hb₂S, hb₂eq⟩ := hS₀_B_iff _ |>.mp
-                (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).2
+                (minNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).property
               have hb₂_eq : b₂S = b₂_B := Subtype.ext hb₂eq
               rcases hBstrict_split b₂S hb₂S with hb₂_L | hb₂_R
               · have hb₂_lt : b₂_B < lStar := hb₂_eq ▸ hb₂_L
@@ -1125,8 +1143,8 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
                     ⟨⟨a₂.val, a₂.mem, adj_minNbr hAdjA a₂.val⟩, fun hBI ↦
                       lt_irrefl _ (lt_of_lt_of_le hlt_l (hlStar_le _ hBI))⟩
                   exact minNbr_le_of_adj hAdj₀ (a := toA₀ a₂.val ha₂_I₀)
-                    (b := ⟨⟨(minNbr G A B hAdjA a₂.val).1, Or.inr ⟨_, hmin_mem_S, rfl⟩⟩,
-                      (minNbr G A B hAdjA a₂.val).2⟩) (adj_minNbr hAdjA a₂.val)
+                    (b := ⟨⟨(minNbr G A B hAdjA a₂.val).val, Or.inr ⟨_, hmin_mem_S, rfl⟩⟩,
+                      (minNbr G A B hAdjA a₂.val).property⟩) (adj_minNbr hAdjA a₂.val)
                 have hmin₁_eq : minNbr G A B hAdjA a₁.val = b₁_B := by
                   have hb₁_lt : minNbr G A B hAdjA a₁.val < lStar :=
                     lt_of_lt_of_le h12.1 (hmin₂_eq ▸ hb₂_lt).le
@@ -1135,8 +1153,8 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
                       lt_irrefl _ (lt_of_lt_of_le hb₁_lt (hlStar_le _ hBI))⟩
                   exact le_antisymm (minNbr_le_of_adj hAdjA hmin₁_adj)
                     (minNbr_le_of_adj hAdj₀ (a := toA₀ a₁.val ha₁_I₀)
-                      (b := ⟨⟨(minNbr G A B hAdjA a₁.val).1, Or.inr ⟨_, hmin₁_S, rfl⟩⟩,
-                        (minNbr G A B hAdjA a₁.val).2⟩) (adj_minNbr hAdjA a₁.val))
+                      (b := ⟨⟨(minNbr G A B hAdjA a₁.val).val, Or.inr ⟨_, hmin₁_S, rfl⟩⟩,
+                        (minNbr G A B hAdjA a₁.val).property⟩) (adj_minNbr hAdjA a₁.val))
                 change b₁_B < b₂_B
                 rw [← hmin₁_eq, ← hmin₂_eq]
                 exact h12.1
@@ -1148,25 +1166,25 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
                     lt_irrefl _ (lt_of_lt_of_le hl₁_lt (hlStar_le _ hBI))⟩
                 have hb₁_le : b₁_B ≤ minNbr G A B hAdjA a₁.val :=
                   minNbr_le_of_adj hAdj₀ (a := toA₀ a₁.val ha₁_I₀)
-                    (b := ⟨⟨(minNbr G A B hAdjA a₁.val).1, Or.inr ⟨_, hmin₁_S, rfl⟩⟩,
-                      (minNbr G A B hAdjA a₁.val).2⟩) (adj_minNbr hAdjA a₁.val)
+                    (b := ⟨⟨(minNbr G A B hAdjA a₁.val).val, Or.inr ⟨_, hmin₁_S, rfl⟩⟩,
+                      (minNbr G A B hAdjA a₁.val).property⟩) (adj_minNbr hAdjA a₁.val)
                 change b₁_B < b₂_B
                 exact lt_trans (lt_of_le_of_lt hb₁_le hl₁_lt)
                   (lt_of_le_of_lt (hlStar_le rStar hrStar_mem) hb₂_gt)
             have hmax_lt : maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀) <
                 maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀) := by
               have hmax₁_adj :
-                  G.Adj a₁.val.1 (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).1.1 :=
+                  G.Adj a₁.val.val (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).val.val :=
                 adj_maxNbr hAdj₀ (toA₀ a₁.val ha₁_I₀)
               have hmax₂_adj :
-                  G.Adj a₂.val.1 (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).1.1 :=
+                  G.Adj a₂.val.val (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).val.val :=
                 adj_maxNbr hAdj₀ (toA₀ a₂.val ha₂_I₀)
-              let b₁_B : B := ⟨(maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).1.1,
-                (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).2⟩
-              let b₂_B : B := ⟨(maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).1.1,
-                (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).2⟩
+              let b₁_B : B := ⟨(maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).val.val,
+                (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).property⟩
+              let b₂_B : B := ⟨(maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).val.val,
+                (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₂.val ha₂_I₀)).property⟩
               obtain ⟨b₁S, hb₁S, hb₁eq⟩ := hS₀_B_iff _ |>.mp
-                (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).2
+                (maxNbr G₀ A₀ B₀ hAdj₀ (toA₀ a₁.val ha₁_I₀)).property
               have hb₁_eq : b₁S = b₁_B := Subtype.ext hb₁eq
               rcases hBstrict_split b₁S hb₁S with hb₁_L | hb₁_R
               · have hb₁_lt : b₁_B < lStar := hb₁_eq ▸ hb₁_L
@@ -1177,8 +1195,8 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
                     lt_irrefl _ (lt_of_le_of_lt (hle_rStar _ hBI) hr₂_gt)⟩
                 have hb₂_ge : maxNbr G A B hAdjA a₂.val ≤ b₂_B :=
                   le_maxNbr_of_adj hAdj₀ (a := toA₀ a₂.val ha₂_I₀)
-                    (b := ⟨⟨(maxNbr G A B hAdjA a₂.val).1, Or.inr ⟨_, hmax₂_S, rfl⟩⟩,
-                      (maxNbr G A B hAdjA a₂.val).2⟩) (adj_maxNbr hAdjA a₂.val)
+                    (b := ⟨⟨(maxNbr G A B hAdjA a₂.val).val, Or.inr ⟨_, hmax₂_S, rfl⟩⟩,
+                      (maxNbr G A B hAdjA a₂.val).property⟩) (adj_maxNbr hAdjA a₂.val)
                 change b₁_B < b₂_B
                 exact lt_trans hb₁_lt (lt_of_le_of_lt (hlStar_le rStar hrStar_mem)
                   (lt_of_lt_of_le hr₂_gt hb₂_ge))
@@ -1194,13 +1212,13 @@ private lemma exists_left_linearOrder_isBiconvexSOrdering_aux.{u} :
                     lt_irrefl _ (lt_of_le_of_lt (hle_rStar _ hBI) hr₂_gt)⟩
                 have hmax₁_eq : maxNbr G A B hAdjA a₁.val = b₁_B := le_antisymm
                   (le_maxNbr_of_adj hAdj₀ (a := toA₀ a₁.val ha₁_I₀)
-                    (b := ⟨⟨(maxNbr G A B hAdjA a₁.val).1, Or.inr ⟨_, hmax₁_S, rfl⟩⟩,
-                      (maxNbr G A B hAdjA a₁.val).2⟩) (adj_maxNbr hAdjA a₁.val))
+                    (b := ⟨⟨(maxNbr G A B hAdjA a₁.val).val, Or.inr ⟨_, hmax₁_S, rfl⟩⟩,
+                      (maxNbr G A B hAdjA a₁.val).property⟩) (adj_maxNbr hAdjA a₁.val))
                   (le_maxNbr_of_adj hAdjA hmax₁_adj)
                 have hmax₂_eq : maxNbr G A B hAdjA a₂.val = b₂_B := le_antisymm
                   (le_maxNbr_of_adj hAdj₀ (a := toA₀ a₂.val ha₂_I₀)
-                    (b := ⟨⟨(maxNbr G A B hAdjA a₂.val).1, Or.inr ⟨_, hmax₂_S, rfl⟩⟩,
-                      (maxNbr G A B hAdjA a₂.val).2⟩) (adj_maxNbr hAdjA a₂.val))
+                    (b := ⟨⟨(maxNbr G A B hAdjA a₂.val).val, Or.inr ⟨_, hmax₂_S, rfl⟩⟩,
+                      (maxNbr G A B hAdjA a₂.val).property⟩) (adj_maxNbr hAdjA a₂.val))
                   (le_maxNbr_of_adj hAdjA hmax₂_adj)
                 change b₁_B < b₂_B
                 rw [← hmax₁_eq, ← hmax₂_eq]

@@ -35,6 +35,11 @@ over an arbitrary commutative ring $R_0$ and associative $R_0$-algebra $A$ at $q
   `ReflectionEquation.pbw2_rules_of_isPyatovPBW2`,
   `Matrix.isReflectionMatrix_fin_two_iff_pbw`: Pyatov's $2 \times 2$ PBW presentation and
   equivalence with `Matrix.IsReflectionMatrix`.
+
+## References
+
+* Dmitry V. Talalaev, *RE-algebras, quasi-determinants and the full Toda system*,
+  arXiv:2406.07434 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,7 +454,7 @@ def pbwRule9 (x y : Fin 9) : NCPoly 9 :=
   let lq3 := mul lam (qPow (-3)); let lq4 := mul lam (qPow (-4))
   let lq5 := mul lam (qPow (-5)); let l2q0 := mul lam lam
   let l2q2 := mul l2q0 (qPow (-2)); let l2q4 := mul l2q0 (qPow (-4))
-  match x.1, y.1 with
+  match x.val, y.val with
   | 1, 0 => term2 one 0 1 | 2, 0 => term2 one 0 2 | 2, 1 => term2 one 1 2
   | 3, 0 => term2 (qPow 2) 0 3 | 3, 1 => subPoly (term2 one 1 3) (term2 lq1 0 3)
   | 3, 2 => term2 one 2 3 | 4, 0 => term2 one 0 4
@@ -543,7 +548,7 @@ open LPoly NCPoly in
 /-- Pyatov's 6 PBW straightening rules for `2 × 2` reflection matrices. -/
 def pbwRule4 (x y : Fin 4) : NCPoly 4 :=
   let lq1 := mul lam (qPow (-1)); let lq3 := mul lam (qPow (-3))
-  match x.1, y.1 with
+  match x.val, y.val with
   | 1, 0 => term2 one 0 1 | 2, 0 => term2 (qPow 2) 0 2
   | 2, 1 => subPoly (term2 one 1 2) (term2 lq1 0 2) | 3, 0 => term2 (qPow (-2)) 0 3
   | 3, 1 => addPoly (term2 one 1 3) (term2 lq3 0 3)

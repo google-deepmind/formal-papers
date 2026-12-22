@@ -82,6 +82,9 @@ compact metric spaces:
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989, ISBN 3-88538-006-4.
 - A. Illanes and S. B. Nadler, Jr., *Hyperspaces: Fundamentals and Recent Advances*, Marcel Dekker,
   New York, 1999.
+* Sebastián Donoso, Lei Jin, Alejandro Maass, Yixiao Qiao, *Directional mean dimension and
+  continuum-wise expansive $\mathbb{Z}^k$-actions*, arXiv:2108.06308 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -546,19 +549,19 @@ theorem exists_strict_between {K₁ K₂ : Subcontinua X} (h : K₁ < K₂) :
     have : CompactSpace S := isCompact_iff_compactSpace.mp hF_cl.isCompact
     let A₀ : Set S := Subtype.val ⁻¹' (K₁ : Set X)
     let B₀ : Set S := Subtype.val ⁻¹' {y : X | Metric.infDist y (K₁ : Set X) = r}
-    have hA₀_cl : IsClosed A₀ := K₁.isCompact.isClosed.preimage continuous_subtype_val
+    have hA₀_cl : IsClosed A₀ := K₁.isCompact.isClosed.preimage continuous_subtypeVal
     have hB₀_cl : IsClosed B₀ :=
       (isClosed_eq (Metric.continuous_infDist_pt _) continuous_const).preimage
-        continuous_subtype_val
+        continuous_subtypeVal
     have hdisj_AB : Disjoint A₀ B₀ := disjoint_left.mpr fun z hzA hzB ↦ by
-      have h0 : Metric.infDist z.1 (K₁ : Set X) = 0 := Metric.infDist_zero_of_mem hzA
-      have hr' : Metric.infDist z.1 (K₁ : Set X) = r := hzB
+      have h0 : Metric.infDist z.val (K₁ : Set X) = 0 := Metric.infDist_zero_of_mem hzA
+      have hr' : Metric.infDist z.val (K₁ : Set X) = r := hzB
       linarith
     have hsat : ∀ z ∈ A₀, connectedComponent z ⊆ A₀ := fun z hzA w hw ↦ by
-      have hw_in : w.1 ∈ connectedComponentIn F z.1 := by
-        rw [connectedComponentIn_eq_image z.2]; exact ⟨w, hw, rfl⟩
+      have hw_in : w.val ∈ connectedComponentIn F z.val := by
+        rw [connectedComponentIn_eq_image z.property]; exact ⟨w, hw, rfl⟩
       rw [(connectedComponentIn_eq (hK₁_sub_M hzA)).symm] at hw_in
-      change w.1 ∈ Mset at hw_in
+      change w.val ∈ Mset at hw_in
       rwa [hMeq] at hw_in
     obtain ⟨C₁, D₁, hC₁_clopen, -, hCD₁, -, hA₀C₁, hB₀D₁⟩ :=
       exists_isClopen_bipartition_of_saturated_isClosed hA₀_cl hB₀_cl hdisj_AB hsat
@@ -568,7 +571,8 @@ theorem exists_strict_between {K₁ K₂ : Subcontinua X} (h : K₁ < K₂) :
       (hF_cl.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed).mp hC₁_clopen.isClosed
     have hP_sub_U : P ⊆ U := by
       rintro _ ⟨z, hzC₁, rfl⟩
-      refine ⟨z.2.1, lt_of_le_of_ne (show Metric.infDist z.1 (K₁ : Set X) ≤ r from z.2.2)
+      refine ⟨z.property.1, lt_of_le_of_ne (show Metric.infDist z.val (K₁ : Set X) ≤
+          r from z.property.2)
         fun heq ↦ hC₁_disj_B₀.le_bot ⟨hzC₁, heq⟩⟩
     obtain ⟨O, hO_open, hOC₁⟩ := isOpen_induced_iff.mp hC₁_clopen.isOpen
     let W : Set X := O ∩ {y : X | Metric.infDist y (K₁ : Set X) < r}
@@ -649,20 +653,20 @@ theorem exists_orderArc_between {A B : Subcontinua X} (hAB : A ≤ B) :
   have hμ_lt : μ A < μ B := hμ_strict hAB_lt
   have hμ_pos : 0 < μ B - μ A := sub_pos.mpr hμ_lt
   let φ : 𝒞 → unitInterval := fun K ↦
-    ⟨(μ K.1 - μ A) / (μ B - μ A),
-      div_nonneg (sub_nonneg.mpr (hμ_strict.monotone (h𝒞_sub K.2).1)) hμ_pos.le,
-      (div_le_one hμ_pos).mpr (sub_le_sub_right (hμ_strict.monotone (h𝒞_sub K.2).2) _)⟩
+    ⟨(μ K.val - μ A) / (μ B - μ A),
+      div_nonneg (sub_nonneg.mpr (hμ_strict.monotone (h𝒞_sub K.property).1)) hμ_pos.le,
+      (div_le_one hμ_pos).mpr (sub_le_sub_right (hμ_strict.monotone (h𝒞_sub K.property).2) _)⟩
   have hφ_cont : Continuous φ :=
-    (((hμ_cont.comp continuous_subtype_val).sub continuous_const).div_const _).subtype_mk _
+    (((hμ_cont.comp continuous_subtypeVal).sub continuous_const).div_const _).subtype_mk _
   have hφ_inj : Injective φ := fun K₁ K₂ hEq ↦ by
-    have hval : (μ K₁.1 - μ A) / (μ B - μ A) = (μ K₂.1 - μ A) / (μ B - μ A) :=
+    have hval : (μ K₁.val - μ A) / (μ B - μ A) = (μ K₂.val - μ A) / (μ B - μ A) :=
       congrArg Subtype.val hEq
-    have hμeq : μ K₁.1 = μ K₂.1 := by
+    have hμeq : μ K₁.val = μ K₂.val := by
       have := (div_left_inj₀ hμ_pos.ne').mp hval
       linarith
     by_contra hne
-    have hne1 : K₁.1 ≠ K₂.1 := fun h ↦ hne (Subtype.ext h)
-    rcases h𝒞_chain.total K₁.2 K₂.2 with hle | hle
+    have hne1 : K₁.val ≠ K₂.val := fun h ↦ hne (Subtype.ext h)
+    rcases h𝒞_chain.total K₁.property K₂.property with hle | hle
     · exact (hμ_strict (lt_of_le_of_ne hle hne1)).ne hμeq
     · exact (hμ_strict (lt_of_le_of_ne hle hne1.symm)).ne hμeq.symm
   have hφ_surj : Surjective φ := by
@@ -670,9 +674,9 @@ theorem exists_orderArc_between {A B : Subcontinua X} (hAB : A ≤ B) :
     by_contra hnot
     have ht_not : t ∉ Set.range φ := hnot
     let r : ℝ := μ A + (t : ℝ) * (μ B - μ A)
-    have hφ_eq_iff : ∀ K : 𝒞, φ K = t ↔ μ K.1 = r := fun K ↦ by
+    have hφ_eq_iff : ∀ K : 𝒞, φ K = t ↔ μ K.val = r := fun K ↦ by
       rw [Subtype.ext_iff]
-      change (μ K.1 - μ A) / (μ B - μ A) = (t : ℝ) ↔ μ K.1 = μ A + (t : ℝ) * (μ B - μ A)
+      change (μ K.val - μ A) / (μ B - μ A) = (t : ℝ) ↔ μ K.val = μ A + (t : ℝ) * (μ B - μ A)
       rw [div_eq_iff hμ_pos.ne']
       constructor <;> intro h <;> linarith
     have hr_not : ∀ K ∈ 𝒞, μ K ≠ r := fun K hK heq ↦
@@ -732,13 +736,13 @@ theorem exists_orderArc_between {A B : Subcontinua X} (hAB : A ≤ B) :
   -- Step 3: Invert the continuous bijection `φ : 𝒞 → unitInterval` from compact to T2.
   let e : 𝒞 ≃ₜ unitInterval :=
     hφ_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩)
-  let κ : unitInterval → Subcontinua X := fun t ↦ (e.symm t).1
+  let κ : unitInterval → Subcontinua X := fun t ↦ (e.symm t).val
   have hφA : φ ⟨A, hA_𝒞⟩ = 0 := Subtype.ext (by simp [φ])
   have hφB : φ ⟨B, hB_𝒞⟩ = 1 := Subtype.ext (by simp [φ, div_self hμ_pos.ne'])
-  refine ⟨κ, continuous_subtype_val.comp e.symm.continuous,
+  refine ⟨κ, continuous_subtypeVal.comp e.symm.continuous,
     congrArg Subtype.val <| e.injective <| (e.apply_symm_apply 0).trans hφA.symm,
     congrArg Subtype.val <| e.injective <| (e.apply_symm_apply 1).trans hφB.symm, fun s t hst ↦ ?_⟩
-  rcases h𝒞_chain.total (e.symm s).2 (e.symm t).2 with hle | hle
+  rcases h𝒞_chain.total (e.symm s).property (e.symm t).property with hle | hle
   · exact hle
   · rcases eq_or_lt_of_le hle with heq | hlt
     · exact heq.ge

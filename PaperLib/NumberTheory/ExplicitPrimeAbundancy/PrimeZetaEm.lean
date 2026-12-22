@@ -8,7 +8,8 @@ public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaMellinKernel
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.Complex.SummableUniformlyOn
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-public import TauCeti.NumberTheory.LSeries.RiemannZeta
+public import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # Order-4 Euler-Maclaurin Formula for the Riemann Zeta Function

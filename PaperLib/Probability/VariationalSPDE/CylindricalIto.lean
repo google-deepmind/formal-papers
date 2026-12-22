@@ -81,7 +81,7 @@ private lemma setIntegral_Icc_eq_sum_dyadic_Ioc {E : Type*} [NormedAddCommGroup 
     | zero => simp [s]
     | succ j ih =>
       rw [Finset.sum_range_succ, ← ih (Nat.le_of_succ_le hj)]
-      have hle1 : (0 : ℝ) ≤ (s j : ℝ) := (s j).2
+      have hle1 : (0 : ℝ) ≤ (s j : ℝ) := (s j).val_nonneg
       have hle2 : (s j : ℝ) ≤ (s (j + 1) : ℝ) :=
         NNReal.coe_le_coe.mpr (dyadic_pt_le t (m := m) (Nat.le_succ j))
       have hle3 : (s (j + 1) : ℝ) ≤ (t : ℝ) :=
@@ -98,13 +98,13 @@ private lemma continuousOn_setIntegral_Icc_nnreal {E : Type*} [NormedAddCommGrou
     (hg : IntegrableOn g (Icc (0 : ℝ) T)) :
     ContinuousOn (fun t : ℝ≥0 ↦ ∫ s in Icc (0 : ℝ) t, g s) (Iic T) := by
   have hInt : IntervalIntegrable g volume (0 : ℝ) (T : ℝ) :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le T.2).mpr hg
+    (intervalIntegrable_iff_integrableOn_Icc_of_le T.val_nonneg).mpr hg
   have hcontR : ContinuousOn (fun x : ℝ ↦ ∫ s in (0 : ℝ)..x, g s) (Icc (0 : ℝ) T) := by
     have h := intervalIntegral.continuousOn_primitive_interval' hInt
       (left_mem_uIcc (a := (0 : ℝ)) (b := (T : ℝ)))
     rwa [uIcc_of_le (NNReal.coe_nonneg T)] at h
   have hcomp : ContinuousOn (fun t : ℝ≥0 ↦ ∫ s in (0 : ℝ)..(t : ℝ), g s) (Iic T) :=
-    hcontR.comp NNReal.continuous_coe.continuousOn fun t ht ↦ ⟨t.2, by exact_mod_cast ht⟩
+    hcontR.comp NNReal.continuous_coe.continuousOn fun t ht ↦ ⟨t.val_nonneg, by exact_mod_cast ht⟩
   refine hcomp.congr fun t _ ↦ ?_
   dsimp only
   rw [integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le (NNReal.coe_nonneg t)]
@@ -186,7 +186,7 @@ private lemma tendsto_dyadic_drift_inner {T t : ℝ≥0} (ht : t ≤ T) {b y : �
     tendsto_dyadic_step_zero t
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp hstep0) δ hδ
   refine ⟨M, fun m hm ↦ ?_⟩
-  have hstep_nn : (0 : ℝ) ≤ (t : ℝ) / (2 : ℝ) ^ m := div_nonneg t.2 (by positivity)
+  have hstep_nn : (0 : ℝ) ≤ (t : ℝ) / (2 : ℝ) ^ m := div_nonneg t.val_nonneg (by positivity)
   have hstep_lt : (t : ℝ) / (2 : ℝ) ^ m < δ := by
     have h := hM m hm
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg hstep_nn] at h
@@ -207,7 +207,7 @@ private lemma tendsto_dyadic_drift_inner {T t : ℝ≥0} (ht : t ≤ T) {b y : �
           refine Finset.sum_le_sum fun k hk ↦ ?_
           have hk_lt : k < 2 ^ m := Finset.mem_range.mp hk
           have hsub : Ioc (s m k : ℝ) (s m (k + 1) : ℝ) ⊆ Icc (0 : ℝ) t :=
-            Ioc_subset_Icc_self.trans (Icc_subset_Icc (s m k).2
+            Ioc_subset_Icc_self.trans (Icc_subset_Icc (s m k).val_nonneg
               (NNReal.coe_le_coe.mpr (dyadic_pt_le_end t (Nat.succ_le_of_lt hk_lt))))
           have hb_k : IntegrableOn (fun u : ℝ ↦ b u.toNNReal)
               (Ioc (s m k : ℝ) (s m (k + 1) : ℝ)) := hb_t.mono_set hsub
@@ -236,7 +236,7 @@ private lemma tendsto_dyadic_drift_inner {T t : ℝ≥0} (ht : t ≤ T) {b y : �
                 refine setIntegral_mono_on (hbk_y.sub hby_k).abs (hb_k.norm.const_mul η)
                   measurableSet_Ioc fun u hu ↦ ?_
                 rw [← inner_sub_right]
-                have hu0 : 0 ≤ u := (s m k).2.trans hu.1.le
+                have hu0 : 0 ≤ u := (s m k).val_nonneg.trans hu.1.le
                 have huT : u.toNNReal ≤ T :=
                   (Real.toNNReal_le_iff_le_coe.mpr (hsub hu).2).trans ht
                 have hskT : s m k ≤ T := (dyadic_pt_le_end t hk_lt.le).trans ht
@@ -298,7 +298,7 @@ private lemma tendsto_dyadic_cross_term {T t : ℝ≥0} (ht : t ≤ T) {b y z : 
     tendsto_dyadic_step_zero t
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp hstep0) δ hδ
   refine ⟨M, fun m hm ↦ ?_⟩
-  have hstep_nn : (0 : ℝ) ≤ (t : ℝ) / (2 : ℝ) ^ m := div_nonneg t.2 (by positivity)
+  have hstep_nn : (0 : ℝ) ≤ (t : ℝ) / (2 : ℝ) ^ m := div_nonneg t.val_nonneg (by positivity)
   have hstep_lt : (t : ℝ) / (2 : ℝ) ^ m < δ := by
     have h := hM m hm
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg hstep_nn] at h
@@ -547,7 +547,7 @@ private lemma tendsto_l2_clamped_dyadic_inner
       intro ε hε
       obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp hstep0) ε hε
       refine ⟨M, fun m hm ↦ ?_⟩
-      have hstep_nn : (0 : ℝ) ≤ (t : ℝ) / (2 : ℝ) ^ m := div_nonneg t.2 (by positivity)
+      have hstep_nn : (0 : ℝ) ≤ (t : ℝ) / (2 : ℝ) ^ m := div_nonneg t.val_nonneg (by positivity)
       have hst := hM m hm
       rw [Real.dist_eq, sub_zero, abs_of_nonneg hstep_nn] at hst
       rw [NNReal.dist_eq, Real.coe_toNNReal r hr0.le,
@@ -908,15 +908,15 @@ theorem ito_norm_sq_hilbert
       2 * M t ω + ∫ s in Icc (0 : ℝ) t, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2 := by
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense (Iic T)
   let _ : Countable D := hD_cnt.to_subtype
-  have hall_D : ∀ᵐ ω ∂P, ∀ q : D, ‖Y q.1.1 ω‖ ^ 2 = ‖Y 0 ω‖ ^ 2 +
-      2 * (∫ s in Icc (0 : ℝ) q.1.1, ⟪b s.toNNReal ω, Y s.toNNReal ω⟫_ℝ) +
-      2 * M q.1.1 ω + ∫ s in Icc (0 : ℝ) q.1.1, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2 :=
-    ae_all_iff.mpr fun q ↦ ito_norm_sq_hilbert_fixed hβ q.1.2 hY hb_ae hI hM hrep
+  have hall_D : ∀ᵐ ω ∂P, ∀ q : D, ‖Y q.val.val ω‖ ^ 2 = ‖Y 0 ω‖ ^ 2 +
+      2 * (∫ s in Icc (0 : ℝ) q.val.val, ⟪b s.toNNReal ω, Y s.toNNReal ω⟫_ℝ) +
+      2 * M q.val.val ω + ∫ s in Icc (0 : ℝ) q.val.val, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2 :=
+    ae_all_iff.mpr fun q ↦ ito_norm_sq_hilbert_fixed hβ q.val.property hY hb_ae hI hM hrep
   filter_upwards [hall_D, hb_ae, hI.ae_integrableOn_hilbertSchmidtNorm_sq] with ω hDω hbω hΦω
-  let lhs : Iic T → ℝ := fun q ↦ ‖Y q.1 ω‖ ^ 2
+  let lhs : Iic T → ℝ := fun q ↦ ‖Y q.val ω‖ ^ 2
   let rhs : Iic T → ℝ := fun q ↦ ‖Y 0 ω‖ ^ 2 +
-    2 * (∫ s in Icc (0 : ℝ) q.1, ⟪b s.toNNReal ω, Y s.toNNReal ω⟫_ℝ) +
-    2 * M q.1 ω + ∫ s in Icc (0 : ℝ) q.1, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2
+    2 * (∫ s in Icc (0 : ℝ) q.val, ⟪b s.toNNReal ω, Y s.toNNReal ω⟫_ℝ) +
+    2 * M q.val ω + ∫ s in Icc (0 : ℝ) q.val, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2
   have hlhs_cont : Continuous lhs :=
     ((continuousOn_iff_continuous_domRestrict.mp (hY.continuousOn_path ω)).norm).pow 2
   have hinner_int :
@@ -924,12 +924,12 @@ theorem ito_norm_sq_hilbert
     integrableOn_inner_of_continuousOn (b := fun r ↦ b r ω) hbω (hY.continuousOn_path ω)
   have hrhs_cont : Continuous rhs := by
     have hc1 : Continuous (fun q : Iic T ↦
-        ∫ s in Icc (0 : ℝ) q.1, ⟪b s.toNNReal ω, Y s.toNNReal ω⟫_ℝ) :=
+        ∫ s in Icc (0 : ℝ) q.val, ⟪b s.toNNReal ω, Y s.toNNReal ω⟫_ℝ) :=
       continuousOn_iff_continuous_domRestrict.mp (continuousOn_setIntegral_Icc_nnreal hinner_int)
-    have hc2 : Continuous (fun q : Iic T ↦ M q.1 ω) :=
+    have hc2 : Continuous (fun q : Iic T ↦ M q.val ω) :=
       continuousOn_iff_continuous_domRestrict.mp (hM.hasContinuousSupMoment.continuousOn_path ω)
     have hc3 : Continuous (fun q : Iic T ↦
-        ∫ s in Icc (0 : ℝ) q.1, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2) :=
+        ∫ s in Icc (0 : ℝ) q.val, (Φ s.toNNReal ω).hilbertSchmidtNorm ^ 2) :=
       continuousOn_iff_continuous_domRestrict.mp (continuousOn_setIntegral_Icc_nnreal hΦω)
     exact ((continuous_const.add (continuous_const.mul hc1)).add (continuous_const.mul hc2)).add hc3
   have heq_fun : lhs = rhs :=

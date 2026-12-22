@@ -51,6 +51,8 @@ and multi-step contraction estimates for iterates.
 * F. H. Clarke, *Optimization and Nonsmooth Analysis*, 2nd ed., SIAM, 1990, Section 2.6
   (Proposition 2.6.5).
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998.
+* Ronald Katende, *Why Smooth Stability Assumptions Fail for ReLU Learning*, arXiv:2512.22055
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,10 +109,10 @@ theorem bddAbove_norm_image_biUnion_clarkeJacobian_of_isCompact {E F : Type*}
     (hT : ∀ x ∈ D, LocallyLipschitzAt T x) :
     BddAbove ((fun A : E →L[ℝ] F ↦ ‖A‖) '' (⋃ x ∈ D, clarkeJacobian T x)) := by
   have h_ball : ∀ x : D, ∃ K : ℝ≥0, ∃ r > (0 : ℝ),
-      LipschitzOnWith K T (Metric.ball x.1 r) :=
-    fun x ↦ (hT x.1 x.2).exists_ball_lipschitzOnWith
+      LipschitzOnWith K T (Metric.ball x.val r) :=
+    fun x ↦ (hT x.val x.property).exists_ball_lipschitzOnWith
   choose K r hr hlip using h_ball
-  obtain ⟨t, ht⟩ := hD.elim_finite_subcover (fun x : D ↦ Metric.ball x.1 (r x))
+  obtain ⟨t, ht⟩ := hD.elim_finite_subcover (fun x : D ↦ Metric.ball x.val (r x))
     (fun _ ↦ Metric.isOpen_ball)
     (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr ⟨y, hy⟩)⟩)
   let Kmax : ℝ≥0 := t.sup K
@@ -118,8 +120,8 @@ theorem bddAbove_norm_image_biUnion_clarkeJacobian_of_isCompact {E F : Type*}
   have hy_cov := ht hy
   simp only [mem_iUnion, exists_prop] at hy_cov
   rcases hy_cov with ⟨x, hxt, hyx⟩
-  have h_nhds : Metric.ball x.1 (r x) ∈ 𝓝 y := Metric.isOpen_ball.mem_nhds hyx
-  have h_lip_y : LipschitzOnWith Kmax T (Metric.ball x.1 (r x)) :=
+  have h_nhds : Metric.ball x.val (r x) ∈ 𝓝 y := Metric.isOpen_ball.mem_nhds hyx
+  have h_lip_y : LipschitzOnWith Kmax T (Metric.ball x.val (r x)) :=
     (hlip x).weaken (Finset.le_sup hxt)
   exact norm_le_of_mem_clarkeJacobian h_nhds h_lip_y hA
 

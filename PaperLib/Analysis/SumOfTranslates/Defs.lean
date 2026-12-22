@@ -56,6 +56,11 @@ by `EReal` (bounded away from `⊤`).
   `SumOfTranslates.torusMaxSup`, `SumOfTranslates.torusMaxInf`,
   `SumOfTranslates.torusMinimax`, `SumOfTranslates.torusMaximin`,
   `SumOfTranslates.IsTorusEquioscillating`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

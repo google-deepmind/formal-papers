@@ -241,12 +241,12 @@ private lemma fluctRow_finset_sum_ae {N : ℕ} {ν : UpperTri N → Measure ℝ}
     (f : ι → (UpperTri N → ℝ) → ℂ) (hf : ∀ a ∈ s, Integrable (f a) (Measure.pi ν)) :
     (fun x ↦ fluctRow ν i (fun u ↦ ∑ a ∈ s, f a u) x) =ᵐ[Measure.pi ν]
       fun x ↦ ∑ a ∈ s, fluctRow ν i (f a) x := by
-  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
-  let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
+  let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowIncident i)
   have hmp0 := measurePreserving_piEquivPiSubtypeProd ν (rowIncident i)
-  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype (rowIncident i)) _ fun p ↦ ν p.1).prod
-        (Measure.pi fun p ↦ ν p.1)) = (Measure.pi νRow).prod (Measure.pi νRest) := by congr!
+  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype (rowIncident i)) _ fun p ↦ ν p.val).prod
+        (Measure.pi fun p ↦ ν p.val)) = (Measure.pi νRow).prod (Measure.pi νRest) := by congr!
   have hmp : MeasurePreserving e (Measure.pi ν) ((Measure.pi νRow).prod (Measure.pi νRest)) :=
     hmeas_eq ▸ hmp0
   have hmp2 : MeasurePreserving (fun x ↦ (e x).2) (Measure.pi ν) (Measure.pi νRest) :=

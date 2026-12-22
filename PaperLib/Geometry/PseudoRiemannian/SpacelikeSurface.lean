@@ -42,6 +42,11 @@ pseudo-orthogonal congruence invariance, quadric umbilical decomposition
   `PseudoEuclidean.signedInner_surfaceQuadricMeanCurvatureVec_self`,
   `PseudoEuclidean.flatPlane31`, `PseudoEuclidean.nullParaboloid31`,
   `PseudoEuclidean.paraboloid31`.
+
+## References
+
+* Hojoo Lee, *Marginally trapped surfaces in ${\mathbb{L}}^{4}$ and three Weierstrass
+  representations*, arXiv:2202.09800 (2022) (source licensed under CC BY 4.0).
 -/
 public section
 open scoped BigOperators Matrix ComplexConjugate

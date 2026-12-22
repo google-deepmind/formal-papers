@@ -56,6 +56,10 @@ This module develops the complete-lattice theory of Chang MV-algebras (`MVAlgebr
   `MVEquiv.piIntervalOfIsAtomistic`, `MVEquiv.piCongrRight`, `MVEquiv.piCongr`, `MVEquiv.orderIso`,
   `MVAlgebra.IsMVFrame.exists_mvEquiv_icc_or_unitInterval_of_isMVChain`,
   `MVAlgebra.IsMVFrame.exists_mvEquiv_pi_icc_or_unitInterval_of_isAtomistic`.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,13 +198,13 @@ theorem IsMVFrame.inf_sSup_eq (a : A) (S : Set A) :
     rw [IsMVFrame.inf_eq_mvInf, IsMVFrame.inf_eq_mvInf, mvSub_def, mvSub_def, mvSub_def,
       mvInf_mvMul]
   rw [hsplit, mvSub_sSup_eq]
-  have hT : ∀ t ∈ Set.range (fun s : S ↦ mvSub s.1 u), (mvSub a u) ⊓ t = ⊥ := by
+  have hT : ∀ t ∈ Set.range (fun s : S ↦ mvSub s.val u), (mvSub a u) ⊓ t = ⊥ := by
     rintro _ ⟨⟨s, hs⟩, rfl⟩
     dsimp only
     rw [IsMVFrame.inf_eq_mvInf, mvSub_def, mvSub_def, ← mvInf_mvMul, ← IsMVFrame.inf_eq_mvInf,
       ← mvSub_def, IsMVFrame.bot_eq_mvZero, ← mvLe_iff_mvSub_eq_zero, ← IsMVFrame.le_iff]
     exact le_iSup₂ (f := fun s _ ↦ a ⊓ s) s hs
-  have hsup : (⨆ s ∈ S, mvSub s u) = sSup (Set.range (fun s : S ↦ mvSub s.1 u)) := by
+  have hsup : (⨆ s ∈ S, mvSub s u) = sSup (Set.range (fun s : S ↦ mvSub s.val u)) := by
     simp only [sSup_range, iSup_subtype]
   rw [hsup]
   exact inf_sSup_eq_bot_of_forall hT
@@ -437,29 +441,29 @@ theorem isCompleteSubalgebra_iff_sInf (S : MVSubalgebra A) :
 @[expose, instance_reducible]
 noncomputable def IsCompleteSubalgebra.completeLattice {S : MVSubalgebra A}
     (hS : S.IsCompleteSubalgebra) : CompleteLattice S where
-  le x y := x.1 ≤ y.1
+  le x y := x.val ≤ y.val
   le_refl _ := le_rfl
   le_trans _ _ _ := le_trans
   le_antisymm _ _ h1 h2 := Subtype.ext (le_antisymm h1 h2)
-  lt x y := x.1 < y.1
+  lt x y := x.val < y.val
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
   sup x y := MVAlgebra.mvSup x y
-  le_sup_left x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvLe_mvSup_left x.1 y.1)
-  le_sup_right x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvLe_mvSup_right x.1 y.1)
+  le_sup_left x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvLe_mvSup_left x.val y.val)
+  le_sup_right x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvLe_mvSup_right x.val y.val)
   sup_le _ _ _ h1 h2 := MVAlgebra.IsMVFrame.le_iff.mpr
     (MVAlgebra.mvSup_le (MVAlgebra.IsMVFrame.le_iff.mp h1) (MVAlgebra.IsMVFrame.le_iff.mp h2))
   inf x y := MVAlgebra.mvInf x y
-  inf_le_left x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvInf_le_left x.1 y.1)
-  inf_le_right x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvInf_le_right x.1 y.1)
+  inf_le_left x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvInf_le_left x.val y.val)
+  inf_le_right x y := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvInf_le_right x.val y.val)
   le_inf _ _ _ h1 h2 := MVAlgebra.IsMVFrame.le_iff.mpr
     (MVAlgebra.le_mvInf (MVAlgebra.IsMVFrame.le_iff.mp h1) (MVAlgebra.IsMVFrame.le_iff.mp h2))
   top := MVAlgebra.mvOne
   bot := MVAlgebra.mvZero
-  le_top x := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvLe_one x.1)
-  bot_le x := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.zero_mvLe x.1)
-  sSup T := ⟨sSup (Subtype.val '' T), hS _ (by rintro _ ⟨x, _, rfl⟩; exact x.2)⟩
+  le_top x := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.mvLe_one x.val)
+  bot_le x := MVAlgebra.IsMVFrame.le_iff.mpr (MVAlgebra.zero_mvLe x.val)
+  sSup T := ⟨sSup (Subtype.val '' T), hS _ (by rintro _ ⟨x, _, rfl⟩; exact x.property)⟩
   sInf T := ⟨sInf (Subtype.val '' T), (S.isCompleteSubalgebra_iff_sInf.mp hS) _
-    (by rintro _ ⟨x, _, rfl⟩; exact x.2)⟩
+    (by rintro _ ⟨x, _, rfl⟩; exact x.property)⟩
   isLUB_sSup _ := ⟨fun x hx ↦ le_sSup ⟨x, hx, rfl⟩,
     fun _ hy ↦ sSup_le fun _ ⟨_, hx, hx'⟩ ↦ hx' ▸ hy hx⟩
   isGLB_sInf _ := ⟨fun x hx ↦ sInf_le ⟨x, hx, rfl⟩,
@@ -470,7 +474,7 @@ theorem IsCompleteSubalgebra.isMVFrame {S : MVSubalgebra A}
     (hS : S.IsCompleteSubalgebra) :
     @MVAlgebra.IsMVFrame S _ hS.completeLattice :=
   @MVAlgebra.IsMVFrame.mk S _ hS.completeLattice fun x y ↦ by
-    change x.1 ≤ y.1 ↔ MVAlgebra.mvLe x y
+    change x.val ≤ y.val ↔ MVAlgebra.mvLe x y
     rw [MVAlgebra.IsMVFrame.le_iff, MVAlgebra.mvLe_def, MVAlgebra.mvLe_def, Subtype.ext_iff]
     rfl
 
@@ -603,17 +607,17 @@ noncomputable instance instCompleteBooleanAlgebraBooleanSkeletonSubalgebra :
     CompleteBooleanAlgebra (booleanSkeletonSubalgebra A) :=
   { (IsMVFrame.isCompleteSubalgebra_booleanSkeletonSubalgebra (A := A)).completeLattice with
     le_sup_inf x y z := by
-      change mvInf (mvSup x.1 y.1) (mvSup x.1 z.1) ≤ mvSup x.1 (mvInf y.1 z.1)
+      change mvInf (mvSup x.val y.val) (mvSup x.val z.val) ≤ mvSup x.val (mvInf y.val z.val)
       rw [← mvSup_mvInf_left]
     compl x := mvNeg x
     sdiff x y := mvInf x (mvNeg y)
     himp x y := mvSup (mvNeg x) y
     inf_compl_le_bot x := by
-      change mvInf x.1 (mvNeg x.1) ≤ mvZero
-      rw [IsBoolean.mvInf_mvNeg x.2]
+      change mvInf x.val (mvNeg x.val) ≤ mvZero
+      rw [IsBoolean.mvInf_mvNeg x.property]
     top_le_sup_compl x := by
-      change mvOne ≤ mvSup x.1 (mvNeg x.1)
-      rw [IsBoolean.mvSup_mvNeg x.2]
+      change mvOne ≤ mvSup x.val (mvNeg x.val)
+      rw [IsBoolean.mvSup_mvNeg x.property]
     sdiff_eq _ _ := rfl
     himp_eq _ _ := Subtype.ext (mvSup_comm _ _) }
 
@@ -645,9 +649,9 @@ noncomputable def BooleanSkeleton.completeBooleanAlgebra :
     CompleteBooleanAlgebra (BooleanSkeleton A) :=
   { BooleanSkeleton.instBooleanAlgebra (A := A) with
     sSup S := ⟨sSup (Subtype.val '' S),
-      IsMVFrame.booleanSkeleton_sSup_mem fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2⟩
+      IsMVFrame.booleanSkeleton_sSup_mem fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property⟩
     sInf S := ⟨sInf (Subtype.val '' S),
-      IsMVFrame.booleanSkeleton_sInf_mem fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2⟩
+      IsMVFrame.booleanSkeleton_sInf_mem fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property⟩
     isLUB_sSup _ :=
       ⟨fun x hx ↦ BooleanSkeleton.le_iff.mpr (IsMVFrame.le_iff.mp (le_sSup ⟨x, hx, rfl⟩)),
        fun _ hy ↦ BooleanSkeleton.le_iff.mpr <| IsMVFrame.le_iff.mp <|
@@ -664,8 +668,8 @@ noncomputable def BooleanSkeleton.completeBooleanAlgebra :
 @[expose] def booleanSkeletonSubalgebraOrderIso :
     @OrderIso (booleanSkeletonSubalgebra A) (BooleanSkeleton A) _
       BooleanSkeleton.instBooleanAlgebra.toLE where
-  toFun x := ⟨x.1, isBoolean_iff.mp x.2⟩
-  invFun x := ⟨x.1, isBoolean_iff.mpr x.2⟩
+  toFun x := ⟨x.val, isBoolean_iff.mp x.property⟩
+  invFun x := ⟨x.val, isBoolean_iff.mpr x.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := by
@@ -689,42 +693,42 @@ theorem coe_injective {a : A} : Function.Injective (Subtype.val : Interval A a �
 /-- Induced `CompleteLattice` structure on the principal lower interval `Interval A a`, with
 joins agreeing with `A`. -/
 instance instCompleteLattice {a : A} : CompleteLattice (Interval A a) where
-  le x y := x.1 ≤ y.1
+  le x y := x.val ≤ y.val
   le_refl _ := le_rfl
   le_trans _ _ _ := le_trans
   le_antisymm _ _ h1 h2 := Subtype.ext (le_antisymm h1 h2)
-  lt x y := x.1 < y.1
+  lt x y := x.val < y.val
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
   sup x y := mvSup x y
   le_sup_left x y :=
-    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvSup]; exact mvLe_mvSup_left x.1 y.1)
+    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvSup]; exact mvLe_mvSup_left x.val y.val)
   le_sup_right x y :=
-    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvSup]; exact mvLe_mvSup_right x.1 y.1)
+    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvSup]; exact mvLe_mvSup_right x.val y.val)
   sup_le _ _ _ h1 h2 := IsMVFrame.le_iff.mpr
     (by rw [Interval.coe_mvSup]; exact mvSup_le (IsMVFrame.le_iff.mp h1) (IsMVFrame.le_iff.mp h2))
   inf x y := mvInf x y
   inf_le_left x y :=
-    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvInf]; exact mvInf_le_left x.1 y.1)
+    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvInf]; exact mvInf_le_left x.val y.val)
   inf_le_right x y :=
-    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvInf]; exact mvInf_le_right x.1 y.1)
+    IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvInf]; exact mvInf_le_right x.val y.val)
   le_inf _ _ _ h1 h2 := IsMVFrame.le_iff.mpr
     (by rw [Interval.coe_mvInf]; exact le_mvInf (IsMVFrame.le_iff.mp h1) (IsMVFrame.le_iff.mp h2))
   top := mvOne
   bot := mvZero
-  le_top x := IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvOne]; exact x.2)
-  bot_le x := IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvZero]; exact zero_mvLe x.1)
+  le_top x := IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvOne]; exact x.property)
+  bot_le x := IsMVFrame.le_iff.mpr (by rw [Interval.coe_mvZero]; exact zero_mvLe x.val)
   sSup S := ⟨sSup (Subtype.val '' S),
-    IsMVFrame.le_iff.mp (sSup_le fun _ ⟨x, _, hx⟩ ↦ hx ▸ IsMVFrame.le_iff.mpr x.2)⟩
+    IsMVFrame.le_iff.mp (sSup_le fun _ ⟨x, _, hx⟩ ↦ hx ▸ IsMVFrame.le_iff.mpr x.property)⟩
   sInf S := ⟨a ⊓ sInf (Subtype.val '' S), IsMVFrame.le_iff.mp inf_le_left⟩
   isLUB_sSup _ := ⟨fun x hx ↦ le_sSup ⟨x, hx, rfl⟩,
     fun _ hy ↦ sSup_le fun _ ⟨_, hx, hx'⟩ ↦ hx' ▸ hy hx⟩
   isGLB_sInf _ := ⟨fun x hx ↦ inf_le_of_right_le (sInf_le ⟨x, hx, rfl⟩),
-    fun y hy ↦ le_inf (IsMVFrame.le_iff.mpr y.2) (le_sInf fun _ ⟨_, hx, hx'⟩ ↦ hx' ▸ hy hx)⟩
+    fun y hy ↦ le_inf (IsMVFrame.le_iff.mpr y.property) (le_sInf fun _ ⟨_, hx, hx'⟩ ↦ hx' ▸ hy hx)⟩
 
 /-- On `Interval A a`, the complete-lattice order agrees with `mvLe`. -/
 instance instIsMVFrame {a : A} : IsMVFrame (Interval A a) where
   le_iff_mvLe x y :=
-    (IsMVFrame.le_iff (A := A) (x := x.1) (y := y.1)).trans Interval.mvLe_iff.symm
+    (IsMVFrame.le_iff (A := A) (x := x.val) (y := y.val)).trans Interval.mvLe_iff.symm
 
 @[simp, norm_cast] theorem coe_sSup {a : A} (S : Set (Interval A a)) :
     ((sSup S : Interval A a) : A) = sSup (Subtype.val '' S) := rfl
@@ -743,21 +747,22 @@ instance instIsMVFrame {a : A} : IsMVFrame (Interval A a) where
 /-- When `e : booleanSkeletonSubalgebra A` is an atom, the interval `Interval A e.1` is a complete
 MV-chain. -/
 theorem isMVChain_of_isAtom_booleanSkeleton {e : booleanSkeletonSubalgebra A} (he : IsAtom e) :
-    IsMVChain (Interval A e.1) := by
-  have hnt : Nontrivial (Interval A e.1) :=
+    IsMVChain (Interval A e.val) := by
+  have hnt : Nontrivial (Interval A e.val) :=
     ⟨⟨mvZero, mvOne, fun h ↦ he.ne_bot (Subtype.ext (by
       have hv := congrArg Subtype.val h
       rw [Interval.coe_mvZero, Interval.coe_mvOne] at hv
       exact hv.symm))⟩⟩
   refine ⟨hnt, fun x y ↦ ?_⟩
-  have hbool_or (u : Interval A e.1) (hu : IsBoolean u) : u = mvZero ∨ u = mvOne := by
-    have huA : IsBoolean u.1 := by
+  have hbool_or (u : Interval A e.val) (hu : IsBoolean u) : u = mvZero ∨ u = mvOne := by
+    have huA : IsBoolean u.val := by
       rw [isBoolean_iff] at hu ⊢
-      simpa [Interval.coe_mvAdd_of_isBoolean (isBoolean_iff.mp e.2)] using congrArg Subtype.val hu
-    let uB : booleanSkeletonSubalgebra A := ⟨u.1, huA⟩
-    have hue : uB ≤ e := IsMVFrame.le_iff (A := A).mpr u.2
+      simpa [Interval.coe_mvAdd_of_isBoolean
+          (isBoolean_iff.mp e.property)] using congrArg Subtype.val hu
+    let uB : booleanSkeletonSubalgebra A := ⟨u.val, huA⟩
+    have hue : uB ≤ e := IsMVFrame.le_iff (A := A).mpr u.property
     rcases he.le_iff.mp hue with h0 | h1
-    · exact Or.inl (Subtype.ext (congrArg Subtype.val h0 : u.1 = mvZero))
+    · exact Or.inl (Subtype.ext (congrArg Subtype.val h0 : u.val = mvZero))
     · exact Or.inr (Subtype.ext ((congrArg Subtype.val h1).trans Interval.coe_mvOne.symm))
   let a := mvSub x y
   let b := mvSub y x
@@ -780,7 +785,7 @@ theorem isMVChain_of_isAtom_booleanSkeleton {e : booleanSkeletonSubalgebra A} (h
       _ = ⊥ := ha0.trans IsMVFrame.bot_eq_mvZero.symm
   · right
     have hb0 : IsMVFrame.pseudocompl pb = ⊥ := by
-      have : (⊤ : Interval A e.1) ⊓ IsMVFrame.pseudocompl pb = ⊥ := by
+      have : (⊤ : Interval A e.val) ⊓ IsMVFrame.pseudocompl pb = ⊥ := by
         simpa [IsMVFrame.top_eq_mvOne, ha1] using hab_disj
       simpa using this
     rw [mvLe_iff_mvSub_eq_zero, ← IsMVFrame.bot_eq_mvZero]
@@ -805,68 +810,68 @@ MV-algebra `A` is atomistic, `A` is MV-isomorphic to the product of the principa
 @[expose] noncomputable def piIntervalOfIsAtomistic
     [IsAtomistic (MVAlgebra.booleanSkeletonSubalgebra A)] :
     MVEquiv A (∀ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e},
-      MVAlgebra.Interval A k.1.1) where
+      MVAlgebra.Interval A k.val.val) where
   toEquiv :=
-    { toFun := fun x k ↦ MVHom.intervalProj k.1.2 x
-      invFun := fun f ↦ ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (f k).1
+    { toFun := fun x k ↦ MVHom.intervalProj k.val.property x
+      invFun := fun f ↦ ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (f k).val
       left_inv := fun x ↦ by
         have htop :
-            (⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (k.1 : A)) = ⊤ := by
+            (⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (k.val : A)) = ⊤ := by
           have hB :
-              (⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, k.1) = ⊤ := by
+              (⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, k.val) = ⊤ := by
             have hs : sSup {e : MVAlgebra.booleanSkeletonSubalgebra A | IsAtom e} = ⊤ :=
               sSup_atoms_eq_top
             rw [← hs]
-            refine le_antisymm (iSup_le fun k ↦ le_sSup k.2) (sSup_le fun e he ↦ ?_)
-            exact le_iSup (fun k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e} ↦ k.1)
+            refine le_antisymm (iSup_le fun k ↦ le_sSup k.property) (sSup_le fun e he ↦ ?_)
+            exact le_iSup (fun k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e} ↦ k.val)
               ⟨e, he⟩
           have hv := congrArg Subtype.val hB
           rw [MVAlgebra.coe_iSup_booleanSkeletonSubalgebra] at hv
           exact hv.trans MVAlgebra.IsMVFrame.top_eq_mvOne.symm
         calc (⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e},
-              (MVHom.intervalProj k.1.2 x).1)
-            = ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, x ⊓ (k.1 : A) := by
-              congr 1; ext k; exact (MVAlgebra.IsMVFrame.inf_eq_mvInf x (k.1 : A)).symm
-          _ = x ⊓ ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (k.1 : A) := by
+              (MVHom.intervalProj k.val.property x).val)
+            = ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, x ⊓ (k.val : A) := by
+              congr 1; ext k; exact (MVAlgebra.IsMVFrame.inf_eq_mvInf x (k.val : A)).symm
+          _ = x ⊓ ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (k.val : A) := by
               symm; rw [iSup, MVAlgebra.IsMVFrame.inf_sSup_eq, iSup_range]
           _ = x ⊓ ⊤ := by rw [htop]
           _ = x := inf_top_eq x
       right_inv := fun f ↦ funext fun k₀ ↦ Subtype.ext <| by
-        change MVAlgebra.mvInf (⨆ k, (f k).1) (k₀.1 : A) = (f k₀).1
+        change MVAlgebra.mvInf (⨆ k, (f k).val) (k₀.val : A) = (f k₀).val
         rw [← MVAlgebra.IsMVFrame.inf_eq_mvInf, inf_comm, iSup,
           MVAlgebra.IsMVFrame.inf_sSup_eq, iSup_range]
         refine le_antisymm (iSup_le fun k ↦ ?_) ?_
         · by_cases hk : k = k₀
           · subst hk
             exact inf_le_right
-          · have hne : k.1 ≠ k₀.1 := fun h ↦ hk (Subtype.ext h)
-            have hdisj : Disjoint k.1 k₀.1 := k.2.disjoint_of_ne k₀.2 hne
-            have h0 : (k.1 : A) ⊓ (k₀.1 : A) = ⊥ := by
+          · have hne : k.val ≠ k₀.val := fun h ↦ hk (Subtype.ext h)
+            have hdisj : Disjoint k.val k₀.val := k.property.disjoint_of_ne k₀.property hne
+            have h0 : (k.val : A) ⊓ (k₀.val : A) = ⊥ := by
               have hv := congrArg Subtype.val hdisj.eq_bot
-              change MVAlgebra.mvInf (k.1 : A) (k₀.1 : A) = MVAlgebra.mvZero at hv
+              change MVAlgebra.mvInf (k.val : A) (k₀.val : A) = MVAlgebra.mvZero at hv
               rw [MVAlgebra.IsMVFrame.inf_eq_mvInf, hv, MVAlgebra.IsMVFrame.bot_eq_mvZero]
-            have hle : (k₀.1 : A) ⊓ (f k).1 ≤ (k.1 : A) ⊓ (k₀.1 : A) := by
+            have hle : (k₀.val : A) ⊓ (f k).val ≤ (k.val : A) ⊓ (k₀.val : A) := by
               rw [inf_comm]
-              exact inf_le_inf_right (k₀.1 : A) (MVAlgebra.IsMVFrame.le_iff.mpr (f k).2)
+              exact inf_le_inf_right (k₀.val : A) (MVAlgebra.IsMVFrame.le_iff.mpr (f k).property)
             exact (hle.trans h0.le).trans bot_le
-        · refine le_trans ?_ (le_iSup (fun k ↦ (k₀.1 : A) ⊓ (f k).1) k₀)
-          exact le_inf (MVAlgebra.IsMVFrame.le_iff.mpr (f k₀).2) le_rfl }
-  map_mvZero' := funext fun k ↦ (MVHom.intervalProj k.1.2).map_mvZero
-  map_mvNeg' x := funext fun k ↦ (MVHom.intervalProj k.1.2).map_mvNeg x
-  map_mvAdd' x y := funext fun k ↦ (MVHom.intervalProj k.1.2).map_mvAdd x y
+        · refine le_trans ?_ (le_iSup (fun k ↦ (k₀.val : A) ⊓ (f k).val) k₀)
+          exact le_inf (MVAlgebra.IsMVFrame.le_iff.mpr (f k₀).property) le_rfl }
+  map_mvZero' := funext fun k ↦ (MVHom.intervalProj k.val.property).map_mvZero
+  map_mvNeg' x := funext fun k ↦ (MVHom.intervalProj k.val.property).map_mvNeg x
+  map_mvAdd' x y := funext fun k ↦ (MVHom.intervalProj k.val.property).map_mvAdd x y
 
 @[simp, grind =] theorem piIntervalOfIsAtomistic_apply
     [IsAtomistic (MVAlgebra.booleanSkeletonSubalgebra A)]
     (x : A) (k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}) :
-    (piIntervalOfIsAtomistic (A := A) x k : A) = x ⊓ (k.1 : A) :=
-  (MVAlgebra.IsMVFrame.inf_eq_mvInf x (k.1 : A)).symm
+    (piIntervalOfIsAtomistic (A := A) x k : A) = x ⊓ (k.val : A) :=
+  (MVAlgebra.IsMVFrame.inf_eq_mvInf x (k.val : A)).symm
 
 @[simp, grind =] theorem piIntervalOfIsAtomistic_symm_apply
     [IsAtomistic (MVAlgebra.booleanSkeletonSubalgebra A)]
     (f : ∀ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e},
-      MVAlgebra.Interval A k.1.1) :
+      MVAlgebra.Interval A k.val.val) :
     (piIntervalOfIsAtomistic (A := A)).symm f =
-      ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (f k).1 := rfl
+      ⨆ k : {e : MVAlgebra.booleanSkeletonSubalgebra A // IsAtom e}, (f k).val := rfl
 
 end AtomisticDecomposition
 
@@ -885,8 +890,8 @@ private lemma coe_mvNSMul_unitInterval (n : ℕ) (x : unitInterval) :
     rw [mvNSMul_succ, coe_mvAdd_icc, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
     rcases le_total ((n : ℝ) * (x : ℝ)) 1 with h | h
     · rw [min_eq_left h]
-    · rw [min_eq_right h, min_eq_right (le_add_of_nonneg_right x.2.1),
-        min_eq_right (h.trans (le_add_of_nonneg_right x.2.1))]
+    · rw [min_eq_right h, min_eq_right (le_add_of_nonneg_right x.property.1),
+        min_eq_right (h.trans (le_add_of_nonneg_right x.property.1))]
 
 /-- Every complete MV-chain is simple. -/
 theorem IsMVFrame.isSimple_of_isMVChain {C : Type*} [MVAlgebra C] [CompleteLattice C]
@@ -920,7 +925,7 @@ private theorem exists_mvEquiv_icc_of_least_pos {C : Type*} [MVAlgebra C] [Compl
   have hinj : Function.Injective φ := hsimp.unitIntervalHom_injective
   have hreflect : ∀ {x y : C}, φ x ≤ φ y ↔ x ≤ y := mvHom_unitInterval_reflects_le hc φ hinj
   have hφe_pos : (0 : ℝ) < (φ e : ℝ) := by
-    have hle : 0 ≤ (φ e : ℝ) := (φ e).2.1
+    have hle : 0 ≤ (φ e : ℝ) := (φ e).property.1
     refine lt_of_le_of_ne hle fun h0 ↦ he_pos.ne' (hinj ?_)
     rw [IsMVFrame.bot_eq_mvZero, φ.map_mvZero]
     exact Subtype.ext h0.symm
@@ -978,29 +983,29 @@ private theorem exists_mvEquiv_icc_of_least_pos {C : Type*} [MVAlgebra C] [Compl
       rw [div_le_one (by positivity)]
       exact_mod_cast hk
     exact min_eq_left hle1
-  let ψFun : Set.Icc (0 : ℤ) ((N : ℤ) + 1) → C := fun k ↦ mvNSMul k.1.toNat e
+  let ψFun : Set.Icc (0 : ℤ) ((N : ℤ) + 1) → C := fun k ↦ mvNSMul k.val.toNat e
   have hψ_val : ∀ k : Set.Icc (0 : ℤ) ((N : ℤ) + 1),
-      ((φ (ψFun k) : unitInterval) : ℝ) = (k.1 : ℝ) / ((N : ℝ) + 1) := fun k ↦ by
-    have hk_le : k.1.toNat ≤ N + 1 := by have := k.2.1; have := k.2.2; omega
-    have hk_eq : (k.1.toNat : ℝ) = (k.1 : ℝ) := by
-      have : (k.1.toNat : ℤ) = k.1 := Int.toNat_of_nonneg k.2.1
+      ((φ (ψFun k) : unitInterval) : ℝ) = (k.val : ℝ) / ((N : ℝ) + 1) := fun k ↦ by
+    have hk_le : k.val.toNat ≤ N + 1 := by have := k.property.1; have := k.property.2; omega
+    have hk_eq : (k.val.toNat : ℝ) = (k.val : ℝ) := by
+      have : (k.val.toNat : ℤ) = k.val := Int.toNat_of_nonneg k.property.1
       exact_mod_cast this
     rw [← hk_eq]
-    exact hφ_nsmul k.1.toNat hk_le
+    exact hφ_nsmul k.val.toNat hk_le
   have hψ_inj : Function.Injective ψFun := fun k₁ k₂ h ↦ by
     have hv := congrArg (fun c : C ↦ (φ c : ℝ)) h
     rw [hψ_val k₁, hψ_val k₂] at hv
     have hpos : ((N : ℝ) + 1) ≠ 0 := by positivity
-    have heqR : (k₁.1 : ℝ) = (k₂.1 : ℝ) := (div_left_inj₀ hpos).mp hv
+    have heqR : (k₁.val : ℝ) = (k₂.val : ℝ) := (div_left_inj₀ hpos).mp hv
     exact Subtype.ext (by exact_mod_cast heqR)
   have hψ_surj : Function.Surjective ψFun := fun x ↦ by
-    have hx0 : 0 ≤ ((N : ℝ) + 1) * (φ x : ℝ) := mul_nonneg (by positivity) (φ x).2.1
+    have hx0 : 0 ≤ ((N : ℝ) + 1) * (φ x : ℝ) := mul_nonneg (by positivity) (φ x).property.1
     let k := Nat.floor (((N : ℝ) + 1) * (φ x : ℝ))
     have hk_le_real : (k : ℝ) ≤ ((N : ℝ) + 1) * (φ x : ℝ) := Nat.floor_le hx0
     have hk_lt_real : ((N : ℝ) + 1) * (φ x : ℝ) < (k : ℝ) + 1 := Nat.lt_floor_add_one _
     have hk_bound : k ≤ N + 1 := by
       have h1 : (k : ℝ) ≤ (N : ℝ) + 1 :=
-        hk_le_real.trans (mul_le_of_le_one_right (by positivity) (φ x).2.2)
+        hk_le_real.trans (mul_le_of_le_one_right (by positivity) (φ x).property.2)
       exact_mod_cast h1
     let kI : Set.Icc (0 : ℤ) ((N : ℤ) + 1) := ⟨(k : ℤ), by omega, by omega⟩
     have hle_kx : ψFun kI ≤ x := by
@@ -1014,7 +1019,7 @@ private theorem exists_mvEquiv_icc_of_least_pos {C : Type*} [MVAlgebra C] [Compl
       dsimp only [d]
       rw [φ.map_mvSub, coe_mvSub_unitInterval (hreflect.mpr hle_kx), hψ_val kI, hφe_val]
       have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-      have hkI_cast : ((kI.1 : ℤ) : ℝ) = (k : ℝ) := by simp [kI]
+      have hkI_cast : ((kI.val : ℤ) : ℝ) = (k : ℝ) := by simp [kI]
       rw [hkI_cast, one_div]
       have hlt' : (((N : ℝ) + 1) * (φ x : ℝ) - (k : ℝ)) / ((N : ℝ) + 1) <
           1 / ((N : ℝ) + 1) :=
@@ -1039,8 +1044,8 @@ private theorem exists_mvEquiv_icc_of_least_pos {C : Type*} [MVAlgebra C] [Compl
       map_mvNeg' := fun k ↦ hinj <| by
         apply Subtype.ext
         have h1 : ((φ (ψFun (mvNeg k)) : unitInterval) : ℝ) =
-            ((N : ℤ) + 1 - k.1 : ℤ) / ((N : ℝ) + 1) := hψ_val (mvNeg k)
-        have h2 : ((φ (mvNeg (ψFun k)) : unitInterval) : ℝ) = 1 - (k.1 : ℝ) / ((N : ℝ) + 1) := by
+            ((N : ℤ) + 1 - k.val : ℤ) / ((N : ℝ) + 1) := hψ_val (mvNeg k)
+        have h2 : ((φ (mvNeg (ψFun k)) : unitInterval) : ℝ) = 1 - (k.val : ℝ) / ((N : ℝ) + 1) := by
           rw [φ.map_mvNeg, coe_mvNeg_icc, hψ_val k]
         have hpos : ((N : ℝ) + 1) ≠ 0 := by positivity
         rw [h1, h2]
@@ -1049,9 +1054,9 @@ private theorem exists_mvEquiv_icc_of_least_pos {C : Type*} [MVAlgebra C] [Compl
       map_mvAdd' := fun k₁ k₂ ↦ hinj <| by
         apply Subtype.ext
         have h1 : ((φ (ψFun (mvAdd k₁ k₂)) : unitInterval) : ℝ) =
-            ((min (k₁.1 + k₂.1) ((N : ℤ) + 1) : ℤ) : ℝ) / ((N : ℝ) + 1) := hψ_val (mvAdd k₁ k₂)
+            ((min (k₁.val + k₂.val) ((N : ℤ) + 1) : ℤ) : ℝ) / ((N : ℝ) + 1) := hψ_val (mvAdd k₁ k₂)
         have h2 : ((φ (mvAdd (ψFun k₁) (ψFun k₂)) : unitInterval) : ℝ) =
-            min ((k₁.1 : ℝ) / ((N : ℝ) + 1) + (k₂.1 : ℝ) / ((N : ℝ) + 1)) 1 := by
+            min ((k₁.val : ℝ) / ((N : ℝ) + 1) + (k₂.val : ℝ) / ((N : ℝ) + 1)) 1 := by
           rw [φ.map_mvAdd, coe_mvAdd_icc, hψ_val k₁, hψ_val k₂]
         have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
         rw [h1, h2]
@@ -1074,10 +1079,10 @@ private theorem dense_range_of_no_least_pos {C : Type*} [MVAlgebra C] [CompleteL
     rw [bot_lt_iff_ne_bot]
     exact fun h10 ↦ (nontrivial_iff_mvOne_ne_mvZero.mp hc.1)
       (by rw [← IsMVFrame.top_eq_mvOne, ← IsMVFrame.bot_eq_mvZero, h10])
-  have hSbdd : BddBelow S := ⟨0, by rintro _ ⟨x, _, rfl⟩; exact (φ x).2.1⟩
+  have hSbdd : BddBelow S := ⟨0, by rintro _ ⟨x, _, rfl⟩; exact (φ x).property.1⟩
   let d := sInf S
   have hd0 : d = 0 := by
-    refine le_antisymm ?_ (le_csInf hSne fun _ ⟨x, _, hx⟩ ↦ hx ▸ (φ x).2.1)
+    refine le_antisymm ?_ (le_csInf hSne fun _ ⟨x, _, hx⟩ ↦ hx ▸ (φ x).property.1)
     by_contra hpos
     push Not at hpos
     have hlt : d < 3 * d / 2 := by linarith
@@ -1112,7 +1117,7 @@ private theorem dense_range_of_no_least_pos {C : Type*} [MVAlgebra C] [CompleteL
       linarith
   obtain ⟨r, ⟨x, hx_pos, rfl⟩, hx_lt⟩ :=
     (csInf_lt_iff hSbdd hSne).mp (hd0.symm ▸ sub_pos.mpr hab : d < b - a)
-  have hφx_pos : 0 < (φ x : ℝ) := lt_of_le_of_ne (φ x).2.1 fun h0 ↦ hx_pos.ne' (hinj (by
+  have hφx_pos : 0 < (φ x : ℝ) := lt_of_le_of_ne (φ x).property.1 fun h0 ↦ hx_pos.ne' (hinj (by
     rw [IsMVFrame.bot_eq_mvZero, φ.map_mvZero]; exact Subtype.ext h0.symm))
   obtain ⟨k, hk⟩ := exists_nat_gt (a / (φ x : ℝ))
   have hka : a < (k : ℝ) * (φ x : ℝ) := (div_lt_iff₀ hφx_pos).mp hk
@@ -1167,14 +1172,14 @@ theorem IsMVFrame.exists_mvEquiv_icc_or_unitInterval_of_isMVChain {C : Type*} [M
         refine le_antisymm ?_ ?_
         · by_contra hgt
           push Not at hgt
-          obtain ⟨z, hz1, hz2⟩ := hdense r.2.1 (φ a).2.2 hgt
+          obtain ⟨z, hz1, hz2⟩ := hdense r.property.1 (φ a).property.2 hgt
           have hz_ub : ∀ x ∈ S, x ≤ z := fun x hx ↦
             hreflect.mp (hx.trans (le_of_lt hz1))
           have haz : a ≤ z := sSup_le hz_ub
           exact absurd (hreflect.mpr haz) (not_le_of_gt hz2)
         · by_contra hlt
           push Not at hlt
-          obtain ⟨z, hz1, hz2⟩ := hdense (φ a).2.1 r.2.2 hlt
+          obtain ⟨z, hz1, hz2⟩ := hdense (φ a).property.1 r.property.2 hlt
           have hzS : z ∈ S := hz2.le
           have hza : z ≤ a := le_sSup hzS
           exact absurd (hreflect.mpr hza) (not_le_of_gt hz1)
@@ -1190,40 +1195,41 @@ theorem IsMVFrame.exists_mvEquiv_pi_icc_or_unitInterval_of_isAtomistic {A : Type
       let _ (i : I) : Fact ((0 : ℤ) ≤ (n i : ℤ) + 1) := ⟨by omega⟩
       Nonempty (MVEquiv A ((∀ i : I, Set.Icc (0 : ℤ) ((n i : ℤ) + 1)) × (J → unitInterval))) := by
   let K := {e : booleanSkeletonSubalgebra A // IsAtom e}
-  have hchain : ∀ k : K, IsMVChain (Interval A k.1.1) := fun k ↦
-    Interval.isMVChain_of_isAtom_booleanSkeleton k.2
+  have hchain : ∀ k : K, IsMVChain (Interval A k.val.val) := fun k ↦
+    Interval.isMVChain_of_isAtom_booleanSkeleton k.property
   have hclass : ∀ k : K,
       (∃ N : ℕ, let _ : Fact ((0 : ℤ) ≤ (N : ℤ) + 1) := ⟨by omega⟩
-        Nonempty (MVEquiv (Interval A k.1.1) (Set.Icc (0 : ℤ) ((N : ℤ) + 1)))) ∨
-        Nonempty (MVEquiv (Interval A k.1.1) unitInterval) := fun k ↦
+        Nonempty (MVEquiv (Interval A k.val.val) (Set.Icc (0 : ℤ) ((N : ℤ) + 1)))) ∨
+        Nonempty (MVEquiv (Interval A k.val.val) unitInterval) := fun k ↦
     IsMVFrame.exists_mvEquiv_icc_or_unitInterval_of_isMVChain (hchain k)
   classical
   let P : K → Prop := fun k ↦
     ∃ N : ℕ, let _ : Fact ((0 : ℤ) ≤ (N : ℤ) + 1) := ⟨by omega⟩
-      Nonempty (MVEquiv (Interval A k.1.1) (Set.Icc (0 : ℤ) ((N : ℤ) + 1)))
+      Nonempty (MVEquiv (Interval A k.val.val) (Set.Icc (0 : ℤ) ((N : ℤ) + 1)))
   let I := {k : K // P k}
   let J := {k : K // ¬ P k}
-  let n : I → ℕ := fun i ↦ i.2.choose
+  let n : I → ℕ := fun i ↦ i.property.choose
   let _ (i : I) : Fact ((0 : ℤ) ≤ (n i : ℤ) + 1) := ⟨by omega⟩
-  have eI : ∀ i : I, MVEquiv (Interval A i.1.1.1) (Set.Icc (0 : ℤ) ((n i : ℤ) + 1)) :=
-    fun i ↦ i.2.choose_spec.some
-  have eJ : ∀ j : J, MVEquiv (Interval A j.1.1.1) unitInterval := fun j ↦
-    ((hclass j.1).resolve_left j.2).some
-  let splitEquiv : (∀ k : K, Interval A k.1.1) ≃
-      ((∀ i : I, Interval A i.1.1.1) × (∀ j : J, Interval A j.1.1.1)) :=
-    { toFun := fun f ↦ (fun i ↦ f i.1, fun j ↦ f j.1)
+  have eI : ∀ i : I, MVEquiv (Interval A i.val.val.val) (Set.Icc (0 : ℤ) ((n i : ℤ) + 1)) :=
+    fun i ↦ i.property.choose_spec.some
+  have eJ : ∀ j : J, MVEquiv (Interval A j.val.val.val) unitInterval := fun j ↦
+    ((hclass j.val).resolve_left j.property).some
+  let splitEquiv : (∀ k : K, Interval A k.val.val) ≃
+      ((∀ i : I, Interval A i.val.val.val) × (∀ j : J, Interval A j.val.val.val)) :=
+    { toFun := fun f ↦ (fun i ↦ f i.val, fun j ↦ f j.val)
       invFun := fun p k ↦ if hk : P k then p.1 ⟨k, hk⟩ else p.2 ⟨k, hk⟩
       left_inv := fun f ↦ funext fun k ↦ by dsimp; split_ifs <;> rfl
       right_inv := fun p ↦ Prod.ext
         (funext fun ⟨k, hk⟩ ↦ by simp [hk])
         (funext fun ⟨k, hk⟩ ↦ by simp [hk]) }
-  let splitMVEquiv : MVEquiv (∀ k : K, Interval A k.1.1)
-      ((∀ i : I, Interval A i.1.1.1) × (∀ j : J, Interval A j.1.1.1)) :=
+  let splitMVEquiv : MVEquiv (∀ k : K, Interval A k.val.val)
+      ((∀ i : I, Interval A i.val.val.val) × (∀ j : J, Interval A j.val.val.val)) :=
     { toEquiv := splitEquiv
       map_mvZero' := Prod.ext rfl rfl
       map_mvNeg' := fun _ ↦ Prod.ext rfl rfl
       map_mvAdd' := fun _ _ ↦ Prod.ext rfl rfl }
-  let prodCongr : MVEquiv ((∀ i : I, Interval A i.1.1.1) × (∀ j : J, Interval A j.1.1.1))
+  let prodCongr : MVEquiv ((∀ i : I, Interval A i.val.val.val) ×
+      (∀ j : J, Interval A j.val.val.val))
       ((∀ i : I, Set.Icc (0 : ℤ) ((n i : ℤ) + 1)) × (J → unitInterval)) :=
     { toEquiv := Equiv.prodCongr (MVEquiv.piCongrRight eI).toEquiv
         (MVEquiv.piCongrRight eJ).toEquiv

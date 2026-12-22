@@ -72,6 +72,11 @@ All declarations are proved under standard Lean axioms (`propext`, `Classical.ch
 - Cuntz, M., Hoge, T. (2015), *Freeable arrangements*, *Proc. Amer. Math. Soc.* 143, 35–43.
 - Abe, T. (2019), *Addition–deletion theorem for free hyperplane arrangements and combinatorics*,
   *J. Algebra* 519, 1–19.
+
+## References
+
+* Torsten Hoge, Gerhard Roehrle, *MAT-Freeness is not combinatorial*, arXiv:2512.04613 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +95,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- The map sending each hyperplane of `A` to its rank-`1` flat in `Flat A` is injective. -/
 theorem Flat.ofHyperplane_injective (A : Finset (ℙ K (Dual K V))) :
-    Function.Injective fun x : A ↦ Flat.ofHyperplane A x.2 := fun _ _ h ↦
+    Function.Injective fun x : A ↦ Flat.ofHyperplane A x.property := fun _ _ h ↦
   Subtype.ext <| hyperplane_injective <| by
     simpa [Flat.subspace_ofHyperplane] using congrArg Flat.subspace h
 
@@ -115,7 +120,7 @@ theorem Flat.isAtom_iff_rank_eq_one {A : Finset (ℙ K (Dual K V))} {X : Flat A}
     IsAtom X ↔ X.rank = 1 := by
   refine ⟨fun hX ↦ ?_, fun hX ↦ ?_⟩
   · have hpos : 0 < X.rank := Nat.pos_of_ne_zero (mt Flat.rank_eq_zero_iff.mp hX.1)
-    have hne : (localize A X.subspace).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hem ↦ by
+    have hne : (localize A X.subspace).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hem ↦ by
       have hr := rank_localize_flat X
       rw [hem, rank_empty] at hr
       omega
@@ -195,7 +200,7 @@ theorem rank_restrictCentral {A : Finset (ℙ K (Dual K V))} {H : ℙ K (Dual K 
     ext q
     simp only [f, LinearMap.mem_range, LinearMap.comp_apply, Submodule.coe_subtype,
       Submodule.mem_map]
-    exact ⟨fun ⟨u, hu⟩ ↦ ⟨u.1, u.2, hu⟩, fun ⟨v, hv, hq⟩ ↦ ⟨⟨v, hv⟩, hq⟩⟩
+    exact ⟨fun ⟨u, hu⟩ ↦ ⟨u.val, u.property, hu⟩, fun ⟨v, hv, hq⟩ ↦ ⟨⟨v, hv⟩, hq⟩⟩
   have hquot : rank (restrictCentral A H) = finrank K ↥((hyperplane H).map (center A).mkQ) := by
     rw [rank_def, ← hker, ← hrange]
     exact (LinearMap.quotKerEquivRange f).finrank_eq
@@ -222,17 +227,18 @@ private lemma isAtom_orderIso {α β : Type*} [PartialOrder α] [OrderBot α]
   simpa [hx.2 (φ.symm y) hlt] using (φ.apply_symm_apply y).symm
 
 private noncomputable def flatOrderIsoHyperplaneFun (φ : Flat A ≃o Flat B) (x : A) : B :=
-  have hex : ∃ y : B, Flat.ofHyperplane B y.2 = φ (Flat.ofHyperplane A x.2) := by
+  have hex : ∃ y : B, Flat.ofHyperplane B y.property = φ (Flat.ofHyperplane A x.property) := by
     obtain ⟨H', hH', hEq⟩ := Flat.isAtom_iff_exists_hyperplane.mp
-      (isAtom_orderIso φ (Flat.isAtom_ofHyperplane x.2))
+      (isAtom_orderIso φ (Flat.isAtom_ofHyperplane x.property))
     exact ⟨⟨H', hH'⟩, hEq⟩
   Classical.choose hex
 
 private lemma flatOrderIsoHyperplaneFun_spec (φ : Flat A ≃o Flat B) (x : A) :
-    Flat.ofHyperplane B (flatOrderIsoHyperplaneFun φ x).2 = φ (Flat.ofHyperplane A x.2) := by
-  have hex : ∃ y : B, Flat.ofHyperplane B y.2 = φ (Flat.ofHyperplane A x.2) := by
+    Flat.ofHyperplane B (flatOrderIsoHyperplaneFun φ x).property =
+        φ (Flat.ofHyperplane A x.property) := by
+  have hex : ∃ y : B, Flat.ofHyperplane B y.property = φ (Flat.ofHyperplane A x.property) := by
     obtain ⟨H', hH', hEq⟩ := Flat.isAtom_iff_exists_hyperplane.mp
-      (isAtom_orderIso φ (Flat.isAtom_ofHyperplane x.2))
+      (isAtom_orderIso φ (Flat.isAtom_ofHyperplane x.property))
     exact ⟨⟨H', hH'⟩, hEq⟩
   exact Classical.choose_spec hex
 
@@ -251,7 +257,8 @@ noncomputable def flatOrderIsoHyperplaneEquiv (φ : Flat A ≃o Flat B) : A ≃ 
       φ.apply_symm_apply]
 
 @[simp] theorem flatOrderIsoHyperplaneEquiv_ofHyperplane (φ : Flat A ≃o Flat B) (x : A) :
-    φ (Flat.ofHyperplane A x.2) = Flat.ofHyperplane B (flatOrderIsoHyperplaneEquiv φ x).2 :=
+    φ (Flat.ofHyperplane A x.property) =
+        Flat.ofHyperplane B (flatOrderIsoHyperplaneEquiv φ x).property :=
   (flatOrderIsoHyperplaneFun_spec φ x).symm
 
 @[simp] theorem flatOrderIsoHyperplaneEquiv_symm (φ : Flat A ≃o Flat B) :
@@ -404,12 +411,12 @@ theorem flatOrderIso_charPolyCentral_mul_eq [Module.Finite K₁ V₁] [Module.Fi
 noncomputable def mapSubarrangement (φ : Flat A ≃o Flat B)
     (S : Finset (ℙ K₁ (Dual K₁ V₁))) : Finset (ℙ K₂ (Dual K₂ V₂)) := by
   classical
-  exact (A.attach.filter fun x ↦ x.1 ∈ S).image fun x ↦ (flatOrderIsoHyperplaneEquiv φ x).1
+  exact (A.attach.filter fun x ↦ x.val ∈ S).image fun x ↦ (flatOrderIsoHyperplaneEquiv φ x).val
 
 lemma mapSubarrangement_def [DecidableEq (ℙ K₁ (Dual K₁ V₁))] [DecidableEq (ℙ K₂ (Dual K₂ V₂))]
     (φ : Flat A ≃o Flat B) (S : Finset (ℙ K₁ (Dual K₁ V₁))) :
     mapSubarrangement φ S =
-      (A.attach.filter fun x ↦ x.1 ∈ S).image fun x ↦ (flatOrderIsoHyperplaneEquiv φ x).1 := by
+      (A.attach.filter fun x ↦ x.val ∈ S).image fun x ↦ (flatOrderIsoHyperplaneEquiv φ x).val := by
   classical
   ext H'
   simp [mapSubarrangement]
@@ -418,17 +425,17 @@ lemma mapSubarrangement_def [DecidableEq (ℙ K₁ (Dual K₁ V₁))] [Decidable
     {S : Finset (ℙ K₁ (Dual K₁ V₁))} {H' : ℙ K₂ (Dual K₂ V₂)} :
     H' ∈ mapSubarrangement φ S ↔
       ∃ (H : ℙ K₁ (Dual K₁ V₁)) (hHA : H ∈ A),
-        H ∈ S ∧ (flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩).1 = H' := by
+        H ∈ S ∧ (flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩).val = H' := by
   classical
   simp only [mapSubarrangement, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and]
-  exact ⟨fun ⟨x, hxS, hxEq⟩ ↦ ⟨x.1, x.2, hxS, hxEq⟩,
+  exact ⟨fun ⟨x, hxS, hxEq⟩ ↦ ⟨x.val, x.property, hxS, hxEq⟩,
     fun ⟨H, hHA, hHS, hEq⟩ ↦ ⟨⟨H, hHA⟩, hHS, hEq⟩⟩
 
 /-- Every transported subarrangement is a subset of `B`. -/
 theorem mapSubarrangement_subset (φ : Flat A ≃o Flat B) (S : Finset (ℙ K₁ (Dual K₁ V₁))) :
     mapSubarrangement φ S ⊆ B := fun _ hH' ↦ by
   obtain ⟨H, hHA, -, rfl⟩ := (mem_mapSubarrangement_iff φ).mp hH'
-  exact (flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩).2
+  exact (flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩).property
 
 @[simp] theorem mapSubarrangement_empty (φ : Flat A ≃o Flat B) :
     mapSubarrangement φ ∅ = ∅ := by
@@ -441,10 +448,10 @@ theorem mapSubarrangement_subset (φ : Flat A ≃o Flat B) (S : Finset (ℙ K₁
   rw [mem_mapSubarrangement_iff]
   constructor
   · rintro ⟨H, hHA, -, rfl⟩
-    exact (flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩).2
+    exact (flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩).property
   · intro hH'B
     let x := (flatOrderIsoHyperplaneEquiv φ).symm ⟨H', hH'B⟩
-    exact ⟨x.1, x.2, x.2,
+    exact ⟨x.val, x.property, x.property,
       congrArg Subtype.val ((flatOrderIsoHyperplaneEquiv φ).apply_symm_apply _)⟩
 
 /-- `mapSubarrangement φ` is monotone with respect to subset inclusion. -/
@@ -460,10 +467,10 @@ theorem card_mapSubarrangement (φ : Flat A ≃o Flat B)
     (mapSubarrangement φ S).card = S.card := by
   classical
   rw [mapSubarrangement_def]
-  have hinj : Function.Injective (fun x : {x // x ∈ A} ↦ (flatOrderIsoHyperplaneEquiv φ x).1) :=
+  have hinj : Function.Injective (fun x : {x // x ∈ A} ↦ (flatOrderIsoHyperplaneEquiv φ x).val) :=
     fun x y h ↦ (flatOrderIsoHyperplaneEquiv φ).injective (Subtype.ext h)
   rw [Finset.card_image_of_injective _ hinj]
-  refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
+  refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
     (fun _ _ _ _ h ↦ Subtype.ext h) fun H hHS ↦
     ⟨⟨H, hS hHS⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hHS⟩, rfl⟩
 
@@ -471,7 +478,7 @@ theorem mapSubarrangement_insert [DecidableEq (ℙ K₁ (Dual K₁ V₁))]
     [DecidableEq (ℙ K₂ (Dual K₂ V₂))] (φ : Flat A ≃o Flat B) {H : ℙ K₁ (Dual K₁ V₁)}
     (hH : H ∈ A) (S : Finset (ℙ K₁ (Dual K₁ V₁))) :
     mapSubarrangement φ (insert H S) =
-      insert (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).1 (mapSubarrangement φ S) := by
+      insert (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).val (mapSubarrangement φ S) := by
   ext H'
   simp only [mem_mapSubarrangement_iff, Finset.mem_insert]
   constructor
@@ -487,7 +494,7 @@ theorem mapSubarrangement_erase [DecidableEq (ℙ K₁ (Dual K₁ V₁))]
     [DecidableEq (ℙ K₂ (Dual K₂ V₂))] (φ : Flat A ≃o Flat B) {H : ℙ K₁ (Dual K₁ V₁)}
     (hH : H ∈ A) (S : Finset (ℙ K₁ (Dual K₁ V₁))) :
     mapSubarrangement φ (S.erase H) =
-      (mapSubarrangement φ S).erase (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).1 := by
+      (mapSubarrangement φ S).erase (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).val := by
   ext H'
   simp only [mem_mapSubarrangement_iff, Finset.mem_erase]
   constructor
@@ -512,13 +519,13 @@ theorem mapSubarrangement_erase [DecidableEq (ℙ K₁ (Dual K₁ V₁))]
     exact hJS
   · intro hHS
     let y := flatOrderIsoHyperplaneEquiv φ ⟨H, hS hHS⟩
-    refine ⟨y.1, y.2, (mem_mapSubarrangement_iff φ).mpr ⟨H, hS hHS, hHS, rfl⟩, ?_⟩
+    refine ⟨y.val, y.property, (mem_mapSubarrangement_iff φ).mpr ⟨H, hS hHS, hHS, rfl⟩, ?_⟩
     exact congrArg Subtype.val ((flatOrderIsoHyperplaneEquiv φ).symm_apply_apply ⟨H, hS hHS⟩)
 
 private noncomputable def supAtoms {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     (A S : Finset (ℙ K (Dual K V))) : Flat A := by
   classical
-  exact (A.attach.filter fun x ↦ x.1 ∈ S).sup fun x ↦ Flat.ofHyperplane A x.2
+  exact (A.attach.filter fun x ↦ x.val ∈ S).sup fun x ↦ Flat.ofHyperplane A x.property
 
 private lemma subspace_supAtoms {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     {A S : Finset (ℙ K (Dual K V))} (hS : S ⊆ A) :
@@ -544,20 +551,20 @@ private lemma map_supAtoms (φ : Flat A ≃o Flat B) (S : Finset (ℙ K₁ (Dual
   rw [supAtoms, map_finset_sup_orderIso, supAtoms]
   apply le_antisymm
   · refine Finset.sup_le fun x hx ↦ ?_
-    have hHS : x.1 ∈ S := (Finset.mem_filter.mp hx).2
+    have hHS : x.val ∈ S := (Finset.mem_filter.mp hx).2
     let y : B := flatOrderIsoHyperplaneEquiv φ x
-    have hy : y ∈ B.attach.filter (fun z ↦ z.1 ∈ mapSubarrangement φ S) :=
+    have hy : y ∈ B.attach.filter (fun z ↦ z.val ∈ mapSubarrangement φ S) :=
       Finset.mem_filter.mpr ⟨Finset.mem_attach _ _,
-        (mem_mapSubarrangement_iff φ).mpr ⟨x.1, x.2, hHS, rfl⟩⟩
+        (mem_mapSubarrangement_iff φ).mpr ⟨x.val, x.property, hHS, rfl⟩⟩
     simpa [Function.comp_apply, y] using
-      Finset.le_sup (f := fun z : B ↦ Flat.ofHyperplane B z.2) hy
+      Finset.le_sup (f := fun z : B ↦ Flat.ofHyperplane B z.property) hy
   · refine Finset.sup_le fun y hy ↦ ?_
     obtain ⟨H, hHA, hHS, hEq⟩ := (mem_mapSubarrangement_iff φ).mp (Finset.mem_filter.mp hy).2
-    have hx : (⟨H, hHA⟩ : A) ∈ A.attach.filter (fun z ↦ z.1 ∈ S) :=
+    have hx : (⟨H, hHA⟩ : A) ∈ A.attach.filter (fun z ↦ z.val ∈ S) :=
       Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hHS⟩
     have hyEq : y = flatOrderIsoHyperplaneEquiv φ ⟨H, hHA⟩ := Subtype.ext hEq.symm
     have hle := Finset.le_sup
-      (f := (φ ∘ fun z : A ↦ Flat.ofHyperplane A z.2)) hx
+      (f := (φ ∘ fun z : A ↦ Flat.ofHyperplane A z.property)) hx
     change φ (Flat.ofHyperplane A hHA) ≤ _ at hle
     rwa [flatOrderIsoHyperplaneEquiv_ofHyperplane φ ⟨H, hHA⟩, ← hyEq] at hle
 
@@ -574,11 +581,11 @@ theorem rank_mapSubarrangement (φ : Flat A ≃o Flat B)
 /-- Center-containment of hyperplanes is preserved under intersection-lattice isomorphism. -/
 theorem center_mapSubarrangement_le_hyperplane_iff (φ : Flat A ≃o Flat B)
     {S : Finset (ℙ K₁ (Dual K₁ V₁))} (hS : S ⊆ A) {H : ℙ K₁ (Dual K₁ V₁)} (hH : H ∈ A) :
-    center (mapSubarrangement φ S) ≤ hyperplane (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).1 ↔
+    center (mapSubarrangement φ S) ≤ hyperplane (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).val ↔
       center S ≤ hyperplane H := by
   rw [← subspace_supAtoms hS, ← subspace_supAtoms (mapSubarrangement_subset φ S),
     ← Flat.ofHyperplane_le_iff hH,
-    ← Flat.ofHyperplane_le_iff (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).2,
+    ← Flat.ofHyperplane_le_iff (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).property,
     ← flatOrderIsoHyperplaneEquiv_ofHyperplane φ ⟨H, hH⟩, ← map_supAtoms φ S, φ.le_iff_le]
 
 private lemma map_subspace_mem_flatFinset_mapSubarrangement (φ : Flat A ≃o Flat B)
@@ -632,32 +639,32 @@ noncomputable def flatOrderIsoSubarrangement (φ : Flat A ≃o Flat B)
   Flat.subspace_ofSubspace _ _
 
 private def orderIsoIciOfFlatOrderIso (φ : Flat A ≃o Flat B) (x : A) :
-    Set.Ici (Flat.ofHyperplane A x.2) ≃o
-      Set.Ici (Flat.ofHyperplane B (flatOrderIsoHyperplaneEquiv φ x).2) where
-  toFun Z := ⟨φ Z.1, by
-    simpa [flatOrderIsoHyperplaneEquiv_ofHyperplane] using φ.le_iff_le.mpr Z.2⟩
-  invFun W := ⟨φ.symm W.1, φ.le_iff_le.mp <| by
+    Set.Ici (Flat.ofHyperplane A x.property) ≃o
+      Set.Ici (Flat.ofHyperplane B (flatOrderIsoHyperplaneEquiv φ x).property) where
+  toFun Z := ⟨φ Z.val, by
+    simpa [flatOrderIsoHyperplaneEquiv_ofHyperplane] using φ.le_iff_le.mpr Z.property⟩
+  invFun W := ⟨φ.symm W.val, φ.le_iff_le.mp <| by
     rw [flatOrderIsoHyperplaneEquiv_ofHyperplane φ x, φ.apply_symm_apply]
-    exact W.2⟩
-  left_inv Z := Subtype.ext (φ.symm_apply_apply Z.1)
-  right_inv W := Subtype.ext (φ.apply_symm_apply W.1)
+    exact W.property⟩
+  left_inv Z := Subtype.ext (φ.symm_apply_apply Z.val)
+  right_inv W := Subtype.ext (φ.apply_symm_apply W.val)
   map_rel_iff' := φ.le_iff_le
 
 /-- An order isomorphism `φ : Flat A ≃o Flat B` induces an order isomorphism between the
 intersection lattices of the restrictions `restrictCentral A x.1` and
 `restrictCentral B (flatOrderIsoHyperplaneEquiv φ x).1` for every `x : A`. -/
 noncomputable def flatOrderIsoRestrictOfOrderIso (φ : Flat A ≃o Flat B) (x : A) :
-    Flat (restrictCentral A x.1) ≃o
-      Flat (restrictCentral B (flatOrderIsoHyperplaneEquiv φ x).1) :=
-  (flatOrderIsoRestrict x.2).trans
+    Flat (restrictCentral A x.val) ≃o
+      Flat (restrictCentral B (flatOrderIsoHyperplaneEquiv φ x).val) :=
+  (flatOrderIsoRestrict x.property).trans
     ((orderIsoIciOfFlatOrderIso φ x).trans
-      (flatOrderIsoRestrict (flatOrderIsoHyperplaneEquiv φ x).2).symm)
+      (flatOrderIsoRestrict (flatOrderIsoHyperplaneEquiv φ x).property).symm)
 
 /-- Corresponding hyperplanes under `φ : Flat A ≃o Flat B` have restrictions of equal
 cardinality. -/
 theorem card_restrictCentral_eq_of_flatOrderIso (φ : Flat A ≃o Flat B) (x : A) :
-    (restrictCentral A x.1).card =
-      (restrictCentral B (flatOrderIsoHyperplaneEquiv φ x).1).card :=
+    (restrictCentral A x.val).card =
+      (restrictCentral B (flatOrderIsoHyperplaneEquiv φ x).val).card :=
   flatOrderIso_card_eq (flatOrderIsoRestrictOfOrderIso φ x)
 
 /-- Restriction cardinality on subarrangements `insert H S ⊆ A` is preserved under `φ`. -/
@@ -666,19 +673,20 @@ theorem card_restrictCentral_insert_mapSubarrangement [DecidableEq (ℙ K₁ (Du
     {S : Finset (ℙ K₁ (Dual K₁ V₁))} (hS : S ⊆ A) {H : ℙ K₁ (Dual K₁ V₁)} (hH : H ∈ A) :
     (restrictCentral (insert H S) H).card =
       (restrictCentral
-        (insert (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).1 (mapSubarrangement φ S))
-        (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).1).card := by
+        (insert (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).val (mapSubarrangement φ S))
+        (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).val).card := by
   have hins : insert H S ⊆ A := Finset.insert_subset hH hS
   let ψ := flatOrderIsoSubarrangement φ hins
   let x₀ : ↥(insert H S) := ⟨H, Finset.mem_insert_self H S⟩
-  have hpt : (flatOrderIsoHyperplaneEquiv ψ x₀).1 =
-      (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).1 := by
+  have hpt : (flatOrderIsoHyperplaneEquiv ψ x₀).val =
+      (flatOrderIsoHyperplaneEquiv φ ⟨H, hH⟩).val := by
     apply hyperplane_injective
     have h1 := congrArg Flat.subspace (flatOrderIsoHyperplaneEquiv_ofHyperplane ψ x₀)
     rw [Flat.subspace_ofHyperplane, subspace_flatOrderIsoSubarrangement] at h1
-    have h2 : Flat.ofSubspace (Flat.ofHyperplane (insert H S) x₀.2).subspace
-        (flatFinset_mono hins (Flat.ofHyperplane (insert H S) x₀.2).subspace_mem_flatFinset) =
-        Flat.ofHyperplane A (⟨H, hH⟩ : A).2 := Flat.ext <| by
+    have h2 : Flat.ofSubspace (Flat.ofHyperplane (insert H S) x₀.property).subspace
+        (flatFinset_mono hins (Flat.ofHyperplane
+            (insert H S) x₀.property).subspace_mem_flatFinset) =
+        Flat.ofHyperplane A (⟨H, hH⟩ : A).property := Flat.ext <| by
       rw [Flat.subspace_ofSubspace, Flat.subspace_ofHyperplane, Flat.subspace_ofHyperplane]
     rw [h2, flatOrderIsoHyperplaneEquiv_ofHyperplane φ ⟨H, hH⟩, Flat.subspace_ofHyperplane] at h1
     exact h1.symm
@@ -704,14 +712,14 @@ private lemma exists_equiv_prod_restrict_erase_of_not_center_le {K V : Type*} [F
     { toFun := fun v ↦ (⟨v - (H.rep v / H.rep v₀) • v₀, by
         rw [mem_hyperplane_iff_rep, map_sub, map_smul, smul_eq_mul,
           div_mul_cancel₀ _ hrep0, sub_self]⟩, H.rep v / H.rep v₀)
-      invFun := fun p ↦ p.1.1 + p.2 • v₀
+      invFun := fun p ↦ p.1.val + p.2 • v₀
       map_add' := fun _ _ ↦ Prod.ext (Subtype.ext (by simp [add_div, add_smul]; abel))
         (by simp [add_div])
       map_smul' := fun _ _ ↦ Prod.ext (Subtype.ext (by simp [mul_div_assoc, mul_smul, smul_sub]))
         (by simp [mul_div_assoc])
       left_inv := fun _ ↦ by simp
       right_inv := fun p ↦
-        have hp : H.rep p.1.1 = 0 := mem_hyperplane_iff_rep.mp p.1.2
+        have hp : H.rep p.1.val = 0 := mem_hyperplane_iff_rep.mp p.1.property
         Prod.ext (Subtype.ext (by simp [hp, mul_div_cancel_right₀ _ hrep0]))
           (by simp [hp, mul_div_cancel_right₀ _ hrep0]) }
   have hhyp : ∀ {J : ℙ K (Dual K V)} (hJ : J ∈ A.erase H) (hne : J ≠ H),
@@ -722,7 +730,7 @@ private lemma exists_equiv_prod_restrict_erase_of_not_center_le {K V : Type*} [F
         hyperplane_restrictPoint, Submodule.mem_prod, Submodule.mem_top, and_true,
         Submodule.mem_comap, Submodule.coe_subtype]
       have hvJ := Submodule.smul_mem (hyperplane J) p.2 (center_le_hyperplane hJ hv₀c)
-      change p.1.1 + p.2 • v₀ ∈ hyperplane J ↔ p.1.1 ∈ hyperplane J
+      change p.1.val + p.2 • v₀ ∈ hyperplane J ↔ p.1.val ∈ hyperplane J
       exact ⟨fun h ↦ by simpa using (hyperplane J).sub_mem h hvJ,
         fun h ↦ (hyperplane J).add_mem h hvJ⟩
   refine ⟨e, ?_⟩
@@ -828,21 +836,21 @@ private lemma isInductivelyFree_and_exponents_of_flatOrderIso
     subst hEq
     let x : A := ⟨H, hH⟩
     let y : B := flatOrderIsoHyperplaneEquiv φ x
-    have hmap : mapSubarrangement φ (A.erase H) = B.erase y.1 := by
+    have hmap : mapSubarrangement φ (A.erase H) = B.erase y.val := by
       rw [mapSubarrangement_erase φ hH A, mapSubarrangement_self]
-    let φ' : Flat (A.erase H) ≃o Flat (B.erase y.1) :=
+    let φ' : Flat (A.erase H) ≃o Flat (B.erase y.val) :=
       (flatOrderIsoSubarrangement φ (Finset.erase_subset H A)).trans (hmap ▸ OrderIso.refl _)
     obtain ⟨hIF_B', hExp_B'⟩ := ih' φ'
     obtain ⟨hIF_B'', hExp_B''⟩ := ih'' (flatOrderIsoRestrictOfOrderIso φ x)
     by_cases hle : center (A.erase H) ≤ hyperplane H
-    · have hleB : center (B.erase y.1) ≤ hyperplane y.1 := by
+    · have hleB : center (B.erase y.val) ≤ hyperplane y.val := by
         rw [← hmap]
         exact (center_mapSubarrangement_le_hyperplane_iff φ (Finset.erase_subset H A) hH).mpr hle
       have hcentA : center (A.erase H) = center A := by
         conv_rhs => rw [← Finset.insert_erase hH, center_insert]
         exact (inf_eq_right.mpr hle).symm
-      have hcentB : center (B.erase y.1) = center B := by
-        conv_rhs => rw [← Finset.insert_erase y.2, center_insert]
+      have hcentB : center (B.erase y.val) = center B := by
+        conv_rhs => rw [← Finset.insert_erase y.property, center_insert]
         exact (inf_eq_right.mpr hleB).symm
       have hle_essA : exponents (essentialize (restrictCentral A H)) ≤
           exponents (essentialize (A.erase H)) := by
@@ -853,11 +861,11 @@ private lemma isInductivelyFree_and_exponents_of_flatOrderIso
         rw [finrank_center_restrictCentral hH] at h1
         rw [hfcA] at h2
         rwa [← h1, ← h2]
-      have hEB : exponents (restrictCentral B y.1) ≤ exponents (B.erase y.1) := by
-        have hfcB : finrank K₂ ↥(center (B.erase y.1)) = finrank K₂ ↥(center B) := by rw [hcentB]
+      have hEB : exponents (restrictCentral B y.val) ≤ exponents (B.erase y.val) := by
+        have hfcB : finrank K₂ ↥(center (B.erase y.val)) = finrank K₂ ↥(center B) := by rw [hcentB]
         rw [exponents_eq_replicate_zero_add_essentialize hIF_B''.isFreeCentral,
           exponents_eq_replicate_zero_add_essentialize hIF_B'.isFreeCentral,
-          finrank_center_restrictCentral y.2, hfcB, hExp_B'', hExp_B']
+          finrank_center_restrictCentral y.property, hfcB, hExp_B'', hExp_B']
         exact add_le_add le_rfl hle_essA
       have hcard_sub : (exponents (essentialize (A.erase H)) -
           exponents (essentialize (restrictCentral A H))).card = 1 := by
@@ -874,20 +882,20 @@ private lemma isInductivelyFree_and_exponents_of_flatOrderIso
       have hEdA : exponents (essentialize (A.erase H)) =
           exponents (essentialize (restrictCentral A H)) + {d} := by
         rw [← hd, add_comm, Multiset.sub_add_cancel hle_essA]
-      have hEdB : exponents (essentialize (B.erase y.1)) =
-          exponents (essentialize (restrictCentral B y.1)) + {d} := by
+      have hEdB : exponents (essentialize (B.erase y.val)) =
+          exponents (essentialize (restrictCentral B y.val)) + {d} := by
         rw [hExp_B', hExp_B'', hEdA]
-      refine ⟨.of_erase y.2 hIF_B' hIF_B'' hEB, ?_⟩
-      rw [noncoloop_exponents_step y.2 hleB hIF_B'.isFreeCentral hIF_B''.isFreeCentral hEdB,
+      refine ⟨.of_erase y.property hIF_B' hIF_B'' hEB, ?_⟩
+      rw [noncoloop_exponents_step y.property hleB hIF_B'.isFreeCentral hIF_B''.isFreeCentral hEdB,
         noncoloop_exponents_step hH hle hIF'.isFreeCentral hIF''.isFreeCentral hEdA, hExp_B'']
-    · have hnotB : ¬ center (B.erase y.1) ≤ hyperplane y.1 := by
+    · have hnotB : ¬ center (B.erase y.val) ≤ hyperplane y.val := by
         rw [← hmap]
         exact mt (center_mapSubarrangement_le_hyperplane_iff φ
           (Finset.erase_subset H A) hH).mp hle
       obtain ⟨_, hEssA⟩ := coloop_exponents_step hH hle hIF'.isFreeCentral hIF''.isFreeCentral
       obtain ⟨hEB', hEssB⟩ :=
-        coloop_exponents_step y.2 hnotB hIF_B'.isFreeCentral hIF_B''.isFreeCentral
-      refine ⟨.of_erase y.2 hIF_B' hIF_B'' (hEB' ▸ Multiset.le_add_right _ _), ?_⟩
+        coloop_exponents_step y.property hnotB hIF_B'.isFreeCentral hIF_B''.isFreeCentral
+      refine ⟨.of_erase y.property hIF_B' hIF_B'' (hEB' ▸ Multiset.le_add_right _ _), ?_⟩
       rw [hEssB, hEssA, hExp_B'']
 
 /-- **Combinatorial invariance of inductive freeness** (Cuntz–Hoge): if `A` is inductively free
@@ -950,20 +958,20 @@ def IsFreeFiltration (A : Finset (ℙ K (Dual K V)))
     (F : Fin (A.card + 1) → Finset (ℙ K (Dual K V))) : Prop :=
   F 0 = ∅ ∧ F (Fin.last A.card) = A ∧
     (∀ i : Fin A.card, F i.castSucc ⊆ F i.succ) ∧
-    (∀ i : Fin (A.card + 1), (F i).card = i.1 ∧ IsFreeCentral (F i))
+    (∀ i : Fin (A.card + 1), (F i).card = i.val ∧ IsFreeCentral (F i))
 
 lemma isFreeFiltration_def (A : Finset (ℙ K (Dual K V)))
     (F : Fin (A.card + 1) → Finset (ℙ K (Dual K V))) :
     IsFreeFiltration A F ↔ F 0 = ∅ ∧ F (Fin.last A.card) = A ∧
       (∀ i : Fin A.card, F i.castSucc ⊆ F i.succ) ∧
-      (∀ i : Fin (A.card + 1), (F i).card = i.1 ∧ IsFreeCentral (F i)) := Iff.rfl
+      (∀ i : Fin (A.card + 1), (F i).card = i.val ∧ IsFreeCentral (F i)) := Iff.rfl
 
 /-- Unfolding equivalence for `IsFreeFiltration`. -/
 theorem isFreeFiltration_iff (A : Finset (ℙ K (Dual K V)))
     (F : Fin (A.card + 1) → Finset (ℙ K (Dual K V))) :
     IsFreeFiltration A F ↔ F 0 = ∅ ∧ F (Fin.last A.card) = A ∧
       (∀ i : Fin A.card, F i.castSucc ⊆ F i.succ) ∧
-      (∀ i : Fin (A.card + 1), (F i).card = i.1 ∧ IsFreeCentral (F i)) := Iff.rfl
+      (∀ i : Fin (A.card + 1), (F i).card = i.val ∧ IsFreeCentral (F i)) := Iff.rfl
 
 namespace IsFreeFiltration
 
@@ -982,7 +990,7 @@ theorem step_subset {A : Finset (ℙ K (Dual K V))}
 
 /-- Each stage `F i` of a free filtration has cardinality `i`. -/
 theorem card_eq {A : Finset (ℙ K (Dual K V))} {F : Fin (A.card + 1) → Finset (ℙ K (Dual K V))}
-    (hF : IsFreeFiltration A F) (i : Fin (A.card + 1)) : (F i).card = i.1 := (hF.2.2.2 i).1
+    (hF : IsFreeFiltration A F) (i : Fin (A.card + 1)) : (F i).card = i.val := (hF.2.2.2 i).1
 
 /-- Each stage `F i` of a free filtration is a free arrangement. -/
 theorem isFreeCentral_step {A : Finset (ℙ K (Dual K V))}
@@ -1045,26 +1053,26 @@ theorem IsAdditivelyFree.of_erase [DecidableEq (ℙ K (Dual K V))] {A : Finset (
   have hk : (A.erase H).card + 1 = A.card := Finset.card_erase_add_one hH
   have hpos : 0 < A.card := by omega
   let F : Fin (A.card + 1) → Finset (ℙ K (Dual K V)) := fun i ↦
-    if hi : i.1 < A.card then F' ⟨i.1, by omega⟩ else A
+    if hi : i.val < A.card then F' ⟨i.val, by omega⟩ else A
   refine ⟨F, ?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩
   · simp only [F, Fin.val_zero, hpos, ↓reduceDIte]
     exact hF'.empty
   · simp [F]
-  · simp only [F, Fin.val_castSucc, Fin.val_succ, i.2, ↓reduceDIte]
+  · simp only [F, Fin.val_castSucc, Fin.val_succ, i.isLt, ↓reduceDIte]
     split_ifs with hsucc
-    · exact hF'.step_subset ⟨i.1, by omega⟩
-    · have hlast : (⟨i.1, by omega⟩ : Fin ((A.erase H).card + 1)) =
+    · exact hF'.step_subset ⟨i.val, by omega⟩
+    · have hlast : (⟨i.val, by omega⟩ : Fin ((A.erase H).card + 1)) =
           Fin.last (A.erase H).card := by
         ext
         simp only [Fin.val_last]
-        have := i.2
+        have := i.isLt
         omega
       rw [hlast, hF'.last]
       exact Finset.erase_subset H A
   · dsimp only [F]
     split_ifs with hi
-    · exact ⟨hF'.card_eq ⟨i.1, by omega⟩, hF'.isFreeCentral_step ⟨i.1, by omega⟩⟩
-    · have hiEq : A.card = i.1 := by have := i.2; omega
+    · exact ⟨hF'.card_eq ⟨i.val, by omega⟩, hF'.isFreeCentral_step ⟨i.val, by omega⟩⟩
+    · have hiEq : A.card = i.val := by have := i.isLt; omega
       exact ⟨hiEq, hFree⟩
 
 /-- Adding `H ∉ A` to an additively free arrangement `A` yields an additively free arrangement
@@ -1083,8 +1091,8 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module.Finite K 
 /-- The empty arrangement is additively free. -/
 @[simp] theorem isAdditivelyFree_empty : IsAdditivelyFree (∅ : Finset (ℙ K (Dual K V))) :=
   ⟨fun _ ↦ ∅, rfl, rfl, fun i ↦ Fin.elim0 i, fun i ↦ by
-    have hi : i.1 = 0 := by
-      have hlt := i.2
+    have hi : i.val = 0 := by
+      have hlt := i.isLt
       simp at hlt
       omega
     exact ⟨by simp [hi], isFreeCentral_empty⟩⟩
@@ -1113,7 +1121,7 @@ theorem isAdditivelyFree_iff_exists_erase [DecidableEq (ℙ K (Dual K V))]
     · exact Or.inl h0
     · refine Or.inr ⟨hAF.isFreeCentral, ?_⟩
       obtain ⟨F, hF⟩ := hAF
-      have hpos : 0 < A.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr h0)
+      have hpos : 0 < A.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp h0)
       let i₀ : Fin A.card := ⟨A.card - 1, Nat.sub_lt hpos zero_lt_one⟩
       have hi₀_succ : i₀.succ = Fin.last A.card := Fin.ext (by simp [i₀]; omega)
       have hsub : F i₀.castSucc ⊆ A := by
@@ -1134,12 +1142,12 @@ theorem isAdditivelyFree_iff_exists_erase [DecidableEq (ℙ K (Dual K V))]
         have : J ∈ ({H} : Finset _) := hH_eq ▸ Finset.mem_sdiff.mpr ⟨hJA, hnJ⟩
         exact hne (Finset.mem_singleton.mp this)
       have hk : (A.erase H).card + 1 = A.card := Finset.card_erase_add_one hHA
-      refine ⟨H, hHA, fun j ↦ F ⟨j.1, by omega⟩, hF.empty, ?_, fun j ↦ ?_, fun j ↦ ?_⟩
+      refine ⟨H, hHA, fun j ↦ F ⟨j.val, by omega⟩, hF.empty, ?_, fun j ↦ ?_, fun j ↦ ?_⟩
       · dsimp only
-        have hlast : (⟨(Fin.last (A.erase H).card).1, by omega⟩ : Fin (A.card + 1)) =
+        have hlast : (⟨(Fin.last (A.erase H).card).val, by omega⟩ : Fin (A.card + 1)) =
             i₀.castSucc := Fin.ext (by simp [i₀]; omega)
         rw [hlast, hA_erase]
-      · exact hF.step_subset ⟨j.1, by omega⟩
+      · exact hF.step_subset ⟨j.val, by omega⟩
       · exact ⟨hF.card_eq _, hF.isFreeCentral_step _⟩
   · rcases h with rfl | ⟨hFree, H, hH, hAF'⟩
     · exact isAdditivelyFree_empty

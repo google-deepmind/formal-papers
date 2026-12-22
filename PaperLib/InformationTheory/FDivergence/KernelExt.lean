@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.InformationTheory.FDivergence.Basic
-public import PaperLib.Probability.Decision.RiskMeasure
 public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
@@ -10,9 +9,8 @@ import Mathlib.Probability.Kernel.Composition.RadonNikodym
 /-!
 # Kernel Disintegration and Randomized Data Processing for $f$-Divergences
 
-This module develops randomized-kernel data-processing inequalities, Radon–Nikodym measurability
-and right-hand composition-product disintegration for Csiszár / Ali–Silvey $f$-divergences, and
-bounded-loss interval attainment for Rockafellar–Uryasev Expected Shortfall.
+This module develops randomized-kernel data-processing inequalities, Radon–Nikodym measurability,
+and right-hand composition-product disintegration for Csiszár / Ali–Silvey $f$-divergences.
 
 ## Main declarations
 
@@ -26,9 +24,11 @@ bounded-loss interval attainment for Rockafellar–Uryasev Expected Shortfall.
   `InformationTheory.fDiv_compProd_prod_const`: Radon–Nikodym integral representation, kernel
   measurability under `CountableOrCountablyGenerated`, and right-hand composition-product
   disintegration for `fDiv`.
-* `ProbabilityTheory.rvValueAtRisk_mem_Icc`, `ProbabilityTheory.rvExpectedShortfall_eq_sInf_Icc`:
-  bounded-loss Value-at-Risk range containment and compact-interval Rockafellar–Uryasev
-  variational attainment for `rvExpectedShortfall`.
+
+## References
+
+* Raghav Bongole, Tobias J. Oechtering, Mikael Skoglund, *Generalizing the Fano inequality
+  further*, arXiv:2601.12027 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,60 +211,3 @@ theorem fDiv_compProd_prod_const {α β : Type*} [MeasurableSpace α] [Measurabl
   simp_rw [Kernel.const_apply]
 
 end InformationTheory
-
-/-! ### Bounded-loss Rockafellar–Uryasev interval attainment -/
-
-namespace ProbabilityTheory
-
-/-- For a measurable loss `L : Ω → ℝ` taking values in `Set.Icc 0 Lmax` under a probability
-measure `P` and confidence level `α ∈ Set.Ioo 0 1`, `rvValueAtRisk P α L` lies in
-`Set.Icc 0 Lmax`. -/
-theorem rvValueAtRisk_mem_Icc {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P]
-    {L : Ω → ℝ} (hL : Measurable L)
-    {Lmax : ℝ} (hL_mem : ∀ ω, L ω ∈ Set.Icc 0 Lmax)
-    {α : ℝ} (hα : α ∈ Set.Ioo 0 1) :
-    rvValueAtRisk P α L ∈ Set.Icc 0 Lmax := by
-  have hP_map : IsProbabilityMeasure (P.map L) :=
-    ⟨by rw [Measure.map_apply hL MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  have hae : ∀ᵐ x ∂(P.map L), x ∈ Set.Icc 0 Lmax :=
-    (ae_map_iff hL.aemeasurable measurableSet_Icc).mpr (ae_of_all P hL_mem)
-  rw [rvValueAtRisk_apply, valueAtRisk_apply]
-  exact ordConnected_Icc.quantile_mem hae hα.1 hα.2
-
-/-- For a measurable loss `L : Ω → ℝ` taking values in `Set.Icc 0 Lmax` under a probability
-measure `P` and confidence level `α ∈ Set.Ioo 0 1`, `rvExpectedShortfall P α L` equals the
-infimum of the Rockafellar–Uryasev objective over `Set.Icc 0 Lmax`. -/
-theorem rvExpectedShortfall_eq_sInf_Icc {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P]
-    {L : Ω → ℝ} (hL : Measurable L)
-    {Lmax : ℝ} (hL_mem : ∀ ω, L ω ∈ Set.Icc 0 Lmax)
-    {α : ℝ} (hα : α ∈ Set.Ioo 0 1) :
-    rvExpectedShortfall P α L =
-      sInf ((fun t : ℝ ↦ t + (1 - α)⁻¹ * ∫ ω, max (L ω - t) 0 ∂P) '' Set.Icc 0 Lmax) := by
-  have hP_map : IsProbabilityMeasure (P.map L) :=
-    ⟨by rw [Measure.map_apply hL MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  have hL_int : Integrable L P := by
-    refine Integrable.of_bound hL.aestronglyMeasurable Lmax (ae_of_all P fun ω ↦ ?_)
-    rw [Real.norm_of_nonneg (hL_mem ω).1]
-    exact (hL_mem ω).2
-  have hid_int : Integrable id (P.map L) :=
-    (integrable_map_measure aestronglyMeasurable_id hL.aemeasurable).mpr hL_int
-  have hobj_eq : ∀ t : ℝ,
-      t + (1 - α)⁻¹ * ∫ ω, max (L ω - t) 0 ∂P = rockafellarUryasevObj (P.map L) α t := fun t ↦ by
-    rw [rockafellarUryasevObj_apply,
-      integral_map hL.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))]
-  have hleast : IsLeast
-      ((fun t : ℝ ↦ t + (1 - α)⁻¹ * ∫ ω, max (L ω - t) 0 ∂P) '' Set.Icc 0 Lmax)
-      (rvExpectedShortfall P α L) := by
-    refine ⟨⟨rvValueAtRisk P α L, rvValueAtRisk_mem_Icc hL hL_mem hα, ?_⟩, ?_⟩
-    · dsimp only
-      rw [hobj_eq, rvValueAtRisk_apply, rockafellarUryasevObj_valueAtRisk hid_int hα,
-        rvExpectedShortfall_apply]
-    · rintro y ⟨t, _, rfl⟩
-      dsimp only
-      rw [hobj_eq, rvExpectedShortfall_apply]
-      exact expectedShortfall_le_rockafellarUryasevObj hid_int hα t
-  exact hleast.csInf_eq.symm
-
-end ProbabilityTheory

@@ -37,6 +37,12 @@ complementarity, and SSOSC for $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$:
 - `exists_isFritzJohnPoint_ssosc_error_bound_fin2`,
   `exists_isFritzJohnPoint_yObj_zero_not_hasMFCQ_fin2`,
   `exists_kkt_not_ssosc_not_local_error_bound_fin2`.
+
+## References
+
+* Min Jiang, Rui Shen, Zhiqing Meng, Chuangyin Dang, *Optimization Conditions and Decomposable
+  Algorithms for Convertible Nonconvex Optimization*, arXiv:2202.07316 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

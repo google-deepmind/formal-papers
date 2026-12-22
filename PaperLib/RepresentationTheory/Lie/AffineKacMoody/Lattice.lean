@@ -26,6 +26,11 @@ for untwisted affine Kac–Moody Lie algebras:
   `PaperLib.AffineKacMoody.stringExponent`: the affine Weyl vector
   $\rho_{\mathrm{aff}} = (\bar{\rho}, h^\vee, 0)$, integrable dominant weights $P_+^k$, finiteness
   of $P_+^k$, and the Kac–Peterson string-function modular anomaly exponent $s_\Lambda(\lambda)$.
+
+## References
+
+* Peter Bouwknegt, Shane Chern, Bolin Han, *q-Identities for parafermion theories*,
+  arXiv:2403.03464 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,18 +359,18 @@ theorem det_weightEquiv_weylGroup [Finite ι] [P.IsRootSystem] [P.IsCrystallogra
 pairings. -/
 def finiteWeightLatticeEquivFun [P.IsRootSystem] :
     finiteWeightLattice b ≃+ (b.support → ℤ) where
-  toFun x i := (x.2 i).choose
+  toFun x i := (x.property i).choose
   invFun z :=
     ⟨∑ i : b.support, z i • fundamentalWeight b i,
       fun l ↦ ⟨z l, coroot'_sum_fundamentalWeight b z l⟩⟩
   left_inv x := by
     ext
-    change ∑ i : b.support, (x.2 i).choose • fundamentalWeight b i = (x : M)
+    change ∑ i : b.support, (x.property i).choose • fundamentalWeight b i = (x : M)
     conv_rhs => rw [eq_sum_coroot'_smul_fundamentalWeight b (x : M)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← Int.cast_smul_eq_zsmul ℚ]
     congr 1
-    exact (x.2 i).choose_spec.symm
+    exact (x.property i).choose_spec.symm
   right_inv z := by
     ext i
     dsimp only
@@ -376,9 +381,9 @@ def finiteWeightLatticeEquivFun [P.IsRootSystem] :
   map_add' x y := by
     ext i
     apply Int.cast_injective (α := ℚ)
-    have hx := (x.2 i).choose_spec
-    have hy := (y.2 i).choose_spec
-    have hxy := ((x + y).2 i).choose_spec
+    have hx := (x.property i).choose_spec
+    have hy := (y.property i).choose_spec
+    have hxy := ((x + y).property i).choose_spec
     simp only [AddSubgroup.coe_add, map_add, Int.cast_add, Pi.add_apply] at hxy ⊢
     linarith
 
@@ -387,7 +392,7 @@ $\langle x, \alpha_i^\vee \rangle$. -/
 theorem coroot'_eq_finiteWeightLatticeEquivFun [P.IsRootSystem]
     (x : finiteWeightLattice b) (i : b.support) :
     P.coroot' i (x : M) = (finiteWeightLatticeEquivFun b x i : ℚ) :=
-  (x.2 i).choose_spec
+  (x.property i).choose_spec
 
 /-- There exists a positive integer $D \ge 1$ multiplying the entire finite weight lattice
 into `longRootSublattice b`. -/
@@ -508,7 +513,7 @@ theorem finite_weightLattice_quotient_scaled_longRootSublattice [Fintype ι] [No
     neg_add_eq_sub, AddSubgroup.mem_smul_pointwise_iff_exists]
   let q_vec : b.support → ℤ := fun j ↦ z j / ((k * D : ℕ) : ℤ)
   let y : finiteWeightLattice b := (finiteWeightLatticeEquivFun b).symm q_vec
-  refine ⟨(D : ℤ) • (y : M), hD_mem y y.2, ?_⟩
+  refine ⟨(D : ℤ) • (y : M), hD_mem y y.property, ?_⟩
   have hdiff :
       (x : M) - ((finiteWeightLatticeEquivFun b).symm fun j ↦ (r j : ℤ) : M) =
         ((k * D : ℕ) : ℤ) • (y : M) := by
@@ -574,7 +579,7 @@ theorem affineCorootPairing_affineWeylVector [Finite ι] [Nonempty ι] [P.IsCrys
     [P.IsReduced] (j : Option b.support) :
     affineCorootPairing b j (affineWeylVector b) = 1 := by
   cases j with
-  | some i => simp [affineWeylVector_def, TauCeti.coroot'_weylVector P b i.2]
+  | some i => simp [affineWeylVector_def, TauCeti.coroot'_weylVector P b i.property]
   | none =>
     simp only [affineCorootPairing_none, affineWeylVector_level, affineWeylVector_finitePart]
     rw [TauCeti.coroot'_weylVector_eq_height_flip P b b.highestRoot, b.dualCoxeterNumber_def]
@@ -664,62 +669,64 @@ theorem finite_integrableDominantWeight [Finite ι] [Nonempty ι] [P.IsRootSyste
   · let f : {Λ : AffineWeight M // IsIntegrableDominantWeight b k Λ} →
         (b.support → Fin (k.toNat + 1)) :=
       fun Λ i ↦
-        ⟨((Λ.2.2.2.2.1 i).choose).toNat, by
-          obtain ⟨z, hz⟩ := Λ.2.2.2.2.1 i
-          have hchoose : (Λ.2.2.2.2.1 i).choose = z :=
-            Int.cast_injective (α := ℚ) ((Λ.2.2.2.2.1 i).choose_spec.symm.trans hz)
+        ⟨((Λ.property.2.2.2.1 i).choose).toNat, by
+          obtain ⟨z, hz⟩ := Λ.property.2.2.2.1 i
+          have hchoose : (Λ.property.2.2.2.1 i).choose = z :=
+            Int.cast_injective (α := ℚ) ((Λ.property.2.2.2.1 i).choose_spec.symm.trans hz)
           rw [hchoose]
           have hZ_nonneg : 0 ≤ z := by
-            have hq : (0 : ℚ) ≤ (z : ℚ) := by rw [← hz]; exact Λ.2.2.2.2.2.1 i
+            have hq : (0 : ℚ) ≤ (z : ℚ) := by rw [← hz]; exact Λ.property.2.2.2.2.1 i
             exact_mod_cast hq
           have hterm_nonneg : ∀ l ∈ Finset.univ,
-              (0 : ℚ) ≤ (affineComarks b (some l) : ℚ) * P.coroot' l Λ.1.finitePart := fun l _ ↦
-            mul_nonneg (by exact_mod_cast (affineComarks_pos b (some l)).le) (Λ.2.2.2.2.2.1 l)
-          have hcor : P.coroot' b.highestRoot Λ.1.finitePart =
-              ∑ l : b.support, (affineComarks b (some l) : ℚ) * P.coroot' l Λ.1.finitePart := by
-            change P.toLinearMap Λ.1.finitePart (P.coroot b.highestRoot) =
+              (0 : ℚ) ≤ (affineComarks b (some l) : ℚ) * P.coroot' l Λ.val.finitePart := fun l _ ↦
+            mul_nonneg (by exact_mod_cast (affineComarks_pos b (some l)).le)
+                (Λ.property.2.2.2.2.1 l)
+          have hcor : P.coroot' b.highestRoot Λ.val.finitePart =
+              ∑ l : b.support, (affineComarks b (some l) : ℚ) * P.coroot' l Λ.val.finitePart := by
+            change P.toLinearMap Λ.val.finitePart (P.coroot b.highestRoot) =
               ∑ l : b.support,
-                (affineComarks b (some l) : ℚ) * P.toLinearMap Λ.1.finitePart (P.coroot l)
+                (affineComarks b (some l) : ℚ) * P.toLinearMap Λ.val.finitePart (P.coroot l)
             rw [coroot_highestRoot_eq_sum_affineComarks b, map_sum]
             exact Finset.sum_congr rfl fun l _ ↦ by rw [map_zsmul, zsmul_eq_mul, mul_comm]
           have hle_sum :
-              (affineComarks b (some i) : ℚ) * P.coroot' i Λ.1.finitePart ≤
-                P.coroot' b.highestRoot Λ.1.finitePart := by
+              (affineComarks b (some i) : ℚ) * P.coroot' i Λ.val.finitePart ≤
+                P.coroot' b.highestRoot Λ.val.finitePart := by
             rw [hcor]; exact Finset.single_le_sum hterm_nonneg (Finset.mem_univ i)
           have hcom_ge : (1 : ℚ) ≤ (affineComarks b (some i) : ℚ) := by
             exact_mod_cast affineComarks_pos b (some i)
-          have hle_i : P.coroot' i Λ.1.finitePart ≤ (k : ℚ) :=
-            (le_mul_of_one_le_left (Λ.2.2.2.2.2.1 i) hcom_ge).trans (hle_sum.trans Λ.2.2.2.2.2.2)
+          have hle_i : P.coroot' i Λ.val.finitePart ≤ (k : ℚ) :=
+            (le_mul_of_one_le_left (Λ.property.2.2.2.2.1 i) hcom_ge).trans
+                (hle_sum.trans Λ.property.2.2.2.2.2)
           rw [hz] at hle_i
           have hZ_le : z ≤ k := by exact_mod_cast hle_i
           omega⟩
     refine Finite.of_injective f fun Λ₁ Λ₂ h ↦ ?_
     ext
-    · rw [eq_sum_coroot'_smul_fundamentalWeight b Λ₁.1.finitePart,
-        eq_sum_coroot'_smul_fundamentalWeight b Λ₂.1.finitePart]
+    · rw [eq_sum_coroot'_smul_fundamentalWeight b Λ₁.val.finitePart,
+        eq_sum_coroot'_smul_fundamentalWeight b Λ₂.val.finitePart]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       congr 1
       have hi := congrArg Fin.val (congrFun h i)
       dsimp only [f] at hi
-      obtain ⟨z₁, hz₁⟩ := Λ₁.2.2.2.2.1 i
-      obtain ⟨z₂, hz₂⟩ := Λ₂.2.2.2.2.1 i
-      have hc₁ : (Λ₁.2.2.2.2.1 i).choose = z₁ :=
-        Int.cast_injective (α := ℚ) ((Λ₁.2.2.2.2.1 i).choose_spec.symm.trans hz₁)
-      have hc₂ : (Λ₂.2.2.2.2.1 i).choose = z₂ :=
-        Int.cast_injective (α := ℚ) ((Λ₂.2.2.2.2.1 i).choose_spec.symm.trans hz₂)
+      obtain ⟨z₁, hz₁⟩ := Λ₁.property.2.2.2.1 i
+      obtain ⟨z₂, hz₂⟩ := Λ₂.property.2.2.2.1 i
+      have hc₁ : (Λ₁.property.2.2.2.1 i).choose = z₁ :=
+        Int.cast_injective (α := ℚ) ((Λ₁.property.2.2.2.1 i).choose_spec.symm.trans hz₁)
+      have hc₂ : (Λ₂.property.2.2.2.1 i).choose = z₂ :=
+        Int.cast_injective (α := ℚ) ((Λ₂.property.2.2.2.1 i).choose_spec.symm.trans hz₂)
       rw [hc₁, hc₂] at hi
       have hn₁ : 0 ≤ z₁ := by
-        have hq : (0 : ℚ) ≤ (z₁ : ℚ) := by rw [← hz₁]; exact Λ₁.2.2.2.2.2.1 i
+        have hq : (0 : ℚ) ≤ (z₁ : ℚ) := by rw [← hz₁]; exact Λ₁.property.2.2.2.2.1 i
         exact_mod_cast hq
       have hn₂ : 0 ≤ z₂ := by
-        have hq : (0 : ℚ) ≤ (z₂ : ℚ) := by rw [← hz₂]; exact Λ₂.2.2.2.2.2.1 i
+        have hq : (0 : ℚ) ≤ (z₂ : ℚ) := by rw [← hz₂]; exact Λ₂.property.2.2.2.2.1 i
         exact_mod_cast hq
       have hZ : z₁ = z₂ := by omega
       rw [hz₁, hz₂, hZ]
-    · exact Λ₁.2.2.1.trans Λ₂.2.2.1.symm
-    · exact Λ₁.2.2.2.1.trans Λ₂.2.2.2.1.symm
+    · exact Λ₁.property.2.1.trans Λ₂.property.2.1.symm
+    · exact Λ₁.property.2.2.1.trans Λ₂.property.2.2.1.symm
   · have : Subsingleton {Λ : AffineWeight M // IsIntegrableDominantWeight b k Λ} :=
-      ⟨fun a _ ↦ absurd a.2.1 hk⟩
+      ⟨fun a _ ↦ absurd a.property.1 hk⟩
     exact Finite.of_subsingleton
 
 /-- The Kac–Peterson modular anomaly / string-function exponent

@@ -11,6 +11,11 @@ building on the semilattice duality of Celani and González (*A Categorical Dual
 Semilattices and Lattices*, Appl. Categor. Struct. 28 (2020), 853–875) and following Calomino,
 Menchón, and Zuluaga Botero (*A Topological Duality for Monotone Expansions of Semilattices*,
 Appl. Categor. Struct. 30 (2022), 1257–1282). All results are proved under standard Lean axioms.
+
+## References
+
+* B. Gimenez, G. Pelaitay, W. Zuluaga, *A Stone-type duality for semilattices with adjunctions*,
+  arXiv:2412.02063 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ def trans (e₁ : MonotoneSemilatticeEquiv M₁ M₂) (e₂ : MonotoneSemilattic
 
 /-- Forgetful conversion from `MonotoneSemilatticeEquiv` to `MonotoneSemilatticeHom`. -/
 def toHom (e : MonotoneSemilatticeEquiv M₁ M₂) : MonotoneSemilatticeHom M₁ M₂ where
-  toInfTopHom := (e.toOrderIso : InfTopHom A₁ A₂)
+  toInfTopHom := e.toOrderIso.toInfTopHom
   map_op' := e.map_op'
 
 @[simp] lemma refl_apply (M : MonotoneSemilattice A₁) (a : A₁) : refl M a = a := by rfl
@@ -398,7 +403,7 @@ namespace MSpace
 /-- Dual monotone meet-semilattice with top `S(X)` equipped with `modalOp` on an $mS$-space. -/
 def DualMonotoneSemilattice {X : Type u} [TopologicalSpace X] (M : MSpace X) :
     MonotoneSemilattice M.toSSpace.DualSemilattice where
-  op U := ⟨modalOp M.toSSpace.subbase M.rel U, M.isMSpace.2.1 U.2⟩
+  op U := ⟨modalOp M.toSSpace.subbase M.rel U, M.isMSpace.2.1 U.property⟩
   monotone' _ _ hUV := modalOp_mono M.toSSpace.subbase M.rel hUV
 
 @[simp] lemma coe_dualMonotoneSemilattice_op {X : Type u} [TopologicalSpace X] (M : MSpace X)
@@ -537,13 +542,13 @@ end SpectralMultirelation
 section MonotoneMeetRelationsAndDuality
 
 /-- A binary relation `T ⊆ X₁ × X₂` is a monotone meet-relation from `M₁` to `M₂` if it is a
-meet-relation between the underlying $S$-spaces whose box operator commutes with `modalOp`. -/
+meet-relation between the underlying $S$-spaces whose core operator commutes with `modalOp`. -/
 def IsMonotoneMeetRelation {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
     (M₁ : MSpace X₁) (M₂ : MSpace X₂) (T : Set (X₁ × X₂)) : Prop :=
   IsMeetRelation M₁.toSSpace M₂.toSSpace T ∧
     ∀ U ∈ subbasicCompls M₂.toSSpace.subbase,
-      boxOp T (modalOp M₂.toSSpace.subbase M₂.rel U) =
-        modalOp M₁.toSSpace.subbase M₁.rel (boxOp T U)
+      SetRel.core T (modalOp M₂.toSSpace.subbase M₂.rel U) =
+        modalOp M₁.toSSpace.subbase M₁.rel (SetRel.core T U)
 
 /-- Definitional unfolding of `Order.IsMonotoneMeetRelation`. -/
 theorem isMonotoneMeetRelation_def {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
@@ -551,16 +556,16 @@ theorem isMonotoneMeetRelation_def {X₁ X₂ : Type*} [TopologicalSpace X₁] [
     IsMonotoneMeetRelation M₁ M₂ T =
       (IsMeetRelation M₁.toSSpace M₂.toSSpace T ∧
         ∀ U ∈ subbasicCompls M₂.toSSpace.subbase,
-          boxOp T (modalOp M₂.toSSpace.subbase M₂.rel U) =
-            modalOp M₁.toSSpace.subbase M₁.rel (boxOp T U)) := by rfl
+          SetRel.core T (modalOp M₂.toSSpace.subbase M₂.rel U) =
+            modalOp M₁.toSSpace.subbase M₁.rel (SetRel.core T U)) := by rfl
 
 @[simp] lemma isMonotoneMeetRelation_iff {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
     {M₁ : MSpace X₁} {M₂ : MSpace X₂} {T : Set (X₁ × X₂)} :
     IsMonotoneMeetRelation M₁ M₂ T ↔
       IsMeetRelation M₁.toSSpace M₂.toSSpace T ∧
         ∀ U ∈ subbasicCompls M₂.toSSpace.subbase,
-          boxOp T (modalOp M₂.toSSpace.subbase M₂.rel U) =
-            modalOp M₁.toSSpace.subbase M₁.rel (boxOp T U) := by rfl
+          SetRel.core T (modalOp M₂.toSSpace.subbase M₂.rel U) =
+            modalOp M₁.toSSpace.subbase M₁.rel (SetRel.core T U) := by rfl
 
 namespace IsMonotoneMeetRelation
 
@@ -569,7 +574,7 @@ theorem isMeetRelation {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalS
     {M₁ : MSpace X₁} {M₂ : MSpace X₂} {T : Set (X₁ × X₂)}
     (hT : IsMonotoneMeetRelation M₁ M₂ T) : IsMeetRelation M₁.toSSpace M₂.toSSpace T := hT.1
 
-/-- Dual homomorphism `boxOp T : S(X₂) → S(X₁)` of monotone meet-semilattices with top. -/
+/-- Dual homomorphism `SetRel.core T : S(X₂) → S(X₁)` of monotone meet-semilattices with top. -/
 def boxHom {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
     {M₁ : MSpace X₁} {M₂ : MSpace X₂} {T : Set (X₁ × X₂)}
     (hT : IsMonotoneMeetRelation M₁ M₂ T) :
@@ -582,12 +587,12 @@ def boxHom {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
         M₁.toSSpace.DualSemilattice) : Set X₁)
     rw [IsMeetRelation.coe_boxHom_apply, MSpace.coe_dualMonotoneSemilattice_op,
       MSpace.coe_dualMonotoneSemilattice_op, IsMeetRelation.coe_boxHom_apply]
-    exact hT.2 U U.2
+    exact hT.2 U U.property
 
 @[simp] lemma coe_boxHom_apply {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
     {M₁ : MSpace X₁} {M₂ : MSpace X₂} {T : Set (X₁ × X₂)}
     (hT : IsMonotoneMeetRelation M₁ M₂ T) (U : M₂.toSSpace.DualSemilattice) :
-    ((hT.boxHom U : M₁.toSSpace.DualSemilattice) : Set X₁) = boxOp T U :=
+    ((hT.boxHom U : M₁.toSSpace.DualSemilattice) : Set X₁) = SetRel.core T U :=
   IsMeetRelation.coe_boxHom_apply hT.1 U
 
 /-- Two monotone meet-relations with the same dual homomorphism are equal. -/
@@ -601,7 +606,7 @@ theorem ext {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
 theorem dualSpecRel {X : Type*} [TopologicalSpace X] (M : MSpace X) :
     IsMonotoneMeetRelation M M (Order.dualSpecRel X) :=
   ⟨isMeetRelation_dualSpecRel M.toSSpace, fun U hU ↦ by
-    rw [boxOp_dualSpecRel M.toSSpace (M.isMSpace.2.1 hU), boxOp_dualSpecRel M.toSSpace hU]⟩
+    rw [core_dualSpecRel M.toSSpace (M.isMSpace.2.1 hU), core_dualSpecRel M.toSSpace hU]⟩
 
 /-- Composition of monotone meet-relations via `meetRelComp` is a monotone meet-relation. -/
 theorem comp {X₁ X₂ X₃ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂] [TopologicalSpace X₃]
@@ -610,8 +615,8 @@ theorem comp {X₁ X₂ X₃ : Type*} [TopologicalSpace X₁] [TopologicalSpace 
     (hT : IsMonotoneMeetRelation M₂ M₃ T) (hR : IsMonotoneMeetRelation M₁ M₂ R) :
     IsMonotoneMeetRelation M₁ M₃ (meetRelComp M₃.toSSpace T R) :=
   ⟨hT.1.comp hR.1, fun U hU ↦ by
-    rw [boxOp_meetRelComp M₃.toSSpace T R (M₃.isMSpace.2.1 hU), hT.2 U hU,
-      hR.2 (boxOp T U) (hT.1.1 hU), ← boxOp_meetRelComp M₃.toSSpace T R hU]⟩
+    rw [core_meetRelComp M₃.toSSpace T R (M₃.isMSpace.2.1 hU), hT.2 U hU,
+      hR.2 (SetRel.core T U) (hT.1.1 hU), ← core_meetRelComp M₃.toSSpace T R hU]⟩
 
 end IsMonotoneMeetRelation
 
@@ -626,15 +631,15 @@ theorem monotoneSemilatticeHom_iff_isMonotoneMeetRelation_dualHomRel {A₁ A₂ 
   · simp only [MonotoneSemilattice.dualMSpace_toSSpace, SemilatticeSpectrum.dualSSpace_subbase,
       MonotoneSemilattice.dualMSpace_rel] at hU ⊢
     obtain ⟨a, rfl⟩ := SemilatticeSpectrum.mem_subbasicCompls_subbasicOpens_iff.mp hU
-    rw [modalOp_dualMultirel_beta M₁.monotone a, boxOp_dualHomRel_beta h (M₁.op a),
-      boxOp_dualHomRel_beta h a, modalOp_dualMultirel_beta M₂.monotone (h a), hcomm a]
+    rw [modalOp_dualMultirel_beta M₁.monotone a, core_dualHomRel_beta h (M₁.op a),
+      core_dualHomRel_beta h a, modalOp_dualMultirel_beta M₂.monotone (h a), hcomm a]
   · have heq := hrel.2 (SemilatticeSpectrum.beta a) (by
       rw [MonotoneSemilattice.dualMSpace_toSSpace, SemilatticeSpectrum.dualSSpace_subbase]
       exact SemilatticeSpectrum.beta_mem_subbasicCompls a)
     simp only [MonotoneSemilattice.dualMSpace_toSSpace, SemilatticeSpectrum.dualSSpace_subbase,
       MonotoneSemilattice.dualMSpace_rel] at heq
-    rw [modalOp_dualMultirel_beta M₁.monotone a, boxOp_dualHomRel_beta h (M₁.op a),
-      boxOp_dualHomRel_beta h a, modalOp_dualMultirel_beta M₂.monotone (h a)] at heq
+    rw [modalOp_dualMultirel_beta M₁.monotone a, core_dualHomRel_beta h (M₁.op a),
+      core_dualHomRel_beta h a, modalOp_dualMultirel_beta M₂.monotone (h a)] at heq
     exact SemilatticeSpectrum.beta_injective heq
 
 /-- The counit meet-relation `counitMeetRel M.toSSpace` is a monotone meet-relation. -/
@@ -644,10 +649,10 @@ theorem isMonotoneMeetRelation_counitMeetRel {X : Type u} [TopologicalSpace X] (
   let u : M.toSSpace.DualSemilattice := ⟨U, hU⟩
   rw [MonotoneSemilattice.dualMSpace_toSSpace, SemilatticeSpectrum.dualSSpace_subbase,
     MonotoneSemilattice.dualMSpace_rel]
-  have h1 : boxOp (counitMeetRel M.toSSpace) (modalOp M.toSSpace.subbase M.rel U) =
+  have h1 : SetRel.core (counitMeetRel M.toSSpace) (modalOp M.toSSpace.subbase M.rel U) =
       SemilatticeSpectrum.beta (M.DualMonotoneSemilattice.op u) :=
-    boxOp_counitMeetRel M.toSSpace (M.DualMonotoneSemilattice.op u)
-  rw [h1, boxOp_counitMeetRel M.toSSpace u,
+    core_counitMeetRel M.toSSpace (M.DualMonotoneSemilattice.op u)
+  rw [h1, core_counitMeetRel M.toSSpace u,
     modalOp_dualMultirel_beta M.DualMonotoneSemilattice.monotone u]
 
 /-- The inverse counit meet-relation `counitMeetRelInv M.toSSpace` is a monotone meet-relation. -/
@@ -659,8 +664,8 @@ theorem isMonotoneMeetRelation_counitMeetRelInv {X : Type u} [TopologicalSpace X
     MonotoneSemilattice.dualMSpace_rel] at hV ⊢
   obtain ⟨u, rfl⟩ := SemilatticeSpectrum.mem_subbasicCompls_subbasicOpens_iff.mp hV
   rw [modalOp_dualMultirel_beta M.DualMonotoneSemilattice.monotone u,
-    boxOp_counitMeetRelInv M.toSSpace (M.DualMonotoneSemilattice.op u),
-    boxOp_counitMeetRelInv M.toSSpace u, MSpace.coe_dualMonotoneSemilattice_op]
+    core_counitMeetRelInv M.toSSpace (M.DualMonotoneSemilattice.op u),
+    core_counitMeetRelInv M.toSSpace u, MSpace.coe_dualMonotoneSemilattice_op]
 
 open CategoryTheory
 
@@ -684,24 +689,24 @@ instance instCoeSort : CoeSort MSpaceCat.{u} (Type u) := ⟨carrier⟩
 instance instCategory : Category MSpaceCat.{u} where
   Hom X Y := {T : Set (X × Y) // IsMonotoneMeetRelation X.str Y.str T}
   id X := ⟨dualSpecRel X, IsMonotoneMeetRelation.dualSpecRel X.str⟩
-  comp R T := ⟨meetRelComp _ T.1 R.1, T.2.comp R.2⟩
-  id_comp f := Subtype.ext
-    (meetRelComp_dualSpecRel (f : {U : Set _ // IsMonotoneMeetRelation _ _ U}).2.isMeetRelation)
-  comp_id f := Subtype.ext
-    (dualSpecRel_meetRelComp (f : {U : Set _ // IsMonotoneMeetRelation _ _ U}).2.isMeetRelation)
+  comp R T := ⟨meetRelComp _ T.val R.val, T.property.comp R.property⟩
+  id_comp f := Subtype.ext (meetRelComp_dualSpecRel
+    (f : {U : Set _ // IsMonotoneMeetRelation _ _ U}).property.isMeetRelation)
+  comp_id f := Subtype.ext (dualSpecRel_meetRelComp
+    (f : {U : Set _ // IsMonotoneMeetRelation _ _ U}).property.isMeetRelation)
   assoc R T W := Subtype.ext (meetRelComp_assoc
-    (W : {U : Set _ // IsMonotoneMeetRelation _ _ U}).2.isMeetRelation
-    (T : {U : Set _ // IsMonotoneMeetRelation _ _ U}).2.isMeetRelation
-    (R : {U : Set _ // IsMonotoneMeetRelation _ _ U}).2.isMeetRelation)
+    (W : {U : Set _ // IsMonotoneMeetRelation _ _ U}).property.isMeetRelation
+    (T : {U : Set _ // IsMonotoneMeetRelation _ _ U}).property.isMeetRelation
+    (R : {U : Set _ // IsMonotoneMeetRelation _ _ U}).property.isMeetRelation)
 
 /-- Underlying binary relation of a morphism in `Order.MSpaceCat`. -/
 @[expose] def homRel {X Y : MSpaceCat.{u}} (R : X ⟶ Y) : Set (X × Y) :=
-  (R : {T : Set (X × Y) // IsMonotoneMeetRelation X.str Y.str T}).1
+  (R : {T : Set (X × Y) // IsMonotoneMeetRelation X.str Y.str T}).val
 
 /-- Proof that a morphism in `Order.MSpaceCat` is a monotone meet-relation. -/
 theorem hom_isMonotoneMeetRelation {X Y : MSpaceCat.{u}} (R : X ⟶ Y) :
     IsMonotoneMeetRelation X.str Y.str (homRel R) :=
-  (R : {T : Set (X × Y) // IsMonotoneMeetRelation X.str Y.str T}).2
+  (R : {T : Set (X × Y) // IsMonotoneMeetRelation X.str Y.str T}).property
 
 /-- Construct a morphism in `Order.MSpaceCat` from a monotone meet-relation. -/
 @[expose] def homMk {X Y : MSpaceCat.{u}} (T : Set (X × Y))
@@ -745,21 +750,21 @@ def MSpaceCat.toMonotoneSemilatticeCat : MSpaceCat.{u} ⥤ MonotoneSemilatticeCa
   map_id X := Quiver.Hom.unop_inj (MonotoneSemilatticeHom.ext fun U ↦ Subtype.ext <| by
     let U' : X.str.toSSpace.DualSemilattice := U
     have h1 : ((MSpaceCat.hom_isMonotoneMeetRelation (𝟙 X)).boxHom U' : Set X) =
-        boxOp (dualSpecRel X) (U' : Set X) := by
+        SetRel.core (dualSpecRel X) (U' : Set X) := by
       rw [IsMonotoneMeetRelation.coe_boxHom_apply, MSpaceCat.id_rel]
-    exact h1.trans (boxOp_dualSpecRel X.str.toSSpace U'.2))
+    exact h1.trans (core_dualSpecRel X.str.toSSpace U'.property))
   map_comp {X Y Z} R T := Quiver.Hom.unop_inj (MonotoneSemilatticeHom.ext fun U ↦ Subtype.ext <| by
     let U' : Z.str.toSSpace.DualSemilattice := U
     have h1 : ((MSpaceCat.hom_isMonotoneMeetRelation (R ≫ T)).boxHom U' : Set X) =
-        boxOp (meetRelComp Z.str.toSSpace (MSpaceCat.homRel T) (MSpaceCat.homRel R))
+        SetRel.core (meetRelComp Z.str.toSSpace (MSpaceCat.homRel T) (MSpaceCat.homRel R))
           (U' : Set Z) := by
       rw [IsMonotoneMeetRelation.coe_boxHom_apply, MSpaceCat.comp_rel]
     have h2 : ((MSpaceCat.hom_isMonotoneMeetRelation R).boxHom
         ((MSpaceCat.hom_isMonotoneMeetRelation T).boxHom U') : Set X) =
-        boxOp (MSpaceCat.homRel R) (boxOp (MSpaceCat.homRel T) (U' : Set Z)) := by
+        SetRel.core (MSpaceCat.homRel R) (SetRel.core (MSpaceCat.homRel T) (U' : Set Z)) := by
       rw [IsMonotoneMeetRelation.coe_boxHom_apply, IsMonotoneMeetRelation.coe_boxHom_apply]
-    exact h1.trans ((boxOp_meetRelComp Z.str.toSSpace (MSpaceCat.homRel T)
-      (MSpaceCat.homRel R) U'.2).trans h2.symm))
+    exact h1.trans ((core_meetRelComp Z.str.toSSpace (MSpaceCat.homRel T)
+      (MSpaceCat.homRel R) U'.property).trans h2.symm))
 
 /-- Unit natural isomorphism `𝟭 MonotoneSemilatticeCatᵒᵖ ≅ toMSpaceCat ⋙ toMonotoneSemilatticeCat`
 induced by `MonotoneSemilattice.betaEquiv`. -/
@@ -784,11 +789,11 @@ noncomputable def monotoneSemilatticeDualityUnit :
           (W : Set (SemilatticeSpectrum A.unop)) :=
         SemilatticeSpectrum.beta_betaOrderIso_symm A.unop W
       have hWcoe : (W : Set (SemilatticeSpectrum A.unop)) =
-          boxOp (dualHomRel f.toInfTopHom) (U : Set (SemilatticeSpectrum B.unop)) :=
+          SetRel.core (dualHomRel f.toInfTopHom) (U : Set (SemilatticeSpectrum B.unop)) :=
         IsMonotoneMeetRelation.coe_boxHom_apply _ U
       have hEq : SemilatticeSpectrum.beta (f ((SemilatticeSpectrum.betaOrderIso B.unop).symm V)) =
           SemilatticeSpectrum.beta ((SemilatticeSpectrum.betaOrderIso A.unop).symm W) := by
-        rw [hW, hWcoe, ← hV, boxOp_dualHomRel_beta]
+        rw [hW, hWcoe, ← hV, core_dualHomRel_beta]
         rfl
       exact hEq)
 
@@ -821,10 +826,10 @@ def monotoneSemilatticeDualityCounit :
           (isMeetRelation_counitMeetRel X.str.toSSpace))
         (InfTopHom.ext fun U ↦ Subtype.ext <| by
           rw [IsMeetRelation.coe_boxHom_apply, IsMeetRelation.coe_boxHom_apply,
-            boxOp_meetRelComp _ _ _ U.2, boxOp_meetRelComp _ _ _ U.2, boxOp_counitMeetRel,
-            boxOp_dualHomRel_beta, MonotoneSemilatticeHom.coe_toInfTopHom,
+            core_meetRelComp _ _ _ U.property, core_meetRelComp _ _ _ U.property,
+            core_counitMeetRel, core_dualHomRel_beta, MonotoneSemilatticeHom.coe_toInfTopHom,
             ← IsMonotoneMeetRelation.coe_boxHom_apply (MSpaceCat.hom_isMonotoneMeetRelation T) U,
-            boxOp_counitMeetRel]))
+            core_counitMeetRel]))
 
 /-- Categorical dual equivalence `MonotoneSemilatticeCat.{u}ᵒᵖ ≌ MSpaceCat.{u}`
 (Calomino–Menchón–Zuluaga Botero). -/
@@ -885,8 +890,8 @@ theorem isMonotoneMeetRelation_bijectiveMeetRel {X₁ : Type u} {X₂ : Type v}
       ((x, Z) ∈ M₁.rel ↔ (e x, e '' Z) ∈ M₂.rel)) :
     IsMonotoneMeetRelation M₁ M₂ (bijectiveMeetRel e) := by
   refine ⟨isMeetRelation_bijectiveMeetRel M₁.toSSpace M₂.toSSpace e hK, fun U hU ↦ ?_⟩
-  rw [boxOp_bijectiveMeetRel M₂.toSSpace e (M₂.isMSpace.2.1 hU),
-    boxOp_bijectiveMeetRel M₂.toSSpace e hU]
+  rw [core_bijectiveMeetRel M₂.toSSpace e (M₂.isMSpace.2.1 hU),
+    core_bijectiveMeetRel M₂.toSSpace e hU]
   ext x
   refine ⟨fun hx Z hxZ ↦ ?_, fun hx W hxW ↦ ?_⟩
   · have hhit := hx (e '' Z) ((hrel x Z (M₁.isMSpace.1 hxZ)).mp hxZ)

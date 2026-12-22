@@ -44,6 +44,11 @@ inclusion, and is bounded above by `edgeRamseyNumber₂` on any pair of finite c
   `SimpleGraph.classRamseyNumber₂_singletonGraphClass`.
 - **Witnesses**: `SimpleGraph.classRamseyNumber₂_singletonGraphClass_pathGraph_three`,
   `SimpleGraph.exists_nontrivial_classRamsey_separation_witness`.
+
+## References
+
+* Masatoshi Osumi, *Ramsey Numbers of Trails*, arXiv:2109.00734 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -471,12 +476,12 @@ private lemma not_top_fin_three_isContained_of_not_adj {H : SimpleGraph (Fin 3)}
   exact hnot (hx ▸ hy ▸ f.toHom.map_adj hxy)
 
 private def finFiveCycle : SimpleGraph (Fin 5) where
-  Adj u v := (u.1 + 1) % 5 = v.1 ∨ (v.1 + 1) % 5 = u.1
+  Adj u v := (u.val + 1) % 5 = v.val ∨ (v.val + 1) % 5 = u.val
   symm := ⟨fun _ _ h ↦ h.elim Or.inr Or.inl⟩
   loopless := ⟨fun x h ↦ by rcases h with h | h <;> fin_cases x <;> exact absurd h (by decide)⟩
 
 private instance instDecidableRelFinFiveCycleAdj : DecidableRel finFiveCycle.Adj := fun u v ↦
-  inferInstanceAs (Decidable ((u.1 + 1) % 5 = v.1 ∨ (v.1 + 1) % 5 = u.1))
+  inferInstanceAs (Decidable ((u.val + 1) % 5 = v.val ∨ (v.val + 1) % 5 = u.val))
 
 private lemma not_top_fin_three_isContained_fin_five {H : SimpleGraph (Fin 5)}
     (htri : ∀ a b c : Fin 5, H.Adj a b → H.Adj b c → H.Adj a c → False) :

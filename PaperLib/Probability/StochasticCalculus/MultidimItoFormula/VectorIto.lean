@@ -43,6 +43,12 @@ arbitrary finite family of mutually independent filtered Brownian motions
   `ProbabilityTheory.ae_continuousOn_vector_ito_rhs`.
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_contDiff_vector`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_contDiff_vector_predictable`.
+
+## References
+
+* Yunian Pan, Tao Li, Quanyan Zhu, *A Unified Variational Design of Predictive Mirror Descent in
+  Convex Games under Stochastic Feedback*, arXiv:2606.01729 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -660,8 +666,7 @@ private lemma locallyBrownianIntegrable_finsetSum {ι Ω : Type*} [Fintype ι]
     induction S using Finset.induction_on with
     | empty =>
       simp only [Finset.sum_empty]
-      exact ⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ by
-        rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]; exact MemLp.zero⟩
+      exact ⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ MemLp.zero⟩
     | insert a S ha ih =>
       simp_rw [Finset.sum_insert ha]
       exact (hH a).add ih
@@ -680,8 +685,7 @@ private lemma localItoIntegral_finsetSum_indist {ι Ω : Type*} [Fintype ι]
     induction S using Finset.induction_on with
     | empty =>
       simp only [Finset.sum_empty]
-      exact ⟨⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ by
-          rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]; exact MemLp.zero⟩,
+      exact ⟨⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ MemLp.zero⟩,
         hW.localItoIntegral_zero_indist hcW⟩
     | insert a S ha ih =>
       have heq : (fun s ω ↦ ∑ i ∈ insert a S, H i s ω) =
@@ -877,11 +881,11 @@ private lemma exists_strictMono_ae_quadVar_vector
       with ω hω p S
     exact integrable_finsetSum Finset.univ fun k _ ↦ hω p k S
   let Q_rat := {q : ℚ // (q : ℝ) ∈ Icc 0 (t : ℝ)}
-  let uqt : Unit ⊕ Q_rat → ℝ≥0 := Sum.elim (fun _ ↦ t) (fun q ↦ ⟨q.1, q.2.1⟩)
+  let uqt : Unit ⊕ Q_rat → ℝ≥0 := Sum.elim (fun _ ↦ t) (fun q ↦ ⟨q.val, q.property.1⟩)
   have hu_le (qt : Unit ⊕ Q_rat) : uqt qt ≤ t := by
     cases qt with
     | inl _ => exact le_rfl
-    | inr q => exact NNReal.coe_le_coe.mp q.2.2
+    | inr q => exact NNReal.coe_le_coe.mp q.property.2
   let f (idx : K × (Unit ⊕ Q_rat)) (m : ℕ) (ω : Ω) : ℝ :=
     covariationSum (fun s ↦ indepMultiIto hB (H idx.1) s ω)
       (fun s ↦ indepMultiIto hB (H idx.1) s ω) (fun i ↦ min (grid m i) (uqt idx.2))
@@ -1068,7 +1072,8 @@ private lemma ito_formula_contDiff_vector_fixed_time
         rw [hσR_eq k hs]
     have hσ_mem (k : κ) (j : d) :
         MemLp (fun s ↦ (σ k s ω).ofLp j) 2 (nnvolume.restrict (Ioc 0 t)) := by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp k j t
+      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using
+        hσlp k j t
     have hi_tot := integrableOn_vector_ito_drift hF hcX hbω hσ_mem
     have hi1 : IntegrableOn (fun s ↦ fderiv ℝ F (X s ω) (b s ω)) (Iic t) nnvolume := by
       rw [show (fun s ↦ fderiv ℝ F (X s ω) (b s ω)) =
@@ -1123,7 +1128,8 @@ theorem ito_formula_contDiff_vector
     filter_upwards [hX_cont, ae_all_iff.mpr hb,
       ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun j ↦ (hσ k j).ae_memLp] with ω hcX hbω hσlp
     exact integrableOn_vector_ito_drift hF hcX hbω fun k j ↦ by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp k j T
+      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using
+        hσlp k j T
   have hfix (t : ℝ≥0) (ht : t ≤ T) := ito_formula_contDiff_vector_fixed_time hB hcB hF t hX_ad
     hX_cont hσ (fun j ↦ (hb j).mono fun _ h ↦ h.mono_set (Iic_subset_Iic.mpr ht))
     fun j ↦ (hX j).mono fun _ h s hs ↦ h s (hs.trans ht)

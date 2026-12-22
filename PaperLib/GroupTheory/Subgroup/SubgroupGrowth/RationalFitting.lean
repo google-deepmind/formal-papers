@@ -23,8 +23,6 @@ for good primes (`PaperLib.exists_good_prime_layer`).
 
 ## Main declarations
 
-* `PaperLib.upperCentralSeries_characteristic`: every term of the upper central series is
-  characteristic.
 * `PaperLib.upperCentralSeries_torsionFree_step`: upper central quotients of a torsion-free
   nilpotent group are torsion-free.
 * `PaperLib.exists_good_prime_layer`: extracts the `G`-invariant unipotent sublayer with an
@@ -46,33 +44,6 @@ open scoped commutatorElement
 namespace PaperLib
 
 section UpperCentralHelpers
-
-/-- Every term `Subgroup.upperCentralSeries G n` is characteristic in `G`. -/
-theorem upperCentralSeries_characteristic {G : Type*} [Group G] (n : ℕ) :
-    (Subgroup.upperCentralSeries G n).Characteristic := by
-  induction n with
-  | zero =>
-    rw [Subgroup.upperCentralSeries_zero]
-    infer_instance
-  | succ n ih =>
-    refine Subgroup.characteristic_iff_comap_eq.mpr fun e ↦ ?_
-    ext x
-    simp only [Subgroup.mem_comap, Subgroup.mem_upperCentralSeries_succ_iff]
-    constructor
-    · intro hx g
-      have h1 := hx (e g)
-      change ⁅e x, e g⁆ ∈ _ at h1
-      rw [← map_commutatorElement] at h1
-      exact (congrArg (fun S : Subgroup G ↦ ⁅x, g⁆ ∈ S)
-        (Subgroup.Characteristic.fixed ih e)).mp h1
-    · intro hx g
-      have h1 := hx (e⁻¹ g)
-      have h2 : e ⁅x, e⁻¹ g⁆ ∈ Subgroup.upperCentralSeries G n := by
-        have hfix := Subgroup.Characteristic.fixed ih e⁻¹
-        have : e⁻¹ (e ⁅x, e⁻¹ g⁆) ∈ Subgroup.upperCentralSeries G n := by simpa using h1
-        exact (congrArg (fun S : Subgroup G ↦ e ⁅x, e⁻¹ g⁆ ∈ S) hfix).mp this
-      rw [map_commutatorElement] at h2
-      simpa using h2
 
 /-- In a torsion-free group `F`, every upper central quotient
 `upperCentralSeries F (n + 1) / upperCentralSeries F n` is torsion-free. -/
@@ -238,7 +209,7 @@ private theorem commuting_fitting_decomp {V : Type*} [AddCommGroup V] [Module �
       intro S Ts hcm hSinv
       -- Restrict Ts 0 to S!
       let f₀ : S →ₗ[ℚ] S := (Ts 0).restrict (hSinv 0)
-      have hf₀_pow : ∀ (m : ℕ) (u : S), ((f₀ ^ m) u).1 = (Ts 0 ^ m) u.1 := fun m ↦ by
+      have hf₀_pow : ∀ (m : ℕ) (u : S), ((f₀ ^ m) u).val = (Ts 0 ^ m) u.val := fun m ↦ by
         induction m with
         | zero => intro u; rfl
         | succ m ihm =>
@@ -264,17 +235,17 @@ private theorem commuting_fitting_decomp {V : Type*} [AddCommGroup V] [Module �
       have hv_in : (⟨v, hvS⟩ : S) ∈ LinearMap.ker (f₀ ^ dS) ⊔ LinearMap.range (f₀ ^ dS) := by
         rw [hSsup]; trivial
       obtain ⟨u, huK, w, ⟨y, rfl⟩, huw⟩ := Submodule.mem_sup.mp hv_in
-      have hv_eq : v = u.1 + ((f₀ ^ dS) y).1 := (congrArg Subtype.val huw).symm
-      -- u.1 ∈ S ⊓ ker(Ts 0 ^ d) because dS ≤ d!
-      have huS' : u.1 ∈ S' := by
-        refine ⟨u.2, ?_⟩
-        change (Ts 0 ^ d) u.1 = 0
-        have h1 : (Ts 0 ^ dS) u.1 = 0 := by
+      have hv_eq : v = u.val + ((f₀ ^ dS) y).val := (congrArg Subtype.val huw).symm
+      -- u.val ∈ S ⊓ ker(Ts 0 ^ d) because dS ≤ d!
+      have huS' : u.val ∈ S' := by
+        refine ⟨u.property, ?_⟩
+        change (Ts 0 ^ d) u.val = 0
+        have h1 : (Ts 0 ^ dS) u.val = 0 := by
           rw [← hf₀_pow dS u]; exact congrArg Subtype.val huK
         obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le hdS_le
         rw [ht, add_comm dS t, pow_add, mul_apply_eq_comp, h1, map_zero]
-      -- ((f₀ ^ dS) y).1 ∈ range(Ts 0 ^ d) because range(f₀ ^ d) = range(f₀ ^ dS)!
-      have hw_rng : ((f₀ ^ dS) y).1 ∈ LinearMap.range (Ts 0 ^ d) := by
+      -- ((f₀ ^ dS) y).val ∈ range(Ts 0 ^ d) because range(f₀ ^ d) = range(f₀ ^ dS)!
+      have hw_rng : ((f₀ ^ dS) y).val ∈ LinearMap.range (Ts 0 ^ d) := by
         have hker_eq : LinearMap.ker (f₀ ^ d) = LinearMap.ker (f₀ ^ dS) :=
           Module.End.ker_pow_eq_ker_pow_finrank_of_le hdS_le
         have hrng_eq : LinearMap.range (f₀ ^ d) = LinearMap.range (f₀ ^ dS) := by
@@ -288,7 +259,7 @@ private theorem commuting_fitting_decomp {V : Type*} [AddCommGroup V] [Module �
             rw [hker_eq] at h1; omega
         have hmem : (f₀ ^ dS) y ∈ LinearMap.range (f₀ ^ d) := by rw [hrng_eq]; exact ⟨y, rfl⟩
         obtain ⟨z, hz⟩ := hmem
-        exact ⟨z.1, (hf₀_pow d z).symm.trans (congrArg Subtype.val hz)⟩
+        exact ⟨z.val, (hf₀_pow d z).symm.trans (congrArg Subtype.val hz)⟩
       have hu_mem := hih huS'
       have hle_left : S' ⊓ ⨅ i : Fin n, LinearMap.ker (Ts i.succ ^ d) ≤
           S ⊓ ⨅ i : Fin (n + 1), LinearMap.ker (Ts i ^ d) := by
@@ -378,11 +349,11 @@ private theorem commuting_nilpotent_flag {U : Type*} [AddCommGroup U] [Module �
         rw [this, hu, map_zero]
       let S' : Fin n → (K →ₗ[ℚ] K) := fun i ↦ (S i.succ).restrict (hKinv i)
       have hS'_cm : ∀ i j, S' i * S' j = S' j * S' i := fun i j ↦ LinearMap.ext fun u ↦
-        Subtype.ext (congrArg (fun L : W →ₗ[ℚ] W ↦ L u.1) (hcm i.succ j.succ))
+        Subtype.ext (congrArg (fun L : W →ₗ[ℚ] W ↦ L u.val) (hcm i.succ j.succ))
       have hS'_nl : ∀ i, IsNilpotent (S' i) := fun i ↦ by
         obtain ⟨m, hm⟩ := hnl i.succ
         refine ⟨m, LinearMap.ext fun u ↦ Subtype.ext ?_⟩
-        have hpow : ∀ t (v : K), ((S' i ^ t) v).1 = (S i.succ ^ t) v.1 := fun t ↦ by
+        have hpow : ∀ t (v : K), ((S' i ^ t) v).val = (S i.succ ^ t) v.val := fun t ↦ by
           induction t with
           | zero => intro v; rfl
           | succ t iht =>
@@ -390,8 +361,8 @@ private theorem commuting_nilpotent_flag {U : Type*} [AddCommGroup U] [Module �
             exact congrArg (S i.succ) (iht v)
         rw [hpow m u, hm]; rfl
       obtain ⟨w, hw_ne, hw_ker⟩ := ih K S' hS'_cm hS'_nl hK_nontriv
-      refine ⟨w.1, fun h ↦ hw_ne (Subtype.ext h), fun i ↦ ?_⟩
-      refine Fin.cases w.2 (fun j ↦ congrArg Subtype.val (hw_ker j)) i
+      refine ⟨w.val, fun h ↦ hw_ne (Subtype.ext h), fun i ↦ ?_⟩
+      refine Fin.cases w.property (fun j ↦ congrArg Subtype.val (hw_ker j)) i
   -- Induction on r = finrank ℚ U!
   suffices hmain : ∀ (r : ℕ) (W : Type _) [AddCommGroup W] [Module ℚ W] [FiniteDimensional ℚ W],
       Module.finrank ℚ W = r →
@@ -514,7 +485,7 @@ Then there exist:
 such that:
 1. every `x ∈ U₁` satisfies `x ^ D ∈ B₀ ⊔ ⨆ m, M m`, and
 2. for every `m : Fin k` and `y ∈ M m`, there exists `z ∈ M m` with
-   `⁅(a m).1, z⁆ * (y ^ δ m)⁻¹ ∈ U₀`. -/
+   `⁅(a m).val, z⁆ * (y ^ δ m)⁻¹ ∈ U₀`. -/
 theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup G)
     [H.Normal] [U₀.Normal] [U₁.Normal]
     (hFU : U₁ ≤ F) (hU01 : U₀ ≤ U₁) (_hFH : F ≤ H)
@@ -538,7 +509,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       (∀ m, U₀ ≤ M m ∧ M m ≤ U₁) ∧
       (∀ m, ∀ h ∈ H, ∀ x ∈ M m, h * x * h⁻¹ ∈ M m) ∧
       (∀ u ∈ U₁, u ^ D ∈ B₀ ⊔ ⨆ m : Fin k, M m) ∧
-      (∀ m : Fin k, ∀ y ∈ M m, ∃ z ∈ M m, ⁅(a m).1, z⁆ * (y ^ δ m)⁻¹ ∈ U₀) := by
+      (∀ m : Fin k, ∀ y ∈ M m, ∃ z ∈ M m, ⁅(a m).val, z⁆ * (y ^ δ m)⁻¹ ∈ U₀) := by
   classical
   let N₀ : Subgroup U₁ := U₀.subgroupOf U₁
   have hN₀n : N₀.Normal := Subgroup.normal_subgroupOf
@@ -549,7 +520,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     rw [← commutatorElement_eq_one_iff_mul_comm]
     change QuotientGroup.mk ⁅u, v⁆ = (1 : A)
     rw [QuotientGroup.eq_one_iff]
-    exact hF_cent u.1 (hFU u.2) v.1 v.2
+    exact hF_cent u.val (hFU u.property) v.val v.property
   let commA : CommGroup A := { (inferInstance : Group A) with mul_comm := hA_comm }
   let Q := Additive A
   have hA_fg : Group.FG A := Group.fg_of_surjective (QuotientGroup.mk'_surjective N₀)
@@ -581,15 +552,15 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective (s := N₀) (Additive.toMul x)
       have hpow : (QuotientGroup.mk u : A) ^ n = 1 := by
         rw [hu]; change Additive.toMul (n • x) = 1; rw [hx]; rfl
-      have hpow_nat : u.1 ^ n.natAbs ∈ U₀ := by
+      have hpow_nat : u.val ^ n.natAbs ∈ U₀ := by
         rw [← QuotientGroup.mk_zpow, QuotientGroup.eq_one_iff] at hpow
-        have h1 : u.1 ^ n ∈ U₀ := hpow
+        have h1 : u.val ^ n ∈ U₀ := hpow
         rcases Int.natAbs_eq n with hp | hn'
         · rwa [← zpow_natCast, ← hp]
-        · have hneg : u.1 ^ (-n) ∈ U₀ := by rw [zpow_neg]; exact U₀.inv_mem h1
+        · have hneg : u.val ^ (-n) ∈ U₀ := by rw [zpow_neg]; exact U₀.inv_mem h1
           have heq : (n.natAbs : ℤ) = -n := by omega
           rwa [← zpow_natCast, heq]
-      have hu0 : u.1 ∈ U₀ := hU_tf u.1 u.2 n.natAbs (Int.natAbs_pos.mpr hn) hpow_nat
+      have hu0 : u.val ∈ U₀ := hU_tf u.val u.property n.natAbs (Int.natAbs_pos.mpr hn) hpow_nat
       have hq1 : Additive.toMul x = 1 := by rw [← hu, QuotientGroup.eq_one_iff]; exact hu0
       exact Additive.toMul.injective hq1
   have hQ_free : Module.Free ℤ Q := Module.free_of_finite_type_torsion_free'
@@ -618,28 +589,29 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     refine ⟨q, x, hq_pos, funext fun i ↦ ?_⟩
     change (bQ.repr (∑ j : ι, z j • bQ j) i : ℚ) = (q : ℚ) * v i
     rw [map_sum]
-    change ((Finsupp.applyAddHom i (∑ j : ι, bQ.repr (z j • bQ j)) : ℤ) : ℚ) = (q : ℚ) * v i
+    change ((FunLike.evalAddMonoidHom (ι →₀ ℤ) i (∑ j : ι, bQ.repr (z j • bQ j)) : ℤ) : ℚ) =
+      (q : ℚ) * v i
     rw [map_sum, Int.cast_sum]
     rw [Finset.sum_eq_single i]
     · change ((bQ.repr (z i • bQ i) i : ℤ) : ℚ) = (q : ℚ) * v i
-      rw [map_zsmul, bQ.repr_self, Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_eq_same,
+      rw [map_zsmul, bQ.repr_self, FunLike.coe_smul, Pi.smul_apply, Finsupp.single_eq_same,
         zsmul_eq_mul, mul_one, Int.cast_id]
       exact hz i
     · intro j _ hji
       change ((bQ.repr (z j • bQ j) i : ℤ) : ℚ) = 0
-      rw [map_zsmul, bQ.repr_self, Finsupp.coe_smul, Pi.smul_apply,
+      rw [map_zsmul, bQ.repr_self, FunLike.coe_smul, Pi.smul_apply,
         Finsupp.single_eq_of_ne (Ne.symm hji), smul_zero, Int.cast_zero]
     · intro h; exact (h (Finset.mem_univ i)).elim
   -- G acts on Q and extends to V!
   let conjU₁ : G → U₁ →* U₁ := fun g ↦
-    { toFun := fun u ↦ ⟨g * u.1 * g⁻¹, ‹U₁.Normal›.conj_mem u.1 u.2 g⟩
+    { toFun := fun u ↦ ⟨g * u.val * g⁻¹, ‹U₁.Normal›.conj_mem u.val u.property g⟩
       map_one' := Subtype.ext (by change g * 1 * g⁻¹ = 1; group)
       map_mul' := fun u v ↦ Subtype.ext (by
-        change g * (u.1 * v.1) * g⁻¹ = (g * u.1 * g⁻¹) * (g * v.1 * g⁻¹); group) }
+        change g * (u.val * v.val) * g⁻¹ = (g * u.val * g⁻¹) * (g * v.val * g⁻¹); group) }
   have hconj_ker : ∀ g : G, N₀ ≤ ((QuotientGroup.mk' N₀).comp (conjU₁ g)).ker := fun g u hu ↦ by
     change QuotientGroup.mk' N₀ (conjU₁ g u) = 1
     rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-    exact ‹U₀.Normal›.conj_mem u.1 hu g
+    exact ‹U₀.Normal›.conj_mem u.val hu g
   let αQ : G →* (Q ≃ₗ[ℤ] Q) :=
     { toFun := fun g ↦
         let eqA : A ≃* A :=
@@ -650,12 +622,12 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
               obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
               change QuotientGroup.mk (conjU₁ g⁻¹ (conjU₁ g u)) = QuotientGroup.mk u
               exact congrArg QuotientGroup.mk (Subtype.ext (by
-                change g⁻¹ * (g * u.1 * g⁻¹) * (g⁻¹)⁻¹ = u.1; group))
+                change g⁻¹ * (g * u.val * g⁻¹) * (g⁻¹)⁻¹ = u.val; group))
             right_inv := fun q ↦ by
               obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
               change QuotientGroup.mk (conjU₁ g (conjU₁ g⁻¹ u)) = QuotientGroup.mk u
               exact congrArg QuotientGroup.mk (Subtype.ext (by
-                change g * (g⁻¹ * u.1 * (g⁻¹)⁻¹) * g⁻¹ = u.1; group))
+                change g * (g⁻¹ * u.val * (g⁻¹)⁻¹) * g⁻¹ = u.val; group))
             map_mul' := fun x y ↦ map_mul _ x y }
         AddEquiv.toIntLinearEquiv
           { toFun := fun x ↦ Additive.ofMul (eqA (Additive.toMul x))
@@ -671,7 +643,8 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
         change QuotientGroup.lift N₀ ((QuotientGroup.mk' N₀).comp (conjU₁ 1)) (hconj_ker 1)
           (Additive.toMul x) = Additive.toMul x
         rw [← hu, QuotientGroup.lift_mk]
-        exact congrArg (QuotientGroup.mk' N₀) (Subtype.ext (by change 1 * u.1 * 1⁻¹ = u.1; group))
+        exact congrArg (QuotientGroup.mk' N₀)
+          (Subtype.ext (by change 1 * u.val * 1⁻¹ = u.val; group))
       map_mul' := fun g₁ g₂ ↦ LinearEquiv.ext fun x ↦ by
         obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective (s := N₀) (Additive.toMul x)
         apply Additive.toMul.injective
@@ -684,7 +657,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
           MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
           QuotientGroup.lift_mk, MonoidHom.comp_apply]
         exact congrArg (QuotientGroup.mk' N₀) (Subtype.ext (by
-          change (g₁ * g₂) * u.1 * (g₁ * g₂)⁻¹ = g₁ * (g₂ * u.1 * g₂⁻¹) * g₁⁻¹; group)) }
+          change (g₁ * g₂) * u.val * (g₁ * g₂)⁻¹ = g₁ * (g₂ * u.val * g₂⁻¹) * g₁⁻¹; group)) }
   let extendToV : (Q →ₗ[ℤ] Q) → (V →ₗ[ℚ] V) := fun L ↦
     { toFun := fun v i ↦ ∑ j : ι, (bQ.repr (L (bQ j)) i : ℚ) * v j
       map_add' := fun v w ↦ funext fun i ↦ by
@@ -703,12 +676,13 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     change ∑ j : ι, (bQ.repr (L (bQ j)) i : ℚ) * (bQ.repr x j : ℚ) =
       ((bQ.repr (∑ j : ι, L (bQ.repr x j • bQ j))) i : ℚ)
     rw [map_sum]
-    change _ = ((Finsupp.applyAddHom i (∑ j : ι, bQ.repr (L (bQ.repr x j • bQ j))) : ℤ) : ℚ)
+    change _ =
+      ((FunLike.evalAddMonoidHom (ι →₀ ℤ) i (∑ j : ι, bQ.repr (L (bQ.repr x j • bQ j))) : ℤ) : ℚ)
     rw [map_sum, Int.cast_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     change (bQ.repr (L (bQ j)) i : ℚ) * (bQ.repr x j : ℚ) =
       ((bQ.repr (L (bQ.repr x j • bQ j)) i : ℤ) : ℚ)
-    rw [map_zsmul, map_zsmul, Finsupp.coe_smul, Pi.smul_apply, zsmul_eq_mul, Int.cast_mul,
+    rw [map_zsmul, map_zsmul, FunLike.coe_smul, Pi.smul_apply, zsmul_eq_mul, Int.cast_mul,
       Int.cast_id, mul_comm]
   have hbasis : ∀ j : ι, embV (bQ j) = Pi.single j (1 : ℚ) := by
     intro j; funext i
@@ -748,12 +722,12 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       rw [← hu, QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
       symm
       refine QuotientGroup.eq.mpr ?_
-      change u.1⁻¹ * (f * u.1 * f⁻¹) ∈ U₀
-      have := hF_cent f hf u.1 u.2
-      have hrel : u.1⁻¹ * (f * u.1 * f⁻¹) = u.1⁻¹ * ⁅f, u.1⁆ * u.1 := by
+      change u.val⁻¹ * (f * u.val * f⁻¹) ∈ U₀
+      have := hF_cent f hf u.val u.property
+      have hrel : u.val⁻¹ * (f * u.val * f⁻¹) = u.val⁻¹ * ⁅f, u.val⁆ * u.val := by
         simp [commutatorElement_def, mul_assoc]
       rw [hrel]
-      simpa using ‹U₀.Normal›.conj_mem _ this u.1⁻¹
+      simpa using ‹U₀.Normal›.conj_mem _ this u.val⁻¹
     change extendToV (αQ f).toLinearMap = LinearMap.id
     rw [hα]; exact hextend_id
   have hH_comm : ∀ h₁ ∈ H, ∀ h₂ ∈ H, ρV h₁ * ρV h₂ = ρV h₂ * ρV h₁ := fun h₁ hh₁ h₂ hh₂ ↦ by
@@ -762,10 +736,10 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
         (Subgroup.mem_top (⟨h₂, hh₂⟩ : H)))
     have hmul : h₁ * h₂ = ⁅h₁, h₂⁆ * (h₂ * h₁) := by simp [commutatorElement_def, mul_assoc]
     rw [← map_mul, ← map_mul, hmul, map_mul, hF_triv _ hc, one_mul]
-  -- Apply commuting_fitting_decomp to T m := ρV (a m).1 - 1!
-  let T : Fin k → (V →ₗ[ℚ] V) := fun m ↦ ρV (a m).1 - 1
+  -- Apply commuting_fitting_decomp to T m := ρV (a m).val - 1!
+  let T : Fin k → (V →ₗ[ℚ] V) := fun m ↦ ρV (a m).val - 1
   have hT_comm : ∀ m₁ m₂, T m₁ * T m₂ = T m₂ * T m₁ := fun m₁ m₂ ↦ by
-    have h1 := hH_comm (a m₁).1 (a m₁).2 (a m₂).1 (a m₂).2
+    have h1 := hH_comm (a m₁).val (a m₁).property (a m₂).val (a m₂).property
     simp only [T, mul_sub, sub_mul, mul_one, one_mul, h1]
     abel
   let d := Module.finrank ℚ V
@@ -777,7 +751,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     rw [Submodule.mem_iInf] at hv ⊢
     intro m; rw [LinearMap.mem_ker]
     have hcm : T m * ρV h = ρV h * T m := by
-      have h1 := hH_comm (a m).1 (a m).2 h hh
+      have h1 := hH_comm (a m).val (a m).property h hh
       simp only [T, sub_mul, mul_sub, one_mul, mul_one, h1]
     have hcp : T m ^ d * ρV h = ρV h * T m ^ d := Commute.pow_left hcm d
     have := congrArg (fun L : V →ₗ[ℚ] V ↦ L v) hcp
@@ -786,20 +760,22 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
   have hW_Hinv : ∀ m : Fin k, ∀ h ∈ H, ∀ v ∈ W m, ρV h v ∈ W m := fun m h hh v hv ↦ by
     rcases hv with ⟨u, rfl⟩
     have hcm : T m * ρV h = ρV h * T m := by
-      have h1 := hH_comm (a m).1 (a m).2 h hh
+      have h1 := hH_comm (a m).val (a m).property h hh
       simp only [T, sub_mul, mul_sub, one_mul, mul_one, h1]
     have hcp : T m ^ d * ρV h = ρV h * T m ^ d := Commute.pow_left hcm d
     refine ⟨ρV h u, ?_⟩
     exact congrArg (fun L : V →ₗ[ℚ] V ↦ L u) hcp
-  have hH_nil_on_U : ∀ h : H, IsNilpotent ((ρV h.1 - 1).restrict (fun v hv ↦
-      U.sub_mem (hU_Hinv h.1 h.2 v hv) hv)) := by
-    let φU : H → (U →ₗ[ℚ] U) := fun h ↦ (ρV h.1).restrict (hU_Hinv h.1 h.2)
+  have hH_nil_on_U : ∀ h : H, IsNilpotent ((ρV h.val - 1).restrict (fun v hv ↦
+      U.sub_mem (hU_Hinv h.val h.property v hv) hv)) := by
+    let φU : H → (U →ₗ[ℚ] U) := fun h ↦ (ρV h.val).restrict (hU_Hinv h.val h.property)
     have hφU_mul : ∀ h₁ h₂ : H, φU (h₁ * h₂) = φU h₁ * φU h₂ := fun h₁ h₂ ↦ LinearMap.ext fun u ↦
-      Subtype.ext (by change ρV (h₁.1 * h₂.1) u.1 = ρV h₁.1 (ρV h₂.1 u.1); rw [map_mul]; rfl)
+      Subtype.ext (by
+        change ρV (h₁.val * h₂.val) u.val = ρV h₁.val (ρV h₂.val u.val); rw [map_mul]; rfl)
     have hφU_one : φU 1 = 1 := LinearMap.ext fun u ↦ Subtype.ext (by
-      change ρV 1 u.1 = u.1; rw [map_one]; rfl)
+      change ρV 1 u.val = u.val; rw [map_one]; rfl)
     have hφU_cm : ∀ h₁ h₂ : H, φU h₁ * φU h₂ = φU h₂ * φU h₁ := fun h₁ h₂ ↦ LinearMap.ext fun u ↦
-      Subtype.ext (congrArg (fun L : V →ₗ[ℚ] V ↦ L u.1) (hH_comm h₁.1 h₁.2 h₂.1 h₂.2))
+      Subtype.ext (congrArg (fun L : V →ₗ[ℚ] V ↦ L u.val)
+        (hH_comm h₁.val h₁.property h₂.val h₂.property))
     let S_nil : Subgroup H :=
       { carrier := {h : H | IsNilpotent (φU h - 1)}
         one_mem' := ⟨1, by simp [hφU_one]⟩
@@ -827,68 +803,70 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
         rw [Subgroup.closure_le]
         rintro _ ⟨m, rfl⟩
         refine ⟨d, LinearMap.ext fun u ↦ Subtype.ext ?_⟩
-        have hpow : ∀ n (v : U), (((φU (a m) - 1) ^ n) v).1 = (T m ^ n) v.1 := fun n ↦ by
+        have hpow : ∀ n (v : U), (((φU (a m) - 1) ^ n) v).val = (T m ^ n) v.val := fun n ↦ by
           induction n with
           | zero => intro v; rfl
           | succ n ihn =>
             intro v; rw [pow_succ', mul_apply_eq_comp, pow_succ', mul_apply_eq_comp]
             exact congrArg (T m) (ihn v)
         rw [hpow d u]
-        exact (Submodule.mem_iInf _).mp u.2 m)
+        exact (Submodule.mem_iInf _).mp u.property m)
       (fun h hh ↦ by
         refine ⟨1, LinearMap.ext fun u ↦ Subtype.ext ?_⟩
-        change ρV h.1 u.1 - u.1 = 0
-        rw [hF_triv h.1 hh]; simp))
+        change ρV h.val u.val - u.val = 0
+        rw [hF_triv h.val hh]; simp))
     intro h
     have hh : IsNilpotent (φU h - 1) := by
       have hmem : h ∈ S_nil := by rw [hS_top]; trivial
       exact hmem
-    have heq : (ρV h.1 - 1).restrict (fun v hv ↦ U.sub_mem (hU_Hinv h.1 h.2 v hv) hv) =
+    have heq : (ρV h.val - 1).restrict (fun v hv ↦ U.sub_mem (hU_Hinv h.val h.property v hv) hv) =
         φU h - 1 := LinearMap.ext fun u ↦ Subtype.ext rfl
     rwa [heq]
   -- Prove U is G-invariant!
   have hU_Ginv : ∀ g : G, ∀ v ∈ U, ρV g v ∈ U := fun g v hv ↦ by
     rw [Submodule.mem_iInf]
     intro m; rw [LinearMap.mem_ker]
-    let h' : H := ⟨g⁻¹ * (a m).1 * g, by simpa using ‹H.Normal›.conj_mem (a m).1 (a m).2 g⁻¹⟩
+    let h' : H :=
+      ⟨g⁻¹ * (a m).val * g, by simpa using ‹H.Normal›.conj_mem (a m).val (a m).property g⁻¹⟩
     obtain ⟨n, hn⟩ := hH_nil_on_U h'
-    have hkill_n : ((ρV h'.1 - 1) ^ n) v = 0 := by
+    have hkill_n : ((ρV h'.val - 1) ^ n) v = 0 := by
       have hpow : ∀ t (u : U),
-          ((((ρV h'.1 - 1).restrict (fun w hw ↦ U.sub_mem (hU_Hinv h'.1 h'.2 w hw) hw)) ^ t) u).1 =
-            ((ρV h'.1 - 1) ^ t) u.1 := fun t ↦ by
+          ((((ρV h'.val - 1).restrict
+              (fun w hw ↦ U.sub_mem (hU_Hinv h'.val h'.property w hw) hw)) ^ t) u).val =
+            ((ρV h'.val - 1) ^ t) u.val := fun t ↦ by
         induction t with
         | zero => intro u; rfl
         | succ t iht =>
           intro u; rw [pow_succ', mul_apply_eq_comp, pow_succ', mul_apply_eq_comp]
-          exact congrArg (ρV h'.1 - (1 : V →ₗ[ℚ] V)) (iht u)
-      have := congrArg (fun L : U →ₗ[ℚ] U ↦ (L ⟨v, hv⟩).1) hn
+          exact congrArg (ρV h'.val - (1 : V →ₗ[ℚ] V)) (iht u)
+      have := congrArg (fun L : U →ₗ[ℚ] U ↦ (L ⟨v, hv⟩).val) hn
       rwa [hpow n ⟨v, hv⟩] at this
-    have hkill_d : ((ρV h'.1 - 1) ^ d) v = 0 := by
-      have h1 : v ∈ LinearMap.ker ((ρV h'.1 - 1) ^ (max d n)) := by
+    have hkill_d : ((ρV h'.val - 1) ^ d) v = 0 := by
+      have h1 : v ∈ LinearMap.ker ((ρV h'.val - 1) ^ (max d n)) := by
         rw [LinearMap.mem_ker]
         obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (le_max_right d n)
         rw [ht, add_comm n t, pow_add, mul_apply_eq_comp, hkill_n, map_zero]
       rw [Module.End.ker_pow_eq_ker_pow_finrank_of_le (le_max_left d n)] at h1
       exact h1
-    have hconj_pow : ∀ t : ℕ, T m ^ t * ρV g = ρV g * (ρV h'.1 - 1) ^ t := fun t ↦ by
+    have hconj_pow : ∀ t : ℕ, T m ^ t * ρV g = ρV g * (ρV h'.val - 1) ^ t := fun t ↦ by
       induction t with
       | zero => simp
       | succ t iht =>
-        have hstep : T m * ρV g = ρV g * (ρV h'.1 - 1) := by
+        have hstep : T m * ρV g = ρV g * (ρV h'.val - 1) := by
           simp only [T, sub_mul, mul_sub, one_mul, mul_one, ← map_mul]
-          have : (a m).1 * g = g * h'.1 := by simp [h', mul_assoc]
+          have : (a m).val * g = g * h'.val := by simp [h', mul_assoc]
           rw [this]
         calc T m ^ (t + 1) * ρV g = T m ^ t * (T m * ρV g) := by rw [pow_succ, mul_assoc]
-          _ = (T m ^ t * ρV g) * (ρV h'.1 - 1) := by rw [hstep, mul_assoc]
-          _ = ρV g * (ρV h'.1 - 1) ^ (t + 1) := by rw [iht, pow_succ, mul_assoc]
+          _ = (T m ^ t * ρV g) * (ρV h'.val - 1) := by rw [hstep, mul_assoc]
+          _ = ρV g * (ρV h'.val - 1) ^ (t + 1) := by rw [iht, pow_succ, mul_assoc]
     have := congrArg (fun L : V →ₗ[ℚ] V ↦ L v) (hconj_pow d)
-    change (T m ^ d) (ρV g v) = ρV g (((ρV h'.1 - 1) ^ d) v) at this
+    change (T m ^ d) (ρV g v) = ρV g (((ρV h'.val - 1) ^ d) v) at this
     rw [this, hkill_d, map_zero]
   -- Build the commuting Engel flag on U!
   let TU : Fin k → (U →ₗ[ℚ] U) := fun m ↦
-    (T m).restrict (fun v hv ↦ U.sub_mem (hU_Hinv (a m).1 (a m).2 v hv) hv)
+    (T m).restrict (fun v hv ↦ U.sub_mem (hU_Hinv (a m).val (a m).property v hv) hv)
   have hTU_cm : ∀ m₁ m₂, TU m₁ * TU m₂ = TU m₂ * TU m₁ := fun m₁ m₂ ↦ LinearMap.ext fun u ↦
-    Subtype.ext (congrArg (fun L : V →ₗ[ℚ] V ↦ L u.1) (hT_comm m₁ m₂))
+    Subtype.ext (congrArg (fun L : V →ₗ[ℚ] V ↦ L u.val) (hT_comm m₁ m₂))
   have hTU_nl : ∀ m, IsNilpotent (TU m) := fun m ↦ hH_nil_on_U (a m)
   obtain ⟨FU, vU, hFU0, hFUtop, hFUmono, hFvU, hFcovU, hFactU⟩ :=
     commuting_nilpotent_flag TU hTU_cm hTU_nl
@@ -917,7 +895,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     rw [h1]; simp
   have hpull_U1 : ∀ S : Submodule ℚ V, pullSub S ≤ U₁ := fun S g hg ↦ ((hpull_mem S g).mp hg).1
   have hconj_emb : ∀ (g : G) (u : U₁),
-      embV (Additive.ofMul (mapQ ⟨g * u.1 * g⁻¹, ‹U₁.Normal›.conj_mem u.1 u.2 g⟩)) =
+      embV (Additive.ofMul (mapQ ⟨g * u.val * g⁻¹, ‹U₁.Normal›.conj_mem u.val u.property g⟩)) =
         ρV g (embV (Additive.ofMul (mapQ u))) := fun g u ↦ by
     change _ = extendToV (αQ g).toLinearMap (embV (Additive.ofMul (mapQ u)))
     rw [hextend_emb]
@@ -937,69 +915,83 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     intro j h hh x hx
     obtain ⟨hxU₁, hxF⟩ := (hpull_mem _ x).mp hx
     let δU : H → (U →ₗ[ℚ] U) := fun y ↦
-      (ρV y.1 - 1).restrict (fun w hw ↦ U.sub_mem (hU_Hinv y.1 y.2 w hw) hw)
+      (ρV y.val - 1).restrict (fun w hw ↦ U.sub_mem (hU_Hinv y.val y.property w hw) hw)
     -- Every h ∈ H maps FU j.succ into FU j.castSucc under ρV h - 1.
     let S_act : Subgroup H :=
       { carrier := {y : H | ∀ u ∈ FU j.succ, δU y u ∈ FU j.castSucc}
         one_mem' := fun u _ ↦ by
           have : δU 1 u = 0 := Subtype.ext (by
-            change ρV 1 u.1 - u.1 = 0; rw [map_one]; simp)
+            change ρV 1 u.val - u.val = 0; rw [map_one]; simp)
           rw [this]; exact (FU j.castSucc).zero_mem
         mul_mem' := fun {y₁ y₂} hy₁ hy₂ u hu ↦ by
-          have h2 : (⟨ρV y₂.1 u.1, hU_Hinv y₂.1 y₂.2 u.1 u.2⟩ : U) ∈ FU j.succ := by
+          have h2 : (⟨ρV y₂.val u.val, hU_Hinv y₂.val y₂.property u.val u.property⟩ : U) ∈
+              FU j.succ := by
             have hd := hy₂ u hu
-            have heq : (⟨ρV y₂.1 u.1, hU_Hinv y₂.1 y₂.2 u.1 u.2⟩ : U) = δU y₂ u + u :=
-              Subtype.ext (by change ρV y₂.1 u.1 = (ρV y₂.1 u.1 - u.1) + u.1; abel)
+            have heq : (⟨ρV y₂.val u.val, hU_Hinv y₂.val y₂.property u.val u.property⟩ : U) =
+                δU y₂ u + u :=
+              Subtype.ext (by change ρV y₂.val u.val = (ρV y₂.val u.val - u.val) + u.val; abel)
             rw [heq]; exact (FU j.succ).add_mem (hFUmono j hd) hu
-          have h1 := hy₁ ⟨ρV y₂.1 u.1, hU_Hinv y₂.1 y₂.2 u.1 u.2⟩ h2
+          have h1 := hy₁ ⟨ρV y₂.val u.val, hU_Hinv y₂.val y₂.property u.val u.property⟩ h2
           have heq : δU (y₁ * y₂) u =
-              δU y₁ ⟨ρV y₂.1 u.1, hU_Hinv y₂.1 y₂.2 u.1 u.2⟩ + δU y₂ u := Subtype.ext (by
-            change ρV (y₁.1 * y₂.1) u.1 - u.1 = (ρV y₁.1 (ρV y₂.1 u.1) - ρV y₂.1 u.1) +
-              (ρV y₂.1 u.1 - u.1)
-            rw [map_mul]; change ρV y₁.1 (ρV y₂.1 u.1) - u.1 = _; abel)
+              δU y₁ ⟨ρV y₂.val u.val, hU_Hinv y₂.val y₂.property u.val u.property⟩ + δU y₂ u :=
+            Subtype.ext (by
+            change ρV (y₁.val * y₂.val) u.val - u.val =
+              (ρV y₁.val (ρV y₂.val u.val) - ρV y₂.val u.val) +
+              (ρV y₂.val u.val - u.val)
+            rw [map_mul]; change ρV y₁.val (ρV y₂.val u.val) - u.val = _; abel)
           rw [heq]; exact (FU j.castSucc).add_mem h1 (hy₂ u hu)
         inv_mem' := fun {y} hy u hu ↦ by
-          have hyinv : (⟨ρV y⁻¹.1 u.1, hU_Hinv y⁻¹.1 y⁻¹.2 u.1 u.2⟩ : U) ∈ FU j.succ := by
+          have hyinv : (⟨ρV y⁻¹.val u.val, hU_Hinv y⁻¹.val y⁻¹.property u.val u.property⟩ : U) ∈
+              FU j.succ := by
             let L : FU j.succ →ₗ[ℚ] FU j.succ :=
-              { toFun := fun z ↦ ⟨⟨ρV y.1 z.1.1, hU_Hinv y.1 y.2 z.1.1 z.1.2⟩, by
-                  have hd := hy z.1 z.2
-                  have heq : (⟨ρV y.1 z.1.1, hU_Hinv y.1 y.2 z.1.1 z.1.2⟩ : U) =
-                      δU y z.1 + z.1 :=
-                    Subtype.ext (by change ρV y.1 z.1.1 = (ρV y.1 z.1.1 - z.1.1) + z.1.1; abel)
-                  rw [heq]; exact (FU j.succ).add_mem (hFUmono j hd) z.2⟩
-                map_add' := fun a b ↦ Subtype.ext (Subtype.ext (map_add (ρV y.1) a.1.1 b.1.1))
-                map_smul' := fun c a ↦ Subtype.ext (Subtype.ext (map_smul (ρV y.1) c a.1.1)) }
+              { toFun := fun z ↦
+                  ⟨⟨ρV y.val z.val.val, hU_Hinv y.val y.property z.val.val z.val.property⟩, by
+                  have hd := hy z.val z.property
+                  have heq : (⟨ρV y.val z.val.val,
+                      hU_Hinv y.val y.property z.val.val z.val.property⟩ : U) =
+                      δU y z.val + z.val :=
+                    Subtype.ext (by
+                      change ρV y.val z.val.val = (ρV y.val z.val.val - z.val.val) + z.val.val
+                      abel)
+                  rw [heq]; exact (FU j.succ).add_mem (hFUmono j hd) z.property⟩
+                map_add' := fun a b ↦
+                  Subtype.ext (Subtype.ext (map_add (ρV y.val) a.val.val b.val.val))
+                map_smul' := fun c a ↦ Subtype.ext (Subtype.ext (map_smul (ρV y.val) c a.val.val)) }
             have hL_inj : Function.Injective L := fun a b hab ↦ by
-              have h1 : ρV y.1 a.1.1 = ρV y.1 b.1.1 := congrArg (fun z ↦ z.1.1) hab
-              have h2 : ρV y⁻¹.1 (ρV y.1 a.1.1) = ρV y⁻¹.1 (ρV y.1 b.1.1) := congrArg (ρV y⁻¹.1) h1
-              have hid : ∀ w : V, ρV y⁻¹.1 (ρV y.1 w) = w := fun w ↦ by
-                change (ρV y⁻¹.1 * ρV y.1) w = w
-                rw [← map_mul, show y⁻¹.1 * y.1 = 1 from inv_mul_cancel y.1, map_one]; rfl
+              have h1 : ρV y.val a.val.val = ρV y.val b.val.val := congrArg (fun z ↦ z.val.val) hab
+              have h2 : ρV y⁻¹.val (ρV y.val a.val.val) = ρV y⁻¹.val (ρV y.val b.val.val) :=
+                congrArg (ρV y⁻¹.val) h1
+              have hid : ∀ w : V, ρV y⁻¹.val (ρV y.val w) = w := fun w ↦ by
+                change (ρV y⁻¹.val * ρV y.val) w = w
+                rw [← map_mul, show y⁻¹.val * y.val = 1 from inv_mul_cancel y.val, map_one]; rfl
               rw [hid, hid] at h2
               exact Subtype.ext (Subtype.ext h2)
             have hL_surj : Function.Surjective L := LinearMap.injective_iff_surjective.mp hL_inj
             obtain ⟨z, hz⟩ := hL_surj ⟨u, hu⟩
-            have hz_eq : z.1 = ⟨ρV y⁻¹.1 u.1, hU_Hinv y⁻¹.1 y⁻¹.2 u.1 u.2⟩ := Subtype.ext (by
-              have h1 : ρV y.1 z.1.1 = u.1 := congrArg (fun t ↦ t.1.1) hz
-              change z.1.1 = ρV y⁻¹.1 u.1
+            have hz_eq :
+                z.val = ⟨ρV y⁻¹.val u.val, hU_Hinv y⁻¹.val y⁻¹.property u.val u.property⟩ :=
+              Subtype.ext (by
+              have h1 : ρV y.val z.val.val = u.val := congrArg (fun t ↦ t.val.val) hz
+              change z.val.val = ρV y⁻¹.val u.val
               rw [← h1]
-              change z.1.1 = (ρV y⁻¹.1 * ρV y.1) z.1.1
-              rw [← map_mul, show y⁻¹.1 * y.1 = 1 from inv_mul_cancel y.1, map_one]; rfl)
-            exact hz_eq ▸ z.2
-          have h1 := hy ⟨ρV y⁻¹.1 u.1, hU_Hinv y⁻¹.1 y⁻¹.2 u.1 u.2⟩ hyinv
-          have heq : δU y⁻¹ u = -(δU y ⟨ρV y⁻¹.1 u.1, hU_Hinv y⁻¹.1 y⁻¹.2 u.1 u.2⟩) :=
+              change z.val.val = (ρV y⁻¹.val * ρV y.val) z.val.val
+              rw [← map_mul, show y⁻¹.val * y.val = 1 from inv_mul_cancel y.val, map_one]; rfl)
+            exact hz_eq ▸ z.property
+          have h1 := hy ⟨ρV y⁻¹.val u.val, hU_Hinv y⁻¹.val y⁻¹.property u.val u.property⟩ hyinv
+          have heq : δU y⁻¹ u =
+              -(δU y ⟨ρV y⁻¹.val u.val, hU_Hinv y⁻¹.val y⁻¹.property u.val u.property⟩) :=
             Subtype.ext (by
-              have h2 : ρV y.1 (ρV y⁻¹.1 u.1) = u.1 := by
-                change (ρV y.1 * ρV y⁻¹.1) u.1 = u.1
-                rw [← map_mul, show y.1 * y⁻¹.1 = 1 from mul_inv_cancel y.1, map_one]; rfl
-              change ρV y⁻¹.1 u.1 - u.1 = -(ρV y.1 (ρV y⁻¹.1 u.1) - ρV y⁻¹.1 u.1)
+              have h2 : ρV y.val (ρV y⁻¹.val u.val) = u.val := by
+                change (ρV y.val * ρV y⁻¹.val) u.val = u.val
+                rw [← map_mul, show y.val * y⁻¹.val = 1 from mul_inv_cancel y.val, map_one]; rfl
+              change ρV y⁻¹.val u.val - u.val = -(ρV y.val (ρV y⁻¹.val u.val) - ρV y⁻¹.val u.val)
               rw [h2]; abel)
           rw [heq]; exact (FU j.castSucc).neg_mem h1 }
     have hS_top : S_act = ⊤ := eq_top_iff.mpr (ha_gen ▸ sup_le
       (by rw [Subgroup.closure_le]; rintro _ ⟨m, rfl⟩ u hu; exact hFactU m j u hu)
       (fun y hy u _ ↦ by
         have : δU y u = 0 := Subtype.ext (by
-          change ρV y.1 u.1 - u.1 = 0; rw [hF_triv y.1 hy]; simp)
+          change ρV y.val u.val - u.val = 0; rw [hF_triv y.val hy]; simp)
         rw [this]; exact (FU j.castSucc).zero_mem))
     have hmemU₁ : ⁅x, h⁆ ∈ U₁ := by
       rw [commutatorElement_def]
@@ -1009,15 +1001,15 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     rw [hpull_mem]
     refine ⟨hmemU₁, ?_⟩
     obtain ⟨u, huF, hueq⟩ := hxF
-    change u.1 = embV (Additive.ofMul (mapQ ⟨x, hxU₁⟩)) at hueq
+    change u.val = embV (Additive.ofMul (mapQ ⟨x, hxU₁⟩)) at hueq
     have hmemS : (⟨h, hh⟩ : H) ∈ S_act := by rw [hS_top]; trivial
     have hstep := hmemS u huF
-    have hemb_comm : embV (Additive.ofMul (mapQ ⟨⁅x, h⁆, hmemU₁⟩)) = -(ρV h u.1 - u.1) := by
+    have hemb_comm : embV (Additive.ofMul (mapQ ⟨⁅x, h⁆, hmemU₁⟩)) = -(ρV h u.val - u.val) := by
       have h1 : (⟨⁅x, h⁆, hmemU₁⟩ : U₁) =
           ⟨x, hxU₁⟩ * ⟨h * x⁻¹ * h⁻¹, ‹U₁.Normal›.conj_mem x⁻¹ (U₁.inv_mem hxU₁) h⟩ := by
         ext; simp [commutatorElement_def, mul_assoc]
       rw [h1, mapQ.map_mul, ofMul_mul, map_add, hconj_emb h ⟨x⁻¹, U₁.inv_mem hxU₁⟩]
-      have hinv : embV (Additive.ofMul (mapQ ⟨x⁻¹, U₁.inv_mem hxU₁⟩)) = -u.1 := by
+      have hinv : embV (Additive.ofMul (mapQ ⟨x⁻¹, U₁.inv_mem hxU₁⟩)) = -u.val := by
         have h2 : (⟨x⁻¹, U₁.inv_mem hxU₁⟩ : U₁) = (⟨x, hxU₁⟩ : U₁)⁻¹ := rfl
         rw [h2, mapQ.map_inv, ofMul_inv, map_neg, ← hueq]
       rw [hinv, map_neg, ← hueq]; abel
@@ -1052,20 +1044,21 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     intro j
     -- Functional c_j : B_flag j.succ →* (Multiplicative ℚ) with ker = B_flag j.castSucc!
     have hex_c : ∀ x : B_flag j.succ,
-        ∃! c : ℚ, embV (Additive.ofMul (mapQ ⟨x.1, hpull_U1 _ x.2⟩)) - c • (vU j).1 ∈
+        ∃! c : ℚ, embV (Additive.ofMul (mapQ ⟨x.val, hpull_U1 _ x.property⟩)) - c • (vU j).val ∈
           (FU j.castSucc).map U.subtype := by
       intro x
-      obtain ⟨_, u, huF, hueq⟩ := (hpull_mem _ x.1).mp x.2
-      change u.1 = embV (Additive.ofMul (mapQ ⟨x.1, hpull_U1 _ x.2⟩)) at hueq
+      obtain ⟨_, u, huF, hueq⟩ := (hpull_mem _ x.val).mp x.property
+      change u.val = embV (Additive.ofMul (mapQ ⟨x.val, hpull_U1 _ x.property⟩)) at hueq
       obtain ⟨c, hc⟩ := hFcovU j u huF
       refine ⟨c, ?_, fun c' hc' ↦ ?_⟩
       · rw [← hueq]; exact ⟨u - c • vU j, hc, rfl⟩
       · obtain ⟨w, hwF, hweq⟩ := hc'
-        change w.1 = embV (Additive.ofMul (mapQ ⟨x.1, hpull_U1 _ x.2⟩)) - c' • (vU j).1 at hweq
+        change w.val =
+          embV (Additive.ofMul (mapQ ⟨x.val, hpull_U1 _ x.property⟩)) - c' • (vU j).val at hweq
         have hdiff : (c' - c) • vU j ∈ FU j.castSucc := by
           have : (c' - c) • vU j = (u - c • vU j) - w := Subtype.ext (by
-            have h1 : w.1 = u.1 - c' • (vU j).1 := by rw [hweq, ← hueq]
-            change (c' - c) • (vU j).1 = (u.1 - c • (vU j).1) - w.1
+            have h1 : w.val = u.val - c' • (vU j).val := by rw [hweq, ← hueq]
+            change (c' - c) • (vU j).val = (u.val - c • (vU j).val) - w.val
             rw [h1, sub_smul]; abel)
           rw [this]; exact (FU j.castSucc).sub_mem hc hwF
         by_contra hne
@@ -1081,12 +1074,12 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       have h1 := hc_prop x
       have h2 := hc_prop y
       have hsum := ((FU j.castSucc).map U.subtype).add_mem h1 h2
-      have heq : embV (Additive.ofMul (mapQ ⟨(x * y).1, hpull_U1 _ (x * y).2⟩)) -
-          (c x + c y) • (vU j).1 =
-          (embV (Additive.ofMul (mapQ ⟨x.1, hpull_U1 _ x.2⟩)) - c x • (vU j).1) +
-          (embV (Additive.ofMul (mapQ ⟨y.1, hpull_U1 _ y.2⟩)) - c y • (vU j).1) := by
-        have hm : (⟨(x * y).1, hpull_U1 _ (x * y).2⟩ : U₁) =
-            ⟨x.1, hpull_U1 _ x.2⟩ * ⟨y.1, hpull_U1 _ y.2⟩ := rfl
+      have heq : embV (Additive.ofMul (mapQ ⟨(x * y).val, hpull_U1 _ (x * y).property⟩)) -
+          (c x + c y) • (vU j).val =
+          (embV (Additive.ofMul (mapQ ⟨x.val, hpull_U1 _ x.property⟩)) - c x • (vU j).val) +
+          (embV (Additive.ofMul (mapQ ⟨y.val, hpull_U1 _ y.property⟩)) - c y • (vU j).val) := by
+        have hm : (⟨(x * y).val, hpull_U1 _ (x * y).property⟩ : U₁) =
+            ⟨x.val, hpull_U1 _ x.property⟩ * ⟨y.val, hpull_U1 _ y.property⟩ := rfl
         rw [hm, mapQ.map_mul, ofMul_mul, map_add, add_smul]; abel
       rw [heq]; exact hsum
     have hc_zero : c 1 = 0 := by
@@ -1102,45 +1095,47 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       exact Group.IsPolycyclic.fg
     obtain ⟨_, SA, _, hSA⟩ := Group.fg_iff'.mp hsubA_fg
     choose liftA hliftA using fun s : SA ↦
-      (show ∃ x : B_flag j.succ, mapQ ⟨x.1, hpull_U1 _ x.2⟩ = s.1.1 from by
-      obtain ⟨u, hu, hueq⟩ := s.1.2
-      exact ⟨⟨u.1, hu⟩, hueq⟩)
+      (show ∃ x : B_flag j.succ, mapQ ⟨x.val, hpull_U1 _ x.property⟩ = s.val.val from by
+      obtain ⟨u, hu, hueq⟩ := s.val.property
+      exact ⟨⟨u.val, hu⟩, hueq⟩)
     let SQ : Finset ℚ := Finset.univ.image (fun s : SA ↦ c (liftA s))
     obtain ⟨g, hg⟩ := fg_addSubgroup_rat_isCyclic SQ
     have hc_in_cl : ∀ x : B_flag j.succ, c x ∈ AddSubgroup.closure (SQ : Set ℚ) := fun x ↦ by
-      have hxA : (⟨mapQ ⟨x.1, hpull_U1 _ x.2⟩, ⟨⟨x.1, hpull_U1 _ x.2⟩, x.2, rfl⟩⟩ : subA) ∈
+      have hxA : (⟨mapQ ⟨x.val, hpull_U1 _ x.property⟩,
+          ⟨⟨x.val, hpull_U1 _ x.property⟩, x.property, rfl⟩⟩ : subA) ∈
           Subgroup.closure (SA : Set subA) := by rw [hSA]; trivial
       -- Any two elements of B_flag j.succ with same image under mapQ have the same c!
       have hc_eq_of_mapQ : ∀ x y : B_flag j.succ,
-          mapQ ⟨x.1, hpull_U1 _ x.2⟩ = mapQ ⟨y.1, hpull_U1 _ y.2⟩ → c x = c y := fun x y hxy ↦
+          mapQ ⟨x.val, hpull_U1 _ x.property⟩ = mapQ ⟨y.val, hpull_U1 _ y.property⟩ → c x = c y :=
+        fun x y hxy ↦
         hc_uniq y (c x) (by rw [← hxy]; exact hc_prop x)
       let Tsub : Subgroup subA :=
         { carrier := {q : subA | ∀ x : B_flag j.succ,
-            mapQ ⟨x.1, hpull_U1 _ x.2⟩ = q.1 → c x ∈ AddSubgroup.closure (SQ : Set ℚ)}
+            mapQ ⟨x.val, hpull_U1 _ x.property⟩ = q.val → c x ∈ AddSubgroup.closure (SQ : Set ℚ)}
           one_mem' := fun x hx ↦ by
             have : c x = 0 := (hc_uniq x 0 (by
               dsimp only
-              rw [hx, show (1 : subA).1 = 1 from rfl, ofMul_one, map_zero, zero_smul, sub_zero]
+              rw [hx, show (1 : subA).val = 1 from rfl, ofMul_one, map_zero, zero_smul, sub_zero]
               exact Submodule.zero_mem _)).symm
             rw [this]; exact AddSubgroup.zero_mem _
           mul_mem' := fun {q₁ q₂} hq₁ hq₂ x hx ↦ by
-            obtain ⟨u₁, hu₁, hq₁eq⟩ := q₁.2
-            obtain ⟨u₂, hu₂, hq₂eq⟩ := q₂.2
-            let x₁ : B_flag j.succ := ⟨u₁.1, hu₁⟩
-            let x₂ : B_flag j.succ := ⟨u₂.1, hu₂⟩
+            obtain ⟨u₁, hu₁, hq₁eq⟩ := q₁.property
+            obtain ⟨u₂, hu₂, hq₂eq⟩ := q₂.property
+            let x₁ : B_flag j.succ := ⟨u₁.val, hu₁⟩
+            let x₂ : B_flag j.succ := ⟨u₂.val, hu₂⟩
             have heq : c x = c x₁ + c x₂ := by
               rw [← hc_add x₁ x₂]
               exact hc_eq_of_mapQ x (x₁ * x₂) (by
-                rw [hx]; change q₁.1 * q₂.1 = mapQ (u₁ * u₂); rw [map_mul, hq₁eq, hq₂eq])
+                rw [hx]; change q₁.val * q₂.val = mapQ (u₁ * u₂); rw [map_mul, hq₁eq, hq₂eq])
             rw [heq]
             exact AddSubgroup.add_mem _ (hq₁ x₁ hq₁eq) (hq₂ x₂ hq₂eq)
           inv_mem' := fun {q} hq x hx ↦ by
-            obtain ⟨u, hu, hqeq⟩ := q.2
-            let x₁ : B_flag j.succ := ⟨u.1, hu⟩
+            obtain ⟨u, hu, hqeq⟩ := q.property
+            let x₁ : B_flag j.succ := ⟨u.val, hu⟩
             have heq : c x = -c x₁ := by
               rw [← hc_inv x₁]
               exact hc_eq_of_mapQ x x₁⁻¹ (by
-                rw [hx]; change q.1⁻¹ = mapQ u⁻¹; rw [map_inv, hqeq])
+                rw [hx]; change q.val⁻¹ = mapQ u⁻¹; rw [map_inv, hqeq])
             rw [heq]; exact AddSubgroup.neg_mem _ (hq x₁ hqeq) }
       have hle : Subgroup.closure (SA : Set subA) ≤ Tsub := by
         rw [Subgroup.closure_le]
@@ -1165,7 +1160,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
         exact ⟨liftA s, rfl⟩
       exact hle hg_cl
     obtain ⟨b, hb⟩ := hg_img
-    refine ⟨b.1, b.2, fun x hx ↦ ?_⟩
+    refine ⟨b.val, b.property, fun x hx ↦ ?_⟩
     have hx_cl : c ⟨x, hx⟩ ∈ AddSubgroup.zmultiples g := hg ▸ hc_in_cl ⟨x, hx⟩
     obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.mp hx_cl
     let cHom : B_flag j.succ →* Multiplicative ℚ :=
@@ -1178,13 +1173,13 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       simpa [cHom, hb] using h2
     have hdiff_c : c (⟨x, hx⟩ * (b ^ n)⁻¹) = 0 := by
       rw [hc_add, hc_inv, hc_zpow, hn, add_neg_cancel]
-    have hu_mem : x * (b.1 ^ n)⁻¹ ∈ B_flag j.castSucc := by
+    have hu_mem : x * (b.val ^ n)⁻¹ ∈ B_flag j.castSucc := by
       have hp := hc_prop (⟨x, hx⟩ * (b ^ n)⁻¹)
       rw [hdiff_c, zero_smul, sub_zero] at hp
       rw [hpull_mem]
       exact ⟨hpull_U1 _ ((B_flag j.succ).mul_mem hx ((B_flag j.succ).inv_mem
-        ((B_flag j.succ).zpow_mem b.2 n))), hp⟩
-    exact ⟨x * (b.1 ^ n)⁻¹, hu_mem, n, by group⟩
+        ((B_flag j.succ).zpow_mem b.property n))), hp⟩
+    exact ⟨x * (b.val ^ n)⁻¹, hu_mem, n, by group⟩
   choose b_gen hb_mem hb_cov using hex_gen
   -- Denominator D for U₁ ^ D ≤ B₀ ⊔ ⨆ m, M m!
   have hD_basis : ∀ i : ι, ∃ (Di : ℕ), 0 < Di ∧
@@ -1250,7 +1245,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
   have hD_pos : 0 < D := Finset.prod_pos fun i _ ↦ hDi_pos i
   -- Denominators δ m for surjectivity of T m on W m!
   have hdelta_ex : ∀ m : Fin k, ∃ δm : ℕ, 0 < δm ∧
-      ∀ y ∈ M m, ∃ z ∈ M m, ⁅(a m).1, z⁆ * (y ^ δm)⁻¹ ∈ U₀ := by
+      ∀ y ∈ M m, ∃ z ∈ M m, ⁅(a m).val, z⁆ * (y ^ δm)⁻¹ ∈ U₀ := by
     intro m
     let MmA : Subgroup A := (M m).subgroupOf U₁ |>.map mapQ
     have hMmA_fg : Group.FG MmA := by
@@ -1259,10 +1254,10 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       exact Group.IsPolycyclic.fg
     obtain ⟨_, SM, _, hSM⟩ := Group.fg_iff'.mp hMmA_fg
     have hstep_s : ∀ s : SM, ∃ (ds : ℕ) (z : Q), 0 < ds ∧ embV z ∈ W m ∧
-        T m (embV z) = (ds : ℚ) • embV (Additive.ofMul s.1.1) := fun s ↦ by
-      obtain ⟨u, huM, hueq⟩ := s.1.2
-      have huW : embV (Additive.ofMul s.1.1) ∈ W m := by
-        rw [← hueq]; exact ((hpull_mem (W m) u.1).mp huM).2
+        T m (embV z) = (ds : ℚ) • embV (Additive.ofMul s.val.val) := fun s ↦ by
+      obtain ⟨u, huM, hueq⟩ := s.val.property
+      have huW : embV (Additive.ofMul s.val.val) ∈ W m := by
+        rw [← hueq]; exact ((hpull_mem (W m) u.val).mp huM).2
       have ⟨_, hsurj⟩ := single_fitting_decomp (T m)
       obtain ⟨w', hw'W, hTw'⟩ := hsurj _ huW
       obtain ⟨ds, z, hds_pos, hz_eq⟩ := hembV_clear w'
@@ -1274,15 +1269,15 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     -- Closure of {q : MmA | ∃ z ∈ W m ∩ Q, T m (embV z) = δm • embV q}!
     let Good : Subgroup MmA :=
       { carrier := {q : MmA | ∃ z : Q, embV z ∈ W m ∧
-          T m (embV z) = (δm : ℚ) • embV (Additive.ofMul q.1)}
+          T m (embV z) = (δm : ℚ) • embV (Additive.ofMul q.val)}
         one_mem' := ⟨0, by simp⟩
         mul_mem' := fun {q₁ q₂} ⟨z₁, hz₁W, hz₁⟩ ⟨z₂, hz₂W, hz₂⟩ ↦
           ⟨z₁ + z₂, by rw [map_add]; exact (W m).add_mem hz₁W hz₂W, by
-            change T m (embV (z₁ + z₂)) = (δm : ℚ) • embV (Additive.ofMul (q₁.1 * q₂.1))
+            change T m (embV (z₁ + z₂)) = (δm : ℚ) • embV (Additive.ofMul (q₁.val * q₂.val))
             rw [map_add, map_add, hz₁, hz₂, ofMul_mul, map_add, smul_add]⟩
         inv_mem' := fun {q} ⟨z, hzW, hz⟩ ↦
           ⟨-z, by rw [map_neg]; exact (W m).neg_mem hzW, by
-            change T m (embV (-z)) = (δm : ℚ) • embV (Additive.ofMul q.1⁻¹)
+            change T m (embV (-z)) = (δm : ℚ) • embV (Additive.ofMul q.val⁻¹)
             rw [map_neg, map_neg, hz, ofMul_inv, map_neg, smul_neg]⟩ }
     have hGood_top : Good = ⊤ := eq_top_iff.mpr (hSM ▸ by
       rw [Subgroup.closure_le]
@@ -1303,28 +1298,29 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     obtain ⟨zU, hzU⟩ := QuotientGroup.mk_surjective (s := N₀) (Additive.toMul zQ)
     have hz_eq : Additive.ofMul (mapQ zU) = zQ := by
       change Additive.ofMul (QuotientGroup.mk zU) = zQ; rw [hzU]; rfl
-    have hzM : zU.1 ∈ M m := (hpull_mem (W m) zU.1).mpr ⟨zU.2, hz_eq.symm ▸ hzW⟩
-    refine ⟨zU.1, hzM, ?_⟩
-    have hcommU₁ : ⁅(a m).1, zU.1⁆ ∈ U₁ := by
+    have hzM : zU.val ∈ M m := (hpull_mem (W m) zU.val).mpr ⟨zU.property, hz_eq.symm ▸ hzW⟩
+    refine ⟨zU.val, hzM, ?_⟩
+    have hcommU₁ : ⁅(a m).val, zU.val⁆ ∈ U₁ := by
       rw [commutatorElement_def]
-      exact U₁.mul_mem (‹U₁.Normal›.conj_mem zU.1 zU.2 (a m).1) (U₁.inv_mem zU.2)
-    have hdiffU₁ : ⁅(a m).1, zU.1⁆ * (y ^ δm)⁻¹ ∈ U₁ :=
+      exact U₁.mul_mem (‹U₁.Normal›.conj_mem zU.val zU.property (a m).val) (U₁.inv_mem zU.property)
+    have hdiffU₁ : ⁅(a m).val, zU.val⁆ * (y ^ δm)⁻¹ ∈ U₁ :=
       U₁.mul_mem hcommU₁ (U₁.inv_mem (U₁.pow_mem hyU₁ δm))
-    have hemb0 : embV (Additive.ofMul (mapQ ⟨⁅(a m).1, zU.1⁆ * (y ^ δm)⁻¹, hdiffU₁⟩)) = 0 := by
-      have h1 : (⟨⁅(a m).1, zU.1⁆ * (y ^ δm)⁻¹, hdiffU₁⟩ : U₁) =
-          ⟨(a m).1 * zU.1 * (a m).1⁻¹, ‹U₁.Normal›.conj_mem zU.1 zU.2 (a m).1⟩ * zU⁻¹ *
+    have hemb0 : embV (Additive.ofMul (mapQ ⟨⁅(a m).val, zU.val⁆ * (y ^ δm)⁻¹, hdiffU₁⟩)) = 0 := by
+      have h1 : (⟨⁅(a m).val, zU.val⁆ * (y ^ δm)⁻¹, hdiffU₁⟩ : U₁) =
+          ⟨(a m).val * zU.val * (a m).val⁻¹, ‹U₁.Normal›.conj_mem zU.val zU.property (a m).val⟩ *
+            zU⁻¹ *
             (⟨y, hyU₁⟩ ^ δm)⁻¹ := by ext; simp [commutatorElement_def, mul_assoc]
       rw [h1, mapQ.map_mul, mapQ.map_mul, mapQ.map_inv, mapQ.map_inv, mapQ.map_pow, ofMul_mul,
         ofMul_mul, ofMul_inv, ofMul_inv, ofMul_pow, map_add, map_add, map_neg, map_neg, map_nsmul,
-        hconj_emb (a m).1 zU, hz_eq]
-      have hTm : ρV (a m).1 (embV zQ) - embV zQ = T m (embV zQ) := rfl
-      calc ρV (a m).1 (embV zQ) + -embV zQ + -(δm • embV (Additive.ofMul (mapQ ⟨y, hyU₁⟩)))
-          = T m (embV zQ) - (δm : ℚ) • embV (Additive.ofMul yA.1) := by
+        hconj_emb (a m).val zU, hz_eq]
+      have hTm : ρV (a m).val (embV zQ) - embV zQ = T m (embV zQ) := rfl
+      calc ρV (a m).val (embV zQ) + -embV zQ + -(δm • embV (Additive.ofMul (mapQ ⟨y, hyU₁⟩)))
+          = T m (embV zQ) - (δm : ℚ) • embV (Additive.ofMul yA.val) := by
             rw [← hTm, Nat.cast_smul_eq_nsmul]; abel
         _ = 0 := by rw [hzT, sub_self]
-    have hq1 : mapQ ⟨⁅(a m).1, zU.1⁆ * (y ^ δm)⁻¹, hdiffU₁⟩ = 1 :=
+    have hq1 : mapQ ⟨⁅(a m).val, zU.val⁆ * (y ^ δm)⁻¹, hdiffU₁⟩ = 1 :=
       Additive.ofMul.injective (hembV_inj (hemb0.trans (map_zero embV).symm))
-    exact (QuotientGroup.eq_one_iff (N := N₀) ⟨⁅(a m).1, zU.1⁆ * (y ^ δm)⁻¹, hdiffU₁⟩).mp hq1
+    exact (QuotientGroup.eq_one_iff (N := N₀) ⟨⁅(a m).val, zU.val⁆ * (y ^ δm)⁻¹, hdiffU₁⟩).mp hq1
   choose δ hδ_pos hδ_surj using hdelta_ex
   -- Assemble all conclusions!
   refine ⟨r, D, δ, B₀, B_flag, b_gen, M, hD_pos, hδ_pos, hB₀_norm, hpull_U0 U, hpull_U1 U,
@@ -1381,20 +1377,22 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
     obtain ⟨uG, huG⟩ := QuotientGroup.mk_surjective (s := N₀) (Additive.toMul uQ)
     choose wG hwG using fun m : Fin k ↦
       QuotientGroup.mk_surjective (s := N₀) (Additive.toMul (wQ m))
-    have hu_B₀ : uG.1 ∈ B₀ := (hpull_mem U uG.1).mpr ⟨uG.2, by
+    have hu_B₀ : uG.val ∈ B₀ := (hpull_mem U uG.val).mpr ⟨uG.property, by
       change embV (Additive.ofMul (QuotientGroup.mk uG)) ∈ U; rw [huG]; exact huQ⟩
-    have hw_M : ∀ m : Fin k, (wG m).1 ∈ M m := fun m ↦ (hpull_mem (W m) (wG m).1).mpr ⟨(wG m).2, by
+    have hw_M : ∀ m : Fin k, (wG m).val ∈ M m := fun m ↦
+      (hpull_mem (W m) (wG m).val).mpr ⟨(wG m).property, by
       change embV (Additive.ofMul (QuotientGroup.mk (wG m))) ∈ W m; rw [hwG m]; exact hwQ m⟩
     -- Product of wG m lies in ⨆ m, M m!
     let P_w : U₁ := (List.ofFn wG).prod
-    have hPw_mem : P_w.1 ∈ ⨆ m : Fin k, M m := by
-      have haux : ∀ L : List (Fin k), (L.map fun m ↦ (wG m).1).prod ∈ ⨆ m : Fin k, M m := fun L ↦ by
+    have hPw_mem : P_w.val ∈ ⨆ m : Fin k, M m := by
+      have haux : ∀ L : List (Fin k), (L.map fun m ↦ (wG m).val).prod ∈ ⨆ m : Fin k, M m :=
+        fun L ↦ by
         induction L with
         | nil => simp
         | cons m L ih =>
           rw [List.map_cons, List.prod_cons]
           exact Subgroup.mul_mem _ (le_iSup M m (hw_M m)) ih
-      have hEq : P_w.1 = ((List.finRange k).map fun m ↦ (wG m).1).prod := by
+      have hEq : P_w.val = ((List.finRange k).map fun m ↦ (wG m).val).prod := by
         change U₁.subtype (List.ofFn wG).prod = _
         rw [map_list_prod, List.map_ofFn, List.ofFn_eq_map]; rfl
       rw [hEq]; exact haux (List.finRange k)
@@ -1411,7 +1409,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       change Additive.ofMul (QuotientGroup.mk (wG m)) = wQ m
       rw [hwG m]; rfl
-    have hdiff_U0 : u ^ D * (uG.1 * P_w.1)⁻¹ ∈ U₀ := by
+    have hdiff_U0 : u ^ D * (uG.val * P_w.val)⁻¹ ∈ U₀ := by
       have h1 : mapQ (⟨u, huU₁⟩ ^ D) = mapQ (uG * P_w) := by
         apply Additive.ofMul.injective
         rw [mapQ.map_pow, ofMul_pow, mapQ.map_mul, ofMul_mul, hmap_Pw]
@@ -1422,7 +1420,7 @@ theorem exists_good_prime_layer {G : Type*} [Group G] (H F U₀ U₁ : Subgroup 
       have h2 : mapQ (⟨u, huU₁⟩ ^ D * (uG * P_w)⁻¹) = 1 := by
         rw [mapQ.map_mul, mapQ.map_inv, h1, mul_inv_cancel]
       exact (QuotientGroup.eq_one_iff (N := N₀) ((⟨u, huU₁⟩ : U₁) ^ D * (uG * P_w)⁻¹)).mp h2
-    have huD_eq : u ^ D = (u ^ D * (uG.1 * P_w.1)⁻¹) * uG.1 * P_w.1 := by group
+    have huD_eq : u ^ D = (u ^ D * (uG.val * P_w.val)⁻¹) * uG.val * P_w.val := by group
     rw [huD_eq]
     exact Subgroup.mul_mem _
       (Subgroup.mul_mem _ (Subgroup.mem_sup_left (hpull_U0 U hdiff_U0))

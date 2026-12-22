@@ -7,6 +7,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.ClassicalSolution
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -17,7 +18,7 @@ This module establishes the joint non-vacuity of the Stampacchia--De Giorgi--Nas
 continuity hypotheses and the independent necessity of both uniform exterior measure density and
 supercritical source integrability $r > n / 2$ for global uniform bounds up to the boundary:
 
-1. **Nontrivial positive witness (`\label{prop:ebc-sharpness-counterexamples}`(a))**: on the planar
+1. **Nontrivial positive witness ( (a))**: on the planar
    unit disk $B_1(0) \subseteq \mathbb{R}^2$ with $a \equiv I_2$, $c \equiv 1$, and $f \equiv 1 \in
    L^2(B_1(0))$ (more generally on any open ball $B_R(c_0) \subseteq \mathbb{R}^\iota$ in low
    dimensions $|\iota| < 4$), all geometric, ellipticity, reaction, and supercritical $L^2$
@@ -25,7 +26,7 @@ supercritical source integrability $r > n / 2$ for global uniform bounds up to t
    nonzero weak solution $u \in W_0^{1,2}$, and every continuous zero-boundary representative of
    $u$ has strictly positive closure supremum norm $\|u_{\mathrm{cont}}\|_{C(\overline{\Omega})} >
    0$.
-2. **Necessity of exterior measure density (`\label{prop:ebc-sharpness-counterexamples}`(b))**: on
+2. **Necessity of exterior measure density ( (b))**: on
    the three-dimensional punctured unit ball $\Omega = B_1(0) \setminus \{0\} \subseteq
    \mathbb{R}^3$ (and in every dimension $|\iota| \ge 3$), $\Omega$ is bounded and open with $0 \in
    \partial\Omega$ failing exterior measure density, yet capacity vanishing of $\{0\}$ places the
@@ -34,7 +35,7 @@ supercritical source integrability $r > n / 2$ for global uniform bounds up to t
    \bigcap_{r} L^r(\Omega)$ admitting no continuous zero-boundary representative on
    $\overline{\Omega}$.
 3. **Necessity of supercritical integrability $r > n / 2$
-   (`\label{prop:ebc-sharpness-counterexamples}`(c))**: in every dimension $n = |\iota| \ge 1$ and
+   ( (c))**: in every dimension $n = |\iota| \ge 1$ and
    for every subcritical exponent $0 < r < n / 2$ (including $1 \le r < n / 2$), rescaling a smooth
    compactly supported bump $\varphi_\varepsilon(x) = \varphi_0(x / \varepsilon)$ on $B_1(0)$
    forces $\|-\Delta \varphi_\varepsilon\|_{L^r(B_1(0))} = \varepsilon^{n/r - 2}
@@ -151,7 +152,7 @@ private lemma closureSupNorm_pos_of_ne_zero
   have hval0 : W1p.value (u : W1p mu Omega 2) = 0 :=
     Lp.ext (hae0.trans (Lp.coeFn_zero ℝ 2 (mu.restrict Omega)).symm)
   have hu_coe0 : (u : W1p mu Omega 2) = 0 :=
-    W1p.ext_value (hval0.trans (by rw [← W1p.valueL_apply, map_zero]))
+    W1p.ext_value (hval0.trans (map_zero (W1p.value : W1p mu Omega 2 →L[ℝ] _)).symm)
   exact hu (Subtype.ext hu_coe0)
 
 /-- Joint non-vacuity witness on open Euclidean balls $B_R(c_0) \subseteq \mathbb{R}^\iota$ in
@@ -388,9 +389,8 @@ private lemma exists_testFunction_punctured_norm_sq_le
         rw [W1p.gradient_ofTestFunctionₗ]
         exact gradientTestFunctionLp_apply_ae (mu := mu) 2 ψ
       have hsubg : ⇑(W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 ψ - U)) =ᵐ[mu.restrict Omega]
-          ⇑(W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 ψ)) - ⇑(W1p.gradient U) := by
-        rw [W1p.gradient_sub]
-        exact Lp.coeFn_sub _ _
+          ⇑(W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 ψ)) - ⇑(W1p.gradient U) :=
+        W1p.gradient_sub_ae _ _
       filter_upwards [hsubg, hψg, hU_grad] with x h1 h2 h3
       rw [h1, Pi.sub_apply, h2, h3]
       have hgd : ∇ g x - ∇ (φ : E → ℝ) x = -∇ d x := by

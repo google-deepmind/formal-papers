@@ -290,7 +290,7 @@ theorem choose_two_le_card_edgeFinset_of_not_colorable {V : Type*} [Fintype V]
     have hf_valid : ∀ {u v : V}, G.Adj u v → f (c u) ≠ f (c v) := by
       intro u v huv heq
       have hne_c : c u ≠ c v := c.valid huv
-      have hval : (f (c u)).1 = (f (c v)).1 := congrArg Subtype.val heq
+      have hval : (f (c u)).val = (f (c v)).val := congrArg Subtype.val heq
       by_cases hu : c u = j
       · have hv : c v ≠ j := fun h' ↦ hne_c (hu.trans h'.symm)
         simp only [f, hu, hv, ↓reduceDIte] at hval; exact hno v u huv.symm hval.symm hu
@@ -306,7 +306,7 @@ theorem choose_two_le_card_edgeFinset_of_not_colorable {V : Type*} [Fintype V]
     omega
   have hsub : (⊤ : SimpleGraph (Fin m)).edgeFinset ⊆ G.edgeFinset.image (Sym2.map c) := by
     intro e he; rw [mem_edgeFinset] at he
-    induction e using Sym2.inductionOn with | hf i j =>
+    induction e using Sym2.inductionOn with | mk i j =>
     obtain ⟨u, v, huv, hcu, hcv⟩ := hpair i j he
     exact Finset.mem_image.mpr ⟨s(u, v), mem_edgeFinset.mpr huv, by simp [hcu, hcv]⟩
   calc m.choose 2
@@ -488,7 +488,7 @@ theorem isEdgeMinimalRamsey₂_induce_support {G : SimpleGraph V} {H₀ : Simple
       fun ⟨⟨_, _⟩, ⟨_, _⟩, hab, h1, h2⟩ ↦ by cases h1; cases h2; exact hab⟩
   have hsub : G' ⊑ G₁ :=
     ⟨⟨⟨Subtype.val, fun {u v} huv ↦
-      (map_adj (Function.Embedding.subtype _) G' u.1 v.1).mpr ⟨u, v, huv, rfl, rfl⟩⟩,
+      (map_adj (Function.Embedding.subtype _) G' u.val v.val).mpr ⟨u, v, huv, rfl, rfl⟩⟩,
       Subtype.val_injective⟩⟩
   exact hG.2 G₁ (lt_of_le_of_ne hle hne) (hsub.isEdgeRamsey₂ hR')
 

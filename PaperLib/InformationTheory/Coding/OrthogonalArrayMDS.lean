@@ -71,6 +71,11 @@ We establish:
 ## Formalization notes
 
 None.
+
+## References
+
+* Mwawi M. Nyirenda, Siaw-Lynn Ng, Keith M. Martin, *A Combinatorial Model of Interference in
+  Frequency Hopping Schemes*, arXiv:1508.02570 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ theorem isOrthogonalArray_iff_embedding {ι α : Type*} {S : Set (ι → α)} {t
     let g : Fin t → T := fun s ↦ ⟨f s, Finset.mem_map_of_mem f (Finset.mem_univ s)⟩
     have hg_bij : Function.Bijective g := by
       refine ⟨fun s₁ s₂ hs ↦ f.injective (congrArg Subtype.val hs), fun i ↦ ?_⟩
-      obtain ⟨s, -, hs⟩ := Finset.mem_map.mp i.2
+      obtain ⟨s, -, hs⟩ := Finset.mem_map.mp i.property
       exact ⟨s, Subtype.ext hs⟩
     let e : Fin t ≃ T := Equiv.ofBijective g hg_bij
     have he_val : ∀ s : Fin t, (e s : ι) = f s := fun _ ↦ rfl
@@ -175,10 +180,10 @@ x.1`. -/
 theorem isOrthogonalArray_iff_orthogonalArray_subtype {ι α : Type*} [DecidableEq α]
     {S : Set (ι → α)} [Fintype S] {t μ : ℕ} :
     S.IsOrthogonalArray t μ ↔
-      OrthogonalArray.IsOrthogonalArray (fun (x : S) (i : ι) ↦ x.1 i) t μ := by
+      OrthogonalArray.IsOrthogonalArray (fun (x : S) (i : ι) ↦ x.val i) t μ := by
   rw [isOrthogonalArray_iff_ncard_of_finite (Set.toFinite S), OrthogonalArray.isOrthogonalArray_iff]
   refine forall₂_congr fun T _ ↦ forall_congr' fun u ↦ ?_
-  have himg : Subtype.val '' ((Finset.univ.filter fun x : S ↦ (fun i : T ↦ x.1 i) = u) : Set S) =
+  have himg : Subtype.val '' ((Finset.univ.filter fun x : S ↦ (fun i : T ↦ x.val i) = u) : Set S) =
       {x ∈ S | ∀ i : T, x i = u i} := by
     ext x
     rw [Set.mem_image]
@@ -233,7 +238,7 @@ canonical subtype `(x : S) ↦ x.1`. -/
 theorem isOrthogonalArray_iff_orthogonalArray {ι α : Type*} [DecidableEq α]
     {S : Finset (ι → α)} {t μ : ℕ} :
     S.IsOrthogonalArray t μ ↔
-      OrthogonalArray.IsOrthogonalArray (fun (x : S) (i : ι) ↦ x.1 i) t μ :=
+      OrthogonalArray.IsOrthogonalArray (fun (x : S) (i : ι) ↦ x.val i) t μ :=
   (Set.isOrthogonalArray_iff_orthogonalArray_subtype (S := (S : Set (ι → α))))
 
 end Finset
@@ -252,8 +257,8 @@ theorem isOrthogonalArray_iff_orthogonalArray
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
   refine forall₂_congr fun S _ ↦ forall_congr' fun w ↦ ?_
-  have hflt : (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.1 = w c) =
-      (Finset.univ.filter fun r : ρ ↦ (fun c : S ↦ A r c.1) = w) := by
+  have hflt : (Finset.univ.filter fun r : ρ ↦ ∀ c : S, A r c.val = w c) =
+      (Finset.univ.filter fun r : ρ ↦ (fun c : S ↦ A r c.val) = w) := by
     ext r
     simp [funext_iff]
   rw [hflt]
@@ -479,7 +484,7 @@ theorem isOrthogonalArray_one_iff_ncard_and_hammingMinDist
       obtain ⟨T, hTA, hT⟩ := Finset.exists_subset_card_eq ht_le_A
       let F : Set (ι → α) := {z ∈ S | ∀ i : T, z i = x i}
       have hxF : x ∈ F := ⟨hxS, fun _ ↦ rfl⟩
-      have hyF : y ∈ F := ⟨hyS, fun i ↦ ((Finset.mem_filter.mp (hTA i.2)).2).symm⟩
+      have hyF : y ∈ F := ⟨hyS, fun i ↦ ((Finset.mem_filter.mp (hTA i.property)).2).symm⟩
       have hpair : ({x, y} : Set (ι → α)) ⊆ F := by
         intro z hz
         rcases Set.mem_insert_iff.mp hz with rfl | hz'
@@ -504,7 +509,7 @@ theorem isOrthogonalArray_one_iff_ncard_and_hammingMinDist
       have hsum := Set.ncard_add_ncard_compl s
       rw [Nat.card_eq_fintype_card, Set.ncard_coe_finset, hT] at hsum
       omega
-    let r : S → (s → α) := fun x i ↦ x.1 i
+    let r : S → (s → α) := fun x i ↦ x.val i
     have hinj : Function.Injective r :=
       Set.injective_restrict_of_ncard_compl_lt_hammingMinDist hsc
     let _ := Fintype.ofFinite S
@@ -514,7 +519,7 @@ theorem isOrthogonalArray_one_iff_ncard_and_hammingMinDist
     have hbij : Function.Bijective r :=
       (Fintype.bijective_iff_injective_and_card r).mpr ⟨hinj, hcard_eq⟩
     obtain ⟨x₀, hx₀⟩ := hbij.2 u
-    have hsingleton : {x ∈ S | ∀ i : T, x i = u i} = {x₀.1} := by
+    have hsingleton : {x ∈ S | ∀ i : T, x i = u i} = {x₀.val} := by
       ext x
       simp only [Set.mem_ofPred, Set.mem_singleton_iff]
       constructor
@@ -522,7 +527,7 @@ theorem isOrthogonalArray_one_iff_ncard_and_hammingMinDist
         have hrx : r ⟨x, hxS⟩ = u := funext hx
         exact congrArg Subtype.val (hinj (hrx.trans hx₀.symm))
       · rintro rfl
-        exact ⟨x₀.2, fun i ↦ congrFun hx₀ i⟩
+        exact ⟨x₀.property, fun i ↦ congrFun hx₀ i⟩
     rw [hsingleton, Set.ncard_singleton]
 
 /-- Every Maximum Distance Separable linear code `C : TauCeti.LinearCode F ι` over a finite field

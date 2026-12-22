@@ -56,6 +56,12 @@ JB*-algebra structure on the symmetrized algebra `NormSymAlg ℂ C` of any compl
 * `NormSymAlg.ofNormSym_unitalMulPow`, `NormSymAlg.ofNormSym_exp`, `NormSymAlg.exp_toNormSym`,
   `NormSymAlg.instStarRing`, `NormSymAlg.instJBStarAlgebra`, `Complex.instJBStarAlgebra`,
   `CStarAlgebra.pauli_jbStar_nonassoc_witness`
+
+## References
+
+* Sarah Chehade, Andrea Delgado, Shuzhou Wang, Zhenhua Wang, *Error estimates and higher order
+  Trotter product formulas in Jordan-Banach algebras*, arXiv:2412.20604 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -28,9 +28,9 @@ blocks (`exists_pureKronecker_of_const_finrank_ker`).
 
 ## Source correspondence
 
-Companion exposition (`\label{sec:kp-main}`):
-* `\label{lem:kp-step-pos}`: `step_m_pos` (private helper).
-* `\label{thm:kp-pure-kronecker}`: `exists_pureKronecker_of_const_finrank_ker`.
+Companion exposition:
+* `step_m_pos` (private helper).
+* `exists_pureKronecker_of_const_finrank_ker`.
 -/
 
 public section
@@ -68,7 +68,7 @@ private lemma step_m_pos [FiniteDimensional K V]
       Nonempty (SkewPencilEquiv A B (canonicalPencilA blocks) (canonicalPencilB blocks)) := by
   rcases (isPencilPolyKernel_iff A B m c).mp hc with ⟨hc1, hc21, hc22⟩
   -- 1. Build the reversed alternating chain `u : Fin (m + 1) → V`.
-  let u : Fin (m + 1) → V := fun i ↦ (-1 : K) ^ i.1 • c (m - i.1)
+  let u : Fin (m + 1) → V := fun i ↦ (-1 : K) ^ i.val • c (m - i.val)
   have hcm_ne : c m ≠ 0 := by
     intro hcm
     obtain ⟨k, hkm, hck⟩ := hc_nz
@@ -107,10 +107,10 @@ private lemma step_m_pos [FiniteDimensional K V]
     simp [u, hc21]
   have hAu_eq_Bu : ∀ i : Fin m, A (u i.castSucc) = B (u i.succ) := by
     intro i
-    have h := hc22 (m - (i.1 + 1))
-    have hidx : m - (i.1 + 1) + 1 = m - i.1 := by omega
+    have h := hc22 (m - (i.val + 1))
+    have hidx : m - (i.val + 1) + 1 = m - i.val := by omega
     rw [hidx] at h
-    have h1 : A (c (m - i.1)) = -B (c (m - (i.1 + 1))) := eq_neg_of_add_eq_zero_left h
+    have h1 : A (c (m - i.val)) = -B (c (m - (i.val + 1))) := eq_neg_of_add_eq_zero_left h
     simp only [u, Fin.val_castSucc, Fin.val_succ, map_smul, h1, smul_neg, pow_succ]
     rw [mul_smul, neg_one_smul, smul_neg]
   -- 2. Linear independence of `φ i := A (u i.castSucc)` (`i : Fin m`) and of `u`.
@@ -127,27 +127,27 @@ private lemma step_m_pos [FiniteDimensional K V]
       exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
     let kFin : Fin m := S.max' hS
     have hk_ne : d kFin ≠ 0 := (Finset.mem_filter.mp (S.max'_mem hS)).2
-    have hk_max : ∀ i : Fin m, kFin.1 < i.1 → d i = 0 := by
+    have hk_max : ∀ i : Fin m, kFin.val < i.val → d i = 0 := by
       intro i hi
       by_contra hdi
       have hle : i ≤ kFin := S.le_max' i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hdi⟩)
       exact Nat.not_lt_of_ge hle hi
-    let k : ℕ := kFin.1
+    let k : ℕ := kFin.val
     let y : ℕ → V := fun s ↦
       if hs : s ≤ k then
         (-1 : K) ^ s • ∑ i : Fin m,
-          if s ≤ i.1 ∧ i.1 ≤ k then d i • u ⟨i.1 - s, by omega⟩ else 0
+          if s ≤ i.val ∧ i.val ≤ k then d i • u ⟨i.val - s, by omega⟩ else 0
       else 0
     have hy : IsPencilPolyKernel A B k y := by
       rw [isPencilPolyKernel_iff]
       refine ⟨fun n hn ↦ by simp [y, Nat.not_le.mpr hn], ?_, fun s ↦ ?_⟩
       · simp only [y, Nat.zero_le, ↓reduceDIte, pow_zero, one_smul, map_sum, Nat.sub_zero,
           true_and]
-        have hsum : (∑ i : Fin m, A (if i.1 ≤ k then d i • u ⟨i.1, by omega⟩ else 0)) =
+        have hsum : (∑ i : Fin m, A (if i.val ≤ k then d i • u ⟨i.val, by omega⟩ else 0)) =
             ∑ i : Fin m, d i • φ i := by
           apply Finset.sum_congr rfl
           intro i _
-          by_cases hik : i.1 ≤ k
+          by_cases hik : i.val ≤ k
           · simp [hik, φ]; rfl
           · simp [hik, hk_max i (by omega)]
         rw [hsum, hd]
@@ -156,23 +156,23 @@ private lemma step_m_pos [FiniteDimensional K V]
           have hs0 : s ≤ k := le_of_lt hsk
           simp only [y, hs1, hs0, ↓reduceDIte, map_smul, map_sum]
           have hAterm : ∑ i : Fin m,
-              A (if s + 1 ≤ i.1 ∧ i.1 ≤ k then d i • u ⟨i.1 - (s + 1), by omega⟩ else 0) =
+              A (if s + 1 ≤ i.val ∧ i.val ≤ k then d i • u ⟨i.val - (s + 1), by omega⟩ else 0) =
               ∑ i : Fin m,
-                B (if s ≤ i.1 ∧ i.1 ≤ k then d i • u ⟨i.1 - s, by omega⟩ else 0) := by
+                B (if s ≤ i.val ∧ i.val ≤ k then d i • u ⟨i.val - s, by omega⟩ else 0) := by
             apply Finset.sum_congr rfl
             intro i _
             split_ifs with h1 h2 h2
             · rw [map_smul A, map_smul B]
               apply congrArg (d i • ·)
-              have hlt : i.1 - (s + 1) < m := by omega
-              have hEq := hAu_eq_Bu ⟨i.1 - (s + 1), hlt⟩
-              have hidx : (⟨i.1 - (s + 1), hlt⟩ : Fin m).succ = ⟨i.1 - s, by omega⟩ := by
+              have hlt : i.val - (s + 1) < m := by omega
+              have hEq := hAu_eq_Bu ⟨i.val - (s + 1), hlt⟩
+              have hidx : (⟨i.val - (s + 1), hlt⟩ : Fin m).succ = ⟨i.val - s, by omega⟩ := by
                 ext; simp; omega
               rw [← hidx]
               exact hEq
             · omega
-            · have heq : i.1 = s := by omega
-              have hzero : (⟨i.1 - s, by omega⟩ : Fin (m + 1)) = 0 := by ext; simp [heq]
+            · have heq : i.val = s := by omega
+              have hzero : (⟨i.val - s, by omega⟩ : Fin (m + 1)) = 0 := by ext; simp [heq]
               rw [map_zero, map_smul, hzero, hBu0, smul_zero]
             · rw [map_zero, map_zero]
           rw [hAterm, pow_succ, mul_comm, mul_smul, neg_one_smul, neg_add_cancel]
@@ -184,8 +184,8 @@ private lemma step_m_pos [FiniteDimensional K V]
             · simp
             · intro i _
               split_ifs with hik
-              · have heq : i.1 = k := by omega
-                have hzero : (⟨i.1 - k, by omega⟩ : Fin (m + 1)) = 0 := by ext; simp [heq]
+              · have heq : i.val = k := by omega
+                have hzero : (⟨i.val - k, by omega⟩ : Fin (m + 1)) = 0 := by ext; simp [heq]
                 rw [map_smul, hzero, hBu0, smul_zero]
               · rw [map_zero]
           · have h1 : ¬(s + 1 ≤ k) := by omega
@@ -198,13 +198,13 @@ private lemma step_m_pos [FiniteDimensional K V]
       · simp only [k, le_rfl, and_self, ↓reduceIte, Nat.sub_self]
         rfl
       · intro i _ hne
-        have hnot : ¬(k ≤ i.1 ∧ i.1 ≤ k) := fun h ↦ hne (Fin.ext (by omega))
+        have hnot : ¬(k ≤ i.val ∧ i.val ≤ k) := fun h ↦ hne (Fin.ext (by omega))
         simp [hnot]
       · intro h; exact absurd (Finset.mem_univ _) h
     have hyk_ne : y k ≠ 0 := by
       rw [hyk]
       exact smul_ne_zero (pow_ne_zero k (by norm_num)) (smul_ne_zero hk_ne hu0_ne)
-    exact hyk_ne (hmin k kFin.2 y hy k le_rfl)
+    exact hyk_ne (hmin k kFin.isLt y hy k le_rfl)
   have hu_li : LinearIndependent K u := by
     rw [Fintype.linearIndependent_iff]
     intro a ha
@@ -216,8 +216,8 @@ private lemma step_m_pos [FiniteDimensional K V]
       exact h
     have hlt := Fintype.linearIndependent_iff.mp hφ_li (fun i ↦ a i.castSucc) hA0
     intro i
-    by_cases him : i.1 < m
-    · exact hlt ⟨i.1, him⟩
+    by_cases him : i.val < m
+    · exact hlt ⟨i.val, him⟩
     · have himEq : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (by have := i.isLt; dsimp only; omega)
       subst himEq
       rw [Fin.sum_univ_castSucc] at ha
@@ -249,9 +249,9 @@ private lemma step_m_pos [FiniteDimensional K V]
             isAlt_swap hA, neg_neg]
           exact ih (by omega) j'.castSucc
     intro i j
-    have hi : m - (m - i.1) = i.1 := by omega
-    have h := hdown (m - i.1) (by omega) j
-    rwa [show (⟨m - (m - i.1), by omega⟩ : Fin (m + 1)) = i from Fin.ext hi] at h
+    have hi : m - (m - i.val) = i.val := by omega
+    have h := hdown (m - i.val) (by omega) j
+    rwa [show (⟨m - (m - i.val), by omega⟩ : Fin (m + 1)) = i from Fin.ext hi] at h
   have hBuu : ∀ i j : Fin (m + 1), B (u i) (u j) = 0 := by
     intro i j
     rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i', rfl⟩
@@ -273,11 +273,12 @@ private lemma step_m_pos [FiniteDimensional K V]
     simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
     apply Finset.sum_eq_zero
     intro i _
-    by_cases him : i.1 < m
-    · have hyi := ((Submodule.mem_iInf _).mp hy) ⟨i.1, him⟩
+    by_cases him : i.val < m
+    · have hyi := ((Submodule.mem_iInf _).mp hy) ⟨i.val, him⟩
       rw [LinearMap.mem_ker] at hyi
-      have hEq : u i = u (⟨i.1, him⟩ : Fin m).castSucc := rfl
-      rw [hEq, show A (u (⟨i.1, him⟩ : Fin m).castSucc) y = φ ⟨i.1, him⟩ y from rfl, hyi, mul_zero]
+      have hEq : u i = u (⟨i.val, him⟩ : Fin m).castSucc := rfl
+      rw [hEq, show A (u (⟨i.val, him⟩ : Fin m).castSucc) y = φ ⟨i.val, him⟩ y from rfl, hyi,
+        mul_zero]
     · have himEq : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (by have := i.isLt; dsimp only; omega)
       rw [himEq, hAum, LinearMap.zero_apply, mul_zero]
   have hBU_perp : ∀ x ∈ U, ∀ y ∈ Uperp, B x y = 0 := by
@@ -315,25 +316,25 @@ private lemma step_m_pos [FiniteDimensional K V]
       { toFun := fun x ↦ U'.liftQ ((A.restrict Uperp) x) (fun y hy ↦ by
           rw [LinearMap.mem_ker]
           change A (x : V) (y : V) = 0
-          rw [isAlt_swap hA, hAU_perp y hy x x.2, neg_zero])
+          rw [isAlt_swap hA, hAU_perp y hy x x.property, neg_zero])
         map_add' := fun x₁ x₂ ↦ by ext y; simp
         map_smul' := fun r x ↦ by ext y; simp }
       (fun x hx ↦ by
         rw [LinearMap.mem_ker]
         ext y
-        exact hAU_perp x hx y y.2)
+        exact hAU_perp x hx y y.property)
   let Bbar : BilinForm K Vbar :=
     U'.liftQ
       { toFun := fun x ↦ U'.liftQ ((B.restrict Uperp) x) (fun y hy ↦ by
           rw [LinearMap.mem_ker]
           change B (x : V) (y : V) = 0
-          rw [isAlt_swap hB, hBU_perp y hy x x.2, neg_zero])
+          rw [isAlt_swap hB, hBU_perp y hy x x.property, neg_zero])
         map_add' := fun x₁ x₂ ↦ by ext y; simp
         map_smul' := fun r x ↦ by ext y; simp }
       (fun x hx ↦ by
         rw [LinearMap.mem_ker]
         ext y
-        exact hBU_perp x hx y y.2)
+        exact hBU_perp x hx y y.property)
   have hAbar_apply : ∀ x y : Uperp, Abar (q x) (q y) = A x y := fun _ _ ↦ rfl
   have hBbar_apply : ∀ x y : Uperp, Bbar (q x) (q y) = B x y := fun _ _ ↦ rfl
   have hAbar_alt : Abar.IsAlt := fun z ↦ by
@@ -378,7 +379,7 @@ private lemma step_m_pos [FiniteDimensional K V]
             rw [hBstep, ihn (by omega), mul_zero, add_zero] at h1
             exact (mul_eq_zero.mp h1).resolve_left hμ
         rw [LinearMap.mem_ker]
-        exact hrec i.1 i.2
+        exact hrec i.val i.isLt
       · push Not at hμ
         have hlam : lam ≠ 0 := fun hl ↦ hne (Prod.ext hμ hl)
         rw [LinearMap.mem_ker]
@@ -407,22 +408,22 @@ private lemma step_m_pos [FiniteDimensional K V]
           ∀ i : Fin m, μ * a i.castSucc + lam * a i.succ = d i := by
         by_cases hμ : μ ≠ 0
         · let a : Fin (m + 1) → K := fun i ↦
-            ∑ t ∈ Finset.range (m - i.1),
+            ∑ t ∈ Finset.range (m - i.val),
               (-lam) ^ t * (μ⁻¹) ^ (t + 1) *
-                (if h : i.1 + t < m then d ⟨i.1 + t, h⟩ else 0)
+                (if h : i.val + t < m then d ⟨i.val + t, h⟩ else 0)
           refine ⟨a, fun i ↦ ?_⟩
-          have hrange : m - i.1 = (m - (i.1 + 1)) + 1 := by omega
+          have hrange : m - i.val = (m - (i.val + 1)) + 1 := by omega
           have ha_i : a i.castSucc =
               μ⁻¹ * d i + (-lam * μ⁻¹) * a i.succ := by
             simp only [a, Fin.val_castSucc, Fin.val_succ]
             rw [hrange, Finset.sum_range_succ', Finset.mul_sum]
-            simp only [pow_zero, one_mul, zero_add, pow_one, add_zero, i.2, ↓reduceDIte]
+            simp only [pow_zero, one_mul, zero_add, pow_one, add_zero, i.isLt, ↓reduceDIte]
             rw [add_comm]
             congr 1
             apply Finset.sum_congr rfl
             intro t _
-            have hif : (if h : i.1 + (t + 1) < m then d ⟨i.1 + (t + 1), h⟩ else 0) =
-                (if h : i.1 + 1 + t < m then d ⟨i.1 + 1 + t, h⟩ else 0) := by
+            have hif : (if h : i.val + (t + 1) < m then d ⟨i.val + (t + 1), h⟩ else 0) =
+                (if h : i.val + 1 + t < m then d ⟨i.val + 1 + t, h⟩ else 0) := by
               split_ifs with h1 h2
               · congr 1; ext; dsimp only; omega
               · omega
@@ -436,7 +437,7 @@ private lemma step_m_pos [FiniteDimensional K V]
         · push Not at hμ
           have hlam : lam ≠ 0 := fun hl ↦ hne (Prod.ext hμ hl)
           let a : Fin (m + 1) → K := fun i ↦
-            if hi : i.1 = 0 then 0 else lam⁻¹ * d ⟨i.1 - 1, by omega⟩
+            if hi : i.val = 0 then 0 else lam⁻¹ * d ⟨i.val - 1, by omega⟩
           refine ⟨a, fun i ↦ ?_⟩
           simp only [hμ, zero_mul, zero_add, a, Fin.val_succ, Nat.succ_ne_zero, ↓reduceDIte,
             Nat.add_sub_cancel]
@@ -472,17 +473,17 @@ private lemma step_m_pos [FiniteDimensional K V]
           (Submodule.Quotient.mk_eq_zero U').mpr hu_corr_mem
         rw [h0, sub_zero]
     -- Show `finrank K (ker Ψ) = 1`.
-    let v₀ : V := ∑ i : Fin (m + 1), ((-lam) ^ (m - i.1) * μ ^ i.1) • u i
+    let v₀ : V := ∑ i : Fin (m + 1), ((-lam) ^ (m - i.val) * μ ^ i.val) • u i
     have hv₀_memU : v₀ ∈ U :=
       Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
     have hv₀_kerL : v₀ ∈ LinearMap.ker L := by
       rw [LinearMap.mem_ker]
       have hlast : (Fin.last m : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ := rfl
-      have hAv₀ : A v₀ = ∑ i : Fin m, ((-lam) ^ (m - i.1) * μ ^ i.1) • φ i := by
+      have hAv₀ : A v₀ = ∑ i : Fin m, ((-lam) ^ (m - i.val) * μ ^ i.val) • φ i := by
         simp only [v₀, map_sum, map_smul]
         rw [Fin.sum_univ_castSucc, hlast, hAum, smul_zero, add_zero]
         simp only [Fin.val_castSucc]; rfl
-      have hBv₀ : B v₀ = ∑ i : Fin m, ((-lam) ^ (m - (i.1 + 1)) * μ ^ (i.1 + 1)) • φ i := by
+      have hBv₀ : B v₀ = ∑ i : Fin m, ((-lam) ^ (m - (i.val + 1)) * μ ^ (i.val + 1)) • φ i := by
         simp only [v₀, map_sum, map_smul]
         rw [Fin.sum_univ_succ, hBu0, smul_zero, zero_add]
         apply Finset.sum_congr rfl
@@ -493,15 +494,15 @@ private lemma step_m_pos [FiniteDimensional K V]
       apply Finset.sum_eq_zero
       intro i _
       rw [smul_smul, smul_smul, ← add_smul]
-      have hpow : m - i.1 = (m - (i.1 + 1)) + 1 := by omega
+      have hpow : m - i.val = (m - (i.val + 1)) + 1 := by omega
       rw [hpow, pow_succ, pow_succ]
-      have hc0 : μ * ((-lam) ^ (m - (i.1 + 1)) * -lam * μ ^ i.1) +
-          lam * ((-lam) ^ (m - (i.1 + 1)) * (μ ^ i.1 * μ)) = 0 := by ring
+      have hc0 : μ * ((-lam) ^ (m - (i.val + 1)) * -lam * μ ^ i.val) +
+          lam * ((-lam) ^ (m - (i.val + 1)) * (μ ^ i.val * μ)) = 0 := by ring
       rw [hc0, zero_smul]
     have hv₀_ne : v₀ ≠ 0 := by
       intro h0
       have hcoeff := Fintype.linearIndependent_iff.mp hu_li
-        (fun i ↦ (-lam) ^ (m - i.1) * μ ^ i.1) h0
+        (fun i ↦ (-lam) ^ (m - i.val) * μ ^ i.val) h0
       by_cases hμ : μ ≠ 0
       · have hm0 := hcoeff ⟨m, Nat.lt_succ_self m⟩
         simp only [Nat.sub_self, pow_zero, one_mul] at hm0
@@ -576,8 +577,8 @@ private lemma step_m_pos [FiniteDimensional K V]
               have hpow : m - t = (m - (t + 1)) + 1 := by omega
               rw [hpow, pow_succ (-lam), pow_succ μ]
               field_simp [hμ]
-          have h := hdown (m - i.1) (by omega)
-          have hi : m - (m - i.1) = i.1 := by omega
+          have h := hdown (m - i.val) (by omega)
+          have hi : m - (m - i.val) = i.val := by omega
           simpa [hi] using h.symm
         · push Not at hμ
           have hlam : lam ≠ 0 := fun hl ↦ hne (Prod.ext hμ hl)
@@ -652,7 +653,7 @@ private lemma step_m_pos [FiniteDimensional K V]
           rw [hbEq]
           intro k _
           simp only [kronecker_matA_apply]
-          have h2 : ¬(k.1 < M ∧ M = M + 1 + k.1) := by omega
+          have h2 : ¬(k.val < M ∧ M = M + 1 + k.val) := by omega
           simp [h2]
         · intro idx' _ hne
           simp [hne]
@@ -681,9 +682,10 @@ private lemma step_m_pos [FiniteDimensional K V]
               simp only [kronecker_matA_apply, kronecker_matB_apply]
               have hlt1 : M - (s + 1) < M := by omega
               have hpos2 : 0 < M - s ∧ M - s ≤ M := by omega
-              have hcond : (k.1 = M + 1 + (M - (s + 1))) ↔ (k.1 + 1 = M + 1 + (M - s)) := by omega
-              have h1' : ¬(k.1 < M ∧ M - (s + 1) = M + 1 + k.1) := by omega
-              have h2' : ¬(0 < k.1 ∧ k.1 ≤ M ∧ M - s + 1 = M + 1 + k.1) := by omega
+              have hcond : (k.val = M + 1 + (M - (s + 1))) ↔ (k.val + 1 = M + 1 + (M - s)) := by
+                omega
+              have h1' : ¬(k.val < M ∧ M - (s + 1) = M + 1 + k.val) := by omega
+              have h2' : ¬(0 < k.val ∧ k.val ≤ M ∧ M - s + 1 = M + 1 + k.val) := by omega
               simp [hlt1, hpos2, hcond, h1', h2']
             simp only [hAB, pow_succ]
             ring
@@ -707,7 +709,7 @@ private lemma step_m_pos [FiniteDimensional K V]
               rw [hbEq]
               intro k _
               simp only [kronecker_matB_apply]
-              have h2' : ¬(0 < k.1 ∧ k.1 ≤ M ∧ 0 + 1 = M + 1 + k.1) := by omega
+              have h2' : ¬(0 < k.val ∧ k.val ≤ M ∧ 0 + 1 = M + 1 + k.val) := by omega
               simp [h2']
             · intro idx' _ hne
               simp [zCan, h1, hne]
@@ -758,70 +760,70 @@ private lemma step_m_pos [FiniteDimensional K V]
     -- Closed-form coefficients `a i s` supported on `s < m` solving
     -- `a i s + a (i + 1) (s - 1) = p i s`.
     let a : Fin (m + 1) → ℕ → K := fun i s ↦
-      if i.1 + s < m then
-        ∑ t ∈ Finset.range (s + 1), (-1 : K) ^ t * p (i.1 + t) (s - t)
+      if i.val + s < m then
+        ∑ t ∈ Finset.range (s + 1), (-1 : K) ^ t * p (i.val + t) (s - t)
       else if s < m then
-        ∑ t ∈ Finset.range (m - s), (-1 : K) ^ t * p (i.1 - (t + 1)) (s + (t + 1))
+        ∑ t ∈ Finset.range (m - s), (-1 : K) ^ t * p (i.val - (t + 1)) (s + (t + 1))
       else 0
     have ha_zero : ∀ i s, m ≤ s → a i s = 0 := by
       intro i s hs
-      have h1 : ¬(i.1 + s < m) := by omega
+      have h1 : ¬(i.val + s < m) := by omega
       have h2 : ¬(s < m) := by omega
       simp [a, h1, h2]
-    have ha_0 : ∀ i : Fin m, a i.castSucc 0 = p i.1 0 := by
+    have ha_0 : ∀ i : Fin m, a i.castSucc 0 = p i.val 0 := by
       intro i
-      simp [a, i.2]
+      simp [a, i.isLt]
     have ha_step : ∀ (i : Fin m) (s : ℕ),
-        a i.castSucc (s + 1) + a i.succ s = p i.1 (s + 1) := by
+        a i.castSucc (s + 1) + a i.succ s = p i.val (s + 1) := by
       intro i s
-      by_cases hsum : i.1 + (s + 1) < m
-      · have hsum2 : (i.1 + 1) + s < m := by omega
+      by_cases hsum : i.val + (s + 1) < m
+      · have hsum2 : (i.val + 1) + s < m := by omega
         simp only [a, Fin.val_castSucc, Fin.val_succ, hsum, hsum2, ↓reduceIte]
         rw [Finset.sum_range_succ']
         simp only [pow_zero, one_mul, add_zero, Nat.sub_zero]
         have htail : ∑ t ∈ Finset.range (s + 1),
-            (-1 : K) ^ (t + 1) * p (i.1 + (t + 1)) (s + 1 - (t + 1)) =
-            -∑ t ∈ Finset.range (s + 1), (-1 : K) ^ t * p (i.1 + 1 + t) (s - t) := by
+            (-1 : K) ^ (t + 1) * p (i.val + (t + 1)) (s + 1 - (t + 1)) =
+            -∑ t ∈ Finset.range (s + 1), (-1 : K) ^ t * p (i.val + 1 + t) (s - t) := by
           rw [← Finset.sum_neg_distrib]
           apply Finset.sum_congr rfl
           intro t _
-          have h1 : i.1 + (t + 1) = i.1 + 1 + t := by omega
+          have h1 : i.val + (t + 1) = i.val + 1 + t := by omega
           have h2 : s + 1 - (t + 1) = s - t := by omega
           rw [h1, h2, pow_succ]
           ring
         rw [htail]; ring
       · by_cases hs1 : s + 1 < m
         · have hs0 : s < m := by omega
-          have hsum2 : ¬((i.1 + 1) + s < m) := by omega
+          have hsum2 : ¬((i.val + 1) + s < m) := by omega
           simp only [a, Fin.val_castSucc, Fin.val_succ, hsum, hsum2, hs1, hs0, ↓reduceIte]
           have hrange : m - s = (m - (s + 1)) + 1 := by omega
           rw [hrange, Finset.sum_range_succ']
           simp only [pow_zero, one_mul, zero_add, Nat.add_sub_cancel]
           have htail : ∑ t ∈ Finset.range (m - (s + 1)),
-              (-1 : K) ^ (t + 1) * p (i.1 + 1 - (t + 1 + 1)) (s + (t + 1 + 1)) =
+              (-1 : K) ^ (t + 1) * p (i.val + 1 - (t + 1 + 1)) (s + (t + 1 + 1)) =
               -∑ t ∈ Finset.range (m - (s + 1)),
-                (-1 : K) ^ t * p (i.1 - (t + 1)) (s + 1 + (t + 1)) := by
+                (-1 : K) ^ t * p (i.val - (t + 1)) (s + 1 + (t + 1)) := by
             rw [← Finset.sum_neg_distrib]
             apply Finset.sum_congr rfl
             intro t _
-            have h1 : i.1 + 1 - (t + 1 + 1) = i.1 - (t + 1) := by omega
+            have h1 : i.val + 1 - (t + 1 + 1) = i.val - (t + 1) := by omega
             have h2 : s + (t + 1 + 1) = s + 1 + (t + 1) := by omega
             rw [h1, h2, pow_succ]
             ring
           rw [htail]; ring
         · by_cases hseq : s + 1 = m
           · have hs0 : s < m := by omega
-            have hsum2 : ¬((i.1 + 1) + s < m) := by omega
+            have hsum2 : ¬((i.val + 1) + s < m) := by omega
             simp only [a, Fin.val_castSucc, Fin.val_succ, hsum, hsum2, hs1, hs0, ↓reduceIte,
               zero_add]
             have hrange : m - s = 1 := by omega
             rw [hrange, Finset.range_one, Finset.sum_singleton]
             simp only [pow_zero, one_mul, Nat.add_sub_cancel]
           · have hs0 : ¬(s < m) := by omega
-            have hsum2 : ¬((i.1 + 1) + s < m) := by omega
+            have hsum2 : ¬((i.val + 1) + s < m) := by omega
             simp only [a, Fin.val_castSucc, Fin.val_succ, hsum, hsum2, hs1, hs0, ↓reduceIte,
               add_zero]
-            exact (hp_zero i.1 (s + 1) (by omega)).symm
+            exact (hp_zero i.val (s + 1) (by omega)).symm
     let z' : ℕ → V := fun s ↦ (zLift s : V) - ∑ i : Fin (m + 1), a i s • u i
     have hz' : IsPencilPolyKernel A B (m - 1) z' := by
       rw [isPencilPolyKernel_iff]
@@ -835,11 +837,11 @@ private lemma step_m_pos [FiniteDimensional K V]
       · have hlast : (Fin.last m : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ := rfl
         simp only [z', map_sub, map_sum, map_smul]
         rw [Fin.sum_univ_castSucc, hlast, hAum, smul_zero, add_zero]
-        have hη0 : A (zLift 0 : V) = ∑ i : Fin m, p i.1 0 • φ i := by
+        have hη0 : A (zLift 0 : V) = ∑ i : Fin m, p i.val 0 • φ i := by
           have h := hfunc_decomp (η 0) (hη_vanish 0)
           simpa [η, p] using h
         rw [hη0]
-        have hsum_eq : ∑ i : Fin m, p i.1 0 • φ i =
+        have hsum_eq : ∑ i : Fin m, p i.val 0 • φ i =
             ∑ i : Fin m, a i.castSucc 0 • A (u i.castSucc) :=
           Finset.sum_congr rfl fun i _ ↦ by rw [ha_0 i]
         rw [hsum_eq, sub_self]
@@ -855,7 +857,7 @@ private lemma step_m_pos [FiniteDimensional K V]
           intro i _
           rw [← hAu_eq_Bu i]
         have hηs : A (zLift (s + 1) : V) + B (zLift s : V) =
-            ∑ i : Fin m, p i.1 (s + 1) • φ i := by
+            ∑ i : Fin m, p i.val (s + 1) • φ i := by
           have h := hfunc_decomp (η (s + 1)) (hη_vanish (s + 1))
           simpa [η, p] using h
         rw [hA1, hB1]
@@ -878,7 +880,7 @@ private lemma step_m_pos [FiniteDimensional K V]
     exact hz'M_ne (hmin (m - 1) (by omega) z' hz' M (by omega))
   -- 8. Correct `w` by `y_j ∈ Uperp` so `(B w'_j - A w'_{j+1})|_{Uperp} = 0`.
   let ψBar : Fin (m - 1) → Module.Dual K Vbar := fun j ↦
-    U'.liftQ (((A (w ⟨j.1 + 1, by omega⟩) - B (w ⟨j.1, by omega⟩)).comp Uperp.subtype))
+    U'.liftQ (((A (w ⟨j.val + 1, by omega⟩) - B (w ⟨j.val, by omega⟩)).comp Uperp.subtype))
       (fun x hx ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
           LinearMap.sub_apply]
@@ -891,35 +893,35 @@ private lemma step_m_pos [FiniteDimensional K V]
         simp only [map_smul, smul_eq_mul]
         rw [isAlt_swap hA, isAlt_swap hB]
         rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i', rfl⟩
-        · have hA0 : A (u 0) (w ⟨j.1 + 1, by omega⟩) = 0 := by
-            have h := hw ⟨0, hm⟩ ⟨j.1 + 1, by omega⟩
-            have hne : (⟨0, hm⟩ : Fin m) ≠ ⟨j.1 + 1, by omega⟩ := by
+        · have hA0 : A (u 0) (w ⟨j.val + 1, by omega⟩) = 0 := by
+            have h := hw ⟨0, hm⟩ ⟨j.val + 1, by omega⟩
+            have hne : (⟨0, hm⟩ : Fin m) ≠ ⟨j.val + 1, by omega⟩ := by
               intro heq; have := congrArg Fin.val heq; simp at this
             simpa [φ, hne] using h
           simp [hA0, hBu0]
-        · rw [← LinearMap.congr_fun (hAu_eq_Bu i') (w ⟨j.1, by omega⟩)]
-          by_cases him : i'.1 + 1 < m
-          · have h1 := hw ⟨i'.1 + 1, him⟩ ⟨j.1 + 1, by omega⟩
-            have h2 := hw i' ⟨j.1, by omega⟩
-            have hiff : (⟨i'.1 + 1, him⟩ : Fin m) = ⟨j.1 + 1, by omega⟩ ↔
-                i' = ⟨j.1, by omega⟩ := by
+        · rw [← LinearMap.congr_fun (hAu_eq_Bu i') (w ⟨j.val, by omega⟩)]
+          by_cases him : i'.val + 1 < m
+          · have h1 := hw ⟨i'.val + 1, him⟩ ⟨j.val + 1, by omega⟩
+            have h2 := hw i' ⟨j.val, by omega⟩
+            have hiff : (⟨i'.val + 1, him⟩ : Fin m) = ⟨j.val + 1, by omega⟩ ↔
+                i' = ⟨j.val, by omega⟩ := by
               simp [Fin.ext_iff]
-            have hA1 : A (u i'.succ) (w ⟨j.1 + 1, by omega⟩) =
-                if i' = ⟨j.1, by omega⟩ then 1 else 0 := by
-              have hsucc : (⟨i'.1 + 1, him⟩ : Fin m).castSucc = i'.succ := rfl
+            have hA1 : A (u i'.succ) (w ⟨j.val + 1, by omega⟩) =
+                if i' = ⟨j.val, by omega⟩ then 1 else 0 := by
+              have hsucc : (⟨i'.val + 1, him⟩ : Fin m).castSucc = i'.succ := rfl
               rw [← hsucc]
               simpa [φ, hiff] using h1
-            have hA2 : A (u i'.castSucc) (w ⟨j.1, by omega⟩) =
-                if i' = ⟨j.1, by omega⟩ then 1 else 0 := h2
+            have hA2 : A (u i'.castSucc) (w ⟨j.val, by omega⟩) =
+                if i' = ⟨j.val, by omega⟩ then 1 else 0 := h2
             rw [hA1, hA2]; ring
           · have hiEq : i'.succ = ⟨m, Nat.lt_succ_self m⟩ :=
               Fin.ext (by have := i'.isLt; simp; omega)
-            have hne : i' ≠ ⟨j.1, by omega⟩ := by
+            have hne : i' ≠ ⟨j.val, by omega⟩ := by
               intro heq; have h1 := congrArg Fin.val heq; simp at h1; omega
-            have hA2 := hw i' ⟨j.1, by omega⟩
+            have hA2 := hw i' ⟨j.val, by omega⟩
             simp only [hne, ↓reduceIte] at hA2
             rw [hiEq, hAum, LinearMap.zero_apply,
-              show A (u i'.castSucc) (w ⟨j.1, by omega⟩) = 0 from hA2]
+              show A (u i'.castSucc) (w ⟨j.val, by omega⟩) = 0 from hA2]
             ring)
   let ψCan : Fin (m - 1) → Module.Dual K (SkewPencilCarrier K blocks') := fun j ↦
     (ψBar j).comp eBar.toLinearEquiv.symm.toLinearMap
@@ -931,29 +933,31 @@ private lemma step_m_pos [FiniteDimensional K V]
   have hw'_dual : ∀ i j : Fin m, φ i (w' j) = if i = j then 1 else 0 := by
     intro i j
     simp only [w', map_add, hw]
-    have hyi := ((Submodule.mem_iInf _).mp (yLift j).2) i
+    have hyi := ((Submodule.mem_iInf _).mp (yLift j).property) i
     rw [LinearMap.mem_ker] at hyi
     rw [hyi, add_zero]
   have hw'_chain_perp : ∀ (j : Fin (m - 1)) (z : V), z ∈ Uperp →
-      B (w' ⟨j.1, by omega⟩) z = A (w' ⟨j.1 + 1, by omega⟩) z := by
+      B (w' ⟨j.val, by omega⟩) z = A (w' ⟨j.val + 1, by omega⟩) z := by
     intro j z hz
     have hcan := LinearMap.congr_fun (hyCan j) (eBar (q ⟨z, hz⟩))
-    have hBeq : canonicalPencilB blocks' (yCan ⟨j.1, by omega⟩) (eBar (q ⟨z, hz⟩)) =
-        B (yLift ⟨j.1, by omega⟩ : V) z := by
-      have h1 : yCan ⟨j.1, by omega⟩ = eBar (q (yLift ⟨j.1, by omega⟩)) := by
+    have hBeq : canonicalPencilB blocks' (yCan ⟨j.val, by omega⟩) (eBar (q ⟨z, hz⟩)) =
+        B (yLift ⟨j.val, by omega⟩ : V) z := by
+      have h1 : yCan ⟨j.val, by omega⟩ = eBar (q (yLift ⟨j.val, by omega⟩)) := by
         rw [hyLift]; exact (eBar.toLinearEquiv.apply_symm_apply _).symm
       rw [h1]
-      change canonicalPencilB blocks' (eBar (q (yLift ⟨j.1, by omega⟩))) (eBar (q ⟨z, hz⟩)) = _
+      change canonicalPencilB blocks' (eBar (q (yLift ⟨j.val, by omega⟩)))
+        (eBar (q ⟨z, hz⟩)) = _
       rw [eBar.map_second, hBbar_apply]
-    have hAeq : canonicalPencilA blocks' (yCan ⟨j.1 + 1, by omega⟩) (eBar (q ⟨z, hz⟩)) =
-        A (yLift ⟨j.1 + 1, by omega⟩ : V) z := by
-      have h1 : yCan ⟨j.1 + 1, by omega⟩ = eBar (q (yLift ⟨j.1 + 1, by omega⟩)) := by
+    have hAeq : canonicalPencilA blocks' (yCan ⟨j.val + 1, by omega⟩) (eBar (q ⟨z, hz⟩)) =
+        A (yLift ⟨j.val + 1, by omega⟩ : V) z := by
+      have h1 : yCan ⟨j.val + 1, by omega⟩ = eBar (q (yLift ⟨j.val + 1, by omega⟩)) := by
         rw [hyLift]; exact (eBar.toLinearEquiv.apply_symm_apply _).symm
       rw [h1]
-      change canonicalPencilA blocks' (eBar (q (yLift ⟨j.1 + 1, by omega⟩))) (eBar (q ⟨z, hz⟩)) = _
+      change canonicalPencilA blocks' (eBar (q (yLift ⟨j.val + 1, by omega⟩)))
+        (eBar (q ⟨z, hz⟩)) = _
       rw [eBar.map_first, hAbar_apply]
     have hψeq : ψCan j (eBar (q ⟨z, hz⟩)) =
-        A (w ⟨j.1 + 1, by omega⟩) z - B (w ⟨j.1, by omega⟩) z := by
+        A (w ⟨j.val + 1, by omega⟩) z - B (w ⟨j.val, by omega⟩) z := by
       simp only [ψCan, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       have hsymm : eBar.toLinearEquiv.symm (eBar (q ⟨z, hz⟩)) = q ⟨z, hz⟩ :=
         eBar.toLinearEquiv.symm_apply_apply _
@@ -987,22 +991,22 @@ private lemma step_m_pos [FiniteDimensional K V]
   have hw''_isoA : ∀ i j : Fin m, A (w'' i) (w'' j) = 0 := by
     intro i j
     have hAu_w' : ∀ k : Fin (m + 1), A (u k) (w' j) =
-        if hk : k.1 < m then (if (⟨k.1, hk⟩ : Fin m) = j then 1 else 0) else 0 := by
+        if hk : k.val < m then (if (⟨k.val, hk⟩ : Fin m) = j then 1 else 0) else 0 := by
       intro k
-      by_cases hk : k.1 < m
+      by_cases hk : k.val < m
       · simp only [hk, ↓reduceDIte]
-        exact hw'_dual ⟨k.1, hk⟩ j
+        exact hw'_dual ⟨k.val, hk⟩ j
       · have hkEq : k = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (by have := k.isLt; dsimp only; omega)
         simp only [hk, ↓reduceDIte]
         rw [hkEq, hAum, LinearMap.zero_apply]
     have hAw'_u : ∀ k : Fin (m + 1), A (w' i) (u k) =
-        -(if hk : k.1 < m then (if (⟨k.1, hk⟩ : Fin m) = i then 1 else 0) else 0) := by
+        -(if hk : k.val < m then (if (⟨k.val, hk⟩ : Fin m) = i then 1 else 0) else 0) := by
       intro k
       rw [isAlt_swap hA]
       congr 1
-      by_cases hk : k.1 < m
+      by_cases hk : k.val < m
       · simp only [hk, ↓reduceDIte]
-        exact hw'_dual ⟨k.1, hk⟩ i
+        exact hw'_dual ⟨k.val, hk⟩ i
       · have hkEq : k = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (by have := k.isLt; dsimp only; omega)
         simp only [hk, ↓reduceDIte]
         rw [hkEq, hAum, LinearMap.zero_apply]
@@ -1029,7 +1033,7 @@ private lemma step_m_pos [FiniteDimensional K V]
   have hw''_isoB : ∀ i j : Fin m, B (w'' i) (w'' j) = 0 := by
     intro i j
     have hBu_w' : ∀ k : Fin (m + 1), B (u k) (w' j) =
-        if hk : 0 < k.1 then (if (⟨k.1 - 1, by omega⟩ : Fin m) = j then 1 else 0) else 0 := by
+        if hk : 0 < k.val then (if (⟨k.val - 1, by omega⟩ : Fin m) = j then 1 else 0) else 0 := by
       intro k
       rcases Fin.eq_zero_or_eq_succ k with rfl | ⟨k', rfl⟩
       · simp [hBu0]
@@ -1037,7 +1041,8 @@ private lemma step_m_pos [FiniteDimensional K V]
         rw [← LinearMap.congr_fun (hAu_eq_Bu k') (w' j)]
         exact hw'_dual k' j
     have hBw'_u : ∀ k : Fin (m + 1), B (w' i) (u k) =
-        -(if hk : 0 < k.1 then (if (⟨k.1 - 1, by omega⟩ : Fin m) = i then 1 else 0) else 0) := by
+        -(if hk : 0 < k.val then
+            (if (⟨k.val - 1, by omega⟩ : Fin m) = i then 1 else 0) else 0) := by
       intro k
       rw [isAlt_swap hB]
       congr 1
@@ -1067,7 +1072,7 @@ private lemma step_m_pos [FiniteDimensional K V]
     simp only [β] at hcc
     linear_combination hcc
   have hw''_chain_all : ∀ j : Fin (m - 1),
-      B (w'' ⟨j.1, by omega⟩) = A (w'' ⟨j.1 + 1, by omega⟩) := by
+      B (w'' ⟨j.val, by omega⟩) = A (w'' ⟨j.val + 1, by omega⟩) := by
     intro j
     ext v
     have hv_perp : v - ∑ l : Fin m, φ l v • w'' l ∈ Uperp := by
@@ -1075,20 +1080,20 @@ private lemma step_m_pos [FiniteDimensional K V]
       rw [LinearMap.mem_ker, map_sub, map_sum]
       simp only [map_smul, smul_eq_mul, hw''_dual, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sub_self]
-    have h_on_perp : B (w'' ⟨j.1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) =
-        A (w'' ⟨j.1 + 1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) := by
-      have hB1 : B (w'' ⟨j.1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) =
-          B (w' ⟨j.1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) := by
+    have h_on_perp : B (w'' ⟨j.val, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) =
+        A (w'' ⟨j.val + 1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) := by
+      have hB1 : B (w'' ⟨j.val, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) =
+          B (w' ⟨j.val, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) := by
         simp only [w'', map_add, LinearMap.add_apply]
-        have hu0 : B (∑ k : Fin (m + 1), cc ⟨j.1, by omega⟩ k • u k)
+        have hu0 : B (∑ k : Fin (m + 1), cc ⟨j.val, by omega⟩ k • u k)
             (v - ∑ l : Fin m, φ l v • w'' l) = 0 :=
           hBU_perp _ (Submodule.sum_mem _ fun k _ ↦
             Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)) _ hv_perp
         rw [hu0, add_zero]
-      have hA1 : A (w'' ⟨j.1 + 1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) =
-          A (w' ⟨j.1 + 1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) := by
+      have hA1 : A (w'' ⟨j.val + 1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) =
+          A (w' ⟨j.val + 1, by omega⟩) (v - ∑ l : Fin m, φ l v • w'' l) := by
         simp only [w'', map_add, LinearMap.add_apply]
-        have hu0 : A (∑ k : Fin (m + 1), cc ⟨j.1 + 1, by omega⟩ k • u k)
+        have hu0 : A (∑ k : Fin (m + 1), cc ⟨j.val + 1, by omega⟩ k • u k)
             (v - ∑ l : Fin m, φ l v • w'' l) = 0 :=
           hAU_perp _ (Submodule.sum_mem _ fun k _ ↦
             Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)) _ hv_perp

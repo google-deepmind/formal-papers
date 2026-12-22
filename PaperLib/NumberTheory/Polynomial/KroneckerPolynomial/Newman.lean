@@ -81,6 +81,8 @@ constant term `1`):
   CMS Books in Mathematics, Springer (2002), DOI: `10.1007/978-0-387-21652-2`.
 - G. Everest and T. Ward, *Heights of Polynomials and Entropy in Algebraic Dynamics*,
   Springer (1999), DOI: `10.1007/978-1-4471-3898-3`.
+* Musbahu Idris, Jean-Marc Sac-Épée, *Algorithmic aspects of Newman polynomials and their
+  divisors*, arXiv:2601.11486 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

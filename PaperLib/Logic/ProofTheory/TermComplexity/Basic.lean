@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.ModelTheory.Syntax
+public import TauCeti.ModelTheory.Term.Substitution
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
@@ -47,6 +48,18 @@ ground-term enumerations with elementary cardinality bounds:
 - `maxArity`, `groundTermsBoundedDepth`, `mem_groundTermsBoundedDepth_iff`,
   `card_groundTermsBoundedDepth_le`, `groundTermsBoundedSize`, `mem_groundTermsBoundedSize_iff`:
   bounded-depth and bounded-size ground term enumerations and elementary cardinality bound.
+
+## References
+
+* Baader, F. & Nipkow, T. (1998), Term Rewriting and All That, Cambridge University Press —
+  standard textbook treatment of ranked signatures, first-order terms, depth/size invariants,
+  subterms, and substitution.
+* Grätzer, G. (1968/2008), Universal Algebra, Springer — standard classical reference for
+  arity-graded algebraic signatures and term algebras.
+* Burris, S. & Sankappanavar, H. P. (1981), A Course in Universal Algebra, Springer — standard
+  reference for terms over similarity types and structural induction.
+* Manfred Droste, Zoltán Fülöp, *Free polynomial strong bimonoids*, arXiv:2511.00992 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -307,25 +320,6 @@ theorem vars_relabel_empty (t : L.Term Empty) :
     (t.relabel Empty.elim : L.Term V).vars = ∅ := by
   rw [vars_relabel, Set.eq_empty_of_isEmpty t.vars, Set.image_empty]
 
-/-- Relabelling along an injective variable map is injective on first-order terms. -/
-theorem relabel_injective {W : Type*} {g : V → W} (hg : Function.Injective g) :
-    Function.Injective (relabel (L := L) g) := by
-  intro s t h
-  induction s generalizing t with
-  | var _ =>
-    cases t with
-    | var _ => exact congrArg var (hg (var.inj h))
-    | func _ _ => cases h
-  | func f ts ih =>
-    cases t with
-    | var _ => cases h
-    | func g' us =>
-      simp only [relabel, func.injEq] at h
-      rcases h with ⟨rfl, hfg, hts⟩
-      subst hfg
-      have hts' : (fun i ↦ (ts i).relabel g) = fun i ↦ (us i).relabel g := eq_of_heq hts
-      exact congrArg (func f) (funext fun i ↦ ih i (congrFun hts' i))
-
 /-- Relabelling closed terms `L.Term Empty` into `L.Term V` via `Empty.elim` is injective. -/
 theorem relabel_empty_injective :
     Function.Injective (relabel (L := L) (Empty.elim : Empty → V)) :=
@@ -356,7 +350,7 @@ theorem vars_eq_empty_iff_exists_relabel (t : L.Term V) :
   · induction t with
     | var x =>
       intro h
-      exact False.elim (Set.singleton_ne_empty x h)
+      exact False.elim ((Set.singleton_nonempty x).ne_empty h)
     | func f ts ih =>
       intro h
       rw [vars_func, Set.iUnion_eq_empty] at h
@@ -427,7 +421,7 @@ variable {F : Type*} {ar : F → ℕ} [Fintype F] [DecidableEq F]
 def groundTermsBoundedDepth : ℕ → Finset (GroundTerm F ar)
   | 0 => (Finset.univ : Finset F).biUnion fun f ↦
       if h : ar f = 0 then
-        {GroundTerm.func f (fun i ↦ absurd i.2 (by omega))}
+        {GroundTerm.func f (fun i ↦ absurd i.isLt (by omega))}
       else ∅
   | d + 1 => (Finset.univ : Finset F).biUnion fun f ↦
       (Fintype.piFinset fun _ : Fin (ar f) ↦ groundTermsBoundedDepth d).image (GroundTerm.func f)
@@ -438,7 +432,7 @@ theorem groundTermsBoundedDepth_def (d : ℕ) :
       match d with
       | 0 => (Finset.univ : Finset F).biUnion fun f ↦
           if h : ar f = 0 then
-            {GroundTerm.func f (fun i ↦ absurd i.2 (by omega))}
+            {GroundTerm.func f (fun i ↦ absurd i.isLt (by omega))}
           else ∅
       | d' + 1 => (Finset.univ : Finset F).biUnion fun f ↦
           (Fintype.piFinset fun _ : Fin (ar f) ↦ groundTermsBoundedDepth d').image
@@ -451,7 +445,7 @@ theorem groundTermsBoundedDepth_zero :
     groundTermsBoundedDepth (F := F) (ar := ar) 0 =
       (Finset.univ : Finset F).biUnion fun f ↦
         if h : ar f = 0 then
-          {GroundTerm.func f (fun i ↦ absurd i.2 (by omega))}
+          {GroundTerm.func f (fun i ↦ absurd i.isLt (by omega))}
         else ∅ := rfl
 
 /-- Recursive step for `groundTermsBoundedDepth (d + 1)` via function applications to depth-`≤ d`
@@ -477,7 +471,7 @@ theorem mem_groundTermsBoundedDepth_iff {d : ℕ} {t : GroundTerm F ar} :
       · simp only [Finset.mem_singleton] at hg
         subst hg
         simp only [FirstOrder.Language.Term.depth_func]
-        exact Finset.sup_le fun i _ ↦ absurd i.2 (by omega)
+        exact Finset.sup_le fun i _ ↦ absurd i.isLt (by omega)
       · simp only [Finset.notMem_empty] at hg
     · cases t with
       | var x => exact Empty.elim x
@@ -494,7 +488,7 @@ theorem mem_groundTermsBoundedDepth_iff {d : ℕ} {t : GroundTerm F ar} :
           omega
         refine ⟨f, ?_⟩
         simp only [har, ↓reduceDIte, Finset.mem_singleton]
-        exact congrArg (GroundTerm.func f) (funext fun i ↦ absurd i.2 (by omega))
+        exact congrArg (GroundTerm.func f) (funext fun i ↦ absurd i.isLt (by omega))
   | succ d ih =>
     constructor
     · simp only [groundTermsBoundedDepth_succ, Finset.mem_biUnion, Finset.mem_univ, true_and,
@@ -535,7 +529,7 @@ private lemma card_groundTermsBoundedDepth_le_rec (d : ℕ) :
     calc
       ((Finset.univ : Finset F).biUnion _).card
         ≤ ∑ f : F, (if h : ar f = 0 then
-            ({GroundTerm.func f (fun i ↦ absurd i.2 (by omega))} : Finset (GroundTerm F ar))
+            ({GroundTerm.func f (fun i ↦ absurd i.isLt (by omega))} : Finset (GroundTerm F ar))
           else ∅).card := Finset.card_biUnion_le
       _ ≤ ∑ _f : F, 1 := by
         refine Finset.sum_le_sum fun f _ ↦ ?_

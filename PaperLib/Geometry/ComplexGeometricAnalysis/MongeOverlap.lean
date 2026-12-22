@@ -221,7 +221,8 @@ private theorem mfderivWithin_extChartAt_symm_eq_complex' [IsManifold 𝓘(ℂ, 
   have hsymm_eq : ((extChartAt 𝓘(ℝ, E) p).symm : E → M) = (chartAt E p).symm := by
     funext y; simp [extChartAt]
   rw [hsymm_eq, modelWithCornersSelf_coe, Set.range_id, mfderivWithin_univ]
-  exact DFunLike.congr_fun ((mdifferentiableAt_chartAt_symm' p hz).mfderiv_restrictScalars ℝ) v
+  exact (mdifferentiableAt_chartAt_symm' p hz).mfderiv_modelWithCornersSelf_restrictScalars_apply
+    ℝ v
 
 theorem contDiffAt_chartTransComplex [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
     (A : AyHolAtlas E M n) (a₁ a₂ : Fin A.N)
@@ -316,7 +317,7 @@ private theorem chartHermitian_eq_toMatrix_conj [IsManifold 𝓘(ℂ, E) ∞ M] 
   ext i j
   rw [chartHermitian_apply]
   have heval (u v : E) :
-      RoughForm.inChartAt τ.1 p z ![u, v] = smoothTwoFormAt τ q ![Jc u, Jc v] := by
+      RoughForm.inChartAt τ.val p z ![u, v] = smoothTwoFormAt τ q ![Jc u, Jc v] := by
     rw [RoughForm.inChartAt_apply]
     have hfun : (fun k : Fin 2 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E)
         (extChartAt 𝓘(ℝ, E) p).symm (Set.range 𝓘(ℝ, E)) z (![u, v] k)) = ![Jc u, Jc v] := by
@@ -326,7 +327,7 @@ private theorem chartHermitian_eq_toMatrix_conj [IsManifold 𝓘(ℂ, E) ∞ M] 
     have hq_eq : (extChartAt 𝓘(ℝ, E) p).symm z = q := by
       simp [extChartAt, q, z, chartPoint_def]
     rw [hfun, hq_eq, smoothTwoFormAt_apply]
-  have hH : hermitianFormOfTwoForm (RoughForm.inChartAt τ.1 p z) (b i) (b j) =
+  have hH : hermitianFormOfTwoForm (RoughForm.inChartAt τ.val p z) (b i) (b j) =
       hermitianFormOfTwoForm (smoothTwoFormAt τ q) (Jc (b i)) (Jc (b j)) := by
     apply Complex.ext
     · rw [hermitianFormOfTwoForm_re, hermitianFormOfTwoForm_re, heval, Jc.map_smul]

@@ -1,12 +1,14 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.Hamiltonian
+public import PaperLib.Combinatorics.SimpleGraph.Toughness.Basic
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 
 /-!
 # 1-Toughness and the Hamiltonian Vertex-Cut Component Bound
 
 This module develops the theory of 1-tough simple graphs (`PaperLib.SimpleGraph.IsOneTough`),
+factored onto `SimpleGraph.IsTough` (`PaperLib.Combinatorics.SimpleGraph.Toughness.Basic`),
 Chvátal's necessary condition for Hamiltonicity asserting that deleting any nonempty proper vertex
 cut `S` leaves at most `|S|` connected components (`c(G - S) ≤ |S|`), component-count lower bounds
 from anti-complete independent subsets, minimum-degree and connectivity consequences, and concrete
@@ -15,25 +17,32 @@ witnesses on canonical `SimpleGraph` carriers under standard Lean axioms.
 ## Main definitions
 
 * `PaperLib.SimpleGraph.IsOneTough`: a simple graph `G` on `V` is 1-tough if `V` is finite and
-  every nonempty proper vertex cut `S` leaves at most `S.ncard` connected components in
-  `G.induce Sᶜ`.
+  either `G.IsTough 1` or `Nat.card V = 2` (equivalently, `V` is finite and every nonempty proper
+  vertex cut `S` leaves at most `S.ncard` connected components in `G.induce Sᶜ`).
 
 ## Main results
 
 * `PaperLib.SimpleGraph.isOneTough_def`, `PaperLib.SimpleGraph.isOneTough_iff`,
   `PaperLib.SimpleGraph.IsOneTough.card_connectedComponent_induce_compl_le`,
-  `PaperLib.SimpleGraph.IsOneTough.finite`, `PaperLib.SimpleGraph.IsOneTough.of_subsingleton`,
-  `PaperLib.SimpleGraph.IsOneTough.of_iso`, `PaperLib.SimpleGraph.Iso.isOneTough_iff`,
-  `PaperLib.SimpleGraph.IsOneTough.mono`, `PaperLib.SimpleGraph.isOneTough_top`:
-  foundational invariance, monotonicity, finiteness, and complete-graph laws for 1-toughness.
+  `PaperLib.SimpleGraph.IsOneTough.finite`,
+  `PaperLib.SimpleGraph.isOneTough_of_isTough_one`,
+  `PaperLib.SimpleGraph.IsOneTough.isTough_one_of_preconnected`,
+  `PaperLib.SimpleGraph.IsOneTough.isTough_one_of_three_le_natCard`,
+  `PaperLib.SimpleGraph.isOneTough_iff_isTough_one_of_three_le_natCard`,
+  `PaperLib.SimpleGraph.IsOneTough.of_subsingleton`, `PaperLib.SimpleGraph.IsOneTough.of_iso`,
+  `PaperLib.SimpleGraph.Iso.isOneTough_iff`, `PaperLib.SimpleGraph.IsOneTough.mono`,
+  `PaperLib.SimpleGraph.isOneTough_top`:
+  foundational invariance, monotonicity, finiteness, complete-graph laws, and equivalence with
+  `SimpleGraph.IsTough · 1` on `3 ≤ Nat.card V` (or preconnected graphs).
 * `PaperLib.SimpleGraph.Walk.IsHamiltonianCycle.card_connectedComponent_induce_compl_le_ncard`,
   `PaperLib.SimpleGraph.IsHamiltonian.card_connectedComponent_induce_compl_le_ncard`,
   `PaperLib.SimpleGraph.IsHamiltonian.isOneTough`,
   `PaperLib.SimpleGraph.not_isHamiltonian_of_ncard_lt_card_connectedComponent`,
   `PaperLib.SimpleGraph.not_exists_isHamiltonianCycle_of_ncard_lt_card_connectedComponent`,
   `PaperLib.SimpleGraph.isOneTough_cycleGraph`:
-  the Hamiltonian vertex-cut component bound `c(G - S) ≤ |S|`, non-Hamiltonicity obstructions,
-  and 1-toughness of all cycle graphs.
+  the Hamiltonian vertex-cut component bound `c(G - S) ≤ |S|` (deduced from
+  `SimpleGraph.IsHamiltonian.isTough_one`), non-Hamiltonicity obstructions, and 1-toughness of
+  all cycle graphs.
 * `PaperLib.SimpleGraph.IsIndepSet.ncard_le_card_connectedComponent_induce`,
   `PaperLib.SimpleGraph.IsIndepSet.ncard_add_one_le_card_connectedComponent_induce`,
   `PaperLib.SimpleGraph.IsIndepSet.not_isOneTough_of_compl`,
@@ -58,6 +67,8 @@ witnesses on canonical `SimpleGraph` carriers under standard Lean axioms.
   2007, doi:10.1007/978-1-84628-970-5.
 * R. Diestel, *Graph Theory*, 5th ed., Graduate Texts in Mathematics 173, Springer, 2017,
   doi:10.1007/978-3-662-53622-3.
+* Ravi Ranjan, Shubh N. Singh, *On prime coprime graphs of certain finite groups*,
+  arXiv:2507.15993 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,41 +86,176 @@ section OneTough
 variable {V W : Type*}
 
 /-- A simple graph `G` is **1-tough** if its vertex type `V` is finite and deleting any nonempty
-proper vertex cut `S` leaves at most `S.ncard` connected components in `G.induce Sᶜ`. -/
+proper vertex cut `S` leaves at most `S.ncard` connected components in `G.induce Sᶜ` (factored via
+`SimpleGraph.IsTough G 1 ∨ Nat.card V = 2`). -/
 @[expose]
 def IsOneTough (G : SimpleGraph V) : Prop :=
-  Finite V ∧ ∀ S : Set V, S.Nonempty → Sᶜ.Nonempty →
-    Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard
+  Finite V ∧ (G.IsTough 1 ∨ Nat.card V = 2)
 
-/-- Definitional expansion of `PaperLib.SimpleGraph.IsOneTough`. -/
-theorem isOneTough_def (G : SimpleGraph V) :
-    IsOneTough G = (Finite V ∧ ∀ S : Set V, S.Nonempty → Sᶜ.Nonempty →
-      Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard) := rfl
+/-- Every 1-tough graph has finitely many vertices. -/
+theorem IsOneTough.finite {G : SimpleGraph V} (hG : IsOneTough G) : Finite V :=
+  hG.1
+
+/-- Every finite `1`-tough graph in the sense of `SimpleGraph.IsTough` is `IsOneTough`. -/
+theorem isOneTough_of_isTough_one [Finite V] {G : SimpleGraph V} (hG : G.IsTough 1) :
+    IsOneTough G :=
+  ⟨‹Finite V›, Or.inl hG⟩
+
+private lemma connected_of_cut_le_of_three_le_natCard [Finite V] {G : SimpleGraph V}
+    (hcard : 3 ≤ Nat.card V)
+    (hcut : ∀ S : Set V, S.Nonempty → Sᶜ.Nonempty →
+      Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard) :
+    G.Connected := by
+  have hne : Nonempty V := by
+    rw [← Finite.card_pos_iff]
+    omega
+  rw [connected_iff]
+  refine ⟨fun u v ↦ ?_, hne⟩
+  by_contra hnreach
+  have hsub : ¬ Set.univ ⊆ ({u, v} : Set V) := fun hsub ↦ by
+    have hle : Nat.card V ≤ ({u, v} : Set V).ncard := by
+      rw [← Set.ncard_univ]
+      exact Set.ncard_le_ncard hsub
+    have h2 : ({u, v} : Set V).ncard ≤ 2 :=
+      (Set.ncard_insert_le u {v}).trans (by simp)
+    omega
+  rw [Set.not_subset] at hsub
+  obtain ⟨w, -, hw⟩ := hsub
+  have huw : u ∈ ({w}ᶜ : Set V) := fun h ↦ hw (Or.inl (Set.mem_singleton_iff.mp h).symm)
+  have hvw : v ∈ ({w}ᶜ : Set V) := fun h ↦ hw (Or.inr (Set.mem_singleton_iff.mp h).symm)
+  have hS : ({w} : Set V).Nonempty := ⟨w, rfl⟩
+  have hSc : ({w}ᶜ : Set V).Nonempty := ⟨u, huw⟩
+  have hneComp : (G.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨u, huw⟩ ≠
+      (G.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨v, hvw⟩ := by
+    intro heq
+    exact hnreach ((ConnectedComponent.exact heq).map (Embedding.induce ({w}ᶜ : Set V)).toHom)
+  have : Nontrivial (G.induce ({w}ᶜ : Set V)).ConnectedComponent := ⟨⟨_, _, hneComp⟩⟩
+  have hlt : 1 < Nat.card (G.induce ({w}ᶜ : Set V)).ConnectedComponent := Finite.one_lt_card
+  have hle := hcut {w} hS hSc
+  rw [Set.ncard_singleton] at hle
+  omega
+
+private def induceComplEmptyIso {V : Type*} (G : SimpleGraph V) :
+    G.induce (∅ : Set V)ᶜ ≃g G where
+  toEquiv := ⟨fun x ↦ x.val, fun x ↦ ⟨x, Set.notMem_empty x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  map_rel_iff' := Iff.rfl
 
 -- `@[simp]` omitted so `isOneTough_top` remains in `simpNF`.
 /-- Logical characterization of `PaperLib.SimpleGraph.IsOneTough`. -/
 @[grind =]
 theorem isOneTough_iff (G : SimpleGraph V) :
     IsOneTough G ↔ Finite V ∧ ∀ S : Set V, S.Nonempty → Sᶜ.Nonempty →
-      Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard := Iff.rfl
+      Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard := by
+  constructor
+  · rintro ⟨hfin, ht | h2⟩
+    · refine ⟨hfin, fun S hS _ ↦ ?_⟩
+      by_cases hc2 : 2 ≤ Nat.card (G.induce Sᶜ).ConnectedComponent
+      · have hle := (_root_.SimpleGraph.isTough_iff.mp ht) S hc2
+        rw [one_mul] at hle
+        exact_mod_cast hle
+      · have := hS.ncard_pos
+        omega
+    · refine ⟨hfin, fun S hS hSc ↦ ?_⟩
+      have hsum := Set.ncard_add_ncard_compl S
+      have := hS.ncard_pos
+      have := hSc.ncard_pos
+      have hle := (Nat.card_le_card_of_surjective (G.induce Sᶜ).connectedComponentMk
+        Quot.mk_surjective).trans_eq (Nat.card_coe_set_eq Sᶜ)
+      omega
+  · rintro ⟨hfin, hcut⟩
+    refine ⟨hfin, ?_⟩
+    rcases lt_trichotomy (Nat.card V) 2 with hlt | h2 | hgt
+    · left
+      rw [_root_.SimpleGraph.isTough_iff]
+      intro S hc
+      have hle := (Nat.card_le_card_of_surjective (G.induce Sᶜ).connectedComponentMk
+        Quot.mk_surjective).trans_eq (Nat.card_coe_set_eq Sᶜ)
+      have hle2 := Set.ncard_le_ncard (Set.subset_univ Sᶜ)
+      rw [Set.ncard_univ] at hle2
+      omega
+    · exact Or.inr h2
+    · left
+      have hconn := connected_of_cut_le_of_three_le_natCard (by omega) hcut
+      rw [_root_.SimpleGraph.isTough_iff]
+      intro S hc
+      rw [one_mul]
+      have hSc : Sᶜ.Nonempty := by
+        rw [← Set.ne_empty_iff_nonempty]
+        rintro hSc_eq
+        have hle := (Nat.card_le_card_of_surjective (G.induce Sᶜ).connectedComponentMk
+          Quot.mk_surjective).trans_eq (Nat.card_coe_set_eq Sᶜ)
+        rw [hSc_eq, Set.ncard_empty] at hle
+        rw [hSc_eq] at hc
+        omega
+      have hS : S.Nonempty := by
+        rw [← Set.ne_empty_iff_nonempty]
+        rintro rfl
+        have hconn' : (G.induce (∅ : Set V)ᶜ).Connected :=
+          (induceComplEmptyIso G).symm.connected_iff.mp hconn
+        have h1 := card_connectedComponent_eq_one_iff.mpr hconn'
+        omega
+      exact_mod_cast hcut S hS hSc
+
+/-- Propositional equality characterization of `PaperLib.SimpleGraph.IsOneTough` in terms of
+nonempty proper vertex cuts. -/
+theorem isOneTough_def (G : SimpleGraph V) :
+    IsOneTough G = (Finite V ∧ ∀ S : Set V, S.Nonempty → Sᶜ.Nonempty →
+      Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard) :=
+  propext (isOneTough_iff G)
 
 /-- Applying 1-toughness to a nonempty proper vertex cut `S` yields the component bound
 `Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard`. -/
 theorem IsOneTough.card_connectedComponent_induce_compl_le {G : SimpleGraph V}
     (hG : IsOneTough G) {S : Set V} (hS : S.Nonempty) (hSc : Sᶜ.Nonempty) :
     Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard :=
-  hG.2 S hS hSc
+  ((isOneTough_iff G).mp hG).2 S hS hSc
 
-/-- Every 1-tough graph has finitely many vertices. -/
-theorem IsOneTough.finite {G : SimpleGraph V} (hG : IsOneTough G) : Finite V :=
-  hG.1
+/-- A preconnected `IsOneTough` graph is `1`-tough in the sense of `SimpleGraph.IsTough`. -/
+theorem IsOneTough.isTough_one_of_preconnected {G : SimpleGraph V} (hG : IsOneTough G)
+    (hpre : G.Preconnected) : G.IsTough 1 := by
+  have : Finite V := hG.finite
+  rcases hG.2 with ht | _
+  · exact ht
+  · rw [_root_.SimpleGraph.isTough_iff]
+    intro S hc
+    rw [one_mul]
+    have hSc : Sᶜ.Nonempty := by
+      rw [← Set.ne_empty_iff_nonempty]
+      rintro hSc_eq
+      have hle := (Nat.card_le_card_of_surjective (G.induce Sᶜ).connectedComponentMk
+        Quot.mk_surjective).trans_eq (Nat.card_coe_set_eq Sᶜ)
+      rw [hSc_eq, Set.ncard_empty] at hle
+      rw [hSc_eq] at hc
+      omega
+    have hS : S.Nonempty := by
+      rw [← Set.ne_empty_iff_nonempty]
+      rintro rfl
+      have hpre' : (G.induce (∅ : Set V)ᶜ).Preconnected :=
+        fun x y ↦ (hpre x.val y.val).map (induceComplEmptyIso G).symm.toHom
+      have hle := Finite.card_le_one_iff_subsingleton.mpr hpre'.subsingleton_connectedComponent
+      omega
+    exact_mod_cast hG.card_connectedComponent_induce_compl_le hS hSc
+
+/-- On at least three vertices, `IsOneTough G` implies `G.IsTough 1`. -/
+theorem IsOneTough.isTough_one_of_three_le_natCard {G : SimpleGraph V} (hG : IsOneTough G)
+    (hcard : 3 ≤ Nat.card V) : G.IsTough 1 := by
+  rcases hG.2 with ht | h2
+  · exact ht
+  · omega
+
+/-- On at least three vertices, `PaperLib.SimpleGraph.IsOneTough G` holds if and only if `V` is
+finite and `G.IsTough 1`. -/
+theorem isOneTough_iff_isTough_one_of_three_le_natCard {G : SimpleGraph V}
+    (hcard : 3 ≤ Nat.card V) : IsOneTough G ↔ Finite V ∧ G.IsTough 1 :=
+  ⟨fun hG ↦ ⟨hG.finite, hG.isTough_one_of_three_le_natCard hcard⟩,
+    fun ⟨_, ht⟩ ↦ isOneTough_of_isTough_one ht⟩
 
 /-- Every graph on a subsingleton vertex type (including empty and single-vertex graphs) is
 vacuously 1-tough, since `V` is finite and no vertex subset has both `S.Nonempty` and
 `Sᶜ.Nonempty`. -/
 @[nontriviality]
 theorem IsOneTough.of_subsingleton [Subsingleton V] (G : SimpleGraph V) : IsOneTough G :=
-  ⟨Finite.of_subsingleton, fun _ hS hSc ↦ by
+  (isOneTough_iff G).mpr ⟨Finite.of_subsingleton, fun _ hS hSc ↦ by
     obtain ⟨x, hx⟩ := hS
     obtain ⟨y, hy⟩ := hSc
     exact False.elim (hy (Subsingleton.elim x y ▸ hx))⟩
@@ -117,27 +263,11 @@ theorem IsOneTough.of_subsingleton [Subsingleton V] (G : SimpleGraph V) : IsOneT
 /-- 1-toughness transfers forward along a graph isomorphism. -/
 theorem IsOneTough.of_iso {G : SimpleGraph V} {H : SimpleGraph W}
     (hG : IsOneTough G) (e : G ≃g H) : IsOneTough H := by
-  have : Finite V := hG.1
-  refine ⟨Finite.of_equiv V e.toEquiv, fun S hS hSc ↦ ?_⟩
-  let T : Set V := e ⁻¹' S
-  obtain ⟨y₁, hy₁⟩ := hS
-  obtain ⟨y₂, hy₂⟩ := hSc
-  have hT : T.Nonempty := ⟨e.symm y₁, by simpa [T] using hy₁⟩
-  have hTc : Tᶜ.Nonempty := ⟨e.symm y₂, by simpa [T] using hy₂⟩
-  let eComp : G.induce Tᶜ ≃g H.induce Sᶜ :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa [T] using h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_rel_iff' := e.map_adj_iff }
-  have hcardComp :
-      Nat.card (H.induce Sᶜ).ConnectedComponent = Nat.card (G.induce Tᶜ).ConnectedComponent :=
-    Nat.card_congr eComp.connectedComponentEquiv.symm
-  have hcardSet : T.ncard = S.ncard := by
-    have himg : e '' T = S := e.surjective.image_preimage S
-    rw [← himg, Set.ncard_image_of_injective T e.injective]
-  rw [hcardComp, ← hcardSet]
-  exact hG.2 T hT hTc
+  have : Finite V := hG.finite
+  refine ⟨Finite.of_equiv V e.toEquiv, ?_⟩
+  rcases hG.2 with ht | h2
+  · exact Or.inl (e.isTough_iff.mp ht)
+  · exact Or.inr ((Nat.card_congr e.toEquiv).symm.trans h2)
 
 /-- Graph isomorphisms preserve and reflect 1-toughness. -/
 theorem Iso.isOneTough_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
@@ -149,22 +279,16 @@ theorem Iso.isOneTough_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H
 @[gcongr]
 theorem IsOneTough.mono {G H : SimpleGraph V} (hGH : G ≤ H) (hG : IsOneTough G) :
     IsOneTough H := by
-  refine ⟨hG.finite, fun S hS hSc ↦ ?_⟩
   have : Finite V := hG.finite
-  have hle : G.induce Sᶜ ≤ H.induce Sᶜ := fun _ _ hadj ↦ hGH hadj
-  exact (Nat.card_le_card_of_surjective _ (ConnectedComponent.surjective_map_ofLE hle)).trans
-    (hG.2 S hS hSc)
+  refine ⟨this, ?_⟩
+  rcases hG.2 with ht | h2
+  · exact Or.inl (ht.mono zero_le_one hGH)
+  · exact Or.inr h2
 
 /-- Every complete graph on a finite vertex type is 1-tough. -/
 @[simp]
-theorem isOneTough_top [Finite V] : IsOneTough (⊤ : SimpleGraph V) := by
-  refine ⟨‹Finite V›, fun S hS hSc ↦ ?_⟩
-  have : Nonempty (↥Sᶜ) := Set.Nonempty.to_subtype hSc
-  have hconn : ((⊤ : SimpleGraph V).induce Sᶜ).Connected := by
-    rw [induce_top]
-    exact connected_top
-  rw [card_connectedComponent_eq_one_iff.mpr hconn]
-  exact hS.ncard_pos
+theorem isOneTough_top [Finite V] : IsOneTough (⊤ : SimpleGraph V) :=
+  isOneTough_of_isTough_one (isTough_top 1)
 
 end OneTough
 
@@ -172,131 +296,27 @@ end OneTough
 
 section HamiltonianCutBound
 
-private lemma reachable_induce_getVert_add {V : Type*} {G : SimpleGraph V} {v₀ : V}
-    (c : G.Walk v₀ v₀) (U : Set V) (a : ℕ) :
-    ∀ (d : ℕ) (_ : a + d ≤ c.length) (hU : ∀ t, a ≤ t → t ≤ a + d → c.getVert t ∈ U),
-      (G.induce U).Reachable
-        ⟨c.getVert a, hU a le_rfl (Nat.le_add_right a d)⟩
-        ⟨c.getVert (a + d), hU (a + d) (Nat.le_add_right a d) le_rfl⟩
-  | 0, _, _ => by simp
-  | d + 1, hd, hU => by
-    have hprev := reachable_induce_getVert_add c U a d (by omega) fun t ht1 ht2 ↦
-      hU t ht1 (by omega)
-    have hadj : (G.induce U).Adj
-        ⟨c.getVert (a + d), hU (a + d) (by omega) (by omega)⟩
-        ⟨c.getVert (a + d + 1), hU (a + d + 1) (by omega) le_rfl⟩ :=
-      c.adj_getVert_succ (by omega : a + d < c.length)
-    exact hprev.trans hadj.reachable
-
-private lemma reachable_induce_getVert_of_le {V : Type*} {G : SimpleGraph V} {v₀ : V}
-    (c : G.Walk v₀ v₀) (U : Set V) {a b : ℕ} (hab : a ≤ b) (hb : b ≤ c.length)
-    (hU : ∀ t, a ≤ t → t ≤ b → c.getVert t ∈ U) :
-    (G.induce U).Reachable ⟨c.getVert a, hU a le_rfl hab⟩ ⟨c.getVert b, hU b hab le_rfl⟩ := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-  exact reachable_induce_getVert_add c U a d hb hU
-
 /-- **Hamiltonian cycle vertex-cut component bound**: deleting any nonempty proper vertex cut `S`
 from a graph admitting a Hamiltonian cycle leaves at most `S.ncard` connected components. -/
 theorem Walk.IsHamiltonianCycle.card_connectedComponent_induce_compl_le_ncard
     {V : Type*} [DecidableEq V] {G : SimpleGraph V} {a : V} {p : G.Walk a a}
     (hp : p.IsHamiltonianCycle) {S : Set V} (hS : S.Nonempty) (hSc : Sᶜ.Nonempty) :
     Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard := by
-  classical
-  have := hp.finite
-  cases nonempty_fintype V
-  -- Step 1: Rotate the Hamiltonian cycle to start at a cut vertex `v₀ ∈ S` and index `V`.
-  obtain ⟨v₀, hv₀⟩ := hS
-  obtain ⟨w₀, hw₀⟩ := hSc
-  let c : G.Walk v₀ v₀ := p.rotate v₀ (hp.mem_support v₀)
-  have hc : c.IsHamiltonianCycle := hp.rotate (hp.mem_support v₀)
-  let n : ℕ := Fintype.card V
-  have hlen : c.length = n := hc.length_eq
-  have hidx_ex : ∀ x : V, ∃ i < n, c.getVert i = x := by
-    intro x
-    obtain ⟨i, hix, hi_le⟩ := Walk.mem_support_iff_exists_getVert.mp (hc.mem_support x)
-    rcases hi_le.eq_or_lt with hic | hilt
-    · refine ⟨0, Fintype.card_pos_iff.mpr ⟨v₀⟩, ?_⟩
-      rw [Walk.getVert_zero, ← hix, hic, Walk.getVert_length]
-    · exact ⟨i, hlen ▸ hilt, hix⟩
-  let idx : V → ℕ := fun x ↦ (hidx_ex x).choose
-  have hidx_lt : ∀ x : V, idx x < n := fun x ↦ (hidx_ex x).choose_spec.1
-  have hidx_eq : ∀ x : V, c.getVert (idx x) = x := fun x ↦ (hidx_ex x).choose_spec.2
-  -- Step 2: Map each `s ∈ S` to the component of its cycle successor `c.getVert (idx s + 1)`.
-  let K₀ : (G.induce Sᶜ).ConnectedComponent := (G.induce Sᶜ).connectedComponentMk ⟨w₀, hw₀⟩
-  let ψ : S → (G.induce Sᶜ).ConnectedComponent := fun s ↦
-    if h : c.getVert (idx s.1 + 1) ∈ Sᶜ then
-      (G.induce Sᶜ).connectedComponentMk ⟨c.getVert (idx s.1 + 1), h⟩
-    else K₀
-  -- Step 3: Prove `ψ` is surjective by taking the last cut vertex before a component rep `w`.
-  have hψ_surj : Function.Surjective ψ := by
-    intro K
-    obtain ⟨w, hwK⟩ := K.exists_rep
-    obtain ⟨k, hkw, hk_le⟩ := Walk.mem_support_iff_exists_getVert.mp (hc.mem_support w.1)
-    have hk_lt : k < n := by
-      rcases hk_le.eq_or_lt with hkn | hklt
-      · exfalso
-        have hweq : w.1 = v₀ := by rw [← hkw, hkn, Walk.getVert_length]
-        exact w.2 (hweq ▸ hv₀)
-      · exact hlen ▸ hklt
-    have hk_pos : 0 < k := by
-      by_contra hk0
-      have hk0' : k = 0 := by omega
-      have hweq : w.1 = v₀ := by rw [← hkw, hk0', Walk.getVert_zero]
-      exact w.2 (hweq ▸ hv₀)
-    let A : Finset ℕ := (Finset.range k).filter fun i ↦ c.getVert i ∈ S
-    have hA_ne : A.Nonempty :=
-      ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk_pos, by simpa using hv₀⟩⟩
-    let j := A.max' hA_ne
-    have hjA : j ∈ A := Finset.max'_mem A hA_ne
-    rw [Finset.mem_filter, Finset.mem_range] at hjA
-    have hj_lt_k : j < k := hjA.1
-    have hjS : c.getVert j ∈ S := hjA.2
-    have hcompl : ∀ t, j + 1 ≤ t → t ≤ k → c.getVert t ∈ Sᶜ := by
-      intro t ht1 ht2 htS
-      rcases ht2.eq_or_lt with rfl | htk
-      · exact w.2 (hkw ▸ htS)
-      · have htA : t ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr htk, htS⟩
-        have hle := Finset.le_max' A t htA
-        omega
-    let s : S := ⟨c.getVert j, hjS⟩
-    have hidx_j : idx s.1 = j := by
-      have h1 : idx s.1 ≤ c.length - 1 := by have := hidx_lt s.1; omega
-      have h2 : j ≤ c.length - 1 := by omega
-      exact hc.isCycle.getVert_injOn' h1 h2 (hidx_eq s.1)
-    have hj1_compl : c.getVert (idx s.1 + 1) ∈ Sᶜ := by
-      rw [hidx_j]
-      exact hcompl (j + 1) le_rfl hj_lt_k
-    refine ⟨s, ?_⟩
-    dsimp [ψ]
-    simp only [hj1_compl, ↓reduceDIte]
-    have hreach := reachable_induce_getVert_of_le c Sᶜ (Nat.succ_le_of_lt hj_lt_k)
-      (hlen ▸ hk_lt.le) hcompl
-    have hw_eq : (⟨c.getVert k, hcompl k hj_lt_k le_rfl⟩ : ↥Sᶜ) = w := Subtype.ext hkw
-    have hpt : (⟨c.getVert (idx s.1 + 1), hj1_compl⟩ : ↥Sᶜ) =
-        ⟨c.getVert (j + 1), hcompl (j + 1) le_rfl hj_lt_k⟩ := by
-      congr 1; rw [hidx_j]
-    rw [hpt, ← hwK, ← hw_eq]
-    exact ConnectedComponent.sound hreach
-  exact (Nat.card_le_card_of_surjective ψ hψ_surj).trans_eq (Nat.card_coe_set_eq S)
+  have : Finite V := hp.finite
+  exact (isOneTough_of_isTough_one hp.isTough_one).card_connectedComponent_induce_compl_le hS hSc
+
+/-- Every finite Hamiltonian graph is 1-tough (Chvátal's necessary condition). -/
+theorem IsHamiltonian.isOneTough {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} (hG : G.IsHamiltonian) : IsOneTough G :=
+  isOneTough_of_isTough_one hG.isTough_one
 
 /-- **Hamiltonian vertex-cut component bound**: deleting any nonempty proper vertex cut `S` from
 a finite Hamiltonian graph leaves at most `S.ncard` connected components. -/
 theorem IsHamiltonian.card_connectedComponent_induce_compl_le_ncard
     {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} (hG : G.IsHamiltonian)
     {S : Set V} (hS : S.Nonempty) (hSc : Sᶜ.Nonempty) :
-    Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard := by
-  obtain ⟨x, hx⟩ := hS
-  obtain ⟨y, hy⟩ := hSc
-  have hne : x ≠ y := fun h ↦ hy (h ▸ hx)
-  have : Nontrivial V := ⟨⟨x, y, hne⟩⟩
-  obtain ⟨a, p, hp⟩ := hG Fintype.one_lt_card.ne'
-  exact Walk.IsHamiltonianCycle.card_connectedComponent_induce_compl_le_ncard hp ⟨x, hx⟩ ⟨y, hy⟩
-
-/-- Every finite Hamiltonian graph is 1-tough (Chvátal's necessary condition). -/
-theorem IsHamiltonian.isOneTough {V : Type*} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} (hG : G.IsHamiltonian) : IsOneTough G :=
-  ⟨inferInstance, fun _ hS hSc ↦
-    IsHamiltonian.card_connectedComponent_induce_compl_le_ncard hG hS hSc⟩
+    Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard :=
+  (IsHamiltonian.isOneTough hG).card_connectedComponent_induce_compl_le hS hSc
 
 /-- If deleting a nonempty proper vertex cut `S` leaves strictly more than `S.ncard` connected
 components, then `G` is not Hamiltonian. -/
@@ -340,21 +360,21 @@ variable {V : Type*}
 
 private lemma isIndepSet_antiComplete_eq_of_reachable {G : SimpleGraph V} {U I : Set V}
     (hI : G.IsIndepSet I) (hIU : I ⊆ U) (hanti : G.IsAntiCompleteBetween I (U \ I))
-    {x : I} {z : U} (hreach : (G.induce U).Reachable ⟨x.1, hIU x.2⟩ z) :
-    z.1 = x.1 := by
+    {x : I} {z : U} (hreach : (G.induce U).Reachable ⟨x.val, hIU x.property⟩ z) :
+    z.val = x.val := by
   obtain ⟨p⟩ := hreach
   cases p with
   | nil => rfl
   | @cons _ y _ hadj _ =>
     exfalso
-    have hadjG : G.Adj x.1 y.1 := hadj
-    by_cases hyI : y.1 ∈ I
-    · exact hI x.2 hyI (G.ne_of_adj hadjG) hadjG
-    · exact hanti x.2 ⟨y.2, hyI⟩ hadjG
+    have hadjG : G.Adj x.val y.val := hadj
+    by_cases hyI : y.val ∈ I
+    · exact hI x.property hyI (G.ne_of_adj hadjG) hadjG
+    · exact hanti x.property ⟨y.property, hyI⟩ hadjG
 
 private lemma isIndepSet_antiComplete_mk_injective {G : SimpleGraph V} {U I : Set V}
     (hI : G.IsIndepSet I) (hIU : I ⊆ U) (hanti : G.IsAntiCompleteBetween I (U \ I)) :
-    Function.Injective (fun x : I ↦ (G.induce U).connectedComponentMk ⟨x.1, hIU x.2⟩) :=
+    Function.Injective (fun x : I ↦ (G.induce U).connectedComponentMk ⟨x.val, hIU x.property⟩) :=
   fun _ _ hxy ↦ Subtype.ext
     (isIndepSet_antiComplete_eq_of_reachable hI hIU hanti (ConnectedComponent.exact hxy)).symm
 
@@ -377,12 +397,12 @@ theorem IsIndepSet.ncard_add_one_le_card_connectedComponent_induce [Finite V] {G
   obtain ⟨u₀, hu₀U, hu₀I⟩ := hne
   let C₀ : (G.induce U).ConnectedComponent := (G.induce U).connectedComponentMk ⟨u₀, hu₀U⟩
   let f : I → (G.induce U).ConnectedComponent :=
-    fun x ↦ (G.induce U).connectedComponentMk ⟨x.1, hIU x.2⟩
+    fun x ↦ (G.induce U).connectedComponentMk ⟨x.val, hIU x.property⟩
   have hdisj : ∀ x : I, f x ≠ C₀ := fun x hx ↦ by
-    have heq : u₀ = x.1 :=
+    have heq : u₀ = x.val :=
       isIndepSet_antiComplete_eq_of_reachable hI hIU hanti (ConnectedComponent.exact hx)
     rw [heq] at hu₀I
-    exact hu₀I x.2
+    exact hu₀I x.property
   have hf_inj := isIndepSet_antiComplete_mk_injective hI hIU hanti
   let g : Option I → (G.induce U).ConnectedComponent := fun o ↦ Option.elim o C₀ f
   have hg_inj : Function.Injective g := by
@@ -404,7 +424,7 @@ theorem IsIndepSet.not_isOneTough_of_compl [Finite V] {G : SimpleGraph V} {S I :
   have hI_ne : I.Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
   have hSc : Sᶜ.Nonempty := hI_ne.mono hISc
   have h1 := IsIndepSet.ncard_le_card_connectedComponent_induce hI hISc hanti
-  have h2 := hG.2 S hS hSc
+  have h2 := hG.card_connectedComponent_induce_compl_le hS hSc
   omega
 
 /-- If `I ⊆ Sᶜ` is an independent set anti-complete to `Sᶜ \ I` with `(Sᶜ \ I).Nonempty` and
@@ -416,7 +436,7 @@ theorem IsIndepSet.not_isOneTough_of_compl_ssubset [Finite V] {G : SimpleGraph V
   intro hG
   have h1 := IsIndepSet.ncard_add_one_le_card_connectedComponent_induce hI hISc hanti hne
   obtain ⟨u₀, hu₀, -⟩ := hne
-  have h2 := hG.2 S hS ⟨u₀, hu₀⟩
+  have h2 := hG.card_connectedComponent_induce_compl_le hS ⟨u₀, hu₀⟩
   omega
 
 section
@@ -427,34 +447,8 @@ variable {G : SimpleGraph V}
 theorem IsOneTough.connected_of_three_le_natCard (hcard : 3 ≤ Nat.card V)
     (hG : IsOneTough G) : G.Connected := by
   have : Finite V := hG.finite
-  have hne : Nonempty V := by
-    rw [← Finite.card_pos_iff]
-    omega
-  rw [connected_iff]
-  refine ⟨fun u v ↦ ?_, hne⟩
-  by_contra hnreach
-  have hsub : ¬ Set.univ ⊆ ({u, v} : Set V) := fun hsub ↦ by
-    have hle : Nat.card V ≤ ({u, v} : Set V).ncard := by
-      rw [← Set.ncard_univ]
-      exact Set.ncard_le_ncard hsub
-    have h2 : ({u, v} : Set V).ncard ≤ 2 :=
-      (Set.ncard_insert_le u {v}).trans (by simp)
-    omega
-  rw [Set.not_subset] at hsub
-  obtain ⟨w, -, hw⟩ := hsub
-  have huw : u ∈ ({w}ᶜ : Set V) := fun h ↦ hw (Or.inl (Set.mem_singleton_iff.mp h).symm)
-  have hvw : v ∈ ({w}ᶜ : Set V) := fun h ↦ hw (Or.inr (Set.mem_singleton_iff.mp h).symm)
-  have hS : ({w} : Set V).Nonempty := ⟨w, rfl⟩
-  have hSc : ({w}ᶜ : Set V).Nonempty := ⟨u, huw⟩
-  have hneComp : (G.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨u, huw⟩ ≠
-      (G.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨v, hvw⟩ := by
-    intro heq
-    exact hnreach ((ConnectedComponent.exact heq).map (Embedding.induce ({w}ᶜ : Set V)).toHom)
-  have : Nontrivial (G.induce ({w}ᶜ : Set V)).ConnectedComponent := ⟨⟨_, _, hneComp⟩⟩
-  have hlt : 1 < Nat.card (G.induce ({w}ᶜ : Set V)).ConnectedComponent := Finite.one_lt_card
-  have hle := hG.2 {w} hS hSc
-  rw [Set.ncard_singleton] at hle
-  omega
+  have : Nonempty V := Finite.card_pos_iff.mp (by omega)
+  exact (hG.isTough_one_of_three_le_natCard hcard).connected zero_lt_one
 
 /-- No edgeless graph `⊥` on at least three vertices is 1-tough. -/
 theorem not_isOneTough_bot_of_three_le_natCard (hcard : 3 ≤ Nat.card V) :
@@ -486,7 +480,7 @@ theorem IsOneTough.two_le_ncard_neighborSet (hcard : 3 ≤ Nat.card V)
       exact hy.1 hadj
     have h1 := IsIndepSet.ncard_add_one_le_card_connectedComponent_induce hI hvSc hanti hfull
     obtain ⟨u, hu, -⟩ := hfull
-    have h2 := hG.2 (G.neighborSet v) hS ⟨u, hu⟩
+    have h2 := hG.card_connectedComponent_induce_compl_le hS ⟨u, hu⟩
     rw [Set.ncard_singleton] at h1
     omega
   · rw [Set.not_nonempty_iff_eq_empty, Set.sdiff_eq_empty] at hfull

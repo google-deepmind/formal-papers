@@ -29,6 +29,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.Instances.Comap
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # Compact Superelliptic Riemann Surfaces via Puncture Filling
@@ -49,6 +50,9 @@ second-countable complex `1`-manifold with meromorphic coordinates `RiemannSurfa
 * O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981, §8.
 * E. Girondo and G. González-Diez, *Introduction to Compact Riemann Surfaces and Dessins
   d'Enfants*, LMS Student Texts 79, Cambridge University Press, 2012, §1.2.7.
+* Anwar Al Ghabra, Benjamin Piché, Vasilisa Shramchenko, *Triangular isomonodromic solutions to
+  a Fuchsian system from superelliptic curves*, arXiv:2507.10692 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -99,19 +103,19 @@ theorem affineSuperelliptic_def (m : ℕ) (a : Fin N → ℂ) :
 
 /-- The coordinate projection `(ζ, w) ↦ ζ` from `affineSuperelliptic m a` to
 `superellipticBase a`. -/
-def affineSuperellipticProj : affineSuperelliptic m a → superellipticBase a := fun q ↦ q.1.1
+def affineSuperellipticProj : affineSuperelliptic m a → superellipticBase a := fun q ↦ q.val.1
 
 theorem affineSuperellipticProj_def (q : affineSuperelliptic m a) :
-    affineSuperellipticProj q = q.1.1 := by rfl
+    affineSuperellipticProj q = q.val.1 := by rfl
 
 @[simp] theorem affineSuperellipticProj_apply (q : affineSuperelliptic m a) :
-    affineSuperellipticProj q = q.1.1 := by rfl
+    affineSuperellipticProj q = q.val.1 := by rfl
 
 /-- Along `affineSuperelliptic m a` (`0 < m`), the `w`-coordinate does not vanish. -/
 theorem snd_ne_zero_of_mem_affineSuperelliptic (hm : 0 < m) {q : superellipticBase a × ℂ}
     (hq : q ∈ affineSuperelliptic m a) : q.2 ≠ 0 := fun h ↦ by
   have hp := mem_affineSuperelliptic.1 hq; rw [h, zero_pow hm.ne'] at hp
-  exact prod_sub_ne_zero_of_mem_superellipticBase q.1.2 hp.symm
+  exact prod_sub_ne_zero_of_mem_superellipticBase q.1.property hp.symm
 
 /-- **The affine superelliptic curve is a covering space of `ℂ \ Set.range a`.** -/
 theorem isCoveringMap_affineSuperellipticProj (hm : 0 < m) :
@@ -122,7 +126,7 @@ theorem isCoveringMap_affineSuperellipticProj (hm : 0 < m) :
       simp only [coeff_sub, coeff_X_pow, coeff_C]
       exact continuous_const.sub (.if_const _ (by fun_prop) continuous_const))
     (fun _ ↦ natDegree_X_pow_sub_C _) (fun z ↦ separable_X_pow_sub_C _
-      (Nat.cast_ne_zero.2 hm.ne') (prod_sub_ne_zero_of_mem_superellipticBase z.2))
+      (Nat.cast_ne_zero.2 hm.ne') (prod_sub_ne_zero_of_mem_superellipticBase z.property))
   exact hF.comp_homeomorph ((Homeomorph.refl _).subtype fun q ↦ by
     simp only [Homeomorph.refl_apply, mem_affineSuperelliptic, IsRoot.def, eval_sub, eval_X_pow,
       eval_C, sub_eq_zero]; rfl)
@@ -150,7 +154,7 @@ theorem isManifold_affineSuperelliptic (hm : 0 < m) {n : ℕ∞ω} :
 
 theorem chartAt_affineSuperelliptic_apply (hm : 0 < m) (q q' : affineSuperelliptic m a) :
     let _ := affineSuperellipticChartedSpace (a := a) hm
-    chartAt ℂ q q' = (q'.1.1 : ℂ) := by
+    chartAt ℂ q q' = (q'.val.1 : ℂ) := by
   let _ := affineSuperellipticChartedSpace (a := a) hm
   exact ((isLocalHomeomorph_affineProjToComplex hm).chartAt_chartedSpaceComap_apply q q').trans rfl
 
@@ -239,7 +243,7 @@ variable {m N : ℕ} {a : Fin N → ℂ}
 private lemma exp_inv_nat_mul_log_pow (hm : 0 < m) {u : ℂ} (hu : u ∈ slitPlane) :
     Complex.exp ((1 / (m : ℂ)) * Complex.log u) ^ m = u := by
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
-  rw [← Complex.exp_nat_mul, show (m : ℂ) * ((1 / (m : ℂ)) * Complex.log u) = Complex.log u by
+  rw [← exp_natCast_mul, show (m : ℂ) * ((1 / (m : ℂ)) * Complex.log u) = Complex.log u by
     field_simp, Complex.exp_log (slitPlane_ne_zero hu)]
 
 private lemma analyticAt_exp_inv_nat_mul_log {g : ℂ → ℂ} {z : ℂ} (hg : AnalyticAt ℂ g z)
@@ -250,7 +254,7 @@ private lemma analyticAt_exp_inv_nat_mul_log {g : ℂ → ℂ} {z : ℂ} (hg : A
 private lemma exp_two_pi_I_div_pow {n : ℕ} (hn : 0 < n) (k : ℕ) :
     Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / n) ^ n = 1 := by
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  rw [← Complex.exp_nat_mul, show (n : ℂ) * (2 * Real.pi * Complex.I * (k : ℂ) / n) =
+  rw [← exp_natCast_mul, show (n : ℂ) * (2 * Real.pi * Complex.I * (k : ℂ) / n) =
     (k : ℂ) * (2 * Real.pi * Complex.I) by field_simp, Complex.exp_nat_mul_two_pi_mul_I]
 
 private lemma norm_exp_two_pi_I_div (k n : ℕ) :
@@ -324,15 +328,15 @@ private lemma analyticOnNhd_finiteW (hm : 0 < m) (ha : Function.Injective a) (k 
 private def finitePunctureMap (hm : 0 < m) (ha : Function.Injective a) (k : Fin N) (ξ : 𝔻*) :
     affineSuperelliptic m a :=
   ⟨(⟨a k + (finiteRadius ha : ℂ) * (ξ : ℂ) ^ m,
-      finiteBase_mem hm ha k ξ.2.2 (mem_ball_zero_iff.1 ξ.2.1)⟩, finiteW hm ha k ξ),
-    finiteW_pow_m hm ha k (mem_ball_zero_iff.1 ξ.2.1)⟩
+      finiteBase_mem hm ha k ξ.property.2 (mem_ball_zero_iff.1 ξ.property.1)⟩, finiteW hm ha k ξ),
+    finiteW_pow_m hm ha k (mem_ball_zero_iff.1 ξ.property.1)⟩
 
 private lemma finitePunctureMap_injective (hm : 0 < m) (ha : Function.Injective a) (k : Fin N) :
     Function.Injective (finitePunctureMap hm ha k) := fun ξ₁ ξ₂ h ↦ by
-  have hz := congrArg (fun q : affineSuperelliptic m a ↦ (q.1.1 : ℂ)) h
+  have hz := congrArg (fun q : affineSuperelliptic m a ↦ (q.val.1 : ℂ)) h
   have hpow : (ξ₁ : ℂ) ^ m = (ξ₂ : ℂ) ^ m :=
     mul_left_cancel₀ (ofReal_ne_zero.2 (finiteRadius_pos ha).ne') (add_left_cancel hz)
-  have hw := congrArg (fun q : affineSuperelliptic m a ↦ q.1.2) h
+  have hw := congrArg (fun q : affineSuperelliptic m a ↦ q.val.2) h
   simp only [finitePunctureMap, finiteW, hpow] at hw
   exact Subtype.ext (mul_right_cancel₀ (finiteBranchCoeff_ne_zero hm ha k)
     (mul_right_cancel₀ (Finset.prod_ne_zero_iff.2 fun _ _ ↦ Complex.exp_ne_zero _) hw))
@@ -389,8 +393,8 @@ private lemma inftyW_pow_m (hm : 0 < m) (a : Fin N → ℂ) (α : Fin (Nat.gcd m
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
   have hRm : Complex.exp ((N : ℂ) / m * Complex.log (inftyRadius a : ℂ)) ^ m =
       (inftyRadius a : ℂ) ^ N := by
-    rw [← Complex.exp_nat_mul, show (m : ℂ) * ((N : ℂ) / m * Complex.log (inftyRadius a : ℂ)) =
-      (N : ℂ) * Complex.log (inftyRadius a : ℂ) by field_simp, Complex.exp_nat_mul,
+    rw [← exp_natCast_mul, show (m : ℂ) * ((N : ℂ) / m * Complex.log (inftyRadius a : ℂ)) =
+      (N : ℂ) * Complex.log (inftyRadius a : ℂ) by field_simp, exp_natCast_mul,
       Complex.exp_log (ofReal_ne_zero.2 (inftyRadius_pos a).ne')]
   have hξm : (ξ ^ (-(↑(N / Nat.gcd m N) : ℤ))) ^ m = (ξ ^ (m / Nat.gcd m N))⁻¹ ^ N := by
     rw [← zpow_natCast, ← zpow_mul, neg_mul, ← Nat.cast_mul, mul_comm (N / Nat.gcd m N),
@@ -421,8 +425,8 @@ private lemma analyticOnNhd_inftyHolFactor (a : Fin N → ℂ) (α : Fin (Nat.gc
 private def inftyPunctureMap (hm : 0 < m) (a : Fin N → ℂ) (α : Fin (Nat.gcd m N)) (ξ : 𝔻*) :
     affineSuperelliptic m a :=
   ⟨(⟨(inftyRadius a : ℂ) / (ξ : ℂ) ^ (m / Nat.gcd m N),
-      inftyBase_mem hm a ξ.2.2 (mem_ball_zero_iff.1 ξ.2.1)⟩, inftyW m N a α ξ),
-    inftyW_pow_m hm a α ξ.2.2 (mem_ball_zero_iff.1 ξ.2.1)⟩
+      inftyBase_mem hm a ξ.property.2 (mem_ball_zero_iff.1 ξ.property.1)⟩, inftyW m N a α ξ),
+    inftyW_pow_m hm a α ξ.property.2 (mem_ball_zero_iff.1 ξ.property.1)⟩
 
 private lemma inftyPunctureMap_eq_imp (hm : 0 < m) {α₁ α₂ : Fin (Nat.gcd m N)} {ξ₁ ξ₂ : 𝔻*}
     (h : inftyPunctureMap hm a α₁ ξ₁ = inftyPunctureMap hm a α₂ ξ₂) : α₁ = α₂ ∧ ξ₁ = ξ₂ := by
@@ -433,16 +437,16 @@ private lemma inftyPunctureMap_eq_imp (hm : 0 < m) {α₁ α₂ : Fin (Nat.gcd m
   have hpow : (ξ₁ : ℂ) ^ m₁ = (ξ₂ : ℂ) ^ m₁ := by
     simpa [inftyPunctureMap, div_div_cancel₀ hR0] using
       congrArg (fun z ↦ (inftyRadius a : ℂ) / z)
-        (congrArg (fun q : affineSuperelliptic m a ↦ (q.1.1 : ℂ)) h)
-  let u : ℂˣ := Units.mk0 ((ξ₂ : ℂ) / ξ₁) (div_ne_zero ξ₂.2.2 ξ₁.2.2)
+        (congrArg (fun q : affineSuperelliptic m a ↦ (q.val.1 : ℂ)) h)
+  let u : ℂˣ := Units.mk0 ((ξ₂ : ℂ) / ξ₁) (div_ne_zero ξ₂.property.2 ξ₁.property.2)
   have : NeZero m₁ := ⟨hm₁pos.ne'⟩
   obtain ⟨k, hkm₁, hk⟩ := (Complex.mem_rootsOfUnity m₁ u).1 (by
-    rw [mem_rootsOfUnity', Units.val_mk0, div_pow, hpow, div_self (pow_ne_zero _ ξ₂.2.2)])
+    rw [mem_rootsOfUnity', Units.val_mk0, div_pow, hpow, div_self (pow_ne_zero _ ξ₂.property.2)])
   let ζ₀ := Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / m₁)
   have hξ₂ : (ξ₂ : ℂ) = ζ₀ * (ξ₁ : ℂ) := by
     rw [show ζ₀ = (u : ℂ) by dsimp only [ζ₀]; rw [← hk, mul_div_assoc]]
-    exact (div_mul_cancel₀ (ξ₂ : ℂ) ξ₁.2.2).symm
-  have hw := congrArg (fun q : affineSuperelliptic m a ↦ q.1.2) h
+    exact (div_mul_cancel₀ (ξ₂ : ℂ) ξ₁.property.2).symm
+  have hw := congrArg (fun q : affineSuperelliptic m a ↦ q.val.2) h
   dsimp only [inftyPunctureMap] at hw
   rw [inftyW_eq, inftyW_eq, ← hpow, hξ₂, mul_zpow] at hw
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
@@ -452,7 +456,7 @@ private lemma inftyPunctureMap_eq_imp (hm : 0 < m) {α₁ α₂ : Fin (Nat.gcd m
   have hp : Complex.exp ((N : ℂ) / m * Complex.log (inftyRadius a : ℂ)) * (ξ₁ : ℂ) ^ (-(N₁ : ℤ)) *
       ∏ h : Fin N, Complex.exp ((1 / (m : ℂ)) *
         Complex.log (1 - a h / (inftyRadius a : ℂ) * (ξ₁ : ℂ) ^ m₁)) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero _ ξ₁.2.2))
+    mul_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero _ ξ₁.property.2))
       (Finset.prod_ne_zero_iff.2 fun _ _ ↦ Complex.exp_ne_zero _)
   have hcancel : Complex.exp (2 * Real.pi * Complex.I * (α₁ : ℂ) / m) =
       Complex.exp (2 * Real.pi * Complex.I * (α₂ : ℂ) / m) * ζ₀ ^ (-(N₁ : ℤ)) :=
@@ -461,7 +465,7 @@ private lemma inftyPunctureMap_eq_imp (hm : 0 < m) {α₁ α₂ : Fin (Nat.gcd m
       Complex.exp (2 * Real.pi * Complex.I * (α₂ : ℂ) / m) := by
     have hL : Complex.exp (2 * Real.pi * Complex.I * (α₁ : ℂ) / m) * ζ₀ ^ N₁ =
         Complex.exp (2 * Real.pi * Complex.I * ((α₁ : ℤ) + (k : ℤ) * s * N₁ : ℤ) / m) := by
-      dsimp only [ζ₀]; rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+      dsimp only [ζ₀]; rw [← exp_natCast_mul, ← Complex.exp_add]
       congr 1; push_cast; field_simp; rw [← hgcd]; ring
     rw [← hL, hcancel, mul_assoc, ← zpow_natCast, ← zpow_add₀ (Complex.exp_ne_zero _),
       neg_add_cancel, zpow_zero, mul_one]
@@ -501,15 +505,15 @@ private lemma continuous_superellipticPunctureMap (hm : 0 < m) (hN : 0 < N)
     (ha : Function.Injective a) (i : Fin N ⊕ Fin (Nat.gcd m N)) :
     Continuous (superellipticPunctureMap hm hN ha i) := by
   rcases i with k | α
-  · exact ((continuous_const.add (continuous_const.mul (continuous_subtype_val.pow m))).subtype_mk
+  · exact ((continuous_const.add (continuous_const.mul (continuous_subtypeVal.pow m))).subtype_mk
       _).prodMk ((analyticOnNhd_finiteW hm ha k).continuousOn.comp_continuous
-        continuous_subtype_val fun ξ ↦ ξ.2.1) |>.subtype_mk _
-  · exact ((continuous_const.div (continuous_subtype_val.pow _)
-      fun ξ ↦ pow_ne_zero _ ξ.2.2).subtype_mk _).prodMk
+        continuous_subtypeVal fun ξ ↦ ξ.property.1) |>.subtype_mk _
+  · exact ((continuous_const.div (continuous_subtypeVal.pow _)
+      fun ξ ↦ pow_ne_zero _ ξ.property.2).subtype_mk _).prodMk
       ((continuous_iff_continuousAt.2 fun ξ ↦
-        (continuousAt_id.zpow₀ _ (Or.inl ξ.2.2)).comp continuous_subtype_val.continuousAt).mul
+        (continuousAt_id.zpow₀ _ (Or.inl ξ.property.2)).comp continuous_subtypeVal.continuousAt).mul
         ((analyticOnNhd_inftyHolFactor a α).continuousOn.comp_continuous
-          continuous_subtype_val fun ξ ↦ ξ.2.1)) |>.subtype_mk _
+          continuous_subtypeVal fun ξ ↦ ξ.property.1)) |>.subtype_mk _
 
 private lemma isLocalHomeomorph_comp_puncturedDisc {g : ℂ → ℂ}
     (hg : ∀ z ∈ ball (0 : ℂ) 1 \ {0}, ∃ g' : ℂ, HasStrictDerivAt g g' z ∧ g' ≠ 0) :
@@ -520,7 +524,7 @@ private lemma isLocalHomeomorph_comp_puncturedDisc {g : ℂ → ℂ}
       hd'.toOpenPartialHomeomorph_coe.symm⟩
   exact isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.2
     (hgo.comp ((isOpen_ball.sdiff isClosed_singleton).isOpenEmbedding_subtypeVal.isLocalHomeomorph
-      |>.isLocalHomeomorphOn) fun w _ ↦ w.2)
+      |>.isLocalHomeomorphOn) fun w _ ↦ w.property)
 
 /-- Each puncture map `superellipticPunctureMap hm hN ha i` is an open embedding. -/
 theorem isOpenEmbedding_superellipticPunctureMap (hm : 0 < m) (hN : 0 < N)
@@ -556,10 +560,10 @@ theorem isOpenEmbedding_superellipticPunctureMap (hm : 0 < m) (hN : 0 < N)
 private lemma exists_finitePunctureMap_of_norm_sub_lt (hm : 0 < m) (hN : 0 < N)
     (ha : Function.Injective a) {q : affineSuperelliptic m a} {k : Fin N} {δ : ℝ}
     (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
-    (hz : ‖((q.1.1 : superellipticBase a) : ℂ) - a k‖ < finiteRadius ha * δ ^ m) :
+    (hz : ‖((q.val.1 : superellipticBase a) : ℂ) - a k‖ < finiteRadius ha * δ ^ m) :
     ∃ ξ : 𝔻*, ‖(ξ : ℂ)‖ < δ ∧ superellipticPunctureMap hm hN ha (Sum.inl k) ξ = q := by
-  let z : ℂ := (q.1.1 : ℂ)
-  have hzk : z - a k ≠ 0 := sub_ne_zero.2 fun h ↦ q.1.1.2 ⟨k, h.symm⟩
+  let z : ℂ := (q.val.1 : ℂ)
+  have hzk : z - a k ≠ 0 := sub_ne_zero.2 fun h ↦ q.val.1.property ⟨k, h.symm⟩
   have hr0 : (finiteRadius ha : ℂ) ≠ 0 := ofReal_ne_zero.2 (finiteRadius_pos ha).ne'
   obtain ⟨ξ₀, hξ₀⟩ := IsAlgClosed.exists_pow_nat_eq ((z - a k) / finiteRadius ha) hm
   have hξ₀0 : ξ₀ ≠ 0 := fun h ↦ by
@@ -568,19 +572,19 @@ private lemma exists_finitePunctureMap_of_norm_sub_lt (hm : 0 < m) (hN : 0 < N)
     rw [← norm_pow, hξ₀, norm_div, Complex.norm_real, Real.norm_of_nonneg (finiteRadius_pos ha).le]
     exact (div_lt_iff₀ (finiteRadius_pos ha)).2 (by rwa [mul_comm])
   have hz_eq : a k + (finiteRadius ha : ℂ) * ξ₀ ^ m = z := by rw [hξ₀, mul_div_cancel₀ _ hr0]; ring
-  have hwm : finiteW hm ha k ξ₀ ^ m = q.1.2 ^ m := by
+  have hwm : finiteW hm ha k ξ₀ ^ m = q.val.2 ^ m := by
     rw [finiteW_pow_m hm ha k (hξ₀δ.trans_le hδ1), hz_eq]
-    exact (mem_affineSuperelliptic.1 q.2).symm
+    exact (mem_affineSuperelliptic.1 q.property).symm
   obtain ⟨η, hη⟩ := (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul hm.ne').1 hwm
   have : NeZero m := ⟨hm.ne'⟩
-  have hη_norm : ‖((η : ℂˣ) : ℂ)‖ = 1 := Complex.norm_eq_one_of_mem_rootsOfUnity η.2
+  have hη_norm : ‖((η : ℂˣ) : ℂ)‖ = 1 := Complex.norm_eq_one_of_mem_rootsOfUnity η.property
   refine ⟨⟨((η : ℂˣ) : ℂ) * ξ₀, mem_ball_zero_iff.2 (by simpa [hη_norm] using hξ₀δ.trans_le hδ1),
     mul_ne_zero (η : ℂˣ).ne_zero hξ₀0⟩, by simpa [hη_norm] using hξ₀δ,
     Subtype.ext (Prod.ext (Subtype.ext ?_) ?_)⟩
   · dsimp only [superellipticPunctureMap, finitePunctureMap]
-    rw [mul_pow, (mem_rootsOfUnity' m _).1 η.2, one_mul, hz_eq]
+    rw [mul_pow, (mem_rootsOfUnity' m _).1 η.property, one_mul, hz_eq]
   · dsimp only [superellipticPunctureMap, finitePunctureMap, finiteW]
-    rw [mul_pow, (mem_rootsOfUnity' m _).1 η.2, one_mul,
+    rw [mul_pow, (mem_rootsOfUnity' m _).1 η.property, one_mul,
       show ((η : ℂˣ) : ℂ) * ξ₀ * finiteBranchCoeff hm ha k *
         ∏ h ∈ Finset.univ.erase k, Complex.exp ((1 / (m : ℂ)) *
           Complex.log (1 + (finiteRadius ha : ℂ) * ξ₀ ^ m / (a k - a h))) =
@@ -590,13 +594,13 @@ private lemma exists_finitePunctureMap_of_norm_sub_lt (hm : 0 < m) (hN : 0 < N)
 
 private lemma exists_inftyPunctureMap_of_lt_norm (hm : 0 < m) (hN : 0 < N)
     (ha : Function.Injective a) {q : affineSuperelliptic m a} {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
-    (hz : inftyRadius a / δ ^ (m / Nat.gcd m N) < ‖((q.1.1 : superellipticBase a) : ℂ)‖) :
+    (hz : inftyRadius a / δ ^ (m / Nat.gcd m N) < ‖((q.val.1 : superellipticBase a) : ℂ)‖) :
     ∃ α : Fin (Nat.gcd m N), ∃ ξ : 𝔻*,
       ‖(ξ : ℂ)‖ < δ ∧ superellipticPunctureMap hm hN ha (Sum.inr α) ξ = q := by
   let s := Nat.gcd m N; let m₁ := m / s; let N₁ := N / s
   have hspos : 0 < s := Nat.gcd_pos_of_pos_left N hm
   have hm₁pos : 0 < m₁ := m₁_pos hm N
-  let z : ℂ := (q.1.1 : ℂ)
+  let z : ℂ := (q.val.1 : ℂ)
   have hzR : inftyRadius a < ‖z‖ :=
     lt_of_le_of_lt (le_div_self (inftyRadius_pos a).le (pow_pos hδ0 m₁) (pow_le_one₀ hδ0.le hδ1)) hz
   have hz0 : z ≠ 0 := norm_pos_iff.1 ((inftyRadius_pos a).trans hzR)
@@ -609,11 +613,11 @@ private lemma exists_inftyPunctureMap_of_lt_norm (hm : 0 < m) (hN : 0 < N)
       Real.norm_of_nonneg (inftyRadius_pos a).le, div_lt_iff₀ (norm_pos_iff.2 hz0)]
     linarith [(div_lt_iff₀ (pow_pos hδ0 m₁)).1 hz]
   have hz_eq : (inftyRadius a : ℂ) / ξ₀ ^ m₁ = z := by rw [hξ₀, div_div_cancel₀ hR0]
-  have hwm : inftyW m N a ⟨0, hspos⟩ ξ₀ ^ m = q.1.2 ^ m := by
+  have hwm : inftyW m N a ⟨0, hspos⟩ ξ₀ ^ m = q.val.2 ^ m := by
     rw [inftyW_pow_m hm a ⟨0, hspos⟩ hξ₀0 (hξ₀δ.trans_le hδ1), hz_eq]
-    exact (mem_affineSuperelliptic.1 q.2).symm
+    exact (mem_affineSuperelliptic.1 q.property).symm
   obtain ⟨η, hη⟩ := (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul hm.ne').1 hwm
-  have : NeZero m := ⟨hm.ne'⟩; obtain ⟨j, _, hj⟩ := (Complex.mem_rootsOfUnity m η).1 η.2
+  have : NeZero m := ⟨hm.ne'⟩; obtain ⟨j, _, hj⟩ := (Complex.mem_rootsOfUnity m η).1 η.property
   have hη_val : ((η : ℂˣ) : ℂ) = Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / m) := by
     rw [← hj, mul_div_assoc]
   let α : Fin s := ⟨j % s, Nat.mod_lt j hspos⟩; have : NeZero m₁ := ⟨hm₁pos.ne'⟩
@@ -647,7 +651,7 @@ private lemma exists_inftyPunctureMap_of_lt_norm (hm : 0 < m) (hN : 0 < N)
         Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / m) := by
       rw [show ζ₀ ^ (-(N₁ : ℤ)) =
           Complex.exp (-((k : ℂ) * N₁ * s * (2 * Real.pi * Complex.I) / m)) by
-        dsimp only [ζ₀]; rw [← Complex.exp_int_mul]; congr 1; push_cast; field_simp
+        dsimp only [ζ₀]; rw [← exp_intCast_mul]; congr 1; push_cast; field_simp
         rw [← hgcd]; ring, ← Complex.exp_add]
       have hexp : 2 * Real.pi * Complex.I * (α : ℂ) / m +
           -((k : ℂ) * N₁ * s * (2 * Real.pi * Complex.I) / m) =
@@ -679,11 +683,12 @@ private lemma finite_infty_norm_disjoint (hm : 0 < m) (ha : Function.Injective a
   have hm₁ := m₁_pos hm N
   have hbig : inftyRadius a < ‖(inftyRadius a : ℂ) / (ξ₂ : ℂ) ^ (m / Nat.gcd m N)‖ := by
     rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (inftyRadius_pos a).le, norm_pow,
-      lt_div_iff₀ (pow_pos (norm_pos_iff.2 ξ₂.2.2) _)]
+      lt_div_iff₀ (pow_pos (norm_pos_iff.2 ξ₂.property.2) _)]
     exact mul_lt_of_lt_one_right (inftyRadius_pos a)
-      (pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 ξ₂.2.1) hm₁.ne')
+      (pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 ξ₂.property.1) hm₁.ne')
   have hsmall : ‖a k + (finiteRadius ha : ℂ) * (ξ₁ : ℂ) ^ m‖ ≤ inftyRadius a := by
-    have h1 : ‖(ξ₁ : ℂ)‖ ^ m ≤ 1 := pow_le_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 ξ₁.2.1).le
+    have h1 : ‖(ξ₁ : ℂ)‖ ^ m ≤ 1 :=
+      pow_le_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 ξ₁.property.1).le
     have hle := (norm_add_le (a k) ((finiteRadius ha : ℂ) * (ξ₁ : ℂ) ^ m)).trans (by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (finiteRadius_pos ha).le, norm_pow])
     nlinarith [finiteRadius_pos ha, finiteRadius_le_one ha, norm_add_two_lt_inftyRadius a k]
@@ -698,20 +703,20 @@ private lemma disjoint_range_superellipticPunctureMap (hm : 0 < m) (hN : 0 < N)
   · have hk : k₁ ≠ k₂ := fun h ↦ hij (congrArg Sum.inl h)
     have hz : a k₂ + (finiteRadius ha : ℂ) * (ξ₂ : ℂ) ^ m =
         a k₁ + (finiteRadius ha : ℂ) * (ξ₁ : ℂ) ^ m :=
-      congrArg (fun p : affineSuperelliptic m a ↦ (p.1.1 : ℂ)) hq
+      congrArg (fun p : affineSuperelliptic m a ↦ (p.val.1 : ℂ)) hq
     have hfin (k : Fin N) (ξ : 𝔻*) : ‖(finiteRadius ha : ℂ) * (ξ : ℂ) ^ m‖ < finiteRadius ha := by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (finiteRadius_pos ha).le, norm_pow]
       exact mul_lt_of_lt_one_right (finiteRadius_pos ha)
-        (pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 ξ.2.1) hm.ne')
+        (pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 ξ.property.1) hm.ne')
     have htri : ‖a k₁ - a k₂‖ ≤ ‖(finiteRadius ha : ℂ) * (ξ₂ : ℂ) ^ m‖ +
         ‖(finiteRadius ha : ℂ) * (ξ₁ : ℂ) ^ m‖ :=
       (show a k₁ - a k₂ = (finiteRadius ha : ℂ) * (ξ₂ : ℂ) ^ m -
         (finiteRadius ha : ℂ) * (ξ₁ : ℂ) ^ m by linear_combination -hz) ▸ norm_sub_le _ _
     linarith [two_mul_finiteRadius_lt ha hk, hfin k₁ ξ₁, hfin k₂ ξ₂]
   · exact finite_infty_norm_disjoint hm ha k₁ ξ₁ ξ₂
-      (congrArg (fun p : affineSuperelliptic m a ↦ (p.1.1 : ℂ)) hq.symm)
+      (congrArg (fun p : affineSuperelliptic m a ↦ (p.val.1 : ℂ)) hq.symm)
   · exact finite_infty_norm_disjoint hm ha k₂ ξ₂ ξ₁
-      (congrArg (fun p : affineSuperelliptic m a ↦ (p.1.1 : ℂ)) hq)
+      (congrArg (fun p : affineSuperelliptic m a ↦ (p.val.1 : ℂ)) hq)
   · exact hij (congrArg Sum.inr (inftyPunctureMap_eq_imp hm hq.symm).1)
 
 private lemma pathConnectedSpace_affineSuperelliptic (hm : 0 < m) (hN : 0 < N)
@@ -728,10 +733,10 @@ private lemma pathConnectedSpace_affineSuperelliptic (hm : 0 < m) (hN : 0 < N)
     have hcov := isCoveringMap_affineSuperellipticProj (m := m) (a := a) hm
     let Γ := hcov.liftPath γ.toContinuousMap q γ.source
     have hΓ_join : Joined q (Γ 1) := ⟨⟨Γ, hcov.liftPath_zero γ.toContinuousMap q γ.source, rfl⟩⟩
-    have hproj_eq : ((Γ 1).1.1 : ℂ) = a k₀ + (finiteRadius ha : ℂ) * (1 / 2 : ℂ) ^ m :=
+    have hproj_eq : ((Γ 1).val.1 : ℂ) = a k₀ + (finiteRadius ha : ℂ) * (1 / 2 : ℂ) ^ m :=
       congrArg Subtype.val
         ((congrFun (hcov.liftPath_lifts γ.toContinuousMap q γ.source) 1).trans γ.target)
-    have hz_small : ‖((Γ 1).1.1 : ℂ) - a k₀‖ < finiteRadius ha * (1 : ℝ) ^ m := by
+    have hz_small : ‖((Γ 1).val.1 : ℂ) - a k₀‖ < finiteRadius ha * (1 : ℝ) ^ m := by
       rw [hproj_eq, add_sub_cancel_left, one_pow, mul_one, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg (finiteRadius_pos ha).le, norm_pow]
       exact mul_lt_of_lt_one_right (finiteRadius_pos ha)
@@ -764,41 +769,41 @@ instance instT2SpaceSuperellipticSurface (hm : 0 < m) (hN : 0 < N) (ha : Functio
       (disjoint_range_superellipticPunctureMap hm hN ha hij)
       Filter.range_mem_map Filter.range_mem_map)
   rcases i with k | α
-  · refine Filter.disjoint_of_map (f := fun p : affineSuperelliptic m a ↦ (p.1.1 : ℂ)) ?_
+  · refine Filter.disjoint_of_map (f := fun p : affineSuperelliptic m a ↦ (p.val.1 : ℂ)) ?_
     rw [Filter.map_map]
-    have htend_q : Tendsto (fun p : affineSuperelliptic m a ↦ (p.1.1 : ℂ)) (𝓝 q)
-        (𝓝 (q.1.1 : ℂ)) :=
-      (continuous_subtype_val.comp
-        (continuous_fst.comp continuous_subtype_val)).continuousAt.tendsto
-    have htend_end : Tendsto ((fun p : affineSuperelliptic m a ↦ (p.1.1 : ℂ)) ∘
+    have htend_q : Tendsto (fun p : affineSuperelliptic m a ↦ (p.val.1 : ℂ)) (𝓝 q)
+        (𝓝 (q.val.1 : ℂ)) :=
+      (continuous_subtypeVal.comp
+        (continuous_fst.comp continuous_subtypeVal)).continuousAt.tendsto
+    have htend_end : Tendsto ((fun p : affineSuperelliptic m a ↦ (p.val.1 : ℂ)) ∘
         superellipticPunctureMap hm hN ha (Sum.inl k)) (comap (↑) (𝓝 (0 : ℂ))) (𝓝 (a k)) := by
       have hc : ContinuousAt (fun z : ℂ ↦ a k + (finiteRadius ha : ℂ) * z ^ m) 0 := by fun_prop
       simpa [hm.ne', Function.comp_def, superellipticPunctureMap, finitePunctureMap] using
         hc.tendsto.comp tendsto_comap
-    exact (disjoint_nhds_nhds.2 fun h ↦ q.1.1.2 ⟨k, h.symm⟩).mono htend_q htend_end
-  · refine Filter.disjoint_of_map (f := fun p : affineSuperelliptic m a ↦ ‖(p.1.1 : ℂ)‖) ?_
+    exact (disjoint_nhds_nhds.2 fun h ↦ q.val.1.property ⟨k, h.symm⟩).mono htend_q htend_end
+  · refine Filter.disjoint_of_map (f := fun p : affineSuperelliptic m a ↦ ‖(p.val.1 : ℂ)‖) ?_
     rw [Filter.map_map]
-    have hq_mem : Iio (‖(q.1.1 : ℂ)‖ + 1) ∈
-        Filter.map (fun p : affineSuperelliptic m a ↦ ‖(p.1.1 : ℂ)‖) (𝓝 q) :=
-      (continuous_subtype_val.comp
-        (continuous_fst.comp continuous_subtype_val)).norm.continuousAt.preimage_mem_nhds
+    have hq_mem : Iio (‖(q.val.1 : ℂ)‖ + 1) ∈
+        Filter.map (fun p : affineSuperelliptic m a ↦ ‖(p.val.1 : ℂ)‖) (𝓝 q) :=
+      (continuous_subtypeVal.comp
+        (continuous_fst.comp continuous_subtypeVal)).norm.continuousAt.preimage_mem_nhds
         (isOpen_Iio.mem_nhds (lt_add_one _))
-    have hm₁ := m₁_pos hm N; let δ : ℝ := min (1 / 2) (inftyRadius a / (‖(q.1.1 : ℂ)‖ + 2))
-    have hend_mem : Ioi (‖(q.1.1 : ℂ)‖ + 1) ∈
-        Filter.map ((fun p : affineSuperelliptic m a ↦ ‖(p.1.1 : ℂ)‖) ∘
+    have hm₁ := m₁_pos hm N; let δ : ℝ := min (1 / 2) (inftyRadius a / (‖(q.val.1 : ℂ)‖ + 2))
+    have hend_mem : Ioi (‖(q.val.1 : ℂ)‖ + 1) ∈
+        Filter.map ((fun p : affineSuperelliptic m a ↦ ‖(p.val.1 : ℂ)‖) ∘
           superellipticPunctureMap hm hN ha (Sum.inr α)) (comap (↑) (𝓝 (0 : ℂ))) := by
       refine Filter.mem_map.2 (Filter.mem_comap.2 ⟨ball (0 : ℂ) δ,
         ball_mem_nhds 0 (lt_min (by norm_num) (div_pos (inftyRadius_pos a) (by positivity))),
         fun ξ hξ ↦ ?_⟩)
       rw [mem_preimage, mem_ball_zero_iff] at hξ
-      have hξδ : ‖(ξ : ℂ)‖ < inftyRadius a / (‖(q.1.1 : ℂ)‖ + 2) := hξ.trans_le (min_le_right _ _)
+      have hξδ : ‖(ξ : ℂ)‖ < inftyRadius a / (‖(q.val.1 : ℂ)‖ + 2) := hξ.trans_le (min_le_right _ _)
       have hpow_le : ‖(ξ : ℂ)‖ ^ (m / Nat.gcd m N) ≤ ‖(ξ : ℂ)‖ := pow_le_of_le_one
         (norm_nonneg _) (hξ.trans_le ((min_le_left _ _).trans (by norm_num))).le hm₁.ne'
-      have hdiv : ‖(q.1.1 : ℂ)‖ + 2 ≤ inftyRadius a / ‖(ξ : ℂ)‖ ^ (m / Nat.gcd m N) := by
-        rw [le_div_iff₀ (pow_pos (norm_pos_iff.2 ξ.2.2) _)]
-        calc (‖(q.1.1 : ℂ)‖ + 2) * ‖(ξ : ℂ)‖ ^ (m / Nat.gcd m N)
-            ≤ (‖(q.1.1 : ℂ)‖ + 2) * ‖(ξ : ℂ)‖ := mul_le_mul_of_nonneg_left hpow_le (by positivity)
-          _ ≤ (‖(q.1.1 : ℂ)‖ + 2) * (inftyRadius a / (‖(q.1.1 : ℂ)‖ + 2)) :=
+      have hdiv : ‖(q.val.1 : ℂ)‖ + 2 ≤ inftyRadius a / ‖(ξ : ℂ)‖ ^ (m / Nat.gcd m N) := by
+        rw [le_div_iff₀ (pow_pos (norm_pos_iff.2 ξ.property.2) _)]
+        calc (‖(q.val.1 : ℂ)‖ + 2) * ‖(ξ : ℂ)‖ ^ (m / Nat.gcd m N)
+            ≤ (‖(q.val.1 : ℂ)‖ + 2) * ‖(ξ : ℂ)‖ := mul_le_mul_of_nonneg_left hpow_le (by positivity)
+          _ ≤ (‖(q.val.1 : ℂ)‖ + 2) * (inftyRadius a / (‖(q.val.1 : ℂ)‖ + 2)) :=
               mul_le_mul_of_nonneg_left hξδ.le (by positivity)
           _ = inftyRadius a := mul_div_cancel₀ _ (by positivity)
       simp only [mem_preimage, Function.comp_def, mem_Ioi, superellipticPunctureMap,
@@ -815,7 +820,7 @@ instance instCompactSpaceSuperellipticSurface (hm : 0 < m) (hN : 0 < N)
     (r := 1 / 2) (by norm_num) ?_
   let r := finiteRadius ha; let R := inftyRadius a
   let m₁ := m / Nat.gcd m N; let M : ℝ := max 1 ((R * 2 ^ m₁ + R) ^ N)
-  let toProd : affineSuperelliptic m a → ℂ × ℂ := fun q ↦ ((q.1.1 : ℂ), q.1.2)
+  let toProd : affineSuperelliptic m a → ℂ × ℂ := fun q ↦ ((q.val.1 : ℂ), q.val.2)
   have htoProd : IsEmbedding toProd :=
     (IsEmbedding.subtypeVal.prodMap .id).comp IsEmbedding.subtypeVal
   let C : Set (ℂ × ℂ) := {p : ℂ × ℂ | ‖p.1‖ ≤ R * 2 ^ m₁ ∧ ‖p.2‖ ≤ M ∧
@@ -841,32 +846,32 @@ instance instCompactSpaceSuperellipticSurface (hm : 0 < m) (hN : 0 < N)
   have hU_open : IsOpen (⋃ i, superellipticPunctureMap hm hN ha i ''
       {w : 𝔻* | ‖(w : ℂ)‖ < 1 / 2}) :=
     isOpen_iUnion fun i ↦ (isOpenEmbedding_superellipticPunctureMap hm hN ha i).isOpenMap _
-      (isOpen_lt continuous_subtype_val.norm continuous_const)
+      (isOpen_lt continuous_subtypeVal.norm continuous_const)
   refine (htoProd.isInducing.isCompact_preimage' hC_compact hC_sub).of_isClosed_subset
     hU_open.isClosed_compl fun q hq ↦ ?_
-  have hz_low : ∀ k : Fin N, r * (1 / 2 : ℝ) ^ m ≤ ‖(q.1.1 : ℂ) - a k‖ := fun k ↦ by
+  have hz_low : ∀ k : Fin N, r * (1 / 2 : ℝ) ^ m ≤ ‖(q.val.1 : ℂ) - a k‖ := fun k ↦ by
     by_contra! hlt
     obtain ⟨ξ, hξ, rfl⟩ :=
       exists_finitePunctureMap_of_norm_sub_lt hm hN ha (by norm_num) (by norm_num) hlt
     exact hq (mem_iUnion.2 ⟨Sum.inl k, ξ, hξ, rfl⟩)
-  have hz_up : ‖(q.1.1 : ℂ)‖ ≤ R * 2 ^ m₁ := by
+  have hz_up : ‖(q.val.1 : ℂ)‖ ≤ R * 2 ^ m₁ := by
     by_contra! hgt
     obtain ⟨α, ξ, hξ, rfl⟩ := exists_inftyPunctureMap_of_lt_norm hm hN ha (q := q) (δ := 1 / 2)
       (by norm_num) (by norm_num) (by rwa [one_div, inv_pow, div_inv_eq_mul])
     exact hq (mem_iUnion.2 ⟨Sum.inr α, ξ, hξ, rfl⟩)
-  have hw_up : ‖q.1.2‖ ≤ M := by
+  have hw_up : ‖q.val.2‖ ≤ M := by
     by_contra! hgt
-    have hw1 : 1 < ‖q.1.2‖ := (le_max_left 1 _).trans_lt hgt
-    have hwm_ge : ‖q.1.2‖ ≤ ‖q.1.2‖ ^ m := le_self_pow₀ hw1.le hm.ne'
-    have hwm_le : ‖q.1.2‖ ^ m ≤ (R * 2 ^ m₁ + R) ^ N := by
-      rw [← norm_pow, mem_affineSuperelliptic.1 q.2, norm_prod]
-      calc ∏ i : Fin N, ‖(q.1.1 : ℂ) - a i‖
+    have hw1 : 1 < ‖q.val.2‖ := (le_max_left 1 _).trans_lt hgt
+    have hwm_ge : ‖q.val.2‖ ≤ ‖q.val.2‖ ^ m := le_self_pow₀ hw1.le hm.ne'
+    have hwm_le : ‖q.val.2‖ ^ m ≤ (R * 2 ^ m₁ + R) ^ N := by
+      rw [← norm_pow, mem_affineSuperelliptic.1 q.property, norm_prod]
+      calc ∏ i : Fin N, ‖(q.val.1 : ℂ) - a i‖
           ≤ ∏ _i : Fin N, (R * 2 ^ m₁ + R) := Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
-              fun i _ ↦ (norm_sub_le (q.1.1 : ℂ) (a i)).trans
+              fun i _ ↦ (norm_sub_le (q.val.1 : ℂ) (a i)).trans
                 (add_le_add hz_up (by linarith [norm_add_two_lt_inftyRadius a i]))
         _ = (R * 2 ^ m₁ + R) ^ N := by rw [Finset.prod_const, Finset.card_fin]
     linarith [le_max_right (1 : ℝ) ((R * 2 ^ m₁ + R) ^ N)]
-  exact ⟨hz_up, hw_up, hz_low, mem_affineSuperelliptic.1 q.2⟩
+  exact ⟨hz_up, hw_up, hz_low, mem_affineSuperelliptic.1 q.property⟩
 
 /-- `SuperellipticSurface hm hN ha` is connected. -/
 instance instConnectedSpaceSuperellipticSurface (hm : 0 < m) (hN : 0 < N)
@@ -1059,15 +1064,15 @@ variable {m N : ℕ} {a : Fin N → ℂ} {hm : 0 < m} {hN : 0 < N} {ha : Functio
 
 /-- Base coordinate `ζ` on `SuperellipticSurface hm hN ha` (`0` totalized at `inftyPt α`). -/
 def zeta : SuperellipticSurface hm hN ha → ℂ :=
-  TauCeti.PunctureFilling.extend (fun q : affineSuperelliptic m a ↦ (q.1.1 : ℂ))
+  TauCeti.PunctureFilling.extend (fun q : affineSuperelliptic m a ↦ (q.val.1 : ℂ))
     (Sum.elim a fun _ ↦ 0)
 
 /-- Algebraic radical coordinate `w` on `SuperellipticSurface hm hN ha` (`0` at punctures). -/
 def wFun : SuperellipticSurface hm hN ha → ℂ :=
-  TauCeti.PunctureFilling.extend (fun q : affineSuperelliptic m a ↦ q.1.2) (fun _ ↦ 0)
+  TauCeti.PunctureFilling.extend (fun q : affineSuperelliptic m a ↦ q.val.2) (fun _ ↦ 0)
 
 @[simp] theorem zeta_affineIncl (q : affineSuperelliptic m a) :
-    zeta (affineIncl hm hN ha q) = (q.1.1 : ℂ) := by
+    zeta (affineIncl hm hN ha q) = (q.val.1 : ℂ) := by
   unfold zeta affineIncl; exact TauCeti.PunctureFilling.extend_incl _ _ q
 
 @[simp] theorem zeta_finiteBranchPt (k : Fin N) : zeta (finiteBranchPt hm hN ha k) = a k := by
@@ -1077,7 +1082,7 @@ def wFun : SuperellipticSurface hm hN ha → ℂ :=
   unfold zeta inftyPt; exact TauCeti.PunctureFilling.extend_center _ _ (Sum.inr α)
 
 @[simp] theorem wFun_affineIncl (q : affineSuperelliptic m a) :
-    wFun (affineIncl hm hN ha q) = q.1.2 := by
+    wFun (affineIncl hm hN ha q) = q.val.2 := by
   unfold wFun affineIncl; exact TauCeti.PunctureFilling.extend_incl _ _ q
 
 @[simp] theorem wFun_finiteBranchPt (k : Fin N) : wFun (finiteBranchPt hm hN ha k) = 0 := by
@@ -1088,18 +1093,19 @@ def wFun : SuperellipticSurface hm hN ha → ℂ :=
 
 theorem wFun_pow_m_affineIncl (q : affineSuperelliptic m a) :
     wFun (affineIncl hm hN ha q) ^ m = ∏ i : Fin N, (zeta (affineIncl hm hN ha q) - a i) := by
-  rw [wFun_affineIncl, zeta_affineIncl]; exact mem_affineSuperelliptic.1 q.2
+  rw [wFun_affineIncl, zeta_affineIncl]; exact mem_affineSuperelliptic.1 q.property
 
 theorem wFun_ne_zero_affineIncl (q : affineSuperelliptic m a) :
     wFun (affineIncl hm hN ha q) ≠ 0 := by
-  rw [wFun_affineIncl]; exact snd_ne_zero_of_mem_affineSuperelliptic hm q.2
+  rw [wFun_affineIncl]; exact snd_ne_zero_of_mem_affineSuperelliptic hm q.property
 
 theorem zeta_ne_a_affineIncl (q : affineSuperelliptic m a) (i : Fin N) :
     zeta (affineIncl hm hN ha q) ≠ a i := by
-  rw [zeta_affineIncl]; exact fun h ↦ q.1.1.2 ⟨i, h.symm⟩
+  rw [zeta_affineIncl]; exact fun h ↦ q.val.1.property ⟨i, h.symm⟩
 
 theorem zeta_affineIncl_mem_superellipticBase (q : affineSuperelliptic m a) :
-    zeta (affineIncl hm hN ha q) ∈ superellipticBase a := by rw [zeta_affineIncl]; exact q.1.1.2
+    zeta (affineIncl hm hN ha q) ∈ superellipticBase a := by
+      rw [zeta_affineIncl]; exact q.val.1.property
 
 @[simp] theorem chartAt_affineIncl_eq (q q' : affineSuperelliptic m a) :
     chartAt ℂ (affineIncl hm hN ha q) (affineIncl hm hN ha q') = zeta (affineIncl hm hN ha q') := by
@@ -1176,8 +1182,8 @@ theorem chartAt_inftyPt_symm_wFun (α : Fin (Nat.gcd m N)) {z : ℂ}
 private lemma continuousAt_wFun_affineIncl (q : affineSuperelliptic m a) :
     ContinuousAt (wFun : SuperellipticSurface hm hN ha → ℂ) (affineIncl hm hN ha q) := by
   rw [← (isOpenEmbedding_affineIncl hm hN ha).continuousAt_iff,
-    show wFun ∘ affineIncl hm hN ha = fun q' ↦ q'.1.2 from funext wFun_affineIncl]
-  exact (continuous_snd.comp continuous_subtype_val).continuousAt
+    show wFun ∘ affineIncl hm hN ha = fun q' ↦ q'.val.2 from funext wFun_affineIncl]
+  exact (continuous_snd.comp continuous_subtypeVal).continuousAt
 
 private lemma zeta_comp_chartAt_affineIncl_eventuallyEq (hm : 0 < m) (hN : 0 < N)
     (ha : Function.Injective a) (q : affineSuperelliptic m a) :
@@ -1197,9 +1203,9 @@ theorem mdifferentiableAt_zeta_affineIncl (q : affineSuperelliptic m a) :
       (affineIncl hm hN ha q) := by
   have hcont : ContinuousAt (zeta : SuperellipticSurface hm hN ha → ℂ) (affineIncl hm hN ha q) := by
     rw [← (isOpenEmbedding_affineIncl hm hN ha).continuousAt_iff,
-      show zeta ∘ affineIncl hm hN ha = fun q' ↦ (q'.1.1 : ℂ) from funext zeta_affineIncl]
-    exact (continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)).continuousAt
-  have hq0 : (chartAt ℂ (affineIncl hm hN ha q)).symm (q.1.1 : ℂ) = affineIncl hm hN ha q := by
+      show zeta ∘ affineIncl hm hN ha = fun q' ↦ (q'.val.1 : ℂ) from funext zeta_affineIncl]
+    exact (continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).continuousAt
+  have hq0 : (chartAt ℂ (affineIncl hm hN ha q)).symm (q.val.1 : ℂ) = affineIncl hm hN ha q := by
     simpa [chartAt_affineIncl_eq, zeta_affineIncl] using
       (chartAt ℂ (affineIncl hm hN ha q)).left_inv (mem_chart_source ℂ _)
   rw [mdifferentiableAt_iff]; refine ⟨hcont, ?_⟩
@@ -1248,7 +1254,7 @@ private lemma analyticAt_wFun_comp_chartAt_affineIncl (hm : 0 < m) (hN : 0 < N)
     simp only [F, derivative_sub, derivative_X_pow, derivative_C, sub_zero, eval_mul, eval_C,
       eval_pow, eval_X, Function.comp_apply, c.left_inv hcx, wFun_affineIncl]
     exact mul_ne_zero (Nat.cast_ne_zero.2 hm.ne')
-      (pow_ne_zero _ (snd_ne_zero_of_mem_affineSuperelliptic hm q.2))
+      (pow_ne_zero _ (snd_ne_zero_of_mem_affineSuperelliptic hm q.property))
   exact TauCeti.Polynomial.analyticAt_of_eventually_isRoot hF
     (.of_forall fun z ↦ (natDegree_X_pow_sub_C _).le) hcont hroot hsimple
 
@@ -1341,7 +1347,8 @@ private lemma sphereMap_zeta_finiteBranchPt (hm : 0 < m) (hN : 0 < N) (ha : Func
     (k : Fin N) : TauCeti.RiemannSurface.sphereMap (zeta : SuperellipticSurface hm hN ha → ℂ)
       (finiteBranchPt hm hN ha k) = (a k : OnePoint ℂ) := by
   rw [TauCeti.RiemannSurface.sphereMap_eq_coe_iff (meromorphicAt_zeta _),
-    ← TauCeti.tendsto_comp_chartAt_symm_nhdsNE_iff (H := ℂ), chartAt_finiteBranchPt_apply_center]
+    ← (chartAt ℂ (finiteBranchPt hm hN ha k)).tendsto_comp_symm_nhdsNE_iff (mem_chart_source ℂ _),
+    chartAt_finiteBranchPt_apply_center]
   have htend : Tendsto (fun z : ℂ ↦ a k + (finiteRadius ha : ℂ) * z ^ m) (𝓝[≠] 0) (𝓝 (a k)) := by
     have hc : ContinuousAt (fun z : ℂ ↦ a k + (finiteRadius ha : ℂ) * z ^ m) 0 := by fun_prop
     simpa [hm.ne'] using hc.tendsto.mono_left nhdsWithin_le_nhds
@@ -1367,7 +1374,7 @@ def zetaSphereMap (hm : 0 < m) (hN : 0 < N) (ha : Function.Injective a) :
       rw [sphereMap_zeta_finiteBranchPt, sphereMap_zeta_inftyPt]; exact OnePoint.coe_ne_infty _⟩
 
 @[simp] theorem zetaSphereMap_affineIncl (q : affineSuperelliptic m a) :
-    zetaSphereMap hm hN ha (affineIncl hm hN ha q) = ((q.1.1 : ℂ) : OnePoint ℂ) := by
+    zetaSphereMap hm hN ha (affineIncl hm hN ha q) = ((q.val.1 : ℂ) : OnePoint ℂ) := by
   rw [zetaSphereMap, TauCeti.RiemannSurface.FiniteHolomorphicMap.coe_ofMDifferentiable,
     TauCeti.RiemannSurface.sphereMap_of_continuousAt
       (mdifferentiableAt_zeta_affineIncl q).continuousAt, zeta_affineIncl]
@@ -1392,9 +1399,9 @@ theorem localMultiplicity_zetaSphereMap_affineIncl (q : affineSuperelliptic m a)
     zetaSphereMap_affineIncl, OnePoint.chartAt_coe, OnePoint.affineChart_coe,
     chartAt_affineIncl_eq, zeta_affineIncl]
   have hev : (fun z : ℂ ↦ OnePoint.affineChart
-      (zetaSphereMap hm hN ha ((chartAt ℂ (affineIncl hm hN ha q)).symm z)) - (q.1.1 : ℂ)) =ᶠ[
-      𝓝 (q.1.1 : ℂ)] fun z : ℂ ↦ z - (q.1.1 : ℂ) := by
-    have hmem : (q.1.1 : ℂ) ∈ (chartAt ℂ (affineIncl hm hN ha q)).target := by
+      (zetaSphereMap hm hN ha ((chartAt ℂ (affineIncl hm hN ha q)).symm z)) - (q.val.1 : ℂ)) =ᶠ[
+      𝓝 (q.val.1 : ℂ)] fun z : ℂ ↦ z - (q.val.1 : ℂ) := by
+    have hmem : (q.val.1 : ℂ) ∈ (chartAt ℂ (affineIncl hm hN ha q)).target := by
       have hsrc := (chartAt ℂ (affineIncl hm hN ha q)).map_source (mem_chart_source ℂ _)
       rwa [chartAt_affineIncl_eq, zeta_affineIncl] at hsrc
     filter_upwards [(chartAt ℂ (affineIncl hm hN ha q)).open_target.mem_nhds hmem] with z hz
@@ -1420,13 +1427,13 @@ theorem fiber_card_eq_m (hm : 0 < m) (hN : 0 < N) (ha : Function.Injective a) {z
       zeta_affineIncl _, mem_range_self _⟩
   have hbij : Function.Bijective fibMap := by
     refine ⟨fun ζ₁ ζ₂ h ↦ ?_, fun ⟨P, hzeta, q, hq⟩ ↦ ?_⟩
-    · have h2 := congrArg (fun q : affineSuperelliptic m a ↦ q.1.2)
+    · have h2 := congrArg (fun q : affineSuperelliptic m a ↦ q.val.2)
         (affineIncl_injective hm hN ha (congrArg Subtype.val h))
       dsimp only at h2; rw [rootsOfUnity.smul_eq_mul, rootsOfUnity.smul_eq_mul] at h2
       exact Subtype.ext (Units.ext (mul_right_cancel₀ hw₀0 h2))
     · subst hq; rw [zeta_affineIncl] at hzeta
       obtain ⟨ζ, hζ⟩ := (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul hm.ne').1
-        (by rw [hw₀, ← hzeta, ← mem_affineSuperelliptic.1 q.2] : w₀ ^ m = q.1.2 ^ m)
+        (by rw [hw₀, ← hzeta, ← mem_affineSuperelliptic.1 q.property] : w₀ ^ m = q.val.2 ^ m)
       exact ⟨ζ, Subtype.ext (congrArg (affineIncl hm hN ha)
         (Subtype.ext (Prod.ext (Subtype.ext hzeta.symm) hζ)))⟩
   have : NeZero m := ⟨hm.ne'⟩
@@ -1442,7 +1449,7 @@ theorem wFun_image_fiber_eq (hm : 0 < m) (hN : 0 < N) (ha : Function.Injective a
   ext w; simp only [mem_image, mem_ofPred_eq]; constructor
   · rintro ⟨P, ⟨hzeta, q, rfl⟩, rfl⟩; rw [zeta_affineIncl] at hzeta
     obtain ⟨ζ, hζ⟩ := (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul hm.ne').1
-      (by rw [hw₀, ← hzeta, ← mem_affineSuperelliptic.1 q.2] : w₀ ^ m = q.1.2 ^ m)
+      (by rw [hw₀, ← hzeta, ← mem_affineSuperelliptic.1 q.property] : w₀ ^ m = q.val.2 ^ m)
     exact ⟨ζ, by rw [← rootsOfUnity.smul_eq_mul, hζ, wFun_affineIncl]⟩
   · rintro ⟨ζ, rfl⟩
     refine ⟨affineIncl hm hN ha ⟨(⟨z, hz⟩, ζ • w₀), by

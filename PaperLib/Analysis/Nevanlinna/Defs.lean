@@ -6,8 +6,10 @@ public import PaperLib.NumberTheory.Analytic.LogarithmicMeasure
 import PaperLib.Analysis.MeromorphicDifference.CharacteristicShift
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Maximum Modulus, Lower Order, Nevanlinna Type, Deficiency, and Convergence Exponents
@@ -26,6 +28,12 @@ equivalences, and exponential/polynomial benchmarks for complex growth invariant
 * `MeasureTheory`: `hasFiniteLogMeasure_iff_lintegral_Ioi_one`,
   `hasFiniteLogMeasure_of_volume_lt_top`, `not_hasFiniteLogMeasure_iUnion_Ico`,
   `frequently_notMem_atTop_of_not_hasFiniteLogMeasure`.
+
+## References
+
+* Rachid Bellaama, Benharrat Belaïdi, *Lower Bound Estimates of the Order of Meromorphic
+  Solutions to Non-Homogeneous Linear Differential-Difference Equations*, arXiv:2106.00101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,7 +283,7 @@ private lemma exists_mem_sphere_mul_pow_eq (a : ℂ) {k : ℕ} (hk : 1 ≤ k) {r
   refine ⟨z, by rw [mem_sphere_zero_iff_norm]; simp [z, Complex.norm_exp_ofReal_mul_I,
     Real.norm_of_nonneg hr], ?_⟩
   have hpow : z ^ k = ((r ^ k : ℝ) : ℂ) * Complex.exp (((-Complex.arg a : ℝ) : ℂ) * Complex.I) := by
-    rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul, ← mul_assoc, ← Complex.ofReal_natCast,
+    rw [mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul, ← mul_assoc, ← Complex.ofReal_natCast,
       ← Complex.ofReal_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (by omega))]
   have harg : a * Complex.exp (((-Complex.arg a : ℝ) : ℂ) * Complex.I) = (‖a‖ : ℂ) := by
     conv_lhs => arg 1; rw [← Complex.norm_mul_exp_arg_mul_I a]
@@ -1432,7 +1440,7 @@ theorem characteristic_cexp_mul_pow (a : ℂ) {k : ℕ} (hk : 1 ≤ k) {r : ℝ}
       (‖a‖ * r ^ k) * max 0 (Real.cos (k * θ + Complex.arg a)) := fun θ ↦ by
     have hpow : circleMap 0 r θ ^ k =
         ((r ^ k : ℝ) : ℂ) * Complex.exp (((k * θ : ℝ) : ℂ) * Complex.I) := by
-      rw [circleMap, zero_add, mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]; congr 2
+      rw [circleMap, zero_add, mul_pow, ← Complex.ofReal_pow, ← Complex.exp_natCast_mul]; congr 2
       push_cast; ring
     have hprod : a * circleMap 0 r θ ^ k = ((‖a‖ * r ^ k : ℝ) : ℂ) *
         Complex.exp (((k * θ + Complex.arg a : ℝ) : ℂ) * Complex.I) := by

@@ -94,6 +94,8 @@ properties of frameproof and traceability codes", *IEEE Transactions on Informat
   traceability codes*, IEEE Trans. Inform. Theory 47 (2001), no. 3, 1042–1049.
 * M. Fernandez, J. Livieratos, and S. Martín, *Frameproof codes, separable codes and $B_2$ codes:
   Bounds and constructions*, Cryptogr. Commun. (2023), DOI `10.1007/s12095-023-00682-y`.
+* Mwawi M. Nyirenda, Siaw-Lynn Ng, Keith M. Martin, *A Combinatorial Model of Interference in
+  Frequency Hopping Schemes*, arXiv:1508.02570 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -58,9 +58,9 @@ maximal biquadratic SOS rank function `maxBiquadraticSosRank m n`:
 
 ## Source correspondence
 
-All labels below refer to Subsection `\label{sec:sos-biquadratic-rank}`:
-- `\label{sec:sos-biquadratic-rank}`: subsection umbrella for biquadratic SOS rank.
-- `\label{def:sos-biquadratic-rank}`: `Optimization.SumOfSquares.leftDeg`,
+All labels below refer to Subsection:
+- subsection umbrella for biquadratic SOS rank.
+- `Optimization.SumOfSquares.leftDeg`,
   `Optimization.SumOfSquares.rightDeg`, `Optimization.SumOfSquares.bilinearMonomial`,
   `Optimization.SumOfSquares.biquadMonomial`, `Optimization.SumOfSquares.IsBilinearFormPoly`,
   `Optimization.SumOfSquares.bilinearFormPoly`, `Optimization.SumOfSquares.bilinearFormCoeff`,
@@ -74,7 +74,7 @@ All labels below refer to Subsection `\label{sec:sos-biquadratic-rank}`:
   `Optimization.SumOfSquares.biquadraticSosRankOf`,
   `Optimization.SumOfSquares.biquadraticSosRankSet`,
   `Optimization.SumOfSquares.maxBiquadraticSosRank`.
-- `\label{prop:sos-biquadratic-bidegree}`:
+-
   `Optimization.SumOfSquares.bilinearMonomial_add_bilinearMonomial`,
   `Optimization.SumOfSquares.biquadMonomial_eq_iff`,
   `Optimization.SumOfSquares.isBilinearFormPoly_of_sum_sq_isBiquadraticFormPoly`,
@@ -87,7 +87,7 @@ All labels below refer to Subsection `\label{sec:sos-biquadratic-rank}`:
   `Optimization.SumOfSquares.coeff_biquadMonomial_same_row_sum_bilinearFormPoly_sq`,
   `Optimization.SumOfSquares.coeff_biquadMonomial_same_col_sum_bilinearFormPoly_sq`,
   `Optimization.SumOfSquares.coeff_biquadMonomial_nondeg_sum_bilinearFormPoly_sq`.
-- `\label{thm:sos-max-biquadratic-rank}`:
+-
   `Optimization.SumOfSquares.biquadraticSosRankOf_rename_sumMap_of_injective`,
   `Optimization.SumOfSquares.biquadraticSosRankOf_rename`,
   `Optimization.SumOfSquares.biquadraticSosRankOf_rename_sumComm`,
@@ -109,6 +109,11 @@ All labels below refer to Subsection `\label{sec:sos-biquadratic-rank}`:
   `Optimization.SumOfSquares.three_le_maxBiquadraticSosRank_two_two`,
   `Optimization.SumOfSquares.maxBiquadraticSosRank_two_two_le_four`,
   `Optimization.SumOfSquares.not_isSOSBiquadratic_neg_X_sq_mul_X_sq`.
+
+## References
+
+* Hanxin Liu, Yisheng Song, *New Bounds for Limited Zarankiewicz Numbers from $K_{5t}$ Blocks*,
+  arXiv:2609.07227 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,23 +248,22 @@ private lemma single_one_add_single_one_eq_iff {α : Type*} {a₁ a₂ b₁ b₂
   refine ⟨fun h ↦ ?_, ?_⟩
   · by_cases ha : a₁ = a₂
     · have h1 := h a₁
-      simp only [ha, Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte] at h1
-      by_cases hb1 : b₁ = a₂ <;> by_cases hb2 : b₂ = a₂ <;>
-        simp only [hb1, hb2, ↓reduceIte] at h1
-      · exact Or.inl ⟨ha.trans hb1.symm, hb2.symm⟩
+      simp only [ha, add_apply, Finsupp.single_apply, ↓reduceIte] at h1
+      split_ifs at h1 with hb1 hb2
+      · exact Or.inl ⟨ha.trans hb1, hb2⟩
       all_goals omega
     · have h1 := h a₁; have h2 := h a₂
-      simp only [Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, ha, Ne.symm ha] at h1 h2
-      by_cases hb1 : b₁ = a₁
-      · subst hb1; simp only [↓reduceIte, ha] at h1 h2
-        by_cases hb2 : b₂ = a₂
-        · exact Or.inl ⟨rfl, hb2.symm⟩
-        · simp only [hb2, ↓reduceIte] at h2; omega
-      · by_cases hb2 : b₂ = a₁
-        · subst hb2; simp only [hb1, ↓reduceIte, ha] at h1 h2
-          by_cases hb1' : b₁ = a₂
-          · exact Or.inr ⟨rfl, hb1'.symm⟩
-          · simp only [hb1', ↓reduceIte] at h2; omega
+      simp only [add_apply, Finsupp.single_apply, ↓reduceIte, ha, Ne.symm ha] at h1 h2
+      by_cases hb1 : a₁ = b₁
+      · subst hb1
+        by_cases hb2 : a₂ = b₂
+        · exact Or.inl ⟨rfl, hb2⟩
+        · simp only [Ne.symm ha, hb2, ↓reduceIte] at h2; omega
+      · by_cases hb2 : a₁ = b₂
+        · subst hb2
+          by_cases hb1' : a₂ = b₁
+          · exact Or.inr ⟨rfl, hb1'⟩
+          · simp only [Ne.symm ha, hb1', ↓reduceIte] at h2; omega
         · simp only [hb1, hb2, ↓reduceIte] at h1; omega
   · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) x
     · rfl
@@ -322,7 +326,7 @@ private lemma leftDeg_eq_two_imp {S' T' : Type*} {d : (S' ⊕ T') →₀ ℕ} (h
       obtain ⟨rfl, hd0⟩ | ⟨rfl, hd1⟩ : (b = 2 ∧ leftDeg d = 0) ∨ (b = 1 ∧ leftDeg d = 1) := by
         omega
       · refine ⟨i₀, i₀, fun i ↦ ?_⟩
-        simp only [Finsupp.add_apply, leftDeg_eq_zero_imp hd0 i, add_zero, Finsupp.single_apply]
+        simp only [add_apply, leftDeg_eq_zero_imp hd0 i, add_zero, Finsupp.single_apply]
         split_ifs <;> rfl
       · obtain ⟨i₂, hi₂⟩ := leftDeg_eq_one_imp hd1
         exact ⟨i₀, i₂, fun i ↦ by simp [hi₂ i]⟩
@@ -555,9 +559,9 @@ theorem isBilinearFormPoly_bilinearFormPoly (B : Matrix S T ℝ) :
   rw [Finset.sum_eq_single i₀]
   · rw [Finset.sum_eq_single j₀]
     · simp
-    · intro j _ hj; simp [hj]
+    · intro j _ hj; simp [hj.symm]
     · intro hj₀; exact absurd (Finset.mem_univ j₀) hj₀
-  · intro i _ hi; exact Finset.sum_eq_zero fun j _ ↦ by simp [hi]
+  · intro i _ hi; exact Finset.sum_eq_zero fun j _ ↦ by simp [hi.symm]
   · intro hi₀; exact absurd (Finset.mem_univ i₀) hi₀
 
 /-- Every bilinear form polynomial on finite index blocks `S` and `T` is reconstructed from its
@@ -645,7 +649,8 @@ private lemma coeff_biquadraticFormPoly_biquadMonomial [DecidableEq S] [Decidabl
             if (j = j₁ ∧ l = j₂) ∨ (j = j₂ ∧ l = j₁) then A i k j l else 0)
         else 0 := by
   rw [biquadraticFormPoly_eq_sum_monomial]
-  simp_rw [coeff_sum, coeff_monomial, biquadMonomial_eq_iff]
+  simp_rw [coeff_sum, coeff_monomial, eq_comm (a := biquadMonomial i₁ i₂ j₁ j₂),
+    biquadMonomial_eq_iff]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   by_cases hik : (i = i₁ ∧ k = i₂) ∨ (i = i₂ ∧ k = i₁) <;> simp [hik]
 
@@ -798,7 +803,7 @@ private lemma coeff_degFilter (deg : ((S ⊕ T) →₀ ℕ) → ℕ) (k : ℕ)
     (q : MvPolynomial (S ⊕ T) ℝ) (d : (S ⊕ T) →₀ ℕ) :
     (degFilter deg k q).coeff d = if deg d = k then q.coeff d else 0 := by
   classical
-  simp only [degFilter, coeff_sum, coeff_monomial, Finset.sum_ite_eq']
+  simp only [degFilter, coeff_sum, coeff_monomial, Finset.sum_ite_eq]
   by_cases hd : d ∈ q.support <;> simp_all [mem_support_iff]
 
 private lemma degFilter_sum {ι : Type*} (deg : ((S ⊕ T) →₀ ℕ) → ℕ) (k : ℕ)

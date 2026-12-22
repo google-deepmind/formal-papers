@@ -44,6 +44,11 @@ set `X` over a field `F`, following Stanley (1970) and Krylov–Tuganbaev (2023)
   `IncidenceAlgebra.innerAutSubgroup_sup_multAutSubgroup_normal`,
   `IncidenceAlgebra.isComplement'_innerOne_mult`, `IncidenceAlgebra.isComplement'_innerMult_order`,
   `IncidenceAlgebra.semidirectInnerOneMultEquiv`, `IncidenceAlgebra.semidirectAutEquiv`.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,8 +71,7 @@ def innerAut (v : (IncidenceAlgebra R X)ˣ) : IncidenceAlgebra R X ≃ₐ[R] Inc
   right_inv f := by simp [mul_assoc]
   map_mul' f g := by simp [mul_assoc]
   map_add' f g := by simp [mul_add, add_mul]
-  commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, Units.inv_mul]
+  map_smul' r f := by simp
 
 @[simp, grind =]
 theorem innerAut_apply (v : (IncidenceAlgebra R X)ˣ) (f : IncidenceAlgebra R X) :
@@ -568,13 +572,11 @@ noncomputable def MultiplicativeCocycle.toAlgEquiv (c : MultiplicativeCocycle F�
     ext a b hab
     rw [c.mulFun_apply _ hab, add_apply, add_apply, c.mulFun_apply _ hab, c.mulFun_apply _ hab,
       mul_add]
-  commutes' r := by
+  map_smul' r f := by
     ext a b hab
-    rw [c.mulFun_apply _ hab]
-    simp only [Algebra.algebraMap_eq_smul_one, constSMul_apply, one_apply]
-    by_cases heq : a = b
-    · subst heq; simp
-    · simp [heq]
+    rw [c.mulFun_apply _ hab, constSMul_apply, constSMul_apply, c.mulFun_apply _ hab, smul_eq_mul,
+      smul_eq_mul]
+    ring
 
 @[simp, grind =]
 theorem MultiplicativeCocycle.toAlgEquiv_apply (c : MultiplicativeCocycle Fˣ X)
@@ -599,18 +601,18 @@ theorem MultiplicativeCocycle.toAlgEquiv_mem_multAutSubgroup
 noncomputable def multAutToSystem (φ : multAutSubgroup F X) :
     MultiplicativeCocycle Fˣ X where
   val x y hxy :=
-    have hne : (φ.1 (@matrixUnit F X _ _ _ _ (Classical.decRel _) x y)) x y ≠ 0 := by
+    have hne : (φ.val (@matrixUnit F X _ _ _ _ (Classical.decRel _) x y)) x y ≠ 0 := by
       let : DecidableLE X := Classical.decRel _
       intro h0
-      have heq : φ.1 (matrixUnit F x y) = 0 := by
+      have heq : φ.val (matrixUnit F x y) = 0 := by
         ext a b _
         have hd := congrArg (fun u : IncidenceAlgebra F X ↦ u a b)
           (by calc
-            diagUnit F a * φ.1 (matrixUnit F x y) * diagUnit F b
-                = φ.1 (diagUnit F a) * φ.1 (matrixUnit F x y) * φ.1 (diagUnit F b) := by
-                  rw [(mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 a,
-                    (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 b]
-            _ = φ.1 (diagUnit F a * matrixUnit F x y * diagUnit F b) := by
+            diagUnit F a * φ.val (matrixUnit F x y) * diagUnit F b
+                = φ.val (diagUnit F a) * φ.val (matrixUnit F x y) * φ.val (diagUnit F b) := by
+                  rw [(mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property a,
+                    (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property b]
+            _ = φ.val (diagUnit F a * matrixUnit F x y * diagUnit F b) := by
                   rw [← map_mul, ← map_mul])
         rw [diagUnit_mul_apply_mul_diagUnit] at hd
         simp only [and_self, ↓reduceIte] at hd
@@ -627,32 +629,34 @@ noncomputable def multAutToSystem (φ : multAutSubgroup F X) :
             rw [diagUnit_mul_apply_mul_diagUnit, matrixUnit_apply]
             split_ifs <;> simp_all
           rw [hmu, map_zero]
-      have hinj := congrArg (fun u : IncidenceAlgebra F X ↦ (φ.1.symm u) x y) heq
+      have hinj := congrArg (fun u : IncidenceAlgebra F X ↦ (φ.val.symm u) x y) heq
       simp [hxy.le] at hinj
-    Units.mk0 ((φ.1 (@matrixUnit F X _ _ _ _ (Classical.decRel _) x y)) x y) hne
+    Units.mk0 ((φ.val (@matrixUnit F X _ _ _ _ (Classical.decRel _) x y)) x y) hne
   mul_lt x z y hxz hzy := by
     let : DecidableLE X := Classical.decRel _
     apply Units.ext
-    change (φ.1 (matrixUnit F x z)) x z * (φ.1 (matrixUnit F z y)) z y =
-      (φ.1 (matrixUnit F x y)) x y
+    change (φ.val (matrixUnit F x z)) x z * (φ.val (matrixUnit F z y)) z y =
+      (φ.val (matrixUnit F x y)) x y
     have hmul : matrixUnit F x z * matrixUnit F z y = matrixUnit F x y :=
       matrixUnit_mul_matrixUnit_of_le hxz.le hzy.le
-    have hphi : φ.1 (matrixUnit F x z) * φ.1 (matrixUnit F z y) = φ.1 (matrixUnit F x y) := by
+    have hphi : φ.val (matrixUnit F x z) * φ.val (matrixUnit F z y) =
+        φ.val (matrixUnit F x y) := by
       rw [← map_mul, hmul]
     have heval := congrArg (fun u : IncidenceAlgebra F X ↦ u x y) hphi
     rw [mul_apply] at heval
-    have hsum : ∑ w ∈ Icc x y, (φ.1 (matrixUnit F x z)) x w * (φ.1 (matrixUnit F z y)) w y =
-        (φ.1 (matrixUnit F x z)) x z * (φ.1 (matrixUnit F z y)) z y := by
+    have hsum : ∑ w ∈ Icc x y,
+        (φ.val (matrixUnit F x z)) x w * (φ.val (matrixUnit F z y)) w y =
+        (φ.val (matrixUnit F x z)) x z * (φ.val (matrixUnit F z y)) z y := by
       rw [Finset.sum_eq_single z]
       · intro w _ hwz
-        have h0 : (φ.1 (matrixUnit F x z)) x w = 0 := by
+        have h0 : (φ.val (matrixUnit F x z)) x w = 0 := by
           have hd := congrArg (fun u : IncidenceAlgebra F X ↦ u x w)
             (by calc
-              diagUnit F x * φ.1 (matrixUnit F x z) * diagUnit F w
-                  = φ.1 (diagUnit F x * matrixUnit F x z * diagUnit F w) := by
+              diagUnit F x * φ.val (matrixUnit F x z) * diagUnit F w
+                  = φ.val (diagUnit F x * matrixUnit F x z * diagUnit F w) := by
                     rw [map_mul, map_mul,
-                      (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 x,
-                      (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 w])
+                      (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property x,
+                      (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property w])
           rw [diagUnit_mul_apply_mul_diagUnit] at hd
           simp only [and_self, ↓reduceIte] at hd
           rw [hd]
@@ -669,7 +673,7 @@ noncomputable def multAutToSystem (φ : multAutSubgroup F X) :
 
 private lemma multAutToSystem_val_coe (φ : multAutSubgroup F X) {x y : X} (hxy : x < y) :
     ((multAutToSystem F X φ).val hxy : F) =
-      (φ.1 (@matrixUnit F X _ _ _ _ (Classical.decRel _) x y)) x y := rfl
+      (φ.val (@matrixUnit F X _ _ _ _ (Classical.decRel _) x y)) x y := rfl
 
 /-- Group isomorphism between multiplicative systems `MultiplicativeCocycle Fˣ X` and `Mult A`. -/
 noncomputable def MultiplicativeCocycle.toMultAutEquiv :
@@ -685,15 +689,16 @@ noncomputable def MultiplicativeCocycle.toMultAutEquiv :
     let : DecidableLE X := Classical.decRel _
     apply Subtype.ext
     ext f a b hab
-    change (multAutToSystem F X φ).toAlgEquiv f a b = φ.1 f a b
+    change (multAutToSystem F X φ).toAlgEquiv f a b = φ.val f a b
     rw [(multAutToSystem F X φ).toAlgEquiv_apply f hab]
     rcases eq_or_lt_of_le hab with rfl | hlt
     · simp only [MultiplicativeCocycle.evalLE_self, one_mul]
       have hd := congrArg (fun u : IncidenceAlgebra F X ↦ u a a)
         (by calc
-          diagUnit F a * φ.1 f * diagUnit F a
-              = φ.1 (diagUnit F a * f * diagUnit F a) := by
-                rw [map_mul, map_mul, (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 a])
+          diagUnit F a * φ.val f * diagUnit F a
+              = φ.val (diagUnit F a * f * diagUnit F a) := by
+                rw [map_mul, map_mul,
+                  (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property a])
       rw [diagUnit_mul_apply_mul_diagUnit] at hd
       simp only [and_self, ↓reduceIte] at hd
       rw [hd]
@@ -701,16 +706,17 @@ noncomputable def MultiplicativeCocycle.toMultAutEquiv :
         ext s t _
         rw [diagUnit_mul_apply_mul_diagUnit, constSMul_apply, diagUnit_apply, smul_eq_mul]
         split_ifs <;> simp
-      rw [hmul, map_smul, (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 a,
+      rw [hmul, map_smul, (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property a,
         constSMul_apply, diagUnit_apply]
       simp
     · rw [(multAutToSystem F X φ).evalLE_of_lt hlt, multAutToSystem_val_coe]
       have hd := congrArg (fun u : IncidenceAlgebra F X ↦ u a b)
         (by calc
-          diagUnit F a * φ.1 f * diagUnit F b
-              = φ.1 (diagUnit F a * f * diagUnit F b) := by
-                rw [map_mul, map_mul, (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 a,
-                  (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.2 b])
+          diagUnit F a * φ.val f * diagUnit F b
+              = φ.val (diagUnit F a * f * diagUnit F b) := by
+                rw [map_mul, map_mul,
+                  (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property a,
+                  (mem_multAutSubgroup_iff_forall_diagUnit F X).mp φ.property b])
       rw [diagUnit_mul_apply_mul_diagUnit] at hd
       simp only [and_self, ↓reduceIte] at hd
       rw [hd, diagUnit_mul_eq_smul_matrixUnit, map_smul, constSMul_apply, smul_eq_mul]
@@ -747,9 +753,7 @@ def orderAutEquiv (τ : X ≃o X) : IncidenceAlgebra F X ≃ₐ[F] IncidenceAlge
         fun ⟨h1, h2⟩ ↦ ⟨τ.le_symm_apply.mp h1, τ.symm_apply_le.mp h2⟩⟩
     · simp only [OrderIso.coe_toEquiv, OrderIso.apply_symm_apply]
   map_add' f g := by ext x y _; simp
-  commutes' r := by
-    ext x y _
-    simp [Algebra.algebraMap_eq_smul_one, constSMul_apply, one_apply, τ.injective.eq_iff]
+  map_smul' r f := by ext x y _; simp [constSMul_apply]
 
 @[simp, grind =]
 theorem orderAutEquiv_apply (τ : X ≃o X) (f : IncidenceAlgebra F X) (x y : X) :
@@ -870,9 +874,9 @@ def inducedPiAutHom :
         exact (sub_eq_zero.mp hx).symm
       map_mul' := fun g₁ g₂ ↦ by simp [map_mul]
       map_add' := fun g₁ g₂ ↦ by simp [map_add]
-      commutes' := fun r ↦ by
+      map_smul' := fun r g ↦ by
         ext x
-        simp [Algebra.algebraMap_eq_smul_one, map_smul] }
+        simp [map_smul] }
   map_one' := by
     apply AlgEquiv.ext
     intro g
@@ -1175,7 +1179,7 @@ private lemma multAutSubgroup_le_ker_inducedPiAutHom :
   ext x
   rw [inducedPiAutHom_apply]
   let u := (diagSubalgebraEquivPi F X).symm g
-  rw [hφ.1 u.1 u.2]
+  rw [hφ.1 u.val u.property]
   simp [u]
 
 /-- The subgroup `In(Aut A) ⊔ Mult A` equals the kernel of `inducedPiAutHom`. -/
@@ -1334,7 +1338,7 @@ theorem fin2_automorphism_witness :
     refine ⟨⟨1, Subgroup.one_mem _⟩, ⟨innerAut u, ⟨u, hu_mem, rfl⟩⟩, ?_⟩
     intro heq
     let e0 : IncidenceAlgebra ℚ (Finset (Fin 2)) := diagUnit ℚ ∅
-    have h1 := congrArg (fun φ : innerOneAutSubgroup ℚ (Finset (Fin 2)) ↦ φ.1 e0 ∅ {0}) heq
+    have h1 := congrArg (fun φ : innerOneAutSubgroup ℚ (Finset (Fin 2)) ↦ φ.val e0 ∅ {0}) heq
     let uinv : IncidenceAlgebra ℚ (Finset (Fin 2)) := (u⁻¹ : (IncidenceAlgebra ℚ (Finset (Fin 2)))ˣ)
     change e0 ∅ {0} = (uinv * e0 * (u : IncidenceAlgebra ℚ (Finset (Fin 2)))) ∅ {0} at h1
     have huinv_empty : uinv ∅ ∅ = 1 := by

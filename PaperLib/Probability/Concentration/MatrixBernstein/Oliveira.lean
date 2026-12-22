@@ -60,6 +60,8 @@ All results are proved unconditionally under standard Lean axioms.
   Found. Comput. Math. **12** (2012), no. 4, 389–434, `doi:10.1007/s10208-011-9099-z`.
 * R. Vershynin, *High-Dimensional Probability*,
   Cambridge Univ. Press, 2018, `doi:10.1017/9781108231596`.
+* Eero Räty, István Tomon, *Large cuts in hypergraphs via energy*, arXiv:2410.01682 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,7 +357,7 @@ theorem oliveira_matrix_bernstein_lambdaMax {ι Ω d : Type*} [Fintype d] [Decid
     change μ.real {ω | t ≤ (Y ω).lambdaMax} ≤ _
     rw [hset, measureReal_empty]
     exact hrhs_nonneg
-  · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hs
+  · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hs
     have hD_nonneg : 0 ≤ D := by
       obtain ⟨ω₀, hω₀⟩ := (hM_bdd i₀ hi₀).exists
       exact (norm_nonneg _).trans hω₀

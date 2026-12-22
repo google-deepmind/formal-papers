@@ -32,6 +32,11 @@ proper quotients (`isFiniteLength_quotient_of_ne_bot`,
 - `dualQuotientElem`, `exists_notMem_ring_conductorRightIdeal_eq`, `dualLeftIdeal`,
   `isArtinian_quotient_of_ne_bot`, `isFiniteLength_quotient_of_ne_bot`,
   `IsHNPRing.isArtinian_quotient_of_ne_bot`, `IsHNPRing.isFiniteLength_quotient_of_ne_bot`
+
+## References
+
+* Gangyong Lee, *The rational hull of modules*, arXiv:2309.12621 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,7 +59,7 @@ abbrev MaximalRightIdeal : Type _ := {m : Submodule Rᵐᵒᵖ R // IsSimpleModu
 some $\mathfrak{m} \in \mathrm{MaximalRightIdeal}(R)$. -/
 theorem exists_maximalRightIdeal_linearEquiv_of_isSimpleModule
     (M : Type*) [AddCommGroup M] [Module Rᵐᵒᵖ M] [IsSimpleModule Rᵐᵒᵖ M] :
-    ∃ m : MaximalRightIdeal R, Nonempty (M ≃ₗ[Rᵐᵒᵖ] (R ⧸ m.1)) := by
+    ∃ m : MaximalRightIdeal R, Nonempty (M ≃ₗ[Rᵐᵒᵖ] (R ⧸ m.val)) := by
   have := IsSimpleModule.nontrivial Rᵐᵒᵖ M
   obtain ⟨x, hx⟩ := exists_ne (0 : M)
   let f : R →ₗ[Rᵐᵒᵖ] M :=
@@ -68,9 +73,9 @@ theorem exists_maximalRightIdeal_linearEquiv_of_isSimpleModule
 /-- Setoid on `MaximalRightIdeal R` identifying $\mathfrak{m}_1 \sim \mathfrak{m}_2$ when
 $(R / \mathfrak{m}_1) \simeq_R (R / \mathfrak{m}_2)$. -/
 def SimpleRightModuleSetoid : Setoid (MaximalRightIdeal R) where
-  r m₁ m₂ := Nonempty ((R ⧸ m₁.1) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.1))
+  r m₁ m₂ := Nonempty ((R ⧸ m₁.val) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.val))
   iseqv :=
-    { refl := fun m ↦ ⟨LinearEquiv.refl Rᵐᵒᵖ (R ⧸ m.1)⟩
+    { refl := fun m ↦ ⟨LinearEquiv.refl Rᵐᵒᵖ (R ⧸ m.val)⟩
       symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
       trans := fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩ }
 
@@ -108,11 +113,11 @@ theorem isSimpleModule_quotient_iff_isCoatom (m : Submodule Rᵐᵒᵖ R) :
 
 /-- Definitional unfolding of the equivalence relation `SimpleRightModuleSetoid`. -/
 theorem SimpleRightModuleSetoid.rel_def (m₁ m₂ : MaximalRightIdeal R) :
-    (SimpleRightModuleSetoid R).r m₁ m₂ = Nonempty ((R ⧸ m₁.1) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.1)) := rfl
+    (SimpleRightModuleSetoid R).r m₁ m₂ = Nonempty ((R ⧸ m₁.val) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.val)) := rfl
 
 /-- Two maximal right ideals are related iff their simple right quotient modules are isomorphic. -/
 @[simp, grind =] theorem SimpleRightModuleSetoid.rel_iff (m₁ m₂ : MaximalRightIdeal R) :
-    (SimpleRightModuleSetoid R).r m₁ m₂ ↔ Nonempty ((R ⧸ m₁.1) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.1)) := Iff.rfl
+    (SimpleRightModuleSetoid R).r m₁ m₂ ↔ Nonempty ((R ⧸ m₁.val) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.val)) := Iff.rfl
 
 /-- Canonical projection $\mathfrak{m} \mapsto [R / \mathfrak{m}]$ into `SimpleRightModuleClass`. -/
 def SimpleRightModuleClass.mk (m : MaximalRightIdeal R) : SimpleRightModuleClass R :=
@@ -125,7 +130,7 @@ theorem SimpleRightModuleClass.mk_def (m : MaximalRightIdeal R) :
 /-- Equality in `SimpleRightModuleClass R` holds iff `R ⧸ m₁` and `R ⧸ m₂` are isomorphic. -/
 @[simp, grind =] theorem SimpleRightModuleClass.mk_eq_mk_iff (m₁ m₂ : MaximalRightIdeal R) :
     SimpleRightModuleClass.mk m₁ = SimpleRightModuleClass.mk m₂ ↔
-      Nonempty ((R ⧸ m₁.1) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.1)) := Quotient.eq
+      Nonempty ((R ⧸ m₁.val) ≃ₗ[Rᵐᵒᵖ] (R ⧸ m₂.val)) := Quotient.eq
 
 /-- Definitional unfolding of `SimpleRightModuleClass.ofSimpleModule`. -/
 theorem SimpleRightModuleClass.ofSimpleModule_def (M : Type*) [AddCommGroup M]
@@ -139,7 +144,7 @@ theorem SimpleRightModuleClass.ofSimpleModule_def (M : Type*) [AddCommGroup M]
     (M : Type*) [AddCommGroup M] [Module Rᵐᵒᵖ M] [IsSimpleModule Rᵐᵒᵖ M]
     (m : MaximalRightIdeal R) :
     SimpleRightModuleClass.ofSimpleModule R M = SimpleRightModuleClass.mk m ↔
-      Nonempty (M ≃ₗ[Rᵐᵒᵖ] (R ⧸ m.1)) := by
+      Nonempty (M ≃ₗ[Rᵐᵒᵖ] (R ⧸ m.val)) := by
   rw [SimpleRightModuleClass.ofSimpleModule_def, SimpleRightModuleClass.mk_eq_mk_iff]
   obtain ⟨e₀⟩ := (exists_maximalRightIdeal_linearEquiv_of_isSimpleModule R M).choose_spec
   exact ⟨fun ⟨e⟩ ↦ ⟨e₀.trans e⟩, fun ⟨e⟩ ↦ ⟨e₀.symm.trans e⟩⟩
@@ -242,7 +247,7 @@ theorem isSimpleModule_quotient_piCoordKernel {ι : Type*} (K : Type*) [Division
     exact one_ne_zero h1
   · ext x
     refine ⟨fun _ ↦ Submodule.mem_top, fun _ ↦ ?_⟩
-    obtain ⟨g, hgJ, hgnot⟩ : ∃ g ∈ J, g ∉ piCoordKernel K i := IsConcreteLE.exists_of_lt hJ
+    obtain ⟨g, hgJ, hgnot⟩ : ∃ g ∈ J, g ∉ piCoordKernel K i := exists_mem_notMem_of_lt hJ
     have hgi : g i ≠ 0 := by rwa [mem_piCoordKernel_iff] at hgnot
     have hdiff : x - g * (fun _ ↦ (g i)⁻¹ * x i) ∈ piCoordKernel K i := by
       rw [mem_piCoordKernel_iff, Pi.sub_apply, Pi.mul_apply, ← mul_assoc,
@@ -683,7 +688,8 @@ variable {R : Type*} [Ring R] [OreLocalization.OreSet R⁰]
 /-- For any $s \in \mathrm{ringSubmodule}(R)$, `conductorRightIdeal R s = ⊤`. -/
 @[simp] theorem conductorRightIdeal_mem_ringSubmodule (s : GoldieQuotient.ringSubmodule R) :
     conductorRightIdeal R (s : GoldieQuotient R) = ⊤ :=
-  Submodule.eq_top_iff'.mpr fun r ↦ (GoldieQuotient.ringSubmodule R).smul_mem (MulOpposite.op r) s.2
+  Submodule.eq_top_iff'.mpr fun r ↦ (GoldieQuotient.ringSubmodule R).smul_mem
+      (MulOpposite.op r) s.property
 
 /-- $s \in Q(R)$ lies in `GoldieQuotient.ringSubmodule R` iff `conductorRightIdeal R s = ⊤`. -/
 theorem mem_ringSubmodule_iff_conductorRightIdeal_eq_top (s : GoldieQuotient R) :
@@ -870,7 +876,8 @@ theorem mem_of_forall_mem_conductorRightIdeal_dualQuotientElem
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property π LinearMap.id hπ
   have hb_eq : π (σ b) = b := DFunLike.congr_fun hσ b
   let fi : J → (J →ₗ[Rᵐᵒᵖ] R) := fun i ↦
-    (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap.comp (Finsupp.lapply i ∘ₗ σ)
+    (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap.comp
+      (FunLike.evalLinearMap Rᵐᵒᵖ (J →₀ Rᵐᵒᵖ) i ∘ₗ σ)
   have hb_sum : (b : R) = ∑ i ∈ (σ b).support, (i : R) * fi i b := by
     simpa [π, fi, Finsupp.linearCombination_apply, Finsupp.sum, MulOpposite.smul_eq_mul_unop]
       using congr_arg Subtype.val hb_eq.symm
@@ -909,21 +916,21 @@ theorem mem_of_forall_mem_conductorRightIdeal_dualQuotientElem
   rw [hz_eq]
   refine Submodule.sum_mem J fun i _ ↦ ?_
   simpa only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op] using
-    J.smul_mem (MulOpposite.op (c i)) i.2
+    J.smul_mem (MulOpposite.op (c i)) i.property
 
 /-- Over a right hereditary, right Noetherian Ore domain $R$, every nonzero maximal right ideal
 $\mathfrak{m}$ occurs as `conductorRightIdeal R q` for some $q \in Q(R) \setminus \iota(R)$. -/
 theorem exists_notMem_ring_conductorRightIdeal_eq [IsNoetherian Rᵐᵒᵖ R]
-    (hHer : IsRightHereditaryRing R) (m : MaximalRightIdeal R) (hm_ne_bot : m.1 ≠ ⊥) :
+    (hHer : IsRightHereditaryRing R) (m : MaximalRightIdeal R) (hm_ne_bot : m.val ≠ ⊥) :
     ∃ q : GoldieQuotient R,
-      q ∉ GoldieQuotient.ringSubmodule R ∧ conductorRightIdeal R q = m.1 := by
-  have : Module.Projective Rᵐᵒᵖ m.1 := hHer m.1
-  have hm_coatom : IsCoatom m.1 := isSimpleModule_iff_isCoatom.mp m.2
+      q ∉ GoldieQuotient.ringSubmodule R ∧ conductorRightIdeal R q = m.val := by
+  have : Module.Projective Rᵐᵒᵖ m.val := hHer m.val
+  have hm_coatom : IsCoatom m.val := isSimpleModule_iff_isCoatom.mp m.property
   obtain ⟨b, hb_mem, hb_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm_ne_bot
-  have h1_notMem : (1 : R) ∉ m.1 := fun h1 ↦
+  have h1_notMem : (1 : R) ∉ m.val := fun h1 ↦
     hm_coatom.1 (Submodule.eq_top_iff'.mpr fun r ↦ by
-      simpa using m.1.smul_mem (MulOpposite.op r) h1)
-  have hnot_all : ¬ ∀ f : m.1 →ₗ[Rᵐᵒᵖ] R,
+      simpa using m.val.smul_mem (MulOpposite.op r) h1)
+  have hnot_all : ¬ ∀ f : m.val →ₗ[Rᵐᵒᵖ] R,
       (1 : R) ∈ conductorRightIdeal R (dualQuotientElem f ⟨b, hb_mem⟩) :=
     fun hall ↦ h1_notMem
       (mem_of_forall_mem_conductorRightIdeal_dualQuotientElem ⟨b, hb_mem⟩ hb_ne hall)

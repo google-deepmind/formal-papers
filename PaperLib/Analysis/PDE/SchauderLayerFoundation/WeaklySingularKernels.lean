@@ -383,7 +383,8 @@ theorem aestronglyMeasurable_extFrontierFun_of_continuous {n : ℕ}
     AEStronglyMeasurable (extFrontierFun Ω f) (euclideanSurfaceMeasure Ω) := by
   rw [TauCeti.PDE.euclideanSurfaceMeasure_def]
   exact (continuousOn_iff_continuous_domRestrict.mpr
-    (hf.congr fun z ↦ (HolderPotential.extFrontierFun_of_mem f z.2).symm)).aestronglyMeasurable
+    (hf.congr fun z ↦ (HolderPotential.extFrontierFun_of_mem f
+        z.property).symm)).aestronglyMeasurable
     isClosed_frontier.measurableSet
 
 /-- Any property holding pointwise on `frontier Ω` holds `euclideanSurfaceMeasure Ω`-a.e. -/
@@ -714,23 +715,25 @@ def doubleLayerBoundaryOpC0ToHolderCLM {n : ℕ} {α : ℝ≥0}
     aestronglyMeasurable_extFrontierFun_of_continuous μ.continuous
   let hbd (μ : BoundedContinuousFunction (frontier Ω) ℝ) := ae_abs_extFrontierFun_bcf_le μ
   mkFrontierHolderCLM hα₀
-    (fun μ (z : frontier Ω) ↦ doubleLayerBoundaryOp hn₀ Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+    (fun μ (z : frontier Ω) ↦ doubleLayerBoundaryOp hn₀ Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     hdata.choose hdata.choose_spec.1.le
     (fun μ₁ μ₂ z ↦ by
       simp only [show (extFrontierFun Ω fun w ↦ (μ₁ + μ₂) w) = extFrontierFun Ω (fun w ↦ μ₁ w) +
         extFrontierFun Ω (fun w ↦ μ₂ w) by rw [← HolderPotential.extFrontierFun_add]; rfl,
         HolderPotential.doubleLayerBoundaryOp_def, HolderPotential.doubleLayerPotential_def]
-      rw [integral_mul_add_eq (integrable_doubleLayerKernel_mul hn hα₀ hΩ (hsm μ₁) (hbd μ₁) z.2)
-        (integrable_doubleLayerKernel_mul hn hα₀ hΩ (hsm μ₂) (hbd μ₂) z.2)]; ring)
+      rw [integral_mul_add_eq (integrable_doubleLayerKernel_mul hn hα₀ hΩ (hsm μ₁)
+          (hbd μ₁) z.property)
+        (integrable_doubleLayerKernel_mul hn hα₀ hΩ (hsm μ₂) (hbd μ₂) z.property)]; ring)
     (fun c μ z ↦ by
       rw [show (extFrontierFun Ω fun w ↦ (c • μ) w) = c • extFrontierFun Ω (fun w ↦ μ w) by
         rw [← HolderPotential.extFrontierFun_smul]; rfl, HolderPotential.doubleLayerBoundaryOp_def,
         HolderPotential.doubleLayerBoundaryOp_def, HolderPotential.doubleLayerPotential_smul_fun])
-    (fun μ z ↦ (hdata.choose_spec.2 (extFrontierFun Ω fun w ↦ μ w) (hsm μ) (hbd μ)).1 z.1 z.2)
+    (fun μ z ↦ (hdata.choose_spec.2 (extFrontierFun Ω fun w ↦ μ w) (hsm μ)
+        (hbd μ)).1 z.val z.property)
     (fun μ z₁ z₂ ↦ by
       rw [Subtype.dist_eq, dist_eq_norm]
       exact (hdata.choose_spec.2 (extFrontierFun Ω fun w ↦ μ w) (hsm μ) (hbd μ)).2
-        z₁.1 z₁.2 z₂.1 z₂.2)
+        z₁.val z₁.property z₂.val z₂.property)
 
 /-- Pointwise evaluation formula for `doubleLayerBoundaryOpC0ToHolderCLM`. -/
 @[simp]
@@ -740,7 +743,7 @@ theorem doubleLayerBoundaryOpC0ToHolderCLM_apply {n : ℕ} {α : ℝ≥0}
     (μ : BoundedContinuousFunction (frontier Ω) ℝ) (z : frontier Ω) :
     doubleLayerBoundaryOpC0ToHolderCLM hn hα₀ hα₁ hΩ μ z =
       doubleLayerBoundaryOp (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-        (extFrontierFun Ω fun w ↦ μ w) z.1 := by
+        (extFrontierFun Ω fun w ↦ μ w) z.val := by
   dsimp only [doubleLayerBoundaryOpC0ToHolderCLM]; rw [mkFrontierHolderCLM_apply]
 
 /-- Continuous linear map `W_{∂Ω} : C^{0,0}(∂Ω) →L[ℝ] C^{0,α}(∂Ω)` via
@@ -760,7 +763,7 @@ theorem doubleLayerBoundaryOpHolderZeroCLM_apply {n : ℕ} {α : ℝ≥0}
     (μ : HolderSpace 0 (frontier Ω) ℝ) (z : frontier Ω) :
     doubleLayerBoundaryOpHolderZeroCLM hn hα₀ hα₁ hΩ μ z =
       doubleLayerBoundaryOp (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-        (extFrontierFun Ω fun w ↦ μ w) z.1 := by
+        (extFrontierFun Ω fun w ↦ μ w) z.val := by
   dsimp only [doubleLayerBoundaryOpHolderZeroCLM]
   simp [HolderSpace.toBoundedContinuousFunctionCLM_apply]
 
@@ -779,9 +782,9 @@ example :
       (T₁ : HolderSpace 0 (frontier B) ℝ →L[ℝ] HolderSpace α (frontier B) ℝ)
       (μ₀ : BoundedContinuousFunction (frontier B) ℝ) (μ₁ : HolderSpace 0 (frontier B) ℝ),
       (∀ f z, T₀ f z = doubleLayerBoundaryOp (by norm_num : 0 < 3) B
-        (extFrontierFun B fun w ↦ f w) z.1) ∧
+        (extFrontierFun B fun w ↦ f w) z.val) ∧
       (∀ f z, T₁ f z = doubleLayerBoundaryOp (by norm_num : 0 < 3) B
-        (extFrontierFun B fun w ↦ f w) z.1) ∧
+        (extFrontierFun B fun w ↦ f w) z.val) ∧
       T₀ μ₀ ≠ 0 ∧ T₁ μ₁ ≠ 0 ∧ ∃ z : frontier B, 0 < T₀ μ₀ z ∧ 0 < T₁ μ₁ z := by
   let B : Set (EuclideanSpace ℝ (Fin 3)) := Metric.ball 0 1
   let α : ℝ≥0 := ⟨(1 : ℝ) / 2, by norm_num⟩

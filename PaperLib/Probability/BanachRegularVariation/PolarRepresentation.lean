@@ -24,6 +24,11 @@ measures, and explicit Pareto witnesses, building on
 3. **Non-vacuity and sharpness witnesses**: exact Dirac angular measure and second-moment
    evaluation for `paretoTailMeasure α` on `ℝ`, together with failure of square-integrability
    for `0 < α ≤ 2`.
+
+## References
+
+* Mihyun Kim, Piotr Kokoszka, *Extremal correlation coefficient for functional data*,
+  arXiv:2405.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,30 +50,30 @@ private lemma measurable_posNormProj {E : Type*} [NormedAddCommGroup E] [NormedS
 
 private lemma measurable_polarPosEval (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] :
-    Measurable (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) :=
-  (continuous_subtype_val.comp continuous_snd).measurable.smul
-    (continuous_subtype_val.comp continuous_fst).measurable
+    Measurable (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) :=
+  (continuous_subtypeVal.comp continuous_snd).measurable.smul
+    (continuous_subtypeVal.comp continuous_fst).measurable
 
 private lemma measurableSet_norm_gt (E : Type*) [NormedAddCommGroup E] [MeasurableSpace E]
     [OpensMeasurableSpace E] (r : ℝ) : MeasurableSet {x : E | r < ‖x‖} :=
   (isOpen_lt continuous_const continuous_norm).measurableSet
 
-private lemma measurableSet_Ioi_gt (r : ℝ) : MeasurableSet {u : Set.Ioi (0 : ℝ) | r < u.1} :=
-  (isOpen_lt continuous_const continuous_subtype_val).measurableSet
+private lemma measurableSet_Ioi_gt (r : ℝ) : MeasurableSet {u : Set.Ioi (0 : ℝ) | r < u.val} :=
+  (isOpen_lt continuous_const continuous_subtypeVal).measurableSet
 
 private lemma measurableSet_Ioo_Ioi (a b : ℝ) :
-    MeasurableSet {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b} :=
-  (measurableSet_Ioi_gt a).inter (isOpen_lt continuous_subtype_val continuous_const).measurableSet
+    MeasurableSet {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b} :=
+  (measurableSet_Ioi_gt a).inter (isOpen_lt continuous_subtypeVal continuous_const).measurableSet
 
 private lemma measurableEmbedding_posNorm_val {E : Type*} [NormedAddCommGroup E]
     [MeasurableSpace E] [OpensMeasurableSpace E] :
     MeasurableEmbedding (Subtype.val : {x : E | 0 < ‖x‖} → E) :=
-  MeasurableEmbedding.subtype_coe (measurableSet_norm_gt E 0)
+  MeasurableEmbedding.subtypeVal (measurableSet_norm_gt E 0)
 
 private lemma measurableEmbedding_sphere_val {E : Type*} [NormedAddCommGroup E]
     [MeasurableSpace E] [OpensMeasurableSpace E] :
     MeasurableEmbedding (Subtype.val : Metric.sphere (0 : E) 1 → E) :=
-  MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet
+  MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
 
 private lemma measurableSet_norm_gt_and_dir_mem {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -80,7 +85,7 @@ private lemma measurableSet_norm_gt_and_dir_mem {E : Type*} [NormedAddCommGroup 
 private lemma val_image_posNormProj_preimage_inter {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {r : ℝ} (hr : 0 ≤ r) (A : Set (Metric.sphere (0 : E) 1)) :
     (Subtype.val : {x : E | 0 < ‖x‖} → E) ''
-        ((posNormProj E) ⁻¹' A ∩ {x : {x : E | 0 < ‖x‖} | r < ‖x.1‖}) =
+        ((posNormProj E) ⁻¹' A ∩ {x : {x : E | 0 < ‖x‖} | r < ‖x.val‖}) =
       {x : E | r < ‖x‖ ∧ ‖x‖⁻¹ • x ∈ (Subtype.val '' A)} := by
   ext y; simp only [mem_image, mem_inter_iff, mem_preimage, mem_ofPred_eq]
   refine ⟨fun ⟨x, ⟨hxA, hxr⟩, hxy⟩ ↦ hxy ▸ ⟨hxr, ⟨posNormProj E x, hxA,
@@ -101,7 +106,7 @@ private lemma sphere_univ_norm_gt (E : Type*) [NormedAddCommGroup E] [NormedSpac
 private lemma map_comap_val_eq_restrict {α : Type*} [MeasurableSpace α] (μ : Measure α)
     {s : Set α} (hs : MeasurableSet s) :
     ((μ.comap (Subtype.val : s → α)).map Subtype.val) = μ.restrict s := by
-  have he : MeasurableEmbedding (Subtype.val : s → α) := MeasurableEmbedding.subtype_coe hs
+  have he : MeasurableEmbedding (Subtype.val : s → α) := MeasurableEmbedding.subtypeVal hs
   ext A hA
   rw [Measure.map_apply he.measurable hA, he.comap_apply, Measure.restrict_apply hA]
   congr 1; ext x; simp [and_comm]
@@ -109,21 +114,22 @@ private lemma map_comap_val_eq_restrict {α : Type*} [MeasurableSpace α] (μ : 
 private lemma sigmaFinite_comap_paretoTailMeasure {α : ℝ} (hα : 0 < α) :
     SigmaFinite ((paretoTailMeasure α).comap (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)) := by
   have he : MeasurableEmbedding (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ioi
-  refine ⟨⟨⟨fun n ↦ {r : Set.Ioi (0 : ℝ) | 1 / ((n : ℝ) + 1) < r.1},
+    MeasurableEmbedding.subtypeVal measurableSet_Ioi
+  refine ⟨⟨⟨fun n ↦ {r : Set.Ioi (0 : ℝ) | 1 / ((n : ℝ) + 1) < r.val},
     fun _ ↦ mem_univ _, fun n ↦ ?_, ?_⟩⟩⟩
   · rw [he.comap_apply]
     refine (measure_mono ?_).trans_lt ((isFiniteAwayFromZero_paretoTailMeasure hα).measure_gt_lt_top
       (by positivity : 0 < 1 / ((n : ℝ) + 1)))
-    rintro _ ⟨r, hr, rfl⟩; change 1 / ((n : ℝ) + 1) < ‖r.1‖; rwa [Real.norm_of_nonneg r.2.le]
+    rintro _ ⟨r, hr, rfl⟩; change 1 / ((n : ℝ) +
+        1) < ‖r.val‖; rwa [Real.norm_of_nonneg r.property.le]
   · ext r; simp only [mem_iUnion, mem_ofPred_eq, mem_univ, iff_true]
-    exact exists_nat_one_div_lt (show 0 < r.1 from r.2)
+    exact exists_nat_one_div_lt (show 0 < r.val from r.property)
 
 private lemma comap_paretoTailMeasure_Ioi_gt {α : ℝ} (hα : 0 < α) {t : ℝ} (ht : 0 < t) :
     ((paretoTailMeasure α).comap (Subtype.val : Set.Ioi (0 : ℝ) → ℝ))
-      {u : Set.Ioi (0 : ℝ) | t < u.1} = ENNReal.ofReal (t ^ (-α)) := by
-  rw [(MeasurableEmbedding.subtype_coe measurableSet_Ioi).comap_apply,
-    show (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' {u : Set.Ioi (0 : ℝ) | t < u.1} = Ioi t by
+      {u : Set.Ioi (0 : ℝ) | t < u.val} = ENNReal.ofReal (t ^ (-α)) := by
+  rw [(MeasurableEmbedding.subtypeVal measurableSet_Ioi).comap_apply,
+    show (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' {u : Set.Ioi (0 : ℝ) | t < u.val} = Ioi t by
       ext x; simp only [mem_image, mem_ofPred_eq, mem_Ioi, Subtype.exists]
       exact ⟨fun ⟨_, _, hx, rfl⟩ ↦ hx, fun hx ↦ ⟨x, ht.trans hx, hx, rfl⟩⟩,
     paretoTailMeasure_Ioi hα ht]
@@ -152,9 +158,9 @@ private lemma map_polarPosEval_comap_eq_self {E : Type*} [NormedAddCommGroup E] 
     [MeasurableSpace E] [BorelSpace E] {ν : Measure E} (h0 : ν {0} = 0) :
     ((ν.comap (Subtype.val : {x : E | 0 < ‖x‖} → E)).map
         (TauCeti.homeomorphUnitSphereProdOfNormPos E).toMeasurableEquiv).map
-      (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) = ν := by
+      (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) = ν := by
   let e := (TauCeti.homeomorphUnitSphereProdOfNormPos E).toMeasurableEquiv
-  have hcomp : (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) =
+  have hcomp : (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) =
       Subtype.val ∘ e.symm := by
     ext p; exact (TauCeti.homeomorphUnitSphereProdOfNormPos_symm_apply_coe E p).symm
   have hcompl : {x : E | 0 < ‖x‖} = ({0} : Set E)ᶜ := by ext x; simp [norm_pos_iff]
@@ -178,7 +184,7 @@ noncomputable def polarLimitMeasure {E : Type*} [NormedAddCommGroup E] [NormedSp
     [MeasurableSpace E] (α c : ℝ) (Γ : Measure (Metric.sphere (0 : E) 1)) : Measure E :=
   (ENNReal.ofReal c • (Γ.prod ((paretoTailMeasure α).comap
     (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)))).map
-    (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E))
+    (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E))
 
 /-- Definitional unfolding of `ProbabilityTheory.polarLimitMeasure`. -/
 theorem polarLimitMeasure_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -186,7 +192,7 @@ theorem polarLimitMeasure_def {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     polarLimitMeasure α c Γ =
       (ENNReal.ofReal c • (Γ.prod ((paretoTailMeasure α).comap
         (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)))).map
-        (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) := by
+        (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) := by
   rfl
 
 section Borel
@@ -199,9 +205,9 @@ theorem polarLimitMeasure_apply_singleton_zero (α c : ℝ) (Γ : Measure (Metri
     polarLimitMeasure α c Γ {0} = 0 := by
   rw [polarLimitMeasure_def,
     Measure.map_apply (measurable_polarPosEval E) (measurableSet_singleton 0),
-    show (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) ⁻¹' {0} = ∅ by
+    show (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) ⁻¹' {0} = ∅ by
       ext ⟨θ, u⟩; simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
-      exact smul_ne_zero u.2.ne'
+      exact smul_ne_zero u.property.ne'
         (norm_ne_zero_iff.mp (by rw [norm_eq_of_mem_sphere θ]; exact one_ne_zero)),
     measure_empty]
 
@@ -214,12 +220,12 @@ theorem polarLimitMeasure_norm_gt_and_dir_mem {α c : ℝ} (hα : 0 < α) (hc : 
       ENNReal.ofReal (c * r ^ (-α)) * Γ A := by
   let _ : SigmaFinite ((paretoTailMeasure α).comap (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)) :=
     sigmaFinite_comap_paretoTailMeasure hα
-  have hpre : (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) ⁻¹'
+  have hpre : (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) ⁻¹'
       {x : E | r < ‖x‖ ∧ ‖x‖⁻¹ • x ∈ (Subtype.val '' A)} =
-      A ×ˢ {u : Set.Ioi (0 : ℝ) | r < u.1} := by
+      A ×ˢ {u : Set.Ioi (0 : ℝ) | r < u.val} := by
     ext ⟨θ, u⟩
-    simp only [mem_preimage, mem_ofPred_eq, mem_prod, norm_smul, Real.norm_of_nonneg u.2.le,
-      norm_eq_of_mem_sphere θ, mul_one, smul_smul, inv_mul_cancel₀ u.2.ne', one_smul,
+    simp only [mem_preimage, mem_ofPred_eq, mem_prod, norm_smul, Real.norm_of_nonneg u.property.le,
+      norm_eq_of_mem_sphere θ, mul_one, smul_smul, inv_mul_cancel₀ u.property.ne', one_smul,
       Subtype.val_injective.mem_set_image, and_comm]
   rw [polarLimitMeasure_def,
     Measure.map_apply (measurable_polarPosEval E) (measurableSet_norm_gt_and_dir_mem r hA),
@@ -279,10 +285,11 @@ theorem isHomogeneousAwayFromZero_polarLimitMeasure {α c : ℝ} (hα : 0 < α)
   refine isHomogeneousAwayFromZero_iff.mpr fun t ht A hA _ ↦ ?_
   let ν_rad := (paretoTailMeasure α).comap (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)
   let _ : SigmaFinite ν_rad := sigmaFinite_comap_paretoTailMeasure hα
-  let φ : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) := fun u ↦ ⟨t⁻¹ * u.1, mul_pos (inv_pos.mpr ht) u.2⟩
-  have hφ : Measurable φ := (measurable_const.mul continuous_subtype_val.measurable).subtype_mk
+  let φ : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
+      fun u ↦ ⟨t⁻¹ * u.val, mul_pos (inv_pos.mpr ht) u.property⟩
+  have hφ : Measurable φ := (measurable_const.mul continuous_subtypeVal.measurable).subtype_mk
   have h_emb_rad : MeasurableEmbedding (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ioi
+    MeasurableEmbedding.subtypeVal measurableSet_Ioi
   have h_rad_map : ν_rad.map φ = ENNReal.ofReal (t ^ (-α)) • ν_rad := by
     apply h_emb_rad.map_injective
     rw [Measure.map_map h_emb_rad.measurable hφ,
@@ -301,14 +308,14 @@ theorem isHomogeneousAwayFromZero_polarLimitMeasure {α c : ℝ} (hα : 0 < α)
       rintro ⟨y, ⟨hyS, hy0⟩, rfl⟩; exact ⟨by simpa [ht.ne'] using hyS, mul_pos ht hy0⟩
     rw [hpre, (isHomogeneousAwayFromZero_paretoTailMeasure α).measure_smul_set ht
       (hS.inter measurableSet_Ioi) (fun h ↦ lt_irrefl 0 h.2)]
-  have hpreA : (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) ⁻¹'
+  have hpreA : (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) ⁻¹'
       (t • A) = Prod.map id φ ⁻¹'
-        ((fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.1 • (p.1 : E)) ⁻¹' A) := by
+        ((fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ p.2.val • (p.1 : E)) ⁻¹' A) := by
     ext ⟨θ, u⟩; simp only [mem_preimage, Prod.map_apply, id_eq, φ]
     refine ⟨?_, fun hm ↦
-      ⟨(t⁻¹ * u.1) • (θ : E), hm, by dsimp only; rw [mul_smul, smul_inv_smul₀ ht.ne']⟩⟩
+      ⟨(t⁻¹ * u.val) • (θ : E), hm, by dsimp only; rw [mul_smul, smul_inv_smul₀ ht.ne']⟩⟩
     rintro ⟨y, hyA, hy_eq⟩; dsimp only at hy_eq
-    rwa [show (t⁻¹ * u.1) • (θ : E) = y by rw [← inv_smul_smul₀ ht.ne' y, hy_eq, mul_smul]]
+    rwa [show (t⁻¹ * u.val) • (θ : E) = y by rw [← inv_smul_smul₀ ht.ne' y, hy_eq, mul_smul]]
   rw [polarLimitMeasure_def, Measure.map_apply (measurable_polarPosEval E)
       (hA.const_smul_of_ne_zero ht.ne'), Measure.map_apply (measurable_polarPosEval E) hA,
     smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, hpreA,
@@ -362,12 +369,12 @@ private noncomputable def radialIndicatorCut {z : ℝ} (hz : 0 < z)
 
 private lemma measurable_radialIndicatorCut {z : ℝ} (hz : 0 < z)
     (g : Metric.sphere (0 : E) 1 →ᵇ ℝ) : Measurable (radialIndicatorCut hz g) := by
-  have hcont : Continuous (fun x : {x : E | z < ‖x‖} ↦ (⟨‖x.1‖⁻¹ • x.1, by
-      have hx0 : 0 < ‖x.1‖ := hz.trans x.2
+  have hcont : Continuous (fun x : {x : E | z < ‖x‖} ↦ (⟨‖x.val‖⁻¹ • x.val, by
+      have hx0 : 0 < ‖x.val‖ := hz.trans x.property
       simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hx0.le), inv_mul_cancel₀ hx0.ne']⟩ :
       Metric.sphere (0 : E) 1)) :=
-    ((continuous_norm.comp continuous_subtype_val).inv₀
-      (fun x ↦ ne_of_gt (hz.trans x.2))).smul continuous_subtype_val |>.subtype_mk _
+    ((continuous_norm.comp continuous_subtypeVal).inv₀
+      (fun x ↦ ne_of_gt (hz.trans x.property))).smul continuous_subtypeVal |>.subtype_mk _
   exact Measurable.dite (g.continuous.measurable.comp hcont.measurable) measurable_const
     (measurableSet_norm_gt E z)
 
@@ -375,9 +382,9 @@ private lemma integral_indicator_sphere_eq (ν : Measure E) {z : ℝ} (hz : 0 < 
     (g : Metric.sphere (0 : E) 1 →ᵇ ℝ) :
     ∫ x, radialIndicatorCut hz g x ∂ν =
       ∫ θ : Metric.sphere (0 : E) 1, g θ ∂(((ν.comap (Subtype.val : {x : E | 0 < ‖x‖} → E)).restrict
-        {y : {x : E | 0 < ‖x‖} | z < ‖y.1‖}).map (posNormProj E)) := by
+        {y : {x : E | 0 < ‖x‖} | z < ‖y.val‖}).map (posNormProj E)) := by
   let ρ_z := (ν.comap (Subtype.val : {x : E | 0 < ‖x‖} → E)).restrict
-    {y : {x : E | 0 < ‖x‖} | z < ‖y.1‖}
+    {y : {x : E | 0 < ‖x‖} | z < ‖y.val‖}
   have h_map_val : ρ_z.map (Subtype.val : {x : E | 0 < ‖x‖} → E) =
       ν.restrict {x : E | z < ‖x‖} := by
     ext A hA
@@ -394,11 +401,11 @@ private lemma integral_indicator_sphere_eq (ν : Measure E) {z : ℝ} (hz : 0 < 
     ← h_map_val,
     integral_map measurableEmbedding_posNorm_val.measurable.aemeasurable
       (measurable_radialIndicatorCut hz g).aestronglyMeasurable]
-  have hae : ∀ᵐ y ∂ρ_z, radialIndicatorCut hz g y.1 = g (posNormProj E y) := by
+  have hae : ∀ᵐ y ∂ρ_z, radialIndicatorCut hz g y.val = g (posNormProj E y) := by
     filter_upwards [ae_restrict_mem
-      (isOpen_lt continuous_const (continuous_norm.comp continuous_subtype_val)).measurableSet]
+      (isOpen_lt continuous_const (continuous_norm.comp continuous_subtypeVal)).measurableSet]
       with y hy
-    rw [radialIndicatorCut, dite_eq_left_of_eq_true (eq_true (show z < ‖y.1‖ from hy))]
+    rw [radialIndicatorCut, dite_eq_left_of_eq_true (eq_true (show z < ‖y.val‖ from hy))]
     exact congrArg g
       (Subtype.ext (TauCeti.homeomorphUnitSphereProdOfNormPos_apply_fst_coe E y).symm)
   rw [integral_congr_ae hae,
@@ -409,7 +416,7 @@ private lemma polarTailMeasure_eq_map_scaledTailMeasure {Ω : Type*} [Measurable
     (hb : 0 < b) (ht : 0 < t) :
     polarTailMeasure P X c (b * t) =
       (((scaledTailMeasure P X c b).comap (Subtype.val : {x : E | 0 < ‖x‖} → E)).restrict
-        {y : {x : E | 0 < ‖x‖} | t < ‖y.1‖}).map (posNormProj E) := by
+        {y : {x : E | 0 < ‖x‖} | t < ‖y.val‖}).map (posNormProj E) := by
   ext A hA
   rw [polarTailMeasure_apply hX c (mul_pos hb ht).le hA,
     Measure.map_apply measurable_posNormProj hA, Measure.restrict_apply (measurable_posNormProj hA),
@@ -454,13 +461,14 @@ theorem IsRegularlyVaryingAlong.tendsto_polarTailFiniteMeasure
       · refine hx ((continuousAt_const (y := (0 : ℝ))).congr ?_)
         filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds hlt] with y hy
         exact (dite_eq_right_iff.mpr fun h ↦ absurd hy (not_lt.mpr h.le)).symm
-      · have hcont_sub : Continuous (fun y : {y : E | z < ‖y‖} ↦ g ⟨‖y.1‖⁻¹ • y.1, by
-            simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg y.1)),
-              inv_mul_cancel₀ (hz.trans y.2).ne']⟩) :=
-          g.continuous.comp (((continuous_norm.comp continuous_subtype_val).inv₀
-            (fun y ↦ ne_of_gt (hz.trans y.2))).smul continuous_subtype_val |>.subtype_mk _)
+      · have hcont_sub : Continuous (fun y : {y : E | z < ‖y‖} ↦ g ⟨‖y.val‖⁻¹ • y.val, by
+            simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg y.val)),
+              inv_mul_cancel₀ (hz.trans y.property).ne']⟩) :=
+          g.continuous.comp (((continuous_norm.comp continuous_subtypeVal).inv₀
+            (fun y ↦ ne_of_gt (hz.trans y.property))).smul continuous_subtypeVal |>.subtype_mk _)
         exact hx ((continuousOn_iff_continuous_domRestrict.mpr
-          (hcont_sub.congr fun y ↦ (dite_eq_left_iff.mpr fun h ↦ absurd y.2 h).symm)).continuousAt
+          (hcont_sub.congr fun y ↦
+              (dite_eq_left_iff.mpr fun h ↦ absurd y.property h).symm)).continuousAt
             ((isOpen_lt continuous_const continuous_norm).mem_nhds hgt))
     exact measure_mono_null hsub
       (h.isHomogeneousAwayFromZero_limit.sphere_measure_eq_zero h.isFiniteAwayFromZero_limit hz)
@@ -471,7 +479,7 @@ theorem IsRegularlyVaryingAlong.tendsto_polarTailFiniteMeasure
       (Real.toNNReal (μ.real {x : E | 1 < ‖x‖} * z ^ (-α)) •
         h.angularProbabilityMeasure.toFiniteMeasure : Measure (Metric.sphere (0 : E) 1)) =
       ((μ.comap (Subtype.val : {x : E | 0 < ‖x‖} → E)).restrict
-        {y : {x : E | 0 < ‖x‖} | z < ‖y.1‖}).map (posNormProj E) := by
+        {y : {x : E | 0 < ‖x‖} | z < ‖y.val‖}).map (posNormProj E) := by
     simp only [ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
       h.toMeasure_angularProbabilityMeasure]
     ext A hA
@@ -515,17 +523,17 @@ private lemma aemeasurable_of_tendsto_polarTailFiniteMeasure
         ((polarTailFiniteMeasure P X n (b n * 1)).mass : ℝ) = 0 := by
       filter_upwards [hb.eventually (eventually_gt_atTop ‖x₀‖)] with n hn
       have hsub : ((Measure.dirac x₀).comap (Subtype.val : {x : E | 0 < ‖x‖} → E)).restrict
-          {x : {x : E | 0 < ‖x‖} | b n * 1 < ‖x.1‖} = 0 := by
+          {x : {x : E | 0 < ‖x‖} | b n * 1 < ‖x.val‖} = 0 := by
         ext S hS
         have hnot : x₀ ∉ (Subtype.val : {x : E | 0 < ‖x‖} → E) ''
-            (S ∩ {x : {x : E | 0 < ‖x‖} | b n * 1 < ‖x.1‖}) := by
-          rintro ⟨y, ⟨_, hy⟩, hy_eq⟩; have hy1 : b n * 1 < ‖y.1‖ := hy; rw [hy_eq] at hy1
+            (S ∩ {x : {x : E | 0 < ‖x‖} | b n * 1 < ‖x.val‖}) := by
+          rintro ⟨y, ⟨_, hy⟩, hy_eq⟩; have hy1 : b n * 1 < ‖y.val‖ := hy; rw [hy_eq] at hy1
           linarith [show ‖x₀‖ < b n * 1 by simpa using hn]
         have hS' : MeasurableSet ((Subtype.val : {x : E | 0 < ‖x‖} → E) ''
-            (S ∩ {x : {x : E | 0 < ‖x‖} | b n * 1 < ‖x.1‖})) :=
+            (S ∩ {x : {x : E | 0 < ‖x‖} | b n * 1 < ‖x.val‖})) :=
           measurableEmbedding_posNorm_val.measurableSet_image.mpr
             (hS.inter (isOpen_lt continuous_const
-              (continuous_norm.comp continuous_subtype_val)).measurableSet)
+              (continuous_norm.comp continuous_subtypeVal)).measurableSet)
         rw [Measure.restrict_apply hS, measurableEmbedding_posNorm_val.comap_apply,
           Measure.dirac_apply' x₀ hS', Set.indicator_of_notMem hnot]
         rfl
@@ -547,7 +555,7 @@ private lemma isPiSystem_sphereProdIoo (Γ : Measure (Metric.sphere (0 : E) 1))
     let S : Set (Set (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))) :=
       {U | ∃ (A : Set (Metric.sphere (0 : E) 1)) (a b : ℝ),
         IsOpen A ∧ Γ (frontier A) = 0 ∧ 0 < a ∧ a < b ∧
-          U = A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b}}
+          U = A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b}}
     IsPiSystem S ∧ (∀ U ∈ S, MeasurableSet U) ∧
       (∀ W : Set (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)), IsOpen W →
         ∀ p ∈ W, ∃ U ∈ S, U ∈ 𝓝 p ∧ U ⊆ W) := by
@@ -578,16 +586,18 @@ private lemma isPiSystem_sphereProdIoo (Γ : Measure (Metric.sphere (0 : E) 1))
       exact (Cardinal.Real.Ioo_countable_iff.mp (hcount.mono fun δ hδ ↦
         pos_iff_ne_zero.mpr (hnot δ hδ))).not_gt hδ₀
     obtain ⟨V', hV'_open, rfl⟩ := isOpen_induced_iff.mp hU₂
-    obtain ⟨ε, hε_pos, hε_ball⟩ := Metric.isOpen_iff.mp (hV'_open.inter isOpen_Ioi) u₀.1 ⟨hu₀, u₀.2⟩
-    refine ⟨Metric.ball θ₀ δ ×ˢ {u : Set.Ioi (0 : ℝ) | u₀.1 - ε / 2 < u.1 ∧ u.1 < u₀.1 + ε / 2},
-      ⟨Metric.ball θ₀ δ, u₀.1 - ε / 2, u₀.1 + ε / 2, Metric.isOpen_ball,
+    obtain ⟨ε, hε_pos, hε_ball⟩ :=
+        Metric.isOpen_iff.mp (hV'_open.inter isOpen_Ioi) u₀.val ⟨hu₀, u₀.property⟩
+    refine ⟨Metric.ball θ₀ δ ×ˢ {u : Set.Ioi (0 : ℝ) | u₀.val - ε / 2 < u.val ∧
+        u.val < u₀.val + ε / 2},
+      ⟨Metric.ball θ₀ δ, u₀.val - ε / 2, u₀.val + ε / 2, Metric.isOpen_ball,
         le_antisymm ((measure_mono Metric.frontier_ball_subset_sphere).trans_eq hδ_sph) bot_le,
         (hε_ball (by rw [Metric.mem_ball, Real.dist_eq, abs_of_neg (by linarith)]; linarith)).2,
         by linarith, rfl⟩,
-      (Metric.isOpen_ball.prod ((isOpen_lt continuous_const continuous_subtype_val).inter
-        (isOpen_lt continuous_subtype_val continuous_const))).mem_nhds
-        ⟨Metric.mem_ball_self hδ_pos, sub_lt_self u₀.1 (half_pos hε_pos),
-          lt_add_of_pos_right u₀.1 (half_pos hε_pos)⟩, ?_⟩
+      (Metric.isOpen_ball.prod ((isOpen_lt continuous_const continuous_subtypeVal).inter
+        (isOpen_lt continuous_subtypeVal continuous_const))).mem_nhds
+        ⟨Metric.mem_ball_self hδ_pos, sub_lt_self u₀.val (half_pos hε_pos),
+          lt_add_of_pos_right u₀.val (half_pos hε_pos)⟩, ?_⟩
     rintro ⟨θ, u⟩ ⟨hθ_mem, hu_lo, hu_hi⟩
     exact hsub ⟨hball (Metric.ball_subset_ball hδ_lt.le hθ_mem),
       (hε_ball (by rw [Metric.mem_ball, Real.dist_eq, abs_lt]; exact ⟨by linarith, by linarith⟩)).1⟩
@@ -599,26 +609,26 @@ private lemma tendsto_measure_prod_Ioo {α c s a' b : ℝ} (hc : 0 < c) (hs : 0 
     {ν_seq_m : ℕ → Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))}
     {ν_lim_m : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))}
     (h_seq_fin : ∀ n, IsFiniteMeasure (ν_seq_m n))
-    (h_lim_Ioo : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b}) =
+    (h_lim_Ioo : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b}) =
       ENNReal.ofReal (c * (a' ^ (-α) - b ^ (-α)) * Γ.real A))
     (h_sector_lim : ∀ {t : ℝ}, s ≤ t →
-      ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}) = ENNReal.ofReal (c * t ^ (-α)) * Γ A)
+      ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}) = ENNReal.ofReal (c * t ^ (-α)) * Γ A)
     (h_sector_tend : ∀ {t : ℝ}, s ≤ t →
-      Tendsto (fun n ↦ ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1})) atTop
-        (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1})))) :
-    Tendsto (fun n ↦ ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b})) atTop
-      (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b}))) := by
+      Tendsto (fun n ↦ ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val})) atTop
+        (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val})))) :
+    Tendsto (fun n ↦ ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b})) atTop
+      (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b}))) := by
   let target : ℝ := c * (a' ^ (-α) - b ^ (-α)) * Γ.real A
   have h_diff_tend (t : ℝ) (ht : s ≤ t) :
-      Tendsto (fun n ↦ (ν_seq_m n).real (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1}) -
-        (ν_seq_m n).real (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}))
+      Tendsto (fun n ↦ (ν_seq_m n).real (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val}) -
+        (ν_seq_m n).real (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}))
         atTop (𝓝 (c * (a' ^ (-α) - t ^ (-α)) * Γ.real A)) := by
-    have hne1 : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1}) ≠ ∞ := by
+    have hne1 : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val}) ≠ ∞ := by
       rw [h_sector_lim hsa']; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-    have hne2 : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}) ≠ ∞ := by
+    have hne2 : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}) ≠ ∞ := by
       rw [h_sector_lim ht]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-    have hlim_eq1 : (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1})).toReal -
-        (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1})).toReal =
+    have hlim_eq1 : (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val})).toReal -
+        (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val})).toReal =
         c * (a' ^ (-α) - t ^ (-α)) * Γ.real A := by
       rw [h_sector_lim hsa', h_sector_lim ht, ENNReal.toReal_mul, ENNReal.toReal_mul,
         ENNReal.toReal_ofReal (mul_nonneg hc.le (Real.rpow_nonneg (hs.trans_le hsa').le _)),
@@ -629,7 +639,7 @@ private lemma tendsto_measure_prod_Ioo {α c s a' b : ℝ} (hc : 0 < c) (hs : 0 
     exact ((ENNReal.tendsto_toReal hne1).comp (h_sector_tend hsa')).sub
       ((ENNReal.tendsto_toReal hne2).comp (h_sector_tend ht))
   have h_real_tend :
-      Tendsto (fun n ↦ (ν_seq_m n).real (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b}))
+      Tendsto (fun n ↦ (ν_seq_m n).real (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b}))
         atTop (𝓝 target) := by
     refine tendsto_order.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
     · have hcont : ContinuousAt (fun t : ℝ ↦ c * (a' ^ (-α) - t ^ (-α)) * Γ.real A) b :=
@@ -648,26 +658,26 @@ private lemma tendsto_measure_prod_Ioo {α c s a' b : ℝ} (hc : 0 < c) (hs : 0 
       have _ := h_seq_fin n
       refine hn.trans_le ?_
       have hmono := measureReal_mono (μ := ν_seq_m n)
-        (s₁ := A ×ˢ {u | a' < u.1} \ (A ×ˢ {u | b' < u.1}))
-        (s₂ := A ×ˢ {u | a' < u.1 ∧ u.1 < b}) (by
+        (s₁ := A ×ˢ {u | a' < u.val} \ (A ×ˢ {u | b' < u.val}))
+        (s₂ := A ×ˢ {u | a' < u.val ∧ u.val < b}) (by
           rintro ⟨θ, u⟩ ⟨⟨hθ, ha'u⟩, hnot⟩
           exact ⟨hθ, ha'u, (not_lt.mp fun hgt' ↦ hnot ⟨hθ, hgt'⟩).trans_lt hb'b⟩)
         (measure_ne_top _ _)
       rwa [measureReal_sdiff
-        (Set.prod_mono_right (s := A) (t₁ := {u : Set.Ioi (0 : ℝ) | b' < u.1})
-          (t₂ := {u : Set.Ioi (0 : ℝ) | a' < u.1}) fun _ h ↦ ha'b'.trans h)
+        (Set.prod_mono_right (s := A) (t₁ := {u : Set.Ioi (0 : ℝ) | b' < u.val})
+          (t₂ := {u : Set.Ioi (0 : ℝ) | a' < u.val}) fun _ h ↦ ha'b'.trans h)
         (hA.prod (measurableSet_Ioi_gt b')) (measure_ne_top _ _)] at hmono
     · filter_upwards [(tendsto_order.1 (h_diff_tend b (hsa'.trans ha'b.le))).2 y hy] with n hn
       have _ := h_seq_fin n
       refine lt_of_le_of_lt ?_ hn
       have hmono := measureReal_mono (μ := ν_seq_m n)
-        (s₁ := A ×ˢ {u | a' < u.1 ∧ u.1 < b})
-        (s₂ := A ×ˢ {u | a' < u.1} \ (A ×ˢ {u | b < u.1})) (by
+        (s₁ := A ×ˢ {u | a' < u.val ∧ u.val < b})
+        (s₂ := A ×ˢ {u | a' < u.val} \ (A ×ˢ {u | b < u.val})) (by
           rintro ⟨θ, u⟩ ⟨hθ, ha'u, hub⟩
           exact ⟨⟨hθ, ha'u⟩, fun ⟨_, hbu⟩ ↦ lt_irrefl _ (hub.trans hbu)⟩) (measure_ne_top _ _)
       rwa [measureReal_sdiff
-        (Set.prod_mono_right (s := A) (t₁ := {u : Set.Ioi (0 : ℝ) | b < u.1})
-          (t₂ := {u : Set.Ioi (0 : ℝ) | a' < u.1}) fun _ h ↦ ha'b.trans h)
+        (Set.prod_mono_right (s := A) (t₁ := {u : Set.Ioi (0 : ℝ) | b < u.val})
+          (t₂ := {u : Set.Ioi (0 : ℝ) | a' < u.val}) fun _ h ↦ ha'b.trans h)
         (hA.prod (measurableSet_Ioi_gt b)) (measure_ne_top _ _)] at hmono
   dsimp only [target] at h_real_tend
   rw [h_lim_Ioo]
@@ -708,7 +718,7 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
   let ν_rad := (paretoTailMeasure α).comap (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)
   let _ : SigmaFinite ν_rad := sigmaFinite_comap_paretoTailMeasure hα
   let S_s : Set (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)) :=
-    univ ×ˢ {u : Set.Ioi (0 : ℝ) | s < u.1}
+    univ ×ˢ {u : Set.Ioi (0 : ℝ) | s < u.val}
   have hSs : MeasurableSet S_s := MeasurableSet.univ.prod (measurableSet_Ioi_gt s)
   let ν_lim_m : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)) :=
     (ENNReal.ofReal c • ((Γ : Measure _).prod ν_rad)).restrict S_s
@@ -716,7 +726,7 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
     (((scaledTailMeasure P X n (b n)).comap
       (Subtype.val : {x : E | 0 < ‖x‖} → E)).map e).restrict S_s
   have h_emb_rad : MeasurableEmbedding (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ioi
+    MeasurableEmbedding.subtypeVal measurableSet_Ioi
   have h_lim_fin : IsFiniteMeasure ν_lim_m := ⟨by
     rw [Measure.restrict_apply MeasurableSet.univ, univ_inter, smul_apply, smul_eq_mul,
       Measure.prod_prod, comap_paretoTailMeasure_Ioi_gt hα hs, measure_univ, one_mul]
@@ -727,19 +737,19 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
     refine (measure_mono ?_).trans_lt
       ((isFiniteAwayFromZero_scaledTailMeasure P X (ENNReal.natCast_ne_top n)
         (b n)).measure_gt_lt_top hs)
-    rintro _ ⟨x, hx, rfl⟩; change s < ‖x.1‖
+    rintro _ ⟨x, hx, rfl⟩; change s < ‖x.val‖
     have h2 : s < ((TauCeti.homeomorphUnitSphereProdOfNormPos E x).2 : ℝ) := hx.2
     rwa [TauCeti.homeomorphUnitSphereProdOfNormPos_apply_snd_coe] at h2⟩
   let ν_lim : FiniteMeasure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)) := ⟨ν_lim_m, h_lim_fin⟩
   let ν_seq : ℕ → FiniteMeasure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)) :=
     fun n ↦ ⟨ν_seq_m n, h_seq_fin n⟩
   have hinter_sub {A : Set (Metric.sphere (0 : E) 1)} {t : ℝ} (ht : s ≤ t) :
-      A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1} ∩ S_s = A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1} := by
+      A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val} ∩ S_s = A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val} := by
     ext ⟨θ, u⟩; simp only [mem_inter_iff, mem_prod, mem_univ, true_and, mem_ofPred_eq, S_s,
       and_iff_left_iff_imp]; exact fun h ↦ ht.trans_lt h.2
   have h_sector_lim {A : Set (Metric.sphere (0 : E) 1)} (hA : MeasurableSet A)
       {t : ℝ} (ht : s ≤ t) :
-      ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}) =
+      ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}) =
         ENNReal.ofReal (c * t ^ (-α)) * (Γ : Measure _) A := by
     rw [Measure.restrict_apply (hA.prod (measurableSet_Ioi_gt t)), hinter_sub ht, smul_apply,
       smul_eq_mul, Measure.prod_prod, comap_paretoTailMeasure_Ioi_gt hα (hs.trans_le ht),
@@ -747,13 +757,13 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
     ac_rfl
   have h_sector_seq {A : Set (Metric.sphere (0 : E) 1)} (hA : MeasurableSet A)
       {t : ℝ} (ht : s ≤ t) {n : ℕ} (hbn : 0 < b n) :
-      ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}) = polarTailMeasure P X n (b n * t) A := by
-    have hpre : e ⁻¹' (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}) =
-        (posNormProj E) ⁻¹' A ∩ {x : {x : E | 0 < ‖x‖} | t < ‖x.1‖} := by
+      ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}) = polarTailMeasure P X n (b n * t) A := by
+    have hpre : e ⁻¹' (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}) =
+        (posNormProj E) ⁻¹' A ∩ {x : {x : E | 0 < ‖x‖} | t < ‖x.val‖} := by
       ext x
       change ((TauCeti.homeomorphUnitSphereProdOfNormPos E x).1 ∈ A ∧
         t < ((TauCeti.homeomorphUnitSphereProdOfNormPos E x).2 : ℝ)) ↔
-        (posNormProj E x ∈ A ∧ t < ‖x.1‖)
+        (posNormProj E x ∈ A ∧ t < ‖x.val‖)
       rw [TauCeti.homeomorphUnitSphereProdOfNormPos_apply_snd_coe]; rfl
     rw [Measure.restrict_apply (hA.prod (measurableSet_Ioi_gt t)), hinter_sub ht,
       Measure.map_apply e.measurable (hA.prod (measurableSet_Ioi_gt t)), hpre,
@@ -762,8 +772,8 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
       ← polarTailMeasure_eq_map_scaledTailMeasure hX (n : ℝ≥0∞) hbn (hs.trans_le ht)]
   have h_sector_tend {A : Set (Metric.sphere (0 : E) 1)} (hA : MeasurableSet A)
       (hA_front : (Γ : Measure _) (frontier A) = 0) {t : ℝ} (ht : s ≤ t) :
-      Tendsto (fun n ↦ ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1})) atTop
-        (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.1}))) := by
+      Tendsto (fun n ↦ ν_seq_m n (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val})) atTop
+        (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | t < u.val}))) := by
     have hfront : ((Real.toNNReal (c * t ^ (-α)) • Γ.toFiniteMeasure : FiniteMeasure _) :
         Measure (Metric.sphere (0 : E) 1)) (frontier A) = 0 := by
       rw [FiniteMeasure.toMeasure_smul, ← Measure.coe_nnreal_smul, smul_apply, smul_eq_mul]
@@ -779,7 +789,7 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
   have h_mass_tend : Tendsto (fun n ↦ (ν_seq n).mass) atTop (𝓝 ν_lim.mass) := by
     have h_univ := h_sector_tend MeasurableSet.univ (by simp) le_rfl
     have heq (ρ : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))) :
-        (ρ.restrict S_s) univ = (ρ.restrict S_s) (univ ×ˢ {u : Set.Ioi (0 : ℝ) | s < u.1}) := by
+        (ρ.restrict S_s) univ = (ρ.restrict S_s) (univ ×ˢ {u : Set.Ioi (0 : ℝ) | s < u.val}) := by
       change (ρ.restrict S_s) univ = (ρ.restrict S_s) S_s
       rw [Measure.restrict_apply MeasurableSet.univ, univ_inter,
         Measure.restrict_apply hSs, inter_self]
@@ -816,13 +826,13 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
     rintro U ⟨A, a, b, hA, hA_front, ha, hab, rfl⟩
     have hU_tend :
         Tendsto (fun n ↦ (ν_seq n : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)))
-          (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b}))
+          (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b}))
           atTop (𝓝 ((ν_lim : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)))
-            (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b}))) := by
+            (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b}))) := by
       have h_coe_seq (n : ℕ) : (ν_seq n : Measure _) = ν_seq_m n := rfl
       have h_coe_lim : (ν_lim : Measure _) = ν_lim_m := rfl
       by_cases hbs : b ≤ max a s
-      · have hempty : A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b} ∩ S_s = ∅ := by
+      · have hempty : A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b} ∩ S_s = ∅ := by
           ext ⟨θ, u⟩; simp only [mem_inter_iff, mem_prod, mem_ofPred_eq, mem_univ, true_and, S_s,
             mem_empty_iff_false, iff_false]; rintro ⟨⟨_, _, hub⟩, hus⟩
           rcases le_max_iff.mp hbs with hba | hbs' <;> linarith
@@ -834,23 +844,23 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
         let a' : ℝ := max a s
         have hsa' : s ≤ a' := le_max_right a s
         have hcongr (ρ : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))) :
-            (ρ.restrict S_s) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b}) =
-              (ρ.restrict S_s) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b}) := by
+            (ρ.restrict S_s) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b}) =
+              (ρ.restrict S_s) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b}) := by
           rw [Measure.restrict_apply (hA.measurableSet.prod (measurableSet_Ioo_Ioi a b)),
             Measure.restrict_apply (hA.measurableSet.prod (measurableSet_Ioo_Ioi a' b))]
           congr 1; ext ⟨θ, u⟩; simp [S_s, a', max_lt_iff]; tauto
-        change Tendsto (fun n ↦ (ν_seq_m n) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b}))
-          atTop (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b})))
+        change Tendsto (fun n ↦ (ν_seq_m n) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b}))
+          atTop (𝓝 (ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b})))
         dsimp only [ν_lim_m, ν_seq_m] at hcongr ⊢
         rw [hcongr _]; simp_rw [hcongr _]
-        have h_lim_val : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b}) =
+        have h_lim_val : ν_lim_m (A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b}) =
             ENNReal.ofReal (c * (a' ^ (-α) - b ^ (-α)) * (Γ : Measure _).real A) := by
-          have hinter : A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b} ∩ S_s =
-              A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b} := by
+          have hinter : A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b} ∩ S_s =
+              A ×ˢ {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b} := by
             ext ⟨θ, u⟩; simp only [mem_inter_iff, mem_prod, mem_univ, true_and, mem_ofPred_eq, S_s,
               and_iff_left_iff_imp]; exact fun h ↦ hsa'.trans_lt h.2.1
           have himg : (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) ''
-              {u : Set.Ioi (0 : ℝ) | a' < u.1 ∧ u.1 < b} = Ioo a' b := by
+              {u : Set.Ioi (0 : ℝ) | a' < u.val ∧ u.val < b} = Ioo a' b := by
             ext x; simp only [mem_image, mem_ofPred_eq, mem_Ioo, Subtype.exists]
             exact ⟨fun ⟨_, _, hx, rfl⟩ ↦ hx, fun hx ↦ ⟨x, (hs.trans_le hsa').trans hx.1, hx, rfl⟩⟩
           rw [Measure.restrict_apply (hA.measurableSet.prod (measurableSet_Ioo_Ioi a' b)),
@@ -864,8 +874,9 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
           (h_sector_tend hA.measurableSet hA_front)
     have hmass_ne : ν_lim.mass ≠ 0 := (FiniteMeasure.mass_ne_zero_iff ν_lim).mpr h_lim_ne
     have hnorm_enn : Tendsto (fun n ↦ ((ν_seq n).normalize : Measure _)
-        (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b})) atTop
-        (𝓝 ((ν_lim.normalize : Measure _) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.1 ∧ u.1 < b}))) := by
+        (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧ u.val < b})) atTop
+        (𝓝 ((ν_lim.normalize : Measure _) (A ×ˢ {u : Set.Ioi (0 : ℝ) | a < u.val ∧
+            u.val < b}))) := by
       rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero ν_lim h_lim_ne, smul_apply,
         ENNReal.smul_def, smul_eq_mul]
       refine (ENNReal.Tendsto.mul
@@ -877,23 +888,23 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
         ENNReal.smul_def, smul_eq_mul, Function.comp_apply]
     exact (ENNReal.tendsto_toNNReal (measure_ne_top _ _)).comp hnorm_enn
   let g : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) →ᵇ ℝ :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ f (p.2.1 • (p.1 : E)))
-      (f.continuous.comp ((continuous_subtype_val.comp continuous_snd).smul
-        (continuous_subtype_val.comp continuous_fst)))
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ f (p.2.val • (p.1 : E)))
+      (f.continuous.comp ((continuous_subtypeVal.comp continuous_snd).smul
+        (continuous_subtypeVal.comp continuous_fst)))
       ‖f‖ (fun p ↦ f.norm_coe_le_norm _)
   have h_res_eq (ρ : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))) :
       ∫ p, g p ∂(ρ.restrict S_s) = ∫ p, g p ∂ρ := by
     refine setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp ↦ ?_
-    have hp_le : p.2.1 ≤ s := not_lt.mp fun hgt ↦ hp ⟨trivial, hgt⟩
+    have hp_le : p.2.val ≤ s := not_lt.mp fun hgt ↦ hp ⟨trivial, hgt⟩
     exact hzero _ (by
-      rw [norm_smul, Real.norm_of_nonneg p.2.2.le, norm_eq_of_mem_sphere p.1, mul_one]
+      rw [norm_smul, Real.norm_of_nonneg p.2.property.le, norm_eq_of_mem_sphere p.1, mul_one]
       dsimp only [s] at hp_le; linarith)
   have h_lim_int :
       ∫ p, g p ∂(ν_lim : Measure (Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ))) = ∫ x, f x ∂μ := by
     change ∫ p, g p ∂((ENNReal.ofReal c •
       ((Γ : Measure (Metric.sphere (0 : E) 1)).prod ν_rad)).restrict S_s) = _
     rw [h_res_eq]
-    change ∫ p, f (p.2.1 • (p.1 : E)) ∂(ENNReal.ofReal c •
+    change ∫ p, f (p.2.val • (p.1 : E)) ∂(ENNReal.ofReal c •
         ((Γ : Measure (Metric.sphere (0 : E) 1)).prod ν_rad)) =
       ∫ x, f x ∂(polarLimitMeasure α c (Γ : Measure (Metric.sphere (0 : E) 1)))
     rw [polarLimitMeasure_def, integral_map (measurable_polarPosEval E).aemeasurable
@@ -907,7 +918,7 @@ theorem isRegularlyVaryingAlong_polarLimitMeasure_of_tendsto_polarTailFiniteMeas
     rw [h_res_eq, ← map_polarPosEval_comap_eq_self
       (isFiniteAwayFromZero_scaledTailMeasure P X (ENNReal.natCast_ne_top n)
         (b n)).measure_singleton_zero]
-    change ∫ p, f (p.2.1 • (p.1 : E)) ∂ρ_n = ∫ x, f x ∂(ρ_n.map _)
+    change ∫ p, f (p.2.val • (p.1 : E)) ∂ρ_n = ∫ x, f x ∂(ρ_n.map _)
     rw [integral_map (measurable_polarPosEval E).aemeasurable
       f.continuous.measurable.aestronglyMeasurable]
   simpa only [h_lim_int, h_seq_int] using
@@ -1041,7 +1052,8 @@ theorem setIntegral_sq_paretoTailMeasure_Ioi_one {α : ℝ} (hα : 2 < α) :
   rw [IntegrableOn, hsq, restrict_paretoTailMeasure_norm_gt_one α]
   refine ⟨(TauCeti.Probability.integrable_sq_paretoMeasure_iff zero_lt_one
     (by linarith)).mpr hα, ?_⟩
-  rw [TauCeti.Probability.integral_sq_paretoMeasure zero_lt_one hα, one_pow, mul_one]
+  rw [TauCeti.Probability.integral_pow_paretoMeasure zero_lt_one (n := 2) (by norm_num; exact hα)]
+  norm_num
 
 /-- **Sharpness counterexample for `0 < α ≤ 2`**: `‖x‖ ^ 2` fails to be integrable on
 `{x : ℝ | 1 < ‖x‖}` under `paretoTailMeasure α`. -/

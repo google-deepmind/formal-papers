@@ -36,6 +36,12 @@ differential equations `x'(t) = f(t) x(t)` on `[0, \infty)`:
   `Dynamics.bohlLower_pos_iff_existsUnique_bounded_inhomog`,
   `Dynamics.hasScalarExpDichotomy_zero_iff_bounded_one`,
   `Dynamics.hasScalarExpDichotomy_zero_iff_exists_liminf_pos_bounded`
+
+## References
+
+* Gonzalo Robledo, Ramiro Bustamante, *Generalizing the Levins metapopulation model to time
+  varying colonization and extinction rates*, arXiv:2504.20396 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

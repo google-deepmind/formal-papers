@@ -58,6 +58,8 @@ $q_\infty$.
   ISBN `0-19-853793-X`.
 - G. D. Mostow (1980), "On a remarkable class of polyhedra in complex hyperbolic space",
   *Pacific J. Math.* 86(1), 171–276, DOI `10.2140/pjm.1980.86.171`.
+* Tiehong Zhao, *Generators for the Euclidean Picard Modular Groups*, arXiv:1006.3331 (2010)
+  (source licensed under CC-PDDC).
 
 ## Tags
 
@@ -131,7 +133,7 @@ theorem mat_one : mat (1 : U21) = 1 := rfl
 theorem mat_mul (A B : U21) : mat (A * B) = mat A * mat B := rfl
 
 /-- Left unitary relation $M^* J_{2,1} M = J_{2,1}$ for $M \in U(2, 1)$. -/
-theorem conjTranspose_mul_J21_mul (M : U21) : (mat M)ᴴ * J21 * mat M = J21 := M.2
+theorem conjTranspose_mul_J21_mul (M : U21) : (mat M)ᴴ * J21 * mat M = J21 := M.property
 
 /-- Explicit inverse formula in `U21`: $M^{-1} = J_{2,1} M^* J_{2,1}$. -/
 theorem inv_val_eq (M : U21) : mat M⁻¹ = J21 * (mat M)ᴴ * J21 := by
@@ -392,19 +394,19 @@ theorem U21_smul_isNullLine (M : U21) {p : ℙ ℂ (Fin 3 → ℂ)}
 
 /-- Canonical action of `U21` on the complex hyperbolic plane `Plane`. -/
 noncomputable instance instMulActionU21Plane : MulAction U21 Plane where
-  smul M p := ⟨M • p.1, U21_smul_isNegativeLine M p.2⟩
-  one_smul p := Subtype.ext (one_smul U21 p.1)
-  mul_smul A B p := Subtype.ext (mul_smul A B p.1)
+  smul M p := ⟨M • p.val, U21_smul_isNegativeLine M p.property⟩
+  one_smul p := Subtype.ext (one_smul U21 p.val)
+  mul_smul A B p := Subtype.ext (mul_smul A B p.val)
 
 /-- Canonical action of `U21` on the ideal boundary `Boundary`. -/
 noncomputable instance instMulActionU21Boundary : MulAction U21 Boundary where
-  smul M p := ⟨M • p.1, U21_smul_isNullLine M p.2⟩
-  one_smul p := Subtype.ext (one_smul U21 p.1)
-  mul_smul A B p := Subtype.ext (mul_smul A B p.1)
+  smul M p := ⟨M • p.val, U21_smul_isNullLine M p.property⟩
+  one_smul p := Subtype.ext (one_smul U21 p.val)
+  mul_smul A B p := Subtype.ext (mul_smul A B p.val)
 
-@[simp] theorem U21_smul_plane_val (M : U21) (p : Plane) : (M • p).1 = M • p.1 := rfl
+@[simp] theorem U21_smul_plane_val (M : U21) (p : Plane) : (M • p).val = M • p.val := rfl
 
-@[simp] theorem U21_smul_boundary_val (M : U21) (p : Boundary) : (M • p).1 = M • p.1 := rfl
+@[simp] theorem U21_smul_boundary_val (M : U21) (p : Boundary) : (M • p).val = M • p.val := rfl
 
 /-- Scalar matrices act trivially on $\mathbb{P}(\mathbb{C}^3)$. -/
 theorem scalar_smul_proj (u : Circle) (p : ℙ ℂ (Fin 3 → ℂ)) : U21.scalar u • p = p := by
@@ -442,19 +444,19 @@ theorem PU21_smul_isNullLine (G : PU21) {p : ℙ ℂ (Fin 3 → ℂ)}
 
 /-- Canonical action of `PU21` on the complex hyperbolic plane `Plane`. -/
 noncomputable instance instMulActionPU21Plane : MulAction PU21 Plane where
-  smul G p := ⟨G • p.1, PU21_smul_isNegativeLine G p.2⟩
-  one_smul p := Subtype.ext (one_smul PU21 p.1)
-  mul_smul G₁ G₂ p := Subtype.ext (mul_smul G₁ G₂ p.1)
+  smul G p := ⟨G • p.val, PU21_smul_isNegativeLine G p.property⟩
+  one_smul p := Subtype.ext (one_smul PU21 p.val)
+  mul_smul G₁ G₂ p := Subtype.ext (mul_smul G₁ G₂ p.val)
 
 /-- Canonical action of `PU21` on the ideal boundary `Boundary`. -/
 noncomputable instance instMulActionPU21Boundary : MulAction PU21 Boundary where
-  smul G p := ⟨G • p.1, PU21_smul_isNullLine G p.2⟩
-  one_smul p := Subtype.ext (one_smul PU21 p.1)
-  mul_smul G₁ G₂ p := Subtype.ext (mul_smul G₁ G₂ p.1)
+  smul G p := ⟨G • p.val, PU21_smul_isNullLine G p.property⟩
+  one_smul p := Subtype.ext (one_smul PU21 p.val)
+  mul_smul G₁ G₂ p := Subtype.ext (mul_smul G₁ G₂ p.val)
 
-@[simp] theorem PU21_smul_plane_val (G : PU21) (p : Plane) : (G • p).1 = G • p.1 := rfl
+@[simp] theorem PU21_smul_plane_val (G : PU21) (p : Plane) : (G • p).val = G • p.val := rfl
 
-@[simp] theorem PU21_smul_boundary_val (G : PU21) (p : Boundary) : (G • p).1 = G • p.1 := rfl
+@[simp] theorem PU21_smul_boundary_val (G : PU21) (p : Boundary) : (G • p).val = G • p.val := rfl
 
 theorem PU21_mk_smul_plane (M : U21) (p : Plane) : PU21.mk M • p = M • p := rfl
 
@@ -582,7 +584,7 @@ instance instFaithfulSMulPU21Plane : FaithfulSMul PU21 Plane where
 /-- `PU21` acts faithfully on $\mathbb{P}(\mathbb{C}^3)$. -/
 instance instFaithfulSMulPU21Proj : FaithfulSMul PU21 (ℙ ℂ (Fin 3 → ℂ)) where
   eq_of_smul_eq_smul h :=
-    eq_of_smul_eq_smul (α := Boundary) fun p ↦ Subtype.ext (h p.1)
+    eq_of_smul_eq_smul (α := Boundary) fun p ↦ Subtype.ext (h p.val)
 
 end UnitaryGroup
 
@@ -859,18 +861,19 @@ theorem IsomHeisenberg_mul (u₁ u₂ : Circle) (h₁ h₂ : Heisenberg) :
   rw [← map_mul, isomHeisMat_mul]
 
 /-- Extract the unique rotation parameter $u \in S^1$ of an element of `IsomHeisenberg`. -/
-@[expose] noncomputable def IsomHeisenberg.rotParam (S : IsomHeisenberg) : Circle := S.2.choose
+@[expose] noncomputable def IsomHeisenberg.rotParam (S : IsomHeisenberg) : Circle :=
+    S.property.choose
 
 /-- Extract the unique translation parameter $h \in \mathcal{N}$ of an element of `IsomHeisenberg`.
 -/
 @[expose] noncomputable def IsomHeisenberg.transParam (S : IsomHeisenberg) : Heisenberg :=
-  S.2.choose_spec.choose
+  S.property.choose_spec.choose
 
 /-- Representation of `S : IsomHeisenberg` in `PU21` via its rotation and translation parameters.
 -/
 theorem IsomHeisenberg.coe_eq_mk (S : IsomHeisenberg) :
     (S : PU21) = PU21.mk (isomHeisMat (IsomHeisenberg.rotParam S) (IsomHeisenberg.transParam S)) :=
-  S.2.choose_spec.choose_spec
+  S.property.choose_spec.choose_spec
 
 @[simp] theorem IsomHeisenberg.rotParam_mk (u : Circle) (h : Heisenberg) :
     IsomHeisenberg.rotParam (IsomHeisenberg.mk u h) = u :=
@@ -997,24 +1000,25 @@ theorem IsomC_def :
 /-- Canonical affine action of `IsomC` on $\mathbb{C}$: $A \cdot \zeta = A_{00} \zeta + A_{01}$.
 -/
 instance instMulActionIsomC : MulAction IsomC ℂ where
-  smul A ζ := A.1.val 0 0 * ζ + A.1.val 0 1
+  smul A ζ := A.val.val 0 0 * ζ + A.val.val 0 1
   one_smul ζ := by
     change (1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 * ζ + (1 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = ζ; simp
   mul_smul A B ζ := by
-    change (A.1.val * B.1.val) 0 0 * ζ + (A.1.val * B.1.val) 0 1 =
-      A.1.val 0 0 * (B.1.val 0 0 * ζ + B.1.val 0 1) + A.1.val 0 1
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, B.2.1, B.2.2.1, mul_zero, add_zero, mul_one]
+    change (A.val.val * B.val.val) 0 0 * ζ + (A.val.val * B.val.val) 0 1 =
+      A.val.val 0 0 * (B.val.val 0 0 * ζ + B.val.val 0 1) + A.val.val 0 1
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, B.property.1, B.property.2.1, mul_zero,
+        add_zero, mul_one]
     ring
 
-theorem IsomC_smul_def (A : IsomC) (ζ : ℂ) : A • ζ = A.1.val 0 0 * ζ + A.1.val 0 1 := rfl
+theorem IsomC_smul_def (A : IsomC) (ζ : ℂ) : A • ζ = A.val.val 0 0 * ζ + A.val.val 0 1 := rfl
 
 /-- `IsomC` acts on $\mathbb{C}$ by Euclidean isometries. -/
 instance instIsIsometricSMulIsomC : IsIsometricSMul IsomC ℂ where
   isometry_smul A := Isometry.of_dist_eq fun z w ↦ by
     rw [dist_eq_norm, dist_eq_norm, IsomC_smul_def, IsomC_smul_def]
-    have hsub : (A.1.val 0 0 * z + A.1.val 0 1) - (A.1.val 0 0 * w + A.1.val 0 1) =
-        A.1.val 0 0 * (z - w) := by ring
-    rw [hsub, norm_mul, A.2.2.2, one_mul]
+    have hsub : (A.val.val 0 0 * z + A.val.val 0 1) - (A.val.val 0 0 * w + A.val.val 0 1) =
+        A.val.val 0 0 * (z - w) := by ring
+    rw [hsub, norm_mul, A.property.2.2, one_mul]
 
 /-- Construct an element of `IsomC` from a rotation $u \in S^1$ and translation $\zeta \in
 \mathbb{C}$. -/
@@ -1040,10 +1044,10 @@ instance instIsIsometricSMulIsomC : IsIsometricSMul IsomC ℂ where
     ⟨rfl, rfl, Circle.norm_coe u⟩⟩
 
 @[simp] theorem IsomC.mk_apply_zero_zero (u : Circle) (ζ : ℂ) :
-    (IsomC.mk u ζ).1.val 0 0 = (u : ℂ) := rfl
+    (IsomC.mk u ζ).val.val 0 0 = (u : ℂ) := rfl
 
 @[simp] theorem IsomC.mk_apply_zero_one (u : Circle) (ζ : ℂ) :
-    (IsomC.mk u ζ).1.val 0 1 = ζ := rfl
+    (IsomC.mk u ζ).val.val 0 1 = ζ := rfl
 
 @[simp] theorem IsomC.mk_smul (u : Circle) (ζ w : ℂ) :
     IsomC.mk u ζ • w = (u : ℂ) * w + ζ := rfl
@@ -1088,14 +1092,14 @@ $(S \cdot x).\zeta = \pi_*(S) \cdot x.\zeta$. -/
 
 /-- Surjectivity of $\pi_* : \mathrm{Isom}(\mathcal{N}) \to \mathrm{Isom}(\mathbb{C})$. -/
 theorem piStar_surjective : Function.Surjective piStar := fun A ↦ by
-  let u : Circle := ⟨A.1.val 0 0, mem_sphere_zero_iff_norm.mpr A.2.2.2⟩
-  refine ⟨IsomHeisenberg.mk u ⟨A.1.val 0 1, 0⟩, ?_⟩
+  let u : Circle := ⟨A.val.val 0 0, mem_sphere_zero_iff_norm.mpr A.property.2.2⟩
+  refine ⟨IsomHeisenberg.mk u ⟨A.val.val 0 1, 0⟩, ?_⟩
   rw [piStar_mk]; apply Subtype.ext; apply Units.ext; ext i j
   fin_cases i <;> fin_cases j
   · rfl
   · rfl
-  · exact A.2.1.symm
-  · exact A.2.2.1.symm
+  · exact A.property.1.symm
+  · exact A.property.2.1.symm
 
 /-- Kernel characterization of `piStar`:
 $G \in \ker(\pi_*) \iff \exists t \in \mathbb{R},\; G = [T_{(0, t)}]$. -/
@@ -1105,9 +1109,9 @@ theorem mem_ker_piStar_iff {G : IsomHeisenberg} :
   constructor
   · intro hker
     have hrot : IsomHeisenberg.rotParam G = 1 := Circle.coe_injective <| by
-      simpa [piStar, IsomC.mk] using congrArg (fun A : IsomC ↦ A.1.val 0 0) hker
+      simpa [piStar, IsomC.mk] using congrArg (fun A : IsomC ↦ A.val.val 0 0) hker
     have h01 : (IsomHeisenberg.transParam G).zeta = 0 := by
-      simpa [piStar, IsomC.mk] using congrArg (fun A : IsomC ↦ A.1.val 0 1) hker
+      simpa [piStar, IsomC.mk] using congrArg (fun A : IsomC ↦ A.val.val 0 1) hker
     refine ⟨(IsomHeisenberg.transParam G).t, ?_⟩
     rw [IsomHeisenberg.coe_eq_mk G, hrot, isomHeisMat_def, map_one, mul_one]
     congr 2; exact Heisenberg.ext h01 rfl
@@ -1128,7 +1132,7 @@ fixing $q_\infty$ factors uniquely as $G = [D_r] \cdot H$ with $r > 0$ and
 $H \in \mathrm{Isom}(\mathcal{N})$. -/
 theorem stabInfPU_factorization {G : PU21} (hG : G • qInf = qInf) :
     ∃! p : { r : ℝ // 0 < r } × IsomHeisenberg,
-      G = PU21.mk (heisenbergDil p.1.1 p.1.2) * (p.2 : PU21) := by
+      G = PU21.mk (heisenbergDil p.1.val p.1.property) * (p.2 : PU21) := by
   obtain ⟨M, rfl⟩ := PU21.mk_surjective G
   have hmk : Projectivization.mk ℂ (U21.mat M *ᵥ qInfVec) (U21.mulVec_ne_zero M qInfVec_ne_zero) =
       Projectivization.mk ℂ qInfVec qInfVec_ne_zero := by

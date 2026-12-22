@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.Groebner.UniversalBasis
 public import PaperLib.RingTheory.MvPolynomial.PositiveLaurent.ShiftedInitial
+public import PaperLib.RingTheory.MvPolynomial.RealWeightInitial
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -23,6 +24,11 @@ polynomial submodules to bihomogeneous ideals and real-weight initial forms:
    `PaperLib.toZLinear`, `PaperLib.fromZLinear`, `PaperLib.xHomog`, `PaperLib.dehomog`,
    `PaperLib.bihomogPart`, `PaperLib.zDegPart`): embeds Laurent tuples into `z`-linear polynomials
    and `(t, x)`-bihomogeneous polynomials over `Option (Fin k) ⊕ Fin n`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -35,62 +41,55 @@ section RealWeightOrder
 
 variable {σ : Type*}
 
-/-- Real-valued linear weight of a polynomial exponent `a : σ →₀ ℕ` for `W : σ → ℝ`.
--/
+/-- Real-valued linear weight of a polynomial exponent `a : σ →₀ ℕ` for `W : σ → ℝ`. -/
+@[expose]
 noncomputable def realWeight (W : σ → ℝ) (a : σ →₀ ℕ) : ℝ :=
-  a.sum fun x d ↦ (d : ℝ) * W x
+  Finsupp.weight W a
 
 theorem realWeight_def (W : σ → ℝ) (a : σ →₀ ℕ) :
-    realWeight W a = a.sum fun x d ↦ (d : ℝ) * W x :=
-  by rfl
+    realWeight W a = a.sum fun x d ↦ (d : ℝ) * W x := by
+  simp [realWeight, Finsupp.weight_apply, nsmul_eq_mul]
 
 @[simp]
-theorem realWeight_zero (W : σ → ℝ) : realWeight W 0 = 0 := by
-  simp [realWeight]
+theorem realWeight_zero (W : σ → ℝ) : realWeight W 0 = 0 :=
+  map_zero _
 
 theorem realWeight_add (W : σ → ℝ) (a b : σ →₀ ℕ) :
-    realWeight W (a + b) = realWeight W a + realWeight W b := by
-  unfold realWeight
-  rw [Finsupp.sum_add_index']
-  · intro x; simp
-  · intro x d₁ d₂; push_cast; ring
+    realWeight W (a + b) = realWeight W a + realWeight W b :=
+  map_add _ a b
 
 theorem realWeight_single (W : σ → ℝ) (x : σ) (d : ℕ) :
     realWeight W (Finsupp.single x d) = (d : ℝ) * W x := by
-  unfold realWeight
-  rw [Finsupp.sum_single_index]
-  simp
+  simp [realWeight, Finsupp.weight_single, nsmul_eq_mul]
 
 theorem realWeight_nonneg {W : σ → ℝ} (hW : ∀ x, 0 ≤ W x) (a : σ →₀ ℕ) :
     0 ≤ realWeight W a := by
-  unfold realWeight
+  rw [realWeight_def]
   exact Finsupp.sum_nonneg fun x _ ↦ mul_nonneg (Nat.cast_nonneg _) (hW x)
 
 /-- Real weighted degree of a multivariate polynomial `p : MvPolynomial σ ℝ` with respect to `W`,
 defined as `0` when `p = 0`. -/
+@[expose]
 noncomputable def realWeightDeg (W : σ → ℝ) (p : MvPolynomial σ ℝ) : ℝ := by
   classical
-  exact if h : p.support.Nonempty then (p.support.image (realWeight W)).max' (h.image _) else 0
+  exact if p = 0 then 0 else MvPolynomial.realWeightedDeg W p
 
 theorem realWeightDeg_zero (W : σ → ℝ) : realWeightDeg W (0 : MvPolynomial σ ℝ) = 0 := by
-  simp [realWeightDeg]
+  classical simp [realWeightDeg]
 
 theorem le_realWeightDeg (W : σ → ℝ) {p : MvPolynomial σ ℝ} {a : σ →₀ ℕ}
     (ha : a ∈ p.support) :
     realWeight W a ≤ realWeightDeg W p := by
   classical
-  have hne : p.support.Nonempty := ⟨a, ha⟩
-  simp only [realWeightDeg, hne, ↓reduceDIte]
-  exact Finset.le_max' (p.support.image (realWeight W)) _ (Finset.mem_image_of_mem _ ha)
+  have hp : p ≠ 0 := MvPolynomial.ne_zero_iff.mpr ⟨a, MvPolynomial.mem_support_iff.mp ha⟩
+  simp only [realWeightDeg, hp, ↓reduceIte, realWeight]
+  exact MvPolynomial.le_realWeightedDeg W ha
 
 theorem exists_mem_support_realWeight_eq (W : σ → ℝ) {p : MvPolynomial σ ℝ} (hp : p ≠ 0) :
     ∃ a ∈ p.support, realWeight W a = realWeightDeg W p := by
   classical
-  have hne : p.support.Nonempty := MvPolynomial.support_nonempty.mpr hp
-  have hmem := Finset.max'_mem (p.support.image (realWeight W)) (hne.image _)
-  obtain ⟨a, ha, heq⟩ := Finset.mem_image.mp hmem
-  simp only [realWeightDeg, hne, ↓reduceDIte]
-  exact ⟨a, ha, heq⟩
+  simp only [realWeightDeg, hp, ↓reduceIte]
+  exact MvPolynomial.exists_mem_support_weight_eq_realWeightedDeg W hp
 
 theorem realWeightDeg_eq_of_le_of_exists (W : σ → ℝ) {p : MvPolynomial σ ℝ} {d : ℝ}
     (hle : ∀ a ∈ p.support, realWeight W a ≤ d)
@@ -103,34 +102,23 @@ theorem realWeightDeg_eq_of_le_of_exists (W : σ → ℝ) {p : MvPolynomial σ �
   exact le_antisymm (heq₁ ▸ hle a₁ ha₁) (heq₀ ▸ le_realWeightDeg W ha₀)
 
 /-- The `W`-initial form of `p : MvPolynomial σ ℝ`, keeping all terms of maximal `W`-weight. -/
+@[expose]
 noncomputable def realWeightInitialForm (W : σ → ℝ) (p : MvPolynomial σ ℝ) :
-    MvPolynomial σ ℝ := by
-  classical
-  exact ∑ a ∈ p.support.filter (fun a ↦ realWeight W a = realWeightDeg W p),
-    MvPolynomial.monomial a (p.coeff a)
+    MvPolynomial σ ℝ :=
+  MvPolynomial.realWeightInitialForm W p
 
 theorem realWeightInitialForm_zero (W : σ → ℝ) :
-    realWeightInitialForm W (0 : MvPolynomial σ ℝ) = 0 := by
-  simp [realWeightInitialForm]
+    realWeightInitialForm W (0 : MvPolynomial σ ℝ) = 0 :=
+  MvPolynomial.realWeightInitialForm_zero W
 
 theorem coeff_realWeightInitialForm (W : σ → ℝ) (p : MvPolynomial σ ℝ) (a : σ →₀ ℕ) :
     (realWeightInitialForm W p).coeff a =
       if realWeight W a = realWeightDeg W p then p.coeff a else 0 := by
   classical
-  simp only [realWeightInitialForm, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-  by_cases ha : a ∈ p.support ∧ realWeight W a = realWeightDeg W p
-  · rw [Finset.sum_eq_single a]
-    · simp [ha.2]
-    · intro b _ hba; simp [hba]
-    · intro hnot; exact (hnot (Finset.mem_filter.mpr ha)).elim
-  · rw [Finset.sum_eq_zero]
-    · split_ifs with hw
-      · by_contra hne
-        exact ha ⟨MvPolynomial.mem_support_iff.mpr (Ne.symm hne), hw⟩
-      · rfl
-    · intro b hb
-      have hba : b ≠ a := fun hEq ↦ ha (hEq ▸ Finset.mem_filter.mp hb)
-      simp [hba]
+  by_cases hp : p = 0
+  · subst hp; simp [realWeightInitialForm_zero]
+  · simp only [realWeightInitialForm, MvPolynomial.coeff_realWeightInitialForm, realWeightDeg, hp,
+      ↓reduceIte, realWeight]
 
 theorem mem_support_realWeightInitialForm (W : σ → ℝ) (p : MvPolynomial σ ℝ)
     (a : σ →₀ ℕ) :
@@ -142,57 +130,25 @@ theorem mem_support_realWeightInitialForm (W : σ → ℝ) (p : MvPolynomial σ 
 theorem realWeightDeg_monomial_mul (W : σ → ℝ) (α : σ →₀ ℕ) {c : ℝ} (hc : c ≠ 0)
     {p : MvPolynomial σ ℝ} (hp : p ≠ 0) :
     realWeightDeg W (MvPolynomial.monomial α c * p) = realWeight W α + realWeightDeg W p := by
-  refine realWeightDeg_eq_of_le_of_exists W ?_ ?_
-  · intro b hb
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial_mul'] at hb
-    split_ifs at hb with hle
-    · have hsupp : b - α ∈ p.support :=
-        MvPolynomial.mem_support_iff.mpr fun h0 ↦ hb (by rw [h0, mul_zero])
-      have hdeg := le_realWeightDeg W hsupp
-      have hadd : α + (b - α) = b := add_tsub_cancel_of_le hle
-      rw [← hadd, realWeight_add]
-      linarith
-    · exact (hb rfl).elim
-  · obtain ⟨a, ha, heq⟩ := exists_mem_support_realWeight_eq W hp
-    refine ⟨α + a, ?_, ?_⟩
-    · rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial_mul]
-      exact mul_ne_zero hc (MvPolynomial.mem_support_iff.mp ha)
-    · rw [realWeight_add, heq]
+  classical
+  have hmon : MvPolynomial.monomial α c ≠ 0 := mt MvPolynomial.monomial_eq_zero.mp hc
+  simp only [realWeightDeg, mul_ne_zero hmon hp, hp, ↓reduceIte,
+    MvPolynomial.realWeightedDeg_mul W hmon hp, MvPolynomial.realWeightedDeg_monomial W α hc,
+    realWeight]
 
 theorem realWeightInitialForm_monomial_mul (W : σ → ℝ) (α : σ →₀ ℕ)
-    {c : ℝ} (hc : c ≠ 0)
+    {c : ℝ} (_ : c ≠ 0)
     (p : MvPolynomial σ ℝ) :
     realWeightInitialForm W (MvPolynomial.monomial α c * p) =
       MvPolynomial.monomial α c * realWeightInitialForm W p := by
-  by_cases hp : p = 0
-  · subst hp; simp [realWeightInitialForm_zero]
-  · ext b
-    rw [coeff_realWeightInitialForm, realWeightDeg_monomial_mul W α hc hp,
-      MvPolynomial.coeff_monomial_mul', MvPolynomial.coeff_monomial_mul',
-      coeff_realWeightInitialForm]
-    by_cases hle : α ≤ b
-    · simp only [hle, ↓reduceIte]
-      have hadd : realWeight W b = realWeight W α + realWeight W (b - α) := by
-        conv_lhs => rw [← add_tsub_cancel_of_le hle]
-        exact realWeight_add W α (b - α)
-      have hiff : realWeight W b = realWeight W α + realWeightDeg W p ↔
-          realWeight W (b - α) = realWeightDeg W p := by
-        rw [hadd]; constructor <;> intro h <;> linarith
-      by_cases hw : realWeight W (b - α) = realWeightDeg W p
-      · have hw' := hiff.mpr hw
-        simp only [hw', ↓reduceIte]; simp only [hw, ↓reduceIte]
-      · have hw' := mt hiff.mp hw
-        simp only [hw', ↓reduceIte]; simp only [hw, ↓reduceIte, mul_zero]
-    · simp only [hle, ↓reduceIte, ite_self]
+  rw [realWeightInitialForm, MvPolynomial.realWeightInitialForm_mul,
+    MvPolynomial.realWeightInitialForm_monomial, realWeightInitialForm]
 
 /-- Construct a monomial order on a finite variable type `σ` refining a nonnegative real weight
 `W : σ → ℝ` with tie-breaking monomial order `m₀`. -/
 noncomputable def realWeightOrder [Finite σ] (m₀ : MonomialOrder σ)
     (W : σ → ℝ) (hW : ∀ x, 0 ≤ W x) : MonomialOrder σ := by
-  let wHom : (σ →₀ ℕ) →+ ℝ :=
-    { toFun := realWeight W
-      map_zero' := realWeight_zero W
-      map_add' := realWeight_add W }
+  let wHom : (σ →₀ ℕ) →+ ℝ := Finsupp.weight W
   let f : (σ →₀ ℕ) →+ (ℝ ×ₗ m₀.syn) :=
     (toLexAddEquiv (ℝ × m₀.syn)).toAddMonoidHom.comp (wHom.prod m₀.toSyn.toAddMonoidHom)
   let e : (σ →₀ ℕ) ≃+ AddMonoidHom.mrange f :=
@@ -327,7 +283,7 @@ theorem realWeightInitialForm_mem_span_of_isGroebnerBasis
           · have hin_add : realWeightInitialForm W f =
                 realWeightInitialForm W q + realWeightInitialForm W f' := by
               ext a
-              simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+              simp only [AddMonoidAlgebra.coeff_add, add_apply,
                 coeff_realWeightInitialForm, hdeg_q_wt, heq_wt]
               split_ifs with hw
               · simp [f']
@@ -464,9 +420,10 @@ theorem exists_monomial_shift_to_poly (g : Fin n → AddMonoidAlgebra ℝ (Fin k
       ext j
       have hnn := hμ_ge i m hm j
       simp only [natToIntExp_apply, toNatExp, Finsupp.coe_equivFunOnFinite_symm,
-        Finsupp.add_apply]
+        add_apply]
       omega
     rw [hmeq]
+    exact if_congr eq_comm rfl rfl
   rw [Finset.sum_congr rfl hterm]
   by_cases he : -natToIntExp k μ + e ∈ (g i).coeff.support
   · rw [Finset.sum_eq_single (-natToIntExp k μ + e)]
@@ -544,7 +501,7 @@ theorem coeff_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ)
       ext x
       cases x with
       | inl j =>
-        simp only [Finsupp.tsub_apply, Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte,
+        simp only [Finsupp.tsub_apply, Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte,
           tsub_zero]
         rw [Finsupp.mapDomain_apply_of_injective Sum.inl_injective]
         simp [m]
@@ -553,7 +510,7 @@ theorem coeff_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ)
         simp only [Finsupp.tsub_apply, hi i', Finsupp.single_apply]
         by_cases h : i' = i
         · subst h; simp
-        · simp [h, Ne.symm h]
+        · simp [h]
     rw [ha_sub]
     rw [MvPolynomial.coeff_rename_mapDomain _ Sum.inl_injective]
   · simp only [hi, ↓reduceIte]
@@ -570,7 +527,7 @@ theorem coeff_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ)
           have h1 : 1 ≤ a (Sum.inr i') := by simpa using hle (Sum.inr i')
           simp only [↓reduceIte] at hval ⊢
           omega
-        · simp only [Sum.inr.injEq, Ne.symm h, ↓reduceIte, tsub_zero] at hval
+        · simp only [Sum.inr.injEq, h, ↓reduceIte, tsub_zero] at hval
           simp only [h, ↓reduceIte]
           exact hval.symm
       rw [(f i).as_sum, map_sum, MvPolynomial.coeff_sum]
@@ -578,7 +535,7 @@ theorem coeff_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ)
       rw [MvPolynomial.rename_monomial, MvPolynomial.coeff_monomial]
       have hne : Finsupp.mapDomain Sum.inl m ≠ a - Finsupp.single (Sum.inr i) 1 :=
         fun hEq ↦ hnot ⟨m, hEq⟩
-      simp [hne]
+      simp [hne.symm]
     · rfl
 
 theorem fromZLinear_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ) :
@@ -591,13 +548,13 @@ theorem fromZLinear_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ) :
     Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1
   have ha₀_z : ∀ i' : Fin n, a₀ (Sum.inr i') = if i' = i then 1 else 0 := by
     intro i'
-    simp only [a₀, Finsupp.add_apply]
+    simp only [a₀, add_apply]
     rw [Finsupp.mapDomain_of_notMem_range m (Sum.inr i') (by rintro ⟨j, hj⟩; cases hj), zero_add]
     simp only [Finsupp.single_apply, Sum.inr.injEq, eq_comm]
   have ha₀_x : (Finsupp.equivFunOnFinite.symm fun j : Fin k ↦ a₀ (Sum.inl j)) = m := by
     ext j
-    simp only [a₀, Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply, Finsupp.single_apply,
-      Sum.inr_ne_inl, ↓reduceIte, add_zero]
+    simp only [a₀, Finsupp.coe_equivFunOnFinite_symm, add_apply, Finsupp.single_apply,
+      Sum.inl_ne_inr, ↓reduceIte, add_zero]
     exact Finsupp.mapDomain_apply_of_injective Sum.inl_injective m j
   have ha₀_coeff : (toZLinear f).coeff a₀ = (f i).coeff m := by
     rw [coeff_toZLinear, Finset.sum_eq_single i]
@@ -627,7 +584,7 @@ theorem fromZLinear_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ) :
           have h2 := congr_arg (fun g : Fin k →₀ ℕ ↦ g j) ha₀_x
           simpa using h1.trans h2.symm
         | inr i' => rw [hb_z i', ha₀_z i']
-      simp [hne_x]
+      simp [hne_x.symm]
     · intro hnot; exact (hnot (Finset.mem_filter.mpr ⟨ha₀_supp, ha₀_z⟩)).elim
   · rw [Finset.sum_eq_zero, MvPolynomial.notMem_support_iff.mp hm]
     intro b hb
@@ -645,7 +602,7 @@ theorem fromZLinear_toZLinear (f : Fin n → MvPolynomial (Fin k) ℝ) :
       rw [hba] at hb_mem
       exact MvPolynomial.mem_support_iff.mp hb_mem.1
         (ha₀_coeff.trans (MvPolynomial.notMem_support_iff.mp hm))
-    simp [hne_x]
+    simp [hne_x.symm]
 
 theorem toZLinear_fromZLinear {p : MvPolynomial (Fin k ⊕ Fin n) ℝ} (hp : IsZLinear p) :
     toZLinear (fromZLinear p) = p := by
@@ -691,7 +648,7 @@ theorem toZLinear_fromZLinear {p : MvPolynomial (Fin k ⊕ Fin n) ℝ} (hp : IsZ
           cases x with
           | inl j => simpa using congr_arg (fun g : Fin k →₀ ℕ ↦ g j) heq
           | inr i' => rw [hb_z i', hi₀ i']
-        simp [hne_x]
+        simp [hne_x.symm]
       · intro hnot; exact (hnot (Finset.mem_filter.mpr ⟨ha, hi₀⟩)).elim
     · intro i' _ hne
       have hnot : ¬ ∀ i'' : Fin n, a (Sum.inr i'') = if i'' = i' then 1 else 0 := by
@@ -716,7 +673,7 @@ theorem toZLinear_fromZLinear {p : MvPolynomial (Fin k ⊕ Fin n) ℝ} (hp : IsZ
           | inl j => simpa using congr_arg (fun g : Fin k →₀ ℕ ↦ g j) heq
           | inr i' => rw [hb_mem.2 i', hi i']
         exact ha (hba ▸ hb_mem.1)
-      simp [hne_x]
+      simp [hne_x.symm]
     · rfl
 
 /-- Total `(t, x)`-degree of a monomial in `Option (Fin k) ⊕ Fin n →₀ ℕ`. -/
@@ -737,12 +694,12 @@ theorem zDeg_def (β : Option (Fin k) ⊕ Fin n →₀ ℕ) :
 
 theorem txDeg_add (a b : Option (Fin k) ⊕ Fin n →₀ ℕ) :
     txDeg (a + b) = txDeg a + txDeg b := by
-  simp only [txDeg, Finsupp.add_apply, Finset.sum_add_distrib]
+  simp only [txDeg, add_apply, Finset.sum_add_distrib]
   ring
 
 theorem zDeg_add (a b : Option (Fin k) ⊕ Fin n →₀ ℕ) :
     zDeg (a + b) = zDeg a + zDeg b := by
-  simp only [zDeg, Finsupp.add_apply, Finset.sum_add_distrib]
+  simp only [zDeg, add_apply, Finset.sum_add_distrib]
 
 /-- Bihomogeneous component of `P` of `(t, x)`-degree `d` and `z`-degree `e`. -/
 noncomputable def bihomogPart (d e : ℕ) (P : MvPolynomial (Option (Fin k) ⊕ Fin n) ℝ) :
@@ -759,7 +716,7 @@ theorem coeff_bihomogPart (d e : ℕ) (P : MvPolynomial (Option (Fin k) ⊕ Fin 
   by_cases hβ : β ∈ P.support ∧ txDeg β = d ∧ zDeg β = e
   · rw [Finset.sum_eq_single β]
     · simp [hβ.2]
-    · intro b _ hne; simp [hne]
+    · intro b _ hne; simp [hne.symm]
     · intro hnot; exact (hnot (Finset.mem_filter.mpr hβ)).elim
   · rw [Finset.sum_eq_zero]
     · split_ifs with hde
@@ -768,7 +725,7 @@ theorem coeff_bihomogPart (d e : ℕ) (P : MvPolynomial (Option (Fin k) ⊕ Fin 
       · rfl
     · intro b hb
       have hne : b ≠ β := fun hEq ↦ hβ (hEq ▸ Finset.mem_filter.mp hb)
-      simp [hne]
+      simp [hne.symm]
 
 theorem mem_support_bihomogPart (d e : ℕ) (P : MvPolynomial (Option (Fin k) ⊕ Fin n) ℝ)
     (β : Option (Fin k) ⊕ Fin n →₀ ℕ) :
@@ -779,7 +736,7 @@ theorem mem_support_bihomogPart (d e : ℕ) (P : MvPolynomial (Option (Fin k) �
 theorem bihomogPart_add (d e : ℕ) (P Q : MvPolynomial (Option (Fin k) ⊕ Fin n) ℝ) :
     bihomogPart d e (P + Q) = bihomogPart d e P + bihomogPart d e Q := by
   ext β
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_bihomogPart]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_bihomogPart]
   split_ifs <;> simp
 
 theorem bihomogPart_mul_of_bihomog {d₀ e₀ : ℕ}
@@ -807,7 +764,7 @@ theorem bihomogPart_mul_of_bihomog {d₀ e₀ : ℕ}
       · rw [MvPolynomial.notMem_support_iff.mp hy, mul_zero, mul_zero]
     · simp only [hle, ↓reduceIte, MvPolynomial.coeff_mul]
       simp only [AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply]
+        zero_apply]
       refine Finset.sum_eq_zero fun xy hxy ↦ ?_
       by_cases hy : xy.2 ∈ P.support
       · exfalso
@@ -852,7 +809,7 @@ theorem coeff_zDegPart (e : ℕ) (P : MvPolynomial (Option (Fin k) ⊕ Fin n) �
   by_cases hβ : β ∈ P.support ∧ zDeg β = e
   · rw [Finset.sum_eq_single β]
     · simp [hβ.2]
-    · intro b _ hne; simp [hne]
+    · intro b _ hne; simp [hne.symm]
     · intro hnot; exact (hnot (Finset.mem_filter.mpr hβ)).elim
   · rw [Finset.sum_eq_zero]
     · split_ifs with he
@@ -861,12 +818,12 @@ theorem coeff_zDegPart (e : ℕ) (P : MvPolynomial (Option (Fin k) ⊕ Fin n) �
       · rfl
     · intro b hb
       have hne : b ≠ β := fun hEq ↦ hβ (hEq ▸ Finset.mem_filter.mp hb)
-      simp [hne]
+      simp [hne.symm]
 
 theorem zDegPart_add (e : ℕ) (P Q : MvPolynomial (Option (Fin k) ⊕ Fin n) ℝ) :
     zDegPart e (P + Q) = zDegPart e P + zDegPart e Q := by
   ext β
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_zDegPart]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_zDegPart]
   split_ifs <;> simp
 
 theorem zDegPart_one_mul_of_zDeg_ge_one {e₀ : ℕ} (he₀ : 1 ≤ e₀)
@@ -893,7 +850,7 @@ theorem zDegPart_one_mul_of_zDeg_ge_one {e₀ : ℕ} (he₀ : 1 ≤ e₀)
         simp only [hz1, ↓reduceIte]
       · rw [MvPolynomial.notMem_support_iff.mp hy, mul_zero, mul_zero]
     · simp only [he1, ↓reduceIte, MvPolynomial.coeff_mul]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
       refine Finset.sum_eq_zero fun xy hxy ↦ ?_
       by_cases hy : xy.2 ∈ P.support
       · exfalso
@@ -1055,14 +1012,14 @@ theorem dehomog_xHomog (p : MvPolynomial (Fin k ⊕ Fin n) ℝ) :
           ext x
           cases x with
           | inl j =>
-            simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply,
+            simp only [Finsupp.coe_equivFunOnFinite_symm, add_apply,
               Finsupp.single_eq_of_ne (by simp : (Sum.inl (some j) : Option (Fin k) ⊕ Fin n) ≠
                 Sum.inl none), zero_add]
             have hinj : Function.Injective (Sum.map (@some (Fin k)) (@id (Fin n))) :=
               Sum.map_injective.mpr ⟨Option.some_injective _, Function.injective_id⟩
             exact Finsupp.mapDomain_apply_of_injective hinj a (Sum.inl j)
           | inr i =>
-            simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply,
+            simp only [Finsupp.coe_equivFunOnFinite_symm, add_apply,
               Finsupp.single_eq_of_ne (by simp : (Sum.inr i : Option (Fin k) ⊕ Fin n) ≠
                 Sum.inl none), zero_add]
             have hinj : Function.Injective (Sum.map (@some (Fin k)) (@id (Fin n))) :=
@@ -1088,7 +1045,7 @@ theorem xHomog_bihomog_of_isZLinear {p : MvPolynomial (Fin k ⊕ Fin n) ℝ} (hp
       Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨x, hx⟩; cases x <;> simp at hx)
     have htx : txDeg (Finsupp.single (Sum.inl none) (D - ∑ j : Fin k, a (Sum.inl j)) +
         Finsupp.mapDomain (Sum.map some id) a) = D := by
-      simp only [txDeg, Finsupp.add_apply, Finsupp.single_eq_same, h0, add_zero]
+      simp only [txDeg, add_apply, Finsupp.single_eq_same, h0, add_zero]
       have hsum : ∀ j : Fin k,
           (Finsupp.single (Sum.inl none : Option (Fin k) ⊕ Fin n)
             (D - ∑ j' : Fin k, a (Sum.inl j')))
@@ -1101,7 +1058,7 @@ theorem xHomog_bihomog_of_isZLinear {p : MvPolynomial (Fin k ⊕ Fin n) ℝ} (hp
       omega
     have hz : zDeg (Finsupp.single (Sum.inl none) (D - ∑ j : Fin k, a (Sum.inl j)) +
         Finsupp.mapDomain (Sum.map some id) a) = 1 := by
-      simp only [zDeg, Finsupp.add_apply]
+      simp only [zDeg, add_apply]
       have hsum : ∀ i : Fin n,
           (Finsupp.single (Sum.inl none : Option (Fin k) ⊕ Fin n)
             (D - ∑ j' : Fin k, a (Sum.inl j'))) (Sum.inr i) +

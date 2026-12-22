@@ -58,6 +58,12 @@ stationary invariance:
   `ProbabilityTheory.not_invariant_ornsteinUhlenbeckKernel_of_ne`: detailed-balance reversibility,
   stationarity, $L^2(\pi_{\gamma,\mu,\sigma})$ symmetry, and negative witness for shifted Gaussian
   laws.
+
+## References
+
+* Assyr Abdulle, Lia Gander, Giacomo Rosilho de Souza, *Optimal explicit stabilized
+  postprocessed $\tau$-leap method for the simulation of chemical kinetics*, arXiv:2106.09339
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

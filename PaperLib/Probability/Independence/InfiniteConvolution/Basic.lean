@@ -12,7 +12,11 @@ import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.MeasureTheory.Measure.LevyConvergence
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Sequential Convolutions, Infinite Convolutions, and Lévy's Equivalence Theorem
@@ -125,7 +129,7 @@ theorem uniformOn_finset_conv_eq_sum_dirac {E : Type*} [AddCommMonoid E] [Measur
     Finset.card_product, Measure.map_smul _ measurable_add.aemeasurable]
   congr 1; rw [← Measure.sum_coe_finset, Measure.map_sum measurable_add.aemeasurable,
     ← Measure.sum_coe_finset]
-  congr 1; funext p; exact Measure.map_dirac' measurable_add p.1
+  congr 1; funext p; exact Measure.map_dirac' measurable_add p.val
 
 /-- When addition is injective on `A ×ˢ B`, `(uniformOn A) ∗ (uniformOn B)` is `uniformOn` of
 the pairwise-sum image set. -/

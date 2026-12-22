@@ -16,6 +16,11 @@ $(\mathrm{Fin}\,p \to \mathbb{R}, \lVert \cdot \rVert_\infty)$ ($p \ne 2$).
   dyadic subcells of an intermediate outer shell $B_n$ at refinement level $m < L + 1$, splitting
   into the variance-dominated regime $t_{3, n, m} / 4 \le p_b$ and the linear regime
   $p_b < t_{3, n, m} / 4$.
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

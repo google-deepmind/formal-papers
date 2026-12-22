@@ -240,7 +240,7 @@ private lemma neg_coe_toENNReal_le_of_nonpos {a : EReal} (ha : a ≤ 0) :
 private lemma mul_log_measure_le_zero [MeasurableSpace X] {e : ℝ≥0} {ν : Measure X}
     (hν : ν Set.univ ≤ 1) (A : Set X) :
     ((e : ℝ) : EReal) * ENNReal.log (ν A) ≤ 0 :=
-  mul_nonpos_of_nonneg_of_nonpos (EReal.coe_nonneg.2 e.2)
+  mul_nonpos_of_nonneg_of_nonpos (EReal.coe_nonneg.2 e.val_nonneg)
     (ENNReal.log_le_zero_iff.2 ((measure_mono (subset_univ A)).trans hν))
 
 private lemma liminf_mul_log_mono_set [MeasurableSpace X] {l : Filter ι} {ε : ι → ℝ≥0}
@@ -249,7 +249,7 @@ private lemma liminf_mul_log_mono_set [MeasurableSpace X] {l : Filter ι} {ε : 
       liminf (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i B)) l :=
   liminf_le_liminf (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hAB))
-      (EReal.coe_nonneg.2 (ε i).2))
+      (EReal.coe_nonneg.2 (ε i).val_nonneg))
 
 private lemma limsup_mul_log_mono_set [MeasurableSpace X] {l : Filter ι} {ε : ι → ℝ≥0}
     {μ : ι → Measure X} {A B : Set X} (hAB : A ⊆ B) :
@@ -257,7 +257,7 @@ private lemma limsup_mul_log_mono_set [MeasurableSpace X] {l : Filter ι} {ε : 
       limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i B)) l :=
   limsup_le_limsup (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hAB))
-      (EReal.coe_nonneg.2 (ε i).2))
+      (EReal.coe_nonneg.2 (ε i).val_nonneg))
 
 /-- The optimal large deviation lower-bound rate functional
 `x ↦ ⨆ U ∈ 𝓝 x, (-liminf (fun i ↦ ε i * log (μ i U)) l).toENNReal`.
@@ -512,7 +512,7 @@ theorem optimalLDUpperRate_upper_bound [TopologicalSpace X] [MeasurableSpace X]
     have hcover : ∀ x : K, ∃ G : Set X, IsOpen G ∧ (x : X) ∈ G ∧
         limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) l ≤ (z : EReal) := fun x ↦ by
       have hlt_x : ENNReal.ofReal (-z) < optimalLDUpperRate l ε μ x :=
-        hrz.trans_le (sInf_le (mem_image_of_mem _ x.2))
+        hrz.trans_le (sInf_le (mem_image_of_mem _ x.property))
       rw [optimalLDUpperRate_eq_iSup_isOpen] at hlt_x
       simp only [lt_iSup_iff, exists_prop] at hlt_x
       obtain ⟨G, hGopen, hxG, hGlt⟩ := hlt_x

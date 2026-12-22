@@ -12,7 +12,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 
-import PaperLib.Probability.BrownianMotion.Planar.GaussianOverlap
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -60,6 +59,12 @@ and phase-compensated division.
   `InformationTheory.not_map_norm_sq_complexGaussian1D_zero_eq_expMeasure`,
   `InformationTheory.not_map_norm_complexGaussian1D_zero_eq_rayleighMeasure`: non-vacuity and
   variance-positivity sharpness witnesses.
+
+## References
+
+* Ferdi Kara, Hakan Kaya, *Improved User Fairness in Decode-Forward Relaying Non-orthogonal
+  Multiple Access Schemes with Imperfect SIC*, arXiv:2004.12353 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -92,33 +97,9 @@ theorem map_complexToR2_complexGaussian1D_eq_pi (m : ℂ) {v : ℝ} (hv : 0 ≤ 
       (Measure.pi fun i : Fin 2 ↦
           gaussianReal (complexToR2 m i) (v / 2).toNNReal).map
         (WithLp.toLp 2) := by
-  let d : ℝ≥0 := (v / 2).toNNReal
-  have hd : (d : ℝ) = v / 2 := Real.coe_toNNReal _ (by positivity)
-  have hS : ((d : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).PosSemidef :=
-    Matrix.PosSemidef.one.smul d.coe_nonneg
-  have hshift :
-      multivariateGaussian (complexToR2 m) ((d : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) =
-        (multivariateGaussian 0 ((d : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ))).map
-          (fun z ↦ complexToR2 m + z) := by
-    simpa [one_smul, one_pow, add_zero] using
-      (TauCeti.Probability.map_add_smul_multivariateGaussian
-        (0 : EuclideanSpace ℝ (Fin 2)) hS (complexToR2 m) 1).symm
-  have hpi_shift :
-      (Measure.pi fun _ : Fin 2 ↦ gaussianReal 0 d).map
-          (fun x (i : Fin 2) ↦ complexToR2 m i + x i) =
-        Measure.pi fun i : Fin 2 ↦ gaussianReal (complexToR2 m i) d := by
-    rw [Measure.pi_map_pi fun _ ↦ (measurable_const_add _).aemeasurable]
-    refine congrArg Measure.pi (funext fun i ↦ ?_)
-    rw [gaussianReal_map_const_add, zero_add]
   have hmap := map_complexToR2_complexGaussian1D m hv
-  rw [← hd] at hmap
-  rw [hmap, hshift, multivariateGaussian_smul_one_eq_map_pi_gaussianReal d,
-    Measure.map_map (by fun_prop) (by fun_prop), ← hpi_shift,
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  refine congrArg (fun f ↦ (Measure.pi fun _ : Fin 2 ↦ gaussianReal 0 d).map f) ?_
-  funext x
-  ext i
-  simp
+  rw [← Real.coe_toNNReal (v / 2) (by positivity)] at hmap
+  rw [hmap, TauCeti.Probability.multivariateGaussian_smul_one_eq_map_pi]
 
 /-- For `0 ≤ v`, the real part under `complexGaussian1D m v` has law
 `gaussianReal m.re (v / 2).toNNReal`. -/

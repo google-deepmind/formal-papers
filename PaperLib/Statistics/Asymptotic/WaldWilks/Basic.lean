@@ -37,6 +37,11 @@ chi-squared pushforward laws of Gaussian Mahalanobis forms:
   `ProbabilityTheory.hasLaw_mahalanobisForm_multivariateGaussian`,
   `ProbabilityTheory.map_mahalanobisForm_multivariateGaussian_zero`,
   `ProbabilityTheory.hasLaw_mahalanobisForm_multivariateGaussian_zero`.
+
+## References
+
+* Anthony C. Davison, Nancy Reid, *The Tangent Exponential Model*, arXiv:2106.10496 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,7 +46,7 @@ theorem from Ohta's balanced Finsler needle decomposition.
   with weighted Ricci curvature bounded below*, J. Geom. Anal. 34 (2024), Article 127,
   DOI `10.1007/s12220-024-01577-x`.
 -
-  (`\label{sec:finsler-needle-volume}`).
+.
 
 Proved entirely under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 -/

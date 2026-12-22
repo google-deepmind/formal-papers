@@ -54,6 +54,8 @@ realizations.
   European Mathematical Society, 2010, DOI `10.4171/086`.
 * Joachim Kock, *Frobenius Algebras and 2D Topological Quantum Field Theories*, Cambridge
   University Press, 2003, DOI `10.1017/cbo9780511615443`.
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,7 +321,7 @@ $\eta(a e_\alpha, b e_\beta) = a b$ if $\alpha\beta = 1$, and $0$ otherwise. -/
 lemma crossedEta_single {G K : Type*} [Monoid G] [DecidableEq G] [CommSemiring K]
     (α β : G) (a b : K) :
     crossedEta G K (single α a) (single β b) = if α * β = 1 then a * b else 0 := by
-  simp [coeff_single, Finsupp.single_apply]
+  simp [coeff_single, Finsupp.single_apply, eq_comm]
 
 /-- Conjugation $K$-algebra endomorphism action
 $\varphi : G \to \mathrm{End}_{K\text{-}\mathrm{alg}}(K[G])$ sending $e_\alpha \mapsto

@@ -57,34 +57,26 @@ section VariationBound
 
 variable {Ω : Type*}
 
-private lemma eVariationOn_IccExtend_univ {f : ℝ≥0 → ℝ} {T : ℝ≥0} :
-    eVariationOn (Set.IccExtend (zero_le : (0 : ℝ≥0) ≤ T) (f ∘ Subtype.val)) Set.univ ≤
-      eVariationOn f (Set.Icc 0 T) := by
-  have hcomp : Set.IccExtend (zero_le : (0 : ℝ≥0) ≤ T) (f ∘ Subtype.val) =
-      f ∘ fun t : ℝ≥0 ↦ (Set.projIcc (0 : ℝ≥0) T zero_le t : ℝ≥0) := rfl
-  rw [hcomp]
-  exact eVariationOn.comp_le_of_monotoneOn f (fun t ↦ (Set.projIcc 0 T zero_le t : ℝ≥0))
-    (fun _ _ _ _ hxy ↦ Set.monotone_projIcc (zero_le : (0 : ℝ≥0) ≤ T) hxy)
-    fun x _ ↦ (Set.projIcc (0 : ℝ≥0) T zero_le x).property
-
 /-- Every Borel set `S : Set ℝ≥0` has `|ν S| ≤ totalVariationProcess M 0 T ω` for the
 finite-horizon Stieltjes vector measure `ν = (hM_bv).vectorMeasureIcc zero_le`. -/
 theorem abs_vectorMeasureIcc_le_totalVariationProcess {M : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {ω : Ω}
     (hM_bv : BoundedVariationOn (fun t ↦ M t ω) (Set.Icc 0 T)) (S : Set ℝ≥0) :
     |(hM_bv.vectorMeasureIcc (zero_le : (0 : ℝ≥0) ≤ T)) S| ≤
       PaperLib.MeasureTheory.totalVariationProcess M 0 T ω := by
+  have hF := (TauCeti.boundedVariationOn_IccExtend_iff (zero_le : (0 : ℝ≥0) ≤ T)).2 hM_bv
   have hvar_le : (hM_bv.vectorMeasureIcc (zero_le : (0 : ℝ≥0) ≤ T)).variation Set.univ ≤
       eVariationOn (fun t ↦ M t ω) (Set.Icc 0 T) := by
     calc (hM_bv.vectorMeasureIcc (zero_le : (0 : ℝ≥0) ≤ T)).variation Set.univ
-        = ((hM_bv.IccExtend zero_le).vectorMeasure.restrict (Set.Ioc 0 T)).variation Set.univ := by
+        = (hF.vectorMeasure.restrict (Set.Ioc 0 T)).variation Set.univ := by
           rw [BoundedVariationOn.vectorMeasureIcc_def]
-      _ = (hM_bv.IccExtend zero_le).vectorMeasure.variation (Set.Ioc 0 T) := by
+      _ = hF.vectorMeasure.variation (Set.Ioc 0 T) := by
           rw [VectorMeasure.variation_restrict measurableSet_Ioc, Measure.restrict_apply_univ]
-      _ ≤ (hM_bv.IccExtend zero_le).vectorMeasure.variation Set.univ :=
+      _ ≤ hF.vectorMeasure.variation Set.univ :=
           measure_mono (Set.subset_univ _)
       _ ≤ eVariationOn (Set.IccExtend zero_le ((fun t ↦ M t ω) ∘ Subtype.val)) Set.univ :=
-          (hM_bv.IccExtend zero_le).variation_vectorMeasure_univ_le
-      _ ≤ eVariationOn (fun t ↦ M t ω) (Set.Icc 0 T) := eVariationOn_IccExtend_univ
+          hF.variation_vectorMeasure_univ_le
+      _ = eVariationOn (fun t ↦ M t ω) (Set.Icc 0 T) :=
+          TauCeti.eVariationOn_IccExtend (fun t ↦ M t ω) zero_le
   have hfin : (hM_bv.vectorMeasureIcc (zero_le : (0 : ℝ≥0) ≤ T)).variation S ≠ ⊤ :=
     ne_top_of_le_ne_top hM_bv ((measure_mono (Set.subset_univ S)).trans hvar_le)
   have hnorm := VectorMeasure.norm_measure_le_variation
@@ -307,14 +299,14 @@ private lemma ae_jumpProcess_nonpos_of_martingale_of_majorant
       Equiv.subtypeEquivRight fun t ↦ by simp [u, and_comm]
     rw [← Equiv.tsum_eq e]
     refine tsum_congr fun x ↦ ?_
-    have hx_mem : (x : ℝ≥0) ∈ Set.Ioc 0 T := x.2.2
+    have hx_mem : (x : ℝ≥0) ∈ Set.Ioc 0 T := x.property.2
     have hsing := (hM_bv ω).vectorMeasureIcc_singleton zero_le
       (hrc ω (x : ℝ≥0) ⟨hx_mem.1.le, hx_mem.2⟩) hx_mem
     have he_val : ((e x : ℝ≥0)) = (x : ℝ≥0) := rfl
     rw [he_val]
     simpa only [ν, jumpProcess_apply, leftLimProcess_apply] using hsing
   have hnonneg (ω : Ω) : 0 ≤ ν ω {t | (t, ω) ∈ u} := by
-    rw [hval ω]; exact tsum_nonneg fun x ↦ x.2.2.le
+    rw [hval ω]; exact tsum_nonneg fun x ↦ x.property.2.le
   have hint_fn : Integrable (fun ω ↦ ν ω {t | (t, ω) ∈ u}) P :=
     hg_int.mono' hasm (.of_forall fun ω ↦ by
       rw [Real.norm_eq_abs]
@@ -334,13 +326,13 @@ private lemma ae_jumpProcess_nonpos_of_martingale_of_majorant
       Set.disjoint_singleton.mpr (Subtype.coe_ne_coe.mpr hxy)
     have hhas := (ν ω).hasSum_of_disjoint_iUnion (fun _ ↦ measurableSet_singleton _) hd
     refine hhas.summable.congr fun x ↦ ?_
-    have hx_mem : (x : ℝ≥0) ∈ Set.Ioc 0 T := x.2.1
+    have hx_mem : (x : ℝ≥0) ∈ Set.Ioc 0 T := x.property.1
     simpa only [ν, jumpProcess_apply, leftLimProcess_apply] using
       (hM_bv ω).vectorMeasureIcc_singleton zero_le (hrc ω (x : ℝ≥0) ⟨hx_mem.1.le, hx_mem.2⟩) hx_mem
   have hle : jumpProcess M t ω ≤ ν ω {r | (r, ω) ∈ u} := by
     rw [hval ω]
     exact hsumm.le_tsum (⟨t, ht, hpos⟩ : {r : ℝ≥0 | r ∈ Set.Ioc 0 T ∧ 0 < jumpProcess M r ω})
-      fun y _ ↦ y.2.2.le
+      fun y _ ↦ y.property.2.le
   simp only [Pi.zero_apply] at hω; linarith
 
 private lemma ae_jumpProcess_eq_zero_of_martingale_of_majorant
@@ -472,7 +464,7 @@ private lemma measurableSet_gt_of_isStoppingTime {τ : Ω → WithTop ℝ≥0}
   · subst ht; simp
   · have hcov : {ω | τ ω < (t : WithTop ℝ≥0)} =
         ⋃ q : {q : ℚ // (0 : ℚ) ≤ q ∧ (q : ℝ) < (t : ℝ)},
-          {ω | τ ω ≤ WithTop.some (⟨(q : ℝ), by exact_mod_cast q.2.1⟩ : ℝ≥0)} := by
+          {ω | τ ω ≤ WithTop.some (⟨(q : ℝ), by exact_mod_cast q.property.1⟩ : ℝ≥0)} := by
       ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists]
       constructor
       · intro hlt
@@ -481,14 +473,16 @@ private lemma measurableSet_gt_of_isStoppingTime {τ : Ω → WithTop ℝ≥0}
         | coe u =>
           have hut : (u : ℝ) < (t : ℝ) := by exact_mod_cast WithTop.coe_lt_coe.mp (h ▸ hlt)
           obtain ⟨q, huq, hqt⟩ := exists_rat_btwn hut
-          have hq0 : (0 : ℚ) ≤ q := by exact_mod_cast (show (0 : ℝ) ≤ (q : ℝ) from u.2.trans huq.le)
+          have hq0 : (0 : ℚ) ≤ q := by
+            exact_mod_cast (show (0 : ℝ) ≤ (q : ℝ) from u.val_nonneg.trans huq.le)
           refine ⟨q, ⟨hq0, hqt⟩, WithTop.coe_le_coe.mpr ?_⟩
           exact show (u : ℝ) ≤ (q : ℝ) from huq.le
       · rintro ⟨q, ⟨hq0, hqt⟩, hle⟩
         exact hle.trans_lt (WithTop.coe_lt_coe.mpr (show (q : ℝ) < (t : ℝ) from hqt))
     rw [hcov]
-    refine MeasurableSet.iUnion fun q ↦ ℱ.mono ?_ _ (hτ ⟨(q : ℝ), by exact_mod_cast q.2.1⟩)
-    exact show (q.1 : ℝ) ≤ (t : ℝ) from q.2.2.le
+    refine MeasurableSet.iUnion fun q ↦
+      ℱ.mono ?_ _ (hτ ⟨(q : ℝ), by exact_mod_cast q.property.1⟩)
+    exact show (q.val : ℝ) ≤ (t : ℝ) from q.property.2.le
 
 private lemma stronglyMeasurable_indicator_gt_stoppedValue
     {M : ℝ≥0 → Ω → ℝ} (hM : IsStronglyProgressive ℱ M)

@@ -24,6 +24,11 @@ Fisher information loss, randomized local Blackwell sufficiency, and strict Cram
   exact projection defect, unbiased variance floor, and affine attainment criterion.
 - `InformationTheory.bernoulliIndicator`: Bernoulli indicator estimator attaining the Cramér–Rao
   bound on $(0, 1)$, paired with strict Fisher information loss and strict Cramér–Rao witnesses.
+
+## References
+
+* Andrew Feutrill, Matthew Roughan, *NPD Entropy: A Non-Parametric Differential Entropy Rate
+  Estimator*, arXiv:2105.11580 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

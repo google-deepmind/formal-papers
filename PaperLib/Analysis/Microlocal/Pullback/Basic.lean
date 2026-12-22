@@ -37,6 +37,11 @@ This module provides the geometric and analytic foundation for Hörmander's dist
   function on `⊤ : Opens E`.
 * `Distribution.tendsto_integral_mul_translatePairing_eq_fourier`: mollifier convergence for
   oscillatory-Fourier pullback integrals.
+
+## References
+
+* Brian Sherson, *Wavefront sets of convolutions of distributions with (weighted) line integral
+  distributions*, arXiv:1507.06704 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -891,7 +896,7 @@ private theorem integral_fourier_bump_mul_localFourier_eq (T : 𝓓'(Ω₂, ℂ)
       · have hfx₀ : ContinuousAt (fun p : E₂ × E₁ ↦ f p.2) (η₀, x₀) :=
           (hf.continuousOn.continuousAt (Ω₁.isOpen.mem_nhds hx₀)).comp continuous_snd.continuousAt
         exact (φ.continuous.comp continuous_snd).continuousAt.mul
-          ((continuous_subtype_val.comp Real.continuous_fourierChar).continuousAt.comp
+          ((continuous_subtypeVal.comp Real.continuous_fourierChar).continuousAt.comp
             (hfx₀.inner continuous_fst.continuousAt))
       · have hev : (fun p : E₂ × E₁ ↦ φ p.2 * (𝐞 ⟪f p.2, p.1⟫ : ℂ)) =ᶠ[𝓝 (η₀, x₀)] 0 := by
           filter_upwards [(isOpen_univ.prod (isClosed_tsupport φ).isOpen_compl).mem_nhds
@@ -962,7 +967,7 @@ private lemma norm_fourier_bumpTestFunction_sub_one_le (ρ : ContDiffBump (0 : E
     rw [show (fun w : E₂ ↦ 𝐞 (-⟪w, ζ⟫) • (bumpTestFunction ρ w : ℂ)) =
         fun w ↦ (𝐞 (-⟪w, ζ⟫) : ℂ) * (bumpTestFunction ρ w : ℂ) from
       funext fun w ↦ by simp [Circle.smul_def]]
-    exact (((continuous_subtype_val.comp Real.continuous_fourierChar).comp
+    exact (((continuous_subtypeVal.comp Real.continuous_fourierChar).comp
       (continuous_id.inner (continuous_const (y := ζ))).neg).mul
         (Complex.ofRealCLM.continuous.comp ρ.continuous_normed)).integrable_of_hasCompactSupport
           ((ρ.hasCompactSupport_normed.comp_left Complex.ofReal_zero).mul_left)

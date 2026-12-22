@@ -34,6 +34,11 @@ concrete `ZFSet` sanity checks inside any first-order model
   `wfRank_eq_sUnion_succ`, `isWF_foundation`, `exists_scottMinRankSet_of_FODef`.
 * `FirstOrder.Language.wfDomFormula`, `wfDom`, `isWF_model_zfcMinusTheory`,
   `foundationSentence`, `isWF_model_foundationSentence`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -717,15 +722,15 @@ abbrev wfDom (V : Type u) [Language.set.Structure V] : Type u :=
 section WFModel
 
 private lemma wfDom_mem_iff {V : Type u} [Language.set.Structure V] {a b : wfDom V} :
-    @setMem (wfDom V) (classSetStructure V wfDomFormula.{u} (bmem 0 1)) a b ↔ a.1 ∈ₛ b.1 := by
+    @setMem (wfDom V) (classSetStructure V wfDomFormula.{u} (bmem 0 1)) a b ↔ a.val ∈ₛ b.val := by
   let _ := classSetStructure V wfDomFormula.{u} (bmem 0 1)
-  change (bmem (0 : Fin 2) 1).Realize Empty.elim ![a.1, b.1] ↔ _
+  change (bmem (0 : Fin 2) 1).Realize Empty.elim ![a.val, b.val] ↔ _
   simp only [realize_bmem, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- Every element of `wfDom V` satisfies `IsWF hV`. -/
 theorem wfDom.isWF {V : Type u} [Language.set.Structure V] (hV : V ⊨ zfcMinusTheory)
-    (a : wfDom V) : IsWF hV a.1 :=
-  (realize_wfDomFormula_iff hV a.1).mp a.2
+    (a : wfDom V) : IsWF hV a.val :=
+  (realize_wfDomFormula_iff hV a.val).mp a.property
 
 /-- Construct a `wfDom V` element from `IsWF hV x`. -/
 def wfDom.mk {V : Type u} [Language.set.Structure V] (hV : V ⊨ zfcMinusTheory)
@@ -920,11 +925,11 @@ private lemma realize_replacementSentence_wf {M : Type u} [Language.set.Structur
 include hV in
 private lemma wfDom_isKuratowskiPair_iff {p y z : wfDom V} :
     @IsKuratowskiPair (wfDom V) (classSetStructure V wfDomFormula.{u} (bmem 0 1)) p y z ↔
-      IsKuratowskiPair p.1 y.1 z.1 := by
+      IsKuratowskiPair p.val y.val z.val := by
   let _ := classSetStructure V wfDomFormula.{u} (bmem 0 1)
   constructor
   · rintro ⟨s, t, hs, ht, hp⟩
-    refine ⟨s.1, t.1, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩,
+    refine ⟨s.val, t.val, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩,
         fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
     · have hw' := isWF_mem hV (wfDom.isWF hV s) hw
       exact congrArg Subtype.val ((hs (wfDom.mk hV w hw')).mp
@@ -948,16 +953,17 @@ private lemma wfDom_isKuratowskiPair_iff {p y z : wfDom V} :
       · exact (wfDom_mem_iff (a := t) (b := p)).mp ((hp t).mpr (Or.inr rfl))
   · rintro ⟨s, t, hs, ht, hp⟩
     have hs_wf : IsWF hV s := by
-      have heq : s = singletonSet hV y.1 := ext_of_model hV fun w ↦ (hs w).trans
+      have heq : s = singletonSet hV y.val := ext_of_model hV fun w ↦ (hs w).trans
         (setMem_singletonSet_iff hV).symm
       exact heq ▸ isWF_singletonSet hV (wfDom.isWF hV y)
     have ht_wf : IsWF hV t := by
-      have heq : t = pairSet hV y.1 z.1 := ext_of_model hV fun w ↦ (ht w).trans
+      have heq : t = pairSet hV y.val z.val := ext_of_model hV fun w ↦ (ht w).trans
         (setMem_pairSet_iff hV).symm
       exact heq ▸ isWF_pairSet hV (wfDom.isWF hV y) (wfDom.isWF hV z)
     refine ⟨wfDom.mk hV s hs_wf, wfDom.mk hV t ht_wf, fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_⟩
-    · rw [wfDom_mem_iff]; change w.1 ∈ₛ s ↔ w = y; rw [hs, Subtype.ext_iff]
-    · rw [wfDom_mem_iff]; change w.1 ∈ₛ t ↔ w = y ∨ w = z; rw [ht, Subtype.ext_iff, Subtype.ext_iff]
+    · rw [wfDom_mem_iff]; change w.val ∈ₛ s ↔ w = y; rw [hs, Subtype.ext_iff]
+    · rw [wfDom_mem_iff]; change w.val ∈ₛ t ↔
+        w = y ∨ w = z; rw [ht, Subtype.ext_iff, Subtype.ext_iff]
     · rw [wfDom_mem_iff]
       rw [hp, Subtype.ext_iff, Subtype.ext_iff]
       exact Iff.rfl
@@ -991,50 +997,51 @@ theorem isWF_model_zfcMinusTheory :
             ((wfDom_mem_iff (a := wfDom.mk hV z hz) (b := y)).mpr hzy))
     · rw [realize_emptySentence_wf]
       refine ⟨wfDom.mk hV (emptySet hV) (isWF_emptySet hV), fun z hz ↦ ?_⟩
-      exact not_setMem_emptySet hV z.1 (wfDom_mem_iff.mp hz)
+      exact not_setMem_emptySet hV z.val (wfDom_mem_iff.mp hz)
     · rw [realize_pairingSentence_wf]
       intro x y
-      refine ⟨wfDom.mk hV (pairSet hV x.1 y.1)
+      refine ⟨wfDom.mk hV (pairSet hV x.val y.val)
           (isWF_pairSet hV (wfDom.isWF hV x) (wfDom.isWF hV y)), fun z ↦ ?_⟩
       rw [wfDom_mem_iff]
-      change z.1 ∈ₛ pairSet hV x.1 y.1 ↔ z = x ∨ z = y
+      change z.val ∈ₛ pairSet hV x.val y.val ↔ z = x ∨ z = y
       rw [setMem_pairSet_iff, Subtype.ext_iff, Subtype.ext_iff]
     · rw [realize_unionSentence_wf]
       intro x
-      refine ⟨wfDom.mk hV (sUnionSet hV x.1) (isWF_sUnionSet hV (wfDom.isWF hV x)), fun z ↦ ?_⟩
+      refine ⟨wfDom.mk hV (sUnionSet hV x.val) (isWF_sUnionSet hV (wfDom.isWF hV x)), fun z ↦ ?_⟩
       rw [wfDom_mem_iff]
-      change z.1 ∈ₛ sUnionSet hV x.1 ↔ ∃ y : wfDom V, y ∈ₛ x ∧ z ∈ₛ y
+      change z.val ∈ₛ sUnionSet hV x.val ↔ ∃ y : wfDom V, y ∈ₛ x ∧ z ∈ₛ y
       simp only [wfDom_mem_iff]
       rw [setMem_sUnionSet_iff]
       exact ⟨fun ⟨y, hyx, hzy⟩ ↦
           ⟨wfDom.mk hV y (isWF_mem hV (wfDom.isWF hV x) hyx), hyx, hzy⟩,
-        fun ⟨y, hyx, hzy⟩ ↦ ⟨y.1, hyx, hzy⟩⟩
+        fun ⟨y, hyx, hzy⟩ ↦ ⟨y.val, hyx, hzy⟩⟩
     · rw [realize_powersetSentence_wf]
       intro x
-      refine ⟨wfDom.mk hV (powersetSet hV x.1) (isWF_powersetSet hV (wfDom.isWF hV x)), fun z ↦ ?_⟩
+      refine ⟨wfDom.mk hV (powersetSet hV x.val) (isWF_powersetSet hV
+          (wfDom.isWF hV x)), fun z ↦ ?_⟩
       rw [wfDom_mem_iff]
-      change z.1 ∈ₛ powersetSet hV x.1 ↔ ∀ w : wfDom V, w ∈ₛ z → w ∈ₛ x
+      change z.val ∈ₛ powersetSet hV x.val ↔ ∀ w : wfDom V, w ∈ₛ z → w ∈ₛ x
       simp only [wfDom_mem_iff]
       rw [setMem_powersetSet_iff]
-      exact ⟨fun h w hw ↦ h w.1 hw,
+      exact ⟨fun h w hw ↦ h w.val hw,
         fun h w hw ↦ h (wfDom.mk hV w (isWF_mem hV (wfDom.isWF hV z) hw)) hw⟩
     · rw [realize_infinitySentence_wf]
       refine ⟨wfDom.mk hV (omegaSet hV) (isWF_omegaSet hV),
         ⟨wfDom.mk hV (emptySet hV) (isWF_emptySet hV),
           wfDom_mem_iff.mpr (emptySet_mem_omegaSet hV),
-          fun z hz ↦ not_setMem_emptySet hV z.1 (wfDom_mem_iff.mp hz)⟩,
+          fun z hz ↦ not_setMem_emptySet hV z.val (wfDom_mem_iff.mp hz)⟩,
         fun x hx ↦ ?_⟩
-      refine ⟨wfDom.mk hV (succSet hV x.1) (isWF_succSet hV (wfDom.isWF hV x)),
+      refine ⟨wfDom.mk hV (succSet hV x.val) (isWF_succSet hV (wfDom.isWF hV x)),
         wfDom_mem_iff.mpr (succSet_mem_omegaSet hV (wfDom_mem_iff.mp hx)), fun z ↦ ?_⟩
       rw [wfDom_mem_iff]
-      change z.1 ∈ₛ succSet hV x.1 ↔ z ∈ₛ x ∨ z = x
+      change z.val ∈ₛ succSet hV x.val ↔ z ∈ₛ x ∨ z = x
       rw [wfDom_mem_iff, setMem_succSet_iff, Subtype.ext_iff]
     · rw [realize_choiceSentence_wf]
       intro x hx
-      obtain ⟨f, hf1, hf2, hf3⟩ := exists_choice_of_model hV x.1 fun y hyx ↦
+      obtain ⟨f, hf1, hf2, hf3⟩ := exists_choice_of_model hV x.val fun y hyx ↦
         let ⟨z, hzy⟩ := hx (wfDom.mk hV y (isWF_mem hV (wfDom.isWF hV x) hyx))
           (wfDom_mem_iff.mpr hyx)
-        ⟨z.1, wfDom_mem_iff.mp hzy⟩
+        ⟨z.val, wfDom_mem_iff.mp hzy⟩
       have hf_wf : IsWF hV f := by
         refine isWF_of_subset_isWF hV fun p hp ↦ ?_
         obtain ⟨y, hyx, z, hzy, hpair⟩ := hf1 p hp
@@ -1044,17 +1051,17 @@ theorem isWF_model_zfcMinusTheory :
         exact heq ▸ isWF_kuratowskiPair hV hy_wf hz_wf
       refine ⟨wfDom.mk hV f hf_wf, fun p hp ↦ ?_, fun y hyx ↦ ?_,
           fun y z₁ z₂ p₁ p₂ hp₁ hp₂ h1 h2 ↦ ?_⟩
-      · obtain ⟨y, hyx, z, hzy, hpair⟩ := hf1 p.1 (wfDom_mem_iff.mp hp)
+      · obtain ⟨y, hyx, z, hzy, hpair⟩ := hf1 p.val (wfDom_mem_iff.mp hp)
         have hy_wf := isWF_mem hV (wfDom.isWF hV x) hyx
         have hz_wf := isWF_mem hV hy_wf hzy
         exact ⟨wfDom.mk hV y hy_wf, wfDom_mem_iff.mpr hyx, wfDom.mk hV z hz_wf,
           wfDom_mem_iff.mpr hzy, (wfDom_isKuratowskiPair_iff hV).mpr hpair⟩
-      · obtain ⟨z, hzy, p, hpf, hpair⟩ := hf2 y.1 (wfDom_mem_iff.mp hyx)
+      · obtain ⟨z, hzy, p, hpf, hpair⟩ := hf2 y.val (wfDom_mem_iff.mp hyx)
         have hz_wf := isWF_mem hV (wfDom.isWF hV y) hzy
         have hp_wf := isWF_mem hV hf_wf hpf
         exact ⟨wfDom.mk hV z hz_wf, wfDom_mem_iff.mpr hzy, wfDom.mk hV p hp_wf,
           wfDom_mem_iff.mpr hpf, (wfDom_isKuratowskiPair_iff hV).mpr hpair⟩
-      · exact Subtype.ext (hf3 y.1 z₁.1 z₂.1 p₁.1 p₂.1 (wfDom_mem_iff.mp hp₁)
+      · exact Subtype.ext (hf3 y.val z₁.val z₂.val p₁.val p₂.val (wfDom_mem_iff.mp hp₁)
           (wfDom_mem_iff.mp hp₂)
           ((wfDom_isKuratowskiPair_iff hV).mp h1) ((wfDom_isKuratowskiPair_iff hV).mp h2))
   · obtain ⟨_, ⟨n, rfl⟩, φ, rfl⟩ := h_sep
@@ -1062,13 +1069,13 @@ theorem isWF_model_zfcMinusTheory :
     intro ps a
     let ψ : Language.set.BoundedFormula Empty (n + 2) :=
       BoundedFormula.relativizeSet wfDomFormula.{u} (bmem 0 1) φ
-    let b := sepFormulaSet hV ψ (fun i ↦ (ps i).1) a.1
+    let b := sepFormulaSet hV ψ (fun i ↦ (ps i).val) a.val
     refine ⟨wfDom.mk hV b (isWF_sepFormulaSet hV ψ _ (wfDom.isWF hV a)), fun z ↦ ?_⟩
     simp only [wfDom_mem_iff]
-    change z.1 ∈ₛ b ↔ _
+    change z.val ∈ₛ b ↔ _
     rw [setMem_sepFormulaSet_iff]
     refine and_congr_right fun _ ↦ ?_
-    have hvec : Fin.snoc (Fin.snoc (fun i ↦ (ps i).1) a.1) z.1 =
+    have hvec : Fin.snoc (Fin.snoc (fun i ↦ (ps i).val) a.val) z.val =
         Subtype.val ∘ Fin.snoc (Fin.snoc ps a) z := by
       funext i
       refine Fin.lastCases (by simp) (fun j ↦ Fin.lastCases (by simp [Fin.snoc_castSucc])
@@ -1082,8 +1089,8 @@ theorem isWF_model_zfcMinusTheory :
     let ψ' : Language.set.BoundedFormula Empty (n + 2) :=
       BoundedFormula.plug1 wfDomFormula.{u} (Fin.last (n + 1)) ⊓
         BoundedFormula.relativizeSet wfDomFormula.{u} (bmem 0 1) ψ
-    have hψ'_iff : ∀ (x y : V) (hx : x ∈ₛ a.1),
-        (ψ'.Realize Empty.elim (Fin.snoc (Fin.snoc (fun i ↦ (ps i).1) x) y) ↔
+    have hψ'_iff : ∀ (x y : V) (hx : x ∈ₛ a.val),
+        (ψ'.Realize Empty.elim (Fin.snoc (Fin.snoc (fun i ↦ (ps i).val) x) y) ↔
           ∃ hy : (wfDomFormula.{u}).Realize Empty.elim ![y],
             @BoundedFormula.Realize Language.set (wfDom V)
               (classSetStructure V wfDomFormula.{u} (bmem 0 1)) _ (n + 2) ψ Empty.elim
@@ -1091,7 +1098,7 @@ theorem isWF_model_zfcMinusTheory :
                 ⟨y, hy⟩)) := by
       intro x y hx
       have hvec : ∀ hy : (wfDomFormula.{u}).Realize Empty.elim ![y],
-          Fin.snoc (Fin.snoc (fun i ↦ (ps i).1) x) y =
+          Fin.snoc (Fin.snoc (fun i ↦ (ps i).val) x) y =
             Subtype.val ∘ Fin.snoc (Fin.snoc ps
               (wfDom.mk hV x (isWF_mem hV (wfDom.isWF hV a) hx))) ⟨y, hy⟩ := by
         intro hy; funext i
@@ -1110,16 +1117,16 @@ theorem isWF_model_zfcMinusTheory :
         exact (BoundedFormula.realize_relativizeSet wfDomFormula.{u} (bmem 0 1) ψ Empty.elim
           (Fin.snoc (Fin.snoc ps (wfDom.mk hV x (isWF_mem hV (wfDom.isWF hV a) hx)))
             ⟨y, hy⟩)).mpr hrel
-    have huniq' : ∀ x : V, x ∈ₛ a.1 → ∀ y₁ y₂ : V,
-        ψ'.Realize Empty.elim (Fin.snoc (Fin.snoc (fun i ↦ (ps i).1) x) y₁) →
-        ψ'.Realize Empty.elim (Fin.snoc (Fin.snoc (fun i ↦ (ps i).1) x) y₂) → y₁ = y₂ := by
+    have huniq' : ∀ x : V, x ∈ₛ a.val → ∀ y₁ y₂ : V,
+        ψ'.Realize Empty.elim (Fin.snoc (Fin.snoc (fun i ↦ (ps i).val) x) y₁) →
+        ψ'.Realize Empty.elim (Fin.snoc (Fin.snoc (fun i ↦ (ps i).val) x) y₂) → y₁ = y₂ := by
       intro x hx y₁ y₂ h1 h2
       obtain ⟨hy₁, hr₁⟩ := (hψ'_iff x y₁ hx).mp h1
       obtain ⟨hy₂, hr₂⟩ := (hψ'_iff x y₂ hx).mp h2
       exact congrArg Subtype.val
         (huniq (wfDom.mk hV x (isWF_mem hV (wfDom.isWF hV a) hx)) (wfDom_mem_iff.mpr hx)
           ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ hr₁ hr₂)
-    let b := imageFormulaSet hV ψ' (fun i ↦ (ps i).1) a.1 huniq'
+    let b := imageFormulaSet hV ψ' (fun i ↦ (ps i).val) a.val huniq'
     have hb_wf : IsWF hV b := by
       refine isWF_of_subset_isWF hV fun y hyb ↦ ?_
       obtain ⟨x, hx, hxy⟩ := (setMem_imageFormulaSet_iff (hV := hV)).mp hyb
@@ -1127,17 +1134,17 @@ theorem isWF_model_zfcMinusTheory :
       exact (realize_wfDomFormula_iff hV y).mp hy
     refine ⟨wfDom.mk hV b hb_wf, fun y ↦ ?_⟩
     rw [wfDom_mem_iff]
-    change y.1 ∈ₛ b ↔ _
+    change y.val ∈ₛ b ↔ _
     rw [setMem_imageFormulaSet_iff]
     constructor
     · rintro ⟨x, hx, hxy⟩
-      obtain ⟨hy', hrel⟩ := (hψ'_iff x y.1 hx).mp hxy
-      have heq : (⟨y.1, hy'⟩ : wfDom V) = y := Subtype.ext rfl
+      obtain ⟨hy', hrel⟩ := (hψ'_iff x y.val hx).mp hxy
+      have heq : (⟨y.val, hy'⟩ : wfDom V) = y := Subtype.ext rfl
       exact ⟨wfDom.mk hV x (isWF_mem hV (wfDom.isWF hV a) hx), wfDom_mem_iff.mpr hx, heq ▸ hrel⟩
     · rintro ⟨x, hx, hrel⟩
       have hx' := wfDom_mem_iff.mp hx
-      refine ⟨x.1, hx', (hψ'_iff x.1 y.1 hx').mpr ⟨y.2, ?_⟩⟩
-      have heq : wfDom.mk hV x.1 (isWF_mem hV (wfDom.isWF hV a) hx') = x := Subtype.ext rfl
+      refine ⟨x.val, hx', (hψ'_iff x.val y.val hx').mpr ⟨y.property, ?_⟩⟩
+      have heq : wfDom.mk hV x.val (isWF_mem hV (wfDom.isWF hV a) hx') = x := Subtype.ext rfl
       rwa [heq]
 
 include hV in
@@ -1149,9 +1156,9 @@ theorem isWF_model_foundationSentence :
   let _ := classSetStructure V wfDomFormula.{u} (bmem 0 1)
   rw [realize_foundationSentence_iff]
   intro x ⟨y, hyx⟩
-  obtain ⟨m, hmx, hmin⟩ := isWF_foundation hV (wfDom.isWF hV x) ⟨y.1, wfDom_mem_iff.mp hyx⟩
+  obtain ⟨m, hmx, hmin⟩ := isWF_foundation hV (wfDom.isWF hV x) ⟨y.val, wfDom_mem_iff.mp hyx⟩
   exact ⟨wfDom.mk hV m (isWF_mem hV (wfDom.isWF hV x) hmx), wfDom_mem_iff.mpr hmx,
-    fun z hzm hzx ↦ hmin z.1 (wfDom_mem_iff.mp hzm) (wfDom_mem_iff.mp hzx)⟩
+    fun z hzm hzx ↦ hmin z.val (wfDom_mem_iff.mp hzm) (wfDom_mem_iff.mp hzx)⟩
 
 end WFModel
 

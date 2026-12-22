@@ -36,6 +36,12 @@ bound under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - `SteinhausMultiplicative.sum_omegaShell_inv_rankin_le`
 - `SteinhausMultiplicative.card_omegaShell_le_pow_div_log_rpow`
 - `SteinhausMultiplicative.sum_omegaShell_pair_max_inv_sq_le`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -540,7 +546,7 @@ theorem sum_omegaShell_inv_le_of_le_log_log :
       have h1 : 1 + 18 / L ≤ Real.exp (18 / L) := by linarith [Real.add_one_le_exp (18 / L)]
       calc (1 + 18 / L) ^ k
           ≤ (Real.exp (18 / L)) ^ k := pow_le_pow_left₀ (by positivity) h1 k
-        _ = Real.exp ((k : ℝ) * (18 / L)) := by rw [← Real.exp_nat_mul, mul_comm]
+        _ = Real.exp ((k : ℝ) * (18 / L)) := by rw [← Real.exp_natCast_mul, mul_comm]
         _ ≤ Real.exp (9 / Real.exp 1) := by
             refine Real.exp_le_exp.mpr ?_
             have hk_mul : (k : ℝ) * (18 / L) ≤ (L / (2 * Real.exp 1)) * (18 / L) :=

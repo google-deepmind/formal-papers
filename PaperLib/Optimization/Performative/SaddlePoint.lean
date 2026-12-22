@@ -46,6 +46,11 @@ stochastic disintegration convergence, and concrete witnesses, see
   `Performative.isPerformativeSaddleEquilibrium_iff_vi_of_stronglyMonotone`,
   `Performative.existsUnique_isPerformativeSaddleEquilibrium_of_stronglyMonotone`,
   `Performative.exists_isPerformativeSaddleEquilibrium_of_compact_convex`.
+
+## References
+
+* Andrea Simonetto, *Flexible Optimization for Cyber-Physical and Human Systems*,
+  arXiv:2403.03847 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,7 +339,7 @@ theorem continuousOn_integral_of_wassersteinEDist_continuous
       fun z _ ↦ ⟨hp₀, Set.mem_univ z⟩
   let g₀ : BoundedContinuousFunction Z ℝ := BoundedContinuousFunction.mkOfCompact ⟨Φ p₀, hc₀⟩
   have hweak : ContinuousWithinAt (fun x ↦ ∫ z, Φ p₀ z ∂(D x)) X x₀ :=
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction g₀).continuousWithinAt.comp
+    (ProbabilityMeasure.continuous_integral g₀).continuousWithinAt.comp
       (hprob_cont x₀ hx₀) (mapsTo_univ _ _)
   have hu_nhds : {x | dist (∫ z, Φ p₀ z ∂(D x)) (∫ z, Φ p₀ z ∂(D x₀)) < δ / 2} ∈ 𝓝[X] x₀ :=
     Metric.tendsto_nhds.mp (hweak.tendsto) (δ / 2) hhalf
@@ -762,14 +767,15 @@ theorem existsUnique_isPerformativeSaddleEquilibrium_of_stronglyMonotone [Pseudo
   have hLip_G : ∀ q ∈ K, ∀ p₁ ∈ K, ∀ p₂ ∈ K, ‖G q p₁ - G q p₂‖ ≤ max μ L * ‖p₁ - p₂‖ :=
     fun q hq _ hp₁ _ hp₂ ↦
       expectedSaddleGrad_lip (hint_gx q.fst hq.1) (hint_gy q.fst hq.1) hLip_p hp₁ hp₂
-  have hex : ∀ q : ↥K, ∃! p, GameTheory.IsVariationalInequalitySol K (G q.1) p := fun q ↦
+  have hex : ∀ q : ↥K, ∃! p, GameTheory.IsVariationalInequalitySol K (G q.val) p := fun q ↦
     GameTheory.existsUnique_isVariationalInequalitySol_of_stronglyMonotone
       (Optimization.nonempty_prodSetLp hX_ne hY_ne)
       (Optimization.isComplete_prodSetLp hX_closed.isComplete hY_closed.isComplete)
-      (Optimization.convex_prodSetLp hX_conv hY_conv) hμ (le_max_left μ L) (hstrong_G q.1 q.2)
-      (hLip_G q.1 q.2)
+      (Optimization.convex_prodSetLp hX_conv hY_conv) hμ (le_max_left μ L)
+          (hstrong_G q.val q.property)
+      (hLip_G q.val q.property)
   let BR : ↥K → ↥K := fun q ↦ ⟨(hex q).choose, (hex q).choose_spec.1.mem⟩
-  have hBR_vi : ∀ q : ↥K, GameTheory.IsVariationalInequalitySol K (G q.1) (BR q).1 :=
+  have hBR_vi : ∀ q : ↥K, GameTheory.IsVariationalInequalitySol K (G q.val) (BR q).val :=
     fun q ↦ (hex q).choose_spec.1
   let c : ℝ≥0 := ⟨ε * L / μ, div_nonneg (mul_nonneg hD.nonneg hL) hμ.le⟩
   have hBR_lip : LipschitzWith c BR := by
@@ -777,43 +783,45 @@ theorem existsUnique_isPerformativeSaddleEquilibrium_of_stronglyMonotone [Pseudo
     intro q₁ q₂
     rw [Subtype.dist_eq, dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
     have hdafer := GameTheory.norm_sub_le_of_isVariationalInequalitySol_of_stronglyMonotone
-      hμ (hBR_vi q₁) (hBR_vi q₂) (hstrong_G q₁.1 q₁.2)
-    have hbr2_mem : (BR q₂).1 ∈ K := (BR q₂).2
-    have hshift : ‖G q₁.1 (BR q₂).1 - G q₂.1 (BR q₂).1‖ ≤ (ε * L) * ‖q₁.1 - q₂.1‖ := by
-      have hint1 := integrable_toLp_prod (hint_gx q₁.1.fst q₁.2.1 _ hbr2_mem.1 _ hbr2_mem.2)
-        (hint_gy q₁.1.fst q₁.2.1 _ hbr2_mem.1 _ hbr2_mem.2).neg
-      have hint2 := integrable_toLp_prod (hint_gx q₂.1.fst q₂.2.1 _ hbr2_mem.1 _ hbr2_mem.2)
-        (hint_gy q₂.1.fst q₂.2.1 _ hbr2_mem.1 _ hbr2_mem.2).neg
+      hμ (hBR_vi q₁) (hBR_vi q₂) (hstrong_G q₁.val q₁.property)
+    have hbr2_mem : (BR q₂).val ∈ K := (BR q₂).property
+    have hshift : ‖G q₁.val (BR q₂).val - G q₂.val (BR q₂).val‖ ≤ (ε * L) * ‖q₁.val - q₂.val‖ := by
+      have hint1 := integrable_toLp_prod
+          (hint_gx q₁.val.fst q₁.property.1 _ hbr2_mem.1 _ hbr2_mem.2)
+        (hint_gy q₁.val.fst q₁.property.1 _ hbr2_mem.1 _ hbr2_mem.2).neg
+      have hint2 := integrable_toLp_prod
+          (hint_gx q₂.val.fst q₂.property.1 _ hbr2_mem.1 _ hbr2_mem.2)
+        (hint_gy q₂.val.fst q₂.property.1 _ hbr2_mem.1 _ hbr2_mem.2).neg
       have hkr := norm_integral_saddleGradOp_sub_le_of_isEpsilonSensitive hD hL
-        (hLip_z (BR q₂).1 hbr2_mem) hd hint1 hint2
-      have hdist : dist q₁.1.fst q₂.1.fst ≤ ‖q₁.1 - q₂.1‖ := by
-        simpa only [dist_eq_norm] using WithLp.dist_fst_le q₁.1 q₂.1
-      calc ‖G q₁.1 (BR q₂).1 - G q₂.1 (BR q₂).1‖ ≤ L * ε * dist q₁.1.fst q₂.1.fst := hkr
-        _ ≤ L * ε * ‖q₁.1 - q₂.1‖ := mul_le_mul_of_nonneg_left hdist (mul_nonneg hL hD.nonneg)
-        _ = (ε * L) * ‖q₁.1 - q₂.1‖ := by ring
-    calc ‖(BR q₁).1 - (BR q₂).1‖ ≤ ‖G q₁.1 (BR q₂).1 - G q₂.1 (BR q₂).1‖ / μ := hdafer
-      _ ≤ ((ε * L) * ‖q₁.1 - q₂.1‖) / μ := div_le_div_of_nonneg_right hshift hμ.le
-      _ = (c : ℝ) * ‖q₁.1 - q₂.1‖ := by
-          change (ε * L * ‖q₁.1 - q₂.1‖) / μ = (ε * L / μ) * ‖q₁.1 - q₂.1‖; ring
+        (hLip_z (BR q₂).val hbr2_mem) hd hint1 hint2
+      have hdist : dist q₁.val.fst q₂.val.fst ≤ ‖q₁.val - q₂.val‖ := by
+        simpa only [dist_eq_norm] using WithLp.dist_fst_le q₁.val q₂.val
+      calc ‖G q₁.val (BR q₂).val - G q₂.val (BR q₂).val‖ ≤ L * ε * dist q₁.val.fst q₂.val.fst := hkr
+        _ ≤ L * ε * ‖q₁.val - q₂.val‖ := mul_le_mul_of_nonneg_left hdist (mul_nonneg hL hD.nonneg)
+        _ = (ε * L) * ‖q₁.val - q₂.val‖ := by ring
+    calc ‖(BR q₁).val - (BR q₂).val‖ ≤ ‖G q₁.val (BR q₂).val - G q₂.val (BR q₂).val‖ / μ := hdafer
+      _ ≤ ((ε * L) * ‖q₁.val - q₂.val‖) / μ := div_le_div_of_nonneg_right hshift hμ.le
+      _ = (c : ℝ) * ‖q₁.val - q₂.val‖ := by
+          change (ε * L * ‖q₁.val - q₂.val‖) / μ = (ε * L / μ) * ‖q₁.val - q₂.val‖; ring
   have hcomp_K : CompleteSpace ↥K :=
     (Optimization.isComplete_prodSetLp hX_closed.isComplete hY_closed.isComplete).completeSpace_coe
   let q₀ : ↥K := ⟨(Optimization.nonempty_prodSetLp hX_ne hY_ne).some,
     (Optimization.nonempty_prodSetLp hX_ne hY_ne).some_mem⟩
   have hcontract_BR : ContractingWith c BR := ⟨(div_lt_one hμ).mpr hcontract, hBR_lip⟩
   obtain ⟨pBar, hfix, -, -⟩ := hcontract_BR.exists_fixedPoint q₀ (edist_ne_top q₀ (BR q₀))
-  have hpBar_vi : GameTheory.IsVariationalInequalitySol K (G pBar.1)
-      (WithLp.toLp 2 (pBar.1.fst, pBar.1.snd)) := by
-    have hpBar_eq : WithLp.toLp 2 (pBar.1.fst, pBar.1.snd) = pBar.1 := rfl
+  have hpBar_vi : GameTheory.IsVariationalInequalitySol K (G pBar.val)
+      (WithLp.toLp 2 (pBar.val.fst, pBar.val.snd)) := by
+    have hpBar_eq : WithLp.toLp 2 (pBar.val.fst, pBar.val.snd) = pBar.val := rfl
     rw [hpBar_eq]
     nth_rw 2 [← hfix.eq]
     exact hBR_vi pBar
-  have hpBar_eqm : IsPerformativeSaddleEquilibrium X Y D Φ pBar.1.fst pBar.1.snd :=
+  have hpBar_eqm : IsPerformativeSaddleEquilibrium X Y D Φ pBar.val.fst pBar.val.snd :=
     (isPerformativeSaddleEquilibrium_iff_vi_of_stronglyMonotone
       hX_ne hX_closed hX_conv hY_ne hY_closed hY_conv hμ hΦ_sc hΦ_scv
-      (hint_Φ pBar.1.fst pBar.2.1) (hint_gx pBar.1.fst pBar.2.1)
-      (hint_gy pBar.1.fst pBar.2.1) (hderiv_x pBar.1.fst pBar.2.1)
-      (hderiv_y pBar.1.fst pBar.2.1) hLip_p).mpr hpBar_vi
-  refine ⟨pBar.1, hpBar_eqm, fun pAlt hpAlt ↦ ?_⟩
+      (hint_Φ pBar.val.fst pBar.property.1) (hint_gx pBar.val.fst pBar.property.1)
+      (hint_gy pBar.val.fst pBar.property.1) (hderiv_x pBar.val.fst pBar.property.1)
+      (hderiv_y pBar.val.fst pBar.property.1) hLip_p).mpr hpBar_vi
+  refine ⟨pBar.val, hpBar_eqm, fun pAlt hpAlt ↦ ?_⟩
   have hpAlt_mem : pAlt ∈ K := ⟨hpAlt.1, hpAlt.2.1⟩
   have hpAlt_vi : GameTheory.IsVariationalInequalitySol K (G pAlt) pAlt :=
     (isPerformativeSaddleEquilibrium_iff_vi_of_stronglyMonotone
@@ -895,24 +903,25 @@ theorem exists_isPerformativeSaddleEquilibrium_of_compact_convex {E₁ E₂ Z : 
     rw [GameTheory.hasClosedGraphOn_iff]
     rw [show {r : ↥(X ×ˢ Y) × ↥(X ×ˢ Y) | (r.2 : E₁ × E₂) ∈ F (r.1 : E₁ × E₂)} =
         ⋂ uv : ↥(X ×ˢ Y), {r : ↥(X ×ˢ Y) × ↥(X ×ˢ Y) |
-          (∫ z, Φ r.2.1.1 uv.1.2 z ∂(D r.1.1.1)) ≤ (∫ z, Φ uv.1.1 r.2.1.2 z ∂(D r.1.1.1))} by
+          (∫ z, Φ r.2.val.1 uv.val.2 z ∂(D r.1.val.1)) ≤
+              (∫ z, Φ uv.val.1 r.2.val.2 z ∂(D r.1.val.1))} by
       ext ⟨p, q⟩
       simp only [F, Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall, Prod.forall, Set.mem_prod]
       exact ⟨fun ⟨_, hs⟩ u v huv ↦ hs u huv.1 v huv.2,
-        fun h ↦ ⟨q.2, fun u hu v hv ↦ h u v ⟨hu, hv⟩⟩⟩]
+        fun h ↦ ⟨q.property, fun u hu v hv ↦ h u v ⟨hu, hv⟩⟩⟩]
     refine isClosed_iInter fun ⟨⟨u, v⟩, hu, hv⟩ ↦ isClosed_le ?_ ?_
-    · have hmap : Continuous (fun r : ↥(X ×ˢ Y) × ↥(X ×ˢ Y) ↦ (r.1.1.1, (r.2.1.1, v))) :=
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_fst)).prodMk
-          ((continuous_fst.comp (continuous_subtype_val.comp continuous_snd)).prodMk
+    · have hmap : Continuous (fun r : ↥(X ×ˢ Y) × ↥(X ×ˢ Y) ↦ (r.1.val.1, (r.2.val.1, v))) :=
+        (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
+          ((continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)).prodMk
             continuous_const)
       exact continuousOn_univ.mp
-        (hjoint.comp hmap.continuousOn fun r _ ↦ ⟨r.1.2.1, r.2.2.1, hv⟩)
-    · have hmap : Continuous (fun r : ↥(X ×ˢ Y) × ↥(X ×ˢ Y) ↦ (r.1.1.1, (u, r.2.1.2))) :=
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_fst)).prodMk
+        (hjoint.comp hmap.continuousOn fun r _ ↦ ⟨r.1.property.1, r.2.property.1, hv⟩)
+    · have hmap : Continuous (fun r : ↥(X ×ˢ Y) × ↥(X ×ˢ Y) ↦ (r.1.val.1, (u, r.2.val.2))) :=
+        (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
           (continuous_const.prodMk
-            (continuous_snd.comp (continuous_subtype_val.comp continuous_snd)))
+            (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)))
       exact continuousOn_univ.mp
-        (hjoint.comp hmap.continuousOn fun r _ ↦ ⟨r.1.2.1, hu, r.2.2.2⟩)
+        (hjoint.comp hmap.continuousOn fun r _ ↦ ⟨r.1.property.1, hu, r.2.property.2⟩)
   have hF_sub : ∀ p ∈ X ×ˢ Y, F p ⊆ X ×ˢ Y := fun _ _ _ hq ↦ hq.1
   obtain ⟨⟨xBar, yBar⟩, ⟨hxBar, hyBar⟩, hfix⟩ := GameTheory.kakutani_fixed_point
     (hX_ne.prod hY_ne) (hX_comp.prod hY_comp) (hX_conv.prod hY_conv)

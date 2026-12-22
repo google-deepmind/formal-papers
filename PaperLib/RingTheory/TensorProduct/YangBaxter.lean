@@ -297,7 +297,7 @@ theorem ybRight_comm_comp_ybLeft_comp_ybRight_comm (f : V ⊗[R] V →ₗ[R] V �
       ybRight (_root_.TensorProduct.comm R V V).toLinearMap = yb13 f := by
   apply ext_three_tmul; intro a b c
   simp only [_root_.LinearMap.comp_apply, ybRight_tmul, ybLeft_tmul, yb13_tmul,
-    _root_.LinearEquiv.coe_coe, _root_.TensorProduct.comm_tmul]
+    LinearEquiv.coe_toLinearMap, _root_.TensorProduct.comm_tmul]
   generalize f (a ⊗ₜ[R] c) = w
   induction w using _root_.TensorProduct.inductionOn with
   | add x y hx hy =>
@@ -326,7 +326,7 @@ theorem ybLeft_comm_comp_ybRight_comp_ybLeft_comm (f : V ⊗[R] V →ₗ[R] V �
     ybLeft (_root_.TensorProduct.comm R V V).toLinearMap ∘ₗ ybRight f ∘ₗ
       ybLeft (_root_.TensorProduct.comm R V V).toLinearMap = yb13 f := by
   apply ext_three_tmul; intro a b c
-  simp only [_root_.LinearMap.comp_apply, ybLeft_tmul, _root_.LinearEquiv.coe_coe,
+  simp only [_root_.LinearMap.comp_apply, ybLeft_tmul, LinearEquiv.coe_toLinearMap,
     _root_.TensorProduct.comm_tmul, _root_.TensorProduct.assoc_tmul, ybRight_tmul, yb13_tmul]
   generalize f (a ⊗ₜ[R] c) = w
   induction w using _root_.TensorProduct.inductionOn with
@@ -442,7 +442,7 @@ private lemma congr_ybLeft (e : V ≃ₗ[R] W) (f : V ⊗[R] V →ₗ[R] V ⊗[R
         ybLeft f ∘ₗ
         (_root_.TensorProduct.congr e (_root_.TensorProduct.congr e e)).symm.toLinearMap := by
   apply ext_three_tmul; intro a b c
-  simp only [ybLeft_tmul, _root_.LinearMap.comp_apply, _root_.LinearEquiv.coe_coe,
+  simp only [ybLeft_tmul, _root_.LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     _root_.TensorProduct.congr_symm_tmul]
   generalize f (e.symm a ⊗ₜ[R] e.symm b) = z
   induction z using _root_.TensorProduct.inductionOn with
@@ -458,7 +458,7 @@ private lemma congr_ybRight (e : V ≃ₗ[R] W) (f : V ⊗[R] V →ₗ[R] V ⊗[
         ybRight f ∘ₗ
         (_root_.TensorProduct.congr e (_root_.TensorProduct.congr e e)).symm.toLinearMap := by
   apply ext_three_tmul; intro a b c
-  simp only [ybRight_tmul, _root_.LinearMap.comp_apply, _root_.LinearEquiv.coe_coe,
+  simp only [ybRight_tmul, _root_.LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     _root_.TensorProduct.congr_tmul, _root_.TensorProduct.congr_symm_tmul]
   rw [e.apply_symm_apply]
 
@@ -469,7 +469,7 @@ private lemma congr_yb13 (e : V ≃ₗ[R] W) (f : V ⊗[R] V →ₗ[R] V ⊗[R] 
         yb13 f ∘ₗ
         (_root_.TensorProduct.congr e (_root_.TensorProduct.congr e e)).symm.toLinearMap := by
   apply ext_three_tmul; intro a b c
-  simp only [yb13_tmul, _root_.LinearMap.comp_apply, _root_.LinearEquiv.coe_coe,
+  simp only [yb13_tmul, _root_.LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     _root_.TensorProduct.congr_symm_tmul]
   generalize f (e.symm a ⊗ₜ[R] e.symm c) = z
   induction z using _root_.TensorProduct.inductionOn with

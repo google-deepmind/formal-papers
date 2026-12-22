@@ -2,22 +2,26 @@ module
 
 public import PaperLib.CategoryTheory.Logic.Hyperdoctrine
 public import PaperLib.CategoryTheory.Logic.SetTripos
-public import Mathlib.Data.Fintype.Order
+public import PaperLib.CategoryTheory.Logic.TriposToTopos
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import Mathlib.Data.Fintype.Order
 
 /-!
-# Hyperdoctrine Correspondence and Power-Set and Localic Tripos Models
+# Canonical `SetTripos` Correspondence, Power-Set Model, and Localic Triposes
 
-Establishes the two-sided bridge between `Set`-based triposes (`CategoryTheory.IsSetTripos`) and
-Lawvere first-order hyperdoctrines (`CategoryTheory.Hyperdoctrine`) over `Type u` equipped with
-Frobenius reciprocity, pullback Beck–Chevalley, and a generic predicate, together with the
-canonical classical power-set tripos and complete Heyting algebra (`Order.Frame`) localic triposes
-and a concrete non-classical three-element frame separation model, under standard Lean axioms.
+Establishes the canonical two-sided correspondence between `CategoryTheory.IsSetTripos`
+functors `(Type u)ᵒᵖ ⥤ HeytAlg.{u}` and the canonical `CategoryTheory.SetTripos.{u, u}`
+structure (extending `CategoryTheory.Hyperdoctrine.{u} (Type u)`), factors the classical
+power-set functor `SetTripos.powerSetFunctor` onto `CategoryTheory.SetTripos.powerSetTripos`,
+and constructs complete Heyting algebra (`Order.Frame`) localic triposes and a concrete
+non-classical three-element frame separation model, under standard Lean axioms.
 
 ## Main declarations
 
-- **Equivalence bridge with `CategoryTheory.Hyperdoctrine (Type u)`**:
+- **Canonical correspondence with `CategoryTheory.SetTripos` and `CategoryTheory.Hyperdoctrine`**:
+  `SetTripos.toSetTripos`, `SetTripos.toSetTripos_toHyperdoctrine`,
+  `SetTripos.toSetTripos_genericCarrier`, `SetTripos.toSetTripos_genericPred`,
   `SetTripos.toHyperdoctrine`, `SetTripos.toHyperdoctrine_fiber`,
   `SetTripos.toHyperdoctrine_reindex_apply`, `SetTripos.toHyperdoctrine_existsQuant_apply`,
   `SetTripos.toHyperdoctrine_forallQuant_apply`, `SetTripos.hasFrobenius_toHyperdoctrine`,
@@ -27,24 +31,39 @@ and a concrete non-classical three-element frame separation model, under standar
   `CategoryTheory.Hyperdoctrine.isSetTripos_toHeytFunctor_iff`,
   `CategoryTheory.Hyperdoctrine.existsMap_toHeytFunctor`,
   `CategoryTheory.Hyperdoctrine.forallMap_toHeytFunctor`,
-  `SetTripos.toHeytFunctorToHyperdoctrineIso`.
-- **Classical power-set tripos**:
+  `CategoryTheory.SetTripos.toHeytFunctor`, `CategoryTheory.SetTripos.toHeytFunctor_obj`,
+  `CategoryTheory.SetTripos.reindex_toHeytFunctor`,
+  `CategoryTheory.SetTripos.instIsSetTriposToHeytFunctor`,
+  `CategoryTheory.SetTripos.existsMap_toHeytFunctor`,
+  `CategoryTheory.SetTripos.forallMap_toHeytFunctor`,
+  `CategoryTheory.SetTripos.isClassicalSetTripos_toHeytFunctor_iff`,
+  `SetTripos.toHeytFunctorToHyperdoctrineIso`,
+  `CategoryTheory.SetTripos.toHyperdoctrineToSetTriposIso`.
+- **Classical power-set tripos (factored onto `CategoryTheory.SetTripos.powerSetTripos`)**:
   `SetTripos.powerSetBoolFunctor`, `SetTripos.powerSetBoolFunctor_obj`,
   `SetTripos.powerSetBoolFunctor_map_apply`, `SetTripos.powerSetFunctor`,
   `SetTripos.powerSetFunctor_def`, `SetTripos.powerSetFunctor_obj`,
-  `SetTripos.reindex_powerSetFunctor`, `SetTripos.instIsSetTriposPowerSetFunctor`,
+  `SetTripos.reindex_powerSetFunctor`, `SetTripos.powerSetTriposIso`,
+  `SetTripos.instIsSetTriposPowerSetFunctor`,
   `SetTripos.instIsSetTriposPowerSetBoolFunctorCompForget`,
   `SetTripos.instIsClassicalSetTriposPowerSetFunctor`, `SetTripos.existsMap_powerSetFunctor`,
   `SetTripos.forallMap_powerSetFunctor`, `SetTripos.isGenericPredicate_powerSetFunctor`.
 - **Complete Heyting algebra (`Order.Frame`) tripos and intuitionistic separation**:
   `SetTripos.frameReindexHom`, `SetTripos.frameReindexHom_apply`, `SetTripos.frameFunctor`,
   `SetTripos.frameFunctor_obj`, `SetTripos.reindex_frameFunctor`,
-  `SetTripos.instIsSetTriposFrameFunctor`, `SetTripos.existsMap_frameFunctor`,
-  `SetTripos.forallMap_frameFunctor`, `SetTripos.isGenericPredicate_frameFunctor`,
+  `SetTripos.instIsSetTriposFrameFunctor`, `SetTripos.frameTripos`,
+  `SetTripos.existsMap_frameFunctor`, `SetTripos.forallMap_frameFunctor`,
+  `SetTripos.isGenericPredicate_frameFunctor`,
   `SetTripos.isClassicalSetTripos_frameFunctor_iff`, `SetTripos.instFrameULiftFinThree`,
-  `SetTripos.finThreeFrameFunctor`, `SetTripos.instIsSetTriposFinThreeFrameFunctor`,
+  `SetTripos.finThreeFrameFunctor`, `SetTripos.finThreeFrameTripos`,
+  `SetTripos.instIsSetTriposFinThreeFrameFunctor`,
   `SetTripos.not_isClassicalSetTripos_finThreeFrameFunctor`,
   `SetTripos.nontrivial_finThreeFrameFunctor_obj`.
+
+## References
+
+* Alexandre Miquel, *Implicative algebras II: completeness w.r.t. Set-based triposes*,
+  arXiv:2011.09085 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,19 +72,18 @@ universe u
 
 open CategoryTheory Opposite
 
-/-! ### Equivalence Bridge with `CategoryTheory.Hyperdoctrine (Type u)` -/
+/-! ### Canonical Correspondence with `CategoryTheory.SetTripos` and `Hyperdoctrine` -/
 
 namespace SetTripos
 
-section ToHyperdoctrine
+section ToSetTripos
 
 variable (P : (Type u)ᵒᵖ ⥤ HeytAlg.{u}) [IsSetTripos P]
 
-/-- The Lawvere first-order hyperdoctrine over `Type u` underlying a `Set`-based tripos `P`, with
-fibers `P.obj (op X)`, monotone substitution `SetTripos.reindex P f.hom`, and quantifiers
-`SetTripos.existsMap P f.hom` and `SetTripos.forallMap P f.hom`. -/
+/-- Canonical `CategoryTheory.SetTripos.{u, u}` bundle associated to a `Set`-based tripos
+functor `P : (Type u)ᵒᵖ ⥤ HeytAlg.{u}` with `[IsSetTripos P]`. -/
 @[expose]
-noncomputable def toHyperdoctrine : CategoryTheory.Hyperdoctrine.{u} (Type u) where
+noncomputable def toSetTripos : CategoryTheory.SetTripos.{u, u} where
   fiber X := P.obj (op X)
   reindex f := OrderHom.ofClass (reindex P f.hom)
   reindex_id X φ := reindex_id P X φ
@@ -74,6 +92,28 @@ noncomputable def toHyperdoctrine : CategoryTheory.Hyperdoctrine.{u} (Type u) wh
   gc_exists f := galoisConnection_existsMap P f.hom
   forallQuant f := forallMap P f.hom
   gc_forall f := galoisConnection_forallMap P f.hom
+  hasFrobenius _ _ f p q := existsMap_inf_reindex P f.hom p q
+  hasPullbackBeckChevalley _ _ _ _ g' f' f g hpb :=
+    ⟨fun φ ↦ (existsMap_reindex_of_isPullback P f'.hom g'.hom g.hom f.hom hpb.flip φ).symm⟩
+  genericCarrier := genericObj P
+  genericPred := genericPred P
+  classifies {X} φ := isGenericPredicate_genericPred P X φ
+
+/-- Generic carrier of `SetTripos.toSetTripos P`. -/
+theorem toSetTripos_genericCarrier : (toSetTripos P).genericCarrier = genericObj P := rfl
+
+/-- Generic predicate of `SetTripos.toSetTripos P`. -/
+theorem toSetTripos_genericPred : (toSetTripos P).genericPred = genericPred P := rfl
+
+/-- The Lawvere first-order hyperdoctrine over `Type u` underlying a `Set`-based tripos `P`,
+factored through `SetTripos.toSetTripos P`. -/
+@[expose]
+noncomputable def toHyperdoctrine : CategoryTheory.Hyperdoctrine.{u} (Type u) :=
+  (toSetTripos P).toHyperdoctrine
+
+/-- Definitional identification of `(toSetTripos P).toHyperdoctrine` and `toHyperdoctrine P`. -/
+theorem toSetTripos_toHyperdoctrine :
+    (toSetTripos P).toHyperdoctrine = toHyperdoctrine P := rfl
 
 /-- Fiber of `SetTripos.toHyperdoctrine P` over `X : Type u`. -/
 theorem toHyperdoctrine_fiber (X : Type u) :
@@ -94,16 +134,15 @@ theorem toHyperdoctrine_forallQuant_apply {X Y : Type u} (f : X ⟶ Y) (p : P.ob
 /-- The hyperdoctrine `SetTripos.toHyperdoctrine P` of any `Set`-based tripos satisfies Frobenius
 reciprocity along every morphism in `Type u`. -/
 theorem hasFrobenius_toHyperdoctrine : (toHyperdoctrine P).HasFrobenius :=
-  fun _ _ f p q ↦ existsMap_inf_reindex P f.hom p q
+  (toSetTripos P).hasFrobenius
 
 /-- The hyperdoctrine `SetTripos.toHyperdoctrine P` of any `Set`-based tripos satisfies pullback
 Beck–Chevalley over `Type u`. -/
 theorem hasPullbackBeckChevalley_toHyperdoctrine :
     (toHyperdoctrine P).HasPullbackBeckChevalley :=
-  fun _ _ _ _ g' f' f g hpb ↦
-    ⟨fun φ ↦ (existsMap_reindex_of_isPullback P f'.hom g'.hom g.hom f.hom hpb.flip φ).symm⟩
+  (toSetTripos P).hasPullbackBeckChevalley
 
-end ToHyperdoctrine
+end ToSetTripos
 
 end SetTripos
 
@@ -181,16 +220,81 @@ theorem forallMap_toHeytFunctor (H : Hyperdoctrine.{u} (Type u)) (hFrob : H.HasF
 
 end CategoryTheory.Hyperdoctrine
 
+namespace CategoryTheory.SetTripos
+
+/-- Contravariant functor `(Type u)ᵒᵖ ⥤ HeytAlg.{u}` underlying a canonical
+`T : CategoryTheory.SetTripos.{u, u}`. -/
+@[expose]
+def toHeytFunctor (T : CategoryTheory.SetTripos.{u, u}) : (Type u)ᵒᵖ ⥤ HeytAlg.{u} :=
+  T.toHyperdoctrine.toHeytFunctor T.hasFrobenius
+
+/-- Object action of `CategoryTheory.SetTripos.toHeytFunctor` on `op X`. -/
+theorem toHeytFunctor_obj (T : CategoryTheory.SetTripos.{u, u}) (X : Type u) :
+    T.toHeytFunctor.obj (op X) = HeytAlg.of (T.fiber X) := rfl
+
+/-- Reindexing in `T.toHeytFunctor` coincides with `T.subst`. -/
+@[simp, grind =]
+theorem reindex_toHeytFunctor (T : CategoryTheory.SetTripos.{u, u}) {X Y : Type u}
+    (f : X → Y) (q : T.fiber Y) :
+    _root_.SetTripos.reindex T.toHeytFunctor f q = T.subst f q := rfl
+
+/-- Every `T : CategoryTheory.SetTripos.{u, u}` induces an `IsSetTripos` functor
+`T.toHeytFunctor`. -/
+instance instIsSetTriposToHeytFunctor (T : CategoryTheory.SetTripos.{u, u}) :
+    IsSetTripos T.toHeytFunctor :=
+  (T.toHyperdoctrine.isSetTripos_toHeytFunctor_iff T.hasFrobenius
+    T.hasPullbackBeckChevalley).mpr ⟨T.genericCarrier, T.genericPred, fun _ ↦ T.classifies⟩
+
+/-- Existential quantification in `T.toHeytFunctor` coincides with `T.ex`. -/
+@[simp, grind =]
+theorem existsMap_toHeytFunctor (T : CategoryTheory.SetTripos.{u, u}) {X Y : Type u}
+    (f : X → Y) (p : T.fiber X) :
+    _root_.SetTripos.existsMap T.toHeytFunctor f p = T.ex f p :=
+  @Hyperdoctrine.existsMap_toHeytFunctor T.toHyperdoctrine T.hasFrobenius
+    T.instIsSetTriposToHeytFunctor X Y f p
+
+/-- Universal quantification in `T.toHeytFunctor` coincides with `T.fa`. -/
+@[simp, grind =]
+theorem forallMap_toHeytFunctor (T : CategoryTheory.SetTripos.{u, u}) {X Y : Type u}
+    (f : X → Y) (p : T.fiber X) :
+    _root_.SetTripos.forallMap T.toHeytFunctor f p = T.fa f p :=
+  @Hyperdoctrine.forallMap_toHeytFunctor T.toHyperdoctrine T.hasFrobenius
+    T.instIsSetTriposToHeytFunctor X Y f p
+
+/-- Classicality of `T.toHeytFunctor` is fiberwise excluded middle in `T`. -/
+theorem isClassicalSetTripos_toHeytFunctor_iff (T : CategoryTheory.SetTripos.{u, u}) :
+    IsClassicalSetTripos T.toHeytFunctor ↔ ∀ (X : Type u) (p : T.fiber X), p ⊔ pᶜ = ⊤ :=
+  ⟨fun h X p ↦ h.sup_compl_eq_top X p, fun h ↦ ⟨h⟩⟩
+
+end CategoryTheory.SetTripos
+
 namespace SetTripos
 
-/-- Canonical round-trip natural isomorphism `(toHyperdoctrine P).toHeytFunctor _ ≅ P` for any
-`Set`-based tripos `P`. -/
+/-- Canonical round-trip natural isomorphism `(toSetTripos P).toHeytFunctor ≅ P` (equivalently
+`(toHyperdoctrine P).toHeytFunctor _ ≅ P`) for any `Set`-based tripos `P`. -/
+@[expose]
 noncomputable def toHeytFunctorToHyperdoctrineIso (P : (Type u)ᵒᵖ ⥤ HeytAlg.{u})
     [IsSetTripos P] :
     (toHyperdoctrine P).toHeytFunctor (hasFrobenius_toHyperdoctrine P) ≅ P :=
   natIsoOfOrderIso (fun X ↦ OrderIso.refl (P.obj (op X))) fun _ _ ↦ rfl
 
-/-! ### Classical Power-Set Tripos -/
+end SetTripos
+
+namespace CategoryTheory.SetTripos
+
+/-- Canonical round-trip hyperdoctrine isomorphism between `T.toHyperdoctrine` and
+`(_root_.SetTripos.toSetTripos T.toHeytFunctor).toHyperdoctrine`. -/
+@[expose]
+noncomputable def toHyperdoctrineToSetTriposIso (T : CategoryTheory.SetTripos.{u, u}) :
+    TriposIso T.toHyperdoctrine (_root_.SetTripos.toSetTripos T.toHeytFunctor).toHyperdoctrine where
+  fiberIso X := OrderIso.refl (T.fiber X)
+  reindex_natural _ _ := rfl
+
+end CategoryTheory.SetTripos
+
+namespace SetTripos
+
+/-! ### Classical Power-Set Tripos (Factored onto `CategoryTheory.SetTripos.powerSetTripos`) -/
 
 section PowerSetTripos
 
@@ -234,24 +338,12 @@ theorem powerSetFunctor_obj (X : Type u) :
 theorem reindex_powerSetFunctor {X Y : Type u} (f : X → Y) (B : Set Y) :
     reindex powerSetFunctor.{u} f B = f ⁻¹' B := rfl
 
-private def powerSetExistsOrderHom {X Y : Type u} (f : X → Y) : Set X →o Set Y where
-  toFun A := f '' A
-  monotone' _ _ h := Set.image_mono h
-
-private def powerSetForallOrderHom {X Y : Type u} (f : X → Y) : Set X →o Set Y where
-  toFun A := {y : Y | f ⁻¹' {y} ⊆ A}
-  monotone' _ _ h _ hy := Set.Subset.trans hy h
-
-private theorem galoisConnection_powerSetExists {X Y : Type u} (f : X → Y) :
-    GaloisConnection (powerSetExistsOrderHom f) (reindex powerSetFunctor.{u} f) :=
-  fun _ _ ↦ Set.image_subset_iff
-
-private theorem galoisConnection_powerSetForall {X Y : Type u} (f : X → Y) :
-    GaloisConnection (reindex powerSetFunctor.{u} f) (powerSetForallOrderHom f) := by
-  intro (B : Set Y) (A : Set X)
-  refine ⟨fun h y hy x hx ↦ ?_, fun h x hx ↦ h hx rfl⟩
-  have hfx : f x = y := hx
-  exact h (show f x ∈ B from hfx ▸ hy)
+/-- Canonical natural isomorphism identifying
+`CategoryTheory.SetTripos.powerSetTripos.toHeytFunctor` with `SetTripos.powerSetFunctor`. -/
+@[expose]
+def powerSetTriposIso :
+    CategoryTheory.SetTripos.powerSetTripos.{u}.toHeytFunctor ≅ powerSetFunctor.{u} :=
+  natIsoOfOrderIso (fun X ↦ OrderIso.refl (Set X)) fun _ _ ↦ rfl
 
 /-- Explicit generic predicate `{ULift.up true} : Set (ULift.{u} Bool)` for `powerSetFunctor`. -/
 theorem isGenericPredicate_powerSetFunctor :
@@ -264,39 +356,10 @@ theorem isGenericPredicate_powerSetFunctor :
   ext x
   simp
 
-/-- The power-set functor `SetTripos.powerSetFunctor` is a `Set`-based tripos, with generic
-predicate `{ULift.up true} : Set (ULift.{u} Bool)`. -/
-instance instIsSetTriposPowerSetFunctor : IsSetTripos powerSetFunctor.{u} := by
-  refine IsSetTripos.ofExistsBeckChevalley powerSetFunctor.{u} ?_ ?_
-    ⟨ULift.{u} Bool, ({ULift.up true} : Set (ULift.{u} Bool)),
-      isGenericPredicate_powerSetFunctor⟩
-  · intro X Y f
-    exact ⟨⟨powerSetExistsOrderHom f, galoisConnection_powerSetExists f⟩,
-      ⟨powerSetForallOrderHom f, galoisConnection_powerSetForall f⟩⟩
-  · intro W X₁ X₂ Y f₁ f₂ g₁ g₂ hpb ex₁ ex₂ hex₁ hex₂ A
-    have hsq : ∀ w : W, g₁ (f₁ w) = g₂ (f₂ w) := fun w ↦
-      ConcreteCategory.congr_hom hpb.w w
-    have hex₁_eq : ∀ S : Set W, ex₁ S = f₁ '' S := fun S ↦
-      le_antisymm
-        ((hex₁ S (f₁ '' S)).mpr (Set.subset_preimage_image f₁ S))
-        (Set.image_subset_iff.mpr (hex₁.le_u_l S))
-    have hex₂_eq : ∀ S : Set X₂, ex₂ S = g₂ '' S := fun S ↦
-      le_antisymm
-        ((hex₂ S (g₂ '' S)).mpr (Set.subset_preimage_image g₂ S))
-        (Set.image_subset_iff.mpr (hex₂.le_u_l S))
-    let A' : Set X₂ := A
-    rw [hex₁_eq (reindex powerSetFunctor.{u} f₂ A), hex₂_eq A]
-    change f₁ '' (f₂ ⁻¹' A') = g₁ ⁻¹' (g₂ '' A')
-    ext x₁
-    simp only [Set.mem_image, Set.mem_preimage]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨w, hw, rfl⟩
-      exact ⟨f₂ w, hw, (hsq w).symm⟩
-    · rintro ⟨x₂, hx₂, heq⟩
-      obtain ⟨w, hw₁, hw₂⟩ :=
-        CategoryTheory.Limits.Types.exists_of_isPullback hpb x₁ x₂ heq.symm
-      have hw₂' : f₂ w = x₂ := hw₂
-      exact ⟨w, hw₂'.symm ▸ hx₂, hw₁⟩
+/-- The power-set functor `SetTripos.powerSetFunctor` is a `Set`-based tripos, factored directly
+onto `CategoryTheory.SetTripos.powerSetTripos` via `SetTripos.powerSetTriposIso`. -/
+instance instIsSetTriposPowerSetFunctor : IsSetTripos powerSetFunctor.{u} :=
+  IsSetTripos.of_iso powerSetTriposIso.{u}
 
 /-- The Boolean power-set functor post-composed with `forget₂ BoolAlg HeytAlg` is a
 `Set`-based tripos. -/
@@ -309,21 +372,28 @@ instance instIsClassicalSetTriposPowerSetFunctor :
     IsClassicalSetTripos powerSetFunctor.{u} where
   sup_compl_eq_top X A := sup_compl_eq_top (α := Set X) (x := A)
 
-/-- Explicit direct-image formula for existential quantification in `powerSetFunctor`. -/
+/-- Explicit direct-image formula for existential quantification in `powerSetFunctor`, factored
+through `CategoryTheory.SetTripos.powerSetTripos`. -/
 @[simp, grind =]
 theorem existsMap_powerSetFunctor {X Y : Type u} (f : X → Y) (A : Set X) :
     existsMap powerSetFunctor.{u} f A = f '' A := by
-  have h := existsMap_eq_of_galoisConnection powerSetFunctor.{u} f
-    (powerSetExistsOrderHom f) (galoisConnection_powerSetExists f)
-  exact DFunLike.congr_fun h A
+  have hnat := iso_hom_existsMap _ powerSetTriposIso.{u} f A
+  have hex : existsMap CategoryTheory.SetTripos.powerSetTripos.{u}.toHeytFunctor f A = f '' A :=
+    CategoryTheory.SetTripos.existsMap_toHeytFunctor
+      CategoryTheory.SetTripos.powerSetTripos.{u} f A
+  exact hnat.symm.trans (congrArg (powerSetTriposIso.{u}.hom.app (op Y)) hex)
 
-/-- Explicit fiber-inclusion formula for universal quantification in `powerSetFunctor`. -/
+/-- Explicit fiber-inclusion formula for universal quantification in `powerSetFunctor`, factored
+through `CategoryTheory.SetTripos.powerSetTripos`. -/
 @[simp, grind =]
 theorem forallMap_powerSetFunctor {X Y : Type u} (f : X → Y) (A : Set X) :
     forallMap powerSetFunctor.{u} f A = {y : Y | f ⁻¹' {y} ⊆ A} := by
-  have h := forallMap_eq_of_galoisConnection powerSetFunctor.{u} f
-    (powerSetForallOrderHom f) (galoisConnection_powerSetForall f)
-  exact DFunLike.congr_fun h A
+  have hnat := iso_hom_forallMap _ powerSetTriposIso.{u} f A
+  have hfa : forallMap CategoryTheory.SetTripos.powerSetTripos.{u}.toHeytFunctor f A =
+      {y : Y | f ⁻¹' {y} ⊆ A} :=
+    CategoryTheory.SetTripos.forallMap_toHeytFunctor
+      CategoryTheory.SetTripos.powerSetTripos.{u} f A
+  exact hnat.symm.trans (congrArg (powerSetTriposIso.{u}.hom.app (op Y)) hfa)
 
 end PowerSetTripos
 
@@ -433,6 +503,11 @@ instance instIsSetTriposFrameFunctor : IsSetTripos (frameFunctor H) := by
         CategoryTheory.Limits.Types.exists_of_isPullback hpb x₁ x₂ hx₂.symm
       exact ⟨w, hw₁, congrArg α hw₂⟩
 
+/-- Canonical `CategoryTheory.SetTripos.{u, u}` localic tripos associated to a frame `H`. -/
+@[expose]
+noncomputable def frameTripos : CategoryTheory.SetTripos.{u, u} :=
+  toSetTripos (frameFunctor H)
+
 /-- Explicit fiber-supremum formula for existential quantification in `frameFunctor H`. -/
 @[simp, grind =]
 theorem existsMap_frameFunctor {X Y : Type u} (f : X → Y) (α : X → H) (y : Y) :
@@ -485,6 +560,11 @@ noncomputable abbrev finThreeFrameFunctor : (Type u)ᵒᵖ ⥤ HeytAlg.{u} :=
 tripos. -/
 instance instIsSetTriposFinThreeFrameFunctor : IsSetTripos finThreeFrameFunctor.{u} :=
   inferInstance
+
+/-- Canonical `CategoryTheory.SetTripos.{u, u}` localic tripos over `ULift.{u} (Fin 3)`. -/
+@[expose]
+noncomputable def finThreeFrameTripos : CategoryTheory.SetTripos.{u, u} :=
+  toSetTripos finThreeFrameFunctor.{u}
 
 /-- Intuitionistic separation witness: the three-element chain localic tripos
 `SetTripos.finThreeFrameFunctor` is not classical. -/

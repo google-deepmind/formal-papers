@@ -44,6 +44,12 @@ characterizations of $C^0$, $C^1$, and $C^2$ stitching across shared patch edges
 * `BicubicBezier.AdjacentC0`, `BicubicBezier.AdjacentC1`, `BicubicBezier.AdjacentSameDirC0`,
   `BicubicBezier.AdjacentSameDirC1`, `BicubicBezier.AdjacentSameDirC2`: algebraic edge
   continuity conditions and derivative characterizations.
+
+## References
+
+* Saied Zarrinmehr, Ergun Akleman, Jianer Chen, *A Modified de Casteljau Subdivision that
+  Supports Smooth Stitching with Hierarchically Organized Bicubic Bezier Patches*,
+  arXiv:2402.04319 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

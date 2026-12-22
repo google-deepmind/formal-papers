@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.TensorLegendre
+public import PaperLib.Dynamics.KoopmanOperator.Generator
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
@@ -64,9 +65,14 @@ oscillator and $D = 0$ degree-bound sharpness).
   `Dynamics.harmonicOscMatrix`, `Dynamics.harmonicOscMultiIndex`, `Dynamics.harmonicOscBasis`,
   `Dynamics.galerkinKoopmanMatrix_harmonicOsc`, `Dynamics.galerkinObservableMatrix_harmonicOsc`,
   `Dynamics.harmonicOsc_galerkin_exact`, `Dynamics.exists_degree_zero_galerkin_ne_trajectory`.
+
+## References
+
+* Simone Servadio, Roberto Armellin, Richard Linares, *A Koopman-Operator Control Optimization
+  for Relative Motion in Space*, arXiv:2207.07079 (2022) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open PaperLib.Polynomial
 
@@ -83,9 +89,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- Continuous-time Koopman Lie-derivative generator along a vector field `f : E → E` acting on an
-observable `g : E → F`, evaluated at `x : E` via the Fréchet derivative `fderiv ℝ g x (f x)`. -/
-noncomputable def koopmanLieDeriv (f : E → E) (g : E → F) (x : E) : F :=
-  fderiv ℝ g x (f x)
+observable `g : E → F`, evaluated at `x : E` via `ODE.koopmanGenerator f g x`. -/
+@[expose] noncomputable def koopmanLieDeriv (f : E → E) (g : E → F) (x : E) : F :=
+  ODE.koopmanGenerator f g x
 
 /-- Definitional formula for `Dynamics.koopmanLieDeriv`. -/
 theorem koopmanLieDeriv_def (f : E → E) (g : E → F) :
@@ -98,28 +104,28 @@ theorem koopmanLieDeriv_apply (f : E → E) (g : E → F) (x : E) :
 
 /-- The Koopman Lie derivative annihilates constant observables. -/
 theorem koopmanLieDeriv_const (f : E → E) (c : F) (x : E) :
-    koopmanLieDeriv f (fun _ ↦ c) x = 0 := by
-  simp [fderiv_const_apply]
+    koopmanLieDeriv f (fun _ ↦ c) x = 0 :=
+  ODE.koopmanGenerator_const f c x
 
 /-- Additivity of `Dynamics.koopmanLieDeriv` on observables differentiable at `x`. -/
 theorem koopmanLieDeriv_add (f : E → E) {g₁ g₂ : E → F} {x : E}
     (hg₁ : DifferentiableAt ℝ g₁ x) (hg₂ : DifferentiableAt ℝ g₂ x) :
     koopmanLieDeriv f (fun y ↦ g₁ y + g₂ y) x =
       koopmanLieDeriv f g₁ x + koopmanLieDeriv f g₂ x :=
-  DFunLike.congr_fun (hg₁.hasFDerivAt.fun_add hg₂.hasFDerivAt).fderiv (f x)
+  ODE.koopmanGenerator_fun_add hg₁ hg₂
 
 /-- Subtraction linearity of `Dynamics.koopmanLieDeriv` on observables differentiable at `x`. -/
 theorem koopmanLieDeriv_sub (f : E → E) {g₁ g₂ : E → F} {x : E}
     (hg₁ : DifferentiableAt ℝ g₁ x) (hg₂ : DifferentiableAt ℝ g₂ x) :
     koopmanLieDeriv f (fun y ↦ g₁ y - g₂ y) x =
       koopmanLieDeriv f g₁ x - koopmanLieDeriv f g₂ x :=
-  DFunLike.congr_fun (hg₁.hasFDerivAt.fun_sub hg₂.hasFDerivAt).fderiv (f x)
+  ODE.koopmanGenerator_fun_sub hg₁ hg₂
 
 /-- Real scalar homogeneity of `Dynamics.koopmanLieDeriv` on an observable differentiable at `x`. -/
 theorem koopmanLieDeriv_smul (f : E → E) (β : ℝ) {g : E → F} {x : E}
     (hg : DifferentiableAt ℝ g x) :
     koopmanLieDeriv f (fun y ↦ β • g y) x = β • koopmanLieDeriv f g x :=
-  DFunLike.congr_fun (hg.hasFDerivAt.const_smul β).fderiv (f x)
+  ODE.koopmanGenerator_fun_smul β hg
 
 /-- Linearity of `Dynamics.koopmanLieDeriv` on linear combinations `β₁ • g₁ + β₂ • g₂`. -/
 theorem koopmanLieDeriv_linear_comb (f : E → E) (β₁ β₂ : ℝ) {g₁ g₂ : E → F} {x : E}
@@ -155,7 +161,7 @@ theorem koopmanLieDeriv_finset_sum {ι : Type*} (f : E → E) (s : Finset ι) (c
 theorem _root_.HasDerivAt.comp_koopmanLieDeriv {f : E → E} {g : E → F} {x : ℝ → E} {t : ℝ}
     (hx : HasDerivAt x (f (x t)) t) (hg : DifferentiableAt ℝ g (x t)) :
     HasDerivAt (fun s ↦ g (x s)) (koopmanLieDeriv f g (x t)) t :=
-  hg.hasFDerivAt.comp_hasDerivAt t hx
+  ODE.hasDerivAt_comp_of_koopmanGenerator hx hg
 
 end LieDeriv
 
@@ -269,7 +275,7 @@ section UnivariateLebesgueLegendre
 
 /-- The `n`-th $L^2([-1, 1])$-orthonormal Legendre polynomial function with respect to Lebesgue
 measure: `P̃_n(x) = √((2n + 1) / 2) * P_n(x)`. -/
-noncomputable def lebesgueLegendreFun (n : ℕ) (x : ℝ) : ℝ :=
+@[expose] noncomputable def lebesgueLegendreFun (n : ℕ) (x : ℝ) : ℝ :=
   Real.sqrt ((2 * (n : ℝ) + 1) / 2) * Polynomial.aeval x (legendre n)
 
 /-- Definitional formula for `Polynomial.lebesgueLegendreFun`. -/
@@ -330,7 +336,7 @@ section MultivariateLebesgueLegendre
 
 /-- Multivariate tensor-product Lebesgue-orthonormal Legendre function on `Fin m → ℝ`:
 `Ψ̃_α(x) = ∏ j : Fin m, lebesgueLegendreFun (α j) (x j)`. -/
-noncomputable def tensorLebesgueLegendreFun {m : ℕ} (α : Fin m → ℕ) (x : Fin m → ℝ) : ℝ :=
+@[expose] noncomputable def tensorLebesgueLegendreFun {m : ℕ} (α : Fin m → ℕ) (x : Fin m → ℝ) : ℝ :=
   ∏ j : Fin m, lebesgueLegendreFun (α j) (x j)
 
 /-- Definitional formula for `Polynomial.tensorLebesgueLegendreFun`. -/
@@ -371,7 +377,7 @@ theorem continuous_tensorLebesgueLegendreFun {m : ℕ} (α : Fin m → ℕ) :
   (differentiable_tensorLebesgueLegendreFun α).continuous
 
 /-- The closed hypercube `[-1, 1]^m ⊆ (Fin m → ℝ)`. -/
-def unitCube (m : ℕ) : Set (Fin m → ℝ) :=
+@[expose] def unitCube (m : ℕ) : Set (Fin m → ℝ) :=
   Set.univ.pi fun _ : Fin m ↦ Set.Icc (-1 : ℝ) 1
 
 /-- Definitional formula for `Polynomial.unitCube`. -/
@@ -427,7 +433,7 @@ theorem integral_tensorLebesgueLegendreFun_mul {m : ℕ} (α β : Fin m → ℕ)
 
 /-- Formal multivariate polynomial in `MvPolynomial (Fin m) ℝ` representing
 `tensorLebesgueLegendreFun α`. -/
-noncomputable def tensorLebesgueLegendrePoly {m : ℕ} (α : Fin m → ℕ) :
+@[expose] noncomputable def tensorLebesgueLegendrePoly {m : ℕ} (α : Fin m → ℕ) :
     MvPolynomial (Fin m) ℝ :=
   ∏ j : Fin m,
     Real.sqrt ((2 * (α j : ℝ) + 1) / 2) •
@@ -490,11 +496,11 @@ theorem exists_eq_sum_tensorLebesgueLegendrePoly {m D : ℕ} {p : MvPolynomial (
         c α • tensorLebesgueLegendrePoly α := by
   let P := MvPolynomial.restrictTotalDegree (Fin m) ℝ D
   let ι := MvPolynomial.PrincipalLattice m D
-  have hmem : ∀ α : ι, tensorLebesgueLegendrePoly α.1 ∈ P := fun α ↦
+  have hmem : ∀ α : ι, tensorLebesgueLegendrePoly α.val ∈ P := fun α ↦
     (MvPolynomial.mem_restrictTotalDegree (Fin m) D _).mpr
-      ((totalDegree_tensorLebesgueLegendrePoly_le α.1).trans α.2)
+      ((totalDegree_tensorLebesgueLegendrePoly_le α.val).trans α.property)
   let T : (ι → ℝ) →ₗ[ℝ] P :=
-    { toFun := fun c ↦ ∑ α : ι, c α • ⟨tensorLebesgueLegendrePoly α.1, hmem α⟩
+    { toFun := fun c ↦ ∑ α : ι, c α • ⟨tensorLebesgueLegendrePoly α.val, hmem α⟩
       map_add' := fun c₁ c₂ ↦
         Subtype.ext (by simp [add_smul, Finset.sum_add_distrib])
       map_smul' := fun r c ↦
@@ -502,41 +508,41 @@ theorem exists_eq_sum_tensorLebesgueLegendrePoly {m D : ℕ} {p : MvPolynomial (
   have hinj : Function.Injective T := by
     rw [injective_iff_map_eq_zero]
     intro c hc
-    have hpoly : ∑ α : ι, c α • tensorLebesgueLegendrePoly α.1 = 0 := by
+    have hpoly : ∑ α : ι, c α • tensorLebesgueLegendrePoly α.val = 0 := by
       simpa [T, Submodule.coe_sum] using congrArg Subtype.val hc
     ext β
     have hzero : ∀ x : Fin m → ℝ,
-        (∑ α : ι, c α * (tensorLebesgueLegendreFun α.1 x * tensorLebesgueLegendreFun β.1 x)) =
+        (∑ α : ι, c α * (tensorLebesgueLegendreFun α.val x * tensorLebesgueLegendreFun β.val x)) =
           0 := fun x ↦ by
       have hev := congrArg (MvPolynomial.eval x) hpoly
       simp only [map_sum, Algebra.smul_def, map_mul, MvPolynomial.algebraMap_eq,
         MvPolynomial.eval_C, eval_tensorLebesgueLegendrePoly, map_zero] at hev
       calc
-        ∑ α : ι, c α * (tensorLebesgueLegendreFun α.1 x * tensorLebesgueLegendreFun β.1 x)
-          = (∑ α : ι, c α * tensorLebesgueLegendreFun α.1 x) *
-              tensorLebesgueLegendreFun β.1 x := by
+        ∑ α : ι, c α * (tensorLebesgueLegendreFun α.val x * tensorLebesgueLegendreFun β.val x)
+          = (∑ α : ι, c α * tensorLebesgueLegendreFun α.val x) *
+              tensorLebesgueLegendreFun β.val x := by
               rw [Finset.sum_mul]
               exact Finset.sum_congr rfl fun _ _ ↦ by ring
         _ = 0 := by rw [hev, zero_mul]
     have hcompact : IsCompact (unitCube m) := isCompact_univ_pi fun _ ↦ isCompact_Icc
     have hint : ∀ α ∈ (Finset.univ : Finset ι),
         IntegrableOn
-          (fun x ↦ c α * (tensorLebesgueLegendreFun α.1 x * tensorLebesgueLegendreFun β.1 x))
+          (fun x ↦ c α * (tensorLebesgueLegendreFun α.val x * tensorLebesgueLegendreFun β.val x))
           (unitCube m) volume := fun α _ ↦
-      (continuous_const.mul ((continuous_tensorLebesgueLegendreFun α.1).mul
-        (continuous_tensorLebesgueLegendreFun β.1))).continuousOn.integrableOn_compact hcompact
+      (continuous_const.mul ((continuous_tensorLebesgueLegendreFun α.val).mul
+        (continuous_tensorLebesgueLegendreFun β.val))).continuousOn.integrableOn_compact hcompact
     have hI : ∫ x in unitCube m,
-        (∑ α : ι, c α * (tensorLebesgueLegendreFun α.1 x * tensorLebesgueLegendreFun β.1 x)) =
+        (∑ α : ι, c α * (tensorLebesgueLegendreFun α.val x * tensorLebesgueLegendreFun β.val x)) =
           0 := by
       simp_rw [hzero]
       simp
     rw [integral_finsetSum Finset.univ hint] at hI
     simp_rw [integral_const_mul, integral_tensorLebesgueLegendreFun_mul] at hI
-    have hsum_eq : (∑ α : ι, c α * if α.1 = β.1 then (1 : ℝ) else 0) = c β := by
+    have hsum_eq : (∑ α : ι, c α * if α.val = β.val then (1 : ℝ) else 0) = c β := by
       rw [Finset.sum_eq_single β]
       · simp
       · intro α _ hαβ
-        have hne : α.1 ≠ β.1 := fun h ↦ hαβ (Subtype.ext h)
+        have hne : α.val ≠ β.val := fun h ↦ hαβ (Subtype.ext h)
         simp [hne]
       · intro h; exact absurd (Finset.mem_univ β) h
     rwa [hsum_eq] at hI
@@ -548,17 +554,18 @@ theorem exists_eq_sum_tensorLebesgueLegendrePoly {m D : ℕ} {p : MvPolynomial (
   obtain ⟨c₀, hc₀⟩ := hsurj ⟨p, (MvPolynomial.mem_restrictTotalDegree (Fin m) D _).mpr hp⟩
   classical
   refine ⟨fun α ↦ if h : ∑ j : Fin m, α j ≤ D then c₀ ⟨α, h⟩ else 0, ?_⟩
-  have hval : ∑ α : ι, c₀ α • tensorLebesgueLegendrePoly α.1 = p := by
+  have hval : ∑ α : ι, c₀ α • tensorLebesgueLegendrePoly α.val = p := by
     simpa [T, Submodule.coe_sum] using congrArg Subtype.val hc₀
   rw [← hval]
   let e : (MvPolynomial.principalLatticeFinset m D : Type) ≃ ι :=
-    { toFun := fun α ↦ ⟨α.1, MvPolynomial.mem_principalLatticeFinset_iff.mp α.2⟩
-      invFun := fun α ↦ ⟨α.1, MvPolynomial.mem_principalLatticeFinset_iff.mpr α.2⟩
+    { toFun := fun α ↦ ⟨α.val, MvPolynomial.mem_principalLatticeFinset_iff.mp α.property⟩
+      invFun := fun α ↦ ⟨α.val, MvPolynomial.mem_principalLatticeFinset_iff.mpr α.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Finset.sum_coe_sort (MvPolynomial.principalLatticeFinset m D)]
   refine (Fintype.sum_equiv e _ _ fun α ↦ ?_).symm
-  have hle : ∑ j : Fin m, α.1 j ≤ D := MvPolynomial.mem_principalLatticeFinset_iff.mp α.2
+  have hle : ∑ j : Fin m, α.val j ≤ D :=
+    MvPolynomial.mem_principalLatticeFinset_iff.mp α.property
   simp [e, hle]
 
 /-- Every standard unit multi-index `Pi.single i 1` lies in `principalLatticeFinset m D`
@@ -613,7 +620,7 @@ theorem coord_eq_smul_tensorLebesgueLegendreFun {m : ℕ} (i : Fin m) (x : Fin m
 /-- Formal Lie derivative of a multivariate polynomial `p : MvPolynomial (Fin m) ℝ` along the
 linear vector field `x ↦ A *ᵥ x`:
 `∑ j : Fin m, MvPolynomial.pderiv j p * ∑ k : Fin m, MvPolynomial.C (A j k) * MvPolynomial.X k`. -/
-noncomputable def mvPolyLieDerivLinear {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ)
+@[expose] noncomputable def mvPolyLieDerivLinear {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ)
     (p : MvPolynomial (Fin m) ℝ) : MvPolynomial (Fin m) ℝ :=
   ∑ j : Fin m, MvPolynomial.pderiv j p * ∑ k : Fin m, MvPolynomial.C (A j k) * MvPolynomial.X k
 
@@ -710,7 +717,7 @@ theorem totalDegree_mvPolyLieDerivLinear_le {m : ℕ} (A : Matrix (Fin m) (Fin m
           (by simp [MvPolynomial.totalDegree_C, MvPolynomial.totalDegree_X])
     have hpderiv_deg : (MvPolynomial.pderiv j p).totalDegree + 1 ≤ p.totalDegree := by
       have hnonempty : (MvPolynomial.pderiv j p).support.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         apply h0
         ext d
@@ -748,7 +755,7 @@ section GalerkinProjection
 
 /-- Finite-dimensional $L^2(\Omega)$ Galerkin Koopman generator matrix
 `K_{i, j} = ∫ x in Ω, koopmanLieDeriv f (Φ i) x * Φ j x`. -/
-noncomputable def galerkinKoopmanMatrix {m n : ℕ} (f : (Fin m → ℝ) → (Fin m → ℝ))
+@[expose] noncomputable def galerkinKoopmanMatrix {m n : ℕ} (f : (Fin m → ℝ) → (Fin m → ℝ))
     (Φ : Fin n → (Fin m → ℝ) → ℝ) (Ω : Set (Fin m → ℝ)) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j ↦ ∫ x in Ω, koopmanLieDeriv f (Φ i) x * Φ j x
 
@@ -766,7 +773,7 @@ theorem galerkinKoopmanMatrix_apply {m n : ℕ} (f : (Fin m → ℝ) → (Fin m 
 
 /-- Finite-dimensional $L^2(\Omega)$ Galerkin observable projection matrix
 `C_{i, j} = ∫ x in Ω, g i x * Φ j x`. -/
-noncomputable def galerkinObservableMatrix {m p n : ℕ} (g : Fin p → (Fin m → ℝ) → ℝ)
+@[expose] noncomputable def galerkinObservableMatrix {m p n : ℕ} (g : Fin p → (Fin m → ℝ) → ℝ)
     (Φ : Fin n → (Fin m → ℝ) → ℝ) (Ω : Set (Fin m → ℝ)) : Matrix (Fin p) (Fin n) ℝ :=
   Matrix.of fun i j ↦ ∫ x in Ω, g i x * Φ j x
 
@@ -913,14 +920,14 @@ theorem galerkin_observable_eigendecomp {m p n : ℕ} {f : (Fin m → ℝ) → (
 /-- **Exactness of Multivariate Legendre–Galerkin Koopman Approximation on Linear ODEs**:
 for any linear vector field `y ↦ A *ᵥ y` on `Fin m → ℝ`, truncation degree `D ≥ 1`, and bijection
 `e : Fin n ≃ {α // α ∈ MvPolynomial.principalLatticeFinset m D}` indexing
-`Φ k := Polynomial.tensorLebesgueLegendreFun (e k).1` on `Ω := Polynomial.unitCube m` with
+`Φ k := Polynomial.tensorLebesgueLegendreFun (e k).val` on `Ω := Polynomial.unitCube m` with
 full-state coordinate observable `g i y := y i`, every solution `x : ℝ → Fin m → ℝ` of
 `x' = A *ᵥ x` satisfies both the exact Legendre–Galerkin Koopman reconstruction formula and the
 state-space matrix exponential formula `x t = NormedSpace.exp ((t - t₀) • A) *ᵥ x t₀`. -/
 theorem legendreGalerkin_linear_exact {m D n : ℕ} (hD : 1 ≤ D) (A : Matrix (Fin m) (Fin m) ℝ)
     (e : Fin n ≃ {α : Fin m → ℕ // α ∈ MvPolynomial.principalLatticeFinset m D})
     {x : ℝ → Fin m → ℝ} (hx : ∀ s : ℝ, HasDerivAt x (A *ᵥ x s) s) (t t₀ : ℝ) :
-    let Φ : Fin n → (Fin m → ℝ) → ℝ := fun k ↦ Polynomial.tensorLebesgueLegendreFun (e k).1
+    let Φ : Fin n → (Fin m → ℝ) → ℝ := fun k ↦ Polynomial.tensorLebesgueLegendreFun (e k).val
     let g : Fin m → (Fin m → ℝ) → ℝ := fun i y ↦ y i
     let Ω : Set (Fin m → ℝ) := Polynomial.unitCube m
     x t = galerkinObservableMatrix g Φ Ω *ᵥ
@@ -930,30 +937,30 @@ theorem legendreGalerkin_linear_exact {m D n : ℕ} (hD : 1 ≤ D) (A : Matrix (
   intro Φ g Ω
   refine ⟨?_, eq_exp_smul_mulVec_of_hasDerivAt hx t t₀⟩
   have hDiff : ∀ k : Fin n, Differentiable ℝ (Φ k) :=
-    fun k ↦ Polynomial.differentiable_tensorLebesgueLegendreFun (e k).1
+    fun k ↦ Polynomial.differentiable_tensorLebesgueLegendreFun (e k).val
   have hCont : ∀ k : Fin n, Continuous (Φ k) := fun k ↦ (hDiff k).continuous
   have hOrth : ∀ k₁ k₂ : Fin n, ∫ y in Ω, Φ k₁ y * Φ k₂ y = if k₁ = k₂ then 1 else 0 := by
     intro k₁ k₂
     rw [Polynomial.integral_tensorLebesgueLegendreFun_mul]
-    have heq : ((e k₁).1 = (e k₂).1) ↔ (k₁ = k₂) :=
+    have heq : ((e k₁).val = (e k₂).val) ↔ (k₁ = k₂) :=
       ⟨fun h ↦ e.injective (Subtype.ext h), fun h ↦ by rw [h]⟩
     simp [heq]
   have hSpan : ∀ k : Fin n, ∃ c : Fin n → ℝ,
       ∀ y : Fin m → ℝ, koopmanLieDeriv (A *ᵥ ·) (Φ k) y = ∑ r : Fin n, c r * Φ r y := by
     intro k
-    let p := Polynomial.tensorLebesgueLegendrePoly (e k).1
+    let p := Polynomial.tensorLebesgueLegendrePoly (e k).val
     have hp_deg : p.totalDegree ≤ D :=
-      (Polynomial.totalDegree_tensorLebesgueLegendrePoly_le (e k).1).trans
-        (MvPolynomial.mem_principalLatticeFinset_iff.mp (e k).2)
+      (Polynomial.totalDegree_tensorLebesgueLegendrePoly_le (e k).val).trans
+        (MvPolynomial.mem_principalLatticeFinset_iff.mp (e k).property)
     let q := Polynomial.mvPolyLieDerivLinear A p
     have hq_deg : q.totalDegree ≤ D :=
       (Polynomial.totalDegree_mvPolyLieDerivLinear_le A p).trans hp_deg
     obtain ⟨c₀, hc₀⟩ := Polynomial.exists_eq_sum_tensorLebesgueLegendrePoly hq_deg
-    refine ⟨fun r ↦ c₀ (e r).1, fun y ↦ ?_⟩
+    refine ⟨fun r ↦ c₀ (e r).val, fun y ↦ ?_⟩
     have hΦ_eq : Φ k = fun z ↦ MvPolynomial.eval z p := by
-      ext z; exact (Polynomial.eval_tensorLebesgueLegendrePoly (e k).1 z).symm
+      ext z; exact (Polynomial.eval_tensorLebesgueLegendrePoly (e k).val z).symm
     rw [hΦ_eq, ← Polynomial.eval_mvPolyLieDerivLinear A p y]
-    change MvPolynomial.eval y q = ∑ r : Fin n, c₀ (e r).1 * Φ r y
+    change MvPolynomial.eval y q = ∑ r : Fin n, c₀ (e r).val * Φ r y
     rw [hc₀, map_sum, ← Finset.sum_coe_sort (MvPolynomial.principalLatticeFinset m D)]
     simp only [Algebra.smul_def, map_mul, MvPolynomial.algebraMap_eq, MvPolynomial.eval_C,
       Polynomial.eval_tensorLebesgueLegendrePoly]
@@ -980,24 +987,24 @@ theorem legendreGalerkin_linear_exact {m D n : ℕ} (hD : 1 ≤ D) (A : Matrix (
 
 /-- Canonical `Fin ((m + D).choose D)`-indexed tensor Lebesgue-Legendre dictionary on `[-1, 1]^m`
 for total degree `≤ D`. -/
-noncomputable def legendreGalerkinBasis (m D : ℕ) :
+@[expose] noncomputable def legendreGalerkinBasis (m D : ℕ) :
     Fin ((m + D).choose D) → (Fin m → ℝ) → ℝ :=
   let e : Fin ((m + D).choose D) ≃ MvPolynomial.PrincipalLattice m D :=
     (Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice m D)).symm
-  fun k ↦ Polynomial.tensorLebesgueLegendreFun (e k).1
+  fun k ↦ Polynomial.tensorLebesgueLegendreFun (e k).val
 
 /-- Definitional formula for `Dynamics.legendreGalerkinBasis`. -/
 theorem legendreGalerkinBasis_def (m D : ℕ) :
     legendreGalerkinBasis m D =
       fun k ↦ Polynomial.tensorLebesgueLegendreFun
-        (((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice m D)).symm k).1) := rfl
+        (((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice m D)).symm k).val) := rfl
 
 /-- Pointwise evaluation formula for `Dynamics.legendreGalerkinBasis`. -/
 @[simp, grind =]
 theorem legendreGalerkinBasis_apply (m D : ℕ) (k : Fin ((m + D).choose D)) (x : Fin m → ℝ) :
     legendreGalerkinBasis m D k x =
       Polynomial.tensorLebesgueLegendreFun
-        (((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice m D)).symm k).1) x := rfl
+        (((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice m D)).symm k).val) x := rfl
 
 /-- Canonical specialization of `legendreGalerkin_linear_exact` using `legendreGalerkinBasis m D`
 of dimension `(m + D).choose D`. -/
@@ -1015,8 +1022,8 @@ theorem legendreGalerkin_linear_exact_canonical {m D : ℕ} (hD : 1 ≤ D)
     (Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice m D)).symm
   let eSub : MvPolynomial.PrincipalLattice m D ≃
       {α : Fin m → ℕ // α ∈ MvPolynomial.principalLatticeFinset m D} :=
-    { toFun := fun α ↦ ⟨α.1, MvPolynomial.mem_principalLatticeFinset_iff.mpr α.2⟩
-      invFun := fun α ↦ ⟨α.1, MvPolynomial.mem_principalLatticeFinset_iff.mp α.2⟩
+    { toFun := fun α ↦ ⟨α.val, MvPolynomial.mem_principalLatticeFinset_iff.mpr α.property⟩
+      invFun := fun α ↦ ⟨α.val, MvPolynomial.mem_principalLatticeFinset_iff.mp α.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact legendreGalerkin_linear_exact hD A (e₀.trans eSub) hx t t₀
@@ -1029,7 +1036,7 @@ section Witnesses
 
 /-- State-transition generator matrix `!![0, 1; -1, 0]` of the planar harmonic oscillator
 `x₀' = x₁, x₁' = -x₀`. -/
-def harmonicOscMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def harmonicOscMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
   !![0, 1; -1, 0]
 
 /-- Definitional formula for `Dynamics.harmonicOscMatrix`. -/
@@ -1041,7 +1048,7 @@ theorem harmonicOscMatrix_apply (i j : Fin 2) :
     harmonicOscMatrix i j = !![0, 1; -1, 0] i j := rfl
 
 /-- Explicit enumeration `(0, 0), (1, 0), (0, 1)` of the planar degree-`≤ 1` multi-index lattice. -/
-def harmonicOscMultiIndex : Fin 3 → Fin 2 → ℕ
+@[expose] def harmonicOscMultiIndex : Fin 3 → Fin 2 → ℕ
   | 0 => ![0, 0]
   | 1 => ![1, 0]
   | 2 => ![0, 1]
@@ -1052,7 +1059,7 @@ theorem harmonicOscMultiIndex_def (k : Fin 3) :
 
 /-- Ordered degree-`≤ 1` Lebesgue-orthonormal tensor Legendre dictionary on `[-1, 1]^2`
 corresponding to multi-indices `(0, 0), (1, 0), (0, 1)`. -/
-noncomputable def harmonicOscBasis (k : Fin 3) (x : Fin 2 → ℝ) : ℝ :=
+@[expose] noncomputable def harmonicOscBasis (k : Fin 3) (x : Fin 2 → ℝ) : ℝ :=
   Polynomial.tensorLebesgueLegendreFun (harmonicOscMultiIndex k) x
 
 /-- Definitional formula for `Dynamics.harmonicOscBasis`. -/
@@ -1084,7 +1091,7 @@ private noncomputable def harmonicOscEquiv :
     ⟨fun i j h ↦ harmonicOscMultiIndex_injective (congrArg Subtype.val h), hcard⟩
 
 private lemma harmonicOscEquiv_coe (k : Fin 3) :
-    (harmonicOscEquiv k).1 = harmonicOscMultiIndex k := by
+    (harmonicOscEquiv k).val = harmonicOscMultiIndex k := by
   simp [harmonicOscEquiv]
 
 private lemma harmonicOscBasis_zero (x : Fin 2 → ℝ) :
@@ -1259,11 +1266,11 @@ theorem harmonicOsc_galerkin_exact (a b t : ℝ) :
     harmonicOscEquiv hx t 0).1
   have hx0 : x 0 = ![a, b] := by
     ext i; fin_cases i <;> simp [x]
-  have hΦ : (fun k ↦ Polynomial.tensorLebesgueLegendreFun (harmonicOscEquiv k).1) =
+  have hΦ : (fun k ↦ Polynomial.tensorLebesgueLegendreFun (harmonicOscEquiv k).val) =
       harmonicOscBasis := by
     ext k y
     rw [harmonicOscEquiv_coe, harmonicOscBasis_apply]
-  have hΦ_pt : (fun k ↦ Polynomial.tensorLebesgueLegendreFun (harmonicOscEquiv k).1 (x 0)) =
+  have hΦ_pt : (fun k ↦ Polynomial.tensorLebesgueLegendreFun (harmonicOscEquiv k).val (x 0)) =
       fun k ↦ harmonicOscBasis k ![a, b] := by
     ext k
     rw [hx0, harmonicOscEquiv_coe, harmonicOscBasis_apply]
@@ -1300,11 +1307,12 @@ theorem exists_degree_zero_galerkin_ne_trajectory :
       subst hi hj
       rw [galerkinObservableMatrix_apply]
       change ∫ y in Ω, g 0 y * Φ k₀ y = 0
-      have hα : ((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice 1 0)).symm k₀).1 =
-          0 := by
+      have hα :
+          ((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice 1 0)).symm k₀).val =
+            0 := by
         ext r
         have hle :=
-          ((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice 1 0)).symm k₀).2
+          ((Fintype.equivFinOfCardEq (MvPolynomial.card_principalLattice 1 0)).symm k₀).property
         fin_cases r
         simpa using hle
       have hΦ0 : ∀ y : Fin 1 → ℝ, Φ k₀ y = Real.sqrt (1 / 2) := fun y ↦ by

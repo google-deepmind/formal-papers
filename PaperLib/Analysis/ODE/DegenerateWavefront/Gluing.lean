@@ -42,6 +42,12 @@ integrability equivalence.
   `ODE.isClassicalTWOn_profileOfFlux`, `ODE.isKirchhoffTWSol_profileOfFlux`,
   `ODE.isKirchhoffTWSol_profileOfFlux_extendRight`,
   `ODE.isKirchhoffTWSol_profileOfFlux_extendLeft`
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

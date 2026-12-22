@@ -15,11 +15,17 @@ public import TauCeti.Analysis.Matrix.Frobenius
 import PaperLib.Probability.RandomMatrix.QuadraticForm
 import PaperLib.Probability.SpikedSampleCovariance.ProductSpiked.ResolventVariance
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Matrix.SingularValues
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Isotropic Sample-Covariance Resolvent Core: Definitions, Calculus, and Efron–Stein Variance

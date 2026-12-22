@@ -39,6 +39,11 @@ axioms.
   $A$ to its Shilov boundary is somewhat regular (`FunctionAlgebra.IsSomewhatRegular`).
 * `FunctionAlgebra.hasSSD2P_of_infiniteDimensional`: every infinite-dimensional uniform algebra
   $A \subseteq C(K, \mathbb{C})$ satisfies `PaperLib.NormedSpace.HasSSD2P (RestrictScalars ℝ ℂ A)`.
+
+## References
+
+* Han Ju Lee, Hyung-Joon Tag, *Diameter two properties in some vector-valued function spaces*,
+  arXiv:2103.04012 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,7 +421,7 @@ theorem urysohn_strongBoundary {K : Type*} [TopologicalSpace K] [CompactSpace K]
       rw [show 1 - (1 - w ^ (α : ℂ)) = w ^ (α : ℂ) by ring]
       change ‖1 - w ^ (α : ℂ)‖ + (1 - ε) * u ≤ 1
       linarith
-  exact ⟨φ, φA.2, t₀, ⟨ht₀U, ht₀_choq⟩, hφ_t₀, hφ_norm,
+  exact ⟨φ, φA.property, t₀, ⟨ht₀U, ht₀_choq⟩, hφ_t₀, hφ_norm,
     fun t ht ↦ (hφ_out t ht).trans_lt hm_lt, ⟨r₁ ^ m, hm_lt, hφ_out⟩, hφ_ineq⟩
 
 end StrongBoundaryUrysohn
@@ -487,7 +492,7 @@ theorem isSomewhatRegular_restrictShilov {K : Type*} [TopologicalSpace K] [Compa
     urysohn_strongBoundary hA hU ⟨t₁, ht₁U, ht₁_choq⟩ hε0 hε1
   let g : C₀(shilovBoundary A, ℂ) :=
     ContinuousMap.liftZeroAtInftyLinearIsometryEquiv (shilovBoundary A) ℂ ℂ
-      (f.comp ⟨Subtype.val, continuous_subtype_val⟩)
+      (f.comp ⟨Subtype.val, continuous_subtypeVal⟩)
   have ht₀_shilov : t₀ ∈ shilovBoundary A := by
     rw [shilovBoundary_eq_closure_choquetBoundary hA]
     exact subset_closure ht₀_choq
@@ -495,15 +500,15 @@ theorem isSomewhatRegular_restrictShilov {K : Type*} [TopologicalSpace K] [Compa
     refine le_antisymm ?_ ?_
     · rw [ZeroAtInftyContinuousMap.norm_le zero_le_one]
       intro x
-      change ‖f x.1‖ ≤ 1
-      exact (f.norm_coe_le_norm x.1).trans_eq hfnorm
+      change ‖f x.val‖ ≤ 1
+      exact (f.norm_coe_le_norm x.val).trans_eq hfnorm
     · calc (1 : ℝ) = ‖f t₀‖ := by rw [hft₀, norm_one]
       _ = ‖g ⟨t₀, ht₀_shilov⟩‖ := rfl
       _ ≤ ‖g‖ := ZeroAtInftyContinuousMap.norm_coe_le_norm g ⟨t₀, ht₀_shilov⟩
   refine ⟨g, (mem_restrictShilovSubmodule_iff A g).mpr ⟨f, hfA, fun _ ↦ rfl⟩, hg_norm,
     fun x hx ↦ ?_⟩
-  have hxU : x.1 ∈ Uᶜ := fun hxU ↦ hx (hUV ▸ hxU)
-  exact (hflt x.1 hxU).le
+  have hxU : x.val ∈ Uᶜ := fun hxU ↦ hx (hUV ▸ hxU)
+  exact (hflt x.val hxU).le
 
 end RestrictShilov
 
@@ -613,12 +618,12 @@ theorem hasSSD2P_of_infiniteDimensional {K : Type*} [TopologicalSpace K] [Compac
   choose Λ hΛ_ext hΛ_norm using fun i : Fin n ↦
     exists_extension_norm_eq B.toSubmodule (f i)
   have hΛ_eq : ∀ (i : Fin n) (v : B), Λ i (v : C(Γ, ℂ)) = f i v := fun i v ↦
-    hΛ_ext i ⟨v.1, v.2⟩
+    hΛ_ext i ⟨v.val, v.property⟩
   have hΛ_one : ∀ i : Fin n, ‖Λ i‖ = 1 := fun i ↦ by
     refine le_antisymm ?_ ?_
     · refine (hΛ_norm i).trans_le (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_)
       rw [one_mul]
-      have hle := (f i).le_opNorm ⟨v.1, v.2⟩
+      have hle := (f i).le_opNorm ⟨v.val, v.property⟩
       rw [hf_norm i, one_mul] at hle
       exact hle
     · rw [← hf_norm i]
@@ -676,7 +681,7 @@ theorem hasSSD2P_of_infiniteDimensional {K : Type*} [TopologicalSpace K] [Compac
   obtain ⟨φ, hφA, _, _, _, hφ_norm, hφ_lt, _, hφ_ineq⟩ :=
     urysohn_strongBoundary hA hU ⟨t₁, ht₁U, ht₁_choq⟩ hη_pos hη_lt1
   let y : B := e_res ⟨φ, hφA⟩
-  have hy_apply : ∀ t : Γ, (y : C(Γ, ℂ)) t = φ t.1 := fun t ↦
+  have hy_apply : ∀ t : Γ, (y : C(Γ, ℂ)) t = φ t.val := fun t ↦
     restrictBoundaryLinearIsometryEquiv_apply A hB_bound ⟨φ, hφA⟩ t
   have hy_norm : ‖y‖ = 1 := by
     rw [e_res.norm_map]
@@ -685,10 +690,10 @@ theorem hasSSD2P_of_infiniteDimensional {K : Type*} [TopologicalSpace K] [Compac
     ((y : C(Γ, ℂ)).norm_coe_le_norm t).trans_eq hy_norm
   have hy_out : ∀ t ∈ Vᶜ, ‖(y : C(Γ, ℂ)) t‖ < η := fun t ht ↦ by
     rw [hy_apply t]
-    exact hφ_lt t.1 fun htU ↦ ht (hUV ▸ htU)
+    exact hφ_lt t.val fun htU ↦ ht (hUV ▸ htU)
   have hy_ineq : ∀ t : Γ, ‖(y : C(Γ, ℂ)) t‖ + (1 - η) * ‖1 - (y : C(Γ, ℂ)) t‖ ≤ 1 := fun t ↦ by
     rw [hy_apply t]
-    exact hφ_ineq t.1
+    exact hφ_ineq t.val
   have hy_mul_bound : ∀ (i : Fin n) (g : B), ‖g‖ ≤ 1 → ‖f i (y * g)‖ < 2 * η := by
     intro i g hg1
     have hnorm_le : ‖f i (y * g)‖ ≤ ∫ t, ‖((y * g : B) : C(Γ, ℂ)) t‖ ∂(μ i) := by
@@ -696,7 +701,8 @@ theorem hasSSD2P_of_infiniteDimensional {K : Type*} [TopologicalSpace K] [Compac
       exact MeasureTheory.ComplexRadon.norm_apply_le_integral_norm (Λ i) _
     let ψ : C(Γ, ℝ) := ⟨fun t ↦ ‖((y * g : B) : C(Γ, ℂ)) t‖,
       ((y * g : B) : C(Γ, ℂ)).continuous.norm⟩
-    have hψ_int : MeasureTheory.Integrable ψ (μ i) := ψ.integrable (μ i)
+    have hψ_int : MeasureTheory.Integrable ψ (μ i) :=
+      ψ.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
     have hsplit : (∫ t in V, ψ t ∂(μ i)) + (∫ t in Vᶜ, ψ t ∂(μ i)) =
         ∫ t, ‖((y * g : B) : C(Γ, ℂ)) t‖ ∂(μ i) :=
       MeasureTheory.integral_add_compl hV_open.measurableSet hψ_int
@@ -747,9 +753,8 @@ theorem hasSSD2P_of_infiniteDimensional {K : Type*} [TopologicalSpace K] [Compac
       apply Subtype.ext
       ext t
       simp only [x, Subalgebra.coe_sub, Subalgebra.coe_smul, Subalgebra.coe_mul,
-        Subalgebra.coe_one, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        ContinuousMap.mul_apply, ContinuousMap.one_apply, Complex.real_smul, Complex.ofReal_sub,
-        Complex.ofReal_one, Complex.ofReal_neg]
+        Subalgebra.coe_one, sub_apply, smul_apply, mul_apply, one_apply, Complex.real_smul,
+        Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_neg]
       ring
     rw [← map_sub, hdiff, map_sub, (f i).map_smul_of_tower, (f i).map_smul_of_tower]
     have htri := norm_sub_le ((-η : ℝ) • f i (x' i)) ((1 - η : ℝ) • f i (y * x' i))
@@ -768,8 +773,7 @@ theorem hasSSD2P_of_infiniteDimensional {K : Type*} [TopologicalSpace K] [Compac
     change ‖((x i + s • y : B) : C(Γ, ℂ))‖ ≤ 1
     refine (ContinuousMap.norm_le _ zero_le_one).mpr fun t ↦ ?_
     simp only [x, Subalgebra.coe_add, Subalgebra.coe_sub, Subalgebra.coe_smul, Subalgebra.coe_mul,
-      Subalgebra.coe_one, ContinuousMap.add_apply, ContinuousMap.sub_apply,
-      ContinuousMap.smul_apply, ContinuousMap.mul_apply, ContinuousMap.one_apply,
+      Subalgebra.coe_one, add_apply, sub_apply, smul_apply, mul_apply, one_apply,
       Complex.real_smul]
     have h1 := norm_add_le
       (((1 - η : ℝ) : ℂ) * ((1 - (y : C(Γ, ℂ)) t) * (x' i : C(Γ, ℂ)) t))

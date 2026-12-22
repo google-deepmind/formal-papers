@@ -45,6 +45,11 @@ proves their convergence equivalences, and supplies concrete non-vacuity and sep
   `PaperLib.ProbabilisticNorm.isProbabilisticNorm_prodProbNorm2_product`,
   `PaperLib.ProbabilisticNorm.not_isProbabilisticNorm_prodProbNorm2_godel`, and concrete space
   witnesses on `ℝ`, `EuclideanSpace ℝ (Fin 2)`, and `lp (fun _ : ℕ ↦ ℝ) 2`.
+
+## References
+
+* Rahul Mondal, Nesar Hossain, *Rough Statistical Convergence of Double Sequences in
+  Probabilistic Normed Spaces*, arXiv:2302.11142 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

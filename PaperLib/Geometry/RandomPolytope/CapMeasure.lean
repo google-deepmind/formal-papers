@@ -21,6 +21,12 @@ convex bodies.
   `ConvexBody.IsC2Plus.exists_boundaryCap_hausdorffMeasure_bounds`,
   `ConvexBody.IsC2Plus.exists_boundaryCap_withDensity_bounds`.
 - **Non-vacuity witness** (`ConvexBody`): `ConvexBody.tangentEllipsoid_unitBall_two_witness`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +336,8 @@ theorem IsC2Plus.exists_boundaryCap_proj_sandwich {K : ConvexBody E} (hK : K.IsC
     let x_u : E := gradient K.innerSupportFun (u : E)
     have hx_u_fr : x_u ∈ frontier (K : Set E) := hK.mem_frontier_gradient hu
     have hNx_u : K.outerNormal hSmooth x_u = (u : E) := hK.outerNormal_gradient hdim hu
-    have hzu : ⟪(z : E), (u : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2
+    have hzu : ⟪(z : E), (u : E)⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
     let γ : ℝ → E := fun t ↦ x_u + (z : E) + t • (u : E)
     have hγ_cont : Continuous γ := by fun_prop
     let t_in : ℝ := -(2 * ‖(z : E)‖ ^ 2 / R)
@@ -390,7 +397,7 @@ theorem IsC2Plus.exists_boundaryCap_proj_sandwich {K : ConvexBody E} (hK : K.IsC
       have horth : (u : E) ∈ (ℝ ∙ (u : E))ᗮᗮ :=
         Submodule.le_orthogonal_orthogonal (ℝ ∙ (u : E)) (Submodule.mem_span_singleton_self _)
       rw [show x - x_u = (z : E) + t₀ • (u : E) by dsimp [x, γ]; abel, map_add, map_smul,
-        (ℝ ∙ (u : E))ᗮ.starProjection_eq_self_iff.mpr z.2,
+        (ℝ ∙ (u : E))ᗮ.starProjection_eq_self_iff.mpr z.property,
         (ℝ ∙ (u : E))ᗮ.starProjection_apply_eq_zero_iff.mpr horth, smul_zero, add_zero]
     have hx_dist : ‖x - x_u‖ ≤ 2 * ‖(z : E)‖ := by
       have ht₀_abs : |t₀| ≤ ‖(z : E)‖ := by
@@ -749,17 +756,19 @@ end CapMeasure
 
 section Witnesses
 
-/-- Active witness on `ConvexBody.unitBall 2`: for `u = e₀` and `ρ > 0`, the tangent ellipsoid
-`(unitBall 2).tangentEllipsoid u ρ` has 1-dimensional volume `2 * √ρ`. -/
+/-- Active witness on `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))`: for `u = e₀` and
+`ρ ≥ 0`, the tangent ellipsoid `(closedUnitBall (EuclideanSpace ℝ (Fin 2))).tangentEllipsoid u ρ`
+has 1-dimensional volume `2 * √ρ`. -/
 theorem tangentEllipsoid_unitBall_two_witness {ρ : ℝ} (hρ : 0 ≤ ρ) :
     let u : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-    (volume : Measure (ℝ ∙ u)ᗮ) ((unitBall 2).tangentEllipsoid u ρ) =
+    (volume : Measure (ℝ ∙ u)ᗮ)
+      ((closedUnitBall (EuclideanSpace ℝ (Fin 2))).tangentEllipsoid u ρ) =
       ENNReal.ofReal (2 * Real.sqrt ρ) := by
   dsimp only
   let u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
     ⟨EuclideanSpace.single 0 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
-  rw [volume_tangentEllipsoid (isC2Plus_unitBall 2) (by simp) u hρ,
-    tangentialHessian_unitBall, LinearMap.det_id, Real.sqrt_one, mul_one,
+  rw [volume_tangentEllipsoid (isC2Plus_closedUnitBall 2) (by simp) u hρ,
+    tangentialHessian_closedUnitBall, LinearMap.det_id, Real.sqrt_one, mul_one,
     finrank_euclideanSpace_fin, show 2 - 1 = 1 from rfl, unitBallVol_one, Nat.cast_ofNat,
     show ((2 : ℝ) - 1) / 2 = 1 / 2 by norm_num, Real.sqrt_eq_rpow]
 

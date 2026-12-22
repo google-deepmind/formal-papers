@@ -6,6 +6,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Delsarte Strong Duality and Extremal Witnesses on `UnitAddTorus`
@@ -58,6 +59,8 @@ unbounded above. All results are proved under standard Lean axioms.
   DOI `10.1109/tit.1977.1055688`.
 * Xian-Jin Li and J. D. Vaaler, *Some trigonometric extremal functions and the Erdős-Turán type
   inequalities*, Indiana Univ. Math. J. 48 (1999), DOI `10.1512/iumj.1999.48.1508`.
+* Frederik Broucke, Máté Matolcsi, Szilárd Gy. Révész, *On a question of Gowers related to
+  Littlewood's conjecture*, arXiv:2607.27780 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -83,7 +86,8 @@ private def realCosMode (k : ι → ℤ) : C(UnitAddTorus ι, ℝ) where
 
 private lemma mFourier_apply_neg_local (k : ι → ℤ) (x : UnitAddTorus ι) :
     mFourier k (-x) = mFourier (-k) x := by
-  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_apply, smul_neg, neg_smul]
+  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
+    neg_smul]
 
 private lemma ofReal_realCosMode (k : ι → ℤ) (x : UnitAddTorus ι) :
     ((realCosMode k x : ℝ) : ℂ) = (2 : ℂ)⁻¹ * (mFourier (-k) x + mFourier k x) := by
@@ -133,7 +137,7 @@ private lemma isPosDefFourier_sub_integral {φ : C(UnitAddTorus ι, ℝ)}
       mFourierCoeff (fun x ↦ (φ x : ℂ)) k -
         (c : ℂ) * mFourierCoeff (mFourier (0 : ι → ℤ)) k := by
     simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, Complex.ofReal_sub,
-      mFourier_zero, ContinuousMap.one_apply, smul_eq_mul, mul_one, mul_sub]
+      mFourier_zero, one_apply, smul_eq_mul, mul_one, mul_sub]
     rw [integral_sub h1 h2, ← integral_const_mul]
     congr 1
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
@@ -148,7 +152,7 @@ private lemma isPosDefFourier_sub_integral {φ : C(UnitAddTorus ι, ℝ)}
   · subst hk
     have h0re : (mFourierCoeff (fun x ↦ (φ x : ℂ)) 0).re = c := by
       rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
-      simp only [neg_zero, mFourier_zero, ContinuousMap.one_apply, one_smul]
+      simp only [neg_zero, mFourier_zero, one_apply, one_smul]
       have hint : Integrable φ := φ.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
       simpa [c] using
         (Complex.reCLM.integral_comp_comm (Complex.ofRealCLM.integrable_comp hint)).symm
@@ -181,8 +185,8 @@ private lemma dualityCone_add {Ω : Set (UnitAddTorus ι)} {ψ₀ : C(UnitAddTor
       (φ₂.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)) hφ₂,
     add_nonneg hr₁ hr₂, ?_⟩
   ext x
-  simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.sub_apply,
-    ContinuousMap.one_apply, smul_eq_mul]
+  simp only [_root_.add_apply, _root_.smul_apply, _root_.sub_apply,
+    one_apply, smul_eq_mul]
   ring
 
 private lemma dualityCone_smul {Ω : Set (UnitAddTorus ι)} {ψ₀ : C(UnitAddTorus ι, ℝ)} {t : ℝ}
@@ -194,8 +198,8 @@ private lemma dualityCone_smul {Ω : Set (UnitAddTorus ι)} {ψ₀ : C(UnitAddTo
     ⟨by simp [hv0], fun x hx ↦ by simp [hvc x hx]⟩,
     hφ.smul hc, mul_nonneg hc hr, ?_⟩
   ext x
-  simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.sub_apply,
-    ContinuousMap.one_apply, smul_eq_mul]
+  simp only [_root_.add_apply, _root_.smul_apply, _root_.sub_apply,
+    one_apply, smul_eq_mul]
   ring
 
 private lemma convex_dualityCone (Ω : Set (UnitAddTorus ι)) (ψ₀ : C(UnitAddTorus ι, ℝ)) (t : ℝ) :
@@ -231,7 +235,7 @@ private lemma neg_bump_notMem_closure_dualityCone {Ω : Set (UnitAddTorus ι)}
     have h0 := (isPosDefFourier_iff.mp hφ 0).2
     have hre : (mFourierCoeff (fun x ↦ (φ x : ℂ)) 0).re = c := by
       rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
-      simp only [neg_zero, mFourier_zero, ContinuousMap.one_apply, one_smul]
+      simp only [neg_zero, mFourier_zero, one_apply, one_smul]
       have hint : Integrable φ := φ.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
       simpa [c] using
         (Complex.reCLM.integral_comp_comm (Complex.ofRealCLM.integrable_comp hint)).symm
@@ -506,10 +510,10 @@ private lemma exists_dual_measure_univ_ge_inv {Ω : Set (UnitAddTorus ι)} (hΩo
     linarith
   have hν₁_univ_real : (ν₁ Set.univ).toReal = -ℓ 1 := by
     have h1 := hν₁_int 1
-    simp only [ContinuousMap.one_apply, integral_const, measureReal_def, smul_eq_mul,
+    simp only [one_apply, integral_const, measureReal_def, smul_eq_mul,
       mul_one] at h1
     have h0 := hν₀_int 1
-    simp only [ContinuousMap.one_apply, integral_const, measureReal_def, smul_eq_mul,
+    simp only [one_apply, integral_const, measureReal_def, smul_eq_mul,
       mul_one] at h0
     linarith
   have ht_ineq : -ℓ ψ₀ ≤ t * (-ℓ 1) := by
@@ -643,12 +647,12 @@ private lemma norm_unitAddCircle_coe_eq_abs {t : ℝ} (ht : |t| ≤ 1 / 2) :
   (AddCircle.norm_coe_eq_abs_iff (1 : ℝ) (by norm_num)).mpr (by simpa using ht)
 
 private lemma re_fourier_one (u : UnitAddCircle) :
-    (fourier (T := 1) 1 u).re =
+    (AddCircle.fourier (T := 1) 1 u).re =
       Real.cos (2 * Real.pi * (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u : ℝ)) := by
   have hu : ((AddCircle.equivIoc (1 : ℝ) (-1 / 2) u : ℝ) : UnitAddCircle) = u :=
     AddCircle.coe_equivIoc
   conv_lhs => rw [← hu]
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have harg : 2 * (Real.pi : ℂ) * Complex.I * ((1 : ℤ) : ℂ) *
       ((AddCircle.equivIoc (1 : ℝ) (-1 / 2) u : ℝ) : ℂ) / ((1 : ℝ) : ℂ) =
         ((2 * Real.pi * (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u : ℝ) : ℝ) : ℂ) * Complex.I := by
@@ -656,25 +660,27 @@ private lemma re_fourier_one (u : UnitAddCircle) :
   rw [harg, Complex.exp_ofReal_mul_I_re]
 
 private lemma re_fourier_two (u : UnitAddCircle) :
-    (fourier (T := 1) 2 u).re =
-      2 * (fourier (T := 1) 1 u).re ^ 2 - 1 := by
-  have h2 : fourier (T := 1) 2 u = fourier (T := 1) 1 u * fourier (T := 1) 1 u := by
-    rw [← fourier_add]
+    (AddCircle.fourier (T := 1) 2 u).re =
+      2 * (AddCircle.fourier (T := 1) 1 u).re ^ 2 - 1 := by
+  have h2 : AddCircle.fourier (T := 1) 2 u =
+      AddCircle.fourier (T := 1) 1 u * AddCircle.fourier (T := 1) 1 u := by
+    rw [← AddCircle.fourier_add]
     norm_num
-  have hnorm : (fourier (T := 1) 1 u).re ^ 2 + (fourier (T := 1) 1 u).im ^ 2 = 1 := by
-    have hsq := Complex.normSq_eq_norm_sq (fourier (T := 1) 1 u)
-    have h1 : ‖fourier (T := 1) 1 u‖ = 1 := by simp [fourier_apply]
+  have hnorm : (AddCircle.fourier (T := 1) 1 u).re ^ 2 +
+      (AddCircle.fourier (T := 1) 1 u).im ^ 2 = 1 := by
+    have hsq := Complex.normSq_eq_norm_sq (AddCircle.fourier (T := 1) 1 u)
+    have h1 : ‖AddCircle.fourier (T := 1) 1 u‖ = 1 := by simp [AddCircle.fourier_apply]
     rw [h1, one_pow, Complex.normSq_apply] at hsq
     linarith
   rw [h2, Complex.mul_re]
   linarith
 
 private lemma re_fourier_one_nonpos_of_quarter_le {u : UnitAddCircle} (hu : 1 / 4 ≤ ‖u‖) :
-    (fourier (T := 1) 1 u).re ≤ 0 := by
+    (AddCircle.fourier (T := 1) 1 u).re ≤ 0 := by
   rw [re_fourier_one]
   set t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u : ℝ)
   have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) :=
-    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u).2
+    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u).property
   have ht_abs : |t| ≤ 1 / 2 := abs_le.mpr ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
   have hnorm_t : ‖u‖ = |t| := by
     have hcoe : (t : UnitAddCircle) = u := AddCircle.coe_equivIoc
@@ -690,11 +696,11 @@ private lemma re_fourier_one_nonpos_of_quarter_le {u : UnitAddCircle} (hu : 1 / 
   exact Real.cos_nonpos_of_pi_div_two_le_of_le hge (by linarith [Real.pi_pos])
 
 private lemma re_fourier_one_eq_neg_one_of_half_le {u : UnitAddCircle} (hu : 1 / 2 ≤ ‖u‖) :
-    (fourier (T := 1) 1 u).re = -1 := by
+    (AddCircle.fourier (T := 1) 1 u).re = -1 := by
   rw [re_fourier_one]
   set t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u : ℝ)
   have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) :=
-    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u).2
+    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) u).property
   have ht_abs : |t| ≤ 1 / 2 := abs_le.mpr ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
   have hnorm_t : ‖u‖ = |t| := by
     have hcoe : (t : UnitAddCircle) = u := AddCircle.coe_equivIoc
@@ -730,10 +736,10 @@ theorem delsarteConstant_halfArc_finOne :
   let φ : C(UnitAddTorus (Fin 1), ℝ) :=
     (1 / 2 : ℝ) • (1 : C(UnitAddTorus (Fin 1), ℝ)) + (1 / 2 : ℝ) • realCosMode (-k1)
   have hφ_apply (x : UnitAddTorus (Fin 1)) :
-      φ x = (1 + (fourier (T := 1) 1 (x 0)).re) / 2 := by
+      φ x = (1 + (AddCircle.fourier (T := 1) 1 (x 0)).re) / 2 := by
     change (1 / 2 : ℝ) * 1 + (1 / 2 : ℝ) * (mFourier (- -k1) x).re = _
     rw [neg_neg]
-    have hm : mFourier k1 x = fourier (T := 1) 1 (x 0) := by simp [mFourier, k1]
+    have hm : mFourier k1 x = AddCircle.fourier (T := 1) 1 (x 0) := by simp [mFourier, k1]
     rw [hm]; ring
   have hφ_mem : φ ∈ DelsartePrimalSet Ω := by
     rw [mem_delsartePrimalSet_iff]
@@ -827,12 +833,13 @@ theorem delsarteConstant_quarterArc_finOne :
     (1 / 4 : ℝ) • (1 : C(UnitAddTorus (Fin 1), ℝ)) +
       (1 / 2 : ℝ) • realCosMode (-k1) + (1 / 4 : ℝ) • realCosMode (-k2)
   have hφ_apply (x : UnitAddTorus (Fin 1)) :
-      φ x = (fourier (T := 1) 1 (x 0)).re * (1 + (fourier (T := 1) 1 (x 0)).re) / 2 := by
+      φ x = (AddCircle.fourier (T := 1) 1 (x 0)).re *
+        (1 + (AddCircle.fourier (T := 1) 1 (x 0)).re) / 2 := by
     change (1 / 4 : ℝ) * 1 + (1 / 2 : ℝ) * (mFourier (- -k1) x).re +
       (1 / 4 : ℝ) * (mFourier (- -k2) x).re = _
     rw [neg_neg, neg_neg]
-    have hm1 : mFourier k1 x = fourier (T := 1) 1 (x 0) := by simp [mFourier, k1]
-    have hm2 : mFourier k2 x = fourier (T := 1) 2 (x 0) := by simp [mFourier, k2]
+    have hm1 : mFourier k1 x = AddCircle.fourier (T := 1) 1 (x 0) := by simp [mFourier, k1]
+    have hm2 : mFourier k2 x = AddCircle.fourier (T := 1) 2 (x 0) := by simp [mFourier, k2]
     rw [hm1, hm2, re_fourier_two]
     ring
   have hφ_mem : φ ∈ DelsartePrimalSet Ω := by
@@ -842,11 +849,11 @@ theorem delsarteConstant_quarterArc_finOne :
         have : ¬ dist x 0 < 1 / 4 := hxΩ
         rw [norm_fin1_eq] at this
         linarith
-      have hc_le : (fourier (T := 1) 1 (x 0)).re ≤ 0 :=
+      have hc_le : (AddCircle.fourier (T := 1) 1 (x 0)).re ≤ 0 :=
         re_fourier_one_nonpos_of_quarter_le hge
-      have hc_ge : -1 ≤ (fourier (T := 1) 1 (x 0)).re := by
-        have h1 := Complex.abs_re_le_norm (fourier (T := 1) 1 (x 0))
-        rw [fourier_apply, Circle.norm_coe] at h1
+      have hc_ge : -1 ≤ (AddCircle.fourier (T := 1) 1 (x 0)).re := by
+        have h1 := Complex.abs_re_le_norm (AddCircle.fourier (T := 1) 1 (x 0))
+        rw [AddCircle.fourier_apply, Circle.norm_coe] at h1
         exact (abs_le.mp h1).1
       rw [hφ_apply]
       nlinarith
@@ -1018,7 +1025,7 @@ theorem not_bddAbove_delsarteDualSet_singleton_zero :
   have hZ_card : Z.card = n := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, ZMod.card]
   have hZ_ne : Z.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, Finset.card_empty] at hZ_card
     exact NeZero.ne n hZ_card.symm

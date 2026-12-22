@@ -253,14 +253,14 @@ theorem edgeShrinkMap_left (a b : ι) (hab : a ≠ b) :
 
 /-- Characterization of fibers of `edgeShrinkMap a b hab`. -/
 theorem edgeShrinkMap_eq_iff {a b x : ι} (hab : a ≠ b) (y : {z : ι // z ≠ b}) :
-    edgeShrinkMap a b hab x = y ↔ x = y.1 ∨ (x = b ∧ y.1 = a) := by
+    edgeShrinkMap a b hab x = y ↔ x = y.val ∨ (x = b ∧ y.val = a) := by
   by_cases hxb : x = b
-  · subst hxb; simp [Subtype.ext_iff, eq_comm, y.2.symm]
+  · subst hxb; simp [Subtype.ext_iff, eq_comm, y.property.symm]
   · simp [hxb, Subtype.ext_iff]
 
 /-- Away from the contracted vertex `⟨a, hab⟩`, `edgeShrinkMap` is injective onto `x.1`. -/
 theorem eq_of_edgeShrinkMap_eq_ne {a b u : ι} {hab : a ≠ b} {x : {y : ι // y ≠ b}}
-    (hx : x ≠ ⟨a, hab⟩) (h : edgeShrinkMap a b hab u = x) : u = x.1 :=
+    (hx : x ≠ ⟨a, hab⟩) (h : edgeShrinkMap a b hab u = x) : u = x.val :=
   ((edgeShrinkMap_eq_iff hab x).mp h).resolve_right fun ⟨_, hxa⟩ ↦ hx (Subtype.ext hxa)
 
 /-- The fiber of `edgeShrinkMap a b hab` over `⟨a, hab⟩` is `{a, b}`. -/
@@ -311,7 +311,8 @@ def edgeShrink (K : AbstractSimplicialComplex ι) (a b : ι) (hab : a ≠ b) :
       exact ⟨fun hy ↦ let ⟨x, hxτ, hxy⟩ := hset ▸ Finset.mem_coe.mpr (hρσ hy)
           ⟨x, ⟨Finset.mem_coe.mp hxτ, hxy.symm ▸ hy⟩, hxy⟩,
         fun ⟨_, ⟨_, h⟩, hxy⟩ ↦ hxy ▸ h⟩
-  singleton_mem x := ⟨Finset.singleton_nonempty x, {x.1}, K.singleton_mem x.1, by simp [x.2]⟩
+  singleton_mem x :=
+      ⟨Finset.singleton_nonempty x, {x.val}, K.singleton_mem x.val, by simp [x.property]⟩
 
 theorem edgeShrink_def (K : AbstractSimplicialComplex ι) (a b : ι) (hab : a ≠ b) :
     (K.edgeShrink a b hab).faces = {σ : Finset {y : ι // y ≠ b} | σ.Nonempty ∧
@@ -368,18 +369,18 @@ theorem edgeShrink_triple_mem_iff [DecidableEq ι] {a b : ι} {hab : a ≠ b}
 /-- Adjacency in `K.edgeShrink a b hab` between two vertices distinct from `⟨a, hab⟩`. -/
 theorem edgeShrink_adj_ne_iff {a b : ι} {hab : a ≠ b} {x y : {z : ι // z ≠ b}}
     (hx : x ≠ ⟨a, hab⟩) (hy : y ≠ ⟨a, hab⟩) :
-    (K.edgeShrink a b hab).oneSkeleton.Adj x y ↔ K.oneSkeleton.Adj x.1 y.1 := by
+    (K.edgeShrink a b hab).oneSkeleton.Adj x y ↔ K.oneSkeleton.Adj x.val y.val := by
   rw [edgeShrink_oneSkeleton_adj_iff]
   exact ⟨fun ⟨_, u, v, hu, hv, h⟩ ↦
       eq_of_edgeShrinkMap_eq_ne hx hu ▸ eq_of_edgeShrinkMap_eq_ne hy hv ▸ h,
-    fun h ↦ ⟨fun heq ↦ h.ne (congrArg Subtype.val heq), x.1, y.1,
-      edgeShrinkMap_of_ne hab x.2, edgeShrinkMap_of_ne hab y.2, h⟩⟩
+    fun h ↦ ⟨fun heq ↦ h.ne (congrArg Subtype.val heq), x.val, y.val,
+      edgeShrinkMap_of_ne hab x.property, edgeShrinkMap_of_ne hab y.property, h⟩⟩
 
 /-- Adjacency in `K.edgeShrink a b hab` between `⟨a, hab⟩` and a vertex `y ≠ ⟨a, hab⟩`. -/
 theorem edgeShrink_adj_left_iff {a b : ι} {hab : a ≠ b} {y : {z : ι // z ≠ b}}
     (hy : y ≠ ⟨a, hab⟩) :
     (K.edgeShrink a b hab).oneSkeleton.Adj ⟨a, hab⟩ y ↔
-      K.oneSkeleton.Adj a y.1 ∨ K.oneSkeleton.Adj b y.1 := by
+      K.oneSkeleton.Adj a y.val ∨ K.oneSkeleton.Adj b y.val := by
   rw [edgeShrink_oneSkeleton_adj_iff]; constructor
   · rintro ⟨_, u, v, hu, hv, huv⟩
     rw [eq_of_edgeShrinkMap_eq_ne hy hv] at huv
@@ -387,26 +388,27 @@ theorem edgeShrink_adj_left_iff {a b : ι} {hab : a ≠ b} {y : {z : ι // z ≠
     · exact Or.inl huv
     · exact Or.inr huv
   · rintro (ha | hb)
-    · exact ⟨hy.symm, a, y.1, edgeShrinkMap_left a b hab, edgeShrinkMap_of_ne hab y.2, ha⟩
-    · exact ⟨hy.symm, b, y.1, edgeShrinkMap_right a b hab, edgeShrinkMap_of_ne hab y.2, hb⟩
+    · exact ⟨hy.symm, a, y.val, edgeShrinkMap_left a b hab, edgeShrinkMap_of_ne hab y.property, ha⟩
+    · exact ⟨hy.symm, b, y.val, edgeShrinkMap_right a b hab, edgeShrinkMap_of_ne hab y.property, hb⟩
 
 /-- Membership of a triple `{x, y, z}` avoiding `⟨a, hab⟩` in `K.edgeShrink a b hab`. -/
 theorem edgeShrink_triple_ne_iff [DecidableEq ι] {a b : ι} {hab : a ≠ b}
     {x y z : {w : ι // w ≠ b}} (hx : x ≠ ⟨a, hab⟩) (hy : y ≠ ⟨a, hab⟩) (hz : z ≠ ⟨a, hab⟩) :
     ({x, y, z} : Finset {w : ι // w ≠ b}) ∈ K.edgeShrink a b hab ↔
-      ({x.1, y.1, z.1} : Finset ι) ∈ K := by
+      ({x.val, y.val, z.val} : Finset ι) ∈ K := by
   rw [edgeShrink_triple_mem_iff]
   exact ⟨fun ⟨u, v, w, hu, hv, hw, h⟩ ↦
       eq_of_edgeShrinkMap_eq_ne hx hu ▸ eq_of_edgeShrinkMap_eq_ne hy hv ▸
         eq_of_edgeShrinkMap_eq_ne hz hw ▸ h,
-    fun h ↦ ⟨x.1, y.1, z.1, edgeShrinkMap_of_ne hab x.2, edgeShrinkMap_of_ne hab y.2,
-      edgeShrinkMap_of_ne hab z.2, h⟩⟩
+    fun h ↦ ⟨x.val, y.val, z.val, edgeShrinkMap_of_ne hab x.property, edgeShrinkMap_of_ne hab
+        y.property,
+      edgeShrinkMap_of_ne hab z.property, h⟩⟩
 
 /-- Membership of a triple `{⟨a, hab⟩, y, z}` with `y, z ≠ ⟨a, hab⟩` in `K.edgeShrink a b hab`. -/
 theorem edgeShrink_triple_left_iff [DecidableEq ι] {a b : ι} {hab : a ≠ b}
     {y z : {w : ι // w ≠ b}} (hy : y ≠ ⟨a, hab⟩) (hz : z ≠ ⟨a, hab⟩) :
     ({⟨a, hab⟩, y, z} : Finset {w : ι // w ≠ b}) ∈ K.edgeShrink a b hab ↔
-      ({a, y.1, z.1} : Finset ι) ∈ K ∨ ({b, y.1, z.1} : Finset ι) ∈ K := by
+      ({a, y.val, z.val} : Finset ι) ∈ K ∨ ({b, y.val, z.val} : Finset ι) ∈ K := by
   rw [edgeShrink_triple_mem_iff]; constructor
   · rintro ⟨u, v, w, hu, hv, hw, h⟩
     rw [eq_of_edgeShrinkMap_eq_ne hy hv, eq_of_edgeShrinkMap_eq_ne hz hw] at h
@@ -414,18 +416,18 @@ theorem edgeShrink_triple_left_iff [DecidableEq ι] {a b : ι} {hab : a ≠ b}
     · exact Or.inl h
     · exact Or.inr h
   · rintro (ha | hb)
-    · exact ⟨a, y.1, z.1, edgeShrinkMap_left a b hab, edgeShrinkMap_of_ne hab y.2,
-        edgeShrinkMap_of_ne hab z.2, ha⟩
-    · exact ⟨b, y.1, z.1, edgeShrinkMap_right a b hab, edgeShrinkMap_of_ne hab y.2,
-        edgeShrinkMap_of_ne hab z.2, hb⟩
+    · exact ⟨a, y.val, z.val, edgeShrinkMap_left a b hab, edgeShrinkMap_of_ne hab y.property,
+        edgeShrinkMap_of_ne hab z.property, ha⟩
+    · exact ⟨b, y.val, z.val, edgeShrinkMap_right a b hab, edgeShrinkMap_of_ne hab y.property,
+        edgeShrinkMap_of_ne hab z.property, hb⟩
 
 /-- Pushing an edge incident to `v ≠ ⟨a, hab⟩` forward along `edgeShrinkMap`. -/
 theorem edgeShrink_adj_ne_image {a b : ι} {hab : a ≠ b} {v : {y : ι // y ≠ b}}
-    (hv : v ≠ ⟨a, hab⟩) {w : ι} (hvw : K.oneSkeleton.Adj v.1 w) :
+    (hv : v ≠ ⟨a, hab⟩) {w : ι} (hvw : K.oneSkeleton.Adj v.val w) :
     (K.edgeShrink a b hab).oneSkeleton.Adj v (edgeShrinkMap a b hab w) :=
   edgeShrink_oneSkeleton_adj_iff.mpr ⟨fun h ↦ ((edgeShrinkMap_eq_iff hab v).mp h.symm).elim
     (fun h1 ↦ hvw.ne h1.symm) (fun h2 ↦ hv (Subtype.ext h2.2)),
-    v.1, w, edgeShrinkMap_of_ne hab v.2, rfl, hvw⟩
+    v.val, w, edgeShrinkMap_of_ne hab v.property, rfl, hvw⟩
 
 /-- Shrinking `{a, b}` is non-colliding on $2$-simplices when no pair of distinct vertices
 `c, d ∉ {a, b}` forms both a face `{a, c, d}` and a face `{b, c, d}` in `K`. -/
@@ -529,7 +531,7 @@ theorem edgeShrink_faceCount_one [Finite ι] {a b : ι} (hab : a ≠ b)
       ext z; simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_union, Set.mem_sdiff,
         Set.mem_singleton_iff, Na, Nb]; constructor
       · rintro ⟨w, hw, rfl⟩
-        exact ((edgeShrink_adj_left_iff hw.ne.symm).mp hw).imp (fun h ↦ ⟨h, w.2⟩)
+        exact ((edgeShrink_adj_left_iff hw.ne.symm).mp hw).imp (fun h ↦ ⟨h, w.property⟩)
           (fun h ↦ ⟨h, fun h' ↦ hw.ne (Subtype.ext h'.symm)⟩)
       · rintro (⟨hz, hzb⟩ | ⟨hz, hza⟩)
         · exact ⟨⟨z, hzb⟩, (edgeShrink_adj_left_iff
@@ -550,27 +552,27 @@ theorem edgeShrink_faceCount_one [Finite ι] {a b : ι} (hab : a ≠ b)
     have hie := Set.ncard_union_add_ncard_inter Na Nb (Set.toFinite _) (Set.toFinite _)
     rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective, hinter] at hie; omega
   have hne_deg : ∀ v : {y : ι // y ≠ b}, v ≠ q₀ →
-      ({w | K'.oneSkeleton.Adj v w}).ncard + (if v.1 ∈ C then 1 else 0) =
-        ({w | K.oneSkeleton.Adj v.1 w}).ncard := fun v hv ↦ by
+      ({w | K'.oneSkeleton.Adj v w}).ncard + (if v.val ∈ C then 1 else 0) =
+        ({w | K.oneSkeleton.Adj v.val w}).ncard := fun v hv ↦ by
     have hv_img : {w | K'.oneSkeleton.Adj v w} =
-        edgeShrinkMap a b hab '' {w | K.oneSkeleton.Adj v.1 w} := by
+        edgeShrinkMap a b hab '' {w | K.oneSkeleton.Adj v.val w} := by
       ext z; simp only [Set.mem_ofPred_eq, Set.mem_image]; constructor
       · intro hvz; by_cases hz : z = q₀
         · subst hz; exact ((edgeShrink_adj_left_iff hv).mp hvz.symm).elim
             (fun ha ↦ ⟨a, ha.symm, edgeShrinkMap_left a b hab⟩)
             (fun hb ↦ ⟨b, hb.symm, edgeShrinkMap_right a b hab⟩)
-        · exact ⟨z.1, (edgeShrink_adj_ne_iff hv hz).mp hvz, edgeShrinkMap_of_ne hab z.2⟩
+        · exact ⟨z.val, (edgeShrink_adj_ne_iff hv hz).mp hvz, edgeShrinkMap_of_ne hab z.property⟩
       · rintro ⟨w, hvw, rfl⟩; exact edgeShrink_adj_ne_image hv hvw
-    rw [hv_img]; by_cases hC : v.1 ∈ C
+    rw [hv_img]; by_cases hC : v.val ∈ C
     · simp only [hC, ↓reduceIte]
-      have hsub : edgeShrinkMap a b hab '' {w | K.oneSkeleton.Adj v.1 w} =
-          edgeShrinkMap a b hab '' ({w | K.oneSkeleton.Adj v.1 w} \ {b}) :=
+      have hsub : edgeShrinkMap a b hab '' {w | K.oneSkeleton.Adj v.val w} =
+          edgeShrinkMap a b hab '' ({w | K.oneSkeleton.Adj v.val w} \ {b}) :=
         Set.Subset.antisymm (fun z ⟨w, hw, hzw⟩ ↦ by
           by_cases hwb : w = b
           · subst hwb; exact ⟨a, ⟨hC.1.symm, hab⟩,
               by rw [← hzw, edgeShrinkMap_left, edgeShrinkMap_right]⟩
           · exact ⟨w, ⟨hw, hwb⟩, hzw⟩) (Set.image_mono Set.sdiff_subset)
-      have hinj : Set.InjOn (edgeShrinkMap a b hab) ({w | K.oneSkeleton.Adj v.1 w} \ {b}) :=
+      have hinj : Set.InjOn (edgeShrinkMap a b hab) ({w | K.oneSkeleton.Adj v.val w} \ {b}) :=
         fun x hx y hy hxy ↦ by
           rcases (edgeShrinkMap_eq_edgeShrinkMap_iff hab).mp hxy with rfl | ⟨_, rfl⟩ | ⟨rfl, _⟩
           · rfl
@@ -587,12 +589,12 @@ theorem edgeShrink_faceCount_one [Finite ι] {a b : ι} (hab : a ≠ b)
   have hsum_er : ∑ v ∈ (Finset.univ : Finset {y : ι // y ≠ b}).erase q₀,
         ({w | K'.oneSkeleton.Adj v w}).ncard + C.ncard =
       ∑ v ∈ (Finset.univ : Finset {y : ι // y ≠ b}).erase q₀,
-        ({w | K.oneSkeleton.Adj v.1 w}).ncard := by
+        ({w | K.oneSkeleton.Adj v.val w}).ncard := by
     have h1 := Finset.sum_congr (s₁ := (Finset.univ : Finset {y : ι // y ≠ b}).erase q₀) rfl
       fun v hv ↦ hne_deg v (Finset.ne_of_mem_erase hv)
     rw [Finset.sum_add_distrib, Finset.sum_boole, Nat.cast_id] at h1
     have hCcard : ((Finset.univ : Finset {y : ι // y ≠ b}).erase q₀ |>.filter
-        fun v ↦ v.1 ∈ C).card = C.ncard := by
+        fun v ↦ v.val ∈ C).card = C.ncard := by
       rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Subtype.val_injective]
       congr 1; ext z; simp only [Set.mem_image, Finset.mem_coe, Finset.mem_filter,
         Finset.mem_erase, Finset.mem_univ, and_true, C, Set.mem_ofPred_eq]
@@ -602,16 +604,16 @@ theorem edgeShrink_faceCount_one [Finite ι] {a b : ι} (hab : a ≠ b)
   have hsplitK' := Finset.add_sum_erase (Finset.univ : Finset {y : ι // y ≠ b})
     (fun v ↦ ({w | K'.oneSkeleton.Adj v w}).ncard) (Finset.mem_univ q₀)
   have hsplitK : ∑ v ∈ (Finset.univ : Finset {y : ι // y ≠ b}).erase q₀,
-        ({w | K.oneSkeleton.Adj v.1 w}).ncard +
+        ({w | K.oneSkeleton.Adj v.val w}).ncard +
       ({w | K.oneSkeleton.Adj a w}).ncard + ({w | K.oneSkeleton.Adj b w}).ncard =
       ∑ v : ι, ({w | K.oneSkeleton.Adj v w}).ncard := by
     have hbij : ∑ v ∈ (Finset.univ : Finset {y : ι // y ≠ b}).erase q₀,
-          ({w | K.oneSkeleton.Adj v.1 w}).ncard =
+          ({w | K.oneSkeleton.Adj v.val w}).ncard =
         ∑ v ∈ ((Finset.univ : Finset ι).erase b).erase a,
           ({w | K.oneSkeleton.Adj v w}).ncard :=
-      Finset.sum_bij (fun v _ ↦ v.1) (fun v hv ↦ Finset.mem_erase.mpr
+      Finset.sum_bij (fun v _ ↦ v.val) (fun v hv ↦ Finset.mem_erase.mpr
         ⟨fun h ↦ (Finset.ne_of_mem_erase hv) (Subtype.ext h),
-          Finset.mem_erase.mpr ⟨v.2, Finset.mem_univ _⟩⟩)
+          Finset.mem_erase.mpr ⟨v.property, Finset.mem_univ _⟩⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦
           ⟨⟨x, (Finset.mem_erase.mp (Finset.mem_erase.mp hx).2).1⟩,
             Finset.mem_erase.mpr
@@ -775,16 +777,17 @@ theorem edgeShrink_eulerChar_eq_iff (hK : K.IsSurfaceTriangulation) {a b : ι}
 theorem edgeShrink_q0_link_neighbors {a b : ι} (hab : a ≠ b)
     {y : {z : ι // z ≠ b}} (hyq : y ≠ ⟨a, hab⟩) :
     Subtype.val '' {z | ((K.edgeShrink a b hab).vertexLink ⟨a, hab⟩).oneSkeleton.Adj y z} =
-      ({z : ι | (K.vertexLink a).oneSkeleton.Adj y.1 z} \ {b}) ∪
-      ({z : ι | (K.vertexLink b).oneSkeleton.Adj y.1 z} \ {a}) := by
+      ({z : ι | (K.vertexLink a).oneSkeleton.Adj y.val z} \ {b}) ∪
+      ({z : ι | (K.vertexLink b).oneSkeleton.Adj y.val z} \ {a}) := by
   classical
-  have hya : y.1 ≠ a := fun h ↦ hyq (Subtype.ext h)
+  have hya : y.val ≠ a := fun h ↦ hyq (Subtype.ext h)
   ext z; simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_union, Set.mem_sdiff,
     Set.mem_singleton_iff, oneSkeleton_vertexLink_adj_iff]; constructor
   · rintro ⟨z', ⟨hyz', _, hq0z', hmem⟩, rfl⟩
     exact ((edgeShrink_triple_left_iff hyq hq0z'.symm).mp hmem).imp
-      (fun ha ↦ ⟨⟨fun h ↦ hyz' (Subtype.ext h), hya.symm, fun h ↦ hq0z' (Subtype.ext h), ha⟩, z'.2⟩)
-      (fun hb ↦ ⟨⟨fun h ↦ hyz' (Subtype.ext h), y.2.symm, z'.2.symm, hb⟩,
+      (fun ha ↦ ⟨⟨fun h ↦ hyz' (Subtype.ext h), hya.symm, fun h ↦ hq0z'
+          (Subtype.ext h), ha⟩, z'.property⟩)
+      (fun hb ↦ ⟨⟨fun h ↦ hyz' (Subtype.ext h), y.property.symm, z'.property.symm, hb⟩,
         fun h ↦ hq0z' (Subtype.ext h.symm)⟩)
   · rintro (⟨⟨hyz, _, haz, hKm⟩, hzb⟩ | ⟨⟨hyz, _, hbz, hKm⟩, hza⟩)
     · have hz'q : (⟨z, hzb⟩ : {w : ι // w ≠ b}) ≠ ⟨a, hab⟩ :=
@@ -807,9 +810,9 @@ theorem edgeShrink_deg_val (hK : K.IsSurfaceTriangulation)
     (({z | ((K.edgeShrink a b hab).vertexLink x).oneSkeleton.Adj y z}).ncard = 1 ∨
       ({z | ((K.edgeShrink a b hab).vertexLink x).oneSkeleton.Adj y z}).ncard = 2) ∧
     (({z | ((K.edgeShrink a b hab).vertexLink x).oneSkeleton.Adj y z}).ncard = 1 ↔
-      (x ≠ ⟨a, hab⟩ ∧ y ≠ ⟨a, hab⟩ ∧ K.IsBoundaryEdge x.1 y.1) ∨
-      (x = ⟨a, hab⟩ ∧ (K.IsBoundaryEdge a y.1 ∨ K.IsBoundaryEdge b y.1)) ∨
-      (y = ⟨a, hab⟩ ∧ (K.IsBoundaryEdge a x.1 ∨ K.IsBoundaryEdge b x.1))) := by
+      (x ≠ ⟨a, hab⟩ ∧ y ≠ ⟨a, hab⟩ ∧ K.IsBoundaryEdge x.val y.val) ∨
+      (x = ⟨a, hab⟩ ∧ (K.IsBoundaryEdge a y.val ∨ K.IsBoundaryEdge b y.val)) ∨
+      (y = ⟨a, hab⟩ ∧ (K.IsBoundaryEdge a x.val ∨ K.IsBoundaryEdge b x.val))) := by
   classical
   have _ : Finite ι := hK.finite
   have hfac : ∀ z : ι, K.oneSkeleton.Adj a z → K.oneSkeleton.Adj b z →
@@ -824,36 +827,38 @@ theorem edgeShrink_deg_val (hK : K.IsSurfaceTriangulation)
       (({z | (K'.vertexLink q₀).oneSkeleton.Adj v z}).ncard = 1 ∨
         ({z | (K'.vertexLink q₀).oneSkeleton.Adj v z}).ncard = 2) ∧
       (({z | (K'.vertexLink q₀).oneSkeleton.Adj v z}).ncard = 1 ↔
-        K.IsBoundaryEdge a v.1 ∨ K.IsBoundaryEdge b v.1) := fun {v} hq0v ↦ by
+        K.IsBoundaryEdge a v.val ∨ K.IsBoundaryEdge b v.val) := fun {v} hq0v ↦ by
     have hvq : v ≠ q₀ := hq0v.ne.symm
-    have hva : v.1 ≠ a := fun h ↦ hvq (Subtype.ext h)
-    let Sa := {z : ι | (K.vertexLink a).oneSkeleton.Adj v.1 z} \ {b}
-    let Sb := {z : ι | (K.vertexLink b).oneSkeleton.Adj v.1 z} \ {a}
+    have hva : v.val ≠ a := fun h ↦ hvq (Subtype.ext h)
+    let Sa := {z : ι | (K.vertexLink a).oneSkeleton.Adj v.val z} \ {b}
+    let Sb := {z : ι | (K.vertexLink b).oneSkeleton.Adj v.val z} \ {a}
     have hdisj : Disjoint Sa Sb := Set.disjoint_left.mpr fun z hza hzb ↦
-      (isNonCollidingShrink_iff_finset.mp hnc) v.1 z (oneSkeleton_vertexLink_adj_iff.mp hza.1).1
-        hva hzb.2 v.2 hza.2
+      (isNonCollidingShrink_iff_finset.mp hnc) v.val z (oneSkeleton_vertexLink_adj_iff.mp hza.1).1
+        hva hzb.2 v.property hza.2
         (oneSkeleton_vertexLink_adj_iff.mp hza.1).2.2.2
         (oneSkeleton_vertexLink_adj_iff.mp hzb.1).2.2.2
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective,
       edgeShrink_q0_link_neighbors hab hvq,
       Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _)]
-    by_cases hav : K.oneSkeleton.Adj a v.1 <;> by_cases hbv : K.oneSkeleton.Adj b v.1
-    · have hmem := hfac v.1 hav hbv
-      have hba : b ∈ {z | (K.vertexLink a).oneSkeleton.Adj v.1 z} :=
-        oneSkeleton_vertexLink_adj_iff.mpr ⟨v.2, hva.symm, hab, triple_swap23 a b v.1 ▸ hmem⟩
-      have hab' : a ∈ {z | (K.vertexLink b).oneSkeleton.Adj v.1 z} :=
-        oneSkeleton_vertexLink_adj_iff.mpr ⟨hva, v.2.symm, hab.symm, triple_rot a b v.1 ▸ hmem⟩
-      have ha1 : Sa.ncard + 1 = ({z | (K.vertexLink a).oneSkeleton.Adj v.1 z}).ncard := by
+    by_cases hav : K.oneSkeleton.Adj a v.val <;> by_cases hbv : K.oneSkeleton.Adj b v.val
+    · have hmem := hfac v.val hav hbv
+      have hba : b ∈ {z | (K.vertexLink a).oneSkeleton.Adj v.val z} :=
+        oneSkeleton_vertexLink_adj_iff.mpr ⟨v.property, hva.symm, hab, triple_swap23 a b v.val ▸
+            hmem⟩
+      have hab' : a ∈ {z | (K.vertexLink b).oneSkeleton.Adj v.val z} :=
+        oneSkeleton_vertexLink_adj_iff.mpr ⟨hva, v.property.symm, hab.symm, triple_rot a b v.val ▸
+            hmem⟩
+      have ha1 : Sa.ncard + 1 = ({z | (K.vertexLink a).oneSkeleton.Adj v.val z}).ncard := by
         rw [← Set.ncard_insert_of_notMem (a := b) (by simp [Sa]) (Set.toFinite _),
           Set.insert_sdiff_singleton, Set.insert_eq_of_mem hba]
-      have hb1 : Sb.ncard + 1 = ({z | (K.vertexLink b).oneSkeleton.Adj v.1 z}).ncard := by
+      have hb1 : Sb.ncard + 1 = ({z | (K.vertexLink b).oneSkeleton.Adj v.val z}).ncard := by
         rw [← Set.ncard_insert_of_notMem (a := a) (by simp [Sb]) (Set.toFinite _),
           Set.insert_sdiff_singleton, Set.insert_eq_of_mem hab']
       have hba_iff := hK.isBoundaryEdge_iff_link_deg_one hav
       have hbb_iff := hK.isBoundaryEdge_iff_link_deg_one hbv
       rcases hK.link_deg_one_or_two hav with ha' | ha' <;>
         rcases hK.link_deg_one_or_two hbv with hb' | hb'
-      · exact (hno_both v.1 ⟨hba_iff.mpr ha', hbb_iff.mpr hb'⟩).elim
+      · exact (hno_both v.val ⟨hba_iff.mpr ha', hbb_iff.mpr hb'⟩).elim
       · exact ⟨Or.inl (by omega), ⟨fun _ ↦ Or.inl (hba_iff.mpr ha'), fun _ ↦ by omega⟩⟩
       · exact ⟨Or.inl (by omega), ⟨fun _ ↦ Or.inr (hbb_iff.mpr hb'), fun _ ↦ by omega⟩⟩
       · exact ⟨Or.inr (by omega), ⟨fun _ ↦ by omega, fun h ↦
@@ -862,21 +867,23 @@ theorem edgeShrink_deg_val (hK : K.IsSurfaceTriangulation)
     · have hemp : Sb = ∅ := Set.eq_empty_of_forall_notMem fun z hz ↦
         hbv (mem_vertices_vertexLink_iff.mp
           (PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj hz.1.symm))
-      have hnb : b ∉ {z | (K.vertexLink a).oneSkeleton.Adj v.1 z} := fun hb' ↦
+      have hnb : b ∉ {z | (K.vertexLink a).oneSkeleton.Adj v.val z} := fun hb' ↦
         hbv (adj_of_triple (oneSkeleton_vertexLink_adj_iff.mp hb').1.symm
-          (triple_swap13 a v.1 b ▸ (oneSkeleton_vertexLink_adj_iff.mp hb').2.2.2))
+          (triple_swap13 a v.val b ▸ (oneSkeleton_vertexLink_adj_iff.mp hb').2.2.2))
       rw [hemp, Set.ncard_empty, add_zero,
-        show Sa = {z | (K.vertexLink a).oneSkeleton.Adj v.1 z} from Set.sdiff_singleton_eq_self hnb]
+        show Sa = {z | (K.vertexLink a).oneSkeleton.Adj v.val z} from Set.sdiff_singleton_eq_self
+            hnb]
       exact ⟨hK.link_deg_one_or_two hav, (hK.isBoundaryEdge_iff_link_deg_one hav).symm.trans
         ⟨Or.inl, fun h ↦ h.resolve_right fun h2 ↦ hbv (isBoundaryEdge_iff.mp h2).1⟩⟩
     · have hemp : Sa = ∅ := Set.eq_empty_of_forall_notMem fun z hz ↦
         hav (mem_vertices_vertexLink_iff.mp
           (PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj hz.1.symm))
-      have hna : a ∉ {z | (K.vertexLink b).oneSkeleton.Adj v.1 z} := fun ha' ↦
+      have hna : a ∉ {z | (K.vertexLink b).oneSkeleton.Adj v.val z} := fun ha' ↦
         hav (adj_of_triple (oneSkeleton_vertexLink_adj_iff.mp ha').1.symm
-          (triple_swap13 b v.1 a ▸ (oneSkeleton_vertexLink_adj_iff.mp ha').2.2.2))
+          (triple_swap13 b v.val a ▸ (oneSkeleton_vertexLink_adj_iff.mp ha').2.2.2))
       rw [hemp, Set.ncard_empty, zero_add,
-        show Sb = {z | (K.vertexLink b).oneSkeleton.Adj v.1 z} from Set.sdiff_singleton_eq_self hna]
+        show Sb = {z | (K.vertexLink b).oneSkeleton.Adj v.val z} from Set.sdiff_singleton_eq_self
+            hna]
       exact ⟨hK.link_deg_one_or_two hbv, (hK.isBoundaryEdge_iff_link_deg_one hbv).symm.trans
         ⟨Or.inr, fun h ↦ h.resolve_left fun h1 ↦ hav (isBoundaryEdge_iff.mp h1).1⟩⟩
     · exact (((edgeShrink_adj_left_iff hvq).mp hq0v).elim hav hbv).elim
@@ -898,18 +905,18 @@ theorem edgeShrink_deg_val (hK : K.IsSurfaceTriangulation)
         · exact h⟩⟩
     · have hxy1 := (edgeShrink_adj_ne_iff hx hy).mp hxy
       have himg : {z | (K'.vertexLink x).oneSkeleton.Adj y z} =
-          q '' {z : ι | (K.vertexLink x.1).oneSkeleton.Adj y.1 z} := by
+          q '' {z : ι | (K.vertexLink x.val).oneSkeleton.Adj y.val z} := by
         ext z'; simp only [Set.mem_ofPred_eq, Set.mem_image, oneSkeleton_vertexLink_adj_iff]
         constructor
         · rintro ⟨hyz', _, hxz', hmem⟩; by_cases hz0 : z' = q₀
           · subst hz0
             rcases (edgeShrink_triple_left_iff hx hy).mp (triple_rot2 x y q₀ ▸ hmem) with ha | hb
             · exact ⟨a, ⟨fun h ↦ hy (Subtype.ext h), hxy1.ne, fun h ↦ hx (Subtype.ext h),
-                triple_rot a x.1 y.1 ▸ ha⟩, edgeShrinkMap_left a b hab⟩
-            · exact ⟨b, ⟨y.2, hxy1.ne, x.2, triple_rot b x.1 y.1 ▸ hb⟩,
+                triple_rot a x.val y.val ▸ ha⟩, edgeShrinkMap_left a b hab⟩
+            · exact ⟨b, ⟨y.property, hxy1.ne, x.property, triple_rot b x.val y.val ▸ hb⟩,
                 edgeShrinkMap_right a b hab⟩
-          · exact ⟨z'.1, ⟨fun h ↦ hyz' (Subtype.ext h), hxy1.ne, fun h ↦ hxz' (Subtype.ext h),
-              (edgeShrink_triple_ne_iff hx hy hz0).mp hmem⟩, edgeShrinkMap_of_ne hab z'.2⟩
+          · exact ⟨z'.val, ⟨fun h ↦ hyz' (Subtype.ext h), hxy1.ne, fun h ↦ hxz' (Subtype.ext h),
+              (edgeShrink_triple_ne_iff hx hy hz0).mp hmem⟩, edgeShrinkMap_of_ne hab z'.property⟩
         · rintro ⟨w, ⟨hyw, _, hxw, hKm⟩, rfl⟩
           exact ⟨fun h ↦ ((edgeShrinkMap_eq_iff hab y).mp h.symm).elim
               (fun h1 ↦ hyw h1.symm) (fun h2 ↦ hy (Subtype.ext h2.2)),
@@ -917,21 +924,22 @@ theorem edgeShrink_deg_val (hK : K.IsSurfaceTriangulation)
             fun h ↦ ((edgeShrinkMap_eq_iff hab x).mp h.symm).elim
               (fun h1 ↦ hxw h1.symm) (fun h2 ↦ hx (Subtype.ext h2.2)),
             edgeShrink_triple_mem_iff.mpr
-              ⟨x.1, y.1, w, edgeShrinkMap_of_ne hab x.2, edgeShrinkMap_of_ne hab y.2, rfl, hKm⟩⟩
-      have hinj : Set.InjOn q {z : ι | (K.vertexLink x.1).oneSkeleton.Adj y.1 z} :=
+              ⟨x.val, y.val, w, edgeShrinkMap_of_ne hab x.property, edgeShrinkMap_of_ne hab
+                  y.property, rfl, hKm⟩⟩
+      have hinj : Set.InjOn q {z : ι | (K.vertexLink x.val).oneSkeleton.Adj y.val z} :=
         fun z₁ h₁ z₂ h₂ hq ↦ by
           rcases (edgeShrinkMap_eq_edgeShrinkMap_iff hab).mp hq with rfl | ⟨hz1, hz2⟩ | ⟨hz1, hz2⟩
           · rfl
           · subst hz1 hz2
-            exact ((isNonCollidingShrink_iff_finset.mp hnc) x.1 y.1 hxy1.ne
-              (fun h ↦ hx (Subtype.ext h)) (fun h ↦ hy (Subtype.ext h)) x.2 y.2
-              (triple_rot2 x.1 y.1 z₁ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₁).2.2.2)
-              (triple_rot2 x.1 y.1 z₂ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₂).2.2.2)).elim
+            exact ((isNonCollidingShrink_iff_finset.mp hnc) x.val y.val hxy1.ne
+              (fun h ↦ hx (Subtype.ext h)) (fun h ↦ hy (Subtype.ext h)) x.property y.property
+              (triple_rot2 x.val y.val z₁ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₁).2.2.2)
+              (triple_rot2 x.val y.val z₂ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₂).2.2.2)).elim
           · subst hz1 hz2
-            exact ((isNonCollidingShrink_iff_finset.mp hnc) x.1 y.1 hxy1.ne
-              (fun h ↦ hx (Subtype.ext h)) (fun h ↦ hy (Subtype.ext h)) x.2 y.2
-              (triple_rot2 x.1 y.1 z₂ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₂).2.2.2)
-              (triple_rot2 x.1 y.1 z₁ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₁).2.2.2)).elim
+            exact ((isNonCollidingShrink_iff_finset.mp hnc) x.val y.val hxy1.ne
+              (fun h ↦ hx (Subtype.ext h)) (fun h ↦ hy (Subtype.ext h)) x.property y.property
+              (triple_rot2 x.val y.val z₂ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₂).2.2.2)
+              (triple_rot2 x.val y.val z₁ ▸ (oneSkeleton_vertexLink_adj_iff.mp h₁).2.2.2)).elim
       rw [himg, hinj.ncard_image]
       exact ⟨hK.link_deg_one_or_two hxy1, (hK.isBoundaryEdge_iff_link_deg_one hxy1).symm.trans
         ⟨fun h ↦ Or.inl ⟨hx, hy, h⟩, fun h ↦ by
@@ -966,8 +974,8 @@ theorem edgeShrink_link_ne (hK : K.IsSurfaceTriangulation)
     (hnnf : ¬ K.InNonfacialTriangle a b)
     (hno_both : ∀ z : ι, ¬ (K.IsBoundaryEdge a z ∧ K.IsBoundaryEdge b z))
     {v : {y : ι // y ≠ b}} (hv : v ≠ ⟨a, hab⟩) :
-    (K.IsInteriorVertex v.1 → (K.edgeShrink a b hab).IsInteriorVertex v) ∧
-      (K.IsBoundaryVertex v.1 → (K.edgeShrink a b hab).IsBoundaryVertex v) := by
+    (K.IsInteriorVertex v.val → (K.edgeShrink a b hab).IsInteriorVertex v) ∧
+      (K.IsBoundaryVertex v.val → (K.edgeShrink a b hab).IsBoundaryVertex v) := by
   classical
   have _ : Finite ι := hK.finite
   let q := edgeShrinkMap a b hab
@@ -975,25 +983,25 @@ theorem edgeShrink_link_ne (hK : K.IsSurfaceTriangulation)
   let K' := K.edgeShrink a b hab
   have hdeg_val := @edgeShrink_deg_val ι K hK a b hab hadj hnc hnnf hno_both
   have hlink_pure := edgeShrink_vertexLink_isPure_one hK hab hadj hnc hnnf hno_both v
-  have hverts : (K'.vertexLink v).vertices = q '' (K.vertexLink v.1).vertices := by
+  have hverts : (K'.vertexLink v).vertices = q '' (K.vertexLink v.val).vertices := by
     ext x; simp only [Set.mem_image, mem_vertices_vertexLink_iff]; constructor
     · intro hvx; by_cases hx0 : x = q₀
       · subst hx0; exact ((edgeShrink_adj_left_iff hv).mp hvx.symm).elim
           (fun ha ↦ ⟨a, ha.symm, edgeShrinkMap_left a b hab⟩)
           (fun hb ↦ ⟨b, hb.symm, edgeShrinkMap_right a b hab⟩)
-      · exact ⟨x.1, (edgeShrink_adj_ne_iff hv hx0).mp hvx, edgeShrinkMap_of_ne hab x.2⟩
+      · exact ⟨x.val, (edgeShrink_adj_ne_iff hv hx0).mp hvx, edgeShrinkMap_of_ne hab x.property⟩
     · rintro ⟨w, hvw, rfl⟩; exact edgeShrink_adj_ne_image hv hvw
   have hne_bot : K'.vertexLink v ≠ ⊥ := by
     rw [← PreAbstractSimplicialComplex.vertices_nonempty_iff, hverts]
     exact (PreAbstractSimplicialComplex.vertices_nonempty_iff.mpr
-      ((hK.vertexLink_isLinkCycle_or_isLinkPath v.1).elim
+      ((hK.vertexLink_isLinkCycle_or_isLinkPath v.val).elim
         (fun h ↦ (PreAbstractSimplicialComplex.isLinkCycle_iff.mp h).2.2.1)
         (fun h ↦ (PreAbstractSimplicialComplex.isLinkPath_iff.mp h).2.2.1))).image q
   have hconn_v : ∀ x ∈ (K'.vertexLink v).vertices, ∀ y ∈ (K'.vertexLink v).vertices,
       (K'.vertexLink v).oneSkeleton.Reachable x y := fun x hx y hy ↦ by
     obtain ⟨x₁, hx₁, rfl⟩ := hverts ▸ hx; obtain ⟨y₁, hy₁, rfl⟩ := hverts ▸ hy
     have hrt := (SimpleGraph.reachable_iff_reflTransGen x₁ y₁).mp
-      ((hK.vertexLink_isLinkCycle_or_isLinkPath v.1).elim
+      ((hK.vertexLink_isLinkCycle_or_isLinkPath v.val).elim
         (fun h ↦ (PreAbstractSimplicialComplex.isLinkCycle_iff.mp h).2.2.2.1 x₁ hx₁ y₁ hy₁)
         (fun h ↦ (PreAbstractSimplicialComplex.isLinkPath_iff.mp h).2.2.2.1 x₁ hx₁ y₁ hy₁))
     clear hx hy hx₁ hy₁; induction hrt with
@@ -1002,12 +1010,12 @@ theorem edgeShrink_link_ne (hK : K.IsSurfaceTriangulation)
       by_cases hqcd : q c = q d
       · exact hqcd ▸ ih
       · obtain ⟨_, hvc, hvd, hmem⟩ := oneSkeleton_vertexLink_adj_iff.mp hcd
-        have hne_v : ∀ r, v.1 ≠ r → v ≠ q r := fun r hvr h ↦
+        have hne_v : ∀ r, v.val ≠ r → v ≠ q r := fun r hvr h ↦
           ((edgeShrinkMap_eq_iff hab v).mp h.symm).elim
             (fun h1 ↦ hvr h1.symm) (fun h2 ↦ hv (Subtype.ext h2.2))
         exact ih.trans (SimpleGraph.Adj.reachable (oneSkeleton_vertexLink_adj_iff.mpr
           ⟨hqcd, hne_v c hvc, hne_v d hvd, edgeShrink_triple_mem_iff.mpr
-            ⟨v.1, c, d, edgeShrinkMap_of_ne hab v.2, rfl, rfl, hmem⟩⟩))
+            ⟨v.val, c, d, edgeShrinkMap_of_ne hab v.property, rfl, rfl, hmem⟩⟩))
   refine ⟨fun hint ↦ isInteriorVertex_iff.mpr (PreAbstractSimplicialComplex.isLinkCycle_iff.mpr
     ⟨Set.toFinite _, hlink_pure, hne_bot, hconn_v, fun x hx ↦
       (hdeg_val (mem_vertices_vertexLink_iff.mp hx)).1.resolve_left fun h1 ↦ by
@@ -1024,16 +1032,16 @@ theorem edgeShrink_link_ne (hK : K.IsSurfaceTriangulation)
         fun x hx ↦ (hdeg_val (mem_vertices_vertexLink_iff.mp hx)).1, ?_⟩)⟩
   have himg1 : {x ∈ (K'.vertexLink v).vertices |
         ({w | (K'.vertexLink v).oneSkeleton.Adj x w}).ncard = 1} =
-      q '' {x ∈ (K.vertexLink v.1).vertices |
-        ({w | (K.vertexLink v.1).oneSkeleton.Adj x w}).ncard = 1} := by
+      q '' {x ∈ (K.vertexLink v.val).vertices |
+        ({w | (K.vertexLink v.val).oneSkeleton.Adj x w}).ncard = 1} := by
     ext x; simp only [Set.mem_ofPred_eq, Set.mem_image, mem_vertices_vertexLink_iff]; constructor
     · rintro ⟨hvx, h1⟩
-      have hmk : ∀ w, K.IsBoundaryEdge v.1 w → K.oneSkeleton.Adj v.1 w ∧
-          ({z | (K.vertexLink v.1).oneSkeleton.Adj w z}).ncard = 1 :=
+      have hmk : ∀ w, K.IsBoundaryEdge v.val w → K.oneSkeleton.Adj v.val w ∧
+          ({z | (K.vertexLink v.val).oneSkeleton.Adj w z}).ncard = 1 :=
         fun w hw ↦ ⟨(isBoundaryEdge_iff.mp hw).1,
           (hK.isBoundaryEdge_iff_link_deg_one (isBoundaryEdge_iff.mp hw).1).mp hw⟩
       rcases (hdeg_val hvx).2.mp h1 with ⟨_, _, h⟩ | ⟨hv0, _⟩ | ⟨rfl, h⟩
-      · exact ⟨x.1, hmk x.1 h, edgeShrinkMap_of_ne hab x.2⟩
+      · exact ⟨x.val, hmk x.val h, edgeShrinkMap_of_ne hab x.property⟩
       · exact (hv hv0).elim
       · exact h.elim (fun h' ↦ ⟨a, hmk a (isBoundaryEdge_comm.mp h'), edgeShrinkMap_left a b hab⟩)
           (fun h' ↦ ⟨b, hmk b (isBoundaryEdge_comm.mp h'), edgeShrinkMap_right a b hab⟩)
@@ -1051,20 +1059,20 @@ theorem edgeShrink_link_ne (hK : K.IsSurfaceTriangulation)
             Or.inl (isBoundaryEdge_comm.mp (hwa ▸ hbe))⟩)
         · exact Or.inl ⟨hv, fun h ↦ hwa (by simpa [q, q₀, hwb, Subtype.ext_iff] using h),
             by simpa [q, hwb] using hbe⟩
-  have hinj1 : Set.InjOn q {x ∈ (K.vertexLink v.1).vertices |
-      ({w | (K.vertexLink v.1).oneSkeleton.Adj x w}).ncard = 1} :=
+  have hinj1 : Set.InjOn q {x ∈ (K.vertexLink v.val).vertices |
+      ({w | (K.vertexLink v.val).oneSkeleton.Adj x w}).ncard = 1} :=
     fun x₁ h₁ x₂ h₂ hq ↦ by
       rcases (edgeShrinkMap_eq_edgeShrinkMap_iff hab).mp hq with rfl | ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩
       · rfl
       · subst hx1 hx2
-        exact (hno_both v.1
+        exact (hno_both v.val
           ⟨isBoundaryEdge_comm.mp
             ((hK.isBoundaryEdge_iff_link_deg_one (mem_vertices_vertexLink_iff.mp h₁.1)).mpr h₁.2),
            isBoundaryEdge_comm.mp
             ((hK.isBoundaryEdge_iff_link_deg_one (mem_vertices_vertexLink_iff.mp h₂.1)).mpr h₂.2)⟩
           ).elim
       · subst hx1 hx2
-        exact (hno_both v.1
+        exact (hno_both v.val
           ⟨isBoundaryEdge_comm.mp
             ((hK.isBoundaryEdge_iff_link_deg_one (mem_vertices_vertexLink_iff.mp h₂.1)).mpr h₂.2),
            isBoundaryEdge_comm.mp
@@ -1140,10 +1148,10 @@ private def bipyramidShrinkEquiv :
     (bipyramidFive.edgeShrink 0 3 (by decide)).toPreAbstractSimplicialComplex.SimplicialEquiv
       sphereTetrahedron.toPreAbstractSimplicialComplex :=
   let eqv : {y : Fin 5 // y ≠ 3} ≃ Fin 4 :=
-    { toFun := fun y ↦ if h : y.1.1 < 3 then ⟨y.1.1, by omega⟩ else 3
+    { toFun := fun y ↦ if h : y.val.val < 3 then ⟨y.val.val, by omega⟩ else 3
       invFun := fun x ↦
-        if h : x.1 < 3 then
-          ⟨⟨x.1, by omega⟩, fun he ↦ by have := congrArg Fin.val he; simp at this; omega⟩
+        if h : x.val < 3 then
+          ⟨⟨x.val, by omega⟩, fun he ↦ by have := congrArg Fin.val he; simp at this; omega⟩
         else ⟨4, by decide⟩
       left_inv := fun ⟨y, hy⟩ ↦ by fin_cases y <;> first | exact (hy rfl).elim | rfl
       right_inv := fun x ↦ by fin_cases x <;> rfl }
@@ -1158,7 +1166,7 @@ private def bipyramidShrinkEquiv :
       obtain ⟨z, hz⟩ : ∃ z : {y : Fin 5 // y ≠ 3}, z ∉ σ := by
         by_contra hall; push Not at hall; exact hne_u (Finset.eq_univ_iff_forall.mpr hall)
       let t : Finset (Fin 5) :=
-        match z.1 with | 0 => {1, 2, 4} | 1 => {2, 0, 4} | 2 => {0, 1, 4} | _ => {1, 2, 3}
+        match z.val with | 0 => {1, 2, 4} | 1 => {2, 0, 4} | 2 => {0, 1, 4} | _ => {1, 2, 3}
       have hsub : σ ⊆ t.image (edgeShrinkMap 0 3 (by decide)) := fun x hx ↦ by
         have hxz : x ≠ z := fun h ↦ hz (h ▸ hx)
         rcases z with ⟨z, hzb⟩; rcases x with ⟨x, hxb⟩
@@ -1228,9 +1236,9 @@ private def squareDiskShrinkEquiv :
     (squareDisk.edgeShrink 2 3 (by decide)).toPreAbstractSimplicialComplex.SimplicialEquiv
       diskSingleTriangle.toPreAbstractSimplicialComplex :=
   let eqv : {y : Fin 4 // y ≠ 3} ≃ Fin 3 :=
-    { toFun := fun y ↦ ⟨y.1.1, by
-        have := y.1.2; have h3 : y.1.1 ≠ 3 := fun h ↦ y.2 (Fin.ext h); omega⟩
-      invFun := fun x ↦ ⟨⟨x.1, by omega⟩, by fin_cases x <;> decide⟩
+    { toFun := fun y ↦ ⟨y.val.val, by
+        have := y.val.isLt; have h3 : y.val.val ≠ 3 := fun h ↦ y.property (Fin.ext h); omega⟩
+      invFun := fun x ↦ ⟨⟨x.val, by omega⟩, by fin_cases x <;> decide⟩
       left_inv := fun ⟨y, hy⟩ ↦ by fin_cases y <;> first | exact (hy rfl).elim | rfl
       right_inv := fun x ↦ by fin_cases x <;> rfl }
   ⟨eqv, fun σ ↦ by

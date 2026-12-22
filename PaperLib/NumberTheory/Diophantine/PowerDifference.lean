@@ -20,7 +20,6 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.NumberTheory.NumberField.Ideal.DvdAway
 import TauCeti.NumberTheory.UnitEquation.Thue.Mahler
 import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.NumberField
-import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
 # Exponential-Free Power Differences $a x^m - b y^n = c$ and Pell Infinitude
@@ -65,6 +64,11 @@ differences $a x^m - b y^n = c$ over $\mathbb{Z}$ and rings of algebraic integer
 - `Int.infinite_setOf_mul_pow_sub_mul_pow_eq_sq_witness`,
   `Int.infinite_setOf_mul_pow_sub_mul_pow_eq_zero_const_witness`,
   `Int.infinite_setOf_mul_pow_sub_mul_pow_eq_one_exp_witness`: sharpness witnesses.
+
+## References
+
+* Shintaro Murakami, Yohei Tachiya, *Linear independence of certain numbers in the base-$b$
+  number system*, arXiv:2205.15601 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,8 +142,8 @@ private lemma exists_injective_roots_C_mul_X_pow_sub_C {K : Type*} [Field K] [Ch
     rw [natDegree_sub_C, natDegree_C_mul ha, natDegree_X_pow]
   have hf_lc : f.leadingCoeff = a := by
     rw [leadingCoeff, hf_deg]
-    dsimp [f]
-    rw [coeff_C_mul_X_pow, coeff_C_of_ne_zero (by omega), sub_zero]
+    change (C a * X ^ n - C b).coeff n = a
+    rw [coeff_sub, coeff_C_mul_X_pow, coeff_C_of_ne_zero (by omega), sub_zero]
     simp only [↓reduceIte]
   have hfL_deg : fL.natDegree = n := by
     rw [natDegree_map_eq_of_injective (algebraMap K L).injective, hf_deg]
@@ -154,12 +158,12 @@ private lemma exists_injective_roots_C_mul_X_pow_sub_C {K : Type*} [Field K] [Ch
   have hcard_toFinset : fL.roots.toFinset.card = n := by
     rw [Multiset.toFinset_card_of_nodup hnodup, hcard_roots]
   let e : Fin n ≃ fL.roots.toFinset := (Finset.equivFinOfCardEq hcard_toFinset).symm
-  let η : Fin n → L := fun r ↦ (e r).1
+  let η : Fin n → L := fun r ↦ (e r).val
   have hfL_eval : ∀ t : L, fL.eval t = algebraMap K L a * t ^ n - algebraMap K L b := by
     intro t
     simp [fL, f]
   refine ⟨η, fun r₁ r₂ h ↦ e.injective (Subtype.ext h), fun r ↦ ?_, fun t ↦ ?_⟩
-  · have hmem : η r ∈ fL.roots := Multiset.mem_toFinset.mp (e r).2
+  · have hmem : η r ∈ fL.roots := Multiset.mem_toFinset.mp (e r).property
     have hroot : fL.eval (η r) = 0 := (mem_roots hfL_ne).mp hmem
     rwa [hfL_eval] at hroot
   · rw [← hfL_eval t, hsplits.eval_eq_prod_roots t, hfL_lc]
@@ -171,7 +175,7 @@ private lemma exists_injective_roots_C_mul_X_pow_sub_C {K : Type*} [Field K] [Ch
       conv_lhs => rw [hroots_eq]
       rfl
     rw [hprod_fin, ← Finset.prod_coe_sort fL.roots.toFinset (fun x ↦ t - x)]
-    exact (Fintype.prod_equiv e (fun r ↦ t - η r) (fun x ↦ t - x.1) fun _ ↦ rfl).symm
+    exact (Fintype.prod_equiv e (fun r ↦ t - η r) (fun x ↦ t - x.val) fun _ ↦ rfl).symm
 
 private lemma exists_pos_nat_mul_mem_ringOfIntegers_single {K : Type*} [Field K] [NumberField K]
     (x : K) : ∃ D : ℕ, 1 ≤ D ∧ ∃ r : 𝓞 K, (D : K) * x = (r : K) := by
@@ -290,7 +294,7 @@ theorem NumberField.finite_setOf_mul_pow_sub_mul_pow_eq {K : Type*} [Field K]
     have hL : (D : L) * η r₁ = (D : L) * η r₂ := by
       rw [hηtilde r₁, hηtilde r₂, h]
     exact hη_inj (mul_left_cancel₀ hDK_ne hL)
-  set θ' : Fin 3 → 𝓞 L := fun i ↦ ηtilde ⟨i.1, by omega⟩
+  set θ' : Fin 3 → 𝓞 L := fun i ↦ ηtilde ⟨i.val, by omega⟩
   have hθ'_inj : Function.Injective θ' := fun i j h ↦ by
     have hij := hηtilde_inj h
     exact Fin.ext (by simpa using congr_arg Fin.val hij)
@@ -399,11 +403,11 @@ theorem NumberField.finite_setOf_mul_pow_sub_mul_pow_eq {K : Type*} [Field K]
       have hne : ∀ i : Fin 3, xL - θ' i * yL ≠ 0 := by
         intro i h0
         apply hm₀_ne
-        exact zero_dvd_iff.mp (h0 ▸ hdvd ⟨i.1, by omega⟩)
+        exact zero_dvd_iff.mp (h0 ▸ hdvd ⟨i.val, by omega⟩)
       have hval : ∀ i : Fin 3, ∀ v ∉ (∅ : Set (HeightOneSpectrum (𝓞 L))),
           v.intValuation m₀ ≤ v.intValuation (xL - θ' i * yL) := by
         intro i v _
-        obtain ⟨w, hw⟩ := hdvd ⟨i.1, by omega⟩
+        obtain ⟨w, hw⟩ := hdvd ⟨i.val, by omega⟩
         calc v.intValuation m₀
             = v.intValuation (xL - θ' i * yL) * v.intValuation w := by rw [hw, map_mul]
           _ ≤ v.intValuation (xL - θ' i * yL) :=
@@ -599,22 +603,20 @@ private lemma finite_setOf_mul_pow_sub_mul_pow_eq_of_three_le_right {m n : ℕ} 
           rw [map_prod, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k),
             Finset.prod_eq_one hv_other, mul_one, map_mul, map_pow, hv_B', one_mul] at hvp
           exact hvp
-        let uy : Kˣ := Units.mk0 ((y : 𝓞 K) : K)
-          (RingOfIntegers.coe_ne_zero_iff.mpr (Int.cast_ne_zero.mpr hy0))
-        have hvalK : v.valuation K (u k : K) = v.valuation K (uy : K) ^ n := by
+        have hvalK : v.valuation K (u k : K) = v.valuation K ((y : 𝓞 K) : K) ^ n := by
           calc v.valuation K (u k : K)
               = v.intValuation ((z : 𝓞 K) - θ k) := v.valuation_of_algebraMap _
             _ = v.intValuation (y : 𝓞 K) ^ n := hval_prod
             _ = v.valuation K ((y : 𝓞 K) : K) ^ n := by rw [v.valuation_of_algebraMap]
-        exact HeightOneSpectrum.dvd_toAdd_valuationOfNeZero v hvalK
+        rw [hvalK, WithZero.log_pow, nsmul_eq_mul]
+        exact dvd_mul_right _ _
       · have hv_1 : v.intValuation ((z : 𝓞 K) - θ k) = 1 :=
           (HeightOneSpectrum.intValuation_eq_one_iff_mem_primeCompl v _).mpr hvk
-        have hvalK : v.valuation K (u k : K) = v.valuation K ((1 : Kˣ) : K) ^ n := by
-          rw [Units.val_one, map_one, one_pow]
+        have hvalK : v.valuation K (u k : K) = 1 := by
           calc v.valuation K (u k : K)
               = v.intValuation ((z : 𝓞 K) - θ k) := v.valuation_of_algebraMap _
             _ = 1 := hv_1
-        exact HeightOneSpectrum.dvd_toAdd_valuationOfNeZero v hvalK
+        simp [hvalK]
     let s₀ : selmerGroup (R := 𝓞 K) (K := K) (S := P) (n := n) :=
       ⟨QuotientGroup.mk (u k₀), hsel k₀⟩
     let s₁ : selmerGroup (R := 𝓞 K) (K := K) (S := P) (n := n) :=

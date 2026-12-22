@@ -5,7 +5,6 @@ public import TauCeti.NumberTheory.EffectiveBounds.Regulator
 public import TauCeti.NumberTheory.NumberField.Units.Regulator.Height
 public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.Card
 
-import PaperLib.NumberTheory.Cyclotomic.Evaluation
 import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
@@ -103,11 +102,77 @@ variable (K : Type*) [Field K] [NumberField K]
 theorem two_le_torsionOrder : 2 ≤ torsionOrder K :=
   Nat.le_of_dvd (torsionOrder_pos K) (even_iff_two_dvd.mp (even_torsionOrder K))
 
+private lemma le_totient_sq_of_odd : ∀ m : ℕ, Odd m → m ≤ m.totient ^ 2 := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    intro hm
+    by_cases hm1 : m = 1
+    · simp [hm1]
+    have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+    set p : ℕ := m.minFac
+    have hp : p.Prime := Nat.minFac_prime hm1
+    have hp_dvd : p ∣ m := Nat.minFac_dvd m
+    have hp_odd : Odd p := hm.of_dvd_nat hp_dvd
+    have hp3 : 3 ≤ p := by
+      have h2 := hp.two_le
+      obtain ⟨c, hc⟩ := hp_odd
+      omega
+    set k : ℕ := m.factorization p
+    have hk_pos : 0 < k := hp.factorization_pos_of_dvd hm0 hp_dvd
+    set a : ℕ := p ^ k
+    set b : ℕ := m / p ^ k
+    have hab : a * b = m := Nat.ordProj_mul_ordCompl_eq_self m p
+    have hcop : Nat.Coprime a b := (Nat.coprime_ordCompl hp hm0).pow_left k
+    have hb_odd : Odd b := hm.of_dvd_nat ⟨a, by rw [mul_comm, hab]⟩
+    have ha_gt : 1 < a := one_lt_pow₀ hp.one_lt hk_pos.ne'
+    have hb_pos : 0 < b := Nat.pos_of_ne_zero fun hb0 ↦ hm0 (by rw [← hab, hb0, mul_zero])
+    have hb_lt : b < m := by nlinarith
+    have hb_le : b ≤ b.totient ^ 2 := ih b hb_lt hb_odd
+    have ha_le : a ≤ a.totient ^ 2 := by
+      change p ^ k ≤ (p ^ k).totient ^ 2
+      rw [Nat.totient_prime_pow hp hk_pos, mul_pow, ← pow_mul]
+      have hpow : p ^ (k - 1) ≤ p ^ ((k - 1) * 2) := Nat.pow_le_pow_right hp.pos (by omega)
+      have hp_sq : p ≤ (p - 1) ^ 2 := by
+        have hpm : 2 ≤ p - 1 := by omega
+        have hpm2 : p = (p - 1) + 1 := by omega
+        nlinarith
+      calc p ^ k = p ^ (k - 1) * p := by rw [← pow_succ, Nat.sub_add_cancel hk_pos]
+        _ ≤ p ^ ((k - 1) * 2) * (p - 1) ^ 2 := Nat.mul_le_mul hpow hp_sq
+    calc m = a * b := hab.symm
+      _ ≤ a.totient ^ 2 * b.totient ^ 2 := Nat.mul_le_mul ha_le hb_le
+      _ = (a.totient * b.totient) ^ 2 := (mul_pow _ _ _).symm
+      _ = m.totient ^ 2 := by rw [← Nat.totient_mul hcop, hab]
+
+private lemma le_two_mul_totient_sq (n : ℕ) : n ≤ 2 * n.totient ^ 2 := by
+  by_cases hn0 : n = 0
+  · simp [hn0]
+  set k : ℕ := n.factorization 2
+  set a : ℕ := 2 ^ k
+  set b : ℕ := n / 2 ^ k
+  have hab : a * b = n := Nat.ordProj_mul_ordCompl_eq_self n 2
+  have hcop : Nat.Coprime a b := (Nat.coprime_ordCompl Nat.prime_two hn0).pow_left k
+  have hb_odd : Odd b := Nat.odd_iff.mpr (by
+    have hndvd : ¬ 2 ∣ b := Nat.not_dvd_ordCompl Nat.prime_two hn0
+    omega)
+  have ha_le : a ≤ 2 * a.totient ^ 2 := by
+    change 2 ^ k ≤ 2 * (2 ^ k).totient ^ 2
+    rcases k with _ | k
+    · norm_num
+    · rw [Nat.totient_prime_pow_succ Nat.prime_two k, show 2 - 1 = 1 from rfl, mul_one,
+        ← pow_mul, ← pow_succ']
+      exact Nat.pow_le_pow_right (by omega) (by omega)
+  have hb_le : b ≤ b.totient ^ 2 := le_totient_sq_of_odd b hb_odd
+  calc n = a * b := hab.symm
+    _ ≤ (2 * a.totient ^ 2) * b.totient ^ 2 := Nat.mul_le_mul ha_le hb_le
+    _ = 2 * (a.totient * b.totient) ^ 2 := by ring
+    _ = 2 * n.totient ^ 2 := by rw [← Nat.totient_mul hcop, hab]
+
 /-- Explicit degree-only upper bound on the torsion order of a number field:
 `torsionOrder K ≤ 2 * (Module.finrank ℚ K) ^ 2`. -/
 theorem torsionOrder_le_two_mul_finrank_sq :
     torsionOrder K ≤ 2 * Module.finrank ℚ K ^ 2 :=
-  (Nat.le_two_mul_totient_sq (torsionOrder K)).trans <|
+  (le_two_mul_totient_sq (torsionOrder K)).trans <|
     Nat.mul_le_mul_left 2 (Nat.pow_le_pow_left totient_torsionOrder_le_finrank 2)
 
 end TorsionOrderBounds
@@ -204,8 +269,12 @@ theorem sClassNumber_eq_one_of_minkowski_subset {S : Set (HeightOneSpectrum (�
     (hS : {v : HeightOneSpectrum (𝓞 K) | (Ideal.absNorm v.asIdeal : ℝ) ≤ B} ⊆ S) :
     sClassNumber K S = 1 := by
   rw [sClassNumber_eq_one_iff]
+  have hB' : TauCeti.NumberField.minkowskiClassBound K ≤ B := by
+    rw [TauCeti.NumberField.minkowskiClassBound_def, TauCeti.NumberField.minkowskiConstant_def,
+      mul_assoc]
+    exact hB
   exact top_unique <|
-    TauCeti.NumberField.closure_classGroupMk_image_absNorm_le_eq_top K hB ▸
+    TauCeti.NumberField.closure_classGroupMk_image_absNorm_le_eq_top K hB' ▸
       Subgroup.closure_mono (Set.image_mono hS)
 
 end SClassNumber

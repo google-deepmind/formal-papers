@@ -48,6 +48,11 @@ with their conditional asymptotic consequences.
   `SimpleGraph.AndrasfaiRamseyTuranConjecture.tendsto_andrasfaiDensity`,
   `SimpleGraph.ramseyTuranNumber_three_five_two`:
   open Ramsey–Turán conjectures, conditional density consequences, and `ex_3(5, 2) = 5`.
+
+## References
+
+* Tomasz Łuczak, Joanna Polcyn, Christian Reiher, *On the Ramsey-Turán density of triangles*,
+  arXiv:2001.11474 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,7 +336,7 @@ theorem andrasfaiQuad_le_ramseyTuranNumber_three {k n s : ℕ} (hk : 2 ≤ k)
   have hcard_B : Fintype.card (Σ u : Fin N, Fin (w u)) = n := by
     have hsum : ∑ u : Fin N, w u = 3 * a + (3 * k - 4) * b := by
       dsimp [w]; rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, hc_in, hcard_S₀c]
-      simp [smul_eq_mul]
+      simp
     have hZ : ((3 * a + (3 * k - 4) * b : ℕ) : ℤ) = n := by
       push_cast; rw [Nat.cast_sub (by omega : 4 ≤ 3 * k), ha_eq, hb_eq]; dsimp [a_Z]; ring
     simp only [Fintype.card_sigma, Fintype.card_fin, hsum]; exact_mod_cast hZ

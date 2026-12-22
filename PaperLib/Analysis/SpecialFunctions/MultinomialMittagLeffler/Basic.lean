@@ -41,6 +41,12 @@ nonnegativity via Pick/Stieltjes/Bernstein theory and Lerch uniqueness).
   `Real.integral_exp_neg_mul_multinomialMittagLefflerKernel`,
   `Real.isCompletelyMonotoneOnIoi_multinomialMittagLefflerKernel`,
   `Real.multinomialMittagLefflerKernel_nonneg`, `Real.multinomialMittagLeffler_neg_rpow_nonneg`.
+
+## References
+
+* Natalia Kopteva, Martin Stynes, *A posteriori error analysis for variable-coefficient
+  multiterm time-fractional subdiffusion equations*, arXiv:2202.13357 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,16 +325,16 @@ theorem summable_norm_multinomialMittagLeffler_tuple {m : ℕ} {β : Fin m → �
     Summable fun κ : Fin m → ℕ ↦ ‖((Nat.multinomial Finset.univ κ : ℝ) * (∏ j, s j ^ κ j)) /
       Real.Gamma (β₀ + ∑ j, β j * (κ j : ℝ))‖ := by
   have hlayer : Summable fun k : ℕ ↦
-      ∑' κ : Finset.Nat.antidiagonalTuple m k, ‖mmlTerm β β₀ s κ.1‖ := by
+      ∑' κ : Finset.Nat.antidiagonalTuple m k, ‖mmlTerm β β₀ s κ.val‖ := by
     refine Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _)
       (fun k ↦ ?_) (summable_mmlLayerBound hβ β₀ (norm_nonneg s))
     rw [tsum_fintype, Finset.sum_coe_sort_eq_attach]
-    change ∑ κ ∈ (Finset.Nat.antidiagonalTuple m k).attach, ‖mmlTerm β β₀ s κ.1‖ ≤ _
+    change ∑ κ ∈ (Finset.Nat.antidiagonalTuple m k).attach, ‖mmlTerm β β₀ s κ.val‖ ≤ _
     rw [Finset.sum_attach (Finset.Nat.antidiagonalTuple m k) (fun κ ↦ ‖mmlTerm β β₀ s κ‖)]
     exact Finset.sum_le_sum fun _ hκ ↦ norm_mmlTerm_le β β₀ (fun j ↦ by
       simpa using norm_le_pi_norm s j) hκ
   have hsig : Summable fun x : (Σ k : ℕ, Finset.Nat.antidiagonalTuple m k) ↦
-      ‖mmlTerm β β₀ s x.2.1‖ :=
+      ‖mmlTerm β β₀ s x.2.val‖ :=
     (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).mpr
       ⟨fun _ ↦ (hasSum_fintype _).summable, hlayer⟩
   exact ((Finset.Nat.sigmaAntidiagonalTupleEquivTuple m).symm.summable_iff).mpr
@@ -349,15 +355,16 @@ theorem hasSum_multinomialMittagLeffler_tuple {m : ℕ} {β : Fin m → ℝ}
       Real.Gamma (β₀ + ∑ j, β j * (κ j : ℝ))) (multinomialMittagLeffler β β₀ s) := by
   have hsum := summable_multinomialMittagLeffler_tuple hβ β₀ s
   refine hsum.hasSum_iff.mpr ?_
-  have hsig : Summable fun x : (Σ k : ℕ, Finset.Nat.antidiagonalTuple m k) ↦ mmlTerm β β₀ s x.2.1 :=
+  have hsig : Summable fun x :
+      (Σ k : ℕ, Finset.Nat.antidiagonalTuple m k) ↦ mmlTerm β β₀ s x.2.val :=
     (Finset.Nat.sigmaAntidiagonalTupleEquivTuple m).summable_iff.mpr hsum
   rw [← (Finset.Nat.sigmaAntidiagonalTupleEquivTuple m).tsum_eq
       (fun κ ↦ ((Nat.multinomial Finset.univ κ : ℝ) * (∏ j, s j ^ κ j)) /
         Real.Gamma (β₀ + ∑ j, β j * (κ j : ℝ)))]
-  change ∑' x : (Σ k : ℕ, Finset.Nat.antidiagonalTuple m k), mmlTerm β β₀ s x.2.1 = _
+  change ∑' x : (Σ k : ℕ, Finset.Nat.antidiagonalTuple m k), mmlTerm β β₀ s x.2.val = _
   rw [hsig.tsum_sigma' (fun _ ↦ (hasSum_fintype _).summable), multinomialMittagLeffler_def]
   congr 1; ext k; rw [tsum_fintype, Finset.sum_coe_sort_eq_attach]
-  change ∑ κ ∈ (Finset.Nat.antidiagonalTuple m k).attach, mmlTerm β β₀ s κ.1 = _
+  change ∑ κ ∈ (Finset.Nat.antidiagonalTuple m k).attach, mmlTerm β β₀ s κ.val = _
   rw [Finset.sum_attach (Finset.Nat.antidiagonalTuple m k) (fun κ ↦ mmlTerm β β₀ s κ)]; rfl
 
 /-- Global continuity of `Real.multinomialMittagLeffler β β₀` in $s \in \mathbb{R}^m$ whenever

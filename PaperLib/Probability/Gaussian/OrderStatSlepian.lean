@@ -43,6 +43,12 @@ its derivative bounds and limit lemmas for downstream quantitative Gaussian comp
   the `r`-th largest order statistics of Gaussian arrays with independent columns.
 * `ProbabilityTheory.slepian_le`, `ProbabilityTheory.slepian_le_of_hasGaussianLaw`: classical
   Slepian's lemma for centered unit-variance multivariate Gaussian vectors.
+
+## References
+
+* Zhijun Ning, Zhongquan Tan, *The asymptotic relation between the first crossing point and the
+  last exit time of Gaussian order statistics sequences*, arXiv:2303.01088 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -944,17 +950,21 @@ private lemma hasLaw_toLp_of_hasGaussianLaw {Ω ι : Type*} [MeasurableSpace Ω]
       ∀ a b, S a b = cov[fun ω ↦ X ω a, fun ω ↦ X ω b; P] := by
   intro W S
   have hW : HasGaussianLaw W P := hX.toLp_pi 2
-  obtain ⟨hW_law, hS⟩ := hW.hasLaw_multivariateGaussian
+  have : IsProbabilityMeasure P := hW.isProbabilityMeasure
   have hzero : ∫ ω, W ω ∂P = 0 := by
     ext a
     have hproj := (EuclideanSpace.proj (𝕜 := ℝ) a).integral_comp_comm hW.integrable
     simpa [W, hmean a] using hproj.symm
-  rw [hzero] at hW_law
+  have hcross : TauCeti.HasCrossCov P W W S :=
+    TauCeti.hasCrossCov_iff.mpr (TauCeti.covariance_inner_eq_inner_covMatrix_map hW.memLp_two)
+  have hW_law : HasLaw W (multivariateGaussian 0 S) P :=
+    hW.hasLaw_multivariateGaussian hzero hcross
+  have hS : S.PosSemidef := hcross.posSemidef hW.memLp_two
   refine ⟨hW_law, hS, fun a b ↦ ?_⟩
   dsimp only [S]
-  rw [← covariance_eval_multivariateGaussian hS, ← hW_law.map_eq,
+  rw [TauCeti.covMatrix_apply,
     covariance_map_fun (PiLp.continuous_apply 2 _ a).aestronglyMeasurable
-      (PiLp.continuous_apply 2 _ b).aestronglyMeasurable hW_law.aemeasurable]
+      (PiLp.continuous_apply 2 _ b).aestronglyMeasurable hW.aemeasurable]
 
 /-- Covariance-matrix representation for the joint distribution of the `r`-th largest row order
 statistics of a centered Gaussian array `X : Ω → Fin n → Fin d → ℝ` on an arbitrary probability

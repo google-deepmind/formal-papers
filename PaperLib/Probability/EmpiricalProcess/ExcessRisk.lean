@@ -9,7 +9,11 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Kernel.Composition.ParallelComp
 import Mathlib.Probability.Kernel.Disintegration.Integral
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
+import TauCeti.Probability.Moments.Bernstein.Freedman
+import TauCeti.Probability.Moments.Bernstein.Maximal
+import TauCeti.Probability.Moments.Bernstein.Moment
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Squared-Loss Excess Risk, Pollard $L^1$-Covering Tail, and Györfi Relative Concentration
@@ -26,7 +30,12 @@ concentration, and `[Nontrivial]` $\mathbb{R}$ witnesses.
 - `measureReal_empiricalSupDiscrepancy_gt_le_of_internalLpCoveringNumber`,
   `measureReal_sqRisk_excess_gt_le_gyorfi`, `measureReal_forall_sqRisk_excess_le_ge_gyorfi`.
 - `exists_nontrivial_sqRisk_excess_witness`, `exists_nontrivial_pollard_l1_covering_witness`,
-  `exists_nontrivial_gyorfi_relative_concentration_witness`. -/
+  `exists_nontrivial_gyorfi_relative_concentration_witness`.
+
+## References
+
+* Shao-Bo Lin, Kaidong Wang, Yao Wang, Ding-Xuan Zhou, *Universal Consistency of Deep
+  Convolutional Neural Networks*, arXiv:2106.12498 (2022) (source licensed under CC BY 4.0). -/
 @[expose] public section
 noncomputable section
 
@@ -211,10 +220,6 @@ private lemma ae_rademacherPi_eq_pm_one (m : ℕ) :
     ∀ᵐ σ ∂rademacherPi m, ∀ i : Fin m, σ i = 1 ∨ σ i = -1 := ae_all_iff.mpr fun i ↦
   TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
     ((measurePreserving_eval (fun _ : Fin m ↦ TauCeti.Probability.rademacherMeasure) i).map_eq)
-private lemma hasSubgaussianMGF_mono {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {X : Ω → ℝ} {c₁ c₂ : ℝ≥0} (h : HasSubgaussianMGF X c₁ μ) (hle : c₁ ≤ c₂) :
-    HasSubgaussianMGF X c₂ μ :=
-  ⟨h.integrable_exp_mul, fun t ↦ (h.mgf_le t).trans (Real.exp_le_exp.mpr (by gcongr))⟩
 
 private lemma rademacherPi_abs_sum_gt_le {m : ℕ} (w : Fin m → ℝ) {v t : ℝ} (hv : 0 < v)
     (hw : ∑ i : Fin m, w i ^ 2 ≤ v) (ht : 0 ≤ t) :
@@ -231,7 +236,7 @@ private lemma rademacherPi_abs_sum_gt_le {m : ℕ} (w : Fin m → ℝ) {v t : �
       TauCeti.Probability.rademacherMeasure) i).map_eq ▸ hasSubgaussianMGF_id_rademacherMeasure)
       ).const_mul (w i)
   let c_top : ℝ≥0 := ⟨v, hv.le⟩
-  have hsum := hasSubgaussianMGF_mono (HasSubgaussianMGF.sum_of_iIndepFun hindep (s := Finset.univ)
+  have hsum := HasSubgaussianMGF.mono (HasSubgaussianMGF.sum_of_iIndepFun hindep (s := Finset.univ)
     fun i _ ↦ hsub i) (NNReal.coe_le_coe.mp (by rw [NNReal.coe_sum]; exact hw) : ∑ i, wi i ≤ c_top)
   have hpos : {σ : Fin m → ℝ | t < |∑ i : Fin m, X i σ|} ⊆ {σ | t ≤ ∑ i : Fin m, X i σ} ∪
       {σ | t ≤ -∑ i : Fin m, X i σ} := fun σ hσ ↦
@@ -1185,7 +1190,7 @@ theorem measureReal_sqRisk_excess_gt_le_gyorfi
   have hlog14 : 2 < Real.log 14 := by
     have h1 := lt_trans Real.exp_one_lt_d9 (by norm_num : (2.7182818286 : ℝ) < 2.8)
     have h2 : Real.exp 2 < 14 := by
-      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num, exp_natCast_mul]
       exact (pow_lt_pow_left₀ h1 (Real.exp_pos _).le two_ne_zero).trans (by norm_num)
     linarith [Real.log_exp 2, Real.log_lt_log (Real.exp_pos 2) h2]
   have h_big : 428 * B ^ 2 < ε ^ 2 * αp * (m : ℝ) := by

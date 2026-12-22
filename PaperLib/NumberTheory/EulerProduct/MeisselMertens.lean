@@ -2,28 +2,40 @@ module
 
 public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.LFunctions.Mertens
+public import TauCeti.NumberTheory.Mertens.Basic
+public import TauCeti.NumberTheory.Mertens.CofinalCutoff
+public import TauCeti.NumberTheory.Mertens.EulerProductBound
+public import TauCeti.NumberTheory.Mertens.Rescaling
+public import TauCeti.NumberTheory.Mertens.ThetaTransfer
+public import TauCeti.NumberTheory.Mertens.Totient
 
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
 import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
-import TauCeti.Analysis.SpecialFunctions.LogIntegral
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.Units.Regulator.Basic
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import TauCeti.NumberTheory.SumPrimePow
 
 /-!
 # Quantitative Rational Mertens Estimates and the Meissel–Mertens Constant
 
 This module develops explicit quantitative Mertens estimates over $\mathbb{Q}$, the prime
-reciprocal summatory function, classical prime logarithmic defects, the Meissel–Mertens constant,
-and its Euler–Mascheroni closed form:
+reciprocal summatory function, classical prime logarithmic defects, and the connection between
+`TauCeti.meisselMertensConstant` (aliased as `EulerProduct.meisselMertensConstant`) and its
+limit and Euler–Mascheroni characterizations:
 * summability of prime reciprocal squares and the explicit tail bound
   $\sum_{p > x} 1 / p^2 \le \frac{4 \log 4}{x \log x}$ for $x > e$;
 * the explicit first Mertens estimate $\bigl|\sum_{p \le \lfloor x \rfloor} \frac{\log p}{p} -
   \log x\bigr| \le 7$ for $x \ge 2$;
 * `EulerProduct.mertensSecondSum`, `EulerProduct.primeLogDefect`, and
-  `EulerProduct.meisselMertensConstant`, identified with `TauCeti.LFunctions.mertensConstant ℚ`;
+  `EulerProduct.meisselMertensConstant` (an alias for `TauCeti.meisselMertensConstant`),
+  identified with `TauCeti.LFunctions.mertensConstant ℚ`;
 * the refined second Mertens estimate $\bigl|M_2(x) - \log\log x - B\bigr| \le \frac{15}{\log x}$
   for $x \ge 2$ and limit $M_2(x) - \log\log x \to B$;
 * `NumberField.dedekindZeta_residue ℚ = 1` and the Euler–Mascheroni identity
@@ -44,7 +56,7 @@ and its Euler–Mascheroni closed form:
   `EulerProduct.meisselMertensConstant_add_tsum_primeLogDefect`
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset MeasureTheory
 open scoped ArithmeticFunction NumberField Topology
@@ -421,7 +433,7 @@ end MertensFirstEstimate
 section MeisselMertensDefs
 
 /-- The prime reciprocal summatory function `M₂(x) = ∑_{p ≤ ⌊x⌋₊} 1 / p`. -/
-noncomputable def mertensSecondSum (x : ℝ) : ℝ :=
+@[expose] noncomputable def mertensSecondSum (x : ℝ) : ℝ :=
   ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 / (p : ℝ))
 
 /-- Function-level defining equation for `EulerProduct.mertensSecondSum`. -/
@@ -464,7 +476,7 @@ theorem mertensSecondSum_two : mertensSecondSum 2 = 1 / 2 := by
 
 /-- The classical prime logarithmic defect `d_p = -log(1 - 1 / p) - 1 / p` for prime `p`,
 extended by `0` on non-primes. -/
-noncomputable def primeLogDefect (p : ℕ) : ℝ :=
+@[expose] noncomputable def primeLogDefect (p : ℕ) : ℝ :=
   if p.Prime then -Real.log (1 - 1 / (p : ℝ)) - 1 / (p : ℝ) else 0
 
 /-- Defining equation for `EulerProduct.primeLogDefect`. -/
@@ -521,48 +533,26 @@ theorem summable_primeLogDefect : Summable primeLogDefect := by
       _ = 1 / (p : ℝ) ^ 2 := one_div_pow _ 2
   · rw [primeLogDefect_apply_of_not_prime hp, ite_eq_right hp]
 
-/-- The **Meissel–Mertens constant** `B = lim_{x → ∞} (M₂(x) - log (log x))`. -/
-noncomputable def meisselMertensConstant : ℝ :=
-  limUnder atTop (fun x : ℝ ↦ mertensSecondSum x - Real.log (Real.log x))
+/-- The **Meissel–Mertens constant** `B = γ + ∑_p (log (1 - p⁻¹) + p⁻¹)`, aliased to
+`TauCeti.meisselMertensConstant` (which equals `lim_{x → ∞} (M₂(x) - log (log x))` and
+`TauCeti.LFunctions.mertensConstant ℚ`). -/
+noncomputable abbrev meisselMertensConstant : ℝ :=
+  TauCeti.meisselMertensConstant
 
-/-- Defining equation for `EulerProduct.meisselMertensConstant`. -/
+/-- Limit characterization of `EulerProduct.meisselMertensConstant`. -/
 lemma meisselMertensConstant_def :
     meisselMertensConstant =
-      limUnder atTop (fun x : ℝ ↦ mertensSecondSum x - Real.log (Real.log x)) := rfl
-
-private lemma image_natGenerator_primesLE_rat (x : ℝ) :
-    (TauCeti.primesLE ℚ x).image Rat.HeightOneSpectrum.natGenerator = Nat.primesLE ⌊x⌋₊ := by
-  ext p
-  simp only [mem_image, TauCeti.mem_normLE, Nat.mem_primesLE]
-  refine ⟨fun ⟨v, hv, hgen⟩ ↦ ?_, fun ⟨hp_le, hp⟩ ↦ ?_⟩
-  · subst hgen
-    rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at hv
-    exact ⟨Nat.le_floor hv, Rat.HeightOneSpectrum.prime_natGenerator v⟩
-  · have hp2 : 2 ≤ p := hp.two_le
-    have hx0 : 0 ≤ x := by
-      by_contra! hneg; rw [Nat.floor_of_nonpos hneg.le] at hp_le; omega
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
-    exact ⟨v, hv ▸ (Nat.cast_le.mpr hp_le).trans (Nat.floor_le hx0),
-      Rat.HeightOneSpectrum.absNorm_asIdeal v ▸ hv⟩
-
-private lemma mertensSecondSum_eq_primeSummatory_rat (x : ℝ) :
-    mertensSecondSum x =
-      TauCeti.primeSummatory ℚ (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x := by
-  have hinj : Function.Injective (Rat.HeightOneSpectrum.natGenerator (R := 𝓞 ℚ)) :=
-    fun v w h ↦ IsDedekindDomain.HeightOneSpectrum.ext <| by
-      rw [Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator,
-        Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, h]
-  rw [mertensSecondSum_eq, ← image_natGenerator_primesLE_rat x,
-    sum_image (fun v _ w _ h ↦ hinj h), TauCeti.primeSummatory_apply]
-  exact sum_congr rfl fun v _ ↦ by rw [Rat.HeightOneSpectrum.absNorm_asIdeal, one_div]
+      limUnder atTop (fun x : ℝ ↦ mertensSecondSum x - Real.log (Real.log x)) := by
+  have hlim : Tendsto (fun x : ℝ ↦ mertensSecondSum x - Real.log (Real.log x))
+      atTop (𝓝 meisselMertensConstant) := by
+    simpa only [mertensSecondSum_eq, one_div] using TauCeti.tendsto_sum_primesLE_inv_sub_log_log
+  exact hlim.limUnder_eq.symm
 
 /-- The classical Meissel–Mertens constant coincides with the rational specialization
 `TauCeti.LFunctions.mertensConstant ℚ` of the number-field Mertens constant. -/
 theorem meisselMertensConstant_eq_tauCeti_mertensConstant_rat :
-    meisselMertensConstant = TauCeti.LFunctions.mertensConstant ℚ := by
-  have hlim := (TauCeti.LFunctions.tendsto_primeSummatory_inv_absNorm_sub_log_log ℚ).congr
-    fun x ↦ by rw [← mertensSecondSum_eq_primeSummatory_rat]
-  rw [meisselMertensConstant_def, hlim.limUnder_eq]
+    meisselMertensConstant = TauCeti.LFunctions.mertensConstant ℚ :=
+  TauCeti.mertensConstant_rat.symm
 
 end MeisselMertensDefs
 
@@ -712,31 +702,16 @@ end MertensSecondRefined
 section EulerMascheroniFormula
 
 /-- The Dedekind zeta function of `ℚ` has residue `1` at `s = 1`. -/
-theorem dedekindZeta_residue_rat : NumberField.dedekindZeta_residue ℚ = 1 := by
-  have hfin : Module.finrank ℚ ℚ = 1 := Module.finrank_self ℚ
-  rw [NumberField.dedekindZeta_residue_def,
-    NumberField.InfinitePlace.nrRealPlaces_eq_one_of_finrank_eq_one hfin,
-    NumberField.InfinitePlace.nrComplexPlaces_eq_zero_of_finrank_eq_one hfin,
-    NumberField.Units.regulator_rat_eq_one, Rat.classNumber_eq,
-    NumberField.Units.torsionOrder_eq_two_of_odd_finrank (by rw [hfin]; exact odd_one),
-    Rat.numberField_discr]
-  norm_num
+theorem dedekindZeta_residue_rat : NumberField.dedekindZeta_residue ℚ = 1 :=
+  TauCeti.dedekindZeta_residue_rat
 
 /-- Closed-form expression for the Meissel–Mertens constant over `Nat.Primes` in terms of
 the Euler–Mascheroni constant:
 `meisselMertensConstant = γ + ∑' p : Nat.Primes, (log (1 - p⁻¹) + p⁻¹)`. -/
 theorem meisselMertensConstant_eq_eulerMascheroni_add_tsum :
     meisselMertensConstant = Real.eulerMascheroniConstant +
-      ∑' p : Nat.Primes, (Real.log (1 - ((p : ℕ) : ℝ)⁻¹) + ((p : ℕ) : ℝ)⁻¹) := by
-  rw [meisselMertensConstant_eq_tauCeti_mertensConstant_rat,
-    TauCeti.LFunctions.mertensConstant_eq ℚ, dedekindZeta_residue_rat, Real.log_one, add_zero]
-  congr 1
-  rw [← (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).tsum_eq]
-  refine tsum_congr fun v ↦ ?_
-  have hnorm : (((Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes) : ℕ) : ℝ) =
-      (Ideal.absNorm v.asIdeal : ℝ) := by
-    rw [Rat.HeightOneSpectrum.absNorm_asIdeal]; rfl
-  rw [hnorm]
+      ∑' p : Nat.Primes, (Real.log (1 - ((p : ℕ) : ℝ)⁻¹) + ((p : ℕ) : ℝ)⁻¹) :=
+  TauCeti.meisselMertensConstant_def
 
 /-- **Euler–Mascheroni identity for the Meissel–Mertens constant**:
 `meisselMertensConstant + ∑' p : ℕ, primeLogDefect p = Real.eulerMascheroniConstant`. -/

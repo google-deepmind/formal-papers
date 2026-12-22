@@ -66,6 +66,11 @@ band-limitedness to uniform derivative bounds and iterated finite-difference shr
   `MeasureTheory.IsBandLimited.norm_sum_choose_sample_le`
 * `MeasureTheory.norm_iteratedBwdDiff_sinc_le`,
   `Complex.exists_exp_type_deriv_attains_sigma_pow`
+
+## References
+
+* Gal Shtendel, Ayush Bhandari, *Unlimited Sampling of Multiband Signals: Single-Channel
+  Acquisition and Recovery*, arXiv:2510.27110 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,7 +347,7 @@ theorem norm_iteratedDeriv_le_of_exp_type
       have hfac : (N.factorial : ℝ) ≤ (N : ℝ) ^ N := by
         exact_mod_cast Nat.factorial_le_pow N
       have hexpN : Real.exp (N : ℝ) = Real.exp 1 ^ N := by
-        rw [← Real.exp_nat_mul, mul_one]
+        rw [← Real.exp_natCast_mul, mul_one]
       calc ‖iteratedDeriv N F (x : ℂ)‖
           ≤ (N.factorial : ℝ) * (M * Real.exp (N : ℝ)) / R ^ N := h_cauchy
         _ ≤ (N : ℝ) ^ N * (M * (Real.exp 1 ^ N)) / ((N : ℝ) ^ N / σ ^ N) := by

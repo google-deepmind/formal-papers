@@ -68,6 +68,12 @@ $\mathbb{R} \times \mathbb{R}$ and `EuclideanSpace ℝ (Fin 2)`):
   `ProbabilityTheory.not_convexOn_neg_log_cdf_gaussianReal_sub_univ`,
   `ProbabilityTheory.not_convexOn_logGaussianCDF`: non-vacuity and sign/domain sharpness
   witnesses.
+
+## References
+
+* Evgeny Yu. Panov, *On the structure of entropy solutions to the Riemann problem for a
+  degenerate nonlinear parabolic equation*, arXiv:2301.13292 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

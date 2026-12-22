@@ -44,6 +44,11 @@ derivatives.
   differentiability, partial derivatives with respect to $z$ and $a$, and composite chain rule.
 * `Real.lerchPhi_zero_one_two`, `Real.lerchPhi_half_zero_one`,
   `Real.lerchPhi_neg_one_one_one_pos`: concrete evaluation and positivity witnesses.
+
+## References
+
+* Aamir Mahmood, *Average Finite-Blocklength Packet Error Rate over Nakagami-$m$ Fading via a
+  Logistic--Lerch Approximation*, arXiv:2608.21564 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

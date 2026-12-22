@@ -46,6 +46,11 @@ Starting from the exact Robinson--Schensted and conjugate beta-number identity i
   for `k = 2`.
 - `Equiv.Perm.regev_increasingPerm_asymptotic`: Regev's asymptotic for all `k ≥ 2`.
 - `Equiv.Perm.regev_increasingPerm_asymptotic_even`: integer-power version for even `k > 2`.
+
+## References
+
+* Miklós Bóna, *Long increasing subsequences and non-algebraicity*, arXiv:2310.13649 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ private theorem prod_fin_lt_const (d : ℕ) (c : ℝ) :
         have hval := congrArg Fin.val hab
         simp at hval
         omega)
-      (fun t _ ↦ ⟨⟨(i : ℕ) + 1 + t.1, by
+      (fun t _ ↦ ⟨⟨(i : ℕ) + 1 + t.val, by
           have ht_lt := t.isLt
           have hi_lt := i.isLt
           omega⟩,
@@ -146,7 +151,7 @@ private theorem prod_fin_lt_const (d : ℕ) (c : ℝ) :
 
 private theorem sum_fin_sub_one {M : Type*} [AddCommMonoid M] {d : ℕ} (hd : 1 ≤ d)
     (f : Fin d → M) :
-    (∑ j : Fin (d - 1), f ⟨j.1, by omega⟩) + f ⟨d - 1, by omega⟩ = ∑ i : Fin d, f i := by
+    (∑ j : Fin (d - 1), f ⟨j.val, by omega⟩) + f ⟨d - 1, by omega⟩ = ∑ i : Fin d, f i := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hd
   rw [Fin.sum_univ_castSucc]
   rfl
@@ -462,7 +467,7 @@ private theorem tail_sum_tendsto_zero {d : ℕ} (hd : 2 ≤ d) :
             ≤ (4 * Real.sqrt M * Real.exp (-((M : ℝ) / (8 * (d : ℝ) ^ 2)))) ^ 2 :=
               pow_le_pow_left₀ hmult.1 hmult.2 2
           _ = 16 * (M : ℝ) * Real.exp (-(1 / (4 * (d : ℝ) ^ 2)) * M) := by
-              rw [mul_pow, mul_pow, Real.sq_sqrt hM_pos.le, ← Real.exp_nat_mul]
+              rw [mul_pow, mul_pow, Real.sq_sqrt hM_pos.le, ← exp_natCast_mul]
               congr 1
               · ring
               · congr 1; push_cast; ring
@@ -568,8 +573,8 @@ private theorem tail_sum_tendsto_zero {d : ℕ} (hd : 2 ≤ d) :
 
 private noncomputable def betaBox (d M : ℕ) (β : Fin d → ℕ) : Set (Fin (d - 1) → ℝ) :=
   Set.pi (_root_.Set.univ : Set (Fin (d - 1))) fun j : Fin (d - 1) ↦
-    Set.Ico (((β ⟨j.1, by omega⟩ : ℝ) - (M : ℝ) / d) / Real.sqrt M)
-      (((β ⟨j.1, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M)
+    Set.Ico (((β ⟨j.val, by omega⟩ : ℝ) - (M : ℝ) / d) / Real.sqrt M)
+      (((β ⟨j.val, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M)
 
 private theorem measurableSet_betaBox (d M : ℕ) (β : Fin d → ℕ) :
     MeasurableSet (betaBox d M β) :=
@@ -581,9 +586,9 @@ private theorem volume_betaBox {d M : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (β : F
   have hM_pos : (0 : ℝ) < M := by exact_mod_cast hM
   have hsqrt_pos : 0 < Real.sqrt M := Real.sqrt_pos.mpr hM_pos
   have ha_le : (fun j : Fin (d - 1) ↦
-      ((β ⟨j.1, by omega⟩ : ℝ) - (M : ℝ) / d) / Real.sqrt M) ≤
+      ((β ⟨j.val, by omega⟩ : ℝ) - (M : ℝ) / d) / Real.sqrt M) ≤
       (fun j : Fin (d - 1) ↦
-        ((β ⟨j.1, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M) := fun j ↦ by
+        ((β ⟨j.val, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M) := fun j ↦ by
     apply div_le_div_of_nonneg_right _ hsqrt_pos.le
     linarith
   have hvol : volume (betaBox d M β) =
@@ -601,8 +606,8 @@ private theorem volume_betaBox {d M : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (β : F
     unfold betaBox
     rw [Real.volume_pi_Ico_toReal ha_le]
     have hdiff : ∀ j : Fin (d - 1),
-        ((β ⟨j.1, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M -
-          ((β ⟨j.1, by omega⟩ : ℝ) - (M : ℝ) / d) / Real.sqrt M = 1 / Real.sqrt M := fun j ↦ by
+        ((β ⟨j.val, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M -
+          ((β ⟨j.val, by omega⟩ : ℝ) - (M : ℝ) / d) / Real.sqrt M = 1 / Real.sqrt M := fun j ↦ by
       field_simp [hsqrt_pos.ne']
       ring
     simp_rw [hdiff, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
@@ -620,19 +625,19 @@ private theorem eq_latticeRoundBeta_of_mem_betaBox {d M : ℕ} (hd : 2 ≤ d) (h
   have hM_pos : (0 : ℝ) < M := by exact_mod_cast hM
   have hsqrt_pos : 0 < Real.sqrt M := Real.sqrt_pos.mpr hM_pos
   have hcoord : ∀ j : Fin (d - 1),
-      Nat.floor ((M : ℝ) / d + Real.sqrt M * y j) = β ⟨j.1, by omega⟩ := fun j ↦ by
+      Nat.floor ((M : ℝ) / d + Real.sqrt M * y j) = β ⟨j.val, by omega⟩ := fun j ↦ by
     have hj := hy j (Set.mem_univ j)
     dsimp only [Set.mem_Ico] at hj
-    have hlo : (β ⟨j.1, by omega⟩ : ℝ) ≤ (M : ℝ) / d + Real.sqrt M * y j := by
+    have hlo : (β ⟨j.val, by omega⟩ : ℝ) ≤ (M : ℝ) / d + Real.sqrt M * y j := by
       have h1 := (div_le_iff₀ hsqrt_pos).mp hj.1
       linarith
-    have hhi : (M : ℝ) / d + Real.sqrt M * y j < (β ⟨j.1, by omega⟩ : ℝ) + 1 := by
+    have hhi : (M : ℝ) / d + Real.sqrt M * y j < (β ⟨j.val, by omega⟩ : ℝ) + 1 := by
       have h2 := (lt_div_iff₀ hsqrt_pos).mp hj.2
       linarith
     exact (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg _) hlo)).mpr ⟨hlo, hhi⟩
   funext i
   by_cases hi : (i : ℕ) < d - 1
-  · simp only [Real.latticeRoundBeta_def, hi, ↓reduceDIte, hcoord ⟨i.1, hi⟩]
+  · simp only [Real.latticeRoundBeta_def, hi, ↓reduceDIte, hcoord ⟨i.val, hi⟩]
   · have hi_eq : (i : ℕ) = d - 1 := by omega
     simp only [Real.latticeRoundBeta_def, hi, ↓reduceDIte]
     have hsum_split := sum_fin_sub_one (by omega : 1 ≤ d) β
@@ -731,7 +736,7 @@ private theorem pow_mul_exp_neg_half_le (C : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     have hlin : x / (2 * C) ≤ Real.exp (x / (2 * C)) := by
       linarith [Real.add_one_le_exp (x / (2 * C))]
     have hpow := pow_le_pow_left₀ (div_nonneg hx h2C.le) hlin C
-    rw [div_pow, ← Real.exp_nat_mul] at hpow
+    rw [div_pow, ← exp_natCast_mul] at hpow
     have hexp_eq : (C : ℝ) * (x / (2 * C)) = x / 2 := by
       have hC_ne : (C : ℝ) ≠ 0 := by exact_mod_cast hC.ne'
       field_simp [hC_ne]
@@ -850,30 +855,30 @@ private theorem bulkIntegrand_le_domBound {d M : ℕ} (hd : 2 ≤ d) (hM : 1 ≤
         Real.exp (-x / 2) ≤
           Real.exp (((d - 1 : ℕ) : ℝ) / 2) * ∏ j : Fin (d - 1), Real.exp (-(y j) ^ 2 / 4) := by
       have hy_bd : ∀ j : Fin (d - 1),
-          -(z ⟨j.1, by omega⟩ ^ 2) / 2 ≤ (1 / 2 : ℝ) - (y j) ^ 2 / 4 := fun j ↦ by
+          -(z ⟨j.val, by omega⟩ ^ 2) / 2 ≤ (1 / 2 : ℝ) - (y j) ^ 2 / 4 := fun j ↦ by
         have hj := hy j (Set.mem_univ j)
         dsimp only [Set.mem_Ico] at hj
-        have hlo : z ⟨j.1, by omega⟩ ≤ y j := hj.1
-        have hhi : y j < z ⟨j.1, by omega⟩ + 1 := by
-          have hsub : ((β ⟨j.1, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M =
-              z ⟨j.1, by omega⟩ + 1 / Real.sqrt M := by
+        have hlo : z ⟨j.val, by omega⟩ ≤ y j := hj.1
+        have hhi : y j < z ⟨j.val, by omega⟩ + 1 := by
+          have hsub : ((β ⟨j.val, by omega⟩ : ℝ) + 1 - (M : ℝ) / d) / Real.sqrt M =
+              z ⟨j.val, by omega⟩ + 1 / Real.sqrt M := by
             dsimp [z]; ring
           have hinv : 1 / Real.sqrt M ≤ 1 := div_le_one_of_le₀ hsqrt1 (by positivity)
           linarith [hj.2, hsub]
-        have hdiff_sq : (y j - z ⟨j.1, by omega⟩) ^ 2 ≤ 1 := by
-          have habs : |y j - z ⟨j.1, by omega⟩| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
+        have hdiff_sq : (y j - z ⟨j.val, by omega⟩) ^ 2 ≤ 1 := by
+          have habs : |y j - z ⟨j.val, by omega⟩| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
           rw [← sq_abs]
           simpa using pow_le_pow_left₀ (abs_nonneg _) habs 2
-        nlinarith [sq_nonneg (y j - 2 * z ⟨j.1, by omega⟩)]
-      have hsum_sub : ∑ j : Fin (d - 1), z ⟨j.1, by omega⟩ ^ 2 ≤ x := by
+        nlinarith [sq_nonneg (y j - 2 * z ⟨j.val, by omega⟩)]
+      have hsum_sub : ∑ j : Fin (d - 1), z ⟨j.val, by omega⟩ ^ 2 ≤ x := by
         have hs := sum_fin_sub_one (by omega : 1 ≤ d) (fun i ↦ z i ^ 2)
         have hnn : 0 ≤ z ⟨d - 1, by omega⟩ ^ 2 := sq_nonneg _
         dsimp [x]
         linarith
       have hsum_le : -x / 2 ≤ ∑ j : Fin (d - 1), ((1 / 2 : ℝ) - (y j) ^ 2 / 4) := by
         calc -x / 2
-            ≤ -(∑ j : Fin (d - 1), z ⟨j.1, by omega⟩ ^ 2) / 2 := by linarith
-          _ = ∑ j : Fin (d - 1), (-(z ⟨j.1, by omega⟩ ^ 2) / 2) := by
+            ≤ -(∑ j : Fin (d - 1), z ⟨j.val, by omega⟩ ^ 2) / 2 := by linarith
+          _ = ∑ j : Fin (d - 1), (-(z ⟨j.val, by omega⟩ ^ 2) / 2) := by
               rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
               simp only [neg_div]
           _ ≤ ∑ j : Fin (d - 1), ((1 / 2 : ℝ) - (y j) ^ 2 / 4) :=
@@ -888,7 +893,7 @@ private theorem bulkIntegrand_le_domBound {d M : ℕ} (hd : 2 ≤ d) (hM : 1 ≤
               Real.exp (1 / 2 : ℝ) * Real.exp (-(y j) ^ 2 / 4) := fun j ↦ by
           rw [← Real.exp_add]; ring_nf
         simp_rw [hsplit, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-          Fintype.card_fin, ← Real.exp_nat_mul]
+          Fintype.card_fin, ← exp_natCast_mul]
         congr 2
         ring
       exact (Real.exp_le_exp.mpr hsum_le).trans_eq hexp_sum
@@ -997,7 +1002,7 @@ private theorem eventually_latticeRoundBeta_mem_bulk {d : ℕ} (hd : 2 ≤ d) {M
     rw [Fin.sum_univ_castSucc]
     simp only [Nat.add_sub_cancel, Real.latticeRoundBeta_def, Fin.val_castSucc, Fin.is_lt,
       ↓reduceDIte, Fin.val_last, lt_self_iff_false]
-    have hcongr : ∑ x : Fin m, ⌊(M n : ℝ) / ↑(m + 1) + Real.sqrt ↑(M n) * y ⟨x.1, x.isLt⟩⌋₊ =
+    have hcongr : ∑ x : Fin m, ⌊(M n : ℝ) / ↑(m + 1) + Real.sqrt ↑(M n) * y ⟨x.val, x.isLt⟩⌋₊ =
         ∑ j : Fin m, ⌊(M n : ℝ) / ↑(m + 1) + Real.sqrt ↑(M n) * y j⌋₊ :=
       Finset.sum_congr rfl fun _ _ ↦ rfl
     rw [hcongr]
@@ -1006,8 +1011,8 @@ private theorem eventually_latticeRoundBeta_mem_bulk {d : ℕ} (hd : 2 ≤ d) {M
     intro i
     by_cases hi : (i : ℕ) < d - 1
     · simp only [Real.latticeRoundBeta_def, hi, ↓reduceDIte]
-      have hlt := Nat.lt_floor_add_one ((M n : ℝ) / d + Real.sqrt (M n) * y ⟨i.1, hi⟩)
-      linarith [hjn ⟨i.1, hi⟩]
+      have hlt := Nat.lt_floor_add_one ((M n : ℝ) / d + Real.sqrt (M n) * y ⟨i.val, hi⟩)
+      linarith [hjn ⟨i.val, hi⟩]
     · simp only [Real.latticeRoundBeta_def, hi, ↓reduceDIte]
       rw [Nat.cast_sub hfloor_sum, Nat.cast_sum]
       have hf1 : (∑ j : Fin (d - 1), (Nat.floor ((M n : ℝ) / d + Real.sqrt (M n) * y j) : ℝ)) ≤
@@ -1025,7 +1030,7 @@ private theorem eventually_latticeRoundBeta_mem_bulk {d : ℕ} (hd : 2 ≤ d) {M
     hlow⟩, ?_⟩
   intro j _
   have hj_lt : (j : ℕ) < d - 1 := j.isLt
-  have hdef : Real.latticeRoundBeta d (M n) y ⟨j.1, by omega⟩ =
+  have hdef : Real.latticeRoundBeta d (M n) y ⟨j.val, by omega⟩ =
       Nat.floor ((M n : ℝ) / d + Real.sqrt (M n) * y j) := by
     simp only [Real.latticeRoundBeta_def, hj_lt, ↓reduceDIte]
   dsimp only [Set.mem_Ico]
@@ -1057,29 +1062,29 @@ private theorem tendsto_latticeRoundBeta_scaled_coord {d : ℕ} (hd : 2 ≤ d) {
             ((M n : ℝ) / d + Real.sqrt (M n) * y j)| ≤ 1 := fun j ↦ by
       have hj := hn.2 j (Set.mem_univ j)
       dsimp only [Set.mem_Ico] at hj
-      have hdef : Real.latticeRoundBeta d (M n) y ⟨j.1, by omega⟩ =
+      have hdef : Real.latticeRoundBeta d (M n) y ⟨j.val, by omega⟩ =
           Nat.floor ((M n : ℝ) / d + Real.sqrt (M n) * y j) := by
         have hj_lt : (j : ℕ) < d - 1 := j.isLt
         simp only [Real.latticeRoundBeta_def, hj_lt, ↓reduceDIte]
       rw [← hdef]
-      have h1 : (Real.latticeRoundBeta d (M n) y ⟨j.1, by omega⟩ : ℝ) ≤
+      have h1 : (Real.latticeRoundBeta d (M n) y ⟨j.val, by omega⟩ : ℝ) ≤
           (M n : ℝ) / d + Real.sqrt (M n) * y j := by
         linarith [(div_le_iff₀ hsqrt_pos).mp hj.1]
       have h2 : (M n : ℝ) / d + Real.sqrt (M n) * y j <
-          (Real.latticeRoundBeta d (M n) y ⟨j.1, by omega⟩ : ℝ) + 1 := by
+          (Real.latticeRoundBeta d (M n) y ⟨j.val, by omega⟩ : ℝ) + 1 := by
         linarith [(lt_div_iff₀ hsqrt_pos).mp hj.2]
       rw [abs_le]
       constructor <;> linarith
     by_cases hi : (i : ℕ) < d - 1
     · simp only [Real.latticeRoundBeta_def, Real.zeroSumExt_def, hi, ↓reduceDIte]
       have h1 : (1 : ℝ) ≤ d := by exact_mod_cast hd1
-      exact (hbox ⟨i.1, hi⟩).trans h1
+      exact (hbox ⟨i.val, hi⟩).trans h1
     · simp only [Real.latticeRoundBeta_def, Real.zeroSumExt_def, hi, ↓reduceDIte]
       have hsum_M : ∑ j : Fin (d - 1), Nat.floor ((M n : ℝ) / d + Real.sqrt (M n) * y j) ≤
           M n := by
         have hsum_all := (Finset.mem_piAntidiag.mp (Finset.mem_filter.mp hn.1).1).1
         rw [← sum_fin_sub_one hd1 (Real.latticeRoundBeta d (M n) y)] at hsum_all
-        have hcongr : ∑ j : Fin (d - 1), Real.latticeRoundBeta d (M n) y ⟨j.1, by omega⟩ =
+        have hcongr : ∑ j : Fin (d - 1), Real.latticeRoundBeta d (M n) y ⟨j.val, by omega⟩ =
             ∑ j : Fin (d - 1), Nat.floor ((M n : ℝ) / d + Real.sqrt (M n) * y j) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           have hj_lt : (j : ℕ) < d - 1 := j.isLt
@@ -1224,11 +1229,11 @@ private theorem limitIntegrand_integral_pos {d : ℕ} (hd : 2 ≤ d) :
       · have hi : (i : ℕ) < d - 1 := by omega
         simp only [Real.zeroSumExt_def, hi, hj, ↓reduceDIte]
         have hi_lt : (i : ℕ) + 1 ≤ (j : ℕ) := hij
-        have h1 := (hy_mem ⟨i.1, hi⟩).2
-        have h2 := (hy_mem ⟨j.1, hj⟩).1
-        have hcast : ((⟨i.1, hi⟩ : Fin (d - 1)) : ℝ) + 5 / 4 ≤
-            ((⟨j.1, hj⟩ : Fin (d - 1)) : ℝ) + 1 := by
-          have : ((i.1 : ℝ) + 1) ≤ (j.1 : ℝ) := by exact_mod_cast hi_lt
+        have h1 := (hy_mem ⟨i.val, hi⟩).2
+        have h2 := (hy_mem ⟨j.val, hj⟩).1
+        have hcast : ((⟨i.val, hi⟩ : Fin (d - 1)) : ℝ) + 5 / 4 ≤
+            ((⟨j.val, hj⟩ : Fin (d - 1)) : ℝ) + 1 := by
+          have : ((i.val : ℝ) + 1) ≤ (j.val : ℝ) := by exact_mod_cast hi_lt
           simpa using by linarith
         exact ne_of_lt (lt_of_lt_of_le h1 (hcast.trans h2))
       · have hi : (i : ℕ) < d - 1 := by omega
@@ -1242,7 +1247,7 @@ private theorem limitIntegrand_integral_pos {d : ℕ} (hd : 2 ≤ d) :
             _ ≤ ∑ m : Fin (d - 1), y m :=
               Finset.single_le_sum (fun m _ ↦ by linarith [(hy_mem m).1])
                 (Finset.mem_univ (⟨0, h0_lt⟩ : Fin (d - 1)))
-        have hyi : (1 : ℝ) ≤ y ⟨i.1, hi⟩ := by linarith [(hy_mem ⟨i.1, hi⟩).1]
+        have hyi : (1 : ℝ) ≤ y ⟨i.val, hi⟩ := by linarith [(hy_mem ⟨i.val, hi⟩).1]
         linarith
     have hexp_pos : 0 < ((2 * Real.pi) ^ (-(d - 1 : ℝ) / 2) * (d : ℝ) ^ ((d : ℝ) / 2) *
         Real.exp (-((d : ℝ) / 2) * ∑ i : Fin d, Real.zeroSumExt y i ^ 2)) ^ 2 := by

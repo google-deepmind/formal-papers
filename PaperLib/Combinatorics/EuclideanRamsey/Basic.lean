@@ -35,6 +35,11 @@ Foundational metric-space and Hilbert-space infrastructure for Euclidean Ramsey 
 - `EuclideanGeometry.exists_orthogonal_height_embedding`: isometric coordinate embedding of any
   finite nonempty subset `B` and off-hull point `z ∉ affineSpan ℝ B` into `ℝ^{d₁}` and
   `WithLp 2 (ℝ^{d₁} × ℝ)` with positive perpendicular height `h > 0`.
+
+## References
+
+* Kenneth Moore, *A pyramid with a Ramsey base is Ramsey*, arXiv:2608.09649 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -48,7 +53,7 @@ private lemma areCongruent_of_dist_eq_on {E F : Type*} [PseudoMetricSpace E] [Ps
     (hdist : ∀ x ∈ S, ∀ y ∈ S, dist x y = dist (f x) (f y)) :
     S.AreCongruent (f '' S) := by
   refine ⟨Equiv.Set.imageOfInjOn f S hinj, congruent_iff_dist_eq.mpr fun x₁ x₂ ↦ ?_⟩
-  exact hdist x₁.1 x₁.2 x₂.1 x₂.2
+  exact hdist x₁.val x₁.property x₂.val x₂.property
 
 /-! ### 1. Congruence Arrow Relation `EuclideanArrow` -/
 
@@ -82,7 +87,7 @@ theorem euclideanArrow_univ_iff {r : ℕ} {T : Set F} :
         T.AreCongruent T' ∧ ∀ x ∈ T', χ x = c := by
   rw [euclideanArrow_iff]
   refine ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
-  · obtain ⟨c, T', _, hcong, hmono⟩ := h (fun x ↦ χ x.1)
+  · obtain ⟨c, T', _, hcong, hmono⟩ := h (fun x ↦ χ x.val)
     exact ⟨c, T', hcong, fun x hx ↦ hmono x hx⟩
   · obtain ⟨c, T', hcong, hmono⟩ := h (fun x ↦ χ ⟨x, Set.mem_univ x⟩)
     exact ⟨c, T', Set.subset_univ T', hcong, fun x hx ↦ hmono x hx⟩
@@ -96,7 +101,7 @@ theorem euclideanArrow_iff_ambient {S : Set E} {r : ℕ} (hr : 0 < r) {T : Set F
   classical
   rw [euclideanArrow_iff]
   refine ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
-  · obtain ⟨c, T', hsub, hcong, hmono⟩ := h (fun x ↦ χ x.1)
+  · obtain ⟨c, T', hsub, hcong, hmono⟩ := h (fun x ↦ χ x.val)
     exact ⟨c, T', hsub, hcong, fun x hx ↦ hmono x hx⟩
   · let c₀ : Fin r := ⟨0, hr⟩
     obtain ⟨c, T', hsub, hcong, hmono⟩ := h (fun x ↦ if hx : x ∈ S then χ ⟨x, hx⟩ else c₀)
@@ -107,7 +112,7 @@ theorem euclideanArrow_iff_ambient {S : Set E} {r : ℕ} (hr : 0 < r) {T : Set F
 theorem EuclideanArrow.mono_left {S₁ S₂ : Set E} {r : ℕ} {T : Set F}
     (hsub : S₁ ⊆ S₂) (h : S₁.EuclideanArrow r T) : S₂.EuclideanArrow r T := by
   intro χ
-  obtain ⟨c, T', hTsub, hcong, hmono⟩ := h (fun x ↦ χ ⟨x.1, hsub x.2⟩)
+  obtain ⟨c, T', hTsub, hcong, hmono⟩ := h (fun x ↦ χ ⟨x.val, hsub x.property⟩)
   exact ⟨c, T', hTsub.trans hsub, hcong, fun x hx ↦ hmono x hx⟩
 
 /-- Downward monotonicity of `EuclideanArrow` in the target configuration `T`. -/
@@ -115,17 +120,17 @@ theorem EuclideanArrow.mono_right {S : Set E} {r : ℕ} {T₁ T₂ : Set F}
     (hsub : T₁ ⊆ T₂) (h : S.EuclideanArrow r T₂) : S.EuclideanArrow r T₁ := by
   intro χ
   obtain ⟨c, T₂', hT₂sub, ⟨e, he⟩, hmono⟩ := h χ
-  let g : T₁ → E := fun x ↦ (e ⟨x.1, hsub x.2⟩ : E)
+  let g : T₁ → E := fun x ↦ (e ⟨x.val, hsub x.property⟩ : E)
   have hg_inj : Function.Injective g := fun a b hab ↦
     Subtype.ext (Subtype.mk.inj (e.injective (Subtype.ext hab)))
   let T₁' : Set E := Set.range g
   have hT₁sub : T₁' ⊆ T₂' := by
     rintro _ ⟨x, rfl⟩
-    exact (e ⟨x.1, hsub x.2⟩).2
+    exact (e ⟨x.val, hsub x.property⟩).property
   let e₁ : T₁ ≃ T₁' := Equiv.ofInjective g hg_inj
   have hcong : T₁.AreCongruent T₁' := by
     refine ⟨e₁, fun x₁ x₂ ↦ ?_⟩
-    exact he ⟨x₁.1, hsub x₁.2⟩ ⟨x₂.1, hsub x₂.2⟩
+    exact he ⟨x₁.val, hsub x₁.property⟩ ⟨x₂.val, hsub x₂.property⟩
   exact ⟨c, T₁', hT₁sub.trans hT₂sub, hcong, fun x hx ↦ hmono x (hT₁sub hx)⟩
 
 /-- Monotonicity of `EuclideanArrow` under decreasing positive color counts `r₁ ≤ r₂`. -/
@@ -147,20 +152,20 @@ theorem EuclideanArrow.of_areCongruent_left {S₁ : Set E} {S₂ : Set G} {r : �
   obtain ⟨eS, heS⟩ := hS
   intro χ
   obtain ⟨c, T', hsub, hcong, hmono⟩ := h (fun x ↦ χ (eS x))
-  let g : T' → G := fun x ↦ (eS ⟨x.1, hsub x.2⟩ : G)
+  let g : T' → G := fun x ↦ (eS ⟨x.val, hsub x.property⟩ : G)
   have hg_inj : Function.Injective g := fun a b hab ↦
     Subtype.ext (Subtype.mk.inj (eS.injective (Subtype.ext hab)))
   let T'' : Set G := Set.range g
   have hT''sub : T'' ⊆ S₂ := by
     rintro _ ⟨x, rfl⟩
-    exact (eS ⟨x.1, hsub x.2⟩).2
+    exact (eS ⟨x.val, hsub x.property⟩).property
   let eT : T' ≃ T'' := Equiv.ofInjective g hg_inj
   have hcong' : T'.AreCongruent T'' := by
     refine ⟨eT, fun x₁ x₂ ↦ ?_⟩
-    exact heS ⟨x₁.1, hsub x₁.2⟩ ⟨x₂.1, hsub x₂.2⟩
+    exact heS ⟨x₁.val, hsub x₁.property⟩ ⟨x₂.val, hsub x₂.property⟩
   refine ⟨c, T'', hT''sub, hcong.trans hcong', fun y hy ↦ ?_⟩
   rcases hy with ⟨x, rfl⟩
-  exact hmono x.1 x.2
+  exact hmono x.val x.property
 
 /-- Congruence invariance of `EuclideanArrow` in the host set. -/
 theorem AreCongruent.euclideanArrow_left_iff {S₁ : Set E} {S₂ : Set G} {r : ℕ} {T : Set F}
@@ -199,7 +204,7 @@ theorem euclideanArrow_zero_colors_iff {S : Set E} {T : Set F} :
   by_contra hne
   rw [Set.not_nonempty_iff_eq_empty] at hne
   subst hne
-  obtain ⟨c, _, _, _, _⟩ := h (fun x ↦ False.elim x.2)
+  obtain ⟨c, _, _, _, _⟩ := h (fun x ↦ False.elim x.property)
   exact Fin.elim0 c
 
 /-- One-color boundary characterization: `S.EuclideanArrow 1 T` holds iff `S` contains a
@@ -216,7 +221,7 @@ theorem euclideanArrow_one_color_iff {S : Set E} {T : Set F} :
 theorem euclideanArrow_empty_right {S : Set E} {r : ℕ} (hr : 0 < r) :
     S.EuclideanArrow r (∅ : Set F) := fun _ ↦
   ⟨⟨0, hr⟩, ∅, Set.empty_subset S,
-    ⟨Equiv.equivOfIsEmpty _ _, congruent_iff_dist_eq.mpr fun x ↦ False.elim x.2⟩,
+    ⟨Equiv.equivOfIsEmpty _ _, congruent_iff_dist_eq.mpr fun x ↦ False.elim x.property⟩,
     fun _ hx ↦ hx.elim⟩
 
 /-- Any nonempty host set arrows any singleton `{y}` for arbitrary color counts `r : ℕ`. -/
@@ -249,7 +254,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem EuclideanArrow.image_smul {S : Set E} {r : ℕ} {T : Set F} {s : ℝ} (hs : s ≠ 0)
     (h : S.EuclideanArrow r T) : ((s • ·) '' S).EuclideanArrow r ((s • ·) '' T) := by
   intro χ
-  let χ₀ : S → Fin r := fun x ↦ χ ⟨s • x.1, ⟨x.1, x.2, rfl⟩⟩
+  let χ₀ : S → Fin r := fun x ↦ χ ⟨s • x.val, ⟨x.val, x.property, rfl⟩⟩
   obtain ⟨c, T', hsub, ⟨e, he⟩, hmono⟩ := h χ₀
   have hmem_inv : ∀ y ∈ (s • ·) '' T, s⁻¹ • y ∈ T := by
     rintro _ ⟨t, ht, rfl⟩
@@ -258,20 +263,23 @@ theorem EuclideanArrow.image_smul {S : Set E} {r : ℕ} {T : Set F} {s : ℝ} (h
     rintro _ ⟨x, hx, rfl⟩
     simpa [inv_smul_smul₀ hs] using hx
   let he_scaled : ((s • ·) '' T : Set F) ≃ ((s • ·) '' T' : Set E) :=
-    { toFun := fun y ↦ ⟨s • (e ⟨s⁻¹ • y.1, hmem_inv y.1 y.2⟩).1, ⟨_, (e _).2, rfl⟩⟩
-      invFun := fun z ↦ ⟨s • (e.symm ⟨s⁻¹ • z.1, hmem_inv' z.1 z.2⟩).1, ⟨_, (e.symm _).2, rfl⟩⟩
+    { toFun := fun y ↦ ⟨s • (e ⟨s⁻¹ • y.val, hmem_inv y.val y.property⟩).val, ⟨_,
+        (e _).property, rfl⟩⟩
+      invFun := fun z ↦ ⟨s • (e.symm ⟨s⁻¹ • z.val, hmem_inv' z.val z.property⟩).val, ⟨_,
+          (e.symm _).property, rfl⟩⟩
       left_inv := fun ⟨_, t, ht, rfl⟩ ↦ Subtype.ext (by simp [inv_smul_smul₀ hs])
       right_inv := fun ⟨_, x, hx, rfl⟩ ↦ Subtype.ext (by simp [inv_smul_smul₀ hs]) }
   have hcong : ((s • ·) '' T).AreCongruent ((s • ·) '' T') := by
     refine ⟨he_scaled, congruent_iff_dist_eq.mpr fun y₁ y₂ ↦ ?_⟩
-    have hd := he.dist_eq ⟨s⁻¹ • y₁.1, hmem_inv y₁.1 y₁.2⟩ ⟨s⁻¹ • y₂.1, hmem_inv y₂.1 y₂.2⟩
-    have hnorm : ‖s⁻¹ • y₁.1 - s⁻¹ • y₂.1‖ =
-        ‖(e ⟨s⁻¹ • y₁.1, hmem_inv y₁.1 y₁.2⟩).1 -
-          (e ⟨s⁻¹ • y₂.1, hmem_inv y₂.1 y₂.2⟩).1‖ := by
+    have hd := he.dist_eq ⟨s⁻¹ • y₁.val, hmem_inv y₁.val y₁.property⟩ ⟨s⁻¹ • y₂.val, hmem_inv
+        y₂.val y₂.property⟩
+    have hnorm : ‖s⁻¹ • y₁.val - s⁻¹ • y₂.val‖ =
+        ‖(e ⟨s⁻¹ • y₁.val, hmem_inv y₁.val y₁.property⟩).val -
+          (e ⟨s⁻¹ • y₂.val, hmem_inv y₂.val y₂.property⟩).val‖ := by
       simpa [dist_eq_norm] using hd
     rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_inv] at hnorm
-    change dist y₁.1 y₂.1 = dist (s • (e ⟨s⁻¹ • y₁.1, hmem_inv y₁.1 y₁.2⟩).1)
-      (s • (e ⟨s⁻¹ • y₂.1, hmem_inv y₂.1 y₂.2⟩).1)
+    change dist y₁.val y₂.val = dist (s • (e ⟨s⁻¹ • y₁.val, hmem_inv y₁.val y₁.property⟩).val)
+      (s • (e ⟨s⁻¹ • y₂.val, hmem_inv y₂.val y₂.property⟩).val)
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs, ← hnorm,
       ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.mpr hs), one_mul]
   refine ⟨c, (s • ·) '' T', Set.image_mono hsub, hcong, ?_⟩
@@ -542,13 +550,13 @@ theorem AreCongruent.euclidProd {E₁ E₂ F₁ F₂ : Type*}
   obtain ⟨eB, heB⟩ := hB
   let e : (A₁.euclidProd B₁) ≃ (A₂.euclidProd B₂) :=
     { toFun := fun p ↦
-        let hp := mem_euclidProd_iff.mp p.2
-        ⟨WithLp.toLp 2 ((eA ⟨_, hp.1⟩).1, (eB ⟨_, hp.2⟩).1),
-          toLp_mem_euclidProd_iff.mpr ⟨(eA _).2, (eB _).2⟩⟩
+        let hp := mem_euclidProd_iff.mp p.property
+        ⟨WithLp.toLp 2 ((eA ⟨_, hp.1⟩).val, (eB ⟨_, hp.2⟩).val),
+          toLp_mem_euclidProd_iff.mpr ⟨(eA _).property, (eB _).property⟩⟩
       invFun := fun q ↦
-        let hq := mem_euclidProd_iff.mp q.2
-        ⟨WithLp.toLp 2 ((eA.symm ⟨_, hq.1⟩).1, (eB.symm ⟨_, hq.2⟩).1),
-          toLp_mem_euclidProd_iff.mpr ⟨(eA.symm _).2, (eB.symm _).2⟩⟩
+        let hq := mem_euclidProd_iff.mp q.property
+        ⟨WithLp.toLp 2 ((eA.symm ⟨_, hq.1⟩).val, (eB.symm ⟨_, hq.2⟩).val),
+          toLp_mem_euclidProd_iff.mpr ⟨(eA.symm _).property, (eB.symm _).property⟩⟩
       left_inv := fun ⟨p, hp⟩ ↦ Subtype.ext (by
         apply (WithLp.equiv 2 (E₁ × F₁)).injective
         ext <;> simp [WithLp.equiv])
@@ -558,18 +566,18 @@ theorem AreCongruent.euclidProd {E₁ E₂ F₁ F₂ : Type*}
   refine ⟨e, congruent_iff_dist_eq.mpr fun p₁ p₂ ↦ ?_⟩
   rw [WithLp.prod_dist_eq_add (p := 2) (by norm_num),
     WithLp.prod_dist_eq_add (p := 2) (by norm_num)]
-  have h1 := mem_euclidProd_iff.mp p₁.2
-  have h2 := mem_euclidProd_iff.mp p₂.2
+  have h1 := mem_euclidProd_iff.mp p₁.property
+  have h2 := mem_euclidProd_iff.mp p₂.property
   have hdA := heA.dist_eq ⟨_, h1.1⟩ ⟨_, h2.1⟩
   have hdB := heB.dist_eq ⟨_, h1.2⟩ ⟨_, h2.2⟩
-  have hp1f : p₁.1.fst = (WithLp.equiv 2 (E₁ × F₁) p₁.1).1 := rfl
-  have hp2f : p₂.1.fst = (WithLp.equiv 2 (E₁ × F₁) p₂.1).1 := rfl
-  have hp1s : p₁.1.snd = (WithLp.equiv 2 (E₁ × F₁) p₁.1).2 := rfl
-  have hp2s : p₂.1.snd = (WithLp.equiv 2 (E₁ × F₁) p₂.1).2 := rfl
-  have hf1 : (e p₁).1.fst = (eA ⟨(WithLp.equiv 2 (E₁ × F₁) p₁.1).1, h1.1⟩).1 := rfl
-  have hf2 : (e p₂).1.fst = (eA ⟨(WithLp.equiv 2 (E₁ × F₁) p₂.1).1, h2.1⟩).1 := rfl
-  have hs1 : (e p₁).1.snd = (eB ⟨(WithLp.equiv 2 (E₁ × F₁) p₁.1).2, h1.2⟩).1 := rfl
-  have hs2 : (e p₂).1.snd = (eB ⟨(WithLp.equiv 2 (E₁ × F₁) p₂.1).2, h2.2⟩).1 := rfl
+  have hp1f : p₁.val.fst = (WithLp.equiv 2 (E₁ × F₁) p₁.val).1 := rfl
+  have hp2f : p₂.val.fst = (WithLp.equiv 2 (E₁ × F₁) p₂.val).1 := rfl
+  have hp1s : p₁.val.snd = (WithLp.equiv 2 (E₁ × F₁) p₁.val).2 := rfl
+  have hp2s : p₂.val.snd = (WithLp.equiv 2 (E₁ × F₁) p₂.val).2 := rfl
+  have hf1 : (e p₁).val.fst = (eA ⟨(WithLp.equiv 2 (E₁ × F₁) p₁.val).1, h1.1⟩).val := rfl
+  have hf2 : (e p₂).val.fst = (eA ⟨(WithLp.equiv 2 (E₁ × F₁) p₂.val).1, h2.1⟩).val := rfl
+  have hs1 : (e p₁).val.snd = (eB ⟨(WithLp.equiv 2 (E₁ × F₁) p₁.val).2, h1.2⟩).val := rfl
+  have hs2 : (e p₂).val.snd = (eB ⟨(WithLp.equiv 2 (E₁ × F₁) p₂.val).2, h2.2⟩).val := rfl
   have h2r : (2 : ENNReal).toReal = (2 : ℝ) := by norm_num
   rw [h2r, hp1f, hp2f, hp1s, hp2s, hf1, hf2, hs1, hs2, hdA, hdB]
 
@@ -617,19 +625,19 @@ theorem AreCongruent.euclidPi {ι : Type*} [Fintype ι] {E F : ι → Type*}
     fun i ↦ (h i).choose_spec
   let e : _root_.Set.euclidPi S ≃ _root_.Set.euclidPi T :=
     { toFun := fun x ↦
-        ⟨WithLp.toLp 2 (fun i ↦ (e_i i ⟨x.1 i, (mem_euclidPi_iff.mp x.2) i⟩).1),
-          mem_euclidPi_iff.mpr fun i ↦ (e_i i _).2⟩
+        ⟨WithLp.toLp 2 (fun i ↦ (e_i i ⟨x.val i, (mem_euclidPi_iff.mp x.property) i⟩).val),
+          mem_euclidPi_iff.mpr fun i ↦ (e_i i _).property⟩
       invFun := fun y ↦
-        ⟨WithLp.toLp 2 (fun i ↦ ((e_i i).symm ⟨y.1 i, (mem_euclidPi_iff.mp y.2) i⟩).1),
-          mem_euclidPi_iff.mpr fun i ↦ ((e_i i).symm _).2⟩
+        ⟨WithLp.toLp 2 (fun i ↦ ((e_i i).symm ⟨y.val i, (mem_euclidPi_iff.mp y.property) i⟩).val),
+          mem_euclidPi_iff.mpr fun i ↦ ((e_i i).symm _).property⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (PiLp.ext fun i ↦ by simp)
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (PiLp.ext fun i ↦ by simp) }
   refine ⟨e, congruent_iff_dist_eq.mpr fun x₁ x₂ ↦ ?_⟩
   rw [PiLp.dist_eq_sum (p := 2) (by norm_num), PiLp.dist_eq_sum (p := 2) (by norm_num)]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hd := (he_i i).dist_eq ⟨x₁.1 i, (mem_euclidPi_iff.mp x₁.2) i⟩
-    ⟨x₂.1 i, (mem_euclidPi_iff.mp x₂.2) i⟩
+  have hd := (he_i i).dist_eq ⟨x₁.val i, (mem_euclidPi_iff.mp x₁.property) i⟩
+    ⟨x₂.val i, (mem_euclidPi_iff.mp x₂.property) i⟩
   simpa [e] using congrArg (fun r : ℝ ↦ r ^ (2 : ℝ)) hd
 
 end EuclidProd
@@ -829,7 +837,7 @@ theorem exists_orthogonal_height_embedding {E : Type*}
   classical
   obtain ⟨b₀, hb₀⟩ := hB_ne
   let V : Submodule ℝ E := vectorSpan ℝ B
-  have hV_fd : FiniteDimensional ℝ V := finiteDimensional_vectorSpan_of_finite ℝ hB_fin
+  have hV_fd : FiniteDimensional ℝ V := finite_vectorSpan_of_finite ℝ hB_fin
   let d₁ : ℕ := Module.finrank ℝ V
   let b : OrthonormalBasis (Fin d₁) ℝ V := stdOrthonormalBasis ℝ V
   let Φ : V ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d₁) := b.repr
@@ -845,7 +853,7 @@ theorem exists_orthogonal_height_embedding {E : Type*}
   have hw_ne : w ≠ 0 := by
     intro hw0
     have heq : z - b₀ = (u₀ : E) := sub_eq_zero.mp hw0
-    exact hz_not_V (heq ▸ u₀.2)
+    exact hz_not_V (heq ▸ u₀.property)
   let h : ℝ := ‖w‖
   have hh_pos : 0 < h := norm_pos_iff.mpr hw_ne
   have hmem_V : ∀ x ∈ B, x - b₀ ∈ V := fun x hx ↦ by
@@ -871,7 +879,7 @@ theorem exists_orthogonal_height_embedding {E : Type*}
   have hz_dist : ∀ x ∈ B, dist x z = dist (lift (embedB x)) apex := by
     intro x hx
     have horth : ⟪(x - b₀) - (u₀ : E), w⟫ = 0 := by
-      have hsubV : (x - b₀) - (u₀ : E) ∈ V := V.sub_mem (hmem_V x hx) u₀.2
+      have hsubV : (x - b₀) - (u₀ : E) ∈ V := V.sub_mem (hmem_V x hx) u₀.property
       rw [real_inner_comm]
       exact Submodule.starProjection_inner_eq_zero (z - b₀) _ hsubV
     have hsq1 : dist x z ^ 2 = ‖(x - b₀) - (u₀ : E)‖ ^ 2 + h ^ 2 := by

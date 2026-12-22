@@ -36,6 +36,11 @@ balls-in-bins process. Coupling the chain to Rubin's infinite exponential clock 
   single-bin configuration space.
 - `ProbabilityTheory.ballsInBinsLaw_quadratic_monopoly_fin_two`: concrete non-degenerate witness on
   `Fin 2` with quadratic feedback `f k = (k + 1) ^ 2`.
+
+## References
+
+* Dirk Erhard, Guilherme Reis, *Stochastic processes with competing reinforcements*,
+  arXiv:2105.00880 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,7 +229,7 @@ theorem ballsInBinsMonopolyEvent_iff_exists {S : Type*} [DecidableEq S] {ξ : �
 theorem measurableSet_ballsInBinsMonopolyEvent (S : Type*) [Countable S] [DecidableEq S] :
     MeasurableSet (ballsInBinsMonopolyEvent S) := by
   have heq : ballsInBinsMonopolyEvent S = ⋃ w : S, ⋃ m : ℕ, ⋂ n : {n : ℕ // m ≤ n},
-      {ξ : ℕ → (S → ℕ) | ξ (n.1 + 1) = ballsInBinsAdd (ξ n.1) w} := by
+      {ξ : ℕ → (S → ℕ) | ξ (n.val + 1) = ballsInBinsAdd (ξ n.val) w} := by
     ext ξ; simp [ballsInBinsMonopolyEvent_iff_exists]
   rw [heq]
   refine MeasurableSet.iUnion fun w ↦ MeasurableSet.iUnion fun m ↦ MeasurableSet.iInter fun n ↦ ?_
@@ -234,7 +239,8 @@ theorem measurableSet_ballsInBinsMonopolyEvent (S : Type*) [Countable S] [Decida
     by_cases hu : u = w
     · subst hu; simpa [ballsInBinsAdd] using hu_meas.add_const 1
     · simpa [ballsInBinsAdd, hu] using hu_meas
-  exact measurableSet_eq_fun (measurable_pi_apply (n.1 + 1)) (hadd.comp (measurable_pi_apply n.1))
+  exact measurableSet_eq_fun (measurable_pi_apply (n.val + 1))
+    (hadd.comp (measurable_pi_apply n.val))
 
 end MonopolyEvent
 
@@ -396,7 +402,7 @@ private lemma rubinClockMeasure_restrict_prefix_map_clock {S : Type*} [Fintype S
     [DecidableEq S] {f : ℕ → ℝ} (hf : ∀ k, 0 < f k) (η₀ : S → ℕ) :
     ∀ (n : ℕ) (w : Fin (n + 1) → (S → ℕ)),
       ((rubinClockMeasure fun v k ↦ f (η₀ v + k)).restrict
-          {ω | ∀ i : Fin (n + 1), rubinTraj η₀ ω i.1 = w i}).map (rubinClockAt η₀ n) =
+          {ω | ∀ i : Fin (n + 1), rubinTraj η₀ ω i.val = w i}).map (rubinClockAt η₀ n) =
         ((Measure.dirac η₀ {w 0}) *
             ∏ i : Fin n, ballsInBinsKernel f hf (w i.castSucc) {w i.succ}) •
           rubinClockMeasure fun v k ↦ f (w (Fin.last n) v + k) := by
@@ -405,12 +411,12 @@ private lemma rubinClockMeasure_restrict_prefix_map_clock {S : Type*} [Fintype S
   | zero =>
     intro w
     by_cases hw : w 0 = η₀
-    · have hset : {ω : S → ℕ → ℝ | ∀ i : Fin 1, rubinTraj η₀ ω i.1 = w i} = Set.univ := by
+    · have hset : {ω : S → ℕ → ℝ | ∀ i : Fin 1, rubinTraj η₀ ω i.val = w i} = Set.univ := by
         ext ω; simp [hw, rubinTraj_zero, Fin.forall_fin_one]
       rw [hset, Measure.restrict_univ,
         show (rubinClockAt η₀ 0 : (S → ℕ → ℝ) → S → ℕ → ℝ) = id from rfl, Measure.map_id]
       simp [hw]
-    · have hset : {ω : S → ℕ → ℝ | ∀ i : Fin 1, rubinTraj η₀ ω i.1 = w i} = ∅ := by
+    · have hset : {ω : S → ℕ → ℝ | ∀ i : Fin 1, rubinTraj η₀ ω i.val = w i} = ∅ := by
         ext ω; simp [rubinTraj_zero, Fin.forall_fin_one, Ne.symm hw]
       rw [hset, Measure.restrict_empty, Measure.map_zero]
       simp [Ne.symm hw]
@@ -423,19 +429,19 @@ private lemma rubinClockMeasure_restrict_prefix_map_clock {S : Type*} [Fintype S
     let _ : IsProbabilityMeasure (rubinClockMeasure rates_n) :=
       isProbabilityMeasure_rubinClockMeasure hrates_n
     let E_prev : Set (S → ℕ → ℝ) :=
-      {ω | ∀ i : Fin (n + 1), rubinTraj η₀ ω i.1 = w i.castSucc}
+      {ω | ∀ i : Fin (n + 1), rubinTraj η₀ ω i.val = w i.castSucc}
     have hE_prev : MeasurableSet E_prev := by
       have heq : E_prev = ⋂ i : Fin (n + 1),
-          {ω | rubinTraj η₀ ω i.1 = w i.castSucc} := by ext ω; simp [E_prev]
+          {ω | rubinTraj η₀ ω i.val = w i.castSucc} := by ext ω; simp [E_prev]
       rw [heq]
       exact MeasurableSet.iInter fun i ↦
-        (measurable_rubinTraj_coord η₀ i.1) (measurableSet_singleton _)
+        (measurable_rubinTraj_coord η₀ i.val) (measurableSet_singleton _)
     let mass_prev : ℝ≥0∞ := (Measure.dirac η₀ {w 0}) *
       ∏ i : Fin n, ballsInBinsKernel f hf (w i.castSucc.castSucc) {w i.succ.castSucc}
     have h_ih : ((rubinClockMeasure fun v k ↦ f (η₀ v + k)).restrict E_prev).map
         (rubinClockAt η₀ n) = mass_prev • rubinClockMeasure rates_n := by
       have h0 := ih (Fin.init w)
-      have hset : {ω : S → ℕ → ℝ | ∀ i : Fin (n + 1), rubinTraj η₀ ω i.1 = Fin.init w i} =
+      have hset : {ω : S → ℕ → ℝ | ∀ i : Fin (n + 1), rubinTraj η₀ ω i.val = Fin.init w i} =
           E_prev := by ext ω; simp [E_prev, Fin.init]
       have hmass : (Measure.dirac η₀ {Fin.init w 0}) *
           ∏ i : Fin n, ballsInBinsKernel f hf (Fin.init w i.castSucc) {Fin.init w i.succ} =
@@ -455,7 +461,7 @@ private lemma rubinClockMeasure_restrict_prefix_map_clock {S : Type*} [Fintype S
         intro hne hprev
         exact hne (hprev (Fin.last n))
       rw [Measure.restrict_apply' hE_prev, hnull, measure_empty]
-    have hsub : {ω : S → ℕ → ℝ | ∀ i : Fin (n + 2), rubinTraj η₀ ω i.1 = w i} =
+    have hsub : {ω : S → ℕ → ℝ | ∀ i : Fin (n + 2), rubinTraj η₀ ω i.val = w i} =
         {ω | rubinTraj η₀ ω (n + 1) = w (Fin.last (n + 1))} ∩ E_prev := by
       ext ω
       simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, E_prev]
@@ -488,7 +494,7 @@ private lemma rubinClockMeasure_restrict_prefix_map_clock {S : Type*} [Fintype S
           exact lt_asymm ((mem_rubinClockWinsAt.mp hu).2 v₀ (Ne.symm huv))
             ((mem_rubinClockWinsAt.mp hv).2 u huv)⟩
       have hres_eq : ((rubinClockMeasure fun v k ↦ f (η₀ v + k)).restrict
-          {ω | ∀ i : Fin (n + 2), rubinTraj η₀ ω i.1 = w i}) =
+          {ω | ∀ i : Fin (n + 2), rubinTraj η₀ ω i.val = w i}) =
           ((rubinClockMeasure fun v k ↦ f (η₀ v + k)).restrict E_prev).restrict
             (rubinClockAt η₀ n ⁻¹' rubinClockWinsAt v₀) := by
         rw [hsub, ← Measure.restrict_restrict' hE_prev]
@@ -527,7 +533,7 @@ private lemma rubinClockMeasure_restrict_prefix_map_clock {S : Type*} [Fintype S
         rw [rubinTraj_succ, hω]
         exact fun heq ↦ hstep ⟨rubinChoiceAt η₀ n ω, heq.symm⟩
       have hzero_res : (rubinClockMeasure fun v k ↦ f (η₀ v + k)).restrict
-          {ω | ∀ i : Fin (n + 2), rubinTraj η₀ ω i.1 = w i} = 0 := by
+          {ω | ∀ i : Fin (n + 2), rubinTraj η₀ ω i.val = w i} = 0 := by
         rw [hsub, ← Measure.restrict_restrict' hE_prev, Measure.restrict_eq_zero]
         simpa [not_not] using ae_iff.mp hempty
       have hker0 : ballsInBinsKernel f hf (w (Fin.last n).castSucc) {w (Fin.last (n + 1))} = 0 := by
@@ -548,7 +554,8 @@ private lemma hasLaw_rubinTraj {S : Type*} [Fintype S] [Nonempty S] [DecidableEq
     TauCeti.Probability.hasLaw_markovChainLaw_iff_prefixLaw_singleton
       (Measure.dirac η₀) (ballsInBinsKernel f hf) hmeas]
   intro n w
-  have h1 := TauCeti.Probability.prefixLaw_singleton_eq_measure hmeas w
+  have h1 := TauCeti.Probability.prefixLaw_singleton_eq_measure
+    (X := fun k ω ↦ rubinTraj η₀ ω k) (fun i ↦ hmeas i.val) w
   have h2 := congrArg (fun ν : Measure (S → ℕ → ℝ) ↦ ν Set.univ)
     (rubinClockMeasure_restrict_prefix_map_clock hf η₀ n w)
   rw [Measure.map_apply (measurable_rubinClockAt η₀ n) MeasurableSet.univ, Set.preimage_univ,

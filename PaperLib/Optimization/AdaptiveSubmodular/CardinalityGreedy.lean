@@ -49,6 +49,11 @@ under standard Lean axioms:
   `AdaptiveSubmodular.expectedUtility_sub_le_mul_blockGreedyDet`,
   `AdaptiveSubmodular.expectedUtility_le_one_add_mul_blockGreedyDet`.
 * `AdaptiveSubmodular.finTwo_cardinality_block_benchmark`.
+
+## References
+
+* Shaojie Tang, *Robust Adaptive Submodular Maximization*, arXiv:2107.11333 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1346,7 +1351,7 @@ private lemma bench_isAdaptiveSubmodular :
     by_cases hm : a ∈ η.dom
     · refine Or.inr ⟨η.val ⟨a, hm⟩, PartialRealization.eq_of_dom_eq
         (Finset.Subset.antisymm ha (Finset.singleton_subset_iff.mpr hm)) fun x ↦ ?_⟩
-      have hx : x = ⟨a, hm⟩ := Subtype.ext (Finset.mem_singleton.mp (ha x.2))
+      have hx : x = ⟨a, hm⟩ := Subtype.ext (Finset.mem_singleton.mp (ha x.property))
       rw [hx, PartialRealization.val_ofRestrict]
     · exact Or.inl (PartialRealization.eq_of_le_of_dom_subset bot_le fun x hx ↦
         False.elim (hm (Finset.mem_singleton.mp (ha hx) ▸ hx))).symm

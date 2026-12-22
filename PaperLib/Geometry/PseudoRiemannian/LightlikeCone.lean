@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.Geometry.PseudoRiemannian.CurveBitension
 public import PaperLib.Geometry.PseudoRiemannian.HyperbolicQuadric
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -10,7 +10,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 This module develops pseudo-Euclidean causal subspace geometry, Lorentzian null cones
 $\mathbb{Q}^{n+1} \subset E_1^{n+2}$, and asymptotic versus pseudo-orthonormal moving frames in
 $E_1^{n+2} = (\mathbb{R}^{n+2}, \langle \cdot, \cdot \rangle)$, built directly on
-`PseudoEuclidean` (`MovingFrame`, `HyperbolicQuadric`) and `TauCeti.Manifold` causal predicates.
+`PseudoEuclidean` (`MovingFrame`, `HyperbolicQuadric`) and `LinearMap.BilinForm` causal predicates
+from `TauCeti.LinearAlgebra.BilinearForm.CausalCharacter`.
 
 ## Main declarations
 
@@ -21,10 +22,11 @@ $E_1^{n+2} = (\mathbb{R}^{n+2}, \langle \cdot, \cdot \rangle)$, built directly o
   `PseudoEuclidean.isSpacelikeSubspace_or_isTimelikeSubspace_or_isDegenerateSubspace`
 - `PseudoEuclidean.pseudoNullCone`, `PseudoEuclidean.lorentzSign`, `PseudoEuclidean.lorentzBilin`,
   `PseudoEuclidean.lorentzInner`, curve differentiation rules, causal bridges to
-  `TauCeti.Manifold`, `PseudoEuclidean.lightlikeCone`, and Lorentzian null-orthogonality
+  `LinearMap.BilinForm`, `PseudoEuclidean.lightlikeCone`, and Lorentzian null-orthogonality
   (`PseudoEuclidean.lorentzInner_self_nonneg_of_ortho_null`,
   `PseudoEuclidean.lorentzInner_self_eq_zero_iff_of_ortho_null`,
-  `PseudoEuclidean.isSpacelikeVec_of_ortho_null_not_smul`,
+  `PseudoEuclidean.lorentzInner_self_pos_of_ortho_null_not_smul`,
+  `PseudoEuclidean.isSpacelike_of_ortho_null_not_smul`,
   `PseudoEuclidean.isDegenerateSubspace_ortho_null`)
 - `PseudoEuclidean.AsymptoticOrthoFrame`, `PseudoEuclidean.PseudoOrthoFrame`, their inverse
   conversions (`toAsymptotic`, `toPseudo`), `PseudoEuclidean.PseudoOrthoFrame.toFrameVec`,
@@ -33,12 +35,16 @@ $E_1^{n+2} = (\mathbb{R}^{n+2}, \langle \cdot, \cdot \rangle)$, built directly o
   coordinate expansion (`decomp`, `inner_eq`, `normSq_eq`),
   `PseudoEuclidean.AsymptoticOrthoFrame.spacelikeNormalSubspace`,
   `PseudoEuclidean.existsUnique_transversalNull`, and non-vacuity/separation witnesses
+
+## References
+
+* Fatma Almaz, Handan Oztekin, *A review on the Vn-slant helices in lightlike cone Qn+1 En+2*,
+  arXiv:2510.20396 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open scoped BigOperators Matrix
-open TauCeti.Manifold
 
 namespace PseudoEuclidean
 
@@ -342,20 +348,22 @@ theorem deriv_lorentzInner_left (n : ℕ) {u : ℝ → Fin (n + 2) → ℝ}
 
 section LorentzCausalBridges
 variable (n : ℕ) (v : Fin (n + 2) → ℝ)
-theorem isSpacelikeVec_lorentzBilin_iff :
-    IsSpacelikeVec (lorentzBilin n) v ↔ 0 < lorentzInner n v v := isSpacelikeVec_iff _ v
 
-theorem isTimelikeVec_lorentzBilin_iff :
-    IsTimelikeVec (lorentzBilin n) v ↔ lorentzInner n v v < 0 := isTimelikeVec_iff _ v
+theorem isSpacelike_lorentzBilin_iff :
+    (lorentzBilin n).IsSpacelike v ↔ 0 < lorentzInner n v v ∨ v = 0 :=
+  LinearMap.BilinForm.isSpacelike_iff
 
-theorem isNullVec_lorentzBilin_iff :
-    IsNullVec (lorentzBilin n) v ↔ lorentzInner n v v = 0 := isNullVec_iff _ v
+theorem isTimelike_lorentzBilin_iff :
+    (lorentzBilin n).IsTimelike v ↔ lorentzInner n v v < 0 :=
+  LinearMap.BilinForm.isTimelike_iff
 
-theorem ne_zero_of_isSpacelikeVec_lorentzBilin {n : ℕ} {v : Fin (n + 2) → ℝ}
-    (hv : IsSpacelikeVec (lorentzBilin n) v) : v ≠ 0 := by rintro rfl; simp at hv
+theorem isNull_lorentzBilin_iff :
+    (lorentzBilin n).IsNull v ↔ lorentzInner n v v = 0 ∧ v ≠ 0 :=
+  LinearMap.BilinForm.isNull_iff
 
-theorem ne_zero_of_isTimelikeVec_lorentzBilin {n : ℕ} {v : Fin (n + 2) → ℝ}
-    (hv : IsTimelikeVec (lorentzBilin n) v) : v ≠ 0 := by rintro rfl; simp at hv
+theorem isCausal_lorentzBilin_iff :
+    (lorentzBilin n).IsCausal v ↔ lorentzInner n v v ≤ 0 ∧ v ≠ 0 :=
+  LinearMap.BilinForm.isCausal_iff
 end LorentzCausalBridges
 
 /-- The **lightlike cone** `ℚ^{n+1} = {x ∈ E_1^{n+2} | ⟨x, x⟩ = 0}` centered at the origin. -/
@@ -367,9 +375,14 @@ theorem lightlikeCone_def (n : ℕ) : lightlikeCone n = pseudoNullCone (n + 2) 1
     x ∈ lightlikeCone n ↔ lorentzInner n x x = 0 := by
   simp [lightlikeCone_def, lorentzInner_def, lorentzSign_def]
 
-theorem mem_lightlikeCone_iff_isNullVec {n : ℕ} {x : Fin (n + 2) → ℝ} :
-    x ∈ lightlikeCone n ↔ IsNullVec (lorentzBilin n) x :=
-  mem_lightlikeCone_iff.trans (isNullVec_lorentzBilin_iff n x).symm
+theorem isNull_lorentzBilin_iff_mem_lightlikeCone {n : ℕ} {x : Fin (n + 2) → ℝ} :
+    (lorentzBilin n).IsNull x ↔ x ∈ lightlikeCone n ∧ x ≠ 0 :=
+  (isNull_lorentzBilin_iff n x).trans (and_congr_left' mem_lightlikeCone_iff.symm)
+
+theorem mem_lightlikeCone_iff_isNull_or_eq_zero {n : ℕ} {x : Fin (n + 2) → ℝ} :
+    x ∈ lightlikeCone n ↔ (lorentzBilin n).IsNull x ∨ x = 0 := by
+  rw [mem_lightlikeCone_iff, isNull_lorentzBilin_iff]
+  by_cases hx : x = 0 <;> simp [hx]
 
 theorem smul_mem_lightlikeCone {n : ℕ} (t : ℝ) {x : Fin (n + 2) → ℝ}
     (hx : x ∈ lightlikeCone n) : t • x ∈ lightlikeCone n := by
@@ -433,14 +446,19 @@ theorem lorentzInner_self_eq_zero_iff_of_ortho_null {n : ℕ} {x w : Fin (n + 2)
     rw [lorentzInner_smul_left, lorentzInner_smul_right, mem_lightlikeCone_iff.mp hx, mul_zero,
       mul_zero]
 
-theorem isSpacelikeVec_of_ortho_null_not_smul {n : ℕ} {x w : Fin (n + 2) → ℝ}
+theorem lorentzInner_self_pos_of_ortho_null_not_smul {n : ℕ} {x w : Fin (n + 2) → ℝ}
     (hx : x ∈ lightlikeCone n) (hx0 : x ≠ 0) (hxw : lorentzInner n x w = 0)
-    (hne : ∀ c : ℝ, w ≠ c • x) : IsSpacelikeVec (lorentzBilin n) w := by
-  rw [isSpacelikeVec_lorentzBilin_iff]
+    (hne : ∀ c : ℝ, w ≠ c • x) : 0 < lorentzInner n w w := by
   have hnn := lorentzInner_self_nonneg_of_ortho_null hx hx0 hxw
   have hne0 : lorentzInner n w w ≠ 0 := fun h0 ↦
     let ⟨c, hc⟩ := (lorentzInner_self_eq_zero_iff_of_ortho_null hx hx0 hxw).mp h0; hne c hc
   exact lt_of_le_of_ne hnn hne0.symm
+
+theorem isSpacelike_of_ortho_null_not_smul {n : ℕ} {x w : Fin (n + 2) → ℝ}
+    (hx : x ∈ lightlikeCone n) (hx0 : x ≠ 0) (hxw : lorentzInner n x w = 0)
+    (hne : ∀ c : ℝ, w ≠ c • x) : (lorentzBilin n).IsSpacelike w :=
+  (isSpacelike_lorentzBilin_iff n w).mpr
+    (Or.inl (lorentzInner_self_pos_of_ortho_null_not_smul hx hx0 hxw hne))
 
 theorem mem_ker_lorentzBilin_iff {n : ℕ} (x w : Fin (n + 2) → ℝ) :
     w ∈ LinearMap.ker (lorentzBilin n x) ↔ lorentzInner n x w = 0 := Iff.rfl
@@ -675,14 +693,20 @@ variable {n : ℕ} (F : AsymptoticOrthoFrame n)
 theorem V_inner_of_ne {i j : Fin n} (hij : i ≠ j) : lorentzInner n (F.V i) (F.V j) = 0 := by
   simpa [hij] using F.V_orthonormal i j
 
-theorem isNull_x : IsNullVec (lorentzBilin n) F.x :=
-  (isNullVec_lorentzBilin_iff n F.x).mpr F.x_null
+theorem x_ne_zero : F.x ≠ 0 := by
+  intro h0; have hxy := F.x_inner_y; rw [h0, lorentzInner_zero_left] at hxy; norm_num at hxy
 
-theorem isNull_y : IsNullVec (lorentzBilin n) F.y :=
-  (isNullVec_lorentzBilin_iff n F.y).mpr F.y_null
+theorem y_ne_zero : F.y ≠ 0 := by
+  intro h0; have hxy := F.x_inner_y; rw [h0, lorentzInner_zero_right] at hxy; norm_num at hxy
 
-theorem isSpacelike_V (i : Fin n) : IsSpacelikeVec (lorentzBilin n) (F.V i) :=
-  (isSpacelikeVec_lorentzBilin_iff n (F.V i)).mpr (F.V_inner_self i ▸ one_pos)
+theorem isNull_x : (lorentzBilin n).IsNull F.x :=
+  (isNull_lorentzBilin_iff n F.x).mpr ⟨F.x_null, F.x_ne_zero⟩
+
+theorem isNull_y : (lorentzBilin n).IsNull F.y :=
+  (isNull_lorentzBilin_iff n F.y).mpr ⟨F.y_null, F.y_ne_zero⟩
+
+theorem isSpacelike_V (i : Fin n) : (lorentzBilin n).IsSpacelike (F.V i) :=
+  (isSpacelike_lorentzBilin_iff n (F.V i)).mpr (Or.inl (F.V_inner_self i ▸ one_pos))
 
 theorem coeff_x (a b : ℝ) (c : Fin n → ℝ) :
     lorentzInner n (a • F.x + b • F.y + ∑ i : Fin n, c i • F.V i) F.y = a := by

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.StronglyStarlikeExtremal
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import PaperLib.Analysis.Complex.PositiveRealPart
 import PaperLib.Analysis.UnivalentFunctions.CaratheodoryFourCoeff
 import PaperLib.Analysis.UnivalentFunctions.LogarithmicHankel
@@ -32,6 +33,11 @@ extremal realizations in both regimes.
 - `Complex.exists_isStronglyStarlikeOfOrder_norm_taylorCoeff_five_eq_half`: four-fold symmetric
   realization via $p(z) = (1 + z^4) / (1 - z^4)$ attaining $\|a_5(f)\| = \alpha / 2$ for all
   $0 < \alpha \le 1$.
+
+## References
+
+* Pradip Das, Nabadwip Sarkar, *Directional Coefficient Inequalities for Strongly Starlike
+  Mappings in Complex Banach Spaces*, arXiv:2610.20849 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +84,7 @@ private lemma norm_circleMoment_two_sub_sq_le (μ : Measure Circle) [IsProbabili
   set m₁ : ℂ := circleMoment μ 1
   let φ : Circle → ℂ := fun ζ ↦ starRingEnd ℂ (ζ : ℂ) - m₁
   have hξ : Continuous (fun ζ : Circle ↦ starRingEnd ℂ (ζ : ℂ)) :=
-    continuous_conj.comp continuous_subtype_val
+    continuous_conj.comp continuous_subtypeVal
   have hi1 : Integrable (fun ζ : Circle ↦ starRingEnd ℂ (ζ : ℂ)) μ := circle_integrable μ hξ
   have hi2 : Integrable (fun ζ : Circle ↦ starRingEnd ℂ (ζ : ℂ) ^ 2) μ :=
     circle_integrable μ (hξ.pow 2)
@@ -111,7 +117,7 @@ private lemma norm_circleMoment_two_sub_sq_le (μ : Measure Circle) [IsProbabili
       linear_combination hc
     have hj0 : Integrable (fun _ : Circle ↦ (1 : ℂ)) μ := integrable_const _
     have hj1 : Integrable (fun ζ : Circle ↦ m₁ * (ζ : ℂ)) μ :=
-      circle_integrable μ (continuous_const.mul continuous_subtype_val)
+      circle_integrable μ (continuous_const.mul continuous_subtypeVal)
     have hj2 : Integrable (fun ζ : Circle ↦ starRingEnd ℂ m₁ * starRingEnd ℂ (ζ : ℂ)) μ :=
       circle_integrable μ (continuous_const.mul hξ)
     rw [heq] at hcoe
@@ -147,8 +153,8 @@ private lemma herglotz_quad_integrals (μ : Measure Circle) [IsProbabilityMeasur
       (∫ ζ : Circle, ‖U ζ‖ ^ 2 ∂μ = 1 + (A ^ 2 - 2 * A) * r ^ 2) := by
   intro U
   have hξ : Continuous (fun ζ : Circle ↦ starRingEnd ℂ (ζ : ℂ)) :=
-    continuous_conj.comp continuous_subtype_val
-  have hζ : Continuous (fun ζ : Circle ↦ (ζ : ℂ)) := continuous_subtype_val
+    continuous_conj.comp continuous_subtypeVal
+  have hζ : Continuous (fun ζ : Circle ↦ (ζ : ℂ)) := continuous_subtypeVal
   have hU : Continuous U := (hξ.pow 2).sub (continuous_const.mul hξ)
   have hm_eq : ∀ k : ℕ, ∫ ζ : Circle, starRingEnd ℂ (ζ : ℂ) ^ k ∂μ = circleMoment μ k :=
     fun k ↦ (circleMoment_def μ k).symm
@@ -1350,7 +1356,7 @@ theorem exists_isStronglyStarlikeOfOrder_norm_taylorCoeff_five_eq_half {α : ℝ
     nlinarith only [sq_nonneg (‖z‖ ^ 2), hz2]
   have hp_car : IsCaratheodoryOnDisc p := by
     have hcomp := isCaratheodoryOnDisc_cayleyCaratheodoryKernel.comp_mapsTo
-      (differentiableOn_id.pow 4) hmaps
+      (differentiableOn_pow 4) hmaps
     rw [isCaratheodoryOnDisc_iff] at hcomp ⊢
     refine ⟨hcomp.1.congr fun z _ ↦ ?_, fun z hz ↦ ?_⟩
     · simp [p, cayleyCaratheodoryKernel_apply]

@@ -54,6 +54,8 @@ avoidance. All results are proved unconditionally under standard Lean axioms.
   `doi:10.1007/978-3-642-74341-2`.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge Studies in Advanced
   Mathematics **49**, Cambridge University Press, 2012, ISBN 978-1-107-60262-5.
+* Mohsen Abedi, Ahmed Badawy, Amr Mohamed, *Communication Security via Temporal Dependency*,
+  arXiv:2607.24578 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -64,15 +66,15 @@ section RowSpaceHelpers
 
 /-- Over any field $F$ and finite index types $m$ and $n$, the dimension of the row space
 `LinearMap.range A.vecMulLinear` of $A \in F^{m \times n}$ equals `A.rank`. -/
-theorem finrank_range_vecMulLinear {F m n : Type*} [Field F] [Fintype m] [Fintype n]
+theorem finrank_range_vecMulLinear {F m n : Type*} [Field F] [Fintype m] [Finite n]
     (A : Matrix m n F) :
     Module.finrank F (LinearMap.range A.vecMulLinear) = A.rank := by
-  rw [range_vecMulLinear, ← A.rank_eq_finrank_span_row]
+  rw [range_vecMulLinear, A.finrank_span_range_row]
 
 private lemma linearIndependent_col_iff_vecMul_surjective {F m : Type*} [Field F] [Fintype m]
     {r : ℕ} (C : Matrix m (Fin r) F) :
     LinearIndependent F C.col ↔ Function.Surjective C.vecMul := by
-  rw [vecMul_surjective_iff_rank_eq_card, C.rank_eq_finrank_span_cols,
+  rw [vecMul_surjective_iff_rank_eq_card, ← C.finrank_span_range_col,
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 private lemma basisRowMatrix_vecMul_injective {F n : Type*} [Field F] {U : Submodule F (n → F)}
@@ -116,33 +118,33 @@ private noncomputable def equivRangeVecMulLinearEq {F m n : Type*} [Field F] [Fi
     exact Submodule.subset_span ⟨i, rfl⟩
   -- Step 2: Factor each matrix `A` with row space `U` as `toCoeff A * B`.
   let toCoeff : { A : Matrix m n F // LinearMap.range A.vecMulLinear = U } → Matrix m (Fin r) F :=
-    fun A ↦ Matrix.of fun i k ↦ b.repr ⟨A.1 i, hrow_mem A.2 i⟩ k
-  have htoCoeff_mul : ∀ A, toCoeff A * B = A.1 := by
+    fun A ↦ Matrix.of fun i k ↦ b.repr ⟨A.val i, hrow_mem A.property i⟩ k
+  have htoCoeff_mul : ∀ A, toCoeff A * B = A.val := by
     intro A
     ext i j
-    have hrepr : ∑ k : Fin r, b.repr ⟨A.1 i, hrow_mem A.2 i⟩ k • b k =
-        ⟨A.1 i, hrow_mem A.2 i⟩ := b.sum_repr ⟨A.1 i, hrow_mem A.2 i⟩
+    have hrepr : ∑ k : Fin r, b.repr ⟨A.val i, hrow_mem A.property i⟩ k • b k =
+        ⟨A.val i, hrow_mem A.property i⟩ := b.sum_repr ⟨A.val i, hrow_mem A.property i⟩
     have hval := congr_arg (fun u : U ↦ (u : n → F) j) hrepr
     simpa only [Matrix.mul_apply, toCoeff, B, of_apply, Submodule.coe_sum, Submodule.coe_smul,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hval
   -- Step 3: Show that linearly independent `r`-tuples of columns yield matrices with row space `U`.
   have hinv_range : ∀ s : { s : Fin r → m → F // LinearIndependent F s },
-      LinearMap.range ((Matrix.of s.1)ᵀ * B).vecMulLinear = U := by
+      LinearMap.range ((Matrix.of s.val)ᵀ * B).vecMulLinear = U := by
     intro s
-    have hcol : ((Matrix.of s.1)ᵀ : Matrix m (Fin r) F).col = s.1 := rfl
-    have hsurj : Function.Surjective ((Matrix.of s.1)ᵀ : Matrix m (Fin r) F).vecMul :=
-      (linearIndependent_col_iff_vecMul_surjective _).mp (hcol ▸ s.2)
+    have hcol : ((Matrix.of s.val)ᵀ : Matrix m (Fin r) F).col = s.val := rfl
+    have hsurj : Function.Surjective ((Matrix.of s.val)ᵀ : Matrix m (Fin r) F).vecMul :=
+      (linearIndependent_col_iff_vecMul_surjective _).mp (hcol ▸ s.property)
     rw [range_mul_vecMulLinear, LinearMap.range_eq_top.mpr hsurj, Submodule.map_top, hBrange]
   -- Step 4: Package the bijection between row-space fibers and linearly independent column tuples.
   refine
     { toFun := fun A ↦ ⟨(toCoeff A).col, ?_⟩
-      invFun := fun s ↦ ⟨(Matrix.of s.1)ᵀ * B, hinv_range s⟩
+      invFun := fun s ↦ ⟨(Matrix.of s.val)ᵀ * B, hinv_range s⟩
       left_inv := fun A ↦ ?_
       right_inv := fun s ↦ ?_ }
   · rw [linearIndependent_col_iff_vecMul_surjective]
     intro y
-    have hyU : y ᵥ* B ∈ LinearMap.range A.1.vecMulLinear := by
-      rw [A.2, ← hBrange]
+    have hyU : y ᵥ* B ∈ LinearMap.range A.val.vecMulLinear := by
+      rw [A.property, ← hBrange]
       exact ⟨y, rfl⟩
     obtain ⟨x, hx⟩ := hyU
     refine ⟨x, hBinj ?_⟩
@@ -154,9 +156,9 @@ private noncomputable def equivRangeVecMulLinearEq {F m n : Type*} [Field F] [Fi
     simp only [hcol, htoCoeff_mul A]
   · ext k i
     let A' : { A : Matrix m n F // LinearMap.range A.vecMulLinear = U } :=
-      ⟨(Matrix.of s.1)ᵀ * B, hinv_range s⟩
-    have hmul_eq : toCoeff A' * B = (Matrix.of s.1)ᵀ * B := htoCoeff_mul A'
-    have hrow_eq : toCoeff A' i = ((Matrix.of s.1)ᵀ : Matrix m (Fin r) F) i := by
+      ⟨(Matrix.of s.val)ᵀ * B, hinv_range s⟩
+    have hmul_eq : toCoeff A' * B = (Matrix.of s.val)ᵀ * B := htoCoeff_mul A'
+    have hrow_eq : toCoeff A' i = ((Matrix.of s.val)ᵀ : Matrix m (Fin r) F) i := by
       apply hBinj
       ext j
       simpa [Matrix.vecMul, dotProduct, Matrix.mul_apply] using
@@ -223,7 +225,7 @@ theorem range_vecMulLinear_fromRows {R m₁ m₂ n : Type*} [Semiring R] [Fintyp
 semiring $R$ satisfying `StrongRankCondition R` and any finite column index type $n$,
 `A₁.rank ≤ (Matrix.fromRows A₁ A₂).rank`. -/
 theorem rank_le_fromRows_rank {R m₁ m₂ n : Type*} [CommSemiring R] [StrongRankCondition R]
-    [Fintype n] (A₁ : Matrix m₁ n R) (A₂ : Matrix m₂ n R) :
+    [Finite n] (A₁ : Matrix m₁ n R) (A₂ : Matrix m₂ n R) :
     A₁.rank ≤ (Matrix.fromRows A₁ A₂).rank := by
   have hsub : (Matrix.fromRows A₁ A₂).submatrix Sum.inl id = A₁ := rfl
   simpa only [hsub] using (Matrix.fromRows A₁ A₂).rank_submatrix_le Sum.inl id
@@ -232,7 +234,7 @@ theorem rank_le_fromRows_rank {R m₁ m₂ n : Type*} [CommSemiring R] [StrongRa
 satisfying `StrongRankCondition R` and any finite column index type $n$,
 `A₂.rank ≤ (Matrix.fromRows A₁ A₂).rank`. -/
 theorem rank_le_fromRows_rank_right {R m₁ m₂ n : Type*} [CommSemiring R] [StrongRankCondition R]
-    [Fintype n] (A₁ : Matrix m₁ n R) (A₂ : Matrix m₂ n R) :
+    [Finite n] (A₁ : Matrix m₁ n R) (A₂ : Matrix m₂ n R) :
     A₂.rank ≤ (Matrix.fromRows A₁ A₂).rank := by
   have hsub : (Matrix.fromRows A₁ A₂).submatrix Sum.inr id = A₂ := rfl
   simpa only [hsub] using (Matrix.fromRows A₁ A₂).rank_submatrix_le Sum.inr id
@@ -316,7 +318,8 @@ private lemma exists_equivFromRowsRankEq {F m₁ m₂ n : Type*} [Field F] [Fini
       rw [Submodule.map_sup, hφ_U₁]
       ext ⟨a, b⟩
       simp only [Submodule.mem_sup, Submodule.mem_prod, Submodule.mem_top, Submodule.mem_bot,
-        true_and, Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe, vecMulLinear_apply]
+        true_and, Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
+        vecMulLinear_apply]
       constructor
       · rintro ⟨⟨a₁, b₁⟩, hb₁, ⟨a₂, b₂⟩, ⟨_, ⟨z, rfl⟩, hφz⟩, hab⟩
         dsimp only at hb₁
@@ -336,21 +339,21 @@ private lemma exists_equivFromRowsRankEq {F m₁ m₂ n : Type*} [Field F] [Fini
       finrank_top, Module.finrank_fin_fun]
   -- Step 4: Restrict `rowSplit` to the rank-`R` fiber.
   refine ⟨{
-    toFun := fun A₂ ↦ ((rowSplit A₂.1).1, ⟨(rowSplit A₂.1).2, ?_⟩)
-    invFun := fun p ↦ ⟨rowSplit.symm (p.1, p.2.1), ?_⟩
+    toFun := fun A₂ ↦ ((rowSplit A₂.val).1, ⟨(rowSplit A₂.val).2, ?_⟩)
+    invFun := fun p ↦ ⟨rowSplit.symm (p.1, p.2.val), ?_⟩
     left_inv := fun A₂ ↦ by
       ext i j
-      exact congr_fun (congr_fun (rowSplit.symm_apply_apply A₂.1) i) j
+      exact congr_fun (congr_fun (rowSplit.symm_apply_apply A₂.val) i) j
     right_inv := fun p ↦ by
       rcases p with ⟨Y, W, hW⟩
       have h := rowSplit.apply_symm_apply (Y, W)
       ext i j
       · exact congr_fun (congr_fun (congr_arg Prod.fst h) i) j
       · exact congr_fun (congr_fun (congr_arg Prod.snd h) i) j }⟩
-  · have h := A₂.2
-    rw [hrank_split A₂.1] at h
+  · have h := A₂.property
+    rw [hrank_split A₂.val] at h
     omega
-  · rw [hrank_split, rowSplit.apply_symm_apply, p.2.2]
+  · rw [hrank_split, rowSplit.apply_symm_apply, p.2.property]
     omega
 
 /-- **Row-Extension Rank Fiber Formula**: over a finite field $F$, for any finite row index types
@@ -394,10 +397,11 @@ theorem natCard_rank_eq_and_submatrix_inl_rank_eq {F m₁ m₂ n : Type*} [Field
   classical
   have hbij : { A : Matrix (m₁ ⊕ m₂) n F // A.rank = R ∧ (A.submatrix Sum.inl id).rank = r₁ } ≃
       (A₁ : { A₁ : Matrix m₁ n F // A₁.rank = r₁ }) ×
-        { A₂ : Matrix m₂ n F // (Matrix.fromRows A₁.1 A₂).rank = R } :=
-    { toFun := fun A ↦ ⟨⟨A.1.toRows₁, A.2.2⟩, ⟨A.1.toRows₂, by rw [fromRows_toRows]; exact A.2.1⟩⟩
-      invFun := fun p ↦ ⟨Matrix.fromRows p.1.1 p.2.1, ⟨p.2.2, p.1.2⟩⟩
-      left_inv := fun A ↦ Subtype.ext (fromRows_toRows A.1)
+        { A₂ : Matrix m₂ n F // (Matrix.fromRows A₁.val A₂).rank = R } :=
+    { toFun := fun A ↦ ⟨⟨A.val.toRows₁, A.property.2⟩,
+        ⟨A.val.toRows₂, by rw [fromRows_toRows]; exact A.property.1⟩⟩
+      invFun := fun p ↦ ⟨Matrix.fromRows p.1.val p.2.val, ⟨p.2.property, p.1.property⟩⟩
+      left_inv := fun A ↦ Subtype.ext (fromRows_toRows A.val)
       right_inv := fun p ↦ by
         rcases p with ⟨⟨A₁, hA₁⟩, ⟨A₂, hA₂⟩⟩
         rfl }
@@ -406,21 +410,21 @@ theorem natCard_rank_eq_and_submatrix_inl_rank_eq {F m₁ m₂ n : Type*} [Field
   · rw [Nat.card_eq_fintype_card, Fintype.card_sigma]
     have hsum :
         (∑ A₁ : { A₁ : Matrix m₁ n F // A₁.rank = r₁ },
-            Fintype.card { A₂ : Matrix m₂ n F // (Matrix.fromRows A₁.1 A₂).rank = R }) =
+            Fintype.card { A₂ : Matrix m₂ n F // (Matrix.fromRows A₁.val A₂).rank = R }) =
           ∑ _A₁ : { A₁ : Matrix m₁ n F // A₁.rank = r₁ },
             (Fintype.card F ^ (Fintype.card m₂ * r₁) *
               Nat.card { W : Matrix m₂ (Fin (Fintype.card n - r₁)) F // W.rank = R - r₁ }) := by
       refine Finset.sum_congr rfl fun A₁ _ ↦ ?_
-      rw [← Nat.card_eq_fintype_card, natCard_fromRows_rank_eq A₁.1 R, A₁.2]
+      rw [← Nat.card_eq_fintype_card, natCard_fromRows_rank_eq A₁.val R, A₁.property]
       simp only [hr₁, ↓reduceIte]
     rw [hsum, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
       mul_assoc]
   · have : IsEmpty
         ((A₁ : { A₁ : Matrix m₁ n F // A₁.rank = r₁ }) ×
-          { A₂ : Matrix m₂ n F // (Matrix.fromRows A₁.1 A₂).rank = R }) :=
+          { A₂ : Matrix m₂ n F // (Matrix.fromRows A₁.val A₂).rank = R }) :=
       ⟨fun ⟨A₁, A₂⟩ ↦ hr₁ <| by
-        rw [← A₁.2, ← A₂.2]
-        exact A₁.1.rank_le_fromRows_rank A₂.1⟩
+        rw [← A₁.property, ← A₂.property]
+        exact A₁.val.rank_le_fromRows_rank A₂.val⟩
     exact Nat.card_of_isEmpty
 
 /-- **Prescribed Row-Subset Rank Enumeration**: over a finite field $F$, for any finite row index
@@ -462,17 +466,18 @@ theorem natCard_rank_eq_and_submatrix_rank_eq {F m n : Type*} [Field F] [Fintype
       { A : Matrix m n F // A.rank = R ∧ (A.submatrix (Subtype.val : S → m) id).rank = r₁ } ≃
         { B : Matrix (Fin S.card ⊕ Fin (Fintype.card m - S.card)) n F //
           B.rank = R ∧ (B.submatrix Sum.inl id).rank = r₁ } :=
-    { toFun := fun A ↦ ⟨A.1.submatrix em (Equiv.refl n),
-        ⟨(rank_submatrix A.1 em (Equiv.refl n)).trans A.2.1, (hsub_rank A.1).trans A.2.2⟩⟩
-      invFun := fun B ↦ ⟨B.1.submatrix em.symm (Equiv.refl n),
-        ⟨(rank_submatrix B.1 em.symm (Equiv.refl n)).trans B.2.1, by
-          rw [← hsub_rank (B.1.submatrix em.symm (Equiv.refl n))]
-          have hcancel : (B.1.submatrix em.symm (Equiv.refl n)).submatrix em (Equiv.refl n) =
-              B.1 := by
+    { toFun := fun A ↦ ⟨A.val.submatrix em (Equiv.refl n),
+        ⟨(rank_submatrix A.val em (Equiv.refl n)).trans A.property.1,
+          (hsub_rank A.val).trans A.property.2⟩⟩
+      invFun := fun B ↦ ⟨B.val.submatrix em.symm (Equiv.refl n),
+        ⟨(rank_submatrix B.val em.symm (Equiv.refl n)).trans B.property.1, by
+          rw [← hsub_rank (B.val.submatrix em.symm (Equiv.refl n))]
+          have hcancel : (B.val.submatrix em.symm (Equiv.refl n)).submatrix em (Equiv.refl n) =
+              B.val := by
             ext i j
             simp
           rw [hcancel]
-          exact B.2.2⟩⟩
+          exact B.property.2⟩⟩
       left_inv := fun A ↦ by
         ext i j
         simp
@@ -531,7 +536,7 @@ private lemma range_vecMulLinear_mapRow {F m n : Type*} [Field F] [Fintype m]
       Submodule.map g.toLinearMap (LinearMap.range A.vecMulLinear) := by
   have hcomp : (Matrix.of fun i ↦ g (A i)).vecMulLinear = g.toLinearMap.comp A.vecMulLinear := by
     ext x j
-    simp only [vecMulLinear_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [vecMulLinear_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have hmap : x ᵥ* (Matrix.of fun i ↦ g (A i)) = g (x ᵥ* A) := by
       rw [vecMul_eq_sum, vecMul_eq_sum, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -540,7 +545,7 @@ private lemma range_vecMulLinear_mapRow {F m n : Type*} [Field F] [Fintype m]
     exact congr_fun hmap j
   rw [hcomp, LinearMap.range_comp]
 
-private lemma natCard_rank_eq_and_mem_congr {F m n : Type*} [Field F] [Fintype m] [Fintype n]
+private lemma natCard_rank_eq_and_mem_congr {F m n : Type*} [Field F] [Fintype m] [Finite n]
     {v w : n → F} (hv : v ≠ 0) (hw : w ≠ 0) (r : ℕ) :
     Nat.card { A : Matrix m n F // A.rank = r ∧ v ∈ LinearMap.range A.vecMulLinear } =
       Nat.card { A : Matrix m n F // A.rank = r ∧ w ∈ LinearMap.range A.vecMulLinear } := by
@@ -556,25 +561,25 @@ private lemma natCard_rank_eq_and_mem_congr {F m n : Type*} [Field F] [Fintype m
     rw [← hgv, range_vecMulLinear_mapRow]
     exact ⟨fun ⟨u, hu, hgu⟩ ↦ g.injective hgu ▸ hu, fun hvA ↦ ⟨v, hvA, rfl⟩⟩
   refine Nat.card_congr
-    { toFun := fun A ↦ ⟨Matrix.of fun i ↦ g (A.1 i),
-        ⟨(hrank A.1).trans A.2.1, (hmem A.1).mpr A.2.2⟩⟩
-      invFun := fun B ↦ ⟨Matrix.of fun i ↦ g.symm (B.1 i), by
-        have hcancel : (Matrix.of fun i ↦ g ((Matrix.of fun i ↦ g.symm (B.1 i)) i)) = B.1 := by
+    { toFun := fun A ↦ ⟨Matrix.of fun i ↦ g (A.val i),
+        ⟨(hrank A.val).trans A.property.1, (hmem A.val).mpr A.property.2⟩⟩
+      invFun := fun B ↦ ⟨Matrix.of fun i ↦ g.symm (B.val i), by
+        have hcancel : (Matrix.of fun i ↦ g ((Matrix.of fun i ↦ g.symm (B.val i)) i)) = B.val := by
           ext i j
-          change g (g.symm (B.1 i)) j = B.1 i j
+          change g (g.symm (B.val i)) j = B.val i j
           simp
         refine ⟨?_, ?_⟩
         · rw [← hrank, hcancel]
-          exact B.2.1
+          exact B.property.1
         · rw [← hmem, hcancel]
-          exact B.2.2⟩
+          exact B.property.2⟩
       left_inv := fun A ↦ by
         ext i j
-        change g.symm (g (A.1 i)) j = A.1 i j
+        change g.symm (g (A.val i)) j = A.val i j
         simp
       right_inv := fun B ↦ by
         ext i j
-        change g (g.symm (B.1 i)) j = B.1 i j
+        change g (g.symm (B.val i)) j = B.val i j
         simp }
 
 variable {F m n : Type*} [Field F] [Fintype F] [Fintype m] [Fintype n]
@@ -592,12 +597,12 @@ theorem natCard_rank_eq_and_mem_range_vecMulLinear {v : n → F} (hv : v ≠ 0) 
   classical
   -- Step 1: Double-count the incidence pairs `(A, w)` with `rk A = r` and `w ∈ im(L_A) \ {0}`.
   let S₁ := (w : { w : n → F // w ≠ 0 }) ×
-    { A : Matrix m n F // A.rank = r ∧ w.1 ∈ LinearMap.range A.vecMulLinear }
+    { A : Matrix m n F // A.rank = r ∧ w.val ∈ LinearMap.range A.vecMulLinear }
   let S₂ := (A : { A : Matrix m n F // A.rank = r }) ×
-    { w : n → F // w ≠ 0 ∧ w ∈ LinearMap.range A.1.vecMulLinear }
+    { w : n → F // w ≠ 0 ∧ w ∈ LinearMap.range A.val.vecMulLinear }
   let bij : S₁ ≃ S₂ :=
-    { toFun := fun p ↦ ⟨⟨p.2.1, p.2.2.1⟩, ⟨p.1.1, p.1.2, p.2.2.2⟩⟩
-      invFun := fun q ↦ ⟨⟨q.2.1, q.2.2.1⟩, ⟨q.1.1, q.1.2, q.2.2.2⟩⟩
+    { toFun := fun p ↦ ⟨⟨p.2.val, p.2.property.1⟩, ⟨p.1.val, p.1.property, p.2.property.2⟩⟩
+      invFun := fun q ↦ ⟨⟨q.2.val, q.2.property.1⟩, ⟨q.1.val, q.1.property, q.2.property.2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcard_nz : Fintype.card { w : n → F // w ≠ 0 } = Fintype.card F ^ Fintype.card n - 1 := by
@@ -611,11 +616,11 @@ theorem natCard_rank_eq_and_mem_range_vecMulLinear {v : n → F} (hv : v ≠ 0) 
     have hconst :
         (∑ w : { w : n → F // w ≠ 0 },
             Fintype.card
-              { A : Matrix m n F // A.rank = r ∧ w.1 ∈ LinearMap.range A.vecMulLinear }) =
+              { A : Matrix m n F // A.rank = r ∧ w.val ∈ LinearMap.range A.vecMulLinear }) =
           ∑ _w : { w : n → F // w ≠ 0 },
             Nat.card { A : Matrix m n F // A.rank = r ∧ v ∈ LinearMap.range A.vecMulLinear } := by
       refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [← Nat.card_eq_fintype_card, natCard_rank_eq_and_mem_congr hv w.2 r]
+      rw [← Nat.card_eq_fintype_card, natCard_rank_eq_and_mem_congr hv w.property r]
     rw [hconst, Finset.sum_const, Finset.card_univ, hcard_nz, smul_eq_mul]
   -- Step 3: Count `S₂` via `|im(L_A) \ {0}| = q^r - 1` for each rank-`r` matrix `A`.
   have h2 : Fintype.card S₂ =
@@ -623,15 +628,15 @@ theorem natCard_rank_eq_and_mem_range_vecMulLinear {v : n → F} (hv : v ≠ 0) 
     rw [Fintype.card_sigma]
     have hconst :
         (∑ A : { A : Matrix m n F // A.rank = r },
-            Fintype.card { w : n → F // w ≠ 0 ∧ w ∈ LinearMap.range A.1.vecMulLinear }) =
+            Fintype.card { w : n → F // w ≠ 0 ∧ w ∈ LinearMap.range A.val.vecMulLinear }) =
           ∑ _A : { A : Matrix m n F // A.rank = r }, (Fintype.card F ^ r - 1) := by
       refine Finset.sum_congr rfl fun A _ ↦ ?_
-      let U := LinearMap.range A.1.vecMulLinear
+      let U := LinearMap.range A.val.vecMulLinear
       have hU_card : Fintype.card U = Fintype.card F ^ r := by
-        rw [Module.card_eq_pow_finrank (K := F) (V := U), finrank_range_vecMulLinear, A.2]
+        rw [Module.card_eq_pow_finrank (K := F) (V := U), finrank_range_vecMulLinear, A.property]
       have hequiv : { w : n → F // w ≠ 0 ∧ w ∈ U } ≃ { u : U // u ≠ 0 } :=
-        { toFun := fun w ↦ ⟨⟨w.1, w.2.2⟩, fun h0 ↦ w.2.1 (congr_arg Subtype.val h0)⟩
-          invFun := fun u ↦ ⟨u.1.1, fun h0 ↦ u.2 (Subtype.ext h0), u.1.2⟩
+        { toFun := fun w ↦ ⟨⟨w.val, w.property.2⟩, fun h0 ↦ w.property.1 (congr_arg Subtype.val h0)⟩
+          invFun := fun u ↦ ⟨u.val.val, fun h0 ↦ u.property (Subtype.ext h0), u.val.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Fintype.card_congr hequiv, Fintype.card_subtype_compl (· = (0 : U)),
@@ -659,16 +664,16 @@ theorem natCard_rank_eq_and_notMem_range_vecMulLinear {v : n → F} (hv : v ≠ 
       ({ A : Matrix m n F // A.rank = r ∧ v ∈ LinearMap.range A.vecMulLinear } ⊕
         { A : Matrix m n F // A.rank = r ∧ v ∉ LinearMap.range A.vecMulLinear }) ≃
         { A : Matrix m n F // A.rank = r } :=
-    { toFun := Sum.elim (fun A ↦ ⟨A.1, A.2.1⟩) (fun A ↦ ⟨A.1, A.2.1⟩)
+    { toFun := Sum.elim (fun A ↦ ⟨A.val, A.property.1⟩) (fun A ↦ ⟨A.val, A.property.1⟩)
       invFun := fun A ↦
-        if hvA : v ∈ LinearMap.range A.1.vecMulLinear then
-          Sum.inl ⟨A.1, A.2, hvA⟩
+        if hvA : v ∈ LinearMap.range A.val.vecMulLinear then
+          Sum.inl ⟨A.val, A.property, hvA⟩
         else
-          Sum.inr ⟨A.1, A.2, hvA⟩
+          Sum.inr ⟨A.val, A.property, hvA⟩
       left_inv := fun x ↦ by
         rcases x with ⟨A, hAr, hvA⟩ | ⟨A, hAr, hvA⟩ <;> simp [hvA]
       right_inv := fun A ↦ by
-        by_cases hvA : v ∈ LinearMap.range A.1.vecMulLinear <;> simp [hvA] }
+        by_cases hvA : v ∈ LinearMap.range A.val.vecMulLinear <;> simp [hvA] }
   have hpart :
       Nat.card { A : Matrix m n F // A.rank = r ∧ v ∈ LinearMap.range A.vecMulLinear } +
           Nat.card { A : Matrix m n F // A.rank = r ∧ v ∉ LinearMap.range A.vecMulLinear } =

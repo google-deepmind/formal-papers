@@ -40,6 +40,11 @@ controls quantitative `q → 1⁺` perturbations.
 * **Witnesses**: `TauCeti.fenchelConjugate_real_quadratic_witness`,
   `TauCeti.fenchelConjugate_euclidean_closedBall_witness`,
   `TauCeti.conjRatioBound_five_and_Icc_empty`.
+
+## References
+
+* Irina Wang, Cole Becker, Bart Van Parys, Bartolomeo Stellato, *Mean Robust Optimization*,
+  arXiv:2207.10820 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

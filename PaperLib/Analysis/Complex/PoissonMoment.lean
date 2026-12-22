@@ -52,6 +52,11 @@ transfer to unit-disc Möbius derivatives via the boundary derivative identity:
   `Complex.tendsto_lintegral_poissonKernel_rpow_nhds_top`,
   `Complex.tendsto_lintegral_poissonKernel_rpow_atTop`,
   `Complex.lintegral_enorm_deriv_moebius_rpow_half_two`.
+
+## References
+
+* Alan Sola, *A note on polydegree $(n,1)$ rational inner functions, slice matrices, and
+  singularities*, arXiv:2207.08961 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ section CircleBridge
 /-- `AddCircle.toCircle` agrees with `PolydiscHardyCore.circleChar` on `AddCircle (1 : ℝ)`. -/
 theorem toCircle_eq_circleChar (θ : AddCircle (1 : ℝ)) :
     (AddCircle.toCircle θ : ℂ) = PolydiscHardyCore.circleChar θ := by
-  rw [PolydiscHardyCore.circleChar_def, fourier_one]
+  rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_one]
 
 /-- The planar Poisson kernel `poissonKernel 0 (r : ℂ) (circleChar θ)` agrees with
 `PolydiscHardyCore.poissonKernel r θ` for all real `r` and `θ : AddCircle (1 : ℝ)`. -/
@@ -94,7 +99,7 @@ theorem poissonKernel_zero_ofReal_circleChar (r : ℝ) (θ : AddCircle (1 : ℝ)
         have hns : Complex.normSq (PolydiscHardyCore.circleChar θ) = 1 := by
           rw [Complex.normSq_eq_norm_sq, PolydiscHardyCore.norm_circleChar, one_pow]
         rw [hns, Complex.ofReal_one] at hm
-        simpa [RCLike.star_def] using hm
+        simp [RCLike.star_def]
       calc
         PolydiscHardyCore.circleChar θ *
             ((1 : ℂ) - (r : ℂ) * star (PolydiscHardyCore.circleChar θ))

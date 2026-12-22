@@ -35,6 +35,13 @@ $j \le k$ with matching iterated derivatives.
   `realOperator_contDiffOn_of_mem_complexDomainPow`,
   `realOperator_iteratedDomain_iteratedDerivWithin`,
   `val_realOperator_iteratedDomain_iteratedDerivWithin`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,21 +173,21 @@ instance : Module 𝕜 (IteratedDomainSpace G k) :=
 
 instance : Norm (IteratedDomainSpace G k) where
   norm x := ∑ j : Fin (k + 1),
-    ‖G.pow j.1 ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖
+    ‖G.pow j.val ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖
 
 /-- Definitional formula for the iterated graph norm on `IteratedDomainSpace G k`. -/
 lemma norm_def (x : IteratedDomainSpace G k) :
     ‖x‖ = ∑ j : Fin (k + 1),
-      ‖G.pow j.1 ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖ := rfl
+      ‖G.pow j.val ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖ := rfl
 
 /-- Exact scalar homogeneity of the iterated graph norm. -/
 lemma norm_smul (c : 𝕜) (x : IteratedDomainSpace G k) : ‖c • x‖ = ‖c‖ * ‖x‖ := by
   rw [norm_def, norm_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hmk : (⟨(c • x).val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) (c • x).mem⟩ :
-      (G.pow j.1).domain) =
+      (G.pow j.val).domain) =
       c • ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩ := Subtype.ext rfl
-  rw [hmk, (G.pow j.1).map_smul, _root_.norm_smul]
+  rw [hmk, (G.pow j.val).map_smul, _root_.norm_smul]
 
 instance : NormedAddCommGroup (IteratedDomainSpace G k) :=
   NormedAddCommGroup.ofCore
@@ -190,10 +197,10 @@ instance : NormedAddCommGroup (IteratedDomainSpace G k) :=
         rw [norm_def, norm_def, norm_def, ← Finset.sum_add_distrib]
         refine Finset.sum_le_sum fun j _ ↦ ?_
         have hmk : (⟨(x + y).val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) (x + y).mem⟩ :
-            (G.pow j.1).domain) =
+            (G.pow j.val).domain) =
             ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩ +
             ⟨y.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) y.mem⟩ := Subtype.ext rfl
-        rw [hmk, (G.pow j.1).map_add]
+        rw [hmk, (G.pow j.val).map_add]
         exact norm_add_le _ _
       norm_eq_zero_iff := fun x ↦ by
         constructor
@@ -209,8 +216,8 @@ instance : NormedAddCommGroup (IteratedDomainSpace G k) :=
           refine Finset.sum_eq_zero fun j _ ↦ ?_
           have hmk : (⟨(0 : IteratedDomainSpace G k).val,
               G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) (0 : IteratedDomainSpace G k).mem⟩ :
-              (G.pow j.1).domain) = 0 := Subtype.ext rfl
-          rw [hmk, (G.pow j.1).map_zero, norm_zero] }
+              (G.pow j.val).domain) = 0 := Subtype.ext rfl
+          rw [hmk, (G.pow j.val).map_zero, norm_zero] }
 
 instance : NormedSpace 𝕜 (IteratedDomainSpace G k) where
   norm_smul_le c x := (norm_smul c x).le
@@ -227,9 +234,9 @@ def valCLM (G : X →ₗ.[𝕜] X) (k : ℕ) : G.IteratedDomainSpace k →L[𝕜
       rw [one_mul, norm_def]
       have h0 : ‖G.pow 0 ⟨x.val, G.domainPow_antitone (Nat.zero_le k) x.mem⟩‖ ≤
           ∑ j : Fin (k + 1),
-            ‖G.pow j.1 ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖ :=
+            ‖G.pow j.val ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖ :=
         Finset.single_le_sum (f := fun j : Fin (k + 1) ↦
-          ‖G.pow j.1 ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖)
+          ‖G.pow j.val ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.isLt) x.mem⟩‖)
           (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ 0)
       rw [G.pow_zero_apply] at h0
       exact h0)
@@ -259,7 +266,7 @@ def stepCLM (G : X →ₗ.[𝕜] X) (k : ℕ) :
       rw [one_mul, norm_def, norm_def]
       conv_rhs => rw [Fin.sum_univ_succ]
       refine le_add_of_nonneg_of_le (norm_nonneg _) (Finset.sum_le_sum fun j _ ↦ le_of_eq ?_)
-      have heq := G.pow_succ_apply j.1
+      have heq := G.pow_succ_apply j.val
         ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.succ.isLt) x.mem⟩
       exact (congrArg norm heq).symm)
 
@@ -276,7 +283,7 @@ lemma norm_succ (x : IteratedDomainSpace G (k + 1)) :
   refine congrArg₂ (· + ·) ?_ ?_
   · exact congrArg norm (G.pow_zero_apply ⟨x.val, G.domainPow_antitone (Nat.zero_le (k + 1)) x.mem⟩)
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have heq := G.pow_succ_apply j.1
+    have heq := G.pow_succ_apply j.val
       ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ j.succ.isLt) x.mem⟩
     exact (congrArg norm heq).symm
 
@@ -296,19 +303,19 @@ def inclCLM (G : X →ₗ.[𝕜] X) {j k : ℕ} (hj : j ≤ k) :
       let f : ℕ → ℝ := fun r ↦ if hr : r ≤ k then
         ‖G.pow r ⟨x.val, G.domainPow_antitone hr x.mem⟩‖ else 0
       have h1 : (∑ r : Fin (j + 1),
-            ‖G.pow r.1 ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt)
+            ‖G.pow r.val ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt)
               (G.domainPow_antitone hj x.mem)⟩‖) =
           ∑ r ∈ Finset.range (j + 1), f r := by
         rw [← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        have hrk : r.1 ≤ k := (Nat.le_of_lt_succ r.isLt).trans hj
+        have hrk : r.val ≤ k := (Nat.le_of_lt_succ r.isLt).trans hj
         simp only [f]; split_ifs; rfl
       have h2 : (∑ r : Fin (k + 1),
-            ‖G.pow r.1 ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) x.mem⟩‖) =
+            ‖G.pow r.val ⟨x.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) x.mem⟩‖) =
           ∑ r ∈ Finset.range (k + 1), f r := by
         rw [← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        have hrk : r.1 ≤ k := Nat.le_of_lt_succ r.isLt
+        have hrk : r.val ≤ k := Nat.le_of_lt_succ r.isLt
         simp only [f]; split_ifs; rfl
       rw [h1, h2]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.succ_le_succ hj))
@@ -462,13 +469,13 @@ private lemma realOperator_iteratedDomain_continuousOn (S : StronglyContinuousSe
   intro t₀ ht₀
   rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
   have hsum : Tendsto (fun t : ℝ ↦ ∑ r : Fin (j + 1),
-      ‖S.realOperator t (G.pow r.1 ⟨x, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hx⟩) -
-        S.realOperator t₀ (G.pow r.1 ⟨x, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hx⟩)‖)
+      ‖S.realOperator t (G.pow r.val ⟨x, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hx⟩) -
+        S.realOperator t₀ (G.pow r.val ⟨x, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hx⟩)‖)
       (𝓝[Set.Ici 0] t₀) (𝓝 0) := by
     rw [show (𝓝 (0 : ℝ)) = 𝓝 (∑ _ : Fin (j + 1), (0 : ℝ)) by simp]
     exact tendsto_finsetSum Finset.univ fun (r : Fin (j + 1)) _ ↦
       tendsto_iff_norm_sub_tendsto_zero.mp (S.realOperator_continuousOn_Ici
-        (G.pow r.1 ⟨x, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hx⟩) t₀ ht₀)
+        (G.pow r.val ⟨x, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hx⟩) t₀ ht₀)
   refine hsum.congr fun t ↦ ?_
   rw [LinearPMap.IteratedDomainSpace.norm_def]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -476,13 +483,14 @@ private lemma realOperator_iteratedDomain_continuousOn (S : StronglyContinuousSe
   let u : G.IteratedDomainSpace j :=
     ⟨S.realOperator t x, S.realOperator_mem_complexDomainPow hS j hx⟩ -
     ⟨S.realOperator t₀ x, S.realOperator_mem_complexDomainPow hS j hx⟩
-  have hmk : (⟨u.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) u.mem⟩ : (G.pow r.1).domain) =
-      ⟨S.realOperator t x, S.realOperator_mem_complexDomainPow hS r.1 hrx⟩ -
-      ⟨S.realOperator t₀ x, S.realOperator_mem_complexDomainPow hS r.1 hrx⟩ := Subtype.ext rfl
-  change ‖S.realOperator t (G.pow r.1 ⟨x, hrx⟩) - S.realOperator t₀ (G.pow r.1 ⟨x, hrx⟩)‖ =
-    ‖G.pow r.1 ⟨u.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) u.mem⟩‖
-  rw [hmk, (G.pow r.1).map_sub, S.complexGenerator_pow_realOperator hS r.1 hrx,
-    S.complexGenerator_pow_realOperator hS r.1 hrx]
+  have hmk : (⟨u.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) u.mem⟩ :
+      (G.pow r.val).domain) =
+      ⟨S.realOperator t x, S.realOperator_mem_complexDomainPow hS r.val hrx⟩ -
+      ⟨S.realOperator t₀ x, S.realOperator_mem_complexDomainPow hS r.val hrx⟩ := Subtype.ext rfl
+  change ‖S.realOperator t (G.pow r.val ⟨x, hrx⟩) - S.realOperator t₀ (G.pow r.val ⟨x, hrx⟩)‖ =
+    ‖G.pow r.val ⟨u.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) u.mem⟩‖
+  rw [hmk, (G.pow r.val).map_sub, S.complexGenerator_pow_realOperator hS r.val hrx,
+    S.complexGenerator_pow_realOperator hS r.val hrx]
 
 private lemma realOperator_iteratedDomain_hasDerivWithinAt (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) (j : ℕ) {x : X}
@@ -500,27 +508,27 @@ private lemma realOperator_iteratedDomain_hasDerivWithinAt (S : StronglyContinuo
   rw [hasDerivWithinAt_iff_tendsto_slope, tendsto_iff_norm_sub_tendsto_zero]
   have hsum : Tendsto (fun t : ℝ ↦ ∑ r : Fin (j + 1),
       ‖slope (fun s : ℝ ↦ S.realOperator s
-        (G.pow r.1 ⟨x, G.domainPow_antitone (Nat.le_succ_of_le (Nat.le_of_lt_succ r.isLt)) hx⟩))
+        (G.pow r.val ⟨x, G.domainPow_antitone (Nat.le_succ_of_le (Nat.le_of_lt_succ r.isLt)) hx⟩))
         t₀ t -
         S.realOperator t₀
-          (G.pow r.1 ⟨y, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hy_mem⟩)‖)
+          (G.pow r.val ⟨y, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hy_mem⟩)‖)
       (𝓝[Set.Ici 0 \ {t₀}] t₀) (𝓝 0) := by
     rw [show (𝓝 (0 : ℝ)) = 𝓝 (∑ _ : Fin (j + 1), (0 : ℝ)) by simp]
     exact tendsto_finsetSum Finset.univ fun (r : Fin (j + 1)) _ ↦ by
-      have hrx1 : x ∈ G.domainPow (r.1 + 1) := G.domainPow_antitone r.isLt hx
-      obtain ⟨hrdom, hpow_succ⟩ := G.pow_mem_domain_and_succ_eq r.1 hrx1
-      have hpow_dom : G.pow r.1 ⟨x, G.domainPow_antitone
+      have hrx1 : x ∈ G.domainPow (r.val + 1) := G.domainPow_antitone r.isLt hx
+      obtain ⟨hrdom, hpow_succ⟩ := G.pow_mem_domain_and_succ_eq r.val hrx1
+      have hpow_dom : G.pow r.val ⟨x, G.domainPow_antitone
           (Nat.le_succ_of_le (Nat.le_of_lt_succ r.isLt)) hx⟩ ∈ S.domain := by
         rwa [← S.mem_complexDomain_iff hS, ← S.complexGenerator_domain hS]
       have hd := S.realOperator_hasDerivWithinAt_Ici ⟨_, hpow_dom⟩ ht₀
       rw [S.realOperator_generator_map ⟨_, hpow_dom⟩] at hd
-      have hgen_eq : S.generator ⟨G.pow r.1 ⟨x, G.domainPow_antitone
+      have hgen_eq : S.generator ⟨G.pow r.val ⟨x, G.domainPow_antitone
             (Nat.le_succ_of_le (Nat.le_of_lt_succ r.isLt)) hx⟩,
             by rw [S.generator_domain]; exact hpow_dom⟩ =
-          G.pow r.1 ⟨y, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hy_mem⟩ := by
+          G.pow r.val ⟨y, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hy_mem⟩ := by
         rw [← S.complexGenerator_apply hS ⟨_, hrdom⟩]
-        have h1 : G ⟨G.pow r.1 ⟨x, G.domainPow_succ_le r.1 hrx1⟩, hrdom⟩ =
-            G.pow (r.1 + 1) ⟨x, hrx1⟩ := hpow_succ.symm
+        have h1 : G ⟨G.pow r.val ⟨x, G.domainPow_succ_le r.val hrx1⟩, hrdom⟩ =
+            G.pow (r.val + 1) ⟨x, hrx1⟩ := hpow_succ.symm
         rw [G.pow_succ_apply] at h1
         exact h1
       rw [hgen_eq] at hd
@@ -528,32 +536,32 @@ private lemma realOperator_iteratedDomain_hasDerivWithinAt (S : StronglyContinuo
   refine hsum.congr fun t ↦ ?_
   rw [LinearPMap.IteratedDomainSpace.norm_def]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hrx : x ∈ G.domainPow r.1 :=
+  have hrx : x ∈ G.domainPow r.val :=
     G.domainPow_antitone (Nat.le_succ_of_le (Nat.le_of_lt_succ r.isLt)) hx
-  have hry : y ∈ G.domainPow r.1 := G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hy_mem
+  have hry : y ∈ G.domainPow r.val := G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) hy_mem
   let d : G.IteratedDomainSpace j :=
     slope (fun s : ℝ ↦ (⟨S.realOperator s x,
       S.realOperator_mem_complexDomainPow hS j (G.domainPow_succ_le j hx)⟩ :
         G.IteratedDomainSpace j)) t₀ t -
       ⟨S.realOperator t₀ y, S.realOperator_mem_complexDomainPow hS j hy_mem⟩
   have hmk : (⟨d.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) d.mem⟩ :
-        (G.pow r.1).domain) =
+        (G.pow r.val).domain) =
       (((t - t₀)⁻¹ : ℝ) : ℂ) •
-          (⟨S.realOperator t x, S.realOperator_mem_complexDomainPow hS r.1 hrx⟩ -
-            ⟨S.realOperator t₀ x, S.realOperator_mem_complexDomainPow hS r.1 hrx⟩) -
-        ⟨S.realOperator t₀ y, S.realOperator_mem_complexDomainPow hS r.1 hry⟩ := by
+          (⟨S.realOperator t x, S.realOperator_mem_complexDomainPow hS r.val hrx⟩ -
+            ⟨S.realOperator t₀ x, S.realOperator_mem_complexDomainPow hS r.val hrx⟩) -
+        ⟨S.realOperator t₀ y, S.realOperator_mem_complexDomainPow hS r.val hry⟩ := by
     refine Subtype.ext ?_
     dsimp only [d]
     simp only [slope_def_module, LinearPMap.IteratedDomainSpace.val_sub]
     rw [LinearPMap.IteratedDomainSpace.val_real_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
     rfl
-  change ‖slope (fun s ↦ S.realOperator s (G.pow r.1 ⟨x, hrx⟩)) t₀ t -
-      S.realOperator t₀ (G.pow r.1 ⟨y, hry⟩)‖ =
-    ‖G.pow r.1 ⟨d.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) d.mem⟩‖
-  rw [hmk, (G.pow r.1).map_sub, (G.pow r.1).map_smul, (G.pow r.1).map_sub,
-    S.complexGenerator_pow_realOperator hS r.1 hrx,
-    S.complexGenerator_pow_realOperator hS r.1 hrx,
-    S.complexGenerator_pow_realOperator hS r.1 hry]
+  change ‖slope (fun s ↦ S.realOperator s (G.pow r.val ⟨x, hrx⟩)) t₀ t -
+      S.realOperator t₀ (G.pow r.val ⟨y, hry⟩)‖ =
+    ‖G.pow r.val ⟨d.val, G.domainPow_antitone (Nat.le_of_lt_succ r.isLt) d.mem⟩‖
+  rw [hmk, (G.pow r.val).map_sub, (G.pow r.val).map_smul, (G.pow r.val).map_sub,
+    S.complexGenerator_pow_realOperator hS r.val hrx,
+    S.complexGenerator_pow_realOperator hS r.val hrx,
+    S.complexGenerator_pow_realOperator hS r.val hry]
   simp only [slope_def_module, RCLike.real_smul_eq_coe_smul (K := ℂ)]
   rfl
 

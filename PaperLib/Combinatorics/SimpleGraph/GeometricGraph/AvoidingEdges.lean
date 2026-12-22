@@ -41,6 +41,11 @@ straight-line geometric graphs without avoiding edges:
 * `PaperLib.SimpleGraph.ncard_edgeSet_le_two_mul_sub_two_of_forall_collinear_sbtw`,
   `PaperLib.SimpleGraph.cast_ncard_edgeSet_le_two_mul_sub_two_of_forall_collinear_sbtw`.
 * `PaperLib.SimpleGraph.exists_inGeneralPosition_not_hasAvoidingEdges_ncard_eq`.
+
+## References
+
+* Rom Pinchasi, *A note on lenses in arrangements of pairwise intersecting circles in the
+  plane*, arXiv:2403.05270 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,14 +195,14 @@ private lemma continuous_greatArc_unitInterval {x y : EuclideanSpace ℝ (Fin 2)
   have hnorm : Continuous (fun t : unitInterval ↦ vec3Norm (arcChord x y (t : ℝ))) :=
     Real.continuous_sqrt.comp hnsq
   have hne : ∀ t : unitInterval, vec3Norm (arcChord x y (t : ℝ)) ≠ 0 := fun t ↦
-    ne_of_gt (Real.sqrt_pos.mpr (vec3NormSq_arcChord_pos hxy ⟨t.2.1, t.2.2⟩))
+    ne_of_gt (Real.sqrt_pos.mpr (vec3NormSq_arcChord_pos hxy ⟨t.property.1, t.property.2⟩))
   exact continuous_pi fun i ↦ (hchord i).div hnorm hne
 
 private lemma injective_greatArc_unitInterval {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y) :
     Injective (fun t : unitInterval ↦ greatArc x y (t : ℝ)) := by
   intro s t hst
   have hNt : 0 < vec3Norm (arcChord x y (t : ℝ)) :=
-    Real.sqrt_pos.mpr (vec3NormSq_arcChord_pos hxy ⟨t.2.1, t.2.2⟩)
+    Real.sqrt_pos.mpr (vec3NormSq_arcChord_pos hxy ⟨t.property.1, t.property.2⟩)
   have hnx := vec3Norm_gnomonicRaw_pos x; have hny := vec3Norm_gnomonicRaw_pos y
   set a : ℝ := (1 - (s : ℝ)) / vec3Norm (arcChord x y (s : ℝ)) -
     (1 - (t : ℝ)) / vec3Norm (arcChord x y (t : ℝ))
@@ -296,7 +301,7 @@ private lemma gnomonicRaw_areaForm_ne_zero_of_inGeneralPosition {V : Type*}
           exact (hvw hval).elim | exact (huv hval.symm).elim |
           exact (huw hval.symm).elim | exact (hvw hval.symm).elim)⟩
   have haff3 : AffineIndependent ℝ ![p u, p v, p w] := by
-    simpa only [show ((fun x : s ↦ p x.1) ∘ emb) = ![p u, p v, p w] by ext i; fin_cases i <;> rfl]
+    simpa only [show ((fun x : s ↦ p x.val) ∘ emb) = ![p u, p v, p w] by ext i; fin_cases i <;> rfl]
       using (hp.affineIndependent hs_card).comp_embedding emb
   exact (stdPlaneOrientation.areaForm_ne_zero_iff_affineIndependent (p u) (p v) (p w)).mpr haff3
 
@@ -544,8 +549,10 @@ private noncomputable def stereoGreatArcPath (q : Fin 3 → ℝ) (hq : q 0 ^ 2 +
       (continuous_apply 2).comp hg
     have hden : ∀ t : unitInterval,
         1 - (q 0 * greatArc x y (t : ℝ) 0 + q 1 * greatArc x y (t : ℝ) 1) ≠ 0 := fun t ↦
-      stereoFromEquator_denom_ne_zero hq hq2 (vec3NormSq_greatArc hxy ⟨t.2.1, t.2.2⟩) fun heq ↦
-        hq_avoid (heq.symm.trans (eq_equatorArcCrossing_of_two_eq_zero hxy ⟨t.2.1, t.2.2⟩
+      stereoFromEquator_denom_ne_zero hq hq2
+          (vec3NormSq_greatArc hxy ⟨t.property.1, t.property.2⟩) fun heq ↦
+        hq_avoid (heq.symm.trans
+            (eq_equatorArcCrossing_of_two_eq_zero hxy ⟨t.property.1, t.property.2⟩
           ((congrFun heq 2).trans hq2)))
     have hre : Continuous (fun t : unitInterval ↦
         (-q 1 * greatArc x y (t : ℝ) 0 + q 0 * greatArc x y (t : ℝ) 1) /
@@ -563,14 +570,14 @@ private lemma injective_stereoGreatArcPath {q : Fin 3 → ℝ} (hq : q 0 ^ 2 + q
     Injective (stereoGreatArcPath q hq hq2 hxy hq_avoid) := by
   intro s t hst
   have hneq_s : greatArc x y (s : ℝ) ≠ q := fun heq ↦
-    hq_avoid (heq.symm.trans (eq_equatorArcCrossing_of_two_eq_zero hxy ⟨s.2.1, s.2.2⟩
+    hq_avoid (heq.symm.trans (eq_equatorArcCrossing_of_two_eq_zero hxy ⟨s.property.1, s.property.2⟩
       ((congrFun heq 2).trans hq2)))
   have hneq_t : greatArc x y (t : ℝ) ≠ q := fun heq ↦
-    hq_avoid (heq.symm.trans (eq_equatorArcCrossing_of_two_eq_zero hxy ⟨t.2.1, t.2.2⟩
+    hq_avoid (heq.symm.trans (eq_equatorArcCrossing_of_two_eq_zero hxy ⟨t.property.1, t.property.2⟩
       ((congrFun heq 2).trans hq2)))
   exact injective_greatArc_unitInterval hxy ((stereoFromEquator_eq_iff hq hq2
-    (vec3NormSq_greatArc hxy ⟨s.2.1, s.2.2⟩) hneq_s
-    (vec3NormSq_greatArc hxy ⟨t.2.1, t.2.2⟩) hneq_t).mp hst)
+    (vec3NormSq_greatArc hxy ⟨s.property.1, s.property.2⟩) hneq_s
+    (vec3NormSq_greatArc hxy ⟨t.property.1, t.property.2⟩) hneq_t).mp hst)
 
 private lemma injective_path_symm {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     Injective α.symm := fun _ _ hst ↦ Subtype.ext <| by

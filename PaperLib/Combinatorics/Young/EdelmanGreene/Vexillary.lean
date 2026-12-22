@@ -57,6 +57,8 @@ characterization of vexillary permutations:
 * P. Edelman and C. Greene, *Balanced tableaux*, Adv. Math. 63 (1987), 42--99.
 * R. P. Stanley, *On the number of reduced decompositions of elements of Coxeter groups*,
   European J. Combin. 5 (1984), 359--372.
+* Alex Bouquet, Andrés R. Vindas-Meléndez, *Combinatorial Results on Barcode Lattices*,
+  arXiv:2312.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +156,7 @@ private theorem sortedList_sortedGE (f : Fin n → ℕ) :
 order. -/
 def sortedDiagram (f : Fin n → ℕ) : YoungDiagram :=
   YoungDiagram.ofRowLensFin
-    (fun i : Fin n ↦ ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.1]'(by
+    (fun i : Fin n ↦ ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.val]'(by
       have hlen : ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a))).length = n :=
         (List.mergeSort_perm _ _).length_eq.trans List.length_ofFn
       exact hlen.symm ▸ i.isLt))
@@ -167,8 +169,8 @@ def sortedDiagram (f : Fin n → ℕ) : YoungDiagram :=
 
 /-- Row lengths of `EdelmanGreene.sortedDiagram f` at indices `i : Fin n`. -/
 theorem rowLen_sortedDiagram (f : Fin n → ℕ) (i : Fin n) :
-    (sortedDiagram f).rowLen i.1 =
-      ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.1]'(by
+    (sortedDiagram f).rowLen i.val =
+      ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.val]'(by
         have hlen : ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a))).length = n :=
           (List.mergeSort_perm _ _).length_eq.trans List.length_ofFn
         exact hlen.symm ▸ i.isLt) := by
@@ -189,7 +191,7 @@ theorem card_sortedDiagram (f : Fin n → ℕ) :
   have hlen : ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a))).length = n :=
     (List.mergeSort_perm _ _).length_eq.trans List.length_ofFn
   have hsum : (∑ i : Fin n,
-      ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.1]'(hlen.symm ▸ i.isLt)) =
+      ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.val]'(hlen.symm ▸ i.isLt)) =
       ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a))).sum := by
     rw [← List.sum_ofFn]
     congr 1
@@ -448,14 +450,14 @@ private theorem sum_sq_sortedDiagram_rowLen_eq (f : Fin n → ℕ) :
     ∑ k ∈ Finset.range n, ((sortedDiagram f).rowLen k) ^ 2 = ∑ i : Fin n, (f i) ^ 2 := by
   have hlen : ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a))).length = n :=
     (List.mergeSort_perm _ _).length_eq.trans List.length_ofFn
-  have hrow_eq : ∀ i : Fin n, (sortedDiagram f).rowLen i.1 =
-      ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.1]'(hlen.symm ▸ i.isLt) :=
+  have hrow_eq : ∀ i : Fin n, (sortedDiagram f).rowLen i.val =
+      ((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.val]'(hlen.symm ▸ i.isLt) :=
     fun i ↦ rowLen_sortedDiagram f i
   rw [← Fin.sum_univ_eq_sum_range]
   simp_rw [hrow_eq]
   have hperm := List.mergeSort_perm (List.ofFn f) (fun a b ↦ decide (b ≤ a))
   have hsq : (∑ i : Fin n,
-      (((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.1]'(hlen.symm ▸ i.isLt)) ^ 2) =
+      (((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a)))[i.val]'(hlen.symm ▸ i.isLt)) ^ 2) =
       (((List.ofFn f).mergeSort (fun a b ↦ decide (b ≤ a))).map (· ^ 2)).sum := by
     rw [← List.sum_ofFn]
     congr 1
@@ -519,10 +521,10 @@ theorem sortedDiagram_colCount_eq_transpose_iff_nested (R : Fin n → Finset (Fi
           simp only [Bool.or_eq_true, decide_eq_true_eq]
           exact le_total (rowCount b) (rowCount a))).imp
         fun h ↦ by simp only [decide_eq_true_eq] at h; exact h
-    let ordFun : Fin n → Fin n := fun q ↦ ord[q.1]'(hord_len.symm ▸ q.isLt)
+    let ordFun : Fin n → Fin n := fun q ↦ ord[q.val]'(hord_len.symm ▸ q.isLt)
     have hord_anti : Antitone (fun q : Fin n ↦ rowCount (ordFun q)) := fun p q hpq ↦
-      hord_pw.rel_get_of_le (a := ⟨p.1, hord_len.symm ▸ p.isLt⟩)
-        (b := ⟨q.1, hord_len.symm ▸ q.isLt⟩) hpq
+      hord_pw.rel_get_of_le (a := ⟨p.val, hord_len.symm ▸ p.isLt⟩)
+        (b := ⟨q.val, hord_len.symm ▸ q.isLt⟩) hpq
     have hsubset_of_le : ∀ {a b : Fin n}, rowCount b ≤ rowCount a → R b ⊆ R a := by
       intro a b hba
       rcases hnest a b with hab | hba'
@@ -539,10 +541,10 @@ theorem sortedDiagram_colCount_eq_transpose_iff_nested (R : Fin n → Finset (Fi
         (hrow_map.trans (List.mergeSort_perm _ _).symm)
       · exact pairwise_map.mpr hord_pw
       · exact (sortedList_sortedGE rowCount).pairwise
-    have hord_get : ∀ k : Fin n, (sortedDiagram rowCount).rowLen k.1 = rowCount (ordFun k) := by
+    have hord_get : ∀ k : Fin n, (sortedDiagram rowCount).rowLen k.val = rowCount (ordFun k) := by
       intro k
       rw [rowLen_sortedDiagram rowCount k]
-      have hget := congrArg (fun l : List ℕ ↦ l[k.1]?) hlist_eq
+      have hget := congrArg (fun l : List ℕ ↦ l[k.val]?) hlist_eq
       have hlen_ms : ((List.ofFn rowCount).mergeSort (fun a b ↦ decide (b ≤ a))).length = n :=
         (List.mergeSort_perm _ _).length_eq.trans List.length_ofFn
       rw [getElem?_map, getElem?_eq_getElem (hord_len.symm ▸ k.isLt),
@@ -578,7 +580,7 @@ theorem sortedDiagram_colCount_eq_transpose_iff_nested (R : Fin n → Finset (Fi
           · intro hlt
             by_contra hv
             have hsub : (Finset.univ.filter fun q : Fin n ↦ v ∈ R (ordFun q)) ⊆
-                Finset.univ.filter fun q : Fin n ↦ q.1 < k := by
+                Finset.univ.filter fun q : Fin n ↦ q.val < k := by
               intro q hq
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
               by_contra hkq
@@ -588,15 +590,15 @@ theorem sortedDiagram_colCount_eq_transpose_iff_nested (R : Fin n → Finset (Fi
             have : min k n ≤ k := Nat.min_le_left k n
             omega
           · intro hv
-            have hsub : (Finset.univ.filter fun q : Fin n ↦ q.1 ≤ k) ⊆
+            have hsub : (Finset.univ.filter fun q : Fin n ↦ q.val ≤ k) ⊆
                 Finset.univ.filter fun q : Fin n ↦ v ∈ R (ordFun q) := by
               intro q hq
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
               exact hsubset_of_le (hord_anti hq) hv
             have hle_card : k + 1 ≤
-                (Finset.univ.filter fun q : Fin n ↦ q.1 ≤ k).card := by
-              have hfilt : (Finset.univ.filter fun q : Fin n ↦ q.1 ≤ k) =
-                  Finset.univ.filter fun q : Fin n ↦ q.1 < k + 1 := by
+                (Finset.univ.filter fun q : Fin n ↦ q.val ≤ k).card := by
+              have hfilt : (Finset.univ.filter fun q : Fin n ↦ q.val ≤ k) =
+                  Finset.univ.filter fun q : Fin n ↦ q.val < k + 1 := by
                 ext q; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.lt_succ_iff]
               rw [hfilt, Fin.card_filter_val_lt, Nat.min_eq_right (by omega)]
             have := hle_card.trans (Finset.card_le_card hsub)
@@ -715,8 +717,8 @@ private theorem avoids_perm132_of_antitone_lehmerCode {σ : Equiv.Perm (Fin n)}
   rw [Equiv.Perm.avoidsPattern_perm132_iff]
   intro i j k hij hjk ⟨hik, hkj⟩
   -- Minimize `j - i` among all `132` triples `(i, j, k)` to obtain `j = i + 1` or `∃ m`!
-  suffices H : ∀ d : ℕ, ∀ i j k : Fin n, j.1 - i.1 = d → i < j → j < k →
-      σ i < σ k → σ k < σ j → False from H (j.1 - i.1) i j k rfl hij hjk hik hkj
+  suffices H : ∀ d : ℕ, ∀ i j k : Fin n, j.val - i.val = d → i < j → j < k →
+      σ i < σ k → σ k < σ j → False from H (j.val - i.val) i j k rfl hij hjk hik hkj
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
@@ -724,12 +726,12 @@ private theorem avoids_perm132_of_antitone_lehmerCode {σ : Equiv.Perm (Fin n)}
     by_cases hgap : ∃ m : Fin n, i < m ∧ m < j
     · obtain ⟨m, him, hmj⟩ := hgap
       rcases lt_trichotomy (σ m) (σ i) with hmi | hmi | hmi
-      · exact ih (j.1 - m.1) (by omega) m j k rfl hmj hjk (hmi.trans hik) hkj
+      · exact ih (j.val - m.val) (by omega) m j k rfl hmj hjk (hmi.trans hik) hkj
       · exact absurd (σ.injective hmi) (ne_of_lt him).symm
       · rcases lt_trichotomy (σ m) (σ k) with hmk | hmk | hmk
-        · exact ih (j.1 - m.1) (by omega) m j k rfl hmj hjk hmk hkj
+        · exact ih (j.val - m.val) (by omega) m j k rfl hmj hjk hmk hkj
         · exact absurd (σ.injective hmk) (ne_of_lt (hmj.trans hjk))
-        · exact ih (m.1 - i.1) (by omega) i m k rfl him (hmj.trans hjk) hik hmk
+        · exact ih (m.val - i.val) (by omega) i m k rfl him (hmj.trans hjk) hik hmk
     · push Not at hgap
       have hsub : (Finset.univ.filter fun m : Fin n ↦ i < m ∧ σ m < σ i) ⊂
           Finset.univ.filter fun m : Fin n ↦ j < m ∧ σ m < σ j := by

@@ -549,9 +549,9 @@ theorem exists_smoothCompactBeltrami_contDiff
     Complex.reCLM.smulRight (g₁ z) + Complex.imCLM.smulRight (gI z)
   have hU_mem : MemLp U (p : ℝ≥0∞) volume := by
     have h1 : MemLp (fun z ↦ Complex.reCLM.smulRight (g₁ z)) (p : ℝ≥0∞) volume :=
-      (ContinuousLinearMap.smulRightL ℝ ℂ ℂ Complex.reCLM).comp_memLp' (Lp.memLp g₁)
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ Complex.reCLM).comp_memLp' (Lp.memLp g₁)
     have h2 : MemLp (fun z ↦ Complex.imCLM.smulRight (gI z)) (p : ℝ≥0∞) volume :=
-      (ContinuousLinearMap.smulRightL ℝ ℂ ℂ Complex.imCLM).comp_memLp' (Lp.memLp gI)
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ Complex.imCLM).comp_memLp' (Lp.memLp gI)
     exact h1.add h2
   have hweak_h : TauCeti.HasWeakFDerivOn (volume : Measure ℂ) ⊤ (hLp : ℂ → ℂ) U := by
     rw [TauCeti.hasWeakFDerivOn_iff]

@@ -49,6 +49,11 @@ countably generated filters `l : Filter J` (`t : ℝ`, `t : ℝ≥0`, `n : ℕ` 
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_renewalCountNat_sum_nat_sub`
 * `ProbabilityTheory.exists_not_tendstoInDistribution_uncentered_stopped_sum`,
   `ProbabilityTheory.exists_not_tendstoInDistribution_stopped_sum_zero_rate`
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,9 +177,10 @@ theorem tendstoInDistribution_inv_sqrt_stopped_sum_sub_filter
       (gaussianReal 0 Var[X 0; P].toNNReal) := by
     simpa only [id_eq, mul_zero, hsq] using
       gaussianReal_const_mul (HasLaw.id (μ := gaussianReal 0 Var[X 0; P].toNNReal)) (√θ)
-  have hlim_eq : (⟨(gaussianReal 0 Var[X 0; P].toNNReal).map (fun x : ℝ ↦ √θ * x), inferInstance⟩ :
-      ProbabilityMeasure ℝ) = ⟨P'.map Z, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hlaw.map_eq.trans hZ.map_eq.symm)
+  have hlim_eq :
+      ((gaussianReal 0 Var[X 0; P].toNNReal).map (fun x : ℝ ↦ √θ * x)).toProbabilityMeasure =
+      (P'.map Z).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hlaw.map_eq.trans hZ.map_eq.symm)
   refine (⟨hscaled.forall_aemeasurable, hZ.aemeasurable, hlim_eq ▸ hscaled.tendsto⟩ :
       TendstoInDistribution (fun j ω ↦
         √θ * ((√(θ * a j))⁻¹ * ∑ k ∈ Finset.range (N j ω), (X k ω - ∫ ω', X 0 ω' ∂P)))
@@ -345,10 +351,13 @@ theorem tendsto_probabilityMeasure_inv_sqrt_smul_stopped_sum_sub_multivariateGau
   let G := multivariateGaussian 0 (θ • TauCeti.covMatrix (P.map (X 0)))
   have ht := (tendstoInDistribution_inv_sqrt_smul_stopped_sum_sub_multivariateGaussian
     (HasLaw.id (μ := G)) hX hindep hident ha hθ hN hNa).tendsto
-  have hid : (⟨G.map id, inferInstance⟩ : ProbabilityMeasure (EuclideanSpace ℝ ι)) =
-      ⟨G, inferInstance⟩ := ProbabilityMeasure.toMeasure_injective Measure.map_id
+  have hid : (G.map id).toProbabilityMeasure = G.toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr Measure.map_id
   rw [hid] at ht
-  exact ht.congr fun j ↦ by apply ProbabilityMeasure.toMeasure_injective; exact (hμs j).symm
+  exact ht.congr fun j ↦ by
+    apply ProbabilityMeasure.toMeasure_injective
+    rw [Measure.coe_toProbabilityMeasure]
+    exact (hμs j).symm
 
 /-- **Filter-indexed multivariate Anscombe–Rényi CLT (`(√(θ * a j))⁻¹` scale)**: standardized
 stopped sums converge in distribution along `l` to `multivariateGaussian 0 Σ`. -/
@@ -375,10 +384,10 @@ theorem tendstoInDistribution_inv_sqrt_mul_smul_stopped_sum_sub_multivariateGaus
     simpa only [zero_add, smul_zero, add_zero, smul_smul, hinv_sq, one_smul] using
       TauCeti.Probability.map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ ι) hθS 0 (√θ)⁻¹
   have hlim_eq :
-      (⟨(multivariateGaussian 0 (θ • TauCeti.covMatrix (P.map (X 0)))).map
-        (fun x : EuclideanSpace ℝ ι ↦ (√θ)⁻¹ • x), inferInstance⟩ :
-        ProbabilityMeasure (EuclideanSpace ℝ ι)) = ⟨P'.map Z, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hmap_eq.trans hZ.map_eq.symm)
+      ((multivariateGaussian 0 (θ • TauCeti.covMatrix (P.map (X 0)))).map
+        (fun x : EuclideanSpace ℝ ι ↦ (√θ)⁻¹ • x)).toProbabilityMeasure =
+      (P'.map Z).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hmap_eq.trans hZ.map_eq.symm)
   refine (⟨hscaled.forall_aemeasurable, hZ.aemeasurable, hlim_eq ▸ hscaled.tendsto⟩ :
       TendstoInDistribution (fun j ω ↦
         (√θ)⁻¹ • ((√(a j))⁻¹ • ∑ k ∈ Finset.range (N j ω), (X k ω - ∫ ω', X 0 ω' ∂P)))
@@ -710,7 +719,7 @@ theorem exists_not_tendstoInDistribution_uncentered_stopped_sum :
       Real.norm_of_nonneg (mul_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg t)) (Nat.cast_nonneg _)),
       hnorm_μ₀, mul_one, min_eq_left hfl_ge]
   exact zero_ne_one <| tendsto_nhds_unique
-    (by simpa only [ProbabilityMeasure.coe_mk, hmap_zero] using hf_lim) h_one
+    (by simpa only [Measure.coe_toProbabilityMeasure, hmap_zero] using hf_lim) h_one
 
 /-- **Counterexample (`θ > 0` cannot be weakened to `θ = 0`)**: with centered unit-covariance
 Gaussian increments (`Σ = 1`), `N t ω = 0` satisfies `N t / t → 0`, yet `(√(N t ω : ℝ))⁻¹ •
@@ -745,17 +754,19 @@ theorem exists_not_tendstoInDistribution_stopped_sum_zero_rate :
     (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).continuous
   let μ0 : ProbabilityMeasure ℝ := ⟨Measure.dirac 0, inferInstance⟩
   let μG : ProbabilityMeasure ℝ := ⟨gaussianReal 0 1, inferInstance⟩
-  have hlaw_seq (t : ℝ) : (⟨P.map ((fun z : EuclideanSpace ℝ (Fin 2) ↦ z.ofLp 0) ∘
-      fun ω ↦ (√(N t ω : ℝ))⁻¹ • ∑ k ∈ Finset.range (N t ω), X k ω), inferInstance⟩ :
-      ProbabilityMeasure ℝ) = μ0 := by
-    apply ProbabilityMeasure.toMeasure_injective; dsimp only [ProbabilityMeasure.coe_mk, μ0]
+  have hlaw_seq (t : ℝ) : (P.map ((fun z : EuclideanSpace ℝ (Fin 2) ↦ z.ofLp 0) ∘
+      fun ω ↦ (√(N t ω : ℝ))⁻¹ • ∑ k ∈ Finset.range (N t ω), X k ω)).toProbabilityMeasure = μ0 := by
+    apply ProbabilityMeasure.toMeasure_injective
+    rw [Measure.coe_toProbabilityMeasure]
+    dsimp only [ProbabilityMeasure.coe_mk, μ0]
     rw [show ((fun z : EuclideanSpace ℝ (Fin 2) ↦ z.ofLp 0) ∘
           fun ω ↦ (√(N t ω : ℝ))⁻¹ • ∑ k ∈ Finset.range (N t ω), X k ω) = fun _ ↦ (0 : ℝ) by
         ext ω; simp [N], Measure.map_const P 0, measure_univ, one_smul]
-  have hlaw_gauss : (⟨(multivariateGaussian 0 (1 : Matrix (Fin 2) (Fin 2) ℝ)).map
-      ((fun z : EuclideanSpace ℝ (Fin 2) ↦ z.ofLp 0) ∘ id), inferInstance⟩ :
-      ProbabilityMeasure ℝ) = μG := by
-    apply ProbabilityMeasure.toMeasure_injective; dsimp only [ProbabilityMeasure.coe_mk, μG]
+  have hlaw_gauss : ((multivariateGaussian 0 (1 : Matrix (Fin 2) (Fin 2) ℝ)).map
+      ((fun z : EuclideanSpace ℝ (Fin 2) ↦ z.ofLp 0) ∘ id)).toProbabilityMeasure = μG := by
+    apply ProbabilityMeasure.toMeasure_injective
+    rw [Measure.coe_toProbabilityMeasure]
+    dsimp only [ProbabilityMeasure.coe_mk, μG]
     have hmap := map_inner_right_multivariateGaussian (ι := Fin 2)
       0 (toLp 2 ![1, 0]) Matrix.PosSemidef.one
     have hv : NNReal.mk ((toLp 2 ![1, 0] : EuclideanSpace ℝ (Fin 2)).ofLp ⬝ᵥ

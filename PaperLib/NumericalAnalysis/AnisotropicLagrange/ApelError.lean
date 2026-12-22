@@ -31,6 +31,12 @@ interpolation error estimates.
   `l2NormSqOn_partialDerivY_sub_lagrangeInterp2D_le_sum`, `l2NormOn_sub_lagrangeInterp2D_le_sum`,
   `l2NormOn_partialDerivX_sub_lagrangeInterp2D_le_sum`,
   `l2NormOn_partialDerivY_sub_lagrangeInterp2D_le_sum`, `anisotropic_interpolation_error`.
+
+## References
+
+* Jin Zhang, Yanhui Lv, *Finite element method for singularly perturbed problems with two
+  parameters on a Bakhvalov-type mesh in 2D*, arXiv:2011.12718 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

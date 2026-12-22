@@ -27,7 +27,24 @@ import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 
 /-!
 # Smoothed Character-Sum Equivalence for the Generalized Riemann Hypothesis
@@ -55,6 +72,11 @@ modulo $3$ and positive smooth compactly supported test function witnesses.
   quadratic character witness modulo `3`.
 * `DirichletCharacter.exists_smooth_compactSupport_Ioi_integral_pos`: explicit nonnegative
   smooth compactly supported test function on `(0, ∞)` with strictly positive integral.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

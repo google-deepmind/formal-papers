@@ -58,6 +58,11 @@ equality inner distribution for alternating rank-distance sets under standard Le
   `AssociationScheme.card_filter_rank_eq_of_altRankDist_ge_eq`,
   `AssociationScheme.card_filter_rank_eq_of_submodule_altRankDist_ge_eq`,
   `AssociationScheme.altMatrixScheme_zmod2_four_witness`.
+
+## References
+
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -73,17 +78,17 @@ section BorderCharacterSumRecursions
 /-- Padding an `m × m` alternating matrix with a zero last row and column. -/
 def altCastUp {m : ℕ} {R : Type*} [CommRing R] (A : Matrix.altMatrixSubmodule (Fin m) R) :
     Matrix.altMatrixSubmodule (Fin (m + 1)) R :=
-  ⟨Matrix.altBorder1 A.1 0, Matrix.altBorder1_mem_altMatrixSubmodule A.2 0⟩
+  ⟨Matrix.altBorder1 A.val 0, Matrix.altBorder1_mem_altMatrixSubmodule A.property 0⟩
 
 @[simp, grind =]
 theorem coe_altCastUp {m : ℕ} {R : Type*} [CommRing R]
     (A : Matrix.altMatrixSubmodule (Fin m) R) :
-    (altCastUp A : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = Matrix.altBorder1 A.1 0 := rfl
+    (altCastUp A : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = Matrix.altBorder1 A.val 0 := rfl
 
 /-- Zero-bordered embedding of `altCanonicalMatrix F m r` when `2 * r ≤ m`. -/
 theorem altCastUp_altCanonicalMatrix (F : Type*) [CommRing F] {m r : ℕ} (h2r : 2 * r ≤ m) :
     (altCastUp ⟨Matrix.altCanonicalMatrix F m r,
-        Matrix.altCanonicalMatrix_mem_altMatrixSubmodule F m r⟩).1 =
+        Matrix.altCanonicalMatrix_mem_altMatrixSubmodule F m r⟩).val =
       Matrix.altCanonicalMatrix F (m + 1) r := by
   ext i j
   induction i using Fin.lastCases with
@@ -128,66 +133,66 @@ theorem altRankCharSum_altCastUp (F : Type*) [Field F] [Fintype F] (m k : ℕ)
     simp_rw [hpair]
     have hsplit_u : ∀ B' : Matrix.altMatrixSubmodule (Fin m) F,
         (∑ u : Fin m → F,
-          if (Matrix.altBorder1Equiv m F (B', u)).1.rank = 2 * (k' + 1) then
+          if (Matrix.altBorder1Equiv m F (B', u)).val.rank = 2 * (k' + 1) then
             altTraceBichar A' B' else 0) =
-        (if B'.1.rank = 2 * (k' + 1) then
+        (if B'.val.rank = 2 * (k' + 1) then
             (Fintype.card F : ℂ) ^ (2 * (k' + 1)) * altTraceBichar A' B' else 0) +
-        (if B'.1.rank = 2 * k' then
+        (if B'.val.rank = 2 * k' then
             ((Fintype.card F : ℂ) ^ m - (Fintype.card F : ℂ) ^ (2 * k')) *
               altTraceBichar A' B' else 0) := by
       intro B'
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-        (fun u : Fin m → F ↦ u ∈ Set.range B'.1.mulVec)]
-      have hcard_in : (Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.1.mulVec)).card =
-          Fintype.card F ^ B'.1.rank := by
-        have hnc := Matrix.natCard_range_mulVec_eq_pow_rank B'.1
+        (fun u : Fin m → F ↦ u ∈ Set.range B'.val.mulVec)]
+      have hcard_in : (Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.val.mulVec)).card =
+          Fintype.card F ^ B'.val.rank := by
+        have hnc := Matrix.natCard_range_mulVec_eq_pow_rank B'.val
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype] at hnc
         exact hnc
       have hcard_out : (Finset.univ.filter
-          (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.1.mulVec)).card =
-          Fintype.card F ^ m - Fintype.card F ^ B'.1.rank := by
+          (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.val.mulVec)).card =
+          Fintype.card F ^ m - Fintype.card F ^ B'.val.rank := by
         have htot := Finset.card_filter_add_card_filter_not
-          (fun u : Fin m → F ↦ u ∈ Set.range B'.1.mulVec) (s := Finset.univ)
+          (fun u : Fin m → F ↦ u ∈ Set.range B'.val.mulVec) (s := Finset.univ)
         rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, hcard_in] at htot
         omega
-      have hin : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.1.mulVec),
-          (if (Matrix.altBorder1Equiv m F (B', u)).1.rank = 2 * (k' + 1) then
+      have hin : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.val.mulVec),
+          (if (Matrix.altBorder1Equiv m F (B', u)).val.rank = 2 * (k' + 1) then
             altTraceBichar A' B' else 0) =
-          if B'.1.rank = 2 * (k' + 1) then
+          if B'.val.rank = 2 * (k' + 1) then
             (Fintype.card F : ℂ) ^ (2 * (k' + 1)) * altTraceBichar A' B' else 0 := by
-        have hcon : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.1.mulVec),
-            (if (Matrix.altBorder1Equiv m F (B', u)).1.rank = 2 * (k' + 1) then
+        have hcon : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.val.mulVec),
+            (if (Matrix.altBorder1Equiv m F (B', u)).val.rank = 2 * (k' + 1) then
               altTraceBichar A' B' else 0) =
-            ∑ _u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.1.mulVec),
-              if B'.1.rank = 2 * (k' + 1) then altTraceBichar A' B' else 0 := by
+            ∑ _u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ Set.range B'.val.mulVec),
+              if B'.val.rank = 2 * (k' + 1) then altTraceBichar A' B' else 0 := by
           refine Finset.sum_congr rfl fun u hu ↦ ?_
-          have hu' : u ∈ Set.range B'.1.mulVec := (Finset.mem_filter.mp hu).2
-          rw [Matrix.coe_altBorder1Equiv_apply m F (B', u), Matrix.altBorder1_rank B'.2 u]
+          have hu' : u ∈ Set.range B'.val.mulVec := (Finset.mem_filter.mp hu).2
+          rw [Matrix.coe_altBorder1Equiv_apply m F (B', u), Matrix.altBorder1_rank B'.property u]
           simp only [hu', ↓reduceIte]
         rw [hcon, Finset.sum_const, nsmul_eq_mul, hcard_in]
         split_ifs with hrank
         · rw [hrank, Nat.cast_pow]
         · simp
-      have hout : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.1.mulVec),
-          (if (Matrix.altBorder1Equiv m F (B', u)).1.rank = 2 * (k' + 1) then
+      have hout : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.val.mulVec),
+          (if (Matrix.altBorder1Equiv m F (B', u)).val.rank = 2 * (k' + 1) then
             altTraceBichar A' B' else 0) =
-          if B'.1.rank = 2 * k' then
+          if B'.val.rank = 2 * k' then
             ((Fintype.card F : ℂ) ^ m - (Fintype.card F : ℂ) ^ (2 * k')) *
               altTraceBichar A' B' else 0 := by
-        have hcon : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.1.mulVec),
-            (if (Matrix.altBorder1Equiv m F (B', u)).1.rank = 2 * (k' + 1) then
+        have hcon : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.val.mulVec),
+            (if (Matrix.altBorder1Equiv m F (B', u)).val.rank = 2 * (k' + 1) then
               altTraceBichar A' B' else 0) =
-            ∑ _u ∈ Finset.univ.filter (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.1.mulVec),
-              if B'.1.rank = 2 * k' then altTraceBichar A' B' else 0 := by
+            ∑ _u ∈ Finset.univ.filter (fun u : Fin m → F ↦ ¬ u ∈ Set.range B'.val.mulVec),
+              if B'.val.rank = 2 * k' then altTraceBichar A' B' else 0 := by
           refine Finset.sum_congr rfl fun u hu ↦ ?_
-          have hu' : ¬ u ∈ Set.range B'.1.mulVec := (Finset.mem_filter.mp hu).2
-          rw [Matrix.coe_altBorder1Equiv_apply m F (B', u), Matrix.altBorder1_rank B'.2 u]
+          have hu' : ¬ u ∈ Set.range B'.val.mulVec := (Finset.mem_filter.mp hu).2
+          rw [Matrix.coe_altBorder1Equiv_apply m F (B', u), Matrix.altBorder1_rank B'.property u]
           simp only [hu', ↓reduceIte,
-            show (B'.1.rank + 2 = 2 * (k' + 1)) ↔ (B'.1.rank = 2 * k') by omega]
+            show (B'.val.rank + 2 = 2 * (k' + 1)) ↔ (B'.val.rank = 2 * k') by omega]
         rw [hcon, Finset.sum_const, nsmul_eq_mul, hcard_out]
         split_ifs with hrank
-        · have hle : B'.1.rank ≤ m := by simpa using Matrix.rank_le_width B'.1
-          have hpow : Fintype.card F ^ B'.1.rank ≤ Fintype.card F ^ m :=
+        · have hle : B'.val.rank ≤ m := by simpa using Matrix.rank_le_width B'.val
+          have hpow : Fintype.card F ^ B'.val.rank ≤ Fintype.card F ^ m :=
             Nat.pow_le_pow_right Fintype.card_pos hle
           rw [Nat.cast_sub hpow, Nat.cast_pow, Nat.cast_pow, hrank]
         · simp
@@ -204,11 +209,11 @@ private lemma exists_dotProduct_ne_zero_of_notMem_range {m : ℕ} {F : Type*} [F
   let K := LinearMap.ker B'.mulVecLin
   let Φ : (Fin m → F) →ₗ[F] Module.Dual F K :=
     { toFun := fun w ↦
-        { toFun := fun z ↦ w ⬝ᵥ z.1
-          map_add' := fun z₁ z₂ ↦ dotProduct_add w z₁.1 z₂.1
-          map_smul' := fun c z ↦ dotProduct_smul c w z.1 }
-      map_add' := fun w₁ w₂ ↦ by ext z; exact add_dotProduct w₁ w₂ z.1
-      map_smul' := fun c w ↦ by ext z; exact smul_dotProduct c w z.1 }
+        { toFun := fun z ↦ w ⬝ᵥ z.val
+          map_add' := fun z₁ z₂ ↦ dotProduct_add w z₁.val z₂.val
+          map_smul' := fun c z ↦ dotProduct_smul c w z.val }
+      map_add' := fun w₁ w₂ ↦ by ext z; exact add_dotProduct w₁ w₂ z.val
+      map_smul' := fun c w ↦ by ext z; exact smul_dotProduct c w z.val }
   have hΦ_surj : Function.Surjective Φ := fun f ↦ by
     obtain ⟨W, hW⟩ := Submodule.exists_isCompl K
     let p := LinearMap.linearProjOfIsCompl W K.subtype K.injective_subtype
@@ -245,17 +250,17 @@ private lemma exists_dotProduct_ne_zero_of_notMem_range {m : ℕ} {F : Type*} [F
   apply hu_ker
   rw [LinearMap.mem_ker]
   ext z
-  exact hall z.1 z.2
+  exact hall z.val z.property
 
 private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F] [Fintype F]
     (B' : Matrix.altMatrixSubmodule (Fin m) F) :
     ∑ u : Fin m → F, ∑ v : Fin m → F, ∑ c : F,
-      (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+      (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
         AddChar.FiniteField.stdAddChar F c else 0) =
-      (if B'.1.rank = 2 * (k' + 1) then (Fintype.card F : ℂ) ^ B'.1.rank else 0) -
-        (if B'.1.rank = 2 * k' then (Fintype.card F : ℂ) ^ B'.1.rank else 0) := by
+      (if B'.val.rank = 2 * (k' + 1) then (Fintype.card F : ℂ) ^ B'.val.rank else 0) -
+        (if B'.val.rank = 2 * k' then (Fintype.card F : ℂ) ^ B'.val.rank else 0) := by
   classical
-  let R := LinearMap.range B'.1.mulVecLin
+  let R := LinearMap.range B'.val.mulVecLin
   have hsum_zero : ∑ c : F, AddChar.FiniteField.stdAddChar F c = 0 :=
     AddChar.sum_eq_zero_of_ne_one (AddChar.FiniteField.stdAddChar_ne_one F)
   have hconst_c : ∀ (f : F → ℕ) (hconst : ∀ c₁ c₂, f c₁ = f c₂),
@@ -269,26 +274,26 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
     split_ifs <;> simp [hsum_zero]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun u : Fin m → F ↦ u ∈ R)]
   have hout_u : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∉ R), ∑ v : Fin m → F, ∑ c : F,
-      (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+      (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
         AddChar.FiniteField.stdAddChar F c else 0) = 0 := by
     refine Finset.sum_eq_zero fun u hu ↦ Finset.sum_eq_zero fun v _ ↦ ?_
     have huR : u ∉ R := (Finset.mem_filter.mp hu).2
-    let B₁ := Matrix.altBorder1 B'.1 u
+    let B₁ := Matrix.altBorder1 B'.val u
     have hB₁ : B₁ ∈ Matrix.altMatrixSubmodule (Fin (m + 1)) F :=
-      Matrix.altBorder1_mem_altMatrixSubmodule B'.2 u
-    refine hconst_c (fun c ↦ (Matrix.altBorder2 B'.1 u v c).rank) fun c₁ c₂ ↦ ?_
+      Matrix.altBorder1_mem_altMatrixSubmodule B'.property u
+    refine hconst_c (fun c ↦ (Matrix.altBorder2 B'.val u v c).rank) fun c₁ c₂ ↦ ?_
     change (Matrix.altBorder1 B₁ (Fin.snoc v c₁)).rank =
       (Matrix.altBorder1 B₁ (Fin.snoc v c₂)).rank
     rw [Matrix.altBorder1_rank hB₁, Matrix.altBorder1_rank hB₁]
     by_cases hv : v ∈ R ⊔ Submodule.span F ({u} : Set _)
     · obtain ⟨_, ⟨y₀, rfl⟩, _, hz, hv_eq⟩ := Submodule.mem_sup.mp hv
       obtain ⟨t₀, rfl⟩ := Submodule.mem_span_singleton.mp hz
-      obtain ⟨z₀, hz₀_ker, huz₀⟩ := exists_dotProduct_ne_zero_of_notMem_range B'.2 huR
+      obtain ⟨z₀, hz₀_ker, huz₀⟩ := exists_dotProduct_ne_zero_of_notMem_range B'.property huR
       have hmem : ∀ c : F, Fin.snoc v c ∈ Set.range B₁.mulVec := fun c ↦ by
         let s : F := -(c + u ⬝ᵥ y₀) * (u ⬝ᵥ z₀)⁻¹
         refine ⟨Fin.snoc (y₀ + s • z₀) t₀, ?_⟩
         rw [Matrix.altBorder1_mulVec_snoc, Matrix.mulVec_add, Matrix.mulVec_smul,
-          show B'.1 *ᵥ z₀ = 0 from hz₀_ker, smul_zero, add_zero, ← hv_eq,
+          show B'.val *ᵥ z₀ = 0 from hz₀_ker, smul_zero, add_zero, ← hv_eq,
           Matrix.mulVecLin_apply, dotProduct_add, dotProduct_smul, smul_eq_mul]
         congr 1
         dsimp only [s]
@@ -299,7 +304,7 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
         have hws : w = Fin.snoc (fun i ↦ w i.castSucc) (w (Fin.last m)) := by
           ext i; induction i using Fin.lastCases <;> simp
         rw [hws, Matrix.altBorder1_mulVec_snoc] at hw
-        have hv_eq : B'.1 *ᵥ (fun i ↦ w i.castSucc) + w (Fin.last m) • u = v := by
+        have hv_eq : B'.val *ᵥ (fun i ↦ w i.castSucc) + w (Fin.last m) • u = v := by
           ext i; simpa using congrFun hw i.castSucc
         apply hv
         rw [← hv_eq]
@@ -309,74 +314,74 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
       simp [hnot c₁, hnot c₂]
   rw [hout_u, add_zero]
   have hin_u : ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ R), ∑ v : Fin m → F, ∑ c : F,
-      (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+      (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
         AddChar.FiniteField.stdAddChar F c else 0) =
       ∑ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ R),
         ∑ v ∈ Finset.univ.filter (fun v : Fin m → F ↦ v ∈ R), ∑ c : F,
-          (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+          (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
             AddChar.FiniteField.stdAddChar F c else 0) := by
     refine Finset.sum_congr rfl fun u hu ↦ ?_
     have huR : u ∈ R := (Finset.mem_filter.mp hu).2
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun v : Fin m → F ↦ v ∈ R)]
     have hout_v : ∑ v ∈ Finset.univ.filter (fun v : Fin m → F ↦ v ∉ R), ∑ c : F,
-        (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+        (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
           AddChar.FiniteField.stdAddChar F c else 0) = 0 := by
       refine Finset.sum_eq_zero fun v hv ↦ ?_
       have hvR : v ∉ R := (Finset.mem_filter.mp hv).2
-      let B₁ := Matrix.altBorder1 B'.1 u
+      let B₁ := Matrix.altBorder1 B'.val u
       have hB₁ : B₁ ∈ Matrix.altMatrixSubmodule (Fin (m + 1)) F :=
-        Matrix.altBorder1_mem_altMatrixSubmodule B'.2 u
-      refine hconst_c (fun c ↦ (Matrix.altBorder2 B'.1 u v c).rank) fun c₁ c₂ ↦ ?_
+        Matrix.altBorder1_mem_altMatrixSubmodule B'.property u
+      refine hconst_c (fun c ↦ (Matrix.altBorder2 B'.val u v c).rank) fun c₁ c₂ ↦ ?_
       change (Matrix.altBorder1 B₁ (Fin.snoc v c₁)).rank =
         (Matrix.altBorder1 B₁ (Fin.snoc v c₂)).rank
       have hnot : ∀ c : F, Fin.snoc v c ∉ Set.range B₁.mulVec := fun c ⟨w, hw⟩ ↦ by
         have hws : w = Fin.snoc (fun i ↦ w i.castSucc) (w (Fin.last m)) := by
           ext i; induction i using Fin.lastCases <;> simp
         rw [hws, Matrix.altBorder1_mulVec_snoc] at hw
-        have hv_eq : B'.1 *ᵥ (fun i ↦ w i.castSucc) + w (Fin.last m) • u = v := by
+        have hv_eq : B'.val *ᵥ (fun i ↦ w i.castSucc) + w (Fin.last m) • u = v := by
           ext i; simpa using congrFun hw i.castSucc
         obtain ⟨x, hx⟩ := huR
         refine hvR ⟨(fun i ↦ w i.castSucc) + w (Fin.last m) • x, ?_⟩
         rw [Matrix.mulVecLin_apply, Matrix.mulVec_add, Matrix.mulVec_smul,
-          show B'.1 *ᵥ x = u from hx]
+          show B'.val *ᵥ x = u from hx]
         exact hv_eq
       rw [Matrix.altBorder1_rank hB₁, Matrix.altBorder1_rank hB₁]
       simp [hnot c₁, hnot c₂]
     rw [hout_v, add_zero]
   rw [hin_u]
-  have hinner_uv : ∀ u : Fin m → F, u ∈ R → ∃ x : Fin m → F, B'.1 *ᵥ x = u ∧
+  have hinner_uv : ∀ u : Fin m → F, u ∈ R → ∃ x : Fin m → F, B'.val *ᵥ x = u ∧
       (∀ v : Fin m → F, v ∈ R →
-        (∑ c : F, (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+        (∑ c : F, (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
           AddChar.FiniteField.stdAddChar F c else 0)) =
-        (if B'.1.rank = 2 * (k' + 1) then AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v) else 0) -
-        (if B'.1.rank = 2 * k' then AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v) else 0)) := by
+        (if B'.val.rank = 2 * (k' + 1) then AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v) else 0) -
+        (if B'.val.rank = 2 * k' then AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v) else 0)) := by
     intro u huR
     obtain ⟨x, hx⟩ := huR
     refine ⟨x, hx, fun v hvR ↦ ?_⟩
     obtain ⟨y₀, hy₀⟩ := hvR
-    let B₁ := Matrix.altBorder1 B'.1 u
+    let B₁ := Matrix.altBorder1 B'.val u
     have hB₁ : B₁ ∈ Matrix.altMatrixSubmodule (Fin (m + 1)) F :=
-      Matrix.altBorder1_mem_altMatrixSubmodule B'.2 u
-    have hB₁_rank : B₁.rank = B'.1.rank := by
-      change (Matrix.altBorder1 B'.1 u).rank = B'.1.rank
-      rw [Matrix.altBorder1_rank B'.2]
-      simp only [show u ∈ Set.range B'.1.mulVec from ⟨x, hx⟩, ↓reduceIte]
+      Matrix.altBorder1_mem_altMatrixSubmodule B'.property u
+    have hB₁_rank : B₁.rank = B'.val.rank := by
+      change (Matrix.altBorder1 B'.val u).rank = B'.val.rank
+      rw [Matrix.altBorder1_rank B'.property]
+      simp only [show u ∈ Set.range B'.val.mulVec from ⟨x, hx⟩, ↓reduceIte]
     have hiff : ∀ c : F, Fin.snoc v c ∈ Set.range B₁.mulVec ↔ c = x ⬝ᵥ v := fun c ↦ by
       constructor
       · rintro ⟨w, hw⟩
         have hws : w = Fin.snoc (fun i ↦ w i.castSucc) (w (Fin.last m)) := by
           ext i; induction i using Fin.lastCases <;> simp
         rw [hws, Matrix.altBorder1_mulVec_snoc] at hw
-        have hv_eq : B'.1 *ᵥ (fun i ↦ w i.castSucc) + w (Fin.last m) • u = v := by
+        have hv_eq : B'.val *ᵥ (fun i ↦ w i.castSucc) + w (Fin.last m) • u = v := by
           ext i; simpa using congrFun hw i.castSucc
         have hc_eq : -(u ⬝ᵥ (fun i ↦ w i.castSucc)) = c := by
           simpa using congrFun hw (Fin.last m)
         have hxx : x ⬝ᵥ u = 0 := by
           rw [← hx, Matrix.mulVecLin_apply, ← Matrix.toBilin'_apply']
-          exact Matrix.mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp B'.2 x
-        have hxv : x ⬝ᵥ (B'.1 *ᵥ (fun i ↦ w i.castSucc)) = -(u ⬝ᵥ (fun i ↦ w i.castSucc)) := by
-          rw [← Matrix.dotProduct_transpose_mulVec, B'.2.1, Matrix.neg_mulVec, dotProduct_neg,
-            show B'.1 *ᵥ x = u from hx, dotProduct_comm]
+          exact Matrix.mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp B'.property x
+        have hxv : x ⬝ᵥ (B'.val *ᵥ (fun i ↦ w i.castSucc)) = -(u ⬝ᵥ (fun i ↦ w i.castSucc)) := by
+          rw [← Matrix.dotProduct_transpose_mulVec, B'.property.1, Matrix.neg_mulVec,
+            dotProduct_neg, show B'.val *ᵥ x = u from hx, dotProduct_comm]
         rw [← hv_eq, dotProduct_add, dotProduct_smul, smul_eq_mul, hxx, mul_zero, add_zero, hxv,
           hc_eq]
       · rintro rfl
@@ -384,11 +389,11 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
         rw [Matrix.altBorder1_mulVec_snoc, zero_smul, add_zero]
         have hxy : -(u ⬝ᵥ y₀) = x ⬝ᵥ v := by
           symm
-          rw [← hy₀, Matrix.mulVecLin_apply, ← Matrix.dotProduct_transpose_mulVec, B'.2.1,
-            Matrix.neg_mulVec, dotProduct_neg, show B'.1 *ᵥ x = u from hx, dotProduct_comm]
-        rw [show B'.1 *ᵥ y₀ = v from hy₀, hxy]
-    have hrank_c : ∀ c : F, (Matrix.altBorder2 B'.1 u v c).rank =
-        if c = x ⬝ᵥ v then B'.1.rank else B'.1.rank + 2 := fun c ↦ by
+          rw [← hy₀, Matrix.mulVecLin_apply, ← Matrix.dotProduct_transpose_mulVec, B'.property.1,
+            Matrix.neg_mulVec, dotProduct_neg, show B'.val *ᵥ x = u from hx, dotProduct_comm]
+        rw [show B'.val *ᵥ y₀ = v from hy₀, hxy]
+    have hrank_c : ∀ c : F, (Matrix.altBorder2 B'.val u v c).rank =
+        if c = x ⬝ᵥ v then B'.val.rank else B'.val.rank + 2 := fun c ↦ by
       change (Matrix.altBorder1 B₁ (Fin.snoc v c)).rank = _
       rw [Matrix.altBorder1_rank hB₁, hB₁_rank]
       by_cases hc : c = x ⬝ᵥ v
@@ -399,17 +404,17 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
       have h := hsum_zero
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (x ⬝ᵥ v))] at h
       exact eq_neg_of_add_eq_zero_right h
-    by_cases h1 : B'.1.rank = 2 * (k' + 1)
-    · have h2 : ¬ B'.1.rank = 2 * k' := by omega
+    by_cases h1 : B'.val.rank = 2 * (k' + 1)
+    · have h2 : ¬ B'.val.rank = 2 * k' := by omega
       simp only [eq_true h1, eq_false h2, ↓reduceIte, sub_zero]
       rw [Finset.sum_eq_single (x ⬝ᵥ v)]
       · simp [hrank_c (x ⬝ᵥ v), h1]
       · intro c _ hc; simp [hrank_c c, hc, h1]
       · simp
-    · by_cases h2 : B'.1.rank = 2 * k'
+    · by_cases h2 : B'.val.rank = 2 * k'
       · simp only [eq_false h1, eq_true h2, ↓reduceIte, zero_sub]
         have hrew : ∀ c : F,
-            (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+            (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
               AddChar.FiniteField.stdAddChar F c else 0) =
             if c ≠ x ⬝ᵥ v then AddChar.FiniteField.stdAddChar F c else 0 := fun c ↦ by
           rw [hrank_c c]
@@ -425,32 +430,32 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
         rw [hrank_c c]
         by_cases hc : c = x ⬝ᵥ v
         · simp [hc, h1]
-        · simp [hc, show B'.1.rank + 2 ≠ 2 * (k' + 1) by omega]
+        · simp [hc, show B'.val.rank + 2 ≠ 2 * (k' + 1) by omega]
   have hrow_u : ∀ u ∈ Finset.univ.filter (fun u : Fin m → F ↦ u ∈ R),
       (∑ v ∈ Finset.univ.filter (fun v : Fin m → F ↦ v ∈ R), ∑ c : F,
-        (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+        (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
           AddChar.FiniteField.stdAddChar F c else 0)) =
       if u = 0 then
-        (if B'.1.rank = 2 * (k' + 1) then (Fintype.card F : ℂ) ^ B'.1.rank else 0) -
-          (if B'.1.rank = 2 * k' then (Fintype.card F : ℂ) ^ B'.1.rank else 0)
+        (if B'.val.rank = 2 * (k' + 1) then (Fintype.card F : ℂ) ^ B'.val.rank else 0) -
+          (if B'.val.rank = 2 * k' then (Fintype.card F : ℂ) ^ B'.val.rank else 0)
       else 0 := by
     intro u hu
     have huR : u ∈ R := (Finset.mem_filter.mp hu).2
     obtain ⟨x, hx, hfx⟩ := hinner_uv u huR
     have hcon : ∑ v ∈ Finset.univ.filter (fun v : Fin m → F ↦ v ∈ R), ∑ c : F,
-        (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+        (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
           AddChar.FiniteField.stdAddChar F c else 0) =
-        (if B'.1.rank = 2 * (k' + 1) then
-            ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.1) else 0) -
-          (if B'.1.rank = 2 * k' then
-            ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.1) else 0) := by
+        (if B'.val.rank = 2 * (k' + 1) then
+            ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.val) else 0) -
+          (if B'.val.rank = 2 * k' then
+            ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.val) else 0) := by
       have h1 : ∀ v ∈ Finset.univ.filter (fun v : Fin m → F ↦ v ∈ R), _ = _ := fun v hv ↦
         hfx v (Finset.mem_filter.mp hv).2
       rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib]
       have hs : ∀ (P : Prop) [Decidable P],
           (∑ v ∈ Finset.univ.filter (fun v : Fin m → F ↦ v ∈ R),
             if P then AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v) else 0) =
-          if P then ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.1) else 0 := fun P _ ↦ by
+          if P then ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.val) else 0 := fun P _ ↦ by
         by_cases hP : P
         · simp only [hP, ↓reduceIte]
           rw [← Finset.sum_coe_sort (Finset.univ.filter (fun v : Fin m → F ↦ v ∈ R))]
@@ -459,11 +464,11 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
         · simp [hP]
       rw [hs, hs]
     let ψ : AddChar R ℂ := (AddChar.FiniteField.stdAddChar F).compAddMonoidHom
-      { toFun := fun v ↦ x ⬝ᵥ v.1
+      { toFun := fun v ↦ x ⬝ᵥ v.val
         map_zero' := dotProduct_zero x
-        map_add' := fun v₁ v₂ ↦ dotProduct_add x v₁.1 v₂.1 }
-    have hcardR : (Fintype.card R : ℂ) = (Fintype.card F : ℂ) ^ B'.1.rank := by
-      have hcard_nat : Fintype.card R = Nat.card (Set.range B'.1.mulVec) := by
+        map_add' := fun v₁ v₂ ↦ dotProduct_add x v₁.val v₂.val }
+    have hcardR : (Fintype.card R : ℂ) = (Fintype.card F : ℂ) ^ B'.val.rank := by
+      have hcard_nat : Fintype.card R = Nat.card (Set.range B'.val.mulVec) := by
         rw [Nat.card_eq_fintype_card]
         exact Fintype.card_congr (Equiv.subtypeEquivRight fun v ↦ Iff.rfl)
       rw [hcard_nat, Matrix.natCard_range_mulVec_eq_pow_rank, Nat.card_eq_fintype_card,
@@ -474,11 +479,11 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
       have hψ1 : ψ = 1 := DFunLike.ext _ _ fun ⟨v, hv⟩ ↦ by
         obtain ⟨y, hy⟩ := hv
         have hxv : x ⬝ᵥ v = 0 := by
-          rw [← hy, Matrix.mulVecLin_apply, ← Matrix.dotProduct_transpose_mulVec, B'.2.1,
+          rw [← hy, Matrix.mulVecLin_apply, ← Matrix.dotProduct_transpose_mulVec, B'.property.1,
             Matrix.neg_mulVec, dotProduct_neg, hx, hu0, dotProduct_zero, neg_zero]
         simp [ψ, hxv]
-      have hsumψ : ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.1) =
-          (Fintype.card F : ℂ) ^ B'.1.rank := by
+      have hsumψ : ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.val) =
+          (Fintype.card F : ℂ) ^ B'.val.rank := by
         change ∑ v : R, ψ v = _
         rw [AddChar.sum_eq_card_of_eq_one hψ1, hcardR]
       rw [hsumψ]
@@ -489,9 +494,9 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
           by_contra! hall
           apply hu0
           ext i
-          have hi := hall (B'.1 *ᵥ Pi.single i 1) ⟨Pi.single i 1, rfl⟩
-          rw [← Matrix.dotProduct_transpose_mulVec, B'.2.1, Matrix.neg_mulVec, dotProduct_neg, hx,
-            single_dotProduct, one_mul, neg_eq_zero] at hi
+          have hi := hall (B'.val *ᵥ Pi.single i 1) ⟨Pi.single i 1, rfl⟩
+          rw [← Matrix.dotProduct_transpose_mulVec, B'.property.1, Matrix.neg_mulVec,
+            dotProduct_neg, hx, single_dotProduct, one_mul, neg_eq_zero] at hi
           exact hi
         obtain ⟨v₀, hv₀, hxv₀⟩ := hne0
         obtain ⟨t₀, ht₀⟩ : ∃ t₀ : F, AddChar.FiniteField.stdAddChar F t₀ ≠ 1 := by
@@ -505,7 +510,7 @@ private lemma sum_stdAddChar_altBorder2_inner {m k' : ℕ} {F : Type*} [Field F]
         rw [show s * (x ⬝ᵥ v₀) = t₀ by dsimp only [s]; rw [mul_assoc, inv_mul_cancel₀ hxv₀,
           mul_one]] at hval
         exact ht₀ hval
-      have hsumψ : ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.1) = 0 :=
+      have hsumψ : ∑ v : R, AddChar.FiniteField.stdAddChar F (x ⬝ᵥ v.val) = 0 :=
         AddChar.sum_eq_zero_of_ne_one hψ_ne
       rw [hsumψ]
       split_ifs <;> simp
@@ -549,7 +554,8 @@ theorem altRankCharSum_altCanonicalMatrix_succ (F : Type*) [Field F] [Fintype F]
           altTraceBichar An B' * AddChar.FiniteField.stdAddChar F c := fun B' u v c ↦ by
       simp only [altTraceBichar_def, Matrix.coe_altBorder2Equiv_apply, ← AddChar.map_add_eq_mul]
       congr 1
-      have hAn1 : An1.1 = Matrix.altBorder2 An.1 0 0 1 := Matrix.altBorder2_altCanonicalMatrix F n
+      have hAn1 : An1.val = Matrix.altBorder2 An.val 0 0 1 :=
+        Matrix.altBorder2_altCanonicalMatrix F n
       rw [hAn1, Matrix.altBorder2_def, Matrix.altBorder2_def, Matrix.altUpperPairing_altBorder1,
         Matrix.altUpperPairing_altBorder1, zero_dotProduct, add_zero, dotProduct,
         Fin.sum_univ_castSucc]
@@ -557,13 +563,13 @@ theorem altRankCharSum_altCanonicalMatrix_succ (F : Type*) [Field F] [Fintype F]
     simp only [Fintype.sum_prod_type]
     have hrew : ∀ (B' : Matrix.altMatrixSubmodule (Fin (2 * n)) F)
         (u v : Fin (2 * n) → F) (c : F),
-        (if (Matrix.altBorder2Equiv (2 * n) F (B', u, v, c)).1.rank = 2 * (k' + 1) then
+        (if (Matrix.altBorder2Equiv (2 * n) F (B', u, v, c)).val.rank = 2 * (k' + 1) then
           altTraceBichar An1 (Matrix.altBorder2Equiv (2 * n) F (B', u, v, c)) else 0) =
         altTraceBichar An B' *
-          (if (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1) then
+          (if (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1) then
             AddChar.FiniteField.stdAddChar F c else 0) := fun B' u v c ↦ by
       rw [Matrix.coe_altBorder2Equiv_apply (2 * n) F (B', u, v, c)]
-      by_cases h : (Matrix.altBorder2 B'.1 u v c).rank = 2 * (k' + 1)
+      by_cases h : (Matrix.altBorder2 B'.val u v c).rank = 2 * (k' + 1)
       · simp [h, hpair]
       · simp [h]
     simp_rw [hrew, ← Finset.mul_sum, sum_stdAddChar_altBorder2_inner, mul_sub]
@@ -571,11 +577,11 @@ theorem altRankCharSum_altCanonicalMatrix_succ (F : Type*) [Field F] [Fintype F]
       Finset.sum_filter, Finset.mul_sum, Finset.mul_sum]
     congr 1
     · refine Finset.sum_congr rfl fun B' _ ↦ ?_
-      by_cases h : B'.1.rank = 2 * (k' + 1)
+      by_cases h : B'.val.rank = 2 * (k' + 1)
       · simp only [h, ↓reduceIte]; ring
       · simp only [eq_false h, ↓reduceIte, mul_zero]
     · refine Finset.sum_congr rfl fun B' _ ↦ ?_
-      by_cases h' : B'.1.rank = 2 * k'
+      by_cases h' : B'.val.rank = 2 * k'
       · simp only [h', ↓reduceIte]; ring
       · simp only [eq_false h', ↓reduceIte, mul_zero]
 
@@ -968,15 +974,15 @@ theorem altRankCharSum_eq_delsarteMatrixP (F : Type*) [Field F] [Fintype F] {m :
         · obtain ⟨n, rfl⟩ : ∃ n, m = 2 * n + 1 := ⟨m / 2, by omega⟩
           exact altRankCharSum_altCanonicalMatrix_odd F (by omega) (by omega) (by omega) ih
   have h2r_le : 2 * (altRankClass F m A).val ≤ m := by
-    have hle : A.1.rank ≤ m := by simpa only [Fintype.card_fin] using Matrix.rank_le_width A.1
+    have hle : A.val.rank ≤ m := by simpa only [Fintype.card_fin] using Matrix.rank_le_width A.val
     rw [altRankClass_val]; omega
   let A₀ : Matrix.altMatrixSubmodule (Fin m) F :=
     ⟨Matrix.altCanonicalMatrix F m (altRankClass F m A).val,
       Matrix.altCanonicalMatrix_mem_altMatrixSubmodule F m (altRankClass F m A).val⟩
-  have hr_eq : A.1.rank = A₀.1.rank := by
-    change A.1.rank = (Matrix.altCanonicalMatrix F m (altRankClass F m A).val).rank
+  have hr_eq : A.val.rank = A₀.val.rank := by
+    change A.val.rank = (Matrix.altCanonicalMatrix F m (altRankClass F m A).val).rank
     rw [Matrix.rank_altCanonicalMatrix_of_two_mul_le F h2r_le]
-    obtain ⟨s, hs⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule A.2
+    obtain ⟨s, hs⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule A.property
     rw [altRankClass_val]; omega
   exact (altRankCharSum_eq_of_rank_eq k.val hr_eq).trans
     (key m (altRankClass F m A).val k.val (Nat.lt_succ_iff.mp (altRankClass F m A).isLt)
@@ -1014,16 +1020,16 @@ theorem altMatrixSchemeAdj_def (F : Type*) [Field F] (m : ℕ) (i : Fin (m / 2 +
 @[simp, grind =]
 theorem altMatrixSchemeAdj_apply (F : Type*) [Field F] (m : ℕ) (i : Fin (m / 2 + 1))
     (x y : Matrix.altMatrixSubmodule (Fin m) F) :
-    altMatrixSchemeAdj F m i x y = if (y.1 - x.1).rank = 2 * i.val then 1 else 0 := by
+    altMatrixSchemeAdj F m i x y = if (y.val - x.val).rank = 2 * i.val then 1 else 0 := by
   rw [altMatrixSchemeAdj_def, translationSchemeAdj_apply]
-  have hle : (y.1 - x.1).rank ≤ m := by simpa using Matrix.rank_le_width (y.1 - x.1)
-  obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule (y - x).2
-  have hiff : altRankClass F m (y - x) = i ↔ (y.1 - x.1).rank = 2 * i.val := by
+  have hle : (y.val - x.val).rank ≤ m := by simpa using Matrix.rank_le_width (y.val - x.val)
+  obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule (y - x).property
+  have hiff : altRankClass F m (y - x) = i ↔ (y.val - x.val).rank = 2 * i.val := by
     rw [Fin.ext_iff, altRankClass_val]
-    change (y.1 - x.1).rank / 2 = i.val ↔ (y.1 - x.1).rank = 2 * i.val
-    have hr2 : (y.1 - x.1).rank = r + r := hr
+    change (y.val - x.val).rank / 2 = i.val ↔ (y.val - x.val).rank = 2 * i.val
+    have hr2 : (y.val - x.val).rank = r + r := hr
     omega
-  by_cases h : (y.1 - x.1).rank = 2 * i.val
+  by_cases h : (y.val - x.val).rank = 2 * i.val
   · simp [h, hiff.mpr h]
   · simp [h, mt hiff.mp h]
 
@@ -1107,7 +1113,7 @@ distance $\mathrm{rank}(A - B) \ge 2d$ ($1 \le d \le \lfloor m/2 \rfloor$) satis
 $|Y| \le c_m(q)^{\lfloor m/2 \rfloor - d + 1}$. -/
 theorem ncard_le_of_altRankDist_ge {F : Type*} [Field F] [Fintype F] {m d : ℕ}
     (hd1 : 1 ≤ d) (hdn : d ≤ m / 2) {Y : Set (Matrix.altMatrixSubmodule (Fin m) F)}
-    (hY : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 2 * d ≤ (A.1 - B.1).rank) :
+    (hY : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 2 * d ≤ (A.val - B.val).rank) :
     (Y.ncard : ℝ) ≤ (altSchemeC (Fintype.card F) m) ^ (m / 2 - d + 1) := by
   classical
   have hFSD := isFormallySelfDual_altMatrixScheme F m
@@ -1136,7 +1142,7 @@ $\sum_{j=i}^{n-d} (-1)^{j-i} q^{2\binom{j-i}{2}} \binom{j}{i}_{q^2}
 \binom{n}{j}_{q^2} (c_m(q)^{n - d + 1 - j} - 1)$. -/
 theorem innerDist_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype F] {m d : ℕ}
     (hd1 : 1 ≤ d) (hdn : d ≤ m / 2) {Y : Set (Matrix.altMatrixSubmodule (Fin m) F)}
-    (hY : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 2 * d ≤ (A.1 - B.1).rank)
+    (hY : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 2 * d ≤ (A.val - B.val).rank)
     (heq : (Y.ncard : ℝ) = (altSchemeC (Fintype.card F) m) ^ (m / 2 - d + 1))
     {i : ℕ} (hi : i ≤ m / 2 - d) :
     innerDist (altMatrixSchemeAdj F m) Y ⟨m / 2 - i, by omega⟩ =
@@ -1169,13 +1175,13 @@ linear-subspace) Singleton-equality sets in $\mathrm{Alt}_m(F)$. -/
 theorem card_filter_rank_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype F] {m d : ℕ}
     (hd1 : 1 ≤ d) (hdn : d ≤ m / 2) {Y : Set (Matrix.altMatrixSubmodule (Fin m) F)}
     (hsub : ∀ A ∈ Y, ∀ B ∈ Y, A - B ∈ Y)
-    (hY : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 2 * d ≤ (A.1 - B.1).rank)
+    (hY : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 2 * d ≤ (A.val - B.val).rank)
     (heq : (Y.ncard : ℝ) = (altSchemeC (Fintype.card F) m) ^ (m / 2 - d + 1))
     {i : ℕ} (hi : i ≤ m / 2 - d) {A : Matrix.altMatrixSubmodule (Fin m) F} (hA : A ∈ Y)
     [DecidablePred fun B : Matrix.altMatrixSubmodule (Fin m) F ↦
-      B ∈ Y ∧ (A.1 - B.1).rank = 2 * (m / 2 - i)] :
+      B ∈ Y ∧ (A.val - B.val).rank = 2 * (m / 2 - i)] :
     ((Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦
-        B ∈ Y ∧ (A.1 - B.1).rank = 2 * (m / 2 - i))).card : ℝ) =
+        B ∈ Y ∧ (A.val - B.val).rank = 2 * (m / 2 - i))).card : ℝ) =
       ∑ j ∈ Finset.Icc i (m / 2 - d),
         (-1 : ℝ) ^ (j - i) * ((Fintype.card F : ℝ) ^ 2) ^ ((j - i).choose 2) *
           qBinom ((Fintype.card F : ℝ) ^ 2) j i * qBinom ((Fintype.card F : ℝ) ^ 2) (m / 2) j *
@@ -1185,14 +1191,14 @@ theorem card_filter_rank_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype 
   have hid := innerDist_eq_of_altRankDist_ge_eq hd1 hdn hY heq hi
   rw [← hid, innerDist_of_nonempty (altMatrixSchemeAdj F m) hYne ⟨m / 2 - i, by omega⟩]
   let S (x : Matrix.altMatrixSubmodule (Fin m) F) : Finset (Matrix.altMatrixSubmodule (Fin m) F) :=
-    Finset.univ.filter fun y ↦ y ∈ Y ∧ (y.1 - x.1).rank = 2 * (m / 2 - i)
+    Finset.univ.filter fun y ↦ y ∈ Y ∧ (y.val - x.val).rank = 2 * (m / 2 - i)
   have hS_card : ∀ x ∈ Y, (S x).card = (S A).card := fun x hx ↦ by
     refine Finset.card_bij (fun y _ ↦ A - (y - x)) ?_ ?_ ?_
     · intro y hy
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
       refine ⟨hsub A hA (y - x) (hsub y hy.1 x hx), ?_⟩
-      have hdiff : (A.1 - (y.1 - x.1)) - A.1 = -(y.1 - x.1) := by abel
-      change ((A - (y - x)).1 - A.1).rank = 2 * (m / 2 - i)
+      have hdiff : (A.val - (y.val - x.val)) - A.val = -(y.val - x.val) := by abel
+      change ((A - (y - x)).val - A.val).rank = 2 * (m / 2 - i)
       rw [Submodule.coe_sub, Submodule.coe_sub, hdiff, Matrix.rank_neg, hy.2]
     · intro y₁ _ y₂ _ h
       have h1 : y₁ - x = y₂ - x := by
@@ -1207,7 +1213,7 @@ theorem card_filter_rank_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype 
       refine ⟨x + (A - z), ?_, by abel⟩
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨hadd x hx (A - z) (hsub A hA z hz.1), ?_⟩
-      have hdiff : (x + (A - z)).1 - x.1 = -(z.1 - A.1) := by
+      have hdiff : (x + (A - z)).val - x.val = -(z.val - A.val) := by
         simp only [Submodule.coe_add, Submodule.coe_sub]; abel
       rw [hdiff, Matrix.rank_neg, hz.2]
   have hfilt : (Finset.univ.filter fun p : Matrix.altMatrixSubmodule (Fin m) F ×
@@ -1226,7 +1232,7 @@ theorem card_filter_rank_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype 
       refine Finset.card_bij (fun p _ ↦ ⟨p.1, p.2⟩) ?_ ?_ ?_
       · intro ⟨x, y⟩ hp
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, altMatrixSchemeAdj_apply] at hp
-        have hxy : (y.1 - x.1).rank = 2 * (m / 2 - i) := by
+        have hxy : (y.val - x.val).rank = 2 * (m / 2 - i) := by
           by_contra hne; simp [hne] at hp
         simp [Yfin, S, hp.1, hp.2.1, hxy]
       · rintro ⟨x₁, y₁⟩ _ ⟨x₂, y₂⟩ _ h
@@ -1238,10 +1244,10 @@ theorem card_filter_rank_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype 
     rw [hsigma, Finset.sum_congr rfl fun x hx ↦ hS_card x (Finset.mem_filter.mp hx).2,
       Finset.sum_const, smul_eq_mul, hYfin]
   have hSA : (S A).card = (Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦
-      B ∈ Y ∧ (A.1 - B.1).rank = 2 * (m / 2 - i))).card := by
+      B ∈ Y ∧ (A.val - B.val).rank = 2 * (m / 2 - i))).card := by
     congr 1; ext B
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and,
-      ← Matrix.rank_neg (B.1 - A.1), neg_sub]
+      ← Matrix.rank_neg (B.val - A.val), neg_sub]
   have hY_ne0 : (Y.ncard : ℝ) ≠ 0 := by
     rw [heq]; exact (pow_pos (altSchemeC_pos (Nat.cast_pos.mpr Fintype.card_pos) m) _).ne'
   rw [hfilt, Nat.cast_mul, hSA, mul_div_cancel_left₀ _ hY_ne0]
@@ -1250,14 +1256,14 @@ theorem card_filter_rank_eq_of_altRankDist_ge_eq {F : Type*} [Field F] [Fintype 
 theorem card_filter_rank_eq_of_submodule_altRankDist_ge_eq {F : Type*} [Field F] [Fintype F]
     {m d : ℕ} (hd1 : 1 ≤ d) (hdn : d ≤ m / 2)
     (Y : Submodule F (Matrix.altMatrixSubmodule (Fin m) F))
-    (hY : ∀ A ∈ Y, A ≠ 0 → 2 * d ≤ A.1.rank)
+    (hY : ∀ A ∈ Y, A ≠ 0 → 2 * d ≤ A.val.rank)
     (heq : ((Y : Set (Matrix.altMatrixSubmodule (Fin m) F)).ncard : ℝ) =
       (altSchemeC (Fintype.card F) m) ^ (m / 2 - d + 1))
     {i : ℕ} (hi : i ≤ m / 2 - d) {A : Matrix.altMatrixSubmodule (Fin m) F} (hA : A ∈ Y)
     [DecidablePred fun B : Matrix.altMatrixSubmodule (Fin m) F ↦
-      B ∈ Y ∧ (A.1 - B.1).rank = 2 * (m / 2 - i)] :
+      B ∈ Y ∧ (A.val - B.val).rank = 2 * (m / 2 - i)] :
     ((Finset.univ.filter (fun B : Matrix.altMatrixSubmodule (Fin m) F ↦
-        B ∈ Y ∧ (A.1 - B.1).rank = 2 * (m / 2 - i))).card : ℝ) =
+        B ∈ Y ∧ (A.val - B.val).rank = 2 * (m / 2 - i))).card : ℝ) =
       ∑ j ∈ Finset.Icc i (m / 2 - d),
         (-1 : ℝ) ^ (j - i) * ((Fintype.card F : ℝ) ^ 2) ^ ((j - i).choose 2) *
           qBinom ((Fintype.card F : ℝ) ^ 2) j i * qBinom ((Fintype.card F : ℝ) ^ 2) (m / 2) j *
@@ -1309,12 +1315,12 @@ theorem altMatrixScheme_zmod2_four_witness :
       Matrix.of ![![1, 35, 28], ![1, 3, -4], ![1, -5, 4]] ∧
     (∃ Y : Set (Matrix.altMatrixSubmodule (Fin 4) (ZMod 2)),
       Y.ncard = 8 ∧
-      (∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 4 ≤ (A.1 - B.1).rank) ∧
+      (∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 4 ≤ (A.val - B.val).rank) ∧
       (Y.ncard : ℝ) = (altSchemeC (Fintype.card (ZMod 2)) 4) ^ (4 / 2 - 2 + 1) ∧
       innerDist (altMatrixSchemeAdj (ZMod 2) 4) Y 2 = 7) ∧
     (∃ Ysub : Submodule (ZMod 2) (Matrix.altMatrixSubmodule (Fin 4) (ZMod 2)),
       (Ysub : Set (Matrix.altMatrixSubmodule (Fin 4) (ZMod 2))).ncard = 64 ∧
-      ({B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) | B ∈ Ysub ∧ (0 - B.1).rank = 4}).ncard =
+      ({B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) | B ∈ Ysub ∧ (0 - B.val).rank = 4}).ncard =
         28) := by
   classical
   have hsym := isSymmAssociationScheme_altMatrixScheme (ZMod 2) 4
@@ -1340,16 +1346,16 @@ theorem altMatrixScheme_zmod2_four_witness :
   let f : Fin 8 → Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) :=
     fun i ↦ zmod2AltFromTuple (zmod2KerdockTuple i)
   have hf_pf : ∀ i j : Fin 8, i ≠ j →
-      (f i - f j).1 0 1 * (f i - f j).1 2 3 - (f i - f j).1 0 2 * (f i - f j).1 1 3 +
-        (f i - f j).1 0 3 * (f i - f j).1 1 2 ≠ 0 := by decide
+      (f i - f j).val 0 1 * (f i - f j).val 2 3 - (f i - f j).val 0 2 * (f i - f j).val 1 3 +
+        (f i - f j).val 0 3 * (f i - f j).val 1 2 ≠ 0 := by decide
   have hf_inj : Function.Injective f := fun i j hij ↦ by
     by_contra hne; have h0 := hf_pf i j hne; rw [hij, sub_self] at h0; exact h0 (by simp)
   let Y : Set (Matrix.altMatrixSubmodule (Fin 4) (ZMod 2)) := Set.range f
   have hY_card : Y.ncard = 8 := by
     rw [Set.ncard_range_of_injective hf_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
-  have hY_dist : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 4 ≤ (A.1 - B.1).rank := by
+  have hY_dist : ∀ A ∈ Y, ∀ B ∈ Y, A ≠ B → 4 ≤ (A.val - B.val).rank := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    exact (zmod2Alt_rank_four_of_pfaffian_ne_zero (f i - f j).2
+    exact (zmod2Alt_rank_four_of_pfaffian_ne_zero (f i - f j).property
       (hf_pf i j fun h ↦ hij (congrArg f h))).ge
   have hY_eq : (Y.ncard : ℝ) = (altSchemeC (Fintype.card (ZMod 2)) 4) ^ (4 / 2 - 2 + 1) := by
     rw [hY_card]; simp [altSchemeC_def, show Even 4 by decide]; norm_num
@@ -1366,9 +1372,9 @@ theorem altMatrixScheme_zmod2_four_witness :
   have hYsub_eq : ((Ysub : Set (Matrix.altMatrixSubmodule (Fin 4) (ZMod 2))).ncard : ℝ) =
       (altSchemeC (Fintype.card (ZMod 2)) 4) ^ (4 / 2 - 1 + 1) := by
     rw [hYsub_card]; simp [altSchemeC_def, show Even 4 by decide]; norm_num
-  have hYsub_dist : ∀ A ∈ Ysub, A ≠ 0 → 2 * 1 ≤ A.1.rank := fun A _ hA0 ↦ by
-    obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule A.2
-    have hne : A.1.rank ≠ 0 := fun h0 ↦
+  have hYsub_dist : ∀ A ∈ Ysub, A ≠ 0 → 2 * 1 ≤ A.val.rank := fun A _ hA0 ↦ by
+    obtain ⟨r, hr⟩ := Matrix.even_rank_of_mem_altMatrixSubmodule A.property
+    have hne : A.val.rank ≠ 0 := fun h0 ↦
       hA0 ((altRankClass_eq_zero_iff (ZMod 2) 4 A).mp (by ext; simp [h0]))
     omega
   have hYsub_count := card_filter_rank_eq_of_submodule_altRankDist_ge_eq (F := ZMod 2) (m := 4)
@@ -1381,12 +1387,13 @@ theorem altMatrixScheme_zmod2_four_witness :
     qBinom_zero_right] at hYsub_count
   norm_num [altSchemeC_def, show Even 4 by decide] at hYsub_count
   have hYsub_ncard :
-      ({B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) | B ∈ Ysub ∧ (0 - B.1).rank = 4}).ncard =
+      ({B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) | B ∈ Ysub ∧ (0 - B.val).rank = 4}).ncard =
         28 := by
     simp only [zero_sub, Matrix.rank_neg]
     have hset : ((Finset.univ.filter fun B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) ↦
-          B ∈ Ysub ∧ B.1.rank = 4 : Finset _) : Set _) =
-        {B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) | B ∈ Ysub ∧ B.1.rank = 4} := by ext; simp
+          B ∈ Ysub ∧ B.val.rank = 4 : Finset _) : Set _) =
+        {B : Matrix.altMatrixSubmodule (Fin 4) (ZMod 2) | B ∈ Ysub ∧ B.val.rank = 4} := by
+      ext; simp
     rw [← hset, Set.ncard_coe_finset]; exact_mod_cast hYsub_count
   exact ⟨hsym, hFSD, hP_mat, ⟨Y, hY_card, hY_dist, hY_eq, hY_inner⟩,
     ⟨Ysub, hYsub_card, hYsub_ncard⟩⟩

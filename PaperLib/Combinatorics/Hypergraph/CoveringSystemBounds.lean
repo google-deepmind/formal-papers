@@ -35,6 +35,11 @@ Lower and upper extremal bounds for Turán `(k, r)`-covering systems built on
   `turanConjectureFourThree_iff_singleTuranDensity`
 - `TauCeti.UniformHypergraph.turanSystemNumber_three_four_five`,
   `turanSystemDensity_three_four_bounds`, `turanSystemDensity_three_five_bounds`
+
+## References
+
+* Oleg Pikhurko, *Constructions of Tur\'an systems that are tight up to a multiplicative
+  constant*, arXiv:2406.07443 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,7 +289,7 @@ private lemma deCaen_clique_step [Fintype V]
       _ = ∑ q ∈ Q₁, #(fibers q) + ∑ q ∈ Q₂, #(fibers q) := sum_union hdisj
       _ ≤ ∑ _ ∈ Q₁, i + ∑ _ ∈ Q₂, (r - 1) :=
           add_le_add (sum_le_sum hfib₁) (sum_le_sum hfib₂)
-      _ = i * #Q₁ + (r - 1) * #Q₂ := by simp [sum_const, smul_eq_mul, mul_comm]
+      _ = i * #Q₁ + (r - 1) * #Q₂ := by simp [sum_const, mul_comm]
   have hP_hi : #(weakIndepPairs H i) ≤
       (i - r + 1) * (i + 1) * #(weakIndepSets H (i + 1)) +
         (r - 1) * (Fintype.card V - i) * #(weakIndepSets H i) := by

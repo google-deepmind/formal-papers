@@ -49,6 +49,11 @@ order statistics given the `(n - k)`-th order statistic of an atomless i.i.d. sa
   `ProbabilityTheory.measureReal_threshold_and_upperOrderStats_eq_integral`,
   `ProbabilityTheory.measureReal_threshold_and_sum_upperOrderStats_eq_integral`:
   de Haan–Ferreira conditional disintegration for upper order statistics and their symmetric sums.
+
+## References
+
+* K. K. Anakha, V. M. Chacko, *Type I-Type II Mixture Censoring Scheme for Lifetime Data
+  Analysis*, arXiv:2308.11660 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,20 +232,20 @@ section Disintegration
 private def splitFinEquiv (m k : ℕ) :
     (Fin (m + 1 + k) → ℝ) ≃ ((Fin m → ℝ) × ℝ) × (Fin k → ℝ) where
   toFun y :=
-    ((fun i : Fin m ↦ y ⟨i.1, by omega⟩, y ⟨m, by omega⟩),
-      fun j : Fin k ↦ y ⟨m + 1 + j.1, by omega⟩)
+    ((fun i : Fin m ↦ y ⟨i.val, by omega⟩, y ⟨m, by omega⟩),
+      fun j : Fin k ↦ y ⟨m + 1 + j.val, by omega⟩)
   invFun z r :=
-    if h1 : r.1 < m then z.1.1 ⟨r.1, h1⟩
-    else if h2 : r.1 = m then z.1.2
-    else z.2 ⟨r.1 - (m + 1), by omega⟩
+    if h1 : r.val < m then z.1.1 ⟨r.val, h1⟩
+    else if h2 : r.val = m then z.1.2
+    else z.2 ⟨r.val - (m + 1), by omega⟩
   left_inv y := by
     funext r
-    by_cases h1 : r.1 < m
+    by_cases h1 : r.val < m
     · simp [h1]
-    · by_cases h2 : r.1 = m
+    · by_cases h2 : r.val = m
       · have hr : (⟨m, by omega⟩ : Fin (m + 1 + k)) = r := Fin.ext h2.symm
         simp [h2, hr]
-      · have hgt : m + 1 + (r.1 - (m + 1)) = r.1 := by omega
+      · have hgt : m + 1 + (r.val - (m + 1)) = r.val := by omega
         simp [h1, h2, hgt]
   right_inv z := by
     rcases z with ⟨⟨u, q⟩, v⟩
@@ -248,9 +253,9 @@ private def splitFinEquiv (m k : ℕ) :
     · funext i; simp [i.isLt]
     · simp
     · funext j
-      have h1 : ¬ m + 1 + j.1 < m := by omega
-      have h2 : m + 1 + j.1 ≠ m := by omega
-      have h3 : m + 1 + j.1 - (m + 1) = j.1 := by omega
+      have h1 : ¬ m + 1 + j.val < m := by omega
+      have h2 : m + 1 + j.val ≠ m := by omega
+      have h3 : m + 1 + j.val - (m + 1) = j.val := by omega
       simp [h1, h2, h3]
 
 private def splitFinMeasurableEquiv (m k : ℕ) :
@@ -276,10 +281,10 @@ private lemma strictMono_splitFin_iff (m k : ℕ) (y : Fin (m + 1 + k) → ℝ) 
           ∀ j : Fin k, (splitFinMeasurableEquiv m k y).1.2 <
             (splitFinMeasurableEquiv m k y).2 j) := by
   change StrictMono y ↔
-    (StrictMono (fun i : Fin m ↦ y ⟨i.1, by omega⟩) ∧
-        ∀ i : Fin m, y ⟨i.1, by omega⟩ < y ⟨m, by omega⟩) ∧
-      (StrictMono (fun j : Fin k ↦ y ⟨m + 1 + j.1, by omega⟩) ∧
-        ∀ j : Fin k, y ⟨m, by omega⟩ < y ⟨m + 1 + j.1, by omega⟩)
+    (StrictMono (fun i : Fin m ↦ y ⟨i.val, by omega⟩) ∧
+        ∀ i : Fin m, y ⟨i.val, by omega⟩ < y ⟨m, by omega⟩) ∧
+      (StrictMono (fun j : Fin k ↦ y ⟨m + 1 + j.val, by omega⟩) ∧
+        ∀ j : Fin k, y ⟨m, by omega⟩ < y ⟨m + 1 + j.val, by omega⟩)
   constructor
   · intro hy
     refine ⟨⟨fun i₁ i₂ h ↦ hy (Fin.mk_lt_mk.mpr h),
@@ -287,26 +292,26 @@ private lemma strictMono_splitFin_iff (m k : ℕ) (y : Fin (m + 1 + k) → ℝ) 
       ⟨fun j₁ j₂ h ↦ hy (Fin.mk_lt_mk.mpr (by omega)),
         fun j ↦ hy (Fin.mk_lt_mk.mpr (by omega))⟩⟩
   · rintro ⟨⟨hlo, hlo_lt⟩, ⟨hhi, hhi_gt⟩⟩ a b hab
-    have hab' : a.1 < b.1 := hab
-    have ha_lt : a.1 < m + 1 + k := a.isLt
-    have hb_lt : b.1 < m + 1 + k := b.isLt
-    by_cases ha : a.1 < m
-    · by_cases hb : b.1 < m
-      · exact hlo (a := ⟨a.1, ha⟩) (b := ⟨b.1, hb⟩) hab'
-      · by_cases hbm : b.1 = m
+    have hab' : a.val < b.val := hab
+    have ha_lt : a.val < m + 1 + k := a.isLt
+    have hb_lt : b.val < m + 1 + k := b.isLt
+    by_cases ha : a.val < m
+    · by_cases hb : b.val < m
+      · exact hlo (a := ⟨a.val, ha⟩) (b := ⟨b.val, hb⟩) hab'
+      · by_cases hbm : b.val = m
         · have hb_eq : b = ⟨m, by omega⟩ := Fin.ext hbm
-          simpa only [← hb_eq] using hlo_lt ⟨a.1, ha⟩
-        · have hb_eq : b = ⟨m + 1 + (b.1 - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
-          have hlt := (hlo_lt ⟨a.1, ha⟩).trans (hhi_gt ⟨b.1 - (m + 1), by omega⟩)
+          simpa only [← hb_eq] using hlo_lt ⟨a.val, ha⟩
+        · have hb_eq : b = ⟨m + 1 + (b.val - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
+          have hlt := (hlo_lt ⟨a.val, ha⟩).trans (hhi_gt ⟨b.val - (m + 1), by omega⟩)
           simpa only [← hb_eq] using hlt
-    · by_cases ham : a.1 = m
+    · by_cases ham : a.val = m
       · have ha_eq : a = ⟨m, by omega⟩ := Fin.ext ham
-        have hb_eq : b = ⟨m + 1 + (b.1 - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
-        have hlt := hhi_gt ⟨b.1 - (m + 1), by omega⟩
+        have hb_eq : b = ⟨m + 1 + (b.val - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
+        have hlt := hhi_gt ⟨b.val - (m + 1), by omega⟩
         simpa only [← ha_eq, ← hb_eq] using hlt
-      · have ha_eq : a = ⟨m + 1 + (a.1 - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
-        have hb_eq : b = ⟨m + 1 + (b.1 - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
-        have hlt := hhi (a := ⟨a.1 - (m + 1), by omega⟩) (b := ⟨b.1 - (m + 1), by omega⟩)
+      · have ha_eq : a = ⟨m + 1 + (a.val - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
+        have hb_eq : b = ⟨m + 1 + (b.val - (m + 1)), by omega⟩ := Fin.ext (by dsimp; omega)
+        have hlt := hhi (a := ⟨a.val - (m + 1), by omega⟩) (b := ⟨b.val - (m + 1), by omega⟩)
           (Fin.mk_lt_mk.mpr (by omega))
         simpa only [← ha_eq, ← hb_eq] using hlt
 
@@ -317,17 +322,17 @@ private lemma measurePreserving_splitFin (μ : Measure ℝ) [IsProbabilityMeasur
   refine ⟨(splitFinMeasurableEquiv m k).measurable, ?_⟩
   let e₁ : Fin (m + 1 + k) ≃ (Fin m ⊕ Unit) ⊕ Fin k :=
     { toFun := fun r ↦
-        if h1 : r.1 < m then Sum.inl (Sum.inl ⟨r.1, h1⟩)
-        else if h2 : r.1 = m then Sum.inl (Sum.inr ())
-        else Sum.inr ⟨r.1 - (m + 1), by omega⟩
+        if h1 : r.val < m then Sum.inl (Sum.inl ⟨r.val, h1⟩)
+        else if h2 : r.val = m then Sum.inl (Sum.inr ())
+        else Sum.inr ⟨r.val - (m + 1), by omega⟩
       invFun := fun s ↦ match s with
-        | Sum.inl (Sum.inl i) => ⟨i.1, by omega⟩
+        | Sum.inl (Sum.inl i) => ⟨i.val, by omega⟩
         | Sum.inl (Sum.inr ()) => ⟨m, by omega⟩
-        | Sum.inr j => ⟨m + 1 + j.1, by omega⟩
+        | Sum.inr j => ⟨m + 1 + j.val, by omega⟩
       left_inv := fun r ↦ by
-        by_cases h1 : r.1 < m
+        by_cases h1 : r.val < m
         · simp [h1]
-        · by_cases h2 : r.1 = m
+        · by_cases h2 : r.val = m
           · have hr : (⟨m, by omega⟩ : Fin (m + 1 + k)) = r := Fin.ext h2.symm
             simp [h2, hr]
           · ext; simp [h1, h2]; omega
@@ -335,9 +340,9 @@ private lemma measurePreserving_splitFin (μ : Measure ℝ) [IsProbabilityMeasur
         rcases s with (i | ⟨⟩) | j
         · simp [i.isLt]
         · simp
-        · have h1 : ¬ m + 1 + j.1 < m := by omega
-          have h2 : m + 1 + j.1 ≠ m := by omega
-          have h3 : m + 1 + j.1 - (m + 1) = j.1 := by omega
+        · have h1 : ¬ m + 1 + j.val < m := by omega
+          have h2 : m + 1 + j.val ≠ m := by omega
+          have h3 : m + 1 + j.val - (m + 1) = j.val := by omega
           simp [h1, h2, h3] }
   let mp₁ : MeasurePreserving
       (MeasurableEquiv.piCongrLeft (fun _ : (Fin m ⊕ Unit) ⊕ Fin k ↦ ℝ) e₁)
@@ -368,7 +373,7 @@ private lemma measurePreserving_splitFin (μ : Measure ℝ) [IsProbabilityMeasur
     funext y
     refine Prod.ext (Prod.ext ?_ ?_) ?_
     · funext i
-      change y ⟨i.1, _⟩ =
+      change y ⟨i.val, _⟩ =
         (Equiv.piCongrLeft (fun _ : (Fin m ⊕ Unit) ⊕ Fin k ↦ ℝ) e₁ y) (Sum.inl (Sum.inl i))
       simpa [e₁] using
         (Equiv.piCongrLeft_apply_apply (fun _ : (Fin m ⊕ Unit) ⊕ Fin k ↦ ℝ) e₁ y
@@ -379,10 +384,10 @@ private lemma measurePreserving_splitFin (μ : Measure ℝ) [IsProbabilityMeasur
         (Equiv.piCongrLeft_apply_apply (fun _ : (Fin m ⊕ Unit) ⊕ Fin k ↦ ℝ) e₁ y
           (e₁.symm (Sum.inl (Sum.inr ())))).symm
     · funext j
-      change y ⟨m + 1 + j.1, _⟩ =
+      change y ⟨m + 1 + j.val, _⟩ =
         (Equiv.piCongrLeft (fun _ : (Fin m ⊕ Unit) ⊕ Fin k ↦ ℝ) e₁ y) (Sum.inr j)
-      have h1 : ¬ m + 1 + j.1 < m := by omega
-      have h2 : m + 1 + j.1 ≠ m := by omega
+      have h1 : ¬ m + 1 + j.val < m := by omega
+      have h2 : m + 1 + j.val ≠ m := by omega
       simpa [e₁, h1, h2] using
         (Equiv.piCongrLeft_apply_apply (fun _ : (Fin m ⊕ Unit) ⊕ Fin k ↦ ℝ) e₁ y
           (e₁.symm (Sum.inr j))).symm
@@ -534,7 +539,7 @@ private lemma measure_threshold_and_upperOrderStats_eq_setLIntegral
   have hsplit_up (ω : Ω) : (splitY ω).2 = upperOrderStats X (m + 1 + k) k ω := by
     funext i
     rw [upperOrderStats_eq_orderStatistic X hkn.le ω i]
-    change sortTuple (m + 1 + k) (prefixX ω) ⟨m + 1 + i.1, by omega⟩ = _
+    change sortTuple (m + 1 + k) (prefixX ω) ⟨m + 1 + i.val, by omega⟩ = _
     rw [sortTuple_apply]; congr 1; ext; simp
   let S_lo : Set ((Fin m → ℝ) × ℝ) := {p | StrictMono p.1 ∧ ∀ i : Fin m, p.1 i < p.2}
   let S_hi : Set (ℝ × (Fin k → ℝ)) := {p | StrictMono p.2 ∧ ∀ j : Fin k, p.1 < p.2 j}

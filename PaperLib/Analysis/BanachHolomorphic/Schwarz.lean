@@ -6,6 +6,7 @@ public import PaperLib.Analysis.UnivalentFunctions.Subordination
 import PaperLib.Analysis.BanachHolomorphic.CoefficientBounds
 import PaperLib.Analysis.Complex.BoundarySchwarz.HigherOrder
 import PaperLib.Analysis.Complex.BoundarySchwarz.Interior
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -45,6 +46,12 @@ corollaries on complex normed spaces.
   `Complex.norm_fderiv_diag_le_of_mapsTo_ball`,
   `Complex.norm_iteratedFDeriv_two_diag_le_of_mapsTo_ball`:
   Ruscheweyh higher-order Schwarz--Pick inequality and Banach slice Fréchet bounds.
+
+## References
+
+* Nabadwip Sarkar, Pradip Das, *Improved Bohr inequalities involving Fréchet derivatives
+  associated with Holomorphic mappings in Banach spaces*, arXiv:2607.25269 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

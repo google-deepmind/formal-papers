@@ -7,7 +7,7 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Residue Telescope and Wright Series Representation for Single-Channel Fox $H_{1,1}^{1,0}$
@@ -35,6 +35,12 @@ function `Real.wright` and Mainardi kernel `Real.mainardi`:
   generalized-gamma, and Mainardi specializations.
 * `Real.foxH1110_one_half_zero_one`: explicit evaluation
   $H_{1,1}^{1,0}(x \mid (1/2, 1/2); (0, 1)) = \pi^{-1/2} \mathrm{e}^{-x^2 / 4}$ for $x > 0$.
+
+## References
+
+* José Luís da Silva, Mohamed Erraoui, *Identification of the residual term in multiplicative
+  self-decomposition using Fox $H$-functions*, arXiv:2507.23467 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -606,15 +612,19 @@ private lemma log_norm_Gamma_div_Gamma_le_of_re_le {α : ℝ} (hα0 : 0 < α) (h
     linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hu_pos)]
   have harg_v : |v.arg| ≤ Real.pi - Real.pi / 2 := by
     linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hv_pos)]
-  have hstu := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_u hu_ne)).2
-  have hstv := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_v hv_ne)).1
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hstu hstv
+  have hstu := (abs_lt.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := Real.pi / 2)
+    (by positivity) harg_u hu_ne)).2
+  have hstv := (abs_lt.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := Real.pi / 2)
+    (by positivity) harg_v hv_ne)).1
+  have hsin_sq : 12 * Real.sin (Real.pi / 2 / 2) ^ 2 = 6 := by
+    rw [show (Real.pi / 2 / 2 : ℝ) = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt (by norm_num)]
+    norm_num
+  rw [hsin_sq] at hstu hstv
   have hnorm_u1 : 1 ≤ ‖u‖ := hA₁.trans (by simpa [u] using Complex.re_le_norm u)
   have hnorm_v1 : 1 ≤ ‖v‖ := hA₂.trans (by simpa [v] using Complex.re_le_norm v)
-  have herru : 2 / ‖u‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
-  have herrv : 2 / ‖v‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
+  have herru : 1 / (6 * ‖u‖) ≤ 2 := by rw [div_le_iff₀ (by positivity)]; linarith
+  have herrv : 1 / (6 * ‖v‖) ≤ 2 := by rw [div_le_iff₀ (by positivity)]; linarith
   have hv_norm_eq : ‖v‖ = A₂ * √(1 + (t / A₂) ^ 2) := by
     have hv_sq : ‖v‖ ^ 2 = (A₂ * √(1 + (t / A₂) ^ 2)) ^ 2 := by
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
@@ -665,15 +675,13 @@ private lemma log_norm_Gamma_div_Gamma_le_of_re_le {α : ℝ} (hα0 : 0 < α) (h
       _ = (Real.pi / 2) * (1 - α) * |t| := by ring
   rw [Real.log_div hGu_pos.ne' hGv_pos.ne']
   rw [hre_u] at hstu; rw [hre_v] at hstv
-  have herru' : 2 / ‖u‖ ≤ 2 := herru
-  have herrv' : 2 / ‖v‖ ≤ 2 := herrv
   rw [hv_norm_eq] at hstv
   have hstu' : Real.log ‖Complex.Gamma u‖ ≤
       (A₁ - 1 / 2) * Real.log ‖u‖ - u.im * u.arg - A₁ + Real.log (2 * Real.pi) / 2 + 2 := by
     linarith
   have hstv' : (A₂ - 1 / 2) * Real.log (A₂ * √(1 + (t / A₂) ^ 2)) - v.im * v.arg - A₂ +
       Real.log (2 * Real.pi) / 2 - 2 ≤ Real.log ‖Complex.Gamma v‖ := by
-    have h1 := herrv'; rw [hv_norm_eq] at h1; linarith
+    have h1 := herrv; rw [hv_norm_eq] at h1; linarith
   linarith
 
 private lemma prod_add_nat_norm_le {M : ℕ} {A₂ : ℝ} (hA₂ : 1 ≤ A₂) (hMA₂ : (M : ℝ) ≤ A₂) (t : ℝ) :

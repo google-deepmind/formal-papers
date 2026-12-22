@@ -55,6 +55,12 @@ boxes and general boundary families:
   `ProbabilityTheory.HasPseudoDimLe.exists_sampleComplexity_empiricalSupDiscrepancy_le`,
   `ProbabilityTheory.exists_nontrivial_piecewisePseudoDim_witness`: uniform deviation, sample
   complexity, and `[Nontrivial]` witnesses.
+
+## References
+
+* Maria-Florina Balcan, Siddharth Prasad, Tuomas Sandholm, Ellen Vitercik, *Improved Sample
+  Complexity Bounds for Branch-and-Cut*, arXiv:2111.11207 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -115,14 +121,14 @@ lemma isPerCoordBoxPiecewiseConstant_def {α : Type*} {p : ℕ} (ℱ : Set (α �
 /-- Dual set family of `ℋ : Set (Set Θ)` evaluated at points of `S : Set Θ`: each `θ ∈ S` defines
 the membership set `{H : ℋ | θ ∈ H.1}`. -/
 def dualBoundaryFamily {Θ : Type*} (ℋ : Set (Set Θ)) (S : Set Θ) : Set (Set ℋ) :=
-  (fun θ : Θ ↦ {H : ℋ | θ ∈ H.1}) '' S
+  (fun θ : Θ ↦ {H : ℋ | θ ∈ H.val}) '' S
 
 lemma dualBoundaryFamily_def {Θ : Type*} (ℋ : Set (Set Θ)) (S : Set Θ) :
-    dualBoundaryFamily ℋ S = (fun θ : Θ ↦ {H : ℋ | θ ∈ H.1}) '' S := rfl
+    dualBoundaryFamily ℋ S = (fun θ : Θ ↦ {H : ℋ | θ ∈ H.val}) '' S := rfl
 
 @[simp, grind =] theorem mem_dualBoundaryFamily_iff {Θ : Type*} {ℋ : Set (Set Θ)} {S : Set Θ}
     {A : Set ℋ} :
-    A ∈ dualBoundaryFamily ℋ S ↔ ∃ θ ∈ S, {H : ℋ | θ ∈ H.1} = A := Iff.rfl
+    A ∈ dualBoundaryFamily ℋ S ↔ ∃ θ ∈ S, {H : ℋ | θ ∈ H.val} = A := Iff.rfl
 
 /-- General boundary-class piecewise-constant decomposition (Balcan–DeBlasio–Dick–Vitercik):
 `ℱ = Φ '' S` where each `x : α` induces at most `M` boundary sets in `ℋ ⊆ 𝒫(Θ)` whose
@@ -699,18 +705,19 @@ theorem hasVCDimLe_dualBoundaryFamily {Θ : Type*} {ℋ : Set (Set Θ)} {d : ℕ
         Fintype.card (Fin (d + 1) → Bool) = 2 ^ (d + 1))
   let e : (Fin (d + 1) → Bool) ≃ U := e2.trans e1
   have hθ_ex : ∀ i : Fin (d + 1), ∃ θ ∈ S, ∀ γ : Fin (d + 1) → Bool,
-      (θ ∈ (e γ).1.1) ↔ γ i = true := by
+      (θ ∈ (e γ).val.val) ↔ γ i = true := by
     intro i
     let T : Set ℋ := {H : ℋ | ∃ (hH : H ∈ U), (e.symm ⟨H, hH⟩) i = true}
     have hT_sub : T ⊆ (U : Set ℋ) := fun _ hH ↦ hH.1
     obtain ⟨A, hA_mem, hA_inter⟩ := hshat hT_sub
     obtain ⟨θ, hθS, rfl⟩ := mem_dualBoundaryFamily_iff.mp hA_mem
     refine ⟨θ, hθS, fun γ ↦ ?_⟩
-    have hmem : (e γ).1 ∈ (U : Set ℋ) ∩ {H : ℋ | θ ∈ H.1} ↔ (e γ).1 ∈ T := by
+    have hmem : (e γ).val ∈ (U : Set ℋ) ∩ {H : ℋ | θ ∈ H.val} ↔ (e γ).val ∈ T := by
       rw [hA_inter]
     simp only [Set.mem_inter_iff, Finset.mem_coe, Set.mem_ofPred_eq, T] at hmem
-    have h1 : θ ∈ (e γ).1.1 ↔ ∃ hH : (e γ).1 ∈ U, (e.symm ⟨(e γ).1, hH⟩) i = true :=
-      ⟨fun h ↦ ⟨(e γ).2, (hmem.mp ⟨(e γ).2, h⟩).2⟩, fun ⟨hH, h⟩ ↦ (hmem.mpr ⟨hH, h⟩).2⟩
+    have h1 : θ ∈ (e γ).val.val ↔ ∃ hH : (e γ).val ∈ U, (e.symm ⟨(e γ).val, hH⟩) i = true :=
+      ⟨fun h ↦ ⟨(e γ).property, (hmem.mp ⟨(e γ).property, h⟩).2⟩, fun ⟨hH, h⟩ ↦
+          (hmem.mpr ⟨hH, h⟩).2⟩
     simpa using h1
   choose θ hθS hθ_spec using hθ_ex
   have hθ_inj : Function.Injective θ := by
@@ -725,7 +732,7 @@ theorem hasVCDimLe_dualBoundaryFamily {Θ : Type*} {ℋ : Set (Set Θ)} {d : ℕ
     rw [Finset.card_image_of_injective _ hθ_inj, Finset.card_fin]
   refine hvc P hP_card fun V hVP ↦ ?_
   let γ : Fin (d + 1) → Bool := fun i ↦ decide (θ i ∈ V)
-  refine ⟨(e γ).1.1, (e γ).1.2, Subset.antisymm ?_ ?_⟩
+  refine ⟨(e γ).val.val, (e γ).val.property, Subset.antisymm ?_ ?_⟩
   · rintro x ⟨hxP, hxH⟩
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hxP)
     exact of_decide_eq_true ((hθ_spec i γ).mp hxH)
@@ -763,10 +770,10 @@ theorem HasPseudoDimLe.of_dualBoundaryPiecewiseConstant {Θ α : Type*} {d_dual 
     rw [hθ_eq γ]
     exact (Classical.choose_spec (hshat γ)).2 i
   let patTrace : (Fin N → Bool) → Finset (Fin N × Fin M) := fun γ ↦
-    Finset.univ.filter fun p : Fin N × Fin M ↦ θ_of_pat γ ∈ (grid p).1
+    Finset.univ.filter fun p : Fin N × Fin M ↦ θ_of_pat γ ∈ (grid p).val
   have hpat_mem : ∀ γ, patTrace γ ∈ tupleTrace (dualBoundaryFamily ℋ S) grid := fun γ ↦ by
     rw [mem_tupleTrace_iff]
-    refine ⟨{B : ℋ | θ_of_pat γ ∈ B.1}, ⟨θ_of_pat γ, hθ_S γ, rfl⟩, fun p ↦ ?_⟩
+    refine ⟨{B : ℋ | θ_of_pat γ ∈ B.val}, ⟨θ_of_pat γ, hθ_S γ, rfl⟩, fun p ↦ ?_⟩
     simp [patTrace]
   have hpat_inj : Function.Injective patTrace := by
     intro γ₁ γ₂ hEq
@@ -833,9 +840,9 @@ theorem hasCountablePointwiseDense_of_countable_domain {α : Type*} [Countable �
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense ℱ
   refine ⟨Subtype.val '' D, Subtype.coe_image_subset ℱ D, hD_cnt.image _, fun f hf ↦ ?_⟩
   obtain ⟨u, hu_mem, hu_tend⟩ := mem_closure_iff_seq_limit.mp (hD_dense ⟨f, hf⟩)
-  exact ⟨fun k ↦ (u k).1, fun k ↦ Set.mem_image_of_mem _ (hu_mem k), fun x ↦
+  exact ⟨fun k ↦ (u k).val, fun k ↦ Set.mem_image_of_mem _ (hu_mem k), fun x ↦
     (continuous_apply x).continuousAt.tendsto.comp
-      (continuous_subtype_val.continuousAt.tendsto.comp hu_tend)⟩
+      (continuous_subtypeVal.continuousAt.tendsto.comp hu_tend)⟩
 
 private lemma empiricalSupDiscrepancy_lossClass_eq_of_pointwiseDense
     {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] (P : Measure (α × β))

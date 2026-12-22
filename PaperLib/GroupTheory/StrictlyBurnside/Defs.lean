@@ -105,6 +105,11 @@ quotient group.
   `Monoid.Coprod.StrictlyBurnsideProduct.instNontrivialLeft`: binary strictly Burnside
   $n$-product, factor embeddings, projection to `A × B`, isomorphism with the `Bool`-indexed
   product, and nontriviality witness.
+
+## References
+
+* V. S. Atabekyan, *Regular automorphisms of periodic $p'$-groups need not be splitting*,
+  arXiv:2610.15360 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -151,14 +151,14 @@ private lemma isProjectionCentral_of_isFactor (hM : M.IsFactor) :
   refine ⟨fun h10 ↦ hv ?_, fun z hz ↦ ?_⟩
   · have hval : (1 : H →L[ℂ] H) = 0 := congrArg Subtype.val h10
     simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) hval
-  · have hz_center : z.1 ∈ M.center :=
-      mem_center_iff.mpr ⟨z.2, mem_commutant_iff.mpr fun x hx ↦
+  · have hz_center : z.val ∈ M.center :=
+      mem_center_iff.mpr ⟨z.property, mem_commutant_iff.mpr fun x hx ↦
         congrArg Subtype.val (hz.mul_comm ⟨x, hx⟩)⟩
     rw [isFactor_iff.mp hM, mem_bot] at hz_center
     obtain ⟨c, hc⟩ := hz_center
     have hz_eq : z = algebraMap ℂ M c := Subtype.ext hc.symm
     have hidem : (c * c) • v = c • v := by
-      have hsq : z.1 * z.1 = z.1 := congrArg Subtype.val hz.isStarProjection.isIdempotentElem
+      have hsq : z.val * z.val = z.val := congrArg Subtype.val hz.isStarProjection.isIdempotentElem
       rw [← hc, ← map_mul, Algebra.algebraMap_eq_smul_one,
         Algebra.algebraMap_eq_smul_one] at hsq
       simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) hsq
@@ -293,7 +293,8 @@ theorem exists_finite_nonzero_projLe {M : VonNeumannAlgebra H} {τ : M → ℝ�
         (hτ.map_proj_mul_le hq hy)
     by_contra htop
     have hqtop : τ q = ⊤ := top_le_iff.mp (le_of_not_gt htop)
-    rw [hqtop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr (Subtype.coe_ne_coe.mp hlam.ne'))] at hle
+    have hr0 : (r : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr (NNReal.coe_ne_zero.mp hlam.ne')
+    rw [hqtop, ENNReal.mul_top hr0] at hle
     exact (not_le_of_gt hy_fin) hle
   exact ⟨q, hq, hqp, hq0, hq_fin⟩
 
@@ -447,7 +448,7 @@ pairwise orthogonal family of minimal projections. -/
 theorem exists_orth_minimal_projSupFamily_of_isTypeIFactor (hM : IsSemifiniteFactor M τ)
     (hI : IsTypeIFactor M) {p : M} (hp : IsStarProjection p) :
     ∃ S : Set M, (∀ q ∈ S, StarProjection.IsMinimalProjection q ∧ StarProjection.ProjLe q p) ∧
-      S.Pairwise (fun a b ↦ a * b = 0) ∧ projSupFamily (fun q : S ↦ q.1) = p := by
+      S.Pairwise (fun a b ↦ a * b = 0) ∧ projSupFamily (fun q : S ↦ q.val) = p := by
   obtain ⟨_, p₀, hp₀⟩ := hI
   let P : Set (Set M) := {S | (∀ q ∈ S, StarProjection.IsMinimalProjection q ∧
       StarProjection.ProjLe q p) ∧ S.Pairwise (fun a b ↦ a * b = 0)}
@@ -457,11 +458,11 @@ theorem exists_orth_minimal_projSupFamily_of_isTypeIFactor (hM : IsSemifiniteFac
         (fun h ↦ (hc hT₂).2 (h ha) hb hne) (fun h ↦ (hc hT₁).2 ha (h hb) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
   have hSP := hSmax.prop
-  let r := projSupFamily (fun q : S ↦ q.1)
-  have hr := isStarProjection_projSupFamily (fun q : S ↦ q.1)
+  let r := projSupFamily (fun q : S ↦ q.val)
+  have hr := isStarProjection_projSupFamily (fun q : S ↦ q.val)
   have hrp : StarProjection.ProjLe r p :=
-    projSupFamily_projLe (fun q : S ↦ (hSP.1 q.1 q.2).1.isStarProjection) hp
-      (fun q : S ↦ (hSP.1 q.1 q.2).2)
+    projSupFamily_projLe (fun q : S ↦ (hSP.1 q.val q.property).1.isStarProjection) hp
+      (fun q : S ↦ (hSP.1 q.val q.property).2)
   refine ⟨S, hSP.1, hSP.2, ?_⟩
   by_contra hne
   have hrem0 : p - r ≠ 0 := fun h0 ↦ hne (sub_eq_zero.mp h0).symm
@@ -483,8 +484,8 @@ theorem exists_orth_minimal_projSupFamily_of_isTypeIFactor (hM : IsSemifiniteFac
     rw [StarProjection.projLe_iff, sub_mul, hp.isIdempotentElem.eq, hrp.mul_eq])
   have he_orth : ∀ s ∈ S, s * e = 0 ∧ e * s = 0 := fun s hs ↦ by
     have hsr : StarProjection.ProjLe s r :=
-      projLe_projSupFamily (fun q : S ↦ q.1)
-        (fun q : S ↦ (hSP.1 q.1 q.2).1.isStarProjection) ⟨s, hs⟩
+      projLe_projSupFamily (fun q : S ↦ q.val)
+        (fun q : S ↦ (hSP.1 q.val q.property).1.isStarProjection) ⟨s, hs⟩
     have hre0 : r * (p - r) = 0 := by rw [mul_sub, hrp.mul_eq, hr.isIdempotentElem.eq, sub_self]
     have hse : s * e = 0 := by
       calc s * e = (s * r) * ((p - r) * e) := by
@@ -511,7 +512,7 @@ theorem exists_orth_equiv_add_eq_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ
     (hII : ¬ IsTypeIFactor M) {p : M} (hp : IsStarProjection p) :
     ∃ q₁ q₂ : M, IsStarProjection q₁ ∧ IsStarProjection q₂ ∧ q₁ * q₂ = 0 ∧
       q₁ + q₂ = p ∧ StarProjection.MurrayVonNeumannEquiv q₁ q₂ := by
-  let P : Set (Set M) := {S | (∀ v ∈ S, IsPartialIsometry v ∧
+  let P : Set (Set M) := {S | (∀ v ∈ S, IsStarPartialIsometry v ∧
       StarProjection.ProjLe (star v * v) p ∧ StarProjection.ProjLe (v * star v) p ∧
       (star v * v) * (v * star v) = 0) ∧
     S.Pairwise fun v w ↦ (star v * v + v * star v) * (star w * w + w * star w) = 0}
@@ -522,60 +523,64 @@ theorem exists_orth_equiv_add_eq_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
   have hSP := hSmax.prop
   have hpair : ∀ v w : S, v ≠ w →
-      (star v.1 * v.1) * (star w.1 * w.1) = 0 ∧ (v.1 * star v.1) * (w.1 * star w.1) = 0 ∧
-      (star v.1 * v.1) * (w.1 * star w.1) = 0 := fun v w hvw ↦ by
-    have h0 := hSP.2 v.2 w.2 (Subtype.coe_ne_coe.mpr hvw)
-    have hv1 := (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self
-    have hv2 := (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self
-    have hw1 := (hSP.1 w.1 w.2).1.isStarProjection_star_mul_self
-    have hw2 := (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self
-    have hle_v1 : star v.1 * v.1 * (star v.1 * v.1 + v.1 * star v.1) = star v.1 * v.1 := by
-      rw [mul_add, hv1.isIdempotentElem.eq, (hSP.1 v.1 v.2).2.2.2, add_zero]
-    have hle_v2 : v.1 * star v.1 * (star v.1 * v.1 + v.1 * star v.1) = v.1 * star v.1 := by
+      (star v.val * v.val) * (star w.val * w.val) = 0 ∧
+          (v.val * star v.val) * (w.val * star w.val) = 0 ∧
+      (star v.val * v.val) * (w.val * star w.val) = 0 := by
+    rintro ⟨v, hv⟩ ⟨w, hw⟩ hvw
+    have h0 := hSP.2 hv hw (Subtype.coe_ne_coe.mpr hvw)
+    have hv1 := (hSP.1 v hv).1.isStarProjection_star_mul_self
+    have hv2 := (hSP.1 v hv).1.isStarProjection_mul_star_self
+    have hw1 := (hSP.1 w hw).1.isStarProjection_star_mul_self
+    have hw2 := (hSP.1 w hw).1.isStarProjection_mul_star_self
+    have hle_v1 : star v * v * (star v * v + v * star v) = star v * v := by
+      rw [mul_add, hv1.isIdempotentElem.eq, (hSP.1 v hv).2.2.2, add_zero]
+    have hle_v2 : v * star v * (star v * v + v * star v) = v * star v := by
       rw [mul_add, (StarProjection.mul_eq_zero_iff_of_isStarProjection hv1 hv2).mp
-        (hSP.1 v.1 v.2).2.2.2, hv2.isIdempotentElem.eq, zero_add]
-    have hle_w1 : (star w.1 * w.1 + w.1 * star w.1) * (star w.1 * w.1) = star w.1 * w.1 := by
+        (hSP.1 v hv).2.2.2, hv2.isIdempotentElem.eq, zero_add]
+    have hle_w1 : (star w * w + w * star w) * (star w * w) = star w * w := by
       rw [add_mul, hw1.isIdempotentElem.eq,
-        (StarProjection.mul_eq_zero_iff_of_isStarProjection hw1 hw2).mp (hSP.1 w.1 w.2).2.2.2,
+        (StarProjection.mul_eq_zero_iff_of_isStarProjection hw1 hw2).mp (hSP.1 w hw).2.2.2,
         add_zero]
-    have hle_w2 : (star w.1 * w.1 + w.1 * star w.1) * (w.1 * star w.1) = w.1 * star w.1 := by
-      rw [add_mul, (hSP.1 w.1 w.2).2.2.2, hw2.isIdempotentElem.eq, zero_add]
+    have hle_w2 : (star w * w + w * star w) * (w * star w) = w * star w := by
+      rw [add_mul, (hSP.1 w hw).2.2.2, hw2.isIdempotentElem.eq, zero_add]
     refine ⟨?_, ?_, ?_⟩
-    · calc (star v.1 * v.1) * (star w.1 * w.1)
-          = (star v.1 * v.1 * (star v.1 * v.1 + v.1 * star v.1)) *
-              ((star w.1 * w.1 + w.1 * star w.1) * (star w.1 * w.1)) := by rw [hle_v1, hle_w1]
-        _ = star v.1 * v.1 * ((star v.1 * v.1 + v.1 * star v.1) *
-              (star w.1 * w.1 + w.1 * star w.1)) * (star w.1 * w.1) := by simp only [mul_assoc]
+    · calc (star v * v) * (star w * w)
+          = (star v * v * (star v * v + v * star v)) *
+              ((star w * w + w * star w) * (star w * w)) := by rw [hle_v1, hle_w1]
+        _ = star v * v * ((star v * v + v * star v) *
+              (star w * w + w * star w)) * (star w * w) := by simp only [mul_assoc]
         _ = 0 := by rw [h0, mul_zero, zero_mul]
-    · calc (v.1 * star v.1) * (w.1 * star w.1)
-          = (v.1 * star v.1 * (star v.1 * v.1 + v.1 * star v.1)) *
-              ((star w.1 * w.1 + w.1 * star w.1) * (w.1 * star w.1)) := by rw [hle_v2, hle_w2]
-        _ = v.1 * star v.1 * ((star v.1 * v.1 + v.1 * star v.1) *
-              (star w.1 * w.1 + w.1 * star w.1)) * (w.1 * star w.1) := by simp only [mul_assoc]
+    · calc (v * star v) * (w * star w)
+          = (v * star v * (star v * v + v * star v)) *
+              ((star w * w + w * star w) * (w * star w)) := by rw [hle_v2, hle_w2]
+        _ = v * star v * ((star v * v + v * star v) *
+              (star w * w + w * star w)) * (w * star w) := by simp only [mul_assoc]
         _ = 0 := by rw [h0, mul_zero, zero_mul]
-    · calc (star v.1 * v.1) * (w.1 * star w.1)
-          = (star v.1 * v.1 * (star v.1 * v.1 + v.1 * star v.1)) *
-              ((star w.1 * w.1 + w.1 * star w.1) * (w.1 * star w.1)) := by rw [hle_v1, hle_w2]
-        _ = star v.1 * v.1 * ((star v.1 * v.1 + v.1 * star v.1) *
-              (star w.1 * w.1 + w.1 * star w.1)) * (w.1 * star w.1) := by simp only [mul_assoc]
+    · calc (star v * v) * (w * star w)
+          = (star v * v * (star v * v + v * star v)) *
+              ((star w * w + w * star w) * (w * star w)) := by rw [hle_v1, hle_w2]
+        _ = star v * v * ((star v * v + v * star v) *
+              (star w * w + w * star w)) * (w * star w) := by simp only [mul_assoc]
         _ = 0 := by rw [h0, mul_zero, zero_mul]
-  obtain ⟨W, _, _, hsrc, hrng⟩ := exists_sotSum_indexed_partialIsometry (fun v : S ↦ v.1)
-    (fun v ↦ (hSP.1 v.1 v.2).1) (fun v w hvw ↦ ⟨(hpair v w hvw).1, (hpair v w hvw).2.1⟩)
-  let q₁ := projSupFamily (fun v : S ↦ star v.1 * v.1)
-  let q₂ := projSupFamily (fun v : S ↦ v.1 * star v.1)
-  have hq₁ := isStarProjection_projSupFamily (fun v : S ↦ star v.1 * v.1)
-  have hq₂ := isStarProjection_projSupFamily (fun v : S ↦ v.1 * star v.1)
+  obtain ⟨W, _, _, hsrc, hrng⟩ := exists_sotSum_indexed_partialIsometry (fun v : S ↦ v.val)
+    (fun v ↦ (hSP.1 v.val v.property).1) (fun v w hvw ↦ ⟨(hpair v w hvw).1, (hpair v w hvw).2.1⟩)
+  let q₁ := projSupFamily (fun v : S ↦ star v.val * v.val)
+  let q₂ := projSupFamily (fun v : S ↦ v.val * star v.val)
+  have hq₁ := isStarProjection_projSupFamily (fun v : S ↦ star v.val * v.val)
+  have hq₂ := isStarProjection_projSupFamily (fun v : S ↦ v.val * star v.val)
   have hq₁q₂ : q₁ * q₂ = 0 := by
-    refine projSupFamily_mul_eq_zero (fun v : S ↦ (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self)
+    refine projSupFamily_mul_eq_zero (fun v : S ↦
+        (hSP.1 v.val v.property).1.isStarProjection_star_mul_self)
       hq₂ fun v ↦ (StarProjection.mul_eq_zero_iff_of_isStarProjection hq₂
-        (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self).mp
-        (projSupFamily_mul_eq_zero (fun w : S ↦ (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self)
-          (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self fun w ↦
+        (hSP.1 v.val v.property).1.isStarProjection_star_mul_self).mp
+        (projSupFamily_mul_eq_zero (fun w : S ↦
+            (hSP.1 w.val w.property).1.isStarProjection_mul_star_self)
+          (hSP.1 v.val v.property).1.isStarProjection_star_mul_self fun w ↦
             (StarProjection.mul_eq_zero_iff_of_isStarProjection
-              (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self
-              (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self).mp <| by
+              (hSP.1 v.val v.property).1.isStarProjection_star_mul_self
+              (hSP.1 w.val w.property).1.isStarProjection_mul_star_self).mp <| by
               by_cases hvw : v = w
-              · subst hvw; exact (hSP.1 v.1 v.2).2.2.2
+              · subst hvw; exact (hSP.1 v.val v.property).2.2.2
               · exact (hpair v w hvw).2.2)
   have hq₁₂_proj : IsStarProjection (q₁ + q₂) :=
     ⟨by change (q₁ + q₂) * (q₁ + q₂) = q₁ + q₂
@@ -586,10 +591,12 @@ theorem exists_orth_equiv_add_eq_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ
           hq₂.isSelfAdjoint.star_eq]⟩
   have hq₁₂_le : StarProjection.ProjLe (q₁ + q₂) p := by
     rw [StarProjection.projLe_iff, add_mul,
-      (projSupFamily_projLe (fun v : S ↦ (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self) hp
-        (fun v ↦ (hSP.1 v.1 v.2).2.1)).mul_eq,
-      (projSupFamily_projLe (fun v : S ↦ (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self) hp
-        (fun v ↦ (hSP.1 v.1 v.2).2.2.1)).mul_eq]
+      (projSupFamily_projLe (fun v : S ↦
+          (hSP.1 v.val v.property).1.isStarProjection_star_mul_self) hp
+        (fun v ↦ (hSP.1 v.val v.property).2.1)).mul_eq,
+      (projSupFamily_projLe (fun v : S ↦
+          (hSP.1 v.val v.property).1.isStarProjection_mul_star_self) hp
+        (fun v ↦ (hSP.1 v.val v.property).2.2.1)).mul_eq]
   have hsum_eq : q₁ + q₂ = p := by
     by_contra hne
     let r := p - (q₁ + q₂)
@@ -603,7 +610,7 @@ theorem exists_orth_equiv_add_eq_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ
     have hb := har.isStarProjection_sub ha hr
     have hb0 : b ≠ 0 := fun h0 ↦ har_ne (sub_eq_zero.mp h0).symm
     have hab : a * b = 0 := by rw [mul_sub, har.mul_eq, ha.isIdempotentElem.eq, sub_self]
-    have hsub_pair : ∃ v : M, IsPartialIsometry v ∧ StarProjection.ProjLe (star v * v) r ∧
+    have hsub_pair : ∃ v : M, IsStarPartialIsometry v ∧ StarProjection.ProjLe (star v * v) r ∧
         StarProjection.ProjLe (v * star v) r ∧ (star v * v) * (v * star v) = 0 ∧ v ≠ 0 := by
       rcases murrayVonNeumannSubequiv_or_of_isProjectionCentral
           (isProjectionCentral_of_isFactor hM.1) ha hb with h | h
@@ -633,17 +640,17 @@ theorem exists_orth_equiv_add_eq_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ
         (star w * w + w * star w) * (star v * v + v * star v) = 0 := fun w hw ↦ by
       have hw_le : StarProjection.ProjLe (star w * w + w * star w) (q₁ + q₂) := by
         rw [StarProjection.projLe_iff, add_mul, mul_add, mul_add,
-          (projLe_projSupFamily (fun x : S ↦ star x.1 * x.1)
-            (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_star_mul_self) ⟨w, hw⟩).mul_eq,
-          (projLe_projSupFamily (fun x : S ↦ x.1 * star x.1)
-            (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_mul_star_self) ⟨w, hw⟩).mul_eq]
+          (projLe_projSupFamily (fun x : S ↦ star x.val * x.val)
+            (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_star_mul_self) ⟨w, hw⟩).mul_eq,
+          (projLe_projSupFamily (fun x : S ↦ x.val * star x.val)
+            (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_mul_star_self) ⟨w, hw⟩).mul_eq]
         have h1 : (star w * w) * q₂ = 0 := by
-          have hle1 := projLe_projSupFamily (fun x : S ↦ star x.1 * x.1)
-            (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_star_mul_self) ⟨w, hw⟩
+          have hle1 := projLe_projSupFamily (fun x : S ↦ star x.val * x.val)
+            (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_star_mul_self) ⟨w, hw⟩
           rw [← hle1.mul_eq, mul_assoc, hq₁q₂, mul_zero]
         have h2 : (w * star w) * q₁ = 0 := by
-          have hle2 := projLe_projSupFamily (fun x : S ↦ x.1 * star x.1)
-            (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_mul_star_self) ⟨w, hw⟩
+          have hle2 := projLe_projSupFamily (fun x : S ↦ x.val * star x.val)
+            (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_mul_star_self) ⟨w, hw⟩
           rw [← hle2.mul_eq, mul_assoc,
             (StarProjection.mul_eq_zero_iff_of_isStarProjection hq₁ hq₂).mp hq₁q₂, mul_zero]
         rw [h1, h2, add_zero, zero_add]
@@ -725,7 +732,7 @@ theorem exists_projLe_of_le_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ)
     ∃ q : M, IsStarProjection q ∧ StarProjection.ProjLe q p ∧ τ q = r := by
   classical
   let P : Set (Set M) := {S | (∀ q ∈ S, IsStarProjection q ∧ StarProjection.ProjLe q p ∧ q ≠ 0) ∧
-    S.Pairwise (fun a b ↦ a * b = 0) ∧ (∑' q : S, τ q.1) ≤ r}
+    S.Pairwise (fun a b ↦ a * b = 0) ∧ (∑' q : S, τ q.val) ≤ r}
   obtain ⟨S, hSmax⟩ := zorn_subset P fun c hc hch ↦ by
     refine ⟨⋃₀ c, ⟨fun q ⟨T, hTc, hqT⟩ ↦ (hc hTc).1 q hqT,
       fun a ⟨T₁, hT₁, ha⟩ b ⟨T₂, hT₂, hb⟩ hne ↦ (hch.total hT₁ hT₂).elim
@@ -734,11 +741,11 @@ theorem exists_projLe_of_le_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ)
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun F ↦ ?_
     have hex_T : ∀ G : Finset (⋃₀ c : Set M),
-        G = ∅ ∨ ∃ T ∈ c, ∀ q ∈ G, q.1 ∈ T := fun G ↦ by
+        G = ∅ ∨ ∃ T ∈ c, ∀ q ∈ G, q.val ∈ T := fun G ↦ by
       induction G using Finset.induction_on with
       | empty => exact Or.inl rfl
       | @insert a s ha ih =>
-        obtain ⟨Ta, hTa, haTa⟩ := a.2
+        obtain ⟨Ta, hTa, haTa⟩ := a.property
         rcases ih with rfl | ⟨Ts, hTs, hsTs⟩
         · exact Or.inr ⟨Ta, hTa, by rintro q hq; rw [Finset.mem_singleton.mp hq]; exact haTa⟩
         · rcases hch.total hTa hTs with h | h
@@ -748,22 +755,23 @@ theorem exists_projLe_of_le_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ)
               (fun hqa ↦ hqa ▸ haTa) (fun hqs ↦ h (hsTs q hqs))⟩
     rcases hex_T F with rfl | ⟨T, hTc, hFT⟩
     · simp
-    · let emb : {x // x ∈ F} → T := fun x ↦ ⟨x.1.1, hFT x.1 x.2⟩
+    · let emb : {x // x ∈ F} → T := fun x ↦ ⟨x.val.val, hFT x.val x.property⟩
       have hemb : Function.Injective emb := fun x y hxy ↦
-        Subtype.ext (Subtype.ext (congrArg (fun z : T ↦ z.1) hxy))
-      have hsum_eq : ∑ q ∈ F, τ q.1 = ∑ x ∈ Finset.univ.image emb, τ x.1 := by
+        Subtype.ext (Subtype.ext (congrArg (fun z : T ↦ z.val) hxy))
+      have hsum_eq : ∑ q ∈ F, τ q.val = ∑ x ∈ Finset.univ.image emb, τ x.val := by
         rw [Finset.sum_image (fun x _ y _ h ↦ hemb h)]
-        exact (Finset.sum_attach F (fun q ↦ τ q.1)).symm
+        exact (Finset.sum_attach F (fun q ↦ τ q.val)).symm
       rw [hsum_eq]
       exact (sum_le_tsum _).trans (hc hTc).2.2
   have hSP := hSmax.prop
-  let q := projSupFamily (fun s : S ↦ s.1)
-  have hq := isStarProjection_projSupFamily (fun s : S ↦ s.1)
+  let q := projSupFamily (fun s : S ↦ s.val)
+  have hq := isStarProjection_projSupFamily (fun s : S ↦ s.val)
   have hqp : StarProjection.ProjLe q p :=
-    projSupFamily_projLe (fun s : S ↦ (hSP.1 s.1 s.2).1) hp (fun s : S ↦ (hSP.1 s.1 s.2).2.1)
-  have hτq_eq : τ q = ∑' s : S, τ s.1 :=
-    hM.2.map_projSupFamily_eq_tsum (fun s : S ↦ s.1) (fun s ↦ (hSP.1 s.1 s.2).1)
-      (fun a b hab ↦ hSP.2.1 a.2 b.2 (Subtype.coe_ne_coe.mpr hab))
+    projSupFamily_projLe (fun s : S ↦ (hSP.1 s.val s.property).1) hp (fun s : S ↦
+        (hSP.1 s.val s.property).2.1)
+  have hτq_eq : τ q = ∑' s : S, τ s.val :=
+    hM.2.map_projSupFamily_eq_tsum (fun s : S ↦ s.val) (fun s ↦ (hSP.1 s.val s.property).1)
+      (fun a b hab ↦ hSP.2.1 a.property b.property (Subtype.coe_ne_coe.mpr hab))
   have hτq_le : τ q ≤ r := hτq_eq ▸ hSP.2.2
   refine ⟨q, hq, hqp, le_antisymm hτq_le ?_⟩
   by_contra hlt
@@ -810,7 +818,8 @@ theorem exists_projLe_of_le_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ)
   have hep : StarProjection.ProjLe e p := he_rem.trans
     (by rw [StarProjection.projLe_iff, sub_mul, hp.isIdempotentElem.eq, hqp.mul_eq])
   have he_orth : ∀ s ∈ S, s * e = 0 ∧ e * s = 0 := fun s hs ↦ by
-    have hsq := projLe_projSupFamily (fun x : S ↦ x.1) (fun x ↦ (hSP.1 x.1 x.2).1) ⟨s, hs⟩
+    have hsq := projLe_projSupFamily (fun x : S ↦ x.val) (fun x ↦
+        (hSP.1 x.val x.property).1) ⟨s, hs⟩
     have hq_rem : q * (p - q) = 0 := by rw [mul_sub, hqp.mul_eq, hq.isIdempotentElem.eq, sub_self]
     have hse : s * e = 0 := by
       calc s * e = (s * q) * ((p - q) * e) := by
@@ -819,7 +828,7 @@ theorem exists_projLe_of_le_of_isTypeIIFactor (hM : IsSemifiniteFactor M τ)
         _ = 0 := by rw [hq_rem, mul_zero, zero_mul]
     exact ⟨hse, (StarProjection.mul_eq_zero_iff_of_isStarProjection (hSP.1 s hs).1 he).mp hse⟩
   have he_not : e ∉ S := fun hmem ↦ he0 ((he.isIdempotentElem.eq).symm.trans (he_orth e hmem).1)
-  have hsum_ins : (∑' s : (insert e S : Set M), τ s.1) ≤ r := by
+  have hsum_ins : (∑' s : (insert e S : Set M), τ s.val) ≤ r := by
     rw [tsum_insert (f := τ) he_not, ← hτq_eq]
     exact (add_le_add hτe_le le_rfl).trans_eq (tsub_add_cancel_of_le hτq_le)
   have hins : insert e S ∈ P := ⟨by
@@ -839,7 +848,7 @@ theorem exists_orth_dyadic_projSupFamily_of_isTypeIIFactor (hM : IsSemifiniteFac
     (hc0 : 0 < c) (hc_fin : c < ⊤) :
     ∃ S : Set M, (∀ q ∈ S, IsStarProjection q ∧ StarProjection.ProjLe q p ∧
         (τ q = 0 ∨ ∃ n : ℕ, τ q = c / 2 ^ n)) ∧
-      S.Pairwise (fun a b ↦ a * b = 0) ∧ projSupFamily (fun q : S ↦ q.1) = p := by
+      S.Pairwise (fun a b ↦ a * b = 0) ∧ projSupFamily (fun q : S ↦ q.val) = p := by
   let P : Set (Set M) := {S | (∀ q ∈ S, IsStarProjection q ∧ StarProjection.ProjLe q p ∧ q ≠ 0 ∧
       ∃ n : ℕ, τ q = c / 2 ^ n) ∧ S.Pairwise (fun a b ↦ a * b = 0)}
   obtain ⟨S, hSmax⟩ := zorn_subset P fun C hC hch ↦
@@ -848,10 +857,11 @@ theorem exists_orth_dyadic_projSupFamily_of_isTypeIIFactor (hM : IsSemifiniteFac
         (fun h ↦ (hC hT₂).2 (h ha) hb hne) (fun h ↦ (hC hT₁).2 ha (h hb) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
   have hSP := hSmax.prop
-  let r := projSupFamily (fun q : S ↦ q.1)
-  have hr := isStarProjection_projSupFamily (fun q : S ↦ q.1)
+  let r := projSupFamily (fun q : S ↦ q.val)
+  have hr := isStarProjection_projSupFamily (fun q : S ↦ q.val)
   have hrp : StarProjection.ProjLe r p :=
-    projSupFamily_projLe (fun q : S ↦ (hSP.1 q.1 q.2).1) hp (fun q : S ↦ (hSP.1 q.1 q.2).2.1)
+    projSupFamily_projLe (fun q : S ↦ (hSP.1 q.val q.property).1) hp (fun q : S ↦
+        (hSP.1 q.val q.property).2.1)
   refine ⟨S, fun q hq ↦ ⟨(hSP.1 q hq).1, (hSP.1 q hq).2.1, Or.inr (hSP.1 q hq).2.2.2⟩, hSP.2, ?_⟩
   by_contra hne
   have hrem0 : p - r ≠ 0 := fun h0 ↦ hne (sub_eq_zero.mp h0).symm
@@ -879,7 +889,8 @@ theorem exists_orth_dyadic_projSupFamily_of_isTypeIIFactor (hM : IsSemifiniteFac
   have hep := he_rem.trans
     (by rw [StarProjection.projLe_iff, sub_mul, hp.isIdempotentElem.eq, hrp.mul_eq])
   have he_orth : ∀ s ∈ S, s * e = 0 ∧ e * s = 0 := fun s hs ↦ by
-    have hsr := projLe_projSupFamily (fun x : S ↦ x.1) (fun x ↦ (hSP.1 x.1 x.2).1) ⟨s, hs⟩
+    have hsr := projLe_projSupFamily (fun x : S ↦ x.val) (fun x ↦
+        (hSP.1 x.val x.property).1) ⟨s, hs⟩
     have hr_rem : r * (p - r) = 0 := by rw [mul_sub, hrp.mul_eq, hr.isIdempotentElem.eq, sub_self]
     have hse : s * e = 0 := by
       calc s * e = (s * r) * ((p - r) * e) := by
@@ -961,8 +972,8 @@ private lemma eq_scalar_of_isMinimalProjection_one (h1 : StarProjection.IsMinima
     (Subtype.coe_le_coe.mpr hx).isSelfAdjoint.sub (by
       rw [IsSelfAdjoint, SetLike.val_smul, star_smul, OneMemClass.coe_one, star_one,
         Complex.star_def, Complex.conj_ofReal])
-  have hinner0 : ∀ v : H, ⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ = 0 := fun v ↦ by
-    have hre_abs : ∀ ε > 0, |(⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re| ≤ ε * ‖v‖ ^ 2 := by
+  have hinner0 : ∀ v : H, ⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ = 0 := fun v ↦ by
+    have hre_abs : ∀ ε > 0, |(⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re| ≤ ε * ‖v‖ ^ 2 := by
       intro ε hε
       obtain ⟨t, htS, htc⟩ := Real.lt_sInf_add_pos hS_ne hε
       have hup : x ≤ ((c + ε : ℝ) : ℂ) • (1 : M) := by
@@ -997,40 +1008,40 @@ private lemma eq_scalar_of_isMinimalProjection_one (h1 : StarProjection.IsMinima
         simp only [SetLike.val_smul, smul_apply, OneMemClass.coe_one, one_apply_eq_self,
           inner_smul_left, Complex.conj_ofReal, Complex.mul_re, Complex.ofReal_re,
           Complex.ofReal_im, zero_mul, sub_zero, hre_sq]
-      have hle1 : (⟪x.1 v, v⟫_ℂ).re ≤ (c + ε) * ‖v‖ ^ 2 := by
+      have hle1 : (⟪x.val v, v⟫_ℂ).re ≤ (c + ε) * ‖v‖ ^ 2 := by
         simp only [ContinuousLinearMap.reApplyInnerSelf, AddSubgroupClass.coe_sub, sub_apply,
           inner_sub_left, RCLike.re_to_complex, Complex.sub_re] at hpos1
         rw [hsmul_re (c + ε)] at hpos1
         linarith
-      have hle2 : (c - ε) * ‖v‖ ^ 2 ≤ (⟪x.1 v, v⟫_ℂ).re := by
+      have hle2 : (c - ε) * ‖v‖ ^ 2 ≤ (⟪x.val v, v⟫_ℂ).re := by
         simp only [ContinuousLinearMap.reApplyInnerSelf, AddSubgroupClass.coe_sub, sub_apply,
           inner_sub_left, RCLike.re_to_complex, Complex.sub_re] at hpos2
         rw [hsmul_re (c - ε)] at hpos2
         linarith
-      have hdiff_re : (⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re =
-          (⟪x.1 v, v⟫_ℂ).re - c * ‖v‖ ^ 2 := by
+      have hdiff_re : (⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re =
+          (⟪x.val v, v⟫_ℂ).re - c * ‖v‖ ^ 2 := by
         simp only [AddSubgroupClass.coe_sub, sub_apply, inner_sub_left, Complex.sub_re, hsmul_re]
       rw [hdiff_re, abs_le]; constructor <;> nlinarith
-    have hre0 : (⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re = 0 := by
+    have hre0 : (⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re = 0 := by
       by_contra hne
-      have hpos : 0 < |(⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re| := abs_pos.mpr hne
+      have hpos : 0 < |(⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re| := abs_pos.mpr hne
       by_cases hv0 : v = 0
       · simp [hv0] at hne
       · have hvn : 0 < ‖v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv0)
-        have h := hre_abs (|(⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re| / (2 * ‖v‖ ^ 2))
+        have h := hre_abs (|(⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re| / (2 * ‖v‖ ^ 2))
           (div_pos hpos (by positivity))
-        have hmul : |(⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re| / (2 * ‖v‖ ^ 2) * ‖v‖ ^ 2 =
-            |(⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).re| / 2 := by
+        have hmul : |(⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re| / (2 * ‖v‖ ^ 2) * ‖v‖ ^ 2 =
+            |(⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).re| / 2 := by
           field_simp [hvn.ne']
         rw [hmul] at h; linarith
-    have him0 : (⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ).im = 0 := by
-      let z : ℂ := ⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ
-      have hs : ⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ =
-          ⟪v, (x - (c : ℂ) • (1 : M) : M).1 v⟫_ℂ :=
+    have him0 : (⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ).im = 0 := by
+      let z : ℂ := ⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ
+      have hs : ⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ =
+          ⟪v, (x - (c : ℂ) • (1 : M) : M).val v⟫_ℂ :=
         ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hdiff_sa v v
       have hsym : z = starRingEnd ℂ z := by
-        change ⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ =
-          starRingEnd ℂ ⟪(x - (c : ℂ) • (1 : M) : M).1 v, v⟫_ℂ
+        change ⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ =
+          starRingEnd ℂ ⟪(x - (c : ℂ) • (1 : M) : M).val v, v⟫_ℂ
         rw [inner_conj_symm]; exact hs
       have him := congrArg Complex.im hsym
       rw [Complex.conj_im] at him
@@ -1126,30 +1137,32 @@ theorem exists_matrixUnits_or_commutative_of_isSemifiniteFactor (hM : IsSemifini
         by_contra hfinS
         have hfinS' : Finite S := not_infinite_iff_finite.mp hfinS
         let _ : Fintype S := Fintype.ofFinite S
-        have hτ1 : τ 1 = ∑' q : S, τ q.1 := by
+        have hτ1 : τ 1 = ∑' q : S, τ q.val := by
           rw [← hS_sup]
-          exact hM.2.map_projSupFamily_eq_tsum (fun q : S ↦ q.1)
-            (fun q ↦ (hS_prop q.1 q.2).1.isStarProjection)
-            (fun a b hab ↦ hS_orth a.2 b.2 (Subtype.coe_ne_coe.mpr hab))
+          exact hM.2.map_projSupFamily_eq_tsum (fun q : S ↦ q.val)
+            (fun q ↦ (hS_prop q.val q.property).1.isStarProjection)
+            (fun a b hab ↦ hS_orth a.property b.property (Subtype.coe_ne_coe.mpr hab))
         have hlt : τ 1 < ⊤ := by
           rw [hτ1, tsum_fintype]
           exact ENNReal.sum_lt_top.mpr fun q _ ↦
-            (trace_lt_top_of_isMinimalProjection hM.2 (hS_prop q.1 q.2).1).2
+            (trace_lt_top_of_isMinimalProjection hM.2 (hS_prop q.val q.property).1).2
         exact hfin hlt
       have hcard : Cardinal.mk (S ⊕ S) = Cardinal.mk S := by
         rw [Cardinal.mk_sum, Cardinal.lift_id, Cardinal.add_eq_self (Cardinal.aleph0_le_mk S)]
       obtain ⟨eS⟩ := Cardinal.eq.mp hcard
-      let p₁ := projSupFamily (fun s : S ↦ (eS (Sum.inl s)).1)
-      let p₂ := projSupFamily (fun s : S ↦ (eS (Sum.inr s)).1)
-      have hp₁ := isStarProjection_projSupFamily (fun s : S ↦ (eS (Sum.inl s)).1)
-      have hp₂ := isStarProjection_projSupFamily (fun s : S ↦ (eS (Sum.inr s)).1)
+      let p₁ := projSupFamily (fun s : S ↦ (eS (Sum.inl s)).val)
+      let p₂ := projSupFamily (fun s : S ↦ (eS (Sum.inr s)).val)
+      have hp₁ := isStarProjection_projSupFamily (fun s : S ↦ (eS (Sum.inl s)).val)
+      have hp₂ := isStarProjection_projSupFamily (fun s : S ↦ (eS (Sum.inr s)).val)
       have h12 : p₁ * p₂ = 0 :=
-        projSupFamily_mul_eq_zero (fun s ↦ (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection) hp₂
+        projSupFamily_mul_eq_zero (fun s ↦ (hS_prop _ (eS
+            (Sum.inl s)).property).1.isStarProjection) hp₂
           fun s ↦ (StarProjection.mul_eq_zero_iff_of_isStarProjection hp₂
-            (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection).mp
-            (projSupFamily_mul_eq_zero (fun t ↦ (hS_prop _ (eS (Sum.inr t)).2).1.isStarProjection)
-              (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection fun t ↦
-                hS_orth (eS (Sum.inr t)).2 (eS (Sum.inl s)).2
+            (hS_prop _ (eS (Sum.inl s)).property).1.isStarProjection).mp
+            (projSupFamily_mul_eq_zero (fun t ↦ (hS_prop _ (eS
+                (Sum.inr t)).property).1.isStarProjection)
+              (hS_prop _ (eS (Sum.inl s)).property).1.isStarProjection fun t ↦
+                hS_orth (eS (Sum.inr t)).property (eS (Sum.inl s)).property
                   (Subtype.coe_ne_coe.mpr (eS.injective.ne Sum.inr_ne_inl)))
       have hp₁₂ : IsStarProjection (p₁ + p₂) :=
         ⟨by change (p₁ + p₂) * (p₁ + p₂) = p₁ + p₂
@@ -1162,49 +1175,49 @@ theorem exists_matrixUnits_or_commutative_of_isSemifiniteFactor (hM : IsSemifini
         refine StarProjection.ProjLe.antisymm hp₁₂ isStarProjection_one
           (StarProjection.projLe_one_right _) ?_
         rw [← hS_sup]
-        refine projSupFamily_projLe (fun q : S ↦ (hS_prop q.1 q.2).1.isStarProjection) hp₁₂
+        refine projSupFamily_projLe (fun q : S ↦ (hS_prop q.val q.property).1.isStarProjection) hp₁₂
           fun q ↦ ?_
         rcases hq_eq : eS.symm q with s | s
         · have hqs : q = eS (Sum.inl s) := (eS.symm_apply_eq.mp hq_eq)
           rw [hqs, StarProjection.projLe_iff, mul_add]
-          have hle := projLe_projSupFamily (fun t : S ↦ (eS (Sum.inl t)).1)
-            (fun t ↦ (hS_prop _ (eS (Sum.inl t)).2).1.isStarProjection) s
-          have h0 : (eS (Sum.inl s)).1 * p₂ = 0 := by rw [← hle.mul_eq, mul_assoc, h12, mul_zero]
+          have hle := projLe_projSupFamily (fun t : S ↦ (eS (Sum.inl t)).val)
+            (fun t ↦ (hS_prop _ (eS (Sum.inl t)).property).1.isStarProjection) s
+          have h0 : (eS (Sum.inl s)).val * p₂ = 0 := by rw [← hle.mul_eq, mul_assoc, h12, mul_zero]
           rw [hle.mul_eq, h0, add_zero]
         · have hqs : q = eS (Sum.inr s) := (eS.symm_apply_eq.mp hq_eq)
           rw [hqs, StarProjection.projLe_iff, mul_add]
-          have hle := projLe_projSupFamily (fun t : S ↦ (eS (Sum.inr t)).1)
-            (fun t ↦ (hS_prop _ (eS (Sum.inr t)).2).1.isStarProjection) s
-          have h0 : (eS (Sum.inr s)).1 * p₁ = 0 := by
+          have hle := projLe_projSupFamily (fun t : S ↦ (eS (Sum.inr t)).val)
+            (fun t ↦ (hS_prop _ (eS (Sum.inr t)).property).1.isStarProjection) s
+          have h0 : (eS (Sum.inr s)).val * p₁ = 0 := by
             rw [← hle.mul_eq, mul_assoc,
               (StarProjection.mul_eq_zero_iff_of_isStarProjection hp₁ hp₂).mp h12, mul_zero]
           rw [hle.mul_eq, h0, zero_add]
       have heqv_elem : ∀ s : S,
-          StarProjection.MurrayVonNeumannEquiv (eS (Sum.inl s)).1 (eS (Sum.inr s)).1 := fun s ↦
+          StarProjection.MurrayVonNeumannEquiv (eS (Sum.inl s)).val (eS (Sum.inr s)).val := fun s ↦
         (murrayVonNeumannEquiv_iff_trace_eq_of_lt_top hM
-          (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection
-          (hS_prop _ (eS (Sum.inr s)).2).1.isStarProjection
-          (trace_lt_top_of_isMinimalProjection hM.2 (hS_prop _ (eS (Sum.inl s)).2).1).2).mpr
-          (trace_eq_of_isMinimalProjection hM (hS_prop _ (eS (Sum.inl s)).2).1
-            (hS_prop _ (eS (Sum.inr s)).2).1)
+          (hS_prop _ (eS (Sum.inl s)).property).1.isStarProjection
+          (hS_prop _ (eS (Sum.inr s)).property).1.isStarProjection
+          (trace_lt_top_of_isMinimalProjection hM.2 (hS_prop _ (eS (Sum.inl s)).property).1).2).mpr
+          (trace_eq_of_isMinimalProjection hM (hS_prop _ (eS (Sum.inl s)).property).1
+            (hS_prop _ (eS (Sum.inr s)).property).1)
       let v : S → M := fun s ↦ (heqv_elem s).normalizedWitness
-      have hv1 : ∀ s, star (v s) * v s = (eS (Sum.inl s)).1 := fun s ↦
+      have hv1 : ∀ s, star (v s) * v s = (eS (Sum.inl s)).val := fun s ↦
         (heqv_elem s).star_normalizedWitness_mul_self
-          (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection
-          (hS_prop _ (eS (Sum.inr s)).2).1.isStarProjection
-      have hv2 : ∀ s, v s * star (v s) = (eS (Sum.inr s)).1 := fun s ↦
+          (hS_prop _ (eS (Sum.inl s)).property).1.isStarProjection
+          (hS_prop _ (eS (Sum.inr s)).property).1.isStarProjection
+      have hv2 : ∀ s, v s * star (v s) = (eS (Sum.inr s)).val := fun s ↦
         (heqv_elem s).normalizedWitness_mul_star_self
-          (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection
-          (hS_prop _ (eS (Sum.inr s)).2).1.isStarProjection
+          (hS_prop _ (eS (Sum.inl s)).property).1.isStarProjection
+          (hS_prop _ (eS (Sum.inr s)).property).1.isStarProjection
       obtain ⟨W, _, _, hW1, hW2⟩ := exists_sotSum_indexed_partialIsometry v
         (fun s ↦ (heqv_elem s).isPartialIsometry_normalizedWitness
-          (hS_prop _ (eS (Sum.inl s)).2).1.isStarProjection
-          (hS_prop _ (eS (Sum.inr s)).2).1.isStarProjection)
+          (hS_prop _ (eS (Sum.inl s)).property).1.isStarProjection
+          (hS_prop _ (eS (Sum.inr s)).property).1.isStarProjection)
         (fun s t hst ↦ by
           rw [hv1, hv1, hv2, hv2]
-          exact ⟨hS_orth (eS (Sum.inl s)).2 (eS (Sum.inl t)).2
+          exact ⟨hS_orth (eS (Sum.inl s)).property (eS (Sum.inl t)).property
               (Subtype.coe_ne_coe.mpr (eS.injective.ne (by simp [hst]))),
-            hS_orth (eS (Sum.inr s)).2 (eS (Sum.inr t)).2
+            hS_orth (eS (Sum.inr s)).property (eS (Sum.inr t)).property
               (Subtype.coe_ne_coe.mpr (eS.injective.ne (by simp [hst])))⟩)
       have heq12 : StarProjection.MurrayVonNeumannEquiv p₁ p₂ := by
         refine ⟨W, hW1.trans (congrArg projSupFamily (funext hv1)),
@@ -1277,10 +1290,11 @@ theorem isTypeIFactor_top_euclideanSpace (n : ℕ) :
   refine ⟨isFactor_top, p, ?_⟩
   rw [StarProjection.isMinimalProjection_iff]
   refine ⟨hp_ne, hp, fun q hq hqp ↦ ?_⟩
-  have hq_sub : (q.1 : EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n + 1))).range ≤
+  have hq_sub : (q.val : EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n +
+      1))).range ≤
       L := by
     rintro _ ⟨v, rfl⟩
-    have hmul : q.1 v = L.starProjection (q.1 v) := by
+    have hmul : q.val v = L.starProjection (q.val v) := by
       have hcomm := (hqp.commute hq hp).eq.symm.trans hqp.mul_eq
       exact (DFunLike.congr_fun (congrArg Subtype.val hcomm) v).symm
     exact Submodule.starProjection_eq_self_iff.mp hmul.symm
@@ -1289,27 +1303,27 @@ theorem isTypeIFactor_top_euclideanSpace (n : ℕ) :
     intro hz
     have := congrArg (fun v : EuclideanSpace ℂ (Fin (n + 1)) ↦ v.ofLp 0) hz
     simp [e0] at this
-  have hle_rank : Module.finrank ℂ (q.1.range) ≤ 1 :=
+  have hle_rank : Module.finrank ℂ (q.val.range) ≤ 1 :=
     (Submodule.finrank_mono hq_sub).trans_eq hfin_L
-  have hq_proj : IsStarProjection q.1 :=
+  have hq_proj : IsStarProjection q.val :=
     ⟨congrArg Subtype.val hq.isIdempotentElem.eq, congrArg Subtype.val hq.isSelfAdjoint.star_eq⟩
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle_rank with h0 | h1
   · left
-    have hbot : q.1.range = ⊥ := Submodule.finrank_eq_zero.mp h0
+    have hbot : q.val.range = ⊥ := Submodule.finrank_eq_zero.mp h0
     apply Subtype.ext; apply ContinuousLinearMap.ext; intro v
-    have hv : q.1 v ∈ (⊥ : Submodule ℂ (EuclideanSpace ℂ (Fin (n + 1)))) := hbot ▸ ⟨v, rfl⟩
+    have hv : q.val v ∈ (⊥ : Submodule ℂ (EuclideanSpace ℂ (Fin (n + 1)))) := hbot ▸ ⟨v, rfl⟩
     simpa using hv
   · right
-    have hrange_eq : q.1.range = L :=
+    have hrange_eq : q.val.range = L :=
       Submodule.eq_of_le_of_finrank_eq hq_sub (h1.trans hfin_L.symm)
     apply Subtype.ext; apply ContinuousLinearMap.ext; intro v
-    have hq_mem : q.1 v ∈ L := hrange_eq ▸ ⟨v, rfl⟩
-    have hv_orth : ∀ w ∈ L, ⟪v - q.1 v, w⟫_ℂ = 0 := fun w hw ↦ by
+    have hq_mem : q.val v ∈ L := hrange_eq ▸ ⟨v, rfl⟩
+    have hv_orth : ∀ w ∈ L, ⟪v - q.val v, w⟫_ℂ = 0 := fun w hw ↦ by
       rcases hrange_eq.symm ▸ hw with ⟨u, rfl⟩
-      have hqu : q.1 (q.1 u) = q.1 u := DFunLike.congr_fun hq_proj.isIdempotentElem.eq u
-      have hsym : ⟪q.1 v, q.1 u⟫_ℂ = ⟪v, q.1 (q.1 u)⟫_ℂ :=
-        ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hq_proj.isSelfAdjoint v (q.1 u)
-      have hdiff : ⟪v - q.1 v, q.1 u⟫_ℂ = 0 := by
+      have hqu : q.val (q.val u) = q.val u := DFunLike.congr_fun hq_proj.isIdempotentElem.eq u
+      have hsym : ⟪q.val v, q.val u⟫_ℂ = ⟪v, q.val (q.val u)⟫_ℂ :=
+        ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hq_proj.isSelfAdjoint v (q.val u)
+      have hdiff : ⟪v - q.val v, q.val u⟫_ℂ = 0 := by
         rw [inner_sub_left, hsym, hqu, sub_self]
       exact hdiff
     exact (Submodule.eq_starProjection_of_mem_of_inner_eq_zero hq_mem hv_orth).symm

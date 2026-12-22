@@ -77,7 +77,7 @@ theorem subtype_injective (A : NonUnitalSubring R) : Function.Injective A.subtyp
 /-- Unfolding equation expressing `NonUnitalSubring.inclusion` as the codomain restriction of
 `NonUnitalSubring.subtype`. -/
 theorem inclusion_def {A B : NonUnitalSubring R} (h : A ≤ B) :
-    A.inclusion h = NonUnitalRingHom.codRestrict A.subtype B fun x ↦ h x.2 := rfl
+    A.inclusion h = NonUnitalRingHom.codRestrict A.subtype B fun x ↦ h x.property := rfl
 
 /-- Coercing `A.inclusion h x : B` into the ambient ring `R` recovers `(x : R)`. -/
 @[simp, grind =]
@@ -115,7 +115,7 @@ theorem inclusion_surjective_iff {A B : NonUnitalSubring R} (h : A ≤ B) :
   ⟨fun hsurj b hb ↦ by
     obtain ⟨a, ha⟩ := hsurj ⟨b, hb⟩
     have hba : (a : R) = b := congr_arg Subtype.val ha
-    exact hba ▸ a.2,
+    exact hba ▸ a.property,
   fun hBA ⟨b, hb⟩ ↦ ⟨⟨b, hBA hb⟩, rfl⟩⟩
 
 /-- For `A ≤ B`, `A.inclusion h` is surjective if and only if `A = B`. -/
@@ -159,13 +159,15 @@ theorem domRestrict_comp (g : R' →ₙ+* R'') (f : R →ₙ+* R') (A : NonUnita
 /-- Subring restriction `f|_{A, B} : A →ₙ+* B` of `f : R →ₙ+* R'` sending `A` into `B`. -/
 def restrict (f : R →ₙ+* R') (A : NonUnitalSubring R) (B : NonUnitalSubring R')
     (h : ∀ x ∈ A, f x ∈ B) : A →ₙ+* B :=
-  NonUnitalRingHom.codRestrict (f.domRestrict A) B fun x ↦ h x.1 x.2
+  NonUnitalRingHom.codRestrict (f.domRestrict A) B fun x ↦ h x.val x.property
 
 /-- Unfolding equation expressing `f.restrict A B h` as a codomain restriction of
 `f.domRestrict A` over non-associative non-unital rings. -/
 theorem restrict_def (f : R →ₙ+* R') (A : NonUnitalSubring R) (B : NonUnitalSubring R')
     (h : ∀ x ∈ A, f x ∈ B) :
-    f.restrict A B h = NonUnitalRingHom.codRestrict (f.domRestrict A) B fun x ↦ h x.1 x.2 := rfl
+    f.restrict A B h = NonUnitalRingHom.codRestrict (f.domRestrict A) B fun x ↦
+      h x.val x.property :=
+      rfl
 
 /-- Coercing `f.restrict A B h x : B` into `R'` recovers `f x`. -/
 @[simp, grind =]
@@ -565,8 +567,8 @@ theorem pi_anti_set {J₁ J₂ : Set ι} (h : J₁ ⊆ J₂) (A : ∀ i, NonUnit
 /-- Canonical ring isomorphism `pi Set.univ A ≃+* ∀ i, A i` given by coordinatewise subtype
 restriction. -/
 def piUnivEquiv (A : ∀ i, NonUnitalSubring (R i)) : pi Set.univ A ≃+* ∀ i, A i where
-  toFun f i := ⟨f.1 i, f.2 i (Set.mem_univ i)⟩
-  invFun g := ⟨fun i ↦ (g i).1, fun i _ ↦ (g i).2⟩
+  toFun f i := ⟨f.val i, f.property i (Set.mem_univ i)⟩
+  invFun g := ⟨fun i ↦ (g i).val, fun i _ ↦ (g i).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -576,8 +578,8 @@ def piUnivEquiv (A : ∀ i, NonUnitalSubring (R i)) : pi Set.univ A ≃+* ∀ i,
 non-unital rings `R i`. -/
 theorem piUnivEquiv_def (A : ∀ i, NonUnitalSubring (R i)) :
     piUnivEquiv A =
-      { toFun := fun f i ↦ ⟨f.1 i, f.2 i (Set.mem_univ i)⟩
-        invFun := fun g ↦ ⟨fun i ↦ (g i).1, fun i _ ↦ (g i).2⟩
+      { toFun := fun f i ↦ ⟨f.val i, f.property i (Set.mem_univ i)⟩
+        invFun := fun g ↦ ⟨fun i ↦ (g i).val, fun i _ ↦ (g i).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl
@@ -705,7 +707,7 @@ some `n : ℤ` and `a ∈ A`. -/
 theorem mem_subringClosure_iff {A : NonUnitalSubring R} {x : R} :
     x ∈ Subring.closure (A : Set R) ↔ ∃ (n : ℤ) (a : R), a ∈ A ∧ x = n + a := by
   rw [← mem_subalgebraOfSubring, ← NonUnitalSubring.unitization_range A, AlgHom.mem_range]
-  refine ⟨fun ⟨u, hu⟩ ↦ ⟨u.fst, u.snd.1, u.snd.2, ?_⟩, fun ⟨n, a, ha, hx⟩ ↦ ?_⟩
+  refine ⟨fun ⟨u, hu⟩ ↦ ⟨u.fst, u.snd.val, u.snd.property, ?_⟩, fun ⟨n, a, ha, hx⟩ ↦ ?_⟩
   · simpa [NonUnitalSubring.unitization_apply] using hu.symm
   · exact ⟨Unitization.mk (n, ⟨a, ha⟩), hx.symm⟩
 
@@ -756,7 +758,7 @@ noncomputable def unitizationIntAlgEquiv (A : NonUnitalSubring R)
     ⟨fun x y hxy ↦
       (unitization_injective_iff A).mpr hA (congr_arg Subtype.val hxy),
       fun y ↦ by
-        obtain ⟨u, hu⟩ := (NonUnitalSubring.unitization_range A).ge y.2
+        obtain ⟨u, hu⟩ := (NonUnitalSubring.unitization_range A).ge y.property
         exact ⟨u, Subtype.ext hu⟩⟩
 
 /-- Coercing `unitizationIntAlgEquiv A hA x` into `R` equals `(x.fst : R) + (x.snd : R)`. -/
@@ -779,8 +781,8 @@ noncomputable def unitizationRingEquiv (A : NonUnitalSubring R)
     (hA : ∀ n : ℤ, n ≠ 0 → (n : R) ∉ A) :
     Unitization ℤ A ≃+* Subring.closure (A : Set R) :=
   (unitizationIntAlgEquiv A hA).toRingEquiv.trans
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
@@ -916,7 +918,7 @@ noncomputable def zeroConstIntPolyUnitizationEquiv :
     sub_eval_zero_mem_zeroConstIntPoly P⟩)
   left_inv u := by
     have hfst : ((u.fst : Polynomial ℤ) + (u.snd : Polynomial ℤ)).eval (0 : ℤ) = u.fst := by
-      simp [mem_zeroConstIntPoly_iff.mp u.snd.2]
+      simp [mem_zeroConstIntPoly_iff.mp u.snd.property]
     refine Unitization.ext hfst (Subtype.ext ?_)
     change (u.fst : Polynomial ℤ) + (u.snd : Polynomial ℤ) -
         ((((u.fst : Polynomial ℤ) + (u.snd : Polynomial ℤ)).eval (0 : ℤ) : ℤ) : Polynomial ℤ) =

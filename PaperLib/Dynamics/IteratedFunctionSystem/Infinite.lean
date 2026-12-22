@@ -62,9 +62,9 @@ iterated function systems ($\mathrm{GIFS}_\infty$) on the bounded sequence space
 
 ## Source correspondence
 
-- `\label{sec:infinite-ifs}`: module overview.
-- `\label{def:elipschitz-const}`: `Metric.eLipschitzConst`, `Metric.eLipschitzConst_eq_iSup_ne`.
-- `\label{prop:elipschitz-calculus}`: `Metric.eLipschitzConst_const`,
+- module overview.
+- `Metric.eLipschitzConst`, `Metric.eLipschitzConst_eq_iSup_ne`.
+- `Metric.eLipschitzConst_const`,
   `LipschitzWith.eLipschitzConst_le`, `Metric.eLipschitzConst_id_le_one`,
   `Metric.eLipschitzConst_id`, `Metric.edist_le_eLipschitzConst_mul`,
   `Metric.eLipschitzConst_le_coe_iff`, `Metric.eLipschitzConst_comp_le`,
@@ -72,16 +72,16 @@ iterated function systems ($\mathrm{GIFS}_\infty$) on the bounded sequence space
   `Metric.eLipschitzConst_eq_top_iff_not_isLipschitz`,
   `Metric.IsLipschitz.eLipschitzConst_eq_ofReal_lipschitzSeminorm`,
   `Metric.eLipschitzConst_lt_one_iff_exists_contractingWith`.
-- `\label{lem:hausdorff-edist-elipschitz}`: `Metric.hausdorffEDist_image_le_eLipschitzConst_mul`.
-- `\label{def:bounded-iifs-operator}`: `Dynamics.IsBoundedIFS`,
+- `Metric.hausdorffEDist_image_le_eLipschitzConst_mul`.
+- `Dynamics.IsBoundedIFS`,
   `Dynamics.closedBoundedHutchinsonOp`, `Dynamics.mono_closedBoundedHutchinsonOp`.
-- `\label{prop:bounded-iifs-criteria}`: `Dynamics.isBoundedIFS_of_finite`,
+- `Dynamics.isBoundedIFS_of_finite`,
   `Dynamics.isBoundedIFS_iff_isBounded_range_eval`.
-- `\label{prop:iifs-hausdorff-bounds}`: `Dynamics.eLipschitzConst_closedBoundedHutchinsonOp_le`,
+- `Dynamics.eLipschitzConst_closedBoundedHutchinsonOp_le`,
   `Dynamics.lipschitzWith_closedBoundedHutchinsonOp`,
   `Dynamics.contractingWith_closedBoundedHutchinsonOp`,
   `Dynamics.dist_closedBoundedHutchinsonOp_le`.
-- `\label{thm:dumitru-iifs-attractor}`:
+-
   `Dynamics.existsUnique_fixedPoint_closedBoundedHutchinsonOp`, `Dynamics.iifsAttractor`,
   `Dynamics.IsHyperbolicIFS.iifsAttractor`, `Dynamics.iifsAttractor_eq`,
   `Dynamics.closedBoundedHutchinsonOp_iifsAttractor`,
@@ -89,10 +89,10 @@ iterated function systems ($\mathrm{GIFS}_\infty$) on the bounded sequence space
   `Dynamics.tendsto_iterate_closedBoundedHutchinsonOp`,
   `Dynamics.dist_iterate_closedBoundedHutchinsonOp_le`,
   `Dynamics.iifsAttractor_eq_toClosedBoundeds_attractor`.
-- `\label{def:matkowski-function-system}`: `Dynamics.IsMatkowskiFunctionSystem`,
+- `Dynamics.IsMatkowskiFunctionSystem`,
   `Dynamics.IsUniformMultiPhiContraction.isMatkowskiFunctionSystem_of_finite`,
   `Dynamics.matkowskiHutchinsonOp`.
-- `\label{thm:matkowski-system-attractor}`:
+-
   `Dynamics.isMultiStepPhiContraction_matkowskiHutchinsonOp`,
   `Dynamics.existsUnique_fixedPoint_matkowskiHutchinsonOp`, `Dynamics.matkowskiSystemAttractor`,
   `Dynamics.matkowskiHutchinsonOp_const_matkowskiSystemAttractor`,
@@ -101,20 +101,20 @@ iterated function systems ($\mathrm{GIFS}_\infty$) on the bounded sequence space
   `Dynamics.tendsto_iterate_presicDiag_matkowskiHutchinsonOp`,
   `Dynamics.tendsto_presicSeq_matkowskiHutchinsonOp`,
   `Dynamics.dist_presicSeq_matkowskiSystemAttractor_le`.
-- `\label{def:inf-order-gifs}`: `Dynamics.infProdBoundedSeq`, `Dynamics.constBoundedCompacts`,
+- `Dynamics.infProdBoundedSeq`, `Dynamics.constBoundedCompacts`,
   `Dynamics.IsInfOrderGIFSWith`, `Dynamics.IsInfOrderGIFS`, `Dynamics.infOrderDiagOp`.
-- `\label{lem:inf-prod-bounded-seq}`: `Dynamics.isBounded_iUnion_coe_boundedCompacts`,
+- `Dynamics.isBounded_iUnion_coe_boundedCompacts`,
   `Dynamics.mkOfMemCompacts`, `Dynamics.infProdBoundedSeq_nonempty`,
   `Dynamics.isBounded_infProdBoundedSeq`, `Dynamics.hausdorffEDist_infProdBoundedSeq_le`,
   `Dynamics.hausdorffDist_infProdBoundedSeq_le`, `Dynamics.edist_constBoundedCompacts`,
   `Dynamics.dist_constBoundedCompacts`, `Dynamics.isInfOrderGIFSWith_of_properSpace`.
-- `\label{thm:inf-order-gifs-attractor}`: `Dynamics.lipschitzWith_infOrderDiagOp`,
+- `Dynamics.lipschitzWith_infOrderDiagOp`,
   `Dynamics.contractingWith_infOrderDiagOp`, `Dynamics.existsUnique_fixedPoint_infOrderDiagOp`,
   `Dynamics.infOrderAttractor`, `Dynamics.IsInfOrderGIFS.infOrderAttractor`,
   `Dynamics.infOrderAttractor_eq`, `Dynamics.infOrderDiagOp_infOrderAttractor`,
   `Dynamics.coe_infOrderAttractor_eq_iUnion_closure`, `Dynamics.eq_infOrderAttractor_of_fixed`,
   `Dynamics.tendsto_iterate_infOrderDiagOp`, `Dynamics.dist_iterate_infOrderAttractor_le`.
-- `\label{ex:infinite-ifs-witnesses}`: `Dynamics.harmonicHalfIIFS`,
+- `Dynamics.harmonicHalfIIFS`,
   `Dynamics.isHyperbolicIFSWith_harmonicHalfIIFS`, `Dynamics.isBoundedIFS_harmonicHalfIIFS`,
   `Dynamics.zero_mem_closedBoundedHutchinsonOp_harmonicHalfIIFS`,
   `Dynamics.not_isClosed_iUnion_harmonicHalfIIFS_zero`, `Dynamics.unboundedShiftIFS`,
@@ -123,6 +123,12 @@ iterated function systems ($\mathrm{GIFS}_\infty$) on the bounded sequence space
   `Dynamics.isMatkowskiFunctionSystem_nonlinearCountableMatkowskiSystem`,
   `Dynamics.cantorInfOrderGIFS`, `Dynamics.isInfOrderGIFSWith_cantorInfOrderGIFS`,
   `Dynamics.isInfOrderGIFS_cantorInfOrderGIFS`.
+
+## References
+
+* Elismar R. Oliveira, *The Hutchinson-Barnsley theory for generalized iterated function systems
+  by means of infinite iterated function systems*, arXiv:2204.00373 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,6 +172,21 @@ theorem _root_.LipschitzWith.eLipschitzConst_le {K : ℝ≥0} {f : X → Y} (hf 
 `1`. -/
 theorem eLipschitzConst_id_le_one : eLipschitzConst (id : X → X) ≤ 1 := by
   simpa using LipschitzWith.id.eLipschitzConst_le
+
+private lemma hausdorffEDist_image_le_of_nonempty {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f)
+    {s t : Set X} (hs : s.Nonempty) (ht : t.Nonempty) :
+    hausdorffEDist (f '' s) (f '' t) ≤ K * hausdorffEDist s t := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · refine hausdorffEDist_le_of_infEDist ?_ ?_
+    · rintro _ ⟨x, -, rfl⟩
+      obtain ⟨y, hy⟩ := ht
+      exact (infEDist_le_edist_of_mem (mem_image_of_mem f hy)).trans <|
+        (hf x y).trans (by simp only [ENNReal.coe_zero, zero_mul, le_rfl])
+    · rintro _ ⟨y, -, rfl⟩
+      obtain ⟨x, hx⟩ := hs
+      exact (infEDist_le_edist_of_mem (mem_image_of_mem f hx)).trans <|
+        (hf y x).trans (by simp only [ENNReal.coe_zero, zero_mul, le_rfl])
+  · exact hf.hausdorffEDist_image_le hK s t
 
 end PseudoEMetric
 
@@ -281,7 +302,7 @@ theorem hausdorffEDist_image_le_eLipschitzConst_mul {X Y : Type*} [MetricSpace X
     hausdorffEDist (f '' H) (f '' K) ≤ eLipschitzConst f * hausdorffEDist H K := by
   rw [hf.eLipschitzConst_eq_ofReal_lipschitzSeminorm,
     ENNReal.ofReal_eq_coe_nnreal (lipschitzSeminorm_nonneg f)]
-  exact hf.lipschitzWith_lipschitzSeminorm.hausdorffEDist_image_le hH hK
+  exact hausdorffEDist_image_le_of_nonempty hf.lipschitzWith_lipschitzSeminorm hH hK
 
 end MetricDomain
 
@@ -415,7 +436,7 @@ theorem lipschitzWith_closedBoundedHutchinsonOp {K : ℝ≥0} {ψ : Θ → X →
   rw [ClosedBoundeds.edist_eq, coe_closedBoundedHutchinsonOp, coe_closedBoundedHutchinsonOp,
     hausdorffEDist_closure]
   exact hausdorffEDist_iUnion_le.trans
-    (iSup_le fun θ ↦ (hK θ).hausdorffEDist_image_le A.nonempty B.nonempty)
+    (iSup_le fun θ ↦ hausdorffEDist_image_le_of_nonempty (hK θ) A.nonempty B.nonempty)
 
 /-- Extended Lipschitz bound on `Metric.ClosedBoundeds X`: when every branch `ψ θ` is globally
 Lipschitz, `eLipschitzConst (closedBoundedHutchinsonOp ψ hψ) ≤ ⨆ θ, eLipschitzConst (ψ θ)`. -/
@@ -1006,7 +1027,7 @@ theorem lipschitzWith_infOrderDiagOp {r : ℝ≥0} {f : ι → (ℕ →ᵇ X) �
           (f j '' infProdBoundedSeq (constBoundedCompacts B))
       ≤ r * hausdorffEDist (infProdBoundedSeq (constBoundedCompacts A))
           (infProdBoundedSeq (constBoundedCompacts B)) :=
-        (hf.lipschitzWith j).hausdorffEDist_image_le
+        hausdorffEDist_image_le_of_nonempty (hf.lipschitzWith j)
           (infProdBoundedSeq_nonempty _) (infProdBoundedSeq_nonempty _)
     _ ≤ r * edist (constBoundedCompacts A) (constBoundedCompacts B) := by
         gcongr; exact hausdorffEDist_infProdBoundedSeq_le _ _

@@ -56,10 +56,16 @@ Deb et al. (2002) crowding distance in `WithTop ℝ`, and crowded-comparison sel
 `Multiobjective.crowdingDistance_witnessCrowdingJ_one`,
 `Multiobjective.crowdingDistance_witnessCrowdingJ_two`,
 `Multiobjective.crowdingDistance_witnessCrowdingJ_three`,
-`Multiobjective.nsga2Select_witnessCrowdingJ_three`, `Multiobjective.coordCrowding_const_witness`.
+`Multiobjective.nsga2Select_witnessCrowdingJ_three`.
+
+## References
+
+* Md. Mahfujur Rahman, Alistair Barros, Raja Jurdak, Darshika Koggalahewa, *EVTradeMatch: A
+  Mobility-Aware Multi-Objective Matching Framework for EV--EV Energy Trading*, arXiv:2609.10551
+  (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Multiobjective
 
@@ -69,7 +75,7 @@ section FirstFront
 variable {U ι α : Type*} [Preorder α]
 
 /-- The first non-dominated front of `P : Finset U` for `J : U → ι → α`. -/
-noncomputable def frontZero (P : Finset U) (J : U → ι → α) : Finset U := by
+@[expose] noncomputable def frontZero (P : Finset U) (J : U → ι → α) : Finset U := by
   classical exact P.filter fun u ↦ ∀ v ∈ P, ¬ J v < J u
 
 /-- Definitional equality for `Multiobjective.frontZero`. -/
@@ -119,6 +125,14 @@ theorem exists_dom_in_frontZero {P : Finset U} {J : U → ι → α} {u : U}
   rw [Finset.mem_filter] at hvQ
   refine ⟨v, mem_frontZero_iff.mpr ⟨hvQ.1, fun w hw hlt ↦ ?_⟩, hvQ.2⟩
   exact hlt.not_ge (hvmin (Finset.mem_filter.mpr ⟨hw, hlt.trans hvQ.2⟩) hlt.le)
+
+/-- External stability of `frontZero`: every `u ∈ P` is dominated by some `v ∈ frontZero P J`. -/
+theorem exists_mem_frontZero_le {P : Finset U} {J : U → ι → α} {u : U} (hu : u ∈ P) :
+    ∃ v ∈ frontZero P J, J v ≤ J u := by
+  by_cases h : u ∈ frontZero P J
+  · exact ⟨u, h, le_rfl⟩
+  · obtain ⟨v, hv, hlt⟩ := exists_dom_in_frontZero hu h
+    exact ⟨v, hv, hlt.le⟩
 
 /-- `frontZero P J = P` iff no member of `P` strictly dominates another. -/
 theorem frontZero_eq_self_iff {P : Finset U} {J : U → ι → α} :
@@ -179,6 +193,27 @@ theorem nonDominatedLayers_of_nonempty [DecidableEq U] {P : Finset U} (hP : P.No
 theorem nonDominatedLayers_head? {P : Finset U} (hP : P.Nonempty) (J : U → ι → α) :
     (nonDominatedLayers P J).head? = some (frontZero P J) := by
   rw [nonDominatedLayers_cons_peel hP J, List.head?_cons]
+
+/-- Peeling the first non-dominated front from `P` yields the tail of `nonDominatedLayers P J`. -/
+theorem tail_nonDominatedLayers [DecidableEq U] (P : Finset U) (J : U → ι → α) :
+    (nonDominatedLayers P J).tail = nonDominatedLayers (P \ frontZero P J) J := by
+  by_cases hP : P.Nonempty
+  · rw [nonDominatedLayers_of_nonempty hP J, List.tail_cons]
+  · rw [Finset.not_nonempty_iff_eq_empty.mp hP, nonDominatedLayers_empty,
+      Finset.empty_sdiff, nonDominatedLayers_empty, List.tail_nil]
+
+/-- The number of non-dominated layers of `P` never exceeds `P.card`. -/
+theorem length_nonDominatedLayers_le_card (P : Finset U) (J : U → ι → α) :
+    (nonDominatedLayers P J).length ≤ P.card := by
+  by_cases hP : P.Nonempty
+  · rw [nonDominatedLayers_cons_peel hP J, List.length_cons]
+    have _hc := card_peel_lt hP J
+    have ih := length_nonDominatedLayers_le_card
+      (@Finset.filter U (fun u ↦ u ∉ frontZero P J) (Classical.decPred _) P) J
+    omega
+  · rw [Finset.not_nonempty_iff_eq_empty.mp hP, nonDominatedLayers_empty]
+    simp
+termination_by P.card
 
 private theorem exists_subset_of_mem_nonDominatedLayers {P : Finset U} {J : U → ι → α}
     {F : Finset U} (hF : F ∈ nonDominatedLayers P J) :
@@ -276,7 +311,7 @@ termination_by P.card
 
 /-- Zero-based non-dominated front rank of `u` in `P` (`(nonDominatedLayers P J).length` when
 `u ∉ P`). -/
-noncomputable def nonDominatedRank (P : Finset U) (J : U → ι → α) (u : U) : ℕ := by
+@[expose] noncomputable def nonDominatedRank (P : Finset U) (J : U → ι → α) (u : U) : ℕ := by
   classical exact (nonDominatedLayers P J).findIdx fun F ↦ u ∈ F
 
 /-- Definitional equality for `Multiobjective.nonDominatedRank`. -/
@@ -386,7 +421,8 @@ private theorem coordRel_total {U : Type*} [LinearOrder U] (g : U → ℝ) (u v 
 
 /-- Deterministic enumeration of `F : Finset U` sorted ascending by `g : U → ℝ` and
 tie-broken ascending by `[LinearOrder U]`. -/
-noncomputable def coordSorted {U : Type*} [LinearOrder U] (F : Finset U) (g : U → ℝ) : List U := by
+@[expose] noncomputable def coordSorted {U : Type*} [LinearOrder U]
+    (F : Finset U) (g : U → ℝ) : List U := by
   classical
   exact @Finset.sort U F (fun u v ↦ g u < g v ∨ g u = g v ∧ u ≤ v) (Classical.decRel _)
     ⟨fun _ _ _ h1 h2 ↦ by
@@ -434,7 +470,7 @@ theorem pairwise_coordSorted {U : Type*} [LinearOrder U] (F : Finset U) (g : U �
     ⟨fun _ _ _ ↦ coordRel_trans g⟩ ⟨coordRel_antisymm g⟩ ⟨coordRel_total g⟩
 
 private theorem coordSorted_val_eq {U : Type*} [LinearOrder U] (F : Finset U) (g : U → ℝ) :
-    (coordSorted F g : Multiset U) = F.1 := by
+    (coordSorted F g : Multiset U) = F.val := by
   classical
   exact @Finset.sort_eq U F (fun x y ↦ g x < g y ∨ g x = g y ∧ x ≤ y) (Classical.decRel _)
     ⟨fun _ _ _ ↦ coordRel_trans g⟩ ⟨coordRel_antisymm g⟩ ⟨coordRel_total g⟩
@@ -469,7 +505,7 @@ private theorem coordSorted_affine {U : Type*} [LinearOrder U] (F : Finset U) {g
 /-- Deb et al. (2002) coordinatewise crowding distance along `g : U → ℝ` on `F : Finset U`,
 assigning `0` outside `F`, `⊤` to extremal sorted elements, and
 `(g next - g prev) / (g max - g min)` in the interior (guarded by `0` when `g max ≤ g min`). -/
-noncomputable def coordCrowding {U : Type*} [LinearOrder U] (F : Finset U) (g : U → ℝ)
+@[expose] noncomputable def coordCrowding {U : Type*} [LinearOrder U] (F : Finset U) (g : U → ℝ)
     (u : U) : WithTop ℝ := by
   classical
   let L := coordSorted F g; exact if u ∈ F then
@@ -636,7 +672,7 @@ theorem coordCrowding_affine_invariant {U : Type*} [LinearOrder U] (F : Finset U
   · rw [coordCrowding_of_notMem _ hu, coordCrowding_of_notMem _ hu]
 
 /-- Deb et al. (2002) total crowding distance of `u` in front `F` across criteria `ι`. -/
-noncomputable def crowdingDistance {U ι : Type*} [LinearOrder U] [Fintype ι]
+@[expose] noncomputable def crowdingDistance {U ι : Type*} [LinearOrder U] [Fintype ι]
     (F : Finset U) (J : U → ι → ℝ) (u : U) : WithTop ℝ :=
   ∑ i : ι, coordCrowding F (fun x ↦ J x i) u
 
@@ -695,7 +731,7 @@ section NSGA2Selection
 variable {U ι : Type*} [LinearOrder U] [Fintype ι]
 
 /-- Crowding distance of `u` within its non-dominated layer in `R` (`0` when `u ∉ R`). -/
-noncomputable def layerCrowding (R : Finset U) (J : U → ι → ℝ) (u : U) : WithTop ℝ := by
+@[expose] noncomputable def layerCrowding (R : Finset U) (J : U → ι → ℝ) (u : U) : WithTop ℝ := by
   classical
   exact if u ∈ R then match (nonDominatedLayers R J)[nonDominatedRank R J u]? with
     | some F => crowdingDistance F J u | none => 0 else 0
@@ -722,7 +758,7 @@ theorem layerCrowding_eq_crowdingDistance_frontZero {R : Finset U} {J : U → ι
 
 /-- NSGA-II crowded-comparison total order: lower rank first, higher within-layer crowding
 second, and ascending tie-breaker `u ≤ v` third. -/
-noncomputable def nsga2Le (R : Finset U) (J : U → ι → ℝ) (u v : U) : Prop :=
+@[expose] noncomputable def nsga2Le (R : Finset U) (J : U → ι → ℝ) (u v : U) : Prop :=
   nonDominatedRank R J u < nonDominatedRank R J v ∨
     (nonDominatedRank R J u = nonDominatedRank R J v ∧
       (layerCrowding R J v < layerCrowding R J u ∨
@@ -787,7 +823,7 @@ theorem nsga2Le_total (R : Finset U) (J : U → ι → ℝ) :
   · exact Or.inr (Or.inl hr)
 
 /-- Deterministic enumeration of `R` sorted by the crowded-comparison order `nsga2Le R J`. -/
-noncomputable def nsga2Sorted (R : Finset U) (J : U → ι → ℝ) : List U := by
+@[expose] noncomputable def nsga2Sorted (R : Finset U) (J : U → ι → ℝ) : List U := by
   classical
   exact @Finset.sort U R (nsga2Le R J) (Classical.decRel _) ⟨nsga2Le_trans R J⟩
     ⟨nsga2Le_antisymm R J⟩ ⟨nsga2Le_total R J⟩
@@ -821,7 +857,7 @@ private theorem nsga2Sorted_eq_of_pairwise {R : Finset U} {J : U → ι → ℝ}
   classical
   have hperm : List.Perm (nsga2Sorted R J) l := by
     rw [← Multiset.coe_eq_coe]
-    have heq : (nsga2Sorted R J : Multiset U) = R.1 :=
+    have heq : (nsga2Sorted R J : Multiset U) = R.val :=
       @Finset.sort_eq U R (nsga2Le R J) (Classical.decRel _)
         ⟨nsga2Le_trans R J⟩ ⟨nsga2Le_antisymm R J⟩ ⟨nsga2Le_total R J⟩
     rw [heq, ← hR, List.toFinset_val, hl.dedup]
@@ -829,7 +865,7 @@ private theorem nsga2Sorted_eq_of_pairwise {R : Finset U} {J : U → ι → ℝ}
 
 /-- NSGA-II environmental selection retaining the top `min N R.card` elements of `R` ordered by
 non-dominated rank ascending, within-layer crowding distance descending, and tie-breaker `u`. -/
-noncomputable def nsga2Select (R : Finset U) (J : U → ι → ℝ) (N : ℕ) : Finset U := by
+@[expose] noncomputable def nsga2Select (R : Finset U) (J : U → ι → ℝ) (N : ℕ) : Finset U := by
   classical exact ((nsga2Sorted R J).take N).toFinset
 
 /-- Definitional equality for `Multiobjective.nsga2Select`. -/
@@ -931,12 +967,12 @@ private theorem pairwise_four {α : Type*} {r : α → α → Prop} {a b c d : �
     [a, b, c, d].Pairwise r := by simp [hab, hac, had, hbc, hbd, hcd]
 
 /-- Four-point bi-objective map on `Fin 4` decomposing into three layers `[{0, 1}, {2}, {3}]`. -/
-def witnessThreeLayerJ : Fin 4 → Fin 2 → ℝ
+@[expose] def witnessThreeLayerJ : Fin 4 → Fin 2 → ℝ
   | 0 => ![0, 3] | 1 => ![3, 0] | 2 => ![1, 4] | 3 => ![2, 5]
 
 /-- Four-point Pareto-efficient bi-objective map on `Fin 4` exhibiting infinite boundary and
 distinct finite interior crowding distances. -/
-def witnessCrowdingJ : Fin 4 → Fin 2 → ℝ
+@[expose] def witnessCrowdingJ : Fin 4 → Fin 2 → ℝ
   | 0 => ![0, 10] | 1 => ![1, 6] | 2 => ![6, 4] | 3 => ![10, 0]
 
 private theorem witnessThreeLayerJ_frontZero_univ :
@@ -1160,9 +1196,9 @@ theorem nsga2Select_witnessCrowdingJ_three :
   rw [hsel, frontZero_witnessCrowdingJ] at h
   have hmem := h (Finset.mem_univ (1 : Fin 4)); simp at hmem
 
-/-- Zero-range guard witness: on a constant coordinate `g ≡ 5` over `Fin 4`, boundary elements
-receive `⊤` and interior elements receive `0`. -/
-theorem coordCrowding_const_witness :
+-- Zero-range guard witness: on a constant coordinate `g ≡ 5` over `Fin 4`, boundary elements
+-- receive `⊤` and interior elements receive `0`.
+example :
     coordCrowding (Finset.univ : Finset (Fin 4)) (fun _ ↦ (5 : ℝ)) 0 = ⊤ ∧
       coordCrowding (Finset.univ : Finset (Fin 4)) (fun _ ↦ (5 : ℝ)) 1 = 0 := by
   have hp : ([0, 1, 2, 3] : List (Fin 4)).Pairwise

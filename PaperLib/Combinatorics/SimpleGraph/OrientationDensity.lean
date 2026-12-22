@@ -53,6 +53,11 @@ graphs and backward-peeling vertex orderings for bounded-outdegree digraphs:
 - `SimpleGraph.exists_isOrientationOf_outDegree_le_one_top_fin_three`
 - `SimpleGraph.not_exists_isOrientationOf_outDegree_le_one_top_fin_four`
 - `SimpleGraph.exists_isOrientationOf_outDegree_le_two_top_fin_four`
+
+## References
+
+* Oothan Nweit, Daqing Yang, *On the mod $k$ chromatic index of graphs*, arXiv:2403.03614 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ private lemma card_edgeFinset_induce_empty (G : SimpleGraph V) [DecidableRel G.A
   rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
   intro e _
   induction e using Sym2.inductionOn with
-  | _ x _ => exact absurd x.2 (by simp)
+  | _ x _ => exact absurd x.property (by simp)
 
 private lemma card_edgeFinset_induce_eq_card_internalEdges (G : SimpleGraph V)
     [DecidableRel G.Adj] (hE : Fintype (Graph.ofSimpleGraph G).edgeSet)
@@ -82,22 +87,22 @@ private lemma card_edgeFinset_induce_eq_card_internalEdges (G : SimpleGraph V)
   rw [SimpleGraph.edgeFinset_card, ← @Finset.card_univ (G.induce (S : Set V)).edgeSet]
   refine Finset.card_bij
     (fun (e : (G.induce (S : Set V)).edgeSet) _ ↦
-      (⟨Sym2.map Subtype.val e.1, by
+      (⟨Sym2.map Subtype.val e.val, by
         rcases e with ⟨e, he⟩
         induction e with
-        | h u v => exact (G.mem_edgeSet).mpr ((G.induce (S : Set V)).mem_edgeSet.mp he)⟩ :
+        | mk u v => exact (G.mem_edgeSet).mpr ((G.induce (S : Set V)).mem_edgeSet.mp he)⟩ :
         (Graph.ofSimpleGraph G).edgeSet))
     (fun ⟨e, he⟩ _ ↦ by
       rw [@Graph.mem_internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE]
       induction e with
-      | h u v =>
-        have huv : G.Adj u.1 v.1 := (G.induce (S : Set V)).mem_edgeSet.mp he
-        obtain ⟨u', hu', hu_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.2)
-        obtain ⟨v', hv', hv_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v.2)
-        have hu_val : u'.1 = u.1 := hu_eq
-        have hv_val : v'.1 = v.1 := hv_eq
+      | mk u v =>
+        have huv : G.Adj u.val v.val := (G.induce (S : Set V)).mem_edgeSet.mp he
+        obtain ⟨u', hu', hu_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.property)
+        obtain ⟨v', hv', hv_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v.property)
+        have hu_val : u'.val = u.val := hu_eq
+        have hv_val : v'.val = v.val := hv_eq
         exact ⟨u', hu', v', hv', by
-          change s(u.1, v.1) = s(u'.1, v'.1) ∧ _
+          change s(u.val, v.val) = s(u'.val, v'.val) ∧ _
           rw [hu_val, hv_val]
           exact ⟨rfl, (G.mem_edgeSet).mpr huv⟩⟩)
     (fun ⟨e₁, _⟩ _ ⟨e₂, _⟩ _ h ↦
@@ -106,10 +111,10 @@ private lemma card_edgeFinset_induce_eq_card_internalEdges (G : SimpleGraph V)
       obtain ⟨x, hx, y, hy, hlink⟩ :=
         (@Graph.mem_internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S' e).mp he
       rw [Graph.ofSimpleGraph_isLink] at hlink
-      have hxS : x.1 ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hx)
-      have hyS : y.1 ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hy)
-      have huv : G.Adj x.1 y.1 := (G.mem_edgeSet).mp (hlink.1 ▸ hlink.2)
-      exact ⟨⟨s(⟨x.1, hxS⟩, ⟨y.1, hyS⟩), (G.induce (S : Set V)).mem_edgeSet.mpr huv⟩,
+      have hxS : x.val ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hx)
+      have hyS : y.val ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hy)
+      have huv : G.Adj x.val y.val := (G.mem_edgeSet).mp (hlink.1 ▸ hlink.2)
+      exact ⟨⟨s(⟨x.val, hxS⟩, ⟨y.val, hyS⟩), (G.induce (S : Set V)).mem_edgeSet.mpr huv⟩,
         Finset.mem_univ _, Subtype.ext hlink.1.symm⟩)
 
 /-- **Hakimi's bounded-outdegree orientation theorem**: a finite simple graph `G` admits a digraph
@@ -127,7 +132,7 @@ theorem exists_isOrientationOf_outDegree_le_iff [Fintype V] (G : SimpleGraph V)
         = (D.induce (S : Set V)).arcCount := hDS.arcCount_eq_card_edgeFinset.symm
       _ = ∑ v : (S : Set V), (D.induce (S : Set V)).outDegree v :=
           (D.induce (S : Set V)).sum_outDegree_eq_arcCount.symm
-      _ ≤ ∑ v : (S : Set V), D.outDegree v.1 := Finset.sum_le_sum fun v _ ↦ by
+      _ ≤ ∑ v : (S : Set V), D.outDegree v.val := Finset.sum_le_sum fun v _ ↦ by
           rw [Digraph.outDegree_def, Digraph.outDegree_def]
           refine (Set.ncard_image_of_injective _ Subtype.val_injective).symm.trans_le ?_
           exact Set.ncard_le_ncard (by rintro _ ⟨w, hw, rfl⟩; exact Digraph.induce_adj.mp hw)
@@ -138,12 +143,12 @@ theorem exists_isOrientationOf_outDegree_le_iff [Fintype V] (G : SimpleGraph V)
     let hE : Fintype (Graph.ofSimpleGraph G).edgeSet := inferInstanceAs (Fintype G.edgeSet)
     let hV : Finite (Graph.ofSimpleGraph G).vertexSet := inferInstanceAs (Finite (Set.univ : Set V))
     have hiff := @Graph.exists_orientation_outdegree_le_iff V (Sym2 V) (Graph.ofSimpleGraph G)
-      hE hV (fun x ↦ b x.1)
+      hE hV (fun x ↦ b x.val)
     have hcond : ∀ S' : Finset (Graph.ofSimpleGraph G).vertexSet,
-        #(@Graph.internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S') ≤ ∑ x ∈ S', b x.1 := by
+        #(@Graph.internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S') ≤ ∑ x ∈ S', b x.val := by
       intro S'
       let S : Finset V := S'.map ⟨Subtype.val, Subtype.val_injective⟩
-      have hsumS : ∑ v ∈ S, b v = ∑ x ∈ S', b x.1 := by simp [S]
+      have hsumS : ∑ v ∈ S, b v = ∑ x ∈ S', b x.val := by simp [S]
       rw [← hsumS, ← card_edgeFinset_induce_eq_card_internalEdges G hE S']
       exact hsub S
     obtain ⟨o, ho⟩ := hiff.mpr hcond
@@ -230,7 +235,7 @@ private lemma exists_peeling_list [Fintype V] (D : Digraph V) {d : ℕ}
     · refine ⟨[], List.nodup_nil, fun v ↦ by simp, fun i hi ↦ (Nat.not_lt_zero i hi).elim⟩
     · let DU := D.induce (U : Set V)
       have hDU_out : ∀ u : (U : Set V), DU.outDegree u ≤ d := fun u ↦ by
-        refine le_trans ?_ (hout u.1)
+        refine le_trans ?_ (hout u.val)
         rw [outDegree_def, outDegree_def]
         refine (Set.ncard_image_of_injective _ Subtype.val_injective).symm.trans_le ?_
         exact Set.ncard_le_ncard (by rintro _ ⟨w, hw, rfl⟩; exact induce_adj.mp hw)
@@ -250,54 +255,54 @@ private lemma exists_peeling_list [Fintype V] (D : Digraph V) {d : ℕ}
         have hpos : 0 < U.card := hUne.card_pos
         nlinarith
       obtain ⟨u₀, hu₀_in⟩ := hex_min
-      let U' : Finset V := U.erase u₀.1
+      let U' : Finset V := U.erase u₀.val
       have hU'_lt : U'.card < n := by
-        rw [← hUcard, Finset.card_erase_of_mem u₀.2]
+        rw [← hUcard, Finset.card_erase_of_mem u₀.property]
         exact Nat.pred_lt hUne.card_pos.ne'
       obtain ⟨L', hL'nd, hL'mem, hL'bound⟩ := ih U'.card hU'_lt U' rfl
-      have hu₀_not : u₀.1 ∉ L' := fun h ↦ by
-        have := (hL'mem u₀.1).mp h
+      have hu₀_not : u₀.val ∉ L' := fun h ↦ by
+        have := (hL'mem u₀.val).mp h
         exact (Finset.mem_erase.mp this).1 rfl
-      refine ⟨L' ++ [u₀.1], hL'nd.append (List.nodup_singleton u₀.1) (by simpa), ?_, ?_⟩
+      refine ⟨L' ++ [u₀.val], hL'nd.append (List.nodup_singleton u₀.val) (by simpa), ?_, ?_⟩
       · intro v
         simp only [List.mem_append, List.mem_singleton, hL'mem, U', Finset.mem_erase]
-        exact ⟨fun h ↦ h.elim (fun ⟨_, hv⟩ ↦ hv) (· ▸ u₀.2),
-          fun hv ↦ if hEq : v = u₀.1 then Or.inr hEq else Or.inl ⟨hEq, hv⟩⟩
+        exact ⟨fun h ↦ h.elim (fun ⟨_, hv⟩ ↦ hv) (· ▸ u₀.property),
+          fun hv ↦ if hEq : v = u₀.val then Or.inr hEq else Or.inl ⟨hEq, hv⟩⟩
       · intro i hi
         have hi_succ : i < L'.length + 1 := by simpa using hi
         rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi_succ) with hi' | rfl
-        · have hget_i : (L' ++ [u₀.1])[i]'hi = L'[i]'hi' :=
+        · have hget_i : (L' ++ [u₀.val])[i]'hi = L'[i]'hi' :=
             List.getElem_append_left hi'
           have hsub :
               ({j : ℕ | ∃ hj : j < i,
-                  D.Adj ((L' ++ [u₀.1])[j]'(hj.trans hi)) ((L' ++ [u₀.1])[i]'hi)} : Set ℕ) =
+                  D.Adj ((L' ++ [u₀.val])[j]'(hj.trans hi)) ((L' ++ [u₀.val])[i]'hi)} : Set ℕ) =
                 {j : ℕ | ∃ hj : j < i, D.Adj (L'[j]'(hj.trans hi')) (L'[i]'hi')} := by
             ext j
             refine ⟨fun ⟨hj, hadj⟩ ↦ ⟨hj, ?_⟩, fun ⟨hj, hadj⟩ ↦ ⟨hj, ?_⟩⟩
-            · have hgj : (L' ++ [u₀.1])[j]'(hj.trans hi) = L'[j]'(hj.trans hi') :=
+            · have hgj : (L' ++ [u₀.val])[j]'(hj.trans hi) = L'[j]'(hj.trans hi') :=
                 List.getElem_append_left (hj.trans hi')
               rwa [← hgj, ← hget_i]
-            · have hgj : (L' ++ [u₀.1])[j]'(hj.trans hi) = L'[j]'(hj.trans hi') :=
+            · have hgj : (L' ++ [u₀.val])[j]'(hj.trans hi) = L'[j]'(hj.trans hi') :=
                 List.getElem_append_left (hj.trans hi')
               rwa [hgj, hget_i]
           rw [hsub]
           exact hL'bound i hi'
-        · have hget_end : (L' ++ [u₀.1])[L'.length]'hi = u₀.1 := by simp
+        · have hget_end : (L' ++ [u₀.val])[L'.length]'hi = u₀.val := by simp
           let S_idx : Finset ℕ :=
             (Finset.range L'.length).filter fun j ↦
-              ∃ hj : j < L'.length, D.Adj (L'[j]'hj) u₀.1
+              ∃ hj : j < L'.length, D.Adj (L'[j]'hj) u₀.val
           have hset_eq :
               ({j : ℕ | ∃ hj : j < L'.length,
-                  D.Adj ((L' ++ [u₀.1])[j]'(hj.trans hi)) ((L' ++ [u₀.1])[L'.length]'hi)} :
+                  D.Adj ((L' ++ [u₀.val])[j]'(hj.trans hi)) ((L' ++ [u₀.val])[L'.length]'hi)} :
                   Set ℕ) = (S_idx : Set ℕ) := by
             ext j
             simp only [Set.mem_ofPred_eq, Finset.mem_coe, S_idx, Finset.mem_filter,
               Finset.mem_range]
             refine ⟨fun ⟨hj, hadj⟩ ↦ ⟨hj, hj, ?_⟩, fun ⟨_, hj, hadj⟩ ↦ ⟨hj, ?_⟩⟩
-            · have hgj : (L' ++ [u₀.1])[j]'(hj.trans hi) = L'[j]'hj :=
+            · have hgj : (L' ++ [u₀.val])[j]'(hj.trans hi) = L'[j]'hj :=
                 List.getElem_append_left hj
               rwa [hgj, hget_end] at hadj
-            · have hgj : (L' ++ [u₀.1])[j]'(hj.trans hi) = L'[j]'hj :=
+            · have hgj : (L' ++ [u₀.val])[j]'(hj.trans hi) = L'[j]'hj :=
                 List.getElem_append_left hj
               rwa [hgj, hget_end]
           rw [hset_eq, Set.ncard_coe_finset]
@@ -339,7 +344,7 @@ theorem exists_equiv_fin_ncard_inNeighbors_lt_le [Fintype V] (D : Digraph V) {d 
     congr 1
     ext v
     simpa using hmem v
-  let f : Fin (Fintype.card V) → V := fun i ↦ L[i.1]'(hlen.symm ▸ i.2)
+  let f : Fin (Fintype.card V) → V := fun i ↦ L[i.val]'(hlen.symm ▸ i.isLt)
   have hf_bij : Function.Bijective f := by
     refine ⟨fun a b h ↦ Fin.ext ?_, fun v ↦ ?_⟩
     · exact (List.Nodup.getElem_inj_iff hnd).mp h
@@ -347,23 +352,23 @@ theorem exists_equiv_fin_ncard_inNeighbors_lt_le [Fintype V] (D : Digraph V) {d 
       exact ⟨⟨k, hlen ▸ hk⟩, hkv⟩
   let σ : Fin (Fintype.card V) ≃ V := Equiv.ofBijective f hf_bij
   refine ⟨σ, fun i ↦ ?_⟩
-  have hi_len : i.1 < L.length := hlen.symm ▸ i.2
+  have hi_len : i.val < L.length := hlen.symm ▸ i.isLt
   have himg : Fin.val '' {j : Fin (Fintype.card V) | j < i ∧ D.Adj (σ j) (σ i)} ⊆
-      {k : ℕ | ∃ hk : k < i.1, D.Adj (L[k]'(hk.trans hi_len)) (L[i.1]'hi_len)} := by
+      {k : ℕ | ∃ hk : k < i.val, D.Adj (L[k]'(hk.trans hi_len)) (L[i.val]'hi_len)} := by
     rintro _ ⟨j, ⟨hjlt, hadj⟩, rfl⟩
     exact ⟨hjlt, hadj⟩
-  have hfin_set : ({k : ℕ | ∃ hk : k < i.1,
-      D.Adj (L[k]'(hk.trans hi_len)) (L[i.1]'hi_len)} : Set ℕ).Finite :=
-    (Finset.range i.1).finite_toSet.subset fun k ⟨hk, _⟩ ↦
+  have hfin_set : ({k : ℕ | ∃ hk : k < i.val,
+      D.Adj (L[k]'(hk.trans hi_len)) (L[i.val]'hi_len)} : Set ℕ).Finite :=
+    (Finset.range i.val).finite_toSet.subset fun k ⟨hk, _⟩ ↦
       Finset.mem_coe.mpr (Finset.mem_range.mpr hk)
   calc ({j : Fin (Fintype.card V) | j < i ∧ D.Adj (σ j) (σ i)} :
         Set (Fin (Fintype.card V))).ncard
       = (Fin.val '' {j : Fin (Fintype.card V) | j < i ∧ D.Adj (σ j) (σ i)}).ncard :=
           (Set.ncard_image_of_injective _ Fin.val_injective).symm
-    _ ≤ ({k : ℕ | ∃ hk : k < i.1,
-          D.Adj (L[k]'(hk.trans hi_len)) (L[i.1]'hi_len)} : Set ℕ).ncard :=
+    _ ≤ ({k : ℕ | ∃ hk : k < i.val,
+          D.Adj (L[k]'(hk.trans hi_len)) (L[i.val]'hi_len)} : Set ℕ).ncard :=
           Set.ncard_le_ncard himg hfin_set
-    _ ≤ d := hbound i.1 hi_len
+    _ ≤ d := hbound i.val hi_len
 
 /-- **Yang's backward-peeling vertex ordering lemma** (`Finset.card` form): if a finite digraph
 `D` with decidable adjacency satisfies `∀ v, D.outDegree v ≤ d`, then there exists

@@ -227,10 +227,10 @@ theorem exists_isLUB (S : Set SplitInterval) : ∃ s : SplitInterval, IsLUB S s 
   by_cases hS : S.Nonempty
   · set xs : Set ℝ := (fun p : SplitInterval ↦ (p.coord : ℝ)) '' S
     have hs_lub : IsLUB xs (sSup xs) :=
-      isLUB_csSup (hS.image _) ⟨1, fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.coord.2.2⟩
+      isLUB_csSup (hS.image _) ⟨1, fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.coord.property.2⟩
     let t : Set.Icc (0 : ℝ) 1 :=
-      ⟨sSup xs, hS.elim fun p hp ↦ p.coord.2.1.trans (hs_lub.1 ⟨p, hp, rfl⟩),
-        hs_lub.2 fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.coord.2.2⟩
+      ⟨sSup xs, hS.elim fun p hp ↦ p.coord.property.1.trans (hs_lub.1 ⟨p, hp, rfl⟩),
+        hs_lub.2 fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.coord.property.2⟩
     refine ⟨if mk t true ∈ S then mk t true else mk t false, ?_, ?_⟩
     · intro p hp
       have hcoord : p.coord ≤ t := Subtype.coe_le_coe.mp (hs_lub.1 ⟨p, hp, rfl⟩)
@@ -397,14 +397,14 @@ private lemma exists_countable_dense_upper (Y : Set SplitInterval) :
       ext (Subtype.ext hcoe) (hq₁.2.1.trans hq₂.2.1.symm)
     exact MapsTo.countable_of_injOn (fun _ hq ↦ hq.2.2) hinj (hD₀cnt.union hIcnt)
   · intro p hpY hpside U hUo hpU
-    have hpS : (p.coord : ℝ) ∈ S := ⟨p.coord.2, by rwa [← hpside, mk_coord_side]⟩
+    have hpS : (p.coord : ℝ) ∈ S := ⟨p.coord.property, by rwa [← hpside, mk_coord_side]⟩
     by_cases hpI : (p.coord : ℝ) ∈ I
     · exact ⟨p, hpU, hpY, hpside, Or.inr hpI⟩
     · have hp_ne_one : (p.coord : ℝ) ≠ 1 := fun h1 ↦ hpI
         ⟨hpS, 2, by rw [h1]; exact one_lt_two, fun _ hy hlt ↦
           False.elim (lt_irrefl (1 : ℝ) ((h1 ▸ hlt).trans_le hy.1.2))⟩
       have hplt : p < ⊤ :=
-        lt_iff.mpr (.inl (Subtype.coe_lt_coe.mp (lt_of_le_of_ne p.coord.2.2 hp_ne_one)))
+        lt_iff.mpr (.inl (Subtype.coe_lt_coe.mp (lt_of_le_of_ne p.coord.property.2 hp_ne_one)))
       obtain ⟨v, hpv, hvU⟩ := exists_Ico_subset_of_mem_nhds (hUo.mem_nhds hpU) ⟨⊤, hplt⟩
       have hpcv : p.coord < v.coord := by
         rcases lt_iff.mp hpv with hlt | ⟨-, hside⟩
@@ -455,32 +455,32 @@ theorem hereditaryDensity_eq_aleph0 : hereditaryDensity SplitInterval = Cardinal
     (Cardinal.le_aleph0_iff_set_countable.mpr hDcnt)
 
 private lemma exists_countable_cover_upper (Y : Set SplitInterval) {U : ↥Y → Set SplitInterval}
-    (hUo : ∀ y, IsOpen (U y)) (hyU : ∀ y, y.1 ∈ U y) :
+    (hUo : ∀ y, IsOpen (U y)) (hyU : ∀ y, y.val ∈ U y) :
     ∃ C : Set ↥Y, C.Countable ∧
-      ∀ y : ↥Y, y.1.side = true → ∃ z ∈ C, y.1 ∈ U z := by
-  let P : Set ↥Y := {y : ↥Y | y.1.side = true ∧ y.1.coord < 1}
-  have hr : ∀ y : P, ∃ r : ℝ, (y.1.1.coord : ℝ) < r ∧
-      ∀ x : ↥Y, x.1.side = true → (y.1.1.coord : ℝ) ≤ (x.1.coord : ℝ) →
-        (x.1.coord : ℝ) < r → x.1 ∈ U y.1 := by
+      ∀ y : ↥Y, y.val.side = true → ∃ z ∈ C, y.val ∈ U z := by
+  let P : Set ↥Y := {y : ↥Y | y.val.side = true ∧ y.val.coord < 1}
+  have hr : ∀ y : P, ∃ r : ℝ, (y.val.val.coord : ℝ) < r ∧
+      ∀ x : ↥Y, x.val.side = true → (y.val.val.coord : ℝ) ≤ (x.val.coord : ℝ) →
+        (x.val.coord : ℝ) < r → x.val ∈ U y.val := by
     intro y
     obtain ⟨v, hyv, hvU⟩ := exists_Ico_subset_of_mem_nhds
-      ((hUo y.1).mem_nhds (hyU y.1)) ⟨⊤, lt_iff.mpr (.inl y.2.2)⟩
-    have hycv : (y.1.1.coord : ℝ) < (v.coord : ℝ) := by
+      ((hUo y.val).mem_nhds (hyU y.val)) ⟨⊤, lt_iff.mpr (.inl y.property.2)⟩
+    have hycv : (y.val.val.coord : ℝ) < (v.coord : ℝ) := by
       rcases lt_iff.mp hyv with hlt | ⟨-, hside⟩
       · exact hlt
-      · rw [y.2.1] at hside
+      · rw [y.property.1] at hside
         exact False.elim (Bool.lt_irrefl _ (hside.trans_le (Bool.le_true _)))
     refine ⟨(v.coord : ℝ), hycv, fun x hxside hle hlt ↦ hvU ⟨?_, lt_iff.mpr (.inl hlt)⟩⟩
     rcases lt_or_eq_of_le hle with hlt' | heq
     · exact (lt_iff.mpr (.inl (Subtype.coe_lt_coe.mp hlt'))).le
-    · exact le_iff.mpr (.inr ⟨Subtype.ext heq, (y.2.1.trans hxside.symm).le⟩)
+    · exact le_iff.mpr (.inr ⟨Subtype.ext heq, (y.property.1.trans hxside.symm).le⟩)
   choose r hr_lt hr_mem using hr
-  let J : P → Set ℝ := fun y ↦ Set.Ioo (y.1.1.coord : ℝ) (r y)
+  let J : P → Set ℝ := fun y ↦ Set.Ioo (y.val.val.coord : ℝ) (r y)
   obtain ⟨T₁, hT₁cnt, hT₁eq⟩ := isOpen_iUnion_countable J fun _ ↦ isOpen_Ioo
-  let P₀ : Set P := {x : P | (x.1.1.coord : ℝ) ∉ ⋃ y : P, J y}
-  let f : P → ℝ := fun x ↦ (x.1.1.coord : ℝ)
+  let P₀ : Set P := {x : P | (x.val.val.coord : ℝ) ∉ ⋃ y : P, J y}
+  let f : P → ℝ := fun x ↦ (x.val.val.coord : ℝ)
   have hfinj : Function.Injective f := fun x₁ x₂ heq ↦
-    Subtype.ext (Subtype.ext (ext (Subtype.ext heq) (x₁.2.1.trans x₂.2.1.symm)))
+    Subtype.ext (Subtype.ext (ext (Subtype.ext heq) (x₁.property.1.trans x₂.property.1.symm)))
   let S₀ : Set ℝ := f '' P₀
   have hS₀sub : S₀ ⊆ {x ∈ S₀ | ∃ z : ℝ, x < z ∧ ∀ u ∈ S₀, x < u → z ≤ u} := by
     rintro _ ⟨x, hxP₀, rfl⟩
@@ -490,18 +490,18 @@ private lemma exists_countable_cover_upper (Y : Set SplitInterval) {U : ↥Y →
     exact hyP₀ (Set.mem_iUnion.mpr ⟨x, hxy, not_le.mp hlt⟩)
   have hP₀cnt : P₀.Countable := MapsTo.countable_of_injOn (mapsTo_image f P₀) hfinj.injOn
     ((countable_image_lt_image_Ioi_within S₀ id).mono hS₀sub)
-  let Ttop : Set ↥Y := {y : ↥Y | y.1 = ⊤}
+  let Ttop : Set ↥Y := {y : ↥Y | y.val = ⊤}
   have hTtop_cnt : Ttop.Countable :=
     Set.Subsingleton.countable fun _ ha _ hb ↦ Subtype.ext (ha.trans hb.symm)
   refine ⟨(Subtype.val '' (T₁ : Set P)) ∪ (Subtype.val '' P₀) ∪ Ttop,
     ((hT₁cnt.image _).union (hP₀cnt.image _)).union hTtop_cnt, fun y hyside ↦ ?_⟩
-  by_cases hy1 : y.1.coord = 1
+  by_cases hy1 : y.val.coord = 1
   · exact ⟨y, Or.inr (ext hy1 hyside), hyU y⟩
-  · let yP : P := ⟨y, hyside, lt_of_le_of_ne y.1.coord.2.2 hy1⟩
+  · let yP : P := ⟨y, hyside, lt_of_le_of_ne y.val.coord.property.2 hy1⟩
     by_cases hyJ : f yP ∈ ⋃ z : P, J z
     · rw [← hT₁eq] at hyJ
       rcases Set.mem_iUnion₂.mp hyJ with ⟨z, hzT₁, hzmem⟩
-      exact ⟨z.1, Or.inl (Or.inl (mem_image_of_mem _ hzT₁)),
+      exact ⟨z.val, Or.inl (Or.inl (mem_image_of_mem _ hzT₁)),
         hr_mem z y hyside hzmem.1.le hzmem.2⟩
     · exact ⟨y, Or.inl (Or.inr ⟨yP, hyJ, rfl⟩), hyU y⟩
 
@@ -518,25 +518,25 @@ theorem hereditaryLindelofDegree_eq_aleph0 :
   intro 𝒰 h𝒰
   choose cov hcov_mem hycov using fun y : ↥Y ↦ h𝒰.exists_mem y
   choose W hWopen hWpre using fun y : ↥Y ↦ isOpen_induced_iff.mp (h𝒰.isOpen (hcov_mem y))
-  have hyW : ∀ y : ↥Y, y.1 ∈ W y := fun y ↦
+  have hyW : ∀ y : ↥Y, y.val ∈ W y := fun y ↦
     show y ∈ Subtype.val ⁻¹' W y from (hWpre y).symm ▸ hycov y
   obtain ⟨C₁, hC₁cnt, hC₁cov⟩ := exists_countable_cover_upper Y hWopen hyW
   let e := flipHomeomorph
   let Y' : Set SplitInterval := e '' Y
-  let bwd : ↥Y' → ↥Y := fun z' ↦ ⟨e.symm z'.1, by
-    rcases z'.2 with ⟨y, hy, hyz⟩; rw [← hyz, e.symm_apply_apply]; exact hy⟩
+  let bwd : ↥Y' → ↥Y := fun z' ↦ ⟨e.symm z'.val, by
+    rcases z'.property with ⟨y, hy, hyz⟩; rw [← hyz, e.symm_apply_apply]; exact hy⟩
   let W' : ↥Y' → Set SplitInterval := fun z' ↦ e '' W (bwd z')
   obtain ⟨C₂', hC₂'cnt, hC₂'cov⟩ := exists_countable_cover_upper Y'
     (fun z' ↦ e.isOpen_image.mpr (hWopen (bwd z')))
-    (fun z' ↦ ⟨e.symm z'.1, hyW (bwd z'), e.apply_symm_apply z'.1⟩)
+    (fun z' ↦ ⟨e.symm z'.val, hyW (bwd z'), e.apply_symm_apply z'.val⟩)
   let C : Set ↥Y := C₁ ∪ bwd '' C₂'
   refine ⟨cov '' C, by rintro _ ⟨y, -, rfl⟩; exact hcov_mem y,
     Cardinal.le_aleph0_iff_set_countable.mpr ((hC₁cnt.union (hC₂'cnt.image bwd)).image _),
     Set.eq_univ_iff_forall.mpr fun y ↦ ?_⟩
-  cases hside : y.1.side
-  · let y' : ↥Y' := ⟨e y.1, mem_image_of_mem e y.2⟩
+  cases hside : y.val.side
+  · let y' : ↥Y' := ⟨e y.val, mem_image_of_mem e y.property⟩
     obtain ⟨z', hz'C₂', w, hwW, hweq⟩ := hC₂'cov y' (by simp [y', e, hside])
-    have hyW' : y.1 ∈ W (bwd z') := (e.injective hweq) ▸ hwW
+    have hyW' : y.val ∈ W (bwd z') := (e.injective hweq) ▸ hwW
     exact ⟨cov (bwd z'), ⟨bwd z', Or.inr (mem_image_of_mem _ hz'C₂'), rfl⟩,
       (hWpre (bwd z')) ▸ hyW'⟩
   · obtain ⟨z, hzC₁, hyW⟩ := hC₁cov y hside
@@ -555,7 +555,7 @@ theorem topologicalWeight_eq_continuum : topologicalWeight SplitInterval = 𝔠 
     have hbasis : IsTopologicalBasis ((fun f ↦ ⋂₀ f) '' {f : Set (Set SplitInterval) |
         f.Finite ∧ f ⊆ S₀}) :=
       isTopologicalBasis_of_subbasis OrderTopology.topology_eq_generate_intervals
-    let g : List ↥S₀ → Set SplitInterval := fun l ↦ ⋂ s ∈ l, s.1
+    let g : List ↥S₀ → Set SplitInterval := fun l ↦ ⋂ s ∈ l, s.val
     have hsub : (fun f ↦ ⋂₀ f) '' {f : Set (Set SplitInterval) | f.Finite ∧ f ⊆ S₀} ⊆
         Set.range g := by
       rintro _ ⟨f, ⟨hf_fin, hf_sub⟩, rfl⟩
@@ -563,7 +563,7 @@ theorem topologicalWeight_eq_continuum : topologicalWeight SplitInterval = 𝔠 
       refine ⟨(hf_fin.preimage Subtype.coe_injective.injOn).toFinset.toList, ?_⟩
       ext p; simp only [g, mem_iInter, mem_sInter, Finset.mem_toList, Set.Finite.mem_toFinset,
         mem_preimage]
-      exact ⟨fun hp s hs ↦ hp ⟨s, hf_sub hs⟩ hs, fun hp s hsf ↦ hp s.1 hsf⟩
+      exact ⟨fun hp s hs ↦ hp ⟨s, hf_sub hs⟩ hs, fun hp s hsf ↦ hp s.val hsf⟩
     have hS₀_card : #S₀ ≤ 𝔠 := by
       have hS₀_sub : S₀ ⊆ Set.range (Set.Ioi : SplitInterval → Set SplitInterval) ∪
           Set.range (Set.Iio : SplitInterval → Set SplitInterval) := by
@@ -580,9 +580,10 @@ theorem topologicalWeight_eq_continuum : topologicalWeight SplitInterval = 𝔠 
   · obtain ⟨ℬ, hℬbasis, hℬcard⟩ :=
       exists_isTopologicalBasis_card_eq_topologicalWeight SplitInterval
     rw [← hℬcard]
-    let toIcc : Set.Ioo (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 := fun t ↦ ⟨t.1, t.2.1.le, t.2.2.le⟩
+    let toIcc : Set.Ioo (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 :=
+        fun t ↦ ⟨t.val, t.property.1.le, t.property.2.le⟩
     have hex : ∀ t : Set.Ioo (0 : ℝ) 1, ∃ B : ↥ℬ,
-        mk (toIcc t) true ∈ B.1 ∧ B.1 ⊆ Set.Ioi (mk (toIcc t) false) := fun t ↦ by
+        mk (toIcc t) true ∈ B.val ∧ B.val ⊆ Set.Ioi (mk (toIcc t) false) := fun t ↦ by
       have hmem : mk (toIcc t) true ∈ Set.Ioi (mk (toIcc t) false) :=
         lt_iff.mpr (.inr ⟨rfl, Bool.false_lt_true⟩)
       obtain ⟨B, hBmem, hpt, hBsub⟩ := hℬbasis.exists_subset_of_mem_open hmem isOpen_Ioi

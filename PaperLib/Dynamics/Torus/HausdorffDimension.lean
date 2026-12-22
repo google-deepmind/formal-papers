@@ -1,11 +1,14 @@
 module
 
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+public import PaperLib.Dynamics.TopologicalAnosovRigidity.HyperbolicTorus.Basic
 public import TauCeti.Dynamics.CatMap
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -15,15 +18,14 @@ This module develops the Hausdorff dimension of measures on extended metric spac
 (`MeasureTheory.measureHausdorffDim`), full-dimension probability measures
 (`MeasureTheory.IsFullDimensionMeasure`, `MeasureTheory.IsFullDimensionSpaceMeasure`), Property (P)
 constant positive-measure dimension (`MeasureTheory.HasConstantMeasureDim`,
-`MeasureTheory.HasConstantPositiveMeasureDim`), the $n$-dimensional flat torus
-$\mathbb{T}^n = \mathbb{R}^n / \mathbb{Z}^n$ (`Dynamics.FlatTorus`) with its quotient Euclidean
-norm, canonical projection (`Dynamics.flatTorusQuotient`), topological additive group isomorphism
-with `UnitAddTorus (Fin n)` (`Dynamics.flatTorusContinuousAddEquivUnitAddTorus`), normalized Haar
-probability measure (`Dynamics.flatTorusHaarMeasure`) of full Hausdorff dimension $n$ and its
-measure-preserving bridge to `volume : Measure (UnitAddTorus (Fin n))`
-(`Dynamics.measurePreserving_flatTorusContinuousAddEquivUnitAddTorus`), local isometry and
-Hausdorff dimension preservation under the quotient projection, and nonsingular integer toral
-endomorphisms (`Dynamics.toralEndomorphism`), including the specialization to Arnold's cat map
+`MeasureTheory.HasConstantPositiveMeasureDim`), and dimension theory on the canonical
+$n$-dimensional Euclidean quotient torus `Dynamics.EuclideanTorus` (aliased as
+`Dynamics.FlatTorus`): normalized Haar probability measure (`Dynamics.flatTorusHaarMeasure`) of full
+Hausdorff dimension $n$ and its measure-preserving bridge to
+`volume : Measure (UnitAddTorus (Fin n))`
+(`Dynamics.measurePreserving_flatTorusContinuousAddEquivUnitAddTorus`), Hausdorff dimension
+preservation under the quotient projection, and nonsingular integer toral endomorphisms
+(`Dynamics.toralEndomorphism`), including the specialization to Arnold's cat map
 (`TauCeti.catMap`).
 
 ## Main declarations
@@ -41,10 +43,9 @@ endomorphisms (`Dynamics.toralEndomorphism`), including the specialization to Ar
 - `Dynamics.intCastVec`, `Dynamics.intLatticeSubgroup`, `Dynamics.FlatTorus`,
   `Dynamics.flatTorusQuotient`, `Dynamics.flatTorusAddEquivUnitAddTorus`,
   `Dynamics.flatTorusContinuousAddEquivUnitAddTorus`, `Dynamics.flatTorusHaarMeasure`,
-  `Dynamics.measurePreserving_flatTorusContinuousAddEquivUnitAddTorus`: integer lattice in
-  $\mathbb{R}^n$, flat torus quotient normed additive group, canonical projection, additive and
-  topological group isomorphisms to `UnitAddTorus (Fin n)`, and normalized Haar probability measure
-  bridged to product Haar `volume`.
+  `Dynamics.measurePreserving_flatTorusContinuousAddEquivUnitAddTorus`: canonical torus aliases
+  onto `Dynamics.EuclideanTorus`, normalized Haar probability measure, and measure-preserving
+  bridge to product Haar `volume`.
 - `Dynamics.dimH_image_flatTorusQuotient`, `Dynamics.dimH_preimage_flatTorusQuotient`,
   `Dynamics.dimH_flatTorus`, `Dynamics.isFullDimensionSpaceMeasure_flatTorusHaarMeasure`,
   `Dynamics.measureHausdorffDim_flatTorusHaarMeasure`: Hausdorff dimension preservation under the
@@ -57,7 +58,7 @@ endomorphisms (`Dynamics.toralEndomorphism`), including the specialization to Ar
   specialization to `TauCeti.catMap`.
 -/
 
-@[expose] public section
+public section
 
 section MeasureHausdorffDimension
 
@@ -70,7 +71,7 @@ variable {X : Type*} [EMetricSpace X] [MeasurableSpace X]
 
 /-- The Hausdorff dimension of a measure $\mu$ on an extended metric measurable space $X$, defined
 as $\inf\{\dim_H(B) \mid B \subseteq X \text{ measurable},\; \mu(B) = 1\}$ in $[0, \infty]$. -/
-noncomputable def measureHausdorffDim (μ : Measure X) : ℝ≥0∞ :=
+@[expose] noncomputable def measureHausdorffDim (μ : Measure X) : ℝ≥0∞ :=
   ⨅ (B : Set X) (_ : MeasurableSet B) (_ : μ B = 1), dimH B
 
 /-- Definitional expansion of `MeasureTheory.measureHausdorffDim` as an indexed infimum over
@@ -86,7 +87,7 @@ theorem measureHausdorffDim_eq_sInf (μ : Measure X) :
 
 /-- Predicate asserting that $\mu$ is a full-dimension probability measure concentrated on $K$,
 meaning $\mu$ is a probability measure with $\mu(K^c) = 0$ and $\dim(\mu) = \dim_H(K)$. -/
-def IsFullDimensionMeasure (μ : Measure X) (K : Set X) : Prop :=
+@[expose] def IsFullDimensionMeasure (μ : Measure X) (K : Set X) : Prop :=
   IsProbabilityMeasure μ ∧ μ Kᶜ = 0 ∧ measureHausdorffDim μ = dimH K
 
 /-- Definitional equality for `MeasureTheory.IsFullDimensionMeasure`. -/
@@ -102,7 +103,7 @@ normalization, vanishing complement measure, and equality of Hausdorff dimension
 
 /-- Predicate asserting that $\mu$ is a full-dimension probability measure on the ambient space
 $X$, meaning $\mu$ is a probability measure with $\dim(\mu) = \dim_H(X)$. -/
-def IsFullDimensionSpaceMeasure (μ : Measure X) : Prop :=
+@[expose] def IsFullDimensionSpaceMeasure (μ : Measure X) : Prop :=
   IsProbabilityMeasure μ ∧ measureHausdorffDim μ = dimH (Set.univ : Set X)
 
 /-- Definitional equality for `MeasureTheory.IsFullDimensionSpaceMeasure`. -/
@@ -124,7 +125,7 @@ together with $\dim(\mu) = \dim_H(X)$. -/
 
 /-- Predicate asserting that $\mu$ assigns constant Hausdorff dimension $\delta$ to every
 measurable subset $B \subseteq K$ of strictly positive $\mu$-measure. -/
-def HasConstantMeasureDim (μ : Measure X) (K : Set X) (δ : ℝ≥0∞) : Prop :=
+@[expose] def HasConstantMeasureDim (μ : Measure X) (K : Set X) (δ : ℝ≥0∞) : Prop :=
   ∀ B : Set X, MeasurableSet B → B ⊆ K → 0 < μ B → dimH B = δ
 
 /-- Definitional equality for `MeasureTheory.HasConstantMeasureDim`. -/
@@ -140,7 +141,7 @@ measurable subsets $B \subseteq K$ with $0 < \mu(B)$. -/
 
 /-- Property (P) on $K$: every measurable subset $B \subseteq K$ with $0 < \mu(B)$ has Hausdorff
 dimension equal to $\dim_H(K)$. -/
-def HasConstantPositiveMeasureDim (μ : Measure X) (K : Set X) : Prop :=
+@[expose] def HasConstantPositiveMeasureDim (μ : Measure X) (K : Set X) : Prop :=
   HasConstantMeasureDim μ K (dimH K)
 
 /-- Definitional equality for `MeasureTheory.HasConstantPositiveMeasureDim`. -/
@@ -273,10 +274,9 @@ open scoped ENNReal NNReal Topology Matrix
 namespace Dynamics
 
 /-- The canonical additive group homomorphism $\iota_n : \mathbb{Z}^n \to \mathbb{R}^n$ embedding
-integer tuples into $n$-dimensional Euclidean space. -/
-noncomputable def intCastVec (n : ℕ) : (Fin n → ℤ) →+ EuclideanSpace ℝ (Fin n) :=
-  ⟨⟨fun m ↦ (WithLp.equiv 2 (Fin n → ℝ)).symm (fun i ↦ (m i : ℝ)), by ext i; simp⟩,
-   fun x y ↦ by ext i; simp⟩
+integer tuples into $n$-dimensional Euclidean space, aliased to `Dynamics.euclideanIntCastHom`. -/
+abbrev intCastVec (n : ℕ) : (Fin n → ℤ) →+ EuclideanSpace ℝ (Fin n) :=
+  euclideanIntCastHom n
 
 /-- Definitional formula for `Dynamics.intCastVec`. -/
 theorem intCastVec_def (n : ℕ) :
@@ -290,9 +290,9 @@ theorem intCastVec_def (n : ℕ) :
     (intCastVec n m).ofLp i = (m i : ℝ) := rfl
 
 /-- The integer lattice $\mathbb{Z}^n$ viewed as an additive subgroup of $n$-dimensional Euclidean
-space $\mathbb{R}^n$. -/
-noncomputable def intLatticeSubgroup (n : ℕ) : AddSubgroup (EuclideanSpace ℝ (Fin n)) :=
-  (intCastVec n).range
+space $\mathbb{R}^n$, aliased to `Dynamics.euclideanIntLattice`. -/
+abbrev intLatticeSubgroup (n : ℕ) : AddSubgroup (EuclideanSpace ℝ (Fin n)) :=
+  euclideanIntLattice n
 
 /-- Definitional characterization of `Dynamics.intLatticeSubgroup` as the range of
 `Dynamics.intCastVec`. -/
@@ -300,70 +300,30 @@ theorem intLatticeSubgroup_def (n : ℕ) : intLatticeSubgroup n = (intCastVec n)
 
 /-- A vector $x \in \mathbb{R}^n$ belongs to `Dynamics.intLatticeSubgroup` if and only if it is the
 image of an integer vector $m \in \mathbb{Z}^n$ under `Dynamics.intCastVec`. -/
-@[simp, grind =] theorem mem_intLatticeSubgroup_iff {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} :
+@[grind =] theorem mem_intLatticeSubgroup_iff {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} :
     x ∈ intLatticeSubgroup n ↔ ∃ m : Fin n → ℤ, intCastVec n m = x := Iff.rfl
 
 /-- Every nonzero integer tuple $m \in \mathbb{Z}^n$ embeds into $\mathbb{R}^n$ with Euclidean norm
 at least $1$. -/
 theorem norm_intCastVec_ge_one_of_ne_zero {n : ℕ} {m : Fin n → ℤ} (hm : m ≠ 0) :
-    1 ≤ ‖intCastVec n m‖ := by
-  obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := Function.ne_iff.mp hm
-  have h1 : (1 : ℝ) ≤ |(m i : ℝ)| := by exact_mod_cast Int.one_le_abs hi
-  exact h1.trans (by simpa [Real.norm_eq_abs, intCastVec] using
-    PiLp.norm_apply_le (intCastVec n m) i)
+    1 ≤ ‖intCastVec n m‖ :=
+  one_le_norm_of_mem_euclideanIntLattice_ne_zero ⟨m, rfl⟩ fun h ↦
+    hm (injective_euclideanIntCastHom n (h.trans (map_zero _).symm))
 
 /-- Every nonzero element of the integer lattice subgroup $\mathbb{Z}^n \le \mathbb{R}^n$ has
 Euclidean norm at least $1$. -/
 theorem norm_ge_one_of_mem_intLatticeSubgroup {n : ℕ} {v : EuclideanSpace ℝ (Fin n)}
-    (hv : v ∈ intLatticeSubgroup n) (hv0 : v ≠ 0) : 1 ≤ ‖v‖ := by
-  rcases mem_intLatticeSubgroup_iff.mp hv with ⟨m, rfl⟩
-  exact norm_intCastVec_ge_one_of_ne_zero fun h ↦ hv0 (h ▸ map_zero _)
+    (hv : v ∈ intLatticeSubgroup n) (hv0 : v ≠ 0) : 1 ≤ ‖v‖ :=
+  one_le_norm_of_mem_euclideanIntLattice_ne_zero hv hv0
 
-/-- The integer lattice subgroup $\mathbb{Z}^n \le \mathbb{R}^n$ is topologically closed in
-Euclidean space. -/
-instance instIsClosedIntLatticeSubgroup (n : ℕ) :
-    IsClosed (intLatticeSubgroup n : Set (EuclideanSpace ℝ (Fin n))) := by
-  rw [← closure_subset_iff_isClosed]
-  intro x hx
-  rcases Metric.mem_closure_iff.mp hx (1 / 2) (by norm_num) with ⟨y, hy, hxy⟩
-  by_cases h_eq : x = y
-  · exact h_eq ▸ hy
-  · have hpos : 0 < min (dist x y) (1 / 2) := lt_min (dist_pos.mpr h_eq) (by norm_num)
-    rcases Metric.mem_closure_iff.mp hx _ hpos with ⟨z, hz, hxz⟩
-    have hzy_ne : z - y ≠ 0 := fun hsub ↦
-      (lt_self_iff_false (dist x z)).mp (by
-        have hzy := sub_eq_zero.mp hsub
-        subst hzy
-        exact hxz.trans_le (min_le_left _ _))
-    have hge : 1 ≤ dist z y := by
-      simpa [dist_eq_norm] using norm_ge_one_of_mem_intLatticeSubgroup
-        ((intLatticeSubgroup n).sub_mem hz hy) hzy_ne
-    have hlt : dist z y < 1 := calc
-      dist z y ≤ dist z x + dist x y := dist_triangle z x y
-      _ = dist x z + dist x y := by rw [dist_comm z x]
-      _ < 1 / 2 + 1 / 2 := add_lt_add (hxz.trans_le (min_le_right _ _)) hxy
-      _ = 1 := by norm_num
-    exact False.elim (not_lt_of_ge hge hlt)
+/-- The $n$-dimensional flat torus $\mathbb{T}^n = \mathbb{R}^n / \mathbb{Z}^n$, aliased to the
+canonical quotient carrier `Dynamics.EuclideanTorus`. -/
+abbrev FlatTorus (n : ℕ) : Type := EuclideanTorus n
 
-/-- The $n$-dimensional flat torus $\mathbb{T}^n = \mathbb{R}^n / \mathbb{Z}^n$, realized as the
-quotient of $n$-dimensional Euclidean space by `Dynamics.intLatticeSubgroup`. -/
-def FlatTorus (n : ℕ) : Type := EuclideanSpace ℝ (Fin n) ⧸ intLatticeSubgroup n
-
-/-- The quotient Euclidean normed additive commutative group structure on `Dynamics.FlatTorus`. -/
-noncomputable instance instNormedAddCommGroupFlatTorus (n : ℕ) :
-    NormedAddCommGroup (FlatTorus n) :=
-  inferInstanceAs (NormedAddCommGroup (EuclideanSpace ℝ (Fin n) ⧸ intLatticeSubgroup n))
-
-/-- The Borel $\sigma$-algebra on `Dynamics.FlatTorus`. -/
-noncomputable instance instMeasurableSpaceFlatTorus (n : ℕ) : MeasurableSpace (FlatTorus n) :=
-  borel (FlatTorus n)
-
-/-- `Dynamics.FlatTorus` equipped with its Borel $\sigma$-algebra is a Borel measurable space. -/
-instance instBorelSpaceFlatTorus (n : ℕ) : BorelSpace (FlatTorus n) := ⟨rfl⟩
-
-/-- The canonical quotient additive group homomorphism $\pi_n : \mathbb{R}^n \to \mathbb{T}^n$. -/
-noncomputable def flatTorusQuotient (n : ℕ) : EuclideanSpace ℝ (Fin n) →+ FlatTorus n :=
-  QuotientAddGroup.mk' (intLatticeSubgroup n)
+/-- The canonical quotient additive group homomorphism $\pi_n : \mathbb{R}^n \to \mathbb{T}^n$,
+aliased to `Dynamics.euclideanTorusMk`. -/
+abbrev flatTorusQuotient (n : ℕ) : EuclideanSpace ℝ (Fin n) →+ FlatTorus n :=
+  euclideanTorusMk n
 
 /-- Definitional equality for `Dynamics.flatTorusQuotient`. -/
 theorem flatTorusQuotient_def (n : ℕ) :
@@ -371,32 +331,23 @@ theorem flatTorusQuotient_def (n : ℕ) :
 
 /-- The canonical quotient projection $\pi_n : \mathbb{R}^n \to \mathbb{T}^n$ is surjective. -/
 theorem flatTorusQuotient_surjective (n : ℕ) : Function.Surjective (flatTorusQuotient n) :=
-  QuotientAddGroup.mk'_surjective (intLatticeSubgroup n)
+  surjective_euclideanTorusMk n
 
 /-- The canonical quotient projection $\pi_n : \mathbb{R}^n \to \mathbb{T}^n$ is an open quotient
 map. -/
 theorem isOpenQuotientMap_flatTorusQuotient (n : ℕ) : IsOpenQuotientMap (flatTorusQuotient n) :=
-  QuotientAddGroup.isOpenQuotientMap_mk
+  isOpenQuotientMap_euclideanTorusMk n
 
 /-- For $n > 0$, the $n$-dimensional flat torus $\mathbb{T}^n$ is nontrivial. -/
-theorem nontrivial_flatTorus_of_pos {n : ℕ} (hn : 0 < n) : Nontrivial (FlatTorus n) := by
-  let v : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
-  refine ⟨⟨flatTorusQuotient n v, 0, fun h ↦ ?_⟩⟩
-  have hmem : v ∈ intLatticeSubgroup n := (QuotientAddGroup.eq_zero_iff v).mp h
-  rcases mem_intLatticeSubgroup_iff.mp hmem with ⟨m, hm⟩
-  have hcoord : (m ⟨0, hn⟩ : ℝ) = 1 / 2 := by
-    simpa [v] using congr_arg (fun w : EuclideanSpace ℝ (Fin n) ↦ w.ofLp ⟨0, hn⟩) hm
-  have hmul : (2 * m ⟨0, hn⟩ : ℤ) = 1 := by
-    exact_mod_cast (by linarith : (2 : ℝ) * m ⟨0, hn⟩ = 1)
-  omega
+theorem nontrivial_flatTorus_of_pos {n : ℕ} (hn : 0 < n) : Nontrivial (FlatTorus n) :=
+  have : NeZero n := ⟨hn.ne'⟩
+  inferInstance
 
 /-- Coordinatewise modulo-$1$ additive homomorphism from $\mathbb{R}^n$ to the product torus
-`UnitAddTorus (Fin n)`. -/
-noncomputable def toUnitAddTorusHom (n : ℕ) :
-    EuclideanSpace ℝ (Fin n) →+ UnitAddTorus (Fin n) where
-  toFun x i := (x.ofLp i : UnitAddCircle)
-  map_zero' := by ext i; simp
-  map_add' x y := by ext i; simp
+`UnitAddTorus (Fin n)`, aliased to `Dynamics.euclideanToUnitAddTorusHom`. -/
+abbrev toUnitAddTorusHom (n : ℕ) :
+    EuclideanSpace ℝ (Fin n) →+ UnitAddTorus (Fin n) :=
+  euclideanToUnitAddTorusHom n
 
 /-- Definitional formula for `Dynamics.toUnitAddTorusHom`. -/
 theorem toUnitAddTorusHom_def (n : ℕ) :
@@ -412,29 +363,19 @@ theorem toUnitAddTorusHom_def (n : ℕ) :
 /-- The kernel of `Dynamics.toUnitAddTorusHom` coincides with the integer lattice subgroup
 $\mathbb{Z}^n \le \mathbb{R}^n$. -/
 theorem ker_toUnitAddTorusHom (n : ℕ) :
-    (toUnitAddTorusHom n).ker = intLatticeSubgroup n := by
-  ext x
-  simp only [AddMonoidHom.mem_ker, mem_intLatticeSubgroup_iff, funext_iff, toUnitAddTorusHom_apply,
-    Pi.zero_apply, AddCircle.coe_eq_zero_iff, zsmul_one]
-  refine ⟨fun h ↦ ⟨fun i ↦ Classical.choose (h i), ?_⟩,
-    fun ⟨m, hm⟩ i ↦ ⟨m i, ?_⟩⟩
-  · ext i
-    simpa [intCastVec] using Classical.choose_spec (h i)
-  · simpa [intCastVec] using congr_arg (fun v : EuclideanSpace ℝ (Fin n) ↦ v.ofLp i) hm
+    (toUnitAddTorusHom n).ker = intLatticeSubgroup n :=
+  ker_euclideanToUnitAddTorusHom n
 
 /-- The coordinatewise modulo-$1$ homomorphism `Dynamics.toUnitAddTorusHom` is surjective. -/
 theorem surjective_toUnitAddTorusHom (n : ℕ) :
-    Function.Surjective (toUnitAddTorusHom n) := fun y ↦ by
-  obtain ⟨x, hx⟩ := TauCeti.UnitAddTorus.surjective_coe y
-  exact ⟨WithLp.toLp 2 x, hx⟩
+    Function.Surjective (toUnitAddTorusHom n) :=
+  surjective_euclideanToUnitAddTorusHom n
 
 /-- The canonical additive group isomorphism between `Dynamics.FlatTorus n` and the product torus
-`UnitAddTorus (Fin n)`. -/
-noncomputable def flatTorusAddEquivUnitAddTorus (n : ℕ) :
+`UnitAddTorus (Fin n)`, aliased to `Dynamics.euclideanTorusAddEquivUnitAddTorus`. -/
+noncomputable abbrev flatTorusAddEquivUnitAddTorus (n : ℕ) :
     FlatTorus n ≃+ UnitAddTorus (Fin n) :=
-  (QuotientAddGroup.quotientAddEquivOfEq (ker_toUnitAddTorusHom n).symm).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective (toUnitAddTorusHom n)
-      (surjective_toUnitAddTorusHom n))
+  euclideanTorusAddEquivUnitAddTorus n
 
 /-- Definitional formula for `Dynamics.flatTorusAddEquivUnitAddTorus`. -/
 theorem flatTorusAddEquivUnitAddTorus_def (n : ℕ) :
@@ -450,32 +391,16 @@ theorem flatTorusAddEquivUnitAddTorus_def (n : ℕ) :
 
 /-- Evaluation of the inverse of `Dynamics.flatTorusAddEquivUnitAddTorus` on
 `Dynamics.toUnitAddTorusHom n x`. -/
-@[simp, grind =] theorem flatTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom (n : ℕ)
+@[grind =] theorem flatTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom (n : ℕ)
     (x : EuclideanSpace ℝ (Fin n)) :
-    (flatTorusAddEquivUnitAddTorus n).symm (toUnitAddTorusHom n x) = flatTorusQuotient n x := by
-  apply (flatTorusAddEquivUnitAddTorus n).injective
-  simp
+    (flatTorusAddEquivUnitAddTorus n).symm (toUnitAddTorusHom n x) = flatTorusQuotient n x :=
+  euclideanTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom n x
 
 /-- The canonical topological additive group isomorphism between `Dynamics.FlatTorus n` and
-`UnitAddTorus (Fin n)`. -/
-noncomputable def flatTorusContinuousAddEquivUnitAddTorus (n : ℕ) :
+`UnitAddTorus (Fin n)`, aliased to `Dynamics.euclideanTorusContinuousAddEquivUnitAddTorus`. -/
+noncomputable abbrev flatTorusContinuousAddEquivUnitAddTorus (n : ℕ) :
     FlatTorus n ≃ₜ+ UnitAddTorus (Fin n) :=
-  { flatTorusAddEquivUnitAddTorus n with
-    continuous_toFun := by
-      rw [(isOpenQuotientMap_flatTorusQuotient n).isQuotientMap.continuous_iff]
-      exact continuous_pi fun i ↦
-        continuous_quotient_mk'.comp (PiLp.continuous_apply 2 (fun _ : Fin n ↦ ℝ) i)
-    continuous_invFun := by
-      rw [TauCeti.UnitAddTorus.isOpenQuotientMap_coe.isQuotientMap.continuous_iff]
-      have heq : (flatTorusAddEquivUnitAddTorus n).invFun ∘
-          (fun (x : Fin n → ℝ) (i : Fin n) ↦ (x i : UnitAddCircle)) =
-          flatTorusQuotient n ∘
-            (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)).symm :=
-        funext fun x ↦ flatTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom n
-          ((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)).symm x)
-      rw [heq]
-      exact (isOpenQuotientMap_flatTorusQuotient n).continuous.comp
-        (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)).symm.continuous }
+  euclideanTorusContinuousAddEquivUnitAddTorus n
 
 /-- Underlying additive equivalence of `Dynamics.flatTorusContinuousAddEquivUnitAddTorus`. -/
 theorem flatTorusContinuousAddEquivUnitAddTorus_def (n : ℕ) :
@@ -490,62 +415,35 @@ theorem flatTorusContinuousAddEquivUnitAddTorus_def (n : ℕ) :
 
 /-- Evaluation of the inverse of `Dynamics.flatTorusContinuousAddEquivUnitAddTorus` on
 `Dynamics.toUnitAddTorusHom n x`. -/
-@[simp, grind =] theorem flatTorusContinuousAddEquivUnitAddTorus_symm_toUnitAddTorusHom (n : ℕ)
+@[grind =] theorem flatTorusContinuousAddEquivUnitAddTorus_symm_toUnitAddTorusHom (n : ℕ)
     (x : EuclideanSpace ℝ (Fin n)) :
     (flatTorusContinuousAddEquivUnitAddTorus n).symm (toUnitAddTorusHom n x) =
       flatTorusQuotient n x :=
-  flatTorusAddEquivUnitAddTorus_symm_toUnitAddTorusHom n x
-
-/-- The $n$-dimensional flat torus $\mathbb{T}^n$ is a compact topological space. -/
-instance instCompactSpaceFlatTorus (n : ℕ) : CompactSpace (FlatTorus n) :=
-  (flatTorusContinuousAddEquivUnitAddTorus n).toHomeomorph.symm.compactSpace
+  euclideanTorusContinuousAddEquivUnitAddTorus_symm_toUnitAddTorusHom n x
 
 /-- The canonical quotient projection $\pi_n : \mathbb{R}^n \to \mathbb{T}^n$ is $1$-Lipschitz. -/
-theorem lipschitzWith_one_flatTorusQuotient (n : ℕ) : LipschitzWith 1 (flatTorusQuotient n) := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  simp only [NNReal.coe_one, one_mul, dist_eq_norm, ← map_sub]
-  exact QuotientAddGroup.norm_mk_le_norm
+theorem lipschitzWith_one_flatTorusQuotient (n : ℕ) : LipschitzWith 1 (flatTorusQuotient n) :=
+  lipschitzWith_one_euclideanTorusMk n
 
 /-- For all $x, y \in \mathbb{R}^n$, the quotient distance on $\mathbb{T}^n$ between $\pi_n(x)$ and
 $\pi_n(y)$ is at most the Euclidean distance $\mathrm{dist}(x, y)$. -/
 theorem dist_flatTorusQuotient_le (n : ℕ) (x y : EuclideanSpace ℝ (Fin n)) :
-    dist (flatTorusQuotient n x) (flatTorusQuotient n y) ≤ dist x y := by
-  simpa using (lipschitzWith_one_flatTorusQuotient n).dist_le_mul x y
+    dist (flatTorusQuotient n x) (flatTorusQuotient n y) ≤ dist x y :=
+  dist_euclideanTorusMk_le n x y
 
 /-- Whenever $\mathrm{dist}(x, y) \le 1/2$ in $\mathbb{R}^n$, the quotient projection $\pi_n$
 preserves the exact distance between $x$ and $y$. -/
 theorem dist_flatTorusQuotient_eq_of_dist_le_half {n : ℕ} {x y : EuclideanSpace ℝ (Fin n)}
     (hxy : dist x y ≤ 1 / 2) :
-    dist (flatTorusQuotient n x) (flatTorusQuotient n y) = dist x y := by
-  refine le_antisymm (dist_flatTorusQuotient_le n x y) ?_
-  rw [dist_eq_norm, dist_eq_norm, ← map_sub]
-  refine QuotientAddGroup.le_norm_iff.mpr fun w hw ↦ ?_
-  have hmem : -w + (x - y) ∈ intLatticeSubgroup n := QuotientAddGroup.eq.mp hw
-  by_cases h0 : -w + (x - y) = 0
-  · have hxy_eq : x - y = w := calc
-      x - y = w + (-w + (x - y)) := by abel
-      _ = w := by rw [h0, add_zero]
-    rw [hxy_eq]
-  · have hm1 : 1 ≤ ‖-w + (x - y)‖ := norm_ge_one_of_mem_intLatticeSubgroup hmem h0
-    have hxy' : ‖x - y‖ ≤ 1 / 2 := by simpa [dist_eq_norm] using hxy
-    have htri : ‖-w + (x - y)‖ ≤ ‖w‖ + ‖x - y‖ := by
-      simpa only [norm_neg] using norm_add_le (-w) (x - y)
-    linarith
+    dist (flatTorusQuotient n x) (flatTorusQuotient n y) = dist x y :=
+  dist_euclideanTorusMk_eq_of_dist_le_half hxy
 
 /-- On any Euclidean open ball of radius $r \le 1/4$, the quotient projection $\pi_n$ preserves
 pairwise distances. -/
 theorem isometryOn_flatTorusQuotient_ball {n : ℕ} (c : EuclideanSpace ℝ (Fin n)) {r : ℝ}
     (hr : r ≤ 1 / 4) : ∀ x ∈ Metric.ball c r, ∀ y ∈ Metric.ball c r,
-      dist (flatTorusQuotient n x) (flatTorusQuotient n y) = dist x y := by
-  intro x hx y hy
-  refine dist_flatTorusQuotient_eq_of_dist_le_half ?_
-  have hxc : dist x c < r := Metric.mem_ball.mp hx
-  have hyc : dist y c < r := Metric.mem_ball.mp hy
-  calc
-    dist x y ≤ dist x c + dist c y := dist_triangle x c y
-    _ = dist x c + dist y c := by rw [dist_comm c y]
-    _ ≤ r + r := add_le_add hxc.le hyc.le
-    _ ≤ 1 / 2 := by linarith
+      dist (flatTorusQuotient n x) (flatTorusQuotient n y) = dist x y :=
+  fun _ hx _ hy ↦ dist_euclideanTorusMk_eq_of_mem_ball hr hx hy
 
 /-- The quotient projection $\pi_n : \mathbb{R}^n \to \mathbb{T}^n$ preserves the Hausdorff
 dimension of every subset $E \subseteq \mathbb{R}^n$. -/
@@ -566,15 +464,16 @@ theorem dimH_image_flatTorusQuotient (n : ℕ) (E : Set (EuclideanSpace ℝ (Fin
   rw [dimH_iUnion]
   refine iSup_le fun c ↦ ?_
   set S := E ∩ Metric.ball (c : EuclideanSpace ℝ (Fin n)) (1 / 4)
-  have hiso : Isometry (fun p : S ↦ flatTorusQuotient n p.1) :=
-    Isometry.of_dist_eq fun p q ↦ isometryOn_flatTorusQuotient_ball c.1 le_rfl p.1 p.2.2 q.1 q.2.2
-  have himg : (fun p : S ↦ flatTorusQuotient n p.1) '' (univ : Set S) =
+  have hiso : Isometry (fun p : S ↦ flatTorusQuotient n p.val) :=
+    Isometry.of_dist_eq fun p q ↦
+      isometryOn_flatTorusQuotient_ball c.val le_rfl p.val p.property.2 q.val q.property.2
+  have himg : (fun p : S ↦ flatTorusQuotient n p.val) '' (univ : Set S) =
       flatTorusQuotient n '' S := by ext z; simp [S]
   have hval : (Subtype.val : S → EuclideanSpace ℝ (Fin n)) '' (univ : Set S) = S := by simp
   have hdimS : dimH S = dimH (flatTorusQuotient n '' S) := calc
     dimH S = dimH ((Subtype.val : S → EuclideanSpace ℝ (Fin n)) '' (univ : Set S)) := by
       rw [hval]
-    _ = dimH (univ : Set S) := isometry_subtype_coe.dimH_image _
+    _ = dimH (univ : Set S) := isometry_subtypeVal.dimH_image _
     _ = dimH (flatTorusQuotient n '' S) := by rw [← himg, hiso.dimH_image]
   rw [hdimS]
   exact dimH_mono (image_mono inter_subset_left)
@@ -593,7 +492,7 @@ theorem dimH_preimage_flatTorusQuotient (n : ℕ) (B : Set (FlatTorus n)) :
 
 /-- Normalized Haar probability measure on $\mathbb{T}^n$, defined as the pushforward along
 $\pi_n$ of Lebesgue volume restricted to the unit fundamental cube $(0, 1]^n$. -/
-noncomputable def flatTorusHaarMeasure (n : ℕ) : Measure (FlatTorus n) :=
+@[expose] noncomputable def flatTorusHaarMeasure (n : ℕ) : Measure (FlatTorus n) :=
   (volume.restrict (Set.pi univ fun _ : Fin n ↦ Ioc (0 : ℝ) 1)).map
     (flatTorusQuotient n ∘ (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)).symm)
 
@@ -741,13 +640,11 @@ theorem not_hasConstantPositiveMeasureDim_dirac_flatTorus {n : ℕ} (hn : 0 < n)
   not_hasConstantMeasureDim_dirac_flatTorus hn x (dimH (univ : Set (FlatTorus n)))
 
 /-- The continuous real linear endomorphism $T_{\mathbb{R}} : \mathbb{R}^n \to \mathbb{R}^n$
-induced by an integer matrix $T \in M_n(\mathbb{Z})$. -/
-noncomputable def matrixRealLin {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
+induced by an integer matrix $T \in M_n(\mathbb{Z})$, aliased to
+`Dynamics.euclideanMatrixCLM`. -/
+noncomputable abbrev matrixRealLin {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)
-  e.symm.toContinuousLinearMap.comp
-    ((Matrix.toLin' (T.map (Int.castRingHom ℝ))).toContinuousLinearMap.comp
-      e.toContinuousLinearMap)
+  euclideanMatrixCLM T
 
 /-- Definitional formula for `Dynamics.matrixRealLin`. -/
 theorem matrixRealLin_def {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
@@ -755,7 +652,9 @@ theorem matrixRealLin_def {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
       let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)
       e.symm.toContinuousLinearMap.comp
         ((Matrix.toLin' (T.map (Int.castRingHom ℝ))).toContinuousLinearMap.comp
-          e.toContinuousLinearMap) := rfl
+          e.toContinuousLinearMap) := by
+  ext x i
+  rfl
 
 /-- Coordinate representation (`WithLp.ofLp`) of `Dynamics.matrixRealLin T x` via matrix-vector
 multiplication by the real cast of $T$. -/
@@ -764,15 +663,10 @@ multiplication by the real cast of $T$. -/
     (matrixRealLin T x).ofLp = (T.map (Int.castRingHom ℝ)).mulVec x.ofLp := rfl
 
 /-- The toral endomorphism $\bar{T} : \mathbb{T}^n \to+ \mathbb{T}^n$ descended from an integer
-matrix $T \in M_n(\mathbb{Z})$. -/
-noncomputable def toralEndomorphism {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
+matrix $T \in M_n(\mathbb{Z})$, aliased to `Dynamics.toralEndo`. -/
+noncomputable abbrev toralEndomorphism {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
     FlatTorus n →+ FlatTorus n :=
-  QuotientAddGroup.map (intLatticeSubgroup n) (intLatticeSubgroup n)
-    (matrixRealLin T).toAddMonoidHom fun _ hv ↦ by
-      rcases mem_intLatticeSubgroup_iff.mp hv with ⟨m, rfl⟩
-      refine mem_intLatticeSubgroup_iff.mpr ⟨T.mulVec m, ?_⟩
-      ext i
-      simp [matrixRealLin, intCastVec, Matrix.mulVec, dotProduct]
+  toralEndo T
 
 /-- Definitional characterization of `Dynamics.toralEndomorphism` via `QuotientAddGroup.map`. -/
 theorem toralEndomorphism_def {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
@@ -782,7 +676,10 @@ theorem toralEndomorphism_def {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
           rcases mem_intLatticeSubgroup_iff.mp hv with ⟨m, rfl⟩
           refine mem_intLatticeSubgroup_iff.mpr ⟨T.mulVec m, ?_⟩
           ext i
-          simp [matrixRealLin, intCastVec, Matrix.mulVec, dotProduct]) := rfl
+          simp [matrixRealLin, intCastVec, Matrix.mulVec, dotProduct]) := by
+  refine AddMonoidHom.ext fun z ↦ ?_
+  obtain ⟨x, rfl⟩ := flatTorusQuotient_surjective n z
+  rfl
 
 /-- Intertwining identity $\bar{T}(\pi_n(x)) = \pi_n(T_{\mathbb{R}}(x))$ for the toral endomorphism
 induced by $T \in M_n(\mathbb{Z})$. -/
@@ -793,35 +690,20 @@ theorem toralEndomorphism_flatTorusQuotient {n : ℕ} (T : Matrix (Fin n) (Fin n
 
 /-- The identity matrix $1 \in M_n(\mathbb{Z})$ induces the identity additive group homomorphism on
 `Dynamics.FlatTorus n`. -/
-@[simp] theorem toralEndomorphism_one (n : ℕ) :
-    toralEndomorphism (1 : Matrix (Fin n) (Fin n) ℤ) = AddMonoidHom.id (FlatTorus n) := by
-  ext z
-  obtain ⟨x, rfl⟩ := flatTorusQuotient_surjective n z
-  rw [toralEndomorphism_flatTorusQuotient, AddMonoidHom.id_apply]
-  congr 1
-  apply WithLp.ofLp_injective
-  simp [ofLp_matrixRealLin]
+theorem toralEndomorphism_one (n : ℕ) :
+    toralEndomorphism (1 : Matrix (Fin n) (Fin n) ℤ) = AddMonoidHom.id (FlatTorus n) :=
+  toralEndo_one
 
 /-- Matrix multiplication of integer matrices $T, S \in M_n(\mathbb{Z})$ corresponds to composition
 of their induced toral endomorphisms on $\mathbb{T}^n$. -/
 theorem toralEndomorphism_mul {n : ℕ} (T S : Matrix (Fin n) (Fin n) ℤ) :
-    toralEndomorphism (T * S) = (toralEndomorphism T).comp (toralEndomorphism S) := by
-  ext z
-  obtain ⟨x, rfl⟩ := flatTorusQuotient_surjective n z
-  simp only [AddMonoidHom.comp_apply, toralEndomorphism_flatTorusQuotient]
-  congr 1
-  apply WithLp.ofLp_injective
-  have hmap : (T * S).map (Int.castRingHom ℝ) =
-      T.map (Int.castRingHom ℝ) * S.map (Int.castRingHom ℝ) := by
-    ext i j
-    exact RingHom.map_matrix_mul T S i j (Int.castRingHom ℝ)
-  rw [ofLp_matrixRealLin, ofLp_matrixRealLin, ofLp_matrixRealLin, hmap, Matrix.mulVec_mulVec]
+    toralEndomorphism (T * S) = (toralEndomorphism T).comp (toralEndomorphism S) :=
+  toralEndo_mul T S
 
 /-- Every integer toral endomorphism $\bar{T} : \mathbb{T}^n \to \mathbb{T}^n$ is continuous. -/
 @[fun_prop] theorem continuous_toralEndomorphism {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) :
     Continuous (toralEndomorphism T) :=
-  (isOpenQuotientMap_flatTorusQuotient n).isQuotientMap.continuous_iff.mpr <|
-    (lipschitzWith_one_flatTorusQuotient n).continuous.comp (matrixRealLin T).continuous
+  continuous_toralEndo T
 
 /-- Every integer toral endomorphism $\bar{T} : \mathbb{T}^n \to \mathbb{T}^n$ is Borel
 measurable. -/
@@ -830,7 +712,8 @@ measurable. -/
 
 /-- The continuous real linear equivalence $T_{\mathbb{R}} : \mathbb{R}^n \simeq_L \mathbb{R}^n$
 induced by a nonsingular integer matrix $T \in M_n(\mathbb{Z})$ with $\det(T) \ne 0$. -/
-noncomputable def matrixRealEquiv {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hT : T.det ≠ 0) :
+@[expose] noncomputable def matrixRealEquiv {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ)
+    (hT : T.det ≠ 0) :
     EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
   let eLp := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)
   have hdetEq : (T.map (Int.castRingHom ℝ)).det = (T.det : ℝ) := by
@@ -846,7 +729,9 @@ noncomputable def matrixRealEquiv {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hT
 /-- Underlying continuous linear map of `Dynamics.matrixRealEquiv` coincides with
 `Dynamics.matrixRealLin`. -/
 theorem matrixRealEquiv_def {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hT : T.det ≠ 0) :
-    (matrixRealEquiv T hT).toContinuousLinearMap = matrixRealLin T := rfl
+    (matrixRealEquiv T hT).toContinuousLinearMap = matrixRealLin T := by
+  ext x i
+  rfl
 
 /-- Evaluation of `Dynamics.matrixRealEquiv` agrees with `Dynamics.matrixRealLin`. -/
 @[simp, grind =] theorem matrixRealEquiv_apply {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ)
@@ -920,7 +805,7 @@ lift `Dynamics.matrixRealLin` of Arnold's cat matrix `TauCeti.catMap` on $\mathb
 theorem ofLp_matrixRealLin_catMap (x : EuclideanSpace ℝ (Fin 2)) :
     (matrixRealLin TauCeti.catMap x).ofLp = ![2 * x.ofLp 0 + x.ofLp 1, x.ofLp 0 + x.ofLp 1] := by
   ext i
-  fin_cases i <;> simp [ofLp_matrixRealLin, TauCeti.catMap_def, Matrix.mulVec, dotProduct]
+  fin_cases i <;> simp [TauCeti.catMap_def, Matrix.mulVec, dotProduct]
 
 end Dynamics
 

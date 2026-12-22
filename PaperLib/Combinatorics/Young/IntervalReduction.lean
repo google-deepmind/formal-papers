@@ -33,6 +33,11 @@ Watanabe's removal operator `SymplecticTableau.remFinset` and reduction operator
   for `(redFinset u).card + u.card`.
 - `SymplecticTableau.remFinset_union_Icc`, `SymplecticTableau.redFinset_union_Icc`: closed-form
   removal and reduction formulas on `u ∪ Icc L R`.
+
+## References
+
+* Olga Azenhas, *The inverse reduction map of a symplectic column by decreasing the rank by
+  one*, arXiv:2607.25976 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

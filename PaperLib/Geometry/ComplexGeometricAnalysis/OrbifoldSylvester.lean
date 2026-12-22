@@ -42,12 +42,12 @@ abbrev BinPoly (R : Type*) [CommRing R] : Type _ := MvPolynomial (Fin 2) R
 
 /-- Exponent vector `(i, r - i)` of the `i`-th degree-`r` binary monomial `u₀^i u₁^(r - i)`. -/
 noncomputable def binMonom (r : ℕ) (i : Fin (r + 1)) : Fin 2 →₀ ℕ :=
-  Finsupp.single 0 i.1 + Finsupp.single 1 (r - i.1)
+  Finsupp.single 0 i.val + Finsupp.single 1 (r - i.val)
 
-@[simp] theorem binMonom_zero (r : ℕ) (i : Fin (r + 1)) : binMonom r i 0 = i.1 := by
+@[simp] theorem binMonom_zero (r : ℕ) (i : Fin (r + 1)) : binMonom r i 0 = i.val := by
   simp [binMonom]
 
-@[simp] theorem binMonom_one (r : ℕ) (i : Fin (r + 1)) : binMonom r i 1 = r - i.1 := by
+@[simp] theorem binMonom_one (r : ℕ) (i : Fin (r + 1)) : binMonom r i 1 = r - i.val := by
   simp [binMonom]
 
 theorem binMonom_sum (r : ℕ) (i : Fin (r + 1)) : binMonom r i 0 + binMonom r i 1 = r := by
@@ -124,20 +124,21 @@ theorem binPoly_as_binMonom_sum {R : Type*} [CommRing R] {r : ℕ} {P : BinPoly 
     (hP : P.IsHomogeneous r) :
     P = ∑ i : Fin (r + 1),
       MvPolynomial.C (P.coeff (binMonom r i)) *
-        (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1)) := by
+        (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val)) := by
   ext e
   rw [MvPolynomial.coeff_sum]
   have hterm : ∀ i : Fin (r + 1),
       (MvPolynomial.C (P.coeff (binMonom r i)) *
-        (MvPolynomial.X (0 : Fin 2) ^ i.1 * MvPolynomial.X (1 : Fin 2) ^ (r - i.1))).coeff e =
+        (MvPolynomial.X (0 : Fin 2) ^ i.val * MvPolynomial.X (1 : Fin 2) ^ (r - i.val))).coeff e =
       if binMonom r i = e then P.coeff (binMonom r i) else 0 := by
     intro i
     have hmon : MvPolynomial.C (P.coeff (binMonom r i)) *
-        (MvPolynomial.X (0 : Fin 2) ^ i.1 * MvPolynomial.X (1 : Fin 2) ^ (r - i.1)) =
+        (MvPolynomial.X (0 : Fin 2) ^ i.val * MvPolynomial.X (1 : Fin 2) ^ (r - i.val)) =
         MvPolynomial.monomial (binMonom r i) (P.coeff (binMonom r i)) := by
       rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
         Fin.prod_univ_two, binMonom_zero, binMonom_one]
     rw [hmon, MvPolynomial.coeff_monomial]
+    exact if_congr eq_comm rfl rfl
   rw [Finset.sum_congr rfl fun i _ ↦ hterm i]
   by_cases hsum : e 0 + e 1 = r
   · let i₀ : Fin (r + 1) := ⟨e 0, by omega⟩
@@ -192,7 +193,7 @@ theorem pderiv_one_binSubst {R : Type*} [CommRing R] (G : Matrix (Fin 2) (Fin 2)
 noncomputable def symMat {R : Type*} [CommRing R] (r : ℕ) (G : Matrix (Fin 2) (Fin 2) R) :
     Matrix (Fin (r + 1)) (Fin (r + 1)) R :=
   Matrix.of fun i j ↦
-    (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff (binMonom r j)
+    (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff (binMonom r j)
 
 theorem coeff_binSubst_of_isHomogeneous {R : Type*} [CommRing R] (G : Matrix (Fin 2) (Fin 2) R)
     {r : ℕ} {P : BinPoly R} (hP : P.IsHomogeneous r) (j : Fin (r + 1)) :
@@ -206,12 +207,13 @@ theorem coeff_binSubst_of_isHomogeneous {R : Type*} [CommRing R] (G : Matrix (Fi
 theorem symMat_mul {R : Type*} [CommRing R] (r : ℕ) (G₁ G₂ : Matrix (Fin 2) (Fin 2) R) :
     symMat r (G₁ * G₂) = symMat r G₁ * symMat r G₂ := by
   ext i j
-  change (binSubst (G₁ * G₂) (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+  change (binSubst (G₁ * G₂) (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r j) = ∑ k : Fin (r + 1), symMat r G₁ i k * symMat r G₂ k j
-  have hhom : (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1) : BinPoly R).IsHomogeneous r :=
+  have hhom : (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r -
+      i.val) : BinPoly R).IsHomogeneous r :=
     by
-    have h0 := (MvPolynomial.isHomogeneous_X R (0 : Fin 2)).pow i.1
-    have h1 := (MvPolynomial.isHomogeneous_X R (1 : Fin 2)).pow (r - i.1)
+    have h0 := (MvPolynomial.isHomogeneous_X R (0 : Fin 2)).pow i.val
+    have h1 := (MvPolynomial.isHomogeneous_X R (1 : Fin 2)).pow (r - i.val)
     have hmul := h0.mul h1
     rwa [one_mul, one_mul, Nat.add_sub_of_le (by omega)] at hmul
   rw [← binSubst_comp, coeff_binSubst_of_isHomogeneous G₂ (binSubst_isHomogeneous G₁ hhom) j]
@@ -220,78 +222,78 @@ theorem symMat_mul {R : Type*} [CommRing R] (r : ℕ) (G₁ G₂ : Matrix (Fin 2
 theorem symMat_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (r : ℕ)
     (G : Matrix (Fin 2) (Fin 2) R) : (symMat r G).map φ = symMat r (G.map φ) := by
   ext i j
-  change φ ((binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+  change φ ((binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r j)) =
-    (binSubst (G.map φ) (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+    (binSubst (G.map φ) (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r j)
   rw [← MvPolynomial.coeff_map]
   congr 1
   simp
 
 private lemma sum_fin_val_eq (r : ℕ) :
-    ∑ i : Fin (r + 1), i.1 = r * (r + 1) / 2 := by
+    ∑ i : Fin (r + 1), i.val = r * (r + 1) / 2 := by
   rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) (r + 1), Finset.sum_range_id,
     Nat.add_sub_cancel]
   rw [mul_comm]
 
 private lemma sum_fin_sub_eq (r : ℕ) :
-    ∑ i : Fin (r + 1), (r - i.1) = r * (r + 1) / 2 := by
+    ∑ i : Fin (r + 1), (r - i.val) = r * (r + 1) / 2 := by
   let revEquiv : Fin (r + 1) ≃ Fin (r + 1) :=
     ⟨Fin.rev, Fin.rev, Fin.rev_rev, Fin.rev_rev⟩
-  have hrev : ∑ i : Fin (r + 1), (r - i.1) = ∑ i : Fin (r + 1), (revEquiv i).1 :=
+  have hrev : ∑ i : Fin (r + 1), (r - i.val) = ∑ i : Fin (r + 1), (revEquiv i).val :=
     Finset.sum_congr rfl fun i _ ↦ by simp [revEquiv, Fin.val_rev]
-  rw [hrev, Equiv.sum_comp revEquiv (fun i : Fin (r + 1) ↦ i.1), sum_fin_val_eq]
+  rw [hrev, Equiv.sum_comp revEquiv (fun i : Fin (r + 1) ↦ i.val), sum_fin_val_eq]
 
 private lemma det_symMat_of_lower {R : Type*} [CommRing R] (r : ℕ)
     {G : Matrix (Fin 2) (Fin 2) R} (h01 : G 0 1 = 0) :
     (symMat r G).det = G.det ^ (r * (r + 1) / 2) := by
   have hpoly : ∀ i : Fin (r + 1),
-      binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1)) =
-        (MvPolynomial.C (G 0 0) * MvPolynomial.X 0) ^ i.1 *
+      binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val)) =
+        (MvPolynomial.C (G 0 0) * MvPolynomial.X 0) ^ i.val *
           (MvPolynomial.C (G 1 0) * MvPolynomial.X 0 +
-            MvPolynomial.C (G 1 1) * MvPolynomial.X 1) ^ (r - i.1) := fun i ↦ by
+            MvPolynomial.C (G 1 1) * MvPolynomial.X 1) ^ (r - i.val) := fun i ↦ by
     simp [h01]
   have htri : (symMat r G).IsUpperTriangular := by
     intro i j hji
-    change (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+    change (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r j) = 0
     rw [hpoly i, mul_pow, ← map_pow, mul_assoc, MvPolynomial.coeff_C_mul]
-    have hX : (MvPolynomial.X (0 : Fin 2) ^ i.1 *
+    have hX : (MvPolynomial.X (0 : Fin 2) ^ i.val *
         (MvPolynomial.C (G 1 0) * MvPolynomial.X 0 +
-          MvPolynomial.C (G 1 1) * MvPolynomial.X 1) ^ (r - i.1)).coeff (binMonom r j) = 0 := by
-      have hmon : (MvPolynomial.X (0 : Fin 2) : BinPoly R) ^ i.1 =
-          MvPolynomial.monomial (Finsupp.single 0 i.1) 1 := by
+          MvPolynomial.C (G 1 1) * MvPolynomial.X 1) ^ (r - i.val)).coeff (binMonom r j) = 0 := by
+      have hmon : (MvPolynomial.X (0 : Fin 2) : BinPoly R) ^ i.val =
+          MvPolynomial.monomial (Finsupp.single 0 i.val) 1 := by
         rw [MvPolynomial.monomial_eq, map_one, one_mul,
           Finsupp.prod_single_index (h := fun a b ↦ (MvPolynomial.X a : BinPoly R) ^ b)
             (pow_zero _)]
       rw [hmon, MvPolynomial.coeff_monomial_mul']
-      have hnotle : ¬ Finsupp.single (0 : Fin 2) i.1 ≤ binMonom r j := by
+      have hnotle : ¬ Finsupp.single (0 : Fin 2) i.val ≤ binMonom r j := by
         intro hle; have := hle 0; simp only [Finsupp.single_eq_same, binMonom_zero] at this
         exact absurd this (not_le.mpr hji)
       simp only [hnotle, ↓reduceIte]
     rw [hX, mul_zero]
-  have hdiag : ∀ i : Fin (r + 1), symMat r G i i = G 0 0 ^ i.1 * G 1 1 ^ (r - i.1) := by
+  have hdiag : ∀ i : Fin (r + 1), symMat r G i i = G 0 0 ^ i.val * G 1 1 ^ (r - i.val) := by
     intro i
-    change (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+    change (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r i) = _
     rw [hpoly i, mul_pow, ← map_pow, mul_assoc, MvPolynomial.coeff_C_mul]
     congr 1
-    have hmon : (MvPolynomial.X (0 : Fin 2) : BinPoly R) ^ i.1 =
-        MvPolynomial.monomial (Finsupp.single 0 i.1) 1 := by
+    have hmon : (MvPolynomial.X (0 : Fin 2) : BinPoly R) ^ i.val =
+        MvPolynomial.monomial (Finsupp.single 0 i.val) 1 := by
       rw [MvPolynomial.monomial_eq, map_one, one_mul,
         Finsupp.prod_single_index (h := fun a b ↦ (MvPolynomial.X a : BinPoly R) ^ b)
           (pow_zero _)]
     rw [hmon, MvPolynomial.coeff_monomial_mul']
-    have hle : Finsupp.single (0 : Fin 2) i.1 ≤ binMonom r i := by
+    have hle : Finsupp.single (0 : Fin 2) i.val ≤ binMonom r i := by
       intro k; fin_cases k <;> simp
-    have hsub : binMonom r i - Finsupp.single 0 i.1 = Finsupp.single 1 (r - i.1) := by
+    have hsub : binMonom r i - Finsupp.single 0 i.val = Finsupp.single 1 (r - i.val) := by
       ext k; fin_cases k <;> simp
     simp only [hle, ↓reduceIte, one_mul, hsub]
-    generalize r - i.1 = m
+    generalize r - i.val = m
     induction m with
     | zero => simp
     | succ m ihm =>
-      rw [pow_succ', add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      rw [pow_succ', add_mul, AddMonoidAlgebra.coeff_add, add_apply,
         mul_assoc, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_mul',
         mul_assoc, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_mul']
       have h0 : (0 : Fin 2) ∉ (Finsupp.single (1 : Fin 2) (m + 1)).support := by simp
@@ -307,55 +309,55 @@ private lemma det_symMat_of_upper {R : Type*} [CommRing R] (r : ℕ)
     {G : Matrix (Fin 2) (Fin 2) R} (h10 : G 1 0 = 0) :
     (symMat r G).det = G.det ^ (r * (r + 1) / 2) := by
   have hpoly : ∀ i : Fin (r + 1),
-      binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1)) =
+      binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val)) =
         (MvPolynomial.C (G 0 0) * MvPolynomial.X 0 +
-          MvPolynomial.C (G 0 1) * MvPolynomial.X 1) ^ i.1 *
-          (MvPolynomial.C (G 1 1) * MvPolynomial.X 1) ^ (r - i.1) := fun i ↦ by
+          MvPolynomial.C (G 0 1) * MvPolynomial.X 1) ^ i.val *
+          (MvPolynomial.C (G 1 1) * MvPolynomial.X 1) ^ (r - i.val) := fun i ↦ by
     simp [h10]
   have htri : (symMat r G).IsLowerTriangular := by
     intro i j hij
-    change (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+    change (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r j) = 0
     rw [hpoly i, mul_pow, ← map_pow, mul_comm _ (MvPolynomial.C _ * _), mul_assoc,
       MvPolynomial.coeff_C_mul]
-    have hX : (MvPolynomial.X (1 : Fin 2) ^ (r - i.1) *
+    have hX : (MvPolynomial.X (1 : Fin 2) ^ (r - i.val) *
         (MvPolynomial.C (G 0 0) * MvPolynomial.X 0 +
-          MvPolynomial.C (G 0 1) * MvPolynomial.X 1) ^ i.1).coeff (binMonom r j) = 0 := by
-      have hmon : (MvPolynomial.X (1 : Fin 2) : BinPoly R) ^ (r - i.1) =
-          MvPolynomial.monomial (Finsupp.single 1 (r - i.1)) 1 := by
+          MvPolynomial.C (G 0 1) * MvPolynomial.X 1) ^ i.val).coeff (binMonom r j) = 0 := by
+      have hmon : (MvPolynomial.X (1 : Fin 2) : BinPoly R) ^ (r - i.val) =
+          MvPolynomial.monomial (Finsupp.single 1 (r - i.val)) 1 := by
         rw [MvPolynomial.monomial_eq, map_one, one_mul,
           Finsupp.prod_single_index (h := fun a b ↦ (MvPolynomial.X a : BinPoly R) ^ b)
             (pow_zero _)]
       rw [hmon, MvPolynomial.coeff_monomial_mul']
-      have hnotle : ¬ Finsupp.single (1 : Fin 2) (r - i.1) ≤ binMonom r j := by
+      have hnotle : ¬ Finsupp.single (1 : Fin 2) (r - i.val) ≤ binMonom r j := by
         intro hle; have := hle 1; simp only [Finsupp.single_eq_same, binMonom_one] at this
-        have : i.1 < j.1 := hij
+        have : i.val < j.val := hij
         omega
       simp only [hnotle, ↓reduceIte]
     rw [hX, mul_zero]
-  have hdiag : ∀ i : Fin (r + 1), symMat r G i i = G 0 0 ^ i.1 * G 1 1 ^ (r - i.1) := by
+  have hdiag : ∀ i : Fin (r + 1), symMat r G i i = G 0 0 ^ i.val * G 1 1 ^ (r - i.val) := by
     intro i
-    change (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (r - i.1))).coeff
+    change (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (r - i.val))).coeff
       (binMonom r i) = _
     rw [hpoly i, mul_pow, ← map_pow, mul_comm _ (MvPolynomial.C _ * _), mul_assoc,
-      MvPolynomial.coeff_C_mul, mul_comm (G 0 0 ^ i.1)]
+      MvPolynomial.coeff_C_mul, mul_comm (G 0 0 ^ i.val)]
     congr 1
-    have hmon : (MvPolynomial.X (1 : Fin 2) : BinPoly R) ^ (r - i.1) =
-        MvPolynomial.monomial (Finsupp.single 1 (r - i.1)) 1 := by
+    have hmon : (MvPolynomial.X (1 : Fin 2) : BinPoly R) ^ (r - i.val) =
+        MvPolynomial.monomial (Finsupp.single 1 (r - i.val)) 1 := by
       rw [MvPolynomial.monomial_eq, map_one, one_mul,
         Finsupp.prod_single_index (h := fun a b ↦ (MvPolynomial.X a : BinPoly R) ^ b)
           (pow_zero _)]
     rw [hmon, MvPolynomial.coeff_monomial_mul']
-    have hle : Finsupp.single (1 : Fin 2) (r - i.1) ≤ binMonom r i := by
+    have hle : Finsupp.single (1 : Fin 2) (r - i.val) ≤ binMonom r i := by
       intro k; fin_cases k <;> simp
-    have hsub : binMonom r i - Finsupp.single 1 (r - i.1) = Finsupp.single 0 i.1 := by
+    have hsub : binMonom r i - Finsupp.single 1 (r - i.val) = Finsupp.single 0 i.val := by
       ext k; fin_cases k <;> simp
     simp only [hle, ↓reduceIte, one_mul, hsub]
-    generalize i.1 = m
+    generalize i.val = m
     induction m with
     | zero => simp
     | succ m ihm =>
-      rw [pow_succ', add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      rw [pow_succ', add_mul, AddMonoidAlgebra.coeff_add, add_apply,
         mul_assoc, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_mul',
         mul_assoc, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_mul']
       have h0 : (0 : Fin 2) ∈ (Finsupp.single (0 : Fin 2) (m + 1)).support := by simp
@@ -441,10 +443,10 @@ noncomputable def sylvRect {R : Type*} [CommRing R] (n : ℕ) (Q : BinPoly R) :
     Matrix (Fin (n + 1) ⊕ Fin (n + 1)) (Fin (2 * n + 2)) R :=
   Matrix.of fun row c ↦ match row with
     | Sum.inl r =>
-      (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+      (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
         MvPolynomial.pderiv 0 Q).coeff (binMonom (2 * n + 1) c)
     | Sum.inr r =>
-      (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+      (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
         MvPolynomial.pderiv 1 Q).coeff (binMonom (2 * n + 1) c)
 
 /-- Square Sylvester matrix of `(∂₀ Q, ∂₁ Q)` on `Fin (n + 1) ⊕ Fin (n + 1)`. -/
@@ -459,16 +461,16 @@ theorem sylvMat_C_mul {R : Type*} [CommRing R] (n : ℕ) (c : R) (Q : BinPoly R)
   | inl r =>
     simp only [sylvMat, sylvRect, Matrix.submatrix_apply, Matrix.of_apply, id_eq,
       Matrix.smul_apply, smul_eq_mul, MvPolynomial.pderiv_C_mul]
-    rw [show MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+    rw [show MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
         (MvPolynomial.C c * MvPolynomial.pderiv 0 Q) =
-      MvPolynomial.C c * (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+      MvPolynomial.C c * (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
         MvPolynomial.pderiv 0 Q) by ring, MvPolynomial.coeff_C_mul]
   | inr r =>
     simp only [sylvMat, sylvRect, Matrix.submatrix_apply, Matrix.of_apply, id_eq,
       Matrix.smul_apply, smul_eq_mul, MvPolynomial.pderiv_C_mul]
-    rw [show MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+    rw [show MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
         (MvPolynomial.C c * MvPolynomial.pderiv 1 Q) =
-      MvPolynomial.C c * (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+      MvPolynomial.C c * (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
         MvPolynomial.pderiv 1 Q) by ring, MvPolynomial.coeff_C_mul]
 
 theorem det_sylvMat_C_mul {R : Type*} [CommRing R] (n : ℕ) (c : R) (Q : BinPoly R) :
@@ -486,7 +488,7 @@ private lemma pderiv_binPoly_isHomogeneous {R : Type*} [CommRing R] {k : ℕ}
   have hne : Q.coeff (e + Finsupp.single j 1) ≠ 0 := left_ne_zero_of_mul he
   have hd := hQ hne
   rw [fin2_deg_eq_sum] at hd ⊢
-  simp only [Finsupp.add_apply, Finsupp.single_apply] at hd
+  simp only [add_apply, Finsupp.single_apply] at hd
   fin_cases j <;>
     simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceEq, ↓reduceIte, add_zero] at hd <;>
     omega
@@ -502,10 +504,10 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
       scalarBlock (n + 1) (G 0 0) (G 1 0) (G 0 1) (G 1 1) *
         sylvRect n Q * symMat (2 * n + 1) G := by
   have hX_hom : ∀ i : Fin (n + 1),
-      (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) : BinPoly R).IsHomogeneous n := by
+      (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) : BinPoly R).IsHomogeneous n := by
     intro i
-    have h0 := (MvPolynomial.isHomogeneous_X R (0 : Fin 2)).pow i.1
-    have h1 := (MvPolynomial.isHomogeneous_X R (1 : Fin 2)).pow (n - i.1)
+    have h0 := (MvPolynomial.isHomogeneous_X R (0 : Fin 2)).pow i.val
+    have h1 := (MvPolynomial.isHomogeneous_X R (1 : Fin 2)).pow (n - i.val)
     have hmul := h0.mul h1
     rwa [one_mul, one_mul, Nat.add_sub_of_le (by omega)] at hmul
   have hQ0 : (MvPolynomial.pderiv 0 Q).IsHomogeneous (n + 1) :=
@@ -518,7 +520,7 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
   | inl i =>
     have hL : (Matrix.fromBlocks (symMat n G) 0 0 (symMat n G) *
         sylvRect n (binSubst G Q)) (Sum.inl i) j =
-        (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1)) *
+        (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val)) *
           MvPolynomial.pderiv 0 (binSubst G Q)).coeff (binMonom (2 * n + 1) j) := by
       simp only [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.fromBlocks_apply₁₁,
         Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
@@ -530,25 +532,25 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
     have hR : (scalarBlock (n + 1) (G 0 0) (G 1 0) (G 0 1) (G 1 1) *
         sylvRect n Q * symMat (2 * n + 1) G) (Sum.inl i) j =
         (binSubst G (MvPolynomial.C (G 0 0) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) * MvPolynomial.pderiv 0 Q) +
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) * MvPolynomial.pderiv 0 Q) +
           MvPolynomial.C (G 1 0) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 1 Q))).coeff (binMonom (2 * n + 1) j) := by
       have hH : (MvPolynomial.C (G 0 0) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) * MvPolynomial.pderiv 0 Q) +
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) * MvPolynomial.pderiv 0 Q) +
           MvPolynomial.C (G 1 0) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 1 Q)).IsHomogeneous (2 * n + 1) := by
-        have ha : (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+        have ha : (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
             MvPolynomial.pderiv 0 Q).IsHomogeneous (2 * n + 1) := hdeg ▸ (hX_hom i).mul hQ0
-        have hb : (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+        have hb : (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
             MvPolynomial.pderiv 1 Q).IsHomogeneous (2 * n + 1) := hdeg ▸ (hX_hom i).mul hQ1
         have ha' : (MvPolynomial.C (G 0 0) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 0 Q)).IsHomogeneous (2 * n + 1) := by
           simpa only [zero_add] using (MvPolynomial.isHomogeneous_C (Fin 2) (G 0 0)).mul ha
         have hb' : (MvPolynomial.C (G 1 0) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 1 Q)).IsHomogeneous (2 * n + 1) := by
           simpa only [zero_add] using (MvPolynomial.isHomogeneous_C (Fin 2) (G 1 0)).mul hb
         exact ha'.add hb'
@@ -558,7 +560,7 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
       simp only [scalarBlock, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.fromBlocks_apply₁₁,
         Matrix.fromBlocks_apply₁₂, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-        ↓reduceIte, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul]
+        ↓reduceIte, AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul]
       rfl
     rw [hL, hR, pderiv_zero_binSubst]
     congr 1
@@ -567,7 +569,7 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
   | inr i =>
     have hL : (Matrix.fromBlocks (symMat n G) 0 0 (symMat n G) *
         sylvRect n (binSubst G Q)) (Sum.inr i) j =
-        (binSubst G (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1)) *
+        (binSubst G (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val)) *
           MvPolynomial.pderiv 1 (binSubst G Q)).coeff (binMonom (2 * n + 1) j) := by
       simp only [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.fromBlocks_apply₂₁,
         Matrix.fromBlocks_apply₂₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, zero_add]
@@ -579,25 +581,25 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
     have hR : (scalarBlock (n + 1) (G 0 0) (G 1 0) (G 0 1) (G 1 1) *
         sylvRect n Q * symMat (2 * n + 1) G) (Sum.inr i) j =
         (binSubst G (MvPolynomial.C (G 0 1) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) * MvPolynomial.pderiv 0 Q) +
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) * MvPolynomial.pderiv 0 Q) +
           MvPolynomial.C (G 1 1) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 1 Q))).coeff (binMonom (2 * n + 1) j) := by
       have hH : (MvPolynomial.C (G 0 1) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) * MvPolynomial.pderiv 0 Q) +
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) * MvPolynomial.pderiv 0 Q) +
           MvPolynomial.C (G 1 1) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 1 Q)).IsHomogeneous (2 * n + 1) := by
-        have ha : (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+        have ha : (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
             MvPolynomial.pderiv 0 Q).IsHomogeneous (2 * n + 1) := hdeg ▸ (hX_hom i).mul hQ0
-        have hb : (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+        have hb : (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
             MvPolynomial.pderiv 1 Q).IsHomogeneous (2 * n + 1) := hdeg ▸ (hX_hom i).mul hQ1
         have ha' : (MvPolynomial.C (G 0 1) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 0 Q)).IsHomogeneous (2 * n + 1) := by
           simpa only [zero_add] using (MvPolynomial.isHomogeneous_C (Fin 2) (G 0 1)).mul ha
         have hb' : (MvPolynomial.C (G 1 1) *
-            (MvPolynomial.X 0 ^ i.1 * MvPolynomial.X 1 ^ (n - i.1) *
+            (MvPolynomial.X 0 ^ i.val * MvPolynomial.X 1 ^ (n - i.val) *
               MvPolynomial.pderiv 1 Q)).IsHomogeneous (2 * n + 1) := by
           simpa only [zero_add] using (MvPolynomial.isHomogeneous_C (Fin 2) (G 1 1)).mul hb
         exact ha'.add hb'
@@ -607,7 +609,7 @@ private lemma sylvRect_binSubst_eq {R : Type*} [CommRing R] (n : ℕ)
       simp only [scalarBlock, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.fromBlocks_apply₂₁,
         Matrix.fromBlocks_apply₂₂, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-        ↓reduceIte, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul]
+        ↓reduceIte, AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul]
       rfl
     rw [hL, hR, pderiv_one_binSubst]
     congr 1
@@ -642,7 +644,7 @@ private lemma det_fromBlocks_scalar {R : Type*} [CommRing R] (m : ℕ) (a b c d 
   have hblk : ∀ i : Fin m, (M.toSquareBlock grp i).det = a * d - b * c := by
     intro i
     let e : { x : Fin m ⊕ Fin m // grp x = i } ≃ Fin 2 :=
-      { toFun := fun x ↦ match x.1 with | Sum.inl _ => 0 | Sum.inr _ => 1
+      { toFun := fun x ↦ match x.val with | Sum.inl _ => 0 | Sum.inr _ => 1
         invFun := fun k ↦ if k = 0 then ⟨Sum.inl i, rfl⟩ else ⟨Sum.inr i, rfl⟩
         left_inv := fun x ↦ by
           rcases x with ⟨x, hx⟩
@@ -705,19 +707,19 @@ theorem det_sylvMat_binSubst {R : Type*} [CommRing R] [IsDomain R] (n : ℕ)
 private lemma sylvRect_entry_inl {R : Type*} [CommRing R] (n : ℕ) (Q : BinPoly R)
     (r : Fin (n + 1)) (c : Fin (2 * n + 2)) :
     sylvRect n Q (Sum.inl r) c =
-      if h : r.1 ≤ c.1 ∧ c.1 ≤ r.1 + (n + 1) then
-        ((c.1 - r.1 + 1 : ℕ) : R) * Q.coeff (binMonom (n + 2) ⟨c.1 - r.1 + 1, by omega⟩)
+      if h : r.val ≤ c.val ∧ c.val ≤ r.val + (n + 1) then
+        ((c.val - r.val + 1 : ℕ) : R) * Q.coeff (binMonom (n + 2) ⟨c.val - r.val + 1, by omega⟩)
       else 0 := by
-  change (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+  change (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
     MvPolynomial.pderiv 0 Q).coeff (binMonom (2 * n + 1) c) = _
-  have hmon : (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) : BinPoly R) =
+  have hmon : (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) : BinPoly R) =
       MvPolynomial.monomial (binMonom n r) 1 := by
     rw [MvPolynomial.monomial_eq, map_one, one_mul,
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
       binMonom_zero, binMonom_one]
   rw [hmon, MvPolynomial.coeff_monomial_mul']
   have hiff :
-      binMonom n r ≤ binMonom (2 * n + 1) c ↔ r.1 ≤ c.1 ∧ c.1 ≤ r.1 + (n + 1) := by
+      binMonom n r ≤ binMonom (2 * n + 1) c ↔ r.val ≤ c.val ∧ c.val ≤ r.val + (n + 1) := by
     constructor
     · intro hle
       have h0 := hle 0; have h1 := hle 1
@@ -725,12 +727,12 @@ private lemma sylvRect_entry_inl {R : Type*} [CommRing R] (n : ℕ) (Q : BinPoly
     · intro h j; fin_cases j
       · simp only [Fin.zero_eta, binMonom_zero]; omega
       · simp only [Fin.mk_one, binMonom_one]; omega
-  by_cases h : r.1 ≤ c.1 ∧ c.1 ≤ r.1 + (n + 1)
+  by_cases h : r.val ≤ c.val ∧ c.val ≤ r.val + (n + 1)
   · simp only [hiff.mpr h, ↓reduceIte, one_mul, MvPolynomial.coeff_pderiv]
     rw [dite_eq_left_of_eq_true (eq_true h)]
-    have hsub0 : (binMonom (2 * n + 1) c - binMonom n r) 0 = c.1 - r.1 := by simp
+    have hsub0 : (binMonom (2 * n + 1) c - binMonom n r) 0 = c.val - r.val := by simp
     have hadd : (binMonom (2 * n + 1) c - binMonom n r) + Finsupp.single 0 1 =
-        binMonom (n + 2) ⟨c.1 - r.1 + 1, by omega⟩ := by
+        binMonom (n + 2) ⟨c.val - r.val + 1, by omega⟩ := by
       ext j; fin_cases j
       · simp
       · simp; omega
@@ -741,19 +743,19 @@ private lemma sylvRect_entry_inl {R : Type*} [CommRing R] (n : ℕ) (Q : BinPoly
 private lemma sylvRect_entry_inr {R : Type*} [CommRing R] (n : ℕ) (Q : BinPoly R)
     (r : Fin (n + 1)) (c : Fin (2 * n + 2)) :
     sylvRect n Q (Sum.inr r) c =
-      if h : r.1 ≤ c.1 ∧ c.1 ≤ r.1 + (n + 1) then
-        ((n + 2 - (c.1 - r.1) : ℕ) : R) * Q.coeff (binMonom (n + 2) ⟨c.1 - r.1, by omega⟩)
+      if h : r.val ≤ c.val ∧ c.val ≤ r.val + (n + 1) then
+        ((n + 2 - (c.val - r.val) : ℕ) : R) * Q.coeff (binMonom (n + 2) ⟨c.val - r.val, by omega⟩)
       else 0 := by
-  change (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) *
+  change (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) *
     MvPolynomial.pderiv 1 Q).coeff (binMonom (2 * n + 1) c) = _
-  have hmon : (MvPolynomial.X 0 ^ r.1 * MvPolynomial.X 1 ^ (n - r.1) : BinPoly R) =
+  have hmon : (MvPolynomial.X 0 ^ r.val * MvPolynomial.X 1 ^ (n - r.val) : BinPoly R) =
       MvPolynomial.monomial (binMonom n r) 1 := by
     rw [MvPolynomial.monomial_eq, map_one, one_mul,
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
       binMonom_zero, binMonom_one]
   rw [hmon, MvPolynomial.coeff_monomial_mul']
   have hiff :
-      binMonom n r ≤ binMonom (2 * n + 1) c ↔ r.1 ≤ c.1 ∧ c.1 ≤ r.1 + (n + 1) := by
+      binMonom n r ≤ binMonom (2 * n + 1) c ↔ r.val ≤ c.val ∧ c.val ≤ r.val + (n + 1) := by
     constructor
     · intro hle
       have h0 := hle 0; have h1 := hle 1
@@ -761,17 +763,17 @@ private lemma sylvRect_entry_inr {R : Type*} [CommRing R] (n : ℕ) (Q : BinPoly
     · intro h j; fin_cases j
       · simp only [Fin.zero_eta, binMonom_zero]; omega
       · simp only [Fin.mk_one, binMonom_one]; omega
-  by_cases h : r.1 ≤ c.1 ∧ c.1 ≤ r.1 + (n + 1)
+  by_cases h : r.val ≤ c.val ∧ c.val ≤ r.val + (n + 1)
   · simp only [hiff.mpr h, ↓reduceIte, one_mul, MvPolynomial.coeff_pderiv]
     rw [dite_eq_left_of_eq_true (eq_true h)]
-    have hsub1 : (binMonom (2 * n + 1) c - binMonom n r) 1 = n + 1 - (c.1 - r.1) := by
+    have hsub1 : (binMonom (2 * n + 1) c - binMonom n r) 1 = n + 1 - (c.val - r.val) := by
       simp; omega
     have hadd : (binMonom (2 * n + 1) c - binMonom n r) + Finsupp.single 1 1 =
-        binMonom (n + 2) ⟨c.1 - r.1, by omega⟩ := by
+        binMonom (n + 2) ⟨c.val - r.val, by omega⟩ := by
       ext j; fin_cases j
       · simp
       · simp; omega
-    have hcast : ((n + 1 - (c.1 - r.1) : ℕ) : R) + 1 = ((n + 2 - (c.1 - r.1) : ℕ) : R) := by
+    have hcast : ((n + 1 - (c.val - r.val) : ℕ) : R) + 1 = ((n + 2 - (c.val - r.val) : ℕ) : R) := by
       rw [← Nat.cast_succ]; congr 1; omega
     rw [hsub1, hadd, hcast, mul_comm]
   · simp only [mt hiff.mp h, ↓reduceIte]
@@ -872,11 +874,11 @@ theorem binRestrict_coeff (P : SymPoly) (e : Fin 2 →₀ ℕ) :
         · simpa [d2, e3] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
         · simpa [d2, e3] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
         · simp [e3, hd2]
-      rw [hmon, MvPolynomial.coeff_monomial]; simp [hd2_ne]
-    · rw [zero_pow hd2, mul_zero, mul_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      rw [hmon, MvPolynomial.coeff_monomial]; simp [hd2_ne.symm]
+    · rw [zero_pow hd2, mul_zero, mul_zero, AddMonoidAlgebra.coeff_zero, zero_apply]
   · intro hnot
     have hz : P.coeff e3 = 0 := MvPolynomial.notMem_support_iff.mp hnot
-    rw [hz, map_zero, map_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [hz, map_zero, map_zero, AddMonoidAlgebra.coeff_zero, zero_apply]
 
 theorem binRestrict_isHomogeneous {k : ℕ} {P : SymPoly} (hP : P.IsHomogeneous k) :
     (binRestrict P).IsHomogeneous k := by
@@ -924,18 +926,18 @@ theorem binRestrict_binLift (v : Fin 3 → Poly3) {k : ℕ} {B : BinPoly Poly3}
   simp only [map_mul, map_pow, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
     MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow]
   rw [← map_pow, ← map_pow]
-  have hexp : v 2 ^ i.1 * v 2 ^ (k - i.1) = v 2 ^ k := by
+  have hexp : v 2 ^ i.val * v 2 ^ (k - i.val) = v 2 ^ k := by
     rw [← pow_add, Nat.add_sub_of_le (by omega)]
   calc MvPolynomial.C (B.coeff (binMonom k i)) *
-        (MvPolynomial.C (v 2 ^ i.1) * MvPolynomial.X (0 : Fin 2) ^ i.1 *
-          (MvPolynomial.C (v 2 ^ (k - i.1)) * MvPolynomial.X (1 : Fin 2) ^ (k - i.1)))
-      = MvPolynomial.C (v 2 ^ i.1 * v 2 ^ (k - i.1)) *
+        (MvPolynomial.C (v 2 ^ i.val) * MvPolynomial.X (0 : Fin 2) ^ i.val *
+          (MvPolynomial.C (v 2 ^ (k - i.val)) * MvPolynomial.X (1 : Fin 2) ^ (k - i.val)))
+      = MvPolynomial.C (v 2 ^ i.val * v 2 ^ (k - i.val)) *
         (MvPolynomial.C (B.coeff (binMonom k i)) *
-          (MvPolynomial.X (0 : Fin 2) ^ i.1 * MvPolynomial.X (1 : Fin 2) ^ (k - i.1))) := by
+          (MvPolynomial.X (0 : Fin 2) ^ i.val * MvPolynomial.X (1 : Fin 2) ^ (k - i.val))) := by
           rw [map_mul]; ring
     _ = MvPolynomial.C (v 2) ^ k *
         (MvPolynomial.C (B.coeff (binMonom k i)) *
-          (MvPolynomial.X (0 : Fin 2) ^ i.1 * MvPolynomial.X (1 : Fin 2) ^ (k - i.1))) := by
+          (MvPolynomial.X (0 : Fin 2) ^ i.val * MvPolynomial.X (1 : Fin 2) ^ (k - i.val))) := by
           rw [hexp, map_pow]
 
 /-- Koszul lift identity: any `T`-homogeneous `Q` annihilated by `eulerDeriv v` (`v 2 ≠ 0`)
@@ -955,7 +957,7 @@ theorem lift_eq_of_eulerDeriv {v : Fin 3 → Poly3} (hv2 : v 2 ≠ 0) {k : ℕ} 
       · simp [he2]
     rw [← he_eq, ← binRestrict_coeff, map_sub, map_mul, binRestrict_C,
       binRestrict_binLift v (binRestrict_isHomogeneous hQ), sub_self,
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      AddMonoidAlgebra.coeff_zero, zero_apply]
 
 /-- `2 × 2` polynomial transition matrix relating `binRestrict P` and
 `binRestrict (symSubst F.B P)`. -/
@@ -1158,17 +1160,17 @@ theorem frameWeight_le_frameVal_det_sylvMat {a : Fin 3 → ℂ} (F : LinearFrame
   have ht_eq : t = ∑ x : Fin (n + 1) ⊕ Fin (n + 1), frameVal F (M (σ₀ x) x) :=
     hval_prod Finset.univ
   have hcol_sum :
-      ∑ x : Fin (n + 1) ⊕ Fin (n + 1), (sumEquiv n x).1 = (2 * n + 1) * (n + 1) := by
-    rw [Equiv.sum_comp (sumEquiv n) (fun c : Fin (2 * n + 2) ↦ c.1), sum_fin_val_eq (2 * n + 1)]
+      ∑ x : Fin (n + 1) ⊕ Fin (n + 1), (sumEquiv n x).val = (2 * n + 1) * (n + 1) := by
+    rw [Equiv.sum_comp (sumEquiv n) (fun c : Fin (2 * n + 2) ↦ c.val), sum_fin_val_eq (2 * n + 1)]
     have : (2 * n + 1) * (2 * n + 1 + 1) = 2 * ((2 * n + 1) * (n + 1)) := by ring
     omega
   have hrow_idx : ∀ x : Fin (n + 1) ⊕ Fin (n + 1),
       ∃ u : ℕ, u = (match σ₀ x with
-        | Sum.inl r => (sumEquiv n x).1 - r.1 + 1
-        | Sum.inr r => (sumEquiv n x).1 - r.1) ∧
+        | Sum.inl r => (sumEquiv n x).val - r.val + 1
+        | Sum.inr r => (sumEquiv n x).val - r.val) ∧
         (match σ₀ x with
-          | Sum.inl r => r.1 ≤ (sumEquiv n x).1
-          | Sum.inr r => r.1 ≤ (sumEquiv n x).1) ∧
+          | Sum.inl r => r.val ≤ (sumEquiv n x).val
+          | Sum.inr r => r.val ≤ (sumEquiv n x).val) ∧
         frameWeight F d (n + 2) P + 3 * ((n + 2 : ℕ) : ℤ) - 3 * (u : ℤ) ≤
           (d : ℤ) * (frameVal F (M (σ₀ x) x) : ℤ) := by
     intro x
@@ -1178,10 +1180,10 @@ theorem frameWeight_le_frameVal_det_sylvMat {a : Fin 3 → ℂ} (F : LinearFrame
       have hne' : sylvRect n Q (Sum.inl r) (sumEquiv n x) ≠ 0 := by
         simpa [M, sylvMat, hσ] using hne_x
       rw [sylvRect_entry_inl] at hne'
-      have hcond : r.1 ≤ (sumEquiv n x).1 ∧ (sumEquiv n x).1 ≤ r.1 + (n + 1) := by
+      have hcond : r.val ≤ (sumEquiv n x).val ∧ (sumEquiv n x).val ≤ r.val + (n + 1) := by
         by_contra hnot; simp only [hnot, ↓reduceDIte] at hne'; exact hne' rfl
       rw [dite_eq_left_of_eq_true (eq_true hcond)] at hne'
-      let u := (sumEquiv n x).1 - r.1 + 1
+      let u := (sumEquiv n x).val - r.val + 1
       let e3 : Fin 3 →₀ ℕ := Finsupp.single 0 u + Finsupp.single 1 (n + 2 - u)
       have hcoef_eq : Q.coeff (binMonom (n + 2) ⟨u, by omega⟩) = (symSubst F.B P).coeff e3 := by
         dsimp only [Q]; rw [binRestrict_coeff]; simp [e3]
@@ -1202,10 +1204,10 @@ theorem frameWeight_le_frameVal_det_sylvMat {a : Fin 3 → ℂ} (F : LinearFrame
       have hne' : sylvRect n Q (Sum.inr r) (sumEquiv n x) ≠ 0 := by
         simpa [M, sylvMat, hσ] using hne_x
       rw [sylvRect_entry_inr] at hne'
-      have hcond : r.1 ≤ (sumEquiv n x).1 ∧ (sumEquiv n x).1 ≤ r.1 + (n + 1) := by
+      have hcond : r.val ≤ (sumEquiv n x).val ∧ (sumEquiv n x).val ≤ r.val + (n + 1) := by
         by_contra hnot; simp only [hnot, ↓reduceDIte] at hne'; exact hne' rfl
       rw [dite_eq_left_of_eq_true (eq_true hcond)] at hne'
-      let u := (sumEquiv n x).1 - r.1
+      let u := (sumEquiv n x).val - r.val
       let e3 : Fin 3 →₀ ℕ := Finsupp.single 0 u + Finsupp.single 1 (n + 2 - u)
       have hcoef_eq : Q.coeff (binMonom (n + 2) ⟨u, by omega⟩) = (symSubst F.B P).coeff e3 := by
         dsimp only [Q]; rw [binRestrict_coeff]; simp [e3]
@@ -1225,15 +1227,15 @@ theorem frameWeight_le_frameVal_det_sylvMat {a : Fin 3 → ℂ} (F : LinearFrame
       exact ⟨u, rfl, hcond.1, by linarith⟩
   let uFn : Fin (n + 1) ⊕ Fin (n + 1) → ℕ := fun x ↦
     match σ₀ x with
-    | Sum.inl r => (sumEquiv n x).1 - r.1 + 1
-    | Sum.inr r => (sumEquiv n x).1 - r.1
+    | Sum.inl r => (sumEquiv n x).val - r.val + 1
+    | Sum.inr r => (sumEquiv n x).val - r.val
   have hu_bound : ∀ x,
       frameWeight F d (n + 2) P + 3 * ((n + 2 : ℕ) : ℤ) - 3 * (uFn x : ℤ) ≤
       (d : ℤ) * (frameVal F (M (σ₀ x) x) : ℤ) := fun x ↦ by
     obtain ⟨u, hu, _, hle⟩ := hrow_idx x
     simpa [uFn, ← hu] using hle
-  have hu_z : ∀ x, (uFn x : ℤ) = ((sumEquiv n x).1 : ℤ) -
-      (match σ₀ x with | Sum.inl r => (r.1 : ℤ) | Sum.inr r => (r.1 : ℤ)) +
+  have hu_z : ∀ x, (uFn x : ℤ) = ((sumEquiv n x).val : ℤ) -
+      (match σ₀ x with | Sum.inl r => (r.val : ℤ) | Sum.inr r => (r.val : ℤ)) +
       (match σ₀ x with | Sum.inl _ => (1 : ℤ) | Sum.inr _ => 0) := fun x ↦ by
     obtain ⟨_, _, hle, _⟩ := hrow_idx x
     cases hσ : σ₀ x with
@@ -1246,19 +1248,19 @@ theorem frameWeight_le_frameVal_det_sylvMat {a : Fin 3 → ℂ} (F : LinearFrame
   have hu_sum : ∑ x : Fin (n + 1) ⊕ Fin (n + 1), (uFn x : ℤ) =
       ((n + 2 : ℕ) : ℤ) * ((n + 1 : ℕ) : ℤ) := by
     rw [Finset.sum_congr rfl fun x _ ↦ hu_z x, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-    have h1 : ∑ x : Fin (n + 1) ⊕ Fin (n + 1), ((sumEquiv n x).1 : ℤ) =
+    have h1 : ∑ x : Fin (n + 1) ⊕ Fin (n + 1), ((sumEquiv n x).val : ℤ) =
         (((2 * n + 1) * (n + 1) : ℕ) : ℤ) := by
       exact_mod_cast hcol_sum
     have h2 : ∑ x : Fin (n + 1) ⊕ Fin (n + 1),
-        (match σ₀ x with | Sum.inl r => (r.1 : ℤ) | Sum.inr r => (r.1 : ℤ)) =
+        (match σ₀ x with | Sum.inl r => (r.val : ℤ) | Sum.inr r => (r.val : ℤ)) =
         ((n * (n + 1) : ℕ) : ℤ) := by
       let f2 : Fin (n + 1) ⊕ Fin (n + 1) → ℤ := fun y ↦
-        match y with | Sum.inl r => (r.1 : ℤ) | Sum.inr r => (r.1 : ℤ)
+        match y with | Sum.inl r => (r.val : ℤ) | Sum.inr r => (r.val : ℤ)
       change ∑ x, f2 (σ₀ x) = _
       rw [Equiv.sum_comp σ₀ f2, Fintype.sum_sum_type]
-      have hs : ∑ r : Fin (n + 1), (r.1 : ℤ) = ((n * (n + 1) / 2 : ℕ) : ℤ) := by
+      have hs : ∑ r : Fin (n + 1), (r.val : ℤ) = ((n * (n + 1) / 2 : ℕ) : ℤ) := by
         exact_mod_cast sum_fin_val_eq n
-      change (∑ r : Fin (n + 1), (r.1 : ℤ)) + ∑ r : Fin (n + 1), (r.1 : ℤ) = _
+      change (∑ r : Fin (n + 1), (r.val : ℤ)) + ∑ r : Fin (n + 1), (r.val : ℤ) = _
       rw [hs]
       have heven : 2 * (n * (n + 1) / 2) = n * (n + 1) := by
         have := Nat.even_mul_succ_self n |>.two_dvd; omega

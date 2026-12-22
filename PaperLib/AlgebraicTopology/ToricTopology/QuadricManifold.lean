@@ -43,6 +43,11 @@ and proves smoothness of the coordinatewise torus/sign translations and the real
 - `GeomHPolytope.contMDiff_smul_quadricComplex`, `GeomHPolytope.contMDiff_smul_quadricReal`,
   `GeomHPolytope.contMDiff_realToComplexQuadric`:
   smoothness of left translations and the real-to-complex inclusion.
+
+## References
+
+* Nikolai Erokhovets, Elena Erokhovets, *On uniqueness of the equivariant smooth structure on a
+  real moment-angle manifold*, arXiv:2503.00446 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ private noncomputable def realAmbientCLE (P : GeomHPolytope F n) {v : Fin n → 
 private lemma realAmbientCLE_apply_active (P : GeomHPolytope F n) {v : Fin n → ℝ}
     (hv : v ∈ P.vertices) (p : EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ))
     (s : Fin n) :
-    realAmbientCLE P hv p (P.vertexActiveEquiv hv s).1 = p.1 s := by
+    realAmbientCLE P hv p (P.vertexActiveEquiv hv s).val = p.1 s := by
   rw [← P.vertexFacetSplitEquiv_inl hv s]
   change (match (P.vertexFacetSplitEquiv hv).symm (P.vertexFacetSplitEquiv hv (Sum.inl s)) with
     | Sum.inl s' => p.1 s' | Sum.inr k' => p.2 k') = p.1 s
@@ -102,7 +107,7 @@ private lemma realAmbientCLE_apply_active (P : GeomHPolytope F n) {v : Fin n →
 private lemma realAmbientCLE_apply_inactive (P : GeomHPolytope F n) {v : Fin n → ℝ}
     (hv : v ∈ P.vertices) (p : EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ))
     (k : Fin (Fintype.card F - n)) :
-    realAmbientCLE P hv p (P.vertexInactiveEquiv hv k).1 = p.2 k := by
+    realAmbientCLE P hv p (P.vertexInactiveEquiv hv k).val = p.2 k := by
   rw [← P.vertexFacetSplitEquiv_inr hv k]
   change (match (P.vertexFacetSplitEquiv hv).symm (P.vertexFacetSplitEquiv hv (Sum.inr k)) with
     | Sum.inl s' => p.1 s' | Sum.inr k' => p.2 k') = p.2 k
@@ -110,14 +115,14 @@ private lemma realAmbientCLE_apply_inactive (P : GeomHPolytope F n) {v : Fin n �
 
 private lemma realAmbientCLE_symm_fst (P : GeomHPolytope F n) {v : Fin n → ℝ}
     (hv : v ∈ P.vertices) (u : F → ℝ) (s : Fin n) :
-    ((realAmbientCLE P hv).symm u).1 s = u (P.vertexActiveEquiv hv s).1 := by
+    ((realAmbientCLE P hv).symm u).1 s = u (P.vertexActiveEquiv hv s).val := by
   have h := realAmbientCLE_apply_active P hv ((realAmbientCLE P hv).symm u) s
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   exact h.symm
 
 private lemma realAmbientCLE_symm_snd (P : GeomHPolytope F n) {v : Fin n → ℝ}
     (hv : v ∈ P.vertices) (u : F → ℝ) (k : Fin (Fintype.card F - n)) :
-    ((realAmbientCLE P hv).symm u).2 k = u (P.vertexInactiveEquiv hv k).1 := by
+    ((realAmbientCLE P hv).symm u).2 k = u (P.vertexInactiveEquiv hv k).val := by
   have h := realAmbientCLE_apply_inactive P hv ((realAmbientCLE P hv).symm u) k
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   exact h.symm
@@ -126,27 +131,27 @@ private noncomputable def realSliceSrc {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (sgn : Fin (Fintype.card F - n) → ℝ) : Set (F → ℝ) :=
   {u | ∀ k : Fin (Fintype.card F - n),
-    0 < sgn k * u (P.vertexInactiveEquiv hv k).1 ∧
-    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-      (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2)}
+    0 < sgn k * u (P.vertexInactiveEquiv hv k).val ∧
+    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+      (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2)}
 
 private noncomputable def realSliceTgt {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (sgn : Fin (Fintype.card F - n) → ℝ) :
     Set (EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ)) :=
   {p | ∀ k : Fin (Fintype.card F - n),
-    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2) ∧
+    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2) ∧
     0 < sgn k * (p.2 k + sgn k * Real.sqrt
-      (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2)))}
+      (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2)))}
 
 private noncomputable def realSliceToFun {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (sgn : Fin (Fintype.card F - n) → ℝ) (u : F → ℝ) :
     EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ) :=
-  (WithLp.toLp 2 fun s ↦ u (P.vertexActiveEquiv hv s).1,
-    fun k ↦ u (P.vertexInactiveEquiv hv k).1 -
-      sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2)))
+  (WithLp.toLp 2 fun s ↦ u (P.vertexActiveEquiv hv s).val,
+    fun k ↦ u (P.vertexInactiveEquiv hv k).val -
+      sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2)))
 
 private noncomputable def realSliceInvFun {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
@@ -154,14 +159,14 @@ private noncomputable def realSliceInvFun {P : GeomHPolytope F n}
     (p : EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ)) : F → ℝ :=
   realAmbientCLE P hv
     (p.1, fun k ↦ p.2 k + sgn k * Real.sqrt
-      (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2)))
+      (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2)))
 
 private lemma contDiff_realSlackSq {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (k : Fin (Fintype.card F - n)) :
     ContDiff ℝ ∞ (fun y : Fin n → ℝ ↦
-      P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (y s) ^ 2)) :=
-  (contDiff_vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1).comp
+      P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (y s) ^ 2)) :=
+  (contDiff_vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val).comp
     (contDiff_pi.mpr fun s ↦ (contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) s).pow 2)
 
 private noncomputable def realSliceAmbientChart {P : GeomHPolytope F n}
@@ -183,8 +188,8 @@ private noncomputable def realSliceAmbientChart {P : GeomHPolytope F n}
     dsimp only [realSliceInvFun]
     have hact : ∀ s, realAmbientCLE P hv
         (p.1, fun j ↦ p.2 j + sgn j * Real.sqrt
-          (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv j).1 (fun s' ↦ (p.1 s') ^ 2)))
-        (P.vertexActiveEquiv hv s).1 = p.1 s :=
+          (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv j).val (fun s' ↦ (p.1 s') ^ 2)))
+        (P.vertexActiveEquiv hv s).val = p.1 s :=
       fun s ↦ realAmbientCLE_apply_active P hv _ s
     simp only [realAmbientCLE_apply_inactive, hact]
     exact ⟨h2, h1⟩
@@ -202,16 +207,16 @@ private noncomputable def realSliceAmbientChart {P : GeomHPolytope F n}
     · dsimp only [realSliceToFun, realSliceInvFun]
       have hact : ∀ s, realAmbientCLE P hv
           (p.1, fun j ↦ p.2 j + sgn j * Real.sqrt
-            (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv j).1 (fun s' ↦ (p.1 s') ^ 2)))
-          (P.vertexActiveEquiv hv s).1 = p.1 s :=
+            (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv j).val (fun s' ↦ (p.1 s') ^ 2)))
+          (P.vertexActiveEquiv hv s).val = p.1 s :=
         fun s ↦ realAmbientCLE_apply_active P hv _ s
       simp only [realAmbientCLE_apply_inactive, hact]
       ring
   open_source := by
     have h : realSliceSrc hP hv sgn = ⋂ k : Fin (Fintype.card F - n),
-        ({u : F → ℝ | 0 < sgn k * u (P.vertexInactiveEquiv hv k).1} ∩
-         {u : F → ℝ | 0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-           (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2)}) := by
+        ({u : F → ℝ | 0 < sgn k * u (P.vertexInactiveEquiv hv k).val} ∩
+         {u : F → ℝ | 0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+           (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2)}) := by
       ext u; simp [realSliceSrc]
     rw [h]
     refine isOpen_iInter_of_finite fun k ↦ IsOpen.inter ?_ ?_
@@ -221,9 +226,10 @@ private noncomputable def realSliceAmbientChart {P : GeomHPolytope F n}
   open_target := by
     have h : realSliceTgt hP hv sgn = ⋂ k : Fin (Fintype.card F - n),
         ({p : EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ) |
-            0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2)} ∩
+            0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2)} ∩
          {p | 0 < sgn k * (p.2 k + sgn k * Real.sqrt
-            (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2)))}) := by
+            (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦
+                (p.1 s) ^ 2)))}) := by
       ext p; simp [realSliceTgt]
     rw [h]
     have hcont_p1 : Continuous (fun p : EuclideanSpace ℝ (Fin n) ×
@@ -237,12 +243,12 @@ private noncomputable def realSliceAmbientChart {P : GeomHPolytope F n}
             ((contDiff_realSlackSq hP hv k).continuous.comp hcont_p1)))))
   continuousOn_toFun := by
     have h1 : Continuous (fun u : F → ℝ ↦
-        WithLp.toLp 2 fun s ↦ u (P.vertexActiveEquiv hv s).1) :=
+        WithLp.toLp 2 fun s ↦ u (P.vertexActiveEquiv hv s).val) :=
       (PiLp.continuous_toLp 2 _).comp (continuous_pi fun s ↦ continuous_apply _)
     have h2 : Continuous (fun u : F → ℝ ↦ fun k ↦
-        u (P.vertexInactiveEquiv hv k).1 -
-          sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-            (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2))) :=
+        u (P.vertexInactiveEquiv hv k).val -
+          sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+            (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2))) :=
       continuous_pi fun k ↦ (continuous_apply _).sub
         (continuous_const.mul (Real.continuous_sqrt.comp
           ((contDiff_realSlackSq hP hv k).continuous.comp
@@ -255,7 +261,7 @@ private noncomputable def realSliceAmbientChart {P : GeomHPolytope F n}
     have h2 : Continuous (fun p : EuclideanSpace ℝ (Fin n) ×
         (Fin (Fintype.card F - n) → ℝ) ↦ fun k ↦
         p.2 k + sgn k * Real.sqrt
-          (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2))) :=
+          (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2))) :=
       continuous_pi fun k ↦ ((continuous_apply k).comp continuous_snd).add
         (continuous_const.mul (Real.continuous_sqrt.comp
           ((contDiff_realSlackSq hP hv k).continuous.comp hcont_p1)))
@@ -269,34 +275,34 @@ private lemma realSliceAmbientChart_isSliceChart {P : GeomHPolytope F n}
       P.quadricRealMomentAngleSet := by
   have hsgn_sq : ∀ k, sgn k ^ 2 = 1 := fun k ↦ by rcases hsgn k with h | h <;> simp [h]
   refine TauCeti.isSliceChart_iff.2 fun u hu ↦ ?_
-  have hu' : ∀ k, 0 < sgn k * u (P.vertexInactiveEquiv hv k).1 ∧
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2) := hu
+  have hu' : ∀ k, 0 < sgn k * u (P.vertexInactiveEquiv hv k).val ∧
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2) := hu
   simp only [Set.mem_prod, Set.mem_univ, Set.mem_singleton_iff, true_and]
   constructor
   · intro huM
     obtain ⟨x, hx, hux⟩ := mem_quadricRealMomentAngleSet_iff.mp huM
     ext k
-    have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2) =
-        P.slack x (P.vertexInactiveEquiv hv k).1 := by
-      have hact : (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2) =
-          (fun s ↦ P.slack x (P.vertexActiveEquiv hv s).1) := funext fun s ↦ hux _
+    have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2) =
+        P.slack x (P.vertexInactiveEquiv hv k).val := by
+      have hact : (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2) =
+          (fun s ↦ P.slack x (P.vertexActiveEquiv hv s).val) := funext fun s ↦ hux _
       rw [hact, vertexSlackExpr_slack]
-    change u (P.vertexInactiveEquiv hv k).1 -
-      sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2)) = 0
-    rw [hR, ← hux (P.vertexInactiveEquiv hv k).1, Real.sqrt_sq_eq_abs]
-    have hpos : 0 < sgn k * u (P.vertexInactiveEquiv hv k).1 := (hu' k).1
+    change u (P.vertexInactiveEquiv hv k).val -
+      sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2)) = 0
+    rw [hR, ← hux (P.vertexInactiveEquiv hv k).val, Real.sqrt_sq_eq_abs]
+    have hpos : 0 < sgn k * u (P.vertexInactiveEquiv hv k).val := (hu' k).1
     rcases hsgn k with h1 | hm1
     · rw [h1] at hpos ⊢
       rw [one_mul] at hpos ⊢
       rw [abs_of_pos hpos, sub_self]
     · rw [hm1] at hpos ⊢
-      have hneg : u (P.vertexInactiveEquiv hv k).1 < 0 := by linarith
+      have hneg : u (P.vertexInactiveEquiv hv k).val < 0 := by linarith
       rw [abs_of_neg hneg]; ring
   · intro hzero
-    let y : Fin n → ℝ := fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2
+    let y : Fin n → ℝ := fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2
     let x : Fin n → ℝ := (P.vertexSlackHomeomorph hP hv).symm y
     have hx : x ∈ P.carrier :=
       vertexSlackHomeomorph_symm_mem_carrier hP hv (fun s ↦ sq_nonneg _)
@@ -304,17 +310,17 @@ private lemma realSliceAmbientChart_isSliceChart {P : GeomHPolytope F n}
     refine mem_quadricRealMomentAngleSet_iff.mpr ⟨x, hx, fun f ↦ ?_⟩
     by_cases hf : f ∈ P.activeFacets v
     · let s := (P.vertexActiveEquiv hv).symm ⟨f, hf⟩
-      have hs : (P.vertexActiveEquiv hv s).1 = f := by simp [s]
+      have hs : (P.vertexActiveEquiv hv s).val = f := by simp [s]
       rw [← hs]
       exact (slack_vertexSlackHomeomorph_symm_active hP hv y s).symm
     · let k := (P.vertexInactiveEquiv hv).symm ⟨f, hf⟩
-      have hk : (P.vertexInactiveEquiv hv k).1 = f := by simp [k]
+      have hk : (P.vertexInactiveEquiv hv k).val = f := by simp [k]
       rw [← hk]
-      have hk0 : u (P.vertexInactiveEquiv hv k).1 -
-          sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 y) = 0 :=
+      have hk0 : u (P.vertexInactiveEquiv hv k).val -
+          sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val y) = 0 :=
         congr_fun hzero k
-      have hueq : u (P.vertexInactiveEquiv hv k).1 =
-          sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 y) :=
+      have hueq : u (P.vertexInactiveEquiv hv k).val =
+          sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val y) :=
         sub_eq_zero.mp hk0
       rw [hueq, mul_pow, hsgn_sq k, one_mul, Real.sq_sqrt (hu' k).2.le, vertexSlackExpr_def]
 
@@ -326,22 +332,22 @@ private lemma contMDiffOn_realSliceAmbientChart {P : GeomHPolytope F n}
       (realSliceAmbientChart hP hv sgn)
       (realSliceAmbientChart hP hv sgn).source := by
   intro u hu
-  have hu' : ∀ k, 0 < sgn k * u (P.vertexInactiveEquiv hv k).1 ∧
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2) := hu
+  have hu' : ∀ k, 0 < sgn k * u (P.vertexInactiveEquiv hv k).val ∧
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2) := hu
   rw [contMDiffWithinAt_iff_contDiffWithinAt]
   have h1 : ContDiff ℝ ∞ (fun u : F → ℝ ↦
-      WithLp.toLp 2 fun s ↦ u (P.vertexActiveEquiv hv s).1) :=
+      WithLp.toLp 2 fun s ↦ u (P.vertexActiveEquiv hv s).val) :=
     (EuclideanSpace.equiv (Fin n) ℝ).symm.contDiff.comp
       (contDiff_pi.mpr fun s ↦ contDiff_apply ℝ (fun _ : F ↦ ℝ) _)
   have h2 : ContDiffAt ℝ ∞ (fun u : F → ℝ ↦ fun k ↦
-      u (P.vertexInactiveEquiv hv k).1 -
-        sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-          (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2))) u := by
+      u (P.vertexInactiveEquiv hv k).val -
+        sgn k * Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+          (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2))) u := by
     refine contDiffAt_pi.mpr fun k ↦ ?_
     have hR : ContDiffAt ℝ ∞ (fun u : F → ℝ ↦
-        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-          (fun s ↦ (u (P.vertexActiveEquiv hv s).1) ^ 2)) u :=
+        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+          (fun s ↦ (u (P.vertexActiveEquiv hv s).val) ^ 2)) u :=
       ((contDiff_realSlackSq hP hv k).comp
         (contDiff_pi.mpr fun s ↦ contDiff_apply ℝ (fun _ : F ↦ ℝ) _)).contDiffAt
     exact (contDiff_apply ℝ (fun _ : F ↦ ℝ) _).contDiffAt.sub
@@ -357,20 +363,20 @@ private lemma contMDiffOn_realSliceAmbientChart_symm {P : GeomHPolytope F n}
       (realSliceAmbientChart hP hv sgn).target := by
   intro p hp
   have hp' : ∀ k,
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2) ∧
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2) ∧
       0 < sgn k * (p.2 k + sgn k * Real.sqrt
-        (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (p.1 s) ^ 2))) := hp
+        (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (p.1 s) ^ 2))) := hp
   rw [contMDiffWithinAt_iff_contDiffWithinAt]
   have hp1 : ContDiff ℝ ∞ (fun q : EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ) ↦
       fun s : Fin n ↦ q.1 s) :=
     (EuclideanSpace.equiv (Fin n) ℝ).contDiff.comp contDiff_fst
   have h2 : ContDiffAt ℝ ∞ (fun q : EuclideanSpace ℝ (Fin n) × (Fin (Fintype.card F - n) → ℝ) ↦
       fun k ↦ q.2 k + sgn k * Real.sqrt
-        (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (q.1 s) ^ 2))) p := by
+        (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (q.1 s) ^ 2))) p := by
     refine contDiffAt_pi.mpr fun k ↦ ?_
     have hR : ContDiffAt ℝ ∞ (fun q : EuclideanSpace ℝ (Fin n) ×
         (Fin (Fintype.card F - n) → ℝ) ↦
-        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (q.1 s) ^ 2)) p :=
+        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (q.1 s) ^ 2)) p :=
       ((contDiff_realSlackSq hP hv k).comp hp1).contDiffAt
     exact ((contDiff_apply ℝ (fun _ : Fin (Fintype.card F - n) ↦ ℝ) k).comp
       contDiff_snd).contDiffAt.add
@@ -382,7 +388,7 @@ private noncomputable def realSliceSgn {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) (u : P.QuadricRealMomentAngle) :
     Fin (Fintype.card F - n) → ℝ := fun k ↦
   let hv := (exists_vertex_mem_vertexOpen hP (P.realOrbitProj hP u)).choose_spec.1
-  if 0 < (u : F → ℝ) (P.vertexInactiveEquiv hv k).1 then 1 else -1
+  if 0 < (u : F → ℝ) (P.vertexInactiveEquiv hv k).val then 1 else -1
 
 private lemma realSliceSgn_eq_one_or_neg_one {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) (u : P.QuadricRealMomentAngle)
@@ -411,28 +417,29 @@ private lemma realSliceAt_cover {P : GeomHPolytope F n}
   set v := (exists_vertex_mem_vertexOpen hP (P.realOrbitProj hP u)).choose
   have hv : v ∈ P.vertices := hspec.1
   have hopen : P.realOrbitProj hP u ∈ P.vertexOpen v := hspec.2
-  change ∀ k, 0 < realSliceSgn hP u k * (u : F → ℝ) (P.vertexInactiveEquiv hv k).1 ∧
-    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-      (fun s ↦ ((u : F → ℝ) (P.vertexActiveEquiv hv s).1) ^ 2)
+  change ∀ k, 0 < realSliceSgn hP u k * (u : F → ℝ) (P.vertexInactiveEquiv hv k).val ∧
+    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+      (fun s ↦ ((u : F → ℝ) (P.vertexActiveEquiv hv s).val) ^ 2)
   intro k
-  have hslack_pos : 0 < P.slack (P.realOrbitProj hP u).1 (P.vertexInactiveEquiv hv k).1 :=
-    mem_vertexOpen_iff.mp hopen (P.vertexInactiveEquiv hv k).1 (P.vertexInactiveEquiv hv k).2
-  have hsq_pos : 0 < ((u : F → ℝ) (P.vertexInactiveEquiv hv k).1) ^ 2 := by
+  have hslack_pos : 0 < P.slack (P.realOrbitProj hP u).val (P.vertexInactiveEquiv hv k).val :=
+    mem_vertexOpen_iff.mp hopen (P.vertexInactiveEquiv hv k).val
+        (P.vertexInactiveEquiv hv k).property
+  have hsq_pos : 0 < ((u : F → ℝ) (P.vertexInactiveEquiv hv k).val) ^ 2 := by
     rwa [← slack_realOrbitProj hP u]
-  have hne : (u : F → ℝ) (P.vertexInactiveEquiv hv k).1 ≠ 0 := by
+  have hne : (u : F → ℝ) (P.vertexInactiveEquiv hv k).val ≠ 0 := by
     intro h0; rw [h0] at hsq_pos; norm_num at hsq_pos
-  have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-      (fun s ↦ ((u : F → ℝ) (P.vertexActiveEquiv hv s).1) ^ 2) =
-      P.slack (P.realOrbitProj hP u).1 (P.vertexInactiveEquiv hv k).1 := by
-    have hact : (fun s ↦ ((u : F → ℝ) (P.vertexActiveEquiv hv s).1) ^ 2) =
-        (fun s ↦ P.slack (P.realOrbitProj hP u).1 (P.vertexActiveEquiv hv s).1) :=
+  have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+      (fun s ↦ ((u : F → ℝ) (P.vertexActiveEquiv hv s).val) ^ 2) =
+      P.slack (P.realOrbitProj hP u).val (P.vertexInactiveEquiv hv k).val := by
+    have hact : (fun s ↦ ((u : F → ℝ) (P.vertexActiveEquiv hv s).val) ^ 2) =
+        (fun s ↦ P.slack (P.realOrbitProj hP u).val (P.vertexActiveEquiv hv s).val) :=
       funext fun s ↦ (slack_realOrbitProj hP u _).symm
     rw [hact, vertexSlackExpr_slack]
   refine ⟨?_, by rwa [hR]⟩
   dsimp only [realSliceSgn]
   split_ifs with hpos
   · linarith
-  · have hlt : (u : F → ℝ) (P.vertexInactiveEquiv hv k).1 < 0 :=
+  · have hlt : (u : F → ℝ) (P.vertexInactiveEquiv hv k).val < 0 :=
       lt_of_le_of_ne (not_lt.mp hpos) hne
     linarith
 
@@ -472,12 +479,11 @@ noncomputable instance instIsManifoldQuadricReal (P : GeomHPolytope F n)
 theorem isSmoothEmbedding_quadricReal_val (P : GeomHPolytope F n)
     [hP : Fact P.IsCompactSimpleHPolytope] :
     Manifold.IsSmoothEmbedding (𝓡 n) 𝓘(ℝ, F → ℝ) ∞
-      (fun u : P.QuadricRealMomentAngle ↦ (u.1 : F → ℝ)) := by
-  exact @TauCeti.isSmoothEmbedding_subtypeVal_linearSliceChartedSpace ℝ _ (F → ℝ) _ _
-    (F → ℝ) _ P.quadricRealMomentAngleSet (EuclideanSpace ℝ (Fin n)) _ _
-    (Fin (Fintype.card F - n) → ℝ) _ _ (realSliceAt hP.out) (realSliceAt_isSlice hP.out) ∞
+      (fun u : P.QuadricRealMomentAngle ↦ (u.val : F → ℝ)) := by
+  exact TauCeti.isSmoothEmbedding_subtypeVal_linearSliceChartedSpace
+    (I := 𝓘(ℝ, F → ℝ)) (realSliceAt hP.out) (realSliceAt_isSlice hP.out)
     (fun u ↦ realAmbientCLE P (exists_vertex_mem_vertexOpen hP.out
-      (P.realOrbitProj hP.out u)).choose_spec.1) _ _
+      (P.realOrbitProj hP.out u)).choose_spec.1)
     (fun u ↦ contMDiffOn_realSliceAmbientChart hP.out _ _)
     (fun u ↦ contMDiffOn_realSliceAmbientChart_symm hP.out _ _)
     (realSliceAt_cover hP.out)
@@ -489,7 +495,7 @@ theorem contMDiff_quadricReal_iff (P : GeomHPolytope F n) [hP : Fact P.IsCompact
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] {r : ℕ∞ω} (hr : r ≤ ∞)
     {f : M → P.QuadricRealMomentAngle} :
-    ContMDiff I (𝓡 n) r f ↔ ContMDiff I 𝓘(ℝ, F → ℝ) r (fun x ↦ (f x).1) :=
+    ContMDiff I (𝓡 n) r f ↔ ContMDiff I 𝓘(ℝ, F → ℝ) r (fun x ↦ (f x).val) :=
   ((isSmoothEmbedding_quadricReal_val P).of_le hr).contMDiff_iff_comp
 
 end RealManifold
@@ -532,17 +538,17 @@ private lemma contDiff_complexSlackSq {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (k : Fin (Fintype.card F - n)) :
     ContDiff ℝ ∞ (fun y : Fin n → ℂ ↦
-      P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ ‖y s‖ ^ 2)) :=
-  (contDiff_vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1).comp
+      P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ ‖y s‖ ^ 2)) :=
+  (contDiff_vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val).comp
     (contDiff_pi.mpr fun s ↦ (contDiff_apply ℝ (fun _ : Fin n ↦ ℂ) s).norm_sq ℝ)
 
 private noncomputable def complexSliceSrc {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (ζ : Fin (Fintype.card F - n) → ℂ) : Set (F → ℂ) :=
   {z | ∀ k : Fin (Fintype.card F - n),
-    0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1).re ∧
-    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-      (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2)}
+    0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val).re ∧
+    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+      (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2)}
 
 private noncomputable def complexSliceTgt {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices) :
@@ -550,20 +556,20 @@ private noncomputable def complexSliceTgt {P : GeomHPolytope F n}
   {p | ∀ k : Fin (Fintype.card F - n),
     let y := ((complexTangCLE P hP).symm p.1).1
     let θ := ((complexTangCLE P hP).symm p.1).2 k
-    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ ‖y s‖ ^ 2) ∧
+    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ ‖y s‖ ^ 2) ∧
     0 < p.2 k + Real.sqrt
-      (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ ‖y s‖ ^ 2)) ∧
+      (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ ‖y s‖ ^ 2)) ∧
     θ ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)}
 
 private noncomputable def complexSliceToFun {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     (ζ : Fin (Fintype.card F - n) → ℂ) (z : F → ℂ) :
     EuclideanSpace ℝ (Fin (Fintype.card F + n)) × (Fin (Fintype.card F - n) → ℝ) :=
-  (complexTangCLE P hP (fun s ↦ z (P.vertexActiveEquiv hv s).1,
-      fun k ↦ Complex.arg (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1)),
-    fun k ↦ ‖z (P.vertexInactiveEquiv hv k).1‖ -
-      Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2)))
+  (complexTangCLE P hP (fun s ↦ z (P.vertexActiveEquiv hv s).val,
+      fun k ↦ Complex.arg (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val)),
+    fun k ↦ ‖z (P.vertexInactiveEquiv hv k).val‖ -
+      Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2)))
 
 private noncomputable def complexSliceInvFun {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
@@ -575,7 +581,7 @@ private noncomputable def complexSliceInvFun {P : GeomHPolytope F n}
   match (P.vertexFacetSplitEquiv hv).symm f with
   | Sum.inl s => y s
   | Sum.inr k =>
-    ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+    ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
       (fun s ↦ ‖y s‖ ^ 2)) : ℝ) : ℂ) * Complex.exp ((θ k : ℂ) * Complex.I)
 
 private lemma complexSliceInvFun_active {P : GeomHPolytope F n}
@@ -583,7 +589,7 @@ private lemma complexSliceInvFun_active {P : GeomHPolytope F n}
     (ζ : Fin (Fintype.card F - n) → ℂ)
     (p : EuclideanSpace ℝ (Fin (Fintype.card F + n)) × (Fin (Fintype.card F - n) → ℝ))
     (s : Fin n) :
-    complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).1 =
+    complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).val =
       ((complexTangCLE P hP).symm p.1).1 s := by
   rw [← P.vertexFacetSplitEquiv_inl hv s]
   dsimp only [complexSliceInvFun]
@@ -594,8 +600,8 @@ private lemma complexSliceInvFun_inactive {P : GeomHPolytope F n}
     (ζ : Fin (Fintype.card F - n) → ℂ)
     (p : EuclideanSpace ℝ (Fin (Fintype.card F + n)) × (Fin (Fintype.card F - n) → ℝ))
     (k : Fin (Fintype.card F - n)) :
-    complexSliceInvFun hP hv ζ p (P.vertexInactiveEquiv hv k).1 =
-      ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+    complexSliceInvFun hP hv ζ p (P.vertexInactiveEquiv hv k).val =
+      ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
         (fun s ↦ ‖((complexTangCLE P hP).symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
         Complex.exp ((((complexTangCLE P hP).symm p.1).2 k : ℂ) * Complex.I) := by
   conv_lhs => rw [← P.vertexFacetSplitEquiv_inr hv k]
@@ -621,26 +627,26 @@ private noncomputable def complexSliceAmbientChart {P : GeomHPolytope F n}
         obtain ⟨hre, hRpos⟩ := hz k
         dsimp only [complexSliceToFun]
         rw [ContinuousLinearEquiv.symm_apply_apply]
-        have hnz : z (P.vertexInactiveEquiv hv k).1 ≠ 0 := by
+        have hnz : z (P.vertexInactiveEquiv hv k).val ≠ 0 := by
           intro h0; rw [h0, mul_zero, Complex.zero_re] at hre; exact lt_irrefl 0 hre
         refine ⟨hRpos, by rw [sub_add_cancel]; exact norm_pos_iff.mpr hnz, ?_⟩
         exact ⟨Complex.neg_pi_div_two_lt_arg_iff.mpr (Or.inl hre),
           Complex.arg_lt_pi_div_two_iff.mpr (Or.inl hre)⟩
       map_target' := fun p hp k ↦ by
         obtain ⟨hRpos, hrpos, hθ⟩ := hp k
-        have hact : ∀ s, complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).1 =
+        have hact : ∀ s, complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).val =
             (eT.symm p.1).1 s := complexSliceInvFun_active hP hv ζ p
         simp only [complexSliceInvFun_inactive, hact]
         refine ⟨?_, hRpos⟩
         have hmul : starRingEnd ℂ (ζ k) *
-            (ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+            (ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                 (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
               Complex.exp (((eT.symm p.1).2 k : ℂ) * Complex.I)) =
-            ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+            ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                 (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
               Complex.exp (((eT.symm p.1).2 k : ℂ) * Complex.I) := by
           calc _ = (starRingEnd ℂ (ζ k) * ζ k) *
-                (((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+                (((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                     (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
                   Complex.exp (((eT.symm p.1).2 k : ℂ) * Complex.I)) := by ring
             _ = _ := by rw [hζ_mul' k, one_mul]
@@ -656,46 +662,47 @@ private noncomputable def complexSliceAmbientChart {P : GeomHPolytope F n}
         generalize hf : (P.vertexFacetSplitEquiv hv).symm f = y
         cases y with
         | inl s =>
-          have hfeq : (P.vertexActiveEquiv hv s).1 = f := by
+          have hfeq : (P.vertexActiveEquiv hv s).val = f := by
             rw [← P.vertexFacetSplitEquiv_inl hv s, ← hf, Equiv.apply_symm_apply]
           simp [hfeq]
         | inr k =>
-          have hfeq : (P.vertexInactiveEquiv hv k).1 = f := by
+          have hfeq : (P.vertexInactiveEquiv hv k).val = f := by
             rw [← P.vertexFacetSplitEquiv_inr hv k, ← hf, Equiv.apply_symm_apply]
           dsimp only
           rw [sub_add_cancel]
-          set w : ℂ := starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1
-          have hnorm_w : ‖w‖ = ‖z (P.vertexInactiveEquiv hv k).1‖ := by
+          set w : ℂ := starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val
+          have hnorm_w : ‖w‖ = ‖z (P.vertexInactiveEquiv hv k).val‖ := by
             simp [w, hζ k]
-          calc ζ k * (‖z (P.vertexInactiveEquiv hv k).1‖ : ℂ) *
+          calc ζ k * (‖z (P.vertexInactiveEquiv hv k).val‖ : ℂ) *
                 Complex.exp ((Complex.arg w : ℂ) * Complex.I)
               = ζ k * ((‖w‖ : ℂ) * Complex.exp ((Complex.arg w : ℂ) * Complex.I)) := by
                 rw [hnorm_w]; ring
             _ = ζ k * w := by rw [Complex.norm_mul_exp_arg_mul_I]
-            _ = (ζ k * starRingEnd ℂ (ζ k)) * z (P.vertexInactiveEquiv hv k).1 := by
+            _ = (ζ k * starRingEnd ℂ (ζ k)) * z (P.vertexInactiveEquiv hv k).val := by
                 dsimp only [w]; ring
             _ = z f := by rw [hζ_mul k, one_mul, hfeq]
       right_inv' := fun p hp ↦ by
         ext1
         · dsimp only [complexSliceToFun]
-          have hact : (fun s ↦ complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).1) =
+          have hact : (fun s ↦ complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).val) =
               (eT.symm p.1).1 := funext (complexSliceInvFun_active hP hv ζ p)
           have harg : (fun k ↦ Complex.arg (starRingEnd ℂ (ζ k) *
-              complexSliceInvFun hP hv ζ p (P.vertexInactiveEquiv hv k).1)) = (eT.symm p.1).2 := by
+              complexSliceInvFun hP hv ζ p (P.vertexInactiveEquiv hv k).val)) =
+                  (eT.symm p.1).2 := by
             ext k
             obtain ⟨_, hrpos, hθ⟩ := hp k
             rw [complexSliceInvFun_inactive]
             have hmul : starRingEnd ℂ (ζ k) *
-                (ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+                (ζ k * ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                     (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
                   Complex.exp (((eT.symm p.1).2 k : ℂ) * Complex.I)) =
-                ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+                ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                     (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
                   (Complex.cos ((eT.symm p.1).2 k) +
                     Complex.sin ((eT.symm p.1).2 k) * Complex.I) := by
               rw [← Complex.exp_mul_I]
               calc _ = (starRingEnd ℂ (ζ k) * ζ k) *
-                    (((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+                    (((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                         (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ) *
                       Complex.exp (((eT.symm p.1).2 k : ℂ) * Complex.I)) := by ring
                 _ = _ := by rw [hζ_mul' k, one_mul]
@@ -708,16 +715,16 @@ private noncomputable def complexSliceAmbientChart {P : GeomHPolytope F n}
         · ext k
           dsimp only [complexSliceToFun]
           obtain ⟨_, hrpos, _⟩ := hp k
-          have hact : ∀ s, complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).1 =
+          have hact : ∀ s, complexSliceInvFun hP hv ζ p (P.vertexActiveEquiv hv s).val =
               (eT.symm p.1).1 s := complexSliceInvFun_active hP hv ζ p
           simp only [complexSliceInvFun_inactive, hact, norm_mul, hζ k, one_mul,
             Complex.norm_real, Real.norm_eq_abs, abs_of_pos hrpos,
             Complex.norm_exp_ofReal_mul_I, mul_one, eT, add_sub_cancel_right]
       open_source := by
         have h : complexSliceSrc hP hv ζ = ⋂ k : Fin (Fintype.card F - n),
-            ({z : F → ℂ | 0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1).re} ∩
-             {z : F → ℂ | 0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-               (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2)}) := by
+            ({z : F → ℂ | 0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val).re} ∩
+             {z : F → ℂ | 0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+               (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2)}) := by
           ext z; simp [complexSliceSrc]
         rw [h]
         refine isOpen_iInter_of_finite fun k ↦ IsOpen.inter ?_ ?_
@@ -729,9 +736,9 @@ private noncomputable def complexSliceAmbientChart {P : GeomHPolytope F n}
         have h : complexSliceTgt hP hv = ⋂ k : Fin (Fintype.card F - n),
             ({p : EuclideanSpace ℝ (Fin (Fintype.card F + n)) ×
                 (Fin (Fintype.card F - n) → ℝ) |
-                0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+                0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                   (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)} ∩
-             {p | 0 < p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+             {p | 0 < p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                   (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2))} ∩
              {p | (eT.symm p.1).2 k ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)}) := by
           ext p; simp [complexSliceTgt, eT, and_assoc]
@@ -754,13 +761,13 @@ private noncomputable def complexSliceAmbientChart {P : GeomHPolytope F n}
         · refine eT.continuous.comp_continuousOn (ContinuousOn.prodMk ?_ ?_)
           · exact (continuous_pi fun s ↦ continuous_apply _).continuousOn
           · refine continuousOn_pi.mpr fun k z hz ↦ ?_
-            have hslit : starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1 ∈
+            have hslit : starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val ∈
                 Complex.slitPlane := Or.inl (hz k).1
             have hmul_cont : Continuous (fun w : F → ℂ ↦
-                starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).1) :=
+                starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).val) :=
               continuous_const.mul (continuous_apply _)
             exact ((Complex.continuousAt_arg hslit).comp
-              (f := fun w : F → ℂ ↦ starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).1)
+              (f := fun w : F → ℂ ↦ starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).val)
               (x := z) hmul_cont.continuousAt).continuousWithinAt
         · exact (continuous_pi fun k ↦
             (continuous_norm.comp (continuous_apply _)).sub
@@ -780,7 +787,7 @@ private noncomputable def complexSliceAmbientChart {P : GeomHPolytope F n}
         | inr k =>
           have hr_cont : Continuous (fun p : EuclideanSpace ℝ (Fin (Fintype.card F + n)) ×
               (Fin (Fintype.card F - n) → ℝ) ↦
-              ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+              ((p.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
                 (fun s ↦ ‖(eT.symm p.1).1 s‖ ^ 2)) : ℝ) : ℂ)) :=
             Complex.continuous_ofReal.comp
               (((continuous_apply k).comp continuous_snd).add
@@ -798,26 +805,26 @@ private lemma complexSliceAmbientChart_isSliceChart {P : GeomHPolytope F n}
         ({0} : Set (Fin (Fintype.card F - n) → ℝ)))
       P.quadricComplexMomentAngleSet := by
   refine TauCeti.isSliceChart_iff.2 fun z hz ↦ ?_
-  have hz' : ∀ k, 0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1).re ∧
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2) := hz
+  have hz' : ∀ k, 0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val).re ∧
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2) := hz
   simp only [Set.mem_prod, Set.mem_univ, Set.mem_singleton_iff, true_and]
   constructor
   · intro hzM
     obtain ⟨x, hx, hzx⟩ := mem_quadricComplexMomentAngleSet_iff.mp hzM
     ext k
-    have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2) =
-        P.slack x (P.vertexInactiveEquiv hv k).1 := by
-      have hact : (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2) =
-          (fun s ↦ P.slack x (P.vertexActiveEquiv hv s).1) := funext fun s ↦ hzx _
+    have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2) =
+        P.slack x (P.vertexInactiveEquiv hv k).val := by
+      have hact : (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2) =
+          (fun s ↦ P.slack x (P.vertexActiveEquiv hv s).val) := funext fun s ↦ hzx _
       rw [hact, vertexSlackExpr_slack]
-    change ‖z (P.vertexInactiveEquiv hv k).1‖ -
-      Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2)) = 0
-    rw [hR, ← hzx (P.vertexInactiveEquiv hv k).1, Real.sqrt_sq (norm_nonneg _), sub_self]
+    change ‖z (P.vertexInactiveEquiv hv k).val‖ -
+      Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2)) = 0
+    rw [hR, ← hzx (P.vertexInactiveEquiv hv k).val, Real.sqrt_sq (norm_nonneg _), sub_self]
   · intro hzero
-    let y : Fin n → ℝ := fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2
+    let y : Fin n → ℝ := fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2
     let x : Fin n → ℝ := (P.vertexSlackHomeomorph hP hv).symm y
     have hx : x ∈ P.carrier :=
       vertexSlackHomeomorph_symm_mem_carrier hP hv (fun s ↦ sq_nonneg _)
@@ -825,17 +832,17 @@ private lemma complexSliceAmbientChart_isSliceChart {P : GeomHPolytope F n}
     refine mem_quadricComplexMomentAngleSet_iff.mpr ⟨x, hx, fun f ↦ ?_⟩
     by_cases hf : f ∈ P.activeFacets v
     · let s := (P.vertexActiveEquiv hv).symm ⟨f, hf⟩
-      have hs : (P.vertexActiveEquiv hv s).1 = f := by simp [s]
+      have hs : (P.vertexActiveEquiv hv s).val = f := by simp [s]
       rw [← hs]
       exact (slack_vertexSlackHomeomorph_symm_active hP hv y s).symm
     · let k := (P.vertexInactiveEquiv hv).symm ⟨f, hf⟩
-      have hk : (P.vertexInactiveEquiv hv k).1 = f := by simp [k]
+      have hk : (P.vertexInactiveEquiv hv k).val = f := by simp [k]
       rw [← hk]
-      have hk0 : ‖z (P.vertexInactiveEquiv hv k).1‖ -
-          Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 y) = 0 :=
+      have hk0 : ‖z (P.vertexInactiveEquiv hv k).val‖ -
+          Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val y) = 0 :=
         congr_fun hzero k
-      have hnorm : ‖z (P.vertexInactiveEquiv hv k).1‖ =
-          Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 y) :=
+      have hnorm : ‖z (P.vertexInactiveEquiv hv k).val‖ =
+          Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val y) :=
         sub_eq_zero.mp hk0
       rw [hnorm, Real.sq_sqrt (hz' k).2.le, vertexSlackExpr_def]
 
@@ -847,39 +854,39 @@ private lemma contMDiffOn_complexSliceAmbientChart {P : GeomHPolytope F n}
       (complexSliceAmbientChart hP hv ζ hζ)
       (complexSliceAmbientChart hP hv ζ hζ).source := by
   intro z hz
-  have hz' : ∀ k, 0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1).re ∧
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).1‖ ^ 2) := hz
+  have hz' : ∀ k, 0 < (starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val).re ∧
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+        (fun s ↦ ‖z (P.vertexActiveEquiv hv s).val‖ ^ 2) := hz
   rw [contMDiffWithinAt_iff_contDiffWithinAt]
-  have hact : ContDiff ℝ ∞ (fun w : F → ℂ ↦ fun s ↦ w (P.vertexActiveEquiv hv s).1) :=
+  have hact : ContDiff ℝ ∞ (fun w : F → ℂ ↦ fun s ↦ w (P.vertexActiveEquiv hv s).val) :=
     contDiff_pi.mpr fun s ↦ contDiff_apply ℝ (fun _ : F ↦ ℂ) _
   have harg : ContDiffAt ℝ ∞ (fun w : F → ℂ ↦ fun k ↦
-      Complex.arg (starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).1)) z := by
+      Complex.arg (starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).val)) z := by
     refine contDiffAt_pi.mpr fun k ↦ ?_
-    have hslit : starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).1 ∈ Complex.slitPlane :=
+    have hslit : starRingEnd ℂ (ζ k) * z (P.vertexInactiveEquiv hv k).val ∈ Complex.slitPlane :=
       Or.inl (hz' k).1
     have hmul : ContDiff ℝ ∞ (fun w : F → ℂ ↦
-        starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).1) :=
+        starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).val) :=
       contDiff_const.mul (contDiff_apply ℝ (fun _ : F ↦ ℂ) _)
     exact (Complex.contDiffAt_arg hslit).comp z hmul.contDiffAt
   have h1 : ContDiffAt ℝ ∞ (fun w : F → ℂ ↦
       complexTangCLE P hP
-        (fun s ↦ w (P.vertexActiveEquiv hv s).1,
-         fun k ↦ Complex.arg (starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).1))) z :=
+        (fun s ↦ w (P.vertexActiveEquiv hv s).val,
+         fun k ↦ Complex.arg (starRingEnd ℂ (ζ k) * w (P.vertexInactiveEquiv hv k).val))) z :=
     (complexTangCLE P hP).contDiff.contDiffAt.comp z (hact.contDiffAt.prodMk harg)
   have h2 : ContDiffAt ℝ ∞ (fun w : F → ℂ ↦ fun k ↦
-      ‖w (P.vertexInactiveEquiv hv k).1‖ -
-        Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-          (fun s ↦ ‖w (P.vertexActiveEquiv hv s).1‖ ^ 2))) z := by
+      ‖w (P.vertexInactiveEquiv hv k).val‖ -
+        Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+          (fun s ↦ ‖w (P.vertexActiveEquiv hv s).val‖ ^ 2))) z := by
     refine contDiffAt_pi.mpr fun k ↦ ?_
-    have hnz : z (P.vertexInactiveEquiv hv k).1 ≠ 0 := by
+    have hnz : z (P.vertexInactiveEquiv hv k).val ≠ 0 := by
       intro h0; have hre := (hz' k).1; rw [h0, mul_zero, Complex.zero_re] at hre
       exact lt_irrefl 0 hre
-    have hnorm : ContDiffAt ℝ ∞ (fun w : F → ℂ ↦ ‖w (P.vertexInactiveEquiv hv k).1‖) z :=
+    have hnorm : ContDiffAt ℝ ∞ (fun w : F → ℂ ↦ ‖w (P.vertexInactiveEquiv hv k).val‖) z :=
       (contDiffAt_norm ℝ hnz).comp z (contDiff_apply ℝ (fun _ : F ↦ ℂ) _).contDiffAt
     have hR : ContDiffAt ℝ ∞ (fun w : F → ℂ ↦
-        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-          (fun s ↦ ‖w (P.vertexActiveEquiv hv s).1‖ ^ 2)) z :=
+        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+          (fun s ↦ ‖w (P.vertexActiveEquiv hv s).val‖ ^ 2)) z :=
       ((contDiff_complexSlackSq hP hv k).comp hact).contDiffAt
     exact hnorm.sub ((Real.contDiffAt_sqrt (hz' k).2.ne').comp z hR)
   exact (h1.prodMk h2).contDiffWithinAt
@@ -894,7 +901,7 @@ private lemma contMDiffOn_complexSliceAmbientChart_symm {P : GeomHPolytope F n}
       (complexSliceAmbientChart hP hv ζ hζ).target := by
   intro p hp
   have hp' : ∀ k,
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
         (fun s ↦ ‖((complexTangCLE P hP).symm p.1).1 s‖ ^ 2) := fun k ↦ (hp k).1
   rw [contMDiffWithinAt_iff_contDiffWithinAt]
   let eT := complexTangCLE P hP
@@ -913,12 +920,12 @@ private lemma contMDiffOn_complexSliceAmbientChart_symm {P : GeomHPolytope F n}
   | inr k =>
     have hR : ContDiffAt ℝ ∞ (fun q : EuclideanSpace ℝ (Fin (Fintype.card F + n)) ×
         (Fin (Fintype.card F - n) → ℝ) ↦
-        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+        P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
           (fun s ↦ ‖(eT.symm q.1).1 s‖ ^ 2)) p :=
       ((contDiff_complexSlackSq hP hv k).comp hy).contDiffAt
     have hr : ContDiffAt ℝ ∞ (fun q : EuclideanSpace ℝ (Fin (Fintype.card F + n)) ×
         (Fin (Fintype.card F - n) → ℝ) ↦
-        ((q.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
+        ((q.2 k + Real.sqrt (P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
           (fun s ↦ ‖(eT.symm q.1).1 s‖ ^ 2)) : ℝ) : ℂ)) p :=
       Complex.ofRealCLM.contDiff.contDiffAt.comp p
         (((contDiff_apply ℝ (fun _ : Fin (Fintype.card F - n) ↦ ℝ) k).comp
@@ -934,18 +941,18 @@ private noncomputable def complexSliceDir {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) (z : P.QuadricComplexMomentAngle) :
     Fin (Fintype.card F - n) → ℂ := fun k ↦
   let hv := (exists_vertex_mem_vertexOpen hP (P.complexOrbitProj hP z)).choose_spec.1
-  (z : F → ℂ) (P.vertexInactiveEquiv hv k).1 /
-    (‖(z : F → ℂ) (P.vertexInactiveEquiv hv k).1‖ : ℂ)
+  (z : F → ℂ) (P.vertexInactiveEquiv hv k).val /
+    (‖(z : F → ℂ) (P.vertexInactiveEquiv hv k).val‖ : ℂ)
 
 private lemma norm_complexSliceDir {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) (z : P.QuadricComplexMomentAngle)
     (k : Fin (Fintype.card F - n)) : ‖complexSliceDir hP z k‖ = 1 := by
   set hspec := (exists_vertex_mem_vertexOpen hP (P.complexOrbitProj hP z)).choose_spec
-  have hpos : 0 < P.slack (P.complexOrbitProj hP z).1 (P.vertexInactiveEquiv hspec.1 k).1 :=
-    mem_vertexOpen_iff.mp hspec.2 (P.vertexInactiveEquiv hspec.1 k).1
-      (P.vertexInactiveEquiv hspec.1 k).2
+  have hpos : 0 < P.slack (P.complexOrbitProj hP z).val (P.vertexInactiveEquiv hspec.1 k).val :=
+    mem_vertexOpen_iff.mp hspec.2 (P.vertexInactiveEquiv hspec.1 k).val
+      (P.vertexInactiveEquiv hspec.1 k).property
   rw [slack_complexOrbitProj] at hpos
-  have hnz : ‖(z : F → ℂ) (P.vertexInactiveEquiv hspec.1 k).1‖ ≠ 0 := by
+  have hnz : ‖(z : F → ℂ) (P.vertexInactiveEquiv hspec.1 k).val‖ ≠ 0 := by
     intro h0; rw [h0] at hpos; norm_num at hpos
   dsimp only [complexSliceDir]
   rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _), div_self hnz]
@@ -974,25 +981,26 @@ private lemma complexSliceAt_cover {P : GeomHPolytope F n}
   have hv : v ∈ P.vertices := hspec.1
   have hopen : P.complexOrbitProj hP z ∈ P.vertexOpen v := hspec.2
   change ∀ k,
-    0 < (starRingEnd ℂ (complexSliceDir hP z k) * (z : F → ℂ) (P.vertexInactiveEquiv hv k).1).re ∧
-    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-      (fun s ↦ ‖(z : F → ℂ) (P.vertexActiveEquiv hv s).1‖ ^ 2)
+    0 < (starRingEnd ℂ (complexSliceDir hP z k) * (z : F → ℂ) (P.vertexInactiveEquiv hv k).val).re ∧
+    0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+      (fun s ↦ ‖(z : F → ℂ) (P.vertexActiveEquiv hv s).val‖ ^ 2)
   intro k
-  have hslack_pos : 0 < P.slack (P.complexOrbitProj hP z).1 (P.vertexInactiveEquiv hv k).1 :=
-    mem_vertexOpen_iff.mp hopen (P.vertexInactiveEquiv hv k).1 (P.vertexInactiveEquiv hv k).2
-  have hsq_pos : 0 < ‖(z : F → ℂ) (P.vertexInactiveEquiv hv k).1‖ ^ 2 := by
+  have hslack_pos : 0 < P.slack (P.complexOrbitProj hP z).val (P.vertexInactiveEquiv hv k).val :=
+    mem_vertexOpen_iff.mp hopen (P.vertexInactiveEquiv hv k).val
+        (P.vertexInactiveEquiv hv k).property
+  have hsq_pos : 0 < ‖(z : F → ℂ) (P.vertexInactiveEquiv hv k).val‖ ^ 2 := by
     rwa [← slack_complexOrbitProj hP z]
-  have hnorm_pos : 0 < ‖(z : F → ℂ) (P.vertexInactiveEquiv hv k).1‖ := by
-    nlinarith [norm_nonneg ((z : F → ℂ) (P.vertexInactiveEquiv hv k).1)]
-  have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1
-      (fun s ↦ ‖(z : F → ℂ) (P.vertexActiveEquiv hv s).1‖ ^ 2) =
-      P.slack (P.complexOrbitProj hP z).1 (P.vertexInactiveEquiv hv k).1 := by
-    have hact : (fun s ↦ ‖(z : F → ℂ) (P.vertexActiveEquiv hv s).1‖ ^ 2) =
-        (fun s ↦ P.slack (P.complexOrbitProj hP z).1 (P.vertexActiveEquiv hv s).1) :=
+  have hnorm_pos : 0 < ‖(z : F → ℂ) (P.vertexInactiveEquiv hv k).val‖ := by
+    nlinarith [norm_nonneg ((z : F → ℂ) (P.vertexInactiveEquiv hv k).val)]
+  have hR : P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val
+      (fun s ↦ ‖(z : F → ℂ) (P.vertexActiveEquiv hv s).val‖ ^ 2) =
+      P.slack (P.complexOrbitProj hP z).val (P.vertexInactiveEquiv hv k).val := by
+    have hact : (fun s ↦ ‖(z : F → ℂ) (P.vertexActiveEquiv hv s).val‖ ^ 2) =
+        (fun s ↦ P.slack (P.complexOrbitProj hP z).val (P.vertexActiveEquiv hv s).val) :=
       funext fun s ↦ (slack_complexOrbitProj hP z _).symm
     rw [hact, vertexSlackExpr_slack]
   refine ⟨?_, by rwa [hR]⟩
-  set w : ℂ := (z : F → ℂ) (P.vertexInactiveEquiv hv k).1
+  set w : ℂ := (z : F → ℂ) (P.vertexInactiveEquiv hv k).val
   have hprod : starRingEnd ℂ (w / (‖w‖ : ℂ)) * w = (‖w‖ : ℂ) := by
     rw [map_div₀, Complex.conj_ofReal, div_mul_eq_mul_div, Complex.conj_mul']
     have hnz : (‖w‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hnorm_pos.ne'
@@ -1041,11 +1049,10 @@ embedding. -/
 theorem isSmoothEmbedding_quadricComplex_val (P : GeomHPolytope F n)
     [hP : Fact P.IsCompactSimpleHPolytope] :
     Manifold.IsSmoothEmbedding (𝓡 (Fintype.card F + n)) 𝓘(ℝ, F → ℂ) ∞
-      (fun z : P.QuadricComplexMomentAngle ↦ (z.1 : F → ℂ)) := by
-  exact @TauCeti.isSmoothEmbedding_subtypeVal_linearSliceChartedSpace ℝ _ (F → ℂ) _ _
-    (F → ℂ) _ P.quadricComplexMomentAngleSet (EuclideanSpace ℝ (Fin (Fintype.card F + n))) _ _
-    (Fin (Fintype.card F - n) → ℝ) _ _ (complexSliceAt hP.out) (complexSliceAt_isSlice hP.out) ∞
-    (fun _ ↦ complexAmbientCLE P hP.out) _ _
+      (fun z : P.QuadricComplexMomentAngle ↦ (z.val : F → ℂ)) := by
+  exact TauCeti.isSmoothEmbedding_subtypeVal_linearSliceChartedSpace
+    (I := 𝓘(ℝ, F → ℂ)) (complexSliceAt hP.out) (complexSliceAt_isSlice hP.out)
+    (fun _ ↦ complexAmbientCLE P hP.out)
     (fun _ ↦ contMDiffOn_complexSliceAmbientChart hP.out _ _ _)
     (fun _ ↦ contMDiffOn_complexSliceAmbientChart_symm hP.out _ _ _)
     (complexSliceAt_cover hP.out)
@@ -1058,7 +1065,7 @@ theorem contMDiff_quadricComplex_iff (P : GeomHPolytope F n)
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] {r : ℕ∞ω} (hr : r ≤ ∞)
     {f : M → P.QuadricComplexMomentAngle} :
-    ContMDiff I (𝓡 (Fintype.card F + n)) r f ↔ ContMDiff I 𝓘(ℝ, F → ℂ) r (fun x ↦ (f x).1) :=
+    ContMDiff I (𝓡 (Fintype.card F + n)) r f ↔ ContMDiff I 𝓘(ℝ, F → ℂ) r (fun x ↦ (f x).val) :=
   ((isSmoothEmbedding_quadricComplex_val P).of_le hr).contMDiff_iff_comp
 
 /-- For fixed `t : F → Circle`, left translation `t • ·` is $C^\infty$ on
@@ -1075,8 +1082,8 @@ theorem contMDiff_smul_quadricComplex (P : GeomHPolytope F n)
          ext f
          simp only [Pi.smul_apply, Complex.real_smul, RingHom.id_apply]
          ring } : (F → ℂ) →ₗ[ℝ] (F → ℂ)).toContinuousLinearMap
-  have heq : (fun z : P.QuadricComplexMomentAngle ↦ (t • z).1) =
-      L ∘ (fun z : P.QuadricComplexMomentAngle ↦ z.1) := by
+  have heq : (fun z : P.QuadricComplexMomentAngle ↦ (t • z).val) =
+      L ∘ (fun z : P.QuadricComplexMomentAngle ↦ z.val) := by
     ext z f; exact smul_quadricComplex_val t z f
   rw [heq]
   exact L.contDiff.contMDiff.comp (isSmoothEmbedding_quadricComplex_val P).contMDiff
@@ -1093,8 +1100,8 @@ theorem contMDiff_smul_quadricReal (P : GeomHPolytope F n)
        map_smul' := fun a x ↦ by
          ext f; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring } :
       (F → ℝ) →ₗ[ℝ] (F → ℝ)).toContinuousLinearMap
-  have heq : (fun u : P.QuadricRealMomentAngle ↦ (ε • u).1) =
-      L ∘ (fun u : P.QuadricRealMomentAngle ↦ u.1) := by
+  have heq : (fun u : P.QuadricRealMomentAngle ↦ (ε • u).val) =
+      L ∘ (fun u : P.QuadricRealMomentAngle ↦ u.val) := by
     ext u f; exact smul_quadricReal_val ε u f
   rw [heq]
   exact L.contDiff.contMDiff.comp (isSmoothEmbedding_quadricReal_val P).contMDiff
@@ -1109,8 +1116,8 @@ theorem contMDiff_realToComplexQuadric (P : GeomHPolytope F n)
        map_add' := fun x y ↦ by ext f; simp
        map_smul' := fun a x ↦ by ext f; simp [Complex.real_smul] } :
       (F → ℝ) →ₗ[ℝ] (F → ℂ)).toContinuousLinearMap
-  have heq : (fun u : P.QuadricRealMomentAngle ↦ (P.realToComplexQuadric u).1) =
-      L ∘ (fun u : P.QuadricRealMomentAngle ↦ u.1) := by
+  have heq : (fun u : P.QuadricRealMomentAngle ↦ (P.realToComplexQuadric u).val) =
+      L ∘ (fun u : P.QuadricRealMomentAngle ↦ u.val) := by
     ext u f; exact realToComplexQuadric_val P u f
   rw [heq]
   exact L.contDiff.contMDiff.comp (isSmoothEmbedding_quadricReal_val P).contMDiff

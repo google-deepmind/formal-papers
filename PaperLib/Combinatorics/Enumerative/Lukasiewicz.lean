@@ -30,6 +30,11 @@ sums, and total sum $0$.
   characterization, and height balance.
 - `LukasiewiczPath.equivDyckWord`, `card_lukasiewiczPath`, `LukasiewiczPath.zeroHorizDecompEquiv`:
   Dyck-word bijection (`catalan ℓ`) and height-$0$ horizontal-step subpath decomposition.
+
+## References
+
+* Frédéric Chyzak, Karen Yeats, *Bijections Between Łukasiewicz Walks and Generalized Tandem
+  Walks*, arXiv:1810.04117 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,8 +166,8 @@ theorem prefixHeight_le_length (p : LukasiewiczPath ℓ) (k : ℕ) : p.prefixHei
 /-- Sharp index-dependent upper bound on steps: `p.steps i ≤ ℓ - 1 - i`. -/
 theorem steps_le_sub_one_sub (p : LukasiewiczPath ℓ) (i : Fin ℓ) :
     p.steps i ≤ (ℓ : ℤ) - 1 - i := by
-  have h1 := p.intCast_prefixHeight_succ i.isLt; have h2 := p.prefixHeight_le_sub (i.1 + 1)
-  change (p.prefixHeight (i.1 + 1) : ℤ) = (p.prefixHeight i : ℤ) + p.steps i at h1; omega
+  have h1 := p.intCast_prefixHeight_succ i.isLt; have h2 := p.prefixHeight_le_sub (i.val + 1)
+  change (p.prefixHeight (i.val + 1) : ℤ) = (p.prefixHeight i : ℤ) + p.steps i at h1; omega
 
 /-- Every step of a Łukasiewicz path of length `ℓ` is strictly less than `ℓ`. -/
 theorem steps_lt_length (p : LukasiewiczPath ℓ) (i : Fin ℓ) : p.steps i < (ℓ : ℤ) := by
@@ -180,15 +185,16 @@ instance instFintype (ℓ : ℕ) : Fintype (LukasiewiczPath ℓ) :=
         0 ≤ ∑ i : Fin ℓ, if (i : ℕ) < (k : ℕ) then ((s i : ℤ) - 1) else 0) ∧
       ∑ i : Fin ℓ, ((s i : ℤ) - 1) = 0 }
     { toFun s :=
-        { steps i := (s.1 i : ℤ) - 1, step_ge _ := by omega
-          prefix_nonneg k hk := s.2.1 ⟨k, Nat.lt_succ_of_le hk⟩, final_zero := s.2.2 }
+        { steps i := (s.val i : ℤ) - 1, step_ge _ := by omega
+          prefix_nonneg k hk := s.property.1 ⟨k, Nat.lt_succ_of_le hk⟩
+          final_zero := s.property.2 }
       invFun p :=
         have hs (i : Fin ℓ) : (p.steps i + 1).toNat < ℓ + 2 := by
           have := p.step_ge i; have := p.steps_lt_length i; omega
         have hstep (i : Fin ℓ) : ((p.steps i + 1).toNat : ℤ) - 1 = p.steps i := by
           have := p.step_ge i; omega
         ⟨fun i ↦ ⟨(p.steps i + 1).toNat, hs i⟩,
-          ⟨fun k ↦ (p.prefix_nonneg k.1 (Nat.lt_succ_iff.mp k.2)).trans_eq
+          ⟨fun k ↦ (p.prefix_nonneg k.val (Nat.lt_succ_iff.mp k.isLt)).trans_eq
             (Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> [exact (hstep i).symm; rfl]),
            (Finset.sum_congr rfl fun i _ ↦ hstep i).trans p.final_zero⟩⟩
       left_inv _ := by ext i; simp only; omega
@@ -300,13 +306,13 @@ def append (p : LukasiewiczPath ℓ₁) (q : LukasiewiczPath ℓ₂) :
     (b : Fin ℓ₂) : (p.append q).steps (Fin.natAdd ℓ₁ b) = q.steps b := by simp [append]
 private theorem cast_steps_append_left (heq : ℓ₁ + ℓ₂ = ℓ) (p : LukasiewiczPath ℓ₁)
     (q : LukasiewiczPath ℓ₂) (i : Fin ℓ) (hi : (i : ℕ) < ℓ₁) :
-    ((p.append q).cast heq).steps i = p.steps ⟨i.1, hi⟩ := by
-  rw [cast_steps, show i.cast heq.symm = Fin.castAdd ℓ₂ ⟨i.1, hi⟩ from rfl,
+    ((p.append q).cast heq).steps i = p.steps ⟨i.val, hi⟩ := by
+  rw [cast_steps, show i.cast heq.symm = Fin.castAdd ℓ₂ ⟨i.val, hi⟩ from rfl,
     steps_append_castAdd]
 private theorem cast_steps_append_right (heq : ℓ₁ + ℓ₂ = ℓ) (p : LukasiewiczPath ℓ₁)
     (q : LukasiewiczPath ℓ₂) (i : Fin ℓ) (hi : ℓ₁ ≤ (i : ℕ)) :
-    ((p.append q).cast heq).steps i = q.steps ⟨i.1 - ℓ₁, by omega⟩ := by
-  rw [cast_steps, show i.cast heq.symm = Fin.natAdd ℓ₁ ⟨i.1 - ℓ₁, by omega⟩ from
+    ((p.append q).cast heq).steps i = q.steps ⟨i.val - ℓ₁, by omega⟩ := by
+  rw [cast_steps, show i.cast heq.symm = Fin.natAdd ℓ₁ ⟨i.val - ℓ₁, by omega⟩ from
     Fin.ext (by simp; omega), steps_append_natAdd]
 theorem prefixHeight_append_of_le (p : LukasiewiczPath ℓ₁) (q : LukasiewiczPath ℓ₂)
     {k : ℕ} (hk : k ≤ ℓ₁) : (p.append q).prefixHeight k = p.prefixHeight k := by
@@ -330,7 +336,7 @@ private theorem sum_prefix_castLE {k m : ℕ} (hk : k ≤ ℓ) (hm : m ≤ k)
   rw [← Finset.sum_filter, ← Finset.sum_filter]
   exact Finset.sum_bij (fun i _ ↦ Fin.castLE hk i) (fun _ hi ↦ by simpa using hi)
     (fun _ _ _ _ ha ↦ Fin.ext (by simpa using congrArg Fin.val ha))
-    (fun j hj ↦ ⟨⟨j.1, lt_of_lt_of_le (by simpa using hj) hm⟩, by simpa using hj, rfl⟩)
+    (fun j hj ↦ ⟨⟨j.val, lt_of_lt_of_le (by simpa using hj) hm⟩, by simpa using hj, rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Take the prefix of length `k` of a Łukasiewicz path that returns to height `0` at `k`. -/
@@ -353,7 +359,7 @@ def take (p : LukasiewiczPath ℓ) (k : ℕ) (hk : k ≤ ℓ) (h0 : p.prefixHeig
 
 private theorem sum_prefix_drop {k m : ℕ} (hk : k ≤ ℓ) (p : LukasiewiczPath ℓ)
     (h0 : p.prefixHeight k = 0) :
-    (∑ i : Fin (ℓ - k), if (i : ℕ) < m then p.steps ⟨k + i.1, by omega⟩ else 0) =
+    (∑ i : Fin (ℓ - k), if (i : ℕ) < m then p.steps ⟨k + i.val, by omega⟩ else 0) =
       ∑ j : Fin ℓ, if (j : ℕ) < k + m then p.steps j else 0 := by
   have hsplit : (∑ j : Fin ℓ, if (j : ℕ) < k + m then p.steps j else 0) =
       (p.prefixHeight k : ℤ) +
@@ -362,25 +368,25 @@ private theorem sum_prefix_drop {k m : ℕ} (hk : k ≤ ℓ) (p : LukasiewiczPat
     exact Finset.sum_congr rfl fun j _ ↦ by
       by_cases h1 : (j : ℕ) < k <;> by_cases h2 : (j : ℕ) < k + m <;> simp_all; omega
   rw [hsplit, h0, Nat.cast_zero, zero_add, ← Finset.sum_filter, ← Finset.sum_filter]
-  exact Finset.sum_bij (fun i _ ↦ ⟨k + i.1, by omega⟩)
+  exact Finset.sum_bij (fun i _ ↦ ⟨k + i.val, by omega⟩)
     (fun _ hi ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; omega)
     (fun _ _ _ _ ha ↦ Fin.ext (by have := congrArg Fin.val ha; dsimp at this; omega))
-    (fun j hj ↦ ⟨⟨j.1 - k, by simp only [Finset.mem_filter] at hj; omega⟩,
+    (fun j hj ↦ ⟨⟨j.val - k, by simp only [Finset.mem_filter] at hj; omega⟩,
       by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢; omega,
       Fin.ext (by simp only [Finset.mem_filter] at hj; dsimp; omega)⟩) (fun _ _ ↦ rfl)
 
 /-- Take the suffix of length `ℓ - k` of a Łukasiewicz path after returning to height `0`. -/
 def drop (p : LukasiewiczPath ℓ) (k : ℕ) (hk : k ≤ ℓ) (h0 : p.prefixHeight k = 0) :
     LukasiewiczPath (ℓ - k) where
-  steps i := p.steps ⟨k + i.1, by omega⟩
-  step_ge i := p.step_ge ⟨k + i.1, by omega⟩
+  steps i := p.steps ⟨k + i.val, by omega⟩
+  step_ge i := p.step_ge ⟨k + i.val, by omega⟩
   prefix_nonneg m _ := by rw [sum_prefix_drop hk p h0]; exact p.prefixSum_nonneg (k + m)
   final_zero := by
     rw [← sum_prefix_eq_total _ le_rfl, sum_prefix_drop hk p h0,
       sum_prefix_eq_total _ (by omega), p.final_zero]
 @[simp] theorem steps_drop (p : LukasiewiczPath ℓ) (k : ℕ) (hk : k ≤ ℓ)
     (h0 : p.prefixHeight k = 0) (i : Fin (ℓ - k)) :
-    (p.drop k hk h0).steps i = p.steps ⟨k + i.1, by omega⟩ := rfl
+    (p.drop k hk h0).steps i = p.steps ⟨k + i.val, by omega⟩ := rfl
 @[simp] theorem prefixHeight_drop (p : LukasiewiczPath ℓ) (k : ℕ) (hk : k ≤ ℓ)
     (h0 : p.prefixHeight k = 0) (m : ℕ) :
     (p.drop k hk h0).prefixHeight m = p.prefixHeight (k + m) := by
@@ -399,7 +405,7 @@ theorem cast_take_append_drop (p : LukasiewiczPath ℓ) (k : ℕ) (hk : k ≤ �
 producing a Łukasiewicz path of length `k + 2` that stays positive on `{1, ..., k + 1}`. -/
 def nest {k : ℕ} (q : LukasiewiczPath k) : LukasiewiczPath (k + 2) where
   steps i := if h0 : (i : ℕ) = 0 then 1
-    else if h : (i : ℕ) ≤ k then q.steps ⟨i.1 - 1, by omega⟩ else -1
+    else if h : (i : ℕ) ≤ k then q.steps ⟨i.val - 1, by omega⟩ else -1
   step_ge i := by split_ifs <;> [omega; exact q.step_ge _; omega]
   prefix_nonneg m hm := by
     cases m with
@@ -479,7 +485,7 @@ def denest {k : ℕ} (p : LukasiewiczPath (k + 2)) (h0 : p.steps 0 = 1)
   ext i; rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
   · rw [show i = 0 from Fin.ext hi0, steps_nest_zero, h0]
   · by_cases hik : (i : ℕ) ≤ k
-    · rw [show i = (⟨i.1 - 1, by omega⟩ : Fin k).castSucc.succ from by ext; simp; omega,
+    · rw [show i = (⟨i.val - 1, by omega⟩ : Fin k).castSucc.succ from by ext; simp; omega,
         steps_nest_succ_castSucc, steps_denest]
     · rw [show i = Fin.last (k + 1) from by ext; have := i.isLt; simp; omega,
         steps_nest_last, hlast]
@@ -501,7 +507,7 @@ abbrev MotzkinPath (ℓ : ℕ) : Type :=
 namespace MotzkinPath
 open LukasiewiczPath hiding ext
 
-@[ext] theorem ext {ℓ : ℕ} {p q : MotzkinPath ℓ} (h : p.1 = q.1) : p = q := Subtype.ext h
+@[ext] theorem ext {ℓ : ℕ} {p q : MotzkinPath ℓ} (h : p.val = q.val) : p = q := Subtype.ext h
 private theorem intCast_prefixHeight_one {n : ℕ} (p : LukasiewiczPath (n + 2)) :
     (p.prefixHeight 1 : ℤ) = p.steps 0 := by
   have h := p.intCast_prefixHeight_succ (k := 0) (by omega)
@@ -509,24 +515,24 @@ private theorem intCast_prefixHeight_one {n : ℕ} (p : LukasiewiczPath (n + 2))
   simpa only [prefixHeight_zero, Nat.cast_zero, zero_add] using h
 /-- Index `k` such that `k + 2` is the first return of `p` to height `0`. -/
 noncomputable def firstReturn {n : ℕ} (p : LukasiewiczPath (n + 2)) : Fin (n + 1) :=
-  (Finset.univ.filter fun k : Fin (n + 1) ↦ p.prefixHeight (k.1 + 2) = 0).min'
+  (Finset.univ.filter fun k : Fin (n + 1) ↦ p.prefixHeight (k.val + 2) = 0).min'
     ⟨Fin.last n, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
-/-- A Łukasiewicz path returns to height `0` at `(firstReturn p).1 + 2`. -/
+/-- A Łukasiewicz path returns to height `0` at `(firstReturn p).val + 2`. -/
 theorem firstReturn_spec {n : ℕ} (p : LukasiewiczPath (n + 2)) :
-    p.prefixHeight ((firstReturn p).1 + 2) = 0 :=
+    p.prefixHeight ((firstReturn p).val + 2) = 0 :=
   (Finset.mem_filter.mp (Finset.min'_mem
-    (Finset.univ.filter fun k : Fin (n + 1) ↦ p.prefixHeight (k.1 + 2) = 0) _)).2
+    (Finset.univ.filter fun k : Fin (n + 1) ↦ p.prefixHeight (k.val + 2) = 0) _)).2
 /-- Minimality of `firstReturn`. -/
 theorem firstReturn_le {n : ℕ} (p : LukasiewiczPath (n + 2)) {j : Fin (n + 1)}
-    (hj : p.prefixHeight (j.1 + 2) = 0) : firstReturn p ≤ j :=
+    (hj : p.prefixHeight (j.val + 2) = 0) : firstReturn p ≤ j :=
   Finset.min'_le _ j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
 /-- A path starting with `+1` stays at height `≥ 1` strictly before `firstReturn`. -/
 theorem firstReturn_pos {n : ℕ} (p : LukasiewiczPath (n + 2)) (hstep0 : p.steps 0 = 1)
-    {m : ℕ} (hm1 : 1 ≤ m) (hm2 : m ≤ (firstReturn p).1 + 1) : 1 ≤ p.prefixHeight m := by
+    {m : ℕ} (hm1 : 1 ≤ m) (hm2 : m ≤ (firstReturn p).val + 1) : 1 ≤ p.prefixHeight m := by
   rcases eq_or_lt_of_le hm1 with rfl | hmgt
   · have := intCast_prefixHeight_one p; omega
   · by_contra hzero
-    have : (firstReturn p).1 ≤ m - 2 := firstReturn_le p (j := ⟨m - 2, by omega⟩) (by
+    have : (firstReturn p).val ≤ m - 2 := firstReturn_le p (j := ⟨m - 2, by omega⟩) (by
       simpa [show m - 2 + 2 = m by omega] using show p.prefixHeight m = 0 by omega)
     omega
 
@@ -538,46 +544,46 @@ noncomputable def decompEquiv (n : ℕ) :
     MotzkinPath (n + 2) ≃
       MotzkinPath (n + 1) ⊕ Σ k : Fin (n + 1), MotzkinPath k × MotzkinPath (n - k) where
   toFun p :=
-    if h0 : p.1.steps 0 = 0 then
-      have hp1 : p.1.prefixHeight 1 = 0 := by have := intCast_prefixHeight_one p.1; omega
-      Sum.inl ⟨(p.1.drop 1 (by omega) hp1).cast (by omega), fun _ ↦ p.2 _⟩
+    if h0 : p.val.steps 0 = 0 then
+      have hp1 : p.val.prefixHeight 1 = 0 := by have := intCast_prefixHeight_one p.val; omega
+      Sum.inl ⟨(p.val.drop 1 (by omega) hp1).cast (by omega), fun _ ↦ p.property _⟩
     else
-      let k := firstReturn p.1; have hk_ret := firstReturn_spec p.1
-      let pt := p.1.take (k.1 + 2) (by omega) hk_ret
-      have hstep0 : p.1.steps 0 = 1 := by
-        have := intCast_prefixHeight_one p.1; have := p.2 0; omega
-      have htake_pos : ∀ m, 1 ≤ m → m ≤ k.1 + 1 → 1 ≤ pt.prefixHeight m :=
+      let k := firstReturn p.val; have hk_ret := firstReturn_spec p.val
+      let pt := p.val.take (k.val + 2) (by omega) hk_ret
+      have hstep0 : p.val.steps 0 = 1 := by
+        have := intCast_prefixHeight_one p.val; have := p.property 0; omega
+      have htake_pos : ∀ m, 1 ≤ m → m ≤ k.val + 1 → 1 ≤ pt.prefixHeight m :=
         fun m h1 h2 ↦ by
-          rw [prefixHeight_take _ _ _ _ (by omega)]; exact firstReturn_pos p.1 hstep0 h1 h2
+          rw [prefixHeight_take _ _ _ _ (by omega)]; exact firstReturn_pos p.val hstep0 h1 h2
       have htake0 : pt.steps 0 = 1 := by simpa [pt, steps_take] using hstep0
-      have htake_last : pt.steps (Fin.last (k.1 + 1)) = -1 := by
-        have hsucc := pt.intCast_prefixHeight_succ (k := k.1 + 1) (by omega)
-        have h1 : pt.prefixHeight (k.1 + 2) = 0 := prefixHeight_self _
-        have h2 := htake_pos (k.1 + 1) (by omega) le_rfl
-        have hge := pt.step_ge (Fin.last (k.1 + 1))
-        rw [h1, Nat.cast_zero, show (⟨k.1 + 1, by omega⟩ : Fin (k.1 + 2)) =
-          Fin.last (k.1 + 1) from rfl] at hsucc; omega
-      Sum.inr ⟨k, ⟨pt.denest htake0 htake_last htake_pos, fun _ ↦ p.2 _⟩,
-        ⟨(p.1.drop (k.1 + 2) (by omega) hk_ret).cast (by omega), fun _ ↦ p.2 _⟩⟩
+      have htake_last : pt.steps (Fin.last (k.val + 1)) = -1 := by
+        have hsucc := pt.intCast_prefixHeight_succ (k := k.val + 1) (by omega)
+        have h1 : pt.prefixHeight (k.val + 2) = 0 := prefixHeight_self _
+        have h2 := htake_pos (k.val + 1) (by omega) le_rfl
+        have hge := pt.step_ge (Fin.last (k.val + 1))
+        rw [h1, Nat.cast_zero, show (⟨k.val + 1, by omega⟩ : Fin (k.val + 2)) =
+          Fin.last (k.val + 1) from rfl] at hsucc; omega
+      Sum.inr ⟨k, ⟨pt.denest htake0 htake_last htake_pos, fun _ ↦ p.property _⟩,
+        ⟨(p.val.drop (k.val + 2) (by omega) hk_ret).cast (by omega), fun _ ↦ p.property _⟩⟩
   invFun
     | Sum.inl q =>
-      ⟨(horizOne.append q.1).cast (by omega), fun i ↦ by
+      ⟨(horizOne.append q.val).cast (by omega), fun i ↦ by
         rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
         · rw [cast_steps_append_left _ _ _ i (by omega)]; simp
-        · rw [cast_steps_append_right _ _ _ i hipos]; exact q.2 _⟩
+        · rw [cast_steps_append_right _ _ _ i hipos]; exact q.property _⟩
     | Sum.inr ⟨k, q₁, q₂⟩ =>
-      ⟨((q₁.1.nest).append q₂.1).cast (by omega), fun i ↦ by
-        by_cases hlt : (i : ℕ) < k.1 + 2
+      ⟨((q₁.val.nest).append q₂.val).cast (by omega), fun i ↦ by
+        by_cases hlt : (i : ℕ) < k.val + 2
         · rw [cast_steps_append_left _ _ _ i hlt]
           rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
-          · rw [show (⟨i.1, hlt⟩ : Fin (k.1 + 2)) = 0 from Fin.ext hi0, steps_nest_zero]
-          · by_cases hik : i.1 ≤ k.1
-            · rw [show (⟨i.1, hlt⟩ : Fin (k.1 + 2)) =
-                (⟨i.1 - 1, by omega⟩ : Fin k.1).castSucc.succ from Fin.ext (by simp; omega),
-                steps_nest_succ_castSucc]; exact q₁.2 _
-            · rw [show (⟨i.1, hlt⟩ : Fin (k.1 + 2)) = Fin.last (k.1 + 1) from
+          · rw [show (⟨i.val, hlt⟩ : Fin (k.val + 2)) = 0 from Fin.ext hi0, steps_nest_zero]
+          · by_cases hik : i.val ≤ k.val
+            · rw [show (⟨i.val, hlt⟩ : Fin (k.val + 2)) =
+                (⟨i.val - 1, by omega⟩ : Fin k.val).castSucc.succ from Fin.ext (by simp; omega),
+                steps_nest_succ_castSucc]; exact q₁.property _
+            · rw [show (⟨i.val, hlt⟩ : Fin (k.val + 2)) = Fin.last (k.val + 1) from
                 Fin.ext (by simp; omega), steps_nest_last]; omega
-        · rw [cast_steps_append_right _ _ _ i (not_lt.mp hlt)]; exact q₂.2 _⟩
+        · rw [cast_steps_append_right _ _ _ i (not_lt.mp hlt)]; exact q₂.property _⟩
   left_inv p := by
     dsimp only; split_ifs with h0
     · ext i; rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
@@ -585,54 +591,55 @@ noncomputable def decompEquiv (n : ℕ) :
           show i = 0 from Fin.ext hi0, h0]
       · rw [cast_steps_append_right _ _ _ i hipos, cast_steps, steps_drop]
         congr 1; ext; simp; omega
-    · ext i; by_cases hlt : (i : ℕ) < (firstReturn p.1).1 + 2
+    · ext i; by_cases hlt : (i : ℕ) < (firstReturn p.val).val + 2
       · rw [cast_steps_append_left _ _ _ i hlt, nest_denest, steps_take]; rfl
       · rw [cast_steps_append_right _ _ _ i (not_lt.mp hlt), cast_steps, steps_drop]
         congr 1; ext; simp only [Fin.val_cast]; omega
   right_inv x := by
     rcases x with q | ⟨k, q₁, q₂⟩ <;> dsimp only
-    · have h0 : ((horizOne.append q.1).cast (by omega : 1 + (n + 1) = n + 2)).steps 0 = 0 := by
+    · have h0 : ((horizOne.append q.val).cast (by omega : 1 + (n + 1) = n + 2)).steps 0 = 0 := by
         rw [cast_steps_append_left (by omega : 1 + (n + 1) = n + 2) _ _ 0 (by simp), horizOne_steps]
       split_ifs with hne
       · refine congrArg Sum.inl ?_; ext i
         rw [cast_steps, steps_drop, cast_steps_append_right (by omega : 1 + (n + 1) = n + 2)
-          horizOne q.1 _ (by dsimp; omega)]
+          horizOne q.val _ (by dsimp; omega)]
         congr 1; ext; simp
       · exact False.elim (hne h0)
-    · have heq : (k.1 + 2) + (n - k.1) = n + 2 := by omega
-      let p := ((q₁.1.nest).append q₂.1).cast heq
+    · have heq : (k.val + 2) + (n - k.val) = n + 2 := by omega
+      let p := ((q₁.val.nest).append q₂.val).cast heq
       have h0 : p.steps 0 ≠ 0 := by
         rw [cast_steps_append_left heq _ _ 0 (by simp),
-          show (⟨(0 : Fin (n + 2)).1, by simp⟩ : Fin (k.1 + 2)) = 0 from rfl, steps_nest_zero]
+          show (⟨(0 : Fin (n + 2)).val, by simp⟩ : Fin (k.val + 2)) = 0 from rfl, steps_nest_zero]
         omega
       split_ifs with heq0
       · exact False.elim (h0 heq0)
       · have hk_min : firstReturn p = k := by
           refine le_antisymm (firstReturn_le p ?_) ?_
           · simp only [p, prefixHeight_cast]; rw [prefixHeight_append_of_le _ _ le_rfl]
-            exact q₁.1.nest.prefixHeight_self
-          · by_contra hlt; let r := firstReturn p; have hlt' : r.1 < k.1 := not_le.mp hlt
-            have hmem : p.prefixHeight (r.1 + 2) = 0 := firstReturn_spec p
+            exact q₁.val.nest.prefixHeight_self
+          · by_contra hlt; let r := firstReturn p; have hlt' : r.val < k.val := not_le.mp hlt
+            have hmem : p.prefixHeight (r.val + 2) = 0 := firstReturn_spec p
             simp only [p, prefixHeight_cast] at hmem
-            rw [prefixHeight_append_of_le _ _ (by omega), show r.1 + 2 = (r.1 + 1) + 1 by omega,
-              prefixHeight_nest_succ q₁.1 (by omega)] at hmem; omega
+            rw [prefixHeight_append_of_le _ _ (by omega), show r.val + 2 = (r.val + 1) + 1 by omega,
+              prefixHeight_nest_succ q₁.val (by omega)] at hmem; omega
         refine congrArg Sum.inr ?_
-        suffices ∀ (k' : Fin (n + 1)) (_ : k' = k) (hret : p.prefixHeight (k'.1 + 2) = 0)
-            (h0' : (p.take (k'.1 + 2) (by omega) hret).steps 0 = 1)
-            (hlast : (p.take (k'.1 + 2) (by omega) hret).steps (Fin.last (k'.1 + 1)) = -1)
-            (hpos : ∀ m, 1 ≤ m → m ≤ k'.1 + 1 →
-              1 ≤ (p.take (k'.1 + 2) (by omega) hret).prefixHeight m)
+        suffices ∀ (k' : Fin (n + 1)) (_ : k' = k) (hret : p.prefixHeight (k'.val + 2) = 0)
+            (h0' : (p.take (k'.val + 2) (by omega) hret).steps 0 = 1)
+            (hlast : (p.take (k'.val + 2) (by omega) hret).steps (Fin.last (k'.val + 1)) = -1)
+            (hpos : ∀ m, 1 ≤ m → m ≤ k'.val + 1 →
+              1 ≤ (p.take (k'.val + 2) (by omega) hret).prefixHeight m)
             (hq₁ : ∀ i,
-              ((p.take (k'.1 + 2) (by omega) hret).denest h0' hlast hpos).steps i ≤ 1)
-            (hq₂ : ∀ i, ((p.drop (k'.1 + 2) (by omega) hret).cast (by omega)).steps i ≤ 1),
-            (⟨k', (⟨(p.take (k'.1 + 2) (by omega) hret).denest h0' hlast hpos, hq₁⟩,
-              ⟨(p.drop (k'.1 + 2) (by omega) hret).cast (by omega), hq₂⟩)⟩ :
+              ((p.take (k'.val + 2) (by omega) hret).denest h0' hlast hpos).steps i ≤ 1)
+            (hq₂ : ∀ i, ((p.drop (k'.val + 2) (by omega) hret).cast (by omega)).steps i ≤ 1),
+            (⟨k', (⟨(p.take (k'.val + 2) (by omega) hret).denest h0' hlast hpos, hq₁⟩,
+              ⟨(p.drop (k'.val + 2) (by omega) hret).cast (by omega), hq₂⟩)⟩ :
               Σ j : Fin (n + 1), MotzkinPath j × MotzkinPath (n - j)) = ⟨k, (q₁, q₂)⟩ from
           this (firstReturn p) hk_min _ _ _ _ _ _
         rintro k' rfl _ _ _ _ _ _; congr 1; refine Prod.ext ?_ ?_
         · ext i; rw [steps_denest, steps_take, cast_steps_append_left heq _ _ _ (by simp)]
-          exact q₁.1.steps_nest_succ_castSucc i
-        · ext i; rw [cast_steps, steps_drop, cast_steps_append_right heq _ _ _ (by dsimp; omega)]
+          exact q₁.val.steps_nest_succ_castSucc i
+        · ext i
+          rw [cast_steps, steps_drop, cast_steps_append_right heq _ _ _ (by dsimp; omega)]
           congr 1; ext; dsimp; omega
 
 end MotzkinPath
@@ -643,11 +650,11 @@ theorem card_motzkinPath (ℓ : ℕ) : Fintype.card (MotzkinPath ℓ) = Nat.motz
     ?_ ?_ (fun n ↦ ?_) ℓ
   · have : Unique (MotzkinPath 0) :=
       ⟨⟨⟨LukasiewiczPath.empty, fun i ↦ Fin.elim0 i⟩⟩,
-        fun p ↦ MotzkinPath.ext (Subsingleton.elim p.1 _)⟩
+        fun p ↦ MotzkinPath.ext (Subsingleton.elim p.val _)⟩
     exact Fintype.card_unique
   · have : Unique (MotzkinPath 1) :=
       ⟨⟨⟨LukasiewiczPath.horizOne, fun _ ↦ by simp⟩⟩,
-        fun p ↦ MotzkinPath.ext (Subsingleton.elim p.1 _)⟩
+        fun p ↦ MotzkinPath.ext (Subsingleton.elim p.val _)⟩
     exact Fintype.card_unique
   · rw [Fintype.card_congr (MotzkinPath.decompEquiv n), Fintype.card_sum, Fintype.card_sigma]
     simp only [Fintype.card_prod]
@@ -785,13 +792,13 @@ theorem horizCountAt_eq_zero_of_le (p : LukasiewiczPath ℓ) {h : ℕ} (hh : ℓ
   rw [horizCountAt_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   rintro i _ ⟨hht, hs⟩
   have h1 := p.prefixHeight_succ_of_nonneg i.isLt (j := 0) (by simpa using hs)
-  have h2 := p.prefixHeight_le_sub (i.1 + 1); omega
+  have h2 := p.prefixHeight_le_sub (i.val + 1); omega
 /-- Summing `horizCountAt h` over `0 ≤ h < ℓ` recovers `totalHorizCount`. -/
 theorem sum_horizCountAt (p : LukasiewiczPath ℓ) :
     ∑ h ∈ Finset.range ℓ, p.horizCountAt h = p.totalHorizCount :=
   sum_card_filter_fiber (fun i ↦ p.prefixHeight i) fun i hs ↦ by
     have h1 := p.prefixHeight_succ_of_nonneg i.isLt (j := 0) (by simpa using hs)
-    have h2 := p.prefixHeight_le_sub (i.1 + 1); exact Finset.mem_range.mpr (by omega)
+    have h2 := p.prefixHeight_le_sub (i.val + 1); exact Finset.mem_range.mpr (by omega)
 /-- The hook path of length `ℓ ≥ 1` has exactly one step of size `ℓ - 1`. -/
 theorem upCount_hookPath_pred (hℓ : 0 < ℓ) : (hookPath ℓ hℓ).upCount (ℓ - 1) = 1 := by
   rw [upCount_def, show (Finset.univ.filter fun i : Fin ℓ ↦
@@ -1073,14 +1080,14 @@ private theorem count_D_take_flatten_le_count_U (as : List ℕ) (excess k : ℕ)
           simp only [List.take_succ_cons, List.sum_cons] at this; omega)
       simp only [List.count_append, List.count_replicate] at hih ⊢; simp at hih ⊢; omega
 private theorem sum_take_list_eq (as : List ℕ) {k : ℕ} (hk : k ≤ as.length) :
-    (as.take k).sum = ∑ i : Fin as.length, if (i : ℕ) < k then as[i.1] else 0 := by
+    (as.take k).sum = ∑ i : Fin as.length, if (i : ℕ) < k then as[i.val] else 0 := by
   induction k with
   | zero => simp
   | succ m ih =>
     have hm : m < as.length := by omega
     rw [List.take_add_one, List.getElem?_eq_getElem hm, Option.toList_some, List.sum_append,
       List.sum_singleton, ih (Nat.le_of_lt hm),
-      sum_ite_lt_succ hm (fun i : Fin as.length ↦ as[i.1])]
+      sum_ite_lt_succ hm (fun i : Fin as.length ↦ as[i.val])]
 private theorem dyckWord_getLast_cond (d : DyckWord) :
     (0 = 0 ∧ d.toList = []) ∨ d.toList.getLast? = some DyckStep.D := by
   by_cases hd : d = 0
@@ -1120,34 +1127,34 @@ def equivDyckWord (ℓ : ℕ) : LukasiewiczPath ℓ ≃ { d : DyckWord // d.semi
            simpa using hpref m hm },
      by simp [DyckWord.semilength, count_U_flattenDyckBlocks, hsum]⟩
   invFun d :=
-    let as : List ℕ := dyckRunLengthsAux 0 d.1.toList
+    let as : List ℕ := dyckRunLengthsAux 0 d.val.toList
     have hlen : as.length = ℓ := by
-      rw [length_dyckRunLengthsAux, ← d.1.semilength_eq_count_D, d.2]
-    have hflat : d.1.toList = flattenDyckBlocks as := by
-      simpa using flattenDyckBlocks_dyckRunLengthsAux 0 d.1.toList (dyckWord_getLast_cond d.1)
-    { steps i := (as[i.1]'(by omega) : ℤ) - 1
+      rw [length_dyckRunLengthsAux, ← d.val.semilength_eq_count_D, d.property]
+    have hflat : d.val.toList = flattenDyckBlocks as := by
+      simpa using flattenDyckBlocks_dyckRunLengthsAux 0 d.val.toList (dyckWord_getLast_cond d.val)
+    { steps i := (as[i.val]'(by omega) : ℤ) - 1
       step_ge _ := by omega
       prefix_nonneg k hk := by
         have htake :
-            (∑ i : Fin ℓ, if (i : ℕ) < k then ((as[i.1]'(by omega) : ℤ) - 1) else 0) =
+            (∑ i : Fin ℓ, if (i : ℕ) < k then ((as[i.val]'(by omega) : ℤ) - 1) else 0) =
               ((as.take k).sum : ℤ) - (k : ℤ) := by
           rw [sum_take_list_eq as (by omega), Nat.cast_sum, ← Equiv.sum_comp (finCongr hlen.symm),
             ← sum_ite_lt_one_eq ℓ k hk, ← Finset.sum_sub_distrib]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           simp only [finCongr_apply, Fin.val_cast]; split_ifs <;> simp
         have hbal : k ≤ (as.take k).sum := by
-          simpa [as] using length_le_sum_take_dyckRunLengthsAux 0 d.1.toList
-            (fun i ↦ by simpa using d.1.count_D_le_count_U i) (hlen.symm ▸ hk)
+          simpa [as] using length_le_sum_take_dyckRunLengthsAux 0 d.val.toList
+            (fun i ↦ by simpa using d.val.count_D_le_count_U i) (hlen.symm ▸ hk)
         omega
       final_zero := by
-        have hnat : (∑ i : Fin ℓ, as[i.1]'(by omega)) = ℓ := calc
-          (∑ i : Fin ℓ, as[i.1]'(by omega)) = (as.take ℓ).sum := by
+        have hnat : (∑ i : Fin ℓ, as[i.val]'(by omega)) = ℓ := calc
+          (∑ i : Fin ℓ, as[i.val]'(by omega)) = (as.take ℓ).sum := by
             rw [sum_take_list_eq as (by omega), ← Equiv.sum_comp (finCongr hlen.symm)]
             exact Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
           _ = as.sum := by rw [← hlen, List.take_length]
-          _ = d.1.toList.count DyckStep.U := by rw [hflat, count_U_flattenDyckBlocks]
-          _ = ℓ := d.2
-        have hsum : (∑ i : Fin ℓ, (as[i.1]'(by omega) : ℤ)) = (ℓ : ℤ) := by
+          _ = d.val.toList.count DyckStep.U := by rw [hflat, count_U_flattenDyckBlocks]
+          _ = ℓ := d.property
+        have hsum : (∑ i : Fin ℓ, (as[i.val]'(by omega) : ℤ)) = (ℓ : ℤ) := by
           exact_mod_cast hnat
         rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
         omega }
@@ -1156,13 +1163,13 @@ def equivDyckWord (ℓ : ℕ) : LukasiewiczPath ℓ ≃ { d : DyckWord // d.semi
     have := p.step_ge i; simp_rw [dyckRunLengthsAux_flatten, List.getElem_ofFn, Fin.eta]; omega
   right_inv d := by
     refine Subtype.ext (DyckWord.ext ?_); dsimp only
-    set as := dyckRunLengthsAux 0 d.1.toList
+    set as := dyckRunLengthsAux 0 d.val.toList
     have hlen : as.length = ℓ := by
-      rw [length_dyckRunLengthsAux, ← d.1.semilength_eq_count_D, d.2]
-    have hlist : ∀ (h : ∀ i : Fin ℓ, i.1 < as.length),
-        (List.ofFn fun i : Fin ℓ ↦ ((as[i.1]'(h i) : ℤ) - 1 + 1).toNat) = as := fun _ ↦
+      rw [length_dyckRunLengthsAux, ← d.val.semilength_eq_count_D, d.property]
+    have hlist : ∀ (h : ∀ i : Fin ℓ, i.val < as.length),
+        (List.ofFn fun i : Fin ℓ ↦ ((as[i.val]'(h i) : ℤ) - 1 + 1).toNat) = as := fun _ ↦
       List.ext_getElem (by simp [hlen]) fun j hj1 hj2 ↦ by simp
-    rw [hlist, ← flattenDyckBlocks_dyckRunLengthsAux 0 d.1.toList (dyckWord_getLast_cond d.1)]
+    rw [hlist, ← flattenDyckBlocks_dyckRunLengthsAux 0 d.val.toList (dyckWord_getLast_cond d.val)]
     simp
 
 end LukasiewiczPath
@@ -1195,103 +1202,107 @@ private theorem firstZeroHorizIdx_le (p : LukasiewiczPath ℓ) (hp : 0 < p.horiz
     firstZeroHorizIdx p hp ≤ j :=
   Finset.min'_le _ j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj1, hj2⟩)
 private theorem firstZeroHorizIdx_succ_height (p : LukasiewiczPath ℓ)
-    (hp : 0 < p.horizCountAt 0) : p.prefixHeight ((firstZeroHorizIdx p hp).1 + 1) = 0 := by
+    (hp : 0 < p.horizCountAt 0) : p.prefixHeight ((firstZeroHorizIdx p hp).val + 1) = 0 := by
   have h1 := p.intCast_prefixHeight_succ (firstZeroHorizIdx p hp).isLt
   have hm := firstZeroHorizIdx_mem p hp
-  change (p.prefixHeight ((firstZeroHorizIdx p hp).1 + 1) : ℤ) =
+  change (p.prefixHeight ((firstZeroHorizIdx p hp).val + 1) : ℤ) =
     (p.prefixHeight (firstZeroHorizIdx p hp) : ℤ) + p.steps (firstZeroHorizIdx p hp) at h1
   rw [hm.1, hm.2] at h1; omega
 private theorem zeroHorizSplit_eq (p : LukasiewiczPath ℓ) (i₀ : Fin ℓ)
     (hht0 : p.prefixHeight i₀ = 0) (hs0 : p.steps i₀ = 0)
-    (hht1 : p.prefixHeight (i₀.1 + 1) = 0) :
-    p = (((p.take i₀.1 i₀.isLt.le hht0).append horizOne).append
-      (p.drop (i₀.1 + 1) i₀.isLt hht1)).cast (by omega) := by
-  ext i; by_cases hlt : (i : ℕ) < i₀.1 + 1
+    (hht1 : p.prefixHeight (i₀.val + 1) = 0) :
+    p = (((p.take i₀.val i₀.isLt.le hht0).append horizOne).append
+      (p.drop (i₀.val + 1) i₀.isLt hht1)).cast (by omega) := by
+  ext i; by_cases hlt : (i : ℕ) < i₀.val + 1
   · rw [cast_steps_append_left _ _ _ i hlt]
-    by_cases hlt0 : (i : ℕ) < i₀.1
-    · rw [show (⟨i.1, hlt⟩ : Fin (i₀.1 + 1)) = Fin.castAdd 1 ⟨i.1, hlt0⟩ from rfl,
+    by_cases hlt0 : (i : ℕ) < i₀.val
+    · rw [show (⟨i.val, hlt⟩ : Fin (i₀.val + 1)) = Fin.castAdd 1 ⟨i.val, hlt0⟩ from rfl,
         steps_append_castAdd, steps_take]; rfl
-    · rw [show (⟨i.1, hlt⟩ : Fin (i₀.1 + 1)) = Fin.natAdd i₀.1 0 from
+    · rw [show (⟨i.val, hlt⟩ : Fin (i₀.val + 1)) = Fin.natAdd i₀.val 0 from
         Fin.ext (by simp; omega), steps_append_natAdd, horizOne_steps,
         show i = i₀ from Fin.ext (by omega), hs0]
   · rw [cast_steps_append_right _ _ _ i (not_lt.mp hlt), steps_drop]
-    congr 1; ext; change i.1 = i₀.1 + 1 + (i.1 - (i₀.1 + 1)); omega
+    congr 1; ext; change i.val = i₀.val + 1 + (i.val - (i₀.val + 1)); omega
 private theorem firstZeroHorizIdx_append {s : ℕ} (k : { k : ℕ // k < ℓ })
-    (q : { x : LukasiewiczPath k.1 // x.horizCountAt 0 = 0 })
-    (r : { x : LukasiewiczPath (ℓ - k.1 - 1) // x.horizCountAt 0 = s })
-    (heq : (k.1 + 1) + (ℓ - k.1 - 1) = ℓ)
-    (hp : 0 < (((q.1.append horizOne).append r.1).cast heq).horizCountAt 0) :
-    (⟨(firstZeroHorizIdx (((q.1.append horizOne).append r.1).cast heq) hp).1,
+    (q : { x : LukasiewiczPath k.val // x.horizCountAt 0 = 0 })
+    (r : { x : LukasiewiczPath (ℓ - k.val - 1) // x.horizCountAt 0 = s })
+    (heq : (k.val + 1) + (ℓ - k.val - 1) = ℓ)
+    (hp : 0 < (((q.val.append horizOne).append r.val).cast heq).horizCountAt 0) :
+    (⟨(firstZeroHorizIdx (((q.val.append horizOne).append r.val).cast heq) hp).val,
       (firstZeroHorizIdx _ hp).isLt⟩ : { j : ℕ // j < ℓ }) = k := by
-  set p := ((q.1.append horizOne).append r.1).cast heq
-  have hk_mem : p.prefixHeight (⟨k.1, k.2⟩ : Fin ℓ) = 0 ∧ p.steps ⟨k.1, k.2⟩ = 0 :=
+  set p := ((q.val.append horizOne).append r.val).cast heq
+  have hk_mem : p.prefixHeight (⟨k.val, k.property⟩ : Fin ℓ) = 0 ∧
+      p.steps ⟨k.val, k.property⟩ = 0 :=
     ⟨by simp only [p, prefixHeight_cast]
         rw [prefixHeight_append_of_le _ _ (by omega), prefixHeight_append_of_le _ _ le_rfl,
           prefixHeight_self],
-     by rw [cast_steps_append_left heq _ _ ⟨k.1, k.2⟩ (by dsimp; omega),
-          show (⟨k.1, _⟩ : Fin (k.1 + 1)) = Fin.natAdd k.1 0 from Fin.ext (by simp),
+     by rw [cast_steps_append_left heq _ _ ⟨k.val, k.property⟩ (by dsimp; omega),
+          show (⟨k.val, _⟩ : Fin (k.val + 1)) = Fin.natAdd k.val 0 from Fin.ext (by simp),
           steps_append_natAdd, horizOne_steps]⟩
   refine Subtype.ext (Nat.le_antisymm (firstZeroHorizIdx_le p hp hk_mem.1 hk_mem.2) ?_)
-  by_contra hlt; have hjlt : (firstZeroHorizIdx p hp).1 < k.1 := not_le.mp hlt
+  by_contra hlt; have hjlt : (firstZeroHorizIdx p hp).val < k.val := not_le.mp hlt
   have hjmem := firstZeroHorizIdx_mem p hp
-  have hh : q.1.prefixHeight (firstZeroHorizIdx p hp).1 = 0 := by
+  have hh : q.val.prefixHeight (firstZeroHorizIdx p hp).val = 0 := by
     have h1 := hjmem.1; simp only [p, prefixHeight_cast] at h1
     rwa [prefixHeight_append_of_le _ _ (Nat.le_succ_of_le hjlt.le),
       prefixHeight_append_of_le _ _ hjlt.le] at h1
-  have hs : q.1.steps ⟨(firstZeroHorizIdx p hp).1, hjlt⟩ = 0 := by
+  have hs : q.val.steps ⟨(firstZeroHorizIdx p hp).val, hjlt⟩ = 0 := by
     have h2 := hjmem.2
     rwa [cast_steps_append_left heq _ _ _ (Nat.lt_succ_of_lt hjlt),
-      show (⟨(firstZeroHorizIdx p hp).1, _⟩ : Fin (k.1 + 1)) =
-        Fin.castAdd 1 ⟨(firstZeroHorizIdx p hp).1, hjlt⟩ from rfl, steps_append_castAdd] at h2
-  have hcard := q.2; rw [horizCountAt_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at hcard
-  exact hcard (Finset.mem_univ ⟨(firstZeroHorizIdx p hp).1, hjlt⟩) ⟨hh, hs⟩
+      show (⟨(firstZeroHorizIdx p hp).val, _⟩ : Fin (k.val + 1)) =
+        Fin.castAdd 1 ⟨(firstZeroHorizIdx p hp).val, hjlt⟩ from rfl, steps_append_castAdd] at h2
+  have hcard := q.property
+  rw [horizCountAt_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at hcard
+  exact hcard (Finset.mem_univ ⟨(firstZeroHorizIdx p hp).val, hjlt⟩) ⟨hh, hs⟩
 private noncomputable def zeroHorizSplitEquiv (s ℓ : ℕ) :
     { p : LukasiewiczPath ℓ // p.horizCountAt 0 = s + 1 } ≃
-      Σ k : { k : ℕ // k < ℓ }, { q : LukasiewiczPath k.1 // q.horizCountAt 0 = 0 } ×
-        { r : LukasiewiczPath (ℓ - k.1 - 1) // r.horizCountAt 0 = s } where
+      Σ k : { k : ℕ // k < ℓ }, { q : LukasiewiczPath k.val // q.horizCountAt 0 = 0 } ×
+        { r : LukasiewiczPath (ℓ - k.val - 1) // r.horizCountAt 0 = s } where
   toFun p :=
-    have hp : 0 < p.1.horizCountAt 0 := by rw [p.2]; omega
-    let i₀ := firstZeroHorizIdx p.1 hp; have hi₀ := firstZeroHorizIdx_mem p.1 hp
-    have hht1 := firstZeroHorizIdx_succ_height p.1 hp
-    have hq0 : (p.1.take i₀.1 i₀.isLt.le hi₀.1).horizCountAt 0 = 0 := by
+    have hp : 0 < p.val.horizCountAt 0 := by rw [p.property]; omega
+    let i₀ := firstZeroHorizIdx p.val hp; have hi₀ := firstZeroHorizIdx_mem p.val hp
+    have hht1 := firstZeroHorizIdx_succ_height p.val hp
+    have hq0 : (p.val.take i₀.val i₀.isLt.le hi₀.1).horizCountAt 0 = 0 := by
       rw [horizCountAt_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       rintro a _ ⟨ha1, ha2⟩
       rw [prefixHeight_take _ _ _ _ a.isLt.le] at ha1; rw [steps_take] at ha2
-      have : i₀.1 ≤ a.1 := firstZeroHorizIdx_le p.1 hp (j := Fin.castLE i₀.isLt.le a) ha1 ha2
+      have : i₀.val ≤ a.val :=
+        firstZeroHorizIdx_le p.val hp (j := Fin.castLE i₀.isLt.le a) ha1 ha2
       omega
-    have hr0 : ((p.1.drop (i₀.1 + 1) i₀.isLt hht1).cast
-        (Nat.sub_add_eq ℓ i₀.1 1).symm).horizCountAt 0 = s := by
-      have hc := congrArg (·.horizCountAt 0) (zeroHorizSplit_eq p.1 i₀ hi₀.1 hi₀.2 hht1)
+    have hr0 : ((p.val.drop (i₀.val + 1) i₀.isLt hht1).cast
+        (Nat.sub_add_eq ℓ i₀.val 1).symm).horizCountAt 0 = s := by
+      have hc := congrArg (·.horizCountAt 0) (zeroHorizSplit_eq p.val i₀ hi₀.1 hi₀.2 hht1)
       simp only [horizCountAt_cast, horizCountAt_append, horizCountAt_horizOne, ↓reduceIte] at hc
-      rw [hq0, zero_add] at hc; have := p.2; simp only [horizCountAt_cast]; omega
-    ⟨⟨i₀.1, i₀.isLt⟩, ⟨p.1.take i₀.1 i₀.isLt.le hi₀.1, hq0⟩,
-      ⟨(p.1.drop (i₀.1 + 1) i₀.isLt hht1).cast (Nat.sub_add_eq ℓ i₀.1 1).symm, hr0⟩⟩
+      rw [hq0, zero_add] at hc; have := p.property; simp only [horizCountAt_cast]; omega
+    ⟨⟨i₀.val, i₀.isLt⟩, ⟨p.val.take i₀.val i₀.isLt.le hi₀.1, hq0⟩,
+      ⟨(p.val.drop (i₀.val + 1) i₀.isLt hht1).cast (Nat.sub_add_eq ℓ i₀.val 1).symm, hr0⟩⟩
   invFun x :=
-    ⟨((x.2.1.1.append horizOne).append x.2.2.1).cast (by have := x.1.2; omega),
-      by simp [x.2.1.2, x.2.2.2]; omega⟩
+    ⟨((x.2.1.val.append horizOne).append x.2.2.val).cast (by have := x.1.property; omega),
+      by simp [x.2.1.property, x.2.2.property]; omega⟩
   left_inv p := Subtype.ext <| by
-    have hp : 0 < p.1.horizCountAt 0 := by rw [p.2]; omega
-    exact (zeroHorizSplit_eq p.1 _ (firstZeroHorizIdx_mem p.1 hp).1
-      (firstZeroHorizIdx_mem p.1 hp).2 (firstZeroHorizIdx_succ_height p.1 hp)).symm
+    have hp : 0 < p.val.horizCountAt 0 := by rw [p.property]; omega
+    exact (zeroHorizSplit_eq p.val _ (firstZeroHorizIdx_mem p.val hp).1
+      (firstZeroHorizIdx_mem p.val hp).2 (firstZeroHorizIdx_succ_height p.val hp)).symm
   right_inv := fun ⟨k, q, r⟩ ↦ by
-    dsimp only; have heq : (k.1 + 1) + (ℓ - k.1 - 1) = ℓ := by have := k.2; omega
-    let p := ((q.1.append horizOne).append r.1).cast heq
-    have hp : 0 < p.horizCountAt 0 := by simp [p, q.2, r.2]
-    suffices ∀ (k' : { j : ℕ // j < ℓ }) (_ : k' = k) (hht0 : p.prefixHeight k'.1 = 0)
-        (hht1 : p.prefixHeight (k'.1 + 1) = 0)
-        (hq0 : (p.take k'.1 k'.2.le hht0).horizCountAt 0 = 0)
-        (hr0 : ((p.drop (k'.1 + 1) k'.2 hht1).cast
-          (Nat.sub_add_eq ℓ k'.1 1).symm).horizCountAt 0 = s),
-        (⟨k', (⟨p.take k'.1 k'.2.le hht0, hq0⟩,
-          ⟨(p.drop (k'.1 + 1) k'.2 hht1).cast (Nat.sub_add_eq ℓ k'.1 1).symm, hr0⟩)⟩ :
-          Σ j : { j : ℕ // j < ℓ }, { x : LukasiewiczPath j.1 // x.horizCountAt 0 = 0 } ×
-            { x : LukasiewiczPath (ℓ - j.1 - 1) // x.horizCountAt 0 = s }) = ⟨k, (q, r)⟩ from
-      this ⟨(firstZeroHorizIdx p hp).1, (firstZeroHorizIdx p hp).isLt⟩
+    dsimp only; have heq : (k.val + 1) + (ℓ - k.val - 1) = ℓ := by have := k.property; omega
+    let p := ((q.val.append horizOne).append r.val).cast heq
+    have hp : 0 < p.horizCountAt 0 := by simp [p, q.property, r.property]
+    suffices ∀ (k' : { j : ℕ // j < ℓ }) (_ : k' = k) (hht0 : p.prefixHeight k'.val = 0)
+        (hht1 : p.prefixHeight (k'.val + 1) = 0)
+        (hq0 : (p.take k'.val k'.property.le hht0).horizCountAt 0 = 0)
+        (hr0 : ((p.drop (k'.val + 1) k'.property hht1).cast
+          (Nat.sub_add_eq ℓ k'.val 1).symm).horizCountAt 0 = s),
+        (⟨k', (⟨p.take k'.val k'.property.le hht0, hq0⟩,
+          ⟨(p.drop (k'.val + 1) k'.property hht1).cast (Nat.sub_add_eq ℓ k'.val 1).symm, hr0⟩)⟩ :
+          Σ j : { j : ℕ // j < ℓ }, { x : LukasiewiczPath j.val // x.horizCountAt 0 = 0 } ×
+            { x : LukasiewiczPath (ℓ - j.val - 1) // x.horizCountAt 0 = s }) = ⟨k, (q, r)⟩ from
+      this ⟨(firstZeroHorizIdx p hp).val, (firstZeroHorizIdx p hp).isLt⟩
         (firstZeroHorizIdx_append k q r heq hp)
         (firstZeroHorizIdx_mem p hp).1 (firstZeroHorizIdx_succ_height p hp) _ _
     rintro k' rfl _ _ _ _; congr 1; refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · ext i; rw [steps_take, cast_steps_append_left heq _ _ _ (by simp),
-        show (⟨(Fin.castLE k'.2.le i).1, _⟩ : Fin (k'.1 + 1)) = Fin.castAdd 1 i from rfl,
+        show (⟨(Fin.castLE k'.property.le i).val, _⟩ : Fin (k'.val + 1)) =
+          Fin.castAdd 1 i from rfl,
         steps_append_castAdd]
     · ext i
       rw [cast_steps, steps_drop, cast_steps_append_right heq _ _ _ (by simp)]; congr 1; ext; simp
@@ -1303,35 +1314,35 @@ private def consZeroHoriz {k s : ℕ} {f : Fin (s + 1) → ℕ}
     ∀ a : Fin (s + 2), { x : LukasiewiczPath (consLen k f a) // x.horizCountAt 0 = 0 }
   | ⟨0, _⟩ => q | ⟨m + 1, hm⟩ => qs ⟨m, Nat.lt_of_succ_lt_succ hm⟩
 private def zeroHorizConsEquiv (s ℓ : ℕ) :
-    (Σ k : { k : ℕ // k < ℓ }, { x : LukasiewiczPath k.1 // x.horizCountAt 0 = 0 } ×
-      (Σ lens : { f : Fin (s + 1) → ℕ // s + ∑ a : Fin (s + 1), f a = ℓ - k.1 - 1 },
-        ∀ a : Fin (s + 1), { x : LukasiewiczPath (lens.1 a) // x.horizCountAt 0 = 0 })) ≃
+    (Σ k : { k : ℕ // k < ℓ }, { x : LukasiewiczPath k.val // x.horizCountAt 0 = 0 } ×
+      (Σ lens : { f : Fin (s + 1) → ℕ // s + ∑ a : Fin (s + 1), f a = ℓ - k.val - 1 },
+        ∀ a : Fin (s + 1), { x : LukasiewiczPath (lens.val a) // x.horizCountAt 0 = 0 })) ≃
     Σ lens : { f : Fin (s + 2) → ℕ // s + 1 + ∑ a : Fin (s + 2), f a = ℓ },
-      ∀ a : Fin (s + 2), { x : LukasiewiczPath (lens.1 a) // x.horizCountAt 0 = 0 } where
-  toFun x := ⟨⟨consLen x.1.1 x.2.2.1.1, by
-    rw [Fin.sum_univ_succ]; change s + 1 + (x.1.1 + ∑ a, x.2.2.1.1 a) = ℓ
-    have := x.1.2; have := x.2.2.1.2; omega⟩, consZeroHoriz x.2.1 x.2.2.2⟩
+      ∀ a : Fin (s + 2), { x : LukasiewiczPath (lens.val a) // x.horizCountAt 0 = 0 } where
+  toFun x := ⟨⟨consLen x.1.val x.2.2.1.val, by
+    rw [Fin.sum_univ_succ]; change s + 1 + (x.1.val + ∑ a, x.2.2.1.val a) = ℓ
+    have := x.1.property; have := x.2.2.1.property; omega⟩, consZeroHoriz x.2.1 x.2.2.2⟩
   invFun y :=
-    have hy : s + 1 + (y.1.1 0 + ∑ i : Fin (s + 1), y.1.1 i.succ) = ℓ := by
-      have h := y.1.2; rwa [Fin.sum_univ_succ] at h
-    ⟨⟨y.1.1 0, by omega⟩, y.2 0,
-      ⟨fun a ↦ y.1.1 a.succ,
-        by change s + ∑ i : Fin (s + 1), y.1.1 i.succ = ℓ - y.1.1 0 - 1; omega⟩,
+    have hy : s + 1 + (y.1.val 0 + ∑ i : Fin (s + 1), y.1.val i.succ) = ℓ := by
+      have h := y.1.property; rwa [Fin.sum_univ_succ] at h
+    ⟨⟨y.1.val 0, by omega⟩, y.2 0,
+      ⟨fun a ↦ y.1.val a.succ,
+        by change s + ∑ i : Fin (s + 1), y.1.val i.succ = ℓ - y.1.val 0 - 1; omega⟩,
       fun a ↦ y.2 a.succ⟩
   left_inv := fun ⟨_, _, _, _⟩ ↦ rfl
   right_inv := fun ⟨lens, qs⟩ ↦ by
     dsimp only
-    have hf : consLen (lens.1 0) (fun a ↦ lens.1 a.succ) = lens.1 :=
+    have hf : consLen (lens.val 0) (fun a ↦ lens.val a.succ) = lens.val :=
       funext fun a ↦ by rcases a with ⟨_ | m, _⟩ <;> rfl
     refine Sigma.ext (Subtype.ext hf) (Function.hfunext rfl fun a b hab ↦ ?_)
     subst hab; rcases a with ⟨_ | m, _⟩ <;> rfl
 private noncomputable def zeroHorizDecompAuxEquiv : ∀ (s ℓ : ℕ),
     { p : LukasiewiczPath ℓ // p.horizCountAt 0 = s } ≃
       Σ lens : { f : Fin (s + 1) → ℕ // s + ∑ a : Fin (s + 1), f a = ℓ },
-        ∀ a : Fin (s + 1), { q : LukasiewiczPath (lens.1 a) // q.horizCountAt 0 = 0 }
+        ∀ a : Fin (s + 1), { q : LukasiewiczPath (lens.val a) // q.horizCountAt 0 = 0 }
   | 0, ℓ =>
-    { toFun p := ⟨⟨fun _ ↦ ℓ, by simp⟩, fun _ ↦ ⟨p.1, p.2⟩⟩
-      invFun y := ⟨(y.2 0).1.cast (by simpa using y.1.2), by simp [(y.2 0).2]⟩
+    { toFun p := ⟨⟨fun _ ↦ ℓ, by simp⟩, fun _ ↦ ⟨p.val, p.property⟩⟩
+      invFun y := ⟨(y.2 0).val.cast (by simpa using y.1.property), by simp [(y.2 0).property]⟩
       left_inv p := Subtype.ext (by simp)
       right_inv := fun ⟨⟨f, hf_sum⟩, qs⟩ ↦ by
         have hf : (fun _ : Fin 1 ↦ ℓ) = f :=
@@ -1340,7 +1351,7 @@ private noncomputable def zeroHorizDecompAuxEquiv : ∀ (s ℓ : ℕ),
   | s + 1, ℓ =>
     (zeroHorizSplitEquiv s ℓ).trans
       ((Equiv.sigmaCongrRight fun (k : { k : ℕ // k < ℓ }) ↦
-        Equiv.prodCongr (Equiv.refl _) (zeroHorizDecompAuxEquiv s (ℓ - k.1 - 1))).trans
+        Equiv.prodCongr (Equiv.refl _) (zeroHorizDecompAuxEquiv s (ℓ - k.val - 1))).trans
         (zeroHorizConsEquiv s ℓ))
 
 /-- Bijective decomposition of Łukasiewicz paths of length `ℓ` at their height-`0` horizontal
@@ -1349,7 +1360,7 @@ with no height-`0` horizontal steps and lengths summing to `ℓ - s`. -/
 noncomputable def zeroHorizDecompEquiv (ℓ : ℕ) :
     LukasiewiczPath ℓ ≃
       Σ (s : ℕ) (lens : { f : Fin (s + 1) → ℕ // s + ∑ a : Fin (s + 1), f a = ℓ }),
-        ∀ a : Fin (s + 1), { q : LukasiewiczPath (lens.1 a) // q.horizCountAt 0 = 0 } :=
+        ∀ a : Fin (s + 1), { q : LukasiewiczPath (lens.val a) // q.horizCountAt 0 = 0 } :=
   (Equiv.sigmaFiberEquiv (fun p : LukasiewiczPath ℓ ↦ p.horizCountAt 0)).symm.trans
     (Equiv.sigmaCongrRight fun s ↦ zeroHorizDecompAuxEquiv s ℓ)
 
@@ -1361,21 +1372,24 @@ private theorem additive_zeroHorizDecompEquiv (g : ∀ {k}, LukasiewiczPath k �
       g (q₁.append q₂) = g q₁ + g q₂) (p : LukasiewiczPath ℓ) :
     g p = p.horizCountAt 0 * g horizOne +
       ∑ a : Fin ((zeroHorizDecompEquiv ℓ p).1 + 1),
-        g ((zeroHorizDecompEquiv ℓ p).2.2 a).1 := by
+        g ((zeroHorizDecompEquiv ℓ p).2.2 a).val := by
   suffices ∀ {s m : ℕ} (q : { q : LukasiewiczPath m // q.horizCountAt 0 = s }),
-      g q.1 = s * g horizOne + ∑ a : Fin (s + 1), g ((zeroHorizDecompAuxEquiv s m q).2 a).1 from
+      g q.val = s * g horizOne +
+        ∑ a : Fin (s + 1), g ((zeroHorizDecompAuxEquiv s m q).2 a).val from
     this ⟨p, rfl⟩
   intro s; induction s with
   | zero => intro m q; simp [zeroHorizDecompAuxEquiv]
   | succ s ih =>
     intro m q; let sp := zeroHorizSplitEquiv s m q
-    have hq : q.1 = ((sp.2.1.1.append horizOne).append sp.2.2.1).cast (by have := sp.1.2; omega) :=
+    have hq : q.val =
+        ((sp.2.1.val.append horizOne).append sp.2.2.val).cast (by have := sp.1.property; omega) :=
       (congrArg Subtype.val ((zeroHorizSplitEquiv s m).left_inv q)).symm
-    have hsplit : g q.1 = g sp.2.1.1 + g horizOne + g sp.2.2.1 := by rw [hq, hcast, happ, happ]
+    have hsplit : g q.val = g sp.2.1.val + g horizOne + g sp.2.2.val := by
+      rw [hq, hcast, happ, happ]
     have hsum_succ :
-        ∑ a : Fin (s + 2), g ((zeroHorizDecompAuxEquiv (s + 1) m q).2 a).1 =
-          g sp.2.1.1 + ∑ a : Fin (s + 1),
-            g ((zeroHorizDecompAuxEquiv s (m - sp.1.1 - 1) sp.2.2).2 a).1 := by
+        ∑ a : Fin (s + 2), g ((zeroHorizDecompAuxEquiv (s + 1) m q).2 a).val =
+          g sp.2.1.val + ∑ a : Fin (s + 1),
+            g ((zeroHorizDecompAuxEquiv s (m - sp.1.val - 1) sp.2.2).2 a).val := by
       simp only [zeroHorizDecompAuxEquiv, Equiv.trans_apply, zeroHorizConsEquiv, Fin.sum_univ_succ]
       rfl
     rw [hsplit, ih sp.2.2, hsum_succ, Nat.succ_mul]; omega
@@ -1384,7 +1398,7 @@ private theorem additive_zeroHorizDecompEquiv (g : ∀ {k}, LukasiewiczPath k �
 theorem horizCountAt_zeroHorizDecompEquiv (p : LukasiewiczPath ℓ) {h : ℕ} (hh : 1 ≤ h) :
     p.horizCountAt h =
       ∑ a : Fin ((zeroHorizDecompEquiv ℓ p).1 + 1),
-        ((zeroHorizDecompEquiv ℓ p).2.2 a).1.horizCountAt h := by
+        ((zeroHorizDecompEquiv ℓ p).2.2 a).val.horizCountAt h := by
   simpa [horizCountAt_horizOne, show h ≠ 0 by omega] using
     additive_zeroHorizDecompEquiv (·.horizCountAt h) (fun heq q ↦ q.horizCountAt_cast heq h)
       (fun q₁ q₂ ↦ q₁.horizCountAt_append q₂ h) p
@@ -1393,7 +1407,7 @@ when `j = 0`, and preserving `upCount j` identically for all `j ≥ 1`). -/
 theorem upCount_zeroHorizDecompEquiv (p : LukasiewiczPath ℓ) (j : ℕ) :
     p.upCount j = (if j = 0 then p.horizCountAt 0 else 0) +
       ∑ a : Fin ((zeroHorizDecompEquiv ℓ p).1 + 1),
-        ((zeroHorizDecompEquiv ℓ p).2.2 a).1.upCount j := by
+        ((zeroHorizDecompEquiv ℓ p).2.2 a).val.upCount j := by
   have h := additive_zeroHorizDecompEquiv (·.upCount j)
     (fun heq q ↦ q.upCount_cast heq j) (fun q₁ q₂ ↦ q₁.upCount_append q₂ j) p
   rw [upCount_horizOne] at h; split_ifs at h ⊢ <;> simpa using h
@@ -1402,13 +1416,13 @@ height-`0` horizontal steps plus the horizontal steps of the subpaths. -/
 theorem totalHorizCount_zeroHorizDecompEquiv (p : LukasiewiczPath ℓ) :
     p.totalHorizCount = p.horizCountAt 0 +
       ∑ a : Fin ((zeroHorizDecompEquiv ℓ p).1 + 1),
-        ((zeroHorizDecompEquiv ℓ p).2.2 a).1.totalHorizCount := by
+        ((zeroHorizDecompEquiv ℓ p).2.2 a).val.totalHorizCount := by
   simpa [totalHorizCount_eq_upCount_zero] using p.upCount_zeroHorizDecompEquiv 0
 /-- The height-`0` horizontal-step decomposition preserves down-step counts at every height `h`. -/
 theorem downCountFrom_zeroHorizDecompEquiv (p : LukasiewiczPath ℓ) (h : ℕ) :
     p.downCountFrom h =
       ∑ a : Fin ((zeroHorizDecompEquiv ℓ p).1 + 1),
-        ((zeroHorizDecompEquiv ℓ p).2.2 a).1.downCountFrom h := by
+        ((zeroHorizDecompEquiv ℓ p).2.2 a).val.downCountFrom h := by
   simpa [downCountFrom_horizOne] using
     additive_zeroHorizDecompEquiv (·.downCountFrom h) (fun heq q ↦ q.downCountFrom_cast heq h)
       (fun q₁ q₂ ↦ q₁.downCountFrom_append q₂ h) p

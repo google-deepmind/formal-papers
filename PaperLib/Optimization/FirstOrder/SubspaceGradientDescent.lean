@@ -68,6 +68,11 @@ Iannacito–Piccinini–Simoncini).
   `Optimization.exists_noninjective_reducedOp_not_isSPD_and_nonunique`,
   `Optimization.exists_zero_residual_not_strict_descent`: nontrivial `Fin 2` positive witness and
   sharpness counterexamples.
+
+## References
+
+* Giulia Ferrandi, Michiel E. Hochstenbach, Natasa Krejic, *A harmonic framework for stepsize
+  selection in gradient methods*, arXiv:2202.10213 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

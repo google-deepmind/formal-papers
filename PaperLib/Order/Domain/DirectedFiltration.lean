@@ -65,6 +65,8 @@ under `ω`-iterated pairwise upper bounds, and establish chain continuity and ca
   Lemma 1.6. ISBN 0-521-42261-2, doi:10.1017/cbo9780511600579, MR1294136.
 - T. Jech, *Set Theory*, 3rd millennium ed., Springer Monographs in Mathematics, Springer-Verlag,
   Berlin, 2003. ISBN 978-3-540-44085-7, doi:10.1007/3-540-44761-x.
+* Jiri Adamek, Miroslav Husek, Jiri Rosicky, Walter Tholen, *Smallness in Topology*,
+  arXiv:2302.00050 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +123,7 @@ structure DirectedFiltration (I : Type u) [Preorder I] where
   monotone : Monotone carrier
   /-- Chain continuity at successor limits: when `k` is a successor limit in `Idx`, `carrier k`
   equals the union of all strictly earlier stages. -/
-  continuous : ∀ k, IsSuccLimit k → carrier k = ⋃ j : {j : Idx // j < k}, carrier j.1
+  continuous : ∀ k, IsSuccLimit k → carrier k = ⋃ j : {j : Idx // j < k}, carrier j.val
   /-- The union of all stages exhausts `I`. -/
   iUnion_eq_univ : (⋃ k, carrier k) = Set.univ
   /-- Every stage has cardinality strictly less than `#I`. -/
@@ -258,7 +260,7 @@ private lemma orderIso_isSuccLimit {α β : Type*} [Preorder α] [Preorder β] (
       fun c hcb hca ↦ hcov.2 (by simpa using e.lt_iff_lt.mpr hcb) (e.lt_iff_lt.mpr hca)⟩
 
 private lemma isSuccLimit_ordVal_of_isSuccLimit {o : Ordinal.{u}} {k : o.ToType}
-    (hk : IsSuccLimit k) : IsSuccLimit (Ordinal.ToType.mk.symm k).1 :=
+    (hk : IsSuccLimit k) : IsSuccLimit (Ordinal.ToType.mk.symm k).val :=
   (orderIso_isSuccLimit Ordinal.ToType.mk.symm hk).subtypeVal (IsLowerSet.Iio _)
 
 private noncomputable def ordZero {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) : κ.ord.ToType :=
@@ -311,20 +313,20 @@ private lemma natChainSet_finite {I : Type u} (e : ℕ → I) (ub : I → I → 
   | n + 1 => ((natChainSet_finite e ub n).insert _).insert _
 
 private lemma ordVal_lt_omega0 {I : Type u} (hcard : #I = ℵ₀) (k : (#I).ord.ToType) :
-    (Ordinal.ToType.mk.symm k).1 < Ordinal.omega0 :=
-  ((Ordinal.ToType.mk.symm k).2 : (Ordinal.ToType.mk.symm k).1 < (#I).ord).trans_eq
+    (Ordinal.ToType.mk.symm k).val < Ordinal.omega0 :=
+  ((Ordinal.ToType.mk.symm k).property : (Ordinal.ToType.mk.symm k).val < (#I).ord).trans_eq
     (by rw [hcard, Cardinal.ord_aleph0])
 
 private noncomputable def ordIdxToNat {I : Type u} (hcard : #I = ℵ₀) (k : (#I).ord.ToType) : ℕ :=
   (Ordinal.lt_omega0.mp (ordVal_lt_omega0 hcard k)).choose
 
 private lemma natCast_ordIdxToNat {I : Type u} (hcard : #I = ℵ₀) (k : (#I).ord.ToType) :
-    (ordIdxToNat hcard k : Ordinal.{u}) = (Ordinal.ToType.mk.symm k).1 :=
+    (ordIdxToNat hcard k : Ordinal.{u}) = (Ordinal.ToType.mk.symm k).val :=
   (Ordinal.lt_omega0.mp (ordVal_lt_omega0 hcard k)).choose_spec.symm
 
 private lemma monotone_ordIdxToNat {I : Type u} (hcard : #I = ℵ₀) :
     Monotone (ordIdxToNat hcard) := fun j k hjk ↦ by
-  have hle : (Ordinal.ToType.mk.symm j).1 ≤ (Ordinal.ToType.mk.symm k).1 :=
+  have hle : (Ordinal.ToType.mk.symm j).val ≤ (Ordinal.ToType.mk.symm k).val :=
     Ordinal.ToType.mk.symm.monotone hjk
   rwa [← natCast_ordIdxToNat hcard j, ← natCast_ordIdxToNat hcard k, Nat.cast_le] at hle
 
@@ -347,7 +349,7 @@ private lemma countableCarrier_props {I : Type u} [Preorder I] [IsDirected I (·
     (∀ k, DirectedOn (· ≤ ·) (countableCarrier hcard k)) ∧
     Monotone (countableCarrier hcard) ∧
     (∀ k, IsSuccLimit k → countableCarrier hcard k =
-      ⋃ j : {j : (#I).ord.ToType // j < k}, countableCarrier hcard j.1) ∧
+      ⋃ j : {j : (#I).ord.ToType // j < k}, countableCarrier hcard j.val) ∧
     (⋃ k, countableCarrier hcard k) = Set.univ ∧
     (∀ k, #(countableCarrier hcard k) < #I) := by
   have : Countable I := Cardinal.mk_le_aleph0_iff.mp hcard.le
@@ -370,7 +372,7 @@ private lemma countableCarrier_props {I : Type u} [Preorder I] [IsDirected I (·
     obtain ⟨n, rfl⟩ := he x
     obtain ⟨k, hk⟩ := surjective_ordIdxToNat hcard n
     exact ⟨k, by rw [hc, hk]; exact natChainSet_apply_mem e ub n⟩
-  · rw [hc, hcard, Cardinal.lt_aleph0_iff_set_finite]; exact natChainSet_finite e ub _
+  · rw [hc, hcard, mk_set_lt_aleph0_iff]; exact natChainSet_finite e ub _
 
 /-! #### Case 2: Uncountable Directed Preorders (`ℵ₀ < #I`) -/
 
@@ -454,9 +456,9 @@ private noncomputable def baseIdxSet {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ)
 
 private lemma baseIdxSet_continuous {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) {k : κ.ord.ToType}
     (hk : IsSuccLimit k) :
-    baseIdxSet hκ k = ⋃ j : {j : κ.ord.ToType // j < k}, baseIdxSet hκ j.1 := by
+    baseIdxSet hκ k = ⋃ j : {j : κ.ord.ToType // j < k}, baseIdxSet hκ j.val := by
   refine Subset.antisymm ?_ (Set.iUnion_subset fun j ↦
-    Set.insert_subset_insert (Set.Iio_subset_Iio j.2.le))
+    Set.insert_subset_insert (Set.Iio_subset_Iio j.property.le))
   have hz₀_min : IsMin (ordZero hκ) := fun x _ ↦ ordZero_le hκ x
   have hz₀_lt : ordZero hκ < k :=
     lt_of_le_of_ne (ordZero_le hκ k) (fun h ↦ hk.not_isMin (h ▸ hz₀_min))
@@ -487,7 +489,7 @@ private lemma uncountableCarrier_props {I : Type u} [Preorder I] [IsDirected I (
     (∀ k, DirectedOn (· ≤ ·) (uncountableCarrier hcard k)) ∧
     Monotone (uncountableCarrier hcard) ∧
     (∀ k, IsSuccLimit k → uncountableCarrier hcard k =
-      ⋃ j : {j : (#I).ord.ToType // j < k}, uncountableCarrier hcard j.1) ∧
+      ⋃ j : {j : (#I).ord.ToType // j < k}, uncountableCarrier hcard j.val) ∧
     (⋃ k, uncountableCarrier hcard k) = Set.univ ∧
     (∀ k, #(uncountableCarrier hcard k) < #I) := by
   have heq : #((#I).ord.ToType) = #I := by rw [Cardinal.mk_toType, Cardinal.card_ord]
@@ -505,7 +507,7 @@ private lemma uncountableCarrier_props {I : Type u} [Preorder I] [IsDirected I (
     fun k hk ↦ ?_, ?_, fun k ↦ ?_⟩
   · have : Nonempty {j : (#I).ord.ToType // j < k} := hk.nonempty_Iio.to_subtype
     have hmonoB : Monotone (fun j : {j : (#I).ord.ToType // j < k} ↦
-        e '' baseIdxSet hcard.le j.1) :=
+        e '' baseIdxSet hcard.le j.val) :=
       fun _ _ h ↦ Set.image_mono (Set.insert_subset_insert (Set.Iio_subset_Iio h))
     simp only [hc, baseIdxSet_continuous hcard.le hk, Set.image_iUnion, directedClosure,
       closureStage_iUnion_of_monotone u hmonoB]
@@ -529,7 +531,7 @@ private lemma filtrationCarrier_props (I : Type u) [Preorder I] [IsDirected I (�
     (∀ k, DirectedOn (· ≤ ·) (filtrationCarrier I k)) ∧
     Monotone (filtrationCarrier I) ∧
     (∀ k, IsSuccLimit k → filtrationCarrier I k =
-      ⋃ j : {j : (#I).ord.ToType // j < k}, filtrationCarrier I j.1) ∧
+      ⋃ j : {j : (#I).ord.ToType // j < k}, filtrationCarrier I j.val) ∧
     (⋃ k, filtrationCarrier I k) = Set.univ ∧
     (∀ k, #(filtrationCarrier I k) < #I) := by
   classical
@@ -593,7 +595,7 @@ theorem exists_directed_filtration_ord {I : Type u} [Preorder I] [IsDirected I (
       (∀ k, (S k).Nonempty) ∧
       (∀ k, DirectedOn (· ≤ ·) (S k)) ∧
       Monotone S ∧
-      (∀ k, IsSuccLimit k → S k = ⋃ j : {j : (#I).ord.ToType // j < k}, S j.1) ∧
+      (∀ k, IsSuccLimit k → S k = ⋃ j : {j : (#I).ord.ToType // j < k}, S j.val) ∧
       (⋃ k, S k) = Set.univ ∧
       (∀ k, #(S k) < #I) :=
   ⟨filtrationCarrier I, filtrationCarrier_props I⟩
@@ -613,7 +615,7 @@ theorem finite_carrier_natProdDirectedFiltration :
   refine ⟨by simp, fun k ↦ ?_⟩
   have hlt := natProdDirectedFiltration.card_lt k
   have hcard : #(ℕ × ℕ) = ℵ₀ := by simp
-  rwa [hcard, Cardinal.lt_aleph0_iff_set_finite] at hlt
+  rwa [hcard, mk_set_lt_aleph0_iff] at hlt
 
 /-- Canonical continuous directed filtration of the uncountable power-set lattice `Set ℕ`. -/
 noncomputable def setNatDirectedFiltration : DirectedFiltration (Set ℕ) :=

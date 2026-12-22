@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.Normed.Module.FilledHull
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 
@@ -66,6 +67,12 @@ Standard background: Steven G. Krantz, *Function Theory of Several Complex Varia
 AMS Chelsea Publishing, 2001; Thomas Ransford, *Potential Theory in the Complex Plane*, LMS
 Student Texts 28, Cambridge University Press, 1995; Edward B. Saff and Vilmos Totik, *Logarithmic
 Potentials with External Fields*, Springer, 1997.
+
+## References
+
+* Leokadia Bialas-Ciez, Dimitri Jordan Kenne, Alvise Sommariva, Marco Vianello, *Chebyshev
+  admissible meshes and Lebesgue constants of complex polynomial projections*, arXiv:2311.06511
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

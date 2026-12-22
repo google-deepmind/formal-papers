@@ -61,6 +61,8 @@ spaces.
   37 (1989), 865–892, DOI `10.1287/opre.37.6.865`.
 - William J. Cook, William H. Cunningham, William R. Pulleyblank, and Alexander Schrijver,
   *Combinatorial Optimization*, Wiley (1997), DOI `10.1002/9781118033142`.
+* Thomas Pammer, Markus Sinnl, *A matheuristic for solving the single row facility layout
+  problem*, arXiv:2506.09793 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

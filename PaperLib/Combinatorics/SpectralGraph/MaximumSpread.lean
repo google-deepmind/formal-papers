@@ -37,6 +37,11 @@ standard Lean axioms via the stability and extremal-structure pipeline in
   `PaperLib.Matrix.exists_forall_isMaxOn_zeroDiagSymmUnitNonnegSet_iff`,
   `PaperLib.Matrix.exists_forall_zeroDiag_symm_realSpectralSpread_le`,
   `PaperLib.Matrix.exists_forall_card_zeroDiag_symm_realSpectralSpread_le`.
+
+## References
+
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,13 +59,13 @@ private lemma two_div_sqrt_three_sq : (2 / Real.sqrt 3) ^ 2 = 4 / 3 := by
   rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
 
 private lemma fin_sum_split_first {n : ℕ} (hn : 3 ≤ n) (f : Fin n → ℝ) :
-    ∑ k : Fin n, f k = f ⟨0, by omega⟩ + ∑ i : Fin (n - 2 + 1), f ⟨i.1 + 1, by omega⟩ := by
+    ∑ k : Fin n, f k = f ⟨0, by omega⟩ + ∑ i : Fin (n - 2 + 1), f ⟨i.val + 1, by omega⟩ := by
   have hlen : n = (n - 2 + 1) + 1 := by omega
   rw [Fintype.sum_equiv (finCongr hlen) _ (fun k ↦ f (Fin.cast hlen.symm k)) (fun _ ↦ by simp),
     Fin.sum_univ_succ]; congr 1
 
 private lemma fin_sum_split_last {m : ℕ} (hm : 1 ≤ m) (f : Fin m → ℝ) :
-    ∑ i : Fin m, f i = (∑ i : Fin (m - 1), f ⟨i.1, by omega⟩) + f ⟨m - 1, by omega⟩ := by
+    ∑ i : Fin m, f i = (∑ i : Fin (m - 1), f ⟨i.val, by omega⟩) + f ⟨m - 1, by omega⟩ := by
   have hlen : m = (m - 1) + 1 := by omega
   rw [Fintype.sum_equiv (finCongr hlen) _ (fun i ↦ f (Fin.cast hlen.symm i)) (fun _ ↦ by simp),
     Fin.sum_univ_castSucc]
@@ -253,7 +258,7 @@ private lemma rankOneSubDiag_interlacing {n : ℕ} (hn : 2 ≤ n) (v b : Fin n �
     let hM : (r1d v b).IsHermitian := Matrix.isHermitian_iff_isSymm.mpr (rankOneSubDiag_isSymm v b)
     let a : Fin n → ℝ := fun j ↦ -hM.eigenvaluesInc (Fin.cast (Fintype.card_fin n).symm j)
     (∀ j : Fin n, a j ≤ b j) ∧
-      (∀ j : Fin (n - 1), b ⟨j.1 + 1, by omega⟩ ≤ a ⟨j.1, by omega⟩) := by
+      (∀ j : Fin (n - 1), b ⟨j.val + 1, by omega⟩ ≤ a ⟨j.val, by omega⟩) := by
   intro hM a; set M := r1d v b; set D : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal fun k ↦ -b k
   have hD : D.IsHermitian := Matrix.isHermitian_diagonal_of_self_adjoint _ (by ext k; simp)
   have hD_eigs : ∀ j : Fin (Fintype.card (Fin n)),
@@ -282,7 +287,7 @@ private lemma rankOneSubDiag_interlacing {n : ℕ} (hn : 2 ≤ n) (v b : Fin n �
       rw [hD.eigenvaluesInc_eq_maxMinFunctional, hM.eigenvaluesInc_eq_maxMinFunctional,
         ← Matrix.maxMinSubspaceFunctional_top, ← Matrix.maxMinSubspaceFunctional_top]
       exact Matrix.maxMinSubspaceFunctional_mono (⊤ : Submodule ℝ (Fin n → ℝ))
-        (by have := j'.2; omega) (by simp [finrank_top])
+        (by have := j'.isLt; omega) (by simp [finrank_top])
         (fun x _ _ ↦ hray_le x) (hD.bddBelow_rayleighQuotient ⊤) (hM.bddAbove_rayleighQuotient ⊤)
     have hDj : hD.eigenvaluesInc j' = -b j := by simpa [j'] using hD_eigs j'
     change -hM.eigenvaluesInc j' ≤ b j; linarith
@@ -309,7 +314,7 @@ private lemma rankOneSubDiag_interlacing {n : ℕ} (hn : 2 ≤ n) (v b : Fin n �
       rw [← hi, PiLp.inner_apply]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [RCLike.inner_apply, conj_trivial, mul_comm]
     have hQ_orth_v : ∀ r : Fin (n - 1), ∑ i : Fin n, v i * Q i r = 0 := fun r ↦ by
-      have h0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp (eW r).2
+      have h0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp (eW r).property
       rw [PiLp.inner_apply] at h0; simpa [vE, Q, mul_comm] using h0
     have hQMQ : Qᴴ * M * Q = Qᴴ * D * Q := by
       ext r s; simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, star_trivial, M, r1d, D,
@@ -328,16 +333,16 @@ private lemma rankOneSubDiag_interlacing {n : ℕ} (hn : 2 ≤ n) (v b : Fin n �
       (Matrix.isHermitian_conjTranspose_mul_mul Q hD)) j'
     have hle := ((Matrix.Interlaces.conjTranspose_mul_mul hM hQ_orth).le_eigenvaluesInc j').trans
       (hcongr ▸ (Matrix.Interlaces.conjTranspose_mul_mul hD hQ_orth).eigenvaluesInc_le j')
-    rw [show Fin.castLE (by simp) j' = Fin.cast (Fintype.card_fin n).symm ⟨j.1, by omega⟩ by
+    rw [show Fin.castLE (by simp) j' = Fin.cast (Fintype.card_fin n).symm ⟨j.val, by omega⟩ by
         ext; simp [j'],
-      show (⟨j'.1 + (Fintype.card (Fin n) - Fintype.card (Fin (n - 1))),
+      show (⟨j'.val + (Fintype.card (Fin n) - Fintype.card (Fin (n - 1))),
           by simp [j']; omega⟩ : Fin (Fintype.card (Fin n))) =
-        Fin.cast (Fintype.card_fin n).symm ⟨j.1 + 1, by omega⟩ by ext; simp [j']; omega,
+        Fin.cast (Fintype.card_fin n).symm ⟨j.val + 1, by omega⟩ by ext; simp [j']; omega,
       hD_eigs] at hle
-    have : hM.eigenvaluesInc (Fin.cast (Fintype.card_fin n).symm ⟨j.1, by omega⟩) ≤
-        -b ⟨j.1 + 1, by omega⟩ := by simpa using hle
-    change b ⟨j.1 + 1, by omega⟩ ≤
-      -hM.eigenvaluesInc (Fin.cast (Fintype.card_fin n).symm ⟨j.1, by omega⟩); linarith
+    have : hM.eigenvaluesInc (Fin.cast (Fintype.card_fin n).symm ⟨j.val, by omega⟩) ≤
+        -b ⟨j.val + 1, by omega⟩ := by simpa using hle
+    change b ⟨j.val + 1, by omega⟩ ≤
+      -hM.eigenvaluesInc (Fin.cast (Fintype.card_fin n).symm ⟨j.val, by omega⟩); linarith
 
 private lemma rankOneSubDiag_secular {n : ℕ} (hn : 3 ≤ n) (v b : Fin n → ℝ) (hb : Antitone b)
     (μ : ℝ) (hb₁μ : b ⟨1, by omega⟩ < μ) (hμb₀ : μ ≤ b ⟨0, by omega⟩)
@@ -582,7 +587,7 @@ private lemma rankOneSubDiag_spread_le {n : ℕ} (hn : 2 ≤ n) (v b : Fin n →
       by_cases hi0 : i = ⟨0, by omega⟩ <;> by_cases hj0 : j = ⟨0, by omega⟩
       · subst hi0; subst hj0; simp
       · subst hi0; simp only [ite_true, hj0, ite_false]
-        have := hb (show (⟨0, by omega⟩ : Fin n) ≤ j by rw [Fin.le_def]; exact Nat.zero_le j.1)
+        have := hb (show (⟨0, by omega⟩ : Fin n) ≤ j by rw [Fin.le_def]; exact Nat.zero_le j.val)
         linarith
       · subst hj0; simp only [hi0, ite_false, ite_true]; linarith [(hbk_abs i hi0).1]
       · simp only [hi0, hj0, ite_false]; linarith [(hbk_abs i hi0).1, (hbk_abs j hj0).2]
@@ -611,30 +616,31 @@ private lemma rankOneSubDiag_spread_le {n : ℕ} (hn : 2 ≤ n) (v b : Fin n →
   have hn3 : 3 ≤ n := by omega
   obtain ⟨ha_le_b, hb_le_a⟩ := rankOneSubDiag_interlacing hn v b hv hb
   change ∀ j : Fin n, a j ≤ b j at ha_le_b
-  change ∀ j : Fin (n - 1), b ⟨j.1 + 1, by omega⟩ ≤ a ⟨j.1, by omega⟩ at hb_le_a
+  change ∀ j : Fin (n - 1), b ⟨j.val + 1, by omega⟩ ≤ a ⟨j.val, by omega⟩ at hb_le_a
   set b₀ : ℝ := b ⟨0, by omega⟩; set b₁ : ℝ := b ⟨1, by omega⟩; set bₙ : ℝ := b ⟨n - 1, by omega⟩
-  set e₁ : Fin (n - 2) → ℝ := fun i ↦ a ⟨i.1 + 1, by omega⟩
+  set e₁ : Fin (n - 2) → ℝ := fun i ↦ a ⟨i.val + 1, by omega⟩
   have halt₁ := alternating_sq_sum_ge (m := n - 2)
-    (fun i : Fin (n - 2 + 1) ↦ b ⟨i.1 + 1, by omega⟩) e₁
-    (fun i ↦ ⟨ha_le_b ⟨i.1 + 1, by omega⟩, by simpa [e₁] using hb_le_a ⟨i.1 + 1, by omega⟩⟩)
-  set E : ℝ := (∑ i : Fin (n - 2 + 1), b ⟨i.1 + 1, by omega⟩) - ∑ i : Fin (n - 2), e₁ i
-  set S : ℝ := (∑ i : Fin (n - 2 + 1), (b ⟨i.1 + 1, by omega⟩) ^ 2) + ∑ i : Fin (n - 2), (e₁ i) ^ 2
+    (fun i : Fin (n - 2 + 1) ↦ b ⟨i.val + 1, by omega⟩) e₁
+    (fun i ↦ ⟨ha_le_b ⟨i.val + 1, by omega⟩, by simpa [e₁] using hb_le_a ⟨i.val + 1, by omega⟩⟩)
+  set E : ℝ := (∑ i : Fin (n - 2 + 1), b ⟨i.val + 1, by omega⟩) - ∑ i : Fin (n - 2), e₁ i
+  set S : ℝ := (∑ i : Fin (n - 2 + 1), (b ⟨i.val + 1, by omega⟩) ^ 2) +
+      ∑ i : Fin (n - 2), (e₁ i) ^ 2
   have hE_le_b1 : E ≤ b₁ := by simpa [E, b₁] using halt₁.2.1
   have hE_sq_le_S : E ^ 2 ≤ S := halt₁.2.2
   have hS_ge_quad : b₁ ^ 2 + bₙ ^ 2 + (b₁ + bₙ - E) ^ 2 ≤ S := by
-    set d₂ : Fin (n - 3 + 1) → ℝ := fun i ↦ a ⟨i.1 + 1, by omega⟩
-    set e₂ : Fin (n - 3) → ℝ := fun i ↦ b ⟨i.1 + 2, by omega⟩
+    set d₂ : Fin (n - 3 + 1) → ℝ := fun i ↦ a ⟨i.val + 1, by omega⟩
+    set e₂ : Fin (n - 3) → ℝ := fun i ↦ b ⟨i.val + 2, by omega⟩
     have halt₂ := alternating_sq_sum_ge d₂ e₂ (fun i ↦
-      ⟨by simpa [d₂, e₂] using hb_le_a ⟨i.1 + 1, by omega⟩,
-       by simpa [d₂, e₂] using ha_le_b ⟨i.1 + 2, by omega⟩⟩)
-    have hsplit_b : ∀ g : ℝ → ℝ, ∑ i : Fin (n - 2 + 1), g (b ⟨i.1 + 1, by omega⟩) =
+      ⟨by simpa [d₂, e₂] using hb_le_a ⟨i.val + 1, by omega⟩,
+       by simpa [d₂, e₂] using ha_le_b ⟨i.val + 2, by omega⟩⟩)
+    have hsplit_b : ∀ g : ℝ → ℝ, ∑ i : Fin (n - 2 + 1), g (b ⟨i.val + 1, by omega⟩) =
         g b₁ + (∑ i : Fin (n - 3), g (e₂ i)) + g bₙ := fun g ↦ by
       rw [Fin.sum_univ_succ, fin_sum_split_last (by omega)]
-      have h0 : (⟨(0 : Fin (n - 2 + 1)).1 + 1, by omega⟩ : Fin n) = ⟨1, by omega⟩ := by ext; simp
-      have hlast : (⟨(⟨n - 2 - 1, by omega⟩ : Fin (n - 2)).succ.1 + 1, by omega⟩ : Fin n) =
+      have h0 : (⟨(0 : Fin (n - 2 + 1)).val + 1, by omega⟩ : Fin n) = ⟨1, by omega⟩ := by ext; simp
+      have hlast : (⟨(⟨n - 2 - 1, by omega⟩ : Fin (n - 2)).succ.val + 1, by omega⟩ : Fin n) =
           ⟨n - 1, by omega⟩ := by ext; simp; omega
       have hmid : ∑ i : Fin (n - 2 - 1),
-          g (b ⟨(⟨i.1, by omega⟩ : Fin (n - 2)).succ.1 + 1, by omega⟩) = ∑ i, g (e₂ i) :=
+          g (b ⟨(⟨i.val, by omega⟩ : Fin (n - 2)).succ.val + 1, by omega⟩) = ∑ i, g (e₂ i) :=
         Finset.sum_equiv (finCongr (by omega)) (fun _ ↦ by simp) (fun i _ ↦ by simp [e₂])
       rw [h0, hlast, hmid]; ring
     have hsum_e₁ : ∀ g : ℝ → ℝ, ∑ i : Fin (n - 2), g (e₁ i) = ∑ i : Fin (n - 3 + 1), g (d₂ i) :=
@@ -647,7 +653,7 @@ private lemma rankOneSubDiag_spread_le {n : ℕ} (hn : 2 ≤ n) (v b : Fin n →
   have hsum_a_gen : ∀ g : ℝ → ℝ, ∑ k : Fin n, g (a k) =
       g (a ⟨0, by omega⟩) + (∑ i : Fin (n - 2), g (e₁ i)) + g (a ⟨n - 1, by omega⟩) := fun g ↦ by
     rw [fin_sum_split_first hn3 (fun k ↦ g (a k)), Fin.sum_univ_castSucc,
-      show (⟨(Fin.last (n - 2)).1 + 1, by omega⟩ : Fin n) = ⟨n - 1, by omega⟩ by ext; simp; omega]
+      show (⟨(Fin.last (n - 2)).val + 1, by omega⟩ : Fin n) = ⟨n - 1, by omega⟩ by ext; simp; omega]
     simp only [e₁, Fin.val_castSucc]; ring
   have hsum_a_sq_split := hsum_a_gen (· ^ 2)
   have ha_sum_end : a ⟨0, by omega⟩ + a ⟨n - 1, by omega⟩ = b₀ + E - 1 := by
@@ -675,17 +681,18 @@ private lemma rankOneSubDiag_spread_le {n : ℕ} (hn : 2 ≤ n) (v b : Fin n →
     have hb0_eq : b₀ = 1 / 3 := by linarith
     have hS0 : S = 0 := by nlinarith only [hB1, heq_sq, hE_sq_le_S, hE0, hb0_eq]
     have hb_rest0 : ∀ k : Fin n, k ≠ ⟨0, by omega⟩ → b k = 0 := fun k hk ↦ by
-      have hk1 : 1 ≤ k.1 := Nat.one_le_iff_ne_zero.mpr fun h0 ↦ hk (Fin.ext h0)
+      have hk1 : 1 ≤ k.val := Nat.one_le_iff_ne_zero.mpr fun h0 ↦ hk (Fin.ext h0)
       have hnn1 : 0 ≤ ∑ i : Fin (n - 2), (e₁ i) ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
-      have hle0 := Finset.single_le_sum (f := fun i : Fin (n - 2 + 1) ↦ (b ⟨i.1 + 1, by omega⟩) ^ 2)
-        (fun i _ ↦ sq_nonneg _) (Finset.mem_univ (⟨k.1 - 1, by omega⟩ : Fin (n - 2 + 1)))
-      rw [show (⟨(⟨k.1 - 1, by omega⟩ : Fin (n - 2 + 1)).1 + 1, by omega⟩ : Fin n) = k by
+      have hle0 := Finset.single_le_sum (f :=
+          fun i : Fin (n - 2 + 1) ↦ (b ⟨i.val + 1, by omega⟩) ^ 2)
+        (fun i _ ↦ sq_nonneg _) (Finset.mem_univ (⟨k.val - 1, by omega⟩ : Fin (n - 2 + 1)))
+      rw [show (⟨(⟨k.val - 1, by omega⟩ : Fin (n - 2 + 1)).val + 1, by omega⟩ : Fin n) = k by
         ext; simp; omega] at hle0
       exact sq_eq_zero_iff.mp (le_antisymm (by linarith [hS0, hnn1, hle0]) (sq_nonneg _))
     have hH2_eq : ∑ k, (b k) ^ 2 = ∑ k, (v k) ^ 2 * b k := by
       have h1 : (a ⟨0, by omega⟩) ^ 2 + (a ⟨n - 1, by omega⟩) ^ 2 = 8 / 9 := by
         rw [heq_sq, hb0_eq, hE0] at hs_id; linarith
-      have h2 : ∑ i : Fin (n - 2 + 1), (b ⟨i.1 + 1, by omega⟩) ^ 2 = 0 := Finset.sum_eq_zero
+      have h2 : ∑ i : Fin (n - 2 + 1), (b ⟨i.val + 1, by omega⟩) ^ 2 = 0 := Finset.sum_eq_zero
         fun i _ ↦ by rw [hb_rest0 _ (fun h ↦ by have := congrArg Fin.val h; simp at this)]; ring
       have h3 : ∑ i : Fin (n - 2), (e₁ i) ^ 2 = 0 := by linarith [hS0, h2]
       have h4 : ∑ k : Fin n, (b k) ^ 2 = 1 / 9 := by
@@ -800,7 +807,7 @@ private lemma exists_nonneg_orth_eigenbasis_top {n : ℕ} (hn : 1 ≤ n)
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hx ⊢
     rw [← hT_symm u₀E x, hT_u₀, inner_smul_left, conj_trivial, hx, mul_zero]
   set TW : W →ₗ[ℝ] W := T.restrict hW_inv
-  have hTW_symm : TW.IsSymmetric := fun x y ↦ hT_symm x.1 y.1
+  have hTW_symm : TW.IsSymmetric := fun x y ↦ hT_symm x.val y.val
   have hW_dim : Module.finrank ℝ W = n - 1 := by
     have hsum := Submodule.finrank_add_finrank_orthogonal (Submodule.span ℝ {u₀E})
     rw [finrank_euclideanSpace_fin, finrank_span_singleton hu₀E_ne] at hsum
@@ -818,27 +825,29 @@ private lemma exists_nonneg_orth_eigenbasis_top {n : ℕ} (hn : 1 ≤ n)
       eW.orthonormal.ne_zero k (Subtype.ext (WithLp.ofLp_injective 2 (by simpa using h0)))
     exact (hB.eigenvalue_mem_Icc_of_mulVec_eq_smul hne hTe).2
   set col : Fin n → EuclideanSpace ℝ (Fin n) := fun k ↦
-    if hk : k.1 = 0 then u₀E else (eW ⟨k.1 - 1, by omega⟩ : EuclideanSpace ℝ (Fin n))
-  set β : Fin n → ℝ := fun k ↦ if hk : k.1 = 0 then β₀ else μW ⟨k.1 - 1, by omega⟩
+    if hk : k.val = 0 then u₀E else (eW ⟨k.val - 1, by omega⟩ : EuclideanSpace ℝ (Fin n))
+  set β : Fin n → ℝ := fun k ↦ if hk : k.val = 0 then β₀ else μW ⟨k.val - 1, by omega⟩
   set U : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i k ↦ (col k).ofLp i
   have hcol_inner : ∀ k l : Fin n, inner ℝ (col k) (col l) = if k = l then 1 else 0 := fun k l ↦ by
-    by_cases hk : k.1 = 0 <;> by_cases hl : l.1 = 0
+    by_cases hk : k.val = 0 <;> by_cases hl : l.val = 0
     · simp only [col, hl, dite_true, show k = l from Fin.ext (by omega), ite_true,
         real_inner_self_eq_norm_sq, hu₀E_norm_sq]
     · simp only [col, hk, hl, dite_true, dite_false, show k ≠ l from fun h ↦ hl (h ▸ hk), ite_false]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (eW ⟨l.1 - 1, by omega⟩).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (eW ⟨l.val -
+          1, by omega⟩).property
     · simp only [col, hk, hl, dite_true, dite_false, show k ≠ l from fun h ↦ hk (h.symm ▸ hl),
         ite_false]; rw [real_inner_comm]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (eW ⟨k.1 - 1, by omega⟩).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (eW ⟨k.val -
+          1, by omega⟩).property
     · simp only [col, hk, hl, dite_false]
-      have hiff : (⟨k.1 - 1, by omega⟩ : Fin (n - 1)) = ⟨l.1 - 1, by omega⟩ ↔ k = l :=
+      have hiff : (⟨k.val - 1, by omega⟩ : Fin (n - 1)) = ⟨l.val - 1, by omega⟩ ↔ k = l :=
         ⟨fun h ↦ Fin.ext (by simp [Fin.ext_iff] at h; omega), fun h ↦ by subst h; rfl⟩
       simpa [Submodule.coe_inner, hiff] using
-        orthonormal_iff_ite.mp eW.orthonormal ⟨k.1 - 1, by omega⟩ ⟨l.1 - 1, by omega⟩
+        orthonormal_iff_ite.mp eW.orthonormal ⟨k.val - 1, by omega⟩ ⟨l.val - 1, by omega⟩
   have hcol_eig : ∀ k : Fin n, T (col k) = β k • col k := fun k ↦ by
-    by_cases hk : k.1 = 0 <;> simp only [col, β, hk, dite_true, dite_false]
+    by_cases hk : k.val = 0 <;> simp only [col, β, hk, dite_true, dite_false]
     · exact hT_u₀
-    · exact congrArg Subtype.val (hTW_symm.apply_eigenvectorBasis hW_dim ⟨k.1 - 1, by omega⟩)
+    · exact congrArg Subtype.val (hTW_symm.apply_eigenvectorBasis hW_dim ⟨k.val - 1, by omega⟩)
   refine ⟨U, β, ?_, ?_, ?_, fun i ↦ abs_nonneg (u i)⟩
   · ext k l; simp only [Matrix.mul_apply, Matrix.transpose_apply, U, Matrix.of_apply,
       Matrix.one_apply]
@@ -853,13 +862,13 @@ private lemma exists_nonneg_orth_eigenbasis_top {n : ℕ} (hn : 1 ≤ n)
     simp only [T, Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct,
       RCLike.inner_apply, conj_trivial, Finset.sum_mul]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  · intro k l hkl; by_cases hk : k.1 = 0 <;> by_cases hl : l.1 = 0
+  · intro k l hkl; by_cases hk : k.val = 0 <;> by_cases hl : l.val = 0
     · simp only [β, hk, hl, dite_true, le_rfl]
     · simp only [β, hk, hl, dite_true, dite_false]; exact hμW_le _
-    · exfalso; have : k.1 ≤ l.1 := hkl; omega
+    · exfalso; have : k.val ≤ l.val := hkl; omega
     · simp only [β, hk, hl, dite_false]
       exact hTW_symm.eigenvalues_antitone hW_dim
-        (by rw [Fin.le_def]; dsimp; have : k.1 ≤ l.1 := hkl; omega)
+        (by rw [Fin.le_def]; dsimp; have : k.val ≤ l.val := hkl; omega)
 
 private lemma symm_spread_of_mem_Icc {n : ℕ} (hn : 2 ≤ n) {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.IsSymm) (h0 : ∀ i j, 0 ≤ A i j) (h1 : ∀ i j, A i j ≤ 1) :
@@ -1024,14 +1033,14 @@ private lemma symm_spread_of_mem_Icc {n : ℕ} (hn : 2 ≤ n) {A : Matrix (Fin n
       · simp [hi, hj, hB_rank1 i j, hU_zero_off_S j hj]
       · simp [hi, hj, hB_rank1 i j, hU_zero_off_S i hi]
       · simp [hi, hj, hB_rank1 i j, hU_zero_off_S i hi]
-    set k : ℕ := S.card; set T : Finset (Fin n) := Finset.univ.filter fun i ↦ 2 * k ≤ i.1
+    set k : ℕ := S.card; set T : Finset (Fin n) := Finset.univ.filter fun i ↦ 2 * k ≤ i.val
     have hT_card : T.card = k := by
       simpa using Finset.card_bij (s := T) (t := (Finset.univ : Finset (Fin k)))
-        (fun i _ ↦ ⟨i.1 - 2 * k, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+        (fun i _ ↦ ⟨i.val - 2 * k, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun a ha b hb hab ↦ Fin.ext (by
           have := (Finset.mem_filter.mp ha).2; have := (Finset.mem_filter.mp hb).2
           have := congrArg Fin.val hab; simp at this; omega))
-        (fun b _ ↦ ⟨⟨2 * k + b.1, by omega⟩,
+        (fun b _ ↦ ⟨⟨2 * k + b.val, by omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩, Fin.ext (by simp)⟩)
     have hcard_S : Fintype.card {i : Fin n // i ∈ S} = Fintype.card {i : Fin n // i ∈ T} := by
       simp [Fintype.card_coe, hT_card, k]
@@ -1040,13 +1049,13 @@ private lemma symm_spread_of_mem_Icc {n : ℕ} (hn : 2 ≤ n) {A : Matrix (Fin n
     set σ : Equiv.Perm (Fin n) := (Equiv.sumCompl (· ∈ S)).symm.trans
       ((Equiv.sumCongr (Fintype.equivOfCardEq hcard_S) (Fintype.equivOfCardEq hcard_Sc)).trans
         (Equiv.sumCompl (· ∈ T)))
-    have hσ_mem : ∀ i : Fin n, (σ i).1 < 2 * k ↔ i ∉ S := fun i ↦ by
+    have hσ_mem : ∀ i : Fin n, (σ i).val < 2 * k ↔ i ∉ S := fun i ↦ by
       by_cases hi : i ∈ S
       · have hmem : σ i ∈ T := by simp [σ, Equiv.sumCompl_symm_apply_of_pos hi]
         simp [hi, not_lt.mpr (Finset.mem_filter.mp hmem).2]
       · have hnot : σ i ∉ T := by
           simpa [σ, Equiv.sumCompl_symm_apply_of_neg hi] using
-            ((Fintype.equivOfCardEq hcard_Sc) ⟨i, hi⟩).2
+            ((Fintype.equivOfCardEq hcard_Sc) ⟨i, hi⟩).property
         simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hnot; simp [hi, hnot]
     refine ⟨k, hn_eq_3S, σ, ?_⟩
     rw [permMatrix_conj_eq_submatrix]; ext i j
@@ -1105,7 +1114,7 @@ private lemma permMatrix_conj_adjMatrix_splitCliqueIndepJoin_mem {n : ℕ} (hn :
 
 end PrivateHelpers
 
-/-! ### 2. Symmetric Nonnegative Maximum Spread (`\label{thm:specgraph-brtu-symm-spread}`) -/
+/-! ### 2. Symmetric Nonnegative Maximum Spread -/
 
 namespace PaperLib.Matrix
 
@@ -1127,8 +1136,7 @@ theorem IsSymm.breen_riasanovsky_tait_urschel_symm_spread
     A.realSpectralSpread ≤ 2 * (n : ℝ) / Real.sqrt 3 * ‖A‖ ∧
       (1 ≤ n → ‖A‖ = 1 →
         (A.realSpectralSpread = 2 * (n : ℝ) / Real.sqrt 3 ↔
-          ∃ k : ℕ, n = 3 * k ∧
-            ∃ σ : Equiv.Perm (Fin n),
+          ∃ k : ℕ, n = 3 * k ∧ ∃ σ : Equiv.Perm (Fin n),
               A = σ.permMatrix ℝ * loopedSplitMatrix n (2 * k) * (σ.permMatrix ℝ)ᵀ)) := by
   by_cases hn0 : n = 0
   · subst hn0; exact ⟨by rw [realSpectralSpread_of_isEmpty]; simp, fun h1 _ ↦ absurd h1 (by omega)⟩
@@ -1242,8 +1250,7 @@ theorem IsSymm.realSpectralSpread_eq_two_mul_div_sqrt_three_kronecker_iff_of_ne_
       hn hB_symm hB_nn hB_norm]
   refine exists_congr fun h3 ↦ exists_congr fun σ ↦ ⟨fun hB_eq ↦ ?_, fun hA_eq ↦
     (congrArg (‖A‖⁻¹ • ·) hA_eq).trans (inv_smul_smul₀ hnorm_pos.ne' _)⟩
-  calc A = ‖A‖ • B := by rw [smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
-    _ = _ := by rw [hB_eq]
+  rw [← hB_eq, smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
 
 /-- **Arbitrary finite index-type Kronecker blowup equality characterization**: for any finite
 index type `V` and any nonzero symmetric entrywise nonnegative matrix `A : Matrix V V ℝ`, equality
@@ -1282,14 +1289,13 @@ theorem IsSymm.realSpectralSpread_eq_two_mul_card_div_sqrt_three_iff_of_ne_zero
     rw [realSpectralSpread_smul, abs_of_pos hnorm_pos, realSpectralSpread_reindex,
       realSpectralSpread_breenBlockThree_kronecker hk_pos,
       show (3 * (m / 3 : ℕ) : ℝ) = (m : ℝ) by exact_mod_cast Nat.mul_div_cancel' h3]
-    change ‖A‖ * (2 * (m : ℝ) / Real.sqrt 3) = 2 * (m : ℝ) / Real.sqrt 3 * ‖A‖
-    ring
+    change ‖A‖ * (2 * (m : ℝ) / Real.sqrt 3) = 2 * (m : ℝ) / Real.sqrt 3 * ‖A‖; ring
 
 end SymmetricMaximumSpread
 
 end PaperLib.Matrix
 
-/-! ### 3. Undirected Graph and Zero-Diagonal Spread (`\label{thm:specgraph-brtu-zero-diag}`) -/
+/-! ### 3. Undirected Graph and Zero-Diagonal Spread -/
 
 namespace PaperLib.SimpleGraph
 

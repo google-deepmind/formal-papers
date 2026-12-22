@@ -5,7 +5,7 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!

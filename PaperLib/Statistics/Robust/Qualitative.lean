@@ -42,6 +42,11 @@ sequences of estimators `T_hat : ℕ → Ω → Γ` (`1 ≤ n`) on a statistical
    finite-horizon sup-metric product bridges via `TauCeti.Probability.prefixProj`.
 4. **Non-vacuity and separation witnesses on `ℝ`**: the i.i.d. Gaussian sample mean and witnesses
    separating asymptotic and finite-sample robustness.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ theorem isQualitativelyRobust_iff_equicontinuous {dΘ : Θ → Θ → ℝ} [Topo
     {P : Θ → ProbabilityMeasure Ω} {T_hat : ℕ → Ω → Γ} {Θ₀ : Set Θ} :
     IsQualitativelyRobust dΘ (fun μ ν ↦ levyProkhorovDist (μ : Measure Γ) (ν : Measure Γ))
         P T_hat Θ₀ ↔ Equicontinuous (fun (n : {k : ℕ // 1 ≤ k}) (θ : Θ₀) ↦
-      LevyProkhorov.ofMeasure ((P θ.1).map (T_hat n.1))) := by
+      LevyProkhorov.ofMeasure ((P θ.val).map (T_hat n.val))) := by
   rw [isQualitativelyRobust_iff_lt, Equicontinuous]
   constructor
   · intro h ⟨θ₁, hθ₁⟩
@@ -197,7 +202,7 @@ theorem isQualitativelyRobust_iff_equicontinuous {dΘ : Θ → Θ → ℝ} [Topo
       hdΘ.mem_nhds_iff (s := _)]
     refine ⟨δ, hδ, fun θ₂ hθ₂_lt x hx ⟨n, hn⟩ ↦ ?_⟩
     subst hx
-    simpa [LevyProkhorov.dist_probabilityMeasure_def] using hδr x.1 x.2 hθ₂_lt n hn
+    simpa [LevyProkhorov.dist_probabilityMeasure_def] using hδr x.val x.property hθ₂_lt n hn
   · intro h θ₁ hθ₁ ε hε
     have h1 := (Metric.equicontinuousAt_iff_right.mp (h ⟨θ₁, hθ₁⟩)) ε hε
     rw [nhds_subtype_eq_comap, Filter.eventually_comap, Filter.eventually_iff,
@@ -626,8 +631,7 @@ theorem forall_dist_lt_of_isAsymptoticallyRobust_of_tendstoInProbability
   let μ₁ : ProbabilityMeasure Γ := ⟨Measure.dirac (T₀ θ₁), Measure.dirac.isProbabilityMeasure⟩
   have hW_open :
       IsOpen {ν : ProbabilityMeasure Γ | |∫ y, f y ∂(ν : Measure Γ)| < 1 / 3} :=
-    isOpen_lt (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).abs
-      continuous_const
+    isOpen_lt (ProbabilityMeasure.continuous_integral f).abs continuous_const
   have hμ₁_mem : |∫ y, f y ∂(μ₁ : Measure Γ)| < 1 / 3 := by
     rw [ProbabilityMeasure.coe_mk, integral_dirac' _ _ f.continuous.stronglyMeasurable]
     simp [f, fFun]
@@ -675,7 +679,7 @@ theorem continuousOn_of_isAsymptoticallyRobust_of_tendstoInProbability
   rw [nhds_subtype_eq_comap, Filter.eventually_comap, Filter.eventually_iff,
     hdΘ.mem_nhds_iff (s := _)]
   exact ⟨δ, hδ, fun θ₂ hlt x hx ↦ by
-    subst hx; change dist (T₀ x.1) (T₀ θ₁) < ε; rw [dist_comm]; exact hδr x.1 x.2 hlt.le⟩
+    subst hx; change dist (T₀ x.val) (T₀ θ₁) < ε; rw [dist_comm]; exact hδr x.val x.property hlt.le⟩
 
 private lemma isFiniteSampleRobust_of_map_tendsto {Θ Ω Γ : Type*} {Ωn : ℕ → Type*}
     [MeasurableSpace Ω] [TopologicalSpace Γ] [MeasurableSpace Γ] [OpensMeasurableSpace Γ]
@@ -780,8 +784,8 @@ theorem dist_fin_pi_eq_sup' [PseudoMetricSpace E] {n : ℕ} (hn : 1 ≤ n) (x y 
   refine le_antisymm ((dist_pi_le_iff h0).mpr fun i ↦
       Finset.le_sup' (fun j : Fin n ↦ dist (x j) (y j)) (Finset.mem_univ i))
     (Finset.sup'_le _ _ fun i _ ↦ ?_)
-  rw [dist_nndist, dist_pi_def]
-  exact NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun j : Fin n ↦ nndist (x j) (y j))
+  rw [dist_nnDist, dist_pi_def]
+  exact NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun j : Fin n ↦ nnDist (x j) (y j))
     (Finset.mem_univ i))
 
 /-- Finite-sample robustness criterion on `ℕ → E` via continuous finite-horizon reductions. -/

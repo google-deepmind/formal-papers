@@ -11,7 +11,13 @@ import PaperLib.GroupTheory.FreeGroup.HallSeparability
 import PaperLib.GroupTheory.FreeGroup.SchreierRank
 import PaperLib.Meta.Megatheorem
 import Mathlib.Data.ZMod.Basic
-import TauCeti.GroupTheory.FreeGroup.Nielsen
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
+import TauCeti.GroupTheory.FreeGroup.Nielsen.RankOne
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Reduction
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Theorem
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple.Examples
 
 /-!
 # Free-Factor Measures, Profinite Free Products, and Word Profinite Rigidity
@@ -67,6 +73,8 @@ Wilton 2021).
   groups", *J. Reine Angew. Math.* 358 (1985), 155--161, doi:10.1515/crll.1985.358.155.
 * J. S. Wilson, *Profinite Groups* (1998), Clarendon Press, Oxford,
   doi:10.1093/oso/9780198500827.001.0001, ISBN 0-19-850082-3.
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -131,13 +139,13 @@ theorem sameWordMeasures_iff_evalWord {α : Type*} [Finite α] (u w : FreeGroup 
   have fiberEquiv : ∀ (G : Type) [Group G] (x : FreeGroup α) (g : G),
       { f : α → G // evalWord x f = g } ≃ { φ : FreeGroup α →* G // φ x = g } :=
     fun G _ x g ↦
-      { toFun := fun f ↦ ⟨lift f.1, by simpa [evalWord_def] using f.2⟩
-        invFun := fun φ ↦ ⟨fun a ↦ φ.1 (of a), by
+      { toFun := fun f ↦ ⟨lift f.val, by simpa [evalWord_def] using f.property⟩
+        invFun := fun φ ↦ ⟨fun a ↦ φ.val (of a), by
           rw [evalWord_def]
-          have h : lift (fun a ↦ φ.1 (of a)) = φ.1 := by
+          have h : lift (fun a ↦ φ.val (of a)) = φ.val := by
             ext a
             simp
-          rw [h, φ.2]⟩
+          rw [h, φ.property]⟩
         left_inv := fun f ↦ by ext a; simp
         right_inv := fun φ ↦ by ext a; simp }
   constructor
@@ -161,8 +169,8 @@ private theorem card_hom_fiber_mulEquiv {F : Type*} [Group F] {G₁ G₂ : Type*
     Nat.card { φ : F →* G₁ // φ w = g } =
       Nat.card { ψ : F →* G₂ // ψ w = e g } :=
   Nat.card_congr
-    { toFun := fun φ ↦ ⟨e.toMonoidHom.comp φ.1, by simp [φ.2]⟩
-      invFun := fun ψ ↦ ⟨e.symm.toMonoidHom.comp ψ.1, by simp [ψ.2]⟩
+    { toFun := fun φ ↦ ⟨e.toMonoidHom.comp φ.val, by simp [φ.property]⟩
+      invFun := fun ψ ↦ ⟨e.symm.toMonoidHom.comp ψ.val, by simp [ψ.property]⟩
       left_inv := fun φ ↦ by ext x; simp
       right_inv := fun ψ ↦ by ext x; simp }
 
@@ -173,8 +181,8 @@ private theorem card_hom_fiber_comp_mulEquiv {F₁ F₂ G : Type*} [Group F₁] 
     Nat.card { φ : F₂ →* G // φ (e x) = g } =
       Nat.card { ψ : F₁ →* G // ψ x = g } :=
   Nat.card_congr
-    { toFun := fun φ ↦ ⟨φ.1.comp e.toMonoidHom, φ.2⟩
-      invFun := fun ψ ↦ ⟨ψ.1.comp e.symm.toMonoidHom, by simp [ψ.2]⟩
+    { toFun := fun φ ↦ ⟨φ.val.comp e.toMonoidHom, φ.property⟩
+      invFun := fun ψ ↦ ⟨ψ.val.comp e.symm.toMonoidHom, by simp [ψ.property]⟩
       left_inv := fun φ ↦ by ext y; simp
       right_inv := fun ψ ↦ by ext y; simp }
 
@@ -412,16 +420,16 @@ private theorem card_hom_zmod_pow_eq_iff (d : ℕ) [NeZero d] (n : ℤ) :
       right_inv := fun a ↦ by simp }
   have eFib : { φ : FreeGroup (Fin 1) →* G // φ (FreeGroup.of (0 : Fin 1) ^ n) = 1 } ≃
       { a : ZMod d // (n : ZMod d) * a = 0 } :=
-    { toFun := fun φ ↦ ⟨eHom φ.1, by
-        have h := congrArg Multiplicative.toAdd φ.2
+    { toFun := fun φ ↦ ⟨eHom φ.val, by
+        have h := congrArg Multiplicative.toAdd φ.property
         rw [MonoidHom.map_zpow, toAdd_zpow, toAdd_one, zsmul_eq_mul] at h
         exact h⟩
-      invFun := fun a ↦ ⟨eHom.symm a.1, by
+      invFun := fun a ↦ ⟨eHom.symm a.val, by
         apply Multiplicative.toAdd.injective
         rw [MonoidHom.map_zpow, toAdd_zpow, toAdd_one, zsmul_eq_mul]
-        simpa [eHom] using a.2⟩
-      left_inv := fun φ ↦ Subtype.ext (eHom.left_inv φ.1)
-      right_inv := fun a ↦ Subtype.ext (eHom.right_inv a.1) }
+        simpa [eHom] using a.property⟩
+      left_inv := fun φ ↦ Subtype.ext (eHom.left_inv φ.val)
+      right_inv := fun a ↦ Subtype.ext (eHom.right_inv a.val) }
   rw [Nat.card_congr eFib]
   classical
   rw [Nat.card_eq_fintype_card]
@@ -582,7 +590,7 @@ theorem IsFreeFactor.hasUniformSubgroupMeasure {G : Type*} [Group G]
     eR.injective (by simp [eR])
   intro K _ _ h₁ h₂
   have eFib : ∀ h : H →* K, { f : G →* K // f.comp H.subtype = h } ≃ (R →* K) := fun h ↦
-    { toFun := fun f ↦ f.1.comp R.subtype
+    { toFun := fun f ↦ f.val.comp R.subtype
       invFun := fun g ↦ ⟨(Monoid.Coprod.lift h g).comp eR.symm.toMonoidHom, by
         ext x
         change Monoid.Coprod.lift h g (eR.symm (x : G)) = h x
@@ -594,17 +602,17 @@ theorem IsFreeFactor.hasUniformSubgroupMeasure {G : Type*} [Group G]
         have hx := eR.apply_symm_apply x
         rw [← hx]
         generalize eR.symm x = w
-        change Monoid.Coprod.lift h (f.1.comp R.subtype) (eR.symm (eR w)) = f.1 (eR w)
+        change Monoid.Coprod.lift h (f.val.comp R.subtype) (eR.symm (eR w)) = f.val (eR w)
         rw [eR.symm_apply_apply]
-        have hhom : Monoid.Coprod.lift h (f.1.comp R.subtype) =
-            f.1.comp eR.toMonoidHom := by
+        have hhom : Monoid.Coprod.lift h (f.val.comp R.subtype) =
+            f.val.comp eR.toMonoidHom := by
           apply Monoid.Coprod.hom_ext
           · ext a
-            change h a = f.1 (eR (Monoid.Coprod.inl a))
-            have hfa := (DFunLike.congr_fun f.2 a).symm
+            change h a = f.val (eR (Monoid.Coprod.inl a))
+            have hfa := (DFunLike.congr_fun f.property a).symm
             simpa [eR] using hfa
           · ext b
-            change f.1 (b : G) = f.1 (eR (Monoid.Coprod.inr b))
+            change f.val (b : G) = f.val (eR (Monoid.Coprod.inr b))
             simp [eR]
         exact DFunLike.congr_fun hhom w
       right_inv := fun g ↦ by
@@ -671,18 +679,19 @@ theorem not_hasUniformSubgroupMeasure_zpowers_sq :
   let K := Multiplicative (ZMod 2)
   let p : FreeGroup (Fin 2) →* Multiplicative ℤ :=
     lift (fun i : Fin 2 ↦ if i = 0 then Multiplicative.ofAdd (1 : ℤ) else 1)
-  have hp_even : ∀ y : H, (2 : ℤ) ∣ Multiplicative.toAdd (p y.1) := by
+  have hp_even : ∀ y : H, (2 : ℤ) ∣ Multiplicative.toAdd (p y.val) := by
     rintro ⟨_, k, rfl⟩
     refine ⟨k, ?_⟩
     rw [MonoidHom.map_zpow, MonoidHom.map_zpow, toAdd_zpow, toAdd_zpow]
     simp [p, x, mul_comm]
   let h₂ : H →* K :=
-    { toFun := fun y ↦ Multiplicative.ofAdd ((Multiplicative.toAdd (p y.1) / 2 : ℤ) : ZMod 2)
+    { toFun := fun y ↦ Multiplicative.ofAdd ((Multiplicative.toAdd (p y.val) / 2 : ℤ) : ZMod 2)
       map_one' := by simp
       map_mul' := fun y₁ y₂ ↦ by
-        change Multiplicative.ofAdd ((Multiplicative.toAdd (p (y₁.1 * y₂.1)) / 2 : ℤ) : ZMod 2) =
-          Multiplicative.ofAdd ((Multiplicative.toAdd (p y₁.1) / 2 : ℤ) : ZMod 2) *
-            Multiplicative.ofAdd ((Multiplicative.toAdd (p y₂.1) / 2 : ℤ) : ZMod 2)
+        change Multiplicative.ofAdd ((Multiplicative.toAdd (p
+            (y₁.val * y₂.val)) / 2 : ℤ) : ZMod 2) =
+          Multiplicative.ofAdd ((Multiplicative.toAdd (p y₁.val) / 2 : ℤ) : ZMod 2) *
+            Multiplicative.ofAdd ((Multiplicative.toAdd (p y₂.val) / 2 : ℤ) : ZMod 2)
         rw [p.map_mul, toAdd_mul, Int.add_ediv_of_dvd_left (hp_even y₁), Int.cast_add, ofAdd_add] }
   have h1_pos : 0 < Nat.card { f : FreeGroup (Fin 2) →* K // f.comp H.subtype = 1 } := by
     have : Finite (FreeGroup (Fin 2) →* K) := Finite.of_equiv (Fin 2 → K) lift
@@ -733,12 +742,12 @@ of a profinite group. -/
 def closedSubgroupIncl {G : ProfiniteGrp.{u}} (L : ClosedSubgroup G) :
     ofClosedSubgroup L ⟶ G :=
   ofHom (X := ofClosedSubgroup L) (Y := G)
-    ⟨L.toSubgroup.subtype, continuous_subtype_val⟩
+    ⟨L.toSubgroup.subtype, continuous_subtypeVal⟩
 
 @[simp, grind =]
 theorem closedSubgroupIncl_apply {G : ProfiniteGrp.{u}} (L : ClosedSubgroup G)
     (x : ofClosedSubgroup L) :
-    closedSubgroupIncl L x = x.1 := by
+    closedSubgroupIncl L x = x.val := by
   rw [closedSubgroupIncl]
   rfl
 
@@ -805,27 +814,27 @@ private def closedSubgroupIsoOfIso {G₁ G₂ : ProfiniteGrp.{u}} (e : G₁ ≅ 
           L.isClosed'.preimage e.inv.hom.continuous_toFun⟩ : ClosedSubgroup G₂) :=
   let L' : ClosedSubgroup G₂ :=
     ⟨L.toSubgroup.comap e.inv.hom.toMonoidHom, L.isClosed'.preimage e.inv.hom.continuous_toFun⟩
-  have hmem : ∀ x : L, e.hom x.1 ∈ L'.toSubgroup := fun x ↦ by
-    change e.inv (e.hom x.1) ∈ L.toSubgroup
+  have hmem : ∀ x : L, e.hom x.val ∈ L'.toSubgroup := fun x ↦ by
+    change e.inv (e.hom x.val) ∈ L.toSubgroup
     simp
   { hom := ProfiniteGrp.ofHom (X := ProfiniteGrp.ofClosedSubgroup L)
       (Y := ProfiniteGrp.ofClosedSubgroup L')
-      ⟨{ toFun := fun x ↦ ⟨e.hom x.1, hmem x⟩
+      ⟨{ toFun := fun x ↦ ⟨e.hom x.val, hmem x⟩
          map_one' := Subtype.ext (map_one e.hom.hom)
-         map_mul' := fun x y ↦ Subtype.ext (map_mul e.hom.hom x.1 y.1) },
-        (e.hom.hom.continuous_toFun.comp continuous_subtype_val).subtype_mk hmem⟩
+         map_mul' := fun x y ↦ Subtype.ext (map_mul e.hom.hom x.val y.val) },
+        (e.hom.hom.continuous_toFun.comp continuous_subtypeVal).subtype_mk hmem⟩
     inv := ProfiniteGrp.ofHom (X := ProfiniteGrp.ofClosedSubgroup L')
       (Y := ProfiniteGrp.ofClosedSubgroup L)
-      ⟨{ toFun := fun y ↦ ⟨e.inv y.1, y.2⟩
+      ⟨{ toFun := fun y ↦ ⟨e.inv y.val, y.property⟩
          map_one' := Subtype.ext (map_one e.inv.hom)
-         map_mul' := fun x y ↦ Subtype.ext (map_mul e.inv.hom x.1 y.1) },
-        (e.inv.hom.continuous_toFun.comp continuous_subtype_val).subtype_mk (fun y ↦ y.2)⟩
+         map_mul' := fun x y ↦ Subtype.ext (map_mul e.inv.hom x.val y.val) },
+        (e.inv.hom.continuous_toFun.comp continuous_subtypeVal).subtype_mk (fun y ↦ y.property)⟩
     hom_inv_id := by
       ext x
-      exact Subtype.ext (congrArg (fun k : G₁ ⟶ G₁ ↦ k x.1) e.hom_inv_id)
+      exact Subtype.ext (congrArg (fun k : G₁ ⟶ G₁ ↦ k x.val) e.hom_inv_id)
     inv_hom_id := by
       ext y
-      exact Subtype.ext (congrArg (fun k : G₂ ⟶ G₂ ↦ k y.1) e.inv_hom_id) }
+      exact Subtype.ext (congrArg (fun k : G₂ ⟶ G₂ ↦ k y.val) e.inv_hom_id) }
 
 /-- Pushing forward a closed subgroup along a `ProfiniteGrp` isomorphism preserves being a free
 profinite factor. -/
@@ -843,11 +852,11 @@ theorem IsFreeProfiniteFactor.of_iso {G₁ G₂ : ProfiniteGrp.{u}} (e : G₁ �
   let eM := closedSubgroupIsoOfIso e M
   have hsqL : eL.hom ≫ closedSubgroupIncl L' = closedSubgroupIncl L ≫ e.hom := by
     ext x
-    change e.hom x.1 = e.hom x.1
+    change e.hom x.val = e.hom x.val
     rfl
   have hsqM : eM.hom ≫ closedSubgroupIncl M' = closedSubgroupIncl M ≫ e.hom := by
     ext x
-    change e.hom x.1 = e.hom x.1
+    change e.hom x.val = e.hom x.val
     rfl
   refine ⟨M', fun _ ↦ trivial, fun H hH f₁ f₂ ↦ ?_⟩
   obtain ⟨φ, ⟨hφ₁, hφ₂⟩, huniq⟩ := hM.2 hH (eL.hom ≫ f₁) (eM.hom ≫ f₂)
@@ -1057,13 +1066,13 @@ private lemma cosetSum_one_eq_zero_of_invariant {Q : Type u} [Group Q] [Fintype 
     | pred k ih =>
       intro r
       rw [zpow_sub_one, mul_assoc, ih (α₂⁻¹ * r), hz_inv]
-  have hsum_A₀ : cosetSum p A₀ Z 1 = ∑ a : A₀, z a.1 := by
+  have hsum_A₀ : cosetSum p A₀ Z 1 = ∑ a : A₀, z a.val := by
     simp only [cosetSum, inv_one, one_mul, z]
     rw [← Finset.sum_filter]
     exact Finset.sum_bij (fun r hr ↦ ⟨r, (Finset.mem_filter.1 hr).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun a _ ↦ ⟨a.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, a.2⟩, rfl⟩)
+      (fun a _ ↦ ⟨a.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, a.property⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hsum_A₀]
   classical
@@ -1071,10 +1080,10 @@ private lemma cosetSum_one_eq_zero_of_invariant {Q : Type u} [Group Q] [Fintype 
   let H₂ : Subgroup A₀ := Subgroup.zpowers α₂A
   let qmap : A₀ → MulAction.orbitRel.Quotient H₂ A₀ :=
     Quotient.mk (MulAction.orbitRel H₂ A₀)
-  rw [← Finset.sum_fiberwise Finset.univ qmap (fun a : A₀ ↦ z a.1)]
+  rw [← Finset.sum_fiberwise Finset.univ qmap (fun a : A₀ ↦ z a.val)]
   refine Finset.sum_eq_zero fun ω _ ↦ ?_
   obtain ⟨a₀, ha₀⟩ := Quotient.exists_rep ω
-  have hfiber : (∑ a ∈ Finset.univ with qmap a = ω, z a.1) = ∑ _h : H₂, z a₀.1 := by
+  have hfiber : (∑ a ∈ Finset.univ with qmap a = ω, z a.val) = ∑ _h : H₂, z a₀.val := by
     symm
     refine Finset.sum_bij (fun h _ ↦ h • a₀) (fun h _ ↦ ?_) (fun h₁ _ h₂ _ heq ↦ ?_)
       (fun b hb ↦ ?_) (fun h _ ↦ ?_)
@@ -1086,9 +1095,9 @@ private lemma cosetSum_one_eq_zero_of_invariant {Q : Type u} [Group Q] [Fintype 
     · have hq : qmap b = qmap a₀ := (Finset.mem_filter.1 hb).2.trans ha₀.symm
       obtain ⟨h, hh⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hq)
       exact ⟨h, Finset.mem_univ _, hh⟩
-    · obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 h.2
-      have hact : (h • a₀).1 = α₂ ^ k * a₀.1 := by
-        change (h.1 * a₀).1 = α₂ ^ k * a₀.1
+    · obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 h.property
+      have hact : (h • a₀).val = α₂ ^ k * a₀.val := by
+        change (h.val * a₀).val = α₂ ^ k * a₀.val
         rw [Subgroup.coe_mul, ← hk, Subgroup.coe_zpow]
       rw [hact, hz_zpow]
   rw [hfiber, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -1298,10 +1307,10 @@ theorem ribesZalesskii_inf_conj_freeProduct_eq_bot
     exact (hΦ_uniq (ΦS ≫ SIncl) h_eq).symm
   have hΦg_S : eG₁.symm (Φ g) ∈ cosetZeroSubgroup p A₀ := by
     apply hS_le
-    have hg_eq : eG₁.symm (Φ g) = (eS.symm (ΦS g)).1 :=
+    have hg_eq : eG₁.symm (Φ g) = (eS.symm (ΦS g)).val :=
       congrArg (fun m : K ⟶ G₁ ↦ eG₁.symm (m g)) hΦ_eq_S
     rw [hg_eq]
-    exact (eS.symm (ΦS g)).2
+    exact (eS.symm (ΦS g)).property
   let v : Multiplicative (Q₀ → ZMod p) := (eG₁.symm (Φ g)).left
   have hv_S : ∀ r₀ : Q₀, cosetSum p A₀ v r₀ = 0 := hΦg_S
   have hΦg_eq : eG₁.symm (Φ g) = ⟨v, q₀⟩ :=

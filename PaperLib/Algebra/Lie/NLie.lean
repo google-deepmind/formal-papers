@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Algebra.Lie.FilippovAlgebra.Basic
 public import PaperLib.Algebra.Lie.NambuPoisson.Lie3
 public import PaperLib.Algebra.TransposedPoisson.ThreeLie
 public import PaperLib.Geometry.Lie.ComplexProduct
@@ -19,7 +20,8 @@ ring `R` on Mathlib's bundled alternating multilinear maps `L [⋀^Fin (n + 1)]�
    `TauCeti`'s `LinearMap.alternatingDerivation`.
 2. **Filippov $n$-Lie brackets (`AlternatingMap.IsNLieBracket`)**: alternating `(n + 1)`-ary
    brackets satisfying the Filippov fundamental identity, proved equivalent to every right-adjoint
-   endomorphism `a ↦ μ (Fin.cons a x)` being an `(n + 1)`-Lie derivation.
+   endomorphism `a ↦ μ (Fin.cons a x)` being an `(n + 1)`-Lie derivation, and bridged to
+   `Algebra.FilippovAlgebra`.
 3. **Low-arity bridges**: equivalences with `LinearMap.IsLieBracket` at arity `2` (`Fin 2`) and
    with `AlternatingMap.IsThreeLieBracket` and `PaperLib.IsLie3Algebra` at arity `3` (`Fin 3`),
    together with the canonical nontrivial `Fin 3` witness `AlternatingMap.modelBracketA3`.
@@ -29,11 +31,21 @@ ring `R` on Mathlib's bundled alternating multilinear maps `L [⋀^Fin (n + 1)]�
 * `AlternatingMap.IsNLieDerivation`, `AlternatingMap.isNLieDerivation_iff_compAlternatingMap_eq`
 * `AlternatingMap.rightAdjoint`, `AlternatingMap.IsNLieBracket`
 * `AlternatingMap.isNLieBracket_iff_forall_isNLieDerivation`
+* `Algebra.FilippovAlgebra.isDerivation_iff_isNLieDerivation`,
+  `Algebra.FilippovAlgebra.isNLieBracket_bracket`,
+  `AlternatingMap.IsNLieBracket.toFilippovAlgebra`,
+  `AlternatingMap.IsNLieBracket.toFilippovAlgebra_bracket`,
+  `AlternatingMap.isNLieBracket_iff_snoc`
 * `AlternatingMap.toBilinear`, `AlternatingMap.ofSkewBilinear`,
   `AlternatingMap.isNLieBracket_iff_isLieBracket`
 * `Lie3Algebra.isNLieBracket_alternatingMap`, `AlternatingMap.IsNLieBracket.toIsLie3Algebra`,
   `AlternatingMap.isNLieBracket_iff_isThreeLieBracket`,
   `AlternatingMap.isNLieBracket_modelBracketA3`
+
+## References
+
+* Junyuan Huang, Xueqing Chen, Zhiqi Chen, Ming Ding, *On a conjecture of transposed Poisson
+  $n$-Lie algebras*, arXiv:2312.04010 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,6 +236,32 @@ theorem IsNLieBracket.isNLieDerivation_rightAdjoint {n : ℕ} {μ : L [⋀^Fin (
 
 end Filippov
 
+section FilippovAlgebraBridge
+
+variable {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
+
+/-- Construct an `Algebra.FilippovAlgebra R (m + 1) L` from an alternating bracket satisfying
+`AlternatingMap.IsNLieBracket`. -/
+@[expose, instance_reducible]
+def IsNLieBracket.toFilippovAlgebra {m : ℕ} {μ : L [⋀^Fin (m + 1)]→ₗ[R] L}
+    (hμ : μ.IsNLieBracket) : Algebra.FilippovAlgebra R (m + 1) L where
+  bracket := μ
+  filippov_top x y k := by
+    have hder := hμ.isNLieDerivation_rightAdjoint (k.removeNth x) y
+    rw [rightAdjoint_apply] at hder
+    rw [← neg_one_pow_smul_cons_removeNth μ k (μ y) x, hder, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← Int.cast_smul_eq_zsmul R, ← μ.map_update_smul, Int.cast_smul_eq_zsmul,
+      rightAdjoint_apply, neg_one_pow_smul_cons_removeNth]
+
+/-- The bracket of `hμ.toFilippovAlgebra` equals `μ`. -/
+@[simp] theorem IsNLieBracket.toFilippovAlgebra_bracket {m : ℕ} {μ : L [⋀^Fin (m + 1)]→ₗ[R] L}
+    (hμ : μ.IsNLieBracket) :
+    @Algebra.FilippovAlgebra.bracket R (m + 1) L _ _ _ hμ.toFilippovAlgebra = μ :=
+  rfl
+
+end FilippovAlgebraBridge
+
 section ArityTwoBridge
 
 private lemma update_fin2_zero {L : Type*} (a b c : L) :
@@ -366,34 +404,12 @@ end ArityTwoBridge
 
 section ArityThreeBridge
 
-private lemma update_fin3_zero {L : Type*} (a b c d : L) :
-    Function.update ![a, b, c] 0 d = ![d, b, c] := by
-  ext i; fin_cases i <;> rfl
-
-private lemma update_fin3_one {L : Type*} (a b c d : L) :
-    Function.update ![a, b, c] 1 d = ![a, d, c] := by
-  ext i; fin_cases i <;> rfl
-
-private lemma update_fin3_two {L : Type*} (a b c d : L) :
-    Function.update ![a, b, c] 2 d = ![a, b, d] := by
-  ext i; fin_cases i <;> rfl
-
 private lemma fin3_swap_last_two {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
     (μ : L [⋀^Fin 3]→ₗ[R] L) (a b c : L) : μ ![a, c, b] = -μ ![a, b, c] := by
   have hs := μ.map_swap ![a, b, c] (by decide : (1 : Fin 3) ≠ 2)
   have hc : ![a, b, c] ∘ Equiv.swap (1 : Fin 3) 2 = ![a, c, b] := by
     ext i; fin_cases i <;> simp [Equiv.swap_apply_def]
   rwa [hc] at hs
-
-private lemma fin3_cyclic_front {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
-    (μ : L [⋀^Fin 3]→ₗ[R] L) (a b c : L) : μ ![c, a, b] = μ ![a, b, c] := by
-  have hs1 := μ.map_swap ![a, b, c] (by decide : (0 : Fin 3) ≠ 2)
-  have hs2 := μ.map_swap ![c, b, a] (by decide : (1 : Fin 3) ≠ 2)
-  have hc1 : ![a, b, c] ∘ Equiv.swap (0 : Fin 3) 2 = ![c, b, a] := by
-    ext i; fin_cases i <;> simp [Equiv.swap_apply_def]
-  have hc2 : ![c, b, a] ∘ Equiv.swap (1 : Fin 3) 2 = ![c, a, b] := by
-    ext i; fin_cases i <;> simp [Equiv.swap_apply_def]
-  rw [hc2] at hs2; rw [hc1] at hs1; rw [hs2, hs1, neg_neg]
 
 /-- An alternating ternary map `μ : L [⋀^Fin 3]→ₗ[R] L` is a Filippov `3`-Lie bracket
 (`AlternatingMap.IsNLieBracket`) if and only if it satisfies `AlternatingMap.IsThreeLieBracket`. -/
@@ -446,33 +462,10 @@ open PaperLib in
 `fun a b c ↦ μ ![a, b, c]`. -/
 theorem IsNLieBracket.toIsLie3Algebra {R L : Type*} [CommRing R] [AddCommGroup L]
     [Module R L] {μ : L [⋀^Fin 3]→ₗ[R] L} (hμ : μ.IsNLieBracket) :
-    @IsLie3Algebra R L _ _ _ ⟨fun a b c ↦ μ ![a, b, c]⟩ := by
-  let instTB : TernaryBracket L := ⟨fun a b c ↦ μ ![a, b, c]⟩
-  have hring : @IsLie3Ring L _ instTB :=
-    { add_lie3 := fun a₁ a₂ b c ↦ by
-        have h := μ.map_update_add ![0, b, c] 0 a₁ a₂
-        rwa [update_fin3_zero, update_fin3_zero, update_fin3_zero] at h
-      lie3_add_mid := fun a b₁ b₂ c ↦ by
-        have h := μ.map_update_add ![a, 0, c] 1 b₁ b₂
-        rwa [update_fin3_one, update_fin3_one, update_fin3_one] at h
-      lie3_add := fun a b c₁ c₂ ↦ by
-        have h := μ.map_update_add ![a, b, 0] 2 c₁ c₂
-        rwa [update_fin3_two, update_fin3_two, update_fin3_two] at h
-      lie3_self_left_mid := fun a c ↦
-        μ.map_eq_zero_of_eq ![a, a, c] (i := 0) (j := 1) rfl (by decide : (0 : Fin 3) ≠ 1)
-      lie3_self_left_right := fun a b ↦
-        μ.map_eq_zero_of_eq ![a, b, a] (i := 0) (j := 2) rfl (by decide : (0 : Fin 3) ≠ 2)
-      lie3_self_mid_right := fun a b ↦
-        μ.map_eq_zero_of_eq ![a, b, b] (i := 1) (j := 2) rfl (by decide : (1 : Fin 3) ≠ 2)
-      filippov_lie3 := fun a₁ a₂ a₃ b c ↦ by
-        change μ ![μ ![a₁, a₂, a₃], b, c] =
-          μ ![μ ![a₁, b, c], a₂, a₃] + μ ![a₁, μ ![a₂, b, c], a₃] + μ ![a₁, a₂, μ ![a₃, b, c]]
-        rw [(isNLieBracket_iff_isThreeLieBracket μ).mp hμ a₁ a₂ a₃ b c,
-          fin3_cyclic_front μ (μ ![a₂, b, c]) a₃ a₁,
-          ← fin3_cyclic_front μ a₁ a₂ (μ ![a₃, b, c])] }
-  exact @IsLie3Algebra.of_smul_left R L _ _ _ instTB hring fun r a b c ↦ by
-    have h := μ.map_update_smul ![0, b, c] 0 r a
-    rwa [update_fin3_zero, update_fin3_zero] at h
+    @IsLie3Algebra R L _ _ _ ⟨fun a b c ↦ μ ![a, b, c]⟩ :=
+  let _ : Algebra.FilippovAlgebra R 3 L := hμ.toFilippovAlgebra
+  @Algebra.FilippovAlgebra.toIsLie3Algebra R L _ _ _ hμ.toFilippovAlgebra
+    ⟨fun a b c ↦ μ ![a, b, c]⟩ fun _ _ _ ↦ rfl
 
 /-- The canonical nontrivial `3`-Lie algebra `AlternatingMap.modelBracketA3 R` on `Fin 3 → R`
 satisfies `AlternatingMap.IsNLieBracket` over any commutative ring `R`. -/
@@ -484,37 +477,63 @@ end ArityThreeBridge
 
 end AlternatingMap
 
+section FilippovAlgebraBridge
+
+namespace Algebra.FilippovAlgebra
+
+/-- Every Filippov `n`-Lie algebra derivation (`Algebra.FilippovAlgebra.IsDerivation`) is
+equivalent to an alternating `n`-Lie derivation (`AlternatingMap.IsNLieDerivation`) of its
+bracket. -/
+theorem isDerivation_iff_isNLieDerivation {R L : Type*} [CommRing R] [AddCommGroup L]
+    [Module R L] {n : ℕ} [FilippovAlgebra R n L] (D : L →ₗ[R] L) :
+    IsDerivation R n D ↔ (bracket R (n := n)).IsNLieDerivation D :=
+  Iff.rfl
+
+/-- The `(m + 1)`-ary bracket of any `Algebra.FilippovAlgebra R (m + 1) L` satisfies
+`AlternatingMap.IsNLieBracket`. -/
+theorem isNLieBracket_bracket (R : Type*) {m : ℕ} (L : Type*) [CommRing R] [AddCommGroup L]
+    [Module R L] [FilippovAlgebra R (m + 1) L] :
+    (bracket R (n := m + 1) (L := L)).IsNLieBracket := by
+  rw [AlternatingMap.isNLieBracket_iff_forall_isNLieDerivation]
+  intro x y
+  simpa only [AlternatingMap.rightAdjoint_apply, Fin.update_cons_zero] using
+    filippov R (Fin.cons 0 x) y 0
+
+end Algebra.FilippovAlgebra
+
+/-- An alternating `(m + 1)`-ary map `μ : L [⋀^Fin (m + 1)]→ₗ[R] L` is a Filippov `(m + 1)`-Lie
+bracket if and only if it satisfies the `Fin.snoc` Filippov identity. -/
+theorem AlternatingMap.isNLieBracket_iff_snoc {R L : Type*} [CommRing R] [AddCommGroup L]
+    [Module R L] {m : ℕ} (μ : L [⋀^Fin (m + 1)]→ₗ[R] L) :
+    μ.IsNLieBracket ↔
+      ∀ (x : Fin m → L) (y : Fin (m + 1) → L),
+        μ (Fin.snoc x (μ y)) =
+          ∑ i : Fin (m + 1), μ (Function.update y i (μ (Fin.snoc x (y i)))) := by
+  constructor
+  · intro hμ x y
+    let _ : Algebra.FilippovAlgebra R (m + 1) L := hμ.toFilippovAlgebra
+    exact Algebra.FilippovAlgebra.bracket_snoc_bracket R x y
+  · intro hsnoc
+    let instFA : Algebra.FilippovAlgebra R (m + 1) L :=
+      { bracket := μ
+        filippov_top := fun x y k ↦ by
+          rw [← μ.smul_map_snoc_removeNth k x (μ y), hsnoc (k.removeNth x) y, Finset.smul_sum]
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [← μ.map_update_smul, μ.smul_map_snoc_removeNth] }
+    exact @Algebra.FilippovAlgebra.isNLieBracket_bracket R m L _ _ _ instFA
+
+end FilippovAlgebraBridge
+
 section Lie3AlgebraBridge
 
 open PaperLib
-open scoped PaperLib.TernaryBracket
 
 /-- The bundled alternating `3`-form `PaperLib.Lie3Algebra.alternatingMap R L` of any Filippov
 `3`-Lie `R`-algebra `L` satisfies `AlternatingMap.IsNLieBracket`. -/
 theorem Lie3Algebra.isNLieBracket_alternatingMap (R L : Type*) [CommRing R] [AddCommGroup L]
     [Module R L] [TernaryBracket L] [IsLie3Algebra R L] :
-    (Lie3Algebra.alternatingMap R L).IsNLieBracket := by
-  intro y x
-  rw [Fin.sum_univ_three]
-  have hcons : Fin.cons (Lie3Algebra.alternatingMap R L y) x =
-      ![⁅y 0, y 1, y 2⁆, x 0, x 1] := by
-    ext i; fin_cases i <;> rfl
-  have h0 : Fin.cons (Lie3Algebra.alternatingMap R L (Fin.cons (y 0) x))
-      ((0 : Fin 3).removeNth y) = ![⁅y 0, x 0, x 1⁆, y 1, y 2] := by
-    ext i; fin_cases i <;> rfl
-  have h1 : Fin.cons (Lie3Algebra.alternatingMap R L (Fin.cons (y 1) x))
-      ((1 : Fin 3).removeNth y) = ![⁅y 1, x 0, x 1⁆, y 0, y 2] := by
-    ext i; fin_cases i <;> rfl
-  have h2 : Fin.cons (Lie3Algebra.alternatingMap R L (Fin.cons (y 2) x))
-      ((2 : Fin 3).removeNth y) = ![⁅y 2, x 0, x 1⁆, y 0, y 1] := by
-    ext i; fin_cases i <;> rfl
-  rw [hcons, h0, h1, h2]
-  simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_one_smul, Fin.val_two,
-    Even.neg_one_pow (⟨1, rfl⟩ : Even 2)]
-  change ⁅⁅y 0, y 1, y 2⁆, x 0, x 1⁆ =
-    ⁅⁅y 0, x 0, x 1⁆, y 1, y 2⁆ + -⁅⁅y 1, x 0, x 1⁆, y 0, y 2⁆ + ⁅⁅y 2, x 0, x 1⁆, y 0, y 1⁆
-  rw [filippov_lie3 (y 0) (y 1) (y 2) (x 0) (x 1), lie3_swap_left_mid (y 0) ⁅y 1, x 0, x 1⁆ (y 2),
-    lie3_cyclic ⁅y 2, x 0, x 1⁆ (y 0) (y 1)]
-  abel
+    (Lie3Algebra.alternatingMap R L).IsNLieBracket :=
+  @Algebra.FilippovAlgebra.isNLieBracket_bracket R 2 L _ _ _
+    (Algebra.FilippovAlgebra.ofIsLie3Algebra R L)
 
 end Lie3AlgebraBridge

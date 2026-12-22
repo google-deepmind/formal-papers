@@ -51,6 +51,11 @@ rotation--extension method on simple graphs:
   `SimpleGraph.head_posaRotateList`, `SimpleGraph.getLast_posaRotateList`,
   `SimpleGraph.toFinset_posaRotateList`, `SimpleGraph.pathListEdgeFinset_sdiff_posaRotateList`,
   `SimpleGraph.exists_posaRotateList_of_mem_internal`.
+
+## References
+
+* Guorui Ma, Zhifei Yan, *Sharp threshold for Hamilton cycles in randomly perturbed sparse
+  graphs*, arXiv:2605.29553 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

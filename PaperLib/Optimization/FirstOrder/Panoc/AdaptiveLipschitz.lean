@@ -96,6 +96,9 @@ with unknown `L_true`-Lipschitz gradient `g` over a nonempty closed convex subse
 - Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
   Hilbert Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017,
   doi:10.1007/978-3-319-48311-5.
+* Ajay Sathya, Pantelis Sopasakis, Ruben Van Parys, Andreas Themelis, Goele Pipeleers, et al.,
+  *Embedded nonlinear model predictive control for obstacle avoidance using PANOC*,
+  arXiv:1904.10546 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

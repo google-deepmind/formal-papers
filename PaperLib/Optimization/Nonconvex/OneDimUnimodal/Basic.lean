@@ -16,21 +16,24 @@ Foundational theory of one-dimensional unimodal and strictly unimodal minimizati
 intervals, epigraph characterization of convexity, the convexity-to-unimodality bridge,
 bracket-elimination rules for derivative-free search, and concrete separation witnesses:
 
-- Weak and strict unimodality predicates (`PaperLib.Optimization.IsUnimodalMinOn`,
-  `PaperLib.Optimization.IsStrictUnimodalMinOn`) with definitional, subinterval-permanence,
-  global-minimality, strict-suboptimality, and uniqueness APIs.
-- Strict bracket-elimination rules
+- Weak and strict unimodality predicates for minimization (`PaperLib.Optimization.IsUnimodalMinOn`,
+  `PaperLib.Optimization.IsStrictUnimodalMinOn`) and maximization
+  (`PaperLib.Optimization.IsUnimodalMaxOn`, `PaperLib.Optimization.IsStrictUnimodalMaxOn`, defined
+  by sign-negation duality) with definitional, subinterval-permanence, global-optimality,
+  strict-suboptimality, uniqueness, and reflection-duality APIs.
+- Strict bracket-elimination rules for minimization
   (`PaperLib.Optimization.lt_right_of_le_of_isStrictUnimodalMinOn`,
   `PaperLib.Optimization.left_lt_of_le_of_isStrictUnimodalMinOn`, and subbracket unimodality
-  transfer).
+  transfer) and maximization (`PaperLib.Optimization.lt_right_of_ge_of_isStrictUnimodalMaxOn`,
+  `PaperLib.Optimization.left_lt_of_ge_of_isStrictUnimodalMaxOn`).
 - Restricted epigraphs (`PaperLib.Optimization.epigraphSet`), the epigraph characterization of
   convexity (`PaperLib.Optimization.convexOn_iff_convex_epigraphSet`), bridges from
   `(Strict)ConvexOn` to `(IsStrict)UnimodalMinOn`, and existence–uniqueness for continuous strictly
   convex functions on compact intervals
   (`PaperLib.Optimization.existsUnique_isStrictUnimodalMinOn_of_strictConvexOn`).
-- Concrete non-vacuity and separation witnesses: shifted quadratics `(x - c) ^ 2`, the strictly
-  unimodal non-convex witness `fun x ↦ √|x|` on `[-1, 1]`, and the convex non-strictly-unimodal
-  constant witness `fun _ ↦ 0` on `[0, 1]`.
+- Concrete non-vacuity and separation witnesses: shifted quadratics `(x - c) ^ 2` and
+  `-(x - c) ^ 2`, the strictly unimodal non-convex witness `fun x ↦ √|x|` on `[-1, 1]`, and the
+  convex non-strictly-unimodal constant witness `fun _ ↦ 0` on `[0, 1]`.
 
 ## Main declarations
 
@@ -40,14 +43,25 @@ bracket-elimination rules for derivative-free search, and concrete separation wi
 - `PaperLib.Optimization.IsStrictUnimodalMinOn`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_def`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_iff`,
+  `PaperLib.Optimization.isStrictUnimodalMinOn_comp_neg_iff`,
   `PaperLib.Optimization.IsStrictUnimodalMinOn.toIsUnimodalMinOn`,
   `PaperLib.Optimization.IsStrictUnimodalMinOn.lt_of_ne`,
   `PaperLib.Optimization.IsStrictUnimodalMinOn.eq_of_isMinOn`,
   `PaperLib.Optimization.IsStrictUnimodalMinOn.existsUnique_isMinOn`.
+- `PaperLib.Optimization.IsUnimodalMaxOn`, `PaperLib.Optimization.IsStrictUnimodalMaxOn`,
+  `PaperLib.Optimization.isStrictUnimodalMaxOn_iff`,
+  `PaperLib.Optimization.isStrictUnimodalMaxOn_iff_isStrictUnimodalMinOn_neg_comp_neg`,
+  `PaperLib.Optimization.IsStrictUnimodalMaxOn.isMaxOn`,
+  `PaperLib.Optimization.IsStrictUnimodalMaxOn.eq_of_isMaxOn`,
+  `PaperLib.Optimization.IsStrictUnimodalMaxOn.existsUnique_isMaxOn`.
 - `PaperLib.Optimization.lt_right_of_le_of_isStrictUnimodalMinOn`,
   `PaperLib.Optimization.left_lt_of_le_of_isStrictUnimodalMinOn`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_left_of_le`,
-  `PaperLib.Optimization.isStrictUnimodalMinOn_right_of_le`.
+  `PaperLib.Optimization.isStrictUnimodalMinOn_right_of_le`,
+  `PaperLib.Optimization.lt_right_of_ge_of_isStrictUnimodalMaxOn`,
+  `PaperLib.Optimization.left_lt_of_ge_of_isStrictUnimodalMaxOn`,
+  `PaperLib.Optimization.isStrictUnimodalMaxOn_left_of_ge`,
+  `PaperLib.Optimization.isStrictUnimodalMaxOn_right_of_ge`.
 - `PaperLib.Optimization.epigraphSet`, `PaperLib.Optimization.epigraphSet_def`,
   `PaperLib.Optimization.mem_epigraphSet_iff`,
   `PaperLib.Optimization.convexOn_iff_convex_epigraphSet`,
@@ -56,10 +70,17 @@ bracket-elimination rules for derivative-free search, and concrete separation wi
   `PaperLib.Optimization.existsUnique_isStrictUnimodalMinOn_of_strictConvexOn`.
 - `PaperLib.Optimization.strictConvexOn_sub_sq`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_sub_sq`,
+  `PaperLib.Optimization.isStrictUnimodalMaxOn_neg_sq_sub`,
   `PaperLib.Optimization.existsUnique_isStrictUnimodalMinOn_sub_sq`,
   `PaperLib.Optimization.isStrictUnimodalMinOn_sqrt_abs`,
   `PaperLib.Optimization.not_convexOn_sqrt_abs`, `PaperLib.Optimization.convexOn_const_zero`,
   `PaperLib.Optimization.not_isStrictUnimodalMinOn_const_zero`.
+
+## References
+
+* Gustavo E. O. Celis, Reza Arefidamghani, Hamidreza Anbarlooei, Daniel O. A. Cruz, *An
+  optimization approach to study the phase changing behavior of multi-component mixtures*,
+  arXiv:2306.16327 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,6 +301,206 @@ theorem isStrictUnimodalMinOn_right_of_le (h : IsStrictUnimodalMinOn f a b x₀)
 
 end BracketElimination
 
+section UnimodalMax
+
+/-- Reflection invariance for strict unimodal minimization: `fun x ↦ f (-x)` is strictly unimodal
+with minimizer `-x₀` on `[-b, -a]` iff `f` is strictly unimodal with minimizer `x₀` on `[a, b]`.
+-/
+theorem isStrictUnimodalMinOn_comp_neg_iff {f : ℝ → ℝ} {a b x₀ : ℝ} :
+    IsStrictUnimodalMinOn (fun x ↦ f (-x)) (-b) (-a) (-x₀) ↔ IsStrictUnimodalMinOn f a b x₀ := by
+  constructor <;> intro h
+  · refine ⟨⟨neg_le_neg_iff.mp h.1.2, neg_le_neg_iff.mp h.1.1⟩, ?_, ?_⟩
+    · intro x hx y hy hxy
+      simpa only [neg_neg] using h.2.2 ⟨neg_le_neg hy.2, neg_le_neg hy.1⟩
+        ⟨neg_le_neg hx.2, neg_le_neg hx.1⟩ (neg_lt_neg hxy)
+    · intro x hx y hy hxy
+      simpa only [neg_neg] using h.2.1 ⟨neg_le_neg hy.2, neg_le_neg hy.1⟩
+        ⟨neg_le_neg hx.2, neg_le_neg hx.1⟩ (neg_lt_neg hxy)
+  · refine ⟨⟨neg_le_neg h.1.2, neg_le_neg h.1.1⟩, ?_, ?_⟩
+    · intro x hx y hy hxy
+      exact h.2.2 ⟨le_neg.mp hy.2, neg_le.mp hy.1⟩
+        ⟨le_neg.mp hx.2, neg_le.mp hx.1⟩ (neg_lt_neg hxy)
+    · intro x hx y hy hxy
+      exact h.2.1 ⟨le_neg.mp hy.2, neg_le.mp hy.1⟩
+        ⟨le_neg.mp hx.2, neg_le.mp hx.1⟩ (neg_lt_neg hxy)
+
+/-- Weak unimodality for maximization of `f : ℝ → ℝ` with mode `x₀` on `[a, b]`, defined by
+sign-negation duality as `IsUnimodalMinOn (fun x ↦ -f x) a b x₀`. -/
+def IsUnimodalMaxOn (f : ℝ → ℝ) (a b x₀ : ℝ) : Prop :=
+  IsUnimodalMinOn (fun x ↦ -f x) a b x₀
+
+/-- Sign-negation duality between `IsUnimodalMaxOn` and `IsUnimodalMinOn`. -/
+theorem isUnimodalMaxOn_iff_isUnimodalMinOn_neg (f : ℝ → ℝ) (a b x₀ : ℝ) :
+    IsUnimodalMaxOn f a b x₀ ↔ IsUnimodalMinOn (fun x ↦ -f x) a b x₀ :=
+  Iff.rfl
+
+/-- Componentwise characterization of `PaperLib.Optimization.IsUnimodalMaxOn`. -/
+theorem isUnimodalMaxOn_iff {f : ℝ → ℝ} {a b x₀ : ℝ} :
+    IsUnimodalMaxOn f a b x₀ ↔
+      x₀ ∈ Set.Icc a b ∧ MonotoneOn f (Set.Icc a x₀) ∧ AntitoneOn f (Set.Icc x₀ b) := by
+  simp only [isUnimodalMaxOn_iff_isUnimodalMinOn_neg, isUnimodalMinOn_def, AntitoneOn, MonotoneOn,
+    neg_le_neg_iff]
+
+/-- Strict unimodality for maximization of `f : ℝ → ℝ` with mode `x₀` on `[a, b]`, defined by
+sign-negation duality as `IsStrictUnimodalMinOn (fun x ↦ -f x) a b x₀`. -/
+def IsStrictUnimodalMaxOn (f : ℝ → ℝ) (a b x₀ : ℝ) : Prop :=
+  IsStrictUnimodalMinOn (fun x ↦ -f x) a b x₀
+
+/-- Sign-negation duality between `IsStrictUnimodalMaxOn` and `IsStrictUnimodalMinOn`. -/
+theorem isStrictUnimodalMaxOn_iff_isStrictUnimodalMinOn_neg (f : ℝ → ℝ) (a b x₀ : ℝ) :
+    IsStrictUnimodalMaxOn f a b x₀ ↔ IsStrictUnimodalMinOn (fun x ↦ -f x) a b x₀ :=
+  Iff.rfl
+
+/-- Componentwise characterization of `PaperLib.Optimization.IsStrictUnimodalMaxOn`. -/
+theorem isStrictUnimodalMaxOn_iff {f : ℝ → ℝ} {a b x₀ : ℝ} :
+    IsStrictUnimodalMaxOn f a b x₀ ↔
+      x₀ ∈ Set.Icc a b ∧ StrictMonoOn f (Set.Icc a x₀) ∧ StrictAntiOn f (Set.Icc x₀ b) := by
+  simp only [isStrictUnimodalMaxOn_iff_isStrictUnimodalMinOn_neg, isStrictUnimodalMinOn_def,
+    StrictAntiOn, StrictMonoOn, neg_lt_neg_iff]
+
+/-- Reflection–negation duality between strict unimodal maximization on `[a, b]` and strict
+unimodal minimization of `fun x ↦ -f (-x)` on `[-b, -a]`. -/
+theorem isStrictUnimodalMaxOn_iff_isStrictUnimodalMinOn_neg_comp_neg (f : ℝ → ℝ) (a b x₀ : ℝ) :
+    IsStrictUnimodalMaxOn f a b x₀ ↔ IsStrictUnimodalMinOn (fun x ↦ -f (-x)) (-b) (-a) (-x₀) :=
+  (isStrictUnimodalMinOn_comp_neg_iff (f := fun x ↦ -f x)).symm
+
+namespace IsUnimodalMaxOn
+
+variable {f : ℝ → ℝ} {a b a' b' x₀ : ℝ}
+
+/-- The unimodal maximizer lies in `[a, b]`. -/
+theorem mem_Icc (h : IsUnimodalMaxOn f a b x₀) : x₀ ∈ Set.Icc a b := h.1
+
+/-- Left endpoint inequality `a ≤ x₀`. -/
+theorem le_left (h : IsUnimodalMaxOn f a b x₀) : a ≤ x₀ := h.1.1
+
+/-- Right endpoint inequality `x₀ ≤ b`. -/
+theorem le_right (h : IsUnimodalMaxOn f a b x₀) : x₀ ≤ b := h.1.2
+
+/-- Interval nonemptiness inequality `a ≤ b`. -/
+theorem le (h : IsUnimodalMaxOn f a b x₀) : a ≤ b := h.1.1.trans h.1.2
+
+/-- `f` is monotone on the left subinterval `[a, x₀]`. -/
+theorem monotoneOn (h : IsUnimodalMaxOn f a b x₀) : MonotoneOn f (Set.Icc a x₀) :=
+  (isUnimodalMaxOn_iff.mp h).2.1
+
+/-- `f` is antitone on the right subinterval `[x₀, b]`. -/
+theorem antitoneOn (h : IsUnimodalMaxOn f a b x₀) : AntitoneOn f (Set.Icc x₀ b) :=
+  (isUnimodalMaxOn_iff.mp h).2.2
+
+/-- Subinterval permanence for `IsUnimodalMaxOn` when `x₀ ∈ [a', b'] ⊆ [a, b]`. -/
+theorem subset_Icc (h : IsUnimodalMaxOn f a b x₀) (ha : a ≤ a') (hx₀ : x₀ ∈ Set.Icc a' b')
+    (hb : b' ≤ b) : IsUnimodalMaxOn f a' b' x₀ :=
+  IsUnimodalMinOn.subset_Icc h ha hx₀ hb
+
+/-- A unimodal mode `x₀` is a global maximizer of `f` on `[a, b]`. -/
+theorem isMaxOn (h : IsUnimodalMaxOn f a b x₀) : IsMaxOn f (Set.Icc a b) x₀ :=
+  fun _ hx ↦ neg_le_neg_iff.mp (IsUnimodalMinOn.isMinOn h hx)
+
+end IsUnimodalMaxOn
+
+namespace IsStrictUnimodalMaxOn
+
+variable {f : ℝ → ℝ} {a b a' b' x₀ : ℝ}
+
+/-- The strict unimodal maximizer lies in `[a, b]`. -/
+theorem mem_Icc (h : IsStrictUnimodalMaxOn f a b x₀) : x₀ ∈ Set.Icc a b := h.1
+
+/-- Left endpoint inequality `a ≤ x₀`. -/
+theorem le_left (h : IsStrictUnimodalMaxOn f a b x₀) : a ≤ x₀ := h.1.1
+
+/-- Right endpoint inequality `x₀ ≤ b`. -/
+theorem le_right (h : IsStrictUnimodalMaxOn f a b x₀) : x₀ ≤ b := h.1.2
+
+/-- Interval nonemptiness inequality `a ≤ b`. -/
+theorem le (h : IsStrictUnimodalMaxOn f a b x₀) : a ≤ b := h.1.1.trans h.1.2
+
+/-- `f` is strictly monotone on the left subinterval `[a, x₀]`. -/
+theorem strictMonoOn (h : IsStrictUnimodalMaxOn f a b x₀) : StrictMonoOn f (Set.Icc a x₀) :=
+  (isStrictUnimodalMaxOn_iff.mp h).2.1
+
+/-- `f` is strictly antitone on the right subinterval `[x₀, b]`. -/
+theorem strictAntiOn (h : IsStrictUnimodalMaxOn f a b x₀) : StrictAntiOn f (Set.Icc x₀ b) :=
+  (isStrictUnimodalMaxOn_iff.mp h).2.2
+
+/-- Every strictly unimodal function for maximization is weakly unimodal with the same mode. -/
+theorem toIsUnimodalMaxOn (h : IsStrictUnimodalMaxOn f a b x₀) : IsUnimodalMaxOn f a b x₀ :=
+  IsStrictUnimodalMinOn.toIsUnimodalMinOn h
+
+/-- Subinterval permanence for `IsStrictUnimodalMaxOn` when `x₀ ∈ [a', b'] ⊆ [a, b]`. -/
+theorem subset_Icc (h : IsStrictUnimodalMaxOn f a b x₀) (ha : a ≤ a') (hx₀ : x₀ ∈ Set.Icc a' b')
+    (hb : b' ≤ b) : IsStrictUnimodalMaxOn f a' b' x₀ :=
+  IsStrictUnimodalMinOn.subset_Icc h ha hx₀ hb
+
+/-- A strict unimodal mode `x₀` is a global maximizer of `f` on `[a, b]`. -/
+theorem isMaxOn (h : IsStrictUnimodalMaxOn f a b x₀) : IsMaxOn f (Set.Icc a b) x₀ :=
+  h.toIsUnimodalMaxOn.isMaxOn
+
+/-- Every point `x ∈ [a, b]` distinct from `x₀` has strictly smaller objective value
+`f x < f x₀`. -/
+theorem lt_of_ne (h : IsStrictUnimodalMaxOn f a b x₀) {x : ℝ} (hx : x ∈ Set.Icc a b)
+    (hne : x ≠ x₀) : f x < f x₀ :=
+  neg_lt_neg_iff.mp (IsStrictUnimodalMinOn.lt_of_ne h hx hne)
+
+/-- Any global maximizer `x ∈ [a, b]` of a strictly unimodal function coincides with `x₀`. -/
+theorem eq_of_isMaxOn (h : IsStrictUnimodalMaxOn f a b x₀) {x : ℝ} (hx : x ∈ Set.Icc a b)
+    (hmax : IsMaxOn f (Set.Icc a b) x) : x = x₀ :=
+  IsStrictUnimodalMinOn.eq_of_isMinOn h hx (fun _ hy ↦ neg_le_neg (hmax hy))
+
+/-- Uniqueness of the strict unimodal maximizer on `[a, b]`. -/
+theorem eq_of_isStrictUnimodalMaxOn (h₀ : IsStrictUnimodalMaxOn f a b x₀) {x₁ : ℝ}
+    (h₁ : IsStrictUnimodalMaxOn f a b x₁) : x₁ = x₀ :=
+  IsStrictUnimodalMinOn.eq_of_isStrictUnimodalMinOn h₀ h₁
+
+/-- Existence and uniqueness of the global maximizer of a strictly unimodal function on `[a, b]`. -/
+theorem existsUnique_isMaxOn (h : IsStrictUnimodalMaxOn f a b x₀) :
+    ∃! x ∈ Set.Icc a b, IsMaxOn f (Set.Icc a b) x :=
+  ⟨x₀, ⟨h.mem_Icc, h.isMaxOn⟩, fun _ ⟨hx, hmax⟩ ↦ h.eq_of_isMaxOn hx hmax⟩
+
+end IsStrictUnimodalMaxOn
+
+variable {f : ℝ → ℝ} {a b x₀ x₁ x₂ : ℝ}
+
+/-- Left-comparison bracket elimination for maximization: if `a ≤ x₁ < x₂ ≤ b` and `f x₂ ≤ f x₁`,
+then the strict unimodal maximizer `x₀` satisfies `x₀ < x₂`. -/
+theorem lt_right_of_ge_of_isStrictUnimodalMaxOn (h : IsStrictUnimodalMaxOn f a b x₀)
+    (hax₁ : a ≤ x₁) (hx₁₂ : x₁ < x₂) (hfx : f x₂ ≤ f x₁) : x₀ < x₂ :=
+  lt_right_of_le_of_isStrictUnimodalMinOn h hax₁ hx₁₂ (neg_le_neg hfx)
+
+/-- Left-comparison bracket containment for maximization: if `a ≤ x₁ < x₂ ≤ b` and `f x₂ ≤ f x₁`,
+then `x₀ ∈ [a, x₂]`. -/
+theorem mem_Icc_left_of_ge_of_isStrictUnimodalMaxOn (h : IsStrictUnimodalMaxOn f a b x₀)
+    (hax₁ : a ≤ x₁) (hx₁₂ : x₁ < x₂) (hfx : f x₂ ≤ f x₁) : x₀ ∈ Set.Icc a x₂ :=
+  mem_Icc_left_of_le_of_isStrictUnimodalMinOn h hax₁ hx₁₂ (neg_le_neg hfx)
+
+/-- Left-comparison subbracket unimodality for maximization: if `a ≤ x₁ < x₂ ≤ b` and
+`f x₂ ≤ f x₁`, then `f` remains strictly unimodal for maximization with mode `x₀` on `[a, x₂]`. -/
+theorem isStrictUnimodalMaxOn_left_of_ge (h : IsStrictUnimodalMaxOn f a b x₀)
+    (hax₁ : a ≤ x₁) (hx₁₂ : x₁ < x₂) (hx₂b : x₂ ≤ b) (hfx : f x₂ ≤ f x₁) :
+    IsStrictUnimodalMaxOn f a x₂ x₀ :=
+  isStrictUnimodalMinOn_left_of_le h hax₁ hx₁₂ hx₂b (neg_le_neg hfx)
+
+/-- Right-comparison bracket elimination for maximization: if `a ≤ x₁ < x₂ ≤ b` and `f x₁ ≤ f x₂`,
+then the strict unimodal maximizer `x₀` satisfies `x₁ < x₀`. -/
+theorem left_lt_of_ge_of_isStrictUnimodalMaxOn (h : IsStrictUnimodalMaxOn f a b x₀)
+    (hx₁₂ : x₁ < x₂) (hx₂b : x₂ ≤ b) (hfx : f x₁ ≤ f x₂) : x₁ < x₀ :=
+  left_lt_of_le_of_isStrictUnimodalMinOn h hx₁₂ hx₂b (neg_le_neg hfx)
+
+/-- Right-comparison bracket containment for maximization: if `a ≤ x₁ < x₂ ≤ b` and
+`f x₁ ≤ f x₂`, then `x₀ ∈ [x₁, b]`. -/
+theorem mem_Icc_right_of_ge_of_isStrictUnimodalMaxOn (h : IsStrictUnimodalMaxOn f a b x₀)
+    (hx₁₂ : x₁ < x₂) (hx₂b : x₂ ≤ b) (hfx : f x₁ ≤ f x₂) : x₀ ∈ Set.Icc x₁ b :=
+  mem_Icc_right_of_le_of_isStrictUnimodalMinOn h hx₁₂ hx₂b (neg_le_neg hfx)
+
+/-- Right-comparison subbracket unimodality for maximization: if `a ≤ x₁ < x₂ ≤ b` and
+`f x₁ ≤ f x₂`, then `f` remains strictly unimodal for maximization with mode `x₀` on `[x₁, b]`. -/
+theorem isStrictUnimodalMaxOn_right_of_ge (h : IsStrictUnimodalMaxOn f a b x₀)
+    (hax₁ : a ≤ x₁) (hx₁₂ : x₁ < x₂) (hx₂b : x₂ ≤ b) (hfx : f x₁ ≤ f x₂) :
+    IsStrictUnimodalMaxOn f x₁ b x₀ :=
+  isStrictUnimodalMinOn_right_of_le h hax₁ hx₁₂ hx₂b (neg_le_neg hfx)
+
+end UnimodalMax
+
 section EpigraphAndConvexity
 
 /-- Restricted epigraph `{(x, t) ∈ ℝ × ℝ | x ∈ s ∧ f x ≤ t}` of `f : ℝ → ℝ` over `s : Set ℝ`. -/
@@ -413,6 +634,12 @@ theorem isStrictUnimodalMinOn_sub_sq {a b c : ℝ} (hc : c ∈ Set.Icc a b) :
   isStrictUnimodalMinOn_of_strictConvexOn_of_isMinOn
     (strictConvexOn_sub_sq (Set.Icc a b) (convex_Icc a b) c) hc
     (fun x _ ↦ by rw [sub_self, zero_pow two_ne_zero]; exact sq_nonneg _)
+
+/-- Whenever `c ∈ [a, b]`, the shifted concave quadratic `fun x ↦ -(x - c) ^ 2` is strictly
+unimodal for maximization with mode `c` on `[a, b]`. -/
+theorem isStrictUnimodalMaxOn_neg_sq_sub {a b c : ℝ} (hc : c ∈ Set.Icc a b) :
+    IsStrictUnimodalMaxOn (fun x ↦ -(x - c) ^ 2) a b c := by
+  simpa only [IsStrictUnimodalMaxOn, neg_neg] using isStrictUnimodalMinOn_sub_sq hc
 
 /-- For any `a ≤ b` and `c : ℝ`, `fun x ↦ (x - c) ^ 2` admits a unique strict unimodal minimizer
 on `[a, b]`. -/

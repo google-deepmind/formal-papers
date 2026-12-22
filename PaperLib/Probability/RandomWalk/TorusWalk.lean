@@ -3,20 +3,20 @@ module
 public import PaperLib.Probability.BorelCantelli.FatouSet
 public import PaperLib.Probability.MarkovProcess.Lumpability
 public import PaperLib.Probability.ProbabilityMassFunction.Basic
+public import PaperLib.Probability.RandomWalk.DiscreteTorus.Basic
 public import PaperLib.Probability.RandomWalk.LatticeWalk.HeatKernel
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Process.MarkovChain
 
-import Mathlib.Algebra.Field.GeomSum
-import Mathlib.Analysis.Calculus.Deriv.Prod
+import PaperLib.Probability.RandomWalk.DiscreteTorus.SpectralKernel
+import PaperLib.Probability.RandomWalk.LatticeWalk.TorusHeatKernel
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.MarkovChain.MarkovProperty
 
@@ -24,9 +24,10 @@ import TauCeti.Probability.MarkovChain.MarkovProperty
 # Continuous-Time Simple Random Walk on the Discrete Torus and Lattice Hitting Times
 
 This module develops the discrete torus metric and ball embeddings, the continuous-time simple
-symmetric random walk generator and semigroup on `(Fin d → ZMod L)`, discrete Fourier
-diagonalization and local limit upper/lower bounds, exponential-time and unit-interval integral
-anticoncentration bounds, and 1D/2D continuous-time lattice hitting-time bounds.
+symmetric random walk generator and semigroup on `(Fin d → ZMod L)` (backed canonically by
+`PaperLib.Probability.RandomWalk.DiscreteTorus.Basic`), discrete Fourier diagonalization and local
+limit upper/lower bounds, exponential-time and unit-interval integral anticoncentration bounds, and
+1D/2D continuous-time lattice hitting-time bounds.
 
 ## Main declarations
 
@@ -36,7 +37,9 @@ anticoncentration bounds, and 1D/2D continuous-time lattice hitting-time bounds.
   embeddings.
 * `ProbabilityTheory.torus1DSrwGen`, `ProbabilityTheory.torusSrwGen`,
   `ProbabilityTheory.torus1DSrwProb`, `ProbabilityTheory.torusSrwProb`: continuous-time torus SRW
-  Markov generators, stochasticity, symmetry, and coordinate factorization.
+  Markov generators, stochasticity, symmetry, coordinate factorization, and canonical bridges to
+  `ProbabilityTheory.torusStepRate1D`, `ProbabilityTheory.discreteTorusSrwKernel1D`,
+  `ProbabilityTheory.discreteTorusSrwKernel`, and `ProbabilityTheory.heatKernelMatrix`.
 * `ProbabilityTheory.torus1DSrwProb_eq_sum_cos`, `ProbabilityTheory.torus1DSrwProb_le_diag`,
   `ProbabilityTheory.torus1DSrwProb_le_localLimit`, `ProbabilityTheory.contSrw1D_self_lower`:
   Fourier cosine diagonalization, on-diagonal maximization, local limit upper bound, and
@@ -47,9 +50,14 @@ anticoncentration bounds, and 1D/2D continuous-time lattice hitting-time bounds.
   `ProbabilityTheory.integral_Ioo_zero_one_torus1DSrwProb_le`: exponential-time integral
   anticoncentration in dimensions `d = 1`, `d = 2`, and `3 ≤ d`, and `[0, 1]` return integral
   bound.
+
+## References
+
+* Ivan Kryven, Rik Versendaal, *Giant component in the configuration model under geometric
+  constraints*, arXiv:2108.04112 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -63,7 +71,7 @@ namespace ProbabilityTheory
 section TorusMetric
 
 /-- Circular Lee distance on `ZMod L`: `min (x - y).val (y - x).val`. -/
-def torusCoordDist (L : ℕ) (x y : ZMod L) : ℕ :=
+@[expose] def torusCoordDist (L : ℕ) (x y : ZMod L) : ℕ :=
   min (x - y).val (y - x).val
 
 theorem torusCoordDist_def (L : ℕ) (x y : ZMod L) :
@@ -129,7 +137,7 @@ theorem torusCoordDist_triangle (L : ℕ) [NeZero L] (x y z : ZMod L) :
     simpa [sub_add_sub_cancel, add_comm] using ZMod.val_add_le (z - y) (y - x)
 
 /-- $\ell_1$ Lee distance on the discrete $d$-dimensional torus `Fin d → ZMod L`. -/
-def torusLeeDist {d L : ℕ} (x y : Fin d → ZMod L) : ℕ :=
+@[expose] def torusLeeDist {d L : ℕ} (x y : Fin d → ZMod L) : ℕ :=
   ∑ i : Fin d, torusCoordDist L (x i) (y i)
 
 theorem torusLeeDist_def {d L : ℕ} (x y : Fin d → ZMod L) :
@@ -166,7 +174,7 @@ theorem torusDist_triangle {d L : ℕ} [NeZero L] (x y z : Fin d → ZMod L) :
   exact Finset.sum_le_sum fun i _ ↦ torusCoordDist_triangle L (x i) (y i) (z i)
 
 /-- Closed $\ell_1$ ball of radius `m` centered at `x` in `Fin d → ZMod L`. -/
-def torusBall {d L : ℕ} [NeZero L] (x : Fin d → ZMod L) (m : ℕ) :
+@[expose] def torusBall {d L : ℕ} [NeZero L] (x : Fin d → ZMod L) (m : ℕ) :
     Finset (Fin d → ZMod L) :=
   Finset.univ.filter (fun y ↦ torusLeeDist x y ≤ m)
 
@@ -203,7 +211,7 @@ theorem torusBall_card_le {d L : ℕ} [NeZero L] (x : Fin d → ZMod L) (m : ℕ
   rw [Int.card_Icc]; omega
 
 /-- Canonical reduction map from the integer lattice `Fin d → ℤ` to `Fin d → ZMod L`. -/
-def intToTorus {d L : ℕ} (u : Fin d → ℤ) : Fin d → ZMod L := fun i ↦ (u i : ZMod L)
+@[expose] def intToTorus {d L : ℕ} (u : Fin d → ℤ) : Fin d → ZMod L := fun i ↦ (u i : ZMod L)
 
 theorem intToTorus_def {d L : ℕ} (u : Fin d → ℤ) :
     intToTorus (L := L) u = fun i ↦ (u i : ZMod L) := rfl
@@ -290,30 +298,42 @@ end TorusMetric
 
 section TorusGenerator
 
-/-- Nearest-neighbor transition rate kernel on `ZMod L`, assigning rate `r` to `+1` and `-1`. -/
-def torus1DRate (L : ℕ) (r : ℝ) (u v : ZMod L) : ℝ :=
-  (if v = u + 1 then r else 0) + (if v = u - 1 then r else 0)
+/-- Nearest-neighbor transition rate kernel on `ZMod L`, backed canonically by
+`ProbabilityTheory.torusStepRate1D`. -/
+@[expose] def torus1DRate (L : ℕ) (r : ℝ) (u v : ZMod L) : ℝ :=
+  torusStepRate1D L r u v
+
+/-- Bridge between `torus1DRate` and `torusStepRate1D`. -/
+theorem torus1DRate_eq_torusStepRate1D (L : ℕ) (r : ℝ) (u v : ZMod L) :
+    torus1DRate L r u v = torusStepRate1D L r u v := rfl
 
 theorem torus1DRate_def (L : ℕ) (r : ℝ) (u v : ZMod L) :
     torus1DRate L r u v = (if v = u + 1 then r else 0) + (if v = u - 1 then r else 0) := rfl
 
 theorem torus1DRate_nonneg {L : ℕ} {r : ℝ} (hr : 0 ≤ r) (u v : ZMod L) :
-    0 ≤ torus1DRate L r u v := by dsimp [torus1DRate]; split_ifs <;> linarith
+    0 ≤ torus1DRate L r u v := torusStepRate1D_nonneg hr u v
 
 theorem torus1DRate_symm (L : ℕ) (r : ℝ) (u v : ZMod L) :
-    torus1DRate L r u v = torus1DRate L r v u := by
-  dsimp [torus1DRate]
-  have h1 : (v = u + 1) ↔ (u = v - 1) := ⟨fun h ↦ by subst h; ring, fun h ↦ by subst h; ring⟩
-  have h2 : (v = u - 1) ↔ (u = v + 1) := ⟨fun h ↦ by subst h; ring, fun h ↦ by subst h; ring⟩
-  simp only [h1, h2, add_comm]
+    torus1DRate L r u v = torus1DRate L r v u := torusStepRate1D_symm L r u v
 
 /-- Continuous-time 1D simple symmetric random walk Markov generator on `ZMod L` with edge rate
 `r`. -/
-def torus1DSrwGen (L : ℕ) [NeZero L] (r : ℝ) : Matrix (ZMod L) (ZMod L) ℝ :=
+@[expose] def torus1DSrwGen (L : ℕ) [NeZero L] (r : ℝ) : Matrix (ZMod L) (ZMod L) ℝ :=
   stdRateMatrix (torus1DRate L r)
 
 theorem torus1DSrwGen_def (L : ℕ) [NeZero L] (r : ℝ) :
     torus1DSrwGen L r = stdRateMatrix (torus1DRate L r) := rfl
+
+/-- Bridge relating `torus1DSrwGen` to the negated canonical graph Laplacian matrix
+`-graphLapMatrix (torusStepRate1D L r)`. -/
+theorem torus1DSrwGen_eq_neg_graphLapMatrix (L : ℕ) [NeZero L] (r : ℝ) :
+    torus1DSrwGen L r = -graphLapMatrix (torusStepRate1D L r) := by
+  ext u v
+  rw [Matrix.neg_apply, torus1DSrwGen_def]
+  change stdRateMatrix (torusStepRate1D L r) u v = -graphLapMatrix (torusStepRate1D L r) u v
+  by_cases huv : u = v
+  · subst huv; rw [stdRateMatrix_diag, graphLapMatrix_diag]
+  · rw [stdRateMatrix_of_ne _ huv, graphLapMatrix_of_ne _ huv, neg_neg]
 
 theorem isMarkovGenerator_torus1DSrwGen (L : ℕ) [NeZero L] {r : ℝ} (hr : 0 ≤ r) :
     (torus1DSrwGen L r).IsMarkovGenerator :=
@@ -344,7 +364,7 @@ theorem torus1DSrwGen_transpose (L : ℕ) [NeZero L] (r : ℝ) :
 
 /-- Continuous-time $d$-dimensional simple symmetric random walk Markov generator on
 `Fin d → ZMod L` with edge rate `r`. -/
-def torusSrwGen (d L : ℕ) [NeZero L] (r : ℝ) :
+@[expose] def torusSrwGen (d L : ℕ) [NeZero L] (r : ℝ) :
     Matrix (Fin d → ZMod L) (Fin d → ZMod L) ℝ :=
   productGenerator (fun _ : Fin d ↦ torus1DSrwGen L r)
 
@@ -356,65 +376,80 @@ theorem isMarkovGenerator_torusSrwGen (d L : ℕ) [NeZero L] {r : ℝ} (hr : 0 �
   isMarkovGenerator_productGenerator fun _ ↦ isMarkovGenerator_torus1DSrwGen L hr
 
 /-- Continuous-time 1D torus SRW transition probability from `u` to `v` at time `t` with edge
-rate `r`. -/
-noncomputable def torus1DSrwProb (L : ℕ) [NeZero L] (r t : ℝ) (u v : ZMod L) : ℝ :=
-  NormedSpace.exp (t • torus1DSrwGen L r) u v
+rate `r`, backed canonically by `ProbabilityTheory.discreteTorusSrwKernel1D`. -/
+@[expose] noncomputable def torus1DSrwProb (L : ℕ) [NeZero L] (r t : ℝ) (u v : ZMod L) : ℝ :=
+  discreteTorusSrwKernel1D L r t u v
+
+/-- Bridge between `torus1DSrwProb` and `discreteTorusSrwKernel1D`. -/
+theorem torus1DSrwProb_eq_discreteTorusSrwKernel1D (L : ℕ) [NeZero L] (r t : ℝ) (u v : ZMod L) :
+    torus1DSrwProb L r t u v = discreteTorusSrwKernel1D L r t u v := rfl
 
 theorem torus1DSrwProb_def (L : ℕ) [NeZero L] (r t : ℝ) (u v : ZMod L) :
-    torus1DSrwProb L r t u v = NormedSpace.exp (t • torus1DSrwGen L r) u v := rfl
+    torus1DSrwProb L r t u v = NormedSpace.exp (t • torus1DSrwGen L r) u v := by
+  rw [torus1DSrwProb_eq_discreteTorusSrwKernel1D, discreteTorusSrwKernel1D_def,
+    heatKernelMatrix_def, torus1DSrwGen_eq_neg_graphLapMatrix, neg_smul, smul_neg]
 
 /-- Continuous-time $d$-dimensional torus SRW transition probability from `u` to `v` at time `t`
-with edge rate `r`. -/
-noncomputable def torusSrwProb (d L : ℕ) [NeZero L] (r t : ℝ) (u v : Fin d → ZMod L) : ℝ :=
-  NormedSpace.exp (t • torusSrwGen d L r) u v
+with edge rate `r`, backed canonically by `ProbabilityTheory.discreteTorusSrwKernel`. -/
+@[expose] noncomputable def torusSrwProb (d L : ℕ) [NeZero L] (r t : ℝ)
+    (u v : Fin d → ZMod L) : ℝ :=
+  discreteTorusSrwKernel d L r t u v
 
-theorem torusSrwProb_def (d L : ℕ) [NeZero L] (r t : ℝ) (u v : Fin d → ZMod L) :
-    torusSrwProb d L r t u v = NormedSpace.exp (t • torusSrwGen d L r) u v := rfl
+/-- Bridge between `torusSrwProb` and `discreteTorusSrwKernel`. -/
+theorem torusSrwProb_eq_discreteTorusSrwKernel (d L : ℕ) [NeZero L] (r t : ℝ)
+    (u v : Fin d → ZMod L) :
+    torusSrwProb d L r t u v = discreteTorusSrwKernel d L r t u v := rfl
+
+/-- Bridge between `torusSrwProb` and `heatKernelMatrix (torusSrwRate d L)` for `3 ≤ L`. -/
+theorem torusSrwProb_eq_heatKernelMatrix_torusSrwRate {d L : ℕ} [NeZero L] (hL : 3 ≤ L) (r t : ℝ)
+    (u v : Fin d → ZMod L) :
+    torusSrwProb d L r t u v = heatKernelMatrix (torusSrwRate d L) (2 * r * t) u v :=
+  discreteTorusSrwKernel_eq_heatKernelMatrix_torusSrwRate hL r t u v
 
 /-- Coordinate factorization of the $d$-dimensional torus SRW transition kernel. -/
 theorem torusSrwProb_eq_prod (d L : ℕ) [NeZero L] (r t : ℝ) (u v : Fin d → ZMod L) :
-    torusSrwProb d L r t u v = ∏ i : Fin d, torus1DSrwProb L r t (u i) (v i) := by
-  simpa [torusSrwProb_def, torusSrwGen_def, torus1DSrwProb_def] using
-    exp_smul_productGenerator (fun _ : Fin d ↦ torus1DSrwGen L r) t u v
+    torusSrwProb d L r t u v = ∏ i : Fin d, torus1DSrwProb L r t (u i) (v i) :=
+  discreteTorusSrwKernel_eq_prod d L r t u v
 
-theorem isStochasticMatrix_torus1DSrwProb (L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
-    IsStochasticMatrix (torus1DSrwProb L r t) :=
-  Matrix.isStochasticMatrix_exp_smul (isMarkovGenerator_torus1DSrwGen L hr) ht
+theorem torusSrwProb_def (d L : ℕ) [NeZero L] (r t : ℝ) (u v : Fin d → ZMod L) :
+    torusSrwProb d L r t u v = NormedSpace.exp (t • torusSrwGen d L r) u v := by
+  rw [torusSrwProb_eq_prod]
+  simp_rw [torus1DSrwProb_def]
+  exact (exp_smul_productGenerator (fun _ : Fin d ↦ torus1DSrwGen L r) t u v).symm
 
 theorem isProbDist_torus1DSrwProb (L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
     (u : ZMod L) : IsProbDist (torus1DSrwProb L r t u) :=
-  let h := isStochasticMatrix_torus1DSrwProb L hr ht; ⟨fun v ↦ h.1 u v, h.2 u⟩
+  isProbDist_discreteTorusSrwKernel1D hr ht u
 
-theorem isStochasticMatrix_torusSrwProb (d L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
-    IsStochasticMatrix (torusSrwProb d L r t) :=
-  Matrix.isStochasticMatrix_exp_smul (isMarkovGenerator_torusSrwGen d L hr) ht
+theorem isStochasticMatrix_torus1DSrwProb (L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
+    IsStochasticMatrix (torus1DSrwProb L r t) :=
+  ⟨fun u v ↦ (isProbDist_torus1DSrwProb L hr ht u).nonneg v,
+    fun u ↦ (isProbDist_torus1DSrwProb L hr ht u).sum_eq_one⟩
 
 theorem isProbDist_torusSrwProb (d L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
     (u : Fin d → ZMod L) : IsProbDist (torusSrwProb d L r t u) :=
-  let h := isStochasticMatrix_torusSrwProb d L hr ht; ⟨fun v ↦ h.1 u v, h.2 u⟩
+  isProbDist_discreteTorusSrwKernel hr ht u
+
+theorem isStochasticMatrix_torusSrwProb (d L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
+    IsStochasticMatrix (torusSrwProb d L r t) :=
+  ⟨fun u v ↦ (isProbDist_torusSrwProb d L hr ht u).nonneg v,
+    fun u ↦ (isProbDist_torusSrwProb d L hr ht u).sum_eq_one⟩
 
 theorem torus1DSrwProb_nonneg (L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
     (u v : ZMod L) : 0 ≤ torus1DSrwProb L r t u v :=
-  (isProbDist_torus1DSrwProb L hr ht u).nonneg v
+  discreteTorusSrwKernel1D_nonneg hr ht u v
 
 theorem torusSrwProb_nonneg (d L : ℕ) [NeZero L] {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
     (u v : Fin d → ZMod L) : 0 ≤ torusSrwProb d L r t u v :=
-  (isProbDist_torusSrwProb d L hr ht u).nonneg v
+  discreteTorusSrwKernel_nonneg hr ht u v
 
 theorem torus1DSrwProb_symm (L : ℕ) [NeZero L] (r t : ℝ) (u v : ZMod L) :
-    torus1DSrwProb L r t u v = torus1DSrwProb L r t v u := by
-  rw [torus1DSrwProb_def, torus1DSrwProb_def]
-  have htr : (t • torus1DSrwGen L r)ᵀ = t • torus1DSrwGen L r := by
-    rw [Matrix.transpose_smul, torus1DSrwGen_transpose]
-  have hexp : (NormedSpace.exp (t • torus1DSrwGen L r))ᵀ =
-      NormedSpace.exp (t • torus1DSrwGen L r) := by
-    open scoped Matrix.Norms.Operator in rw [← Matrix.exp_transpose, htr]
-  exact congr_fun (congr_fun hexp v) u
+    torus1DSrwProb L r t u v = torus1DSrwProb L r t v u :=
+  discreteTorusSrwKernel1D_symm r t u v
 
 theorem torusSrwProb_symm (d L : ℕ) [NeZero L] (r t : ℝ) (u v : Fin d → ZMod L) :
-    torusSrwProb d L r t u v = torusSrwProb d L r t v u := by
-  simp only [torusSrwProb_eq_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ torus1DSrwProb_symm L r t (u i) (v i)
+    torusSrwProb d L r t u v = torusSrwProb d L r t v u :=
+  discreteTorusSrwKernel_symm r t u v
 
 end TorusGenerator
 
@@ -422,158 +457,13 @@ end TorusGenerator
 
 section FourierLocalLimit
 
-private lemma sum_cos_fin_zmod_eq (L : ℕ) [NeZero L] (z : ZMod L) :
-    ∑ k : Fin L, Real.cos (2 * Real.pi * (k : ℝ) * (z.val : ℝ) / L) =
-      if z = 0 then (L : ℝ) else 0 := by
-  have hL : (0 : ℝ) < L := Nat.cast_pos.mpr (NeZero.pos L)
-  have hre : ∑ k : Fin L, Real.cos (2 * Real.pi * (k : ℝ) * (z.val : ℝ) / L) =
-      (∑ k : Fin L,
-        Complex.exp (2 * Real.pi * Complex.I * ((k : ℕ) : ℂ) * (z.val : ℂ) / L)).re := by
-    rw [Complex.re_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [show 2 * Real.pi * Complex.I * ((k : ℕ) : ℂ) * (z.val : ℂ) / L =
-        ((2 * Real.pi * (k : ℝ) * (z.val : ℝ) / L : ℝ) : ℂ) * Complex.I by push_cast; ring,
-      Complex.exp_mul_I]
-    simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, mul_zero, mul_one,
-      Complex.cos_ofReal_re, Complex.sin_ofReal_im, sub_zero, add_zero]
-  rw [hre]
-  set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (z.val : ℂ) / L)
-  have hpow : ∀ k : ℕ,
-      Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (z.val : ℂ) / L) = ζ ^ k := fun k ↦ by
-    rw [← Complex.exp_nat_mul]; congr 1; ring
-  simp_rw [hpow, Fin.sum_univ_eq_sum_range]
-  by_cases hz : z = 0
-  · subst hz; simp [ζ]
-  · have hzpos : 0 < z.val := Nat.pos_of_ne_zero (mt (ZMod.val_eq_zero z).mp hz)
-    have hzlt : z.val < L := ZMod.val_lt z
-    have hζ_ne : ζ ≠ 1 := by
-      intro h1; rw [Complex.exp_eq_one_iff] at h1; rcases h1 with ⟨n, hn⟩
-      have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-        simp [Real.pi_ne_zero, Complex.I_ne_zero]
-      have hdiv : ((z.val : ℝ) / L : ℂ) = n := by
-        apply mul_left_cancel₀ h2piI
-        calc 2 * Real.pi * Complex.I * ((z.val : ℝ) / L : ℂ)
-            = 2 * Real.pi * Complex.I * (z.val : ℂ) / L := by push_cast; ring
-          _ = n * (2 * Real.pi * Complex.I) := hn
-          _ = 2 * Real.pi * Complex.I * n := by ring
-      have hreal : (z.val : ℝ) / L = n := by exact_mod_cast congrArg Complex.re hdiv
-      have h0 : (0 : ℤ) < n := by
-        exact_mod_cast (hreal ▸ div_pos (Nat.cast_pos.mpr hzpos) hL : (0 : ℝ) < n)
-      have h1' : n < 1 := by
-        exact_mod_cast (hreal ▸ (div_lt_one hL).mpr (Nat.cast_lt.mpr hzlt) : (n : ℝ) < 1)
-      omega
-    have hζL : ζ ^ L = 1 := by
-      rw [← Complex.exp_nat_mul, show (L : ℂ) * (2 * Real.pi * Complex.I * (z.val : ℂ) / L) =
-          (z.val : ℂ) * (2 * Real.pi * Complex.I) by
-        field_simp [Nat.cast_ne_zero.mpr (NeZero.ne L)], Complex.exp_nat_mul_two_pi_mul_I]
-    rw [geom_sum_eq hζ_ne L, hζL, sub_self, zero_div, Complex.zero_re, ite_eq_right hz]
-
-private lemma cos_two_pi_mul_val_eq_cos_add_int {L : ℕ} [NeZero L] (k : Fin L) (z : ZMod L)
-    (n : ℤ) (hn : (n : ZMod L) = z) :
-    Real.cos (2 * Real.pi * (k : ℝ) * (z.val : ℝ) / L) =
-      Real.cos (2 * Real.pi * (k : ℝ) * (n : ℝ) / L) := by
-  have hdvd : (L : ℤ) ∣ (z.val : ℤ) - n := by
-    rw [← ZMod.intCast_eq_intCast_iff_dvd_sub, Int.cast_natCast, ZMod.natCast_zmod_val, hn]
-  rcases hdvd with ⟨q, hq⟩
-  have hval : (z.val : ℝ) = (n : ℝ) + (q : ℝ) * L := by
-    linarith [show (z.val : ℝ) = (L : ℝ) * q + n by exact_mod_cast eq_add_of_sub_eq hq]
-  have hL : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne L)
-  rw [hval, show 2 * Real.pi * (k : ℝ) * ((n : ℝ) + (q : ℝ) * L) / L =
-      2 * Real.pi * (k : ℝ) * (n : ℝ) / L + ((k : ℤ) * q : ℤ) * (2 * Real.pi) by
-    push_cast; field_simp]
-  exact Real.cos_add_int_mul_two_pi _ _
-
 /-- Discrete Fourier cosine diagonalization of the 1D continuous-time torus SRW transition
 probability for all `[NeZero L]`, `r`, and `t`. -/
 theorem torus1DSrwProb_eq_sum_cos (L : ℕ) [NeZero L] (r t : ℝ) (u v : ZMod L) :
     torus1DSrwProb L r t u v = (1 / (L : ℝ)) *
       ∑ k : Fin L, Real.exp (-2 * r * t * (1 - Real.cos (2 * Real.pi * (k : ℝ) / L))) *
-        Real.cos (2 * Real.pi * (k : ℝ) * ((v - u).val : ℝ) / L) := by
-  let Q := torus1DSrwGen L r
-  let P : ℝ → ZMod L → ZMod L → ℝ := fun s x y ↦ (1 / (L : ℝ)) *
-    ∑ k : Fin L, Real.exp (-2 * r * s * (1 - Real.cos (2 * Real.pi * (k : ℝ) / L))) *
-      Real.cos (2 * Real.pi * (k : ℝ) * ((y - x).val : ℝ) / L)
-  have hP0 (x y : ZMod L) : P 0 x y = if x = y then 1 else 0 := by
-    simp only [P, mul_zero, zero_mul, Real.exp_zero, one_mul, sum_cos_fin_zmod_eq L (y - x)]
-    have hL : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne L)
-    by_cases hxy : x = y
-    · subst hxy; simp [hL]
-    · simp [hxy, sub_ne_zero.mpr (Ne.symm hxy)]
-  have hderivP (s : ℝ) (x y : ZMod L) :
-      HasDerivAt (fun τ ↦ P τ x y) (∑ z : ZMod L, Q x z * P s z y) s := by
-    let θ (k : Fin L) : ℝ := 2 * Real.pi * (k : ℝ) / L
-    have hterm (k : Fin L) :
-        HasDerivAt (fun τ : ℝ ↦ Real.exp (-2 * r * τ * (1 - Real.cos (θ k))) *
-            Real.cos (θ k * ((y - x).val : ℝ)))
-          ((-2 * r * (1 - Real.cos (θ k))) *
-            Real.exp (-2 * r * s * (1 - Real.cos (θ k))) *
-            Real.cos (θ k * ((y - x).val : ℝ))) s := by
-      have hexp := (((hasDerivAt_id s).const_mul (-2 * r)).mul_const
-        (1 - Real.cos (θ k))).exp.mul_const (Real.cos (θ k * ((y - x).val : ℝ)))
-      refine hexp.congr_deriv ?_; simp only [id_eq, mul_one]; ring
-    have hsum : HasDerivAt (fun τ ↦ P τ x y) ((1 / (L : ℝ)) * ∑ k : Fin L,
-        (-2 * r * (1 - Real.cos (θ k))) * Real.exp (-2 * r * s * (1 - Real.cos (θ k))) *
-          Real.cos (θ k * ((y - x).val : ℝ))) s := by
-      simpa only [P, θ, div_mul_eq_mul_div] using
-        (HasDerivAt.fun_sum fun k _ ↦ hterm k).const_mul (1 / (L : ℝ))
-    refine hsum.congr_deriv ?_
-    have hmul : ∑ z : ZMod L, Q x z * P s z y =
-        r * (P s (x + 1) y + P s (x - 1) y - 2 * P s x y) := by
-      simpa [Matrix.mulVec, dotProduct] using torus1DSrwGen_mulVec L r (fun z ↦ P s z y) x
-    rw [hmul]
-    simp only [P, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hc1 : Real.cos (2 * Real.pi * (k : ℝ) * ((y - (x + 1)).val : ℝ) / L) =
-        Real.cos (θ k * (((y - x).val : ℝ) - 1)) := by
-      have h := cos_two_pi_mul_val_eq_cos_add_int k (y - (x + 1)) (((y - x).val : ℤ) - 1)
-        (by push_cast; rw [ZMod.natCast_zmod_val]; ring)
-      rwa [show 2 * Real.pi * (k : ℝ) * ((((y - x).val : ℤ) - 1 : ℤ) : ℝ) / L =
-        θ k * (((y - x).val : ℝ) - 1) by dsimp [θ]; push_cast; ring] at h
-    have hc2 : Real.cos (2 * Real.pi * (k : ℝ) * ((y - (x - 1)).val : ℝ) / L) =
-        Real.cos (θ k * (((y - x).val : ℝ) + 1)) := by
-      have h := cos_two_pi_mul_val_eq_cos_add_int k (y - (x - 1)) (((y - x).val : ℤ) + 1)
-        (by push_cast; rw [ZMod.natCast_zmod_val]; ring)
-      rwa [show 2 * Real.pi * (k : ℝ) * ((((y - x).val : ℤ) + 1 : ℤ) : ℝ) / L =
-        θ k * (((y - x).val : ℝ) + 1) by dsimp [θ]; push_cast; ring] at h
-    have hcomb :
-        Real.cos (θ k * (((y - x).val : ℝ) - 1)) + Real.cos (θ k * (((y - x).val : ℝ) + 1)) -
-          2 * Real.cos (θ k * ((y - x).val : ℝ)) =
-          -2 * (1 - Real.cos (θ k)) * Real.cos (θ k * ((y - x).val : ℝ)) := by
-      rw [show θ k * (((y - x).val : ℝ) - 1) = θ k * ((y - x).val : ℝ) - θ k by ring,
-        show θ k * (((y - x).val : ℝ) + 1) = θ k * ((y - x).val : ℝ) + θ k by ring,
-        Real.cos_sub, Real.cos_add]; ring
-    rw [hc1, hc2, show 2 * Real.pi * (k : ℝ) * ((y - x).val : ℝ) / L =
-        θ k * ((y - x).val : ℝ) by dsimp [θ]; ring]
-    linear_combination -(r * (1 / (L : ℝ)) *
-      Real.exp (-2 * r * s * (1 - Real.cos (θ k)))) * hcomb
-  let f : ℝ → ℝ := fun s ↦ ∑ z : ZMod L, NormedSpace.exp ((t - s) • Q) u z * P s z v
-  have hf_deriv (s : ℝ) : HasDerivAt f 0 s := by
-    have hsub : HasDerivAt (fun τ : ℝ ↦ t - τ) (-1) s := by
-      simpa using (hasDerivAt_id s).const_sub t
-    have hexp_entry (z : ZMod L) :
-        HasDerivAt (fun τ : ℝ ↦ NormedSpace.exp ((t - τ) • Q) u z)
-          (-(NormedSpace.exp ((t - s) • Q) * Q) u z) s := by
-      have hmat := ((hasDerivAt_pi.mp ((hasDerivAt_pi.mp
-        (Matrix.hasDerivAt_exp_smul Q (t - s))) u)) z).scomp s hsub
-      exact hmat.congr_deriv (by simp [smul_eq_mul])
-    have hterm (z : ZMod L) :
-        HasDerivAt (fun τ ↦ NormedSpace.exp ((t - τ) • Q) u z * P τ z v)
-          (-(NormedSpace.exp ((t - s) • Q) * Q) u z * P s z v +
-            NormedSpace.exp ((t - s) • Q) u z * ∑ w : ZMod L, Q z w * P s w v) s :=
-      (hexp_entry z).mul (hderivP s z v)
-    refine (HasDerivAt.fun_sum fun z _ ↦ hterm z).congr_deriv ?_
-    rw [Finset.sum_add_distrib]
-    simp_rw [neg_mul, Finset.sum_neg_distrib, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum,
-      mul_assoc]
-    rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
-    exact neg_add_cancel _
-  have hconst : f t = f 0 :=
-    is_const_of_deriv_eq_zero (fun s ↦ (hf_deriv s).differentiableAt)
-      (fun s ↦ (hf_deriv s).deriv) t 0
-  have hft : f t = P t u v := by simp [f, Matrix.one_apply]
-  have hf0 : f 0 = NormedSpace.exp (t • Q) u v := by
-    simp [f, hP0, Finset.sum_ite_eq', Finset.mem_univ]
-  simpa [torus1DSrwProb_def, Q, P, hft, hf0] using hconst.symm
+        Real.cos (2 * Real.pi * (k : ℝ) * ((v - u).val : ℝ) / L) :=
+  discreteTorusSrwKernel1D_eq_sum_cos L r t u v
 
 /-- The 1D torus SRW Fourier kernel is maximized on the diagonal `u = v = 0` for all `r, t : ℝ`. -/
 theorem torus1DSrwProb_le_diag (L : ℕ) [NeZero L] (r t : ℝ)
@@ -831,141 +721,11 @@ theorem contSrw1D_le_localLimit {s : ℝ} (hs : 0 < s) (k : ℤ) :
           Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
         field_simp [Real.pi_ne_zero]
 
-private def lazyWalkStep (ε : ℝ) (f : ℤ → ℝ) (k : ℤ) : ℝ :=
-  (1 - ε) * f k + (ε / 2) * f (k - 1) + (ε / 2) * f (k + 1)
-
-private lemma lazyWalkStep_even_antitone {ε : ℝ} (h0 : 0 ≤ ε) (h23 : ε ≤ 2 / 3)
-    {f : ℤ → ℝ} (heven : ∀ k : ℤ, f (-k) = f k) (hanti : ∀ k : ℕ, f (k + 1) ≤ f k) :
-    (∀ k : ℤ, lazyWalkStep ε f (-k) = lazyWalkStep ε f k) ∧
-      (∀ k : ℕ, lazyWalkStep ε f (k + 1) ≤ lazyWalkStep ε f k) := by
-  refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩
-  · simp only [lazyWalkStep, heven k, show (-k - 1 : ℤ) = -(k + 1) by ring,
-      show (-k + 1 : ℤ) = -(k - 1) by ring, heven]; ring
-  · dsimp only [lazyWalkStep]
-    rcases k with _ | k
-    · have hf1 : f (-1) = f 1 := heven 1
-      have h01 := hanti 0; have h12 := hanti 1
-      norm_num at h01 h12
-      simp only [Nat.cast_zero, zero_add, zero_sub, sub_self]
-      rw [hf1, show (1 + 1 : ℤ) = 2 by norm_num]; nlinarith
-    · have hA : f ((k : ℤ) + 1) ≤ f k := by simpa using hanti k
-      have hB : f ((k : ℤ) + 2) ≤ f ((k : ℤ) + 1) := by
-        simpa [Nat.cast_add, add_assoc] using hanti (k + 1)
-      have hC : f ((k : ℤ) + 3) ≤ f ((k : ℤ) + 2) := by
-        simpa [Nat.cast_add, add_assoc] using hanti (k + 2)
-      simp only [Nat.cast_add, Nat.cast_one]
-      rw [show ((k : ℤ) + 1 + 1 - 1 : ℤ) = k + 1 by ring,
-        show ((k : ℤ) + 1 - 1 : ℤ) = k by ring,
-        show ((k : ℤ) + 1 + 1 + 1 : ℤ) = k + 3 by ring,
-        show ((k : ℤ) + 1 + 1 : ℤ) = k + 2 by ring]
-      nlinarith
-
-private lemma lazyWalkStep_iter_eq_integral (ε : ℝ) (n : ℕ) (k : ℤ) :
-    (lazyWalkStep ε)^[n] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) k =
-      (2 * Real.pi)⁻¹ *
-        ∫ θ in (-Real.pi)..Real.pi, (1 - ε * (1 - Real.cos θ)) ^ n * Real.cos ((k : ℝ) * θ) := by
-  induction n generalizing k with
-  | zero =>
-    simp only [Function.iterate_zero, id_eq, pow_zero, one_mul]
-    by_cases hk : k = 0
-    · subst hk; simp; field_simp [Real.pi_ne_zero]; ring
-    · have hk0 : (k : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hk
-      have hderiv (θ : ℝ) : HasDerivAt (fun x ↦ Real.sin ((k : ℝ) * x) / (k : ℝ))
-          (Real.cos ((k : ℝ) * θ)) θ := by
-        simpa [hk0] using ((Real.hasDerivAt_sin ((k : ℝ) * θ)).comp θ
-          ((hasDerivAt_id θ).const_mul (k : ℝ))).div_const (k : ℝ)
-      have hint : ∫ θ in (-Real.pi)..Real.pi, Real.cos ((k : ℝ) * θ) =
-          Real.sin ((k : ℝ) * Real.pi) / k - Real.sin ((k : ℝ) * (-Real.pi)) / k :=
-        intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ ↦ hderiv θ)
-          ((by fun_prop : Continuous fun θ : ℝ ↦ Real.cos ((k : ℝ) * θ)).intervalIntegrable _ _)
-      have h1 : Real.sin ((k : ℝ) * Real.pi) = 0 := by simpa [mul_comm] using Real.sin_int_mul_pi k
-      have h2 : Real.sin ((k : ℝ) * (-Real.pi)) = 0 := by
-        simpa [mul_neg, mul_comm] using Real.sin_int_mul_pi k
-      rw [hint, h1, h2, zero_div, sub_self, mul_zero, ite_eq_right hk]
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', lazyWalkStep, ih k, ih (k - 1), ih (k + 1)]
-    have hcos_sum (θ : ℝ) : Real.cos (((k - 1 : ℤ) : ℝ) * θ) + Real.cos (((k + 1 : ℤ) : ℝ) * θ) =
-        2 * Real.cos θ * Real.cos ((k : ℝ) * θ) := by
-      push_cast; rw [sub_mul, one_mul, add_mul, one_mul, Real.cos_sub, Real.cos_add]; ring
-    have hi (m : ℤ) : IntervalIntegrable
-        (fun θ ↦ (1 - ε * (1 - Real.cos θ)) ^ n * Real.cos ((m : ℝ) * θ))
-        volume (-Real.pi) Real.pi := (by fun_prop : Continuous _).intervalIntegrable _ _
-    set J := fun m : ℤ ↦
-      ∫ θ in (-Real.pi)..Real.pi, (1 - ε * (1 - Real.cos θ)) ^ n * Real.cos ((m : ℝ) * θ)
-    have hJ : (1 - ε) * ((2 * Real.pi)⁻¹ * J k) + (ε / 2) * ((2 * Real.pi)⁻¹ * J (k - 1)) +
-        (ε / 2) * ((2 * Real.pi)⁻¹ * J (k + 1)) =
-        (2 * Real.pi)⁻¹ * ((1 - ε) * J k + ((ε / 2) * J (k - 1) + (ε / 2) * J (k + 1))) := by
-      ring
-    rw [hJ]; congr 1
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_add ((hi (k - 1)).const_mul _) ((hi (k + 1)).const_mul _),
-      ← intervalIntegral.integral_add ((hi k).const_mul _)]
-    · refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-      calc _ = (1 - ε * (1 - Real.cos θ)) ^ n * ((1 - ε) * Real.cos ((k : ℝ) * θ) +
-            (ε / 2) * (Real.cos (((k - 1 : ℤ) : ℝ) * θ) +
-              Real.cos (((k + 1 : ℤ) : ℝ) * θ))) := by ring
-        _ = (1 - ε * (1 - Real.cos θ)) ^ n * ((1 - ε) * Real.cos ((k : ℝ) * θ) +
-            (ε / 2) * (2 * Real.cos θ * Real.cos ((k : ℝ) * θ))) := by rw [hcos_sum]
-        _ = (1 - ε * (1 - Real.cos θ)) ^ (n + 1) * Real.cos ((k : ℝ) * θ) := by
-            rw [pow_succ]; ring
-    · exact ((hi (k - 1)).const_mul _).add ((hi (k + 1)).const_mul _)
-
 /-- Monotonicity in spatial distance of `contSrw1D`: `contSrw1D t (k + 1) ≤ contSrw1D t k` for all
 `0 ≤ t` and `k : ℕ`. -/
 theorem contSrw1D_antitone_nat {t : ℝ} (ht : 0 ≤ t) (k : ℕ) :
-    TauCeti.Probability.contSrw1D t ((k + 1 : ℕ) : ℤ) ≤ TauCeti.Probability.contSrw1D t k := by
-  have hlim (m : ℤ) :
-      Tendsto (fun N : ℕ ↦
-          (lazyWalkStep (t / N))^[N] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) m)
-        atTop (𝓝 (TauCeti.Probability.contSrw1D t m)) := by
-    simp_rw [lazyWalkStep_iter_eq_integral]; rw [TauCeti.Probability.contSrw1D_def]
-    refine Tendsto.const_mul _ (intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-      (fun _ ↦ (1 : ℝ))
-      (Eventually.of_forall fun _ ↦ (by fun_prop : Continuous _).aestronglyMeasurable)
-      ?_ intervalIntegrable_const (Eventually.of_forall fun θ _ ↦ ?_))
-    · obtain ⟨N₀, hN₀⟩ := exists_nat_ge (2 * t)
-      refine eventually_atTop.mpr ⟨max 1 N₀, fun N hN ↦ Eventually.of_forall fun θ _ ↦ ?_⟩
-      have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (by omega)
-      have htN : t / (N : ℝ) ≤ 1 / 2 := (div_le_iff₀ hNpos).mpr (by
-        have : (N₀ : ℝ) ≤ N := Nat.cast_le.mpr (le_trans (le_max_right 1 N₀) hN); linarith)
-      have h0 : 0 ≤ 1 - t / (N : ℝ) * (1 - Real.cos θ) := by
-        nlinarith [Real.neg_one_le_cos θ, div_nonneg ht hNpos.le]
-      have h1 : 1 - t / (N : ℝ) * (1 - Real.cos θ) ≤ 1 := by
-        linarith [mul_nonneg (div_nonneg ht hNpos.le) (sub_nonneg.mpr (Real.cos_le_one θ))]
-      rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_of_nonneg h0]
-      exact (mul_le_of_le_one_right (pow_nonneg h0 N) (Real.abs_cos_le_one _)).trans
-        (pow_le_one₀ h0 h1)
-    · refine ((Real.tendsto_one_add_div_pow_exp (-t * (1 - Real.cos θ))).mul_const
-        (Real.cos ((m : ℝ) * θ))).congr fun N ↦ ?_
-      congr 1; congr 1; ring
-  have hev : ∀ᶠ N : ℕ in atTop,
-      (lazyWalkStep (t / N))^[N] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) ((k + 1 : ℕ) : ℤ) ≤
-        (lazyWalkStep (t / N))^[N] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) k := by
-    obtain ⟨N₀, hN₀⟩ := exists_nat_ge (2 * t)
-    refine eventually_atTop.mpr ⟨max 1 N₀, fun N hN ↦ ?_⟩
-    have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (by omega)
-    have h23 : t / (N : ℝ) ≤ 2 / 3 := (div_le_iff₀ hNpos).mpr (by
-      have : (N₀ : ℝ) ≤ N := Nat.cast_le.mpr (le_trans (le_max_right 1 N₀) hN); linarith)
-    have hind (m : ℕ) :
-        (∀ j : ℤ, (lazyWalkStep (t / N))^[m] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) (-j) =
-            (lazyWalkStep (t / N))^[m] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) j) ∧
-          (∀ j : ℕ, (lazyWalkStep (t / N))^[m] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) (j + 1) ≤
-            (lazyWalkStep (t / N))^[m] (fun j : ℤ ↦ if j = 0 then (1 : ℝ) else 0) j) := by
-      induction m with
-      | zero =>
-        refine ⟨fun j ↦ by simp, fun j ↦ ?_⟩
-        cases j with
-        | zero => simp
-        | succ n =>
-          simp only [Function.iterate_zero, id_eq]
-          rw [ite_eq_right (by omega : ((n + 1 : ℕ) : ℤ) + 1 ≠ 0),
-            ite_eq_right (by omega : ((n + 1 : ℕ) : ℤ) ≠ 0)]
-      | succ m ih =>
-        simpa only [Function.iterate_succ_apply'] using
-          lazyWalkStep_even_antitone (div_nonneg ht hNpos.le) h23 ih.1 ih.2
-    exact (hind N).2 k
-  exact le_of_tendsto_of_tendsto (hlim (k + 1)) (hlim k) hev
+    TauCeti.Probability.contSrw1D t ((k + 1 : ℕ) : ℤ) ≤ TauCeti.Probability.contSrw1D t k :=
+  PaperLib.Probability.contSrw1D_antitone_nat ht (Nat.le_succ k)
 
 end FourierLocalLimit
 
@@ -1046,7 +806,7 @@ private lemma integrableOn_exp_mul_sum_torusBall {d L : ℕ} [NeZero L] {θ : �
       ∑ v ∈ torusBall u k, torusSrwProb d L (2 * (L : ℝ) ^ 2) t 0 v := by
     refine (by fun_prop : Continuous fun t : ℝ ↦ θ * Real.exp (-θ * t)).mul ?_
     refine continuous_finsetSum _ fun v _ ↦ ?_
-    exact (continuous_apply_apply 0 v).comp (Matrix.continuous_exp_smul _)
+    exact continuous_discreteTorusSrwKernel (2 * (L : ℝ) ^ 2) 0 v
   refine (integrableOn_exp_neg_mul_Ioi hθ).mono' hcont.aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
   have hsum0 : 0 ≤ ∑ v ∈ torusBall u k, torusSrwProb d L (2 * (L : ℝ) ^ 2) t 0 v :=
@@ -1282,7 +1042,7 @@ theorem integral_Ioo_zero_one_torus1DSrwProb_le :
   have hinv_le : 1 / (L : ℝ) ^ 2 ≤ 1 := by
     rw [div_le_one (by positivity)]; exact_mod_cast Nat.one_le_pow 2 L (NeZero.pos L)
   have hcont : Continuous fun t : ℝ ↦ torus1DSrwProb L (2 * (L : ℝ) ^ 2) t 0 0 :=
-    (continuous_apply_apply 0 0).comp (Matrix.continuous_exp_smul _)
+    continuous_discreteTorusSrwKernel1D (2 * (L : ℝ) ^ 2) 0 0
   have hint : IntegrableOn (fun t : ℝ ↦ torus1DSrwProb L (2 * (L : ℝ) ^ 2) t 0 0) (Set.Ioc 0 1) :=
     hcont.continuousOn.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
   rw [← integral_Ioc_eq_integral_Ioo, ← Set.Ioc_union_Ioc_eq_Ioc hinv_pos.le hinv_le,

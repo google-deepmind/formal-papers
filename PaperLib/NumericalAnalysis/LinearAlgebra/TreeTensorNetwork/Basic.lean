@@ -52,6 +52,12 @@ in `PaperLib.NumericalAnalysis.LinearAlgebra.TreeTensorNetwork.Recovery`.
   `TreeTensorNetwork.TreeTensor.eval_eq_sum_subtreeEval`,
   `TreeTensorNetwork.TreeTensor.eval_eq_sum_extCore_prod_subtreeEval`,
   `TreeTensorNetwork.TreeTensor.eval_eq_sum_intCore_prod_subtreeEval`.
+
+## References
+
+* Xun Tang, Lexing Ying, *Solving the Fokker-Planck equation of discretized Dean-Kawasaki models
+  with functional hierarchical tensor*, arXiv:2503.22816 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -95,7 +101,7 @@ def adjEdgeCast (r : T.edgeSet → ℕ) {u v : V} (h : T.Adj u v) :
     Fin (r ⟨s(u, v), h⟩) ≃ Fin (r ⟨s(v, u), h.symm⟩) := finCongr (edgeRank_symm T r h).symm
 
 @[simp, grind =] theorem adjEdgeCast_val (r : T.edgeSet → ℕ) {u v : V} (h : T.Adj u v)
-    (α : Fin (r ⟨s(u, v), h⟩)) : (adjEdgeCast r h α).1 = α.1 := rfl
+    (α : Fin (r ⟨s(u, v), h⟩)) : (adjEdgeCast r h α).val = α.val := rfl
 
 @[simp, grind =] theorem adjEdgeCast_symm_apply (r : T.edgeSet → ℕ) {u v : V} (h : T.Adj u v)
     (α : Fin (r ⟨s(u, v), h⟩)) : adjEdgeCast r h.symm (adjEdgeCast r h α) = α := by ext; rfl
@@ -190,25 +196,25 @@ private lemma isBridge_of_adj {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {u
 variable {V : Type*} [Fintype V] (T : SimpleGraph V)
 
 /-- Edges of `T` whose endpoints both lie on `T.edgeSide v k`. -/
-def sideEdges (v k : V) : Set T.edgeSet := {e | ∀ x ∈ e.1, x ∈ T.edgeSide v k}
+def sideEdges (v k : V) : Set T.edgeSet := {e | ∀ x ∈ e.val, x ∈ T.edgeSide v k}
 
 theorem sideEdges_def (v k : V) :
-    sideEdges T v k = {e : T.edgeSet | ∀ x ∈ e.1, x ∈ T.edgeSide v k} := rfl
+    sideEdges T v k = {e : T.edgeSet | ∀ x ∈ e.val, x ∈ T.edgeSide v k} := rfl
 
 @[simp, grind =] theorem mem_sideEdges {v k : V} {e : T.edgeSet} :
-    e ∈ sideEdges T v k ↔ ∀ x ∈ e.1, x ∈ T.edgeSide v k := Iff.rfl
+    e ∈ sideEdges T v k ↔ ∀ x ∈ e.val, x ∈ T.edgeSide v k := Iff.rfl
 
 /-- External vertices in `Vext` lying on `T.edgeSide v k`. -/
-def sideExt (Vext : Finset V) (v k : V) : Set Vext := {u | u.1 ∈ T.edgeSide v k}
+def sideExt (Vext : Finset V) (v k : V) : Set Vext := {u | u.val ∈ T.edgeSide v k}
 
 @[simp, grind =] theorem mem_sideExt {Vext : Finset V} {v k : V} {u : Vext} :
-    u ∈ sideExt T Vext v k ↔ u.1 ∈ T.edgeSide v k := Iff.rfl
+    u ∈ sideExt T Vext v k ↔ u.val ∈ T.edgeSide v k := Iff.rfl
 
 /-- Internal vertices (`∉ Vext`) lying on `T.edgeSide v k`. -/
-def sideInt (Vext : Finset V) (v k : V) : Set {w : V // w ∉ Vext} := {u | u.1 ∈ T.edgeSide v k}
+def sideInt (Vext : Finset V) (v k : V) : Set {w : V // w ∉ Vext} := {u | u.val ∈ T.edgeSide v k}
 
 @[simp, grind =] theorem mem_sideInt {Vext : Finset V} {v k : V} {u : {w : V // w ∉ Vext}} :
-    u ∈ sideInt T Vext v k ↔ u.1 ∈ T.edgeSide v k := Iff.rfl
+    u ∈ sideInt T Vext v k ↔ u.val ∈ T.edgeSide v k := Iff.rfl
 
 /-- Finite-type instance for the branch edge subtype `TreeTensorNetwork.sideEdges T v k`. -/
 noncomputable instance instFintypeSideEdges (v k : V) :
@@ -217,12 +223,12 @@ noncomputable instance instFintypeSideEdges (v k : V) :
 /-- Decidability of membership in `TreeTensorNetwork.sideExt T Vext v k`. -/
 noncomputable instance instDecidablePredSideExt [DecidableEq V] (Vext : Finset V) (v k : V) :
     DecidablePred (· ∈ sideExt T Vext v k) :=
-  fun u ↦ inferInstanceAs (Decidable (u.1 ∈ T.edgeSide v k))
+  fun u ↦ inferInstanceAs (Decidable (u.val ∈ T.edgeSide v k))
 
 /-- Decidability of membership in `TreeTensorNetwork.sideInt T Vext v k`. -/
 noncomputable instance instDecidablePredSideInt [DecidableEq V] (Vext : Finset V) (v k : V) :
     DecidablePred (· ∈ sideInt T Vext v k) :=
-  fun u ↦ inferInstanceAs (Decidable (u.1 ∈ T.edgeSide v k))
+  fun u ↦ inferInstanceAs (Decidable (u.val ∈ T.edgeSide v k))
 
 variable {T}
 
@@ -249,7 +255,7 @@ theorem mem_edgeSide_swap_iff_notMem (hT : T.IsTree) {v k : V} (hvk : T.Adj v k)
   rw [← compl_edgeSide hT hvk, Finset.mem_compl]
 
 theorem edge_mem_sideEdges_iff (hT : T.IsTree) {v k : V} (hvk : T.Adj v k) (e : T.edgeSet) :
-    e ∈ sideEdges T v k ↔ e.1 ≠ s(v, k) ∧ ∃ x ∈ e.1, x ∈ T.edgeSide v k := by
+    e ∈ sideEdges T v k ↔ e.val ≠ s(v, k) ∧ ∃ x ∈ e.val, x ∈ T.edgeSide v k := by
   rcases e with ⟨⟨a, b⟩, hab⟩
   refine ⟨fun h ↦ ⟨fun heq ↦ ?_, a, Sym2.mem_mk_left a b, h a (Sym2.mem_mk_left a b)⟩, ?_⟩
   · have hk : k ∈ s(v, k) := Sym2.mem_mk_right v k
@@ -264,15 +270,15 @@ theorem disjoint_sideEdges (hT : T.IsTree) {v k : V} (hvk : T.Adj v k) :
     Disjoint (sideEdges T v k) (sideEdges T k v) := by
   rw [Set.disjoint_left]; intro e hv hk
   exact Finset.disjoint_left.mp (disjoint_edgeSide hT hvk)
-    (hv _ (Sym2.out_fst_mem e.1)) (hk _ (Sym2.out_fst_mem e.1))
+    (hv _ (Sym2.out_fst_mem e.val)) (hk _ (Sym2.out_fst_mem e.val))
 
 /-- Every edge of a tree `T` is either the cut edge `s(v, k)` or belongs to one of the two
 branch edge sets `sideEdges T v k` or `sideEdges T k v`. -/
 theorem edgeSet_eq_or_mem_sideEdges (hT : T.IsTree) {v k : V} (hvk : T.Adj v k) (e : T.edgeSet) :
-    e.1 = s(v, k) ∨ e ∈ sideEdges T v k ∨ e ∈ sideEdges T k v := by
-  by_cases he : e.1 = s(v, k)
+    e.val = s(v, k) ∨ e ∈ sideEdges T v k ∨ e ∈ sideEdges T k v := by
+  by_cases he : e.val = s(v, k)
   · exact Or.inl he
-  · right; let x := e.1.out.1; have hx : x ∈ e.1 := Sym2.out_fst_mem e.1
+  · right; let x := e.val.out.1; have hx : x ∈ e.val := Sym2.out_fst_mem e.val
     rcases mem_edgeSide_or_mem_edgeSide_swap hT v k x with hxv | hxk
     · exact Or.inl ((edge_mem_sideEdges_iff hT hvk e).mpr ⟨he, x, hx, hxv⟩)
     · exact Or.inr ((edge_mem_sideEdges_iff hT hvk.symm e).mpr ⟨by rwa [Sym2.eq_swap], x, hx, hxk⟩)
@@ -282,20 +288,20 @@ noncomputable def edgeCutEquiv (hT : T.IsTree) {v k : V} (hvk : T.Adj v k) :
     T.edgeSet ≃ Option (sideEdges T v k ⊕ sideEdges T k v) := by
   classical
   exact
-    { toFun := fun e ↦ if he : e.1 = s(v, k) then none
+    { toFun := fun e ↦ if he : e.val = s(v, k) then none
         else if hv : e ∈ sideEdges T v k then some (Sum.inl ⟨e, hv⟩)
         else some (Sum.inr ⟨e,
           ((edgeSet_eq_or_mem_sideEdges hT hvk e).resolve_left he).resolve_left hv⟩)
-      invFun := fun | none => ⟨s(v, k), hvk⟩ | some (Sum.inl e) => e.1 | some (Sum.inr e) => e.1
+      invFun := fun | none => ⟨s(v, k), hvk⟩ | some (Sum.inl e) => e.val | some (Sum.inr e) => e.val
       left_inv := fun e ↦ by
-        by_cases he : e.1 = s(v, k)
+        by_cases he : e.val = s(v, k)
         · simp only [he, ↓reduceDIte]; exact Subtype.ext he.symm
         · by_cases hv : e ∈ sideEdges T v k <;> simp [he, hv]
       right_inv := fun
         | none => by simp
         | some (Sum.inl ⟨e, he⟩) => by simp [((edge_mem_sideEdges_iff hT hvk e).mp he).1, he]
         | some (Sum.inr ⟨e, he⟩) => by
-          have hne : e.1 ≠ s(v, k) := by
+          have hne : e.val ≠ s(v, k) := by
             rw [Sym2.eq_swap]; exact ((edge_mem_sideEdges_iff hT hvk.symm e).mp he).1
           simp [hne, Set.disjoint_right.mp (disjoint_sideEdges hT hvk) he] }
 
@@ -303,21 +309,21 @@ noncomputable def edgeCutEquiv (hT : T.IsTree) {v k : V} (hvk : T.Adj v k) :
     (edgeCutEquiv hT hvk).symm none = ⟨s(v, k), hvk⟩ := rfl
 
 @[simp, grind =] theorem edgeCutEquiv_symm_inl (hT : T.IsTree) {v k : V} (hvk : T.Adj v k)
-    (e : sideEdges T v k) : (edgeCutEquiv hT hvk).symm (some (Sum.inl e)) = e.1 := rfl
+    (e : sideEdges T v k) : (edgeCutEquiv hT hvk).symm (some (Sum.inl e)) = e.val := rfl
 
 @[simp, grind =] theorem edgeCutEquiv_symm_inr (hT : T.IsTree) {v k : V} (hvk : T.Adj v k)
-    (e : sideEdges T k v) : (edgeCutEquiv hT hvk).symm (some (Sum.inr e)) = e.1 := rfl
+    (e : sideEdges T k v) : (edgeCutEquiv hT hvk).symm (some (Sum.inr e)) = e.val := rfl
 
 private noncomputable def cutEquivOf (hT : T.IsTree) (P : V → Prop) (v k : V) (hvk : T.Adj v k) :
     {w : V // P w} ≃
-      {u : {w : V // P w} // u.1 ∈ T.edgeSide v k} ⊕
-      {u : {w : V // P w} // u.1 ∈ T.edgeSide k v} := by
+      {u : {w : V // P w} // u.val ∈ T.edgeSide v k} ⊕
+      {u : {w : V // P w} // u.val ∈ T.edgeSide k v} := by
   classical
   exact
-    { toFun := fun u ↦ if hu : u.1 ∈ T.edgeSide v k then Sum.inl ⟨u, hu⟩
+    { toFun := fun u ↦ if hu : u.val ∈ T.edgeSide v k then Sum.inl ⟨u, hu⟩
         else Sum.inr ⟨u, (mem_edgeSide_swap_iff_notMem hT hvk).mpr hu⟩
       invFun := Sum.elim Subtype.val Subtype.val
-      left_inv := fun u ↦ by by_cases hu : u.1 ∈ T.edgeSide v k <;> simp [hu]
+      left_inv := fun u ↦ by by_cases hu : u.val ∈ T.edgeSide v k <;> simp [hu]
       right_inv := fun
         | Sum.inl ⟨u, hu⟩ => by simp [hu]
         | Sum.inr ⟨u, hu⟩ => by simp [(mem_edgeSide_swap_iff_notMem hT hvk).mp hu] }
@@ -340,55 +346,56 @@ noncomputable def extCutEquiv (hT : T.IsTree) (Vext : Finset V) (v k : V) (hvk :
     Vext ≃ sideExt T Vext v k ⊕ sideExt T Vext k v := by
   classical
   exact
-    { toFun := fun u ↦ if hu : u.1 ∈ T.edgeSide v k then Sum.inl ⟨u, hu⟩
+    { toFun := fun u ↦ if hu : u.val ∈ T.edgeSide v k then Sum.inl ⟨u, hu⟩
         else Sum.inr ⟨u, (mem_edgeSide_swap_iff_notMem hT hvk).mpr hu⟩
       invFun := Sum.elim Subtype.val Subtype.val
-      left_inv := fun u ↦ by by_cases hu : u.1 ∈ T.edgeSide v k <;> simp [hu]
+      left_inv := fun u ↦ by by_cases hu : u.val ∈ T.edgeSide v k <;> simp [hu]
       right_inv := fun
-        | Sum.inl ⟨u, hu⟩ => by have hu' : u.1 ∈ T.edgeSide v k := hu; simp [hu']
+        | Sum.inl ⟨u, hu⟩ => by have hu' : u.val ∈ T.edgeSide v k := hu; simp [hu']
         | Sum.inr ⟨u, hu⟩ => by
-          have hu' : u.1 ∈ T.edgeSide k v := hu
+          have hu' : u.val ∈ T.edgeSide k v := hu
           simp [(mem_edgeSide_swap_iff_notMem hT hvk).mp hu'] }
 
 private lemma notMem_edgeSide_neighbor (hT : T.IsTree) (k : V) (v : T.neighborSet k) :
-    k ∉ T.edgeSide v.1 k := (isBridge_of_adj hT v.2.symm).notMem_edgeSide
+    k ∉ T.edgeSide v.val k := (isBridge_of_adj hT v.property.symm).notMem_edgeSide
 
 /-- Pairwise disjointness of distinct neighbor branches `T.edgeSide v₁.1 k` and
 `T.edgeSide v₂.1 k` around a tree vertex `k`. -/
 theorem disjoint_edgeSide_neighbor_of_ne (hT : T.IsTree) {k : V} {v₁ v₂ : T.neighborSet k}
-    (hne : v₁ ≠ v₂) : Disjoint (T.edgeSide v₁.1 k) (T.edgeSide v₂.1 k) := by
+    (hne : v₁ ≠ v₂) : Disjoint (T.edgeSide v₁.val k) (T.edgeSide v₂.val k) := by
   rw [Finset.disjoint_left]; intro u hu₁ hu₂
-  have hv₂_not : v₂.1 ∉ T.edgeSide v₁.1 k :=
-    (isBridge_of_adj hT v₁.2.symm).notMem_edgeSide_of_adj v₂.2 fun h ↦ hne (Subtype.ext h.symm)
+  have hv₂_not : v₂.val ∉ T.edgeSide v₁.val k :=
+    (isBridge_of_adj hT v₁.property.symm).notMem_edgeSide_of_adj v₂.property fun h ↦
+      hne (Subtype.ext h.symm)
   obtain ⟨p⟩ := mem_edgeSide.mp hu₂
-  suffices hwalk : ∀ {a b : V} (q : (T.deleteEdges {s(v₂.1, k)}).Walk a b),
-      a ∈ T.edgeSide v₂.1 k → a ∉ T.edgeSide v₁.1 k → b ∉ T.edgeSide v₁.1 k from
-    hwalk p (T.self_mem_edgeSide v₂.1 k) hv₂_not hu₁
+  suffices hwalk : ∀ {a b : V} (q : (T.deleteEdges {s(v₂.val, k)}).Walk a b),
+      a ∈ T.edgeSide v₂.val k → a ∉ T.edgeSide v₁.val k → b ∉ T.edgeSide v₁.val k from
+    hwalk p (T.self_mem_edgeSide v₂.val k) hv₂_not hu₁
   intro a b q; induction q with
   | nil => exact fun _ ha ↦ ha
   | @cons a c b hac _ ih =>
     intro ha ha₁; obtain ⟨hac_adj, hac_ne⟩ := deleteEdges_adj.mp hac
-    have hc₂ : c ∈ T.edgeSide v₂.1 k := (hac_adj.mem_edgeSide_iff hac_ne).mp ha
-    have hne_vk : s(a, c) ≠ s(v₁.1, k) := fun heq ↦ by
-      rcases Sym2.mem_iff.mp (heq ▸ Sym2.mem_mk_right v₁.1 k) with rfl | rfl
+    have hc₂ : c ∈ T.edgeSide v₂.val k := (hac_adj.mem_edgeSide_iff hac_ne).mp ha
+    have hne_vk : s(a, c) ≠ s(v₁.val, k) := fun heq ↦ by
+      rcases Sym2.mem_iff.mp (heq ▸ Sym2.mem_mk_right v₁.val k) with rfl | rfl
       exacts [notMem_edgeSide_neighbor hT k v₂ ha, notMem_edgeSide_neighbor hT k v₂ hc₂]
     exact ih hc₂ fun hc₁ ↦ ha₁ ((hac_adj.mem_edgeSide_iff hne_vk).mpr hc₁)
 
 /-- **Star vertex partition**: every `u ≠ k` lies in `T.edgeSide v.1 k` for a unique neighbor. -/
 theorem existsUnique_neighbor_mem_edgeSide (hT : T.IsTree) {k u : V} (huk : u ≠ k) :
-    ∃! v : T.neighborSet k, u ∈ T.edgeSide v.1 k := by
+    ∃! v : T.neighborSet k, u ∈ T.edgeSide v.val k := by
   obtain ⟨v, hkv, huv⟩ := (hT.connected k u).exists_adj_mem_edgeSide huk
   refine ⟨⟨v, hkv⟩, huv, fun w hw ↦ ?_⟩
   by_contra hne; exact Finset.disjoint_left.mp (disjoint_edgeSide_neighbor_of_ne hT hne) hw huv
 
 /-- **Star edge partition**: `k ∉ e.1` iff `e ∈ sideEdges T v.1 k` for a unique neighbor `v`. -/
 theorem mem_sideEdges_iff_existsUnique (hT : T.IsTree) (k : V) (e : T.edgeSet) :
-    k ∉ e.1 ↔ ∃! v : T.neighborSet k, e ∈ sideEdges T v.1 k := by
+    k ∉ e.val ↔ ∃! v : T.neighborSet k, e ∈ sideEdges T v.val k := by
   constructor
-  · intro hk; let x := e.1.out.1; have hx : x ∈ e.1 := Sym2.out_fst_mem e.1
+  · intro hk; let x := e.val.out.1; have hx : x ∈ e.val := Sym2.out_fst_mem e.val
     obtain ⟨v, hv, huniq⟩ := existsUnique_neighbor_mem_edgeSide hT fun h : x = k ↦ hk (h ▸ hx)
-    refine ⟨v, (edge_mem_sideEdges_iff hT v.2.symm e).mpr
-      ⟨fun heq ↦ hk (by rw [heq]; exact Sym2.mem_mk_right v.1 k), x, hx, hv⟩,
+    refine ⟨v, (edge_mem_sideEdges_iff hT v.property.symm e).mpr
+      ⟨fun heq ↦ hk (by rw [heq]; exact Sym2.mem_mk_right v.val k), x, hx, hv⟩,
       fun w hw ↦ huniq w (hw x hx)⟩
   · rintro ⟨v, hv, -⟩ hk; exact notMem_edgeSide_neighbor hT k v (hv k hk)
 
@@ -397,13 +404,13 @@ private lemma sigma_branch_ext {α : Type*} {P : α → Type*} {a₁ a₂ : α} 
 
 /-- Canonical star partition of `V` around `k : V`. -/
 noncomputable def starVertEquiv (hT : T.IsTree) (k : V) :
-    V ≃ Option (Σ v : T.neighborSet k, T.edgeSide v.1 k) := by
+    V ≃ Option (Σ v : T.neighborSet k, T.edgeSide v.val k) := by
   classical
   exact
     { toFun := fun u ↦ if huk : u = k then none else
         some ⟨(existsUnique_neighbor_mem_edgeSide hT huk).choose,
           ⟨u, (existsUnique_neighbor_mem_edgeSide hT huk).choose_spec.1⟩⟩
-      invFun := fun | none => k | some ⟨_, u⟩ => u.1
+      invFun := fun | none => k | some ⟨_, u⟩ => u.val
       left_inv := fun u ↦ by by_cases huk : u = k <;> simp [huk]
       right_inv := fun
         | none => by simp
@@ -415,42 +422,43 @@ noncomputable def starVertEquiv (hT : T.IsTree) (k : V) :
 
 /-- Canonical star partition of `T.edgeSet` around `k : V`. -/
 noncomputable def starEdgeEquiv (hT : T.IsTree) (k : V) :
-    T.edgeSet ≃ T.neighborSet k ⊕ (Σ v : T.neighborSet k, sideEdges T v.1 k) := by
+    T.edgeSet ≃ T.neighborSet k ⊕ (Σ v : T.neighborSet k, sideEdges T v.val k) := by
   classical
   exact
-    { toFun := fun e ↦ if hk : k ∈ e.1 then Sum.inl ⟨Sym2.Mem.other hk, by
-          change T.Adj k (Sym2.Mem.other hk); rw [← mem_edgeSet, Sym2.other_spec hk]; exact e.2⟩
+    { toFun := fun e ↦ if hk : k ∈ e.val then Sum.inl ⟨Sym2.Mem.other hk, by
+          change T.Adj k (Sym2.Mem.other hk); rw [← mem_edgeSet,
+            Sym2.other_spec hk]; exact e.property⟩
         else let v := ((mem_sideEdges_iff_existsUnique hT k e).mp hk).choose
           Sum.inr ⟨v, ⟨e, ((mem_sideEdges_iff_existsUnique hT k e).mp hk).choose_spec.1⟩⟩
-      invFun := fun | Sum.inl v => ⟨s(k, v.1), v.2⟩ | Sum.inr ⟨_, e⟩ => e.1
+      invFun := fun | Sum.inl v => ⟨s(k, v.val), v.property⟩ | Sum.inr ⟨_, e⟩ => e.val
       left_inv := fun e ↦ by
-        by_cases hk : k ∈ e.1
+        by_cases hk : k ∈ e.val
         · simp only [hk, ↓reduceDIte]; exact Subtype.ext (Sym2.other_spec hk)
         · simp [hk]
       right_inv := fun
         | Sum.inl v => by
-          have hk : k ∈ s(k, v.1) := Sym2.mem_mk_left k v.1
+          have hk : k ∈ s(k, v.val) := Sym2.mem_mk_left k v.val
           simp only [hk, ↓reduceDIte, Sum.inl.injEq]; ext
           exact Sym2.congr_right.mp (Sym2.other_spec hk)
         | Sum.inr ⟨v, ⟨e, he⟩⟩ => by
-          have hk : k ∉ e.1 := fun hmem ↦ notMem_edgeSide_neighbor hT k v (he k hmem)
+          have hk : k ∉ e.val := fun hmem ↦ notMem_edgeSide_neighbor hT k v (he k hmem)
           have hv_eq := (((mem_sideEdges_iff_existsUnique hT k e).mp hk).choose_spec.2 v he).symm
           simp only [hk, ↓reduceDIte, Sum.inr.injEq]
           exact sigma_branch_ext hv_eq (Subtype.heq_iff_coe_eq (fun _ ↦ by rw [hv_eq]) |>.mpr rfl) }
 
 @[simp, grind =] theorem starEdgeEquiv_symm_inl (hT : T.IsTree) (k : V) (v : T.neighborSet k) :
-    (starEdgeEquiv hT k).symm (Sum.inl v) = ⟨s(k, v.1), v.2⟩ := rfl
+    (starEdgeEquiv hT k).symm (Sum.inl v) = ⟨s(k, v.val), v.property⟩ := rfl
 
 @[simp, grind =] theorem starEdgeEquiv_symm_inr (hT : T.IsTree) (k : V)
-    (ve : Σ v : T.neighborSet k, sideEdges T v.1 k) :
-    (starEdgeEquiv hT k).symm (Sum.inr ve) = ve.2.1 := rfl
+    (ve : Σ v : T.neighborSet k, sideEdges T v.val k) :
+    (starEdgeEquiv hT k).symm (Sum.inr ve) = ve.2.val := rfl
 
 /-- Decomposition of `(e : T.edgeSet) → Fin (r e)` around `k : V`. -/
 noncomputable def starBondEquiv (hT : T.IsTree) (r : T.edgeSet → ℕ) (k : V) :
     ((e : T.edgeSet) → Fin (r e)) ≃
-      ((v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩)) ×
-        ((v : T.neighborSet k) → ((e : sideEdges T v.1 k) → Fin (r e.1))) where
-  toFun α := (fun v ↦ α ⟨s(k, v.1), v.2⟩, fun v e ↦ α e.1)
+      ((v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩)) ×
+        ((v : T.neighborSet k) → ((e : sideEdges T v.val k) → Fin (r e.val))) where
+  toFun α := (fun v ↦ α ⟨s(k, v.val), v.property⟩, fun v e ↦ α e.val)
   invFun p e := match h : starEdgeEquiv hT k e with
     | Sum.inl v =>
       Fin.cast (congrArg r (by rw [← (starEdgeEquiv hT k).symm_apply_apply e, h]; simp)) (p.1 v)
@@ -458,12 +466,12 @@ noncomputable def starBondEquiv (hT : T.IsTree) (r : T.edgeSet → ℕ) (k : V) 
       Fin.cast (congrArg r (by rw [← (starEdgeEquiv hT k).symm_apply_apply e, h]; simp)) (p.2 v e')
   left_inv α := funext fun e ↦ by
     dsimp only; split <;> rename_i h
-    · rename_i v; have he : (⟨s(k, v.1), v.2⟩ : T.edgeSet) = e := by
+    · rename_i v; have he : (⟨s(k, v.val), v.property⟩ : T.edgeSet) = e := by
         rw [← starEdgeEquiv_symm_inl hT k v, ← h, (starEdgeEquiv hT k).symm_apply_apply]
-      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).1) he])
-    · rename_i v ve; have he : ve.1 = e := by
+      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).val) he])
+    · rename_i v ve; have he : ve.val = e := by
         rw [← starEdgeEquiv_symm_inr hT k ⟨v, ve⟩, ← h, (starEdgeEquiv hT k).symm_apply_apply]
-      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).1) he])
+      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).val) he])
   right_inv p := Prod.ext (funext fun v ↦ by
     have h := (starEdgeEquiv hT k).apply_symm_apply (Sum.inl v); rw [starEdgeEquiv_symm_inl] at h
     refine Fin.ext ?_; dsimp only; split <;> rename_i h' <;> rw [h] at h' <;> cases h'; rfl)
@@ -474,54 +482,54 @@ noncomputable def starBondEquiv (hT : T.IsTree) (r : T.edgeSet → ℕ) (k : V) 
 
 @[simp, grind =] theorem starBondEquiv_apply_fst (hT : T.IsTree) (r : T.edgeSet → ℕ) (k : V)
     (α : (e : T.edgeSet) → Fin (r e)) (v : T.neighborSet k) :
-    (starBondEquiv hT r k α).1 v = α ⟨s(k, v.1), v.2⟩ := rfl
+    (starBondEquiv hT r k α).1 v = α ⟨s(k, v.val), v.property⟩ := rfl
 
 @[simp, grind =] theorem starBondEquiv_apply_snd (hT : T.IsTree) (r : T.edgeSet → ℕ) (k : V)
-    (α : (e : T.edgeSet) → Fin (r e)) (v : T.neighborSet k) (e : sideEdges T v.1 k) :
-    (starBondEquiv hT r k α).2 v e = α e.1 := rfl
+    (α : (e : T.edgeSet) → Fin (r e)) (v : T.neighborSet k) (e : sideEdges T v.val k) :
+    (starBondEquiv hT r k α).2 v e = α e.val := rfl
 
 /-- Restricts `x : (u : Vext) → Y u` to `sideExt T Vext v k`. -/
 def restrictSide {Vext : Finset V} {Y : Vext → Type*} (v k : V) (x : (u : Vext) → Y u) :
-    (u : sideExt T Vext v k) → Y u.1 := fun u ↦ x u.1
+    (u : sideExt T Vext v k) → Y u.val := fun u ↦ x u.val
 
 theorem restrictSide_def {Vext : Finset V} {Y : Vext → Type*} (v k : V) (x : (u : Vext) → Y u) :
-    restrictSide (T := T) (Vext := Vext) v k x = fun (u : sideExt T Vext v k) ↦ x u.1 := rfl
+    restrictSide (T := T) (Vext := Vext) v k x = fun (u : sideExt T Vext v k) ↦ x u.val := rfl
 
 @[simp, grind =] theorem restrictSide_apply {Vext : Finset V} {Y : Vext → Type*} (v k : V)
     (x : (u : Vext) → Y u) (u : sideExt T Vext v k) :
-    restrictSide (T := T) (Vext := Vext) v k x u = x u.1 := rfl
+    restrictSide (T := T) (Vext := Vext) v k x u = x u.val := rfl
 
 /-- Splices left-side and right-side tuples across `hvk : T.Adj v k` into a `Vext`-tuple. -/
 noncomputable def spliceSide (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*} {v k : V}
-    (hvk : T.Adj v k) (xL : (u : sideExt T Vext v k) → Y u.1)
-    (xR : (u : sideExt T Vext k v) → Y u.1) : (u : Vext) → Y u := by
+    (hvk : T.Adj v k) (xL : (u : sideExt T Vext v k) → Y u.val)
+    (xR : (u : sideExt T Vext k v) → Y u.val) : (u : Vext) → Y u := by
   classical
-  exact fun u ↦ if hu : u.1 ∈ T.edgeSide v k then xL ⟨u, hu⟩
+  exact fun u ↦ if hu : u.val ∈ T.edgeSide v k then xL ⟨u, hu⟩
     else xR ⟨u, (mem_edgeSide_swap_iff_notMem hT hvk).mpr hu⟩
 
 @[simp, grind =] theorem spliceSide_of_mem (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*}
-    {v k : V} (hvk : T.Adj v k) (xL : (u : sideExt T Vext v k) → Y u.1)
-    (xR : (u : sideExt T Vext k v) → Y u.1) {u : Vext} (hu : u.1 ∈ T.edgeSide v k) :
+    {v k : V} (hvk : T.Adj v k) (xL : (u : sideExt T Vext v k) → Y u.val)
+    (xR : (u : sideExt T Vext k v) → Y u.val) {u : Vext} (hu : u.val ∈ T.edgeSide v k) :
     spliceSide hT hvk xL xR u = xL ⟨u, hu⟩ := by
   classical
   exact dite_eq_left hu
 
 @[simp, grind =] theorem spliceSide_of_notMem (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*}
-    {v k : V} (hvk : T.Adj v k) (xL : (u : sideExt T Vext v k) → Y u.1)
-    (xR : (u : sideExt T Vext k v) → Y u.1) {u : Vext} (hu : u.1 ∉ T.edgeSide v k) :
+    {v k : V} (hvk : T.Adj v k) (xL : (u : sideExt T Vext v k) → Y u.val)
+    (xR : (u : sideExt T Vext k v) → Y u.val) {u : Vext} (hu : u.val ∉ T.edgeSide v k) :
     spliceSide hT hvk xL xR u = xR ⟨u, (mem_edgeSide_swap_iff_notMem hT hvk).mpr hu⟩ := by
   classical
   exact dite_eq_right hu
 
 @[simp, grind =] theorem restrictSide_spliceSide_left (hT : T.IsTree) {Vext : Finset V}
     {Y : Vext → Type*} {v k : V} (hvk : T.Adj v k)
-    (xL : (u : sideExt T Vext v k) → Y u.1) (xR : (u : sideExt T Vext k v) → Y u.1) :
+    (xL : (u : sideExt T Vext v k) → Y u.val) (xR : (u : sideExt T Vext k v) → Y u.val) :
     restrictSide (T := T) (Vext := Vext) v k (spliceSide hT hvk xL xR) = xL :=
   funext fun ⟨_, hu⟩ ↦ spliceSide_of_mem hT hvk xL xR hu
 
 @[simp, grind =] theorem restrictSide_spliceSide_right (hT : T.IsTree) {Vext : Finset V}
     {Y : Vext → Type*} {v k : V} (hvk : T.Adj v k)
-    (xL : (u : sideExt T Vext v k) → Y u.1) (xR : (u : sideExt T Vext k v) → Y u.1) :
+    (xL : (u : sideExt T Vext v k) → Y u.val) (xR : (u : sideExt T Vext k v) → Y u.val) :
     restrictSide (T := T) (Vext := Vext) k v (spliceSide hT hvk xL xR) = xR :=
   funext fun ⟨_, hu⟩ ↦ by simp [(mem_edgeSide_swap_iff_notMem hT hvk).mp hu]
 
@@ -529,83 +537,85 @@ noncomputable def spliceSide (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Typ
 noncomputable def cutPiEquiv (hT : T.IsTree) (Vext : Finset V) (Y : Vext → Type*) {v k : V}
     (hvk : T.Adj v k) :
     ((u : Vext) → Y u) ≃
-      ((u : sideExt T Vext v k) → Y u.1) × ((u : sideExt T Vext k v) → Y u.1) where
+      ((u : sideExt T Vext v k) → Y u.val) × ((u : sideExt T Vext k v) → Y u.val) where
   toFun x := (restrictSide (T := T) (Vext := Vext) v k x,
     restrictSide (T := T) (Vext := Vext) k v x)
   invFun p := spliceSide hT hvk p.1 p.2
   left_inv x := funext fun u ↦ by
     classical
-    by_cases hu : u.1 ∈ T.edgeSide v k <;> simp [hu]
+    by_cases hu : u.val ∈ T.edgeSide v k <;> simp [hu]
   right_inv p := Prod.ext (restrictSide_spliceSide_left hT hvk p.1 p.2)
     (restrictSide_spliceSide_right hT hvk p.1 p.2)
 
 private lemma xsub_choose_eq {Vext : Finset V} {Y : Vext → Type*} {k : V}
-    (xsub : (v : T.neighborSet k) → ((u : sideExt T Vext v.1 k) → Y u.1))
-    {v w : T.neighborSet k} (h : w = v) (u : sideExt T Vext v.1 k)
-    (hu : u.1 ∈ sideExt T Vext w.1 k) : xsub w ⟨u.1, hu⟩ = xsub v u := by cases h; rfl
+    (xsub : (v : T.neighborSet k) → ((u : sideExt T Vext v.val k) → Y u.val))
+    {v w : T.neighborSet k} (h : w = v) (u : sideExt T Vext v.val k)
+    (hu : u.val ∈ sideExt T Vext w.val k) : xsub w ⟨u.val, hu⟩ = xsub v u := by cases h; rfl
 
 /-- Splices an external center value `xk : Y k` and neighbor branch values into a `Vext`-tuple. -/
 noncomputable def spliceStarExt (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*} (k : Vext)
-    (xk : Y k) (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1)) :
+    (xk : Y k) (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val)) :
     (u : Vext) → Y u := by
   classical
   exact fun u ↦ if huk : u = k then huk ▸ xk else
-    let hne : u.1 ≠ k.1 := fun heq ↦ huk (Subtype.ext heq)
+    let hne : u.val ≠ k.val := fun heq ↦ huk (Subtype.ext heq)
     xsub (existsUnique_neighbor_mem_edgeSide hT hne).choose
       ⟨u, (existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.1⟩
 
 @[simp, grind =] theorem spliceStarExt_self (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*}
     (k : Vext) (xk : Y k)
-    (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1)) :
+    (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val)) :
     spliceStarExt hT k xk xsub k = xk := by
   classical
   dsimp only [spliceStarExt]; exact dite_eq_left rfl
 
 @[simp, grind =] theorem spliceStarExt_mem (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*}
     (k : Vext) (xk : Y k)
-    (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1))
-    (v : T.neighborSet k.1) (u : sideExt T Vext v.1 k.1) :
-    spliceStarExt hT k xk xsub u.1 = xsub v u := by
+    (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val))
+    (v : T.neighborSet k.val) (u : sideExt T Vext v.val k.val) :
+    spliceStarExt hT k xk xsub u.val = xsub v u := by
   classical
-  have hne : u.1.1 ≠ k.1 := fun heq ↦ by
-    have hu' : u.1.1 ∈ T.edgeSide v.1 k.1 := u.2; rw [heq] at hu'
-    exact notMem_edgeSide_neighbor hT k.1 v hu'
+  have hne : u.val.val ≠ k.val := fun heq ↦ by
+    have hu' : u.val.val ∈ T.edgeSide v.val k.val := u.property; rw [heq] at hu'
+    exact notMem_edgeSide_neighbor hT k.val v hu'
   dsimp only [spliceStarExt]; rw [dite_eq_right fun heq ↦ hne (congrArg Subtype.val heq)]
-  exact xsub_choose_eq xsub ((existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.2 v u.2).symm
+  exact xsub_choose_eq xsub
+    ((existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.2 v u.property).symm
     u _
 
 @[simp, grind =] theorem restrictSide_spliceStarExt (hT : T.IsTree) {Vext : Finset V}
     {Y : Vext → Type*} (k : Vext) (xk : Y k)
-    (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1))
-    (v : T.neighborSet k.1) :
-    restrictSide (T := T) (Vext := Vext) v.1 k.1 (spliceStarExt hT k xk xsub) = xsub v :=
+    (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val))
+    (v : T.neighborSet k.val) :
+    restrictSide (T := T) (Vext := Vext) v.val k.val (spliceStarExt hT k xk xsub) = xsub v :=
   funext fun u ↦ spliceStarExt_mem hT k xk xsub v u
 
 /-- Splices neighbor branch values around an internal vertex `k ∉ Vext` into a `Vext`-tuple. -/
 noncomputable def spliceStarInt (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*}
     (k : {w : V // w ∉ Vext})
-    (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1)) :
+    (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val)) :
     (u : Vext) → Y u := fun u ↦
-  have hne : u.1 ≠ k.1 := fun heq ↦ k.2 (heq ▸ u.2)
+  have hne : u.val ≠ k.val := fun heq ↦ k.property (heq ▸ u.property)
   xsub (existsUnique_neighbor_mem_edgeSide hT hne).choose
     ⟨u, (existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.1⟩
 
 @[simp, grind =] theorem spliceStarInt_mem (hT : T.IsTree) {Vext : Finset V} {Y : Vext → Type*}
     (k : {w : V // w ∉ Vext})
-    (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1))
-    (v : T.neighborSet k.1) (u : sideExt T Vext v.1 k.1) :
-    spliceStarInt hT k xsub u.1 = xsub v u := by
-  have hne : u.1.1 ≠ k.1 := fun heq ↦ by
-    have hu' : u.1.1 ∈ T.edgeSide v.1 k.1 := u.2; rw [heq] at hu'
-    exact notMem_edgeSide_neighbor hT k.1 v hu'
-  exact xsub_choose_eq xsub ((existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.2 v u.2).symm
+    (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val))
+    (v : T.neighborSet k.val) (u : sideExt T Vext v.val k.val) :
+    spliceStarInt hT k xsub u.val = xsub v u := by
+  have hne : u.val.val ≠ k.val := fun heq ↦ by
+    have hu' : u.val.val ∈ T.edgeSide v.val k.val := u.property; rw [heq] at hu'
+    exact notMem_edgeSide_neighbor hT k.val v hu'
+  exact xsub_choose_eq xsub
+    ((existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.2 v u.property).symm
     u _
 
 @[simp, grind =] theorem restrictSide_spliceStarInt (hT : T.IsTree) {Vext : Finset V}
     {Y : Vext → Type*} (k : {w : V // w ∉ Vext})
-    (xsub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Y u.1))
-    (v : T.neighborSet k.1) :
-    restrictSide (T := T) (Vext := Vext) v.1 k.1 (spliceStarInt hT k xsub) = xsub v :=
+    (xsub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Y u.val))
+    (v : T.neighborSet k.val) :
+    restrictSide (T := T) (Vext := Vext) v.val k.val (spliceStarInt hT k xsub) = xsub v :=
   funext fun u ↦ spliceStarInt_mem hT k xsub v u
 
 /-- Star decomposition equivalence for `(u : Vext) → Y u` around any vertex `k : V`. -/
@@ -613,10 +623,10 @@ noncomputable def starPiEquiv [DecidableEq V] (hT : T.IsTree) (Vext : Finset V) 
     (k : V) :
     ((u : Vext) → Y u) ≃
       (if hk : k ∈ Vext then Y ⟨k, hk⟩ else PUnit) ×
-        ((v : T.neighborSet k) → ((u : sideExt T Vext v.1 k) → Y u.1)) where
+        ((v : T.neighborSet k) → ((u : sideExt T Vext v.val k) → Y u.val)) where
   toFun x := (if hk : k ∈ Vext then cast (dite_eq_left hk).symm (x ⟨k, hk⟩)
       else cast (dite_eq_right hk).symm PUnit.unit,
-    fun v ↦ restrictSide (T := T) (Vext := Vext) v.1 k x)
+    fun v ↦ restrictSide (T := T) (Vext := Vext) v.val k x)
   invFun p := if hk : k ∈ Vext then
     spliceStarExt hT ⟨k, hk⟩ (cast (dite_eq_left hk) p.1) p.2 else spliceStarInt hT ⟨k, hk⟩ p.2
   left_inv x := funext fun u ↦ by
@@ -627,7 +637,8 @@ noncomputable def starPiEquiv [DecidableEq V] (hT : T.IsTree) (Vext : Finset V) 
       · obtain ⟨v, hv, -⟩ := existsUnique_neighbor_mem_edgeSide hT fun h ↦ huk (Subtype.ext h)
         exact spliceStarExt_mem hT ⟨k, hk⟩ _ _ v ⟨u, hv⟩
     · simp only [hk, ↓reduceDIte]
-      obtain ⟨v, hv, -⟩ := existsUnique_neighbor_mem_edgeSide hT fun h : u.1 = k ↦ hk (h ▸ u.2)
+      obtain ⟨v, hv, -⟩ :=
+        existsUnique_neighbor_mem_edgeSide hT fun h : u.val = k ↦ hk (h ▸ u.property)
       exact spliceStarInt_mem hT ⟨k, hk⟩ _ v ⟨u, hv⟩
   right_inv p := by
     rcases p with ⟨a, b⟩; by_cases hk : k ∈ Vext
@@ -649,21 +660,23 @@ structure TreeTensor {V : Type*} (T : SimpleGraph V) (Vext : Finset V) (n : Vext
     (r : T.edgeSet → ℕ) (R : Type*) where
   /-- Tensor core at an external node `k ∈ Vext`, carrying one physical mode `Fin (n k)` and
   one virtual bond mode per incident edge. -/
-  extCore : (k : Vext) → Fin (n k) → ((v : T.neighborSet k.1) → Fin (r ⟨s(k.1, v.1), v.2⟩)) → R
+  extCore : (k : Vext) → Fin (n k) → ((v : T.neighborSet k.val) →
+    Fin (r ⟨s(k.val, v.val), v.property⟩)) → R
   /-- Tensor core at an internal node `k ∉ Vext`, carrying only virtual bond modes along incident
   edges. -/
-  intCore : (k : {v : V // v ∉ Vext}) → ((v : T.neighborSet k.1) → Fin (r ⟨s(k.1, v.1), v.2⟩)) → R
+  intCore : (k : {v : V // v ∉ Vext}) → ((v : T.neighborSet k.val) →
+    Fin (r ⟨s(k.val, v.val), v.property⟩)) → R
 
 section TreeTensorEval
 
 /-- Restricts a global bond assignment `α : (e : T.edgeSet) → Fin (r e)` to vertex `k : V`. -/
 def restrictBond {V : Type*} {T : SimpleGraph V} {r : T.edgeSet → ℕ}
     (α : (e : T.edgeSet) → Fin (r e)) (k : V) :
-    (v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩) := fun v ↦ α ⟨s(k, v.1), v.2⟩
+    (v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩) := fun v ↦ α ⟨s(k, v.val), v.property⟩
 
 @[simp, grind =] theorem restrictBond_apply {V : Type*} {T : SimpleGraph V} {r : T.edgeSet → ℕ}
     (α : (e : T.edgeSet) → Fin (r e)) (k : V) (v : T.neighborSet k) :
-    restrictBond α k v = α ⟨s(k, v.1), v.2⟩ := rfl
+    restrictBond α k v = α ⟨s(k, v.val), v.property⟩ := rfl
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {T : SimpleGraph V} [DecidableRel T.Adj]
 variable {Vext : Finset V} {n : Vext → ℕ} {r : T.edgeSet → ℕ} {R : Type*}
@@ -674,26 +687,26 @@ variable [CommSemiring R]
 /-- Full discrete contraction `G.eval i` of `G` at `i : (k : Vext) → Fin (n k)`. -/
 def TreeTensor.eval (G : TreeTensor T Vext n r R) (i : (k : Vext) → Fin (n k)) : R :=
   ∑ α : (e : T.edgeSet) → Fin (r e),
-    (∏ k : Vext, G.extCore k (i k) (restrictBond α k.1)) *
-    (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.1))
+    (∏ k : Vext, G.extCore k (i k) (restrictBond α k.val)) *
+    (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.val))
 
 theorem TreeTensor.eval_def (G : TreeTensor T Vext n r R) (i : (k : Vext) → Fin (n k)) :
     G.eval i = ∑ α : (e : T.edgeSet) → Fin (r e),
-      (∏ k : Vext, G.extCore k (i k) (restrictBond α k.1)) *
-      (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.1)) := rfl
+      (∏ k : Vext, G.extCore k (i k) (restrictBond α k.val)) *
+      (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.val)) := rfl
 
 /-- Functional tree tensor network (FTN) evaluation `G.evalFun ψ x`. -/
 def TreeTensor.evalFun {X : Vext → Type*} (G : TreeTensor T Vext n r R)
     (ψ : (k : Vext) → Fin (n k) → X k → R) (x : (k : Vext) → X k) : R :=
   ∑ α : (e : T.edgeSet) → Fin (r e),
-    (∏ k : Vext, ∑ i_k : Fin (n k), G.extCore k i_k (restrictBond α k.1) * ψ k i_k (x k)) *
-    (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.1))
+    (∏ k : Vext, ∑ i_k : Fin (n k), G.extCore k i_k (restrictBond α k.val) * ψ k i_k (x k)) *
+    (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.val))
 
 theorem TreeTensor.evalFun_def {X : Vext → Type*} (G : TreeTensor T Vext n r R)
     (ψ : (k : Vext) → Fin (n k) → X k → R) (x : (k : Vext) → X k) :
     G.evalFun ψ x = ∑ α : (e : T.edgeSet) → Fin (r e),
-      (∏ k : Vext, ∑ i_k : Fin (n k), G.extCore k i_k (restrictBond α k.1) * ψ k i_k (x k)) *
-      (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.1)) := rfl
+      (∏ k : Vext, ∑ i_k : Fin (n k), G.extCore k i_k (restrictBond α k.val) * ψ k i_k (x k)) *
+      (∏ k : {w : V // w ∉ Vext}, G.intCore k (restrictBond α k.val)) := rfl
 
 /-- **Cartesian expansion bridge**: `G.evalFun ψ x` equals the multivariate basis expansion. -/
 theorem TreeTensor.evalFun_eq_sum_eval_mul_prod {X : Vext → Type*} (G : TreeTensor T Vext n r R)
@@ -820,16 +833,16 @@ lemma mem_sideEdges_of_adj_ne {v k w u : V} (hw : w ∈ T.edgeSide v k)
 
 /-- Local bond index at `w ∈ T.edgeSide v k` from cut bond `α_e` and subtree bonds `α_sub`. -/
 noncomputable def restrictSubtreeBond {v k : V} (hvk : T.Adj v k) (α_e : Fin (r ⟨s(v, k), hvk⟩))
-    (α_sub : (e : sideEdges T v k) → Fin (r e.1)) {w : V} (hw : w ∈ T.edgeSide v k)
-    (u : T.neighborSet w) : Fin (r ⟨s(w, u.1), u.2⟩) := by
+    (α_sub : (e : sideEdges T v k) → Fin (r e.val)) {w : V} (hw : w ∈ T.edgeSide v k)
+    (u : T.neighborSet w) : Fin (r ⟨s(w, u.val), u.property⟩) := by
   classical
-  exact if h : s(w, u.1) = s(v, k) then Fin.cast (congrArg r (Subtype.ext h.symm)) α_e
-  else α_sub ⟨⟨s(w, u.1), u.2⟩, mem_sideEdges_of_adj_ne hw u.2 h⟩
+  exact if h : s(w, u.val) = s(v, k) then Fin.cast (congrArg r (Subtype.ext h.symm)) α_e
+  else α_sub ⟨⟨s(w, u.val), u.property⟩, mem_sideEdges_of_adj_ne hw u.property h⟩
 
 /-- Evaluation of `TreeTensorNetwork.restrictSubtreeBond` on the cut edge `s(v, k)` itself. -/
 theorem restrictSubtreeBond_of_eq {v k : V} (hvk : T.Adj v k) (α_e : Fin (r ⟨s(v, k), hvk⟩))
-    (α_sub : (e : sideEdges T v k) → Fin (r e.1)) {w : V} (hw : w ∈ T.edgeSide v k)
-    (u : T.neighborSet w) (h : s(w, u.1) = s(v, k)) :
+    (α_sub : (e : sideEdges T v k) → Fin (r e.val)) {w : V} (hw : w ∈ T.edgeSide v k)
+    (u : T.neighborSet w) (h : s(w, u.val) = s(v, k)) :
     restrictSubtreeBond hvk α_e α_sub hw u = Fin.cast (congrArg r (Subtype.ext h.symm)) α_e := by
   classical
   dsimp only [restrictSubtreeBond]; exact dite_eq_left h
@@ -837,55 +850,57 @@ theorem restrictSubtreeBond_of_eq {v k : V} (hvk : T.Adj v k) (α_e : Fin (r ⟨
 /-- Evaluation of `TreeTensorNetwork.restrictSubtreeBond` on any branch edge `s(w, u.1) ≠ s(v, k)`.
 -/
 theorem restrictSubtreeBond_of_ne {v k : V} (hvk : T.Adj v k) (α_e : Fin (r ⟨s(v, k), hvk⟩))
-    (α_sub : (e : sideEdges T v k) → Fin (r e.1)) {w : V} (hw : w ∈ T.edgeSide v k)
-    (u : T.neighborSet w) (h : s(w, u.1) ≠ s(v, k)) :
+    (α_sub : (e : sideEdges T v k) → Fin (r e.val)) {w : V} (hw : w ∈ T.edgeSide v k)
+    (u : T.neighborSet w) (h : s(w, u.val) ≠ s(v, k)) :
     restrictSubtreeBond hvk α_e α_sub hw u =
-      α_sub ⟨⟨s(w, u.1), u.2⟩, mem_sideEdges_of_adj_ne hw u.2 h⟩ := by
+      α_sub ⟨⟨s(w, u.val), u.property⟩, mem_sideEdges_of_adj_ne hw u.property h⟩ := by
   classical
   dsimp only [restrictSubtreeBond]; exact dite_eq_right h
 
 private lemma restrictSubtreeBond_eq_restrictBond {v k : V} (hvk : T.Adj v k)
     (α : (e : T.edgeSet) → Fin (r e)) {w : V} (hw : w ∈ T.edgeSide v k) :
-    restrictSubtreeBond hvk (α ⟨s(v, k), hvk⟩) (fun e ↦ α e.1) hw = restrictBond α w := by
+    restrictSubtreeBond hvk (α ⟨s(v, k), hvk⟩) (fun e ↦ α e.val) hw = restrictBond α w := by
   classical
   funext u; dsimp only [restrictSubtreeBond, restrictBond_apply]; split_ifs with h
-  · have he : (⟨s(v, k), hvk⟩ : T.edgeSet) = ⟨s(w, u.1), u.2⟩ := Subtype.ext h.symm
-    exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).1) he])
+  · have he : (⟨s(v, k), hvk⟩ : T.edgeSet) = ⟨s(w, u.val), u.property⟩ := Subtype.ext h.symm
+    exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).val) he])
   · rfl
 
 private lemma starBond_eval_eq (hT : T.IsTree) (k : V)
-    (α_k : (v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩))
-    (α_sub : (v : T.neighborSet k) → ((e : sideEdges T v.1 k) → Fin (r e.1))) :
+    (α_k : (v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩))
+    (α_sub : (v : T.neighborSet k) → ((e : sideEdges T v.val k) → Fin (r e.val))) :
     let α := (starBondEquiv hT r k).symm (α_k, α_sub)
     restrictBond α k = α_k ∧ ∀ v : T.neighborSet k,
-      α ⟨s(v.1, k), ((T.mem_neighborSet k v.1).mp v.2).symm⟩ = adjEdgeCast r v.2 (α_k v) ∧
-      (fun e : sideEdges T v.1 k ↦ α e.1) = α_sub v := by
+      α ⟨s(v.val, k), ((T.mem_neighborSet k v.val).mp v.property).symm⟩ =
+        adjEdgeCast r v.property (α_k v) ∧
+      (fun e : sideEdges T v.val k ↦ α e.val) = α_sub v := by
   intro α; have h := (starBondEquiv hT r k).apply_symm_apply (α_k, α_sub)
   have h1 : restrictBond α k = α_k := congrArg Prod.fst h
   refine ⟨h1, fun v ↦ ⟨?_, congr_fun (congrArg Prod.snd h) v⟩⟩
-  have he : (⟨s(k, v.1), v.2⟩ : T.edgeSet) =
-      ⟨s(v.1, k), ((T.mem_neighborSet k v.1).mp v.2).symm⟩ := Subtype.ext Sym2.eq_swap
-  exact Fin.ext (by rw [← congr_fun h1 v]; exact congrArg (fun x : T.edgeSet ↦ (α x).1) he.symm)
+  have he : (⟨s(k, v.val), v.property⟩ : T.edgeSet) =
+      ⟨s(v.val, k), ((T.mem_neighborSet k v.val).mp v.property).symm⟩ := Subtype.ext Sym2.eq_swap
+  exact Fin.ext (by rw [← congr_fun h1 v]; exact congrArg (fun x : T.edgeSet ↦ (α x).val) he.symm)
 
 /-- Product factorization over `{w : V // P w}` across neighbor branches when `¬ P k`. -/
 lemma prod_branch_of_notMem [DecidableEq V] [DecidableRel T.Adj] (hT : T.IsTree) (P : V → Prop)
     [Fintype {w : V // P w}] {k : V} (hk : ¬ P k) {M : Type*} [CommMonoid M]
-    (f : ∀ v : T.neighborSet k, {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k} → M)
+    (f : ∀ v : T.neighborSet k, {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k} → M)
     (g : {w : V // P w} → M)
-    (hfg : ∀ (v : T.neighborSet k) (u : {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k}),
-      g u.1 = f v u) :
+    (hfg : ∀ (v : T.neighborSet k) (u : {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k}),
+      g u.val = f v u) :
     (∏ u : {w : V // P w}, g u) =
-      ∏ v : T.neighborSet k, ∏ u : {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k}, f v u := by
+      ∏ v : T.neighborSet k, ∏ u : {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k}, f v u := by
   classical
-  let e : {w : V // P w} ≃ Σ v : T.neighborSet k, {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k} :=
+  let e : {w : V // P w} ≃ Σ v : T.neighborSet k,
+    {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k} :=
     { toFun := fun u ↦
-        have hne : u.1 ≠ k := fun heq ↦ hk (heq ▸ u.2)
+        have hne : u.val ≠ k := fun heq ↦ hk (heq ▸ u.property)
         ⟨(existsUnique_neighbor_mem_edgeSide hT hne).choose,
           ⟨u, (existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.1⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨v, ⟨u, hu⟩⟩ ↦ by
-        have hne : u.1 ≠ k := fun heq ↦ notMem_edgeSide_neighbor hT k v (heq ▸ hu)
+        have hne : u.val ≠ k := fun heq ↦ notMem_edgeSide_neighbor hT k v (heq ▸ hu)
         have hv_eq := ((existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.2 v hu).symm
         exact sigma_branch_ext hv_eq (Subtype.heq_iff_coe_eq (fun _ ↦ by rw [hv_eq]) |>.mpr rfl) }
   rw [Fintype.prod_equiv e g (fun p ↦ f p.1 p.2) fun u ↦ hfg (e u).1 (e u).2, Fintype.prod_sigma]
@@ -893,27 +908,27 @@ lemma prod_branch_of_notMem [DecidableEq V] [DecidableRel T.Adj] (hT : T.IsTree)
 /-- Product factorization over `{w : V // P w}` separating `k` from its neighbor branches. -/
 lemma prod_star_of_mem [DecidableEq V] [DecidableRel T.Adj] (hT : T.IsTree) (P : V → Prop)
     [Fintype {w : V // P w}] (k : {w : V // P w}) {M : Type*} [CommMonoid M]
-    (f : ∀ v : T.neighborSet k.1, {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k.1} → M)
+    (f : ∀ v : T.neighborSet k.val, {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k.val} → M)
     (g : {w : V // P w} → M)
-    (hfg : ∀ (v : T.neighborSet k.1) (u : {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k.1}),
-      g u.1 = f v u) :
+    (hfg : ∀ (v : T.neighborSet k.val) (u : {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k.val}),
+      g u.val = f v u) :
     (∏ u : {w : V // P w}, g u) =
-      g k * ∏ v : T.neighborSet k.1,
-        ∏ u : {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k.1}, f v u := by
+      g k * ∏ v : T.neighborSet k.val,
+        ∏ u : {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k.val}, f v u := by
   classical
   let e : {w : V // P w} ≃
-      Unit ⊕ (Σ v : T.neighborSet k.1, {u : {w : V // P w} // u.1 ∈ T.edgeSide v.1 k.1}) :=
+      Unit ⊕ (Σ v : T.neighborSet k.val, {u : {w : V // P w} // u.val ∈ T.edgeSide v.val k.val}) :=
     { toFun := fun u ↦ if huk : u = k then Sum.inl () else
-        have hne : u.1 ≠ k.1 := fun heq ↦ huk (Subtype.ext heq)
+        have hne : u.val ≠ k.val := fun heq ↦ huk (Subtype.ext heq)
         Sum.inr ⟨(existsUnique_neighbor_mem_edgeSide hT hne).choose,
           ⟨u, (existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.1⟩⟩
-      invFun := fun | Sum.inl () => k | Sum.inr p => p.2.1
+      invFun := fun | Sum.inl () => k | Sum.inr p => p.2.val
       left_inv := fun u ↦ by by_cases huk : u = k <;> simp [huk]
       right_inv := fun
         | Sum.inl () => by simp
         | Sum.inr ⟨v, ⟨u, hu⟩⟩ => by
-          have huk : u ≠ k := fun heq ↦ notMem_edgeSide_neighbor hT k.1 v (heq ▸ hu)
-          have hne : u.1 ≠ k.1 := fun heq ↦ huk (Subtype.ext heq)
+          have huk : u ≠ k := fun heq ↦ notMem_edgeSide_neighbor hT k.val v (heq ▸ hu)
+          have hne : u.val ≠ k.val := fun heq ↦ huk (Subtype.ext heq)
           have hv_eq := ((existsUnique_neighbor_mem_edgeSide hT hne).choose_spec.2 v hu).symm
           simp only [huk, ↓reduceDIte, Sum.inr.injEq]
           exact sigma_branch_ext hv_eq (Subtype.heq_iff_coe_eq (fun _ ↦ by rw [hv_eq]) |>.mpr rfl) }
@@ -921,7 +936,7 @@ lemma prod_star_of_mem [DecidableEq V] [DecidableRel T.Adj] (hT : T.IsTree) (P :
     rcases h : e u with ⟨⟩ | ⟨v, u'⟩
     · have huk : u = k := by rw [← e.symm_apply_apply u, h]; rfl
       subst huk; rfl
-    · have hu' : u'.1 = u := by rw [← e.symm_apply_apply u, h]; rfl
+    · have hu' : u'.val = u := by rw [← e.symm_apply_apply u, h]; rfl
       rw [← hu']; exact hfg v u',
     Fintype.prod_sum_type, Fintype.prod_unique, Fintype.prod_sigma]
   exact congr_arg (g k * ·) (Finset.prod_congr rfl fun _ _ ↦ Finset.prod_congr rfl fun _ _ ↦ rfl)
@@ -933,27 +948,30 @@ variable [DecidableEq V] [CommSemiring R]
 `sideEdges T v k`. -/
 noncomputable def TreeTensor.subtreeEval (G : TreeTensor T Vext n r R) (v k : V)
     (hvk : T.Adj v k) (α_e : Fin (r ⟨s(v, k), hvk⟩))
-    (i_sub : (u : sideExt T Vext v k) → Fin (n u.1)) : R :=
-  ∑ α_sub : (e : sideEdges T v k) → Fin (r e.1),
-    (∏ u : sideExt T Vext v k, G.extCore u.1 (i_sub u) (restrictSubtreeBond hvk α_e α_sub u.2)) *
-    (∏ u : sideInt T Vext v k, G.intCore u.1 (restrictSubtreeBond hvk α_e α_sub u.2))
+    (i_sub : (u : sideExt T Vext v k) → Fin (n u.val)) : R :=
+  ∑ α_sub : (e : sideEdges T v k) → Fin (r e.val),
+    (∏ u : sideExt T Vext v k,
+      G.extCore u.val (i_sub u) (restrictSubtreeBond hvk α_e α_sub u.property)) *
+    (∏ u : sideInt T Vext v k, G.intCore u.val (restrictSubtreeBond hvk α_e α_sub u.property))
 
 theorem TreeTensor.subtreeEval_def (G : TreeTensor T Vext n r R) (v k : V)
     (hvk : T.Adj v k) (α_e : Fin (r ⟨s(v, k), hvk⟩))
-    (i_sub : (u : sideExt T Vext v k) → Fin (n u.1)) :
+    (i_sub : (u : sideExt T Vext v k) → Fin (n u.val)) :
     G.subtreeEval v k hvk α_e i_sub =
-      ∑ α_sub : (e : sideEdges T v k) → Fin (r e.1),
+      ∑ α_sub : (e : sideEdges T v k) → Fin (r e.val),
         (∏ u : sideExt T Vext v k,
-          G.extCore u.1 (i_sub u) (restrictSubtreeBond hvk α_e α_sub u.2)) *
-        (∏ u : sideInt T Vext v k, G.intCore u.1 (restrictSubtreeBond hvk α_e α_sub u.2)) := rfl
+          G.extCore u.val (i_sub u) (restrictSubtreeBond hvk α_e α_sub u.property)) *
+        (∏ u : sideInt T Vext v k,
+          G.intCore u.val (restrictSubtreeBond hvk α_e α_sub u.property)) :=
+          rfl
 
 variable [DecidableRel T.Adj]
 
 private noncomputable def edgeCutBondEquiv (hT : T.IsTree) {v k : V} (hvk : T.Adj v k) :
     ((e : T.edgeSet) → Fin (r e)) ≃
       Fin (r ⟨s(v, k), hvk⟩) ×
-        (((e : sideEdges T v k) → Fin (r e.1)) × ((e : sideEdges T k v) → Fin (r e.1))) where
-  toFun α := (α ⟨s(v, k), hvk⟩, fun e ↦ α e.1, fun e ↦ α e.1)
+        (((e : sideEdges T v k) → Fin (r e.val)) × ((e : sideEdges T k v) → Fin (r e.val))) where
+  toFun α := (α ⟨s(v, k), hvk⟩, fun e ↦ α e.val, fun e ↦ α e.val)
   invFun p e := match h : edgeCutEquiv hT hvk e with
     | none =>
       Fin.cast (congrArg r (by rw [← (edgeCutEquiv hT hvk).symm_apply_apply e, h]; simp)) p.1
@@ -967,13 +985,13 @@ private noncomputable def edgeCutBondEquiv (hT : T.IsTree) {v k : V} (hvk : T.Ad
     dsimp only; split <;> rename_i h
     · have he : (⟨s(v, k), hvk⟩ : T.edgeSet) = e := by
         rw [← (edgeCutEquiv hT hvk).symm_apply_apply e, h]; simp
-      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).1) he])
-    · rename_i e'; have he : e'.1 = e := by
+      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).val) he])
+    · rename_i e'; have he : e'.val = e := by
         rw [← (edgeCutEquiv hT hvk).symm_apply_apply e, h]; simp
-      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).1) he])
-    · rename_i e'; have he : e'.1 = e := by
+      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).val) he])
+    · rename_i e'; have he : e'.val = e := by
         rw [← (edgeCutEquiv hT hvk).symm_apply_apply e, h]; simp
-      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).1) he])
+      exact Fin.ext (by simp [congrArg (fun x : T.edgeSet ↦ (α x).val) he])
   right_inv p := by
     rcases p with ⟨α_e, α_L, α_R⟩
     refine Prod.ext ?_ (Prod.ext (funext fun e ↦ ?_) (funext fun e ↦ ?_))
@@ -1001,72 +1019,77 @@ theorem TreeTensor.eval_eq_sum_subtreeEval (G : TreeTensor T Vext n r R) (hT : T
   set α := (edgeCutBondEquiv hT hvk).symm (α_e, α_L, α_R)
   have hspec := (edgeCutBondEquiv hT hvk).apply_symm_apply (α_e, α_L, α_R)
   have hcut : α ⟨s(v, k), hvk⟩ = α_e := congrArg Prod.fst hspec
-  have hL : (fun (e : sideEdges T v k) ↦ α e.1) = α_L := congrArg (Prod.fst ∘ Prod.snd) hspec
-  have hR : (fun (e : sideEdges T k v) ↦ α e.1) = α_R := congrArg (Prod.snd ∘ Prod.snd) hspec
+  have hL : (fun (e : sideEdges T v k) ↦ α e.val) = α_L := congrArg (Prod.fst ∘ Prod.snd) hspec
+  have hR : (fun (e : sideEdges T k v) ↦ α e.val) = α_R := congrArg (Prod.snd ∘ Prod.snd) hspec
   have hcut' : α ⟨s(k, v), hvk.symm⟩ = adjEdgeCast r hvk α_e := by
     have he : (⟨s(v, k), hvk⟩ : T.edgeSet) = ⟨s(k, v), hvk.symm⟩ := Subtype.ext Sym2.eq_swap
-    rw [← hcut]; exact Fin.ext (congrArg (fun x : T.edgeSet ↦ (α x).1) he.symm)
-  have hext : (∏ u : Vext, G.extCore u (i u) (restrictBond α u.1)) =
-      (∏ u : sideExt T Vext v k, G.extCore u.1 (restrictSide (T := T) (Vext := Vext) v k i u)
-        (restrictSubtreeBond hvk α_e α_L u.2)) *
-      (∏ u : sideExt T Vext k v, G.extCore u.1 (restrictSide (T := T) (Vext := Vext) k v i u)
-        (restrictSubtreeBond hvk.symm (adjEdgeCast r hvk α_e) α_R u.2)) := by
+    rw [← hcut]; exact Fin.ext (congrArg (fun x : T.edgeSet ↦ (α x).val) he.symm)
+  have hext : (∏ u : Vext, G.extCore u (i u) (restrictBond α u.val)) =
+      (∏ u : sideExt T Vext v k, G.extCore u.val (restrictSide (T := T) (Vext := Vext) v k i u)
+        (restrictSubtreeBond hvk α_e α_L u.property)) *
+      (∏ u : sideExt T Vext k v, G.extCore u.val (restrictSide (T := T) (Vext := Vext) k v i u)
+        (restrictSubtreeBond hvk.symm (adjEdgeCast r hvk α_e) α_R u.property)) := by
     rw [← (extCutEquiv hT Vext v k hvk).symm.prod_comp, Fintype.prod_sum_type]; congr 1
     · refine Finset.prod_congr rfl fun u _ ↦ ?_
-      change G.extCore u.1 (i u.1) (restrictBond α u.1.1) = _
-      rw [← restrictSubtreeBond_eq_restrictBond hvk α u.2, hcut, hL]; rfl
+      change G.extCore u.val (i u.val) (restrictBond α u.val.val) = _
+      rw [← restrictSubtreeBond_eq_restrictBond hvk α u.property, hcut, hL]; rfl
     · refine Finset.prod_congr rfl fun u _ ↦ ?_
-      change G.extCore u.1 (i u.1) (restrictBond α u.1.1) = _
-      rw [← restrictSubtreeBond_eq_restrictBond hvk.symm α u.2, hcut', hR]; rfl
-  have hint : (∏ u : {w : V // w ∉ Vext}, G.intCore u (restrictBond α u.1)) =
-      (∏ u : sideInt T Vext v k, G.intCore u.1 (restrictSubtreeBond hvk α_e α_L u.2)) *
+      change G.extCore u.val (i u.val) (restrictBond α u.val.val) = _
+      rw [← restrictSubtreeBond_eq_restrictBond hvk.symm α u.property, hcut', hR]; rfl
+  have hint : (∏ u : {w : V // w ∉ Vext}, G.intCore u (restrictBond α u.val)) =
+      (∏ u : sideInt T Vext v k, G.intCore u.val (restrictSubtreeBond hvk α_e α_L u.property)) *
       (∏ u : sideInt T Vext k v,
-        G.intCore u.1 (restrictSubtreeBond hvk.symm (adjEdgeCast r hvk α_e) α_R u.2)) := by
+        G.intCore u.val (restrictSubtreeBond hvk.symm (adjEdgeCast r hvk α_e) α_R u.property)) := by
     rw [← (cutEquivOf hT (· ∉ Vext) v k hvk).symm.prod_comp, Fintype.prod_sum_type]; congr 1
     · refine Fintype.prod_equiv (Equiv.refl _) _ _ fun u ↦ ?_
-      change G.intCore u.1 (restrictBond α u.1.1) = _
-      rw [← restrictSubtreeBond_eq_restrictBond hvk α u.2, hcut, hL]; rfl
+      change G.intCore u.val (restrictBond α u.val.val) = _
+      rw [← restrictSubtreeBond_eq_restrictBond hvk α u.property, hcut, hL]; rfl
     · refine Fintype.prod_equiv (Equiv.refl _) _ _ fun u ↦ ?_
-      change G.intCore u.1 (restrictBond α u.1.1) = _
-      rw [← restrictSubtreeBond_eq_restrictBond hvk.symm α u.2, hcut', hR]; rfl
+      change G.intCore u.val (restrictBond α u.val.val) = _
+      rw [← restrictSubtreeBond_eq_restrictBond hvk.symm α u.property, hcut', hR]; rfl
   rw [hext, hint]; ring
 
 /-- **Core-determining equation (external node `k : Vext`)**. -/
 theorem TreeTensor.eval_eq_sum_extCore_prod_subtreeEval (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) (k : Vext) (i : (u : Vext) → Fin (n u)) :
-    G.eval i = ∑ α_k : (v : T.neighborSet k.1) → Fin (r ⟨s(k.1, v.1), v.2⟩),
+    G.eval i = ∑ α_k : (v : T.neighborSet k.val) → Fin (r ⟨s(k.val, v.val), v.property⟩),
       G.extCore k (i k) α_k *
-        ∏ v : T.neighborSet k.1,
-          G.subtreeEval v.1 k.1 ((T.mem_neighborSet k.1 v.1).mp v.2).symm
-            (adjEdgeCast r v.2 (α_k v)) (restrictSide (T := T) (Vext := Vext) v.1 k.1 i) := by
-  rw [TreeTensor.eval_def, ← (starBondEquiv hT r k.1).symm.sum_comp, Fintype.sum_prod_type]
+        ∏ v : T.neighborSet k.val,
+          G.subtreeEval v.val k.val ((T.mem_neighborSet k.val v.val).mp v.property).symm
+            (adjEdgeCast r v.property (α_k v)) (restrictSide (T := T) (Vext :=
+              Vext) v.val k.val i) := by
+  rw [TreeTensor.eval_def, ← (starBondEquiv hT r k.val).symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun α_k _ ↦ ?_
   simp_rw [TreeTensor.subtreeEval_def, Fintype.prod_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun α_sub _ ↦ ?_
-  let α := (starBondEquiv hT r k.1).symm (α_k, α_sub)
-  obtain ⟨hk_eq, hsub_eq⟩ := starBond_eval_eq hT k.1 α_k α_sub
-  have h1 : ∀ v : T.neighborSet k.1,
-      α ⟨s(v.1, k.1), ((T.mem_neighborSet k.1 v.1).mp v.2).symm⟩ = adjEdgeCast r v.2 (α_k v) :=
+  let α := (starBondEquiv hT r k.val).symm (α_k, α_sub)
+  obtain ⟨hk_eq, hsub_eq⟩ := starBond_eval_eq hT k.val α_k α_sub
+  have h1 : ∀ v : T.neighborSet k.val,
+      α ⟨s(v.val, k.val), ((T.mem_neighborSet k.val v.val).mp v.property).symm⟩ =
+        adjEdgeCast r v.property (α_k v) :=
     fun v ↦ (hsub_eq v).1
-  have h2 : ∀ v : T.neighborSet k.1, (fun e : sideEdges T v.1 k.1 ↦ α e.1) = α_sub v :=
+  have h2 : ∀ v : T.neighborSet k.val, (fun e : sideEdges T v.val k.val ↦ α e.val) = α_sub v :=
     fun v ↦ (hsub_eq v).2
   have hext := prod_star_of_mem hT (· ∈ Vext) k
-    (fun v u ↦ G.extCore u.1 (i u.1)
-      (restrictSubtreeBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm
-        (adjEdgeCast r v.2 (α_k v)) (α_sub v) u.2))
-    (fun u ↦ G.extCore u (i u) (restrictBond α u.1))
+    (fun v u ↦ G.extCore u.val (i u.val)
+      (restrictSubtreeBond ((T.mem_neighborSet k.val v.val).mp v.property).symm
+        (adjEdgeCast r v.property (α_k v)) (α_sub v) u.property))
+    (fun u ↦ G.extCore u (i u) (restrictBond α u.val))
     fun v u ↦ by
-      rw [← restrictSubtreeBond_eq_restrictBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm α u.2,
+      rw [← restrictSubtreeBond_eq_restrictBond
+        ((T.mem_neighborSet k.val v.val).mp v.property).symm α u.property,
         h1 v, h2 v]
-  have hint := prod_branch_of_notMem hT (· ∉ Vext) (not_not.mpr k.2)
-    (fun v u ↦ G.intCore u.1 (restrictSubtreeBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm
-      (adjEdgeCast r v.2 (α_k v)) (α_sub v) u.2))
-    (fun u ↦ G.intCore u (restrictBond α u.1))
+  have hint := prod_branch_of_notMem hT (· ∉ Vext) (not_not.mpr k.property)
+    (fun v u ↦
+      G.intCore u.val (restrictSubtreeBond ((T.mem_neighborSet k.val v.val).mp v.property).symm
+      (adjEdgeCast r v.property (α_k v)) (α_sub v) u.property))
+    (fun u ↦ G.intCore u (restrictBond α u.val))
     fun v u ↦ by
-      rw [← restrictSubtreeBond_eq_restrictBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm α u.2,
+      rw [← restrictSubtreeBond_eq_restrictBond
+        ((T.mem_neighborSet k.val v.val).mp v.property).symm α u.property,
         h1 v, h2 v]
-  change (∏ k, G.extCore k (i k) (restrictBond α k.1)) *
-    (∏ k, G.intCore k (restrictBond α k.1)) = _
+  change (∏ k, G.extCore k (i k) (restrictBond α k.val)) *
+    (∏ k, G.intCore k (restrictBond α k.val)) = _
   simp only [restrictSide_apply]; rw [hext, hint, hk_eq, Finset.prod_mul_distrib, mul_assoc]
   exact congr_arg (G.extCore k (i k) α_k * ·) (congr_arg₂ (· * ·)
     (Finset.prod_congr rfl fun _ _ ↦ Fintype.prod_equiv (Equiv.refl _) _ _ fun _ ↦ rfl)
@@ -1075,39 +1098,44 @@ theorem TreeTensor.eval_eq_sum_extCore_prod_subtreeEval (G : TreeTensor T Vext n
 /-- **Core-determining equation (internal node `k ∉ Vext`)**. -/
 theorem TreeTensor.eval_eq_sum_intCore_prod_subtreeEval (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) (k : {w : V // w ∉ Vext}) (i : (u : Vext) → Fin (n u)) :
-    G.eval i = ∑ α_k : (v : T.neighborSet k.1) → Fin (r ⟨s(k.1, v.1), v.2⟩),
+    G.eval i = ∑ α_k : (v : T.neighborSet k.val) → Fin (r ⟨s(k.val, v.val), v.property⟩),
       G.intCore k α_k *
-        ∏ v : T.neighborSet k.1,
-          G.subtreeEval v.1 k.1 ((T.mem_neighborSet k.1 v.1).mp v.2).symm
-            (adjEdgeCast r v.2 (α_k v)) (restrictSide (T := T) (Vext := Vext) v.1 k.1 i) := by
-  rw [TreeTensor.eval_def, ← (starBondEquiv hT r k.1).symm.sum_comp, Fintype.sum_prod_type]
+        ∏ v : T.neighborSet k.val,
+          G.subtreeEval v.val k.val ((T.mem_neighborSet k.val v.val).mp v.property).symm
+            (adjEdgeCast r v.property (α_k v)) (restrictSide (T := T) (Vext :=
+              Vext) v.val k.val i) := by
+  rw [TreeTensor.eval_def, ← (starBondEquiv hT r k.val).symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun α_k _ ↦ ?_
   simp_rw [TreeTensor.subtreeEval_def, Fintype.prod_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun α_sub _ ↦ ?_
-  let α := (starBondEquiv hT r k.1).symm (α_k, α_sub)
-  obtain ⟨hk_eq, hsub_eq⟩ := starBond_eval_eq hT k.1 α_k α_sub
-  have h1 : ∀ v : T.neighborSet k.1,
-      α ⟨s(v.1, k.1), ((T.mem_neighborSet k.1 v.1).mp v.2).symm⟩ = adjEdgeCast r v.2 (α_k v) :=
+  let α := (starBondEquiv hT r k.val).symm (α_k, α_sub)
+  obtain ⟨hk_eq, hsub_eq⟩ := starBond_eval_eq hT k.val α_k α_sub
+  have h1 : ∀ v : T.neighborSet k.val,
+      α ⟨s(v.val, k.val), ((T.mem_neighborSet k.val v.val).mp v.property).symm⟩ =
+        adjEdgeCast r v.property (α_k v) :=
     fun v ↦ (hsub_eq v).1
-  have h2 : ∀ v : T.neighborSet k.1, (fun e : sideEdges T v.1 k.1 ↦ α e.1) = α_sub v :=
+  have h2 : ∀ v : T.neighborSet k.val, (fun e : sideEdges T v.val k.val ↦ α e.val) = α_sub v :=
     fun v ↦ (hsub_eq v).2
-  have hext := prod_branch_of_notMem hT (· ∈ Vext) k.2
-    (fun v u ↦ G.extCore u.1 (i u.1)
-      (restrictSubtreeBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm
-        (adjEdgeCast r v.2 (α_k v)) (α_sub v) u.2))
-    (fun u ↦ G.extCore u (i u) (restrictBond α u.1))
+  have hext := prod_branch_of_notMem hT (· ∈ Vext) k.property
+    (fun v u ↦ G.extCore u.val (i u.val)
+      (restrictSubtreeBond ((T.mem_neighborSet k.val v.val).mp v.property).symm
+        (adjEdgeCast r v.property (α_k v)) (α_sub v) u.property))
+    (fun u ↦ G.extCore u (i u) (restrictBond α u.val))
     fun v u ↦ by
-      rw [← restrictSubtreeBond_eq_restrictBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm α u.2,
+      rw [← restrictSubtreeBond_eq_restrictBond
+        ((T.mem_neighborSet k.val v.val).mp v.property).symm α u.property,
         h1 v, h2 v]
   have hint := prod_star_of_mem hT (· ∉ Vext) k
-    (fun v u ↦ G.intCore u.1 (restrictSubtreeBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm
-      (adjEdgeCast r v.2 (α_k v)) (α_sub v) u.2))
-    (fun u ↦ G.intCore u (restrictBond α u.1))
+    (fun v u ↦
+      G.intCore u.val (restrictSubtreeBond ((T.mem_neighborSet k.val v.val).mp v.property).symm
+      (adjEdgeCast r v.property (α_k v)) (α_sub v) u.property))
+    (fun u ↦ G.intCore u (restrictBond α u.val))
     fun v u ↦ by
-      rw [← restrictSubtreeBond_eq_restrictBond ((T.mem_neighborSet k.1 v.1).mp v.2).symm α u.2,
+      rw [← restrictSubtreeBond_eq_restrictBond
+        ((T.mem_neighborSet k.val v.val).mp v.property).symm α u.property,
         h1 v, h2 v]
-  change (∏ k, G.extCore k (i k) (restrictBond α k.1)) *
-    (∏ k, G.intCore k (restrictBond α k.1)) = _
+  change (∏ k, G.extCore k (i k) (restrictBond α k.val)) *
+    (∏ k, G.intCore k (restrictBond α k.val)) = _
   simp only [restrictSide_apply]; rw [hext, hint, hk_eq, Finset.prod_mul_distrib, mul_left_comm]
   exact congr_arg (G.intCore k α_k * ·) (congr_arg₂ (· * ·)
     (Finset.prod_congr rfl fun _ _ ↦ Fintype.prod_equiv (Equiv.refl _) _ _ fun _ ↦ rfl)

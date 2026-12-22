@@ -5,7 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.BacklundZeroCount
+public import PaperLib.NumberTheory.LFunctions.RiemannSiegel
 public import Mathlib.NumberTheory.Bernoulli
+public import Mathlib.NumberTheory.LSeries.HardyZ
 public import Mathlib.NumberTheory.ZetaValues
 
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
@@ -14,14 +16,16 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.PSeriesComplex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.NumberTheory.Bernoulli.Values
+import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # Arbitrary-Order Euler–Maclaurin Formula for `riemannZeta` and Hardy's `Z`-Function
 
 This module establishes the arbitrary-order Euler–Maclaurin expansion of `riemannZeta s` for
 `0 < s.re` (`s ≠ 1`) with an explicit remainder bound, derives explicit Cauchy derivative bounds on
-the horizontal line `Im s = 671`, and introduces Hardy's `Z`-function `hardyZ t` together with its
-phase-approximation sign criterion.
+the horizontal line `Im s = 671`, and proves phase-approximation sign criteria for Mathlib's
+Hardy `Z`-function `hardyZ t` using `RiemannSiegel.theta`.
 
 ## Main declarations
 
@@ -30,12 +34,11 @@ phase-approximation sign criterion.
 * `Complex.norm_riemannZeta_sub_zetaEMMain_le` — explicit remainder bound for `0 < s.re`, `s ≠ 1`.
 * `Complex.norm_deriv_riemannZeta_671_left_le`, `Complex.norm_deriv_riemannZeta_671_right_le` —
   explicit bounds on `‖deriv riemannZeta (σ + 671 i)‖` on `[1/2, 1]` and `[1, 2]`.
-* `Complex.riemannSiegelTheta`, `Complex.hardyZ` — Riemann–Siegel phase and Hardy's `Z`-function.
 * `Complex.continuousOn_hardyZ_Ioi`, `Complex.hardyZ_eq_zero_iff` — continuity and zero
-  characterization on `(0, ∞)`.
-* `Complex.hardyZ_pos_of_approx`, `Complex.hardyZ_neg_of_approx` — sign certification from any
-  approximate phase `θ` within `π / 2 - 5 / t` of Stirling's leading term and any complex
-  approximation to `riemannZeta (1/2 + i t)`.
+  characterization of `hardyZ` on `(0, ∞)`.
+* `Complex.stirlingTheta`, `Complex.hardyZ_pos_of_approx`, `Complex.hardyZ_neg_of_approx` —
+  sign certification from any approximate phase `θ` within `π / 2 - 5 / t` of Stirling's leading
+  term and any complex approximation to `riemannZeta (1/2 + i t)`.
 -/
 
 public section
@@ -66,49 +69,9 @@ theorem norm_ascPochhammer (s : ℂ) (m : ℕ) :
   simp [ascPochhammer]
 
 /-- On `[0, 1]`, every even-index Bernoulli polynomial satisfies `|B_{2k}(x)| ≤ |B_{2k}|`. -/
-theorem abs_bernoulliFun_even_le {k : ℕ} (hk : k ≠ 0) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    |bernoulliFun (2 * k) x| ≤ |(bernoulli (2 * k) : ℝ)| := by
-  have hcos := hasSum_one_div_nat_pow_mul_cos hk hx
-  have hzeta := hasSum_zeta_nat hk
-  set c : ℝ := (2 * Real.pi) ^ (2 * k) / 2 / ((2 * k).factorial : ℝ)
-  have hc_pos : 0 < c := by positivity
-  have hcos_eq : ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x) =
-      (-1 : ℝ) ^ (k + 1) * c * bernoulliFun (2 * k) x := by
-    rw [hcos.tsum_eq, bernoulliFun]
-    simp only [c]
-    ring
-  have hzeta_eq : ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) =
-      (-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ) := by
-    rw [hzeta.tsum_eq]
-    have h2 : (2 : ℝ) ^ (2 * k - 1) = (2 : ℝ) ^ (2 * k) / 2 := by
-      rw [eq_div_iff (two_ne_zero' ℝ), ← pow_succ, Nat.sub_add_cancel (by omega)]
-    simp only [c, h2, mul_pow]
-    ring
-  have hterm : ∀ n : ℕ, ‖1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)‖ ≤
-      1 / (n : ℝ) ^ (2 * k) := fun n ↦ by
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]
-    exact mul_le_of_le_one_right (by positivity) (Real.abs_cos_le_one _)
-  have hnorm_sum : Summable (fun n : ℕ ↦
-      ‖1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)‖) :=
-    hzeta.summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm
-  have habs_le : |∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)| ≤
-      ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) := by
-    have hnorm := norm_tsum_le_tsum_norm hnorm_sum
-    rw [Real.norm_eq_abs] at hnorm
-    exact hnorm.trans (Summable.tsum_le_tsum hterm hnorm_sum hzeta.summable)
-  rw [hcos_eq, hzeta_eq] at habs_le
-  have hzeta_nn : 0 ≤ (-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ) := by
-    rw [← hzeta_eq]
-    exact tsum_nonneg fun _ ↦ by positivity
-  have h1 : c * |bernoulliFun (2 * k) x| ≤ c * |(bernoulli (2 * k) : ℝ)| := by
-    calc c * |bernoulliFun (2 * k) x|
-        = |(-1 : ℝ) ^ (k + 1) * c * bernoulliFun (2 * k) x| := by
-          simp [abs_mul, abs_pow, abs_of_pos hc_pos]
-      _ ≤ (-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ) := habs_le
-      _ = |(-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ)| := (abs_of_nonneg hzeta_nn).symm
-      _ = c * |(bernoulli (2 * k) : ℝ)| := by
-          simp [abs_mul, abs_pow, abs_of_pos hc_pos]
-  exact le_of_mul_le_mul_left h1 hc_pos
+theorem abs_bernoulliFun_even_le {k : ℕ} (_hk : k ≠ 0) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
+    |bernoulliFun (2 * k) x| ≤ |(bernoulli (2 * k) : ℝ)| :=
+  TauCeti.abs_bernoulliFun_even_le k hx
 
 /-! ### Euler–Maclaurin Main Approximation and Remainder Integrals -/
 
@@ -314,7 +277,7 @@ private lemma emCell_sum_even_eq (r : ℕ) (s : ℂ) (a : ℕ → ℂ) :
         hIcc', Finset.sum_insert (by simp),
         show 2 * (r + 1) - 1 = 2 * r + 1 by omega, show 2 * (r + 1) = 2 * r + 1 + 1 by omega]
 
-private lemma norm_emCell_even_le {r n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n) {s : ℂ}
+private lemma norm_emCell_even_le {r n : ℕ} (hn : 1 ≤ n) {s : ℂ}
     (hs : 1 - (2 * r : ℝ) < s.re) :
     ‖emCell (2 * r) n s‖ ≤
       |(bernoulli (2 * r) : ℝ)| / (s.re + (2 * r : ℝ) - 1) *
@@ -331,7 +294,7 @@ private lemma norm_emCell_even_le {r n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n) {s :
     have hre : (-(s + ((2 * r : ℕ) : ℂ))).re = -(s.re + (2 * r : ℝ)) := by simp
     rw [hre]
     exact mul_le_mul_of_nonneg_right
-      (abs_bernoulliFun_even_le (k := r) (by omega) ⟨hu.1.le, hu.2⟩)
+      (TauCeti.abs_bernoulliFun_even_le r ⟨hu.1.le, hu.2⟩)
       (Real.rpow_nonneg (by linarith [hu.1]) _)
   have hcont_rhs : ContinuousOn (fun u : ℝ ↦ |(bernoulli (2 * r) : ℝ)| *
       ((n : ℝ) + u) ^ (-(s.re + (2 * r : ℝ)))) (uIcc (0 : ℝ) 1) := by
@@ -400,7 +363,7 @@ private lemma hasSum_telesc_rpow_neg {N : ℕ} (hN : 1 ≤ N) {α : ℝ} (hα : 
     have hpos : (0 : ℝ) < ((N + m : ℕ) : ℝ) := by exact_mod_cast (show 0 < N + m by omega)
     exact Real.rpow_le_rpow_of_nonpos hpos hle (by linarith)
 
-private lemma summable_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N) {s : ℂ}
+private lemma summable_emCell_even {r N : ℕ} (hN : 1 ≤ N) {s : ℂ}
     (hs : 1 - (2 * r : ℝ) < s.re) :
     Summable (fun m : ℕ ↦ emCell (2 * r) (N + m) s) := by
   set α : ℝ := s.re + (2 * r : ℝ) - 1
@@ -409,9 +372,9 @@ private lemma summable_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N) {s 
       |(bernoulli (2 * r) : ℝ)| / α *
         (((N + m : ℕ) : ℝ) ^ (-α) - ((N + m + 1 : ℕ) : ℝ) ^ (-α))) :=
     (hasSum_telesc_rpow_neg hN hα_pos).summable.mul_left _
-  exact Summable.of_norm_bounded hdom fun m ↦ norm_emCell_even_le hr (by omega) hs
+  exact Summable.of_norm_bounded hdom fun m ↦ norm_emCell_even_le (by omega) hs
 
-private lemma norm_tsum_emCell_even_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N) {s : ℂ}
+private lemma norm_tsum_emCell_even_le {r N : ℕ} (hN : 1 ≤ N) {s : ℂ}
     (hs : 1 - (2 * r : ℝ) < s.re) :
     ‖∑' m : ℕ, emCell (2 * r) (N + m) s‖ ≤
       |(bernoulli (2 * r) : ℝ)| /
@@ -420,12 +383,12 @@ private lemma norm_tsum_emCell_even_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
   have hα_pos : 0 < α := by dsimp [α]; linarith
   have hdom := (hasSum_telesc_rpow_neg hN hα_pos).mul_left (|(bernoulli (2 * r) : ℝ)| / α)
   have hnorm_sum : Summable (fun m : ℕ ↦ ‖emCell (2 * r) (N + m) s‖) :=
-    (summable_emCell_even hr hN hs).norm
+    (summable_emCell_even hN hs).norm
   calc ‖∑' m : ℕ, emCell (2 * r) (N + m) s‖
       ≤ ∑' m : ℕ, ‖emCell (2 * r) (N + m) s‖ := norm_tsum_le_tsum_norm hnorm_sum
     _ ≤ ∑' m : ℕ, (|(bernoulli (2 * r) : ℝ)| / α *
           (((N + m : ℕ) : ℝ) ^ (-α) - ((N + m + 1 : ℕ) : ℝ) ^ (-α))) :=
-        Summable.tsum_le_tsum (fun m ↦ norm_emCell_even_le hr (by omega) hs) hnorm_sum
+        Summable.tsum_le_tsum (fun m ↦ norm_emCell_even_le (by omega) hs) hnorm_sum
           hdom.summable
     _ = |(bernoulli (2 * r) : ℝ)| / α * (N : ℝ) ^ (-α) := hdom.tsum_eq
     _ = |(bernoulli (2 * r) : ℝ)| / (α * (N : ℝ) ^ α) := by
@@ -671,7 +634,7 @@ private lemma riemannZeta_eq_em_of_one_lt_re {r N : ℕ} (hr : 1 ≤ r) (hN : 1 
         ∑ m ∈ Finset.range M, emCell (2 * r) (N + m) s)
       atTop (𝓝 ((ascPochhammer s (2 * r) / ((2 * r).factorial : ℂ)) *
         ∑' m : ℕ, emCell (2 * r) (N + m) s)) :=
-    ((summable_emCell_even hr hN (by linarith)).hasSum.tendsto_sum_nat).const_mul _
+    ((summable_emCell_even hN (by linarith)).hasSum.tendsto_sum_nat).const_mul _
   have hlim_RHS :=
     ((tendsto_const_nhds (x := ∑ n ∈ Finset.Ico 1 N, (n : ℂ) ^ (-s)).add hlim_pole).sub
       hlim_bern).sub hlim_rem
@@ -708,7 +671,7 @@ private lemma differentiableOn_tsum_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN :
         rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
           Complex.norm_cpow_eq_rpow_re_of_pos (by linarith)]
         have hre : (-(s + ((2 * r : ℕ) : ℂ))).re ≤ -(2 * r : ℝ) := by simp; linarith
-        exact mul_le_mul (abs_bernoulliFun_even_le (k := r) (by omega) ⟨hu.1.le, hu.2⟩)
+        exact mul_le_mul (TauCeti.abs_bernoulliFun_even_le r ⟨hu.1.le, hu.2⟩)
           (Real.rpow_le_rpow_of_exponent_le h1 hre) (by positivity) (abs_nonneg _)
       · refine (continuousOn_const.mul
           (((continuous_const.add continuous_id).continuousOn).rpow_const fun u hu ↦ Or.inl ?_))
@@ -891,7 +854,7 @@ theorem norm_riemannZeta_sub_zetaEMMain_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 �
   have hr_ge : 1 - (2 * r : ℝ) < s.re := by
     have : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
     linarith
-  have hrem := norm_tsum_emCell_even_le hr hN hr_ge
+  have hrem := norm_tsum_emCell_even_le hN hr_ge
   have h1 := mul_le_mul_of_nonneg_left hrem
     (div_nonneg (norm_nonneg (ascPochhammer s (2 * r))) (Nat.cast_nonneg ((2 * r).factorial)))
   exact h1.trans_eq (by ring)
@@ -900,47 +863,19 @@ theorem norm_riemannZeta_sub_zetaEMMain_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 �
 
 /-- Explicit evaluation of the fourth Bernoulli number `B_4 = -1 / 30`. -/
 theorem bernoulli_four_eq : bernoulli 4 = -1 / 30 := by
-  have h := sum_bernoulli 5
-  have h3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd ⟨1, rfl⟩ (by omega)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-    bernoulli_zero, bernoulli_one, bernoulli_two, h3] at h
-  norm_num [Nat.choose] at h
-  linarith
+  rw [bernoulli_four]; norm_num
 
 /-- Explicit evaluation of the sixth Bernoulli number `B_6 = 1 / 42`. -/
 theorem bernoulli_six_eq : bernoulli 6 = 1 / 42 := by
-  have h := sum_bernoulli 7
-  have h3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd ⟨1, rfl⟩ (by omega)
-  have h5 : bernoulli 5 = 0 := bernoulli_eq_zero_of_odd ⟨2, rfl⟩ (by omega)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-    bernoulli_zero, bernoulli_one, bernoulli_two, h3, bernoulli_four_eq, h5] at h
-  norm_num [Nat.choose] at h
-  linarith
+  rw [bernoulli_six]; norm_num
 
 /-- Explicit evaluation of the eighth Bernoulli number `B_8 = -1 / 30`. -/
 theorem bernoulli_eight_eq : bernoulli 8 = -1 / 30 := by
-  have h := sum_bernoulli 9
-  have h3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd ⟨1, rfl⟩ (by omega)
-  have h5 : bernoulli 5 = 0 := bernoulli_eq_zero_of_odd ⟨2, rfl⟩ (by omega)
-  have h7 : bernoulli 7 = 0 := bernoulli_eq_zero_of_odd ⟨3, rfl⟩ (by omega)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-    bernoulli_zero, bernoulli_one, bernoulli_two, h3, bernoulli_four_eq, h5,
-    bernoulli_six_eq, h7] at h
-  norm_num [Nat.choose] at h
-  linarith
+  rw [TauCeti.bernoulli_eight]; norm_num
 
 /-- Explicit evaluation of the tenth Bernoulli number `B_10 = 5 / 66`. -/
-theorem bernoulli_ten_eq : bernoulli 10 = 5 / 66 := by
-  have h := sum_bernoulli 11
-  have h3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd ⟨1, rfl⟩ (by omega)
-  have h5 : bernoulli 5 = 0 := bernoulli_eq_zero_of_odd ⟨2, rfl⟩ (by omega)
-  have h7 : bernoulli 7 = 0 := bernoulli_eq_zero_of_odd ⟨3, rfl⟩ (by omega)
-  have h9 : bernoulli 9 = 0 := bernoulli_eq_zero_of_odd ⟨4, rfl⟩ (by omega)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-    bernoulli_zero, bernoulli_one, bernoulli_two, h3, bernoulli_four_eq, h5,
-    bernoulli_six_eq, h7, bernoulli_eight_eq, h9] at h
-  norm_num [Nat.choose] at h
-  linarith
+theorem bernoulli_ten_eq : bernoulli 10 = 5 / 66 :=
+  TauCeti.bernoulli_ten
 
 private lemma sum_rpow_neg_le_integral {N : ℕ} (hN : 1 ≤ N) {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) :
     ∑ n ∈ Finset.Ico 1 N, (n : ℝ) ^ (-α) ≤
@@ -1088,10 +1023,10 @@ private lemma norm_riemannZeta_le_of_zetaEM5 {w : ℂ} {σ₀ : ℝ}
     have hre_le : (-(w + (d : ℕ))).re ≤ -(d : ℝ) := by simp; linarith
     exact Real.rpow_le_rpow_of_exponent_le (by norm_num) hre_le
   have hB2 : |(bernoulli 2 : ℝ)| = 1 / 6 := by rw [bernoulli_two]; norm_num
-  have hB4 : |(bernoulli 4 : ℝ)| = 1 / 30 := by rw [bernoulli_four_eq]; norm_num
-  have hB6 : |(bernoulli 6 : ℝ)| = 1 / 42 := by rw [bernoulli_six_eq]; norm_num
-  have hB8 : |(bernoulli 8 : ℝ)| = 1 / 30 := by rw [bernoulli_eight_eq]; norm_num
-  have hB10 : |(bernoulli 10 : ℝ)| = 5 / 66 := by rw [bernoulli_ten_eq]; norm_num
+  have hB4 : |(bernoulli 4 : ℝ)| = 1 / 30 := by rw [bernoulli_four]; norm_num
+  have hB6 : |(bernoulli 6 : ℝ)| = 1 / 42 := by rw [bernoulli_six]; norm_num
+  have hB8 : |(bernoulli 8 : ℝ)| = 1 / 30 := by rw [TauCeti.bernoulli_eight]; norm_num
+  have hB10 : |(bernoulli 10 : ℝ)| = 5 / 66 := by rw [TauCeti.bernoulli_ten]; norm_num
   have hbern_term : ∀ k ∈ Finset.Icc (1 : ℕ) 5,
       ‖((bernoulli (2 * k) : ℂ) / ((2 * k).factorial : ℂ)) *
           ascPochhammer w (2 * k - 1) * ((160 : ℕ) : ℂ) ^ (-(w + (2 * k - 1 : ℕ)))‖ ≤
@@ -1247,134 +1182,24 @@ theorem norm_deriv_riemannZeta_671_right_le {σ : ℝ} (hσ : σ ∈ Icc (1 : �
 
 /-! ### Riemann–Siegel Phase and Hardy's `Z`-Function -/
 
-/-- Riemann–Siegel phase function `θ(t) = Im(logGamma(1/4 + i t/2)) - (t/2) log π`. -/
-noncomputable def riemannSiegelTheta (t : ℝ) : ℝ :=
-  (TauCeti.logGamma ((1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I)).im - (t / 2) * Real.log Real.pi
-
-/-- Equation lemma for `riemannSiegelTheta`. -/
-theorem riemannSiegelTheta_eq (t : ℝ) :
-    riemannSiegelTheta t =
-      (TauCeti.logGamma ((1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I)).im -
-        (t / 2) * Real.log Real.pi := by rfl
-
-/-- Hardy's `Z`-function `Z(t) = Re(exp(i θ(t)) ζ(1/2 + i t))`. -/
-noncomputable def hardyZ (t : ℝ) : ℝ :=
-  (Complex.exp (I * (riemannSiegelTheta t : ℂ)) *
-    riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re
-
-/-- Equation lemma for `hardyZ`. -/
-theorem hardyZ_eq (t : ℝ) :
-    hardyZ t = (Complex.exp (I * (riemannSiegelTheta t : ℂ)) *
-      riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re := by rfl
-
-/-- `riemannSiegelTheta` is continuous everywhere on `ℝ`. -/
-theorem continuous_riemannSiegelTheta : Continuous riemannSiegelTheta := by
-  have hlg : Continuous (fun t : ℝ ↦ TauCeti.logGamma ((1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I)) :=
-    TauCeti.differentiableOn_logGamma.continuousOn.comp_continuous (by fun_prop) fun t ↦
-      Complex.mem_slitPlane_iff.mpr (Or.inl (by simp))
-  exact (Complex.continuous_im.comp hlg).sub ((continuous_id.div_const 2).mul continuous_const)
-
 /-- Hardy's `Z`-function is continuous on `(0, ∞)`. -/
-theorem continuousOn_hardyZ_Ioi : ContinuousOn hardyZ (Ioi (0 : ℝ)) := by
-  have hζ : ContinuousOn (fun t : ℝ ↦ riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)) (Ioi (0 : ℝ)) := by
-    intro t ht
-    have hne1 : (1 / 2 : ℂ) + (t : ℂ) * I ≠ 1 := fun h ↦ by
-      have := congrArg Complex.im h; simp at this; linarith [mem_Ioi.mp ht]
-    have hc : ContinuousAt (fun x : ℝ ↦ (1 / 2 : ℂ) + (x : ℂ) * I) t := by fun_prop
-    exact (ContinuousAt.comp (f := fun x : ℝ ↦ (1 / 2 : ℂ) + (x : ℂ) * I)
-      (differentiableAt_riemannZeta hne1).continuousAt hc).continuousWithinAt
-  have hexp : Continuous (fun t : ℝ ↦ Complex.exp (I * (riemannSiegelTheta t : ℂ))) :=
-    Complex.continuous_exp.comp
-      (continuous_const.mul (Complex.continuous_ofReal.comp continuous_riemannSiegelTheta))
-  exact Complex.continuous_re.comp_continuousOn (hexp.continuousOn.mul hζ)
-
-private lemma exp_theta_mul_riemannZeta_im_zero {t : ℝ} (ht : 0 < t) :
-    (Complex.exp (I * (riemannSiegelTheta t : ℂ)) *
-      riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).im = 0 := by
-  set s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I
-  set w : ℂ := (1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I
-  have hw_eq : s / 2 = w := by
-    apply Complex.ext
-    · simp [s, w]; norm_num
-    · simp [s, w]
-  have hw_slit : w ∈ slitPlane := Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [w]))
-  have hs_ne0 : s ≠ 0 := fun h ↦ by have := congrArg Complex.im h; simp [s] at this; linarith
-  have hs_ne1 : s ≠ 1 := fun h ↦ by have := congrArg Complex.im h; simp [s] at this; linarith
-  have hξ_real : (TauCeti.LFunctions.zetaEntireCompletion s).im = 0 := by
-    have h1sub : 1 - starRingEnd ℂ s = s := by
-      apply Complex.ext
-      · simp [s]; norm_num
-      · simp [s]
-    have hconj : starRingEnd ℂ (TauCeti.LFunctions.zetaEntireCompletion s) =
-        TauCeti.LFunctions.zetaEntireCompletion s := by
-      rw [← zetaEntireCompletion_conj, ← TauCeti.LFunctions.zetaEntireCompletion_one_sub, h1sub]
-    have := congrArg Complex.im hconj
-    simp at this
-    linarith
-  have hcomp : completedRiemannZeta s =
-      Complex.exp (TauCeti.logGamma w - (s / 2) * (Real.log Real.pi : ℂ)) * riemannZeta s := by
-    have hG : Gammaℝ s ≠ 0 := Gammaℝ_ne_zero_of_re_pos (by simp [s])
-    have hGamma : Gammaℝ s =
-        Complex.exp (TauCeti.logGamma w - (s / 2) * (Real.log Real.pi : ℂ)) := by
-      rw [Complex.Gammaℝ_def, hw_eq, ← TauCeti.exp_logGamma hw_slit,
-        Complex.cpow_def_of_ne_zero (by exact_mod_cast Real.pi_ne_zero),
-        ← Complex.ofReal_log Real.pi_pos.le, ← Complex.exp_add]
-      congr 1; rw [← hw_eq]; ring
-    rw [← hGamma, riemannZeta_def_of_ne_zero hs_ne0, mul_comm, div_mul_cancel₀ _ hG]
-  have hss1 : s * (s - 1) = ((-(1 / 4 + t ^ 2) : ℝ) : ℂ) := by
-    apply Complex.ext
-    · rw [Complex.ofReal_re]; simp [s]; ring
-    · rw [Complex.ofReal_im]; simp [s]; ring
-  have hsplit_exp : TauCeti.logGamma w - (s / 2) * (Real.log Real.pi : ℂ) =
-      ((TauCeti.logGamma w - (s / 2) * (Real.log Real.pi : ℂ)).re : ℂ) +
-        I * (riemannSiegelTheta t : ℂ) := by
-    apply Complex.ext
-    · simp
-    · simp [riemannSiegelTheta, s, w]
-  set R : ℝ := (TauCeti.logGamma w - (s / 2) * (Real.log Real.pi : ℂ)).re
-  have hξ_eq : TauCeti.LFunctions.zetaEntireCompletion s =
-      ((-(1 / 4 + t ^ 2) * Real.exp R : ℝ) : ℂ) *
-        (Complex.exp (I * (riemannSiegelTheta t : ℂ)) * riemannZeta s) := by
-    rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hs_ne0 hs_ne1,
-      hcomp, hss1, hsplit_exp, Complex.exp_add, ← Complex.ofReal_exp]
-    push_cast; ring
-  have him_eq := congrArg Complex.im hξ_eq
-  rw [hξ_real, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero] at him_eq
-  have hc_ne : -(1 / 4 + t ^ 2) * Real.exp R ≠ 0 := by
-    have h1 : (0 : ℝ) < 1 / 4 + t ^ 2 := by positivity
-    have h2 : (0 : ℝ) < Real.exp R := Real.exp_pos R
-    nlinarith
-  exact (mul_eq_zero.mp him_eq.symm).resolve_left hc_ne
+theorem continuousOn_hardyZ_Ioi : ContinuousOn hardyZ (Ioi (0 : ℝ)) :=
+  _root_.continuous_hardyZ.continuousOn
 
 /-- On `(0, ∞)`, `hardyZ t = 0` iff `zetaEntireCompletion (1/2 + i t) = 0`. -/
-theorem hardyZ_eq_zero_iff {t : ℝ} (ht : 0 < t) :
+theorem hardyZ_eq_zero_iff {t : ℝ} (_ht : 0 < t) :
     hardyZ t = 0 ↔ TauCeti.LFunctions.zetaEntireCompletion ((1 / 2 : ℂ) + (t : ℂ) * I) = 0 := by
-  set s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I
-  have hs_re : 0 < s.re := by simp [s]
-  have hs_ne1 : s ≠ 1 := fun h ↦ by have := congrArg Complex.im h; simp [s] at this; linarith
-  rw [zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hs_re hs_ne1]
-  have him0 := exp_theta_mul_riemannZeta_im_zero ht
-  have heq : Complex.exp (I * (riemannSiegelTheta t : ℂ)) * riemannZeta s = (hardyZ t : ℂ) :=
-    Complex.ext (by simp [hardyZ, s]) (by simpa only [s, Complex.ofReal_im] using him0)
-  constructor
-  · intro h0
-    rw [h0, Complex.ofReal_zero] at heq
-    exact (mul_eq_zero.mp heq).resolve_left (Complex.exp_ne_zero _)
-  · intro hζ0
-    rw [hardyZ, show (1 / 2 : ℂ) + (t : ℂ) * I = s from rfl, hζ0, mul_zero, zero_re]
+  rw [TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff, _root_.hardyZ_eq_zero_iff]
+  simp
 
 /-- Exact projection identity: for any real phase `θ` and `t > 0`,
 `Re(exp(i θ) ζ(1/2 + i t)) = cos(θ - θ(t)) * hardyZ t`. -/
-theorem re_exp_mul_riemannZeta_eq_cos_mul_hardyZ {t : ℝ} (ht : 0 < t) (θ : ℝ) :
+theorem re_exp_mul_riemannZeta_eq_cos_mul_hardyZ {t : ℝ} (_ht : 0 < t) (θ : ℝ) :
     (Complex.exp (I * (θ : ℂ)) * riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re =
-      Real.cos (θ - riemannSiegelTheta t) * hardyZ t := by
-  have him0 := exp_theta_mul_riemannZeta_im_zero ht
-  have heq : Complex.exp (I * (riemannSiegelTheta t : ℂ)) *
-      riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I) = (hardyZ t : ℂ) :=
-    Complex.ext (by simp [hardyZ]) (by simpa only [Complex.ofReal_im] using him0)
+      Real.cos (θ - RiemannSiegel.theta t) * hardyZ t := by
   have hprod : Complex.exp (I * (θ : ℂ)) * riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I) =
-      Complex.exp (I * ((θ - riemannSiegelTheta t : ℝ) : ℂ)) * (hardyZ t : ℂ) := by
-    rw [← heq, ← mul_assoc, ← Complex.exp_add]
+      Complex.exp (I * ((θ - RiemannSiegel.theta t : ℝ) : ℂ)) * (hardyZ t : ℂ) := by
+    rw [← RiemannSiegel.exp_I_theta_mul_riemannZeta t, ← mul_assoc, ← Complex.exp_add]
     congr 2; push_cast; ring
   rw [hprod, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
   congr 1
@@ -1390,34 +1215,19 @@ noncomputable def stirlingTheta (t : ℝ) : ℝ :=
 theorem stirlingTheta_eq (t : ℝ) :
     stirlingTheta t = (t / 2) * Real.log (t / (2 * Real.pi * Real.exp 1)) - Real.pi / 8 := by rfl
 
-/-- Explicit Stirling error bound `|riemannSiegelTheta t - stirlingTheta t| ≤ 5 / t` for `t ≥ 9`. -/
-theorem abs_riemannSiegelTheta_sub_stirlingTheta_le {t : ℝ} (ht : 9 ≤ t) :
-    |riemannSiegelTheta t - stirlingTheta t| ≤ 5 / t := by
-  have hlog : Real.log (t / (2 * Real.pi * Real.exp 1)) =
-      Real.log (t / 2) - Real.log Real.pi - 1 := by
-    rw [show t / (2 * Real.pi * Real.exp 1) = (t / 2) / (Real.pi * Real.exp 1) by ring,
-      Real.log_div (by positivity) (by positivity),
-      Real.log_mul Real.pi_ne_zero (Real.exp_pos 1).ne', Real.log_exp]
-    ring
-  have heq : riemannSiegelTheta t - stirlingTheta t =
-      (TauCeti.logGamma ((1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I)).im -
-        ((t / 2) * Real.log (t / 2) - t / 2 - Real.pi / 8) := by
-    rw [riemannSiegelTheta, stirlingTheta, hlog]; ring
-  rw [heq]
-  exact abs_im_logGamma_sub_main_le ht
-
 private lemma cos_phase_pos_and_re_diff_le {t θ : ℝ} (z : ℂ) (ht : 9 ≤ t)
     (hθ : |θ - stirlingTheta t| < Real.pi / 2 - 5 / t) :
-    0 < Real.cos (θ - riemannSiegelTheta t) ∧
+    0 < Real.cos (θ - RiemannSiegel.theta t) ∧
       |(Complex.exp (I * (θ : ℂ)) * riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re -
         (Complex.exp (I * (θ : ℂ)) * z).re| ≤
         ‖riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I) - z‖ := by
-  have hphase : |θ - riemannSiegelTheta t| < Real.pi / 2 := by
-    have hst := abs_riemannSiegelTheta_sub_stirlingTheta_le ht
-    have htri : |θ - riemannSiegelTheta t| ≤
-        |θ - stirlingTheta t| + |riemannSiegelTheta t - stirlingTheta t| := by
-      have h := abs_sub_le θ (stirlingTheta t) (riemannSiegelTheta t)
-      rwa [abs_sub_comm (stirlingTheta t) (riemannSiegelTheta t)] at h
+  have hphase : |θ - RiemannSiegel.theta t| < Real.pi / 2 := by
+    have hst : |RiemannSiegel.theta t - stirlingTheta t| ≤ 5 / t :=
+      RiemannSiegel.abs_theta_sub_asymp_le (by linarith)
+    have htri : |θ - RiemannSiegel.theta t| ≤
+        |θ - stirlingTheta t| + |RiemannSiegel.theta t - stirlingTheta t| := by
+      have h := abs_sub_le θ (stirlingTheta t) (RiemannSiegel.theta t)
+      rwa [abs_sub_comm (stirlingTheta t) (RiemannSiegel.theta t)] at h
     linarith
   refine ⟨Real.cos_pos_of_mem_Ioo (abs_lt.mp hphase), ?_⟩
   have h1 : (Complex.exp (I * (θ : ℂ)) * riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re -

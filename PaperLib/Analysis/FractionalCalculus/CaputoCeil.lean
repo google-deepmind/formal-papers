@@ -29,6 +29,12 @@ power rule including $x = 0$).
   `MeasureTheory.caputoDerivCeil_sub_rpow`, `MeasureTheory.caputoDerivCeil_sub_rpow_order_two`:
   power rules for Riemann–Liouville integrals at basepoint $0$ and ceiling-order Caputo
   derivatives of orders $\beta \in (0, 1]$ and $\alpha \in (1, 2]$.
+
+## References
+
+* Narendra Kumar, Lok Nath Kannaujiya, Amit K. Verma, *Uniform Haar Wavelet Solutions for
+  Fractional Regular $\beta$-Singular BVPs Modeling Human Head Heat Conduction under Febrifuge
+  Effects*, arXiv:2408.10212 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

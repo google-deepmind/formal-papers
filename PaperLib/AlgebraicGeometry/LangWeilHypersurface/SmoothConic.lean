@@ -44,13 +44,6 @@ namespace MvPolynomial
 
 /-! ### Stereographic bijection and exact point counts on smooth projective conics -/
 
-private noncomputable def linearSubstAlgEquiv {R σ : Type*} [CommSemiring R] [Fintype σ]
-    [DecidableEq σ] (M N : Matrix σ σ R) (hMN : M * N = 1) (hNM : N * M = 1) :
-    MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
-  AlgEquiv.ofAlgHom (linearSubst M) (linearSubst N)
-    (algHom_ext fun i ↦ by rw [AlgHom.comp_apply, ← linearSubst_mul_apply, hNM]; simp)
-    (algHom_ext fun i ↦ by rw [AlgHom.comp_apply, ← linearSubst_mul_apply, hMN]; simp)
-
 section SmoothConicStereographic
 
 private lemma isHomogeneous_two_fin_two_eq {R : Type*} [CommSemiring R]
@@ -74,7 +67,7 @@ private lemma isHomogeneous_two_fin_two_eq {R : Type*} [CommSemiring R]
     rw [mul_assoc, X, X, monomial_mul_monomial, one_mul, C_mul_monomial, mul_one]
   rw [hmid]
   ext d
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, coeff_C_mul,
+  simp only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, coeff_C_mul,
     show X (0 : Fin 2) ^ 2 = (monomial (Finsupp.single 0 2) 1 : MvPolynomial (Fin 2) R) by
       simp [X_pow_eq_monomial],
     show X (1 : Fin 2) ^ 2 = (monomial (Finsupp.single 1 2) 1 : MvPolynomial (Fin 2) R) by
@@ -90,17 +83,17 @@ private lemma isHomogeneous_two_fin_two_eq {R : Type*} [CommSemiring R]
   · have hsum : d 0 + d 1 = 2 := by simpa [Finsupp.degree_eq_sum, Fin.sum_univ_two] using hd
     rcases h0 : d 0 with _ | _ | _ | k0
     · replace hd : d = Finsupp.single 1 2 := by ext j; (fin_cases j <;> simp [h0]); omega
-      subst hd; simp [hc02, hne20_02, hne02_11.symm]
+      subst hd; simp [hc02, hne20_02.symm, hne02_11]
     · replace hd : d = Finsupp.single 0 1 + Finsupp.single 1 1 := by
         ext j; (fin_cases j <;> simp [h0]); omega
-      subst hd; simp [hc11, hne20_11, hne02_11]
+      subst hd; simp [hc11, hne20_11.symm, hne02_11.symm]
     · replace hd : d = Finsupp.single 0 2 := by ext j; (fin_cases j <;> simp [h0]); omega
-      subst hd; simp [hc20, hne20_02.symm, hne20_11.symm]
+      subst hd; simp [hc20, hne20_02, hne20_11]
     · omega
   · rw [hP.coeff_eq_zero hd]
-    simp [show Finsupp.single 0 2 ≠ d from fun h ↦ hd (h ▸ by simp),
-      show Finsupp.single 0 1 + Finsupp.single 1 1 ≠ d from fun h ↦ hd (h ▸ by simp),
-      show Finsupp.single 1 2 ≠ d from fun h ↦ hd (h ▸ by simp)]
+    simp [show d ≠ Finsupp.single 0 2 from fun h ↦ hd (h ▸ by simp),
+      show d ≠ Finsupp.single 0 1 + Finsupp.single 1 1 from fun h ↦ hd (h ▸ by simp),
+      show d ≠ Finsupp.single 1 2 from fun h ↦ hd (h ▸ by simp)]
 
 /-- **Characteristic-free polar Taylor identity for homogeneous quadratic polynomials.**
 Over any commutative semiring `R` (and in particular over fields of characteristic `2`), every
@@ -182,11 +175,12 @@ private lemma not_both_polar_and_quad_zero_of_irreducible {k : Type*} [Field k]
       exact hu_eq ▸ Submodule.add_mem _
         (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
         (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩))
-  let eqvB := linearSubstAlgEquiv B_mat B_mat⁻¹
-    (Matrix.mul_nonsing_inv B_mat hdet_ne.isUnit) (Matrix.nonsing_inv_mul B_mat hdet_ne.isUnit)
+  let eqvB := linearSubstAlgEquiv ⟨B_mat, B_mat⁻¹,
+    Matrix.mul_nonsing_inv B_mat hdet_ne.isUnit, Matrix.nonsing_inv_mul B_mat hdet_ne.isUnit⟩
   let Q' : MvPolynomial (Fin 3) k := linearSubst B_mat Q
   have hQ'_hom : Q'.IsHomogeneous 2 := hQ.linearSubst B_mat
-  have hQ'_irr : _root_.Irreducible Q' := (MulEquiv.irreducible_iff eqvB.toMulEquiv).mpr hQ_irr
+  have hQ'_irr : _root_.Irreducible Q' := by
+    simpa [Q', eqvB] using (MulEquiv.irreducible_iff eqvB.toMulEquiv).mpr hQ_irr
   have hρ_zero : TauCeti.restrictCoordZero 2 Q' = 0 := by
     let R2 : MvPolynomial (Fin 2) k := TauCeti.restrictCoordZero 2 Q'
     have hev_R2 (s t : k) : eval ![s, t] R2 = 0 := by
@@ -314,10 +308,10 @@ private noncomputable def conicStereographicToFun {k : Type*} [Field k]
     (p : Q.projectiveZeroSet k) :
     Projectivization k ((Fin 3 → k) ⧸ Submodule.span k {v₀}) := by
   classical
-  exact if hp : (Submodule.Quotient.mk p.1.rep : (Fin 3 → k) ⧸ Submodule.span k {v₀}) = 0 then
+  exact if hp : (Submodule.Quotient.mk p.val.rep : (Fin 3 → k) ⧸ Submodule.span k {v₀}) = 0 then
     hQ.conicTangentDirection hv₀ hv₀Q hsm
   else
-    Projectivization.mk k (Submodule.Quotient.mk p.1.rep) hp
+    Projectivization.mk k (Submodule.Quotient.mk p.val.rep) hp
 
 private noncomputable def conicStereographicInvFun {k : Type*} [Field k]
     {Q : MvPolynomial (Fin 3) k} (hQ : Q.IsHomogeneous 2) (hQ_irr : _root_.Irreducible Q)
@@ -347,7 +341,7 @@ private lemma conicStereographicInvFun_mk_eq {k : Type*} [Field k]
     let z : Fin 3 → k := (-eval w Q) • v₀ + Bw • w
     ∃ hz : z ≠ 0,
       (conicStereographicInvFun hQ hQ_irr hv₀ hv₀Q
-        (Projectivization.mk k (Submodule.Quotient.mk w) hw)).1 =
+        (Projectivization.mk k (Submodule.Quotient.mk w) hw)).val =
         Projectivization.mk k z hz := by
   intro Bw z
   have hz_ne : z ≠ 0 := secant_vector_ne_zero hQ hQ_irr hv₀ hv₀Q fun hmem ↦
@@ -393,7 +387,7 @@ noncomputable def IsHomogeneous.conicStereographicEquiv {k : Type*} [Field k]
   left_inv p := by
     classical
     apply Subtype.ext
-    by_cases hp : (Submodule.Quotient.mk p.1.rep : (Fin 3 → k) ⧸ Submodule.span k {v₀}) = 0
+    by_cases hp : (Submodule.Quotient.mk p.val.rep : (Fin 3 → k) ⧸ Submodule.span k {v₀}) = 0
     · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp ((Submodule.Quotient.mk_eq_zero _).mp hp)
       rw [show conicStereographicToFun hQ hv₀ hv₀Q hsm p = hQ.conicTangentDirection hv₀ hv₀Q hsm by
         dsimp [conicStereographicToFun]; rw [dite_eq_left hp]]
@@ -405,19 +399,19 @@ noncomputable def IsHomogeneous.conicStereographicEquiv {k : Type*} [Field k]
         hw_mk ▸ τ.rep_ne_zero
       have hτ_eq : Projectivization.mk k (Submodule.Quotient.mk w) hw_ne = τ := by simp [hw_mk]
       obtain ⟨hz, hz_eq⟩ := conicStereographicInvFun_mk_eq hQ hQ_irr hv₀ hv₀Q hw_ne
-      rw [← hτ_eq, hz_eq, ← p.1.mk_rep,
-        (Projectivization.mk_eq_mk_iff' k _ _ p.1.rep_ne_zero hv₀).mpr ⟨c, hc⟩]
+      rw [← hτ_eq, hz_eq, ← p.val.mk_rep,
+        (Projectivization.mk_eq_mk_iff' k _ _ p.val.rep_ne_zero hv₀).mpr ⟨c, hc⟩]
       exact (Projectivization.mk_eq_mk_iff' k _ _ hz hv₀).mpr
         ⟨-eval w Q, by simp [(hQ.mk_eq_conicTangentDirection_iff hv₀ hv₀Q hsm hw_ne).mp hτ_eq]⟩
     · rw [show conicStereographicToFun hQ hv₀ hv₀Q hsm p =
-          Projectivization.mk k (Submodule.Quotient.mk p.1.rep) hp by
+          Projectivization.mk k (Submodule.Quotient.mk p.val.rep) hp by
         simp [conicStereographicToFun, hp]]
       obtain ⟨hz, hz_eq⟩ := conicStereographicInvFun_mk_eq hQ hQ_irr hv₀ hv₀Q hp
-      have hpQ : eval p.1.rep Q = 0 := by
-        simpa using (hQ.mem_projectiveZeroSet_iff_aeval_rep p.1).mp p.2
-      rw [hz_eq]; conv_rhs => rw [← p.1.mk_rep]
-      exact (Projectivization.mk_eq_mk_iff' k _ _ hz p.1.rep_ne_zero).mpr
-        ⟨∑ r : Fin 3, p.1.rep r * eval v₀ (pderiv r Q), by simp [hpQ]⟩
+      have hpQ : eval p.val.rep Q = 0 := by
+        simpa using (hQ.mem_projectiveZeroSet_iff_aeval_rep p.val).mp p.property
+      rw [hz_eq]; conv_rhs => rw [← p.val.mk_rep]
+      exact (Projectivization.mk_eq_mk_iff' k _ _ hz p.val.rep_ne_zero).mpr
+        ⟨∑ r : Fin 3, p.val.rep r * eval v₀ (pderiv r Q), by simp [hpQ]⟩
   right_inv ℓ := by
     classical
     induction ℓ using Projectivization.ind with | h q hq =>
@@ -426,19 +420,19 @@ noncomputable def IsHomogeneous.conicStereographicEquiv {k : Type*} [Field k]
     set inv_pt := conicStereographicInvFun hQ hQ_irr hv₀ hv₀Q
       (Projectivization.mk k (Submodule.Quotient.mk w) hq)
     obtain ⟨c_u, hc_u⟩ := Projectivization.exists_smul_eq_mk_rep k _ hz
-    have hquot_rep : (Submodule.Quotient.mk inv_pt.1.rep :
+    have hquot_rep : (Submodule.Quotient.mk inv_pt.val.rep :
         (Fin 3 → k) ⧸ Submodule.span k {v₀}) =
         ((c_u : k) * ∑ r : Fin 3, w r * eval v₀ (pderiv r Q)) • Submodule.Quotient.mk w := by
-      rw [show inv_pt.1 = _ from hz_eq, ← hc_u, Units.smul_def, Submodule.Quotient.mk_smul,
+      rw [show inv_pt.val = _ from hz_eq, ← hc_u, Units.smul_def, Submodule.Quotient.mk_smul,
         Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, Submodule.Quotient.mk_smul,
         (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span rfl), smul_zero, zero_add,
         smul_smul]
     by_cases hBw : ∑ r : Fin 3, w r * eval v₀ (pderiv r Q) = 0
-    · have hquot0 : (Submodule.Quotient.mk inv_pt.1.rep :
+    · have hquot0 : (Submodule.Quotient.mk inv_pt.val.rep :
           (Fin 3 → k) ⧸ Submodule.span k {v₀}) = 0 := by rw [hquot_rep, hBw, mul_zero, zero_smul]
       dsimp [conicStereographicToFun]; rw [dite_eq_left hquot0]
       exact ((hQ.mk_eq_conicTangentDirection_iff hv₀ hv₀Q hsm hq).mpr hBw).symm
-    · have hquot_ne : (Submodule.Quotient.mk inv_pt.1.rep :
+    · have hquot_ne : (Submodule.Quotient.mk inv_pt.val.rep :
           (Fin 3 → k) ⧸ Submodule.span k {v₀}) ≠ 0 :=
         hquot_rep ▸ smul_ne_zero (mul_ne_zero c_u.ne_zero hBw) hq
       dsimp [conicStereographicToFun]; rw [dite_eq_right hquot_ne]
@@ -539,12 +533,12 @@ theorem IsHomogeneous.nonempty_projectiveZeroSet_of_conic {Fq : Type*} [Field Fq
   have hgt_one : 1 < Fintype.card {x : Fin 3 → Fq // eval x Q = 0} :=
     lt_of_lt_of_le hp_prime.one_lt (Nat.le_of_dvd (Fintype.card_pos_iff.mpr ⟨⟨0, h0_mem⟩⟩) hdvd)
   obtain ⟨x, y, hxy⟩ := Fintype.exists_pair_of_one_lt_card hgt_one
-  by_cases hx0 : x.1 = 0
-  · have hy0 : y.1 ≠ 0 := fun h0 ↦ hxy (Subtype.ext (hx0.trans h0.symm))
-    exact ⟨Projectivization.mk Fq y.1 hy0,
-      (hQ.mem_projectiveZeroSet_mk_iff hy0).mpr (by simpa using y.2)⟩
-  · exact ⟨Projectivization.mk Fq x.1 hx0,
-      (hQ.mem_projectiveZeroSet_mk_iff hx0).mpr (by simpa using x.2)⟩
+  by_cases hx0 : x.val = 0
+  · have hy0 : y.val ≠ 0 := fun h0 ↦ hxy (Subtype.ext (hx0.trans h0.symm))
+    exact ⟨Projectivization.mk Fq y.val hy0,
+      (hQ.mem_projectiveZeroSet_mk_iff hy0).mpr (by simpa using y.property)⟩
+  · exact ⟨Projectivization.mk Fq x.val hx0,
+      (hQ.mem_projectiveZeroSet_mk_iff hx0).mpr (by simpa using x.property)⟩
 
 /-- **Exact finite-field point count on a smooth projective conic (`projectiveZeroSet` form).**
 Over a finite field `Fq` of cardinality `q`, every homogeneous degree-`2` polynomial
@@ -612,7 +606,7 @@ theorem natCard_projectiveZeroSet_X_zero_mul_X_one (Fq : Type*) [Field Fq] [Fini
   have hchart : Nat.card {a : Fin 2 → Fq //
       _root_.MvPolynomial.aeval a (X 0 : MvPolynomial (Fin 2) Fq) = 0} = Nat.card Fq :=
     Nat.card_congr
-      { toFun := fun a ↦ a.1 1
+      { toFun := fun a ↦ a.val 1
         invFun := fun b ↦ ⟨![0, b], by simp⟩
         left_inv := fun ⟨a, ha⟩ ↦ Subtype.ext (_root_.funext fun i ↦ by
           have ha0 : a 0 = 0 := by simpa using ha

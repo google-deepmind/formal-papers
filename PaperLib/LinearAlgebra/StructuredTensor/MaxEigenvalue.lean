@@ -47,6 +47,11 @@ $Z$-eigenvalues.
   `CubicTensor.minZEigenvalue_diagonal_three_two`,
   `CubicTensor.isEEigenpair_complex_symm_witness`: odd-order (`m = 3`) and complex $E$-eigenpair
   witnesses on `Fin 2`.
+
+## References
+
+* Xifu Liu, Dongdong Liu, Yaping Shi, *Perturbation bounds for the largest C-eigenvalue of
+  piezoelectric-type tensors*, arXiv:2307.10775 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

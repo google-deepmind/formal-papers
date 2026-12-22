@@ -42,6 +42,11 @@ totally ordered alphabet $(\alpha, \varepsilon)$:
   `SuperPlactic.SuperTableau.equivSemistandardYoungTableau`,
   `SuperPlactic.SuperTableau.ofStandardYoungTableau`: bridges to canonical tableau types
   (`SuperYoungTableau`, `SemistandardYoungTableau`, `StandardYoungTableau`).
+
+## References
+
+* Nohra Hage, *A super Robinson-Schensted-Knuth correspondence with symmetry and the super
+  Littlewood-Richardson rule*, arXiv:2206.15451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -451,7 +456,7 @@ theorem get_le_of_le (T : SuperTableau ε μ) {i₁ i₂ j₁ j₂ : ℕ}
   exact h1.trans h2
 
 theorem ext_iff_cells {T T' : SuperTableau ε μ} :
-    T = T' ↔ ∀ c : μ.cells, T c.1.1 c.1.2 = T' c.1.1 c.1.2 := by
+    T = T' ↔ ∀ c : μ.cells, T c.val.1 c.val.2 = T' c.val.1 c.val.2 := by
   refine ⟨fun h c ↦ by rw [h], fun h ↦ ext fun i j ↦ ?_⟩
   by_cases hij : (i, j) ∈ μ
   · exact h ⟨(i, j), hij⟩
@@ -459,26 +464,27 @@ theorem ext_iff_cells {T T' : SuperTableau ε μ} :
 
 @[instance_reducible]
 def instDecidableEq (ε : α → ZMod 2) (μ : YoungDiagram) : DecidableEq (SuperTableau ε μ) :=
-  fun T T' ↦ decidable_of_iff (∀ c : μ.cells, T c.1.1 c.1.2 = T' c.1.1 c.1.2) ext_iff_cells.symm
+  fun T T' ↦ decidable_of_iff (∀ c : μ.cells, T c.val.1 c.val.2 =
+      T' c.val.1 c.val.2) ext_iff_cells.symm
 
 attribute [instance] instDecidableEq
 
 /-- Predicate characterizing valid super cell fillings `μ.cells → α`. -/
 def IsSuperCellFilling (ε : α → ZMod 2) (μ : YoungDiagram) (f : μ.cells → α) : Prop :=
-  (∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → superRowRel ε (f c₁) (f c₂)) ∧
-    (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → superColRel ε (f c₁) (f c₂))
+  (∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → superRowRel ε (f c₁) (f c₂)) ∧
+    (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → superColRel ε (f c₁) (f c₂))
 
 instance instDecidablePredIsSuperCellFilling (ε : α → ZMod 2) (μ : YoungDiagram) :
     DecidablePred (IsSuperCellFilling ε μ) := fun f ↦
   inferInstanceAs (Decidable
-    ((∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → superRowRel ε (f c₁) (f c₂)) ∧
-      (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → superColRel ε (f c₁) (f c₂))))
+    ((∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → superRowRel ε (f c₁) (f c₂)) ∧
+      (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → superColRel ε (f c₁) (f c₂))))
 
 /-- Equivalence between `SuperTableau ε μ` and valid cell fillings `μ.cells → α`. -/
 def cellFillingEquiv (ε : α → ZMod 2) (μ : YoungDiagram) :
     SuperTableau ε μ ≃ { f : μ.cells → α // IsSuperCellFilling ε μ f } where
   toFun T :=
-    ⟨fun c ↦ T.get c.1.1 c.1.2 c.2,
+    ⟨fun c ↦ T.get c.val.1 c.val.2 c.property,
       ⟨fun ⟨⟨i₁, j₁⟩, hc₁⟩ ⟨⟨i₂, j₂⟩, hc₂⟩ hrow hcol ↦ by
         dsimp at hrow hcol
         subst hrow
@@ -488,7 +494,7 @@ def cellFillingEquiv (ε : α → ZMod 2) (μ : YoungDiagram) :
         subst hcol
         exact T.colRel hrow hc₂⟩⟩
   invFun f :=
-    { entry := fun i j ↦ if h : (i, j) ∈ μ then some (f.1 ⟨(i, j), h⟩) else none
+    { entry := fun i j ↦ if h : (i, j) ∈ μ then some (f.val ⟨(i, j), h⟩) else none
       isSome' := fun h ↦ by simp [h]
       zeros' := fun h ↦ by simp [h]
       row_rel' := fun hj h₂ hx hy ↦ by
@@ -497,14 +503,14 @@ def cellFillingEquiv (ε : α → ZMod 2) (μ : YoungDiagram) :
         rw [dite_eq_left h₂] at hy
         cases hx
         cases hy
-        exact f.2.1 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hj
+        exact f.property.1 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hj
       col_rel' := fun hi h₂ hx hy ↦ by
         have h₁ := μ.up_left_mem hi.le le_rfl h₂
         rw [dite_eq_left h₁] at hx
         rw [dite_eq_left h₂] at hy
         cases hx
         cases hy
-        exact f.2.2 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hi }
+        exact f.property.2 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hi }
   left_inv T := ext fun i j ↦ by
     change (if h : (i, j) ∈ μ then some (T.get i j h) else none) = T i j
     split_ifs with h
@@ -513,7 +519,7 @@ def cellFillingEquiv (ε : α → ZMod 2) (μ : YoungDiagram) :
   right_inv f := Subtype.ext <| funext fun ⟨⟨i, j⟩, hc⟩ ↦ by
     apply Option.some.inj
     rw [SuperTableau.some_get _ hc]
-    change (if h : (i, j) ∈ μ then some (f.1 ⟨(i, j), h⟩) else none) = some (f.1 ⟨(i, j), hc⟩)
+    change (if h : (i, j) ∈ μ then some (f.val ⟨(i, j), h⟩) else none) = some (f.val ⟨(i, j), hc⟩)
     rw [dite_eq_left (by simpa using hc)]
 
 instance instFintype [Fintype α] (ε : α → ZMod 2) (μ : YoungDiagram) :
@@ -721,9 +727,9 @@ def rowsEquiv (ε : α → ZMod 2) (μ : YoungDiagram) :
     SuperTableau ε μ ≃
       { rows : List (List α) // rows.IsSuperTableauRows ε ∧ rows.map List.length = μ.rowLens } where
   toFun T := ⟨T.toRows, T.isSuperTableauRows_toRows, T.map_length_toRows⟩
-  invFun r := ofRows r.2.1 r.2.2
+  invFun r := ofRows r.property.1 r.property.2
   left_inv T := toRows_injective (toRows_ofRows T.isSuperTableauRows_toRows T.map_length_toRows)
-  right_inv r := Subtype.ext (toRows_ofRows r.2.1 r.2.2)
+  right_inv r := Subtype.ext (toRows_ofRows r.property.1 r.property.2)
 
 @[simp]
 theorem rowsEquiv_apply_coe (T : SuperTableau ε μ) :
@@ -734,8 +740,8 @@ theorem rowsEquiv_apply_coe (T : SuperTableau ε μ) :
 theorem toRows_rowsEquiv_symm
     (r : { rows : List (List α) //
       rows.IsSuperTableauRows ε ∧ rows.map List.length = μ.rowLens }) :
-    ((rowsEquiv ε μ).symm r).toRows = r.1 :=
-  toRows_ofRows r.2.1 r.2.2
+    ((rowsEquiv ε μ).symm r).toRows = r.val :=
+  toRows_ofRows r.property.1 r.property.2
 
 /-- The `j`-th column reading word of `T`, read from bottom to top. -/
 def colWord (T : SuperTableau ε μ) (j : ℕ) : List α :=

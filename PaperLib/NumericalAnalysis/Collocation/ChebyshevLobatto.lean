@@ -67,6 +67,11 @@ and concrete non-vacuity and aliasing-failure witnesses.
   `Polynomial.Chebyshev.chebyshevLobattoDiffMatrix_two_explicit_witness`,
   `Polynomial.Chebyshev.chebyshevLobattoDiffMatrix_one_X_sq_ne_derivative`,
   `Polynomial.Chebyshev.hasDerivAt_tanh_mapped_witness`.
+
+## References
+
+* Shikun Cui, Zhen Wang, *Numerical inverse scattering transform for the derivative nonlinear
+  Schrodinger equation*, arXiv:2309.03106 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

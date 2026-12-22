@@ -5,12 +5,13 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.ExpLog
+public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Padics.Factorial
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
 
 import Mathlib.RingTheory.PowerSeries.Exp
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # $p$-adic Binomial Power Series and Cassels' Interpolation Lemma
@@ -103,6 +104,11 @@ private lemma IsLogExpConvergent.norm_le_zpow_neg_logExpDepth {a : ℚ_[p]}
     (ha : IsLogExpConvergent a) : ‖a‖ ≤ (p : ℝ) ^ (-(logExpDepth p : ℤ)) := by
   rw [isLogExpConvergent_iff] at ha
   simpa [logExpDepth, apply_ite (fun n : ℕ ↦ (n : ℤ))] using ha
+
+private lemma IsLogExpConvergent.norm_lt_amiceRadius {a : ℚ_[p]} (ha : IsLogExpConvergent a) :
+    ‖a‖ < TauCeti.amiceRadius p 0 :=
+  ha.norm_le_zpow_neg_logExpDepth.trans_lt
+    (TauCeti.zpow_neg_lt_amiceRadius_zero one_lt_sub_one_mul_logExpDepth)
 
 /-- For an odd prime `p`, every `a : ℚ_[p]` with `‖a‖ ≤ p⁻¹` satisfies `IsLogExpConvergent`. -/
 theorem isLogExpConvergent_of_norm_le_inv (hp2 : p ≠ 2) {a : ℚ_[p]} (ha : ‖a‖ ≤ (p : ℝ)⁻¹) :
@@ -414,8 +420,8 @@ theorem norm_padicLogOneAdd_eq {a : ℚ_[p]} (ha : IsLogExpConvergent a) :
     ‖padicLogOneAdd a‖ = ‖a‖ := by
   rw [padicLogOneAdd_eq_log]
   simpa only [add_sub_cancel_left] using
-    Padic.norm_log (i := logExpDepth p) (u := 1 + a) (one_lt_sub_one_mul_logExpDepth)
-      (by simpa only [add_sub_cancel_left] using ha.norm_le_zpow_neg_logExpDepth)
+    TauCeti.norm_log_of_norm_sub_one_lt (p := p) (y := 1 + a)
+      (by simpa only [add_sub_cancel_left] using ha.norm_lt_amiceRadius)
 
 /-- `padicLogOneAdd` preserves the convergence disc `IsLogExpConvergent`. -/
 theorem isLogExpConvergent_padicLogOneAdd {a : ℚ_[p]} (ha : IsLogExpConvergent a) :
@@ -429,10 +435,9 @@ theorem padicLogOneAdd_add_mul {a b : ℚ_[p]} (ha : IsLogExpConvergent a)
     padicLogOneAdd (a + b + a * b) = padicLogOneAdd a + padicLogOneAdd b := by
   rw [padicLogOneAdd_eq_log, padicLogOneAdd_eq_log, padicLogOneAdd_eq_log,
     show 1 + (a + b + a * b) = (1 + a) * (1 + b) by ring]
-  exact Padic.log_mul (i := logExpDepth p) (u := 1 + a) (w := 1 + b)
-    (one_lt_sub_one_mul_logExpDepth)
-    (by simpa only [add_sub_cancel_left] using ha.norm_le_zpow_neg_logExpDepth)
-    (by simpa only [add_sub_cancel_left] using hb.norm_le_zpow_neg_logExpDepth)
+  exact TauCeti.log_mul_of_norm_sub_one_lt (p := p)
+    (by simpa only [add_sub_cancel_left] using ha.norm_lt_amiceRadius)
+    (by simpa only [add_sub_cancel_left] using hb.norm_lt_amiceRadius)
 
 /-- General ultrametric truncation error bound for `Padic.padicLogOneAdd`: if every tail index
 `n ≥ N` (`n ≠ 0`) satisfies `‖a‖ ^ n * p ^ v_p(n) ≤ C` with `0 ≤ C`, then the error after the
@@ -649,8 +654,8 @@ theorem evalAt_oneAddPowSeries_neg {a : ℚ_[p]} (ha : IsLogExpConvergent a) {s 
 theorem evalAt_oneAddPowSeries_one {a : ℚ_[p]} (ha : IsLogExpConvergent a) :
     (oneAddPowSeries a).evalAt (1 : ℚ_[p]) = 1 + a := by
   rw [evalAt_oneAddPowSeries_eq_exp, mul_one, padicLogOneAdd_eq_log]
-  exact Padic.exp_log (i := logExpDepth p) (u := 1 + a) (one_lt_sub_one_mul_logExpDepth)
-    (by simpa only [add_sub_cancel_left] using ha.norm_le_zpow_neg_logExpDepth)
+  exact TauCeti.exp_log_of_norm_sub_one_lt (p := p)
+    (by simpa only [add_sub_cancel_left] using ha.norm_lt_amiceRadius)
 
 /-- Interpolation at natural numbers: `(oneAddPowSeries a).evalAt n = (1 + a) ^ n`. -/
 theorem evalAt_oneAddPowSeries_natCast {a : ℚ_[p]} (ha : IsLogExpConvergent a) (n : ℕ) :
@@ -685,8 +690,7 @@ theorem norm_evalAt_oneAddPowSeries_sub_one_eq {a : ℚ_[p]} (ha : IsLogExpConve
   have hLs : IsLogExpConvergent (padicLogOneAdd a * s) :=
     (isLogExpConvergent_padicLogOneAdd ha).mul_of_norm_le_one hs
   rw [evalAt_oneAddPowSeries_eq_exp,
-    Padic.norm_exp_sub_one (i := logExpDepth p) (one_lt_sub_one_mul_logExpDepth)
-      hLs.norm_le_zpow_neg_logExpDepth,
+    TauCeti.norm_exp_sub_one_of_norm_lt (p := p) hLs.norm_lt_amiceRadius,
     norm_mul, norm_padicLogOneAdd_eq ha]
 
 /-- Every value of `oneAddPowSeries a` on the closed unit disc is a $p$-adic unit

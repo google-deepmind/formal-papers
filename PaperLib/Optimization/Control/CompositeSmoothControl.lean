@@ -7,8 +7,12 @@ module
 
 public import PaperLib.Optimization.StateTriggered
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Topology.MetricSpace.Lipschitz
 
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -33,14 +37,24 @@ clamps, multi-mode state-triggered control blends, and smooth temporal window in
 
 - `PaperLib.Optimization.htsStep_neg`, `PaperLib.Optimization.htsActivation_neg`,
   `PaperLib.Optimization.htsStep_add_htsActivation`, `PaperLib.Optimization.htsActivation_pos`,
-  `PaperLib.Optimization.htsActivation_lt_one`, `PaperLib.Optimization.strictAnti_htsActivation`,
-  `PaperLib.Optimization.strictMono_htsStep`, `PaperLib.Optimization.contDiff_htsActivation`,
-  `PaperLib.Optimization.contDiff_htsStep`, `PaperLib.Optimization.one_sub_htsActivation_le`,
-  `PaperLib.Optimization.htsActivation_le_exp`,
+  `PaperLib.Optimization.htsActivation_lt_one`, `PaperLib.Optimization.htsActivation_mem_Ioo`,
+  `PaperLib.Optimization.htsStep_mem_Ioo`,
+  `PaperLib.Optimization.htsActivation_eq_inv_one_add_exp`,
+  `PaperLib.Optimization.htsStep_eq_inv_one_add_exp`,
+  `PaperLib.Optimization.strictAnti_htsActivation`, `PaperLib.Optimization.strictMono_htsStep`,
+  `PaperLib.Optimization.half_lt_htsStep_iff`, `PaperLib.Optimization.htsStep_lt_half_iff`,
+  `PaperLib.Optimization.hasDerivAt_htsStep`, `PaperLib.Optimization.hasDerivAt_htsActivation`,
+  `PaperLib.Optimization.contDiff_htsActivation`, `PaperLib.Optimization.contDiff_htsStep`,
+  `PaperLib.Optimization.lipschitzWith_htsStep`,
+  `PaperLib.Optimization.lipschitzWith_htsActivation`,
+  `PaperLib.Optimization.one_sub_htsActivation_le`, `PaperLib.Optimization.htsActivation_le_exp`,
+  `PaperLib.Optimization.one_sub_htsStep_le`, `PaperLib.Optimization.htsStep_le_exp`,
+  `PaperLib.Optimization.htsActivation_mul_one_sub_le_exp`,
   `PaperLib.Optimization.abs_htsActivation_sub_step_le`,
   `PaperLib.Optimization.tendsto_htsActivation_nhdsGT_zero`,
-  `PaperLib.Optimization.tendsto_htsStep_nhdsGT_zero`: algebraic identities, strict `(0, 1)`
-  bounds, strict monotonicity, $C^\infty$ smoothness, exponential tail bounds, and `ρ → 0⁺`
+  `PaperLib.Optimization.tendsto_htsStep_nhdsGT_zero`: algebraic identities, logistic exponential
+  forms, strict `(0, 1)` bounds, strict monotonicity, exact derivatives, $C^\infty$ smoothness,
+  global `(2 * ρ)⁻¹`-Lipschitz bounds, exponential tail and overlap bounds, and `ρ → 0⁺`
   pointwise limits for `htsActivation` and `htsStep`.
 - `PaperLib.Optimization.cscClamp_weights_sum`, `PaperLib.Optimization.cscClamp_sub_id`,
   `PaperLib.Optimization.contDiff_cscClamp`, `PaperLib.Optimization.abs_cscClamp_sub_projIcc_le`,
@@ -80,6 +94,9 @@ clamps, multi-mode state-triggered control blends, and smooth temporal window in
 - S. Kameswaran and L. T. Biegler, *Convergence rates for direct transcription of optimal control
   problems using collocation at Radau points*, Comput. Optim. Appl. (2007),
   `doi:10.1007/s10589-007-9098-9`.
+* Ehsan Taheri, John L. Junkins, Ilya Kolmanovsky, Anouck Girard, *A Novel Approach for Optimal
+  Trajectory Design with Multiple Operation Modes of Propulsion System, Part 1*,
+  arXiv:1910.09109 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,6 +211,49 @@ theorem htsStep_lt_one (s ρ : ℝ) : htsStep s ρ < 1 := by
   rw [← htsActivation_neg]
   exact htsActivation_lt_one (-s) ρ
 
+/-- Open unit-interval membership `htsActivation g ρ ∈ Set.Ioo 0 1` for all `g, ρ : ℝ`. -/
+theorem htsActivation_mem_Ioo (g ρ : ℝ) : htsActivation g ρ ∈ Ioo (0 : ℝ) 1 :=
+  ⟨htsActivation_pos g ρ, htsActivation_lt_one g ρ⟩
+
+/-- Open unit-interval membership `htsStep s ρ ∈ Set.Ioo 0 1` for all `s, ρ : ℝ`. -/
+theorem htsStep_mem_Ioo (s ρ : ℝ) : htsStep s ρ ∈ Ioo (0 : ℝ) 1 :=
+  ⟨htsStep_pos s ρ, htsStep_lt_one s ρ⟩
+
+/-- Logistic exponential representation of `htsStep` for `ρ ≠ 0`:
+`htsStep s ρ = (1 + Real.exp (-2 * s / ρ))⁻¹`. -/
+theorem htsStep_eq_inv_one_add_exp (s : ℝ) {ρ : ℝ} (hρ : ρ ≠ 0) :
+    htsStep s ρ = (1 + Real.exp (-2 * s / ρ))⁻¹ := by
+  rw [htsStep_def, Real.tanh_eq]
+  have h1 : 0 < Real.exp (s / ρ) + Real.exp (-(s / ρ)) :=
+    add_pos (Real.exp_pos _) (Real.exp_pos _)
+  have hexp : Real.exp (s / ρ) * Real.exp (-2 * s / ρ) = Real.exp (-(s / ρ)) := by
+    rw [← Real.exp_add]
+    congr 1
+    field_simp [hρ]
+    ring
+  have hne1 : Real.exp (s / ρ) + Real.exp (-(s / ρ)) ≠ 0 := h1.ne'
+  have hmul :
+      (1 / 2 : ℝ) * (1 + (Real.exp (s / ρ) - Real.exp (-(s / ρ))) /
+          (Real.exp (s / ρ) + Real.exp (-(s / ρ)))) *
+        (1 + Real.exp (-2 * s / ρ)) = 1 := by
+    have hnum :
+        1 + (Real.exp (s / ρ) - Real.exp (-(s / ρ))) /
+          (Real.exp (s / ρ) + Real.exp (-(s / ρ))) =
+        2 * Real.exp (s / ρ) / (Real.exp (s / ρ) + Real.exp (-(s / ρ))) := by
+      field_simp [hne1]
+      ring
+    rw [hnum, one_div_mul_eq_div, div_div, mul_comm (Real.exp (s / ρ) + Real.exp (-(s / ρ))) 2,
+      mul_div_mul_left _ _ two_ne_zero, div_mul_eq_mul_div, div_eq_one_iff_eq hne1]
+    linarith [hexp]
+  exact eq_inv_of_mul_eq_one_left hmul
+
+/-- Logistic exponential representation of `htsActivation` for `ρ ≠ 0`:
+`htsActivation g ρ = (1 + Real.exp (2 * g / ρ))⁻¹`. -/
+theorem htsActivation_eq_inv_one_add_exp (g : ℝ) {ρ : ℝ} (hρ : ρ ≠ 0) :
+    htsActivation g ρ = (1 + Real.exp (2 * g / ρ))⁻¹ := by
+  rw [← htsStep_neg, htsStep_eq_inv_one_add_exp (-g) hρ,
+    show -2 * -g / ρ = 2 * g / ρ by ring]
+
 /-- For `0 < ρ`, `g ↦ htsActivation g ρ` is strictly antitone on `ℝ`. -/
 theorem strictAnti_htsActivation {ρ : ℝ} (hρ : 0 < ρ) :
     StrictAnti (fun g ↦ htsActivation g ρ) := by
@@ -212,6 +272,63 @@ theorem strictMono_htsStep {ρ : ℝ} (hρ : 0 < ρ) :
   rw [← htsActivation_neg, ← htsActivation_neg]
   exact strictAnti_htsActivation hρ (neg_lt_neg hs)
 
+/-- Sign characterization: for `0 < ρ`, `1 / 2 < htsStep s ρ ↔ 0 < s`. -/
+theorem half_lt_htsStep_iff (s : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    1 / 2 < htsStep s ρ ↔ 0 < s := by
+  rw [← htsStep_zero_left ρ]
+  exact (strictMono_htsStep hρ).lt_iff_lt
+
+/-- Sign characterization: for `0 < ρ`, `htsStep s ρ < 1 / 2 ↔ s < 0`. -/
+theorem htsStep_lt_half_iff (s : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    htsStep s ρ < 1 / 2 ↔ s < 0 := by
+  rw [← htsStep_zero_left ρ]
+  exact (strictMono_htsStep hρ).lt_iff_lt
+
+private lemma hasDerivAt_real_tanh (x : ℝ) :
+    HasDerivAt Real.tanh ((Real.cosh x ^ 2)⁻¹) x := by
+  have hcosh_ne : Real.cosh x ≠ 0 := (Real.cosh_pos x).ne'
+  have hdiv : HasDerivAt (fun t ↦ Real.sinh t / Real.cosh t)
+      ((Real.cosh x * Real.cosh x - Real.sinh x * Real.sinh x) / Real.cosh x ^ 2) x :=
+    (Real.hasDerivAt_sinh x).div (Real.hasDerivAt_cosh x) hcosh_ne
+  have hfun : (fun t ↦ Real.sinh t / Real.cosh t) = Real.tanh :=
+    funext fun t ↦ (Real.tanh_eq_sinh_div_cosh t).symm
+  rw [hfun] at hdiv
+  refine hdiv.congr_deriv ?_
+  have hid : Real.cosh x * Real.cosh x - Real.sinh x * Real.sinh x = 1 := by
+    have := Real.cosh_sq_sub_sinh_sq x
+    nlinarith
+  rw [hid, one_div]
+
+/-- Exact derivative of `s ↦ htsStep s ρ` for `ρ ≠ 0`. -/
+theorem hasDerivAt_htsStep (s : ℝ) {ρ : ℝ} (hρ : ρ ≠ 0) :
+    HasDerivAt (fun t ↦ htsStep t ρ) ((2 * ρ * Real.cosh (s / ρ) ^ 2)⁻¹) s := by
+  have hlin : HasDerivAt (fun t ↦ t / ρ) ρ⁻¹ s := by
+    simpa [div_eq_mul_inv] using (hasDerivAt_id s).mul_const ρ⁻¹
+  have htanh : HasDerivAt (fun t ↦ Real.tanh (t / ρ))
+      ((Real.cosh (s / ρ) ^ 2)⁻¹ * ρ⁻¹) s := by
+    have hcomp := (hasDerivAt_real_tanh (s / ρ)).comp s hlin
+    simpa [Function.comp_def] using hcomp
+  have hstep : HasDerivAt (fun t ↦ (1 / 2 : ℝ) * (1 + Real.tanh (t / ρ)))
+      ((1 / 2 : ℝ) * ((Real.cosh (s / ρ) ^ 2)⁻¹ * ρ⁻¹)) s :=
+    ((hasDerivAt_const s (1 : ℝ)).add htanh).const_mul (1 / 2) |>.congr_deriv (by ring)
+  have hfun : (fun t ↦ (1 / 2 : ℝ) * (1 + Real.tanh (t / ρ))) = fun t ↦ htsStep t ρ := rfl
+  rw [hfun] at hstep
+  refine hstep.congr_deriv ?_
+  have hc : Real.cosh (s / ρ) ≠ 0 := (Real.cosh_pos _).ne'
+  field_simp [hρ, hc]
+
+/-- Exact derivative of `g ↦ htsActivation g ρ` for `ρ ≠ 0`. -/
+theorem hasDerivAt_htsActivation (g : ℝ) {ρ : ℝ} (hρ : ρ ≠ 0) :
+    HasDerivAt (fun t ↦ htsActivation t ρ) (-((2 * ρ * Real.cosh (g / ρ) ^ 2)⁻¹)) g := by
+  have h1 : HasDerivAt (fun t ↦ 1 - htsStep t ρ)
+      (0 - (2 * ρ * Real.cosh (g / ρ) ^ 2)⁻¹) g :=
+    (hasDerivAt_const g (1 : ℝ)).sub (hasDerivAt_htsStep g hρ)
+  have hfun : (fun t ↦ 1 - htsStep t ρ) = fun t ↦ htsActivation t ρ := by
+    funext t
+    exact one_sub_htsStep t ρ
+  rw [hfun] at h1
+  exact h1.congr_deriv (by ring)
+
 /-- Smoothness (`ContDiff ℝ n`) of `g ↦ htsActivation g ρ` for any order `n : WithTop ℕ∞`. -/
 @[fun_prop]
 theorem contDiff_htsActivation {n : WithTop ℕ∞} (ρ : ℝ) :
@@ -225,6 +342,38 @@ theorem contDiff_htsStep {n : WithTop ℕ∞} (ρ : ℝ) :
     ContDiff ℝ n (fun s ↦ htsStep s ρ) := by
   simp_rw [htsStep_def]
   exact contDiff_const.mul (contDiff_const.add (Real.contDiff_tanh.comp (contDiff_id.div_const ρ)))
+
+private lemma one_le_cosh_sq (x : ℝ) : 1 ≤ Real.cosh x ^ 2 := by
+  rw [Real.cosh_sq']
+  linarith [sq_nonneg (Real.sinh x)]
+
+/-- Global Lipschitz bound for `s ↦ htsStep s ρ` with constant `(2 * ρ)⁻¹` for `0 < ρ`. -/
+theorem lipschitzWith_htsStep {ρ : ℝ} (hρ : 0 < ρ) :
+    LipschitzWith (1 / (2 * ρ)).toNNReal (fun s ↦ htsStep s ρ) := by
+  refine lipschitzWith_of_nnNorm_deriv_le
+    (fun s ↦ (hasDerivAt_htsStep s hρ.ne').differentiableAt) fun s ↦ ?_
+  rw [(hasDerivAt_htsStep s hρ.ne').deriv]
+  have h2ρ : 0 < 2 * ρ := by positivity
+  have hc : 1 ≤ Real.cosh (s / ρ) ^ 2 := one_le_cosh_sq (s / ρ)
+  have hden : 2 * ρ ≤ 2 * ρ * Real.cosh (s / ρ) ^ 2 := by nlinarith
+  have hpos : 0 < (2 * ρ * Real.cosh (s / ρ) ^ 2)⁻¹ := by positivity
+  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, abs_of_pos hpos,
+    Real.coe_toNNReal _ (by positivity), one_div]
+  exact inv_anti₀ h2ρ hden
+
+/-- Global Lipschitz bound for `g ↦ htsActivation g ρ` with constant `(2 * ρ)⁻¹` for `0 < ρ`. -/
+theorem lipschitzWith_htsActivation {ρ : ℝ} (hρ : 0 < ρ) :
+    LipschitzWith (1 / (2 * ρ)).toNNReal (fun g ↦ htsActivation g ρ) := by
+  refine lipschitzWith_of_nnNorm_deriv_le
+    (fun g ↦ (hasDerivAt_htsActivation g hρ.ne').differentiableAt) fun g ↦ ?_
+  rw [(hasDerivAt_htsActivation g hρ.ne').deriv]
+  have h2ρ : 0 < 2 * ρ := by positivity
+  have hc : 1 ≤ Real.cosh (g / ρ) ^ 2 := one_le_cosh_sq (g / ρ)
+  have hden : 2 * ρ ≤ 2 * ρ * Real.cosh (g / ρ) ^ 2 := by nlinarith
+  have hpos : 0 < (2 * ρ * Real.cosh (g / ρ) ^ 2)⁻¹ := by positivity
+  rw [← NNReal.coe_le_coe, coe_nnNorm, norm_neg, Real.norm_eq_abs, abs_of_pos hpos,
+    Real.coe_toNNReal _ (by positivity), one_div]
+  exact inv_anti₀ h2ρ hden
 
 /-- Exponential tail bound for `1 - htsActivation g ρ`:
 `1 - htsActivation g ρ ≤ Real.exp (2 * g / ρ)` for all `g, ρ : ℝ`. -/
@@ -245,6 +394,50 @@ theorem htsActivation_le_exp (g ρ : ℝ) :
     Real.one_sub_tanh_le (g / ρ)
   rw [show -(2 * (g / ρ)) = -2 * g / ρ by ring] at hle
   linarith
+
+/-- Exponential tail bound for `1 - htsStep s ρ`:
+`1 - htsStep s ρ ≤ Real.exp (-2 * s / ρ)` for all `s, ρ : ℝ`. -/
+theorem one_sub_htsStep_le (s ρ : ℝ) :
+    1 - htsStep s ρ ≤ Real.exp (-2 * s / ρ) := by
+  rw [one_sub_htsStep]
+  exact htsActivation_le_exp s ρ
+
+/-- Exponential tail bound for `htsStep s ρ`:
+`htsStep s ρ ≤ Real.exp (2 * s / ρ)` for all `s, ρ : ℝ`. -/
+theorem htsStep_le_exp (s ρ : ℝ) :
+    htsStep s ρ ≤ Real.exp (2 * s / ρ) := by
+  rw [← one_sub_htsActivation]
+  exact one_sub_htsActivation_le s ρ
+
+/-- Uniform-in-`x` AM-GM overlap bound: for `0 < ρ` and `b < a`, every `x : ℝ` satisfies
+`htsActivation (a - x) ρ * (1 - htsActivation (b - x) ρ) ≤ Real.exp (-2 * (a - b) / ρ)`. -/
+theorem htsActivation_mul_one_sub_le_exp {a b ρ : ℝ} (hρ : 0 < ρ) (hab : b < a) (x : ℝ) :
+    htsActivation (a - x) ρ * (1 - htsActivation (b - x) ρ) ≤ Real.exp (-2 * (a - b) / ρ) := by
+  have h1 : htsActivation (a - x) ρ = (1 + Real.exp (2 * (a - x) / ρ))⁻¹ :=
+    htsActivation_eq_inv_one_add_exp (a - x) hρ.ne'
+  have h2 : 1 - htsActivation (b - x) ρ = (1 + Real.exp (-2 * (b - x) / ρ))⁻¹ := by
+    rw [one_sub_htsActivation, htsStep_eq_inv_one_add_exp (b - x) hρ.ne']
+  rw [h1, h2]
+  have hE1 : 0 < Real.exp (2 * (a - x) / ρ) := Real.exp_pos _
+  have hE2 : 0 < Real.exp (-2 * (b - x) / ρ) := Real.exp_pos _
+  have hprod : Real.exp (2 * (a - x) / ρ) * Real.exp (-2 * (b - x) / ρ) =
+      Real.exp (2 * (a - b) / ρ) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have hgap : 1 < Real.exp (2 * (a - b) / ρ) :=
+    Real.one_lt_exp_iff.mpr (div_pos (by linarith) hρ)
+  have hden : Real.exp (2 * (a - b) / ρ) ≤
+      (1 + Real.exp (2 * (a - x) / ρ)) * (1 + Real.exp (-2 * (b - x) / ρ)) := by
+    nlinarith [hprod]
+  calc (1 + Real.exp (2 * (a - x) / ρ))⁻¹ * (1 + Real.exp (-2 * (b - x) / ρ))⁻¹
+      = ((1 + Real.exp (2 * (a - x) / ρ)) * (1 + Real.exp (-2 * (b - x) / ρ)))⁻¹ :=
+        (mul_inv _ _).symm
+    _ ≤ (Real.exp (2 * (a - b) / ρ))⁻¹ := inv_anti₀ (lt_trans zero_lt_one hgap) hden
+    _ = Real.exp (-2 * (a - b) / ρ) := by
+        rw [← Real.exp_neg]
+        congr 1
+        ring
 
 /-- Unified exponential approximation bound for `htsActivation g ρ` relative to the midpoint
 step function `1_{g < 0}` (`1` for `g < 0`, `1 / 2` for `g = 0`, `0` for `0 < g`). -/

@@ -1,28 +1,18 @@
 module
 
 public import PaperLib.MeasureTheory.Function.Lp.Compatible
-public import TauCeti.MeasureTheory.Function.L1Space.Dual
 public import TauCeti.MeasureTheory.Function.Lp.Dual
 
-import Mathlib.Analysis.Normed.Module.Dual
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Normed.Module.Annihilator
 
 /-!
 # Continuous Dual of `Lᵖ(μ)` on `σ`-Finite Measure Spaces
 
-This module extends `TauCeti`'s finite-measure representation of `(L¹(μ))*` by `L^∞(μ)` to
-arbitrary `σ`-finite measure spaces `(α, μ)`, and unifies all conjugate pairs `(p, q)` with
-`1 ≤ q < ∞` (`1 < p ≤ ∞`) into a single linear isometric equivalence
-`MeasureTheory.Lp.dualEquivOfHolderConjugate`.
-
-Given a `σ`-finite measure `μ`, `MeasureTheory.exists_pos_memLp_of_sigmaFinite` yields an
-everywhere positive function `w ∈ L¹(μ)`. The weighted measure `ν = w · μ` is finite, and the
-weight-multiplication map `f ↦ w • f` establishes a linear bounded surjection `L¹(ν) → L¹(μ)`.
-Pulling a functional `φ ∈ (L¹(μ))*` back to `(L¹(ν))*`, applying `TauCeti`'s finite-measure
-theorem `MeasureTheory.Lp.exists_toDual_eq`, and using mutual absolute continuity `μ ≪ ν` and
-`ν ≪ μ` yields a density `g ∈ L^∞(μ)` representing `φ`.
+This module builds on `TauCeti`'s `σ`-finite representation `MeasureTheory.Lp.toDual_surjective`
+for all Hölder conjugate pairs `(p, q)` with `1 ≤ q < ∞` (`1 < p ≤ ∞`), providing the isometric
+equivalences `MeasureTheory.Lp.dualOneEquivSigmaFinite` and
+`MeasureTheory.Lp.dualEquivOfHolderConjugate` together with concrete witnesses on `(ℝ, volume)`
+including the sharpness counterexample for `q = ∞`.
 
 ## Main declarations
 
@@ -34,8 +24,7 @@ theorem `MeasureTheory.Lp.exists_toDual_eq`, and using mutual absolute continuit
   `MeasureTheory.Lp.toDual_dualOneEquivSigmaFinite_symm`,
   `MeasureTheory.Lp.integral_dualOneEquivSigmaFinite_symm_mul`:
   the isometric equivalence `Lp 𝕜 ∞ μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp 𝕜 1 μ)` on `σ`-finite spaces.
-* `MeasureTheory.Lp.toDual_surjective_of_ne_top`,
-  `MeasureTheory.Lp.dualEquivOfHolderConjugate`,
+* `MeasureTheory.Lp.dualEquivOfHolderConjugate`,
   `MeasureTheory.Lp.dualEquivOfHolderConjugate_apply`,
   `MeasureTheory.Lp.coe_dualEquivOfHolderConjugate`,
   `MeasureTheory.Lp.dualEquivOfHolderConjugate_symm_toDual`,
@@ -46,12 +35,18 @@ theorem `MeasureTheory.Lp.exists_toDual_eq`, and using mutual absolute continuit
 * `MeasureTheory.Lp.dualOneEquivSigmaFinite_volume_witness`,
   `MeasureTheory.Lp.not_surjective_toDual_one_top_volume`:
   concrete non-finite-measure witness on `(ℝ, volume)` and sharpness counterexample for `q = ∞`.
+
+## References
+
+* Jean-François Delmas, Dylan Dronnier, Pierre-André Zitt, *The effective reproduction number:
+  convexity, concavity and invariance*, arXiv:2211.11862 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public noncomputable section
 
 open Filter Set
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
@@ -62,114 +57,8 @@ section SigmaFiniteL1Dual
 /-- On a `σ`-finite measure space `(α, μ)`, every continuous linear functional on `L¹(μ)` is
 integration against an essentially bounded function `g ∈ L^∞(μ)`. -/
 theorem exists_toDual_one_eq_of_sigmaFinite [SigmaFinite μ] (φ : StrongDual 𝕜 (Lp 𝕜 1 μ)) :
-    ∃ g : Lp 𝕜 ∞ μ, toDual 𝕜 μ ∞ 1 g = φ := by
-  obtain ⟨w, hwm, hwpos, hwmem⟩ :=
-    exists_pos_memLp_of_sigmaFinite μ (p := 1) one_ne_zero ENNReal.one_ne_top
-  let w₀ : α → ℝ≥0 := fun x ↦ ⟨w x, (hwpos x).le⟩
-  have hw₀m : Measurable w₀ := hwm.subtype_mk
-  let d : α → ℝ≥0∞ := fun x ↦ (w₀ x : ℝ≥0∞)
-  have hdm : Measurable d := hw₀m.coe_nnreal_ennreal
-  let ν : Measure α := μ.withDensity d
-  have hd_eq : ∀ x, d x = ‖w x‖ₑ := fun x ↦ by
-    rw [Real.eNorm_eq_ofReal_abs, abs_of_pos (hwpos x), ENNReal.ofReal_eq_coe_nnreal (hwpos x).le]
-    rfl
-  have hν_lt : ∫⁻ x, d x ∂μ ≠ ∞ := by
-    have h1 := hwmem.eLpNorm_lt_top
-    rw [eLpNorm_one_eq_lintegral_eNorm hwmem.aestronglyMeasurable] at h1
-    simpa only [hd_eq] using h1.ne
-  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity hν_lt
-  have hνμ : ν ≪ μ := withDensity_absolutelyContinuous μ d
-  have hμν : μ ≪ ν := withDensity_absolutelyContinuous' hdm.aemeasurable
-    (ae_of_all _ fun x ↦ ENNReal.coe_ne_zero.mpr (ne_of_gt (hwpos x)))
-  have hJ_mem (f : Lp 𝕜 1 ν) : MemLp (fun x ↦ (w x : ℝ) • (f : α → 𝕜) x) 1 μ := by
-    have haesm : AEStronglyMeasurable (fun x ↦ (w x : ℝ) • (f : α → 𝕜) x) μ :=
-      hwm.aestronglyMeasurable.smul ((Lp.aestronglyMeasurable f).mono_ac hμν)
-    have hl : ∫⁻ x, ‖(w x : ℝ) • (f : α → 𝕜) x‖ₑ ∂μ = ∫⁻ x, ‖(f : α → 𝕜) x‖ₑ ∂ν := by
-      rw [lintegral_withDensity_eq_lintegral_mul_non_measurable₀ μ hdm.aemeasurable
-        (ae_of_all _ fun x ↦ ENNReal.coe_lt_top)]
-      refine lintegral_congr fun x ↦ ?_
-      dsimp only [Pi.mul_apply]
-      rw [eNorm_smul, hd_eq]
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm haesm, hl,
-      ← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f)]
-    exact Lp.eLpNorm_lt_top f
-  let J : Lp 𝕜 1 ν →L[𝕜] Lp 𝕜 1 μ :=
-    LinearMap.mkContinuous
-      { toFun := fun f ↦ (hJ_mem f).toLp _
-        map_add' := fun f g ↦ by
-          rw [← MemLp.toLp_add, MemLp.toLp_eq_toLp_iff]
-          filter_upwards [hμν (Lp.coeFn_add f g)] with x hx
-          simp only [Pi.add_apply, hx, smul_add]
-        map_smul' := fun c f ↦ by
-          rw [RingHom.id_apply, ← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
-          filter_upwards [hμν (Lp.coeFn_smul c f)] with x hx
-          rw [Pi.smul_apply, hx, Pi.smul_apply, smul_comm] }
-      1 fun f ↦ by
-        dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-        rw [one_mul, Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (hJ_mem f).coeFn_toLp]
-        refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) (le_of_eq ?_)
-        have haesm : AEStronglyMeasurable (fun x ↦ (w x : ℝ) • (f : α → 𝕜) x) μ :=
-          hwm.aestronglyMeasurable.smul ((Lp.aestronglyMeasurable f).mono_ac hμν)
-        rw [eLpNorm_one_eq_lintegral_eNorm haesm,
-          eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f),
-          lintegral_withDensity_eq_lintegral_mul_non_measurable₀ μ hdm.aemeasurable
-            (ae_of_all _ fun x ↦ ENNReal.coe_lt_top)]
-        refine lintegral_congr fun x ↦ ?_
-        dsimp only [Pi.mul_apply]
-        rw [eNorm_smul, hd_eq]
-  have hJinv_mem (f : Lp 𝕜 1 μ) : MemLp (fun x ↦ (w x)⁻¹ • (f : α → 𝕜) x) 1 ν := by
-    have haesm : AEStronglyMeasurable (fun x ↦ (w x)⁻¹ • (f : α → 𝕜) x) ν :=
-      (hwm.inv.aestronglyMeasurable.smul (Lp.aestronglyMeasurable f)).mono_ac hνμ
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm haesm,
-      lintegral_withDensity_eq_lintegral_mul_non_measurable₀ μ hdm.aemeasurable
-        (ae_of_all _ fun x ↦ ENNReal.coe_lt_top)]
-    have hl : ∫⁻ x, (d * fun x ↦ ‖(w x)⁻¹ • (f : α → 𝕜) x‖ₑ) x ∂μ =
-        ∫⁻ x, ‖(f : α → 𝕜) x‖ₑ ∂μ := by
-      refine lintegral_congr fun x ↦ ?_
-      dsimp only [Pi.mul_apply]
-      rw [eNorm_smul, hd_eq, ← mul_assoc, Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs,
-        abs_of_pos (hwpos x), abs_of_pos (inv_pos.mpr (hwpos x)),
-        ← ENNReal.ofReal_mul (hwpos x).le, mul_inv_cancel₀ (hwpos x).ne',
-        ENNReal.ofReal_one, one_mul]
-    rw [hl, ← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f)]
-    exact Lp.eLpNorm_lt_top f
-  have hJ_inv_eq (f : Lp 𝕜 1 μ) : J ((hJinv_mem f).toLp _) = f := by
-    refine Lp.ext ?_
-    filter_upwards [(hJ_mem _).coeFn_toLp, hμν (hJinv_mem f).coeFn_toLp] with x hx1 hx2
-    change ((hJ_mem ((hJinv_mem f).toLp _)).toLp _ : α → 𝕜) x = _ at hx1
-    change ((hJ_mem ((hJinv_mem f).toLp _)).toLp _ : α → 𝕜) x = (f : α → 𝕜) x
-    rw [hx1, hx2, smul_smul, mul_inv_cancel₀ (hwpos x).ne', one_smul]
-  let φν : StrongDual 𝕜 (Lp 𝕜 1 ν) := φ.comp J
-  obtain ⟨gν, hgν⟩ := exists_toDual_eq φν
-  have hgμ : MemLp (gν : α → 𝕜) ∞ μ := by
-    have haesm : AEStronglyMeasurable (gν : α → 𝕜) μ := (Lp.aestronglyMeasurable gν).mono_ac hμν
-    rw [memLp_iff, eLpNorm_exponent_top haesm]
-    refine (eLpNormEssSup_le_of_ae_eNorm_bound (hμν.ae_le ae_le_eLpNormEssSup)).trans_lt ?_
-    simpa only [eLpNorm_exponent_top (Lp.aestronglyMeasurable gν)] using Lp.eLpNorm_lt_top gν
-  refine ⟨hgμ.toLp _, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  let fν : Lp 𝕜 1 ν := (hJinv_mem f).toLp _
-  have hf_ae : (f : α → 𝕜) =ᵐ[μ] fun x ↦ (w x : ℝ) • (fν : α → 𝕜) x := by
-    have h1 : (J fν : α → 𝕜) =ᵐ[μ] (f : α → 𝕜) := by rw [hJ_inv_eq f]
-    filter_upwards [h1, (hJ_mem fν).coeFn_toLp] with x hx1 hx2
-    exact hx1.symm.trans hx2
-  have hsmul_int : (∫ x, (w₀ x : ℝ) • ((gν : α → 𝕜) x * (fν : α → 𝕜) x) ∂μ) =
-      ∫ x, (gν : α → 𝕜) x * (fν : α → 𝕜) x ∂ν :=
-    (integral_withDensity_eq_integral_smul hw₀m _).symm
-  calc toDual 𝕜 μ ∞ 1 (hgμ.toLp _) f
-      = ∫ x, (hgμ.toLp (gν : α → 𝕜) : α → 𝕜) x * (f : α → 𝕜) x ∂μ := toDual_apply _ _
-    _ = ∫ x, (gν : α → 𝕜) x * ((w x : ℝ) • (fν : α → 𝕜) x) ∂μ := by
-        refine integral_congr_ae ?_
-        filter_upwards [hgμ.coeFn_toLp, hf_ae] with x hgx hfx
-        rw [hgx, hfx]
-    _ = ∫ x, (w₀ x : ℝ) • ((gν : α → 𝕜) x * (fν : α → 𝕜) x) ∂μ := by
-        refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-        change (gν : α → 𝕜) x * (w x : ℝ) • (fν : α → 𝕜) x =
-          (w x : ℝ) • ((gν : α → 𝕜) x * (fν : α → 𝕜) x)
-        exact mul_smul_comm (w x) ((gν : α → 𝕜) x) ((fν : α → 𝕜) x)
-    _ = ∫ x, (gν : α → 𝕜) x * (fν : α → 𝕜) x ∂ν := hsmul_int
-    _ = toDual 𝕜 ν ∞ 1 gν fν := (toDual_apply gν fν).symm
-    _ = φ (J fν) := by rw [hgν]; rfl
-    _ = φ f := by rw [hJ_inv_eq f]
+    ∃ g : Lp 𝕜 ∞ μ, toDual 𝕜 μ ∞ 1 g = φ :=
+  toDual_surjective (p := ∞) (q := 1) ENNReal.one_ne_top φ
 
 variable (𝕜 μ) in
 /-- On a `σ`-finite measure space, the integral pairing `g ↦ (f ↦ ∫ g f dμ)` is a linear
@@ -212,23 +101,13 @@ section UnifiedDualEquiv
 
 variable [SigmaFinite μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [hpq : p.HolderConjugate q]
 
-/-- On a `σ`-finite measure space, `toDual 𝕜 μ p q : Lp 𝕜 p μ →ₗᵢ[𝕜] StrongDual 𝕜 (Lp 𝕜 q μ)`
-is surjective whenever `q ≠ ∞` (covering all `1 ≤ q < ∞`, `1 < p ≤ ∞`). -/
-theorem toDual_surjective_of_ne_top (hq_top : q ≠ ∞) :
-    Function.Surjective (toDual 𝕜 μ p q) := by
-  rcases eq_or_lt_of_le (Fact.out : 1 ≤ q) with hq1 | hq1
-  · subst hq1
-    obtain rfl : p = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one p 1).mpr rfl
-    exact exists_toDual_one_eq_of_sigmaFinite
-  · exact toDual_surjective hq1 hq_top
-
 variable (𝕜 μ p q) in
 /-- Unified norm-preserving integral representation `Lp 𝕜 p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp 𝕜 q μ)`
 on a `σ`-finite measure space for all Hölder conjugate exponents `p, q` with `q ≠ ∞`
 (`1 ≤ q < ∞`, `1 < p ≤ ∞`). -/
 def dualEquivOfHolderConjugate (hq_top : q ≠ ∞) :
     Lp 𝕜 p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp 𝕜 q μ) :=
-  LinearIsometryEquiv.ofSurjective (toDual 𝕜 μ p q) (toDual_surjective_of_ne_top hq_top)
+  LinearIsometryEquiv.ofSurjective (toDual 𝕜 μ p q) (toDual_surjective hq_top)
 
 /-- Pointwise evaluation of `dualEquivOfHolderConjugate`. -/
 theorem dualEquivOfHolderConjugate_apply (hq_top : q ≠ ∞) (g : Lp 𝕜 p μ) (f : Lp 𝕜 q μ) :
@@ -305,7 +184,7 @@ theorem not_surjective_toDual_one_top_volume :
     have hx : x ∈ (S.topologicalClosure : Set (Lp ℝ ∞ μ)) := htop ▸ Submodule.mem_top
     rw [Submodule.topologicalClosure_coe] at hx
     exact hx
-  obtain ⟨f₀, -, hf₀⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hnot_dense)
+  obtain ⟨f₀, -, hf₀⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hnot_dense)
   obtain ⟨φ, hφS, hφ0⟩ := by
     have h := mt (S.mem_topologicalClosure_iff_forall_dual_eq_zero (𝕜 := ℝ) f₀).2 hf₀
     push Not at h

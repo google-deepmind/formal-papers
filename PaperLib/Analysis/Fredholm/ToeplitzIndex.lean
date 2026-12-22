@@ -117,7 +117,7 @@ private lemma toLp_mul_unitAddCircle (a b : C(UnitAddCircle, ℂ)) :
     ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) (AddCircle.haarAddCircle (T := 1)) a,
     ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) (AddCircle.haarAddCircle (T := 1)) b]
     with t hab hmul ha hb
-  rw [hab, hmul, Pi.mul_apply, ha, hb, ContinuousMap.mul_apply]
+  rw [hab, hmul, Pi.mul_apply, ha, hb, mul_apply]
 
 private lemma toLp_star_unitAddCircle (a : C(UnitAddCircle, ℂ)) :
     ContinuousMap.toLp (E := ℂ) ∞ (AddCircle.haarAddCircle (T := 1)) ℂ (star a) =
@@ -206,7 +206,8 @@ theorem star_continuousToeplitz (a : C(UnitAddCircle, ℂ)) :
 `toeplitz (fourierLp ∞ k)`. -/
 @[simp]
 theorem continuousToeplitz_fourier (k : ℤ) :
-    continuousToeplitz (fourier (T := 1) k) = toeplitz (fourierLp (T := 1) ∞ k) :=
+    continuousToeplitz (AddCircle.fourier (T := 1) k) = toeplitz (AddCircle.fourierLp (T :=
+        1) ∞ k) :=
   (rfl)
 
 /-- The operator norm of a continuous-symbol Toeplitz operator equals the supremum norm of its
@@ -260,7 +261,7 @@ $t \mapsto a(t) / e_{\mathrm{wind}(a)}(t)$ admits a continuous complex logarithm
 `UnitAddCircle`. -/
 theorem hasContinuousLogOn_div_fourier_circleWindingNumber {a : C(UnitAddCircle, ℂ)}
     (ha : ∀ t : UnitAddCircle, a t ≠ 0) :
-    HasContinuousLogOn (fun t ↦ a t / fourier (circleWindingNumber a) t) Set.univ := by
+    HasContinuousLogOn (fun t ↦ a t / AddCircle.fourier (circleWindingNumber a) t) Set.univ := by
   rw [circleWindingNumber_def, dite_eq_left_of_eq_true (eq_true ha)]
   exact Classical.choose_spec (exists_hasContinuousLogOn_div_fourier a.continuous ha)
 
@@ -270,7 +271,7 @@ $t \mapsto a(t) / e_d(t)$ admits a continuous complex logarithm on `UnitAddCircl
 theorem circleWindingNumber_eq_iff {a : C(UnitAddCircle, ℂ)}
     (ha : ∀ t : UnitAddCircle, a t ≠ 0) {d : ℤ} :
     circleWindingNumber a = d ↔
-      HasContinuousLogOn (fun x ↦ a x / fourier d x) Set.univ :=
+      HasContinuousLogOn (fun x ↦ a x / AddCircle.fourier d x) Set.univ :=
   ⟨fun hd ↦ hd ▸ hasContinuousLogOn_div_fourier_circleWindingNumber ha,
     fun hd ↦ eq_of_hasContinuousLogOn_div_fourier one_ne_zero
       (hasContinuousLogOn_div_fourier_circleWindingNumber ha) hd⟩
@@ -281,13 +282,14 @@ as $a(t) = e_{\mathrm{wind}(a)}(t) \exp(L(t))$ for some continuous $L \in C(\mat
 theorem exists_continuousMap_exp_eq_of_forall_ne_zero {a : C(UnitAddCircle, ℂ)}
     (ha : ∀ t : UnitAddCircle, a t ≠ 0) :
     ∃ L : C(UnitAddCircle, ℂ),
-      ∀ t : UnitAddCircle, a t = fourier (circleWindingNumber a) t * Complex.exp (L t) := by
+      ∀ t : UnitAddCircle, a t =
+          AddCircle.fourier (circleWindingNumber a) t * Complex.exp (L t) := by
   obtain ⟨L, hLc, hLe⟩ :=
     hasContinuousLogOn_iff.mp (hasContinuousLogOn_div_fourier_circleWindingNumber ha)
   refine ⟨⟨L, continuousOn_univ.mp hLc⟩, fun t ↦ ?_⟩
   have ht := hLe t (Set.mem_univ t)
   have hf := fourier_apply_ne_zero (circleWindingNumber a) t
-  have hmul : a t = Complex.exp (L t) * fourier (circleWindingNumber a) t :=
+  have hmul : a t = Complex.exp (L t) * AddCircle.fourier (circleWindingNumber a) t :=
     ((eq_div_iff hf).mp ht).symm
   simpa only [ContinuousMap.coe_mk, mul_comm] using hmul
 
@@ -300,9 +302,10 @@ theorem circleWindingNumber_mul {a b : C(UnitAddCircle, ℂ)}
   rw [circleWindingNumber_eq_iff hab]
   refine ((hasContinuousLogOn_div_fourier_circleWindingNumber ha).mul
     (hasContinuousLogOn_div_fourier_circleWindingNumber hb)).congr fun t _ ↦ ?_
-  change a t / fourier (circleWindingNumber a) t * (b t / fourier (circleWindingNumber b) t) =
-    (a * b) t / fourier (circleWindingNumber a + circleWindingNumber b) t
-  rw [ContinuousMap.mul_apply, fourier_add, div_mul_div_comm]
+  change a t / AddCircle.fourier (circleWindingNumber a) t * (b t / AddCircle.fourier
+      (circleWindingNumber b) t) =
+    (a * b) t / AddCircle.fourier (circleWindingNumber a + circleWindingNumber b) t
+  rw [mul_apply, AddCircle.fourier_add, div_mul_div_comm]
 
 /-- Pointwise inversion negates the circle winding number: $\mathrm{wind}(a^{-1}) =
 -\mathrm{wind}(a)$ for nowhere-vanishing $a \in C(\mathbb{T}, \mathbb{C})$. -/
@@ -315,11 +318,14 @@ theorem circleWindingNumber_inv {a : C(UnitAddCircle, ℂ)}
   refine (hasContinuousLogOn_div_fourier_circleWindingNumber ha).inv.congr fun t _ ↦ ?_
   have hneg := fourier_neg_mul_fourier (circleWindingNumber a) t
   have hf := fourier_apply_ne_zero (-circleWindingNumber a) t
-  change (a t / fourier (circleWindingNumber a) t)⁻¹ = (a t)⁻¹ / fourier (-circleWindingNumber a) t
+  change (a t / AddCircle.fourier (circleWindingNumber a) t)⁻¹ =
+      (a t)⁻¹ / AddCircle.fourier (-circleWindingNumber a) t
   rw [inv_div, eq_div_iff hf]
   calc
-    fourier (circleWindingNumber a) t / a t * fourier (-circleWindingNumber a) t =
-        (fourier (-circleWindingNumber a) t * fourier (circleWindingNumber a) t) * (a t)⁻¹ := by
+    AddCircle.fourier (circleWindingNumber a) t / a t *
+        AddCircle.fourier (-circleWindingNumber a) t =
+        (AddCircle.fourier (-circleWindingNumber a) t *
+          AddCircle.fourier (circleWindingNumber a) t) * (a t)⁻¹ := by
       rw [div_eq_mul_inv]
       ring
     _ = (a t)⁻¹ := by rw [hneg, one_mul]
@@ -354,12 +360,12 @@ theorem circleWindingNumber_star {a : C(UnitAddCircle, ℂ)}
     fun t ht ↦ ?_⟩
   have h1 := congrArg (starRingEnd ℂ) (hLe t ht)
   rw [← Complex.exp_conj, map_div₀] at h1
-  simpa only [RCLike.star_def, ContinuousMap.star_apply, fourier_neg] using h1
+  simpa only [RCLike.star_def, ContinuousMap.star_apply, AddCircle.fourier_neg] using h1
 
 /-- Every Fourier monomial $e_k(t) = e^{2\pi i k t}$ ($k \in \mathbb{Z}$) has winding number $k$. -/
 @[simp, grind =]
 theorem circleWindingNumber_fourier (k : ℤ) :
-    circleWindingNumber (fourier (T := 1) k) = k := by
+    circleWindingNumber (AddCircle.fourier (T := 1) k) = k := by
   rw [circleWindingNumber_eq_iff (fourier_apply_ne_zero k)]
   exact (hasContinuousLogOn_const one_ne_zero).congr fun t _ ↦
     (div_self (fourier_apply_ne_zero k t)).symm
@@ -368,9 +374,9 @@ theorem circleWindingNumber_fourier (k : ℤ) :
 @[simp, grind =]
 theorem circleWindingNumber_one :
     circleWindingNumber (1 : C(UnitAddCircle, ℂ)) = 0 := by
-  have h1 : (1 : C(UnitAddCircle, ℂ)) = fourier (T := 1) 0 := by
+  have h1 : (1 : C(UnitAddCircle, ℂ)) = AddCircle.fourier (T := 1) 0 := by
     ext t
-    exact (fourier_zero (x := t)).symm
+    exact (AddCircle.fourier_zero (x := t)).symm
   rw [h1, circleWindingNumber_fourier]
 
 /-- Any nonzero constant continuous symbol has winding number `0`. -/
@@ -378,7 +384,7 @@ theorem circleWindingNumber_const {c : ℂ} (hc : c ≠ 0) :
     circleWindingNumber (ContinuousMap.const UnitAddCircle c) = 0 := by
   rw [circleWindingNumber_eq_iff (fun _ ↦ hc)]
   exact (hasContinuousLogOn_const hc).congr fun t _ ↦ by
-    rw [ContinuousMap.const_apply, fourier_zero, div_one]
+    rw [ContinuousMap.const_apply, AddCircle.fourier_zero, div_one]
 
 /-- Every continuous exponential symbol $t \mapsto \exp(L(t))$ has winding number `0`. -/
 @[simp]
@@ -487,9 +493,9 @@ theorem isCompactOperator_toeplitz_iff {a : Lp ℂ ∞ (AddCircle.haarAddCircle 
       have h0 : hardyBasis 0 = hardyBasis ((0 : Fin (n + 1)) : ℕ) := rfl
       rw [h0, HilbertBasis.finiteReflection_basis, Fin.val_rev, Fin.val_zero,
         Nat.zero_add, Nat.add_sub_cancel]).norm
-  have hcoeff (k : ℤ) : fourierCoeff a k = 0 := by
+  have hcoeff (k : ℤ) : AddCircle.fourierCoeff a k = 0 := by
     refine norm_eq_zero.mp (tendsto_nhds_unique (l := atTop)
-      (f := fun _ : ℕ ↦ ‖fourierCoeff a k‖) tendsto_const_nhds ?_)
+      (f := fun _ : ℕ ↦ ‖AddCircle.fourierCoeff a k‖) tendsto_const_nhds ?_)
     obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg k
     · refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hlim
       have hmat := inner_hardyBasis_toeplitz_hardyBasis a (n + m) n
@@ -657,7 +663,7 @@ theorem essentialSpectrum_continuousToeplitz (a : C(UnitAddCircle, ℂ)) :
   push Not
   constructor
   · rintro ⟨t, ht⟩
-    rw [ContinuousMap.sub_apply, ContinuousMap.const_apply, sub_eq_zero] at ht
+    rw [sub_apply, ContinuousMap.const_apply, sub_eq_zero] at ht
     exact ⟨t, ht⟩
   · rintro ⟨t, rfl⟩
     exact ⟨t, by simp⟩
@@ -671,7 +677,7 @@ theorem index_continuousToeplitz {a : C(UnitAddCircle, ℂ)}
   obtain ⟨L, hL⟩ := exists_continuousMap_exp_eq_of_forall_ne_zero ha
   set d := circleWindingNumber a
   let γ : ℝ → C(UnitAddCircle, ℂ) := fun s ↦
-    fourier d * ⟨fun t ↦ Complex.exp ((s : ℂ) * L t),
+    AddCircle.fourier d * ⟨fun t ↦ Complex.exp ((s : ℂ) * L t),
       Complex.continuous_exp.comp (continuous_const.mul L.continuous)⟩
   have hγ_cont : Continuous γ := by
     refine Continuous.mul continuous_const ?_
@@ -681,7 +687,7 @@ theorem index_continuousToeplitz {a : C(UnitAddCircle, ℂ)}
   have hγ_ne (s : ℝ) (t : UnitAddCircle) : γ s t ≠ 0 :=
     mul_ne_zero (fourier_apply_ne_zero d t) (Complex.exp_ne_zero _)
   have hγ1 : γ 1 = a := by ext t; simp [γ, hL t]
-  have hγ0 : γ 0 = fourier d := by ext t; simp [γ]
+  have hγ0 : γ 0 = AddCircle.fourier d := by ext t; simp [γ]
   have hind := Continuous.index_eq_of_preconnectedSpace
     (continuousToeplitz.continuous.comp hγ_cont)
     (fun s ↦ isFredholm_continuousToeplitz_iff.mpr (hγ_ne s)) 1 0
@@ -818,7 +824,7 @@ theorem exists_continuousToeplitz_fredholm_index_neg_one :
         (continuousToeplitz a).index = -1 ∧
         ¬ IsUnit (continuousToeplitz a) ∧
         (0 : ℂ) ∈ spectrum ℂ (continuousToeplitz a) \ Set.range a := by
-  refine ⟨fourier (T := 1) 1, fourier_apply_ne_zero 1, circleWindingNumber_fourier 1,
+  refine ⟨AddCircle.fourier (T := 1) 1, fourier_apply_ne_zero 1, circleWindingNumber_fourier 1,
     isFredholm_continuousToeplitz_iff.mpr (fourier_apply_ne_zero 1), ?_, ?_, ?_⟩
   · rw [index_continuousToeplitz (fourier_apply_ne_zero 1), circleWindingNumber_fourier]
   · rw [isUnit_continuousToeplitz_iff_winding, circleWindingNumber_fourier]
@@ -827,8 +833,8 @@ theorem exists_continuousToeplitz_fredholm_index_neg_one :
   · refine ⟨?_, forall_ne_zero_iff_zero_notMem_range.mp (fourier_apply_ne_zero 1)⟩
     rw [spectrum_continuousToeplitz]
     refine Or.inr ⟨fourier_apply_ne_zero 1, ?_⟩
-    have hsub : fourier (T := 1) 1 - ContinuousMap.const UnitAddCircle (0 : ℂ) =
-        fourier (T := 1) 1 := by ext t; simp
+    have hsub : AddCircle.fourier (T := 1) 1 - ContinuousMap.const UnitAddCircle (0 : ℂ) =
+        AddCircle.fourier (T := 1) 1 := by ext t; simp
     rw [hsub, circleWindingNumber_fourier]
     exact one_ne_zero
 
@@ -843,30 +849,27 @@ theorem exists_continuousToeplitz_invertible_nonconstant :
         (continuousToeplitz a).IsFredholm ∧
         (continuousToeplitz a).index = 0 ∧
         IsUnit (continuousToeplitz a) := by
-  let a : C(UnitAddCircle, ℂ) := 1 + ((2 : ℂ)⁻¹) • fourier (T := 1) 1
+  let a : C(UnitAddCircle, ℂ) := 1 + ((2 : ℂ)⁻¹) • AddCircle.fourier (T := 1) 1
   have hdiff : ∀ t : UnitAddCircle, ‖a t - (1 : C(UnitAddCircle, ℂ)) t‖ <
       ‖(1 : C(UnitAddCircle, ℂ)) t‖ := by
     intro t
-    have hnorm : ‖fourier (T := 1) 1 t‖ = 1 := by
-      rw [fourier_apply]
+    have hnorm : ‖AddCircle.fourier (T := 1) 1 t‖ = 1 := by
+      rw [AddCircle.fourier_apply]
       exact Circle.norm_coe _
-    have hsub : a t - (1 : C(UnitAddCircle, ℂ)) t = (2 : ℂ)⁻¹ * fourier (T := 1) 1 t := by
+    have hsub : a t - (1 : C(UnitAddCircle, ℂ)) t = (2 : ℂ)⁻¹ * AddCircle.fourier (T := 1) 1 t := by
       simp [a]
-    rw [hsub, norm_mul, hnorm, mul_one, ContinuousMap.one_apply, norm_one]
+    rw [hsub, norm_mul, hnorm, mul_one, one_apply, norm_one]
     norm_num
   obtain ⟨ha_ne, ha_wind⟩ := circleWindingNumber_eq_of_norm_sub_lt hdiff
   rw [circleWindingNumber_one] at ha_wind
   have hnonconst : ∃ t₁ t₂ : UnitAddCircle, a t₁ ≠ a t₂ := by
     refine ⟨(0 : ℝ), ((1 / 2 : ℝ) : UnitAddCircle), ?_⟩
     intro heq
-    have h0 : fourier (T := 1) 1 ((0 : ℝ) : UnitAddCircle) = 1 := by
-      rw [QuotientAddGroup.mk_zero, fourier_eval_zero]
-    have hhalf : fourier (T := 1) 1 ((1 / 2 : ℝ) : UnitAddCircle) = -1 := by
-      rw [fourier_one_coe_apply]
-      have harg : 2 * Real.pi * (1 / 2 : ℝ) / 1 = Real.pi := by ring
-      rw [harg, Real.cos_pi, Real.sin_pi]
-      norm_num
-    simp only [a, ContinuousMap.add_apply, ContinuousMap.one_apply, ContinuousMap.smul_apply,
+    have h0 : AddCircle.fourier (T := 1) 1 ((0 : ℝ) : UnitAddCircle) = 1 := by
+      rw [QuotientAddGroup.mk_zero, AddCircle.fourier_eval_zero]
+    have hhalf : AddCircle.fourier (T := 1) 1 ((1 / 2 : ℝ) : UnitAddCircle) = -1 := by
+      rw [fourier_coe_half_period one_ne_zero 1, zpow_one]
+    simp only [a, add_apply, one_apply, smul_apply,
       h0, hhalf, smul_eq_mul] at heq
     norm_num at heq
   exact ⟨a, hnonconst, ha_ne, ha_wind, isFredholm_continuousToeplitz_iff.mpr ha_ne,
@@ -881,18 +884,15 @@ theorem exists_continuousToeplitz_not_isFredholm :
         ¬ IsCompactOperator (continuousToeplitz a) ∧
         ¬ (continuousToeplitz a).IsFredholm ∧
         (0 : ℂ) ∈ spectrum ℂ (continuousToeplitz a) := by
-  let a : C(UnitAddCircle, ℂ) := 1 - fourier (T := 1) 1
+  let a : C(UnitAddCircle, ℂ) := 1 - AddCircle.fourier (T := 1) 1
   have ha_zero : a ((0 : ℝ) : UnitAddCircle) = 0 := by simp [a, QuotientAddGroup.mk_zero]
   have ha_ne : a ≠ 0 := by
     intro h0
     have heval : a ((1 / 2 : ℝ) : UnitAddCircle) = 0 :=
       congrArg (fun f : C(UnitAddCircle, ℂ) ↦ f ((1 / 2 : ℝ) : UnitAddCircle)) h0
-    have hhalf : fourier (T := 1) 1 ((1 / 2 : ℝ) : UnitAddCircle) = -1 := by
-      rw [fourier_one_coe_apply]
-      have harg : 2 * Real.pi * (1 / 2 : ℝ) / 1 = Real.pi := by ring
-      rw [harg, Real.cos_pi, Real.sin_pi]
-      norm_num
-    simp only [a, ContinuousMap.sub_apply, ContinuousMap.one_apply, hhalf] at heval
+    have hhalf : AddCircle.fourier (T := 1) 1 ((1 / 2 : ℝ) : UnitAddCircle) = -1 := by
+      rw [fourier_coe_half_period one_ne_zero 1, zpow_one]
+    simp only [a, sub_apply, one_apply, hhalf] at heval
     norm_num at heval
   have hnotF : ¬ (continuousToeplitz a).IsFredholm := by
     rw [isFredholm_continuousToeplitz_iff]

@@ -28,6 +28,11 @@ with uniform Weierstrass $M$-test convergence on compact balls and the Gamma-rat
 * `Complex.hasSum_norlundDigamma`, `Complex.digamma_add_sub_digamma_eq_tsum`,
   `Complex.analyticHarmonic_add_sub_analyticHarmonic_eq_tsum`: Nörlund's digamma difference series
   identity and its Gamma-ratio harmonic formulation.
+
+## References
+
+* Kunle Adegoke, Robert Frontczak, *Series associated with a forgotten identity of N\"orlund*,
+  arXiv:2410.22343 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

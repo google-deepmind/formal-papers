@@ -87,6 +87,11 @@ compact intervals `[0, b]` (and `[a, b]`):
 * `Matrix.discontinuousDiagIndicatorPath`, `Matrix.isBoundedIntegrableOn_discontinuousDiag`,
   `Matrix.not_continuousOn_discontinuousDiag`, `Matrix.det_dysonSeriesLeft_discontinuousDiag`,
   `Matrix.nonCommutingUpperPath`, `Matrix.dysonSeriesLeft_nonCommutingUpperPath_ne_exp_integral`.
+
+## References
+
+* Yimin Yan, *The General Solutions of Linear ODE and Riccati Equation*, arXiv:1006.4804 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -66,6 +66,11 @@ extending Mathlib's `DependsOn`, `MeasureTheory.Measure.pi`,
 - `Function.exists_nontrivial_essentialCoords`,
   `ProbabilityTheory.exists_nontrivial_coordConflictGraph_and_markov`: domain-authentic positive
   and negative witnesses on `Fin 3 → Bool`, `Fin 4 → Bool`, and `Bool × Bool`.
+
+## References
+
+* Alexander Barvinok, *Computing the probability of intersection*, arXiv:2507.10329 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,7 +347,7 @@ theorem coordSlice_apply (p : ι → Prop) [DecidablePred p] (u : Π j : {j // p
 /-- If `f` depends on `S`, then any `p`-slice `coordSlice p u f` depends on `{j // j.1 ∈ S}`. -/
 theorem dependsOn_coordSlice {p : ι → Prop} [DecidablePred p] {S : Set ι}
     (u : Π j : {j // p j}, α j) {f : (Π i, α i) → β} (hf : DependsOn f S) :
-    DependsOn (coordSlice p u f) {j : {j // ¬ p j} | j.1 ∈ S} := by
+    DependsOn (coordSlice p u f) {j : {j // ¬ p j} | j.val ∈ S} := by
   intro y₁ y₂ hagree
   refine hf fun i hiS ↦ ?_
   by_cases hi : p i
@@ -353,7 +358,7 @@ theorem dependsOn_coordSlice {p : ι → Prop} [DecidablePred p] {S : Set ι}
 theorem essentialCoords_coordSlice_subset {p : ι → Prop} [DecidablePred p]
     (u : Π j : {j // p j}, α j) (f : (Π i, α i) → β) {j : {j // ¬ p j}}
     (hj : j ∈ essentialCoords (coordSlice p u f)) :
-    j.1 ∈ essentialCoords f := by
+    j.val ∈ essentialCoords f := by
   obtain ⟨y₁, y₂, hagree, hne⟩ := mem_essentialCoords_iff.mp hj
   refine mem_essentialCoords_iff.mpr
     ⟨(Equiv.piEquivPiSubtypeProd p α).symm (u, y₁),
@@ -370,7 +375,7 @@ theorem essentialCoordFinset_coordSlice_card_le [Fintype ι] (p : ι → Prop) [
     (essentialCoordFinset (coordSlice p u f)).card ≤ (essentialCoordFinset f).card := by
   classical
   have hinj : ∀ a ∈ essentialCoordFinset (coordSlice p u f),
-      ∀ b ∈ essentialCoordFinset (coordSlice p u f), a.1 = b.1 → a = b :=
+      ∀ b ∈ essentialCoordFinset (coordSlice p u f), a.val = b.val → a = b :=
     fun _ _ _ _ hab ↦ Subtype.ext hab
   have himg : (essentialCoordFinset (coordSlice p u f)).image Subtype.val ⊆
       essentialCoordFinset f := by
@@ -390,7 +395,7 @@ theorem essentialCoordFinset_coordSlice_card_lt_of_not_disjoint [Fintype ι] (p 
   classical
   obtain ⟨j₀, hj₀f, hj₀p⟩ := Set.not_disjoint_iff.mp hmeet
   have hinj : ∀ a ∈ essentialCoordFinset (coordSlice p u f),
-      ∀ b ∈ essentialCoordFinset (coordSlice p u f), a.1 = b.1 → a = b :=
+      ∀ b ∈ essentialCoordFinset (coordSlice p u f), a.val = b.val → a = b :=
     fun _ _ _ _ hab ↦ Subtype.ext hab
   have hssub : (essentialCoordFinset (coordSlice p u f)).image Subtype.val ⊂
       essentialCoordFinset f := by
@@ -398,7 +403,7 @@ theorem essentialCoordFinset_coordSlice_card_lt_of_not_disjoint [Fintype ι] (p 
     · refine ⟨j₀, mem_essentialCoordFinset.mpr hj₀f, ?_⟩
       intro hmem
       rcases Finset.mem_image.mp hmem with ⟨k, _, hk⟩
-      exact k.2 (hk.symm ▸ hj₀p)
+      exact k.property (hk.symm ▸ hj₀p)
     · intro i hi
       rcases Finset.mem_image.mp hi with ⟨j, hj, rfl⟩
       exact mem_essentialCoordFinset.mpr
@@ -414,8 +419,8 @@ theorem shareCoord_of_shareCoord_coordSlice {p : ι → Prop} [DecidablePred p]
     ¬ Disjoint (essentialCoords f ∩ {j | ¬ p j}) (essentialCoords g ∩ {j | ¬ p j}) := by
   obtain ⟨j, hjf, hjg⟩ := shareCoord_iff.mp h
   exact Set.not_disjoint_iff.mpr
-    ⟨j.1, ⟨essentialCoords_coordSlice_subset u₁ f hjf, j.2⟩,
-      ⟨essentialCoords_coordSlice_subset u₂ g hjg, j.2⟩⟩
+    ⟨j.val, ⟨essentialCoords_coordSlice_subset u₁ f hjf, j.property⟩,
+      ⟨essentialCoords_coordSlice_subset u₂ g hjg, j.property⟩⟩
 
 /-- Slice coordinate sharing implies ambient coordinate sharing. -/
 theorem shareCoord_of_shareCoord_coordSlice' {p : ι → Prop} [DecidablePred p]
@@ -483,14 +488,14 @@ theorem integral_measurePi_split (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinit
     {g : (Π i, α i) → E}
     (hg : Integrable (fun q : (Π j : {j // p j}, α j) × (Π j : {j // ¬ p j}, α j) ↦
       g ((MeasurableEquiv.piEquivPiSubtypeProd α p).symm q))
-      ((Measure.pi fun j : {j // p j} ↦ μ j.1).prod
-        (Measure.pi fun j : {j // ¬ p j} ↦ μ j.1))) :
+      ((Measure.pi fun j : {j // p j} ↦ μ j.val).prod
+        (Measure.pi fun j : {j // ¬ p j} ↦ μ j.val))) :
     ∫ x, g x ∂Measure.pi μ =
       ∫ u : Π j : {j // p j}, α j,
         ∫ y : Π j : {j // ¬ p j}, α j,
           g ((Equiv.piEquivPiSubtypeProd p α).symm (u, y))
-            ∂Measure.pi (fun j : {j // ¬ p j} ↦ μ j.1)
-        ∂Measure.pi (fun j : {j // p j} ↦ μ j.1) := by
+            ∂Measure.pi (fun j : {j // ¬ p j} ↦ μ j.val)
+        ∂Measure.pi (fun j : {j // p j} ↦ μ j.val) := by
   have hmp := (measurePreserving_piEquivPiSubtypeProd μ p).symm
   rw [← hmp.integral_comp']
   exact integral_prod _ hg
@@ -503,8 +508,8 @@ theorem lintegral_measurePi_split (μ : ∀ i, Measure (α i)) [∀ i, SigmaFini
       ∫⁻ u : Π j : {j // p j}, α j,
         ∫⁻ y : Π j : {j // ¬ p j}, α j,
           g ((Equiv.piEquivPiSubtypeProd p α).symm (u, y))
-            ∂Measure.pi (fun j : {j // ¬ p j} ↦ μ j.1)
-        ∂Measure.pi (fun j : {j // p j} ↦ μ j.1) := by
+            ∂Measure.pi (fun j : {j // ¬ p j} ↦ μ j.val)
+        ∂Measure.pi (fun j : {j // p j} ↦ μ j.val) := by
   have hmp := (measurePreserving_piEquivPiSubtypeProd μ p).symm
   rw [← hmp.lintegral_comp_emb
     (MeasurableEquiv.piEquivPiSubtypeProd α p).symm.measurableEmbedding]
@@ -517,9 +522,9 @@ theorem measure_measurePi_split (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite
     (p : ι → Prop) [DecidablePred p] {A : Set (Π i, α i)} (hA : MeasurableSet A) :
     Measure.pi μ A =
       ∫⁻ u : Π j : {j // p j}, α j,
-        Measure.pi (fun j : {j // ¬ p j} ↦ μ j.1)
+        Measure.pi (fun j : {j // ¬ p j} ↦ μ j.val)
           {y | (Equiv.piEquivPiSubtypeProd p α).symm (u, y) ∈ A}
-        ∂Measure.pi (fun j : {j // p j} ↦ μ j.1) := by
+        ∂Measure.pi (fun j : {j // p j} ↦ μ j.val) := by
   have hmp := (measurePreserving_piEquivPiSubtypeProd μ p).symm
   have hpre : MeasurableSet ((MeasurableEquiv.piEquivPiSubtypeProd α p).symm ⁻¹' A) :=
     hA.preimage (MeasurableEquiv.piEquivPiSubtypeProd α p).symm.measurable
@@ -532,11 +537,11 @@ theorem measureReal_measurePi_split (μ : ∀ i, Measure (α i)) [∀ i, IsFinit
     (p : ι → Prop) [DecidablePred p] {A : Set (Π i, α i)} (hA : MeasurableSet A) :
     (Measure.pi μ).real A =
       ∫ u : Π j : {j // p j}, α j,
-        (Measure.pi (fun j : {j // ¬ p j} ↦ μ j.1)).real
+        (Measure.pi (fun j : {j // ¬ p j} ↦ μ j.val)).real
           {y | (Equiv.piEquivPiSubtypeProd p α).symm (u, y) ∈ A}
-        ∂Measure.pi (fun j : {j // p j} ↦ μ j.1) := by
-  let μ₁ := Measure.pi (fun j : {j // p j} ↦ μ j.1)
-  let μ₂ := Measure.pi (fun j : {j // ¬ p j} ↦ μ j.1)
+        ∂Measure.pi (fun j : {j // p j} ↦ μ j.val) := by
+  let μ₁ := Measure.pi (fun j : {j // p j} ↦ μ j.val)
+  let μ₂ := Measure.pi (fun j : {j // ¬ p j} ↦ μ j.val)
   have hA' : MeasurableSet ((MeasurableEquiv.piEquivPiSubtypeProd α p).symm ⁻¹' A) :=
     hA.preimage (MeasurableEquiv.piEquivPiSubtypeProd α p).symm.measurable
   have hm : Measurable
@@ -758,7 +763,7 @@ lemma coordLumpSignature_def (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ) 
 /-- Membership characterization for `Function.coordLumpSignature`. -/
 @[simp, grind =]
 theorem mem_coordLumpSignature {F : ∀ k, (Π i, α i) → δ k} {I : Finset κ} {j : ι} {i : κ} :
-    i ∈ (coordLumpSignature F I j).1 ↔ i ∈ I ∧ j ∈ essentialCoords (F i) := by
+    i ∈ (coordLumpSignature F I j).val ↔ i ∈ I ∧ j ∈ essentialCoords (F i) := by
   rw [coordLumpSignature_def]
   exact @Finset.mem_filter κ (fun k ↦ j ∈ essentialCoords (F k)) (Classical.decPred _) I i
 
@@ -767,8 +772,8 @@ theorem mem_coordLumpSignature {F : ∀ k, (Π i, α i) → δ k} {I : Finset κ
 `¬ p`-coordinates stay single (uniformly universe-lifted via `PUnit.{u_ι + 1}`). -/
 @[reducible] def coordLumpFiber (α : ι → Type u_α) (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ)
     (p : ι → Prop) : ↥I.powerset ⊕ {j : ι // ¬ p j} → Type (max u_ι u_α)
-  | .inl S => Π j : {j : {j : ι // p j} // coordLumpSignature F I j.1 = S}, α j.1.1
-  | .inr j => PUnit.{u_ι + 1} → α j.1
+  | .inl S => Π j : {j : {j : ι // p j} // coordLumpSignature F I j.val = S}, α j.val.val
+  | .inr j => PUnit.{u_ι + 1} → α j.val
 
 /-- Equivalence regrouping `Π j : ι, α j` into the lumped product
 `Π c : ↥I.powerset ⊕ {j : ι // ¬ p j}, coordLumpFiber α F I p c`. -/
@@ -776,8 +781,8 @@ noncomputable def coordLumpEquiv (α : ι → Type u_α) (F : ∀ k, (Π i, α i
     (p : ι → Prop) [DecidablePred p] :
     (Π j : ι, α j) ≃ Π c : ↥I.powerset ⊕ {j : ι // ¬ p j}, coordLumpFiber α F I p c where
   toFun x c := match c with
-    | .inl _ => fun j ↦ x j.1.1
-    | .inr j => fun _ ↦ x j.1
+    | .inl _ => fun j ↦ x j.val.val
+    | .inr j => fun _ ↦ x j.val
   invFun y j :=
     if hp : p j then y (.inl (coordLumpSignature F I j)) ⟨⟨j, hp⟩, rfl⟩
     else y (.inr ⟨j, hp⟩) PUnit.unit
@@ -792,20 +797,20 @@ noncomputable def coordLumpEquiv (α : ι → Type u_α) (F : ∀ k, (Π i, α i
       cases hj
       rfl
     · funext _
-      simp [j.2]
+      simp [j.property]
 
 /-- Forward evaluation of `Function.coordLumpEquiv` on a lumped bucket `.inl S`. -/
 @[simp, grind =]
 theorem coordLumpEquiv_apply_inl (α : ι → Type u_α) (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ)
     (p : ι → Prop) [DecidablePred p] (x : Π j : ι, α j) (S : ↥I.powerset) :
     coordLumpEquiv α F I p x (.inl S) =
-      fun j : {j : {j : ι // p j} // coordLumpSignature F I j.1 = S} ↦ x j.1.1 := rfl
+      fun j : {j : {j : ι // p j} // coordLumpSignature F I j.val = S} ↦ x j.val.val := rfl
 
 /-- Forward evaluation of `Function.coordLumpEquiv` on an unlumped coordinate `.inr j`. -/
 @[simp, grind =]
 theorem coordLumpEquiv_apply_inr (α : ι → Type u_α) (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ)
     (p : ι → Prop) [DecidablePred p] (x : Π j : ι, α j) (j : {j : ι // ¬ p j}) :
-    coordLumpEquiv α F I p x (.inr j) = fun _ ↦ x j.1 := rfl
+    coordLumpEquiv α F I p x (.inr j) = fun _ ↦ x j.val := rfl
 
 /-- Inverse evaluation of `Function.coordLumpEquiv` at a coordinate satisfying `p`. -/
 @[simp, grind =]
@@ -860,7 +865,7 @@ private lemma exists_essentialCoord_of_mem_essentialCoords_coordLump [Finite ι]
     (hc : c ∈ essentialCoords (fun y ↦ F k ((coordLumpEquiv α F I p).symm y))) :
     match c with
     | .inl S => ∃ j : ι, p j ∧ coordLumpSignature F I j = S ∧ j ∈ essentialCoords (F k)
-    | .inr j => j.1 ∈ essentialCoords (F k) := by
+    | .inr j => j.val ∈ essentialCoords (F k) := by
   obtain ⟨y₁, y₂, hagree, hne⟩ := mem_essentialCoords_iff.mp hc
   rcases c with S | j
   · by_contra hall
@@ -906,11 +911,11 @@ theorem essentialCoordFinset_coordLump_le [Fintype ι] (F : ∀ k, (Π i, α i) 
     | .inr j =>
       have hc' : Sum.inr j ∈ essentialCoords (fun y ↦ F k ((coordLumpEquiv α F I p).symm y)) :=
         mem_essentialCoordFinset.mp hc
-      ⟨j.1, mem_essentialCoordFinset.mpr
+      ⟨j.val, mem_essentialCoordFinset.mpr
         (exists_essentialCoord_of_mem_essentialCoords_coordLump F I p hc')⟩
   have hlift_inj : Function.Injective lift := by
     rintro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ heq
-    have hval : (lift ⟨c₁, hc₁⟩).1 = (lift ⟨c₂, hc₂⟩).1 := congrArg Subtype.val heq
+    have hval : (lift ⟨c₁, hc₁⟩).val = (lift ⟨c₂, hc₂⟩).val := congrArg Subtype.val heq
     rcases c₁ with S₁ | j₁ <;> rcases c₂ with S₂ | j₂
     · have hspec₁ := Classical.choose_spec
         (exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (k := k)
@@ -934,15 +939,15 @@ theorem essentialCoordFinset_coordLump_le [Fintype ι] (F : ∀ k, (Π i, α i) 
           (c := .inl S₁) (mem_essentialCoordFinset.mp hc₁))
       have hval' : Classical.choose
           (exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (k := k)
-            (c := .inl S₁) (mem_essentialCoordFinset.mp hc₁)) = j₂.1 := hval
-      exact False.elim (j₂.2 (hval' ▸ hspec₁.1))
+            (c := .inl S₁) (mem_essentialCoordFinset.mp hc₁)) = j₂.val := hval
+      exact False.elim (j₂.property (hval' ▸ hspec₁.1))
     · have hspec₂ := Classical.choose_spec
         (exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (k := k)
           (c := .inl S₂) (mem_essentialCoordFinset.mp hc₂))
-      have hval' : j₁.1 = Classical.choose
+      have hval' : j₁.val = Classical.choose
           (exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (k := k)
             (c := .inl S₂) (mem_essentialCoordFinset.mp hc₂)) := hval
-      exact False.elim (j₁.2 (hval'.symm ▸ hspec₂.1))
+      exact False.elim (j₁.property (hval'.symm ▸ hspec₂.1))
     · have hj : j₁ = j₂ := Subtype.ext hval
       subst hj
       rfl
@@ -968,15 +973,15 @@ theorem mem_essentialCoords_coordLump_of_mem (F : ∀ k, (Π i, α i) → δ k) 
       exact hiS.symm.trans (congrArg (coordLumpSignature F I) hij)
     · funext _
       simp only [coordLumpEquiv_apply_inr]
-      exact hagree i.1 fun hij ↦ i.2 (hij ▸ hpj)
+      exact hagree i.val fun hij ↦ i.property (hij ▸ hpj)
   · simp only [hpj, ↓reduceDIte] at hc
     rcases c with S | i
     · funext ⟨⟨i, hpi⟩, _⟩
       exact hagree i fun hij ↦ hpj (hij.symm ▸ hpi)
-    · have hi : i.1 ≠ j := fun hij ↦ hc (congrArg Sum.inr (Subtype.ext hij))
+    · have hi : i.val ≠ j := fun hij ↦ hc (congrArg Sum.inr (Subtype.ext hij))
       funext _
       simp only [coordLumpEquiv_apply_inr]
-      exact hagree i.1 hi
+      exact hagree i.val hi
 
 /-- Coordinate sharing between maps implies coordinate sharing between their lumped pull-backs. -/
 theorem shareCoord_coordLump_of_shareCoord (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ)
@@ -1002,16 +1007,16 @@ theorem shareCoord_coordLump_iff_of_mem [Finite ι] (F : ∀ k, (Π i, α i) →
     obtain ⟨j₂, _, hS₂, hj₂⟩ :=
       exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inl S) hc₂
     rcases hmem with hk₁ | hk₂
-    · have hk₁S : k₁ ∈ (coordLumpSignature F I j₂).1 := by
+    · have hk₁S : k₁ ∈ (coordLumpSignature F I j₂).val := by
         rw [hS₂, ← hS₁]
         exact mem_coordLumpSignature.mpr ⟨hk₁, hj₁⟩
       exact shareCoord_iff.mpr ⟨j₂, (mem_coordLumpSignature.mp hk₁S).2, hj₂⟩
-    · have hk₂S : k₂ ∈ (coordLumpSignature F I j₁).1 := by
+    · have hk₂S : k₂ ∈ (coordLumpSignature F I j₁).val := by
         rw [hS₁, ← hS₂]
         exact mem_coordLumpSignature.mpr ⟨hk₂, hj₂⟩
       exact shareCoord_iff.mpr ⟨j₁, hj₁, (mem_coordLumpSignature.mp hk₂S).2⟩
   · exact shareCoord_iff.mpr
-      ⟨j.1, exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₁,
+      ⟨j.val, exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₁,
         exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₂⟩
 
 /-- Lumping the essential coordinates of `F k₀` along a finset `I` containing all conflict
@@ -1033,7 +1038,7 @@ theorem coordConflictGraph_coordLump [Finite ι] (F : ∀ k, (Π i, α i) → δ
       · obtain ⟨j₂, hpj₂, _, hj₂⟩ :=
           exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inl S) hc₂
         exact hI k₂ hne.symm (shareCoord_iff.mpr ⟨j₂, (hp j₂).mp hpj₂, hj₂⟩)
-      · exact False.elim (j.2 ((hp j.1).mpr
+      · exact False.elim (j.property ((hp j.val).mpr
           (exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₁)))
     exact (shareCoord_coordLump_iff_of_mem F I p (Or.inr hk₂I)).mp hshare
   · obtain ⟨c, hc₁, hc₂⟩ := shareCoord_iff.mp hshare
@@ -1043,14 +1048,14 @@ theorem coordConflictGraph_coordLump [Finite ι] (F : ∀ k, (Π i, α i) → δ
       have hk₁I : k₁ ∈ I := hI k₁ hk₁ (shareCoord_iff.mpr ⟨j₁, (hp j₁).mp hpj₁, hj₁⟩)
       exact (shareCoord_coordLump_iff_of_mem F I p (Or.inl hk₁I)).mp hshare
     · exact shareCoord_iff.mpr
-        ⟨j.1, exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₁,
+        ⟨j.val, exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₁,
           exists_essentialCoord_of_mem_essentialCoords_coordLump F I p (c := .inr j) hc₂⟩
 
 @[instance_reducible]
 private noncomputable def fintypeCoordLumpSubfiber [Fintype ι]
     (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ) (p : ι → Prop) (S : ↥I.powerset) :
-    Fintype {j : {j : ι // p j} // coordLumpSignature F I j.1 = S} :=
-  @Subtype.fintype {j : ι // p j} (fun j ↦ coordLumpSignature F I j.1 = S)
+    Fintype {j : {j : ι // p j} // coordLumpSignature F I j.val = S} :=
+  @Subtype.fintype {j : ι // p j} (fun j ↦ coordLumpSignature F I j.val = S)
     (Classical.decPred _) (@Subtype.fintype ι p (Classical.decPred _) _)
 
 /-- Product measurable space on `Function.coordLumpFiber`. -/
@@ -1085,23 +1090,23 @@ noncomputable def coordLumpMeasure [Fintype ι] [∀ i, MeasurableSpace (α i)]
     (μ : ∀ i, Measure (α i)) :
     ∀ c : ↥I.powerset ⊕ {j : ι // ¬ p j}, Measure (Function.coordLumpFiber α F I p c)
   | .inl S =>
-      @Measure.pi {j : {j : ι // p j} // Function.coordLumpSignature F I j.1 = S}
-        (fun j ↦ α j.1.1) (Function.fintypeCoordLumpSubfiber F I p S) _
-        (fun j ↦ μ j.1.1)
-  | .inr j => Measure.pi fun _ : PUnit.{u_ι + 1} ↦ μ j.1
+      @Measure.pi {j : {j : ι // p j} // Function.coordLumpSignature F I j.val = S}
+        (fun j ↦ α j.val.val) (Function.fintypeCoordLumpSubfiber F I p S) _
+        (fun j ↦ μ j.val.val)
+  | .inr j => Measure.pi fun _ : PUnit.{u_ι + 1} ↦ μ j.val
 
 private theorem coordLumpMeasure_inl [Fintype ι] [∀ i, MeasurableSpace (α i)]
     (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ) (p : ι → Prop)
     (μ : ∀ i, Measure (α i)) (S : ↥I.powerset) :
     coordLumpMeasure F I p μ (.inl S) =
-      @Measure.pi {j : {j : ι // p j} // Function.coordLumpSignature F I j.1 = S}
-        (fun j ↦ α j.1.1) (Function.fintypeCoordLumpSubfiber F I p S) _
-        (fun j ↦ μ j.1.1) := rfl
+      @Measure.pi {j : {j : ι // p j} // Function.coordLumpSignature F I j.val = S}
+        (fun j ↦ α j.val.val) (Function.fintypeCoordLumpSubfiber F I p S) _
+        (fun j ↦ μ j.val.val) := rfl
 
 private theorem coordLumpMeasure_inr [Fintype ι] [∀ i, MeasurableSpace (α i)]
     (F : ∀ k, (Π i, α i) → δ k) (I : Finset κ) (p : ι → Prop)
     (μ : ∀ i, Measure (α i)) (j : {j : ι // ¬ p j}) :
-    coordLumpMeasure F I p μ (.inr j) = Measure.pi (fun _ : PUnit.{u_ι + 1} ↦ μ j.1) := rfl
+    coordLumpMeasure F I p μ (.inr j) = Measure.pi (fun _ : PUnit.{u_ι + 1} ↦ μ j.val) := rfl
 
 /-- Probability measure instance on `MeasureTheory.coordLumpMeasure`. -/
 noncomputable instance instIsProbabilityMeasureCoordLumpMeasure [Fintype ι]
@@ -1138,8 +1143,8 @@ noncomputable instance instSigmaFiniteCoordLumpMeasure [Fintype ι]
   measurable_toFun := by
     refine measurable_pi_iff.mpr fun c ↦ ?_
     rcases c with S | j
-    · exact measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.1.1
-    · exact measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply j.1
+    · exact measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.val.val
+    · exact measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply j.val
   measurable_invFun := by
     refine measurable_pi_iff.mpr fun j ↦ ?_
     by_cases hp : p j
@@ -1152,7 +1157,7 @@ noncomputable instance instSigmaFiniteCoordLumpMeasure [Fintype ι]
       rw [hfn]
       exact (measurable_pi_apply (⟨⟨j, hp⟩, rfl⟩ :
         {j' : {j' : ι // p j'} //
-          Function.coordLumpSignature F I j'.1 = Function.coordLumpSignature F I j})).comp
+          Function.coordLumpSignature F I j'.val = Function.coordLumpSignature F I j})).comp
         (measurable_pi_apply (Sum.inl (Function.coordLumpSignature F I j)))
     · have hfn : (fun y : Π c : ↥I.powerset ⊕ {j : ι // ¬ p j},
           Function.coordLumpFiber α F I p c ↦
@@ -1188,38 +1193,38 @@ theorem measurePreserving_coordLumpMeasurableEquiv [Fintype ι] [∀ i, Measurab
   have hsf_inr : ∀ j : {j : ι // ¬ p j}, SigmaFinite (coordLumpMeasure F I p μ (.inr j)) :=
     fun j ↦ instSigmaFiniteCoordLumpMeasure F I p μ (.inr j)
   have hsplit : MeasurePreserving (MeasurableEquiv.piEquivPiSubtypeProd α p) (Measure.pi μ)
-      ((Measure.pi fun j : {j : ι // p j} ↦ μ j.1).prod
-        (Measure.pi fun j : {j : ι // ¬ p j} ↦ μ j.1)) :=
+      ((Measure.pi fun j : {j : ι // p j} ↦ μ j.val).prod
+        (Measure.pi fun j : {j : ι // ¬ p j} ↦ μ j.val)) :=
     measurePreserving_piEquivPiSubtypeProd μ p
-  let fsig : {j : ι // p j} → ↥I.powerset := fun j ↦ Function.coordLumpSignature F I j.1
+  let fsig : {j : ι // p j} → ↥I.powerset := fun j ↦ Function.coordLumpSignature F I j.val
   have hfib : MeasurePreserving
-      (fun (u : Π j : {j : ι // p j}, α j.1) (S : ↥I.powerset)
-        (j : {j : {j : ι // p j} // fsig j = S}) ↦ u j.1)
-      (Measure.pi fun j : {j : ι // p j} ↦ μ j.1)
+      (fun (u : Π j : {j : ι // p j}, α j.val) (S : ↥I.powerset)
+        (j : {j : {j : ι // p j} // fsig j = S}) ↦ u j.val)
+      (Measure.pi fun j : {j : ι // p j} ↦ μ j.val)
       (Measure.pi fun S : ↥I.powerset ↦ coordLumpMeasure F I p μ (.inl S)) := by
-    refine TauCeti.measurePreserving_pi_fiberwise fsig (fun j ↦ μ j.1)
+    refine TauCeti.measurePreserving_pi_fiberwise fsig (fun j ↦ μ j.val)
       (fun S : ↥I.powerset ↦ coordLumpMeasure F I p μ (.inl S))
       (g := fun _ u ↦ u) fun S ↦ ?_
     refine ⟨measurable_id, ?_⟩
-    rw [show (fun (u : Π j : {j : {j : ι // p j} // fsig j = S}, α j.1.1) ↦ u) = id from rfl,
+    rw [show (fun (u : Π j : {j : {j : ι // p j} // fsig j = S}, α j.val.val) ↦ u) = id from rfl,
       Measure.map_id]
     simp only [coordLumpMeasure_inl]
     congr 1
     exact Subsingleton.elim _ _
   have hright : MeasurePreserving
-      (fun (v : Π j : {j : ι // ¬ p j}, α j.1) (j : {j : ι // ¬ p j}) (_ : PUnit.{u_ι + 1}) ↦
+      (fun (v : Π j : {j : ι // ¬ p j}, α j.val) (j : {j : ι // ¬ p j}) (_ : PUnit.{u_ι + 1}) ↦
         v j)
-      (Measure.pi fun j : {j : ι // ¬ p j} ↦ μ j.1)
+      (Measure.pi fun j : {j : ι // ¬ p j} ↦ μ j.val)
       (Measure.pi fun j : {j : ι // ¬ p j} ↦ coordLumpMeasure F I p μ (.inr j)) := by
-    refine measurePreserving_pi (fun j : {j : ι // ¬ p j} ↦ μ j.1)
+    refine measurePreserving_pi (fun j : {j : ι // ¬ p j} ↦ μ j.val)
       (fun j : {j : ι // ¬ p j} ↦ coordLumpMeasure F I p μ (.inr j))
-      (f := fun (j : {j : ι // ¬ p j}) (a : α j.1) (_ : PUnit.{u_ι + 1}) ↦ a) fun j ↦ ?_
-    have hm : Measurable (fun (a : α j.1) (_ : PUnit.{u_ι + 1}) ↦ a) :=
+      (f := fun (j : {j : ι // ¬ p j}) (a : α j.val) (_ : PUnit.{u_ι + 1}) ↦ a) fun j ↦ ?_
+    have hm : Measurable (fun (a : α j.val) (_ : PUnit.{u_ι + 1}) ↦ a) :=
       measurable_pi_iff.mpr fun _ ↦ measurable_id
     refine ⟨hm, ?_⟩
     rw [coordLumpMeasure_inr]
     refine (Measure.pi_eq fun s hs ↦ ?_).symm
-    have hpre : (fun (a : α j.1) (_ : PUnit.{u_ι + 1}) ↦ a) ⁻¹' (Set.univ.pi s) =
+    have hpre : (fun (a : α j.val) (_ : PUnit.{u_ι + 1}) ↦ a) ⁻¹' (Set.univ.pi s) =
         s PUnit.unit := by
       ext a
       simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left]
@@ -1236,9 +1241,9 @@ theorem measurePreserving_coordLumpMeasurableEquiv [Fintype ι] [∀ i, Measurab
   have hcomp := hsum.comp (hprod.comp hsplit)
   have hfun : ⇑(MeasurableEquiv.sumPiEquivProdPi (Function.coordLumpFiber α F I p)).symm ∘
       (Prod.map
-        (fun (u : Π j : {j : ι // p j}, α j.1) (S : ↥I.powerset)
-          (j : {j : {j : ι // p j} // fsig j = S}) ↦ u j.1)
-        (fun (v : Π j : {j : ι // ¬ p j}, α j.1) (j : {j : ι // ¬ p j}) (_ : PUnit.{u_ι + 1}) ↦
+        (fun (u : Π j : {j : ι // p j}, α j.val) (S : ↥I.powerset)
+          (j : {j : {j : ι // p j} // fsig j = S}) ↦ u j.val)
+        (fun (v : Π j : {j : ι // ¬ p j}, α j.val) (j : {j : ι // ¬ p j}) (_ : PUnit.{u_ι + 1}) ↦
           v j) ∘
       ⇑(MeasurableEquiv.piEquivPiSubtypeProd α p)) =
       ⇑(coordLumpMeasurableEquiv α F I p) := by
@@ -1268,7 +1273,7 @@ theorem exists_nontrivial_essentialCoords :
       shareCoord (F 0) (F 1) ∧ ¬ shareCoord (F 0) (F 2) ∧
       (coordConflictGraph F).Adj 0 1 ∧ ¬ (coordConflictGraph F).Adj 0 2 ∧
       let I : Finset (Fin 3) := {1}
-      let p : Fin 4 → Prop := fun j ↦ j.1 < 3
+      let p : Fin 4 → Prop := fun j ↦ j.val < 3
       (essentialCoordFinset (fun y ↦ F 0 ((coordLumpEquiv (fun _ ↦ Bool) F I p).symm y))).card ≤
         2 ∧
       coordConflictGraph (fun k y ↦ F k ((coordLumpEquiv (fun _ ↦ Bool) F I p).symm y)) =
@@ -1334,17 +1339,17 @@ theorem exists_nontrivial_essentialCoords :
     · exact absurd rfl hi
     · exact Finset.mem_singleton_self 1
     · exact absurd hsi hnot02
-  have hp : ∀ j : Fin 4, j.1 < 3 ↔ j ∈ essentialCoords (F 0) := by
+  have hp : ∀ j : Fin 4, j.val < 3 ↔ j ∈ essentialCoords (F 0) := by
     intro j
     rw [← mem_essentialCoordFinset, h0_eq]
     fin_cases j <;> simp
-  have hdep0 : DependsOn (F 0) {j : Fin 4 | j.1 < 3} :=
+  have hdep0 : DependsOn (F 0) {j : Fin 4 | j.val < 3} :=
     (dependsOn_essentialCoords (F 0)).mono fun j hj ↦ (hp j).mpr hj
   refine ⟨by rw [h0_eq]; decide, by rw [h1_eq]; decide, by rw [h2_eq]; decide, hshare01, hnot02,
     ⟨by decide, hshare01⟩, fun h ↦ hnot02 h.2, ?_, ?_⟩
-  · exact (essentialCoordFinset_coordLump_card_le F {1} (fun j : Fin 4 ↦ j.1 < 3) (k := 0)
+  · exact (essentialCoordFinset_coordLump_card_le F {1} (fun j : Fin 4 ↦ j.val < 3) (k := 0)
       hdep0).trans (by rw [Finset.card_singleton]; norm_num)
-  · exact coordConflictGraph_coordLump F (k₀ := 0) {1} (fun j : Fin 4 ↦ j.1 < 3) hp hI
+  · exact coordConflictGraph_coordLump F (k₀ := 0) {1} (fun j : Fin 4 ↦ j.val < 3) hp hI
 
 end Witnesses
 

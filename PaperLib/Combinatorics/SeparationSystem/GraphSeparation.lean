@@ -41,6 +41,11 @@ bounded-order structural submodularity, Robertson–Seymour graph $k$-tangles
   `SimpleGraph.Iso.image_orientedSepIso_cliqueTangle`,
   `SimpleGraph.isTangle_cliqueTangle`, `SimpleGraph.distinguishesTangles_cliqueTangle_of_subset`,
   `SimpleGraph.distinguishes_orientedSep_cliqueTangle_of_subset`.
+
+## References
+
+* Christian Elbracht, Jay Lilian Kneip, *A canonical tree-of-tangles theorem for structurally
+  submodular separation systems*, arXiv:2009.02091 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ def IsSeparation.toOrientedSep {A B : Set V} (h : G.IsSeparation A B) : G.Orient
 def orientedSepEquivIsSeparation (G : SimpleGraph V) :
     G.OrientedSep ≃ {p : Set V × Set V // G.IsSeparation p.1 p.2} where
   toFun s := ⟨s.toProd, s.isSeparation⟩
-  invFun p := OrientedSep.fromProd p.2
+  invFun p := OrientedSep.fromProd p.property
   left_inv _ := OrientedSep.ext rfl rfl
   right_inv _ := Subtype.ext (Prod.ext rfl rfl)
 
@@ -145,7 +150,7 @@ def orientedSepEquivIsSeparation (G : SimpleGraph V) :
 
 @[simp] theorem orientedSepEquivIsSeparation_symm_apply {G : SimpleGraph V}
     (p : {p : Set V × Set V // G.IsSeparation p.1 p.2}) :
-    (G.orientedSepEquivIsSeparation.symm p).toProd = p.1 :=
+    (G.orientedSepEquivIsSeparation.symm p).toProd = p.val :=
   Prod.ext rfl rfl
 
 /-- Every vertex of `G` belongs to `s.fst` or `s.snd`. -/

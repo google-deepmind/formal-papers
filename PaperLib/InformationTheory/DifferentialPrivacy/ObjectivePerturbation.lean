@@ -5,7 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.Matrix.PosDef
 public import PaperLib.Analysis.Calculus.GlobalInverse.Basic
 public import PaperLib.Analysis.Convex.LegendreHessian
@@ -80,6 +81,8 @@ All results are proved unconditionally under standard Lean axioms.
 * C. Dwork and A. Roth, *The Algorithmic Foundations of Differential Privacy*, Foundations and
   Trends in Theoretical Computer Science **9** (2014), no. 3–4, 211–407,
   `doi:10.1561/0400000042`.
+* T. Tony Cai, Abhinav Chakraborty, Yichen Wang, *Optimal Differentially Private Ranking from
+  Pairwise Comparisons*, arXiv:2507.09388 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -625,7 +628,7 @@ theorem det_add_smul_vecMulVec_le {A : Matrix ι ι ℝ} (hA : A.PosSemidef) {γ
   have hdet : (P + c • Matrix.vecMulVec u u).det = P.det * (1 + c * (u ⬝ᵥ (P⁻¹ *ᵥ u))) := by
     rw [show c • Matrix.vecMulVec u u = Matrix.vecMulVec (c • u) u by
         ext i j; simp [Matrix.vecMulVec_apply, mul_assoc],
-      Matrix.det_add_vecMulVec hP.isUnit (c • u) u, Matrix.mulVec_smul, dotProduct_smul,
+      Matrix.det_add_vecMulVec_eq_mul hP.isUnit (c • u) u, Matrix.mulVec_smul, dotProduct_smul,
       smul_eq_mul]
   have hB : 0 ≤ B := (Finset.sum_nonneg fun i _ ↦ sq_nonneg (u i)).trans hu
   have h1 := mul_le_mul_of_nonneg_left ((dotProduct_add_smul_inv_mulVec_le hA hγ u).2.trans
@@ -684,7 +687,7 @@ theorem det_add_sum_rankOne_finset_le {κ : Type*} (s : Finset κ) {A : Matrix �
   have hfac_nn : 0 ≤ 1 + κ₂ * B / γ := by positivity
   have hexp_le : 1 + κ₂ * B / γ ≤ Real.exp (κ₂ * B / γ) := by
     linarith only [Real.add_one_le_exp (κ₂ * B / γ)]
-  exact (pow_le_pow_left₀ hfac_nn hexp_le s.card).trans_eq (by rw [← Real.exp_nat_mul]; ring_nf)
+  exact (pow_le_pow_left₀ hfac_nn hexp_le s.card).trans_eq (by rw [← Real.exp_natCast_mul]; ring_nf)
 
 /-- Rank-$k$ symmetric PSD matrix determinant ratio bound on `Fin k`. -/
 theorem det_add_sum_rankOne_le {A : Matrix ι ι ℝ} (hA : A.PosSemidef) {γ κ₂ B : ℝ} (hγ : 0 < γ)

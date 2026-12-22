@@ -69,6 +69,8 @@ This module extends `PaperLib.Computability.RegularSequence.Basic` and
 - J.-P. Allouche and J. Shallit, *Automatic Sequences: Theory, Applications, Generalizations*,
   Cambridge University Press, Cambridge, 2003, Chapter 16, `doi:10.1017/cbo9780511546563`,
   ISBN 978-0-521-82332-6.
+* Bartosz Sobolewski, Maciej Ulas, *Values of binary partition function represented by a sum of
+  three squares*, arXiv:2211.16622 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -161,19 +163,19 @@ theorem IsKRegular.isAutomatic_of_finite_range [NeZero k] (ha : IsKRegular ℤ k
     intro s hs n
     obtain ⟨e, r, _, rfl⟩ := mem_kernel.mp (hSk hs)
     exact Set.mem_range_self _
-  let ev : ℕ → (S → M) := fun n s ↦ s.1 n
+  let ev : ℕ → (S → M) := fun n s ↦ s.val n
   have hev_sub : Set.range ev ⊆ {g : S → M | ∀ s : S, g s ∈ Set.range a} := by
     rintro _ ⟨n, rfl⟩ s
-    exact hval s.1 s.2 n
+    exact hval s.val s.property n
   have hev_fin : (Set.range ev).Finite := (Set.Finite.pi' fun _ ↦ hrange).subset hev_sub
   have : Fintype (Set.range ev) := hev_fin.fintype
-  let pick : Set.range ev → ℕ := fun g ↦ Classical.choose g.2
+  let pick : Set.range ev → ℕ := fun g ↦ Classical.choose g.property
   let I : Finset ℕ := Finset.univ.image pick
   have hI : ∀ n : ℕ, ∃ i ∈ I, ∀ s ∈ S, s n = s i := by
     intro n
     let g : Set.range ev := ⟨ev n, Set.mem_range_self n⟩
     refine ⟨pick g, Finset.mem_image_of_mem pick (Finset.mem_univ g), fun s hs ↦ ?_⟩
-    have hg : ev (pick g) = ev n := Classical.choose_spec g.2
+    have hg : ev (pick g) = ev n := Classical.choose_spec g.property
     exact (congrFun hg ⟨s, hs⟩).symm
   let A : Submodule ℤ (ℕ → M) :=
     { carrier := {b | ∀ n m : ℕ, (∀ s ∈ S, s n = s m) → b n = b m}
@@ -184,7 +186,7 @@ theorem IsKRegular.isAutomatic_of_finite_range [NeZero k] (ha : IsKRegular ℤ k
         congrArg (c • ·) (hb n m hnm) }
   have hSA : Submodule.span ℤ (S : Set (ℕ → M)) ≤ A :=
     Submodule.span_le.mpr fun s hs n m hnm ↦ hnm s hs
-  let res : (ℕ → M) → (I → M) := fun b i ↦ b i.1
+  let res : (ℕ → M) → (I → M) := fun b i ↦ b i.val
   have hinj : (kernel k a).InjOn res := by
     intro b₁ hb₁ b₂ hb₂ hres
     have hb₁A : b₁ ∈ A := hSA (hSspan ▸ Submodule.subset_span hb₁)
@@ -338,7 +340,7 @@ theorem IsKRegular.comp_mul_add_of_isNoetherianRing {a : ℕ → M} (ha : IsKReg
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp
   · let L : Fin (m + c) → (ℕ → M) →ₗ[R] (ℕ → M) := fun j ↦
-      { toFun := fun b n ↦ b (m * n + j.1)
+      { toFun := fun b n ↦ b (m * n + j.val)
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     let P := Submodule.span R (kernel k a)

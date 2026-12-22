@@ -51,6 +51,11 @@ cancellation and noncommutative/matrix multiplication under standard Lean axioms
   `Matrix.frobenius_mul_perturbation_le`, `Matrix.frobenius_rel_mul_perturbation_le`.
 - `NumericalAnalysis.cancellationRatio_large_offset_witness`,
   `Matrix.frobenius_rel_mul_perturbation_witness`.
+
+## References
+
+* Xinye Chen, *Automated Numerical Stability Analysis of Deep Learning Operators*,
+  arXiv:2607.25494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

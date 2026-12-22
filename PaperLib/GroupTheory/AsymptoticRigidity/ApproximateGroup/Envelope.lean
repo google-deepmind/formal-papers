@@ -348,7 +348,7 @@ namespace CosetNilprogression
 instance instNormalEnvelopeNormalPart {r : ℕ} (D : CosetNilprogression G r) :
     D.envelopeNormalPart.Normal where
   conj_mem n hn g :=
-    (Subgroup.mem_normalizer_iff.mp (D.envelopeSubgroup_le_normalizer g.2) (n : G)).mp hn
+    (Subgroup.mem_normalizer_iff.mp (D.envelopeSubgroup_le_normalizer g.property) (n : G)).mp hn
 
 end CosetNilprogression
 
@@ -359,13 +359,13 @@ theorem CosetNilprogression.finitePart_le_envelopeSubgroup {r : ℕ} (D : CosetN
   let h' : Subgroup.normalizer (D.finitePart : Set G) := ⟨h, Subgroup.le_normalizer hh⟩
   have h1 : D.finitePart.normalizerQuotientMk h' = 1 :=
     (D.finitePart.normalizerQuotientMk_eq_one_iff h').mpr hh
-  exact D.mem_envelopeSubgroup_iff.mpr ⟨h'.2, h1 ▸ one_mem _⟩
+  exact D.mem_envelopeSubgroup_iff.mpr ⟨h'.property, h1 ▸ one_mem _⟩
 
 /-- Every ambient generator `D.ambientGen i` belongs to `D.envelopeSubgroup`. -/
 theorem CosetNilprogression.ambientGen_mem_envelopeSubgroup {r : ℕ} (D : CosetNilprogression G r)
     (i : Fin r) : D.ambientGen i ∈ D.envelopeSubgroup :=
   D.mem_envelopeSubgroup_iff.mpr
-    ⟨(D.normalizerGen i).2, D.quotientProgression.gen_mem_subgroup i⟩
+    ⟨(D.normalizerGen i).property, D.quotientProgression.gen_mem_subgroup i⟩
 
 /-- The ambient carrier `D.carrier` is contained in `D.envelopeSubgroup`. -/
 theorem CosetNilprogression.carrier_subset_envelopeSubgroup {r : ℕ} (D : CosetNilprogression G r) :
@@ -419,28 +419,29 @@ def CosetNilprogression.envelopeQuotientHom {r : ℕ} (D : CosetNilprogression G
     D.envelopeSubgroup →* D.quotientProgression.subgroup :=
   (D.finitePart.normalizerQuotientMk.comp
     (Subgroup.inclusion D.envelopeSubgroup_le_normalizer)).codRestrict
-    D.quotientProgression.subgroup fun g ↦ (D.mem_envelopeSubgroup_iff.mp g.2).2
+    D.quotientProgression.subgroup fun g ↦ (D.mem_envelopeSubgroup_iff.mp g.property).2
 
 /-- Unfolding identity for `Group.CosetNilprogression.envelopeQuotientHom`. -/
 theorem CosetNilprogression.envelopeQuotientHom_def {r : ℕ} (D : CosetNilprogression G r) :
     D.envelopeQuotientHom =
       (D.finitePart.normalizerQuotientMk.comp
         (Subgroup.inclusion D.envelopeSubgroup_le_normalizer)).codRestrict
-        D.quotientProgression.subgroup (fun g ↦ (D.mem_envelopeSubgroup_iff.mp g.2).2) := rfl
+        D.quotientProgression.subgroup (fun g ↦ (D.mem_envelopeSubgroup_iff.mp g.property).2) := rfl
 
 /-- Evaluation of `Group.CosetNilprogression.envelopeQuotientHom` as a coset in
 `D.finitePart.normalizerQuotient`. -/
 @[simp, grind =] theorem CosetNilprogression.coe_envelopeQuotientHom_apply {r : ℕ}
     (D : CosetNilprogression G r) (g : D.envelopeSubgroup) :
     (D.envelopeQuotientHom g : D.finitePart.normalizerQuotient) =
-      D.finitePart.normalizerQuotientMk ⟨(g : G), D.envelopeSubgroup_le_normalizer g.2⟩ := rfl
+      D.finitePart.normalizerQuotientMk ⟨(g : G), D.envelopeSubgroup_le_normalizer g.property⟩ :=
+          rfl
 
 /-- `Group.CosetNilprogression.envelopeQuotientHom` is surjective. -/
 theorem CosetNilprogression.envelopeQuotientHom_surjective {r : ℕ} (D : CosetNilprogression G r) :
     Function.Surjective D.envelopeQuotientHom := by
   rintro ⟨q, hq⟩
   obtain ⟨x, rfl⟩ := D.finitePart.normalizerQuotientMk_surjective q
-  exact ⟨⟨(x : G), D.mem_envelopeSubgroup_iff.mpr ⟨x.2, hq⟩⟩, rfl⟩
+  exact ⟨⟨(x : G), D.mem_envelopeSubgroup_iff.mpr ⟨x.property, hq⟩⟩, rfl⟩
 
 /-- The kernel of `Group.CosetNilprogression.envelopeQuotientHom` is
 `Group.CosetNilprogression.envelopeNormalPart`. -/
@@ -529,7 +530,7 @@ private lemma CosetNilprogression.closure_quotientGen_eq_top {r : ℕ}
   intro q _
   have hmem : φ q ∈ (Subgroup.closure S₀).map φ := by
     rw [MonoidHom.map_closure, himg, ← Nilprogression.subgroup_def]
-    exact (D.envelopeQuotientEquiv q).2
+    exact (D.envelopeQuotientEquiv q).property
   rcases hmem with ⟨q', hq', hqq'⟩
   exact hinj hqq' ▸ hq'
 

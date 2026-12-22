@@ -217,7 +217,7 @@ private lemma coordinateDeriv_singleton_adjSlice
       push_cast
       ring
   have hchar_cont : Continuous (fun z : CoordinateSpace n ↦ (𝐞 (-⟪z, θ⟫) : ℂ)) :=
-    (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg).subtype_val
+    (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg).subtypeVal
   have hint1 : Integrable (fun z ↦
       (-(2 * π * Complex.I)) •
         ((𝐞 (-⟪z, θ⟫) : ℂ) • ((z j * φ z) • a.coefficient (z + c, ξ - s • θ)))) := by

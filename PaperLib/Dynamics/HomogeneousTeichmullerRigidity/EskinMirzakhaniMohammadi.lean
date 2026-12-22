@@ -94,7 +94,7 @@ private lemma continuousSMul_unitAreaLocus (g : ℕ) {m : ℕ} (κ : Fin m → �
   have _ : ContinuousSMul SL(2, ℝ) X := hS.periodManifold.continuousSMul_sl2
   let _ : MulAction SL(2, ℝ) (unitAreaLocus A) :=
     unitAreaSpecialLinearAct A hS.periodManifold.area_sl2_invariant
-  exact ⟨(continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).subtype_mk _⟩
+  exact ⟨(continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
 
 private lemma locallyCompactSpace_unitAreaLocus (g : ℕ) {m : ℕ} (κ : Fin m → ℕ) {X : Type*}
     [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
@@ -443,7 +443,7 @@ private lemma exists_measure_eq_of_ae_integral_eq_metric {Y : Type*} [MetricSpac
   let C : Set (Set Y) := Set.range fam
   have hC_open : ∀ U ∈ C, IsOpen U := by
     rintro _ ⟨F, rfl⟩
-    exact isOpen_biInter_finset fun U _ ↦ hB_basis.isOpen U.2
+    exact isOpen_biInter_finset fun U _ ↦ hB_basis.isOpen U.property
   have hC_pi : IsPiSystem C := by
     rintro _ ⟨F₁, rfl⟩ _ ⟨F₂, rfl⟩ _
     classical
@@ -660,10 +660,11 @@ theorem eskinMirzakhani_measureClassification (g : ℕ) {m : ℕ} (κ : Fin m �
           abs_parabolicOrbitAverage_smul_geodesic_sub_le zero_lt_one hT τ ψ x
       exact sub_eq_zero.mp (abs_eq_zero.mp (tendsto_nhds_unique hlim_sub hlim_zero))
     have hf_inv (p : upperParabolicSubgroup) (x : unitAreaLocus A) : f (p • x) = f x := by
-      have hp : p.1.1 1 0 = 0 ∧ 0 < p.1.1 0 0 := mem_upperParabolicSubgroup_iff.mp p.2
-      have hfac : (p : SL(2, ℝ)) = sl2Geodesic (Real.log (p.1.1 0 0)) *
-          sl2UpperHorocycle ((p.1.1 0 0)⁻¹ * p.1.1 0 1) := by
-        rw [eq_sl2Geodesic_mul_sl2UpperHorocycle_iff p.2]
+      have hp : p.val.val 1 0 = 0 ∧ 0 < p.val.val 0 0 :=
+          mem_upperParabolicSubgroup_iff.mp p.property
+      have hfac : (p : SL(2, ℝ)) = sl2Geodesic (Real.log (p.val.val 0 0)) *
+          sl2UpperHorocycle ((p.val.val 0 0)⁻¹ * p.val.val 0 1) := by
+        rw [eq_sl2Geodesic_mul_sl2UpperHorocycle_iff p.property]
         exact ⟨Real.exp_log hp.2, by rw [Real.exp_log hp.2, mul_inv_cancel_left₀ hp.2.ne']⟩
       change f ((p : SL(2, ℝ)) • x) = f x
       rw [hfac, mul_smul, hf_g, hf_u]
@@ -729,7 +730,7 @@ theorem eskinMirzakhaniMohammadi_orbitClosure (g : ℕ) {m : ℕ} (κ : Fin m �
   have hPeq : closure (MulAction.orbit upperParabolicSubgroup x) =
       closure (MulAction.orbit SL(2, ℝ) x) := by
     refine Subset.antisymm ?_ ?_
-    · exact closure_mono fun _ ⟨p, hp⟩ ↦ ⟨p.1, hp⟩
+    · exact closure_mono fun _ ⟨p, hp⟩ ↦ ⟨p.val, hp⟩
     · rw [← hν_supp]
       refine closure_minimal ?_ hsub.2.1
       rintro _ ⟨h, rfl⟩
@@ -833,7 +834,7 @@ theorem eskinMirzakhaniMohammadi_rigidity_corollaries :
         ⟨fun p s hs ↦ by
           have hp : Measurable (fun y : unitAreaLocus A ↦ (p : SL(2, ℝ)) • y) :=
             (continuous_const_smul (p : SL(2, ℝ))).measurable
-          have hmap_s := congrArg (fun μ : Measure (unitAreaLocus A) ↦ μ s) (hmap p.1 p.2)
+          have hmap_s := congrArg (fun μ : Measure (unitAreaLocus A) ↦ μ s) (hmap p.val p.property)
           rw [Measure.map_apply hp hs] at hmap_s
           exact hmap_s⟩
       have hP_erg : ErgodicSMul upperParabolicSubgroup (unitAreaLocus A) ν :=

@@ -585,7 +585,7 @@ theorem trapezoidHorocycleArc_pos (r₁ r₂ l₁₂ : ℝ) : 0 < trapezoidHoroc
 theorem exp_neg_lt_trapezoidHorocycleArc (r₁ r₂ l₁₂ : ℝ) :
     Real.exp (-r₁) < trapezoidHorocycleArc r₁ r₂ l₁₂ := by
   refine (sq_lt_sq₀ (Real.exp_pos _).le (trapezoidHorocycleArc_pos r₁ r₂ l₁₂).le).mp ?_
-  rw [sq_trapezoidHorocycleArc, trapezoidHorocycleArcSq_def, ← Real.exp_nat_mul,
+  rw [sq_trapezoidHorocycleArc, trapezoidHorocycleArcSq_def, ← Real.exp_natCast_mul,
     show (2 : ℕ) * (-r₁) = -2 * r₁ by push_cast; ring]
   linarith [Real.exp_pos (r₂ - r₁ - l₁₂)]
 
@@ -604,7 +604,8 @@ theorem sinh_half_semiIdealLowerEdge (r₁ r₂ l₁₂ : ℝ) :
   have h := Real.cosh_two_mul (semiIdealLowerEdge r₁ r₂ l₁₂ / 2)
   rw [mul_div_cancel₀ _ two_ne_zero] at h
   refine (sq_eq_sq₀ hpos.le (Real.exp_pos _).le).mp ?_
-  rw [← Real.exp_nat_mul, show (2 : ℕ) * ((l₁₂ - r₁ - r₂) / 2) = l₁₂ - r₁ - r₂ by push_cast; ring]
+  rw [← Real.exp_natCast_mul, show (2 : ℕ) * ((l₁₂ - r₁ - r₂) / 2) =
+      l₁₂ - r₁ - r₂ by push_cast; ring]
   linarith [cosh_semiIdealLowerEdge r₁ r₂ l₁₂,
     Real.cosh_sq_sub_sinh_sq (semiIdealLowerEdge r₁ r₂ l₁₂ / 2)]
 
@@ -630,7 +631,7 @@ theorem cosh_eq_one_add_two_div_sinh_sq_of_tanh_half {a₁₂ ρ₁₂ : ℝ} (h
 theorem cosh_semiIdealLowerEdge_eq_one_add_two_div_sinh_sq (r₁ r₂ l₁₂ : ℝ) :
     Real.cosh (semiIdealLowerEdge r₁ r₂ l₁₂) =
       1 + 2 / Real.sinh (semiIdealMinDist r₁ r₂ l₁₂) ^ 2 := by
-  rw [cosh_semiIdealLowerEdge, sinh_semiIdealMinDist, ← Real.exp_nat_mul,
+  rw [cosh_semiIdealLowerEdge, sinh_semiIdealMinDist, ← Real.exp_natCast_mul,
     show (2 : ℕ) * ((r₁ + r₂ - l₁₂) / 2) = -(l₁₂ - r₁ - r₂) by push_cast; ring, Real.exp_neg,
     div_inv_eq_mul]
 
@@ -642,12 +643,12 @@ theorem tanh_half_semiIdealLowerEdge (r₁ r₂ l₁₂ : ℝ) :
   have hch_sq : Real.cosh (semiIdealLowerEdge r₁ r₂ l₁₂ / 2) ^ 2 =
       1 + Real.exp (l₁₂ - r₁ - r₂) := by
     have h := Real.cosh_sq_sub_sinh_sq (semiIdealLowerEdge r₁ r₂ l₁₂ / 2)
-    rw [hsh, ← Real.exp_nat_mul,
+    rw [hsh, ← Real.exp_natCast_mul,
       show (2 : ℕ) * ((l₁₂ - r₁ - r₂) / 2) = l₁₂ - r₁ - r₂ by push_cast; ring] at h
     linarith
   have hρ_sq : Real.cosh (semiIdealMinDist r₁ r₂ l₁₂) ^ 2 = 1 + Real.exp (r₁ + r₂ - l₁₂) := by
     have h := Real.cosh_sq_sub_sinh_sq (semiIdealMinDist r₁ r₂ l₁₂)
-    rw [sinh_semiIdealMinDist, ← Real.exp_nat_mul,
+    rw [sinh_semiIdealMinDist, ← Real.exp_natCast_mul,
       show (2 : ℕ) * ((r₁ + r₂ - l₁₂) / 2) = r₁ + r₂ - l₁₂ by push_cast; ring] at h
     linarith
   have hpos₁ : 0 ≤ Real.tanh (semiIdealLowerEdge r₁ r₂ l₁₂ / 2) := by
@@ -655,7 +656,7 @@ theorem tanh_half_semiIdealLowerEdge (r₁ r₂ l₁₂ : ℝ) :
     exact div_nonneg (Real.sinh_pos_iff.mpr (half_pos (semiIdealLowerEdge_pos r₁ r₂ l₁₂))).le
       (Real.cosh_pos _).le
   refine (sq_eq_sq₀ hpos₁ (inv_pos.mpr (Real.cosh_pos _)).le).mp ?_
-  rw [Real.tanh_eq_sinh_div_cosh, div_pow, inv_pow, hsh, hch_sq, hρ_sq, ← Real.exp_nat_mul,
+  rw [Real.tanh_eq_sinh_div_cosh, div_pow, inv_pow, hsh, hch_sq, hρ_sq, ← Real.exp_natCast_mul,
     show (2 : ℕ) * ((l₁₂ - r₁ - r₂) / 2) = l₁₂ - r₁ - r₂ by push_cast; ring,
     show r₁ + r₂ - l₁₂ = -(l₁₂ - r₁ - r₂) by ring, Real.exp_neg]
   field_simp [(Real.exp_pos (l₁₂ - r₁ - r₂)).ne']; ring
@@ -698,7 +699,7 @@ theorem existsUnique_semiIdealTrapezoid_params (r₁ r₂ l₁₂ : ℝ) :
     have hsinh_sq : Real.sinh ρ ^ 2 = Real.exp ((r₁ + r₂ - l₁₂) / 2) ^ 2 := by
       have hprod : Real.exp (r₁ + r₂) = Real.sinh ρ ^ 2 * Real.exp l₁₂ := by
         rw [Real.exp_add, hr₁, hr₂, ← hsum, Real.exp_add]; ring
-      rw [← Real.exp_nat_mul, show (2 : ℕ) * ((r₁ + r₂ - l₁₂) / 2) = (r₁ + r₂) - l₁₂ by
+      rw [← Real.exp_natCast_mul, show (2 : ℕ) * ((r₁ + r₂ - l₁₂) / 2) = (r₁ + r₂) - l₁₂ by
         push_cast; ring, Real.exp_sub]
       field_simp [(Real.exp_pos l₁₂).ne']; linarith
     have hρ_eq : ρ = semiIdealMinDist r₁ r₂ l₁₂ := by

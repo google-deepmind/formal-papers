@@ -41,6 +41,11 @@ and extended-distance / factor-burning lower bounds for strong products `G ⊠ H
 - `SimpleGraph.exists_nontrivial_isRoundBurningSeq_and_not`,
   `SimpleGraph.exists_nontrivial_isRoundBurningSeq_pathGraph_four`,
   `SimpleGraph.burningNumber_pathGraph_three_strongProd_completeGraph_two`
+
+## References
+
+* Aida Abiad, Pax Mallee, *Propagation processes on (hyper)graphs: where zero forcing and
+  burning meet*, arXiv:2602.13149 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

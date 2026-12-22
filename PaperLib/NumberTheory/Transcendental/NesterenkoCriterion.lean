@@ -696,7 +696,7 @@ theorem nesterenko_finrank_span_ge_of_rpow {N : ℕ} (θ : Fin N → ℝ) {α β
       calc |(p n i : ℝ)|
           = (|(p n i : ℝ)| ^ (1 / (n : ℝ))) ^ n := hpow_eq.symm
         _ ≤ (exp (log β + ε)) ^ n := pow_le_pow_left₀ (by positivity) hn_le n
-        _ = exp ((log β + ε) * (n : ℝ)) := by rw [← exp_nat_mul, mul_comm]
+        _ = exp ((log β + ε) * (n : ℝ)) := by rw [← exp_natCast_mul, mul_comm]
 
 /-- Sharpness witness for Nesterenko's criterion on $\mathrm{Fin}\,2$: for $\theta = (1, \sqrt{2})$,
 $\alpha = 3 - 2\sqrt{2} \in (0, 1)$, and $\beta = 3 + 2\sqrt{2} > 1$, the Pell powers

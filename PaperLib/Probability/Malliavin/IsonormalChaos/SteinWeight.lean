@@ -48,6 +48,11 @@ under standard Lean axioms.
   `ProbabilityTheory.exists_isonormalSteinWeight_and_chaos_two_witness`: Hilbert-space
   Nourdin–Peccati `1`-Wasserstein and Kolmogorov normal approximation bounds and first- and
   second-chaos non-vacuity witnesses.
+
+## References
+
+* Marius Butzek, Peter Eichelsbacher, *Non-uniform Berry--Esseen bounds for Gaussian, Poisson
+  and Rademacher processes*, arXiv:2409.09439 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ instance instCompleteSpaceIsonormalCenteredDerivRange {W : H →ₗ[ℝ] (Ω →
 
 private noncomputable def isonormalInvDerivFun {W : H →ₗ[ℝ] (Ω → ℝ)} {P : Measure Ω}
     (hW : IsIsonormalProcess W P) (u : isonormalCenteredDerivRange hW) : Lp ℝ 2 P :=
-  ((mem_isonormalCenteredDerivRange_iff hW).mp u.2).choose
+  ((mem_isonormalCenteredDerivRange_iff hW).mp u.property).choose
 
 omit [CompleteSpace H] in
 private lemma isonormalInvDerivFun_spec {W : H →ₗ[ℝ] (Ω → ℝ)} {P : Measure Ω}
@@ -210,7 +215,7 @@ private lemma isonormalInvDerivFun_spec {W : H →ₗ[ℝ] (Ω → ℝ)} {P : Me
     InIsonormalSobolev W P (isonormalInvDerivFun hW u) ∧
       (∫ ω, isonormalInvDerivFun hW u ω ∂P = 0) ∧
       isonormalDeriv W P (isonormalInvDerivFun hW u) = (u : Lp H 2 P) :=
-  ((mem_isonormalCenteredDerivRange_iff hW).mp u.2).choose_spec
+  ((mem_isonormalCenteredDerivRange_iff hW).mp u.property).choose_spec
 
 /-- Bounded inverse Malliavin gradient `D₀⁻¹ : isonormalCenteredDerivRange hW →L[ℝ] Lp ℝ 2 P` of
 operator norm at most `1` guaranteed by the Gaussian Poincaré inequality. -/
@@ -384,7 +389,7 @@ theorem isonormalNegDerivPseudoInvOU_of_mem_isonormalWienerChaos
   let u_rhs : isonormalCenteredDerivRange hW := ⟨(q : ℝ)⁻¹ • isonormalDeriv W P F, hmem_rhs⟩
   suffices hu : u_lhs = u_rhs from congrArg Subtype.val hu
   refine ext_inner_left ℝ fun v ↦ ?_
-  obtain ⟨G, hG, hmG, hDG⟩ := v.2
+  obtain ⟨G, hG, hmG, hDG⟩ := v.property
   have h1 : inner ℝ v u_lhs = inner ℝ (v : Lp H 2 P) (isonormalNegDerivPseudoInvOU hW F) := rfl
   have h2 : inner ℝ v u_rhs = inner ℝ (v : Lp H 2 P) ((q : ℝ)⁻¹ • isonormalDeriv W P F) := rfl
   rw [h1, L2.inner_def, ← hDG, inner_isonormalDeriv_isonormalNegDerivPseudoInvOU hW hG hmF,
@@ -489,7 +494,8 @@ theorem memLp_isonormalSteinWeight_two_of_mem_isonormalWienerChaos
     (hF : F ∈ isonormalWienerChaos W P q) (hF4 : InIsonormalSobolevFour W P F) :
     MemLp (isonormalSteinWeight hW F) 2 P := by
   have hsq : MemLp (fun ω ↦ ‖isonormalDeriv W P F ω‖ ^ 2) 2 P := by
-    have hrpow := (inIsonormalSobolevFour_iff.mp hF4).2.2.norm_rpow_div 2
+    have hrpow := (inIsonormalSobolevFour_iff.mp hF4).2.2.norm_rpow_div (q := 2)
+      (Or.inl (by norm_num)) (by norm_num)
     have hp : ((4 : ℝ≥0∞) / 2) = 2 := by
       rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num,
         ENNReal.mul_div_cancel_right (by norm_num) (by norm_num)]
@@ -906,7 +912,7 @@ theorem exists_isonormalSteinWeight_and_chaos_two_witness :
       rw [show (2 : ℕ) = 1 + 1 from rfl, hermite_succ, hermite_one, derivative_X]; ring
     have hWh8 : MemLp (W h) 8 P := hW.memLp h (by norm_num)
     have hsq4 : MemLp (fun x ↦ W h x ^ 2) 4 P := by
-      have hr := hWh8.norm_rpow_div 2
+      have hr := hWh8.norm_rpow_div (q := 2) (Or.inl (by norm_num)) (by norm_num)
       have hp : ((8 : ℝ≥0∞) / 2) = 4 := by
         rw [show (8 : ℝ≥0∞) = 4 * 2 by norm_num,
           ENNReal.mul_div_cancel_right (by norm_num) (by norm_num)]

@@ -49,6 +49,11 @@ and exterior-ray uniqueness.
 - `MeasureTheory.angularVectorFourier1D_indicator_Icc_zero`,
   `MeasureTheory.exists_integrable_ae_support_Icc_angularVectorFourier1D_ne_zero`: interval
   indicator evaluation at frequency zero and `[Nontrivial E]` Banach non-vacuity witness.
+
+## References
+
+* Yannis Galanos, *Euler--Lagrange Flow Monotonicity for the Radon Transform*, arXiv:2610.39818
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

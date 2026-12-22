@@ -47,6 +47,11 @@ All results are proved using only the standard Lean axioms.
   `anticommSqZeroSpanDim A < n ^ 2 - 2 * n` when `2 ≤ A.1.rank`.
 * `LieAlgebra.SpecialLinear.rank_map_eq_one_of_sq_eq_zero`: any square-zero-preserving linear
   automorphism of `sl (Fin n) K` (`n ≥ 3`) preserves rank-one square-zero elements.
+
+## References
+
+* Shavkat Ayupov, Karimbergen Kudaybergenov, *Local automorphisms on finite-dimensional Lie and
+  Leibniz algebras*, arXiv:1803.03142 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -108,11 +113,11 @@ theorem rank_eq_one_of_sq_eq_zero_fin_three {K : Type*} [Field K]
 square-zero. -/
 def anticommSqZeroSet {K : Type*} [Field K] {n : ℕ} (A : sl (Fin n) K) :
     Set (sl (Fin n) K) :=
-  {B : sl (Fin n) K | B.1 ^ 2 = 0 ∧ (A + B).1 ^ 2 = 0}
+  {B : sl (Fin n) K | B.val ^ 2 = 0 ∧ (A + B).val ^ 2 = 0}
 
 @[simp]
 theorem mem_anticommSqZeroSet_iff {K : Type*} [Field K] {n : ℕ} (A B : sl (Fin n) K) :
-    B ∈ anticommSqZeroSet A ↔ B.1 ^ 2 = 0 ∧ (A + B).1 ^ 2 = 0 := by
+    B ∈ anticommSqZeroSet A ↔ B.val ^ 2 = 0 ∧ (A + B).val ^ 2 = 0 := by
   rfl
 
 /-- The `K`-dimension of the linear span of `anticommSqZeroSet A` in `sl (Fin n) K`. -/
@@ -127,7 +132,7 @@ theorem anticommSqZeroSpanDim_def {K : Type*} [Field K] {n : ℕ} (A : sl (Fin n
 `anticommSqZeroSpanDim`. -/
 theorem anticommSqZeroSpanDim_map_of_sq_eq_zero_iff {K : Type*} [Field K] {n : ℕ}
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hsq_iff : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 ↔ (Φ x).1 ^ 2 = 0)
+    (hsq_iff : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 ↔ (Φ x).val ^ 2 = 0)
     (A : sl (Fin n) K) :
     anticommSqZeroSpanDim (Φ A) = anticommSqZeroSpanDim A := by
   have himg : Φ '' anticommSqZeroSet A = anticommSqZeroSet (Φ A) := by
@@ -196,41 +201,41 @@ private theorem trace_basisConjAlgEquiv {K ι₁ ι₂ : Type*} [Field K] [Finty
 private noncomputable def basisConjSlEquiv {K ι₁ ι₂ : Type*} [Field K] [Fintype ι₁]
     [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] (b : Module.Basis ι₂ K (ι₁ → K)) :
     sl ι₁ K ≃ₗ[K] sl ι₂ K where
-  toFun X := ⟨basisConjAlgEquiv b X.1, by
-    change Matrix.trace (basisConjAlgEquiv b X.1) = 0
+  toFun X := ⟨basisConjAlgEquiv b X.val, by
+    change Matrix.trace (basisConjAlgEquiv b X.val) = 0
     rw [trace_basisConjAlgEquiv]
-    exact X.2⟩
-  invFun Y := ⟨(basisConjAlgEquiv b).symm Y.1, by
-    change Matrix.trace ((basisConjAlgEquiv b).symm Y.1) = 0
-    rw [← trace_basisConjAlgEquiv b ((basisConjAlgEquiv b).symm Y.1),
+    exact X.property⟩
+  invFun Y := ⟨(basisConjAlgEquiv b).symm Y.val, by
+    change Matrix.trace ((basisConjAlgEquiv b).symm Y.val) = 0
+    rw [← trace_basisConjAlgEquiv b ((basisConjAlgEquiv b).symm Y.val),
       (basisConjAlgEquiv b).apply_symm_apply]
-    exact Y.2⟩
+    exact Y.property⟩
   map_add' X Y := by
     ext : 1
-    exact map_add (basisConjAlgEquiv b) X.1 Y.1
+    exact map_add (basisConjAlgEquiv b) X.val Y.val
   map_smul' c X := by
     ext : 1
-    exact map_smul (basisConjAlgEquiv b) c X.1
+    exact map_smul (basisConjAlgEquiv b) c X.val
   left_inv X := by
     ext : 1
-    exact (basisConjAlgEquiv b).symm_apply_apply X.1
+    exact (basisConjAlgEquiv b).symm_apply_apply X.val
   right_inv Y := by
     ext : 1
-    exact (basisConjAlgEquiv b).apply_symm_apply Y.1
+    exact (basisConjAlgEquiv b).apply_symm_apply Y.val
 
 private theorem basisConjSlEquiv_sq_eq_zero_iff {K ι₁ ι₂ : Type*} [Field K] [Fintype ι₁]
     [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] (b : Module.Basis ι₂ K (ι₁ → K))
     (X : sl ι₁ K) :
-    X.1 ^ 2 = 0 ↔ (basisConjSlEquiv b X).1 ^ 2 = 0 := by
-  change X.1 ^ 2 = 0 ↔ (basisConjAlgEquiv b X.1) ^ 2 = 0
-  rw [← map_pow (basisConjAlgEquiv b) X.1 2]
+    X.val ^ 2 = 0 ↔ (basisConjSlEquiv b X).val ^ 2 = 0 := by
+  change X.val ^ 2 = 0 ↔ (basisConjAlgEquiv b X.val) ^ 2 = 0
+  rw [← map_pow (basisConjAlgEquiv b) X.val 2]
   exact ((EquivLike.injective (basisConjAlgEquiv b)).eq_iff'
     (map_zero (basisConjAlgEquiv b))).symm
 
 private theorem basisConjSlEquiv_apply {K ι₁ ι₂ : Type*} [Field K] [Fintype ι₁]
     [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] (b : Module.Basis ι₂ K (ι₁ → K))
     (X : sl ι₁ K) :
-    (basisConjSlEquiv b X).1 = LinearMap.toMatrix b b X.1.mulVecLin := by
+    (basisConjSlEquiv b X).val = LinearMap.toMatrix b b X.val.mulVecLin := by
   rfl
 
 /-! ### 4. Rank-One Lower Bound -/
@@ -269,17 +274,17 @@ private theorem trace_single_ne {K : Type*} [AddCommMonoid K] {ι : Type*}
   simp [Matrix.trace, h]
 
 private theorem rank_one_conj_single {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
-    (A : sl (Fin n) K) (hr : A.1.rank = 1) :
+    (A : sl (Fin n) K) (hr : A.val.rank = 1) :
     ∃ (b : Module.Basis (Fin n) K (Fin n → K)),
-      (basisConjSlEquiv b A).1 = Matrix.single ⟨0, by omega⟩ ⟨n - 1, by omega⟩ (1 : K) := by
+      (basisConjSlEquiv b A).val = Matrix.single ⟨0, by omega⟩ ⟨n - 1, by omega⟩ (1 : K) := by
   classical
-  obtain ⟨L, R, hLR⟩ := Matrix.exists_eq_mul_of_rank_le A.1 hr.le
+  obtain ⟨L, R, hLR⟩ := Matrix.exists_eq_mul_of_rank_le A.val hr.le
   let u : Fin n → K := fun i ↦ L i (0 : Fin 1)
   let v : Fin n → K := fun j ↦ R (0 : Fin 1) j
-  have hA_eq : A.1 = Matrix.vecMulVec u v := by
+  have hA_eq : A.val = Matrix.vecMulVec u v := by
     ext i j
     simp [hLR, Matrix.mul_apply, Matrix.vecMulVec_apply, u, v]
-  have hA_ne : A.1 ≠ 0 := by
+  have hA_ne : A.val ≠ 0 := by
     intro h0
     rw [h0, Matrix.rank_zero] at hr
     omega
@@ -294,7 +299,7 @@ private theorem rank_one_conj_single {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤
     rw [hA_eq, hv0, Matrix.vecMulVec_eq_zero]
     exact Or.inr rfl
   have hvu : v ⬝ᵥ u = 0 := by
-    have htr : Matrix.trace A.1 = 0 := A.2
+    have htr : Matrix.trace A.val = 0 := A.property
     rw [hA_eq] at htr
     simpa [Matrix.trace, Matrix.vecMulVec_apply, dotProduct, mul_comm] using htr
   obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin n, v j₀ ≠ 0 := Function.ne_iff.mp hv_ne
@@ -398,16 +403,16 @@ private theorem rank_one_conj_single {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤
   let bSum : Module.Basis (Fin (n - 1) ⊕ Unit) K (Fin n → K) :=
     (bH.prod bW).map (Submodule.prodEquivOfIsCompl H (Submodule.span K {w}) hcompl)
   let eFin : Fin (n - 1) ⊕ Unit ≃ Fin n :=
-    { toFun := Sum.elim (fun i ↦ ⟨i.1, by omega⟩) (fun _ ↦ ⟨n - 1, by omega⟩)
-      invFun := fun j ↦ if hj : j.1 < n - 1 then Sum.inl ⟨j.1, hj⟩ else Sum.inr ()
+    { toFun := Sum.elim (fun i ↦ ⟨i.val, by omega⟩) (fun _ ↦ ⟨n - 1, by omega⟩)
+      invFun := fun j ↦ if hj : j.val < n - 1 then Sum.inl ⟨j.val, hj⟩ else Sum.inr ()
       left_inv := fun x ↦ by
         rcases x with i | ⟨⟩
         · simp [i.isLt]
         · simp
       right_inv := fun j ↦ by
-        by_cases hj : j.1 < n - 1
+        by_cases hj : j.val < n - 1
         · simp [hj]
-        · have hj_eq : j.1 = n - 1 := by omega
+        · have hj_eq : j.val = n - 1 := by omega
           simp [Fin.ext_iff, hj_eq] }
   let b : Module.Basis (Fin n) K (Fin n → K) := bSum.reindex eFin
   refine ⟨b, ?_⟩
@@ -428,15 +433,15 @@ private theorem rank_one_conj_single {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤
       bW, Module.Basis.singleton_apply]
     change (1 : K) • w = w
     rw [one_smul]
-  have hb_ker : ∀ j : Fin n, j.1 < n - 1 → v ⬝ᵥ b j = 0 := by
+  have hb_ker : ∀ j : Fin n, j.val < n - 1 → v ⬝ᵥ b j = 0 := by
     intro j hj
-    have hsymm : eFin.symm j = Sum.inl ⟨j.1, hj⟩ := by
+    have hsymm : eFin.symm j = Sum.inl ⟨j.val, hj⟩ := by
       simp [eFin, hj]
     have hmem : b j ∈ H := by
       simp only [b, bSum, Module.Basis.reindex_apply, hsymm, Module.Basis.map_apply,
         Submodule.coe_prodEquivOfIsCompl', Module.Basis.prod_apply_inl_fst,
         Module.Basis.prod_apply_inl_snd, ZeroMemClass.coe_zero, add_zero]
-      exact (bH ⟨j.1, hj⟩).2
+      exact (bH ⟨j.val, hj⟩).property
     exact hmem
   have hmul_vec : ∀ x : Fin n → K, Matrix.vecMulVec u v *ᵥ x = (v ⬝ᵥ x) • u := by
     intro x
@@ -446,9 +451,9 @@ private theorem rank_one_conj_single {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤
   rw [basisConjSlEquiv_apply]
   ext i j
   rw [LinearMap.toMatrix_apply, Matrix.mulVecLin_apply, hA_eq, hmul_vec]
-  by_cases hj : j.1 < n - 1
+  by_cases hj : j.val < n - 1
   · have hdot : v ⬝ᵥ b j = 0 := hb_ker j hj
-    rw [hdot, zero_smul, map_zero, Finsupp.zero_apply]
+    rw [hdot, zero_smul, map_zero, zero_apply]
     have hj_ne : j ≠ ⟨n - 1, by omega⟩ := by
       intro h
       rw [h] at hj
@@ -489,7 +494,7 @@ private theorem single_mem_anticomm {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ 
   rw [sq, add_mul, mul_add, mul_add, ← sq, ← sq, hsqA, hsqB, hAB, hBA, add_zero, zero_add]
 
 private theorem diagTwo_mem_anticomm {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
-    (j : Fin n) (hj1 : 1 < j.1) (hje : j.1 < n - 1) :
+    (j : Fin n) (hj1 : 1 < j.val) (hje : j.val < n - 1) :
     let i₁ : Fin n := ⟨1, by omega⟩
     let M := Matrix.single i₁ i₁ (1 : K) - Matrix.single j j (1 : K) +
       Matrix.single i₁ j (1 : K) - Matrix.single j i₁ (1 : K)
@@ -501,15 +506,15 @@ private theorem diagTwo_mem_anticomm {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤
   have he0 : e ≠ i₀ := by
     intro h; have : n - 1 = 0 := congrArg Fin.val h; omega
   have hi₁j : i₁ ≠ j := by
-    intro h; have : 1 = j.1 := congrArg Fin.val h; omega
+    intro h; have : 1 = j.val := congrArg Fin.val h; omega
   have he_i₁ : e ≠ i₁ := by
     intro h; have : n - 1 = 1 := congrArg Fin.val h; omega
   have he_j : e ≠ j := by
-    intro h; have : n - 1 = j.1 := congrArg Fin.val h; omega
+    intro h; have : n - 1 = j.val := congrArg Fin.val h; omega
   have hi₁_0 : i₁ ≠ i₀ := by
     intro h; have : 1 = 0 := congrArg Fin.val h; omega
   have hj_0 : j ≠ i₀ := by
-    intro h; have : j.1 = 0 := congrArg Fin.val h; omega
+    intro h; have : j.val = 0 := congrArg Fin.val h; omega
   have htr : M.trace = 0 := by
     dsimp [M]
     rw [Matrix.trace_sub, Matrix.trace_add, Matrix.trace_sub,
@@ -543,7 +548,7 @@ private theorem diagTwo_mem_anticomm {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤
 
 private theorem rank_one_std_lower_bound {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
     (A₀ : sl (Fin n) K)
-    (hb : A₀.1 = Matrix.single ⟨0, by omega⟩ ⟨n - 1, by omega⟩ (1 : K)) :
+    (hb : A₀.val = Matrix.single ⟨0, by omega⟩ ⟨n - 1, by omega⟩ (1 : K)) :
     n ^ 2 - 2 * n ≤ anticommSqZeroSpanDim A₀ := by
   let i₀ : Fin n := ⟨0, by omega⟩
   let i₁ : Fin n := ⟨1, by omega⟩
@@ -551,92 +556,92 @@ private theorem rank_one_std_lower_bound {K : Type*} [Field K] {n : ℕ} (hn : 3
   let sOff : Finset (Fin n × Fin n) :=
     Finset.univ.filter (fun p ↦ p.1 ≠ e ∧ p.2 ≠ i₀ ∧ p.1 ≠ p.2)
   let sDiag : Finset (Fin n) :=
-    Finset.univ.filter (fun j ↦ 1 < j.1 ∧ j.1 < n - 1)
+    Finset.univ.filter (fun j ↦ 1 < j.val ∧ j.val < n - 1)
   let vOff : ↥sOff → sl (Fin n) K := fun p ↦
-    let hp := Finset.mem_filter.mp p.2
-    ⟨Matrix.single p.1.1 p.1.2 (1 : K), (single_mem_anticomm (K := K) hn p.1.1 p.1.2 hp.2.1
+    let hp := Finset.mem_filter.mp p.property
+    ⟨Matrix.single p.val.1 p.val.2 (1 : K), (single_mem_anticomm (K := K) hn p.val.1 p.val.2 hp.2.1
       hp.2.2.1 hp.2.2.2).1⟩
   let vDiag : ↥sDiag → sl (Fin n) K := fun j ↦
-    let hj := Finset.mem_filter.mp j.2
-    ⟨Matrix.single i₁ i₁ (1 : K) - Matrix.single j.1 j.1 (1 : K) +
-      Matrix.single i₁ j.1 (1 : K) - Matrix.single j.1 i₁ (1 : K),
-     (diagTwo_mem_anticomm (K := K) hn j.1 hj.2.1 hj.2.2).1⟩
+    let hj := Finset.mem_filter.mp j.property
+    ⟨Matrix.single i₁ i₁ (1 : K) - Matrix.single j.val j.val (1 : K) +
+      Matrix.single i₁ j.val (1 : K) - Matrix.single j.val i₁ (1 : K),
+     (diagTwo_mem_anticomm (K := K) hn j.val hj.2.1 hj.2.2).1⟩
   let v : ↥sOff ⊕ ↥sDiag → sl (Fin n) K := Sum.elim vOff vDiag
   have hv_mem : ∀ x, v x ∈ anticommSqZeroSet A₀ := by
     intro x
     rw [mem_anticommSqZeroSet_iff]
     rcases x with p | j
-    · have hp := (Finset.mem_filter.mp p.2).2
-      have h := single_mem_anticomm (K := K) hn p.1.1 p.1.2 hp.1 hp.2.1 hp.2.2
+    · have hp := (Finset.mem_filter.mp p.property).2
+      have h := single_mem_anticomm (K := K) hn p.val.1 p.val.2 hp.1 hp.2.1 hp.2.2
       refine ⟨h.2.1, ?_⟩
-      change (A₀.1 + (vOff p).1) ^ 2 = 0
+      change (A₀.val + (vOff p).val) ^ 2 = 0
       dsimp [vOff]
       rw [hb]
       exact h.2.2
-    · have hj := (Finset.mem_filter.mp j.2).2
-      have h := diagTwo_mem_anticomm (K := K) hn j.1 hj.1 hj.2
+    · have hj := (Finset.mem_filter.mp j.property).2
+      have h := diagTwo_mem_anticomm (K := K) hn j.val hj.1 hj.2
       refine ⟨h.2.1, ?_⟩
-      change (A₀.1 + (vDiag j).1) ^ 2 = 0
+      change (A₀.val + (vDiag j).val) ^ 2 = 0
       dsimp [vDiag]
       rw [hb]
       exact h.2.2
   have hv_indep : LinearIndependent K v := by
     rw [Fintype.linearIndependent_iff]
     intro c hc x
-    have hc_mat : ∑ y : ↥sOff ⊕ ↥sDiag, c y • (v y).1 = 0 := by
+    have hc_mat : ∑ y : ↥sOff ⊕ ↥sDiag, c y • (v y).val = 0 := by
       have := congrArg Subtype.val hc
       simpa using this
     rw [Fintype.sum_sum_type] at hc_mat
     have hcDiag : ∀ k : ↥sDiag, c (Sum.inr k) = 0 := by
       intro k
-      have hk := (Finset.mem_filter.mp k.2).2
-      have hent := congrArg (fun M : Matrix (Fin n) (Fin n) K ↦ M k.1 k.1) hc_mat
+      have hk := (Finset.mem_filter.mp k.property).2
+      have hent := congrArg (fun M : Matrix (Fin n) (Fin n) K ↦ M k.val k.val) hc_mat
       simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
         Matrix.zero_apply] at hent
-      have h1 : ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).1 k.1 k.1 = 0 := by
+      have h1 : ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).val k.val k.val = 0 := by
         refine Finset.sum_eq_zero fun p _ ↦ ?_
-        have hp := (Finset.mem_filter.mp p.2).2
+        have hp := (Finset.mem_filter.mp p.property).2
         simp only [vOff, Matrix.single_apply]
         split_ifs with h
         · exact (hp.2.2 (h.1.trans h.2.symm)).elim
         · exact mul_zero _
-      have h2 : ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).1 k.1 k.1 = -c (Sum.inr k) := by
+      have h2 : ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).val k.val k.val = -c (Sum.inr k) := by
         rw [Finset.sum_eq_single k]
-        · have hik : i₁ ≠ k.1 := by
-            intro h; have : 1 = k.1.1 := congrArg Fin.val h; omega
+        · have hik : i₁ ≠ k.val := by
+            intro h; have : 1 = k.val.val := congrArg Fin.val h; omega
           simp [vDiag, hik]
         · intro j _ hjk
-          have hik : i₁ ≠ k.1 := by
-            intro h; have : 1 = k.1.1 := congrArg Fin.val h; omega
-          have hjk' : j.1 ≠ k.1 := fun h ↦ hjk (Subtype.ext h)
+          have hik : i₁ ≠ k.val := by
+            intro h; have : 1 = k.val.val := congrArg Fin.val h; omega
+          have hjk' : j.val ≠ k.val := fun h ↦ hjk (Subtype.ext h)
           simp [vDiag, hik, hjk']
         · intro hk_abs
           exact (hk_abs (Finset.mem_univ k)).elim
-      change ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).1 k.1 k.1 +
-        ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).1 k.1 k.1 = 0 at hent
+      change ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).val k.val k.val +
+        ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).val k.val k.val = 0 at hent
       rw [h1, h2, zero_add, neg_eq_zero] at hent
       exact hent
     have hcOff : ∀ q : ↥sOff, c (Sum.inl q) = 0 := by
       intro q
-      have hent := congrArg (fun M : Matrix (Fin n) (Fin n) K ↦ M q.1.1 q.1.2) hc_mat
+      have hent := congrArg (fun M : Matrix (Fin n) (Fin n) K ↦ M q.val.1 q.val.2) hc_mat
       simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
         Matrix.zero_apply] at hent
-      have h2 : ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).1 q.1.1 q.1.2 = 0 := by
+      have h2 : ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).val q.val.1 q.val.2 = 0 := by
         refine Finset.sum_eq_zero fun j _ ↦ ?_
         rw [hcDiag j, zero_mul]
-      have h1 : ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).1 q.1.1 q.1.2 = c (Sum.inl q) := by
+      have h1 : ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).val q.val.1 q.val.2 = c (Sum.inl q) := by
         rw [Finset.sum_eq_single q]
         · simp [vOff]
         · intro p _ hpq
-          have hp_ne : p.1 ≠ q.1 := fun h ↦ hpq (Subtype.ext h)
+          have hp_ne : p.val ≠ q.val := fun h ↦ hpq (Subtype.ext h)
           simp only [vOff, Matrix.single_apply]
           split_ifs with h
           · exact (hp_ne (Prod.ext h.1 h.2)).elim
           · exact mul_zero _
         · intro hq_abs
           exact (hq_abs (Finset.mem_univ q)).elim
-      change ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).1 q.1.1 q.1.2 +
-        ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).1 q.1.1 q.1.2 = 0 at hent
+      change ∑ p : ↥sOff, c (Sum.inl p) * (vOff p).val q.val.1 q.val.2 +
+        ∑ j : ↥sDiag, c (Sum.inr j) * (vDiag j).val q.val.1 q.val.2 = 0 at hent
       rw [h1, h2, add_zero] at hent
       exact hent
     rcases x with q | k
@@ -649,12 +654,12 @@ private theorem rank_one_std_lower_bound {K : Type*} [Field K] {n : ℕ} (hn : 3
     rw [anticommSqZeroSpanDim_def]
     exact hv'_indep.fintype_card_le_finrank
   have hsDiag_card : sDiag.card = n - 3 := by
-    have himg : sDiag = Finset.image (fun k : Fin (n - 3) ↦ ⟨k.1 + 2, by omega⟩) Finset.univ := by
+    have himg : sDiag = Finset.image (fun k : Fin (n - 3) ↦ ⟨k.val + 2, by omega⟩) Finset.univ := by
       ext j
       simp only [sDiag, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       constructor
       · intro ⟨hj1, hj2⟩
-        refine ⟨⟨j.1 - 2, by omega⟩, Fin.ext ?_⟩
+        refine ⟨⟨j.val - 2, by omega⟩, Fin.ext ?_⟩
         simp only
         omega
       · rintro ⟨k, rfl⟩
@@ -727,7 +732,7 @@ private theorem rank_one_std_lower_bound {K : Type*} [Field K] {n : ℕ} (hn : 3
 /-- In rank `1` with `3 ≤ n`, the span of anticommuting square-zero partners in `sl (Fin n) K`
 has dimension at least `n ^ 2 - 2 * n`. -/
 theorem sq_sub_two_mul_le_anticommSqZeroSpanDim_of_rank_one {K : Type*} [Field K]
-    {n : ℕ} (hn : 3 ≤ n) (A : sl (Fin n) K) (hr : A.1.rank = 1) :
+    {n : ℕ} (hn : 3 ≤ n) (A : sl (Fin n) K) (hr : A.val.rank = 1) :
     n ^ 2 - 2 * n ≤ anticommSqZeroSpanDim A := by
   obtain ⟨b, hb⟩ := rank_one_conj_single hn A hr
   rw [← anticommSqZeroSpanDim_map_of_sq_eq_zero_iff (basisConjSlEquiv b)
@@ -743,23 +748,23 @@ private def stdBlockEntry {K : Type*} [Zero K] [One K] {r m : ℕ}
   | _, _ => 0
 
 private theorem two_le_rank_conj_block {K : Type*} [Field K] {n : ℕ}
-    (A : sl (Fin n) K) (hsq : A.1 ^ 2 = 0) :
-    ∃ (b : Module.Basis ((Fin A.1.rank ⊕ Fin (n - 2 * A.1.rank)) ⊕ Fin A.1.rank) K
+    (A : sl (Fin n) K) (hsq : A.val ^ 2 = 0) :
+    ∃ (b : Module.Basis ((Fin A.val.rank ⊕ Fin (n - 2 * A.val.rank)) ⊕ Fin A.val.rank) K
         (Fin n → K)),
-      ∀ a c, (basisConjSlEquiv b A).1 a c = stdBlockEntry a c := by
-  let r := A.1.rank
+      ∀ a c, (basisConjSlEquiv b A).val a c = stdBlockEntry a c := by
+  let r := A.val.rank
   have h2r : 2 * r ≤ n := two_mul_rank_le_of_sq_eq_zero hsq
-  let T : (Fin n → K) →ₗ[K] (Fin n → K) := A.1.mulVecLin
+  let T : (Fin n → K) →ₗ[K] (Fin n → K) := A.val.mulVecLin
   let U : Submodule K (Fin n → K) := LinearMap.range T
   let Ker : Submodule K (Fin n → K) := LinearMap.ker T
   have hUKer : U ≤ Ker := by
     rintro y ⟨x, rfl⟩
-    change A.1 *ᵥ (A.1 *ᵥ x) = 0
+    change A.val *ᵥ (A.val *ᵥ x) = 0
     rw [Matrix.mulVec_mulVec, ← sq, hsq, Matrix.zero_mulVec]
   have hfinU : Module.finrank K U = r := by
-    change Module.finrank K (LinearMap.range A.1.mulVecLin) = A.1.rank
-    have htoLin : Matrix.toLin (Pi.basisFun K (Fin n)) (Pi.basisFun K (Fin n)) A.1 =
-        A.1.mulVecLin := by
+    change Module.finrank K (LinearMap.range A.val.mulVecLin) = A.val.rank
+    have htoLin : Matrix.toLin (Pi.basisFun K (Fin n)) (Pi.basisFun K (Fin n)) A.val =
+        A.val.mulVecLin := by
       rw [Matrix.toLin_eq_toLin']
       rfl
     rw [← htoLin, ← Matrix.rank_eq_finrank_range_toLin]
@@ -772,11 +777,11 @@ private theorem two_le_rank_conj_block {K : Type*} [Field K] {n : ℕ}
   let UKer : Submodule K Ker := U.comap Ker.subtype
   let eUKerU : UKer ≃ₗ[K] U :=
     LinearEquiv.ofBijective
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
-      ⟨fun x y h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : U ↦ z.1) h)),
-       fun y ↦ ⟨⟨⟨y.1, hUKer y.2⟩, y.2⟩, rfl⟩⟩
+      ⟨fun x y h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : U ↦ z.val) h)),
+       fun y ↦ ⟨⟨⟨y.val, hUKer y.property⟩, y.property⟩, rfl⟩⟩
   have hfinUKer : Module.finrank K UKer = r := by
     rw [eUKerU.finrank_eq, hfinU]
   obtain ⟨MKer, hUKerMKer⟩ := Submodule.exists_isCompl UKer
@@ -792,16 +797,16 @@ private theorem two_le_rank_conj_block {K : Type*} [Field K] {n : ℕ}
       Module.finrank_fintype_fun_eq_card, Fintype.card_fin, hfinKer] at hsum
     omega
   let TNU : N →ₗ[K] U :=
-    { toFun := fun x ↦ ⟨T x.1, LinearMap.mem_range_self T x.1⟩
-      map_add' := fun x y ↦ by ext1; exact map_add T x.1 y.1
-      map_smul' := fun c x ↦ by ext1; exact map_smul T c x.1 }
+    { toFun := fun x ↦ ⟨T x.val, LinearMap.mem_range_self T x.val⟩
+      map_add' := fun x y ↦ by ext1; exact map_add T x.val y.val
+      map_smul' := fun c x ↦ by ext1; exact map_smul T c x.val }
   have hTNU_inj : Function.Injective TNU := by
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro x hx
     rw [LinearMap.mem_ker] at hx
-    have hxKer : x.1 ∈ Ker := congrArg Subtype.val hx
-    have hxN : x.1 ∈ N := x.2
-    have hbot : x.1 ∈ Ker ⊓ N := ⟨hxKer, hxN⟩
+    have hxKer : x.val ∈ Ker := congrArg Subtype.val hx
+    have hxN : x.val ∈ N := x.property
+    have hbot : x.val ∈ Ker ⊓ N := ⟨hxKer, hxN⟩
     rw [hKerN.inf_eq_bot, Submodule.mem_bot] at hbot
     exact Subtype.ext hbot
   have hTNU_bij : Function.Bijective TNU :=
@@ -824,17 +829,17 @@ private theorem two_le_rank_conj_block {K : Type*} [Field K] {n : ℕ}
       simp only [b, Module.Basis.map_apply, Submodule.coe_prodEquivOfIsCompl',
         Module.Basis.prod_apply_inl_fst, Module.Basis.prod_apply_inl_snd,
         ZeroMemClass.coe_zero, add_zero]
-      exact (bKer (Sum.inl i)).2
+      exact (bKer (Sum.inl i)).property
     have hT0 : T (b (Sum.inl (Sum.inl i))) = 0 := hmem
-    rw [hT0, map_zero, Finsupp.zero_apply]
+    rw [hT0, map_zero, zero_apply]
     rcases a with (i' | j') | k' <;> rfl
   · have hmem : b (Sum.inl (Sum.inr j)) ∈ Ker := by
       simp only [b, Module.Basis.map_apply, Submodule.coe_prodEquivOfIsCompl',
         Module.Basis.prod_apply_inl_fst, Module.Basis.prod_apply_inl_snd,
         ZeroMemClass.coe_zero, add_zero]
-      exact (bKer (Sum.inr j)).2
+      exact (bKer (Sum.inr j)).property
     have hT0 : T (b (Sum.inl (Sum.inr j))) = 0 := hmem
-    rw [hT0, map_zero, Finsupp.zero_apply]
+    rw [hT0, map_zero, zero_apply]
     rcases a with (i' | j') | k' <;> rfl
   · have hTk : T (b (Sum.inr k)) = b (Sum.inl (Sum.inl k)) := by
       have h1 : b (Sum.inr k) = (bN k : Fin n → K) := by
@@ -858,32 +863,32 @@ private theorem two_le_rank_conj_block {K : Type*} [Field K] {n : ℕ}
 
 private def block11 {K : Type*} [Field K] {r m : ℕ}
     (B : sl ((Fin r ⊕ Fin m) ⊕ Fin r) K) : Matrix (Fin r) (Fin r) K :=
-  Matrix.of fun i k ↦ B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k))
+  Matrix.of fun i k ↦ B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k))
 
 private def block22 {K : Type*} [Field K] {r m : ℕ}
     (B : sl ((Fin r ⊕ Fin m) ⊕ Fin r) K) : Matrix (Fin m) (Fin m) K :=
-  Matrix.of fun i j ↦ B.1 (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inr j))
+  Matrix.of fun i j ↦ B.val (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inr j))
 
 private def block12 {K : Type*} [Field K] {r m : ℕ}
     (B : sl ((Fin r ⊕ Fin m) ⊕ Fin r) K) : Fin r → Fin m → K :=
-  fun i j ↦ B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j))
+  fun i j ↦ B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j))
 
 private def block23 {K : Type*} [Field K] {r m : ℕ}
     (B : sl ((Fin r ⊕ Fin m) ⊕ Fin r) K) : Fin m → Fin r → K :=
-  fun j k ↦ B.1 (Sum.inl (Sum.inr j)) (Sum.inr k)
+  fun j k ↦ B.val (Sum.inl (Sum.inr j)) (Sum.inr k)
 
 private def block13 {K : Type*} [Field K] {r m : ℕ}
     (B : sl ((Fin r ⊕ Fin m) ⊕ Fin r) K) : Fin r → Fin r → K :=
-  fun i k ↦ B.1 (Sum.inl (Sum.inl i)) (Sum.inr k)
+  fun i k ↦ B.val (Sum.inl (Sum.inl i)) (Sum.inr k)
 
 private def blockUpperSubmodule (K : Type*) [Field K] (r m : ℕ) :
     Submodule K (sl ((Fin r ⊕ Fin m) ⊕ Fin r) K) where
   carrier := {B |
-    (∀ j i, B.1 (Sum.inl (Sum.inr j)) (Sum.inl (Sum.inl i)) = 0) ∧
-    (∀ i k, B.1 (Sum.inr i) (Sum.inl (Sum.inl k)) = 0) ∧
-    (∀ i j, B.1 (Sum.inr i) (Sum.inl (Sum.inr j)) = 0) ∧
-    (∀ i k, B.1 (Sum.inr i) (Sum.inr k) =
-      -B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k))) ∧
+    (∀ j i, B.val (Sum.inl (Sum.inr j)) (Sum.inl (Sum.inl i)) = 0) ∧
+    (∀ i k, B.val (Sum.inr i) (Sum.inl (Sum.inl k)) = 0) ∧
+    (∀ i j, B.val (Sum.inr i) (Sum.inl (Sum.inr j)) = 0) ∧
+    (∀ i k, B.val (Sum.inr i) (Sum.inr k) =
+      -B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k))) ∧
     (block11 B).trace = 0 ∧ (block22 B).trace = 0}
   zero_mem' := by
     refine ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ by simp, ?_, ?_⟩
@@ -914,30 +919,30 @@ private def blockUpperSubmodule (K : Type*) [Field K] (r m : ℕ) :
 
 private theorem mem_blockUpperSubmodule_of_anticomm {K : Type*} [Field K] {r m : ℕ}
     (A₀ B : sl ((Fin r ⊕ Fin m) ⊕ Fin r) K)
-    (hA₀ : ∀ a c, A₀.1 a c = stdBlockEntry a c)
-    (hA₀sq : A₀.1 ^ 2 = 0) (hBsq : B.1 ^ 2 = 0) (hABsq : (A₀ + B).1 ^ 2 = 0) :
+    (hA₀ : ∀ a c, A₀.val a c = stdBlockEntry a c)
+    (hA₀sq : A₀.val ^ 2 = 0) (hBsq : B.val ^ 2 = 0) (hABsq : (A₀ + B).val ^ 2 = 0) :
     B ∈ blockUpperSubmodule K r m := by
   let Idx := (Fin r ⊕ Fin m) ⊕ Fin r
-  have hAB_sum : A₀.1 * B.1 + B.1 * A₀.1 = 0 := by
-    have hadd : (A₀.1 + B.1) ^ 2 = 0 := hABsq
+  have hAB_sum : A₀.val * B.val + B.val * A₀.val = 0 := by
+    have hadd : (A₀.val + B.val) ^ 2 = 0 := hABsq
     rw [sq, add_mul, mul_add, mul_add, ← sq, ← sq, hA₀sq, hBsq, zero_add, add_zero] at hadd
     exact hadd
   have hmulL_inl : ∀ (i : Fin r) (c : Idx),
-      (A₀.1 * B.1) (Sum.inl (Sum.inl i)) c = B.1 (Sum.inr i) c := by
+      (A₀.val * B.val) (Sum.inl (Sum.inl i)) c = B.val (Sum.inr i) c := by
     intro i c
     rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
     have hs1 : ∑ x : Fin r,
-        A₀.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl x)) * B.1 (Sum.inl (Sum.inl x)) c = 0 := by
+        A₀.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl x)) * B.val (Sum.inl (Sum.inl x)) c = 0 := by
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       rw [hA₀]
       simp [stdBlockEntry]
     have hs2 : ∑ x : Fin m,
-        A₀.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr x)) * B.1 (Sum.inl (Sum.inr x)) c = 0 := by
+        A₀.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr x)) * B.val (Sum.inl (Sum.inr x)) c = 0 := by
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       rw [hA₀]
       simp [stdBlockEntry]
     have hs3 : ∑ x : Fin r,
-        A₀.1 (Sum.inl (Sum.inl i)) (Sum.inr x) * B.1 (Sum.inr x) c = B.1 (Sum.inr i) c := by
+        A₀.val (Sum.inl (Sum.inl i)) (Sum.inr x) * B.val (Sum.inr x) c = B.val (Sum.inr i) c := by
       rw [Finset.sum_eq_single i]
       · rw [hA₀]
         simp [stdBlockEntry]
@@ -948,33 +953,33 @@ private theorem mem_blockUpperSubmodule_of_anticomm {K : Type*} [Field K] {r m :
         exact (hi_abs (Finset.mem_univ i)).elim
     rw [hs1, hs2, zero_add, zero_add, hs3]
   have hmulL_mid : ∀ (j : Fin m) (c : Idx),
-      (A₀.1 * B.1) (Sum.inl (Sum.inr j)) c = 0 := by
+      (A₀.val * B.val) (Sum.inl (Sum.inr j)) c = 0 := by
     intro j c
     rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun x _ ↦ ?_
     rw [hA₀]
     simp [stdBlockEntry]
   have hmulL_inr : ∀ (i : Fin r) (c : Idx),
-      (A₀.1 * B.1) (Sum.inr i) c = 0 := by
+      (A₀.val * B.val) (Sum.inr i) c = 0 := by
     intro i c
     rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun x _ ↦ ?_
     rw [hA₀]
     simp [stdBlockEntry]
   have hmulR_mid : ∀ (a : Idx) (j : Fin m),
-      (B.1 * A₀.1) a (Sum.inl (Sum.inr j)) = 0 := by
+      (B.val * A₀.val) a (Sum.inl (Sum.inr j)) = 0 := by
     intro a j
     rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun x _ ↦ ?_
     rw [hA₀]
     rcases x with (i' | j') | k' <;> simp [stdBlockEntry]
   have hmulR_inr : ∀ (a : Idx) (k : Fin r),
-      (B.1 * A₀.1) a (Sum.inr k) = B.1 a (Sum.inl (Sum.inl k)) := by
+      (B.val * A₀.val) a (Sum.inr k) = B.val a (Sum.inl (Sum.inl k)) := by
     intro a k
     rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
     have hs1 : ∑ x : Fin r,
-        B.1 a (Sum.inl (Sum.inl x)) * A₀.1 (Sum.inl (Sum.inl x)) (Sum.inr k) =
-        B.1 a (Sum.inl (Sum.inl k)) := by
+        B.val a (Sum.inl (Sum.inl x)) * A₀.val (Sum.inl (Sum.inl x)) (Sum.inr k) =
+        B.val a (Sum.inl (Sum.inl k)) := by
       rw [Finset.sum_eq_single k]
       · rw [hA₀]
         simp [stdBlockEntry]
@@ -984,33 +989,33 @@ private theorem mem_blockUpperSubmodule_of_anticomm {K : Type*} [Field K] {r m :
       · intro hk_abs
         exact (hk_abs (Finset.mem_univ k)).elim
     have hs2 : ∑ x : Fin m,
-        B.1 a (Sum.inl (Sum.inr x)) * A₀.1 (Sum.inl (Sum.inr x)) (Sum.inr k) = 0 := by
+        B.val a (Sum.inl (Sum.inr x)) * A₀.val (Sum.inl (Sum.inr x)) (Sum.inr k) = 0 := by
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       rw [hA₀]
       simp [stdBlockEntry]
-    have hs3 : ∑ x : Fin r, B.1 a (Sum.inr x) * A₀.1 (Sum.inr x) (Sum.inr k) = 0 := by
+    have hs3 : ∑ x : Fin r, B.val a (Sum.inr x) * A₀.val (Sum.inr x) (Sum.inr k) = 0 := by
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       rw [hA₀]
       simp [stdBlockEntry]
     rw [hs1, hs2, hs3, add_zero, add_zero]
-  have hB21 : ∀ j i, B.1 (Sum.inl (Sum.inr j)) (Sum.inl (Sum.inl i)) = 0 := by
+  have hB21 : ∀ j i, B.val (Sum.inl (Sum.inr j)) (Sum.inl (Sum.inl i)) = 0 := by
     intro j i
     have h := congrArg (fun M : Matrix Idx Idx K ↦ M (Sum.inl (Sum.inr j)) (Sum.inr i)) hAB_sum
     rw [Matrix.add_apply, Matrix.zero_apply, hmulL_mid, hmulR_inr, zero_add] at h
     exact h
-  have hB31 : ∀ i k, B.1 (Sum.inr i) (Sum.inl (Sum.inl k)) = 0 := by
+  have hB31 : ∀ i k, B.val (Sum.inr i) (Sum.inl (Sum.inl k)) = 0 := by
     intro i k
     have h := congrArg (fun M : Matrix Idx Idx K ↦ M (Sum.inr i) (Sum.inr k)) hAB_sum
     rw [Matrix.add_apply, Matrix.zero_apply, hmulL_inr, hmulR_inr, zero_add] at h
     exact h
-  have hB32 : ∀ i j, B.1 (Sum.inr i) (Sum.inl (Sum.inr j)) = 0 := by
+  have hB32 : ∀ i j, B.val (Sum.inr i) (Sum.inl (Sum.inr j)) = 0 := by
     intro i j
     have h := congrArg (fun M : Matrix Idx Idx K ↦ M (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j)))
       hAB_sum
     rw [Matrix.add_apply, Matrix.zero_apply, hmulL_inl, hmulR_mid, add_zero] at h
     exact h
   have hB33 : ∀ i k,
-      B.1 (Sum.inr i) (Sum.inr k) = -B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k)) := by
+      B.val (Sum.inr i) (Sum.inr k) = -B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k)) := by
     intro i k
     have h := congrArg (fun M : Matrix Idx Idx K ↦ M (Sum.inl (Sum.inl i)) (Sum.inr k)) hAB_sum
     rw [Matrix.add_apply, Matrix.zero_apply, hmulL_inl, hmulR_inr] at h
@@ -1020,12 +1025,12 @@ private theorem mem_blockUpperSubmodule_of_anticomm {K : Type*} [Field K] {r m :
     have h := congrArg (fun M : Matrix Idx Idx K ↦ M (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k)))
       hBsq
     rw [sq, Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type] at h
-    have hmid : ∑ j : Fin m, B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j)) *
-        B.1 (Sum.inl (Sum.inr j)) (Sum.inl (Sum.inl k)) = 0 := by
+    have hmid : ∑ j : Fin m, B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j)) *
+        B.val (Sum.inl (Sum.inr j)) (Sum.inl (Sum.inl k)) = 0 := by
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       rw [hB21, mul_zero]
-    have hbot : ∑ l : Fin r, B.1 (Sum.inl (Sum.inl i)) (Sum.inr l) *
-        B.1 (Sum.inr l) (Sum.inl (Sum.inl k)) = 0 := by
+    have hbot : ∑ l : Fin r, B.val (Sum.inl (Sum.inl i)) (Sum.inr l) *
+        B.val (Sum.inr l) (Sum.inl (Sum.inl k)) = 0 := by
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       rw [hB31, mul_zero]
     rw [hmid, hbot, add_zero, add_zero] at h
@@ -1035,12 +1040,12 @@ private theorem mem_blockUpperSubmodule_of_anticomm {K : Type*} [Field K] {r m :
     have h := congrArg (fun M : Matrix Idx Idx K ↦ M (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inr j)))
       hBsq
     rw [sq, Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type] at h
-    have htop : ∑ l : Fin r, B.1 (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inl l)) *
-        B.1 (Sum.inl (Sum.inl l)) (Sum.inl (Sum.inr j)) = 0 := by
+    have htop : ∑ l : Fin r, B.val (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inl l)) *
+        B.val (Sum.inl (Sum.inl l)) (Sum.inl (Sum.inr j)) = 0 := by
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       rw [hB21, zero_mul]
-    have hbot : ∑ l : Fin r, B.1 (Sum.inl (Sum.inr i)) (Sum.inr l) *
-        B.1 (Sum.inr l) (Sum.inl (Sum.inr j)) = 0 := by
+    have hbot : ∑ l : Fin r, B.val (Sum.inl (Sum.inr i)) (Sum.inr l) *
+        B.val (Sum.inr l) (Sum.inl (Sum.inr j)) = 0 := by
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       rw [hB32, mul_zero]
     rw [htop, hbot, zero_add, add_zero] at h
@@ -1063,25 +1068,25 @@ private theorem finrank_blockUpperSubmodule_le (K : Type*) [Field K] (r m : ℕ)
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro ⟨B, hB21, hB31, hB32, hB33, htr11, htr22⟩ hB
     rw [LinearMap.mem_ker] at hB
-    have h11 : ∀ i k, B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k)) = 0 := fun i k ↦ by
-      have h := congrArg (fun x : Codom ↦ x.1.1 i k) hB
+    have h11 : ∀ i k, B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inl k)) = 0 := fun i k ↦ by
+      have h := congrArg (fun x : Codom ↦ x.1.val i k) hB
       simpa [ιM₀, block11] using h
-    have h22 : ∀ i j, B.1 (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inr j)) = 0 := fun i j ↦ by
-      have h := congrArg (fun x : Codom ↦ x.2.1.1 i j) hB
+    have h22 : ∀ i j, B.val (Sum.inl (Sum.inr i)) (Sum.inl (Sum.inr j)) = 0 := fun i j ↦ by
+      have h := congrArg (fun x : Codom ↦ x.2.1.val i j) hB
       simpa [ιM₀, block22] using h
-    have h12 : ∀ i j, B.1 (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j)) = 0 := fun i j ↦ by
+    have h12 : ∀ i j, B.val (Sum.inl (Sum.inl i)) (Sum.inl (Sum.inr j)) = 0 := fun i j ↦ by
       have h := congrArg (fun x : Codom ↦ x.2.2.1 i j) hB
       simpa [ιM₀, block12] using h
-    have h23 : ∀ j k, B.1 (Sum.inl (Sum.inr j)) (Sum.inr k) = 0 := fun j k ↦ by
+    have h23 : ∀ j k, B.val (Sum.inl (Sum.inr j)) (Sum.inr k) = 0 := fun j k ↦ by
       have h := congrArg (fun x : Codom ↦ x.2.2.2.1 j k) hB
       simpa [ιM₀, block23] using h
-    have h13 : ∀ i k, B.1 (Sum.inl (Sum.inl i)) (Sum.inr k) = 0 := fun i k ↦ by
+    have h13 : ∀ i k, B.val (Sum.inl (Sum.inl i)) (Sum.inr k) = 0 := fun i k ↦ by
       have h := congrArg (fun x : Codom ↦ x.2.2.2.2 i k) hB
       simpa [ιM₀, block13] using h
     apply Subtype.ext
     apply Subtype.ext
     ext a c
-    change B.1 a c = 0
+    change B.val a c = 0
     rcases a with (i | j) | i <;> rcases c with (k | l) | k
     · exact h11 i k
     · exact h12 i l
@@ -1133,14 +1138,14 @@ private theorem rank_arith_lt {r n : ℕ} (hr : 2 ≤ r) (h2r : 2 * r ≤ n) :
 /-- When `4 ≤ n` and `2 ≤ A.1.rank` with `A.1 ^ 2 = 0`, the span of anticommuting square-zero
 partners has dimension strictly less than `n ^ 2 - 2 * n`. -/
 theorem anticommSqZeroSpanDim_lt_of_two_le_rank {K : Type*} [Field K]
-    {n : ℕ} (A : sl (Fin n) K) (hsq : A.1 ^ 2 = 0) (hr : 2 ≤ A.1.rank) :
+    {n : ℕ} (A : sl (Fin n) K) (hsq : A.val ^ 2 = 0) (hr : 2 ≤ A.val.rank) :
     anticommSqZeroSpanDim A < n ^ 2 - 2 * n := by
-  have h2r : 2 * A.1.rank ≤ n := two_mul_rank_le_of_sq_eq_zero hsq
+  have h2r : 2 * A.val.rank ≤ n := two_mul_rank_le_of_sq_eq_zero hsq
   obtain ⟨b, hb⟩ := two_le_rank_conj_block A hsq
-  let Idx := (Fin A.1.rank ⊕ Fin (n - 2 * A.1.rank)) ⊕ Fin A.1.rank
+  let Idx := (Fin A.val.rank ⊕ Fin (n - 2 * A.val.rank)) ⊕ Fin A.val.rank
   let Φ := basisConjSlEquiv b
   let A₀ : sl Idx K := Φ A
-  let S₀Set : Set (sl Idx K) := {B : sl Idx K | B.1 ^ 2 = 0 ∧ (A₀ + B).1 ^ 2 = 0}
+  let S₀Set : Set (sl Idx K) := {B : sl Idx K | B.val ^ 2 = 0 ∧ (A₀ + B).val ^ 2 = 0}
   have himg : Φ '' anticommSqZeroSet A = S₀Set := by
     ext Y
     constructor
@@ -1162,16 +1167,16 @@ theorem anticommSqZeroSpanDim_lt_of_two_le_rank {K : Type*} [Field K]
     rfl
   have hdim_eq : anticommSqZeroSpanDim A = Module.finrank K (Submodule.span K S₀Set) := by
     rw [anticommSqZeroSpanDim_def, hspan, LinearEquiv.finrank_map_eq]
-  have hA₀_sq : (basisConjSlEquiv b A).1 ^ 2 = 0 := (basisConjSlEquiv_sq_eq_zero_iff b A).mp hsq
-  have hsub : S₀Set ⊆ (blockUpperSubmodule K A.1.rank (n - 2 * A.1.rank) : Set (sl Idx K)) := by
+  have hA₀_sq : (basisConjSlEquiv b A).val ^ 2 = 0 := (basisConjSlEquiv_sq_eq_zero_iff b A).mp hsq
+  have hsub : S₀Set ⊆ (blockUpperSubmodule K A.val.rank (n - 2 * A.val.rank) : Set (sl Idx K)) := by
     intro B hB
     exact mem_blockUpperSubmodule_of_anticomm (basisConjSlEquiv b A) B hb hA₀_sq hB.1 hB.2
   have hfin_le : anticommSqZeroSpanDim A ≤
-      Module.finrank K (blockUpperSubmodule K A.1.rank (n - 2 * A.1.rank)) := by
+      Module.finrank K (blockUpperSubmodule K A.val.rank (n - 2 * A.val.rank)) := by
     rw [hdim_eq]
     exact Submodule.finrank_mono (Submodule.span_le.mpr hsub)
   exact lt_of_le_of_lt
-    (le_trans hfin_le (finrank_blockUpperSubmodule_le K A.1.rank (n - 2 * A.1.rank)))
+    (le_trans hfin_le (finrank_blockUpperSubmodule_le K A.val.rank (n - 2 * A.val.rank)))
     (rank_arith_lt hr h2r)
 
 /-! ### 6. Rank-One Preservation -/
@@ -1180,26 +1185,26 @@ theorem anticommSqZeroSpanDim_lt_of_two_le_rank {K : Type*} [Field K]
 every rank-one square-zero element to a rank-one square-zero element. -/
 theorem rank_map_eq_one_of_sq_eq_zero {K : Type*} [Field K] {n : ℕ}
     (hn : 3 ≤ n) (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hsq_iff : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 ↔ (Φ x).1 ^ 2 = 0)
-    {x : sl (Fin n) K} (hsq : x.1 ^ 2 = 0) (hr : x.1.rank = 1) :
-    (Φ x).1.rank = 1 := by
-  have hΦsq : (Φ x).1 ^ 2 = 0 := (hsq_iff x).mp hsq
+    (hsq_iff : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 ↔ (Φ x).val ^ 2 = 0)
+    {x : sl (Fin n) K} (hsq : x.val ^ 2 = 0) (hr : x.val.rank = 1) :
+    (Φ x).val.rank = 1 := by
+  have hΦsq : (Φ x).val ^ 2 = 0 := (hsq_iff x).mp hsq
   have hx_ne : x ≠ 0 := by
     intro hx0
-    have hx0' : x.1 = 0 := congrArg Subtype.val hx0
+    have hx0' : x.val = 0 := congrArg Subtype.val hx0
     rw [hx0', Matrix.rank_zero] at hr
     omega
   have hΦx_ne : Φ x ≠ 0 := by
     intro h0
     apply hx_ne
     exact Φ.injective (h0.trans (map_zero Φ).symm)
-  have hΦx_mat_ne : (Φ x).1 ≠ 0 := fun h ↦ hΦx_ne (Subtype.ext h)
-  have hpos : 0 < (Φ x).1.rank := rank_pos_of_ne_zero hΦx_mat_ne
-  have h2r : 2 * (Φ x).1.rank ≤ n := two_mul_rank_le_of_sq_eq_zero hΦsq
+  have hΦx_mat_ne : (Φ x).val ≠ 0 := fun h ↦ hΦx_ne (Subtype.ext h)
+  have hpos : 0 < (Φ x).val.rank := rank_pos_of_ne_zero hΦx_mat_ne
+  have h2r : 2 * (Φ x).val.rank ≤ n := two_mul_rank_le_of_sq_eq_zero hΦsq
   by_cases hn3 : n = 3
   · omega
   · by_contra hne1
-    have hr2 : 2 ≤ (Φ x).1.rank := by omega
+    have hr2 : 2 ≤ (Φ x).val.rank := by omega
     have hlow : n ^ 2 - 2 * n ≤ anticommSqZeroSpanDim x :=
       sq_sub_two_mul_le_anticommSqZeroSpanDim_of_rank_one hn x hr
     have heq : anticommSqZeroSpanDim (Φ x) = anticommSqZeroSpanDim x :=

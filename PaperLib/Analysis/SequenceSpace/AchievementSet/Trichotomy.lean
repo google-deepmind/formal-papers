@@ -54,6 +54,11 @@ consequences:
 - `PaperLib.Real.homeomorph_cantorSet_or_isMCantorval_of_not_satisfiesKakeyaCondition`
 - `PaperLib.Real.isMCantorval_achievementSet_of_not_satisfiesKakeyaCondition_of_nonempty_interior`
 - `PaperLib.Real.isMCantorval_achievementSet_of_not_satisfiesKakeyaCondition_of_Icc_subset`
+
+## References
+
+* Dmytro Karvatskyi, *Topological, metric and fractal properties of one family of self-similar
+  sets*, arXiv:2603.07575 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -411,11 +416,11 @@ theorem isMCantorval_achievementSet_iff {u : ℕ → ℝ}
       have hsub : Set.Icc (x - r / 2) (x + r / 2) ⊆ achievementSet u := fun z ⟨hz1, hz2⟩ ↦
         hball (by rw [Metric.mem_ball, Real.dist_eq, abs_lt]; exact ⟨by linarith, by linarith⟩)
       let g : ↥(Set.Icc (x - r / 2) (x + r / 2)) → ↥(achievementSet u) :=
-        fun z ↦ ⟨z.1, hsub z.2⟩
+        fun z ↦ ⟨z.val, hsub z.property⟩
       have : PreconnectedSpace ↥(Set.Icc (x - r / 2) (x + r / 2)) :=
         Subtype.preconnectedSpace isPreconnected_Icc
       have hpre : IsPreconnected (Set.range g) :=
-        isPreconnected_range (continuous_subtype_val.subtype_mk _)
+        isPreconnected_range (continuous_subtypeVal.subtype_mk _)
       have htd : TotallyDisconnectedSpace ↥(achievementSet u) :=
         totallyDisconnectedSpace_of_homeomorph'
           (eC.trans cantorSetHomeomorphNatToBool)

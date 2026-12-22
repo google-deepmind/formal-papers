@@ -35,6 +35,11 @@ Billingsley's stationary $\alpha$-mixing Central Limit Theorem.
   `ProbabilityTheory.exists_natProcessAlphaMixing_rpow_bound`,
   `ProbabilityTheory.summable_natProcessAlphaMixing_rpow`: stationary covariance and mixing-rate
   helpers.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,14 +391,16 @@ theorem IsStationaryProcess.integral_sum_range_pow_four_le_of_alphaMixing {X : �
       _ = (t₂ ∘ Tuple.sort t₂) ∘ (Tuple.sort t₂).symm := by rw [h2, h1]
       _ = t₂ := by ext r; simp
   have hcov_pair_le : ∑ s : {s : Fin 4 → Fin m // Monotone s},
-        |cov[X 0, X ((s.1 1).1 - (s.1 0).1); μ]| *
-          |cov[X 0, X ((s.1 3).1 - (s.1 2).1); μ]| ≤ (Scov * m) ^ 2 := by
+        |cov[X 0, X ((s.val 1).val - (s.val 0).val); μ]| *
+          |cov[X 0, X ((s.val 3).val - (s.val 2).val); μ]| ≤ (Scov * m) ^ 2 := by
     let ψ : {s : Fin 4 → Fin m // Monotone s} → (Fin m × Fin m) × (Fin m × Fin m) := fun s ↦
-      ((s.1 0, ⟨(s.1 1).1 - (s.1 0).1, by have := (s.1 1).2; omega⟩),
-        (s.1 2, ⟨(s.1 3).1 - (s.1 2).1, by have := (s.1 3).2; omega⟩))
+      ((s.val 0, ⟨(s.val 1).val - (s.val 0).val, by have := (s.val 1).isLt; omega⟩),
+        (s.val 2, ⟨(s.val 3).val - (s.val 2).val, by have := (s.val 3).isLt; omega⟩))
     have hψ_inj : Function.Injective ψ := fun s₁ s₂ h ↦ by
-      have := s₁.2 (by decide : (0 : Fin 4) ≤ 1); have := s₁.2 (by decide : (2 : Fin 4) ≤ 3)
-      have := s₂.2 (by decide : (0 : Fin 4) ≤ 1); have := s₂.2 (by decide : (2 : Fin 4) ≤ 3)
+      have := s₁.property (by decide : (0 : Fin 4) ≤ 1); have :=
+          s₁.property (by decide : (2 : Fin 4) ≤ 3)
+      have := s₂.property (by decide : (0 : Fin 4) ≤ 1); have :=
+          s₂.property (by decide : (2 : Fin 4) ≤ 3)
       simp only [ψ, Prod.mk.injEq, Fin.ext_iff] at h
       refine Subtype.ext <| funext fun idx ↦ Fin.ext ?_
       fin_cases idx <;> dsimp <;> omega
@@ -404,8 +411,8 @@ theorem IsStationaryProcess.integral_sum_range_pow_four_le_of_alphaMixing {X : �
       exact mul_le_mul_of_nonneg_right
         (hcov_sum.sum_le_tsum (Finset.range m) fun _ _ ↦ abs_nonneg _) (Nat.cast_nonneg m)
     calc ∑ s : {s : Fin 4 → Fin m // Monotone s},
-          |cov[X 0, X ((s.1 1).1 - (s.1 0).1); μ]| *
-            |cov[X 0, X ((s.1 3).1 - (s.1 2).1); μ]|
+          |cov[X 0, X ((s.val 1).val - (s.val 0).val); μ]| *
+            |cov[X 0, X ((s.val 3).val - (s.val 2).val); μ]|
         = ∑ q ∈ Finset.univ.image ψ, |cov[X 0, X q.1.2; μ]| * |cov[X 0, X q.2.2; μ]| := by
           rw [Finset.sum_image fun _ _ _ _ h ↦ hψ_inj h]
       _ ≤ (∑ p : Fin m × Fin m, |cov[X 0, X p.2; μ]|) ^ 2 :=
@@ -414,15 +421,20 @@ theorem IsStationaryProcess.integral_sum_range_pow_four_le_of_alphaMixing {X : �
       _ ≤ (Scov * m) ^ 2 :=
           pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) hsub_le 2
   have hgap_le : ∑ s : {s : Fin 4 → Fin m // Monotone s},
-        K * ((max 1 (max ((s.1 1).1 - (s.1 0).1)
-          (max ((s.1 2).1 - (s.1 1).1) ((s.1 3).1 - (s.1 2).1))) : ℕ) : ℝ) ^ (-10 / 3 : ℝ) ≤
+        K * ((max 1 (max ((s.val 1).val - (s.val 0).val)
+          (max ((s.val 2).val - (s.val 1).val) ((s.val 3).val -
+              (s.val 2).val))) : ℕ) : ℝ) ^ (-10 / 3 : ℝ) ≤
       3 * K * Stail * m := by
     let η : {s : Fin 4 → Fin m // Monotone s} → Fin m × ((ℕ × ℕ) × ℕ) := fun s ↦
-      (s.1 0, (((s.1 1).1 - (s.1 0).1, (s.1 2).1 - (s.1 1).1), (s.1 3).1 - (s.1 2).1))
+      (s.val 0, (((s.val 1).val - (s.val 0).val, (s.val 2).val - (s.val 1).val), (s.val 3).val -
+          (s.val 2).val))
     have hη_inj : Function.Injective η := fun s₁ s₂ h ↦ by
-      have := s₁.2 (by decide : (0 : Fin 4) ≤ 1); have := s₁.2 (by decide : (1 : Fin 4) ≤ 2)
-      have := s₁.2 (by decide : (2 : Fin 4) ≤ 3); have := s₂.2 (by decide : (0 : Fin 4) ≤ 1)
-      have := s₂.2 (by decide : (1 : Fin 4) ≤ 2); have := s₂.2 (by decide : (2 : Fin 4) ≤ 3)
+      have := s₁.property (by decide : (0 : Fin 4) ≤ 1); have :=
+          s₁.property (by decide : (1 : Fin 4) ≤ 2)
+      have := s₁.property (by decide : (2 : Fin 4) ≤ 3); have :=
+          s₂.property (by decide : (0 : Fin 4) ≤ 1)
+      have := s₂.property (by decide : (1 : Fin 4) ≤ 2); have :=
+          s₂.property (by decide : (2 : Fin 4) ≤ 3)
       simp only [η, Prod.mk.injEq, Fin.ext_iff] at h
       refine Subtype.ext <| funext fun idx ↦ Fin.ext ?_
       fin_cases idx <;> dsimp <;> omega
@@ -430,7 +442,7 @@ theorem IsStationaryProcess.integral_sum_range_pow_four_le_of_alphaMixing {X : �
     set Dm : Finset ((ℕ × ℕ) × ℕ) := (Finset.range m ×ˢ Finset.range m) ×ˢ Finset.range m
     have hη_mem : ∀ s : {s : Fin 4 → Fin m // Monotone s},
         η s ∈ (Finset.univ : Finset (Fin m)) ×ˢ Dm := fun s ↦ by
-      have := (s.1 1).2; have := (s.1 2).2; have := (s.1 3).2
+      have := (s.val 1).isLt; have := (s.val 2).isLt; have := (s.val 3).isLt
       simp only [η, Dm, Finset.mem_product, Finset.mem_univ, Finset.mem_range, true_and]; omega
     have hcard_r : ∀ r : ℕ, ((Dm.filter fun d ↦ r3 d = r).card : ℝ) ≤
         3 * ((r + 1 : ℕ) : ℝ) ^ 2 := fun r ↦ by
@@ -472,11 +484,11 @@ theorem IsStationaryProcess.integral_sum_range_pow_four_le_of_alphaMixing {X : �
             (htail_sum.sum_le_tsum (Finset.range m) fun _ _ ↦ by positivity)
             (by positivity)).trans_eq (by ring)
   calc ∑ t : Fin 4 → Fin m, ∫ ω, X (t 0) ω * X (t 1) ω * X (t 2) ω * X (t 3) ω ∂μ
-      ≤ ∑ p ∈ Finset.univ.image φ, J p.2.1 :=
+      ≤ ∑ p ∈ Finset.univ.image φ, J p.2.val :=
         (Finset.sum_le_sum fun t _ ↦ le_abs_self _).trans_eq (by
           rw [Finset.sum_image fun _ _ _ _ h ↦ hφ_inj h]
           exact Finset.sum_congr rfl fun t _ ↦ hJ_sort t)
-    _ ≤ 24 * ∑ s : {s : Fin 4 → Fin m // Monotone s}, J s.1 :=
+    _ ≤ 24 * ∑ s : {s : Fin 4 → Fin m // Monotone s}, J s.val :=
         (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ abs_nonneg _).trans_eq (by
           simp_rw [Fintype.sum_prod_type]
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
@@ -484,8 +496,8 @@ theorem IsStationaryProcess.integral_sum_range_pow_four_le_of_alphaMixing {X : �
     _ ≤ 24 * ((Scov * m) ^ 2 + 3 * K * Stail * m) := by
         refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
         refine (Finset.sum_le_sum fun s _ ↦ hord_bound
-          (s.2 (by decide : (0 : Fin 4) ≤ 1)) (s.2 (by decide : (1 : Fin 4) ≤ 2))
-          (s.2 (by decide : (2 : Fin 4) ≤ 3))).trans ?_
+          (s.property (by decide : (0 : Fin 4) ≤ 1)) (s.property (by decide : (1 : Fin 4) ≤ 2))
+          (s.property (by decide : (2 : Fin 4) ≤ 3))).trans ?_
         rw [Finset.sum_add_distrib]; exact add_le_add hcov_pair_le hgap_le
     _ ≤ 24 * (Scov ^ 2 + 3 * K * Stail) * (m : ℝ) ^ 2 := by
         have hmul_m : 3 * K * Stail * (m : ℝ) ≤ 3 * K * Stail * (m : ℝ) ^ 2 :=

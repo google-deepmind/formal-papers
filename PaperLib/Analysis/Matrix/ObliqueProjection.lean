@@ -59,6 +59,12 @@ theory:
   `Matrix.isUnit_mul_of_oblique_perturbation_lt_one`,
   `Matrix.l2_opNorm_obliqueComplProj_sub_le_of_lt_one`.
 * `Matrix.obliqueComplProj_witness_fin_two`.
+
+## References
+
+* Frank E. Curtis, Shima Dezfulian, Andreas Waechter, *An Interior-Point Algorithm for
+  Continuous Nonlinearly Constrained Optimization with Noisy Function and Derivative
+  Evaluations*, arXiv:2502.11302 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

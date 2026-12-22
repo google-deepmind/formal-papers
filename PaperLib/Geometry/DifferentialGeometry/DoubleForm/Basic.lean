@@ -34,6 +34,11 @@ characteristic-free dual pairings (`BiForm.pairingDual`, `BiForm.pairingRight`).
   symmetrization.
 * `DifferentialGeometry.BiForm.pairingDual`, `DifferentialGeometry.BiForm.pairingRight`:
   characteristic-free dual pairings.
+
+## References
+
+* Brian Klatt, *A Generalization of Thorpe's Inequality*, arXiv:2106.13848 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -38,6 +38,11 @@ with its dual prime-filter formulation and positive/negative witnesses.
 - `Fin4SevenFamily`, `Fin4SevenFamily.instSemilatticeSup`, `Fin4SevenFamily.instBoundedOrder`,
   `Fin4SevenFamily.not_isDistribJoinSemilattice`, `Set.instIsDistribJoinSemilatticeFinFour`:
   nontrivial seven-element join-semilattice separation witness and distributive witness.
+
+## References
+
+* Tatyana Ivanova, *Contact join-semilattices*, arXiv:2012.00148 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -398,7 +403,7 @@ theorem exists_prime_pfilter_disjoint {I : Order.Ideal L} {F : Order.PFilter L}
     ∃ G : Order.PFilter L, G.IsPrime ∧ F ≤ G ∧ Disjoint (I : Set L) G := by
   obtain ⟨P, hPprime, hIP, hPF⟩ := exists_prime_ideal_disjoint hdisj
   let Gpair := Order.Ideal.primeComplEquiv L ⟨P, hPprime⟩
-  refine ⟨Gpair.1, Gpair.2, fun x hxF ↦ ?_, ?_⟩
+  refine ⟨Gpair.val, Gpair.property, fun x hxF ↦ ?_, ?_⟩
   · change x ∈ (P : Set L)ᶜ
     exact fun hxP ↦ Set.disjoint_left.mp hPF hxP hxF
   · rw [Set.disjoint_left]

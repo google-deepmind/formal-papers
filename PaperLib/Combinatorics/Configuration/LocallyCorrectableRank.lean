@@ -62,6 +62,8 @@ characteristic-zero fields via `PaperLib.Configuration.exists_subfield_ringHom_c
   doi:10.1073/pnas.1208009110.
 * Z. Dvir, S. Saraf, and A. Wigderson, *Improved rank bounds for design matrices and a new proof
   of Kelly's theorem*, *Forum of Mathematics, Sigma* 2 (2014), e4, doi:10.1017/fms.2014.4.
+* Abhibhav Garg, Rafael Oliveira, Akash Kumar Sengupta, *Robust Radical Sylvester-Gallai Theorem
+  for Quadratics*, arXiv:2203.05532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,7 +226,7 @@ private lemma lcc_complex {d m : ℕ} {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 
       rw [div_le_div_iff₀ hδ0 (pow_pos hδ0 2)]
       nlinarith
     exact hfin.trans (hk₀_bound.trans h8_le)
-  have hU_nonempty : U.Nonempty := Finset.nonempty_iff_ne_empty.mpr hU_empty
+  have hU_nonempty : U.Nonempty := Finset.ne_empty_iff_nonempty.mp hU_empty
   have hk₀_lt_d : k₀ < d := by
     obtain ⟨i₀, hi₀⟩ := hU_nonempty
     have hnotW : x i₀ ∉ W := (Finset.mem_filter.mp hi₀).2
@@ -240,8 +242,8 @@ private lemma lcc_complex {d m : ℕ} {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 
   let proj : (Fin d → ℂ) →ₗ[ℂ] (Fin q → ℂ) := eQ.toLinearMap.comp W.mkQ
   let y : Fin m → (Fin q → ℂ) := fun i ↦ proj (x i)
   have hy_eq_zero_iff : ∀ i : Fin m, y i = 0 ↔ x i ∈ W := fun i ↦ by
-    simp only [y, proj, LinearMap.comp_apply, LinearEquiv.coe_coe, map_eq_zero_iff _ eQ.injective,
-      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    simp only [y, proj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      map_eq_zero_iff _ eQ.injective, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   have hy_ne_zero : ∀ i ∈ U, y i ≠ 0 := fun i hi h0 ↦
     (Finset.mem_filter.mp hi).2 ((hy_eq_zero_iff i).mp h0)
   have hcls_lt : ∀ i ∈ U,
@@ -916,13 +918,13 @@ private lemma lcc_complex {d m : ℕ} {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 
   let f : V →ₗ[ℂ] (Fin q → ℂ) := proj.domRestrict V
   have hker_le : Module.finrank ℂ (LinearMap.ker f) ≤ k₀ := by
     let g : LinearMap.ker f →ₗ[ℂ] W :=
-      { toFun := fun v ↦ ⟨v.1.1, by
-          have h0 : proj v.1.1 = 0 := v.2
+      { toFun := fun v ↦ ⟨v.val.val, by
+          have h0 : proj v.val.val = 0 := v.property
           exact (Submodule.Quotient.mk_eq_zero W).mp (eQ.injective (by simpa [proj] using h0))⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hg_inj : Function.Injective g := fun v₁ v₂ h ↦
-      Subtype.ext (Subtype.ext (congr_arg (fun z : W ↦ z.1) h))
+      Subtype.ext (Subtype.ext (congr_arg (fun z : W ↦ z.val) h))
     exact (LinearMap.finrank_le_finrank_of_injective hg_inj).trans hW_dim.le
   have hrange_le : LinearMap.range f ≤ Submodule.span ℂ (F : Set (Fin q → ℂ)) := by
     rintro _ ⟨⟨v, hvV⟩, rfl⟩
@@ -1020,7 +1022,7 @@ theorem barak_dvir_wigderson_yehudayoff_lcc_finrank_le_sq
           β • (⟨x k, Submodule.subset_span (Set.mem_range_self k)⟩ : V) =
           ⟨x i, Submodule.subset_span (Set.mem_range_self i)⟩ := Subtype.ext hab
       have hrepr := congr_arg (fun z : V ↦ b.repr z r) hsub_eq
-      simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
+      simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
         Pi.smul_apply, smul_eq_mul] at hrepr
       simpa [coord] using hrepr
   -- Show `d ≤ finrank ℂ (span ℂ (Set.range x_C))` by lifting a basis from `Set.range x`.
@@ -1031,13 +1033,13 @@ theorem barak_dvir_wigderson_yehudayoff_lcc_finrank_le_sq
     have hBspan : Submodule.span K (B : Set E) = V := by
       simpa [V, B, hs_fin.coe_toFinset] using hs_span
     have hliB : LinearIndependent K (fun v : B ↦ (v : E)) :=
-      hs_li.comp (fun v : B ↦ ⟨v.1, hs_fin.mem_toFinset.mp v.2⟩)
-        (fun v₁ v₂ h ↦ Subtype.ext (congr_arg (fun z : s ↦ z.1) h))
+      hs_li.comp (fun v : B ↦ ⟨v.val, hs_fin.mem_toFinset.mp v.property⟩)
+        (fun v₁ v₂ h ↦ Subtype.ext (congr_arg (fun z : s ↦ z.val) h))
     have hrng : Set.range (fun v : B ↦ (v : E)) = (B : Set E) := Subtype.range_coe
     rw [← Fintype.card_coe, ← finrank_span_eq_card hliB, hrng, hBspan]
   let eB : Fin d ≃ B := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hBcard])).symm
-  have hidx_ex : ∀ r : Fin d, ∃ i : Fin m, x i = (eB r).1 := fun r ↦
-    hsR (hs_fin.mem_toFinset.mp (eB r).2)
+  have hidx_ex : ∀ r : Fin d, ∃ i : Fin m, x i = (eB r).val := fun r ↦
+    hsR (hs_fin.mem_toFinset.mp (eB r).property)
   choose idx hidx using hidx_ex
   let M_L : Matrix (Fin d) (Fin d) L := Matrix.of fun r c ↦ ⟨coord (idx r) c, hcoord_mem (idx r) c⟩
   have hML_det : M_L.det ≠ 0 := by
@@ -1049,9 +1051,9 @@ theorem barak_dvir_wigderson_yehudayoff_lcc_finrank_le_sq
       have hli_V : LinearIndependent K (fun r : Fin d ↦
           (⟨x (idx r), Submodule.subset_span (Set.mem_range_self (idx r))⟩ : V)) := by
         have hli_e : LinearIndependent K (fun r : Fin d ↦ x (idx r)) := by
-          have h1 : LinearIndependent K (fun r : Fin d ↦ (eB r).1) :=
-            hs_li.comp (fun r : Fin d ↦ ⟨(eB r).1, hs_fin.mem_toFinset.mp (eB r).2⟩)
-              (fun r₁ r₂ h ↦ eB.injective (Subtype.ext (congr_arg (fun z : s ↦ z.1) h)))
+          have h1 : LinearIndependent K (fun r : Fin d ↦ (eB r).val) :=
+            hs_li.comp (fun r : Fin d ↦ ⟨(eB r).val, hs_fin.mem_toFinset.mp (eB r).property⟩)
+              (fun r₁ r₂ h ↦ eB.injective (Subtype.ext (congr_arg (fun z : s ↦ z.val) h)))
           convert h1 using 1
           ext r
           exact hidx r

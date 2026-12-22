@@ -51,6 +51,12 @@ space, and smooth Koopman eigenfunctions and Koopman-invariant observable subspa
 - `Dynamics.Flow.IsKoopmanEigenfunction`,
   `Dynamics.Flow.isKoopmanEigenfunction_iff_hasDerivAt_zero`,
   `Dynamics.Flow.IsKoopmanInvariantSubspace`, `Dynamics.Flow.linearizingPullbackSubspace`.
+
+## References
+
+* Philip Arathoon, Matthew D. Kvalheim, *Koopman Embedding and Super-Linearization
+  Counterexamples with Isolated Equilibria*, arXiv:2306.15126 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -513,14 +519,14 @@ vertical component `p : U → (Fin m → ℝ)` is automatically a smooth embeddi
 theorem isSmoothEmbedding_finAppend_opens {k m : ℕ} (U : TopologicalSpace.Opens (Fin k → ℝ))
     {p : U → (Fin m → ℝ)} (hp : ContMDiff 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin m → ℝ) ∞ p) :
     IsSmoothEmbedding 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin (k + m) → ℝ)
-      (fun x : U ↦ Fin.append x.1 (p x)) := by
-  have hf_eq : (fun x : U ↦ Fin.append x.1 (p x)) =
-      fun x : U ↦ finAppendCLM k m (x.1, p x) := rfl
+      (fun x : U ↦ Fin.append x.val (p x)) := by
+  have hf_eq : (fun x : U ↦ Fin.append x.val (p x)) =
+      fun x : U ↦ finAppendCLM k m (x.val, p x) := rfl
   have hcontMDiff : ContMDiff 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin (k + m) → ℝ) ∞
-      (fun x : U ↦ Fin.append x.1 (p x)) := by
+      (fun x : U ↦ Fin.append x.val (p x)) := by
     rw [hf_eq]
     have hprod : ContMDiff 𝓘(ℝ, Fin k → ℝ) (𝓘(ℝ, Fin k → ℝ).prod 𝓘(ℝ, Fin m → ℝ)) ∞
-        (fun x : U ↦ (x.1, p x)) := contMDiff_subtype_val.prodMk hp
+        (fun x : U ↦ (x.val, p x)) := contMDiff_subtypeVal.prodMk hp
     have hlin : ContMDiff (𝓘(ℝ, Fin k → ℝ).prod 𝓘(ℝ, Fin m → ℝ)) 𝓘(ℝ, Fin (k + m) → ℝ) ∞
         (finAppendCLM k m) := by
       rw [contMDiff_iff]
@@ -529,28 +535,28 @@ theorem isSmoothEmbedding_finAppend_opens {k m : ℕ} (U : TopologicalSpace.Open
     exact hlin.comp hprod
   let projL : (Fin (k + m) → ℝ) →L[ℝ] (Fin k → ℝ) :=
     ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.proj (Fin.castAdd m i)
-  have hcomp_eq : projL ∘ (fun y : U ↦ Fin.append y.1 (p y)) = Subtype.val := by
+  have hcomp_eq : projL ∘ (fun y : U ↦ Fin.append y.val (p y)) = Subtype.val := by
     ext y i
     simp [projL, Fin.append_left]
   have himm : ∀ x : U, IsDiffImmersionAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin (k + m) → ℝ)
-      (fun y : U ↦ Fin.append y.1 (p y)) x := by
+      (fun y : U ↦ Fin.append y.val (p y)) x := by
     intro x
     have hne : (∞ : WithTop ℕ∞) ≠ 0 := by decide
     have hmdiff_f : MDifferentiableAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin (k + m) → ℝ)
-        (fun y : U ↦ Fin.append y.1 (p y)) x :=
+        (fun y : U ↦ Fin.append y.val (p y)) x :=
       (hcontMDiff.contMDiffAt (x := x)).mdifferentiableAt hne
     have hmdiff_p : MDifferentiableAt 𝓘(ℝ, Fin (k + m) → ℝ) 𝓘(ℝ, Fin k → ℝ)
-        projL (Fin.append x.1 (p x)) :=
-      (projL.contDiff.contMDiff.contMDiffAt (x := Fin.append x.1 (p x))).mdifferentiableAt hne
+        projL (Fin.append x.val (p x)) :=
+      (projL.contDiff.contMDiff.contMDiffAt (x := Fin.append x.val (p x))).mdifferentiableAt hne
     have hsub_imm : IsDiffImmersionAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin k → ℝ)
         (Subtype.val : U → (Fin k → ℝ)) x :=
       isDiffImmersionAt_opens_subtypeVal U x
     rw [← hcomp_eq] at hsub_imm
     exact hsub_imm.of_comp hmdiff_f hmdiff_p
-  have hemb : Topology.IsEmbedding (fun x : U ↦ Fin.append x.1 (p x)) := by
+  have hemb : Topology.IsEmbedding (fun x : U ↦ Fin.append x.val (p x)) := by
     refine Topology.IsEmbedding.of_comp hcontMDiff.continuous projL.continuous ?_
     rw [hcomp_eq]
-    exact U.2.isOpenEmbedding_subtypeVal.isEmbedding
+    exact U.is_open'.isOpenEmbedding_subtypeVal.isEmbedding
   exact ⟨hcontMDiff, himm, hemb⟩
 
 /-- A map `f : U → (Fin (k + m) → ℝ)` on an open subset `U` of `Fin k → ℝ` is a
@@ -560,14 +566,14 @@ def IsSuperLinearizingEmbedding {k m : ℕ} (U : TopologicalSpace.Opens (Fin k �
     (Φ : _root_.Flow ℝ U) (f : U → (Fin (k + m) → ℝ)) : Prop :=
   IsLinearizingEmbedding 𝓘(ℝ, Fin k → ℝ) Φ f ∧
     ∃ p : U → (Fin m → ℝ), ContMDiff 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin m → ℝ) ∞ p ∧
-      ∀ x : U, f x = Fin.append x.1 (p x)
+      ∀ x : U, f x = Fin.append x.val (p x)
 
 lemma isSuperLinearizingEmbedding_iff {k m : ℕ} (U : TopologicalSpace.Opens (Fin k → ℝ))
     (Φ : _root_.Flow ℝ U) (f : U → (Fin (k + m) → ℝ)) :
     IsSuperLinearizingEmbedding U Φ f ↔
       IsLinearizingEmbedding 𝓘(ℝ, Fin k → ℝ) Φ f ∧
         ∃ p : U → (Fin m → ℝ), ContMDiff 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin m → ℝ) ∞ p ∧
-          ∀ x : U, f x = Fin.append x.1 (p x) := Iff.rfl
+          ∀ x : U, f x = Fin.append x.val (p x) := Iff.rfl
 
 /-- To construct a super-linearizing embedding on an open subset `U` of `Fin k → ℝ`, it suffices
 to give `A` and a `C^∞` map `p : U → (Fin m → ℝ)` such that `x ↦ Fin.append x.1 (p x)` is
@@ -576,8 +582,8 @@ theorem isSuperLinearizingEmbedding_of_equivariant {k m : ℕ}
     (U : TopologicalSpace.Opens (Fin k → ℝ)) {Φ : _root_.Flow ℝ U}
     {A : (Fin (k + m) → ℝ) →L[ℝ] (Fin (k + m) → ℝ)} {p : U → (Fin m → ℝ)}
     (hp : ContMDiff 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin m → ℝ) ∞ p)
-    (heq : IsEquivariantFlow Φ (linearFlow A) (fun x : U ↦ Fin.append x.1 (p x))) :
-    IsSuperLinearizingEmbedding U Φ (fun x : U ↦ Fin.append x.1 (p x)) :=
+    (heq : IsEquivariantFlow Φ (linearFlow A) (fun x : U ↦ Fin.append x.val (p x))) :
+    IsSuperLinearizingEmbedding U Φ (fun x : U ↦ Fin.append x.val (p x)) :=
   ⟨⟨A, isSmoothEmbedding_finAppend_opens U hp, heq⟩, p, hp, fun _ ↦ rfl⟩
 
 /-- A map `f : (Fin k → ℝ) → (Fin (k + m) → ℝ)` on all of `ℝ^k` is a global super-linearizing
@@ -637,21 +643,21 @@ theorem IsGlobalSuperLinearizingEmbedding.toOpensTop {k m : ℕ}
     {Φ : _root_.Flow ℝ (Fin k → ℝ)} {f : (Fin k → ℝ) → (Fin (k + m) → ℝ)}
     (hf : IsGlobalSuperLinearizingEmbedding Φ f) :
     IsSuperLinearizingEmbedding (⊤ : TopologicalSpace.Opens (Fin k → ℝ))
-      ((Homeomorph.Set.univ (Fin k → ℝ)).symm.conjFlow Φ) (fun x ↦ f x.1) := by
+      ((Homeomorph.Set.univ (Fin k → ℝ)).symm.conjFlow Φ) (fun x ↦ f x.val) := by
   obtain ⟨⟨A, hemb, heq⟩, p, hp, hform⟩ := hf
-  have hopen : IsOpen (⊤ : TopologicalSpace.Opens (Fin k → ℝ)).1 := isOpen_univ
+  have hopen : IsOpen (⊤ : TopologicalSpace.Opens (Fin k → ℝ)).carrier := isOpen_univ
   have hsub : IsSmoothEmbedding 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, Fin k → ℝ)
       (Subtype.val : (⊤ : TopologicalSpace.Opens (Fin k → ℝ)) → (Fin k → ℝ)) :=
-    ⟨contMDiff_subtype_val,
+    ⟨contMDiff_subtypeVal,
       fun x ↦ isDiffImmersionAt_opens_subtypeVal (⊤ : TopologicalSpace.Opens (Fin k → ℝ)) x,
       hopen.isOpenEmbedding_subtypeVal.isEmbedding⟩
-  refine ⟨⟨A, hemb.comp hsub, fun t x ↦ ?_⟩, fun x ↦ p x.1,
-    hp.contMDiff.comp contMDiff_subtype_val, fun x ↦ hform x.1⟩
+  refine ⟨⟨A, hemb.comp hsub, fun t x ↦ ?_⟩, fun x ↦ p x.val,
+    hp.contMDiff.comp contMDiff_subtypeVal, fun x ↦ hform x.val⟩
   have hconj : ((Homeomorph.Set.univ (Fin k → ℝ)).symm.conjFlow Φ) t x =
-      (Homeomorph.Set.univ (Fin k → ℝ)).symm (Φ t x.1) :=
+      (Homeomorph.Set.univ (Fin k → ℝ)).symm (Φ t x.val) :=
     Homeomorph.conjFlow_apply (Homeomorph.Set.univ (Fin k → ℝ)).symm Φ t x
   rw [hconj]
-  exact heq t x.1
+  exact heq t x.val
 
 end SuperLinearizing
 
@@ -806,7 +812,7 @@ pullback subspace contains every state coordinate function `x ↦ x.1 i`. -/
 theorem coord_mem_linearizingPullbackSubspace_of_superLinearizing {k m : ℕ}
     {U : TopologicalSpace.Opens (Fin k → ℝ)} {Φ : _root_.Flow ℝ U}
     {f : U → (Fin (k + m) → ℝ)} (hf : IsSuperLinearizingEmbedding U Φ f) (i : Fin k) :
-    (fun x : U ↦ x.1 i) ∈ linearizingPullbackSubspace f := by
+    (fun x : U ↦ x.val i) ∈ linearizingPullbackSubspace f := by
   rw [mem_linearizingPullbackSubspace_iff]
   obtain ⟨_, p, _, hform⟩ := hf
   refine ⟨ContinuousLinearMap.proj (Fin.castAdd m i), fun x ↦ ?_⟩

@@ -52,6 +52,8 @@ $$\mathcal{M}(h_k)\!\left(\tfrac{1}{2} + i t\right)
   hypothesis*, Proc. Indian Acad. Sci. (Math. Sci.) 116 (2006), Theorem 1.
 * S. Waleed Noor, *A Hardy space analysis of the Báez-Duarte criterion for the RH*, Adv. Math.
   350 (2019), 242–255, Theorem 8.
+* Christopher Felder, *Forward operator monoids*, arXiv:2409.16489 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 open Complex Real Filter Set Finset MeasureTheory

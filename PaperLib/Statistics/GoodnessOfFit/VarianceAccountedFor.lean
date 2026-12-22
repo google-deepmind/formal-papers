@@ -32,6 +32,12 @@ objectives and direct versus scale-normalized relative parameter errors in `Stat
   parameter errors, exact bridge `Statistics.scaleNormRelError_eq_directRelError`, independent
   scaling invariances, vanishing characterizations, and `[Nontrivial]` witnesses on
   $\mathrm{Fin}\,2 \to \mathbb{R}$.
+
+## References
+
+* Eike Cramer, Leonard Paeleke, Alexander Mitsos, Manuel Dahmen, *Normalizing Flow-based
+  Day-Ahead Wind Power Scenario Generation for Profitable and Reliable Delivery Commitments by
+  Wind Farm Operators*, arXiv:2204.02242 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

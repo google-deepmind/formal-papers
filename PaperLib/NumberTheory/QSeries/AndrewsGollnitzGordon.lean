@@ -30,6 +30,11 @@ infinite product side and the difference-condition partition side:
    `PowerSeries.ggVSeries_eq_ggWSeries`, `Nat.Partition.ggVCount_eq_ggWCount`, and concrete
    non-vacuity witnesses (`Nat.Partition.ggModCond_witness`,
    `Nat.Partition.exists_isGGPartition_and_not`, `PowerSeries.andrewsGollnitzGordon_witness`).
+
+## References
+
+* Mohammed L. Nadji, Moussa Ahmia, *$s$-Modular, $s$-congruent and $s$-duplicate partitions*,
+  arXiv:2408.13589 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -570,14 +575,14 @@ instance instDecidableIsGGPartition (k i n : ℕ) (p : Nat.Partition n) :
     (IsOddDistinctPart p ∧
       (∀ j : Fin ((p.parts.sort (· ≥ ·)).length - (k - 1)),
         let l := p.parts.sort (· ≥ ·)
-        have hj : j.1 + (k - 1) < l.length := by dsimp only [l]; have := j.isLt; omega
-        if Even l[j.1] then 2 < l[j.1] - l[j.1 + (k - 1)]
-        else 2 ≤ l[j.1] - l[j.1 + (k - 1)]) ∧
+        have hj : j.val + (k - 1) < l.length := by dsimp only [l]; have := j.isLt; omega
+        if Even l[j.val] then 2 < l[j.val] - l[j.val + (k - 1)]
+        else 2 ≤ l[j.val] - l[j.val + (k - 1)]) ∧
       (p.parts.filter (· ≤ 2)).card ≤ i - 1)
     (by
       rw [isGGPartition_iff]
       refine and_congr_right fun _ ↦ and_congr_left fun _ ↦
-        ⟨fun h j hj ↦ h ⟨j, by omega⟩, fun h j ↦ h j.1 (by have := j.isLt; omega)⟩)
+        ⟨fun h j hj ↦ h ⟨j, by omega⟩, fun h j ↦ h j.val (by have := j.isLt; omega)⟩)
 
 /-- Finite set of partitions of `n` satisfying `IsGGPartition k i`. -/
 @[expose] def ggWPartitions (k i n : ℕ) : Finset (Nat.Partition n) :=

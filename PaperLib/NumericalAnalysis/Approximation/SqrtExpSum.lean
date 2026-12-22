@@ -67,6 +67,11 @@ matrices $W$.
   `NumericalAnalysis.not_integrable_exp_div_two_zero_pole`,
   `NumericalAnalysis.not_summable_exp_div_two_zero_pole`: positive `Fin 2` and $t \to 0^+$ / pole
   sharpness witnesses.
+
+## References
+
+* Markus Bachmayr, Sebastian Krämer, Max Pfeffer, *Low-rank eigenvalue solvers for block-sparse
+  matrix product states*, arXiv:2604.16118 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,14 +244,14 @@ theorem norm_Gamma_one_half_sub_two_pi_I_mul_le (ξ : ℝ) :
   have hsq := norm_Gamma_one_half_sub_two_pi_I_mul_sq_le ξ
   rw [show 2 * Real.pi * Real.exp (-2 * Real.pi ^ 2 * |ξ|) =
       (Real.sqrt (2 * Real.pi) * Real.exp (-Real.pi ^ 2 * |ξ|)) ^ 2 by
-    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]; congr 2; ring] at hsq
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]; congr 2; ring] at hsq
   exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
 
 private lemma summable_exp_neg_mul_nat {a : ℝ} (ha : 0 < a) :
     Summable (fun j : ℕ ↦ Real.exp (-a * (j : ℝ))) :=
   (summable_geometric_of_lt_one (Real.exp_pos _).le
     (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ha))).congr fun j ↦ by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma summable_exp_neg_mul_abs_int {a : ℝ} (ha : 0 < a) :
     Summable (fun n : ℤ ↦ Real.exp (-a * |(n : ℝ)|)) := by
@@ -355,7 +360,7 @@ private lemma hasSum_exp_neg_pi_sq_div {h : ℝ} (hh : 0 < h) :
   have hr1 : r < 1 := Real.exp_lt_one_iff.mpr (by
     rw [show -Real.pi ^ 2 / h = -(Real.pi ^ 2 / h) by ring]; exact neg_lt_zero.mpr (by positivity))
   have heq : (fun j : ℕ ↦ Real.exp (-Real.pi ^ 2 * (j + 1 : ℕ) / h)) = fun j ↦ r * r ^ j := by
-    ext j; dsimp [r]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
+    ext j; dsimp [r]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast; ring
   have hval : r * (1 - r)⁻¹ = 1 / (Real.exp (Real.pi ^ 2 / h) - 1) := by
     dsimp [r]; rw [← div_eq_mul_inv]
     have hexp_gt : 1 < Real.exp (Real.pi ^ 2 / h) := Real.one_lt_exp_iff.mpr (by positivity)
@@ -415,9 +420,10 @@ theorem abs_one_div_sqrt_sub_invSqrtExpSumInf_le {h t : ℝ} (hh : 0 < h) (ht : 
   have hlhs : (∑' n : ℤ, invSqrtPoissonMap h t (0 + (n : ℝ))) = (invSqrtExpSumInf h t : ℂ) := by
     rw [invSqrtExpSumInf_def, ← tsum_mul_left, ofReal_tsum]
     exact tsum_congr fun n ↦ by simp [invSqrtPoissonMap_apply, invSqrtSample]
-  have hrhs : (∑' n : ℤ, a n * fourier n ((0 : ℝ) : UnitAddCircle)) = ∑' n : ℤ, a n :=
+  have hrhs : (∑' n : ℤ, a n * AddCircle.fourier n ((0 : ℝ) : UnitAddCircle)) = ∑' n : ℤ, a n :=
     tsum_congr fun n ↦ by
-      rw [show ((0 : ℝ) : UnitAddCircle) = 0 from QuotientAddGroup.mk_zero _, fourier_eval_zero,
+      rw [show ((0 : ℝ) : UnitAddCircle) =
+        0 from QuotientAddGroup.mk_zero _, AddCircle.fourier_eval_zero,
         mul_one]
   have hzero : a 0 = ((1 / Real.sqrt t : ℝ) : ℂ) := by
     change 𝓕 (invSqrtPoissonMap h t : ℝ → ℂ) ((0 : ℤ) : ℝ) = _
@@ -512,8 +518,8 @@ theorem invSqrtStepSize_pos {c₀ : ℝ} (hc₀ : 0 < c₀) : 0 < invSqrtStepSiz
 
 private lemma two_thirds_lt_log_two : (2 / 3 : ℝ) < Real.log 2 := by
   refine (Real.lt_log_iff_exp_lt two_pos).mpr (lt_of_pow_lt_pow_left₀ 3 (by positivity) ?_)
-  rw [← Real.exp_nat_mul, show (3 : ℕ) * (2 / 3 : ℝ) = (2 : ℕ) * (1 : ℝ) by norm_num,
-    Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul, show (3 : ℕ) * (2 / 3 : ℝ) = (2 : ℕ) * (1 : ℝ) by norm_num,
+    Real.exp_natCast_mul]
   nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1]
 
 private lemma log_sqrt_pi_mul_div_four_neg {c₀ : ℝ} (hc₀ : c₀ ∈ Set.Ioo 0 1) :
@@ -615,7 +621,7 @@ theorem invSqrtLowerTail_le {h t : ℝ} (hh : 0 < h) (ht : 0 < t) (M_neg : ℤ) 
     have hexp1 : Real.exp (-Real.exp (((M_neg - 1 - (k : ℤ) : ℤ) : ℝ) * h) * t) ≤ 1 :=
       Real.exp_le_one_iff.mpr (by nlinarith [Real.exp_pos (((M_neg - 1 - (k : ℤ) : ℤ) : ℝ) * h)])
     refine (mul_le_of_le_one_right (Real.exp_pos _).le hexp1).trans_eq ?_
-    dsimp [r]; rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]; congr 1; push_cast; ring
+    dsimp [r]; rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]; congr 1; push_cast; ring
   have htsum_le := (Summable.tsum_le_tsum hterm_le
     (Summable.of_nonneg_of_le (fun _ ↦ by positivity) hterm_le hgeom.summable)
     hgeom.summable).trans_eq hgeom.tsum_eq
@@ -661,7 +667,7 @@ private lemma integral_Ioi_invSqrtTerm_le {t x₀ : ℝ} (ht : 0 < t)
       Real.exp (-Real.exp x₀ * t) / Real.sqrt t := by
   set u₀ : ℝ := Real.exp (x₀ / 2) * Real.sqrt t
   have hu₀_sq : u₀ ^ 2 = Real.exp x₀ * t := by
-    dsimp [u₀]; rw [mul_pow, Real.sq_sqrt ht.le, ← Real.exp_nat_mul]; congr 2; ring
+    dsimp [u₀]; rw [mul_pow, Real.sq_sqrt ht.le, ← Real.exp_natCast_mul]; congr 2; ring
   have hu₀_ge : (4 / 5 : ℝ) ≤ u₀ :=
     le_of_pow_le_pow_left₀ two_ne_zero (by positivity) (hu₀_sq ▸ hx₀)
   set α : ℝ := u₀ + 1 / 3
@@ -694,7 +700,7 @@ private lemma integral_Ioi_invSqrtTerm_le {t x₀ : ℝ} (ht : 0 < t)
   have hpt : ∀ x ∈ Ioi x₀, Real.exp (x / 2) * Real.exp (-Real.exp x * t) ≤ G' x := fun x _ ↦ by
     set u : ℝ := Real.exp (x / 2) * Real.sqrt t
     have hu_sq : u ^ 2 = Real.exp x * t := by
-      dsimp [u]; rw [mul_pow, Real.sq_sqrt ht.le, ← Real.exp_nat_mul]; congr 2; ring
+      dsimp [u]; rw [mul_pow, Real.sq_sqrt ht.le, ← Real.exp_natCast_mul]; congr 2; ring
     have hquad : -Real.exp x * t ≤ 1 / 9 - u₀ ^ 2 - 2 * α * (u - u₀) := by
       have hid : u ^ 2 = u₀ ^ 2 + 2 * (u₀ + 1 / 3) * (u - u₀) - 1 / 9 + (u - u₀ - 1 / 3) ^ 2 := by
         ring
@@ -714,7 +720,7 @@ private lemma integral_Ioi_invSqrtTerm_le {t x₀ : ℝ} (ht : 0 < t)
         rw [integral_Ioi_of_hasDerivAt_of_nonneg' hderiv hG'_nonneg hG_tendsto]; simp [G, u₀])
   have he19 : Real.exp (1 / 9) < 17 / 15 := by
     refine lt_of_pow_lt_pow_left₀ 9 (by positivity) ?_
-    rw [← Real.exp_nat_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
+    rw [← Real.exp_natCast_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
   refine hint_le.trans ?_
   dsimp [C]; rw [hu₀_sq]
   calc Real.exp (1 / 9) * Real.exp (-(Real.exp x₀ * t)) / (α * Real.sqrt t)

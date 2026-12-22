@@ -3,7 +3,7 @@ module
 public import PaperLib.InformationTheory.QuantumChannel.SequentialComb
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
 /-!
@@ -40,6 +40,12 @@ sequential $m$-slot quantum combs on `CStarMatrix n n ℂ`:
   `QuantumInformation.performanceTensor_ofUnitary`,
   `QuantumInformation.SequentialComb.trace_choiOperator_mul_performanceTensor`,
   `QuantumInformation.exists_sequentialComb_fin_two_fidelity_witness`.
+
+## References
+
+* Yin Mo, Lei Zhang, Yu-Ao Chen, Yingjian Liu, Tengxiang Lin, et al., *Parameterized quantum
+  comb and simpler circuits for reversing unknown qubit-unitary operations*, arXiv:2403.03761
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,10 +152,10 @@ theorem combWireMainProj_def {m : ℕ} {P F : Type u} {I O : Fin m → Type u}
   rfl
 
 private def combSlotProdProj {m : ℕ} {I O : Fin m → Type u} :
-    ∀ {k : ℕ} (hk : k ≤ m), CombSlotProd I O k hk → ∀ j : Fin m, j.1 < k → I j × O j
-  | 0, _, _, j, hj => False.elim (Nat.not_lt_zero j.1 hj)
+    ∀ {k : ℕ} (hk : k ≤ m), CombSlotProd I O k hk → ∀ j : Fin m, j.val < k → I j × O j
+  | 0, _, _, j, hj => False.elim (Nat.not_lt_zero j.val hj)
   | k + 1, hk, ⟨s, pair⟩, j, hj =>
-      if hjk : j.1 = k then
+      if hjk : j.val = k then
         have hfin : (⟨k, hk⟩ : Fin m) = j := Fin.ext hjk.symm
         cast (congrArg (fun r : Fin m ↦ I r × O r) hfin) pair
       else
@@ -571,7 +577,7 @@ private lemma slotTensorPrefix_apply_prod {m : ℕ} {I O : Fin m → Type u}
     (slots : ∀ j : Fin m, QuantumChannel (I j) (O j)) :
     ∀ (k : ℕ) (hk : k ≤ m) (s₁ s₂ : CombSlotProd I O k hk),
       slotTensorPrefix slots k hk s₁ s₂ =
-        ∏ j : Fin m, if hj : j.1 < k then
+        ∏ j : Fin m, if hj : j.val < k then
           choiMatrixFlat (slots j) (combSlotProdProj hk s₂ j hj) (combSlotProdProj hk s₁ j hj)
         else 1
   | 0, _, _, _ => by
@@ -582,12 +588,12 @@ private lemma slotTensorPrefix_apply_prod {m : ℕ} {I O : Fin m → Type u}
         slotTensorPrefix_apply_prod slots k (Nat.le_of_succ_le hk) s₁ s₂]
       have hj₀ : j₀ ∈ (Finset.univ : Finset (Fin m)) := Finset.mem_univ j₀
       rw [← Finset.mul_prod_erase Finset.univ _ hj₀, ← Finset.mul_prod_erase Finset.univ _ hj₀]
-      have hhead : (if hj : j₀.1 < k + 1 then
+      have hhead : (if hj : j₀.val < k + 1 then
             choiMatrixFlat (slots j₀)
               (combSlotProdProj hk ⟨s₂, p₂⟩ j₀ hj) (combSlotProdProj hk ⟨s₁, p₁⟩ j₀ hj)
           else 1) = choiMatrixFlat (slots j₀) p₂ p₁ := by
         simp [j₀, combSlotProdProj]
-      have hhead0 : (if hj : j₀.1 < k then
+      have hhead0 : (if hj : j₀.val < k then
             choiMatrixFlat (slots j₀)
               (combSlotProdProj (Nat.le_of_succ_le hk) s₂ j₀ hj)
               (combSlotProdProj (Nat.le_of_succ_le hk) s₁ j₀ hj)
@@ -596,11 +602,11 @@ private lemma slotTensorPrefix_apply_prod {m : ℕ} {I O : Fin m → Type u}
       rw [hhead, hhead0, one_mul, mul_comm]
       congr 1
       refine Finset.prod_congr rfl fun j hj ↦ ?_
-      have hjne : j.1 ≠ k := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-      by_cases hjlt : j.1 < k
-      · have hjlt1 : j.1 < k + 1 := Nat.lt_succ_of_lt hjlt
+      have hjne : j.val ≠ k := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+      by_cases hjlt : j.val < k
+      · have hjlt1 : j.val < k + 1 := Nat.lt_succ_of_lt hjlt
         simp [hjlt, hjlt1, combSlotProdProj, hjne]
-      · have hjlt1 : ¬ j.1 < k + 1 :=
+      · have hjlt1 : ¬ j.val < k + 1 :=
           fun h ↦ hjlt (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp h) hjne)
         simp [hjlt, hjlt1]
 
@@ -621,7 +627,7 @@ theorem performanceTensor_ofUnitary {m : ℕ} {P F : Type u} {I : Fin m → Type
   simp only [combWireMainProj_def, combWireSlotProj_def]
   congr 1
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hj : (if h : j.1 < m then
+  have hj : (if h : j.val < m then
         choiMatrixFlat (QuantumChannel.ofUnitary (U j) (hU j))
           (combSlotProdProj le_rfl (combWireTaskEquiv m P F I I w₂).2 j h)
           (combSlotProdProj le_rfl (combWireTaskEquiv m P F I I w₁).2 j h)

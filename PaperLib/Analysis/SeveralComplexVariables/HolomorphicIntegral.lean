@@ -63,6 +63,11 @@ This module establishes two general foundational theorems of several complex var
   `Complex.exists_differentiable_ne_zero_vanishing_on_singleton`,
   `Complex.exists_differentiable_ne_zero_vanishing_on_hyperplane`:
   sharpness of the local `L¹(μ)` bound and of the positive-measure hypothesis `0 < volume Λ`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Phaseless sampling on square-root lattices*, arXiv:2209.11127
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

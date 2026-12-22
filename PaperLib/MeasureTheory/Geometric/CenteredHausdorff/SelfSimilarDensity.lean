@@ -5,6 +5,7 @@ public import PaperLib.MeasureTheory.Geometric.CenteredHausdorff.Spherical
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Self-Similar Measures and Spherical Hausdorff Densities
@@ -44,6 +45,8 @@ the similarity dimension `Dynamics.similarityDim`:
   `doi:10.1017/cbo9780511623813`, ISBN 0-521-46576-1.
 - K. Falconer, *Fractal Geometry: Mathematical Foundations and Applications*, 3rd ed., Wiley, 2014,
   ISBN 978-1-119-94239-9.
+* Marta Llorente, María Eugenia Mera, Manuel Morán, *On the Centred Hausdorff Measure of the
+  Sierpinski Gasket*, arXiv:2301.08298 (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped ENNReal NNReal Pointwise Topology
@@ -130,7 +133,7 @@ private lemma measurable_codingMap_of_sim [Fintype ι] [Nonempty ι]
   let approx : ℕ → (ℕ → ι) → EuclideanSpace ℝ (Fin n) := fun k ω ↦ wordMap f (seqRestrict ω k) x₀
   have hmeas_approx : ∀ k : ℕ, Measurable (approx k) := fun k ↦ by
     have hcomp : approx k = (fun a : Fin k → ι ↦ wordMap f (List.ofFn a) x₀) ∘
-        (fun ω (m : Fin k) ↦ ω m.1) := by
+        (fun ω (m : Fin k) ↦ ω m.val) := by
       funext ω; simp only [Function.comp_apply, approx]
       refine congr_arg (fun w ↦ wordMap f w x₀) ?_
       apply List.ext_getElem
@@ -140,7 +143,7 @@ private lemma measurable_codingMap_of_sim [Fintype ι] [Nonempty ι]
         rw [List.getElem_ofFn, seqRestrict_getElem ω k idx hidx]
     rw [hcomp]
     exact (measurable_of_countable _).comp
-      (Measurable.of_eval fun m ↦ measurable_pi_apply m.1)
+      (Measurable.of_eval fun m ↦ measurable_pi_apply m.val)
   let rmax : ℝ := Finset.univ.sup' hne r
   have hrmax0 : 0 ≤ rmax := (hsim hne.choose).pos.le.trans (Finset.le_sup' r hne.choose_spec)
   have hrmax1 : rmax < 1 := (Finset.sup'_lt_iff hne).mpr fun i _ ↦ (hsim i).lt_one
@@ -412,17 +415,17 @@ theorem sphericalHausdorffMeasure_attractor_le_inv_closedBallDensity
       ((stepWords N).image fun w ↦ (wordMap f w hifs.attractor.nonempty.some, wordProd r w * Rbig))
   let enc := Finset.equivFin allBalls
   let c : ℕ → Option (EuclideanSpace ℝ (Fin n) × ℝ) := fun idx ↦
-    if h : idx < allBalls.card then some (enc.symm ⟨idx, h⟩).1 else none
+    if h : idx < allBalls.card then some (enc.symm ⟨idx, h⟩).val else none
   have hc : Metric.IsClosedBallCover δ E c := by
     rw [Metric.isClosedBallCover_iff]
     refine ⟨fun idx z ρ hn ↦ ?_, fun y hyE ↦ ?_⟩
     · dsimp [c] at hn; split_ifs at hn with hidx
       simp only [Option.some.injEq] at hn
-      have hρ_eq : ρ = (enc.symm ⟨idx, hidx⟩).1.2 := congr_arg Prod.snd hn.symm
+      have hρ_eq : ρ = (enc.symm ⟨idx, hidx⟩).val.2 := congr_arg Prod.snd hn.symm
       rw [hρ_eq]
-      rcases Finset.mem_union.mp (enc.symm ⟨idx, hidx⟩).2 with h1 | h2
+      rcases Finset.mem_union.mp (enc.symm ⟨idx, hidx⟩).property with h1 | h2
       · rcases Finset.mem_image.mp h1 with ⟨w, hwB, heq⟩
-        rw [show (enc.symm ⟨idx, hidx⟩).1.2 = wordProd r w * (d + η)
+        rw [show (enc.symm ⟨idx, hidx⟩).val.2 = wordProd r w * (d + η)
           from congr_arg Prod.snd heq.symm]
         rcases Finset.mem_biUnion.mp hwB with ⟨k, _, hwk⟩
         refine ⟨mul_pos (wordProd_pos (fun i ↦ (hsim i).pos) w) (by positivity), ?_⟩
@@ -431,7 +434,8 @@ theorem sphericalHausdorffMeasure_attractor_le_inv_closedBallDensity
               nlinarith [wordProd_pos (fun i ↦ (hsim i).pos) w]
           _ ≤ δ := ht0'
       · rcases Finset.mem_image.mp h2 with ⟨w, hwN, heq⟩
-        rw [show (enc.symm ⟨idx, hidx⟩).1.2 = wordProd r w * Rbig from congr_arg Prod.snd heq.symm]
+        rw [show (enc.symm ⟨idx, hidx⟩).val.2 = wordProd r w * Rbig
+          from congr_arg Prod.snd heq.symm]
         refine ⟨mul_pos (wordProd_pos (fun i ↦ (hsim i).pos) w) hRbig_pos, ?_⟩
         have h1' := hstep_rmax N w hwN
         calc 2 * (wordProd r w * Rbig) ≤ 2 * (rmax ^ t0 * Rbig) := by
@@ -439,7 +443,7 @@ theorem sphericalHausdorffMeasure_attractor_le_inv_closedBallDensity
           _ ≤ δ := ht0'
     · change y ∈ (hifs.attractor : Set (EuclideanSpace ℝ (Fin n))) at hyE
       rw [← hπ.range_eq] at hyE; rcases hyE with ⟨ω, rfl⟩
-      let blk (k : ℕ) : Word ι := List.ofFn fun j : Fin m ↦ ω (t0 + k * m + j.1)
+      let blk (k : ℕ) : Word ι := List.ofFn fun j : Fin m ↦ ω (t0 + k * m + j.val)
       have hblk_len : ∀ k : ℕ, (blk k).length = m := fun _ ↦ List.length_ofFn
       have hcat_eq :
           ∀ k : ℕ, seqRestrict ω (t0 + k * m) ++ blk k = seqRestrict ω (t0 + (k + 1) * m) :=
@@ -486,8 +490,8 @@ theorem sphericalHausdorffMeasure_attractor_le_inv_closedBallDensity
           wordProd r (seqRestrict ω (t0 + k * m)) * (d + η))
         have hpair : pair ∈ allBalls :=
           Finset.mem_union_left _ (Finset.mem_image.mpr ⟨_, hw_B, rfl⟩)
-        refine Set.mem_iUnion.mpr ⟨(enc ⟨pair, hpair⟩).1, ?_⟩
-        simp only [c, (enc ⟨pair, hpair⟩).2, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply,
+        refine Set.mem_iUnion.mpr ⟨(enc ⟨pair, hpair⟩).val, ?_⟩
+        simp only [c, (enc ⟨pair, hpair⟩).isLt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply,
           Option.elim_some]
         exact hball_mem
       · push Not at hexJ
@@ -499,8 +503,8 @@ theorem sphericalHausdorffMeasure_attractor_le_inv_closedBallDensity
           wordProd r (seqRestrict ω (t0 + N * m)) * Rbig)
         have hpair : pair ∈ allBalls :=
           Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_, hwN, rfl⟩)
-        refine Set.mem_iUnion.mpr ⟨(enc ⟨pair, hpair⟩).1, ?_⟩
-        simp only [c, (enc ⟨pair, hpair⟩).2, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply,
+        refine Set.mem_iUnion.mpr ⟨(enc ⟨pair, hpair⟩).val, ?_⟩
+        simp only [c, (enc ⟨pair, hpair⟩).isLt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply,
           Option.elim_some]
         exact hball_mem
   refine (sphericalHausdorffPreMeasureAux_le_of_cover hc).trans ?_
@@ -508,11 +512,11 @@ theorem sphericalHausdorffMeasure_attractor_le_inv_closedBallDensity
       ∑ y ∈ allBalls, ENNReal.ofReal (2 * y.2) ^ s := by
     rw [tsum_eq_sum (s := Finset.range allBalls.card)
       (fun idx hn ↦ by simp [c, Finset.mem_range.not.mp hn])]
-    refine Finset.sum_bij (fun idx hidx ↦ (enc.symm ⟨idx, Finset.mem_range.mp hidx⟩).1)
-      (fun idx hidx ↦ (enc.symm ⟨idx, Finset.mem_range.mp hidx⟩).2)
+    refine Finset.sum_bij (fun idx hidx ↦ (enc.symm ⟨idx, Finset.mem_range.mp hidx⟩).val)
+      (fun idx hidx ↦ (enc.symm ⟨idx, Finset.mem_range.mp hidx⟩).property)
       (fun i₁ h₁ i₂ h₂ heq ↦ by
         have h := congr_arg enc (Subtype.ext heq); simpa [Fin.mk.injEq] using h)
-      (fun y hy ↦ ⟨(enc ⟨y, hy⟩).1, Finset.mem_range.mpr (enc ⟨y, hy⟩).2, by simp⟩)
+      (fun y hy ↦ ⟨(enc ⟨y, hy⟩).val, Finset.mem_range.mpr (enc ⟨y, hy⟩).isLt, by simp⟩)
       (fun idx hidx ↦ by simp [c, Finset.mem_range.mp hidx])
   rw [hsum_c]
   have hsum_union : ∀ (A B : Finset (EuclideanSpace ℝ (Fin n) × ℝ))
@@ -1215,9 +1219,10 @@ theorem ifsNaturalMeasure_ifsCell (hcard : 2 ≤ Fintype.card ι)
   have hprop := MeasureTheory.restrict_attractor_eq_smul_ifsNaturalMeasure hcard hsim hH_pos hH_lt
     fun i A _ ↦ by
       rw [← ENNReal.ofReal_rpow_of_pos (hsim i).pos]
-      exact hausdorffMeasure_image_similarity_bijective
-        (Metric.bijective_of_dist_eq_mul (hsim i).pos (hsim i).dist_eq) (hsim i).pos
-        (hsim i).dist_eq hs_pos.le A
+      exact TauCeti.hausdorffMeasure_image_of_edist_eq (Real.toNNReal_pos.mpr (hsim i).pos).ne'
+        (fun u v ↦ by
+          rw [edist_dist, edist_dist, (hsim i).dist_eq, ENNReal.ofReal_mul (hsim i).pos.le]; rfl)
+        hs_pos.le A
   have hattr_eq : (hifs.isHyperbolicIFS.attractor : Set (EuclideanSpace ℝ (Fin n))) = E :=
     congr_arg SetLike.coe (IsHyperbolicIFSWith.attractor_eq_attractor
       hifs.isHyperbolicIFS.choose_spec hifs)
@@ -1233,11 +1238,12 @@ theorem ifsNaturalMeasure_ifsCell (hcard : 2 ≤ Fintype.card ι)
       smul_eq_mul] at h
     exact h
   have h2 : μH[s] (ifsCell f E w) = ENNReal.ofReal (wordProd r w ^ s) * μH[s] E := by
-    rw [ifsCell_def, ← ENNReal.ofReal_rpow_of_pos (wordProd_pos (fun i ↦ (hsim i).pos) w)]
-    exact hausdorffMeasure_image_similarity_bijective
-      (Metric.bijective_of_dist_eq_mul (wordProd_pos (fun i ↦ (hsim i).pos) w)
-        (dist_wordMap_eq hsim w))
-      (wordProd_pos (fun i ↦ (hsim i).pos) w) (dist_wordMap_eq hsim w) hs_pos.le E
+    have hrw := wordProd_pos (fun i ↦ (hsim i).pos) w
+    rw [ifsCell_def, ← ENNReal.ofReal_rpow_of_pos hrw]
+    exact TauCeti.hausdorffMeasure_image_of_edist_eq (Real.toNNReal_pos.mpr hrw).ne'
+      (fun u v ↦ by
+        rw [edist_dist, edist_dist, dist_wordMap_eq hsim w, ENNReal.ofReal_mul hrw.le]; rfl)
+      hs_pos.le E
   rw [h2, mul_comm (μH[s] E)] at h1
   exact (ENNReal.mul_left_inj hH_pos.ne' hH_lt.ne).mp h1.symm
 

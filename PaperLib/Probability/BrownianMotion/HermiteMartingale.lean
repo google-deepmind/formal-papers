@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.FunctionalLimit.Donsker
 public import TauCeti.Probability.BrownianMotion.Filtered
+public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 public import TauCeti.RingTheory.Polynomial.Hermite.Real
 
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -13,21 +14,21 @@ import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 /-!
 # Space-Time Hermite Polynomials, Backward Heat Equations, and Brownian Martingales
 
-This module develops the space-time scaled probabilists' Hermite polynomials `scaledHermite n t x`,
-their exponential generating series, parabolic recurrences, exact backward heat equation, binomial
-increment convolution, and the martingale and `L²`-chaos orthogonality theory of Brownian Hermite
-processes `hermiteProcess n W`:
+This module develops analytic properties, generating series, backward heat equations, and Brownian
+martingale and `L²`-chaos orthogonality theory for the space-time probabilists' Hermite
+polynomials `TauCeti.hermiteHeat n t` and the associated Brownian Hermite processes
+`hermiteProcess n W`:
 
-1. **Space-time scaled Hermite polynomials and Hermite processes**
-   (`ProbabilityTheory.scaledHermite`, `ProbabilityTheory.hermiteProcess`): monomial substitution
-   into `Polynomial.hermite n`, equivalence with the alternating factorial expansion over
-   `m ∈ Finset.range (n / 2 + 1)`, and pathwise composition `hermiteProcess n W t ω`.
-2. **Algebraic identities, generating series, backward heat PDE, and binomial convolution**:
-   low-degree closed forms (`n = 0, 1, 2, 3, 4` and `t = 0`), parabolic homogeneity, spatial
-   parity, univariate Gaussian scaling, unconditional real exponential generating series, smoothness
-   on `ℝ × ℝ`, three-term recurrence, partial derivatives, annihilation of the backward heat
-   operator `∂_t + (1 / 2) ∂_{xx}`, and binomial increment convolution.
-3. **Brownian Hermite martingales, chaos orthogonality, and standard Wiener witnesses**: finite
+1. **Explicit expansions, low-degree forms, and generating series**
+   for `TauCeti.hermiteHeat`: monomial coefficient expansion `eval_hermiteHeat_eq_sum`,
+   alternating factorial expansion `eval_hermiteHeat_eq_sum_factorial`, low-degree polynomials
+   (`hermiteHeat_three`, `hermiteHeat_four`), spatial parity `eval_hermiteHeat_neg`, real
+   bridge `hermiteHeat_one_right_eq_hermiteℝ`, positive-time scaling `eval_hermiteHeat_of_pos`,
+   unconditional real exponential generating series (`hasSum_eval_hermiteHeat`,
+   `summable_norm_eval_hermiteHeat`, `tsum_eval_hermiteHeat`), smoothness
+   `contDiff_eval_hermiteHeat`, partial derivatives, and the backward heat equation
+   `deriv_eval_hermiteHeat_add_half_deriv_deriv_eq_zero`.
+2. **Brownian Hermite martingales, chaos orthogonality, and standard Wiener witnesses**: finite
    `Lᵖ` moments for all `p ≠ ∞`, zero mean for `n ≥ 1`, exact `L²(P)` orthogonality
    `δ_{m,n} n! t^n`, conditional expectation and martingale laws for all degrees `n : ℕ` (with
    closed-form specializations for `n = 1, 2, 3, 4`), failure of the martingale property for the
@@ -36,23 +37,24 @@ processes `hermiteProcess n W`:
 
 ## Main declarations
 
-* `ProbabilityTheory.scaledHermite`, `ProbabilityTheory.scaledHermite_def`,
-  `ProbabilityTheory.scaledHermite_eq_sum_factorial`.
+* `ProbabilityTheory.eval_hermiteHeat_eq_sum`,
+  `ProbabilityTheory.eval_hermiteHeat_eq_sum_factorial`.
+* `ProbabilityTheory.hermiteHeat_three`, `ProbabilityTheory.hermiteHeat_four`,
+  `ProbabilityTheory.eval_hermiteHeat_neg`,
+  `ProbabilityTheory.hermiteHeat_one_right_eq_hermiteℝ`,
+  `ProbabilityTheory.eval_hermiteHeat_of_pos`.
+* `ProbabilityTheory.hasSum_eval_hermiteHeat`,
+  `ProbabilityTheory.summable_norm_eval_hermiteHeat`,
+  `ProbabilityTheory.tsum_eval_hermiteHeat`.
+* `ProbabilityTheory.contDiff_eval_hermiteHeat`,
+  `ProbabilityTheory.continuous_eval_hermiteHeat_right`,
+  `ProbabilityTheory.hasDerivAt_eval_hermiteHeat_space`,
+  `ProbabilityTheory.deriv_eval_hermiteHeat_space`,
+  `ProbabilityTheory.hasDerivAt_eval_hermiteHeat_time`,
+  `ProbabilityTheory.deriv_eval_hermiteHeat_time`,
+  `ProbabilityTheory.deriv_eval_hermiteHeat_add_half_deriv_deriv_eq_zero`.
 * `ProbabilityTheory.hermiteProcess`, `ProbabilityTheory.hermiteProcess_def`,
   `ProbabilityTheory.hermiteProcess_apply`.
-* `ProbabilityTheory.scaledHermite_zero`, `ProbabilityTheory.scaledHermite_one`,
-  `ProbabilityTheory.scaledHermite_two`, `ProbabilityTheory.scaledHermite_three`,
-  `ProbabilityTheory.scaledHermite_four`, `ProbabilityTheory.scaledHermite_zero_left`.
-* `ProbabilityTheory.scaledHermite_scale`, `ProbabilityTheory.scaledHermite_neg_right`,
-  `ProbabilityTheory.scaledHermite_one_left`, `ProbabilityTheory.scaledHermite_one_left_hermiteℝ`,
-  `ProbabilityTheory.scaledHermite_of_pos`.
-* `ProbabilityTheory.hasSum_scaledHermite`, `ProbabilityTheory.summable_norm_scaledHermite`,
-  `ProbabilityTheory.tsum_scaledHermite`.
-* `ProbabilityTheory.contDiff_scaledHermite`, `ProbabilityTheory.scaledHermite_add_two`,
-  `ProbabilityTheory.hasDerivAt_scaledHermite_right`, `ProbabilityTheory.deriv_scaledHermite_right`,
-  `ProbabilityTheory.hasDerivAt_scaledHermite_left`, `ProbabilityTheory.deriv_scaledHermite_left`,
-  `ProbabilityTheory.deriv_scaledHermite_add_half_deriv_deriv_eq_zero`,
-  `ProbabilityTheory.scaledHermite_add`.
 * `ProbabilityTheory.IsPreBrownianReal.memLp_hermiteProcess`,
   `ProbabilityTheory.IsPreBrownianReal.integral_hermiteProcess`,
   `ProbabilityTheory.IsPreBrownianReal.integral_hermiteProcess_mul`.
@@ -83,71 +85,82 @@ open scoped ENNReal Nat NNReal Topology
 
 namespace ProbabilityTheory
 
-/-! ### Space-time scaled Hermite polynomials and Brownian Hermite processes -/
+/-! ### Explicit expansions, low-degree forms, and generating series for `TauCeti.hermiteHeat` -/
 
-section ScaledHermite
+section HermiteHeatExtras
 
-private def scaledHermiteAux {R : Type*} [CommRing R] (n : ℕ) (t x : R) : R :=
-  ∑ k ∈ Finset.range (n + 1), ((Polynomial.hermite n).coeff k : R) * t ^ ((n - k) / 2) * x ^ k
+private lemma coeff_hermiteHeat_eq {R : Type*} [CommRing R] (n : ℕ) (t : R) (k : ℕ) :
+    (TauCeti.hermiteHeat n t).coeff k =
+      ((Polynomial.hermite n).coeff k : R) * t ^ ((n - k) / 2) := by
+  induction n using Nat.twoStepInduction generalizing k with
+  | zero =>
+    cases k <;> simp [coeff_one]
+  | one =>
+    rcases k with _ | _ | k <;> simp [coeff_X]
+  | more n ih0 ih1 =>
+    rw [TauCeti.hermiteHeat_add_two]
+    have hrec : Polynomial.hermite (n + 2) =
+        X * Polynomial.hermite (n + 1) - C ((n : ℤ) + 1) * Polynomial.hermite n := by
+      rw [Polynomial.hermite_add_two n]; simp only [map_add, map_natCast, map_one]
+    cases k with
+    | zero =>
+      have h0 := congrArg (fun p : ℤ[X] ↦ p.coeff 0) hrec
+      rw [coeff_sub, coeff_X_mul_zero, coeff_C_mul, zero_sub] at h0
+      have h0' : ((Polynomial.hermite (n + 2)).coeff 0 : R) =
+          -(((n : R) + 1) * ((Polynomial.hermite n).coeff 0 : R)) := by
+        have := congrArg (Int.cast : ℤ → R) h0
+        push_cast at this
+        exact this
+      rw [coeff_sub, coeff_X_mul_zero, coeff_C_mul, ih0 0, zero_sub, h0']
+      simp only [Nat.sub_zero]
+      rw [show (n + 2) / 2 = n / 2 + 1 by omega, pow_succ]
+      ring
+    | succ k =>
+      have hk := congrArg (fun p : ℤ[X] ↦ p.coeff (k + 1)) hrec
+      rw [coeff_sub, coeff_X_mul, coeff_C_mul] at hk
+      have hk' : ((Polynomial.hermite (n + 2)).coeff (k + 1) : R) =
+          ((Polynomial.hermite (n + 1)).coeff k : R) -
+            ((n : R) + 1) * ((Polynomial.hermite n).coeff (k + 1) : R) := by
+        have := congrArg (Int.cast : ℤ → R) hk
+        push_cast at this
+        exact this
+      rw [coeff_sub, coeff_X_mul, coeff_C_mul, ih1 k, ih0 (k + 1), hk']
+      by_cases hk_le : k + 1 ≤ n
+      · rw [show n + 2 - (k + 1) = n + 1 - k by omega,
+          show (n + 1 - k) / 2 = (n - (k + 1)) / 2 + 1 by omega, pow_succ]
+        ring
+      · have hlt : n < k + 1 := by omega
+        simp only [Polynomial.coeff_hermite_of_lt hlt, Int.cast_zero, zero_mul, mul_zero,
+          sub_zero]
+        by_cases hk1_le : k ≤ n + 1
+        · rw [show n + 2 - (k + 1) = n + 1 - k by omega]
+        · have hlt1 : n + 1 < k := by omega
+          rw [Polynomial.coeff_hermite_of_lt hlt1]
+          simp
 
-private lemma scaledHermiteAux_zero_left {R : Type*} [CommRing R] (n : ℕ) (x : R) :
-    scaledHermiteAux n 0 x = x ^ n := by
-  rw [scaledHermiteAux, Finset.sum_range_succ, Finset.sum_eq_zero]
-  · simp
-  · intro k hk
-    rw [Finset.mem_range] at hk
-    rcases Nat.even_or_odd (n + k) with heven | hodd
-    · have hle : k ≤ n := by omega
-      have heven_sub : Even (n - k) := by
-        rw [Nat.even_add, ← Nat.even_sub hle] at heven; exact heven
-      obtain ⟨m, hm⟩ := heven_sub
-      have hm_pos : 0 < (n - k) / 2 := by omega
-      rw [zero_pow hm_pos.ne']; ring
-    · simp [Polynomial.coeff_hermite_of_odd_add hodd]
-
-private lemma scaledHermiteAux_scale {R : Type*} [CommRing R] (n : ℕ) (c t x : R) :
-    scaledHermiteAux n (c ^ 2 * t) (c * x) = c ^ n * scaledHermiteAux n t x := by
-  rw [scaledHermiteAux, scaledHermiteAux, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [Finset.mem_range] at hk
-  rcases Nat.even_or_odd (n + k) with heven | hodd
-  · have hle : k ≤ n := by omega
-    have heven_sub : Even (n - k) := by
-      rw [Nat.even_add, ← Nat.even_sub hle] at heven; exact heven
-    obtain ⟨m, hm⟩ := heven_sub
-    have hdiv : (n - k) / 2 = m := by omega
-    have hn_eq : c ^ n = c ^ (2 * m) * c ^ k := by rw [← pow_add]; congr 1; omega
-    rw [hdiv, mul_pow, mul_pow, ← pow_mul, hn_eq]; ring
-  · simp [Polynomial.coeff_hermite_of_odd_add hodd]
-
-private lemma scaledHermiteAux_one_left {R : Type*} [CommRing R] (n : ℕ) (x : R) :
-    scaledHermiteAux n 1 x = Polynomial.aeval x (Polynomial.hermite n) := by
-  rw [scaledHermiteAux, aeval_eq_sum_range, natDegree_hermite]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [Algebra.smul_def]
-
-/-- The `n`-th **space-time scaled probabilists' Hermite polynomial**
-$\mathcal{H}_n(t, x) = \sum_{k=0}^{n} c_{n,k}\,t^{(n-k)/2}\,x^k$, where $c_{n,k}$ is the `k`-th
-coefficient of `Polynomial.hermite n`. -/
-def scaledHermite (n : ℕ) (t x : ℝ) : ℝ :=
-  scaledHermiteAux n t x
-
-/-- Unfolding identity for `scaledHermite` as a monomial sum over the coefficients of
-`Polynomial.hermite n`. -/
-theorem scaledHermite_def (n : ℕ) (t x : ℝ) :
-    scaledHermite n t x =
+/-- Explicit monomial sum expansion of `(TauCeti.hermiteHeat n t).eval x` in terms of the
+coefficients of `Polynomial.hermite n`. -/
+theorem eval_hermiteHeat_eq_sum {R : Type*} [CommRing R] (n : ℕ) (t x : R) :
+    (TauCeti.hermiteHeat n t).eval x =
       ∑ k ∈ Finset.range (n + 1),
-        ((Polynomial.hermite n).coeff k : ℝ) * t ^ ((n - k) / 2) * x ^ k := by
-  rfl
+        ((Polynomial.hermite n).coeff k : R) * t ^ ((n - k) / 2) * x ^ k := by
+  have hdeg : (TauCeti.hermiteHeat n t).natDegree < n + 1 := by
+    by_cases hnt : Nontrivial R
+    · rw [TauCeti.natDegree_hermiteHeat]; omega
+    · rw [not_nontrivial_iff_subsingleton] at hnt
+      rw [Subsingleton.elim (TauCeti.hermiteHeat n t) 0, natDegree_zero]; omega
+  rw [eval_eq_sum_range' hdeg]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [coeff_hermiteHeat_eq]
 
-/-- Explicit alternating factorial formula for the space-time scaled Hermite polynomial:
+/-- Explicit alternating factorial formula for `(TauCeti.hermiteHeat n t).eval x`:
 $\mathcal{H}_n(t, x) = \sum_{m=0}^{\lfloor n/2 \rfloor}
 \frac{(-1)^m n!}{m!\,(n - 2m)!\,2^m}\,t^m\,x^{n - 2m}$. -/
-theorem scaledHermite_eq_sum_factorial (n : ℕ) (t x : ℝ) :
-    scaledHermite n t x =
+theorem eval_hermiteHeat_eq_sum_factorial (n : ℕ) (t x : ℝ) :
+    (TauCeti.hermiteHeat n t).eval x =
       ∑ m ∈ Finset.range (n / 2 + 1),
         ((-1 : ℝ) ^ m * (n ! : ℝ) / ((m ! : ℝ) * ((n - 2 * m)! : ℝ) * 2 ^ m)) *
           t ^ m * x ^ (n - 2 * m) := by
-  rw [scaledHermite_def]
+  rw [eval_hermiteHeat_eq_sum]
   have hodd_zero : ∀ k ∈ Finset.range (n + 1), Odd (n + k) →
       ((Polynomial.hermite n).coeff k : ℝ) * t ^ ((n - k) / 2) * x ^ k = 0 :=
     fun k _ hodd ↦ by simp [Polynomial.coeff_hermite_of_odd_add hodd]
@@ -201,182 +214,66 @@ theorem scaledHermite_eq_sum_factorial (n : ℕ) (t x : ℝ) :
     by_contra hnot
     exact hne (hodd_zero k hk (Nat.not_even_iff_odd.mp hnot))
 
-/-- The `n`-th **Brownian Hermite process**
-$\mathcal{M}_n(W)_t(\omega) = \mathcal{H}_n(t, W_t(\omega))$ associated with a real-valued
-stochastic process `W : ℝ≥0 → Ω → ℝ`. -/
-def hermiteProcess {Ω : Type*} (n : ℕ) (W : ℝ≥0 → Ω → ℝ)
-    (t : ℝ≥0) (ω : Ω) : ℝ :=
-  scaledHermite n (t : ℝ) (W t ω)
+/-- Degree-`3` space-time Hermite polynomial: `hermiteHeat 3 t = X ^ 3 - C (3 * t) * X`. -/
+theorem hermiteHeat_three {R : Type*} [CommRing R] (t : R) :
+    TauCeti.hermiteHeat 3 t = X ^ 3 - C (3 * t) * X := by
+  rw [TauCeti.hermiteHeat_add_two 1, TauCeti.hermiteHeat_two, TauCeti.hermiteHeat_one]
+  rw [show (3 : R) = (1 : ℕ) + 2 by norm_num]
+  simp only [Nat.cast_one, map_mul, map_add, map_one, map_ofNat]
+  ring
 
-/-- Unfolding identity for `hermiteProcess`. -/
-theorem hermiteProcess_def {Ω : Type*} (n : ℕ) (W : ℝ≥0 → Ω → ℝ) :
-    hermiteProcess n W = fun (t : ℝ≥0) ω ↦ scaledHermite n (t : ℝ) (W t ω) := by
-  rfl
+/-- Degree-`4` space-time Hermite polynomial:
+`hermiteHeat 4 t = X ^ 4 - C (6 * t) * X ^ 2 + C (3 * t ^ 2)`. -/
+theorem hermiteHeat_four {R : Type*} [CommRing R] (t : R) :
+    TauCeti.hermiteHeat 4 t = X ^ 4 - C (6 * t) * X ^ 2 + C (3 * t ^ 2) := by
+  rw [TauCeti.hermiteHeat_add_two 2, hermiteHeat_three, TauCeti.hermiteHeat_two]
+  rw [show (6 : R) = 3 * 2 by norm_num]
+  simp only [Nat.cast_ofNat, map_mul, map_add, map_one, map_ofNat, map_pow]
+  ring
 
-/-- Pointwise evaluation of `hermiteProcess`:
-`hermiteProcess n W t ω = scaledHermite n (t : ℝ) (W t ω)`. -/
-@[simp, grind =]
-theorem hermiteProcess_apply {Ω : Type*} (n : ℕ) (W : ℝ≥0 → Ω → ℝ)
-    (t : ℝ≥0) (ω : Ω) :
-    hermiteProcess n W t ω = scaledHermite n (t : ℝ) (W t ω) := by
-  rfl
-
-/-! ### Low-degree closed forms, scaling, parity, and recurrence -/
-
-/-- Degree-`0` closed form: $\mathcal{H}_0(t, x) = 1$. -/
-@[simp, grind =]
-theorem scaledHermite_zero (t x : ℝ) : scaledHermite 0 t x = 1 := by
-  simp [scaledHermite_def]
-
-/-- Degree-`1` closed form: $\mathcal{H}_1(t, x) = x$. -/
-@[simp, grind =]
-theorem scaledHermite_one (t x : ℝ) : scaledHermite 1 t x = x := by
-  simp [scaledHermite_def, coeff_X]
-
-/-- Three-term recurrence for space-time scaled Hermite polynomials:
-$\mathcal{H}_{n+2}(t, x) = x\,\mathcal{H}_{n+1}(t, x) - (n + 1)\,t\,\mathcal{H}_n(t, x)$. -/
-theorem scaledHermite_add_two (n : ℕ) (t x : ℝ) :
-    scaledHermite (n + 2) t x =
-      x * scaledHermite (n + 1) t x - ((n + 1 : ℕ) : ℝ) * t * scaledHermite n t x := by
-  rw [scaledHermite_def, scaledHermite_def, scaledHermite_def]
-  have hrec := Polynomial.hermite_add_two n
-  rw [Finset.sum_range_succ' _ (n + 2)]
-  have hc0 : ((Polynomial.hermite (n + 2)).coeff 0 : ℝ) =
-      -((n + 1 : ℕ) : ℝ) * ((Polynomial.hermite n).coeff 0 : ℝ) := by
-    have h0 := congrArg (fun p ↦ p.coeff 0) hrec
-    rw [coeff_sub, coeff_X_mul_zero, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul, zero_sub,
-      ← neg_mul] at h0
-    exact_mod_cast h0
-  have hck (k : ℕ) : ((Polynomial.hermite (n + 2)).coeff (k + 1) : ℝ) =
-      ((Polynomial.hermite (n + 1)).coeff k : ℝ) -
-        ((n + 1 : ℕ) : ℝ) * ((Polynomial.hermite n).coeff (k + 1) : ℝ) := by
-    have hk := congrArg (fun p ↦ p.coeff (k + 1)) hrec
-    rw [coeff_sub, coeff_X_mul, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul] at hk
-    exact_mod_cast hk
-  have hexpk (k : ℕ) :
-      ((Polynomial.hermite n).coeff (k + 1) : ℝ) * t ^ ((n + 2 - (k + 1)) / 2) =
-        t * (((Polynomial.hermite n).coeff (k + 1) : ℝ) * t ^ ((n - (k + 1)) / 2)) := by
-    by_cases hlt : n < k + 1
-    · simp [Polynomial.coeff_hermite_of_lt hlt]
-    · rw [show (n + 2 - (k + 1)) / 2 = (n - (k + 1)) / 2 + 1 by omega, pow_succ]; ring
-  have hsum_split :
-      ∑ k ∈ Finset.range (n + 2),
-        ((Polynomial.hermite (n + 2)).coeff (k + 1) : ℝ) *
-          t ^ ((n + 2 - (k + 1)) / 2) * x ^ (k + 1) =
-      (∑ k ∈ Finset.range (n + 2),
-        x * (((Polynomial.hermite (n + 1)).coeff k : ℝ) * t ^ ((n + 1 - k) / 2) * x ^ k)) -
-      ∑ k ∈ Finset.range (n + 2),
-        ((n + 1 : ℕ) : ℝ) * t *
-          (((Polynomial.hermite n).coeff (k + 1) : ℝ) *
-            t ^ ((n - (k + 1)) / 2) * x ^ (k + 1)) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hsub : n + 2 - (k + 1) = n + 1 - k := by omega
-    rw [hck k]
-    calc (((Polynomial.hermite (n + 1)).coeff k : ℝ) -
-            ((n + 1 : ℕ) : ℝ) * ((Polynomial.hermite n).coeff (k + 1) : ℝ)) *
-          t ^ ((n + 2 - (k + 1)) / 2) * x ^ (k + 1)
-        = x * (((Polynomial.hermite (n + 1)).coeff k : ℝ) *
-            t ^ ((n + 2 - (k + 1)) / 2) * x ^ k) -
-          ((n + 1 : ℕ) : ℝ) * (((Polynomial.hermite n).coeff (k + 1) : ℝ) *
-            t ^ ((n + 2 - (k + 1)) / 2)) * x ^ (k + 1) := by ring
-      _ = _ := by rw [hexpk k, hsub]; ring
-  rw [hsum_split, hc0]
-  simp only [Nat.sub_zero, pow_zero, mul_one]
-  have hlast : ∑ k ∈ Finset.range (n + 2),
-      ((n + 1 : ℕ) : ℝ) * t *
-        (((Polynomial.hermite n).coeff (k + 1) : ℝ) * t ^ ((n - (k + 1)) / 2) * x ^ (k + 1)) =
-      ∑ k ∈ Finset.range n,
-      ((n + 1 : ℕ) : ℝ) * t *
-        (((Polynomial.hermite n).coeff (k + 1) : ℝ) * t ^ ((n - (k + 1)) / 2) * x ^ (k + 1)) := by
-    rw [Finset.sum_range_succ, Finset.sum_range_succ]
-    simp [Polynomial.coeff_hermite_of_lt (show n < n + 1 by omega),
-      Polynomial.coeff_hermite_of_lt (show n < n + 2 by omega)]
-  rw [hlast, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_range_succ' _ n]
-  simp only [Nat.sub_zero, pow_zero, mul_one]
-  have hexp0 : -((n + 1 : ℕ) : ℝ) * ((Polynomial.hermite n).coeff 0 : ℝ) * t ^ ((n + 2) / 2) =
-      -((n + 1 : ℕ) : ℝ) * t * (((Polynomial.hermite n).coeff 0 : ℝ) * t ^ (n / 2)) := by
-    rw [show (n + 2) / 2 = n / 2 + 1 by omega, pow_succ]; ring
-  rw [hexp0]; ring
-
-/-- Degree-`2` closed form: $\mathcal{H}_2(t, x) = x^2 - t$. -/
-theorem scaledHermite_two (t x : ℝ) : scaledHermite 2 t x = x ^ 2 - t := by
-  rw [scaledHermite_add_two 0, scaledHermite_one, scaledHermite_zero]; ring
-
-/-- Degree-`3` closed form: $\mathcal{H}_3(t, x) = x^3 - 3 t x$. -/
-theorem scaledHermite_three (t x : ℝ) : scaledHermite 3 t x = x ^ 3 - 3 * t * x := by
-  rw [scaledHermite_add_two 1, scaledHermite_two, scaledHermite_one]; push_cast; ring
-
-/-- Degree-`4` closed form: $\mathcal{H}_4(t, x) = x^4 - 6 t x^2 + 3 t^2$. -/
-theorem scaledHermite_four (t x : ℝ) :
-    scaledHermite 4 t x = x ^ 4 - 6 * t * x ^ 2 + 3 * t ^ 2 := by
-  rw [scaledHermite_add_two 2, scaledHermite_three, scaledHermite_two]; push_cast; ring
-
-/-- Boundary evaluation at `t = 0`: $\mathcal{H}_n(0, x) = x^n$ for all `n : ℕ` and `x : ℝ`. -/
-@[simp, grind =]
-theorem scaledHermite_zero_left (n : ℕ) (x : ℝ) : scaledHermite n 0 x = x ^ n :=
-  scaledHermiteAux_zero_left n x
-
-/-- Parabolic homogeneity of space-time scaled Hermite polynomials:
-$\mathcal{H}_n(c^2 t, c x) = c^n \mathcal{H}_n(t, x)$ for all `c, t, x : ℝ`. -/
-theorem scaledHermite_scale (n : ℕ) (c t x : ℝ) :
-    scaledHermite n (c ^ 2 * t) (c * x) = c ^ n * scaledHermite n t x :=
-  scaledHermiteAux_scale n c t x
-
-/-- Spatial parity of space-time scaled Hermite polynomials:
-$\mathcal{H}_n(t, -x) = (-1)^n \mathcal{H}_n(t, x)$. -/
+/-- Spatial parity of space-time Hermite polynomials:
+`(TauCeti.hermiteHeat n t).eval (-x) = (-1) ^ n * (TauCeti.hermiteHeat n t).eval x`. -/
 @[simp]
-theorem scaledHermite_neg_right (n : ℕ) (t x : ℝ) :
-    scaledHermite n t (-x) = (-1) ^ n * scaledHermite n t x := by
-  simpa using scaledHermite_scale n (-1) t x
+theorem eval_hermiteHeat_neg {R : Type*} [CommRing R] (n : ℕ) (t x : R) :
+    (TauCeti.hermiteHeat n t).eval (-x) = (-1) ^ n * (TauCeti.hermiteHeat n t).eval x := by
+  simpa using TauCeti.eval_hermiteHeat_sq_mul_mul n (-1) t x
 
-/-- Evaluation at unit variance `t = 1` recovers the univariate probabilists' Hermite polynomial
-`Polynomial.aeval x (Polynomial.hermite n)`. -/
-@[simp, grind =]
-theorem scaledHermite_one_left (n : ℕ) (x : ℝ) :
-    scaledHermite n 1 x = Polynomial.aeval x (Polynomial.hermite n) :=
-  scaledHermiteAux_one_left n x
-
-/-- Evaluation at unit variance `t = 1` expressed via `TauCeti.hermiteℝ`. -/
-theorem scaledHermite_one_left_hermiteℝ (n : ℕ) (x : ℝ) :
-    scaledHermite n 1 x = (TauCeti.hermiteℝ n).eval x := by
-  rw [scaledHermite_one_left, TauCeti.eval_hermiteℝ]
+/-- Unit-variance space-time Hermite polynomial coincides with `TauCeti.hermiteℝ`. -/
+theorem hermiteHeat_one_right_eq_hermiteℝ (n : ℕ) :
+    TauCeti.hermiteHeat n (1 : ℝ) = TauCeti.hermiteℝ n := by
+  refine Polynomial.funext fun x ↦ ?_
+  rw [TauCeti.hermiteHeat_one_right, TauCeti.eval_hermiteℝ, ← algebraMap_int_eq,
+    eval_map_algebraMap]
 
 /-- Univariate scaling formula for positive variance `0 < t`:
 $\mathcal{H}_n(t, x) = t^{n/2}\,H_n(x / \sqrt{t})$. -/
-theorem scaledHermite_of_pos (n : ℕ) {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    scaledHermite n t x =
+theorem eval_hermiteHeat_of_pos (n : ℕ) {t : ℝ} (ht : 0 < t) (x : ℝ) :
+    (TauCeti.hermiteHeat n t).eval x =
       t ^ ((n : ℝ) / 2) * Polynomial.aeval (x / √t) (Polynomial.hermite n) := by
   have hsqrt_pos : 0 < √t := Real.sqrt_pos.mpr ht
-  have h1 : t = (√t) ^ 2 * 1 := by rw [mul_one, Real.sq_sqrt ht.le]
-  have h2 : x = √t * (x / √t) := (mul_div_cancel₀ x hsqrt_pos.ne').symm
-  conv_lhs => rw [h1, h2]
-  rw [scaledHermite_scale, scaledHermite_one_left]
+  have h := TauCeti.eval_hermiteHeat_sq_mul n (√t) (x / √t)
+  rw [Real.sq_sqrt ht.le, mul_div_cancel₀ _ hsqrt_pos.ne'] at h
+  rw [h]
   congr 1
   rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul ht.le]
   ring_nf
 
-/-! ### Exponential generating series and binomial increment convolution -/
-
-private lemma scaledHermiteAux_ofReal (n : ℕ) (t x : ℝ) :
-    scaledHermiteAux n (t : ℂ) (x : ℂ) = (scaledHermite n t x : ℂ) := by
-  simp [scaledHermiteAux, scaledHermite_def]
-
-private lemma hasSum_scaledHermiteℂ (t x θ : ℂ) :
-    HasSum (fun n : ℕ ↦ scaledHermiteAux n t x * θ ^ n / (n ! : ℂ))
+private lemma hasSum_eval_hermiteHeatℂ (t x θ : ℂ) :
+    HasSum (fun n : ℕ ↦ (TauCeti.hermiteHeat n t).eval x * θ ^ n / (n ! : ℂ))
       (cexp (θ * x - θ ^ 2 * t / 2)) := by
   by_cases ht : t = 0
   · subst ht
     rw [Complex.exp_eq_exp_ℂ, show θ * x - θ ^ 2 * 0 / 2 = x * θ by ring]
     refine (NormedSpace.expSeries_div_hasSum_exp (x * θ)).congr_fun fun n ↦ ?_
-    rw [scaledHermiteAux_zero_left, mul_pow]
+    simp [mul_pow]
   · let c : ℂ := cexp (Complex.log t / 2)
     have hc2 : c ^ 2 = t := by
       dsimp only [c]; rw [sq, ← Complex.exp_add, add_halves, Complex.exp_log ht]
     have hc_ne : c ≠ 0 := Complex.exp_ne_zero _
-    have hxt (n : ℕ) : scaledHermiteAux n t x = c ^ n * aeval (x / c) (hermite n) := by
-      rw [← scaledHermiteAux_one_left, ← scaledHermiteAux_scale, hc2, mul_one,
-        mul_div_cancel₀ _ hc_ne]
+    have hxt (n : ℕ) :
+        (TauCeti.hermiteHeat n t).eval x = c ^ n * aeval (x / c) (hermite n) := by
+      have h := TauCeti.eval_hermiteHeat_sq_mul n c (x / c)
+      rwa [hc2, mul_div_cancel₀ _ hc_ne] at h
     have hgen := Polynomial.hasSum_hermite_generating_function (x / c) (c * θ)
     convert hgen using 1
     · ext n; rw [hxt n, mul_pow]; ring
@@ -396,156 +293,77 @@ private lemma radius_ofScalars_eq_top_of_forall_hasSum {c : ℕ → ℝ} {g : �
   rw [FormalMultilinearSeries.ofScalars_norm, norm_mul,
     Real.norm_of_nonneg (pow_nonneg r.coe_nonneg n)]
 
-/-- **Exponential generating series of space-time scaled Hermite polynomials (`HasSum` form)**:
+/-- **Exponential generating series of space-time Hermite polynomials (`HasSum` form)**:
 for all `(t, x, θ) ∈ ℝ³`, the series $\sum_{n=0}^\infty \mathcal{H}_n(t, x)\,\theta^n / n!$
 converges to $\exp(\theta x - \theta^2 t / 2)$. -/
-theorem hasSum_scaledHermite (t x θ : ℝ) :
-    HasSum (fun n : ℕ ↦ scaledHermite n t x * θ ^ n / (n ! : ℝ))
+theorem hasSum_eval_hermiteHeat (t x θ : ℝ) :
+    HasSum (fun n : ℕ ↦ (TauCeti.hermiteHeat n t).eval x * θ ^ n / (n ! : ℝ))
       (Real.exp (θ * x - θ ^ 2 * t / 2)) := by
   refine Complex.hasSum_ofReal.mp ?_
-  convert hasSum_scaledHermiteℂ t x θ using 1
-  · ext n; push_cast; rw [scaledHermiteAux_ofReal]
+  convert hasSum_eval_hermiteHeatℂ t x θ using 1
+  · ext n
+    have hmap : (((TauCeti.hermiteHeat n t).eval x : ℝ) : ℂ) =
+        (TauCeti.hermiteHeat n (t : ℂ)).eval (x : ℂ) := by
+      simp [eval_hermiteHeat_eq_sum]
+    push_cast; rw [hmap]
   · simp
 
 /-- **Absolute convergence of the space-time Hermite generating series**: for all
 `(t, x, θ) ∈ ℝ³`,
 $\sum_{n=0}^\infty \lVert \mathcal{H}_n(t, x)\,\theta^n / n! \rVert < \infty$. -/
-theorem summable_norm_scaledHermite (t x θ : ℝ) :
-    Summable fun n : ℕ ↦ ‖scaledHermite n t x * θ ^ n / (n ! : ℝ)‖ := by
-  let c : ℕ → ℝ := fun n ↦ scaledHermite n t x / (n ! : ℝ)
+theorem summable_norm_eval_hermiteHeat (t x θ : ℝ) :
+    Summable fun n : ℕ ↦ ‖(TauCeti.hermiteHeat n t).eval x * θ ^ n / (n ! : ℝ)‖ := by
+  let c : ℕ → ℝ := fun n ↦ (TauCeti.hermiteHeat n t).eval x / (n ! : ℝ)
   have hrad : (FormalMultilinearSeries.ofScalars ℝ c).radius = ⊤ :=
     radius_ofScalars_eq_top_of_forall_hasSum (g := fun u ↦ Real.exp (u * x - u ^ 2 * t / 2))
-      fun u ↦ by simpa [c, div_mul_eq_mul_div] using hasSum_scaledHermite t x u
+      fun u ↦ by simpa [c, div_mul_eq_mul_div] using hasSum_eval_hermiteHeat t x u
   have hmem : θ ∈ Metric.eball (0 : ℝ) (FormalMultilinearSeries.ofScalars ℝ c).radius := by
     simp [hrad]
   refine ((FormalMultilinearSeries.ofScalars ℝ c).summable_norm_apply hmem).congr fun n ↦ ?_
   rw [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
   dsimp only [c]; rw [div_mul_eq_mul_div]
 
-/-- **Exponential generating series of space-time scaled Hermite polynomials (`tsum` form)**:
+/-- **Exponential generating series of space-time Hermite polynomials (`tsum` form)**:
 for all `(t, x, θ) ∈ ℝ³`,
 $\sum_{n=0}^\infty \mathcal{H}_n(t, x)\,\theta^n / n! = \exp(\theta x - \theta^2 t / 2)$. -/
-theorem tsum_scaledHermite (t x θ : ℝ) :
-    ∑' n : ℕ, scaledHermite n t x * θ ^ n / (n ! : ℝ) = Real.exp (θ * x - θ ^ 2 * t / 2) :=
-  (hasSum_scaledHermite t x θ).tsum_eq
+theorem tsum_eval_hermiteHeat (t x θ : ℝ) :
+    ∑' n : ℕ, (TauCeti.hermiteHeat n t).eval x * θ ^ n / (n ! : ℝ) =
+      Real.exp (θ * x - θ ^ 2 * t / 2) :=
+  (hasSum_eval_hermiteHeat t x θ).tsum_eq
 
-/-- **Binomial increment convolution for space-time scaled Hermite polynomials**: for all
-`s, t, x, y : ℝ` and `n : ℕ`,
-$\mathcal{H}_n(s + t, x + y) =
-\sum_{k=0}^n \binom{n}{k}\,\mathcal{H}_k(s, x)\,\mathcal{H}_{n-k}(t, y)$. -/
-theorem scaledHermite_add (n : ℕ) (s t x y : ℝ) :
-    scaledHermite n (s + t) (x + y) =
-      ∑ k ∈ Finset.range (n + 1),
-        (n.choose k : ℝ) * scaledHermite k s x * scaledHermite (n - k) t y := by
-  let a : ℕ → ℝ := fun m ↦ scaledHermite m (s + t) (x + y) / (m ! : ℝ)
-  let b : ℕ → ℝ := fun m ↦
-    (∑ k ∈ Finset.range (m + 1),
-      (m.choose k : ℝ) * scaledHermite k s x * scaledHermite (m - k) t y) / (m ! : ℝ)
-  let g : ℝ → ℝ := fun θ ↦ Real.exp (θ * (x + y) - θ ^ 2 * (s + t) / 2)
-  have ha_sum (θ : ℝ) : HasSum (fun m ↦ a m * θ ^ m) (g θ) := by
-    simpa only [a, g, div_mul_eq_mul_div] using hasSum_scaledHermite (s + t) (x + y) θ
-  have hb_sum (θ : ℝ) : HasSum (fun m ↦ b m * θ ^ m) (g θ) := by
-    have hcauchy := hasSum_sum_range_mul_of_summable_norm
-      (summable_norm_scaledHermite s x θ) (summable_norm_scaledHermite t y θ)
-    rw [(hasSum_scaledHermite s x θ).tsum_eq, (hasSum_scaledHermite t y θ).tsum_eq,
-      ← Real.exp_add, show θ * x - θ ^ 2 * s / 2 + (θ * y - θ ^ 2 * t / 2) =
-        θ * (x + y) - θ ^ 2 * (s + t) / 2 by ring] at hcauchy
-    refine hcauchy.congr_fun fun m ↦ ?_
-    dsimp only [b]
-    rw [div_mul_eq_mul_div, Finset.sum_mul, Finset.sum_div]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hle : k ≤ m := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
-    have hchoose : (m ! : ℝ) = (m.choose k : ℝ) * (k ! : ℝ) * ((m - k)! : ℝ) :=
-      mod_cast (Nat.choose_mul_factorial_mul_factorial hle).symm
-    have hpow : θ ^ m = θ ^ k * θ ^ (m - k) := by rw [← pow_add]; congr 1; omega
-    have hne0 : (m.choose k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hle).ne'
-    have hne1 : (k ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have hne2 : ((m - k)! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    rw [hchoose, hpow]; field_simp [hne0, hne1, hne2]
-  let pa := FormalMultilinearSeries.ofScalars ℝ a
-  let pb := FormalMultilinearSeries.ofScalars ℝ b
-  have hpa : HasFPowerSeriesOnBall g pa 0 ⊤ :=
-    { r_le := (radius_ofScalars_eq_top_of_forall_hasSum ha_sum).symm.le
-      r_pos := ENNReal.coe_lt_top
-      hasSum := fun {θ} _ ↦ by
-        dsimp only [pa]
-        simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq', smul_eq_mul]
-          using ha_sum θ }
-  have hpb : HasFPowerSeriesOnBall g pb 0 ⊤ :=
-    { r_le := (radius_ofScalars_eq_top_of_forall_hasSum hb_sum).symm.le
-      r_pos := ENNReal.coe_lt_top
-      hasSum := fun {θ} _ ↦ by
-        dsimp only [pb]
-        simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq', smul_eq_mul]
-          using hb_sum θ }
-  have heq : pa = pb := hpa.hasFPowerSeriesAt.eq_formalMultilinearSeries hpb.hasFPowerSeriesAt
-  have hab : a n = b n :=
-    congrFun ((FormalMultilinearSeries.ofScalars_series_eq_iff ℝ a b).mp heq) n
-  dsimp only [a, b] at hab
-  exact (div_left_inj₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))).mp hab
-
-/-! ### Smoothness, partial derivatives, and backward heat equation -/
-
-/-- Joint smoothness of `(t, x) ↦ scaledHermite n t x` on `ℝ × ℝ`. -/
-theorem contDiff_scaledHermite (n : ℕ) :
-    ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × ℝ ↦ scaledHermite n p.1 p.2) := by
-  simp_rw [scaledHermite_def]
+/-- Joint smoothness of `(t, x) ↦ (TauCeti.hermiteHeat n t).eval x` on `ℝ × ℝ`. -/
+theorem contDiff_eval_hermiteHeat (n : ℕ) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × ℝ ↦ (TauCeti.hermiteHeat n p.1).eval p.2) := by
+  simp_rw [eval_hermiteHeat_eq_sum]
   exact ContDiff.sum fun k _ ↦ by fun_prop
 
-/-- Continuity of `x ↦ scaledHermite n t x` for fixed `t : ℝ`. -/
+/-- Continuity of `x ↦ (TauCeti.hermiteHeat n t).eval x` for fixed `t : ℝ`. -/
 @[fun_prop]
-theorem continuous_scaledHermite_right (n : ℕ) (t : ℝ) :
-    Continuous (fun x ↦ scaledHermite n t x) :=
-  (contDiff_scaledHermite n).continuous.comp (continuous_const.prodMk continuous_id)
+theorem continuous_eval_hermiteHeat_right (n : ℕ) (t : ℝ) :
+    Continuous (fun x ↦ (TauCeti.hermiteHeat n t).eval x) :=
+  (TauCeti.hermiteHeat n t).continuous
 
-/-- First spatial partial derivative of `scaledHermite (n + 1)`:
+/-- First spatial partial derivative of `TauCeti.hermiteHeat (n + 1)`:
 $\partial_x \mathcal{H}_{n+1}(t, x) = (n + 1)\,\mathcal{H}_n(t, x)$. -/
-theorem hasDerivAt_scaledHermite_right (n : ℕ) (t x : ℝ) :
-    HasDerivAt (fun y ↦ scaledHermite (n + 1) t y)
-      (((n + 1 : ℕ) : ℝ) * scaledHermite n t x) x := by
-  let g (k : ℕ) (y : ℝ) : ℝ :=
-    ((Polynomial.hermite (n + 1)).coeff k : ℝ) * t ^ ((n + 1 - k) / 2) * y ^ k
-  have hg (k : ℕ) : HasDerivAt (g k)
-      (((Polynomial.hermite (n + 1)).coeff k : ℝ) * t ^ ((n + 1 - k) / 2) *
-        ((k : ℝ) * x ^ (k - 1))) x := by
-    dsimp only [g]
-    have hp := (hasDerivAt_pow k x).const_mul
-      (((Polynomial.hermite (n + 1)).coeff k : ℝ) * t ^ ((n + 1 - k) / 2))
-    exact hp.congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ rfl)
-  have hsum := HasDerivAt.sum (u := Finset.range (n + 2)) (A := g) fun k _ ↦ hg k
-  have hfun : (∑ k ∈ Finset.range (n + 2), g k) = fun y ↦ scaledHermite (n + 1) t y := by
-    ext y; simp [g, scaledHermite_def]
-  rw [hfun] at hsum
-  refine hsum.congr_deriv ?_
-  rw [Finset.sum_range_succ' _ (n + 1)]
-  simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]
-  rw [scaledHermite_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hcoeff : ((Polynomial.hermite (n + 1)).coeff (k + 1) : ℝ) * ((k + 1 : ℕ) : ℝ) =
-      ((n + 1 : ℕ) : ℝ) * ((Polynomial.hermite n).coeff k : ℝ) := by
-    have hd := congrArg (fun p ↦ p.coeff k) (Polynomial.derivative_hermite_succ n)
-    rw [coeff_derivative, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul] at hd; exact_mod_cast hd
-  rw [show n + 1 - (k + 1) = n - k by omega, show k + 1 - 1 = k by omega]
-  calc ((Polynomial.hermite (n + 1)).coeff (k + 1) : ℝ) * t ^ ((n - k) / 2) *
-        (((k + 1 : ℕ) : ℝ) * x ^ k)
-      = (((Polynomial.hermite (n + 1)).coeff (k + 1) : ℝ) * ((k + 1 : ℕ) : ℝ)) *
-          t ^ ((n - k) / 2) * x ^ k := by ring
-    _ = ((n + 1 : ℕ) : ℝ) *
-          (((Polynomial.hermite n).coeff k : ℝ) * t ^ ((n - k) / 2) * x ^ k) := by
-        rw [hcoeff]; ring
+theorem hasDerivAt_eval_hermiteHeat_space (n : ℕ) (t x : ℝ) :
+    HasDerivAt (fun y ↦ (TauCeti.hermiteHeat (n + 1) t).eval y)
+      (((n + 1 : ℕ) : ℝ) * (TauCeti.hermiteHeat n t).eval x) x := by
+  convert (TauCeti.hermiteHeat (n + 1) t).hasDerivAt x using 1
+  simp
 
 /-- `deriv` form of the spatial lowering identity
 $\partial_x \mathcal{H}_{n+1}(t, x) = (n + 1)\,\mathcal{H}_n(t, x)$. -/
-theorem deriv_scaledHermite_right (n : ℕ) (t x : ℝ) :
-    deriv (fun y ↦ scaledHermite (n + 1) t y) x =
-      ((n + 1 : ℕ) : ℝ) * scaledHermite n t x :=
-  (hasDerivAt_scaledHermite_right n t x).deriv
+theorem deriv_eval_hermiteHeat_space (n : ℕ) (t x : ℝ) :
+    deriv (fun y ↦ (TauCeti.hermiteHeat (n + 1) t).eval y) x =
+      ((n + 1 : ℕ) : ℝ) * (TauCeti.hermiteHeat n t).eval x :=
+  (hasDerivAt_eval_hermiteHeat_space n t x).deriv
 
-/-- First temporal partial derivative of `scaledHermite (n + 2)`:
+/-- First temporal partial derivative of `TauCeti.hermiteHeat (n + 2)`:
 $\partial_t \mathcal{H}_{n+2}(t, x) = -\frac{(n + 2)(n + 1)}{2}\,\mathcal{H}_n(t, x)$. -/
-theorem hasDerivAt_scaledHermite_left (n : ℕ) (t x : ℝ) :
-    HasDerivAt (fun s ↦ scaledHermite (n + 2) s x)
-      (-(((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) / 2) * scaledHermite n t x) t := by
+theorem hasDerivAt_eval_hermiteHeat_time (n : ℕ) (t x : ℝ) :
+    HasDerivAt (fun s ↦ (TauCeti.hermiteHeat (n + 2) s).eval x)
+      (-(((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) / 2) *
+        (TauCeti.hermiteHeat n t).eval x) t := by
   let g (m : ℕ) (s : ℝ) : ℝ :=
     ((-1 : ℝ) ^ m * ((n + 2)! : ℝ) / ((m ! : ℝ) * ((n + 2 - 2 * m)! : ℝ) * 2 ^ m)) *
       x ^ (n + 2 - 2 * m) * s ^ m
@@ -555,14 +373,15 @@ theorem hasDerivAt_scaledHermite_left (n : ℕ) (t x : ℝ) :
     (hasDerivAt_pow m t).const_mul _
   have hsum := HasDerivAt.sum (u := Finset.range ((n + 2) / 2 + 1)) (A := g) fun m _ ↦ hg m
   have hfun :
-      (∑ m ∈ Finset.range ((n + 2) / 2 + 1), g m) = fun s ↦ scaledHermite (n + 2) s x := by
-    ext s; rw [scaledHermite_eq_sum_factorial]; simp only [Finset.sum_apply]
+      (∑ m ∈ Finset.range ((n + 2) / 2 + 1), g m) =
+        fun s ↦ (TauCeti.hermiteHeat (n + 2) s).eval x := by
+    ext s; rw [eval_hermiteHeat_eq_sum_factorial]; simp only [Finset.sum_apply]
     exact Finset.sum_congr rfl fun m _ ↦ by dsimp only [g]; ring
   rw [hfun] at hsum
   refine hsum.congr_deriv ?_
   rw [show (n + 2) / 2 = n / 2 + 1 by omega, Finset.sum_range_succ' _ (n / 2 + 1)]
   simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]
-  rw [scaledHermite_eq_sum_factorial, Finset.mul_sum]
+  rw [eval_hermiteHeat_eq_sum_factorial, Finset.mul_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hfac1 : ((n + 2)! : ℝ) = ((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) * (n ! : ℝ) := by
     rw [Nat.factorial_succ (n + 1), Nat.factorial_succ n]; push_cast; ring
@@ -578,29 +397,55 @@ theorem hasDerivAt_scaledHermite_left (n : ℕ) (t x : ℝ) :
 
 /-- `deriv` form of the temporal lowering identity
 $\partial_t \mathcal{H}_{n+2}(t, x) = -\frac{(n + 2)(n + 1)}{2}\,\mathcal{H}_n(t, x)$. -/
-theorem deriv_scaledHermite_left (n : ℕ) (t x : ℝ) :
-    deriv (fun s ↦ scaledHermite (n + 2) s x) t =
-      -(((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) / 2) * scaledHermite n t x :=
-  (hasDerivAt_scaledHermite_left n t x).deriv
+theorem deriv_eval_hermiteHeat_time (n : ℕ) (t x : ℝ) :
+    deriv (fun s ↦ (TauCeti.hermiteHeat (n + 2) s).eval x) t =
+      -(((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) / 2) * (TauCeti.hermiteHeat n t).eval x :=
+  (hasDerivAt_eval_hermiteHeat_time n t x).deriv
 
-/-- **Backward heat equation for space-time scaled Hermite polynomials**: for every `n : ℕ` and
+/-- **Backward heat equation for space-time Hermite polynomials**: for every `n : ℕ` and
 `(t, x) ∈ ℝ²`,
 $\partial_t \mathcal{H}_n(t, x) + \frac{1}{2}\,\partial_{xx} \mathcal{H}_n(t, x) = 0$. -/
-theorem deriv_scaledHermite_add_half_deriv_deriv_eq_zero (n : ℕ) (t x : ℝ) :
-    deriv (fun s ↦ scaledHermite n s x) t +
-      (1 / 2 : ℝ) * deriv (deriv (fun y ↦ scaledHermite n t y)) x = 0 := by
+theorem deriv_eval_hermiteHeat_add_half_deriv_deriv_eq_zero (n : ℕ) (t x : ℝ) :
+    deriv (fun s ↦ (TauCeti.hermiteHeat n s).eval x) t +
+      (1 / 2 : ℝ) * deriv (deriv (fun y ↦ (TauCeti.hermiteHeat n t).eval y)) x = 0 := by
   match n with
   | 0 => simp
   | 1 => simp
   | m + 2 =>
-    have hd1 : deriv (fun y ↦ scaledHermite (m + 2) t y) =
-        fun y ↦ ((m + 2 : ℕ) : ℝ) * scaledHermite (m + 1) t y :=
-      funext fun y ↦ deriv_scaledHermite_right (m + 1) t y
-    rw [deriv_scaledHermite_left m t x, hd1,
-      ((hasDerivAt_scaledHermite_right m t x).const_mul ((m + 2 : ℕ) : ℝ)).deriv]
+    have hd1 : deriv (fun y ↦ (TauCeti.hermiteHeat (m + 2) t).eval y) =
+        fun y ↦ ((m + 2 : ℕ) : ℝ) * (TauCeti.hermiteHeat (m + 1) t).eval y :=
+      funext fun y ↦ deriv_eval_hermiteHeat_space (m + 1) t y
+    rw [deriv_eval_hermiteHeat_time m t x, hd1,
+      ((hasDerivAt_eval_hermiteHeat_space m t x).const_mul ((m + 2 : ℕ) : ℝ)).deriv]
     ring
 
-end ScaledHermite
+end HermiteHeatExtras
+
+/-! ### Brownian Hermite processes -/
+
+section HermiteProcess
+
+/-- The `n`-th **Brownian Hermite process**
+$\mathcal{M}_n(W)_t(\omega) = \mathcal{H}_n(t, W_t(\omega))$ associated with a real-valued
+stochastic process `W : ℝ≥0 → Ω → ℝ`. -/
+def hermiteProcess {Ω : Type*} (n : ℕ) (W : ℝ≥0 → Ω → ℝ)
+    (t : ℝ≥0) (ω : Ω) : ℝ :=
+  (TauCeti.hermiteHeat n (t : ℝ)).eval (W t ω)
+
+/-- Unfolding identity for `hermiteProcess`. -/
+theorem hermiteProcess_def {Ω : Type*} (n : ℕ) (W : ℝ≥0 → Ω → ℝ) :
+    hermiteProcess n W = fun (t : ℝ≥0) ω ↦ (TauCeti.hermiteHeat n (t : ℝ)).eval (W t ω) := by
+  rfl
+
+/-- Pointwise evaluation of `hermiteProcess`:
+`hermiteProcess n W t ω = (TauCeti.hermiteHeat n (t : ℝ)).eval (W t ω)`. -/
+@[simp, grind =]
+theorem hermiteProcess_apply {Ω : Type*} (n : ℕ) (W : ℝ≥0 → Ω → ℝ)
+    (t : ℝ≥0) (ω : Ω) :
+    hermiteProcess n W t ω = (TauCeti.hermiteHeat n (t : ℝ)).eval (W t ω) := by
+  rfl
+
+end HermiteProcess
 
 end ProbabilityTheory
 
@@ -620,7 +465,7 @@ theorem memLp_hermiteProcess (hW : IsPreBrownianReal W P) (n : ℕ) (t : ℝ≥0
   let term (k : ℕ) (ω : Ω) : ℝ :=
     ((Polynomial.hermite n).coeff k : ℝ) * (t : ℝ) ^ ((n - k) / 2) * W t ω ^ k
   have heq : hermiteProcess n W t = ∑ k ∈ Finset.range (n + 1), term k := by
-    ext ω; simp [term, hermiteProcess_apply, scaledHermite_def]
+    ext ω; simp [term, hermiteProcess_apply, eval_hermiteHeat_eq_sum]
   rw [heq]
   refine memLp_finsetSum' (Finset.range (n + 1)) fun k _ ↦ ?_
   have hpow : MemLp (fun ω ↦ W t ω ^ k) p P := by
@@ -629,7 +474,8 @@ theorem memLp_hermiteProcess (hW : IsPreBrownianReal W P) (n : ℕ) (t : ℝ≥0
     | succ k =>
       have hk : (k + 1 : ℝ≥0∞) ≠ 0 := by positivity
       have hk_top : (k + 1 : ℝ≥0∞) ≠ ∞ := by finiteness
-      have h := (hW.memLp_eval t (p := p * (k + 1)) (by finiteness)).norm_rpow_div (k + 1)
+      have h := (hW.memLp_eval t (p := p * (k + 1)) (by finiteness)).norm_rpow_div
+        (Or.inr hk) hk_top
       rw [ENNReal.mul_div_cancel_right hk hk_top] at h
       have hmeas : AEStronglyMeasurable (fun ω ↦ W t ω ^ (k + 1)) P :=
         (hW.aemeasurable t).aestronglyMeasurable.pow (k + 1)
@@ -669,7 +515,7 @@ theorem integral_hermiteProcess_mul (hW : IsPreBrownianReal W P) (m n : ℕ) (t 
         fun ω ↦ ((t : ℝ) ^ ((m : ℝ) / 2) * (t : ℝ) ^ ((n : ℝ) / 2)) *
           (aeval (W t ω / √(t : ℝ)) (hermite m) *
             aeval (W t ω / √(t : ℝ)) (hermite n)) := by
-      ext ω; simp only [hermiteProcess_apply, scaledHermite_of_pos _ ht_pos]; ring
+      ext ω; simp only [hermiteProcess_apply, eval_hermiteHeat_of_pos _ ht_pos]; ring
     rw [hfun, integral_const_mul]
     have hint_eq := hZ_law.integral_comp
       (f := fun z : ℝ ↦ aeval z (hermite m) * aeval z (hermite n))
@@ -712,7 +558,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 adapted to `ℱ`. -/
 theorem stronglyAdapted_hermiteProcess (hW : IsFilteredPreBrownianReal ℱ W P) (n : ℕ) :
     StronglyAdapted ℱ (hermiteProcess n W) := fun t ↦
-  ((continuous_scaledHermite_right n (t : ℝ)).measurable.comp (hW.adapted t)).stronglyMeasurable
+  ((TauCeti.hermiteHeat n (t : ℝ)).continuous.measurable.comp
+    (hW.adapted t)).stronglyMeasurable
 
 /-- **Conditional expectation identity for Brownian Hermite processes**: for any `ℱ`-filtered
 pre-Brownian motion `W`, degree `n : ℕ`, and `s ≤ t`,
@@ -722,8 +569,8 @@ theorem condExp_hermiteProcess (hW : IsFilteredPreBrownianReal ℱ W P) (n : ℕ
     P[hermiteProcess n W t | ℱ s] =ᵐ[P] hermiteProcess n W s := by
   have := hW.isGaussianProcess.isProbabilityMeasure
   let term (k : ℕ) (ω : Ω) : ℝ :=
-    ((n.choose k : ℝ) * hermiteProcess k W s ω) *
-      scaledHermite (n - k) ((t - s : ℝ≥0) : ℝ) (W t ω - W s ω)
+    ((n.choose k : ℝ) * hermiteProcess (n - k) W s ω) *
+      (TauCeti.hermiteHeat k ((t - s : ℝ≥0) : ℝ)).eval (W t ω - W s ω)
   have hsum_eq : hermiteProcess n W t = ∑ k ∈ Finset.range (n + 1), term k := by
     ext ω
     dsimp only [term]
@@ -732,33 +579,34 @@ theorem condExp_hermiteProcess (hW : IsFilteredPreBrownianReal ℱ W P) (n : ℕ
       rw [NNReal.coe_sub hst]; ring
     have hw_eq : W t ω = W s ω + (W t ω - W s ω) := by ring
     conv_lhs => rw [ht_eq, hw_eq]
-    exact scaledHermite_add n (s : ℝ) ((t - s : ℝ≥0) : ℝ) (W s ω) (W t ω - W s ω)
+    exact TauCeti.eval_hermiteHeat_add_add n (s : ℝ) ((t - s : ℝ≥0) : ℝ) (W s ω) (W t ω - W s ω)
   have hshift := hW.toIsPreBrownianReal.shift s
   have hinc_eq (k : ℕ) :
-      (fun ω ↦ scaledHermite (n - k) ((t - s : ℝ≥0) : ℝ) (W t ω - W s ω)) =
-        hermiteProcess (n - k) (fun u ω ↦ W (s + u) ω - W s ω) (t - s) := by
+      (fun ω ↦ (TauCeti.hermiteHeat k ((t - s : ℝ≥0) : ℝ)).eval (W t ω - W s ω)) =
+        hermiteProcess k (fun u ω ↦ W (s + u) ω - W s ω) (t - s) := by
     ext ω; simp [add_tsub_cancel_of_le hst]
-  have hL2_left (k : ℕ) : MemLp (fun ω ↦ (n.choose k : ℝ) * hermiteProcess k W s ω) 2 P :=
-    (hW.memLp_hermiteProcess k s (by simp)).const_mul _
+  have hL2_left (k : ℕ) :
+      MemLp (fun ω ↦ (n.choose k : ℝ) * hermiteProcess (n - k) W s ω) 2 P :=
+    (hW.memLp_hermiteProcess (n - k) s (by simp)).const_mul _
   have hL2_right (k : ℕ) :
-      MemLp (fun ω ↦ scaledHermite (n - k) ((t - s : ℝ≥0) : ℝ) (W t ω - W s ω)) 2 P := by
-    rw [hinc_eq]; exact hshift.memLp_hermiteProcess (n - k) (t - s) (by simp)
+      MemLp (fun ω ↦ (TauCeti.hermiteHeat k ((t - s : ℝ≥0) : ℝ)).eval (W t ω - W s ω)) 2 P := by
+    rw [hinc_eq]; exact hshift.memLp_hermiteProcess k (t - s) (by simp)
   have hint_term (k : ℕ) : Integrable (term k) P :=
     (hL2_left k).integrable_mul (hL2_right k)
   have hsm_left (k : ℕ) :
-      StronglyMeasurable[ℱ s] (fun ω ↦ (n.choose k : ℝ) * hermiteProcess k W s ω) :=
-    (hW.stronglyAdapted_hermiteProcess k s).const_mul (n.choose k : ℝ)
+      StronglyMeasurable[ℱ s] (fun ω ↦ (n.choose k : ℝ) * hermiteProcess (n - k) W s ω) :=
+    (hW.stronglyAdapted_hermiteProcess (n - k) s).const_mul (n.choose k : ℝ)
   have hcond_term (k : ℕ) :
       P[term k | ℱ s] =ᵐ[P]
-        fun ω ↦ (n.choose k : ℝ) * hermiteProcess k W s ω *
-          if n - k = 0 then 1 else 0 := by
+        fun ω ↦ (n.choose k : ℝ) * hermiteProcess (n - k) W s ω *
+          if k = 0 then 1 else 0 := by
     have hpull := condExp_mul_of_stronglyMeasurable_left (m := ℱ s) (hsm_left k)
       (hint_term k) ((hL2_right k).integrable (by norm_num))
     have hind := hW.condExp_comp_sub_eq_integral hst
-      (continuous_scaledHermite_right (n - k) ((t - s : ℝ≥0) : ℝ)).stronglyMeasurable
-    have hmean : ∫ ω, scaledHermite (n - k) ((t - s : ℝ≥0) : ℝ) (W t ω - W s ω) ∂P =
-        if n - k = 0 then 1 else 0 := by
-      have h := hshift.integral_hermiteProcess (n - k) (t - s)
+      (TauCeti.hermiteHeat k ((t - s : ℝ≥0) : ℝ)).continuous.stronglyMeasurable
+    have hmean : ∫ ω, (TauCeti.hermiteHeat k ((t - s : ℝ≥0) : ℝ)).eval (W t ω - W s ω) ∂P =
+        if k = 0 then 1 else 0 := by
+      have h := hshift.integral_hermiteProcess k (t - s)
       rwa [← hinc_eq k] at h
     filter_upwards [hpull, hind] with ω hp hi
     dsimp only [Pi.mul_apply] at hp
@@ -768,21 +616,20 @@ theorem condExp_hermiteProcess (hW : IsFilteredPreBrownianReal ℱ W P) (n : ℕ
     (fun k _ ↦ hint_term k) (ℱ s)
   have hae_all : ∀ᵐ ω ∂P, ∀ k ∈ Finset.range (n + 1),
       P[term k | ℱ s] ω =
-        (n.choose k : ℝ) * hermiteProcess k W s ω * if n - k = 0 then 1 else 0 :=
+        (n.choose k : ℝ) * hermiteProcess (n - k) W s ω * if k = 0 then 1 else 0 :=
     (ae_ball_iff (Finset.countable_toSet _)).mpr fun k _ ↦ hcond_term k
   filter_upwards [hcond_sum, hae_all] with ω hcs hall
   rw [hcs, Finset.sum_apply, Finset.sum_congr rfl fun k hk ↦ hall k hk,
-    Finset.sum_range_succ, Finset.sum_eq_zero]
+    Finset.sum_range_succ', Finset.sum_eq_zero]
   · simp
-  · intro k hk
-    rw [Finset.mem_range] at hk
-    simp [show n - k ≠ 0 by omega]
+  · intro k _
+    simp
 
 /-- **Brownian Hermite martingale theorem**: for every `ℱ`-filtered pre-Brownian motion `W` and
 degree `n : ℕ`, the Hermite process `hermiteProcess n W` is an `ℱ`-martingale under `P`. -/
 theorem martingale_hermiteProcess (hW : IsFilteredPreBrownianReal ℱ W P) (n : ℕ) :
     Martingale (hermiteProcess n W) ℱ P :=
-  ⟨hW.stronglyAdapted_hermiteProcess n, fun _ _ hst ↦ hW.condExp_hermiteProcess n hst⟩
+  ⟨hW.stronglyAdapted_hermiteProcess n, fun hst ↦ hW.condExp_hermiteProcess n hst⟩
 
 /-- Degree-`1` Hermite martingale specialization (`hermiteProcess 1 W = W`). -/
 theorem martingale_hermiteProcess_one (hW : IsFilteredPreBrownianReal ℱ W P) :
@@ -815,14 +662,14 @@ theorem martingale_sq_sub_eq_hermiteProcess_two (hW : IsFilteredPreBrownianReal 
     (hermiteProcess 2 W = fun t ω ↦ W t ω ^ 2 - (t : ℝ)) ∧
       Martingale (fun t ω ↦ W t ω ^ 2 - (t : ℝ)) ℱ P := by
   have heq : hermiteProcess 2 W = fun t ω ↦ W t ω ^ 2 - (t : ℝ) := by
-    ext t ω; exact scaledHermite_two (t : ℝ) (W t ω)
+    ext t ω; simp [TauCeti.hermiteHeat_two]
   exact ⟨heq, heq ▸ hW.martingale_hermiteProcess 2⟩
 
 /-- Explicit cubic Brownian martingale $W_t^3 - 3 t W_t$ obtained from `hermiteProcess 3 W`. -/
 theorem martingale_cube_sub_three_mul (hW : IsFilteredPreBrownianReal ℱ W P) :
     Martingale (fun t ω ↦ W t ω ^ 3 - 3 * (t : ℝ) * W t ω) ℱ P := by
   have heq : hermiteProcess 3 W = fun t ω ↦ W t ω ^ 3 - 3 * (t : ℝ) * W t ω := by
-    ext t ω; exact scaledHermite_three (t : ℝ) (W t ω)
+    ext t ω; simp [hermiteHeat_three]
   exact heq ▸ hW.martingale_hermiteProcess 3
 
 /-- Explicit quartic Brownian martingale $W_t^4 - 6 t W_t^2 + 3 t^2$ obtained from
@@ -832,7 +679,7 @@ theorem martingale_pow_four_sub_six_mul_add_three (hW : IsFilteredPreBrownianRea
       (fun t ω ↦ W t ω ^ 4 - 6 * (t : ℝ) * W t ω ^ 2 + 3 * (t : ℝ) ^ 2) ℱ P := by
   have heq : hermiteProcess 4 W =
       fun t ω ↦ W t ω ^ 4 - 6 * (t : ℝ) * W t ω ^ 2 + 3 * (t : ℝ) ^ 2 := by
-    ext t ω; exact scaledHermite_four (t : ℝ) (W t ω)
+    ext t ω; simp [hermiteHeat_four]
   exact heq ▸ hW.martingale_hermiteProcess 4
 
 /-- **Failure of the martingale property for uncompensated Brownian squares**: for every

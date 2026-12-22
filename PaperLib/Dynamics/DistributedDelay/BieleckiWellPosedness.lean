@@ -27,6 +27,11 @@ using an exponentially weighted Bielecki contraction on spaces of continuous tra
   `Dynamics.isMeasureDelaySol_measureDelaySol_of_bddSupport`: canonical solution characterizations.
 * `Dynamics.norm_measureDelaySol_le`: delay-uniform exponential bound
   $\|u_\mu(t)\| \le C \mathrm{e}^{|\alpha| t}$ for probability measures $\mu$ on $[0, \infty)$.
+
+## References
+
+* Philip Doldo, Jamol Pender, *A Note on the Interpretation of Distributed Delay Equations*,
+  arXiv:2106.11413 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,8 +161,8 @@ private noncomputable def bieleckiMap {T : ℝ} (hT : 0 ≤ T) (α : ℝ) (μ : 
     rw [Set.uIcc_of_le hT] at hprim
     have hprim_sub : Continuous (fun t : Set.Icc (0 : ℝ) T ↦
         ∫ s in (0 : ℝ)..(t : ℝ), ∫ τ : ℝ, spliceTraj hT α μ φ z (s - τ) ∂μ) :=
-      hprim.comp_continuous continuous_subtype_val fun t ↦ t.2
-    exact (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
+      hprim.comp_continuous continuous_subtypeVal fun t ↦ t.property
+    exact (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
       (continuous_const.add (hprim_sub.const_smul α))
 
 private lemma bieleckiMap_apply {T : ℝ} (hT : 0 ≤ T) (α : ℝ) (μ : Measure ℝ)
@@ -192,13 +197,13 @@ private lemma contractingWith_bieleckiMap {T : ℝ} (hT : 0 ≤ T) (α : ℝ) (�
   let g₁ : ℝ → E := fun s ↦ ∫ τ : ℝ, spliceTraj hT α μ φ z₁ (s - τ) ∂μ
   let g₂ : ℝ → E := fun s ↦ ∫ τ : ℝ, spliceTraj hT α μ φ z₂ (s - τ) ∂μ
   have hg₁_int : IntervalIntegrable g₁ volume 0 (t : ℝ) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le t.2.1).mpr
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le t.property.1).mpr
       ((integrableOn_delayMean_spliceTraj hT α μ hφ_cont hC z₁).mono_set
-        (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc_right t.2.2)))
+        (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc_right t.property.2)))
   have hg₂_int : IntervalIntegrable g₂ volume 0 (t : ℝ) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le t.2.1).mpr
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le t.property.1).mpr
       ((integrableOn_delayMean_spliceTraj hT α μ hφ_cont hC z₂).mono_set
-        (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc_right t.2.2)))
+        (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc_right t.property.2)))
   have hdiff_eq : bieleckiMap hT α μ hφ_cont hφ_bdd z₁ t -
       bieleckiMap hT α μ hφ_cont hφ_bdd z₂ t =
       (Real.exp (-γ * (t : ℝ)) * α) • ∫ s in (0 : ℝ)..(t : ℝ), (g₁ s - g₂ s) := by
@@ -220,7 +225,7 @@ private lemma contractingWith_bieleckiMap {T : ℝ} (hT : 0 ≤ T) (α : ℝ) (�
       · rw [spliceTraj_of_nonpos hT α μ φ z₁ hst, spliceTraj_of_nonpos hT α μ φ z₂ hst,
           sub_self, norm_zero]
         positivity
-      · have hst_T : s - τ ≤ T := (sub_le_self s hτ0).trans (hs.2.trans t.2.2)
+      · have hst_T : s - τ ≤ T := (sub_le_self s hτ0).trans (hs.2.trans t.property.2)
         rw [spliceTraj_of_pos_le hT α μ φ z₁ hst hst_T,
           spliceTraj_of_pos_le hT α μ φ z₂ hst hst_T, ← smul_sub, norm_smul,
           Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -229,7 +234,7 @@ private lemma contractingWith_bieleckiMap {T : ℝ} (hT : 0 ≤ T) (α : ℝ) (�
         rw [mul_comm (dist z₁ z₂), dist_eq_norm]
         exact mul_le_mul hle ((z₁ - z₂).norm_coe_le_norm _) (norm_nonneg _) (Real.exp_pos _).le
     · rw [integral_const, smul_eq_mul]; ring
-  have hint_norm := intervalIntegral.norm_integral_le_of_norm_le (μ := volume) t.2.1
+  have hint_norm := intervalIntegral.norm_integral_le_of_norm_le (μ := volume) t.property.1
     (Filter.Eventually.of_forall fun s hs ↦ hg_bound s ⟨hs.1.le, hs.2⟩)
     (((Real.continuous_exp.comp (continuous_const.mul continuous_id')).const_mul
       (μ.real Set.univ * dist z₁ z₂)).intervalIntegrable 0 (t : ℝ))
@@ -253,7 +258,7 @@ private lemma contractingWith_bieleckiMap {T : ℝ} (hT : 0 ≤ T) (α : ℝ) (�
     have h1exp : 1 - Real.exp (-γ * (t : ℝ)) ≤ 1 := by linarith [Real.exp_pos (-γ * (t : ℝ))]
     have h1exp0 : 0 ≤ 1 - Real.exp (-γ * (t : ℝ)) :=
       sub_nonneg.mpr (Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hγ.le)
-        t.2.1))
+        t.property.1))
     calc
       |α| * μ.real Set.univ / γ * (1 - Real.exp (-γ * (t : ℝ))) * dist z₁ z₂
         ≤ (1 / 2) * 1 * dist z₁ z₂ := by gcongr
@@ -313,17 +318,19 @@ private lemma localSol_agree {T₁ T₂ : ℝ} (hT₁ : 0 ≤ T₁) (hT₁₂ : 
   have hT₂ := hT₁.trans hT₁₂
   let z₂ := localSol hT₂ α μ hμ hφ_cont hφ_bdd
   let z_res : C(Set.Icc (0 : ℝ) T₁, E) :=
-    ⟨fun s ↦ z₂ ⟨s.1, s.2.1, s.2.2.trans hT₁₂⟩,
-      z₂.continuous.comp (Continuous.subtype_mk continuous_subtype_val _)⟩
+    ⟨fun s ↦ z₂ ⟨s.val, s.property.1, s.property.2.trans hT₁₂⟩,
+      z₂.continuous.comp (Continuous.subtype_mk continuous_subtypeVal _)⟩
   have hspec := (fixedPoint_eq_integral_of_bounded hT₁ α μ hμ hφ_cont hφ_bdd).choose_spec
   have hres_eq : z_res = localSol hT₁ α μ hμ hφ_cont hφ_bdd := by
     refine hspec.2 z_res fun s ↦ ?_
-    change Real.exp (bieleckiGamma α μ * (s : ℝ)) • z₂ ⟨s.1, s.2.1, s.2.2.trans hT₁₂⟩ = _
-    rw [localSol_eq_integral hT₂ α μ hμ hφ_cont hφ_bdd ⟨s.1, s.2.1, s.2.2.trans hT₁₂⟩]
+    change Real.exp (bieleckiGamma α μ * (s : ℝ)) • z₂ ⟨s.val, s.property.1,
+      s.property.2.trans hT₁₂⟩ = _
+    rw [localSol_eq_integral hT₂ α μ hμ hφ_cont hφ_bdd ⟨s.val, s.property.1,
+      s.property.2.trans hT₁₂⟩]
     congr 2
     refine intervalIntegral.integral_congr fun r hr ↦ ?_
     have hr_le : r ≤ T₁ := by
-      rw [Set.uIcc_of_le s.2.1] at hr; exact hr.2.trans s.2.2
+      rw [Set.uIcc_of_le s.property.1] at hr; exact hr.2.trans s.property.2
     refine integral_congr_ae ?_
     filter_upwards [ae_nonneg_of_Iio_eq_zero hμ] with τ hτ0
     rcases le_or_gt (r - τ) 0 with hneg | hpos
@@ -343,8 +350,8 @@ private lemma isMeasureDelaySol_val_eq_localSol {T : ℝ} (hT : 0 ≤ T) (α : �
       localSol hT α μ hμ hφ_cont hφ_bdd ⟨T, hT, le_rfl⟩ := by
   let zv : C(Set.Icc (0 : ℝ) T, E) :=
     ⟨fun s ↦ Real.exp (-bieleckiGamma α μ * (s : ℝ)) • v s,
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
-        (hv.continuous.comp continuous_subtype_val)⟩
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
+        (hv.continuous.comp continuous_subtypeVal)⟩
   have hzv_splice : ∀ r ≤ T, spliceTraj hT α μ φ zv r = v r := fun r hr ↦ by
     rcases le_or_gt r 0 with hr0 | hr0
     · rw [spliceTraj_of_nonpos hT α μ φ zv hr0, hv.eq_history hr0]
@@ -359,13 +366,13 @@ private lemma isMeasureDelaySol_val_eq_localSol {T : ℝ} (hT : 0 ≤ T) (α : �
       (Real.exp (-bieleckiGamma α μ * (s : ℝ)) • v s) = _
     rw [smul_smul, ← Real.exp_add, show bieleckiGamma α μ * (s : ℝ) +
       -bieleckiGamma α μ * (s : ℝ) = 0 by ring, Real.exp_zero, one_smul,
-      hv.eq_integral hμ hφ_bdd s.2.1]
+      hv.eq_integral hμ hφ_bdd s.property.1]
     congr 2
     refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    rw [Set.uIcc_of_le s.2.1] at hr
+    rw [Set.uIcc_of_le s.property.1] at hr
     refine integral_congr_ae ?_
     filter_upwards [ae_nonneg_of_Iio_eq_zero hμ] with τ hτ0
-    exact (hzv_splice (r - τ) ((sub_le_self r hτ0).trans (hr.2.trans s.2.2))).symm
+    exact (hzv_splice (r - τ) ((sub_le_self r hτ0).trans (hr.2.trans s.property.2))).symm
   have hmul := congr_arg (Real.exp (bieleckiGamma α μ * T) • ·)
     (DFunLike.congr_fun hzv_eq ⟨T, hT, le_rfl⟩)
   change Real.exp (bieleckiGamma α μ * T) • (Real.exp (-bieleckiGamma α μ * T) • v T) = _ at hmul
@@ -600,19 +607,19 @@ theorem norm_measureDelaySol_le [CompleteSpace E] {α : ℝ} {μ : Measure ℝ}
     refine isClosed_iInter fun s ↦ isClosed_le ?_ continuous_const
     have heval : Continuous (fun z : C(Set.Icc (0 : ℝ) t, E) ↦ z s) :=
       Metric.continuous_iff.mpr fun z ε hε ↦ ⟨ε, hε, fun z' hz' ↦ by
-        rw [dist_eq_norm, ← ContinuousMap.sub_apply]
+        rw [dist_eq_norm, ← sub_apply]
         exact ((z' - z).norm_coe_le_norm s).trans_lt (by rwa [← dist_eq_norm])⟩
     exact continuous_const.mul (continuous_norm.comp heval)
   let z₀ : C(Set.Icc (0 : ℝ) t, E) :=
     ⟨fun s ↦ Real.exp (-γ * (s : ℝ)) • φ 0,
       (Real.continuous_exp.comp
-        (continuous_const.mul continuous_subtype_val)).smul continuous_const⟩
+        (continuous_const.mul continuous_subtypeVal)).smul continuous_const⟩
   have hz₀_mem : z₀ ∈ S := fun s ↦ by
     change Real.exp (γ * (s : ℝ)) * ‖Real.exp (-γ * (s : ℝ)) • φ 0‖ ≤ C * Real.exp (|α| * (s : ℝ))
     rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc, ← Real.exp_add,
       show γ * (s : ℝ) + -γ * (s : ℝ) = 0 by ring, Real.exp_zero, one_mul]
     exact (hC 0 le_rfl).trans (le_mul_of_one_le_right hC0
-      (Real.one_le_exp (mul_nonneg (abs_nonneg α) s.2.1)))
+      (Real.one_le_exp (mul_nonneg (abs_nonneg α) s.property.1)))
   have hS_inv : ∀ z ∈ S, bieleckiMap ht α μ hφ_cont ⟨C, hC⟩ z ∈ S := fun z hz s ↦ by
     rw [bieleckiMap_apply, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc,
       ← Real.exp_add, show γ * (s : ℝ) + -γ * (s : ℝ) = 0 by ring, Real.exp_zero, one_mul]
@@ -626,7 +633,7 @@ theorem norm_measureDelaySol_le [CompleteSpace E] {α : ℝ} {μ : Measure ℝ}
         · rw [spliceTraj_of_nonpos ht α μ φ z hneg]
           exact (hC (r - τ) hneg).trans (le_mul_of_one_le_right hC0
             (Real.one_le_exp (mul_nonneg (abs_nonneg α) hr.1)))
-        · have hle_t : r - τ ≤ t := (sub_le_self r hτ0).trans (hr.2.trans s.2.2)
+        · have hle_t : r - τ ≤ t := (sub_le_self r hτ0).trans (hr.2.trans s.property.2)
           rw [spliceTraj_of_pos_le ht α μ φ z hpos hle_t, norm_smul,
             Real.norm_of_nonneg (Real.exp_pos _).le]
           refine (hz ⟨r - τ, hpos.le, hle_t⟩).trans ?_
@@ -635,7 +642,7 @@ theorem norm_measureDelaySol_le [CompleteSpace E] {α : ℝ} {μ : Measure ℝ}
       · rw [integral_const, smul_eq_mul, measureReal_def, measure_univ, ENNReal.toReal_one, one_mul]
     refine (norm_add_le _ _).trans ?_
     rw [norm_smul, Real.norm_eq_abs]
-    have hint_norm := intervalIntegral.norm_integral_le_of_norm_le (μ := volume) s.2.1
+    have hint_norm := intervalIntegral.norm_integral_le_of_norm_le (μ := volume) s.property.1
       (Filter.Eventually.of_forall fun r hr ↦ hg_le r ⟨hr.1.le, hr.2⟩)
       (((Real.continuous_exp.comp (continuous_const.mul continuous_id')).const_mul
         C).intervalIntegrable 0 (s : ℝ))

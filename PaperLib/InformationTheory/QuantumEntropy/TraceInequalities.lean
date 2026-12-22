@@ -38,6 +38,11 @@ establishes:
   `Matrix.IsDensityMatrix.exp_re_trace_mul_eq_re_trace_exp_iff`,
   `Matrix.IsDensityMatrix.supportProj_mul_eq_smul_iff`.
 - `Matrix.exists_peierlsBogoliubov_strict_and_eq_fin_two`.
+
+## References
+
+* Atirat Meunson, Tanapat Deesuwan, *Cumulant-based quantum relative Rényi functional*,
+  arXiv:2606.31205 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

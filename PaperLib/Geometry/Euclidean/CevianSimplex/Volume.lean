@@ -62,6 +62,8 @@ sub-simplices and the full cevian simplex.
   `doi:10.1017/cbo9780511973611`.
 * Steven Landy, *A Generalization of Ceva's Theorem to Higher Dimensions*, The American
   Mathematical Monthly 95 (1988), 936–939, `doi:10.1080/00029890.1988.11972122`.
+* Zamina Guliyeva, Yagub Aliyev, *The Maximum of the Volume of a Part of a Cevian Simplex*,
+  arXiv:2601.00876 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -31,6 +31,11 @@ asymptotic near the origin `|x| ≤ B / √k`.
 * `ProbabilityTheory.airyEdgeFunc_zero_pos`,
   `ProbabilityTheory.rescaledHermiteFunc_edge_zero_tendsto`: concrete edge-positivity and
   convergence witnesses at `u = 0`.
+
+## References
+
+* S. G. Solodky, Y. A. Volynets, *Diagonal recovery from noisy Fourier--Hermite coefficients:
+  exact orders of the error*, arXiv:2610.15610 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -158,7 +163,7 @@ private lemma one_sub_I_mul_pow (n : ℕ) (θ : ℝ) :
       Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Real.cos_neg, Real.sin_neg, Real.cos_arctan, Real.sin_arctan]
     apply Complex.ext <;> simp [mul_inv_cancel₀ hsp.ne', mul_div_cancel₀ _ hsp.ne']
-  rw [← h1, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  rw [← h1, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
 /-! ### Identification of `airyEdgeFunc` with `Real.airyAi` -/
 
@@ -304,7 +309,7 @@ private lemma stirling_prefactor_eq {N : ℕ} (hN : 1 ≤ N) :
           Real.exp 1 ^ N by ring,
       Real.sqrt_div (by positivity),
       show Real.sqrt ((Real.exp 1) ^ N) = Real.exp ((N : ℝ) / 2) by
-        rw [← Real.exp_nat_mul, mul_one, Real.sqrt_eq_rpow, ← Real.exp_mul]; congr 1; ring,
+        rw [← Real.exp_natCast_mul, mul_one, Real.sqrt_eq_rpow, ← Real.exp_mul]; congr 1; ring,
       Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
       show Real.sqrt ((N : ℝ) ^ N) = (Real.sqrt (N : ℝ)) ^ N by
         rw [Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_natCast,
@@ -399,7 +404,7 @@ private lemma rescaledHermiteFunc_eq_edgeIntegral {N : ℕ} (hN : 1 ≤ N) (u : 
       push_cast; linear_combination (-(c : ℂ) ^ 2 / 2 + (y : ℂ) * (c : ℂ)) * Complex.I_sq
     have hlog : Real.exp E = Real.exp (x ^ 2 / 2) * Real.exp (c ^ 2 / 2 - c * y) *
         Real.exp ((N : ℝ) / 2) * (c ^ N / (Real.sqrt (N : ℝ)) ^ N) := by
-      rw [← hE_eq, Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_nat_mul,
+      rw [← hE_eq, Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_natCast_mul,
         Real.exp_log (div_pos hc_pos hsqrtN_pos), div_pow]
     have hcoef_eq : c ^ N * Real.exp (c ^ 2 / 2 - c * y) =
         Real.exp (-(x ^ 2 / 2) - (N : ℝ) / 2) * (Real.sqrt (N : ℝ)) ^ N * Real.exp E := by

@@ -45,50 +45,50 @@ section OrderAndProjSup
 
 private lemma vna_le_iff_isSelfAdjoint_re {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {M : VonNeumannAlgebra H} {X Y : M} :
-    X ≤ Y ↔ IsSelfAdjoint (Y.1 - X.1) ∧ ∀ x : H, 0 ≤ (⟪x, (Y.1 - X.1) x⟫_ℂ).re := by
+    X ≤ Y ↔ IsSelfAdjoint (Y.val - X.val) ∧ ∀ x : H, 0 ≤ (⟪x, (Y.val - X.val) x⟫_ℂ).re := by
   rw [← Subtype.coe_le_coe]
   rw [ContinuousLinearMap.le_def, ContinuousLinearMap.isPositive_iff,
     ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
   refine and_congr_right fun hsym ↦ forall_congr' fun x ↦ ?_
-  have him : (⟪x, (Y.1 - X.1) x⟫_ℂ).im = 0 := by
-    have hconj : starRingEnd ℂ ⟪x, (Y.1 - X.1) x⟫_ℂ = ⟪x, (Y.1 - X.1) x⟫_ℂ := by
+  have him : (⟪x, (Y.val - X.val) x⟫_ℂ).im = 0 := by
+    have hconj : starRingEnd ℂ ⟪x, (Y.val - X.val) x⟫_ℂ = ⟪x, (Y.val - X.val) x⟫_ℂ := by
       rw [inner_conj_symm]; exact hsym x x
     exact Complex.conj_eq_iff_im.mp hconj
-  rw [show ⟪(Y.1 - X.1) x, x⟫_ℂ = ⟪x, (Y.1 - X.1) x⟫_ℂ from hsym x x,
+  rw [show ⟪(Y.val - X.val) x, x⟫_ℂ = ⟪x, (Y.val - X.val) x⟫_ℂ from hsym x x,
     Complex.nonneg_iff, and_iff_left him.symm]
 
 private lemma isLUB_of_monotone_wot_tendsto {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {M : VonNeumannAlgebra H}
     {A : ℕ → M} (h0 : 0 ≤ A 0) (hmono : Monotone A) {A_inf : M}
     (hsa : IsSelfAdjoint A_inf)
-    (hwot : ∀ x : H, Tendsto (fun m ↦ ⟪x, (A m).1 x⟫_ℂ) atTop (𝓝 ⟪x, A_inf.1 x⟫_ℂ)) :
+    (hwot : ∀ x : H, Tendsto (fun m ↦ ⟪x, (A m).val x⟫_ℂ) atTop (𝓝 ⟪x, A_inf.val x⟫_ℂ)) :
     IsLUB (Set.range A) A_inf := by
-  have hsa_inf : IsSelfAdjoint A_inf.1 := congrArg Subtype.val hsa
+  have hsa_inf : IsSelfAdjoint A_inf.val := congrArg Subtype.val hsa
   have hA_nonneg (m : ℕ) : 0 ≤ A m := h0.trans (hmono (Nat.zero_le m))
-  have hsa_A (m : ℕ) : IsSelfAdjoint (A m).1 := by
+  have hsa_A (m : ℕ) : IsSelfAdjoint (A m).val := by
     simpa using (vna_le_iff_isSelfAdjoint_re.mp (hA_nonneg m)).1
   have hre_tendsto (x : H) :
-      Tendsto (fun m ↦ (⟪x, (A m).1 x⟫_ℂ).re) atTop (𝓝 (⟪x, A_inf.1 x⟫_ℂ).re) :=
+      Tendsto (fun m ↦ (⟪x, (A m).val x⟫_ℂ).re) atTop (𝓝 (⟪x, A_inf.val x⟫_ℂ).re) :=
     Complex.continuous_re.continuousAt.tendsto.comp (hwot x)
   refine ⟨?_, ?_⟩
   · rintro _ ⟨m, rfl⟩
     rw [vna_le_iff_isSelfAdjoint_re]
     refine ⟨hsa_inf.sub (hsa_A m), fun x ↦ ?_⟩
-    have hev : ∀ᶠ n in atTop, (⟪x, (A m).1 x⟫_ℂ).re ≤ (⟪x, (A n).1 x⟫_ℂ).re := by
+    have hev : ∀ᶠ n in atTop, (⟪x, (A m).val x⟫_ℂ).re ≤ (⟪x, (A n).val x⟫_ℂ).re := by
       refine (eventually_ge_atTop m).mono fun n hmn ↦ ?_
       have hmn_re := (vna_le_iff_isSelfAdjoint_re.mp (hmono hmn)).2 x
       simpa [sub_apply, inner_sub_right] using hmn_re
-    have hle : (⟪x, (A m).1 x⟫_ℂ).re ≤ (⟪x, A_inf.1 x⟫_ℂ).re :=
+    have hle : (⟪x, (A m).val x⟫_ℂ).re ≤ (⟪x, A_inf.val x⟫_ℂ).re :=
       ge_of_tendsto (hre_tendsto x) hev
     simpa [sub_apply, inner_sub_right] using sub_nonneg.mpr hle
   · intro B hB
     have hAB (m : ℕ) : A m ≤ B := hB ⟨m, rfl⟩
-    have hsa_B : IsSelfAdjoint B.1 := by
+    have hsa_B : IsSelfAdjoint B.val := by
       have h0B : 0 ≤ B := (hA_nonneg 0).trans (hAB 0)
       simpa using (vna_le_iff_isSelfAdjoint_re.mp h0B).1
     rw [vna_le_iff_isSelfAdjoint_re]
     refine ⟨hsa_B.sub hsa_inf, fun x ↦ ?_⟩
-    have hle : (⟪x, A_inf.1 x⟫_ℂ).re ≤ (⟪x, B.1 x⟫_ℂ).re :=
+    have hle : (⟪x, A_inf.val x⟫_ℂ).re ≤ (⟪x, B.val x⟫_ℂ).re :=
       le_of_tendsto (hre_tendsto x) <| Eventually.of_forall fun m ↦ by
         have hm_re := (vna_le_iff_isSelfAdjoint_re.mp (hAB m)).2 x
         simpa [sub_apply, inner_sub_right] using hm_re
@@ -149,11 +149,11 @@ private lemma projSupFamily_isLUB {H : Type*} [NormedAddCommGroup H]
     have hnn : 0 ≤ star (p N) * p N := star_mul_self_nonneg (p N)
     rwa [(hp N).isSelfAdjoint.star_eq, (hp N).isIdempotentElem.eq] at hnn
   · have hsum := (hasSum_projSupFamily_apply hp horth x).1.tendsto_sum_nat
-    have hinner : Tendsto (fun N ↦ ⟪x, ∑ n ∈ Finset.range N, (p n).1 x⟫_ℂ)
-        atTop (𝓝 ⟪x, (projSupFamily p).1 x⟫_ℂ) :=
+    have hinner : Tendsto (fun N ↦ ⟪x, ∑ n ∈ Finset.range N, (p n).val x⟫_ℂ)
+        atTop (𝓝 ⟪x, (projSupFamily p).val x⟫_ℂ) :=
       (continuous_const.inner continuous_id).continuousAt.tendsto.comp hsum
     refine hinner.congr fun N ↦ ?_
-    have hcoe : (A N).1 = ∑ n ∈ Finset.range N, (p n : H →L[ℂ] H) :=
+    have hcoe : (A N).val = ∑ n ∈ Finset.range N, (p n : H →L[ℂ] H) :=
       map_sum M.toStarSubalgebra.subtype p (Finset.range N)
     rw [hcoe, sum_apply]
 
@@ -195,37 +195,37 @@ private lemma norm_starAlgEquiv_eq {H₁ H₂ : Type*} [NormedAddCommGroup H₁]
 
 private lemma inner_re_nonneg_of_nonneg {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {M : VonNeumannAlgebra H} {x : M} (hx : 0 ≤ x)
-    (v : H) : 0 ≤ (⟪v, x.1 v⟫_ℂ).re := by
+    (v : H) : 0 ≤ (⟪v, x.val v⟫_ℂ).re := by
   have h1 := (vna_le_iff_isSelfAdjoint_re.mp hx).2 v
   simpa using h1
 
 private lemma inner_apply_proj_re {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {M : VonNeumannAlgebra H} {p : M}
-    (hp : IsStarProjection p) (v : H) : (⟪v, p.1 v⟫_ℂ).re = ‖p.1 v‖ ^ 2 := by
+    (hp : IsStarProjection p) (v : H) : (⟪v, p.val v⟫_ℂ).re = ‖p.val v‖ ^ 2 := by
   have hp' : IsStarProjection (p : H →L[ℂ] H) :=
     ⟨congrArg Subtype.val hp.isIdempotentElem.eq, congrArg Subtype.val hp.isSelfAdjoint.star_eq⟩
-  have hEq : ⟪v, p.1 v⟫_ℂ = ((‖p.1 v‖ ^ 2 : ℝ) : ℂ) := by
-    calc ⟪v, p.1 v⟫_ℂ = ⟪v, (p.1 * p.1) v⟫_ℂ := by rw [hp'.isIdempotentElem.eq]
-      _ = ⟪p.1 v, p.1 v⟫_ℂ := by
+  have hEq : ⟪v, p.val v⟫_ℂ = ((‖p.val v‖ ^ 2 : ℝ) : ℂ) := by
+    calc ⟪v, p.val v⟫_ℂ = ⟪v, (p.val * p.val) v⟫_ℂ := by rw [hp'.isIdempotentElem.eq]
+      _ = ⟪p.val v, p.val v⟫_ℂ := by
           rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
             ← ContinuousLinearMap.star_eq_adjoint, hp'.isSelfAdjoint.star_eq]
-      _ = ((‖p.1 v‖ ^ 2 : ℝ) : ℂ) := by rw [inner_self_eq_norm_sq_to_K]; simp
+      _ = ((‖p.val v‖ ^ 2 : ℝ) : ℂ) := by rw [inner_self_eq_norm_sq_to_K]; simp
   rw [hEq, Complex.ofReal_re]
 
 private lemma norm_proj_le_one {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {M : VonNeumannAlgebra H} {p : M}
     (hp : IsStarProjection p) : ‖p‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-  have hsq : ‖p.1 v‖ ^ 2 ≤ ‖v‖ * ‖p.1 v‖ := by
-    calc ‖p.1 v‖ ^ 2 = (⟪v, p.1 v⟫_ℂ).re := (inner_apply_proj_re hp v).symm
-      _ ≤ ‖⟪v, p.1 v⟫_ℂ‖ := Complex.abs_re_le_norm _ |>.trans' (le_abs_self _)
-      _ ≤ ‖v‖ * ‖p.1 v‖ := norm_inner_le_norm _ _
+  have hsq : ‖p.val v‖ ^ 2 ≤ ‖v‖ * ‖p.val v‖ := by
+    calc ‖p.val v‖ ^ 2 = (⟪v, p.val v⟫_ℂ).re := (inner_apply_proj_re hp v).symm
+      _ ≤ ‖⟪v, p.val v⟫_ℂ‖ := Complex.abs_re_le_norm _ |>.trans' (le_abs_self _)
+      _ ≤ ‖v‖ * ‖p.val v‖ := norm_inner_le_norm _ _
   rw [one_mul]
-  by_cases hv : ‖p.1 v‖ = 0
-  · change ‖p.1 v‖ ≤ ‖v‖; rw [hv]; exact norm_nonneg v
-  · have hpos : 0 < ‖p.1 v‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hv)
-    exact le_of_mul_le_mul_right (by calc ‖p.1 v‖ * ‖p.1 v‖ = ‖p.1 v‖ ^ 2 := (sq _).symm
-      _ ≤ ‖v‖ * ‖p.1 v‖ := hsq) hpos
+  by_cases hv : ‖p.val v‖ = 0
+  · change ‖p.val v‖ ≤ ‖v‖; rw [hv]; exact norm_nonneg v
+  · have hpos : 0 < ‖p.val v‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hv)
+    exact le_of_mul_le_mul_right (by calc ‖p.val v‖ * ‖p.val v‖ = ‖p.val v‖ ^ 2 := (sq _).symm
+      _ ≤ ‖v‖ * ‖p.val v‖ := hsq) hpos
 
 private lemma spectralProjGt_projLe_of_corner' {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {M : VonNeumannAlgebra H} {q A : M}
@@ -335,27 +335,28 @@ private lemma sot_norm_term_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup
     (η : H₂) (ξ : ℕ → H₁) (w : ℕ → ℝ) (hw_pos : ∀ k, 0 < w k)
     (hw_sum : Summable (fun k ↦ w k * (‖ξ k‖ ^ 2 * B' ^ 2)))
     (ψ φ : M₁ → ℝ)
-    (hψ_def : ∀ x : M₁, ψ x = ∑' k : ℕ, w k * (⟪ξ k, x.1 (ξ k)⟫_ℂ).re)
-    (hφ_def : ∀ x : M₁, φ x = (⟪η, (θ x).1 η⟫_ℂ).re)
+    (hψ_def : ∀ x : M₁, ψ x = ∑' k : ℕ, w k * (⟪ξ k, x.val (ξ k)⟫_ℂ).re)
+    (hφ_def : ∀ x : M₁, φ x = (⟪η, (θ x).val η⟫_ℂ).re)
     (hψ_add : ∀ a b, ψ (a + b) = ψ a + ψ b) (hψ_smul : ∀ (r : ℝ) a, ψ ((r : ℂ) • a) = r * ψ a)
     (hψ_mono : ∀ {a b}, a ≤ b → ψ a ≤ ψ b)
     (hφ_add : ∀ a b, φ (a + b) = φ a + φ b) (hφ_smul : ∀ (r : ℝ) a, φ ((r : ℂ) • a) = r * φ a)
     (hφ_mono : ∀ {a b}, a ≤ b → φ a ≤ φ b)
     (qn : M₁) (hqn_proj : IsStarProjection qn) (C : ℝ) (hC : 0 ≤ C)
     (hC_maj : ∀ r : M₁, IsStarProjection r → StarProjection.ProjLe r qn → φ r ≤ C * ψ r) :
-    Tendsto (fun i ↦ ‖(θ (f i)).1 ((θ qn).1 η)‖) l (𝓝 0) := by
+    Tendsto (fun i ↦ ‖(θ (f i)).val ((θ qn).val η)‖) l (𝓝 0) := by
   let g : ℕ → ℝ := fun k ↦ w k * (‖ξ k‖ ^ 2 * B' ^ 2)
-  have hqn_adj : ContinuousLinearMap.adjoint qn.1 = qn.1 := by
+  have hqn_adj : ContinuousLinearMap.adjoint qn.val = qn.val := by
     rw [← ContinuousLinearMap.star_eq_adjoint]
     exact congrArg Subtype.val hqn_proj.isSelfAdjoint.star_eq
   have hψ_term (i : α) (k : ℕ) :
-      w k * (⟪ξ k, (qn * (star (f i) * f i) * qn).1 (ξ k)⟫_ℂ).re =
-        w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2 := by
-    have hcoe : (qn * (star (f i) * f i) * qn).1 = qn.1 * (star (f i).1 * (f i).1) * qn.1 := rfl
-    have h1 : ⟪ξ k, (qn * (star (f i) * f i) * qn).1 (ξ k)⟫_ℂ =
-        ⟪(f i).1 (qn.1 (ξ k)), (f i).1 (qn.1 (ξ k))⟫_ℂ := by
+      w k * (⟪ξ k, (qn * (star (f i) * f i) * qn).val (ξ k)⟫_ℂ).re =
+        w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2 := by
+    have hcoe : (qn * (star (f i) * f i) * qn).val =
+        qn.val * (star (f i).val * (f i).val) * qn.val := rfl
+    have h1 : ⟪ξ k, (qn * (star (f i) * f i) * qn).val (ξ k)⟫_ℂ =
+        ⟪(f i).val (qn.val (ξ k)), (f i).val (qn.val (ξ k))⟫_ℂ := by
       rw [hcoe, mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp,
-        ← ContinuousLinearMap.adjoint_inner_left qn.1, hqn_adj,
+        ← ContinuousLinearMap.adjoint_inner_left qn.val, hqn_adj,
         ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
     rw [h1, inner_self_eq_norm_sq_to_K]
     norm_cast
@@ -370,32 +371,32 @@ private lemma sot_norm_term_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup
       rw [Real.dist_eq, abs_lt] at hdist
       linarith [hdist.1]
     have hfin_tend :
-        Tendsto (fun i ↦ ∑ k ∈ Finset.range K, w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2) l (𝓝 0) := by
-      refine tendsto_finset_range_sum_zero (fun k i ↦ w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2)
+        Tendsto (fun i ↦ ∑ k ∈ Finset.range K, w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2) l (𝓝 0) := by
+      refine tendsto_finset_range_sum_zero (fun k i ↦ w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2)
         (fun k ↦ ?_) K
-      have h0 : Tendsto (fun i ↦ (f i).1 (qn.1 (ξ k))) l (𝓝 0) := hsot (qn.1 (ξ k))
+      have h0 : Tendsto (fun i ↦ (f i).val (qn.val (ξ k))) l (𝓝 0) := hsot (qn.val (ξ k))
       simpa using (h0.norm.pow 2).const_mul (w k)
     have hfin_ev :
-        ∀ᶠ i in l, ∑ k ∈ Finset.range K, w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2 < δ / 2 :=
+        ∀ᶠ i in l, ∑ k ∈ Finset.range K, w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2 < δ / 2 :=
       hfin_tend.eventually (gt_mem_nhds (half_pos hδ))
     filter_upwards [hB, hfin_ev] with i hiB hifin
-    have hle_g (k : ℕ) : w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2 ≤ g k := by
-      have hnorm_k : ‖(f i).1 (qn.1 (ξ k))‖ ≤ ‖ξ k‖ * B' := by
-        calc ‖(f i).1 (qn.1 (ξ k))‖
-            ≤ ‖(f i).1‖ * ‖qn.1 (ξ k)‖ := (f i).1.le_opNorm _
-          _ ≤ B' * (‖qn.1‖ * ‖ξ k‖) :=
-              mul_le_mul hiB (qn.1.le_opNorm _) (norm_nonneg _) hB1.le
+    have hle_g (k : ℕ) : w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2 ≤ g k := by
+      have hnorm_k : ‖(f i).val (qn.val (ξ k))‖ ≤ ‖ξ k‖ * B' := by
+        calc ‖(f i).val (qn.val (ξ k))‖
+            ≤ ‖(f i).val‖ * ‖qn.val (ξ k)‖ := (f i).val.le_opNorm _
+          _ ≤ B' * (‖qn.val‖ * ‖ξ k‖) :=
+              mul_le_mul hiB (qn.val.le_opNorm _) (norm_nonneg _) hB1.le
           _ ≤ B' * (1 * ‖ξ k‖) := by gcongr; exact norm_proj_le_one hqn_proj
           _ = ‖ξ k‖ * B' := by ring
-      have hsq_k : ‖(f i).1 (qn.1 (ξ k))‖ ^ 2 ≤ ‖ξ k‖ ^ 2 * B' ^ 2 := by
+      have hsq_k : ‖(f i).val (qn.val (ξ k))‖ ^ 2 ≤ ‖ξ k‖ ^ 2 * B' ^ 2 := by
         nlinarith [sq_le_sq₀ (norm_nonneg _) (by positivity : 0 ≤ ‖ξ k‖ * B') |>.mpr hnorm_k]
       exact mul_le_mul_of_nonneg_left hsq_k (hw_pos k).le
-    have hsumm_i : Summable (fun k : ℕ ↦ w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2) :=
+    have hsumm_i : Summable (fun k : ℕ ↦ w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2) :=
       Summable.of_nonneg_of_le (fun k ↦ mul_nonneg (hw_pos k).le (sq_nonneg _)) hle_g hw_sum
     have hψ_val : ψ (qn * (star (f i) * f i) * qn) =
-        ∑' k : ℕ, w k * ‖(f i).1 (qn.1 (ξ k))‖ ^ 2 := by
+        ∑' k : ℕ, w k * ‖(f i).val (qn.val (ξ k))‖ ^ 2 := by
       rw [hψ_def]; congr 1; ext k; exact hψ_term i k
-    have htail_le : (∑' k : ℕ, w (k + K) * ‖(f i).1 (qn.1 (ξ (k + K)))‖ ^ 2) ≤
+    have htail_le : (∑' k : ℕ, w (k + K) * ‖(f i).val (qn.val (ξ (k + K)))‖ ^ 2) ≤
         ∑' k : ℕ, g (k + K) :=
       (hsumm_i.comp_injective (add_left_injective K)).tsum_le_tsum (fun k ↦ hle_g (k + K))
         (hw_sum.comp_injective (add_left_injective K))
@@ -405,7 +406,7 @@ private lemma sot_norm_term_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup
     rw [Real.dist_eq, sub_zero, abs_of_nonneg hnonneg, hψ_val, hsplit_i]
     linarith
   have hnorm_ev :
-      ∀ᶠ i in l, ‖(θ (f i)).1 ((θ qn).1 η)‖ ≤
+      ∀ᶠ i in l, ‖(θ (f i)).val ((θ qn).val η)‖ ≤
         Real.sqrt (C * ψ (qn * (star (f i) * f i) * qn)) := by
     filter_upwards [hB] with i hiB
     let z : M₁ := qn * (star (f i) * f i) * qn
@@ -413,27 +414,27 @@ private lemma sot_norm_term_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup
       simp only [z, star_mul, hqn_proj.isSelfAdjoint.star_eq, mul_assoc]
     have hz_nonneg : 0 ≤ z := by rw [hz_eq]; exact star_mul_self_nonneg _
     have hzq : qn * z = z := by simp only [z, ← mul_assoc, hqn_proj.isIdempotentElem.eq]
-    have hz_sa : IsSelfAdjoint z.1 := by rw [hz_eq]; exact IsSelfAdjoint.star_mul_self _
+    have hz_sa : IsSelfAdjoint z.val := by rw [hz_eq]; exact IsSelfAdjoint.star_mul_self _
     have hB_sa : IsSelfAdjoint (((B' ^ 2 : ℝ) : ℂ) • (1 : H₁ →L[ℂ] H₁)) := by
       rw [IsSelfAdjoint, star_smul, Complex.star_def, Complex.conj_ofReal, star_one]
     have hz_le : z ≤ ((B' ^ 2 : ℝ) : ℂ) • (1 : M₁) := by
       rw [vna_le_iff_isSelfAdjoint_re]
       refine ⟨hB_sa.sub hz_sa, fun v ↦ ?_⟩
-      have hz_inn : ⟪v, z.1 v⟫_ℂ = ⟪(f i).1 (qn.1 v), (f i).1 (qn.1 v)⟫_ℂ := by
-        have hcoe : z.1 = qn.1 * (star (f i).1 * (f i).1) * qn.1 := rfl
+      have hz_inn : ⟪v, z.val v⟫_ℂ = ⟪(f i).val (qn.val v), (f i).val (qn.val v)⟫_ℂ := by
+        have hcoe : z.val = qn.val * (star (f i).val * (f i).val) * qn.val := rfl
         rw [hcoe, mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp,
-          ← ContinuousLinearMap.adjoint_inner_left qn.1, hqn_adj,
+          ← ContinuousLinearMap.adjoint_inner_left qn.val, hqn_adj,
           ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-      have h1 : (⟪v, (((B' ^ 2 : ℝ) : ℂ) • (1 : H₁ →L[ℂ] H₁) - z.1) v⟫_ℂ).re =
-          B' ^ 2 * ‖v‖ ^ 2 - ‖(f i).1 (qn.1 v)‖ ^ 2 := by
+      have h1 : (⟪v, (((B' ^ 2 : ℝ) : ℂ) • (1 : H₁ →L[ℂ] H₁) - z.val) v⟫_ℂ).re =
+          B' ^ 2 * ‖v‖ ^ 2 - ‖(f i).val (qn.val v)‖ ^ 2 := by
         simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_right, inner_smul_right,
           Complex.sub_re, Complex.re_ofReal_mul, hz_inn, inner_self_eq_norm_sq_to_K]
         norm_cast
-      change 0 ≤ (⟪v, (((B' ^ 2 : ℝ) : ℂ) • (1 : H₁ →L[ℂ] H₁) - z.1) v⟫_ℂ).re
+      change 0 ≤ (⟪v, (((B' ^ 2 : ℝ) : ℂ) • (1 : H₁ →L[ℂ] H₁) - z.val) v⟫_ℂ).re
       rw [h1, sub_nonneg]
-      have hv : ‖(f i).1 (qn.1 v)‖ ≤ B' * ‖v‖ := by
-        calc ‖(f i).1 (qn.1 v)‖ ≤ ‖(f i).1‖ * ‖qn.1 v‖ := (f i).1.le_opNorm _
-          _ ≤ B' * (‖qn.1‖ * ‖v‖) := mul_le_mul hiB (qn.1.le_opNorm v) (norm_nonneg _) hB1.le
+      have hv : ‖(f i).val (qn.val v)‖ ≤ B' * ‖v‖ := by
+        calc ‖(f i).val (qn.val v)‖ ≤ ‖(f i).val‖ * ‖qn.val v‖ := (f i).val.le_opNorm _
+          _ ≤ B' * (‖qn.val‖ * ‖v‖) := mul_le_mul hiB (qn.val.le_opNorm v) (norm_nonneg _) hB1.le
           _ ≤ B' * (1 * ‖v‖) := by gcongr; exact norm_proj_le_one hqn_proj
           _ = B' * ‖v‖ := by ring
       nlinarith [sq_le_sq₀ (norm_nonneg _) (by positivity : 0 ≤ B' * ‖v‖) |>.mpr hv]
@@ -441,19 +442,20 @@ private lemma sot_norm_term_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup
       le_of_proj_bound_spectral φ ψ hφ_add hφ_smul (fun _ _ h ↦ hφ_mono h)
         hψ_add hψ_smul (fun _ _ h ↦ hψ_mono h) hqn_proj hz_nonneg hzq (sq_pos_of_pos hB1)
         hz_le hC hC_maj
-    have hφ_eq : φ z = ‖(θ (f i)).1 ((θ qn).1 η)‖ ^ 2 := by
+    have hφ_eq : φ z = ‖(θ (f i)).val ((θ qn).val η)‖ ^ 2 := by
       rw [hφ_def]
-      have hθq_adj : ContinuousLinearMap.adjoint (θ qn).1 = (θ qn).1 := by
+      have hθq_adj : ContinuousLinearMap.adjoint (θ qn).val = (θ qn).val := by
         rw [← ContinuousLinearMap.star_eq_adjoint]
         exact congrArg Subtype.val (isStarProjection_map θ hqn_proj).isSelfAdjoint.star_eq
       let φh := θ.toNonUnitalStarAlgHom
-      have hθz : (θ z).1 = (θ qn).1 * (star (θ (f i)).1 * (θ (f i)).1) * (θ qn).1 := by
-        change (φh (qn * (star (f i) * f i) * qn)).1 = _
+      have hθz : (θ z).val = (θ qn).val * (star (θ (f i)).val * (θ (f i)).val) * (θ qn).val := by
+        change (φh (qn * (star (f i) * f i) * qn)).val = _
         rw [map_mul φh, map_mul φh, map_mul φh, map_star φh]
         rfl
-      have h1 : ⟪η, (θ z).1 η⟫_ℂ = ⟪(θ (f i)).1 ((θ qn).1 η), (θ (f i)).1 ((θ qn).1 η)⟫_ℂ := by
+      have h1 : ⟪η, (θ z).val η⟫_ℂ =
+          ⟪(θ (f i)).val ((θ qn).val η), (θ (f i)).val ((θ qn).val η)⟫_ℂ := by
         rw [hθz, mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp,
-          ← ContinuousLinearMap.adjoint_inner_left (θ qn).1, hθq_adj,
+          ← ContinuousLinearMap.adjoint_inner_left (θ qn).val, hθq_adj,
           ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
       rw [h1, inner_self_eq_norm_sq_to_K]
       norm_cast
@@ -526,48 +528,48 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense H₁
   have hD_ne : D.Nonempty := hD_dense.nonempty
   obtain ⟨ξ₀, hξ₀_surj⟩ := hD_count.exists_surjective hD_ne
-  let ξ : ℕ → H₁ := fun k ↦ (ξ₀ k).1
+  let ξ : ℕ → H₁ := fun k ↦ (ξ₀ k).val
   have hξ_surj : ∀ d ∈ D, ∃ k : ℕ, ξ k = d := fun d hdD ↦ by
     obtain ⟨k, hk⟩ := hξ₀_surj ⟨d, hdD⟩
     exact ⟨k, congrArg Subtype.val hk⟩
   let w : ℕ → ℝ := fun k ↦ ((2 : ℝ)⁻¹ ^ (k + 1)) / (‖ξ k‖ ^ 2 + 1)
   have hw_pos (k : ℕ) : 0 < w k := by positivity
   have hψ_summable (x : M₁) :
-      Summable fun k : ℕ ↦ w k * (⟪ξ k, x.1 (ξ k)⟫_ℂ).re := by
-    refine Summable.of_norm_bounded (g := fun k : ℕ ↦ ‖x.1‖ * (2 : ℝ)⁻¹ ^ (k + 1)) ?_ ?_
-    · convert ((summable_geometric_two).comp_injective Nat.succ_injective).mul_left ‖x.1‖ using 1
+      Summable fun k : ℕ ↦ w k * (⟪ξ k, x.val (ξ k)⟫_ℂ).re := by
+    refine Summable.of_norm_bounded (g := fun k : ℕ ↦ ‖x.val‖ * (2 : ℝ)⁻¹ ^ (k + 1)) ?_ ?_
+    · convert ((summable_geometric_two).comp_injective Nat.succ_injective).mul_left ‖x.val‖ using 1
       ext k; simp [one_div]
     · intro k
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (hw_pos k)]
-      have hre : |(⟪ξ k, x.1 (ξ k)⟫_ℂ).re| ≤ ‖x.1‖ * ‖ξ k‖ ^ 2 := by
-        calc |(⟪ξ k, x.1 (ξ k)⟫_ℂ).re| ≤ ‖⟪ξ k, x.1 (ξ k)⟫_ℂ‖ := Complex.abs_re_le_norm _
-          _ ≤ ‖ξ k‖ * ‖x.1 (ξ k)‖ := norm_inner_le_norm _ _
-          _ ≤ ‖ξ k‖ * (‖x.1‖ * ‖ξ k‖) :=
-              mul_le_mul_of_nonneg_left (x.1.le_opNorm _) (norm_nonneg _)
-          _ = ‖x.1‖ * ‖ξ k‖ ^ 2 := by ring
+      have hre : |(⟪ξ k, x.val (ξ k)⟫_ℂ).re| ≤ ‖x.val‖ * ‖ξ k‖ ^ 2 := by
+        calc |(⟪ξ k, x.val (ξ k)⟫_ℂ).re| ≤ ‖⟪ξ k, x.val (ξ k)⟫_ℂ‖ := Complex.abs_re_le_norm _
+          _ ≤ ‖ξ k‖ * ‖x.val (ξ k)‖ := norm_inner_le_norm _ _
+          _ ≤ ‖ξ k‖ * (‖x.val‖ * ‖ξ k‖) :=
+              mul_le_mul_of_nonneg_left (x.val.le_opNorm _) (norm_nonneg _)
+          _ = ‖x.val‖ * ‖ξ k‖ ^ 2 := by ring
       have hdiv : ‖ξ k‖ ^ 2 / (‖ξ k‖ ^ 2 + 1) ≤ 1 := by
         rw [div_le_one (by positivity)]; linarith
-      calc w k * |(⟪ξ k, x.1 (ξ k)⟫_ℂ).re|
-          ≤ w k * (‖x.1‖ * ‖ξ k‖ ^ 2) := mul_le_mul_of_nonneg_left hre (hw_pos k).le
-        _ = ‖x.1‖ * ((2 : ℝ)⁻¹ ^ (k + 1)) * (‖ξ k‖ ^ 2 / (‖ξ k‖ ^ 2 + 1)) := by
+      calc w k * |(⟪ξ k, x.val (ξ k)⟫_ℂ).re|
+          ≤ w k * (‖x.val‖ * ‖ξ k‖ ^ 2) := mul_le_mul_of_nonneg_left hre (hw_pos k).le
+        _ = ‖x.val‖ * ((2 : ℝ)⁻¹ ^ (k + 1)) * (‖ξ k‖ ^ 2 / (‖ξ k‖ ^ 2 + 1)) := by
             simp only [w]; ring
-        _ ≤ ‖x.1‖ * ((2 : ℝ)⁻¹ ^ (k + 1)) * 1 :=
+        _ ≤ ‖x.val‖ * ((2 : ℝ)⁻¹ ^ (k + 1)) * 1 :=
             mul_le_mul_of_nonneg_left hdiv (by positivity)
-        _ = ‖x.1‖ * (2 : ℝ)⁻¹ ^ (k + 1) := mul_one _
-  let ψ : M₁ → ℝ := fun x ↦ ∑' k : ℕ, w k * (⟪ξ k, x.1 (ξ k)⟫_ℂ).re
-  let φ : M₁ → ℝ := fun x ↦ (⟪η, (θ x).1 η⟫_ℂ).re
+        _ = ‖x.val‖ * (2 : ℝ)⁻¹ ^ (k + 1) := mul_one _
+  let ψ : M₁ → ℝ := fun x ↦ ∑' k : ℕ, w k * (⟪ξ k, x.val (ξ k)⟫_ℂ).re
+  let φ : M₁ → ℝ := fun x ↦ (⟪η, (θ x).val η⟫_ℂ).re
   have hψ_add (a b : M₁) : ψ (a + b) = ψ a + ψ b := by
     dsimp only [ψ]
-    have hfun : (fun k ↦ w k * (⟪ξ k, (a + b).1 (ξ k)⟫_ℂ).re) =
-        fun k ↦ w k * (⟪ξ k, a.1 (ξ k)⟫_ℂ).re + w k * (⟪ξ k, b.1 (ξ k)⟫_ℂ).re := by
-      ext k; change w k * (⟪ξ k, (a.1 + b.1) (ξ k)⟫_ℂ).re = _
+    have hfun : (fun k ↦ w k * (⟪ξ k, (a + b).val (ξ k)⟫_ℂ).re) =
+        fun k ↦ w k * (⟪ξ k, a.val (ξ k)⟫_ℂ).re + w k * (⟪ξ k, b.val (ξ k)⟫_ℂ).re := by
+      ext k; change w k * (⟪ξ k, (a.val + b.val) (ξ k)⟫_ℂ).re = _
       rw [add_apply, inner_add_right, Complex.add_re, mul_add]
     rw [hfun, (hψ_summable a).tsum_add (hψ_summable b)]
   have hψ_smul (r : ℝ) (a : M₁) : ψ ((r : ℂ) • a) = r * ψ a := by
     dsimp only [ψ]
-    have hfun : (fun k ↦ w k * (⟪ξ k, ((r : ℂ) • a).1 (ξ k)⟫_ℂ).re) =
-        fun k ↦ r * (w k * (⟪ξ k, a.1 (ξ k)⟫_ℂ).re) := by
-      ext k; change w k * (⟪ξ k, ((r : ℂ) • a.1) (ξ k)⟫_ℂ).re = _
+    have hfun : (fun k ↦ w k * (⟪ξ k, ((r : ℂ) • a).val (ξ k)⟫_ℂ).re) =
+        fun k ↦ r * (w k * (⟪ξ k, a.val (ξ k)⟫_ℂ).re) := by
+      ext k; change w k * (⟪ξ k, ((r : ℂ) • a.val) (ξ k)⟫_ℂ).re = _
       rw [smul_apply, inner_smul_right, Complex.re_ofReal_mul]; ring
     rw [hfun, tsum_mul_left]
   have hψ_nonneg {a : M₁} (ha : 0 ≤ a) : 0 ≤ ψ a :=
@@ -581,12 +583,12 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
   have hφ_add (a b : M₁) : φ (a + b) = φ a + φ b := by
     dsimp only [φ]
     let φh := θ.toNonUnitalStarAlgHom
-    have h1 : (θ (a + b)).1 = (θ a).1 + (θ b).1 := congrArg Subtype.val (map_add φh a b)
+    have h1 : (θ (a + b)).val = (θ a).val + (θ b).val := congrArg Subtype.val (map_add φh a b)
     rw [h1, add_apply, inner_add_right, Complex.add_re]
   have hφ_smul (r : ℝ) (a : M₁) : φ ((r : ℂ) • a) = r * φ a := by
     dsimp only [φ]
     let φh := θ.toNonUnitalStarAlgHom
-    have h1 : (θ ((r : ℂ) • a)).1 = (r : ℂ) • (θ a).1 :=
+    have h1 : (θ ((r : ℂ) • a)).val = (r : ℂ) • (θ a).val :=
       congrArg Subtype.val (map_smul φh (r : ℂ) a)
     rw [h1, smul_apply, inner_smul_right, Complex.re_ofReal_mul]
   have hφ_nonneg {a : M₁} (ha : 0 ≤ a) : 0 ≤ φ a := by
@@ -605,14 +607,14 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
         _ = φ a + φ (b - a) := hφ_add a (b - a)
     linarith
   have hψ_proj_pos {p : M₁} (hp : IsStarProjection p) (hp0 : p ≠ 0) : 0 < ψ p := by
-    have hne : ∃ v : H₁, p.1 v ≠ 0 := by
+    have hne : ∃ v : H₁, p.val v ≠ 0 := by
       by_contra hall; push Not at hall
       exact hp0 (Subtype.ext (ContinuousLinearMap.ext hall))
     obtain ⟨v, hv⟩ := hne
-    have hopen : IsOpen {x : H₁ | p.1 x ≠ 0} := isOpen_ne.preimage p.1.continuous
+    have hopen : IsOpen {x : H₁ | p.val x ≠ 0} := isOpen_ne.preimage p.val.continuous
     obtain ⟨d, hdD, hd⟩ := hD_dense.exists_mem_open hopen ⟨v, hv⟩
     obtain ⟨k, rfl⟩ := hξ_surj d hdD
-    have hterm : 0 < w k * (⟪ξ k, p.1 (ξ k)⟫_ℂ).re := by
+    have hterm : 0 < w k * (⟪ξ k, p.val (ξ k)⟫_ℂ).re := by
       rw [inner_apply_proj_re hp (ξ k)]
       exact mul_pos (hw_pos k) (sq_pos_of_pos (norm_pos_iff.mpr hd))
     exact lt_of_lt_of_le hterm <|
@@ -623,31 +625,31 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
   have hψ_sup {p : ℕ → M₁} (hp : ∀ n, IsStarProjection (p n))
       (horth : ∀ i j, i ≠ j → p i * p j = 0) :
       ψ (projSupFamily p) = ∑' n : ℕ, ψ (p n) := by
-    have hterm (k : ℕ) : HasSum (fun n : ℕ ↦ w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re)
-        (w k * (⟪ξ k, (projSupFamily p).1 (ξ k)⟫_ℂ).re) := by
+    have hterm (k : ℕ) : HasSum (fun n : ℕ ↦ w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re)
+        (w k * (⟪ξ k, (projSupFamily p).val (ξ k)⟫_ℂ).re) := by
       simp_rw [fun n ↦ inner_apply_proj_re (hp n) (ξ k),
         inner_apply_proj_re projSupFamily_isStarProjection (ξ k)]
       exact ((hasSum_projSupFamily_apply hp horth (ξ k)).2).mul_left (w k)
-    have hsum_nn (k n : ℕ) : 0 ≤ w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re := by
+    have hsum_nn (k n : ℕ) : 0 ≤ w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re := by
       rw [inner_apply_proj_re (hp n) (ξ k)]
       exact mul_nonneg (hw_pos k).le (sq_nonneg _)
-    have htsum_k (k : ℕ) : (∑' n : ℕ, w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re) =
-        w k * (⟪ξ k, (projSupFamily p).1 (ξ k)⟫_ℂ).re := (hterm k).tsum_eq
-    have hs1 : Summable (fun k : ℕ ↦ ∑' n : ℕ, w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re) := by
+    have htsum_k (k : ℕ) : (∑' n : ℕ, w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re) =
+        w k * (⟪ξ k, (projSupFamily p).val (ξ k)⟫_ℂ).re := (hterm k).tsum_eq
+    have hs1 : Summable (fun k : ℕ ↦ ∑' n : ℕ, w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re) := by
       simpa only [htsum_k] using hψ_summable (projSupFamily p)
-    have hs2 : ∀ n : ℕ, Summable (fun k : ℕ ↦ w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re) :=
+    have hs2 : ∀ n : ℕ, Summable (fun k : ℕ ↦ w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re) :=
       fun n ↦ hψ_summable (p n)
-    have hs_prod : Summable (fun kn : ℕ × ℕ ↦ w kn.1 * (⟪ξ kn.1, (p kn.2).1 (ξ kn.1)⟫_ℂ).re) :=
+    have hs_prod : Summable (fun kn : ℕ × ℕ ↦ w kn.1 * (⟪ξ kn.1, (p kn.2).val (ξ kn.1)⟫_ℂ).re) :=
       (summable_prod_of_nonneg (f := fun kn : ℕ × ℕ ↦
-        w kn.1 * (⟪ξ kn.1, (p kn.2).1 (ξ kn.1)⟫_ℂ).re) fun ⟨k, n⟩ ↦ hsum_nn k n).mpr
+        w kn.1 * (⟪ξ kn.1, (p kn.2).val (ξ kn.1)⟫_ℂ).re) fun ⟨k, n⟩ ↦ hsum_nn k n).mpr
         ⟨fun k ↦ (hterm k).summable, hs1⟩
     have h_lhs : ψ (projSupFamily p) =
-        ∑' k : ℕ, ∑' n : ℕ, w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re := by
+        ∑' k : ℕ, ∑' n : ℕ, w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re := by
       dsimp only [ψ]; simp_rw [htsum_k]
     have h_rhs : (∑' n : ℕ, ψ (p n)) =
-        ∑' n : ℕ, ∑' k : ℕ, w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re := rfl
+        ∑' n : ℕ, ∑' k : ℕ, w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re := rfl
     rw [h_lhs, h_rhs]
-    exact (Summable.tsum_comm' (f := fun k n : ℕ ↦ w k * (⟪ξ k, (p n).1 (ξ k)⟫_ℂ).re)
+    exact (Summable.tsum_comm' (f := fun k n : ℕ ↦ w k * (⟪ξ k, (p n).val (ξ k)⟫_ℂ).re)
       hs_prod (fun k ↦ (hterm k).summable) hs2).symm
   have hφ_sup {p : ℕ → M₁} (hp : ∀ n, IsStarProjection (p n))
       (horth : ∀ i j, i ≠ j → p i * p j = 0) :
@@ -679,27 +681,27 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
   have countable_of_orthog {T : Set M₁} (hT_proj : ∀ q ∈ T, IsStarProjection q ∧ q ≠ 0)
       (hT_orth : T.Pairwise fun a b ↦ a * b = 0) : T.Countable := by
     classical
-    have hsum_T : Summable fun q : T ↦ ψ q.1 := by
+    have hsum_T : Summable fun q : T ↦ ψ q.val := by
       refine summable_of_sum_le (fun q ↦ hψ_nonneg (by
-        have : 0 ≤ star q.1 * q.1 := star_mul_self_nonneg q.1
-        rwa [(hT_proj q.1 q.2).1.isSelfAdjoint.star_eq,
-          (hT_proj q.1 q.2).1.isIdempotentElem.eq] at this)) (c := ψ 1) fun F ↦ ?_
-      have hF_sum : (∑ q ∈ F, ψ q.1) = ψ (∑ q ∈ F, q.1) := by
+        have : 0 ≤ star q.val * q.val := star_mul_self_nonneg q.val
+        rwa [(hT_proj q.val q.property).1.isSelfAdjoint.star_eq,
+          (hT_proj q.val q.property).1.isIdempotentElem.eq] at this)) (c := ψ 1) fun F ↦ ?_
+      have hF_sum : (∑ q ∈ F, ψ q.val) = ψ (∑ q ∈ F, q.val) := by
         induction F using Finset.induction_on with
         | empty => simp [show ψ 0 = 0 from by simpa using hψ_smul 0 0]
         | @insert a F ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hψ_add, ih]
       rw [hF_sum]
       refine hψ_mono ?_
-      have hP : IsStarProjection (∑ q ∈ F, q.1) :=
-        isStarProjection_finset_sum F Subtype.val (fun q _ ↦ (hT_proj q.1 q.2).1)
-          (fun a _ b _ hab ↦ hT_orth a.2 b.2 (fun h ↦ hab (Subtype.ext h)))
+      have hP : IsStarProjection (∑ q ∈ F, q.val) :=
+        isStarProjection_finset_sum F Subtype.val (fun q _ ↦ (hT_proj q.val q.property).1)
+          (fun a _ b _ hab ↦ hT_orth a.property b.property (fun h ↦ hab (Subtype.ext h)))
       rw [← sub_nonneg]
-      have h1sub : (1 : M₁) - ∑ q ∈ F, q.1 =
-          star ((1 : M₁) - ∑ q ∈ F, q.1) * ((1 : M₁) - ∑ q ∈ F, q.1) := by
+      have h1sub : (1 : M₁) - ∑ q ∈ F, q.val =
+          star ((1 : M₁) - ∑ q ∈ F, q.val) * ((1 : M₁) - ∑ q ∈ F, q.val) := by
         rw [hP.one_sub.isSelfAdjoint.star_eq, hP.one_sub.isIdempotentElem.eq]
       rw [h1sub]; exact star_mul_self_nonneg _
     have hsupp := hsum_T.countable_support
-    have huniv : Function.support (fun q : T ↦ ψ q.1) = Set.univ := by
+    have huniv : Function.support (fun q : T ↦ ψ q.val) = Set.univ := by
       ext ⟨q, hq⟩; simp only [Function.mem_support, ne_eq, Set.mem_univ, iff_true]
       exact (hψ_proj_pos (hT_proj q hq).1 (hT_proj q hq).2).ne'
     rw [huniv] at hsupp
@@ -714,20 +716,20 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
     classical
     have _ : Countable T := hT_count.to_subtype
     obtain ⟨e, he_inj⟩ := Countable.exists_injective_nat T
-    let q : ℕ → M₁ := fun n ↦ if h : ∃ a : T, e a = n then h.choose.1 else 0
+    let q : ℕ → M₁ := fun n ↦ if h : ∃ a : T, e a = n then h.choose.val else 0
     refine ⟨q, fun n ↦ ?_, fun i j hij ↦ ?_, fun n ↦ ?_, fun x hx ↦ ?_⟩
     · dsimp only [q]; split_ifs with h
-      · exact (hT_proj h.choose.1 h.choose.2).1
+      · exact (hT_proj h.choose.val h.choose.property).1
       · exact ⟨mul_zero 0, star_zero M₁⟩
     · dsimp only [q]; split_ifs with hi hj hj
-      · refine hT_orth hi.choose.2 hj.choose.2 fun heq ↦ hij ?_
+      · refine hT_orth hi.choose.property hj.choose.property fun heq ↦ hij ?_
         rw [← hi.choose_spec, ← hj.choose_spec]
         exact congrArg e (Subtype.ext heq)
       · simp
       · simp
       · simp
     · dsimp only [q]; split_ifs with h
-      · exact Or.inr h.choose.2
+      · exact Or.inr h.choose.property
       · exact Or.inl rfl
     · refine ⟨e ⟨x, hx⟩, ?_⟩
       dsimp only [q]; split_ifs with h
@@ -936,12 +938,12 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
   have hhas_η := (hasSum_projSupFamily_apply (fun n ↦ isStarProjection_map θ (hq_proj n))
     (fun i j hij ↦ by rw [← map_mul, hq_orth i j hij, map_zero]) η).1
   rw [hθQ_one] at hhas_η
-  change HasSum (fun n ↦ (θ (q n)).1 η) ((1 : H₂ →L[ℂ] H₂) η) at hhas_η
+  change HasSum (fun n ↦ (θ (q n)).val η) ((1 : H₂ →L[ℂ] H₂) η) at hhas_η
   rw [one_apply_eq_self] at hhas_η
   have hB' : ∀ᶠ i in l, ‖(f i : H₁ →L[ℂ] H₁)‖ ≤ B' := hB.mono fun _ hi ↦ hi.trans (le_max_left B 1)
   have hθB' : ∀ᶠ i in l, ‖(θ (f i) : H₂ →L[ℂ] H₂)‖ ≤ B' :=
     hB'.mono fun i hi ↦ by
-      rw [show (θ (f i) : H₂ →L[ℂ] H₂) = (θ (f i)).1 from rfl]
+      rw [show (θ (f i) : H₂ →L[ℂ] H₂) = (θ (f i)).val from rfl]
       change ‖θ (f i)‖ ≤ B'
       rwa [norm_starAlgEquiv_eq]
   have hw_sum : Summable (fun k ↦ w k * (‖ξ k‖ ^ 2 * B' ^ 2)) := by
@@ -958,7 +960,7 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
       _ ≤ (2 : ℝ)⁻¹ ^ (k + 1) * 1 := mul_le_mul_of_nonneg_left hdiv (by positivity)
       _ = ((1 / 2 : ℝ) ^ (k + 1)) := by norm_num
   have hterm_tendsto (n : ℕ) :
-      Tendsto (fun i ↦ ‖(θ (f i)).1 ((θ (q n)).1 η)‖) l (𝓝 0) := by
+      Tendsto (fun i ↦ ‖(θ (f i)).val ((θ (q n)).val η)‖) l (𝓝 0) := by
     rcases hq_mem n with h0 | hqn
     · simp only [h0, map_zero, ZeroMemClass.coe_zero, zero_apply, norm_zero]
       exact tendsto_const_nhds
@@ -967,7 +969,7 @@ theorem starAlgEquiv_sot_tendsto_zero {H₁ H₂ : Type*} [NormedAddCommGroup H�
         (fun _ ↦ rfl) (fun _ ↦ rfl) hψ_add hψ_smul hψ_mono hφ_add hφ_smul hφ_mono
         (q n) (hq_proj n) C hC hC_maj
   exact sot_norm_tail_combine (fun i ↦ (θ (f i) : H₂ →L[ℂ] H₂)) B' hB1 hθB' η
-    (fun n ↦ (θ (q n)).1 η) hhas_η hterm_tendsto
+    (fun n ↦ (θ (q n)).val η) hhas_η hterm_tendsto
 
 end AutomaticNormality
 

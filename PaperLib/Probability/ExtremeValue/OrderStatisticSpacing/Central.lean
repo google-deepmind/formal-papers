@@ -69,6 +69,12 @@ distributed real samples with positive density at the target quantile (David and
   `ProbabilityTheory.tendstoInDistribution_central_orderStatistic_oneBased`,
   `ProbabilityTheory.exists_central_orderStatistic_clt_witness`: central order-statistic asymptotic
   normality and an explicit example on `expMeasure 1`.
+
+## References
+
+* Chunmei Xu, Shengheng Liu, Yongming Huang, Bjorn Ottersten, Dusit Niyato, *Random Aggregate
+  Beamforming for Over-the-Air Federated Learning in Large-Scale Networks*, arXiv:2403.18946
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,8 +364,7 @@ private lemma tendstoInDistribution_std_gammaMeasure_nat
     ⟨fun m ↦ hclt.forall_aemeasurable (m + 1), hclt.aemeasurable_limit,
       hclt.tendsto.comp (tendsto_add_atTop_nat 1)⟩
   refine ⟨fun m ↦ by fun_prop, aemeasurable_id, ?_⟩
-  refine hclt_succ.tendsto.congr fun m ↦ ProbabilityMeasure.toMeasure_injective ?_
-  dsimp only [ProbabilityMeasure.coe_mk]
+  refine hclt_succ.tendsto.congr fun m ↦ (Measure.toProbabilityMeasure_inj _ _).mpr ?_
   have hsum_law : μInf.map (fun ω ↦ ∑ j ∈ Finset.range (m + 1), ω j) =
       gammaMeasure ((m + 1 : ℕ) : ℝ) 1 := by
     have hpi : HasLaw (fun ω (j : Fin (m + 1)) ↦ ω j)
@@ -649,10 +654,10 @@ theorem tendstoInDistribution_central_betaMeasure
         Real.mul_self_sqrt hq1_pos.le, Real.mul_self_sqrt hq0.le]
       ring
     refine ⟨hcomp.forall_aemeasurable, aemeasurable_id, ?_⟩
-    have hlim : (⟨(multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) 1).map
-        (fun x ↦ ⟪x, v⟫), inferInstance⟩ : ProbabilityMeasure ℝ) =
-        ⟨(gaussianReal 0 1).map id, inferInstance⟩ :=
-      ProbabilityMeasure.toMeasure_injective (hmap.trans Measure.map_id.symm)
+    have hlim : ((multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) 1).map
+        (fun x ↦ ⟪x, v⟫)).toProbabilityMeasure =
+        ((gaussianReal 0 1).map id).toProbabilityMeasure :=
+      (Measure.toProbabilityMeasure_inj _ _).mpr (hmap.trans Measure.map_id.symm)
     exact hlim ▸ hcomp.tendsto
   let A : ℕ → ℝ × ℝ → ℝ := fun m z ↦
     ((1 - q) * z.1 - q * z.2) / √((n m : ℝ) * q * (1 - q))
@@ -876,19 +881,14 @@ theorem tendstoInDistribution_central_betaMeasure
   have hW_div := hA_clt.div_of_tendsto_measure_abs_sub_ge one_ne_zero (fun m ↦ by fun_prop) hS_prob
   refine ⟨fun m ↦ by fun_prop, aemeasurable_id, ?_⟩
   have hlim_eq :
-      (⟨(gaussianReal 0 1).map (fun x : ℝ ↦ x / 1),
-          (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance⟩ :
-        ProbabilityMeasure ℝ) =
-      ⟨(gaussianReal 0 1).map id,
-          (Measure.isProbabilityMeasure_map_iff aemeasurable_id).mpr inferInstance⟩ := by
-    refine ProbabilityMeasure.toMeasure_injective ?_
-    dsimp only [ProbabilityMeasure.coe_mk]
+      ((gaussianReal 0 1).map (fun x : ℝ ↦ x / 1)).toProbabilityMeasure =
+        ((gaussianReal 0 1).map id).toProbabilityMeasure := by
+    refine (Measure.toProbabilityMeasure_inj _ _).mpr ?_
     rw [show (fun x : ℝ ↦ x / 1) = id by funext x; exact div_one x]
   rw [← hlim_eq]
   refine hW_div.tendsto.congr' ?_
   filter_upwards [hkn, hb_eq, hn_pos_ev] with m hkm hbm hm
-  refine ProbabilityMeasure.toMeasure_injective ?_
-  dsimp only [ProbabilityMeasure.coe_mk]
+  refine (Measure.toProbabilityMeasure_inj _ _).mpr ?_
   let φ : ℝ → ℝ := fun u ↦ √(n m : ℝ) * (u - q) / √(q * (1 - q))
   have hφ_m : Measurable φ := by fun_prop
   have hdiv_m : Measurable (fun z : ℝ × ℝ ↦ z.1 / (z.1 + z.2)) := by fun_prop
@@ -1104,14 +1104,12 @@ theorem tendstoInDistribution_central_orderStatistic
       (aemeasurable_indexedOrderStat_extend (k m) fun i ↦ (hlaw m i).aemeasurable)
   refine ⟨hY_aem, hZ.aemeasurable, ?_⟩
   have hlim_eq :
-      (⟨(gaussianReal 0 1).map id, inferInstance⟩ : ProbabilityMeasure ℝ) =
-        ⟨P'.map Z, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (Measure.map_id.trans hZ.map_eq.symm)
+      ((gaussianReal 0 1).map id).toProbabilityMeasure = (P'.map Z).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (Measure.map_id.trans hZ.map_eq.symm)
   rw [← hlim_eq]
   refine hquant_clt.tendsto.congr' ?_
   filter_upwards [hkn] with m hkm
-  refine ProbabilityMeasure.toMeasure_injective ?_
-  dsimp only [ProbabilityMeasure.coe_mk]
+  refine (Measure.toProbabilityMeasure_inj _ _).mpr ?_
   have hord_law : HasLaw (indexedOrderStat (extendSample (X m)) (n m) (k m))
       ((centralBetaMeasure (fun _ ↦ k m) (n m)).map μ.quantile) (P m) := by
     rw [centralBetaMeasure_const, dite_eq_left hkm]

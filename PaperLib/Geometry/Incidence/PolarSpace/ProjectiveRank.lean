@@ -38,6 +38,11 @@ singular subspaces.
   collinearity, and projection rank symmetry $\mathrm{rk}(X^Y) = \mathrm{rk}(Y^X)$.
 - `PolarSpace.SingularSubspace.isMax_iff_rank_eq`, `PolarSpace.SingularSubspace.exists_le_isMax`,
   `PolarSpace.SingularSubspace.setPerp_max_eq`: uniform maximal rank $n$ and $M^\perp = M$.
+
+## References
+
+* Antonio Pasini, *Computations regarding certain graphs associated to finite polar spaces*,
+  arXiv:2105.12616 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,13 +126,13 @@ private lemma exists_ltFun_of_isChain_finset {α : Type*} [PartialOrder α] :
     have hlast_ne : f (Fin.last k) ≠ m := fun h ↦ (Finset.mem_erase.mp (h ▸ hlast_mem)).1 rfl
     have hlast_lt : f (Fin.last k) < m :=
       hmax (f (Fin.last k)) (Finset.erase_subset m s hlast_mem) hlast_ne
-    refine ⟨fun i ↦ if h : i.1 < k + 1 then f ⟨i.1, h⟩ else m, fun i ↦ ?_, fun i ↦ ?_⟩
+    refine ⟨fun i ↦ if h : i.val < k + 1 then f ⟨i.val, h⟩ else m, fun i ↦ ?_, fun i ↦ ?_⟩
     · dsimp only
       simp only [Fin.val_castSucc, Fin.val_succ]
       split_ifs with h1 h2 h2
-      · exact hf_step ⟨i.1, by omega⟩
-      · have heq : (⟨i.1, h1⟩ : Fin (k + 1)) = Fin.last k := by
-          ext; change i.1 = k; omega
+      · exact hf_step ⟨i.val, by omega⟩
+      · have heq : (⟨i.val, h1⟩ : Fin (k + 1)) = Fin.last k := by
+          ext; change i.val = k; omega
         rw [heq]
         exact hlast_lt
       · omega

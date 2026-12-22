@@ -67,6 +67,11 @@ inner product on `MvPolynomial`:
   `MvPolynomial.discAdjoint_one`, `MvPolynomial.discAdjoint_sign_singleton`,
   `MvPolynomial.discAdjoint_isotypicProj_expTrunc`,
   `MvPolynomial.exists_fischerDiscriminant_witness_finTwo`
+
+## References
+
+* Martin Miglioli, *On measures derived from orbital integrals*, arXiv:2511.07615 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,20 +151,6 @@ end DiffOpAdjointRCLike
 section LinearFormAndDirDeriv
 variable {σ R : Type*} [Fintype σ] [CommSemiring R]
 
-private lemma totalDegree_linearSubst_le (M : Matrix σ σ R) (f : MvPolynomial σ R) :
-    (linearSubst M f).totalDegree ≤ f.totalDegree := by
-  conv_lhs => rw [f.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun d hd ↦ ?_)
-  rw [linearSubst_eq_aeval, aeval_monomial, algebraMap_eq]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  refine (totalDegree_finsetProd _ _).trans (le_trans ?_ (le_totalDegree hd))
-  refine Finset.sum_le_sum fun i _ ↦ (totalDegree_pow _ _).trans ?_
-  have h1 : (∑ j, C (M i j) * X j : MvPolynomial σ R).totalDegree ≤ 1 :=
-    (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ ↦
-      (isHomogeneous_C_mul_X (M i j) j).totalDegree_le)
-  exact (Nat.mul_le_mul_left _ h1).trans_eq (mul_one _)
-
 /-- The Euclidean linear form `∑ i, C (a i) * X i` associated to `a : σ → R`. -/
 noncomputable def dotLinearForm (a : σ → R) : MvPolynomial σ R := ∑ i : σ, C (a i) * X i
 
@@ -189,11 +180,10 @@ theorem isHomogeneous_dotLinearForm (a : σ → R) : (dotLinearForm a).IsHomogen
   · intro h; ext i
     have hc := congrArg (fun p : MvPolynomial σ R ↦ p.coeff (Finsupp.single i 1)) h
     simp only [dotLinearForm_def, coeff_sum, coeff_C_mul, coeff_X, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at hc
+      zero_apply] at hc
     rw [Finset.sum_eq_single i] at hc
     · simpa using hc
-    · intro j _ hji; simp [show Finsupp.single j 1 ≠ Finsupp.single i 1 from fun he ↦
-        hji ((Finsupp.single_left_inj one_ne_zero).mp he)]
+    · intro j _ hji; simp [Finsupp.single_left_inj one_ne_zero, hji.symm]
     · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
   · rintro rfl; exact dotLinearForm_zero
 

@@ -70,6 +70,9 @@ covariance of the complete-data score, proved unconditionally under standard Lea
   `doi:10.1007/b98854`.
 - A. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998,
   `doi:10.1017/cbo9780511802256`.
+* Andre Herz, Daniel Durstewitz, Georgia Koppe, *Teacher Forcing as Generalized Bayes:
+  Optimization Geometry Mismatch in Switching Surrogates for Chaotic Dynamics*, arXiv:2604.25904
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

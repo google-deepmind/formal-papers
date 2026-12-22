@@ -313,7 +313,8 @@ def ofSchwartz {s : ℝ} (φ : 𝓢(E, ℝ)) : RealFracSobolev E s where
     have hlp : Complex.ofRealCLM.compLp (φ.toLp 2 (volume : Measure E)) = φℂ.toLp 2 volume := by
       refine Lp.ext ?_
       filter_upwards [Complex.ofRealCLM.coeFn_compLp (φ.toLp 2 volume),
-        φ.coeFn_toLp 2 volume, φℂ.coeFn_toLp 2 volume] with x h1 h2 h3
+        φ.coeFn_toLp (p := 2) two_ne_zero volume, φℂ.coeFn_toLp (p := 2) two_ne_zero volume]
+        with x h1 h2 h3
       rw [h1, Complex.ofRealCLM_apply, h2, h3]
       rfl
     rw [hlp, Lp.toTemperedDistribution_toLp_eq]
@@ -322,7 +323,7 @@ def ofSchwartz {s : ℝ} (φ : 𝓢(E, ℝ)) : RealFracSobolev E s where
 /-- The `L²` representative of `ofSchwartz φ` agrees almost everywhere with `φ`. -/
 theorem ofSchwartz_toLp_ae {s : ℝ} (φ : 𝓢(E, ℝ)) :
     ((ofSchwartz (s := s) φ).toLp : E → ℝ) =ᵐ[volume] φ :=
-  φ.coeFn_toLp 2 volume
+  φ.coeFn_toLp two_ne_zero volume
 
 @[simp]
 theorem ofSchwartz_zero (s : ℝ) : ofSchwartz (0 : 𝓢(E, ℝ)) = (0 : RealFracSobolev E s) := by
@@ -538,18 +539,19 @@ theorem integral_fracLaplacianPointwise_schwartz_mul_eq [Nontrivial E] {s : ℝ}
     rw [integral_div, ← neg_div]
     congr 1
     have h1 : Integrable (fun x : E ↦ φ (x + y) * ψ x) volume :=
-      ((φ.memLp 2 volume).comp_measurePreserving
-        (measurePreserving_add_right volume y)).integrable_mul (ψ.memLp 2 volume)
+      ((φ.memLp 2 two_ne_zero volume).comp_measurePreserving
+        (measurePreserving_add_right volume y)).integrable_mul (ψ.memLp 2 two_ne_zero volume)
     have h2 : Integrable (fun x : E ↦ φ (x - y) * ψ x) volume :=
-      ((φ.memLp 2 volume).comp_measurePreserving
-        (measurePreserving_sub_right volume y)).integrable_mul (ψ.memLp 2 volume)
+      ((φ.memLp 2 two_ne_zero volume).comp_measurePreserving
+        (measurePreserving_sub_right volume y)).integrable_mul (ψ.memLp 2 two_ne_zero volume)
     have h3 : Integrable (fun x : E ↦ φ x * ψ x) volume :=
-      (φ.memLp 2 volume).integrable_mul (ψ.memLp 2 volume)
+      (φ.memLp 2 two_ne_zero volume).integrable_mul (ψ.memLp 2 two_ne_zero volume)
     have h4 : Integrable (fun x : E ↦ φ (x + y) * ψ (x + y)) volume :=
       h3.comp_add_right y
     have h5 : Integrable (fun x : E ↦ φ x * ψ (x + y)) volume :=
-      (φ.memLp 2 volume).integrable_mul
-        ((ψ.memLp 2 volume).comp_measurePreserving (measurePreserving_add_right volume y))
+      (φ.memLp 2 two_ne_zero volume).integrable_mul
+        ((ψ.memLp 2 two_ne_zero volume).comp_measurePreserving
+          (measurePreserving_add_right volume y))
     have hshift1 : (∫ x : E, φ (x - y) * ψ x) = ∫ x : E, φ x * ψ (x + y) := by
       have h := integral_add_right_eq_self (μ := (volume : Measure E))
         (fun x : E ↦ φ (x - y) * ψ x) y
@@ -702,16 +704,15 @@ def compLipschitz {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {Φ : ℝ → ℝ} {
             ENNReal.ofReal (K ^ 2) * ENNReal.ofReal (fracSeminormSq u) :=
         ennreal_le_of_mul_le_mul_left' (gagliardoConst_pos (E := E) s).ne'
           (gagliardoConst_ne_top hs₀ hs₁) hle_gag
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
-      simp only [ENNReal.toReal_ofNat, one_div, ENNReal.rpow_two]
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas]
+      simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
       have hpt : ∀ ξ : E, ‖((2 * π * ‖ξ‖) ^ s : ℝ) • F ξ‖ₑ ^ 2 =
           ENNReal.ofReal ((2 * π * ‖ξ‖) ^ (2 * s)) * ‖F ξ‖ₑ ^ 2 := fun ξ ↦ by
         rw [eNorm_smul, mul_pow, Real.eNorm_eq_ofReal (Real.rpow_nonneg (by positivity) s),
           ← ENNReal.ofReal_pow (Real.rpow_nonneg (by positivity) s), ← Real.rpow_natCast,
           ← Real.rpow_mul (by positivity), Nat.cast_ofNat, mul_comm s 2]
       simp_rw [hpt]
-      exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
-        (hle_four.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)).ne
+      exact hle_four.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)
 
 /-- The `L²` representative of `u.compLipschitz ...` agrees almost everywhere with `x ↦ Φ (u x)`. -/
 theorem compLipschitz_toLp_ae {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {Φ : ℝ → ℝ} {K : ℝ}

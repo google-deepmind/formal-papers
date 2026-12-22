@@ -329,11 +329,11 @@ theorem exists_tentMapIcc_iterate_image_eq_univ {U : Set (Icc (0 : ℝ) 1)}
     (hU_open : IsOpen U) (hU_ne : U.Nonempty) :
     ∃ N : ℕ, ∀ n ≥ N, tentMapIcc^[n] '' U = univ := by
   obtain ⟨N, hN⟩ := exists_tentMap_iterate_image_eq_Icc (U := Subtype.val '' U)
-    (by rintro _ ⟨x, _, rfl⟩; exact x.2) (hU_ne.image Subtype.val)
+    (by rintro _ ⟨x, _, rfl⟩; exact x.property) (hU_ne.image Subtype.val)
     ((preimage_image_eq U Subtype.val_injective).symm ▸ hU_open)
   refine ⟨N, fun n hn ↦ eq_univ_iff_forall.mpr fun y ↦ ?_⟩
   obtain ⟨_, ⟨x, hxU, rfl⟩, hxy⟩ : (y : ℝ) ∈ tentMap^[n] '' (Subtype.val '' U) :=
-    (hN n hn).symm ▸ y.2
+    (hN n hn).symm ▸ y.property
   exact ⟨x, hxU, Subtype.ext (by simpa using hxy)⟩
 
 /-- The restriction `Dynamics.tentMapIcc` of the tent map to $[0, 1]$ is topologically mixing. -/
@@ -448,7 +448,8 @@ theorem dense_periodicPts_tentMap_Icc :
   have hp_mem_fix : p ∈ fixedPoints (tentMap^[n]) ∩ Icc (0 : ℝ) 1 :=
     hrange ▸ ⟨⟨k, hk_lt⟩, rfl⟩
   have hp_dist : |p - (x₀ : ℝ)| < ε :=
-    dist_lt_of_mem_dyadic_cell x₀.2 h2_div_lt ⟨(hcell ⟨k, hk_lt⟩).1.1, (hcell ⟨k, hk_lt⟩).1.2.le⟩
+    dist_lt_of_mem_dyadic_cell x₀.property h2_div_lt ⟨(hcell ⟨k, hk_lt⟩).1.1,
+        (hcell ⟨k, hk_lt⟩).1.2.le⟩
   have hpV : p ∈ V := hball_V (by simpa [Metric.mem_ball, Real.dist_eq] using hp_dist)
   exact ⟨⟨p, hp_mem_fix.2⟩, by rwa [← hV_eq], mk_mem_periodicPts hn_ge1 hp_mem_fix.1⟩
 
@@ -458,8 +459,8 @@ private lemma closure_inter_Icc_of_dense {S : Set ℝ}
   refine Subset.antisymm (closure_minimal inter_subset_right isClosed_Icc) fun x hx ↦ ?_
   rw [Metric.mem_closure_iff]; intro ε hε
   obtain ⟨y, hyU, hyS⟩ := hd.inter_open_nonempty (Subtype.val ⁻¹' Metric.ball x ε)
-    (Metric.isOpen_ball.preimage continuous_subtype_val) ⟨⟨x, hx⟩, Metric.mem_ball_self hε⟩
-  exact ⟨y.1, ⟨hyS, y.2⟩, by simpa [Metric.mem_ball, dist_comm] using hyU⟩
+    (Metric.isOpen_ball.preimage continuous_subtypeVal) ⟨⟨x, hx⟩, Metric.mem_ball_self hε⟩
+  exact ⟨y.val, ⟨hyS, y.property⟩, by simpa [Metric.mem_ball, dist_comm] using hyU⟩
 
 /-- The closure in $\mathbb{R}$ of $\mathrm{Per}(T) \cap [0, 1]$ equals $[0, 1]$. -/
 theorem closure_periodicPts_tentMap_inter_Icc :
@@ -776,21 +777,23 @@ theorem ulamVonNeumannMap_ulamInvMap {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
 /-- Order isomorphism $[0, 1] \simeq_o [0, 1]$ induced by `Dynamics.ulamVonNeumannMap` and
 `Dynamics.ulamInvMap`. -/
 noncomputable def ulamOrderIsoIcc : Icc (0 : ℝ) 1 ≃o Icc (0 : ℝ) 1 where
-  toFun x := ⟨ulamVonNeumannMap x, mapsTo_ulamVonNeumannMap_unitInterval x.2⟩
-  invFun y := ⟨ulamInvMap y, mapsTo_ulamInvMap_Icc y.2⟩
-  left_inv x := Subtype.ext (ulamInvMap_ulamVonNeumannMap x.2)
-  right_inv y := Subtype.ext (ulamVonNeumannMap_ulamInvMap y.2)
+  toFun x := ⟨ulamVonNeumannMap x, mapsTo_ulamVonNeumannMap_unitInterval x.property⟩
+  invFun y := ⟨ulamInvMap y, mapsTo_ulamInvMap_Icc y.property⟩
+  left_inv x := Subtype.ext (ulamInvMap_ulamVonNeumannMap x.property)
+  right_inv y := Subtype.ext (ulamVonNeumannMap_ulamInvMap y.property)
   map_rel_iff' {x y} := ⟨fun h ↦ by
       by_contra! hlt
       exact not_lt_of_ge (Subtype.mk_le_mk.mp h)
-        (strictMonoOn_ulamVonNeumannMap y.2 x.2 (Subtype.coe_lt_coe.mpr hlt)),
+        (strictMonoOn_ulamVonNeumannMap y.property x.property (Subtype.coe_lt_coe.mpr hlt)),
     fun h ↦ (eq_or_lt_of_le (Subtype.coe_le_coe.mpr h)).elim
       (fun heq ↦ Subtype.mk_le_mk.mpr (congrArg ulamVonNeumannMap heq).le)
-      (fun hlt ↦ Subtype.mk_le_mk.mpr (strictMonoOn_ulamVonNeumannMap x.2 y.2 hlt).le)⟩
+      (fun hlt ↦ Subtype.mk_le_mk.mpr
+          (strictMonoOn_ulamVonNeumannMap x.property y.property hlt).le)⟩
 
 /-- Definitional formula for `Dynamics.ulamOrderIsoIcc` on $[0, 1]$. -/
 theorem ulamOrderIsoIcc_def (x : Icc (0 : ℝ) 1) :
-    ulamOrderIsoIcc x = ⟨ulamVonNeumannMap x, mapsTo_ulamVonNeumannMap_unitInterval x.2⟩ := rfl
+    ulamOrderIsoIcc x =
+        ⟨ulamVonNeumannMap x, mapsTo_ulamVonNeumannMap_unitInterval x.property⟩ := rfl
 
 /-- Coercion of `Dynamics.ulamOrderIsoIcc` to $\mathbb{R}$ agrees with
 `Dynamics.ulamVonNeumannMap`. -/
@@ -869,7 +872,7 @@ theorem exists_logisticFour_iterate_image_eq_Icc {V : Set ℝ}
     fun z hz ↦ ?_⟩
   obtain ⟨x, hxV', hxz⟩ : (⟨z, hz⟩ : Icc (0 : ℝ) 1) ∈ logisticFourIcc^[n] '' (Subtype.val ⁻¹' V) :=
     (hN n hn).symm ▸ trivial
-  exact ⟨x.1, hxV', by simpa using congrArg Subtype.val hxz⟩
+  exact ⟨x.val, hxV', by simpa using congrArg Subtype.val hxz⟩
 
 /-- The restriction `Dynamics.logisticFourIcc` of $L_4$ to $[0, 1]$ is topologically mixing. -/
 theorem isTopologicallyMixing_logisticFourIcc : IsTopologicallyMixing logisticFourIcc :=
@@ -918,7 +921,7 @@ theorem dense_periodicPts_logisticFour_Icc :
       ulamHomeomorphIcc '' (Subtype.val ⁻¹' periodicPts tentMap) := by
     ext y; refine ⟨fun ⟨n, hn, hper⟩ ↦ ⟨ulamHomeomorphIcc.symm y, ⟨n, hn,
       (isPeriodicPt_fullLogisticMap_ulamVonNeumannMap_iff
-        (ulamHomeomorphIcc.symm y).2 n).mp ?_⟩,
+        (ulamHomeomorphIcc.symm y).property n).mp ?_⟩,
       ulamHomeomorphIcc.apply_symm_apply y⟩, ?_⟩
     · rw [fullLogisticMap_def]
       have hy_eq : ulamVonNeumannMap (ulamHomeomorphIcc.symm y : ℝ) = (y : ℝ) :=
@@ -926,7 +929,7 @@ theorem dense_periodicPts_logisticFour_Icc :
       rwa [hy_eq]
     · rintro ⟨x, ⟨n, hn, hper⟩, rfl⟩
       exact ⟨n, hn, fullLogisticMap_def ▸
-        (isPeriodicPt_fullLogisticMap_ulamVonNeumannMap_iff x.2 n).mpr hper⟩
+        (isPeriodicPt_fullLogisticMap_ulamVonNeumannMap_iff x.property n).mpr hper⟩
   exact heq ▸ ulamHomeomorphIcc.surjective.denseRange.dense_image ulamHomeomorphIcc.continuous
     dense_periodicPts_tentMap_Icc
 
@@ -939,7 +942,7 @@ theorem closure_periodicPts_logisticFour_inter_Icc :
 theorem isLiYorkeChaoticOn_logisticFour : IsLiYorkeChaoticOn (logisticMap 4) (Icc 0 1) :=
   (isLiYorkeChaoticOn_iff_of_homeomorph_compact isCompact_Icc isCompact_Icc
     mapsTo_tentMap_Icc mapsTo_logisticFour_Icc ulamHomeomorphIcc
-    (fun x ↦ fullLogisticMap_def ▸ ulamVonNeumannMap_tentMap x.1)).mp isLiYorkeChaoticOn_tentMap
+    (fun x ↦ fullLogisticMap_def ▸ ulamVonNeumannMap_tentMap x.val)).mp isLiYorkeChaoticOn_tentMap
 
 /-- **Exact topological entropy of $L_4$ on $[0, 1]$**: $h_{\mathrm{top}}(L_4; [0, 1]) = \log 2$. -/
 theorem coverEntropy_logisticFour_Icc :

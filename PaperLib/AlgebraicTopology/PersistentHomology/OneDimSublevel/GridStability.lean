@@ -30,6 +30,12 @@ This module proves three foundational properties of the discrete 1D sublevel per
 - `AlgebraicTopology.rectCount_gridDiagram_alternating`,
   `AlgebraicTopology.gridDiagram_alternating_eq`,
   `AlgebraicTopology.exists_gridDiagram_eq_of_finite_supp`
+
+## References
+
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -38,7 +44,7 @@ namespace AlgebraicTopology
 
 /-! ### Linear-homotopy common sorting and discrete bottleneck stability -/
 
-private lemma fin_le_of_val' {n : ℕ} {a b : Fin n} (h : a.1 ≤ b.1) : a ≤ b := h
+private lemma fin_le_of_val' {n : ℕ} {a b : Fin n} (h : a.val ≤ b.val) : a ≤ b := h
 
 /-- Along the linear homotopy $v_t(i) = (1 - t) v(i) + t w(i)$ between $v, w : \mathrm{Fin}(m + 1)
 \to \mathbb{R}$, there is a strictly increasing partition $0 = s_0 < s_1 < \dots < s_K = 1$ such
@@ -98,8 +104,8 @@ theorem exists_homotopy_step_common_sort {m : ℕ} (v w : Fin (m + 1) → ℝ) :
     rcases hx_range with ⟨q, rfl⟩
     have hq1 : k.castSucc < q := hs_strict.lt_iff_lt.mp h1
     have hq2 : q < k.succ := hs_strict.lt_iff_lt.mp h2
-    change k.1 < q.1 at hq1
-    change q.1 < k.1 + 1 at hq2
+    change k.val < q.val at hq1
+    change q.val < k.val + 1 at hq2
     omega
   refine ⟨K, s, hs0, hsK, hs_strict, fun k ↦ ?_⟩
   have hk_lt : s k.castSucc < s k.succ := hs_strict Fin.castSucc_lt_succ
@@ -210,7 +216,7 @@ theorem isBottleneckMatched_gridDiagram {m : ℕ} {v w : Fin (m + 1) → ℝ} {�
 
 private lemma exists_seg_of_pos {n m : ℕ} {φ : Fin (n + 1) → Fin (m + 1)}
     (hφ0 : φ 0 = 0) (hφ_last : φ (Fin.last n) = Fin.last m)
-    {i : Fin (m + 1)} (hi : 0 < i.1) :
+    {i : Fin (m + 1)} (hi : 0 < i.val) :
     ∃ a : Fin n, φ a.castSucc < i ∧ i ≤ φ a.succ := by
   classical
   let B : Finset (Fin (n + 1)) := Finset.univ.filter fun b ↦ i ≤ φ b
@@ -218,20 +224,20 @@ private lemma exists_seg_of_pos {n m : ℕ} {φ : Fin (n + 1) → Fin (m + 1)}
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, hφ_last.symm ▸ Fin.le_last i⟩
   let b := B.min' ⟨Fin.last n, hlast_mem⟩
   have hb_le : i ≤ φ b := (Finset.mem_filter.mp (Finset.min'_mem B ⟨Fin.last n, hlast_mem⟩)).2
-  have hb_pos : 0 < b.1 := by
+  have hb_pos : 0 < b.val := by
     by_contra h0
     have hb0 : b = 0 := Fin.ext (Nat.eq_zero_of_not_pos h0)
-    have : i.1 ≤ 0 := by simpa [hb0, hφ0] using hb_le
+    have : i.val ≤ 0 := by simpa [hb0, hφ0] using hb_le
     omega
-  have := b.2
-  let a : Fin n := ⟨b.1 - 1, by omega⟩
+  have := b.isLt
+  let a : Fin n := ⟨b.val - 1, by omega⟩
   have ha_succ : a.succ = b := Fin.ext (by dsimp only [a, Fin.val_succ]; omega)
   refine ⟨a, ?_, ha_succ ▸ hb_le⟩
   by_contra hge
   push Not at hge
   have hmem : a.castSucc ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩
   have hmin : b ≤ a.castSucc := Finset.min'_le B _ hmem
-  change b.1 ≤ b.1 - 1 at hmin
+  change b.val ≤ b.val - 1 at hmin
   omega
 
 private lemma seg_unique_of_monotone {n m : ℕ} {φ : Fin (n + 1) → Fin (m + 1)}
@@ -239,10 +245,12 @@ private lemma seg_unique_of_monotone {n m : ℕ} {φ : Fin (n + 1) → Fin (m + 
     (h1 : φ a₁.castSucc < i ∧ i ≤ φ a₁.succ) (h2 : φ a₂.castSucc < i ∧ i ≤ φ a₂.succ) :
     a₁ = a₂ := by
   rcases lt_trichotomy a₁ a₂ with hlt | rfl | hgt
-  · have hsucc_le : a₁.succ ≤ a₂.castSucc := fin_le_of_val' (by change a₁.1 + 1 ≤ a₂.1; exact hlt)
+  · have hsucc_le : a₁.succ ≤ a₂.castSucc :=
+      fin_le_of_val' (by change a₁.val + 1 ≤ a₂.val; exact hlt)
     exact absurd (h1.2.trans_lt ((hφ_mono hsucc_le).trans_lt h2.1)) (lt_irrefl i)
   · rfl
-  · have hsucc_le : a₂.succ ≤ a₁.castSucc := fin_le_of_val' (by change a₂.1 + 1 ≤ a₁.1; exact hgt)
+  · have hsucc_le : a₂.succ ≤ a₁.castSucc :=
+      fin_le_of_val' (by change a₂.val + 1 ≤ a₁.val; exact hgt)
     exact absurd (h2.2.trans_lt ((hφ_mono hsucc_le).trans_lt h1.1)) (lt_irrefl i)
 
 /-- Invariance of `gridDiagram` under monotone grid refinement: if $\varphi : \mathrm{Fin}(n + 1)
@@ -268,15 +276,15 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
       ∀ k : Fin (m + 1), φ c ≤ k → k ≤ φ d → w k ≤ t := by
     intro c d t hcd hvb k hk1 hk2
     rcases lt_or_eq_of_le hk1 with hlt | heq
-    · have hk_pos : 0 < k.1 := lt_of_le_of_lt (Nat.zero_le _) hlt
+    · have hk_pos : 0 < k.val := lt_of_le_of_lt (Nat.zero_le _) hlt
       obtain ⟨a, ha1, ha2⟩ := exists_seg_of_pos hφ0 hφ_last hk_pos
       have hca : c ≤ a.castSucc := by
         by_contra hgt; push Not at hgt
-        have hle : a.succ ≤ c := fin_le_of_val' (by change a.1 + 1 ≤ c.1; exact hgt)
+        have hle : a.succ ≤ c := fin_le_of_val' (by change a.val + 1 ≤ c.val; exact hgt)
         exact not_lt_of_ge (ha2.trans (hφ_mono hle)) hlt
       have had : a.succ ≤ d := by
         by_contra hgt; push Not at hgt
-        have hgt_val : d.1 < a.1 + 1 := hgt
+        have hgt_val : d.val < a.val + 1 := hgt
         have hle : d ≤ a.castSucc := fin_le_of_val' (Nat.le_of_lt_succ hgt_val)
         exact not_lt_of_ge (hk2.trans (hφ_mono hle)) ha1
       exact hseg_bound a ha1.le ha2 (hvb a.castSucc hca (had.trans' (Fin.castSucc_le_succ a)))
@@ -299,11 +307,11 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
         l ≤ φ c → φ c < j → (∀ k : Fin (m + 1), l ≤ k → k ≤ j → w k ≤ s) → w j ≤ r →
         ∃ d : Fin (n + 1), c ≤ d ∧ (∀ b : Fin (n + 1), c ≤ b → b ≤ d → v b ≤ s) ∧ v d ≤ r := by
       intro c l j hlφ hφj hws hwjr
-      have hj_pos : 0 < j.1 := lt_of_le_of_lt (Nat.zero_le _) hφj
+      have hj_pos : 0 < j.val := lt_of_le_of_lt (Nat.zero_le _) hφj
       obtain ⟨aj, haj1, haj2⟩ := exists_seg_of_pos hφ0 hφ_last hj_pos
       have hc_aj : c ≤ aj.castSucc := by
         by_contra hgt; push Not at hgt
-        have hle : aj.succ ≤ c := fin_le_of_val' (by change aj.1 + 1 ≤ c.1; exact hgt)
+        have hle : aj.succ ≤ c := fin_le_of_val' (by change aj.val + 1 ≤ c.val; exact hgt)
         exact not_lt_of_ge (haj2.trans (hφ_mono hle)) hφj
       rcases hw_seg aj with hinc | hdec
       · refine ⟨aj.castSucc, hc_aj, fun b hb1 hb2 ↦ ?_, ?_⟩
@@ -314,7 +322,7 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
       · refine ⟨aj.succ, hc_aj.trans (Fin.castSucc_le_succ aj), fun b hb1 hb2 ↦ ?_, ?_⟩
         · rcases lt_or_eq_of_le hb2 with hblt | rfl
           · have hb_cs : b ≤ aj.castSucc := fin_le_of_val' (by
-              have : b.1 < aj.1 + 1 := hblt; exact Nat.le_of_lt_succ this)
+              have : b.val < aj.val + 1 := hblt; exact Nat.le_of_lt_succ this)
             rw [← hwφ b]
             exact hws (φ b) (hlφ.trans (hφ_mono hb1)) ((hφ_mono hb_cs).trans haj1.le)
           · rw [← hwφ aj.succ]
@@ -328,7 +336,7 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
         hφ_mono (Fin.castSucc_le_succ a), le_rfl, by rwa [hwφ]⟩⟩
     have hstepMin_spec : ∀ (a : Fin n) (hva : v a.succ ≤ s) (hv_prev : s < v a.castSucc),
         φ a.castSucc < stepMin a hva ∧ stepMin a hva ≤ φ a.succ ∧
-          (∀ hl : 0 < (stepMin a hva).1, s < w ⟨(stepMin a hva).1 - 1, by omega⟩) ∧
+          (∀ hl : 0 < (stepMin a hva).val, s < w ⟨(stepMin a hva).val - 1, by omega⟩) ∧
           (∀ k : Fin (m + 1), stepMin a hva ≤ k → k ≤ φ a.succ → w k ≤ s) := by
       intro a hva hv_prev
       let F := Finset.univ.filter fun q : Fin (m + 1) ↦
@@ -352,29 +360,29 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
         · exact hdec
       refine ⟨hlt1, h2, fun hl ↦ ?_, fun k hk1 hk2 ↦ (hdec _ k h1 hk1 hk2).trans hws_min⟩
       by_contra hle; push Not at hle
-      have hlt1_val : (φ a.castSucc).1 < (stepMin a hva).1 := hlt1
-      have h2_val : (stepMin a hva).1 ≤ (φ a.succ).1 := h2
-      have hmem_prev : (⟨(stepMin a hva).1 - 1, by omega⟩ : Fin (m + 1)) ∈ F :=
+      have hlt1_val : (φ a.castSucc).val < (stepMin a hva).val := hlt1
+      have h2_val : (stepMin a hva).val ≤ (φ a.succ).val := h2
+      have hmem_prev : (⟨(stepMin a hva).val - 1, by omega⟩ : Fin (m + 1)) ∈ F :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fin_le_of_val' (by dsimp only; omega),
           fin_le_of_val' (by dsimp only; omega), hle⟩
       have hmin_le := Finset.min'_le F _ hmem_prev
-      change (stepMin a hva).1 ≤ (stepMin a hva).1 - 1 at hmin_le
+      change (stepMin a hva).val ≤ (stepMin a hva).val - 1 at hmin_le
       omega
-    have hdec_of_drop : ∀ (a : Fin n) {l : Fin (m + 1)} (hl_pos : 0 < l.1),
-        φ a.castSucc < l → l ≤ φ a.succ → w l ≤ s → s < w ⟨l.1 - 1, by omega⟩ →
+    have hdec_of_drop : ∀ (a : Fin n) {l : Fin (m + 1)} (hl_pos : 0 < l.val),
+        φ a.castSucc < l → l ≤ φ a.succ → w l ≤ s → s < w ⟨l.val - 1, by omega⟩ →
         ∀ p q : Fin (m + 1), φ a.castSucc ≤ p → p ≤ q → q ≤ φ a.succ → w q ≤ w p := by
       intro a l _ hal1 hal2 hwl hwprev
-      have hal1_val : (φ a.castSucc).1 < l.1 := hal1
+      have hal1_val : (φ a.castSucc).val < l.val := hal1
       rcases hw_seg a with hinc | hdec
       · exfalso
-        have := hinc ⟨l.1 - 1, by omega⟩ l (fin_le_of_val' (by dsimp only; omega))
+        have := hinc ⟨l.val - 1, by omega⟩ l (fin_le_of_val' (by dsimp only; omega))
           (fin_le_of_val' (by dsimp only; omega)) hal2
         linarith
       · exact hdec
     refine (Nat.card_congr ?_).symm
     refine
       { toFun := fun ⟨c, hc⟩ ↦
-          if hc0 : c.1 = 0 then
+          if hc0 : c.val = 0 then
             ⟨0, ⟨fun h ↦ absurd h (Nat.not_lt_zero _), by
               obtain ⟨_, d, hcd, hvs, hvr⟩ := hc
               have hc_eq0 : c = 0 := Fin.ext hc0
@@ -382,7 +390,7 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
               exact ⟨φ d, Fin.zero_le _, fun k _ hk2 ↦
                 hbridge hcd hvs k (hφ0.symm ▸ Fin.zero_le k) hk2, by rwa [hwφ]⟩⟩⟩
           else
-            let a : Fin n := ⟨c.1 - 1, by have := c.2; omega⟩
+            let a : Fin n := ⟨c.val - 1, by have := c.isLt; omega⟩
             have ha_succ : a.succ = c := Fin.ext (by dsimp only [a, Fin.val_succ]; omega)
             have hva : v a.succ ≤ s := by
               obtain ⟨_, d, hcd, hvs, _⟩ := hc
@@ -398,7 +406,7 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
               · exact hspec.2.2.2 k hk1 hk_le
               · exact hbridge hcd hvs k (ha_succ ▸ hk_ge) hk2⟩⟩
         invFun := fun ⟨l, hl⟩ ↦
-          if hl0 : l.1 = 0 then
+          if hl0 : l.val = 0 then
             ⟨0, ⟨fun h ↦ absurd h (Nat.not_lt_zero _), by
               obtain ⟨_, j, hlj, hws, hwjr⟩ := hl
               have hl_eq0 : l = 0 := Fin.ext hl0
@@ -417,12 +425,12 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
               obtain ⟨hl_prev, j, hlj, hws, _⟩ := hl
               have hl_pos := Nat.pos_of_ne_zero hl0
               have hdec := hdec_of_drop al hl_pos hal.1 hal.2 (hws l le_rfl hlj) (hl_prev hl_pos)
-              have hal1_val : (φ al.castSucc).1 < l.1 := hal.1
-              have hal2_val : l.1 ≤ (φ al.succ).1 := hal.2
-              have hge := hdec (φ al.castSucc) ⟨l.1 - 1, by omega⟩ le_rfl
+              have hal1_val : (φ al.castSucc).val < l.val := hal.1
+              have hal2_val : l.val ≤ (φ al.succ).val := hal.2
+              have hge := hdec (φ al.castSucc) ⟨l.val - 1, by omega⟩ le_rfl
                 (fin_le_of_val' (by dsimp only; omega)) (fin_le_of_val' (by dsimp only; omega))
-              change s < v ⟨al.1, by omega⟩
-              have hcs : (⟨al.1, by omega⟩ : Fin (n + 1)) = al.castSucc := rfl
+              change s < v ⟨al.val, by omega⟩
+              have hcs : (⟨al.val, by omega⟩ : Fin (n + 1)) = al.castSucc := rfl
               rw [hcs, ← hwφ al.castSucc]
               exact (hl_prev hl_pos).trans_le hge, by
               obtain ⟨hl_prev, j, hlj, hws, hwjr⟩ := hl
@@ -437,18 +445,18 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
                   subst b; exact hv_succ_r.trans hrs.le, hv_succ_r⟩
               · exact hfind_d hal.2 hj_gt hws hwjr⟩⟩
         left_inv := fun ⟨c, hc⟩ ↦ by
-          by_cases hc0 : c.1 = 0
+          by_cases hc0 : c.val = 0
           · simp only [hc0, ↓reduceDIte]
             exact Subtype.ext (Fin.ext hc0.symm)
-          · let a : Fin n := ⟨c.1 - 1, by have := c.2; omega⟩
+          · let a : Fin n := ⟨c.val - 1, by have := c.isLt; omega⟩
             have ha_succ : a.succ = c := Fin.ext (by dsimp only [a, Fin.val_succ]; omega)
             have hva : v a.succ ≤ s := by
               obtain ⟨_, d, hcd, hvs, _⟩ := hc
               exact ha_succ.symm ▸ hvs c le_rfl hcd
             have hv_prev : s < v a.castSucc := hc.1 (Nat.pos_of_ne_zero hc0)
             have hspec := hstepMin_spec a hva hv_prev
-            have hl_pos : 0 < (stepMin a hva).1 := lt_of_le_of_lt (Nat.zero_le _) hspec.1
-            have hl_ne0 : (stepMin a hva).1 ≠ 0 := Nat.ne_of_gt hl_pos
+            have hl_pos : 0 < (stepMin a hva).val := lt_of_le_of_lt (Nat.zero_le _) hspec.1
+            have hl_ne0 : (stepMin a hva).val ≠ 0 := Nat.ne_of_gt hl_pos
             simp only [hc0, ↓reduceDIte]
             rw [dite_eq_right hl_ne0]
             apply Subtype.ext
@@ -457,22 +465,22 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
               seg_unique_of_monotone hφ_mono hal_spec ⟨hspec.1, hspec.2.1⟩
             exact (congrArg Fin.succ hal_eq).trans ha_succ
         right_inv := fun ⟨l, hl⟩ ↦ by
-          by_cases hl0 : l.1 = 0
+          by_cases hl0 : l.val = 0
           · simp only [hl0, ↓reduceDIte]
             exact Subtype.ext (Fin.ext hl0.symm)
           · let al : Fin n :=
               Classical.choose (exists_seg_of_pos hφ0 hφ_last (Nat.pos_of_ne_zero hl0))
             have hal : φ al.castSucc < l ∧ l ≤ φ al.succ :=
               Classical.choose_spec (exists_seg_of_pos hφ0 hφ_last (Nat.pos_of_ne_zero hl0))
-            have hsucc_ne0 : (al.succ).1 ≠ 0 := Nat.succ_ne_zero _
+            have hsucc_ne0 : (al.succ).val ≠ 0 := Nat.succ_ne_zero _
             simp only [hl0, ↓reduceDIte]
             rw [dite_eq_right hsucc_ne0]
             apply Subtype.ext
             obtain ⟨hl_prev, j, hlj, hws, _⟩ := hl
             have hl_pos := Nat.pos_of_ne_zero hl0
             have hwl : w l ≤ s := hws l le_rfl hlj
-            have hwprev : s < w ⟨l.1 - 1, by omega⟩ := hl_prev hl_pos
-            have hal2_val : l.1 ≤ (φ al.succ).1 := hal.2
+            have hwprev : s < w ⟨l.val - 1, by omega⟩ := hl_prev hl_pos
+            have hal2_val : l.val ≤ (φ al.succ).val := hal.2
             have hdec := hdec_of_drop al hl_pos hal.1 hal.2 hwl hwprev
             have hva : v al.succ ≤ s := by
               rw [← hwφ al.succ]
@@ -487,8 +495,8 @@ theorem gridDiagram_refine_eq {n m : ℕ} {v : Fin (n + 1) → ℝ} {w : Fin (m 
             refine le_antisymm (Finset.min'_le F l hlF) (Finset.le_min' F hne l fun q hq ↦ ?_)
             obtain ⟨hq1, _, hqw⟩ := (Finset.mem_filter.mp hq).2
             by_contra hlt; push Not at hlt
-            have hq_val : q.1 < l.1 := hlt
-            have hge := hdec q ⟨l.1 - 1, by omega⟩ hq1 (fin_le_of_val' (by dsimp only; omega))
+            have hq_val : q.val < l.val := hlt
+            have hge := hdec q ⟨l.val - 1, by omega⟩ hq1 (fin_le_of_val' (by dsimp only; omega))
               (fin_le_of_val' (by dsimp only; omega))
             linarith }
   · rfl
@@ -503,8 +511,8 @@ theorem rectCount_gridDiagram_alternating {K : ℕ} {pts : Fin (K + 1) → ℝ �
     (h_lt : ∀ k : Fin (K + 1), (pts k).1 < (pts k).2)
     (h_mono : Monotone fun k : Fin (K + 1) ↦ (pts k).1)
     (h_max : ∀ k : Fin (K + 1), (pts k).2 ≤ (pts 0).2)
-    (hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.1, by omega⟩ = (pts k).2)
-    (hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.1 + 1, by omega⟩ = (pts k).1)
+    (hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.val, by omega⟩ = (pts k).2)
+    (hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.val + 1, by omega⟩ = (pts k).1)
     (hv_last : v ⟨2 * (K + 1), by omega⟩ = (pts 0).2)
     {r s : ℝ} (hrs : r < s) :
     (gridDiagram v).rectCount r s =
@@ -512,50 +520,50 @@ theorem rectCount_gridDiagram_alternating {K : ℕ} {pts : Fin (K + 1) → ℝ �
   have hsup : Finset.univ.sup' Finset.univ_nonempty v = (pts 0).2 := by
     refine le_antisymm (Finset.sup'_le _ _ fun i _ ↦ ?_)
       (hv_even 0 ▸ Finset.le_sup' v (Finset.mem_univ ⟨0, by omega⟩))
-    have hi2 := i.2
-    by_cases htop : i.1 = 2 * (K + 1)
+    have hi2 := i.isLt
+    by_cases htop : i.val = 2 * (K + 1)
     · rw [show i = ⟨2 * (K + 1), by omega⟩ from Fin.ext htop, hv_last]
-    · let k : Fin (K + 1) := ⟨i.1 / 2, by omega⟩
-      rcases Nat.mod_two_eq_zero_or_one i.1 with hmod0 | hmod1
-      · rw [show i = ⟨2 * k.1, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_even]
+    · let k : Fin (K + 1) := ⟨i.val / 2, by omega⟩
+      rcases Nat.mod_two_eq_zero_or_one i.val with hmod0 | hmod1
+      · rw [show i = ⟨2 * k.val, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_even]
         exact h_max k
-      · rw [show i = ⟨2 * k.1 + 1, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_odd]
+      · rw [show i = ⟨2 * k.val + 1, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_odd]
         exact (h_lt k).le.trans (h_max k)
   have hsuffix_ge : ∀ (k : Fin (K + 1)) (i : Fin (2 * (K + 1) + 1)),
-      2 * k.1 + 1 ≤ i.1 → (pts k).1 ≤ v i := by
+      2 * k.val + 1 ≤ i.val → (pts k).1 ≤ v i := by
     intro k i hki
-    have hi2 := i.2
-    by_cases htop : i.1 = 2 * (K + 1)
+    have hi2 := i.isLt
+    by_cases htop : i.val = 2 * (K + 1)
     · rw [show i = ⟨2 * (K + 1), by omega⟩ from Fin.ext htop, hv_last]
       exact (h_lt k).le.trans (h_max k)
-    · let q : Fin (K + 1) := ⟨i.1 / 2, by omega⟩
+    · let q : Fin (K + 1) := ⟨i.val / 2, by omega⟩
       have hkq : k ≤ q := fin_le_of_val' (by dsimp only [q]; omega)
-      rcases Nat.mod_two_eq_zero_or_one i.1 with hmod0 | hmod1
-      · rw [show i = ⟨2 * q.1, by omega⟩ from Fin.ext (by dsimp only [q]; omega), hv_even]
+      rcases Nat.mod_two_eq_zero_or_one i.val with hmod0 | hmod1
+      · rw [show i = ⟨2 * q.val, by omega⟩ from Fin.ext (by dsimp only [q]; omega), hv_even]
         exact (h_mono hkq).trans (h_lt q).le
-      · rw [show i = ⟨2 * q.1 + 1, by omega⟩ from Fin.ext (by dsimp only [q]; omega), hv_odd]
+      · rw [show i = ⟨2 * q.val + 1, by omega⟩ from Fin.ext (by dsimp only [q]; omega), hv_odd]
         exact h_mono hkq
   rw [rectCount_gridDiagram v hrs, gridRectCount_eq, hsup]
   split_ifs with hs
   · simp only [isLeftEndMeeting_iff]
     have hodd_of_left : ∀ {l : Fin (2 * (K + 1) + 1)},
-        (∀ hl : 0 < l.1, s < v ⟨l.1 - 1, by omega⟩) → v l ≤ s → l.1 ≠ 2 * (K + 1) →
-        l.1 % 2 = 1 := by
+        (∀ hl : 0 < l.val, s < v ⟨l.val - 1, by omega⟩) → v l ≤ s → l.val ≠ 2 * (K + 1) →
+        l.val % 2 = 1 := by
       intro l hl_prev hvl hnot_top
-      have hl2 := l.2
-      let k : Fin (K + 1) := ⟨l.1 / 2, by omega⟩
-      have hk_val : k.1 = l.1 / 2 := rfl
-      rcases Nat.mod_two_eq_zero_or_one l.1 with hmod0 | hmod1
+      have hl2 := l.isLt
+      let k : Fin (K + 1) := ⟨l.val / 2, by omega⟩
+      have hk_val : k.val = l.val / 2 := rfl
+      rcases Nat.mod_two_eq_zero_or_one l.val with hmod0 | hmod1
       · exfalso
-        have hl_even : l = ⟨2 * k.1, by omega⟩ := Fin.ext (by dsimp only; omega)
+        have hl_even : l = ⟨2 * k.val, by omega⟩ := Fin.ext (by dsimp only; omega)
         have hvk : (pts k).2 ≤ s := hv_even k ▸ hl_even ▸ hvl
-        by_cases hk0 : k.1 = 0
+        by_cases hk0 : k.val = 0
         · have hk_eq0 : k = 0 := Fin.ext hk0
           linarith [hk_eq0 ▸ hvk]
-        · let k' : Fin (K + 1) := ⟨k.1 - 1, by omega⟩
-          have hk'_val : k'.1 = k.1 - 1 := rfl
-          have hprev_eq : (⟨l.1 - 1, by omega⟩ : Fin (2 * (K + 1) + 1)) =
-              ⟨2 * k'.1 + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
+        · let k' : Fin (K + 1) := ⟨k.val - 1, by omega⟩
+          have hk'_val : k'.val = k.val - 1 := rfl
+          have hprev_eq : (⟨l.val - 1, by omega⟩ : Fin (2 * (K + 1) + 1)) =
+              ⟨2 * k'.val + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
           have hgt := hl_prev (by omega)
           rw [hprev_eq, hv_odd] at hgt
           have hmono_k : (pts k').1 ≤ (pts k).1 := h_mono (fin_le_of_val' (by omega))
@@ -563,43 +571,43 @@ theorem rectCount_gridDiagram_alternating {K : ℕ} {pts : Fin (K + 1) → ℝ �
       · exact hmod1
     refine Nat.card_congr
       { toFun := fun ⟨l, hl⟩ ↦ by
-          have hl2 := l.2
+          have hl2 := l.isLt
           have hvl : v l ≤ s := by
             obtain ⟨_, j, hlj, hvs, _⟩ := hl; exact hvs l le_rfl hlj
-          have hnot_top : l.1 ≠ 2 * (K + 1) := fun htop ↦ by
+          have hnot_top : l.val ≠ 2 * (K + 1) := fun htop ↦ by
             have hl_eq : l = ⟨2 * (K + 1), by omega⟩ := Fin.ext htop
             rw [hl_eq, hv_last] at hvl
             exact not_lt_of_ge hvl hs
-          exact ⟨⟨l.1 / 2, by omega⟩, by
+          exact ⟨⟨l.val / 2, by omega⟩, by
             obtain ⟨hl_prev, j, hlj, _, hvjr⟩ := hl
-            let k : Fin (K + 1) := ⟨l.1 / 2, by omega⟩
-            have hk_val : k.1 = l.1 / 2 := rfl
-            have hodd : l.1 % 2 = 1 := hodd_of_left hl_prev hvl hnot_top
-            have hprev_eq : (⟨l.1 - 1, by omega⟩ : Fin (2 * (K + 1) + 1)) =
-                ⟨2 * k.1, by omega⟩ := Fin.ext (by dsimp only; omega)
+            let k : Fin (K + 1) := ⟨l.val / 2, by omega⟩
+            have hk_val : k.val = l.val / 2 := rfl
+            have hodd : l.val % 2 = 1 := hodd_of_left hl_prev hvl hnot_top
+            have hprev_eq : (⟨l.val - 1, by omega⟩ : Fin (2 * (K + 1) + 1)) =
+                ⟨2 * k.val, by omega⟩ := Fin.ext (by dsimp only; omega)
             have hsk : s < (pts k).2 := by
               have hgt := hl_prev (by omega)
               rwa [hprev_eq, hv_even] at hgt
-            have hlj_val : 2 * k.1 + 1 ≤ j.1 := by
-              have : l.1 ≤ j.1 := hlj; omega
+            have hlj_val : 2 * k.val + 1 ≤ j.val := by
+              have : l.val ≤ j.val := hlj; omega
             exact ⟨(hsuffix_ge k j hlj_val).trans hvjr, hsk⟩⟩
         invFun := fun ⟨k, hk_r, hk_s⟩ ↦
-          ⟨⟨2 * k.1 + 1, by omega⟩, ⟨fun _ ↦ by
-            have hprev_eq : (⟨(2 * k.1 + 1) - 1, by omega⟩ : Fin (2 * (K + 1) + 1)) =
-                ⟨2 * k.1, by omega⟩ := Fin.ext (by dsimp only; omega)
+          ⟨⟨2 * k.val + 1, by omega⟩, ⟨fun _ ↦ by
+            have hprev_eq : (⟨(2 * k.val + 1) - 1, by omega⟩ : Fin (2 * (K + 1) + 1)) =
+                ⟨2 * k.val, by omega⟩ := Fin.ext (by dsimp only; omega)
             rwa [hprev_eq, hv_even],
-            ⟨⟨2 * k.1 + 1, by omega⟩, le_rfl, fun q hq1 hq2 ↦ by
-              have hq_eq : q = ⟨2 * k.1 + 1, by omega⟩ := le_antisymm hq2 hq1
+            ⟨⟨2 * k.val + 1, by omega⟩, le_rfl, fun q hq1 hq2 ↦ by
+              have hq_eq : q = ⟨2 * k.val + 1, by omega⟩ := le_antisymm hq2 hq1
               rw [hq_eq, hv_odd]; exact hk_r.trans hrs.le, by rwa [hv_odd]⟩⟩⟩
         left_inv := fun ⟨l, hl⟩ ↦ by
           obtain ⟨hl_prev, j, hlj, hvs, _⟩ := hl
           have hvl : v l ≤ s := hvs l le_rfl hlj
-          have hl2 := l.2
-          have hnot_top : l.1 ≠ 2 * (K + 1) := fun htop ↦ by
+          have hl2 := l.isLt
+          have hnot_top : l.val ≠ 2 * (K + 1) := fun htop ↦ by
             have hl_eq : l = ⟨2 * (K + 1), by omega⟩ := Fin.ext htop
             rw [hl_eq, hv_last] at hvl
             exact not_lt_of_ge hvl hs
-          have hodd : l.1 % 2 = 1 := hodd_of_left hl_prev hvl hnot_top
+          have hodd : l.val % 2 = 1 := hodd_of_left hl_prev hvl hnot_top
           exact Subtype.ext (Fin.ext (by dsimp only; omega))
         right_inv := fun ⟨k, _⟩ ↦ Subtype.ext (Fin.ext (by dsimp only; omega)) }
   · symm
@@ -615,8 +623,8 @@ theorem gridDiagram_alternating_eq {K : ℕ} {D : LocallyFiniteDiagram} (e : Fin
     {v : Fin (2 * (K + 1) + 1) → ℝ}
     (h_mono : Monotone fun k : Fin (K + 1) ↦ (D.point (e k)).1)
     (h_max : ∀ k : Fin (K + 1), (D.point (e k)).2 ≤ (D.point (e 0)).2)
-    (hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.1, by omega⟩ = (D.point (e k)).2)
-    (hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.1 + 1, by omega⟩ = (D.point (e k)).1)
+    (hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.val, by omega⟩ = (D.point (e k)).2)
+    (hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.val + 1, by omega⟩ = (D.point (e k)).1)
     (hv_last : v ⟨2 * (K + 1), by omega⟩ = (D.point (e 0)).2) :
     gridDiagram v = D := by
   classical
@@ -636,8 +644,8 @@ theorem gridDiagram_alternating_eq {K : ℕ} {D : LocallyFiniteDiagram} (e : Fin
     exact Finset.sum_congr rfl fun p _ ↦ by rw [D.card_fiberSlot]
   rw [hsum_filter, ← Finset.sum_coe_sort S' (fun p ↦ Fintype.card {x : D.Slot // D.point x = p}),
     ← Fintype.card_sigma, Nat.card_eq_fintype_card]
-  have sigma_ext : ∀ (u w : Σ q : S', {y : D.Slot // D.point y = q.1}),
-      u.2.1 = w.2.1 → u = w := by
+  have sigma_ext : ∀ (u w : Σ q : S', {y : D.Slot // D.point y = q.val}),
+      u.2.val = w.2.val → u = w := by
     rintro ⟨⟨q₁, hq₁⟩, ⟨y₁, hy₁⟩⟩ ⟨⟨q₂, hq₂⟩, ⟨y₂, hy₂⟩⟩ (rfl : y₁ = y₂)
     have hq : q₁ = q₂ := hy₁.symm.trans hy₂
     subst hq
@@ -665,7 +673,7 @@ theorem exists_gridDiagram_eq_of_finite_supp {D : LocallyFiniteDiagram} (hfin : 
         (∀ i, b₀ ≤ v i ∧ v i ≤ d₀) ∧ gridDiagram v = D := by
   classical
   have hslot_fin : Finite D.Slot := by
-    let eSlot : D.Slot ≃ Σ p : hfin.toFinset, Fin (D.mult p.1) :=
+    let eSlot : D.Slot ≃ Σ p : hfin.toFinset, Fin (D.mult p.val) :=
       { toFun := fun ⟨p, k⟩ ↦ ⟨⟨p, hfin.mem_toFinset.mpr (Fin.pos k)⟩, k⟩
         invFun := fun ⟨⟨p, _⟩, k⟩ ↦ ⟨p, k⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
@@ -702,24 +710,25 @@ theorem exists_gridDiagram_eq_of_finite_supp {D : LocallyFiniteDiagram} (hfin : 
   have h_max : ∀ k : Fin (K + 1), (D.point (e k)).2 ≤ (D.point (e 0)).2 := fun k ↦ by
     rw [he0]; exact (hbnd _ (D.point_mem_supp (e k))).2
   let v : Fin (2 * (K + 1) + 1) → ℝ := fun i ↦
-    if htop : i.1 = 2 * (K + 1) then d₀
-    else if i.1 % 2 = 0 then (D.point (e ⟨i.1 / 2, by have := i.2; omega⟩)).2
-    else (D.point (e ⟨i.1 / 2, by have := i.2; omega⟩)).1
-  have hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.1, by omega⟩ = (D.point (e k)).2 := fun k ↦ by
-    have hk2 := k.2
-    have h1 : 2 * k.1 ≠ 2 * (K + 1) := by omega
-    have h2 : (2 * k.1) % 2 = 0 := by omega
+    if htop : i.val = 2 * (K + 1) then d₀
+    else if i.val % 2 = 0 then (D.point (e ⟨i.val / 2, by have := i.isLt; omega⟩)).2
+    else (D.point (e ⟨i.val / 2, by have := i.isLt; omega⟩)).1
+  have hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.val, by omega⟩ = (D.point (e k)).2 := fun k ↦ by
+    have hk2 := k.isLt
+    have h1 : 2 * k.val ≠ 2 * (K + 1) := by omega
+    have h2 : (2 * k.val) % 2 = 0 := by omega
     dsimp only [v]
     rw [dite_eq_right h1, ite_eq_left h2]
-    have hfin : (⟨2 * k.1 / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp only; omega)
+    have hfin : (⟨2 * k.val / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp only; omega)
     rw [hfin]
-  have hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.1 + 1, by omega⟩ = (D.point (e k)).1 := fun k ↦ by
-    have hk2 := k.2
-    have h1 : 2 * k.1 + 1 ≠ 2 * (K + 1) := by omega
-    have h2 : ¬ (2 * k.1 + 1) % 2 = 0 := by omega
+  have hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.val + 1, by omega⟩ = (D.point (e k)).1 := fun k ↦ by
+    have hk2 := k.isLt
+    have h1 : 2 * k.val + 1 ≠ 2 * (K + 1) := by omega
+    have h2 : ¬ (2 * k.val + 1) % 2 = 0 := by omega
     dsimp only [v]
     rw [dite_eq_right h1, ite_eq_right h2]
-    have hfin : (⟨(2 * k.1 + 1) / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp only; omega)
+    have hfin : (⟨(2 * k.val + 1) / 2, by omega⟩ : Fin (K + 1)) = k :=
+      Fin.ext (by dsimp only; omega)
     rw [hfin]
   have hv_last : v ⟨2 * (K + 1), by omega⟩ = (D.point (e 0)).2 := by
     dsimp only [v]; rw [dite_eq_left rfl, he0]
@@ -728,17 +737,17 @@ theorem exists_gridDiagram_eq_of_finite_supp {D : LocallyFiniteDiagram} (hfin : 
   · have h0 : v 0 = (D.point (e 0)).2 := hv_even 0
     rw [h0, he0]
   · rw [show Fin.last (2 * (K + 1)) = ⟨2 * (K + 1), by omega⟩ from rfl, hv_last, he0]
-  · have hi2 := i.2
-    by_cases htop : i.1 = 2 * (K + 1)
+  · have hi2 := i.isLt
+    by_cases htop : i.val = 2 * (K + 1)
     · rw [show i = ⟨2 * (K + 1), by omega⟩ from Fin.ext htop, hv_last, he0]
       exact ⟨(D.lt_of_mem_supp hp₀).le, le_rfl⟩
-    · let k : Fin (K + 1) := ⟨i.1 / 2, by omega⟩
+    · let k : Fin (K + 1) := ⟨i.val / 2, by omega⟩
       obtain ⟨hbk, hdk⟩ := hbnd _ (D.point_mem_supp (e k))
       have hlt_k := D.point_fst_lt_snd (e k)
-      rcases Nat.mod_two_eq_zero_or_one i.1 with hmod0 | hmod1
-      · rw [show i = ⟨2 * k.1, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_even]
+      rcases Nat.mod_two_eq_zero_or_one i.val with hmod0 | hmod1
+      · rw [show i = ⟨2 * k.val, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_even]
         exact ⟨hbk.trans hlt_k.le, hdk⟩
-      · rw [show i = ⟨2 * k.1 + 1, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_odd]
+      · rw [show i = ⟨2 * k.val + 1, by omega⟩ from Fin.ext (by dsimp only [k]; omega), hv_odd]
         exact ⟨hbk, hlt_k.le.trans hdk⟩
 
 end AlgebraicTopology

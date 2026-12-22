@@ -35,6 +35,11 @@ standard Lean axioms.
 * `ProbabilityTheory.PreferentialAttachmentModularityThetaConjecture`,
   `ProbabilityTheory.PreferentialAttachmentModularityThetaConjecture.exists_upper_bound`,
   `ProbabilityTheory.paTreePMF_two_witness`: modularity scaling conjecture and `M = 2` witness.
+
+## References
+
+* Katarzyna Rybarczyk, Małgorzata Sulkowska, *Modularity of preferential attachment graphs*,
+  arXiv:2501.06771 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,18 +53,18 @@ namespace ProbabilityTheory
 section Trajectories
 
 /-- Space of `M`-step attachment trajectories `∀ t : Fin M, Fin (t.1 + 1)`. -/
-abbrev PATrajectory (M : ℕ) : Type := ∀ t : Fin M, Fin (t.1 + 1)
+abbrev PATrajectory (M : ℕ) : Type := ∀ t : Fin M, Fin (t.val + 1)
 
 /-- Prefix restriction of an `M`-step attachment trajectory to its first `t ≤ M` steps. -/
 def paPrefixProj {M : ℕ} (t : ℕ) (h : t ≤ M) (ω : PATrajectory M) : PATrajectory t :=
-  fun s ↦ ω ⟨s.1, lt_of_lt_of_le s.2 h⟩
+  fun s ↦ ω ⟨s.val, lt_of_lt_of_le s.isLt h⟩
 
 theorem paPrefixProj_def {M : ℕ} (t : ℕ) (h : t ≤ M) (ω : PATrajectory M) :
-    paPrefixProj t h ω = fun s : Fin t ↦ ω ⟨s.1, lt_of_lt_of_le s.2 h⟩ := funext fun _ ↦ by
+    paPrefixProj t h ω = fun s : Fin t ↦ ω ⟨s.val, lt_of_lt_of_le s.isLt h⟩ := funext fun _ ↦ by
   rw [paPrefixProj]
 
 @[simp, grind =] theorem paPrefixProj_apply {M : ℕ} (t : ℕ) (h : t ≤ M) (ω : PATrajectory M)
-    (s : Fin t) : paPrefixProj t h ω s = ω ⟨s.1, lt_of_lt_of_le s.2 h⟩ := by rw [paPrefixProj]
+    (s : Fin t) : paPrefixProj t h ω s = ω ⟨s.val, lt_of_lt_of_le s.isLt h⟩ := by rw [paPrefixProj]
 
 @[simp, grind =] theorem paPrefixProj_refl {M : ℕ} (ω : PATrajectory M) :
     paPrefixProj M le_rfl ω = ω := funext fun ⟨_, _⟩ ↦ by simp
@@ -76,25 +81,25 @@ theorem paPrefix_def {M : ℕ} (t : ℕ) (ω : PATrajectory M) :
     paPrefix t ω = paPrefixProj (min t M) (Nat.min_le_right t M) ω := by rw [paPrefix]
 
 @[simp, grind =] theorem paPrefix_apply {M : ℕ} (t : ℕ) (ω : PATrajectory M) (s : Fin (min t M)) :
-    paPrefix t ω s = ω ⟨s.1, lt_of_lt_of_le s.2 (Nat.min_le_right t M)⟩ := by
+    paPrefix t ω s = ω ⟨s.val, lt_of_lt_of_le s.isLt (Nat.min_le_right t M)⟩ := by
   rw [paPrefix, paPrefixProj_apply]
 
 /-- Append a final attachment choice `a : Fin (t + 1)` to a `t`-step trajectory `ω`. -/
 def paTrajectoryExtend {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) : PATrajectory (t + 1) :=
-  fun s ↦ if hs : s.1 < t then ω ⟨s.1, hs⟩ else a.cast (by omega)
+  fun s ↦ if hs : s.val < t then ω ⟨s.val, hs⟩ else a.cast (by omega)
 
 theorem paTrajectoryExtend_def {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) :
     paTrajectoryExtend ω a = fun s : Fin (t + 1) ↦
-      if hs : s.1 < t then ω ⟨s.1, hs⟩ else a.cast (by omega) := funext fun _ ↦ by
+      if hs : s.val < t then ω ⟨s.val, hs⟩ else a.cast (by omega) := funext fun _ ↦ by
   rw [paTrajectoryExtend]
 
 @[simp, grind =] theorem paTrajectoryExtend_of_lt {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1))
-    {s : Fin (t + 1)} (hs : s.1 < t) : paTrajectoryExtend ω a s = ω ⟨s.1, hs⟩ := by
+    {s : Fin (t + 1)} (hs : s.val < t) : paTrajectoryExtend ω a s = ω ⟨s.val, hs⟩ := by
   rw [paTrajectoryExtend]; exact dite_eq_left_of_eq_true (eq_true hs)
 
 @[grind =] theorem paTrajectoryExtend_castSucc {t : ℕ} (ω : PATrajectory t)
-    (a : Fin (t + 1)) (i : Fin t) : (paTrajectoryExtend ω a i.castSucc).1 = (ω i).1 := by
-  have hi : (i.castSucc).1 < t := i.2; rw [paTrajectoryExtend_of_lt ω a hi]; rfl
+    (a : Fin (t + 1)) (i : Fin t) : (paTrajectoryExtend ω a i.castSucc).val = (ω i).val := by
+  have hi : (i.castSucc).val < t := i.isLt; rw [paTrajectoryExtend_of_lt ω a hi]; rfl
 
 @[simp, grind =] theorem paTrajectoryExtend_last {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) :
     paTrajectoryExtend ω a ⟨t, Nat.lt_succ_self t⟩ = a := by
@@ -102,7 +107,7 @@ theorem paTrajectoryExtend_def {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1))
 
 @[simp, grind =] theorem paPrefixProj_paTrajectoryExtend {t : ℕ} (ω : PATrajectory t)
     (a : Fin (t + 1)) : paPrefixProj t (Nat.le_succ t) (paTrajectoryExtend ω a) = ω :=
-  funext fun s ↦ by simp [s.2]
+  funext fun s ↦ by simp [s.isLt]
 
 /-- Projecting `paTrajectoryExtend ω a` to `k ≤ t` steps agrees with projecting `ω`. -/
 theorem paPrefixProj_paTrajectoryExtend_of_le {t k : ℕ} (hk : k ≤ t) (ω : PATrajectory t)
@@ -156,7 +161,7 @@ private def edgeIdxGraph (V : Set ℕ) (M : ℕ) (u v : Fin M → ℕ) (hu : ∀
     (hv : ∀ k, v k ∈ V) : Graph ℕ ℕ where
   vertexSet := V
   edgeSet := Set.Icc 1 M
-  IsLink e x y := ∃ k : Fin M, e = k.1 + 1 ∧ ((x = u k ∧ y = v k) ∨ (x = v k ∧ y = u k))
+  IsLink e x y := ∃ k : Fin M, e = k.val + 1 ∧ ((x = u k ∧ y = v k) ∨ (x = v k ∧ y = u k))
   isLink_symm _ _ := ⟨fun _ _ ⟨k, he, hxy⟩ ↦ ⟨k, he, by
     rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩]⟩⟩
   eq_or_eq_of_isLink_of_isLink _ _ _ _ _ := fun ⟨k₁, he₁, h₁⟩ ⟨k₂, he₂, h₂⟩ ↦ by
@@ -168,14 +173,14 @@ private def edgeIdxGraph (V : Set ℕ) (M : ℕ) (u v : Fin M → ℕ) (hu : ∀
   left_mem_of_isLink _ _ _ := fun ⟨k, _, hxy⟩ ↦ by
     rcases hxy with ⟨rfl, _⟩ | ⟨rfl, _⟩; exacts [hu k, hv k]
 
-private theorem finSuccInj (M : ℕ) : Function.Injective (fun k : Fin M ↦ k.1 + 1) :=
+private theorem finSuccInj (M : ℕ) : Function.Injective (fun k : Fin M ↦ k.val + 1) :=
   fun _ _ h ↦ Fin.ext (by dsimp at h; omega)
 
 private theorem ncard_Icc_one (M : ℕ) : (Set.Icc 1 M).ncard = M := by
   rw [← Finset.coe_Icc, Set.ncard_coe_finset, Nat.card_Icc]; omega
 
 private theorem ncard_succ_setOf {M : ℕ} (p : Fin M → Prop) :
-    ((fun k : Fin M ↦ k.1 + 1) '' {k | p k}).ncard =
+    ((fun k : Fin M ↦ k.val + 1) '' {k | p k}).ncard =
       ∑ k : Fin M, @ite ℕ (p k) (Classical.propDecidable _) 1 0 := by classical
   rw [show {k : Fin M | p k} = ↑(Finset.univ.filter p) by ext k; simp,
     Set.ncard_image_of_injective _ (finSuccInj M), Set.ncard_coe_finset, Finset.card_filter]
@@ -184,13 +189,13 @@ private theorem edgeIdxGraph_degree_eq_sum {V : Set ℕ} {M : ℕ} {u v : Fin M 
     (hu : ∀ k, u k ∈ V) (hv : ∀ k, v k ∈ V) (x : ℕ) : (edgeIdxGraph V M u v hu hv).degree x =
       ∑ k : Fin M, ((if u k = x then 1 else 0) + (if v k = x then 1 else 0)) := by
   let G := edgeIdxGraph V M u v hu hv; have _ : Finite E(G) := (Set.finite_Icc 1 M).to_subtype
-  have hinc : G.incidenceSet x = (fun k : Fin M ↦ k.1 + 1) '' {k | u k = x ∨ v k = x} := by
+  have hinc : G.incidenceSet x = (fun k : Fin M ↦ k.val + 1) '' {k | u k = x ∨ v k = x} := by
     ext e; simp only [Graph.mem_incidenceSet, Graph.Inc, G, edgeIdxGraph, mem_image, mem_ofPred_eq]
     refine ⟨fun ⟨_, k, he, hxy⟩ ↦ ⟨k, ?_, he.symm⟩, fun ⟨k, hk, he⟩ ↦ ?_⟩
     · rcases hxy with ⟨rfl, _⟩ | ⟨rfl, _⟩; exacts [Or.inl rfl, Or.inr rfl]
     · rcases hk with rfl | rfl
       exacts [⟨v k, k, he.symm, Or.inl ⟨rfl, rfl⟩⟩, ⟨u k, k, he.symm, Or.inr ⟨rfl, rfl⟩⟩]
-  have hloop : G.loopSet x = (fun k : Fin M ↦ k.1 + 1) '' {k | u k = x ∧ v k = x} := by
+  have hloop : G.loopSet x = (fun k : Fin M ↦ k.val + 1) '' {k | u k = x ∧ v k = x} := by
     ext e; simp only [Graph.mem_loopSet, Graph.IsLoopAt, G, edgeIdxGraph, mem_image, mem_ofPred_eq]
     refine ⟨fun ⟨k, he, hxy⟩ ↦ ⟨k, ?_, he.symm⟩,
       fun ⟨k, ⟨huk, hvk⟩, he⟩ ↦ ⟨k, he.symm, Or.inl ⟨huk.symm, hvk.symm⟩⟩⟩
@@ -226,7 +231,7 @@ private theorem edgeIdxGraph_innerEdges_eq_sum {V : Set ℕ} {M : ℕ} {u v : Fi
     (edgeIdxGraph V M u v hu hv).innerEdges S =
       ∑ k : Fin M, @ite ℕ (u k ∈ S ∧ v k ∈ S) (Classical.propDecidable _) 1 0 := by
   have hset : E((edgeIdxGraph V M u v hu hv).induce S) =
-      (fun k : Fin M ↦ k.1 + 1) '' {k | u k ∈ S ∧ v k ∈ S} := by
+      (fun k : Fin M ↦ k.val + 1) '' {k | u k ∈ S ∧ v k ∈ S} := by
     ext e; simp only [Graph.edgeSet_induce, edgeIdxGraph, mem_image, mem_ofPred_eq]
     refine ⟨fun ⟨_, _, ⟨k, he, hxy⟩, hxS, hyS⟩ ↦ ⟨k, ?_, he.symm⟩,
       fun ⟨k, ⟨huS, hvS⟩, he⟩ ↦ ⟨u k, v k, ⟨k, he.symm, Or.inl ⟨rfl, rfl⟩⟩, huS, hvS⟩⟩
@@ -239,7 +244,7 @@ private theorem edgeIdxGraph_edgesBetween_eq_sum {V : Set ℕ} {M : ℕ} {u v : 
       @ite ℕ ((u k ∈ S ∨ v k ∈ S) ∧ (u k ∈ U ∨ v k ∈ U)) (Classical.propDecidable _) 1 0 := by
   let G := edgeIdxGraph V M u v hu hv
   have hset : {e ∈ E(G) | (∃ x ∈ S, G.Inc e x) ∧ (∃ y ∈ U, G.Inc e y)} =
-      (fun k : Fin M ↦ k.1 + 1) '' {k | (u k ∈ S ∨ v k ∈ S) ∧ (u k ∈ U ∨ v k ∈ U)} := by
+      (fun k : Fin M ↦ k.val + 1) '' {k | (u k ∈ S ∨ v k ∈ S) ∧ (u k ∈ U ∨ v k ∈ U)} := by
     ext e; simp only [mem_ofPred_eq, Graph.Inc, G, edgeIdxGraph, mem_image]
     refine ⟨fun ⟨_, ⟨x, hxS, _, k₁, he₁, h₁⟩, ⟨y, hyU, _, k₂, he₂, h₂⟩⟩ ↦ ?_,
       fun ⟨k, ⟨hS, hU⟩, he⟩ ↦ ⟨⟨by omega, by omega⟩, ?_, ?_⟩⟩
@@ -256,12 +261,12 @@ end EdgeIndexedKernel
 /-! ### Phase 1: Preferential Attachment Mini-Vertex Multigraph and Law -/
 section PATree
 private theorem paStepEndpoints_mem (M : ℕ) (ω : PATrajectory M) (k : Fin M) :
-    k.1 + 1 ∈ Set.Icc 1 M ∧ (ω k).1 + 1 ∈ Set.Icc 1 M :=
-  ⟨⟨by omega, by omega⟩, ⟨by omega, by have := (ω k).2; have := k.2; omega⟩⟩
+    k.val + 1 ∈ Set.Icc 1 M ∧ (ω k).val + 1 ∈ Set.Icc 1 M :=
+  ⟨⟨by omega, by omega⟩, ⟨by omega, by have := (ω k).isLt; have := k.isLt; omega⟩⟩
 
 /-- Phase-1 preferential attachment looped multigraph `T_M` on mini-vertices `{1, …, M}`. -/
 def paTree (M : ℕ) (ω : PATrajectory M) : Graph ℕ ℕ :=
-  edgeIdxGraph (Set.Icc 1 M) M (fun t ↦ t.1 + 1) (fun t ↦ (ω t).1 + 1)
+  edgeIdxGraph (Set.Icc 1 M) M (fun t ↦ t.val + 1) (fun t ↦ (ω t).val + 1)
     (fun t ↦ (paStepEndpoints_mem M ω t).1) (fun t ↦ (paStepEndpoints_mem M ω t).2)
 
 @[simp, grind =] theorem vertexSet_paTree (M : ℕ) (ω : PATrajectory M) :
@@ -271,8 +276,9 @@ def paTree (M : ℕ) (ω : PATrajectory M) : Graph ℕ ℕ :=
     E(paTree M ω) = Set.Icc 1 M := by rw [paTree]; rfl
 
 @[simp, grind =] theorem isLink_paTree_iff (M : ℕ) (ω : PATrajectory M) (e x y : ℕ) :
-    (paTree M ω).IsLink e x y ↔ ∃ t : Fin M, e = t.1 + 1 ∧
-      ((x = t.1 + 1 ∧ y = (ω t).1 + 1) ∨ (x = (ω t).1 + 1 ∧ y = t.1 + 1)) := by rw [paTree]; rfl
+    (paTree M ω).IsLink e x y ↔ ∃ t : Fin M, e = t.val + 1 ∧
+      ((x = t.val + 1 ∧ y = (ω t).val + 1) ∨ (x = (ω t).val + 1 ∧ y = t.val + 1)) := by
+          rw [paTree]; rfl
 
 /-- Finiteness of the vertex set of `paTree M ω`. -/
 instance instFiniteVertexSetPATree (M : ℕ) (ω : PATrajectory M) : Finite V(paTree M ω) := by
@@ -300,52 +306,54 @@ theorem induce_paTree_Icc {M : ℕ} (t : ℕ) (h : t ≤ M) (ω : PATrajectory M
   refine Graph.ext (by simp) fun e x y ↦ ?_
   simp only [Graph.induce_isLink, isLink_paTree_iff, paPrefixProj_apply, mem_Icc]
   refine ⟨fun ⟨⟨k, he, hxy⟩, hx, hy⟩ ↦
-      ⟨⟨k.1, by rcases hxy with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> omega⟩, he, hxy⟩, fun ⟨k, he, hxy⟩ ↦ ?_⟩
-  have hw := (ω ⟨k.1, lt_of_lt_of_le k.2 h⟩).2; refine ⟨⟨⟨k.1, lt_of_lt_of_le k.2 h⟩, he, hxy⟩, ?_⟩
+      ⟨⟨k.val, by rcases hxy with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> omega⟩, he, hxy⟩, fun ⟨k, he, hxy⟩ ↦ ?_⟩
+  have hw := (ω ⟨k.val, lt_of_lt_of_le k.isLt h⟩).isLt; refine ⟨⟨⟨k.val, lt_of_lt_of_le k.isLt h⟩,
+      he, hxy⟩, ?_⟩
   rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩
 
 private theorem degree_paTree_eq_sum (M : ℕ) (ω : PATrajectory M) (s : ℕ) : (paTree M ω).degree s =
-    ∑ k : Fin M, ((if k.1 + 1 = s then 1 else 0) + (if (ω k).1 + 1 = s then 1 else 0)) := by
+    ∑ k : Fin M, ((if k.val + 1 = s then 1 else 0) + (if (ω k).val + 1 = s then 1 else 0)) := by
   rw [paTree]; exact edgeIdxGraph_degree_eq_sum _ _ s
 
 private theorem volume_paTree_eq_sum (M : ℕ) (ω : PATrajectory M) (S : Set ℕ) :
-    (paTree M ω).volume S = ∑ k : Fin M, (@ite ℕ (k.1 + 1 ∈ S) (Classical.propDecidable _) 1 0 +
-      @ite ℕ ((ω k).1 + 1 ∈ S) (Classical.propDecidable _) 1 0) := by
+    (paTree M ω).volume S = ∑ k : Fin M, (@ite ℕ (k.val + 1 ∈ S) (Classical.propDecidable _) 1 0 +
+      @ite ℕ ((ω k).val + 1 ∈ S) (Classical.propDecidable _) 1 0) := by
   rw [paTree]; exact edgeIdxGraph_volume_eq_sum (Set.finite_Icc 1 M) _ _ S
 
 private theorem innerEdges_paTree_eq_sum (M : ℕ) (ω : PATrajectory M) (S : Set ℕ) :
     (paTree M ω).innerEdges S =
-      ∑ k : Fin M, @ite ℕ (k.1 + 1 ∈ S ∧ (ω k).1 + 1 ∈ S) (Classical.propDecidable _) 1 0 := by
+      ∑ k : Fin M, @ite ℕ (k.val + 1 ∈ S ∧ (ω k).val + 1 ∈ S) (Classical.propDecidable _) 1 0 := by
   rw [paTree]; exact edgeIdxGraph_innerEdges_eq_sum _ _ S
 
 private theorem edgesBetween_paTree_eq_sum (M : ℕ) (ω : PATrajectory M) (S U : Set ℕ) :
     (paTree M ω).edgesBetween S U = ∑ k : Fin M,
-      @ite ℕ ((k.1 + 1 ∈ S ∨ (ω k).1 + 1 ∈ S) ∧ (k.1 + 1 ∈ U ∨ (ω k).1 + 1 ∈ U))
+      @ite ℕ ((k.val + 1 ∈ S ∨ (ω k).val + 1 ∈ S) ∧ (k.val + 1 ∈ U ∨ (ω k).val + 1 ∈ U))
         (Classical.propDecidable _) 1 0 := by
   rw [paTree]; exact edgeIdxGraph_edgesBetween_eq_sum _ _ S U
 
 /-- Initial base tree `paTree 1 ω` has a single loop at mini-vertex `1` of degree `2`. -/
 @[simp, grind =] theorem paTree_one_degree (ω : PATrajectory 1) : (paTree 1 ω).degree 1 = 2 := by
-  have h0 : (ω 0).1 = 0 := by have := (ω 0).2; omega
+  have h0 : (ω 0).val = 0 := by have := (ω 0).isLt; omega
   rw [degree_paTree_eq_sum, Fin.sum_univ_one]; dsimp; rw [h0]; rfl
 
 /-- One-step degree recursion at an existing mini-vertex `s ∈ {1, …, t}`. -/
 theorem degree_paTree_extend_of_mem_Icc {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) {s : ℕ}
     (hs : s ∈ Set.Icc 1 t) : (paTree (t + 1) (paTrajectoryExtend ω a)).degree s =
-      (paTree t ω).degree s + (if a.1 + 1 = s then 1 else 0) := by
+      (paTree t ω).degree s + (if a.val + 1 = s then 1 else 0) := by
   rw [degree_paTree_eq_sum, Fin.sum_univ_castSucc, degree_paTree_eq_sum]
   have hne : t + 1 ≠ s := by simp only [mem_Icc] at hs; omega
-  have hpre : ∑ i : Fin t, ((if (i.castSucc).1 + 1 = s then 1 else 0) +
-        (if (paTrajectoryExtend ω a i.castSucc).1 + 1 = s then 1 else 0)) =
-      ∑ i : Fin t, ((if i.1 + 1 = s then 1 else 0) + (if (ω i).1 + 1 = s then 1 else 0)) :=
+  have hpre : ∑ i : Fin t, ((if (i.castSucc).val + 1 = s then 1 else 0) +
+        (if (paTrajectoryExtend ω a i.castSucc).val + 1 = s then 1 else 0)) =
+      ∑ i : Fin t, ((if i.val + 1 = s then 1 else 0) + (if (ω i).val + 1 = s then 1 else 0)) :=
     Finset.sum_congr rfl fun i _ ↦ by rw [paTrajectoryExtend_castSucc, Fin.val_castSucc]
   rw [hpre]; simp [Fin.last, hne]
 
 /-- Degree of the newly added mini-vertex `t + 1` in `paTree (t + 1) (paTrajectoryExtend ω a)`. -/
 theorem degree_paTree_extend_succ {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) :
-    (paTree (t + 1) (paTrajectoryExtend ω a)).degree (t + 1) = 1 + (if a.1 = t then 1 else 0) := by
+    (paTree (t + 1) (paTrajectoryExtend ω a)).degree (t + 1) = 1 + (if a.val =
+        t then 1 else 0) := by
   rw [degree_paTree_eq_sum, Fin.sum_univ_castSucc, Finset.sum_eq_zero fun i _ ↦ by
-    have := i.2; have := (ω i).2; rw [paTrajectoryExtend_castSucc, Fin.val_castSucc]
+    have := i.isLt; have := (ω i).isLt; rw [paTrajectoryExtend_castSucc, Fin.val_castSucc]
     split_ifs <;> omega, zero_add]; simp [Fin.last]
 
 /-- Every mini-vertex `s ∈ {1, …, M}` has degree at least `1` in `paTree M ω`. -/
@@ -363,9 +371,9 @@ private theorem mem_inter_Icc_succ_iff {x t : ℕ} (h1 : 1 ≤ x) (ht : x ≤ t)
 theorem volume_paTree_extend {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) (S : Set ℕ) :
     (paTree (t + 1) (paTrajectoryExtend ω a)).volume (S ∩ Set.Icc 1 (t + 1)) =
       (paTree t ω).volume (S ∩ Set.Icc 1 t) + @ite ℕ (t + 1 ∈ S) (Classical.propDecidable _) 1 0 +
-        @ite ℕ (a.1 + 1 ∈ S ∩ Set.Icc 1 (t + 1)) (Classical.propDecidable _) 1 0 := by
+        @ite ℕ (a.val + 1 ∈ S ∩ Set.Icc 1 (t + 1)) (Classical.propDecidable _) 1 0 := by
   rw [volume_paTree_eq_sum, Fin.sum_univ_castSucc, volume_paTree_eq_sum, add_assoc]; congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_; have hi := i.2; have hω := (ω i).2; congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_; have hi := i.isLt; have hω := (ω i).isLt; congr 1
     · exact ite_one_zero_congr (by
         rw [Fin.val_castSucc]; exact mem_inter_Icc_succ_iff (by omega) (by omega) S)
     · exact ite_one_zero_congr (by
@@ -378,10 +386,10 @@ theorem volume_paTree_extend {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) (
 theorem innerEdges_paTree_extend {t : ℕ} (ω : PATrajectory t) (a : Fin (t + 1)) (S : Set ℕ) :
     (paTree (t + 1) (paTrajectoryExtend ω a)).innerEdges (S ∩ Set.Icc 1 (t + 1)) =
       (paTree t ω).innerEdges (S ∩ Set.Icc 1 t) +
-        @ite ℕ (t + 1 ∈ S ∧ a.1 + 1 ∈ S ∩ Set.Icc 1 (t + 1)) (Classical.propDecidable _) 1 0 := by
+        @ite ℕ (t + 1 ∈ S ∧ a.val + 1 ∈ S ∩ Set.Icc 1 (t + 1)) (Classical.propDecidable _) 1 0 := by
   rw [innerEdges_paTree_eq_sum, Fin.sum_univ_castSucc, innerEdges_paTree_eq_sum]; congr 1
   · refine Finset.sum_congr rfl fun i _ ↦ ite_one_zero_congr ?_
-    have hi := i.2; have hω := (ω i).2; rw [paTrajectoryExtend_castSucc, Fin.val_castSucc,
+    have hi := i.isLt; have hω := (ω i).isLt; rw [paTrajectoryExtend_castSucc, Fin.val_castSucc,
       mem_inter_Icc_succ_iff (by omega) (by omega) S,
       mem_inter_Icc_succ_iff (by omega) (by omega) S]
   · refine ite_one_zero_congr ?_
@@ -393,24 +401,24 @@ theorem edgesBetween_paTree_extend_of_disjoint {t : ℕ} (ω : PATrajectory t) (
     {S U : Set ℕ} (hSU : Disjoint S U) : (paTree (t + 1) (paTrajectoryExtend ω a)).edgesBetween
         (S ∩ Set.Icc 1 (t + 1)) (U ∩ Set.Icc 1 (t + 1)) =
       (paTree t ω).edgesBetween (S ∩ Set.Icc 1 t) (U ∩ Set.Icc 1 t) +
-        @ite ℕ ((t + 1 ∈ S ∧ a.1 + 1 ∈ U ∩ Set.Icc 1 t) ∨
-          (t + 1 ∈ U ∧ a.1 + 1 ∈ S ∩ Set.Icc 1 t)) (Classical.propDecidable _) 1 0 := by
+        @ite ℕ ((t + 1 ∈ S ∧ a.val + 1 ∈ U ∩ Set.Icc 1 t) ∨
+          (t + 1 ∈ U ∧ a.val + 1 ∈ S ∩ Set.Icc 1 t)) (Classical.propDecidable _) 1 0 := by
   rw [edgesBetween_paTree_eq_sum, Fin.sum_univ_castSucc, edgesBetween_paTree_eq_sum]; congr 1
   · refine Finset.sum_congr rfl fun i _ ↦ ite_one_zero_congr ?_
-    have hi := i.2; have hω := (ω i).2; rw [paTrajectoryExtend_castSucc, Fin.val_castSucc,
-      mem_inter_Icc_succ_iff (x := i.1 + 1) (by omega) (by omega),
-      mem_inter_Icc_succ_iff (x := (ω i).1 + 1) (by omega) (by omega),
-      mem_inter_Icc_succ_iff (x := i.1 + 1) (by omega) (by omega),
-      mem_inter_Icc_succ_iff (x := (ω i).1 + 1) (by omega) (by omega)]
+    have hi := i.isLt; have hω := (ω i).isLt; rw [paTrajectoryExtend_castSucc, Fin.val_castSucc,
+      mem_inter_Icc_succ_iff (x := i.val + 1) (by omega) (by omega),
+      mem_inter_Icc_succ_iff (x := (ω i).val + 1) (by omega) (by omega),
+      mem_inter_Icc_succ_iff (x := i.val + 1) (by omega) (by omega),
+      mem_inter_Icc_succ_iff (x := (ω i).val + 1) (by omega) (by omega)]
   · refine ite_one_zero_congr ?_
     rw [show paTrajectoryExtend ω a (Fin.last t) = a from paTrajectoryExtend_last _ _]
-    dsimp [Fin.last]; have := a.2; simp only [mem_inter_iff, mem_Icc]
+    dsimp [Fin.last]; have := a.isLt; simp only [mem_inter_iff, mem_Icc]
     refine ⟨fun ⟨h1, h2⟩ ↦ ?_, fun h ↦ ?_⟩
     · rcases h1 with ⟨htS, _⟩ | ⟨haS, _⟩ <;> rcases h2 with ⟨htU, _⟩ | ⟨haU, _⟩
       · exact (disjoint_left.mp hSU htS htU).elim
-      · have : a.1 + 1 ≠ t + 1 := fun hEq ↦ disjoint_left.mp hSU htS (hEq ▸ haU)
+      · have : a.val + 1 ≠ t + 1 := fun hEq ↦ disjoint_left.mp hSU htS (hEq ▸ haU)
         exact Or.inl ⟨htS, haU, by omega, by omega⟩
-      · have : a.1 + 1 ≠ t + 1 := fun hEq ↦ disjoint_left.mp hSU (hEq ▸ haS) htU
+      · have : a.val + 1 ≠ t + 1 := fun hEq ↦ disjoint_left.mp hSU (hEq ▸ haS) htU
         exact Or.inr ⟨htU, haS, by omega, by omega⟩
       · exact (disjoint_left.mp hSU haS haU).elim
     · rcases h with ⟨htS, haU, _, _⟩ | ⟨htU, haS, _, _⟩
@@ -419,14 +427,14 @@ theorem edgesBetween_paTree_extend_of_disjoint {t : ℕ} (ω : PATrajectory t) (
 
 /-- Unnormalized attachment weight at step `t`: degree at `a.1 + 1` for `a.1 < t`, else `1`. -/
 noncomputable def paStepWeight (t : ℕ) (ω : PATrajectory t) (a : Fin (t + 1)) : ℕ :=
-  if a.1 < t then (paTree t ω).degree (a.1 + 1) else 1
+  if a.val < t then (paTree t ω).degree (a.val + 1) else 1
 
 theorem paStepWeight_def (t : ℕ) (ω : PATrajectory t) (a : Fin (t + 1)) :
-    paStepWeight t ω a = if a.1 < t then (paTree t ω).degree (a.1 + 1) else 1 := by
+    paStepWeight t ω a = if a.val < t then (paTree t ω).degree (a.val + 1) else 1 := by
   rw [paStepWeight]
 
 @[simp, grind =] theorem paStepWeight_of_lt {t : ℕ} (ω : PATrajectory t) {a : Fin (t + 1)}
-    (ha : a.1 < t) : paStepWeight t ω a = (paTree t ω).degree (a.1 + 1) := by
+    (ha : a.val < t) : paStepWeight t ω a = (paTree t ω).degree (a.val + 1) := by
   rw [paStepWeight_def]; split_ifs; rfl
 
 @[simp, grind =] theorem paStepWeight_last (t : ℕ) (ω : PATrajectory t) :
@@ -439,10 +447,10 @@ theorem paStepWeight_def (t : ℕ) (ω : PATrajectory t) (a : Fin (t + 1)) :
   rw [Fin.sum_univ_castSucc, paStepWeight_last]; congr 1
   have hfin : (Set.Icc 1 t ∩ V(paTree t ω)).Finite := Set.toFinite _
   have hcongr : ∑ i : Fin t, paStepWeight t ω i.castSucc =
-      ∑ i : Fin t, (paTree t ω).degree (i.1 + 1) :=
-    Finset.sum_congr rfl fun i _ ↦ by rw [paStepWeight_of_lt ω i.2, Fin.val_castSucc]
-  rw [hcongr, show ∑ i : Fin t, (paTree t ω).degree (i.1 + 1) =
-        ∑ v ∈ hfin.toFinset, (paTree t ω).degree v from Finset.sum_bij (fun i _ ↦ i.1 + 1)
+      ∑ i : Fin t, (paTree t ω).degree (i.val + 1) :=
+    Finset.sum_congr rfl fun i _ ↦ by rw [paStepWeight_of_lt ω i.isLt, Fin.val_castSucc]
+  rw [hcongr, show ∑ i : Fin t, (paTree t ω).degree (i.val + 1) =
+        ∑ v ∈ hfin.toFinset, (paTree t ω).degree v from Finset.sum_bij (fun i _ ↦ i.val + 1)
       (fun i _ ↦ by rw [hfin.mem_toFinset, vertexSet_paTree, inter_self, mem_Icc]; omega)
       (fun _ _ _ _ h ↦ Fin.ext (by omega)) (fun v hv ↦ by
         rw [hfin.mem_toFinset, vertexSet_paTree, inter_self, mem_Icc] at hv
@@ -644,7 +652,7 @@ theorem paMiniVertices_sdiff (h n : ℕ) (S : Set ℕ) :
 
 private def paGraphCore {h : ℕ} (hh : 1 ≤ h) (n : ℕ) (ω : PATrajectory (h * n)) : Graph ℕ ℕ :=
   edgeIdxGraph (Set.Icc 1 n) (h * n)
-    (fun k ↦ paMiniToVertex h (k.1 + 1)) (fun k ↦ paMiniToVertex h ((ω k).1 + 1))
+    (fun k ↦ paMiniToVertex h (k.val + 1)) (fun k ↦ paMiniToVertex h ((ω k).val + 1))
     (fun k ↦ paMiniToVertex_mem_Icc hh (paStepEndpoints_mem (h * n) ω k).1)
     (fun k ↦ paMiniToVertex_mem_Icc hh (paStepEndpoints_mem (h * n) ω k).2)
 
@@ -673,8 +681,8 @@ theorem isLink_paGraph_iff {h n : ℕ} (hh : 1 ≤ h) (ω : PATrajectory (h * n)
   rw [paGraph_eq_core hh]; simp only [paGraphCore, edgeIdxGraph, isLink_paTree_iff]
   refine ⟨fun ⟨k, he, hxy⟩ ↦ ?_, fun ⟨u, v, ⟨k, he, hxy⟩, hxu, hyv⟩ ↦ ⟨k, he, ?_⟩⟩
   · rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    exacts [⟨k.1 + 1, (ω k).1 + 1, ⟨k, he, Or.inl ⟨rfl, rfl⟩⟩, rfl, rfl⟩,
-      ⟨(ω k).1 + 1, k.1 + 1, ⟨k, he, Or.inr ⟨rfl, rfl⟩⟩, rfl, rfl⟩]
+    exacts [⟨k.val + 1, (ω k).val + 1, ⟨k, he, Or.inl ⟨rfl, rfl⟩⟩, rfl, rfl⟩,
+      ⟨(ω k).val + 1, k.val + 1, ⟨k, he, Or.inr ⟨rfl, rfl⟩⟩, rfl, rfl⟩]
   · subst hxu hyv; rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     exacts [Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩]
 
@@ -761,12 +769,12 @@ theorem induce_paGraph_Icc {h n i : ℕ} (hh : 1 ≤ h) (hi : i ≤ n) (ω : PAT
   simp only [Graph.induce_isLink, isLink_paGraph_iff hh, isLink_paTree_iff, paPrefixProj_apply,
     mem_Icc]; refine ⟨fun ⟨⟨u, v, ⟨k, he, hxy⟩, hxu, hyv⟩, hx, hy⟩ ↦ ?_,
       fun ⟨u, v, ⟨k, he, hxy⟩, hxu, hyv⟩ ↦ ?_⟩
-  · subst hxu hyv; refine ⟨u, v, ⟨⟨k.1, ?_⟩, he, hxy⟩, rfl, rfl⟩
+  · subst hxu hyv; refine ⟨u, v, ⟨⟨k.val, ?_⟩, he, hxy⟩, rfl, rfl⟩
     rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have := (paMiniToVertex_le_iff hh (by omega)).mp hx.2; omega
     · have := (paMiniToVertex_le_iff hh (by omega)).mp hy.2; omega
-  · subst hxu hyv; let k' : Fin (h * n) := ⟨k.1, lt_of_lt_of_le k.2 (Nat.mul_le_mul_left h hi)⟩
-    have := (ω k').2; have hu : u ∈ Set.Icc 1 (h * i) := by
+  · subst hxu hyv; let k' : Fin (h * n) := ⟨k.val, lt_of_lt_of_le k.isLt (Nat.mul_le_mul_left h hi)⟩
+    have := (ω k').isLt; have hu : u ∈ Set.Icc 1 (h * i) := by
       rcases hxy with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> exact ⟨by omega, by omega⟩
     have hv : v ∈ Set.Icc 1 (h * i) := by
       rcases hxy with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact ⟨by omega, by omega⟩
@@ -839,9 +847,9 @@ theorem paTreePMF_two_witness :
     rw [paTreePMF_succ_extend, paTreePMF_zero_apply, show (0 : Fin 1) = Fin.last 0 from rfl,
       paStepPMF_apply, paStepWeight_last]; norm_num
   have hp₀ : paTreePMF 2 ω₂₀ = 2 / 3 := by
-    have hd : (paTree 1 ω₁).degree ((0 : Fin 2).1 + 1) = 2 := paTree_one_degree ω₁
+    have hd : (paTree 1 ω₁).degree ((0 : Fin 2).val + 1) = 2 := paTree_one_degree ω₁
     rw [paTreePMF_succ_extend, hpmf1, one_mul, paStepPMF_apply,
-      paStepWeight_of_lt ω₁ (by decide : (0 : Fin 2).1 < 1), hd]; norm_num
+      paStepWeight_of_lt ω₁ (by decide : (0 : Fin 2).val < 1), hd]; norm_num
   have hp₁ : paTreePMF 2 ω₂₁ = 1 / 3 := by
     rw [paTreePMF_succ_extend, hpmf1, one_mul, show (1 : Fin 2) = Fin.last 1 from rfl,
       paStepPMF_apply, paStepWeight_last]; norm_num
@@ -850,10 +858,10 @@ theorem paTreePMF_two_witness :
   have hmini1 : paMiniVertices 1 2 {1} = {1} := by
     rw [paMiniVertices_singleton le_rfl ⟨le_rfl, by decide⟩]
     ext x; simp only [mem_Icc, mem_singleton_iff]; omega
-  have h00 : (ω₂₁ 0).1 = 0 := by
+  have h00 : (ω₂₁ 0).val = 0 := by
     have h : ω₂₁ 0 = ω₁ 0 := paTrajectoryExtend_of_lt ω₁ 1 (s := 0) (by decide)
     rw [h]; exact congrArg Fin.val (paTrajectoryExtend_last default 0)
-  have h11 : (ω₂₁ 1).1 = 1 := congrArg Fin.val (paTrajectoryExtend_last ω₁ 1)
+  have h11 : (ω₂₁ 1).val = 1 := congrArg Fin.val (paTrajectoryExtend_last ω₁ 1)
   have hinner1 : (paGraph 1 2 ω₂₁).innerEdges {1} = 1 := by
     rw [innerEdges_paGraph_eq_paTree le_rfl, hmini1, innerEdges_paTree_eq_sum, Fin.sum_univ_two]
     dsimp; rw [h00, h11, cIte_eq_one (by simp), cIte_eq_zero (by simp)]

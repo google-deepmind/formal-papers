@@ -278,16 +278,16 @@ theorem exists_perm_of_isBalancedFin_of_sum_eq {u v : Fin r → ℕ}
     refine ⟨σ, funext fun i ↦ ?_⟩; simp only [Function.comp_apply]
     by_cases hi : i ∈ A
     · have hi' : i ∈ (A : Set (Fin r)) := Finset.mem_coe.mpr hi
-      have hσ : σ i = (e₁ ⟨i, hi'⟩).1 := by
+      have hσ : σ i = (e₁ ⟨i, hi'⟩).val := by
         simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_mem hi',
           Equiv.sumCongr_apply, Sum.map_inl]; rfl
-      have hmemB : σ i ∈ B := hσ ▸ (e₁ ⟨i, hi'⟩).2
+      have hmemB : σ i ∈ B := hσ ▸ (e₁ ⟨i, hi'⟩).property
       rw [(Finset.mem_filter.mp hi).2, (Finset.mem_filter.mp hmemB).2]
     · have hi' : i ∉ (A : Set (Fin r)) := hi
-      have hσ : σ i = (e₂ ⟨i, hi'⟩).1 := by
+      have hσ : σ i = (e₂ ⟨i, hi'⟩).val := by
         simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_notMem hi',
           Equiv.sumCongr_apply, Sum.map_inr]; rfl
-      have hnotB : σ i ∉ B := hσ ▸ (e₂ ⟨i, hi'⟩).2
+      have hnotB : σ i ∉ B := hσ ▸ (e₂ ⟨i, hi'⟩).property
       have hui : u i = q := (hu.eq_div_or_eq_div_add_one hr i).resolve_right fun h ↦
         hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)
       have hvσ : v (σ i) = q := by
@@ -297,15 +297,15 @@ theorem exists_perm_of_isBalancedFin_of_sum_eq {u v : Fin r → ℕ}
 
 /-- The canonical balanced tuple of length `r` and sum `S` (`0 < r`): first `S % r` entries equal
 `S / r + 1` and the rest equal `S / r`. -/
-def balancedFinTuple (r S : ℕ) : Fin r → ℕ := fun i ↦ S / r + if i.1 < S % r then 1 else 0
+def balancedFinTuple (r S : ℕ) : Fin r → ℕ := fun i ↦ S / r + if i.val < S % r then 1 else 0
 
 /-- Definitional equality for `balancedFinTuple`. -/
 lemma balancedFinTuple_def (r S : ℕ) :
-    balancedFinTuple r S = fun i : Fin r ↦ S / r + if i.1 < S % r then 1 else 0 := rfl
+    balancedFinTuple r S = fun i : Fin r ↦ S / r + if i.val < S % r then 1 else 0 := rfl
 
 @[simp, grind =]
 lemma balancedFinTuple_apply (r S : ℕ) (i : Fin r) :
-    balancedFinTuple r S i = S / r + if i.1 < S % r then 1 else 0 := rfl
+    balancedFinTuple r S i = S / r + if i.val < S % r then 1 else 0 := rfl
 
 /-- `balancedFinTuple r S` is always balanced. -/
 theorem isBalancedFin_balancedFinTuple (r S : ℕ) : IsBalancedFin (balancedFinTuple r S) := by
@@ -317,11 +317,13 @@ theorem sum_balancedFinTuple {r : ℕ} (hr : 0 < r) (S : ℕ) :
   simp only [balancedFinTuple_apply, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, smul_eq_mul, Finset.sum_boole, Nat.cast_id]
   have hmod : S % r < r := Nat.mod_lt S hr
-  have hcard : (Finset.univ.filter fun i : Fin r ↦ i.1 < S % r).card = S % r := by
+  have hcard : (Finset.univ.filter fun i : Fin r ↦ i.val < S % r).card = S % r := by
     simpa only [Finset.card_univ, Fintype.card_fin] using
-      Finset.card_bij (fun i hi ↦ (⟨i.1, (Finset.mem_filter.mp hi).2⟩ : Fin (S % r)))
+      Finset.card_bij (fun i hi ↦ (⟨i.val, (Finset.mem_filter.mp hi).2⟩ : Fin (S % r)))
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun b _ ↦ ⟨⟨b.1, lt_trans b.2 hmod⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩, rfl⟩)
+        (fun b _ ↦ ⟨⟨b.val, lt_trans b.isLt hmod⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          b.isLt⟩,
+          rfl⟩)
   rw [hcard, Nat.div_add_mod]
 
 /-- Every balanced tuple of sum `S` on `Fin r` (`0 < r`) is a permutation of
@@ -399,22 +401,22 @@ theorem exists_perm_of_isConcentratedFin_of_sum_eq {u v : Fin r → ℕ}
         hk ((Equiv.swap i₀ j₀).injective (h.trans (Equiv.swap_apply_left i₀ j₀).symm))]
 
 /-- The canonical concentrated tuple `(S, 0, …, 0)` on `Fin r`. -/
-def concentratedFinTuple (r S : ℕ) : Fin r → ℕ := fun i ↦ if i.1 = 0 then S else 0
+def concentratedFinTuple (r S : ℕ) : Fin r → ℕ := fun i ↦ if i.val = 0 then S else 0
 
 /-- Definitional equality for `concentratedFinTuple`. -/
 lemma concentratedFinTuple_def (r S : ℕ) :
-    concentratedFinTuple r S = fun i : Fin r ↦ if i.1 = 0 then S else 0 := rfl
+    concentratedFinTuple r S = fun i : Fin r ↦ if i.val = 0 then S else 0 := rfl
 
 @[simp, grind =]
 lemma concentratedFinTuple_apply (r S : ℕ) (i : Fin r) :
-    concentratedFinTuple r S i = if i.1 = 0 then S else 0 := rfl
+    concentratedFinTuple r S i = if i.val = 0 then S else 0 := rfl
 
 /-- `concentratedFinTuple r S` is always concentrated. -/
 theorem isConcentratedFin_concentratedFinTuple (r S : ℕ) :
     IsConcentratedFin (concentratedFinTuple r S) := by
   intro i j hij; simp only [concentratedFinTuple_apply]
-  by_cases hi : i.1 = 0
-  · simp only [show j.1 ≠ 0 from fun h ↦ hij (Fin.ext (hi.trans h.symm)), ↓reduceIte, or_true]
+  by_cases hi : i.val = 0
+  · simp only [show j.val ≠ 0 from fun h ↦ hij (Fin.ext (hi.trans h.symm)), ↓reduceIte, or_true]
   · simp only [hi, ↓reduceIte, true_or]
 
 /-- For `0 < r`, the coordinates of `concentratedFinTuple r S` sum to `S`. -/
@@ -422,7 +424,7 @@ theorem sum_concentratedFinTuple {r : ℕ} (hr : 0 < r) (S : ℕ) :
     ∑ i : Fin r, concentratedFinTuple r S i = S := by
   rw [Finset.sum_eq_single (⟨0, hr⟩ : Fin r)]
   · simp only [concentratedFinTuple_apply, ↓reduceIte]
-  · intro j _ hj; simp only [concentratedFinTuple_apply, show j.1 ≠ 0 from fun h ↦ hj (Fin.ext h),
+  · intro j _ hj; simp only [concentratedFinTuple_apply, show j.val ≠ 0 from fun h ↦ hj (Fin.ext h),
       ↓reduceIte]
   · exact fun h ↦ absurd (Finset.mem_univ (⟨0, hr⟩ : Fin r)) h
 

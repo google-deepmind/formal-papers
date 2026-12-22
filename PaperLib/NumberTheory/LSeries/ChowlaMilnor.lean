@@ -39,6 +39,11 @@ irrationality of $\zeta(2n+1)/\pi^{2n+1}$ and $L(2n, \chi_4)/\pi^{2n}$.
   `HurwitzZeta.chowlaMilnorConjectureAt_two_four_iff`,
   `HurwitzZeta.chowlaMilnorSpace_two_four_nontrivial`,
   `HurwitzZeta.not_chowlaMilnorConjectureAt_zero_four`
+
+## References
+
+* Wilson J. Chen, Vincent Nguyen, *A series involving a product of four consecutive harmonic
+  numbers*, arXiv:2507.19502 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,21 +107,21 @@ independent. -/
 def ChowlaMilnorConjectureAt (q n : ℕ) : Prop :=
   LinearIndependent ℚ
     (fun m : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} ↦
-      (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re)
+      (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re)
 
 /-- Definitional unfolding of `HurwitzZeta.ChowlaMilnorConjectureAt`. -/
 theorem chowlaMilnorConjectureAt_def (q n : ℕ) :
     ChowlaMilnorConjectureAt q n =
       LinearIndependent ℚ
         (fun m : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} ↦
-          (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) := rfl
+          (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) := rfl
 
 /-- Unfolding equivalence for `HurwitzZeta.ChowlaMilnorConjectureAt`. -/
 theorem chowlaMilnorConjectureAt_iff (q n : ℕ) :
     ChowlaMilnorConjectureAt q n ↔
       LinearIndependent ℚ
         (fun m : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} ↦
-          (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) := Iff.rfl
+          (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) := Iff.rfl
 
 /-- The **Chowla–Milnor conjecture**: for every integer $q > 1$ and every integer $n > 2$,
 the $\varphi(n)$ values $\zeta(q, m / n)$ ($1 \le m < n$, $\gcd(m, n) = 1$) are
@@ -186,31 +191,33 @@ private lemma rat_mem_Ioc_of_coprime {n m : ℕ} (hm₁ : 1 ≤ m) (hm₂ : m < 
 theorem injective_hurwitzZeta_coprime {q n : ℕ} (hq : 2 ≤ q) :
     Function.Injective
       (fun m : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} ↦
-        (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) := by
-  have hlt_ne : ∀ {a b : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n}}, a.1 < b.1 →
-      (hurwitzZeta (((b.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re <
-        (hurwitzZeta (((a.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re := by
+        (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) := by
+  have hlt_ne : ∀ {a b : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n}}, a.val < b.val →
+      (hurwitzZeta (((b.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re <
+        (hurwitzZeta (((a.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re := by
     intro a b hab
     have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one
-      (le_trans a.2.1 a.2.2.1.le))
-    exact strictAntiOn_hurwitzZeta_re_Ioc hq (rat_mem_Ioc_of_coprime a.2.1 a.2.2.1)
-      (rat_mem_Ioc_of_coprime b.2.1 b.2.2.1) (div_lt_div_of_pos_right (Nat.cast_lt.mpr hab) hn)
+      (le_trans a.property.1 a.property.2.1.le))
+    exact strictAntiOn_hurwitzZeta_re_Ioc hq (rat_mem_Ioc_of_coprime a.property.1 a.property.2.1)
+      (rat_mem_Ioc_of_coprime b.property.1 b.property.2.1)
+        (div_lt_div_of_pos_right (Nat.cast_lt.mpr hab) hn)
   intro m₁ m₂ heq
-  rcases lt_trichotomy m₁.1 m₂.1 with hlt | heqm | hgt
+  rcases lt_trichotomy m₁.val m₂.val with hlt | heqm | hgt
   · exact False.elim ((hlt_ne hlt).ne heq.symm)
   · exact Subtype.ext heqm
   · exact False.elim ((hlt_ne hgt).ne heq)
 
 private noncomputable def coprimeSubtypeEquivFilter (n : ℕ) (hn : 2 ≤ n) :
     {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} ≃ {m ∈ Finset.range n | n.Coprime m} where
-  toFun m := ⟨m.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr m.2.2.1, m.2.2.2.symm⟩⟩
+  toFun m := ⟨m.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr m.property.2.1,
+    m.property.2.2.symm⟩⟩
   invFun m :=
-    have hm := Finset.mem_filter.mp m.2
-    have hm0 : m.1 ≠ 0 := by
+    have hm := Finset.mem_filter.mp m.property
+    have hm0 : m.val ≠ 0 := by
       intro hm_eq
       rw [hm_eq, Nat.coprime_zero_right] at hm
       omega
-    ⟨m.1, Nat.pos_of_ne_zero hm0, Finset.mem_range.mp hm.1, hm.2.symm⟩
+    ⟨m.val, Nat.pos_of_ne_zero hm0, Finset.mem_range.mp hm.1, hm.2.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -221,7 +228,7 @@ private lemma card_filter_coprime_eq_totient (n : ℕ) :
 private lemma range_coprime_eq_chowlaMilnorSet (q n : ℕ) :
     Set.range
         (fun m : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} ↦
-          (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) =
+          (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re) =
       chowlaMilnorSet q n := by
   ext x
   simp only [Set.mem_range, mem_chowlaMilnorSet_iff, Subtype.exists]
@@ -233,7 +240,7 @@ $\varphi(n)$. -/
 theorem ncard_chowlaMilnorSet_eq_totient {q n : ℕ} (hq : 2 ≤ q) (hn : 2 ≤ n) :
     (chowlaMilnorSet q n).ncard = n.totient := by
   let f : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} → ℝ := fun m ↦
-    (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re
+    (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re
   let e := (coprimeSubtypeEquivFilter n hn).symm
   have hrange : Set.range (f ∘ e) = chowlaMilnorSet q n := by
     rw [e.surjective.range_comp f]
@@ -269,12 +276,14 @@ theorem chowlaMilnorConjectureAt_tfae {q n : ℕ} (hq : 2 ≤ q) (hn : 2 < n) :
              (m : ℕ) (_ : 1 ≤ m ∧ m ≤ n ∧ m.Coprime n) } → ℝ),
        Module.finrank ℚ (chowlaMilnorSpace q n) = n.totient] := by
   let f : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} → ℝ := fun m ↦
-    (hurwitzZeta (((m.1 : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re
+    (hurwitzZeta (((m.val : ℝ) / n : ℝ) : UnitAddCircle) (q : ℂ)).re
   have h12 : ChowlaMilnorConjectureAt q n ↔
       LinearIndependent ℚ (Subtype.val : chowlaMilnorSet q n → ℝ) := by
     have hinj := injective_hurwitzZeta_coprime (n := n) hq
     let toSet : {m : ℕ // 1 ≤ m ∧ m < n ∧ m.Coprime n} → chowlaMilnorSet q n :=
-      fun m ↦ ⟨f m, mem_chowlaMilnorSet_iff.mpr ⟨m.1, m.2.1, m.2.2.1, m.2.2.2, rfl⟩⟩
+      fun m ↦ ⟨f m, mem_chowlaMilnorSet_iff.mpr ⟨m.val, m.property.1, m.property.2.1,
+        m.property.2.2,
+        rfl⟩⟩
     have hbij : Function.Bijective toSet := by
       refine ⟨fun a b h ↦ hinj (congrArg Subtype.val h), fun ⟨x, hx⟩ ↦ ?_⟩
       obtain ⟨m, hm₁, hm₂, hcop, rfl⟩ := mem_chowlaMilnorSet_iff.mp hx
@@ -515,7 +524,7 @@ theorem hurwitzZeta_one_fourth_add_three_fourths_eq {s : ℂ} (hs : s ≠ 1) :
     have h4eq : (2 : ℂ) ^ s * (2 : ℂ) ^ s = (4 : ℂ) ^ s := by
       rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num,
         show (4 : ℂ) = (((2 : ℝ) * (2 : ℝ) : ℝ) : ℂ) by norm_num, Complex.ofReal_mul,
-        ← Complex.mul_cpow_ofReal_nonneg (by norm_num) (by norm_num)]
+        ← Complex.ofReal_mul_cpow (by norm_num)]
     rw [← h4eq, mul_assoc, ← Complex.cpow_add _ _ (by norm_num), add_neg_cancel,
       Complex.cpow_zero, mul_one]
   calc
@@ -683,7 +692,7 @@ theorem hurwitzZeta_one_fourth_add_three_fourths_even {n : ℕ} (hn : 1 ≤ n) :
 private def zmodFourCoprimeSubtypeEquivFin2 :
     Fin 2 ≃ {m : ℕ // 1 ≤ m ∧ m < 4 ∧ m.Coprime 4} where
   toFun i := if i = 0 then ⟨1, by decide⟩ else ⟨3, by decide⟩
-  invFun m := if m.1 = 1 then 0 else 1
+  invFun m := if m.val = 1 then 0 else 1
   left_inv i := by fin_cases i <;> rfl
   right_inv m := by
     rcases m with ⟨m, hm₁, hm₂, hcop⟩
@@ -699,7 +708,7 @@ private lemma chowlaMilnorConjectureAt_four_iff_pair (q : ℕ) :
           (hurwitzZeta (((3 / 4 : ℝ)) : UnitAddCircle) (q : ℂ)).re] := by
   have hcomp :
       (fun m : {m : ℕ // 1 ≤ m ∧ m < 4 ∧ m.Coprime 4} ↦
-          (hurwitzZeta (((m.1 : ℝ) / 4 : ℝ) : UnitAddCircle) (q : ℂ)).re) ∘
+          (hurwitzZeta (((m.val : ℝ) / 4 : ℝ) : UnitAddCircle) (q : ℂ)).re) ∘
         zmodFourCoprimeSubtypeEquivFin2 =
       ![(hurwitzZeta (((1 / 4 : ℝ)) : UnitAddCircle) (q : ℂ)).re,
         (hurwitzZeta (((3 / 4 : ℝ)) : UnitAddCircle) (q : ℂ)).re] := by
@@ -851,7 +860,7 @@ theorem irrational_riemannZeta_odd_div_pi_of_chowlaMilnor :
 private lemma range_fin2_eq_chowlaMilnorSet (q : ℕ) :
     Set.range
         ((fun m : {m : ℕ // 1 ≤ m ∧ m < 4 ∧ m.Coprime 4} ↦
-            (hurwitzZeta (((m.1 : ℝ) / 4 : ℝ) : UnitAddCircle) (q : ℂ)).re) ∘
+            (hurwitzZeta (((m.val : ℝ) / 4 : ℝ) : UnitAddCircle) (q : ℂ)).re) ∘
           zmodFourCoprimeSubtypeEquivFin2) =
       chowlaMilnorSet q 4 := by
   rw [zmodFourCoprimeSubtypeEquivFin2.surjective.range_comp]

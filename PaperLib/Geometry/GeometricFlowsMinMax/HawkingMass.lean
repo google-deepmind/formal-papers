@@ -402,7 +402,7 @@ theorem manifoldSecondFundamentalForm_sphere (p : sphere (0 : E) 1)
     rw [← hua]
     refine ext_inner_right ℝ fun w ↦ ?_
     rw [(isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-        (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere
+        (contMDiff_coe_sphere (m := 2) p) (Eventually.of_forall inner_tangentSpace_sphere)
         (mdifferentiableAt_sphereHeightField a p) (mdifferentiableAt_sphereHeightField b p),
       hua, hderiv]
     simp only [inner_neg_left, inner_add_left, real_inner_smul_left,
@@ -438,7 +438,7 @@ theorem willmoreEnergy_sphere [FiniteDimensional ℝ E] [MeasurableSpace (sphere
   have hnorm (p : sphere (0 : E) 1) :
       ‖manifoldMeanCurvature (𝓡 n) ι p‖ ^ 2 = (n : ℝ) ^ 2 := by
     rw [manifoldMeanCurvature_sphere, norm_smul, norm_neg, Real.norm_natCast,
-      mem_sphere_zero_iff_norm.mp p.2, mul_one]
+      mem_sphere_zero_iff_norm.mp p.property, mul_one]
   rw [Manifold.willmoreEnergy_def, riemannianTotalVolume_def]
   simp_rw [hnorm]
   rw [integral_const, smul_eq_mul]

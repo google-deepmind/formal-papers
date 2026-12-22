@@ -36,6 +36,11 @@ Linearity, matching cardinality bounds, proper and list edge colorings, `chromat
 - `TauCeti.UniformHypergraph.fanoHypergraph`, `chromaticIndex_fanoHypergraph`,
   `listChromaticIndex_fanoHypergraph`, `maxDegree_lt_listChromaticIndex_fanoHypergraph`,
   `chromaticIndex_complete_two_fin_three`, `listChromaticIndex_complete_two_fin_three`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +144,7 @@ private lemma exists_listColoring_of_lt_nbrs {γ : Type*} {R : γ → γ → Pro
     let bad : Finset ℕ := (S.filter fun y ↦ y ∈ N).image c
     have hbad_lt : #bad < #(L x) := (Finset.card_image_le.trans
       (Finset.card_le_card fun y hy ↦ (Finset.mem_filter.mp hy).2)).trans_lt hNlt
-    obtain ⟨col, hcol⟩ : (L x \ bad).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    obtain ⟨col, hcol⟩ : (L x \ bad).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp); omega
     obtain ⟨hcolL, hcol_bad⟩ := Finset.mem_sdiff.mp hcol
     refine ⟨Function.update c x col, fun y hy ↦ (Finset.mem_insert.mp hy).elim
@@ -251,7 +256,7 @@ theorem isEdgeColorable_iff_exists_fin {H : UniformHypergraph k V} {ℓ : ℕ} (
   refine ⟨fun ⟨c, hc_lt, hc⟩ ↦
       ⟨fun e ↦ if he : e ∈ H.edges then ⟨c e, hc_lt e he⟩ else ⟨0, hℓ⟩,
         fun e₁ he₁ e₂ he₂ hne hnd hEq ↦ ?_⟩,
-    fun ⟨c, hc⟩ ↦ ⟨fun e ↦ (c e).1, fun e _ ↦ (c e).2,
+    fun ⟨c, hc⟩ ↦ ⟨fun e ↦ (c e).val, fun e _ ↦ (c e).isLt,
       fun _ he₁ _ he₂ hne hnd hEq ↦ hc he₁ he₂ hne hnd (Fin.ext hEq)⟩⟩
   simp only [dite_eq_left he₁, dite_eq_left he₂] at hEq
   exact hc he₁ he₂ hne hnd (congrArg Fin.val hEq)
@@ -270,8 +275,8 @@ theorem IsEdgeColorable.subset {H₁ H₂ : UniformHypergraph k V} {ℓ : ℕ}
 theorem isEdgeColorable_card_edges (H : UniformHypergraph k V) : H.IsEdgeColorable #H.edges := by
   classical
   let φ := H.edges.equivFin
-  refine ⟨fun e ↦ if he : e ∈ H.edges then (φ ⟨e, he⟩).1 else 0,
-    fun e he ↦ by simp only [dite_eq_left he]; exact (φ ⟨e, he⟩).2,
+  refine ⟨fun e ↦ if he : e ∈ H.edges then (φ ⟨e, he⟩).val else 0,
+    fun e he ↦ by simp only [dite_eq_left he]; exact (φ ⟨e, he⟩).isLt,
     fun e₁ he₁ e₂ he₂ hne _ hEq ↦ ?_⟩
   simp only [dite_eq_left he₁, dite_eq_left he₂] at hEq
   exact hne (congrArg Subtype.val (φ.injective (Fin.ext hEq)))
@@ -386,7 +391,7 @@ theorem isEdgeListColorable_iff_forall_type.{u} {H : UniformHypergraph k V} {ℓ
   · intro hc γ hne L hL
     let U : Finset γ := H.edges.biUnion L
     let φ : ↥U ≃ Fin #U := U.equivFin
-    let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (φ ⟨x, hx⟩).1 else 0
+    let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (φ ⟨x, hx⟩).val else 0
     have hinjU : Set.InjOn f (U : Set γ) := fun x hx y hy hxy ↦ by
       dsimp only [f] at hxy
       rw [dite_eq_left (Finset.mem_coe.mp hx), dite_eq_left (Finset.mem_coe.mp hy)] at hxy
@@ -644,7 +649,7 @@ lemma isProperEdgeColoring_def (H : Hypergraph V) (c : E(H) → α) :
 `H.lineGraph`. -/
 def equivLineGraphColoring (H : Hypergraph V) (α : Type*) :
     {c : E(H) → α // H.IsProperEdgeColoring c} ≃ H.lineGraph.Coloring α where
-  toFun c := SimpleGraph.Coloring.mk c.1 fun h ↦ c.2 h
+  toFun c := SimpleGraph.Coloring.mk c.val fun h ↦ c.property h
   invFun C := ⟨C, fun _ _ h ↦ C.valid h⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -652,12 +657,12 @@ def equivLineGraphColoring (H : Hypergraph V) (α : Type*) :
 /-- Evaluation of `Hypergraph.equivLineGraphColoring`. -/
 @[simp] theorem equivLineGraphColoring_apply (H : Hypergraph V) (α : Type*)
     (c : {c : E(H) → α // H.IsProperEdgeColoring c}) (e : E(H)) :
-    H.equivLineGraphColoring α c e = c.1 e := rfl
+    H.equivLineGraphColoring α c e = c.val e := rfl
 
 /-- Inverse evaluation of `Hypergraph.equivLineGraphColoring`. -/
 @[simp] theorem equivLineGraphColoring_symm_apply (H : Hypergraph V) (α : Type*)
     (C : H.lineGraph.Coloring α) (e : E(H)) :
-    ((H.equivLineGraphColoring α).symm C).1 e = C e := rfl
+    ((H.equivLineGraphColoring α).symm C).val e = C e := rfl
 
 /-- A hypergraph `H` is **`ℓ`-edge-colorable** if it admits a proper edge coloring into `Fin ℓ`. -/
 def IsEdgeColorable (H : Hypergraph V) (ℓ : ℕ) : Prop :=
@@ -676,7 +681,7 @@ theorem isEdgeColorable_iff_lineGraph_colorable {H : Hypergraph V} {ℓ : ℕ} :
     H.IsEdgeColorable ℓ ↔ H.lineGraph.Colorable ℓ :=
   ⟨fun ⟨c, hc⟩ ↦ ⟨H.equivLineGraphColoring (Fin ℓ) ⟨c, hc⟩⟩,
     fun ⟨C⟩ ↦ ⟨(H.equivLineGraphColoring (Fin ℓ)).symm C,
-      ((H.equivLineGraphColoring (Fin ℓ)).symm C).2⟩⟩
+      ((H.equivLineGraphColoring (Fin ℓ)).symm C).property⟩⟩
 
 /-- Monotonicity of `Hypergraph.IsEdgeColorable` in the number of colors. -/
 theorem IsEdgeColorable.mono {H : Hypergraph V} {ℓ₁ ℓ₂ : ℕ} (h : ℓ₁ ≤ ℓ₂)
@@ -802,25 +807,25 @@ variable {k : ℕ} {V : Type*}
 /-- Canonical bijection `H.edges ≃ E(H.toHypergraph)` sending a finset edge to its coerced set. -/
 noncomputable def edgesEquivToHypergraph (H : UniformHypergraph k V) :
     H.edges ≃ E(H.toHypergraph) where
-  toFun e := ⟨(e.1 : Set V), coe_mem_toHypergraph_edgeSet.mpr e.2⟩
-  invFun e := ⟨(H.isUniform_toHypergraph.finite_of_mem e.2).toFinset, by
-    rw [← coe_mem_toHypergraph_edgeSet, Set.Finite.coe_toFinset]; exact e.2⟩
+  toFun e := ⟨(e.val : Set V), coe_mem_toHypergraph_edgeSet.mpr e.property⟩
+  invFun e := ⟨(H.isUniform_toHypergraph.finite_of_mem e.property).toFinset, by
+    rw [← coe_mem_toHypergraph_edgeSet, Set.Finite.coe_toFinset]; exact e.property⟩
   left_inv _ := Subtype.ext (Finset.coe_injective (Set.Finite.coe_toFinset _))
   right_inv _ := Subtype.ext (Set.Finite.coe_toFinset _)
 
 /-- Forward evaluation of `edgesEquivToHypergraph`. -/
 @[simp] theorem edgesEquivToHypergraph_apply_coe (H : UniformHypergraph k V) (e : H.edges) :
-    (H.edgesEquivToHypergraph e : Set V) = (e.1 : Set V) := rfl
+    (H.edgesEquivToHypergraph e : Set V) = (e.val : Set V) := rfl
 
 /-- Inverse evaluation of `edgesEquivToHypergraph` as a coerced finset. -/
 @[simp] theorem edgesEquivToHypergraph_symm_apply_coe (H : UniformHypergraph k V)
     (e : E(H.toHypergraph)) :
-    ((H.edgesEquivToHypergraph.symm e : Finset V) : Set V) = (e.1 : Set V) :=
+    ((H.edgesEquivToHypergraph.symm e : Finset V) : Set V) = (e.val : Set V) :=
   Set.Finite.coe_toFinset _
 
 private lemma lineGraph_adj_iff_not_disjoint {H : UniformHypergraph k V} {e₁ e₂ : H.edges} :
     H.toHypergraph.lineGraph.Adj (H.edgesEquivToHypergraph e₁) (H.edgesEquivToHypergraph e₂) ↔
-      e₁.1 ≠ e₂.1 ∧ ¬ Disjoint e₁.1 e₂.1 := by
+      e₁.val ≠ e₂.val ∧ ¬ Disjoint e₁.val e₂.val := by
   rw [Hypergraph.lineGraph_adj]; simp only [edgesEquivToHypergraph_apply_coe]
   refine ⟨fun ⟨hne, v, hv₁, hv₂⟩ ↦ ⟨fun hEq ↦ hne (Subtype.ext (congrArg SetLike.coe hEq)),
       Finset.not_disjoint_iff.mpr ⟨v, hv₁, hv₂⟩⟩,
@@ -833,19 +838,19 @@ theorem toHypergraph_isEdgeColorable_iff (H : UniformHypergraph k V) (ℓ : ℕ)
   classical
   constructor
   · rintro ⟨c, hc⟩
-    refine ⟨fun e ↦ if he : e ∈ H.edges then (c (H.edgesEquivToHypergraph ⟨e, he⟩)).1 else 0,
-      fun e he ↦ by simp only [dite_eq_left he]; exact (c _).2,
+    refine ⟨fun e ↦ if he : e ∈ H.edges then (c (H.edgesEquivToHypergraph ⟨e, he⟩)).val else 0,
+      fun e he ↦ by simp only [dite_eq_left he]; exact (c _).isLt,
       fun e₁ he₁ e₂ he₂ hne hnd hEq ↦ ?_⟩
     simp only [dite_eq_left he₁, dite_eq_left he₂] at hEq
     exact hc (lineGraph_adj_iff_not_disjoint.mpr ⟨hne, hnd⟩) (Fin.ext hEq)
   · rintro ⟨c, hc_lt, hc⟩
     refine ⟨fun e ↦ ⟨c (H.edgesEquivToHypergraph.symm e),
-      hc_lt _ (H.edgesEquivToHypergraph.symm e).2⟩, fun {e₁ e₂} hadj hEq ↦ ?_⟩
+      hc_lt _ (H.edgesEquivToHypergraph.symm e).property⟩, fun {e₁ e₂} hadj hEq ↦ ?_⟩
     obtain ⟨f₁, rfl⟩ := H.edgesEquivToHypergraph.surjective e₁
     obtain ⟨f₂, rfl⟩ := H.edgesEquivToHypergraph.surjective e₂
     obtain ⟨hne, hnd⟩ := lineGraph_adj_iff_not_disjoint.mp hadj
     simp only [Equiv.symm_apply_apply] at hEq
-    exact hc f₁.2 f₂.2 hne hnd (congrArg Fin.val hEq)
+    exact hc f₁.property f₂.property hne hnd (congrArg Fin.val hEq)
 
 /-- Bridge theorem: `H.toHypergraph.chromaticIndex = H.chromaticIndex`. -/
 theorem toHypergraph_chromaticIndex (H : UniformHypergraph k V) :
@@ -859,7 +864,7 @@ theorem toHypergraph_isEdgeListColorable_iff (H : UniformHypergraph k V) (ℓ : 
   constructor
   · intro hH L hL
     obtain ⟨c, hcL, hcprop⟩ := hH (fun e ↦ L (H.edgesEquivToHypergraph.symm e))
-      (fun e ↦ hL _ (H.edgesEquivToHypergraph.symm e).2)
+      (fun e ↦ hL _ (H.edgesEquivToHypergraph.symm e).property)
     refine ⟨fun e ↦ if he : e ∈ H.edges then c (H.edgesEquivToHypergraph ⟨e, he⟩) else 0,
       fun e he ↦ by simp only [dite_eq_left he]; simpa using hcL (H.edgesEquivToHypergraph ⟨e, he⟩),
       fun e₁ he₁ e₂ he₂ hne hnd hEq ↦ ?_⟩
@@ -871,12 +876,12 @@ theorem toHypergraph_isEdgeListColorable_iff (H : UniformHypergraph k V) (ℓ : 
     obtain ⟨c, hcL, hcprop⟩ := hH L' fun e he ↦ by simp only [L', dite_eq_left he]; exact hL _
     refine ⟨fun e ↦ c (H.edgesEquivToHypergraph.symm e), fun e ↦ ?_, fun {e₁ e₂} hadj hEq ↦ ?_⟩
     · obtain ⟨f, rfl⟩ := H.edgesEquivToHypergraph.surjective e
-      simpa only [Equiv.symm_apply_apply, L', dite_eq_left f.2] using hcL f.1 f.2
+      simpa only [Equiv.symm_apply_apply, L', dite_eq_left f.property] using hcL f.val f.property
     · obtain ⟨f₁, rfl⟩ := H.edgesEquivToHypergraph.surjective e₁
       obtain ⟨f₂, rfl⟩ := H.edgesEquivToHypergraph.surjective e₂
       obtain ⟨hne, hnd⟩ := lineGraph_adj_iff_not_disjoint.mp hadj
       simp only [Equiv.symm_apply_apply] at hEq
-      exact hcprop f₁.2 f₂.2 hne hnd hEq
+      exact hcprop f₁.property f₂.property hne hnd hEq
 
 /-- Bridge theorem: `H.toHypergraph.listChromaticIndex = H.listChromaticIndex`. -/
 theorem toHypergraph_listChromaticIndex (H : UniformHypergraph k V) :
@@ -892,12 +897,12 @@ section AffineLineHypergraph
 
 /-- The affine line `{(i, m * i + b) | i : Fin k}` in `Fin k × ZMod q`. -/
 def affineLine (k q : ℕ) (m b : ZMod q) : Finset (Fin k × ZMod q) :=
-  Finset.univ.map ⟨fun i : Fin k ↦ (i, m * (i.1 : ZMod q) + b), fun _ _ h ↦ (Prod.mk.inj h).1⟩
+  Finset.univ.map ⟨fun i : Fin k ↦ (i, m * (i.val : ZMod q) + b), fun _ _ h ↦ (Prod.mk.inj h).1⟩
 
 /-- Definitional unfolding of `TauCeti.UniformHypergraph.affineLine`. -/
 lemma affineLine_def (k q : ℕ) (m b : ZMod q) :
     affineLine k q m b = Finset.univ.map
-      ⟨fun i : Fin k ↦ (i, m * (i.1 : ZMod q) + b), fun _ _ h ↦ (Prod.mk.inj h).1⟩ := rfl
+      ⟨fun i : Fin k ↦ (i, m * (i.val : ZMod q) + b), fun _ _ h ↦ (Prod.mk.inj h).1⟩ := rfl
 
 /-- Every affine line in `Fin k × ZMod q` has cardinality `k`. -/
 @[simp] theorem card_affineLine (k q : ℕ) (m b : ZMod q) : #(affineLine k q m b) = k := by
@@ -905,11 +910,11 @@ lemma affineLine_def (k q : ℕ) (m b : ZMod q) :
 
 /-- Membership characterization for `affineLine k q m b`. -/
 @[simp, grind =] theorem mem_affineLine_iff {k q : ℕ} {m b : ZMod q} {v : Fin k × ZMod q} :
-    v ∈ affineLine k q m b ↔ v.2 = m * (v.1.1 : ZMod q) + b := by
+    v ∈ affineLine k q m b ↔ v.2 = m * (v.1.val : ZMod q) + b := by
   rw [affineLine_def, Finset.mem_map]
   refine ⟨fun ⟨i, _, hi⟩ ↦ by
       have h1 : i = v.1 := congrArg Prod.fst hi
-      have h2 : m * (i.1 : ZMod q) + b = v.2 := congrArg Prod.snd hi
+      have h2 : m * (i.val : ZMod q) + b = v.2 := congrArg Prod.snd hi
       rw [← h2, h1],
     fun h ↦ ⟨v.1, Finset.mem_univ _, Prod.ext rfl h.symm⟩⟩
 
@@ -919,15 +924,15 @@ private lemma natCast_zmod_injOn {q a b : ℕ} (ha : a < q) (hb : b < q)
   rwa [ZMod.val_natCast_of_lt ha, ZMod.val_natCast_of_lt hb] at hv
 
 private lemma affineLine_injective {k d q : ℕ} (hk : 2 ≤ k) (hdq : d ≤ q) :
-    Function.Injective (fun p : Fin d × ZMod q ↦ affineLine k q (p.1.1 : ZMod q) p.2) := by
+    Function.Injective (fun p : Fin d × ZMod q ↦ affineLine k q (p.1.val : ZMod q) p.2) := by
   rintro ⟨m₁, b₁⟩ ⟨m₂, b₂⟩ hEq; dsimp only at hEq
-  have h0 : (⟨0, by omega⟩, b₁) ∈ affineLine k q (m₂.1 : ZMod q) b₂ :=
+  have h0 : (⟨0, by omega⟩, b₁) ∈ affineLine k q (m₂.val : ZMod q) b₂ :=
     hEq ▸ mem_affineLine_iff.mpr (by simp)
   rw [mem_affineLine_iff] at h0; simp only [Nat.cast_zero, mul_zero, zero_add] at h0
-  have h1 : (⟨1, by omega⟩, (m₁.1 : ZMod q) + b₁) ∈ affineLine k q (m₂.1 : ZMod q) b₂ :=
+  have h1 : (⟨1, by omega⟩, (m₁.val : ZMod q) + b₁) ∈ affineLine k q (m₂.val : ZMod q) b₂ :=
     hEq ▸ mem_affineLine_iff.mpr (by simp)
   rw [mem_affineLine_iff] at h1; simp only [Nat.cast_one, mul_one, h0] at h1
-  exact Prod.ext (Fin.ext (natCast_zmod_injOn (m₁.2.trans_le hdq) (m₂.2.trans_le hdq)
+  exact Prod.ext (Fin.ext (natCast_zmod_injOn (m₁.isLt.trans_le hdq) (m₂.isLt.trans_le hdq)
     (add_right_cancel h1))) h0
 
 /-- The canonical `d`-regular linear `k`-uniform hypergraph on `Fin k × ZMod q` whose edges are
@@ -935,16 +940,16 @@ the affine lines `{(i, m * i + b) | i : Fin k}` with slopes `m < d` and intercep
 def affineLineHypergraph (k d q : ℕ) [NeZero q] (_hq_prime : Nat.Prime q) (_hk : 2 ≤ k)
     (_hkq : k ≤ q) (_hd : 1 ≤ d) (_hdq : d ≤ q) : UniformHypergraph k (Fin k × ZMod q) where
   edges := (Finset.univ : Finset (Fin d × ZMod q)).image
-    fun p ↦ affineLine k q (p.1.1 : ZMod q) p.2
+    fun p ↦ affineLine k q (p.1.val : ZMod q) p.2
   edge_card _ he := by
-    rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩; exact card_affineLine k q (p.1.1 : ZMod q) p.2
+    rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩; exact card_affineLine k q (p.1.val : ZMod q) p.2
 
 /-- Membership characterization for `(affineLineHypergraph ...).edges`. -/
 @[simp, grind =] theorem mem_edges_affineLineHypergraph_iff {k d q : ℕ} [NeZero q]
     (hq_prime : Nat.Prime q) (hk : 2 ≤ k) (hkq : k ≤ q) (hd : 1 ≤ d) (hdq : d ≤ q)
     {e : Finset (Fin k × ZMod q)} :
     e ∈ (affineLineHypergraph k d q hq_prime hk hkq hd hdq).edges ↔
-      ∃ (m : Fin d) (b : ZMod q), affineLine k q (m.1 : ZMod q) b = e := by
+      ∃ (m : Fin d) (b : ZMod q), affineLine k q (m.val : ZMod q) b = e := by
   simp [affineLineHypergraph]
 
 /-- `affineLineHypergraph` is linear. -/
@@ -957,26 +962,27 @@ theorem isLinear_affineLineHypergraph (k d q : ℕ) [NeZero q] (hq_prime : Nat.P
   obtain ⟨m₂, b₂, rfl⟩ := (mem_edges_affineLineHypergraph_iff hq_prime hk hkq hd hdq).mp he₂
   refine Finset.card_le_one.mpr fun v₁ hv₁ v₂ hv₂ ↦ ?_
   rw [Finset.mem_inter, mem_affineLine_iff, mem_affineLine_iff] at hv₁ hv₂
-  have hslope_ne : (m₁.1 : ZMod q) ≠ (m₂.1 : ZMod q) := fun hm ↦ hne <| by
-    have hm' : m₁ = m₂ := Fin.ext (natCast_zmod_injOn (m₁.2.trans_le hdq) (m₂.2.trans_le hdq) hm)
+  have hslope_ne : (m₁.val : ZMod q) ≠ (m₂.val : ZMod q) := fun hm ↦ hne <| by
+    have hm' : m₁ = m₂ :=
+        Fin.ext (natCast_zmod_injOn (m₁.isLt.trans_le hdq) (m₂.isLt.trans_le hdq) hm)
     have hb' : b₁ = b₂ := by
       have h := hv₁.1.symm.trans hv₁.2; rwa [hm', add_left_cancel_iff] at h
     rw [hm', hb']
-  have hmul : ((m₁.1 : ZMod q) - (m₂.1 : ZMod q)) *
-      ((v₁.1.1 : ZMod q) - (v₂.1.1 : ZMod q)) = 0 := by
+  have hmul : ((m₁.val : ZMod q) - (m₂.val : ZMod q)) *
+      ((v₁.1.val : ZMod q) - (v₂.1.val : ZMod q)) = 0 := by
     have h1 := hv₁.1.symm.trans hv₁.2; have h2 := hv₂.1.symm.trans hv₂.2
-    calc ((m₁.1 : ZMod q) - (m₂.1 : ZMod q)) * ((v₁.1.1 : ZMod q) - (v₂.1.1 : ZMod q))
-        = ((m₁.1 : ZMod q) * (v₁.1.1 : ZMod q) + b₁ -
-            ((m₂.1 : ZMod q) * (v₁.1.1 : ZMod q) + b₂)) -
-          ((m₁.1 : ZMod q) * (v₂.1.1 : ZMod q) + b₁ -
-            ((m₂.1 : ZMod q) * (v₂.1.1 : ZMod q) + b₂)) := by ring
+    calc ((m₁.val : ZMod q) - (m₂.val : ZMod q)) * ((v₁.1.val : ZMod q) - (v₂.1.val : ZMod q))
+        = ((m₁.val : ZMod q) * (v₁.1.val : ZMod q) + b₁ -
+            ((m₂.val : ZMod q) * (v₁.1.val : ZMod q) + b₂)) -
+          ((m₁.val : ZMod q) * (v₂.1.val : ZMod q) + b₁ -
+            ((m₂.val : ZMod q) * (v₂.1.val : ZMod q) + b₂)) := by ring
       _ = 0 := by rw [h1, h2, sub_self, sub_self, sub_zero]
-  have hi_cast : (v₁.1.1 : ZMod q) = (v₂.1.1 : ZMod q) := by
+  have hi_cast : (v₁.1.val : ZMod q) = (v₂.1.val : ZMod q) := by
     rcases mul_eq_zero.mp hmul with hm0 | hi0
     · exact (hslope_ne (sub_eq_zero.mp hm0)).elim
     · exact sub_eq_zero.mp hi0
-  have hi : v₁.1 = v₂.1 := Fin.ext (natCast_zmod_injOn (v₁.1.2.trans_le hkq)
-    (v₂.1.2.trans_le hkq) hi_cast)
+  have hi : v₁.1 = v₂.1 := Fin.ext (natCast_zmod_injOn (v₁.1.isLt.trans_le hkq)
+    (v₂.1.isLt.trans_le hkq) hi_cast)
   exact Prod.ext hi (hv₁.1.trans (by rw [hi, ← hv₂.1]))
 
 /-- Every vertex of `affineLineHypergraph` has degree `d`. -/
@@ -984,7 +990,7 @@ theorem degree_affineLineHypergraph (k d q : ℕ) [NeZero q] (hq_prime : Nat.Pri
     (hk : 2 ≤ k) (hkq : k ≤ q) (hd : 1 ≤ d) (hdq : d ≤ q) (v : Fin k × ZMod q) :
     (affineLineHypergraph k d q hq_prime hk hkq hd hdq).degree v = d := by
   let f : Fin d → Finset (Fin k × ZMod q) :=
-    fun m ↦ affineLine k q (m.1 : ZMod q) (v.2 - (m.1 : ZMod q) * (v.1.1 : ZMod q))
+    fun m ↦ affineLine k q (m.val : ZMod q) (v.2 - (m.val : ZMod q) * (v.1.val : ZMod q))
   have hfinj : Function.Injective f := fun _ _ hEq ↦
     (Prod.mk.inj (affineLine_injective hk hdq hEq)).1
   have hinc : (affineLineHypergraph k d q hq_prime hk hkq hd hdq).incEdges v =
@@ -996,7 +1002,7 @@ theorem degree_affineLineHypergraph (k d q : ℕ) [NeZero q] (hq_prime : Nat.Pri
       rw [mem_affineLine_iff] at hve
       exact ⟨m, by dsimp only [f]; rw [← eq_sub_of_add_eq' hve.symm]⟩
     · rintro ⟨m, rfl⟩
-      exact ⟨⟨m, v.2 - (m.1 : ZMod q) * (v.1.1 : ZMod q), rfl⟩,
+      exact ⟨⟨m, v.2 - (m.val : ZMod q) * (v.1.val : ZMod q), rfl⟩,
         mem_affineLine_iff.mpr (by ring)⟩
   rw [degree_def, hinc, Finset.card_image_of_injective _ hfinj, Finset.card_univ, Fintype.card_fin]
 
@@ -1016,7 +1022,7 @@ theorem exists_perfect_matching_affineLineHypergraph (k d q : ℕ) [NeZero q]
       (M : Set (Finset (Fin k × ZMod q))).PairwiseDisjoint id ∧
         #M = q ∧ M.biUnion id = Finset.univ ∧ #(Finset.univ \ M.biUnion id) = 0 := by
   let m₀ : Fin d := ⟨0, hd⟩
-  let g : ZMod q → Finset (Fin k × ZMod q) := fun b ↦ affineLine k q (m₀.1 : ZMod q) b
+  let g : ZMod q → Finset (Fin k × ZMod q) := fun b ↦ affineLine k q (m₀.val : ZMod q) b
   have hginj : Function.Injective g := fun _ _ hEq ↦
     (Prod.mk.inj (affineLine_injective hk hdq hEq)).2
   have huniv : (Finset.univ.image g).biUnion id = Finset.univ := by
@@ -1125,7 +1131,8 @@ private lemma fanoHypergraph_not_disjoint {e₁ e₂ : Finset (Fin 7)}
   obtain ⟨x, hx⟩ := SteinerTriple.nonempty_of_mem he₁
   have hx_not : x ∉ e₂ := Finset.disjoint_left.mp hdisj hx
   let f : e₂ → Finset (Fin 7) := fun y ↦
-    SteinerTriple.blockOfPair SteinerTriple.fanoBlocks (fun hEq : x = y.1 ↦ hx_not (hEq ▸ y.2))
+    SteinerTriple.blockOfPair SteinerTriple.fanoBlocks (fun hEq : x =
+        y.val ↦ hx_not (hEq ▸ y.property))
   have hsub : e₂.attach.image f ⊆
       (SteinerTriple.blocksContaining SteinerTriple.fanoBlocks x).erase e₁ := fun B hB ↦ by
     rcases Finset.mem_image.mp hB with ⟨⟨y, hy⟩, _, rfl⟩
@@ -1134,10 +1141,10 @@ private lemma fanoHypergraph_not_disjoint {e₁ e₂ : Finset (Fin 7)}
     exact Finset.disjoint_left.mp hdisj
       (hEq ▸ SteinerTriple.snd_mem_blockOfPair SteinerTriple.fanoBlocks _) hy
   have hinj : Set.InjOn f (Finset.univ : Finset e₂) := fun y₁ _ y₂ _ hEq ↦ by_contra fun hne ↦ by
-    have hyne : y₁.1 ≠ y₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hyne : y₁.val ≠ y₂.val := fun h ↦ hne (Subtype.ext h)
     have hB₁ : f y₁ = e₂ := SteinerTriple.eq_of_mem_of_mem (SteinerTriple.blockOfPair_mem _ _) he₂
       hyne (SteinerTriple.snd_mem_blockOfPair _ _) (hEq ▸ SteinerTriple.snd_mem_blockOfPair _ _)
-      y₁.2 y₂.2
+      y₁.property y₂.property
     exact hx_not (hB₁ ▸ SteinerTriple.fst_mem_blockOfPair _ _)
   have hcard_img : #(e₂.attach.image f) = 3 := by
     rw [Finset.card_image_of_injOn fun y₁ _ y₂ _ h ↦ hinj (by simp) (by simp) h,

@@ -3,9 +3,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import PaperLib.Geometry.HypersurfaceRigidity.EuclideanMeanCurvature
+public import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 import PaperLib.Geometry.Euclidean.HypersurfaceRigidity.NonlocalDivergence
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import Mathlib.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Nonlocal $s$-Perimeter and Fractional Mean Curvature
@@ -26,7 +27,7 @@ disjoint balls.
 
 ## Main declarations
 
-* `nonlocalPerimeter`, `signedIndicator`, `unitSphereArea`, `nonlocalMeanCurvatureUnnormTrunc`,
+* `nonlocalPerimeter`, `signedIndicator`, `nonlocalMeanCurvatureUnnormTrunc`,
   `nonlocalMeanCurvatureTrunc`, `HasNonlocalMeanCurvatureUnnorm`, `HasNonlocalMeanCurvature`,
   `nonlocalMeanCurvature`, `exists_hasNonlocalMeanCurvatureUnnorm_ball`,
   `exists_hasNonlocalMeanCurvature_ball`.
@@ -167,7 +168,7 @@ theorem nonlocalPerimeter_ball_pos {n : ℕ} (hn : 1 ≤ n) (s : ℝ) {r : ℝ} 
     simpa using this
   simpa using hfalse
 
-/-! ### Signed characteristic function and unit sphere area -/
+/-! ### Signed characteristic function -/
 
 /-- The signed characteristic function $\widetilde{\chi}_\Omega = \chi_{\Omega^c} - \chi_\Omega$. -/
 noncomputable def signedIndicator {E : Type*} (Ω : Set E) (x : E) : ℝ :=
@@ -228,21 +229,6 @@ theorem measurable_signedIndicator [MeasurableSpace E] {Ω : Set E} (hΩ : Measu
 
 end SignedIndicator
 
-/-- The area $\omega_k$ of the unit sphere $S^k \subset \mathbb{R}^{k+1}$ via `Measure.toSphere`. -/
-noncomputable def unitSphereArea (k : ℕ) : ℝ :=
-  (Measure.toSphere (volume : Measure (EuclideanSpace ℝ (Fin (k + 1))))).real Set.univ
-
-/-- Unfolding identity for `unitSphereArea`. -/
-theorem unitSphereArea_def (k : ℕ) : unitSphereArea k =
-    (Measure.toSphere (volume : Measure (EuclideanSpace ℝ (Fin (k + 1))))).real Set.univ := by rfl
-
-/-- The unit sphere area $\omega_k$ is strictly positive for every `k : ℕ`. -/
-theorem unitSphereArea_pos (k : ℕ) : 0 < unitSphereArea k := by
-  rw [unitSphereArea, Measure.toSphere_real_apply_univ, finrank_euclideanSpace_fin, Measure.real]
-  exact mul_pos (Nat.cast_pos.2 (Nat.succ_pos k)) (ENNReal.toReal_pos
-    (isOpen_ball.measure_pos volume ⟨0, Metric.mem_ball_self zero_lt_one⟩).ne'
-    measure_ball_lt_top.ne)
-
 /-! ### Principal-value nonlocal mean curvature and boundary representation -/
 
 /-- Unnormalized truncated principal-value nonlocal mean curvature integral outside `ball p ε`. -/
@@ -259,13 +245,14 @@ theorem nonlocalMeanCurvatureUnnormTrunc_def (n : ℕ) (s : ℝ)
 /-- Normalized truncated principal-value nonlocal mean curvature, scaled by $\omega_{n-2}^{-1}$. -/
 noncomputable def nonlocalMeanCurvatureTrunc (n : ℕ) (s : ℝ)
     (Ω : Set (EuclideanSpace ℝ (Fin n))) (p : EuclideanSpace ℝ (Fin n)) (ε : ℝ) : ℝ :=
-  (unitSphereArea (n - 2))⁻¹ * nonlocalMeanCurvatureUnnormTrunc n s Ω p ε
+  (TauCeti.roundSphereVolume (n - 2))⁻¹ * nonlocalMeanCurvatureUnnormTrunc n s Ω p ε
 
 /-- Unfolding identity for `nonlocalMeanCurvatureTrunc`. -/
 theorem nonlocalMeanCurvatureTrunc_def (n : ℕ) (s : ℝ)
     (Ω : Set (EuclideanSpace ℝ (Fin n))) (p : EuclideanSpace ℝ (Fin n)) (ε : ℝ) :
     nonlocalMeanCurvatureTrunc n s Ω p ε =
-      (unitSphereArea (n - 2))⁻¹ * nonlocalMeanCurvatureUnnormTrunc n s Ω p ε := by rfl
+      (TauCeti.roundSphereVolume (n - 2))⁻¹ * nonlocalMeanCurvatureUnnormTrunc n s Ω p ε := by
+  rfl
 
 /-- Predicate that the unnormalized principal-value nonlocal mean curvature of `Ω` at `p` is `H`. -/
 def HasNonlocalMeanCurvatureUnnorm (n : ℕ) (s : ℝ)
@@ -415,14 +402,14 @@ theorem nonlocalMeanCurvature_ball_const_on_sphere {n : ℕ} (s : ℝ)
 noncomputable def nonlocalMeanCurvatureBoundary (n : ℕ) (s : ℝ)
     (Ω : Set (EuclideanSpace ℝ (Fin n)))
     (ν : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (p : EuclideanSpace ℝ (Fin n)) : ℝ :=
-  (s * unitSphereArea (n - 2))⁻¹ *
+  (s * TauCeti.roundSphereVolume (n - 2))⁻¹ *
     ∫ x in frontier Ω, inner ℝ (x - p) (ν x) / ‖x - p‖ ^ ((n : ℝ) + 2 * s)
       ∂Measure.euclideanHausdorffMeasure (n - 1)
 
 /-- Unfolding identity for `nonlocalMeanCurvatureBoundary`. -/
 theorem nonlocalMeanCurvatureBoundary_def (n : ℕ) (s : ℝ) (Ω : Set (EuclideanSpace ℝ (Fin n)))
     (ν : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (p : EuclideanSpace ℝ (Fin n)) :
-    nonlocalMeanCurvatureBoundary n s Ω ν p = (s * unitSphereArea (n - 2))⁻¹ *
+    nonlocalMeanCurvatureBoundary n s Ω ν p = (s * TauCeti.roundSphereVolume (n - 2))⁻¹ *
       ∫ x in frontier Ω, inner ℝ (x - p) (ν x) / ‖x - p‖ ^ ((n : ℝ) + 2 * s)
         ∂Measure.euclideanHausdorffMeasure (n - 1) := by rfl
 
@@ -590,7 +577,7 @@ theorem nonlocalMeanCurvatureTrunc_two_disjoint_balls_sub_eq {n : ℕ} (hn : 2 �
     let u := (dist c₁ c₂)⁻¹ • (c₂ - c₁)
     let p_in := c₁ + r • u; let p_out := c₁ - r • u
     nonlocalMeanCurvatureTrunc n s Ω p_out ε - nonlocalMeanCurvatureTrunc n s Ω p_in ε =
-      (2 / unitSphereArea (n - 2)) * ∫ x in Metric.ball c₂ r,
+      (2 / TauCeti.roundSphereVolume (n - 2)) * ∫ x in Metric.ball c₂ r,
         (1 / ‖x - p_in‖ ^ ((n : ℝ) + 2 * s) - 1 / ‖x - p_out‖ ^ ((n : ℝ) + 2 * s)) := by
   intro Ω u p_in p_out
   have hunnorm := nonlocalMeanCurvatureUnnormTrunc_two_disjoint_balls_sub_eq
@@ -648,11 +635,11 @@ theorem nonlocalMeanCurvature_two_disjoint_balls_lt {n : ℕ} (hn : 2 ≤ n)
       (c₁ + r • ((dist c₁ c₂)⁻¹ • (c₂ - c₁))) H_in)
     (hout : HasNonlocalMeanCurvature n s (Metric.ball c₁ r ∪ Metric.ball c₂ r)
       (c₁ - r • ((dist c₁ c₂)⁻¹ • (c₂ - c₁))) H_out) : H_in < H_out := by
-  have harea : 0 < unitSphereArea (n - 2) := unitSphereArea_pos (n - 2)
+  have harea : 0 < TauCeti.roundSphereVolume (n - 2) := TauCeti.roundSphereVolume_pos (n - 2)
   have hconv : ∀ p H, HasNonlocalMeanCurvature n s (Metric.ball c₁ r ∪ Metric.ball c₂ r) p H →
       HasNonlocalMeanCurvatureUnnorm n s (Metric.ball c₁ r ∪ Metric.ball c₂ r) p
-        (unitSphereArea (n - 2) * H) := fun p H h ↦
-    (h.const_mul (unitSphereArea (n - 2))).congr fun ε ↦ by
+        (TauCeti.roundSphereVolume (n - 2) * H) := fun p H h ↦
+    (h.const_mul (TauCeti.roundSphereVolume (n - 2))).congr fun ε ↦ by
       simp [nonlocalMeanCurvatureTrunc, mul_inv_cancel_left₀ harea.ne']
   exact lt_of_mul_lt_mul_left (nonlocalMeanCurvatureUnnorm_two_disjoint_balls_lt
     (show 1 ≤ n by omega) hs hr hsep (hconv _ _ hin) (hconv _ _ hout)) harea.le
@@ -760,9 +747,11 @@ theorem not_exists_hasNonlocalMeanCurvature_empty {s : ℝ} (hs : 0 < s) :
       setIntegral_congr_set Ioi_ae_eq_Ici.symm, integral_Ioi_rpow_of_lt (by linarith) hε]
     simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
     rw [show -1 - 2 * s + 1 = -(2 * s) by ring]; ring
-  set C : ℝ := (unitSphereArea 0)⁻¹ * (2 * volume.real (Metric.ball (0 : Euc 2) 1) / (2 * s))
-  have hC_pos : 0 < C := mul_pos (inv_pos.2 (unitSphereArea_pos 0)) (div_pos (mul_pos two_pos
-    (ENNReal.toReal_pos (isOpen_ball.measure_pos volume ⟨0, Metric.mem_ball_self zero_lt_one⟩).ne'
+  set C : ℝ := (TauCeti.roundSphereVolume 0)⁻¹ *
+    (2 * volume.real (Metric.ball (0 : Euc 2) 1) / (2 * s))
+  have hC_pos : 0 < C := mul_pos (inv_pos.2 (TauCeti.roundSphereVolume_pos 0)) (div_pos
+    (mul_pos two_pos (ENNReal.toReal_pos
+      (isOpen_ball.measure_pos volume ⟨0, Metric.mem_ball_self zero_lt_one⟩).ne'
       measure_ball_lt_top.ne)) (mul_pos two_pos hs))
   have htend_top : Tendsto (nonlocalMeanCurvatureTrunc 2 s ∅ (0 : Euc 2)) (𝓝[>] 0) atTop := by
     refine (Tendsto.const_mul_atTop hC_pos
@@ -1075,9 +1064,9 @@ theorem exists_hasNonlocalMeanCurvature_ball {n : ℕ} (hn : 2 ≤ n)
     ∃ H₀ > 0, ∀ p ∈ frontier (Metric.ball c r),
       HasNonlocalMeanCurvature n s (Metric.ball c r) p H₀ := by
   obtain ⟨c₀, hc₀_pos, hc₀⟩ := exists_hasNonlocalMeanCurvatureUnnorm_ball (by omega) hs0 hs1 c hr
-  exact ⟨(unitSphereArea (n - 2))⁻¹ * c₀,
-    mul_pos (inv_pos.2 (unitSphereArea_pos (n - 2))) hc₀_pos,
-    fun p hp ↦ (hc₀ p hp).const_mul (unitSphereArea (n - 2))⁻¹⟩
+  exact ⟨(TauCeti.roundSphereVolume (n - 2))⁻¹ * c₀,
+    mul_pos (inv_pos.2 (TauCeti.roundSphereVolume_pos (n - 2))) hc₀_pos,
+    fun p hp ↦ (hc₀ p hp).const_mul (TauCeti.roundSphereVolume (n - 2))⁻¹⟩
 
 /-! ### Bounded open sets of class $C^{1,\gamma}$ and one-dimensional rigidity -/
 
@@ -1369,7 +1358,7 @@ theorem nonlocal_alexandrov_unnorm_dim_one {s γ : ℝ} (hs : 0 < s) (hγ : 0 < 
   by_cases hR_emp : R = ∅
   · refine ⟨c₁, r₁, hr₁, ?_⟩
     rw [← hJ_ball, ← Subset.antisymm (Set.sdiff_eq_empty.mp hR_emp) hIoo_sub, Set.image_image]; simp
-  · exfalso; have hR_ne : R.Nonempty := Set.nonempty_iff_ne_empty.mpr hR_emp
+  · exfalso; have hR_ne : R.Nonempty := Set.ne_empty_iff_nonempty.mp hR_emp
     have hR_eq_Icc : R = I \ Set.Icc a b₁ := by
       ext t; simp only [R, Set.mem_sdiff, Set.mem_Ioo, Set.mem_Icc]
       exact ⟨fun ⟨htI, hn⟩ ↦ ⟨htI, fun ⟨h1, h2⟩ ↦ hn ⟨lt_of_le_of_ne h1 fun h ↦ hnot_a (h ▸ htI),
@@ -1476,7 +1465,7 @@ theorem hasNonlocalMeanCurvature_nonlocalMeanCurvatureBoundary {m : ℕ} (hm : 1
       rw [nonlocalMeanCurvatureUnnormTrunc_def]
       refine setIntegral_congr_fun measurableSet_ball.compl fun x _ ↦ ?_
       by_cases hx : x ∈ Ω <;> simp [signedIndicator, hx]
-      norm_num).const_mul (unitSphereArea ((m + 1) - 2))⁻¹
+      norm_num).const_mul (TauCeti.roundSphereVolume ((m + 1) - 2))⁻¹
   rw [nonlocalMeanCurvatureBoundary_def, mul_inv, mul_comm s⁻¹, mul_assoc, Nat.add_sub_cancel]
   exact ht.congr fun ε ↦ (nonlocalMeanCurvatureTrunc_def (m + 1) s Ω p ε).symm
 

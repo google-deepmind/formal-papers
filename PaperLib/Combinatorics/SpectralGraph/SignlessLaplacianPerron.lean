@@ -41,6 +41,11 @@ equitable partition spectral-radius bridge `Matrix.IsEquitablePartition.realSpec
 - **Sharpness witnesses (`SimpleGraph`)**:
   `SimpleGraph.exists_not_connected_signlessLapSpectralRadius_eq_of_lt`,
   `SimpleGraph.exists_empty_hom_injective_signlessLapSpectralRadius_eq`.
+
+## References
+
+* Zhe Wei, Zhenzhen Lou, Changxiang He, *Signless Laplacian spectral conditions: Forbidden
+  $4$-cycle and star embeddings*, arXiv:2601.17726 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ theorem Connected.isIrreducible_signlessLapMatrix {V : Type*} [Fintype V] [Decid
     have hdeg_nn : 0 ≤ G.degMatrix ℝ i j := by
       by_cases hij : i = j <;> simp [degMatrix, hij]
     linarith
-  rw [Matrix.isIrreducible_iff_exists_pow_pos G.signlessLapMatrix_nonneg]
+  rw [Matrix.isIrreducible_iff_exists_pow_pos G.signlessLapMatrix_apply_nonneg]
   have hirr := (Matrix.isIrreducible_iff_exists_pow_pos hA_nn).mp hG.isIrreducible_adjMatrix
   intro i j; obtain ⟨k, hk_pos, hk⟩ := hirr i j
   exact ⟨k, hk_pos, lt_of_lt_of_le hk (pow_apply_le_pow_apply_of_le hA_nn hAB k i j)⟩
@@ -170,7 +175,7 @@ theorem Connected.eq_signlessLapSpectralRadius_of_nonneg_mulVec_eq_smul [Decidab
   have : Nonempty V := hG.nonempty
   have hw_pos : ∀ i, 0 < w i := hG.pos_of_signlessLapMatrix_mulVec_eq_smul hw hw0 heig
   rw [G.signlessLapSpectralRadius_def]
-  exact (Matrix.realSpectralRadius_eq_of_mulVec_eq_smul G.signlessLapMatrix_nonneg
+  exact (Matrix.realSpectralRadius_eq_of_mulVec_eq_smul G.signlessLapMatrix_apply_nonneg
     hw_pos heig).symm
 
 /-- Every connected finite simple graph admits a strictly positive unit eigenvector for its
@@ -495,26 +500,22 @@ theorem exists_connectedComponent_signlessLapSpectralRadius_eq {V : Type*} [Fint
   let C : G.ConnectedComponent := G.connectedComponentMk v₀
   have hC_conn : (G.induce C.supp).Connected := C.connected_toSimpleGraph
   refine ⟨C, hC_conn, ?_⟩
-  let y : C.supp → ℝ := fun u ↦ x u.1
-  have hy_nn : ∀ u : C.supp, 0 ≤ y u := fun u ↦ hx_nn u.1
+  let y : C.supp → ℝ := fun u ↦ x u.val
+  have hy_nn : ∀ u : C.supp, 0 ≤ y u := fun u ↦ hx_nn u.val
   have hy_ne : y ≠ 0 := fun h0 ↦
     hv₀ (congrFun h0 ⟨v₀, ConnectedComponent.connectedComponentMk_mem⟩)
   have hy_eig : (G.induce C.supp).signlessLapMatrix ℝ *ᵥ y =
       G.signlessLapSpectralRadius • y := by
     ext u
     have hmap : ((G.induce C.supp).neighborFinset u).map ⟨Subtype.val, Subtype.val_injective⟩ =
-        G.neighborFinset u.1 := by
+        G.neighborFinset u.val := by
       ext w'
       simp only [Finset.mem_map, Function.Embedding.coeFn_mk, mem_neighborFinset, Subtype.exists]
-      exact ⟨fun ⟨_, _, hw, rfl⟩ ↦ hw, fun h ↦ ⟨w', C.mem_supp_of_adj_mem_supp u.2 h, h, rfl⟩⟩
-    have hnbr_bij :
-        ∑ w ∈ (G.induce C.supp).neighborFinset u, y w = ∑ w' ∈ G.neighborFinset u.1, x w' := by
-      rw [← hmap, Finset.sum_map]; rfl
-    have hdeg_eq : (G.induce C.supp).degree u = G.degree u.1 := by
-      rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree, ← hmap, Finset.card_map]
-    have hrow := congrFun heig u.1
-    rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
-    rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul, hdeg_eq, hnbr_bij]
+      exact ⟨fun ⟨_, _, hw, rfl⟩ ↦ hw, fun h ↦ ⟨w', C.mem_supp_of_adj_mem_supp u.property h, h,
+          rfl⟩⟩
+    have hrow := congrFun heig u.val
+    rw [signlessLapMatrix_mulVec_apply, ← hmap, Finset.sum_map, Pi.smul_apply, smul_eq_mul] at hrow
+    rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul]
     exact hrow
   exact (hC_conn.eq_signlessLapSpectralRadius_of_nonneg_mulVec_eq_smul hy_nn hy_ne hy_eig).symm
 

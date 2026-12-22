@@ -7,12 +7,13 @@ module
 
 public import PaperLib.AlgebraicTopology.SimplicialComplex.EdgeContraction
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence
 import PaperLib.AlgebraicTopology.SimplicialComplex.PolytopalSlicing
 import PaperLib.AlgebraicTopology.SimplicialComplex.BiasedDerived
 import PaperLib.AlgebraicTopology.SimplicialComplex.FewVertexSphere.StellarComm
 import PaperLib.AlgebraicTopology.SimplicialComplex.FewVertexSphere.ManifoldSimplex
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Relabel
 import TauCeti.Topology.PL.Simplicial
-import TauCeti.Analysis.Convex.SimplicialComplex.Map
 import Mathlib.Analysis.Convex.SimplicialComplex.AffineIndependentUnion
 import Mathlib.LinearAlgebra.StdBasis
 
@@ -31,6 +32,9 @@ sequence of elementary edge subdivisions (`IsEdgeSubdMove`) and valid edge contr
 * `PaperLib.exists_edgeMoveReachable_of_stellarEquivalent`: over an infinite ambient vertex type,
   intrinsic stellar equivalence of two finite complexes implies edge-move reachability up to an
   ambient vertex relabeling of the target.
+* `PaperLib.exists_stellarEquivalent_of_plHomeomorphic`: any two finite simplicial precomplexes
+  with piecewise-linearly homeomorphic weak polyhedra are intrinsically stellar equivalent after
+  injective vertex relabeling into a common infinite ambient vertex type.
 * `PaperLib.exists_edgeMoveReachable_of_plHomeomorphic`: the full Alexander--Newman edge-move
   theorem for arbitrary finite simplicial precomplexes with piecewise-linearly homeomorphic weak
   polyhedra.
@@ -44,6 +48,8 @@ sequence of elementary edge subdivisions (`IsEdgeSubdMove`) and valid edge contr
   Soc. **6** (1931), 186--192.
 * W. B. R. Lickorish, *Simplicial moves on complexes and manifolds*, Geometry & Topology
   Monographs **2** (1999), 299--320.
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,142 +148,6 @@ end StellarToEdgeMoves
 
 section StellarTransfer
 
-private lemma map_stellarSubdivision_of_injOn {γ ω : Type*} [DecidableEq γ] [DecidableEq ω]
-    {A : PreAbstractSimplicialComplex γ} {σ : Finset γ} {v : γ} {S : Finset γ}
-    (hAS : ∀ τ ∈ A, τ ⊆ S) (hvS : v ∈ S) (hσ : σ ∈ A) (hv : ({v} : Finset γ) ∉ A)
-    {φ : γ → ω} (hφ : Set.InjOn φ S) :
-    (stellarSubdivision A σ v).map φ = stellarSubdivision (A.map φ) (σ.image φ) (φ v) := by
-  have hσS : σ ⊆ S := hAS σ hσ
-  have hsub_iff : ∀ τ ∈ A, σ.image φ ⊆ τ.image φ ↔ σ ⊆ τ := fun τ hτ ↦ by
-    constructor
-    · intro h x hx
-      obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (h (Finset.mem_image_of_mem φ hx))
-      have heq : y = x := hφ (hAS τ hτ hy) (hσS hx) hyx
-      exact heq ▸ hy
-    · exact Finset.image_subset_image
-  have hmem_v_iff : ∀ τ ∈ A, φ v ∉ τ.image φ := fun τ hτ hmem ↦ by
-    obtain ⟨y, hy, hyv⟩ := Finset.mem_image.mp hmem
-    have heq : y = v := hφ (hAS τ hτ hy) hvS hyv
-    exact hv (heq ▸ singleton_mem_of_mem hτ hy)
-  refine SetLike.ext fun τ' ↦ ?_
-  constructor
-  · intro h
-    obtain ⟨τ, hτ, rfl⟩ := mem_map_iff.mp h
-    by_cases hvτ : v ∈ τ
-    · let ρ := τ.erase v
-      have hvρ : v ∉ ρ := Finset.notMem_erase v τ
-      have hτeq : τ = insert v ρ := (Finset.insert_erase hvτ).symm
-      obtain ⟨hnot_sub, hρσ⟩ := (insert_mem_stellarSubdivision_iff hvρ).mp (hτeq ▸ hτ)
-      have hρS : ρ ⊆ S := (Finset.subset_union_left : ρ ⊆ ρ ∪ σ).trans (hAS _ hρσ)
-      have hfv_not : φ v ∉ ρ.image φ := fun hmem ↦ by
-        obtain ⟨y, hy, hyv⟩ := Finset.mem_image.mp hmem
-        exact hvρ (hφ (hρS hy) hvS hyv ▸ hy)
-      rw [hτeq, Finset.image_insert, insert_mem_stellarSubdivision_iff hfv_not]
-      refine ⟨fun hsub ↦ hnot_sub fun x hx ↦ ?_, ?_⟩
-      · obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (hsub (Finset.mem_image_of_mem φ hx))
-        exact hφ (hρS hy) (hσS hx) hyx ▸ hy
-      · rw [← Finset.image_union]
-        exact mem_map_iff.mpr ⟨ρ ∪ σ, hρσ, rfl⟩
-    · obtain ⟨hτA, hnot_sub⟩ := (mem_stellarSubdivision_iff_of_notMem hvτ).mp hτ
-      rw [mem_stellarSubdivision_iff_of_notMem (hmem_v_iff τ hτA)]
-      exact ⟨mem_map_iff.mpr ⟨τ, hτA, rfl⟩, fun hsub ↦ hnot_sub ((hsub_iff τ hτA).mp hsub)⟩
-  · intro h
-    by_cases hfv : φ v ∈ τ'
-    · let ρ' := τ'.erase (φ v)
-      have hfvρ' : φ v ∉ ρ' := Finset.notMem_erase (φ v) τ'
-      have hτ'eq : τ' = insert (φ v) ρ' := (Finset.insert_erase hfv).symm
-      obtain ⟨hnot_sub, hρ'σ⟩ := (insert_mem_stellarSubdivision_iff hfvρ').mp (hτ'eq ▸ h)
-      obtain ⟨η, hηA, hηeq⟩ := mem_map_iff.mp hρ'σ
-      have hηS : η ⊆ S := hAS η hηA
-      let ρ := η.filter (fun x ↦ φ x ∈ ρ')
-      have hρ_sub : ρ ⊆ η := Finset.filter_subset _ _
-      have hρimg : ρ.image φ = ρ' := by
-        ext y
-        simp only [Finset.mem_image, ρ, Finset.mem_filter]
-        constructor
-        · rintro ⟨x, ⟨_, hx⟩, rfl⟩; exact hx
-        · intro hy
-          have hyη : y ∈ η.image φ := hηeq ▸ Finset.mem_union_left _ hy
-          obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hyη
-          exact ⟨x, ⟨hx, hy⟩, rfl⟩
-      have hρσ_sub : ρ ∪ σ ⊆ η := Finset.union_subset hρ_sub fun x hx ↦ by
-        have hfx : φ x ∈ η.image φ :=
-          hηeq ▸ Finset.mem_union_right _ (Finset.mem_image_of_mem φ hx)
-        obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp hfx
-        exact hφ (hηS hy) (hσS hx) hyx ▸ hy
-      have hρσ_mem : ρ ∪ σ ∈ A :=
-        (A.isRelLowerSet_faces hηA).2 hρσ_sub ((A.isRelLowerSet_faces hσ).1.mono
-          Finset.subset_union_right)
-      have hvρ : v ∉ ρ := fun hv' ↦
-        hv (singleton_mem_of_mem hηA (hρ_sub hv'))
-      have hnot_σρ : ¬ σ ⊆ ρ := fun hsub ↦
-        hnot_sub (hρimg ▸ Finset.image_subset_image hsub)
-      refine mem_map_iff.mpr ⟨insert v ρ,
-        (insert_mem_stellarSubdivision_iff hvρ).mpr ⟨hnot_σρ, hρσ_mem⟩, ?_⟩
-      rw [Finset.image_insert, hρimg, ← hτ'eq]
-    · obtain ⟨hτ'A, hnot_sub⟩ := (mem_stellarSubdivision_iff_of_notMem hfv).mp h
-      obtain ⟨τ, hτA, rfl⟩ := mem_map_iff.mp hτ'A
-      have hvτ : v ∉ τ := notMem_of_singleton_notMem hv hτA
-      refine mem_map_iff.mpr ⟨τ, (mem_stellarSubdivision_iff_of_notMem hvτ).mpr
-        ⟨hτA, fun hsub ↦ hnot_sub ((hsub_iff τ hτA).mpr hsub)⟩, rfl⟩
-
-private lemma exists_finset_stellarEquivalent_map
-    {γ ω : Type*} [DecidableEq γ] [DecidableEq ω]
-    {A B : PreAbstractSimplicialComplex γ} (hAfin : A.faces.Finite)
-    (hse : StellarEquivalent A B) :
-    ∃ S : Finset γ, (∀ σ ∈ A, σ ⊆ S) ∧ (∀ σ ∈ B, σ ⊆ S) ∧
-      ∀ (φ : γ → ω), Set.InjOn φ S → StellarEquivalent (A.map φ) (B.map φ) := by
-  refine (hse.induction_on
-    (P := fun X Y ↦ (X.faces.Finite ↔ Y.faces.Finite) ∧
-      (X.faces.Finite → ∃ S : Finset γ, (∀ σ ∈ X, σ ⊆ S) ∧ (∀ σ ∈ Y, σ ⊆ S) ∧
-        ∀ (φ : γ → ω), Set.InjOn φ S → StellarEquivalent (X.map φ) (Y.map φ)))
-    ?_ ?_ ?_ ?_).2 hAfin
-  · intro X Y hM
-    refine ⟨hM.finite_faces_iff, fun hXf ↦ ?_⟩
-    obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp hM
-    let S : Finset γ := insert v (hXf.toFinset.biUnion id)
-    have hXS : ∀ τ ∈ X, τ ⊆ S := fun τ hτ x hx ↦
-      Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨τ, hXf.mem_toFinset.mpr hτ, hx⟩)
-    have hvS : v ∈ S := Finset.mem_insert_self _ _
-    have hYS : ∀ τ ∈ stellarSubdivision X σ v, τ ⊆ S := fun τ hτ x hx ↦ by
-      by_cases hvτ : v ∈ τ
-      · by_cases hxv : x = v
-        · exact hxv ▸ hvS
-        · have hxρ : x ∈ τ.erase v := Finset.mem_erase.mpr ⟨hxv, hx⟩
-          have hτeq : τ = insert v (τ.erase v) := (Finset.insert_erase hvτ).symm
-          obtain ⟨-, hρσ⟩ :=
-            (insert_mem_stellarSubdivision_iff (Finset.notMem_erase v τ)).mp (hτeq ▸ hτ)
-          exact hXS _ hρσ (Finset.mem_union_left _ hxρ)
-      · exact hXS τ ((mem_stellarSubdivision_iff_of_notMem hvτ).mp hτ).1 hx
-    refine ⟨S, hXS, hYS, fun φ hφ ↦ ?_⟩
-    have hfv_not : ({φ v} : Finset ω) ∉ X.map φ := fun hmem ↦ by
-      obtain ⟨τ, hτ, hτeq⟩ := mem_map_iff.mp hmem
-      obtain ⟨x, hx⟩ := (X.isRelLowerSet_faces hτ).1
-      have hfx : φ x = φ v :=
-        Finset.mem_singleton.mp (hτeq ▸ Finset.mem_image_of_mem φ hx)
-      exact hv ((hφ (hXS τ hτ hx) hvS hfx) ▸ singleton_mem_of_mem hτ hx)
-    have hσimg : σ.image φ ∈ X.map φ := mem_map_iff.mpr ⟨σ, hσ, rfl⟩
-    rw [map_stellarSubdivision_of_injOn hXS hvS hσ hv hφ]
-    exact stellarEquivalent_stellarSubdivision hσimg hfv_not
-  · intro X
-    refine ⟨Iff.rfl, fun hXf ↦ ⟨hXf.toFinset.biUnion id,
-      fun τ hτ x hx ↦ Finset.mem_biUnion.mpr ⟨τ, hXf.mem_toFinset.mpr hτ, hx⟩,
-      fun τ hτ x hx ↦ Finset.mem_biUnion.mpr ⟨τ, hXf.mem_toFinset.mpr hτ, hx⟩,
-      fun _ _ ↦ StellarEquivalent.refl _⟩⟩
-  · intro X Y ih
-    refine ⟨ih.1.symm, fun hYf ↦ ?_⟩
-    obtain ⟨S, hXS, hYS, hmap⟩ := ih.2 (ih.1.mpr hYf)
-    exact ⟨S, hYS, hXS, fun φ hφ ↦ (hmap φ hφ).symm⟩
-  · intro X Y Z ih₁ ih₂
-    refine ⟨ih₁.1.trans ih₂.1, fun hXf ↦ ?_⟩
-    obtain ⟨S₁, hXS₁, hYS₁, hmap₁⟩ := ih₁.2 hXf
-    obtain ⟨S₂, hYS₂, hZS₂, hmap₂⟩ := ih₂.2 (ih₁.1.mp hXf)
-    refine ⟨S₁ ∪ S₂,
-      fun τ hτ ↦ (hXS₁ τ hτ).trans Finset.subset_union_left,
-      fun τ hτ ↦ (hZS₂ τ hτ).trans Finset.subset_union_right,
-      fun φ hφ ↦ (hmap₁ φ (hφ.mono (Finset.coe_subset.mpr Finset.subset_union_left))).trans
-        (hmap₂ φ (hφ.mono (Finset.coe_subset.mpr Finset.subset_union_right)))⟩
-
 private lemma exists_injOn_extend_finset {γ ω : Type*} [DecidableEq γ]
     [Infinite ω] (S T : Finset γ) (φ₀ : γ → ω) (hφ₀ : Set.InjOn φ₀ T) :
     ∃ φ : γ → ω, Set.InjOn φ (T ∪ S : Finset γ) ∧ ∀ x ∈ T, φ x = φ₀ x := by
@@ -355,7 +225,16 @@ private lemma transfer_stellarEquivalent
       StellarEquivalent (A.map f₂) (B.map g₂) := by
   classical
   have hAf₁ : (A.map f₁).faces.Finite := hAfin.image _
-  obtain ⟨S, hAS, hBS, hmap⟩ := exists_finset_stellarEquivalent_map (ω := ω) hAf₁ hse
+  obtain ⟨U, hUfin, hUeq, hmap⟩ := hse.exists_finite_forall_map_of_injOn
+  let S : Finset γ := (A.map f₁).faceUnion hAf₁ ∪ hUfin.toFinset
+  have hAS : ∀ x, ({x} : Finset γ) ∈ A.map f₁ → x ∈ S := fun x hx ↦
+    Finset.mem_union_left _ ((mem_faceUnion hAf₁).mpr hx)
+  have hBS : ∀ y, ({y} : Finset γ) ∈ B.map g₁ → y ∈ S := fun y hy ↦ by
+    have hyU : y ∈ {z | ({z} : Finset γ) ∈ B.map g₁} ∪ U := Or.inl hy
+    rw [← hUeq] at hyU
+    rcases hyU with hyA | hyU
+    · exact hAS y hyA
+    · exact Finset.mem_union_right _ (hUfin.mem_toFinset.mpr hyU)
   let T : Finset γ := S.filter (fun z ↦ ∃ a : α, ({a} : Finset α) ∈ A ∧ f₁ a = z)
   let φ₀ : γ → ω := fun z ↦
     if h : ∃ a : α, ({a} : Finset α) ∈ A ∧ f₁ a = z then f₂ (Classical.choose h)
@@ -372,23 +251,23 @@ private lemma transfer_stellarEquivalent
     exact congrArg f₁ (hf₂ ha₁ ha₂ heq)
   obtain ⟨φ, hφ_inj, hφ_eq⟩ := exists_injOn_extend_finset S T φ₀ hφ₀_inj
   have hφS : Set.InjOn φ S := hφ_inj.mono (Finset.coe_subset.mpr Finset.subset_union_right)
-  have hst := hmap φ hφS
+  have hφU : Set.InjOn φ ({z | ({z} : Finset γ) ∈ A.map f₁} ∪ U) :=
+    hφS.mono fun z hz ↦ by
+      rcases hz with hz | hz
+      · exact Finset.mem_coe.mpr (hAS z hz)
+      · exact Finset.mem_coe.mpr (Finset.mem_union_right _ (hUfin.mem_toFinset.mpr hz))
+  have hst := hmap φ hφU
   rw [PreAbstractSimplicialComplex.map_map, PreAbstractSimplicialComplex.map_map] at hst
   have hAeq : A.map (φ ∘ f₁) = A.map f₂ := by
     refine PreAbstractSimplicialComplex.map_congr fun a ha ↦ ?_
-    have hfaS : f₁ a ∈ S := by
-      have hmem : ({f₁ a} : Finset γ) ∈ A.map f₁ :=
-        mem_map_iff.mpr ⟨{a}, ha, Finset.image_singleton _ _⟩
-      exact hAS {f₁ a} hmem (Finset.mem_singleton_self _)
+    have hfaS : f₁ a ∈ S := hAS (f₁ a) (singleton_mem_map_iff.mpr ⟨a, ha, rfl⟩)
     have hfaT : f₁ a ∈ T := Finset.mem_filter.mpr ⟨hfaS, ⟨a, ha, rfl⟩⟩
     exact (hφ_eq (f₁ a) hfaT).trans (hφ₀_apply a ha)
   rw [hAeq] at hst
   refine ⟨φ ∘ g₁, ?_, hst⟩
   intro b₁ hb₁ b₂ hb₂ heq
-  have hg₁S : ∀ b, ({b} : Finset β) ∈ B → g₁ b ∈ S := fun b hb ↦ by
-    have hmem : ({g₁ b} : Finset γ) ∈ B.map g₁ :=
-      mem_map_iff.mpr ⟨{b}, hb, Finset.image_singleton _ _⟩
-    exact hBS {g₁ b} hmem (Finset.mem_singleton_self _)
+  have hg₁S : ∀ b, ({b} : Finset β) ∈ B → g₁ b ∈ S := fun b hb ↦
+    hBS (g₁ b) (singleton_mem_map_iff.mpr ⟨b, hb, rfl⟩)
   exact hg₁ hb₁ hb₂ (hφS (hg₁S b₁ hb₁) (hg₁S b₂ hb₂) heq)
 
 end StellarTransfer
@@ -396,51 +275,6 @@ end StellarTransfer
 /-! ### 3. Geometric simplex complexes and face-order equivalence -/
 
 section GeometricSimplicialBridge
-
-private lemma convexHull_subset_convexHull_iff_of_mem_faces
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {C : Geometry.SimplicialComplex ℝ E} {s t : Finset E}
-    (hs : s ∈ C.faces) (ht : t ∈ C.faces) :
-    convexHull ℝ (s : Set E) ⊆ convexHull ℝ (t : Set E) ↔ s ⊆ t := by
-  classical
-  constructor
-  · intro h x hx
-    have hx_inter : x ∈ convexHull ℝ ((s ∩ t : Finset E) : Set E) := by
-      rw [Finset.coe_inter, ← C.convexHull_inter_convexHull hs ht]
-      exact ⟨subset_convexHull ℝ _ hx, h (subset_convexHull ℝ _ hx)⟩
-    by_contra hxt
-    have hxst : x ∉ s ∩ t := fun hmem ↦ hxt (Finset.mem_inter.mp hmem).2
-    obtain ⟨w, hw0, hw1, hwx⟩ := Finset.mem_convexHull'.mp hx_inter
-    let c : E → ℝ := fun y ↦ if y = x then -1 else if y ∈ s ∩ t then w y else 0
-    have hsub : s ∩ t ⊆ s.erase x := fun y hy ↦
-      Finset.mem_erase.mpr ⟨fun e ↦ hxst (e ▸ hy), (Finset.mem_inter.mp hy).1⟩
-    have hc0 : ∑ y ∈ s, c y = 0 := by
-      rw [← Finset.add_sum_erase _ _ hx]
-      have h1 : c x = -1 := by simp [c]
-      have h2 : ∑ y ∈ s.erase x, c y = ∑ y ∈ s ∩ t, w y := by
-        rw [← Finset.sum_subset hsub]
-        · refine Finset.sum_congr rfl fun y hy ↦ ?_
-          have hyx : y ≠ x := fun e ↦ hxst (e ▸ hy)
-          simp only [c, hyx, ↓reduceIte, hy]
-        · intro y hy hynot
-          have hyx : y ≠ x := (Finset.mem_erase.mp hy).1
-          simp only [c, hyx, ↓reduceIte, hynot]
-      linarith [hw1]
-    have hc1 : ∑ y ∈ s, c y • y = 0 := by
-      rw [← Finset.add_sum_erase _ _ hx]
-      have h1 : c x • x = -x := by simp [c]
-      have h2 : ∑ y ∈ s.erase x, c y • y = ∑ y ∈ s ∩ t, w y • y := by
-        rw [← Finset.sum_subset hsub]
-        · refine Finset.sum_congr rfl fun y hy ↦ ?_
-          have hyx : y ≠ x := fun e ↦ hxst (e ▸ hy)
-          simp only [c, hyx, ↓reduceIte, hy]
-        · intro y hy hynot
-          have hyx : y ≠ x := (Finset.mem_erase.mp hy).1
-          simp only [c, hyx, ↓reduceIte, hynot, zero_smul]
-      rw [h1, h2, hwx, neg_add_cancel]
-    have hcx0 := (C.indep hs).eq_zero_of_sum_eq_zero_subtype hc0 hc1 x hx
-    simp [c] at hcx0
-  · exact fun h ↦ convexHull_mono (Finset.coe_subset.mpr h)
 
 private lemma stellarEquivalent_self_faceOrderComplex
     {E ω : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -464,8 +298,8 @@ private lemma stellarEquivalent_self_faceOrderComplex
     else Sum.inr ∅
   have hch_inj : Set.InjOn (fun s : Finset E ↦ convexHull ℝ (s : Set E)) C.faces :=
     fun s hs t ht heq ↦ Finset.Subset.antisymm
-      ((convexHull_subset_convexHull_iff_of_mem_faces hs ht).mp heq.subset)
-      ((convexHull_subset_convexHull_iff_of_mem_faces ht hs).mp heq.symm.subset)
+      ((C.face_subset_face_iff hs ht).mp heq.subset)
+      ((C.face_subset_face_iff ht hs).mp heq.symm.subset)
   have hg₁_apply : ∀ s ∈ C.faces, g₁ (convexHull ℝ (s : Set E)) = Sum.inr s := fun s hs ↦ by
     have hex : ∃ t ∈ C.faces, convexHull ℝ (t : Set E) = convexHull ℝ (s : Set E) := ⟨s, hs, rfl⟩
     simp only [g₁, hex, ↓reduceDIte]
@@ -486,53 +320,55 @@ private lemma stellarEquivalent_self_faceOrderComplex
     constructor
     · rintro ⟨σ, hσ, rfl⟩
       obtain ⟨hσne, hσsub, hσch⟩ := mem_faceOrderComplex_iff.mp hσ
-      have hpre : ∀ X ∈ σ, ∃ s : TauCeti.SetLike.Face Cabs, convexHull ℝ (s.1 : Set E) = X :=
+      have hpre : ∀ X ∈ σ, ∃ s : TauCeti.SetLike.Face Cabs, convexHull ℝ (s.val : Set E) = X :=
         fun X hX ↦ let ⟨s, hs, hse⟩ := hσsub hX; ⟨⟨s, hs⟩, hse⟩
       let ρ : Finset (TauCeti.SetLike.Face Cabs) :=
-        σ.attach.image fun X ↦ Classical.choose (hpre X.1 X.2)
+        σ.attach.image fun X ↦ Classical.choose (hpre X.val X.property)
       refine ⟨ρ, TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff'.mpr ⟨?_, ?_⟩,
         ?_⟩
       · exact (Finset.attach_nonempty_iff.mpr hσne).image _
       · intro a ha b hb
         obtain ⟨Xa, _, rfl⟩ := Finset.mem_image.mp ha
         obtain ⟨Xb, _, rfl⟩ := Finset.mem_image.mp hb
-        set sa := Classical.choose (hpre Xa.1 Xa.2)
-        set sb := Classical.choose (hpre Xb.1 Xb.2)
-        have hsa : convexHull ℝ (sa.1 : Set E) = Xa.1 := Classical.choose_spec (hpre Xa.1 Xa.2)
-        have hsb : convexHull ℝ (sb.1 : Set E) = Xb.1 := Classical.choose_spec (hpre Xb.1 Xb.2)
-        by_cases hXab : Xa.1 = Xb.1
-        · exact Or.inl ((convexHull_subset_convexHull_iff_of_mem_faces sa.2 sb.2).mp
+        set sa := Classical.choose (hpre Xa.val Xa.property)
+        set sb := Classical.choose (hpre Xb.val Xb.property)
+        have hsa : convexHull ℝ (sa.val : Set E) = Xa.val :=
+            Classical.choose_spec (hpre Xa.val Xa.property)
+        have hsb : convexHull ℝ (sb.val : Set E) = Xb.val :=
+            Classical.choose_spec (hpre Xb.val Xb.property)
+        by_cases hXab : Xa.val = Xb.val
+        · exact Or.inl ((C.face_subset_face_iff sa.property sb.property).mp
             (by rw [hsa, hsb, hXab]))
-        · rcases hσch Xa.2 Xb.2 hXab with h | h
-          · exact Or.inl ((convexHull_subset_convexHull_iff_of_mem_faces sa.2 sb.2).mp
+        · rcases hσch Xa.property Xb.property hXab with h | h
+          · exact Or.inl ((C.face_subset_face_iff sa.property sb.property).mp
               (by rw [hsa, hsb]; exact h))
-          · exact Or.inr ((convexHull_subset_convexHull_iff_of_mem_faces sb.2 sa.2).mp
+          · exact Or.inr ((C.face_subset_face_iff sb.property sa.property).mp
               (by rw [hsa, hsb]; exact h))
       · ext z
         simp only [ρ, Finset.mem_image, Finset.mem_attach, true_and]
         constructor
         · rintro ⟨_, ⟨⟨X, hX⟩, rfl⟩, rfl⟩
           set s := Classical.choose (hpre X hX)
-          have hs : convexHull ℝ (s.1 : Set E) = X := Classical.choose_spec (hpre X hX)
-          exact ⟨X, hX, by rw [← hs, hg₁_apply s.1 s.2]⟩
+          have hs : convexHull ℝ (s.val : Set E) = X := Classical.choose_spec (hpre X hX)
+          exact ⟨X, hX, by rw [← hs, hg₁_apply s.val s.property]⟩
         · rintro ⟨X, hX, rfl⟩
           set s := Classical.choose (hpre X hX)
-          have hs : convexHull ℝ (s.1 : Set E) = X := Classical.choose_spec (hpre X hX)
-          exact ⟨s, ⟨⟨X, hX⟩, rfl⟩, by rw [← hs, hg₁_apply s.1 s.2]⟩
+          have hs : convexHull ℝ (s.val : Set E) = X := Classical.choose_spec (hpre X hX)
+          exact ⟨s, ⟨⟨X, hX⟩, rfl⟩, by rw [← hs, hg₁_apply s.val s.property]⟩
     · rintro ⟨ρ, hρ, rfl⟩
       obtain ⟨hρne, hρch⟩ :=
         TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff'.mp hρ
-      refine ⟨ρ.image (fun s : TauCeti.SetLike.Face Cabs ↦ convexHull ℝ (s.1 : Set E)),
+      refine ⟨ρ.image (fun s : TauCeti.SetLike.Face Cabs ↦ convexHull ℝ (s.val : Set E)),
         mem_faceOrderComplex_iff.mpr ⟨hρne.image _, fun X hX ↦ ?_, fun X hX Y hY _ ↦ ?_⟩, ?_⟩
       · obtain ⟨s, _, rfl⟩ := Finset.mem_image.mp hX
-        exact ⟨s.1, s.2, rfl⟩
+        exact ⟨s.val, s.property, rfl⟩
       · obtain ⟨sa, hsa, rfl⟩ := Finset.mem_image.mp hX
         obtain ⟨sb, hsb, rfl⟩ := Finset.mem_image.mp hY
         rcases hρch sa hsa sb hsb with h | h
         · exact Or.inl (convexHull_mono (Finset.coe_subset.mpr h))
         · exact Or.inr (convexHull_mono (Finset.coe_subset.mpr h))
       · rw [Finset.image_image]
-        exact Finset.image_congr fun s _ ↦ hg₁_apply s.1 s.2
+        exact Finset.image_congr fun s _ ↦ hg₁_apply s.val s.property
   rw [← hmap_eq] at hst0
   exact transfer_stellarEquivalent hCfin Sum.inl_injective.injOn hg₁_inj hst0 hfC
 
@@ -603,15 +439,15 @@ private noncomputable def coordResMap {ι : Type*}
     (e : {v : ι // ({v} : Finset ι) ∈ K} ≃ Fin n) :
     (ι → ℝ) →ᴬ[ℝ] (Fin n → ℝ) :=
   let L : (ι → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
-    { toFun := fun y k ↦ y (e.symm k).1
+    { toFun := fun y k ↦ y (e.symm k).val
       map_add' := fun _ _ ↦ funext fun _ ↦ rfl
       map_smul' := fun _ _ ↦ funext fun _ ↦ rfl }
-  ⟨L.toAffineMap, continuous_pi fun k ↦ continuous_apply (e.symm k).1⟩
+  ⟨L.toAffineMap, continuous_pi fun k ↦ continuous_apply (e.symm k).val⟩
 
 private lemma coordResMap_apply {ι : Type*}
     (K : PreAbstractSimplicialComplex ι) {n : ℕ}
     (e : {v : ι // ({v} : Finset ι) ∈ K} ≃ Fin n) (y : ι → ℝ) (k : Fin n) :
-    coordResMap K e y k = y (e.symm k).1 :=
+    coordResMap K e y k = y (e.symm k).val :=
   rfl
 
 private noncomputable def finiteGeomEmb {ι : Type*}
@@ -654,18 +490,6 @@ private lemma toPreAbstract_finiteGeomComplex {ι : Type*}
     (finiteGeomComplex K e).toPreAbstractSimplicialComplex = K.map (finiteGeomEmb K e) :=
   rfl
 
-private lemma toPreAbstract_geomMap {E F : Type*} [AddCommGroup E] [Module ℝ E]
-    [AddCommGroup F] [Module ℝ F] [DecidableEq F]
-    {C : Geometry.SimplicialComplex ℝ E} {f : E → F} (hf : InjOn f C.space)
-    (haff : ∀ s ∈ C.faces, ∃ g : E →ᵃ[ℝ] F, EqOn f g (convexHull ℝ (s : Set E))) :
-    (C.map f hf haff).toPreAbstractSimplicialComplex =
-      C.toPreAbstractSimplicialComplex.map f := by
-  refine SetLike.ext fun τ ↦ ?_
-  change τ ∈ (C.map f hf haff).faces ↔ τ ∈ C.toPreAbstractSimplicialComplex.map f
-  rw [Geometry.SimplicialComplex.mem_map_faces, mem_map_iff]
-  exact exists_congr fun s ↦ and_congr_right fun _ ↦ by
-    rw [← Finset.coe_inj, Finset.coe_image]
-
 private lemma coordExtMap_image_space {ι : Type*}
     (K : PreAbstractSimplicialComplex ι) [DecidablePred fun i : ι ↦ ({i} : Finset ι) ∈ K] {n : ℕ}
     (e : {v : ι // ({v} : Finset ι) ∈ K} ≃ Fin n) :
@@ -677,11 +501,11 @@ private lemma coordExtMap_image_space {ι : Type*}
     funext j
     rw [coordExtMap_apply, Finsupp.single_apply]
     simp only [emb, finiteGeomEmb, hi, ↓reduceDIte]
-    by_cases hj : ({j} : Finset ι) ∈ K <;> by_cases hij : i = j
+    by_cases hj : ({j} : Finset ι) ∈ K <;> by_cases hij : j = i
     · subst hij; simp [hj]
     · simp only [hj, hij, ↓reduceDIte, ↓reduceIte, Pi.single_apply]
       have hne : e ⟨j, hj⟩ ≠ e ⟨i, hi⟩ := fun h ↦
-        hij (congrArg Subtype.val (e.injective h)).symm
+        hij (congrArg Subtype.val (e.injective h))
       simp [hne]
     · exact False.elim (hj (hij ▸ hi))
     · simp [hj, hij]
@@ -715,8 +539,8 @@ private lemma coordExtMap_image_space {ι : Type*}
     dsimp only
     have hcoe : (f : ι → ℝ) = ∑ i ∈ σ, w (emb i) • (Finsupp.single i (1 : ℝ) : ι → ℝ) := by
       funext j
-      simp only [f, Finset.sum_apply', Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        Finsupp.smul_apply]
+      simp only [f, sum_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        smul_apply]
     rw [hcoe, ← hwx]
     have hlin : coordExtMap K e (∑ z ∈ σ.image emb, w z • z) =
         ∑ z ∈ σ.image emb, w z • coordExtMap K e z := by
@@ -737,24 +561,24 @@ private lemma coordExtMap_image_space {ι : Type*}
       have hx_sum : x = ∑ i ∈ f.support, f i • emb i := by
         funext k
         simp only [x, coordResMap_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        by_cases hk : (e.symm k).1 ∈ f.support
-        · rw [Finset.sum_eq_single (e.symm k).1]
-          · have hmem : ({(e.symm k).1} : Finset ι) ∈ K := (e.symm k).2
+        by_cases hk : (e.symm k).val ∈ f.support
+        · rw [Finset.sum_eq_single (e.symm k).val]
+          · have hmem : ({(e.symm k).val} : Finset ι) ∈ K := (e.symm k).property
             simp [emb, finiteGeomEmb, hmem]
           · intro j hj hne
             have hjK : ({j} : Finset ι) ∈ K := singleton_mem_of_mem hf_supp hj
             have hene : k ≠ e ⟨j, hjK⟩ := fun h ↦
-              hne (by have := congrArg (fun m ↦ (e.symm m).1) h; simpa using this.symm)
+              hne (by have := congrArg (fun m ↦ (e.symm m).val) h; simpa using this.symm)
             simp [emb, finiteGeomEmb, hjK, Pi.single_eq_of_ne hene]
           · intro h; exact False.elim (h hk)
-        · have hf0 : f (e.symm k).1 = 0 := Finsupp.notMem_support_iff.mp hk
+        · have hf0 : f (e.symm k).val = 0 := Finsupp.notMem_support_iff.mp hk
           rw [hf0]
           symm
           refine Finset.sum_eq_zero fun j hj ↦ ?_
           have hjK : ({j} : Finset ι) ∈ K := singleton_mem_of_mem hf_supp hj
-          have hne : j ≠ (e.symm k).1 := fun h ↦ hk (h ▸ hj)
+          have hne : j ≠ (e.symm k).val := fun h ↦ hk (h ▸ hj)
           have hene : k ≠ e ⟨j, hjK⟩ := fun h ↦
-            hne (by have := congrArg (fun m ↦ (e.symm m).1) h; simpa using this.symm)
+            hne (by have := congrArg (fun m ↦ (e.symm m).val) h; simpa using this.symm)
           simp [emb, finiteGeomEmb, hjK, Pi.single_eq_of_ne hene]
       rw [hx_sum]
       exact (convex_convexHull ℝ _).sum_mem (fun i _ ↦ hf_std.1 i) hf_std.2.1
@@ -772,7 +596,7 @@ private lemma coordResMap_coordExtMap {ι : Type*}
     coordResMap K e (coordExtMap K e x) = x := by
   funext k
   rw [coordResMap_apply, coordExtMap_apply]
-  simp [(e.symm k).2]
+  simp [(e.symm k).property]
 
 private lemma coordExtMap_coordResMap_of_mem {ι : Type*}
     (K : PreAbstractSimplicialComplex ι) [DecidablePred fun i : ι ↦ ({i} : Finset ι) ∈ K] {n : ℕ}
@@ -781,20 +605,167 @@ private lemma coordExtMap_coordResMap_of_mem {ι : Type*}
   obtain ⟨x, hx, rfl⟩ := (coordExtMap_image_space K e).symm ▸ hy
   rw [coordResMap_coordExtMap]
 
-/-- **Alexander--Newman Edge-Move Theorem**: any two finite simplicial precomplexes with
-piecewise-linearly homeomorphic geometric realizations can be transformed into one another (after
-injective vertex relabelings into a common ambient vertex type of universe `max u v`) by a finite
-sequence of elementary edge subdivisions (`IsEdgeSubdMove`) and valid edge contractions
-(`IsContractibleEdgeMove`).
+private lemma convexHull_image_eq_of_eqOn_affine
+    {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    [DecidableEq F] {s : Finset E} {f : E → F} {A : E →ᵃ[ℝ] F}
+    (hA : EqOn f A (convexHull ℝ (s : Set E))) :
+    convexHull ℝ ((s.image f : Finset F) : Set F) = f '' convexHull ℝ (s : Set E) := by
+  have himg : ((s.image f : Finset F) : Set F) = A '' (s : Set E) := by
+    rw [Finset.coe_image]
+    exact Set.image_congr fun x hx ↦ hA (subset_convexHull ℝ _ hx)
+  rw [himg, ← A.image_convexHull]
+  exact Set.image_congr fun x hx ↦ (hA hx).symm
+
+private noncomputable def mapGeomComplex
+    {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    [DecidableEq F] (K : Geometry.SimplicialComplex ℝ E) (f : E → F)
+    (hf_inj : Set.InjOn f K.space)
+    (hf_aff : ∀ s ∈ K.faces, ∃ A : E →ᵃ[ℝ] F, EqOn f A (convexHull ℝ (s : Set E))) :
+    Geometry.SimplicialComplex ℝ F where
+  toPreAbstractSimplicialComplex := K.toPreAbstractSimplicialComplex.map f
+  indep := by
+    rintro τ ⟨s, hs, rfl⟩
+    obtain ⟨A, hA⟩ := hf_aff s hs
+    have hpre : ∀ y : (s.image f : Set F), ∃ x ∈ s, f x = y.val := fun y ↦
+      Finset.mem_image.mp (Finset.mem_coe.mp y.property)
+    let φ : (s.image f : Set F) ↪ (s : Set E) :=
+      ⟨fun y ↦ ⟨Classical.choose (hpre y), (Classical.choose_spec (hpre y)).1⟩,
+       fun y₁ y₂ h ↦ Subtype.ext <| by
+         have hx : Classical.choose (hpre y₁) = Classical.choose (hpre y₂) :=
+           congrArg Subtype.val h
+         rw [← (Classical.choose_spec (hpre y₁)).2, ← (Classical.choose_spec (hpre y₂)).2, hx]⟩
+    have hφ_f : ∀ y : (s.image f : Set F), f (φ y).val = y.val := fun y ↦
+      (Classical.choose_spec (hpre y)).2
+    have hφ_A : ∀ y : (s.image f : Set F), A (φ y).val = y.val := fun y ↦
+      (hA (subset_convexHull ℝ _ (Finset.mem_coe.mpr (φ y).property))).symm.trans (hφ_f y)
+    have hind : AffineIndependent ℝ (fun y : (s.image f : Set F) ↦ (φ y).val) :=
+      (K.indep hs).comp_embedding φ
+    rw [affineIndependent_iff]
+    intro t w hw0 hwv
+    have hlin : ∑ y ∈ t, w y • y.val = 0 := by
+      simpa [t.weightedVSub_eq_linear_combination hw0] using hwv
+    let wp : ↥(s.image f : Set F) → ℝ := fun y ↦ max (w y) 0
+    let wn : ↥(s.image f : Set F) → ℝ := fun y ↦ max (-w y) 0
+    have hwp_nn : ∀ y, 0 ≤ wp y := fun _ ↦ le_max_right _ _
+    have hwn_nn : ∀ y, 0 ≤ wn y := fun _ ↦ le_max_right _ _
+    have hsub_w : ∀ y, wp y - wn y = w y := fun y ↦ by
+      simp only [wp, wn]
+      rcases le_total 0 (w y) with h | h
+      · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h), sub_zero]
+      · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h), zero_sub, neg_neg]
+    have hS_eq : ∑ y ∈ t, wp y = ∑ y ∈ t, wn y := by
+      have : ∑ y ∈ t, (wp y - wn y) = 0 := by simpa [hsub_w] using hw0
+      rw [Finset.sum_sub_distrib, sub_eq_zero] at this
+      exact this
+    set S := ∑ y ∈ t, wp y
+    have hS_nn : 0 ≤ S := Finset.sum_nonneg fun y _ ↦ hwp_nn y
+    rcases hS_nn.eq_or_lt with hS0 | hSpos
+    · intro y hy
+      have hp0 : wp y = 0 :=
+        (Finset.sum_eq_zero_iff_of_nonneg fun z _ ↦ hwp_nn z).mp hS0.symm y hy
+      have hn0 : wn y = 0 :=
+        (Finset.sum_eq_zero_iff_of_nonneg fun z _ ↦ hwn_nn z).mp (hS_eq.symm.trans hS0.symm) y hy
+      rw [← hsub_w y, hp0, hn0, sub_self]
+    · let pp : E := ∑ y ∈ t, (wp y / S) • (φ y).val
+      let pn : E := ∑ y ∈ t, (wn y / S) • (φ y).val
+      have hpp_mem : pp ∈ convexHull ℝ (s : Set E) :=
+        (convex_convexHull ℝ _).sum_mem
+          (fun y _ ↦ div_nonneg (hwp_nn y) hSpos.le)
+          (by rw [← Finset.sum_div, div_self hSpos.ne'])
+          (fun y _ ↦ subset_convexHull ℝ _ (Finset.mem_coe.mpr (φ y).property))
+      have hpn_mem : pn ∈ convexHull ℝ (s : Set E) :=
+        (convex_convexHull ℝ _).sum_mem
+          (fun y _ ↦ div_nonneg (hwn_nn y) hSpos.le)
+          (by rw [← Finset.sum_div, ← hS_eq, div_self hSpos.ne'])
+          (fun y _ ↦ subset_convexHull ℝ _ (Finset.mem_coe.mpr (φ y).property))
+      have hdiff : pp - pn = ∑ y ∈ t, (w y / S) • (φ y).val := by
+        simp only [pp, pn, ← Finset.sum_sub_distrib, ← sub_smul, ← sub_div, hsub_w]
+      have hA_eq : A pp = A pn := by
+        rw [← sub_eq_zero]
+        have hAv : A pp - A pn = A.linear (pp - pn) := by
+          have := A.map_vadd pn (pp - pn)
+          simp only [vadd_eq_add, sub_add_cancel] at this
+          exact sub_eq_of_eq_add this
+        rw [hAv, hdiff, map_sum]
+        have hA0 : ∀ y : (s.image f : Set F), A.linear (φ y).val = y.val - A 0 := fun y ↦ by
+          have := A.map_vadd (0 : E) (φ y).val
+          simp only [vadd_eq_add, add_zero] at this
+          rw [hφ_A y] at this
+          exact eq_sub_of_add_eq this.symm
+        simp only [map_smul, hA0, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul]
+        have hsum_div : ∑ y ∈ t, w y / S = 0 := by rw [← Finset.sum_div, hw0, zero_div]
+        rw [hsum_div, zero_smul, sub_zero]
+        have : ∑ y ∈ t, (w y / S) • y.val = S⁻¹ • ∑ y ∈ t, w y • y.val := by
+          rw [Finset.smul_sum]
+          refine Finset.sum_congr rfl fun y _ ↦ ?_
+          rw [div_eq_inv_mul, mul_smul]
+        rw [this, hlin, smul_zero]
+      have hpp_eq : pp = pn := hf_inj (K.convexHull_subset_space hs hpp_mem)
+        (K.convexHull_subset_space hs hpn_mem) ((hA hpp_mem).trans (hA_eq.trans (hA hpn_mem).symm))
+      have hsum_x : ∑ y ∈ t, w y • (φ y).val = 0 := by
+        have h0 : ∑ y ∈ t, (w y / S) • (φ y).val = 0 := by rw [← hdiff, hpp_eq, sub_self]
+        have h1 : S • ∑ y ∈ t, (w y / S) • (φ y).val = ∑ y ∈ t, w y • (φ y).val := by
+          rw [Finset.smul_sum]
+          refine Finset.sum_congr rfl fun y _ ↦ ?_
+          rw [smul_smul, mul_div_cancel₀ _ hSpos.ne']
+        rw [← h1, h0, smul_zero]
+      exact (affineIndependent_iff.mp hind) t w hw0
+        (by simpa [t.weightedVSub_eq_linear_combination hw0] using hsum_x)
+  inter_subset_convexHull := by
+    rintro τ₁ τ₂ ⟨s₁, hs₁, rfl⟩ ⟨s₂, hs₂, rfl⟩ y ⟨hy₁, hy₂⟩
+    obtain ⟨A₁, hA₁⟩ := hf_aff s₁ hs₁
+    obtain ⟨A₂, hA₂⟩ := hf_aff s₂ hs₂
+    rw [convexHull_image_eq_of_eqOn_affine hA₁] at hy₁
+    rw [convexHull_image_eq_of_eqOn_affine hA₂] at hy₂
+    obtain ⟨x₁, hx₁, rfl⟩ := hy₁
+    obtain ⟨x₂, hx₂, hx₂eq⟩ := hy₂
+    have hx_eq : x₁ = x₂ :=
+      hf_inj (K.convexHull_subset_space hs₁ hx₁) (K.convexHull_subset_space hs₂ hx₂) hx₂eq.symm
+    have hx_inter : x₁ ∈ convexHull ℝ ((s₁ : Set E) ∩ (s₂ : Set E)) :=
+      K.inter_subset_convexHull hs₁ hs₂ ⟨hx₁, hx_eq ▸ hx₂⟩
+    have hch_sub : convexHull ℝ ((s₁ : Set E) ∩ (s₂ : Set E)) ⊆ convexHull ℝ (s₁ : Set E) :=
+      convexHull_mono Set.inter_subset_left
+    have hy_mem : f x₁ ∈ convexHull ℝ (A₁ '' ((s₁ : Set E) ∩ (s₂ : Set E))) := by
+      rw [← A₁.image_convexHull]
+      exact ⟨x₁, hx_inter, (hA₁ (hch_sub hx_inter)).symm⟩
+    refine convexHull_mono ?_ hy_mem
+    rintro _ ⟨x, ⟨hx₁s, hx₂s⟩, rfl⟩
+    rw [← hA₁ (subset_convexHull ℝ _ hx₁s), Finset.coe_image, Finset.coe_image]
+    exact ⟨⟨x, hx₁s, rfl⟩, ⟨x, hx₂s, rfl⟩⟩
+
+private lemma space_mapGeomComplex
+    {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    [DecidableEq F] (K : Geometry.SimplicialComplex ℝ E) (f : E → F)
+    (hf_inj : Set.InjOn f K.space)
+    (hf_aff : ∀ s ∈ K.faces, ∃ A : E →ᵃ[ℝ] F, EqOn f A (convexHull ℝ (s : Set E))) :
+    (mapGeomComplex K f hf_inj hf_aff).space = f '' K.space := by
+  ext y
+  simp only [Geometry.SimplicialComplex.mem_space_iff, Set.mem_image]
+  constructor
+  · rintro ⟨_, ⟨s, hs, rfl⟩, hy⟩
+    obtain ⟨A, hA⟩ := hf_aff s hs
+    rw [convexHull_image_eq_of_eqOn_affine hA] at hy
+    obtain ⟨x, hx, rfl⟩ := hy
+    exact ⟨x, ⟨s, hs, hx⟩, rfl⟩
+  · rintro ⟨x, ⟨s, hs, hx⟩, rfl⟩
+    obtain ⟨A, hA⟩ := hf_aff s hs
+    refine ⟨s.image f, ⟨s, hs, rfl⟩, ?_⟩
+    rw [convexHull_image_eq_of_eqOn_affine hA]
+    exact ⟨x, hx, rfl⟩
+
+/-- **Finite PL Homeomorphism Implies Intrinsic Stellar Equivalence** (Alexander 1930; Newman
+1931): any two finite simplicial precomplexes with piecewise-linearly homeomorphic geometric
+realizations are intrinsically stellar equivalent after injective vertex relabelings into a common
+infinite ambient vertex type of universe `max u v`.
 
 Proved directly under standard Lean axioms (`{propext, Classical.choice, Quot.sound}`). -/
-theorem exists_edgeMoveReachable_of_plHomeomorphic
+theorem exists_stellarEquivalent_of_plHomeomorphic
     {ι : Type u} {κ : Type v}
     {K : PreAbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex κ}
     (hKfin : K.faces.Finite) (hLfin : L.faces.Finite)
     (hPL : PLHomeomorphic K L) :
-    ∃ (ω : Type (max u v)) (_ : DecidableEq ω) (f : ι ↪ ω) (g : κ ↪ ω),
-      EdgeMoveReachable (K.map f) (L.map g) := by
+    ∃ (ω : Type (max u v)) (_ : DecidableEq ω) (_ : Infinite ω) (f : ι ↪ ω) (g : κ ↪ ω),
+      StellarEquivalent (K.map f) (L.map g) := by
   classical
   -- Step 1: Embed `K` and `L` as finite geometric simplicial complexes in `Fin nK → ℝ` and
   -- `Fin nL → ℝ`.
@@ -868,10 +839,10 @@ theorem exists_edgeMoveReachable_of_plHomeomorphic
   have hK'aff' : ∀ s ∈ K'geom.faces, ∃ A : (Fin nK → ℝ) →ᵃ[ℝ] (Fin nL → ℝ),
       EqOn fV A (convexHull ℝ (s : Set (Fin nK → ℝ))) := fun s hs ↦
     let ⟨A, hA⟩ := hK'aff s hs; ⟨A.toAffineMap, hA⟩
-  let Mgeom := K'geom.map fV hfV_inj' hK'aff'
-  have hMgeom_fin : Mgeom.faces.Finite := Geometry.SimplicialComplex.finite_faces_map hK'fin
+  let Mgeom := mapGeomComplex K'geom fV hfV_inj' hK'aff'
+  have hMgeom_fin : Mgeom.faces.Finite := hK'fin.image _
   have hMspace : Mgeom.space = Lgeom.space := by
-    rw [Geometry.SimplicialComplex.space_map, hK'sub.space_eq, hfV_img]
+    rw [space_mapGeomComplex, hK'sub.space_eq, hfV_img]
   -- Step 4: Chain stellar equivalences inside `ω = (ι ⊕ κ) ⊕ ULift ℕ`.
   let ω := (ι ⊕ κ) ⊕ ULift.{max u v} ℕ
   let f₀ : ι ↪ ω :=
@@ -924,7 +895,7 @@ theorem exists_edgeMoveReachable_of_plHomeomorphic
     exact congrArg ψK' (hfV_vert_inj hch.1 hx hch.2)
   have hMabs : Mgeom.toPreAbstractSimplicialComplex =
       K'geom.toPreAbstractSimplicialComplex.map fV :=
-    toPreAbstract_geomMap hfV_inj' hK'aff'
+    rfl
   have hψM_inj : Set.InjOn ψM
       {y | ({y} : Finset (Fin nL → ℝ)) ∈ Mgeom.toPreAbstractSimplicialComplex} := by
     intro y₁ hy₁ y₂ hy₂ heq
@@ -965,8 +936,25 @@ theorem exists_edgeMoveReachable_of_plHomeomorphic
     PreAbstractSimplicialComplex.map_congr fun k hk ↦
       hπ k ((finite_vertSet_of_finite_faces hLfin).mem_toFinset.mpr hk)
   rw [← hLg₁] at hst_all
-  -- Step 6: Convert stellar equivalence in infinite `ω` into edge moves.
-  obtain ⟨g', hreach⟩ := exists_edgeMoveReachable_of_stellarEquivalent hKfin f₀ g₁ hst_all
+  exact ⟨ω, inferInstance, inferInstance, f₀, g₁, hst_all⟩
+
+/-- **Alexander--Newman Edge-Move Theorem**: any two finite simplicial precomplexes with
+piecewise-linearly homeomorphic geometric realizations can be transformed into one another (after
+injective vertex relabelings into a common ambient vertex type of universe `max u v`) by a finite
+sequence of elementary edge subdivisions (`IsEdgeSubdMove`) and valid edge contractions
+(`IsContractibleEdgeMove`).
+
+Proved directly under standard Lean axioms (`{propext, Classical.choice, Quot.sound}`). -/
+theorem exists_edgeMoveReachable_of_plHomeomorphic
+    {ι : Type u} {κ : Type v}
+    {K : PreAbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex κ}
+    (hKfin : K.faces.Finite) (hLfin : L.faces.Finite)
+    (hPL : PLHomeomorphic K L) :
+    ∃ (ω : Type (max u v)) (_ : DecidableEq ω) (f : ι ↪ ω) (g : κ ↪ ω),
+      EdgeMoveReachable (K.map f) (L.map g) := by
+  obtain ⟨ω, _, _, f₀, g₁, hst⟩ :=
+    exists_stellarEquivalent_of_plHomeomorphic hKfin hLfin hPL
+  obtain ⟨g', hreach⟩ := exists_edgeMoveReachable_of_stellarEquivalent hKfin f₀ g₁ hst
   exact ⟨ω, inferInstance, f₀, g', hreach⟩
 
 end RealizationAndMain

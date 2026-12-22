@@ -42,6 +42,12 @@ Develops two foundational tools for tempered fractional calculus on intervals an
   `MeasureTheory.riemannLiouvilleDerivRightOrder_comp_mul`,
   `MeasureTheory.caputoDerivOrder_comp_mul`, `MeasureTheory.caputoDerivRightOrder_comp_mul`,
   `MeasureTheory.riemannLiouvilleDerivRightInfOrder_comp_mul`: affine scaling laws (`0 < lam`).
+
+## References
+
+* Sheng Chen, Jie Shen, Li-Lian Wang, *Laguerre Functions and Their Applications to Tempered
+  Fractional Differential Equations on Infinite Intervals*, arXiv:1703.04942 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

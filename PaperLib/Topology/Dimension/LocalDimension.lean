@@ -25,6 +25,12 @@ $\mathbb{R}$, $[a, b]$, and $(a, b)$.
   `coveringDim_prod_Icc_le`, `coveringDim_prod_real_le`, `coveringDim_prod_Ioo_le`,
   `coveringDim_real`, `localCoveringDim_real`, `smallInductiveDimension_real`,
   `largeInductiveDimension_real`, `coveringDim_Icc_of_lt`, `coveringDim_Ioo_of_lt`.
+
+## References
+
+* Dmitry Kerner, Rodrigo Mendes, *Fast vanishing cycles on perturbations of complex
+  weighted-homogeneous complete intersection germs*, arXiv:2311.13423 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,14 +345,14 @@ theorem LocallyFinite.exists_open_shrinking_of_hasCoveringDimLT {X : Type*} [Top
   have hBc (N : ℕ) : IsClosed (B N) := (hAc (N + 1)).sdiff isOpen_interior
   let State (N : ℕ) :=
     {W : ℕ → Set X // (∀ r, IsOpen (W r)) ∧ (⋃ r, W r) = univ ∧ ∀ r ≥ N, W r = H r}
-  have hex_step (N : ℕ) (st : State N) : ∃ st' : State (N + 1), (∀ r, st'.1 r ⊆ st.1 r) ∧
-      (∀ y ∈ B N, {r : ℕ | y ∈ st'.1 r}.ncard ≤ m) ∧
-      ∀ y ∉ B N, ∀ r, y ∈ st'.1 r ↔ y ∈ st.1 r := by
+  have hex_step (N : ℕ) (st : State N) : ∃ st' : State (N + 1), (∀ r, st'.val r ⊆ st.val r) ∧
+      (∀ y ∈ B N, {r : ℕ | y ∈ st'.val r}.ncard ≤ m) ∧
+      ∀ y ∉ B N, ∀ r, y ∈ st'.val r ↔ y ∈ st.val r := by
     obtain ⟨W, hWo, hWcov, hWeq⟩ := st
-    let U : Fin (N + 2) → Set X := fun i ↦ if i.1 < N + 1 then W i.1 else ⋃ r ≥ N + 1, H r
+    let U : Fin (N + 2) → Set X := fun i ↦ if i.val < N + 1 then W i.val else ⋃ r ≥ N + 1, H r
     have hUo (i : Fin (N + 2)) : IsOpen (U i) := by
       dsimp only [U]; split_ifs <;>
-        [exact hWo i.1; exact isOpen_iUnion fun r ↦ isOpen_iUnion fun _ ↦ hH_open r]
+        [exact hWo i.val; exact isOpen_iUnion fun r ↦ isOpen_iUnion fun _ ↦ hH_open r]
     have hUcov : (⋃ i, U i) = univ := eq_univ_of_forall fun x ↦ by
       obtain ⟨r, hxr⟩ := mem_iUnion.mp (hWcov ▸ mem_univ x)
       by_cases hr : r < N + 1
@@ -359,8 +365,8 @@ theorem LocallyFinite.exists_open_shrinking_of_hasCoveringDimLT {X : Type*} [Top
     refine ⟨⟨W', fun r ↦ by dsimp only [W']; split_ifs <;> [exact hU'o _; exact hH_open r],
       eq_univ_of_forall fun x ↦ ?_, fun r hr ↦ dite_eq_right (Nat.not_lt.mpr hr)⟩,
       fun r ↦ ?_, fun y hyB ↦ ?_, fun y hyB r ↦ ?_⟩
-    · obtain ⟨i, hxi⟩ := mem_iUnion.mp (hU'cov ▸ mem_univ x); by_cases hi : i.1 < N + 1
-      · exact mem_iUnion.mpr ⟨i.1, by dsimp only [W']; rwa [dite_eq_left hi]⟩
+    · obtain ⟨i, hxi⟩ := mem_iUnion.mp (hU'cov ▸ mem_univ x); by_cases hi : i.val < N + 1
+      · exact mem_iUnion.mpr ⟨i.val, by dsimp only [W']; rwa [dite_eq_left hi]⟩
       · have hxU := hU'U i hxi; dsimp only [U] at hxU; rw [ite_eq_right hi] at hxU
         obtain ⟨r, hrN, hxr⟩ := mem_iUnion₂.mp hxU
         exact mem_iUnion.mpr ⟨r, by dsimp only [W']; rwa [dite_eq_right (Nat.not_lt.mpr hrN)]⟩
@@ -379,21 +385,22 @@ theorem LocallyFinite.exists_open_shrinking_of_hasCoveringDimLT {X : Type*} [Top
       · rw [hWeq r (by omega)]
   choose step hstep using hex_step
   let seq : ∀ N : ℕ, State N := Nat.rec ⟨H, hH_open, hH_cov, fun _ _ ↦ rfl⟩ step
-  have hsub {N M : ℕ} (hNM : N ≤ M) (r : ℕ) : (seq M).1 r ⊆ (seq N).1 r := by
+  have hsub {N M : ℕ} (hNM : N ≤ M) (r : ℕ) : (seq M).val r ⊆ (seq N).val r := by
     induction hNM with | refl => exact Subset.rfl | @step M _ ih => exact ((hstep M _).1 r).trans ih
   have hstab {N M : ℕ} (hNM : N ≤ M) {y : X} (hy : y ∈ interior (A N)) (r : ℕ) :
-      y ∈ (seq M).1 r ↔ y ∈ (seq N).1 r := by
+      y ∈ (seq M).val r ↔ y ∈ (seq N).val r := by
     induction hNM with | refl => rfl | @step M hNM ih =>
       rw [(hstep M _).2.2 y (fun hBM ↦ hBM.2 (interior_mono (hA_mono hNM) hy)) r, ih]
-  let V (r : ℕ) : Set X := ⋂ N : ℕ, (seq N).1 r
-  have hV_eq (r : ℕ) : V r = ⋃ N : ℕ, (seq N).1 r ∩ interior (A N) := Set.ext fun x ↦
+  let V (r : ℕ) : Set X := ⋂ N : ℕ, (seq N).val r
+  have hV_eq (r : ℕ) : V r = ⋃ N : ℕ, (seq N).val r ∩ interior (A N) := Set.ext fun x ↦
     ⟨fun hx ↦ let ⟨N, hxN⟩ := hA_int_cov x; mem_iUnion.mpr ⟨N, mem_iInter.mp hx N, hxN⟩,
      fun hx ↦ mem_iInter.mpr fun M ↦ let ⟨N, hxW, hxA⟩ := mem_iUnion.mp hx
       (le_total N M).elim (fun hNM ↦ (hstab hNM hxA r).mpr hxW) (fun hMN ↦ hsub hMN r hxW)⟩
   refine ⟨V, hLF.subset fun r ↦ iInter_subset _ 0,
-    fun r ↦ hV_eq r ▸ isOpen_iUnion fun N ↦ ((seq N).2.1 r).inter isOpen_interior,
+    fun r ↦ hV_eq r ▸ isOpen_iUnion fun N ↦ ((seq N).property.1 r).inter isOpen_interior,
     fun r ↦ iInter_subset _ 0, eq_univ_of_forall fun x ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨N, hxA⟩ := hA_int_cov x; obtain ⟨r, hxr⟩ := mem_iUnion.mp ((seq N).2.2.1 ▸ mem_univ x)
+  · obtain ⟨N, hxA⟩ := hA_int_cov x; obtain ⟨r, hxr⟩ :=
+      mem_iUnion.mp ((seq N).property.2.1 ▸ mem_univ x)
     exact mem_iUnion.mpr ⟨r, hV_eq r ▸ mem_iUnion.mpr ⟨N, hxr, hxA⟩⟩
   · have hexA : ∃ K : ℕ, x ∈ A K := let ⟨N, hxN⟩ := hA_int_cov x; ⟨N, interior_subset hxN⟩
     have hne0 : Nat.find hexA ≠ 0 := fun h0 ↦ let ⟨r, hxr⟩ := mem_iUnion.mp (hH_cov ▸ mem_univ x)
@@ -401,9 +408,9 @@ theorem LocallyFinite.exists_open_shrinking_of_hasCoveringDimLT {X : Type*} [Top
     let N₀ := Nat.find hexA - 1; have hfind : Nat.find hexA = N₀ + 1 := by omega
     have hxB : x ∈ B N₀ := ⟨hfind ▸ Nat.find_spec hexA,
       fun hxint ↦ Nat.find_min hexA (by omega : N₀ < Nat.find hexA) (interior_subset hxint)⟩
-    exact (Set.ncard_le_ncard (s := {r : ℕ | x ∈ V r}) (t := {r : ℕ | x ∈ (seq (N₀ + 1)).1 r})
+    exact (Set.ncard_le_ncard (s := {r : ℕ | x ∈ V r}) (t := {r : ℕ | x ∈ (seq (N₀ + 1)).val r})
       (fun r hr ↦ mem_iInter.mp hr (N₀ + 1)) ((hLF.point_finite x).subset
-        fun r (hr : x ∈ (seq (N₀ + 1)).1 r) ↦ hsub (Nat.zero_le (N₀ + 1)) r hr)).trans
+        fun r (hr : x ∈ (seq (N₀ + 1)).val r) ↦ hsub (Nat.zero_le (N₀ + 1)) r hr)).trans
       ((hstep N₀ (seq N₀)).2.1 x hxB)
 
 private lemma dyadicTernaryNode_mul_pow {r R M₁ M : ℕ} (q : ℕ) (hM : M₁ ≤ M) (hr : r ≤ R) :
@@ -478,16 +485,16 @@ private lemma closedUnitBrick_overlap {r M q₁ q₂ : ℕ} (hq₂ : q₂ ≤ 2 
 
 /-- At every $t \in \mathbb{R}$, at most two bricks $B_{r, M, q}$ ($q \le 2^M$) contain $t$. -/
 theorem ncard_closedUnitBrick_le_two (r M : ℕ) (t : ℝ) :
-    {q : Fin (2 ^ M + 1) | t ∈ closedUnitBrick r M q.1}.ncard ≤ 2 := by
+    {q : Fin (2 ^ M + 1) | t ∈ closedUnitBrick r M q.val}.ncard ≤ 2 := by
   classical
-  let B : Finset (Fin (2 ^ M + 1)) := Finset.univ.filter fun q ↦ t ∈ closedUnitBrick r M q.1
+  let B : Finset (Fin (2 ^ M + 1)) := Finset.univ.filter fun q ↦ t ∈ closedUnitBrick r M q.val
   rw [Set.ncard_eq_toFinset_card',
-    show {q | t ∈ closedUnitBrick r M q.1}.toFinset = B by ext; simp [B]]
+    show {q | t ∈ closedUnitBrick r M q.val}.toFinset = B by ext; simp [B]]
   by_cases hne : B.Nonempty
   · let q₀ := B.min' hne
-    have hq₀ : t ∈ closedUnitBrick r M q₀.1 := (Finset.mem_filter.mp (B.min'_mem hne)).2
+    have hq₀ : t ∈ closedUnitBrick r M q₀.val := (Finset.mem_filter.mp (B.min'_mem hne)).2
     rw [← Finset.card_image_of_injOn (f := Fin.val) (fun _ _ _ _ h ↦ Fin.ext h)]
-    refine (Finset.card_le_card (t := {q₀.1, q₀.1 + 1}) fun m hm ↦ ?_).trans Finset.card_le_two
+    refine (Finset.card_le_card (t := {q₀.val, q₀.val + 1}) fun m hm ↦ ?_).trans Finset.card_le_two
     obtain ⟨q, hqB, rfl⟩ := Finset.mem_image.mp hm
     rcases lt_or_eq_of_le (Fin.val_le_of_le (B.min'_le q hqB)) with hlt | heq'
     · exact Finset.mem_insert_of_mem (Finset.mem_singleton.mpr
@@ -497,12 +504,12 @@ theorem ncard_closedUnitBrick_le_two (r M : ℕ) (t : ℝ) :
 
 /-- Equality $|\{q \le 2^M \mid t \in B_{r, M, q}\}| = 2$ forces $t = \xi(r, M, p)$. -/
 theorem exists_eq_dyadicTernaryNode_of_ncard_closedUnitBrick_eq_two {r M : ℕ} {t : ℝ}
-    (h : {q : Fin (2 ^ M + 1) | t ∈ closedUnitBrick r M q.1}.ncard = 2) :
+    (h : {q : Fin (2 ^ M + 1) | t ∈ closedUnitBrick r M q.val}.ncard = 2) :
     ∃ p : ℕ, t = dyadicTernaryNode r M p := by
   obtain ⟨q₁, q₂, hq₁, hq₂, hne⟩ := (Set.one_lt_ncard_iff (toFinite _)).mp (by rw [h]; decide)
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt'
-  · exact ⟨q₁.1, (closedUnitBrick_overlap q₂.is_le hlt hq₁ hq₂).2⟩
-  · exact ⟨q₂.1, (closedUnitBrick_overlap q₁.is_le hgt' hq₂ hq₁).2⟩
+  · exact ⟨q₁.val, (closedUnitBrick_overlap q₂.is_le hlt hq₁ hq₂).2⟩
+  · exact ⟨q₂.val, (closedUnitBrick_overlap q₁.is_le hgt' hq₂ hq₁).2⟩
 end DyadicTernaryBricksAndShrinking
 
 section ParacompactIntervalProducts
@@ -516,7 +523,7 @@ private lemma hasCoveringDimLE_prod_unitInterval {X : Type*} [TopologicalSpace X
   have _ : Nonempty J := let ⟨x₀⟩ := hneX; ⟨⟨0, fun _ ↦
     (mem_iUnion.mp (hUcov ▸ mem_univ (x₀, (⟨0, le_rfl, zero_le_one⟩ : I01)))).choose⟩⟩
   let T (M : ℕ) (q : Fin (2 ^ M + 1)) : Set I01 :=
-    {t : I01 | |t.1 - (q.1 : ℝ) / (2 : ℝ) ^ M| < 2 * ((2 : ℝ) ^ M)⁻¹}
+    {t : I01 | |t.val - (q.val : ℝ) / (2 : ℝ) ^ M| < 2 * ((2 : ℝ) ^ M)⁻¹}
   let G (p : J) : Set X :=
     ⋃ (O : Set X) (_ : IsOpen O ∧ ∀ q : Fin (2 ^ p.1 + 1), O ×ˢ T p.1 q ⊆ U (p.2 q)), O
   have hGo (p : J) : IsOpen (G p) := isOpen_iUnion fun _ ↦ isOpen_iUnion fun hO ↦ hO.1
@@ -531,21 +538,21 @@ private lemma hasCoveringDimLE_prod_unitInterval {X : Type*} [TopologicalSpace X
     obtain ⟨F, hFcov⟩ :=
       isCompact_univ.elim_finite_subcover Wt hWt fun t _ ↦ mem_iUnion.mpr ⟨t, htWt t⟩
     obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_univ
-      (c := fun s : F ↦ Wt s.1) (fun s ↦ hWt s.1)
+      (c := fun s : F ↦ Wt s.val) (fun s ↦ hWt s.val)
       (fun t ht ↦ let ⟨y, hyF, hty⟩ := mem_iUnion₂.mp (hFcov ht); mem_iUnion.mpr ⟨⟨y, hyF⟩, hty⟩)
     obtain ⟨M, hM⟩ := exists_nat_gt (2 / δ)
     have hmesh : 2 * ((2 : ℝ) ^ M)⁻¹ < δ := by
       rw [← div_eq_mul_inv, div_lt_iff₀ (by positivity)]; linarith [(div_lt_iff₀ hδ_pos).mp
         (hM.trans (show (M : ℝ) < (2 : ℝ) ^ M by exact_mod_cast Nat.lt_two_pow_self))]
-    have hyq_mem (q : Fin (2 ^ M + 1)) : (q.1 : ℝ) / (2 : ℝ) ^ M ∈ Icc (0 : ℝ) 1 :=
+    have hyq_mem (q : Fin (2 ^ M + 1)) : (q.val : ℝ) / (2 : ℝ) ^ M ∈ Icc (0 : ℝ) 1 :=
       ⟨div_nonneg (Nat.cast_nonneg _) (by positivity),
         (div_le_one (by positivity)).mpr (by exact_mod_cast q.is_le)⟩
     choose s_of hs_ball using
-      fun q : Fin (2 ^ M + 1) ↦ hleb ⟨(q.1 : ℝ) / (2 : ℝ) ^ M, hyq_mem q⟩ (mem_univ _)
-    refine mem_iUnion.mpr ⟨⟨M, fun q ↦ j_of (s_of q).1⟩, mem_iUnion₂.mpr
+      fun q : Fin (2 ^ M + 1) ↦ hleb ⟨(q.val : ℝ) / (2 : ℝ) ^ M, hyq_mem q⟩ (mem_univ _)
+    refine mem_iUnion.mpr ⟨⟨M, fun q ↦ j_of (s_of q).val⟩, mem_iUnion₂.mpr
       ⟨⋂ s ∈ F, Ox s, ⟨isOpen_biInter_finset fun s _ ↦ hOx s, fun q ⟨x, t⟩ ⟨hxO, htT⟩ ↦ ?_⟩,
         mem_iInter₂.mpr fun s _ ↦ hx₀Ox s⟩⟩
-    exact hOWU (s_of q).1 ⟨mem_iInter₂.mp hxO (s_of q).1 (s_of q).2, hs_ball q
+    exact hOWU (s_of q).val ⟨mem_iInter₂.mp hxO (s_of q).val (s_of q).property, hs_ball q
       (Metric.mem_ball.mpr ((show dist t _ < 2 * ((2 : ℝ) ^ M)⁻¹ from htT).trans hmesh))⟩
   obtain ⟨g, hg⟩ := exists_surjective_nat J
   obtain ⟨H, hHo, hHcov, hH_lf, hHG⟩ := precise_refinement (fun r : ℕ ↦ G (g r)) (fun r ↦ hGo _)
@@ -561,9 +568,9 @@ private lemma hasCoveringDimLE_prod_unitInterval {X : Type*} [TopologicalSpace X
   have hEcard (x : X) : {r : ℕ | x ∈ E r}.ncard ≤ n + 1 := (Set.ncard_le_ncard
     (t := {r : ℕ | x ∈ W r}) (fun r hr ↦ hW'cl r hr) (hW_lf.point_finite x)).trans (hWcard x)
   let P (p : Σ r : ℕ, Fin (2 ^ (g r).1 + 1)) : Set (X × I01) :=
-    E p.1 ×ˢ ((Subtype.val : I01 → ℝ) ⁻¹' closedUnitBrick p.1 (g p.1).1 p.2.1)
+    E p.1 ×ˢ ((Subtype.val : I01 → ℝ) ⁻¹' closedUnitBrick p.1 (g p.1).1 p.2.val)
   have hP_closed (p : Σ r : ℕ, Fin (2 ^ (g r).1 + 1)) : IsClosed (P p) :=
-    isClosed_closure.prod ((isClosed_closedUnitBrick _ _ _).preimage continuous_subtype_val)
+    isClosed_closure.prod ((isClosed_closedUnitBrick _ _ _).preimage continuous_subtypeVal)
   have hP_lf : LocallyFinite P := fun ⟨x, _⟩ ↦ let ⟨Ox, hOx_nhds, hOx_fin⟩ := hE_lf x
     ⟨Ox ×ˢ univ, prod_mem_nhds hOx_nhds univ_mem,
       (hOx_fin.biUnion fun r _ ↦ finite_range (Sigma.mk r)).subset fun ⟨r, q⟩
@@ -581,7 +588,7 @@ private lemma hasCoveringDimLE_prod_unitInterval {X : Type*} [TopologicalSpace X
   have hCcov : (⋃ j, C j) = univ := eq_univ_of_forall fun ⟨x, t⟩ ↦ by
     obtain ⟨r, hxE⟩ := mem_iUnion.mp (hEcov ▸ mem_univ x)
     obtain ⟨q₀, hq₀, htB⟩ :=
-      mem_iUnion₂.mp (by rw [biUnion_closedUnitBrick_eq_Icc r (g r).1]; exact t.2)
+      mem_iUnion₂.mp (by rw [biUnion_closedUnitBrick_eq_Icc r (g r).1]; exact t.property)
     exact mem_iUnion.mpr ⟨(g r).2 ⟨q₀, Nat.lt_succ_of_le hq₀⟩,
       mem_iUnion.mpr ⟨⟨r, ⟨q₀, Nat.lt_succ_of_le hq₀⟩⟩, by rw [ite_eq_left rfl]; exact ⟨hxE, htB⟩⟩⟩
   have hCcard : ∀ z : X × I01, {j : Fin k | z ∈ C j}.ncard ≤ n + 2 := fun ⟨x, t⟩ ↦ by
@@ -589,9 +596,10 @@ private lemma hasCoveringDimLE_prod_unitInterval {X : Type*} [TopologicalSpace X
     let A : Finset ℕ := (hE_lf.point_finite x).toFinset
     have hA_card : A.card ≤ n + 1 :=
       (Set.ncard_eq_toFinset_card _ (hE_lf.point_finite x)).symm.trans_le (hEcard x)
-    let B_fin (r : ℕ) := {q : Fin (2 ^ (g r).1 + 1) | t.1 ∈ closedUnitBrick r (g r).1 q.1}.toFinset
+    let B_fin (r : ℕ) :=
+        {q : Fin (2 ^ (g r).1 + 1) | t.val ∈ closedUnitBrick r (g r).1 q.val}.toFinset
     have hB_eq (r : ℕ) : (B_fin r).card =
-        {q : Fin (2 ^ (g r).1 + 1) | t.1 ∈ closedUnitBrick r (g r).1 q.1}.ncard :=
+        {q : Fin (2 ^ (g r).1 + 1) | t.val ∈ closedUnitBrick r (g r).1 q.val}.ncard :=
       (Set.ncard_eq_toFinset_card' _).symm
     have hB_uniq {r₁ r₂ : ℕ} (h1 : 2 ≤ (B_fin r₁).card) (h2 : 2 ≤ (B_fin r₂).card) : r₁ = r₂ := by
       by_contra hne
@@ -628,9 +636,11 @@ private lemma hasCoveringDimLE_prod_unitInterval {X : Type*} [TopologicalSpace X
 private noncomputable def iooHomeomorphReal {a b : ℝ} (hab : a < b) : Ioo a b ≃ₜ ℝ :=
   have hba : 0 < b - a := sub_pos.mpr hab
   ((orderIsoIooNegOneOne ℝ).toHomeomorph.trans ({
-    toFun := fun x ↦ ⟨(b - a) / 2 * x.1 + (a + b) / 2, by nlinarith [x.2.1], by nlinarith [x.2.2]⟩
-    invFun := fun y ↦ ⟨(2 * y.1 - (a + b)) / (b - a),
-      (lt_div_iff₀ hba).mpr (by linarith [y.2.1]), (div_lt_iff₀ hba).mpr (by linarith [y.2.2])⟩
+    toFun := fun x ↦ ⟨(b - a) / 2 * x.val + (a +
+        b) / 2, by nlinarith [x.property.1], by nlinarith [x.property.2]⟩
+    invFun := fun y ↦ ⟨(2 * y.val - (a + b)) / (b - a),
+      (lt_div_iff₀ hba).mpr (by linarith [y.property.1]), (div_lt_iff₀ hba).mpr
+          (by linarith [y.property.2])⟩
     left_inv := fun x ↦ Subtype.ext (by field_simp [hba.ne']; ring)
     right_inv := fun y ↦ Subtype.ext (by field_simp [hba.ne']; ring)
     continuous_toFun := by fun_prop
@@ -652,10 +662,10 @@ theorem HasCoveringDimLE.prod_Icc_of_paracompact {n : ℕ} (hX : HasCoveringDimL
   · exact (((Homeomorph.refl X).prodCongr (iccHomeoI a b hab)).hasCoveringDimLE (n + 1)).mpr
       (hasCoveringDimLE_prod_unitInterval hX)
   · let _ : Unique (Icc a a) :=
-      ⟨⟨⟨a, le_rfl, le_rfl⟩⟩, fun t ↦ Subtype.ext (le_antisymm t.2.2 t.2.1)⟩
+      ⟨⟨⟨a, le_rfl, le_rfl⟩⟩, fun t ↦ Subtype.ext (le_antisymm t.property.2 t.property.1)⟩
     exact ((Homeomorph.prodUnique X (Icc a a)).hasCoveringDimLE (n + 1)).mpr
       (hX.mono (Nat.le_succ n))
-  · have : IsEmpty (Icc a b) := ⟨fun t ↦ not_lt_of_ge (t.2.1.trans t.2.2) hgt⟩
+  · have : IsEmpty (Icc a b) := ⟨fun t ↦ not_lt_of_ge (t.property.1.trans t.property.2) hgt⟩
     exact hasCoveringDimLT_of_isEmpty _ _
 
 /-- **Paracompact real-line product theorem** on paracompact $R_1$ spaces. -/
@@ -682,7 +692,7 @@ theorem HasCoveringDimLE.prod_Ioo_of_paracompact {n : ℕ} (hX : HasCoveringDimL
   rcases lt_or_ge a b with hab | hba
   · exact (((Homeomorph.refl X).prodCongr (iooHomeomorphReal hab)).hasCoveringDimLE (n + 1)).mpr
       hX.prod_real_of_paracompact
-  · have : IsEmpty (Ioo a b) := ⟨fun t ↦ not_lt_of_ge hba (t.2.1.trans t.2.2)⟩
+  · have : IsEmpty (Ioo a b) := ⟨fun t ↦ not_lt_of_ge hba (t.property.1.trans t.property.2)⟩
     exact hasCoveringDimLT_of_isEmpty _ _
 variable (X)
 /-- Closed-interval bound $\dim(X \times [a, b]) \le \dim X + 1$ on paracompact $R_1$ $X$. -/
@@ -752,13 +762,14 @@ theorem hasLargeInductiveDimensionLE_real_one : HasLargeInductiveDimensionLE ℝ
     exact Set.disjoint_left.mp hAB haA (hab ▸ hbB)
   have hzdim : ZeroDimensionalSpace (frontier U) := by
     rw [Metric.zeroDimensionalSpace_iff_forall_pos_exists_isClopen_dist_le]; intro z ε hε
-    obtain ⟨p, hpI, hpnot⟩ := Set.not_subset.mp (hnot_sub (by linarith : z.1 - ε / 2 < z.1))
-    obtain ⟨q, hqI, hqnot⟩ := Set.not_subset.mp (hnot_sub (by linarith : z.1 < z.1 + ε / 2))
+    obtain ⟨p, hpI, hpnot⟩ := Set.not_subset.mp (hnot_sub (by linarith : z.val - ε / 2 < z.val))
+    obtain ⟨q, hqI, hqnot⟩ := Set.not_subset.mp (hnot_sub (by linarith : z.val < z.val + ε / 2))
     have hueq : (Subtype.val : frontier U → ℝ) ⁻¹' Ioo p q = Subtype.val ⁻¹' Icc p q :=
       Set.ext fun w ↦ ⟨fun hw ↦ ⟨hw.1.le, hw.2.le⟩, fun hw ↦
-        ⟨lt_of_le_of_ne hw.1 fun h ↦ hpnot (h ▸ w.2), lt_of_le_of_ne hw.2 fun h ↦ hqnot (h ▸ w.2)⟩⟩
-    refine ⟨Subtype.val ⁻¹' Ioo p q, ⟨hueq ▸ isClosed_Icc.preimage continuous_subtype_val,
-      isOpen_Ioo.preimage continuous_subtype_val⟩, ⟨hpI.2, hqI.1⟩, fun x hx y hy ↦ ?_⟩
+        ⟨lt_of_le_of_ne hw.1 fun h ↦ hpnot (h ▸ w.property), lt_of_le_of_ne hw.2 fun h ↦ hqnot
+            (h ▸ w.property)⟩⟩
+    refine ⟨Subtype.val ⁻¹' Ioo p q, ⟨hueq ▸ isClosed_Icc.preimage continuous_subtypeVal,
+      isOpen_Ioo.preimage continuous_subtypeVal⟩, ⟨hpI.2, hqI.1⟩, fun x hx y hy ↦ ?_⟩
     exact abs_le.mpr ⟨by linarith [hx.1, hy.2, hpI.1, hqI.2],
       by linarith [hx.2, hy.1, hpI.1, hqI.2]⟩
   exact largeInductiveDimension_le_iff.mp

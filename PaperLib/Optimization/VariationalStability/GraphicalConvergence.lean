@@ -41,14 +41,14 @@ separable inner recovery of generalized-equation solution sets.
   `VariationalAnalysis.TendstoGraphical.exists_tendsto_zero_subset_seqSetLiminf`,
   `VariationalAnalysis.TendstoGraphical.exists_tendsto_zero_tendstoPK`: set-valued graphs,
   graphical convergence, and generalized-equation solution set stability and recovery.
-- `TopologicalSpace.exists_tendstoPK_real_witness`,
-  `TopologicalSpace.exists_not_tendstoPK_real_witness`,
-  `VariationalAnalysis.exists_tendstoGraphical_real_witness`,
-  `VariationalAnalysis.exists_not_tendstoGraphical_real_witness`: positive and negative witnesses
-  on `ℝ`.
+
+## References
+
+* Johannes O. Royset, *Consistent approximations in composite optimization*, arXiv:2201.05250
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -64,8 +64,9 @@ private lemma exists_seq_mem_subset_closure_range
     ∃ xSeq : ℕ → X, (∀ j, xSeq j ∈ Z) ∧ Z ⊆ closure (range xSeq) := by
   have _ : Nonempty ↥Z := hZ.to_subtype
   obtain ⟨u, hu_dense⟩ := TopologicalSpace.exists_dense_seq ↥Z
-  refine ⟨fun j ↦ (u j : X), fun j ↦ (u j).2, fun z hz ↦ mem_closure_iff_nhds.2 fun U hU ↦ ?_⟩
-  obtain ⟨j, hj⟩ := hu_dense.mem_nhds (continuous_subtype_val.tendsto ⟨z, hz⟩ hU)
+  refine ⟨fun j ↦ (u j : X), fun j ↦ (u j).property,
+    fun z hz ↦ mem_closure_iff_nhds.2 fun U hU ↦ ?_⟩
+  obtain ⟨j, hj⟩ := hu_dense.mem_nhds (continuous_subtypeVal.tendsto ⟨z, hz⟩ hU)
   exact ⟨(u j : X), hj, mem_range_self j⟩
 
 private lemma exists_tendsto_zero_eventually_ge_and_le
@@ -118,7 +119,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- Painlevé–Kuratowski sequential convergence of a sequence of subsets `S : ℕ → Set X` to
 `C : Set X`, requiring `seqSetLimsup S ⊆ C` and `C ⊆ seqSetLiminf S`. -/
-def TendstoPK (S : ℕ → Set X) (C : Set X) : Prop :=
+@[expose] def TendstoPK (S : ℕ → Set X) (C : Set X) : Prop :=
   seqSetLimsup S ⊆ C ∧ C ⊆ seqSetLiminf S
 
 /-- Definitional equality for `TopologicalSpace.TendstoPK`. -/
@@ -277,9 +278,9 @@ end FirstCountable
 
 section Witnesses
 
-/-- Positive non-constant witness on `ℝ`: the singleton sequence `{1 / (n + 1)}` converges in the
-Painlevé–Kuratowski sense to `{0}`. -/
-theorem exists_tendstoPK_real_witness :
+-- Positive non-constant witness on `ℝ`: the singleton sequence `{1 / (n + 1)}` converges in the
+-- Painlevé–Kuratowski sense to `{0}`.
+example :
     ∃ (S : ℕ → Set ℝ) (C : Set ℝ), TendstoPK S C ∧ S 0 ≠ C ∧ C.Nonempty := by
   let S : ℕ → Set ℝ := fun n ↦ {1 / ((n : ℝ) + 1)}
   refine ⟨S, {0}, ?_, ?_, singleton_nonempty 0⟩
@@ -299,10 +300,10 @@ theorem exists_tendstoPK_real_witness :
     have hmem : (1 : ℝ) ∈ ({0} : Set ℝ) := heq ▸ h1
     exact one_ne_zero (mem_singleton_iff.1 hmem)
 
-/-- Negative witness on `ℝ`: the alternating sequence `{0}, {1}, {0}, ...` admits no
-Painlevé–Kuratowski limit, and the open interval `Ioo 0 1` fails to be the limit of its constant
-sequence. -/
-theorem exists_not_tendstoPK_real_witness :
+-- Negative witness on `ℝ`: the alternating sequence `{0}, {1}, {0}, ...` admits no
+-- Painlevé–Kuratowski limit, and the open interval `Ioo 0 1` fails to be the limit of its constant
+-- sequence.
+example :
     (∃ S : ℕ → Set ℝ, ∀ C : Set ℝ, ¬ TendstoPK S C) ∧
       ¬ TendstoPK (fun _ ↦ Set.Ioo (0 : ℝ) 1) (Set.Ioo 0 1) := by
   refine ⟨⟨fun n ↦ if Even n then {0} else {1}, fun C hC ↦ ?_⟩, fun hIoo ↦ ?_⟩
@@ -604,7 +605,7 @@ section GraphDefs
 variable {X Y : Type*}
 
 /-- The graph `{p : X × Y | p.2 ∈ S p.1}` of a set-valued mapping `S : X → Set Y`. -/
-def setValuedGraph (S : X → Set Y) : Set (X × Y) := {p | p.2 ∈ S p.1}
+@[expose] def setValuedGraph (S : X → Set Y) : Set (X × Y) := {p | p.2 ∈ S p.1}
 
 /-- Definitional equality for `VariationalAnalysis.setValuedGraph`. -/
 theorem setValuedGraph_def (S : X → Set Y) : setValuedGraph S = {p | p.2 ∈ S p.1} := rfl
@@ -631,7 +632,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- Graphical convergence of a sequence of set-valued mappings `S : ℕ → X → Set Y` to
 `T : X → Set Y`, defined as Painlevé–Kuratowski convergence of their graphs in `X × Y`. -/
-def TendstoGraphical (S : ℕ → X → Set Y) (T : X → Set Y) : Prop :=
+@[expose] def TendstoGraphical (S : ℕ → X → Set Y) (T : X → Set Y) : Prop :=
   TopologicalSpace.TendstoPK (fun n ↦ setValuedGraph (S n)) (setValuedGraph T)
 
 /-- Definitional equality for `VariationalAnalysis.TendstoGraphical`. -/
@@ -786,9 +787,9 @@ end NormedSolutionStability
 
 section Witnesses
 
-/-- Positive non-constant witness on `ℝ → Set ℝ`: the shifted diagonal mappings
-`S n x = {x - 1 / (n + 1)}` converge graphically to `T x = {x}`, with `{x | 0 ∈ T x} = {0}`. -/
-theorem exists_tendstoGraphical_real_witness :
+-- Positive non-constant witness on `ℝ → Set ℝ`: the shifted diagonal mappings
+-- `S n x = {x - 1 / (n + 1)}` converge graphically to `T x = {x}`, with `{x | 0 ∈ T x} = {0}`.
+example :
     ∃ (S : ℕ → ℝ → Set ℝ) (T : ℝ → Set ℝ),
       TendstoGraphical S T ∧ S 0 ≠ T ∧ {x | (0 : ℝ) ∈ T x} = {0} := by
   let S : ℕ → ℝ → Set ℝ := fun n x ↦ {x - 1 / ((n : ℝ) + 1)}
@@ -817,10 +818,10 @@ theorem exists_tendstoGraphical_real_witness :
     simp only [S, mem_singleton_iff] at hmem; norm_num at hmem
   · ext x; simp [T, eq_comm]
 
-/-- Negative witness on `ℝ → Set ℝ`: the alternating constant correspondences `{0}` and `{1}` fail
-to converge graphically to any correspondence, and the open-interval constant correspondence fails
-to converge graphically to itself. -/
-theorem exists_not_tendstoGraphical_real_witness :
+-- Negative witness on `ℝ → Set ℝ`: the alternating constant correspondences `{0}` and `{1}` fail
+-- to converge graphically to any correspondence, and the open-interval constant correspondence
+-- fails to converge graphically to itself.
+example :
     (∃ S : ℕ → ℝ → Set ℝ, ∀ T : ℝ → Set ℝ, ¬ TendstoGraphical S T) ∧
       ¬ TendstoGraphical (fun _ (_ : ℝ) ↦ Set.Ioo (0 : ℝ) 1) (fun _ ↦ Set.Ioo (0 : ℝ) 1) := by
   refine ⟨⟨fun n _ ↦ if Even n then {0} else {1}, fun T hT ↦ ?_⟩, fun hIoo ↦ ?_⟩

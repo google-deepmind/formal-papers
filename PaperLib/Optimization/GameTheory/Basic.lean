@@ -603,16 +603,16 @@ private lemma continuousOn_sSup_image {α γ : Type*} [TopologicalSpace α] [Top
     ContinuousOn (fun x ↦ sSup ((fun y ↦ F (x, y)) '' t)) s := by
   rw [continuousOn_iff_continuous_domRestrict]
   have : CompactSpace ↥t := isCompact_iff_compactSpace.mp ht_comp
-  let f : ↥s × ↥t → ℝ := fun q ↦ F (q.1.1, q.2.1)
+  let f : ↥s × ↥t → ℝ := fun q ↦ F (q.1.val, q.2.val)
   have hf_cont : Continuous f := by
-    have hmap : Continuous (fun q : ↥s × ↥t ↦ (q.1.1, q.2.1)) :=
-      (continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd)
-    exact hF.comp_continuous hmap fun q ↦ ⟨q.1.2, q.2.2⟩
-  have hslice_bdd : ∀ q : ↥s, BddAbove ((fun y ↦ F (q.1, y)) '' t) := by
+    have hmap : Continuous (fun q : ↥s × ↥t ↦ (q.1.val, q.2.val)) :=
+      (continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd)
+    exact hF.comp_continuous hmap fun q ↦ ⟨q.1.property, q.2.property⟩
+  have hslice_bdd : ∀ q : ↥s, BddAbove ((fun y ↦ F (q.val, y)) '' t) := by
     intro q
     refine (ht_comp.image_of_continuousOn ?_).bddAbove
-    exact hF.comp (continuous_const.prodMk continuous_id).continuousOn fun y hy ↦ ⟨q.2, hy⟩
+    exact hF.comp (continuous_const.prodMk continuous_id).continuousOn fun y hy ↦ ⟨q.property, hy⟩
   rw [continuous_iff_continuousAt]
   intro q₀
   rw [ContinuousAt, Metric.tendsto_nhds]
@@ -632,22 +632,24 @@ private lemma continuousOn_sSup_image {α γ : Type*} [TopologicalSpace α] [Top
   filter_upwards [hV_open.mem_nhds (hq₀V (Set.mem_singleton q₀))] with q hq
   simp only [Set.domRestrict_apply]
   rw [Real.dist_eq]
-  have h_le1 : sSup ((fun y ↦ F (q.1, y)) '' t) ≤ sSup ((fun y ↦ F (q₀.1, y)) '' t) + ε / 2 := by
+  have h_le1 : sSup ((fun y ↦ F (q.val, y)) '' t) ≤
+    sSup ((fun y ↦ F (q₀.val, y)) '' t) + ε / 2 := by
     refine csSup_le (ht_ne.image _) ?_
     rintro _ ⟨y, hy, rfl⟩
     have habs : (q, (⟨y, hy⟩ : ↥t)) ∈ U := hVW ⟨hq, hW_univ (Set.mem_univ (⟨y, hy⟩ : ↥t))⟩
     simp only [U, f, Set.mem_ofPred_eq] at habs
-    have h1 : F (q.1, y) ≤ F (q₀.1, y) + ε / 2 := by linarith [(abs_lt.mp habs).2]
-    have h2 : F (q₀.1, y) ≤ sSup ((fun z ↦ F (q₀.1, z)) '' t) :=
+    have h1 : F (q.val, y) ≤ F (q₀.val, y) + ε / 2 := by linarith [(abs_lt.mp habs).2]
+    have h2 : F (q₀.val, y) ≤ sSup ((fun z ↦ F (q₀.val, z)) '' t) :=
       le_csSup (hslice_bdd q₀) (Set.mem_image_of_mem _ hy)
     linarith
-  have h_le2 : sSup ((fun y ↦ F (q₀.1, y)) '' t) ≤ sSup ((fun y ↦ F (q.1, y)) '' t) + ε / 2 := by
+  have h_le2 : sSup ((fun y ↦ F (q₀.val, y)) '' t) ≤
+    sSup ((fun y ↦ F (q.val, y)) '' t) + ε / 2 := by
     refine csSup_le (ht_ne.image _) ?_
     rintro _ ⟨y, hy, rfl⟩
     have habs : (q, (⟨y, hy⟩ : ↥t)) ∈ U := hVW ⟨hq, hW_univ (Set.mem_univ (⟨y, hy⟩ : ↥t))⟩
     simp only [U, f, Set.mem_ofPred_eq] at habs
-    have h1 : F (q₀.1, y) ≤ F (q.1, y) + ε / 2 := by linarith [(abs_lt.mp habs).1]
-    have h2 : F (q.1, y) ≤ sSup ((fun z ↦ F (q.1, z)) '' t) :=
+    have h1 : F (q₀.val, y) ≤ F (q.val, y) + ε / 2 := by linarith [(abs_lt.mp habs).1]
+    have h2 : F (q.val, y) ≤ sSup ((fun z ↦ F (q.val, z)) '' t) :=
       le_csSup (hslice_bdd q) (Set.mem_image_of_mem _ hy)
     linarith
   rw [abs_lt]
@@ -751,7 +753,7 @@ theorem isCompact_setOf_isNashEquilibriumOn [Finite ι] [DecidableEq ι]
       · rintro ⟨⟨x, hxK⟩, hx0, rfl⟩
         exact (isNashEquilibriumOn_iff_nikaidoIsodaRegretOn_eq_zero hxK (hboun x hxK)).mpr hx0
     rw [heq]
-    exact hZ_comp.image continuous_subtype_val
+    exact hZ_comp.image continuous_subtypeVal
   · have hemp : {x : ∀ i, X i | IsNashEquilibriumOn S u x} = ∅ := by
       refine Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ hne ?_
       exact fun i ↦ ⟨x i, hx.mem i⟩

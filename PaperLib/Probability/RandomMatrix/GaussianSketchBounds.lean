@@ -76,6 +76,11 @@ the top `k` and bottom `r` row blocks of `Ω ~ stdGaussianMatrix (k + r) (k + p)
   `TauCeti.Probability.integral_opNorm_mul_mul_pinv_sq_splitRows_le`,
   `TauCeti.Probability.measureReal_opNorm_mul_mul_pinv_splitRows_gt_le`.
 * `TauCeti.Probability.exists_gaussianSketchBounds_witness_finOne`.
+
+## References
+
+* Maya Ramchandran, Rajarshi Mukherjee, *On Ensembling vs Merging: Least Squares and Random
+  Forests under Covariate Shift*, arXiv:2106.02589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

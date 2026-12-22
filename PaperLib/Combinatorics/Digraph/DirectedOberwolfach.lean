@@ -56,6 +56,11 @@ Oberwolfach characterizations:
     theorem.
   - `Digraph.directedOberwolfach_even_or_odd_iff`: combined even-cycle and odd-order uniform
     directed Oberwolfach characterization.
+
+## References
+
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,22 +318,22 @@ theorem HasCycleFactorization.toDigraph_hasDirectedCycleFactorization {V : Type*
   classical
   rcases hasCycleFactorization_iff.mp h with ⟨hm, hH⟩
   rcases hasHFactorization_iff.mp hH with ⟨S, hSne, hSdisj, hSsup, hSfac⟩
-  have hbase : G.toDigraph.IsArcDecomposition (fun x : S ↦ x.1.toDigraph) := by
+  have hbase : G.toDigraph.IsArcDecomposition (fun x : S ↦ x.val.toDigraph) := by
     refine Digraph.isArcDecomposition_iff.mpr ⟨fun x y hxy ↦ ?_, ?_⟩
-    · have hne : x.1 ≠ y.1 := Subtype.coe_ne_coe.mpr hxy
-      have hbot : x.1 ⊓ y.1 = ⊥ := (hSdisj x.2 y.2 hne).eq_bot
+    · have hne : x.val ≠ y.val := Subtype.coe_ne_coe.mpr hxy
+      have hbot : x.val ⊓ y.val = ⊥ := (hSdisj x.property y.property hne).eq_bot
       dsimp only
       rw [disjoint_iff, ← SimpleGraph.toDigraph_inf, hbot, SimpleGraph.toDigraph_bot]
     · ext u v
       simp [Digraph.iSup_adj, ← hSsup, SimpleGraph.sSup_adj]
   have hex : ∀ x : S, ∃ F₁ F₂ : Digraph V,
-      x.1.toDigraph.IsArcDecomposition (Bool.rec F₁ F₂) ∧
+      x.val.toDigraph.IsArcDecomposition (Bool.rec F₁ F₂) ∧
         G.toDigraph.IsDirectedCycleFactor m F₁ ∧ G.toDigraph.IsDirectedCycleFactor m F₂ :=
-    fun x ↦ (isCycleFactor_iff.mpr ⟨hm, hSfac x.1 x.2⟩).exists_two_isDirectedCycleFactor
+    fun x ↦ (isCycleFactor_iff.mpr ⟨hm, hSfac x.val x.property⟩).exists_two_isDirectedCycleFactor
   let F₁ : S → Digraph V := fun x ↦ (hex x).choose
   let F₂ : S → Digraph V := fun x ↦ (hex x).choose_spec.choose
   have hspec : ∀ x : S,
-      x.1.toDigraph.IsArcDecomposition (Bool.rec (F₁ x) (F₂ x)) ∧
+      x.val.toDigraph.IsArcDecomposition (Bool.rec (F₁ x) (F₂ x)) ∧
         G.toDigraph.IsDirectedCycleFactor m (F₁ x) ∧
         G.toDigraph.IsDirectedCycleFactor m (F₂ x) :=
     fun x ↦ (hex x).choose_spec.choose_spec
@@ -543,8 +548,8 @@ private theorem hasDirectedCycleFactorization_even_ge_eight
           rcases hPiso S hSP with ⟨φ⟩
           refine ⟨{
             toEquiv := {
-              toFun := fun u ↦ (φ ⟨u.1.1, u.2.1⟩, u.1.2)
-              invFun := fun p ↦ ⟨((φ.symm p.1).1, p.2), ⟨(φ.symm p.1).2, trivial⟩⟩
+              toFun := fun u ↦ (φ ⟨u.val.1, u.property.1⟩, u.val.2)
+              invFun := fun p ↦ ⟨((φ.symm p.1).val, p.2), ⟨(φ.symm p.1).property, trivial⟩⟩
               left_inv := fun ⟨⟨x, y⟩, ⟨hx, _⟩⟩ ↦ by
                 apply Subtype.ext
                 exact Prod.ext (congrArg Subtype.val (φ.symm_apply_apply ⟨x, hx⟩)) rfl

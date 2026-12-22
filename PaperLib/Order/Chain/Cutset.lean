@@ -58,6 +58,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Canadian Journal of Mathematics 38 (1986), doi:10.4153/cjm-1986-031-3.
 * P. A. Grillet, *Maximal chains and antichains*, Fundamenta Mathematicae 65 (1969), 157–167,
   doi:10.4064/fm-65-2-157-167.
+* John Ginsburg, Bill Sands, *Cutsets in ${\mathcal P}(X)$*, arXiv:2508.10221 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -382,7 +384,7 @@ theorem not_denselyOrdered_of_isMaxChain [Nonempty α] {M : Set (Set α)}
   have hab : a < b := Subtype.mk_lt_mk.mpr (maxChainPred_ssubset_maxChainAtom hM x)
   obtain ⟨c, hac, hcb⟩ := exists_between hab
   exact not_exists_mem_ssubset_between_maxChainPred_maxChainAtom M x
-    ⟨c.1, c.2, Subtype.mk_lt_mk.mp hac, Subtype.mk_lt_mk.mp hcb⟩
+    ⟨c.val, c.property, Subtype.mk_lt_mk.mp hac, Subtype.mk_lt_mk.mp hcb⟩
 
 end MaxChainAtom
 

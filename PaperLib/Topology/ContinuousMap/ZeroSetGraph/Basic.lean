@@ -58,6 +58,11 @@ real-valued functions:
   `ContinuousMap.isPrimeClique_primeCliqueOfMaximal`.
 - `ContinuousMap.closedNeighborSet_zeroSetGraph_subset_iff`,
   `ContinuousMap.zeroSet_subset_iff_of_zeroSetGraph_iso`.
+
+## References
+
+* Soumi Basu, Bedanta Bose, *Zero-Set Intersection Graph On C+(X)*, arXiv:2407.08235 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,12 +253,12 @@ def zeroSetGraphZero [Nonempty X] : {f : C(X, ℝ) // ¬ IsUnit f} :=
 
 /-- The underlying function of `zeroSetGraphZero X` is `0`. -/
 @[simp, grind =]
-theorem val_zeroSetGraphZero [Nonempty X] : (zeroSetGraphZero X).1 = 0 := rfl
+theorem val_zeroSetGraphZero [Nonempty X] : (zeroSetGraphZero X).val = 0 := rfl
 
 /-- The nonunit vertex type of $C(X, \mathbb{R})$ is empty iff $X$ is empty. -/
 theorem isEmpty_nonunit_real_iff : IsEmpty {f : C(X, ℝ) // ¬ IsUnit f} ↔ IsEmpty X := by
   refine ⟨fun h ↦ not_nonempty_iff.mp fun _ ↦ h.false (zeroSetGraphZero X), fun _ ↦ ⟨fun u ↦ ?_⟩⟩
-  exact u.2 ((isUnit_iff_zeroSet_eq_empty u.1).mpr (Set.eq_empty_of_isEmpty _))
+  exact u.property ((isUnit_iff_zeroSet_eq_empty u.val).mpr (Set.eq_empty_of_isEmpty _))
 
 /-- The nonunit vertex type of $C(X, \mathbb{R})$ is nonempty iff $X$ is nonempty. -/
 theorem nonempty_nonunit_real_iff : Nonempty {f : C(X, ℝ) // ¬ IsUnit f} ↔ Nonempty X := by
@@ -264,10 +269,10 @@ is also a subsingleton. -/
 theorem subsingleton_nonunit_real_of_subsingleton [Subsingleton X] :
     Subsingleton {f : C(X, ℝ) // ¬ IsUnit f} := by
   refine ⟨fun u v ↦ Subtype.ext (ContinuousMap.ext fun x ↦ ?_)⟩
-  have hu := Set.nonempty_iff_ne_empty.mpr
-    (mt (isUnit_iff_zeroSet_eq_empty u.1).mpr u.2)
-  have hv := Set.nonempty_iff_ne_empty.mpr
-    (mt (isUnit_iff_zeroSet_eq_empty v.1).mpr v.2)
+  have hu := Set.ne_empty_iff_nonempty.mp
+    (mt (isUnit_iff_zeroSet_eq_empty u.val).mpr u.property)
+  have hv := Set.ne_empty_iff_nonempty.mp
+    (mt (isUnit_iff_zeroSet_eq_empty v.val).mpr v.property)
   obtain ⟨xu, hxu⟩ := hu
   obtain ⟨xv, hxv⟩ := hv
   rw [Subsingleton.elim x xu, mem_zeroSet_iff.mp hxu, Subsingleton.elim xu xv,
@@ -283,7 +288,7 @@ theorem nontrivial_nonunit_real_iff [T35Space X] :
   obtain ⟨φ, hφc, hφ1, hφ2⟩ :=
     CompletelyRegularSpace.completely_regular x₁ {x₂} isClosed_singleton
       (fun hmem ↦ hne (Set.mem_singleton_iff.mp hmem))
-  let f : C(X, ℝ) := ⟨fun x ↦ (φ x : ℝ), continuous_subtype_val.comp hφc⟩
+  let f : C(X, ℝ) := ⟨fun x ↦ (φ x : ℝ), continuous_subtypeVal.comp hφc⟩
   have hf_nu : ¬ IsUnit f := by
     rw [isUnit_iff_zeroSet_eq_empty]
     intro he
@@ -309,19 +314,19 @@ variable (X) in
 $C(X, \mathbb{R})$, where distinct vertices $u \neq v$ are adjacent iff $Z(u) \cap Z(v) \neq
 \emptyset$. -/
 def zeroSetGraph : SimpleGraph {f : C(X, ℝ) // ¬ IsUnit f} where
-  Adj u v := u ≠ v ∧ (u.1.zeroSet ∩ v.1.zeroSet).Nonempty
+  Adj u v := u ≠ v ∧ (u.val.zeroSet ∩ v.val.zeroSet).Nonempty
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, Set.inter_comm _ _ ▸ h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `ContinuousMap.zeroSetGraph`. -/
 lemma zeroSetGraph_def (u v : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    (zeroSetGraph X).Adj u v = (u ≠ v ∧ (u.1.zeroSet ∩ v.1.zeroSet).Nonempty) :=
+    (zeroSetGraph X).Adj u v = (u ≠ v ∧ (u.val.zeroSet ∩ v.val.zeroSet).Nonempty) :=
   rfl
 
 /-- Adjacency characterization in `ContinuousMap.zeroSetGraph`. -/
 @[simp, grind =]
 theorem zeroSetGraph_adj (u v : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    (zeroSetGraph X).Adj u v ↔ u ≠ v ∧ (u.1.zeroSet ∩ v.1.zeroSet).Nonempty :=
+    (zeroSetGraph X).Adj u v ↔ u ≠ v ∧ (u.val.zeroSet ∩ v.val.zeroSet).Nonempty :=
   Iff.rfl
 
 variable (X) in
@@ -329,34 +334,36 @@ variable (X) in
 $C(X, \mathbb{R}_{\ge 0})$, where distinct vertices $u \neq v$ are adjacent iff
 $Z_+(u) \cap Z_+(v) \neq \emptyset$. -/
 def nnrealZeroSetGraph : SimpleGraph {f : C(X, ℝ≥0) // ¬ IsUnit f} where
-  Adj u v := u ≠ v ∧ (u.1.nnrealZeroSet ∩ v.1.nnrealZeroSet).Nonempty
+  Adj u v := u ≠ v ∧ (u.val.nnrealZeroSet ∩ v.val.nnrealZeroSet).Nonempty
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, Set.inter_comm _ _ ▸ h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `ContinuousMap.nnrealZeroSetGraph`. -/
 lemma nnrealZeroSetGraph_def (u v : {f : C(X, ℝ≥0) // ¬ IsUnit f}) :
-    (nnrealZeroSetGraph X).Adj u v = (u ≠ v ∧ (u.1.nnrealZeroSet ∩ v.1.nnrealZeroSet).Nonempty) :=
+    (nnrealZeroSetGraph X).Adj u v = (u ≠ v ∧
+        (u.val.nnrealZeroSet ∩ v.val.nnrealZeroSet).Nonempty) :=
   rfl
 
 /-- Adjacency characterization in `ContinuousMap.nnrealZeroSetGraph`. -/
 @[simp, grind =]
 theorem nnrealZeroSetGraph_adj (u v : {f : C(X, ℝ≥0) // ¬ IsUnit f}) :
-    (nnrealZeroSetGraph X).Adj u v ↔ u ≠ v ∧ (u.1.nnrealZeroSet ∩ v.1.nnrealZeroSet).Nonempty :=
+    (nnrealZeroSetGraph X).Adj u v ↔ u ≠ v ∧ (u.val.nnrealZeroSet ∩ v.val.nnrealZeroSet).Nonempty :=
   Iff.rfl
 
 variable (X) in
 /-- The canonical induced graph embedding $\Gamma(C_+(X)) \hookrightarrow_{\mathrm{g}}
 \Gamma(C(X))$ induced by the inclusion `ContinuousMap.nnrealToRealHom`. -/
 def nnrealToRealGraphEmb : nnrealZeroSetGraph X ↪g zeroSetGraph X where
-  toFun u := ⟨nnrealToRealHom u.1, fun h ↦ u.2 ((isUnit_nnrealToRealHom_iff u.1).mp h)⟩
+  toFun u := ⟨nnrealToRealHom u.val, fun h ↦ u.property ((isUnit_nnrealToRealHom_iff u.val).mp h)⟩
   inj' u v h := Subtype.ext (nnrealToRealHom_injective (congrArg Subtype.val h))
   map_rel_iff' {u v} := by
     rw [zeroSetGraph_adj, nnrealZeroSetGraph_adj]
-    change (⟨nnrealToRealHom u.1,
-        fun h ↦ u.2 ((isUnit_nnrealToRealHom_iff u.1).mp h)⟩ : {f : C(X, ℝ) // ¬ IsUnit f}) ≠
-        ⟨nnrealToRealHom v.1, fun h ↦ v.2 ((isUnit_nnrealToRealHom_iff v.1).mp h)⟩ ∧
-        ((nnrealToRealHom u.1).zeroSet ∩ (nnrealToRealHom v.1).zeroSet).Nonempty ↔
-      u ≠ v ∧ (u.1.nnrealZeroSet ∩ v.1.nnrealZeroSet).Nonempty
+    change (⟨nnrealToRealHom u.val,
+        fun h ↦ u.property ((isUnit_nnrealToRealHom_iff u.val).mp h)⟩ : {f : C(X, ℝ) // ¬ IsUnit
+            f}) ≠
+        ⟨nnrealToRealHom v.val, fun h ↦ v.property ((isUnit_nnrealToRealHom_iff v.val).mp h)⟩ ∧
+        ((nnrealToRealHom u.val).zeroSet ∩ (nnrealToRealHom v.val).zeroSet).Nonempty ↔
+      u ≠ v ∧ (u.val.nnrealZeroSet ∩ v.val.nnrealZeroSet).Nonempty
     rw [zeroSet_nnrealToRealHom, zeroSet_nnrealToRealHom]
     refine and_congr_left' (not_congr ?_)
     exact ⟨fun h ↦ Subtype.ext (nnrealToRealHom_injective (congrArg Subtype.val h)),
@@ -365,7 +372,7 @@ def nnrealToRealGraphEmb : nnrealZeroSetGraph X ↪g zeroSetGraph X where
 /-- Evaluation of `ContinuousMap.nnrealToRealGraphEmb`. -/
 @[simp, grind =]
 theorem nnrealToRealGraphEmb_apply (u : {f : C(X, ℝ≥0) // ¬ IsUnit f}) :
-    (nnrealToRealGraphEmb X u).1 = nnrealToRealHom u.1 :=
+    (nnrealToRealGraphEmb X u).val = nnrealToRealHom u.val :=
   rfl
 
 /-- Precomposition with the inverse of a homeomorphism $X \simeq_{\mathrm{t}} Y$, bundled as a
@@ -425,21 +432,21 @@ private lemma nnrealZeroSet_inter_nonempty_iff_not_isUnit_add (f g : C(X, ℝ≥
 isomorphism $\Gamma(C(X)) \simeq_{\mathrm{g}} \Gamma(C(Y))$. -/
 def _root_.RingEquiv.zeroSetGraphIso (e : C(X, ℝ) ≃+* C(Y, ℝ)) :
     zeroSetGraph X ≃g zeroSetGraph Y where
-  toFun u := ⟨e u.1, by exact fun h ↦ u.2 ((isUnit_ringEquiv_iff e u.1).mp h)⟩
-  invFun v := ⟨e.symm v.1, by exact fun h ↦ v.2 ((isUnit_ringEquiv_iff e.symm v.1).mp h)⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  toFun u := ⟨e u.val, by exact fun h ↦ u.property ((isUnit_ringEquiv_iff e u.val).mp h)⟩
+  invFun v := ⟨e.symm v.val, by exact fun h ↦ v.property ((isUnit_ringEquiv_iff e.symm v.val).mp h)⟩
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
   map_rel_iff' {u v} := by
     rw [zeroSetGraph_adj, zeroSetGraph_adj,
       zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq,
       zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq]
-    have h1 : (⟨e u.1, by exact fun h ↦ u.2 ((isUnit_ringEquiv_iff e u.1).mp h)⟩ :
+    have h1 : (⟨e u.val, by exact fun h ↦ u.property ((isUnit_ringEquiv_iff e u.val).mp h)⟩ :
         {g : C(Y, ℝ) // ¬ IsUnit g}) ≠
-        ⟨e v.1, by exact fun h ↦ v.2 ((isUnit_ringEquiv_iff e v.1).mp h)⟩ ↔ u ≠ v :=
+        ⟨e v.val, by exact fun h ↦ v.property ((isUnit_ringEquiv_iff e v.val).mp h)⟩ ↔ u ≠ v :=
       not_congr ⟨fun h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)),
-        fun h ↦ Subtype.ext (congrArg (fun z ↦ e z.1) h)⟩
-    have h2 : ¬ IsUnit ((e u.1) ^ 2 + (e v.1) ^ 2) ↔ ¬ IsUnit (u.1 ^ 2 + v.1 ^ 2) := by
-      have heq : (e u.1) ^ 2 + (e v.1) ^ 2 = e (u.1 ^ 2 + v.1 ^ 2) := by simp
+        fun h ↦ Subtype.ext (congrArg (fun z ↦ e z.val) h)⟩
+    have h2 : ¬ IsUnit ((e u.val) ^ 2 + (e v.val) ^ 2) ↔ ¬ IsUnit (u.val ^ 2 + v.val ^ 2) := by
+      have heq : (e u.val) ^ 2 + (e v.val) ^ 2 = e (u.val ^ 2 + v.val ^ 2) := by simp
       rw [heq, isUnit_ringEquiv_iff e]
     exact and_congr h1 h2
 
@@ -447,35 +454,35 @@ def _root_.RingEquiv.zeroSetGraphIso (e : C(X, ℝ) ≃+* C(Y, ℝ)) :
 @[simp, grind =]
 theorem _root_.RingEquiv.zeroSetGraphIso_apply (e : C(X, ℝ) ≃+* C(Y, ℝ))
     (u : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    (e.zeroSetGraphIso u).1 = e u.1 :=
+    (e.zeroSetGraphIso u).val = e u.val :=
   rfl
 
 /-- Evaluation of `(RingEquiv.zeroSetGraphIso e).symm`. -/
 @[simp, grind =]
 theorem _root_.RingEquiv.zeroSetGraphIso_symm_apply (e : C(X, ℝ) ≃+* C(Y, ℝ))
     (v : {g : C(Y, ℝ) // ¬ IsUnit g}) :
-    ((e.zeroSetGraphIso).symm v).1 = e.symm v.1 :=
+    ((e.zeroSetGraphIso).symm v).val = e.symm v.val :=
   rfl
 
 /-- Every semiring isomorphism $C(X, \mathbb{R}_{\ge 0}) \simeq+* C(Y, \mathbb{R}_{\ge 0})$
 induces a graph isomorphism $\Gamma(C_+(X)) \simeq_{\mathrm{g}} \Gamma(C_+(Y))$. -/
 def _root_.RingEquiv.nnrealZeroSetGraphIso (e : C(X, ℝ≥0) ≃+* C(Y, ℝ≥0)) :
     nnrealZeroSetGraph X ≃g nnrealZeroSetGraph Y where
-  toFun u := ⟨e u.1, by exact fun h ↦ u.2 ((isUnit_ringEquiv_iff e u.1).mp h)⟩
-  invFun v := ⟨e.symm v.1, by exact fun h ↦ v.2 ((isUnit_ringEquiv_iff e.symm v.1).mp h)⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  toFun u := ⟨e u.val, by exact fun h ↦ u.property ((isUnit_ringEquiv_iff e u.val).mp h)⟩
+  invFun v := ⟨e.symm v.val, by exact fun h ↦ v.property ((isUnit_ringEquiv_iff e.symm v.val).mp h)⟩
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
   map_rel_iff' {u v} := by
     rw [nnrealZeroSetGraph_adj, nnrealZeroSetGraph_adj,
       nnrealZeroSet_inter_nonempty_iff_not_isUnit_add,
       nnrealZeroSet_inter_nonempty_iff_not_isUnit_add]
-    have h1 : (⟨e u.1, by exact fun h ↦ u.2 ((isUnit_ringEquiv_iff e u.1).mp h)⟩ :
+    have h1 : (⟨e u.val, by exact fun h ↦ u.property ((isUnit_ringEquiv_iff e u.val).mp h)⟩ :
         {g : C(Y, ℝ≥0) // ¬ IsUnit g}) ≠
-        ⟨e v.1, by exact fun h ↦ v.2 ((isUnit_ringEquiv_iff e v.1).mp h)⟩ ↔ u ≠ v :=
+        ⟨e v.val, by exact fun h ↦ v.property ((isUnit_ringEquiv_iff e v.val).mp h)⟩ ↔ u ≠ v :=
       not_congr ⟨fun h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)),
-        fun h ↦ Subtype.ext (congrArg (fun z ↦ e z.1) h)⟩
-    have h2 : ¬ IsUnit (e u.1 + e v.1) ↔ ¬ IsUnit (u.1 + v.1) := by
-      have heq : e u.1 + e v.1 = e (u.1 + v.1) := (map_add e u.1 v.1).symm
+        fun h ↦ Subtype.ext (congrArg (fun z ↦ e z.val) h)⟩
+    have h2 : ¬ IsUnit (e u.val + e v.val) ↔ ¬ IsUnit (u.val + v.val) := by
+      have heq : e u.val + e v.val = e (u.val + v.val) := (map_add e u.val v.val).symm
       rw [heq, isUnit_ringEquiv_iff e]
     exact and_congr h1 h2
 
@@ -483,14 +490,14 @@ def _root_.RingEquiv.nnrealZeroSetGraphIso (e : C(X, ℝ≥0) ≃+* C(Y, ℝ≥0
 @[simp, grind =]
 theorem _root_.RingEquiv.nnrealZeroSetGraphIso_apply (e : C(X, ℝ≥0) ≃+* C(Y, ℝ≥0))
     (u : {f : C(X, ℝ≥0) // ¬ IsUnit f}) :
-    (e.nnrealZeroSetGraphIso u).1 = e u.1 :=
+    (e.nnrealZeroSetGraphIso u).val = e u.val :=
   rfl
 
 /-- Evaluation of `(RingEquiv.nnrealZeroSetGraphIso e).symm`. -/
 @[simp, grind =]
 theorem _root_.RingEquiv.nnrealZeroSetGraphIso_symm_apply (e : C(X, ℝ≥0) ≃+* C(Y, ℝ≥0))
     (v : {g : C(Y, ℝ≥0) // ¬ IsUnit g}) :
-    ((e.nnrealZeroSetGraphIso).symm v).1 = e.symm v.1 :=
+    ((e.nnrealZeroSetGraphIso).symm v).val = e.symm v.val :=
   rfl
 
 /-- Every homeomorphism $X \simeq_{\mathrm{t}} Y$ induces a graph isomorphism
@@ -503,14 +510,14 @@ def _root_.Homeomorph.zeroSetGraphIso (h : X ≃ₜ Y) :
 @[simp, grind =]
 theorem _root_.Homeomorph.zeroSetGraphIso_apply (h : X ≃ₜ Y)
     (u : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    (h.zeroSetGraphIso u).1 = u.1.comp ⟨h.symm, h.symm.continuous⟩ :=
+    (h.zeroSetGraphIso u).val = u.val.comp ⟨h.symm, h.symm.continuous⟩ :=
   rfl
 
 /-- Evaluation of `(Homeomorph.zeroSetGraphIso h).symm`. -/
 @[simp, grind =]
 theorem _root_.Homeomorph.zeroSetGraphIso_symm_apply (h : X ≃ₜ Y)
     (v : {g : C(Y, ℝ) // ¬ IsUnit g}) :
-    ((h.zeroSetGraphIso).symm v).1 = v.1.comp ⟨h, h.continuous⟩ :=
+    ((h.zeroSetGraphIso).symm v).val = v.val.comp ⟨h, h.continuous⟩ :=
   rfl
 
 /-- Every homeomorphism $X \simeq_{\mathrm{t}} Y$ induces a graph isomorphism
@@ -523,14 +530,14 @@ def _root_.Homeomorph.nnrealZeroSetGraphIso (h : X ≃ₜ Y) :
 @[simp, grind =]
 theorem _root_.Homeomorph.nnrealZeroSetGraphIso_apply (h : X ≃ₜ Y)
     (u : {f : C(X, ℝ≥0) // ¬ IsUnit f}) :
-    (h.nnrealZeroSetGraphIso u).1 = u.1.comp ⟨h.symm, h.symm.continuous⟩ :=
+    (h.nnrealZeroSetGraphIso u).val = u.val.comp ⟨h.symm, h.symm.continuous⟩ :=
   rfl
 
 /-- Evaluation of `(Homeomorph.nnrealZeroSetGraphIso h).symm`. -/
 @[simp, grind =]
 theorem _root_.Homeomorph.nnrealZeroSetGraphIso_symm_apply (h : X ≃ₜ Y)
     (v : {g : C(Y, ℝ≥0) // ¬ IsUnit g}) :
-    ((h.nnrealZeroSetGraphIso).symm v).1 = v.1.comp ⟨h, h.continuous⟩ :=
+    ((h.nnrealZeroSetGraphIso).symm v).val = v.val.comp ⟨h, h.continuous⟩ :=
   rfl
 
 end ZeroSetGraphDef
@@ -546,9 +553,9 @@ theorem zeroSetGraph_edist_zero_le_one [Nonempty X] (u : {f : C(X, ℝ) // ¬ Is
   · subst hu; simp
   · refine (SimpleGraph.edist_eq_one_iff_adj.mpr ?_).le
     refine ⟨Ne.symm hu, ?_⟩
-    have h0 : (zeroSetGraphZero X).1.zeroSet = Set.univ := by ext x; simp
+    have h0 : (zeroSetGraphZero X).val.zeroSet = Set.univ := by ext x; simp
     rw [h0, Set.univ_inter]
-    exact Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty u.1).mpr u.2)
+    exact Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty u.val).mpr u.property)
 
 /-- Every pair of vertices in $\Gamma(C(X))$ has extended distance at most $2$. -/
 theorem zeroSetGraph_edist_le_two [Nonempty X] (u v : {f : C(X, ℝ) // ¬ IsUnit f}) :
@@ -581,7 +588,7 @@ theorem zeroSetGraph_isTriangulated [T35Space X] [Nontrivial X] :
     obtain ⟨φ, hφc, hφ1, hφ2⟩ :=
       CompletelyRegularSpace.completely_regular x₁ {x₂} isClosed_singleton
         (fun h ↦ hne (Set.mem_singleton_iff.mp h))
-    let f : C(X, ℝ) := ⟨fun x ↦ (φ x : ℝ), continuous_subtype_val.comp hφc⟩
+    let f : C(X, ℝ) := ⟨fun x ↦ (φ x : ℝ), continuous_subtypeVal.comp hφc⟩
     have hf1 : f x₁ = 0 := congrArg Subtype.val hφ1
     have hf2 : f x₂ = 1 := congrArg Subtype.val (hφ2 (Set.mem_singleton x₂))
     have hf_nu : ¬ IsUnit f := by
@@ -615,30 +622,30 @@ theorem zeroSetGraph_isTriangulated [T35Space X] [Nontrivial X] :
     refine ⟨v, w, ⟨huv, ⟨x₁, by simp [v, hf1]⟩⟩,
       ⟨hvw, ⟨x₁, by simp [v, w, hf1]⟩⟩,
       ⟨hwu, ⟨x₁, by simp [w, hf1]⟩⟩⟩
-  · have hu_ne0 : u.1 ≠ 0 := fun h ↦ hu0 (Subtype.ext h)
-    have hx₀_ex : ∃ x₀ : X, u.1 x₀ = 0 :=
-      Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty u.1).mpr u.2)
+  · have hu_ne0 : u.val ≠ 0 := fun h ↦ hu0 (Subtype.ext h)
+    have hx₀_ex : ∃ x₀ : X, u.val x₀ = 0 :=
+      Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty u.val).mpr u.property)
     obtain ⟨x₀, hx₀⟩ := hx₀_ex
-    have hx₁_ex : ∃ x₁ : X, u.1 x₁ ≠ 0 := by
+    have hx₁_ex : ∃ x₁ : X, u.val x₁ ≠ 0 := by
       by_contra h
       push Not at h
       exact hu_ne0 (ContinuousMap.ext h)
     obtain ⟨x₁, hx₁⟩ := hx₁_ex
-    have h2u_nu : ¬ IsUnit (2 * u.1) := by
+    have h2u_nu : ¬ IsUnit (2 * u.val) := by
       rw [isUnit_iff_zeroSet_eq_empty]
       intro he
-      have hx : x₀ ∈ (2 * u.1).zeroSet := by change 2 * u.1 x₀ = 0; rw [hx₀, mul_zero]
+      have hx : x₀ ∈ (2 * u.val).zeroSet := by change 2 * u.val x₀ = 0; rw [hx₀, mul_zero]
       rw [he] at hx
       exact hx
     let v : {g : C(X, ℝ) // ¬ IsUnit g} := zeroSetGraphZero X
-    let w : {g : C(X, ℝ) // ¬ IsUnit g} := ⟨2 * u.1, h2u_nu⟩
+    let w : {g : C(X, ℝ) // ¬ IsUnit g} := ⟨2 * u.val, h2u_nu⟩
     have hvw : v ≠ w := fun h ↦ by
       have := DFunLike.congr_fun (congrArg Subtype.val h) x₁
-      change (0 : ℝ) = 2 * u.1 x₁ at this
+      change (0 : ℝ) = 2 * u.val x₁ at this
       exact hx₁ (by linarith)
     have hwu : w ≠ u := fun h ↦ by
       have := DFunLike.congr_fun (congrArg Subtype.val h) x₁
-      change 2 * u.1 x₁ = u.1 x₁ at this
+      change 2 * u.val x₁ = u.val x₁ at this
       exact hx₁ (by linarith)
     refine ⟨v, w, ⟨hu0, ⟨x₀, by simp [v, hx₀]⟩⟩,
       ⟨hvw, ⟨x₀, by simp [v, w, hx₀]⟩⟩,
@@ -653,7 +660,7 @@ theorem zeroSetGraph_ediam [T35Space X] [Nontrivial X] :
   obtain ⟨φ, hφc, hφ1, hφ2⟩ :=
     CompletelyRegularSpace.completely_regular x₁ {x₂} isClosed_singleton
       (fun h ↦ hne (Set.mem_singleton_iff.mp h))
-  let f : C(X, ℝ) := ⟨fun x ↦ (φ x : ℝ), continuous_subtype_val.comp hφc⟩
+  let f : C(X, ℝ) := ⟨fun x ↦ (φ x : ℝ), continuous_subtypeVal.comp hφc⟩
   let g : C(X, ℝ) := 1 - f
   have hf1 : f x₁ = 0 := congrArg Subtype.val hφ1
   have hf2 : f x₂ = 1 := congrArg Subtype.val (hφ2 (Set.mem_singleton x₂))
@@ -721,18 +728,18 @@ variable {X : Type*} [TopologicalSpace X]
 $C(X, \mathbb{R})$. -/
 def realIdealVertices (I : Ideal C(X, ℝ)) (_hI : I ≠ ⊤) :
     Set {f : C(X, ℝ) // ¬ IsUnit f} :=
-  {u | u.1 ∈ I}
+  {u | u.val ∈ I}
 
 /-- Definitional unfolding of `ContinuousMap.realIdealVertices`. -/
 lemma realIdealVertices_def (I : Ideal C(X, ℝ)) (hI : I ≠ ⊤) :
-    realIdealVertices I hI = {u : {f : C(X, ℝ) // ¬ IsUnit f} | u.1 ∈ I} :=
+    realIdealVertices I hI = {u : {f : C(X, ℝ) // ¬ IsUnit f} | u.val ∈ I} :=
   rfl
 
 /-- Membership characterization for `ContinuousMap.realIdealVertices`. -/
 @[simp, grind =]
 theorem mem_realIdealVertices_iff (I : Ideal C(X, ℝ)) (hI : I ≠ ⊤)
     {u : {f : C(X, ℝ) // ¬ IsUnit f}} :
-    u ∈ realIdealVertices I hI ↔ u.1 ∈ I :=
+    u ∈ realIdealVertices I hI ↔ u.val ∈ I :=
   Iff.rfl
 
 /-- Every proper ideal $I \neq \top$ of $C(X, \mathbb{R})$ induces a clique in $\Gamma(C(X))$. -/
@@ -740,10 +747,11 @@ theorem isClique_realIdealVertices (I : Ideal C(X, ℝ)) (hI : I ≠ ⊤) :
     (zeroSetGraph X).IsClique (realIdealVertices I hI) := by
   intro u hu v hv huv
   refine ⟨huv, ?_⟩
-  have hmem : u.1 ^ 2 + v.1 ^ 2 ∈ I :=
-    I.add_mem (by rw [sq]; exact I.mul_mem_left u.1 hu) (by rw [sq]; exact I.mul_mem_left v.1 hv)
-  have hnu : ¬ IsUnit (u.1 ^ 2 + v.1 ^ 2) := fun hunit ↦ hI (I.eq_top_of_isUnit_mem hmem hunit)
-  exact (zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq u.1 v.1).mpr hnu
+  have hmem : u.val ^ 2 + v.val ^ 2 ∈ I :=
+    I.add_mem (by rw [sq]; exact I.mul_mem_left u.val hu)
+        (by rw [sq]; exact I.mul_mem_left v.val hv)
+  have hnu : ¬ IsUnit (u.val ^ 2 + v.val ^ 2) := fun hunit ↦ hI (I.eq_top_of_isUnit_mem hmem hunit)
+  exact (zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq u.val v.val).mpr hnu
 
 /-- **Bose--Das Theorem (Maximal Ideals Give Maximal Cliques)**: for every maximal ideal $M$ of
 $C(X, \mathbb{R})$, `realIdealVertices M hM.ne_top` is a maximal clique in $\Gamma(C(X))$. -/
@@ -751,22 +759,22 @@ theorem maximal_isClique_realIdealVertices_of_isMaximal {M : Ideal C(X, ℝ)} (h
     Maximal (zeroSetGraph X).IsClique (realIdealVertices M hM.ne_top) := by
   refine ⟨isClique_realIdealVertices M hM.ne_top, fun T hT hsub v hv ↦ ?_⟩
   by_contra hvM
-  have hlt : M < M ⊔ Ideal.span {v.1} := lt_of_le_of_ne le_sup_left fun h ↦
-    hvM (show v.1 ∈ M from
-      h ▸ (le_sup_right : Ideal.span {v.1} ≤ M ⊔ Ideal.span {v.1}) (Ideal.subset_span rfl))
-  have htop : M ⊔ Ideal.span {v.1} = ⊤ :=
+  have hlt : M < M ⊔ Ideal.span {v.val} := lt_of_le_of_ne le_sup_left fun h ↦
+    hvM (show v.val ∈ M from
+      h ▸ (le_sup_right : Ideal.span {v.val} ≤ M ⊔ Ideal.span {v.val}) (Ideal.subset_span rfl))
+  have htop : M ⊔ Ideal.span {v.val} = ⊤ :=
     by_contra fun hne ↦ hlt.ne (hM.eq_of_le hne le_sup_left)
   obtain ⟨m, hm, s, hs, hms⟩ :=
     Submodule.mem_sup.mp (htop ▸ (Submodule.mem_top : (1 : C(X, ℝ)) ∈ (⊤ : Ideal C(X, ℝ))))
   obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp hs
   have hm_nu : ¬ IsUnit m := fun hu ↦ hM.ne_top (M.eq_top_of_isUnit_mem hm hu)
   let u : {f : C(X, ℝ) // ¬ IsUnit f} := ⟨m, hm_nu⟩
-  have huT : u ∈ T := hsub (show u.1 ∈ M from hm)
-  have huv : u ≠ v := fun h ↦ hvM (show v.1 ∈ M from h ▸ hm)
+  have huT : u ∈ T := hsub (show u.val ∈ M from hm)
+  have huv : u ≠ v := fun h ↦ hvM (show v.val ∈ M from h ▸ hm)
   obtain ⟨x, hmx, hvx⟩ := (hT huT hv huv).2
   have h1 := DFunLike.congr_fun hms x
   simp only [add_apply, mul_apply, one_apply] at h1
-  rw [show m x = 0 from hmx, show v.1 x = 0 from hvx] at h1
+  rw [show m x = 0 from hmx, show v.val x = 0 from hvx] at h1
   norm_num at h1
 
 /-- Every maximal clique $M$ in $\Gamma(C(X))$ contains `zeroSetGraphZero X` when $X$ is
@@ -777,22 +785,22 @@ theorem zeroSetGraphZero_mem_of_maximal_isClique [Nonempty X]
   by_contra h0
   have hclique : (zeroSetGraph X).IsClique (insert (zeroSetGraphZero X) M) := by
     refine hM.1.insert fun v _ hne ↦ ⟨hne, ?_⟩
-    have h0z : (zeroSetGraphZero X).1.zeroSet = Set.univ := by ext x; simp
+    have h0z : (zeroSetGraphZero X).val.zeroSet = Set.univ := by ext x; simp
     rw [h0z, Set.univ_inter]
-    exact Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty v.1).mpr v.2)
+    exact Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty v.val).mpr v.property)
   exact h0 (hM.2 hclique (Set.subset_insert _ _) (Set.mem_insert _ _))
 
 /-- Every maximal clique $M$ in $\Gamma(C(X))$ is closed upwards under zero-set inclusion: if
 $u \in M$ and $Z(u) \subseteq Z(v)$, then $v \in M$. -/
 theorem mem_of_zeroSet_subset_of_maximal_isClique {M : Set {f : C(X, ℝ) // ¬ IsUnit f}}
     (hM : Maximal (zeroSetGraph X).IsClique M) {u v : {f : C(X, ℝ) // ¬ IsUnit f}}
-    (hu : u ∈ M) (hsub : u.1.zeroSet ⊆ v.1.zeroSet) : v ∈ M := by
+    (hu : u ∈ M) (hsub : u.val.zeroSet ⊆ v.val.zeroSet) : v ∈ M := by
   by_contra hv
   have hclique : (zeroSetGraph X).IsClique (insert v M) := by
     refine hM.1.insert fun w hw hvw ↦ ⟨hvw, ?_⟩
     by_cases hwu : w = u
-    · have hu_ne : u.1.zeroSet.Nonempty :=
-        Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty u.1).mpr u.2)
+    · have hu_ne : u.val.zeroSet.Nonempty :=
+        Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty u.val).mpr u.property)
       obtain ⟨x, hx⟩ := hu_ne
       exact ⟨x, hsub hx, hwu ▸ hx⟩
     · obtain ⟨x, hwx, hux⟩ := (hM.1 hw hu hwu).2
@@ -824,21 +832,21 @@ theorem exists_nonzero_ideal_subset_of_maximal_isClique [T35Space X] [Nontrivial
       rw [h w hw, val_zeroSetGraphZero]
       have h0z : (0 : C(X, ℝ)).zeroSet = Set.univ := by ext x; simp
       rw [h0z, Set.inter_univ]
-      exact Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty v.1).mpr v.2)
+      exact Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty v.val).mpr v.property)
     exact hvn0 (h v (hM.2 hclique (Set.subset_insert _ _) (Set.mem_insert _ _)))
   obtain ⟨u, huM, hu0⟩ := hM_ne
-  let I : Ideal C(X, ℝ) := Ideal.span {u.1}
+  let I : Ideal C(X, ℝ) := Ideal.span {u.val}
   have hI_ne_top : I ≠ ⊤ := fun htop ↦ by
     obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp (htop ▸ (Submodule.mem_top : (1 : C(X, ℝ)) ∈ _))
-    exact u.2 (isUnit_iff_exists_inv.mpr ⟨r, hr.symm⟩)
+    exact u.property (isUnit_iff_exists_inv.mpr ⟨r, hr.symm⟩)
   have hI_ne_bot : I ≠ ⊥ := fun hbot ↦ hu0 <| Subtype.ext <| by
-    have : u.1 ∈ (⊥ : Ideal C(X, ℝ)) := hbot ▸ Ideal.subset_span rfl
+    have : u.val ∈ (⊥ : Ideal C(X, ℝ)) := hbot ▸ Ideal.subset_span rfl
     exact Ideal.mem_bot.mp this
   refine ⟨I, hI_ne_top, hI_ne_bot, fun v hv ↦ ?_⟩
   obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hv
-  have hsub : u.1.zeroSet ⊆ v.1.zeroSet := fun x hx ↦ by
-    change v.1 x = 0
-    rw [hr, mul_apply, show u.1 x = 0 from hx, zero_mul]
+  have hsub : u.val.zeroSet ⊆ v.val.zeroSet := fun x hx ↦ by
+    change v.val x = 0
+    rw [hr, mul_apply, show u.val x = 0 from hx, zero_mul]
   exact mem_of_zeroSet_subset_of_maximal_isClique hM huM hsub
 
 private lemma preimage_stoneCechUnit_closure_zeroSet (f : C(X, ℝ)) :
@@ -870,16 +878,16 @@ $\{v \mid \forall p \in \beta X,\; u \in M^p \implies v \in M^p\}$. -/
 theorem eq_biUnion_biInter_stoneCechMaximalIdeal_of_maximal_isClique
     {M : Set {f : C(X, ℝ) // ¬ IsUnit f}} (hM : Maximal (zeroSetGraph X).IsClique M) :
     M = ⋃ u ∈ M, {v | ∀ p : StoneCech X,
-      u.1 ∈ stoneCechMaximalIdeal p → v.1 ∈ stoneCechMaximalIdeal p} := by
+      u.val ∈ stoneCechMaximalIdeal p → v.val ∈ stoneCechMaximalIdeal p} := by
   refine Set.Subset.antisymm (fun u hu ↦ Set.mem_biUnion hu fun _ h ↦ h) ?_
   rintro v ⟨_, ⟨u, rfl⟩, hv⟩
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop] at hv
   obtain ⟨huM, hv⟩ := hv
   simp only [mem_stoneCechMaximalIdeal_iff] at hv
-  have hsub : u.1.zeroSet ⊆ v.1.zeroSet := fun x hx ↦ by
-    have hpx : stoneCechUnit x ∈ closure (stoneCechUnit '' v.1.zeroSet) :=
+  have hsub : u.val.zeroSet ⊆ v.val.zeroSet := fun x hx ↦ by
+    have hpx : stoneCechUnit x ∈ closure (stoneCechUnit '' v.val.zeroSet) :=
       hv (stoneCechUnit x) (subset_closure ⟨x, hx, rfl⟩)
-    exact (preimage_stoneCechUnit_closure_zeroSet v.1).subset hpx
+    exact (preimage_stoneCechUnit_closure_zeroSet v.val).subset hpx
   exact mem_of_zeroSet_subset_of_maximal_isClique hM huM hsub
 
 /-- For $p \in \beta X$, the germ ideal
@@ -943,10 +951,10 @@ theorem stoneCechGermIdeal_le_of_isPrime_le_stoneCechMaximalIdeal {P : Ideal C(X
   obtain ⟨g, hgc, hgp, hgU⟩ :=
     CompletelyRegularSpace.completely_regular_isOpen p U isOpen_interior hf
   let gX : C(X, ℝ) := ⟨fun x ↦ 1 - (g (stoneCechUnit x) : ℝ),
-    continuous_const.sub ((continuous_subtype_val.comp hgc).comp continuous_stoneCechUnit)⟩
+    continuous_const.sub ((continuous_subtypeVal.comp hgc).comp continuous_stoneCechUnit)⟩
   have hgX_not_M : gX ∉ stoneCechMaximalIdeal p := fun hgX ↦ by
     have hcl : closure (stoneCechUnit '' gX.zeroSet) ⊆ {q | (g q : ℝ) = 1} := by
-      refine closure_minimal ?_ (isClosed_singleton.preimage (continuous_subtype_val.comp hgc))
+      refine closure_minimal ?_ (isClosed_singleton.preimage (continuous_subtypeVal.comp hgc))
       rintro _ ⟨x, hx, rfl⟩
       have hsub : 1 - (g (stoneCechUnit x) : ℝ) = 0 := hx
       change (g (stoneCechUnit x) : ℝ) = 1
@@ -973,7 +981,7 @@ $C(X, \mathbb{R})$, `realIdealVertices P hP.ne_top` is a prime clique in $\Gamma
 theorem isPrimeClique_realIdealVertices_of_isPrime {P : Ideal C(X, ℝ)} (hP : P.IsPrime) :
     (zeroSetGraph X).IsPrimeClique (realIdealVertices P hP.ne_top) := by
   refine ⟨isClique_realIdealVertices P hP.ne_top, fun u v hu hv huv hau hav ↦ ?_⟩
-  obtain ⟨M, ⟨hM, hPM⟩, _⟩ := Ring.IsGelfandRing.existsUnique_maximal_of_isPrime hP
+  obtain ⟨M, hM, hPM⟩ := P.exists_le_maximal hP.ne_top
   obtain ⟨p, rfl, _⟩ := existsUnique_eq_stoneCechMaximalIdeal hM
   have hOp : stoneCechGermIdeal p ≤ P :=
     stoneCechGermIdeal_le_of_isPrime_le_stoneCechMaximalIdeal hP hPM
@@ -981,18 +989,18 @@ theorem isPrimeClique_realIdealVertices_of_isPrime {P : Ideal C(X, ℝ)} (hP : P
   have mem_Mp_of_adj : ∀ w : {f : C(X, ℝ) // ¬ IsUnit f},
       w ∉ realIdealVertices P hP.ne_top →
       (∀ z ∈ realIdealVertices P hP.ne_top, (zeroSetGraph X).Adj w z) →
-      w.1 ∈ stoneCechMaximalIdeal p := by
+      w.val ∈ stoneCechMaximalIdeal p := by
     intro w _ haw
     by_contra hw_not
     obtain ⟨φ, hφc, hφp, hφ_cl⟩ :=
-      CompletelyRegularSpace.completely_regular p (closure (stoneCechUnit '' w.1.zeroSet))
+      CompletelyRegularSpace.completely_regular p (closure (stoneCechUnit '' w.val.zeroSet))
         isClosed_closure hw_not
     let k0 : C(X, ℝ) := ⟨fun x ↦ max 0 ((φ (stoneCechUnit x) : ℝ) - 1 / 2),
-      continuous_const.max (((continuous_subtype_val.comp hφc).comp
+      continuous_const.max (((continuous_subtypeVal.comp hφc).comp
         continuous_stoneCechUnit).sub continuous_const)⟩
     have hk0_O : k0 ∈ stoneCechGermIdeal p := by
       let U : Set (StoneCech X) := {q | (φ q : ℝ) < 1 / 2}
-      have hUo : IsOpen U := isOpen_lt (continuous_subtype_val.comp hφc) continuous_const
+      have hUo : IsOpen U := isOpen_lt (continuous_subtypeVal.comp hφc) continuous_const
       have hpU : p ∈ U := by change (φ p : ℝ) < 1 / 2; rw [hφp]; norm_num
       have hU_sub : U ⊆ closure (stoneCechUnit '' k0.zeroSet) := fun q hq ↦ by
         refine closure_mono ?_ (denseRange_stoneCechUnit.open_subset_closure_inter hUo hq)
@@ -1009,16 +1017,16 @@ theorem isPrimeClique_realIdealVertices_of_isPrime {P : Ideal C(X, ℝ)} (hP : P
     have h0 : max 0 ((φ (stoneCechUnit x) : ℝ) - 1 / 2) = 0 := hkx
     rw [h1] at h0
     norm_num at h0
-  have huM : u.1 ∈ stoneCechMaximalIdeal p := mem_Mp_of_adj u hu hau
-  have hvM : v.1 ∈ stoneCechMaximalIdeal p := mem_Mp_of_adj v hv hav
-  have hsq : u.1 ^ 2 + v.1 ^ 2 ∈ stoneCechMaximalIdeal p :=
+  have huM : u.val ∈ stoneCechMaximalIdeal p := mem_Mp_of_adj u hu hau
+  have hvM : v.val ∈ stoneCechMaximalIdeal p := mem_Mp_of_adj v hv hav
+  have hsq : u.val ^ 2 + v.val ^ 2 ∈ stoneCechMaximalIdeal p :=
     (stoneCechMaximalIdeal p).add_mem
       (by rw [sq]; exact (stoneCechMaximalIdeal p).mul_mem_left _ huM)
       (by rw [sq]; exact (stoneCechMaximalIdeal p).mul_mem_left _ hvM)
-  have hnu : ¬ IsUnit (u.1 ^ 2 + v.1 ^ 2) := fun hunit ↦
+  have hnu : ¬ IsUnit (u.val ^ 2 + v.val ^ 2) := fun hunit ↦
     (isMaximal_stoneCechMaximalIdeal p).ne_top
       ((stoneCechMaximalIdeal p).eq_top_of_isUnit_mem hsq hunit)
-  exact ⟨huv, (zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq u.1 v.1).mpr hnu⟩
+  exact ⟨huv, (zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq u.val v.val).mpr hnu⟩
 
 /-- **Bose--Das Theorem**: every prime ideal $P$ of $C(X, \mathbb{R})$ is contained in a unique
 maximal ideal, and `realIdealVertices P hP.ne_top` is contained in a unique maximal clique in
@@ -1035,22 +1043,22 @@ defined as the union over all proper ideals $N$ with $V(N) \subseteq M$ of the v
 $\bigcap \{O^p \mid N \le M^p\}$. -/
 def primeCliqueOfMaximal (M : Set {f : C(X, ℝ) // ¬ IsUnit f}) :
     Set {f : C(X, ℝ) // ¬ IsUnit f} :=
-  ⋃ N ∈ {I : Ideal C(X, ℝ) | I ≠ ⊤ ∧ ∀ u, u.1 ∈ I → u ∈ M},
-    {v | ∀ p : StoneCech X, N ≤ stoneCechMaximalIdeal p → v.1 ∈ stoneCechGermIdeal p}
+  ⋃ N ∈ {I : Ideal C(X, ℝ) | I ≠ ⊤ ∧ ∀ u, u.val ∈ I → u ∈ M},
+    {v | ∀ p : StoneCech X, N ≤ stoneCechMaximalIdeal p → v.val ∈ stoneCechGermIdeal p}
 
 /-- Definitional unfolding of `ContinuousMap.primeCliqueOfMaximal`. -/
 lemma primeCliqueOfMaximal_def (M : Set {f : C(X, ℝ) // ¬ IsUnit f}) :
     primeCliqueOfMaximal M =
-      ⋃ N ∈ {I : Ideal C(X, ℝ) | I ≠ ⊤ ∧ ∀ u, u.1 ∈ I → u ∈ M},
-        {v | ∀ p : StoneCech X, N ≤ stoneCechMaximalIdeal p → v.1 ∈ stoneCechGermIdeal p} :=
+      ⋃ N ∈ {I : Ideal C(X, ℝ) | I ≠ ⊤ ∧ ∀ u, u.val ∈ I → u ∈ M},
+        {v | ∀ p : StoneCech X, N ≤ stoneCechMaximalIdeal p → v.val ∈ stoneCechGermIdeal p} :=
   rfl
 
 /-- Membership characterization for `ContinuousMap.primeCliqueOfMaximal`. -/
 theorem mem_primeCliqueOfMaximal_iff {M : Set {f : C(X, ℝ) // ¬ IsUnit f}}
     {v : {f : C(X, ℝ) // ¬ IsUnit f}} :
     v ∈ primeCliqueOfMaximal M ↔
-      ∃ N : Ideal C(X, ℝ), N ≠ ⊤ ∧ (∀ u, u.1 ∈ N → u ∈ M) ∧
-        ∀ p : StoneCech X, N ≤ stoneCechMaximalIdeal p → v.1 ∈ stoneCechGermIdeal p := by
+      ∃ N : Ideal C(X, ℝ), N ≠ ⊤ ∧ (∀ u, u.val ∈ N → u ∈ M) ∧
+        ∀ p : StoneCech X, N ≤ stoneCechMaximalIdeal p → v.val ∈ stoneCechGermIdeal p := by
   simp only [primeCliqueOfMaximal_def, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
   exact ⟨fun ⟨N, ⟨hN, hNM⟩, hv⟩ ↦ ⟨N, hN, hNM, hv⟩, fun ⟨N, hN, hNM, hv⟩ ↦ ⟨N, ⟨hN, hNM⟩, hv⟩⟩
 
@@ -1064,7 +1072,7 @@ theorem primeCliqueOfMaximal_subset_of_maximal {M : Set {f : C(X, ℝ) // ¬ IsU
   by_contra hvM
   have hclique : (zeroSetGraph X).IsClique (insert v M) := by
     refine hM.1.insert fun w hw hvw ↦ ⟨hvw, ?_⟩
-    have hsup_ne_top : N ⊔ Ideal.span {w.1} ≠ ⊤ := by
+    have hsup_ne_top : N ⊔ Ideal.span {w.val} ≠ ⊤ := by
       intro htop
       obtain ⟨n, hn, s, hs, hns⟩ :=
         Submodule.mem_sup.mp (htop ▸ (Submodule.mem_top : (1 : C(X, ℝ)) ∈ (⊤ : Ideal C(X, ℝ))))
@@ -1073,29 +1081,29 @@ theorem primeCliqueOfMaximal_subset_of_maximal {M : Set {f : C(X, ℝ) // ¬ IsU
       let u : {f : C(X, ℝ) // ¬ IsUnit f} := ⟨n, hn_nu⟩
       have huM : u ∈ M := hNM u hn
       have huw : u ≠ w := fun h ↦ by
-        have hn_eq : n = w.1 := congrArg Subtype.val h
+        have hn_eq : n = w.val := congrArg Subtype.val h
         rw [hn_eq] at hns
-        exact w.2 (isUnit_iff_exists_inv.mpr ⟨1 + r, by linear_combination hns⟩)
+        exact w.property (isUnit_iff_exists_inv.mpr ⟨1 + r, by linear_combination hns⟩)
       obtain ⟨x, hnx, hwx⟩ := (hM.1 huM hw huw).2
       have h1 := DFunLike.congr_fun hns x
       simp only [add_apply, mul_apply, one_apply] at h1
-      rw [show n x = 0 from hnx, show w.1 x = 0 from hwx] at h1
+      rw [show n x = 0 from hnx, show w.val x = 0 from hwx] at h1
       norm_num at h1
-    obtain ⟨𝔐, h𝔐_max, hle⟩ := (N ⊔ Ideal.span {w.1}).exists_le_maximal hsup_ne_top
+    obtain ⟨𝔐, h𝔐_max, hle⟩ := (N ⊔ Ideal.span {w.val}).exists_le_maximal hsup_ne_top
     obtain ⟨p, rfl, _⟩ := existsUnique_eq_stoneCechMaximalIdeal h𝔐_max
     have hNp : N ≤ stoneCechMaximalIdeal p := le_sup_left.trans hle
-    have hw_mem : w.1 ∈ stoneCechMaximalIdeal p :=
+    have hw_mem : w.val ∈ stoneCechMaximalIdeal p :=
       (le_sup_right.trans hle) (Ideal.subset_span rfl)
-    have hv_mem : v.1 ∈ stoneCechMaximalIdeal p :=
+    have hv_mem : v.val ∈ stoneCechMaximalIdeal p :=
       stoneCechGermIdeal_le_stoneCechMaximalIdeal p (hv_germ p hNp)
-    have hsq : w.1 ^ 2 + v.1 ^ 2 ∈ stoneCechMaximalIdeal p :=
+    have hsq : w.val ^ 2 + v.val ^ 2 ∈ stoneCechMaximalIdeal p :=
       (stoneCechMaximalIdeal p).add_mem
         (by rw [sq]; exact (stoneCechMaximalIdeal p).mul_mem_left _ hw_mem)
         (by rw [sq]; exact (stoneCechMaximalIdeal p).mul_mem_left _ hv_mem)
-    have hnu : ¬ IsUnit (w.1 ^ 2 + v.1 ^ 2) := fun hu ↦
+    have hnu : ¬ IsUnit (w.val ^ 2 + v.val ^ 2) := fun hu ↦
       (isMaximal_stoneCechMaximalIdeal p).ne_top
         ((stoneCechMaximalIdeal p).eq_top_of_isUnit_mem hsq hu)
-    exact Set.inter_comm _ _ ▸ (zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq w.1 v.1).mpr hnu
+    exact Set.inter_comm _ _ ▸ (zeroSet_inter_nonempty_iff_not_isUnit_sq_add_sq w.val v.val).mpr hnu
   exact hvM (hM.2 hclique (Set.subset_insert _ _) (Set.mem_insert _ _))
 
 /-- **Bose--Das Theorem**: for any maximal clique $M$ in $\Gamma(C(X))$, `primeCliqueOfMaximal M`
@@ -1117,22 +1125,22 @@ theorem isPrimeClique_primeCliqueOfMaximal {M : Set {f : C(X, ℝ) // ¬ IsUnit 
     rw [SimpleGraph.isClique_insert] at hnot_cl
     push Not at hnot_cl
     obtain ⟨m, hmM, hmw, hnadj⟩ := hnot_cl hM.1
-    have hdisj_X : Disjoint w.1.zeroSet m.1.zeroSet := by
+    have hdisj_X : Disjoint w.val.zeroSet m.val.zeroSet := by
       rw [Set.disjoint_iff_inter_eq_empty, ← Set.not_nonempty_iff_eq_empty]
       intro hne
       exact hnadj ⟨hmw, hne⟩
     have hdisj_sc :
-        Disjoint (closure (stoneCechUnit '' w.1.zeroSet))
-          (closure (stoneCechUnit '' m.1.zeroSet)) :=
+        Disjoint (closure (stoneCechUnit '' w.val.zeroSet))
+          (closure (stoneCechUnit '' m.val.zeroSet)) :=
       TopologicalSpace.disjoint_closure_stoneCechUnit_of_mem_zeroSets
-        (TopologicalSpace.mem_zeroSets_iff.mpr ⟨w.1, rfl⟩)
-        (TopologicalSpace.mem_zeroSets_iff.mpr ⟨m.1, rfl⟩) hdisj_X
+        (TopologicalSpace.mem_zeroSets_iff.mpr ⟨w.val, rfl⟩)
+        (TopologicalSpace.mem_zeroSets_iff.mpr ⟨m.val, rfl⟩) hdisj_X
     obtain ⟨φ, hφ_m, hφ_w, _⟩ := exists_continuous_zero_one_of_isClosed
       isClosed_closure isClosed_closure hdisj_sc.symm
     let k0 : C(X, ℝ) := ⟨fun x ↦ max 0 (φ (stoneCechUnit x) - 1 / 2),
       continuous_const.max ((φ.continuous.comp continuous_stoneCechUnit).sub continuous_const)⟩
-    have hm_ne_empty : m.1.zeroSet.Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty m.1).mpr m.2)
+    have hm_ne_empty : m.val.zeroSet.Nonempty :=
+      Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty m.val).mpr m.property)
     obtain ⟨x₀, hx₀⟩ := hm_ne_empty
     have hk0_nu : ¬ IsUnit k0 := by
       rw [isUnit_iff_zeroSet_eq_empty]
@@ -1145,20 +1153,20 @@ theorem isPrimeClique_primeCliqueOfMaximal {M : Set {f : C(X, ℝ) // ¬ IsUnit 
       rw [he] at hx₀_k
       exact hx₀_k
     let k : {f : C(X, ℝ) // ¬ IsUnit f} := ⟨k0, hk0_nu⟩
-    let N : Ideal C(X, ℝ) := Ideal.span {m.1}
+    let N : Ideal C(X, ℝ) := Ideal.span {m.val}
     have hN_ne : N ≠ ⊤ := fun htop ↦ by
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp (htop ▸ (Submodule.mem_top : (1 : C(X, ℝ)) ∈ _))
-      exact m.2 (isUnit_iff_exists_inv.mpr ⟨r, hr.symm⟩)
-    have hNM : ∀ y, y.1 ∈ N → y ∈ M := fun y hy ↦ by
+      exact m.property (isUnit_iff_exists_inv.mpr ⟨r, hr.symm⟩)
+    have hNM : ∀ y, y.val ∈ N → y ∈ M := fun y hy ↦ by
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hy
-      have hsub_m : m.1.zeroSet ⊆ y.1.zeroSet := fun x hx ↦ by
-        change y.1 x = 0
-        rw [hr, mul_apply, show m.1 x = 0 from hx, zero_mul]
+      have hsub_m : m.val.zeroSet ⊆ y.val.zeroSet := fun x hx ↦ by
+        change y.val x = 0
+        rw [hr, mul_apply, show m.val x = 0 from hx, zero_mul]
       exact mem_of_zeroSet_subset_of_maximal_isClique hM hmM hsub_m
     have hk_in : k ∈ primeCliqueOfMaximal M := by
       rw [mem_primeCliqueOfMaximal_iff]
       refine ⟨N, hN_ne, hNM, fun p hNp ↦ ?_⟩
-      have hmp : m.1 ∈ stoneCechMaximalIdeal p := hNp (Ideal.subset_span rfl)
+      have hmp : m.val ∈ stoneCechMaximalIdeal p := hNp (Ideal.subset_span rfl)
       have hφp : φ p = 0 := hφ_m hmp
       let U : Set (StoneCech X) := {q | φ q < 1 / 2}
       have hUo : IsOpen U := isOpen_lt φ.continuous continuous_const
@@ -1189,21 +1197,21 @@ variable {X : Type*} {Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 $N[u] \subseteq N[v]$ iff $Z(u) \subseteq Z(v)$. -/
 theorem closedNeighborSet_zeroSetGraph_subset_iff (u v : {f : C(X, ℝ) // ¬ IsUnit f}) :
     (zeroSetGraph X).closedNeighborSet u ⊆ (zeroSetGraph X).closedNeighborSet v ↔
-      u.1.zeroSet ⊆ v.1.zeroSet := by
+      u.val.zeroSet ⊆ v.val.zeroSet := by
   refine ⟨fun hsub x₀ hx₀ ↦ ?_, fun hsub w hw ↦ ?_⟩
   · have hu_in_v : u ∈ (zeroSetGraph X).closedNeighborSet v :=
       hsub ((zeroSetGraph X).self_mem_closedNeighborSet u)
-    have huv_ne : (u.1.zeroSet ∩ v.1.zeroSet).Nonempty := by
+    have huv_ne : (u.val.zeroSet ∩ v.val.zeroSet).Nonempty := by
       rcases ((zeroSetGraph X).mem_closedNeighborSet v u).mp hu_in_v with huv | hadj
       · rw [huv, Set.inter_self]
-        exact Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty v.1).mpr v.2)
+        exact Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty v.val).mpr v.property)
       · exact Set.inter_comm _ _ ▸ hadj.2
     by_contra hx₀v
-    have hv_pos : 0 < |v.1 x₀| := abs_pos.mpr hx₀v
-    let w0 : C(X, ℝ) := ⟨fun x ↦ max 0 (|v.1 x₀| / 2 - |v.1 x|),
-      continuous_const.max (continuous_const.sub v.1.continuous.abs)⟩
+    have hv_pos : 0 < |v.val x₀| := abs_pos.mpr hx₀v
+    let w0 : C(X, ℝ) := ⟨fun x ↦ max 0 (|v.val x₀| / 2 - |v.val x|),
+      continuous_const.max (continuous_const.sub v.val.continuous.abs)⟩
     have hw0_x₀ : w0 x₀ = 0 := by
-      change max 0 (|v.1 x₀| / 2 - |v.1 x₀|) = 0
+      change max 0 (|v.val x₀| / 2 - |v.val x₀|) = 0
       exact max_eq_left (by linarith)
     have hw0_nu : ¬ IsUnit w0 := by
       rw [isUnit_iff_zeroSet_eq_empty]
@@ -1212,13 +1220,13 @@ theorem closedNeighborSet_zeroSetGraph_subset_iff (u v : {f : C(X, ℝ) // ¬ Is
       rw [he] at hx
       exact hx
     let w : {f : C(X, ℝ) // ¬ IsUnit f} := ⟨w0, hw0_nu⟩
-    have hw_disj : v.1.zeroSet ∩ w0.zeroSet = ∅ := by
+    have hw_disj : v.val.zeroSet ∩ w0.zeroSet = ∅ := by
       ext y
       simp only [Set.mem_inter_iff, mem_zeroSet_iff, Set.mem_empty_iff_false, iff_false, not_and]
       intro hvy hwy
-      have h0 : max 0 (|v.1 x₀| / 2 - |v.1 y|) = 0 := hwy
+      have h0 : max 0 (|v.val x₀| / 2 - |v.val y|) = 0 := hwy
       rw [hvy, abs_zero, sub_zero] at h0
-      have hle : |v.1 x₀| / 2 ≤ 0 := le_trans (le_max_right _ _) h0.le
+      have hle : |v.val x₀| / 2 ≤ 0 := le_trans (le_max_right _ _) h0.le
       linarith
     have hw_in_u : w ∈ (zeroSetGraph X).closedNeighborSet u := by
       by_cases hwu : w = u
@@ -1227,10 +1235,10 @@ theorem closedNeighborSet_zeroSetGraph_subset_iff (u v : {f : C(X, ℝ) // ¬ Is
     rcases ((zeroSetGraph X).mem_closedNeighborSet v w).mp (hsub hw_in_u) with hwv | hadj
     · obtain ⟨y, _, hyw⟩ := huv_ne
       have hy_w0 : y ∈ w0.zeroSet := by
-        change w.1 y = 0
+        change w.val y = 0
         rw [hwv]
         exact hyw
-      have : y ∈ v.1.zeroSet ∩ w0.zeroSet := ⟨hyw, hy_w0⟩
+      have : y ∈ v.val.zeroSet ∩ w0.zeroSet := ⟨hyw, hy_w0⟩
       rw [hw_disj] at this
       exact this
     · obtain ⟨y, hy⟩ := hadj.2
@@ -1241,7 +1249,7 @@ theorem closedNeighborSet_zeroSetGraph_subset_iff (u v : {f : C(X, ℝ) // ¬ Is
       · rw [hwu, huv]; simp
       · refine Or.inr ⟨fun h ↦ huv (h.trans hwu).symm, ?_⟩
         obtain ⟨x, hx⟩ :=
-          Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty u.1).mpr u.2)
+          Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty u.val).mpr u.property)
         exact ⟨x, hsub hx, hwu ▸ hx⟩
     · by_cases hwv : w = v
       · subst hwv; simp
@@ -1253,7 +1261,7 @@ and reflects zero-set inclusion: $Z(u) \subseteq Z(v) \iff Z(\varphi(u)) \subset
 -/
 theorem zeroSet_subset_iff_of_zeroSetGraph_iso (φ : zeroSetGraph X ≃g zeroSetGraph Y)
     (u v : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    u.1.zeroSet ⊆ v.1.zeroSet ↔ (φ u).1.zeroSet ⊆ (φ v).1.zeroSet := by
+    u.val.zeroSet ⊆ v.val.zeroSet ↔ (φ u).val.zeroSet ⊆ (φ v).val.zeroSet := by
   rw [← closedNeighborSet_zeroSetGraph_subset_iff, ← closedNeighborSet_zeroSetGraph_subset_iff,
     ← φ.image_closedNeighborSet u, ← φ.image_closedNeighborSet v,
     Set.image_subset_image_iff φ.injective]
@@ -1262,7 +1270,7 @@ theorem zeroSet_subset_iff_of_zeroSetGraph_iso (φ : zeroSetGraph X ≃g zeroSet
 and reflects equality of zero sets. -/
 theorem zeroSet_eq_iff_of_zeroSetGraph_iso (φ : zeroSetGraph X ≃g zeroSetGraph Y)
     (u v : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    u.1.zeroSet = v.1.zeroSet ↔ (φ u).1.zeroSet = (φ v).1.zeroSet := by
+    u.val.zeroSet = v.val.zeroSet ↔ (φ u).val.zeroSet = (φ v).val.zeroSet := by
   simp only [Set.Subset.antisymm_iff, zeroSet_subset_iff_of_zeroSetGraph_iso φ]
 
 end ClosedNeighborhoods

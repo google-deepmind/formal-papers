@@ -57,6 +57,8 @@ Kaluza's 1928 power-series inversion lemma (`PaperLib.Real.tsum_kaluza_eq_inv`,
 * James Alexander Shohat and Jacob David Tamarkin, *The Problem of Moments*,
   Mathematical Surveys, vol. 1, American Mathematical Society, 1943,
   DOI: `10.1090/surv/001`.
+* Stefan Richter, Jesse Sautel, *Multivariable versions of a lemma of Kaluza's*,
+  arXiv:2208.07349 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +209,7 @@ $q_{n+1} = c_{n+1} - \sum_{k=0}^{n} c_{n+1-k} q_k$. -/
 noncomputable def kaluzaRenewalCoeff (c : ℕ → ℝ) : ℕ → ℝ
   | 0 => 0
   | n + 1 =>
-      c (n + 1) - ∑ k : Fin (n + 1), c (n + 1 - k.1) * kaluzaRenewalCoeff c k.1
+      c (n + 1) - ∑ k : Fin (n + 1), c (n + 1 - k.val) * kaluzaRenewalCoeff c k.val
 
 @[simp, grind =]
 lemma kaluzaRenewalCoeff_zero (c : ℕ → ℝ) : kaluzaRenewalCoeff c 0 = 0 := by

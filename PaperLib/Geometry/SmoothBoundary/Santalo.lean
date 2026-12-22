@@ -963,7 +963,7 @@ theorem nontrivial_inwardSphereBundle_ball (hn : 2 ≤ n) (c : EuclideanSpace �
   have he₀ : ‖e₀‖ = 1 := by simp [e₀]
   refine ⟨⟨(c - R • e₀, e₀), hmem e₀ he₀⟩, ⟨(c - R • (-e₀), -e₀), hmem (-e₀) (by simp [he₀])⟩,
     fun h ↦ ?_⟩
-  have h2 : (e₀ : EuclideanSpace ℝ (Fin n)) = -e₀ := congrArg (fun p ↦ p.1.2) h
+  have h2 : (e₀ : EuclideanSpace ℝ (Fin n)) = -e₀ := congrArg (fun p ↦ p.val.2) h
   have hnorm : ‖(2 : ℝ) • e₀‖ = 0 := by
     rw [two_smul]; have hsum : e₀ + e₀ = 0 := by nth_rw 2 [h2]; simp
     simp [hsum]

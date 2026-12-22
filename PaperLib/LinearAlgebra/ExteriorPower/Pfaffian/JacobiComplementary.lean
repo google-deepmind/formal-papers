@@ -74,6 +74,8 @@ forms:
   lattice paths and Pfaffian identities*, J. Combin. Theory Ser. A 113 (2006), 113–155.
 * A. Borodin and E. M. Rains, *Eynard–Mehta theorem, Schur process, and their Pfaffian analogs*,
   J. Stat. Phys. 121 (2005), 291–317.
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,7 +270,7 @@ private theorem map_ofStrictUpper_eval₂Hom_jacobi {n : ℕ} {S : Type*} [CommR
     (f : ℤ →+* S) (B : Matrix (Fin n) (Fin n) S) (hB : Bᵀ = -B) (hd : ∀ i, B i i = 0) :
     (ofStrictUpper
       (MvPolynomial.X : StrictUpperIdx n → MvPolynomial (StrictUpperIdx n) ℤ)).map
-      (MvPolynomial.eval₂Hom f (fun p : StrictUpperIdx n ↦ B p.1.1 p.1.2)) = B := by
+      (MvPolynomial.eval₂Hom f (fun p : StrictUpperIdx n ↦ B p.val.1 p.val.2)) = B := by
   have htr :
       (ofStrictUpper
         (MvPolynomial.X : StrictUpperIdx n → MvPolynomial (StrictUpperIdx n) ℤ))ᵀ =
@@ -278,7 +280,7 @@ private theorem map_ofStrictUpper_eval₂Hom_jacobi {n : ℕ} {S : Type*} [CommR
     (transpose_map_of_transpose_eq_neg _ htr) hB
     (fun i ↦ by rw [Matrix.map_apply, ofStrictUpper_apply_diag, map_zero]) hd fun i j hij ↦ ?_
   rw [Matrix.map_apply, ofStrictUpper_apply_of_lt MvPolynomial.X ⟨(i, j), hij⟩]
-  exact MvPolynomial.eval₂Hom_X' f (fun p : StrictUpperIdx n ↦ B p.1.1 p.1.2) ⟨(i, j), hij⟩
+  exact MvPolynomial.eval₂Hom_X' f (fun p : StrictUpperIdx n ↦ B p.val.1 p.val.2) ⟨(i, j), hij⟩
 
 section CommRing
 
@@ -314,7 +316,7 @@ theorem pfaffian_neg_submatrix_pfaffianAdjugate_mul {k m : ℕ}
     intro h0
     set ψ : MvPolynomial (StrictUpperIdx (2 * (k + m))) ℤ →+* ℤ :=
       MvPolynomial.eval₂Hom (RingHom.id ℤ)
-        (fun p : StrictUpperIdx (2 * (k + m)) ↦ altSymplectic ℤ (k + m) p.1.1 p.1.2)
+        (fun p : StrictUpperIdx (2 * (k + m)) ↦ altSymplectic ℤ (k + m) p.val.1 p.val.2)
     have hU_psi : U.map ψ = altSymplectic ℤ (k + m) :=
       map_ofStrictUpper_eval₂Hom_jacobi (RingHom.id ℤ) (altSymplectic ℤ (k + m))
         (transpose_altSymplectic ℤ (k + m)) (altSymplectic_apply_self ℤ (k + m))
@@ -363,7 +365,8 @@ theorem pfaffian_neg_submatrix_pfaffianAdjugate_mul {k m : ℕ}
     rw [hmap2, hmap1]
     exact hUF_eq
   set φ : MvPolynomial (StrictUpperIdx (2 * (k + m))) ℤ →+* R :=
-    MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p : StrictUpperIdx (2 * (k + m)) ↦ G p.1.1 p.1.2)
+    MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p : StrictUpperIdx (2 * (k +
+        m)) ↦ G p.val.1 p.val.2)
   have hU_phi : U.map φ = G := map_ofStrictUpper_eval₂Hom_jacobi (Int.castRingHom R) G hG hd
   have hphi := congrArg φ hU_eq
   rw [map_mul, map_mul, map_pow, φ.map_pfaffian, φ.map_pfaffian, φ.map_pfaffian, hU_phi] at hphi
@@ -649,24 +652,24 @@ section Witnesses
 and determinant `9`. -/
 def jacobiWitnessFour : Matrix (Fin (2 * (1 + 1))) (Fin (2 * (1 + 1))) ℚ :=
   ofStrictUpper fun (p : StrictUpperIdx (2 * (1 + 1))) ↦
-    if (p.1.1 : ℕ) = 0 ∧ (p.1.2 : ℕ) = 1 then (1 : ℚ)
-    else if (p.1.1 : ℕ) = 0 ∧ (p.1.2 : ℕ) = 2 then 2
-    else if (p.1.1 : ℕ) = 0 ∧ (p.1.2 : ℕ) = 3 then 1
-    else if (p.1.1 : ℕ) = 1 ∧ (p.1.2 : ℕ) = 2 then 1
-    else if (p.1.1 : ℕ) = 1 ∧ (p.1.2 : ℕ) = 3 then 3
-    else if (p.1.1 : ℕ) = 2 ∧ (p.1.2 : ℕ) = 3 then 2
+    if (p.val.1 : ℕ) = 0 ∧ (p.val.2 : ℕ) = 1 then (1 : ℚ)
+    else if (p.val.1 : ℕ) = 0 ∧ (p.val.2 : ℕ) = 2 then 2
+    else if (p.val.1 : ℕ) = 0 ∧ (p.val.2 : ℕ) = 3 then 1
+    else if (p.val.1 : ℕ) = 1 ∧ (p.val.2 : ℕ) = 2 then 1
+    else if (p.val.1 : ℕ) = 1 ∧ (p.val.2 : ℕ) = 3 then 3
+    else if (p.val.1 : ℕ) = 2 ∧ (p.val.2 : ℕ) = 3 then 2
     else 0
 
 /-- Definitional unfolding of `Matrix.jacobiWitnessFour`. -/
 theorem jacobiWitnessFour_def :
     jacobiWitnessFour =
       ofStrictUpper fun (p : StrictUpperIdx (2 * (1 + 1))) ↦
-        if (p.1.1 : ℕ) = 0 ∧ (p.1.2 : ℕ) = 1 then (1 : ℚ)
-        else if (p.1.1 : ℕ) = 0 ∧ (p.1.2 : ℕ) = 2 then 2
-        else if (p.1.1 : ℕ) = 0 ∧ (p.1.2 : ℕ) = 3 then 1
-        else if (p.1.1 : ℕ) = 1 ∧ (p.1.2 : ℕ) = 2 then 1
-        else if (p.1.1 : ℕ) = 1 ∧ (p.1.2 : ℕ) = 3 then 3
-        else if (p.1.1 : ℕ) = 2 ∧ (p.1.2 : ℕ) = 3 then 2
+        if (p.val.1 : ℕ) = 0 ∧ (p.val.2 : ℕ) = 1 then (1 : ℚ)
+        else if (p.val.1 : ℕ) = 0 ∧ (p.val.2 : ℕ) = 2 then 2
+        else if (p.val.1 : ℕ) = 0 ∧ (p.val.2 : ℕ) = 3 then 1
+        else if (p.val.1 : ℕ) = 1 ∧ (p.val.2 : ℕ) = 2 then 1
+        else if (p.val.1 : ℕ) = 1 ∧ (p.val.2 : ℕ) = 3 then 3
+        else if (p.val.1 : ℕ) = 2 ∧ (p.val.2 : ℕ) = 3 then 2
         else 0 := by
   rw [jacobiWitnessFour]
 

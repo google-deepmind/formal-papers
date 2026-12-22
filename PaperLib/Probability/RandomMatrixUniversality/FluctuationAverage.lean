@@ -553,7 +553,7 @@ private lemma card_tuples_with_image_card_le {m : ℕ} (s : ℕ) :
     let hs : (Finset.univ.image i).card = s := (Finset.mem_filter.mp hi).2
     let e : Fin s ≃o {x : Fin N // x ∈ Finset.univ.image i} :=
       (Finset.univ.image i).orderIsoOfFin hs
-    (fun a ↦ e.symm ⟨i a, Finset.mem_image_of_mem i (Finset.mem_univ a)⟩, fun t ↦ (e t).1)
+    (fun a ↦ e.symm ⟨i a, Finset.mem_image_of_mem i (Finset.mem_univ a)⟩, fun t ↦ (e t).val)
   have hinj : Function.Injective φ := by
     rintro ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ heq
     apply Subtype.ext
@@ -563,11 +563,11 @@ private lemma card_tuples_with_image_card_le {m : ℕ} (s : ℕ) :
     dsimp only [φ] at h1 h2
     have hl : i₁ a = ((Finset.univ.image i₁).orderIsoOfFin (Finset.mem_filter.mp hi₁).2
         (((Finset.univ.image i₁).orderIsoOfFin (Finset.mem_filter.mp hi₁).2).symm
-          ⟨i₁ a, Finset.mem_image_of_mem i₁ (Finset.mem_univ a)⟩)).1 := by
+          ⟨i₁ a, Finset.mem_image_of_mem i₁ (Finset.mem_univ a)⟩)).val := by
       simp
     have hr : i₂ a = ((Finset.univ.image i₂).orderIsoOfFin (Finset.mem_filter.mp hi₂).2
         (((Finset.univ.image i₂).orderIsoOfFin (Finset.mem_filter.mp hi₂).2).symm
-          ⟨i₂ a, Finset.mem_image_of_mem i₂ (Finset.mem_univ a)⟩)).1 := by
+          ⟨i₂ a, Finset.mem_image_of_mem i₂ (Finset.mem_univ a)⟩)).val := by
       simp
     dsimp only
     rw [hl, h1, h2, ← hr]

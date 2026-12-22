@@ -40,6 +40,11 @@ Tree-theoretic encoding of separable permutations via signed increasing binary t
 - `PatternPerm.exists_directSum_or_skewSum_of_isSeparablePerm`,
   `PatternPerm.exists_signedIncBinTree_of_isSeparablePerm`, `PatternPerm.incBinTreeCount`,
   `PatternPerm.incBinTreeCount_pos_iff_isSeparablePerm`, `PatternPerm.sum_incBinTreeCount`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -476,7 +481,7 @@ namespace SignedIncBinTree
 section Basic
 
 /-- The underlying raw signed binary tree of a `SignedIncBinTree n`. -/
-def toTree {n : ℕ} (T : SignedIncBinTree n) : SignedBinTree := T.1
+def toTree {n : ℕ} (T : SignedIncBinTree n) : SignedBinTree := T.val
 
 /-- Extensionality for `SignedIncBinTree n`: equality is determined by `toTree`. -/
 @[ext] theorem ext {n : ℕ} {T₁ T₂ : SignedIncBinTree n} (h : T₁.toTree = T₂.toTree) :
@@ -491,13 +496,13 @@ instance instDecidableEq (n : ℕ) : DecidableEq (SignedIncBinTree n) :=
     T.toTree.leafCount = n + 1 := by
   unfold toTree
   rw [SignedBinTree.leafCount_eq_internalCount_add_one, ← SignedBinTree.length_labels,
-    T.2.2.length_eq, List.length_range]
+    T.property.2.length_eq, List.length_range]
 
 /-- The internal-node count of a `SignedIncBinTree n` is `n`. -/
 @[simp, grind =] theorem internalCount_toTree {n : ℕ} (T : SignedIncBinTree n) :
     T.toTree.internalCount = n := by
   unfold toTree
-  rw [← SignedBinTree.length_labels, T.2.2.length_eq, List.length_range]
+  rw [← SignedBinTree.length_labels, T.property.2.length_eq, List.length_range]
 
 /-- The unique `0`-internal-node signed increasing binary tree consisting of a single leaf. -/
 def leaf : SignedIncBinTree 0 := ⟨.leaf, trivial, List.Perm.refl []⟩
@@ -507,11 +512,11 @@ def leaf : SignedIncBinTree 0 := ⟨.leaf, trivial, List.Perm.refl []⟩
 /-- `SignedIncBinTree 0` is uniquely inhabited by `leaf`. -/
 instance instUniqueZero : Unique (SignedIncBinTree 0) where
   default := leaf
-  uniq T := ext ((SignedBinTree.labels_eq_nil_iff T.toTree).mp (List.Perm.eq_nil T.2.2))
+  uniq T := ext ((SignedBinTree.labels_eq_nil_iff T.toTree).mp (List.Perm.eq_nil T.property.2))
 
 /-- Cast a `SignedIncBinTree m` across an equality `m = n`. -/
 def cast {m n : ℕ} (h : m = n) (T : SignedIncBinTree m) : SignedIncBinTree n :=
-  ⟨T.toTree, h ▸ T.2⟩
+  ⟨T.toTree, h ▸ T.property⟩
 
 @[simp, grind =] theorem toTree_cast {m n : ℕ} (h : m = n) (T : SignedIncBinTree m) :
     (T.cast h).toTree = T.toTree := rfl
@@ -520,7 +525,7 @@ def cast {m n : ℕ} (h : m = n) (T : SignedIncBinTree m) : SignedIncBinTree n :
 `n` with decoration `s` and two leaf children. -/
 def inflateLeaf {n : ℕ} (T : SignedIncBinTree n) (s : Bool) (j : Fin (n + 1)) :
     SignedIncBinTree (n + 1) :=
-  ⟨T.toTree.inflateLeaf n s j.val, SignedBinTree.isIncTree_inflateLeaf s j.val T.2⟩
+  ⟨T.toTree.inflateLeaf n s j.val, SignedBinTree.isIncTree_inflateLeaf s j.val T.property⟩
 
 /-- Number of `⊕` (`true`) internal nodes of `T`. -/
 def plusCount {n : ℕ} (T : SignedIncBinTree n) : ℕ := T.toTree.plusCount
@@ -573,7 +578,7 @@ theorem des_evalPerm {n : ℕ} (T : SignedIncBinTree n) : T.evalPerm.des = T.min
 /-- Every `SignedIncBinTree (n + 1)` extracts a maximum-label cherry at label `n`. -/
 theorem extractMax_isSome {n : ℕ} (T : SignedIncBinTree (n + 1)) :
     (T.toTree.extractMax n).isSome := by
-  obtain ⟨_, _, _, hex, _⟩ := SignedBinTree.exists_extractMax_of_isIncTree T.2
+  obtain ⟨_, _, _, hex, _⟩ := SignedBinTree.exists_extractMax_of_isIncTree T.property
   dsimp only [toTree]; rw [hex]; rfl
 
 /-- Computable bijection `SignedIncBinTree n × Bool × Fin (n + 1) ≃ SignedIncBinTree (n + 1)`
@@ -585,7 +590,8 @@ def inflateLeafEquiv (n : ℕ) :
     let res := (T.toTree.extractMax n).get (extractMax_isSome T)
     have hspec : T.toTree.extractMax n = some res := (Option.some_get (extractMax_isSome T)).symm
     have hvalid : res.1.IsIncTree n ∧ res.2.2 < n + 1 := by
-      obtain ⟨t', s, j, hex, hinc, hlt, _⟩ := SignedBinTree.exists_extractMax_of_isIncTree T.2
+      obtain ⟨t', s, j, hex, hinc, hlt, _⟩ :=
+          SignedBinTree.exists_extractMax_of_isIncTree T.property
       dsimp only [toTree] at hspec
       have hres : res = (t', s, j) := Option.some.inj (hspec.symm.trans hex)
       rw [hres]
@@ -593,7 +599,7 @@ def inflateLeafEquiv (n : ℕ) :
     (⟨res.1, hvalid.1⟩, res.2.1, ⟨res.2.2, hvalid.2⟩)
   left_inv := fun ⟨T, s, j⟩ ↦ by
     have hn : n ∉ T.toTree.labels := fun hm ↦
-      (lt_irrefl n) (List.mem_range.mp (T.2.2.mem_iff.mp hm))
+      (lt_irrefl n) (List.mem_range.mp (T.property.2.mem_iff.mp hm))
     have hlt : j.val < T.toTree.leafCount := by rw [T.leafCount_toTree]; exact j.isLt
     have hinv : (T.inflateLeaf s j).toTree.extractMax n = some (T.toTree, s, j.val) :=
       SignedBinTree.extractMax_inflateLeaf s hn hlt
@@ -605,7 +611,7 @@ def inflateLeafEquiv (n : ℕ) :
     exact Prod.ext (ext rfl) (Prod.ext rfl (Fin.ext rfl))
   right_inv T := by
     dsimp only
-    obtain ⟨t', s, j, hex, _, _, hinf⟩ := SignedBinTree.exists_extractMax_of_isIncTree T.2
+    obtain ⟨t', s, j, hex, _, _, hinf⟩ := SignedBinTree.exists_extractMax_of_isIncTree T.property
     have hget : (T.toTree.extractMax n).get (extractMax_isSome T) = (t', s, j) :=
       Option.some.inj ((Option.some_get _).trans hex)
     simp only [hget]
@@ -652,17 +658,17 @@ def join {m₁ m₂ : ℕ} (s : Bool) (T₁ : SignedIncBinTree m₁) (T₂ : Sig
     SignedIncBinTree (1 + m₁ + m₂) :=
   ⟨.node 0 s (T₁.toTree.mapLabels (· + 1)) (T₂.toTree.mapLabels (· + (1 + m₁))), by
     have h1 : (T₁.toTree.mapLabels (· + 1)).IsHeapOrdered :=
-      SignedBinTree.isHeapOrdered_mapLabels (fun _ _ h ↦ by omega) T₁.2.1
+      SignedBinTree.isHeapOrdered_mapLabels (fun _ _ h ↦ by omega) T₁.property.1
     have h2 : (T₂.toTree.mapLabels (· + (1 + m₁))).IsHeapOrdered :=
-      SignedBinTree.isHeapOrdered_mapLabels (fun _ _ h ↦ by omega) T₂.2.1
+      SignedBinTree.isHeapOrdered_mapLabels (fun _ _ h ↦ by omega) T₂.property.1
     refine ⟨⟨h1, h2, ?_, ?_⟩, ?_⟩
     · simp only [SignedBinTree.labels_mapLabels, List.mem_map]; rintro _ ⟨_, _, rfl⟩; omega
     · simp only [SignedBinTree.labels_mapLabels, List.mem_map]; rintro _ ⟨_, _, rfl⟩; omega
     · simp only [SignedBinTree.labels_node, SignedBinTree.labels_mapLabels]
       have hp1 : (T₁.toTree.labels.map (· + 1)).Perm ((List.range m₁).map (· + 1)) :=
-        T₁.2.2.map _
+        T₁.property.2.map _
       have hp2 : (T₂.toTree.labels.map (· + (1 + m₁))).Perm
-          ((List.range m₂).map (· + (1 + m₁))) := T₂.2.2.map _
+          ((List.range m₂).map (· + (1 + m₁))) := T₂.property.2.map _
       have heq : List.range (1 + m₁ + m₂) =
           0 :: ((List.range m₁).map (· + 1) ++ (List.range m₂).map (· + (1 + m₁))) := by
         rw [show 1 + m₁ + m₂ = (m₁ + m₂) + 1 by omega, List.range_succ_eq_map,

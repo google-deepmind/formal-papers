@@ -44,6 +44,11 @@ Brahmagupta, and Heron area formulas:
   `Polygon.signedArea_four_sq_eq_bretschneider_oangle`,
   `Polygon.signedArea_four_sq_eq_bretschneider`, `Polygon.signedArea_four_sq_eq_brahmagupta`,
   `Polygon.signedArea_three_sq_eq_heron`, `Affine.Triangle.volume_sq_eq_heron`.
+
+## References
+
+* Christian Aebi, Grant Cairns, *Following in Yiu's Footsteps but on the Eisenstein Lattice*,
+  arXiv:2309.13551 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

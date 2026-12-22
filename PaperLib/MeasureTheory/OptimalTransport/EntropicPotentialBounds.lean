@@ -24,6 +24,12 @@ Schrödinger potentials and small-`σ` sharpness of shifted derivative estimates
   `|D^α f x| ≤ C_k (1 + σ^(3k))(1 + ‖x‖^k)` (`1 ≤ |α| ≤ k`) across all `σ > 0`.
 - `MeasureTheory.not_uniform_small_sigma_shifted_deriv_bound`: two-Dirac counterexample at `d = 1`,
   `k = 1` refuting uniform `σ(σ + σ²)` / `σ(√(σ|x|) + σ|x|)` bounds as `σ → 0⁺`.
+
+## References
+
+* Eustasio del Barrio, Alberto Gonzalez-Sanz, Jean-Michel Loubes, Jonathan Niles-Weed, *An
+  improved central limit theorem and fast convergence rates for entropic transportation costs*,
+  arXiv:2204.09105 (2023) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section

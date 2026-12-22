@@ -54,10 +54,16 @@ open scoped ComplexConjugate nonZeroDivisors NumberField Pointwise Real Topology
 
 /-! ### 1. The Maximal Real Cyclotomic Field `K⁺` and `E_K = μ_p · E_{K⁺}` -/
 
+private lemma isCyclotomicExtension_cyclotomicField (p : ℕ) [Fact p.Prime] :
+    IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
+  CyclotomicField.isCyclotomicExtension p ℚ
+
 /-- Complex conjugation on `CyclotomicField p ℚ`. -/
-def cyclotomicComplexConj (p : ℕ) [Fact p.Prime] : Gal(CyclotomicField p ℚ/ℚ) :=
+def cyclotomicComplexConj (p : ℕ) [Fact p.Prime] :
+    @AlgEquiv ℚ (CyclotomicField p ℚ) (CyclotomicField p ℚ)
+      _ _ _ _ Algebra.toSMul Algebra.toSMul :=
   have : IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
-    CyclotomicField.isCyclotomicExtension p ℚ
+    isCyclotomicExtension_cyclotomicField p
   (galEquivZMod p (CyclotomicField p ℚ)).symm (-1)
 
 @[simp]
@@ -88,7 +94,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 instance instIsTotallyReal_realCyclotomicField : IsTotallyReal (realCyclotomicField p) := by
   let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
+  have _ : IsCyclotomicExtension {p} ℚ K := isCyclotomicExtension_cyclotomicField p
   have hsub :=
     TauCeti.IsCyclotomicExtension.Rat.toSubfield_fixedField_zpowers_galEquivZMod_symm_neg_one p K
   let e : (realCyclotomicField p : Type) ≃+* (maximalRealSubfield K : Type) :=
@@ -98,16 +104,17 @@ instance instIsTotallyReal_realCyclotomicField : IsTotallyReal (realCyclotomicFi
 instance instIsAbelianGalois_realCyclotomicField :
     IsAbelianGalois ℚ (realCyclotomicField p) := by
   let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
+  have _ : IsCyclotomicExtension {p} ℚ K := isCyclotomicExtension_cyclotomicField p
   have _ : IsAbelianGalois ℚ K := IsCyclotomicExtension.isAbelianGalois {p} ℚ K
   exact IsAbelianGalois.tower_bot ℚ (realCyclotomicField p) K
 
 lemma orderOf_cyclotomicComplexConj (hp3 : 3 ≤ p) :
     orderOf (cyclotomicComplexConj p) = 2 := by
-  let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
-  have hord : orderOf (cyclotomicComplexConj p) = orderOf (-1 : (ZMod p)ˣ) := by
-    rw [cyclotomicComplexConj, MulEquiv.orderOf_eq]
+  have _ : IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
+    isCyclotomicExtension_cyclotomicField p
+  have hord : orderOf (cyclotomicComplexConj p) = orderOf (-1 : (ZMod p)ˣ) :=
+    (congrArg orderOf (cyclotomicComplexConj_eq p)).trans
+      (MulEquiv.orderOf_eq (galEquivZMod p (CyclotomicField p ℚ)).symm (-1))
   rw [hord]
   have hsq : (-1 : (ZMod p)ˣ) ^ 2 = 1 := by simp
   have hne : (-1 : (ZMod p)ˣ) ≠ 1 := by
@@ -122,16 +129,17 @@ lemma orderOf_cyclotomicComplexConj (hp3 : 3 ≤ p) :
 
 lemma finrank_over_realCyclotomicField (hp3 : 3 ≤ p) :
     Module.finrank (realCyclotomicField p) (CyclotomicField p ℚ) = 2 := by
-  let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
-  have _ : IsGalois ℚ K := IsCyclotomicExtension.isGalois {p} ℚ K
+  have _ : IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
+    isCyclotomicExtension_cyclotomicField p
+  have _ : IsGalois ℚ (CyclotomicField p ℚ) :=
+    IsCyclotomicExtension.isGalois {p} ℚ (CyclotomicField p ℚ)
   rw [IntermediateField.finrank_fixedField_eq_card, Nat.card_zpowers,
     orderOf_cyclotomicComplexConj hp3]
 
 lemma finrank_realCyclotomicField (hp3 : 3 ≤ p) :
     Module.finrank ℚ (realCyclotomicField p) = (p - 1) / 2 := by
   let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
+  have _ : IsCyclotomicExtension {p} ℚ K := isCyclotomicExtension_cyclotomicField p
   have hmul := Module.finrank_mul_finrank ℚ (realCyclotomicField p) K
   have hK : Module.finrank ℚ K = p - 1 := by
     rw [IsCyclotomicExtension.finrank K (Polynomial.cyclotomic.irreducible_rat hp.out.pos),
@@ -161,11 +169,12 @@ lemma rank_units_realCyclotomicField (hp3 : 3 ≤ p) :
 lemma torsion_eq_one_or_neg_one_of_isTotallyReal {L : Type*} [Field L] [NumberField L]
     [IsTotallyReal L] (u : NumberField.Units.torsion L) :
     (u : (𝓞 L)ˣ) = 1 ∨ (u : (𝓞 L)ˣ) = -1 := by
-  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp ((CommGroup.mem_torsion u.1).mp u.2)
+  obtain ⟨n, hn, hpow⟩ :=
+      isOfFinOrder_iff_pow_eq_one.mp ((CommGroup.mem_torsion u.val).mp u.property)
   let φ : L →+* ℂ := Classical.arbitrary (L →+* ℂ)
-  set z : ℂ := φ ((u.1 : 𝓞 L) : L)
+  set z : ℂ := φ ((u.val : 𝓞 L) : L)
   have hz_real : star z = z := by
-    have h := RingHom.congr_fun (IsTotallyReal.complexEmbedding_isReal φ) ((u.1 : 𝓞 L) : L)
+    have h := RingHom.congr_fun (IsTotallyReal.complexEmbedding_isReal φ) ((u.val : 𝓞 L) : L)
     simpa [z, Complex.star_def] using h
   have hz_pow : z ^ n = 1 := by
     have h := congrArg (fun x : (𝓞 L)ˣ ↦ φ ((x : 𝓞 L) : L)) hpow
@@ -184,38 +193,23 @@ lemma torsion_eq_one_or_neg_one_of_isTotallyReal {L : Type*} [Field L] [NumberFi
     apply Complex.ext
     · simp [sq, hz_im, hre2]
     · simp [sq, hz_im]
-  have hu2 : (u.1 : (𝓞 L)ˣ) ^ 2 = 1 := by
+  have hu2 : (u.val : (𝓞 L)ˣ) ^ 2 = 1 := by
     apply Units.ext
     apply NumberField.RingOfIntegers.coe_injective
     apply φ.injective
     simpa [z, map_pow] using hz_sq
-  have hmul : ((u.1 : 𝓞 L) - 1) * ((u.1 : 𝓞 L) + 1) = 0 := by
-    have h0 : ((u.1 : 𝓞 L) : 𝓞 L) ^ 2 = 1 := congrArg Units.val hu2
-    calc ((u.1 : 𝓞 L) - 1) * ((u.1 : 𝓞 L) + 1) = (u.1 : 𝓞 L) ^ 2 - 1 := by ring
+  have hmul : ((u.val : 𝓞 L) - 1) * ((u.val : 𝓞 L) + 1) = 0 := by
+    have h0 : ((u.val : 𝓞 L) : 𝓞 L) ^ 2 = 1 := congrArg Units.val hu2
+    calc ((u.val : 𝓞 L) - 1) * ((u.val : 𝓞 L) + 1) = (u.val : 𝓞 L) ^ 2 - 1 := by ring
       _ = 0 := sub_eq_zero.mpr h0
   rcases mul_eq_zero.mp hmul with h1 | h2
   · left; exact Units.ext (sub_eq_zero.mp h1)
   · right; exact Units.ext (eq_neg_of_add_eq_zero_left h2)
 
 lemma torsionOrder_eq_two_of_isTotallyReal (L : Type*) [Field L] [NumberField L]
-    [IsTotallyReal L] : NumberField.Units.torsionOrder L = 2 := by
-  classical
-  have _ : Fintype (NumberField.Units.torsion L) := Fintype.ofFinite _
-  rw [NumberField.Units.torsionOrder, Nat.card_eq_fintype_card]
-  have hneg_mem : (-1 : (𝓞 L)ˣ) ∈ NumberField.Units.torsion L :=
-    (CommGroup.mem_torsion (-1 : (𝓞 L)ˣ)).mpr
-      (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by decide, by simp⟩)
-  refine Finset.card_eq_two.mpr ⟨1, ⟨-1, hneg_mem⟩, ?_, ?_⟩
-  · intro h
-    have h1 := congrArg (fun x : NumberField.Units.torsion L ↦ ((x : (𝓞 L)ˣ) : 𝓞 L)) h
-    have h2 : (1 : 𝓞 L) = -1 := h1
-    have h3 : (2 : 𝓞 L) = 0 := by linear_combination h2
-    exact (by norm_num : (2 : 𝓞 L) ≠ 0) h3
-  · ext u
-    simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    rcases torsion_eq_one_or_neg_one_of_isTotallyReal u with hu | hu
-    · left; exact Subtype.ext hu
-    · right; exact Subtype.ext hu
+    [IsTotallyReal L] : NumberField.Units.torsionOrder L = 2 :=
+  NumberField.Units.torsionOrder_eq_two_of_nrRealPlaces_pos
+    (by rw [← IsTotallyReal.finrank]; exact Module.finrank_pos)
 
 lemma torsionOrder_realCyclotomicField :
     NumberField.Units.torsionOrder (realCyclotomicField p) = 2 :=
@@ -239,12 +233,12 @@ theorem units_cyclotomic_eq_mul_real (hp3 : 3 ≤ p)
         (IsCyclotomicExtension.zeta_spec p ℚ (CyclotomicField p ℚ)).toInteger ^ a *
           realRingOfIntegersMap p (w : 𝓞 (realCyclotomicField p)) := by
   let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
-  set τ : Gal(K/ℚ) := cyclotomicComplexConj p
+  have _ : IsCyclotomicExtension {p} ℚ K := isCyclotomicExtension_cyclotomicField p
+  set τ := cyclotomicComplexConj p
   set hζ := IsCyclotomicExtension.zeta_spec p ℚ K
   set ζ : 𝓞 K := hζ.toInteger
   -- Consider `v = u / τ(u) ∈ (𝓞 K)ˣ`.
-  let τO : 𝓞 K ≃+* 𝓞 K := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) τ
+  let τO : 𝓞 K ≃+* 𝓞 K := MulSemiringAction.toRingEquiv _ (𝓞 K) τ
   let u' : (𝓞 K)ˣ := Units.map τO.toRingHom.toMonoidHom u
   set v : (𝓞 K)ˣ := u * u'⁻¹
   -- Step 1: `v` has absolute value `1` at every infinite place, hence `v ∈ torsion K`.
@@ -556,10 +550,10 @@ theorem units_cyclotomic_eq_mul_real (hp3 : 3 ≤ p)
     exact inv_mem hwK_mem
   let wO : 𝓞 (realCyclotomicField p) :=
     ⟨⟨((wK : 𝓞 K) : K), hwK_mem⟩,
-      isIntegral_algebraMap_iff.mp (wK : 𝓞 K).2⟩
+      isIntegral_algebraMap_iff.mp (wK : 𝓞 K).property⟩
   let wO_inv : 𝓞 (realCyclotomicField p) :=
     ⟨⟨((wK⁻¹ : (𝓞 K)ˣ) : K), hwK_inv_mem⟩,
-      isIntegral_algebraMap_iff.mp (wK⁻¹ : (𝓞 K)ˣ).1.2⟩
+      isIntegral_algebraMap_iff.mp (wK⁻¹ : (𝓞 K)ˣ).val.property⟩
   let w : (𝓞 (realCyclotomicField p))ˣ :=
     { val := wO
       inv := wO_inv
@@ -606,13 +600,11 @@ lemma mem_evenDirichletSubgroup_iff {p : ℕ} [Fact p.Prime] {ψ : DirichletChar
 def galRealCharEquivEvenDirichlet (p : ℕ) [hp : Fact p.Prime] :
     (Gal(realCyclotomicField p/ℚ) →* ℂˣ) ≃* evenDirichletSubgroup p := by
   let K := CyclotomicField p ℚ
-  have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
+  have _ : IsCyclotomicExtension {p} ℚ K := isCyclotomicExtension_cyclotomicField p
   have _ : IsAbelianGalois ℚ K := IsCyclotomicExtension.isAbelianGalois {p} ℚ K
-  have hres_surj : Function.Surjective (AlgEquiv.restrictNormalHom (realCyclotomicField p) :
-      Gal(K/ℚ) →* Gal(realCyclotomicField p/ℚ)) :=
+  let res := AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := K) (realCyclotomicField p)
+  have hres_surj : Function.Surjective res :=
     AlgEquiv.restrictNormalHom_surjective K
-  let res : Gal(K/ℚ) →* Gal(realCyclotomicField p/ℚ) :=
-    AlgEquiv.restrictNormalHom (realCyclotomicField p)
   have hker : res.ker = Subgroup.zpowers (cyclotomicComplexConj p) := by
     ext σ
     rw [MonoidHom.mem_ker, Subgroup.mem_zpowers_iff]
@@ -653,12 +645,12 @@ def galRealCharEquivEvenDirichlet (p : ℕ) [hp : Fact p.Prime] :
       MonoidHom.mem_ker.mp (hker ▸ Subgroup.mem_zpowers (cyclotomicComplexConj p))
     rw [htriv, map_one, Units.val_one]
   let invFun (ψ : evenDirichletSubgroup p) : Gal(realCyclotomicField p/ℚ) →* ℂˣ :=
-    let φ : Gal(K/ℚ) →* ℂˣ :=
-      ((ratDirichletEquiv p hp.out.ne_zero).symm ψ.1).comp
+    let φ :=
+      ((ratDirichletEquiv p hp.out.ne_zero).symm ψ.val).comp
         (ratModulusEquivGal p K).symm.toMonoidHom
     res.liftOfSurjective hres_surj ⟨φ, by
       rw [hker, Subgroup.zpowers_le, MonoidHom.mem_ker]
-      change ((ratDirichletEquiv p hp.out.ne_zero).symm ψ.1)
+      change ((ratDirichletEquiv p hp.out.ne_zero).symm ψ.val)
         ((ratModulusEquivGal p K).symm (cyclotomicComplexConj p)) = 1
       rw [ratDirichletEquiv_symm_apply]
       have hrz : ratModulusEquivZMod p hp.out.ne_zero
@@ -670,10 +662,10 @@ def galRealCharEquivEvenDirichlet (p : ℕ) [hp : Fact p.Prime] :
       rw [hrz]
       apply Units.ext
       rw [Units.val_one, MulChar.coe_toUnitHom, Units.val_neg, Units.val_one]
-      exact ψ.2⟩
-  have hinv_comp (ψ : evenDirichletSubgroup p) (σ' : Gal(K/ℚ)) :
+      exact ψ.property⟩
+  have hinv_comp (ψ : evenDirichletSubgroup p) (σ') :
       invFun ψ (res σ') =
-        (((ratDirichletEquiv p hp.out.ne_zero).symm ψ.1).comp
+        (((ratDirichletEquiv p hp.out.ne_zero).symm ψ.val).comp
           (ratModulusEquivGal p K).symm.toMonoidHom) σ' :=
     res.liftOfRightInverse_comp_apply (Function.surjInv hres_surj)
       (Function.rightInverse_surjInv hres_surj) _ σ'
@@ -683,23 +675,23 @@ def galRealCharEquivEvenDirichlet (p : ℕ) [hp : Fact p.Prime] :
       left_inv := fun χ ↦ by
         refine MonoidHom.ext fun σ ↦ ?_
         obtain ⟨σ', rfl⟩ := hres_surj σ
-        rw [show invFun ⟨toDir χ, htoDir_even χ⟩ (res σ') = _ from hinv_comp _ σ']
+        change invFun ⟨toDir χ, htoDir_even χ⟩ (res σ') = χ (res σ')
+        rw [hinv_comp ⟨toDir χ, htoDir_even χ⟩ σ']
         simp only [toDir, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
           MulEquiv.symm_apply_apply, MulEquiv.apply_symm_apply]
-        rfl
       right_inv := fun ψ ↦ by
         apply Subtype.ext
-        change toDir (invFun ψ) = ψ.1
+        change toDir (invFun ψ) = ψ.val
         dsimp only [toDir]
         have hcomp : (invFun ψ).comp res =
-            ((ratDirichletEquiv p hp.out.ne_zero).symm ψ.1).comp
+            ((ratDirichletEquiv p hp.out.ne_zero).symm ψ.val).comp
               (ratModulusEquivGal p K).symm.toMonoidHom :=
           MonoidHom.ext (hinv_comp ψ)
         rw [hcomp]
-        have hcomp2 : (((ratDirichletEquiv p hp.out.ne_zero).symm ψ.1).comp
+        have hcomp2 : (((ratDirichletEquiv p hp.out.ne_zero).symm ψ.val).comp
             (ratModulusEquivGal p K).symm.toMonoidHom).comp
             (ratModulusEquivGal p K).toMonoidHom =
-            (ratDirichletEquiv p hp.out.ne_zero).symm ψ.1 :=
+            (ratDirichletEquiv p hp.out.ne_zero).symm ψ.val :=
           MonoidHom.ext fun c ↦ by simp
         rw [hcomp2, MulEquiv.apply_symm_apply]
       map_mul' := fun χ₁ χ₂ ↦ by
@@ -714,7 +706,7 @@ lemma galRealCharEquivEvenDirichlet_apply_coe (χ : Gal(realCyclotomicField p/�
     (a : (ZMod p)ˣ) :
     have : IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
       CyclotomicField.isCyclotomicExtension p ℚ
-    (galRealCharEquivEvenDirichlet p χ).1 (a : ZMod p) =
+    (galRealCharEquivEvenDirichlet p χ).val (a : ZMod p) =
       (χ (AlgEquiv.restrictNormalHom (realCyclotomicField p)
         ((galEquivZMod p (CyclotomicField p ℚ)).symm a)) : ℂ) := by
   let K := CyclotomicField p ℚ
@@ -732,7 +724,7 @@ lemma artinHeckeCharacter_realCyclotomicField_eq_ofDirichlet
     (χ : Gal(realCyclotomicField p/ℚ) →* ℂˣ) :
     artinHeckeCharacter ℚ (realCyclotomicField p) χ =
       HeckeCharacter.ofDirichletCharacter p hp.out.ne_zero
-        (galRealCharEquivEvenDirichlet p χ).1 := by
+        (galRealCharEquivEvenDirichlet p χ).val := by
   let K := CyclotomicField p ℚ
   have _ : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
   have _ : IsAbelianGalois ℚ K := IsCyclotomicExtension.isAbelianGalois {p} ℚ K
@@ -749,9 +741,9 @@ lemma artinHeckeCharacter_realCyclotomicField_eq_ofDirichlet
     HeckeCharacter.ofRayClassCharacter_apply]
   change (χ.comp (AlgEquiv.restrictNormalHom (realCyclotomicField p)))
       (ratModulusEquivGal p K (rayClassQuotient (ratModulus p hp.out.ne_zero) c)) =
-    ((ratDirichletEquiv p hp.out.ne_zero).symm (galRealCharEquivEvenDirichlet p χ).1)
+    ((ratDirichletEquiv p hp.out.ne_zero).symm (galRealCharEquivEvenDirichlet p χ).val)
       (rayClassQuotient (ratModulus p hp.out.ne_zero) c)
-  have h1 : (ratDirichletEquiv p hp.out.ne_zero).symm (galRealCharEquivEvenDirichlet p χ).1 =
+  have h1 : (ratDirichletEquiv p hp.out.ne_zero).symm (galRealCharEquivEvenDirichlet p χ).val =
       (χ.comp (AlgEquiv.restrictNormalHom (realCyclotomicField p))).comp
         (ratModulusEquivGal p K).toMonoidHom :=
     MulEquiv.symm_apply_apply (ratDirichletEquiv p hp.out.ne_zero) _
@@ -802,7 +794,7 @@ theorem abs_discr_realCyclotomicField (hp3 : 3 ≤ p) :
       simp only [↓reduceIte, map_one, OneMemClass.coe_one, DirichletCharacter.conductor_one,
         Nat.cast_one, Ideal.span_singleton_one, Ideal.one_eq_top]
     · simp only [h1, ↓reduceIte]
-      have hψ1 : (galRealCharEquivEvenDirichlet p χ).1 ≠ 1 := by
+      have hψ1 : (galRealCharEquivEvenDirichlet p χ).val ≠ 1 := by
         intro h
         exact h1 ((galRealCharEquivEvenDirichlet p).injective (Subtype.ext (by simpa using h)))
       rw [dirichlet_conductor_eq_prime_of_ne_one hψ1]
@@ -842,9 +834,9 @@ theorem continuedLFunction_realCyclotomicField_eq_dirichletLFunction
     {χ : Gal(realCyclotomicField p/ℚ) →* ℂˣ} (hχ : χ ≠ 1) :
     continuedLFunctionOfWeight
         (primitiveArtinCharacter ℚ (realCyclotomicField p) χ).character.toUnitaryIdealWeight 1 =
-      DirichletCharacter.LFunction (galRealCharEquivEvenDirichlet p χ).1 1 := by
-  set ψ : DirichletCharacter ℂ p := (galRealCharEquivEvenDirichlet p χ).1
-  have hψ_even : ψ.Even := (galRealCharEquivEvenDirichlet p χ).2
+      DirichletCharacter.LFunction (galRealCharEquivEvenDirichlet p χ).val 1 := by
+  set ψ : DirichletCharacter ℂ p := (galRealCharEquivEvenDirichlet p χ).val
+  have hψ_even : ψ.Even := (galRealCharEquivEvenDirichlet p χ).property
   have hψ_ne : ψ ≠ 1 := fun h ↦
     hχ ((galRealCharEquivEvenDirichlet p).injective (Subtype.ext (by simpa [ψ] using h)))
   have hψ_cond : ψ.conductor = p := dirichlet_conductor_eq_prime_of_ne_one hψ_ne
@@ -854,7 +846,7 @@ theorem continuedLFunction_realCyclotomicField_eq_dirichletLFunction
       HeckeCharacter.ofDirichletCharacter p hp.out.ne_zero ψ := by
     rw [ofRayClassCharacter_character_primitiveArtinCharacter,
       artinHeckeCharacter_realCyclotomicField_eq_ofDirichlet]
-  have hcond_eq : prim.conductor = ratFiniteModulus p hp.out.ne_zero := by
+  have hcond_eq : prim.conductor = Modulus.spanNat ℚ p := by
     have hcond1 : prim.conductor =
         (HeckeCharacter.ofDirichletCharacter p hp.out.ne_zero ψ).conductor
           (HeckeCharacter.isFiniteOrder_ofDirichletCharacter ψ) := by
@@ -865,19 +857,19 @@ theorem continuedLFunction_realCyclotomicField_eq_dirichletLFunction
     rw [hcond1]
     apply Modulus.ext
     · rw [HeckeCharacter.conductor_ofDirichletCharacter_finitePart_eq_span, hψ_cond,
-        ratFiniteModulus_finitePart]
+        Modulus.spanNat_finitePart]
     · rw [(HeckeCharacter.conductor_ofDirichletCharacter_infinitePart_eq_empty_iff ψ).mpr
-        hψ_even, ratFiniteModulus_infinitePart]
+        hψ_even, Modulus.spanNat_infinitePart]
   -- Compare `normCoeff ℚ` of `prim.character.toUnitaryIdealWeight` with `ψ`.
   have hdvd_mod : prim.conductor ∣ ratModulus p hp.out.ne_zero := by
-    rw [hcond_eq]; exact ratFiniteModulus_dvd_ratModulus
+    rw [hcond_eq]; exact spanNat_dvd_ratModulus
   have hind : prim.character.induced hdvd_mod = (ratDirichletEquiv p hp.out.ne_zero).symm ψ := by
     apply HeckeCharacter.ofRayClassCharacter_injective (ratModulus p hp.out.ne_zero)
     rw [HeckeCharacter.ofRayClassCharacter_induced, hhecke,
       HeckeCharacter.ofDirichletCharacter_eq_ofRayClassCharacter]
   have hsupp_eq : prim.conductor.support = (ratModulus p hp.out.ne_zero).support := by
     ext v
-    simp only [Modulus.mem_support_iff, hcond_eq, ratFiniteModulus_finitePart,
+    simp only [Modulus.mem_support_iff, hcond_eq, Modulus.spanNat_finitePart,
       ratModulus_finitePart]
   have hweight_eq (I : (Ideal (𝓞 ℚ))⁰) :
       prim.character.toUnitaryIdealWeight.toIdealArithmeticFunction I =
@@ -900,12 +892,12 @@ theorem continuedLFunction_realCyclotomicField_eq_dirichletLFunction
           (Subtype.ext (coe_integralIdealsPrimeToInclusion hdvd_mod J').symm)
       rw [h2, hind, onIdeals_ratDirichletEquiv_symm]
     · rw [RayClassCharacter.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo _ hpr]
-      have hI_ne : (I : Ideal (𝓞 ℚ)) ≠ ⊥ := nonZeroDivisors.ne_zero I.2
+      have hI_ne : (I : Ideal (𝓞 ℚ)) ≠ ⊥ := nonZeroDivisors.ne_zero I.property
       rw [Ideal.isPrimeTo_iff] at hpr; push Not at hpr
       obtain ⟨v, hv_supp, hv_dvd⟩ := hpr hI_ne
       have hv_dvd_p : v.asIdeal ∣ Ideal.span {(p : 𝓞 ℚ)} := by
         have hv' := (Modulus.mem_support_iff prim.conductor v).mp hv_supp
-        rwa [hcond_eq, ratFiniteModulus_finitePart] at hv'
+        rwa [hcond_eq, Modulus.spanNat_finitePart] at hv'
       have hp_norm : Ideal.absNorm (Ideal.span {(p : 𝓞 ℚ)}) = p := by
         have hmap : Ideal.span {(p : 𝓞 ℚ)} = Ideal.map
             (Rat.ringOfIntegersEquiv.symm : ℤ ≃+* 𝓞 ℚ) (Ideal.span {(p : ℤ)}) := by
@@ -925,7 +917,7 @@ theorem continuedLFunction_realCyclotomicField_eq_dirichletLFunction
       normCoeff ℚ prim.character.toUnitaryIdealWeight.toIdealArithmeticFunction n = ψ n := by
     rcases eq_or_ne n 0 with rfl | hn
     · rw [ArithmeticFunction.map_zero, Nat.cast_zero, MulChar.map_zero]
-    · rw [normCoeff_eq_sum_normFiber]
+    · rw [normCoeff_eq_sum_absNormFiber]
       let In : Ideal (𝓞 ℚ) := Ideal.span {(n : 𝓞 ℚ)}
       have hIn_norm : Ideal.absNorm In = n := by
         have hmap : In = Ideal.map (Rat.ringOfIntegersEquiv.symm : ℤ ≃+* 𝓞 ℚ)
@@ -936,8 +928,8 @@ theorem continuedLFunction_realCyclotomicField_eq_dirichletLFunction
       have hIn_ne : In ≠ ⊥ := by
         intro hbot; rw [hbot, Ideal.absNorm_bot] at hIn_norm; exact hn hIn_norm.symm
       let In0 : (Ideal (𝓞 ℚ))⁰ := ⟨In, mem_nonZeroDivisors_of_ne_zero hIn_ne⟩
-      have hfib : normFiber ℚ n = {In0} := by
-        ext J; rw [mem_normFiber, Finset.mem_singleton]
+      have hfib : Ideal.absNormFiber (𝓞 ℚ) n = {In0} := by
+        ext J; rw [Ideal.mem_absNormFiber, Finset.mem_singleton]
         constructor
         · intro hJ; apply Subtype.ext
           rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self (J : Ideal (𝓞 ℚ)), hJ]
@@ -1128,7 +1120,7 @@ theorem cosZeta_apply_one {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) :
   set c : ℕ → ℝ := fun n ↦ Real.cos (2 * Real.pi * a * n)
   have hc_re (n : ℕ) : c n = (z ^ n).re := by
     dsimp only [c, z]
-    rw [← Complex.exp_nat_mul,
+    rw [← exp_natCast_mul,
       show (n : ℂ) * (2 * Real.pi * Complex.I * a) =
         ((2 * Real.pi * a * n : ℝ) : ℂ) * Complex.I by push_cast; ring,
       Complex.exp_ofReal_mul_I_re]

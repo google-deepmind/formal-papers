@@ -25,6 +25,12 @@ product spaces $E$:
 4. **Non-vacuity and sharpness witnesses**
    (`MeasureTheory.exists_ne_isOptimal_threePlan_and_hasOneLipGrad`,
    `MeasureTheory.exists_ne_not_isOptimal_threePlan_and_hasOneLipGrad`).
+
+## References
+
+* Bihan Chatterjee, Siva Theja Maguluri, Debankur Mukherjee, *Higher-Order Approximations of
+  Sojourn Times in M/G/1 Queues via Stein's Method*, arXiv:2601.12197 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

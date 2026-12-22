@@ -36,6 +36,12 @@ and proves unconditional `HasSum` $L^2$ Legendre–Fourier Parseval expansions o
   `Polynomial.integral_legendre_zero_mul_cexp_one`,
   `Polynomial.integral_legendre_one_mul_cexp_one`,
   `Polynomial.hasSum_legendreCoeff_const_one_mul_besselJ`.
+
+## References
+
+* Matteo E. Masciocchi, Ermanno Citraro, Alexandre Dély, Lyes Rahmouni, Adrien Merlini, et al.,
+  *On some Operator Filtering Strategies Based on Suitably Modified Green's Functions*,
+  arXiv:2307.09276 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,7 +137,7 @@ theorem sphericalBesselJ_eq_besselJ_add_one_half (n : ℕ) {z : ℂ} (hz : z ∈
   have hz0 : z ≠ 0 := slitPlane_ne_zero hz
   have hw_eq : 2 * z / (Real.pi : ℂ) = ((2 / Real.pi : ℝ) : ℂ) * z := by push_cast; ring
   have harg : (2 * z / (Real.pi : ℂ)).arg ≠ Real.pi := by
-    rw [hw_eq, arg_real_mul _ (div_pos two_pos Real.pi_pos)]
+    rw [hw_eq, arg_ofReal_mul (div_pos two_pos Real.pi_pos)]
     exact slitPlane_arg_ne_pi hz
   have hinv : ((Real.pi : ℂ) / (2 * z)) ^ (1 / 2 : ℂ) =
       ((2 * z / (Real.pi : ℂ)) ^ (1 / 2 : ℂ))⁻¹ := by

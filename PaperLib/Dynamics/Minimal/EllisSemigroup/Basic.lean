@@ -327,7 +327,7 @@ theorem isClosedEmbedding_coe :
   injective := DFunLike.coe_injective
   isClosed_range := by
     have hrng : Set.range (fun p : EllisSemigroup M X ↦ (p : X → X)) = ellisSemigroupSet M X := by
-      ext f; exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ p.2, fun hf ↦ ⟨⟨f, hf⟩, rfl⟩⟩
+      ext f; exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ p.mem_ellisSemigroupSet', fun hf ↦ ⟨⟨f, hf⟩, rfl⟩⟩
     rw [hrng]; exact isClosed_ellisSemigroupSet M X
 
 /-- When $X$ is Hausdorff, `EllisSemigroup M X` is Hausdorff. -/
@@ -369,7 +369,7 @@ theorem denseRange_toEllisSemigroup :
     DenseRange (toEllisSemigroup : M → EllisSemigroup M X) := by
   intro p; rw [mem_closure_iff]; intro U hUo hpU
   rw [isOpen_induced_iff] at hUo; rcases hUo with ⟨V, hVo, rfl⟩
-  rcases mem_closure_iff.mp p.2 V hVo hpU with ⟨_, hfV, m, rfl⟩
+  rcases mem_closure_iff.mp p.mem_ellisSemigroupSet' V hVo hpU with ⟨_, hfV, m, rfl⟩
   exact ⟨toEllisSemigroup m, hfV, m, rfl⟩
 
 /-- Canonical evaluation action of `EllisSemigroup M X` on $X$ via $p \cdot x = p(x)$. -/
@@ -485,7 +485,7 @@ theorem comp_mem_ellisSemigroupSet {p q : X → X} (hp : p ∈ ellisSemigroupSet
 /-- Composition monoid structure on `EllisSemigroup M X` given by $(p \cdot q)(x) = p(q(x))$ and
 $1(x) = x$. -/
 instance instMonoid : Monoid (EllisSemigroup M X) where
-  mul p q := ⟨p ∘ q, comp_mem_ellisSemigroupSet p.2 q.2⟩
+  mul p q := ⟨p ∘ q, comp_mem_ellisSemigroupSet p.mem_ellisSemigroupSet' q.mem_ellisSemigroupSet'⟩
   one := 1
   mul_assoc _ _ _ := rfl
   one_mul _ := rfl
@@ -595,8 +595,8 @@ theorem exists_isMinimalLeftIdeal_subset_of_isClosed {I : Set (EllisSemigroup M 
       · exact ⟨⟨s₂, hs₂⟩, h21, Subset.rfl⟩
     have hne_inter : (⋂ s : c, (s : Set (EllisSemigroup M X))).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-        (fun s : c ↦ (s : Set (EllisSemigroup M X))) hdir (fun s ↦ (hcF s.2).2.1.nonempty)
-        (fun s ↦ (hcF s.2).2.2.isCompact) (fun s ↦ (hcF s.2).2.2)
+        (fun s : c ↦ (s : Set (EllisSemigroup M X))) hdir (fun s ↦ (hcF s.property).2.1.nonempty)
+        (fun s ↦ (hcF s.property).2.2.isCompact) (fun s ↦ (hcF s.property).2.2)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨(Set.biInter_subset_of_mem hs₀).trans (hcF hs₀).1,
       ⟨by rwa [Set.biInter_eq_iInter], fun r p hp ↦ ?_⟩,

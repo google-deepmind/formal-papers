@@ -82,6 +82,11 @@ topologically contractive continuous family on a compact metric space becomes $1
   `Dynamics.hataConjecture_iff`.
 - `thm:hata-nonexpanding-remetrization`: `Dynamics.nonexpandingDist`,
   `Dynamics.nonexpandingMetricSpace`, `Dynamics.lipschitzWith_nonexpandingMetricSpace`.
+
+## References
+
+* Benjamin Vejnar, *The circle as a topological fractal*, arXiv:2609.21611 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,12 +148,12 @@ private lemma locallyConnectedSpace_unitInterval : LocallyConnectedSpace unitInt
   let V : Set unitInterval :=
     {y : unitInterval | (y : ℝ) ∈ Set.Ioo ((x : ℝ) - ε) ((x : ℝ) + ε)}
   refine ⟨V, ?_, ?_, ?_⟩
-  · exact (isOpen_Ioo.preimage continuous_subtype_val).mem_nhds ⟨by linarith, by linarith⟩
+  · exact (isOpen_Ioo.preimage continuous_subtypeVal).mem_nhds ⟨by linarith, by linarith⟩
   · refine Topology.IsInducing.subtypeVal.isPreconnected_image.mp ?_
     have himg : Subtype.val '' V =
         Set.Icc (0 : ℝ) 1 ∩ Set.Ioo ((x : ℝ) - ε) ((x : ℝ) + ε) := by
       ext t; constructor
-      · rintro ⟨y, hy, rfl⟩; exact ⟨y.2, hy⟩
+      · rintro ⟨y, hy, rfl⟩; exact ⟨y.property, hy⟩
       · rintro ⟨ht01, ht⟩; exact ⟨⟨t, ht01⟩, ht, rfl⟩
     rw [himg]
     exact ((convex_Icc (0 : ℝ) 1).inter (convex_Ioo ((x : ℝ) - ε) ((x : ℝ) + ε))).isPreconnected
@@ -760,7 +765,7 @@ theorem nonexpandingMetricSpace_toTopologicalSpace {X : Type*} [mX : MetricSpace
     exact hb y hy'
 
 private def appendWord {ι : Type*} {n : ℕ} (w : Fin n → ι) (i : ι) : Fin (n + 1) → ι :=
-  fun j ↦ if h : j.1 < n then w ⟨j.1, h⟩ else i
+  fun j ↦ if h : j.val < n then w ⟨j.val, h⟩ else i
 
 private lemma evalUnaryWord_appendWord {X : Type*} {ι : Type*} (f : ι → X → X) :
     ∀ {n : ℕ} (w : Fin n → ι) (i : ι) (x : X),

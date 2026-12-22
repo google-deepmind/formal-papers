@@ -41,11 +41,11 @@ section HalfEdgeAndKirchhoff
 variable (G : MetricGraph V BEdge Ray)
 /-- Radial coordinate projection $\rho : G.\mathrm{Point} \to \mathbb{R}$ measuring coordinate
 distance along unbounded rays (`r.1` at `.ray _ r` and `0` elsewhere). -/
-def starRadial : G.Point → ℝ | .vertex _ | .edge _ _ => 0 | .ray _ r => r.1
+def starRadial : G.Point → ℝ | .vertex _ | .edge _ _ => 0 | .ray _ r => r.val
 
 /-- Unfolding equation for `MetricGraph.starRadial`. -/
 lemma starRadial_def (x : G.Point) : G.starRadial x =
-    match x with | .vertex _ | .edge _ _ => 0 | .ray _ r => r.1 := by cases x <;> rfl
+    match x with | .vertex _ | .edge _ _ => 0 | .ray _ r => r.val := by cases x <;> rfl
 
 /-- The radial coordinate projection `G.starRadial` vanishes at every vertex. -/
 @[simp, grind =] lemma starRadial_vertex (v : V) : G.starRadial (.vertex v) = 0 := rfl
@@ -56,7 +56,7 @@ lemma starRadial_def (x : G.Point) : G.starRadial x =
 
 /-- On an open ray point `.ray i r`, `G.starRadial` returns the ray coordinate `r.1`. -/
 @[simp, grind =] lemma starRadial_ray (i : Ray) (r : Ioi (0 : ℝ)) :
-    G.starRadial (.ray i r) = r.1 := rfl
+    G.starRadial (.ray i r) = r.val := rfl
 
 /-- On any closed ray `[0, +∞)`, `G.starRadial (G.rayMap i r) = r`. -/
 @[simp, grind =] theorem starRadial_rayMap (i : Ray) {r : ℝ} (hr : 0 ≤ r) :
@@ -66,7 +66,7 @@ lemma starRadial_def (x : G.Point) : G.starRadial x =
 
 /-- `G.starRadial` is everywhere nonnegative. -/
 theorem starRadial_nonneg (x : G.Point) : 0 ≤ G.starRadial x := by
-  cases x with | vertex _ | edge _ _ => exact le_rfl | ray _ r => exact r.2.le
+  cases x with | vertex _ | edge _ _ => exact le_rfl | ray _ r => exact r.property.le
 
 /-- Local half-edge chart $\gamma_{v,h} : \mathbb{R} \to G.\mathrm{Point}$ along $h$. -/
 noncomputable def halfEdgeChart {v : V} (h : G.IncidHalfEdge v) (s : ℝ) : G.Point := match h with
@@ -342,28 +342,28 @@ noncomputable def graphDiffusionOp (bE aE : BEdge → ℝ → ℝ) (bR aR : Ray 
             diffusionGenerator (bE e) (aE e) U (G.edgeLen e) = y
         | .ray r _ => (∀ t ≥ 0, u (G.rayMap r t) = U t) ∧ diffusionGenerator (bR r) (aR r) U 0 = y)
       ∧ Nonempty (G.IncidHalfEdge v) then Classical.choose h else 0
-  | .edge e t => diffusionGenerator (bE e) (aE e) (fun s ↦ u (G.edgeMap e s)) t.1
-  | .ray r t => diffusionGenerator (bR r) (aR r) (fun s ↦ u (G.rayMap r s)) t.1
+  | .edge e t => diffusionGenerator (bE e) (aE e) (fun s ↦ u (G.edgeMap e s)) t.val
+  | .ray r t => diffusionGenerator (bR r) (aR r) (fun s ↦ u (G.rayMap r s)) t.val
 
 /-- Pointwise case-split unfolding equation for `MetricGraph.graphDiffusionOp`. -/
 lemma graphDiffusionOp_def (bE aE : BEdge → ℝ → ℝ) (bR aR : Ray → ℝ → ℝ) (u : G.Point → ℝ)
     (x : G.Point) : G.graphDiffusionOp bE aE bR aR u x = match x with
       | .vertex v => G.graphDiffusionOp bE aE bR aR u (.vertex v)
-      | .edge e t => diffusionGenerator (bE e) (aE e) (fun s ↦ u (G.edgeMap e s)) t.1
-      | .ray r t => diffusionGenerator (bR r) (aR r) (fun s ↦ u (G.rayMap r s)) t.1 := by
+      | .edge e t => diffusionGenerator (bE e) (aE e) (fun s ↦ u (G.edgeMap e s)) t.val
+      | .ray r t => diffusionGenerator (bR r) (aR r) (fun s ↦ u (G.rayMap r s)) t.val := by
   cases x <;> rfl
 
 /-- On an open bounded edge, `G.graphDiffusionOp` evaluates the edge diffusion generator on the
 edge profile `fun s ↦ u (G.edgeMap e s)`. -/
 @[simp, grind =] lemma graphDiffusionOp_edge (bE aE : BEdge → ℝ → ℝ) (bR aR : Ray → ℝ → ℝ) (u :
     G.Point → ℝ) (e : BEdge) (t : Ioo (0 : ℝ) (G.edgeLen e)) : G.graphDiffusionOp bE aE bR aR u
-    (.edge e t) = diffusionGenerator (bE e) (aE e) (fun s ↦ u (G.edgeMap e s)) t.1 := rfl
+    (.edge e t) = diffusionGenerator (bE e) (aE e) (fun s ↦ u (G.edgeMap e s)) t.val := rfl
 
 /-- On an open ray, `G.graphDiffusionOp` evaluates the ray diffusion generator on the ray profile
 `fun s ↦ u (G.rayMap r s)`. -/
 @[simp, grind =] lemma graphDiffusionOp_ray (bE aE : BEdge → ℝ → ℝ) (bR aR : Ray → ℝ → ℝ) (u :
     G.Point → ℝ) (r : Ray) (t : Ioi (0 : ℝ)) : G.graphDiffusionOp bE aE bR aR u (.ray r t) =
-    diffusionGenerator (bR r) (aR r) (fun s ↦ u (G.rayMap r s)) t.1 := rfl
+    diffusionGenerator (bR r) (aR r) (fun s ↦ u (G.rayMap r s)) t.val := rfl
 
 private lemma deriv_eqOn_Ioo {U₁ U₂ : ℝ → ℝ} {l r : ℝ} (heq : EqOn U₁ U₂ (Ioo l r)) : EqOn (deriv
     U₁) (deriv U₂) (Ioo l r) := fun _ ht ↦ (heq.eventuallyEq_of_mem (Ioo_mem_nhds ht.1
@@ -387,10 +387,10 @@ a profile `U` on `(0, G.edgeLen e)`. -/
 lemma graphDiffusionOp_edge_of_eqOn (bE aE : BEdge → ℝ → ℝ) (bR aR : Ray → ℝ → ℝ) {u : G.Point → ℝ}
     {e : BEdge} {U : ℝ → ℝ} (hu : ∀ t ∈ Ioo 0 (G.edgeLen e), u (G.edgeMap e t) = U t) (t : Ioo (0 :
     ℝ) (G.edgeLen e)) : G.graphDiffusionOp bE aE bR aR u (.edge e t) = diffusionGenerator (bE e) (aE
-    e) U t.1 := by
+    e) U t.val := by
   have hd1 := deriv_eqOn_Ioo (l := 0) (r := G.edgeLen e) (fun s hs ↦ hu s hs)
-  rw [graphDiffusionOp_edge, diffusionGenerator_apply, diffusionGenerator_apply, hd1 t.2,
-    deriv_eqOn_Ioo hd1 t.2]
+  rw [graphDiffusionOp_edge, diffusionGenerator_apply, diffusionGenerator_apply, hd1 t.property,
+    deriv_eqOn_Ioo hd1 t.property]
 
 /-- At any non-isolated vertex `v`, `G.graphDiffusionOp` recovers the unique common boundary value
 `Λ v` of compatible $C^2$ edge and ray profiles. -/
@@ -1160,11 +1160,14 @@ theorem kirchhoff_maximum_principle (hconn : G.IsConnected) {bE aE : BEdge → �
         (hvertex_out_zero (G.tgt e) htgt (.inEdge e rfl)))
   obtain ⟨v₀, hv₀⟩ : ∃ v₀ : V, u (.vertex v₀) = M := by
     rcases xStar with v | ⟨e, t⟩ | ⟨r, _⟩; · exact ⟨v, rfl⟩
-    · have hUt : U e t.1 = M := by rw [← hU e t.1 ⟨t.2.1.le, t.2.2.le⟩, G.edgeMap_coe_Ioo]
-      have hloc : IsLocalMax (U e) t.1 := by
-        filter_upwards [Icc_mem_nhds t.2.1 t.2.2] with s hs; rw [hUt, ← hU e s hs]; exact hmax _
+    · have hUt : U e t.val = M := by
+        rw [← hU e t.val ⟨t.property.1.le, t.property.2.le⟩, G.edgeMap_coe_Ioo]
+      have hloc : IsLocalMax (U e) t.val := by
+        filter_upwards [Icc_mem_nhds t.property.1 t.property.2] with s hs; rw [hUt, ← hU e s hs];
+            exact hmax _
       refine ⟨G.src e, ?_⟩; rw [← G.edgeMap_zero, hU e 0 ⟨le_rfl, G.edgeLen_nonneg e⟩]
-      exact hconst_at e ⟨t.2.1.le, t.2.2.le⟩ hUt hloc.deriv_eq_zero 0 ⟨le_rfl, G.edgeLen_nonneg e⟩
+      exact hconst_at e ⟨t.property.1.le, t.property.2.le⟩ hUt hloc.deriv_eq_zero 0 ⟨le_rfl,
+          G.edgeLen_nonneg e⟩
     · exact False.elim (IsEmpty.false r)
   have hwalk {v w : V} (p : G.Walk v w) : u (.vertex v) = M → u (.vertex w) = M := by
     induction p with
@@ -1177,8 +1180,8 @@ theorem kirchhoff_maximum_principle (hconn : G.IsConnected) {bE aE : BEdge → �
         (hedge_tgt e (ht.symm ▸ hv) 0 ⟨le_rfl, G.edgeLen_nonneg e⟩)
   have hall_v (v : V) : u (.vertex v) = M := let ⟨p⟩ := hconn.2 v₀ v; hwalk p hv₀
   rintro (v | ⟨e, t⟩ | ⟨r, _⟩); · exact hall_v v
-  · rw [← G.edgeMap_coe_Ioo e t, hU e t.1 ⟨t.2.1.le, t.2.2.le⟩]
-    exact hedge_src e (hall_v (G.src e)) t.1 ⟨t.2.1.le, t.2.2.le⟩
+  · rw [← G.edgeMap_coe_Ioo e t, hU e t.val ⟨t.property.1.le, t.property.2.le⟩]
+    exact hedge_src e (hall_v (G.src e)) t.val ⟨t.property.1.le, t.property.2.le⟩
   · exact False.elim (IsEmpty.false r)
 
 /-- Classical $\alpha$-Kirchhoff harmonic functions on compact connected graphs are constant. -/

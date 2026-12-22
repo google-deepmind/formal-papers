@@ -953,7 +953,7 @@ private lemma card_orbitRelQuotient_eq_one {G α : Type*} [Group G] [MulAction G
   obtain ⟨a⟩ := ‹Nonempty α›
   have : Unique (MulAction.orbitRel.Quotient G α) :=
     { default := Quotient.mk'' a
-      uniq := fun q ↦ Quotient.inductionOn' q fun b ↦
+      uniq := fun q ↦ Quotient.inductionOn q fun b ↦
         Quotient.sound' (MulAction.exists_smul_eq G a b) }
   exact Nat.card_unique
 
@@ -969,7 +969,7 @@ private lemma card_dart_completeGraph (h : ℕ) [Fintype (completeGraph (Fin h))
     Fintype.card (completeGraph (Fin h)).Dart = h * (h - 1) := by
   classical
   let e : (completeGraph (Fin h)).Dart ≃ {p : Fin h × Fin h // p.1 ≠ p.2} :=
-    ⟨fun d ↦ ⟨d.toProd, d.adj⟩, fun p ↦ ⟨p.1, p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun d ↦ ⟨d.toProd, d.adj⟩, fun p ↦ ⟨p.val, p.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr e, Fintype.card_subtype]
   have hcompl : #{p : Fin h × Fin h | p.1 = p.2} + #{p : Fin h × Fin h | p.1 ≠ p.2} =
       Fintype.card (Fin h × Fin h) := by

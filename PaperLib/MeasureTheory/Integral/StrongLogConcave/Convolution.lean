@@ -50,6 +50,11 @@ log-concave probability measure with sharp strong-convexity parameter `(κ⁻¹ 
   `MeasureTheory.gaussianConvPotential_quadratic_eq`,
   `MeasureTheory.not_strongConvexOn_gaussianConvPotential_quadratic`: exact isotropic Gaussian
   witness `V x = (κ / 2) * ‖x‖²` and sharpness of `(κ⁻¹ + a)⁻¹` on any nontrivial space.
+
+## References
+
+* Zhuoer Shen, *A statistical theory for blind denoising: minimax estimation of the noise level
+  from a single sample*, arXiv:2609.33008 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

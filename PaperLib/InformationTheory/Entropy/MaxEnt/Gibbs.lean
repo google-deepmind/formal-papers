@@ -85,6 +85,8 @@ coordinate partial derivatives and log-partition convexity.
   Hoboken, NJ, 2006. ISBN `978-0-471-24195-9`, DOI `10.1002/047174882x`.
 - M. J. Wainwright and M. I. Jordan, *Graphical Models, Exponential Families, and Variational
   Inference*, Now Publishers, 2008. ISBN `978-1-60198-184-4`, DOI `10.1561/9781601981851`.
+* Kenneth Bogert, Matthew Kothe, *The Principle of Uncertain Maximum Entropy*, arXiv:2305.09868
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

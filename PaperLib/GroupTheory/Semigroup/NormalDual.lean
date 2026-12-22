@@ -43,6 +43,11 @@ the cone regular semigroup $\widehat{C}$:
 - `Semigroup.normalDualRightIdealCatNormalCatIso`,
   `Semigroup.instNormalCategoryNormalDual`, `Semigroup.NormalDual.mapNormalCatIso`.
 - `Semigroup.nontrivial_normalDual_nonemptySubCat_bool`.
+
+## References
+
+* P. A. Azeef Muhammed, C. S. Preenu, *Cross-connections in Clifford semigroups*,
+  arXiv:2208.00143 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,30 +168,31 @@ private theorem compEpi_epiPart_comp {c₁ c₂ c₃ : C} (γ : Cone C) (h : sub
 noncomputable def toFunctor (F : NormalDual C) : C ⥤ Type (max u v) where
   obj c := ↥(F.carrier c)
   map {c d} g := TypeCat.ofHom fun x ↦
-    ⟨x.1.compEpi (epiPart (incl (F.subLE_of_mem x.2) ≫ g)),
+    ⟨x.val.compEpi (epiPart (incl (F.subLE_of_mem x.property) ≫ g)),
       F.mem_carrier_iff.mpr
         ⟨(cone_greenRLE_iff.mpr
-            ⟨epiPart (incl (F.subLE_of_mem x.2) ≫ g),
-              epi_epiPart (incl (F.subLE_of_mem x.2) ≫ g), rfl⟩).trans
-            (F.greenRLE_gen_of_mem x.2),
+            ⟨epiPart (incl (F.subLE_of_mem x.property) ≫ g),
+              epi_epiPart (incl (F.subLE_of_mem x.property) ≫ g), rfl⟩).trans
+            (F.greenRLE_gen_of_mem x.property),
           im_subLE _⟩⟩
   map_id c := by
     apply ConcreteCategory.hom_ext
     intro x
     apply Subtype.ext
-    exact compEpi_epiPart_id x.1 (F.subLE_of_mem x.2)
+    exact compEpi_epiPart_id x.val (F.subLE_of_mem x.property)
   map_comp {c₁ c₂ c₃} f g := by
     apply ConcreteCategory.hom_ext
     intro x
     apply Subtype.ext
-    exact compEpi_epiPart_comp x.1 (F.subLE_of_mem x.2) f g
+    exact compEpi_epiPart_comp x.val (F.subLE_of_mem x.property) f g
 
 theorem toFunctor_obj (F : NormalDual C) (c : C) :
     F.toFunctor.obj c = ↥(F.carrier c) := rfl
 
 @[simp, grind =]
 theorem toFunctor_map_coe (F : NormalDual C) {c d : C} (g : c ⟶ d) (x : F.carrier c) :
-    ((F.toFunctor.map g) x).1 = x.1.compEpi (epiPart (incl (F.subLE_of_mem x.2) ≫ g)) := rfl
+    ((F.toFunctor.map g) x).val =
+        x.val.compEpi (epiPart (incl (F.subLE_of_mem x.property) ≫ g)) := rfl
 
 /-- Object $H(\varepsilon; -) \in N^* C$ associated to an idempotent cone $\varepsilon \in
 \widehat{C}$. -/
@@ -255,7 +261,7 @@ theorem comp_app_apply {F G H : NormalDual C} (η : F ⟶ G) (θ : G ⟶ H) (c :
 
 /-- Extensionality for morphisms in `NormalDual C` by underlying cones. -/
 theorem hom_ext_val {F G : NormalDual C} {η₁ η₂ : F ⟶ G}
-    (h : ∀ (c : C) (x : F.carrier c), (η₁.app c x).1 = (η₂.app c x).1) : η₁ = η₂ := by
+    (h : ∀ (c : C) (x : F.carrier c), (η₁.app c x).val = (η₂.app c x).val) : η₁ = η₂ := by
   apply NatTrans.ext
   funext c
   ext x
@@ -269,21 +275,21 @@ noncomputable instance instSubobjectCategory :
   subLE_trans h₁ h₂ c := Set.Subset.trans (h₁ c) (h₂ c)
   subLE_antisymm h₁ h₂ := NormalDual.ext (funext fun c ↦ Set.Subset.antisymm (h₁ c) (h₂ c))
   incl {F G} h :=
-    { app := fun c ↦ TypeCat.ofHom fun x ↦ ⟨x.1, h c x.2⟩
+    { app := fun c ↦ TypeCat.ofHom fun x ↦ ⟨x.val, h c x.property⟩
       naturality := fun _ _ _ ↦ rfl }
   incl_refl _ := hom_ext_val fun _ _ ↦ rfl
   incl_comp _ _ := hom_ext_val fun _ _ ↦ rfl
   mono_incl _ := ⟨fun η₁ η₂ hEq ↦ hom_ext_val fun c x ↦ by
-    have h0 := congrArg (fun θ : _ ⟶ _ ↦ ((θ.app c) x).1) hEq
+    have h0 := congrArg (fun θ : _ ⟶ _ ↦ ((θ.app c) x).val) hEq
     exact h0⟩
   incl_of_comp {F G H} _ _ k hk := by
-    have hval : ∀ (c : C) (x : F.carrier c), (k.app c x).1 = x.1 := fun c x ↦
-      congrArg (fun θ : F ⟶ G ↦ ((θ.app c) x).1) hk
+    have hval : ∀ (c : C) (x : F.carrier c), (k.app c x).val = x.val := fun c x ↦
+      congrArg (fun θ : F ⟶ G ↦ ((θ.app c) x).val) hk
     refine ⟨fun c s hs ↦ ?_, hom_ext_val hval⟩
     have hs' := hval c ⟨s, hs⟩
     dsimp only at hs'
     rw [← hs']
-    exact (k.app c ⟨s, hs⟩).2
+    exact (k.app c ⟨s, hs⟩).property
 
 @[simp, grind =]
 theorem subLE_iff {F G : NormalDual C} : subLE F G ↔ ∀ c : C, F.carrier c ⊆ G.carrier c :=
@@ -291,18 +297,18 @@ theorem subLE_iff {F G : NormalDual C} : subLE F G ↔ ∀ c : C, F.carrier c �
 
 @[simp, grind =]
 theorem incl_app_apply_coe {F G : NormalDual C} (h : subLE F G) (c : C) (x : F.carrier c) :
-    (((incl h).app c) x).1 = x.1 := rfl
+    (((incl h).app c) x).val = x.val := rfl
 
 /-- Underlying value of `eqToHom h` on an element of `F.carrier c`. -/
 theorem eqToHom_app_apply_coe {F G : NormalDual C} (h : F = G) (c : C) (x : F.carrier c) :
-    (((eqToHom h).app c) x).1 = x.1 := by
+    (((eqToHom h).app c) x).val = x.val := by
   cases h; rfl
 
 /-- Underlying value of `eqToHom hF ≫ θ ≫ eqToHom hG` on an element of `F.carrier c`. -/
 theorem eqToHom_comp_hom_comp_eqToHom_apply_coe {F F' G' G : NormalDual C}
     (hF : F = F') (hG : G' = G) (θ : F' ⟶ G') (c : C) (x : F.carrier c) :
-    (((eqToHom hF ≫ θ ≫ eqToHom hG).app c) x).1 =
-      ((θ.app c) ⟨x.1, by cases hF; exact x.2⟩).1 := by
+    (((eqToHom hF ≫ θ ≫ eqToHom hG).app c) x).val =
+      ((θ.app c) ⟨x.val, by cases hF; exact x.property⟩).val := by
   cases hF; cases hG; rfl
 
 /-- Subobject inclusion in `NormalDual C` between `mkObj h₁` and `mkObj h₂` coincides with
@@ -364,35 +370,35 @@ $\gamma \mapsto \delta * \gamma$ from $\delta \le_{\mathcal{R}} G.\mathrm{gen}$.
 noncomputable def leftMulHom {F G : NormalDual C} (δ : Cone C)
     (hδG : GreenRLE δ G.gen) : F ⟶ G where
   app c := TypeCat.ofHom fun x ↦
-    ⟨δ * x.1, G.mem_carrier_iff.mpr
-      ⟨(greenRLE_mul_right δ x.1).trans hδG,
-        subLE_trans (im_subLE (x.1.app δ.vertex)) (F.subLE_of_mem x.2)⟩⟩
+    ⟨δ * x.val, G.mem_carrier_iff.mpr
+      ⟨(greenRLE_mul_right δ x.val).trans hδG,
+        subLE_trans (im_subLE (x.val.app δ.vertex)) (F.subLE_of_mem x.property)⟩⟩
   naturality {c d} g := by
     apply ConcreteCategory.hom_ext
     intro x
     apply Subtype.ext
-    change δ * (x.1.compEpi (epiPart (incl (F.subLE_of_mem x.2) ≫ g))) =
-      (δ * x.1).compEpi (epiPart (incl _ ≫ g))
-    exact mul_compEpi_epiPart_eq (F.subLE_of_mem x.2) _ g
+    change δ * (x.val.compEpi (epiPart (incl (F.subLE_of_mem x.property) ≫ g))) =
+      (δ * x.val).compEpi (epiPart (incl _ ≫ g))
+    exact mul_compEpi_epiPart_eq (F.subLE_of_mem x.property) _ g
 
 @[simp, grind =]
 theorem leftMulHom_app_apply_coe {F G : NormalDual C} (δ : Cone C)
     (hδG : GreenRLE δ G.gen) (c : C) (x : F.carrier c) :
-    ((leftMulHom (F := F) (G := G) δ hδG).app c x).1 = δ * x.1 := rfl
+    ((leftMulHom (F := F) (G := G) δ hδG).app c x).val = δ * x.val := rfl
 
 /-- The cone $\delta = \eta_{z_{\varepsilon}}(\varepsilon)$ representing a morphism
 `η : F ⟶ G` in `NormalDual C`. -/
 noncomputable def homCone {F G : NormalDual C} (η : F ⟶ G) : Cone C :=
-  (η.app F.gen.vertex F.genMem).1
+  (η.app F.gen.vertex F.genMem).val
 
 lemma homCone_def {F G : NormalDual C} (η : F ⟶ G) :
-    homCone η = (η.app F.gen.vertex F.genMem).1 := rfl
+    homCone η = (η.app F.gen.vertex F.genMem).val := rfl
 
 /-- The representing cone `homCone η` satisfies `GreenRLE (homCone η) G.gen` and
 `subLE (homCone η).vertex F.gen.vertex`. -/
 theorem homCone_spec {F G : NormalDual C} (η : F ⟶ G) :
     GreenRLE (homCone η) G.gen ∧ subLE (homCone η).vertex F.gen.vertex :=
-  G.mem_carrier_iff.mp (η.app F.gen.vertex F.genMem).2
+  G.mem_carrier_iff.mp (η.app F.gen.vertex F.genMem).property
 
 /-- In `Cone C`, `homCone η * F.gen = homCone η`. -/
 theorem homCone_mul_gen {F G : NormalDual C} (η : F ⟶ G) :
@@ -426,7 +432,7 @@ theorem leftMulHom_homCone {F G : NormalDual C} (η : F ⟶ G) :
   have _ : Epi (γ.app F.gen.vertex) := hEpi
   have hγ_app_eq : ∀ d : C, γ.app d = F.gen.app d ≫ γ.app F.gen.vertex := fun d ↦ by
     simpa using (Cone.ext_iff.mp hγ_eq).2 d
-  have hmap₁ : (F.toFunctor.map (γ.app F.gen.vertex) F.genMem).1 = γ := by
+  have hmap₁ : (F.toFunctor.map (γ.app F.gen.vertex) F.genMem).val = γ := by
     rw [toFunctor_map_coe]
     have hcomp_id : incl (F.subLE_of_mem F.gen_mem) ≫ γ.app F.gen.vertex = γ.app F.gen.vertex := by
       rw [incl_self, Category.id_comp]
@@ -446,22 +452,22 @@ theorem leftMulHom_homCone {F G : NormalDual C} (η : F ⟶ G) :
     change (F.gen.app d ≫ epiPart _) ≫ eqToHom him = γ.app d
     rw [Category.assoc, hepi, ← hγ_app_eq d]
   have hnat₁ := congrArg (fun φ : F.toFunctor.obj F.gen.vertex ⟶ G.toFunctor.obj γ.vertex ↦
-    ((φ F.genMem).1 : Cone C)) (η.naturality (γ.app F.gen.vertex))
-  change ((η.app γ.vertex) (F.toFunctor.map (γ.app F.gen.vertex) F.genMem)).1 =
-    ((G.toFunctor.map (γ.app F.gen.vertex)) (η.app F.gen.vertex F.genMem)).1 at hnat₁
-  have hη_γ : (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).1 =
+    ((φ F.genMem).val : Cone C)) (η.naturality (γ.app F.gen.vertex))
+  change ((η.app γ.vertex) (F.toFunctor.map (γ.app F.gen.vertex) F.genMem)).val =
+    ((G.toFunctor.map (γ.app F.gen.vertex)) (η.app F.gen.vertex F.genMem)).val at hnat₁
+  have hη_γ : (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).val =
       homCone η * γ := by
     have hlhs : (η.app γ.vertex) (F.toFunctor.map (γ.app F.gen.vertex) F.genMem) =
         η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩ :=
       congrArg (η.app γ.vertex) (Subtype.ext hmap₁)
     rw [hlhs] at hnat₁
     rw [hnat₁,
-      show ((G.toFunctor.map (γ.app F.gen.vertex)) ((η.app F.gen.vertex) F.genMem)).1 =
+      show ((G.toFunctor.map (γ.app F.gen.vertex)) ((η.app F.gen.vertex) F.genMem)).val =
         @Cone.compEpi _ _ _ (homCone η) _
-          (epiPart (incl (G.subLE_of_mem (η.app F.gen.vertex F.genMem).2) ≫
+          (epiPart (incl (G.subLE_of_mem (η.app F.gen.vertex F.genMem).property) ≫
             γ.app F.gen.vertex))
           (epi_epiPart _) from rfl]
-    have hfac : incl (G.subLE_of_mem (η.app F.gen.vertex F.genMem).2) ≫ γ.app F.gen.vertex =
+    have hfac : incl (G.subLE_of_mem (η.app F.gen.vertex F.genMem).property) ≫ γ.app F.gen.vertex =
         γ.app (homCone η).vertex :=
       γ.naturality (homCone_spec η).2
     refine Cone.ext_of_vertex_eq (im_eq_of_hom_eq' hfac) fun d ↦ ?_
@@ -470,7 +476,7 @@ theorem leftMulHom_homCone {F G : NormalDual C} (η : F ⟶ G) :
     rw [Category.assoc]
     exact congrArg ((homCone η).app d ≫ ·) (epiPart_eq_of_hom_eq' hfac)
   have hmap₂ : (F.toFunctor.map (incl hsub)
-      ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).1 = γ := by
+      ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).val = γ := by
     rw [toFunctor_map_coe]
     have hcomp_id : incl (subLE_refl γ.vertex) ≫ incl hsub = incl hsub := by
       rw [incl_self, Category.id_comp]
@@ -492,20 +498,20 @@ theorem leftMulHom_homCone {F G : NormalDual C} (η : F ⟶ G) :
     change (γ.app d ≫ epiPart _) ≫ eqToHom him = γ.app d
     rw [Category.assoc, hepi, Category.comp_id]
   have hnat₂ := congrArg (fun φ : F.toFunctor.obj γ.vertex ⟶ G.toFunctor.obj c ↦
-    ((φ ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).1 : Cone C))
+    ((φ ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).val : Cone C))
       (η.naturality (incl hsub))
   change ((η.app c) (F.toFunctor.map (incl hsub)
-        ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).1 =
+        ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).val =
       ((G.toFunctor.map (incl hsub))
-        (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).1 at hnat₂
+        (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).val at hnat₂
   have hG_incl : ((G.toFunctor.map (incl hsub))
-      (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).1 =
-      (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).1 := by
-    let θ := (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).1
+      (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).val =
+      (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).val := by
+    let θ := (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).val
     have hθ : subLE θ.vertex γ.vertex :=
-      G.subLE_of_mem (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).2
+      G.subLE_of_mem (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩).property
     rw [show ((G.toFunctor.map (incl hsub))
-      (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).1 =
+      (η.app γ.vertex ⟨γ, F.mem_carrier_iff.mpr ⟨hR, subLE_refl γ.vertex⟩⟩)).val =
         θ.compEpi (epiPart (incl hθ ≫ incl hsub)) from rfl]
     have him : im (incl hθ ≫ incl hsub) = θ.vertex := by
       rw [incl_comp]; exact im_incl (subLE_trans hθ hsub)
@@ -605,7 +611,7 @@ noncomputable def normalDualRightIdealCatNormalCatIso (C : Type u) [Category.{v}
           rw [NormalDual.homCone_def, NormalDual.comp_app_apply]
           have hθ := NormalDual.leftMulHom_homCone θ
           have happ := congrArg
-            (fun φ : G ⟶ H ↦ ((φ.app F.gen.vertex) (η.app F.gen.vertex F.genMem)).1) hθ.symm
+            (fun φ : G ⟶ H ↦ ((φ.app F.gen.vertex) (η.app F.gen.vertex F.genMem)).val) hθ.symm
           exact happ
         change RightIdealCat.lMor F.isIdempotentElem_gen H.isIdempotentElem_gen
             (NormalDual.homCone (η ≫ θ)) _ =
@@ -704,7 +710,7 @@ noncomputable def normalDualRightIdealCatNormalCatIso (C : Type u) [Category.{v}
         simp only [RightIdealCat.comp_toFun, RightIdealCat.eqToHom_toFun_coe,
           ψ, RightIdealCat.lMor_toFun_coe]
         rw [mul_assoc, I.isIdempotentElem_gen.mul_eq_right_of_greenRLE
-          (mem_rightPrincipalIdeal_iff.mp x.2)]
+          (mem_rightPrincipalIdeal_iff.mp x.property)]
       rw [hid, RightIdealCat.homVal_lMor]
     have hI_gen : GreenR I.gen F.gen :=
       (RightIdealCat.mkObj_eq_mkObj_iff I.isIdempotentElem_gen F.isIdempotentElem_gen).mp
@@ -712,9 +718,9 @@ noncomputable def normalDualRightIdealCatNormalCatIso (C : Type u) [Category.{v}
     have hγF : GreenRLE γ F.gen := (F.mem_carrier_iff.mp hγ).1
     have hγI : GreenRLE γ I.gen := hγF.trans hI_gen.2
     change (RightIdealCat.homVal I.isIdempotentElem_gen J.isIdempotentElem_gen
-        (eqToHom I.mkObj_gen ≫ ψ ≫ eqToHom J.mkObj_gen.symm)) * γ = (η.app c ⟨γ, hγ⟩).1
+        (eqToHom I.mkObj_gen ≫ ψ ≫ eqToHom J.mkObj_gen.symm)) * γ = (η.app c ⟨γ, hγ⟩).val
     rw [hval, mul_assoc, I.isIdempotentElem_gen.mul_eq_right_of_greenRLE hγI]
-    exact congrArg (fun φ : F ⟶ G ↦ ((φ.app c) ⟨γ, hγ⟩).1) (NormalDual.leftMulHom_homCone η)
+    exact congrArg (fun φ : F ⟶ G ↦ ((φ.app c) ⟨γ, hγ⟩).val) (NormalDual.leftMulHom_homCone η)
   functor_map_inv {I J} ψ := by
     apply RightIdealCat.Hom.ext_val
     intro x
@@ -727,25 +733,26 @@ noncomputable def normalDualRightIdealCatNormalCatIso (C : Type u) [Category.{v}
         F.mkObj_gen
     simp only [RightIdealCat.comp_toFun, RightIdealCat.eqToHom_toFun_coe,
       RightIdealCat.lMor_toFun_coe]
-    change NormalDual.homCone (NormalDual.leftMulHom (F := F) (G := G) δ _) * x.1 = (ψ.toFun x).1
-    change (δ * F.gen) * x.1 = (ψ.toFun x).1
-    have hx_mem : x.1 ∈ rightPrincipalIdeal I.gen := by
-      rw [← I.carrier_eq_gen]; exact x.2
-    have hxI : I.gen * x.1 = x.1 :=
+    change NormalDual.homCone (NormalDual.leftMulHom (F := F) (G :=
+        G) δ _) * x.val = (ψ.toFun x).val
+    change (δ * F.gen) * x.val = (ψ.toFun x).val
+    have hx_mem : x.val ∈ rightPrincipalIdeal I.gen := by
+      rw [← I.carrier_eq_gen]; exact x.property
+    have hxI : I.gen * x.val = x.val :=
       I.isIdempotentElem_gen.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp hx_mem)
     have hFI : F.gen * I.gen = I.gen :=
       F.isIdempotentElem_gen.mul_eq_right_of_greenRLE hF_gen.2
-    have hmul : (δ * F.gen) * x.1 = δ * x.1 := by
-      calc (δ * F.gen) * x.1 = (δ * F.gen) * (I.gen * x.1) := by rw [hxI]
-        _ = δ * ((F.gen * I.gen) * x.1) := by simp only [mul_assoc]
-        _ = δ * (I.gen * x.1) := by rw [hFI]
-        _ = δ * x.1 := by rw [hxI]
+    have hmul : (δ * F.gen) * x.val = δ * x.val := by
+      calc (δ * F.gen) * x.val = (δ * F.gen) * (I.gen * x.val) := by rw [hxI]
+        _ = δ * ((F.gen * I.gen) * x.val) := by simp only [mul_assoc]
+        _ = δ * (I.gen * x.val) := by rw [hFI]
+        _ = δ * x.val := by rw [hxI]
     rw [hmul]
-    have hx_eq : (eqToHom I.mkObj_gen).toFun ⟨x.1, hx_mem⟩ = x :=
+    have hx_eq : (eqToHom I.mkObj_gen).toFun ⟨x.val, hx_mem⟩ = x :=
       Subtype.ext (RightIdealCat.eqToHom_toFun_coe _ _)
-    have hx_val : (c₀.toFun ⟨x.1, hx_mem⟩).1 = (ψ.toFun x).1 := by
+    have hx_val : (c₀.toFun ⟨x.val, hx_mem⟩).val = (ψ.toFun x).val := by
       simp only [c₀, RightIdealCat.comp_toFun, RightIdealCat.eqToHom_toFun_coe]
-      exact congrArg (fun z ↦ (ψ.toFun z).1) hx_eq
+      exact congrArg (fun z ↦ (ψ.toFun z).val) hx_eq
     rw [← hx_val, ← RightIdealCat.lMor_homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c₀,
       RightIdealCat.lMor_toFun_coe]
   isInclusionPreserving_functor := ⟨fun {F G} hFG ↦ by
@@ -757,11 +764,11 @@ noncomputable def normalDualRightIdealCatNormalCatIso (C : Type u) [Category.{v}
         simpa only [NormalDual.mkObj_gen] using hFG
       exact (NormalDual.subLE_mkObj_iff F.isIdempotentElem_gen G.isIdempotentElem_gen).mp hFG'
     refine ⟨hsub, RightIdealCat.Hom.ext_val fun x ↦ ?_⟩
-    change NormalDual.homCone (incl hFG) * x.1 = x.1
+    change NormalDual.homCone (incl hFG) * x.val = x.val
     have hcone : NormalDual.homCone (incl hFG) = F.gen := rfl
     rw [hcone]
     exact F.isIdempotentElem_gen.mul_eq_right_of_greenRLE
-      (mem_rightPrincipalIdeal_iff.mp x.2)⟩
+      (mem_rightPrincipalIdeal_iff.mp x.property)⟩
   isInclusionPreserving_inverse := ⟨fun {I J} hIJ ↦ by
     have hsub : subLE (NormalDual.mkObj I.isIdempotentElem_gen)
         (NormalDual.mkObj J.isIdempotentElem_gen) := by
@@ -854,8 +861,8 @@ theorem nontrivial_normalDual_nonemptySubCat_bool :
   let _ : IsIso hIsoHom := hIso
   let k : sU ⟶ sF := eqToHom hμUv.symm ≫ hIsoHom ≫ eqToHom hμFv
   have hk_iso : IsIso k := inferInstance
-  have h1 : (k.hom ⟨false, Set.mem_univ _⟩).1 = false := (k.hom ⟨false, Set.mem_univ _⟩).2
-  have h2 : (k.hom ⟨true, Set.mem_univ _⟩).1 = false := (k.hom ⟨true, Set.mem_univ _⟩).2
+  have h1 : (k.hom ⟨false, Set.mem_univ _⟩).val = false := (k.hom ⟨false, Set.mem_univ _⟩).property
+  have h2 : (k.hom ⟨true, Set.mem_univ _⟩).val = false := (k.hom ⟨true, Set.mem_univ _⟩).property
   have hkk : k.hom ⟨false, Set.mem_univ _⟩ = k.hom ⟨true, Set.mem_univ _⟩ :=
     Subtype.ext (h1.trans h2.symm)
   have heq : (k ≫ @inv _ _ _ _ k hk_iso).hom ⟨false, Set.mem_univ _⟩ =

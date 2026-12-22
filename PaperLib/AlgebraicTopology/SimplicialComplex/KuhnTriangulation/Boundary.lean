@@ -32,36 +32,36 @@ section TopBoundaryBijection
 $\{z \in V_{d + 1, N} \mid w_N(z)(d + 1) = 0\}$. -/
 def cumulativeGridPointSnoc {d N : ℕ} (z : CumulativeGridPoint d N) :
     CumulativeGridPoint (d + 1) N :=
-  ⟨Fin.snoc (α := fun _ ↦ ℤ) z.1 (N : ℤ),
+  ⟨Fin.snoc (α := fun _ ↦ ℤ) z.val (N : ℤ),
    fun a b hab ↦ by
      cases a using Fin.lastCases with
      | last => rw [← le_antisymm (Fin.le_last b) hab]
      | cast a' =>
        cases b using Fin.lastCases with
-       | last => rw [Fin.snoc_castSucc, Fin.snoc_last]; exact (z.2.2 a').2
+       | last => rw [Fin.snoc_castSucc, Fin.snoc_last]; exact (z.property.2 a').2
        | cast b' =>
          rw [Fin.snoc_castSucc, Fin.snoc_castSucc]
-         exact z.2.1 (Fin.castSucc_le_castSucc_iff.mp hab),
+         exact z.property.1 (Fin.castSucc_le_castSucc_iff.mp hab),
    fun r ↦ by
      cases r using Fin.lastCases with
      | last => rw [Fin.snoc_last]; exact ⟨Nat.cast_nonneg N, le_rfl⟩
-     | cast r' => rw [Fin.snoc_castSucc]; exact z.2.2 r'⟩
+     | cast r' => rw [Fin.snoc_castSucc]; exact z.property.2 r'⟩
 
 /-- Underlying coordinate tuple of `cumulativeGridPointSnoc z`. -/
 @[simp, grind =] theorem coe_cumulativeGridPointSnoc {d N : ℕ} (z : CumulativeGridPoint d N) :
-    (cumulativeGridPointSnoc z).1 = Fin.snoc (α := fun _ ↦ ℤ) z.1 (N : ℤ) := rfl
+    (cumulativeGridPointSnoc z).val = Fin.snoc (α := fun _ ↦ ℤ) z.val (N : ℤ) := rfl
 
 /-- Projecting away the final coordinate maps `CumulativeGridPoint (d + 1) N` to
 `CumulativeGridPoint d N`. -/
 def cumulativeGridPointInit {d N : ℕ} (z : CumulativeGridPoint (d + 1) N) :
     CumulativeGridPoint d N :=
-  ⟨Fin.init z.1, fun _ _ hab ↦ z.2.1 (Fin.castSucc_le_castSucc_iff.mpr hab),
-   fun r ↦ z.2.2 r.castSucc⟩
+  ⟨Fin.init z.val, fun _ _ hab ↦ z.property.1 (Fin.castSucc_le_castSucc_iff.mpr hab),
+   fun r ↦ z.property.2 r.castSucc⟩
 
 /-- Underlying coordinate tuple of `cumulativeGridPointInit z`. -/
 @[simp, grind =]
 theorem coe_cumulativeGridPointInit {d N : ℕ} (z : CumulativeGridPoint (d + 1) N) :
-    (cumulativeGridPointInit z).1 = Fin.init z.1 := rfl
+    (cumulativeGridPointInit z).val = Fin.init z.val := rfl
 
 /-- Projecting away the appended coordinate recovers the original cumulative grid point `z`. -/
 @[simp] theorem cumulativeGridPointInit_snoc {d N : ℕ} (z : CumulativeGridPoint d N) :
@@ -76,7 +76,7 @@ theorem cumulativeGridPointSnoc_injective (d N : ℕ) :
 /-- If $w_N(z)(d + 1) = 0$, then `cumulativeGridPointSnoc (cumulativeGridPointInit z) = z`. -/
 theorem cumulativeGridPointSnoc_init_of_weight_last_eq_zero {d N : ℕ}
     {z : CumulativeGridPoint (d + 1) N}
-    (hw : kuhnBarycentricWeight (d + 1) N z.1 (Fin.last (d + 1)) = 0) :
+    (hw : kuhnBarycentricWeight (d + 1) N z.val (Fin.last (d + 1)) = 0) :
     cumulativeGridPointSnoc (cumulativeGridPointInit z) = z := by
   rw [kuhnBarycentricWeight_succ_last] at hw
   ext r; cases r using Fin.lastCases with
@@ -87,11 +87,11 @@ theorem cumulativeGridPointSnoc_init_of_weight_last_eq_zero {d N : ℕ}
 barycentric weights. -/
 theorem kuhnBarycentricWeight_cumulativeGridPointSnoc_castSucc {d N : ℕ}
     (z : CumulativeGridPoint d N) (i : Fin (d + 1)) :
-    kuhnBarycentricWeight (d + 1) N (cumulativeGridPointSnoc z).1 i.castSucc =
-      kuhnBarycentricWeight d N z.1 i := by
+    kuhnBarycentricWeight (d + 1) N (cumulativeGridPointSnoc z).val i.castSucc =
+      kuhnBarycentricWeight d N z.val i := by
   have hext : ∀ p : Fin (d + 2),
-      kuhnExtendedCoord (d + 1) N (cumulativeGridPointSnoc z).1 p.castSucc =
-        kuhnExtendedCoord d N z.1 p := fun p ↦ by
+      kuhnExtendedCoord (d + 1) N (cumulativeGridPointSnoc z).val p.castSucc =
+        kuhnExtendedCoord d N z.val p := fun p ↦ by
     cases p using Fin.cases with
     | zero => simp
     | succ p' =>
@@ -107,7 +107,7 @@ theorem kuhnBarycentricWeight_cumulativeGridPointSnoc_castSucc {d N : ℕ}
 /-- At `Fin.last (d + 1)`, `cumulativeGridPointSnoc z` has integer barycentric weight $0$. -/
 theorem kuhnBarycentricWeight_cumulativeGridPointSnoc_last {d N : ℕ}
     (z : CumulativeGridPoint d N) :
-    kuhnBarycentricWeight (d + 1) N (cumulativeGridPointSnoc z).1 (Fin.last (d + 1)) = 0 := by
+    kuhnBarycentricWeight (d + 1) N (cumulativeGridPointSnoc z).val (Fin.last (d + 1)) = 0 := by
   rw [kuhnBarycentricWeight_succ_last, coe_cumulativeGridPointSnoc, Fin.snoc_last, sub_self]
 
 private def kuhnTopPerm {d : ℕ} (π' : Equiv.Perm (Fin d)) : Equiv.Perm (Fin (d + 1)) where
@@ -149,7 +149,8 @@ private lemma isGridKuhnSimplex_kuhnTop {d N : ℕ} (hN : 1 ≤ N)
       | last => simp only [kuhnTopBase, Fin.snoc_last]; omega
       | cast r' => simp only [kuhnTopBase, Fin.snoc_castSucc]; exact hb'.2 r'
   | succ j =>
-    rw [kuhnVertex_kuhnTop_succ]; exact (cumulativeGridPointSnoc ⟨kuhnVertex b' π' j, hgrid j⟩).2
+    rw [kuhnVertex_kuhnTop_succ]; exact
+        (cumulativeGridPointSnoc ⟨kuhnVertex b' π' j, hgrid j⟩).property
 
 private def kuhnInitPerm {d : ℕ} (π : Equiv.Perm (Fin (d + 1))) (hπ0 : π 0 = Fin.last d) :
     Equiv.Perm (Fin d) where
@@ -227,7 +228,8 @@ theorem isBoundaryRidge_image_snoc_iff {d N : ℕ} (hN : 1 ≤ N)
       have hsymm_eq : (π'.symm r : ℕ) = (π.symm r.castSucc : ℕ) - 1 := rfl
       simp only [Fin.init, kuhnVertex_apply, hsymm_eq, Fin.val_succ]; split_ifs <;> omega
     have hgrid' : IsGridKuhnSimplex d N (Fin.init b) π' := fun j ↦ by
-      rw [← hv_proj j]; exact (cumulativeGridPointInit ⟨kuhnVertex b π j.succ, hgrid j.succ⟩).2
+      rw [← hv_proj j]; exact
+          (cumulativeGridPointInit ⟨kuhnVertex b π j.succ, hgrid j.succ⟩).property
     have hσ'_eq : σ' = gridKuhnSimplexFinset hgrid' := by
       refine Finset.eq_of_subset_of_card_le (fun w hw ↦ ?_)
         (by rw [card_gridKuhnSimplexFinset, hcard_σ'])
@@ -237,7 +239,7 @@ theorem isBoundaryRidge_image_snoc_iff {d N : ℕ} (hN : 1 ≤ N)
       obtain ⟨hne0, hmem_grid⟩ := Finset.mem_erase.mp hmem
       obtain ⟨m, hm⟩ := mem_gridKuhnSimplexFinset_iff.mp hmem_grid
       obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero (fun h : m = 0 ↦ hne0 (hm ▸ h ▸ rfl))
-      have hinit : Fin.init (kuhnVertex b π j.succ) = w.1 := by
+      have hinit : Fin.init (kuhnVertex b π j.succ) = w.val := by
         simpa [cumulativeGridPointInit_snoc] using
           congrArg (Subtype.val ∘ cumulativeGridPointInit) hm
       exact mem_gridKuhnSimplexFinset_iff.mpr
@@ -297,41 +299,43 @@ def kuhnTopBoundaryEquiv {d N : ℕ} (hN : 1 ≤ N) : {σ' : Finset (CumulativeG
       σ' ∈ PreAbstractSimplicialComplex.kuhnComplex d N ∧ σ'.card = d + 1} ≃
     {ρ : Finset (CumulativeGridPoint (d + 1) N) //
       (PreAbstractSimplicialComplex.kuhnComplex (d + 1) N).IsBoundaryRidge (d + 1) ρ ∧
-        ∀ z ∈ ρ, kuhnBarycentricWeight (d + 1) N z.1 (Fin.last (d + 1)) = 0} where
-  toFun σ' := ⟨σ'.1.image cumulativeGridPointSnoc,
-    (PreAbstractSimplicialComplex.isBoundaryRidge_image_snoc_iff hN).mpr σ'.2,
+        ∀ z ∈ ρ, kuhnBarycentricWeight (d + 1) N z.val (Fin.last (d + 1)) = 0} where
+  toFun σ' := ⟨σ'.val.image cumulativeGridPointSnoc,
+    (PreAbstractSimplicialComplex.isBoundaryRidge_image_snoc_iff hN).mpr σ'.property,
     fun z hz ↦ by
       obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp hz
       exact kuhnBarycentricWeight_cumulativeGridPointSnoc_last w⟩
-  invFun ρ := ⟨ρ.1.image cumulativeGridPointInit, by
-    have himg : (ρ.1.image cumulativeGridPointInit).image cumulativeGridPointSnoc = ρ.1 := by
+  invFun ρ := ⟨ρ.val.image cumulativeGridPointInit, by
+    have himg : (ρ.val.image cumulativeGridPointInit).image cumulativeGridPointSnoc = ρ.val := by
       rw [Finset.image_image]
       exact (Finset.image_congr fun z hz ↦
-        cumulativeGridPointSnoc_init_of_weight_last_eq_zero (ρ.2.2 z hz)).trans Finset.image_id
+        cumulativeGridPointSnoc_init_of_weight_last_eq_zero
+            (ρ.property.2 z hz)).trans Finset.image_id
     have hb : (PreAbstractSimplicialComplex.kuhnComplex (d + 1) N).IsBoundaryRidge (d + 1)
-        ((ρ.1.image cumulativeGridPointInit).image cumulativeGridPointSnoc) := by
-      rw [himg]; exact ρ.2.1
+        ((ρ.val.image cumulativeGridPointInit).image cumulativeGridPointSnoc) := by
+      rw [himg]; exact ρ.property.1
     exact (PreAbstractSimplicialComplex.isBoundaryRidge_image_snoc_iff hN).mp hb⟩
   left_inv σ' := Subtype.ext (by
     dsimp only; rw [Finset.image_image]
     exact (Finset.image_congr fun _ _ ↦ cumulativeGridPointInit_snoc _).trans Finset.image_id)
   right_inv ρ := Subtype.ext (by
     dsimp only; rw [Finset.image_image]; exact (Finset.image_congr fun z hz ↦
-      cumulativeGridPointSnoc_init_of_weight_last_eq_zero (ρ.2.2 z hz)).trans Finset.image_id)
+      cumulativeGridPointSnoc_init_of_weight_last_eq_zero
+          (ρ.property.2 z hz)).trans Finset.image_id)
 
 /-- Forward evaluation of `kuhnTopBoundaryEquiv`: images a $d$-simplex under
 `cumulativeGridPointSnoc`. -/
 @[simp, grind =] theorem coe_kuhnTopBoundaryEquiv_apply {d N : ℕ} (hN : 1 ≤ N)
     (σ' : {σ' : Finset (CumulativeGridPoint d N) //
       σ' ∈ PreAbstractSimplicialComplex.kuhnComplex d N ∧ σ'.card = d + 1}) :
-    (kuhnTopBoundaryEquiv hN σ').1 = σ'.1.image cumulativeGridPointSnoc := rfl
+    (kuhnTopBoundaryEquiv hN σ').val = σ'.val.image cumulativeGridPointSnoc := rfl
 
 /-- Inverse evaluation of `kuhnTopBoundaryEquiv`: images a top-face boundary ridge under
 `cumulativeGridPointInit`. -/
 @[simp, grind =] theorem coe_kuhnTopBoundaryEquiv_symm_apply {d N : ℕ} (hN : 1 ≤ N)
     (ρ : {ρ : Finset (CumulativeGridPoint (d + 1) N) //
       (PreAbstractSimplicialComplex.kuhnComplex (d + 1) N).IsBoundaryRidge (d + 1) ρ ∧
-        ∀ z ∈ ρ, kuhnBarycentricWeight (d + 1) N z.1 (Fin.last (d + 1)) = 0}) :
-    ((kuhnTopBoundaryEquiv hN).symm ρ).1 = ρ.1.image cumulativeGridPointInit := rfl
+        ∀ z ∈ ρ, kuhnBarycentricWeight (d + 1) N z.val (Fin.last (d + 1)) = 0}) :
+    ((kuhnTopBoundaryEquiv hN).symm ρ).val = ρ.val.image cumulativeGridPointInit := rfl
 
 end TopBoundaryBijection

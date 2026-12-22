@@ -48,6 +48,11 @@ and Pinelis's (1994, Corollary 2.7) fourth-order convex-order comparison with ce
   `ProbabilityTheory.lintegral_range_rademacher_le_gaussianReal_of_convex_secondDeriv`
 * `ProbabilityTheory.exists_nontrivial_rademacherComparison_witness`,
   `ProbabilityTheory.not_pinelis_comparison_of_concave_secondDeriv`
+
+## References
+
+* Tomas Juškevičius, Matas Šileikis, *Concentration inequalities for vector-valued martingales*,
+  arXiv:2610.31449 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,19 +295,19 @@ private lemma sum_bool_pair_even_comp_sqrt {g : ℝ → ℝ} (hg : Function.Even
   rw [← sub_eq_add_neg (Real.sqrt a), h1, h2, hplus, hminus]; ring
 
 private lemma sum_fin_split_two {n : ℕ} {i j : Fin n} (hji : j ≠ i) (F : Fin n → ℝ) :
-    ∑ k : Fin n, F k = F i + F j + ∑ k : {k : Fin n // k ≠ i ∧ k ≠ j}, F k.1 := by
+    ∑ k : Fin n, F k = F i + F j + ∑ k : {k : Fin n // k ≠ i ∧ k ≠ j}, F k.val := by
   classical
   have hsplit_i := Finset.add_sum_erase (Finset.univ : Finset (Fin n)) F (Finset.mem_univ i)
   have hsplit_j := Finset.add_sum_erase (Finset.univ.erase i) F
     (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)
   rw [← hsplit_i, ← hsplit_j]
   have hrest : ∑ k ∈ (Finset.univ.erase i).erase j, F k =
-      ∑ k : {k : Fin n // k ≠ i ∧ k ≠ j}, F k.1 :=
+      ∑ k : {k : Fin n // k ≠ i ∧ k ≠ j}, F k.val :=
     Finset.sum_bij (fun k hk ↦ ⟨k, (Finset.mem_erase.mp (Finset.mem_erase.mp hk).2).1,
         (Finset.mem_erase.mp hk).1⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-      (fun k _ ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2.2,
-        Finset.mem_erase.mpr ⟨k.2.1, Finset.mem_univ _⟩⟩, rfl⟩) fun _ _ ↦ rfl
+      (fun k _ ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property.2,
+        Finset.mem_erase.mpr ⟨k.property.1, Finset.mem_univ _⟩⟩, rfl⟩) fun _ _ ↦ rfl
   rw [hrest]; ring
 
 private lemma sum_radSign_robinHood_step_le {n : ℕ} {u v : Fin n → ℝ}
@@ -318,25 +323,26 @@ private lemma sum_radSign_robinHood_step_le {n : ℕ} {u v : Fin n → ℝ}
   let e : (Bool × Bool) × (K → Bool) ≃ (Fin n → Bool) :=
     { toFun := fun ((b₁, b₂), τ) k ↦
         if hk1 : k = i then b₁ else if hk2 : k = j then b₂ else τ ⟨k, hk1, hk2⟩
-      invFun := fun ε ↦ ((ε i, ε j), fun k ↦ ε k.1)
+      invFun := fun ε ↦ ((ε i, ε j), fun k ↦ ε k.val)
       left_inv := fun ((b₁, b₂), τ) ↦ by
         ext
         · simp
         · simp [hji]
-        · rename_i k; simp [k.2.1, k.2.2]
+        · rename_i k; simp [k.property.1, k.property.2]
       right_inv := fun ε ↦ by
         ext k; by_cases hk1 : k = i <;> by_cases hk2 : k = j <;> simp [hk1, hk2, hji] }
-  let tailSum (w : Fin n → ℝ) (τ : K → Bool) : ℝ := ∑ k : K, Real.sqrt (w k.1) * radSign (τ k)
+  let tailSum (w : Fin n → ℝ) (τ : K → Bool) : ℝ := ∑ k : K, Real.sqrt (w k.val) * radSign (τ k)
   have hsum_split : ∀ (w : Fin n → ℝ) (b₁ b₂ : Bool) (τ : K → Bool),
       ∑ k : Fin n, Real.sqrt (w k) * radSign (e ((b₁, b₂), τ) k) =
         Real.sqrt (w i) * radSign b₁ + Real.sqrt (w j) * radSign b₂ + tailSum w τ := by
     intro w b₁ b₂ τ; rw [sum_fin_split_two hji]
-    have hrest : ∑ k : K, Real.sqrt (w k.1) * radSign (e ((b₁, b₂), τ) k.1) = tailSum w τ :=
-      Finset.sum_congr rfl fun k _ ↦ by simp [e, k.2.1, k.2.2]
+    have hrest : ∑ k : K, Real.sqrt (w k.val) * radSign (e ((b₁, b₂), τ) k.val) = tailSum w τ :=
+      Finset.sum_congr rfl fun k _ ↦ by simp [e, k.property.1, k.property.2]
     rw [hrest, show e ((b₁, b₂), τ) i = b₁ by simp [e],
       show e ((b₁, b₂), τ) j = b₂ by simp [e, hji]]
   have htail_eq : ∀ τ : K → Bool, tailSum (TauCeti.robinHood u j i δ) τ = tailSum u τ :=
-    fun τ ↦ Finset.sum_congr rfl fun k _ ↦ by rw [TauCeti.robinHood_apply_of_ne u k.2.2 k.2.1]
+    fun τ ↦ Finset.sum_congr rfl fun k _ ↦ by rw [TauCeti.robinHood_apply_of_ne u k.property.2
+        k.property.1]
   have hrewrite : ∀ w : Fin n → ℝ, (∀ τ : K → Bool, tailSum w τ = tailSum u τ) →
       (2 : ℝ) * ∑ ε : Fin n → Bool, f (∑ k : Fin n, Real.sqrt (w k) * radSign (ε k)) =
         ∑ τ : K → Bool, ∑ b₁ : Bool, ∑ b₂ : Bool,
@@ -642,9 +648,9 @@ theorem prod_finset_cosh_mul_le_cosh_pow {ι : Type*} (s : Finset ι) (a : ι �
   classical
   let e : s ≃ Fin s.card := Finset.equivFin s
   rw [← Finset.prod_coe_sort s fun i ↦ Real.cosh (lam * a i),
-    ← Equiv.prod_comp e.symm fun i : s ↦ Real.cosh (lam * a i.1),
-    ← Finset.sum_coe_sort s fun i ↦ a i ^ 2, ← Equiv.sum_comp e.symm fun i : s ↦ a i.1 ^ 2]
-  exact prod_cosh_mul_le_cosh_pow (fun k ↦ a (e.symm k).1) lam
+    ← Equiv.prod_comp e.symm fun i : s ↦ Real.cosh (lam * a i.val),
+    ← Finset.sum_coe_sort s fun i ↦ a i ^ 2, ← Equiv.sum_comp e.symm fun i : s ↦ a i.val ^ 2]
+  exact prod_cosh_mul_le_cosh_pow (fun k ↦ a (e.symm k).val) lam
 
 /-- **Eaton's (1970) product hyperbolic-cosine inequality (`Finset.range` version)**. -/
 theorem prod_range_cosh_mul_le_cosh_pow (n : ℕ) (a : ℕ → ℝ) (lam : ℝ) :
@@ -832,7 +838,7 @@ private lemma integrable_pow_sum_infinitePi_rademacher
   have hsum_meas : Measurable (fun ω₀ ↦ ∑ j ∈ s, η j ω₀) :=
     Finset.measurable_sum s fun j _ ↦ hη_meas j
   have hae : ∀ᵐ ω₀ ∂P₀, ∀ j ∈ s, |η j ω₀| = 1 :=
-    (ae_all_iff.mpr fun j : s ↦ ae_abs_eq_one_of_hasLaw_rademacher (hη j.1)).mono
+    (ae_all_iff.mpr fun j : s ↦ ae_abs_eq_one_of_hasLaw_rademacher (hη j.val)).mono
       fun ω₀ hω₀ j hj ↦ hω₀ ⟨j, hj⟩
   refine Integrable.of_bound (hsum_meas.pow_const k).aestronglyMeasurable ((s.card : ℝ) ^ k)
     (hae.mono fun ω₀ hω₀ ↦ ?_)
@@ -1086,10 +1092,10 @@ private lemma integral_callPayoff_cube_rademacher_le_gaussianReal_nonneg
         have hle := integral_fintype_sum_mul_rademacher_le_padded_equal_weight
           ((le_max_left _ _).trans hM)
           (lt_of_lt_of_le Nat.zero_lt_one ((le_max_right _ _).trans hM))
-          a hindep hξ (hη_indep.precomp Fin.val_injective) (fun j ↦ hη_law j.1)
+          a hindep hξ (hη_indep.precomp Fin.val_injective) (fun j ↦ hη_law j.val)
           (even_rademacherSymmetricCubic u) hg_cd
           (convexOn_iteratedDeriv_two_rademacherSymmetricCubic u)
-        have hrhs : ∀ ω₀, Real.sqrt ((∑ i : ι, a i ^ 2) / M) * ∑ j : Fin M, η j.1 ω₀ = W M ω₀ :=
+        have hrhs : ∀ ω₀, Real.sqrt ((∑ i : ι, a i ^ 2) / M) * ∑ j : Fin M, η j.val ω₀ = W M ω₀ :=
           fun ω₀ ↦ by
             rw [← hv, Real.sqrt_div v.coe_nonneg, Fin.sum_univ_eq_sum_range, Finset.mul_sum]
         simpa only [g, S, hrhs] using hle
@@ -1341,8 +1347,8 @@ theorem integral_range_rademacher_le_gaussianReal_of_convex_secondDeriv
     (hconv : ConvexOn ℝ Set.univ (iteratedDeriv 2 f)) (hint : Integrable (fun ω' ↦ f (Z ω')) P') :
     ∫ ω, f (∑ i ∈ Finset.range n, a i * ξ i ω) ∂P ≤ ∫ ω', f (Z ω') ∂P' := by
   simp_rw [← Fin.sum_univ_eq_sum_range] at hv ⊢
-  exact integral_rademacher_le_gaussianReal_of_convex_secondDeriv (fun i : Fin n ↦ a i.1)
-    (hindep.precomp Fin.val_injective) (fun i ↦ hξ i.1 i.isLt) hv hZ hf hconv hint
+  exact integral_rademacher_le_gaussianReal_of_convex_secondDeriv (fun i : Fin n ↦ a i.val)
+    (hindep.precomp Fin.val_injective) (fun i ↦ hξ i.val i.isLt) hv hZ hf hconv hint
 
 /-- Specialization of `lintegral_rademacher_le_gaussianReal_of_convex_secondDeriv` to
 `Finset.range n`. -/
@@ -1356,8 +1362,8 @@ theorem lintegral_range_rademacher_le_gaussianReal_of_convex_secondDeriv
     ∫⁻ ω, ENNReal.ofReal (f (∑ i ∈ Finset.range n, a i * ξ i ω)) ∂P ≤
       ∫⁻ ω', ENNReal.ofReal (f (Z ω')) ∂P' := by
   simp_rw [← Fin.sum_univ_eq_sum_range] at hv ⊢
-  exact lintegral_rademacher_le_gaussianReal_of_convex_secondDeriv (fun i : Fin n ↦ a i.1)
-    (hindep.precomp Fin.val_injective) (fun i ↦ hξ i.1 i.isLt) hv hZ hf_nonneg hf hconv
+  exact lintegral_rademacher_le_gaussianReal_of_convex_secondDeriv (fun i : Fin n ↦ a i.val)
+    (hindep.precomp Fin.val_injective) (fun i ↦ hξ i.val i.isLt) hv hZ hf_nonneg hf hconv
 
 end PinelisComparison
 

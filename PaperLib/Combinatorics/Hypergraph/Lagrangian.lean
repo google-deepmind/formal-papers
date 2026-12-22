@@ -37,6 +37,11 @@ monotonicity/KKT (`lagrangian_mono_of_embeds`, `lagrangianPartial`,
   `exists_isOptimalWeight_const_on_family`
 - `TauCeti.UniformHypergraph.lagrangian_complete`, `lagrangian_complete_self`,
   `lagrangian_complete_three_three`, `lagrangian_complete_three_four`
+
+## References
+
+* Zilong Yan, Yuejian Peng, *Non-jumping Tur\'an densities of hypergraphs*, arXiv:2112.14943
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,10 +222,10 @@ private lemma sum_inj_tuples_prod_eq [Fintype V] [DecidableEq V]
   rw [hpart, sum_biUnion hdisj]; refine sum_congr rfl fun e he ↦ ?_
   have hcard_fib : #(fib e) = r.factorial := by
     have hbij : Fintype.card (Fin r ≃ ↥e) = #(fib e) := by
-      rw [← card_univ]; refine card_bij (fun (φ : Fin r ≃ ↥e) _ ↦ fun i ↦ (φ i).1) ?_ ?_ ?_
+      rw [← card_univ]; refine card_bij (fun (φ : Fin r ≃ ↥e) _ ↦ fun i ↦ (φ i).val) ?_ ?_ ?_
       · intro φ _; refine mem_filter.mpr ⟨mem_univ _, Subtype.val_injective.comp φ.injective, ?_⟩
         ext v; simp only [mem_image, mem_univ, true_and]
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ i).2, fun hv ↦ ⟨φ.symm ⟨v, hv⟩, by simp⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ i).property, fun hv ↦ ⟨φ.symm ⟨v, hv⟩, by simp⟩⟩
       · intro _ _ _ _ hEq; ext i; exact congrFun hEq i
       · intro p hp; rcases mem_filter.mp hp with ⟨_, hinj, hEq⟩
         let f : Fin r ↪ ↥e := ⟨fun i ↦ ⟨p i, hEq ▸ mem_image_of_mem p (mem_univ i)⟩,
@@ -763,7 +768,7 @@ theorem exists_isOptimalWeight_const_on_family [Fintype V] [DecidableEq V] [None
   let _ := Fintype.ofFinite ι
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   have hstep : ∀ k : ℕ, k ≤ Fintype.card ι → ∃ z : V → ℝ, G.IsOptimalWeight z ∧
-      ∀ (q : ι), (e q).1 < k → ∀ i ∈ S q, ∀ j ∈ S q, z i = z j := fun k ↦ by
+      ∀ (q : ι), (e q).val < k → ∀ i ∈ S q, ∀ j ∈ S q, z i = z j := fun k ↦ by
     induction k with
     | zero => intro _; rcases G.exists_isOptimalWeight with ⟨z, hz⟩
               exact ⟨z, hz, fun q hq ↦ absurd hq (Nat.not_lt_zero _)⟩
@@ -774,18 +779,18 @@ theorem exists_isOptimalWeight_const_on_family [Fintype V] [DecidableEq V] [None
           ⟨z', hz'Simp, hz'Poly, hz'Out, hz'On⟩
         refine ⟨z', ⟨hz'Simp, le_antisymm (G.lagrangianPoly_le_lagrangian hz'Simp)
           (hzOpt.2 ▸ hz'Poly)⟩, fun q hq i hi j hj ↦ ?_⟩
-        by_cases hqk : (e q).1 < k
+        by_cases hqk : (e q).val < k
         · have hne : q ≠ q₀ := fun h ↦ by
-            have hek : (e q).1 = k := by simp [q₀, h]
+            have hek : (e q).val = k := by simp [q₀, h]
             omega
           rw [hz'Out i (Finset.disjoint_left.mp (hdisj hne) hi),
             hz'Out j (Finset.disjoint_left.mp (hdisj hne) hj)]
           exact hzConst q hqk i hi j hj
-        · have hek : (e q).1 = k := by omega
+        · have hek : (e q).val = k := by omega
           have hqq₀ : q = q₀ := e.injective (Fin.ext (by simpa [q₀] using hek))
           subst hqq₀; exact hz'On i hi j hj
   rcases hstep (Fintype.card ι) le_rfl with ⟨z, hzOpt, hzConst⟩
-  exact ⟨z, hzOpt, fun q i hi j hj ↦ hzConst q (e q).2 i hi j hj⟩
+  exact ⟨z, hzOpt, fun q i hi j hj ↦ hzConst q (e q).isLt i hi j hj⟩
 
 end ShiftLinkSymmetry
 

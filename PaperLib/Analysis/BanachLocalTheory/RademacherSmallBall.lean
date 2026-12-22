@@ -663,10 +663,10 @@ theorem rademacher_small_ball_greedy_step {ι : Type*} [Fintype ι] [DecidableEq
     (B : Finset ι) (c : ι → ℝ) {R : ℝ} (hc0 : ∀ i ∈ B, 0 ≤ c i) (hcR : ∀ i ∈ B, c i ≤ R) :
     ((2 : ℝ) ^ (B.card))⁻¹ *
         (𝔼 ε : {i // i ∉ B} → ℤˣ,
-          if |∑ i : {i // i ∉ B}, (ε i : ℝ) * c i.1| ≤ R + ∑ i ∈ B, c i then (1 : ℝ) else 0) ≤
+          if |∑ i : {i // i ∉ B}, (ε i : ℝ) * c i.val| ≤ R + ∑ i ∈ B, c i then (1 : ℝ) else 0) ≤
       𝔼 ε : ι → ℤˣ, if |∑ i, (ε i : ℝ) * c i| ≤ R then (1 : ℝ) else 0 := by
   let e : (ι → ℤˣ) ≃ (({i // i ∈ B} → ℤˣ) × ({i // i ∉ B} → ℤˣ)) :=
-    { toFun := fun ε ↦ (fun i ↦ ε i.1, fun i ↦ ε i.1)
+    { toFun := fun ε ↦ (fun i ↦ ε i.val, fun i ↦ ε i.val)
       invFun := fun p i ↦ if hi : i ∈ B then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
       left_inv := fun ε ↦ by ext i; by_cases hi : i ∈ B <;> simp [hi]
       right_inv := fun p ↦ by
@@ -676,12 +676,12 @@ theorem rademacher_small_ball_greedy_step {ι : Type*} [Fintype ι] [DecidableEq
   rw [← Fintype.expect_equiv e.symm _ _ fun _ ↦ rfl, ← univ_product_univ, expect_product,
     expect_comm, mul_expect]
   refine expect_le_expect fun ε₂ _ ↦ ?_
-  set z := ∑ i : {i // i ∉ B}, (ε₂ i : ℝ) * c i.1
+  set z := ∑ i : {i // i ∉ B}, (ε₂ i : ℝ) * c i.val
   have hsplit (ε₁ : {i // i ∈ B} → ℤˣ) :
-      ∑ i : ι, (e.symm (ε₁, ε₂) i : ℝ) * c i = z + ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.1 := by
+      ∑ i : ι, (e.symm (ε₁, ε₂) i : ℝ) * c i = z + ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.val := by
     rw [← sum_filter_add_sum_filter_not univ (· ∈ B)]
     have h1 : ∑ i ∈ univ.filter (· ∈ B), (e.symm (ε₁, ε₂) i : ℝ) * c i =
-        ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.1 := by
+        ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.val := by
       refine sum_bij (fun i hi ↦ ⟨i, (mem_filter.1 hi).2⟩) (fun _ _ ↦ mem_univ _) ?_ ?_ ?_
       · intro i₁ _ i₂ _ h; exact congrArg Subtype.val h
       · intro ⟨i, hi⟩ _; exact ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩, rfl⟩
@@ -696,15 +696,15 @@ theorem rademacher_small_ball_greedy_step {ι : Type*} [Fintype ι] [DecidableEq
   split_ifs with hz
   · rw [mul_one]
     let eqB : {i // i ∈ B} ≃ Fin B.card := Fintype.equivFinOfCardEq (by simp)
-    have hsumB : ∑ i ∈ B, c i = ∑ j : Fin B.card, c (eqB.symm j).1 := by
+    have hsumB : ∑ i ∈ B, c i = ∑ j : Fin B.card, c (eqB.symm j).val := by
       rw [← sum_coe_sort B c, ← eqB.symm.sum_comp]
     rw [hsumB] at hz
-    obtain ⟨ε₀, hε₀⟩ := exists_units_greedy_step_fin B.card (fun j ↦ c (eqB.symm j).1) z R
-      (fun j ↦ hc0 _ (eqB.symm j).2) (fun j ↦ hcR _ (eqB.symm j).2) hz
+    obtain ⟨ε₀, hε₀⟩ := exists_units_greedy_step_fin B.card (fun j ↦ c (eqB.symm j).val) z R
+      (fun j ↦ hc0 _ (eqB.symm j).property) (fun j ↦ hcR _ (eqB.symm j).property) hz
     let ε₁ : {i // i ∈ B} → ℤˣ := fun i ↦ ε₀ (eqB i)
-    have hε₁ : |z + ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.1| ≤ R := by
-      have : ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.1 =
-          ∑ j : Fin B.card, (ε₀ j : ℝ) * c (eqB.symm j).1 := by
+    have hε₁ : |z + ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.val| ≤ R := by
+      have : ∑ i : {i // i ∈ B}, (ε₁ i : ℝ) * c i.val =
+          ∑ j : Fin B.card, (ε₀ j : ℝ) * c (eqB.symm j).val := by
         rw [← eqB.sum_comp]; simp [ε₁]
       rwa [this]
     rw [Fintype.expect_eq_sum_div_card]
@@ -716,10 +716,10 @@ theorem rademacher_small_ball_greedy_step {ι : Type*} [Fintype ι] [DecidableEq
     rw [hcard, div_eq_inv_mul]
     have hsingle := single_le_sum
       (f := fun ε : {i // i ∈ B} → ℤˣ ↦
-        if |z + ∑ i : {i // i ∈ B}, (ε i : ℝ) * c i.1| ≤ R then (1 : ℝ) else 0)
+        if |z + ∑ i : {i // i ∈ B}, (ε i : ℝ) * c i.val| ≤ R then (1 : ℝ) else 0)
       (fun ε _ ↦ by split_ifs <;> norm_num) (mem_univ ε₁)
     have hge1 : (1 : ℝ) ≤ ∑ ε : {i // i ∈ B} → ℤˣ,
-        if |z + ∑ i : {i // i ∈ B}, (ε i : ℝ) * c i.1| ≤ R then (1 : ℝ) else 0 := by
+        if |z + ∑ i : {i // i ∈ B}, (ε i : ℝ) * c i.val| ≤ R then (1 : ℝ) else 0 := by
       rw [ite_eq_left hε₁] at hsingle; exact hsingle
     simpa [mul_one] using
       mul_le_mul_of_nonneg_left hge1 (by positivity : (0 : ℝ) ≤ ((2 : ℝ) ^ B.card)⁻¹)
@@ -947,7 +947,7 @@ theorem rademacher_shifted_small_ball_lower_bound {ι : Type*} [Fintype ι] [Dec
       have h6 : exp (-(25 / 4 : ℝ)) ≤ exp (-6 : ℝ) := exp_le_exp.2 (by norm_num)
       have he6 : (64 : ℝ) ≤ exp (6 : ℝ) := by
         have hpow : exp (6 : ℝ) = exp 1 ^ 6 := by
-          rw [← exp_nat_mul]; norm_num
+          rw [← exp_natCast_mul]; norm_num
         rw [hpow]
         have : (2 : ℝ) ^ 6 ≤ exp 1 ^ 6 := pow_le_pow_left₀ (by norm_num) he_gt.le 6
         linarith [show (2 : ℝ) ^ 6 = 64 by norm_num]
@@ -972,42 +972,42 @@ private lemma rademacher_small_ball_split {ι : Type*} [Fintype ι] [DecidableEq
     (1 / 200 : ℝ) * R ≤
       𝔼 ε : ι → ℤˣ, if |∑ m, (ε m : ℝ) * c m| ≤ Rnew then (1 : ℝ) else 0 := by
   let eHL : (ι → ℤˣ) ≃ (({m : ι // m ∈ H} → ℤˣ) × ({m : ι // m ∉ H} → ℤˣ)) :=
-    { toFun := fun ε ↦ (fun m ↦ ε m.1, fun m ↦ ε m.1)
+    { toFun := fun ε ↦ (fun m ↦ ε m.val, fun m ↦ ε m.val)
       invFun := fun q m ↦ if hm : m ∈ H then q.1 ⟨m, hm⟩ else q.2 ⟨m, hm⟩
       left_inv := fun ε ↦ by ext m; by_cases hm : m ∈ H <;> simp [hm]
       right_inv := fun q ↦ by ext ⟨m, hm⟩ <;> simp [hm] }
   have hsum_H (f : ι → ℝ) :
-      ∑ m : {m : ι // m ∈ H}, f m.1 = ∑ m ∈ H, f m :=
-    sum_bij (fun m _ ↦ m.1) (fun m _ ↦ m.2) (fun _ _ _ _ h ↦ Subtype.ext h)
+      ∑ m : {m : ι // m ∈ H}, f m.val = ∑ m ∈ H, f m :=
+    sum_bij (fun m _ ↦ m.val) (fun m _ ↦ m.property) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun m hm ↦ ⟨⟨m, hm⟩, mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   have hsum_L (f : ι → ℝ) :
-      ∑ m : {m : ι // m ∉ H}, f m.1 = ∑ m ∈ univ \ H, f m :=
-    sum_bij (fun m _ ↦ m.1) (fun m _ ↦ mem_sdiff.2 ⟨mem_univ _, m.2⟩)
+      ∑ m : {m : ι // m ∉ H}, f m.val = ∑ m ∈ univ \ H, f m :=
+    sum_bij (fun m _ ↦ m.val) (fun m _ ↦ mem_sdiff.2 ⟨mem_univ _, m.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun m hm ↦ ⟨⟨m, (mem_sdiff.1 hm).2⟩, mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   have hsplit (εH : {m : ι // m ∈ H} → ℤˣ) (εL : {m : ι // m ∉ H} → ℤˣ) :
       ∑ m : ι, (eHL.symm (εH, εL) m : ℝ) * c m =
-        (∑ m : {m : ι // m ∉ H}, (εL m : ℝ) * c m.1) +
-          ∑ m : {m : ι // m ∈ H}, (εH m : ℝ) * c m.1 := by
+        (∑ m : {m : ι // m ∉ H}, (εL m : ℝ) * c m.val) +
+          ∑ m : {m : ι // m ∈ H}, (εH m : ℝ) * c m.val := by
     rw [← sum_filter_add_sum_filter_not univ (· ∈ H)]
     have h1 : ∑ m ∈ univ.filter (· ∈ H), (eHL.symm (εH, εL) m : ℝ) * c m =
-        ∑ m : {m : ι // m ∈ H}, (εH m : ℝ) * c m.1 :=
+        ∑ m : {m : ι // m ∈ H}, (εH m : ℝ) * c m.val :=
       sum_bij (fun m hm ↦ ⟨m, (mem_filter.1 hm).2⟩) (fun _ _ ↦ mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
         (fun ⟨m, hm⟩ _ ↦ ⟨m, mem_filter.2 ⟨mem_univ _, hm⟩, rfl⟩)
         (fun m hm ↦ by simp [eHL, (mem_filter.1 hm).2])
     have h2 : ∑ m ∈ univ.filter (· ∉ H), (eHL.symm (εH, εL) m : ℝ) * c m =
-        ∑ m : {m : ι // m ∉ H}, (εL m : ℝ) * c m.1 :=
+        ∑ m : {m : ι // m ∉ H}, (εL m : ℝ) * c m.val :=
       sum_bij (fun m hm ↦ ⟨m, (mem_filter.1 hm).2⟩) (fun _ _ ↦ mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
         (fun ⟨m, hm⟩ _ ↦ ⟨m, mem_filter.2 ⟨mem_univ _, hm⟩, rfl⟩)
         (fun m hm ↦ by simp [eHL, (mem_filter.1 hm).2])
     rw [h1, h2, add_comm]
-  set XH : ({m : ι // m ∈ H} → ℤˣ) → ℝ := fun ε ↦ ∑ m, (ε m : ℝ) * c m.1
+  set XH : ({m : ι // m ∈ H} → ℤˣ) → ℝ := fun ε ↦ ∑ m, (ε m : ℝ) * c m.val
   have hmarkovH : (1 / 2 : ℝ) ≤ 𝔼 εH, if |XH εH| ≤ 1 / 5 then (1 : ℝ) else 0 := by
     have hsqH : (𝔼 εH, XH εH ^ 2) = ∑ m ∈ H, c m ^ 2 := by
-      have h := expect_norm_sum_units_smul_sq ℝ (fun m : {m : ι // m ∈ H} ↦ c m.1)
-      have h1 : (𝔼 εH, XH εH ^ 2) = ∑ m : {m : ι // m ∈ H}, c m.1 ^ 2 := by
+      have h := expect_norm_sum_units_smul_sq ℝ (fun m : {m : ι // m ∈ H} ↦ c m.val)
+      have h1 : (𝔼 εH, XH εH ^ 2) = ∑ m : {m : ι // m ∈ H}, c m.val ^ 2 := by
         simpa [XH, Real.norm_eq_abs, sq_abs, Units.smul_def, zsmul_eq_mul] using h
       exact h1.trans (hsum_H fun m ↦ c m ^ 2)
     have hptH (εH : {m : ι // m ∈ H} → ℤˣ) :
@@ -1021,23 +1021,23 @@ private lemma rademacher_small_ball_split {ι : Type*} [Fintype ι] [DecidableEq
     have hle := expect_le_expect fun εH (_ : εH ∈ univ) ↦ hptH εH
     rw [expect_sub_distrib, expect_const univ_nonempty, ← mul_expect, hsqH] at hle
     linarith
-  have hvarL_lo' : 1 / 2 ≤ ∑ m : {m : ι // m ∉ H}, c m.1 ^ 2 := by
+  have hvarL_lo' : 1 / 2 ≤ ∑ m : {m : ι // m ∉ H}, c m.val ^ 2 := by
     rwa [hsum_L fun m ↦ c m ^ 2]
-  have hvarL_hi' : ∑ m : {m : ι // m ∉ H}, c m.1 ^ 2 ≤ 1 := by
+  have hvarL_hi' : ∑ m : {m : ι // m ∉ H}, c m.val ^ 2 ≤ 1 := by
     rwa [hsum_L fun m ↦ c m ^ 2]
-  have hcL' (m : {m : ι // m ∉ H}) : |c m.1| ≤ R / 6 :=
-    hcL m.1 (mem_sdiff.2 ⟨mem_univ _, m.2⟩)
+  have hcL' (m : {m : ι // m ∉ H}) : |c m.val| ≤ R / 6 :=
+    hcL m.val (mem_sdiff.2 ⟨mem_univ _, m.property⟩)
   rw [← Fintype.expect_equiv eHL.symm _ _ fun _ ↦ rfl, ← univ_product_univ, expect_product]
   simp_rw [hsplit]
   have hstep (εH : {m : ι // m ∈ H} → ℤˣ) :
       ((1 / 100 : ℝ) * R) * (if |XH εH| ≤ 1 / 5 then (1 : ℝ) else 0) ≤
         𝔼 εL : {m : ι // m ∉ H} → ℤˣ,
-          if |∑ m : {m : ι // m ∉ H}, (εL m : ℝ) * c m.1 + XH εH| ≤ Rnew
+          if |∑ m : {m : ι // m ∉ H}, (εL m : ℝ) * c m.val + XH εH| ≤ Rnew
           then (1 : ℝ) else 0 := by
     split_ifs with hμ
     · rw [mul_one]
       have hsb := rademacher_shifted_small_ball_lower_bound
-        (fun m : {m : ι // m ∉ H} ↦ c m.1) hR0 hR2 hμ hvarL_lo' hvarL_hi' hcL'
+        (fun m : {m : ι // m ∉ H} ↦ c m.val) hR0 hR2 hμ hvarL_lo' hvarL_hi' hcL'
       exact hsb.trans (expect_le_expect fun εL _ ↦ by
         split_ifs with h1 h2
         · exact le_rfl
@@ -1068,7 +1068,8 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
     ((2 : ℝ) ^ (6 : ℕ))⁻¹ * ((1 / 200 : ℝ) *
         (if c i ≤ 3 / √(n : ℝ) then (1 : ℝ) / √(n : ℝ) else c i / 2)) ≤
       𝔼 ε : {m : Fin n // m ≠ i ∧ m ≠ j} → ℤˣ,
-        if |∑ m : {m : Fin n // m ≠ i ∧ m ≠ j}, (ε m : ℝ) * c m.1| ≤ Rstar then (1 : ℝ) else 0 := by
+        if |∑ m : {m : Fin n // m ≠ i ∧
+          m ≠ j}, (ε m : ℝ) * c m.val| ≤ Rstar then (1 : ℝ) else 0 := by
   intro w c Rstar
   have hn_pos : (0 : ℝ) < n := by positivity
   have hn64' : (64 : ℝ) ≤ n := by exact_mod_cast hn64
@@ -1087,29 +1088,29 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
       have := single_le_sum (f := w) (fun k _ ↦ (hw_pos k).le) (mem_univ i); linarith
     exact (sqrt_le_sqrt hwi1).trans (by rw [sqrt_one])
   set Rem := {m : Fin n // m ≠ i ∧ m ≠ j}
-  let L : Finset Rem := univ.filter fun m ↦ w m.1 ≤ 5 / (4 * (n : ℝ))
-  let H : Finset Rem := univ.filter fun m ↦ ¬ w m.1 ≤ 5 / (4 * (n : ℝ))
-  have hsum_H_a : ∑ m ∈ H, a m.1 ^ 2 ≤ 1 := by
-    calc ∑ m ∈ H, a m.1 ^ 2 = ∑ k ∈ H.image Subtype.val, a k ^ 2 :=
+  let L : Finset Rem := univ.filter fun m ↦ w m.val ≤ 5 / (4 * (n : ℝ))
+  let H : Finset Rem := univ.filter fun m ↦ ¬ w m.val ≤ 5 / (4 * (n : ℝ))
+  have hsum_H_a : ∑ m ∈ H, a m.val ^ 2 ≤ 1 := by
+    calc ∑ m ∈ H, a m.val ^ 2 = ∑ k ∈ H.image Subtype.val, a k ^ 2 :=
           (sum_image (f := fun k ↦ a k ^ 2) fun _ _ _ _ h ↦ Subtype.ext h).symm
       _ ≤ ∑ k : Fin n, a k ^ 2 :=
           sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ sq_nonneg _
       _ = 1 := ha
   have hH_card : (H.card : ℝ) < (n : ℝ) / 64 := by
-    have hm_lb : ∀ m ∈ H, 64 / (n : ℝ) < a m.1 ^ 2 := by
+    have hm_lb : ∀ m ∈ H, 64 / (n : ℝ) < a m.val ^ 2 := by
       intro m hm
-      have hgt : 5 / (4 * (n : ℝ)) < w m.1 := not_le.1 (mem_filter.1 hm).2
+      have hgt : 5 / (4 * (n : ℝ)) < w m.val := not_le.1 (mem_filter.1 hm).2
       have h1 : t / (n : ℝ) ≤ 1 / (n : ℝ) := div_le_div_of_nonneg_right ht1.le hn_pos.le
       have hsub : 5 / (4 * (n : ℝ)) - 1 / n = 1 / (4 * n) := by field_simp [hn_pos.ne']; ring
-      have h2 : 1 / (4 * (n : ℝ)) < (1 - t) * a m.1 ^ 2 := by dsimp [w] at hgt; linarith
-      have h3 : (1 - t) * a m.1 ^ 2 ≤ (1 / 256) * a m.1 ^ 2 :=
+      have h2 : 1 / (4 * (n : ℝ)) < (1 - t) * a m.val ^ 2 := by dsimp [w] at hgt; linarith
+      have h3 : (1 - t) * a m.val ^ 2 ≤ (1 / 256) * a m.val ^ 2 :=
         mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
       have hmul : 256 * (1 / (4 * (n : ℝ))) = 64 / n := by field_simp [hn_pos.ne']; ring
       linarith
     by_cases hH0 : H = ∅
     · rw [hH0, card_empty, Nat.cast_zero]; positivity
-    · have hlt : ∑ _m ∈ H, (64 / (n : ℝ)) < ∑ m ∈ H, a m.1 ^ 2 :=
-        sum_lt_sum_of_nonempty (nonempty_iff_ne_empty.2 hH0) hm_lb
+    · have hlt : ∑ _m ∈ H, (64 / (n : ℝ)) < ∑ m ∈ H, a m.val ^ 2 :=
+        sum_lt_sum_of_nonempty (ne_empty_iff_nonempty.1 hH0) hm_lb
       rw [sum_const, nsmul_eq_mul] at hlt
       have hlt2 := mul_lt_mul_of_pos_right (hlt.trans_le hsum_H_a) hn_pos
       rw [mul_assoc, div_mul_cancel₀ _ hn_pos.ne', one_mul] at hlt2
@@ -1117,11 +1118,13 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
   have hL_card : 6 ≤ L.card := by
     have htot : L.card + H.card = Fintype.card Rem := by
       simpa [L, H] using card_filter_add_card_filter_not (s := (univ : Finset Rem))
-        (fun m ↦ w m.1 ≤ 5 / (4 * (n : ℝ)))
+        (fun m ↦ w m.val ≤ 5 / (4 * (n : ℝ)))
     have hcard_rem : Fintype.card Rem = n - 2 := by
       let eRem : Rem ≃ {x // x ∈ (univ.erase i).erase j} :=
-        { toFun := fun m ↦ ⟨m.1, mem_erase.2 ⟨m.2.2, mem_erase.2 ⟨m.2.1, mem_univ m.1⟩⟩⟩
-          invFun := fun x ↦ ⟨x.1, (mem_erase.1 (mem_erase.1 x.2).2).1, (mem_erase.1 x.2).1⟩
+        { toFun := fun m ↦ ⟨m.val, mem_erase.2 ⟨m.property.2, mem_erase.2 ⟨m.property.1,
+          mem_univ m.val⟩⟩⟩
+          invFun := fun x ↦ ⟨x.val, (mem_erase.1 (mem_erase.1 x.property).2).1,
+            (mem_erase.1 x.property).1⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Fintype.card_congr eRem, Fintype.card_coe,
@@ -1133,9 +1136,9 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
       exact_mod_cast this
     omega
   obtain ⟨B0, hB0_sub, hB0_card⟩ := exists_subset_card_eq hL_card
-  have hcm_L_ub (m : Rem) (hm : m ∈ L) : c m.1 ≤ √(5 / (4 * (n : ℝ))) :=
+  have hcm_L_ub (m : Rem) (hm : m ∈ L) : c m.val ≤ √(5 / (4 * (n : ℝ))) :=
     sqrt_le_sqrt (mem_filter.1 hm).2
-  have hcm_L_lb (m : Rem) : √(255 / (256 * (n : ℝ))) ≤ c m.1 := sqrt_le_sqrt (hw_lo m.1)
+  have hcm_L_lb (m : Rem) : √(255 / (256 * (n : ℝ))) ≤ c m.val := sqrt_le_sqrt (hw_lo m.val)
   have hRstar_ge : (3 / 2 : ℝ) * √(255 / (256 * (n : ℝ))) ≤ Rstar := by
     dsimp [Rstar]
     split_ifs with hu3
@@ -1150,7 +1153,7 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
         nlinarith [sqrt_pos.2 hn_pos]
       have hcv : 0 ≤ c j := sqrt_nonneg _
       linarith
-  have hcm_le_Rstar (m : Rem) (hm : m ∈ B0) : c m.1 ≤ Rstar := by
+  have hcm_le_Rstar (m : Rem) (hm : m ∈ B0) : c m.val ≤ Rstar := by
     have hsq : 5 / (4 * (n : ℝ)) ≤ (9 / 4) * (255 / (256 * (n : ℝ))) := by
       rw [show (9 / 4 : ℝ) * (255 / (256 * (n : ℝ))) = (2295 / 1024) / n by ring,
         show 5 / (4 * (n : ℝ)) = (5 / 4) / n by ring]
@@ -1161,68 +1164,68 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
             rw [sqrt_mul (by norm_num), show √(9 / 4 : ℝ) = 3 / 2 by
               rw [sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)]; norm_num]
     exact (hcm_L_ub m (hB0_sub hm)).trans (h2.trans hRstar_ge)
-  have hgreedy := rademacher_small_ball_greedy_step B0 (fun m : Rem ↦ c m.1) (R := Rstar)
+  have hgreedy := rademacher_small_ball_greedy_step B0 (fun m : Rem ↦ c m.val) (R := Rstar)
     (fun m _ ↦ sqrt_nonneg _) hcm_le_Rstar
-  set Rnew := Rstar + ∑ m ∈ B0, c m.1
+  set Rnew := Rstar + ∑ m ∈ B0, c m.val
   set R := min Rnew 2
   have hRnew_ge : (15 / 2 : ℝ) * √(255 / (256 * (n : ℝ))) ≤ Rnew := by
-    have hsumB : (6 : ℝ) * √(255 / (256 * (n : ℝ))) ≤ ∑ m ∈ B0, c m.1 := by
+    have hsumB : (6 : ℝ) * √(255 / (256 * (n : ℝ))) ≤ ∑ m ∈ B0, c m.val := by
       calc (6 : ℝ) * √(255 / (256 * (n : ℝ)))
           = ∑ _m ∈ B0, √(255 / (256 * (n : ℝ))) := by
               rw [sum_const, hB0_card, nsmul_eq_mul]; norm_num
-        _ ≤ ∑ m ∈ B0, c m.1 := sum_le_sum fun m _ ↦ hcm_L_lb m
+        _ ≤ ∑ m ∈ B0, c m.val := sum_le_sum fun m _ ↦ hcm_L_lb m
     dsimp [Rnew]; linarith
   have hR0 : 0 < R := lt_min (lt_of_lt_of_le (by positivity) hRnew_ge) (by norm_num)
   set NotB0 := {m : Rem // m ∉ B0}
-  let H' : Finset NotB0 := univ.filter fun m ↦ m.1 ∈ H
-  have hvarH : ∑ m ∈ H', c m.1.1 ^ 2 ≤ 5 / 256 := by
-    have h1 : ∑ m ∈ H', c m.1.1 ^ 2 ≤ ∑ m ∈ H, w m.1 := by
-      have heq : ∑ m ∈ H', c m.1.1 ^ 2 = ∑ m ∈ H', w m.1.1 :=
+  let H' : Finset NotB0 := univ.filter fun m ↦ m.val ∈ H
+  have hvarH : ∑ m ∈ H', c m.val.val ^ 2 ≤ 5 / 256 := by
+    have h1 : ∑ m ∈ H', c m.val.val ^ 2 ≤ ∑ m ∈ H, w m.val := by
+      have heq : ∑ m ∈ H', c m.val.val ^ 2 = ∑ m ∈ H', w m.val.val :=
         sum_congr rfl fun m _ ↦ sq_sqrt (hw_pos _).le
       rw [heq]
-      calc ∑ m ∈ H', w m.1.1 = ∑ m ∈ H'.image Subtype.val, w m.1 :=
-            (sum_image (f := fun m : Rem ↦ w m.1) fun _ _ _ _ h ↦ Subtype.ext h).symm
-        _ ≤ ∑ m ∈ H, w m.1 := sum_le_sum_of_subset_of_nonneg
+      calc ∑ m ∈ H', w m.val.val = ∑ m ∈ H'.image Subtype.val, w m.val :=
+            (sum_image (f := fun m : Rem ↦ w m.val) fun _ _ _ _ h ↦ Subtype.ext h).symm
+        _ ≤ ∑ m ∈ H, w m.val := sum_le_sum_of_subset_of_nonneg
             (fun x hx ↦ by rcases mem_image.1 hx with ⟨y, hy, rfl⟩; exact (mem_filter.1 hy).2)
             fun _ _ _ ↦ (hw_pos _).le
-    have h2 : ∑ m ∈ H, w m.1 = (1 - t) * ∑ m ∈ H, a m.1 ^ 2 + (H.card : ℝ) * (t / n) := by
+    have h2 : ∑ m ∈ H, w m.val = (1 - t) * ∑ m ∈ H, a m.val ^ 2 + (H.card : ℝ) * (t / n) := by
       simp only [w, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
-    have ht1' : (1 - t) * ∑ m ∈ H, a m.1 ^ 2 ≤ 1 / 256 := by
-      have : 0 ≤ ∑ m ∈ H, a m.1 ^ 2 := sum_nonneg fun _ _ ↦ sq_nonneg _; nlinarith
+    have ht1' : (1 - t) * ∑ m ∈ H, a m.val ^ 2 ≤ 1 / 256 := by
+      have : 0 ≤ ∑ m ∈ H, a m.val ^ 2 := sum_nonneg fun _ _ ↦ sq_nonneg _; nlinarith
     have ht2' : (H.card : ℝ) * (t / n) ≤ 1 / 64 := by
       calc (H.card : ℝ) * (t / n) ≤ ((n : ℝ) / 64) * (1 / n) :=
             mul_le_mul hH_card.le (div_le_div_of_nonneg_right ht1.le hn_pos.le)
               (by positivity) (by positivity)
         _ = 1 / 64 := by field_simp [hn_pos.ne']
     linarith
-  have hsum_L'_eq : ∑ m ∈ univ \ H', c m.1.1 ^ 2 = ∑ m ∈ univ \ H', w m.1.1 :=
+  have hsum_L'_eq : ∑ m ∈ univ \ H', c m.val.val ^ 2 = ∑ m ∈ univ \ H', w m.val.val :=
     sum_congr rfl fun m _ ↦ sq_sqrt (hw_pos _).le
-  have hvarL_hi : ∑ m ∈ univ \ H', c m.1.1 ^ 2 ≤ 1 := by
+  have hvarL_hi : ∑ m ∈ univ \ H', c m.val.val ^ 2 ≤ 1 := by
     rw [hsum_L'_eq, ← hw_sum]
-    calc ∑ m ∈ univ \ H', w m.1.1
-        = ∑ k ∈ (univ \ H').image (fun x : NotB0 ↦ x.1.1), w k :=
+    calc ∑ m ∈ univ \ H', w m.val.val
+        = ∑ k ∈ (univ \ H').image (fun x : NotB0 ↦ x.val.val), w k :=
           (sum_image (f := w) fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h)).symm
       _ ≤ ∑ k : Fin n, w k :=
           sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ (hw_pos _).le
-  have hvarL_lo : 1 / 2 ≤ ∑ m ∈ univ \ H', c m.1.1 ^ 2 := by
-    have hrem_sum : ∑ m : Rem, w m.1 = 1 - w i - w j := by
+  have hvarL_lo : 1 / 2 ≤ ∑ m ∈ univ \ H', c m.val.val ^ 2 := by
+    have hrem_sum : ∑ m : Rem, w m.val = 1 - w i - w j := by
       have h2 := add_sum_erase univ w (mem_univ i)
       have h3 := add_sum_erase (univ.erase i) w (mem_erase.2 ⟨Ne.symm hij, mem_univ j⟩)
-      have hbij : ∑ m ∈ (univ.erase i).erase j, w m = ∑ m : Rem, w m.1 :=
+      have hbij : ∑ m ∈ (univ.erase i).erase j, w m = ∑ m : Rem, w m.val :=
         sum_bij (fun m hm ↦ ⟨m, (mem_erase.1 (mem_erase.1 hm).2).1, (mem_erase.1 hm).1⟩)
           (fun _ _ ↦ mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
           (fun ⟨m, hm1, hm2⟩ _ ↦ ⟨m, mem_erase.2 ⟨hm2, mem_erase.2 ⟨hm1, mem_univ m⟩⟩, rfl⟩)
           (fun _ _ ↦ rfl)
       linarith
-    have hsplit1 : ∑ m : Rem, w m.1 = (∑ m ∈ B0, w m.1) + ∑ m : NotB0, w m.1.1 := by
+    have hsplit1 : ∑ m : Rem, w m.val = (∑ m ∈ B0, w m.val) + ∑ m : NotB0, w m.val.val := by
       rw [← sum_filter_add_sum_filter_not univ (· ∈ B0)]
       congr 1
       · simp
       · exact sum_bij (fun m hm ↦ ⟨m, (mem_filter.1 hm).2⟩) (fun _ _ ↦ mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
           (fun ⟨m, hm⟩ _ ↦ ⟨m, mem_filter.2 ⟨mem_univ _, hm⟩, rfl⟩) (fun _ _ ↦ rfl)
-    have hsplit2 : ∑ m : NotB0, w m.1.1 =
-        (∑ m ∈ H', c m.1.1 ^ 2) + ∑ m ∈ univ \ H', c m.1.1 ^ 2 := by
+    have hsplit2 : ∑ m : NotB0, w m.val.val =
+        (∑ m ∈ H', c m.val.val ^ 2) + ∑ m ∈ univ \ H', c m.val.val ^ 2 := by
       rw [← sum_sdiff (subset_univ H'), add_comm]
       congr 1 <;> exact sum_congr rfl fun m _ ↦ (sq_sqrt (hw_pos _).le).symm
     have hwij : w i + w j ≤ 1 / 256 + 2 / 64 := by
@@ -1234,22 +1237,22 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
         (div_le_div_of_nonneg_right ht1.le hn_pos.le).trans
           (div_le_div_of_nonneg_left zero_le_one (by norm_num) hn64')
       dsimp [w]; nlinarith [sq_nonneg (a i), sq_nonneg (a j)]
-    have hB0_sum : ∑ m ∈ B0, w m.1 ≤ 30 / 256 := by
-      calc ∑ m ∈ B0, w m.1 ≤ ∑ _m ∈ B0, (5 / (4 * (n : ℝ))) :=
+    have hB0_sum : ∑ m ∈ B0, w m.val ≤ 30 / 256 := by
+      calc ∑ m ∈ B0, w m.val ≤ ∑ _m ∈ B0, (5 / (4 * (n : ℝ))) :=
             sum_le_sum fun m hm ↦ (mem_filter.1 (hB0_sub hm)).2
         _ = 6 * (5 / (4 * (n : ℝ))) := by rw [sum_const, hB0_card, nsmul_eq_mul]; norm_num
         _ ≤ 6 * (5 / (4 * 64)) := by gcongr
         _ = 30 / 256 := by norm_num
     linarith
-  have hcL_le (m : NotB0) (hm : m ∈ univ \ H') : |c m.1.1| ≤ R / 6 := by
-    have hmL : m.1 ∈ L := by
+  have hcL_le (m : NotB0) (hm : m ∈ univ \ H') : |c m.val.val| ≤ R / 6 := by
+    have hmL : m.val ∈ L := by
       rw [mem_filter]; refine ⟨mem_univ _, ?_⟩
       by_contra hnot
       exact (mem_sdiff.1 hm).2 (mem_filter.2 ⟨mem_univ _, mem_filter.2 ⟨mem_univ _, hnot⟩⟩)
     rw [abs_of_nonneg (sqrt_nonneg _),
       show R / 6 = min (Rnew / 6) (2 / 6) by
         dsimp [R]; exact (min_div_div_right (by norm_num : (0 : ℝ) ≤ 6) Rnew 2).symm]
-    have h1 := hcm_L_ub m.1 hmL
+    have h1 := hcm_L_ub m.val hmL
     refine le_min ?_ ?_
     · have hsq : 5 / (4 * (n : ℝ)) ≤ (5 / 4) ^ 2 * (255 / (256 * (n : ℝ))) := by
         rw [show (5 / 4 : ℝ) ^ 2 * (255 / (256 * (n : ℝ))) = (6375 / 4096) / n by ring,
@@ -1266,7 +1269,7 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
           _ ≤ 1 / 9 := by norm_num
       exact h1.trans <| calc √(5 / (4 * (n : ℝ))) ≤ √(1 / 9) := sqrt_le_sqrt hsq
         _ = 2 / 6 := by rw [sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)]; norm_num
-  have hsmall := rademacher_small_ball_split H' (fun m : NotB0 ↦ c m.1.1) hR0 (min_le_right _ _)
+  have hsmall := rademacher_small_ball_split H' (fun m : NotB0 ↦ c m.val.val) hR0 (min_le_right _ _)
     (min_le_left _ _) hvarH hvarL_lo hvarL_hi hcL_le
   have hR_lb : (if c i ≤ 3 / √(n : ℝ) then (1 : ℝ) / √(n : ℝ) else c i / 2) ≤ R := by
     split_ifs with hu3
@@ -1283,7 +1286,7 @@ theorem rademacher_near_diagonal_small_ball {n : ℕ} (hn64 : 64 ≤ n) (a : Fin
       · have h8 : (8 : ℝ) ≤ √(n : ℝ) := by rw [le_sqrt (by norm_num) hn_pos.le]; linarith
         rw [div_le_iff₀ (sqrt_pos.2 hn_pos)]; linarith
     · refine le_min ?_ (by linarith)
-      have hB0_nn : 0 ≤ ∑ m ∈ B0, c m.1 := sum_nonneg fun _ _ ↦ sqrt_nonneg _
+      have hB0_nn : 0 ≤ ∑ m ∈ B0, c m.val := sum_nonneg fun _ _ ↦ sqrt_nonneg _
       have hRs : Rstar = (c i + c j) / 2 := ite_eq_right hu3
       have hcj : 0 ≤ c j := sqrt_nonneg _
       dsimp [Rnew]; rw [hRs]; linarith

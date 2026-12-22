@@ -85,6 +85,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   1999, `doi:10.1017/cbo9780511609589`.
 - R. Diestel, *Graph Theory*, Graduate Texts in Mathematics, Springer, 2017,
   `doi:10.1007/978-3-662-53622-3`.
+* Audace A. V. Dossou-Olory, Ignatius Boadi, *On isomorphism classes of leaf-induced subtrees in
+  topological trees*, arXiv:2206.14287 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -149,29 +151,29 @@ theorem IsTree.isRootedLeaf_iff_sector_eq_singleton {hG : G.IsTree} {r v : V} :
 /-- Rooted tree isomorphisms preserve and reflect the tree property. -/
 theorem RootedTreeIso.isTree_iff {r₁ : V₁} {r₂ : V₂} (φ : RootedTreeIso G₁ r₁ G₂ r₂) :
     G₁.IsTree ↔ G₂.IsTree :=
-  φ.1.isTree_iff
+  φ.val.isTree_iff
 
 /-- Rooted tree isomorphisms preserve and reflect the child relation. -/
 theorem RootedTreeIso.isChild_iff {r₁ : V₁} {r₂ : V₂} (φ : RootedTreeIso G₁ r₁ G₂ r₂)
     (hG₁ : G₁.IsTree) (hG₂ : G₂.IsTree) {u v : V₁} :
     hG₂.IsChild r₂ (φ u) (φ v) ↔ hG₁.IsChild r₁ u v := by
-  have hsub : hG₂ = φ.1.isTree_iff.mp hG₁ := Subsingleton.elim _ _
+  have hsub : hG₂ = φ.val.isTree_iff.mp hG₁ := Subsingleton.elim _ _
   subst hsub
-  simpa [φ.map_root] using φ.1.isChild_iff hG₁ (r := r₁) (u := u) (v := v)
+  simpa [φ.map_root] using φ.val.isChild_iff hG₁ (r := r₁) (u := u) (v := v)
 
 /-- Under a rooted tree isomorphism `φ`, the child set of `φ u` is `φ '' hG₁.children r₁ u`. -/
 theorem RootedTreeIso.children_image {r₁ : V₁} {r₂ : V₂} (φ : RootedTreeIso G₁ r₁ G₂ r₂)
     (hG₁ : G₁.IsTree) (hG₂ : G₂.IsTree) (u : V₁) :
     hG₂.children r₂ (φ u) = φ '' hG₁.children r₁ u := by
-  have hsub : hG₂ = φ.1.isTree_iff.mp hG₁ := Subsingleton.elim _ _
+  have hsub : hG₂ = φ.val.isTree_iff.mp hG₁ := Subsingleton.elim _ _
   subst hsub
-  simpa [φ.map_root] using φ.1.children_image hG₁ r₁ u
+  simpa [φ.map_root] using φ.val.children_image hG₁ r₁ u
 
 /-- Rooted tree isomorphisms preserve child-set `ncard`. -/
 theorem RootedTreeIso.ncard_children_eq {r₁ : V₁} {r₂ : V₂} (φ : RootedTreeIso G₁ r₁ G₂ r₂)
     (hG₁ : G₁.IsTree) (hG₂ : G₂.IsTree) (u : V₁) :
     (hG₂.children r₂ (φ u)).ncard = (hG₁.children r₁ u).ncard := by
-  have hinj : Function.Injective φ := φ.1.injective
+  have hinj : Function.Injective φ := φ.val.injective
   rw [RootedTreeIso.children_image φ hG₁ hG₂ u, Set.ncard_image_of_injective _ hinj]
 
 /-- Rooted tree isomorphisms preserve and reflect rooted leaves. -/
@@ -196,22 +198,22 @@ theorem RootedTreeIso.image_rootedLeaves {r₁ : V₁} {r₂ : V₂} (φ : Roote
 @[expose] def RootedTreeIso.rootedLeavesEquiv {r₁ : V₁} {r₂ : V₂} (φ : RootedTreeIso G₁ r₁ G₂ r₂)
     (hG₁ : G₁.IsTree) (hG₂ : G₂.IsTree) :
     IsTree.rootedLeaves hG₁ r₁ ≃ IsTree.rootedLeaves hG₂ r₂ where
-  toFun v := ⟨φ v.1, (RootedTreeIso.isRootedLeaf_iff φ hG₁ hG₂).mpr v.2⟩
-  invFun w := ⟨φ.symm w.1, (RootedTreeIso.isRootedLeaf_iff φ.symm hG₂ hG₁).mpr w.2⟩
-  left_inv v := Subtype.ext (φ.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (φ.apply_symm_apply w.1)
+  toFun v := ⟨φ v.val, (RootedTreeIso.isRootedLeaf_iff φ hG₁ hG₂).mpr v.property⟩
+  invFun w := ⟨φ.symm w.val, (RootedTreeIso.isRootedLeaf_iff φ.symm hG₂ hG₁).mpr w.property⟩
+  left_inv v := Subtype.ext (φ.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (φ.apply_symm_apply w.val)
 
 @[simp]
 theorem RootedTreeIso.rootedLeavesEquiv_apply_val {r₁ : V₁} {r₂ : V₂}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) (hG₁ : G₁.IsTree) (hG₂ : G₂.IsTree)
     (v : IsTree.rootedLeaves hG₁ r₁) :
-    (RootedTreeIso.rootedLeavesEquiv φ hG₁ hG₂ v).1 = φ v.1 := rfl
+    (RootedTreeIso.rootedLeavesEquiv φ hG₁ hG₂ v).val = φ v.val := rfl
 
 @[simp]
 theorem RootedTreeIso.rootedLeavesEquiv_symm_apply_val {r₁ : V₁} {r₂ : V₂}
     (φ : RootedTreeIso G₁ r₁ G₂ r₂) (hG₁ : G₁.IsTree) (hG₂ : G₂.IsTree)
     (w : IsTree.rootedLeaves hG₂ r₂) :
-    ((RootedTreeIso.rootedLeavesEquiv φ hG₁ hG₂).symm w).1 = φ.symm w.1 := rfl
+    ((RootedTreeIso.rootedLeavesEquiv φ hG₁ hG₂).symm w).val = φ.symm w.val := rfl
 
 /-- The root `r` of a tree `G` is a rooted leaf of `(G, r)` if and only if `V` is a
 subsingleton. -/
@@ -419,10 +421,10 @@ private theorem isTopologicalTree_of_rootedTreeIso {r₁ : V₁} {r₂ : V₂}
   obtain ⟨hG₁, hchild⟩ := h
   have hG₂ : G₂.IsTree := (RootedTreeIso.isTree_iff φ).mp hG₁
   refine ⟨hG₂, fun w ↦ ?_⟩
-  obtain ⟨u, hu⟩ := φ.1.surjective w
+  obtain ⟨u, hu⟩ := φ.val.surjective w
   have hφu : φ u = w := hu
   subst hφu
-  have hinj : Function.Injective φ := φ.1.injective
+  have hinj : Function.Injective φ := φ.val.injective
   rw [RootedTreeIso.children_image φ hG₁ hG₂ u]
   exact ⟨(hchild u).1.image φ, by rw [Set.ncard_image_of_injective _ hinj]; exact (hchild u).2⟩
 
@@ -784,7 +786,7 @@ theorem canonLabel_leafCount_eq_ncard_sector_inter_rootedLeaves {V : Type*} [Fin
       rw [hsec]
       exact Set.inter_eq_self_of_subset_left (Set.singleton_subset_iff.mpr hempty)
     rw [hcs, CanonTree.leafCount_node_nil, hinter, Set.ncard_singleton]
-  · obtain ⟨c₀, hc₀⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+  · obtain ⟨c₀, hc₀⟩ := Set.ne_empty_iff_nonempty.mp hempty
     have hcs_ne : cs ≠ [] := by
       intro hnil
       have hmem : canonLabel G hG r c₀ ∈ cs := by
@@ -942,8 +944,8 @@ theorem IsTree.collapseMap_of_mem_keptVerts {V : Type*} [Finite V] {G : SimpleGr
 @[simp, grind =]
 theorem IsTree.collapseMap_coe {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r : V) (u : IsTree.keptVerts hG r) :
-    IsTree.collapseMap hG r u.1 = u :=
-  IsTree.collapseMap_of_mem_keptVerts hG u.2
+    IsTree.collapseMap hG r u.val = u :=
+  IsTree.collapseMap_of_mem_keptVerts hG u.property
 
 /-- If `v` has a unique child `c`, `IsTree.collapseMap hG r v` steps to
 `IsTree.collapseMap hG r c`. -/
@@ -960,8 +962,8 @@ theorem IsTree.collapseMap_of_children_eq_singleton {V : Type*} [Finite V] {G : 
 /-- Every vertex `v` is an ancestor of `(IsTree.collapseMap hG r v).1` in `(G, r)`. -/
 theorem IsTree.isAncestor_collapseMap {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r v : V) :
-    hG.IsAncestor r v (IsTree.collapseMap hG r v).1 := by
-  refine IsTree.recOnSector hG r (P := fun v ↦ hG.IsAncestor r v (IsTree.collapseMap hG r v).1)
+    hG.IsAncestor r v (IsTree.collapseMap hG r v).val := by
+  refine IsTree.recOnSector hG r (P := fun v ↦ hG.IsAncestor r v (IsTree.collapseMap hG r v).val)
     (fun v ih ↦ ?_) v
   by_cases hv : v ∈ IsTree.keptVerts hG r
   · rw [IsTree.collapseMap_of_mem_keptVerts hG hv]; exact hG.isAncestor_refl r v
@@ -974,13 +976,13 @@ theorem IsTree.isAncestor_collapseMap {V : Type*} [Finite V] {G : SimpleGraph V}
 `G.dist r v ≤ G.dist r (IsTree.collapseMap hG r v).1`. -/
 theorem IsTree.dist_le_dist_collapseMap {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r v : V) :
-    G.dist r v ≤ G.dist r (IsTree.collapseMap hG r v).1 :=
+    G.dist r v ≤ G.dist r (IsTree.collapseMap hG r v).val :=
   hG.vertexLength_le_of_isAncestor (IsTree.isAncestor_collapseMap hG r v)
 
 /-- For any child `c` of `u`, `G.dist r u < G.dist r (IsTree.collapseMap hG r c).1`. -/
 theorem IsTree.dist_lt_dist_collapseMap_of_isChild {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) {r u c : V} (hc : hG.IsChild r u c) :
-    G.dist r u < G.dist r (IsTree.collapseMap hG r c).1 := by
+    G.dist r u < G.dist r (IsTree.collapseMap hG r c).val := by
   have hstep := hc.vertexLength_eq
   rw [vertexLength_def, vertexLength_def] at hstep
   have hle := IsTree.dist_le_dist_collapseMap hG r c
@@ -990,18 +992,18 @@ theorem IsTree.dist_lt_dist_collapseMap_of_isChild {V : Type*} [Finite V] {G : S
 `(IsTree.collapseMap hG r v).1` iff it descends from `v`. -/
 theorem IsTree.isAncestor_collapseMap_iff {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r v : V) (x : IsTree.keptVerts hG r) :
-    hG.IsAncestor r (IsTree.collapseMap hG r v).1 x.1 ↔ hG.IsAncestor r v x.1 := by
+    hG.IsAncestor r (IsTree.collapseMap hG r v).val x.val ↔ hG.IsAncestor r v x.val := by
   refine ⟨hG.isAncestor_trans (IsTree.isAncestor_collapseMap hG r v), ?_⟩
   refine IsTree.recOnSector hG r
-    (P := fun v ↦ hG.IsAncestor r v x.1 → hG.IsAncestor r (IsTree.collapseMap hG r v).1 x.1)
+    (P := fun v ↦ hG.IsAncestor r v x.val → hG.IsAncestor r (IsTree.collapseMap hG r v).val x.val)
     (fun v ih hvx ↦ ?_) v
   by_cases hv : v ∈ IsTree.keptVerts hG r
   · rwa [IsTree.collapseMap_of_mem_keptVerts hG hv]
   · obtain ⟨c, hc⟩ := Set.ncard_eq_one.mp (not_ne_iff.mp hv)
     have hchild : c ∈ hG.children r v := Set.singleton_subset_iff.mp hc.symm.subset
-    have hne : x.1 ≠ v := fun h ↦ hv (h ▸ x.2)
+    have hne : x.val ≠ v := fun h ↦ hv (h ▸ x.property)
     obtain ⟨c', ⟨hvc', hxc'⟩, -⟩ :=
-      (hG.mem_sector_ne_iff_existsUnique_child (o := r) (u := v) (v := x.1)).mp ⟨hvx, hne⟩
+      (hG.mem_sector_ne_iff_existsUnique_child (o := r) (u := v) (v := x.val)).mp ⟨hvx, hne⟩
     have hc'eq : c' = c := Set.mem_singleton_iff.mp (hc ▸ show c' ∈ hG.children r v from hvc')
     rw [hc'eq] at hxc'
     rw [IsTree.collapseMap_of_children_eq_singleton hG hc]
@@ -1010,33 +1012,33 @@ theorem IsTree.isAncestor_collapseMap_iff {V : Type*} [Finite V] {G : SimpleGrap
 /-- The root vertex in `V` of `suppressedTree G hG r`, obtained by collapsing from `r`. -/
 @[expose] noncomputable def IsTree.suppressedRoot {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r : V) : V :=
-  (IsTree.collapseMap hG r r).1
+  (IsTree.collapseMap hG r r).val
 
 /-- Definitional unfolding of `PaperLib.SimpleGraph.IsTree.suppressedRoot`. -/
 theorem IsTree.suppressedRoot_def {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r : V) :
-    IsTree.suppressedRoot hG r = (IsTree.collapseMap hG r r).1 := rfl
+    IsTree.suppressedRoot hG r = (IsTree.collapseMap hG r r).val := rfl
 
 /-- The suppressed root `IsTree.suppressedRoot hG r` belongs to `IsTree.keptVerts hG r`. -/
 theorem IsTree.suppressedRoot_mem_keptVerts {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r : V) :
     IsTree.suppressedRoot hG r ∈ IsTree.keptVerts hG r :=
-  (IsTree.collapseMap hG r r).2
+  (IsTree.collapseMap hG r r).property
 
 /-- Every kept vertex `x : IsTree.keptVerts hG r` has `IsTree.suppressedRoot hG r` as an ancestor
 in `(G, r)`. -/
 theorem IsTree.isAncestor_suppressedRoot {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) (r : V) (x : IsTree.keptVerts hG r) :
-    hG.IsAncestor r (IsTree.suppressedRoot hG r) x.1 :=
-  (IsTree.isAncestor_collapseMap_iff hG r r x).mpr (hG.isAncestor_root r x.1)
+    hG.IsAncestor r (IsTree.suppressedRoot hG r) x.val :=
+  (IsTree.isAncestor_collapseMap_iff hG r r x).mpr (hG.isAncestor_root r x.val)
 
 /-- The *outdegree-`1`-suppressed tree* of a finite rooted tree `(G, r)` on `IsTree.keptVerts hG r`,
 where `u` and `v` are adjacent iff a child of `u.1` collapses to `v` or vice versa. -/
 @[expose] def suppressedTree {V : Type*} [Finite V] (G : SimpleGraph V) (hG : G.IsTree) (r : V) :
     SimpleGraph (IsTree.keptVerts hG r) where
   Adj u v :=
-    (∃ c ∈ hG.children r u.1, IsTree.collapseMap hG r c = v) ∨
-      (∃ c ∈ hG.children r v.1, IsTree.collapseMap hG r c = u)
+    (∃ c ∈ hG.children r u.val, IsTree.collapseMap hG r c = v) ∨
+      (∃ c ∈ hG.children r v.val, IsTree.collapseMap hG r c = u)
   symm.symm _ _ h := h.symm
   loopless.irrefl u h := by
     rcases h with ⟨c, hc, heq⟩ | ⟨c, hc, heq⟩ <;>
@@ -1046,15 +1048,15 @@ where `u` and `v` are adjacent iff a child of `u.1` collapses to `v` or vice ver
 /-- Definitional unfolding of adjacency in `PaperLib.SimpleGraph.suppressedTree`. -/
 theorem suppressedTree_def {V : Type*} [Finite V] (G : SimpleGraph V) (hG : G.IsTree) (r : V) :
     (suppressedTree G hG r).Adj = fun u v ↦
-      (∃ c ∈ hG.children r u.1, IsTree.collapseMap hG r c = v) ∨
-        (∃ c ∈ hG.children r v.1, IsTree.collapseMap hG r c = u) := rfl
+      (∃ c ∈ hG.children r u.val, IsTree.collapseMap hG r c = v) ∨
+        (∃ c ∈ hG.children r v.val, IsTree.collapseMap hG r c = u) := rfl
 
 @[grind =]
 theorem suppressedTree_adj {V : Type*} [Finite V] {G : SimpleGraph V} {hG : G.IsTree} {r : V}
     {u v : IsTree.keptVerts hG r} :
     (suppressedTree G hG r).Adj u v ↔
-      (∃ c ∈ hG.children r u.1, IsTree.collapseMap hG r c = v) ∨
-        (∃ c ∈ hG.children r v.1, IsTree.collapseMap hG r c = u) := Iff.rfl
+      (∃ c ∈ hG.children r u.val, IsTree.collapseMap hG r c = v) ∨
+        (∃ c ∈ hG.children r v.val, IsTree.collapseMap hG r c = u) := Iff.rfl
 
 private lemma isAncestor_total_of_common_descendant {W : Type*} {H : SimpleGraph W}
     (hH : H.IsTree) {r u₁ u₂ w : W}
@@ -1071,35 +1073,35 @@ private lemma isAncestor_total_of_common_descendant {W : Type*} {H : SimpleGraph
 
 private lemma kept_parent_eq_of_isAncestor {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) {r : V} {a b x : IsTree.keptVerts hG r} {ca cb : V}
-    (hca : hG.IsChild r a.1 ca) (hcola : IsTree.collapseMap hG r ca = x)
-    (hcb : hG.IsChild r b.1 cb) (hcolb : IsTree.collapseMap hG r cb = x)
-    (hab : hG.IsAncestor r a.1 b.1) : a = b := by
+    (hca : hG.IsChild r a.val ca) (hcola : IsTree.collapseMap hG r ca = x)
+    (hcb : hG.IsChild r b.val cb) (hcolb : IsTree.collapseMap hG r cb = x)
+    (hab : hG.IsAncestor r a.val b.val) : a = b := by
   by_contra hne
   obtain ⟨c', ⟨hac', hbc'⟩, -⟩ :=
-    (hG.mem_sector_ne_iff_existsUnique_child (o := r) (u := a.1) (v := b.1)).mp
+    (hG.mem_sector_ne_iff_existsUnique_child (o := r) (u := a.val) (v := b.val)).mp
       ⟨hab, fun h ↦ hne (Subtype.ext h.symm)⟩
-  have hbx : hG.IsAncestor r b.1 x.1 :=
+  have hbx : hG.IsAncestor r b.val x.val :=
     hcolb ▸ hG.isAncestor_trans hcb.isAncestor (IsTree.isAncestor_collapseMap hG r cb)
-  have hxc' : x.1 ∈ hG.sector r c' := hG.isAncestor_trans hbc' hbx
-  have hxca : x.1 ∈ hG.sector r ca := hcola ▸ IsTree.isAncestor_collapseMap hG r ca
+  have hxc' : x.val ∈ hG.sector r c' := hG.isAncestor_trans hbc' hbx
+  have hxca : x.val ∈ hG.sector r ca := hcola ▸ IsTree.isAncestor_collapseMap hG r ca
   have hc'_eq : c' = ca := by
     by_contra hne_c
     exact Set.disjoint_left.mp (hG.disjoint_sector_of_isChild_ne hac' hca hne_c) hxc' hxca
   rw [hc'_eq] at hbc'
-  have hcol_b : hG.IsAncestor r x.1 b.1 :=
+  have hcol_b : hG.IsAncestor r x.val b.val :=
     hcola ▸ (IsTree.isAncestor_collapseMap_iff hG r ca b).mpr hbc'
-  have hbx_eq : b.1 = x.1 := hG.isAncestor_antisymm hbx hcol_b
+  have hbx_eq : b.val = x.val := hG.isAncestor_antisymm hbx hcol_b
   have hlt := IsTree.dist_lt_dist_collapseMap_of_isChild hG hcb
   rw [hcolb, hbx_eq] at hlt
   exact lt_irrefl _ hlt
 
 private lemma kept_parent_unique {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
     {r : V} {u₁ u₂ x : IsTree.keptVerts hG r} {c₁ c₂ : V}
-    (hc₁ : hG.IsChild r u₁.1 c₁) (hcol₁ : IsTree.collapseMap hG r c₁ = x)
-    (hc₂ : hG.IsChild r u₂.1 c₂) (hcol₂ : IsTree.collapseMap hG r c₂ = x) : u₁ = u₂ := by
-  have hu₁x : hG.IsAncestor r u₁.1 x.1 :=
+    (hc₁ : hG.IsChild r u₁.val c₁) (hcol₁ : IsTree.collapseMap hG r c₁ = x)
+    (hc₂ : hG.IsChild r u₂.val c₂) (hcol₂ : IsTree.collapseMap hG r c₂ = x) : u₁ = u₂ := by
+  have hu₁x : hG.IsAncestor r u₁.val x.val :=
     hcol₁ ▸ hG.isAncestor_trans hc₁.isAncestor (IsTree.isAncestor_collapseMap hG r c₁)
-  have hu₂x : hG.IsAncestor r u₂.1 x.1 :=
+  have hu₂x : hG.IsAncestor r u₂.val x.val :=
     hcol₂ ▸ hG.isAncestor_trans hc₂.isAncestor (IsTree.isAncestor_collapseMap hG r c₂)
   rcases isAncestor_total_of_common_descendant hG hu₁x hu₂x with h12 | h21
   · exact kept_parent_eq_of_isAncestor hG hc₁ hcol₁ hc₂ hcol₂ h12
@@ -1108,24 +1110,24 @@ private lemma kept_parent_unique {V : Type*} [Finite V] {G : SimpleGraph V} (hG 
 private lemma exists_kept_parent_of_ne_suppressedRoot {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsTree) {r : V} {x : IsTree.keptVerts hG r}
     (hx : x ≠ ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩) :
-    ∃ u : IsTree.keptVerts hG r, ∃ c ∈ hG.children r u.1, IsTree.collapseMap hG r c = x := by
+    ∃ u : IsTree.keptVerts hG r, ∃ c ∈ hG.children r u.val, IsTree.collapseMap hG r c = x := by
   classical
   have _ := Fintype.ofFinite V
   set rS : IsTree.keptVerts hG r :=
     ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩
   let A : Finset (IsTree.keptVerts hG r) :=
-    Finset.univ.filter fun u : IsTree.keptVerts hG r ↦ hG.IsAncestor r u.1 x.1 ∧ u ≠ x
-  obtain ⟨u, hu_mem, hu_max⟩ := A.exists_max_image (fun u : IsTree.keptVerts hG r ↦ G.dist r u.1)
+    Finset.univ.filter fun u : IsTree.keptVerts hG r ↦ hG.IsAncestor r u.val x.val ∧ u ≠ x
+  obtain ⟨u, hu_mem, hu_max⟩ := A.exists_max_image (fun u : IsTree.keptVerts hG r ↦ G.dist r u.val)
     ⟨rS, Finset.mem_filter.mpr
       ⟨Finset.mem_univ rS, IsTree.isAncestor_suppressedRoot hG r x, hx.symm⟩⟩
   obtain ⟨-, hux, hune⟩ := Finset.mem_filter.mp hu_mem
   obtain ⟨c, ⟨huc, hxc⟩, -⟩ :=
-    (hG.mem_sector_ne_iff_existsUnique_child (o := r) (u := u.1) (v := x.1)).mp
+    (hG.mem_sector_ne_iff_existsUnique_child (o := r) (u := u.val) (v := x.val)).mp
       ⟨hux, fun h ↦ hune (Subtype.ext h.symm)⟩
   refine ⟨u, c, huc, ?_⟩
   let w : IsTree.keptVerts hG r := IsTree.collapseMap hG r c
-  have hwx : hG.IsAncestor r w.1 x.1 := (IsTree.isAncestor_collapseMap_iff hG r c x).mpr hxc
-  have hlt : G.dist r u.1 < G.dist r w.1 := IsTree.dist_lt_dist_collapseMap_of_isChild hG huc
+  have hwx : hG.IsAncestor r w.val x.val := (IsTree.isAncestor_collapseMap_iff hG r c x).mpr hxc
+  have hlt : G.dist r u.val < G.dist r w.val := IsTree.dist_lt_dist_collapseMap_of_isChild hG huc
   by_contra hw_ne
   have hle := hu_max w (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hwx, hw_ne⟩)
   omega
@@ -1134,11 +1136,11 @@ private lemma exists_kept_parent_of_ne_suppressedRoot {V : Type*} [Finite V] {G 
 with height `u ↦ G.dist r u.1`. -/
 theorem isAcyclic_suppressedTree {V : Type*} [Finite V] (G : SimpleGraph V) (hG : G.IsTree)
     (r : V) : (suppressedTree G hG r).IsAcyclic := by
-  refine isAcyclic_of_forall_adj_le_eq (fun u : IsTree.keptVerts hG r ↦ G.dist r u.1) ?_
+  refine isAcyclic_of_forall_adj_le_eq (fun u : IsTree.keptVerts hG r ↦ G.dist r u.val) ?_
   intro v u w hvu hvw hu hw
   have hpar_of : ∀ {z : IsTree.keptVerts hG r}, (suppressedTree G hG r).Adj v z →
-      G.dist r z.1 ≤ G.dist r v.1 →
-      ∃ cz ∈ hG.children r z.1, IsTree.collapseMap hG r cz = v := by
+      G.dist r z.val ≤ G.dist r v.val →
+      ∃ cz ∈ hG.children r z.val, IsTree.collapseMap hG r cz = v := by
     intro z hvz hz
     rcases suppressedTree_adj.mp hvz with ⟨c, hc, rfl⟩ | hpar
     · exact absurd (IsTree.dist_lt_dist_collapseMap_of_isChild hG hc) (not_lt.mpr hz)
@@ -1151,12 +1153,12 @@ private lemma exists_path_suppressedTree {V : Type*} [Finite V] (G : SimpleGraph
     (hG : G.IsTree) (r : V) (v : IsTree.keptVerts hG r) :
     ∃ p : (suppressedTree G hG r).Walk
         ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ v,
-      p.IsPath ∧ ∀ w ∈ p.support, G.dist r w.1 ≤ G.dist r v.1 := by
+      p.IsPath ∧ ∀ w ∈ p.support, G.dist r w.val ≤ G.dist r v.val := by
   set rS : IsTree.keptVerts hG r :=
     ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩
-  suffices ∀ n (v : IsTree.keptVerts hG r), G.dist r v.1 ≤ n →
+  suffices ∀ n (v : IsTree.keptVerts hG r), G.dist r v.val ≤ n →
       ∃ p : (suppressedTree G hG r).Walk rS v,
-        p.IsPath ∧ ∀ w ∈ p.support, G.dist r w.1 ≤ G.dist r v.1 from this _ v le_rfl
+        p.IsPath ∧ ∀ w ∈ p.support, G.dist r w.val ≤ G.dist r v.val from this _ v le_rfl
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -1166,9 +1168,9 @@ private lemma exists_path_suppressedTree {V : Type*} [Finite V] (G : SimpleGraph
       exact ⟨.nil, Walk.IsPath.nil, fun w hw ↦ by
         rw [Walk.support_nil, List.mem_singleton] at hw; subst hw; exact le_rfl⟩
     · obtain ⟨u, c, hc, hcol⟩ := exists_kept_parent_of_ne_suppressedRoot hG hv
-      have hlt : G.dist r u.1 < G.dist r v.1 :=
+      have hlt : G.dist r u.val < G.dist r v.val :=
         hcol ▸ IsTree.dist_lt_dist_collapseMap_of_isChild hG hc
-      obtain ⟨p, hp, hsupp⟩ := ih (G.dist r u.1) (lt_of_lt_of_le hlt hle) u le_rfl
+      obtain ⟨p, hp, hsupp⟩ := ih (G.dist r u.val) (lt_of_lt_of_le hlt hle) u le_rfl
       have hadj : (suppressedTree G hG r).Adj u v := suppressedTree_adj.mpr (Or.inl ⟨c, hc, hcol⟩)
       have hnotmem : v ∉ p.support := fun hm ↦ by have := hsupp v hm; omega
       refine ⟨p.concat hadj, hp.concat hnotmem hadj, fun w hw ↦ ?_⟩
@@ -1194,15 +1196,15 @@ theorem isChild_suppressedTree_iff {V : Type*} [Finite V] (G : SimpleGraph V) (h
     (r : V) (u v : IsTree.keptVerts hG r) :
     (isTree_suppressedTree G hG r).IsChild
         ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ u v ↔
-      ∃ c ∈ hG.children r u.1, IsTree.collapseMap hG r c = v := by
+      ∃ c ∈ hG.children r u.val, IsTree.collapseMap hG r c = v := by
   set hS := isTree_suppressedTree G hG r
   set rS : IsTree.keptVerts hG r :=
     ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩
   have hforward : ∀ {a b : IsTree.keptVerts hG r},
-      (∃ c ∈ hG.children r a.1, IsTree.collapseMap hG r c = b) → hS.IsChild rS a b := by
+      (∃ c ∈ hG.children r a.val, IsTree.collapseMap hG r c = b) → hS.IsChild rS a b := by
     rintro a b ⟨c, hc, hcol⟩
     obtain ⟨p, hp, hle⟩ := exists_path_suppressedTree G hG r a
-    have hlt : G.dist r a.1 < G.dist r b.1 :=
+    have hlt : G.dist r a.val < G.dist r b.val :=
       hcol ▸ IsTree.dist_lt_dist_collapseMap_of_isChild hG hc
     have hadj : (suppressedTree G hG r).Adj a b := suppressedTree_adj.mpr (Or.inl ⟨c, hc, hcol⟩)
     have hnotmem : b ∉ p.support := fun hm ↦ by have := hle b hm; omega
@@ -1223,27 +1225,28 @@ theorem isChild_suppressedTree_iff {V : Type*} [Finite V] (G : SimpleGraph V) (h
 `suppressedTree G hG r`, sending `c ↦ IsTree.collapseMap hG r c`. -/
 @[expose] noncomputable def suppressedTreeChildrenEquiv {V : Type*} [Finite V] (G : SimpleGraph V)
     (hG : G.IsTree) (r : V) (u : IsTree.keptVerts hG r) :
-    hG.children r u.1 ≃
+    hG.children r u.val ≃
       (isTree_suppressedTree G hG r).children
         ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ u :=
   Equiv.ofBijective
-    (fun c ↦ ⟨IsTree.collapseMap hG r c.1,
-      (isChild_suppressedTree_iff G hG r u (IsTree.collapseMap hG r c.1)).mpr ⟨c.1, c.2, rfl⟩⟩)
+    (fun c ↦ ⟨IsTree.collapseMap hG r c.val,
+      (isChild_suppressedTree_iff G hG r u
+          (IsTree.collapseMap hG r c.val)).mpr ⟨c.val, c.property, rfl⟩⟩)
     ⟨fun c₁ c₂ heq ↦ by
-      have hcol : IsTree.collapseMap hG r c₁.1 = IsTree.collapseMap hG r c₂.1 :=
+      have hcol : IsTree.collapseMap hG r c₁.val = IsTree.collapseMap hG r c₂.val :=
         congrArg Subtype.val heq
       by_contra hne
       exact Set.disjoint_left.mp
-        (hG.disjoint_sector_of_isChild_ne c₁.2 c₂.2 fun h ↦ hne (Subtype.ext h))
-        (IsTree.isAncestor_collapseMap hG r c₁.1)
-        (hcol ▸ IsTree.isAncestor_collapseMap hG r c₂.1),
-    fun v ↦ let ⟨c, hc, hcol⟩ := (isChild_suppressedTree_iff G hG r u v.1).mp v.2
+        (hG.disjoint_sector_of_isChild_ne c₁.property c₂.property fun h ↦ hne (Subtype.ext h))
+        (IsTree.isAncestor_collapseMap hG r c₁.val)
+        (hcol ▸ IsTree.isAncestor_collapseMap hG r c₂.val),
+    fun v ↦ let ⟨c, hc, hcol⟩ := (isChild_suppressedTree_iff G hG r u v.val).mp v.property
       ⟨⟨c, hc⟩, Subtype.ext hcol⟩⟩
 
 @[simp]
 theorem suppressedTreeChildrenEquiv_apply_val {V : Type*} [Finite V] (G : SimpleGraph V)
-    (hG : G.IsTree) (r : V) (u : IsTree.keptVerts hG r) (c : hG.children r u.1) :
-    (suppressedTreeChildrenEquiv G hG r u c).1 = IsTree.collapseMap hG r c.1 := rfl
+    (hG : G.IsTree) (r : V) (u : IsTree.keptVerts hG r) (c : hG.children r u.val) :
+    (suppressedTreeChildrenEquiv G hG r u c).val = IsTree.collapseMap hG r c.val := rfl
 
 /-- Every kept vertex `u` has the same outdegree in `suppressedTree G hG r` as `u.1` has in
 `(G, r)`. -/
@@ -1252,7 +1255,7 @@ theorem ncard_children_suppressedTree {V : Type*} [Finite V] (G : SimpleGraph V)
     (r : V) (u : IsTree.keptVerts hG r) :
     ((isTree_suppressedTree G hG r).children
       ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ u).ncard =
-    (hG.children r u.1).ncard := by
+    (hG.children r u.val).ncard := by
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact (Nat.card_congr (suppressedTreeChildrenEquiv G hG r u)).symm
 
@@ -1263,7 +1266,7 @@ theorem isTopologicalTree_suppressedTree {V : Type*} [Finite V] (G : SimpleGraph
     IsTopologicalTree (suppressedTree G hG r)
       ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ := by
   rw [IsTree.isTopologicalTree_iff_forall_ncard_children_ne_one (isTree_suppressedTree G hG r)]
-  intro u; rw [ncard_children_suppressedTree]; exact u.2
+  intro u; rw [ncard_children_suppressedTree]; exact u.property
 
 /-- For every vertex `v : V`, the canonical label of `IsTree.collapseMap hG r v` in
 `suppressedTree G hG r` equals `CanonTree.suppress (canonLabel G hG r v)`. -/
@@ -1347,7 +1350,7 @@ theorem isRootedLeaf_suppressedTree_iff {V : Type*} [Finite V] {G : SimpleGraph 
     {hG : G.IsTree} {r : V} {u : IsTree.keptVerts hG r} :
     IsTree.IsRootedLeaf (isTree_suppressedTree G hG r)
       ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ u ↔
-      IsTree.IsRootedLeaf hG r u.1 := by
+      IsTree.IsRootedLeaf hG r u.val := by
   rw [IsTree.isRootedLeaf_iff, IsTree.isRootedLeaf_iff,
     ← Set.ncard_eq_zero (hs := Set.toFinite _), ← Set.ncard_eq_zero (hs := Set.toFinite _),
     ncard_children_suppressedTree]
@@ -1373,9 +1376,9 @@ theorem image_val_rootedLeaves_suppressedTree {V : Type*} [Finite V] (G : Simple
     IsTree.rootedLeaves (isTree_suppressedTree G hG r)
       ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩ ≃
       IsTree.rootedLeaves hG r where
-  toFun u := ⟨u.1.1, isRootedLeaf_suppressedTree_iff.mp u.2⟩
-  invFun v := ⟨⟨v.1, IsTree.rootedLeaves_subset_keptVerts hG r v.2⟩,
-    isRootedLeaf_suppressedTree_iff.mpr v.2⟩
+  toFun u := ⟨u.val.val, isRootedLeaf_suppressedTree_iff.mp u.property⟩
+  invFun v := ⟨⟨v.val, IsTree.rootedLeaves_subset_keptVerts hG r v.property⟩,
+    isRootedLeaf_suppressedTree_iff.mpr v.property⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext rfl
 
@@ -1384,12 +1387,12 @@ theorem suppressedTreeRootedLeavesEquiv_apply_val {V : Type*} [Finite V] (G : Si
     (hG : G.IsTree) (r : V)
     (u : IsTree.rootedLeaves (isTree_suppressedTree G hG r)
       ⟨IsTree.suppressedRoot hG r, IsTree.suppressedRoot_mem_keptVerts hG r⟩) :
-    (suppressedTreeRootedLeavesEquiv G hG r u).1 = u.1.1 := rfl
+    (suppressedTreeRootedLeavesEquiv G hG r u).val = u.val.val := rfl
 
 @[simp]
 theorem suppressedTreeRootedLeavesEquiv_symm_apply_val {V : Type*} [Finite V] (G : SimpleGraph V)
     (hG : G.IsTree) (r : V) (v : IsTree.rootedLeaves hG r) :
-    ((suppressedTreeRootedLeavesEquiv G hG r).symm v).1.1 = v.1 := rfl
+    ((suppressedTreeRootedLeavesEquiv G hG r).symm v).val.val = v.val := rfl
 
 /-- Explicit rooted tree isomorphism from `suppressedTree G hG r` onto `(G, r)` via `Subtype.val`
 when `(G, r)` is already a topological tree. -/
@@ -1406,23 +1409,23 @@ when `(G, r)` is already a topological tree. -/
       right_inv := fun _ ↦ rfl }
   refine ⟨⟨e, ?_⟩, ?_⟩
   · intro u v
-    change G.Adj u.1 v.1 ↔ (suppressedTree G hG r).Adj u v
+    change G.Adj u.val v.val ↔ (suppressedTree G hG r).Adj u v
     rw [hG.adj_iff_isChild_or_isChild (o := r), suppressedTree_adj]
     have hcol : ∀ c : V, IsTree.collapseMap hG r c = ⟨c, hmem c⟩ :=
       fun c ↦ IsTree.collapseMap_of_mem_keptVerts hG (hmem c)
-    refine ⟨fun h ↦ h.elim (fun huv ↦ Or.inl ⟨v.1, huv, (hcol v.1).trans (Subtype.ext rfl)⟩)
-      (fun hvu ↦ Or.inr ⟨u.1, hvu, (hcol u.1).trans (Subtype.ext rfl)⟩), ?_⟩
+    refine ⟨fun h ↦ h.elim (fun huv ↦ Or.inl ⟨v.val, huv, (hcol v.val).trans (Subtype.ext rfl)⟩)
+      (fun hvu ↦ Or.inr ⟨u.val, hvu, (hcol u.val).trans (Subtype.ext rfl)⟩), ?_⟩
     rintro (⟨c, hc, heq⟩ | ⟨c, hc, heq⟩)
     · exact Or.inl (congrArg Subtype.val ((hcol c).symm.trans heq) ▸ hc)
     · exact Or.inr (congrArg Subtype.val ((hcol c).symm.trans heq) ▸ hc)
-  · change (IsTree.collapseMap hG r r).1 = r
+  · change (IsTree.collapseMap hG r r).val = r
     rw [IsTree.collapseMap_of_mem_keptVerts hG (hmem r)]
 
 @[simp]
 theorem IsTopologicalTree.suppressedTreeRootedTreeIso_apply {V : Type*} [Finite V]
     {G : SimpleGraph V} {r : V} (htop : IsTopologicalTree G r) (hG : G.IsTree)
     (u : IsTree.keptVerts hG r) :
-    htop.suppressedTreeRootedTreeIso hG u = u.1 := rfl
+    htop.suppressedTreeRootedTreeIso hG u = u.val := rfl
 
 /-- If `(G, r)` is a finite topological tree, `suppressedTree G hG r` is rooted-isomorphic to
 `(G, r)`. -/

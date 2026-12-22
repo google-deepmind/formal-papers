@@ -2,10 +2,13 @@ module
 
 public import PaperLib.NumberTheory.LFunctions.GonekKernel
 
-import PaperLib.Analysis.SpecialFunctions.FresnelTransition
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 
 /-!
 # Near-Saddle Amplitude Replacement and Fresnel Stationary-Phase Bounds
@@ -23,9 +26,8 @@ integral (`PaperLib.NumberTheory.LFunctions.GonekIntegral`):
    introducing the smooth symmetric saddle coordinate `saddlePsi` satisfying
    `Φ(t₀ + u) = -t₀ + t₀ * saddlePsi (u / t₀) ^ 2` and integrating
    `(1 - √2 * deriv saddlePsi) / log (1 + x)` smoothly by parts reduces the full saddle
-   integral to `∫ y in (-a)..b, exp (I * y ^ 2)`, evaluated via
-   `PaperLib.Analysis.SpecialFunctions.FresnelTransition` with uniform
-   `O(T ^ (c - 1 / 2) + T ^ (c + 1 / 2) / (|T - t₀| + √T) + 1)` error.
+   integral to `∫ y in (-a)..b, exp (I * y ^ 2)`, evaluated via `Complex.upperIncompleteGamma`
+   with uniform `O(T ^ (c - 1 / 2) + T ^ (c + 1 / 2) / (|T - t₀| + √T) + 1)` error.
 
 ## Main declarations
 
@@ -33,6 +35,11 @@ integral (`PaperLib.NumberTheory.LFunctions.GonekIntegral`):
   uniform near-saddle amplitude-replacement error bound.
 * `RiemannZeta.norm_saddle_piece_le`:
   uniform constant-amplitude stationary-phase estimate on `[t₀ / 2, min T (3 * t₀ / 2)]`.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -646,33 +653,246 @@ private lemma norm_integral_saddle_Q_error_le :
         · exact hu_bd (-t₀ / 2) ⟨le_rfl, hab⟩
     _ ≤ 2 * M_q + M_qd + 1 := by linarith
 
-private lemma intervalIntegral_exp_I_sq_zero_to (b : ℝ) :
-    ∫ y in (0 : ℝ)..b, Complex.exp (I * (y : ℂ) ^ 2) =
-      ((Real.fresnelCosTail 0 : ℂ) + I * (Real.fresnelSinTail 0 : ℂ)) -
-        ((Real.fresnelCosTail b : ℂ) + I * (Real.fresnelSinTail b : ℂ)) := by
-  have hc_eq : ∫ y in (0 : ℝ)..b, Real.cos (y ^ 2) =
-      Real.fresnelCosTail 0 - Real.fresnelCosTail b := by
-    rw [Real.intervalIntegral_cos_sq_eq, Real.fresnelCosTail_zero, Real.fresnelCosTail_def,
-      zero_mul, Real.fresnelC_zero, sub_zero]
+private noncomputable def gonekFresnelTail (x : ℝ) : ℂ :=
+  (Complex.exp (I * (Real.pi : ℂ) / 4) / 2) *
+    Complex.upperIncompleteGamma (1 / 2) (-I * (x : ℂ) ^ 2)
+
+private lemma gonekFresnelTail_zero :
+    gonekFresnelTail 0 =
+      ((Real.sqrt Real.pi : ℝ) : ℂ) * (Complex.exp (I * (Real.pi : ℂ) / 4) / 2) := by
+  dsimp [gonekFresnelTail]
+  rw [sq, mul_zero, mul_zero,
+    Complex.upperIncompleteGamma_zero_right (by norm_num),
+    show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; rfl,
+    Complex.Gamma_ofReal, Real.Gamma_one_half_eq]
+  ring
+
+private lemma hasDerivAt_neg_gonekFresnelTail {y : ℝ} (hy : 0 < y) :
+    HasDerivAt (fun x : ℝ ↦ -gonekFresnelTail x) (Complex.exp (I * (y : ℂ) ^ 2)) y := by
+  set z : ℂ := -I * (y : ℂ) ^ 2
+  have hz_im : z.im = -(y ^ 2) := by simp [z, sq, Complex.mul_im, Complex.mul_re]
+  have hz_slit : z ∈ Complex.slitPlane :=
+    Complex.mem_slitPlane_iff.mpr
+      (Or.inr (by rw [hz_im]; exact (neg_lt_zero.mpr (sq_pos_of_pos hy)).ne))
+  have hz_ne : z ≠ 0 := Complex.slitPlane_ne_zero hz_slit
+  have hsq : HasDerivAt (fun x : ℝ ↦ -I * (x : ℂ) ^ 2) (-2 * I * (y : ℂ)) y := by
+    have h1 := ((Complex.ofRealCLM.hasDerivAt (x := y)).pow 2).const_mul (-I)
+    refine h1.congr_deriv ?_
+    simp only [Complex.ofRealCLM_apply, Complex.ofReal_one]
     ring
-  have hs_eq : ∫ y in (0 : ℝ)..b, Real.sin (y ^ 2) =
-      Real.fresnelSinTail 0 - Real.fresnelSinTail b := by
-    rw [Real.intervalIntegral_sin_sq_eq, Real.fresnelSinTail_zero, Real.fresnelSinTail_def,
-      zero_mul, Real.fresnelS_zero, sub_zero]
-    ring
-  have hpt : ∀ y : ℝ, Complex.exp (I * (y : ℂ) ^ 2) =
-      ((Real.cos (y ^ 2) : ℝ) : ℂ) + I * ((Real.sin (y ^ 2) : ℝ) : ℂ) := fun y ↦ by
-    rw [show I * (y : ℂ) ^ 2 = ((y ^ 2 : ℝ) : ℂ) * I by push_cast; ring,
+  have hgam := (Complex.hasDerivAt_upperIncompleteGamma hz_slit (1 / 2)).comp y hsq
+  have hneg : HasDerivAt (fun x : ℝ ↦ -gonekFresnelTail x)
+      (-(Complex.exp (I * (Real.pi : ℂ) / 4) / 2) *
+        (-(z ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-z)) * (-2 * I * (y : ℂ)))) y := by
+    have hfun : (fun x : ℝ ↦ -gonekFresnelTail x) = fun x : ℝ ↦
+        -(Complex.exp (I * (Real.pi : ℂ) / 4) / 2) *
+          Complex.upperIncompleteGamma (1 / 2) (-I * (x : ℂ) ^ 2) := by
+      funext x; dsimp [gonekFresnelTail]; ring
+    rw [hfun]
+    exact hgam.const_mul (-(Complex.exp (I * (Real.pi : ℂ) / 4) / 2))
+  refine hneg.congr_deriv ?_
+  have hlog_z : Complex.log z = (Real.log (y ^ 2) : ℂ) - (Real.pi / 2 : ℂ) * I := by
+    have hexp : Complex.exp ((Real.log (y ^ 2) : ℂ) - (Real.pi / 2 : ℂ) * I) = z := by
+      rw [sub_eq_add_neg, Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log (sq_pos_of_pos hy),
+        show -((Real.pi / 2 : ℂ) * I) = ((-(Real.pi / 2) : ℝ) : ℂ) * I by push_cast; ring,
+        Complex.exp_ofReal_mul_I]
+      simp only [Real.cos_neg, Real.cos_pi_div_two, Real.sin_neg, Real.sin_pi_div_two,
+        Complex.ofReal_zero, Complex.ofReal_neg, Complex.ofReal_one, zero_add]
+      dsimp [z]; push_cast; ring
+    have him_lo : -Real.pi < ((Real.log (y ^ 2) : ℂ) - (Real.pi / 2 : ℂ) * I).im := by
+      simp; linarith [Real.pi_pos]
+    have him_hi : ((Real.log (y ^ 2) : ℂ) - (Real.pi / 2 : ℂ) * I).im ≤ Real.pi := by
+      simp; linarith [Real.pi_pos]
+    rw [← hexp, Complex.log_exp him_lo him_hi]
+  have hcpow : z ^ ((1 / 2 : ℂ) - 1) = (y : ℂ)⁻¹ * Complex.exp (I * (Real.pi : ℂ) / 4) := by
+    rw [Complex.cpow_def_of_ne_zero hz_ne, hlog_z, Real.log_pow, Nat.cast_ofNat]
+    have hsplit : (((2 * Real.log y : ℝ) : ℂ) - (Real.pi / 2 : ℂ) * I) * ((1 / 2 : ℂ) - 1) =
+        (-(Real.log y : ℂ)) + I * (Real.pi : ℂ) / 4 := by
+      push_cast; ring
+    rw [hsplit, Complex.exp_add, Complex.exp_neg, ← Complex.ofReal_exp, Real.exp_log hy]
+  have hexp_sq :
+      Complex.exp (I * (Real.pi : ℂ) / 4) * Complex.exp (I * (Real.pi : ℂ) / 4) = I := by
+    rw [← Complex.exp_add,
+      show I * (Real.pi : ℂ) / 4 + I * (Real.pi : ℂ) / 4 = ((Real.pi / 2 : ℝ) : ℂ) * I by
+        push_cast; ring,
       Complex.exp_ofReal_mul_I]
-    simp [Complex.ofReal_cos, Complex.ofReal_sin, mul_comm I]
-  have hc_int : IntervalIntegrable (fun y : ℝ ↦ ((Real.cos (y ^ 2) : ℝ) : ℂ)) volume 0 b :=
-    (by fun_prop : Continuous fun y : ℝ ↦ ((Real.cos (y ^ 2) : ℝ) : ℂ)).intervalIntegrable 0 b
-  have hs_int : IntervalIntegrable (fun y : ℝ ↦ I * ((Real.sin (y ^ 2) : ℝ) : ℂ)) volume 0 b :=
-    (by fun_prop : Continuous fun y : ℝ ↦ I * ((Real.sin (y ^ 2) : ℝ) : ℂ)).intervalIntegrable 0 b
-  simp_rw [hpt]
-  rw [intervalIntegral.integral_add hc_int hs_int, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal, hc_eq, hs_eq]
-  push_cast; ring
+    simp [Real.cos_pi_div_two, Real.sin_pi_div_two]
+  have hy_ne : (y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy.ne'
+  have hneg_z : -z = I * (y : ℂ) ^ 2 := by dsimp [z]; ring
+  rw [hcpow, hneg_z]
+  calc -(Complex.exp (I * (Real.pi : ℂ) / 4) / 2) *
+          (-((y : ℂ)⁻¹ * Complex.exp (I * (Real.pi : ℂ) / 4) * Complex.exp (I * (y : ℂ) ^ 2)) *
+            (-2 * I * (y : ℂ)))
+      = -(I * ((y : ℂ) * (y : ℂ)⁻¹) *
+          (Complex.exp (I * (Real.pi : ℂ) / 4) * Complex.exp (I * (Real.pi : ℂ) / 4)) *
+          Complex.exp (I * (y : ℂ) ^ 2)) := by ring
+    _ = -(I * 1 * I * Complex.exp (I * (y : ℂ) ^ 2)) := by
+          rw [mul_inv_cancel₀ hy_ne, hexp_sq]
+    _ = -(I * I) * Complex.exp (I * (y : ℂ) ^ 2) := by ring
+    _ = Complex.exp (I * (y : ℂ) ^ 2) := by rw [Complex.I_mul_I]; ring
+
+private lemma intervalIntegral_exp_I_sq_zero_to {b : ℝ} (hb : 0 < b) :
+    ∫ y in (0 : ℝ)..b, Complex.exp (I * (y : ℂ) ^ 2) =
+      gonekFresnelTail 0 - gonekFresnelTail b := by
+  set ε : ℕ → ℝ := fun n ↦ b / ((n : ℝ) + 2)
+  have hε_pos : ∀ n : ℕ, 0 < ε n := fun n ↦ div_pos hb (by positivity)
+  have hε_le : ∀ n : ℕ, ε n ≤ b := fun n ↦
+    div_le_self hb.le (by linarith [Nat.cast_nonneg (α := ℝ) n])
+  have hε_lim : Tendsto ε atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop
+      (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  have hftc : ∀ n : ℕ,
+      ∫ y in (ε n)..b, Complex.exp (I * (y : ℂ) ^ 2) =
+        gonekFresnelTail (ε n) - gonekFresnelTail b := fun n ↦ by
+    have hd : ∀ y ∈ [[ε n, b]],
+        HasDerivAt (fun x : ℝ ↦ -gonekFresnelTail x) (Complex.exp (I * (y : ℂ) ^ 2)) y :=
+      fun y hy ↦ by
+        rw [Set.uIcc_of_le (hε_le n)] at hy
+        exact hasDerivAt_neg_gonekFresnelTail (lt_of_lt_of_le (hε_pos n) hy.1)
+    have hcont : Continuous (fun y : ℝ ↦ Complex.exp (I * (y : ℂ) ^ 2)) := by fun_prop
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hcont.intervalIntegrable _ _)]
+    ring
+  have hlhs_lim : Tendsto (fun n : ℕ ↦ ∫ y in (ε n)..b, Complex.exp (I * (y : ℂ) ^ 2))
+      atTop (𝓝 (∫ y in (0 : ℝ)..b, Complex.exp (I * (y : ℂ) ^ 2))) := by
+    have hcont : Continuous (fun y : ℝ ↦ Complex.exp (I * (y : ℂ) ^ 2)) := by fun_prop
+    have hdiff : ∀ n : ℕ,
+        (∫ y in (ε n)..b, Complex.exp (I * (y : ℂ) ^ 2)) =
+          (∫ y in (0 : ℝ)..b, Complex.exp (I * (y : ℂ) ^ 2)) -
+            (∫ y in (0 : ℝ)..(ε n), Complex.exp (I * (y : ℂ) ^ 2)) := fun n ↦
+      eq_sub_of_add_eq' (intervalIntegral.integral_add_adjacent_intervals
+        (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _))
+    simp_rw [hdiff]
+    have h0 : Tendsto (fun n : ℕ ↦ ∫ y in (0 : ℝ)..(ε n), Complex.exp (I * (y : ℂ) ^ 2))
+        atTop (𝓝 0) := by
+      refine squeeze_zero_norm (fun n ↦ ?_) hε_lim
+      refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 1) fun y _ ↦ ?_).trans ?_
+      · rw [show I * (y : ℂ) ^ 2 = ((y ^ 2 : ℝ) : ℂ) * I by push_cast; ring,
+          Complex.norm_exp_ofReal_mul_I]
+      · rw [one_mul, sub_zero, abs_of_pos (hε_pos n)]
+    simpa using tendsto_const_nhds.sub h0
+  have htail_lim : Tendsto (fun n : ℕ ↦ gonekFresnelTail (ε n)) atTop (𝓝 (gonekFresnelTail 0)) := by
+    set F : ℕ → ℝ → ℂ := fun n t ↦
+      (-I * (ε n : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-(t : ℂ))
+    set fLim : ℝ → ℂ := fun t ↦
+      ((0 : ℂ) + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-(t : ℂ))
+    set bound : ℝ → ℝ := fun t ↦ Real.exp (-t) * t ^ ((1 / 2 : ℝ) - 1)
+    have hε_c : Tendsto (fun n : ℕ ↦ (ε n : ℂ)) atTop (𝓝 0) := by
+      rw [← Complex.ofReal_zero]
+      exact (Complex.continuous_ofReal.tendsto 0).comp hε_lim
+    have hF_meas : ∀ n : ℕ, AEStronglyMeasurable (F n) (volume.restrict (Set.Ioi 0)) := fun n ↦ by
+      have hcont : Continuous (F n) := by
+        refine (continuous_iff_continuousAt.mpr fun t ↦ ?_).mul (by fun_prop)
+        have hslit : -I * (ε n : ℂ) ^ 2 + (t : ℂ) ∈ Complex.slitPlane := by
+          refine Complex.mem_slitPlane_iff.mpr (Or.inr ?_)
+          have him : (-I * (ε n : ℂ) ^ 2 + (t : ℂ)).im = -((ε n) ^ 2) := by
+            simp [sq, Complex.mul_im, Complex.mul_re]
+          rw [him]
+          exact (neg_lt_zero.mpr (sq_pos_of_pos (hε_pos n))).ne
+        exact ContinuousAt.comp (g := fun z : ℂ ↦ z ^ ((1 / 2 : ℂ) - 1))
+          (f := fun t : ℝ ↦ -I * (ε n : ℂ) ^ 2 + (t : ℂ))
+          (continuousAt_cpow_const hslit)
+          (continuousAt_const.add Complex.continuous_ofReal.continuousAt)
+      exact hcont.aestronglyMeasurable
+    have hbound_int : Integrable bound (volume.restrict (Set.Ioi 0)) :=
+      Real.GammaIntegral_convergent (s := 1 / 2) (by norm_num)
+    have hF_bd : ∀ n : ℕ, ∀ᵐ t ∂(volume.restrict (Set.Ioi 0)), ‖F n t‖ ≤ bound t := fun n ↦ by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht_pos : 0 < t := ht
+      have hre : (-I * (ε n : ℂ) ^ 2 + (t : ℂ)).re = t := by
+        simp [sq, Complex.mul_im, Complex.mul_re]
+      have hnorm_ge : t ≤ ‖-I * (ε n : ℂ) ^ 2 + (t : ℂ)‖ := by
+        have h1 := Complex.abs_re_le_norm (-I * (ε n : ℂ) ^ 2 + (t : ℂ))
+        rw [hre, abs_of_pos ht_pos] at h1
+        exact h1
+      have hcpow : ‖(-I * (ε n : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1)‖ =
+          ‖-I * (ε n : ℂ) ^ 2 + (t : ℂ)‖ ^ ((1 / 2 : ℝ) - 1) := by
+        rw [show (1 / 2 : ℂ) - 1 = (((1 / 2 : ℝ) - 1 : ℝ) : ℂ) by push_cast; ring,
+          Complex.norm_cpow_real]
+      have hexp : ‖Complex.exp (-(t : ℂ))‖ = Real.exp (-t) := by
+        rw [Complex.norm_exp]; simp
+      dsimp [F, bound]
+      rw [norm_mul, hcpow, hexp, mul_comm]
+      exact mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_nonpos ht_pos hnorm_ge (by norm_num)) (Real.exp_pos _).le
+    have hF_lim : ∀ᵐ t ∂(volume.restrict (Set.Ioi 0)),
+        Tendsto (fun n : ℕ ↦ F n t) atTop (𝓝 (fLim t)) := by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht_slit : (0 : ℂ) + (t : ℂ) ∈ Complex.slitPlane :=
+        Complex.mem_slitPlane_iff.mpr (Or.inl (by simpa using ht))
+      have harg : Tendsto (fun n : ℕ ↦ -I * (ε n : ℂ) ^ 2 + (t : ℂ))
+          atTop (𝓝 ((0 : ℂ) + (t : ℂ))) := by
+        have h0 : Tendsto (fun n : ℕ ↦ -I * (ε n : ℂ) ^ 2) atTop (𝓝 0) := by
+          simpa using (tendsto_const_nhds (x := (-I : ℂ))).mul (hε_c.pow 2)
+        exact h0.add tendsto_const_nhds
+      exact ((continuousAt_cpow_const ht_slit).tendsto.comp harg).mul tendsto_const_nhds
+    have h_dct := MeasureTheory.tendsto_integral_of_dominated_convergence bound
+      hF_meas hbound_int hF_bd hF_lim
+    have hexp_lim : Tendsto (fun n : ℕ ↦ Complex.exp (-(-I * (ε n : ℂ) ^ 2)))
+        atTop (𝓝 (Complex.exp (-(0 : ℂ)))) := by
+      have h2 : Tendsto (fun n : ℕ ↦ -(-I * (ε n : ℂ) ^ 2)) atTop (𝓝 (-(0 : ℂ))) := by
+        simpa using ((tendsto_const_nhds (x := (-I : ℂ))).mul (hε_c.pow 2)).neg
+      exact Complex.continuous_exp.continuousAt.tendsto.comp h2
+    have hprod := tendsto_const_nhds (x := Complex.exp (I * (Real.pi : ℂ) / 4) / 2)
+      |>.mul (hexp_lim.mul h_dct)
+    have hlim_eq : Complex.exp (I * (Real.pi : ℂ) / 4) / 2 *
+        (Complex.exp (-(0 : ℂ)) * ∫ t in Set.Ioi (0 : ℝ), fLim t) = gonekFresnelTail 0 := by
+      simp [gonekFresnelTail, Complex.upperIncompleteGamma_def, fLim]
+    rw [← hlim_eq]
+    refine hprod.congr fun n ↦ ?_
+    dsimp [gonekFresnelTail, F]
+    rw [Complex.upperIncompleteGamma_def]
+  exact tendsto_nhds_unique hlhs_lim
+    ((htail_lim.sub tendsto_const_nhds).congr fun n ↦ (hftc n).symm)
+
+private lemma norm_gonekFresnelTail_le {x : ℝ} (hx : 0 < x) :
+    ‖gonekFresnelTail x‖ ≤ 1 / (2 * x) := by
+  dsimp [gonekFresnelTail]
+  rw [Complex.upperIncompleteGamma_def, norm_mul, norm_mul, norm_div,
+    show I * (Real.pi : ℂ) / 4 = ((Real.pi / 4 : ℝ) : ℂ) * I by push_cast; ring,
+    Complex.norm_exp_ofReal_mul_I, Complex.norm_ofNat,
+    show -(-I * (x : ℂ) ^ 2) = ((x ^ 2 : ℝ) : ℂ) * I by push_cast; ring,
+    Complex.norm_exp_ofReal_mul_I, one_mul]
+  have hint_bd :
+      ‖∫ t in Set.Ioi (0 : ℝ),
+          (-I * (x : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-(t : ℂ))‖ ≤
+        1 / x := by
+    have hmaj_int : IntegrableOn (fun t : ℝ ↦ x⁻¹ * Real.exp (-t)) (Set.Ioi 0) volume :=
+      (integrableOn_exp_neg_Ioi 0).const_mul x⁻¹
+    have hpt : ∀ t : ℝ,
+        ‖(-I * (x : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-(t : ℂ))‖ ≤
+          x⁻¹ * Real.exp (-t) := fun t ↦ by
+      have him : (-I * (x : ℂ) ^ 2 + (t : ℂ)).im = -(x ^ 2) := by
+        simp [sq, Complex.mul_im, Complex.mul_re]
+      have hnorm_ge : x ^ 2 ≤ ‖-I * (x : ℂ) ^ 2 + (t : ℂ)‖ := by
+        have h1 := Complex.abs_im_le_norm (-I * (x : ℂ) ^ 2 + (t : ℂ))
+        rw [him, abs_neg, abs_of_pos (sq_pos_of_pos hx)] at h1
+        exact h1
+      have hcpow : ‖(-I * (x : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1)‖ =
+          ‖-I * (x : ℂ) ^ 2 + (t : ℂ)‖ ^ (-1 / 2 : ℝ) := by
+        rw [show (1 / 2 : ℂ) - 1 = ((-1 / 2 : ℝ) : ℂ) by push_cast; ring, Complex.norm_cpow_real]
+      have hrpow_le : ‖-I * (x : ℂ) ^ 2 + (t : ℂ)‖ ^ (-1 / 2 : ℝ) ≤ x⁻¹ := by
+        calc ‖-I * (x : ℂ) ^ 2 + (t : ℂ)‖ ^ (-1 / 2 : ℝ)
+            ≤ (x ^ 2) ^ (-1 / 2 : ℝ) :=
+              Real.rpow_le_rpow_of_nonpos (sq_pos_of_pos hx) hnorm_ge (by norm_num)
+          _ = (x ^ (2 : ℝ)) ^ (-1 / 2 : ℝ) := by rw [Real.rpow_two]
+          _ = x ^ ((2 : ℝ) * (-1 / 2 : ℝ)) := (Real.rpow_mul hx.le 2 (-1 / 2)).symm
+          _ = x⁻¹ := by norm_num [Real.rpow_neg_one]
+      have hexp_norm : ‖Complex.exp (-(t : ℂ))‖ = Real.exp (-t) := by
+        rw [Complex.norm_exp]; simp
+      rw [norm_mul, hcpow, hexp_norm]
+      exact mul_le_mul_of_nonneg_right hrpow_le (Real.exp_pos _).le
+    calc ‖∫ t in Set.Ioi (0 : ℝ),
+            (-I * (x : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-(t : ℂ))‖
+        ≤ ∫ t in Set.Ioi (0 : ℝ), x⁻¹ * Real.exp (-t) :=
+          MeasureTheory.norm_integral_le_of_norm_le hmaj_int (Eventually.of_forall hpt)
+      _ = x⁻¹ * ∫ t in Set.Ioi (0 : ℝ), Real.exp (-t) :=
+          MeasureTheory.integral_const_mul _ _
+      _ = 1 / x := by rw [integral_exp_neg_Ioi_zero, mul_one, one_div]
+  calc (1 / 2 : ℝ) *
+        ‖∫ t in Set.Ioi (0 : ℝ),
+            (-I * (x : ℂ) ^ 2 + (t : ℂ)) ^ ((1 / 2 : ℂ) - 1) * Complex.exp (-(t : ℂ))‖
+      ≤ (1 / 2 : ℝ) * (1 / x) := mul_le_mul_of_nonneg_left hint_bd (by norm_num)
+    _ = 1 / (2 * x) := by ring
 
 private lemma div_mem_Ioo_three_quarters {t₀ u : ℝ} (ht₀ : 0 < t₀)
     (hu : u ∈ Set.Icc (-t₀ / 2) (t₀ / 2)) :
@@ -685,9 +905,7 @@ private lemma exists_integral_deriv_saddlePsi_exp_fresnel {t₀ : ℝ} (ht₀_po
         ((Real.sqrt 2 * deriv saddlePsi (u / t₀) : ℝ) : ℂ) *
           Complex.exp (I * ((-t₀ + t₀ * saddlePsi (u / t₀) ^ 2 : ℝ) : ℂ)) =
       Complex.exp (-I * (t₀ : ℂ)) * ((Real.sqrt (2 * t₀) : ℝ) : ℂ) *
-        (2 * ((Real.fresnelCosTail 0 : ℂ) + I * (Real.fresnelSinTail 0 : ℂ)) -
-          (((Real.fresnelCosTail a : ℂ) + I * (Real.fresnelSinTail a : ℂ)) +
-            ((Real.fresnelCosTail b : ℂ) + I * (Real.fresnelSinTail b : ℂ)))) := by
+        (2 * gonekFresnelTail 0 - (gonekFresnelTail a + gonekFresnelTail b)) := by
   have hab : -t₀ / 2 ≤ t₀ / 2 := by linarith
   set f : ℝ → ℝ := fun u ↦ Real.sqrt t₀ * saddlePsi (u / t₀)
   set f' : ℝ → ℝ := fun u ↦ (Real.sqrt t₀)⁻¹ * deriv saddlePsi (u / t₀)
@@ -781,8 +999,10 @@ private lemma exists_integral_deriv_saddlePsi_exp_fresnel {t₀ : ℝ} (ht₀_po
     rw [← hcomp]
     exact intervalIntegral.integral_congr fun y _ ↦ by simp
   refine ⟨a, b, ha_ge, hb_ge, ?_⟩
-  rw [hcov, hfa, hsplit_int, intervalIntegral_exp_I_sq_zero_to a,
-    intervalIntegral_exp_I_sq_zero_to b]
+  have ha_pos : 0 < a := lt_of_lt_of_le (by positivity) ha_ge
+  have hb_pos : 0 < b := lt_of_lt_of_le (by positivity) hb_ge
+  rw [hcov, hfa, hsplit_int, intervalIntegral_exp_I_sq_zero_to ha_pos,
+    intervalIntegral_exp_I_sq_zero_to hb_pos]
   ring
 
 private lemma norm_integral_saddle_fresnel_le {c r : ℝ} (hc : c ∈ Set.Icc (1 / 100 : ℝ) 2)
@@ -798,32 +1018,14 @@ private lemma norm_integral_saddle_fresnel_le {c r : ℝ} (hc : c ∈ Set.Icc (1
   intro t₀
   have ht₀_pos : 0 < t₀ := by linarith
   obtain ⟨a, b, ha_ge, hb_ge, hcov⟩ := exists_integral_deriv_saddlePsi_exp_fresnel ht₀_pos
-  have hsqrt_gt : 4 < Real.sqrt t₀ := by
-    have h4 : (4 : ℝ) = Real.sqrt 16 := by
-      rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-    rw [h4]
-    exact Real.sqrt_lt_sqrt (by norm_num) ht₀
   have hmain_id : (gonekAmp c t₀ : ℂ) * (Complex.exp (-I * (t₀ : ℂ)) *
-      ((Real.sqrt (2 * t₀) : ℝ) : ℂ) *
-        (2 * ((Real.fresnelCosTail 0 : ℂ) + I * (Real.fresnelSinTail 0 : ℂ)))) =
+      ((Real.sqrt (2 * t₀) : ℝ) : ℂ) * (2 * gonekFresnelTail 0)) =
       Complex.exp (I * (Real.pi : ℂ) / 4) * ((r ^ c : ℝ) : ℂ) *
         Complex.exp (-I * (t₀ : ℂ)) := by
     have h2pi_pos : (0 : ℝ) < 2 * Real.pi := by positivity
-    have h0_eq : 2 * ((Real.fresnelCosTail 0 : ℂ) + I * (Real.fresnelSinTail 0 : ℂ)) =
+    have h0_eq : 2 * gonekFresnelTail 0 =
         ((Real.sqrt Real.pi : ℝ) : ℂ) * Complex.exp (I * (Real.pi : ℂ) / 4) := by
-      rw [Real.fresnelCosTail_zero, Real.fresnelSinTail_zero]
-      have hexp4 : Complex.exp (I * (Real.pi : ℂ) / 4) =
-          ((Real.sqrt 2 / 2 : ℝ) : ℂ) * (1 + I) := by
-        rw [show I * (Real.pi : ℂ) / 4 = ((Real.pi / 4 : ℝ) : ℂ) * I by push_cast; ring,
-          Complex.exp_ofReal_mul_I, Real.cos_pi_div_four, Real.sin_pi_div_four]
-        push_cast; ring
-      have hrt : Real.sqrt (Real.pi / 2) = Real.sqrt Real.pi * (Real.sqrt 2 / 2) := by
-        rw [Real.sqrt_div Real.pi_pos.le, div_eq_mul_inv]
-        congr 1
-        rw [inv_eq_one_div, div_eq_div_iff (Real.sqrt_pos.mpr two_pos).ne' two_ne_zero, one_mul,
-          mul_comm, Real.mul_self_sqrt two_pos.le]
-      rw [hexp4, hrt]
-      push_cast; ring
+      rw [gonekFresnelTail_zero]; ring
     have hreal_eq : gonekAmp c t₀ * (Real.sqrt (2 * t₀) * Real.sqrt Real.pi) = r ^ c := by
       rw [gonekAmp_def]
       have hrt : (2 * Real.pi)⁻¹ * (Real.sqrt (2 * t₀) * Real.sqrt Real.pi) =
@@ -847,38 +1049,19 @@ private lemma norm_integral_saddle_fresnel_le {c r : ℝ} (hc : c ∈ Set.Icc (1
         _ = r ^ c := by
             rw [(show t₀ / (2 * Real.pi) = r by dsimp [t₀]; field_simp [h2pi_pos.ne'])]
     calc (gonekAmp c t₀ : ℂ) * (Complex.exp (-I * (t₀ : ℂ)) * ((Real.sqrt (2 * t₀) : ℝ) : ℂ) *
-          (2 * ((Real.fresnelCosTail 0 : ℂ) + I * (Real.fresnelSinTail 0 : ℂ))))
+          (2 * gonekFresnelTail 0))
         = ((gonekAmp c t₀ * (Real.sqrt (2 * t₀) * Real.sqrt Real.pi) : ℝ) : ℂ) *
             Complex.exp (I * (Real.pi : ℂ) / 4) * Complex.exp (-I * (t₀ : ℂ)) := by
           rw [h0_eq]; push_cast; ring
       _ = _ := by rw [hreal_eq]; ring
   have htail_bd : ∀ x : ℝ, Real.sqrt t₀ / 4 ≤ x →
-      ‖(Real.fresnelCosTail x : ℂ) + I * (Real.fresnelSinTail x : ℂ)‖ ≤
-        4 / Real.sqrt t₀ := fun x hx ↦ by
-    have hx_pos : 0 < x := by linarith
-    have hx1 : 1 ≤ x := by linarith
-    have htri := Real.norm_fresnelCosTail_add_im_fresnelSinTail_sub_le hx_pos
-    have hmain : ‖-Complex.exp (I * (x : ℂ) ^ 2) / (2 * I * (x : ℂ))‖ = 1 / (2 * x) := by
-      rw [norm_div, norm_neg, show I * (x : ℂ) ^ 2 = ((x ^ 2 : ℝ) : ℂ) * I by push_cast; ring,
-        Complex.norm_exp_ofReal_mul_I, norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_I,
-        mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hx_pos]
-    have hnorm_le : ‖(Real.fresnelCosTail x : ℂ) + I * (Real.fresnelSinTail x : ℂ)‖ ≤
-        1 / (2 * x) + 1 / (2 * x ^ 3) := by
-      have h1 := (norm_sub_norm_le ((Real.fresnelCosTail x : ℂ) + I * (Real.fresnelSinTail x : ℂ))
-        (-Complex.exp (I * (x : ℂ) ^ 2) / (2 * I * (x : ℂ)))).trans htri
-      linarith [hmain]
-    have hx3 : x ≤ x ^ 3 :=
-      calc x = x * 1 := by ring
-        _ ≤ x * x ^ 2 := mul_le_mul_of_nonneg_left (one_le_pow₀ hx1 (n := 2)) hx_pos.le
-        _ = x ^ 3 := by ring
-    have hinv_x : 1 / (2 * x) ≤ 2 / Real.sqrt t₀ := by
-      rw [div_le_div_iff₀ (by positivity) (Real.sqrt_pos.mpr ht₀_pos)]; linarith
-    have hinv_x3 : 1 / (2 * x ^ 3) ≤ 2 / Real.sqrt t₀ :=
-      (one_div_le_one_div_of_le (by positivity) (by linarith)).trans hinv_x
-    linarith [show 2 / Real.sqrt t₀ + 2 / Real.sqrt t₀ = 4 / Real.sqrt t₀ by ring]
+      ‖gonekFresnelTail x‖ ≤ 4 / Real.sqrt t₀ := fun x hx ↦ by
+    have hx_pos : 0 < x := lt_of_lt_of_le (by positivity) hx
+    refine (norm_gonekFresnelTail_le hx_pos).trans ?_
+    rw [div_le_div_iff₀ (by positivity) (Real.sqrt_pos.mpr ht₀_pos)]
+    linarith
   rw [hcov]
-  set err_f : ℂ := ((Real.fresnelCosTail a : ℂ) + I * (Real.fresnelSinTail a : ℂ)) +
-    ((Real.fresnelCosTail b : ℂ) + I * (Real.fresnelSinTail b : ℂ))
+  set err_f : ℂ := gonekFresnelTail a + gonekFresnelTail b
   rw [mul_sub, mul_sub, ← hmain_id]
   simp only [sub_sub_cancel_left, norm_neg]
   have herr_bd : ‖err_f‖ ≤ 8 / Real.sqrt t₀ :=

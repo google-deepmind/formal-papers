@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.DSlope.Integral
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -34,6 +34,12 @@ saddle-node, transcritical, and pitchfork normal-form theorems.
   `exists_pitchfork_subcritical`.
 - `exists_perturbed_saddleNode_witness`, `exists_perturbed_transcritical_witness`,
   `exists_supercritical_pitchfork_witness`, `exists_subcritical_pitchfork_witness`.
+
+## References
+
+* Jorge L. Ocampo-Espindola, István Z. Kiss, Christian Bick, Kyle C. A. Wedgwood, *Strong
+  coupling yields abrupt synchronization transitions in coupled oscillators*, arXiv:2402.16471
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,11 +110,12 @@ theorem contDiffOn_dividedSlope {f : ℝ × ℝ → F} {U : Set (ℝ × ℝ)} {k
     hg.comp (by fun_prop : ContDiff ℝ k (fun q : (ℝ × ℝ) × ℝ ↦ (q.1.1, q.2 * q.1.2))).contDiffOn
       fun _ hq ↦ hq
   refine (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure I))
-    (integrable_const (1 : ℝ)) continuous_subtype_val (hU.preimage (by fun_prop)) hcomp
-    (fun p hp t ↦ hstar p hp t.1 t.2)).congr fun p hp ↦ ?_
+    (integrable_const (1 : ℝ)) continuous_subtypeVal (hU.preimage (by fun_prop)) hcomp
+    (fun p hp t ↦ hstar p hp t.val t.property)).congr fun p hp ↦ ?_
   rw [dividedSlope, TauCeti.intervalIntegral_eq_integral_unitInterval]
   refine integral_congr_ae (ae_of_all _ fun t ↦ ?_); dsimp only
-  have hdiff := (hf.contDiffAt (hU.mem_nhds (hstar p hp t.1 t.2))).differentiableAt (by simp)
+  have hdiff := (hf.contDiffAt (hU.mem_nhds (hstar p hp t.val t.property))).differentiableAt
+      (by simp)
   rw [one_smul, (TauCeti.hasDerivAt_timeSlice_uncurry (u := fun μ y ↦ f (μ, y)) hdiff).deriv]; rfl
 
 /-- Local open rectangle around `(μ₀, 0)` inside `Ω` with `C^k` regularity and factorization. -/
@@ -748,7 +755,7 @@ theorem exists_transcritical_branch {f : ℝ × ℝ → ℝ} {Ω : Set (ℝ × �
   have hev_dslope : ∀ᶠ μ in 𝓝 μ₀, dslope φ₀ μ₀ μ * dslope φ₁ μ₀ μ < 0 :=
     ((continuousAt_dslope_same.mpr hφ₀_d.differentiableAt).mul
       (continuousAt_dslope_same.mpr hφ₁_d.differentiableAt)).eventually (gt_mem_nhds (by
-        simp only [Pi.mul_apply, dslope_same, hφ₀_d.deriv, hφ₁_d.deriv]
+        simp only [Pi.mul_apply, dslope_same, hφ₁_d.deriv]
         nlinarith [sq_pos_of_ne_zero htrans]))
   obtain ⟨η, hη, hη_ball⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem (Filter.inter_mem
     (Filter.inter_mem (Ioo_mem_nhds (sub_lt_self μ₀ hη₀) (lt_add_of_pos_right μ₀ hη₀))

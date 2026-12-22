@@ -71,7 +71,7 @@ theorem DirectSum.Decomposition.neg_mem_grade {ι σ A : Type*} [DecidableEq ι]
     · subst hji; rw [DirectSum.of_eq_same]
     · rw [hj j hji, DirectSum.of_eq_of_ne _ _ _ hji]
   rw [← (DirectSum.decompose 𝒜).symm_apply_apply (-x), hdec, DirectSum.decompose_symm_of]
-  exact (DirectSum.decompose 𝒜 (-x) i).2
+  exact (DirectSum.decompose 𝒜 (-x) i).property
 
 namespace SetLike.GradeZero
 
@@ -82,7 +82,8 @@ variable {ι σ A : Type*} [AddMonoid ι] [Semiring A] [SetLike σ A] [AddSubmon
 /-- Left multiplication by elements of `𝒜 0` endows every homogeneous component `𝒜 i` with a
 canonical left `𝒜 0`-module structure. -/
 instance instModule (i : ι) : Module (𝒜 0) (𝒜 i) where
-  smul r x := ⟨(r : A) * (x : A), by simpa only [zero_add] using SetLike.mul_mem_graded r.2 x.2⟩
+  smul r x := ⟨(r : A) * (x : A),
+    by simpa only [zero_add] using SetLike.mul_mem_graded r.property x.property⟩
   one_smul x := Subtype.ext (one_mul (x : A))
   mul_smul r s x := Subtype.ext (mul_assoc (r : A) (s : A) (x : A))
   smul_zero r := Subtype.ext (mul_zero (r : A))
@@ -309,18 +310,19 @@ containing `HomogeneousIdeal.irrelevant 𝒜`. -/
 def gradeZeroOrderIsoIciIrrelevant (𝒜 : ι → σ) [GradedRing 𝒜] :
     Ideal (𝒜 0) ≃o Set.Ici (irrelevant 𝒜) where
   toFun J₀ := ⟨liftGradeZero 𝒜 J₀, irrelevant_le_liftGradeZero J₀⟩
-  invFun J := contractGradeZero 𝒜 J.1
+  invFun J := contractGradeZero 𝒜 J.val
   left_inv J₀ := contractGradeZero_liftGradeZero J₀
-  right_inv J := Subtype.ext (liftGradeZero_contractGradeZero_of_irrelevant_le J.2)
+  right_inv J := Subtype.ext (liftGradeZero_contractGradeZero_of_irrelevant_le J.property)
   map_rel_iff' := liftGradeZero_le_liftGradeZero_iff
 
 /-- Unfolding lemma for `HomogeneousIdeal.gradeZeroOrderIsoIciIrrelevant`. -/
 theorem gradeZeroOrderIsoIciIrrelevant_def (𝒜 : ι → σ) [GradedRing 𝒜] :
     gradeZeroOrderIsoIciIrrelevant 𝒜 =
       { toFun := fun J₀ ↦ ⟨liftGradeZero 𝒜 J₀, irrelevant_le_liftGradeZero J₀⟩
-        invFun := fun J ↦ contractGradeZero 𝒜 J.1
+        invFun := fun J ↦ contractGradeZero 𝒜 J.val
         left_inv := fun J₀ ↦ contractGradeZero_liftGradeZero J₀
-        right_inv := fun J ↦ Subtype.ext (liftGradeZero_contractGradeZero_of_irrelevant_le J.2)
+        right_inv :=
+          fun J ↦ Subtype.ext (liftGradeZero_contractGradeZero_of_irrelevant_le J.property)
         map_rel_iff' := liftGradeZero_le_liftGradeZero_iff } := rfl
 
 section OrderIsoSimp
@@ -335,7 +337,7 @@ theorem coe_gradeZeroOrderIsoIciIrrelevant_apply (J₀ : Ideal (𝒜 0)) :
 /-- Applying `(gradeZeroOrderIsoIciIrrelevant 𝒜).symm` computes `contractGradeZero 𝒜 J.1`. -/
 @[simp, grind =]
 theorem gradeZeroOrderIsoIciIrrelevant_symm_apply (J : Set.Ici (irrelevant 𝒜)) :
-    (gradeZeroOrderIsoIciIrrelevant 𝒜).symm J = contractGradeZero 𝒜 J.1 := rfl
+    (gradeZeroOrderIsoIciIrrelevant 𝒜).symm J = contractGradeZero 𝒜 J.val := rfl
 
 end OrderIsoSimp
 
@@ -360,7 +362,7 @@ class IsGradedNoetherian (𝒜 : ι → σ) [GradedRing 𝒜] : Prop where
 /-- Definitional characterization of `GradedRing.IsGradedNoetherian`. -/
 theorem isGradedNoetherian_def (𝒜 : ι → σ) [GradedRing 𝒜] :
     IsGradedNoetherian 𝒜 ↔ WellFoundedGT (HomogeneousIdeal 𝒜) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
 
 /-- `(A, 𝒜)` is graded-Noetherian if and only if `HomogeneousIdeal 𝒜` satisfies `WellFoundedGT`. -/
 @[simp, grind =]
@@ -377,7 +379,7 @@ class IsGradedArtinian (𝒜 : ι → σ) [GradedRing 𝒜] : Prop where
 /-- Definitional characterization of `GradedRing.IsGradedArtinian`. -/
 theorem isGradedArtinian_def (𝒜 : ι → σ) [GradedRing 𝒜] :
     IsGradedArtinian 𝒜 ↔ WellFoundedLT (HomogeneousIdeal 𝒜) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
 
 /-- `(A, 𝒜)` is graded-Artinian if and only if `HomogeneousIdeal 𝒜` satisfies `WellFoundedLT`. -/
 @[simp, grind =]
@@ -493,13 +495,14 @@ private def projGradeLinearMap (𝒜 : ℕ → σ) [GradedRing 𝒜] (n : ℕ) :
   map_add' x y := by rw [DirectSum.decompose_add, DirectSum.add_apply]
   map_smul' r x := Subtype.ext <| by
     rw [Algebra.smul_def, SetLike.GradeZero.algebraMap_apply, RingHom.id_apply,
-      SetLike.GradeZero.coe_smul, DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 r.2]
+      SetLike.GradeZero.coe_smul, DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 r.property]
 
 private lemma aeval_mem_grade_of_isWeightedHomogeneous (𝒜 : ℕ → σ) [GradedRing 𝒜]
     {κ : Type*} {w : κ → ℕ} {g : κ → A} (hg : ∀ i, g i ∈ 𝒜 (w i)) {n : ℕ}
     {φ : MvPolynomial κ (𝒜 0)} (hφ : φ.IsWeightedHomogeneous w n) :
     MvPolynomial.aeval g φ ∈ 𝒜 n :=
-  MvPolynomial.aeval_def g φ ▸ MvPolynomial.IsWeightedHomogeneous.eval₂_mem hφ (fun r ↦ r.2) hg
+  MvPolynomial.aeval_def g φ ▸ MvPolynomial.IsWeightedHomogeneous.eval₂_mem hφ (fun r ↦
+    r.property) hg
 
 private lemma aeval_weightedHomogeneousComponent_eq_decompose (𝒜 : ℕ → σ) [GradedRing 𝒜]
     {κ : Type*} {w : κ → ℕ} {g : κ → A} (hg : ∀ i, g i ∈ 𝒜 (w i))
@@ -536,7 +539,7 @@ private lemma exists_finset_adjoin_eq_top_and_mem_grade_ne_zero (𝒜 : ℕ → 
         (by simpa using ⟨f, hf, n, ⟨DFinsupp.mem_support_iff.mp hn, hn0⟩, rfl⟩)
   · simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
     rintro _ ⟨f, -, n, ⟨-, hn0⟩, rfl⟩
-    exact ⟨n, hn0, (DirectSum.decompose 𝒜 f n).2⟩
+    exact ⟨n, hn0, (DirectSum.decompose 𝒜 f n).property⟩
 
 /-- In an `ℕ`-graded commutative semiring whose irrelevant ideal is finitely generated, `A` is a
 finitely generated algebra over its degree-zero subsemiring `𝒜 0`. -/
@@ -551,7 +554,7 @@ theorem finiteType_of_irrelevant_fg (𝒜 : ℕ → σ) [GradedRing 𝒜]
   have hS_pos : ∀ x ∈ (S : Set A), ∃ i, 0 < i ∧ x ∈ 𝒜 i := by
     simp only [Finset.mem_coe, S, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
     rintro _ ⟨f, -, n, ⟨-, hn0⟩, rfl⟩
-    exact ⟨n, Nat.pos_of_ne_zero hn0, (DirectSum.decompose 𝒜 f n).2⟩
+    exact ⟨n, Nat.pos_of_ne_zero hn0, (DirectSum.decompose 𝒜 f n).property⟩
   have hle_span : (HomogeneousIdeal.irrelevant 𝒜).toIdeal ≤ Ideal.span (S : Set A) := by
     rw [← hF, Ideal.span_le]
     intro f hf
@@ -578,7 +581,7 @@ theorem moduleFinite_grade_of_finiteType (𝒜 : ℕ → σ) [GradedRing 𝒜]
     Module.Finite (𝒜 0) (𝒜 n) := by
   classical
   obtain ⟨s, hadj, hs⟩ := exists_finset_adjoin_eq_top_and_mem_grade_ne_zero 𝒜
-  choose deg hdeg_ne hdeg_mem using fun x : s ↦ hs x.1 x.2
+  choose deg hdeg_ne hdeg_mem using fun x : s ↦ hs x.val x.property
   have hev_surj : Function.Surjective (MvPolynomial.aeval (R := 𝒜 0) (Subtype.val : s → A)) := by
     rw [← AlgHom.range_eq_top, MvPolynomial.aeval_range, Subtype.range_coe, hadj]
   let φ_map : MvPolynomial.weightedHomogeneousSubmodule (𝒜 0) deg n →ₗ[𝒜 0] 𝒜 n :=
@@ -705,9 +708,9 @@ private lemma exists_forall_mem_eq_zero_of_finiteType_of_nilpotent (𝒜 : ℕ �
     ∃ N : ℕ, ∀ n ≥ N, ∀ x ∈ 𝒜 n, x = 0 := by
   classical
   obtain ⟨s, hadj, hs⟩ := exists_finset_adjoin_eq_top_and_mem_grade_ne_zero 𝒜
-  choose deg hdeg_ne hdeg_mem using fun x : s ↦ hs x.1 x.2
+  choose deg hdeg_ne hdeg_mem using fun x : s ↦ hs x.val x.property
   choose exp hexp using fun x : s ↦
-    hnil (deg x) (Nat.pos_of_ne_zero (hdeg_ne x)) x.1 (hdeg_mem x)
+    hnil (deg x) (Nat.pos_of_ne_zero (hdeg_ne x)) x.val (hdeg_mem x)
   refine ⟨(∑ x : s, exp x * deg x) + 1, fun n hn x hxn ↦ ?_⟩
   have hev_surj : Function.Surjective (MvPolynomial.aeval (R := 𝒜 0) (Subtype.val : s → A)) := by
     rw [← AlgHom.range_eq_top, MvPolynomial.aeval_range, Subtype.range_coe, hadj]
@@ -727,7 +730,7 @@ private lemma exists_forall_mem_eq_zero_of_finiteType_of_nilpotent (𝒜 : ℕ �
       exact (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _).trans
         (Finset.sum_le_sum fun x₀ _ ↦ Nat.mul_le_mul_right _ (Nat.le_of_lt (hlt x₀)))
     omega
-  have hx₀_pow : x₀.1 ^ d x₀ = 0 := pow_eq_zero_of_le hx₀ (hexp x₀)
+  have hx₀_pow : x₀.val ^ d x₀ = 0 := pow_eq_zero_of_le hx₀ (hexp x₀)
   by_cases hx₀_supp : x₀ ∈ d.support
   · rw [Finset.prod_eq_zero hx₀_supp hx₀_pow, mul_zero]
   · rw [Finsupp.notMem_support_iff.mp hx₀_supp, pow_zero] at hx₀_pow
@@ -770,15 +773,15 @@ private lemma moduleFinite_of_grade_finite_of_bounded (𝒜 : ℕ → σ) [Grade
     (hfin : ∀ n : ℕ, Module.Finite (𝒜 0) (𝒜 n)) {N : ℕ} (hN : ∀ n ≥ N, ∀ x ∈ 𝒜 n, x = 0) :
     Module.Finite (𝒜 0) A := by
   classical
-  let φ : (Π i : Fin N, 𝒜 i.1) →ₗ[𝒜 0] A :=
+  let φ : (Π i : Fin N, 𝒜 i.val) →ₗ[𝒜 0] A :=
     { toFun := fun f ↦ ∑ i : Fin N, (f i : A)
       map_add' := fun _ _ ↦ by simp [Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by
         simp only [Pi.smul_apply, SetLike.GradeZero.coe_smul, RingHom.id_apply,
           Algebra.smul_def, SetLike.GradeZero.algebraMap_apply, Finset.mul_sum] }
   have hφ_surj : Function.Surjective φ := fun x ↦
-    ⟨fun i ↦ DirectSum.decompose 𝒜 x i.1, by
-      change ∑ i : Fin N, (DirectSum.decompose 𝒜 x i.1 : A) = x
+    ⟨fun i ↦ DirectSum.decompose 𝒜 x i.val, by
+      change ∑ i : Fin N, (DirectSum.decompose 𝒜 x i.val : A) = x
       conv_rhs => rw [← DirectSum.sum_support_decompose 𝒜 x]
       rw [Fin.sum_univ_eq_sum_range (fun n ↦ (DirectSum.decompose 𝒜 x n : A)) N]
       symm
@@ -788,7 +791,7 @@ private lemma moduleFinite_of_grade_finite_of_bounded (𝒜 : ℕ → σ) [Grade
           (Subtype.ext (hN n (Nat.le_of_not_lt hge) _ (SetLike.coe_mem _)))
       · by_contra hne
         exact hn (DFinsupp.mem_support_iff.mpr fun h0 ↦ hne (congr_arg Subtype.val h0))⟩
-  have : ∀ i : Fin N, Module.Finite (𝒜 0) (𝒜 i.1) := fun i ↦ hfin i.1
+  have : ∀ i : Fin N, Module.Finite (𝒜 0) (𝒜 i.val) := fun i ↦ hfin i.val
   exact Module.Finite.of_surjective φ hφ_surj
 
 /-- **Four-way characterization of Artinian `ℕ`-graded commutative rings**:

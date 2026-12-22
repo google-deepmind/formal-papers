@@ -202,7 +202,7 @@ theorem finrank_lowSingularSubspace {r m' k' : ℕ} (H : Matrix (Fin r) (Fin m')
       (Finset.univ.filter fun j : Fin m' ↦ (j : ℕ) < m' - k')ᶜ := by ext j; simp [not_lt]
   rw [hcard, hcompl, Finset.card_compl, Fintype.card_fin, Fin.card_filter_val_lt]; omega
 
-/-- **Low-singular-value projection inequality** (`\label{lem:rmt-basis-net}`(a), multiplicative
+/-- **Low-singular-value projection inequality** ( (a), multiplicative
 form): for `k' < m'`, `σ_{m' - 1 - k'}(H) * ‖P_{Vᗮ} x‖₂ ≤ ‖H x‖₂`. -/
 theorem singularValues_mul_norm_starProjection_orthogonal_lowSingularSubspace_le
     {r m' k' : ℕ} (H : Matrix (Fin r) (Fin m') ℝ) (hkm : k' < m')
@@ -239,7 +239,7 @@ theorem singularValues_mul_norm_starProjection_orthogonal_lowSingularSubspace_le
     linarith [sq_nonneg ‖T (x - u)‖]
   exact hu_le.trans (le_of_sq_le_sq hpyth (norm_nonneg _))
 
-/-- **Low-singular-value projection inequality** (`\label{lem:rmt-basis-net}`(a), divided form). -/
+/-- **Low-singular-value projection inequality** ( (a), divided form). -/
 theorem norm_starProjection_orthogonal_lowSingularSubspace_le_div
     {r m' k' : ℕ} (H : Matrix (Fin r) (Fin m') ℝ) (hkm : k' < m')
     (hpos : 0 < (H.toEuclideanLin).singularValues (m' - 1 - k'))
@@ -249,7 +249,7 @@ theorem norm_starProjection_orthogonal_lowSingularSubspace_le_div
   rw [le_div_iff₀ hpos, mul_comm]
   exact singularValues_mul_norm_starProjection_orthogonal_lowSingularSubspace_le H hkm x
 
-/-- **Orthonormal frame extraction from a small singular value** (`\label{fact:singvalues}`):
+/-- **Orthonormal frame extraction from a small singular value**:
 if `k' ≤ m'` and `σ_{m' - k'}(H) ≤ x`, there exists an orthonormal frame `U` whose columns satisfy
 `‖H u_j‖₂ ≤ x` and `matrixFrobNorm (H * U) ≤ x * √k'`. -/
 theorem exists_orthonormalFrame_frobeniusNorm_le_of_singularValues_le
@@ -341,7 +341,7 @@ private lemma two_mul_add_three_le_exp_two_sq {m : ℕ} (hm : 1 ≤ m) :
     2 * (m : ℝ) + 3 ≤ Real.exp (2 * (m : ℝ) ^ 2) := by
   rcases eq_or_lt_of_le hm with rfl | hm2
   · have h52 := five_halves_le_exp_one
-    have hexp2 : (Real.exp 1) ^ 2 = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp2 : (Real.exp 1) ^ 2 = Real.exp 2 := by rw [← exp_natCast_mul]; norm_num
     norm_num; nlinarith
   · have hm_ge2 : (2 : ℝ) ≤ m := by exact_mod_cast hm2
     exact (by nlinarith : 2 * (m : ℝ) + 3 ≤ 2 * (m : ℝ) ^ 2 + 1).trans
@@ -356,7 +356,7 @@ private lemma sum_tensor_shell_weights_le (k M : ℕ) (hM : 2 ≤ M) :
         (2 * (m : ℝ) + 3) ^ 2 * Real.exp (-2 * (m : ℝ) ^ 2) := fun m hm ↦ by
     have hbase := pow_le_pow_left₀ (by positivity)
       (two_mul_add_three_le_exp_two_sq (Finset.mem_Ico.mp hm).1) k
-    rw [← Real.exp_nat_mul] at hbase
+    rw [← exp_natCast_mul] at hbase
     have hexp_split : Real.exp (-2 * ((k + 1 : ℕ) : ℝ) * (m : ℝ) ^ 2) =
         Real.exp (-((k : ℝ) * (2 * (m : ℝ) ^ 2))) * Real.exp (-2 * (m : ℝ) ^ 2) := by
       rw [← Real.exp_add]; congr 1; push_cast; ring
@@ -371,7 +371,7 @@ private lemma sum_tensor_shell_weights_le (k M : ℕ) (hM : 2 ≤ M) :
       ((mul_le_mul_of_nonneg_left hprod (by positivity)).trans_eq (mul_one _))
   have hm1 : (2 * ((1 : ℕ) : ℝ) + 3) ^ 2 * Real.exp (-2 * ((1 : ℕ) : ℝ) ^ 2) ≤ 4 := by
     rw [show Real.exp (-2 * ((1 : ℕ) : ℝ) ^ 2) = Real.exp (-1) ^ 2 by
-      rw [← Real.exp_nat_mul]; norm_num]
+      rw [← exp_natCast_mul]; norm_num]
     push_cast; nlinarith [pow_le_pow_left₀ (by positivity) he1 2]
   have hgeo_term : ∀ m ∈ Finset.Ico 2 M, (2 * (m : ℝ) + 3) ^ 2 *
       Real.exp (-2 * (m : ℝ) ^ 2) ≤ 25 * (64 / 625 : ℝ) ^ m := fun m hm ↦ by
@@ -379,7 +379,7 @@ private lemma sum_tensor_shell_weights_le (k M : ℕ) (hM : 2 ≤ M) :
     have hexp_m : Real.exp (-2 * (m : ℝ) ^ 2) ≤ (16 / 625 : ℝ) ^ m := by
       refine (Real.exp_le_exp.mpr (by nlinarith : -2 * (m : ℝ) ^ 2 ≤ -(4 * (m : ℝ)))).trans ?_
       rw [show Real.exp (-(4 * (m : ℝ))) = (Real.exp (-1) ^ 4) ^ m by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; push_cast; ring]
+        rw [← exp_natCast_mul, ← exp_natCast_mul]; congr 1; push_cast; ring]
       exact (pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by positivity) he1 4) m).trans_eq
         (by norm_num)
     have hlt_pow : (m : ℝ) < (2 : ℝ) ^ m := by
@@ -547,7 +547,7 @@ theorem measureReal_frobeniusNorm_mul_le_of_indep_rows_le
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le, ← measureReal_def,
     ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity)] at hreal
   have hexp_pow : (Real.exp (lam * r_th)) ^ r * Real.exp (-lam * (r_th * (r : ℝ))) = 1 := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add,
+    rw [← exp_natCast_mul, ← Real.exp_add,
       show (r : ℝ) * (lam * r_th) + -lam * (r_th * (r : ℝ)) = 0 by ring, Real.exp_zero]
   have hbase_markov : P.real E ≤ (Real.exp (lam * r_th) * (6 * L)) ^ r := by
     rw [show P.real E =
@@ -566,8 +566,8 @@ theorem measureReal_frobeniusNorm_mul_le_of_indep_rows_le
   rw [hlam_rth, Real.exp_add]
   nlinarith [mul_nonneg (Real.exp_pos (2 * β ^ 2 * (k : ℝ))).le hL0]
 
-/-- **Row-wise Hilbert--Schmidt tensorization (`\label{lem:tensor}`)** for a random matrix `H`
-with independent rows matching `τ : Ω' → Fin m → ℝ` and `W : Matrix (Fin m) (Fin (k + 2)) ℝ`. -/
+/-- **Row-wise Hilbert--Schmidt tensorization** for a random matrix `H`
+with independent rows matching `τ: Ω' → Fin m → ℝ` and `W: Matrix (Fin m) (Fin (k + 2)) ℝ`. -/
 theorem measureReal_frobeniusNorm_mul_le_of_indep_rows
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
     {P : Measure Ω} [IsProbabilityMeasure P] {P' : Measure Ω'}
@@ -667,7 +667,7 @@ theorem card_int_sq_sum_le {ι : Type*} [Fintype ι] {A : ℝ} (hA : 0 < A) (S :
     rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ by positivity]
     refine ENNReal.ofReal_le_ofReal ?_
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum, mul_pow,
-      ← Real.exp_nat_mul]
+      ← exp_natCast_mul]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (pow_nonneg hc_pos.le n)
     rw [show (∑ i : ι, -b * (2 * (z i : ℝ) ^ 2 + 1 / 2)) =
         -b * (2 * ∑ i : ι, (z i : ℝ) ^ 2 + (n : ℝ) / 2) by
@@ -693,7 +693,7 @@ theorem card_int_sq_sum_le {ι : Type*} [Fintype ι] {A : ℝ} (hA : 0 < A) (S :
     have he3 : Real.exp 1 ≤ 3 := Real.exp_one_lt_d9.le.trans (by norm_num)
     have hq_sq : q ^ 2 = b / (Real.pi * Real.exp 1) := by
       dsimp [q, c]; rw [mul_pow, Real.sq_sqrt (div_nonneg hb_pos.le Real.pi_pos.le),
-        ← Real.exp_nat_mul]; norm_num
+        ← exp_natCast_mul]; norm_num
       rw [Real.exp_neg, div_eq_mul_inv, div_eq_mul_inv, mul_inv]; ring
     have heq : (q⁻¹) ^ 2 = Real.pi * Real.exp 1 * (4 * A + 1) := by
       rw [inv_pow, hq_sq]; dsimp [b]; field_simp [Real.pi_pos.ne', (Real.exp_pos 1).ne']
@@ -800,8 +800,8 @@ private lemma exists_two_point_rounding_measure {ε : ℝ} (hε : 0 < ε) (u : �
       rw [h1mw]; dsimp [w]; field_simp [hε.ne']; nlinarith [hba]
     rw [hquad]; nlinarith [sq_nonneg ((-a) - b_pt), hba]
 
-/-- **Livshyts's random-rounding orthonormal frame net** (`\label{lem:basis-net}`,
-`\label{lem:rmt-basis-net}`(b)): for `k ≤ d` and `δ ∈ (0, 1 / 2)`, there exists a finite set
+/-- **Livshyts's random-rounding orthonormal frame net** (
+ (b)): for `k ≤ d` and `δ ∈ (0, 1 / 2)`, there exists a finite set
 `W_net ⊆ Matrix (Fin (2 * d)) (Fin k) ℝ` of size `|W_net| ≤ (64 / δ) ^ (2 * d * k)` approximating
 every orthonormal frame `U` simultaneously in left-multiplied Frobenius norm, Frobenius norm, and
 Euclidean `ℓ²` operator norm. -/
@@ -1062,16 +1062,16 @@ theorem exists_random_rounding_orthonormalFrame_net
       have h729 : (729 : ℝ) ≤ Real.exp 8 := by
         have h52 := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 5 / 2)
           ProbabilityTheory.five_halves_le_exp_one 8
-        rw [← Real.exp_nat_mul] at h52; norm_num at h52; linarith
+        rw [← exp_natCast_mul] at h52; norm_num at h52; linarith
       have hprod_d : (729 : ℝ) ^ d * Real.exp (-1024 * (d : ℝ)) ≤ Real.exp (-1016 * (d : ℝ)) :=
         (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) h729 d)
           (Real.exp_pos _).le).trans_eq
-          (by rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring)
+          (by rw [← exp_natCast_mul, ← Real.exp_add]; congr 1; ring)
       have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd_pos
       have hexp_neg2 : Real.exp (-1016 * (d : ℝ)) ≤ Real.exp (-2) :=
         Real.exp_le_exp.mpr (by nlinarith)
       have he2 : Real.exp (-2) ≤ 4 / 25 := by
-        rw [show (-2 : ℝ) = (2 : ℕ) * (-1) by norm_num, Real.exp_nat_mul]
+        rw [show (-2 : ℝ) = (2 : ℕ) * (-1) by norm_num, exp_natCast_mul]
         exact (pow_le_pow_left₀ (by positivity) ProbabilityTheory.exp_neg_one_le_two_fifths'
           2).trans_eq (by norm_num)
       linarith

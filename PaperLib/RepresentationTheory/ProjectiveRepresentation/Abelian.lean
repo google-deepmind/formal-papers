@@ -58,6 +58,11 @@ groups, and the Klein four-group Pauli projective representation:
   `TauCeti.kleinRescale`, `TauCeti.areProjectivelyEquiv_kleinPauliRep_rescale`,
   `TauCeti.not_isLinearlyProjectiveEquiv_kleinPauliRep_rescale`,
   `TauCeti.exists_nontrivial_kleinPauli_separation_rat`.
+
+## References
+
+* Justin Kaidi, Kantaro Ohmori, Yunqin Zheng, *Symmetry TFTs for Non-invertible Defects*,
+  arXiv:2209.11062 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,7 +306,7 @@ private theorem basis_repr_linearMap_of_single {k G : Type*} [CommSemiring k] [M
     (hne : ∀ g' ≠ g, (basis k G α).repr (f (of g')) h = 0) :
     (basis k G α).repr (f a) h = (basis k G α).repr a g * s := by
   let b := basis k G α
-  let evalH : twistedMonoidAlgebra k G α →ₗ[k] k := (Finsupp.lapply h).comp b.repr.toLinearMap
+  let evalH : twistedMonoidAlgebra k G α →ₗ[k] k := b.coord h
   have heval := congrArg (fun y ↦ evalH (f y)) (b.linearCombination_repr a)
   rw [Finsupp.linearCombination_apply, map_finsuppSum, map_finsuppSum] at heval
   have hsingle : (b.repr a).sum (fun g' c ↦ evalH (f (c • b g'))) =
@@ -322,7 +327,7 @@ private theorem basis_repr_mul_inv_ofUnit {k G : Type*} [CommSemiring k] [CommGr
   · simp [val_inv_ofUnit, Algebra.mul_smul_comm, of_mul_of, smul_smul, Units.val_mul, mul_comm]
   · have hmul_ne : g * g₀⁻¹ ≠ h := fun heq ↦ hg (eq_mul_of_mul_inv_eq heq)
     rw [LinearMap.mulRight_apply, val_inv_ofUnit, Algebra.mul_smul_comm, of_mul_of, smul_smul,
-      map_smul, ← basis_apply, Module.Basis.repr_self, Finsupp.coe_smul, Pi.smul_apply,
+      map_smul, ← basis_apply, Module.Basis.repr_self, FunLike.coe_smul, Pi.smul_apply,
       Finsupp.single_eq_of_ne' hmul_ne, smul_zero]
 
 private theorem basis_repr_ofUnit_conj {k G : Type*} [CommSemiring k] [CommGroup G]
@@ -342,7 +347,7 @@ private theorem basis_repr_ofUnit_conj {k G : Type*} [CommSemiring k] [CommGroup
   · have hc : conjX (of g) = (skewPairing α x g : k) • of g := by
       simpa [conjX, ux, twistedConjScalar_eq_skewPairing, mul_comm x g] using
         ofUnit_conj_of (k := k) (α := α) x g
-    rw [hc, map_smul, ← basis_apply, Module.Basis.repr_self, Finsupp.coe_smul, Pi.smul_apply,
+    rw [hc, map_smul, ← basis_apply, Module.Basis.repr_self, FunLike.coe_smul, Pi.smul_apply,
       Finsupp.single_eq_of_ne' hg, smul_zero]
 
 variable {k G : Type*} [Field k] [CommGroup G] {α : G → G → kˣ} [IsFactorSet α]
@@ -357,10 +362,10 @@ theorem isSimpleRing_of_skewPairingRadical_eq_bot (hR : skewPairingRadical α = 
   let b := basis k G α
   have : Nontrivial A := ⟨1, 0, fun h10 ↦ one_ne_zero (α := k) <| by
     have h := congrArg (fun z : A ↦ b.repr z 1) h10
-    rwa [← of_one (α := α), basis_repr_of_self, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h⟩
+    rwa [← of_one (α := α), basis_repr_of_self, map_zero, FunLike.coe_zero, Pi.zero_apply] at h⟩
   refine IsSimpleRing.of_eq_bot_or_eq_top fun I ↦ or_iff_not_imp_left.mpr fun hI ↦ ?_
   rw [← I.one_mem_iff]
-  obtain ⟨a₀, ha₀I, ha₀0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+  obtain ⟨a₀, ha₀I, ha₀0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
   have hex : ∃ m : ℕ, ∃ a ∈ I, a ≠ 0 ∧ (b.repr a).support.card = m :=
     ⟨(b.repr a₀).support.card, a₀, ha₀I, ha₀0, rfl⟩
   let m : ℕ := Nat.find hex
@@ -378,7 +383,7 @@ theorem isSimpleRing_of_skewPairingRadical_eq_bot (hR : skewPairingRadical α = 
   have hd_repr (h : G) :
       b.repr d h = cg₀⁻¹ * (b.repr a (h * g₀) * (α (h * g₀) g₀⁻¹ * (α g₀ g₀⁻¹)⁻¹ : kˣ)) := by
     change b.repr (cg₀⁻¹ • (a * Units.val (ofUnit g₀)⁻¹)) h = _
-    rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, basis_repr_mul_inv_ofUnit]
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, basis_repr_mul_inv_ofUnit]
   have hd_one : b.repr d 1 = 1 := by
     rw [hd_repr 1, one_mul, mul_inv_cancel, Units.val_one, mul_one]; exact inv_mul_cancel₀ hcg₀
   have hd_supp : (b.repr d).support =
@@ -406,7 +411,7 @@ theorem isSimpleRing_of_skewPairingRadical_eq_bot (hR : skewPairingRadical α = 
     have hd'I : d' ∈ I := I.sub_mem hdI (I.mul_mem_right _ _ (I.mul_mem_left _ _ hdI))
     have hd'_repr (h : G) : b.repr d' h = (1 - (skewPairing α x h : k)) * b.repr d h := by
       change b.repr (d - ux.val * d * (ux⁻¹).val) h = _
-      rw [map_sub, Finsupp.coe_sub, Pi.sub_apply, basis_repr_ofUnit_conj]; ring
+      rw [map_sub, FunLike.coe_sub, Pi.sub_apply, basis_repr_ofUnit_conj]; ring
     have hscalar_ne : (1 : k) - (skewPairing α x h₀ : k) ≠ 0 :=
       sub_ne_zero.mpr fun heq ↦ hx (Units.ext heq.symm)
     have hd'0 : d' ≠ 0 := fun hz ↦
@@ -442,14 +447,14 @@ theorem isSimpleRing_iff_skewPairingRadical_eq_bot [IsAlgClosed k] [Finite G] :
       (fun ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ ↦ ⟨y₁ + y₂, by rw [mul_add, ← hy₁, ← hy₂]⟩)
       (fun ⟨y, hy⟩ ↦ ⟨-y, by rw [mul_neg, ← hy]⟩)
       (fun {x _} ⟨y, hy⟩ ↦ ⟨x * y, by
-        rw [hy, ← mul_assoc, Subalgebra.mem_center_iff.mp z₁.2 x, mul_assoc]⟩)
+        rw [hy, ← mul_assoc, Subalgebra.mem_center_iff.mp z₁.property x, mul_assoc]⟩)
       (fun {_ x} ⟨y, hy⟩ ↦ ⟨y * x, by rw [hy, mul_assoc]⟩)
     have hzJ : (z₁ : A) ∈ J := by rw [TwoSidedIdeal.mem_mk']; exact ⟨1, (mul_one _).symm⟩
     have honeJ : (1 : A) ∈ J := IsSimpleRing.one_mem_of_ne_zero_mem J hz₁A hzJ
     rw [TwoSidedIdeal.mem_mk'] at honeJ; obtain ⟨u, hu⟩ := honeJ; apply Subtype.ext
     calc (z₂ : A) = 1 * (z₂ : A) := (one_mul _).symm
       _ = u * ((z₁ : A) * (z₂ : A)) := by
-          rw [hu, ← Subalgebra.mem_center_iff.mp z₁.2 u, mul_assoc]
+          rw [hu, ← Subalgebra.mem_center_iff.mp z₁.property u, mul_assoc]
       _ = 0 := by rw [show (z₁ : A) * (z₂ : A) = 0 from congrArg Subtype.val hz, mul_zero]
   have hbij : Function.Bijective (algebraMap k Z) :=
     IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := Z)
@@ -457,12 +462,13 @@ theorem isSimpleRing_iff_skewPairingRadical_eq_bot [IsAlgClosed k] [Finite G] :
     rw [← (LinearEquiv.ofBijective (Algebra.linearMap k Z) hbij).finrank_eq, Module.finrank_self]
   have hequiv : skewPairingRadical α ≃ {q : ConjClasses G // IsAlphaRegularClass α q} :=
     Equiv.ofBijective
-      (fun g ↦ ⟨ConjClasses.mk g.1,
-        (isAlphaRegularClass_mk_iff g.1).mpr (mem_skewPairingRadical_iff_isAlphaRegular.mp g.2)⟩)
+      (fun g ↦ ⟨ConjClasses.mk g.val,
+        (isAlphaRegularClass_mk_iff g.val).mpr
+            (mem_skewPairingRadical_iff_isAlphaRegular.mp g.property)⟩)
       ⟨fun g₁ g₂ hq ↦ Subtype.ext <| by
         obtain ⟨c, hc⟩ :=
           isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp (congrArg Subtype.val hq))
-        rwa [mul_comm c g₁.1, mul_inv_cancel_right] at hc,
+        rwa [mul_comm c g₁.val, mul_inv_cancel_right] at hc,
        fun ⟨q, hq⟩ ↦ by
         obtain ⟨g, rfl⟩ := ConjClasses.exists_rep q
         exact ⟨⟨g, mem_skewPairingRadical_iff_isAlphaRegular.mpr

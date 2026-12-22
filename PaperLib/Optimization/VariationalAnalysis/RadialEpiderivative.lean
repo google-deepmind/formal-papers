@@ -61,6 +61,12 @@ All declarations are proved under standard Lean axioms.
   `VariationalAnalysis.radialEpideriv_neg_sqrt_abs_zero_one`,
   `VariationalAnalysis.not_isRadiallyEpidifferentiableAt_neg_sqrt_abs_zero`,
   `VariationalAnalysis.not_isLowerLipschitzAt_neg_sqrt_abs_zero`.
+
+## References
+
+* Gulcin Dinc Yalcin, Refail Kasimbeyli, *On radially epidifferentiable functions and regularity
+  conditions in nonconvex optimization*, arXiv:2209.02118 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -562,7 +568,7 @@ forward difference quotients along the ray `h`. -/
 theorem radialEpideriv_eq_iInf_of_lipschitz {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith K f) (x₀ h : E) :
     radialEpideriv (fun z ↦ (f z : EReal)) x₀ h =
-      ⨅ (t : {t : ℝ // 0 < t}), (((f (x₀ + t.1 • h) - f x₀) / t.1 : ℝ) : EReal) := by
+      ⨅ (t : {t : ℝ // 0 < t}), (((f (x₀ + t.val • h) - f x₀) / t.val : ℝ) : EReal) := by
   refine le_antisymm ?_ ?_
   · refine le_iInf fun ⟨t, ht⟩ ↦ ?_
     rw [radialEpideriv_le_iff (f := fun z ↦ (f z : EReal))
@@ -591,10 +597,10 @@ theorem radialEpideriv_eq_iInf_of_lipschitz {E : Type*} [SeminormedAddCommGroup 
         simpa only [norm_zero, mul_zero] using (tendsto_const_nhds (x := (K : ℝ))).mul h0.norm
       simpa only [add_zero] using hp2.add hnorm
     have hle_a : ∀ n : ℕ,
-        (⨅ (t : {t : ℝ // 0 < t}), (((f (x₀ + t.1 • h) - f x₀) / t.1 : ℝ) : EReal)) ≤
+        (⨅ (t : {t : ℝ // 0 < t}), (((f (x₀ + t.val • h) - f x₀) / t.val : ℝ) : EReal)) ≤
           (a n : EReal) := fun n ↦ by
       have hit := iInf_le (fun t : {t : ℝ // 0 < t} ↦
-        (((f (x₀ + t.1 • h) - f x₀) / t.1 : ℝ) : EReal)) ⟨(l n)⁻¹, inv_pos.mpr (hl n)⟩
+        (((f (x₀ + t.val • h) - f x₀) / t.val : ℝ) : EReal)) ⟨(l n)⁻¹, inv_pos.mpr (hl n)⟩
       refine hit.trans (EReal.coe_le_coe_iff.mpr ?_)
       have hlip : f (x₀ + (l n)⁻¹ • h) - f (p n).1 ≤
           (K : ℝ) * ‖(x₀ + (l n)⁻¹ • h) - (p n).1‖ := by

@@ -3,8 +3,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 
-import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Ramsey.Basic
-
 /-!
 # Vertex and Edge Ramsey Arrows, Chromatic Bounds, and Multicolor Graph Ramsey Numbers
 
@@ -187,7 +185,7 @@ theorem isVertexRamsey_iff_exists_isContained_induce {V κ : Type*} {W : κ → 
     exact ⟨⟨⟨fun w ↦ ⟨f w, hf w⟩, fun hadj ↦ f.toHom.map_adj hadj⟩,
       fun _ _ h ↦ f.injective (congrArg Subtype.val h)⟩⟩
   · rintro ⟨g⟩
-    exact ⟨(Copy.induce G {v | c v = i}).comp g, fun w ↦ (g w).2⟩
+    exact ⟨(Copy.induce G {v | c v = i}).comp g, fun w ↦ (g w).property⟩
 
 /-- A graph `G` is vertex-Ramsey for `k` copies of `K₂` (`⊤ : SimpleGraph (Fin 2)`) if and only if
 `G` is not properly `k`-colorable. -/
@@ -594,6 +592,52 @@ theorem isVertexRamsey_top_of_sum_lt {V κ : Type*} [Finite V] [Fintype κ]
   rw [induce_eq_top.mpr (.top _)]
   exact isContained_top_iff.mpr (Function.Embedding.nonempty_of_card_le hle)
 
+private lemma exists_isNClique_or_isNIndepSet_of_choose_le {V : Type*} (G : SimpleGraph V) :
+    ∀ (a b : ℕ) (s : Finset V), (a + b).choose a ≤ s.card →
+      (∃ t ⊆ s, G.IsNClique (a + 1) t) ∨ ∃ t ⊆ s, G.IsNIndepSet (b + 1) t := by
+  classical
+  intro a
+  induction a with
+  | zero =>
+    intro b s hs
+    obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.mp (by simpa using hs)
+    exact .inl ⟨{v}, Finset.singleton_subset_iff.mpr hv, by simp⟩
+  | succ a iha =>
+    intro b
+    induction b with
+    | zero =>
+      intro s hs
+      obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.mp (by simpa using hs)
+      exact .inr ⟨{v}, Finset.singleton_subset_iff.mpr hv, by simp [isNIndepSet_iff]⟩
+    | succ b ihb =>
+      intro s hs
+      have hpos : 0 < s.card := lt_of_lt_of_le (Nat.choose_pos (by omega)) hs
+      obtain ⟨v, hv⟩ : s.Nonempty := Finset.card_pos.mp hpos
+      set N := (s.erase v).filter (G.Adj v) with hN
+      set M := (s.erase v).filter (fun w ↦ ¬ G.Adj v w) with hM
+      have hcard : N.card + M.card + 1 = s.card := by
+        have h1 := Finset.card_filter_add_card_filter_not (s := s.erase v) (p := G.Adj v)
+        have h2 := Finset.card_erase_of_mem hv
+        rw [hN, hM]
+        omega
+      have hpascal : (a + 1 + (b + 1)).choose (a + 1) =
+          (a + (b + 1)).choose a + (a + 1 + b).choose (a + 1) := by
+        rw [show a + 1 + (b + 1) = (a + (b + 1)) + 1 by omega, Nat.choose_succ_succ',
+          show a + (b + 1) = a + 1 + b by omega]
+      have hNs : N ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      have hMs : M ⊆ s := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
+      by_cases hNc : (a + (b + 1)).choose a ≤ N.card
+      · rcases iha (b + 1) N hNc with ⟨t, ht, hcl⟩ | ⟨t, ht, hind⟩
+        · exact .inl ⟨insert v t, Finset.insert_subset hv (ht.trans hNs),
+            hcl.insert fun _ hw ↦ (Finset.mem_filter.mp (ht hw)).2⟩
+        · exact .inr ⟨t, ht.trans hNs, hind⟩
+      · rcases ihb M (by omega) with ⟨t, ht, hcl⟩ | ⟨t, ht, hind⟩
+        · exact .inl ⟨t, ht.trans hMs, hcl⟩
+        · refine .inr ⟨insert v t, Finset.insert_subset hv (ht.trans hMs), ?_⟩
+          refine (G.isNClique_compl).mp (((G.isNClique_compl).mpr hind).insert fun w hw ↦ ?_)
+          obtain ⟨hw1, hw2⟩ := Finset.mem_filter.mp (ht hw)
+          exact (compl_adj G v w).mpr ⟨fun h ↦ (Finset.mem_erase.mp hw1).1 h.symm, hw2⟩
+
 /-- Two-color Erdős–Szekeres edge-Ramsey bound for complete graphs: if `1 ≤ s`, `1 ≤ t`, and
 `(s + t - 2).choose (s - 1) ≤ N`, then `⊤ : SimpleGraph (Fin N)` is two-color edge-Ramsey for
 `(⊤ : SimpleGraph (Fin s), ⊤ : SimpleGraph (Fin t))`. -/
@@ -605,7 +649,7 @@ theorem isEdgeRamsey₂_top_completeGraph_of_choose_le {s t N : ℕ} (hs : 1 ≤
   intro C
   have h' : ((s - 1) + (t - 1)).choose (s - 1) ≤ (Finset.univ : Finset (Fin N)).card := by
     simpa [show (s - 1) + (t - 1) = s + t - 2 by omega] using hN
-  rcases (C.labelGraph 0).exists_isNClique_or_isNIndepSet_of_choose_le (s - 1) (t - 1)
+  rcases exists_isNClique_or_isNIndepSet_of_choose_le (C.labelGraph 0) (s - 1) (t - 1)
       Finset.univ h' with ⟨A, -, hA⟩ | ⟨B, -, hB⟩
   · have hAs : (C.labelGraph 0).IsNClique s A := Nat.sub_add_cancel hs ▸ hA
     exact Or.inl ((not_cliqueFree_iff_top_isContained s).mp hAs.not_cliqueFree)
@@ -652,7 +696,7 @@ private lemma exists_top_isEdgeRamsey_fin :
         (Copy.ofLE _ _ C₂.labelGraph_le).comp g
       have hne0 : ∀ e : (⊤ : SimpleGraph (Fin M)).edgeSet, C (g'.toHom.mapEdgeSet e) ≠ 0 := by
         rintro ⟨e, he⟩
-        induction e using Sym2.inductionOn with | hf x y =>
+        induction e using Sym2.inductionOn with | mk x y =>
         obtain ⟨_, hC₂⟩ := (EdgeLabeling.labelGraph_adj (g x) (g y)).mp (g.toHom.map_adj he)
         simp only [C₂, EdgeLabeling.compRight_apply, ite_eq_right_iff, zero_ne_one,
           imp_false] at hC₂

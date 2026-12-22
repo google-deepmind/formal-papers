@@ -48,6 +48,11 @@ geodesic metric space `WithSubRiemannianMetric n`.
   Ball–Box comparison, and `IsQuasiNorm` instance for $n \ge 1$.
 - `QuaternionicHeisenberg.WithSubRiemannianMetric`: complete, proper, geodesic Carnot–Carathéodory
   metric carrier bi-Lipschitz equivalent to `QuaternionicHeisenberg n`.
+
+## References
+
+* A. O. Ariyo, M. E. Egwe, *Equivalence of Quaternionic Heisenberg Homogeneous Quasi-norms*,
+  arXiv:2509.06961 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -414,7 +419,6 @@ instance instIsContMDiffRiemannianBundle {n : ℕ} :
   Bundle.instIsContMDiffRiemannianBundle riemannianMetric
 
 /-- Explicit left-invariant inner product formula on `TangentSpace 𝓘(ℝ, ModelSpace n) p`. -/
-@[simp]
 theorem inner_def {n : ℕ} (p : QuaternionicHeisenberg n)
     (v w : TangentSpace 𝓘(ℝ, ModelSpace n) p) :
     inner ℝ v w =
@@ -1183,18 +1187,34 @@ section WithSubRiemannianMetricSection
 
 /-- Type tag equipping `QuaternionicHeisenberg n` with the Carnot–Carathéodory metric
 `subRiemannianDist`. -/
-@[ext]
-structure WithSubRiemannianMetric (n : ℕ) where
-  /-- Wraps a point of `QuaternionicHeisenberg n` into `WithSubRiemannianMetric n`. -/
-  toSubRiemannian ::
-  /-- Extracts the underlying point of `QuaternionicHeisenberg n`. -/
-  ofSubRiemannian : QuaternionicHeisenberg n
+@[expose] def WithSubRiemannianMetric (n : ℕ) : Type :=
+  Manifold.WithCarnotCaratheodory 𝓘(ℝ, ModelSpace n) (QuaternionicHeisenberg n)
+    horizontalDistribution
 
 namespace WithSubRiemannianMetric
 
+/-- Wraps a point of `QuaternionicHeisenberg n` into `WithSubRiemannianMetric n`. -/
+@[expose] def toSubRiemannian {n : ℕ} (p : QuaternionicHeisenberg n) :
+    WithSubRiemannianMetric n :=
+  Manifold.WithCarnotCaratheodory.toCC p
+
+/-- Extracts the underlying point of `QuaternionicHeisenberg n`. -/
+@[expose] def ofSubRiemannian {n : ℕ} (x : WithSubRiemannianMetric n) :
+    QuaternionicHeisenberg n :=
+  Manifold.WithCarnotCaratheodory.ofCC x
+
+/-- Extensionality for `WithSubRiemannianMetric n`. -/
+@[ext]
+theorem ext {n : ℕ} {x y : WithSubRiemannianMetric n}
+    (h : x.ofSubRiemannian = y.ofSubRiemannian) : x = y :=
+  Manifold.WithCarnotCaratheodory.ext h
+
 /-- Canonical equivalence between `WithSubRiemannianMetric n` and `QuaternionicHeisenberg n`. -/
-def equiv (n : ℕ) : WithSubRiemannianMetric n ≃ QuaternionicHeisenberg n :=
-  ⟨ofSubRiemannian, toSubRiemannian, fun _ ↦ rfl, fun _ ↦ rfl⟩
+@[expose] def equiv (n : ℕ) : WithSubRiemannianMetric n ≃ QuaternionicHeisenberg n where
+  toFun := ofSubRiemannian
+  invFun := toSubRiemannian
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 @[simp, grind =]
 theorem equiv_apply {n : ℕ} (x : WithSubRiemannianMetric n) : equiv n x = x.ofSubRiemannian := by
@@ -1214,17 +1234,22 @@ end WithSubRiemannianMetric
 
 /-- Left-invariant Carnot–Carathéodory `MetricSpace` on `WithSubRiemannianMetric n` (`n ≥ 1`). -/
 noncomputable instance instMetricSpaceWithSubRiemannianMetric {n : ℕ} [NeZero n] :
-    MetricSpace (WithSubRiemannianMetric n) where
-  dist x y := subRiemannianDist x.ofSubRiemannian y.ofSubRiemannian
-  dist_self x := subRiemannianDist_self _
-  dist_comm x y := subRiemannianDist_comm _ _
-  dist_triangle x y z := subRiemannianDist_triangle _ _ _
-  eq_of_dist_eq_zero {x y} h := WithSubRiemannianMetric.ext (subRiemannianDist_eq_zero_iff.mp h)
+    MetricSpace (WithSubRiemannianMetric n) :=
+  @EMetricSpace.toMetricSpace _
+    { Manifold.WithCarnotCaratheodory.instPseudoEMetricSpace (I := 𝓘(ℝ, ModelSpace n))
+        (M := QuaternionicHeisenberg n) (D := horizontalDistribution) with
+      eq_of_edist_eq_zero := fun h ↦
+        WithSubRiemannianMetric.ext
+          (subRiemannianEDist_eq_zero_iff.mp (by rw [subRiemannianEDist_def]; exact h)) }
+    (fun x y ↦ by
+      have hne := subRiemannianEDist_ne_top x.ofSubRiemannian y.ofSubRiemannian
+      rwa [subRiemannianEDist_def] at hne)
 
 theorem dist_withSubRiemannianMetric_def {n : ℕ} [NeZero n]
     (x y : WithSubRiemannianMetric n) :
     dist x y = subRiemannianDist x.ofSubRiemannian y.ofSubRiemannian := by
-  rfl
+  rw [dist_edist, subRiemannianDist_def]
+  exact congrArg ENNReal.toReal (subRiemannianEDist_def _ _).symm
 
 @[simp, grind =]
 theorem edist_withSubRiemannianMetric_eq {n : ℕ} [NeZero n]
@@ -1248,7 +1273,7 @@ theorem biLipschitzWith_withSubRiemannianMetric {n : ℕ} [NeZero n] :
 
 /-- Coordinate homeomorphism identifying `WithSubRiemannianMetric n` with `QuaternionicHeisenberg n`
 (`n ≥ 1`). -/
-noncomputable def withSubRiemannianMetricHomeomorph {n : ℕ} [NeZero n] :
+@[expose] noncomputable def withSubRiemannianMetricHomeomorph {n : ℕ} [NeZero n] :
     WithSubRiemannianMetric n ≃ₜ QuaternionicHeisenberg n where
   toEquiv := WithSubRiemannianMetric.equiv n
   continuous_toFun := biLipschitzWith_withSubRiemannianMetric.continuous
@@ -1281,33 +1306,8 @@ instance instProperSpaceWithSubRiemannianMetric {n : ℕ} [NeZero n] :
 
 /-- `WithSubRiemannianMetric n` is a `TauCeti.IsLengthSpace` (`n ≥ 1`). -/
 instance instIsLengthSpaceWithSubRiemannianMetric {n : ℕ} [NeZero n] :
-    TauCeti.IsLengthSpace (WithSubRiemannianMetric n) := by
-  refine TauCeti.IsLengthSpace.of_exists_eVariationOn_lt fun x y c hc ↦ ?_
-  rw [edist_withSubRiemannianMetric_eq, subRiemannianEDist_def] at hc
-  let e :
-      Manifold.WithCarnotCaratheodory 𝓘(ℝ, ModelSpace n)
-          (QuaternionicHeisenberg n) horizontalDistribution →
-        WithSubRiemannianMetric n :=
-    fun z ↦ WithSubRiemannianMetric.toSubRiemannian z.ofCC
-  have he_isom : Isometry e := fun u v ↦ by
-    rw [edist_withSubRiemannianMetric_eq, Manifold.WithCarnotCaratheodory.edist_eq,
-      subRiemannianEDist_def]
-  obtain ⟨r, hxy_r, hr_c⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hc
-  obtain ⟨γ, h0, h1, hγ, hhor, hlen⟩ := Manifold.exists_lt_of_carnotCaratheodoryEDist_lt hxy_r
-  let γ_cc : ℝ →
-      Manifold.WithCarnotCaratheodory 𝓘(ℝ, ModelSpace n)
-        (QuaternionicHeisenberg n) horizontalDistribution :=
-    fun t ↦ Manifold.WithCarnotCaratheodory.toCC (γ t)
-  have hcont_cc : ContinuousOn γ_cc (Icc 0 1) :=
-    Manifold.WithCarnotCaratheodory.continuousOn_toCC_comp_of_pathELength_ne_top hγ hhor
-      (hlen.trans_le le_top).ne_top
-  refine ⟨e ∘ γ_cc, ⟨he_isom.continuous.comp_continuousOn hcont_cc,
-    by simp [e, γ_cc, h0], by simp [e, γ_cc, h1]⟩, ?_⟩
-  have hvar : eVariationOn (e ∘ γ_cc) (Icc 0 1) ≤ eVariationOn γ_cc (Icc 0 1) := by
-    simpa using he_isom.lipschitzWith.lipschitzOnWith.comp_eVariationOn_le
-      (mapsTo_univ γ_cc (Icc 0 1))
-  exact (hvar.trans (Manifold.eVariationOn_le_pathELength_of_isHorizontalCurveOn hγ hhor)).trans_lt
-    (hlen.trans hr_c)
+    TauCeti.IsLengthSpace (WithSubRiemannianMetric n) :=
+  ⟨fun x y ↦ Manifold.WithCarnotCaratheodory.instIsLengthSpace.edist_eq_iInf x y⟩
 
 /-- **Sub-Riemannian Hopf–Rinow geodesicity** of `WithSubRiemannianMetric n` (`n ≥ 1`): every
 pair of points is joined by a shortest horizontal-length geodesic segment. -/

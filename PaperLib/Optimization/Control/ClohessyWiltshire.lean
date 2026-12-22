@@ -61,6 +61,11 @@ together with the continuous electric-thrust zero-order-hold (ZOH) discretizatio
   `Dynamics.witness_not_injective_cwControlMat_two_pi`,
   `Dynamics.witness_not_injective_cwControlMat_zero`,
   `Dynamics.witness_cw_sampled_data_trajectory`.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,119 +82,119 @@ section Blocks
 for orbital rate $\gamma$ and elapsed time $t$. -/
 noncomputable def cwPhiRR (γ t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then 4 - 3 * Real.cos (γ * t)
-    else if i.1 = 1 ∧ j.1 = 0 then 6 * (Real.sin (γ * t) - γ * t)
-    else if i.1 = 1 ∧ j.1 = 1 then 1
-    else if i.1 = 2 ∧ j.1 = 2 then Real.cos (γ * t)
+    if i.val = 0 ∧ j.val = 0 then 4 - 3 * Real.cos (γ * t)
+    else if i.val = 1 ∧ j.val = 0 then 6 * (Real.sin (γ * t) - γ * t)
+    else if i.val = 1 ∧ j.val = 1 then 1
+    else if i.val = 2 ∧ j.val = 2 then Real.cos (γ * t)
     else 0
 
 /-- Definitional characterization of `Dynamics.cwPhiRR`. -/
 theorem cwPhiRR_def (γ t : ℝ) :
     cwPhiRR γ t = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 0 then 4 - 3 * Real.cos (γ * t)
-      else if i.1 = 1 ∧ j.1 = 0 then 6 * (Real.sin (γ * t) - γ * t)
-      else if i.1 = 1 ∧ j.1 = 1 then 1
-      else if i.1 = 2 ∧ j.1 = 2 then Real.cos (γ * t)
+      if i.val = 0 ∧ j.val = 0 then 4 - 3 * Real.cos (γ * t)
+      else if i.val = 1 ∧ j.val = 0 then 6 * (Real.sin (γ * t) - γ * t)
+      else if i.val = 1 ∧ j.val = 1 then 1
+      else if i.val = 2 ∧ j.val = 2 then Real.cos (γ * t)
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwPhiRR`. -/
 @[simp, grind =]
 lemma cwPhiRR_apply (γ t : ℝ) (i j : Fin 3) :
     cwPhiRR γ t i j =
-      if i.1 = 0 ∧ j.1 = 0 then 4 - 3 * Real.cos (γ * t)
-      else if i.1 = 1 ∧ j.1 = 0 then 6 * (Real.sin (γ * t) - γ * t)
-      else if i.1 = 1 ∧ j.1 = 1 then 1
-      else if i.1 = 2 ∧ j.1 = 2 then Real.cos (γ * t)
+      if i.val = 0 ∧ j.val = 0 then 4 - 3 * Real.cos (γ * t)
+      else if i.val = 1 ∧ j.val = 0 then 6 * (Real.sin (γ * t) - γ * t)
+      else if i.val = 1 ∧ j.val = 1 then 1
+      else if i.val = 2 ∧ j.val = 2 then Real.cos (γ * t)
       else 0 := rfl
 
 /-- Velocity-to-position $3 \times 3$ Clohessy–Wiltshire transition block $\Phi_{rv}(\gamma, t)$
 for nonzero orbital rate $\gamma$ and elapsed time $t$. -/
 noncomputable def cwPhiRV (γ t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then Real.sin (γ * t) / γ
-    else if i.1 = 0 ∧ j.1 = 1 then 2 * (1 - Real.cos (γ * t)) / γ
-    else if i.1 = 1 ∧ j.1 = 0 then 2 * (Real.cos (γ * t) - 1) / γ
-    else if i.1 = 1 ∧ j.1 = 1 then (4 * Real.sin (γ * t) - 3 * (γ * t)) / γ
-    else if i.1 = 2 ∧ j.1 = 2 then Real.sin (γ * t) / γ
+    if i.val = 0 ∧ j.val = 0 then Real.sin (γ * t) / γ
+    else if i.val = 0 ∧ j.val = 1 then 2 * (1 - Real.cos (γ * t)) / γ
+    else if i.val = 1 ∧ j.val = 0 then 2 * (Real.cos (γ * t) - 1) / γ
+    else if i.val = 1 ∧ j.val = 1 then (4 * Real.sin (γ * t) - 3 * (γ * t)) / γ
+    else if i.val = 2 ∧ j.val = 2 then Real.sin (γ * t) / γ
     else 0
 
 /-- Definitional characterization of `Dynamics.cwPhiRV`. -/
 theorem cwPhiRV_def (γ t : ℝ) :
     cwPhiRV γ t = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 0 then Real.sin (γ * t) / γ
-      else if i.1 = 0 ∧ j.1 = 1 then 2 * (1 - Real.cos (γ * t)) / γ
-      else if i.1 = 1 ∧ j.1 = 0 then 2 * (Real.cos (γ * t) - 1) / γ
-      else if i.1 = 1 ∧ j.1 = 1 then (4 * Real.sin (γ * t) - 3 * (γ * t)) / γ
-      else if i.1 = 2 ∧ j.1 = 2 then Real.sin (γ * t) / γ
+      if i.val = 0 ∧ j.val = 0 then Real.sin (γ * t) / γ
+      else if i.val = 0 ∧ j.val = 1 then 2 * (1 - Real.cos (γ * t)) / γ
+      else if i.val = 1 ∧ j.val = 0 then 2 * (Real.cos (γ * t) - 1) / γ
+      else if i.val = 1 ∧ j.val = 1 then (4 * Real.sin (γ * t) - 3 * (γ * t)) / γ
+      else if i.val = 2 ∧ j.val = 2 then Real.sin (γ * t) / γ
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwPhiRV`. -/
 @[simp, grind =]
 lemma cwPhiRV_apply (γ t : ℝ) (i j : Fin 3) :
     cwPhiRV γ t i j =
-      if i.1 = 0 ∧ j.1 = 0 then Real.sin (γ * t) / γ
-      else if i.1 = 0 ∧ j.1 = 1 then 2 * (1 - Real.cos (γ * t)) / γ
-      else if i.1 = 1 ∧ j.1 = 0 then 2 * (Real.cos (γ * t) - 1) / γ
-      else if i.1 = 1 ∧ j.1 = 1 then (4 * Real.sin (γ * t) - 3 * (γ * t)) / γ
-      else if i.1 = 2 ∧ j.1 = 2 then Real.sin (γ * t) / γ
+      if i.val = 0 ∧ j.val = 0 then Real.sin (γ * t) / γ
+      else if i.val = 0 ∧ j.val = 1 then 2 * (1 - Real.cos (γ * t)) / γ
+      else if i.val = 1 ∧ j.val = 0 then 2 * (Real.cos (γ * t) - 1) / γ
+      else if i.val = 1 ∧ j.val = 1 then (4 * Real.sin (γ * t) - 3 * (γ * t)) / γ
+      else if i.val = 2 ∧ j.val = 2 then Real.sin (γ * t) / γ
       else 0 := rfl
 
 /-- Position-to-velocity $3 \times 3$ Clohessy–Wiltshire transition block $\Phi_{vr}(\gamma, t)$
 for orbital rate $\gamma$ and elapsed time $t$. -/
 noncomputable def cwPhiVR (γ t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then 3 * γ * Real.sin (γ * t)
-    else if i.1 = 1 ∧ j.1 = 0 then 6 * γ * (Real.cos (γ * t) - 1)
-    else if i.1 = 2 ∧ j.1 = 2 then -(γ * Real.sin (γ * t))
+    if i.val = 0 ∧ j.val = 0 then 3 * γ * Real.sin (γ * t)
+    else if i.val = 1 ∧ j.val = 0 then 6 * γ * (Real.cos (γ * t) - 1)
+    else if i.val = 2 ∧ j.val = 2 then -(γ * Real.sin (γ * t))
     else 0
 
 /-- Definitional characterization of `Dynamics.cwPhiVR`. -/
 theorem cwPhiVR_def (γ t : ℝ) :
     cwPhiVR γ t = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 0 then 3 * γ * Real.sin (γ * t)
-      else if i.1 = 1 ∧ j.1 = 0 then 6 * γ * (Real.cos (γ * t) - 1)
-      else if i.1 = 2 ∧ j.1 = 2 then -(γ * Real.sin (γ * t))
+      if i.val = 0 ∧ j.val = 0 then 3 * γ * Real.sin (γ * t)
+      else if i.val = 1 ∧ j.val = 0 then 6 * γ * (Real.cos (γ * t) - 1)
+      else if i.val = 2 ∧ j.val = 2 then -(γ * Real.sin (γ * t))
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwPhiVR`. -/
 @[simp, grind =]
 lemma cwPhiVR_apply (γ t : ℝ) (i j : Fin 3) :
     cwPhiVR γ t i j =
-      if i.1 = 0 ∧ j.1 = 0 then 3 * γ * Real.sin (γ * t)
-      else if i.1 = 1 ∧ j.1 = 0 then 6 * γ * (Real.cos (γ * t) - 1)
-      else if i.1 = 2 ∧ j.1 = 2 then -(γ * Real.sin (γ * t))
+      if i.val = 0 ∧ j.val = 0 then 3 * γ * Real.sin (γ * t)
+      else if i.val = 1 ∧ j.val = 0 then 6 * γ * (Real.cos (γ * t) - 1)
+      else if i.val = 2 ∧ j.val = 2 then -(γ * Real.sin (γ * t))
       else 0 := rfl
 
 /-- Velocity-to-velocity $3 \times 3$ Clohessy–Wiltshire transition block $\Phi_{vv}(\gamma, t)$
 for orbital rate $\gamma$ and elapsed time $t$. -/
 noncomputable def cwPhiVV (γ t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then Real.cos (γ * t)
-    else if i.1 = 0 ∧ j.1 = 1 then 2 * Real.sin (γ * t)
-    else if i.1 = 1 ∧ j.1 = 0 then -(2 * Real.sin (γ * t))
-    else if i.1 = 1 ∧ j.1 = 1 then 4 * Real.cos (γ * t) - 3
-    else if i.1 = 2 ∧ j.1 = 2 then Real.cos (γ * t)
+    if i.val = 0 ∧ j.val = 0 then Real.cos (γ * t)
+    else if i.val = 0 ∧ j.val = 1 then 2 * Real.sin (γ * t)
+    else if i.val = 1 ∧ j.val = 0 then -(2 * Real.sin (γ * t))
+    else if i.val = 1 ∧ j.val = 1 then 4 * Real.cos (γ * t) - 3
+    else if i.val = 2 ∧ j.val = 2 then Real.cos (γ * t)
     else 0
 
 /-- Definitional characterization of `Dynamics.cwPhiVV`. -/
 theorem cwPhiVV_def (γ t : ℝ) :
     cwPhiVV γ t = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 0 then Real.cos (γ * t)
-      else if i.1 = 0 ∧ j.1 = 1 then 2 * Real.sin (γ * t)
-      else if i.1 = 1 ∧ j.1 = 0 then -(2 * Real.sin (γ * t))
-      else if i.1 = 1 ∧ j.1 = 1 then 4 * Real.cos (γ * t) - 3
-      else if i.1 = 2 ∧ j.1 = 2 then Real.cos (γ * t)
+      if i.val = 0 ∧ j.val = 0 then Real.cos (γ * t)
+      else if i.val = 0 ∧ j.val = 1 then 2 * Real.sin (γ * t)
+      else if i.val = 1 ∧ j.val = 0 then -(2 * Real.sin (γ * t))
+      else if i.val = 1 ∧ j.val = 1 then 4 * Real.cos (γ * t) - 3
+      else if i.val = 2 ∧ j.val = 2 then Real.cos (γ * t)
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwPhiVV`. -/
 @[simp, grind =]
 lemma cwPhiVV_apply (γ t : ℝ) (i j : Fin 3) :
     cwPhiVV γ t i j =
-      if i.1 = 0 ∧ j.1 = 0 then Real.cos (γ * t)
-      else if i.1 = 0 ∧ j.1 = 1 then 2 * Real.sin (γ * t)
-      else if i.1 = 1 ∧ j.1 = 0 then -(2 * Real.sin (γ * t))
-      else if i.1 = 1 ∧ j.1 = 1 then 4 * Real.cos (γ * t) - 3
-      else if i.1 = 2 ∧ j.1 = 2 then Real.cos (γ * t)
+      if i.val = 0 ∧ j.val = 0 then Real.cos (γ * t)
+      else if i.val = 0 ∧ j.val = 1 then 2 * Real.sin (γ * t)
+      else if i.val = 1 ∧ j.val = 0 then -(2 * Real.sin (γ * t))
+      else if i.val = 1 ∧ j.val = 1 then 4 * Real.cos (γ * t) - 3
+      else if i.val = 2 ∧ j.val = 2 then Real.cos (γ * t)
       else 0 := rfl
 
 /-- At elapsed time $0$, `Dynamics.cwPhiRR` is the $3 \times 3$ identity matrix. -/
@@ -220,45 +225,45 @@ lemma cwPhiVV_zero (γ : ℝ) : cwPhiVV γ 0 = 1 := by
 $\Phi_{\mathrm{CW}}(\gamma, t)$ assembled from `cwPhiRR`, `cwPhiRV`, `cwPhiVR`, `cwPhiVV`. -/
 noncomputable def cwSTM (γ t : ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
   Matrix.of fun i j ↦
-    if hi : i.1 < 3 then
-      if hj : j.1 < 3 then
-        cwPhiRR γ t ⟨i.1, hi⟩ ⟨j.1, hj⟩
+    if hi : i.val < 3 then
+      if hj : j.val < 3 then
+        cwPhiRR γ t ⟨i.val, hi⟩ ⟨j.val, hj⟩
       else
-        cwPhiRV γ t ⟨i.1, hi⟩ ⟨j.1 - 3, by omega⟩
+        cwPhiRV γ t ⟨i.val, hi⟩ ⟨j.val - 3, by omega⟩
     else
-      if hj : j.1 < 3 then
-        cwPhiVR γ t ⟨i.1 - 3, by omega⟩ ⟨j.1, hj⟩
+      if hj : j.val < 3 then
+        cwPhiVR γ t ⟨i.val - 3, by omega⟩ ⟨j.val, hj⟩
       else
-        cwPhiVV γ t ⟨i.1 - 3, by omega⟩ ⟨j.1 - 3, by omega⟩
+        cwPhiVV γ t ⟨i.val - 3, by omega⟩ ⟨j.val - 3, by omega⟩
 
 /-- Definitional characterization of `Dynamics.cwSTM`. -/
 theorem cwSTM_def (γ t : ℝ) :
     cwSTM γ t = Matrix.of fun i j ↦
-      if hi : i.1 < 3 then
-        if hj : j.1 < 3 then
-          cwPhiRR γ t ⟨i.1, hi⟩ ⟨j.1, hj⟩
+      if hi : i.val < 3 then
+        if hj : j.val < 3 then
+          cwPhiRR γ t ⟨i.val, hi⟩ ⟨j.val, hj⟩
         else
-          cwPhiRV γ t ⟨i.1, hi⟩ ⟨j.1 - 3, by omega⟩
+          cwPhiRV γ t ⟨i.val, hi⟩ ⟨j.val - 3, by omega⟩
       else
-        if hj : j.1 < 3 then
-          cwPhiVR γ t ⟨i.1 - 3, by omega⟩ ⟨j.1, hj⟩
+        if hj : j.val < 3 then
+          cwPhiVR γ t ⟨i.val - 3, by omega⟩ ⟨j.val, hj⟩
         else
-          cwPhiVV γ t ⟨i.1 - 3, by omega⟩ ⟨j.1 - 3, by omega⟩ := rfl
+          cwPhiVV γ t ⟨i.val - 3, by omega⟩ ⟨j.val - 3, by omega⟩ := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwSTM`. -/
 @[simp, grind =]
 lemma cwSTM_apply (γ t : ℝ) (i j : Fin 6) :
     cwSTM γ t i j =
-      if hi : i.1 < 3 then
-        if hj : j.1 < 3 then
-          cwPhiRR γ t ⟨i.1, hi⟩ ⟨j.1, hj⟩
+      if hi : i.val < 3 then
+        if hj : j.val < 3 then
+          cwPhiRR γ t ⟨i.val, hi⟩ ⟨j.val, hj⟩
         else
-          cwPhiRV γ t ⟨i.1, hi⟩ ⟨j.1 - 3, by omega⟩
+          cwPhiRV γ t ⟨i.val, hi⟩ ⟨j.val - 3, by omega⟩
       else
-        if hj : j.1 < 3 then
-          cwPhiVR γ t ⟨i.1 - 3, by omega⟩ ⟨j.1, hj⟩
+        if hj : j.val < 3 then
+          cwPhiVR γ t ⟨i.val - 3, by omega⟩ ⟨j.val, hj⟩
         else
-          cwPhiVV γ t ⟨i.1 - 3, by omega⟩ ⟨j.1 - 3, by omega⟩ := rfl
+          cwPhiVV γ t ⟨i.val - 3, by omega⟩ ⟨j.val - 3, by omega⟩ := rfl
 
 /-- Top-left $3 \times 3$ block of `Dynamics.cwSTM` equals `Dynamics.cwPhiRR`. -/
 lemma cwSTM_castAdd_castAdd (γ t : ℝ) (i j : Fin 3) :
@@ -300,38 +305,38 @@ $\ddot{x} = 3\gamma^2 x + 2\gamma \dot{y}$, $\ddot{y} = -2\gamma \dot{x}$,
 $\ddot{z} = -\gamma^2 z$. -/
 def cwGenerator (γ : ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 3 then 1
-    else if i.1 = 1 ∧ j.1 = 4 then 1
-    else if i.1 = 2 ∧ j.1 = 5 then 1
-    else if i.1 = 3 ∧ j.1 = 0 then 3 * γ ^ 2
-    else if i.1 = 3 ∧ j.1 = 4 then 2 * γ
-    else if i.1 = 4 ∧ j.1 = 3 then -(2 * γ)
-    else if i.1 = 5 ∧ j.1 = 2 then -(γ ^ 2)
+    if i.val = 0 ∧ j.val = 3 then 1
+    else if i.val = 1 ∧ j.val = 4 then 1
+    else if i.val = 2 ∧ j.val = 5 then 1
+    else if i.val = 3 ∧ j.val = 0 then 3 * γ ^ 2
+    else if i.val = 3 ∧ j.val = 4 then 2 * γ
+    else if i.val = 4 ∧ j.val = 3 then -(2 * γ)
+    else if i.val = 5 ∧ j.val = 2 then -(γ ^ 2)
     else 0
 
 /-- Definitional characterization of `Dynamics.cwGenerator`. -/
 theorem cwGenerator_def (γ : ℝ) :
     cwGenerator γ = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 3 then 1
-      else if i.1 = 1 ∧ j.1 = 4 then 1
-      else if i.1 = 2 ∧ j.1 = 5 then 1
-      else if i.1 = 3 ∧ j.1 = 0 then 3 * γ ^ 2
-      else if i.1 = 3 ∧ j.1 = 4 then 2 * γ
-      else if i.1 = 4 ∧ j.1 = 3 then -(2 * γ)
-      else if i.1 = 5 ∧ j.1 = 2 then -(γ ^ 2)
+      if i.val = 0 ∧ j.val = 3 then 1
+      else if i.val = 1 ∧ j.val = 4 then 1
+      else if i.val = 2 ∧ j.val = 5 then 1
+      else if i.val = 3 ∧ j.val = 0 then 3 * γ ^ 2
+      else if i.val = 3 ∧ j.val = 4 then 2 * γ
+      else if i.val = 4 ∧ j.val = 3 then -(2 * γ)
+      else if i.val = 5 ∧ j.val = 2 then -(γ ^ 2)
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwGenerator`. -/
 @[simp, grind =]
 lemma cwGenerator_apply (γ : ℝ) (i j : Fin 6) :
     cwGenerator γ i j =
-      if i.1 = 0 ∧ j.1 = 3 then 1
-      else if i.1 = 1 ∧ j.1 = 4 then 1
-      else if i.1 = 2 ∧ j.1 = 5 then 1
-      else if i.1 = 3 ∧ j.1 = 0 then 3 * γ ^ 2
-      else if i.1 = 3 ∧ j.1 = 4 then 2 * γ
-      else if i.1 = 4 ∧ j.1 = 3 then -(2 * γ)
-      else if i.1 = 5 ∧ j.1 = 2 then -(γ ^ 2)
+      if i.val = 0 ∧ j.val = 3 then 1
+      else if i.val = 1 ∧ j.val = 4 then 1
+      else if i.val = 2 ∧ j.val = 5 then 1
+      else if i.val = 3 ∧ j.val = 0 then 3 * γ ^ 2
+      else if i.val = 3 ∧ j.val = 4 then 2 * γ
+      else if i.val = 4 ∧ j.val = 3 then -(2 * γ)
+      else if i.val = 5 ∧ j.val = 2 then -(γ ^ 2)
       else 0 := rfl
 
 /-- The Hill generator `Dynamics.cwGenerator` is traceless (reflecting volume preservation of
@@ -371,21 +376,21 @@ lemma cwPropagator_self (γ t : ℝ) : cwPropagator γ t t = 1 := by
 
 private lemma cwGenerator_mul_apply (γ : ℝ) (M : Matrix (Fin 6) (Fin 6) ℝ) (i j : Fin 6) :
     (cwGenerator γ * M) i j =
-      if i.1 = 0 then M 3 j
-      else if i.1 = 1 then M 4 j
-      else if i.1 = 2 then M 5 j
-      else if i.1 = 3 then 3 * γ ^ 2 * M 0 j + 2 * γ * M 4 j
-      else if i.1 = 4 then -(2 * γ) * M 3 j
+      if i.val = 0 then M 3 j
+      else if i.val = 1 then M 4 j
+      else if i.val = 2 then M 5 j
+      else if i.val = 3 then 3 * γ ^ 2 * M 0 j + 2 * γ * M 4 j
+      else if i.val = 4 then -(2 * γ) * M 3 j
       else -(γ ^ 2) * M 2 j := by
   fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_six, cwGenerator_apply]
 
 private lemma mul_cwGenerator_apply (γ : ℝ) (M : Matrix (Fin 6) (Fin 6) ℝ) (i j : Fin 6) :
     (M * cwGenerator γ) i j =
-      if j.1 = 0 then 3 * γ ^ 2 * M i 3
-      else if j.1 = 1 then 0
-      else if j.1 = 2 then -(γ ^ 2) * M i 5
-      else if j.1 = 3 then M i 0 - 2 * γ * M i 4
-      else if j.1 = 4 then M i 1 + 2 * γ * M i 3
+      if j.val = 0 then 3 * γ ^ 2 * M i 3
+      else if j.val = 1 then 0
+      else if j.val = 2 then -(γ ^ 2) * M i 5
+      else if j.val = 3 then M i 0 - 2 * γ * M i 4
+      else if j.val = 4 then M i 1 + 2 * γ * M i 3
       else M i 2 := by
   fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_six, cwGenerator_apply] <;> ring
 
@@ -567,15 +572,15 @@ theorem cwSTM_inv {γ : ℝ} (hγ : γ ≠ 0) (t : ℝ) :
   Matrix.inv_eq_left_inv (cwSTM_neg_mul hγ t)
 
 private def cwDetToFun (x : Fin 3 ⊕ Fin 3) : Fin 6 :=
-  Sum.elim (fun i ↦ if i.1 = 0 then 0 else if i.1 = 1 then 3 else 4)
-    (fun j ↦ if j.1 = 0 then 1 else if j.1 = 1 then 2 else 5) x
+  Sum.elim (fun i ↦ if i.val = 0 then 0 else if i.val = 1 then 3 else 4)
+    (fun j ↦ if j.val = 0 then 1 else if j.val = 1 then 2 else 5) x
 
 private def cwDetInvFun (k : Fin 6) : Fin 3 ⊕ Fin 3 :=
-  if k.1 = 0 then Sum.inl 0
-  else if k.1 = 1 then Sum.inr 0
-  else if k.1 = 2 then Sum.inr 1
-  else if k.1 = 3 then Sum.inl 1
-  else if k.1 = 4 then Sum.inl 2
+  if k.val = 0 then Sum.inl 0
+  else if k.val = 1 then Sum.inr 0
+  else if k.val = 2 then Sum.inr 1
+  else if k.val = 3 then Sum.inl 1
+  else if k.val = 4 then Sum.inl 2
   else Sum.inr 2
 
 /-- Reindexing equivalence `Fin 3 ⊕ Fin 3 ≃ Fin 6` separating the coupled $(x, \dot{x}, \dot{y})$
@@ -641,16 +646,16 @@ section ControlDiscretization
 /-- Continuous electric-thrust input matrix $B_{\mathrm{in}}(m_s) =
 \begin{bmatrix} 0_3 \\ I_3 / m_s \end{bmatrix}$ for spacecraft mass $m_s$. -/
 noncomputable def cwThrustInputMat (m_s : ℝ) : Matrix (Fin 6) (Fin 3) ℝ :=
-  Matrix.of fun i j ↦ if i.1 = j.1 + 3 then m_s⁻¹ else 0
+  Matrix.of fun i j ↦ if i.val = j.val + 3 then m_s⁻¹ else 0
 
 /-- Definitional characterization of `Dynamics.cwThrustInputMat`. -/
 theorem cwThrustInputMat_def (m_s : ℝ) :
-    cwThrustInputMat m_s = Matrix.of fun i j ↦ if i.1 = j.1 + 3 then m_s⁻¹ else 0 := rfl
+    cwThrustInputMat m_s = Matrix.of fun i j ↦ if i.val = j.val + 3 then m_s⁻¹ else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwThrustInputMat`. -/
 @[simp, grind =]
 lemma cwThrustInputMat_apply (m_s : ℝ) (i : Fin 6) (j : Fin 3) :
-    cwThrustInputMat m_s i j = if i.1 = j.1 + 3 then m_s⁻¹ else 0 := rfl
+    cwThrustInputMat m_s i j = if i.val = j.val + 3 then m_s⁻¹ else 0 := rfl
 
 /-- Multiplying `Dynamics.cwSTM` on the right by `Dynamics.cwThrustInputMat` selects the
 velocity-input columns scaled by $m_s^{-1}$. -/
@@ -692,50 +697,50 @@ theorem cwControlMat_zero (γ m_s : ℝ) : cwControlMat γ m_s 0 = 0 := by
 matrix for nonzero orbital rate $\gamma$. -/
 noncomputable def cwControlClosedForm (γ m_s Δt : ℝ) : Matrix (Fin 6) (Fin 3) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 ∧ j.1 = 0 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
-    else if i.1 = 0 ∧ j.1 = 1 then 2 * (γ * Δt - Real.sin (γ * Δt)) / (m_s * γ ^ 2)
-    else if i.1 = 1 ∧ j.1 = 0 then 2 * (Real.sin (γ * Δt) - γ * Δt) / (m_s * γ ^ 2)
-    else if i.1 = 1 ∧ j.1 = 1 then
+    if i.val = 0 ∧ j.val = 0 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
+    else if i.val = 0 ∧ j.val = 1 then 2 * (γ * Δt - Real.sin (γ * Δt)) / (m_s * γ ^ 2)
+    else if i.val = 1 ∧ j.val = 0 then 2 * (Real.sin (γ * Δt) - γ * Δt) / (m_s * γ ^ 2)
+    else if i.val = 1 ∧ j.val = 1 then
       (8 * (1 - Real.cos (γ * Δt)) - 3 * (γ * Δt) ^ 2) / (2 * m_s * γ ^ 2)
-    else if i.1 = 2 ∧ j.1 = 2 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
-    else if i.1 = 3 ∧ j.1 = 0 then Real.sin (γ * Δt) / (m_s * γ)
-    else if i.1 = 3 ∧ j.1 = 1 then 2 * (1 - Real.cos (γ * Δt)) / (m_s * γ)
-    else if i.1 = 4 ∧ j.1 = 0 then 2 * (Real.cos (γ * Δt) - 1) / (m_s * γ)
-    else if i.1 = 4 ∧ j.1 = 1 then (4 * Real.sin (γ * Δt) - 3 * (γ * Δt)) / (m_s * γ)
-    else if i.1 = 5 ∧ j.1 = 2 then Real.sin (γ * Δt) / (m_s * γ)
+    else if i.val = 2 ∧ j.val = 2 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
+    else if i.val = 3 ∧ j.val = 0 then Real.sin (γ * Δt) / (m_s * γ)
+    else if i.val = 3 ∧ j.val = 1 then 2 * (1 - Real.cos (γ * Δt)) / (m_s * γ)
+    else if i.val = 4 ∧ j.val = 0 then 2 * (Real.cos (γ * Δt) - 1) / (m_s * γ)
+    else if i.val = 4 ∧ j.val = 1 then (4 * Real.sin (γ * Δt) - 3 * (γ * Δt)) / (m_s * γ)
+    else if i.val = 5 ∧ j.val = 2 then Real.sin (γ * Δt) / (m_s * γ)
     else 0
 
 /-- Definitional characterization of `Dynamics.cwControlClosedForm`. -/
 theorem cwControlClosedForm_def (γ m_s Δt : ℝ) :
     cwControlClosedForm γ m_s Δt = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 0 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
-      else if i.1 = 0 ∧ j.1 = 1 then 2 * (γ * Δt - Real.sin (γ * Δt)) / (m_s * γ ^ 2)
-      else if i.1 = 1 ∧ j.1 = 0 then 2 * (Real.sin (γ * Δt) - γ * Δt) / (m_s * γ ^ 2)
-      else if i.1 = 1 ∧ j.1 = 1 then
+      if i.val = 0 ∧ j.val = 0 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
+      else if i.val = 0 ∧ j.val = 1 then 2 * (γ * Δt - Real.sin (γ * Δt)) / (m_s * γ ^ 2)
+      else if i.val = 1 ∧ j.val = 0 then 2 * (Real.sin (γ * Δt) - γ * Δt) / (m_s * γ ^ 2)
+      else if i.val = 1 ∧ j.val = 1 then
         (8 * (1 - Real.cos (γ * Δt)) - 3 * (γ * Δt) ^ 2) / (2 * m_s * γ ^ 2)
-      else if i.1 = 2 ∧ j.1 = 2 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
-      else if i.1 = 3 ∧ j.1 = 0 then Real.sin (γ * Δt) / (m_s * γ)
-      else if i.1 = 3 ∧ j.1 = 1 then 2 * (1 - Real.cos (γ * Δt)) / (m_s * γ)
-      else if i.1 = 4 ∧ j.1 = 0 then 2 * (Real.cos (γ * Δt) - 1) / (m_s * γ)
-      else if i.1 = 4 ∧ j.1 = 1 then (4 * Real.sin (γ * Δt) - 3 * (γ * Δt)) / (m_s * γ)
-      else if i.1 = 5 ∧ j.1 = 2 then Real.sin (γ * Δt) / (m_s * γ)
+      else if i.val = 2 ∧ j.val = 2 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
+      else if i.val = 3 ∧ j.val = 0 then Real.sin (γ * Δt) / (m_s * γ)
+      else if i.val = 3 ∧ j.val = 1 then 2 * (1 - Real.cos (γ * Δt)) / (m_s * γ)
+      else if i.val = 4 ∧ j.val = 0 then 2 * (Real.cos (γ * Δt) - 1) / (m_s * γ)
+      else if i.val = 4 ∧ j.val = 1 then (4 * Real.sin (γ * Δt) - 3 * (γ * Δt)) / (m_s * γ)
+      else if i.val = 5 ∧ j.val = 2 then Real.sin (γ * Δt) / (m_s * γ)
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.cwControlClosedForm`. -/
 @[simp, grind =]
 lemma cwControlClosedForm_apply (γ m_s Δt : ℝ) (i : Fin 6) (j : Fin 3) :
     cwControlClosedForm γ m_s Δt i j =
-      if i.1 = 0 ∧ j.1 = 0 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
-      else if i.1 = 0 ∧ j.1 = 1 then 2 * (γ * Δt - Real.sin (γ * Δt)) / (m_s * γ ^ 2)
-      else if i.1 = 1 ∧ j.1 = 0 then 2 * (Real.sin (γ * Δt) - γ * Δt) / (m_s * γ ^ 2)
-      else if i.1 = 1 ∧ j.1 = 1 then
+      if i.val = 0 ∧ j.val = 0 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
+      else if i.val = 0 ∧ j.val = 1 then 2 * (γ * Δt - Real.sin (γ * Δt)) / (m_s * γ ^ 2)
+      else if i.val = 1 ∧ j.val = 0 then 2 * (Real.sin (γ * Δt) - γ * Δt) / (m_s * γ ^ 2)
+      else if i.val = 1 ∧ j.val = 1 then
         (8 * (1 - Real.cos (γ * Δt)) - 3 * (γ * Δt) ^ 2) / (2 * m_s * γ ^ 2)
-      else if i.1 = 2 ∧ j.1 = 2 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
-      else if i.1 = 3 ∧ j.1 = 0 then Real.sin (γ * Δt) / (m_s * γ)
-      else if i.1 = 3 ∧ j.1 = 1 then 2 * (1 - Real.cos (γ * Δt)) / (m_s * γ)
-      else if i.1 = 4 ∧ j.1 = 0 then 2 * (Real.cos (γ * Δt) - 1) / (m_s * γ)
-      else if i.1 = 4 ∧ j.1 = 1 then (4 * Real.sin (γ * Δt) - 3 * (γ * Δt)) / (m_s * γ)
-      else if i.1 = 5 ∧ j.1 = 2 then Real.sin (γ * Δt) / (m_s * γ)
+      else if i.val = 2 ∧ j.val = 2 then (1 - Real.cos (γ * Δt)) / (m_s * γ ^ 2)
+      else if i.val = 3 ∧ j.val = 0 then Real.sin (γ * Δt) / (m_s * γ)
+      else if i.val = 3 ∧ j.val = 1 then 2 * (1 - Real.cos (γ * Δt)) / (m_s * γ)
+      else if i.val = 4 ∧ j.val = 0 then 2 * (Real.cos (γ * Δt) - 1) / (m_s * γ)
+      else if i.val = 4 ∧ j.val = 1 then (4 * Real.sin (γ * Δt) - 3 * (γ * Δt)) / (m_s * γ)
+      else if i.val = 5 ∧ j.val = 2 then Real.sin (γ * Δt) / (m_s * γ)
       else 0 := rfl
 
 private lemma integral_sin_mul {γ : ℝ} (hγ : γ ≠ 0) (Δt : ℝ) :
@@ -864,12 +869,12 @@ theorem cwGenerator_mul_cwControlMat_add {γ : ℝ} (hγ : γ ≠ 0) (m_s Δt : 
   ext i j
   rw [Matrix.add_apply]
   have hmulL : (cwGenerator γ * cwControlClosedForm γ m_s Δt) i j =
-      if i.1 = 0 then cwControlClosedForm γ m_s Δt 3 j
-      else if i.1 = 1 then cwControlClosedForm γ m_s Δt 4 j
-      else if i.1 = 2 then cwControlClosedForm γ m_s Δt 5 j
-      else if i.1 = 3 then 3 * γ ^ 2 * cwControlClosedForm γ m_s Δt 0 j +
+      if i.val = 0 then cwControlClosedForm γ m_s Δt 3 j
+      else if i.val = 1 then cwControlClosedForm γ m_s Δt 4 j
+      else if i.val = 2 then cwControlClosedForm γ m_s Δt 5 j
+      else if i.val = 3 then 3 * γ ^ 2 * cwControlClosedForm γ m_s Δt 0 j +
           2 * γ * cwControlClosedForm γ m_s Δt 4 j
-      else if i.1 = 4 then -(2 * γ) * cwControlClosedForm γ m_s Δt 3 j
+      else if i.val = 4 then -(2 * γ) * cwControlClosedForm γ m_s Δt 3 j
       else -(γ ^ 2) * cwControlClosedForm γ m_s Δt 2 j := by
     fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_six, cwGenerator_apply]
   rw [hmulL, cwSTM_mul_cwThrustInputMat_apply]
@@ -1143,7 +1148,7 @@ $0 < \gamma \Delta t < 2\pi$, $\mathrm{rank}(B_{\mathrm{CW}}(\gamma, m_s, \Delta
 theorem rank_cwControlMat {γ m_s Δt : ℝ} (hm : m_s ≠ 0)
     (hw₀ : 0 < γ * Δt) (hw : γ * Δt < 2 * Real.pi) :
     (cwControlMat γ m_s Δt).rank = 3 := by
-  rw [Matrix.rank,
+  rw [← Matrix.finrank_range_mulVecLin,
     LinearMap.finrank_range_of_inj (cwControlMat_mulVec_injective hm hw₀ hw)]
   simp
 

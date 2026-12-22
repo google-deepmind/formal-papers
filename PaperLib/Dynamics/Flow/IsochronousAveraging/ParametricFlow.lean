@@ -3,8 +3,9 @@ module
 public import PaperLib.Dynamics.Flow.IsochronousAveraging.Volterra
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.ContinuousMap.Local
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Isochronous Averaging: Parametric Picard Flow and First-Order Variational Jets
@@ -45,6 +46,11 @@ spaces:
 - `PaperLib.Dynamics.contDiffOn_one_variationalPropagatorInv_family`: $C^1$ dependence of the
   inverse monodromy operator $\alpha \mapsto \mathcal{M}_{x_0(\alpha)}(T)^{-1}$ along a $C^1$
   family of unperturbed trajectories.
+
+## References
+
+* Clara Cufí-Cabré, Jaume Llibre, *Limit cycles of linear vector fields on $(\mathbb{S}^2)^m
+  \times \mathbb{R}^n$*, arXiv:2207.07006 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,8 +116,8 @@ private lemma isOpen_picardPerturbedDomain {U : Set E} (hU : IsOpen U) {T ε₀ 
     (fun p : (E × ℝ) × C(Icc (0 : ℝ) 1, E) ↦ p.1.2) ⁻¹' Ioo (-ε₀) ε₀
   have hS_ε : IsOpen S_ε := isOpen_Ioo.preimage (continuous_snd.comp continuous_fst)
   let Φ : (E × ℝ) × C(Icc (0 : ℝ) 1, E) → C(Icc (0 : ℝ) 1, E) := fun p ↦
-    ⟨fun s ↦ x₀ ((s : ℝ) * T), hx₀.comp_continuous (continuous_subtype_val.mul continuous_const)
-      fun s ↦ ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩⟩ + p.2
+    ⟨fun s ↦ x₀ ((s : ℝ) * T), hx₀.comp_continuous (continuous_subtypeVal.mul continuous_const)
+      fun s ↦ ⟨mul_nonneg s.property.1 hT, mul_le_of_le_one_left hT s.property.2⟩⟩ + p.2
   have hS_U : IsOpen {p : (E × ℝ) × C(Icc (0 : ℝ) 1, E) | ∀ s : Icc (0 : ℝ) 1, Φ p s ∈ U} := by
     rw [isOpen_iff_mem_nhds]
     intro p hp
@@ -135,17 +141,17 @@ private lemma picardPerturbedResidual_eq_zero_iff {U : Set E} {T ε₀ : ℝ}
           ((projIcc 0 1 zero_le_one r : ℝ) * T,
             x₀ ((projIcc 0 1 zero_le_one r : ℝ) * T) + u (projIcc 0 1 zero_le_one r), p.2) := by
   have hx₀_cm : Continuous fun s : Icc (0 : ℝ) 1 ↦ x₀ ((s : ℝ) * T) :=
-    hx₀.comp_continuous (continuous_subtype_val.mul continuous_const)
-      fun s ↦ ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩
+    hx₀.comp_continuous (continuous_subtypeVal.mul continuous_const)
+      fun s ↦ ⟨mul_nonneg s.property.1 hT, mul_le_of_le_one_left hT s.property.2⟩
   have hinner_cont : Continuous fun s : Icc (0 : ℝ) 1 ↦
       T • symmetrizedPerturbedField F₀ F₁ F₂ ((s : ℝ) * T, x₀ ((s : ℝ) * T) + u s, p.2) :=
     continuous_const.smul
       ((contDiffOn_two_symmetrizedPerturbedField hU hε₀ hF₀ hF₁ hF₂).continuousOn.comp_continuous
-        ((continuous_subtype_val.mul continuous_const).prodMk
+        ((continuous_subtypeVal.mul continuous_const).prodMk
           ((hx₀_cm.add u.continuous).prodMk continuous_const)) fun s ↦ ⟨trivial, hu s, hε⟩)
   rw [picardPerturbedResidual, ContinuousMap.mkD_of_continuous hx₀_cm,
     ContinuousMap.mkD_of_continuous hinner_cont]
-  simp only [ContinuousMap.ext_iff, ContinuousMap.sub_apply, ContinuousMap.add_apply,
+  simp only [ContinuousMap.ext_iff, sub_apply, add_apply,
     ContinuousMap.coe_mk, ContinuousMap.const_apply, ContinuousMap.unitIntervalIntegral_apply,
     sub_eq_zero]
   exact ⟨fun h s ↦ by rw [← h s]; abel, fun h s ↦ by rw [h s]; abel⟩
@@ -164,16 +170,17 @@ theorem contDiffOn_two_picardPerturbedResidual {U : Set E} {T ε₀ : ℝ}
         p.1.2 ∈ Ioo (-ε₀) ε₀ ∧ ∀ s : Icc (0 : ℝ) 1, x₀ ((s : ℝ) * T) + p.2 s ∈ U} := by
   let c₀ : C(Icc (0 : ℝ) 1, ℝ × E × ℝ) :=
     ⟨fun s ↦ ((s : ℝ) * T, x₀ ((s : ℝ) * T), 0),
-      (continuous_subtype_val.mul continuous_const).prodMk
-        ((hx₀.comp_continuous (continuous_subtype_val.mul continuous_const)
-          fun s ↦ ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩).prodMk continuous_const)⟩
+      (continuous_subtypeVal.mul continuous_const).prodMk
+        ((hx₀.comp_continuous (continuous_subtypeVal.mul continuous_const)
+          fun s ↦ ⟨mul_nonneg s.property.1 hT,
+            mul_le_of_le_one_left hT s.property.2⟩).prodMk continuous_const)⟩
   let Ω : Set (ℝ × E × ℝ) := univ ×ˢ U ×ˢ Ioo (-ε₀) ε₀
   have hΩ : IsOpen Ω := isOpen_univ.prod (hU.prod isOpen_Ioo)
   have hTF : ContDiffOn ℝ 2 (fun w ↦ T • symmetrizedPerturbedField F₀ F₁ F₂ w) Ω :=
     contDiffOn_const.smul (contDiffOn_two_symmetrizedPerturbedField hU hε₀ hF₀ hF₁ hF₂)
   intro p hp
   have hp_Ω : ∀ s : Icc (0 : ℝ) 1, (c₀ + picardLinearInput p) s ∈ Ω := fun s ↦ by
-    simp only [ContinuousMap.add_apply, c₀, ContinuousMap.coe_mk, picardLinearInput_apply,
+    simp only [add_apply, c₀, ContinuousMap.coe_mk, picardLinearInput_apply,
       Prod.mk_add_mk, add_zero, zero_add]
     exact ⟨trivial, hp.2 s, hp.1⟩
   have hsuper : ContDiffAt ℝ 2
@@ -205,8 +212,9 @@ lemma continuous_rescaled_spatial_fderiv {U : Set E} {T : ℝ}
     Continuous fun s : Icc (0 : ℝ) 1 ↦
       T • fderiv ℝ (fun x ↦ F₀ ((s : ℝ) * T, x)) (x₀ ((s : ℝ) * T) + u s) := by
   have hy_cont : Continuous fun s : Icc (0 : ℝ) 1 ↦ x₀ ((s : ℝ) * T) + u s :=
-    (hx₀.comp_continuous (continuous_subtype_val.mul continuous_const)
-      fun s ↦ ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩).add u.continuous
+    (hx₀.comp_continuous (continuous_subtypeVal.mul continuous_const)
+      fun s ↦ ⟨mul_nonneg s.property.1 hT,
+        mul_le_of_le_one_left hT s.property.2⟩).add u.continuous
   have hDF₀ : ContinuousOn (fderiv ℝ F₀) (univ ×ˢ U) :=
     (hF₀.fderiv_of_isOpen (isOpen_univ.prod hU) (m := 0) (by simp)).continuousOn
   have hpt : ∀ s : Icc (0 : ℝ) 1,
@@ -222,7 +230,7 @@ lemma continuous_rescaled_spatial_fderiv {U : Set E} {T : ℝ}
     (((ContinuousLinearMap.compL ℝ E (ℝ × E) E).flip
       (ContinuousLinearMap.inr ℝ ℝ E)).continuous.comp
         (hDF₀.comp_continuous
-          ((continuous_subtype_val.mul continuous_const).prodMk hy_cont)
+          ((continuous_subtypeVal.mul continuous_const).prodMk hy_cont)
           fun s ↦ ⟨trivial, hu s⟩)) T
 
 /-- Continuity of the rescaled perturbation field $s \mapsto T \cdot F_1(s T, x_0(s T) + u(s))$ on
@@ -234,10 +242,11 @@ lemma continuous_rescaled_F₁ {U : Set E} {T : ℝ}
     (hu : ∀ s : Icc (0 : ℝ) 1, x₀ ((s : ℝ) * T) + u s ∈ U) :
     Continuous fun s : Icc (0 : ℝ) 1 ↦ T • F₁ ((s : ℝ) * T, x₀ ((s : ℝ) * T) + u s) := by
   have hy_cont : Continuous fun s : Icc (0 : ℝ) 1 ↦ x₀ ((s : ℝ) * T) + u s :=
-    (hx₀.comp_continuous (continuous_subtype_val.mul continuous_const)
-      fun s ↦ ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩).add u.continuous
+    (hx₀.comp_continuous (continuous_subtypeVal.mul continuous_const)
+      fun s ↦ ⟨mul_nonneg s.property.1 hT,
+        mul_le_of_le_one_left hT s.property.2⟩).add u.continuous
   exact Continuous.const_smul (hF₁.continuousOn.comp_continuous
-    ((continuous_subtype_val.mul continuous_const).prodMk hy_cont)
+    ((continuous_subtypeVal.mul continuous_const).prodMk hy_cont)
     fun s ↦ ⟨trivial, hu s⟩) T
 
 /-- Full Fréchet derivative of `PaperLib.Dynamics.picardPerturbedResidual` at $((z, 0), u)$
@@ -276,9 +285,10 @@ theorem hasFDerivAt_picardPerturbedResidual_zero_right {U : Set E} {T ε₀ : �
       continuous_rescaled_F₁ hT hF₁ hx₀ u hu⟩
   let c₀ : C(Icc (0 : ℝ) 1, ℝ × E × ℝ) :=
     ⟨fun s ↦ ((s : ℝ) * T, x₀ ((s : ℝ) * T), 0),
-      (continuous_subtype_val.mul continuous_const).prodMk
-        ((hx₀.comp_continuous (continuous_subtype_val.mul continuous_const)
-          fun s ↦ ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩).prodMk continuous_const)⟩
+      (continuous_subtypeVal.mul continuous_const).prodMk
+        ((hx₀.comp_continuous (continuous_subtypeVal.mul continuous_const)
+          fun s ↦ ⟨mul_nonneg s.property.1 hT,
+            mul_le_of_le_one_left hT s.property.2⟩).prodMk continuous_const)⟩
   let p₀ : (E × ℝ) × C(Icc (0 : ℝ) 1, E) := ((z, 0), u)
   let g₀ : C(Icc (0 : ℝ) 1, ℝ × E × ℝ) := c₀ + picardLinearInput p₀
   let Ω : Set (ℝ × E × ℝ) := univ ×ˢ U ×ˢ Ioo (-ε₀) ε₀
@@ -287,7 +297,7 @@ theorem hasFDerivAt_picardPerturbedResidual_zero_right {U : Set E} {T ε₀ : �
     contDiffOn_const.smul
       ((contDiffOn_two_symmetrizedPerturbedField hU hε₀ hF₀ hF₁ hF₂).of_le (by norm_num))
   have hg₀_Ω : ∀ s : Icc (0 : ℝ) 1, g₀ s ∈ Ω := fun s ↦ by
-    simp only [g₀, ContinuousMap.add_apply, c₀, ContinuousMap.coe_mk, picardLinearInput_apply,
+    simp only [g₀, add_apply, c₀, ContinuousMap.coe_mk, picardLinearInput_apply,
       p₀, Prod.mk_add_mk, add_zero]
     exact ⟨trivial, hu s, neg_lt_zero.2 hε₀, hε₀⟩
   let Θ : C(Icc (0 : ℝ) 1, ℝ × E × ℝ) → C(Icc (0 : ℝ) 1, E) :=
@@ -374,7 +384,7 @@ theorem hasFDerivAt_picardPerturbedResidual_zero_right {U : Set E} {T ε₀ : �
         D_Θ (projIcc 0 1 zero_le_one r) (0, du (projIcc 0 1 zero_le_one r), dε) := by
     simp only [sub_apply, zero_add, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.const_apply_apply, ContinuousLinearMap.coe_snd',
-      ContinuousLinearMap.coe_fst', ContinuousMap.sub_apply,
+      ContinuousLinearMap.coe_fst',
       ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.applyContinuousLinearMap_apply,
       picardLinearInput_apply]
   have hR : (volterraOperator A_u ∘L ContinuousLinearMap.snd ℝ (E × ℝ) C(Icc (0 : ℝ) 1, E) -
@@ -388,8 +398,8 @@ theorem hasFDerivAt_picardPerturbedResidual_zero_right {U : Set E} {T ε₀ : �
         dε • ∫ r in (0 : ℝ)..(s : ℝ), f₁_u (projIcc 0 1 zero_le_one r)) := by
     simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.const_apply_apply,
       ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst',
-      ContinuousLinearMap.smulRight_apply, volterraOperator_apply, ContinuousMap.sub_apply,
-      ContinuousMap.smul_apply, ContinuousMap.unitIntervalIntegral_apply]
+      ContinuousLinearMap.smulRight_apply, volterraOperator_apply,
+      smul_apply, ContinuousMap.unitIntervalIntegral_apply]
     abel
   have hint_split : (∫ r in (0 : ℝ)..(s : ℝ),
       D_Θ (projIcc 0 1 zero_le_one r) (0, du (projIcc 0 1 zero_le_one r), dε)) =
@@ -431,13 +441,14 @@ theorem picardPerturbedResidual_base {U : Set E} {T ε₀ : ℝ}
   apply (picardPerturbedResidual_eq_zero_iff hU hT hε₀ hF₀ hF₁ hF₂ hx₀_cont
     ⟨neg_lt_zero.2 hε₀, hε₀⟩
     (fun s ↦ by
-      simpa using hx₀_mem ((s : ℝ) * T) ⟨mul_nonneg s.2.1 hT, mul_le_of_le_one_left hT s.2.2⟩)).2
+      simpa using hx₀_mem ((s : ℝ) * T)
+        ⟨mul_nonneg s.property.1 hT, mul_le_of_le_one_left hT s.property.2⟩)).2
   intro s
   have hscaled_deriv : ∀ r ∈ uIcc (0 : ℝ) (s : ℝ),
       HasDerivAt (fun τ ↦ x₀ (τ * T)) (T • F₀ (r * T, x₀ (r * T))) r := fun r hr ↦ by
-    rw [uIcc_of_le s.2.1] at hr
+    rw [uIcc_of_le s.property.1] at hr
     have hd := (hx₀_deriv (r * T) ⟨mul_nonneg hr.1 hT,
-      mul_le_of_le_one_left hT (hr.2.trans s.2.2)⟩).scomp r ((hasDerivAt_id r).mul_const T)
+      mul_le_of_le_one_left hT (hr.2.trans s.property.2)⟩).scomp r ((hasDerivAt_id r).mul_const T)
     change HasDerivAt (x₀ ∘ fun τ ↦ τ * T) _ r at hd
     simpa [Function.comp_def, one_mul] using hd
   have hint_eq : (∫ r in (0 : ℝ)..(s : ℝ),
@@ -447,16 +458,16 @@ theorem picardPerturbedResidual_base {U : Set E} {T ε₀ : ℝ}
             (projIcc 0 1 zero_le_one r), 0)) =
       ∫ r in (0 : ℝ)..(s : ℝ), T • F₀ (r * T, x₀ (r * T)) := by
     refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    rw [uIcc_of_le s.2.1] at hr
-    simp [projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.2.2⟩]
+    rw [uIcc_of_le s.property.1] at hr
+    simp [projIcc_of_mem zero_le_one ⟨hr.1, hr.2.trans s.property.2⟩]
   have hcont_rhs : ContinuousOn (fun r : ℝ ↦ T • F₀ (r * T, x₀ (r * T))) (uIcc 0 (s : ℝ)) := by
-    rw [uIcc_of_le s.2.1]
+    rw [uIcc_of_le s.property.1]
     exact continuousOn_const.smul (hF₀.continuousOn.comp
       ((continuous_id.mul continuous_const).continuousOn.prodMk
         (hx₀_cont.comp (continuous_id.mul continuous_const).continuousOn
-          fun r hr ↦ ⟨mul_nonneg hr.1 hT, mul_le_of_le_one_left hT (hr.2.trans s.2.2)⟩))
+          fun r hr ↦ ⟨mul_nonneg hr.1 hT, mul_le_of_le_one_left hT (hr.2.trans s.property.2)⟩))
       fun r hr ↦ ⟨trivial, hx₀_mem (r * T)
-        ⟨mul_nonneg hr.1 hT, mul_le_of_le_one_left hT (hr.2.trans s.2.2)⟩⟩)
+        ⟨mul_nonneg hr.1 hT, mul_le_of_le_one_left hT (hr.2.trans s.property.2)⟩⟩)
   rw [hint_eq, intervalIntegral.integral_eq_sub_of_hasDerivAt hscaled_deriv
     hcont_rhs.intervalIntegrable]
   simp
@@ -575,11 +586,11 @@ private lemma trajectory_properties_of_picard_zero {U : Set E} {T ε₀ : ℝ}
       x₀ ((projIcc 0 1 zero_le_one r : ℝ) * T) + u (projIcc 0 1 zero_le_one r), p.2)
   have hg_cont : Continuous g_ext := by
     have hx₀_cm : Continuous fun s : Icc (0 : ℝ) 1 ↦ x₀ ((s : ℝ) * T) :=
-      hx₀_cont.comp_continuous (continuous_subtype_val.mul continuous_const)
-        fun s ↦ ⟨mul_nonneg s.2.1 hT.le, mul_le_of_le_one_left hT.le s.2.2⟩
+      hx₀_cont.comp_continuous (continuous_subtypeVal.mul continuous_const)
+        fun s ↦ ⟨mul_nonneg s.property.1 hT.le, mul_le_of_le_one_left hT.le s.property.2⟩
     exact continuous_const.smul
       ((contDiffOn_two_symmetrizedPerturbedField hU hε₀ hF₀ hF₁ hF₂).continuousOn.comp_continuous
-        (((continuous_subtype_val.comp continuous_projIcc).mul continuous_const).prodMk
+        (((continuous_subtypeVal.comp continuous_projIcc).mul continuous_const).prodMk
           (((hx₀_cm.comp continuous_projIcc).add (u.continuous.comp continuous_projIcc)).prodMk
             continuous_const)) fun r ↦ ⟨trivial, hu_mem (projIcc 0 1 zero_le_one r), hε⟩)
   let X : ℝ → E := fun t ↦ p.1 + ∫ r in (0 : ℝ)..(t / T), g_ext r
@@ -605,6 +616,7 @@ private lemma trajectory_properties_of_picard_zero {U : Set E} {T ε₀ : ℝ}
       ((heq_xX.mono (Icc_subset_Icc_left ht.1)).eventuallyEq_of_mem (Icc_mem_nhdsGE ht.2))
       (heq_xX ⟨ht.1, ht.2.le⟩)⟩
 
+omit [CompleteSpace E] in
 private lemma clamped_propagator_eq_of_global_cont {F₀ : ℝ × E → E} {xz : ℝ → E} {T : ℝ}
     (hT : 0 ≤ T)
     (hxz_cont_global : Continuous fun τ ↦ fderiv ℝ (fun x ↦ F₀ (τ, x)) (xz τ)) :
@@ -615,15 +627,14 @@ private lemma clamped_propagator_eq_of_global_cont {F₀ : ℝ × E → E} {xz :
       ∀ t ∈ Icc 0 T, TauCeti.dysonSeries (-M) t = variationalPropagatorInv F₀ xz t := by
   intro M
   have hM_cont : Continuous M :=
-    hxz_cont_global.comp (continuous_subtype_val.comp continuous_projIcc)
+    hxz_cont_global.comp (continuous_subtypeVal.comp continuous_projIcc)
   have heq : EqOn M (fun τ ↦ fderiv ℝ (fun x ↦ F₀ (τ, x)) (xz τ)) (Icc 0 T) := fun τ hτ ↦ by
     simp [M, projIcc_of_mem hT hτ]
   refine ⟨hM_cont, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
   · rw [variationalPropagator_def]
-    exact dysonSeriesLeft_congr hM_cont hxz_cont_global
-      (heq.mono (uIcc_of_le ht.1 ▸ Icc_subset_Icc_right ht.2))
+    exact dysonSeriesLeft_congr (heq.mono (uIcc_of_le ht.1 ▸ Icc_subset_Icc_right ht.2))
   · rw [variationalPropagatorInv_def]
-    exact dysonSeries_congr hM_cont.neg hxz_cont_global.neg fun r hr ↦ by
+    exact TauCeti.dysonSeries_congr fun r hr ↦ by
       rw [uIcc_of_le ht.1] at hr
       simp [heq ⟨hr.1, hr.2.trans ht.2⟩]
 
@@ -699,7 +710,7 @@ private lemma variational_jets_of_unperturbed {U : Set E} {T ε₀ : ℝ}
   let A_ext : ℝ → E →L[ℝ] E := fun r ↦ A_u (projIcc 0 1 zero_le_one r)
   have hxy_s : ∀ s : Icc (0 : ℝ) 1, x₀ ((s : ℝ) * T) + γ (z, 0) s = xz ((s : ℝ) * T) := fun s ↦ by
     have hsT : (s : ℝ) * T ∈ Icc 0 T :=
-      ⟨mul_nonneg s.2.1 hT.le, mul_le_of_le_one_left hT.le s.2.2⟩
+      ⟨mul_nonneg s.property.1 hT.le, mul_le_of_le_one_left hT.le s.property.2⟩
     have hcurve : parametricPerturbedCurve F₀ F₁ F₂ T x₀ (z, 0) ((s : ℝ) * T) =
         x₀ ((s : ℝ) * T) + γ (z, 0) s := by
       simp [γ, mul_div_cancel_right₀ (s : ℝ) hT.ne', projIcc_val zero_le_one s]
@@ -723,7 +734,7 @@ private lemma variational_jets_of_unperturbed {U : Set E} {T ε₀ : ℝ}
     let h_v : C(Icc (0 : ℝ) 1, E) :=
       ⟨fun s ↦ TauCeti.dysonSeriesLeft M ((s : ℝ) * T) v,
         ((TauCeti.continuous_dysonSeriesLeft hM_cont).comp
-          (continuous_subtype_val.mul continuous_const)).clm_apply continuous_const⟩
+          (continuous_subtypeVal.mul continuous_const)).clm_apply continuous_const⟩
     have hLh_v : volterraOperator A_u h_v = ContinuousMap.const _ v := by
       ext s
       rw [volterraOperator_apply, ContinuousMap.const_apply]
@@ -739,8 +750,8 @@ private lemma variational_jets_of_unperturbed {U : Set E} {T ε₀ : ℝ}
           A_u (projIcc 0 1 zero_le_one r) (h_v (projIcc 0 1 zero_le_one r))) =
           ∫ r in (0 : ℝ)..(s : ℝ), (T • M (r * T)) (TauCeti.dysonSeriesLeft M (r * T) v) := by
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
-        rw [uIcc_of_le s.2.1] at hr
-        have hr1 : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans s.2.2⟩
+        rw [uIcc_of_le s.property.1] at hr
+        have hr1 : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans s.property.2⟩
         have hA_r := hA_eq_M r hr1
         simp only [A_ext, projIcc_of_mem zero_le_one hr1] at hA_r
         simp [h_v, projIcc_of_mem zero_le_one hr1, hA_r]
@@ -771,10 +782,10 @@ private lemma variational_jets_of_unperturbed {U : Set E} {T ε₀ : ℝ}
     let f₁_c : ℝ → E := fun τ ↦ F₁ (projIcc 0 T hT.le τ, xz (projIcc 0 T hT.le τ))
     have hf₁_c_cont : Continuous f₁_c :=
       hF₁.continuousOn.comp_continuous
-        ((continuous_subtype_val.comp continuous_projIcc).prodMk
-          (hxz_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-            fun τ ↦ (projIcc 0 T hT.le τ).2))
-        fun τ ↦ ⟨trivial, hxz_mem _ (projIcc 0 T hT.le τ).2⟩
+        ((continuous_subtypeVal.comp continuous_projIcc).prodMk
+          (hxz_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+            fun τ ↦ (projIcc 0 T hT.le τ).property))
+        fun τ ↦ ⟨trivial, hxz_mem _ (projIcc 0 T hT.le τ).property⟩
     let w : ℝ → E := fun τ ↦ TauCeti.dysonSeriesLeft M τ
       (∫ σ in (0 : ℝ)..τ, TauCeti.dysonSeries (-M) σ (f₁_c σ))
     have hw_deriv : ∀ τ, HasDerivAt w (M τ (w τ) + f₁_c τ) τ := fun τ ↦ by
@@ -792,7 +803,7 @@ private lemma variational_jets_of_unperturbed {U : Set E} {T ε₀ : ℝ}
     let h_ε : C(Icc (0 : ℝ) 1, E) :=
       ⟨fun s ↦ w ((s : ℝ) * T),
         (continuous_iff_continuousAt.2 fun τ ↦ (hw_deriv τ).continuousAt).comp
-          (continuous_subtype_val.mul continuous_const)⟩
+          (continuous_subtypeVal.mul continuous_const)⟩
     have hLh_ε : volterraOperator A_u h_ε = ContinuousMap.unitIntervalIntegral f₁_u := by
       ext s
       rw [volterraOperator_apply, ContinuousMap.unitIntervalIntegral_apply]
@@ -806,16 +817,16 @@ private lemma variational_jets_of_unperturbed {U : Set E} {T ε₀ : ℝ}
           A_u (projIcc 0 1 zero_le_one r) (h_ε (projIcc 0 1 zero_le_one r))) =
           ∫ r in (0 : ℝ)..(s : ℝ), (T • M (r * T)) (w (r * T)) := by
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
-        rw [uIcc_of_le s.2.1] at hr
-        have hr1 : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans s.2.2⟩
+        rw [uIcc_of_le s.property.1] at hr
+        have hr1 : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans s.property.2⟩
         have hA_r := hA_eq_M r hr1
         simp only [A_ext, projIcc_of_mem zero_le_one hr1] at hA_r
         simp [h_ε, projIcc_of_mem zero_le_one hr1, hA_r]
       have hint_R : (∫ r in (0 : ℝ)..(s : ℝ), f₁_u (projIcc 0 1 zero_le_one r)) =
           ∫ r in (0 : ℝ)..(s : ℝ), T • f₁_c (r * T) := by
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
-        rw [uIcc_of_le s.2.1] at hr
-        have hr1 : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans s.2.2⟩
+        rw [uIcc_of_le s.property.1] at hr
+        have hr1 : r ∈ Icc (0 : ℝ) 1 := ⟨hr.1, hr.2.trans s.property.2⟩
         have hrT : r * T ∈ Icc 0 T := ⟨mul_nonneg hr.1 hT.le, mul_le_of_le_one_left hT.le hr1.2⟩
         simp [f₁_u, f₁_c, projIcc_of_mem zero_le_one hr1, projIcc_of_mem hT.le hrT,
           hxy_s ⟨r, hr1⟩]
@@ -1169,8 +1180,8 @@ theorem contDiffOn_one_variationalPropagatorInv_family {P : Type*}
   let Φ : P → C(Icc (0 : ℝ) 1, E →L[ℝ] E) := fun α ↦
     if hα : α ∈ V then
       ⟨fun s ↦ G (α, (s : ℝ)),
-        (hG.continuousOn.comp_continuous (continuous_const.prodMk continuous_subtype_val)
-          fun s ↦ ⟨hα, s.2⟩)⟩
+        (hG.continuousOn.comp_continuous (continuous_const.prodMk continuous_subtypeVal)
+          fun s ↦ ⟨hα, s.property⟩)⟩
     else 0
   have hΦ_eval : ∀ {α} (hα : α ∈ V) (s : Icc (0 : ℝ) 1), Φ α s = G (α, (s : ℝ)) := fun {α} hα s ↦ by
     dsimp only [Φ]
@@ -1182,8 +1193,8 @@ theorem contDiffOn_one_variationalPropagatorInv_family {P : Type*}
     (((ContinuousLinearMap.compL ℝ P (P × ℝ) (E →L[ℝ] E)).flip
       (ContinuousLinearMap.inl ℝ P ℝ)).continuous.comp_continuousOn
         (hDG_cont.comp
-          (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
-          fun q hq ↦ ⟨hq.1, q.2.2⟩))
+          (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
+          fun q hq ↦ ⟨hq.1, q.2.property⟩))
   let D : P → C(Icc (0 : ℝ) 1, P →L[ℝ] (E →L[ℝ] E)) := fun α ↦
     if hα : α ∈ V then
       ⟨fun s ↦ K (α, s), hK_cont.comp_continuous (continuous_const.prodMk continuous_id)
@@ -1224,12 +1235,12 @@ theorem contDiffOn_one_variationalPropagatorInv_family {P : Type*}
     filter_upwards [hV.mem_nhds hα] with α' hα' s
     have hd_G : HasFDerivWithinAt G (fderivWithin ℝ G (V ×ˢ Icc 0 1) (α', (s : ℝ)))
         (V ×ˢ Icc 0 1) (α', (s : ℝ)) :=
-      (hG'.1 (α', (s : ℝ)) ⟨hα', s.2⟩).hasFDerivWithinAt
+      (hG'.1 (α', (s : ℝ)) ⟨hα', s.property⟩).hasFDerivWithinAt
     have h_inner : HasFDerivWithinAt (fun β : P ↦ (β, (s : ℝ)))
         (ContinuousLinearMap.inl ℝ P ℝ) V α' :=
       (hasFDerivWithinAt_id α' V).prodMk (hasFDerivWithinAt_const ((s : ℝ)) α' V)
     have hmaps : MapsTo (fun β : P ↦ (β, (s : ℝ))) V (V ×ˢ Icc 0 1) :=
-      fun β hβ ↦ ⟨hβ, s.2⟩
+      fun β hβ ↦ ⟨hβ, s.property⟩
     have hslice : HasFDerivAt (fun β ↦ G (β, (s : ℝ))) (K (α', s)) α' :=
       (hd_G.comp α' h_inner hmaps).hasFDerivAt (hV.mem_nhds hα')
     have heq_f : (fun β ↦ Φ β s) =ᶠ[nhds α'] fun β ↦ G (β, (s : ℝ)) := by
@@ -1269,9 +1280,7 @@ theorem contDiffOn_one_variationalPropagatorInv_family {P : Type*}
   let M : ℝ → E →L[ℝ] E := fun τ ↦
     fderiv ℝ (fun x ↦ F₀ ((projIcc 0 T hT.le τ : ℝ), x)) (x₀ α (projIcc 0 T hT.le τ))
   have hM_cont : Continuous M :=
-    h_gl_cont.comp (continuous_subtype_val.comp continuous_projIcc)
-  have hPhi_cont : Continuous fun r ↦ Φ α (projIcc 0 1 zero_le_one r) :=
-    (Φ α).continuous.comp continuous_projIcc
+    h_gl_cont.comp (continuous_subtypeVal.comp continuous_projIcc)
   have hM_speed_cont : Continuous fun r ↦ T • M (r * T) :=
     Continuous.const_smul (hM_cont.comp (continuous_id.mul continuous_const)) T
   have heq_on : EqOn (-(fun r ↦ Φ α (projIcc 0 1 zero_le_one r)))
@@ -1294,7 +1303,7 @@ theorem contDiffOn_one_variationalPropagatorInv_family {P : Type*}
       T • fderiv ℝ (F₀ ∘ Prod.mk (r * T)) (x₀ α (r * T))
     rw [hf]
     rfl
-  rw [dysonSeries_congr hPhi_cont.neg hM_speed_cont.neg heq_on]
+  rw [TauCeti.dysonSeries_congr heq_on]
   have hrescale :
       TauCeti.dysonSeries (-(fun r ↦ T • M (r * T))) 1 = TauCeti.dysonSeries (-M) T := by
     let g : ℝ → E →L[ℝ] E := fun r ↦ TauCeti.dysonSeries (-M) (r * T)
@@ -1306,7 +1315,7 @@ theorem contDiffOn_one_variationalPropagatorInv_family {P : Type*}
         simp)
     simpa [g] using (TauCeti.eq_mul_dysonSeries hM_speed_cont.neg hg_deriv 1).symm
   rw [hrescale, variationalPropagatorInv_def]
-  exact dysonSeries_congr h_gl_cont.neg hM_cont.neg fun τ hτ ↦ by
+  exact TauCeti.dysonSeries_congr fun τ hτ ↦ by
     rw [uIcc_of_le hT.le] at hτ
     simp [M, projIcc_of_mem hT.le hτ]
 

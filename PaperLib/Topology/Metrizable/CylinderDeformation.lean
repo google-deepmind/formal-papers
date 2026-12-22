@@ -32,6 +32,11 @@ and `TopologicalSpace.MetrizableCylinder.prodDeformationOne`, lifting the corner
 - `TopologicalSpace.unitSquareCornerRetraction`, `TopologicalSpace.unitSquareCornerDeformation`.
 - `TopologicalSpace.MetrizableCylinder.prodDeformationZero`,
   `TopologicalSpace.MetrizableCylinder.prodDeformationOne`.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,22 +67,22 @@ private lemma withHeight_mkTop (f : C(M, N)) (m : M) (s' : unitInterval) :
 
 private lemma withHeight_mkCyl (f : C(M, N)) (m : M) (s : Set.Ioc (0 : ℝ) 1)
     (s' : unitInterval) : withHeight f (mkCyl m s) s' = mkPair m s' := by
-  by_cases hs : s.1 = 1
+  by_cases hs : s.val = 1
   · rw [mkCyl_of_eq_one m hs, withHeight_mkTop]
-  · dsimp only [withHeight]; rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs)]
+  · dsimp only [withHeight]; rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs)]
 
 private lemma withHeight_mkPair_of_zero_imp (f : C(M, N)) (m : M) {s s' : unitInterval}
     (h0 : s = 0 → s' = 0) : withHeight f (mkPair m s) s' = mkPair m s' := by
   by_cases hs : (s : ℝ) = 0
   · have hs0 : s = 0 := Subtype.ext hs; rw [hs0, h0 hs0, mkPair_zero, withHeight_mkBase]
-  · rw [mkPair_of_pos m (lt_of_le_of_ne s.2.1 (Ne.symm hs)), withHeight_mkCyl]
+  · rw [mkPair_of_pos m (lt_of_le_of_ne s.property.1 (Ne.symm hs)), withHeight_mkCyl]
 
 private lemma withHeight_height_self (f : C(M, N)) (x : MetrizableCylinder f) :
     withHeight f x x.height = x := by
   induction x using ind with
   | cyl m s =>
     have hpos : 0 < ((mkCyl (f := f) m s).height : ℝ) := by
-      rw [height_mkCyl]; exact (mem_Ioc.mp s.2).1
+      rw [height_mkCyl]; exact (mem_Ioc.mp s.property).1
     rw [withHeight_mkCyl, mkPair_of_pos m hpos]; congr 1; ext; exact height_mkCyl m s
   | base n => exact withHeight_mkBase f n _
 
@@ -115,7 +120,7 @@ private lemma continuous_withHeight {Z : Type w} [TopologicalSpace Z] [Sequentia
   refine SeqContinuous.continuous fun u z huz ↦ ?_
   have hgu : Tendsto (fun k ↦ g (u k)) atTop (𝓝 (g z)) := hg.continuousAt.tendsto.comp huz
   have hφu : Tendsto (fun k ↦ (φ (u k) : ℝ)) atTop (𝓝 (φ z : ℝ)) :=
-    (continuous_subtype_val.comp hφ).continuousAt.tendsto.comp huz
+    (continuous_subtypeVal.comp hφ).continuousAt.tendsto.comp huz
   have hht : Tendsto (fun k ↦ ((withHeight f (g (u k)) (φ (u k))).height : ℝ)) atTop
       (𝓝 (φ z : ℝ)) :=
     hφu.congr fun k ↦ (congrArg Subtype.val (height_withHeight f (hzero (u k)))).symm
@@ -125,15 +130,15 @@ private lemma continuous_withHeight {Z : Type w} [TopologicalSpace Z] [Sequentia
     refine tendsto_mkBase_iff_seq.mpr ⟨hht, ?_⟩
     exact ((proj f).continuous.continuousAt.tendsto.comp hgu).congr fun k ↦
       (proj_withHeight f (g (u k)) (φ (u k))).symm
-  · have hφpos : 0 < (φ z : ℝ) := lt_of_le_of_ne (φ z).2.1 (Ne.symm hz0)
+  · have hφpos : 0 < (φ z : ℝ) := lt_of_le_of_ne (φ z).property.1 (Ne.symm hz0)
     have hgz_not_base : g z ∉ Set.range (mkBase (f := f)) := by
       rw [← height_eq_zero_iff]; exact fun hh ↦ hz0 (congrArg Subtype.val (hzero z hh))
     obtain ⟨m, s, hgz⟩ := exists_mkCyl_of_notMem_range_mkBase hgz_not_base
     rw [hgz] at hgu ⊢
     have hleft_g : Tendsto (fun k ↦ (g (u k)).toJoin.leftProj m) atTop (𝓝 m) := by
-      by_cases hs1 : s.1 = 1
+      by_cases hs1 : s.val = 1
       · rw [mkCyl_of_eq_one m hs1] at hgu; exact (tendsto_mkTop_iff_seq.mp hgu).2
-      · exact ((tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs1)).mp hgu).2
+      · exact ((tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs1)).mp hgu).2
     have hev_pos : ∀ᶠ k in atTop, 0 < (φ (u k) : ℝ) := hφu (Ioi_mem_nhds hφpos)
     have hleft : Tendsto (fun k ↦ (withHeight f (g (u k)) (φ (u k))).toJoin.leftProj m)
         atTop (𝓝 m) := by
@@ -144,7 +149,7 @@ private lemma continuous_withHeight {Z : Type w} [TopologicalSpace Z] [Sequentia
     rw [withHeight_mkCyl, mkPair_of_pos m hφpos]
     by_cases hφ1 : (φ z : ℝ) = 1
     · rw [mkCyl_of_eq_one m hφ1]; rw [hφ1] at hht; exact tendsto_mkTop_iff_seq.mpr ⟨hht, hleft⟩
-    · exact (tendsto_mkCyl_iff_seq (lt_of_le_of_ne (φ z).2.2 hφ1)).mpr ⟨hht, hleft⟩
+    · exact (tendsto_mkCyl_iff_seq (lt_of_le_of_ne (φ z).property.2 hφ1)).mpr ⟨hht, hleft⟩
 
 /-- Strong deformation retraction of `MetrizableCylinder f` onto `Set.range mkBase`, scaling the
 height coordinate by `σ t` while fixing `mkBase n` for all `t ∈ [0, 1]`. -/
@@ -190,9 +195,10 @@ theorem deformation_def (f : C(M, N)) :
 @[simp] theorem deformation_mkCyl (f : C(M, N)) (m : M) (s : Set.Ioc (0 : ℝ) 1)
     (t : unitInterval) :
     deformation f (mkCyl m s, t) =
-      mkPair m (σ t * ⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩) := by
-  have hs_pos : 0 < ((⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩ : unitInterval) : ℝ) :=
-    (mem_Ioc.mp s.2).1
+      mkPair m (σ t * ⟨s.val, (mem_Ioc.mp s.property).1.le, (mem_Ioc.mp s.property).2⟩) := by
+  have hs_pos : 0 < ((⟨s.val, (mem_Ioc.mp s.property).1.le,
+      (mem_Ioc.mp s.property).2⟩ : unitInterval) : ℝ) :=
+    (mem_Ioc.mp s.property).1
   rw [← mkPair_of_pos m hs_pos, deformation_mkPair]
 
 /-- Action of `deformation f` on a top-face point `mkTop m`. -/
@@ -285,15 +291,15 @@ section UnitSquareCorner
 
 private lemma div_mem_unitInterval_of_two_add_le {s t : unitInterval}
     (h : 2 * (s : ℝ) + (t : ℝ) ≤ 2) : 2 * (s : ℝ) / (2 - (t : ℝ)) ∈ unitInterval := by
-  have hden : 0 < 2 - (t : ℝ) := by linarith [t.2.2]
-  exact ⟨div_nonneg (by linarith [s.2.1]) hden.le, (div_le_one hden).mpr (by linarith)⟩
+  have hden : 0 < 2 - (t : ℝ) := by linarith [t.property.2]
+  exact ⟨div_nonneg (by linarith [s.property.1]) hden.le, (div_le_one hden).mpr (by linarith)⟩
 
 private lemma div_mem_unitInterval_of_two_lt_two_add {s t : unitInterval}
     (h : ¬ (2 * (s : ℝ) + (t : ℝ) ≤ 2)) :
     (2 * (s : ℝ) + (t : ℝ) - 2) / (s : ℝ) ∈ unitInterval := by
-  have hs_pos : 0 < (s : ℝ) := by linarith [t.2.2]
+  have hs_pos : 0 < (s : ℝ) := by linarith [t.property.2]
   exact ⟨div_nonneg (by linarith) hs_pos.le,
-    (div_le_one hs_pos).mpr (by linarith [s.2.2, t.2.2])⟩
+    (div_le_one hs_pos).mpr (by linarith [s.property.2, t.property.2])⟩
 
 /-- Explicit radial retraction of `unitInterval × unitInterval` from `(0, 2)` onto
 `{q | q.1 = 1 ∨ q.2 = 0}`. -/
@@ -312,22 +318,22 @@ def unitSquareCornerRetraction :
       fun p ↦ max 0 ((2 * (p.1 : ℝ) + (p.2 : ℝ) - 2) / max (p.1 : ℝ) (1 / 2))
     have hfst_cont : Continuous fstReal :=
       Continuous.min
-        (Continuous.div (continuous_const.mul (continuous_subtype_val.comp continuous_fst))
-          (continuous_const.sub (continuous_subtype_val.comp continuous_snd))
-          fun p ↦ by linarith [p.2.2.2])
+        (Continuous.div (continuous_const.mul (continuous_subtypeVal.comp continuous_fst))
+          (continuous_const.sub (continuous_subtypeVal.comp continuous_snd))
+          fun p ↦ by linarith [p.2.property.2])
         continuous_const
     have hsnd_cont : Continuous sndReal :=
       Continuous.max continuous_const
         (Continuous.div
-          (((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).add
-            (continuous_subtype_val.comp continuous_snd)).sub continuous_const)
-          ((continuous_subtype_val.comp continuous_fst).max continuous_const) fun p ↦
+          (((continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).add
+            (continuous_subtypeVal.comp continuous_snd)).sub continuous_const)
+          ((continuous_subtypeVal.comp continuous_fst).max continuous_const) fun p ↦
             (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2) (le_max_right _ _)).ne')
     rw [continuous_prodMk]
     refine ⟨continuous_induced_rng.mpr (hfst_cont.congr fun p ↦ ?_),
       continuous_induced_rng.mpr (hsnd_cont.congr fun p ↦ ?_)⟩
     · dsimp only [Function.comp_apply, fstReal]
-      have hden : 0 < 2 - (p.2 : ℝ) := by linarith [p.2.2.2]
+      have hden : 0 < 2 - (p.2 : ℝ) := by linarith [p.2.property.2]
       split_ifs with h
       · exact min_eq_left ((div_le_one hden).mpr (by linarith))
       · exact min_eq_right ((one_le_div hden).mpr (by linarith))
@@ -335,7 +341,7 @@ def unitSquareCornerRetraction :
       split_ifs with h
       · have hmax : 0 < max (p.1 : ℝ) (1 / 2) := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
         simpa using max_eq_left (div_nonpos_of_nonpos_of_nonneg (by linarith) hmax.le)
-      · have hp1 : (1 / 2 : ℝ) ≤ (p.1 : ℝ) := by linarith [p.2.2.2]
+      · have hp1 : (1 / 2 : ℝ) ≤ (p.1 : ℝ) := by linarith [p.2.property.2]
         have hp_pos : 0 < (p.1 : ℝ) := by linarith
         rw [max_eq_left hp1]; exact max_eq_right (div_nonneg (by linarith) hp_pos.le)
 
@@ -344,12 +350,13 @@ theorem unitSquareCornerRetraction_def :
     ⇑unitSquareCornerRetraction = fun p : unitInterval × unitInterval ↦
       if h : 2 * (p.1 : ℝ) + (p.2 : ℝ) ≤ 2 then
         (⟨2 * (p.1 : ℝ) / (2 - (p.2 : ℝ)),
-          ⟨div_nonneg (by linarith [p.1.2.1]) (by linarith [p.2.2.2]),
-            (div_le_one (by linarith [p.2.2.2])).mpr (by linarith)⟩⟩, 0)
+          ⟨div_nonneg (by linarith [p.1.property.1]) (by linarith [p.2.property.2]),
+            (div_le_one (by linarith [p.2.property.2])).mpr (by linarith)⟩⟩, 0)
       else
         (1, ⟨(2 * (p.1 : ℝ) + (p.2 : ℝ) - 2) / (p.1 : ℝ),
-          ⟨div_nonneg (by linarith) (by linarith [p.2.2.2]),
-            (div_le_one (by linarith [p.2.2.2])).mpr (by linarith [p.1.2.2, p.2.2.2])⟩⟩) := by
+          ⟨div_nonneg (by linarith) (by linarith [p.2.property.2]),
+            (div_le_one (by linarith [p.2.property.2])).mpr
+                (by linarith [p.1.property.2, p.2.property.2])⟩⟩) := by
   rfl
 
 /-- Every value of `unitSquareCornerRetraction` lies in `{q | q.1 = 1 ∨ q.2 = 0}`. -/
@@ -366,31 +373,31 @@ theorem unitSquareCornerRetraction_eq_self_of_mem {p : unitInterval × unitInter
   rcases hp with rfl | rfl
   · split_ifs with h
     · have h1 : ((1 : unitInterval) : ℝ) = 1 := rfl
-      have ht0 : (t : ℝ) = 0 := by linarith [t.2.1, h1]
+      have ht0 : (t : ℝ) = 0 := by linarith [t.property.1, h1]
       ext <;> dsimp <;> rw [ht0]; norm_num
     · ext <;> dsimp; ring
   · have h0 : ((0 : unitInterval) : ℝ) = 0 := rfl
-    rw [dite_eq_left (by linarith [s.2.2, h0])]; ext <;> dsimp; ring
+    rw [dite_eq_left (by linarith [s.property.2, h0])]; ext <;> dsimp; ring
 
 /-- On the left edge `{0} × [0, 1]`, `unitSquareCornerRetraction` collapses to `(0, 0)`. -/
 @[simp] theorem unitSquareCornerRetraction_zero_left (t : unitInterval) :
     unitSquareCornerRetraction (0, t) = (0, 0) := by
   rw [unitSquareCornerRetraction_def]; dsimp only
   have h0 : ((0 : unitInterval) : ℝ) = 0 := rfl
-  rw [dite_eq_left (by linarith [t.2.2, h0])]; ext <;> simp
+  rw [dite_eq_left (by linarith [t.property.2, h0])]; ext <;> simp
 
 /-- `unitSquareCornerRetraction` does not decrease the first coordinate. -/
 theorem le_unitSquareCornerRetraction_fst (s t : unitInterval) :
     s ≤ (unitSquareCornerRetraction (s, t)).1 := by
   rw [unitSquareCornerRetraction_def]; dsimp only; split_ifs with h
   · change (s : ℝ) ≤ 2 * (s : ℝ) / (2 - (t : ℝ))
-    rw [le_div_iff₀ (by linarith [t.2.2])]; nlinarith [s.2.1, t.2.1]
-  · exact s.2.2
+    rw [le_div_iff₀ (by linarith [t.property.2])]; nlinarith [s.property.1, t.property.1]
+  · exact s.property.2
 
 private lemma interp_mem_unitInterval (a b u : unitInterval) :
     (1 - (u : ℝ)) * (a : ℝ) + (u : ℝ) * (b : ℝ) ∈ unitInterval :=
-  ⟨add_nonneg (mul_nonneg (one_sub_nonneg u) a.2.1) (mul_nonneg u.2.1 b.2.1),
-    by nlinarith [u.2.1, u.2.2, a.2.2, b.2.2]⟩
+  ⟨add_nonneg (mul_nonneg (one_sub_nonneg u) a.property.1) (mul_nonneg u.property.1 b.property.1),
+    by nlinarith [u.property.1, u.property.2, a.property.2, b.property.2]⟩
 
 /-- Strong deformation retraction of `unitInterval × unitInterval` onto
 `{q | q.1 = 1 ∨ q.2 = 0}` obtained by linear interpolation along radial rays from `(0, 2)`. -/
@@ -410,16 +417,16 @@ theorem unitSquareCornerDeformation_def :
       fun p : (unitInterval × unitInterval) × unitInterval ↦
         (⟨(1 - (p.2 : ℝ)) * (p.1.1 : ℝ) +
             (p.2 : ℝ) * ((unitSquareCornerRetraction p.1).1 : ℝ),
-            ⟨add_nonneg (mul_nonneg (one_sub_nonneg p.2) p.1.1.2.1)
-              (mul_nonneg p.2.2.1 (unitSquareCornerRetraction p.1).1.2.1),
-              by nlinarith [p.2.2.1, p.2.2.2, p.1.1.2.2,
-                (unitSquareCornerRetraction p.1).1.2.2]⟩⟩,
+            ⟨add_nonneg (mul_nonneg (one_sub_nonneg p.2) p.1.1.property.1)
+              (mul_nonneg p.2.property.1 (unitSquareCornerRetraction p.1).1.property.1),
+              by nlinarith [p.2.property.1, p.2.property.2, p.1.1.property.2,
+                (unitSquareCornerRetraction p.1).1.property.2]⟩⟩,
           ⟨(1 - (p.2 : ℝ)) * (p.1.2 : ℝ) +
             (p.2 : ℝ) * ((unitSquareCornerRetraction p.1).2 : ℝ),
-            ⟨add_nonneg (mul_nonneg (one_sub_nonneg p.2) p.1.2.2.1)
-              (mul_nonneg p.2.2.1 (unitSquareCornerRetraction p.1).2.2.1),
-              by nlinarith [p.2.2.1, p.2.2.2, p.1.2.2.2,
-                (unitSquareCornerRetraction p.1).2.2.2]⟩⟩) := by rfl
+            ⟨add_nonneg (mul_nonneg (one_sub_nonneg p.2) p.1.2.property.1)
+              (mul_nonneg p.2.property.1 (unitSquareCornerRetraction p.1).2.property.1),
+              by nlinarith [p.2.property.1, p.2.property.2, p.1.2.property.2,
+                (unitSquareCornerRetraction p.1).2.property.2]⟩⟩) := by rfl
 
 private lemma coe_unitSquareCornerDeformation_fst (p : unitInterval × unitInterval)
     (u : unitInterval) :
@@ -452,7 +459,7 @@ theorem coe_unitSquareCornerDeformation_of_ge {s t u : unitInterval}
     unitSquareCornerRetraction_def]; dsimp only
   split_ifs with hle
   · have heq : 2 * (s : ℝ) + (t : ℝ) = 2 := le_antisymm hle h
-    have hden : 2 - (t : ℝ) ≠ 0 := by linarith [t.2.2]
+    have hden : 2 - (t : ℝ) ≠ 0 := by linarith [t.property.2]
     have h1 : 2 * (s : ℝ) / (2 - (t : ℝ)) = 1 := (div_eq_iff hden).mpr (by linarith)
     have h2 : (2 * (s : ℝ) + (t : ℝ) - 2) / (s : ℝ) = 0 := by rw [heq, sub_self, zero_div]
     dsimp only; rw [h1, h2]; simp
@@ -509,12 +516,12 @@ theorem le_unitSquareCornerDeformation_fst (s t u : unitInterval) :
   have hr : (s : ℝ) ≤ ((unitSquareCornerRetraction (s, t)).1 : ℝ) :=
     le_unitSquareCornerRetraction_fst s t
   change (s : ℝ) ≤ ((unitSquareCornerDeformation ((s, t), u)).1 : ℝ)
-  rw [coe_unitSquareCornerDeformation_fst]; dsimp only; nlinarith [u.2.1]
+  rw [coe_unitSquareCornerDeformation_fst]; dsimp only; nlinarith [u.property.1]
 
 /-- `(unitSquareCornerDeformation ((s, t), u)).1 = 0` holds if and only if `s = 0`. -/
 @[simp] theorem unitSquareCornerDeformation_fst_eq_zero_iff (s t u : unitInterval) :
     (unitSquareCornerDeformation ((s, t), u)).1 = 0 ↔ s = 0 := by
-  refine ⟨fun h ↦ le_antisymm ?_ s.2.1, fun hs ↦ by subst hs; simp⟩
+  refine ⟨fun h ↦ le_antisymm ?_ s.property.1, fun hs ↦ by subst hs; simp⟩
   exact h ▸ le_unitSquareCornerDeformation_fst s t u
 
 /-- `{q | q.1 = 1 ∨ q.2 = 0}` is a subset retract of `unitInterval × unitInterval`. -/
@@ -594,11 +601,12 @@ theorem prodDeformationZero_def (f : C(M, N)) :
     (t u : unitInterval) :
     prodDeformationZero f ((mkCyl m s, t), u) =
       (mkPair m (unitSquareCornerDeformation
-          ((⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩, t), u)).1,
+          ((⟨s.val, (mem_Ioc.mp s.property).1.le, (mem_Ioc.mp s.property).2⟩, t), u)).1,
         (unitSquareCornerDeformation
-          ((⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩, t), u)).2) := by
-  have hs_pos : 0 < ((⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩ : unitInterval) : ℝ) :=
-    (mem_Ioc.mp s.2).1
+          ((⟨s.val, (mem_Ioc.mp s.property).1.le, (mem_Ioc.mp s.property).2⟩, t), u)).2) := by
+  have hs_pos : 0 < ((⟨s.val, (mem_Ioc.mp s.property).1.le,
+      (mem_Ioc.mp s.property).2⟩ : unitInterval) : ℝ) :=
+    (mem_Ioc.mp s.property).1
   rw [← mkPair_of_pos m hs_pos, prodDeformationZero_mkPair]
 
 /-- At `u = 0`, `prodDeformationZero f` is the identity on the product. -/
@@ -680,18 +688,16 @@ def prodDeformationOne (f : C(M, N)) :
     C((MetrizableCylinder f × unitInterval) × unitInterval,
       MetrizableCylinder f × unitInterval) :=
   let conj : C(MetrizableCylinder f × unitInterval, MetrizableCylinder f × unitInterval) :=
-    (ContinuousMap.id (MetrizableCylinder f)).prodMap
-      (symmHomeomorph : C(unitInterval, unitInterval))
+    (ContinuousMap.id (MetrizableCylinder f)).prodMap symmHomeomorph.toContinuousMap
   conj.comp ((prodDeformationZero f).comp (conj.prodMap (ContinuousMap.id unitInterval)))
 
 /-- Definitional characterization of `prodDeformationOne` via conjugation by `symmHomeomorph`. -/
 theorem prodDeformationOne_def (f : C(M, N)) :
     prodDeformationOne f =
-      ((ContinuousMap.id (MetrizableCylinder f)).prodMap
-        (symmHomeomorph : C(unitInterval, unitInterval))).comp
+      ((ContinuousMap.id (MetrizableCylinder f)).prodMap symmHomeomorph.toContinuousMap).comp
         ((prodDeformationZero f).comp
           (((ContinuousMap.id (MetrizableCylinder f)).prodMap
-            (symmHomeomorph : C(unitInterval, unitInterval))).prodMap
+            symmHomeomorph.toContinuousMap).prodMap
             (ContinuousMap.id unitInterval))) := by rfl
 
 /-- Pointwise formula for `prodDeformationOne f` in terms of `prodDeformationZero f` and `σ`. -/
@@ -727,9 +733,9 @@ theorem prodDeformationOne_apply (f : C(M, N)) (p : MetrizableCylinder f × unit
     (t u : unitInterval) :
     prodDeformationOne f ((mkCyl m s, t), u) =
       (mkPair m (unitSquareCornerDeformation
-          ((⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩, σ t), u)).1,
+          ((⟨s.val, (mem_Ioc.mp s.property).1.le, (mem_Ioc.mp s.property).2⟩, σ t), u)).1,
         σ (unitSquareCornerDeformation
-          ((⟨s.1, (mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩, σ t), u)).2) := by
+          ((⟨s.val, (mem_Ioc.mp s.property).1.le, (mem_Ioc.mp s.property).2⟩, σ t), u)).2) := by
   rw [prodDeformationOne_apply, prodDeformationZero_mkCyl]
 
 /-- At `u = 0`, `prodDeformationOne f` is the identity on the product. -/

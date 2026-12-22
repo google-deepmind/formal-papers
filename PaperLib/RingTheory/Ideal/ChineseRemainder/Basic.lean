@@ -69,6 +69,11 @@ the general non-coprime compatibility criterion.
   `PaperLib.Int.exists_modEq_four_six_and_not_lcm_dvd`:
   specializations to `ℤ` and concrete witness showing that pairwise `\mathrm{gcd}` compatibility
   cannot be replaced by `\mathrm{lcm}` divisibility.
+
+## References
+
+* Diego Munuera-Merayo, *On Mignotte Secret Sharing Schemes over Gaussian Integers*,
+  arXiv:2104.06361 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

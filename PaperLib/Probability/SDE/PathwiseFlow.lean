@@ -6,7 +6,7 @@ public import Mathlib.Probability.Process.Adapted
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Time-Dependent Pathwise Additive-Noise Flows on Compact Horizons
@@ -65,6 +65,12 @@ scalar time-dependent additive-noise integral equations
   `PaperLib.ProbabilityTheory.stronglyMeasurable_timeDepAdditiveFlow_of_nonneg`: Bielecki flow
   construction, causality, stability, growth bounds, and filtration measurability.
 * `PaperLib.ProbabilityTheory.exists_solvesTimeDepAdditiveEqOn_and_not`: non-vacuity witness.
+
+## References
+
+* Łukasz Stępień, *Adaptive step-size control for global approximation of SDEs driven by
+  countably dimensional Wiener process*, arXiv:2303.13171 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -161,9 +167,10 @@ theorem abs_sub_le_of_solvesTimeDepAdditiveEqOn {T L δ_a δ_w : ℝ} (hL : 0 �
     continuousOn_drift_comp ha₁ hγ₁.1
   have hc₂ : ContinuousOn (fun s ↦ a₂ s (γ₂ s)) (Icc 0 T) :=
     continuousOn_drift_comp ha₂ hγ₂.1
-  refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := T)
-    (c := |x₁ - x₂| + δ_a * T + δ_w) (K := L) hcont_diff hL (fun t ht ↦ ?_) t₀ ht₀).trans_eq ?_
-  · have hsubI : uIcc 0 t ⊆ Icc 0 T := by
+  have hbound : ∀ t ∈ Icc 0 T, |γ₁ t - γ₂ t| ≤
+      (|x₁ - x₂| + δ_a * T + δ_w) + L * ∫ s in (0 : ℝ)..t, |γ₁ s - γ₂ s| := by
+    intro t ht
+    have hsubI : uIcc 0 t ⊆ Icc 0 T := by
       rw [uIcc_of_le ht.1]
       exact Icc_subset_Icc_right ht.2
     have hi₁ : IntervalIntegrable (fun s ↦ a₁ s (γ₁ s)) volume 0 t :=
@@ -208,7 +215,9 @@ theorem abs_sub_le_of_solvesTimeDepAdditiveEqOn {T L δ_a δ_w : ℝ} (hL : 0 �
       abs_add_le _ _
     have hdt : δ_a * t ≤ δ_a * T := mul_le_mul_of_nonneg_left ht.2 hδa
     linarith [hw t ht]
-  · simp
+  refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := T)
+    (c := |x₁ - x₂| + δ_a * T + δ_w) (K := L) hcont_diff.integrableOn_Icc hL
+    (ae_restrict_of_forall_mem measurableSet_Icc hbound) ht₀ (hbound t₀ ht₀)).trans_eq (by simp)
 
 /-- Pathwise uniqueness on `[0, T]` for continuous solutions of `SolvesTimeDepAdditiveEqOn` under
 joint continuity of `a` on `[0, T] × ℝ` and uniform spatial Lipschitzness on `[0, T]`. -/
@@ -238,41 +247,45 @@ theorem abs_le_of_solvesTimeDepAdditiveEqOn {T C₀ L M_w : ℝ} (hL : 0 ≤ L)
   have hT : 0 ≤ T := ht₀.1.trans ht₀.2
   have hC₀ : 0 ≤ C₀ := (abs_nonneg _).trans (ha0 0 ⟨le_rfl, hT⟩)
   have hcont : ContinuousOn (fun s ↦ |γ s|) (Icc 0 T) := hγ.1.abs
+  have hbound : ∀ t ∈ Icc 0 T, |γ t| ≤
+      (|x₀| + C₀ * T + M_w) + L * ∫ s in (0 : ℝ)..t, |γ s| := by
+    intro t ht
+    have hsubI : uIcc 0 t ⊆ Icc 0 T := by
+      rw [uIcc_of_le ht.1]
+      exact Icc_subset_Icc_right ht.2
+    have hn : IntervalIntegrable (fun s ↦ |γ s|) volume 0 t :=
+      (hcont.mono hsubI).intervalIntegrable
+    have hinorm : IntervalIntegrable (fun s ↦ L * |γ s| + C₀) volume 0 t :=
+      (hn.const_mul L).add intervalIntegrable_const
+    rw [hγ.2 t ht]
+    have hint_le : |∫ s in (0 : ℝ)..t, a s (γ s)| ≤
+        L * (∫ s in (0 : ℝ)..t, |γ s|) + C₀ * t := by
+      calc |∫ s in (0 : ℝ)..t, a s (γ s)|
+          ≤ ∫ s in (0 : ℝ)..t, (L * |γ s| + C₀) := by
+            rw [← Real.norm_eq_abs]
+            refine intervalIntegral.norm_integral_le_of_norm_le ht.1 (.of_forall fun s hs ↦ ?_)
+              hinorm
+            have hsT : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans ht.2⟩
+            rw [Real.norm_eq_abs]
+            have h1 := hlip s hsT (γ s) 0
+            simp only [sub_zero] at h1
+            have h2 : |a s (γ s)| - |a s 0| ≤ |a s (γ s) - a s 0| := abs_sub_abs_le_abs_sub _ _
+            linarith [ha0 s hsT]
+        _ = L * (∫ s in (0 : ℝ)..t, |γ s|) + C₀ * t := by
+            rw [intervalIntegral.integral_add (hn.const_mul L) intervalIntegrable_const,
+              intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul]
+            ring
+    have htri₁ : |x₀ + (∫ s in (0 : ℝ)..t, a s (γ s))| ≤
+        |x₀| + |∫ s in (0 : ℝ)..t, a s (γ s)| :=
+      abs_add_le _ _
+    have htri₂ : |x₀ + (∫ s in (0 : ℝ)..t, a s (γ s)) + (w t - w 0)| ≤
+        |x₀ + (∫ s in (0 : ℝ)..t, a s (γ s))| + |w t - w 0| :=
+      abs_add_le _ _
+    have h0t : C₀ * t ≤ C₀ * T := mul_le_mul_of_nonneg_left ht.2 hC₀
+    linarith [hw t ht]
   refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := T)
-    (c := |x₀| + C₀ * T + M_w) (K := L) hcont hL (fun t ht ↦ ?_) t₀ ht₀).trans_eq (by simp)
-  have hsubI : uIcc 0 t ⊆ Icc 0 T := by
-    rw [uIcc_of_le ht.1]
-    exact Icc_subset_Icc_right ht.2
-  have hn : IntervalIntegrable (fun s ↦ |γ s|) volume 0 t :=
-    (hcont.mono hsubI).intervalIntegrable
-  have hinorm : IntervalIntegrable (fun s ↦ L * |γ s| + C₀) volume 0 t :=
-    (hn.const_mul L).add intervalIntegrable_const
-  rw [hγ.2 t ht]
-  have hint_le : |∫ s in (0 : ℝ)..t, a s (γ s)| ≤
-      L * (∫ s in (0 : ℝ)..t, |γ s|) + C₀ * t := by
-    calc |∫ s in (0 : ℝ)..t, a s (γ s)|
-        ≤ ∫ s in (0 : ℝ)..t, (L * |γ s| + C₀) := by
-          rw [← Real.norm_eq_abs]
-          refine intervalIntegral.norm_integral_le_of_norm_le ht.1 (.of_forall fun s hs ↦ ?_)
-            hinorm
-          have hsT : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans ht.2⟩
-          rw [Real.norm_eq_abs]
-          have h1 := hlip s hsT (γ s) 0
-          simp only [sub_zero] at h1
-          have h2 : |a s (γ s)| - |a s 0| ≤ |a s (γ s) - a s 0| := abs_sub_abs_le_abs_sub _ _
-          linarith [ha0 s hsT]
-      _ = L * (∫ s in (0 : ℝ)..t, |γ s|) + C₀ * t := by
-          rw [intervalIntegral.integral_add (hn.const_mul L) intervalIntegrable_const,
-            intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul]
-          ring
-  have htri₁ : |x₀ + (∫ s in (0 : ℝ)..t, a s (γ s))| ≤
-      |x₀| + |∫ s in (0 : ℝ)..t, a s (γ s)| :=
-    abs_add_le _ _
-  have htri₂ : |x₀ + (∫ s in (0 : ℝ)..t, a s (γ s)) + (w t - w 0)| ≤
-      |x₀ + (∫ s in (0 : ℝ)..t, a s (γ s))| + |w t - w 0| :=
-    abs_add_le _ _
-  have h0t : C₀ * t ≤ C₀ * T := mul_le_mul_of_nonneg_left ht.2 hC₀
-  linarith [hw t ht]
+    (c := |x₀| + C₀ * T + M_w) (K := L) hcont.integrableOn_Icc hL
+    (ae_restrict_of_forall_mem measurableSet_Icc hbound) ht₀ (hbound t₀ ht₀)).trans_eq (by simp)
 
 end IntegralEqAndGronwall
 
@@ -289,9 +302,9 @@ private lemma continuous_bieleckiCurve (T : ℝ) (hT : 0 ≤ T) (k x₀ : ℝ) {
     (hw : ContinuousOn w (Icc 0 T)) (u : C(Icc (0 : ℝ) T, ℝ)) :
     Continuous (bieleckiCurve T hT k x₀ w u) := by
   have hproj : Continuous (fun s ↦ (projIcc 0 T hT s : ℝ)) :=
-    continuous_subtype_val.comp continuous_projIcc
+    continuous_subtypeVal.comp continuous_projIcc
   have hw_comp : Continuous (fun s ↦ w (projIcc 0 T hT s : ℝ)) :=
-    hw.comp_continuous hproj fun s ↦ (projIcc 0 T hT s).2
+    hw.comp_continuous hproj fun s ↦ (projIcc 0 T hT s).property
   have hu_comp : Continuous (fun s ↦ u (projIcc 0 T hT s)) :=
     u.continuous.comp continuous_projIcc
   have hexp : Continuous (fun s ↦ Real.exp (2 * k * (projIcc 0 T hT s : ℝ))) :=
@@ -308,10 +321,10 @@ private lemma continuous_bieleckiIntegrand (T : ℝ) (hT : 0 ≤ T) {a : ℝ →
     (hw : ContinuousOn w (Icc 0 T)) (x₀ k : ℝ) (u : C(Icc (0 : ℝ) T, ℝ)) :
     Continuous (fun s ↦ a (projIcc 0 T hT s : ℝ) (bieleckiCurve T hT k x₀ w u s)) := by
   have hproj : Continuous (fun s ↦ (projIcc 0 T hT s : ℝ)) :=
-    continuous_subtype_val.comp continuous_projIcc
+    continuous_subtypeVal.comp continuous_projIcc
   have hpair : Continuous (fun s ↦ ((projIcc 0 T hT s : ℝ), bieleckiCurve T hT k x₀ w u s)) :=
     hproj.prodMk (continuous_bieleckiCurve T hT k x₀ hw u)
-  exact ha.comp_continuous hpair fun s ↦ ⟨(projIcc 0 T hT s).2, mem_univ _⟩
+  exact ha.comp_continuous hpair fun s ↦ ⟨(projIcc 0 T hT s).property, mem_univ _⟩
 
 private noncomputable def bieleckiPicardOp (T : ℝ) (hT : 0 ≤ T) {a : ℝ → ℝ → ℝ}
     (ha : ContinuousOn (Function.uncurry a) (Icc 0 T ×ˢ univ)) {w : ℝ → ℝ}
@@ -323,8 +336,8 @@ private noncomputable def bieleckiPicardOp (T : ℝ) (hT : 0 ≤ T) {a : ℝ →
         ∫ s in (0 : ℝ)..r, a (projIcc 0 T hT s : ℝ) (bieleckiCurve T hT k x₀ w u s)) :=
       intervalIntegral.continuous_primitive (fun c d ↦ hg.intervalIntegrable c d) 0
     exact (Real.continuous_exp.comp
-      (continuous_const.mul continuous_subtype_val).neg).mul
-      (hint.comp continuous_subtype_val)⟩
+      (continuous_const.mul continuous_subtypeVal).neg).mul
+      (hint.comp continuous_subtypeVal)⟩
 
 private lemma contractingWith_bieleckiPicardOp (T : ℝ) (hT : 0 ≤ T) {L : ℝ} (hL : 0 ≤ L)
     {a : ℝ → ℝ → ℝ} (ha : ContinuousOn (Function.uncurry a) (Icc 0 T ×ˢ univ))
@@ -339,7 +352,7 @@ private lemma contractingWith_bieleckiPicardOp (T : ℝ) (hT : 0 ≤ T) {L : ℝ
   have hcast : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
   rw [hcast, ContinuousMap.dist_le (by positivity)]
   intro t
-  have ht0 : 0 ≤ (t : ℝ) := t.2.1
+  have ht0 : 0 ≤ (t : ℝ) := t.property.1
   have hg₁ := continuous_bieleckiIntegrand T hT ha hw x₀ k u₁
   have hg₂ := continuous_bieleckiIntegrand T hT ha hw x₀ k u₂
   have hsub_int : |∫ s in (0 : ℝ)..(t : ℝ),
@@ -358,13 +371,13 @@ private lemma contractingWith_bieleckiPicardOp (T : ℝ) (hT : 0 ≤ T) {L : ℝ
           rw [← Real.norm_eq_abs]
           refine intervalIntegral.norm_integral_le_of_norm_le ht0 (.of_forall fun s hs ↦ ?_)
             hrhs_int
-          have hsT : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans t.2.2⟩
+          have hsT : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.trans t.property.2⟩
           have hproj_s : projIcc 0 T hT s = ⟨s, hsT⟩ := projIcc_of_mem hT hsT
           rw [Real.norm_eq_abs]
           calc |a (projIcc 0 T hT s : ℝ) (bieleckiCurve T hT k x₀ w u₁ s) -
                   a (projIcc 0 T hT s : ℝ) (bieleckiCurve T hT k x₀ w u₂ s)|
               ≤ L * |bieleckiCurve T hT k x₀ w u₁ s - bieleckiCurve T hT k x₀ w u₂ s| :=
-                hlip _ (projIcc 0 T hT s).2 _ _
+                hlip _ (projIcc 0 T hT s).property _ _
             _ = L * (Real.exp (2 * k * s) * |u₁ ⟨s, hsT⟩ - u₂ ⟨s, hsT⟩|) := by
                 simp only [bieleckiCurve, hproj_s]
                 rw [show x₀ + (w s - w 0) + Real.exp (2 * k * s) * u₁ ⟨s, hsT⟩ -
@@ -586,8 +599,8 @@ theorem continuous_timeDepAdditiveFlow {T L : ℝ} (hT : 0 ≤ T) {a : ℝ → �
     ext t
     rw [timeDepAdditiveFlow, dite_eq_left hwp]
   rw [heq]
-  exact hex.choose_spec.1.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-    fun t ↦ (projIcc 0 T hwp.1 t).2
+  exact hex.choose_spec.1.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    fun t ↦ (projIcc 0 T hwp.1 t).property
 
 /-- **Lipschitz stability of `timeDepAdditiveFlow` in `(x₀, w)` on `[0, T]`**: if
 `|(w₁ s - w₁ 0) - (w₂ s - w₂ 0)| ≤ δ_w` for all `s ∈ [0, T]`, then for all `t ∈ [0, T]`,
@@ -672,13 +685,13 @@ theorem stronglyMeasurable_timeDepAdditiveFlow {T L : ℝ} {a : ℝ → ℝ → 
       (fun ω ↦ timeDepAdditiveFlow T a (fun s ↦ w s.toNNReal ω) x₀ t) := by
   have hT : 0 ≤ T := t.coe_nonneg.trans ht
   let W_path : Ω → C(Icc (0 : ℝ) (t : ℝ), ℝ) := fun ω ↦
-    ⟨fun s ↦ w s.1.toNNReal ω,
-      (hw_cont ω).comp (continuous_real_toNNReal.comp continuous_subtype_val)⟩
+    ⟨fun s ↦ w s.val.toNNReal ω,
+      (hw_cont ω).comp (continuous_real_toNNReal.comp continuous_subtypeVal)⟩
   have hW_meas : Measurable[ℱ t] W_path := by
     let : MeasurableSpace Ω := ℱ t
     rw [ContinuousMap.measurable_iff_eval]
     intro s
-    exact hw_adap.measurable_le (Real.toNNReal_le_iff_le_coe.mpr s.2.2)
+    exact hw_adap.measurable_le (Real.toNNReal_le_iff_le_coe.mpr s.property.2)
   let Φ : C(Icc (0 : ℝ) (t : ℝ), ℝ) → ℝ := fun η ↦
     timeDepAdditiveFlow T a (fun s ↦ η (projIcc 0 (t : ℝ) t.coe_nonneg s)) x₀ t
   have hΦ_cont : Continuous Φ :=

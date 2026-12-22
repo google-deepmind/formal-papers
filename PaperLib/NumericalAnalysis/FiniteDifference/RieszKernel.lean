@@ -63,6 +63,12 @@ $(-\Delta)^{\alpha/2}$ on uniform lattices:
 * `NumericalAnalysis.rieszCentralWeight_one_zero`, `NumericalAnalysis.rieszCentralWeight_one_one`,
   `NumericalAnalysis.rieszCentralWeight_four_two`,
   `NumericalAnalysis.rieszCentralWeight_four_two_pos`.
+
+## References
+
+* Pui Ho Lam, Hing Cheung So, Cheung Fat Chan, *Arbitrary order of convergence for Riesz
+  fractional derivative via central difference method*, arXiv:2108.03772 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1129,16 +1135,17 @@ theorem hasSum_rieszCentralWeight_fourier {α : ℝ} (hα : 0 < α) (θ : ℝ) :
   have hg_cont : Continuous g := Complex.continuous_ofReal.comp (continuous_rieszSymbolReal hα)
   let f : C(AddCircle (2 * Real.pi), ℂ) :=
     ⟨hg_per.lift, hg_cont.quotient_lift _⟩
-  have hf_coeff : ∀ n : ℤ, fourierCoeff (T := 2 * Real.pi) f n = (rieszCentralWeight α n : ℂ) := by
+  have hf_coeff : ∀ n : ℤ, AddCircle.fourierCoeff (T :=
+    2 * Real.pi) f n = (rieszCentralWeight α n : ℂ) := by
     intro n
-    rw [fourierCoeff_eq_intervalIntegral f n (-Real.pi),
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral f n (-Real.pi),
       show -Real.pi + 2 * Real.pi = Real.pi by ring, Complex.real_smul,
       rieszCentralWeight_eq_fourierCoeff hα n]
     simp only [one_div, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_ofNat]
     congr 1
     refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun t _ ↦ ?_)
     have hlift : f (t : AddCircle (2 * Real.pi)) = g t := rfl
-    rw [hlift, smul_eq_mul, fourier_coe_apply]
+    rw [hlift, smul_eq_mul, AddCircle.fourier_coe_apply]
     simp only [g, Int.cast_neg, rieszSymbolReal]
     have harg : 2 * (Real.pi : ℂ) * Complex.I * -(n : ℂ) * (t : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
         -Complex.I * (n : ℂ) * (t : ℂ) := by
@@ -1147,12 +1154,13 @@ theorem hasSum_rieszCentralWeight_fourier {α : ℝ} (hα : 0 < α) (θ : ℝ) :
       push_cast
       field_simp [hpi]
     rw [harg]
-  have hsumm : Summable (fourierCoeff (T := 2 * Real.pi) f) := by
-    rw [show fourierCoeff (T := 2 * Real.pi) f = fun n : ℤ ↦ (rieszCentralWeight α n : ℂ) from
+  have hsumm : Summable (AddCircle.fourierCoeff (T := 2 * Real.pi) f) := by
+    rw [show AddCircle.fourierCoeff (T :=
+      2 * Real.pi) f = fun n : ℤ ↦ (rieszCentralWeight α n : ℂ) from
       funext hf_coeff]
     exact Complex.ofRealCLM.summable (summable_rieszCentralWeight hα)
   have hpt :=
-    has_pointwise_sum_fourier_series_of_summable hsumm ((-θ : ℝ) : AddCircle (2 * Real.pi))
+    AddCircle.hasSum_fourier_series_apply_of_summable hsumm ((-θ : ℝ) : AddCircle (2 * Real.pi))
   have heval : f ((-θ : ℝ) : AddCircle (2 * Real.pi)) =
       ((|2 * Real.sin (θ / 2)| ^ α : ℝ) : ℂ) := by
     have hlift : f ((-θ : ℝ) : AddCircle (2 * Real.pi)) = g (-θ) := rfl
@@ -1160,7 +1168,7 @@ theorem hasSum_rieszCentralWeight_fourier {α : ℝ} (hα : 0 < α) (θ : ℝ) :
     exact rieszSymbolReal_even α θ
   rw [heval] at hpt
   refine hpt.congr_fun fun n ↦ ?_
-  rw [hf_coeff, smul_eq_mul, fourier_coe_apply]
+  rw [hf_coeff, smul_eq_mul, AddCircle.fourier_coe_apply]
   have harg :
       2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) * ((-θ : ℝ) : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
         -Complex.I * (n : ℂ) * (θ : ℂ) := by

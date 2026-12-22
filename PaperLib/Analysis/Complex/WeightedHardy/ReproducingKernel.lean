@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Complex.WeightedHardy.Basic
 public import PaperLib.Analysis.OperatorTheory.ComplexSymmetric.Conjugation
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -73,6 +74,12 @@ $\overline{\mathbb{D}}$ when $\sum_{n=0}^\infty w_n^{-1} < \infty$.
   `Complex.WeightedHardySpace.tendsto_sharpSupWitness_one`:
   uniform convergence on `Metric.closedBall (0 : ℂ) 1` and sharp supremum bound when
   `∑' n, (w n)⁻¹ < ∞`.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Complex symmetric weighted composition operators on the
+  space $\mathcal{H}^2_2(\mathbb{D})$*, arXiv:2311.15192 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -524,29 +531,31 @@ theorem evalAtCLM_of_notMem {u : ℂ} (hu : u ∉ ball (0 : ℂ) 1) :
 
 /-- Continuity of `u ↦ reproducingKernel w u.2` on `Metric.ball (0 : ℂ) 1`. -/
 theorem continuous_reproducingKernel :
-    Continuous fun u : ball (0 : ℂ) 1 ↦ reproducingKernel w u.2 := by
+    Continuous fun u : ball (0 : ℂ) 1 ↦ reproducingKernel w u.property := by
   rw [continuous_iff_continuousAt]
   intro u
   rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
   suffices hsq : Tendsto (fun v : ball (0 : ℂ) 1 ↦
-      ‖reproducingKernel w v.2 - reproducingKernel w u.2‖ ^ 2) (𝓝 u) (𝓝 0) by
+      ‖reproducingKernel w v.property - reproducingKernel w u.property‖ ^ 2) (𝓝 u) (𝓝 0) by
     have hsqrt := (Real.continuous_sqrt.tendsto 0).comp hsq
     simp only [Real.sqrt_zero, Function.comp_def] at hsqrt
     exact hsqrt.congr fun v ↦ Real.sqrt_sq (norm_nonneg _)
   have hnorm_eq : ∀ v : ball (0 : ℂ) 1,
-      ‖reproducingKernel w v.2 - reproducingKernel w u.2‖ ^ 2 =
-        (weightedKernelSeries w (star v.1 * v.1) - weightedKernelSeries w (star u.1 * v.1) -
-          weightedKernelSeries w (star v.1 * u.1) +
-          weightedKernelSeries w (star u.1 * u.1)).re := fun v ↦ by
-    have hre : ‖reproducingKernel w v.2 - reproducingKernel w u.2‖ ^ 2 =
-        RCLike.re ⟪reproducingKernel w v.2 - reproducingKernel w u.2,
-          reproducingKernel w v.2 - reproducingKernel w u.2⟫_ℂ :=
+      ‖reproducingKernel w v.property - reproducingKernel w u.property‖ ^ 2 =
+        (weightedKernelSeries w (star v.val * v.val) - weightedKernelSeries w (star u.val * v.val) -
+          weightedKernelSeries w (star v.val * u.val) +
+          weightedKernelSeries w (star u.val * u.val)).re := fun v ↦ by
+    have hre : ‖reproducingKernel w v.property - reproducingKernel w u.property‖ ^ 2 =
+        RCLike.re ⟪reproducingKernel w v.property - reproducingKernel w u.property,
+          reproducingKernel w v.property - reproducingKernel w u.property⟫_ℂ :=
       (inner_self_eq_norm_sq (𝕜 := ℂ) _).symm
     rw [RCLike.re_to_complex, inner_sub_left, inner_sub_right, inner_sub_right,
       inner_reproducingKernel_left, inner_reproducingKernel_left,
       inner_reproducingKernel_left, inner_reproducingKernel_left,
-      reproducingKernel_apply_of_mem w v.2 v.2, reproducingKernel_apply_of_mem w u.2 v.2,
-      reproducingKernel_apply_of_mem w v.2 u.2, reproducingKernel_apply_of_mem w u.2 u.2] at hre
+      reproducingKernel_apply_of_mem w v.property v.property, reproducingKernel_apply_of_mem w
+          u.property v.property,
+      reproducingKernel_apply_of_mem w v.property u.property, reproducingKernel_apply_of_mem w
+          u.property u.property] at hre
     have hser : ∀ a b : ℂ,
         (∑' n : ℕ, (starRingEnd ℂ a * b) ^ n / (w n : ℂ)) =
           weightedKernelSeries w (star a * b) := fun a b ↦ by
@@ -560,33 +569,33 @@ theorem continuous_reproducingKernel :
   simp_rw [hnorm_eq]
   have hcont : ContinuousOn (weightedKernelSeries w) (ball (0 : ℂ) 1) :=
     IsDiscWeight.continuousOn_weightedKernelSeries
-  have hmem : ∀ a b : ball (0 : ℂ) 1, star a.1 * b.1 ∈ ball (0 : ℂ) 1 := fun a b ↦ by
+  have hmem : ∀ a b : ball (0 : ℂ) 1, star a.val * b.val ∈ ball (0 : ℂ) 1 := fun a b ↦ by
     rw [mem_ball_zero_iff, norm_mul, norm_star]
-    nlinarith [norm_nonneg a.1, norm_nonneg b.1, mem_ball_zero_iff.mp a.2,
-      mem_ball_zero_iff.mp b.2]
-  have hvv : Tendsto (fun v : ball (0 : ℂ) 1 ↦ weightedKernelSeries w (star v.1 * v.1))
-      (𝓝 u) (𝓝 (weightedKernelSeries w (star u.1 * u.1))) :=
+    nlinarith [norm_nonneg a.val, norm_nonneg b.val, mem_ball_zero_iff.mp a.property,
+      mem_ball_zero_iff.mp b.property]
+  have hvv : Tendsto (fun v : ball (0 : ℂ) 1 ↦ weightedKernelSeries w (star v.val * v.val))
+      (𝓝 u) (𝓝 (weightedKernelSeries w (star u.val * u.val))) :=
     (hcont.continuousAt (isOpen_ball.mem_nhds (hmem u u))).tendsto.comp
-      ((continuous_star.comp continuous_subtype_val).mul continuous_subtype_val).continuousAt
-  have huv : Tendsto (fun v : ball (0 : ℂ) 1 ↦ weightedKernelSeries w (star u.1 * v.1))
-      (𝓝 u) (𝓝 (weightedKernelSeries w (star u.1 * u.1))) :=
+      ((continuous_star.comp continuous_subtypeVal).mul continuous_subtypeVal).continuousAt
+  have huv : Tendsto (fun v : ball (0 : ℂ) 1 ↦ weightedKernelSeries w (star u.val * v.val))
+      (𝓝 u) (𝓝 (weightedKernelSeries w (star u.val * u.val))) :=
     (hcont.continuousAt (isOpen_ball.mem_nhds (hmem u u))).tendsto.comp
-      (continuous_const.mul continuous_subtype_val).continuousAt
-  have hvu : Tendsto (fun v : ball (0 : ℂ) 1 ↦ weightedKernelSeries w (star v.1 * u.1))
-      (𝓝 u) (𝓝 (weightedKernelSeries w (star u.1 * u.1))) :=
+      (continuous_const.mul continuous_subtypeVal).continuousAt
+  have hvu : Tendsto (fun v : ball (0 : ℂ) 1 ↦ weightedKernelSeries w (star v.val * u.val))
+      (𝓝 u) (𝓝 (weightedKernelSeries w (star u.val * u.val))) :=
     (hcont.continuousAt (isOpen_ball.mem_nhds (hmem u u))).tendsto.comp
-      ((continuous_star.comp continuous_subtype_val).mul continuous_const).continuousAt
+      ((continuous_star.comp continuous_subtypeVal).mul continuous_const).continuousAt
   have hcomb : Tendsto (fun v : ball (0 : ℂ) 1 ↦
-      weightedKernelSeries w (star v.1 * v.1) - weightedKernelSeries w (star u.1 * v.1) -
-        weightedKernelSeries w (star v.1 * u.1) + weightedKernelSeries w (star u.1 * u.1))
+      weightedKernelSeries w (star v.val * v.val) - weightedKernelSeries w (star u.val * v.val) -
+        weightedKernelSeries w (star v.val * u.val) + weightedKernelSeries w (star u.val * u.val))
       (𝓝 u) (𝓝 0) := by
     have hsub1 := (hvv.sub huv).sub hvu
-    have hadd := hsub1.add (tendsto_const_nhds (x := weightedKernelSeries w (star u.1 * u.1)))
+    have hadd := hsub1.add (tendsto_const_nhds (x := weightedKernelSeries w (star u.val * u.val)))
     simpa only [sub_self, zero_sub, neg_add_cancel] using hadd
   have hre_lim : Tendsto (fun v : ball (0 : ℂ) 1 ↦
-      (weightedKernelSeries w (star v.1 * v.1) - weightedKernelSeries w (star u.1 * v.1) -
-        weightedKernelSeries w (star v.1 * u.1) +
-        weightedKernelSeries w (star u.1 * u.1)).re) (𝓝 u) (𝓝 0) := by
+      (weightedKernelSeries w (star v.val * v.val) - weightedKernelSeries w (star u.val * v.val) -
+        weightedKernelSeries w (star v.val * u.val) +
+        weightedKernelSeries w (star u.val * u.val)).re) (𝓝 u) (𝓝 0) := by
     have h0 : (0 : ℂ).re = 0 := Complex.zero_re
     simpa only [h0, Function.comp_def] using Complex.continuous_re.continuousAt.tendsto.comp hcomb
   exact hre_lim
@@ -603,7 +612,7 @@ theorem continuousOn_reproducingKernel :
   dsimp only [Set.domRestrict_apply]
   split_ifs with hu
   · rfl
-  · exact absurd u.2 hu
+  · exact absurd u.property hu
 
 /-- The `ℂ`-linear span of the reproducing kernels `{reproducingKernel w hu | u ∈ ball 0 1}` is
 dense in `WeightedHardySpace w`. -/

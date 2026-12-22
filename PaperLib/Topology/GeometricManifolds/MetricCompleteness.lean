@@ -68,9 +68,10 @@ private noncomputable def ballIsometryEquivOf {f : E → Y} {e : E} {r : ℝ}
     (hdist : ∀ a ∈ ball e r, ∀ b ∈ ball e r, dist (f a) (f b) = dist a b) :
     ball e r ≃ᵢ ball (f e) r :=
   have hmaps : MapsTo f (ball e r) (ball (f e) r) := fun _ ha ↦ himg ▸ mem_image_of_mem f ha
-  have hiso : Isometry (hmaps.restrict f _ _) := Isometry.of_dist_eq fun a b ↦ hdist a.1 a.2 b.1 b.2
+  have hiso : Isometry (hmaps.restrict f _ _) :=
+    Isometry.of_dist_eq fun a b ↦ hdist a.val a.property b.val b.property
   ⟨Equiv.ofBijective (hmaps.restrict f _ _) ⟨hiso.injective, fun y ↦ by
-    obtain ⟨a, ha, hfa⟩ : y.1 ∈ f '' ball e r := himg.symm ▸ y.2
+    obtain ⟨a, ha, hfa⟩ : y.val ∈ f '' ball e r := himg.symm ▸ y.property
     exact ⟨⟨a, ha⟩, Subtype.ext hfa⟩⟩, hiso⟩
 
 /-- The identity map on any metric space is a local metric isometry. -/
@@ -95,7 +96,7 @@ theorem IsLocalMetricIsometry.comp {g : Y → Z} {f : E → Y} (hg : IsLocalMetr
 /-- Open-subspace inclusions `Subtype.val : U → E` (`U : Opens E`) are local metric isometries. -/
 theorem _root_.TopologicalSpace.Opens.isLocalMetricIsometry_subtypeVal
     (U : TopologicalSpace.Opens E) : IsLocalMetricIsometry (Subtype.val : U → E) := fun u ↦ by
-  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp U.isOpen u.1 u.2
+  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp U.isOpen u.val u.property
   exact ⟨r, hr, Subset.antisymm (by rintro _ ⟨a, ha, rfl⟩; exact ha)
     (fun x hx ↦ ⟨⟨x, hsub hx⟩, hx, rfl⟩), fun _ _ _ _ ↦ rfl⟩
 
@@ -129,13 +130,13 @@ noncomputable def IsLocalMetricIsometry.localBallIsometryEquiv {f : E → Y}
 /-- Coercion of `hf.localBallIsometryEquiv e a` to `Y` is `f a.1`. -/
 @[simp] theorem IsLocalMetricIsometry.coe_localBallIsometryEquiv_apply {f : E → Y}
     (hf : IsLocalMetricIsometry f) (e : E) (a : ball e (hf.localBallRadius e)) :
-    ((hf.localBallIsometryEquiv e a : ball (f e) (hf.localBallRadius e)) : Y) = f a.1 := by
+    ((hf.localBallIsometryEquiv e a : ball (f e) (hf.localBallRadius e)) : Y) = f a.val := by
   rw [localBallIsometryEquiv, ballIsometryEquivOf]; rfl
 
 /-- Applying `f` to the inverse `(hf.localBallIsometryEquiv e).symm y` recovers `y.1`. -/
 theorem IsLocalMetricIsometry.apply_coe_localBallIsometryEquiv_symm {f : E → Y}
     (hf : IsLocalMetricIsometry f) (e : E) (y : ball (f e) (hf.localBallRadius e)) :
-    f ((hf.localBallIsometryEquiv e).symm y : E) = y.1 :=
+    f ((hf.localBallIsometryEquiv e).symm y : E) = y.val :=
   congrArg Subtype.val ((hf.localBallIsometryEquiv e).apply_symm_apply y)
 
 /-- The inverse `localBallIsometryEquiv` sends the ball center `f e` back to `e`. -/
@@ -156,7 +157,7 @@ with source `Metric.ball e r` and target `Metric.ball (f e) r` (`r = hf.localBal
       ((hf.localBallIsometryEquiv e).symm ⟨y, hy⟩ : E) else e
   map_source' _ ha := hf.image_ball_localBallRadius e ▸ mem_image_of_mem f ha
   map_target' y hy := by
-    dsimp only; rw [dite_eq_left hy]; exact ((hf.localBallIsometryEquiv e).symm ⟨y, hy⟩).2
+    dsimp only; rw [dite_eq_left hy]; exact ((hf.localBallIsometryEquiv e).symm ⟨y, hy⟩).property
   left_inv' a ha := by
     have hfa : f a ∈ ball (f e) (hf.localBallRadius e) :=
       hf.image_ball_localBallRadius e ▸ mem_image_of_mem f ha
@@ -168,12 +169,12 @@ with source `Metric.ball e r` and target `Metric.ball (f e) r` (`r = hf.localBal
     dsimp only; rw [dite_eq_left hy]; exact hf.apply_coe_localBallIsometryEquiv_symm e ⟨y, hy⟩
   open_source := isOpen_ball; open_target := isOpen_ball
   continuousOn_toFun := continuousOn_iff_continuous_domRestrict.mpr <|
-    (continuous_subtype_val.comp (hf.localBallIsometryEquiv e).continuous).congr fun a ↦
+    (continuous_subtypeVal.comp (hf.localBallIsometryEquiv e).continuous).congr fun a ↦
       hf.coe_localBallIsometryEquiv_apply e a
   continuousOn_invFun := continuousOn_iff_continuous_domRestrict.mpr <|
-    (continuous_subtype_val.comp (hf.localBallIsometryEquiv e).symm.continuous).congr fun y ↦ by
+    (continuous_subtypeVal.comp (hf.localBallIsometryEquiv e).symm.continuous).congr fun y ↦ by
       change ((hf.localBallIsometryEquiv e).symm y : E) = _
-      dsimp only [domRestrict_apply]; rw [dite_eq_left y.2]
+      dsimp only [domRestrict_apply]; rw [dite_eq_left y.property]
 
 /-- The underlying function of `hf.localBallOpenPartialHomeomorph e` is `f`. -/
 @[simp] theorem IsLocalMetricIsometry.coe_localBallOpenPartialHomeomorph {f : E → Y}
@@ -248,35 +249,36 @@ theorem HasUniformLocalIsometryRadius.isCoveringMap
   have hf2 : HasUniformLocalIsometryRadius f (r / 2) := hf.of_le hr2 (half_lt_self hf.1).le
   have hinj : IsLocallyInjective f := hf.isLocalMetricIsometry.isLocalHomeomorph.isLocallyInjective
   have : DiscreteTopology (f ⁻¹' {y₀}) := (hinj.isDiscrete_preimage_singleton y₀).to_subtype
-  have hex (x : E) (hx : f x ∈ ball y₀ (r / 2)) : ∃ e₀ : f ⁻¹' {y₀}, x ∈ ball e₀.1 (r / 2) := by
+  have hex (x : E) (hx : f x ∈ ball y₀ (r / 2)) : ∃ e₀ : f ⁻¹' {y₀}, x ∈ ball e₀.val (r / 2) := by
     obtain ⟨e, he_ball, hfe⟩ : y₀ ∈ f '' ball x (r / 2) :=
       (hf2.2 x).1.symm ▸ by rwa [mem_ball, dist_comm]
     exact ⟨⟨e, hfe⟩, by rwa [mem_ball, dist_comm]⟩
   by_cases hF : (f ⁻¹' {y₀}).Nonempty
   · have : Nonempty (Y → E) := ⟨fun _ ↦ hF.some⟩; have : Nonempty (f ⁻¹' {y₀}) := hF.to_subtype
     refine (IsEvenlyCovered.of_trivialization
-      (t := isOpen_ball.trivializationDiscrete (fun e₀ : f ⁻¹' {y₀} ↦ ball e₀.1 (r / 2))
+      (t := isOpen_ball.trivializationDiscrete (fun e₀ : f ⁻¹' {y₀} ↦ ball e₀.val (r / 2))
         (ball y₀ (r / 2))
         (fun e₀ W hWU ↦ ⟨fun hW ↦ (hf.isLocalMetricIsometry.continuous.isOpen_preimage W hW).inter
             isOpen_ball, fun hW ↦ ?_⟩)
         (fun e₀ a ha b hb hfab ↦ dist_eq_zero.mp
-          (((hf2.2 e₀.1).2 a ha b hb).symm.trans (dist_eq_zero.mpr hfab)))
-        (fun e₀ y hy ↦ (hf2.2 e₀.1).1.symm ▸ ((mem_singleton_iff.mp e₀.2).symm ▸ hy))
+          (((hf2.2 e₀.val).2 a ha b hb).symm.trans (dist_eq_zero.mpr hfab)))
+        (fun e₀ y hy ↦ (hf2.2 e₀.val).1.symm ▸ ((mem_singleton_iff.mp e₀.property).symm ▸ hy))
         (fun e₁ e₂ hne ↦ disjoint_left.mpr fun x hx1 hx2 ↦ hne <| Subtype.ext <| by
-          have he2 : e₂.1 ∈ ball e₁.1 r := by
-            rw [mem_ball] at hx1 hx2 ⊢; linarith [dist_triangle_left e₂.1 e₁.1 x]
-          refine dist_eq_zero.mp (((hf.2 e₁.1).2 e₁.1 (mem_ball_self hf.1) e₂.1 he2).symm.trans ?_)
-          rw [mem_singleton_iff.mp e₁.2, mem_singleton_iff.mp e₂.2, dist_self])
+          have he2 : e₂.val ∈ ball e₁.val r := by
+            rw [mem_ball] at hx1 hx2 ⊢; linarith [dist_triangle_left e₂.val e₁.val x]
+          refine dist_eq_zero.mp (((hf.2 e₁.val).2 e₁.val
+            (mem_ball_self hf.1) e₂.val he2).symm.trans ?_)
+          rw [mem_singleton_iff.mp e₁.property, mem_singleton_iff.mp e₂.property, dist_self])
         (fun x hx ↦ let ⟨e₀, he₀⟩ := hex x hx; mem_iUnion.mpr ⟨e₀, he₀⟩))
       (mem_ball_self hr2)).to_isEvenlyCovered_preimage
     · convert hf.isLocalMetricIsometry.isOpenMap _ hW
       ext y; refine ⟨fun hyW ↦ ?_, by rintro ⟨a, ⟨haW, _⟩, rfl⟩; exact haW⟩
-      obtain ⟨a, ha, rfl⟩ : y ∈ f '' ball e₀.1 (r / 2) :=
-        (hf2.2 e₀.1).1.symm ▸ ((mem_singleton_iff.mp e₀.2).symm ▸ hWU hyW)
+      obtain ⟨a, ha, rfl⟩ : y ∈ f '' ball e₀.val (r / 2) :=
+        (hf2.2 e₀.val).1.symm ▸ ((mem_singleton_iff.mp e₀.property).symm ▸ hWU hyW)
       exact ⟨a, ⟨hyW, ha⟩, rfl⟩
   · have : IsEmpty (f ⁻¹' {y₀}) := isEmpty_coe_sort.mpr (not_nonempty_iff_eq_empty.mp hF)
     exact IsEvenlyCovered.of_preimage_eq_empty _ (isOpen_ball.mem_nhds (mem_ball_self hr2))
-      (eq_empty_of_forall_notMem fun x hx ↦ let ⟨e₀, _⟩ := hex x hx; hF ⟨e₀.1, e₀.2⟩)
+      (eq_empty_of_forall_notMem fun x hx ↦ let ⟨e₀, _⟩ := hex x hx; hF ⟨e₀.val, e₀.property⟩)
 
 /-- Over any connected open neighborhood `U ⊆ ball y₀ (r / 2)` of `y₀`, each sheet
 `ball e r ∩ f ⁻¹' U` (`f e = y₀`) coincides with `connectedComponentIn (f ⁻¹' U) e`. -/
@@ -301,12 +303,12 @@ theorem HasUniformLocalIsometryRadius.ball_inter_preimage_eq_connectedComponentI
   have h_img_eq : Subtype.val '' (Φ.symm '' U') = ball e r ∩ f ⁻¹' U := by
     ext x; refine ⟨?_, fun ⟨hxr, hxU⟩ ↦
       ⟨⟨x, hxr⟩, ⟨⟨f x, hU_in_ball hxU⟩, hxU, Φ.symm_apply_eq.mpr (Subtype.ext rfl)⟩, rfl⟩⟩
-    rintro ⟨_, ⟨w, hwU, rfl⟩, rfl⟩; refine ⟨(Φ.symm w).2, ?_⟩
-    have hfw : f (Φ.symm w).1 = w.1 := congrArg Subtype.val (Φ.apply_symm_apply w)
+    rintro ⟨_, ⟨w, hwU, rfl⟩, rfl⟩; refine ⟨(Φ.symm w).property, ?_⟩
+    have hfw : f (Φ.symm w).val = w.val := congrArg Subtype.val (Φ.apply_symm_apply w)
     simpa [U', hfw] using hwU
   have he_U : e ∈ f ⁻¹' U := by change f e ∈ U; rwa [he]
   refine Subset.antisymm ((h_img_eq ▸ (hU'_pre.image _ Φ.symm.continuous.continuousOn).image _
-    continuous_subtype_val.continuousOn).subset_connectedComponentIn ⟨mem_ball_self hf.1, he_U⟩
+    continuous_subtypeVal.continuousOn).subset_connectedComponentIn ⟨mem_ball_self hf.1, he_U⟩
     inter_subset_right) ?_
   let A : Set E := ball e (r / 2) ∩ f ⁻¹' U
   let B : Set E := ⋃ (e' : E) (_ : f e' = y₀ ∧ e' ≠ e), ball e' (r / 2) ∩ f ⁻¹' U
@@ -361,7 +363,7 @@ variable {E Y : Type*} [MetricSpace E] [MetricSpace Y] {f : E → Y}
 private lemma exists_uniform_subdivision_localBall (hf : IsLocalMetricIsometry f) {T : ℝ}
     (hT : 0 ≤ T) {g : Icc (0 : ℝ) T → E} (hg : Continuous g) {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ T)
     (hab : a < b) : ∃ N : ℕ, 0 < N ∧ ∀ k < N, ∃ c : Icc (0 : ℝ) T, ∀ s : Icc (0 : ℝ) T,
-      s.1 ∈ Icc (a + (k : ℝ) / N * (b - a)) (a + ((k + 1 : ℕ) : ℝ) / N * (b - a)) →
+      s.val ∈ Icc (a + (k : ℝ) / N * (b - a)) (a + ((k + 1 : ℕ) : ℝ) / N * (b - a)) →
       g s ∈ ball (g c) (hf.localBallRadius (g c)) := by
   have : Nonempty (Icc (0 : ℝ) T) := ⟨⟨0, left_mem_Icc.mpr hT⟩⟩
   have : CompactSpace (Icc (0 : ℝ) T) := isCompact_iff_compactSpace.mp isCompact_Icc
@@ -379,7 +381,7 @@ private lemma exists_uniform_subdivision_localBall (hf : IsLocalMetricIsometry f
   obtain ⟨c, hc⟩ := hη tk (mem_univ _)
   refine ⟨c, fun s hs ↦ hc ?_⟩
   rw [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hs.1)]
-  linarith [hs.2, show a + ((k + 1 : ℕ) : ℝ) / N * (b - a) - tk.1 = (b - a) / N by
+  linarith [hs.2, show a + ((k + 1 : ℕ) : ℝ) / N * (b - a) - tk.val = (b - a) / N by
     simp only [tk]; push_cast; ring,
     (div_lt_iff₀ hN_posR).mpr (by linarith [(div_lt_iff₀ hη_pos).mp hN] : b - a < η * N)]
 
@@ -390,31 +392,33 @@ theorem IsLocalMetricIsometry.lipschitzWith_of_lift (hf : IsLocalMetricIsometry 
     {γ_lift : Icc (0 : ℝ) T → E} (hcont : Continuous γ_lift)
     (hlift : ∀ t : Icc (0 : ℝ) T, f (γ_lift t) = γ t) : LipschitzWith K γ_lift := by
   refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
-  wlog hab : a.1 ≤ b.1 generalizing a b
+  wlog hab : a.val ≤ b.val generalizing a b
   · rw [dist_comm (γ_lift a), dist_comm a]; exact this b a (le_of_not_ge hab)
   rcases hab.eq_or_lt with h_eq | h_lt
   · simp [Subtype.ext h_eq]
-  obtain ⟨N, hN_pos, hsub⟩ := exists_uniform_subdivision_localBall hf hT hcont a.2.1 b.2.2 h_lt
+  obtain ⟨N, hN_pos, hsub⟩ :=
+    exists_uniform_subdivision_localBall hf hT hcont a.property.1 b.property.2 h_lt
   have hN_posR : (0 : ℝ) < N := Nat.cast_pos.mpr hN_pos
-  have hba_pos : 0 < b.1 - a.1 := sub_pos.mpr h_lt
-  let τ : ℕ → Icc (0 : ℝ) T := fun k ↦ ⟨a.1 + min 1 ((k : ℝ) / N) * (b.1 - a.1),
-    ⟨by nlinarith [a.2.1, show 0 ≤ min 1 ((k : ℝ) / N) by positivity],
-      by nlinarith [b.2.2, min_le_left 1 ((k : ℝ) / N)]⟩⟩
-  have hstep_dist : ∀ k < N, dist (γ_lift (τ k)) (γ_lift (τ (k + 1))) ≤ K * ((b.1 - a.1) / N) :=
+  have hba_pos : 0 < b.val - a.val := sub_pos.mpr h_lt
+  let τ : ℕ → Icc (0 : ℝ) T := fun k ↦ ⟨a.val + min 1 ((k : ℝ) / N) * (b.val - a.val),
+    ⟨by nlinarith [a.property.1, show 0 ≤ min 1 ((k : ℝ) / N) by positivity],
+      by nlinarith [b.property.2, min_le_left 1 ((k : ℝ) / N)]⟩⟩
+  have hstep_dist : ∀ k < N, dist (γ_lift (τ k)) (γ_lift (τ (k + 1))) ≤ K * ((b.val - a.val) / N) :=
     fun k hk ↦ by
       obtain ⟨c, hc⟩ := hsub k hk
-      have hτk : (τ k).1 = a.1 + (k : ℝ) / N * (b.1 - a.1) := by
+      have hτk : (τ k).val = a.val + (k : ℝ) / N * (b.val - a.val) := by
         simp only [τ, min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr hk.le))]
-      have hτk1 : (τ (k + 1)).1 = a.1 + ((k + 1 : ℕ) : ℝ) / N * (b.1 - a.1) := by
+      have hτk1 : (τ (k + 1)).val = a.val + ((k + 1 : ℕ) : ℝ) / N * (b.val - a.val) := by
         simp only [τ, min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr hk))]
-      have hle : (τ k).1 ≤ (τ (k + 1)).1 := by rw [hτk, hτk1]; gcongr; exact Nat.le_succ k
+      have hle : (τ k).val ≤ (τ (k + 1)).val := by rw [hτk, hτk1]; gcongr; exact Nat.le_succ k
       rw [← hf.dist_eq_on_localBallRadius (γ_lift c) (hc _ ⟨hτk.symm.le, hτk1 ▸ hle⟩)
         (hc _ ⟨hτk ▸ hle, hτk1.le⟩), hlift, hlift]
       refine (hγ.dist_le_mul (τ k) (τ (k + 1))).trans ?_
       rw [dist_comm (τ k), Subtype.dist_eq, Real.dist_eq,
-        show (τ (k + 1)).1 - (τ k).1 = (b.1 - a.1) / N by rw [hτk1, hτk]; push_cast; ring,
+        show (τ (k + 1)).val - (τ k).val = (b.val - a.val) / N by rw [hτk1, hτk]; push_cast; ring,
         abs_of_pos (div_pos hba_pos hN_posR)]
-  have htel : ∀ k ≤ N, dist (γ_lift (τ 0)) (γ_lift (τ k)) ≤ K * ((k : ℝ) * ((b.1 - a.1) / N)) := by
+  have htel : ∀ k ≤ N, dist (γ_lift (τ 0)) (γ_lift (τ k)) ≤
+    K * ((k : ℝ) * ((b.val - a.val) / N)) := by
     intro k hk; induction k with
     | zero => simp
     | succ k ih =>
@@ -447,9 +451,9 @@ theorem IsLocalMetricIsometry.existsUnique_continuous_lift_Icc [CompleteSpace E]
   classical
   let S : Set ℝ := {T | ∃ hT : T ∈ Icc (0 : ℝ) 1, ∃ g : Icc (0 : ℝ) T → E, Continuous g ∧
     g ⟨0, left_mem_Icc.mpr hT.1⟩ = e₀ ∧ ∀ t : Icc (0 : ℝ) T,
-      f (g t) = γ ⟨t.1, ⟨t.2.1, t.2.2.trans hT.2⟩⟩}
+      f (g t) = γ ⟨t.val, ⟨t.property.1, t.property.2.trans hT.2⟩⟩}
   have h0S : (0 : ℝ) ∈ S := ⟨left_mem_Icc.mpr zero_le_one, fun _ ↦ e₀, continuous_const, rfl,
-    fun t ↦ he₀.trans (congrArg γ (Subtype.ext (le_antisymm t.2.2 t.2.1)).symm)⟩
+    fun t ↦ he₀.trans (congrArg γ (Subtype.ext (le_antisymm t.property.2 t.property.1)).symm)⟩
   have hS_bdd : BddAbove S := ⟨1, fun _ ⟨hT, _⟩ ↦ hT.2⟩
   let T_star : ℝ := sSup S
   have hT01 : T_star ∈ Icc (0 : ℝ) 1 :=
@@ -457,28 +461,29 @@ theorem IsLocalMetricIsometry.existsUnique_continuous_lift_Icc [CompleteSpace E]
   have hT_in_S : T_star ∈ S := by
     rcases hT01.1.eq_or_lt with hT0 | hT_pos
     · rwa [← hT0]
-    choose T_of hT_of_S hs_le_T using fun s : Ico (0 : ℝ) T_star ↦ show ∃ T ∈ S, s.1 ≤ T by
-      by_contra! h_all; exact s.2.2.not_ge (csSup_le ⟨0, h0S⟩ fun T hTS ↦ (h_all T hTS).le)
+    choose T_of hT_of_S hs_le_T using fun s : Ico (0 : ℝ) T_star ↦ show ∃ T ∈ S, s.val ≤ T by
+      by_contra! h_all; exact s.property.2.not_ge (csSup_le ⟨0, h0S⟩ fun T hTS ↦ (h_all T hTS).le)
     choose hT_of_Icc g_of hg_cont hg_zero hg_proj using fun s ↦ hT_of_S s
     have hg_compat (s₁ s₂ : Ico (0 : ℝ) T_star) (u : ℝ) (hu1 : u ∈ Icc 0 (T_of s₁))
         (hu2 : u ∈ Icc 0 (T_of s₂)) : g_of s₁ ⟨u, hu1⟩ = g_of s₂ ⟨u, hu2⟩ :=
       congrFun (hf.eq_of_lift (le_min (hT_of_Icc s₁).1 (hT_of_Icc s₂).1)
-        ((hg_cont s₁).comp (continuous_subtype_val.subtype_mk _))
-        ((hg_cont s₂).comp (continuous_subtype_val.subtype_mk _))
-        (fun v ↦ (hg_proj s₁ ⟨v.1, ⟨v.2.1, v.2.2.trans (min_le_left _ _)⟩⟩).trans
-          (hg_proj s₂ ⟨v.1, ⟨v.2.1, v.2.2.trans (min_le_right _ _)⟩⟩).symm)
+        ((hg_cont s₁).comp (continuous_subtypeVal.subtype_mk _))
+        ((hg_cont s₂).comp (continuous_subtypeVal.subtype_mk _))
+        (fun v ↦ (hg_proj s₁ ⟨v.val, ⟨v.property.1, v.property.2.trans (min_le_left _ _)⟩⟩).trans
+          (hg_proj s₂ ⟨v.val, ⟨v.property.1, v.property.2.trans (min_le_right _ _)⟩⟩).symm)
         ((hg_zero s₁).trans (hg_zero s₂).symm)) ⟨u, ⟨hu1.1, le_min hu1.2 hu2.2⟩⟩
-    let g_open : Ico (0 : ℝ) T_star → E := fun s ↦ g_of s ⟨s.1, ⟨s.2.1, hs_le_T s⟩⟩
+    let g_open : Ico (0 : ℝ) T_star → E := fun s ↦ g_of s ⟨s.val, ⟨s.property.1, hs_le_T s⟩⟩
     have hg_open_lip : LipschitzWith K g_open := LipschitzWith.of_dist_le_mul fun s₁ s₂ ↦ by
-      wlog hs12 : s₁.1 ≤ s₂.1 generalizing s₁ s₂
+      wlog hs12 : s₁.val ≤ s₂.val generalizing s₁ s₂
       · rw [dist_comm (g_open s₁), dist_comm s₁]; exact this s₂ s₁ (le_of_not_ge hs12)
-      have hs1_in2 : s₁.1 ∈ Icc (0 : ℝ) (T_of s₂) := ⟨s₁.2.1, hs12.trans (hs_le_T s₂)⟩
-      dsimp only [g_open]; rw [hg_compat s₁ s₂ s₁.1 ⟨s₁.2.1, hs_le_T s₁⟩ hs1_in2]
+      have hs1_in2 : s₁.val ∈ Icc (0 : ℝ) (T_of s₂) := ⟨s₁.property.1, hs12.trans (hs_le_T s₂)⟩
+      dsimp only [g_open]; rw [hg_compat s₁ s₂ s₁.val ⟨s₁.property.1, hs_le_T s₁⟩ hs1_in2]
       exact (hf.lipschitzWith_of_lift (hT_of_Icc s₂).1
         (LipschitzWith.of_dist_le_mul fun a b ↦
-          hγ.dist_le_mul ⟨a.1, ⟨a.2.1, a.2.2.trans (hT_of_Icc s₂).2⟩⟩
-            ⟨b.1, ⟨b.2.1, b.2.2.trans (hT_of_Icc s₂).2⟩⟩)
-        (hg_cont s₂) (hg_proj s₂)).dist_le_mul ⟨s₁.1, hs1_in2⟩ ⟨s₂.1, ⟨s₂.2.1, hs_le_T s₂⟩⟩
+          hγ.dist_le_mul ⟨a.val, ⟨a.property.1, a.property.2.trans (hT_of_Icc s₂).2⟩⟩
+            ⟨b.val, ⟨b.property.1, b.property.2.trans (hT_of_Icc s₂).2⟩⟩)
+        (hg_cont s₂) (hg_proj s₂)).dist_le_mul ⟨s₁.val, hs1_in2⟩ ⟨s₂.val, ⟨s₂.property.1,
+          hs_le_T s₂⟩⟩
     let ι : Ico (0 : ℝ) T_star → Icc (0 : ℝ) T_star := Set.inclusion Ico_subset_Icc_self
     have hι_dense : DenseRange ι :=
       (denseRange_inclusion_iff _).mpr (closure_Ico hT_pos.ne).symm.subset
@@ -492,7 +497,7 @@ theorem IsLocalMetricIsometry.existsUnique_continuous_lift_Icc [CompleteSpace E]
       (di.extend_eq hg_open_lip.continuous ⟨0, ⟨le_rfl, hT_pos⟩⟩).trans
         (hg_zero ⟨0, ⟨le_rfl, hT_pos⟩⟩),
       congrFun <| hι_dense.equalizer (hf.continuous.comp hg_ext_cont)
-        (hγ.continuous.comp (continuous_subtype_val.subtype_mk _)) <| funext fun s ↦ by
+        (hγ.continuous.comp (continuous_subtypeVal.subtype_mk _)) <| funext fun s ↦ by
           simp only [Function.comp_apply, di.extend_eq hg_open_lip.continuous s, g_open, hg_proj s]
           rfl⟩
   obtain ⟨_, g_star, hg_star_cont, hg_star_zero, hg_star_proj⟩ := hT_in_S
@@ -508,33 +513,37 @@ theorem IsLocalMetricIsometry.existsUnique_continuous_lift_Icc [CompleteSpace E]
     let T_next : ℝ := min 1 (T_star + δ / 2)
     have hT_next_gt : T_star < T_next := lt_min (lt_of_le_of_ne hT01.2 hne) (by linarith)
     have hT_next_Icc : T_next ∈ Icc (0 : ℝ) 1 := ⟨hT01.1.trans hT_next_gt.le, min_le_left _ _⟩
-    have h_right_tar (s : Icc (0 : ℝ) T_next) (hs : T_star ≤ s.1) :
-        γ ⟨s.1, ⟨s.2.1, s.2.2.trans hT_next_Icc.2⟩⟩ ∈ φ.target := hδ_ball <| by
+    have h_right_tar (s : Icc (0 : ℝ) T_next) (hs : T_star ≤ s.val) :
+        γ ⟨s.val, ⟨s.property.1, s.property.2.trans hT_next_Icc.2⟩⟩ ∈ φ.target := hδ_ball <| by
       rw [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hs)]
-      linarith [s.2.2.trans (min_le_right _ _)]
+      linarith [s.property.2.trans (min_le_right _ _)]
     let g_glued : Icc (0 : ℝ) T_next → E := fun s ↦
-      if s.1 ≤ T_star then g_star ⟨min s.1 T_star, ⟨le_min s.2.1 hT01.1, min_le_right _ _⟩⟩
-      else φ.symm (γ ⟨s.1, ⟨s.2.1, s.2.2.trans hT_next_Icc.2⟩⟩)
+      if s.val ≤ T_star then g_star ⟨min s.val T_star, ⟨le_min s.property.1 hT01.1,
+        min_le_right _ _⟩⟩
+      else φ.symm (γ ⟨s.val, ⟨s.property.1, s.property.2.trans hT_next_Icc.2⟩⟩)
     refine hT_next_gt.not_ge (le_csSup hS_bdd ⟨hT_next_Icc, g_glued, ?_, ?_, fun s ↦ ?_⟩)
-    · exact continuous_if_le continuous_subtype_val continuous_const
+    · exact continuous_if_le continuous_subtypeVal continuous_const
         (hg_star_cont.comp
-          ((continuous_subtype_val.min continuous_const).subtype_mk _)).continuousOn
+          ((continuous_subtypeVal.min continuous_const).subtype_mk _)).continuousOn
         (φ.continuousOn_symm.comp
-          (hγ.continuous.comp (continuous_subtype_val.subtype_mk _)).continuousOn h_right_tar)
+          (hγ.continuous.comp (continuous_subtypeVal.subtype_mk _)).continuousOn h_right_tar)
         fun s hs ↦ by
-          rw [show (⟨min s.1 T_star, ⟨le_min s.2.1 hT01.1, min_le_right _ _⟩⟩ :
+          rw [show (⟨min s.val T_star, ⟨le_min s.property.1 hT01.1, min_le_right _ _⟩⟩ :
               Icc (0 : ℝ) T_star) = t_end from Subtype.ext (by simp [hs, t_end]),
-            show (⟨s.1, ⟨s.2.1, s.2.2.trans hT_next_Icc.2⟩⟩ : Icc (0 : ℝ) 1) = t_end1 from
+            show (⟨s.val, ⟨s.property.1, s.property.2.trans hT_next_Icc.2⟩⟩ : Icc (0 : ℝ) 1) =
+              t_end1 from
               Subtype.ext hs, ← hg_star_proj t_end]
           exact (hf.localBallOpenPartialHomeomorph_symm_self (g_star t_end)).symm
     · simp only [g_glued, hT01.1, ↓reduceIte, min_eq_left hT01.1]; exact hg_star_zero
-    · by_cases hs : s.1 ≤ T_star
-      · simp only [g_glued, hs, ↓reduceIte, min_eq_left hs]; exact hg_star_proj ⟨s.1, ⟨s.2.1, hs⟩⟩
+    · by_cases hs : s.val ≤ T_star
+      · simp only [g_glued, hs, ↓reduceIte, min_eq_left hs]; exact hg_star_proj ⟨s.val,
+        ⟨s.property.1, hs⟩⟩
       · simp only [g_glued, hs, ↓reduceIte]; exact φ.right_inv (h_right_tar s (le_of_not_ge hs))
-  let γ_lift : Icc (0 : ℝ) 1 → E := fun t ↦ g_star ⟨t.1, ⟨t.2.1, hT_eq_one.symm ▸ t.2.2⟩⟩
-  have hlift_cont : Continuous γ_lift := hg_star_cont.comp (continuous_subtype_val.subtype_mk _)
+  let γ_lift : Icc (0 : ℝ) 1 → E :=
+    fun t ↦ g_star ⟨t.val, ⟨t.property.1, hT_eq_one.symm ▸ t.property.2⟩⟩
+  have hlift_cont : Continuous γ_lift := hg_star_cont.comp (continuous_subtypeVal.subtype_mk _)
   have hlift_proj (t : Icc (0 : ℝ) 1) : f (γ_lift t) = γ t :=
-    hg_star_proj ⟨t.1, ⟨t.2.1, hT_eq_one.symm ▸ t.2.2⟩⟩
+    hg_star_proj ⟨t.val, ⟨t.property.1, hT_eq_one.symm ▸ t.property.2⟩⟩
   exact ⟨γ_lift, ⟨hlift_cont, hg_star_zero, hlift_proj⟩, fun g ⟨hg_c, hg_0, hg_p⟩ ↦
     hf.eq_of_lift zero_le_one hg_c hlift_cont
       (fun t ↦ (hg_p t).trans (hlift_proj t).symm) (hg_0.trans hg_star_zero.symm)⟩
@@ -599,9 +608,9 @@ theorem IsLocallyLipschitzStarShaped.locallyPathConnectedSpace {Y : Type*} [Metr
     obtain ⟨U, ⟨hUW, hU_open, hy₀U, _⟩, H, hH_cont, hH0, hH1, _⟩ := exists_nhds_contraction y₀ W hW
     exact ⟨U, hU_open.mem_nhds hy₀U, ⟨y₀, hy₀U, fun y hy ↦
       ⟨⟨⟨fun t ↦ (H (⟨y, hy⟩, t) : Y),
-         continuous_subtype_val.comp (hH_cont.comp (Continuous.prodMk_right _))⟩,
+         continuous_subtypeVal.comp (hH_cont.comp (Continuous.prodMk_right _))⟩,
         congrArg Subtype.val (hH0 ⟨y, hy⟩), congrArg Subtype.val (hH1 ⟨y, hy⟩)⟩,
-        fun t ↦ (H (⟨y, hy⟩, t)).2⟩⟩, hUW⟩⟩
+        fun t ↦ (H (⟨y, hy⟩, t)).property⟩⟩, hUW⟩⟩
 
 /-- Every locally Lipschitz-star-shaped metric space is locally connected. -/
 theorem IsLocallyLipschitzStarShaped.locallyConnectedSpace {Y : Type*} [MetricSpace Y]
@@ -609,24 +618,28 @@ theorem IsLocallyLipschitzStarShaped.locallyConnectedSpace {Y : Type*} [MetricSp
   have := IsLocallyLipschitzStarShaped.locallyPathConnectedSpace (Y := Y); infer_instance
 
 private lemma lipschitzWith_affineRay {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (v₀ y : V) : LipschitzWith (nndist y v₀) (fun t : Icc (0 : ℝ) 1 ↦ (1 - t.1) • v₀ + t.1 • y) :=
+    (v₀ y : V) : LipschitzWith (nnDist y v₀) (fun t : Icc (0 : ℝ) 1 ↦ (1 - t.val) • v₀ +
+      t.val • y) :=
   LipschitzWith.of_dist_le_mul fun s t ↦ by
-    rw [dist_eq_norm, Subtype.dist_eq, Real.dist_eq, show ((1 - s.1) • v₀ + s.1 • y) -
-      ((1 - t.1) • v₀ + t.1 • y) = (s.1 - t.1) • (y - v₀) by module,
-      norm_smul, Real.norm_eq_abs, coe_nndist, dist_eq_norm, mul_comm]
+    rw [dist_eq_norm, Subtype.dist_eq, Real.dist_eq, show ((1 - s.val) • v₀ + s.val • y) -
+      ((1 - t.val) • v₀ + t.val • y) = (s.val - t.val) • (y - v₀) by module,
+      norm_smul, Real.norm_eq_abs, coe_nnDist, dist_eq_norm, mul_comm]
 
 /-- Open subsets `Ω : Opens V` of a real normed vector space are locally Lipschitz-star-shaped. -/
 instance instIsLocallyLipschitzStarShapedOpens {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Ω : TopologicalSpace.Opens V) : IsLocallyLipschitzStarShaped Ω where
   exists_nhds_contraction x₀ W hW := by
     obtain ⟨r₁, hr₁, hball₁⟩ := Metric.mem_nhds_iff.mp hW
-    obtain ⟨r₂, hr₂, hball₂⟩ := Metric.isOpen_iff.mp Ω.isOpen x₀.1 x₀.2
+    obtain ⟨r₂, hr₂, hball₂⟩ := Metric.isOpen_iff.mp Ω.isOpen x₀.val x₀.property
     let r := min r₁ r₂; have hr : 0 < r := lt_min hr₁ hr₂
     have hx₀ : x₀ ∈ ball x₀ r := mem_ball_self hr
     let H : ball x₀ r × Icc (0 : ℝ) 1 → ball x₀ r := fun p ↦
-      have hm := convex_ball x₀.1 r (mem_ball_self hr) p.1.2 (sub_nonneg.mpr p.2.2.2) p.2.2.1
-        (sub_add_cancel 1 p.2.1)
-      ⟨⟨(1 - p.2.1) • x₀.1 + p.2.1 • p.1.1.1, hball₂ (ball_subset_ball (min_le_right _ _) hm)⟩, hm⟩
+      have hm :=
+        convex_ball x₀.val r (mem_ball_self hr) p.1.property
+        (sub_nonneg.mpr p.2.property.2) p.2.property.1
+        (sub_add_cancel 1 p.2.val)
+      ⟨⟨(1 - p.2.val) • x₀.val +
+        p.2.val • p.1.val.val, hball₂ (ball_subset_ball (min_le_right _ _) hm)⟩, hm⟩
     have hHc : Continuous H := Continuous.subtype_mk (Continuous.subtype_mk (by fun_prop) _) _
     have hH0 (z : ball x₀ r) : H (z, ⟨0, left_mem_Icc.mpr zero_le_one⟩) = ⟨x₀, hx₀⟩ := by
       ext1; ext1; simp [H]
@@ -634,11 +647,11 @@ instance instIsLocallyLipschitzStarShapedOpens {V : Type*} [NormedAddCommGroup V
       ext1; ext1; simp [H]
     exact ⟨ball x₀ r, ⟨(ball_subset_ball (min_le_left _ _)).trans hball₁, isOpen_ball, hx₀,
       IsPathConnected.isConnected ⟨x₀, hx₀, fun y hy ↦
-        ⟨⟨⟨fun t ↦ (H (⟨y, hy⟩, t)).1,
-           continuous_subtype_val.comp (hHc.comp (Continuous.prodMk_right _))⟩,
+        ⟨⟨⟨fun t ↦ (H (⟨y, hy⟩, t)).val,
+           continuous_subtypeVal.comp (hHc.comp (Continuous.prodMk_right _))⟩,
           congrArg Subtype.val (hH0 ⟨y, hy⟩), congrArg Subtype.val (hH1 ⟨y, hy⟩)⟩,
-          fun t ↦ (H (⟨y, hy⟩, t)).2⟩⟩⟩,
-      H, hHc, hH0, hH1, fun y ↦ ⟨nndist y.1.1 x₀.1, lipschitzWith_affineRay x₀.1 y.1.1⟩⟩
+          fun t ↦ (H (⟨y, hy⟩, t)).property⟩⟩⟩,
+      H, hHc, hH0, hH1, fun y ↦ ⟨nnDist y.val.val x₀.val, lipschitzWith_affineRay x₀.val y.val.val⟩⟩
 
 /-- Real normed vector spaces are locally Lipschitz-star-shaped via open balls and affine rays. -/
 instance instIsLocallyLipschitzStarShapedOfNormedSpace {V : Type*} [NormedAddCommGroup V]
@@ -646,20 +659,22 @@ instance instIsLocallyLipschitzStarShapedOfNormedSpace {V : Type*} [NormedAddCom
   exists_nhds_contraction v₀ W hW := by
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hW
     have hv₀ : v₀ ∈ ball v₀ r := mem_ball_self hr
-    let H : ball v₀ r × Icc (0 : ℝ) 1 → ball v₀ r := fun p ↦ ⟨(1 - p.2.1) • v₀ + p.2.1 • p.1.1,
-      convex_ball v₀ r hv₀ p.1.2 (sub_nonneg.mpr p.2.2.2) p.2.2.1 (sub_add_cancel 1 p.2.1)⟩
+    let H : ball v₀ r × Icc (0 : ℝ) 1 → ball v₀ r :=
+      fun p ↦ ⟨(1 - p.2.val) • v₀ + p.2.val • p.1.val,
+      convex_ball v₀ r hv₀ p.1.property (sub_nonneg.mpr p.2.property.2) p.2.property.1
+        (sub_add_cancel 1 p.2.val)⟩
     exact ⟨ball v₀ r, ⟨hball, isOpen_ball, hv₀, (convex_ball v₀ r).isConnected ⟨v₀, hv₀⟩⟩,
       H, Continuous.subtype_mk (by fun_prop) _, fun _ ↦ by ext1; simp [H],
-      fun y ↦ by ext1; simp [H], fun y ↦ ⟨nndist y.1 v₀, lipschitzWith_affineRay v₀ y.1⟩⟩
+      fun y ↦ by ext1; simp [H], fun y ↦ ⟨nnDist y.val v₀, lipschitzWith_affineRay v₀ y.val⟩⟩
 
 private lemma isPreconnected_subIcc {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) :
-    IsPreconnected {s : Icc (0 : ℝ) 1 | s.1 ∈ Icc a b} := by
+    IsPreconnected {s : Icc (0 : ℝ) 1 | s.val ∈ Icc a b} := by
   have : PreconnectedSpace (Icc a b) := Subtype.preconnectedSpace isPreconnected_Icc
   convert isPreconnected_univ.image
-    (fun x : Icc a b ↦ (⟨x.1, ⟨ha.trans x.2.1, x.2.2.trans hb⟩⟩ : Icc (0 : ℝ) 1))
-    (continuous_subtype_val.subtype_mk _).continuousOn using 1
+    (fun x : Icc a b ↦ (⟨x.val, ⟨ha.trans x.property.1, x.property.2.trans hb⟩⟩ : Icc (0 : ℝ) 1))
+    (continuous_subtypeVal.subtype_mk _).continuousOn using 1
   ext s; simp only [Set.mem_ofPred_eq, image_univ, mem_range, Subtype.ext_iff]
-  exact ⟨fun hs ↦ ⟨⟨s.1, hs⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.2⟩
+  exact ⟨fun hs ↦ ⟨⟨s.val, hs⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.property⟩
 
 private lemma eventually_liftAt_one_eq_localBallSymm {E Y U : Type*} [MetricSpace E]
     [MetricSpace Y] [TopologicalSpace U] {f : E → Y} (hf : IsLocalMetricIsometry f)
@@ -678,20 +693,20 @@ private lemma eventually_liftAt_one_eq_localBallSymm {E Y U : Type*} [MetricSpac
   have hN_posR : (0 : ℝ) < N := Nat.cast_pos.mpr hN_pos
   let τ : ℕ → Icc (0 : ℝ) 1 := fun k ↦ ⟨min 1 ((k : ℝ) / N), ⟨by positivity, min_le_left _ _⟩⟩
   choose c hc_src using fun k : Fin N ↦ show ∃ c : Icc (0 : ℝ) 1, ∀ s : Icc (0 : ℝ) 1,
-      s.1 ∈ Icc (τ k.1).1 (τ (k.1 + 1)).1 → liftAt y₁ s ∈ (φ (liftAt y₁ c)).source by
-    obtain ⟨c, hc⟩ := hsub k.1 k.2
+      s.val ∈ Icc (τ k.val).val (τ (k.val + 1)).val → liftAt y₁ s ∈ (φ (liftAt y₁ c)).source by
+    obtain ⟨c, hc⟩ := hsub k.val k.isLt
     refine ⟨c, fun s hs ↦ hc s ?_⟩
-    simpa only [τ, min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr k.2.le)),
-      min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr k.2)), zero_add, sub_zero, mul_one]
+    simpa only [τ, min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr k.isLt.le)),
+      min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr k.isLt)), zero_add, sub_zero, mul_one]
       using hs
   have h_slab (k : Fin N) : ∃ W ∈ 𝓝 y₁, ∀ y ∈ W, ∀ s : Icc (0 : ℝ) 1,
-      s.1 ∈ Icc (τ k.1).1 (τ (k.1 + 1)).1 → H (y, s) ∈ (φ (liftAt y₁ (c k))).target := by
-    let Kset : Set (Icc (0 : ℝ) 1) := {s | s.1 ∈ Icc (τ k.1).1 (τ (k.1 + 1)).1}
+      s.val ∈ Icc (τ k.val).val (τ (k.val + 1)).val → H (y, s) ∈ (φ (liftAt y₁ (c k))).target := by
+    let Kset : Set (Icc (0 : ℝ) 1) := {s | s.val ∈ Icc (τ k.val).val (τ (k.val + 1)).val}
     have h_sub : {y₁} ×ˢ Kset ⊆ H ⁻¹' (φ (liftAt y₁ (c k))).target := by
       rintro ⟨y, s⟩ ⟨hy, hs⟩; obtain rfl : y = y₁ := hy
       rw [mem_preimage, ← hlift_proj y s]; exact (φ (liftAt y (c k))).map_source (hc_src k s hs)
     obtain ⟨W, _, hWo, _, hy₁W, hKV, hWV⟩ := generalized_tube_lemma isCompact_singleton
-      (isClosed_Icc.preimage continuous_subtype_val).isCompact
+      (isClosed_Icc.preimage continuous_subtypeVal).isCompact
       ((φ (liftAt y₁ (c k))).open_target.preimage hH) h_sub
     exact ⟨W, hWo.mem_nhds (hy₁W rfl), fun y hy s hs ↦ hWV ⟨hy, hKV hs⟩⟩
   have h_match (t : Icc (0 : ℝ) 1) (e₁ e₂ : E) (hs1 : liftAt y₁ t ∈ (φ e₁).source)
@@ -722,9 +737,11 @@ private lemma eventually_liftAt_one_eq_localBallSymm {E Y U : Type*} [MetricSpac
       rw [hlift_zero y, hlift_zero y₁, hH0 y, ← he₀, hf.localBallOpenPartialHomeomorph_symm_self]
     | succ k ih =>
       let fk : Fin N := ⟨k, hk⟩; obtain ⟨W, hW, hW_prop⟩ := h_slab fk
-      have h_tau_k : (τ k).1 ∈ Icc (τ fk.1).1 (τ (fk.1 + 1)).1 := ⟨le_rfl, min_le_min_left 1
+      have h_tau_k : (τ k).val ∈ Icc (τ fk.val).val (τ (fk.val + 1)).val :=
+        ⟨le_rfl, min_le_min_left 1
         (div_le_div_of_nonneg_right (Nat.cast_le.mpr (Nat.le_succ k)) (Nat.cast_nonneg N))⟩
-      have h_tau_k1 : (τ (k + 1)).1 ∈ Icc (τ fk.1).1 (τ (fk.1 + 1)).1 := ⟨h_tau_k.2, le_rfl⟩
+      have h_tau_k1 : (τ (k + 1)).val ∈ Icc (τ fk.val).val (τ (fk.val + 1)).val :=
+        ⟨h_tau_k.2, le_rfl⟩
       filter_upwards [ih (Nat.le_of_succ_le hk), hW,
         h_match (τ k) (liftAt y₁ (τ k)) (liftAt y₁ (c fk))
           (hf.mem_localBallOpenPartialHomeomorph_source _) (hc_src fk (τ k) h_tau_k),
@@ -732,7 +749,7 @@ private lemma eventually_liftAt_one_eq_localBallSymm {E Y U : Type*} [MetricSpac
           (hc_src fk (τ (k + 1)) h_tau_k1) (hf.mem_localBallOpenPartialHomeomorph_source _)]
         with y hy_ih hyW hm1 hm2
       exact ((T2Space.isSeparatedMap f).eqOn_of_comp_eqOn hinj
-        (isPreconnected_subIcc (τ k).2.1 (τ (k + 1)).2.2) (hlift_cont y).continuousOn
+        (isPreconnected_subIcc (τ k).property.1 (τ (k + 1)).property.2) (hlift_cont y).continuousOn
         ((φ (liftAt y₁ (c fk))).continuousOn_symm.comp
           (hH.comp (Continuous.prodMk_right y)).continuousOn fun s hs ↦ hW_prop y hyW s hs)
         (fun s hs ↦ (hlift_proj y s).trans
@@ -752,8 +769,8 @@ theorem IsLocalMetricIsometry.isCoveringMap {E Y : Type*}
   have hinj : IsLocallyInjective f := hf.isLocalHomeomorph.isLocallyInjective
   have : DiscreteTopology (f ⁻¹' {y₀}) := (hinj.isDiscrete_preimage_singleton y₀).to_subtype
   choose K hK using hH_lip
-  have h_init_y (e₀ : f ⁻¹' {y₀}) (y : U) : f e₀.1 = (H (y, 0) : Y) :=
-    (mem_singleton_iff.mp e₀.2).trans (congrArg Subtype.val (hH0 y)).symm
+  have h_init_y (e₀ : f ⁻¹' {y₀}) (y : U) : f e₀.val = (H (y, 0) : Y) :=
+    (mem_singleton_iff.mp e₀.property).trans (congrArg Subtype.val (hH0 y)).symm
   have hex_fiber (e : E) (he : f e ∈ U) : ∃ e₀ : f ⁻¹' {y₀},
       hf.lipschitzLift (hK ⟨f e, he⟩) (h_init_y e₀ ⟨f e, he⟩) 1 = e := by
     have hγ_rev_lip : LipschitzWith (K ⟨f e, he⟩)
@@ -783,13 +800,13 @@ theorem IsLocalMetricIsometry.isCoveringMap {E Y : Type*}
   · have : Nonempty (Y → E) := ⟨fun _ ↦ hF.some⟩; have : Nonempty (f ⁻¹' {y₀}) := hF.to_subtype
     let liftAt (e₀ : f ⁻¹' {y₀}) (y : U) := hf.lipschitzLift (hK y) (h_init_y e₀ y)
     let sec (e₀ : f ⁻¹' {y₀}) (y : U) : E := liftAt e₀ y 1
-    have hsec_f (e₀ : f ⁻¹' {y₀}) (y : U) : f (sec e₀ y) = y.1 :=
+    have hsec_f (e₀ : f ⁻¹' {y₀}) (y : U) : f (sec e₀ y) = y.val :=
       (hf.apply_lipschitzLift _ _ 1).trans (congrArg Subtype.val (hH1 y))
     have hsec_local (e₀ : f ⁻¹' {y₀}) (y₁ : U) : ∀ᶠ y in 𝓝 y₁,
-        sec e₀ y = (hf.localBallOpenPartialHomeomorph (sec e₀ y₁)).symm y.1 := by
+        sec e₀ y = (hf.localBallOpenPartialHomeomorph (sec e₀ y₁)).symm y.val := by
       filter_upwards [eventually_liftAt_one_eq_localBallSymm hf
-        (fun p : U × Icc (0 : ℝ) 1 ↦ (H p : Y)) (continuous_subtype_val.comp hH_cont)
-        (mem_singleton_iff.mp e₀.2) (fun y ↦ congrArg Subtype.val (hH0 y))
+        (fun p : U × Icc (0 : ℝ) 1 ↦ (H p : Y)) (continuous_subtypeVal.comp hH_cont)
+        (mem_singleton_iff.mp e₀.property) (fun y ↦ congrArg Subtype.val (hH0 y))
         (liftAt e₀) (fun _ ↦ hf.continuous_lipschitzLift _ _)
         (fun _ ↦ hf.lipschitzLift_zero _ _) (fun y t ↦ hf.apply_lipschitzLift _ _ t) y₁]
         with y hy
@@ -799,15 +816,15 @@ theorem IsLocalMetricIsometry.isCoveringMap {E Y : Type*}
       let φ₁ := hf.localBallOpenPartialHomeomorph (sec e₀ y₁)
       exact ((φ₁.continuousAt_symm
         (hsec_f e₀ y₁ ▸ φ₁.map_source (hf.mem_localBallOpenPartialHomeomorph_source _))).comp
-        continuous_subtype_val.continuousAt).congr (EventuallyEq.symm (hsec_local e₀ y₁))
+        continuous_subtypeVal.continuousAt).congr (EventuallyEq.symm (hsec_local e₀ y₁))
     have hsec_open_range (e₀ : f ⁻¹' {y₀}) : IsOpen (range (sec e₀)) := by
       rw [isOpen_iff_mem_nhds]; rintro _ ⟨y₁, rfl⟩
       let φ₁ := hf.localBallOpenPartialHomeomorph (sec e₀ y₁)
       obtain ⟨W, hW_nhds, hW_eq⟩ := (hsec_local e₀ y₁).exists_mem
       obtain ⟨W', hW'W, hW'_open, hy₁W'⟩ := _root_.mem_nhds_iff.mp hW_nhds
       refine mem_of_superset ((φ₁.isOpen_image_symm_of_subset_target
-        ((hU_open.isOpenMap_subtype_val W' hW'_open).inter φ₁.open_target) inter_subset_right
-        ).mem_nhds ⟨y₁.1, ⟨⟨y₁, hy₁W', rfl⟩,
+        ((hU_open.isOpenMap_subtypeVal W' hW'_open).inter φ₁.open_target) inter_subset_right
+        ).mem_nhds ⟨y₁.val, ⟨⟨y₁, hy₁W', rfl⟩,
           hsec_f e₀ y₁ ▸ φ₁.map_source (hf.mem_localBallOpenPartialHomeomorph_source _)⟩,
           (hW_eq y₁ (hW'W hy₁W')).symm⟩) ?_
       rintro _ ⟨_, ⟨⟨y, hyW', rfl⟩, _⟩, rfl⟩; exact ⟨y, hW_eq y (hW'W hyW')⟩
@@ -820,7 +837,7 @@ theorem IsLocalMetricIsometry.isCoveringMap {E Y : Type*}
         (fun e he ↦ by
           obtain ⟨e₀, he₀⟩ := hex_fiber e he; exact mem_iUnion.mpr ⟨e₀, ⟨f e, he⟩, he₀⟩))
       hy₀U).to_isEvenlyCovered_preimage
-    · convert hU_open.isOpenMap_subtype_val _ (hW.preimage (hsec_cont e₀))
+    · convert hU_open.isOpenMap_subtypeVal _ (hW.preimage (hsec_cont e₀))
       ext y; exact ⟨fun hyW ↦ ⟨⟨y, hWU hyW⟩, ⟨by simpa [hsec_f e₀] using hyW, ⟨_, rfl⟩⟩, rfl⟩,
         by rintro ⟨z, ⟨hzW, _⟩, rfl⟩; rwa [mem_preimage, hsec_f e₀ z] at hzW⟩
     · rintro _ ⟨y₁, rfl⟩ _ ⟨y₂, rfl⟩ hfeq
@@ -840,7 +857,7 @@ theorem IsLocalMetricIsometry.isCoveringMap {E Y : Type*}
           using congrFun h_rev_eq 1))
   · have : IsEmpty (f ⁻¹' {y₀}) := isEmpty_coe_sort.mpr (not_nonempty_iff_eq_empty.mp hF)
     exact IsEvenlyCovered.of_preimage_eq_empty _ (hU_open.mem_nhds hy₀U)
-      (eq_empty_of_forall_notMem fun e he ↦ let ⟨e₀, _⟩ := hex_fiber e he; hF ⟨e₀.1, e₀.2⟩)
+      (eq_empty_of_forall_notMem fun e he ↦ let ⟨e₀, _⟩ := hex_fiber e he; hF ⟨e₀.val, e₀.property⟩)
 
 /-- **Surjectivity onto preconnected locally Lipschitz-star-shaped spaces.** -/
 theorem IsLocalMetricIsometry.surjective {E Y : Type*} [MetricSpace E] [CompleteSpace E]
@@ -873,13 +890,14 @@ theorem IsLocalMetricIsometry.eVariationOn_comp {E Y : Type*} [MetricSpace E] [M
   have hIk : I k = (k : ℝ) / N := min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr hk.le))
   have hIk1 : I (k + 1) = ((k + 1 : ℕ) : ℝ) / N :=
     min_eq_right ((div_le_one hN_posR).mpr (Nat.cast_le.mpr hk))
-  have hball : ∀ s ∈ Icc (I k) (I (k + 1)), γ s ∈ ball (γ t₀.1) (hf.localBallRadius (γ t₀.1)) :=
+  have hball : ∀ s ∈ Icc (I k) (I (k + 1)), γ s ∈ ball (γ t₀.val) (hf.localBallRadius (γ t₀.val)) :=
     fun s hs ↦ ht₀ ⟨s, ⟨(by rw [hIk]; positivity : 0 ≤ I k).trans hs.1,
       hs.2.trans (min_le_left _ _)⟩⟩ (by simpa [hIk, hIk1] using hs)
   dsimp only [eVariationOn]; congr 1 with p : 1
   exact Finset.sum_congr rfl fun i _ ↦ by
     simp only [Function.comp_apply, edist_dist,
-      hf.dist_eq_on_localBallRadius (γ t₀.1) (hball _ (p.2.2.2 (i + 1))) (hball _ (p.2.2.2 i))]
+      hf.dist_eq_on_localBallRadius (γ t₀.val) (hball _ (p.2.property.2 (i +
+        1))) (hball _ (p.2.property.2 i))]
 
 /-- **Global isometric equivalence on length spaces.** Between `TauCeti.IsLengthSpace`s, a local
 metric isometry from a nonempty complete space into a simply connected locally
@@ -1072,7 +1090,7 @@ theorem isQuotientCoveringMap_holonomyQuotient [ContinuousConstSMul G X]
   obtain ⟨e, rfl⟩ := Φ.surjective x; obtain ⟨U, hU, hdisj⟩ := hp.disjoint e
   refine ⟨Φ '' U, Φ.isOpenMap.image_mem_nhds hU, ?_⟩
   rintro g ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, ⟨b, hb, hba⟩⟩
-  obtain ⟨γ, hgγ⟩ := MonoidHom.mem_range.mp g.2; ext; simp only [OneMemClass.coe_one]
+  obtain ⟨γ, hgγ⟩ := MonoidHom.mem_range.mp g.property; ext; simp only [OneMemClass.coe_one]
   have hγ1 : γ = 1 := hdisj γ ⟨b, ⟨a, ha, Φ.injective <| by
     simpa only [Φ, coe_devHomeomorph, hequiv, hgγ, ← Subgroup.smul_def] using hba.symm⟩, hb⟩
   rw [← hgγ, hγ1, map_one]

@@ -29,6 +29,11 @@ base case established in `PaperLib.LinearAlgebra.FiniteDimensional.GrassmannBool
 ## Main declarations
 
 - `GrassmannScheme.boolean_degree_one_classification`
+
+## References
+
+* Yuval Filmus, Anqi Li, Dor Minzer, *An FKN Theorem for the Binary Grassmann Scheme*,
+  arXiv:2608.11320 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset
@@ -759,7 +764,7 @@ private lemma classify_of_pos_weights {V : Type*} [AddCommGroup V] [Module (ZMod
           have hU_lt : U < ⊤ := lt_top_iff_ne_top.mpr fun htop ↦ by
             rw [htop, finrank_top] at hU; omega
           obtain ⟨t, -, htU⟩ :=
-            IsConcreteLE.not_le_iff_exists.mp (fun htop ↦ hU_lt.ne (top_unique htop))
+            not_le_iff_exists_mem_notMem.mp (fun htop ↦ hU_lt.ne (top_unique htop))
           have ht0_H : t ≠ 0 := fun h ↦ htU (h ▸ U.zero_mem)
           have ht0 : (t : V) ≠ 0 := fun h ↦ ht0_H (Subtype.ext h)
           exact hhasb ⟨(t : V), ht0, Or.inl (hUb t ht0_H htU)⟩
@@ -767,7 +772,7 @@ private lemma classify_of_pos_weights {V : Type*} [AddCommGroup V] [Module (ZMod
           have hU_lt : U < ⊤ := lt_top_iff_ne_top.mpr fun htop ↦ by
             rw [htop, finrank_top] at hU; omega
           obtain ⟨t, -, htU⟩ :=
-            IsConcreteLE.not_le_iff_exists.mp (fun htop ↦ hU_lt.ne (top_unique htop))
+            not_le_iff_exists_mem_notMem.mp (fun htop ↦ hU_lt.ne (top_unique htop))
           have ht0_H : t ≠ 0 := fun h ↦ htU (h ▸ U.zero_mem)
           have ht0 : (t : V) ≠ 0 := fun h ↦ ht0_H (Subtype.ext h)
           by_cases hty₀ : t = y₀

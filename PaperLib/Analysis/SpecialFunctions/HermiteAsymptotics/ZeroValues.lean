@@ -9,7 +9,9 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Real.Pi.Wallis
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.RingTheory.Polynomial.Hermite.Gaussian
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 import TauCeti.MeasureTheory.Integral.Gamma
 
 /-!
@@ -50,6 +52,11 @@ Hermite functions `TauCeti.hermiteFunction`:
 * `Real.hermiteFunction_two_zero_witness`,
   `Real.wallis_hermite_origin_one_witness`: concrete origin value and Wallis sharpness
   witnesses.
+
+## References
+
+* S. G. Solodky, Y. A. Volynets, *Diagonal recovery from noisy Fourier--Hermite coefficients:
+  exact orders of the error*, arXiv:2610.15610 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

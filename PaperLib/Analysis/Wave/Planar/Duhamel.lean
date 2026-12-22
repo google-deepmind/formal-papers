@@ -64,6 +64,12 @@ this module establishes:
 * `PlanarWave.eq_zero_of_abs_waveOp_le`, `PlanarWave.eq_wavePoisson2D_add_waveDuhamel2D`,
   `PlanarWave.eq_zero_of_waveOp_eq_sq_of_lt`
 * `PlanarWave.waveDuhamel2D_witness_const_one`
+
+## References
+
+* Masakazu Kato, Hiroyuki Takamura, Kyouhei Wakasa, *A revisit via slicing method on a quadratic
+  semilinear wave equation in two space dimensions*, arXiv:2605.07290 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -297,13 +303,13 @@ private lemma integrable_comap_closedBall_inv_sqrt :
 
 private lemma isFiniteMeasure_comap_Icc :
     IsFiniteMeasure ((volume : Measure ℝ).comap (Subtype.val : Icc (0 : ℝ) 1 → ℝ)) :=
-  ⟨by rw [(MeasurableEmbedding.subtype_coe measurableSet_Icc).comap_apply, image_univ,
+  ⟨by rw [(MeasurableEmbedding.subtypeVal measurableSet_Icc).comap_apply, image_univ,
     Subtype.range_coe]; exact measure_Icc_lt_top⟩
 
 private lemma isFiniteMeasure_comap_closedBall :
     IsFiniteMeasure ((volume : Measure (EuclideanSpace ℝ (Fin 2))).comap
       (Subtype.val : closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2))) :=
-  ⟨by rw [(MeasurableEmbedding.subtype_coe isClosed_closedBall.measurableSet).comap_apply,
+  ⟨by rw [(MeasurableEmbedding.subtypeVal isClosed_closedBall.measurableSet).comap_apply,
     image_univ, Subtype.range_coe]; exact measure_closedBall_lt_top⟩
 
 private lemma integrable_prod_inv_sqrt :
@@ -351,7 +357,7 @@ theorem contDiffOn_waveDuhamel2D {F : Type*} [NormedAddCommGroup F] [NormedSpace
       Function.uncurry v (q.1.1 + (q.1.2 * (1 - q.2.1)) • q.2.2, q.1.2 * q.2.1)
   have hg : Integrable g (μ₁.prod μ₂) := integrable_prod_inv_sqrt
   have hι : Continuous ι :=
-    (continuous_subtype_val.comp continuous_fst).prodMk (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).prodMk (continuous_subtypeVal.comp continuous_snd)
   have hS_udiff : UniqueDiffOn ℝ S :=
     uniqueDiffOn_univ.prod (uniqueDiffOn_convex (convex_Ico 0 T) (by simp [interior_Ico, hT]))
   have hG_map : MapsTo (fun q : (EuclideanSpace ℝ (Fin 2) × ℝ) × (ℝ × EuclideanSpace ℝ (Fin 2)) ↦
@@ -369,7 +375,7 @@ theorem contDiffOn_waveDuhamel2D {F : Type*} [NormedAddCommGroup F] [NormedSpace
     (((contDiff_snd.comp contDiff_fst).pow 2).mul
       (contDiff_const.sub (contDiff_fst.comp contDiff_snd))).contDiffOn.smul
       (hv.comp hcoord.contDiffOn hG_map)
-  have hSW : ∀ p ∈ S, ∀ y : α₁ × α₂, (p, ι y) ∈ W := fun _ hp y ↦ ⟨hp, y.1.2, mem_univ _⟩
+  have hSW : ∀ p ∈ S, ∀ y : α₁ × α₂, (p, ι y) ∈ W := fun _ hp y ↦ ⟨hp, y.1.property, mem_univ _⟩
   refine (((convex_univ.prod (convex_Ico 0 T)).contDiffOn_integral_smul_of_contDiffOn hg hι hS_udiff
     (hS_udiff.prod ((uniqueDiffOn_Icc zero_lt_one).prod uniqueDiffOn_univ)) hG hSW).const_smul
     (2 * Real.pi)⁻¹).congr fun ⟨x, t⟩ hp ↦ ?_
@@ -535,7 +541,7 @@ theorem waveDuhamel2D_waveEq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ
         ((p.2.2 - p.2.1) • v (p.1 + (p.2.2 - p.2.1) • ξ) p.2.1))).symm
   have hW₃ : ContDiffOn ℝ 2 W₃ U₃ :=
     (((convex_univ.prod ((convex_Icc 0 B).prod convex_univ)).contDiffOn_integral_smul_of_contDiffOn
-      integrable_comap_closedBall_inv_sqrt continuous_subtype_val hU₃_udiff
+      integrable_comap_closedBall_inv_sqrt continuous_subtypeVal hU₃_udiff
       (hU₃_udiff.prod uniqueDiffOn_univ) hG₃
       (fun _ hp _ ↦ ⟨hp, mem_univ _⟩)).const_smul (2 * Real.pi)⁻¹).congr fun p _ ↦ hW₃_eq p
   let Wt₃ : EuclideanSpace ℝ (Fin 2) × ℝ × ℝ → F := fun p ↦ fderivWithin ℝ W₃ U₃ p (0, 0, 1)
@@ -809,7 +815,7 @@ private lemma eval_oneForm (a b : ℝ) (v : ℂ) :
     ((a • ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℝ (0 : Fin 1) Complex.reCLM +
       b • ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℝ (0 : Fin 1) Complex.imCLM)
       fun _ ↦ v) = a * v.re + b * v.im := by
-  simp [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply]
+  simp
 
 private lemma extDeriv_waveEnergy_form {ut ux uy : ℂ → ℝ}
     (hut : Differentiable ℝ ut) (hux : Differentiable ℝ ux) (huy : Differentiable ℝ uy) (z : ℂ) :
@@ -1148,9 +1154,13 @@ theorem eq_zero_of_abs_waveOp_le {T : ℝ} (hT : 0 < T)
         {z : ℂ | 0 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ t₀ - s} :=
       hedens_cont.comp (continuous_id.prodMk continuous_const).continuousOn
         fun _ _ ↦ ⟨mem_univ _, hs.1, hs.2.trans_lt ht₀.2⟩
+    have hint_z : IntegrableOn (fun z : ℂ ↦ edens (z, s))
+        {z : ℂ | 0 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ t₀ - s} :=
+      hcont_z.integrableOn_compact
+        (closedBall_eq_annulus_zero z₀ hsub ▸ isCompact_closedBall _ _)
     dsimp [E]
     rw [closedBall_eq_annulus_zero z₀ hsub,
-      integral_annulus_eq_integral_circleMap le_rfl hsub hcont_z]
+      integral_annulus_eq_integral_circleMap le_rfl hsub hint_z]
     simp_rw [smul_eq_mul]
   have hE_cont : ContinuousOn E (Icc 0 t₀) := by
     have hF_pol := continuousOn_radial_circleMap_integral ht₀_pos.le (z₀ := z₀)
@@ -1240,8 +1250,12 @@ theorem eq_zero_of_abs_waveOp_le {T : ℝ} (hT : 0 < T)
           {z : ℂ | 0 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ t₀ - s} :=
         het_cont.comp (continuous_id.prodMk continuous_const).continuousOn
           fun _ _ ↦ ⟨mem_univ _, hs.1, hs.2.trans ht₀.2⟩
+      have hint_z : IntegrableOn (fun z : ℂ ↦ et (z, s))
+          {z : ℂ | 0 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ t₀ - s} :=
+        hcont_z.integrableOn_compact
+          (closedBall_eq_annulus_zero z₀ hsub ▸ isCompact_closedBall _ _)
       rw [closedBall_eq_annulus_zero z₀ hsub,
-        integral_annulus_eq_integral_circleMap le_rfl hsub hcont_z]
+        integral_annulus_eq_integral_circleMap le_rfl hsub hint_z]
       simp_rw [smul_eq_mul]
     rw [hev_E.hasDerivAt_iff, hE_pol_s] at hleib
     convert hleib using 1

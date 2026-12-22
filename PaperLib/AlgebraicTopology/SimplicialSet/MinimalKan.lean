@@ -339,19 +339,6 @@ end Subcomplex
 
 namespace fiber
 
-/-- For any morphism `p : X ⟶ Y` and vertex `y : Y _⦋0⦌`, the fiber `SSet.fiber p y` fits into a
-pullback square over `const y : Δ[0] ⟶ Y`. -/
-lemma isPullback {X Y : SSet.{u}} (p : X ⟶ Y) (y : Y _⦋0⦌) :
-    IsPullback (fiber p y).ι (stdSimplex.isTerminalObj₀.from (fiber p y : SSet.{u}))
-      p (const y : Δ[0] ⟶ Y) where
-  w := ((range_le_fiber_iff (fiber p y).ι p y).1 (by simp)).trans (comp_const _ y).symm
-  isLimit' := ⟨PullbackCone.IsLimit.mk _
-    (fun s ↦ Subcomplex.lift s.fst
-      ((range_le_fiber_iff s.fst p y).2 (s.condition.trans (comp_const _ y))))
-    (fun s ↦ Subcomplex.lift_ι _ _)
-    (fun _ ↦ stdSimplex.isTerminalObj₀.hom_ext _ _)
-    (fun _ _ h₁ _ ↦ by rw [← cancel_mono (fiber p y).ι, Subcomplex.lift_ι, h₁])⟩
-
 /-- The fiber `SSet.fiber p y` of a minimal Kan fibration `p : X ⟶ Y` over any vertex `y` of `Y`
 is a minimal Kan complex. -/
 instance isMinimalKanComplex {X Y : SSet.{u}} (p : X ⟶ Y) [IsMinimalFibration p]
@@ -408,8 +395,8 @@ private lemma exists_relHomotopy_of_rlp_monomorphisms {X Y : SSet.{u}} {p : X �
             Subcomplex.lift ((A₁ ⊓ B).ι ≫ fst _ _) (by
               rintro m _ ⟨⟨z, _, ⟨w, hw⟩⟩, rfl⟩
               change z.1 ∈ A.obj m
-              have hw1 : w.1.1 = z.1 := congrArg Prod.fst hw
-              exact hw1 ▸ w.1.2) ≫ A.ι :=
+              have hw1 : w.1.val = z.1 := congrArg Prod.fst hw
+              exact hw1 ▸ w.1.property) ≫ A.ι :=
           (Subcomplex.lift_ι _ _).symm
         rw [reassoc_of% h_le, ← hbd, ← reassoc_of% h_le]
       simp [φB, hτB]

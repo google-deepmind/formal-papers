@@ -9,6 +9,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 
@@ -19,7 +20,8 @@ We prove the theorem of Pemantle and Rosenthal (1999) establishing uniform `L^r`
 (`0 < r < p - 1`) for nonnegative discrete-time adapted processes `(X n)` that experience uniformly
 negative conditional drift `P[X (n + 1) - X n | ℱ n] ≤ -α` above a threshold `β > 0` and have
 uniformly bounded conditional `p`-th increment moments `P[|X (n + 1) - X n| ^ p | ℱ n] ≤ θ`
-(`2 < p`).
+(`2 < p`). We also include mixed-filtration corollaries in which the conditional `p`-th increment
+moment bound is assumed only with respect to the natural filtration of `X`.
 
 The proof proceeds in three stages under standard Lean axioms:
 1. A deterministic Taylor and large-jump inequality bounding `(x + d) ^ s - x ^ s` (`1 < s < p`)
@@ -27,8 +29,8 @@ The proof proceeds in three stages under standard Lean axioms:
 2. An excursion supermartingale inequality for `Z a d = X (a + d) + (α / 2) * d` stopped upon
    exiting `(B, ∞)` (`B` large), combined with a last-exit decomposition across `[0, n]` and
    summability of `(1 + (α / 2) * d) ^ (-(s - r))` for `s = (r + 1 + p) / 2` (`1 < s - r`).
-3. Non-vacuity and sharpness witnesses demonstrating genuine stochastic excursions above and below
-   `β` as well as necessity of controlling the initial state `X 0`.
+3. A tower-property projection onto the natural filtration `Filtration.natural X` for
+   mixed-filtration moment bounds, plus non-vacuity and initial-state sharpness checks.
 
 ## Main declarations
 
@@ -39,12 +41,20 @@ The proof proceeds in three stages under standard Lean axioms:
   `ProbabilityTheory.exists_uniform_rpow_moment_bound_of_neg_drift`,
   `ProbabilityTheory.exists_uniform_rpow_moment_bound_of_neg_drift_of_ae_le`,
   `ProbabilityTheory.exists_uniform_rpow_moment_bound_of_neg_drift_zero`
-* `ProbabilityTheory.exists_nontrivial_neg_drift_rpow_moment_witness`,
-  `ProbabilityTheory.exists_initial_moment_gt_of_neg_drift`
+* `ProbabilityTheory.exists_uniform_rpow_moment_bound_of_neg_drift_of_integral_le_of_natural`,
+  `ProbabilityTheory.exists_uniform_rpow_moment_bound_of_neg_drift_of_natural`,
+  `ProbabilityTheory.exists_uniform_rpow_moment_bound_of_neg_drift_of_ae_le_of_natural`
+* `ProbabilityTheory.exists_initial_moment_gt_of_neg_drift`
 
-## Source notes
+## References
 
-None.
+* R. Pemantle and J. S. Rosenthal, *Moment conditions for a sequence with negative drift to be
+  uniformly bounded in $L^r$*, Stochastic Process. Appl. 82 (1999), no. 1, 143–155,
+  doi:10.1016/S0304-4149(99)00012-5.
+* B. Hajek, *Hitting-time and occupation-time bounds implied by drift analysis with applications*,
+  Adv. in Appl. Probab. 14 (1982), no. 3, 502–525, doi:10.1017/S0001867800020619.
+* Jason Gaitonde, Eva Tardos, *Virtues of Patience in Strategic Queuing Systems*,
+  arXiv:2011.10205 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1126,6 +1136,134 @@ theorem exists_uniform_rpow_moment_bound_of_neg_drift_zero
 
 end ExcursionSupermartingale
 
+/-! ### Mixed-filtration corollaries via the natural filtration -/
+
+section NaturalFiltration
+
+private lemma natural_le_of_stronglyAdapted {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → ℝ}
+    (hX_adapt : StronglyAdapted ℱ X) (hX_sm : ∀ n, StronglyMeasurable (X n)) :
+    Filtration.natural X hX_sm ≤ ℱ := fun _ ↦
+  iSup₂_le fun _ hj ↦ (hX_adapt.adapted.measurable_le hj).comap_le
+
+private lemma condExp_sub_le_neg_of_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {ℱ 𝒢 : Filtration ℕ mΩ} {X : ℕ → Ω → ℝ}
+    {α β : ℝ} (h𝒢_le : 𝒢 ≤ ℱ) (hX_adapt : StronglyAdapted 𝒢 X)
+    (hdrift : ∀ n, ∀ᵐ ω ∂P, β < X n ω →
+      (P[fun ω' ↦ X (n + 1) ω' - X n ω' | ℱ n]) ω ≤ -α) :
+    ∀ n, ∀ᵐ ω ∂P, β < X n ω → (P[fun ω' ↦ X (n + 1) ω' - X n ω' | 𝒢 n]) ω ≤ -α := by
+  intro n
+  let A : Set Ω := {ω | β < X n ω}
+  have hA : MeasurableSet[𝒢 n] A := measurableSet_lt measurable_const (hX_adapt n).measurable
+  have hpt : A.indicator (P[fun ω' ↦ X (n + 1) ω' - X n ω' | ℱ n]) ≤ᵐ[P]
+      A.indicator (fun _ ↦ -α) := by
+    filter_upwards [hdrift n] with ω hω
+    by_cases hωA : ω ∈ A
+    · simpa only [Set.indicator_of_mem hωA] using hω hωA
+    · simp only [Set.indicator_of_notMem hωA, le_refl]
+  have hconst : P[fun _ : Ω ↦ -α | 𝒢 n] = fun _ ↦ -α := condExp_const (𝒢.le n) (-α)
+  filter_upwards [condExp_mono (m := 𝒢 n) (integrable_condExp.indicator (𝒢.le n A hA))
+        ((integrable_const (-α)).indicator (𝒢.le n A hA)) hpt,
+      condExp_indicator (m := 𝒢 n) (integrable_condExp (μ := P) (m := ℱ n)
+        (f := fun ω' ↦ X (n + 1) ω' - X n ω')) hA,
+      condExp_indicator (m := 𝒢 n) (integrable_const (μ := P) (-α)) hA,
+      condExp_condExp_of_le (μ := P) (h𝒢_le n) (ℱ.le n)
+        (f := fun ω' ↦ X (n + 1) ω' - X n ω')] with ω _ hω1 hω2 hωt hωA
+  have hlhs : P[A.indicator P[fun ω' ↦ X (n + 1) ω' - X n ω' | ℱ n] | 𝒢 n] ω =
+      P[fun ω' ↦ X (n + 1) ω' - X n ω' | 𝒢 n] ω := by
+    rw [hω1, Set.indicator_of_mem hωA]; exact hωt
+  have hrhs : P[A.indicator (fun _ ↦ -α) | 𝒢 n] ω = -α := by
+    rw [hω2, Set.indicator_of_mem hωA, hconst]
+  linarith
+
+universe u
+
+/-- **Mixed-filtration Pemantle–Rosenthal uniform `L^r` moment bound (initial `L^p` budget)**:
+same conclusion as `exists_uniform_rpow_moment_bound_of_neg_drift_of_integral_le`, except the
+conditional `p`-th increment moment bound is assumed only with respect to the natural filtration
+`Filtration.natural X` while the drift condition is given on `ℱ`. -/
+theorem exists_uniform_rpow_moment_bound_of_neg_drift_of_integral_le_of_natural
+    {α β θ p r M₀ : ℝ} (hα : 0 < α) (hβ : 0 < β) (hp : 2 < p) (hθ : 0 < θ)
+    (hr0 : 0 < r) (hrp : r < p - 1) (hM₀ : 0 ≤ M₀) :
+    ∃ M > 0, ∀ {Ω : Type u} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+      {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → ℝ}
+      (hX_adapt : StronglyAdapted ℱ X),
+      (∀ n ω, 0 ≤ X n ω) →
+      Integrable (fun ω ↦ (X 0 ω) ^ p) P →
+      ∫ ω, (X 0 ω) ^ p ∂P ≤ M₀ →
+      (∀ n, Integrable (fun ω ↦ |X (n + 1) ω - X n ω| ^ p) P) →
+      (∀ n, ∀ᵐ ω ∂P, β < X n ω → (P[fun ω' ↦ X (n + 1) ω' - X n ω' | ℱ n]) ω ≤ -α) →
+      (∀ n, ∀ᵐ ω ∂P,
+        (P[fun ω' ↦ |X (n + 1) ω' - X n ω'| ^ p |
+          Filtration.natural X (fun t ↦ (hX_adapt t).mono (ℱ.le t)) n]) ω ≤ θ) →
+      (∀ n, Integrable (fun ω ↦ (X n ω) ^ r) P) ∧ ∀ n, ∫ ω, (X n ω) ^ r ∂P ≤ M := by
+  obtain ⟨M, hM_pos, hM⟩ :=
+    exists_uniform_rpow_moment_bound_of_neg_drift_of_integral_le.{u} hα hβ hp hθ hr0 hrp hM₀
+  refine ⟨M, hM_pos, fun {Ω} {mΩ} {P} _ {ℱ} {X} hX_adapt hX_nonneg hX0_int hX0_le hInc_int
+      hdrift hmom ↦ ?_⟩
+  let hX_sm : ∀ t, StronglyMeasurable (X t) := fun t ↦ (hX_adapt t).mono (ℱ.le t)
+  let 𝒢 : Filtration ℕ mΩ := Filtration.natural X hX_sm
+  have h𝒢_adapt : StronglyAdapted 𝒢 X := Filtration.stronglyAdapted_natural hX_sm
+  have h𝒢_le : 𝒢 ≤ ℱ := natural_le_of_stronglyAdapted hX_adapt hX_sm
+  exact hM h𝒢_adapt hX_nonneg hX0_int hX0_le hInc_int
+    (condExp_sub_le_neg_of_le h𝒢_le h𝒢_adapt hdrift) hmom
+
+/-- **Mixed-filtration Pemantle–Rosenthal uniform `L^r` moment bound**: same conclusion as
+`exists_uniform_rpow_moment_bound_of_neg_drift`, except the conditional `p`-th increment moment
+bound is assumed only with respect to the natural filtration `Filtration.natural X` while the
+drift condition is given on `ℱ`. -/
+theorem exists_uniform_rpow_moment_bound_of_neg_drift_of_natural
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → ℝ} {α β θ p r : ℝ}
+    (hα : 0 < α) (hβ : 0 < β) (hp : 2 < p) (hθ : 0 < θ) (hr0 : 0 < r) (hrp : r < p - 1)
+    (hX_adapt : StronglyAdapted ℱ X)
+    (hX_nonneg : ∀ n ω, 0 ≤ X n ω)
+    (hX0_int : Integrable (fun ω ↦ (X 0 ω) ^ p) P)
+    (hInc_int : ∀ n, Integrable (fun ω ↦ |X (n + 1) ω - X n ω| ^ p) P)
+    (hdrift : ∀ n, ∀ᵐ ω ∂P, β < X n ω → (P[fun ω' ↦ X (n + 1) ω' - X n ω' | ℱ n]) ω ≤ -α)
+    (hmom : ∀ n, ∀ᵐ ω ∂P,
+      (P[fun ω' ↦ |X (n + 1) ω' - X n ω'| ^ p |
+        Filtration.natural X (fun t ↦ (hX_adapt t).mono (ℱ.le t)) n]) ω ≤ θ) :
+    (∀ n, Integrable (fun ω ↦ (X n ω) ^ r) P) ∧ ∃ M > 0, ∀ n, ∫ ω, (X n ω) ^ r ∂P ≤ M := by
+  have hM₀_nn : 0 ≤ ∫ ω, (X 0 ω) ^ p ∂P :=
+    integral_nonneg fun ω ↦ Real.rpow_nonneg (hX_nonneg 0 ω) p
+  obtain ⟨M, hM_pos, hM⟩ :=
+    exists_uniform_rpow_moment_bound_of_neg_drift_of_integral_le_of_natural hα hβ hp hθ hr0 hrp
+      hM₀_nn
+  obtain ⟨hint, hbd⟩ := hM hX_adapt hX_nonneg hX0_int le_rfl hInc_int hdrift hmom
+  exact ⟨hint, M, hM_pos, hbd⟩
+
+/-- **Mixed-filtration Pemantle–Rosenthal uniform `L^r` moment bound (a.e. bounded start)**:
+same conclusion as `exists_uniform_rpow_moment_bound_of_neg_drift_of_ae_le`, except the conditional
+`p`-th increment moment bound is assumed only with respect to the natural filtration
+`Filtration.natural X` while the drift condition is given on `ℱ`. -/
+theorem exists_uniform_rpow_moment_bound_of_neg_drift_of_ae_le_of_natural
+    {α β θ p r B₀ : ℝ} (hα : 0 < α) (hβ : 0 < β) (hp : 2 < p) (hθ : 0 < θ)
+    (hr0 : 0 < r) (hrp : r < p - 1) (hB₀ : 0 ≤ B₀) :
+    ∃ M > 0, ∀ {Ω : Type u} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+      {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → ℝ}
+      (hX_adapt : StronglyAdapted ℱ X),
+      (∀ n ω, 0 ≤ X n ω) →
+      (∀ᵐ ω ∂P, X 0 ω ≤ B₀) →
+      (∀ n, Integrable (fun ω ↦ |X (n + 1) ω - X n ω| ^ p) P) →
+      (∀ n, ∀ᵐ ω ∂P, β < X n ω → (P[fun ω' ↦ X (n + 1) ω' - X n ω' | ℱ n]) ω ≤ -α) →
+      (∀ n, ∀ᵐ ω ∂P,
+        (P[fun ω' ↦ |X (n + 1) ω' - X n ω'| ^ p |
+          Filtration.natural X (fun t ↦ (hX_adapt t).mono (ℱ.le t)) n]) ω ≤ θ) →
+      (∀ n, Integrable (fun ω ↦ (X n ω) ^ r) P) ∧ ∀ n, ∫ ω, (X n ω) ^ r ∂P ≤ M := by
+  obtain ⟨M, hM_pos, hM⟩ :=
+    exists_uniform_rpow_moment_bound_of_neg_drift_of_ae_le.{u} hα hβ hp hθ hr0 hrp hB₀
+  refine ⟨M, hM_pos, fun {Ω} {mΩ} {P} _ {ℱ} {X} hX_adapt hX_nonneg hX0_ae hInc_int
+      hdrift hmom ↦ ?_⟩
+  let hX_sm : ∀ t, StronglyMeasurable (X t) := fun t ↦ (hX_adapt t).mono (ℱ.le t)
+  let 𝒢 : Filtration ℕ mΩ := Filtration.natural X hX_sm
+  have h𝒢_adapt : StronglyAdapted 𝒢 X := Filtration.stronglyAdapted_natural hX_sm
+  have h𝒢_le : 𝒢 ≤ ℱ := natural_le_of_stronglyAdapted hX_adapt hX_sm
+  exact hM h𝒢_adapt hX_nonneg hX0_ae hInc_int
+    (condExp_sub_le_neg_of_le h𝒢_le h𝒢_adapt hdrift) hmom
+
+end NaturalFiltration
+
 /-! ### Non-vacuity and sharpness witnesses -/
 
 section Witnesses
@@ -1152,12 +1290,7 @@ private lemma integral_fairCoinBool (f : Bool → ℝ) :
     integral_dirac, integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
   ring
 
-/-- Non-vacuity witness on `Bool`: exhibits a probability measure `P`, filtration `ℱ`, and
-nonnegative adapted process `X` with non-constant `X 1` (`X 1 true ≠ X 1 false`), nontrivial
-excursion event (`0 < P.real {ω | 1 < X 1 ω}` and `P.real {ω | 1 < X 1 ω} < 1`), negative drift
-`-1` strictly above `β = 1` (while drift vanishes on `{X 1 ≤ 1}`), bounded conditional `p`-th
-increment moments, and uniform `L^r` moment bounds for every `2 < p` and `0 < r < p - 1`. -/
-theorem exists_nontrivial_neg_drift_rpow_moment_witness {p r : ℝ} (hp : 2 < p) (hr0 : 0 < r)
+private theorem exists_nontrivial_neg_drift_rpow_moment_witness {p r : ℝ} (hp : 2 < p) (hr0 : 0 < r)
     (hrp : r < p - 1) :
     ∃ (P : Measure Bool) (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool))
       (X : ℕ → Bool → ℝ),

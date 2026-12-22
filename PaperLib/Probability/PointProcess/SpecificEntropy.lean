@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import TauCeti.MeasureTheory.Measure.Measurability
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 
 import Mathlib.MeasureTheory.Function.Floor
@@ -19,9 +20,9 @@ rescaled sigma-finite Poisson random-measure laws.
 
 ## Main declarations
 
-- `MeasureTheory.Measure.measurable_restrict`, `MeasureTheory.Measure.poissonLaw_congr`,
-  `MeasureTheory.Measure.map_restrict_poissonLaw`: Giry measurability of `ν ↦ ν.restrict W` and
-  identification of restricted canonical Poisson laws with `(Λ.restrict W).finitePoissonLawOf`.
+- `MeasureTheory.Measure.poissonLaw_congr`, `MeasureTheory.Measure.map_restrict_poissonLaw`:
+  intensity congruence and identification of restricted canonical Poisson laws with
+  `(Λ.restrict W).finitePoissonLawOf`.
 - `ProbabilityTheory.windowRelativeEntropy`, `ProbabilityTheory.specificRelativeEntropy`: window
   and asymptotic specific relative entropy of random-measure laws.
 - `ProbabilityTheory.windowRelativeEntropy_eq_zero_iff`,
@@ -49,14 +50,6 @@ open scoped ENNReal NNReal Topology
 namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X]
-
-/-- Measure restriction `ν ↦ ν.restrict W` to a measurable set `W` is measurable for the Giry
-sigma-algebra on `Measure X`. -/
-@[fun_prop]
-theorem measurable_restrict {W : Set X} (hW : MeasurableSet W) :
-    Measurable fun ν : Measure X ↦ ν.restrict W :=
-  measurable_of_measurable_coe _ fun _ hA ↦ by
-    simpa only [restrict_apply hA] using measurable_coe (hA.inter hW)
 
 /-- Canonical sigma-finite Poisson laws depend only on the intensity measure, not on the choice of
 `SigmaFinite` instance. -/
@@ -286,33 +279,35 @@ private lemma indepFun_restrict_union_of_iIndepFun_insert {ι : Type*} [Decidabl
     {a : ι} {t : Finset ι} (hat : a ∉ t) {A : ι → Set X} {Q : Measure (Measure X)}
     (hA : ∀ i ∈ insert a t, MeasurableSet (A i))
     (hdisj : ((insert a t : Finset ι) : Set ι).PairwiseDisjoint A)
-    (hind : iIndepFun (fun (i : ↥(insert a t)) (ν : Measure X) ↦ ν.restrict (A i.1)) Q) :
+    (hind : iIndepFun (fun (i : ↥(insert a t)) (ν : Measure X) ↦ ν.restrict (A i.val)) Q) :
     IndepFun (fun ν : Measure X ↦ ν.restrict (A a))
       (fun ν : Measure X ↦ ν.restrict (⋃ i ∈ t, A i)) Q := by
   let aSub : ↥(insert a t) := ⟨a, Finset.mem_insert_self a t⟩
   let emb : ↥t ↪ ↥(insert a t) :=
-    ⟨fun j ↦ ⟨j.1, Finset.mem_insert_of_mem j.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun j ↦ ⟨j.val, Finset.mem_insert_of_mem j.property⟩,
+      fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let S₁ : Finset ↥(insert a t) := {aSub}
   let S₂ : Finset ↥(insert a t) := t.attach.map emb
   have hST : Disjoint S₁ S₂ := Finset.disjoint_singleton_left.mpr fun hmem ↦ by
     rcases Finset.mem_map.mp hmem with ⟨⟨j, hj⟩, _, hjeq⟩
     exact hat ((Subtype.mk.inj hjeq) ▸ hj)
-  have hpair := hind.indepFun_finset S₁ S₂ hST fun i ↦ Measure.measurable_restrict (hA i.1 i.2)
+  have hpair :=
+    hind.indepFun_finset S₁ S₂ hST fun i ↦ Measure.measurable_restrict (hA i.val i.property)
   let evalLeft : (↥S₁ → Measure X) → Measure X :=
     fun u ↦ u ⟨aSub, Finset.mem_singleton_self aSub⟩
   let sumRight : (↥S₂ → Measure X) → Measure X := fun u ↦ ∑ j : ↥S₂, u j
   have hsum_meas : Measurable sumRight :=
     Finset.measurable_sum Finset.univ fun j _ ↦ measurable_pi_apply j
   have hcomp := hpair.comp (show Measurable evalLeft from measurable_pi_apply _) hsum_meas
-  have hleft : (evalLeft ∘ fun (ν : Measure X) (j : ↥S₁) ↦ ν.restrict (A j.1.1)) =
+  have hleft : (evalLeft ∘ fun (ν : Measure X) (j : ↥S₁) ↦ ν.restrict (A j.val.val)) =
       fun ν : Measure X ↦ ν.restrict (A a) := rfl
-  have hright : (sumRight ∘ fun (ν : Measure X) (j : ↥S₂) ↦ ν.restrict (A j.1.1)) =
+  have hright : (sumRight ∘ fun (ν : Measure X) (j : ↥S₂) ↦ ν.restrict (A j.val.val)) =
       fun ν : Measure X ↦ ν.restrict (⋃ i ∈ t, A i) := funext fun ν ↦ by
     simp only [Function.comp_apply, sumRight]
     rw [restrict_biUnion_finset_eq_sum t (fun i hi ↦ hA i (Finset.mem_insert_of_mem hi))
       (hdisj.subset (Finset.subset_insert a t)) ν, ← Finset.sum_attach t]
-    exact (Finset.sum_coe_sort S₂ fun x : ↥(insert a t) ↦ ν.restrict (A x.1)).trans
-      (Finset.sum_map t.attach emb fun x ↦ ν.restrict (A x.1))
+    exact (Finset.sum_coe_sort S₂ fun x : ↥(insert a t) ↦ ν.restrict (A x.val)).trans
+      (Finset.sum_map t.attach emb fun x ↦ ν.restrict (A x.val))
   rwa [hleft, hright] at hcomp
 
 /-- **Finite pairwise-disjoint independent additivity of window relative entropy.** Over any finite
@@ -322,8 +317,8 @@ equals the sum of the individual window relative entropies. -/
 theorem windowRelativeEntropy_biUnion_of_iIndepFun {ι : Type*} (I : Finset ι) {A : ι → Set X}
     {Q₁ Q₂ : Measure (Measure X)} [IsProbabilityMeasure Q₁] [IsProbabilityMeasure Q₂]
     (hA : ∀ i ∈ I, MeasurableSet (A i)) (hdisj : (I : Set ι).PairwiseDisjoint A)
-    (hind₁ : iIndepFun (fun (i : ↥I) (ν : Measure X) ↦ ν.restrict (A i.1)) Q₁)
-    (hind₂ : iIndepFun (fun (i : ↥I) (ν : Measure X) ↦ ν.restrict (A i.1)) Q₂) :
+    (hind₁ : iIndepFun (fun (i : ↥I) (ν : Measure X) ↦ ν.restrict (A i.val)) Q₁)
+    (hind₂ : iIndepFun (fun (i : ↥I) (ν : Measure X) ↦ ν.restrict (A i.val)) Q₂) :
     windowRelativeEntropy (⋃ i ∈ I, A i) Q₁ Q₂ =
       ∑ i ∈ I, windowRelativeEntropy (A i) Q₁ Q₂ := by
   classical
@@ -331,7 +326,7 @@ theorem windowRelativeEntropy_biUnion_of_iIndepFun {ι : Type*} (I : Finset ι) 
   | empty => simp
   | insert a t hat ih =>
     have hAt : ∀ i ∈ t, MeasurableSet (A i) := fun i hi ↦ hA i (Finset.mem_insert_of_mem hi)
-    let incl : ↥t → ↥(insert a t) := fun j ↦ ⟨j.1, Finset.mem_insert_of_mem j.2⟩
+    let incl : ↥t → ↥(insert a t) := fun j ↦ ⟨j.val, Finset.mem_insert_of_mem j.property⟩
     have hincl : Injective incl := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     rw [Finset.set_biUnion_insert,
       windowRelativeEntropy_union_of_indepFun (hA a (Finset.mem_insert_self a t))
@@ -399,7 +394,7 @@ theorem klDiv_poissonMeasure_of_pos (r₁ : ℝ≥0) {r₂ : ℝ≥0} (hr₂ : 0
       rw [hquot, Real.log_mul (Real.exp_pos _).ne' (pow_pos (div_pos hr₁_pos hr₂_pos) n).ne',
         Real.log_exp, Real.log_pow]
     have hint_id : Integrable (fun n : ℕ ↦ (n : ℝ)) (poissonMeasure r₁) := by
-      simpa only [Real.rpow_one] using integrable_natCast_rpow_poissonMeasure r₁ zero_le_one
+      simpa only [Real.rpow_one] using integrable_natCast_rpow_poissonMeasure r₁ 1
     have hint : Integrable (llr (poissonMeasure r₁) (poissonMeasure r₂)) (poissonMeasure r₁) := by
       rw [hllr]; exact (integrable_const _).add (hint_id.mul_const _)
     rw [klDiv_of_ac_of_integrable hac hint, probReal_univ, probReal_univ, add_sub_cancel_right,

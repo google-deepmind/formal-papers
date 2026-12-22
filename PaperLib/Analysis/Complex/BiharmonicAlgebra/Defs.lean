@@ -57,6 +57,9 @@ projections `comp1`..`comp4`, totalized ring inversion `Inv`, and the isometric 
 
 * L. Sobrero, *Theorie der ebenen Elastizität unter Benutzung eines Systems hyperkomplexer
   Zahlen*, Hamburger Math. Einzelschriften **17** (1934).
+* S. V. Gryshchuk, S. A. Plaksa, *A hypercomplex method for solving piecewise continuous
+  biharmonic problem in domains with corner points*, arXiv:2504.17351 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -642,7 +645,7 @@ def algEquivDualNumber : BiharmonicAlgebra ≃ₐ[ℂ] DualNumber ℂ :=
     right_inv := e.right_inv
     map_mul' := e.map_mul
     map_add' := e.map_add
-    commutes' := e.commutes }
+    map_smul' := e.map_smul' }
 
 @[simp]
 theorem algEquivDualNumber_e₁ : algEquivDualNumber e₁ = 1 := map_one _

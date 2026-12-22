@@ -290,7 +290,7 @@ theorem locallyContDiffHolderOn_succ_iff_coord {d m : ℕ} {α : ℝ≥0}
   refine and_congr_right fun _ ↦ ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
   · exact h.clm_comp hΩ (ContinuousLinearMap.apply ℝ F (EuclideanSpace.single k (1 : ℝ)))
   · have hdecomp : fderiv ℝ f = fun x ↦ ∑ k : Fin d,
-        ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin d)) F
+        ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin d)) F
           (EuclideanSpace.proj k) (fderiv ℝ f x (EuclideanSpace.single k (1 : ℝ))) := by
       funext x
       ext v
@@ -305,7 +305,7 @@ theorem locallyContDiffHolderOn_succ_iff_coord {d m : ℕ} {α : ℝ≥0}
       rfl
     rw [hdecomp]
     exact LocallyContDiffHolderOn.sum hΩ fun k _ ↦
-      (h k).clm_comp hΩ (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin d)) F
+      (h k).clm_comp hΩ (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin d)) F
         (EuclideanSpace.proj k))
 
 theorem LocallyContDiffHolderOn.congr_of_isOpen {m : ℕ} {α : ℝ≥0} {f g : E → F}

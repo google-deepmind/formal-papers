@@ -41,6 +41,11 @@ finite general linear groups under standard Lean axioms.
   `RepresentationTheory.PSHAlgebra.glPSHAlgebra_unit`,
   `RepresentationTheory.PSHAlgebra.glPSHAlgebra_mult`: the PSH-algebra of finite general linear
   groups $\bigoplus_{n \ge 0} \mathbb{Z}\,\mathrm{Irr}_K(\mathrm{GL}_n(\mathbb{F}_q))$.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -58,44 +63,44 @@ section StandardSubspacesAndStabilizers
 /-- Standard $m$-dimensional coordinate subspace $E_m \le F^N$ consisting of vectors supported on
 the first $m$ coordinates. -/
 @[expose] def glStdSubspace (F : Type u) [Field F] (N m : ℕ) : Submodule F (Fin N → F) where
-  carrier := {v | ∀ i : Fin N, m ≤ i.1 → v i = 0}
+  carrier := {v | ∀ i : Fin N, m ≤ i.val → v i = 0}
   add_mem' {x y} hx hy i hi := by simp [hx i hi, hy i hi]
   zero_mem' _ _ := rfl
   smul_mem' c {x} hx i hi := by simp [hx i hi]
 
 lemma glStdSubspace_def (F : Type u) [Field F] (N m : ℕ) :
-    (glStdSubspace F N m : Set (Fin N → F)) = {v | ∀ i : Fin N, m ≤ i.1 → v i = 0} := rfl
+    (glStdSubspace F N m : Set (Fin N → F)) = {v | ∀ i : Fin N, m ≤ i.val → v i = 0} := rfl
 
 @[simp, grind =]
 lemma mem_glStdSubspace_iff {F : Type u} [Field F] {N m : ℕ} {v : Fin N → F} :
-    v ∈ glStdSubspace F N m ↔ ∀ i : Fin N, m ≤ i.1 → v i = 0 := Iff.rfl
+    v ∈ glStdSubspace F N m ↔ ∀ i : Fin N, m ≤ i.val → v i = 0 := Iff.rfl
 
 /-- Dimension of the standard coordinate subspace `glStdSubspace F N m` when $m \le N$. -/
 theorem finrank_glStdSubspace (F : Type u) [Field F] {N m : ℕ} (hm : m ≤ N) :
     Module.finrank F (glStdSubspace F N m) = m := by
   let e : glStdSubspace F N m ≃ₗ[F] (Fin m → F) :=
-    { toFun := fun v j ↦ v.1 ⟨j.1, Nat.lt_of_lt_of_le j.2 hm⟩
+    { toFun := fun v j ↦ v.val ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun u ↦ ⟨fun i ↦ if hi : i.1 < m then u ⟨i.1, hi⟩ else 0,
+      invFun := fun u ↦ ⟨fun i ↦ if hi : i.val < m then u ⟨i.val, hi⟩ else 0,
         fun i hi ↦ dite_eq_right_iff.mpr fun hlt ↦ absurd hi (not_le.mpr hlt)⟩
       left_inv := fun v ↦ Subtype.ext <| funext fun i ↦ by
-        by_cases hi : i.1 < m
+        by_cases hi : i.val < m
         · simp [hi]
-        · simp [hi, v.2 i (not_lt.mp hi)]
-      right_inv := fun u ↦ funext fun j ↦ by simp [j.2] }
+        · simp [hi, v.property i (not_lt.mp hi)]
+      right_inv := fun u ↦ funext fun j ↦ by simp [j.isLt] }
   rw [e.finrank_eq, Module.finrank_fin_fun]
 
 private lemma map_glStdSubspace_le_of_mem_glParabolic {F : Type u} [Field F] {a b : ℕ}
     {g : Matrix.GeneralLinearGroup (Fin (a + b)) F} (hg : g ∈ glParabolic F a b) :
-    (glStdSubspace F (a + b) a).map (Matrix.toLin' g.1) ≤ glStdSubspace F (a + b) a := by
+    (glStdSubspace F (a + b) a).map (Matrix.toLin' g.val) ≤ glStdSubspace F (a + b) a := by
   rintro _ ⟨v, hv, rfl⟩ k hk
-  change (g.1 *ᵥ v) k = 0
+  change (g.val *ᵥ v) k = 0
   rw [Matrix.mulVec, dotProduct]
   refine Finset.sum_eq_zero fun l _ ↦ ?_
-  by_cases hl : l.1 < a
-  · have hk_eq : k = Fin.natAdd a ⟨k.1 - a, by omega⟩ := by ext; simp; omega
-    have hl_eq : l = Fin.castAdd b ⟨l.1, hl⟩ := by ext; simp
+  by_cases hl : l.val < a
+  · have hk_eq : k = Fin.natAdd a ⟨k.val - a, by omega⟩ := by ext; simp; omega
+    have hl_eq : l = Fin.castAdd b ⟨l.val, hl⟩ := by ext; simp
     rw [hk_eq, hl_eq, mem_glParabolic_iff.mp hg, zero_mul]
   · rw [hv l (not_lt.mp hl), mul_zero]
 
@@ -104,16 +109,16 @@ the standard $a$-dimensional coordinate subspace `glStdSubspace F (a + b) a`. -/
 theorem mem_glParabolic_iff_map_glStdSubspace {F : Type u} [Field F] {a b : ℕ}
     (g : Matrix.GeneralLinearGroup (Fin (a + b)) F) :
     g ∈ glParabolic F a b ↔
-      (glStdSubspace F (a + b) a).map (Matrix.toLin' g.1) = glStdSubspace F (a + b) a := by
+      (glStdSubspace F (a + b) a).map (Matrix.toLin' g.val) = glStdSubspace F (a + b) a := by
   constructor
   · intro hg
     refine le_antisymm (map_glStdSubspace_le_of_mem_glParabolic hg) fun v hv ↦ ?_
     have hinv := map_glStdSubspace_le_of_mem_glParabolic ((glParabolic F a b).inv_mem hg)
-    have hw : Matrix.toLin' (g⁻¹).1 v ∈ glStdSubspace F (a + b) a :=
+    have hw : Matrix.toLin' (g⁻¹).val v ∈ glStdSubspace F (a + b) a :=
       hinv (Submodule.mem_map_of_mem hv)
-    refine ⟨Matrix.toLin' (g⁻¹).1 v, hw, ?_⟩
-    change (Matrix.toLin' g.1 ∘ₗ Matrix.toLin' g.inv) v = v
-    rw [← Matrix.toLin'_mul, g.val_inv, Matrix.toLin'_one, LinearMap.id_apply]
+    refine ⟨Matrix.toLin' (g⁻¹).val v, hw, ?_⟩
+    change (g.val.mulVecLin ∘ₗ g.inv.mulVecLin) v = v
+    rw [← Matrix.mulVecLin_mul, g.val_inv, Matrix.mulVecLin_one, LinearMap.id_apply]
   · intro hmap
     rw [mem_glParabolic_iff]
     intro i j
@@ -121,15 +126,15 @@ theorem mem_glParabolic_iff_map_glStdSubspace {F : Type u} [Field F] {a b : ℕ}
     have hej : ej ∈ glStdSubspace F (a + b) a := fun k hk ↦ by
       simp only [ej, Pi.single_apply]
       exact ite_eq_right_iff.mpr fun heq ↦ by subst heq; simp at hk; omega
-    have himg : Matrix.toLin' g.1 ej ∈ glStdSubspace F (a + b) a := by
+    have himg : Matrix.toLin' g.val ej ∈ glStdSubspace F (a + b) a := by
       rw [← hmap]; exact Submodule.mem_map_of_mem hej
-    have hval := himg (Fin.natAdd a i) (by simp)
-    simpa [ej, Matrix.toLin'_apply, Matrix.mulVec_single] using hval
+    have hval : g.val.mulVecLin ej (Fin.natAdd a i) = 0 := himg (Fin.natAdd a i) (by simp)
+    simpa [ej, Matrix.mulVecLin_apply, Matrix.mulVec_single] using hval
 
 private lemma mem_map_glCast_glParabolic_iff {F : Type u} [Field F] {a b N : ℕ} (hN : a + b = N)
     (g : Matrix.GeneralLinearGroup (Fin N) F) :
     g ∈ (glParabolic F a b).map (glCast hN).toMonoidHom ↔
-      (glStdSubspace F N a).map (Matrix.toLin' g.1) = glStdSubspace F N a := by
+      (glStdSubspace F N a).map (Matrix.toLin' g.val) = glStdSubspace F N a := by
   subst hN
   simp only [Subgroup.mem_map]
   constructor
@@ -143,16 +148,16 @@ private lemma exists_rel_compl {F : Type u} [Field F] {V : Type*} [AddCommGroup 
     ∃ R : Submodule F V, R ≤ T ∧ Disjoint S R ∧ S ⊔ R = T := by
   obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl (S.comap T.subtype)
   refine ⟨Q.map T.subtype, ?_, ?_, ?_⟩
-  · rintro _ ⟨x, _, rfl⟩; exact x.2
+  · rintro _ ⟨x, _, rfl⟩; exact x.property
   · rw [Submodule.disjoint_def]
     rintro _ hxS ⟨x, hxQ, rfl⟩
     have hx0 : x = 0 := hQ.disjoint.le_bot ⟨hxS, hxQ⟩
     simp [hx0]
-  · refine le_antisymm (sup_le hST (by rintro _ ⟨x, _, rfl⟩; exact x.2)) fun v hv ↦ ?_
+  · refine le_antisymm (sup_le hST (by rintro _ ⟨x, _, rfl⟩; exact x.property)) fun v hv ↦ ?_
     have htop : (⟨v, hv⟩ : T) ∈ (S.comap T.subtype) ⊔ Q := by
       rw [hQ.sup_eq_top]; exact Submodule.mem_top
     rcases Submodule.mem_sup.mp htop with ⟨x, hxS, y, hyQ, hxy⟩
-    have hv_eq : v = x.1 + y.1 := (congrArg Subtype.val hxy).symm
+    have hv_eq : v = x.val + y.val := (congrArg Subtype.val hxy).symm
     rw [hv_eq]
     exact Submodule.add_mem_sup hxS (Submodule.mem_map_of_mem hyQ)
 
@@ -162,25 +167,25 @@ private noncomputable def fourBlockLinearEquiv {F : Type u} [Field F] {V : Type*
     (hUC_disj : Disjoint U C) (hUCD_disj : Disjoint (U ⊔ C) D) (hUCD_sup : (U ⊔ C) ⊔ D = ⊤) :
     ((A × B) × (C × D)) ≃ₗ[F] V :=
   LinearEquiv.ofBijective
-    { toFun := fun p ↦ p.1.1.1 + p.1.2.1 + p.2.1.1 + p.2.2.1
+    { toFun := fun p ↦ p.1.1.val + p.1.2.val + p.2.1.val + p.2.2.val
       map_add' := fun _ _ ↦ by simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add]; abel
       map_smul' := fun _ _ ↦ by
         simp only [Prod.smul_fst, Prod.smul_snd, SetLike.val_smul, smul_add]; abel }
     ⟨(injective_iff_map_eq_zero _).mpr fun ⟨⟨a, b⟩, ⟨c, d⟩⟩ h0 ↦ by
-      have hu : a.1 + b.1 ∈ U := hAB_sup ▸ Submodule.add_mem_sup a.2 b.2
-      have huc : a.1 + b.1 + c.1 ∈ U ⊔ C := Submodule.add_mem_sup hu c.2
-      have hd0 : d.1 = 0 := Submodule.disjoint_def.mp hUCD_disj.symm d.1 d.2
-        (by rw [show d.1 = -(a.1 + b.1 + c.1) from eq_neg_of_add_eq_zero_right h0]
+      have hu : a.val + b.val ∈ U := hAB_sup ▸ Submodule.add_mem_sup a.property b.property
+      have huc : a.val + b.val + c.val ∈ U ⊔ C := Submodule.add_mem_sup hu c.property
+      have hd0 : d.val = 0 := Submodule.disjoint_def.mp hUCD_disj.symm d.val d.property
+        (by rw [show d.val = -(a.val + b.val + c.val) from eq_neg_of_add_eq_zero_right h0]
             exact neg_mem huc)
-      have h0' : a.1 + b.1 + c.1 = 0 := by simpa [hd0] using h0
-      have hc0 : c.1 = 0 := Submodule.disjoint_def.mp hUC_disj.symm c.1 c.2
-        (by rw [show c.1 = -(a.1 + b.1) from eq_neg_of_add_eq_zero_right h0']
+      have h0' : a.val + b.val + c.val = 0 := by simpa [hd0] using h0
+      have hc0 : c.val = 0 := Submodule.disjoint_def.mp hUC_disj.symm c.val c.property
+        (by rw [show c.val = -(a.val + b.val) from eq_neg_of_add_eq_zero_right h0']
             exact neg_mem hu)
-      have h0'' : a.1 + b.1 = 0 := by simpa [hc0] using h0'
-      have hb0 : b.1 = 0 := Submodule.disjoint_def.mp hAB_disj.symm b.1 b.2
-        (by rw [show b.1 = -a.1 from eq_neg_of_add_eq_zero_right h0'']
-            exact neg_mem a.2)
-      have ha0 : a.1 = 0 := by simpa [hb0] using h0''
+      have h0'' : a.val + b.val = 0 := by simpa [hc0] using h0'
+      have hb0 : b.val = 0 := Submodule.disjoint_def.mp hAB_disj.symm b.val b.property
+        (by rw [show b.val = -a.val from eq_neg_of_add_eq_zero_right h0'']
+            exact neg_mem a.property)
+      have ha0 : a.val = 0 := by simpa [hb0] using h0''
       exact Prod.ext (Prod.ext (Subtype.ext ha0) (Subtype.ext hb0))
         (Prod.ext (Subtype.ext hc0) (Subtype.ext hd0)),
      fun v ↦ by
@@ -236,8 +241,8 @@ private lemma exists_linearEquiv_stabilize_map {F : Type u} [Field F] {V : Type*
   let Φ₂ := fourBlockLinearEquiv hAB₂_disj hAB₂_sup hUC₂_disj hD₂.disjoint hD₂.sup_eq_top
   let e : V ≃ₗ[F] V := Φ₁.symm.trans (((eA.prodCongr eB).prodCongr (eC.prodCongr eD)).trans Φ₂)
   have he_apply (a : A₁) (b : B₁) (c : C₁) (d : D₁) :
-      e (a.1 + b.1 + c.1 + d.1) = (eA a).1 + (eB b).1 + (eC c).1 + (eD d).1 := by
-    have hinv : Φ₁ ((a, b), (c, d)) = a.1 + b.1 + c.1 + d.1 := rfl
+      e (a.val + b.val + c.val + d.val) = (eA a).val + (eB b).val + (eC c).val + (eD d).val := by
+    have hinv : Φ₁ ((a, b), (c, d)) = a.val + b.val + c.val + d.val := rfl
     rw [← hinv]; dsimp only [e]
     rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.trans_apply]; rfl
   refine ⟨e, le_antisymm ?_ ?_, le_antisymm ?_ ?_⟩
@@ -245,21 +250,23 @@ private lemma exists_linearEquiv_stabilize_map {F : Type u} [Field F] {V : Type*
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hu
     have hval := by simpa using he_apply ⟨a, ha⟩ ⟨b, hb⟩ 0 0
     change e (a + b) ∈ U; rw [map_add, hval, ← hAB₂_sup]
-    exact Submodule.add_mem_sup (eA ⟨a, ha⟩).2 (eB ⟨b, hb⟩).2
+    exact Submodule.add_mem_sup (eA ⟨a, ha⟩).property (eB ⟨b, hb⟩).property
   · intro u hu; rw [← hAB₂_sup] at hu
     obtain ⟨a₂, ha₂, b₂, hb₂, rfl⟩ := Submodule.mem_sup.mp hu
-    refine ⟨(eA.symm ⟨a₂, ha₂⟩).1 + (eB.symm ⟨b₂, hb₂⟩).1,
-      hAB₁_sup ▸ Submodule.add_mem_sup (eA.symm ⟨a₂, ha₂⟩).2 (eB.symm ⟨b₂, hb₂⟩).2, ?_⟩
+    refine ⟨(eA.symm ⟨a₂, ha₂⟩).val + (eB.symm ⟨b₂, hb₂⟩).val,
+      hAB₁_sup ▸ Submodule.add_mem_sup (eA.symm ⟨a₂, ha₂⟩).property
+        (eB.symm ⟨b₂, hb₂⟩).property, ?_⟩
     simpa using he_apply (eA.symm ⟨a₂, ha₂⟩) (eB.symm ⟨b₂, hb₂⟩) 0 0
   · rintro _ ⟨w, hw, rfl⟩; rw [← hAC₁_sup] at hw
     obtain ⟨a, ha, c, hc, rfl⟩ := Submodule.mem_sup.mp hw
     have hval := by simpa using he_apply ⟨a, ha⟩ 0 ⟨c, hc⟩ 0
     change e (a + c) ∈ W₂; rw [map_add, hval, ← hAC₂_sup]
-    exact Submodule.add_mem_sup (eA ⟨a, ha⟩).2 (eC ⟨c, hc⟩).2
+    exact Submodule.add_mem_sup (eA ⟨a, ha⟩).property (eC ⟨c, hc⟩).property
   · intro w hw; rw [← hAC₂_sup] at hw
     obtain ⟨a₂, ha₂, c₂, hc₂, rfl⟩ := Submodule.mem_sup.mp hw
-    refine ⟨(eA.symm ⟨a₂, ha₂⟩).1 + (eC.symm ⟨c₂, hc₂⟩).1,
-      hAC₁_sup ▸ Submodule.add_mem_sup (eA.symm ⟨a₂, ha₂⟩).2 (eC.symm ⟨c₂, hc₂⟩).2, ?_⟩
+    refine ⟨(eA.symm ⟨a₂, ha₂⟩).val + (eC.symm ⟨c₂, hc₂⟩).val,
+      hAC₁_sup ▸ Submodule.add_mem_sup (eA.symm ⟨a₂, ha₂⟩).property
+        (eC.symm ⟨c₂, hc₂⟩).property, ?_⟩
     simpa using he_apply (eA.symm ⟨a₂, ha₂⟩) 0 (eC.symm ⟨c₂, hc₂⟩) 0
 
 end StandardSubspacesAndStabilizers
@@ -298,20 +305,20 @@ private def swapMidBlocks (k₁ k₂ k₃ k₄ : ℕ) :
 blocks of sizes $a - k$ and $c - k$ for $k \in [\max(0, a - d), \min(a, c)]$. -/
 def glDoubleCosetPerm {a b c d : ℕ} (h : a + b = c + d)
     (k : {k // k ∈ Finset.Icc (a - d) (min a c)}) : Equiv.Perm (Fin (c + d)) :=
-  let hk := Finset.mem_Icc.mp k.2
-  (blockEquivAB h (by omega : k.1 + (a - k.1) = a)
-      (by omega : (c - k.1) + (d - (a - k.1)) = b)).symm.trans
-    ((swapMidBlocks k.1 (c - k.1) (a - k.1) (d - (a - k.1))).trans
-      (blockEquivCD (by omega : k.1 + (c - k.1) = c)
-        (by omega : (a - k.1) + (d - (a - k.1)) = d)))
+  let hk := Finset.mem_Icc.mp k.property
+  (blockEquivAB h (by omega : k.val + (a - k.val) = a)
+      (by omega : (c - k.val) + (d - (a - k.val)) = b)).symm.trans
+    ((swapMidBlocks k.val (c - k.val) (a - k.val) (d - (a - k.val))).trans
+      (blockEquivCD (by omega : k.val + (c - k.val) = c)
+        (by omega : (a - k.val) + (d - (a - k.val)) = d)))
 
 private lemma glDoubleCosetPerm_apply {a b c d : ℕ} (h : a + b = c + d)
     (k : {k // k ∈ Finset.Icc (a - d) (min a c)})
-    {ha : k.1 + (a - k.1) = a} {hb : (c - k.1) + (d - (a - k.1)) = b}
-    {hc : k.1 + (c - k.1) = c} {hd : (a - k.1) + (d - (a - k.1)) = d}
-    (x : (Fin k.1 ⊕ Fin (a - k.1)) ⊕ (Fin (c - k.1) ⊕ Fin (d - (a - k.1)))) :
+    {ha : k.val + (a - k.val) = a} {hb : (c - k.val) + (d - (a - k.val)) = b}
+    {hc : k.val + (c - k.val) = c} {hd : (a - k.val) + (d - (a - k.val)) = d}
+    (x : (Fin k.val ⊕ Fin (a - k.val)) ⊕ (Fin (c - k.val) ⊕ Fin (d - (a - k.val)))) :
     glDoubleCosetPerm h k (blockEquivAB h ha hb x) =
-      blockEquivCD hc hd (swapMidBlocks k.1 (c - k.1) (a - k.1) (d - (a - k.1)) x) := by
+      blockEquivCD hc hd (swapMidBlocks k.val (c - k.val) (a - k.val) (d - (a - k.val)) x) := by
   dsimp only [glDoubleCosetPerm]
   rw [Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.trans_apply]
 
@@ -328,50 +335,50 @@ lemma glDoubleCosetRep_def (R : Type u) [CommRing R] {a b c d : ℕ} (h : a + b 
 
 private lemma glPerm_inv_conj_coe {R : Type u} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
     (σ : Equiv.Perm n) (g : Matrix.GeneralLinearGroup n R) :
-    ((glPerm R σ)⁻¹ * g * glPerm R σ).1 = Matrix.reindex σ⁻¹ σ⁻¹ g.1 := by
-  calc ((glPerm R σ)⁻¹ * g * glPerm R σ).1
-      = (glPerm R σ⁻¹ * g * (glPerm R σ⁻¹)⁻¹).1 := by rw [glPerm_inv, glPerm_inv, inv_inv]
-    _ = Matrix.reindex σ⁻¹ σ⁻¹ g.1 := glPerm_conj_coe σ⁻¹ g
+    ((glPerm R σ)⁻¹ * g * glPerm R σ).val = Matrix.reindex σ⁻¹ σ⁻¹ g.val := by
+  calc ((glPerm R σ)⁻¹ * g * glPerm R σ).val
+      = (glPerm R σ⁻¹ * g * (glPerm R σ⁻¹)⁻¹).val := by rw [glPerm_inv, glPerm_inv, inv_inv]
+    _ = Matrix.reindex σ⁻¹ σ⁻¹ g.val := glPerm_conj_coe σ⁻¹ g
 
 private lemma inf_map_glDoubleCosetRep_glStdSubspace (Fq : Type u) [Field Fq]
     {a b c d : ℕ} (h : a + b = c + d) (k : {k // k ∈ Finset.Icc (a - d) (min a c)}) :
     glStdSubspace Fq (c + d) c ⊓
-        (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (glDoubleCosetRep Fq h k).1) =
-      glStdSubspace Fq (c + d) k.1 := by
-  have hk := Finset.mem_Icc.mp k.2
+        (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (glDoubleCosetRep Fq h k).val) =
+      glStdSubspace Fq (c + d) k.val := by
+  have hk := Finset.mem_Icc.mp k.property
   let σ := glDoubleCosetPerm h k
-  let eCD := blockEquivCD (by omega : k.1 + (c - k.1) = c)
-    (by omega : (a - k.1) + (d - (a - k.1)) = d)
-  let eAB := blockEquivAB h (by omega : k.1 + (a - k.1) = a)
-    (by omega : (c - k.1) + (d - (a - k.1)) = b)
+  let eCD := blockEquivCD (by omega : k.val + (c - k.val) = c)
+    (by omega : (a - k.val) + (d - (a - k.val)) = d)
+  let eAB := blockEquivAB h (by omega : k.val + (a - k.val) = a)
+    (by omega : (c - k.val) + (d - (a - k.val)) = b)
   have hσ_apply : ∀ x, σ (eAB x) = eCD (swapMidBlocks _ _ _ _ x) := fun x ↦
     glDoubleCosetPerm_apply h k x
   have hmem_map : ∀ v : Fin (c + d) → Fq,
-      v ∈ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (glDoubleCosetRep Fq h k).1) ↔
-        ∀ j : Fin (c + d), a ≤ j.1 → v (σ j) = 0 := fun v ↦ by
+      v ∈ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (glDoubleCosetRep Fq h k).val) ↔
+        ∀ j : Fin (c + d), a ≤ j.val → v (σ j) = 0 := fun v ↦ by
     constructor
     · rintro ⟨u, hu, rfl⟩ j hj
-      change ((glPerm Fq σ).1 *ᵥ u) (σ j) = 0
+      change ((glPerm Fq σ).val *ᵥ u) (σ j) = 0
       rw [glPerm_mulVec]
       simpa [Equiv.symm_apply_apply] using hu j hj
     · intro hv
-      refine ⟨(glPerm Fq σ⁻¹).1 *ᵥ v, fun j hj ↦ ?_, ?_⟩
+      refine ⟨(glPerm Fq σ⁻¹).val *ᵥ v, fun j hj ↦ ?_, ?_⟩
       · rw [glPerm_mulVec]; exact hv j hj
-      · change (glPerm Fq σ).1 *ᵥ ((glPerm Fq σ⁻¹).1 *ᵥ v) = v
+      · change (glPerm Fq σ).val *ᵥ ((glPerm Fq σ⁻¹).val *ᵥ v) = v
         rw [Matrix.mulVec_mulVec, ← Units.val_mul, ← glPerm_inv, mul_inv_cancel,
           Units.val_one, Matrix.one_mulVec]
   ext v
   rw [Submodule.mem_inf, hmem_map, mem_glStdSubspace_iff, mem_glStdSubspace_iff]
   constructor
   · rintro ⟨hvc, hva⟩ i hi
-    by_cases hic : c ≤ i.1
+    by_cases hic : c ≤ i.val
     · exact hvc i hic
-    · let i₂ : Fin (c - k.1) := ⟨i.1 - k.1, by omega⟩
+    · let i₂ : Fin (c - k.val) := ⟨i.val - k.val, by omega⟩
       have hi_eq : eCD (Sum.inl (Sum.inr i₂)) = i := by
         ext; simp [eCD, blockEquivCD, i₂]; omega
       have hσ_eq : σ (eAB (Sum.inr (Sum.inl i₂))) = i := by
         rw [hσ_apply]; exact hi_eq
-      have hj_ge : a ≤ (eAB (Sum.inr (Sum.inl i₂))).1 := by
+      have hj_ge : a ≤ (eAB (Sum.inr (Sum.inl i₂))).val := by
         simp [eAB, blockEquivAB]
       rw [← hσ_eq]
       exact hva _ hj_ge
@@ -383,11 +390,11 @@ private lemma inf_map_glDoubleCosetRep_glStdSubspace (Fq : Type u) [Field Fq]
     · exfalso; simp [eAB, blockEquivAB] at hj; omega
     · rw [hσ_apply]
       exact hvk _ (by
-        change k.1 ≤ (eCD (Sum.inl (Sum.inr i₂))).1
+        change k.val ≤ (eCD (Sum.inl (Sum.inr i₂))).val
         simp [eCD, blockEquivCD])
     · rw [hσ_apply]
       exact hvk _ (by
-        change k.1 ≤ (eCD (Sum.inr (Sum.inr i₄))).1
+        change k.val ≤ (eCD (Sum.inr (Sum.inr i₄))).val
         simp only [eCD, blockEquivCD, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr,
           finCongr_apply, finSumFinEquiv_apply_right, Fin.val_natAdd, Fin.val_cast]
         omega)
@@ -397,8 +404,9 @@ theorem finrank_inf_map_glDoubleCosetRep (Fq : Type u) [Field Fq]
     {a b c d : ℕ} (h : a + b = c + d) (k : {k // k ∈ Finset.Icc (a - d) (min a c)}) :
     Module.finrank Fq
       ↥(glStdSubspace Fq (c + d) c ⊓
-          (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (glDoubleCosetRep Fq h k).1)) = k.1 := by
-  have hk := Finset.mem_Icc.mp k.2
+          (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (glDoubleCosetRep Fq h k).val)) =
+      k.val := by
+  have hk := Finset.mem_Icc.mp k.property
   rw [inf_map_glDoubleCosetRep_glStdSubspace, finrank_glStdSubspace Fq (by omega)]
 
 private lemma finrank_inf_eq_of_doubleCoset_eq (Fq : Type u) [Field Fq]
@@ -409,25 +417,30 @@ private lemma finrank_inf_eq_of_doubleCoset_eq (Fq : Type u) [Field Fq]
       DoubleCoset.mk (glParabolic Fq c d)
         ((glParabolic Fq a b).map (glCast h).toMonoidHom) g₂) :
     Module.finrank Fq
-        ↥(glStdSubspace Fq (c + d) c ⊓ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.1)) =
+        ↥(glStdSubspace Fq (c + d) c ⊓ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.val)) =
       Module.finrank Fq
-        ↥(glStdSubspace Fq (c + d) c ⊓ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₂.1)) := by
+        ↥(glStdSubspace Fq (c + d) c ⊓
+          (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₂.val)) := by
   obtain ⟨p₁, hp₁, p₂, hp₂, rfl⟩ := DoubleCoset.eq.mp heq
   have hp₁_stab := (mem_glParabolic_iff_map_glStdSubspace p₁).mp hp₁
   have hp₂_stab := (mem_map_glCast_glParabolic_iff h p₂).mp hp₂
-  have hmap_g : (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (p₁ * g₁ * p₂).1) =
-      ((glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.1)).map (Matrix.toLin' p₁.1) := by
-    rw [Units.val_mul, Units.val_mul, Matrix.toLin'_mul, Matrix.toLin'_mul,
-      Submodule.map_comp, hp₂_stab, Submodule.map_comp]
+  have hmap_g : (glStdSubspace Fq (c + d) a).map (Matrix.toLin' (p₁ * g₁ * p₂).val) =
+      ((glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.val)).map (Matrix.toLin' p₁.val) := by
+    change (glStdSubspace Fq (c + d) a).map (p₁ * g₁ * p₂).val.mulVecLin =
+      ((glStdSubspace Fq (c + d) a).map g₁.val.mulVecLin).map p₁.val.mulVecLin
+    have hp₂' : (glStdSubspace Fq (c + d) a).map p₂.val.mulVecLin = glStdSubspace Fq (c + d) a :=
+      hp₂_stab
+    rw [Units.val_mul, Units.val_mul, Matrix.mulVecLin_mul, Matrix.mulVecLin_mul,
+      Submodule.map_comp, hp₂', Submodule.map_comp]
   rw [hmap_g]
   let ep₁ : (Fin (c + d) → Fq) ≃ₗ[Fq] (Fin (c + d) → Fq) :=
     (Matrix.GeneralLinearGroup.toLin p₁).toLinearEquiv
-  have hep₁ : ep₁.toLinearMap = Matrix.toLin' p₁.1 := rfl
+  have hep₁ : ep₁.toLinearMap = Matrix.toLin' p₁.val := rfl
   have hinf_map :
-      (glStdSubspace Fq (c + d) c ⊓ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.1)).map
+      (glStdSubspace Fq (c + d) c ⊓ (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.val)).map
         ep₁.toLinearMap =
       glStdSubspace Fq (c + d) c ⊓
-        ((glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.1)).map (Matrix.toLin' p₁.1) := by
+        ((glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.val)).map (Matrix.toLin' p₁.val) := by
     ext v
     simp only [Submodule.mem_map, Submodule.mem_inf, hep₁]
     constructor
@@ -442,7 +455,7 @@ private lemma finrank_inf_eq_of_doubleCoset_eq (Fq : Type u) [Field Fq]
   rw [← hinf_map]
   exact (ep₁.submoduleMap
     (glStdSubspace Fq (c + d) c ⊓
-      (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.1))).finrank_eq
+      (glStdSubspace Fq (c + d) a).map (Matrix.toLin' g₁.val))).finrank_eq
 
 /-- Canonical bijection between valid subspace intersection dimensions
 $k \in [\max(0, a - d), \min(a, c)]$ and $(P_{c,d}, P_{a,b})$-double cosets in
@@ -466,7 +479,7 @@ $\mathrm{GL}_{c+d}(\mathbb{F}_q)$ sending $k$ to the double coset of `glDoubleCo
       set Ea := glStdSubspace Fq (c + d) a
       let eg : (Fin (c + d) → Fq) ≃ₗ[Fq] (Fin (c + d) → Fq) :=
         (Matrix.GeneralLinearGroup.toLin g).toLinearEquiv
-      set W := Ea.map (Matrix.toLin' g.1)
+      set W := Ea.map (Matrix.toLin' g.val)
       have hEc_dim : Module.finrank Fq Ec = c := finrank_glStdSubspace Fq (by omega)
       have hEa_dim : Module.finrank Fq Ea = a := finrank_glStdSubspace Fq (by omega)
       have hW_dim : Module.finrank Fq W = a :=
@@ -483,7 +496,7 @@ $\mathrm{GL}_{c+d}(\mathbb{F}_q)$ sending $k$ to the double coset of `glDoubleCo
       let wk := glDoubleCosetRep Fq h k
       let ewk : (Fin (c + d) → Fq) ≃ₗ[Fq] (Fin (c + d) → Fq) :=
         (Matrix.GeneralLinearGroup.toLin wk).toLinearEquiv
-      set Wk := Ea.map (Matrix.toLin' wk.1)
+      set Wk := Ea.map (Matrix.toLin' wk.val)
       have hWk_dim : Module.finrank Fq Wk = a :=
         (ewk.submoduleMap Ea).finrank_eq.symm.trans hEa_dim
       have hI_eq : Module.finrank Fq ↥(Ec ⊓ Wk) = Module.finrank Fq ↥(Ec ⊓ W) :=
@@ -492,7 +505,7 @@ $\mathrm{GL}_{c+d}(\mathbb{F}_q)$ sending $k$ to the double coset of `glDoubleCo
         exists_linearEquiv_stabilize_map Ec Wk W (hWk_dim.trans hW_dim.symm) hI_eq
       let p₁ : Matrix.GeneralLinearGroup (Fin (c + d)) Fq :=
         Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv eT)
-      have hp₁_lin : Matrix.toLin' p₁.1 = eT.toLinearMap :=
+      have hp₁_lin : Matrix.toLin' p₁.val = eT.toLinearMap :=
         congrArg Units.val (Matrix.GeneralLinearGroup.toLin.apply_symm_apply _)
       have hp₁_mem : p₁ ∈ glParabolic Fq c d :=
         (mem_glParabolic_iff_map_glStdSubspace p₁).mpr (hp₁_lin ▸ hT_Ec)
@@ -500,11 +513,14 @@ $\mathrm{GL}_{c+d}(\mathbb{F}_q)$ sending $k$ to the double coset of `glDoubleCo
       have hp₂_mem : p₂ ∈ (glParabolic Fq a b).map (glCast h).toMonoidHom := by
         rw [mem_map_glCast_glParabolic_iff h]
         have hmul : (p₁ * wk) * p₂ = g := mul_inv_cancel_left (p₁ * wk) g
-        have hmap_eq : (Ea.map (Matrix.toLin' p₂.1)).map (Matrix.toLin' (p₁ * wk).1) =
-            Ea.map (Matrix.toLin' (p₁ * wk).1) := by
-          rw [← Submodule.map_comp, ← Matrix.toLin'_mul, ← Units.val_mul, hmul]
-          change W = Ea.map (Matrix.toLin' (p₁ * wk).1)
-          rw [Units.val_mul, Matrix.toLin'_mul, Submodule.map_comp, hp₁_lin, hT_W]
+        have hmap_eq : (Ea.map (Matrix.toLin' p₂.val)).map (Matrix.toLin' (p₁ * wk).val) =
+            Ea.map (Matrix.toLin' (p₁ * wk).val) := by
+          change (Ea.map p₂.val.mulVecLin).map (p₁ * wk).val.mulVecLin =
+            Ea.map (p₁ * wk).val.mulVecLin
+          have hp₁_lin' : p₁.val.mulVecLin = eT.toLinearMap := hp₁_lin
+          rw [← Submodule.map_comp, ← Matrix.mulVecLin_mul, ← Units.val_mul, hmul,
+            Units.val_mul, Matrix.mulVecLin_mul, Submodule.map_comp, hp₁_lin']
+          exact hT_W.symm
         let epw : (Fin (c + d) → Fq) ≃ₗ[Fq] (Fin (c + d) → Fq) :=
           (Matrix.GeneralLinearGroup.toLin (p₁ * wk)).toLinearEquiv
         exact Submodule.map_injective_of_injective epw.injective hmap_eq
@@ -564,29 +580,29 @@ private lemma indClassFunction_comap_mackey_of_equiv {K₀ : Type v} [Semiring K
   rw [TauCeti.ClassFunction.comap_apply, Subgroup.indClassFunction_apply, Subgroup.coe_subtype]
   simp only [Submodule.coe_sum, Finset.sum_apply, Subgroup.indClassFunction_apply,
     TauCeti.mackeyClassFunction_coe]
-  calc Subgroup.indClassFun H f.1 (x : G)
-      = ∑ t : G ⧸ H, Function.indTerm f.1 (x : G) t.out := by
+  calc Subgroup.indClassFun H f.val (x : G)
+      = ∑ t : G ⧸ H, Function.indTerm f.val (x : G) t.out := by
         rw [Subgroup.indClassFun_apply]
         exact Finset.sum_congr rfl fun t _ ↦ (Function.indTerm_apply _ _ _).symm
     _ = ∑ D : DoubleCoset.Quotient (P : Set G) (H : Set G),
           ∑ u : P ⧸ (TauCeti.mackeySubgroup (r D) H P).subgroupOf P,
-            Function.indTerm f.1 (x : G) ((u.out : G) * r D) := by
+            Function.indTerm f.val (x : G) ((u.out : G) * r D) := by
         rw [TauCeti.sum_mackeyQuotientEquiv H P r hr]
         refine Finset.sum_congr rfl fun D _ ↦ Finset.sum_congr rfl fun u _ ↦ ?_
-        refine Function.indTerm_eq_of_mk_eq f.1 f.2 _ _ _ ?_
+        refine Function.indTerm_eq_of_mk_eq f.val f.property _ _ _ ?_
         rw [QuotientGroup.out_eq']
         exact (TauCeti.mackeyQuotientEquiv_apply H P r hr ⟨D, u⟩).trans
           (TauCeti.mackeyCoset_out _ _ _ _)
     _ = ∑ D : DoubleCoset.Quotient (P : Set G) (H : Set G),
           Subgroup.indClassFun ((TauCeti.mackeySubgroup (r D) H P).subgroupOf P)
-            (TauCeti.mackeyClassFun (r D) H P f.1) x :=
+            (TauCeti.mackeyClassFun (r D) H P f.val) x :=
         Finset.sum_congr rfl fun D _ ↦ by
           rw [Subgroup.indClassFun_apply]
           exact Finset.sum_congr rfl fun u _ ↦
-            (indTerm_mackey_rep (r D) H P f.1 x u.out).trans (Function.indTerm_apply _ _ _)
+            (indTerm_mackey_rep (r D) H P f.val x u.out).trans (Function.indTerm_apply _ _ _)
     _ = ∑ i : ι,
           Subgroup.indClassFun ((TauCeti.mackeySubgroup (w i) H P).subgroupOf P)
-            (TauCeti.mackeyClassFun (w i) H P f.1) x := by
+            (TauCeti.mackeyClassFun (w i) H P f.val) x := by
         refine (Fintype.sum_equiv e _ _ fun i ↦ ?_).symm
         have hri : r (e i) = w i := congrArg w (e.symm_apply_apply i)
         rw [hri]
@@ -603,8 +619,9 @@ private lemma characterPairing_indClassFunction_mackey_of_equiv {K₀ : Type v} 
       ∑ i : ι,
         (Nat.card (TauCeti.mackeySubgroup (w i) H P) : K₀)⁻¹ *
           ∑ y : TauCeti.mackeySubgroup (w i) H P,
-            fP.1 ⟨y.1, (TauCeti.mem_mackeySubgroup_iff.mp y.2).1⟩ *
-              fH.1 ⟨(w i)⁻¹ * y.1 * w i, (TauCeti.mem_mackeySubgroup_iff.mp y.2).2⟩⁻¹ := by
+            fP.val ⟨y.val, (TauCeti.mem_mackeySubgroup_iff.mp y.property).1⟩ *
+              fH.val ⟨(w i)⁻¹ * y.val * w i,
+                (TauCeti.mem_mackeySubgroup_iff.mp y.property).2⟩⁻¹ := by
   classical
   have hP : IsUnit (Nat.card P : K₀) := TauCeti.isUnit_natCard_subgroup P hG
   rw [TauCeti.characterPairing_ind hG fP (Subgroup.indClassFunction H fH),
@@ -622,13 +639,14 @@ private lemma characterPairing_indClassFunction_mackey_of_equiv {K₀ : Type v} 
   refine (Fintype.sum_equiv eMi.toEquiv _ _ fun y ↦ ?_).symm
   simp only [TauCeti.ClassFunction.comap_apply, Subgroup.coe_subtype,
     TauCeti.mackeyClassFunction_coe, TauCeti.mackeyClassFun_apply]
-  have hfP_eq : fP.1 ⟨y.1, (TauCeti.mem_mackeySubgroup_iff.mp y.2).1⟩ = fP.1 (eMi.toEquiv y) :=
+  have hfP_eq : fP.val ⟨y.val, (TauCeti.mem_mackeySubgroup_iff.mp y.property).1⟩ =
+      fP.val (eMi.toEquiv y) :=
     rfl
   have hfH_eq :
-      fH.1 ⟨(w i)⁻¹ * y.1 * w i, (TauCeti.mem_mackeySubgroup_iff.mp y.2).2⟩⁻¹ =
-        fH.1 (TauCeti.mackeyToH (w i) H P (eMi.toEquiv y)⁻¹) := by
+      fH.val ⟨(w i)⁻¹ * y.val * w i, (TauCeti.mem_mackeySubgroup_iff.mp y.property).2⟩⁻¹ =
+        fH.val (TauCeti.mackeyToH (w i) H P (eMi.toEquiv y)⁻¹) := by
     rw [map_inv]
-    exact congrArg (fun z : H ↦ fH.1 z⁻¹)
+    exact congrArg (fun z : H ↦ fH.val z⁻¹)
       (Subtype.ext (by rw [TauCeti.coe_mackeyToH_apply]; rfl))
   rw [hfP_eq, hfH_eq]
 
@@ -648,12 +666,12 @@ private def mackeyUpperRight {R : Type u} [CommRing R] {m n p₁ p₂ q₁ q₂ 
 
 private lemma mackeyConj_upperBlockGL {Fq : Type u} [CommRing Fq] {a b c d : ℕ}
     (h : a + b = c + d) (k : {k // k ∈ Finset.Icc (a - d) (min a c)})
-    (p : MackeyParam Fq k.1 (c - k.1) (a - k.1) (d - (a - k.1))) :
-    let hk := Finset.mem_Icc.mp k.2
-    let hc : k.1 + (c - k.1) = c := by omega
-    let hd : (a - k.1) + (d - (a - k.1)) = d := by omega
-    let ha : k.1 + (a - k.1) = a := by omega
-    let hb : (c - k.1) + (d - (a - k.1)) = b := by omega
+    (p : MackeyParam Fq k.val (c - k.val) (a - k.val) (d - (a - k.val))) :
+    let hk := Finset.mem_Icc.mp k.property
+    let hc : k.val + (c - k.val) = c := by omega
+    let hd : (a - k.val) + (d - (a - k.val)) = d := by omega
+    let ha : k.val + (a - k.val) = a := by omega
+    let hb : (c - k.val) + (d - (a - k.val)) = b := by omega
     let uC := glCast hc (upperBlockGL p.1.1 p.2.1 p.1.2.1)
     let uD := glCast hd (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2)
     let xCD := mackeyUpperRight hc hd p.2.2.2.1 p.2.2.2.2.2 p.2.2.2.2.1
@@ -662,11 +680,11 @@ private lemma mackeyConj_upperBlockGL {Fq : Type u} [CommRing Fq] {a b c d : ℕ
     let xAB := mackeyUpperRight ha hb p.2.1 p.2.2.2.2.2 p.2.2.1
     (glDoubleCosetRep Fq h k)⁻¹ * upperBlockGL uC xCD uD * glDoubleCosetRep Fq h k =
       glCast h (upperBlockGL uA xAB uB) := by
-  have hk := Finset.mem_Icc.mp k.2
-  set hc : k.1 + (c - k.1) = c := by omega
-  set hd : (a - k.1) + (d - (a - k.1)) = d := by omega
-  set ha : k.1 + (a - k.1) = a := by omega
-  set hb : (c - k.1) + (d - (a - k.1)) = b := by omega
+  have hk := Finset.mem_Icc.mp k.property
+  set hc : k.val + (c - k.val) = c := by omega
+  set hd : (a - k.val) + (d - (a - k.val)) = d := by omega
+  set ha : k.val + (a - k.val) = a := by omega
+  set hb : (c - k.val) + (d - (a - k.val)) = b := by omega
   let σ := glDoubleCosetPerm h k
   let eCD := blockEquivCD hc hd
   let eAB := blockEquivAB h ha hb
@@ -677,11 +695,11 @@ private lemma mackeyConj_upperBlockGL {Fq : Type u} [CommRing Fq] {a b c d : ℕ
       upperBlockGL (glCast hc (upperBlockGL p.1.1 p.2.1 p.1.2.1))
         (mackeyUpperRight hc hd p.2.2.2.1 p.2.2.2.2.2 p.2.2.2.2.1)
         (glCast hd (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2)) *
-      glDoubleCosetRep Fq h k).1 =
+      glDoubleCosetRep Fq h k).val =
       Matrix.reindex σ⁻¹ σ⁻¹
         (upperBlockGL (glCast hc (upperBlockGL p.1.1 p.2.1 p.1.2.1))
           (mackeyUpperRight hc hd p.2.2.2.1 p.2.2.2.2.2 p.2.2.2.2.1)
-          (glCast hd (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2))).1 :=
+          (glCast hd (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2))).val :=
     glPerm_inv_conj_coe σ _
   rw [hconj]
   ext i j
@@ -702,15 +720,15 @@ private lemma glLeviProj_upperBlockGL {R : Type u} [CommRing R] {m n : ℕ}
 
 private noncomputable def mackeyBlockTupleToSubgroup (Fq : Type u) [CommRing Fq] {a b c d : ℕ}
     (h : a + b = c + d) (k : {k // k ∈ Finset.Icc (a - d) (min a c)})
-    (p : MackeyParam Fq k.1 (c - k.1) (a - k.1) (d - (a - k.1))) :
+    (p : MackeyParam Fq k.val (c - k.val) (a - k.val) (d - (a - k.val))) :
     TauCeti.mackeySubgroup (glDoubleCosetRep Fq h k)
       ((glParabolic Fq a b).map (glCast h).toMonoidHom)
       (glParabolic Fq c d) :=
-  let hk := Finset.mem_Icc.mp k.2
-  let hc : k.1 + (c - k.1) = c := by omega
-  let hd : (a - k.1) + (d - (a - k.1)) = d := by omega
-  let ha : k.1 + (a - k.1) = a := by omega
-  let hb : (c - k.1) + (d - (a - k.1)) = b := by omega
+  let hk := Finset.mem_Icc.mp k.property
+  let hc : k.val + (c - k.val) = c := by omega
+  let hd : (a - k.val) + (d - (a - k.val)) = d := by omega
+  let ha : k.val + (a - k.val) = a := by omega
+  let hb : (c - k.val) + (d - (a - k.val)) = b := by omega
   let uC := glCast hc (upperBlockGL p.1.1 p.2.1 p.1.2.1)
   let uD := glCast hd (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2)
   let xCD := mackeyUpperRight hc hd p.2.2.2.1 p.2.2.2.2.2 p.2.2.2.2.1
@@ -724,15 +742,15 @@ private noncomputable def mackeyBlockTupleToSubgroup (Fq : Type u) [CommRing Fq]
 
 private noncomputable def mackeyBlockTupleEquiv (Fq : Type u) [CommRing Fq] {a b c d : ℕ}
     (h : a + b = c + d) (k : {k // k ∈ Finset.Icc (a - d) (min a c)}) :
-    MackeyParam Fq k.1 (c - k.1) (a - k.1) (d - (a - k.1)) ≃
+    MackeyParam Fq k.val (c - k.val) (a - k.val) (d - (a - k.val)) ≃
       TauCeti.mackeySubgroup (glDoubleCosetRep Fq h k)
         ((glParabolic Fq a b).map (glCast h).toMonoidHom)
         (glParabolic Fq c d) := by
-  have hk := Finset.mem_Icc.mp k.2
-  set hc : k.1 + (c - k.1) = c := by omega
-  set hd : (a - k.1) + (d - (a - k.1)) = d := by omega
-  set ha : k.1 + (a - k.1) = a := by omega
-  set hb : (c - k.1) + (d - (a - k.1)) = b := by omega
+  have hk := Finset.mem_Icc.mp k.property
+  set hc : k.val + (c - k.val) = c := by omega
+  set hd : (a - k.val) + (d - (a - k.val)) = d := by omega
+  set ha : k.val + (a - k.val) = a := by omega
+  set hb : (c - k.val) + (d - (a - k.val)) = b := by omega
   let σ := glDoubleCosetPerm h k
   let eCD := blockEquivCD hc hd
   let eAB := blockEquivAB h ha hb
@@ -740,16 +758,16 @@ private noncomputable def mackeyBlockTupleEquiv (Fq : Type u) [CommRing Fq] {a b
     glDoubleCosetPerm_apply h k x
   have hy_entry : ∀ (y : TauCeti.mackeySubgroup (glDoubleCosetRep Fq h k)
         ((glParabolic Fq a b).map (glCast h).toMonoidHom) (glParabolic Fq c d))
-      (u : Fin (c - k.1) ⊕ Fin (d - (a - k.1))) (v : Fin k.1 ⊕ Fin (a - k.1)),
-      y.1.1 (eCD (swapMidBlocks _ _ _ _ (Sum.inr u)))
+      (u : Fin (c - k.val) ⊕ Fin (d - (a - k.val))) (v : Fin k.val ⊕ Fin (a - k.val)),
+      y.val.val (eCD (swapMidBlocks _ _ _ _ (Sum.inr u)))
         (eCD (swapMidBlocks _ _ _ _ (Sum.inl v))) = 0 := fun y u v ↦ by
-    obtain ⟨z, hz, hzeq⟩ := (TauCeti.mem_mackeySubgroup_iff.mp y.2).2
-    have hconj : ((glDoubleCosetRep Fq h k)⁻¹ * y.1 * glDoubleCosetRep Fq h k).1 =
-        Matrix.reindex σ⁻¹ σ⁻¹ y.1.1 :=
-      glPerm_inv_conj_coe σ y.1
-    have hzeq' : glCast h z = (glDoubleCosetRep Fq h k)⁻¹ * y.1 * glDoubleCosetRep Fq h k := hzeq
+    obtain ⟨z, hz, hzeq⟩ := (TauCeti.mem_mackeySubgroup_iff.mp y.property).2
+    have hconj : ((glDoubleCosetRep Fq h k)⁻¹ * y.val * glDoubleCosetRep Fq h k).val =
+        Matrix.reindex σ⁻¹ σ⁻¹ y.val.val :=
+      glPerm_inv_conj_coe σ y.val
+    have hzeq' : glCast h z = (glDoubleCosetRep Fq h k)⁻¹ * y.val * glDoubleCosetRep Fq h k := hzeq
     have hval := congrArg (fun M : Matrix.GeneralLinearGroup (Fin (c + d)) Fq ↦
-      M.1 (eAB (Sum.inr u)) (eAB (Sum.inl v))) hzeq'
+      M.val (eAB (Sum.inr u)) (eAB (Sum.inl v))) hzeq'
     rw [glCast_apply_coe, hconj, Matrix.reindex_apply, Matrix.submatrix_apply,
       Equiv.Perm.inv_def, Equiv.symm_symm, hσ, hσ] at hval
     have hu_eq : Fin.cast h.symm (eAB (Sum.inr u)) =
@@ -762,29 +780,29 @@ private noncomputable def mackeyBlockTupleEquiv (Fq : Type u) [CommRing Fq] {a b
     exact hval.symm
   let invFun : TauCeti.mackeySubgroup (glDoubleCosetRep Fq h k)
         ((glParabolic Fq a b).map (glCast h).toMonoidHom) (glParabolic Fq c d) →
-      MackeyParam Fq k.1 (c - k.1) (a - k.1) (d - (a - k.1)) := fun y ↦
-    let hyCD := (TauCeti.mem_mackeySubgroup_iff.mp y.2).1
-    let projCD := glLeviProj Fq c d ⟨y.1, hyCD⟩
+      MackeyParam Fq k.val (c - k.val) (a - k.val) (d - (a - k.val)) := fun y ↦
+    let hyCD := (TauCeti.mem_mackeySubgroup_iff.mp y.property).1
+    let projCD := glLeviProj Fq c d ⟨y.val, hyCD⟩
     let uC' := glCast hc.symm projCD.1
     let uD' := glCast hd.symm projCD.2
-    have huC_mem : uC' ∈ glParabolic Fq k.1 (c - k.1) := fun i₂ j₁ ↦ by
+    have huC_mem : uC' ∈ glParabolic Fq k.val (c - k.val) := fun i₂ j₁ ↦ by
       simpa [uC', projCD, glCast_apply_coe, eCD, blockEquivCD, swapMidBlocks] using
         hy_entry y (Sum.inl i₂) (Sum.inl j₁)
-    have huD_mem : uD' ∈ glParabolic Fq (a - k.1) (d - (a - k.1)) := fun i₄ j₃ ↦ by
+    have huD_mem : uD' ∈ glParabolic Fq (a - k.val) (d - (a - k.val)) := fun i₄ j₃ ↦ by
       simpa [uD', projCD, glCast_apply_coe, eCD, blockEquivCD, swapMidBlocks] using
         hy_entry y (Sum.inr i₄) (Sum.inr j₃)
-    let p₁₂ := glLeviProj Fq k.1 (c - k.1) ⟨uC', huC_mem⟩
-    let p₃₄ := glLeviProj Fq (a - k.1) (d - (a - k.1)) ⟨uD', huD_mem⟩
-    let g₁₂ : Matrix (Fin k.1) (Fin (c - k.1)) Fq :=
-      Matrix.of fun i₁ j₂ ↦ y.1.1 (eCD (Sum.inl (Sum.inl i₁))) (eCD (Sum.inl (Sum.inr j₂)))
-    let g₃₄ : Matrix (Fin (a - k.1)) (Fin (d - (a - k.1))) Fq :=
-      Matrix.of fun i₃ j₄ ↦ y.1.1 (eCD (Sum.inr (Sum.inl i₃))) (eCD (Sum.inr (Sum.inr j₄)))
-    let g₁₃ : Matrix (Fin k.1) (Fin (a - k.1)) Fq :=
-      Matrix.of fun i₁ j₃ ↦ y.1.1 (eCD (Sum.inl (Sum.inl i₁))) (eCD (Sum.inr (Sum.inl j₃)))
-    let g₂₄ : Matrix (Fin (c - k.1)) (Fin (d - (a - k.1))) Fq :=
-      Matrix.of fun i₂ j₄ ↦ y.1.1 (eCD (Sum.inl (Sum.inr i₂))) (eCD (Sum.inr (Sum.inr j₄)))
-    let g₁₄ : Matrix (Fin k.1) (Fin (d - (a - k.1))) Fq :=
-      Matrix.of fun i₁ j₄ ↦ y.1.1 (eCD (Sum.inl (Sum.inl i₁))) (eCD (Sum.inr (Sum.inr j₄)))
+    let p₁₂ := glLeviProj Fq k.val (c - k.val) ⟨uC', huC_mem⟩
+    let p₃₄ := glLeviProj Fq (a - k.val) (d - (a - k.val)) ⟨uD', huD_mem⟩
+    let g₁₂ : Matrix (Fin k.val) (Fin (c - k.val)) Fq :=
+      Matrix.of fun i₁ j₂ ↦ y.val.val (eCD (Sum.inl (Sum.inl i₁))) (eCD (Sum.inl (Sum.inr j₂)))
+    let g₃₄ : Matrix (Fin (a - k.val)) (Fin (d - (a - k.val))) Fq :=
+      Matrix.of fun i₃ j₄ ↦ y.val.val (eCD (Sum.inr (Sum.inl i₃))) (eCD (Sum.inr (Sum.inr j₄)))
+    let g₁₃ : Matrix (Fin k.val) (Fin (a - k.val)) Fq :=
+      Matrix.of fun i₁ j₃ ↦ y.val.val (eCD (Sum.inl (Sum.inl i₁))) (eCD (Sum.inr (Sum.inl j₃)))
+    let g₂₄ : Matrix (Fin (c - k.val)) (Fin (d - (a - k.val))) Fq :=
+      Matrix.of fun i₂ j₄ ↦ y.val.val (eCD (Sum.inl (Sum.inr i₂))) (eCD (Sum.inr (Sum.inr j₄)))
+    let g₁₄ : Matrix (Fin k.val) (Fin (d - (a - k.val))) Fq :=
+      Matrix.of fun i₁ j₄ ↦ y.val.val (eCD (Sum.inl (Sum.inl i₁))) (eCD (Sum.inr (Sum.inr j₄)))
     ((p₁₂.1, p₁₂.2, p₃₄.1, p₃₄.2), (g₁₂, g₃₄, g₁₃, g₂₄, g₁₄))
   refine ⟨mackeyBlockTupleToSubgroup Fq h k, invFun, fun p ↦ ?_, fun y ↦ ?_⟩
   · rcases p with ⟨⟨g₁₁, g₂₂, g₃₃, g₄₄⟩, ⟨g₁₂, g₃₄, g₁₃, g₂₄, g₁₄⟩⟩
@@ -792,7 +810,7 @@ private noncomputable def mackeyBlockTupleEquiv (Fq : Type u) [CommRing Fq] {a b
     ext <;> simp [eCD, blockEquivCD, mackeyUpperRight, glCast_apply_coe]
   · apply Subtype.ext; apply Units.ext; ext i j
     obtain ⟨x, rfl⟩ := eCD.surjective i; obtain ⟨z, rfl⟩ := eCD.surjective j
-    have hyCD := (TauCeti.mem_mackeySubgroup_iff.mp y.2).1
+    have hyCD := (TauCeti.mem_mackeySubgroup_iff.mp y.property).1
     have h12 (i₁) (j₂) := hy_entry y (Sum.inl i₁) (Sum.inl j₂)
     have h34 (i₃) (j₄) := hy_entry y (Sum.inr i₃) (Sum.inr j₄)
     rcases x with (i₁ | i₂) | (i₃ | i₄) <;> rcases z with (j₁ | j₂) | (j₃ | j₄)
@@ -828,14 +846,14 @@ private lemma card_mackeySubgroup_glDoubleCosetRep (Fq : Type u) [Field Fq] [Fin
     {a b c d : ℕ} (h : a + b = c + d) (k : {k // k ∈ Finset.Icc (a - d) (min a c)}) :
     Nat.card (TauCeti.mackeySubgroup (glDoubleCosetRep Fq h k)
       ((glParabolic Fq a b).map (glCast h).toMonoidHom) (glParabolic Fq c d)) =
-    Nat.card (Matrix.GeneralLinearGroup (Fin k.1) Fq) *
-      Nat.card (Matrix.GeneralLinearGroup (Fin (c - k.1)) Fq) *
-      Nat.card (Matrix.GeneralLinearGroup (Fin (a - k.1)) Fq) *
-      Nat.card (Matrix.GeneralLinearGroup (Fin (d - (a - k.1))) Fq) *
+    Nat.card (Matrix.GeneralLinearGroup (Fin k.val) Fq) *
+      Nat.card (Matrix.GeneralLinearGroup (Fin (c - k.val)) Fq) *
+      Nat.card (Matrix.GeneralLinearGroup (Fin (a - k.val)) Fq) *
+      Nat.card (Matrix.GeneralLinearGroup (Fin (d - (a - k.val))) Fq) *
       (Fintype.card Fq) ^
-        (k.1 * (c - k.1) + (a - k.1) * (d - (a - k.1)) +
-          k.1 * (a - k.1) + (c - k.1) * (d - (a - k.1)) +
-          k.1 * (d - (a - k.1))) := by
+        (k.val * (c - k.val) + (a - k.val) * (d - (a - k.val)) +
+          k.val * (a - k.val) + (c - k.val) * (d - (a - k.val)) +
+          k.val * (d - (a - k.val))) := by
   have hmat : ∀ m n : ℕ, Nat.card (Matrix (Fin m) (Fin n) Fq) = (Fintype.card Fq) ^ (m * n) :=
     fun m n ↦ by
       rw [Nat.card_eq_fintype_card]; change Fintype.card (Fin m → Fin n → Fq) = _
@@ -853,6 +871,12 @@ private lemma finrank_hom_symm_fdRep {K : Type v} {G : Type*} [Field K] [CharZer
   rw [← TauCeti.ClassFunction.characterPairing_ofFDRep_eq_finrank,
     TauCeti.ClassFunction.characterPairing_symm,
     TauCeti.ClassFunction.characterPairing_ofFDRep_eq_finrank]
+
+private lemma char_outerTensor {K : Type v} [Field K] {G₁ G₂ : Type*} [Monoid G₁] [Monoid G₂]
+    (V₁ : FDRep K G₁) (V₂ : FDRep K G₂) (p : G₁ × G₂) :
+    (outerTensor V₁ V₂).character p = V₁.character p.1 * V₂.character p.2 := by
+  rw [FDRep.character_of, Representation.char_externalTensor, ← FDRep.character_ρ,
+    ← FDRep.character_ρ]
 
 private lemma sum_upperBlockGL_character (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] [IsAlgClosed K] {m n : ℕ}
@@ -895,12 +919,12 @@ private lemma sum_upperBlockGL_character (Fq : Type u) [Field Fq] [Fintype Fq]
         left_inv := fun _ ↦ by simp only [← Category.assoc, Iso.hom_inv_id, Category.id_comp]
         right_inv := fun _ ↦ by simp only [← Category.assoc, Iso.inv_hom_id, Category.id_comp] }
   rw [Pi.smul_apply, nsmul_eq_mul, hmul, congrFun (FDRep.char_iso eαβ) (uA, uD),
-    FDRep.char_externalTensor]; ring
+    char_outerTensor]; ring
 
 private lemma upperBlockGL_inv {R : Type u} [CommRing R] {m n : ℕ}
     (uA : Matrix.GeneralLinearGroup (Fin m) R) (X : Matrix (Fin m) (Fin n) R)
     (uD : Matrix.GeneralLinearGroup (Fin n) R) :
-    (upperBlockGL uA X uD)⁻¹ = upperBlockGL uA⁻¹ (-(uA⁻¹.1 * X * uD⁻¹.1)) uD⁻¹ := by
+    (upperBlockGL uA X uD)⁻¹ = upperBlockGL uA⁻¹ (-(uA⁻¹.val * X * uD⁻¹.val)) uD⁻¹ := by
   apply inv_eq_of_mul_eq_one_right
   rw [upperBlockGL_mul, mul_inv_cancel, mul_inv_cancel, Matrix.mul_neg,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc]
@@ -920,16 +944,16 @@ private lemma sum_upperBlockGL_inv_character (Fq : Type u) [Field Fq] [Fintype F
           ∑ β : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin n) Fq)),
             (glMult Fq K α β W : K) * α.repr.character uA⁻¹ * β.repr.character uD⁻¹ := by
   let eMat : Matrix (Fin m) (Fin n) Fq ≃ Matrix (Fin m) (Fin n) Fq :=
-    { toFun := fun X ↦ -(uA⁻¹.1 * X * uD⁻¹.1)
-      invFun := fun Y ↦ -(uA.1 * Y * uD.1)
+    { toFun := fun X ↦ -(uA⁻¹.val * X * uD⁻¹.val)
+      invFun := fun Y ↦ -(uA.val * Y * uD.val)
       left_inv := fun X ↦ by
         simp only [Matrix.mul_neg, Matrix.neg_mul, neg_neg]
-        calc uA.1 * (uA⁻¹.1 * X * uD⁻¹.1) * uD.1
+        calc uA.val * (uA⁻¹.val * X * uD⁻¹.val) * uD.val
             = (uA.val * uA.inv) * X * (uD.inv * uD.val) := by simp only [Matrix.mul_assoc]; rfl
           _ = X := by rw [uA.val_inv, uD.inv_val, Matrix.one_mul, Matrix.mul_one]
       right_inv := fun Y ↦ by
         simp only [Matrix.mul_neg, Matrix.neg_mul, neg_neg]
-        calc uA⁻¹.1 * (uA.1 * Y * uD.1) * uD⁻¹.1
+        calc uA⁻¹.val * (uA.val * Y * uD.val) * uD⁻¹.val
             = (uA.inv * uA.val) * Y * (uD.val * uD.inv) := by simp only [Matrix.mul_assoc]; rfl
           _ = Y := by rw [uA.inv_val, uD.val_inv, Matrix.one_mul, Matrix.mul_one] }
   have hsum : ∑ X : Matrix (Fin m) (Fin n) Fq, W.repr.character (upperBlockGL uA X uD)⁻¹ =
@@ -960,17 +984,17 @@ private noncomputable def castParabolicProj {R : Type u} [CommRing R] {a b N : �
     (glParabolic R a b).map (glCast hN).toMonoidHom →*
       Matrix.GeneralLinearGroup (Fin a) R × Matrix.GeneralLinearGroup (Fin b) R :=
   (glLeviProj R a b).comp
-    { toFun := fun q ↦ ⟨glCast hN.symm q.1, by
-        obtain ⟨z, hz, hzeq⟩ := q.2
-        have hq : q.1 = glCast hN z := hzeq.symm
+    { toFun := fun q ↦ ⟨glCast hN.symm q.val, by
+        obtain ⟨z, hz, hzeq⟩ := q.property
+        have hq : q.val = glCast hN z := hzeq.symm
         rw [hq, glCast_glCast, glCast_rfl]; exact hz⟩
       map_one' := Subtype.ext (map_one _)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.val y.val) }
 
 private lemma castParabolicProj_apply {R : Type u} [CommRing R] {a b N : ℕ} (hN : a + b = N)
     (q : (glParabolic R a b).map (glCast hN).toMonoidHom)
-    (hq : glCast hN.symm q.1 ∈ glParabolic R a b) :
-    castParabolicProj hN q = glLeviProj R a b ⟨glCast hN.symm q.1, hq⟩ := rfl
+    (hq : glCast hN.symm q.val ∈ glParabolic R a b) :
+    castParabolicProj hN q = glLeviProj R a b ⟨glCast hN.symm q.val, hq⟩ := rfl
 
 private lemma ofFDRep_res_glCast_glParabolicInd (Fq : Type u) [Field Fq] [Fintype Fq]
     (K : Type v) [Field K] [CharZero K] {a b N : ℕ} (hN : a + b = N)
@@ -1000,12 +1024,12 @@ private lemma ofFDRep_res_glCast_glParabolicInd (Fq : Type u) [Field Fq] [Fintyp
     (Action.res (FGModuleCat K) (castParabolicProj (R := Fq) rfl)).obj (outerTensor V₁ V₂)
   have hf₁ : L₁.character ∈ TauCeti.ClassFunction K (glParabolic Fq a b) :=
     TauCeti.ClassFunction.mem_iff.mpr (FDRep.char_conj L₁)
-  have hf₂ : (TauCeti.ClassFunction.ofFDRep L₂).1 ∈
+  have hf₂ : (TauCeti.ClassFunction.ofFDRep L₂).val ∈
       TauCeti.ClassFunction K ((glParabolic Fq a b).map (glCast (R := Fq) rfl).toMonoidHom) :=
-    (TauCeti.ClassFunction.ofFDRep L₂).2
+    (TauCeti.ClassFunction.ofFDRep L₂).property
   change Subgroup.indClassFun (glParabolic Fq a b) L₁.character g =
     Subgroup.indClassFun ((glParabolic Fq a b).map (glCast (R := Fq) rfl).toMonoidHom)
-      (TauCeti.ClassFunction.ofFDRep L₂).1 g
+      (TauCeti.ClassFunction.ofFDRep L₂).val g
   rw [Subgroup.indClassFun_eq_natCard_inv_mul_sum _ hS₁ hf₁ g,
     Subgroup.indClassFun_eq_natCard_inv_mul_sum _ hS₂ hf₂ g]
   have hsub_eq : (glParabolic Fq a b).map (glCast (R := Fq) rfl).toMonoidHom =
@@ -1199,19 +1223,19 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
     ∑ ω : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (c + d)) Fq)),
         glMult Fq K χ₁ χ₂ ω * glMult Fq K ψ₁ ψ₂ (h.symm ▸ ω) =
       ∑ k ∈ (Finset.Icc (a - d) (min a c)).attach,
-        ∑ α₁ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin k.1) Fq)),
-        ∑ α₂ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (c - k.1)) Fq)),
-        ∑ α₃ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (a - k.1)) Fq)),
+        ∑ α₁ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin k.val) Fq)),
+        ∑ α₂ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (c - k.val)) Fq)),
+        ∑ α₃ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (a - k.val)) Fq)),
         ∑ α₄ : TauCeti.SimpleClasses
-            (FDRep K (Matrix.GeneralLinearGroup (Fin (d - (a - k.1))) Fq)),
-          glMult Fq K α₁ α₂ ((by have := Finset.mem_Icc.mp k.2; omega :
-            c = k.1 + (c - k.1)) ▸ χ₁) *
-          glMult Fq K α₃ α₄ ((by have := Finset.mem_Icc.mp k.2; omega :
-            d = (a - k.1) + (d - (a - k.1))) ▸ χ₂) *
-          glMult Fq K α₁ α₃ ((by have := Finset.mem_Icc.mp k.2; omega :
-            a = k.1 + (a - k.1)) ▸ ψ₁) *
-          glMult Fq K α₂ α₄ ((by have := Finset.mem_Icc.mp k.2; omega :
-            b = (c - k.1) + (d - (a - k.1))) ▸ ψ₂) := by
+            (FDRep K (Matrix.GeneralLinearGroup (Fin (d - (a - k.val))) Fq)),
+          glMult Fq K α₁ α₂ ((by have := Finset.mem_Icc.mp k.property; omega :
+            c = k.val + (c - k.val)) ▸ χ₁) *
+          glMult Fq K α₃ α₄ ((by have := Finset.mem_Icc.mp k.property; omega :
+            d = (a - k.val) + (d - (a - k.val))) ▸ χ₂) *
+          glMult Fq K α₁ α₃ ((by have := Finset.mem_Icc.mp k.property; omega :
+            a = k.val + (a - k.val)) ▸ ψ₁) *
+          glMult Fq K α₂ α₄ ((by have := Finset.mem_Icc.mp k.property; omega :
+            b = (c - k.val) + (d - (a - k.val))) ▸ ψ₂) := by
   classical
   let _ (n : ℕ) : Fintype (Matrix.GeneralLinearGroup (Fin n) Fq) := Fintype.ofFinite _
   let Iχ := glParabolicInd Fq χ₁.repr χ₂.repr
@@ -1250,8 +1274,8 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
     Subtype.ext <| funext fun g ↦ by
       rw [TauCeti.ClassFunction.ofFDRep_apply, Subgroup.indClassFunction_apply]
       change (glParabolicInd Fq χ₁.repr χ₂.repr).character g =
-        (glParabolic Fq c d).indClassFun (TauCeti.ClassFunction.ofFDRep Lχ).1 g
-      have hLχ_coe : (TauCeti.ClassFunction.ofFDRep Lχ).1 = Lχ.character :=
+        (glParabolic Fq c d).indClassFun (TauCeti.ClassFunction.ofFDRep Lχ).val g
+      have hLχ_coe : (TauCeti.ClassFunction.ofFDRep Lχ).val = Lχ.character :=
         funext fun s ↦ TauCeti.ClassFunction.ofFDRep_apply Lχ s
       rw [hLχ_coe, glParabolicInd_def, Subgroup.indClassFun_ofFDRep_character]
   have hIψ_ind : TauCeti.ClassFunction.ofFDRep Iψ' =
@@ -1270,23 +1294,23 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
         (Finset.Icc (a - d) (min a c)).attach := by ext; simp
   rw [huniv_attach, Nat.cast_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hk := Finset.mem_Icc.mp k.2
-  set hc : c = k.1 + (c - k.1) := by omega
-  set hd : d = (a - k.1) + (d - (a - k.1)) := by omega
-  set ha : a = k.1 + (a - k.1) := by omega
-  set hb : b = (c - k.1) + (d - (a - k.1)) := by omega
+  have hk := Finset.mem_Icc.mp k.property
+  set hc : c = k.val + (c - k.val) := by omega
+  set hd : d = (a - k.val) + (d - (a - k.val)) := by omega
+  set ha : a = k.val + (a - k.val) := by omega
+  set hb : b = (c - k.val) + (d - (a - k.val)) := by omega
   set χ₁' := hc ▸ χ₁; set χ₂' := hd ▸ χ₂; set ψ₁' := ha ▸ ψ₁; set ψ₂' := hb ▸ ψ₂
-  let exp : ℕ := k.1 * (c - k.1) + (a - k.1) * (d - (a - k.1)) +
-    k.1 * (a - k.1) + (c - k.1) * (d - (a - k.1)) + k.1 * (d - (a - k.1))
+  let exp : ℕ := k.val * (c - k.val) + (a - k.val) * (d - (a - k.val)) +
+    k.val * (a - k.val) + (c - k.val) * (d - (a - k.val)) + k.val * (d - (a - k.val))
   rw [card_mackeySubgroup_glDoubleCosetRep Fq h k,
     ← Fintype.sum_equiv (mackeyBlockTupleEquiv Fq h k) _ _ fun _ ↦ rfl]
-  have hterm : ∀ p : MackeyParam Fq k.1 (c - k.1) (a - k.1) (d - (a - k.1)),
+  have hterm : ∀ p : MackeyParam Fq k.val (c - k.val) (a - k.val) (d - (a - k.val)),
       (let y := mackeyBlockTupleEquiv Fq h k p
-       (TauCeti.ClassFunction.ofFDRep Lχ).1
-          ⟨y.1, (TauCeti.mem_mackeySubgroup_iff.mp y.2).1⟩ *
-        (TauCeti.ClassFunction.ofFDRep Lψ').1
-          ⟨(glDoubleCosetRep Fq h k)⁻¹ * y.1 * glDoubleCosetRep Fq h k,
-            (TauCeti.mem_mackeySubgroup_iff.mp y.2).2⟩⁻¹) =
+       (TauCeti.ClassFunction.ofFDRep Lχ).val
+          ⟨y.val, (TauCeti.mem_mackeySubgroup_iff.mp y.property).1⟩ *
+        (TauCeti.ClassFunction.ofFDRep Lψ').val
+          ⟨(glDoubleCosetRep Fq h k)⁻¹ * y.val * glDoubleCosetRep Fq h k,
+            (TauCeti.mem_mackeySubgroup_iff.mp y.property).2⟩⁻¹) =
       χ₁'.repr.character (upperBlockGL p.1.1 p.2.1 p.1.2.1) *
         χ₂'.repr.character (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2) *
         ψ₁'.repr.character (upperBlockGL p.1.1 p.2.2.2.1 p.1.2.2.1)⁻¹ *
@@ -1294,7 +1318,7 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
     dsimp only [mackeyBlockTupleEquiv, Equiv.coe_fn_mk, mackeyBlockTupleToSubgroup]
     rw [TauCeti.ClassFunction.ofFDRep_apply, TauCeti.ClassFunction.ofFDRep_apply,
       FDRep.character_actionRes, FDRep.character_actionRes, glLeviProj_upperBlockGL,
-      FDRep.char_externalTensor, map_inv]
+      char_outerTensor, map_inv]
     let uC := glCast hc.symm (upperBlockGL p.1.1 p.2.1 p.1.2.1)
     let uD := glCast hd.symm (upperBlockGL p.1.2.2.1 p.2.2.1 p.1.2.2.2)
     let xCD := mackeyUpperRight hc.symm hd.symm p.2.2.2.1 p.2.2.2.2.2 p.2.2.2.2.1
@@ -1307,29 +1331,29 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
       rw [mackeyConj_upperBlockGL h k p, glCast_glCast, glCast_rfl]
     let elPψ' : Pψ' :=
       ⟨(glDoubleCosetRep Fq h k)⁻¹ * upperBlockGL uC xCD uD * glDoubleCosetRep Fq h k,
-        (TauCeti.mem_mackeySubgroup_iff.mp (mackeyBlockTupleToSubgroup Fq h k p).2).2⟩
-    have hmem_ab : glCast h.symm elPψ'.1 ∈ glParabolic Fq a b := by
+        (TauCeti.mem_mackeySubgroup_iff.mp (mackeyBlockTupleToSubgroup Fq h k p).property).2⟩
+    have hmem_ab : glCast h.symm elPψ'.val ∈ glParabolic Fq a b := by
       rw [hcast_conj]; exact fun i j ↦ upperBlockGL_coe_ll _ _ _ i j
     have hproj_ab : castParabolicProj h elPψ' = (uA, uB) := by
       rw [castParabolicProj_apply h elPψ' hmem_ab]
-      have hsub : (⟨glCast h.symm elPψ'.1, hmem_ab⟩ : glParabolic Fq a b) =
+      have hsub : (⟨glCast h.symm elPψ'.val, hmem_ab⟩ : glParabolic Fq a b) =
           ⟨upperBlockGL uA xAB uB, fun i j ↦ upperBlockGL_coe_ll _ _ _ i j⟩ :=
         Subtype.ext hcast_conj
       exact (congrArg (glLeviProj Fq a b) hsub).trans (glLeviProj_upperBlockGL _ _ _ _)
     change (χ₁.repr.character uC * χ₂.repr.character uD) *
         (outerTensor ψ₁.repr ψ₂.repr).character (castParabolicProj h elPψ')⁻¹ = _
-    rw [hproj_ab, Prod.inv_mk, FDRep.char_externalTensor, ← map_inv, ← map_inv,
+    rw [hproj_ab, Prod.inv_mk, char_outerTensor, ← map_inv, ← map_inv,
       simpleClasses_cast_character hc χ₁, simpleClasses_cast_character hd χ₂,
       simpleClasses_cast_character ha ψ₁, simpleClasses_cast_character hb ψ₂]
     ring
   rw [Finset.sum_congr rfl fun p _ ↦ hterm p]
   simp only [MackeyParam, Fintype.sum_prod_type]
   have hsum_unip (g₁₁ g₂₂ g₃₃ g₄₄) :
-      ∑ g₁₂ : Matrix (Fin k.1) (Fin (c - k.1)) Fq,
-        ∑ g₃₄ : Matrix (Fin (a - k.1)) (Fin (d - (a - k.1))) Fq,
-          ∑ g₁₃ : Matrix (Fin k.1) (Fin (a - k.1)) Fq,
-            ∑ g₂₄ : Matrix (Fin (c - k.1)) (Fin (d - (a - k.1))) Fq,
-              ∑ _g₁₄ : Matrix (Fin k.1) (Fin (d - (a - k.1))) Fq,
+      ∑ g₁₂ : Matrix (Fin k.val) (Fin (c - k.val)) Fq,
+        ∑ g₃₄ : Matrix (Fin (a - k.val)) (Fin (d - (a - k.val))) Fq,
+          ∑ g₁₃ : Matrix (Fin k.val) (Fin (a - k.val)) Fq,
+            ∑ g₂₄ : Matrix (Fin (c - k.val)) (Fin (d - (a - k.val))) Fq,
+              ∑ _g₁₄ : Matrix (Fin k.val) (Fin (d - (a - k.val))) Fq,
                 χ₁'.repr.character (upperBlockGL g₁₁ g₁₂ g₂₂) *
                   χ₂'.repr.character (upperBlockGL g₃₃ g₃₄ g₄₄) *
                   ψ₁'.repr.character (upperBlockGL g₁₁ g₁₃ g₃₃)⁻¹ *
@@ -1343,9 +1367,9 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
             β₃.repr.character g₃₃⁻¹) *
          (∑ β₂, ∑ β₄, (glMult Fq K β₂ β₄ ψ₂' : K) * β₂.repr.character g₂₂⁻¹ *
             β₄.repr.character g₄₄⁻¹)) := by
-    have hcard14 : (Fintype.card (Matrix (Fin k.1) (Fin (d - (a - k.1))) Fq) : K) =
-        (Fintype.card Fq : K) ^ (k.1 * (d - (a - k.1))) := by
-      change (Fintype.card (Fin k.1 → Fin (d - (a - k.1)) → Fq) : K) = _
+    have hcard14 : (Fintype.card (Matrix (Fin k.val) (Fin (d - (a - k.val))) Fq) : K) =
+        (Fintype.card Fq : K) ^ (k.val * (d - (a - k.val))) := by
+      change (Fintype.card (Fin k.val → Fin (d - (a - k.val)) → Fq) : K) = _
       simp only [Fintype.card_fun, Fintype.card_fin, ← pow_mul, mul_comm, Nat.cast_pow]
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard14, ← Finset.mul_sum]
     have hpull1 :
@@ -1369,15 +1393,15 @@ theorem glMult_hopf (Fq : Type u) [Field Fq] [Fintype Fq]
   have hpow_ne : ((Fintype.card Fq : K) ^ exp) ≠ 0 :=
     pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
   have hcancel_q :
-      ((Nat.card (Matrix.GeneralLinearGroup (Fin k.1) Fq) *
-        Nat.card (Matrix.GeneralLinearGroup (Fin (c - k.1)) Fq) *
-        Nat.card (Matrix.GeneralLinearGroup (Fin (a - k.1)) Fq) *
-        Nat.card (Matrix.GeneralLinearGroup (Fin (d - (a - k.1))) Fq) *
+      ((Nat.card (Matrix.GeneralLinearGroup (Fin k.val) Fq) *
+        Nat.card (Matrix.GeneralLinearGroup (Fin (c - k.val)) Fq) *
+        Nat.card (Matrix.GeneralLinearGroup (Fin (a - k.val)) Fq) *
+        Nat.card (Matrix.GeneralLinearGroup (Fin (d - (a - k.val))) Fq) *
         Fintype.card Fq ^ exp : ℕ) : K)⁻¹ * ((Fintype.card Fq : K) ^ exp) =
-      (Nat.card (Matrix.GeneralLinearGroup (Fin k.1) Fq) : K)⁻¹ *
-        (Nat.card (Matrix.GeneralLinearGroup (Fin (c - k.1)) Fq) : K)⁻¹ *
-        (Nat.card (Matrix.GeneralLinearGroup (Fin (a - k.1)) Fq) : K)⁻¹ *
-        (Nat.card (Matrix.GeneralLinearGroup (Fin (d - (a - k.1))) Fq) : K)⁻¹ := by
+      (Nat.card (Matrix.GeneralLinearGroup (Fin k.val) Fq) : K)⁻¹ *
+        (Nat.card (Matrix.GeneralLinearGroup (Fin (c - k.val)) Fq) : K)⁻¹ *
+        (Nat.card (Matrix.GeneralLinearGroup (Fin (a - k.val)) Fq) : K)⁻¹ *
+        (Nat.card (Matrix.GeneralLinearGroup (Fin (d - (a - k.val))) Fq) : K)⁻¹ := by
     push_cast; rw [mul_inv, mul_assoc, inv_mul_cancel₀ hpow_ne, mul_one, mul_inv, mul_inv, mul_inv]
   rw [← mul_assoc, hcancel_q]
   convert four_group_char_orthog (fun α₁ α₂ ↦ (glMult Fq K α₁ α₂ χ₁' : K))

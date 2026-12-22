@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.BrownianMotion.BesselProcess
 public import PaperLib.Probability.JumpDirichletHeatKernel.StablePathProcess
 public import PaperLib.Probability.LevyProcess.Basic
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 
 import PaperLib.Probability.JumpDirichletHeatKernel.StableMarkovFiltration
 import Mathlib.MeasureTheory.Function.Floor
@@ -32,13 +33,18 @@ Brownian ($0 < \alpha \le 2$) realizations.
   `ProbabilityTheory.IsIsotropicStableLevyProcess.map_eq_smul_map_one`,
   `ProbabilityTheory.IsIsotropicStableLevyProcess.map_neg`,
   `ProbabilityTheory.stableTimeOneDensity_scale`.
-- `ProbabilityTheory.IsIndepBrownian.isIsotropicStableLevyProcess`,
-  `ProbabilityTheory.IsIndepBrownian.exists_isIsotropicStableLevyProcess_modification`,
+- `TauCeti.Probability.IsBrownianVector.isIsotropicStableLevyProcess`,
+  `TauCeti.Probability.IsBrownianVector.exists_isIsotropicStableLevyProcess_modification`,
   `ProbabilityTheory.isIsotropicStableLevyProcess_piGluedWienerProcess`,
   `ProbabilityTheory.canonicalStableProcess`,
   `ProbabilityTheory.isIsotropicStableLevyProcess_canonicalStableProcess`,
   `ProbabilityTheory.exists_nontrivial_isotropicStableLevyProcess_nonBrownian`,
   `ProbabilityTheory.not_isIsotropicStableLevyProcess_zero`.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,7 +128,7 @@ theorem continuousWithinAt_Ioi_of_isCadlag {E : Type*} [NormedAddCommGroup E]
   let t' : ℝ≥0 := ⟨t, ht⟩
   have hlim : Tendsto Real.toNNReal (𝓝[>] t) (𝓝 t') := by
     have hc := (continuous_real_toNNReal.tendsto t).mono_left (nhdsWithin_le_nhds (s := Ioi t))
-    rwa [show Real.toNNReal t = t' from Subtype.ext (Real.coe_toNNReal t ht)] at hc
+    rwa [show Real.toNNReal t = t' from Nonneg.ext (Real.coe_toNNReal t ht)] at hc
   have hmap : Tendsto Real.toNNReal (𝓝[>] t) (𝓝[>] t') :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim
       (by filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
@@ -541,18 +547,26 @@ private lemma tendsto_measure_norm_sub_gt_of_isCadlag {Ω E : Type*} [Measurable
   exact hfin.congr'
     (eventually_nhdsWithin_iff.mpr (Eventually.of_forall fun s hs ↦ (heq s hs).symm))
 
+end CanonicalWitnesses
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability.IsBrownianVector
+
+open ProbabilityTheory
+
 /-- A `Fin d`-indexed family of independent continuous Brownian motions starting identically at `0`
 yields a canonical `EuclideanSpace ℝ (Fin d)`-valued isotropic `2`-stable Lévy process with scale
 `C = 1 / 2`. -/
-theorem IsIndepBrownian.isIsotropicStableLevyProcess {Ω : Type*} [MeasurableSpace Ω] {d : ℕ}
-    {P : Measure Ω} {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W P)
+theorem isIsotropicStableLevyProcess {Ω : Type*} [MeasurableSpace Ω] {d : ℕ}
+    {P : Measure Ω} {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
     (hmeas : ∀ i (t : ℝ≥0), Measurable (W i t)) (hcont : ∀ i ω, Continuous (fun t ↦ W i t ω))
     (hzero : ∀ i ω, W i 0 ω = 0) :
     IsIsotropicStableLevyProcess P
       (fun t ω ↦ WithLp.toLp 2 (fun i ↦ W i (Real.toNNReal t) ω)) 2 (1 / 2) := by
   let X : ℝ → Ω → EuclideanSpace ℝ (Fin d) :=
     fun t ω ↦ WithLp.toLp 2 (fun i ↦ W i (Real.toNNReal t) ω)
-  have : IsProbabilityMeasure P := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have : IsProbabilityMeasure P := hW.isProbabilityMeasure
   have hX_meas : ∀ ⦃t : ℝ⦄, 0 ≤ t → Measurable (X t) := fun t _ ↦
     (PiLp.continuous_toLp 2 (fun _ : Fin d ↦ ℝ)).measurable.comp
       (measurable_pi_iff.mpr fun i ↦ hmeas i (Real.toNNReal t))
@@ -582,8 +596,8 @@ theorem IsIndepBrownian.isIsotropicStableLevyProcess {Ω : Type*} [MeasurableSpa
       charFun (P.map (X t)) ξ = Complex.exp (-(t * (1 / 2) * ‖ξ‖ ^ (2 : ℝ) : ℝ)) := fun t ht ξ ↦ by
     simpa only [X, Real.coe_toNNReal t ht, Real.rpow_two] using
       hchar_toLp (fun i ω ↦ W i (Real.toNNReal t) ω) (fun i ↦ hmeas i _)
-        (hW.toIsIndepPreBrownian.iIndepFun_eval _) (Real.toNNReal t)
-        (fun i ↦ (hW.toIsIndepPreBrownian.coord i).hasLaw_eval _) ξ
+        (hW.toIsPreBrownianVector.iIndepFun_eval _) (Real.toNNReal t)
+        (fun i ↦ (hW.isPreBrownianReal i).hasLaw_eval _) ξ
   have hX_stat : ∀ ⦃s t : ℝ⦄, 0 ≤ s → s ≤ t →
       P.map (fun ω ↦ X t ω - X s ω) = P.map (X (t - s)) := by
     intro s t hs hst
@@ -596,24 +610,24 @@ theorem IsIndepBrownian.isIsotropicStableLevyProcess {Ω : Type*} [MeasurableSpa
     have hsub_eq : (fun ω ↦ X t ω - X s ω) =
         fun ω ↦ WithLp.toLp 2 (fun i ↦ W i (Real.toNNReal t) ω - W i (Real.toNNReal s) ω) := rfl
     rw [hsub_eq, hchar_toLp (fun i ω ↦ W i (Real.toNNReal t) ω - W i (Real.toNNReal s) ω)
-        (fun i ↦ (hmeas i _).sub (hmeas i _)) (hW.toIsIndepPreBrownian.iIndepFun_sub _ _)
+        (fun i ↦ (hmeas i _).sub (hmeas i _)) (hW.toIsPreBrownianVector.iIndepFun_sub _ _)
         (Real.toNNReal t - Real.toNNReal s)
-        (fun i ↦ (hW.toIsIndepPreBrownian.coord i).hasLaw_sub_of_le hst_nn) ξ,
+        (fun i ↦ (hW.isPreBrownianReal i).hasLaw_sub_of_le hst_nn) ξ,
       hX_char (t - s) (sub_nonneg.mpr hst) ξ, NNReal.coe_sub hst_nn,
       Real.coe_toNNReal t (hs.trans hst), Real.coe_toNNReal s hs, Real.rpow_two]
   have hX_ind : HasIndepIncrements (fun t : ℝ≥0 ↦ X (t : ℝ)) P := by
     intro n t ht
     let Δ : Fin d → Fin n → Ω → ℝ := fun i k ω ↦ W i (t k.succ) ω - W i (t k.castSucc) ω
     have hΔm : ∀ i k, Measurable (Δ i k) := fun i k ↦ (hmeas i _).sub (hmeas i _)
-    have h1 : iIndepFun (fun i ω ↦ (Δ i · ω)) P := hW.toIsIndepPreBrownian.iIndepFun.comp
+    have h1 : iIndepFun (fun i ω ↦ (Δ i · ω)) P := hW.iIndepFun.comp
       (fun _ (f : ℝ≥0 → ℝ) (k : Fin n) ↦ f (t k.succ) - f (t k.castSucc))
       (fun _ ↦ measurable_pi_iff.mpr fun k ↦ (measurable_pi_apply _).sub (measurable_pi_apply _))
     have hprod : iIndepFun (fun (p : Fin d × Fin n) ω ↦ Δ p.1 p.2 ω) P :=
-      iIndepFun_uncurry' hΔm h1 fun i ↦ (hW.toIsIndepPreBrownian.coord i).hasIndepIncrements n t ht
+      iIndepFun_uncurry' hΔm h1 fun i ↦ (hW.isPreBrownianReal i).hasIndepIncrements n t ht
     let Y : Fin n → Ω → EuclideanSpace ℝ (Fin d) :=
       fun k ω ↦ X (t k.succ : ℝ) ω - X (t k.castSucc : ℝ) ω
     have hYm : ∀ k, Measurable (Y k) := fun k ↦
-      (hX_meas (t k.succ).2).sub (hX_meas (t k.castSucc).2)
+      (hX_meas (t k.succ).val_nonneg).sub (hX_meas (t k.castSucc).val_nonneg)
     rw [iIndepFun_iff_charFun_pi (fun k ↦ (hYm k).aemeasurable)]
     intro ξ
     let η : EuclideanSpace ℝ (Fin d × Fin n) := WithLp.toLp 2 (fun p ↦ ξ p.2 p.1)
@@ -635,7 +649,7 @@ theorem IsIndepBrownian.isIsotropicStableLevyProcess {Ω : Type*} [MeasurableSpa
     rw [hlhs, (iIndepFun_iff_charFun_pi (fun p ↦ (hΔm p.1 p.2).aemeasurable)).mp hprod η,
       Fintype.prod_prod_type_right]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    have hind_k : iIndepFun (fun i ω ↦ Δ i k ω) P := hW.toIsIndepPreBrownian.iIndepFun.comp
+    have hind_k : iIndepFun (fun i ω ↦ Δ i k ω) P := hW.iIndepFun.comp
       (fun _ (f : ℝ≥0 → ℝ) ↦ f (t k.succ) - f (t k.castSucc))
       (fun _ ↦ (measurable_pi_apply _).sub (measurable_pi_apply _))
     have hY_eq : Y k = fun ω ↦ WithLp.toLp 2 (fun i ↦ Δ i k ω) := by
@@ -645,39 +659,42 @@ theorem IsIndepBrownian.isIsotropicStableLevyProcess {Ω : Type*} [MeasurableSpa
     tendsto_measure_norm_sub_gt_of_isCadlag hX_meas hX_zero hX_cad hX_stat ht hε⟩,
     hX_cad, hX_zero⟩, zero_lt_two, le_rfl, by norm_num, hX_char⟩
 
-/-- Every `Fin d`-indexed `IsIndepBrownian` family with measurable time slices admits a pathwise
+/-- Every `Fin d`-indexed `IsBrownianVector` family with measurable time slices admits a pathwise
 continuous, zero-started modification that is an isotropic `2`-stable Lévy process of scale
 `1 / 2`. -/
-theorem IsIndepBrownian.exists_isIsotropicStableLevyProcess_modification {Ω : Type*}
+theorem exists_isIsotropicStableLevyProcess_modification {Ω : Type*}
     [MeasurableSpace Ω] {d : ℕ} {P : Measure Ω} {W : Fin d → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W P) (hmeas : ∀ i (t : ℝ≥0), Measurable (W i t)) :
+    (hW : IsBrownianVector W P) (hmeas : ∀ i (t : ℝ≥0), Measurable (W i t)) :
     ∃ X : ℝ → Ω → EuclideanSpace ℝ (Fin d),
       (∀ t ≥ 0, X t =ᵐ[P] fun ω ↦ WithLp.toLp 2 (fun i ↦ W i (Real.toNNReal t) ω)) ∧
       IsIsotropicStableLevyProcess P X 2 (1 / 2) := by
-  have : IsProbabilityMeasure P := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have : IsProbabilityMeasure P := hW.isProbabilityMeasure
   have hae : ∀ᵐ ω ∂P, ∀ i : Fin d, Continuous (fun t ↦ W i t ω) ∧ W i 0 ω = 0 := by
     rw [ae_all_iff]
-    exact fun i ↦ (hW.ae_continuous i).and ((hW.toIsIndepPreBrownian.coord i).eval_zero_ae_eq_zero)
+    exact fun i ↦ (hW.ae_continuous i).and (hW.eval_zero_ae_eq_zero i)
   obtain ⟨N, hN_sub, hNm, hNP⟩ := exists_measurable_superset_of_null (ae_iff.mp hae)
   have hnotN : ∀ᵐ ω ∂P, ω ∉ N := by rw [ae_iff]; simpa using hNP
   have hgood : ∀ {ω}, ω ∉ N → ∀ i : Fin d, Continuous (fun t ↦ W i t ω) ∧ W i 0 ω = 0 :=
     fun hω ↦ by_contra fun hbad ↦ hω (hN_sub hbad)
   classical
   let W' : Fin d → ℝ≥0 → Ω → ℝ := fun i t ω ↦ if ω ∈ N then 0 else W i t ω
-  have hW'_pre : IsIndepPreBrownian W' P :=
-    ⟨inferInstance, fun i ↦ (hW.toIsIndepPreBrownian.coord i).congr
-        (fun s ↦ hnotN.mono fun ω hω ↦ by simp [W', hω]),
-      hW.toIsIndepPreBrownian.iIndepFun.congr
-        (fun i ↦ hnotN.mono fun ω hω ↦ by ext s; simp [W', hω])⟩
+  have hW'_pre : IsPreBrownianVector W' P :=
+    hW.toIsPreBrownianVector.congr fun i s ↦ hnotN.mono fun ω hω ↦ by simp [W', hω]
   have hW'_cont : ∀ i ω, Continuous (fun t ↦ W' i t ω) := fun i ω ↦ by
     by_cases hω : ω ∈ N <;> [simp [W', hω, continuous_const]; simpa [W', hω] using (hgood hω i).1]
   have hW'_zero : ∀ i ω, W' i 0 ω = 0 := fun i ω ↦ by
     by_cases hω : ω ∈ N <;> [simp [W', hω]; simpa [W', hω] using (hgood hω i).2]
   refine ⟨fun t ω ↦ WithLp.toLp 2 (fun i ↦ W' i (Real.toNNReal t) ω), fun t _ ↦
       hnotN.mono fun ω hω ↦ by ext i; simp [W', hω],
-    IsIndepBrownian.isIsotropicStableLevyProcess
+    isIsotropicStableLevyProcess
       ⟨hW'_pre, fun i ↦ Eventually.of_forall (hW'_cont i)⟩
       (fun i t ↦ Measurable.ite hNm measurable_const (hmeas i t)) hW'_cont hW'_zero⟩
+
+end TauCeti.Probability.IsBrownianVector
+
+namespace ProbabilityTheory
+
+section CanonicalWitnesses
 
 /-- Canonical $d$-dimensional standard Brownian motion `piGluedWienerProcess (Fin d)` under
 `piGluedWienerMeasure (Fin d)` is an isotropic `2`-stable Lévy process with scale `1 / 2`. -/
@@ -685,7 +702,7 @@ theorem isIsotropicStableLevyProcess_piGluedWienerProcess (d : ℕ) :
     IsIsotropicStableLevyProcess (piGluedWienerMeasure (Fin d))
       (fun t ω ↦ WithLp.toLp 2 (fun i ↦ piGluedWienerProcess (Fin d) i (Real.toNNReal t) ω))
       2 (1 / 2) :=
-  (isIndepBrownian_piGluedWienerProcess (Fin d)).isIsotropicStableLevyProcess
+  (isBrownianVector_piGluedWienerProcess (Fin d)).isIsotropicStableLevyProcess
     (fun i t ↦ (measurable_gluedWienerProcess t).comp (measurable_pi_apply i))
     (fun i ω ↦ continuous_gluedWienerProcess (ω i)) (fun i ω ↦ gluedWienerProcess_zero (ω i))
 
@@ -712,13 +729,13 @@ theorem isCadlag_canonicalStableProcess (d : ℕ) (α : ℝ) (ω : StablePathSpa
     IsCadlag (fun t : ℝ≥0 ↦ canonicalStableProcess d α (t : ℝ) ω) := by
   have hcad : IsCadlag (fun t : ℝ≥0 ↦ stablePathEval d α (t : ℝ) ω) := by
     refine ⟨fun t₀ ↦ ?_, fun t₀ ↦ ?_⟩
-    · exact (continuousWithinAt_stablePathEval d α ω t₀.2).tendsto.comp
+    · exact (continuousWithinAt_stablePathEval d α ω t₀.val_nonneg).tendsto.comp
         (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
           (NNReal.continuous_coe.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
           (by filter_upwards [self_mem_nhdsWithin] with t (ht : t₀ < t); exact ht.le))
-    · rcases eq_or_lt_of_le t₀.2 with ht0 | htpos
+    · rcases eq_or_lt_of_le t₀.val_nonneg with ht0 | htpos
       · refine ⟨stablePathEval d α 0 ω, fun s _ ↦ ?_⟩
-        have h0 : t₀ = 0 := Subtype.ext ht0.symm; subst h0
+        have h0 : t₀ = 0 := Nonneg.ext ht0.symm; subst h0
         rw [Filter.mem_map, mem_nhdsWithin_iff_exists_mem_nhds_inter]
         exact ⟨univ, univ_mem, fun y ⟨_, hy⟩ ↦ absurd hy (not_lt_of_ge (bot_le : (0 : ℝ≥0) ≤ y))⟩
       · obtain ⟨L, hL⟩ := exists_leftLimit_stablePathEval d α ω htpos
@@ -904,7 +921,7 @@ theorem isIsotropicStableLevyProcess_canonicalStableProcess {d : ℕ} {α : ℝ}
       simp_rw [hinc_eq, Fin.prod_univ_castSucc]
       let s : ℝ := (t (Fin.last n).castSucc : ℝ)
       let t_hi : ℝ := (t (Fin.last n).succ : ℝ)
-      have hs0 : 0 ≤ s := (t (Fin.last n).castSucc).2
+      have hs0 : 0 ≤ s := (t (Fin.last n).castSucc).val_nonneg
       have hsucc_eq : ∀ j : Fin n, j.succ.castSucc = j.castSucc.succ := fun j ↦ Fin.ext (by simp)
       rcases (ht (Fin.castSucc_le_succ (Fin.last n))).eq_or_lt with heq | hlt
       · have heq' : (t (Fin.last n).succ : ℝ) = (t (Fin.last n).castSucc : ℝ) :=
@@ -925,9 +942,9 @@ theorem isIsotropicStableLevyProcess_canonicalStableProcess {d : ℕ} {α : ℝ}
         let H : StablePathSpace d → ℂ := fun ω ↦ H₀ ω * φ (-ξ (Fin.last n)) (E s ω)
         have hH₀_meas : Measurable[stableFiltration d α s] H₀ :=
           Finset.measurable_prod Finset.univ fun j _ ↦ (hφ_m _).comp
-            ((measurable_stablePathEval_filtration d α (t j.castSucc.succ).2
+            ((measurable_stablePathEval_filtration d α (t j.castSucc.succ).val_nonneg
               (ht (Fin.le_iff_val_le_val.mpr (by simp)))).sub
-            (measurable_stablePathEval_filtration d α (t j.castSucc.castSucc).2
+            (measurable_stablePathEval_filtration d α (t j.castSucc.castSucc).val_nonneg
               (ht (Fin.le_iff_val_le_val.mpr (by simp)))))
         have hH_meas : Measurable[stableFiltrationPlus d α s] H :=
           Measurable.mono (hH₀_meas.mul
@@ -983,7 +1000,7 @@ theorem isIsotropicStableLevyProcess_canonicalStableProcess {d : ℕ} {α : ℝ}
     let tv : Fin 2 → ℝ≥0 := ![⟨s, hs⟩, ⟨t, hs.trans hst⟩]
     have htv : Monotone tv := fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;>
-        first | exact le_rfl | exact Subtype.mk_le_mk.mpr hst | exact absurd hij (by decide)
+        first | exact le_rfl | exact Nonneg.mk_le_mk.mpr hst | exact absurd hij (by decide)
     have hj := hjoint 1 tv htv (fun _ ↦ ξ)
     simp only [Fin.prod_univ_one, Fin.castSucc_zero, Fin.succ_zero_eq_one] at hj
     rw [charFun_apply, integral_map (φ := fun ω ↦ X t ω - X s ω)
@@ -1011,7 +1028,7 @@ theorem isIsotropicStableLevyProcess_canonicalStableProcess {d : ℕ} {α : ℝ}
     rw [hjoint n t ht ξ]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
     have hlaw : μ.map (Y k) = μ.map (X ((t k.succ : ℝ) - (t k.castSucc : ℝ))) :=
-      hX_stat (t k.castSucc).2 (ht (Fin.castSucc_le_succ k))
+      hX_stat (t k.castSucc).val_nonneg (ht (Fin.castSucc_le_succ k))
     rw [hlaw]; exact (hX_char _ (sub_nonneg.mpr (ht (Fin.castSucc_le_succ k))) (ξ k)).symm
   exact ⟨⟨⟨inferInstance, fun t _ ↦ measurable_canonicalStableProcess d α t,
     ae_of_all _ (canonicalStableProcess_zero d α), hX_ind, hX_stat, fun t ht ε hε ↦

@@ -52,6 +52,12 @@ Reusable Layer 3 asymptotic infrastructure for the variational Neumann Laplacian
   `TauCeti.PDE.hasNeumannSeeleyLowerBound_bot`,
   `TauCeti.PDE.not_hasNeumannWeylTwoTermLowerBound_bot`,
   `TauCeti.PDE.not_hasNeumannRieszAsymptotic_bot`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -347,7 +353,7 @@ compact on a nonempty open set `Ω ⊆ ℝ^n` (`n ≥ 1`). -/
 theorem neumannRieszMean_eq_sum (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     (γ lam : ℝ) :
     neumannRieszMean Ω γ lam =
       ∑ k ∈ (finite_setOf_neumannEigenvalue_lt hn hne hK lam).toFinset,
@@ -420,7 +426,7 @@ mean lower bound of order `α > 0` for all `λ > 0`, then it also satisfies the 
 lower bound of any higher order `γ > α` for all `λ > 0`. -/
 theorem strict_rieszMean_of_lt {Ω : Opens (EuclideanSpace ℝ (Fin n))} (hn : 1 ≤ n)
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {α γ : ℝ} (hα : 0 < α) (hαγ : α < γ)
     (hstrict : ∀ lam > 0, semiclassicalConst α n *
       volume.real (Ω : Set (EuclideanSpace ℝ (Fin n))) * lam ^ (α + (n : ℝ) / 2) <
@@ -872,7 +878,7 @@ theorem not_hasNeumannRieszAsymptotic_bot {γ P : ℝ} (hγ : 0 ≤ γ) :
       ext r
       simp only [Set.mem_empty_iff_false, iff_false]
       rintro ⟨W, ⟨_, _, hdim⟩, _⟩
-      have hWsub : Subsingleton W := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+      have hWsub : Subsingleton W := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
       have h0 : Module.finrank ℝ W = 0 := Module.finrank_zero_of_subsingleton
       omega
     rw [hempty, Real.sInf_empty]

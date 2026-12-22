@@ -70,6 +70,11 @@ product space `E` equipped with Lebesgue measure `volume`:
   `TauCeti.Wkp.exists_const_eLpNorm_le_enorm_weakLaplacianCLM`
 * `TauCeti.exists_wkp_fin_five_gaussian_witness`,
   `TauCeti.exists_testFunction_fin_four_lintegral_div_norm_pow_four_eq_top`
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,7 +321,7 @@ theorem eLpNorm_iteratedFDeriv_two_le_laplacian (u : 𝓢(E, ℝ)) :
   let uℂ : 𝓢(E, ℂ) := u.postcompCLM Complex.ofRealCLM
   have hint_ij (i j : Fin (finrank ℝ E)) :
       Integrable (fun x ↦ ‖∂_{b i} (∂_{b j} u) x‖ ^ 2) volume :=
-    ((∂_{b i} (∂_{b j} u)).memLp 2).integrable_norm_pow two_ne_zero
+    ((∂_{b i} (∂_{b j} u)).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   have hint_sum : Integrable (fun x ↦ ∑ i : Fin (finrank ℝ E),
       ∑ j : Fin (finrank ℝ E), ‖∂_{b i} (∂_{b j} u) x‖ ^ 2) volume :=
     integrable_finsetSum Finset.univ fun i _ ↦
@@ -328,7 +333,7 @@ theorem eLpNorm_iteratedFDeriv_two_le_laplacian (u : 𝓢(E, ℝ)) :
         rw [Real.norm_of_nonneg (sq_nonneg _)]
         exact norm_iteratedFDeriv_two_sq_le_sum_lineDerivOp u x)
   have hint_lap : Integrable (fun x ↦ ‖Δ (u : E → ℝ) x‖ ^ 2) volume :=
-    (((Δ u).memLp 2).integrable_norm_pow two_ne_zero :
+    (((Δ u).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero :
       Integrable (fun x ↦ ‖(Δ u : 𝓢(E, ℝ)) x‖ ^ 2) volume).congr
       (.of_forall fun x ↦ by dsimp only; rw [SchwartzMap.laplacian_apply u x])
   have hsum_eq :
@@ -339,14 +344,14 @@ theorem eLpNorm_iteratedFDeriv_two_le_laplacian (u : 𝓢(E, ℝ)) :
       Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
         rw [← Lp.integral_norm_sq_eq_norm_sq]
         refine integral_congr_ae ?_
-        filter_upwards [(∂_{b i} (∂_{b j} uℂ)).coeFn_toLp 2 volume] with x hx
+        filter_upwards [(∂_{b i} (∂_{b j} uℂ)).coeFn_toLp (p := 2) two_ne_zero volume] with x hx
         have h1 : ∂_{b i} (∂_{b j} uℂ) = (∂_{b i} (∂_{b j} u)).postcompCLM Complex.ofRealCLM := by
           simp [uℂ]
         rw [hx, h1, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply, Complex.norm_real]
     have hR : ‖(Δ uℂ).toLp 2‖ ^ 2 = ∫ x, ‖Δ (u : E → ℝ) x‖ ^ 2 := by
       rw [← Lp.integral_norm_sq_eq_norm_sq]
       refine integral_congr_ae ?_
-      filter_upwards [(Δ uℂ).coeFn_toLp 2 volume] with x hx
+      filter_upwards [(Δ uℂ).coeFn_toLp (p := 2) two_ne_zero volume] with x hx
       have hlap : Δ uℂ = (Δ u).postcompCLM Complex.ofRealCLM := by simp [uℂ]
       rw [hx, hlap, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply, Complex.norm_real,
         SchwartzMap.laplacian_apply u x]
@@ -447,7 +452,8 @@ private lemma toTemperedDistribution_toComplexLp_weakLaplacianCLM
         have hv0 := Wkp.value_ofTestFunctionₗ (mu := volume) (Omega := ⊤) (p := 2) 2 φ
         have hv1 := ae_eq_volume_of_restrict_top (testFunctionLp_apply_ae (mu := volume)
           (Omega := (⊤ : Opens E)) 2 φ)
-        filter_upwards [coeFn_toComplexLp _, sℂ.coeFn_toLp 2 volume, hv1] with x hx1 hx2 hxv
+        filter_upwards [coeFn_toComplexLp _, sℂ.coeFn_toLp (p := 2) two_ne_zero volume, hv1] with
+          x hx1 hx2 hxv
         rw [hx1, hx2, hv0, hxv]; simp [sℂ, hs]
       have hlap :
           toComplexLp (Wkp.weakLaplacianCLM (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) 2 φ)) =
@@ -455,7 +461,8 @@ private lemma toTemperedDistribution_toComplexLp_weakLaplacianCLM
         refine Lp.ext ?_
         have hwae := ae_eq_volume_of_restrict_top (Wkp.weakLaplacianCLM_ofTestFunctionₗ_ae_eq
           (mu := (volume : Measure E)) (Omega := ⊤) (p := 2) φ)
-        filter_upwards [coeFn_toComplexLp _, (Δ sℂ).coeFn_toLp 2 volume, hwae] with x hx1 hx2 hxw
+        filter_upwards [coeFn_toComplexLp _, (Δ sℂ).coeFn_toLp (p := 2) two_ne_zero volume,
+          hwae] with x hx1 hx2 hxw
         rw [hx1, hx2, hxw]
         have hpost : Δ sℂ = (Δ s).postcompCLM Complex.ofRealCLM := by simp [sℂ]
         rw [hpost, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
@@ -609,7 +616,7 @@ private lemma sq_norm_iteratedGradient_zero_lowerOrder_le
     rw [coeFn_castLpₗᵢ, hx, hs]
   have hgrad_sum : ∫ x, ‖∇ (s : E → ℝ) x‖ ^ 2 = ∑ i, ∫ x, ‖∂_{b i} s x‖ ^ 2 := by
     have hint (i : Fin (finrank ℝ E)) : Integrable (fun x ↦ ‖∂_{b i} s x‖ ^ 2) volume :=
-      ((∂_{b i} s).memLp 2).integrable_norm_pow two_ne_zero
+      ((∂_{b i} s).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
     rw [← integral_finsetSum Finset.univ fun i _ ↦ hint i]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
@@ -622,20 +629,22 @@ private lemma sq_norm_iteratedGradient_zero_lowerOrder_le
     have hip : ∫ x, ⟪s x, Δ s x⟫_ℝ = ⟪s.toLp 2 volume, (Δ s).toLp 2 volume⟫_ℝ := by
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [s.coeFn_toLp 2 volume, (Δ s).coeFn_toLp 2 volume] with x hx1 hx2
+      filter_upwards [s.coeFn_toLp (p := 2) two_ne_zero volume,
+        (Δ s).coeFn_toLp (p := 2) two_ne_zero volume] with x hx1 hx2
       rw [hx1, hx2, real_inner_comm]
     rw [hip]
     exact (neg_le_abs _).trans (abs_real_inner_le_norm _ _)
   have hval_norm :
       ‖s.toLp 2 volume‖ = ‖Wkp.value 2 (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) 2 φ)‖ := by
     rw [← toReal_eNorm, ← toReal_eNorm, Lp.eNorm_def, Wkp.enorm_value_ofTestFunctionₗ 2 φ, ← hs]
-    exact congrArg ENNReal.toReal (eLpNorm_congr_ae (s.coeFn_toLp 2 volume))
+    exact congrArg ENNReal.toReal (eLpNorm_congr_ae (s.coeFn_toLp (p := 2) two_ne_zero volume))
   have hlap_norm :
       ‖(Δ s).toLp 2 volume‖ =
         ‖Wkp.weakLaplacianCLM (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) 2 φ)‖ := by
     rw [← toReal_eNorm, ← toReal_eNorm, enorm_weakLaplacianCLM_ofTestFunctionₗ φ, Lp.eNorm_def]
-    exact congrArg ENNReal.toReal (eLpNorm_congr_ae ((Δ s).coeFn_toLp 2 volume |>.mono
-      fun x hx ↦ by rw [hx, SchwartzMap.laplacian_apply s x, hs]))
+    exact congrArg ENNReal.toReal (eLpNorm_congr_ae
+      (((Δ s).coeFn_toLp (p := 2) two_ne_zero volume).mono
+        fun x hx ↦ by rw [hx, SchwartzMap.laplacian_apply s x, hs]))
   calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1
           (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) 2 φ))‖ ^ 2
       = ∑ i, ∫ x, ‖∂_{b i} s x‖ ^ 2 := hgrad_norm.trans hgrad_sum
@@ -1340,7 +1349,11 @@ theorem Wkp.memLp_sobolevTwo_of_five_le (hn : 5 ≤ finrank ℝ E)
       (ENNReal.ofReal (2 * (finrank ℝ E : ℝ) / ((finrank ℝ E : ℝ) - 4)))
       ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := by
   obtain ⟨Cstar, _, hbound⟩ := Wkp.exists_const_eLpNorm_le_enorm_weakLaplacianCLM (E := E) hn
-  exact (hbound w).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
+  have hq : ENNReal.ofReal (2 * (finrank ℝ E : ℝ) / ((finrank ℝ E : ℝ) - 4)) ≠ 0 := by
+    have hn5 : (5 : ℝ) ≤ (finrank ℝ E : ℝ) := by exact_mod_cast hn
+    exact ENNReal.ofReal_ne_zero_iff.2 (div_pos (by linarith) (by linarith))
+  exact (memLp_iff_eLpNorm_of_ne_zero hq).2
+    ((hbound w).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top))
 
 end SecondOrderSobolevEmbedding
 
@@ -1354,14 +1367,15 @@ private lemma exists_wkp_of_schwartz {E : Type*} [MeasurableSpace E] [NormedAddC
   let uℂ : 𝓢(E, ℂ) := u.postcompCLM Complex.ofRealCLM
   have heq : Complex.ofRealCLM.compLp (u.toLp 2 volume) = uℂ.toLp 2 volume := Lp.ext (by
     filter_upwards [Complex.ofRealCLM.coeFn_compLp (u.toLp 2 volume),
-      u.coeFn_toLp 2 volume, uℂ.coeFn_toLp 2 volume] with x h1 h2 h3
+      u.coeFn_toLp (p := 2) two_ne_zero volume,
+      uℂ.coeFn_toLp (p := 2) two_ne_zero volume] with x h1 h2 h3
     rw [h1, Complex.ofRealCLM_apply, h2, h3]; rfl)
   have hmem_sob : TemperedDistribution.MemSobolev ((2 : ℕ) : ℝ) 2
       (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp (u.toLp 2 volume))) := by
     rw [heq, Lp.toTemperedDistribution_toLp_eq]; exact uℂ.memSobolev
   obtain ⟨w, hw⟩ := (Lp.memSobolev_natCast_iff_exists_wkp_value_eq
     (by norm_num : (1 : ℝ≥0∞) < 2) ENNReal.ofNat_ne_top 2 (u.toLp 2 volume)).1 hmem_sob
-  exact ⟨w, hw.trans (u.coeFn_toLp 2 volume)⟩
+  exact ⟨w, hw.trans (u.coeFn_toLp (p := 2) two_ne_zero volume)⟩
 
 private lemma integral_gaussian_div_norm_pow_four_pos
     {w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin 5))) ⊤ 2 2}

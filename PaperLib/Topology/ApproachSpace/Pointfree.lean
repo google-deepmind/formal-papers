@@ -42,6 +42,10 @@ closed elements of `pointfreeLimit X` as indicator functions of `reflectLimit X`
   `Topology.ConvergenceApproachSpace.isClosed_pointfreeLimit_iff`: reconstruction, characterization
   of the image of `pointfreeLimit`, and classification of closed elements.
 
+## References
+
+* Frédéric Mynard, *On (pre)-approach spaces within convergence approach spaces*,
+  arXiv:2506.10951 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Order
@@ -336,12 +340,12 @@ def compFrameHom {X Y : Type*} (f : X → Y) :
     rw [Function.comp_apply, sSup_apply, sSup_apply]
     apply le_antisymm
     · refine iSup_le fun g ↦ ?_
-      exact le_iSup (fun (h : ((fun k : Y → unitInterval ↦ k ∘ f) '' S)) ↦ h.1 x)
-        ⟨g.1 ∘ f, g.1, g.2, rfl⟩
+      exact le_iSup (fun (h : ((fun k : Y → unitInterval ↦ k ∘ f) '' S)) ↦ h.val x)
+        ⟨g.val ∘ f, g.val, g.property, rfl⟩
     · refine iSup_le fun h ↦ ?_
-      rcases h.2 with ⟨g, hgS, hg⟩
+      rcases h.property with ⟨g, hgS, hg⟩
       rw [← hg]
-      exact le_iSup (fun (k : S) ↦ k.1 (f x)) ⟨g, hgS⟩
+      exact le_iSup (fun (k : S) ↦ k.val (f x)) ⟨g, hgS⟩
 
 /-- Evaluation formula for `compFrameHom`. -/
 @[simp]

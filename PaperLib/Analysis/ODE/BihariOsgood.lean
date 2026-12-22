@@ -61,6 +61,11 @@ carriers:
   `r ↦ L * max r 0` (`0 < L`).
 * `ODE.not_isOsgoodModulus_two_mul_sqrt_max`, `ODE.exists_ne_solutions_two_mul_sqrt_max`:
   negative Hölder-`1/2` witness and non-unique branching ODE trajectories on `[0, 1]`.
+
+## References
+
+* Stephen Pankavich, *Scattering and Asymptotic Behavior of Solutions to the Vlasov-Poisson
+  System in High Dimension*, arXiv:2201.09464 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

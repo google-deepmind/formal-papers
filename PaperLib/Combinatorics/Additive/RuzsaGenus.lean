@@ -51,6 +51,11 @@ unconditional base cases under standard Lean axioms and sharpness witnesses:
   `Additive.rpow_le_avoidingEqNum_threeAPEq`,
   `Additive.avoidingEqNum_one_neg_one_zero_le_one`,
   `Additive.avoidingEqNum_one_neg_one_one_neg_one_lt`: Behrend base case and sharpness witnesses.
+
+## References
+
+* Lior Gishboliner, Asaf Shapira, Yuval Wigderson, *An efficient asymmetric removal lemma and
+  its limitations*, arXiv:2301.07693 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -480,10 +485,11 @@ private lemma card_filter_apply_eq_zero {s M : ℕ} [NeZero M] (j₀ : Fin s) :
     #(Finset.univ.filter (fun b : Fin s → Fin M ↦ b j₀ = 0)) = M ^ (s - 1) := by
   rw [← Fintype.card_subtype]
   have e : {b : Fin s → Fin M // b j₀ = 0} ≃ ({j : Fin s // j ≠ j₀} → Fin M) :=
-    { toFun := fun b j ↦ b.1 j.1
+    { toFun := fun b j ↦ b.val j.val
       invFun := fun f ↦ ⟨fun j ↦ if hj : j = j₀ then 0 else f ⟨j, hj⟩, by simp⟩
-      left_inv := fun b ↦ Subtype.ext (funext fun j ↦ by by_cases hj : j = j₀ <;> simp [hj, b.2])
-      right_inv := fun f ↦ funext fun j ↦ by simp [j.2] }
+      left_inv := fun b ↦
+        Subtype.ext (funext fun j ↦ by by_cases hj : j = j₀ <;> simp [hj, b.property])
+      right_inv := fun f ↦ funext fun j ↦ by simp [j.property] }
   rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin, Fintype.card_subtype_compl,
     Fintype.card_fin, Fintype.card_subtype_eq]
 
@@ -635,7 +641,7 @@ theorem exists_finset_avoiding_systems_of_sub {t : ℕ} {s k : Fin t → ℕ}
     have : NeZero M := ⟨hM_pos.ne'⟩
     let ι := {r : Fin t // r ≠ r₀}
     let A : (ι → ZMod M) → Finset ℤ := fun b ↦
-      (R r₀).filter fun x ↦ ∀ r : ι, ∃ y ∈ R r.1, (x : ZMod M) - (y : ZMod M) = b r
+      (R r₀).filter fun x ↦ ∀ r : ι, ∃ y ∈ R r.val, (x : ZMod M) - (y : ZMod M) = b r
     have hA_sub : ∀ b, A b ⊆ Finset.Icc (1 : ℤ) m := fun b ↦
       (Finset.filter_subset _ _).trans (hR_sub r₀)
     have hA_av : ∀ b r, AvoidsLinearSystem (A b) (S r) := fun b r ↦
@@ -646,19 +652,19 @@ theorem exists_finset_avoiding_systems_of_sub {t : ℕ} {s k : Fin t → ℕ}
       calc
         ∑ b : ι → ZMod M, #(A b)
           = ∑ b : ι → ZMod M, ∑ x ∈ R r₀,
-              if (∀ r : ι, ∃ y ∈ R r.1, (x : ZMod M) - (y : ZMod M) = b r) then 1 else 0 :=
+              if (∀ r : ι, ∃ y ∈ R r.val, (x : ZMod M) - (y : ZMod M) = b r) then 1 else 0 :=
             Finset.sum_congr rfl fun b _ ↦ Finset.card_filter _ _
         _ = ∑ x ∈ R r₀, ∑ b : ι → ZMod M,
-              if (∀ r : ι, ∃ y ∈ R r.1, (x : ZMod M) - (y : ZMod M) = b r) then 1 else 0 :=
+              if (∀ r : ι, ∃ y ∈ R r.val, (x : ZMod M) - (y : ZMod M) = b r) then 1 else 0 :=
             Finset.sum_comm
-        _ = ∑ x ∈ R r₀, ∏ r : ι, #(R r.1) := by
+        _ = ∑ x ∈ R r₀, ∏ r : ι, #(R r.val) := by
             refine Finset.sum_congr rfl fun x _ ↦ ?_
             let T : ι → Finset (ZMod M) := fun r ↦
-              (R r.1).image (fun y : ℤ ↦ (x : ZMod M) - (y : ZMod M))
-            have hT_card : ∀ r : ι, #(T r) = #(R r.1) := fun r ↦ by
+              (R r.val).image (fun y : ℤ ↦ (x : ZMod M) - (y : ZMod M))
+            have hT_card : ∀ r : ι, #(T r) = #(R r.val) := fun r ↦ by
               refine Finset.card_image_of_injOn fun y₁ hy₁ y₂ hy₂ heq ↦ ?_
-              have := Finset.mem_Icc.mp (hR_sub r.1 hy₁)
-              have := Finset.mem_Icc.mp (hR_sub r.1 hy₂)
+              have := Finset.mem_Icc.mp (hR_sub r.val hy₁)
+              have := Finset.mem_Icc.mp (hR_sub r.val hy₂)
               have hzmod : ((y₁ - y₂ : ℤ) : ZMod M) = 0 := by
                 push_cast
                 exact sub_eq_zero.mpr (by simpa using congrArg (fun z ↦ (x : ZMod M) - z) heq)
@@ -666,12 +672,12 @@ theorem exists_finset_avoiding_systems_of_sub {t : ℕ} {s k : Fin t → ℕ}
               exact sub_eq_zero.mp (int_eq_zero_of_zmod_eq_zero hM_pos hzmod hlt)
             have hfilter_eq :
                 (Finset.univ.filter fun b : ι → ZMod M ↦
-                  ∀ r : ι, ∃ y ∈ R r.1, (x : ZMod M) - (y : ZMod M) = b r) =
+                  ∀ r : ι, ∃ y ∈ R r.val, (x : ZMod M) - (y : ZMod M) = b r) =
                 Fintype.piFinset T := by
               ext b; simp [Fintype.mem_piFinset, T]
             rw [← Finset.card_filter, hfilter_eq, Fintype.card_piFinset]
             exact Finset.prod_congr rfl fun r _ ↦ hT_card r
-        _ = #(R r₀) * ∏ r : ι, #(R r.1) := by simp
+        _ = #(R r₀) * ∏ r : ι, #(R r.val) := by simp
         _ = ∏ r : Fin t, #(R r) := by
             rw [← Finset.mul_prod_erase Finset.univ (fun r ↦ #(R r)) (Finset.mem_univ r₀)]
             congr 1

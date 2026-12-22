@@ -181,16 +181,16 @@ theorem gaussEnsembleMeasure_l2_opNorm_tail (N : ℕ) {b : ℝ} (hb : 0 < b)
       · exact symmRealMatrixOfCoords_apply_of_le x h
       · exact symmRealMatrixOfCoords_apply_of_gt x (lt_of_not_ge h)
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x q)
-        (gaussianReal 0 (Real.toNNReal (S q.1.1 q.1.2))) (gaussEnsembleMeasure S) := by
+        (gaussianReal 0 (Real.toNNReal (S q.val.1 q.val.2))) (gaussEnsembleMeasure S) := by
       rw [gaussEnsembleMeasure_def]
       exact (measurePreserving_eval
-        (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))) q).hasLaw
+        (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))) q).hasLaw
     have hset : {x : GoeUpTri N → ℝ | R / (N : ℝ) < |symmRealMatrixOfCoords x p.1 p.2|} =
         (fun x : GoeUpTri N → ℝ ↦ x q) ⁻¹' {t : ℝ | R / (N : ℝ) < |t|} := by
       ext x; simp [Set.mem_ofPred_eq, hq_eq]
     rw [hset, measureReal_def, ← Measure.map_apply (measurable_pi_apply q)
       (measurableSet_lt measurable_const continuous_abs.measurable), hlaw.map_eq, ← measureReal_def]
-    refine (gaussianReal_abs_gt_le hb (hS q.1.1 q.1.2).1 (hS q.1.1 q.1.2).2
+    refine (gaussianReal_abs_gt_le hb (hS q.val.1 q.val.2).1 (hS q.val.1 q.val.2).2
       (div_nonneg hR hNpos.le)).trans_eq ?_
     congr 2; field_simp [hNpos.ne']
   calc (gaussEnsembleMeasure S).real {x | R < ‖symmRealMatrixOfCoords x‖}
@@ -285,11 +285,11 @@ theorem gaussEnsembleMeasure_l2_opNorm_moment (N p : ℕ) {b : ℝ} (hb : 0 < b)
       · exact symmRealMatrixOfCoords_apply_of_le x h
       · exact symmRealMatrixOfCoords_apply_of_gt x (lt_of_not_ge h)
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x r)
-        (gaussianReal 0 (Real.toNNReal (S r.1.1 r.1.2))) (gaussEnsembleMeasure S) := by
+        (gaussianReal 0 (Real.toNNReal (S r.val.1 r.val.2))) (gaussEnsembleMeasure S) := by
       rw [gaussEnsembleMeasure_def]
       exact (measurePreserving_eval
-        (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))) r).hasLaw
-    obtain ⟨hi, hbd⟩ := gaussianReal_abs_pow_le (hS r.1.1 r.1.2).1 (hS r.1.1 r.1.2).2 p
+        (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))) r).hasLaw
+    obtain ⟨hi, hbd⟩ := gaussianReal_abs_pow_le (hS r.val.1 r.val.2).1 (hS r.val.1 r.val.2).2 p
     simp_rw [hr_eq]
     have hi' : Integrable (fun x : GoeUpTri N → ℝ ↦ |x r| ^ p) (gaussEnsembleMeasure S) :=
       (integrable_map_measure ((continuous_abs.pow p).measurable.aestronglyMeasurable)
@@ -573,12 +573,12 @@ private lemma coupledOU_inc_law {N M k : ℕ} (S₀ : Matrix (Fin N) (Fin N) ℝ
 
 private lemma coupledOU_factors_past {N : ℕ} (T : ℝ) (M : ℕ) :
     ∀ k : ℕ, ∃ (fH fW : (GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-        ({j : Fin M // j.1 < k} → (Fin N × Fin N → ℝ)) → Matrix (Fin N) (Fin N) ℝ),
+        ({j : Fin M // j.val < k} → (Fin N × Fin N → ℝ)) → Matrix (Fin N) (Fin N) ℝ),
       Measurable fH ∧ Measurable fW ∧
       (∀ ω : CoupledOUSpace N M,
-        coupledOUH T M k ω = fH (ω.1, ω.2.1, fun j ↦ ω.2.2 j.1)) ∧
+        coupledOUH T M k ω = fH (ω.1, ω.2.1, fun j ↦ ω.2.2 j.val)) ∧
       (∀ ω : CoupledOUSpace N M,
-        coupledOUW T M k ω = fW (ω.1, ω.2.1, fun j ↦ ω.2.2 j.1))
+        coupledOUW T M k ω = fW (ω.1, ω.2.1, fun j ↦ ω.2.2 j.val))
   | 0 =>
     ⟨fun p ↦ symmRealMatrixOfCoords p.1, fun p ↦ goeScaledMatrix N p.2.1,
       (continuous_symmRealMatrixOfCoords N).measurable.comp measurable_fst,
@@ -587,22 +587,23 @@ private lemma coupledOU_factors_past {N : ℕ} (T : ℝ) (M : ℕ) :
   | k + 1 => by
     obtain ⟨fH, fW, hfH, hfW, heqH, heqW⟩ := coupledOU_factors_past T M k
     let res : ((GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-        ({j : Fin M // j.1 < k + 1} → (Fin N × Fin N → ℝ))) →
+        ({j : Fin M // j.val < k + 1} → (Fin N × Fin N → ℝ))) →
         ((GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-        ({j : Fin M // j.1 < k} → (Fin N × Fin N → ℝ))) :=
-      fun p ↦ (p.1, p.2.1, fun j ↦ p.2.2 ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
+        ({j : Fin M // j.val < k} → (Fin N × Fin N → ℝ))) :=
+      fun p ↦ (p.1, p.2.1, fun j ↦ p.2.2 ⟨j.val, Nat.lt_succ_of_lt j.property⟩)
     have hres_m : Measurable res :=
       measurable_fst.prodMk ((measurable_fst.comp measurable_snd).prodMk
         (Measurable.of_eval fun j ↦
-          (measurable_pi_apply (⟨j.1, Nat.lt_succ_of_lt j.2⟩ : {j : Fin M // j.1 < k + 1})).comp
+          (measurable_pi_apply
+              (⟨j.val, Nat.lt_succ_of_lt j.property⟩ : {j : Fin M // j.val < k + 1})).comp
             (measurable_snd.comp measurable_snd)))
     by_cases hk : k < M
     · let h := T / (M : ℝ)
       let inc : ((GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-          ({j : Fin M // j.1 < k + 1} → (Fin N × Fin N → ℝ))) → (Fin N × Fin N → ℝ) :=
+          ({j : Fin M // j.val < k + 1} → (Fin N × Fin N → ℝ))) → (Fin N × Fin N → ℝ) :=
         fun p ↦ p.2.2 ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩
       have hinc_m : Measurable inc :=
-        (measurable_pi_apply (⟨⟨k, hk⟩, Nat.lt_succ_self k⟩ : {j : Fin M // j.1 < k + 1})).comp
+        (measurable_pi_apply (⟨⟨k, hk⟩, Nat.lt_succ_self k⟩ : {j : Fin M // j.val < k + 1})).comp
           (measurable_snd.comp measurable_snd)
       let step := fun q : Matrix (Fin N) (Fin N) ℝ × (Fin N × Fin N → ℝ) ↦
         Real.exp (-h / 2) • q.1 +
@@ -619,36 +620,36 @@ private lemma coupledOU_factors_past {N : ℕ} (T : ℝ) (M : ℕ) :
 
 private lemma indepFun_past_future_coord {N M k : ℕ} (S₀ : Matrix (Fin N) (Fin N) ℝ) (hk : k < M) :
     IndepFun
-      (fun ω : CoupledOUSpace N M ↦ (ω.1, ω.2.1, fun j : {j : Fin M // j.1 < k} ↦ ω.2.2 j.1))
+      (fun ω : CoupledOUSpace N M ↦ (ω.1, ω.2.1, fun j : {j : Fin M // j.val < k} ↦ ω.2.2 j.val))
       (fun ω : CoupledOUSpace N M ↦ ω.2.2 ⟨k, hk⟩) (coupledOUMeasure S₀ M) := by
   let μ := coupledOUMeasure S₀ M
-  let X (ω : CoupledOUSpace N M) := (ω.1, ω.2.1, fun j : {j : Fin M // j.1 < k} ↦ ω.2.2 j.1)
+  let X (ω : CoupledOUSpace N M) := (ω.1, ω.2.1, fun j : {j : Fin M // j.val < k} ↦ ω.2.2 j.val)
   let Y (ω : CoupledOUSpace N M) := ω.2.2 ⟨k, hk⟩
   have hXm : Measurable X :=
     measurable_fst.prodMk ((measurable_fst.comp measurable_snd).prodMk
-      (Measurable.of_eval fun j ↦ (measurable_pi_apply j.1).comp
+      (Measurable.of_eval fun j ↦ (measurable_pi_apply j.val).comp
         (measurable_snd.comp measurable_snd)))
   have hYm : Measurable Y :=
     (measurable_pi_apply (⟨k, hk⟩ : Fin M)).comp (measurable_snd.comp measurable_snd)
   rw [indepFun_iff_map_prod_eq_prod_map_map hXm.aemeasurable hYm.aemeasurable]
   let ν_past : Measure ((GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-      ({j : Fin M // j.1 < k} → (Fin N × Fin N → ℝ))) :=
+      ({j : Fin M // j.val < k} → (Fin N × Fin N → ℝ))) :=
     (gaussEnsembleMeasure S₀).prod
-      ((gaussianMatrixMeasure N).prod (Measure.pi fun _ : {j : Fin M // j.1 < k} ↦
+      ((gaussianMatrixMeasure N).prod (Measure.pi fun _ : {j : Fin M // j.val < k} ↦
         gaussianMatrixMeasure N))
   let splitG : (Fin M → (Fin N × Fin N → ℝ)) →
-      ({j : Fin M // j.1 < k} → (Fin N × Fin N → ℝ)) × (Fin N × Fin N → ℝ) :=
-    fun g ↦ ((fun j : {j : Fin M // j.1 < k} ↦ g j.1), g ⟨k, hk⟩)
+      ({j : Fin M // j.val < k} → (Fin N × Fin N → ℝ)) × (Fin N × Fin N → ℝ) :=
+    fun g ↦ ((fun j : {j : Fin M // j.val < k} ↦ g j.val), g ⟨k, hk⟩)
   have hsplitG_m : Measurable splitG :=
-    (Measurable.of_eval fun j ↦ measurable_pi_apply j.1).prodMk
+    (Measurable.of_eval fun j ↦ measurable_pi_apply j.val).prodMk
       (measurable_pi_apply (⟨k, hk⟩ : Fin M))
   have hpi_split : (Measure.pi fun _ : Fin M ↦ gaussianMatrixMeasure N).map splitG =
-      (Measure.pi fun _ : {j : Fin M // j.1 < k} ↦ gaussianMatrixMeasure N).prod
+      (Measure.pi fun _ : {j : Fin M // j.val < k} ↦ gaussianMatrixMeasure N).prod
         (gaussianMatrixMeasure N) := by
-    let p_pred : Fin M → Prop := fun j ↦ j.1 < k
+    let p_pred : Fin M → Prop := fun j ↦ j.val < k
     have hmp := measurePreserving_piEquivPiSubtypeProd
       (fun _ : Fin M ↦ gaussianMatrixMeasure N) p_pred
-    let evalk : ({j : Fin M // ¬ j.1 < k} → (Fin N × Fin N → ℝ)) → (Fin N × Fin N → ℝ) :=
+    let evalk : ({j : Fin M // ¬ j.val < k} → (Fin N × Fin N → ℝ)) → (Fin N × Fin N → ℝ) :=
       fun h ↦ h ⟨⟨k, hk⟩, not_lt.mpr le_rfl⟩
     have hcomp : splitG = Prod.map id evalk ∘
         MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin M ↦ (Fin N × Fin N → ℝ)) p_pred := rfl
@@ -656,13 +657,13 @@ private lemma indepFun_past_future_coord {N M k : ℕ} (S₀ : Matrix (Fin N) (F
     rw [hcomp, ← Measure.map_map (measurable_id.prodMap hevalk_m)
       (MeasurableEquiv.piEquivPiSubtypeProd _ p_pred).measurable, hmp.map_eq,
       ← Measure.map_prod_map _ _ measurable_id hevalk_m, Measure.map_id,
-      (measurePreserving_eval (fun _ : {j : Fin M // ¬ j.1 < k} ↦ gaussianMatrixMeasure N)
+      (measurePreserving_eval (fun _ : {j : Fin M // ¬ j.val < k} ↦ gaussianMatrixMeasure N)
         ⟨⟨k, hk⟩, not_lt.mpr le_rfl⟩).map_eq]
   have hmap_XY : μ.map (fun ω ↦ (X ω, Y ω)) = ν_past.prod (gaussianMatrixMeasure N) := by
     let rearr : ((GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-        (({j : Fin M // j.1 < k} → (Fin N × Fin N → ℝ)) × (Fin N × Fin N → ℝ))) →
+        (({j : Fin M // j.val < k} → (Fin N × Fin N → ℝ)) × (Fin N × Fin N → ℝ))) →
         ((GoeUpTri N → ℝ) × (Fin N × Fin N → ℝ) ×
-          ({j : Fin M // j.1 < k} → (Fin N × Fin N → ℝ))) × (Fin N × Fin N → ℝ) :=
+          ({j : Fin M // j.val < k} → (Fin N × Fin N → ℝ))) × (Fin N × Fin N → ℝ) :=
       fun p ↦ ((p.1, p.2.1, p.2.2.1), p.2.2.2)
     have hrearr_m : Measurable rearr := by fun_prop
     have hcomp : (fun ω : CoupledOUSpace N M ↦ (X ω, Y ω)) =
@@ -677,11 +678,11 @@ private lemma indepFun_past_future_coord {N M k : ℕ} (S₀ : Matrix (Fin N) (F
     rw [Measure.map_apply hrearr_m (hs.prod ht), Measure.prod_apply (hrearr_m (hs.prod ht))]
     have hinner1 (a : GoeUpTri N → ℝ) :
         ((gaussianMatrixMeasure N).prod
-          ((Measure.pi fun _ : {j : Fin M // j.1 < k} ↦ gaussianMatrixMeasure N).prod
+          ((Measure.pi fun _ : {j : Fin M // j.val < k} ↦ gaussianMatrixMeasure N).prod
             (gaussianMatrixMeasure N)))
           (Prod.mk a ⁻¹' (rearr ⁻¹' (s ×ˢ t))) =
         ((gaussianMatrixMeasure N).prod
-          (Measure.pi fun _ : {j : Fin M // j.1 < k} ↦ gaussianMatrixMeasure N))
+          (Measure.pi fun _ : {j : Fin M // j.val < k} ↦ gaussianMatrixMeasure N))
           (Prod.mk a ⁻¹' s) * (gaussianMatrixMeasure N) t := by
       have hm_sec : MeasurableSet (Prod.mk a ⁻¹' (rearr ⁻¹' (s ×ˢ t))) :=
         measurable_prodMk_left (hrearr_m (hs.prod ht))
@@ -752,7 +753,7 @@ private lemma map_ou_step_gaussEnsemble {N : ℕ} {S : Matrix (Fin N) (Fin N) �
     linarith [Real.exp_le_one_iff.mpr (by linarith : -h ≤ 0)]
   set α := Real.exp (-h / 2)
   set β := Real.sqrt (1 - Real.exp (-h))
-  have hα_sq : α ^ 2 = Real.exp (-h) := by dsimp only [α]; rw [← Real.exp_nat_mul]; congr 1; ring
+  have hα_sq : α ^ 2 = Real.exp (-h) := by dsimp only [α]; rw [← exp_natCast_mul]; congr 1; ring
   have hβ_sq : β ^ 2 = 1 - Real.exp (-h) := Real.sq_sqrt h1e_nn
   let addM : Matrix (Fin N) (Fin N) ℝ × Matrix (Fin N) (Fin N) ℝ → Matrix (Fin N) (Fin N) ℝ :=
     fun q ↦ α • q.1 + β • q.2
@@ -787,8 +788,8 @@ private lemma map_ou_step_gaussEnsemble {N : ℕ} {S : Matrix (Fin N) (Fin N) �
     · simp [addM, xyMap, linCoord, symmRealMatrixOfCoords_apply_of_gt _ (lt_of_not_ge hij)]
   rw [hcomp, ← Measure.map_map (continuous_symmRealMatrixOfCoords N).measurable hxy_m]
   congr 1
-  let μ₁ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))
-  let μ₂ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (goeVarianceMatrix N p.1.1 p.1.2))
+  let μ₁ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))
+  let μ₂ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (goeVarianceMatrix N p.val.1 p.val.2))
   let pairMap : (GoeUpTri N → ℝ) × (GoeUpTri N → ℝ) → GoeUpTri N → ℝ × ℝ :=
     fun xy p ↦ (xy.1 p, xy.2 p)
   have hpair_m : Measurable pairMap :=
@@ -812,13 +813,14 @@ private lemma map_ou_step_gaussEnsemble {N : ℕ} {S : Matrix (Fin N) (Fin N) �
   change (gaussianReal 0 _ ∗ gaussianReal 0 _) = _
   rw [gaussianReal_conv_gaussianReal, zero_add]
   congr 1; apply NNReal.eq
-  have hgoe_nn : 0 ≤ goeVarianceMatrix N p.1.1 p.1.2 := by
+  have hgoe_nn : 0 ≤ goeVarianceMatrix N p.val.1 p.val.2 := by
     rw [goeVarianceMatrix_apply]; split_ifs <;> positivity
   have hcomb_nn :
-      0 ≤ Real.exp (-h) * S p.1.1 p.1.2 + (1 - Real.exp (-h)) * goeVarianceMatrix N p.1.1 p.1.2 :=
-    add_nonneg (mul_nonneg he_nn (hS p.1.1 p.1.2)) (mul_nonneg h1e_nn hgoe_nn)
+      0 ≤ Real.exp (-h) * S p.val.1 p.val.2 +
+          (1 - Real.exp (-h)) * goeVarianceMatrix N p.val.1 p.val.2 :=
+    add_nonneg (mul_nonneg he_nn (hS p.val.1 p.val.2)) (mul_nonneg h1e_nn hgoe_nn)
   simp only [NNReal.coe_add, NNReal.coe_mul, NNReal.coe_mk, hα_sq, hβ_sq,
-    Real.coe_toNNReal _ (hS p.1.1 p.1.2), Real.coe_toNNReal _ hgoe_nn,
+    Real.coe_toNNReal _ (hS p.val.1 p.val.2), Real.coe_toNNReal _ hgoe_nn,
     Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
   rw [Real.coe_toNNReal _ hcomb_nn]
 
@@ -875,7 +877,7 @@ theorem indepFun_coupledOU_step {N M k : ℕ} (S₀ : Matrix (Fin N) (Fin N) ℝ
   have hcomp : (fun ω : CoupledOUSpace N M ↦ (coupledOUH T M k ω, coupledOUW T M k ω)) =
       (fun p ↦ (fH p, fW p)) ∘
         (fun ω : CoupledOUSpace N M ↦
-          (ω.1, ω.2.1, fun j : {j : Fin M // j.1 < k} ↦ ω.2.2 j.1)) := by
+          (ω.1, ω.2.1, fun j : {j : Fin M // j.val < k} ↦ ω.2.2 j.val)) := by
     funext ω; simp [heqH ω, heqW ω]
   rw [hcomp]
   exact (indepFun_past_future_coord S₀ hk).comp (hfH.prodMk hfW) measurable_id

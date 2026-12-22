@@ -8,6 +8,7 @@ public import PaperLib.InformationTheory.Renyi.Monotonicity
 
 import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import PaperLib.InformationTheory.DifferentialPrivacy.RenyiMoments
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 
 /-!
@@ -16,17 +17,27 @@ import TauCeti.InformationTheory.KullbackLeibler.Variational
 This module develops the measure-theoretic calculus of Rényi differential privacy (Mironov 2017,
 *Rényi Differential Privacy*, IEEE CSF 2017) on arbitrary measurable spaces:
 
-1. **Relational Rényi DP**: `InformationTheory.IsRelationRenyiDP`, budget/order monotonicity,
-   measurable and Markov-kernel post-processing, relation contravariance, constant mechanisms,
-   and equivalence with `InformationTheory.IsRenyiDP` under `AdjacentDatasets`.
-2. **Adaptive composition (Mironov 2017, Proposition 2)**: `hellingerIntegral_compProd_le`,
-   `maxDiv_compProd_le`, and `renyiDiv_compProd_le` for $\alpha \ge 1$, yielding two-step,
-   $T$-step (`adaptiveTranscriptMeasure`), and finite-product (`pi`) composition.
+1. **Relational Rényi DP**: `InformationTheory.IsRelationRenyiDP` (factored onto
+   `PaperLib.InformationTheory.IsRelRenyiDP`), budget/order monotonicity, measurable and
+   Markov-kernel post-processing, relation contravariance, constant mechanisms, and equivalence
+   with `PaperLib.InformationTheory.IsRenyiDP` under `AdjacentDatasets`.
+2. **Adaptive composition (Mironov 2017, Proposition 2)**: `hellingerIntegral_compProd_le`
+   (delegated to `InformationTheory.hellingerIntegral_compProd_le_mul`), `maxDiv_compProd_le`,
+   and adaptive composition for $\alpha \in [1, \infty]$ (`renyiDiv_compProd_le_add_ennreal` for
+   $1 < \alpha < \infty$), yielding two-step, $T$-step (`adaptiveTranscriptMeasure`), and
+   finite-product (`pi`) composition.
 3. **RDP-to-$(\varepsilon, \delta)$-DP conversion (Mironov 2017, Proposition 3)**:
-   `measureReal_le_exp_add_of_renyiDiv_le`, `isApproxIndistinguishable_of_renyiDiv_le`,
+   `measureReal_le_exp_add_of_renyiDiv_le` (delegated to
+   `InformationTheory.measureReal_le_exp_add_div_of_renyiDiv_le`),
    `IsRenyiDP.isDifferentiallyPrivate`, and `IsRelationRenyiDP.isRelationDP`.
 4. **Gaussian mechanisms and witnesses**: scalar/multivariate Gaussian RDP mechanisms and
    strict sharpness (`not_isRenyiDP_gaussianScalar_of_lt`).
+
+## References
+
+* Sayan Biswas, Mark Dras, Pedro Faustini, Natasha Fernandes, Annabelle McIver, et al.,
+  *Comparing privacy notions for protection against reconstruction attacks in machine learning*,
+  arXiv:2502.04045 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,8 +57,9 @@ variable {D Y : Type*} [MeasurableSpace Y]
 
 /-- Relational $(\alpha, \varepsilon)$-Rényi differential privacy with respect to relation $R$:
 $D_\alpha(M(d) \Vert M(d')) \le \varepsilon$ whenever $R(d, d')$. -/
-def IsRelationRenyiDP (R : D → D → Prop) (α : ℝ≥0∞) (ε : ℝ) (M : D → Measure Y) : Prop :=
-  ∀ d d' : D, R d d' → renyiDiv α (M d) (M d') ≤ ENNReal.ofReal ε
+@[expose] def IsRelationRenyiDP (R : D → D → Prop) (α : ℝ≥0∞) (ε : ℝ) (M : D → Measure Y) :
+    Prop :=
+  PaperLib.InformationTheory.IsRelRenyiDP R α (ENNReal.ofReal ε) M
 
 /-- Characterization of `InformationTheory.IsRelationRenyiDP`. -/
 @[simp, grind =] lemma isRelationRenyiDP_iff (R : D → D → Prop) (α : ℝ≥0∞) (ε : ℝ)
@@ -65,7 +77,7 @@ lemma isRelationRenyiDP_def (R : D → D → Prop) (α : ℝ≥0∞) (ε : ℝ) 
 lemma IsRelationRenyiDP.apply {R : D → D → Prop} {α : ℝ≥0∞} {ε : ℝ} {M : D → Measure Y}
     (h : IsRelationRenyiDP R α ε M) {d d' : D} (hd : R d d') :
     renyiDiv α (M d) (M d') ≤ ENNReal.ofReal ε :=
-  (isRelationRenyiDP_iff R α ε M).mp h d d' hd
+  IsRelRenyiDP.renyiDiv_le h hd
 
 /-- Pairwise Rényi divergence bound from `InformationTheory.IsRelationRenyiDP`. -/
 lemma IsRelationRenyiDP.renyiDiv_le {R : D → D → Prop} {α : ℝ≥0∞} {ε : ℝ} {M : D → Measure Y}
@@ -75,7 +87,7 @@ lemma IsRelationRenyiDP.renyiDiv_le {R : D → D → Prop} {α : ℝ≥0∞} {ε
 /-- Monotonicity of `InformationTheory.IsRelationRenyiDP` in the budget $\varepsilon$. -/
 lemma IsRelationRenyiDP.mono {R : D → D → Prop} {α : ℝ≥0∞} {ε₁ ε₂ : ℝ} {M : D → Measure Y}
     (h : IsRelationRenyiDP R α ε₁ M) (hε : ε₁ ≤ ε₂) : IsRelationRenyiDP R α ε₂ M :=
-  (isRelationRenyiDP_iff _ _ _ _).mpr fun _ _ hd ↦ (h.apply hd).trans (ENNReal.ofReal_le_ofReal hε)
+  IsRelRenyiDP.mono h (ENNReal.ofReal_le_ofReal hε)
 
 /-- Order monotonicity for `InformationTheory.IsRelationRenyiDP` on probability mechanisms:
 $(\alpha_2, \varepsilon)$-RDP implies $(\alpha_1, \varepsilon)$-RDP for $\alpha_1 \le \alpha_2$. -/
@@ -103,19 +115,19 @@ theorem IsRelationRenyiDP.comp_right {Y' : Type*} [MeasurableSpace Y'] {R : D �
 lemma IsRelationRenyiDP.anti_rel {R₁ R₂ : D → D → Prop} {α : ℝ≥0∞} {ε : ℝ} {M : D → Measure Y}
     (h : IsRelationRenyiDP R₂ α ε M) (hR : ∀ d d' : D, R₁ d d' → R₂ d d') :
     IsRelationRenyiDP R₁ α ε M :=
-  (isRelationRenyiDP_iff _ _ _ _).mpr fun d d' hd ↦ h.apply (hR d d' hd)
+  IsRelRenyiDP.anti_rel h fun _ _ hd ↦ hR _ _ hd
 
 /-- Any constant probability-measure mechanism is relationally $(\alpha, \varepsilon)$-RDP. -/
 lemma isRelationRenyiDP_const (R : D → D → Prop) (α : ℝ≥0∞) (ε : ℝ) (μ : Measure Y)
     [IsProbabilityMeasure μ] : IsRelationRenyiDP R α ε (fun _ ↦ μ) :=
-  (isRelationRenyiDP_iff _ _ _ _).mpr fun _ _ _ ↦ by rw [renyiDiv_self]; exact zero_le
+  isRelRenyiDP_const R α (ENNReal.ofReal ε) μ
 
 /-- Equivalence between `InformationTheory.IsRenyiDP` on `Fin n → Z` and
 `InformationTheory.IsRelationRenyiDP` under `InformationTheory.AdjacentDatasets`. -/
 lemma isRenyiDP_iff_isRelationRenyiDP_adjacentDatasets {Z : Type*} {n : ℕ}
     (α : ℝ≥0∞) (ε : ℝ) (M : (Fin n → Z) → Measure Y) :
-    IsRenyiDP α ε M ↔ IsRelationRenyiDP AdjacentDatasets α ε M := by
-  rw [isRenyiDP_iff, isRelationRenyiDP_iff]
+    IsRenyiDP α ε M ↔ IsRelationRenyiDP AdjacentDatasets α ε M :=
+  isRenyiDP_iff_isRelRenyiDP α ε M
 
 /-- Order monotonicity for `InformationTheory.IsRenyiDP`. -/
 lemma IsRenyiDP.mono_order {Z : Type*} {n : ℕ} {α₁ α₂ : ℝ≥0∞} {ε : ℝ}
@@ -146,25 +158,6 @@ end RelationalRenyiDP
 
 section AdaptiveComposition
 
-private lemma hellingerIntegral_le_of_renyiDiv_le {X : Type*} [MeasurableSpace X]
-    {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-    {α : ℝ≥0∞} (hα_gt : 1 < α) (hα_top : α ≠ ∞) {t : ℝ} (ht : 0 ≤ t)
-    (hdiv : renyiDiv α P Q ≤ ENNReal.ofReal t) :
-    hellingerIntegral α.toReal P Q ≤ ENNReal.ofReal (Real.exp ((α.toReal - 1) * t)) := by
-  have hα₀ : α ≠ 0 := (zero_lt_one.trans hα_gt).ne'
-  have ha_gt : 1 < α.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hα_top).mpr hα_gt
-  have h1 : (renyiDiv α P Q : EReal) ≤ (t : EReal) := by
-    rw [← max_eq_left ht, ← EReal.coe_ennreal_ofReal, EReal.coe_ennreal_le_coe_ennreal_iff]
-    exact hdiv
-  have h2 : (((α.toReal - 1 : ℝ) : EReal) * (renyiDiv α P Q : EReal)) ≤
-      (((α.toReal - 1) * t : ℝ) : EReal) := by
-    rw [EReal.coe_mul]
-    exact mul_le_mul_of_nonneg_left h1 (EReal.coe_nonneg.mpr (sub_pos.mpr ha_gt).le)
-  have hexp := EReal.exp_monotone h2
-  rw [exp_mul_renyiDiv hα₀ hα_gt.ne' hα_top, EReal.exp_coe] at hexp
-  exact hexp
-
 /-- **Supercritical Hellinger composition-product inequality**: for probability measures $P, Q$,
 Markov kernels $\kappa_1, \kappa_2$, and $\alpha > 1$, if
 $H_\alpha(\kappa_1(x) \Vert \kappa_2(x)) \le C$ for all $x \in X$, then
@@ -174,126 +167,8 @@ theorem hellingerIntegral_compProd_le {X Y : Type*} [MeasurableSpace X] [Measura
     (κ₁ κ₂ : Kernel X Y) [IsMarkovKernel κ₁] [IsMarkovKernel κ₂]
     {α : ℝ} (hα : 1 < α) {C : ℝ≥0∞}
     (hκ : ∀ x : X, hellingerIntegral α (κ₁ x) (κ₂ x) ≤ C) :
-    hellingerIntegral α (P ⊗ₘ κ₁) (Q ⊗ₘ κ₂) ≤ C * hellingerIntegral α P Q := by
-  have hα₀ : 0 < α := zero_lt_one.trans hα
-  have hα1 : 0 < α - 1 := sub_pos.mpr hα
-  have hHPQ_ge1 : (1 : ℝ≥0∞) ≤ hellingerIntegral α P Q := one_le_hellingerIntegral hα
-  obtain ⟨x₀⟩ : Nonempty X := by
-    by_contra hne; rw [not_nonempty_iff] at hne
-    simpa [Set.univ_eq_empty_iff.mpr hne] using IsProbabilityMeasure.measure_univ (μ := P)
-  by_cases hPQ : P ≪ Q
-  swap
-  · have hC_ge1 := (one_le_hellingerIntegral (μ := κ₁ x₀) (ν := κ₂ x₀) hα).trans (hκ x₀)
-    rw [hellingerIntegral_of_one_lt_of_not_ac hα hPQ,
-      ENNReal.mul_top (zero_lt_one.trans_le hC_ge1).ne']; exact le_top
-  by_cases hC_top : C = ∞
-  · rw [hC_top, ENNReal.top_mul (zero_lt_one.trans_le hHPQ_ge1).ne']; exact le_top
-  have hκ_ac : ∀ x : X, κ₁ x ≪ κ₂ x := fun x ↦ by
-    by_contra hnot
-    exact hC_top (top_unique (hellingerIntegral_of_one_lt_of_not_ac hα hnot ▸ hκ x))
-  have hprod_ac : P ⊗ₘ κ₁ ≪ Q ⊗ₘ κ₂ := hPQ.compProd (Filter.Eventually.of_forall hκ_ac)
-  let f : X × Y → ℝ≥0∞ := (P ⊗ₘ κ₁).rnDeriv (Q ⊗ₘ κ₂)
-  have hf_meas : Measurable f := Measure.measurable_rnDeriv _ _
-  let φ : ℕ → X × Y → ℝ≥0∞ := fun n p ↦ min (f p) (n : ℝ≥0∞) ^ (α - 1)
-  have hφ_meas : ∀ n : ℕ, Measurable (φ n) := fun n ↦
-    (hf_meas.min measurable_const).pow_const (α - 1)
-  have hα_inv_nn : 0 ≤ α⁻¹ := inv_nonneg.mpr hα₀.le
-  have h1α_inv_nn : 0 ≤ 1 - α⁻¹ := sub_nonneg.mpr (inv_le_one_of_one_le₀ hα.le)
-  have hexp_sum : α⁻¹ + (1 - α⁻¹) = 1 := add_sub_cancel α⁻¹ 1
-  have hpow_conj : (α - 1) * (α / (α - 1)) = α := by field_simp [hα1.ne']
-  have hconj_prod : (α / (α - 1)) * (1 - α⁻¹) = 1 := by field_simp [hα₀.ne', hα1.ne']
-  have hIn_le : ∀ n : ℕ, ∫⁻ p, φ n p ∂(P ⊗ₘ κ₁) ≤ C * hellingerIntegral α P Q := fun n ↦ by
-    set I : ℝ≥0∞ := ∫⁻ p, φ n p ∂(P ⊗ₘ κ₁)
-    have hI_lt_top : I < ∞ :=
-      (lintegral_mono fun p ↦ ENNReal.rpow_le_rpow (min_le_right _ _) hα1.le).trans_lt
-        (by simpa using ENNReal.rpow_lt_top_of_nonneg hα1.le (ENNReal.natCast_ne_top n))
-    rcases eq_or_ne I 0 with hI0 | hI0
-    · simp [hI0]
-    have hinner : ∀ x : X, ∫⁻ y, φ n (x, y) ∂(κ₁ x) ≤
-        C ^ α⁻¹ * (∫⁻ y, φ n (x, y) ^ (α / (α - 1)) ∂(κ₂ x)) ^ (1 - α⁻¹) := fun x ↦ by
-      have hchg : ∫⁻ y, φ n (x, y) ∂(κ₁ x) =
-          ∫⁻ y, (κ₁ x).rnDeriv (κ₂ x) y * φ n (x, y) ∂(κ₂ x) :=
-        (MeasureTheory.lintegral_rnDeriv_mul (hκ_ac x)
-          ((hφ_meas n).comp measurable_prodMk_left).aemeasurable).symm
-      let F₁ : Y → ℝ≥0∞ := fun y ↦ (κ₁ x).rnDeriv (κ₂ x) y ^ α
-      let G₁ : Y → ℝ≥0∞ := fun y ↦ φ n (x, y) ^ (α / (α - 1))
-      have hF₁ : Measurable F₁ := (Measure.measurable_rnDeriv (κ₁ x) (κ₂ x)).pow_const α
-      have hG₁ : Measurable G₁ :=
-        ((hφ_meas n).comp measurable_prodMk_left).pow_const (α / (α - 1))
-      have hpt : ∀ y, (κ₁ x).rnDeriv (κ₂ x) y * φ n (x, y) = F₁ y ^ α⁻¹ * G₁ y ^ (1 - α⁻¹) :=
-        fun y ↦ by dsimp only [F₁, G₁]; rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-          mul_inv_cancel₀ hα₀.ne', ENNReal.rpow_one, hconj_prod, ENNReal.rpow_one]
-      calc ∫⁻ y, φ n (x, y) ∂(κ₁ x)
-          = ∫⁻ y, F₁ y ^ α⁻¹ * G₁ y ^ (1 - α⁻¹) ∂(κ₂ x) := hchg.trans (lintegral_congr hpt)
-        _ ≤ (∫⁻ y, F₁ y ∂(κ₂ x)) ^ α⁻¹ * (∫⁻ y, G₁ y ∂(κ₂ x)) ^ (1 - α⁻¹) :=
-            ENNReal.lintegral_mul_norm_pow_le hF₁.aemeasurable hG₁.aemeasurable
-              hα_inv_nn h1α_inv_nn hexp_sum
-        _ ≤ C ^ α⁻¹ * (∫⁻ y, φ n (x, y) ^ (α / (α - 1)) ∂(κ₂ x)) ^ (1 - α⁻¹) := by
-            rw [← hellingerIntegral_of_one_lt_of_ac hα (hκ_ac x)]
-            exact mul_le_mul_of_nonneg_right (ENNReal.rpow_le_rpow (hκ x) hα_inv_nn) zero_le
-    let G₂ : X → ℝ≥0∞ := fun x ↦ ∫⁻ y, φ n (x, y) ^ (α / (α - 1)) ∂(κ₂ x)
-    have hG₂_meas : Measurable G₂ :=
-      ((hφ_meas n).pow_const (α / (α - 1))).lintegral_kernel_prod_right
-    let F₂ : X → ℝ≥0∞ := fun x ↦ P.rnDeriv Q x ^ α
-    have hF₂_meas : Measurable F₂ := (Measure.measurable_rnDeriv P Q).pow_const α
-    have hφ_pow_le : ∀ p, φ n p ^ (α / (α - 1)) ≤ f p * φ n p := fun p ↦ by
-      dsimp only [φ]; rw [← ENNReal.rpow_mul, hpow_conj]
-      rcases eq_or_ne (min (f p) (n : ℝ≥0∞)) 0 with h0 | h0
-      · simp [h0, ENNReal.zero_rpow_of_pos hα₀]
-      · have hne_top : min (f p) (n : ℝ≥0∞) ≠ ∞ :=
-          ne_top_of_le_ne_top (ENNReal.natCast_ne_top n) (min_le_right _ _)
-        conv_lhs => rw [show α = (α - 1) + 1 by ring]
-        rw [ENNReal.rpow_add _ _ h0 hne_top, ENNReal.rpow_one, mul_comm]
-        exact mul_le_mul_of_nonneg_right (min_le_left _ _) zero_le
-    have hG₂_int : ∫⁻ x, G₂ x ∂Q ≤ I :=
-      (Measure.lintegral_compProd ((hφ_meas n).pow_const (α / (α - 1)))).symm.trans_le
-        ((lintegral_mono hφ_pow_le).trans_eq
-          (MeasureTheory.lintegral_rnDeriv_mul hprod_ac (hφ_meas n).aemeasurable))
-    have hI_bound : I ≤ (C * hellingerIntegral α P Q) ^ α⁻¹ * I ^ (1 - α⁻¹) := by
-      calc I = ∫⁻ x, ∫⁻ y, φ n (x, y) ∂(κ₁ x) ∂P := Measure.lintegral_compProd (hφ_meas n)
-        _ = ∫⁻ x, P.rnDeriv Q x * ∫⁻ y, φ n (x, y) ∂(κ₁ x) ∂Q :=
-            (MeasureTheory.lintegral_rnDeriv_mul hPQ
-              (hφ_meas n).lintegral_kernel_prod_right.aemeasurable).symm
-        _ ≤ ∫⁻ x, P.rnDeriv Q x * (C ^ α⁻¹ * G₂ x ^ (1 - α⁻¹)) ∂Q :=
-            lintegral_mono fun x ↦ mul_le_mul_of_nonneg_left (hinner x) zero_le
-        _ = C ^ α⁻¹ * ∫⁻ x, F₂ x ^ α⁻¹ * G₂ x ^ (1 - α⁻¹) ∂Q := by
-            rw [← lintegral_const_mul _ (by fun_prop)]
-            refine lintegral_congr fun x ↦ ?_
-            dsimp only [F₂]
-            rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hα₀.ne', ENNReal.rpow_one]; ring
-        _ ≤ C ^ α⁻¹ * ((∫⁻ x, F₂ x ∂Q) ^ α⁻¹ * (∫⁻ x, G₂ x ∂Q) ^ (1 - α⁻¹)) :=
-            mul_le_mul_of_nonneg_left (ENNReal.lintegral_mul_norm_pow_le
-              hF₂_meas.aemeasurable hG₂_meas.aemeasurable hα_inv_nn h1α_inv_nn hexp_sum) zero_le
-        _ = (C * hellingerIntegral α P Q) ^ α⁻¹ * (∫⁻ x, G₂ x ∂Q) ^ (1 - α⁻¹) := by
-            rw [hellingerIntegral_of_one_lt_of_ac hα hPQ,
-              ENNReal.mul_rpow_of_nonneg _ _ hα_inv_nn, mul_assoc]
-        _ ≤ (C * hellingerIntegral α P Q) ^ α⁻¹ * I ^ (1 - α⁻¹) :=
-            mul_le_mul_of_nonneg_left (ENNReal.rpow_le_rpow hG₂_int h1α_inv_nn) zero_le
-    have hcancel : I ^ α⁻¹ ≤ (C * hellingerIntegral α P Q) ^ α⁻¹ :=
-      (ENNReal.mul_le_mul_iff_left (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hI0) hI_lt_top.ne).ne'
-        (ENNReal.rpow_lt_top_of_nonneg h1α_inv_nn hI_lt_top.ne).ne).mp
-        ((le_of_eq (by rw [← ENNReal.rpow_add _ _ hI0 hI_lt_top.ne, add_sub_cancel,
-          ENNReal.rpow_one])).trans hI_bound)
-    simpa [← ENNReal.rpow_mul, inv_mul_cancel₀ hα₀.ne'] using
-      ENNReal.rpow_le_rpow hcancel hα₀.le
-  have hiSup : (fun p ↦ ⨆ n : ℕ, φ n p) =ᵐ[P ⊗ₘ κ₁] fun p ↦ f p ^ (α - 1) := by
-    filter_upwards [hprod_ac (Measure.rnDeriv_ne_top (P ⊗ₘ κ₁) (Q ⊗ₘ κ₂))] with p hp_top
-    refine le_antisymm (iSup_le fun n ↦ ENNReal.rpow_le_rpow (min_le_left _ _) hα1.le) ?_
-    obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt hp_top
-    exact le_iSup_of_le N (by dsimp only [φ, f]; rw [min_eq_left hN.le])
-  have hfinal : hellingerIntegral α (P ⊗ₘ κ₁) (Q ⊗ₘ κ₂) = ∫⁻ p, f p ^ (α - 1) ∂(P ⊗ₘ κ₁) := by
-    rw [hellingerIntegral_of_one_lt_of_ac hα hprod_ac,
-      ← MeasureTheory.lintegral_rnDeriv_mul hprod_ac (hf_meas.pow_const (α - 1)).aemeasurable]
-    refine lintegral_congr_ae ?_
-    filter_upwards [Measure.rnDeriv_ne_top (P ⊗ₘ κ₁) (Q ⊗ₘ κ₂)] with p hp_top
-    rcases eq_or_ne (f p) 0 with h0 | h0
-    · simp [f, h0, ENNReal.zero_rpow_of_pos hα₀, ENNReal.zero_rpow_of_pos hα1]
-    · conv_lhs => rw [show α = 1 + (α - 1) by ring]
-      rw [ENNReal.rpow_add _ _ h0 hp_top, ENNReal.rpow_one]
-  rw [hfinal, ← lintegral_congr_ae hiSup, lintegral_iSup' (fun n ↦ (hφ_meas n).aemeasurable)
-    (ae_of_all _ fun p _ _ hmn ↦
-      ENNReal.rpow_le_rpow (min_le_min le_rfl (Nat.cast_le.mpr hmn)) hα1.le)]
-  exact iSup_le hIn_le
+    hellingerIntegral α (P ⊗ₘ κ₁) (Q ⊗ₘ κ₂) ≤ C * hellingerIntegral α P Q :=
+  hellingerIntegral_compProd_le_mul hα hκ
 
 private lemma klDiv_compProd_right_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     (P : Measure X) [IsProbabilityMeasure P] (κ₁ κ₂ : Kernel X Y)
@@ -384,34 +259,7 @@ private theorem renyiDiv_compProd_le {X Y : Type*} [MeasurableSpace X] [Measurab
   by_cases hα_top : α = ∞
   · subst hα_top; simpa [renyiDiv_top] using maxDiv_compProd_le P Q κ₁ κ₂ fun x ↦ by
       simpa [renyiDiv_top] using hκ x
-  by_cases hPQ_top : renyiDiv α P Q = ∞
-  · rw [hPQ_top, top_add]; exact le_top
-  by_cases hC_top : C = ∞
-  · rw [hC_top, add_top]; exact le_top
-  have hα₀ : α ≠ 0 := (zero_lt_one.trans hα_gt).ne'
-  have ha_gt : 1 < α.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hα_top).mpr hα_gt
-  have ha1 : 0 < α.toReal - 1 := sub_pos.mpr ha_gt
-  set r : ℝ := (renyiDiv α P Q).toReal; set c : ℝ := C.toReal
-  have hr : 0 ≤ r := ENNReal.toReal_nonneg; have hc : 0 ≤ c := ENNReal.toReal_nonneg
-  have hC_eq : C = ENNReal.ofReal c := (ENNReal.ofReal_toReal hC_top).symm
-  have hPQ_eq : renyiDiv α P Q = ENNReal.ofReal r := (ENNReal.ofReal_toReal hPQ_top).symm
-  have hH_prod := (hellingerIntegral_compProd_le P Q κ₁ κ₂ ha_gt fun x ↦
-    hellingerIntegral_le_of_renyiDiv_le hα_gt hα_top hc ((hκ x).trans_eq hC_eq)).trans
-    (mul_le_mul_of_nonneg_left
-      (hellingerIntegral_le_of_renyiDiv_le hα_gt hα_top hr hPQ_eq.le) zero_le)
-  have hH_exp : ENNReal.ofReal (Real.exp ((α.toReal - 1) * c)) *
-      ENNReal.ofReal (Real.exp ((α.toReal - 1) * r)) =
-      ENNReal.ofReal (Real.exp ((α.toReal - 1) * (r + c))) := by
-    rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]; congr 2; ring
-  rw [hH_exp] at hH_prod
-  have hlog := mul_le_mul_of_nonneg_left (ENNReal.log_monotone hH_prod)
-    (EReal.coe_nonneg.mpr (inv_nonneg.mpr ha1.le))
-  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul,
-    ← mul_assoc, inv_mul_cancel₀ ha1.ne', one_mul] at hlog
-  have hto := EReal.toENNReal_le_toENNReal hlog
-  rw [EReal.real_coe_toENNReal, ← renyiDiv_of_ne hα₀ hα_gt.ne' hα_top] at hto
-  exact hto.trans_eq (by rw [ENNReal.ofReal_add hr hc, hPQ_eq, hC_eq])
+  exact renyiDiv_compProd_le_add_ennreal hα_gt hα_top hκ
 
 /-- Real-budget adaptive composition of Rényi divergence for $\alpha \ge 1$ and
 $\varepsilon_1, \varepsilon_2 \ge 0$. -/
@@ -581,50 +429,8 @@ theorem measureReal_le_exp_add_of_renyiDiv_le {Y : Type*} [MeasurableSpace Y]
     (hDiv : renyiDiv (ENNReal.ofReal α) P Q ≤ ENNReal.ofReal ε)
     {E : Set Y} (hE : MeasurableSet E) :
     P.real E ≤ Real.exp (ε + Real.log (1 / δ) / (α - 1)) * Q.real E + δ := by
-  rcases le_or_gt (P.real E) δ with hle | hgt
-  · exact hle.trans (le_add_of_nonneg_left (mul_nonneg (Real.exp_nonneg _) measureReal_nonneg))
-  have hα₀ : 0 < α := zero_lt_one.trans hα
-  have hα1 : 0 < α - 1 := sub_pos.mpr hα
-  have hPQ : P ≪ Q := by
-    by_contra hnot
-    have htop : renyiDiv (ENNReal.ofReal α) P Q = ∞ := by
-      rw [renyiDiv_ofReal hα₀ hα.ne', hellingerIntegral_of_one_lt_of_not_ac hα hnot,
-        ENNReal.log_top, EReal.coe_mul_top_of_pos (inv_pos.mpr hα1), EReal.toENNReal_top]
-    exact not_le_of_gt ENNReal.ofReal_lt_top (htop ▸ hDiv)
-  have hH_le : hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * ε)) := by
-    simpa [ENNReal.toReal_ofReal hα₀.le] using hellingerIntegral_le_of_renyiDiv_le
-      (by rw [← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff hα₀]; exact hα)
-      ENNReal.ofReal_ne_top hε hDiv
-  have hrpow_real : P.real E ^ α ≤ Q.real E ^ (α - 1) * Real.exp ((α - 1) * ε) := by
-    simpa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
-      ENNReal.toReal_ofReal (Real.exp_nonneg _), ← measureReal_def] using
-      ENNReal.toReal_mono (ENNReal.mul_ne_top
-        (ENNReal.rpow_lt_top_of_nonneg hα1.le (measure_ne_top Q E)).ne ENNReal.ofReal_ne_top)
-        ((measure_rpow_le_measure_rpow_mul_hellingerIntegral hα hPQ hE).trans
-          (mul_le_mul_of_nonneg_left hH_le zero_le))
-  have hrpow_inv : P.real E ^ (α * (α - 1)⁻¹) ≤ Q.real E * Real.exp ε :=
-    ((Real.rpow_mul measureReal_nonneg α (α - 1)⁻¹).trans_le (Real.rpow_le_rpow
-      (Real.rpow_nonneg measureReal_nonneg _) hrpow_real (inv_pos.mpr hα1).le)).trans_eq (by
-      rw [Real.mul_rpow (Real.rpow_nonneg measureReal_nonneg _) (Real.exp_nonneg _),
-        ← Real.rpow_mul measureReal_nonneg, mul_inv_cancel₀ hα1.ne', Real.rpow_one,
-        ← Real.exp_mul, show ((α - 1) * ε) * (α - 1)⁻¹ = ε by field_simp [hα1.ne']])
-  have hsplit : P.real E ^ (α * (α - 1)⁻¹) = P.real E * P.real E ^ (α - 1)⁻¹ := by
-    rw [show α * (α - 1)⁻¹ = 1 + (α - 1)⁻¹ by field_simp [hα1.ne']; ring,
-      Real.rpow_add (hδ.trans hgt), Real.rpow_one]
-  have hmul_le : P.real E * δ ^ (α - 1)⁻¹ ≤ Q.real E * Real.exp ε :=
-    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hδ.le hgt.le (inv_pos.mpr hα1).le)
-      measureReal_nonneg).trans (hsplit ▸ hrpow_inv)
-  have h1δ_pos : 0 < 1 / δ := one_div_pos.mpr hδ
-  have hcancel : P.real E ≤ Real.exp (Real.log (1 / δ) / (α - 1)) * (Q.real E * Real.exp ε) := by
-    rw [div_eq_mul_inv (Real.log (1 / δ)), ← Real.rpow_def_of_pos h1δ_pos]
-    calc P.real E = (P.real E * δ ^ (α - 1)⁻¹) * (1 / δ) ^ (α - 1)⁻¹ := by
-          rw [mul_assoc, ← Real.mul_rpow hδ.le h1δ_pos.le, mul_one_div_cancel hδ.ne',
-            Real.one_rpow, mul_one]
-      _ ≤ (1 / δ) ^ (α - 1)⁻¹ * (Q.real E * Real.exp ε) := by
-          rw [mul_comm]; exact mul_le_mul_of_nonneg_left hmul_le (Real.rpow_nonneg h1δ_pos.le _)
-  exact (hcancel.trans_eq (by
-    rw [mul_comm (Q.real E), ← mul_assoc, ← Real.exp_add, add_comm _ ε])).trans
-    (le_add_of_nonneg_right hδ.le)
+  have _ := hE
+  exact measureReal_le_exp_add_div_of_renyiDiv_le hα hε hδ hDiv E
 
 /-- Symmetric conversion from Rényi divergence ($\alpha > 1$, $\varepsilon \ge 0$) to
 $(\varepsilon + \frac{\log(1/\delta)}{\alpha - 1}, \delta)$-approximate indistinguishability. -/

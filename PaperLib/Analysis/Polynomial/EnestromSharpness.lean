@@ -62,6 +62,11 @@ Saff, and Varga, 1981):
   `Polynomial.enestromSharpness_witness_cyclotomic_cubic`,
   `Polynomial.enestromSharpness_witness_factorized_cubic`,
   `Polynomial.enestromSharpness_witness_strict_quadratic`.
+
+## References
+
+* Matt Hohertz, *Bounds for zeros of Collatz polynomials, with necessary and sufficient
+  strictness conditions*, arXiv:2012.08006 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +245,7 @@ private lemma exists_pow_eq_one_and_ne_one_iff {d : ℕ} (hd : 0 < d) (ζ : ℂ)
   · rintro ⟨hpow, hne⟩
     obtain ⟨j, hj, hpow_eq⟩ := (Complex.isPrimitiveRoot_exp d hd0).eq_pow_of_pow_eq_one hpow
     have hζ_eq : ζ = Complex.exp (2 * Real.pi * Complex.I * j / d) := by
-      rw [← hpow_eq, ← Complex.exp_nat_mul]
+      rw [← hpow_eq, ← Complex.exp_natCast_mul]
       congr 1
       ring
     have hj0 : j ≠ 0 := by
@@ -251,7 +256,7 @@ private lemma exists_pow_eq_one_and_ne_one_iff {d : ℕ} (hd : 0 < d) (ζ : ℂ)
   · rintro ⟨j, hj, rfl⟩
     obtain ⟨hj1, hjd⟩ := Finset.mem_Ico.mp hj
     refine ⟨?_, ?_⟩
-    · rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+    · rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
       refine ⟨(j : ℤ), ?_⟩
       push_cast
       field_simp [hdC]
@@ -882,7 +887,7 @@ theorem enestromSharpness_witness_cyclotomic_cubic :
   have hc2 : p.coeff 2 = 1 := by simp [p, coeff_one, coeff_X]
   have hc3 : p.coeff 3 = 1 := by simp [p, coeff_one, coeff_X]
   have hdeg : ∀ k > 3, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega, show k ≠ 3 by omega]
   have hpos : ∀ k ≤ 3, 0 < p.coeff k := fun k hk ↦ by interval_cases k <;> linarith
   have hlow : enestromLower 3 p = 1 := le_antisymm
@@ -944,7 +949,7 @@ theorem enestromSharpness_witness_factorized_cubic :
   have hc2 : p.coeff 2 = 2 := by simp [p, coeff_one, coeff_X]
   have hc3 : p.coeff 3 = 2 := by simp [p, coeff_one, coeff_X]
   have hdeg : ∀ k > 3, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega, show k ≠ 3 by omega]
   have hpos : ∀ k ≤ 3, 0 < p.coeff k := fun k hk ↦ by interval_cases k <;> linarith
   have hlow : enestromLower 3 p = 1 / 2 := le_antisymm
@@ -973,7 +978,7 @@ theorem enestromSharpness_witness_factorized_cubic :
   have hq0 : q.coeff 0 = 1 := by simp [q]
   have hq1 : q.coeff 1 = 2 := by simp [q, coeff_one]
   have hq_above : ∀ k > 1, q.coeff k = 0 := fun k hk ↦ by
-    simp [q, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega]
+    simp [q, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega]
   have hq_deg : q.natDegree = 1 :=
     natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.mpr hq_above) (by linarith)
   have hq_upp : enestromUpper 1 q = 1 / 2 := by rw [enestromUpper_one, hq0, hq1]
@@ -1039,7 +1044,7 @@ theorem enestromSharpness_witness_strict_quadratic :
   have hc1 : p.coeff 1 = 2 := by simp [p, coeff_one]
   have hc2 : p.coeff 2 = 3 := by simp [p, coeff_one]
   have hdeg : ∀ k > 2, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega]
   have hpos : ∀ k ≤ 2, 0 < p.coeff k := fun k hk ↦ by interval_cases k <;> linarith
   have hlow : enestromLower 2 p = 1 / 2 := le_antisymm

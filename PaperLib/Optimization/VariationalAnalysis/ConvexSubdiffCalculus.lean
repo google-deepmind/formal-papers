@@ -13,7 +13,7 @@ import PaperLib.Analysis.Convex.DirectionalDerivative
 import PaperLib.Analysis.Convex.FenchelRockafellar
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Convex Subdifferential Calculus, Partial Lifting, and Nonsmooth Slater KKT Conditions
@@ -50,6 +50,11 @@ optimality conditions in real inner product spaces using `TauCeti.subdifferentia
 - `VariationalAnalysis.mem_normalCone_iff_forall_mem_bouligandTangentCone`,
   `VariationalAnalysis.exists_nonsmooth_slater_kkt`: normal-contingent polarity and nonsmooth
   convex Slater KKT optimality conditions.
+
+## References
+
+* Zhou Wei, He-Yi Liu, Bo Zeng, *New Outer Approximation Algorithms for Nonsmooth Convex MINLP
+  Problems*, arXiv:2602.04122 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

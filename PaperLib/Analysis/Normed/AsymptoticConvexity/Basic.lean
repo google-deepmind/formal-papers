@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -58,6 +59,9 @@ together with the corresponding geometric classes
   **84** (2002), no. 3, 711–746, `doi:10.1112/s0024611502013400`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics **233**, Springer, 2016, `doi:10.1007/978-3-319-31557-7`.
+* Florent P. Baudier, *The Kadets--Werner modification of Bourgain--Rosenthal space is
+  asymptotically midpoint uniformly convex*, arXiv:2609.21283 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -203,7 +207,7 @@ variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 
 @[expose] noncomputable def aucModulus (t : ℝ) : ℝ :=
   sInf (insert t (Set.range fun x : Metric.sphere (0 : E) 1 ↦
     sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1)))))
 
 /-- Definitional formula for `PaperLib.NormedSpace.AsymptoticConvexity.aucModulus`. -/
@@ -211,7 +215,7 @@ theorem aucModulus_def (t : ℝ) :
     aucModulus 𝕜 E t =
       sInf (insert t (Set.range fun x : Metric.sphere (0 : E) 1 ↦
         sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
             ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))))) :=
   rfl
 
@@ -220,7 +224,7 @@ space `E` over `𝕜`. -/
 @[expose] noncomputable def amucModulus (t : ℝ) : ℝ :=
   sInf (insert t (Set.range fun x : Metric.sphere (0 : E) 1 ↦
     sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1)))))
 
 /-- Definitional formula for `PaperLib.NormedSpace.AsymptoticConvexity.amucModulus`. -/
@@ -228,7 +232,7 @@ theorem amucModulus_def (t : ℝ) :
     amucModulus 𝕜 E t =
       sInf (insert t (Set.range fun x : Metric.sphere (0 : E) 1 ↦
         sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+          sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
             max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1))))) :=
   rfl
 
@@ -267,8 +271,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 
 private lemma norm_add_smul_sub_one_mem_Icc {t : ℝ} (ht : 0 ≤ t)
     (x : Metric.sphere (0 : E) 1) {Y : Submodule 𝕜 E} (y : Metric.sphere (0 : Y) 1) :
     ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1 ∈ Set.Icc (-1 : ℝ) t := by
-  have hx : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
-  have hy : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
+  have hx : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
+  have hy : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
   refine ⟨by linarith [norm_nonneg ((x : E) + (t : 𝕜) • (y : E))], ?_⟩
   have htri : ‖(x : E) + (t : 𝕜) • (y : E)‖ ≤ ‖(x : E)‖ + ‖(t : 𝕜) • (y : E)‖ := norm_add_le _ _
   rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg ht, hx, hy, mul_one] at htri
@@ -277,8 +281,8 @@ private lemma norm_add_smul_sub_one_mem_Icc {t : ℝ} (ht : 0 ≤ t)
 private lemma max_norm_add_sub_one_mem_Icc {t : ℝ} (ht : 0 ≤ t)
     (x : Metric.sphere (0 : E) 1) {Y : Submodule 𝕜 E} (y : Metric.sphere (0 : Y) 1) :
     max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1 ∈ Set.Icc (-1 : ℝ) t := by
-  have hx : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
-  have hy : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
+  have hx : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
+  have hy : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
   have hnn : 0 ≤ max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ :=
     le_max_of_le_left (norm_nonneg _)
   refine ⟨by linarith, ?_⟩
@@ -332,26 +336,26 @@ private lemma inner_amuc_mem_Icc {t : ℝ} (ht : 0 ≤ t) (x : Metric.sphere (0 
 
 private lemma middle_auc_mem_Icc {t : ℝ} (ht : 0 ≤ t) (x : Metric.sphere (0 : E) 1) :
     sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))) ∈ Set.Icc (-1 : ℝ) t := by
   let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
   refine ⟨?_, csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_⟩
-  · exact le_csSup_of_le ⟨t, by rintro _ ⟨Y, rfl⟩; exact (inner_auc_mem_Icc ht x Y.1).2⟩
-      (Set.mem_range_self Y₀) (inner_auc_mem_Icc ht x Y₀.1).1
+  · exact le_csSup_of_le ⟨t, by rintro _ ⟨Y, rfl⟩; exact (inner_auc_mem_Icc ht x Y.val).2⟩
+      (Set.mem_range_self Y₀) (inner_auc_mem_Icc ht x Y₀.val).1
   · rintro _ ⟨Y, rfl⟩
-    exact (inner_auc_mem_Icc ht x Y.1).2
+    exact (inner_auc_mem_Icc ht x Y.val).2
 
 private lemma middle_amuc_mem_Icc {t : ℝ} (ht : 0 ≤ t) (x : Metric.sphere (0 : E) 1) :
     sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1))) ∈
       Set.Icc (-1 : ℝ) t := by
   let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
   refine ⟨?_, csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_⟩
-  · exact le_csSup_of_le ⟨t, by rintro _ ⟨Y, rfl⟩; exact (inner_amuc_mem_Icc ht x Y.1).2⟩
-      (Set.mem_range_self Y₀) (inner_amuc_mem_Icc ht x Y₀.1).1
+  · exact le_csSup_of_le ⟨t, by rintro _ ⟨Y, rfl⟩; exact (inner_amuc_mem_Icc ht x Y.val).2⟩
+      (Set.mem_range_self Y₀) (inner_amuc_mem_Icc ht x Y₀.val).1
   · rintro _ ⟨Y, rfl⟩
-    exact (inner_amuc_mem_Icc ht x Y.1).2
+    exact (inner_amuc_mem_Icc ht x Y.val).2
 
 /-- At `t = 0`, the modulus of asymptotic uniform convexity vanishes. -/
 @[simp]
@@ -364,7 +368,7 @@ theorem aucModulus_zero : aucModulus 𝕜 E 0 = 0 := by
       (le_csInf (Set.insert_nonempty _ _) ?_)
     rintro r (rfl | ⟨y, rfl⟩)
     · rfl
-    · simp [mem_sphere_zero_iff_norm.1 x.2]
+    · simp [mem_sphere_zero_iff_norm.1 x.property]
   simp_rw [hinner]
   have hmid :
       sSup (Set.range fun _ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦ (0 : ℝ)) = 0 := by
@@ -389,7 +393,7 @@ theorem amucModulus_zero : amucModulus 𝕜 E 0 = 0 := by
       (le_csInf (Set.insert_nonempty _ _) ?_)
     rintro r (rfl | ⟨y, rfl⟩)
     · rfl
-    · simp [mem_sphere_zero_iff_norm.1 x.2]
+    · simp [mem_sphere_zero_iff_norm.1 x.property]
   simp_rw [hinner]
   have hmid :
       sSup (Set.range fun _ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦ (0 : ℝ)) = 0 := by
@@ -419,7 +423,7 @@ theorem aucModulus_le_self {t : ℝ} : aucModulus 𝕜 E t ≤ t := by
     refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀)
       (le_csInf (Set.insert_nonempty _ _) fun s hs ↦ ?_)
     · rintro _ ⟨Y, rfl⟩
-      exact csInf_le (hbdd x Y.1) (Or.inl rfl)
+      exact csInf_le (hbdd x Y.val) (Or.inl rfl)
     · rcases hs with (rfl | ⟨y, rfl⟩)
       · exact min_le_right _ _
       · exact (min_le_left _ _).trans (by linarith [norm_nonneg ((x : E) + (t : 𝕜) • (y : E))])
@@ -443,7 +447,7 @@ theorem amucModulus_le_self {t : ℝ} : amucModulus 𝕜 E t ≤ t := by
     refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀)
       (le_csInf (Set.insert_nonempty _ _) fun s hs ↦ ?_)
     · rintro _ ⟨Y, rfl⟩
-      exact csInf_le (hbdd x Y.1) (Or.inl rfl)
+      exact csInf_le (hbdd x Y.val) (Or.inl rfl)
     · rcases hs with (rfl | ⟨y, rfl⟩)
       · exact min_le_right _ _
       · exact (min_le_left _ _).trans (by
@@ -457,7 +461,7 @@ theorem aucModulus_le_amucModulus {t : ℝ} (ht : 0 ≤ t) :
   rw [aucModulus_def, amucModulus_def]
   have houter_bdd : BddBelow (insert t (Set.range fun x : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))))) := by
     refine ⟨-1, ?_⟩
     rintro r (rfl | ⟨x, rfl⟩)
@@ -470,12 +474,12 @@ theorem aucModulus_le_amucModulus {t : ℝ} (ht : 0 ≤ t) :
     let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
     refine csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_
     rintro _ ⟨Y, rfl⟩
-    refine le_csSup_of_le ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_amuc_mem_Icc ht x Y'.1).2⟩
+    refine le_csSup_of_le ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_amuc_mem_Icc ht x Y'.val).2⟩
       (Set.mem_range_self Y) ?_
     refine le_csInf (Set.insert_nonempty _ _) ?_
     rintro s (rfl | ⟨y, rfl⟩)
-    · exact csInf_le (bddBelow_inner_auc ht x Y.1) (Or.inl rfl)
-    · refine (csInf_le (bddBelow_inner_auc ht x Y.1) (Or.inr ⟨y, rfl⟩)).trans ?_
+    · exact csInf_le (bddBelow_inner_auc ht x Y.val) (Or.inl rfl)
+    · refine (csInf_le (bddBelow_inner_auc ht x Y.val) (Or.inr ⟨y, rfl⟩)).trans ?_
       linarith [le_max_left ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖]
 
 /-- Every asymptotically uniformly convex space is asymptotically midpoint uniformly convex. -/
@@ -499,7 +503,7 @@ theorem le_aucModulus_of_forall {t r : ℝ} (ht : 0 ≤ t) (hrt : r ≤ t)
   rintro s (rfl | ⟨x, rfl⟩)
   · exact hrt
   · obtain ⟨Y, hY, hy⟩ := h x
-    refine le_csSup_of_le ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_auc_mem_Icc ht x Y'.1).2⟩
+    refine le_csSup_of_le ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_auc_mem_Icc ht x Y'.val).2⟩
       (Set.mem_range_self ⟨Y, hY⟩) ?_
     refine le_csInf (Set.insert_nonempty _ _) ?_
     rintro u (rfl | ⟨y, rfl⟩)
@@ -520,7 +524,7 @@ theorem le_amucModulus_of_forall {t r : ℝ} (ht : 0 ≤ t) (hrt : r ≤ t)
   rintro s (rfl | ⟨x, rfl⟩)
   · exact hrt
   · obtain ⟨Y, hY, hy⟩ := h x
-    refine le_csSup_of_le ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_amuc_mem_Icc ht x Y'.1).2⟩
+    refine le_csSup_of_le ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_amuc_mem_Icc ht x Y'.val).2⟩
       (Set.mem_range_self ⟨Y, hY⟩) ?_
     refine le_csInf (Set.insert_nonempty _ _) ?_
     rintro u (rfl | ⟨y, rfl⟩)
@@ -536,25 +540,25 @@ theorem exists_isClosedFiniteCodim_lt_of_lt_aucModulus {t r : ℝ} (ht : 0 ≤ t
   rw [aucModulus_def] at hlt
   have houter_bdd : BddBelow (insert t (Set.range fun x' : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           ‖(x' : E) + (t : 𝕜) • (y : E)‖ - 1))))) := by
     refine ⟨-1, ?_⟩
     rintro s (rfl | ⟨x', rfl⟩)
     · linarith
     · exact (middle_auc_mem_Icc ht x').1
   have hsup : r < sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))) :=
     lt_of_lt_of_le hlt (csInf_le houter_bdd (Or.inr ⟨x, rfl⟩))
   have hmem : ∃ s ∈ Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1)), r < s := by
     refine (lt_csSup_iff ?_ ?_).1 hsup
-    · exact ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_auc_mem_Icc ht x Y'.1).2⟩
+    · exact ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_auc_mem_Icc ht x Y'.val).2⟩
     · exact ⟨_, ⟨⟨⊤, isClosedFiniteCodim_top⟩, rfl⟩⟩
   obtain ⟨_, ⟨Y, rfl⟩, hinf_gt⟩ := hmem
-  refine ⟨Y.1, Y.2, fun y ↦ ?_⟩
-  exact lt_of_lt_of_le hinf_gt (csInf_le (bddBelow_inner_auc ht x Y.1) (Or.inr ⟨y, rfl⟩))
+  refine ⟨Y.val, Y.property, fun y ↦ ?_⟩
+  exact lt_of_lt_of_le hinf_gt (csInf_le (bddBelow_inner_auc ht x Y.val) (Or.inr ⟨y, rfl⟩))
 
 /-- Strict lower-bound extraction from `r < amucModulus 𝕜 E t`: given any `x ∈ sphere 0 1`,
 produces `Y ∈ cof(E)` such that `r < max ‖x + (t : 𝕜) • y‖ ‖x - (t : 𝕜) • y‖ - 1` for all
@@ -567,25 +571,25 @@ theorem exists_isClosedFiniteCodim_lt_of_lt_amucModulus {t r : ℝ} (ht : 0 ≤ 
   rw [amucModulus_def] at hlt
   have houter_bdd : BddBelow (insert t (Set.range fun x' : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           max ‖(x' : E) + (t : 𝕜) • (y : E)‖ ‖(x' : E) - (t : 𝕜) • (y : E)‖ - 1))))) := by
     refine ⟨-1, ?_⟩
     rintro s (rfl | ⟨x', rfl⟩)
     · linarith
     · exact (middle_amuc_mem_Icc ht x').1
   have hsup : r < sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1))) :=
     lt_of_lt_of_le hlt (csInf_le houter_bdd (Or.inr ⟨x, rfl⟩))
   have hmem : ∃ s ∈ Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1)), r < s := by
     refine (lt_csSup_iff ?_ ?_).1 hsup
-    · exact ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_amuc_mem_Icc ht x Y'.1).2⟩
+    · exact ⟨t, by rintro _ ⟨Y', rfl⟩; exact (inner_amuc_mem_Icc ht x Y'.val).2⟩
     · exact ⟨_, ⟨⟨⊤, isClosedFiniteCodim_top⟩, rfl⟩⟩
   obtain ⟨_, ⟨Y, rfl⟩, hinf_gt⟩ := hmem
-  refine ⟨Y.1, Y.2, fun y ↦ ?_⟩
-  exact lt_of_lt_of_le hinf_gt (csInf_le (bddBelow_inner_amuc ht x Y.1) (Or.inr ⟨y, rfl⟩))
+  refine ⟨Y.val, Y.property, fun y ↦ ?_⟩
+  exact lt_of_lt_of_le hinf_gt (csInf_le (bddBelow_inner_amuc ht x Y.val) (Or.inr ⟨y, rfl⟩))
 
 private lemma sInf_insert_eq_of_forall_le {t : ℝ} {S : Set ℝ} (hne : S.Nonempty)
     (hle : ∀ s ∈ S, s ≤ t) : sInf (insert t S) = sInf S := by
@@ -609,16 +613,16 @@ theorem aucModulus_eq_of_not_finiteDimensional (hinf : ¬ FiniteDimensional 𝕜
     aucModulus 𝕜 E t =
       sInf (Set.range fun x : Metric.sphere (0 : E) 1 ↦
         sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-          sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+          sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
             ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))) := by
   rw [aucModulus_def]
   have hinner (x : Metric.sphere (0 : E) 1)
       (Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y}) :
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1)) =
-      sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1) := by
-    obtain ⟨y₀, hy₀⟩ := Y.2.sphere_nonempty hinf
+    obtain ⟨y₀, hy₀⟩ := Y.property.sphere_nonempty hinf
     exact sInf_insert_eq_of_forall_le ⟨_, ⟨⟨y₀, hy₀⟩, rfl⟩⟩
       (by rintro _ ⟨y, rfl⟩; exact (norm_add_smul_sub_one_mem_Icc ht x y).2)
   simp_rw [hinner]
@@ -630,7 +634,7 @@ theorem aucModulus_eq_of_not_finiteDimensional (hinf : ¬ FiniteDimensional 𝕜
   let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
   refine csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_
   rintro _ ⟨Y, rfl⟩
-  obtain ⟨y₀, hy₀⟩ := Y.2.sphere_nonempty hinf
+  obtain ⟨y₀, hy₀⟩ := Y.property.sphere_nonempty hinf
   exact csInf_le_of_le
     ⟨-1, by rintro _ ⟨y, rfl⟩; exact (norm_add_smul_sub_one_mem_Icc ht x y).1⟩
     (Set.mem_range_self ⟨y₀, hy₀⟩) (norm_add_smul_sub_one_mem_Icc ht x ⟨y₀, hy₀⟩).2
@@ -642,16 +646,16 @@ theorem amucModulus_eq_of_not_finiteDimensional (hinf : ¬ FiniteDimensional �
     amucModulus 𝕜 E t =
       sInf (Set.range fun x : Metric.sphere (0 : E) 1 ↦
         sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-          sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+          sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
             max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1))) := by
   rw [amucModulus_def]
   have hinner (x : Metric.sphere (0 : E) 1)
       (Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y}) :
-      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (insert t (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1)) =
-      sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+      sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1) := by
-    obtain ⟨y₀, hy₀⟩ := Y.2.sphere_nonempty hinf
+    obtain ⟨y₀, hy₀⟩ := Y.property.sphere_nonempty hinf
     exact sInf_insert_eq_of_forall_le ⟨_, ⟨⟨y₀, hy₀⟩, rfl⟩⟩
       (by rintro _ ⟨y, rfl⟩; exact (max_norm_add_sub_one_mem_Icc ht x y).2)
   simp_rw [hinner]
@@ -663,7 +667,7 @@ theorem amucModulus_eq_of_not_finiteDimensional (hinf : ¬ FiniteDimensional �
   let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
   refine csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_
   rintro _ ⟨Y, rfl⟩
-  obtain ⟨y₀, hy₀⟩ := Y.2.sphere_nonempty hinf
+  obtain ⟨y₀, hy₀⟩ := Y.property.sphere_nonempty hinf
   exact csInf_le_of_le
     ⟨-1, by rintro _ ⟨y, rfl⟩; exact (max_norm_add_sub_one_mem_Icc ht x y).1⟩
     (Set.mem_range_self ⟨y₀, hy₀⟩) (max_norm_add_sub_one_mem_Icc ht x ⟨y₀, hy₀⟩).2
@@ -682,25 +686,32 @@ theorem exists_forall_exists_lt_of_aucModulus_lt (hinf : ¬ FiniteDimensional �
     simpa [mem_sphere_zero_iff_norm] using hx₀
   have houter_ne : (Set.range fun x : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))).Nonempty :=
     ⟨_, ⟨⟨(x₀ : E), hx₀'⟩, rfl⟩⟩
   have houter_bdd : BddBelow (Set.range fun x : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1))) := by
     refine ⟨-1, ?_⟩
     rintro _ ⟨x, rfl⟩
     let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
     obtain ⟨z₀, hz₀⟩ := (isClosedFiniteCodim_top (𝕜 := 𝕜) (E := E)).sphere_nonempty hinf
-    refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀) ?_
-    · rintro _ ⟨Y', rfl⟩
-      obtain ⟨w₀, hw₀⟩ := Y'.2.sphere_nonempty hinf
+    let g : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} → ℝ := fun Y ↦
+      sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
+        ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1)
+    change -1 ≤ sSup (Set.range g)
+    have hg_bdd : BddAbove (Set.range g) := by
+      refine ⟨t, ?_⟩
+      rintro _ ⟨Y', rfl⟩
+      obtain ⟨w₀, hw₀⟩ := Y'.property.sphere_nonempty hinf
       exact csInf_le_of_le
         ⟨-1, by rintro _ ⟨y, rfl⟩; exact (norm_add_smul_sub_one_mem_Icc ht x y).1⟩
-        (Set.mem_range_self ⟨w₀, hw₀⟩) (norm_add_smul_sub_one_mem_Icc ht x ⟨w₀, hw₀⟩).2
-    · refine le_csInf ⟨_, Set.mem_range_self (⟨z₀, hz₀⟩ : Metric.sphere (0 : Y₀.1) 1)⟩
+        ⟨⟨w₀, hw₀⟩, rfl⟩ (norm_add_smul_sub_one_mem_Icc ht x ⟨w₀, hw₀⟩).2
+    have hY₀ : -1 ≤ g Y₀ :=
+      le_csInf ⟨_, ⟨(⟨z₀, hz₀⟩ : Metric.sphere (0 : Y₀.val) 1), rfl⟩⟩
         (by rintro _ ⟨y, rfl⟩; exact (norm_add_smul_sub_one_mem_Icc ht x y).1)
+    exact le_csSup_of_le hg_bdd ⟨Y₀, rfl⟩ hY₀
   obtain ⟨_, ⟨x, rfl⟩, hx_lt⟩ := (csInf_lt_iff houter_bdd houter_ne).1 hlt
   refine ⟨x, fun Y hY ↦ ?_⟩
   obtain ⟨y₀, hy₀⟩ := hY.sphere_nonempty hinf
@@ -710,17 +721,17 @@ theorem exists_forall_exists_lt_of_aucModulus_lt (hinf : ¬ FiniteDimensional �
       ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1) :=
     ⟨-1, by rintro _ ⟨y, rfl⟩; exact (norm_add_smul_sub_one_mem_Icc ht x y).1⟩
   have hmid_bdd : BddAbove (Set.range fun Y' : {Y' : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y'} ↦
-      sInf (Set.range fun y : Metric.sphere (0 : Y'.1) 1 ↦
+      sInf (Set.range fun y : Metric.sphere (0 : Y'.val) 1 ↦
         ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1)) := by
     refine ⟨t, ?_⟩
     rintro _ ⟨Y', rfl⟩
-    obtain ⟨z₀, hz₀⟩ := Y'.2.sphere_nonempty hinf
+    obtain ⟨z₀, hz₀⟩ := Y'.property.sphere_nonempty hinf
     exact csInf_le_of_le
       ⟨-1, by rintro _ ⟨y, rfl⟩; exact (norm_add_smul_sub_one_mem_Icc ht x y).1⟩
-      (Set.mem_range_self ⟨z₀, hz₀⟩) (norm_add_smul_sub_one_mem_Icc ht x ⟨z₀, hz₀⟩).2
+      ⟨⟨z₀, hz₀⟩, rfl⟩ (norm_add_smul_sub_one_mem_Icc ht x ⟨z₀, hz₀⟩).2
   have hinf_lt : sInf (Set.range fun y : Metric.sphere (0 : Y) 1 ↦
       ‖(x : E) + (t : 𝕜) • (y : E)‖ - 1) < r :=
-    (le_csSup hmid_bdd (Set.mem_range_self ⟨Y, hY⟩)).trans_lt hx_lt
+    (le_csSup hmid_bdd ⟨⟨Y, hY⟩, rfl⟩).trans_lt hx_lt
   obtain ⟨_, ⟨y, rfl⟩, hy_lt⟩ := (csInf_lt_iff hinner_bdd hinner_ne).1 hinf_lt
   exact ⟨y, hy_lt⟩
 
@@ -739,25 +750,32 @@ theorem exists_forall_exists_lt_of_amucModulus_lt (hinf : ¬ FiniteDimensional �
     simpa [mem_sphere_zero_iff_norm] using hx₀
   have houter_ne : (Set.range fun x : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1))).Nonempty :=
     ⟨_, ⟨⟨(x₀ : E), hx₀'⟩, rfl⟩⟩
   have houter_bdd : BddBelow (Set.range fun x : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (Set.range fun y : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
           max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1))) := by
     refine ⟨-1, ?_⟩
     rintro _ ⟨x, rfl⟩
     let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
     obtain ⟨z₀, hz₀⟩ := (isClosedFiniteCodim_top (𝕜 := 𝕜) (E := E)).sphere_nonempty hinf
-    refine le_csSup_of_le ⟨t, ?_⟩ (Set.mem_range_self Y₀) ?_
-    · rintro _ ⟨Y', rfl⟩
-      obtain ⟨w₀, hw₀⟩ := Y'.2.sphere_nonempty hinf
+    let g : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} → ℝ := fun Y ↦
+      sInf (Set.range fun y : Metric.sphere (0 : Y.val) 1 ↦
+        max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1)
+    change -1 ≤ sSup (Set.range g)
+    have hg_bdd : BddAbove (Set.range g) := by
+      refine ⟨t, ?_⟩
+      rintro _ ⟨Y', rfl⟩
+      obtain ⟨w₀, hw₀⟩ := Y'.property.sphere_nonempty hinf
       exact csInf_le_of_le
         ⟨-1, by rintro _ ⟨y, rfl⟩; exact (max_norm_add_sub_one_mem_Icc ht x y).1⟩
-        (Set.mem_range_self ⟨w₀, hw₀⟩) (max_norm_add_sub_one_mem_Icc ht x ⟨w₀, hw₀⟩).2
-    · refine le_csInf ⟨_, Set.mem_range_self (⟨z₀, hz₀⟩ : Metric.sphere (0 : Y₀.1) 1)⟩
+        ⟨⟨w₀, hw₀⟩, rfl⟩ (max_norm_add_sub_one_mem_Icc ht x ⟨w₀, hw₀⟩).2
+    have hY₀ : -1 ≤ g Y₀ :=
+      le_csInf ⟨_, ⟨(⟨z₀, hz₀⟩ : Metric.sphere (0 : Y₀.val) 1), rfl⟩⟩
         (by rintro _ ⟨y, rfl⟩; exact (max_norm_add_sub_one_mem_Icc ht x y).1)
+    exact le_csSup_of_le hg_bdd ⟨Y₀, rfl⟩ hY₀
   obtain ⟨_, ⟨x, rfl⟩, hx_lt⟩ := (csInf_lt_iff houter_bdd houter_ne).1 hlt
   refine ⟨x, fun Y hY ↦ ?_⟩
   obtain ⟨y₀, hy₀⟩ := hY.sphere_nonempty hinf
@@ -768,17 +786,17 @@ theorem exists_forall_exists_lt_of_amucModulus_lt (hinf : ¬ FiniteDimensional �
       max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1) :=
     ⟨-1, by rintro _ ⟨y, rfl⟩; exact (max_norm_add_sub_one_mem_Icc ht x y).1⟩
   have hmid_bdd : BddAbove (Set.range fun Y' : {Y' : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y'} ↦
-      sInf (Set.range fun y : Metric.sphere (0 : Y'.1) 1 ↦
+      sInf (Set.range fun y : Metric.sphere (0 : Y'.val) 1 ↦
         max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1)) := by
     refine ⟨t, ?_⟩
     rintro _ ⟨Y', rfl⟩
-    obtain ⟨z₀, hz₀⟩ := Y'.2.sphere_nonempty hinf
+    obtain ⟨z₀, hz₀⟩ := Y'.property.sphere_nonempty hinf
     exact csInf_le_of_le
       ⟨-1, by rintro _ ⟨y, rfl⟩; exact (max_norm_add_sub_one_mem_Icc ht x y).1⟩
-      (Set.mem_range_self ⟨z₀, hz₀⟩) (max_norm_add_sub_one_mem_Icc ht x ⟨z₀, hz₀⟩).2
+      ⟨⟨z₀, hz₀⟩, rfl⟩ (max_norm_add_sub_one_mem_Icc ht x ⟨z₀, hz₀⟩).2
   have hinf_lt : sInf (Set.range fun y : Metric.sphere (0 : Y) 1 ↦
       max ‖(x : E) + (t : 𝕜) • (y : E)‖ ‖(x : E) - (t : 𝕜) • (y : E)‖ - 1) < r :=
-    (le_csSup hmid_bdd (Set.mem_range_self ⟨Y, hY⟩)).trans_lt hx_lt
+    (le_csSup hmid_bdd ⟨⟨Y, hY⟩, rfl⟩).trans_lt hx_lt
   obtain ⟨_, ⟨y, rfl⟩, hy_lt⟩ := (csInf_lt_iff hinner_bdd hinner_ne).1 hinf_lt
   exact ⟨y, hy_lt⟩
 
@@ -792,8 +810,8 @@ theorem aucModulus_of_finiteDimensional {𝕜 E : Type*} [RCLike 𝕜]
     aucModulus 𝕜 E t = t := by
   refine le_antisymm aucModulus_le_self ?_
   refine le_aucModulus_of_forall ht le_rfl fun _ ↦ ⟨⊥, isClosedFiniteCodim_bot, fun y ↦ ?_⟩
-  have hy0 : (y : E) = 0 := (Submodule.mem_bot 𝕜).1 y.1.2
-  have hy1 : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
+  have hy0 : (y : E) = 0 := (Submodule.mem_bot 𝕜).1 y.val.property
+  have hy1 : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
   rw [hy0, norm_zero] at hy1
   exact absurd hy1 zero_ne_one
 
@@ -803,8 +821,8 @@ theorem amucModulus_of_finiteDimensional {𝕜 E : Type*} [RCLike 𝕜]
     amucModulus 𝕜 E t = t := by
   refine le_antisymm amucModulus_le_self ?_
   refine le_amucModulus_of_forall ht le_rfl fun _ ↦ ⟨⊥, isClosedFiniteCodim_bot, fun y ↦ ?_⟩
-  have hy0 : (y : E) = 0 := (Submodule.mem_bot 𝕜).1 y.1.2
-  have hy1 : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
+  have hy0 : (y : E) = 0 := (Submodule.mem_bot 𝕜).1 y.val.property
+  have hy1 : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
   rw [hy0, norm_zero] at hy1
   exact absurd hy1 zero_ne_one
 
@@ -832,12 +850,12 @@ instance (priority := 90) UniformConvexSpace.toIsAsymptoticallyUniformlyConvex
     refine hη_pos.trans_le
       (le_aucModulus_of_forall ht.le ((min_le_left (t / 2) _).trans (half_le_self ht.le))
         fun x ↦ ?_)
-    have hx_norm : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+    have hx_norm : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
     obtain ⟨f, hf_norm, hfx⟩ :=
       exists_dual_vector 𝕜 (x : E) (norm_ne_zero_iff.1 (by simp [hx_norm]))
     refine ⟨LinearMap.ker (f : E →ₗ[𝕜] 𝕜), isClosedFiniteCodim_ker f, fun y ↦ ?_⟩
-    have hy_norm : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
-    have hfy : f (y : E) = 0 := LinearMap.mem_ker.1 y.1.2
+    have hy_norm : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
+    have hfy : f (y : E) = 0 := LinearMap.mem_ker.1 y.val.property
     set z : E := (x : E) + (t : 𝕜) • (y : E)
     have hz_ge : 1 ≤ ‖z‖ := by
       have hf1 : f z = (1 : 𝕜) := by simp [z, hfx, hx_norm, hfy]
@@ -905,7 +923,7 @@ private lemma isClosedFiniteCodim_map (e : E ≃ₗᵢ[𝕜] F) {Y : Submodule �
   · have himg : ((Y.map e.toLinearMap : Submodule 𝕜 F) : Set F) = e.symm ⁻¹' (Y : Set E) := by
       ext y
       simp only [Submodule.map_coe, LinearIsometryEquiv.coe_toLinearEquiv,
-        LinearEquiv.coe_coe, Set.mem_image, SetLike.mem_coe, Set.mem_preimage]
+        LinearEquiv.coe_toLinearMap, Set.mem_image, SetLike.mem_coe, Set.mem_preimage]
       exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ by simpa using hx, fun hy ↦ ⟨e.symm y, hy, by simp⟩⟩
     rw [himg]
     exact hY.1.preimage e.symm.continuous
@@ -919,7 +937,7 @@ private lemma aucModulus_le_of_linearIsometryEquiv (e : E ≃ₗᵢ[𝕜] F) {t 
   rw [aucModulus_def, aucModulus_def]
   have houter_bdd : BddBelow (insert t (Set.range fun x₀ : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (insert t (Set.range fun y₀ : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (insert t (Set.range fun y₀ : Metric.sphere (0 : Y.val) 1 ↦
           ‖(x₀ : E) + (t : 𝕜) • (y₀ : E)‖ - 1))))) := by
     refine ⟨-1, ?_⟩
     rintro s (rfl | ⟨x₀, rfl⟩)
@@ -928,26 +946,26 @@ private lemma aucModulus_le_of_linearIsometryEquiv (e : E ≃ₗᵢ[𝕜] F) {t 
   refine le_csInf (Set.insert_nonempty _ _) ?_
   rintro r (rfl | ⟨x, rfl⟩)
   · exact csInf_le houter_bdd (Or.inl rfl)
-  · have hx1 : ‖(x : F)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  · have hx1 : ‖(x : F)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
     let x₀ : Metric.sphere (0 : E) 1 := ⟨e.symm x, mem_sphere_zero_iff_norm.2 (by simp [hx1])⟩
     refine (csInf_le houter_bdd (Or.inr ⟨x₀, rfl⟩)).trans ?_
     let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
     refine csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_
     rintro _ ⟨Y, rfl⟩
     let Y' : {Y' : Submodule 𝕜 F // IsClosedFiniteCodim 𝕜 Y'} :=
-      ⟨Y.1.map e.toLinearMap, isClosedFiniteCodim_map e Y.2⟩
-    refine le_csSup_of_le ⟨t, by rintro _ ⟨Z, rfl⟩; exact (inner_auc_mem_Icc ht x Z.1).2⟩
+      ⟨Y.val.map e.toLinearMap, isClosedFiniteCodim_map e Y.property⟩
+    refine le_csSup_of_le ⟨t, by rintro _ ⟨Z, rfl⟩; exact (inner_auc_mem_Icc ht x Z.val).2⟩
       (Set.mem_range_self Y') ?_
     refine le_csInf (Set.insert_nonempty _ _) ?_
     rintro s (rfl | ⟨y, rfl⟩)
-    · exact csInf_le (bddBelow_inner_auc ht x₀ Y.1) (Or.inl rfl)
-    · have hy_mem : e.symm (y : F) ∈ Y.1 := by
-        rcases Submodule.mem_map.1 y.1.2 with ⟨z, hz, hzy⟩
+    · exact csInf_le (bddBelow_inner_auc ht x₀ Y.val) (Or.inl rfl)
+    · have hy_mem : e.symm (y : F) ∈ Y.val := by
+        rcases Submodule.mem_map.1 y.val.property with ⟨z, hz, hzy⟩
         simpa [← hzy] using hz
-      have hy1 : ‖(y : F)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
-      let y₀ : Metric.sphere (0 : Y.1) 1 :=
+      have hy1 : ‖(y : F)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
+      let y₀ : Metric.sphere (0 : Y.val) 1 :=
         ⟨⟨e.symm (y : F), hy_mem⟩, mem_sphere_zero_iff_norm.2 (by simp [hy1])⟩
-      refine (csInf_le (bddBelow_inner_auc ht x₀ Y.1) (Or.inr ⟨y₀, rfl⟩)).trans_eq ?_
+      refine (csInf_le (bddBelow_inner_auc ht x₀ Y.val) (Or.inr ⟨y₀, rfl⟩)).trans_eq ?_
       have hnorm : ‖(x₀ : E) + (t : 𝕜) • (y₀ : E)‖ = ‖(x : F) + (t : 𝕜) • (y : F)‖ := by
         calc ‖(x₀ : E) + (t : 𝕜) • (y₀ : E)‖
             = ‖e ((x₀ : E) + (t : 𝕜) • (y₀ : E))‖ := (e.norm_map _).symm
@@ -960,7 +978,7 @@ private lemma amucModulus_le_of_linearIsometryEquiv (e : E ≃ₗᵢ[𝕜] F) {t
   rw [amucModulus_def, amucModulus_def]
   have houter_bdd : BddBelow (insert t (Set.range fun x₀ : Metric.sphere (0 : E) 1 ↦
       sSup (Set.range fun Y : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} ↦
-        sInf (insert t (Set.range fun y₀ : Metric.sphere (0 : Y.1) 1 ↦
+        sInf (insert t (Set.range fun y₀ : Metric.sphere (0 : Y.val) 1 ↦
           max ‖(x₀ : E) + (t : 𝕜) • (y₀ : E)‖ ‖(x₀ : E) - (t : 𝕜) • (y₀ : E)‖ - 1))))) := by
     refine ⟨-1, ?_⟩
     rintro s (rfl | ⟨x₀, rfl⟩)
@@ -969,26 +987,26 @@ private lemma amucModulus_le_of_linearIsometryEquiv (e : E ≃ₗᵢ[𝕜] F) {t
   refine le_csInf (Set.insert_nonempty _ _) ?_
   rintro r (rfl | ⟨x, rfl⟩)
   · exact csInf_le houter_bdd (Or.inl rfl)
-  · have hx1 : ‖(x : F)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  · have hx1 : ‖(x : F)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
     let x₀ : Metric.sphere (0 : E) 1 := ⟨e.symm x, mem_sphere_zero_iff_norm.2 (by simp [hx1])⟩
     refine (csInf_le houter_bdd (Or.inr ⟨x₀, rfl⟩)).trans ?_
     let Y₀ : {Y : Submodule 𝕜 E // IsClosedFiniteCodim 𝕜 Y} := ⟨⊤, isClosedFiniteCodim_top⟩
     refine csSup_le ⟨_, ⟨Y₀, rfl⟩⟩ ?_
     rintro _ ⟨Y, rfl⟩
     let Y' : {Y' : Submodule 𝕜 F // IsClosedFiniteCodim 𝕜 Y'} :=
-      ⟨Y.1.map e.toLinearMap, isClosedFiniteCodim_map e Y.2⟩
-    refine le_csSup_of_le ⟨t, by rintro _ ⟨Z, rfl⟩; exact (inner_amuc_mem_Icc ht x Z.1).2⟩
+      ⟨Y.val.map e.toLinearMap, isClosedFiniteCodim_map e Y.property⟩
+    refine le_csSup_of_le ⟨t, by rintro _ ⟨Z, rfl⟩; exact (inner_amuc_mem_Icc ht x Z.val).2⟩
       (Set.mem_range_self Y') ?_
     refine le_csInf (Set.insert_nonempty _ _) ?_
     rintro s (rfl | ⟨y, rfl⟩)
-    · exact csInf_le (bddBelow_inner_amuc ht x₀ Y.1) (Or.inl rfl)
-    · have hy_mem : e.symm (y : F) ∈ Y.1 := by
-        rcases Submodule.mem_map.1 y.1.2 with ⟨z, hz, hzy⟩
+    · exact csInf_le (bddBelow_inner_amuc ht x₀ Y.val) (Or.inl rfl)
+    · have hy_mem : e.symm (y : F) ∈ Y.val := by
+        rcases Submodule.mem_map.1 y.val.property with ⟨z, hz, hzy⟩
         simpa [← hzy] using hz
-      have hy1 : ‖(y : F)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
-      let y₀ : Metric.sphere (0 : Y.1) 1 :=
+      have hy1 : ‖(y : F)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
+      let y₀ : Metric.sphere (0 : Y.val) 1 :=
         ⟨⟨e.symm (y : F), hy_mem⟩, mem_sphere_zero_iff_norm.2 (by simp [hy1])⟩
-      refine (csInf_le (bddBelow_inner_amuc ht x₀ Y.1) (Or.inr ⟨y₀, rfl⟩)).trans_eq ?_
+      refine (csInf_le (bddBelow_inner_amuc ht x₀ Y.val) (Or.inr ⟨y₀, rfl⟩)).trans_eq ?_
       have hnorm1 : ‖(x₀ : E) + (t : 𝕜) • (y₀ : E)‖ = ‖(x : F) + (t : 𝕜) • (y : F)‖ := by
         calc ‖(x₀ : E) + (t : 𝕜) • (y₀ : E)‖
             = ‖e ((x₀ : E) + (t : 𝕜) • (y₀ : E))‖ := (e.norm_map _).symm

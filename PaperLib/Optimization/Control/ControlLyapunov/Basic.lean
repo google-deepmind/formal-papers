@@ -67,6 +67,9 @@ Hilbert spaces and finite-dimensional measure spaces:
   Princeton University Press, 2008, ISBN: 9781400841042, DOI: 10.1515/9781400841042.
 - J.-M. Coron, *Control and Nonlinearity*, AMS, 2009, ISBN: 9780821849187,
   DOI: 10.1090/surv/136.
+* Tyler Westenbroek, Fernando Castaneda, Ayush Agrawal, S. Shankar Sastry, Koushil Sreenath,
+  *Learning Min-norm Stabilizing Control Laws for Systems with Unknown Dynamics*,
+  arXiv:2004.10331 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

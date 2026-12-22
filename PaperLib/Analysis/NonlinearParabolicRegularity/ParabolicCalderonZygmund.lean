@@ -642,7 +642,7 @@ theorem mul_volume_biUnion_parabolicCZBoxes_le {g : ParabolicPoint ι → ℝ≥
     lintegral_biUnion (to_countable _) (fun q _ => measurableSet_parabolicDyadicBox _ _)
       pairwiseDisjoint_parabolicCZBoxes,
     ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun q => (mul_volume_lt_setLIntegral_of_mem_parabolicCZBoxes q.2).le
+  exact tsum_le_tsum fun q => (mul_volume_lt_setLIntegral_of_mem_parabolicCZBoxes q.property).le
 
 private theorem mul_volume_biUnion_parabolicClosedBall_le (c : ℝ)
     (g : ParabolicPoint ι → ℝ≥0∞) (t : ℝ≥0∞) :
@@ -650,10 +650,10 @@ private theorem mul_volume_biUnion_parabolicClosedBall_le (c : ℝ)
         closedBall (parabolicDyadicCenter q.1 q.2) (c * ((2 : ℝ) ^ q.1 / 2))) ≤
       ENNReal.ofReal c ^ (Fintype.card ι + 2) * ∫⁻ z, g z := by
   calc _ ≤ t * ∑' q : parabolicCZBoxes g t, volume
-        (closedBall (parabolicDyadicCenter q.1.1 q.1.2) (c * ((2 : ℝ) ^ q.1.1 / 2))) :=
+        (closedBall (parabolicDyadicCenter q.val.1 q.val.2) (c * ((2 : ℝ) ^ q.val.1 / 2))) :=
         mul_le_mul_right (measure_biUnion_le _ (to_countable _) _) _
     _ ≤ t * ∑' q : parabolicCZBoxes g t,
-          ENNReal.ofReal c ^ (Fintype.card ι + 2) * volume (parabolicDyadicBox q.1.1 q.1.2) :=
+          ENNReal.ofReal c ^ (Fintype.card ι + 2) * volume (parabolicDyadicBox q.val.1 q.val.2) :=
         mul_le_mul_right (tsum_le_tsum fun q => volume_closedBall_parabolicDyadicBox_le c _ _) _
     _ = ENNReal.ofReal c ^ (Fintype.card ι + 2) *
           (t * volume (⋃ q ∈ parabolicCZBoxes g t, parabolicDyadicBox q.1 q.2)) := by
@@ -696,7 +696,7 @@ theorem parabolicCalderonZygmundGood_of_mem {f : ParabolicPoint ι → E} {t : �
     refine tsum_eq_single (f := fun q' : parabolicCZBoxes (‖f ·‖ₑ) t =>
       parabolicCalderonZygmundBad f q' z) ⟨q, hq⟩ fun q' hne =>
         parabolicCalderonZygmundBad_of_notMem fun hz' => ?_
-    exact Set.disjoint_left.1 (pairwiseDisjoint_parabolicCZBoxes q'.2 hq
+    exact Set.disjoint_left.1 (pairwiseDisjoint_parabolicCZBoxes q'.property hq
       fun h => hne (Subtype.ext h)) hz' hz
   rw [parabolicCalderonZygmundGood, hsum, parabolicCalderonZygmundBad_of_mem hz, sub_sub_cancel]
 
@@ -757,7 +757,8 @@ theorem lintegral_enorm_parabolicCalderonZygmundGood_le (f : ParabolicPoint ι �
         pairwiseDisjoint_parabolicCZBoxes]
     refine tsum_le_tsum fun q => ?_
     rw [setLIntegral_congr_fun (measurableSet_parabolicDyadicBox _ _)
-      fun z hz => by rw [parabolicCalderonZygmundGood_of_mem q.2 hz], setLIntegral_const, mul_comm]
+      fun z hz => by rw [parabolicCalderonZygmundGood_of_mem q.property hz], setLIntegral_const,
+        mul_comm]
     exact measure_mul_enorm_setAverage_le _ _ _
   · refine (setLIntegral_congr_fun hΩ.compl fun z hz => ?_).le
     rw [parabolicCalderonZygmundGood_of_forall_notMem fun q hq hzq => hz (mem_biUnion hq hzq)]
@@ -771,10 +772,11 @@ theorem aestronglyMeasurable_parabolicCalderonZygmundGood {f : ParabolicPoint ι
   refine ⟨?_, ?_⟩
   · simp only [Ω, biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
     refine fun q =>
-      (aestronglyMeasurable_const (b := ⨍ w in parabolicDyadicBox q.1.1 q.1.2, f w ∂volume)).congr
+      (aestronglyMeasurable_const (b :=
+        ⨍ w in parabolicDyadicBox q.val.1 q.val.2, f w ∂volume)).congr
         ?_
-    filter_upwards [ae_restrict_mem (measurableSet_parabolicDyadicBox q.1.1 q.1.2)] with z hz
-    rw [parabolicCalderonZygmundGood_of_mem q.2 hz]
+    filter_upwards [ae_restrict_mem (measurableSet_parabolicDyadicBox q.val.1 q.val.2)] with z hz
+    rw [parabolicCalderonZygmundGood_of_mem q.property hz]
   · refine hf.restrict.congr ?_
     filter_upwards [ae_restrict_mem hΩ.compl] with z hz
     rw [parabolicCalderonZygmundGood_of_forall_notMem fun q hq hzq => hz (mem_biUnion hq hzq)]
@@ -812,7 +814,8 @@ theorem memLp_two_parabolicCalderonZygmundGood {f : ParabolicPoint ι → E} {t 
     MemLp (parabolicCalderonZygmundGood f t) 2 := by
   have h := (sq_eLpNorm_parabolicCalderonZygmundGood_le hf ht).trans_lt <|
     ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ht'.lt_top) hf.2
-  exact memLp_iff.2 ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
 
 private theorem subsingleton_support_parabolicCalderonZygmundBad (f : ParabolicPoint ι → E)
     (t : ℝ≥0∞) (z : ParabolicPoint ι) :
@@ -823,14 +826,14 @@ private theorem subsingleton_support_parabolicCalderonZygmundBad (f : ParabolicP
     by_contra fun hz => h (parabolicCalderonZygmundBad_of_notMem hz)
   intro q hq q' hq'
   by_contra hne
-  exact Set.disjoint_left.1 (pairwiseDisjoint_parabolicCZBoxes q.2 q'.2
+  exact Set.disjoint_left.1 (pairwiseDisjoint_parabolicCZBoxes q.property q'.property
     fun h => hne (Subtype.ext h)) (hmem hq) (hmem hq')
 
 theorem hasSum_toLp_parabolicCalderonZygmundBad {f : ParabolicPoint ι → E} {t : ℝ≥0∞}
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (hf : MemLp f p)
     (hg : MemLp (parabolicCalderonZygmundGood f t) p) :
     HasSum
-      (fun q : parabolicCZBoxes (‖f ·‖ₑ) t => (memLp_parabolicCalderonZygmundBad hf q.1).toLp _)
+      (fun q : parabolicCZBoxes (‖f ·‖ₑ) t => (memLp_parabolicCalderonZygmundBad hf q.val).toLp _)
       ((hf.sub hg).toLp (f - parabolicCalderonZygmundGood f t)) := by
   set 𝒬 := parabolicCZBoxes (‖f ·‖ₑ) t
   set F : Finset 𝒬 → ParabolicPoint ι → E := fun s z => ∑ q ∈ s, parabolicCalderonZygmundBad f q z
@@ -846,7 +849,7 @@ theorem hasSum_toLp_parabolicCalderonZygmundBad {f : ParabolicPoint ι → E} {t
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine (tendsto_eLpNorm_sub_of_ae_tendsto (f := F) (g := f - parabolicCalderonZygmundGood f t)
     (C := 1) hp (.of_forall fun s => Finset.aestronglyMeasurable_fun_sum s fun q _ =>
-      (memLp_parabolicCalderonZygmundBad hf q.1).aestronglyMeasurable)
+      (memLp_parabolicCalderonZygmundBad hf q.val).aestronglyMeasurable)
     (hf.sub hg)
     (.of_forall fun s => .of_forall fun z => by
       simpa [F, hsum z] using (hpt z).enorm_sum_sub_tsum_le s)
@@ -854,8 +857,8 @@ theorem hasSum_toLp_parabolicCalderonZygmundBad {f : ParabolicPoint ι → E} {t
       simpa [F, hsum z, HasSum, SummationFilter.unconditional_filter] using hconv z)).congr
     fun s => eLpNorm_congr_ae ?_
   filter_upwards [Lp.coeFn_finsetSum s fun q : 𝒬 =>
-      (memLp_parabolicCalderonZygmundBad hf q.1).toLp _,
-    ae_all_iff.2 fun q : 𝒬 => (memLp_parabolicCalderonZygmundBad hf q.1).coeFn_toLp,
+      (memLp_parabolicCalderonZygmundBad hf q.val).toLp _,
+    ae_all_iff.2 fun q : 𝒬 => (memLp_parabolicCalderonZygmundBad hf q.val).coeFn_toLp,
     (hf.sub hg).coeFn_toLp] with z hz hq hfg
   simp only [Pi.sub_apply, F, hz, Finset.sum_apply, hq, hfg]
 
@@ -919,14 +922,14 @@ private theorem parabolic_setLIntegral_compl_enorm_bad_le
   set 𝒬 := parabolicCZBoxes (‖f ·‖ₑ) t
   set Ω := ⋃ q ∈ 𝒬, closedBall (parabolicDyadicCenter q.1 q.2) (c * ((2 : ℝ) ^ q.1 / 2))
   set b : 𝒬 → Lp E 2 (volume : Measure (ParabolicPoint ι)) := fun q =>
-    (memLp_parabolicCalderonZygmundBad (Lp.memLp f) q.1).toLp _
+    (memLp_parabolicCalderonZygmundBad (Lp.memLp f) q.val).toLp _
   have hsum := Lp.ae_enorm_le_tsum_enorm_of_hasSum <| T.hasSum <|
     hasSum_toLp_parabolicCalderonZygmundBad ENNReal.ofNat_ne_top (Lp.memLp f)
       (memLp_two_parabolicCalderonZygmundGood hf ht ht')
-  have hb (q : 𝒬) : ∫⁻ z in (closedBall (parabolicDyadicCenter q.1.1 q.1.2)
-      (c * ((2 : ℝ) ^ q.1.1 / 2)))ᶜ, ‖T (b q) z‖ₑ ≤
-        B * (2 * ∫⁻ z in parabolicDyadicBox q.1.1 q.1.2, ‖f z‖ₑ) := by
-    have hcoe := (memLp_parabolicCalderonZygmundBad (Lp.memLp f) q.1).coeFn_toLp
+  have hb (q : 𝒬) : ∫⁻ z in (closedBall (parabolicDyadicCenter q.val.1 q.val.2)
+      (c * ((2 : ℝ) ^ q.val.1 / 2)))ᶜ, ‖T (b q) z‖ₑ ≤
+        B * (2 * ∫⁻ z in parabolicDyadicBox q.val.1 q.val.2, ‖f z‖ₑ) := by
+    have hcoe := (memLp_parabolicCalderonZygmundBad (Lp.memLp f) q.val).coeFn_toLp
     refine (hT (b q) _ _ ?_ ?_).trans (mul_le_mul_right ?_ _)
     · filter_upwards [hcoe] with z hz hzb
       rw [hz]
@@ -940,10 +943,11 @@ private theorem parabolic_setLIntegral_compl_enorm_bad_le
       ≤ ∫⁻ z in Ωᶜ, ∑' q : 𝒬, ‖T (b q) z‖ₑ := lintegral_mono_ae (ae_restrict_of_ae hsum)
     _ = ∑' q : 𝒬, ∫⁻ z in Ωᶜ, ‖T (b q) z‖ₑ :=
         lintegral_tsum fun q => (Lp.aestronglyMeasurable _).eNorm.restrict
-    _ ≤ ∑' q : 𝒬, B * (2 * ∫⁻ z in parabolicDyadicBox q.1.1 q.1.2, ‖f z‖ₑ) :=
+    _ ≤ ∑' q : 𝒬, B * (2 * ∫⁻ z in parabolicDyadicBox q.val.1 q.val.2, ‖f z‖ₑ) :=
         tsum_le_tsum fun q => (lintegral_mono_set
           (compl_subset_compl.2 (subset_biUnion_of_mem (u := fun q : ℤ × ((ι → ℤ) × ℤ) =>
-            closedBall (parabolicDyadicCenter q.1 q.2) (c * ((2 : ℝ) ^ q.1 / 2))) q.2))).trans
+            closedBall (parabolicDyadicCenter q.1 q.2)
+              (c * ((2 : ℝ) ^ q.1 / 2))) q.property))).trans
           (hb q)
     _ = 2 * B * ∫⁻ z in ⋃ q ∈ 𝒬, parabolicDyadicBox q.1 q.2, ‖f z‖ₑ := by
         rw [lintegral_biUnion (to_countable _) (fun q _ => measurableSet_parabolicDyadicBox q.1 q.2)
@@ -1136,7 +1140,7 @@ theorem exists_parabolic_eLpNorm_le_of_cancellation
         ENNReal.ofReal (P' / (2 - P')) * (4 * M ^ 2)) ^ (1 / P')
     refine ⟨C₀, by finiteness, fun T hTM _ hT' f => ?_⟩
     refine ContinuousLinearMap.eLpNorm_le_of_eLpNorm_adjoint_le T (p := p) (p' := ENNReal.ofReal P')
-      (q := p) (q' := ENNReal.ofReal P') hp_top (fun g => ?_) f
+      (q := p) (q' := ENNReal.ofReal P') (fun g => ?_) f
     have hadj : ‖ContinuousLinearMap.adjoint T‖ₑ ≤ M := by
       rwa [LinearIsometryEquiv.eNorm_map]
     have h1 := parabolic_eLpNorm_le_of_cancellation (ContinuousLinearMap.adjoint T) hT'
@@ -1182,9 +1186,9 @@ theorem exists_parabolic_strongTypeExtension_of_hormander
     hC T hTM
       (parabolic_cancellation_of_hormander T hker hBker hrep)
       (parabolic_cancellation_of_hormander (ContinuousLinearMap.adjoint T) hker' hBker' hrep') f
-  exact ⟨ContinuousLinearMap.strongTypeExtension T C hTp hp_top,
-    ContinuousLinearMap.norm_strongTypeExtension_le T C hTp hp_top,
-    fun f hf => ContinuousLinearMap.strongTypeExtension_apply_of_memLp T C hTp hp_top f hf⟩
+  exact ⟨LinearMap.strongTypeExtension T.toLinearMap C hTp,
+    LinearMap.norm_strongTypeExtension_le T.toLinearMap C hTp,
+    fun f hf => LinearMap.strongTypeExtension_apply_of_memLp T.toLinearMap C hTp hp_top f hf⟩
 
 end ParabolicStrongType
 

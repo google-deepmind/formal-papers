@@ -52,6 +52,11 @@ compact intervals.
   `CutoffMollifier.integral_posPart_id_mul_deriv_unitTestBump`,
   `CutoffMollifier.integral_posPart_id_mul_deriv_unitTestBump_lt_zero`: explicit smooth bump
   non-vacuity witnesses.
+
+## References
+
+* Jonas Berx, *Convergence acceleration for the BLUES function method*, arXiv:2207.08632 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -656,7 +661,7 @@ private lemma countable_zero_and_deriv_ne_zero {u : ℝ → ℝ} (hu : ContDiff 
     rw [slope_def_field, hy.1, hux, sub_self, zero_div] at hsl
     exact hsl rfl
   choose p q hp hq huniq using hisol
-  have hinj : Function.Injective (fun x : S ↦ (p x.1 x.2, q x.1 x.2)) := by
+  have hinj : Function.Injective (fun x : S ↦ (p x.val x.property, q x.val x.property)) := by
     intro ⟨x, hx⟩ ⟨y, hy⟩ hxy
     have hp_eq : p x hx = p y hy := congrArg Prod.fst hxy
     have hq_eq : q x hx = q y hy := congrArg Prod.snd hxy

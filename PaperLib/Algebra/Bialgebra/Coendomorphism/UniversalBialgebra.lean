@@ -38,6 +38,11 @@ All declarations are proved over standard Lean axioms.
   `Algebra.CoendAlg.equivBialgHomOfComoduleAlgebra`: universal property of $(a(A), \eta_A)$.
 - `Algebra.CoendAlg.selfCongrBialg`: bialgebra equivalence `CoendAlg k A A ≃ₐc[k] CoendAlg k B B`
   induced by a `k`-algebra equivalence `e : A ≃ₐ[k] B`.
+
+## References
+
+* G. Militaru, *The automorphisms group and the classification of gradings of finite dimensional
+  associative algebras*, arXiv:2105.12669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,6 @@ theorem counitAlgHom_basisGen {ι : Type*} [DecidableEq ι] (bA : Module.Basis �
     counitAlgHom k A (basisGen k bA bA i j) = if i = j then 1 else 0 := by
   rw [basisGen_def, counitAlgHom_gen, Module.Basis.coord_apply, Module.Basis.repr_self,
     Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- Evaluating `comulAlgHom` on a canonical generator `gen k A A φ a` over any finite basis `bA`
 of `A`. -/

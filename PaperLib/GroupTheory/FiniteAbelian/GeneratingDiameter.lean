@@ -43,6 +43,11 @@ minimum diameter via the iterated Kneser stabilizer bound.
 * `AddCommGroup.maxGenSetCardAtDiam`, `ZMod.maxGenSetCardAtDiam_eq`,
   `ZMod.maxGenSetCardAtDiam_half_add_one`: extremal cardinality of generating subsets at
   prescribed generating diameter and exact evaluation on $\mathbb{Z}/\delta\mathbb{Z}$.
+
+## References
+
+* Martin Henk, Stefan Kuhlmann, Robert Weismantel, *On Lattice Width of Lattice-Free Polyhedra
+  and Height of Hilbert Bases*, arXiv:2110.02893 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,14 +100,14 @@ theorem boundedSums_insert_zero (H : Set G) (k : ℕ) :
   classical
   let S : Finset (Fin l) := Finset.univ.filter fun i ↦ f i ∈ H
   let e : Fin (#S) ≃ S := S.equivFin.symm
-  refine ⟨#S, (Finset.card_le_univ S).trans (by simpa using hl), fun j ↦ f (e j).1,
-    fun j ↦ (Finset.mem_filter.mp (e j).2).2, ?_⟩
-  have hsub : ∑ x : S, f x.1 = ∑ i : Fin l, f i := by
+  refine ⟨#S, (Finset.card_le_univ S).trans (by simpa using hl), fun j ↦ f (e j).val,
+    fun j ↦ (Finset.mem_filter.mp (e j).property).2, ?_⟩
+  have hsub : ∑ x : S, f x.val = ∑ i : Fin l, f i := by
     rw [Finset.sum_coe_sort S]
     refine Finset.sum_subset (Finset.subset_univ S) fun i _ hi ↦ ?_
     exact (hf i).resolve_right fun hmem ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hmem⟩)
   rw [← hsub]
-  exact Equiv.sum_comp e fun x : S ↦ f x.1
+  exact Equiv.sum_comp e fun x : S ↦ f x.val
 
 theorem boundedSums_image_addEquiv (e : G ≃+ H') (H : Set G) (k : ℕ) :
     boundedSums (e '' H) k = e '' boundedSums H k := by
@@ -300,7 +305,7 @@ private lemma list_sum_map_eq_fin_sum {α : Type*} (L : List α) (g : α → ℕ
   | nil => simp
   | cons a t ih =>
     symm
-    change (∑ i : Fin (t.length + 1), g (a :: t)[i.1]) = _
+    change (∑ i : Fin (t.length + 1), g (a :: t)[i.val]) = _
     rw [Fin.sum_univ_succ]
     simp
 
@@ -309,16 +314,16 @@ private lemma list_prod_eq_fin_prod (L : List ℕ) : L.prod = ∏ i : Fin L.leng
   | nil => simp
   | cons a t ih =>
     symm
-    change (∏ i : Fin (t.length + 1), (a :: t)[i.1]) = _
+    change (∏ i : Fin (t.length + 1), (a :: t)[i.val]) = _
     rw [Fin.prod_univ_succ]
     simp
 
 private lemma fin_prod_congr {N₁ N₂ : ℕ} (h : N₁ = N₂) (f : Fin N₁ → ℕ) (g : Fin N₂ → ℕ)
-    (hfg : ∀ i : Fin N₁, f i = g ⟨i.1, h ▸ i.2⟩) : ∏ i, f i = ∏ j, g j := by
+    (hfg : ∀ i : Fin N₁, f i = g ⟨i.val, h ▸ i.isLt⟩) : ∏ i, f i = ∏ j, g j := by
   subst h; exact Finset.prod_congr rfl fun i _ ↦ hfg i
 
 private lemma fin_sum_congr {N₁ N₂ : ℕ} (h : N₁ = N₂) (f : Fin N₁ → ℕ) (g : Fin N₂ → ℕ)
-    (hfg : ∀ i : Fin N₁, f i = g ⟨i.1, h ▸ i.2⟩) : ∑ i, f i = ∑ j, g j := by
+    (hfg : ∀ i : Fin N₁, f i = g ⟨i.val, h ▸ i.isLt⟩) : ∑ i, f i = ∑ j, g j := by
   subst h; exact Finset.sum_congr rfl fun i _ ↦ hfg i
 
 private lemma sum_invariantFactors_sub_one_le_genDiam (G : Type*) [AddCommGroup G] [Finite G] :
@@ -401,12 +406,13 @@ private lemma card_addSubgroup_eq_card_inf_mul_card_map {G : Type*} [AddCommGrou
     Nat.card H = Nat.card ↥(H ⊓ C) * Nat.card ↥(H.map (QuotientAddGroup.mk' C)) := by
   let π := QuotientAddGroup.mk' C
   let φ : H →+ H.map π := (π.comp H.subtype).codRestrict (H.map π) fun x ↦
-    AddSubgroup.mem_map_of_mem π x.2
+    AddSubgroup.mem_map_of_mem π x.property
   have hsurj : Function.Surjective φ := fun ⟨_, x, hx, h⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext h⟩
   let eKer : φ.ker ≃+ ↥(H ⊓ C) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, (QuotientAddGroup.eq_zero_iff x.1.1).mp
-        (Subtype.ext_iff.mp x.2)⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, Subtype.ext ((QuotientAddGroup.eq_zero_iff y.1).mpr y.2.2)⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, (QuotientAddGroup.eq_zero_iff x.val.val).mp
+        (Subtype.ext_iff.mp x.property)⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩,
+        Subtype.ext ((QuotientAddGroup.eq_zero_iff y.val).mpr y.property.2)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
@@ -495,10 +501,10 @@ private lemma dvd_of_forall_prime_pow_dvd {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
     exact (hp.pow_dvd_iff_le_factorization hb.ne').mp
       (h p (a.factorization p) hp hpos (Nat.ordProj_dvd a p))
 
-private lemma card_filter_ge_fin (N r : ℕ) : #{j : Fin N | r ≤ j.1} = N - r := by
+private lemma card_filter_ge_fin (N r : ℕ) : #{j : Fin N | r ≤ j.val} = N - r := by
   rcases le_or_gt r N with hr | hr
-  · have hbij : Finset.univ.filter (fun j : Fin N ↦ r ≤ j.1) =
-        Finset.image (fun k : Fin (N - r) ↦ ⟨r + k.1, by omega⟩) Finset.univ := by
+  · have hbij : Finset.univ.filter (fun j : Fin N ↦ r ≤ j.val) =
+        Finset.image (fun k : Fin (N - r) ↦ ⟨r + k.val, by omega⟩) Finset.univ := by
       ext ⟨j, hj⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       exact ⟨fun h ↦ ⟨⟨j - r, by omega⟩, by ext; simp; omega⟩,
@@ -582,10 +588,10 @@ private lemma prime_pow_count_bounds {G : Type*} [AddCommGroup G] [Finite G]
   have hQ'_le : Nat.card (C1 ⧸ D2) ≤ p := card_cyclic_le_of_nsmul_eq_zero hp.pos fun z ↦ by
     obtain ⟨y, rfl⟩ := QuotientAddGroup.mk'_surjective D2 z
     rw [← map_nsmul, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
-    obtain ⟨x, hx⟩ := y.2.1
-    change p ^ (e - 1) • x = y.1 at hx
-    refine ⟨⟨x, ?_⟩, nsmul_mem y.2.2 p⟩
-    change p ^ e • x = p • y.1
+    obtain ⟨x, hx⟩ := y.property.1
+    change p ^ (e - 1) • x = y.val at hx
+    refine ⟨⟨x, ?_⟩, nsmul_mem y.property.2 p⟩
+    change p ^ e • x = p • y.val
     rw [← hx, ← mul_nsmul', ← pow_succ', Nat.sub_add_cancel he]
   have hC1_le_pC2 : Nat.card C1 ≤ p * Nat.card C2 := by
     have hidx := AddSubgroup.card_mul_index D2
@@ -634,8 +640,8 @@ private lemma sum_invariantFactors_sub_one_add_quotient_le
   obtain ⟨C, ⟨eCK⟩, ⟨eQK⟩⟩ := exists_addSubgroup_addEquiv_quotient_and_quotient_addEquiv K
   have _ : IsAddCyclic C :=
     isAddCyclic_of_surjective_hom eCK.symm.toAddMonoidHom eCK.symm.surjective
-  let a : Fin N → ℕ := fun i ↦ s[i.1]
-  let b : Fin N → ℕ := fun i ↦ kPad[i.1]'(by omega)
+  let a : Fin N → ℕ := fun i ↦ s[i.val]
+  let b : Fin N → ℕ := fun i ↦ kPad[i.val]'(by omega)
   have ha_pos : ∀ i, 0 < a i := fun i ↦ hs_chain.pos (List.getElem_mem _)
   have hb_pos : ∀ i, 0 < b i := fun i ↦ by
     have hmem : b i ∈ kPad := List.getElem_mem _
@@ -680,30 +686,30 @@ private lemma sum_invariantFactors_sub_one_add_quotient_le
   have hba : ∀ j : Fin N, b j ∣ a j := fun j ↦
     dvd_of_forall_prime_pow_dvd (hb_pos j) (ha_pos j) fun p e hp he hpe ↦ by
       by_contra hnot
-      have h1 : N - j.1 ≤ #{r : Fin N | p ^ e ∣ b r} := by
-        rw [← card_filter_ge_fin N j.1]
+      have h1 : N - j.val ≤ #{r : Fin N | p ^ e ∣ b r} := by
+        rw [← card_filter_ge_fin N j.val]
         exact Finset.card_le_card fun r hr ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           hpe.trans (hb_chain (Finset.mem_filter.mp hr).2)⟩
-      have h2 : #{r : Fin N | p ^ e ∣ a r} ≤ N - (j.1 + 1) := by
-        rw [← card_filter_ge_fin N (j.1 + 1)]
+      have h2 : #{r : Fin N | p ^ e ∣ a r} ≤ N - (j.val + 1) := by
+        rw [← card_filter_ge_fin N (j.val + 1)]
         refine Finset.card_le_card fun r hr ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         by_contra hlt
         exact hnot ((Finset.mem_filter.mp hr).2.trans
           (ha_chain (Nat.lt_succ_iff.mp (not_le.mp hlt))))
-      have := (hcount p e hp he).1; have := j.2; omega
-  have hab : ∀ (i : Fin N) (hi : i.1 + 1 < N), a i ∣ b ⟨i.1 + 1, hi⟩ := fun i hi ↦
-    dvd_of_forall_prime_pow_dvd (ha_pos i) (hb_pos ⟨i.1 + 1, hi⟩) fun p e hp he hpe ↦ by
+      have := (hcount p e hp he).1; have := j.isLt; omega
+  have hab : ∀ (i : Fin N) (hi : i.val + 1 < N), a i ∣ b ⟨i.val + 1, hi⟩ := fun i hi ↦
+    dvd_of_forall_prime_pow_dvd (ha_pos i) (hb_pos ⟨i.val + 1, hi⟩) fun p e hp he hpe ↦ by
       by_contra hnot
-      have h1 : N - i.1 ≤ #{r : Fin N | p ^ e ∣ a r} := by
-        rw [← card_filter_ge_fin N i.1]
+      have h1 : N - i.val ≤ #{r : Fin N | p ^ e ∣ a r} := by
+        rw [← card_filter_ge_fin N i.val]
         exact Finset.card_le_card fun r hr ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           hpe.trans (ha_chain (Finset.mem_filter.mp hr).2)⟩
-      have h2 : #{r : Fin N | p ^ e ∣ b r} ≤ N - (i.1 + 2) := by
-        rw [← card_filter_ge_fin N (i.1 + 2)]
+      have h2 : #{r : Fin N | p ^ e ∣ b r} ≤ N - (i.val + 2) := by
+        rw [← card_filter_ge_fin N (i.val + 2)]
         refine Finset.card_le_card fun r hr ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         by_contra hlt
         exact hnot ((Finset.mem_filter.mp hr).2.trans
-          (hb_chain (show r ≤ ⟨i.1 + 1, hi⟩ from Nat.lt_succ_iff.mp (not_le.mp hlt))))
+          (hb_chain (show r ≤ ⟨i.val + 1, hi⟩ from Nat.lt_succ_iff.mp (not_le.mp hlt))))
       have := (hcount p e hp he).2; omega
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hN_pos.ne'
   let a' : Fin (n + 1) → ℕ := fun j ↦ a (j.cast hn.symm)
@@ -714,8 +720,8 @@ private lemma sum_invariantFactors_sub_one_add_quotient_le
     Nat.div_pos (Nat.le_of_dvd (ha_pos _) (hba _)) (hb_pos _)
   have hinter : ∀ j : Fin n, q' j.castSucc * b' j.castSucc ≤ b' j.succ := fun j ↦ by
     rw [hqb]
-    have hj1 : j.1 + 1 < N := by have := j.2; omega
-    exact Nat.le_of_dvd (hb_pos _) (hab ⟨j.1, by omega⟩ hj1)
+    have hj1 : j.val + 1 < N := by have := j.isLt; omega
+    exact Nat.le_of_dvd (hb_pos _) (hab ⟨j.val, by omega⟩ hj1)
   have hprod_b : ∏ j : Fin (n + 1), b' j = Nat.card K := by
     have hk_prod : kPad.prod = Nat.card K := by
       simp only [kPad, List.prod_append, List.prod_replicate, one_pow, one_mul]
@@ -817,7 +823,7 @@ private lemma genDiamWith_le_sum_invariantFactors_sub_one :
             ⟨⟨y, AddSubgroup.subset_closure hy⟩, AddSubgroup.subset_closure hy, rfl⟩
         rw [eq_top_iff]
         intro x _
-        obtain ⟨y, hy, hxy⟩ := hle x.2
+        obtain ⟨y, hy, hxy⟩ := hle x.property
         exact Subtype.ext hxy ▸ hy
       have hB_univ : boundedSums (B : Set G) (genDiamWith HK + (c - 1)) = Set.univ := by
         rw [Set.eq_univ_iff_forall]
@@ -1113,27 +1119,30 @@ private lemma divisor_term_le_maxGenSetCardAtDiam {δ j d : ℕ} (hδ : 3 ≤ δ
     omega
   set q := δ / d
   let φ : Fin q × Fin (u + 1) → Hd := fun p ↦
-    ⟨((p.1.1 * d + p.2.1 : ℕ) : ZMod δ), by
+    ⟨((p.1.val * d + p.2.val : ℕ) : ZMod δ), by
       have hqd : q * d = δ := Nat.div_mul_cancel hd_dvd
-      have hlt : p.1.1 * d + p.2.1 < δ := by have := p.1.2; have := p.2.2; nlinarith
-      change (((p.1.1 * d + p.2.1 : ℕ) : ZMod δ)).val % d ≤ u
+      have hlt : p.1.val * d + p.2.val < δ := by
+        have := p.1.isLt; have := p.2.isLt; nlinarith
+      change (((p.1.val * d + p.2.val : ℕ) : ZMod δ)).val % d ≤ u
       rw [ZMod.val_natCast_of_lt hlt, Nat.mul_add_mod_self_right,
-        Nat.mod_eq_of_lt (by omega : p.2.1 < d)]
+        Nat.mod_eq_of_lt (by omega : p.2.val < d)]
       omega⟩
   have hbij : Function.Bijective φ := by
     have hqd : q * d = δ := Nat.div_mul_cancel hd_dvd
     refine ⟨fun p₁ p₂ hp ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-    · have hlt₁ : p₁.1.1 * d + p₁.2.1 < δ := by have := p₁.1.2; have := p₁.2.2; nlinarith
-      have hlt₂ : p₂.1.1 * d + p₂.2.1 < δ := by have := p₂.1.2; have := p₂.2.2; nlinarith
-      have hv : p₁.1.1 * d + p₁.2.1 = p₂.1.1 * d + p₂.2.1 := by
-        have hval : (φ p₁).1.val = (φ p₂).1.val := congr_arg (fun z : Hd ↦ z.1.val) hp
-        change (((p₁.1.1 * d + p₁.2.1 : ℕ) : ZMod δ)).val =
-          (((p₂.1.1 * d + p₂.2.1 : ℕ) : ZMod δ)).val at hval
+    · have hlt₁ : p₁.1.val * d + p₁.2.val < δ := by
+        have := p₁.1.isLt; have := p₁.2.isLt; nlinarith
+      have hlt₂ : p₂.1.val * d + p₂.2.val < δ := by
+        have := p₂.1.isLt; have := p₂.2.isLt; nlinarith
+      have hv : p₁.1.val * d + p₁.2.val = p₂.1.val * d + p₂.2.val := by
+        have hval : (φ p₁).val.val = (φ p₂).val.val := congr_arg (fun z : Hd ↦ z.val.val) hp
+        change (((p₁.1.val * d + p₁.2.val : ℕ) : ZMod δ)).val =
+          (((p₂.1.val * d + p₂.2.val : ℕ) : ZMod δ)).val at hval
         rwa [ZMod.val_natCast_of_lt hlt₁, ZMod.val_natCast_of_lt hlt₂] at hval
-      have hb : p₁.2.1 = p₂.2.1 := by
+      have hb : p₁.2.val = p₂.2.val := by
         have hm := congr_arg (· % d) hv
-        have h1 : p₁.2.1 < d := by omega
-        have h2 : p₂.2.1 < d := by omega
+        have h1 : p₁.2.val < d := by omega
+        have h2 : p₂.2.val < d := by omega
         simpa [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] using hm
       exact Prod.ext (Fin.ext (by nlinarith)) (Fin.ext hb)
     · have hdiv_lt : x.val / d < q := by

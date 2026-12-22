@@ -43,6 +43,8 @@ the absorption relations `i * j * i = i * j` and `j * i * j = i * j` for `j < i`
   (2002), 2035–2053, doi:10.1090/s0002-9947-02-02915-x.
 * G. Kudryavtseva and V. Mazorchuk, *On Kiselman's semigroup*, Yokohama Math. J. 55 (2009),
   21–46.
+* Luka Andrenšek, *Zero Cancellation and Equation Structure in Kiselman's Semigroup*,
+  arXiv:2604.22007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -294,24 +296,24 @@ theorem lift_of_self : lift (of (α := α)) = MonoidHom.id (KiselmanMonoid α) :
 `KiselmanMonoid α →* M`. -/
 @[expose]
 def homEquiv : {f : α → M // IsKiselmanMap f} ≃ (KiselmanMonoid α →* M) where
-  toFun f := @lift α _ M _ f.1 f.2
+  toFun f := @lift α _ M _ f.val f.property
   invFun φ := ⟨fun i ↦ φ (of i), IsKiselmanMap.of_monoidHom φ⟩
-  left_inv f := Subtype.ext (funext fun i ↦ @lift_of α _ M _ f.1 f.2 i)
+  left_inv f := Subtype.ext (funext fun i ↦ @lift_of α _ M _ f.val f.property i)
   right_inv φ := by ext i; rfl
 
 /-- Definitional unfolding of `KiselmanMonoid.homEquiv`. -/
 theorem homEquiv_def (f : {f : α → M // IsKiselmanMap f}) :
-    homEquiv f = @lift α _ M _ f.1 f.2 := rfl
+    homEquiv f = @lift α _ M _ f.val f.property := rfl
 
 /-- Evaluation of `KiselmanMonoid.homEquiv` on `of i`. -/
 @[simp, grind =]
 theorem homEquiv_apply (f : {f : α → M // IsKiselmanMap f}) (i : α) :
-    homEquiv f (of i) = f.1 i := rfl
+    homEquiv f (of i) = f.val i := rfl
 
 /-- Underlying map of `(KiselmanMonoid.homEquiv).symm φ`. -/
 @[simp, grind =]
 theorem homEquiv_symm_apply (φ : KiselmanMonoid α →* M) :
-    (homEquiv.symm φ).1 = fun i ↦ φ (of i) := rfl
+    (homEquiv.symm φ).val = fun i ↦ φ (of i) := rfl
 
 end UniversalProperty
 

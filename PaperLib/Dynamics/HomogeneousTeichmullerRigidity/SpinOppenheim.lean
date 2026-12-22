@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.UnimodularLattice
+public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.InnerProductSpace.ExteriorPower
 public import Mathlib.LinearAlgebra.QuadraticForm.Real
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
@@ -9,6 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 public import TauCeti.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Geometry.Manifold.Instances.Comap
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
+public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -20,7 +22,7 @@ import TauCeti.Geometry.Lie.Subgroup.Image
 /-! # Special Linear Lie Structure, Spin Homomorphism, and Oppenheim Foundations
 standard Lean axioms Lie-theoretic, quadratic-form, exterior-power, and ergodic-averaging
 foundations for
-`\label{sec:ratner_oppenheim}`: `SL(n, ℝ)` Lie structure, `SL(2, ℝ)` subgroup classification, split
+: `SL(n, ℝ)` Lie structure, `SL(2, ℝ)` subgroup classification, split
 ternary form `Q₀`, spin map `SL(2, ℝ) →* SL(3, ℝ)`, `so(Q₀)` maximality, Poincaré-recurrence Borel
 invariance, `ℚ`-rationality descent, primitive frames, polynomial maps, and empirical measures.
 
@@ -67,11 +69,11 @@ noncomputable def slEmbeddedData (n : ℕ) : TauCeti.Lie.EmbeddedLieSubgroupData
 /-- Canonical homeomorphism from `SL(n, ℝ)` onto its closed image `Dynamics.slToGLRange n`. -/
 noncomputable def slToGLRangeHomeomorph (n : ℕ) : SL(n, ℝ) ≃ₜ slToGLRange n where
   toFun g := ⟨g.toGL, ⟨g, rfl⟩⟩
-  invFun u := ⟨u.1.1, by obtain ⟨g, hg⟩ := u.2; simp [← hg]⟩
+  invFun u := ⟨u.val.val, by obtain ⟨g, hg⟩ := u.property; simp [← hg]⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Units.ext rfl)
   continuous_toFun := Matrix.SpecialLinearGroup.continuous_toGL.subtype_mk _
-  continuous_invFun := (Units.continuous_val.comp continuous_subtype_val).subtype_mk _
+  continuous_invFun := (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _
 /-- Embedded charts on `Dynamics.slToGLRange n` inherited from `GL (Fin n) ℝ`. -/
 noncomputable instance instChartedSpaceSlToGLRange (n : ℕ) :
     ChartedSpace (slLieModel n) (slToGLRange n) := (slEmbeddedData n).chartedSpace
@@ -243,21 +245,21 @@ private lemma isClosed_map_toGL {n : ℕ} {L : Subgroup SL(n, ℝ)} (hL : IsClos
       Set (GL (Fin n) ℝ)) := Matrix.SpecialLinearGroup.isClosedEmbedding_toGL.isClosedMap _ hL
 private lemma mem_slSubgroupLieSubalgebra_iff {n : ℕ} {L : Subgroup SL(n, ℝ)}
     (hL : IsClosed (L : Set SL(n, ℝ))) (X : LieAlgebra.SpecialLinear.sl (Fin n) ℝ) :
-    X ∈ slSubgroupLieSubalgebra L ↔ ∀ t : ℝ, (⟨NormedSpace.exp (t • X.1),
-      Matrix.det_exp_eq_one_of_mem_sl (t • X.1)
-        ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.2)⟩ : SL(n, ℝ)) ∈ L := by
-  change (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := Matrix (Fin n) (Fin n) ℝ)).symm X.1 ∈
+    X ∈ slSubgroupLieSubalgebra L ↔ ∀ t : ℝ, (⟨NormedSpace.exp (t • X.val),
+      Matrix.det_exp_eq_one_of_mem_sl (t • X.val)
+        ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.property)⟩ : SL(n, ℝ)) ∈ L := by
+  change (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := Matrix (Fin n) (Fin n) ℝ)).symm X.val ∈
     TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ))
       (L.map Matrix.SpecialLinearGroup.toGL) ↔ _
   rw [TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
     (isClosed_map_toGL hL)]
   refine forall_congr' fun t ↦ ⟨fun ⟨g, hg, hge⟩ ↦ ?_,
-    fun ht ↦ ⟨⟨NormedSpace.exp (t • X.1), Matrix.det_exp_eq_one_of_mem_sl _
-      ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.2)⟩, ht,
+    fun ht ↦ ⟨⟨NormedSpace.exp (t • X.val), Matrix.det_exp_eq_one_of_mem_sl _
+      ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.property)⟩, ht,
       Units.ext (by rw [TauCeti.expUnit_coe]; rfl)⟩⟩
   exact (Subtype.ext (by simpa [TauCeti.expUnit_coe] using (congrArg Units.val hge).symm) :
-    (⟨NormedSpace.exp (t • X.1), Matrix.det_exp_eq_one_of_mem_sl (t • X.1)
-      ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.2)⟩ : SL(n, ℝ)) = g).symm ▸ hg
+    (⟨NormedSpace.exp (t • X.val), Matrix.det_exp_eq_one_of_mem_sl (t • X.val)
+      ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.property)⟩ : SL(n, ℝ)) = g).symm ▸ hg
 private lemma eq_of_slSubgroupLieSubalgebra_eq {n : ℕ} {L₁ L₂ : Subgroup SL(n, ℝ)}
     (hL₁_cl : IsClosed (L₁ : Set SL(n, ℝ))) (hL₁_conn : IsConnected (L₁ : Set SL(n, ℝ)))
     (hL₂_cl : IsClosed (L₂ : Set SL(n, ℝ))) (hL₂_conn : IsConnected (L₂ : Set SL(n, ℝ)))
@@ -309,13 +311,13 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace
 theorem isClosed_sl2UpperHorocycleSubgroup :
     IsClosed (sl2UpperHorocycleSubgroup : Set SL(2, ℝ)) := by
   rw [show (sl2UpperHorocycleSubgroup : Set SL(2, ℝ)) =
-      {g | g.1 0 0 = 1} ∩ ({g | g.1 1 0 = 0} ∩ {g | g.1 1 1 = 1}) by
+      {g | g.val 0 0 = 1} ∩ ({g | g.val 1 0 = 0} ∩ {g | g.val 1 1 = 1}) by
     ext g; simp only [SetLike.mem_coe, mem_sl2UpperHorocycleSubgroup_iff, mem_inter_iff,
       mem_ofPred_eq]
-    refine ⟨by rintro ⟨s, rfl⟩; simp, fun ⟨h00, h10, h11⟩ ↦ ⟨g.1 0 1, ?_⟩⟩
+    refine ⟨by rintro ⟨s, rfl⟩; simp, fun ⟨h00, h10, h11⟩ ↦ ⟨g.val 0 1, ?_⟩⟩
     ext i j; fin_cases i <;> fin_cases j <;> simp [h00, h10, h11]]
-  have hc (i j : Fin 2) : Continuous fun g : SL(2, ℝ) ↦ g.1 i j :=
-    (continuous_apply_apply i j).comp continuous_subtype_val
+  have hc (i j : Fin 2) : Continuous fun g : SL(2, ℝ) ↦ g.val i j :=
+    (continuous_apply_apply i j).comp continuous_subtypeVal
   exact (isClosed_eq (hc 0 0) continuous_const).inter
     ((isClosed_eq (hc 1 0) continuous_const).inter (isClosed_eq (hc 1 1) continuous_const))
 /-- `sl2UpperHorocycleSubgroup` is connected in `SL(2, ℝ)`. -/
@@ -335,56 +337,52 @@ theorem isAdUnipotentOneParamGenerated_sl2UpperHorocycleSubgroup :
     continuous_sl2UpperHorocycleHom fun t ↦ isAdUnipotent_sl_of_isNilpotent_sub_one ⟨2, ?_⟩
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [sl2UpperHorocycleHom_def, Matrix.mul_apply, Fin.sum_univ_two, pow_two]
-private lemma sl_mem_of_trace {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (h : A.trace = 0) :
-    A ∈ LieAlgebra.SpecialLinear.sl (Fin n) ℝ := LieAlgebra.SpecialLinear.mem_sl_iff.mpr h
-/-- Upper nilpotent generator $E = e_{01} \in \mathfrak{sl}(2, \mathbb{R})$. -/
-def sl2UpperNilpotent : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ :=
-  ⟨Matrix.of fun | 0, 1 => 1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
-/-- Diagonal Cartan generator $H = \mathrm{diag}(1, -1) \in \mathfrak{sl}(2, \mathbb{R})$. -/
-def sl2CartanElem : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ :=
-  ⟨Matrix.of fun | 0, 0 => 1 | 1, 1 => -1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
-/-- Lower nilpotent generator $F = e_{10} \in \mathfrak{sl}(2, \mathbb{R})$. -/
-def sl2LowerNilpotent : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ :=
-  ⟨Matrix.of fun | 1, 0 => 1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
 private lemma sl2_eq_linear_comb (Y : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    Y = Y.1 0 1 • sl2UpperNilpotent + Y.1 0 0 • sl2CartanElem + Y.1 1 0 • sl2LowerNilpotent := by
-  have htr : Y.1 0 0 + Y.1 1 1 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_two] using LieAlgebra.SpecialLinear.mem_sl_iff.mp Y.2
-  ext i j; fin_cases i <;> fin_cases j <;>
-    simp [sl2UpperNilpotent, sl2CartanElem, sl2LowerNilpotent]; linarith
-/-- **Lie subalgebra classification in $\mathfrak{sl}_2$** above `sl2UpperNilpotent`. -/
+    Y = Y.val 0 1 • LieAlgebra.SpecialLinear.single (n := Fin 2) (R := ℝ) 0 1 zero_ne_one 1 +
+        Y.val 0 0 • LieAlgebra.SpecialLinear.singleSubSingle (n := Fin 2) (R := ℝ) 0 1 1 +
+        Y.val 1 0 • LieAlgebra.SpecialLinear.single (n := Fin 2) (R := ℝ) 1 0 one_ne_zero 1 := by
+  have htr : Y.val 0 0 + Y.val 1 1 = 0 := by
+    simpa [Matrix.trace, Fin.sum_univ_two] using LieAlgebra.SpecialLinear.mem_sl_iff.mp Y.property
+  ext i j; fin_cases i <;> fin_cases j <;> simp; linarith
+/-- **Lie subalgebra classification in $\mathfrak{sl}_2$** above $E_{01}$. -/
 theorem sl2_lieSubalgebra_classification
     (𝔨 : LieSubalgebra ℝ (LieAlgebra.SpecialLinear.sl (Fin 2) ℝ))
-    (hE : sl2UpperNilpotent ∈ 𝔨) :
-    𝔨.toSubmodule = Submodule.span ℝ {sl2UpperNilpotent} ∨
-      𝔨.toSubmodule = Submodule.span ℝ {sl2CartanElem, sl2UpperNilpotent} ∨ 𝔨 = ⊤ := by
+    (hE : LieAlgebra.SpecialLinear.single (n := Fin 2) (R := ℝ) 0 1 zero_ne_one 1 ∈ 𝔨) :
+    𝔨.toSubmodule = Submodule.span ℝ {LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1} ∨
+      𝔨.toSubmodule = Submodule.span ℝ
+        {LieAlgebra.SpecialLinear.singleSubSingle 0 1 1,
+          LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1} ∨ 𝔨 = ⊤ := by
+  let E : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ :=
+    LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1
+  let H : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ := LieAlgebra.SpecialLinear.singleSubSingle 0 1 1
+  let F : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ :=
+    LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1
   have hsc (c : ℝ) (x : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) (hc : c ≠ 0) (hx : c • x ∈ 𝔨) :
       x ∈ 𝔨 := by have h := 𝔨.smul_mem c⁻¹ hx; rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at h
   have hEY (Y : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-      ⁅sl2UpperNilpotent, Y⁆ = (-2 * Y.1 0 0) • sl2UpperNilpotent + Y.1 1 0 • sl2CartanElem := by
-    have htr : Y.1 0 0 + Y.1 1 1 = 0 := by
-      simpa [Matrix.trace, Fin.sum_univ_two] using LieAlgebra.SpecialLinear.mem_sl_iff.mp Y.2
+      ⁅E, Y⁆ = (-2 * Y.val 0 0) • E + Y.val 1 0 • H := by
+    have htr : Y.val 0 0 + Y.val 1 1 = 0 := by
+      simpa [Matrix.trace, Fin.sum_univ_two] using LieAlgebra.SpecialLinear.mem_sl_iff.mp Y.property
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Ring.lie_def, sl2UpperNilpotent, sl2CartanElem, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [Ring.lie_def, E, H, Matrix.single_apply, Matrix.mul_apply]
     linarith
-  have hHY (Y : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) : ⁅sl2CartanElem, Y⁆ =
-      (2 * Y.1 0 1) • sl2UpperNilpotent + (-2 * Y.1 1 0) • sl2LowerNilpotent := by
+  have hHY (Y : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
+      ⁅H, Y⁆ = (2 * Y.val 0 1) • E + (-2 * Y.val 1 0) • F := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Ring.lie_def, sl2CartanElem, sl2UpperNilpotent, sl2LowerNilpotent,
-        Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  by_cases h10 : ∃ Y ∈ 𝔨, Y.1 1 0 ≠ 0
+      simp [Ring.lie_def, H, E, F, Matrix.single_apply, Matrix.mul_apply] <;> ring
+  by_cases h10 : ∃ Y ∈ 𝔨, Y.val 1 0 ≠ 0
   · right; right; obtain ⟨Y, hY, hY10⟩ := h10
-    have hH : sl2CartanElem ∈ 𝔨 := hsc (Y.1 1 0) _ hY10 (by
-      convert 𝔨.sub_mem (hEY Y ▸ 𝔨.lie_mem hE hY) (𝔨.smul_mem (-2 * Y.1 0 0) hE) using 1; abel)
-    have hF : sl2LowerNilpotent ∈ 𝔨 := hsc (-2 * Y.1 1 0) _ (mul_ne_zero (by norm_num) hY10) (by
-      convert 𝔨.sub_mem (hHY Y ▸ 𝔨.lie_mem hH hY) (𝔨.smul_mem (2 * Y.1 0 1) hE) using 1; abel)
+    have hH : H ∈ 𝔨 := hsc (Y.val 1 0) _ hY10 (by
+      convert 𝔨.sub_mem (hEY Y ▸ 𝔨.lie_mem hE hY) (𝔨.smul_mem (-2 * Y.val 0 0) hE) using 1; abel)
+    have hF : F ∈ 𝔨 := hsc (-2 * Y.val 1 0) _ (mul_ne_zero (by norm_num) hY10) (by
+      convert 𝔨.sub_mem (hHY Y ▸ 𝔨.lie_mem hH hY) (𝔨.smul_mem (2 * Y.val 0 1) hE) using 1; abel)
     refine eq_top_iff.mpr fun Z _ ↦ ?_; rw [sl2_eq_linear_comb Z]
     exact 𝔨.add_mem (𝔨.add_mem (𝔨.smul_mem _ hE) (𝔨.smul_mem _ hH)) (𝔨.smul_mem _ hF)
-  · push Not at h10; by_cases h00 : ∃ Y ∈ 𝔨, Y.1 0 0 ≠ 0
+  · push Not at h10; by_cases h00 : ∃ Y ∈ 𝔨, Y.val 0 0 ≠ 0
     · right; left; obtain ⟨Y, hY, hY00⟩ := h00
       have hY_eq := sl2_eq_linear_comb Y; rw [h10 Y hY, zero_smul, add_zero] at hY_eq
-      have hH : sl2CartanElem ∈ 𝔨 := hsc (Y.1 0 0) _ hY00 (by
-        convert 𝔨.sub_mem (hY_eq ▸ hY) (𝔨.smul_mem (Y.1 0 1) hE) using 1; abel)
+      have hH : H ∈ 𝔨 := hsc (Y.val 0 0) _ hY00 (by
+        convert 𝔨.sub_mem (hY_eq ▸ hY) (𝔨.smul_mem (Y.val 0 1) hE) using 1; abel)
       refine le_antisymm (fun Z hZ ↦ ?_)
         (Submodule.span_le.mpr (by rintro _ (rfl | rfl) <;> assumption))
       rw [sl2_eq_linear_comb Z, h10 Z hZ, zero_smul, add_zero]
@@ -394,22 +392,28 @@ theorem sl2_lieSubalgebra_classification
       refine le_antisymm (fun Z hZ ↦ ?_) (Submodule.span_le.mpr (singleton_subset_iff.mpr hE))
       rw [sl2_eq_linear_comb Z, h10 Z hZ, h00 Z hZ, zero_smul, zero_smul, add_zero, add_zero]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_singleton _))
-private lemma exp_smul_sl2UpperNilpotent (t : ℝ) :
-    NormedSpace.exp (t • sl2UpperNilpotent.1) =
+private lemma exp_smul_sl2_upper (t : ℝ) :
+    NormedSpace.exp
+        (t • (LieAlgebra.SpecialLinear.single (n := Fin 2) (R := ℝ) 0 1 zero_ne_one 1).val) =
       (sl2UpperHorocycle t : Matrix (Fin 2) (Fin 2) ℝ) := by
-  have hsq : sl2UpperNilpotent.1 ^ 2 = 0 := by
+  let E := (LieAlgebra.SpecialLinear.single (n := Fin 2) (R := ℝ) 0 1 zero_ne_one 1).val
+  have hsq : E ^ 2 = 0 := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [sl2UpperNilpotent, pow_two, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [E, pow_two, Matrix.mul_apply, Matrix.single_apply]
   rw [NormedSpace.exp_eq_tsum ℝ]; dsimp only
   rw [tsum_eq_sum (s := Finset.range 2) fun k hk ↦ ?_]
   · rw [Finset.sum_range_succ, Finset.sum_range_one]
-    ext i j; fin_cases i <;> fin_cases j <;> simp [sl2UpperNilpotent]
+    ext i j; fin_cases i <;> fin_cases j <;> simp
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt (Finset.mem_range.not.mp hk))
-    rw [smul_pow, pow_add sl2UpperNilpotent.1, hsq, zero_mul, smul_zero, smul_zero]
-private lemma exp_smul_sl2CartanElem (t : ℝ) :
-    NormedSpace.exp (t • sl2CartanElem.1) = (sl2Geodesic t : Matrix (Fin 2) (Fin 2) ℝ) := by
-  have hdiag : t • sl2CartanElem.1 = Matrix.diagonal (fun i : Fin 2 ↦ if i = 0 then t else -t) := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [sl2CartanElem]
+    rw [smul_pow, pow_add E, hsq, zero_mul, smul_zero, smul_zero]
+private lemma exp_smul_sl2_cartan (t : ℝ) :
+    NormedSpace.exp
+        (t • (LieAlgebra.SpecialLinear.singleSubSingle (n := Fin 2) (R := ℝ) 0 1 1).val) =
+      (sl2Geodesic t : Matrix (Fin 2) (Fin 2) ℝ) := by
+  have hdiag :
+      t • (LieAlgebra.SpecialLinear.singleSubSingle (n := Fin 2) (R := ℝ) 0 1 1).val =
+        Matrix.diagonal (fun i : Fin 2 ↦ if i = 0 then t else -t) := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp
   refine (congrArg NormedSpace.exp hdiag).trans ((Matrix.exp_diagonal _).trans ?_)
   ext i j; fin_cases i <;> fin_cases j <;> simp [Pi.exp_def, Real.exp_eq_exp_ℝ]
 private lemma hasDerivAt_exp_smul_entry {n : ℕ} (X : Matrix (Fin n) (Fin n) ℝ) (i j : Fin n) :
@@ -419,16 +423,16 @@ private lemma hasDerivAt_exp_smul_entry {n : ℕ} (X : Matrix (Fin n) (Fin n) �
       simpa [one_mul, zero_smul, NormedSpace.exp_zero] using hasDerivAt_exp_smul_const (𝕂 := ℝ) X 0)
 private lemma slSubgroupLieSubalgebra_sl2UpperHorocycle :
     (slSubgroupLieSubalgebra sl2UpperHorocycleSubgroup).toSubmodule =
-      Submodule.span ℝ {sl2UpperNilpotent} := by
+      Submodule.span ℝ {LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1} := by
   refine le_antisymm (fun Y hY ↦ ?_) (Submodule.span_le.mpr (singleton_subset_iff.mpr
     ((mem_slSubgroupLieSubalgebra_iff isClosed_sl2UpperHorocycleSubgroup _).mpr fun t ↦
-      mem_sl2UpperHorocycleSubgroup_iff.mpr ⟨t, Subtype.ext (exp_smul_sl2UpperNilpotent t).symm⟩)))
+      mem_sl2UpperHorocycleSubgroup_iff.mpr ⟨t, Subtype.ext (exp_smul_sl2_upper t).symm⟩)))
   have hmem := (mem_slSubgroupLieSubalgebra_iff isClosed_sl2UpperHorocycleSubgroup Y).mp hY
-  have h00 : Y.1 0 0 = 0 := (hasDerivAt_exp_smul_entry Y.1 0 0).unique
+  have h00 : Y.val 0 0 = 0 := (hasDerivAt_exp_smul_entry Y.val 0 0).unique
     ((hasDerivAt_const 0 (1 : ℝ)).congr_of_eventuallyEq (Eventually.of_forall fun t ↦ by
       obtain ⟨s, hs⟩ := mem_sl2UpperHorocycleSubgroup_iff.mp (hmem t)
       simpa using (congrFun (congrFun (congrArg Subtype.val hs) 0) 0).symm))
-  have h10 : Y.1 1 0 = 0 := (hasDerivAt_exp_smul_entry Y.1 1 0).unique
+  have h10 : Y.val 1 0 = 0 := (hasDerivAt_exp_smul_entry Y.val 1 0).unique
     ((hasDerivAt_const 0 (0 : ℝ)).congr_of_eventuallyEq (Eventually.of_forall fun t ↦ by
       obtain ⟨s, hs⟩ := mem_sl2UpperHorocycleSubgroup_iff.mp (hmem t)
       simpa using (congrFun (congrFun (congrArg Subtype.val hs) 1) 0).symm))
@@ -436,9 +440,11 @@ private lemma slSubgroupLieSubalgebra_sl2UpperHorocycle :
   exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_singleton _))
 private lemma slSubgroupLieSubalgebra_upperParabolic :
     (slSubgroupLieSubalgebra upperParabolicSubgroup).toSubmodule =
-      Submodule.span ℝ {sl2CartanElem, sl2UpperNilpotent} := by
+      Submodule.span ℝ
+        {LieAlgebra.SpecialLinear.singleSubSingle 0 1 1,
+          LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1} := by
   refine le_antisymm (fun Y hY ↦ ?_) (Submodule.span_le.mpr ?_)
-  · have h10 : Y.1 1 0 = 0 := (hasDerivAt_exp_smul_entry Y.1 1 0).unique
+  · have h10 : Y.val 1 0 = 0 := (hasDerivAt_exp_smul_entry Y.val 1 0).unique
       ((hasDerivAt_const 0 (0 : ℝ)).congr_of_eventuallyEq (Eventually.of_forall fun t ↦
         (mem_upperParabolicSubgroup_iff.mp
           ((mem_slSubgroupLieSubalgebra_iff isClosed_upperParabolicSubgroup Y).mp hY t)).1))
@@ -448,18 +454,19 @@ private lemma slSubgroupLieSubalgebra_upperParabolic :
   · rintro _ (rfl | rfl)
     · exact (mem_slSubgroupLieSubalgebra_iff isClosed_upperParabolicSubgroup _).mpr fun t ↦ by
         refine (congrArg (· ∈ _) ?_).mpr (sl2Geodesic_mem_upperParabolicSubgroup t)
-        apply Subtype.ext; exact exp_smul_sl2CartanElem t
+        apply Subtype.ext; exact exp_smul_sl2_cartan t
     · exact (mem_slSubgroupLieSubalgebra_iff isClosed_upperParabolicSubgroup _).mpr fun t ↦ by
         refine (congrArg (· ∈ _) ?_).mpr (sl2UpperHorocycle_mem_upperParabolicSubgroup t)
-        apply Subtype.ext; exact exp_smul_sl2UpperNilpotent t
+        apply Subtype.ext; exact exp_smul_sl2_upper t
 /-- **Closed connected subgroup classification in `SL(2, ℝ)`** above `sl2UpperHorocycleSubgroup`. -/
 theorem eq_sl2UpperHorocycle_or_upperParabolic_or_top_of_le {L : Subgroup SL(2, ℝ)}
     (hL_cl : IsClosed (L : Set SL(2, ℝ))) (hL_conn : IsConnected (L : Set SL(2, ℝ)))
     (hU : sl2UpperHorocycleSubgroup ≤ L) :
     L = sl2UpperHorocycleSubgroup ∨ L = upperParabolicSubgroup ∨ L = ⊤ := by
-  have hE : sl2UpperNilpotent ∈ slSubgroupLieSubalgebra L :=
+  have hE : LieAlgebra.SpecialLinear.single (n := Fin 2) (R := ℝ) 0 1 zero_ne_one 1 ∈
+      slSubgroupLieSubalgebra L :=
     (mem_slSubgroupLieSubalgebra_iff hL_cl _).mpr fun t ↦ hU (mem_sl2UpperHorocycleSubgroup_iff.mpr
-      ⟨t, Subtype.ext (exp_smul_sl2UpperNilpotent t).symm⟩)
+      ⟨t, Subtype.ext (exp_smul_sl2_upper t).symm⟩)
   rcases sl2_lieSubalgebra_classification (slSubgroupLieSubalgebra L) hE with h1 | h2 | h3
   · exact Or.inl (eq_of_slSubgroupLieSubalgebra_eq hL_cl hL_conn isClosed_sl2UpperHorocycleSubgroup
       isConnected_sl2UpperHorocycleSubgroup (LieSubalgebra.toSubmodule_injective
@@ -502,7 +509,7 @@ theorem splitFormQ0_def (y : Fin 3 → ℝ) : splitFormQ0 y = 2 * y 0 * y 2 + y 
 theorem exists_sl3_scale_splitFormQ0 (Q : QuadraticForm ℝ (Fin 3 → ℝ))
     (hnondeg : (QuadraticMap.associated (R := ℝ) Q).SeparatingLeft)
     (hpos : ∃ u : Fin 3 → ℝ, 0 < Q u) (hneg : ∃ v : Fin 3 → ℝ, Q v < 0) :
-    ∃ (c : ℝ) (g : SL(3, ℝ)), c ≠ 0 ∧ ∀ v : Fin 3 → ℝ, Q v = c * splitFormQ0 (g.1.mulVec v) := by
+    ∃ (c : ℝ) (g : SL(3, ℝ)), c ≠ 0 ∧ ∀ v : Fin 3 → ℝ, Q v = c * splitFormQ0 (g.val.mulVec v) := by
   obtain ⟨w, hw_pm, ⟨e⟩⟩ := Q.equivalent_one_neg_one_weighted_sum_squared hnondeg
   let f3 : Fin 3 ≃ Fin (Module.finrank ℝ (Fin 3 → ℝ)) := finCongr (Module.finrank_fin_fun ℝ).symm
   let w3 : Fin 3 → ℝ := fun i ↦ w (f3 i)
@@ -553,7 +560,7 @@ theorem exists_sl3_scale_splitFormQ0 (Q : QuadraticForm ℝ (Fin 3 → ℝ))
         sgn * L₁ v 1 ^ 2 * hσ.2.1 + sgn * L₁ v 2 ^ 2 * hσ.2.2
     dsimp only [M₁]; rw [hQ_L₁, ← Matrix.mulVec_mulVec,
       show (LinearMap.toMatrix' L₁.toLinearMap).mulVec v = L₁ v by
-        rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']; rfl, splitFormQ0_apply]
+        rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']; rfl, splitFormQ0_apply]
     simp only [Cmat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Fin.isValue, Matrix.of_apply]
     linear_combination sgn * (2 * ((L₁ v 0) ^ 2 - (L₁ v 2) ^ 2)) * (-hsq2)
   let M₂ : Matrix (Fin 3) (Fin 3) ℝ := if 0 < M₁.det then M₁ else -M₁
@@ -597,27 +604,27 @@ theorem det_sl2SpinMatrix (A : Matrix (Fin 2) (Fin 2) ℝ) : (sl2SpinMatrix A).d
   simp only [sl2SpinMatrix, Matrix.of_apply, Fin.isValue]; ring
 /-- Symmetric-square spin homomorphism $\mathrm{SL}_2(\mathbb{R}) \to \mathrm{SL}_3(\mathbb{R})$. -/
 noncomputable def sl2SpinHom : SL(2, ℝ) →* SL(3, ℝ) where
-  toFun g := ⟨sl2SpinMatrix g.1, by rw [det_sl2SpinMatrix, g.2, one_pow]⟩
+  toFun g := ⟨sl2SpinMatrix g.val, by rw [det_sl2SpinMatrix, g.property, one_pow]⟩
   map_one' := Subtype.ext sl2SpinMatrix_one
-  map_mul' g₁ g₂ := Subtype.ext (sl2SpinMatrix_mul g₁.1 g₂.1)
+  map_mul' g₁ g₂ := Subtype.ext (sl2SpinMatrix_mul g₁.val g₂.val)
 /-- Definitional unfolding of `Dynamics.sl2SpinHom`. -/
 theorem sl2SpinHom_def (g : SL(2, ℝ)) :
-    (sl2SpinHom g : Matrix (Fin 3) (Fin 3) ℝ) = sl2SpinMatrix g.1 := by rfl
+    (sl2SpinHom g : Matrix (Fin 3) (Fin 3) ℝ) = sl2SpinMatrix g.val := by rfl
 /-- Continuity of `Dynamics.sl2SpinHom`. -/
 theorem continuous_sl2SpinHom : Continuous sl2SpinHom := by
   refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
-  have hc (a b : Fin 2) : Continuous fun g : SL(2, ℝ) ↦ g.1 a b :=
-    (continuous_apply_apply a b).comp continuous_subtype_val
+  have hc (a b : Fin 2) : Continuous fun g : SL(2, ℝ) ↦ g.val a b :=
+    (continuous_apply_apply a b).comp continuous_subtypeVal
   fin_cases i <;> fin_cases j <;> dsimp [sl2SpinHom, sl2SpinMatrix] <;> fun_prop
 /-- The kernel of `Dynamics.sl2SpinHom` is $\{\pm I_2\}$. -/
 theorem mem_ker_sl2SpinHom_iff {A : SL(2, ℝ)} : A ∈ sl2SpinHom.ker ↔ A = 1 ∨ A = -1 := by
   rw [MonoidHom.mem_ker]; refine ⟨fun h ↦ ?_, ?_⟩
-  · have hm : sl2SpinMatrix A.1 = 1 := congrArg Subtype.val h
-    have h00 : A.1 0 0 ^ 2 = 1 := by simpa [sl2SpinMatrix] using congrFun (congrFun hm 0) 0
-    have h01 : A.1 0 1 = 0 := by simpa [sl2SpinMatrix] using congrFun (congrFun hm 0) 2
-    have h10 : A.1 1 0 = 0 := by simpa [sl2SpinMatrix] using congrFun (congrFun hm 2) 0
-    have hdet : A.1 0 0 * A.1 1 1 = 1 := by
-      have hd := A.2; rw [Matrix.det_fin_two, h01, h10] at hd; linarith
+  · have hm : sl2SpinMatrix A.val = 1 := congrArg Subtype.val h
+    have h00 : A.val 0 0 ^ 2 = 1 := by simpa [sl2SpinMatrix] using congrFun (congrFun hm 0) 0
+    have h01 : A.val 0 1 = 0 := by simpa [sl2SpinMatrix] using congrFun (congrFun hm 0) 2
+    have h10 : A.val 1 0 = 0 := by simpa [sl2SpinMatrix] using congrFun (congrFun hm 2) 0
+    have hdet : A.val 0 0 * A.val 1 1 = 1 := by
+      have hd := A.property; rw [Matrix.det_fin_two, h01, h10] at hd; linarith
     rcases sq_eq_one_iff.mp h00 with ha | ha <;> [left; right] <;>
       (ext i j; fin_cases i <;> fin_cases j <;> simp [ha, h01, h10]; nlinarith)
   · rintro (rfl | rfl); · exact map_one sl2SpinHom
@@ -627,7 +634,7 @@ theorem mem_ker_sl2SpinHom_iff {A : SL(2, ℝ)} : A ∈ sl2SpinHom.ker ↔ A = 1
 theorem transpose_sl2SpinHom_mul_splitFormQ0Matrix (A : SL(2, ℝ)) :
     (sl2SpinHom A : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * splitFormQ0Matrix *
       (sl2SpinHom A : Matrix (Fin 3) (Fin 3) ℝ) = splitFormQ0Matrix := by
-  let M := A.1; have hdet : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 1 := Matrix.det_fin_two M ▸ A.2
+  let M := A.val; have hdet : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 1 := Matrix.det_fin_two M ▸ A.property
   change (sl2SpinMatrix M)ᵀ * splitFormQ0Matrix * sl2SpinMatrix M = splitFormQ0Matrix
   ext i j; fin_cases i <;> fin_cases j <;>
     (simp only [sl2SpinMatrix, splitFormQ0Matrix, Matrix.transpose_apply, Matrix.mul_apply,
@@ -648,7 +655,7 @@ theorem soSplitConnectedSubgroup_def : soSplitConnectedSubgroup = sl2SpinHom.ran
 /-- Every element of `Dynamics.soSplitConnectedSubgroup` preserves `Dynamics.splitFormQ0`. -/
 theorem splitFormQ0_mulVec_of_mem_soSplitConnectedSubgroup {h : SL(3, ℝ)}
     (hh : h ∈ soSplitConnectedSubgroup) (v : Fin 3 → ℝ) :
-    splitFormQ0 (h.1.mulVec v) = splitFormQ0 v := by
+    splitFormQ0 (h.val.mulVec v) = splitFormQ0 v := by
   obtain ⟨A, rfl⟩ := hh; exact splitFormQ0_mulVec_sl2SpinHom A v
 /-- `Dynamics.soSplitConnectedSubgroup` is connected in `SL(3, ℝ)`. -/
 theorem isConnected_soSplitConnectedSubgroup :
@@ -667,24 +674,24 @@ theorem isClosed_soSplitConnectedSubgroup : IsClosed (soSplitConnectedSubgroup :
       (𝓝 ((hlim : Matrix (Fin 3) (Fin 3) ℝ) i j)) :=
     ((continuous_apply_apply i j).comp hind3.continuous).tendsto hlim |>.comp hconv
   let trS (M : Matrix (Fin 3) (Fin 3) ℝ) : ℝ := M 0 0 - 2 * M 0 2 - M 2 0 / 2 + M 2 2
-  let B : ℝ := |trS hlim.1| + 1
+  let B : ℝ := |trS hlim.val| + 1
   obtain ⟨N, hN⟩ := eventually_atTop.mp <|
     ((((hentry 0 0).sub ((hentry 0 2).const_mul 2)).sub ((hentry 2 0).div_const 2)).add
       (hentry 2 2)).eventually <| gt_mem_nhds (by
-        have := le_abs_self (trS hlim.1); dsimp only [B, trS] at this ⊢; linarith : _ < B)
-  have hmemB (k : ℕ) : (fun i j ↦ (A (k + N)).1 i j) ∈
+        have := le_abs_self (trS hlim.val); dsimp only [B, trS] at this ⊢; linarith : _ < B)
+  have hmemB (k : ℕ) : (fun i j ↦ (A (k + N)).val i j) ∈
       Metric.closedBall (0 : Fin 2 → Fin 2 → ℝ) (Real.sqrt B) := by
     rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg B)]
     intro i; rw [pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg B)]; intro j
-    have htot : trS (seq (k + N)).1 ≤ B := (hN (k + N) (Nat.le_add_left N k)).le
-    rw [← show (A (k + N)).1 0 0 ^ 2 + (A (k + N)).1 0 1 ^ 2 + (A (k + N)).1 1 0 ^ 2 +
-      (A (k + N)).1 1 1 ^ 2 = trS (seq (k + N)).1 by
+    have htot : trS (seq (k + N)).val ≤ B := (hN (k + N) (Nat.le_add_left N k)).le
+    rw [← show (A (k + N)).val 0 0 ^ 2 + (A (k + N)).val 0 1 ^ 2 + (A (k + N)).val 1 0 ^ 2 +
+      (A (k + N)).val 1 1 ^ 2 = trS (seq (k + N)).val by
         rw [← hA (k + N)]; simp only [trS, sl2SpinHom_def, sl2SpinMatrix, Fin.isValue,
           Matrix.of_apply]; ring] at htot
     refine (Real.norm_eq_abs _).symm ▸ Real.abs_le_sqrt ?_
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue] <;>
-      nlinarith [sq_nonneg ((A (k + N)).1 0 0), sq_nonneg ((A (k + N)).1 0 1),
-        sq_nonneg ((A (k + N)).1 1 0), sq_nonneg ((A (k + N)).1 1 1)]
+      nlinarith [sq_nonneg ((A (k + N)).val 0 0), sq_nonneg ((A (k + N)).val 0 1),
+        sq_nonneg ((A (k + N)).val 1 0), sq_nonneg ((A (k + N)).val 1 1)]
   obtain ⟨F₀, _, φ, hφ_mono, hφ_fn⟩ :=
     (ProperSpace.isCompact_closedBall (0 : Fin 2 → Fin 2 → ℝ) (Real.sqrt B)).isSeqCompact hmemB
   have hφ_lim : Tendsto (fun k ↦ (A (φ k + N) : Matrix (Fin 2) (Fin 2) ℝ)) atTop
@@ -692,7 +699,7 @@ theorem isClosed_soSplitConnectedSubgroup : IsClosed (soSplitConnectedSubgroup :
     tendsto_pi_nhds.mp (tendsto_pi_nhds.mp hφ_fn i) j
   let A₀ : SL(2, ℝ) := ⟨Matrix.of F₀, tendsto_nhds_unique
     ((Continuous.matrix_det continuous_id).tendsto _ |>.comp hφ_lim)
-    (tendsto_const_nhds.congr fun k ↦ ((A (φ k + N)).2).symm)⟩
+    (tendsto_const_nhds.congr fun k ↦ ((A (φ k + N)).property).symm)⟩
   exact ⟨A₀, tendsto_nhds_unique (((continuous_sl2SpinHom.tendsto A₀).comp
     (hind2.tendsto_nhds_iff.mpr hφ_lim)).congr fun k ↦ hA (φ k + N))
     (hconv.comp (hφ_mono.add_const N).tendsto_atTop)⟩
@@ -728,88 +735,86 @@ theorem isAdUnipotentOneParamGenerated_soSplitConnectedSubgroup :
         <;> simp [φLow, sl2LowHom, sl2SpinHom_def, sl2SpinMatrix, pow_succ,
           Matrix.mul_apply, Fin.sum_univ_three]⟩,
       by rintro _ ⟨t, rfl⟩; exact ⟨_, rfl⟩, ⟨Multiplicative.ofAdd s, by simp [φLow, sl2LowHom]⟩⟩
-/-- Cartan generator $K_0 = \mathrm{diag}(1, 0, -1) \in \mathfrak{so}(Q_0)$. -/
-def soSplitCartan : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ :=
-  ⟨Matrix.of fun | 0, 0 => 1 | 2, 2 => -1 | _, _ => 0,
-    sl_mem_of_trace (by simp [Matrix.trace, Fin.sum_univ_three])⟩
 /-- Upper nilpotent generator $E_+ = e_{01} - e_{12} \in \mathfrak{so}(Q_0)$. -/
-def soSplitUpper : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ :=
-  ⟨Matrix.of fun | 0, 1 => 1 | 1, 2 => -1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
+@[expose] def soSplitUpper : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ :=
+  ⟨Matrix.of fun | 0, 1 => 1 | 1, 2 => -1 | _, _ => 0,
+    LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace])⟩
 /-- Lower nilpotent generator $E_- = e_{10} - e_{21} \in \mathfrak{so}(Q_0)$. -/
-def soSplitLower : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ :=
-  ⟨Matrix.of fun | 1, 0 => 1 | 2, 1 => -1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
+@[expose] def soSplitLower : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ :=
+  ⟨Matrix.of fun | 1, 0 => 1 | 2, 1 => -1 | _, _ => 0,
+    LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace])⟩
 /-- The orthogonal Lie subalgebra $\mathfrak{so}(Q_0) \le \mathfrak{sl}(3, \mathbb{R})$. -/
-def soSplitLieSubalgebra : LieSubalgebra ℝ (LieAlgebra.SpecialLinear.sl (Fin 3) ℝ) where
-  carrier := {X | X.1ᵀ * splitFormQ0Matrix + splitFormQ0Matrix * X.1 = 0}
-  zero_mem' := by simp
-  add_mem' {X Y} hX hY := by
-    change (X.1 + Y.1)ᵀ * splitFormQ0Matrix + splitFormQ0Matrix * (X.1 + Y.1) = 0
-    rw [Matrix.transpose_add, add_mul, mul_add, add_add_add_comm, hX, hY, add_zero]
-  smul_mem' c {X} hX := by
-    change (c • X.1)ᵀ * splitFormQ0Matrix + splitFormQ0Matrix * (c • X.1) = 0
-    rw [Matrix.transpose_smul, smul_mul_assoc, mul_smul_comm, ← smul_add, hX, smul_zero]
-  lie_mem' {X Y} hX hY := by
-    have hX' := eq_neg_of_add_eq_zero_left hX; have hY' := eq_neg_of_add_eq_zero_left hY
-    change (X.1 * Y.1 - Y.1 * X.1)ᵀ * splitFormQ0Matrix +
-      splitFormQ0Matrix * (X.1 * Y.1 - Y.1 * X.1) = 0
-    rw [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_mul, sub_mul, mul_sub,
-      Matrix.mul_assoc, hX', Matrix.mul_assoc, hY', mul_neg, mul_neg, ← Matrix.mul_assoc,
-      ← Matrix.mul_assoc, hY', hX', neg_mul, neg_mul, neg_neg, neg_neg,
-      Matrix.mul_assoc, Matrix.mul_assoc]; abel
+def soSplitLieSubalgebra : LieSubalgebra ℝ (LieAlgebra.SpecialLinear.sl (Fin 3) ℝ) :=
+  (skewAdjointMatricesLieSubalgebra splitFormQ0Matrix).comap
+    (LieAlgebra.SpecialLinear.sl (Fin 3) ℝ).incl
 @[simp, grind =] theorem mem_soSplitLieSubalgebra_iff {X : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ} :
-    X ∈ soSplitLieSubalgebra ↔ X.1ᵀ * splitFormQ0Matrix + splitFormQ0Matrix * X.1 = 0 := Iff.rfl
+    X ∈ soSplitLieSubalgebra ↔ X.valᵀ * splitFormQ0Matrix + splitFormQ0Matrix * X.val = 0 := by
+  rw [soSplitLieSubalgebra, LieSubalgebra.mem_comap, mem_skewAdjointMatricesLieSubalgebra,
+    mem_skewAdjointMatricesSubmodule]
+  change X.valᵀ * splitFormQ0Matrix = splitFormQ0Matrix * -X.val ↔ _
+  rw [mul_neg, eq_neg_iff_add_eq_zero]
 private def soSplitSymBasis : Fin 5 → LieAlgebra.SpecialLinear.sl (Fin 3) ℝ
-  | 0 => ⟨Matrix.of fun | 0, 2 => 1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
+  | 0 => ⟨Matrix.of fun | 0, 2 => 1 | _, _ => 0,
+      LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace])⟩
   | 1 => ⟨Matrix.of fun | 0, 1 => 1 | 1, 2 => 1 | _, _ => 0,
-      sl_mem_of_trace (by simp [Matrix.trace])⟩
+      LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace])⟩
   | 2 => ⟨Matrix.of fun | 0, 0 => 1 | 1, 1 => -2 | 2, 2 => 1 | _, _ => 0,
-      sl_mem_of_trace (by simp [Matrix.trace, Fin.sum_univ_three]; norm_num)⟩
+      LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by
+        simp [Matrix.trace, Fin.sum_univ_three]; norm_num)⟩
   | 3 => ⟨Matrix.of fun | 1, 0 => 1 | 2, 1 => 1 | _, _ => 0,
-      sl_mem_of_trace (by simp [Matrix.trace])⟩
-  | 4 => ⟨Matrix.of fun | 2, 0 => 1 | _, _ => 0, sl_mem_of_trace (by simp [Matrix.trace])⟩
+      LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace])⟩
+  | 4 => ⟨Matrix.of fun | 2, 0 => 1 | _, _ => 0,
+      LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace])⟩
 private lemma sl3_eq_linear_comb (Z : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ) :
-    Z = ((Z.1 0 0 - Z.1 2 2) / 2) • soSplitCartan + ((Z.1 0 1 - Z.1 1 2) / 2) • soSplitUpper +
-        ((Z.1 1 0 - Z.1 2 1) / 2) • soSplitLower +
-        (Z.1 0 2 • soSplitSymBasis 0 + ((Z.1 0 1 + Z.1 1 2) / 2) • soSplitSymBasis 1 +
-          (-Z.1 1 1 / 2) • soSplitSymBasis 2 +
-          ((Z.1 1 0 + Z.1 2 1) / 2) • soSplitSymBasis 3 + Z.1 2 0 • soSplitSymBasis 4) := by
-  have htr : Z.1 0 0 + Z.1 1 1 + Z.1 2 2 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_three] using LieAlgebra.SpecialLinear.mem_sl_iff.mp Z.2
+    Z = ((Z.val 0 0 - Z.val 2 2) / 2) •
+          LieAlgebra.SpecialLinear.singleSubSingle (n := Fin 3) (R := ℝ) 0 2 1 +
+        ((Z.val 0 1 - Z.val 1 2) / 2) • soSplitUpper +
+        ((Z.val 1 0 - Z.val 2 1) / 2) • soSplitLower +
+        (Z.val 0 2 • soSplitSymBasis 0 + ((Z.val 0 1 + Z.val 1 2) / 2) • soSplitSymBasis 1 +
+          (-Z.val 1 1 / 2) • soSplitSymBasis 2 +
+          ((Z.val 1 0 + Z.val 2 1) / 2) • soSplitSymBasis 3 + Z.val 2 0 • soSplitSymBasis 4) := by
+  have htr : Z.val 0 0 + Z.val 1 1 + Z.val 2 2 = 0 := by
+    simpa [Matrix.trace, Fin.sum_univ_three] using LieAlgebra.SpecialLinear.mem_sl_iff.mp Z.property
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [soSplitCartan, soSplitUpper, soSplitLower, soSplitSymBasis] <;> linarith
+    simp [soSplitUpper, soSplitLower, soSplitSymBasis] <;> linarith
 private lemma soSplitLieSubalgebra_toSubmodule_eq_span :
     soSplitLieSubalgebra.toSubmodule =
-      Submodule.span ℝ {soSplitCartan, soSplitUpper, soSplitLower} := by
+      Submodule.span ℝ
+        {LieAlgebra.SpecialLinear.singleSubSingle 0 2 1, soSplitUpper, soSplitLower} := by
   refine le_antisymm (fun Z hZ ↦ ?_) (Submodule.span_le.mpr ?_)
   · have he (i j : Fin 3) := congrFun (congrFun (mem_soSplitLieSubalgebra_iff.mp hZ) i) j
     have h22 := he 2 2; have h00 := he 0 0; have h11 := he 1 1
     have h12 := he 1 2; have h01 := he 0 1
     simp [splitFormQ0Matrix, Matrix.mul_apply, Fin.sum_univ_three] at h22 h00 h11 h12 h01
-    have h02 : Z.1 0 2 = 0 := (by linarith); have h20 : Z.1 2 0 = 0 := (by linarith)
-    have h11' : Z.1 1 1 = 0 := (by linarith); have h01' : Z.1 0 1 + Z.1 1 2 = 0 := (by linarith)
-    have h10' : Z.1 1 0 + Z.1 2 1 = 0 := by linarith
+    have h02 : Z.val 0 2 = 0 := (by linarith); have h20 : Z.val 2 0 = 0 := (by linarith)
+    have h11' : Z.val 1 1 = 0 := (by linarith); have h01' : Z.val 0 1 + Z.val 1 2 = 0 :=
+        (by linarith)
+    have h10' : Z.val 1 0 + Z.val 2 1 = 0 := by linarith
     rw [sl3_eq_linear_comb Z, h02, h01', h11', h10', h20]
     simp only [zero_div, neg_zero, zero_smul, add_zero]
-    have hs (x) (hx : x ∈ ({soSplitCartan, soSplitUpper, soSplitLower} : Set _)) (c : ℝ) :=
+    have hs (x) (hx : x ∈ ({LieAlgebra.SpecialLinear.singleSubSingle 0 2 1,
+        soSplitUpper, soSplitLower} : Set _)) (c : ℝ) :=
       Submodule.smul_mem _ c (Submodule.subset_span hx)
     exact add_mem (add_mem (hs _ (by simp) _) (hs _ (by simp) _)) (hs _ (by simp) _)
   · rintro _ (rfl | rfl | rfl) <;>
       (change _ ∈ soSplitLieSubalgebra; rw [mem_soSplitLieSubalgebra_iff]
        ext i j; fin_cases i <;> fin_cases j <;>
-         simp [soSplitCartan, soSplitUpper, soSplitLower, splitFormQ0Matrix, Function.swap,
+         simp [Matrix.single_apply, soSplitUpper, soSplitLower, splitFormQ0Matrix, Function.swap,
            Matrix.mul_apply, Fin.sum_univ_three])
 /-- **Lie maximality of $\mathfrak{so}(Q_0)$ in $\mathfrak{sl}(3, \mathbb{R})$** via the 5D
 irreducible spin-2 weight-space decomposition. -/
 theorem soSplit_lieSubalgebra_maximal
     (𝔨 : LieSubalgebra ℝ (LieAlgebra.SpecialLinear.sl (Fin 3) ℝ))
     (hle : soSplitLieSubalgebra ≤ 𝔨) : 𝔨 = soSplitLieSubalgebra ∨ 𝔨 = ⊤ := by
+  let K0 : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ :=
+    LieAlgebra.SpecialLinear.singleSubSingle 0 2 1
   have hsc (c : ℝ) (x : LieAlgebra.SpecialLinear.sl (Fin 3) ℝ) (hc : c ≠ 0) (hx : c • x ∈ 𝔨) :
       x ∈ 𝔨 := by have h := 𝔨.smul_mem c⁻¹ hx; rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at h
-  have hmem_so {x} (hx : x ∈ ({soSplitCartan, soSplitUpper, soSplitLower} : Set _)) :
+  have hmem_so {x} (hx : x ∈ ({K0, soSplitUpper, soSplitLower} : Set _)) :
       x ∈ soSplitLieSubalgebra :=
     (LieSubalgebra.mem_toSubmodule _).mp (soSplitLieSubalgebra_toSubmodule_eq_span ▸
       Submodule.subset_span hx)
-  have hK : soSplitCartan ∈ 𝔨 := hle (hmem_so (by simp))
+  have hK : K0 ∈ 𝔨 := hle (hmem_so (by simp))
   have hUp : soSplitUpper ∈ 𝔨 := hle (hmem_so (by simp))
   have hLow : soSplitLower ∈ 𝔨 := hle (hmem_so (by simp))
   obtain ⟨hb0, hb1, hb2, hb3, hb4⟩ : ⁅soSplitUpper, soSplitSymBasis 0⁆ = 0 ∧
@@ -829,20 +834,20 @@ theorem soSplit_lieSubalgebra_maximal
         Fin.sum_univ_three] <;> norm_num)
   by_cases hsub : 𝔨 ≤ soSplitLieSubalgebra
   · exact Or.inl (le_antisymm hsub hle)
-  · right; obtain ⟨Z, hZ, hZnot⟩ := IsConcreteLE.not_le_iff_exists.mp hsub
-    have hH_so : ((Z.1 0 0 - Z.1 2 2) / 2) • soSplitCartan +
-        ((Z.1 0 1 - Z.1 1 2) / 2) • soSplitUpper +
-        ((Z.1 1 0 - Z.1 2 1) / 2) • soSplitLower ∈ soSplitLieSubalgebra :=
+  · right; obtain ⟨Z, hZ, hZnot⟩ := not_le_iff_exists_mem_notMem.mp hsub
+    have hH_so : ((Z.val 0 0 - Z.val 2 2) / 2) • K0 +
+        ((Z.val 0 1 - Z.val 1 2) / 2) • soSplitUpper +
+        ((Z.val 1 0 - Z.val 2 1) / 2) • soSplitLower ∈ soSplitLieSubalgebra :=
       soSplitLieSubalgebra.add_mem (soSplitLieSubalgebra.add_mem
         (soSplitLieSubalgebra.smul_mem _ (hmem_so (by simp)))
         (soSplitLieSubalgebra.smul_mem _ (hmem_so (by simp))))
         (soSplitLieSubalgebra.smul_mem _ (hmem_so (by simp)))
-    set c2 := Z.1 0 2; set c1 := (Z.1 0 1 + Z.1 1 2) / 2; set c0 := -Z.1 1 1 / 2
-    set cm1 := (Z.1 1 0 + Z.1 2 1) / 2; set cm2 := Z.1 2 0
+    set c2 := Z.val 0 2; set c1 := (Z.val 0 1 + Z.val 1 2) / 2; set c0 := -Z.val 1 1 / 2
+    set cm1 := (Z.val 1 0 + Z.val 2 1) / 2; set cm2 := Z.val 2 0
     have hW : c2 • soSplitSymBasis 0 + c1 • soSplitSymBasis 1 + c0 • soSplitSymBasis 2 +
         cm1 • soSplitSymBasis 3 + cm2 • soSplitSymBasis 4 ∈ 𝔨 := by
       rw [sl3_eq_linear_comb Z] at hZ
-      simpa only [add_sub_cancel_left] using 𝔨.sub_mem hZ (hle hH_so)
+      simpa only [K0, add_sub_cancel_left] using 𝔨.sub_mem hZ (hle hH_so)
     have hP0 : soSplitSymBasis 0 ∈ 𝔨 := by
       have hm1 := 𝔨.lie_mem hUp hW; have hm2 := 𝔨.lie_mem hUp hm1
       have hm3 := 𝔨.lie_mem hUp hm2; have hm4 := 𝔨.lie_mem hUp hm3
@@ -886,7 +891,7 @@ private lemma slSubgroupLieSubalgebra_soSplit :
   have hUp : soSplitUpper ∈ slSubgroupLieSubalgebra soSplitConnectedSubgroup :=
     (mem_slSubgroupLieSubalgebra_iff isClosed_soSplitConnectedSubgroup _).mpr fun t ↦
       ⟨sl2UpperHorocycle (-t), Subtype.ext <| by
-        change (sl2SpinHom (sl2UpperHorocycle (-t))).1 = NormedSpace.exp (t • soSplitUpper.1)
+        change (sl2SpinHom (sl2UpperHorocycle (-t))).val = NormedSpace.exp (t • soSplitUpper.val)
         rw [exp_smul_of_cube_eq_zero (by ext i j; fin_cases i <;> fin_cases j <;>
           simp [soSplitUpper, pow_succ, Matrix.mul_apply, Fin.sum_univ_three]) t]
         ext i j; fin_cases i <;> fin_cases j <;>
@@ -895,16 +900,19 @@ private lemma slSubgroupLieSubalgebra_soSplit :
   have hLow : soSplitLower ∈ slSubgroupLieSubalgebra soSplitConnectedSubgroup :=
     (mem_slSubgroupLieSubalgebra_iff isClosed_soSplitConnectedSubgroup _).mpr fun t ↦
       ⟨sl2LowerHorocycle (-t / 2), Subtype.ext <| by
-        change (sl2SpinHom (sl2LowerHorocycle (-t / 2))).1 = NormedSpace.exp (t • soSplitLower.1)
+        change (sl2SpinHom (sl2LowerHorocycle (-t / 2))).val =
+            NormedSpace.exp (t • soSplitLower.val)
         rw [exp_smul_of_cube_eq_zero (by ext i j; fin_cases i <;> fin_cases j <;>
           simp [soSplitLower, pow_succ, Matrix.mul_apply, Fin.sum_univ_three]) t]
         ext i j; fin_cases i <;> fin_cases j <;>
           simp [sl2SpinHom_def, sl2SpinMatrix, soSplitLower, Matrix.mul_apply,
             Fin.sum_univ_three] <;> ring⟩
-  have hK : soSplitCartan ∈ slSubgroupLieSubalgebra soSplitConnectedSubgroup :=
-    (show ⁅soSplitUpper, soSplitLower⁆ = soSplitCartan by
+  have hK : LieAlgebra.SpecialLinear.singleSubSingle (n := Fin 3) (R := ℝ) 0 2 1 ∈
+      slSubgroupLieSubalgebra soSplitConnectedSubgroup :=
+    (show ⁅soSplitUpper, soSplitLower⁆ =
+        LieAlgebra.SpecialLinear.singleSubSingle (n := Fin 3) (R := ℝ) 0 2 1 by
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [Ring.lie_def, soSplitUpper, soSplitLower, soSplitCartan, Matrix.mul_apply,
+        simp [Ring.lie_def, soSplitUpper, soSplitLower, Matrix.mul_apply,
           Fin.sum_univ_three]) ▸ LieSubalgebra.lie_mem _ hUp hLow
   refine (soSplit_lieSubalgebra_maximal _ fun X hX ↦ ?_).resolve_right fun htop ↦ ?_
   · rw [← LieSubalgebra.mem_toSubmodule, soSplitLieSubalgebra_toSubmodule_eq_span] at hX
@@ -932,13 +940,13 @@ end SplitFormAndSpin
 /-! ### 4. Invariant symmetric matrices, lattice Borel invariance, rationality descent, and forms -/
 section InvariantSymmetricAndRationalDescent
 private lemma sl2SpinMatrix_geodesic_mul_apply (t : ℝ) (C : Matrix (Fin 3) (Fin 3) ℝ)
-    (i j : Fin 3) : ((sl2SpinHom (sl2Geodesic t)).1ᵀ * C * (sl2SpinHom (sl2Geodesic t)).1) i j =
+    (i j : Fin 3) : ((sl2SpinHom (sl2Geodesic t)).valᵀ * C * (sl2SpinHom (sl2Geodesic t)).val) i j =
       Real.exp (2 * (2 - (i : ℝ) - (j : ℝ)) * t) * C i j := by
   have hdiag (k : Fin 3) :
-      (sl2SpinHom (sl2Geodesic t)).1 k k = Real.exp (2 * (1 - (k : ℝ)) * t) := by
+      (sl2SpinHom (sl2Geodesic t)).val k k = Real.exp (2 * (1 - (k : ℝ)) * t) := by
     fin_cases k <;>
-      simp [sl2SpinHom_def, sl2SpinMatrix, ← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-  have hoff (k l : Fin 3) (hkl : k ≠ l) : (sl2SpinHom (sl2Geodesic t)).1 k l = 0 := by
+      simp [sl2SpinHom_def, sl2SpinMatrix, ← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf
+  have hoff (k l : Fin 3) (hkl : k ≠ l) : (sl2SpinHom (sl2Geodesic t)).val k l = 0 := by
     fin_cases k <;> fin_cases l <;> simp_all [sl2SpinHom_def, sl2SpinMatrix]
   simp only [Matrix.mul_apply, Matrix.transpose_apply]
   rw [Finset.sum_eq_single j (fun k _ hkj ↦ by rw [hoff k j hkj, mul_zero]) (by simp),
@@ -946,7 +954,7 @@ private lemma sl2SpinMatrix_geodesic_mul_apply (t : ℝ) (C : Matrix (Fin 3) (Fi
     hdiag i, hdiag j, mul_right_comm, ← Real.exp_add]; congr 2; ring
 /-- **1D uniqueness**: `soSplitConnectedSubgroup`-invariant symmetric matrices lie in `ℝ • S₀`. -/
 theorem eq_smul_splitFormQ0Matrix_of_soSplit_invariant {B : Matrix (Fin 3) (Fin 3) ℝ}
-    (hsymm : B.IsSymm) (hinv : ∀ h ∈ soSplitConnectedSubgroup, h.1ᵀ * B * h.1 = B) :
+    (hsymm : B.IsSymm) (hinv : ∀ h ∈ soSplitConnectedSubgroup, h.valᵀ * B * h.val = B) :
     B = B 1 1 • splitFormQ0Matrix := by
   have h0 (i j : Fin 3) (hij : (i : ℕ) + (j : ℕ) ≠ 2) : B i j = 0 := by
     have h := (sl2SpinMatrix_geodesic_mul_apply 1 B i j).symm.trans
@@ -974,7 +982,7 @@ theorem eq_smul_splitFormQ0Matrix_of_smulInvariantMeasure {Γ : Subgroup SL(2, �
     {B : Matrix (Fin 3) (Fin 3) ℝ} (hsymm : B.IsSymm)
     (hB : ∀ γ ∈ Γ, (sl2SpinHom γ : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * B *
       (sl2SpinHom γ : Matrix (Fin 3) (Fin 3) ℝ) = B) : B = B 1 1 • splitFormQ0Matrix := by
-  let toFn (g : SL(2, ℝ)) : Fin 2 → Fin 2 → ℝ := fun i j ↦ g.1 i j
+  let toFn (g : SL(2, ℝ)) : Fin 2 → Fin 2 → ℝ := fun i j ↦ g.val i j
   have hind : Topology.IsInducing toFn := ⟨rfl⟩
   have _ : SecondCountableTopology SL(2, ℝ) := hind.secondCountableTopology
   let act (g : SL(2, ℝ)) (X : Matrix (Fin 3) (Fin 3) ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
@@ -1031,9 +1039,9 @@ theorem eq_smul_splitFormQ0Matrix_of_smulInvariantMeasure {Γ : Subgroup SL(2, �
     have hlim_of (w : ℕ → SL(2, ℝ)) (hw : ∀ m, w m ∈ W m) :
         Tendsto (fun m ↦ act (w m)⁻¹ M i j) atTop (𝓝 (M i j)) := by
       have hcont : Continuous fun g : SL(2, ℝ) ↦ act g⁻¹ M i j :=
-        (continuous_apply_apply i j).comp (((continuous_subtype_val.comp
+        (continuous_apply_apply i j).comp (((continuous_subtypeVal.comp
           (continuous_sl2SpinHom.comp continuous_inv)).matrix_transpose.mul continuous_const).mul
-          (continuous_subtype_val.comp (continuous_sl2SpinHom.comp continuous_inv)))
+          (continuous_subtypeVal.comp (continuous_sl2SpinHom.comp continuous_inv)))
       exact (by simp [act] : act (1 : SL(2, ℝ))⁻¹ M i j = M i j) ▸
         (hcont.tendsto 1).comp (hw_lim w hw)
     have hentry (m : ℕ) : Real.exp (2 * (2 - (i : ℝ) - (j : ℝ)) * (k m : ℝ)) *
@@ -1041,7 +1049,7 @@ theorem eq_smul_splitFormQ0Matrix_of_smulInvariantMeasure {Γ : Subgroup SL(2, �
       have hmat : act (a ^ k m) (act (w₂ m)⁻¹ M) = act (w₁ m)⁻¹ M := by
         have hM_conj : act (h * (γ m : SL(2, ℝ)) * h⁻¹) M = M := by
           dsimp only [M]; rw [← hact_mul, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
-            hact_mul, show act (γ m : SL(2, ℝ)) B = B from hB _ (γ m).2]
+            hact_mul, show act (γ m : SL(2, ℝ)) B = B from hB _ (γ m).property]
         rw [← hact_mul, show (w₂ m)⁻¹ * a ^ k m =
           (h * (γ m : SL(2, ℝ)) * h⁻¹) * (w₁ m)⁻¹ by rw [← heq m]; group, hact_mul, hM_conj]
       have h1 := congrFun (congrFun hmat i) j
@@ -1194,33 +1202,16 @@ theorem exists_rat_symm_of_real_invariant {M : Matrix (Fin 3) (Fin 3) ℝ}
     refine (map_ne_zero_iff _ (Module.evalEquiv ℚ _).symm.injective).mpr hΨ_ne (Matrix.ext fun i j ↦
       Rat.cast_injective (by simpa using congrFun (congrFun hμ_eq i) j : (N₀ i j : ℝ) = (0 : ℚ)))
   exact ⟨μ⁻¹, N₀, inv_ne_zero hμ_ne, hN₀_symm, by rw [hμ_eq, inv_smul_smul₀ hμ_ne]⟩
-/-- Scalar extension $Q_0 \otimes_{\mathbb{Q}} \mathbb{R}$ of a rational quadratic form. -/
-noncomputable def realifyQuadraticForm {n : ℕ}
-    (Q₀ : QuadraticForm ℚ (Fin n → ℚ)) : QuadraticForm ℝ (Fin n → ℝ) :=
-  (Matrix.toBilin' (Matrix.of fun i j : Fin n ↦
-    (QuadraticMap.associated (R := ℚ) Q₀ (Pi.single i 1) (Pi.single j 1) : ℝ))).toQuadraticMap
-@[simp] theorem realifyQuadraticForm_apply_ratCast {n : ℕ}
-    (Q₀ : QuadraticForm ℚ (Fin n → ℚ)) (z : Fin n → ℚ) :
-    realifyQuadraticForm Q₀ (fun i ↦ (z i : ℝ)) = (Q₀ z : ℝ) := by
-  have hz : z = ∑ i : Fin n, z i • Pi.single i 1 := by
-    ext j; simp [Finset.sum_apply, Pi.single_apply]
-  rw [realifyQuadraticForm, LinearMap.BilinMap.toQuadraticMap_apply, Matrix.toBilin'_apply,
-    (QuadraticMap.associated_eq_self_apply ℚ Q₀ z).symm]; conv_rhs => rw [hz]
-  simp only [Matrix.of_apply, map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
-    smul_eq_mul, Rat.cast_sum, Rat.cast_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-    rw [congrArg Rat.cast (QuadraticMap.associated_isSymm ℚ Q₀ (Pi.single j 1) (Pi.single i 1))]
-    ring
 /-- A real quadratic form $Q$ is **irrational** if it is no scalar multiple of a rational form. -/
 def IsIrrationalQuadraticForm {n : ℕ} (Q : QuadraticForm ℝ (Fin n → ℝ)) : Prop :=
-  ∀ (c : ℝ) (Q₀ : QuadraticForm ℚ (Fin n → ℚ)), Q ≠ c • realifyQuadraticForm Q₀
+  ∀ (c : ℝ) (Q₀ : QuadraticForm ℚ (Fin n → ℚ)), Q ≠ c • Q₀.baseChangeForm ℝ
 /-- Definitional unfolding of `Dynamics.IsIrrationalQuadraticForm`. -/
 theorem isIrrationalQuadraticForm_def {n : ℕ} (Q : QuadraticForm ℝ (Fin n → ℝ)) :
     IsIrrationalQuadraticForm Q =
-      (∀ (c : ℝ) (Q₀ : QuadraticForm ℚ (Fin n → ℚ)), Q ≠ c • realifyQuadraticForm Q₀) := by rfl
+      (∀ (c : ℝ) (Q₀ : QuadraticForm ℚ (Fin n → ℚ)), Q ≠ c • Q₀.baseChangeForm ℝ) := by rfl
 @[simp, grind =] theorem isIrrationalQuadraticForm_iff {n : ℕ} {Q : QuadraticForm ℝ (Fin n → ℝ)} :
     IsIrrationalQuadraticForm Q ↔
-      ∀ (c : ℝ) (Q₀ : QuadraticForm ℚ (Fin n → ℚ)), Q ≠ c • realifyQuadraticForm Q₀ := Iff.rfl
+      ∀ (c : ℝ) (Q₀ : QuadraticForm ℚ (Fin n → ℚ)), Q ≠ c • Q₀.baseChangeForm ℝ := Iff.rfl
 /-- Diagonal ternary indefinite irrational quadratic form $x_0^2 + \sqrt{2} x_1^2 - x_2^2$. -/
 noncomputable def sqrtTwoDiagForm : QuadraticForm ℝ (Fin 3 → ℝ) :=
   (Matrix.toBilin' (Matrix.diagonal
@@ -1233,34 +1224,23 @@ noncomputable def sqrtTwoDiagForm : QuadraticForm ℝ (Fin 3 → ℝ) :=
 theorem isIrrationalQuadraticForm_sqrtTwo : IsIrrationalQuadraticForm sqrtTwoDiagForm := by
   intro c Q₀ h
   have ev (k : Fin 3) := congrArg (fun Q : QuadraticForm ℝ (Fin 3 → ℝ) ↦
-    Q (fun i ↦ ((Pi.single k 1 : Fin 3 → ℚ) i : ℝ))) h
+    Q (algebraMap ℚ ℝ ∘ (Pi.single k 1 : Fin 3 → ℚ))) h
   have h0 := ev 0; have h1 := ev 1
-  simp only [sqrtTwoDiagForm_apply, Pi.single_apply, Fin.isValue, Fin.reduceEq, ↓reduceIte,
-    Rat.cast_one, Rat.cast_zero, one_pow, zero_pow two_ne_zero, mul_zero, mul_one, add_zero,
-    zero_add, sub_zero, smul_apply, smul_eq_mul, realifyQuadraticForm_apply_ratCast] at h0 h1
+  simp only [smul_apply, smul_eq_mul, QuadraticForm.baseChangeForm_algebraMap_comp,
+    sqrtTwoDiagForm_apply, Function.comp_apply, Pi.single_apply, Fin.isValue, Fin.reduceEq,
+    ↓reduceIte, map_one, map_zero, one_pow, zero_pow two_ne_zero, mul_zero, mul_one, add_zero,
+    zero_add, sub_zero, eq_ratCast] at h0 h1
   rw [eq_inv_of_mul_eq_one_left h0.symm] at h1
-  exact irrational_sqrt_two ⟨Q₀ (fun i ↦ if i = 1 then 1 else 0) /
-    Q₀ (fun i ↦ if i = 0 then 1 else 0), by push_cast; rw [div_eq_inv_mul, ← h1]⟩
+  exact irrational_sqrt_two ⟨Q₀ (Pi.single 1 1) / Q₀ (Pi.single 0 1), by
+    push_cast; rw [div_eq_inv_mul, ← h1]⟩
 /-- Negative witness: `Dynamics.splitFormQ0` is rational, so it fails irrationality. -/
 theorem not_isIrrationalQuadraticForm_splitFormQ0 : ¬ IsIrrationalQuadraticForm splitFormQ0 := by
-  let S₀ : Matrix (Fin 3) (Fin 3) ℚ := Matrix.of fun | 0, 2 => 1 | 1, 1 => 1 | 2, 0 => 1 | _, _ => 0
-  let Q₀ : QuadraticForm ℚ (Fin 3 → ℚ) := (Matrix.toBilin' S₀).toQuadraticMap
-  have hassoc (x y : Fin 3 → ℚ) :
-      QuadraticMap.associated (R := ℚ) Q₀ x y = x 0 * y 2 + y 0 * x 2 + x 1 * y 1 := by
-    have hp : Q₀ (x + y) - Q₀ x - Q₀ y = 2 * QuadraticMap.associated (R := ℚ) Q₀ x y := by
-      rw [← QuadraticMap.associated_eq_self_apply ℚ Q₀ (x + y),
-        ← QuadraticMap.associated_eq_self_apply ℚ Q₀ x,
-        ← QuadraticMap.associated_eq_self_apply ℚ Q₀ y]
-      simp only [map_add, LinearMap.add_apply]; rw [QuadraticMap.associated_isSymm ℚ Q₀ y x]; ring
-    have hval : Q₀ (x + y) - Q₀ x - Q₀ y = 2 * (x 0 * y 2 + y 0 * x 2 + x 1 * y 1) := by
-      simp only [Q₀, S₀, LinearMap.BilinMap.toQuadraticMap_apply, Matrix.toBilin'_apply,
-        Pi.add_apply, Fin.sum_univ_three, Fin.isValue, Matrix.of_apply]; ring
-    linarith
+  let Q₀ : QuadraticForm ℚ (Fin 3 → ℚ) :=
+    QuadraticMap.proj 0 2 + QuadraticMap.proj 0 2 + QuadraticMap.proj 1 1
   intro h; refine h 1 Q₀ (QuadraticMap.ext fun x ↦ ?_)
-  simp only [one_smul, splitFormQ0_apply, realifyQuadraticForm,
-    LinearMap.BilinMap.toQuadraticMap_apply, Matrix.toBilin'_apply, Matrix.of_apply, hassoc,
-    Fin.sum_univ_three, Pi.single_apply, Fin.isValue, Fin.reduceEq, ↓reduceIte,
-    zero_ne_one, one_ne_zero]; norm_num; ring
+  simp only [Q₀, one_smul, QuadraticForm.baseChangeForm_add, QuadraticForm.baseChangeForm_proj,
+    add_apply, QuadraticMap.proj_apply, splitFormQ0_apply]
+  ring
 end InvariantSymmetricAndRationalDescent
 
 /-! ### 5. Primitive integer frames, exterior-power norm, polynomial maps, and empirical measures -/
@@ -1374,14 +1354,14 @@ theorem not_isPrimitiveIntFrame_two_single :
   have h0 := congrFun hc 0; simp at h0; omega
 /-- A **polynomial `SL(n, ℝ)` map of degree `≤ d`**: every entry is a polynomial of degree `≤ d`. -/
 def IsPolynomialSLMap {n : ℕ} (d : ℕ) (h : ℝ → SL(n, ℝ)) : Prop :=
-  ∀ i j : Fin n, ∃ P : Polynomial ℝ, P.natDegree ≤ d ∧ ∀ t : ℝ, (h t).1 i j = P.eval t
+  ∀ i j : Fin n, ∃ P : Polynomial ℝ, P.natDegree ≤ d ∧ ∀ t : ℝ, (h t).val i j = P.eval t
 /-- Definitional unfolding of `Dynamics.IsPolynomialSLMap`. -/
 theorem isPolynomialSLMap_def {n : ℕ} (d : ℕ) (h : ℝ → SL(n, ℝ)) : IsPolynomialSLMap d h =
-    (∀ i j : Fin n, ∃ P : Polynomial ℝ, P.natDegree ≤ d ∧ ∀ t : ℝ, (h t).1 i j = P.eval t) := by
+    (∀ i j : Fin n, ∃ P : Polynomial ℝ, P.natDegree ≤ d ∧ ∀ t : ℝ, (h t).val i j = P.eval t) := by
   rfl
 @[simp, grind =] theorem isPolynomialSLMap_iff {n d : ℕ} {h : ℝ → SL(n, ℝ)} :
     IsPolynomialSLMap d h ↔ ∀ i j : Fin n, ∃ P : Polynomial ℝ, P.natDegree ≤ d ∧
-      ∀ t : ℝ, (h t).1 i j = P.eval t := Iff.rfl
+      ∀ t : ℝ, (h t).val i j = P.eval t := Iff.rfl
 /-- Positive witness: `sl2UpperHorocycle` is a polynomial `SL(2, ℝ)` map of degree at most `1`. -/
 theorem isPolynomialSLMap_sl2UpperHorocycle : IsPolynomialSLMap 1 sl2UpperHorocycle := fun i j ↦ by
   refine ⟨if i = j then 1 else if i = 0 then Polynomial.X else 0, ?_, fun _ ↦ ?_⟩ <;>
@@ -1390,13 +1370,13 @@ theorem isPolynomialSLMap_sl2UpperHorocycle : IsPolynomialSLMap 1 sl2UpperHorocy
 theorem isPolynomialSLMap_exp_nilpotent {n : ℕ} (X : LieAlgebra.SpecialLinear.sl (Fin n) ℝ)
     (hpow : (X : Matrix (Fin n) (Fin n) ℝ) ^ n = 0) :
     IsPolynomialSLMap n fun t : ℝ ↦ (⟨NormedSpace.exp (t • (X : Matrix (Fin n) (Fin n) ℝ)),
-      Matrix.det_exp_eq_one_of_mem_sl (t • X.1)
-        ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.2)⟩ : SL(n, ℝ)) := by
+      Matrix.det_exp_eq_one_of_mem_sl (t • X.val)
+        ((LieAlgebra.SpecialLinear.sl (Fin n) ℝ).smul_mem t X.property)⟩ : SL(n, ℝ)) := by
   intro i j; let P : Polynomial ℝ :=
-    ∑ k ∈ Finset.range n, Polynomial.C (((k.factorial : ℝ)⁻¹) * (X.1 ^ k) i j) * Polynomial.X ^ k
+    ∑ k ∈ Finset.range n, Polynomial.C (((k.factorial : ℝ)⁻¹) * (X.val ^ k) i j) * Polynomial.X ^ k
   refine ⟨P, (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun k hk ↦
     (Polynomial.natDegree_C_mul_X_pow_le _ k).trans (Finset.mem_range.mp hk).le), fun t ↦ ?_⟩
-  change NormedSpace.exp (t • X.1) i j = P.eval t; rw [NormedSpace.exp_eq_tsum ℝ]; dsimp only
+  change NormedSpace.exp (t • X.val) i j = P.eval t; rw [NormedSpace.exp_eq_tsum ℝ]; dsimp only
   rw [tsum_eq_sum (s := Finset.range n) fun k hk ↦ ?_]
   · rw [← Polynomial.coe_evalRingHom, map_sum]
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, smul_pow,
@@ -1404,7 +1384,7 @@ theorem isPolynomialSLMap_exp_nilpotent {n : ℕ} (X : LieAlgebra.SpecialLinear.
       Polynomial.eval_pow, Polynomial.eval_X]
     exact Finset.sum_congr rfl fun k _ ↦ by ring
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt (Finset.mem_range.not.mp hk))
-    rw [smul_pow, pow_add X.1, hpow, zero_mul, smul_zero, smul_zero]
+    rw [smul_pow, pow_add X.val, hpow, zero_mul, smul_zero, smul_zero]
 /-- Negative witness: `sl2Geodesic` is not a polynomial `SL(2, ℝ)` map of any degree `d : ℕ`. -/
 theorem not_isPolynomialSLMap_sl2Geodesic (d : ℕ) : ¬ IsPolynomialSLMap d sl2Geodesic := by
   intro h; obtain ⟨P, _, hP⟩ := (isPolynomialSLMap_iff.mp h) 0 0

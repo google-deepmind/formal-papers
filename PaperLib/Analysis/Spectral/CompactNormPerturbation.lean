@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.Spectral.CollectivelyCompact
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 public import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
@@ -46,6 +47,11 @@ bounds, and concrete `EuclideanSpace ℂ (Fin 2)` / `ℓ²(ℕ, ℂ)` witnesses.
 * `jordanPerturbFin2`, `jordanPerturbFin2_def`, `jordanPerturbFin2_apply`,
   `jordanPerturbFin2_sharpness_witness`, `compactDiagWitnessSeq`, `compactDiagWitnessOp`,
   `compactDiagWitnessOp_def`, `compactDiagWitnessOp_witness`.
+
+## References
+
+* Oscar F. Bandtlow, Wolfram Just, Julia Slipantschuk, *EDMD for expanding circle maps and their
+  complex perturbations*, arXiv:2308.01467 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +109,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 private lemma continuousOn_resolvent_of_subset' {A : E →L[ℂ] E} {S : Set ℂ}
     (hS : S ⊆ resolventSet ℂ A) : ContinuousOn (resolvent A) S :=
   ((A.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
-    fun z hz ↦ (mem_resolventSet_toPMap_top_iff A z).mpr (hS hz)).congr
+    fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff A z).mpr (hS hz)).congr
     fun _ hz ↦ (resolvent_toPMap_top A (hS hz)).symm
 
 private lemma exists_pos_norm_resolvent_le_on_compact' {A₀ : E →L[ℂ] E} {K : Set ℂ}
@@ -150,8 +156,8 @@ theorem eventually_norm_rieszProjection_sub_le_of_tendsto_norm {A : ℕ → E �
         K * ‖A₀ - A n‖ := by
   obtain ⟨C₀, _, hev⟩ := eventually_norm_resolvent_sub_le_of_tendsto_norm hlim
     (Cycle.isCompact_trace C) (Cycle.isIn_iff.mp hC)
-  let L : ℝ := ∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
+  let L : ℝ := ∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
   refine ⟨max 1 ((2 * Real.pi)⁻¹ * L * C₀), lt_of_lt_of_le zero_lt_one (le_max_left _ _), ?_⟩
   filter_upwards [hev] with n ⟨hn_res, hn_bd⟩
   have hn_C : C.IsIn (resolventSet ℂ (A n)) := Cycle.isIn_iff.mpr hn_res
@@ -186,7 +192,7 @@ theorem iteratedKernel_le_range_rieszProjection_of_mem {S : E →L[ℂ] E} {W : 
   let N := LinearMap.ker P.toLinearMap
   have hP_comm : Commute P S := ContinuousLinearMap.ext fun v ↦
     LinearPMap.rieszProjection_apply_comm hC.isIn_resolventSet ⟨v, Submodule.mem_top⟩
-  have hνN : ν ∈ (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+  have hνN : ν ∈ (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
     by_contra hnot
     rw [← LinearPMap.mem_spectrum_iff, LinearPMap.spectrum_spectralPartOnKer hC,
       spectrum_toPMap_top] at hnot
@@ -253,7 +259,7 @@ theorem exists_norm_pointRieszProjection_sub_le_of_mem_iteratedKernel
     LinearPMap.isSpectralCycle_circleCycle hball hρ0 ((min_le_left _ _).trans_lt (half_lt_self hr₀))
   have hP₀_eq := LinearPMap.pointRieszProjection_eq_rieszProjection hiso hC₀
   have hCyc_res : Cyc.IsIn (resolventSet ℂ A₀) := Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
+    (mem_continuousResolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
   obtain ⟨K, hKpos, hev_P⟩ := eventually_norm_rieszProjection_sub_le_of_tendsto_norm hlim hCyc_res
   refine ⟨ρ / 2, half_pos hρ0, K, hKpos, ?_⟩
   filter_upwards [hev_P, eventually_isSpectralCycle_of_tendsto
@@ -352,15 +358,15 @@ private lemma isSpectralCycle_circleCycle_zero {T : E →L[ℂ] E} {ρ : ℝ} (h
       (Set.ext_iff.mp hsph z).mp ⟨Metric.mem_sphere.mpr heq, h1⟩⟩⟩
   refine
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff T z).mpr <| spectrum.notMem_iff.mp fun hzs ↦ by
+        (mem_continuousResolventSet_toPMap_top_iff T z).mpr <| spectrum.notMem_iff.mp fun hzs ↦ by
           rw [Cycle.trace_circleCycle, abs_of_pos hρ0] at hz
           exact (Set.ext_iff.mp hsph z).mp ⟨hz, hzs⟩
       subset_spectrum := by rw [spectrum_toPMap_top]; exact inter_subset_left
-      isCompact := heq ▸ (isCompact_closedBall 0 ρ).inter_left (spectrum.isClosed T)
+      isCompact := heq ▸ (isCompact_closedBall 0 ρ).inter_left (spectrum.isClosed ℂ T)
       isClosed_sdiff := by
         rw [spectrum_toPMap_top, show spectrum ℂ T \ (spectrum ℂ T ∩ Metric.ball (0 : ℂ) ρ) =
             spectrum ℂ T ∩ (Metric.ball (0 : ℂ) ρ)ᶜ by ext z; simp]
-        exact (spectrum.isClosed T).inter Metric.isOpen_ball.isClosed_compl
+        exact (spectrum.isClosed ℂ T).inter Metric.isOpen_ball.isClosed_compl
       windingNumber_eq_one := fun _ hz ↦ Cycle.windingNumber_circleCycle_eq_one_of_dist_lt hz.2
       windingNumber_eq_zero := fun z hz ↦ by
         rw [spectrum_toPMap_top] at hz
@@ -376,13 +382,13 @@ private lemma rieszProjection_circleCycle_zero_ne_zero {T : E →L[ℂ] E} (hT :
   let W_out := spectrum ℂ T ∩ (Metric.ball (0 : ℂ) ρ)ᶜ
   have hC₀ := isSpectralCycle_circleCycle_zero hρ0 hsph
   have hW_out_compact : IsCompact W_out :=
-    (spectrum.isCompact T).inter_right Metric.isOpen_ball.isClosed_compl
+    (spectrum.isCompact ℂ T).inter_right Metric.isOpen_ball.isClosed_compl
   obtain ⟨C_out, hC_out_in, hC_out_null, hC_out_one⟩ :=
     hW_out_compact.exists_cycle_windingNumber_eq_one hC₀.isCompact.isClosed.isOpen_compl
       fun z hz h0 ↦ hz.2 h0.2
   have hC_out : (T.toLinearMap.toPMap ⊤).IsSpectralCycle W_out C_out :=
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff T z).mpr <| spectrum.notMem_iff.mp fun hzs ↦ by
+        (mem_continuousResolventSet_toPMap_top_iff T z).mpr <| spectrum.notMem_iff.mp fun hzs ↦ by
           by_cases hzb : z ∈ Metric.ball (0 : ℂ) ρ
           · exact (Cycle.isIn_iff.mp hC_out_in hz).1 ⟨hzs, hzb⟩
           · exact (Cycle.isIn_iff.mp hC_out_in hz).2 ⟨hzs, hzb⟩
@@ -410,7 +416,7 @@ private lemma rieszProjection_circleCycle_zero_ne_zero {T : E →L[ℂ] E} (hT :
   have h0_mem := zero_mem_spectrum_of_infiniteDimensional hT hinf
   have hP_out_comp : IsCompactOperator ((T.toLinearMap.toPMap ⊤).rieszProjection C_out) := by
     rw [rieszProjection_eq_mul_rieszIntegral_inv
-      (Cycle.isIn_iff.mpr fun z hz ↦ (mem_resolventSet_toPMap_top_iff T z).mp
+      (Cycle.isIn_iff.mpr fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff T z).mp
         (Cycle.isIn_iff.mp hC_out.isIn_resolventSet hz))
       (fun h0 ↦ (Cycle.isIn_iff.mp hC_out_in h0).1 ⟨h0_mem, Metric.mem_ball_self hρ0⟩)
       (Cycle.isNullHomologous_iff.mp hC_out_null 0
@@ -438,7 +444,8 @@ theorem eventually_exists_mem_spectrum_ball_of_isCompactOperator
       LinearPMap.isSpectralCycle_circleCycle hball hρ0
         ((min_le_left _ _).trans_lt (half_lt_self hr₀))
     have hCyc_res : Cyc.IsIn (resolventSet ℂ A₀) := Cycle.isIn_iff.mpr fun z hz ↦
-      (mem_resolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
+      (mem_continuousResolventSet_toPMap_top_iff A₀ z).mp
+        (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
     have hP₀_ne : (A₀.toLinearMap.toPMap ⊤).rieszProjection Cyc ≠ 0 := by
       rw [← LinearPMap.pointRieszProjection_eq_rieszProjection hiso hC₀]
       exact LinearPMap.pointRieszProjection_ne_zero hiso
@@ -447,7 +454,8 @@ theorem eventually_exists_mem_spectrum_ball_of_isCompactOperator
     by_contra hno; push Not at hno
     exact hPn_ne (rieszProjection_eq_zero_of_windingNumber_eq_zero
       (Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff (A n) z).mp (Cycle.isIn_iff.mp hCn.isIn_resolventSet hz))
+        (mem_continuousResolventSet_toPMap_top_iff (A n) z).mp
+          (Cycle.isIn_iff.mp hCn.isIn_resolventSet hz))
       fun z hz ↦ Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hρ0.le
         (lt_of_not_ge fun hle ↦ hno z hz (Metric.mem_ball.mpr
           (hle.trans_lt ((min_le_right _ _).trans_lt (half_lt_self hr))))))
@@ -475,19 +483,21 @@ theorem eventually_exists_mem_spectrum_ball_of_isCompactOperator
       have hP₀_ne := rieszProjection_circleCycle_zero_ne_zero hA₀ hfin hρ0 hsph
       have hC₀ := isSpectralCycle_circleCycle_zero hρ0 hsph
       have hCyc_res : Cyc.IsIn (resolventSet ℂ A₀) := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
+        (mem_continuousResolventSet_toPMap_top_iff A₀ z).mp
+          (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
       filter_upwards [eventually_isSpectralCycle_of_tendsto hA_lim hC₀,
         (tendsto_rieszProjection_of_tendsto hA_lim hCyc_res).eventually_ne hP₀_ne] with n hCn hPn_ne
       by_contra hno; push Not at hno
       exact hPn_ne (rieszProjection_eq_zero_of_windingNumber_eq_zero
         (Cycle.isIn_iff.mpr fun z hz ↦
-          (mem_resolventSet_toPMap_top_iff (A n) z).mp (Cycle.isIn_iff.mp hCn.isIn_resolventSet hz))
+          (mem_continuousResolventSet_toPMap_top_iff (A n) z).mp
+            (Cycle.isIn_iff.mp hCn.isIn_resolventSet hz))
         fun z hz ↦ Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hρ0.le
           (lt_of_not_ge fun hle ↦ hno z hz (Metric.mem_ball.mpr (hle.trans_lt hρ_mem.2))))
 
 private lemma exists_closest_mem_spectrum (S : E →L[ℂ] E) (hS_ne : (spectrum ℂ S).Nonempty)
     (lam : ℂ) : ∃ ν ∈ spectrum ℂ S, ∀ z ∈ spectrum ℂ S, dist ν lam ≤ dist z lam :=
-  (spectrum.isCompact S).exists_isMinOn hS_ne (continuous_id.dist continuous_const).continuousOn
+  (spectrum.isCompact ℂ S).exists_isMinOn hS_ne (continuous_id.dist continuous_const).continuousOn
 
 /-- **Existence of an approximating sequence of spectral points (including `lam = 0`):** if
 `∀ n, IsCompactOperator (A n)`, `‖A n - A₀‖ → 0`, and `lam ∈ σ(A₀)`, then there exists a sequence
@@ -523,11 +533,11 @@ theorem tendsto_hausdorffDist_spectrum_of_isCompactOperator
       with n hn
     exact subset_of_mem_nhdsSet hn
   obtain ⟨N₁, hN₁⟩ := eventually_atTop.mp hsub_ev
-  obtain ⟨t, ht_cov⟩ := (spectrum.isCompact A₀).elim_finite_subcover
+  obtain ⟨t, ht_cov⟩ := (spectrum.isCompact ℂ A₀).elim_finite_subcover
     (fun μ : spectrum ℂ A₀ ↦ Metric.ball (μ : ℂ) (ε / 4)) (fun _ ↦ Metric.isOpen_ball)
     fun μ hμ ↦ mem_iUnion.mpr ⟨⟨μ, hμ⟩, Metric.mem_ball_self (by positivity)⟩
   obtain ⟨N₂, hN₂⟩ := eventually_atTop.mp (t.eventually_all.mpr fun μ _ ↦
-    eventually_exists_mem_spectrum_ball_of_isCompactOperator hA₀ hlim μ.2
+    eventually_exists_mem_spectrum_ball_of_isCompactOperator hA₀ hlim μ.property
       (by positivity : (0 : ℝ) < ε / 4))
   refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg Metric.hausdorffDist_nonneg]
@@ -550,8 +560,8 @@ private lemma norm_le_gelfandRadius_of_mem_spectrum {T : E →L[ℂ] E} {μ : �
 
 private lemma exists_norm_eq_gelfandRadius_mem_spectrum [Nontrivial E] (T : E →L[ℂ] E) :
     ∃ μ ∈ spectrum ℂ T, ‖μ‖ = gelfandRadius T := by
-  obtain ⟨μ, hμ_spec, hμ_sr⟩ := spectrum.exists_nnNorm_eq_spectralRadius T
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.coe_nnreal_eq] at hμ_sr
+  obtain ⟨μ, hμ_spec, hμ_sr⟩ := spectrum.exists_eNorm_eq_spectralRadius T
+  rw [spectrum.spectralRadius_eq_gelfandRadius, ← ofReal_norm] at hμ_sr
   exact ⟨μ, hμ_spec,
     (ENNReal.ofReal_eq_ofReal_iff (norm_nonneg μ) (gelfandRadius_nonneg T)).mp hμ_sr⟩
 
@@ -574,7 +584,7 @@ theorem tendsto_gelfandRadius_of_isCompactOperator_of_tendsto_norm
   have hfin_ed : Metric.hausdorffEDist (spectrum ℂ (A n)) (spectrum ℂ A₀) ≠ ⊤ :=
     Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded
       (spectrum.nonempty (A n)) (spectrum.nonempty A₀)
-      (spectrum.isCompact (A n)).isBounded (spectrum.isCompact A₀).isBounded
+      (spectrum.isCompact ℂ (A n)).isBounded (spectrum.isCompact ℂ A₀).isBounded
   obtain ⟨ν₁, hν₁_spec, hν₁_norm⟩ := exists_norm_eq_gelfandRadius_mem_spectrum (A n)
   obtain ⟨μ₁, hμ₁_spec, hdist₁⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt hν₁_spec hhd hfin_ed
   have hup : gelfandRadius (A n) ≤ gelfandRadius A₀ + ε / 2 := by
@@ -725,7 +735,7 @@ private lemma eventually_circleCycle_rieszProjection_finrank {E : Type*} [Normed
   have hP₀_cyc : P₀ = (A₀.toLinearMap.toPMap ⊤).rieszProjection (circleCycle lam ρ) := by
     rw [hP₀_eq, LinearPMap.pointRieszProjection_eq_rieszProjection hiso hC₀]
   have hCyc_res : (circleCycle lam ρ).IsIn (resolventSet ℂ A₀) := Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
+    (mem_continuousResolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC₀.isIn_resolventSet hz)
   have hE₀_fin : FiniteDimensional ℂ (LinearMap.range P₀.toLinearMap) := by
     rw [show LinearMap.range P₀.toLinearMap = P₀.range from rfl, hP₀_range]
     exact finiteDimensional_iteratedKernel_of_isCompactOperator hA₀ hlam0 p
@@ -758,7 +768,7 @@ private lemma eventually_circleCycle_rieszProjection_finrank {E : Type*} [Normed
   have hf_inj : Function.Injective f := by
     rw [injective_iff_map_eq_zero]; intro x hx
     have hPx0 : P₀ (x : E) = 0 := congrArg Subtype.val hx
-    obtain ⟨u, hu⟩ := x.2
+    obtain ⟨u, hu⟩ := x.property
     have hPnx : Pn (x : E) = (x : E) := hu ▸ DFunLike.congr_fun hPn_idem u
     have hx_eq : (x : E) = -(((P₀ - Pn) * Pn) (x : E)) := by
       simp only [mul_apply_eq_comp, sub_apply, hPx0, hPnx, zero_sub, neg_neg]
@@ -829,7 +839,7 @@ theorem exists_tendsto_mem_spectrum_norm_sub_le_of_hasAscent_of_tendsto_norm {E 
     have h := congrArg Subtype.val (Module.End.mem_genEigenspace_one.mp hw_eig)
     simpa [LinearPMap.coe_spectralPartOnRange_apply] using h
   have hPnw : Pn (w_sub : E) = (w_sub : E) := by
-    obtain ⟨u, hu⟩ := w_sub.2; rw [← hu]; exact LinearPMap.rieszProjection_apply_idem hCn u
+    obtain ⟨u, hu⟩ := w_sub.property; rw [← hu]; exact LinearPMap.rieszProjection_apply_idem hCn u
   have hPw_low : (1 / 2 : ℝ) * ‖(w_sub : E)‖ ≤ ‖P₀ (w_sub : E)‖ := by
     have h1 : ‖(w_sub : E) - P₀ (w_sub : E)‖ ≤ (1 / 2) * ‖(w_sub : E)‖ := by
       rw [show (w_sub : E) - P₀ (w_sub : E) = (Pn - P₀) (w_sub : E) from (by rw [sub_apply, hPnw])]
@@ -1012,7 +1022,7 @@ theorem eventually_projectionGap_rieszProjection_le_of_tendsto_norm {H : Type*}
         ((LinearMap.range ((A₀.toLinearMap.toPMap ⊤).rieszProjection C).toLinearMap)
           |>.topologicalClosure) ≤ K * ‖A₀ - A n‖ := by
   have hC_res : C.IsIn (resolventSet ℂ A₀) := Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz)
+    (mem_continuousResolventSet_toPMap_top_iff A₀ z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz)
   obtain ⟨K, hKpos, hev⟩ := eventually_norm_rieszProjection_sub_le_of_tendsto_norm hlim hC_res
   refine ⟨K, hKpos, ?_⟩
   let P₀ := (A₀.toLinearMap.toPMap ⊤).rieszProjection C
@@ -1140,7 +1150,7 @@ theorem infDist_spectrum_le_norm_sub [Nontrivial H] {T S : H →L[ℂ] H} (hT : 
   by_cases hmem : ν ∈ spectrum ℂ T
   · rw [Metric.infDist_zero_of_mem hmem]; exact norm_nonneg _
   have hd_pos : 0 < Metric.infDist ν (spectrum ℂ T) :=
-    ((spectrum.isClosed T).notMem_iff_infDist_pos (spectrum.nonempty T)).mp hmem
+    ((spectrum.isClosed ℂ T).notMem_iff_infDist_pos (spectrum.nonempty T)).mp hmem
   have hsep : ∀ lam ∈ spectrum ℂ T, Metric.infDist ν (spectrum ℂ T) ≤ ‖ν - lam‖ := fun lam hlam ↦
     (Metric.infDist_le_dist_of_mem hlam).trans_eq (dist_eq_norm ν lam)
   rw [ContinuousLinearMap.mem_approximatePointSpectrum_iff_forall_pos] at hν
@@ -1165,7 +1175,7 @@ theorem hausdorffDist_spectrum_le_norm_sub {S T : H →L[ℂ] H} (hS : IsSelfAdj
   · simp [spectrum.of_subsingleton]
   have hbound : ∀ (A B : H →L[ℂ] H), IsSelfAdjoint A → IsSelfAdjoint B →
       ∀ z ∈ spectrum ℂ A, ∃ w ∈ spectrum ℂ B, dist z w ≤ ‖A - B‖ := fun A B hA hB z hz ↦ by
-    obtain ⟨w, hw, hw_min⟩ := (spectrum.isCompact B).exists_isMinOn (spectrum.nonempty B)
+    obtain ⟨w, hw, hw_min⟩ := (spectrum.isCompact ℂ B).exists_isMinOn (spectrum.nonempty B)
       ((continuous_const (y := z)).dist continuous_id).continuousOn
     have hinf_eq : Metric.infDist z (spectrum ℂ B) = dist z w :=
       le_antisymm (Metric.infDist_le_dist_of_mem hw)
@@ -1200,7 +1210,7 @@ theorem exists_pos_selfAdjoint_eigenvalue_sub_le_norm_sub {T S : H →L[ℂ] H}
   have hμT : μ ∈ spectrum ℂ T := ((Set.ext_iff.mp hiso μ).mpr rfl).2
   have hinf :=
     hT_sa.infDist_spectrum_le_norm_sub (hS_sa.spectrum_subset_approximatePointSpectrum hνS)
-  obtain ⟨w, hwT, hw_min⟩ := (spectrum.isCompact T).exists_isMinOn (spectrum.nonempty T)
+  obtain ⟨w, hwT, hw_min⟩ := (spectrum.isCompact ℂ T).exists_isMinOn (spectrum.nonempty T)
     ((continuous_const (y := ν)).dist continuous_id).continuousOn
   have hw_eq : w = μ := by
     by_contra hne
@@ -1324,7 +1334,7 @@ theorem jordanPerturbFin2_sharpness_witness {μ : ℂ} (_ : μ ≠ 0) :
     have h := congrArg (fun w : EuclideanSpace ℂ (Fin 2) ↦ w 0) h0
     simp [v, EuclideanSpace.single] at h
   have hspec_pm : ∀ s : ℂ, s ^ 2 = 1 → μ + s * c ∈ spectrum ℂ (T n) := fun s hs ↦ by
-    simpa [spectrum_eq_spectrum_toLinearMap] using (Module.End.hasEigenvalue_of_hasEigenvector
+    simpa [ContinuousLinearMap.spectrum_eq] using (Module.End.hasEigenvalue_of_hasEigenvector
       ⟨Module.End.mem_eigenspace_iff.mpr (heig_pm s hs), hv_ne s⟩).mem_spectrum
   have hrate_eq : ‖μ - (μ + c)‖ = ‖T n - T₀‖ ^ ((1 : ℝ) / 2) := by
     have hc_norm : ‖c‖ = ((n : ℝ) + 1)⁻¹ := by dsimp only [c]; rw [norm_inv, hcnorm]
@@ -1340,7 +1350,7 @@ theorem jordanPerturbFin2_sharpness_witness {μ : ℂ} (_ : μ ≠ 0) :
 `compactDiagWitnessOp`. -/
 def compactDiagWitnessSeq : lp (fun _ : ℕ ↦ ℂ) ⊤ :=
   lp.ofAntitone ℂ (c := fun n ↦ ⟨(2 : ℝ)⁻¹ ^ n, by positivity⟩) fun _ _ hmn ↦
-    Subtype.mk_le_mk.mpr (pow_le_pow_of_le_one (by positivity) (by norm_num) hmn)
+    NNReal.coe_le_coe.mp (pow_le_pow_of_le_one (by positivity) (by norm_num) hmn)
 
 /-- Compact diagonal operator `(xₖ) ↦ (2⁻ᵏ xₖ)` on `ℓ²(ℕ, ℂ)`. -/
 def compactDiagWitnessOp : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 :=
@@ -1371,11 +1381,7 @@ theorem compactDiagWitnessOp_witness :
         (spectrum ℂ (0 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)) = 1) := by
   intro D₀ D_trunc S_noncomp
   have hseq : ∀ k, ‖compactDiagWitnessSeq k‖ = (2 : ℝ)⁻¹ ^ k := fun k ↦ by
-    have hdef : compactDiagWitnessSeq =
-        lp.ofAntitone ℂ (c := fun n ↦ ⟨(2 : ℝ)⁻¹ ^ n, by positivity⟩)
-          (fun _ _ hmn ↦
-            Subtype.mk_le_mk.mpr (pow_le_pow_of_le_one (by positivity) (by norm_num) hmn)) := rfl
-    rw [hdef]
+    dsimp only [compactDiagWitnessSeq]
     exact (lp.norm_ofAntitone_apply ℂ _ k).trans rfl
   have hdecay : Tendsto (fun n ↦ ‖compactDiagWitnessSeq n‖) atTop (𝓝 0) := by
     simp_rw [hseq]; exact tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (by norm_num)
@@ -1384,7 +1390,8 @@ theorem compactDiagWitnessOp_witness :
   have htrunc_le : ∀ n, ‖D₀ - D_trunc n‖ ≤ (2 : ℝ)⁻¹ ^ n := fun n ↦ by
     have h := lp.nnnorm_diagonalCLM_sub_diagonalTruncation_range_le (p := 2) compactDiagWitnessSeq
       (fun _ _ hmn ↦ by
-        simp only [hseq]; exact pow_le_pow_of_le_one (by positivity) (by norm_num) hmn) n
+        simp only [hseq]
+        exact _root_.pow_le_pow_of_le_one (by positivity) (by norm_num) hmn) n
     simpa [D₀, D_trunc, compactDiagWitnessOp_def, hseq] using NNReal.coe_le_coe.mpr h
   have hnot_fin : ¬ FiniteDimensional ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := fun _ ↦ by
     let m := Module.finrank ℂ (lp (fun _ : ℕ ↦ ℂ) 2) + 1
@@ -1446,7 +1453,7 @@ theorem compactDiagWitnessOp_witness :
         (fun z hz ↦ ⟨ν, hν_spec, by rw [mem_singleton_iff.mp hz, dist_zero_left, hν_norm]⟩)) ?_
     have hfin_ed : Metric.hausdorffEDist (spectrum ℂ (anseloneNegSeq n)) ({0} : Set ℂ) ≠ ⊤ :=
       Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded ⟨ν, hν_spec⟩ (by simp)
-        (spectrum.isCompact _).isBounded (Metric.isBounded_iff_subset_closedBall 0 |>.mpr
+        (spectrum.isCompact ℂ _).isBounded (Metric.isBounded_iff_subset_closedBall 0 |>.mpr
           ⟨1, fun z hz ↦ by simp [mem_singleton_iff.mp hz]⟩)
     exact (by simpa [Metric.infDist_singleton, dist_zero_right] using hν_norm :
       Metric.infDist ν ({0} : Set ℂ) = 1) ▸ Metric.infDist_le_hausdorffDist_of_mem hν_spec hfin_ed

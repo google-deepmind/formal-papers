@@ -115,7 +115,7 @@ theorem comap_anti {f₁ f₂ : α →o β} (h : f₁ ≤ f₂) : comap f₂ ≤
 
 /-- Compatibility of `LowerSet.comap` with `LowerSet.map` along `e : α ≃o β`. -/
 @[simp, grind =] theorem comap_coe_orderIso (e : α ≃o β) (J : LowerSet β) :
-    comap (e : α →o β) J = LowerSet.map e.symm J := by rw [← LowerSet.symm_map]; rfl
+    comap e.toOrderHom J = LowerSet.map e.symm J := by rw [← LowerSet.symm_map]; rfl
 end Preorder
 end LowerSet
 
@@ -171,7 +171,7 @@ theorem comap_anti {f₁ f₂ : α →o β} (h : f₁ ≤ f₂) : comap f₂ ≤
 
 /-- Compatibility of `UpperSet.comap` with `UpperSet.map` along `e : α ≃o β`. -/
 @[simp, grind =] theorem comap_coe_orderIso (e : α ≃o β) (V : UpperSet β) :
-    comap (e : α →o β) V = UpperSet.map e.symm V := by rw [← UpperSet.symm_map]; rfl
+    comap e.toOrderHom V = UpperSet.map e.symm V := by rw [← UpperSet.symm_map]; rfl
 
 /-- Set complementation intertwines `UpperSet.comap` and `LowerSet.comap`. -/
 @[simp, grind =] theorem compl_comap (f : α →o β) (V : UpperSet β) :
@@ -522,12 +522,12 @@ theorem comap_forallMap_of_le_imp_le {f : α →o β} (hf : ∀ ⦃x y : α⦄, 
 
 /-- For an order embedding `e : α ↪o β`, `e^* ∘ e_! = id` on `LowerSet α`. -/
 @[simp, grind =] theorem comap_existsMap_orderEmbedding (e : α ↪o β) (I : LowerSet α) :
-    comap (e : α →o β) (existsMap (e : α →o β) I) = I :=
+    comap e.toOrderHom (existsMap e.toOrderHom I) = I :=
   comap_existsMap_of_le_imp_le (fun _ _ h ↦ e.le_iff_le.mp h) I
 
 /-- For an order embedding `e : α ↪o β`, `e^* ∘ e_* = id` on `LowerSet α`. -/
 @[simp, grind =] theorem comap_forallMap_orderEmbedding (e : α ↪o β) (I : LowerSet α) :
-    comap (e : α →o β) (forallMap (e : α →o β) I) = I :=
+    comap e.toOrderHom (forallMap e.toOrderHom I) = I :=
   comap_forallMap_of_le_imp_le (fun _ _ h ↦ e.le_iff_le.mp h) I
 
 /-- `GaloisCoinsertion` between `LowerSet.existsMap f` and `LowerSet.comap f` for order-reflecting
@@ -564,12 +564,12 @@ theorem comap_existsMap_of_le_imp_le {f : α →o β} (hf : ∀ ⦃x y : α⦄, 
 
 /-- For an order embedding `e : α ↪o β`, `e^# ∘ e_∀ = id` on `UpperSet α`. -/
 @[simp, grind =] theorem comap_forallMap_orderEmbedding (e : α ↪o β) (U : UpperSet α) :
-    comap (e : α →o β) (forallMap (e : α →o β) U) = U :=
+    comap e.toOrderHom (forallMap e.toOrderHom U) = U :=
   comap_forallMap_of_le_imp_le (fun _ _ h ↦ e.le_iff_le.mp h) U
 
 /-- For an order embedding `e : α ↪o β`, `e^# ∘ e_∃ = id` on `UpperSet α`. -/
 @[simp, grind =] theorem comap_existsMap_orderEmbedding (e : α ↪o β) (U : UpperSet α) :
-    comap (e : α →o β) (existsMap (e : α →o β) U) = U :=
+    comap e.toOrderHom (existsMap e.toOrderHom U) = U :=
   comap_existsMap_of_le_imp_le (fun _ _ h ↦ e.le_iff_le.mp h) U
 
 /-- `GaloisCoinsertion` between `UpperSet.forallMap f` and `UpperSet.comap f` for order-reflecting

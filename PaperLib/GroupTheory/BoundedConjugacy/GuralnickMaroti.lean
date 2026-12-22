@@ -34,6 +34,11 @@ and the $n = 1$ sharpness witness (`Multiplicative (ZMod 3)`).
   `Group.guralnick_maroti_base_two_witness`,
   `Group.guralnick_maroti_sharpness_at_one`,
   `Group.guralnick_maroti_sharpness_at_one_witness`.
+
+## References
+
+* Ilya Gorshkov, *On the order of a finite group with trivial centre and bounded conjugacy
+  classes*, arXiv:2609.31387 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

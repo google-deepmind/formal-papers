@@ -94,39 +94,39 @@ section HaltingStrongBenign
 
 /-- Encode a register-machine configuration `(q, reg)` as a vector in `Fin (r + 1) → ℤ`, placing
 register `j` at coordinate `j.castSucc` and control state `q` at `Fin.last r`. -/
-def configVec {m r : ℕ} (c : Config m r) : Fin (r + 1) → ℤ :=
-  Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.1 : ℤ)
+abbrev configVec {m r : ℕ} (c : Config m r) : Fin (r + 1) → ℤ :=
+  HigmanEmbedding.configVec c
 
 /-- Definitional unfolding of `ClaphamEmbedding.configVec`. -/
 theorem configVec_def {m r : ℕ} (c : Config m r) :
-    configVec c = Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.1 : ℤ) := (rfl)
+    configVec c = Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.val : ℤ) := rfl
 
-@[simp, grind =] theorem configVec_castSucc {m r : ℕ} (c : Config m r) (j : Fin r) :
-    configVec c j.castSucc = (c.2 j : ℤ) := by simp [configVec_def]
+@[grind =] theorem configVec_castSucc {m r : ℕ} (c : Config m r) (j : Fin r) :
+    configVec c j.castSucc = (c.2 j : ℤ) := HigmanEmbedding.configVec_castSucc c j
 
-@[simp, grind =] theorem configVec_last {m r : ℕ} (c : Config m r) :
-    configVec c (Fin.last r) = (c.1.1 : ℤ) := by simp [configVec_def]
+@[grind =] theorem configVec_last {m r : ℕ} (c : Config m r) :
+    configVec c (Fin.last r) = (c.1.val : ℤ) := HigmanEmbedding.configVec_last c
 
 /-- The configuration encoding `configVec` is injective. -/
 theorem configVec_injective {m r : ℕ} : Function.Injective (configVec (m := m) (r := r)) :=
-  fun _ _ h ↦ Prod.ext (Fin.ext (Int.ofNat.inj (by simpa using congrFun h (Fin.last r))))
-    (funext fun j ↦ Int.ofNat.inj (by simpa using congrFun h j.castSucc))
+  HigmanEmbedding.configVec_injective
 
 /-- Integer-vector image of the zero-register halting set of `M : RegisterMachine.Program m r`. -/
-def haltSet {m r : ℕ} (M : Program m r) : Set (Fin (r + 1) → ℤ) :=
-  {v | ∃ c : Config m r, M.HaltsAtZero c ∧ configVec c = v}
+abbrev haltSet {m r : ℕ} (M : Program m r) : Set (Fin (r + 1) → ℤ) :=
+  HigmanEmbedding.haltSet M
 
 /-- Definitional unfolding of `ClaphamEmbedding.haltSet`. -/
 theorem haltSet_def {m r : ℕ} (M : Program m r) :
-    haltSet M = {v | ∃ c : Config m r, M.HaltsAtZero c ∧ configVec c = v} := (rfl)
+    haltSet M = {v | ∃ c : Config m r, M.HaltsAtZero c ∧ configVec c = v} := rfl
 
 /-- Membership characterization for `ClaphamEmbedding.haltSet`. -/
 theorem mem_haltSet_iff {m r : ℕ} (M : Program m r) (v : Fin (r + 1) → ℤ) :
-    v ∈ haltSet M ↔ ∃ c : Config m r, M.HaltsAtZero c ∧ configVec c = v := Iff.rfl
+    v ∈ haltSet M ↔ ∃ c : Config m r, M.HaltsAtZero c ∧ configVec c = v :=
+  HigmanEmbedding.mem_haltSet_iff M v
 
-@[simp, grind =] theorem configVec_mem_haltSet_iff {m r : ℕ} (M : Program m r) (c : Config m r) :
+@[grind =] theorem configVec_mem_haltSet_iff {m r : ℕ} (M : Program m r) (c : Config m r) :
     configVec c ∈ haltSet M ↔ M.HaltsAtZero c :=
-  ⟨fun ⟨_, hc', hEq⟩ ↦ (configVec_injective hEq) ▸ hc', fun hc ↦ ⟨c, hc, rfl⟩⟩
+  HigmanEmbedding.configVec_mem_haltSet_iff M c
 
 private def ruleFixed {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Finset (Fin (r + 1)) :=
   Fin.addCases (fun i ↦ match M i with
@@ -134,9 +134,9 @@ private def ruleFixed {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Finset
     (fun _ ↦ {Fin.last r}) idx
 
 private def ruleCorner {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Fin (r + 1) → ℤ :=
-  Fin.addCases (fun i ↦ Pi.single (Fin.last r) (i.1 : ℤ)) (fun i ↦ match M i with
-    | .inc _ _ => Pi.single (Fin.last r) (i.1 : ℤ)
-    | .jzdec j _ _ => Pi.single (Fin.last r) (i.1 : ℤ) + Pi.single j.castSucc 1) idx
+  Fin.addCases (fun i ↦ Pi.single (Fin.last r) (i.val : ℤ)) (fun i ↦ match M i with
+    | .inc _ _ => Pi.single (Fin.last r) (i.val : ℤ)
+    | .jzdec j _ _ => Pi.single (Fin.last r) (i.val : ℤ) + Pi.single j.castSucc 1) idx
 
 private def ruleDomain {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Set (Fin (r + 1) → ℤ) :=
   {v | (∀ l ∈ ruleFixed M idx, v l = ruleCorner M idx l) ∧
@@ -145,15 +145,15 @@ private def ruleDomain {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Set (
 private def ruleShift {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Fin (r + 1) → ℤ :=
   Fin.addCases
     (fun i ↦ match M i with
-      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)
-      | .jzdec _ q₀ _ => Pi.single (Fin.last r) ((q₀.1 : ℤ) - i.1))
+      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)
+      | .jzdec _ q₀ _ => Pi.single (Fin.last r) ((q₀.val : ℤ) - i.val))
     (fun i ↦ match M i with
-      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)
+      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)
       | .jzdec j _ q₁ =>
-        Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.1 : ℤ) - i.1)) idx
+        Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.val : ℤ) - i.val)) idx
 
 private lemma configVec_of_eq {m r : ℕ} {v : Fin (r + 1) → ℤ} {i : Fin m}
-    (hlast : v (Fin.last r) = (i.1 : ℤ)) (hnn : ∀ a : Fin r, 0 ≤ v a.castSucc) :
+    (hlast : v (Fin.last r) = (i.val : ℤ)) (hnn : ∀ a : Fin r, 0 ≤ v a.castSucc) :
     ∃ reg : Fin r → ℕ,
       configVec (i.castSucc, reg) = v ∧ ∀ a : Fin r, (reg a : ℤ) = v a.castSucc :=
   ⟨fun a ↦ (v a.castSucc).toNat, funext fun l ↦ Fin.lastCases (by simpa using hlast.symm)
@@ -161,14 +161,14 @@ private lemma configVec_of_eq {m r : ℕ} {v : Fin (r + 1) → ℤ} {i : Fin m}
 
 private lemma configVec_add_inc {m r : ℕ} (i : Fin m) (j : Fin r) (q' : Fin (m + 1))
     (reg : Fin r → ℕ) : configVec (i.castSucc, reg) +
-      (Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)) =
+      (Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)) =
     configVec (q', Function.update reg j (reg j + 1)) := by
   ext l; refine Fin.lastCases (by simp) (fun a ↦ ?_) l
   by_cases haj : a = j <;> simp [haj]
 
 private lemma configVec_add_jzdec_pos {m r : ℕ} (i : Fin m) (j : Fin r) (q₁ : Fin (m + 1))
     {reg : Fin r → ℕ} {k : ℕ} (hj : reg j = k + 1) : configVec (i.castSucc, reg) +
-      (Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.1 : ℤ) - i.1)) =
+      (Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.val : ℤ) - i.val)) =
     configVec (q₁, Function.update reg j k) := by
   ext l; refine Fin.lastCases (by simp) (fun a ↦ ?_) l
   by_cases haj : a = j
@@ -180,10 +180,10 @@ private lemma rule_sound {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) (v : 
     (hv : v ∈ ruleDomain M idx) : ∃ c c' : Config m r,
       configVec c = v ∧ M.step c = some c' ∧ v + ruleShift M idx = configVec c' := by
   have hinc : ∀ (i : Fin m) (j : Fin r) (q' : Fin (m + 1)), M i = .inc j q' →
-      (∀ l, l = Fin.last r → v l = (Pi.single (Fin.last r) (i.1 : ℤ) : Fin (r + 1) → ℤ) l) ∧
-      (∀ l, l ≠ Fin.last r → (Pi.single (Fin.last r) (i.1 : ℤ) : Fin (r + 1) → ℤ) l ≤ v l) →
+      (∀ l, l = Fin.last r → v l = (Pi.single (Fin.last r) (i.val : ℤ) : Fin (r + 1) → ℤ) l) ∧
+      (∀ l, l ≠ Fin.last r → (Pi.single (Fin.last r) (i.val : ℤ) : Fin (r + 1) → ℤ) l ≤ v l) →
       ∃ c c' : Config m r, configVec c = v ∧ M.step c = some c' ∧
-        v + (Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)) =
+        v + (Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)) =
           configVec c' := fun i j q' hMi hv' ↦ by
     obtain ⟨reg, hcv, _⟩ := configVec_of_eq (by simpa using hv'.1 (Fin.last r) rfl) (fun a ↦ by
       simpa [Pi.single_eq_of_ne (Fin.castSucc_ne_last a)] using
@@ -353,33 +353,8 @@ private lemma primrec_snoc_zero (k : ℕ) :
 
 private lemma conjSubgroup_comap_inclSnoc (k : ℕ) (X : Set (Fin (k + 1) → ℤ)) :
     (conjSubgroup (k + 1) X).comap (inclSnoc k) =
-      conjSubgroup k {v : Fin k → ℤ | Fin.snoc (α := fun _ ↦ ℤ) v 0 ∈ X} := by
-  let sn0 : (Fin k → ℤ) → (Fin (k + 1) → ℤ) := fun v ↦ Fin.snoc (α := fun _ ↦ ℤ) v 0
-  have hsn_inj : Function.Injective sn0 := fun _ _ h ↦ funext fun j ↦ by
-    simpa [sn0] using congrFun h j.castSucc
-  have heq : ∀ g : HigmanBase k, higmanBaseEquiv (k + 1) (inclSnoc k g) =
-      ⟨FreeGroup.map sn0 (higmanBaseEquiv k g).left,
-        Multiplicative.ofAdd (sn0 (Multiplicative.toAdd (higmanBaseEquiv k g).right))⟩ :=
-    fun g ↦ by
-      rcases hgE : higmanBaseEquiv k g with ⟨w, u⟩
-      have hg : g = conjCHom k w * baseVec k u.toAdd := (higmanBaseEquiv k).injective <| by
-        rw [hgE, map_mul, higmanBaseEquiv_conjCHom, higmanBaseEquiv_baseVec, ofAdd_toAdd]
-        exact SemidirectProduct.ext (by simp [SemidirectProduct.mul_left]) (by simp)
-      have hcomp : (inclSnoc k).comp (conjCHom k) =
-          (conjCHom (k + 1)).comp (FreeGroup.map sn0) := by
-        ext v; simp [inclSnoc_conjC, sn0]
-      have hcomp_w : inclSnoc k (conjCHom k w) = conjCHom (k + 1) (FreeGroup.map sn0 w) :=
-        DFunLike.congr_fun hcomp w
-      conv_lhs => rw [hg, map_mul, inclSnoc_baseVec]
-      rw [hcomp_w, map_mul, higmanBaseEquiv_conjCHom, higmanBaseEquiv_baseVec]
-      exact SemidirectProduct.ext (by simp [SemidirectProduct.mul_left]) (by simp [sn0])
-  ext g; simp only [Subgroup.mem_comap, mem_conjSubgroup_iff, heq, Set.mem_ofPred_eq]
-  rw [freeGroup_toWord_map_of_injective hsn_inj]
-  refine and_congr ?_ ⟨fun h p hp ↦ h (sn0 p.1, p.2) (List.mem_map.mpr ⟨p, hp, rfl⟩),
-    fun h p hp ↦ by obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp; exact h q hq⟩
-  rw [ofAdd_eq_one, ← toAdd_eq_zero]
-  exact ⟨fun h ↦ funext fun j ↦ by simpa [sn0] using congrFun h j.castSucc,
-    fun h ↦ funext fun i ↦ Fin.lastCases (by simp [sn0]) (fun j ↦ by simp [sn0, h]) i⟩
+      conjSubgroup k {v : Fin k → ℤ | Fin.snoc (α := fun _ ↦ ℤ) v 0 ∈ X} :=
+  HigmanEmbedding.conjSubgroup_comap_inclSnoc k X
 
 private def padZero : ∀ k : ℕ, (Fin 1 → ℤ) → (Fin (k + 1) → ℤ)
   | 0, v => v | k + 1, v => Fin.snoc (padZero k v) 0

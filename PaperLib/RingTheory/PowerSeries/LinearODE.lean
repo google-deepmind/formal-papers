@@ -3,10 +3,12 @@ module
 public import PaperLib.RingTheory.PowerSeries.OperatorLift
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Exp
+public import Mathlib.RingTheory.PowerSeries.WellKnown
 
 import Mathlib.Data.Nat.Cast.Field
 import TauCeti.RingTheory.Derivation.TaylorExp
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # Module Formal Derivatives, Linear Initial Value Problems, and Order-Increasing Calculus
@@ -28,8 +30,8 @@ formal power series over modules and algebras:
    explicitly by $s(X) = \exp(X M)(s_0) + F(X M)(X a)$ where $F(u) = (e^u - 1)/u = \sum_{r \ge 0}
    u^r / (r + 1)!$.
 3. **Exponential--trigonometric generating series** (`PowerSeries.phiOneSeries`,
-   `PowerSeries.sinSeries`, `PowerSeries.cosSeries`, `PowerSeries.sincSeries`,
-   `PowerSeries.cotDefectSeries`): universal power series identities in $R\llbracket X \rrbracket$
+   `PowerSeries.sincSeries`, `PowerSeries.cotDefectSeries`): universal power series identities in
+   $R\llbracket X \rrbracket$ over Mathlib's `PowerSeries.sin` and `PowerSeries.cos`
    for $F(u) = (e^u - 1)/u$, $H(u) = \sin(u)/u$, and $G(u) = 1 - \frac{1}{2} u \cot(\frac{1}{2} u)
    = \frac{1}{12} u^2 + \frac{1}{720} u^4 + \cdots$, including Euler factorizations, low-degree
    coefficients, and the exact cotangent-defect cancellation identity.
@@ -51,8 +53,8 @@ formal power series over modules and algebras:
   `PowerSeries.moduleDerivative_sub_liftLinear_expEndoSeries_add_phiOneEndoSeries`,
   `PowerSeries.existsUnique_moduleDerivative_sub_liftLinear_eq`.
 * `PowerSeries.phiOneSeries`, `PowerSeries.X_mul_phiOneSeries`,
-  `PowerSeries.exp_mul_rescale_neg_phiOneSeries`, `PowerSeries.sinSeries`, `PowerSeries.cosSeries`,
-  `PowerSeries.sincSeries`, `PowerSeries.X_mul_sincSeries`, `PowerSeries.cotDefectSeries`,
+  `PowerSeries.exp_mul_rescale_neg_phiOneSeries`, `PowerSeries.sincSeries`,
+  `PowerSeries.X_mul_sincSeries`, `PowerSeries.cotDefectSeries`,
   `PowerSeries.coeff_zero_cotDefectSeries`, `PowerSeries.coeff_one_cotDefectSeries`,
   `PowerSeries.coeff_two_cotDefectSeries`, `PowerSeries.coeff_three_cotDefectSeries`,
   `PowerSeries.coeff_four_cotDefectSeries`,
@@ -62,6 +64,11 @@ formal power series over modules and algebras:
   `PowerSeries.cotDefectSeries_cancellation`.
 * `PowerSeries.IsOrderIncreasing`, `PowerSeries.evalSeriesEndo`,
   `PowerSeries.evalSeriesEndoAlgHom`, `PowerSeries.expDerivationAlgEquiv`.
+
+## References
+
+* K. -H. Rehren, *On the effect of derivative interactions in quantum field theory*,
+  arXiv:2405.09168 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +131,7 @@ theorem moduleDerivative_liftBilinear (B : M →ₗ[R] N →ₗ[R] P) (F : M⟦X
       ∑ p ∈ antidiagonal (n + 1), p.2 • B (moduleCoeff R p.1 F) (moduleCoeff R p.2 G) := by
     rw [← sum_add_distrib, smul_sum]
     refine sum_congr rfl fun p hp ↦ ?_
-    rw [mem_antidiagonal] at hp
+    rw [HasAntidiagonal.mem_antidiagonal] at hp
     rw [← add_smul, hp]
   rw [hsplit]
   congr 1
@@ -134,12 +141,12 @@ theorem moduleDerivative_liftBilinear (B : M →ₗ[R] N →ₗ[R] P) (F : M⟦X
       (fun p ↦ (p.1 - 1, p.2))
       (fun q ↦ (q.1 + 1, q.2))
       (fun p hp ↦ ?_) (fun q hq ↦ ?_) (fun p hp ↦ ?_) (fun q hq ↦ ?_) (fun p hp ↦ ?_)
-    · simp only [mem_filter, mem_antidiagonal] at hp ⊢; omega
-    · simp only [mem_filter, mem_antidiagonal] at hq ⊢; omega
-    · simp only [mem_filter, mem_antidiagonal] at hp
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hp ⊢; omega
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hq ⊢; omega
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hp
       exact Prod.ext (by omega) rfl
     · simp
-    · simp only [mem_filter, mem_antidiagonal] at hp
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hp
       have hp1 : (p.1 - 1, p.2).1 + 1 = p.1 := by dsimp; omega
       rw [hp1, map_nsmul]
       rfl
@@ -149,12 +156,12 @@ theorem moduleDerivative_liftBilinear (B : M →ₗ[R] N →ₗ[R] P) (F : M⟦X
       (fun p ↦ (p.1, p.2 - 1))
       (fun q ↦ (q.1, q.2 + 1))
       (fun p hp ↦ ?_) (fun q hq ↦ ?_) (fun p hp ↦ ?_) (fun q hq ↦ ?_) (fun p hp ↦ ?_)
-    · simp only [mem_filter, mem_antidiagonal] at hp ⊢; omega
-    · simp only [mem_filter, mem_antidiagonal] at hq ⊢; omega
-    · simp only [mem_filter, mem_antidiagonal] at hp
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hp ⊢; omega
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hq ⊢; omega
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hp
       exact Prod.ext rfl (by omega)
     · simp
-    · simp only [mem_filter, mem_antidiagonal] at hp
+    · simp only [mem_filter, HasAntidiagonal.mem_antidiagonal] at hp
       have hp2 : (p.1, p.2 - 1).2 + 1 = p.2 := by dsimp; omega
       rw [hp2, map_nsmul]
 
@@ -388,32 +395,22 @@ theorem exp_mul_rescale_neg_phiOneSeries :
       rw [hexp]
     _ = X * phiOneSeries R := (X_mul_phiOneSeries R).symm
 
-/-- Formal sine power series `sin(X) = ∑_{k ≥ 0} (-1)^k X^{2k+1} / (2k + 1)!`. -/
-noncomputable def sinSeries : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦
-    if Odd n then algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) * ((n.factorial : ℚ)⁻¹)) else 0
-
-/-- Formal cosine power series `cos(X) = ∑_{k ≥ 0} (-1)^k X^{2k} / (2k)!`. -/
-noncomputable def cosSeries : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦
-    if Even n then algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) * ((n.factorial : ℚ)⁻¹)) else 0
-
 /-- Formal cardinal sine power series `H(X) = sin(X) / X = ∑_{k ≥ 0} (-1)^k X^{2k} / (2k + 1)!`. -/
 noncomputable def sincSeries : R⟦X⟧ :=
   PowerSeries.mk fun n ↦
     if Even n then algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) * (((n + 1).factorial : ℚ)⁻¹)) else 0
 
 @[simp, grind =]
-theorem coeff_sinSeries (n : ℕ) :
-    coeff n (sinSeries R) =
-      if Odd n then algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) * ((n.factorial : ℚ)⁻¹)) else 0 := by
-  rw [sinSeries, coeff_mk]
+theorem coeff_sin (n : ℕ) :
+    coeff n (sin R) =
+      if Even n then 0 else algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) / (n.factorial : ℚ)) := by
+  rw [sin, coeff_mk]
 
 @[simp, grind =]
-theorem coeff_cosSeries (n : ℕ) :
-    coeff n (cosSeries R) =
-      if Even n then algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) * ((n.factorial : ℚ)⁻¹)) else 0 := by
-  rw [cosSeries, coeff_mk]
+theorem coeff_cos (n : ℕ) :
+    coeff n (cos R) =
+      if Even n then algebraMap ℚ R ((-1 : ℚ) ^ (n / 2) / (n.factorial : ℚ)) else 0 := by
+  rw [cos, coeff_mk]
 
 @[simp, grind =]
 theorem coeff_sincSeries (n : ℕ) :
@@ -427,30 +424,29 @@ theorem constantCoeff_sincSeries : constantCoeff (sincSeries R) = 1 := by
   simp
 
 @[simp]
-theorem constantCoeff_cosSeries : constantCoeff (cosSeries R) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_cosSeries]
+theorem constantCoeff_cos : constantCoeff (cos R) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_cos]
   simp
 
 @[simp]
-theorem constantCoeff_sinSeries : constantCoeff (sinSeries R) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_sinSeries]
+theorem constantCoeff_sin : constantCoeff (sin R) = 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_sin]
   simp
 
-/-- `X * sincSeries R = sinSeries R`. -/
-theorem X_mul_sincSeries : X * sincSeries R = sinSeries R := by
+/-- `X * sincSeries R = sin R`. -/
+theorem X_mul_sincSeries : X * sincSeries R = sin R := by
   ext n
   cases n with
-  | zero => rw [coeff_zero_X_mul, coeff_zero_eq_constantCoeff_apply, constantCoeff_sinSeries]
+  | zero => rw [coeff_zero_X_mul, coeff_zero_eq_constantCoeff_apply, constantCoeff_sin]
   | succ m =>
-    rw [coeff_succ_X_mul, coeff_sincSeries, coeff_sinSeries]
+    rw [coeff_succ_X_mul, coeff_sincSeries, coeff_sin]
     by_cases hm : Even m
-    · have hm1 : Odd (m + 1) := hm.add_one
+    · have hm1 : ¬ Even (m + 1) := Nat.not_even_iff_odd.mpr hm.add_one
       have hdiv : (m + 1) / 2 = m / 2 := by
         rcases hm with ⟨k, rfl⟩
         omega
-      simp [hm, hm1, hdiv]
-    · have hm1 : ¬ Odd (m + 1) :=
-        Nat.not_odd_iff_even.mpr (Nat.not_even_iff_odd.mp hm).add_one
+      simp [hm, hm1, hdiv, div_eq_mul_inv]
+    · have hm1 : Even (m + 1) := (Nat.not_even_iff_odd.mp hm).add_one
       simp [hm, hm1]
 
 /-- `rescale a (sincSeries R)` is a unit in `R⟦X⟧` for any `a : R`. -/
@@ -460,28 +456,19 @@ theorem isUnit_rescale_sincSeries (a : R) : IsUnit (rescale a (sincSeries R)) :=
 /-- Euler's formal power series identity `exp(i X) = cos(X) + i * sin(X)` for any `i : R` with
 `i ^ 2 = -1`. -/
 theorem rescale_exp_eq_cos_add_smul_sin {i : R} (hi : i ^ 2 = -1) :
-    rescale i (exp R) = cosSeries R + i • sinSeries R := by
+    rescale i (exp R) = cos R + i • sin R := by
   ext n
-  rw [coeff_rescale, coeff_exp, map_add, coeff_cosSeries, coeff_smul, coeff_sinSeries, smul_eq_mul]
+  rw [coeff_rescale, coeff_exp, map_add, coeff_cos, coeff_smul, coeff_sin, smul_eq_mul]
   rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-  · have hnotodd : ¬ Odd (2 * k) := Nat.not_odd_iff_even.mpr ⟨k, two_mul k⟩
-    have heven : Even (2 * k) := ⟨k, two_mul k⟩
+  · have heven : Even (2 * k) := ⟨k, two_mul k⟩
     have hdiv : (2 * k) / 2 = k := by omega
-    simp only [heven, ↓reduceIte, hnotodd, mul_zero, add_zero, hdiv, one_div]
-    rw [pow_mul, hi, map_mul, map_pow, map_neg, map_one, mul_comm]
+    simp only [heven, ↓reduceIte, mul_zero, add_zero, hdiv, div_eq_mul_inv, one_mul]
+    rw [pow_mul, hi, map_mul, map_pow, map_neg, map_one]
   · have hnoteven : ¬ Even (2 * k + 1) := Nat.not_even_iff_odd.mpr ⟨k, rfl⟩
-    have hodd : Odd (2 * k + 1) := ⟨k, rfl⟩
     have hdiv : (2 * k + 1) / 2 = k := by omega
-    simp only [hnoteven, ↓reduceIte, zero_add, hodd, hdiv, one_div]
+    simp only [hnoteven, ↓reduceIte, zero_add, hdiv, div_eq_mul_inv, one_mul]
     rw [pow_add, pow_mul, hi, pow_one, map_mul, map_pow, map_neg, map_one]
     ring
-
-omit [Algebra ℚ R] in
-private lemma rescale_smul (a b : R) (f : R⟦X⟧) :
-    rescale a (b • f) = b • rescale a f := by
-  ext n
-  simp only [coeff_rescale, coeff_smul, smul_eq_mul]
-  ring
 
 /-- Half-angle exponential--divided-exponential identity
 `exp((i / 2) X) * F(-i X) = H(X / 2)` for any `i : R` with `i ^ 2 = -1`. -/
@@ -508,30 +495,30 @@ theorem rescale_half_exp_mul_rescale_neg_phiOneSeries {i : R} (hi : i ^ 2 = -1) 
         _ = -(i * half) := by ring
     rw [hhalf2]
   have h4 : rescale (-(i * half)) (exp R) - rescale (i * half) (exp R) =
-      (-2 * i) • rescale half (sinSeries R) := by
+      (-2 * i) • rescale half (sin R) := by
     have hp := rescale_exp_eq_cos_add_smul_sin R hi
     have hm := rescale_exp_eq_cos_add_smul_sin R (i := -i) (by ring_nf; exact hi)
     have hcomp_p : rescale (i * half) (exp R) =
-        rescale half (cosSeries R) + i • rescale half (sinSeries R) := by
+        rescale half (cos R) + i • rescale half (sin R) := by
       have hres : rescale half (rescale i (exp R)) = rescale (i * half) (exp R) :=
         rescale_rescale (exp R) i half
       rw [← hres, hp, map_add, rescale_smul]
     have hcomp_m : rescale (-(i * half)) (exp R) =
-        rescale half (cosSeries R) + (-i) • rescale half (sinSeries R) := by
+        rescale half (cos R) + (-i) • rescale half (sin R) := by
       have hres : rescale half (rescale (-i) (exp R)) = rescale (-(i * half)) (exp R) := by
         rw [rescale_rescale, neg_mul]
       rw [← hres, hm, map_add, rescale_smul]
     rw [hcomp_m, hcomp_p, add_sub_add_left_eq_sub, ← sub_smul]
     congr 1
     ring
-  have h5 : (X : R⟦X⟧) * rescale half (sincSeries R) = (2 : R) • rescale half (sinSeries R) := by
+  have h5 : (X : R⟦X⟧) * rescale half (sincSeries R) = (2 : R) • rescale half (sin R) := by
     have hs := congrArg (rescale half) (X_mul_sincSeries R)
     rw [map_mul, rescale_X, C_eq_algebraMap, ← Algebra.smul_def, smul_mul_assoc] at hs
     calc
       (X : R⟦X⟧) * rescale half (sincSeries R)
         = ((2 : R) * half) • (X * rescale half (sincSeries R)) := by rw [htwo, one_smul]
       _ = (2 : R) • (half • (X * rescale half (sincSeries R))) := by rw [smul_smul]
-      _ = (2 : R) • rescale half (sinSeries R) := by rw [← hs]
+      _ = (2 : R) • rescale half (sin R) := by rw [← hs]
   have hmain : (-i) • (X * (rescale (i * half) (exp R) * rescale (-i) (phiOneSeries R))) =
       (-i) • (X * rescale half (sincSeries R)) := by
     calc
@@ -542,8 +529,8 @@ theorem rescale_half_exp_mul_rescale_neg_phiOneSeries {i : R} (hi : i ^ 2 = -1) 
       _ = rescale (i * half) (exp R) * (rescale (-i) (exp R) - 1) := by rw [h1, h2]
       _ = rescale (-(i * half)) (exp R) - rescale (i * half) (exp R) := by
           rw [mul_sub, mul_one, h3]
-      _ = (-2 * i) • rescale half (sinSeries R) := h4
-      _ = (-i) • ((2 : R) • rescale half (sinSeries R)) := by
+      _ = (-2 * i) • rescale half (sin R) := h4
+      _ = (-i) • ((2 : R) • rescale half (sin R)) := by
           rw [smul_smul]; congr 1; ring
       _ = (-i) • (X * rescale half (sincSeries R)) := by rw [← h5]
   have hmul := congrArg (fun z : R⟦X⟧ ↦ i • z) hmain
@@ -553,19 +540,19 @@ theorem rescale_half_exp_mul_rescale_neg_phiOneSeries {i : R} (hi : i ^ 2 = -1) 
 /-- The even formal power series `G(u) = 1 - (u / 2) * cot(u / 2) = 1 - cos(u / 2) / sinc(u / 2)
 = (1 / 12) u^2 + (1 / 720) u^4 + ⋯` in `R⟦X⟧`. -/
 noncomputable def cotDefectSeries : R⟦X⟧ :=
-  1 - rescale (algebraMap ℚ R (1 / 2)) (cosSeries R) *
+  1 - rescale (algebraMap ℚ R (1 / 2)) (cos R) *
     ↑(isUnit_rescale_sincSeries R (algebraMap ℚ R (1 / 2))).unit⁻¹
 
 /-- Definitional formula for `PowerSeries.cotDefectSeries`. -/
 theorem cotDefectSeries_def :
     cotDefectSeries R =
-      1 - rescale (algebraMap ℚ R (1 / 2)) (cosSeries R) *
+      1 - rescale (algebraMap ℚ R (1 / 2)) (cos R) *
         ↑(isUnit_rescale_sincSeries R (algebraMap ℚ R (1 / 2))).unit⁻¹ := rfl
 
 /-- Clearing the `sinc(X / 2)` denominator in `1 - G(X)` yields `cos(X / 2)`. -/
 theorem one_sub_cotDefectSeries_mul_sincSeries :
     (1 - cotDefectSeries R) * rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) =
-      rescale (algebraMap ℚ R (1 / 2)) (cosSeries R) := by
+      rescale (algebraMap ℚ R (1 / 2)) (cos R) := by
   rw [cotDefectSeries_def, sub_sub_cancel, mul_assoc]
   have hu : (↑(isUnit_rescale_sincSeries R (algebraMap ℚ R (1 / 2))).unit⁻¹ : R⟦X⟧) *
       rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) = 1 :=
@@ -576,7 +563,7 @@ theorem one_sub_cotDefectSeries_mul_sincSeries :
 theorem cotDefectSeries_mul_sincSeries :
     cotDefectSeries R * rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) =
       rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) -
-        rescale (algebraMap ℚ R (1 / 2)) (cosSeries R) := by
+        rescale (algebraMap ℚ R (1 / 2)) (cos R) := by
   have h := one_sub_cotDefectSeries_mul_sincSeries R
   rw [sub_mul, one_mul] at h
   linear_combination -h
@@ -585,10 +572,10 @@ theorem cotDefectSeries_mul_sincSeries :
 theorem rescale_neg_cotDefectSeries :
     rescale (-1 : R) (cotDefectSeries R) = cotDefectSeries R := by
   let half : R := algebraMap ℚ R (1 / 2)
-  have heven_cos : rescale (-1 : R) (rescale half (cosSeries R)) =
-      rescale half (cosSeries R) := by
+  have heven_cos : rescale (-1 : R) (rescale half (cos R)) =
+      rescale half (cos R) := by
     ext n
-    simp only [coeff_rescale, coeff_cosSeries]
+    simp only [coeff_rescale, coeff_cos]
     split_ifs with hn
     · rcases hn with ⟨k, rfl⟩
       rw [← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
@@ -609,9 +596,9 @@ theorem rescale_neg_cotDefectSeries :
             rescale (-1 : R) (rescale half (sincSeries R)) := by rw [heven_sinc]
       _ = rescale (-1 : R) (cotDefectSeries R * rescale half (sincSeries R)) := by
             rw [← map_mul]
-      _ = rescale (-1 : R) (rescale half (sincSeries R) - rescale half (cosSeries R)) := by
+      _ = rescale (-1 : R) (rescale half (sincSeries R) - rescale half (cos R)) := by
             rw [cotDefectSeries_mul_sincSeries]
-      _ = rescale half (sincSeries R) - rescale half (cosSeries R) := by
+      _ = rescale half (sincSeries R) - rescale half (cos R) := by
             rw [map_sub, heven_sinc, heven_cos]
       _ = cotDefectSeries R * rescale half (sincSeries R) :=
             (cotDefectSeries_mul_sincSeries R).symm
@@ -621,14 +608,14 @@ private lemma coeff_cotDefectSeries_eq_of_eq {n : ℕ}
     (h : ∑ p ∈ antidiagonal n, coeff p.1 (cotDefectSeries R) *
       coeff p.2 (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R)) =
       coeff n (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) -
-        rescale (algebraMap ℚ R (1 / 2)) (cosSeries R))) :
+        rescale (algebraMap ℚ R (1 / 2)) (cos R))) :
     coeff n (cotDefectSeries R) =
       coeff n (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) -
-        rescale (algebraMap ℚ R (1 / 2)) (cosSeries R)) -
+        rescale (algebraMap ℚ R (1 / 2)) (cos R)) -
         ∑ p ∈ (antidiagonal n).erase (n, 0),
           coeff p.1 (cotDefectSeries R) *
             coeff p.2 (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R)) := by
-  have hmem : (n, 0) ∈ antidiagonal n := mem_antidiagonal.mpr (add_zero n)
+  have hmem : (n, 0) ∈ antidiagonal n := HasAntidiagonal.mem_antidiagonal.mpr (add_zero n)
   rw [← add_sum_erase (antidiagonal n) _ hmem] at h
   have h0 : coeff 0 (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R)) = 1 := by
     rw [coeff_zero_eq_constantCoeff_apply]
@@ -639,7 +626,7 @@ private lemma coeff_cotDefectSeries_eq_of_eq {n : ℕ}
 private lemma cotDefect_coeff_step (n : ℕ) :
     coeff n (cotDefectSeries R) =
       coeff n (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R) -
-        rescale (algebraMap ℚ R (1 / 2)) (cosSeries R)) -
+        rescale (algebraMap ℚ R (1 / 2)) (cos R)) -
         ∑ p ∈ (antidiagonal n).erase (n, 0),
           coeff p.1 (cotDefectSeries R) *
             coeff p.2 (rescale (algebraMap ℚ R (1 / 2)) (sincSeries R)) := by
@@ -668,7 +655,7 @@ theorem coeff_two_cotDefectSeries :
     coeff_one_cotDefectSeries]
   have heven2 : Even 2 := ⟨1, rfl⟩
   simp only [zero_mul, add_zero, sub_zero, map_sub, coeff_rescale, coeff_sincSeries,
-    coeff_cosSeries, heven2, ↓reduceIte]
+    coeff_cos, heven2, ↓reduceIte]
   simp only [← map_pow, ← map_mul, ← map_sub]
   refine RingHom.congr_arg _ ?_
   simp [Nat.factorial]
@@ -695,7 +682,7 @@ theorem coeff_four_cotDefectSeries :
   have heven4 : Even 4 := ⟨2, rfl⟩
   have heven2 : Even 2 := ⟨1, rfl⟩
   simp only [zero_mul, zero_add, add_zero, map_sub, coeff_rescale, coeff_sincSeries,
-    coeff_cosSeries, heven4, heven2, ↓reduceIte]
+    coeff_cos, heven4, heven2, ↓reduceIte]
   simp only [← map_pow, ← map_mul, ← map_sub]
   refine RingHom.congr_arg _ ?_
   simp [Nat.factorial]
@@ -711,14 +698,14 @@ theorem one_sub_cotDefectSeries_add_mul_sincSeries {i : R} (hi : i ^ 2 = -1) :
     rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
     norm_num
   have hsin : (X : R⟦X⟧) * rescale half (sincSeries R) =
-      (2 : R) • rescale half (sinSeries R) := by
+      (2 : R) • rescale half (sin R) := by
     have hs := congrArg (rescale half) (X_mul_sincSeries R)
     rw [map_mul, rescale_X, C_eq_algebraMap, ← Algebra.smul_def, smul_mul_assoc] at hs
     calc
       (X : R⟦X⟧) * rescale half (sincSeries R)
         = ((2 : R) * half) • (X * rescale half (sincSeries R)) := by rw [htwo, one_smul]
       _ = (2 : R) • (half • (X * rescale half (sincSeries R))) := by rw [smul_smul]
-      _ = (2 : R) • rescale half (sinSeries R) := by rw [← hs]
+      _ = (2 : R) • rescale half (sin R) := by rw [← hs]
   have hres : rescale half (rescale i (exp R)) = rescale (i * half) (exp R) :=
     rescale_rescale (exp R) i half
   rw [add_mul, one_sub_cotDefectSeries_mul_sincSeries, smul_mul_assoc, hsin, smul_smul,
@@ -974,7 +961,7 @@ theorem evalSeriesEndo_mul {T : M⟦X⟧ →ₗ[R] M⟦X⟧} (hT : IsOrderIncrea
           refine sum_congr rfl fun m _ ↦ ?_
           rw [sum_smul]
           refine sum_congr rfl fun rs hrs ↦ ?_
-          rw [mem_antidiagonal] at hrs
+          rw [HasAntidiagonal.mem_antidiagonal] at hrs
           rw [hrs, mul_smul]
     _ = ∑ x ∈ (range (n + 1)).sigma antidiagonal,
           coeff x.2.1 P • (coeff x.2.2 Q • moduleCoeff R n ((T ^ (x.2.1 + x.2.2)) F)) := by
@@ -987,13 +974,13 @@ theorem evalSeriesEndo_mul {T : M⟦X⟧ →ₗ[R] M⟦X⟧} (hT : IsOrderIncrea
             (fun rs ↦ ⟨rs.1 + rs.2, rs⟩)
             (fun x hx ↦ ?_) (fun rs hrs ↦ ?_) (fun x hx ↦ ?_) (fun rs hrs ↦ ?_)
             (fun _ _ ↦ rfl)
-          · simp only [mem_sigma, mem_range, mem_antidiagonal] at hx
+          · simp only [mem_sigma, mem_range, HasAntidiagonal.mem_antidiagonal] at hx
             simp only [mem_filter, mem_product, mem_range]
             omega
           · simp only [mem_filter, mem_product, mem_range] at hrs
-            simp only [mem_sigma, mem_range, mem_antidiagonal]
+            simp only [mem_sigma, mem_range, HasAntidiagonal.mem_antidiagonal]
             exact ⟨hrs.2, trivial⟩
-          · simp only [mem_sigma, mem_range, mem_antidiagonal] at hx
+          · simp only [mem_sigma, mem_range, HasAntidiagonal.mem_antidiagonal] at hx
             exact Sigma.ext hx.2 (heq_of_eq rfl)
           · simp
     _ = ∑ r ∈ range (n + 1), ∑ s ∈ range (n + 1),
@@ -1154,13 +1141,13 @@ theorem evalSeriesEndo_exp_mul (D : Derivation R⟦X⟧ A⟦X⟧ A⟦X⟧)
             (fun ij ↦ ⟨ij.1 + ij.2, ij⟩)
             (fun x hx ↦ ?_) (fun rs hrs ↦ ?_) (fun x hx ↦ ?_) (fun rs hrs ↦ ?_)
             (fun _ _ ↦ rfl)
-          · simp only [mem_sigma, mem_range, mem_antidiagonal] at hx
+          · simp only [mem_sigma, mem_range, HasAntidiagonal.mem_antidiagonal] at hx
             simp only [mem_filter, mem_product, mem_range]
             omega
           · simp only [mem_filter, mem_product, mem_range] at hrs
-            simp only [mem_sigma, mem_range, mem_antidiagonal]
+            simp only [mem_sigma, mem_range, HasAntidiagonal.mem_antidiagonal]
             exact ⟨hrs.2, trivial⟩
-          · simp only [mem_sigma, mem_range, mem_antidiagonal] at hx
+          · simp only [mem_sigma, mem_range, HasAntidiagonal.mem_antidiagonal] at hx
             exact Sigma.ext hx.2 (heq_of_eq rfl)
           · simp
     _ = ∑ r₁ ∈ range (n + 1), ∑ r₂ ∈ range (n + 1),
@@ -1172,7 +1159,7 @@ theorem evalSeriesEndo_exp_mul (D : Derivation R⟦X⟧ A⟦X⟧ A⟦X⟧)
               ((ij.2 ! : ℚ)⁻¹ • (D^[ij.2] G))).coeff n = 0 := by
             rw [coeff_mul]
             refine sum_eq_zero fun ab hab ↦ ?_
-            rw [mem_antidiagonal] at hab
+            rw [HasAntidiagonal.mem_antidiagonal] at hab
             have hlt' : ab.1 < ij.1 ∨ ab.2 < ij.2 := by omega
             rcases hlt' with h1 | h2
             · have hz := hD.moduleCoeff_pow_eq_zero_of_lt ij.1 ab.1 F h1
@@ -1204,7 +1191,7 @@ theorem evalSeriesEndo_exp_mul (D : Derivation R⟦X⟧ A⟦X⟧ A⟦X⟧)
     _ = ∑ ab ∈ antidiagonal n,
           (evalSeriesEndo (exp R) T F).coeff ab.1 * (evalSeriesEndo (exp R) T G).coeff ab.2 := by
           refine sum_congr rfl fun ab hab ↦ ?_
-          rw [mem_antidiagonal] at hab
+          rw [HasAntidiagonal.mem_antidiagonal] at hab
           have hab1 : ab.1 ≤ n := by omega
           have hab2 : ab.2 ≤ n := by omega
           have h1 : (evalSeriesEndo (exp R) T F).coeff ab.1 =
@@ -1227,16 +1214,6 @@ noncomputable def expDerivationAlgEquiv (D : Derivation R⟦X⟧ A⟦X⟧ A⟦X�
     (hD : IsOrderIncreasing R (restrictDerivationLinear D)) :
     A⟦X⟧ ≃ₐ[R⟦X⟧] A⟦X⟧ :=
   let T : A⟦X⟧ →ₗ[R] A⟦X⟧ := restrictDerivationLinear D
-  have hnegT : IsOrderIncreasing R (-T) := hD.neg
-  have hone : evalSeriesEndo (exp R) T 1 = 1 := by
-    ext n
-    rw [coeff_one, ← moduleCoeff_eq_coeff (R := R), moduleCoeff_evalSeriesEndo, sum_eq_single 0]
-    · simp [moduleCoeff_eq_coeff]
-    · intro r _ hr
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
-      have hD1 : T 1 = 0 := D.map_one_eq_zero
-      rw [pow_succ, mul_apply_eq_comp, hD1, map_zero, map_zero, smul_zero]
-    · simp
   have hcomm : ∀ (c : R⟦X⟧) (F : A⟦X⟧),
       evalSeriesEndo (exp R) T (c • F) = c • evalSeriesEndo (exp R) T F := by
     intro c F
@@ -1272,8 +1249,7 @@ noncomputable def expDerivationAlgEquiv (D : Derivation R⟦X⟧ A⟦X⟧ A⟦X�
         LinearMap.id_apply]
     map_mul' := evalSeriesEndo_exp_mul D hD
     map_add' := fun F G ↦ map_add (evalSeriesEndo (exp R) T) F G
-    commutes' := fun c ↦ by
-      rw [Algebra.algebraMap_eq_smul_one, hcomm c 1, hone] }
+    map_smul' := hcomm }
 
 end DerivationExponential
 

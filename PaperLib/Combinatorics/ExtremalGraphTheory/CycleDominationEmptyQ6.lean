@@ -110,15 +110,16 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
     rw [hN'_def]; exact Finset.card_sdiff_add_card_inter Nv Hset
   have hNv_inter_le : (Nv ∩ Hset).card ≤ 1 := by
     rw [← hH_card]; exact Finset.card_le_card Finset.inter_subset_right
+  have hNv_adj : ∀ p ∈ Nv, B.Adj v (dv D hD p) := fun p hp ↦ by
+    rw [hNv_def] at hp; exact (Finset.mem_filter.mp hp).2
+  have hJ_spec : ∀ j ∈ J,
+      r j ∈ Rout ∧ B.Adj v (r j) ∧ v ∉ ((P j).takeUntil (r j) (hr_supp j)).support := by
+    intro j hj
+    obtain ⟨hjSv, hnv⟩ := Finset.mem_filter.mp (hIv_def ▸ (Finset.mem_sdiff.mp (hJ_def ▸ hj)).1)
+    obtain ⟨hr, hadj⟩ := (Finset.mem_filter.mp (hSv_def ▸ hjSv)).2
+    exact ⟨hr, hadj, hnv⟩
   have h6v := h6_spacing v hvQ₀ N' J
-    (fun p hp ↦ by
-      rw [hN'_def] at hp; have := (Finset.mem_sdiff.mp hp).1
-      rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2)
-    (fun j hj ↦ by
-      rw [hJ_def] at hj; have hjIv := (Finset.mem_sdiff.mp hj).1
-      rw [hIv_def] at hjIv; obtain ⟨hjSv, hnv⟩ := Finset.mem_filter.mp hjIv
-      rw [hSv_def] at hjSv; obtain ⟨hr, hadj⟩ := (Finset.mem_filter.mp hjSv).2
-      exact ⟨hr, hadj, hnv⟩)
+    (fun p hp ↦ hNv_adj p (Finset.mem_sdiff.mp (hN'_def ▸ hp)).1) hJ_spec
   rw [← hZ'_def] at h6v
   have hbound1 := card_add_card_add_hit_le_sub_two_mul (d := 1) (by omega) (by omega) Hset N' Z'
     (by rw [hH_eq]; exact Finset.singleton_nonempty _)
@@ -131,8 +132,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
     obtain ⟨p, hp⟩ := Finset.card_pos.mp (by omega : 0 < (Nv ∩ Hset).card)
     obtain ⟨hpNv, hpH⟩ := Finset.mem_inter.mp hp
     rw [hH_eq, Finset.mem_singleton] at hpH; exact hpH ▸ hpNv
-  have hi0_adj_v : B.Adj v (dv D hD (idxA i0)) := by
-    rw [hNv_def] at hi0_mem_Nv; exact (Finset.mem_filter.mp hi0_mem_Nv).2
+  have hi0_adj_v : B.Adj v (dv D hD (idxA i0)) := hNv_adj _ hi0_mem_Nv
   have hN'_eq : N' = Nv.erase (idxA i0) := by
     ext p; simp [hN'_def, hH_eq, and_comm]
   have hNv_card : Nv.card = N'.card + 1 := by omega
@@ -171,8 +171,8 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
       have hneg : y - x = -(x - y) := by ring
       rw [hneg, ZMod.neg_val]; simp [hne0]; omega
   -- Helper 1: a single hit `h_ex` with `d_eff = 2` dropping `≤ 1` from `Nv + J` gives `False`!
-  have hclose_d2_drop1 : ∀ (h_ex : ZMod D.length) (N'' : Finset (ZMod D.length)) (J'' : Finset
-    (Fin k)),
+  have hclose_d2_drop1 : ∀ (h_ex : ZMod D.length) (N'' : Finset (ZMod D.length))
+      (J'' : Finset (Fin k)),
       N'' ⊆ Nv → J'' ⊆ J → Nv.card + J.card ≤ N''.card + J''.card + 1 →
       (∀ p ∈ N'', p ≠ h_ex ∧ 4 ≤ (p - h_ex).val ∧ 4 ≤ (h_ex - p).val) →
       (∀ j ∈ J'', idxA j ≠ h_ex ∧ 5 ≤ (idxA j - h_ex).val ∧ 5 ≤ (h_ex - idxA j).val) →
@@ -185,17 +185,12 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
         obtain ⟨hne, h1, h2⟩ := hN4 p hp
         have := hgap_sum p h_ex hne; omega
       · have hN0 : N''.card = 0 :=
-        Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hNne)
+          Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hNne)
         obtain ⟨j, hj⟩ := Finset.card_pos.mp (by omega : 0 < J''.card)
         obtain ⟨hne, h1, h2⟩ := hJ5 j hj
         have := hgap_sum (idxA j) h_ex hne; omega
     · have h6 := h6_spacing v hvQ₀ N'' J''
-        (fun p hp ↦ by have := hNsub hp; rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2)
-        (fun j hj ↦ by
-          have hjJ := hJsub hj; rw [hJ_def] at hjJ; have hjIv := (Finset.mem_sdiff.mp hjJ).1
-          rw [hIv_def] at hjIv; obtain ⟨hjSv, hnv⟩ := Finset.mem_filter.mp hjIv
-          rw [hSv_def] at hjSv; obtain ⟨hr, hadj⟩ := (Finset.mem_filter.mp hjSv).2
-          exact ⟨hr, hadj, hnv⟩)
+        (fun p hp ↦ hNv_adj p (hNsub hp)) (fun j hj ↦ hJ_spec j (hJsub hj))
       have hb := card_add_card_add_hit_le_sub_two_mul (d := 2) (by omega) (by omega)
         {h_ex} N'' (J''.image idxA) (Finset.singleton_nonempty _)
         (fun h1 hh1 h2 hh2 hne ↦ by
@@ -210,16 +205,15 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
       rw [Finset.card_singleton, Finset.card_image_of_injective _ hidxA_inj] at hb
       omega
   -- Helper 2: a single hit `h_ex` with `d_eff = 3` dropping `≤ 2` from `Nv + J` gives `False`!
-  have hclose_d3_drop2 : ∀ (h_ex : ZMod D.length) (N'' : Finset (ZMod D.length)) (J'' : Finset
-    (Fin k)),
+  have hclose_d3_drop2 : ∀ (h_ex : ZMod D.length) (N'' : Finset (ZMod D.length))
+      (J'' : Finset (Fin k)),
       N'' ⊆ Nv → J'' ⊆ J → Nv.card + J.card ≤ N''.card + J''.card + 2 →
       (∀ p ∈ N'', p ≠ h_ex ∧ 5 ≤ (p - h_ex).val ∧ 5 ≤ (h_ex - p).val) →
       (∀ j ∈ J'', idxA j ≠ h_ex ∧ 6 ≤ (idxA j - h_ex).val ∧ 6 ≤ (h_ex - idxA j).val) →
       (∀ p ∈ Nv.erase h_ex, p ≠ h_ex ∧ 5 ≤ (p - h_ex).val ∧ 5 ≤ (h_ex - p).val) → False := by
     intro h_ex N'' J'' hNsub hJsub hdrop hN5 hJ6 hNv5
     by_cases hq5 : q ≤ 5
-    · -- `t ≤ 8`: if `N''.Nonempty` or `J''.Nonempty`, gap `5 + 5 = 10 > 8`; else `q = 4, Nv.card
-      -- + J.card = 2`.
+    · -- `t ≤ 8`: nonempty `N''` or `J''` gives gap `5 + 5 > 8`; else `q = 4, Nv.card + J.card = 2`.
       by_cases hNne : N''.Nonempty
       · obtain ⟨p, hp⟩ := hNne
         obtain ⟨hne, h1, h2⟩ := hN5 p hp
@@ -229,7 +223,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           obtain ⟨hne, h1, h2⟩ := hJ6 j hj
           have := hgap_sum (idxA j) h_ex hne; omega
         · have hN0 : N''.card = 0 :=
-          Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hNne)
+            Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hNne)
           have hJ0 : J''.card = 0 :=
             Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hJne)
           -- `q = 4`, `t = 6`, `Nv.card + J.card = 2`. If `Nv.erase h_ex` is nonempty, `5 + 5 > 6`!
@@ -252,12 +246,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             have hne : idxA j ≠ idxA i0 := fun hEq ↦ hi0_notZ' (hEq ▸ hjZ)
             have := hgap_sum (idxA j) (idxA i0) hne; omega
     · have h6 := h6_spacing v hvQ₀ N'' J''
-        (fun p hp ↦ by have := hNsub hp; rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2)
-        (fun j hj ↦ by
-          have hjJ := hJsub hj; rw [hJ_def] at hjJ; have hjIv := (Finset.mem_sdiff.mp hjJ).1
-          rw [hIv_def] at hjIv; obtain ⟨hjSv, hnv⟩ := Finset.mem_filter.mp hjIv
-          rw [hSv_def] at hjSv; obtain ⟨hr, hadj⟩ := (Finset.mem_filter.mp hjSv).2
-          exact ⟨hr, hadj, hnv⟩)
+        (fun p hp ↦ hNv_adj p (hNsub hp)) (fun j hj ↦ hJ_spec j (hJsub hj))
       have hb := card_add_card_add_hit_le_sub_two_mul (d := 3) (by omega) (by omega)
         {h_ex} N'' (J''.image idxA) (Finset.singleton_nonempty _)
         (fun h1 hh1 h2 hh2 hne ↦ by
@@ -287,6 +276,23 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
       exact (Finset.card_le_card hsub).trans (by simp)
     have hc₀_tot : q ≤ Nc.card + Sc.card := by
       have := hQ₀_deg_tot c₀ hc₀Q₀; dsimp only [Nc, Sc] at *; omega
+    have hPcv_aux : ∀ {x : V} (hxr : x ∈ Rout) (hcx : B.Adj c₀ x) (hvx : B.Adj v x),
+        let P_cv : B.Walk c₀ v := Walk.cons hcx (Walk.cons hvx.symm .nil)
+        P_cv.IsPath ∧ ∀ z ∈ P_cv.support, z ∉ D.support := by
+      intro x hxr hcx hvx
+      refine ⟨Walk.IsPath.cons (Walk.IsPath.cons Walk.IsPath.nil fun h ↦ ?_) fun h ↦ ?_,
+        fun z hz ↦ ?_⟩
+      · rw [Walk.support_nil, List.mem_singleton] at h; exact hQ₀_disj_Rout v hvQ₀ (h ▸ hxr)
+      · rw [Walk.support_cons, Walk.support_nil, List.mem_cons, List.mem_singleton] at h
+        rcases h with h1 | h2
+        · exact hQ₀_disj_Rout c₀ hc₀Q₀ (h1 ▸ hxr)
+        · exact hv_ne_c₀ h2.symm
+      · simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
+          or_false] at hz
+        rcases hz with h1 | h2 | h3
+        · exact h1 ▸ hS_disj_D c₀ hc₀S
+        · exact h2 ▸ hRout_disj_D x hxr
+        · exact h3 ▸ hS_disj_D v hvS
     let Sc_clean : Finset (Fin k) := Sc.filter fun j ↦
       v ∉ ((P j).takeUntil (r j) (hr_supp j)).support ∧
       c₀ ∉ ((P j).takeUntil (r j) (hr_supp j)).support
@@ -336,10 +342,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
       by_cases hboth : idxA j ∈ Nv ∧ j ∈ J
       · -- `j ∈ Sc ∩ Sv`, so `v — r j — c₀` has length 2! Use `H' = {idxA i0, idxA j}` with `d = 2`!
         obtain ⟨hjNv, hjJ⟩ := hboth
-        have hhv_rj : B.Adj v (r j) := by
-          have hjIv := (Finset.mem_sdiff.mp (hJ_def ▸ hjJ)).1
-          have hjSv := (Finset.mem_filter.mp (hIv_def ▸ hjIv)).1
-          exact (Finset.mem_filter.mp (hSv_def ▸ hjSv)).2.2
+        have hhv_rj : B.Adj v (r j) := (hJ_spec j hjJ).2.1
         have hne_j0 : idxA j ≠ idxA i0 := fun hEq ↦ hj_ne_i0 (hidxA_inj hEq)
         have hdist_0j : 4 ≤ (idxA i0 - idxA j).val ∧ 4 ≤ (idxA j - idxA i0).val := by
           have hb := hbridge_N_len (idxA j) (idxA i0) c₀ uj Kj hc₀S hv_ne_c₀.symm hne_j0.symm
@@ -360,21 +363,25 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           have hZ''_card : Z''.card = J''.card := Finset.card_image_of_injective _ hidxA_inj
           -- `P_cv := c₀ — r j — v` has length 2, avoiding `D`, `pref i0`, and `pref j'` (`j' ≠ j`)!
           let P_cv : B.Walk c₀ v := Walk.cons hc₀_rj (Walk.cons hhv_rj.symm .nil)
-          have hPcv_p : P_cv.IsPath := by
-            refine Walk.IsPath.cons (Walk.IsPath.cons Walk.IsPath.nil fun h ↦ ?_) fun h ↦ ?_
-            · rw [Walk.support_nil, List.mem_singleton] at h
-              exact hQ₀_disj_Rout v hvQ₀ (h ▸ hjr_out)
-            · rw [Walk.support_cons, Walk.support_nil, List.mem_cons, List.mem_singleton] at h
-              rcases h with h1 | h2
-              · exact hQ₀_disj_Rout c₀ hc₀Q₀ (h1 ▸ hjr_out)
-              · exact hv_ne_c₀ h2.symm
-          have hPcv_out : ∀ z ∈ P_cv.support, z ∉ D.support := fun z hz ↦ by
+          obtain ⟨hPcv_p, hPcv_out⟩ := hPcv_aux hjr_out hc₀_rj hhv_rj
+          let W1 : B.Walk u_i0 v := (hs0_eq_c₀ ▸ K_i0).append P_cv
+          have hW1_p : W1.IsPath := walk_append_isPath (by
+            subst hs0_eq_c₀; exact hKi0_p) hPcv_p fun z hz1 hz2 ↦ by
             simp only [P_cv, Walk.support_cons, Walk.support_nil, List.mem_cons,
-              List.not_mem_nil, or_false] at hz
-            rcases hz with h1 | h2 | h3
-            · exact h1 ▸ hS_disj_D c₀ hc₀S
-            · exact h2 ▸ hRout_disj_D (r j) hjr_out
-            · exact h3 ▸ hS_disj_D v hvS
+              List.not_mem_nil, or_false] at hz2
+            have hz1' : z ∈ K_i0.support := by subst hs0_eq_c₀; exact hz1
+            rcases hz2 with hzc | hzr | hzv
+            · exact hzc
+            · exact (List.disjoint_left.mp (hP_disj hj_ne_i0)
+                (Walk.support_takeUntil_subset_support (P j) (hr_supp j)
+                  (Walk.end_mem_support _))
+                (Walk.support_takeUntil_subset_support _ _ (hzr ▸ hKi0_P z hz1'))).elim
+            · exact (hs0_ne_v (hKi0_mS v (hzv ▸ hz1') hvS).symm).elim
+          have hW1_out : ∀ z ∈ W1.support, z ∉ D.support := fun z hz ↦ by
+            rw [Walk.support_append, List.mem_append] at hz
+            rcases hz with h1 | h2
+            · exact hKi0_out z (by subst hs0_eq_c₀; exact h1)
+            · exact hPcv_out z (List.mem_of_mem_tail h2)
           have hHH' : ∀ h1 ∈ H', ∀ h2 ∈ H', h1 ≠ h2 → 4 ≤ (h2 - h1).val := by
             intro h1 hh1 h2 hh2 hne
             simp only [H', Finset.mem_insert, Finset.mem_singleton] at hh1 hh2
@@ -387,35 +394,15 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             intro h hh p hp
             have hpne := (Finset.mem_erase.mp hp).1
             have hpN' := Finset.mem_of_mem_erase hp
-            have hpNv : p ∈ Nv := by rw [hN'_eq] at hpN'; exact Finset.mem_of_mem_erase hpN'
-            have hp_adj : B.Adj v (dv D hD p) := by
-              rw [hNv_def] at hpNv; exact (Finset.mem_filter.mp hpNv).2
+            have hp_adj : B.Adj v (dv D hD p) :=
+              hNv_adj p (Finset.mem_of_mem_erase (hN'_eq ▸ hpN'))
             simp only [H', Finset.mem_insert, Finset.mem_singleton] at hh
             rcases hh with rfl | rfl
-            · have hp_ne0 : p ≠ idxA i0 := by
-                rw [hN'_eq] at hpN'; exact (Finset.mem_erase.mp hpN').1
-              let L : B.Walk u_i0 v := (hs0_eq_c₀ ▸ K_i0).append P_cv
-              have hL_p : L.IsPath := walk_append_isPath (by
-                subst hs0_eq_c₀; exact hKi0_p) hPcv_p fun z hz1 hz2 ↦ by
-                simp only [P_cv, Walk.support_cons, Walk.support_nil, List.mem_cons,
-                  List.not_mem_nil, or_false] at hz2
-                have hz1' : z ∈ K_i0.support := by subst hs0_eq_c₀; exact hz1
-                rcases hz2 with hzc | hzr | hzv
-                · exact hzc
-                · exact (List.disjoint_left.mp (hP_disj hj_ne_i0)
-                    (Walk.support_takeUntil_subset_support (P j) (hr_supp j)
-                      (Walk.end_mem_support _))
-                    (Walk.support_takeUntil_subset_support _ _ (hzr ▸ hKi0_P z hz1'))).elim
-                · exact (hs0_ne_v (hKi0_mS v (hzv ▸ hz1') hvS).symm).elim
-              have hL_out : ∀ z ∈ L.support, z ∉ D.support := fun z hz ↦ by
-                rw [Walk.support_append, List.mem_append] at hz
-                rcases hz with h1 | h2
-                · exact hKi0_out z (by subst hs0_eq_c₀; exact h1)
-                · exact hPcv_out z (List.mem_of_mem_tail h2)
-              have h1 := dv_forward_gap_ge hD hDmax hp_ne0.symm hu_i0 hp_adj L hL_p hL_out
-              have h2 :=
-                dv_forward_gap_ge hD hDmax hp_ne0 hp_adj.symm hu_i0.symm L.reverse hL_p.reverse
-                (fun z hz ↦ hL_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
+            · have hp_ne0 : p ≠ idxA i0 := (Finset.mem_erase.mp (hN'_eq ▸ hpN')).1
+              have h1 := dv_forward_gap_ge hD hDmax hp_ne0.symm hu_i0 hp_adj W1 hW1_p hW1_out
+              have h2 := dv_forward_gap_ge hD hDmax hp_ne0 hp_adj.symm hu_i0.symm W1.reverse
+                hW1_p.reverse
+                (fun z hz ↦ hW1_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
               rw [Walk.length_append] at h1; rw [Walk.length_reverse, Walk.length_append] at h2
               have hPlen : P_cv.length = 2 := rfl
               omega
@@ -430,24 +417,9 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             simp only [H', Finset.mem_insert, Finset.mem_singleton] at hh
             rcases hh with rfl | rfl
             · have hj'ne0 : j' ≠ i0 := fun hEq ↦ hi0_notJ (hEq ▸ hj'J)
-              have hj'Iv := (Finset.mem_sdiff.mp (hJ_def ▸ hj'J)).1
-              obtain ⟨hj'Sv, hj'_nov⟩ := Finset.mem_filter.mp (hIv_def ▸ hj'Iv)
-              obtain ⟨hj'r_out, hv_rj'⟩ := (Finset.mem_filter.mp (hSv_def ▸ hj'Sv)).2
+              obtain ⟨hj'r_out, hv_rj', hj'_nov⟩ := hJ_spec j' hj'J
               obtain ⟨uj', Lj', hLj'_p, hLj'_len, huj'_adj, hLj'_s⟩ :=
                 hex_pref_leg v hvQ₀ j' hj'r_out hv_rj' hj'_nov
-              let W1 : B.Walk u_i0 v := (hs0_eq_c₀ ▸ K_i0).append P_cv
-              have hW1_p : W1.IsPath := walk_append_isPath (by
-                subst hs0_eq_c₀; exact hKi0_p) hPcv_p fun z hz1 hz2 ↦ by
-                simp only [P_cv, Walk.support_cons, Walk.support_nil, List.mem_cons,
-                  List.not_mem_nil, or_false] at hz2
-                have hz1' : z ∈ K_i0.support := by subst hs0_eq_c₀; exact hz1
-                rcases hz2 with hzc | hzr | hzv
-                · exact hzc
-                · exact (List.disjoint_left.mp (hP_disj hj_ne_i0)
-                    (Walk.support_takeUntil_subset_support (P j) (hr_supp j)
-                      (Walk.end_mem_support _))
-                    (Walk.support_takeUntil_subset_support _ _ (hzr ▸ hKi0_P z hz1'))).elim
-                · exact (hs0_ne_v (hKi0_mS v (hzv ▸ hz1') hvS).symm).elim
               let L : B.Walk u_i0 uj' := W1.append Lj'
               have hL_p : L.IsPath := walk_append_isPath hW1_p hLj'_p fun z hz1 hz2 ↦ by
                 rcases (hLj'_s z hz2).2 with rfl | hzP'
@@ -471,10 +443,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               have hL_out : ∀ z ∈ L.support, z ∉ D.support := fun z hz ↦ by
                 rw [Walk.support_append, List.mem_append] at hz
                 rcases hz with h1 | h2
-                · rw [Walk.support_append, List.mem_append] at h1
-                  rcases h1 with h1a | h1b
-                  · exact hKi0_out z (by subst hs0_eq_c₀; exact h1a)
-                  · exact hPcv_out z (List.mem_of_mem_tail h1b)
+                · exact hW1_out z h1
                 · exact (hLj'_s z (List.mem_of_mem_tail h2)).1
               have h1 := dv_forward_gap_ge hD hDmax (fun hEq ↦ hj'ne0 (hidxA_inj hEq.symm)) hu_i0
                 ((hidxA_eq j').symm ▸ huj'_adj) L hL_p hL_out
@@ -491,16 +460,8 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               omega
           by_cases hNZ'' : N''.Nonempty ∨ Z''.Nonempty
           · have h6'' := h6_spacing v hvQ₀ N'' J''
-              (fun p hp ↦ by
-                have hpN' := Finset.mem_of_mem_erase hp
-                rw [hN'_eq] at hpN'; have := Finset.mem_of_mem_erase hpN'
-                rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2)
-              (fun j' hj' ↦ by
-                have hj'J := Finset.mem_of_mem_erase hj'
-                have hj'Iv := (Finset.mem_sdiff.mp (hJ_def ▸ hj'J)).1
-                obtain ⟨hj'Sv, hnv⟩ := Finset.mem_filter.mp (hIv_def ▸ hj'Iv)
-                obtain ⟨hr, hadj⟩ := (Finset.mem_filter.mp (hSv_def ▸ hj'Sv)).2
-                exact ⟨hr, hadj, hnv⟩)
+              (fun p hp ↦ hNv_adj p (Finset.mem_of_mem_erase (hN'_eq ▸ Finset.mem_of_mem_erase hp)))
+              (fun j' hj' ↦ hJ_spec j' (Finset.mem_of_mem_erase hj'))
             have hst := card_add_card_le_sub_of_hit_ge_two (d := 2) (by omega) (by omega)
               H' N'' Z'' (Finset.insert_nonempty _ _) hNZ'' hHH' hHN' hHZ'
               h6''.1 h6''.2.1 h6''.2.2.1 h6''.2.2.2.1 h6''.2.2.2.2.1 h6''.2.2.2.2.2
@@ -556,16 +517,26 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
                 (Walk.support_takeUntil_subset_support (P istar) (hr_supp istar)
                   (Walk.support_takeUntil_subset_support _ hv_in_st (htail_in c₀ hc).1))
                 (Walk.support_takeUntil_subset_support _ _ hc₀_in_i0)
+            let W1 : B.Walk u_st c₀ := tail_st.append (Walk.cons hc₀v.symm .nil)
+            have hW1_p : W1.IsPath := walk_append_isPath htail_p
+              (Walk.IsPath.cons Walk.IsPath.nil (by simp [hv_ne_c₀])) fun z hz1 hz2 ↦ by
+                simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+                  List.not_mem_nil, or_false] at hz2
+                rcases hz2 with rfl | rfl
+                · rfl
+                · exact (htail_noc₀ hz1).elim
+            have hW1_out : ∀ z ∈ W1.support, z ∉ D.support := fun z hz ↦ by
+              rw [Walk.support_append, List.mem_append] at hz
+              rcases hz with h1a | h1b
+              · exact htail_out z h1a
+              · have hm := List.mem_of_mem_tail h1b
+                simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+                  List.not_mem_nil, or_false] at hm
+                rcases hm with hzv | hzc
+                · exact hzv ▸ hS_disj_D v hvS
+                · exact hzc ▸ hS_disj_D c₀ hc₀S
             -- `dist(idxA istar, idxA i0) ≥ 4` via `tail_st ++ (v — c₀) ++ K_i0.reverse`!
             have hd_st0 : 4 ≤ (idxA istar - idxA i0).val ∧ 4 ≤ (idxA i0 - idxA istar).val := by
-              let W1 : B.Walk u_st c₀ := tail_st.append (Walk.cons hc₀v.symm .nil)
-              have hW1_p : W1.IsPath := walk_append_isPath htail_p
-                (Walk.IsPath.cons Walk.IsPath.nil (by simp [hv_ne_c₀])) fun z hz1 hz2 ↦ by
-                  simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-                    List.not_mem_nil, or_false] at hz2
-                  rcases hz2 with rfl | rfl
-                  · rfl
-                  · exact (htail_noc₀ hz1).elim
               let K_i0' : B.Walk u_i0 c₀ := hs0_eq_c₀ ▸ K_i0
               have hKi0'_p : K_i0'.IsPath := by subst hs0_eq_c₀; exact hKi0_p
               let L : B.Walk u_st u_i0 := W1.append K_i0'.reverse
@@ -587,15 +558,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               have hL_out : ∀ z ∈ L.support, z ∉ D.support := fun z hz ↦ by
                 rw [Walk.support_append, List.mem_append] at hz
                 rcases hz with h1 | h2
-                · rw [Walk.support_append, List.mem_append] at h1
-                  rcases h1 with h1a | h1b
-                  · exact htail_out z h1a
-                  · have hm := List.mem_of_mem_tail h1b
-                    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-                      List.not_mem_nil, or_false] at hm
-                    rcases hm with hzv | hzc
-                    · exact hzv ▸ hS_disj_D v hvS
-                    · exact hzc ▸ hS_disj_D c₀ hc₀S
+                · exact hW1_out z h1
                 · have hm := List.mem_of_mem_tail h2
                   rw [Walk.support_reverse, List.mem_reverse] at hm
                   exact hKi0_out z (by subst hs0_eq_c₀; exact hm)
@@ -611,14 +574,6 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               omega
             -- `dist(idxA istar, idxA j) ≥ 4` via `tail_st ++ (v — c₀) ++ Kj.reverse`!
             have hd_stj : 4 ≤ (idxA istar - idxA j).val ∧ 4 ≤ (idxA j - idxA istar).val := by
-              let W1 : B.Walk u_st c₀ := tail_st.append (Walk.cons hc₀v.symm .nil)
-              have hW1_p : W1.IsPath := walk_append_isPath htail_p
-                (Walk.IsPath.cons Walk.IsPath.nil (by simp [hv_ne_c₀])) fun z hz1 hz2 ↦ by
-                  simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-                    List.not_mem_nil, or_false] at hz2
-                  rcases hz2 with rfl | rfl
-                  · rfl
-                  · exact (htail_noc₀ hz1).elim
               let L : B.Walk u_st uj := W1.append Kj.reverse
               have hL_p : L.IsPath := walk_append_isPath hW1_p hKj_p.reverse fun z hz1 hz2 ↦ by
                 rw [Walk.support_reverse, List.mem_reverse] at hz2
@@ -643,15 +598,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               have hL_out : ∀ z ∈ L.support, z ∉ D.support := fun z hz ↦ by
                 rw [Walk.support_append, List.mem_append] at hz
                 rcases hz with h1 | h2
-                · rw [Walk.support_append, List.mem_append] at h1
-                  rcases h1 with h1a | h1b
-                  · exact htail_out z h1a
-                  · have hm := List.mem_of_mem_tail h1b
-                    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-                      List.not_mem_nil, or_false] at hm
-                    rcases hm with hzv | hzc
-                    · exact hzv ▸ hS_disj_D v hvS
-                    · exact hzc ▸ hS_disj_D c₀ hc₀S
+                · exact hW1_out z h1
                 · have hm := List.mem_of_mem_tail h2
                   rw [Walk.support_reverse, List.mem_reverse] at hm
                   exact hKj_out z hm
@@ -700,11 +647,9 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           (Finset.erase_subset _ _) (Finset.erase_subset _ _) hdrop ?_ ?_
         · intro p hp
           have hpne := (Finset.mem_erase.mp hp).1
-          have hpNv := Finset.mem_of_mem_erase hp
-          have hp_adj : B.Adj v (dv D hD p) := by
-            rw [hNv_def] at hpNv; exact (Finset.mem_filter.mp hpNv).2
-          have hb := hbridge_N_len (idxA j) p c₀ uj Kj hc₀S hv_ne_c₀.symm hpne hp_adj
-            ((hidxA_eq j).symm ▸ huj_adj.symm) hKj_p hKj_out hKj_mS
+          have hb := hbridge_N_len (idxA j) p c₀ uj Kj hc₀S hv_ne_c₀.symm hpne
+            (hNv_adj p (Finset.mem_of_mem_erase hp)) ((hidxA_eq j).symm ▸ huj_adj.symm)
+            hKj_p hKj_out hKj_mS
           exact ⟨hpne, by omega, by omega⟩
         · intro j' hj'
           have hj'ne := (Finset.mem_erase.mp hj').1
@@ -718,9 +663,12 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
       have hSc_sub : Sc ⊆ {i0, istar} := by
         have h := hSc_bad_sub; rw [hSc_cl0, Finset.sdiff_empty] at h; exact h
       have hSc_le2 : Sc.card ≤ 2 := (Finset.card_le_card hSc_sub).trans (Finset.card_le_two)
+      have hv_ri0 : B.Adj v (r i0) := by
+        have hm := hIhit_sub_Iv (by rw [hIhit_eq]; exact Finset.mem_singleton_self _)
+        have hm' := (Finset.mem_filter.mp (hIv_def ▸ hm)).1
+        exact (Finset.mem_filter.mp (hSv_def ▸ hm')).2.2
       by_cases hNc_out : (Nc \ Nv).Nonempty
-      · -- `∃ p ∈ Nc \ Nv`: if `∃ p ∈ Nc \ (Nv ∪ Z')`, `H' = {idxA i0, p}` closes; else `Sc =
-        -- {i0, istar}`!
+      · -- `∃ p ∈ Nc \ Nv`: if `p ∉ Nv ∪ Z'`, `H' = {idxA i0, p}` closes; else `Sc = {i0, istar}`!
         by_cases hNc_clean : ∃ p ∈ Nc, p ∉ Nv ∧ p ∉ Z'
         · obtain ⟨p, hpNc, hp_notNv, hp_notZ'⟩ := hNc_clean
           have hcp : B.Adj c₀ (dv D hD p) := (Finset.mem_filter.mp hpNc).2
@@ -729,10 +677,8 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           have hH'_card : H'.card = 2 := Finset.card_pair hp_ne0.symm
           have hdist_p : ∀ p' ∈ Nv, p' ≠ p → 3 ≤ (p' - p).val ∧ 3 ≤ (p - p').val := fun
             p' hp' hne ↦ by
-            have hp'_adj : B.Adj v (dv D hD p') := by
-              rw [hNv_def] at hp'; exact (Finset.mem_filter.mp hp').2
-            have hb := hbridge_N_len p p' c₀ c₀ .nil hc₀S hv_ne_c₀.symm hne hp'_adj hcp.symm
-              Walk.IsPath.nil (by simp [hS_disj_D c₀ hc₀S]) (by simp)
+            have hb := hbridge_N_len p p' c₀ c₀ .nil hc₀S hv_ne_c₀.symm hne (hNv_adj p' hp')
+              hcp.symm Walk.IsPath.nil (by simp [hS_disj_D c₀ hc₀S]) (by simp)
             omega
           have hb := card_add_card_add_hit_le_sub_two_mul (d := 1) (by omega) (by omega)
             H' N' Z' (Finset.insert_nonempty _ _)
@@ -777,10 +723,6 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               rw [Finset.card_pair histar_ne_i0.symm]; omega)
           have hi0_Sc : i0 ∈ Sc := by rw [hSc_eq]; exact Finset.mem_insert_self _ _
           obtain ⟨hi0r_out, hc₀_ri0⟩ := (Finset.mem_filter.mp hi0_Sc).2
-          have hv_ri0 : B.Adj v (r i0) := by
-            have hm := hIhit_sub_Iv (by rw [hIhit_eq]; exact Finset.mem_singleton_self _)
-            have hm' := (Finset.mem_filter.mp (hIv_def ▸ hm)).1
-            exact (Finset.mem_filter.mp (hSv_def ▸ hm')).2.2
           obtain ⟨p, hp_out⟩ := hNc_out
           obtain ⟨hpNc, hp_notNv⟩ := Finset.mem_sdiff.mp hp_out
           have hcp : B.Adj c₀ (dv D hD p) := (Finset.mem_filter.mp hpNc).2
@@ -788,31 +730,17 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           rcases Finset.mem_image.mp (hZ'_def ▸ hpZ') with ⟨jp, hjpJ, rfl⟩
           -- `v — r i0 — c₀` has length 2 and avoids `D` and `pref j'` for ALL `j' ∈ J`!
           let P_cv : B.Walk c₀ v := Walk.cons hc₀_ri0 (Walk.cons hv_ri0.symm .nil)
-          have hPcv_p : P_cv.IsPath := by
-            refine Walk.IsPath.cons (Walk.IsPath.cons Walk.IsPath.nil fun h ↦ ?_) fun h ↦ ?_
-            · rw [Walk.support_nil, List.mem_singleton] at h
-              exact hQ₀_disj_Rout v hvQ₀ (h ▸ hi0r_out)
-            · rw [Walk.support_cons, Walk.support_nil, List.mem_cons, List.mem_singleton] at h
-              rcases h with h1 | h2
-              · exact hQ₀_disj_Rout c₀ hc₀Q₀ (h1 ▸ hi0r_out)
-              · exact hv_ne_c₀ h2.symm
-          have hPcv_out : ∀ z ∈ P_cv.support, z ∉ D.support := fun z hz ↦ by
-            simp only [P_cv, Walk.support_cons, Walk.support_nil, List.mem_cons,
-              List.not_mem_nil, or_false] at hz
-            rcases hz with h1 | h2 | h3
-            · exact h1 ▸ hS_disj_D c₀ hc₀S
-            · exact h2 ▸ hRout_disj_D (r i0) hi0r_out
-            · exact h3 ▸ hS_disj_D v hvS
+          obtain ⟨hPcv_p, hPcv_out⟩ := hPcv_aux hi0r_out hc₀_ri0 hv_ri0
           have hdrop : Nv.card + J.card ≤ Nv.card + (J.erase jp).card + 1 := by
             rw [Finset.card_erase_of_mem hjpJ]; have := Finset.card_pos.mpr ⟨jp, hjpJ⟩; omega
           refine hclose_d2_drop1 (idxA jp) Nv (J.erase jp) (Finset.Subset.refl _)
             (Finset.erase_subset _ _) hdrop ?_ ?_
           · intro p' hp'
             have hne : p' ≠ idxA jp := fun hEq ↦ hp_notNv (hEq ▸ hp')
-            have hp'_adj : B.Adj v (dv D hD p') := by
-              rw [hNv_def] at hp'; exact (Finset.mem_filter.mp hp').2
-            have h1 := dv_forward_gap_ge hD hDmax hne.symm hcp.symm hp'_adj P_cv hPcv_p hPcv_out
-            have h2 := dv_forward_gap_ge hD hDmax hne hp'_adj.symm hcp P_cv.reverse hPcv_p.reverse
+            have h1 := dv_forward_gap_ge hD hDmax hne.symm hcp.symm (hNv_adj p' hp') P_cv hPcv_p
+              hPcv_out
+            have h2 := dv_forward_gap_ge hD hDmax hne (hNv_adj p' hp').symm hcp P_cv.reverse
+              hPcv_p.reverse
               (fun z hz ↦ hPcv_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
             have hPlen : P_cv.length = 2 := rfl
             rw [Walk.length_reverse] at h2
@@ -821,9 +749,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             have hj'ne := (Finset.mem_erase.mp hj').1
             have hj'J := Finset.mem_of_mem_erase hj'
             have hj'ne0 : j' ≠ i0 := fun hEq ↦ hi0_notJ (hEq ▸ hj'J)
-            have hj'Iv := (Finset.mem_sdiff.mp (hJ_def ▸ hj'J)).1
-            obtain ⟨hj'Sv, hj'_nov⟩ := Finset.mem_filter.mp (hIv_def ▸ hj'Iv)
-            obtain ⟨hj'r_out, hv_rj'⟩ := (Finset.mem_filter.mp (hSv_def ▸ hj'Sv)).2
+            obtain ⟨hj'r_out, hv_rj', hj'_nov⟩ := hJ_spec j' hj'J
             obtain ⟨uj', Lj', hLj'_p, hLj'_len, huj'_adj, hLj'_s⟩ :=
               hex_pref_leg v hvQ₀ j' hj'r_out hv_rj' hj'_nov
             let L : B.Walk c₀ uj' := P_cv.append Lj'
@@ -852,8 +778,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             rw [Walk.length_append] at h1; rw [Walk.length_reverse, Walk.length_append] at h2
             have hPlen : P_cv.length = 2 := rfl
             exact ⟨fun hEq ↦ hj'ne (hidxA_inj hEq), by omega, by omega⟩
-      · -- `Nc ⊆ Nv`: pairwise `dist ≥ 3` forces `q = 4, Nc.card = 2, Sc = {i0, istar}` → `dist ≥
-        -- 4`!
+      · -- `Nc ⊆ Nv`: `dist ≥ 3` forces `q = 4, Nc.card = 2, Sc = {i0, istar}` → `dist ≥ 4`!
         have hNc_sub_Nv : Nc ⊆ Nv := Finset.sdiff_eq_empty_iff_subset.mp
           (Finset.not_nonempty_iff_eq_empty.mp hNc_out)
         have hNc_le : Nc.card ≤ Nv.card := Finset.card_le_card hNc_sub_Nv
@@ -862,9 +787,8 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           (Finset.card_pos.mp (by omega))
           (fun h1 hh1 h2 hh2 hne ↦ by
             have h1c : B.Adj c₀ (dv D hD h1) := (Finset.mem_filter.mp hh1).2
-            have h2v : B.Adj v (dv D hD h2) := by
-              have := hNc_sub_Nv hh2; rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2
-            have hb := hbridge_N_len h1 h2 c₀ c₀ .nil hc₀S hv_ne_c₀.symm hne.symm h2v h1c.symm
+            have hb := hbridge_N_len h1 h2 c₀ c₀ .nil hc₀S hv_ne_c₀.symm hne.symm
+              (hNv_adj h2 (hNc_sub_Nv hh2)) h1c.symm
               Walk.IsPath.nil (by simp [hS_disj_D c₀ hc₀S]) (by simp)
             omega)
           (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
@@ -874,30 +798,11 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
           Finset.eq_of_subset_of_card_le hSc_sub (by rw [Finset.card_pair histar_ne_i0.symm]; omega)
         have hi0_Sc : i0 ∈ Sc := by rw [hSc_eq]; exact Finset.mem_insert_self _ _
         obtain ⟨hi0r_out, hc₀_ri0⟩ := (Finset.mem_filter.mp hi0_Sc).2
-        have hv_ri0 : B.Adj v (r i0) := by
-          have hm := hIhit_sub_Iv (by rw [hIhit_eq]; exact Finset.mem_singleton_self _)
-          have hm' := (Finset.mem_filter.mp (hIv_def ▸ hm)).1
-          exact (Finset.mem_filter.mp (hSv_def ▸ hm')).2.2
         obtain ⟨p1, hp1, p2, hp2, hp12⟩ := Finset.one_lt_card.mp (by omega : 1 < Nc.card)
         have h1c : B.Adj c₀ (dv D hD p1) := (Finset.mem_filter.mp hp1).2
-        have h2v : B.Adj v (dv D hD p2) := by
-          have := hNc_sub_Nv hp2; rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2
+        have h2v : B.Adj v (dv D hD p2) := hNv_adj p2 (hNc_sub_Nv hp2)
         let P_cv : B.Walk c₀ v := Walk.cons hc₀_ri0 (Walk.cons hv_ri0.symm .nil)
-        have hPcv_p : P_cv.IsPath := by
-          refine Walk.IsPath.cons (Walk.IsPath.cons Walk.IsPath.nil fun h ↦ ?_) fun h ↦ ?_
-          · rw [Walk.support_nil, List.mem_singleton] at h
-            exact hQ₀_disj_Rout v hvQ₀ (h ▸ hi0r_out)
-          · rw [Walk.support_cons, Walk.support_nil, List.mem_cons, List.mem_singleton] at h
-            rcases h with h1 | h2
-            · exact hQ₀_disj_Rout c₀ hc₀Q₀ (h1 ▸ hi0r_out)
-            · exact hv_ne_c₀ h2.symm
-        have hPcv_out : ∀ z ∈ P_cv.support, z ∉ D.support := fun z hz ↦ by
-          simp only [P_cv, Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-            or_false] at hz
-          rcases hz with h1 | h2 | h3
-          · exact h1 ▸ hS_disj_D c₀ hc₀S
-          · exact h2 ▸ hRout_disj_D (r i0) hi0r_out
-          · exact h3 ▸ hS_disj_D v hvS
+        obtain ⟨hPcv_p, hPcv_out⟩ := hPcv_aux hi0r_out hc₀_ri0 hv_ri0
         have h1 := dv_forward_gap_ge hD hDmax hp12 h1c.symm h2v P_cv hPcv_p hPcv_out
         have h2 := dv_forward_gap_ge hD hDmax hp12.symm h2v.symm h1c P_cv.reverse hPcv_p.reverse
           (fun z hz ↦ hPcv_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
@@ -905,54 +810,55 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
         rw [Walk.length_reverse] at h2
         have := hgap_sum p2 p1 hp12.symm; omega
   · -- Branch B: `∃ v₂ ∈ Q₀ \ S` with `deg_{Q₀}(v₂) = 1` and `B.Adj v₂ (dv D hD p₂_ex)`.
+    have hex_W_c₀ : ∀ y ∈ Q₀, y ∉ S →
+        ∃ W : B.Walk c₀ y, W.IsPath ∧ (∀ z ∈ W.support, z ∈ Q₀) ∧ v ∉ W.support := by
+      intro y hyQ hy_notS
+      obtain ⟨W0⟩ := hQ₀_conn ⟨c₀, hc₀Q₀⟩ ⟨y, hyQ⟩
+      let W : B.Walk c₀ y := W0.toPath.val.map (Embedding.induce (G := B) (Q₀ : Set V)).toHom
+      have hW_p : W.IsPath :=
+        W0.toPath.property.map (Embedding.induce (G := B) (Q₀ : Set V)).injective
+      have hW_Q₀ : ∀ z ∈ W.support, z ∈ Q₀ := fun z hz ↦ by
+        obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.property
+      refine ⟨W, hW_p, hW_Q₀, fun hvW ↦ ?_⟩
+      -- `W` starts at `c₀`, ends at `y ∉ S`, so if `v ∈ W.support` then `W.dropUntil v`
+      -- must leave `S` from `v ≠ c₀`, contradicting `hS_closed`!
+      let Wsuf := W.dropUntil v hvW
+      obtain ⟨z_out, hz_supp, hz_notS, hz_first⟩ :=
+        exists_first_mem_walk Wsuf (fun z ↦ z ∉ S) ⟨y, Walk.end_mem_support _, hy_notS⟩
+      let pref_out := Wsuf.takeUntil z_out hz_supp
+      have hpo_pos : 1 ≤ pref_out.length := by
+        by_contra h0l
+        exact hz_notS (Walk.eq_of_length_eq_zero (p := pref_out) (by omega) ▸ hvS)
+      obtain ⟨u_prev, hu_adj_rev, _, hp_rev⟩ :=
+        walk_cons_of_pos pref_out.reverse (by rw [Walk.length_reverse]; exact hpo_pos)
+      have hu_adj : B.Adj u_prev z_out := hu_adj_rev.symm
+      have hu_in_po : u_prev ∈ pref_out.support := by
+        have hm : u_prev ∈ pref_out.reverse.support := by
+          rw [hp_rev, Walk.support_cons]; exact List.mem_cons_of_mem _ (Walk.start_mem_support _)
+        rwa [Walk.support_reverse, List.mem_reverse] at hm
+      have hu_in_S : u_prev ∈ S := by
+        by_contra hnotS; exact hu_adj.ne (hz_first u_prev hu_in_po hnotS)
+      have hu_ne_c₀ : u_prev ≠ c₀ := by
+        intro hEq
+        have hc₀_in_suf : c₀ ∈ Wsuf.support :=
+          hEq ▸ Walk.support_takeUntil_subset_support Wsuf hz_supp hu_in_po
+        have hnd := hW_p.support_nodup
+        have hsplit := Walk.take_spec W hvW
+        have hsupp_eq : W.support = (W.takeUntil v hvW).support ++ Wsuf.support.tail := by
+          conv_lhs => rw [← hsplit]; rw [Walk.support_append]
+        rw [hsupp_eq, List.nodup_append] at hnd
+        have hc₀_tail : c₀ ∈ Wsuf.support.tail := by
+          have hcons := (List.cons_head_tail (Walk.support_ne_nil Wsuf)).symm
+          rw [Walk.head_support] at hcons
+          rw [hcons, List.mem_cons] at hc₀_in_suf
+          exact hc₀_in_suf.resolve_left hv_ne_c₀.symm
+        exact hnd.2.2 c₀ (Walk.start_mem_support _) c₀ hc₀_tail rfl
+      exact hz_notS (hS_closed u_prev hu_in_S hu_ne_c₀ z_out
+        (hW_Q₀ z_out (Walk.support_dropUntil_subset_support W hvW hz_supp)) hu_adj)
     -- Step 1: check if ANY vertex of `Q₀ \ S` lies in `⋃_{j ∈ J} pref j`.
     by_cases hJ_hit_ext : ∃ w ∈ Q₀, w ∉ S ∧ ∃ j ∈ J, w ∈ ((P j).takeUntil (r j) (hr_supp j)).support
     · obtain ⟨w_raw, hwQ₀, hw_notS, j_raw, hj_raw, hw_raw_P⟩ := hJ_hit_ext
-      obtain ⟨W0⟩ := hQ₀_conn ⟨c₀, hc₀Q₀⟩ ⟨w_raw, hwQ₀⟩
-      let W : B.Walk c₀ w_raw := W0.toPath.1.map (Embedding.induce (G := B) (Q₀ : Set V)).toHom
-      have hW_p : W.IsPath := W0.toPath.2.map (Embedding.induce (G := B) (Q₀ : Set V)).injective
-      have hW_Q₀ : ∀ z ∈ W.support, z ∈ Q₀ := fun z hz ↦ by
-        obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.2
-      have hW_nov : v ∉ W.support := by
-        intro hvW
-        -- `W` starts at `c₀`, ends at `w_raw ∉ S`, so if `v ∈ W.support` then `W.dropUntil v`
-        -- must leave `S` from `v ≠ c₀`, contradicting `hS_closed`!
-        let Wsuf := W.dropUntil v hvW
-        have hWsuf_ne : ∃ z ∈ Wsuf.support, z ∉ S := ⟨w_raw, Walk.end_mem_support _, hw_notS⟩
-        obtain ⟨z_out, hz_supp, hz_notS, hz_first⟩ :=
-          exists_first_mem_walk Wsuf (fun z ↦ z ∉ S) hWsuf_ne
-        let pref_out := Wsuf.takeUntil z_out hz_supp
-        have hpo_pos : 1 ≤ pref_out.length := by
-          by_contra h0l
-          exact hz_notS (Walk.eq_of_length_eq_zero (p := pref_out) (by omega) ▸ hvS)
-        obtain ⟨u_prev, hu_adj_rev, tail_rev, hp_rev⟩ :=
-          walk_cons_of_pos pref_out.reverse (by rw [Walk.length_reverse]; exact hpo_pos)
-        have hu_adj : B.Adj u_prev z_out := hu_adj_rev.symm
-        have hu_in_po : u_prev ∈ pref_out.support := by
-          have hm : u_prev ∈ pref_out.reverse.support := by
-            rw [hp_rev, Walk.support_cons]; exact List.mem_cons_of_mem _ (Walk.start_mem_support _)
-          rwa [Walk.support_reverse, List.mem_reverse] at hm
-        have hu_ne_z : u_prev ≠ z_out := hu_adj.ne
-        have hu_in_S : u_prev ∈ S := by
-          by_contra hnotS; exact hu_ne_z (hz_first u_prev hu_in_po hnotS)
-        have hu_ne_c₀ : u_prev ≠ c₀ := by
-          intro hEq
-          have hc₀_in_suf : c₀ ∈ Wsuf.support :=
-            hEq ▸ Walk.support_takeUntil_subset_support Wsuf hz_supp hu_in_po
-          have hnd := hW_p.support_nodup
-          have hsplit := Walk.take_spec W hvW
-          have hsupp_eq : W.support = (W.takeUntil v hvW).support ++ Wsuf.support.tail := by
-            conv_lhs => rw [← hsplit]; rw [Walk.support_append]
-          rw [hsupp_eq, List.nodup_append] at hnd
-          have hc₀_tail : c₀ ∈ Wsuf.support.tail := by
-            have hcons := (List.cons_head_tail (Walk.support_ne_nil Wsuf)).symm
-            rw [Walk.head_support] at hcons
-            rw [hcons, List.mem_cons] at hc₀_in_suf
-            exact hc₀_in_suf.resolve_left hv_ne_c₀.symm
-          exact hnd.2.2 c₀ (Walk.start_mem_support _) c₀ hc₀_tail rfl
-        have hzQ₀ : z_out ∈ Q₀ := hW_Q₀ z_out
-          (Walk.support_dropUntil_subset_support W hvW hz_supp)
-        exact hz_notS (hS_closed u_prev hu_in_S hu_ne_c₀ z_out hzQ₀ hu_adj)
+      obtain ⟨W, hW_p, hW_Q₀, hW_nov⟩ := hex_W_c₀ w_raw hwQ₀ hw_notS
       obtain ⟨w, hw_supp, ⟨j, hjJ, hw_Pj⟩, hw_first⟩ := exists_first_mem_walk W
         (fun z ↦ ∃ j ∈ J, z ∈ ((P j).takeUntil (r j) (hr_supp j)).support)
         ⟨w_raw, Walk.end_mem_support _, j_raw, hj_raw, hw_raw_P⟩
@@ -965,19 +871,12 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
         hW_nov (Walk.support_takeUntil_subset_support W hw_supp hv)
       let suf_j := ((P j).takeUntil (r j) (hr_supp j)).dropUntil w hw_Pj
       have hsuf_p : suf_j.IsPath := ((hP_path j).takeUntil _).dropUntil _
+      obtain ⟨hr_out, hv_rj, _⟩ := hJ_spec j hjJ
       have hsuf_pos : 1 ≤ suf_j.length := by
         by_contra h0l
         have hw_Q : w ∈ Q₀ :=
           hW_Q₀ w (Walk.support_takeUntil_subset_support W hw_supp (Walk.end_mem_support _))
-        have hr_out : r j ∈ Rout := by
-          have hjIv := (Finset.mem_sdiff.mp (hJ_def ▸ hjJ)).1
-          have hjSv := (Finset.mem_filter.mp (hIv_def ▸ hjIv)).1
-          exact (Finset.mem_filter.mp (hSv_def ▸ hjSv)).2.1
         exact hQ₀_disj_Rout w hw_Q (Walk.eq_of_length_eq_zero (p := suf_j) (by omega) ▸ hr_out)
-      have hv_rj : B.Adj v (r j) := by
-        have hjIv := (Finset.mem_sdiff.mp (hJ_def ▸ hjJ)).1
-        have hjSv := (Finset.mem_filter.mp (hIv_def ▸ hjIv)).1
-        exact (Finset.mem_filter.mp (hSv_def ▸ hjSv)).2.2
       let W1 : B.Walk c₀ (r j) := W_cw.append suf_j
       have hW1_p : W1.IsPath := walk_append_isPath hWcw_p hsuf_p fun z hz1 hz2 ↦
         hw_first z hz1 ⟨j, hjJ, Walk.support_dropUntil_subset_support _ hw_Pj hz2⟩
@@ -1029,15 +928,12 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
                 · exact htail
               exact (hnd.2.2 (a j) (Walk.start_mem_support _) (a j) (heq ▸ hzm) rfl).elim
             exact hQ₀_disj_D (a j) (hW_Q₀ (a j) (Walk.support_takeUntil_subset_support W hw_supp
-              ha_in_W))
-              (heq ▸ hzD)
+              ha_in_W)) (heq ▸ hzD)
         · have hm := List.mem_of_mem_tail h2
           simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
             or_false] at hm
           rcases hm with hzr | hzv
-          · have hjIv := (Finset.mem_sdiff.mp (hJ_def ▸ hjJ)).1
-            have hjSv := (Finset.mem_filter.mp (hIv_def ▸ hjIv)).1
-            exact hzr ▸ hRout_disj_D (r j) (Finset.mem_filter.mp (hSv_def ▸ hjSv)).2.1
+          · exact hzr ▸ hRout_disj_D (r j) hr_out
           · exact hzv ▸ hS_disj_D v hvS
       -- Take the FIRST hit `z_k` of `W_cw` along `K_i0`: `K_pre ++ W_post ++ suf_j ++ (r j — v)`
       -- is a simple path `u_i0 → v` of length `≥ 3`, giving `d_eff = 3` on `{idxA i0}`!
@@ -1116,10 +1012,8 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
         rw [Finset.card_erase_of_mem hjJ]; have := Finset.card_pos.mpr ⟨j, hjJ⟩; omega
       have hgapN : ∀ p ∈ N', p ≠ idxA i0 ∧ 5 ≤ (p - idxA i0).val ∧ 5 ≤ (idxA i0 - p).val := by
         intro p hp
-        have hpne : p ≠ idxA i0 := by rw [hN'_eq] at hp; exact (Finset.mem_erase.mp hp).1
-        have hp_adj : B.Adj v (dv D hD p) := by
-          rw [hN'_eq] at hp; have := Finset.mem_of_mem_erase hp
-          rw [hNv_def] at this; exact (Finset.mem_filter.mp this).2
+        have hpne : p ≠ idxA i0 := (Finset.mem_erase.mp (hN'_eq ▸ hp)).1
+        have hp_adj : B.Adj v (dv D hD p) := hNv_adj p (Finset.mem_of_mem_erase (hN'_eq ▸ hp))
         have h1 := dv_forward_gap_ge hD hDmax hpne.symm hu_i0 hp_adj L_full hLfull_p hLfull_out
         have h2 :=
           dv_forward_gap_ge hD hDmax hpne hp_adj.symm hu_i0.symm L_full.reverse hLfull_p.reverse
@@ -1132,9 +1026,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
       have hj'ne := (Finset.mem_erase.mp hj').1
       have hj'J := Finset.mem_of_mem_erase hj'
       have hj'ne0 : j' ≠ i0 := fun hEq ↦ hi0_notJ (hEq ▸ hj'J)
-      have hj'Iv := (Finset.mem_sdiff.mp (hJ_def ▸ hj'J)).1
-      obtain ⟨hj'Sv, hj'_nov⟩ := Finset.mem_filter.mp (hIv_def ▸ hj'Iv)
-      obtain ⟨hj'r_out, hv_rj'⟩ := (Finset.mem_filter.mp (hSv_def ▸ hj'Sv)).2
+      obtain ⟨hj'r_out, hv_rj', hj'_nov⟩ := hJ_spec j' hj'J
       obtain ⟨uj', Lj', hLj'_p, hLj'_len, huj'_adj, hLj'_s⟩ :=
         hex_pref_leg v hvQ₀ j' hj'r_out hv_rj' hj'_nov
       let L : B.Walk u_i0 uj' := L_full.append Lj'
@@ -1191,47 +1083,7 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             (∀ z ∈ Wy.support, z ∈ Q₀) ∧ (∀ z ∈ Wy.support, z ∈ S → z = c₀) ∧
             (∀ j ∈ J, ∀ z ∈ Wy.support, z ∉ ((P j).takeUntil (r j) (hr_supp j)).support) := by
         intro y hyQ hy_notS
-        obtain ⟨W0⟩ := hQ₀_conn ⟨c₀, hc₀Q₀⟩ ⟨y, hyQ⟩
-        let W : B.Walk c₀ y := W0.toPath.1.map (Embedding.induce (G := B) (Q₀ : Set V)).toHom
-        have hW_p : W.IsPath := W0.toPath.2.map (Embedding.induce (G := B) (Q₀ : Set V)).injective
-        have hW_Q₀ : ∀ z ∈ W.support, z ∈ Q₀ := fun z hz ↦ by
-          obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.2
-        have hW_nov : v ∉ W.support := by
-          intro hvW
-          let Wsuf := W.dropUntil v hvW
-          obtain ⟨z_out, hz_supp, hz_notS, hz_first⟩ :=
-            exists_first_mem_walk Wsuf (fun z ↦ z ∉ S) ⟨y, Walk.end_mem_support _, hy_notS⟩
-          let pref_out := Wsuf.takeUntil z_out hz_supp
-          have hpo_pos : 1 ≤ pref_out.length := by
-            by_contra h0l
-            exact hz_notS (Walk.eq_of_length_eq_zero (p := pref_out) (by omega) ▸ hvS)
-          obtain ⟨u_prev, hu_adj_rev, tail_rev, hp_rev⟩ :=
-            walk_cons_of_pos pref_out.reverse (by rw [Walk.length_reverse]; exact hpo_pos)
-          have hu_adj : B.Adj u_prev z_out := hu_adj_rev.symm
-          have hu_in_po : u_prev ∈ pref_out.support := by
-            have hm : u_prev ∈ pref_out.reverse.support := by
-              rw [hp_rev, Walk.support_cons]
-              exact List.mem_cons_of_mem _ (Walk.start_mem_support _)
-            rwa [Walk.support_reverse, List.mem_reverse] at hm
-          have hu_in_S : u_prev ∈ S := by
-            by_contra hnotS; exact hu_adj.ne (hz_first u_prev hu_in_po hnotS)
-          have hu_ne_c₀ : u_prev ≠ c₀ := by
-            intro hEq
-            have hc₀_in_suf : c₀ ∈ Wsuf.support :=
-              hEq ▸ Walk.support_takeUntil_subset_support Wsuf hz_supp hu_in_po
-            have hnd := hW_p.support_nodup
-            have hsplit := Walk.take_spec W hvW
-            have hsupp_eq : W.support = (W.takeUntil v hvW).support ++ Wsuf.support.tail := by
-              conv_lhs => rw [← hsplit]; rw [Walk.support_append]
-            rw [hsupp_eq, List.nodup_append] at hnd
-            have hc₀_tail : c₀ ∈ Wsuf.support.tail := by
-              have hcons := (List.cons_head_tail (Walk.support_ne_nil Wsuf)).symm
-              rw [Walk.head_support] at hcons
-              rw [hcons, List.mem_cons] at hc₀_in_suf
-              exact hc₀_in_suf.resolve_left hv_ne_c₀.symm
-            exact hnd.2.2 c₀ (Walk.start_mem_support _) c₀ hc₀_tail rfl
-          exact hz_notS (hS_closed u_prev hu_in_S hu_ne_c₀ z_out
-            (hW_Q₀ z_out (Walk.support_dropUntil_subset_support W hvW hz_supp)) hu_adj)
+        obtain ⟨W, hW_p, hW_Q₀, hW_nov⟩ := hex_W_c₀ y hyQ hy_notS
         refine ⟨W.reverse, hW_p.reverse, ?_, fun z hz ↦ ?_, fun z hz hzS ↦ ?_, fun j hj z hz ↦ ?_⟩
         · rw [Walk.length_reverse]
           by_contra h0l; exact hy_notS (Walk.eq_of_length_eq_zero (p := W) (by omega) ▸ hc₀S)
@@ -1253,37 +1105,27 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             · rw [Finset.card_erase_of_mem hm]; have := Finset.card_pos.mpr ⟨p₂_ex, hm⟩; omega
             · rw [Finset.erase_eq_of_notMem hm]; omega
           have h2 : J.card ≤ (J.filter fun j ↦ idxA j ≠ p₂_ex).card + 1 := by
-            have hsp := Finset.card_filter_add_card_filter_not (s := J) (p := fun
-              j ↦ idxA j ≠ p₂_ex)
+            have hsp := Finset.card_filter_add_card_filter_not (s := J)
+              (p := fun j ↦ idxA j ≠ p₂_ex)
             have hle : (J.filter fun j ↦ ¬idxA j ≠ p₂_ex).card ≤ 1 :=
               Finset.card_le_one.mpr fun a ha b hb ↦ by
               have h1' := (Finset.mem_filter.mp ha).2; have h2' := (Finset.mem_filter.mp hb).2
               push Not at h1' h2'; exact hidxA_inj (h1'.trans h2'.symm)
             omega
           omega
+        have hgapN : ∀ p ∈ Nv.erase p₂_ex,
+            p ≠ p₂_ex ∧ 5 ≤ (p - p₂_ex).val ∧ 5 ≤ (p₂_ex - p).val := fun p hp ↦ by
+          have hpne := (Finset.mem_erase.mp hp).1
+          have hb := hbridge_N_len p₂_ex p c₀ v₂ Wv₂ hc₀S hv_ne_c₀.symm hpne
+            (hNv_adj p (Finset.mem_of_mem_erase hp)) hv₂_adj_p₂.symm hWv₂_p
+            (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
+          exact ⟨hpne, by omega, by omega⟩
         refine hclose_d3_drop2 p₂_ex (Nv.erase p₂_ex) (J.filter fun j ↦ idxA j ≠ p₂_ex)
-          (Finset.erase_subset _ _) (Finset.filter_subset _ _) hdrop ?_ ?_ ?_
-        · intro p hp
-          have hpne := (Finset.mem_erase.mp hp).1
-          have hp_adj : B.Adj v (dv D hD p) := by
-            have := Finset.mem_of_mem_erase hp; rw [hNv_def] at this
-            exact (Finset.mem_filter.mp this).2
-          have hb := hbridge_N_len p₂_ex p c₀ v₂ Wv₂ hc₀S hv_ne_c₀.symm hpne hp_adj hv₂_adj_p₂.symm
-            hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
-          exact ⟨hpne, by omega, by omega⟩
-        · intro j hj
-          obtain ⟨hjJ, hjne⟩ := Finset.mem_filter.mp hj
-          have hb := hbridge_J_len p₂_ex c₀ v₂ Wv₂ j hc₀S hv_ne_c₀.symm hjJ hjne hv₂_adj_p₂.symm
-            hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS (hWv₂_dJ j hjJ)
-          exact ⟨hjne, by omega, by omega⟩
-        · intro p hp
-          have hpne := (Finset.mem_erase.mp hp).1
-          have hp_adj : B.Adj v (dv D hD p) := by
-            have := Finset.mem_of_mem_erase hp; rw [hNv_def] at this
-            exact (Finset.mem_filter.mp this).2
-          have hb := hbridge_N_len p₂_ex p c₀ v₂ Wv₂ hc₀S hv_ne_c₀.symm hpne hp_adj hv₂_adj_p₂.symm
-            hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
-          exact ⟨hpne, by omega, by omega⟩
+          (Finset.erase_subset _ _) (Finset.filter_subset _ _) hdrop hgapN (fun j hj ↦ ?_) hgapN
+        obtain ⟨hjJ, hjne⟩ := Finset.mem_filter.mp hj
+        have hb := hbridge_J_len p₂_ex c₀ v₂ Wv₂ j hc₀S hv_ne_c₀.symm hjJ hjne hv₂_adj_p₂.symm
+          hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS (hWv₂_dJ j hjJ)
+        exact ⟨hjne, by omega, by omega⟩
       · -- `Wv₂.length = 1`, so `B.Adj v₂ c₀`!
         have hv₂_adj_c₀ : B.Adj v₂ c₀ := Wv₂.adj_of_length_eq_one (by omega)
         let Nv₂ : Finset (ZMod D.length) := Finset.univ.filter fun p ↦ B.Adj v₂ (dv D hD p)
@@ -1315,10 +1157,8 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             (Finset.erase_subset _ _) (Finset.filter_subset _ _) hdrop ?_ ?_
           · intro p' hp'
             have hp'ne := (Finset.mem_erase.mp hp').1
-            have hp'_adj : B.Adj v (dv D hD p') := by
-              have := Finset.mem_of_mem_erase hp'; rw [hNv_def] at this
-              exact (Finset.mem_filter.mp this).2
-            have hb := hbridge_N_len p p' c₀ v₂ Wv₂ hc₀S hv_ne_c₀.symm hp'ne hp'_adj hp_adj.symm
+            have hb := hbridge_N_len p p' c₀ v₂ Wv₂ hc₀S hv_ne_c₀.symm hp'ne
+              (hNv_adj p' (Finset.mem_of_mem_erase hp')) hp_adj.symm
               hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
             exact ⟨hp'ne, by omega, by omega⟩
           · intro j hj
@@ -1406,33 +1246,23 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
                 · rw [Finset.card_erase_of_mem hm]; have := Finset.card_pos.mpr ⟨j, hm⟩; omega
                 · rw [Finset.erase_eq_of_notMem hm]; omega
               omega
+            have hgapN : ∀ p ∈ Nv.erase (idxA j),
+                p ≠ idxA j ∧ 5 ≤ (p - idxA j).val ∧ 5 ≤ (idxA j - p).val := fun p hp ↦ by
+              have hpne := (Finset.mem_erase.mp hp).1
+              have hb := hbridge_N_len (idxA j) p c₀ uj K0 hc₀S hv_ne_c₀.symm hpne
+                (hNv_adj p (Finset.mem_of_mem_erase hp)) ((hidxA_eq j).symm ▸ huj_adj.symm)
+                hK0_p hK0_out hK0_mS
+              exact ⟨hpne, by omega, by omega⟩
             refine hclose_d3_drop2 (idxA j) (Nv.erase (idxA j)) (J.erase j)
-              (Finset.erase_subset _ _) (Finset.erase_subset _ _) hdrop ?_ ?_ ?_
-            · intro p hp
-              have hpne := (Finset.mem_erase.mp hp).1
-              have hp_adj : B.Adj v (dv D hD p) := by
-                have := Finset.mem_of_mem_erase hp; rw [hNv_def] at this
-                exact (Finset.mem_filter.mp this).2
-              have hb := hbridge_N_len (idxA j) p c₀ uj K0 hc₀S hv_ne_c₀.symm hpne hp_adj
-                ((hidxA_eq j).symm ▸ huj_adj.symm) hK0_p hK0_out hK0_mS
-              exact ⟨hpne, by omega, by omega⟩
-            · intro j' hj'
-              have hj'ne := (Finset.mem_erase.mp hj').1
-              have hj'J := Finset.mem_of_mem_erase hj'
-              have hb := hbridge_J_len (idxA j) c₀ uj K0 j' hc₀S hv_ne_c₀.symm hj'J
-                (fun hEq ↦ hj'ne (hidxA_inj hEq)) ((hidxA_eq j).symm ▸ huj_adj.symm) hK0_p
-                hK0_out hK0_mS (hK0_dJ j' hj')
-              exact ⟨fun hEq ↦ hj'ne (hidxA_inj hEq), by omega, by omega⟩
-            · intro p hp
-              have hpne := (Finset.mem_erase.mp hp).1
-              have hp_adj : B.Adj v (dv D hD p) := by
-                have := Finset.mem_of_mem_erase hp; rw [hNv_def] at this
-                exact (Finset.mem_filter.mp this).2
-              have hb := hbridge_N_len (idxA j) p c₀ uj K0 hc₀S hv_ne_c₀.symm hpne hp_adj
-                ((hidxA_eq j).symm ▸ huj_adj.symm) hK0_p hK0_out hK0_mS
-              exact ⟨hpne, by omega, by omega⟩
-          · -- `Sv₂.card ≤ 3`, so `Nv₂.card ≥ q - 3` and `insert (idxA i0) Nv₂` has pairwise
-            -- `dist ≥ 4`!
+              (Finset.erase_subset _ _) (Finset.erase_subset _ _) hdrop hgapN (fun j' hj' ↦ ?_)
+              hgapN
+            have hj'ne := (Finset.mem_erase.mp hj').1
+            have hj'J := Finset.mem_of_mem_erase hj'
+            have hb := hbridge_J_len (idxA j) c₀ uj K0 j' hc₀S hv_ne_c₀.symm hj'J
+              (fun hEq ↦ hj'ne (hidxA_inj hEq)) ((hidxA_eq j).symm ▸ huj_adj.symm) hK0_p
+              hK0_out hK0_mS (hK0_dJ j' hj')
+            exact ⟨fun hEq ↦ hj'ne (hidxA_inj hEq), by omega, by omega⟩
+          · -- `Sv₂.card ≤ 3`, so `Nv₂.card ≥ q - 3` and `insert (idxA i0) Nv₂` has `dist ≥ 4`!
             push Not at hSv₂_clean
             have hSv₂_le3 : Sv₂.card ≤ 3 := by
               let Sv₂_v2 := Sv₂.filter fun j ↦ v₂ ∈ ((P j).takeUntil (r j) (hr_supp j)).support
@@ -1474,11 +1304,9 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
                   hi0_adj_v h1v2.symm hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
                 omega
               · have h1v2 : B.Adj v₂ (dv D hD h1) := (Finset.mem_filter.mp hh1').2
-                have h2v : B.Adj v (dv D hD h2) := by
-                  have := (hNv₂_out h2 hh2').1; rw [hNv_def] at this
-                  exact (Finset.mem_filter.mp this).2
                 have hb := hbridge_N_len h1 h2 c₀ v₂ Wv₂ hc₀S hv_ne_c₀.symm hne.symm
-                  h2v h1v2.symm hWv₂_p (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
+                  (hNv_adj h2 (hNv₂_out h2 hh2').1) h1v2.symm hWv₂_p
+                  (fun z hz ↦ hQ₀_disj_D z (hWv₂_Q₀ z hz)) hWv₂_mS
                 omega
             by_cases hq4 : q = 4
             · obtain ⟨p2, hp2⟩ := Finset.card_pos.mp (by omega : 0 < Nv₂.card)
@@ -1494,4 +1322,3 @@ theorem false_of_case2a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
               rw [hHbig_card] at hpack; omega
 
 end PaperLib.SimpleGraph
-

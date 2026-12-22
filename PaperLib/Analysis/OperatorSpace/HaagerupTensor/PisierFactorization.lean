@@ -56,6 +56,11 @@ inner-product factorization characterization of discrete Schur multipliers
   `SchurMultiplier.discreteSchurNorm_kroneckerDelta`,
   `SchurMultiplier.not_exists_finiteDimensional_inner_eq_kroneckerDelta`,
   `SchurMultiplier.exists_bounded_entries_not_hilbert_factorizable_nat`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -82,8 +87,8 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_of_inner_eq
     (mul_nonneg hr hc)).mpr fun s t ↦ ?_
   rw [Matrix.schurMultiplierNorm_eq_gammaTwoNorm]
   exact Matrix.gammaTwoNorm_le_of_inner_eq hr hc
-    (u := fun i : s ↦ u i.1) (v := fun j : t ↦ v j.1)
-    (fun i j ↦ hΦ i.1 j.1) (fun i ↦ hu i.1) (fun j ↦ hv j.1)
+    (u := fun i : s ↦ u i.val) (v := fun j : t ↦ v j.val)
+    (fun i j ↦ hΦ i.val j.val) (fun i ↦ hu i.val) (fun j ↦ hv j.val)
 
 /-- Any kernel `Φ : ι → κ → ℂ` represented as `Φ i j = ⟪u i, v j⟫_ℂ` for norm-bounded families
 `u : ι → E` and `v : κ → E` in an inner product space `E` over `ℂ` is a discrete Schur
@@ -180,8 +185,8 @@ theorem exists_posSemidef_of_discreteSchurNorm_le
   have hC : 0 ≤ C := (discreteSchurNorm_nonneg Φ).trans hle
   have hfin (p : Finset ι × Finset κ) :
       ∃ (D₁ : Matrix p.1 p.1 ℂ) (D₂ : Matrix p.2 p.2 ℂ),
-        (Matrix.fromBlocks D₁ (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.1 j.1)
-          (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.1 j.1)ᴴ D₂).PosSemidef ∧
+        (Matrix.fromBlocks D₁ (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.val j.val)
+          (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.val j.val)ᴴ D₂).PosSemidef ∧
         (∀ i : p.1, (D₁ i i).re ≤ C) ∧ (∀ j : p.2, (D₂ j j).re ≤ C) := by
     have hsub := ((isDiscreteSchurMultiplier_and_discreteSchurNorm_le_iff Φ hC).mp
       ⟨hΦ, hle⟩) p.1 p.2
@@ -189,8 +194,8 @@ theorem exists_posSemidef_of_discreteSchurNorm_le
       (Matrix.schurMultiplierNorm_le_iff_exists_posSemidef_fromBlocks _ hC).mp hsub
   choose D₁ D₂ hpsd hD₁ hD₂ using hfin
   let M (p : Finset ι × Finset κ) : Matrix (p.1 ⊕ p.2) (p.1 ⊕ p.2) ℂ :=
-    Matrix.fromBlocks (D₁ p) (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.1 j.1)
-      (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.1 j.1)ᴴ (D₂ p)
+    Matrix.fromBlocks (D₁ p) (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.val j.val)
+      (Matrix.of fun (i : p.1) (j : p.2) ↦ Φ i.val j.val)ᴴ (D₂ p)
   let Knet (p : Finset ι × Finset κ) : Matrix (ι ⊕ κ) (ι ⊕ κ) ℂ :=
     Matrix.of fun a b ↦
       if ha : memRect p a then
@@ -261,12 +266,12 @@ theorem exists_posSemidef_of_discreteSchurNorm_le
     let t₀ : Finset κ := x.support.biUnion (Sum.elim (fun _ ↦ ∅) singleton)
     refine clusterPt_mem_of_isClosed hcl hQ_cont hS_closed
       (Filter.eventually_atTop.mpr ⟨(s₀, t₀), fun p hp ↦ ?_⟩)
-    have hmem_x (a : x.support) : memRect p a.1 := by
+    have hmem_x (a : x.support) : memRect p a.val := by
       rcases a with ⟨i | j, ha⟩
       · exact hp.1 (Finset.mem_biUnion.mpr ⟨Sum.inl i, ha, Finset.mem_singleton_self i⟩)
       · exact hp.2 (Finset.mem_biUnion.mpr ⟨Sum.inr j, ha, Finset.mem_singleton_self j⟩)
-    let e : x.support → p.1 ⊕ p.2 := fun a ↦ toRect p a.1 (hmem_x a)
-    let y : x.support → ℂ := fun a ↦ x a.1
+    let e : x.support → p.1 ⊕ p.2 := fun a ↦ toRect p a.val (hmem_x a)
+    let y : x.support → ℂ := fun a ↦ x a.val
     have hnonneg := ((hpsd p).submatrix e).dotProduct_mulVec_nonneg y
     have hsum_eq : star y ⬝ᵥ ((M p).submatrix e e *ᵥ y) = Q (Knet p) := by
       dsimp only [Q, Finsupp.sum]
@@ -275,7 +280,7 @@ theorem exists_posSemidef_of_discreteSchurNorm_le
       rw [← Finset.sum_coe_sort x.support]
       simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Matrix.submatrix_apply, Finset.mul_sum]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
-      have hK_ab : Knet p a.1 b.1 = M p (e a) (e b) := by
+      have hK_ab : Knet p a.val b.val = M p (e a) (e b) := by
         dsimp only [Knet, Matrix.of_apply, e]
         simp [hmem_x a, hmem_x b]
       rw [hK_ab, mul_assoc]

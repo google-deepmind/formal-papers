@@ -590,9 +590,10 @@ theorem mixedVolume_polytope_eq_sum_innerSupportFun_mul_facet {n : ℕ}
     (e : ∀ u ∈ U, (ℝ ∙ u)ᗮ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :
     mixedVolume (Fin.cons (K : Set (EuclideanSpace ℝ (Fin (n + 1))))
       (fun a ↦ (M a : Set (EuclideanSpace ℝ (Fin (n + 1)))))) =
-      ((n + 1 : ℝ))⁻¹ * ∑ u ∈ U.attach, K.innerSupportFun u.1 *
+      ((n + 1 : ℝ))⁻¹ * ∑ u ∈ U.attach, K.innerSupportFun u.val *
         mixedVolume (fun a : Fin n ↦
-          e u.1 u.2 '' facetShadow u.1 (M a : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
+          e u.val u.property '' facetShadow u.val (M a : Set (EuclideanSpace ℝ (Fin (n +
+              1))))) := by
   classical
   cases n with
   | zero =>
@@ -612,23 +613,25 @@ theorem mixedVolume_polytope_eq_sum_innerSupportFun_mul_facet {n : ℕ}
   | succ n' =>
     let E := EuclideanSpace ℝ (Fin (n' + 2))
     have hisom : ∀ u : {x // x ∈ U},
-        mixedVolume (fun a : Fin (n' + 1) ↦ e u.1 u.2 '' facetShadow u.1 (M a : Set E)) =
+        mixedVolume (fun a : Fin (n' + 1) ↦ e u.val u.property '' facetShadow u.val (M a : Set E)) =
         mixedVolume (fun a : Fin (n' + 1) ↦
-          ((facetBody (hU_unit u.1 u.2) (M a) : ConvexBody (EuclideanSpace ℝ (Fin (n' + 1)))) :
+          ((facetBody (hU_unit u.val u.property) (M a) : ConvexBody (EuclideanSpace ℝ (Fin (n' +
+              1)))) :
             Set (EuclideanSpace ℝ (Fin (n' + 1))))) := fun u ↦ by
       let φ : EuclideanSpace ℝ (Fin (n' + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n' + 1)) :=
-        (e u.1 u.2).symm.trans (orthogonalHyperplaneEquiv (hU_unit u.1 u.2))
+        (e u.val u.property).symm.trans (orthogonalHyperplaneEquiv (hU_unit u.val u.property))
       rw [← mixedVolume_image_linearIsometryEquiv φ]
       congr 1; funext a; ext y
       rw [coe_facetBody]
       simp only [Set.mem_image, φ, LinearIsometryEquiv.trans_apply]
       exact ⟨fun ⟨_, ⟨z, hz, rfl⟩, hy⟩ ↦ ⟨z, hz, by simpa using hy⟩,
-        fun ⟨z, hz, hy⟩ ↦ ⟨e u.1 u.2 z, ⟨z, hz, rfl⟩, by simpa using hy⟩⟩
+        fun ⟨z, hz, hy⟩ ↦ ⟨e u.val u.property z, ⟨z, hz, rfl⟩, by simpa using hy⟩⟩
     simp_rw [hisom]
     let Ψ : (Fin (n' + 1) → Fin (n' + 1)) → ℝ := fun g ↦
-      ((n' + 2 : ℝ))⁻¹ * ∑ u ∈ U.attach, K.innerSupportFun u.1 *
+      ((n' + 2 : ℝ))⁻¹ * ∑ u ∈ U.attach, K.innerSupportFun u.val *
         mixedVolume (fun a : Fin (n' + 1) ↦
-          ((facetBody (hU_unit u.1 u.2) (M (g a)) : ConvexBody (EuclideanSpace ℝ (Fin (n' + 1)))) :
+          ((facetBody (hU_unit u.val u.property) (M (g a)) : ConvexBody (EuclideanSpace ℝ (Fin
+              (n' + 1)))) :
             Set (EuclideanSpace ℝ (Fin (n' + 1)))))
     have hlam_pos : ∀ lam : Fin (n' + 1) → ℝ, (∀ a, 0 < lam a) →
         mixedVolumePair 1 (K : Set E) ((∑ a, lam a • M a : ConvexBody E) : Set E) =
@@ -664,17 +667,17 @@ theorem mixedVolume_polytope_eq_sum_innerSupportFun_mul_facet {n : ℕ}
       rw [mixedVolumePair_one_polytope_of_interior_nonempty K Qlam hQlam_poly hQlam_int U hU_unit
         hQlam_rep, ← Finset.sum_attach U (f := fun u ↦ K.innerSupportFun u *
           volume.real (facetShadow u (Qlam : Set E)))]
-      have hterm : ∀ u ∈ U.attach, K.innerSupportFun u.1 *
-            volume.real (facetShadow u.1 (Qlam : Set E)) =
+      have hterm : ∀ u ∈ U.attach, K.innerSupportFun u.val *
+            volume.real (facetShadow u.val (Qlam : Set E)) =
           ∑ g : Fin (n' + 1) → Fin (n' + 1), (∏ a, lam (g a)) *
-            (K.innerSupportFun u.1 * mixedVolume (fun a ↦
-              ((facetBody (hU_unit u.1 u.2) (M (g a)) :
+            (K.innerSupportFun u.val * mixedVolume (fun a ↦
+              ((facetBody (hU_unit u.val u.property) (M (g a)) :
                 ConvexBody (EuclideanSpace ℝ (Fin (n' + 1)))) :
                 Set (EuclideanSpace ℝ (Fin (n' + 1)))))) := fun u _ ↦ by
-        rw [volumeReal_facetShadow_eq_facetBody (hU_unit u.1 u.2),
-          facetBody_finset_sum (hU_unit u.1 u.2),
-          show (∑ a, facetBody (hU_unit u.1 u.2) (lam a • M a)) =
-            ∑ a, lam a • facetBody (hU_unit u.1 u.2) (M a) from
+        rw [volumeReal_facetShadow_eq_facetBody (hU_unit u.val u.property),
+          facetBody_finset_sum (hU_unit u.val u.property),
+          show (∑ a, facetBody (hU_unit u.val u.property) (lam a • M a)) =
+            ∑ a, lam a • facetBody (hU_unit u.val u.property) (M a) from
             Finset.sum_congr rfl fun a _ ↦ facetBody_smul _ (hlam a).le (M a),
           volumeReal_sum_smul_eq_sum_mixedVolume _ (fun a ↦ (hlam a).le), Finset.mul_sum]
         exact Finset.sum_congr rfl fun g _ ↦ by ring
@@ -723,7 +726,7 @@ theorem mixedVolume_polytope_eq_sum_innerSupportFun_mul_facet {n : ℕ}
         Ψ (g ∘ σ) = Ψ g := fun g σ ↦ by
       dsimp only [Ψ]; congr 1
       refine Finset.sum_congr rfl fun u _ ↦ congrArg _ ?_
-      exact mixedVolume_comp_equiv (fun a ↦ ((facetBody (hU_unit u.1 u.2) (M (g a)) :
+      exact mixedVolume_comp_equiv (fun a ↦ ((facetBody (hU_unit u.val u.property) (M (g a)) :
         ConvexBody (EuclideanSpace ℝ (Fin (n' + 1)))) : Set (EuclideanSpace ℝ (Fin (n' + 1))))) σ
     have h1 := polarization_extract_symmetric
       (fun g ↦ mixedVolume (Fin.cons (K : Set E) (fun a ↦ (M (g a) : Set E)))) hΦ_symm
@@ -810,7 +813,7 @@ theorem mixedVolume_mono {n : ℕ}
         · simp only [ConvexBody.innerSupportFun_eq_supportFun_toDual]
           exact ConvexBody.le_iff_forall_supportFun_le.mp hKL _
         · simpa only [coe_facetBody] using
-            mixedVolume_nonneg fun a ↦ facetBody (hU_unit u.1 u.2) (R k a)
+            mixedVolume_nonneg fun a ↦ facetBody (hU_unit u.val u.property) (R k a)
     have htend : ∀ A : ConvexBody E,
         Tendsto (fun k ↦ mixedVolume (Fin.cons (A : Set E) (fun a ↦ (R k a : Set E)))) atTop
           (𝓝 (mixedVolume (Fin.cons (A : Set E) (fun a ↦ (M'' a : Set E))))) := fun A ↦ by

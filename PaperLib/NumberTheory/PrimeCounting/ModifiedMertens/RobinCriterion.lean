@@ -46,6 +46,11 @@ and asymptotic corollaries:
   `PaperLib.Nat.robinQuotient_lt_exp_eulerMascheroni_of_rh`,
   `PaperLib.Nat.sigma_one_lt_exp_eulerMascheroni_mul_of_rh`,
   `PaperLib.Nat.ramanujanInequality_of_riemannHypothesis_via_robin`.
+
+## References
+
+* Gennadiy Kalyabin, *Remainder in the Modified Mertens Formula and Ramanujan Inequality*,
+  arXiv:2201.02663 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ private lemma exp_nat_lt_of_pow_lt {k : ℕ} {x : ℝ} (h : (272 / 100 : ℝ) ^ 
   have he : Real.exp 1 < 272 / 100 := by linarith [Real.exp_one_lt_d9]
   have hpow : (Real.exp 1) ^ k ≤ (272 / 100 : ℝ) ^ k :=
     pow_le_pow_left₀ (Real.exp_pos 1).le he.le k
-  rw [← Real.exp_nat_mul, mul_one] at hpow
+  rw [← Real.exp_natCast_mul, mul_one] at hpow
   exact hpow.trans_lt h
 
 /-- Concrete base case immediately above Robin's threshold $5040$: $G(5041) < e^\gamma$, proved

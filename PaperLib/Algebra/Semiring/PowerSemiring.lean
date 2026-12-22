@@ -40,6 +40,11 @@ clashes whenever `S` itself carries an `Add` instance.
   `NonemptyPowerSemiring.mulEquivPowerSemigroup`: canonical `addIdempSemiring`-embedding into
   `PowerSemiring S`, generated variety inclusion, and multiplicative isomorphism with
   `PowerSemigroup S`.
+
+## References
+
+* Lili Wang, Qingrui Yin, Aifa Wang, *The strong nonfinite basis property of $S_7$*,
+  arXiv:2610.13980 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,7 +294,7 @@ variable {S : Type u}
 /-- `SetLike` instance identifying each element of `NonemptyPowerSemiring S` with its underlying
 nonempty subset of `S`. -/
 instance instSetLike : SetLike (NonemptyPowerSemiring S) S :=
-  ⟨fun X ↦ (X.1 : Set S), fun _ _ h ↦ Subtype.ext (SetLike.coe_injective h)⟩
+  ⟨fun X ↦ (X.val : Set S), fun _ _ h ↦ Subtype.ext (SetLike.coe_injective h)⟩
 
 /-- Partial order on `NonemptyPowerSemiring S` given by subset inclusion. -/
 instance instPartialOrder : PartialOrder (NonemptyPowerSemiring S) :=
@@ -300,12 +305,13 @@ instance instPartialOrder : PartialOrder (NonemptyPowerSemiring S) :=
   SetLike.ext h
 
 /-- The underlying subset of any element of `NonemptyPowerSemiring S` is nonempty. -/
-theorem coe_nonempty (X : NonemptyPowerSemiring S) : (X : Set S).Nonempty := X.2
+theorem coe_nonempty (X : NonemptyPowerSemiring S) : (X : Set S).Nonempty := X.property
 
 @[simp, grind =] theorem coe_val (X : NonemptyPowerSemiring S) :
-    ((X.1 : PowerSemiring S) : Set S) = (X : Set S) := rfl
+    ((X.val : PowerSemiring S) : Set S) = (X : Set S) := rfl
 
-@[simp, grind =] theorem mem_val {X : NonemptyPowerSemiring S} {x : S} : x ∈ X.1 ↔ x ∈ X := Iff.rfl
+@[simp, grind =] theorem mem_val {X : NonemptyPowerSemiring S} {x : S} : x ∈ X.val ↔ x ∈ X :=
+    Iff.rfl
 
 /-- Construct an element of `NonemptyPowerSemiring S` from `X : PowerSemiring S` and nonemptiness
 of `(X : Set S)`. -/
@@ -314,7 +320,7 @@ def mk (X : PowerSemiring S) (hX : (X : Set S).Nonempty) : NonemptyPowerSemiring
 theorem mk_def (X : PowerSemiring S) (hX : (X : Set S).Nonempty) : mk X hX = ⟨X, hX⟩ := rfl
 
 @[simp, grind =] theorem val_mk (X : PowerSemiring S) (hX : (X : Set S).Nonempty) :
-    (mk X hX).1 = X := rfl
+    (mk X hX).val = X := rfl
 
 @[simp, grind =] theorem coe_mk (X : PowerSemiring S) (hX : (X : Set S).Nonempty) :
     ((mk X hX : NonemptyPowerSemiring S) : Set S) = (X : Set S) := rfl
@@ -325,10 +331,10 @@ theorem mk_def (X : PowerSemiring S) (hX : (X : Set S).Nonempty) : mk X hX = ⟨
 theorem le_iff_subset {X Y : NonemptyPowerSemiring S} : X ≤ Y ↔ (X : Set S) ⊆ (Y : Set S) :=
   Iff.rfl
 
-@[simp, grind =] theorem val_le_val_iff {X Y : NonemptyPowerSemiring S} : X.1 ≤ Y.1 ↔ X ≤ Y :=
+@[simp, grind =] theorem val_le_val_iff {X Y : NonemptyPowerSemiring S} : X.val ≤ Y.val ↔ X ≤ Y :=
   Iff.rfl
 
-@[simp] theorem val_ne_empty (X : NonemptyPowerSemiring S) : X.1 ≠ PowerSemiring.empty := by
+@[simp] theorem val_ne_empty (X : NonemptyPowerSemiring S) : X.val ≠ PowerSemiring.empty := by
   obtain ⟨a, ha⟩ := X.coe_nonempty; exact fun h ↦ PowerSemiring.notMem_empty a (h ▸ ha)
 
 /-- The singleton subset `{a}` as an element of `NonemptyPowerSemiring S`. -/
@@ -338,7 +344,8 @@ def singleton (a : S) : NonemptyPowerSemiring S :=
 theorem singleton_def (a : S) :
     singleton a = ⟨PowerSemiring.singleton a, Set.singleton_nonempty a⟩ := rfl
 
-@[simp, grind =] theorem val_singleton (a : S) : (singleton a).1 = PowerSemiring.singleton a := rfl
+@[simp, grind =] theorem val_singleton (a : S) : (singleton a).val =
+    PowerSemiring.singleton a := rfl
 
 @[simp, grind =] theorem coe_singleton (a : S) : (singleton a : Set S) = {a} := rfl
 
@@ -360,7 +367,7 @@ theorem univ_def [Nonempty S] :
     (univ : NonemptyPowerSemiring S) = ⟨PowerSemiring.univ, Set.univ_nonempty⟩ := rfl
 
 @[simp, grind =] theorem val_univ [Nonempty S] :
-    (univ : NonemptyPowerSemiring S).1 = PowerSemiring.univ := rfl
+    (univ : NonemptyPowerSemiring S).val = PowerSemiring.univ := rfl
 
 @[simp, grind =] theorem coe_univ [Nonempty S] :
     ((univ : NonemptyPowerSemiring S) : Set S) = Set.univ := rfl
@@ -394,12 +401,12 @@ theorem card_eq [Fintype S] :
     Fintype.card (NonemptyPowerSemiring S) = 2 ^ Fintype.card S - 1 := by
   classical
   have hcomp : Option (NonemptyPowerSemiring S) ≃ PowerSemiring S :=
-    { toFun := fun | none => PowerSemiring.empty | some X => X.1
+    { toFun := fun | none => PowerSemiring.empty | some X => X.val
       invFun := fun X ↦ if h : (X : Set S).Nonempty then some (mk X h) else none
       left_inv := fun
         | none => by simp
         | some X => by
-          have h : (X.1 : Set S).Nonempty := X.coe_nonempty
+          have h : (X.val : Set S).Nonempty := X.coe_nonempty
           simp only [h, ↓reduceDIte]; exact congrArg some (Subtype.ext rfl)
       right_inv := fun X ↦ by
         by_cases h : (X : Set S).Nonempty
@@ -416,12 +423,13 @@ instance instNontrivial [Nontrivial S] : Nontrivial (NonemptyPowerSemiring S) :=
 
 /-- Addition on `NonemptyPowerSemiring S` is set union `X ∪ Y`. -/
 instance instAdd : Add (NonemptyPowerSemiring S) :=
-  ⟨fun X Y ↦ ⟨X.1 + Y.1, X.coe_nonempty.mono Set.subset_union_left⟩⟩
+  ⟨fun X Y ↦ ⟨X.val + Y.val, X.coe_nonempty.mono Set.subset_union_left⟩⟩
 
 theorem add_def (X Y : NonemptyPowerSemiring S) :
-    X + Y = ⟨X.1 + Y.1, X.coe_nonempty.mono Set.subset_union_left⟩ := rfl
+    X + Y = ⟨X.val + Y.val, X.coe_nonempty.mono Set.subset_union_left⟩ := rfl
 
-@[simp, grind =] theorem val_add (X Y : NonemptyPowerSemiring S) : (X + Y).1 = X.1 + Y.1 := rfl
+@[simp, grind =] theorem val_add (X Y : NonemptyPowerSemiring S) : (X + Y).val =
+    X.val + Y.val := rfl
 
 @[simp, grind =] theorem coe_add (X Y : NonemptyPowerSemiring S) :
     ((X + Y : NonemptyPowerSemiring S) : Set S) = (X : Set S) ∪ (Y : Set S) := rfl
@@ -443,8 +451,8 @@ theorem add_le_add {X₁ X₂ Y₁ Y₂ : NonemptyPowerSemiring S} (hX : X₁ �
 
 /-- `NonemptyPowerSemiring S` is a commutative additive semigroup under union. -/
 instance instAddCommSemigroup : AddCommSemigroup (NonemptyPowerSemiring S) where
-  add_assoc X Y Z := Subtype.ext (add_assoc X.1 Y.1 Z.1)
-  add_comm X Y := Subtype.ext (add_comm X.1 Y.1)
+  add_assoc X Y Z := Subtype.ext (add_assoc X.val Y.val Z.val)
+  add_comm X Y := Subtype.ext (add_comm X.val Y.val)
 
 end Carrier
 
@@ -454,12 +462,13 @@ variable {S : Type u} [Mul S]
 
 /-- Multiplication on `NonemptyPowerSemiring S` is pointwise set multiplication. -/
 instance instMul : Mul (NonemptyPowerSemiring S) :=
-  ⟨fun X Y ↦ ⟨X.1 * Y.1, X.coe_nonempty.mul Y.coe_nonempty⟩⟩
+  ⟨fun X Y ↦ ⟨X.val * Y.val, X.coe_nonempty.mul Y.coe_nonempty⟩⟩
 
 theorem mul_def (X Y : NonemptyPowerSemiring S) :
-    X * Y = ⟨X.1 * Y.1, X.coe_nonempty.mul Y.coe_nonempty⟩ := rfl
+    X * Y = ⟨X.val * Y.val, X.coe_nonempty.mul Y.coe_nonempty⟩ := rfl
 
-@[simp, grind =] theorem val_mul (X Y : NonemptyPowerSemiring S) : (X * Y).1 = X.1 * Y.1 := rfl
+@[simp, grind =] theorem val_mul (X Y : NonemptyPowerSemiring S) : (X * Y).val =
+    X.val * Y.val := rfl
 
 @[simp, grind =] theorem coe_mul (X Y : NonemptyPowerSemiring S) :
     ((X * Y : NonemptyPowerSemiring S) : Set S) = (X : Set S) * (Y : Set S) := rfl
@@ -480,8 +489,8 @@ theorem mul_le_mul {X₁ X₂ Y₁ Y₂ : NonemptyPowerSemiring S} (hX : X₁ �
 
 /-- Distributivity of pointwise multiplication over union on `NonemptyPowerSemiring S`. -/
 instance instDistrib : Distrib (NonemptyPowerSemiring S) where
-  left_distrib X Y Z := Subtype.ext (left_distrib X.1 Y.1 Z.1)
-  right_distrib X Y Z := Subtype.ext (right_distrib X.1 Y.1 Z.1)
+  left_distrib X Y Z := Subtype.ext (left_distrib X.val Y.val Z.val)
+  right_distrib X Y Z := Subtype.ext (right_distrib X.val Y.val Z.val)
 
 end Mul
 
@@ -491,8 +500,8 @@ variable {S : Type u} [Semigroup S]
 /-- `NonemptyPowerSemiring S` is a constant-free additively idempotent semiring when `S` is a
 semigroup. -/
 instance instAddIdempSemiring : AddIdempSemiring (NonemptyPowerSemiring S) where
-  add_self X := Subtype.ext (AddIdempSemiring.add_self X.1)
-  mul_assoc X Y Z := Subtype.ext (mul_assoc X.1 Y.1 Z.1)
+  add_self X := Subtype.ext (AddIdempSemiring.add_self X.val)
+  mul_assoc X Y Z := Subtype.ext (mul_assoc X.val Y.val Z.val)
 
 /-- The natural ai-semiring order `AddIdempSemiring.natLE` on `NonemptyPowerSemiring S` coincides
 with subset inclusion `≤`. -/
@@ -511,7 +520,7 @@ variable (S) in
 theorem toPowerSemiringEmb_def : (toPowerSemiringEmb S).toFun = Subtype.val := rfl
 
 @[simp, grind =] theorem toPowerSemiringEmb_apply (X : NonemptyPowerSemiring S) :
-    toPowerSemiringEmb S X = X.1 := rfl
+    toPowerSemiringEmb S X = X.val := rfl
 
 @[simp, grind =] theorem coe_toPowerSemiringEmb (X : NonemptyPowerSemiring S) :
     ((toPowerSemiringEmb S X : PowerSemiring S) : Set S) = (X : Set S) := rfl
@@ -588,7 +597,7 @@ variable {S : Type u} [CommSemigroup S]
 /-- `NonemptyPowerSemiring S` is a commutative semigroup multiplicatively when `S` is a commutative
 semigroup. -/
 instance instCommSemigroup : CommSemigroup (NonemptyPowerSemiring S) where
-  mul_comm X Y := Subtype.ext (mul_comm X.1 Y.1)
+  mul_comm X Y := Subtype.ext (mul_comm X.val Y.val)
 
 end CommSemigroup
 end NonemptyPowerSemiring

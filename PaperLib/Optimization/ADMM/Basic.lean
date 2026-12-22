@@ -4,7 +4,7 @@ public import PaperLib.Optimization.FirstOrder.BregmanIteration
 public import PaperLib.Optimization.VariationalAnalysis.HilbertClarke
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Alternating Direction Method of Multipliers: Foundations
@@ -26,7 +26,7 @@ and Hilbert spaces `H₁`, `H₂`, `H₃` with bounded linear operators `A : H�
   `ADMM.existsUnique_isAdmmZMin_charIndicator`.
 - **Concrete witnesses and sharpness**: `ADMM.quadIci_isAdmmSaddlePoint`,
   `ADMM.quadIci_isAdmmXMin_iff`, `ADMM.quadIci_isAdmmZMin_iff`,
-  `ADMM.quadIci_nontrivial_step_witness`, `ADMM.exists_nontrivial_admm_saddle_and_updates`,
+  `ADMM.exists_nontrivial_admm_saddle_and_updates`,
   `ADMM.exists_not_isAdmmSaddlePoint_infeasible`, and
   `ADMM.exists_isAdmmXMin_not_subgrad_nonconvex`.
 
@@ -40,9 +40,15 @@ and Hilbert spaces `H₁`, `H₂`, `H₃` with bounded linear operators `A : H�
   `ADMM.admmDualUpdate`.
 - `ADMM.isAdmmZMin_charIndicator_iff_nearestPointProj`,
   `ADMM.existsUnique_isAdmmZMin_charIndicator`.
+
+## References
+
+* Apostolos I. Rikos, Wei Jiang, Themistoklis Charalambous, Karl H. Johansson, *Asynchronous
+  Distributed Optimization via ADMM with Efficient Communication*, arXiv:2309.04585 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace
 
@@ -59,7 +65,7 @@ variable [SeminormedAddCommGroup H₃] [InnerProductSpace ℝ H₃]
 
 /-- The ADMM Lagrangian
 `L(x, z, lam) = f x + g z + ⟪lam, A x + B z - c⟫_ℝ` in `EReal`. -/
-noncomputable def admmLagrangian (f : H₁ → EReal) (g : H₂ → EReal)
+@[expose] noncomputable def admmLagrangian (f : H₁ → EReal) (g : H₂ → EReal)
     (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
     (x : H₁) (z : H₂) (lam : H₃) : EReal :=
   f x + g z + (⟪lam, A x + B z - c⟫_ℝ : EReal)
@@ -87,7 +93,7 @@ theorem admmLagrangian_of_feasible (f : H₁ → EReal) (g : H₂ → EReal)
 
 /-- The ADMM augmented Lagrangian
 `L_ρ(x, z, lam) = L(x, z, lam) + (ρ / 2) * ‖A x + B z - c‖ ^ 2`. -/
-noncomputable def admmAugLagrangian (f : H₁ → EReal) (g : H₂ → EReal)
+@[expose] noncomputable def admmAugLagrangian (f : H₁ → EReal) (g : H₂ → EReal)
     (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃) (ρ : ℝ)
     (x : H₁) (z : H₂) (lam : H₃) : EReal :=
   admmLagrangian f g A B c x z lam + (((ρ / 2) * ‖A x + B z - c‖ ^ 2 : ℝ) : EReal)
@@ -124,7 +130,7 @@ theorem admmAugLagrangian_of_feasible (f : H₁ → EReal) (g : H₂ → EReal)
 
 /-- Saddle-point predicate for `ADMM.admmLagrangian`: `(xStar, zStar, lamStar)` maximizes
 `lam ↦ L(xStar, zStar, lam)` and minimizes `(x, z) ↦ L(x, z, lamStar)`. -/
-def IsAdmmSaddlePoint (f : H₁ → EReal) (g : H₂ → EReal)
+@[expose] def IsAdmmSaddlePoint (f : H₁ → EReal) (g : H₂ → EReal)
     (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
     (xStar : H₁) (zStar : H₂) (lamStar : H₃) : Prop :=
   (∀ lam, admmLagrangian f g A B c xStar zStar lam ≤
@@ -247,7 +253,7 @@ variable [SeminormedAddCommGroup H₂] [InnerProductSpace ℝ H₂]
 variable [SeminormedAddCommGroup H₃] [InnerProductSpace ℝ H₃]
 
 /-- ADMM `x`-subproblem minimizer predicate for real-valued `f : H₁ → ℝ` at `(z, lam)`. -/
-def IsAdmmXMin (f : H₁ → ℝ) (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
+@[expose] def IsAdmmXMin (f : H₁ → ℝ) (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
     (ρ : ℝ) (z : H₂) (lam : H₃) (x : H₁) : Prop :=
   ∀ y, f x + ⟪lam, A x⟫_ℝ + (ρ / 2) * ‖A x + B z - c‖ ^ 2 ≤
     f y + ⟪lam, A y⟫_ℝ + (ρ / 2) * ‖A y + B z - c‖ ^ 2
@@ -351,7 +357,7 @@ theorem subgrad_of_isAdmmXMin {f : H₁ → ℝ} {A : H₁ →L[ℝ] H₃} {B : 
   nlinarith
 
 /-- ADMM `z`-subproblem minimizer predicate for extended-real `g : H₂ → EReal` at `(x, lam)`. -/
-def IsAdmmZMin (g : H₂ → EReal) (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
+@[expose] def IsAdmmZMin (g : H₂ → EReal) (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
     (ρ : ℝ) (x : H₁) (lam : H₃) (z : H₂) : Prop :=
   ∀ w, g z + ((⟪lam, B z⟫_ℝ + (ρ / 2) * ‖A x + B z - c‖ ^ 2 : ℝ) : EReal) ≤
     g w + ((⟪lam, B w⟫_ℝ + (ρ / 2) * ‖A x + B w - c‖ ^ 2 : ℝ) : EReal)
@@ -418,7 +424,7 @@ theorem isAdmmZMin_iff_augLagrangian {f : H₁ → EReal} {g : H₂ → EReal}
       add_assoc, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero, add_zero] at hadd
 
 /-- Inexact ADMM `z`-update predicate: `zTilde` solves `IsAdmmZMin` and `z = zTilde + e`. -/
-def IsInexactZUpdate (g : H₂ → EReal) (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
+@[expose] def IsInexactZUpdate (g : H₂ → EReal) (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
     (ρ : ℝ) (x : H₁) (lam : H₃) (e zTilde z : H₂) : Prop :=
   IsAdmmZMin g A B c ρ x lam zTilde ∧ z = zTilde + e
 
@@ -520,7 +526,7 @@ theorem isAdmmZMin_of_subgrad {g : H₂ → EReal} {A : H₁ →L[ℝ] H₃} {B 
     linarith
 
 /-- ADMM dual multiplier update: `lam + ρ • (A x + B z - c)`. -/
-noncomputable def admmDualUpdate (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
+@[expose] noncomputable def admmDualUpdate (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃)
     (ρ : ℝ) (x : H₁) (z : H₂) (lam : H₃) : H₃ :=
   lam + ρ • (A x + B z - c)
 
@@ -763,7 +769,7 @@ theorem quadIci_isAdmmZMin_iff {ρ : ℝ} (hρ : 0 < ρ) (x lam z : ℝ) :
 /-- Concrete 2-step ADMM trajectory witness on `ℝ` for `f x = x ^ 2`,
 `g = VariationalAnalysis.charIndicator (Set.Ici 1)`, `ρ = 1`, starting from `(z₀, lam₀) = (0, 0)`.
 -/
-theorem quadIci_nontrivial_step_witness :
+private theorem quadIci_nontrivial_step_witness :
     let A := ContinuousLinearMap.id ℝ ℝ
     let B := -ContinuousLinearMap.id ℝ ℝ
     let g := VariationalAnalysis.charIndicator (Set.Ici (1 : ℝ))

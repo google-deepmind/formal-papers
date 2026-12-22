@@ -68,6 +68,8 @@ spectral-gap Frobenius uniqueness of the truncated singular-value approximant
   DOI: `10.1016/0024-3795(87)90114-5`.
 - James W. Demmel, *Applied Numerical Linear Algebra*, Society for Industrial and Applied
   Mathematics, 1997, DOI: `10.1137/1.9781611971446`.
+* Stephen Becker, *Singular value soft-thresholding via the polar decomposition*,
+  arXiv:2607.22484 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,7 +372,7 @@ private lemma sum_norm_starProjection_sq_eq_finrank {F ι : Type*}
       change ⟪(w j : F), (W.orthogonalProjectionOnto (u k) : F)⟫_𝕜 = _
       rw [Submodule.coe_orthogonalProjectionOnto_apply,
         ← Submodule.inner_starProjection_left_eq_right,
-        Submodule.starProjection_eq_self_iff.mpr (w j).2]
+        Submodule.starProjection_eq_self_iff.mpr (w j).property]
     rw [hinner, norm_inner_symm]
   simp_rw [hterm]
   rw [Finset.sum_comm]

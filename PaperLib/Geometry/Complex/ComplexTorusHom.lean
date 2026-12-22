@@ -45,6 +45,11 @@ dual complex tori via continuous conjugate-linear functionals, and concrete witn
   the dual lattice, and dual lattice basis.
 - `Complex.gaussianSpanBasis`, `Complex.gaussianMulOneAddI`, `Complex.gaussianDualPoint`: concrete
   non-vacuity witnesses on `TauCeti.GaussianComplexTorus`.
+
+## References
+
+* Juliana Coelho, *Type of homomorphisms of complex tori*, arXiv:2608.28655 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,7 +328,7 @@ theorem existsUnique_linearMap_lift (f : ComplexTorusHom L₁ L₂) :
   have hq₂ : IsCoveringMap q₂ :=
     (AddSubgroup.isAddQuotientCoveringMap_quotientMk L₂.toAddSubgroup).isCoveringMap
   let fq : C((Set.univ : Set V₁), AddAction.orbitRel.Quotient L₂ V₂) :=
-    ⟨fun x ↦ f (q₁ x.1), f.continuous.comp (continuous_quotient_mk'.comp continuous_subtype_val)⟩
+    ⟨fun x ↦ f (q₁ x.val), f.continuous.comp (continuous_quotient_mk'.comp continuous_subtypeVal)⟩
   obtain ⟨F₀, ⟨hF₀_zero, hF₀_comp⟩, -⟩ :=
     hq₂.existsUnique_continuousMap_lifts_of_convex (convex_univ (𝕜 := ℝ) (E := V₁))
       fq ⟨0, trivial⟩ (0 : V₂) (by simp [fq, q₁, q₂])
@@ -532,9 +537,9 @@ theorem mem_latticeMapAddSubgroup {F : V₁ →ₗ[ℂ] V₂} :
 as additive commutative groups. -/
 def equivLinearMap : ComplexTorusHom L₁ L₂ ≃+ latticeMapAddSubgroup L₁ L₂ where
   toFun f := ⟨analyticRep f, f.analyticRep_map_le⟩
-  invFun F := ofLinearMap L₁ L₂ F.1 F.2
+  invFun F := ofLinearMap L₁ L₂ F.val F.property
   left_inv f := f.ofLinearMap_analyticRep
-  right_inv F := Subtype.ext (analyticRep_ofLinearMap F.1 F.2)
+  right_inv F := Subtype.ext (analyticRep_ofLinearMap F.val F.property)
   map_add' f g := Subtype.ext (analyticRep_add f g)
 
 @[simp]
@@ -543,7 +548,7 @@ theorem equivLinearMap_apply (f : ComplexTorusHom L₁ L₂) :
 
 @[simp]
 theorem equivLinearMap_symm_apply (F : latticeMapAddSubgroup L₁ L₂) :
-    equivLinearMap.symm F = ofLinearMap L₁ L₂ F.1 F.2 := rfl
+    equivLinearMap.symm F = ofLinearMap L₁ L₂ F.val F.property := rfl
 
 /-- The **rational representation** $\rho_r(f) : L_1 \to_{\mathbb{Z}} L_2$ of a holomorphic
 homomorphism $f : V_1 / L_1 \to V_2 / L_2$, obtained by restricting $\rho_a(f)$ to the lattices. -/
@@ -674,7 +679,7 @@ theorem hurwitz_equation {ι₁ ι₂ κ₁ κ₂ : Type*} [Fintype ι₁] [Deci
     exact hsum _ _
   rw [hlhs, hcoe_sum, hrhs_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, mul_comm, periodMatrix_apply,
+  rw [map_smul, smul_apply, smul_eq_mul, mul_comm, periodMatrix_apply,
     Matrix.map_apply, Int.coe_castRingHom]
 
 private theorem analyticRep_injective_of_bijective [IsZLattice ℝ L₁]
@@ -758,14 +763,14 @@ theorem bijective_iff [IsZLattice ℝ L₁] [IsZLattice ℝ L₂] (f : ComplexTo
       hdim⟩
     have hy : (y : V₂) ∈ L₁.map ((analyticRep f).restrictScalars ℤ) := by
       rw [hmap]
-      exact y.2
+      exact y.property
     obtain ⟨x, hxL, hx⟩ := hy
     exact ⟨⟨x, hxL⟩, Subtype.ext hx⟩
   tfae_have 3 → 2 := fun ⟨hbij_r, hdim⟩ ↦ by
     have hmap : L₁.map ((analyticRep f).restrictScalars ℤ) = L₂ := by
       refine le_antisymm f.analyticRep_map_le fun y hy ↦ ?_
       obtain ⟨x, hx⟩ := hbij_r.surjective ⟨y, hy⟩
-      exact ⟨x.1, x.2, congrArg Subtype.val hx⟩
+      exact ⟨x.val, x.property, congrArg Subtype.val hx⟩
     have hsurj : Surjective (analyticRep f) := by
       rw [← LinearMap.range_eq_top]
       have hsub : (L₂ : Set V₂) ⊆ LinearMap.range (analyticRep f) := fun y hy ↦ by
@@ -808,7 +813,7 @@ theorem bijective_iff [IsZLattice ℝ L₁] [IsZLattice ℝ L₂] (f : ComplexTo
         rw [analyticRep_comp, analyticRep_id]
         ext v
         simp only [LinearMap.comp_apply, LinearMap.id_apply, g, analyticRep_ofLinearMap,
-          F_inv, LinearEquiv.coe_coe, e]
+          F_inv, LinearEquiv.coe_toLinearMap, e]
         exact (LinearEquiv.ofBijective (analyticRep f) hbij).symm_apply_apply v
       have := congrArg g hxy
       simpa [← comp_apply, hgf] using this
@@ -817,7 +822,7 @@ theorem bijective_iff [IsZLattice ℝ L₁] [IsZLattice ℝ L₂] (f : ComplexTo
         rw [analyticRep_comp, analyticRep_id]
         ext v
         simp only [LinearMap.comp_apply, LinearMap.id_apply, g, analyticRep_ofLinearMap,
-          F_inv, LinearEquiv.coe_coe, e]
+          F_inv, LinearEquiv.coe_toLinearMap, e]
         exact (LinearEquiv.ofBijective (analyticRep f) hbij).apply_symm_apply v
       simp [← comp_apply, hfg]
   tfae_finish
@@ -935,11 +940,11 @@ instance instIsSMulApplyComplexDualTorusSpace (V : Type*) [NormedAddCommGroup V]
 
 instance instIsSMulApplyIntDualTorusSpace (V : Type*) [NormedAddCommGroup V] [NormedSpace ℂ V] :
     IsSMulApply ℤ (DualTorusSpace V) :=
-  ⟨fun f k x ↦ @smul_apply ℤ (V →SL[starRingEnd ℂ] ℂ) V ℂ _ _ _ _ f k x⟩
+  inferInstanceAs (IsSMulApply ℤ (V →SL[starRingEnd ℂ] ℂ))
 
 instance instIsSMulApplyNatDualTorusSpace (V : Type*) [NormedAddCommGroup V] [NormedSpace ℂ V] :
     IsSMulApply ℕ (DualTorusSpace V) :=
-  ⟨fun f k x ↦ @smul_apply ℕ (V →SL[starRingEnd ℂ] ℂ) V ℂ _ _ _ _ f k x⟩
+  inferInstanceAs (IsSMulApply ℕ (V →SL[starRingEnd ℂ] ℂ))
 
 /-- Extensionality for elements of `DualTorusSpace V`. -/
 @[ext]
@@ -1191,7 +1196,7 @@ private theorem dualLattice_span_basis_eq {ι : Type*} [Finite ι] [DecidableEq 
         Set.range bΩ := rfl
   have h1 := realDualLattice_span_basis b
   ext ℓ
-  rw [dualLattice_eq_comap, ZLattice.mem_comap, LinearEquiv.coe_coe,
+  rw [dualLattice_eq_comap, ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, hbΩ_range]
   change dualTorusSpaceRealEquiv V ℓ ∈ realDualLattice (Submodule.span ℤ (Set.range b)) ↔
     ℓ ∈ Submodule.span ℤ (Set.range bΩ)

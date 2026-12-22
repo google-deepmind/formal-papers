@@ -59,6 +59,11 @@ imprecise Markov chains on finite state spaces:
   `PaperLib.ProbabilityTheory.isUnit_one_sub_absorbedSubmatrix`,
   `PaperLib.ProbabilityTheory.realMatrixMeanHittingTime_eq_inv_one_sub_absorbedSubmatrix_mulVec`,
   `PaperLib.ProbabilityTheory.continuous_realMatrixMeanHittingTime`.
+
+## References
+
+* Marco Sangalli, Thomas Krak, *Lower and Upper Expected Hitting Times for Weighted Imprecise
+  Markov Chains*, arXiv:2603.16665 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -934,20 +939,20 @@ theorem exists_kernel_pow_pos_of_matrixMeanHittingTime_ne_top [MeasurableSpace X
       Measure.markovChainLaw_map_eval,
       Measure.dirac_bind (IsStochasticMatrix.toMarkovKernel hT ^ n).measurable,
       hzero n]
-  have hunion : P {ω : ℕ → X | hittingAfter (fun k ω ↦ ω k) A 0 ω ≠ ⊤} = 0 := by
-    have hset : {ω : ℕ → X | hittingAfter (fun k ω ↦ ω k) A 0 ω ≠ ⊤} =
+  have hunion : P {ω : ℕ → X | Function.hittingAfter ω A 0 ≠ ⊤} = 0 := by
+    have hset : {ω : ℕ → X | Function.hittingAfter ω A 0 ≠ ⊤} =
         ⋃ n : ℕ, (fun ω : ℕ → X ↦ ω n) ⁻¹' A := by
       ext ω
-      simp [hittingAfter_eq_top_iff]
+      simp [Function.hittingAfter_eq_top_iff]
     rw [hset]
     exact measure_iUnion_null hcoord
   have hae : ∀ᵐ ω ∂P,
-      ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω) = ⊤ := by
-    have hcompl : {ω : ℕ → X | ¬ ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω) = ⊤} =
-        {ω : ℕ → X | hittingAfter (fun k ω ↦ ω k) A 0 ω ≠ ⊤} := by
+      ENat.toENNReal (Function.hittingAfter ω A 0) = ⊤ := by
+    have hcompl : {ω : ℕ → X | ¬ ENat.toENNReal (Function.hittingAfter ω A 0) = ⊤} =
+        {ω : ℕ → X | Function.hittingAfter ω A 0 ≠ ⊤} := by
       ext ω
       simp only [Set.mem_ofPred_eq, ne_eq, not_iff_not]
-      induction hittingAfter (fun k ω ↦ ω k) A 0 ω using WithTop.recTopCoe with
+      induction Function.hittingAfter ω A 0 using WithTop.recTopCoe with
       | top => exact ⟨fun _ ↦ rfl, fun _ ↦ ENat.toENNReal_top⟩
       | coe n =>
         exact ⟨fun h ↦ absurd h ((ENat.toENNReal_coe n).symm ▸ ENNReal.natCast_ne_top n),
@@ -1272,34 +1277,34 @@ theorem continuous_realMatrixMeanHittingTime_of_ne_top [MeasurableSpace X]
     (h𝒯 : ∀ T ∈ 𝒯, IsStochasticMatrix T) {A : Set X}
     (hfin : ∀ (T : Matrix X X ℝ) (hT : T ∈ 𝒯) (x : X),
       matrixMeanHittingTime T (h𝒯 T hT) A x ≠ ⊤) :
-    Continuous (fun T : 𝒯 ↦ realMatrixMeanHittingTime T.1 (h𝒯 T.1 T.2) A) := by
+    Continuous (fun T : 𝒯 ↦ realMatrixMeanHittingTime T.val (h𝒯 T.val T.property) A) := by
   classical
-  have hM : Continuous (fun T : 𝒯 ↦ 1 - absorbedSubmatrix T.1 A) :=
-    continuous_const.sub ((continuous_absorbedSubmatrix A).comp continuous_subtype_val)
-  have hdet_ne : ∀ T : 𝒯, (1 - absorbedSubmatrix T.1 A).det ≠ 0 := fun T ↦
+  have hM : Continuous (fun T : 𝒯 ↦ 1 - absorbedSubmatrix T.val A) :=
+    continuous_const.sub ((continuous_absorbedSubmatrix A).comp continuous_subtypeVal)
+  have hdet_ne : ∀ T : 𝒯, (1 - absorbedSubmatrix T.val A).det ≠ 0 := fun T ↦
     isUnit_iff_ne_zero.mp
       ((Matrix.isUnit_iff_isUnit_det _).mp
-        (isUnit_one_sub_absorbedSubmatrix_of_ne_top (h𝒯 T.1 T.2) (hfin T.1 T.2)))
-  have hinv : Continuous (fun T : 𝒯 ↦ (1 - absorbedSubmatrix T.1 A)⁻¹) := by
-    have heq : (fun T : 𝒯 ↦ (1 - absorbedSubmatrix T.1 A)⁻¹) =
-        fun T : 𝒯 ↦ ((1 - absorbedSubmatrix T.1 A).det)⁻¹ •
-          (1 - absorbedSubmatrix T.1 A).adjugate := by
+        (isUnit_one_sub_absorbedSubmatrix_of_ne_top (h𝒯 T.val T.property) (hfin T.val T.property)))
+  have hinv : Continuous (fun T : 𝒯 ↦ (1 - absorbedSubmatrix T.val A)⁻¹) := by
+    have heq : (fun T : 𝒯 ↦ (1 - absorbedSubmatrix T.val A)⁻¹) =
+        fun T : 𝒯 ↦ ((1 - absorbedSubmatrix T.val A).det)⁻¹ •
+          (1 - absorbedSubmatrix T.val A).adjugate := by
       ext T i j
       rw [Matrix.inv_def, Ring.inverse_eq_inv']
     rw [heq]
     exact (hM.matrix_det.inv₀ hdet_ne).smul hM.matrix_adjugate
-  have hvec : Continuous (fun T : 𝒯 ↦ (1 - absorbedSubmatrix T.1 A)⁻¹ *ᵥ Aᶜ.indicator 1) :=
+  have hvec : Continuous (fun T : 𝒯 ↦ (1 - absorbedSubmatrix T.val A)⁻¹ *ᵥ Aᶜ.indicator 1) :=
     hinv.matrix_mulVec continuous_const
   refine hvec.congr fun T ↦ ?_
   exact (realMatrixMeanHittingTime_eq_inv_one_sub_absorbedSubmatrix_mulVec_of_ne_top
-    (h𝒯 T.1 T.2) (hfin T.1 T.2)).symm
+    (h𝒯 T.val T.property) (hfin T.val T.property)).symm
 
 /-- **Continuity of `T ↦ realMatrixMeanHittingTime T _ A`** on any credal set $\mathcal{T}$ of
 row-stochastic matrices satisfying `IsUniformlyAccessible 𝒯 A`. -/
 theorem continuous_realMatrixMeanHittingTime [DecidableEq X] [MeasurableSpace X]
     [MeasurableSingletonClass X] {𝒯 : Set (Matrix X X ℝ)}
     (h𝒯 : ∀ T ∈ 𝒯, IsStochasticMatrix T) {A : Set X} (hacc : IsUniformlyAccessible 𝒯 A) :
-    Continuous (fun T : 𝒯 ↦ realMatrixMeanHittingTime T.1 (h𝒯 T.1 T.2) A) :=
+    Continuous (fun T : 𝒯 ↦ realMatrixMeanHittingTime T.val (h𝒯 T.val T.property) A) :=
   continuous_realMatrixMeanHittingTime_of_ne_top h𝒯
     fun T hT ↦ (hacc T hT).matrixMeanHittingTime_ne_top (h𝒯 T hT)
 

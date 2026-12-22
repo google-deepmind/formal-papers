@@ -53,6 +53,8 @@ classical and canonical non-classical structures.
 * L. N. Childs, C. Greither, K. Keating, A. Koch, T. Kohl, P. J. Truman, and R. G. Underwood,
   *Hopf Algebras and Galois Module Theory*, Mathematical Surveys and Monographs 260, AMS, 2021,
   doi:10.1090/surv/260.
+* Marco Damele, *Classification of finite left-simple skew braces*, arXiv:2609.35542 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -71,10 +73,10 @@ theorem IsGreitherPareigisSubgroup.eq_of_le {G : Type*} [Group G]
     N₁ = N₂ := by
   refine le_antisymm hle fun π hπ ↦ ?_
   obtain ⟨ν, hν, -⟩ := IsGreitherPareigisSubgroup.existsUnique_apply (N := N₁) (1 : G) (π 1)
-  have heq : (⟨ν.1, hle ν.2⟩ : N₂) = ⟨π, hπ⟩ :=
+  have heq : (⟨ν.val, hle ν.property⟩ : N₂) = ⟨π, hπ⟩ :=
     (IsGreitherPareigisSubgroup.existsUnique_apply (N := N₂) (1 : G) (π 1)).unique hν rfl
-  have hval : ν.1 = π := congrArg Subtype.val heq
-  exact hval ▸ ν.2
+  have hval : ν.val = π := congrArg Subtype.val heq
+  exact hval ▸ ν.property
 
 end Equiv.Perm
 
@@ -471,8 +473,8 @@ private theorem descendedComul_coassoc :
     | tmul x y => simp
     | add x y hx hy => simp [hx, hy]
   refine LinearMap.ext fun x ↦ tripleInclusion_injective ?_
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply, hleft, hright,
-    tensorInclusion_descendedComul] using Coalgebra.coassoc_apply (R := L) x.val
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply, hleft,
+    hright, tensorInclusion_descendedComul] using Coalgebra.coassoc_apply (R := L) x.val
 
 private theorem descendedComul_counit_left :
     descendedCounit.toLinearMap.rTensor _ ∘ₗ descendedComul.toLinearMap =
@@ -617,7 +619,7 @@ theorem baseChangeBialgEquiv_smul (τ : L ≃ₐ[K] L)
 private noncomputable def splitModelActAlgHom :
     MonoidAlgebra L N →ₐ[L] (((L ≃ₐ[K] L) → L) →ₗ[L] ((L ≃ₐ[K] L) → L)) :=
   MonoidAlgebra.lift L (((L ≃ₐ[K] L) → L) →ₗ[L] ((L ≃ₐ[K] L) → L)) N
-    { toFun := fun ν ↦ { toFun := fun f σ ↦ f (ν.1.symm σ), map_add' := fun _ _ ↦ rfl,
+    { toFun := fun ν ↦ { toFun := fun f σ ↦ f (ν.val.symm σ), map_add' := fun _ _ ↦ rfl,
                          map_smul' := fun _ _ ↦ rfl }
       map_one' := LinearMap.ext fun _ ↦ rfl
       map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ rfl }
@@ -626,7 +628,7 @@ omit [FiniteDimensional K L] [IsGalois K L] [Equiv.Perm.IsGreitherPareigisSubgro
 @[simp]
 private theorem splitModelActAlgHom_single_apply (ν : N) (c : L)
     (f : (L ≃ₐ[K] L) → L) (σ : L ≃ₐ[K] L) :
-    splitModelActAlgHom (MonoidAlgebra.single ν c) f σ = c * f (ν.1.symm σ) := by
+    splitModelActAlgHom (MonoidAlgebra.single ν c) f σ = c * f (ν.val.symm σ) := by
   rw [splitModelActAlgHom, MonoidAlgebra.lift_single]; rfl
 
 private noncomputable def modelTensorActAlgHom :
@@ -657,10 +659,11 @@ private theorem modelTensorActAlgHom_smul (τ : L ≃ₐ[K] L) (w : MonoidAlgebr
     rw [splitModelActAlgHom_single_apply, greitherPareigisGroupAlgAction_single,
       splitModelActAlgHom_single_apply, galoisSplitAlgEquiv_smul_apply, map_mul]
     congr 2
-    have hsymm : ((Equiv.Perm.mulLeftConjAut N τ ν).1).symm σ = τ * ν.1.symm (τ⁻¹ * σ) := by
-      apply (Equiv.Perm.mulLeftConjAut N τ ν).1.injective
+    have hsymm :
+        ((Equiv.Perm.mulLeftConjAut N τ ν).val).symm σ = τ * ν.val.symm (τ⁻¹ * σ) := by
+      apply (Equiv.Perm.mulLeftConjAut N τ ν).val.injective
       rw [Equiv.apply_symm_apply]; symm
-      change (Equiv.mulLeft τ * ν.1 * (Equiv.mulLeft τ)⁻¹) (τ * ν.1.symm (τ⁻¹ * σ)) = σ
+      change (Equiv.mulLeft τ * ν.val * (Equiv.mulLeft τ)⁻¹) (τ * ν.val.symm (τ⁻¹ * σ)) = σ
       simp [Equiv.inv_mulLeft]
     rw [hsymm, inv_mul_cancel_left]
 
@@ -691,10 +694,10 @@ private theorem modelTensorActAlgHom_single_mul (ν : N) (z₁ z₂ : L ⊗[K] L
     galoisSplitAlgEquiv_modelTensorAct, galoisSplitAlgEquiv_modelTensorAct]
 
 noncomputable instance instSMul : SMul (GreitherPareigisHopfAlgebra K L N) L where
-  smul x y := x.val.coeff.sum fun ν c ↦ c * (ν.1.symm 1) y
+  smul x y := x.val.coeff.sum fun ν c ↦ c * (ν.val.symm 1) y
 
 theorem smul_def (x : GreitherPareigisHopfAlgebra K L N) (y : L) :
-    x • y = x.val.coeff.sum fun ν c ↦ c * (ν.1.symm 1) y := rfl
+    x • y = x.val.coeff.sum fun ν c ↦ c * (ν.val.symm 1) y := rfl
 
 private theorem one_tmul_smul_eq (x : GreitherPareigisHopfAlgebra K L N) (y : L) :
     (1 : L) ⊗ₜ[K] (x • y) = modelTensorActAlgHom x.val (1 ⊗ₜ[K] y) := by
@@ -703,16 +706,16 @@ private theorem one_tmul_smul_eq (x : GreitherPareigisHopfAlgebra K L N) (y : L)
       τ • modelTensorActAlgHom x.val (1 ⊗ₜ[K] y) = modelTensorActAlgHom x.val (1 ⊗ₜ[K] y) :=
     fun τ ↦ by rw [modelTensorActAlgHom_smul, x.mem_invariants τ]; simp
   have hsum_eval (w : MonoidAlgebra L N) :
-      w.coeff.sum (fun ν c ↦ c * (ν.1.symm 1) y) =
+      w.coeff.sum (fun ν c ↦ c * (ν.val.symm 1) y) =
         splitModelActAlgHom w (galoisSplitAlgEquiv K L (1 ⊗ₜ[K] y)) 1 := by
     induction w using MonoidAlgebra.induction_linear with
     | zero => simp
     | add u v hu hv =>
-      rw [MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (fun ν ↦ zero_mul ((ν.1.symm 1) y))
-        (fun ν c₁ c₂ ↦ add_mul c₁ c₂ ((ν.1.symm 1) y)), map_add, LinearMap.add_apply,
+      rw [MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (fun ν ↦ zero_mul ((ν.val.symm 1) y))
+        (fun ν c₁ c₂ ↦ add_mul c₁ c₂ ((ν.val.symm 1) y)), map_add, LinearMap.add_apply,
         Pi.add_apply, hu, hv]
     | single ν c =>
-      rw [MonoidAlgebra.coeff_single, Finsupp.sum_single_index (zero_mul ((ν.1.symm 1) y)),
+      rw [MonoidAlgebra.coeff_single, Finsupp.sum_single_index (zero_mul ((ν.val.symm 1) y)),
         splitModelActAlgHom_single_apply, galoisSplitAlgEquiv_tmul_apply, one_mul]
   have h1 : galoisSplitAlgEquiv K L (1 ⊗ₜ[K] (x • y)) 1 =
       galoisSplitAlgEquiv K L (modelTensorActAlgHom x.val (1 ⊗ₜ[K] y)) 1 := by
@@ -831,12 +834,12 @@ instance instIsFieldHopfGalois :
   let _ : Fintype (L ≃ₐ[K] L) := Fintype.ofFinite (L ≃ₐ[K] L)
   rw [isFieldHopfGalois_iff_bijective_splitEvalMap_one]
   let eβ : N ≃ (L ≃ₐ[K] L) :=
-    { toFun := fun ν ↦ ν.1.symm 1
+    { toFun := fun ν ↦ ν.val.symm 1
       invFun := fun ρ ↦
         Classical.choose (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) ρ 1)
       left_inv := fun ν ↦ ((Classical.choose_spec
-        (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) (ν.1.symm 1) 1)).2 ν
-        (Equiv.apply_symm_apply ν.1 1)).symm
+        (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) (ν.val.symm 1) 1)).2 ν
+        (Equiv.apply_symm_apply ν.val 1)).symm
       right_inv := fun ρ ↦ (Equiv.symm_apply_eq _).mpr (Classical.choose_spec
         (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) ρ 1)).1.symm }
   let _ : Fintype N := Fintype.ofEquiv (L ≃ₐ[K] L) eβ.symm
@@ -860,7 +863,7 @@ instance instIsFieldHopfGalois :
           Pi.single ρ 1 := by
       ext σ
       rw [splitEvalMap_apply, splitActAlgHom_eq_splitModel, BialgEquiv.apply_symm_apply,
-        splitModelActAlgHom_single_apply, one_mul, show ((eβ.symm ρ).1).symm 1 = ρ from
+        splitModelActAlgHom_single_apply, one_mul, show ((eβ.symm ρ).val).symm 1 = ρ from
         eβ.apply_symm_apply ρ]
       by_cases hσ : σ = ρ <;> simp [hσ]
     simp only [map_smul, hsingle, Pi.smul_apply]
@@ -883,7 +886,7 @@ theorem greitherPareigisSubgroup_greitherPareigisHopfAlgebra (K L : Type*) [Fiel
     ⟨MonoidAlgebra.single ν 1, MonoidAlgebra.isGroupLikeElem_single_one ν⟩
   let g : GroupLike L (L ⊗[K] GreitherPareigisHopfAlgebra K L N) :=
     (GreitherPareigisHopfAlgebra.baseChangeBialgEquiv K L N).symm.toBialgHom.mapGroupLike g₀
-  have hg : g.1 =
+  have hg : g.val =
       (GreitherPareigisHopfAlgebra.baseChangeBialgEquiv K L N).symm (MonoidAlgebra.single ν 1) :=
     BialgHom.val_mapGroupLike _ g₀
   have hperm : groupLikePermHom K L (GreitherPareigisHopfAlgebra K L N) g = π := by
@@ -934,7 +937,7 @@ private theorem bialgHom_equivariant_of_groupLike {K L A B : Type*}
     [Field K] [Field L] [Algebra K L] [Ring A] [Bialgebra K A] [Ring B] [Bialgebra K B]
     (f : L ⊗[K] A →ₐc[L] L ⊗[K] B)
     (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[K] A))) = ⊤)
-    (hgl : ∀ (τ : L ≃ₐ[K] L) (g : GroupLike L (L ⊗[K] A)), f (τ • g).1 = τ • (f g.1))
+    (hgl : ∀ (τ : L ≃ₐ[K] L) (g : GroupLike L (L ⊗[K] A)), f (τ • g).val = τ • (f g.val))
     (τ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     f (TensorProduct.map τ.toLinearMap LinearMap.id x) =
       TensorProduct.map τ.toLinearMap LinearMap.id (f x) := by
@@ -982,21 +985,21 @@ noncomputable def fieldHopfGaloisEquivOfSubgroupEq
   let F : L ⊗[K] H₁ ≃ₐc[L] L ⊗[K] H₂ :=
     (baseChangeGroupLikeBialgEquiv K L H₁).symm.trans
       ((MonoidAlgebra.domCongrBialgEquiv L L ψ).trans (baseChangeGroupLikeBialgEquiv K L H₂))
-  have hF_gl (g : GroupLike L (L ⊗[K] H₁)) : F g.1 = (ψ g).1 := by
-    have h1 : (baseChangeGroupLikeBialgEquiv K L H₁).symm g.1 = MonoidAlgebra.single g 1 := by
+  have hF_gl (g : GroupLike L (L ⊗[K] H₁)) : F g.val = (ψ g).val := by
+    have h1 : (baseChangeGroupLikeBialgEquiv K L H₁).symm g.val = MonoidAlgebra.single g 1 := by
       apply EquivLike.injective (baseChangeGroupLikeBialgEquiv K L H₁)
       rw [BialgEquiv.apply_symm_apply, baseChangeGroupLikeBialgEquiv_single, one_smul]
     change baseChangeGroupLikeBialgEquiv K L H₂
-      (MonoidAlgebra.domCongr L L ψ ((baseChangeGroupLikeBialgEquiv K L H₁).symm g.1)) = _
+      (MonoidAlgebra.domCongr L L ψ ((baseChangeGroupLikeBialgEquiv K L H₁).symm g.val)) = _
     rw [h1, MonoidAlgebra.domCongr_single, baseChangeGroupLikeBialgEquiv_single, one_smul]
-  have hF_symm_gl (g : GroupLike L (L ⊗[K] H₂)) : F.symm g.1 = (ψ.symm g).1 :=
+  have hF_symm_gl (g : GroupLike L (L ⊗[K] H₂)) : F.symm g.val = (ψ.symm g).val :=
     EquivLike.injective F (by rw [BialgEquiv.apply_symm_apply, hF_gl, MulEquiv.apply_symm_apply])
   have hF_eq := bialgHom_equivariant_of_groupLike F.toBialgHom
     (span_groupLike_baseChange_eq_top K L H₁) fun τ g ↦ by
-      change F (τ • g).1 = τ • (F g.1); rw [hF_gl, hψ_smul, hF_gl]; rfl
+      change F (τ • g).val = τ • (F g.val); rw [hF_gl, hψ_smul, hF_gl]; rfl
   have hF_symm_eq := bialgHom_equivariant_of_groupLike F.symm.toBialgHom
     (span_groupLike_baseChange_eq_top K L H₂) fun τ g ↦ by
-      change F.symm (τ • g).1 = τ • (F.symm g.1)
+      change F.symm (τ • g).val = τ • (F.symm g.val)
       have hψ_symm : ψ.symm (τ • g) = τ • ψ.symm g :=
         ψ.injective (by rw [MulEquiv.apply_symm_apply, hψ_smul, MulEquiv.apply_symm_apply])
       rw [hF_symm_gl, hψ_symm, hF_symm_gl]; rfl
@@ -1016,7 +1019,7 @@ noncomputable def fieldHopfGaloisEquivOfSubgroupEq
       (splitActAlgHom K L H₁).toLinearMap := by
     apply LinearMap.ext_on_range (span_groupLike_baseChange_eq_top K L H₁); intro g
     refine LinearMap.ext fun f ↦ funext fun σ ↦ ?_
-    change splitActAlgHom K L H₂ (F g.1) f σ = splitActAlgHom K L H₁ g.1 f σ
+    change splitActAlgHom K L H₂ (F g.val) f σ = splitActAlgHom K L H₁ g.val f σ
     rw [hF_gl, splitActAlgHom_groupLike_apply, splitActAlgHom_groupLike_apply, hψ_perm]
   refine { toBialgEquiv := BialgEquiv.ofBialgHom φ φ_inv hright hleft, map_smul' := fun h y ↦ ?_ }
   apply Algebra.TensorProduct.includeRight_injective (A := L) (algebraMap K L).injective
@@ -1116,7 +1119,7 @@ variable (K L) in
 @[expose]
 def toMonoidAlgebraAlgEquiv : ClassicalHopfAlgebra K L ≃ₐ[K] MonoidAlgebra K (L ≃ₐ[K] L) where
   toFun := val; invFun x := ⟨x⟩; left_inv x := by cases x; rfl
-  right_inv _ := rfl; map_mul' _ _ := rfl; map_add' _ _ := rfl; commutes' _ := rfl
+  right_inv _ := rfl; map_mul' _ _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- Comultiplication $K$-algebra homomorphism on `ClassicalHopfAlgebra K L`. -/
 noncomputable def classicalComulAlgHom :

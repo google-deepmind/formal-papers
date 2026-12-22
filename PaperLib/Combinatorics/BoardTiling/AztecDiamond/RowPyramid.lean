@@ -38,6 +38,11 @@ interval decomposition, exact enumeration, and irredundancy witnesses for the si
 * `Combinatorics.RowPyramidPartition.nonSimpleDisconnected3` and
   `Combinatorics.RowPyramidPartition.nonSimpleExposed2`: explicit partitions witnessing the
   independence of consecutive white removals and absence of exposed black stones.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -55,7 +60,7 @@ structure RowPyramidPartition (k : ℕ) where
   blackRemoved : Finset (Fin (k - 1))
   /-- Downward stability: every removed black stone has both supporting white stones removed. -/
   is_stable : ∀ i ∈ blackRemoved,
-    (⟨i.1, by omega⟩ : Fin k) ∈ whiteRemoved ∧ (⟨i.1 + 1, by omega⟩ : Fin k) ∈ whiteRemoved
+    (⟨i.val, by omega⟩ : Fin k) ∈ whiteRemoved ∧ (⟨i.val + 1, by omega⟩ : Fin k) ∈ whiteRemoved
   deriving DecidableEq
 
 namespace RowPyramidPartition
@@ -65,19 +70,19 @@ pairs, equipping `RowPyramidPartition k` with a computable `Fintype` instance. -
 def subtypeEquiv (k : ℕ) :
     RowPyramidPartition k ≃
       { p : Finset (Fin k) × Finset (Fin (k - 1)) //
-        ∀ i ∈ p.2, (⟨i.1, by omega⟩ : Fin k) ∈ p.1 ∧ (⟨i.1 + 1, by omega⟩ : Fin k) ∈ p.1 } where
+        ∀ i ∈ p.2, (⟨i.val, by omega⟩ : Fin k) ∈ p.1 ∧ (⟨i.val + 1, by omega⟩ : Fin k) ∈ p.1 } where
   toFun P := ⟨(P.whiteRemoved, P.blackRemoved), P.is_stable⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem subtypeEquiv_apply_fst (k : ℕ) (P : RowPyramidPartition k) :
-    (subtypeEquiv k P).1.1 = P.whiteRemoved := by rfl
+    (subtypeEquiv k P).val.1 = P.whiteRemoved := by rfl
 
 @[simp, grind =]
 theorem subtypeEquiv_apply_snd (k : ℕ) (P : RowPyramidPartition k) :
-    (subtypeEquiv k P).1.2 = P.blackRemoved := by rfl
+    (subtypeEquiv k P).val.2 = P.blackRemoved := by rfl
 
 /-- Finite enumeration of stable partitions of the row pyramid `R_k`. -/
 instance instFintype (k : ℕ) : Fintype (RowPyramidPartition k) :=
@@ -140,26 +145,26 @@ instance instDecidablePredIsAltered (k : ℕ) : DecidablePred (@IsAltered k) :=
 /-- A partition of `R_k` is altered if and only if it is distinct from `empty k`. -/
 theorem isAltered_iff_ne_empty {k : ℕ} (P : RowPyramidPartition k) :
     P.IsAltered ↔ P ≠ empty k := by
-  rw [isAltered_iff, Finset.nonempty_iff_ne_empty, ne_eq, ne_eq,
+  rw [isAltered_iff, ← Finset.ne_empty_iff_nonempty, ne_eq, ne_eq,
     eq_empty_iff_whiteRemoved_eq_empty]
 
 /-- A partition of `R_k` has **no exposed black stones** if every black stone whose two supporting
 white stones are both removed is itself removed. -/
 def HasNoExposedBlack {k : ℕ} (P : RowPyramidPartition k) : Prop :=
   ∀ i : Fin (k - 1),
-    (⟨i.1, by omega⟩ : Fin k) ∈ P.whiteRemoved →
-    (⟨i.1 + 1, by omega⟩ : Fin k) ∈ P.whiteRemoved → i ∈ P.blackRemoved
+    (⟨i.val, by omega⟩ : Fin k) ∈ P.whiteRemoved →
+    (⟨i.val + 1, by omega⟩ : Fin k) ∈ P.whiteRemoved → i ∈ P.blackRemoved
 
 theorem hasNoExposedBlack_def {k : ℕ} (P : RowPyramidPartition k) :
     P.HasNoExposedBlack = ∀ i : Fin (k - 1),
-      (⟨i.1, by omega⟩ : Fin k) ∈ P.whiteRemoved →
-      (⟨i.1 + 1, by omega⟩ : Fin k) ∈ P.whiteRemoved → i ∈ P.blackRemoved := by rfl
+      (⟨i.val, by omega⟩ : Fin k) ∈ P.whiteRemoved →
+      (⟨i.val + 1, by omega⟩ : Fin k) ∈ P.whiteRemoved → i ∈ P.blackRemoved := by rfl
 
 @[simp, grind =]
 theorem hasNoExposedBlack_iff {k : ℕ} (P : RowPyramidPartition k) :
     P.HasNoExposedBlack ↔ ∀ i : Fin (k - 1),
-      (⟨i.1, by omega⟩ : Fin k) ∈ P.whiteRemoved →
-      (⟨i.1 + 1, by omega⟩ : Fin k) ∈ P.whiteRemoved → i ∈ P.blackRemoved := by rfl
+      (⟨i.val, by omega⟩ : Fin k) ∈ P.whiteRemoved →
+      (⟨i.val + 1, by omega⟩ : Fin k) ∈ P.whiteRemoved → i ∈ P.blackRemoved := by rfl
 
 /-- Decidability of `RowPyramidPartition.HasNoExposedBlack`. -/
 instance instDecidablePredHasNoExposedBlack (k : ℕ) : DecidablePred (@HasNoExposedBlack k) :=
@@ -168,24 +173,24 @@ instance instDecidablePredHasNoExposedBlack (k : ℕ) : DecidablePred (@HasNoExp
 /-- A partition of `R_k` has **consecutive removed white stones** if `whiteRemoved` is a single
 contiguous interval `[l, r)` in `{0, ..., k - 1}` (possibly empty when `l = r`). -/
 def IsConsecutiveWhite {k : ℕ} (P : RowPyramidPartition k) : Prop :=
-  ∃ l r : ℕ, l ≤ r ∧ r ≤ k ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l ≤ x.1 ∧ x.1 < r
+  ∃ l r : ℕ, l ≤ r ∧ r ≤ k ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l ≤ x.val ∧ x.val < r
 
 theorem isConsecutiveWhite_def {k : ℕ} (P : RowPyramidPartition k) :
     P.IsConsecutiveWhite =
-      ∃ l r : ℕ, l ≤ r ∧ r ≤ k ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l ≤ x.1 ∧ x.1 < r := by rfl
+      ∃ l r : ℕ, l ≤ r ∧ r ≤ k ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l ≤ x.val ∧ x.val < r := by rfl
 
 @[simp, grind =]
 theorem isConsecutiveWhite_iff {k : ℕ} (P : RowPyramidPartition k) :
     P.IsConsecutiveWhite ↔
-      ∃ l r : ℕ, l ≤ r ∧ r ≤ k ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l ≤ x.1 ∧ x.1 < r := by rfl
+      ∃ l r : ℕ, l ≤ r ∧ r ≤ k ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l ≤ x.val ∧ x.val < r := by rfl
 
 /-- Decidability of `RowPyramidPartition.IsConsecutiveWhite`. -/
 instance instDecidablePredIsConsecutiveWhite (k : ℕ) : DecidablePred (@IsConsecutiveWhite k) :=
   fun P ↦ decidable_of_iff
     (∃ l : Fin (k + 1), ∃ r : Fin (k + 1),
-      l.1 ≤ r.1 ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l.1 ≤ x.1 ∧ x.1 < r.1)
+      l.val ≤ r.val ∧ ∀ x : Fin k, x ∈ P.whiteRemoved ↔ l.val ≤ x.val ∧ x.val < r.val)
     ⟨fun ⟨l, r, hlr, hx⟩ ↦
-      (isConsecutiveWhite_iff P).mpr ⟨l.1, r.1, hlr, Nat.lt_succ_iff.mp r.2, hx⟩,
+      (isConsecutiveWhite_iff P).mpr ⟨l.val, r.val, hlr, Nat.lt_succ_iff.mp r.isLt, hx⟩,
      fun h ↦ let ⟨l, r, hlr, hrk, hx⟩ := (isConsecutiveWhite_iff P).mp h
       ⟨⟨l, Nat.lt_succ_of_le (le_trans hlr hrk)⟩, ⟨r, Nat.lt_succ_of_le hrk⟩, hlr, hx⟩⟩
 
@@ -254,12 +259,12 @@ private def blackNat {k : ℕ} (P : RowPyramidPartition k) : Finset ℕ :=
 private lemma mem_whiteNat_iff {k : ℕ} (P : RowPyramidPartition k) (n : ℕ) :
     n ∈ whiteNat P ↔ ∃ h : n < k, (⟨n, h⟩ : Fin k) ∈ P.whiteRemoved := by
   simp only [whiteNat, Finset.mem_map, Function.Embedding.coeFn_mk]
-  exact ⟨fun ⟨x, hx, h⟩ ↦ h ▸ ⟨x.2, hx⟩, fun ⟨hn, hx⟩ ↦ ⟨⟨n, hn⟩, hx, rfl⟩⟩
+  exact ⟨fun ⟨x, hx, h⟩ ↦ h ▸ ⟨x.isLt, hx⟩, fun ⟨hn, hx⟩ ↦ ⟨⟨n, hn⟩, hx, rfl⟩⟩
 
 private lemma mem_blackNat_iff {k : ℕ} (P : RowPyramidPartition k) (n : ℕ) :
     n ∈ blackNat P ↔ ∃ h : n < k - 1, (⟨n, h⟩ : Fin (k - 1)) ∈ P.blackRemoved := by
   simp only [blackNat, Finset.mem_map, Function.Embedding.coeFn_mk]
-  exact ⟨fun ⟨i, hi, h⟩ ↦ h ▸ ⟨i.2, hi⟩, fun ⟨hn, hi⟩ ↦ ⟨⟨n, hn⟩, hi, rfl⟩⟩
+  exact ⟨fun ⟨i, hi, h⟩ ↦ h ▸ ⟨i.isLt, hi⟩, fun ⟨hn, hi⟩ ↦ ⟨⟨n, hn⟩, hi, rfl⟩⟩
 
 private lemma blackNat_subset_adjWhite {k : ℕ} (P : RowPyramidPartition k) :
     blackNat P ⊆ (whiteNat P).filter (fun n ↦ n + 1 ∈ whiteNat P) := by
@@ -273,10 +278,10 @@ private lemma adjWhite_subset_blackNat_iff {k : ℕ} (P : RowPyramidPartition k)
     (whiteNat P).filter (fun n ↦ n + 1 ∈ whiteNat P) ⊆ blackNat P ↔ P.HasNoExposedBlack := by
   rw [hasNoExposedBlack_iff]
   refine ⟨fun hsub i hi0 hi1 ↦ ?_, fun hno n hn ↦ ?_⟩
-  · have hm : i.1 ∈ (whiteNat P).filter (fun n ↦ n + 1 ∈ whiteNat P) := by
+  · have hm : i.val ∈ (whiteNat P).filter (fun n ↦ n + 1 ∈ whiteNat P) := by
       rw [Finset.mem_filter, mem_whiteNat_iff, mem_whiteNat_iff]
       exact ⟨⟨by omega, hi0⟩, ⟨by omega, hi1⟩⟩
-    exact ((mem_blackNat_iff P i.1).mp (hsub hm)).2
+    exact ((mem_blackNat_iff P i.val).mp (hsub hm)).2
   · rw [Finset.mem_filter, mem_whiteNat_iff, mem_whiteNat_iff] at hn
     rcases hn with ⟨⟨_, hw0⟩, ⟨hn1, hw1⟩⟩
     exact (mem_blackNat_iff P n).mpr ⟨by omega, hno ⟨n, by omega⟩ hw0 hw1⟩
@@ -313,7 +318,7 @@ theorem eq_empty_or_blackRemoved_card_lt {k : ℕ} (P : RowPyramidPartition k) :
     P = empty k ∨ P.blackRemoved.card + 1 ≤ P.whiteRemoved.card := by
   by_cases hW : P.whiteRemoved = ∅
   · exact Or.inl ((eq_empty_iff_whiteRemoved_eq_empty P).mpr hW)
-  · exact Or.inr (blackRemoved_card_lt_of_isAltered (Finset.nonempty_iff_ne_empty.mpr hW))
+  · exact Or.inr (blackRemoved_card_lt_of_isAltered (Finset.ne_empty_iff_nonempty.mp hW))
 
 /-- In any altered partition of `R_k`, at most as many white stones remain as black stones. -/
 theorem remainingWhite_le_remainingBlack_of_isAltered {k : ℕ} {P : RowPyramidPartition k}
@@ -327,25 +332,25 @@ theorem remainingWhite_le_remainingBlack_of_isAltered {k : ℕ} {P : RowPyramidP
 white stones `[l, r)` (`l < r ≤ k`) and all `r - l - 1` supported black stones `[l, r - 1)`. -/
 def ofInterval (k l r : ℕ) (hlr : l < r) (hrk : r ≤ k) : RowPyramidPartition k where
   whiteRemoved := (Finset.Ico l r).attach.map
-    ⟨fun x ↦ ⟨x.1, lt_of_lt_of_le (Finset.mem_Ico.mp x.2).2 hrk⟩,
+    ⟨fun x ↦ ⟨x.val, lt_of_lt_of_le (Finset.mem_Ico.mp x.property).2 hrk⟩,
      fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
-  blackRemoved := Finset.univ.filter fun i : Fin (k - 1) ↦ l ≤ i.1 ∧ i.1 < r - 1
+  blackRemoved := Finset.univ.filter fun i : Fin (k - 1) ↦ l ≤ i.val ∧ i.val < r - 1
   is_stable i hi := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_attach,
       Subtype.exists] at hi ⊢
-    exact ⟨⟨i.1, Finset.mem_Ico.mpr ⟨hi.1, by omega⟩, rfl⟩,
-      ⟨i.1 + 1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, rfl⟩⟩
+    exact ⟨⟨i.val, Finset.mem_Ico.mpr ⟨hi.1, by omega⟩, rfl⟩,
+      ⟨i.val + 1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, rfl⟩⟩
 
 @[simp, grind =]
 theorem mem_ofInterval_whiteRemoved (k l r : ℕ) (hlr : l < r) (hrk : r ≤ k) (x : Fin k) :
-    x ∈ (ofInterval k l r hlr hrk).whiteRemoved ↔ l ≤ x.1 ∧ x.1 < r := by
+    x ∈ (ofInterval k l r hlr hrk).whiteRemoved ↔ l ≤ x.val ∧ x.val < r := by
   simp only [ofInterval, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists,
     Finset.mem_Ico]
-  exact ⟨fun ⟨a, ha, hx⟩ ↦ hx ▸ ha, fun hx ↦ ⟨x.1, hx, Fin.ext rfl⟩⟩
+  exact ⟨fun ⟨a, ha, hx⟩ ↦ hx ▸ ha, fun hx ↦ ⟨x.val, hx, Fin.ext rfl⟩⟩
 
 @[simp, grind =]
 theorem mem_ofInterval_blackRemoved (k l r : ℕ) (hlr : l < r) (hrk : r ≤ k) (i : Fin (k - 1)) :
-    i ∈ (ofInterval k l r hlr hrk).blackRemoved ↔ l ≤ i.1 ∧ i.1 < r - 1 := by
+    i ∈ (ofInterval k l r hlr hrk).blackRemoved ↔ l ≤ i.val ∧ i.val < r - 1 := by
   simp only [ofInterval, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- Every interval partition `ofInterval k l r hlr hrk` is simple. -/
@@ -485,11 +490,11 @@ theorem whiteRemoved_card_eq_succ_iff {k : ℕ} (P : RowPyramidPartition k) :
     have hMk : M < k := ((mem_whiteNat_iff P M).mp (Finset.max'_mem _ hne)).1
     have hmM : m ≤ M := Finset.min'_le _ M (Finset.max'_mem _ hne)
     refine ⟨⟨⟨m, M + 1, by omega, hMk, fun x ↦ ⟨fun hx ↦ ?_, fun ⟨hmx, hxM⟩ ↦ ?_⟩⟩, hno⟩, ha⟩
-    · have hxW := (mem_whiteNat_iff P x.1).mpr ⟨x.2, hx⟩
-      exact ⟨Finset.min'_le _ x.1 hxW, Nat.lt_succ_of_le (Finset.le_max' _ x.1 hxW)⟩
-    · have hxW : x.1 ∈ whiteNat P := by
-        simpa only [Nat.add_sub_of_le hmx] using hrange (x.1 - m) (by omega)
-      exact ((mem_whiteNat_iff P x.1).mp hxW).2
+    · have hxW := (mem_whiteNat_iff P x.val).mpr ⟨x.isLt, hx⟩
+      exact ⟨Finset.min'_le _ x.val hxW, Nat.lt_succ_of_le (Finset.le_max' _ x.val hxW)⟩
+    · have hxW : x.val ∈ whiteNat P := by
+        simpa only [Nat.add_sub_of_le hmx] using hrange (x.val - m) (by omega)
+      exact ((mem_whiteNat_iff P x.val).mp hxW).2
   · rcases exists_ofInterval_of_isSimple_of_isAltered hs ha with ⟨l, r, hlr, hrk, rfl⟩
     rw [ofInterval_whiteRemoved_card, ofInterval_blackRemoved_card]
     omega

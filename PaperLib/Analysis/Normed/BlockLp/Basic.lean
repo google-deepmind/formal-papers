@@ -46,6 +46,11 @@ blocks `α × m`, this module develops:
   `EuclideanSpace.finProdLinearIsometryEquiv`, `EuclideanSpace.prodBlockSlice`,
   `EuclideanSpace.prodBlockRestrict`, `EuclideanSpace.prodBlockSupport`,
   `EuclideanSpace.prodBlockL0Norm`, `EuclideanSpace.prodBlockLpNorm`
+
+## References
+
+* Zhiyong Zhou, *Block sparse signal recovery via minimizing the block $q$-ratio sparsity*,
+  arXiv:2103.07145 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

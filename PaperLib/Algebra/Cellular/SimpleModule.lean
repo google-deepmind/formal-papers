@@ -40,6 +40,11 @@ This module establishes:
   `Algebra.WeakCellularBasis.exists_basis_smul_simpleQuotient_ne_zero`
 * `Algebra.WeakCellularBasis.eq_of_nonempty_linearEquiv_simpleQuotient`
 * `Algebra.WeakCellularBasis.existsUnique_linearEquiv_simpleQuotient`
+
+## References
+
+* Yanbo Li, *Radicals of symmetric cellular algebras*, arXiv:0911.3524 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -67,8 +72,8 @@ theorem cellRadical_eq_bot_of_isMax {μ : Λ} (hμ : IsMax μ) : c.cellRadical �
   rw [map_zero, Pi.zero_apply]
   let z : A := ∑ t : M μ, c.cellModuleEquiv μ x t • c.basis ⟨μ, s, t⟩
   have hcoord : c.basis.repr z ⟨μ, s, s⟩ = c.cellModuleEquiv μ x s := by
-    simp only [z, map_sum, map_smul, Basis.repr_self, Finsupp.smul_apply, smul_eq_mul,
-      Finset.sum_apply']
+    simp only [z, map_sum, map_smul, Basis.repr_self, smul_apply, smul_eq_mul,
+      sum_apply]
     rw [Finset.sum_eq_single s]
     · simp
     · intro t _ hts

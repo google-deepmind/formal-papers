@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Complex.AngularDerivative
 public import PaperLib.Analysis.Complex.WeightedDirichlet.Basic
 
 import Mathlib.Analysis.Complex.TaylorSeries
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Oricyclic Approach Regions and Local Douglas Factorization
@@ -39,6 +40,11 @@ $H^2$ factorizations.
 - `Complex.tendsto_oricyclicRegion_of_factorization`,
   `Complex.localDouglasLimit_eq_of_factorization`,
   `Complex.eqOn_of_factorization_eq`: oricyclic boundary limit and factorization uniqueness.
+
+## References
+
+* Li He, Yuanhao Yan, *Polynomial Approximation in Higher-Order Weighted Dirichlet Spaces*,
+  arXiv:2510.26133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,10 +155,10 @@ private lemma measurable_indicator_ball_of_continuousOn {φ : ℂ → ℝ≥0∞
   have hs : MeasurableSet (ball (0 : ℂ) 1) := isOpen_ball.measurableSet
   refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
   · have heq : (ball (0 : ℂ) 1).domRestrict ((ball (0 : ℂ) 1).indicator φ) =
-        (ball (0 : ℂ) 1).domRestrict φ := by ext z; exact indicator_of_mem z.2 _
+        (ball (0 : ℂ) 1).domRestrict φ := by ext z; exact indicator_of_mem z.property _
     rw [heq]; exact (continuousOn_iff_continuous_domRestrict.mp hφ).measurable
   · have h0 : (ball (0 : ℂ) 1)ᶜ.domRestrict ((ball (0 : ℂ) 1).indicator φ) = fun _ ↦ 0 := by
-      ext z; exact indicator_of_notMem z.2 _
+      ext z; exact indicator_of_notMem z.property _
     rw [h0]; exact measurable_const
 
 private lemma lintegral_weightedDiskAreaMeasure_of_continuousOn {α : ℝ}

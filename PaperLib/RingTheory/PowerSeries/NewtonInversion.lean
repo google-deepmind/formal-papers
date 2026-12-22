@@ -60,6 +60,8 @@ particular, if `|coeff i φ| < 2 ^ M`, then `|coeff n (invOfUnit φ 1)| < 2 ^ (n
   Cambridge, 2003, Chapter 9, Theorems 9.2, 9.4, and 9.6, ISBN 978-0-521-82646-4.
 * D. E. Knuth, *The Art of Computer Programming, Volume 2: Seminumerical Algorithms*, 3rd ed.,
   Addison-Wesley, Reading, MA, 1998, Section 4.7, ISBN 0-201-89684-2.
+* Christian Elsholtz, Clemens Heuberger, Daniel Krenn, *Algorithmic counting of nonequivalent
+  compact Huffman codes*, arXiv:1901.11343 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

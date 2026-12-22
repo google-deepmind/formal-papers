@@ -41,6 +41,11 @@ Rademacher multiplier sums:
   weighted Rademacher sums.
 * `ProbabilityTheory.exists_nontrivial_bousquetMGF_rademacher_witness`,
   `ProbabilityTheory.not_bousquetMGF_without_zero_mean`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Nikita Puchkin, Nikita Zhivotovskiy, *Exploring Local Norms in Exp-concave Statistical
+  Learning*, arXiv:2302.10726 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

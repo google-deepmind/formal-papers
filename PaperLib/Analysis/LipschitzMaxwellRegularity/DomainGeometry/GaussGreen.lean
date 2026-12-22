@@ -306,14 +306,14 @@ private lemma gaussGreen_ball_zero3 {R : ℝ} (hR : 0 < R)
           (2 * deriv ρ (r ^ 2) * r) * ⟪F (r • (θ : E3)), (θ : E3)⟫_ℝ +
             ρ (r ^ 2) * g (r • (θ : E3)) := fun θ ↦ by
         have hn : ‖r • (θ : E3)‖ = r := by
-          rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+          rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.property, mul_one]
         rw [fderivDivergence_radial_smul hρ hF, hn, inner_smul_right]; ring
       have : IsFiniteMeasure σ :=
         ⟨by rw [TauCeti.toSphere_volume_apply_univ]; exact ENNReal.ofReal_lt_top⟩
       have hc_smul : Continuous fun θ : sphere (0 : E3) 1 ↦ r • (θ : E3) :=
-        (continuous_const : Continuous fun _ : sphere (0 : E3) 1 ↦ r).smul continuous_subtype_val
+        (continuous_const : Continuous fun _ : sphere (0 : E3) 1 ↦ r).smul continuous_subtypeVal
       have hc1 : Continuous fun θ : sphere (0 : E3) 1 ↦ ⟪F (r • (θ : E3)), (θ : E3)⟫_ℝ :=
-        (hF.continuous.comp hc_smul).inner (𝕜 := ℝ) continuous_subtype_val
+        (hF.continuous.comp hc_smul).inner (𝕜 := ℝ) continuous_subtypeVal
       have hc2 : Continuous fun θ : sphere (0 : E3) 1 ↦ g (r • (θ : E3)) := hg_cont.comp hc_smul
       have hi1 : Integrable (fun θ : sphere (0 : E3) 1 ↦ ⟪F (r • (θ : E3)), (θ : E3)⟫_ℝ) σ :=
         hc1.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -373,12 +373,13 @@ private lemma gaussGreen_ball_zero3 {R : ℝ} (hR : 0 < R)
     have hfin : (2 : ℕ) = Module.finrank ℝ E3 - 1 := by rw [finrank_euclideanSpace_fin]
     rw [TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one 2 0 hR, hfin,
       TauCeti.euclideanHausdorffMeasure_restrict_sphere,
-      (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map, ← hfin,
+      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map, ← hfin,
       hΦ_r R, smul_eq_mul]
     congr 1; refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
     dsimp only
     have hn : ‖(0 : E3) + R • (θ : E3)‖ = R := by
-      rw [zero_add, norm_smul, Real.norm_of_nonneg hR.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+      rw [zero_add, norm_smul, Real.norm_of_nonneg hR.le, mem_sphere_zero_iff_norm.mp θ.property,
+        mul_one]
     rw [hn, zero_add, inv_smul_smul₀ hR.ne']
   exact hΨR.symm.trans (hR_eq.symm.trans hΦR)
 

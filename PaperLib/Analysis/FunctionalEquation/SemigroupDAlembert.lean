@@ -33,19 +33,16 @@ and of the Stetkær–Ebanks cosine–sine difference specialization
   `Semigroup.continuous_idealLayerExt_of_eq_add`, `Semigroup.IsCosineSineDiff.continuous_cases`:
   cosine–sine difference specialization, seven-family classifications, disjointness, abelianness,
   and automatic continuity.
+
+## References
+
+* Youssef Aserrar, Elhoucien Elqorachi, *Five Trigonometric addition laws on semigroups*,
+  arXiv:2210.06181 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Semigroup
-
-private lemma boolPair_injective {α : Type*} {a b : α} (hne : a ≠ b) :
-    Function.Injective (fun t : Bool ↦ bif t then a else b) := fun t₁ t₂ h ↦ by
-  rcases t₁ <;> rcases t₂
-  · rfl
-  · exact False.elim (hne h.symm)
-  · exact False.elim (hne h)
-  · rfl
 
 section AbelianHelper
 
@@ -68,8 +65,8 @@ variable {S : Type*} [Semigroup S]
 /-- A function `f : S → ℂ` satisfies **Stetkær's variant of d'Alembert's functional equation**
 with respect to a semigroup automorphism `σ : S ≃* S` if
 `f (x * y) + f (σ y * x) = 2 * f x * f y` for all `x, y : S`. -/
-def IsStetkaerDAlembert (σ : S ≃* S) (f : S → ℂ) : Prop :=
-  ∀ x y : S, f (x * y) + f (σ y * x) = 2 * f x * f y
+@[expose] def IsStetkaerDAlembert (σ : S ≃* S) (f : S → ℂ) : Prop :=
+  Semigroup.IsTwistedDAlembert σ f
 
 /-- Definitional equality for `Semigroup.IsStetkaerDAlembert`. -/
 theorem isStetkaerDAlembert_def (σ : S ≃* S) (f : S → ℂ) :
@@ -219,22 +216,6 @@ theorem isStetkaerDAlembert_iff_exists_mulHom {σ : S ≃* S} (hσ : Function.In
     linear_combination (hx + hσx) / 2
   · simp only [χ, MulHom.coe_mk, heven x, hψ_odd x]; ring
 
-private lemma continuous_mulHom_pair_sum [TopologicalSpace S] [ContinuousMul S]
-    {χ₁ χ₂ : S →ₙ* ℂ} {g : S → ℂ} {a b : ℂ} (h₁ : (χ₁ : S → ℂ) ≠ 0) (h₂ : (χ₂ : S → ℂ) ≠ 0)
-    (hne : χ₁ ≠ χ₂) (ha : a ≠ 0) (hb : b ≠ 0) (hg : Continuous g)
-    (heq : ∀ x, g x = a * χ₁ x + b * χ₂ x) :
-    Continuous (χ₁ : S → ℂ) ∧ Continuous (χ₂ : S → ℂ) := by
-  let fam : Bool → (S →ₙ* ℂ) := fun t ↦ bif t then χ₁ else χ₂
-  let coef : Bool → ℂ := fun t ↦ bif t then a else b
-  have hsum : Continuous (fun x ↦ ∑ t ∈ (Finset.univ : Finset Bool), coef t * fam t x) := by
-    rw [show (fun x ↦ ∑ t ∈ (Finset.univ : Finset Bool), coef t * fam t x) = g from
-      funext fun x ↦ by
-        simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, coef, fam, heq x]]
-    exact hg
-  have hres := MulHom.continuous_of_continuous_sum Finset.univ ((boolPair_injective hne).injOn)
-    (fun t _ ↦ by rcases t <;> simp [h₁, h₂]) (fun t _ ↦ Bool.rec hb ha t) hsum
-  exact ⟨hres true (Finset.mem_univ _), hres false (Finset.mem_univ _)⟩
-
 section Continuity
 
 variable [TopologicalSpace S] [ContinuousMul S]
@@ -254,8 +235,8 @@ theorem continuous_mulHom_of_eq_half_add {σ : S ≃* S} {χ : S →ₙ* ℂ} {f
     rw [show (fun x ↦ χ (σ x)) = (χ : S → ℂ) from
       funext fun x ↦ (DFunLike.congr_fun hsame x).symm]
     exact ⟨hcontχ, hcontχ⟩
-  · exact continuous_mulHom_pair_sum hχ hχ' hsame (a := 1) (b := 1) one_ne_zero one_ne_zero
-      ((continuous_const (y := (2 : ℂ))).mul hf) fun x ↦ by
+  · exact MulHom.continuous_of_continuous_pair_sum hχ hχ' hsame (a := 1) (b := 1)
+      one_ne_zero one_ne_zero ((continuous_const (y := (2 : ℂ))).mul hf) fun x ↦ by
         simp only [Pi.mul_apply, χ', MulHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMulHom,
           one_mul]
         rw [heq x]; ring
@@ -281,7 +262,7 @@ variable {S : Type*} [Semigroup S]
 /-- A pair `(f, g)` of complex-valued functions on a semigroup `S` satisfies the **cosine–sine
 difference functional equation** if `f (x * y) = f x * g y + f y * g x - g x * g y` for all
 `x, y : S`. -/
-def IsCosineSineDiff (f g : S → ℂ) : Prop :=
+@[expose] def IsCosineSineDiff (f g : S → ℂ) : Prop :=
   ∀ x y : S, f (x * y) = f x * g y + f y * g x - g x * g y
 
 /-- Definitional equality for `Semigroup.IsCosineSineDiff`. -/
@@ -321,46 +302,8 @@ theorem exists_idealLayerExt_of_mul_add_eq {χ : S →ₙ* ℂ} {ϕ : S → ℂ}
     (hϕ : ∀ x y : S, ϕ (x * y) = ϕ x * χ y + ϕ y * χ x) :
     ∃ (A : ↥χ.nonNullSubsemigroup → ℂ) (ρ : ↥χ.primeLayer → ℂ),
       IsAdditive A ∧ χ.IsPrimeLayerMultiplier ρ ∧ χ.IsNonPrimeAnnihilated ρ ∧
-        ϕ = χ.idealLayerExt A ρ := by
-  let A : ↥χ.nonNullSubsemigroup → ℂ := fun u ↦ ϕ u.1 / χ u.1
-  let ρ : ↥χ.primeLayer → ℂ := fun p ↦ ϕ p.1
-  have hsq : ∀ z ∈ sqSet χ.nullIdeal, ϕ z = 0 := fun z ⟨a, ha, b, hb, hab⟩ ↦ by
-    rw [← hab, hϕ a b, (MulHom.mem_nullIdeal_iff χ).mp ha, (MulHom.mem_nullIdeal_iff χ).mp hb]
-    ring
-  have hext : ϕ = χ.idealLayerExt A ρ := by
-    ext x; by_cases hx : x ∈ χ.nullIdeal
-    · by_cases hxp : x ∈ χ.primeLayer
-      · rw [MulHom.idealLayerExt_of_mem_primeLayer _ _ _ hxp]
-      · rw [MulHom.idealLayerExt_of_mem_nullIdeal_diff_primeLayer _ _ _ ⟨hx, hxp⟩]
-        by_cases hxsq : x ∈ sqSet χ.nullIdeal
-        · exact hsq x hxsq
-        · have hnot : ¬∀ u ∉ χ.nullIdeal, ∀ v ∉ χ.nullIdeal,
-              u * x ∈ χ.nullIdeal \ sqSet χ.nullIdeal ∧ x * v ∈ χ.nullIdeal \ sqSet χ.nullIdeal ∧
-              u * x * v ∈ χ.nullIdeal \ sqSet χ.nullIdeal :=
-            fun hall ↦ hxp ((MulHom.mem_primeLayer_iff χ).mpr ⟨⟨hx, hxsq⟩, hall⟩)
-          push Not at hnot; obtain ⟨u, hu, v, hv, hfail⟩ := hnot
-          have hu0 : χ u ≠ 0 := by rwa [MulHom.mem_nullIdeal_iff] at hu
-          have hv0 : χ v ≠ 0 := by rwa [MulHom.mem_nullIdeal_iff] at hv
-          have hx0 : χ x = 0 := (MulHom.mem_nullIdeal_iff χ).mp hx
-          by_cases h1 : u * x ∈ sqSet χ.nullIdeal
-          · have heq := hϕ u x; rw [hsq _ h1, hx0, mul_zero, zero_add] at heq
-            exact (mul_eq_zero.mp heq.symm).resolve_right hu0
-          · by_cases h2 : x * v ∈ sqSet χ.nullIdeal
-            · have heq := hϕ x v; rw [hsq _ h2, hx0, mul_zero, add_zero] at heq
-              exact (mul_eq_zero.mp heq.symm).resolve_right hv0
-            · have h3 : u * x * v ∈ sqSet χ.nullIdeal := by
-                by_contra h3'
-                exact hfail ⟨χ.mul_mem_nullIdeal_left u hx, h1⟩ ⟨χ.mul_mem_nullIdeal_right v hx, h2⟩
-                  ⟨χ.mul_mem_nullIdeal_right v (χ.mul_mem_nullIdeal_left u hx), h3'⟩
-              have heq := hϕ (u * x) v
-              rw [hsq _ h3, hϕ u x, map_mul, hx0, mul_zero, mul_zero, zero_add, mul_zero,
-                add_zero, mul_assoc] at heq
-              exact (mul_eq_zero.mp heq.symm).resolve_right (mul_ne_zero hu0 hv0)
-    · have hx_nn : x ∈ χ.nonNullSubsemigroup := hx; have hx0 : χ x ≠ 0 := hx_nn
-      rw [MulHom.idealLayerExt_of_mem_nonNull _ _ _ hx_nn]; simp only [A]; field_simp [hx0]
-  have hcond := (MulHom.idealLayerExt_mul_eq_iff (χ := χ) (A := A) (ρ := ρ)).mp
-    (fun x y ↦ by rw [← hext]; exact hϕ x y)
-  exact ⟨A, ρ, hcond.1, hcond.2.1, hcond.2.2, hext⟩
+        ϕ = χ.idealLayerExt A ρ :=
+  MulHom.exists_idealLayerExt_of_mul_eq_add_mul hϕ
 
 private lemma isCosineSineDiff_assoc_const {f g : S → ℂ} (h : IsCosineSineDiff f g)
     (hfg : f ≠ g) :
@@ -603,28 +546,16 @@ theorem isCosineSineDiff_iff_cases {f g : S → ℂ} :
     (exists_character_sine_iff_idealLayerExt
       (fun χ ϕ ↦ (∀ x, f x = ϕ x + χ x) ∧ (∀ x, g x = χ x)))
 
-private lemma eq_zero_of_linComb_mulHom {χ₁ χ₂ : S →ₙ* ℂ} (h₁ : (χ₁ : S → ℂ) ≠ 0)
-    (h₂ : (χ₂ : S → ℂ) ≠ 0) (hne : χ₁ ≠ χ₂) {a b : ℂ}
-    (hsum : ∀ x : S, a * χ₁ x + b * χ₂ x = 0) : a = 0 ∧ b = 0 := by
-  let fam : Bool → (S →ₙ* ℂ) := fun t ↦ bif t then χ₁ else χ₂
-  have hli := MulHom.linearIndependent_of_ne_zero (boolPair_injective hne)
-    fun t ↦ by rcases t <;> simp [h₁, h₂]
-  let c : Bool → ℂ := fun t ↦ bif t then a else b
-  have hzero : ∑ t ∈ (Finset.univ : Finset Bool), c t • (fam t : S → ℂ) = 0 := by
-    ext x; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Fintype.sum_bool, c, fam,
-      Bool.cond_true, Bool.cond_false, Pi.zero_apply]; simpa [add_comm] using hsum x
-  have hcoeff := linearIndependent_iff'.mp hli Finset.univ c hzero
-  exact ⟨hcoeff true (Finset.mem_univ _), hcoeff false (Finset.mem_univ _)⟩
-
 private lemma not_isMul_linComb_mulHom {χ₁ χ₂ : S →ₙ* ℂ} (h₁ : (χ₁ : S → ℂ) ≠ 0)
     (h₂ : (χ₂ : S → ℂ) ≠ 0) (hne : χ₁ ≠ χ₂) {p q : ℂ} (hp : p ≠ 0) (hq : q ≠ 0) :
     ¬∀ x y : S, p * χ₁ (x * y) + q * χ₂ (x * y) =
       (p * χ₁ x + q * χ₂ x) * (p * χ₁ y + q * χ₂ y) := fun hmul ↦ by
   have hcoeff1 : ∀ y : S, p * (1 - p) * χ₁ y - p * q * χ₂ y = 0 := fun y ↦
-    (eq_zero_of_linComb_mulHom h₁ h₂ hne (b := q * (1 - q) * χ₂ y - p * q * χ₁ y) fun x ↦ by
-      have h := hmul x y; simp only [map_mul] at h; linear_combination h).1
-  have h0 := (eq_zero_of_linComb_mulHom h₁ h₂ hne (a := p * (1 - p)) (b := -(p * q)) fun y ↦ by
-    linear_combination hcoeff1 y).2
+    (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne (b := q * (1 - q) * χ₂ y - p * q * χ₁ y)
+      fun x ↦ by
+        have h := hmul x y; simp only [map_mul] at h; linear_combination h).1
+  have h0 := (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne (a := p * (1 - p)) (b := -(p * q))
+    fun y ↦ by linear_combination hcoeff1 y).2
   exact mul_ne_zero hp hq (neg_eq_zero.mp h0)
 
 private lemma linearIndependent_character_sine {χ : S →ₙ* ℂ} {ϕ : S → ℂ}
@@ -732,7 +663,7 @@ theorem isCosineSineDiff_cases_disjoint {f g : S → ℂ} :
     refine ⟨?_, ?_, fun hmul ↦ ?_, fun hmul ↦ ?_⟩
     · by_contra! hsq
       obtain ⟨x₀, hx₀⟩ : ∃ x₀ : S, χ₁ x₀ ≠ 0 := by by_contra! h0; exact h₁ (funext h0)
-      exact mul_ne_zero ha_ne hx₀ (eq_zero_of_linComb_mulHom h₁ h₂ hne
+      exact mul_ne_zero ha_ne hx₀ (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne
         (a := (c₁ + 1) ^ 2 / (4 * c₁) * χ₁ x₀) (b := -((c₁ - 1) ^ 2 / (4 * c₁)) * χ₂ x₀)
         fun x ↦ by
           have hxy := hsq (x * x₀) (mul_mem_sqSet trivial trivial)
@@ -741,7 +672,8 @@ theorem isCosineSineDiff_cases_disjoint {f g : S → ℂ} :
     · intro a b hab
       let A₁ : ℂ := a * ((c₁ + 1) ^ 2 / (4 * c₁)) + b * ((1 + c₁) / 2)
       let A₂ : ℂ := a * -((c₁ - 1) ^ 2 / (4 * c₁)) + b * ((1 - c₁) / 2)
-      obtain ⟨hp1, hp2⟩ := eq_zero_of_linComb_mulHom h₁ h₂ hne (a := A₁) (b := A₂) fun x ↦ by
+      obtain ⟨hp1, hp2⟩ := MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne (a := A₁) (b := A₂)
+        fun x ↦ by
         have hx := congrFun hab x
         simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, hf x, hg x] at hx
         rw [← hx]; simp only [A₁, A₂]; field_simp [hc₁0]; ring
@@ -783,9 +715,9 @@ theorem isCosineSineDiff_cases_disjoint {f g : S → ℂ} :
     exact hx₀ (sq_eq_zero_iff.mp (by linear_combination -h0 / 4))
 
 private lemma isAbelian_of_mul_add_eq {χ : S →ₙ* ℂ} {ϕ : S → ℂ}
-    (hϕ : ∀ x y : S, ϕ (x * y) = ϕ x * χ y + ϕ y * χ x) : IsAbelian ϕ :=
-  ⟨fun x y ↦ by rw [hϕ x y, hϕ y x, add_comm], fun x y z ↦ by
-    rw [hϕ (x * y) z, hϕ x y, hϕ (x * z) y, hϕ x z, map_mul, map_mul]; ring⟩
+    (hϕ : ∀ x y : S, ϕ (x * y) = ϕ x * χ y + ϕ y * χ x) : IsAbelian ϕ := by
+  obtain ⟨A, ρ, hA, hρ, hII, rfl⟩ := exists_idealLayerExt_of_mul_add_eq hϕ
+  exact MulHom.isAbelian_idealLayerExt hA hρ hII
 
 /-- Every solution `(f, g)` of the cosine–sine difference functional equation consists of abelian
 functions on `S`. -/
@@ -842,7 +774,7 @@ theorem continuous_mulHom_pair_of_eq_linComb [ContinuousMul S] {χ₁ χ₂ : S 
     (hc₁m1 : c₁ ≠ -1) (hc₁1 : c₁ ≠ 1) (hg : Continuous g)
     (heq : ∀ x, g x = (χ₁ x + χ₂ x) / 2 + c₁ * ((χ₁ x - χ₂ x) / 2)) :
     Continuous (χ₁ : S → ℂ) ∧ Continuous (χ₂ : S → ℂ) :=
-  continuous_mulHom_pair_sum h₁ h₂ hne (a := (1 + c₁) / 2) (b := (1 - c₁) / 2)
+  MulHom.continuous_of_continuous_pair_sum h₁ h₂ hne (a := (1 + c₁) / 2) (b := (1 - c₁) / 2)
     (div_ne_zero (fun h ↦ hc₁m1 (by linear_combination h)) two_ne_zero)
     (div_ne_zero (fun h ↦ hc₁1 (by linear_combination -h)) two_ne_zero)
     hg fun x ↦ by rw [heq x]; ring

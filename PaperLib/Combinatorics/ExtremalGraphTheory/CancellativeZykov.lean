@@ -29,6 +29,8 @@ This module develops Zykov symmetrization on finite cancellative $3$-uniform hyp
   third*, Discrete Math. **8** (1974), 21–24.
 - P. Keevash and D. Mubayi, *Stability theorems for cancellative hypergraphs*, J. Combin.
   Theory Ser. B **92** (2004), no. 1, 163–175.
+* Zhenyu Ni, Lele Liu, Liying Kang, *Spectral Tur\'an Type Problems on Cancellative
+  Hypergraphs*, arXiv:2207.03271 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -798,7 +800,7 @@ private lemma isCompleteTripartite3_of_zykovSwap_eq {H : UniformHypergraph 3 V}
     rcases isTripartition_iff.mp hpart with ⟨d12, d13, d23, hunion⟩
     have hpos_prod : 0 < #U₁ * #U₂ * #U₃ := by
       rw [← card_crossTriples_eq_mul_mul hpart, ← hcross, ← hEq_step]
-      exact card_pos.mpr (nonempty_iff_ne_empty.mpr hH_empty)
+      exact card_pos.mpr (ne_empty_iff_nonempty.mp hH_empty)
     obtain ⟨v₁, hv₁⟩ : U₁.Nonempty :=
       card_pos.mp (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hpos_prod)
     obtain ⟨v₂, hv₂⟩ : U₂.Nonempty :=

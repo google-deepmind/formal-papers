@@ -48,6 +48,11 @@ counterexamples.
 - `Asymptotics.exists_isRegularlyVaryingSeq`, `Asymptotics.not_isRegularlyVaryingSeq_exp`,
   `Asymptotics.exists_not_isRegularlyVaryingSeq`,
   `Asymptotics.exists_isRegularlyVaryingSeq_zero_not_tendsto_mul_succ_div_sub_one`.
+
+## References
+
+* Marco Bertenghi, Lucile Laulin, *A universal scaling limit for diffusive amnesic
+  step-reinforced random walks*, arXiv:2402.09202 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

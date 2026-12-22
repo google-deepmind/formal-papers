@@ -36,6 +36,11 @@ and a sharpness witness (`z ↦ ‖z‖ ^ 2`).
   `Complex.IsPlurisubharmonicOn.exists_gt_on_outer_annulus_of_contDiffOn_one`: planar Hopf lemma
   and outer-annulus growth for `C¹` functions.
 * `Complex.exists_isPlurisubharmonicOn_univ_not_const`: sharpness witness for Liouville's theorem.
+
+## References
+
+* Tobias Harz, *On smoothing of plurisubharmonic functions on unbounded domains*,
+  arXiv:2104.14448 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

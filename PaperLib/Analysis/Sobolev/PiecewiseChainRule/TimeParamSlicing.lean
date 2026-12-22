@@ -67,6 +67,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.1007/978-3-540-71483-5.
 * W. P. Ziemer, *Weakly Differentiable Functions*, Springer, 1989,
   doi:10.1007/978-1-4612-1015-3.
+* Charles Pierre, Guy Vallet, *A mathematical model of marine mucilage, the case of the liga on
+  the Basque coast*, arXiv:2301.03476 (2023) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -195,7 +197,7 @@ public theorem lipschitzOnWith_continuousMap_of_pointwise {X F : Type*} [Topolog
     LipschitzOnWith Lv V s := by
   refine LipschitzOnWith.of_dist_le_mul fun t₁ ht₁ t₂ ht₂ ↦ ?_
   rw [dist_eq_norm, ContinuousMap.norm_le (V t₁ - V t₂) (mul_nonneg Lv.coe_nonneg dist_nonneg)]
-  exact fun x ↦ by simpa only [ContinuousMap.sub_apply, ← dist_eq_norm] using hlip t₁ ht₁ t₂ ht₂ x
+  exact fun x ↦ by simpa only [sub_apply, ← dist_eq_norm] using hlip t₁ ht₁ t₂ ht₂ x
 
 section ContinuousMapC1
 
@@ -230,7 +232,7 @@ public theorem norm_sub_smul_le_of_hasDerivWithinAt_continuousMap {a b : ℝ} {L
   have hmvt := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le hfd hb
     right_mem_uIcc left_mem_uIcc
   have hfeq : f s - f t = (U s - U t - (s - t) • V t) x := by
-    simp only [f, sub_self, zero_smul, sub_zero, ContinuousMap.sub_apply, ContinuousMap.smul_apply]
+    simp only [f, sub_self, zero_smul, sub_zero, sub_apply, smul_apply]
     abel
   rw [← hfeq]
   exact hmvt.trans_eq (by rw [mul_assoc, ← sq])
@@ -266,7 +268,8 @@ public theorem contDiffOn_one_continuousMap_of_pointwise {a b : ℝ} (hab : a < 
   refine ⟨by simp, fun t ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (V t), ?_, fun t ht ↦
     (hasDerivWithinAt_continuousMap_of_pointwise hderiv hv_lip ht).hasFDerivWithinAt⟩
   rw [contDiffOn_zero]
-  exact (ContinuousLinearMap.smulRightL ℝ ℝ C(X, F) (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn
+  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ C(X, F)
+    (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn
     (lipschitzOnWith_continuousMap_of_pointwise hv_lip).continuousOn
 
 end ContinuousMapC1
@@ -584,7 +587,7 @@ public theorem lipschitzOnWith_ofLipschitzOnWith_projIcc {μ : Measure E} [μ.Is
     (hv_bound : ∀ t ∈ Icc a b, ∀ x ∈ (Ω : Set E), ‖v t x‖ ≤ Mv)
     (hv_lip : ∀ t ∈ Icc a b, LipschitzOnWith Lv (v t) Ω) :
     LipschitzOnWith (Mv + Lv) (fun t ↦ W1p.ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := ⊤) hΩ
-      (hu_lip (projIcc a b hab t) (projIcc a b hab t).2)) (Icc a b) := by
+      (hu_lip (projIcc a b hab t) (projIcc a b hab t).property)) (Icc a b) := by
   refine lipschitzOnWith_top_of_hasDerivAt hΩ (fun t ht ↦ ?_) hu_cont hderiv
     (fun t ht ↦ hv_bound t (Ioo_subset_Icc_self ht))
     (fun t ht ↦ hv_lip t (Ioo_subset_Icc_self ht))

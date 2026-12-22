@@ -87,6 +87,12 @@ semidefinite or positive definite (Horn–Johnson, *Matrix Analysis*, Theorem 7.
   `Matrix.pencilSpectralRadius_boundary_posSemidef_witness_fin_two`,
   `Matrix.not_posSemidef_of_one_lt_spectralRadius_witness_fin_two`,
   `Matrix.not_posSemidef_sharpness_indefinite_fin_two`.
+
+## References
+
+* Mehdi Makhdomi, Davod Khojasteh Salkuyeh, Morad Ahmadnasab, *A block preconditioner with two
+  parameters for double saddle point systems in liquid crystal director modeling*,
+  arXiv:2608.09603 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -219,9 +225,8 @@ private def cfcSqrtAlgEquiv {A : Matrix n n 𝕜} (hA : A.PosDef) :
         _ = (CFC.sqrt A * X * (CFC.sqrt A)⁻¹) * (CFC.sqrt A * Y * (CFC.sqrt A)⁻¹) := by
               simp only [Matrix.mul_assoc]
     map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-    commutes' := fun r ↦ by
-      simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-        Matrix.mul_one, h1] }
+    map_smul' := fun r X ↦ by
+      simp only [Matrix.mul_smul, Matrix.smul_mul] }
 
 /-- The matrices `A⁻¹ * B` and `(CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹` have the same spectrum over
 `𝕜`. -/

@@ -5,21 +5,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Convex.BrondstedRockafellar
-public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
+import PaperLib.Analysis.Variational.MoreauDecomposition
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.GaussGreen
 import PaperLib.Geometry.MeasureTheory.EssentialBoundary
+import PaperLib.Optimization.FirstOrder.BallSmoothing
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.BoundedVariation.Ball
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
@@ -45,6 +47,11 @@ Analytic infrastructure for zeroth-order nonsmooth optimization:
    with second moment `≤ 9 * m * M ^ 2 ≤ 16 * √(2 * π) * m * M ^ 2`.
 3. **One-dimensional sphere-smoothing counterexample**: `sphereSmoothedFun 1 |·|` equals
    `x ↦ (|x + 1| + |x - 1|) / 2` and is not differentiable at `x = 1`.
+
+## References
+
+* Wenjie Li, Mohamad Assaad, *Distributed Zeroth-Order Stochastic Optimization in Time-varying
+  Networks*, arXiv:2105.12597 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,13 +214,15 @@ section BasicSmoothing
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Randomized ball smoothing `ballSmoothedFun ε g x = 𝔼_{u ~ Unif(B(0, 1))} [g (x + ε • u)]`. -/
+/-- Randomized ball smoothing `ballSmoothedFun ε g x = 𝔼_{u ~ Unif(B(0, 1))} [g (x + ε • u)]`,
+defined via `PaperLib.Optimization.ballSmooth`. -/
 def ballSmoothedFun (ε : ℝ) (g : E → ℝ) (x : E) : ℝ :=
-  ∫ u, g (x + ε • u) ∂uniformBallMeasure (0 : E) 1
+  PaperLib.Optimization.ballSmooth ε g x
 
 /-- Unfolding formula for `ballSmoothedFun`. -/
 theorem ballSmoothedFun_def (ε : ℝ) (g : E → ℝ) (x : E) :
-    ballSmoothedFun ε g x = ∫ u, g (x + ε • u) ∂uniformBallMeasure (0 : E) 1 := (rfl)
+    ballSmoothedFun ε g x = ∫ u, g (x + ε • u) ∂uniformBallMeasure (0 : E) 1 :=
+  PaperLib.Optimization.ballSmooth_def ε g x
 
 /-- Randomized sphere smoothing
 `sphereSmoothedFun ε g x = 𝔼_{u ~ Unif(S(0, 1))} [g (x + ε • u)]`. -/
@@ -241,19 +250,19 @@ private lemma isProbBall : IsProbabilityMeasure (uniformBallMeasure (0 : E) 1) :
 
 /-- Ball smoothing at radius `0` returns `g x`. -/
 @[simp]
-theorem ballSmoothedFun_zero_radius (g : E → ℝ) (x : E) : ballSmoothedFun 0 g x = g x := by
-  have := isProbBall (E := E); simp [ballSmoothedFun_def]
+theorem ballSmoothedFun_zero_radius (g : E → ℝ) (x : E) : ballSmoothedFun 0 g x = g x :=
+  PaperLib.Optimization.ballSmooth_zero g x
 
 /-- Ball smoothing preserves constant functions. -/
 @[simp]
-theorem ballSmoothedFun_const (ε c : ℝ) (x : E) : ballSmoothedFun ε (fun _ ↦ c) x = c := by
-  have := isProbBall (E := E); simp [ballSmoothedFun_def]
+theorem ballSmoothedFun_const (ε c : ℝ) (x : E) : ballSmoothedFun ε (fun _ ↦ c) x = c :=
+  PaperLib.Optimization.ballSmooth_const ε c x
 
 /-- Ball smoothing commutes with negation. -/
 @[simp]
 theorem ballSmoothedFun_neg (ε : ℝ) (g : E → ℝ) (x : E) :
-    ballSmoothedFun ε (-g) x = -ballSmoothedFun ε g x := by
-  simp [ballSmoothedFun_def, integral_neg]
+    ballSmoothedFun ε (-g) x = -ballSmoothedFun ε g x :=
+  PaperLib.Optimization.ballSmooth_neg ε g x
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symmetric two-point estimator is even in its direction vector `u`. -/
@@ -512,15 +521,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_sphere_shift (ε : ℝ) (x : E) :
     Continuous (fun u : sphere (0 : E) 1 ↦ x + ε • (u : E)) :=
-  continuous_const.add (continuous_const.smul continuous_subtype_val)
+  continuous_const.add (continuous_const.smul continuous_subtypeVal)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_twoPointEstimator {g : E → ℝ} (hg : Continuous g) (ε : ℝ) (x : E) :
     Continuous (fun u : sphere (0 : E) 1 ↦ twoPointEstimator g ε x (u : E)) := by
   simp only [twoPointEstimator_def]
   exact continuous_const.smul (((hg.comp (continuous_sphere_shift ε x)).sub
-    (hg.comp (continuous_const.sub (continuous_const.smul continuous_subtype_val)))).smul
-      continuous_subtype_val)
+    (hg.comp (continuous_const.sub (continuous_const.smul continuous_subtypeVal)))).smul
+      continuous_subtypeVal)
 
 private lemma integrable_sphere_of_continuous {F : Type*} [NormedAddCommGroup F]
     {f : sphere (0 : E) 1 → F} (hf : Continuous f) : Integrable f (uniformSphereMeasure E) := by
@@ -589,9 +598,9 @@ theorem lipschitzWith_integral_twoPointEstimator (h1 : 1 ≤ finrank ℝ E)
       _ = (m * (M : ℝ) / ε * ‖x - y‖) * |⟪v, (u : E)⟫| := by ring
   have hI_int : Integrable (fun u : sphere (0 : E) 1 ↦ |⟪v, (u : E)⟫|) μS :=
     integrable_sphere_of_continuous
-      (continuous_abs.comp (continuous_const.inner continuous_subtype_val))
+      (continuous_abs.comp (continuous_const.inner continuous_subtypeVal))
   have hI_sq : Integrable (fun u : sphere (0 : E) 1 ↦ ⟪v, (u : E)⟫ ^ 2) μS :=
-    integrable_sphere_of_continuous ((continuous_const.inner continuous_subtype_val).pow 2)
+    integrable_sphere_of_continuous ((continuous_const.inner continuous_subtypeVal).pow 2)
   have hcs : ∫ u : sphere (0 : E) 1, |⟪v, (u : E)⟫| ∂μS ≤ ‖v‖ / Real.sqrt m := by
     set c := ∫ u : sphere (0 : E) 1, |⟪v, (u : E)⟫| ∂μS
     have h0 : 0 ≤ ∫ u : sphere (0 : E) 1, (|⟪v, (u : E)⟫| - c) ^ 2 ∂μS :=
@@ -643,7 +652,7 @@ private lemma setIntegral_sphere_hausdorff_eq_uniformSphere (h1 : 1 ≤ finrank 
         ∫ u : sphere (0 : E) 1, f (u : E) ∂uniformSphereMeasure E := by
   have : Nontrivial E := nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
   rw [euclideanHausdorffMeasure_restrict_sphere,
-    integral_map measurable_subtype_coe.aemeasurable hf.aestronglyMeasurable,
+    integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable,
     uniformSphereMeasure_def, integral_smul_measure, smul_eq_mul]
   have hmass : ((volume : Measure E).toSphere univ).toReal =
       (finrank ℝ E : ℝ) * (volume : Measure E).real (ball (0 : E) 1) := by
@@ -664,9 +673,12 @@ private lemma hasGradientAt_ballSmoothedFun_of_contDiff (h1 : 1 ≤ finrank ℝ 
   set volB : ℝ := (volume : Measure E).real (ball (0 : E) 1)
   obtain ⟨B, hB⟩ := (isCompact_closedBall x (ε + 1)).exists_bound_of_continuousOn
     (hh.continuous_fderiv one_ne_zero).continuousOn
-  have hF_deriv : HasFDerivAt (ballSmoothedFun ε h) (∫ u, fderiv ℝ h (x + ε • u) ∂μB) x :=
-    hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := μB) (F := fun z u ↦ h (z + ε • u))
-      (F' := fun z u ↦ fderiv ℝ h (z + ε • u)) (x₀ := x) (s := ball x 1) (bound := fun _ ↦ max B 0)
+  have hF_deriv : HasFDerivAt (ballSmoothedFun ε h) (∫ u, fderiv ℝ h (x + ε • u) ∂μB) x := by
+    rw [show ballSmoothedFun ε h = fun z ↦ ∫ u, h (z + ε • u) ∂μB from
+      funext (ballSmoothedFun_def ε h)]
+    exact hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := μB)
+      (F := fun z u ↦ h (z + ε • u)) (F' := fun z u ↦ fderiv ℝ h (z + ε • u)) (x₀ := x)
+      (s := ball x 1) (bound := fun _ ↦ max B 0)
       (isOpen_ball.mem_nhds (mem_ball_self one_pos))
       (Eventually.of_forall fun z ↦ (hh.continuous.comp
         (continuous_ball_shift ε z)).aestronglyMeasurable)
@@ -701,7 +713,7 @@ private lemma hasGradientAt_ballSmoothedFun_of_contDiff (h1 : 1 ≤ finrank ℝ 
       (hh.comp (contDiff_const.add (contDiff_const.smul contDiff_id)))).smul contDiff_const
     have hGG := hper.integral_trace_fderiv_eq_integral_inner_outerNormal hφ_diff
       (θ.hasCompactSupport.mul_right).smul_right (subset_univ _)
-    rw [reducedBoundary_ball h1 (0 : E) one_pos] at hGG
+    rw [reducedBoundary_ball (c := (0 : E)) one_pos] at hGG
     have hlhs : ∫ u in ball (0 : E) 1, LinearMap.trace ℝ E (fderiv ℝ φ u : E →ₗ[ℝ] E) =
         ε * ∫ u in ball (0 : E) 1, fderiv ℝ h (x + ε • u) v := by
       rw [← integral_const_mul]; refine setIntegral_congr_fun measurableSet_ball fun u hu ↦ ?_
@@ -714,7 +726,7 @@ private lemma hasGradientAt_ballSmoothedFun_of_contDiff (h1 : 1 ≤ finrank ℝ 
       rw [hloc.fderiv_eq, (hcomp.smul_const v).fderiv, trace_smulRight_eq]; simp
     have hrhs_congr : EqOn (fun u : E ↦ ⟪φ u, outerNormal volume (⊤ : Opens E) (ball (0 : E) 1) u⟫)
         (fun u : E ↦ h (x + ε • u) * ⟪v, u⟫) (sphere (0 : E) 1) := fun u hu ↦ by
-      dsimp only; rw [outerNormal_ball_eq_of_mem_sphere h1 one_pos hu]
+      dsimp only; rw [outerNormal_ball (c := (0 : E)) one_pos hu]
       simp [φ, θ.one_of_mem_closedBall (sphere_subset_closedBall hu), real_inner_smul_left]
     have hrhs : ∫ u in sphere (0 : E) 1,
         ⟪φ u, outerNormal volume (⊤ : Opens E) (ball (0 : E) 1) u⟫ ∂μHE[finrank ℝ E - 1] =
@@ -734,7 +746,7 @@ private lemma hasGradientAt_ballSmoothedFun_of_contDiff (h1 : 1 ≤ finrank ℝ 
     have hsp_cont (s : ℝ) : Continuous (fun u : sphere (0 : E) 1 ↦
         h (x + s • (u : E)) * ⟪v, (u : E)⟫) :=
       (hh.continuous.comp (continuous_sphere_shift s x)).mul
-        (continuous_const.inner continuous_subtype_val)
+        (continuous_const.inner continuous_subtypeVal)
     have hsymm : ∫ u : sphere (0 : E) 1, h (x + ε • (u : E)) * ⟪v, (u : E)⟫ ∂μS =
         - ∫ u : sphere (0 : E) 1, h (x - ε • (u : E)) * ⟪v, (u : E)⟫ ∂μS := by
       let negE : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
@@ -1013,7 +1025,7 @@ theorem integral_norm_twoPointEstimator_sq_le (h1 : 1 ≤ finrank ℝ E)
     let ψ : sphere (0 : E) 1 → ℝ := fun u ↦ (g (x + ε • (u : E)) - g (x - ε • (u : E))) ^ 2
     have hψ_cont : Continuous ψ := ((hg.continuous.comp (continuous_sphere_shift ε x)).sub
       (hg.continuous.comp (continuous_const.sub
-        (continuous_const.smul continuous_subtype_val)))).pow 2
+        (continuous_const.smul continuous_subtypeVal)))).pow 2
     have hdecomp (z : E) : F z ^ 2 = ψ (sphereDirection e z) * ‖z‖ ^ 2 := by
       by_cases hz : z = 0
       · simp [F, hz]
@@ -1067,7 +1079,7 @@ theorem sphereSmoothedFun_one_abs_eq (x : ℝ) :
     sphereSmoothedFun 1 (fun t : ℝ ↦ |t|) x = (|x + 1| + |x - 1|) / 2 := by
   rw [sphereSmoothedFun_def]
   have hmap := integral_map (μ := uniformSphereMeasure ℝ) (f := fun u : ℝ ↦ |x + u|)
-    measurable_subtype_coe.aemeasurable
+    measurable_subtypeVal.aemeasurable
     (continuous_abs.comp (continuous_const.add continuous_id)).aestronglyMeasurable
   rw [map_coe_uniformSphereMeasure_real] at hmap
   have h1 : ∫ u : sphere (0 : ℝ) 1, |x + (1 : ℝ) • (u : ℝ)| ∂uniformSphereMeasure ℝ =
@@ -1100,10 +1112,10 @@ theorem not_differentiableAt_sphereSmoothedFun_one_abs_one :
     (hleft.derivWithin (uniqueDiffWithinAt_Iio 1))
   linarith
 
-/-- Non-vacuity witness on every nontrivial finite-dimensional real inner product space `E`:
+/- Non-vacuity witness on every nontrivial finite-dimensional real inner product space `E`:
 there exist a `1`-Lipschitz convex function `g : E → ℝ` and a unit vector `v₀ : E` such that
 `ballSmoothedFun ε g = g` and `HasGradientAt (ballSmoothedFun ε g) v₀ 0`. -/
-theorem exists_ballSmoothedFun_hasGradientAt_witness {E : Type*} [NormedAddCommGroup E]
+example {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     [Nontrivial E] {ε : ℝ} :
     ∃ (g : E → ℝ) (v₀ : E),

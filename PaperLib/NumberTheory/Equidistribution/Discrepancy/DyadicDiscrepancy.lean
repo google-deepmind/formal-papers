@@ -62,6 +62,8 @@ measure-theoretic star discrepancy on $[0, 1]^d$, developed under standard Lean 
 * C. Aistleitner, D. Bilyk, and A. Nikolov, *Tusnády's problem, the transference principle, and
   non-uniform QMC sampling*, in *Monte Carlo and Quasi-Monte Carlo Methods (MCQMC 2016)*,
   Springer Proceedings in Mathematics & Statistics, vol. 241 (2018), pp. 169–180.
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -81,24 +83,24 @@ structure DyadicInterval (L : ℕ) where
   /-- Dyadic level `s` with `0 ≤ s ≤ L`. -/
   level : Fin (L + 1)
   /-- Interval index `a` at level `s`, satisfying `0 ≤ a < 2 ^ (L - s)`. -/
-  index : Fin (2 ^ (L - level.1))
+  index : Fin (2 ^ (L - level.val))
   deriving DecidableEq
 
 /-- Canonical `Fintype` instance on `DyadicInterval L`. -/
 instance instFintypeDyadicInterval (L : ℕ) : Fintype (DyadicInterval L) :=
-  Fintype.ofEquiv (Σ s : Fin (L + 1), Fin (2 ^ (L - s.1)))
+  Fintype.ofEquiv (Σ s : Fin (L + 1), Fin (2 ^ (L - s.val)))
     ⟨fun p ↦ ⟨p.1, p.2⟩, fun I ↦ ⟨I.level, I.index⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Membership of a natural number `x` in a canonical dyadic interval `I`, holding iff
 `I.index * 2 ^ I.level ≤ x < (I.index + 1) * 2 ^ I.level`. -/
 @[expose] def memDyadicInterval {L : ℕ} (I : DyadicInterval L) (x : ℕ) : Prop :=
-  I.index.1 * 2 ^ I.level.1 ≤ x ∧ x < (I.index.1 + 1) * 2 ^ I.level.1
+  I.index.val * 2 ^ I.level.val ≤ x ∧ x < (I.index.val + 1) * 2 ^ I.level.val
 
 /-- Characterization of `memDyadicInterval`. -/
 @[grind =]
 theorem memDyadicInterval_iff {L : ℕ} (I : DyadicInterval L) (x : ℕ) :
     memDyadicInterval I x ↔
-      I.index.1 * 2 ^ I.level.1 ≤ x ∧ x < (I.index.1 + 1) * 2 ^ I.level.1 := Iff.rfl
+      I.index.val * 2 ^ I.level.val ≤ x ∧ x < (I.index.val + 1) * 2 ^ I.level.val := Iff.rfl
 
 /-- Decidability of `memDyadicInterval`. -/
 instance instDecidableMemDyadicInterval {L : ℕ} (I : DyadicInterval L) (x : ℕ) :
@@ -109,15 +111,15 @@ instance instDecidableMemDyadicInterval {L : ℕ} (I : DyadicInterval L) (x : �
 one interval at each level `s ∈ {0, ..., L}`. -/
 theorem card_filter_memDyadicInterval {L x : ℕ} (hx : x < 2 ^ L) :
     (Finset.univ.filter fun I : DyadicInterval L ↦ memDyadicInterval I x).card = L + 1 := by
-  have hdiv_lt (s : Fin (L + 1)) : x / 2 ^ s.1 < 2 ^ (L - s.1) := by
-    rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos s.1), ← Nat.pow_add, Nat.sub_add_cancel (by omega)]
+  have hdiv_lt (s : Fin (L + 1)) : x / 2 ^ s.val < 2 ^ (L - s.val) := by
+    rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos s.val), ← Nat.pow_add, Nat.sub_add_cancel (by omega)]
     exact hx
-  let f : Fin (L + 1) → DyadicInterval L := fun s ↦ ⟨s, ⟨x / 2 ^ s.1, hdiv_lt s⟩⟩
+  let f : Fin (L + 1) → DyadicInterval L := fun s ↦ ⟨s, ⟨x / 2 ^ s.val, hdiv_lt s⟩⟩
   have hf_mem (s : Fin (L + 1)) : memDyadicInterval (f s) x := by
     rw [memDyadicInterval_iff]
-    refine ⟨Nat.div_mul_le_self x (2 ^ s.1), ?_⟩
-    have hpos : 0 < 2 ^ s.1 := Nat.two_pow_pos s.1
-    have hmod := Nat.div_add_mod x (2 ^ s.1)
+    refine ⟨Nat.div_mul_le_self x (2 ^ s.val), ?_⟩
+    have hpos : 0 < 2 ^ s.val := Nat.two_pow_pos s.val
+    have hmod := Nat.div_add_mod x (2 ^ s.val)
     have hlt := Nat.mod_lt x hpos
     dsimp only [f]
     nlinarith
@@ -130,10 +132,10 @@ theorem card_filter_memDyadicInterval {L x : ℕ} (hx : x < 2 ^ L) :
     have hIx : memDyadicInterval I x := (Finset.mem_filter.mp hI).2
     rw [memDyadicInterval_iff] at hIx
     refine ⟨I.level, Finset.mem_univ _, ?_⟩
-    have hpos : 0 < 2 ^ I.level.1 := Nat.two_pow_pos I.level.1
-    have hq_ge : I.index.1 ≤ x / 2 ^ I.level.1 := (Nat.le_div_iff_mul_le hpos).mpr hIx.1
-    have hq_lt : x / 2 ^ I.level.1 < I.index.1 + 1 := (Nat.div_lt_iff_lt_mul hpos).mpr hIx.2
-    have hq_eq : x / 2 ^ I.level.1 = I.index.1 := by omega
+    have hpos : 0 < 2 ^ I.level.val := Nat.two_pow_pos I.level.val
+    have hq_ge : I.index.val ≤ x / 2 ^ I.level.val := (Nat.le_div_iff_mul_le hpos).mpr hIx.1
+    have hq_lt : x / 2 ^ I.level.val < I.index.val + 1 := (Nat.div_lt_iff_lt_mul hpos).mpr hIx.2
+    have hq_eq : x / 2 ^ I.level.val = I.index.val := by omega
     cases I with
     | mk level index =>
       simp only [f]
@@ -150,7 +152,7 @@ private theorem mem_topDyadicInterval_iff {L x : ℕ} :
 
 private def leftLift {L : ℕ} (I : DyadicInterval L) : DyadicInterval (L + 1) :=
   ⟨I.level.castSucc,
-    ⟨I.index.1, lt_of_lt_of_le I.index.2
+    ⟨I.index.val, lt_of_lt_of_le I.index.isLt
       (Nat.pow_le_pow_right (by omega) (by simp only [Fin.val_castSucc]; omega))⟩⟩
 
 private theorem mem_leftLift_iff {L : ℕ} (I : DyadicInterval L) (x : ℕ) :
@@ -159,28 +161,28 @@ private theorem mem_leftLift_iff {L : ℕ} (I : DyadicInterval L) (x : ℕ) :
 
 private def rightLift {L : ℕ} (I : DyadicInterval L) : DyadicInterval (L + 1) :=
   ⟨I.level.castSucc,
-    ⟨I.index.1 + 2 ^ (L - I.level.1), by
-      have hsub : L + 1 - I.level.1 = (L - I.level.1) + 1 := by omega
-      change I.index.1 + 2 ^ (L - I.level.1) < 2 ^ (L + 1 - I.level.1)
+    ⟨I.index.val + 2 ^ (L - I.level.val), by
+      have hsub : L + 1 - I.level.val = (L - I.level.val) + 1 := by omega
+      change I.index.val + 2 ^ (L - I.level.val) < 2 ^ (L + 1 - I.level.val)
       rw [hsub, Nat.pow_succ]
       omega⟩⟩
 
 private theorem mem_rightLift_iff {L : ℕ} (I : DyadicInterval L) (x : ℕ) :
     memDyadicInterval (rightLift I) x ↔ 2 ^ L ≤ x ∧ memDyadicInterval I (x - 2 ^ L) := by
-  have hmul : 2 ^ (L - I.level.1) * 2 ^ I.level.1 = 2 ^ L := by
+  have hmul : 2 ^ (L - I.level.val) * 2 ^ I.level.val = 2 ^ L := by
     rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]
   simp only [rightLift, memDyadicInterval_iff, Fin.val_castSucc]
-  have hlo : (I.index.1 + 2 ^ (L - I.level.1)) * 2 ^ I.level.1 =
-      I.index.1 * 2 ^ I.level.1 + 2 ^ L := by
+  have hlo : (I.index.val + 2 ^ (L - I.level.val)) * 2 ^ I.level.val =
+      I.index.val * 2 ^ I.level.val + 2 ^ L := by
     rw [Nat.add_mul, hmul]
-  have hhi : (I.index.1 + 2 ^ (L - I.level.1) + 1) * 2 ^ I.level.1 =
-      (I.index.1 + 1) * 2 ^ I.level.1 + 2 ^ L := by
+  have hhi : (I.index.val + 2 ^ (L - I.level.val) + 1) * 2 ^ I.level.val =
+      (I.index.val + 1) * 2 ^ I.level.val + 2 ^ L := by
     calc
-      (I.index.1 + 2 ^ (L - I.level.1) + 1) * 2 ^ I.level.1
-          = (I.index.1 + 1 + 2 ^ (L - I.level.1)) * 2 ^ I.level.1 := by ring
-      _ = (I.index.1 + 1) * 2 ^ I.level.1 + 2 ^ (L - I.level.1) * 2 ^ I.level.1 :=
+      (I.index.val + 2 ^ (L - I.level.val) + 1) * 2 ^ I.level.val
+          = (I.index.val + 1 + 2 ^ (L - I.level.val)) * 2 ^ I.level.val := by ring
+      _ = (I.index.val + 1) * 2 ^ I.level.val + 2 ^ (L - I.level.val) * 2 ^ I.level.val :=
           Nat.add_mul _ _ _
-      _ = (I.index.1 + 1) * 2 ^ I.level.1 + 2 ^ L := by rw [hmul]
+      _ = (I.index.val + 1) * 2 ^ I.level.val + 2 ^ L := by rw [hmul]
   rw [hlo, hhi]
   omega
 
@@ -475,7 +477,7 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
     simpa only [F, ← hA_inter, measureReal_def, Function.comp_def] using
       (ENNReal.continuousAt_toReal hfin).tendsto.comp ht
   let S (j : Fin (K + 1)) : Set ℝ :=
-    {u : ℝ | u ∈ Set.Icc (0 : ℝ) 1 ∧ (j.1 : ℝ) / (K : ℝ) ≤ F u}
+    {u : ℝ | u ∈ Set.Icc (0 : ℝ) 1 ∧ (j.val : ℝ) / (K : ℝ) ≤ F u}
   let q (j : Fin (K + 1)) : ℝ := sInf (S j)
   have hS_one (j : Fin (K + 1)) : (1 : ℝ) ∈ S j := by
     refine ⟨⟨zero_le_one, le_rfl⟩, ?_⟩
@@ -484,7 +486,7 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
   have hS_bdd (j : Fin (K + 1)) : BddBelow (S j) := ⟨0, fun _ hu ↦ hu.1.1⟩
   have hq_mem (j : Fin (K + 1)) : q j ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨le_csInf ⟨1, hS_one j⟩ fun _ hu ↦ hu.1.1, csInf_le (hS_bdd j) (hS_one j)⟩
-  have hq_ge (j : Fin (K + 1)) : (j.1 : ℝ) / (K : ℝ) ≤ F (q j) := by
+  have hq_ge (j : Fin (K + 1)) : (j.val : ℝ) / (K : ℝ) ≤ F (q j) := by
     refine ge_of_tendsto (hF_right (q j)) (Filter.Eventually.of_forall fun m ↦ ?_)
     have hlt : q j < q j + 1 / ((m : ℝ) + 1) := by
       have : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
@@ -492,7 +494,7 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
     obtain ⟨u, huS, hu_lt⟩ := exists_lt_of_csInf_lt ⟨1, hS_one j⟩ hlt
     exact huS.2.trans (hF_mono hu_lt.le)
   have hgalois (j : Fin (K + 1)) {u : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1) :
-      q j ≤ u ↔ (j.1 : ℝ) / (K : ℝ) ≤ F u :=
+      q j ≤ u ↔ (j.val : ℝ) / (K : ℝ) ≤ F u :=
     ⟨fun hqu ↦ (hq_ge j).trans (hF_mono hqu), fun hju ↦ csInf_le (hS_bdd j) ⟨hu, hju⟩⟩
   have hq_zero : q 0 = 0 :=
     le_antisymm (csInf_le (hS_bdd 0) ⟨⟨le_rfl, zero_le_one⟩, by simp [F, measureReal_nonneg]⟩)
@@ -510,10 +512,10 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
     intro j₁ j₂ hj
     revert hj
     refine Fin.lastCases (fun _ ↦ (hp_mem j₁).2.trans_eq hp_last.symm) (fun k₂ hj ↦ ?_) j₂
-    have hk1_lt : j₁.1 < K + 1 := lt_of_le_of_lt hj k₂.isLt
-    have hj1_eq : j₁ = Fin.castSucc ⟨j₁.1, hk1_lt⟩ := Fin.ext rfl
+    have hk1_lt : j₁.val < K + 1 := lt_of_le_of_lt hj k₂.isLt
+    have hj1_eq : j₁ = Fin.castSucc ⟨j₁.val, hk1_lt⟩ := Fin.ext rfl
     rw [hj1_eq, hp_cast, hp_cast]
-    exact hq_mono (show (⟨j₁.1, hk1_lt⟩ : Fin (K + 1)) ≤ k₂ from hj)
+    exact hq_mono (show (⟨j₁.val, hk1_lt⟩ : Fin (K + 1)) ≤ k₂ from hj)
   have hIoo_bound (j : Fin (K + 1)) :
       μ.real {x : Fin d → ℝ | x ∈ Set.Icc (0 : Fin d → ℝ) 1 ∧
         x i ∈ Set.Ioo (p j.castSucc) (p j.succ)} ≤ 1 / (K : ℝ) := by
@@ -562,28 +564,28 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
         refine ⟨(hp_mem j.castSucc).1.trans hle, ?_⟩
         have hpos : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
         linarith [(hp_mem j.succ).2]
-      by_cases hjK : j.1 < K
-      · let j0 : Fin (K + 1) := ⟨j.1, Nat.lt_succ_of_lt hjK⟩
-        let j1 : Fin (K + 1) := ⟨j.1 + 1, Nat.succ_lt_succ hjK⟩
+      by_cases hjK : j.val < K
+      · let j0 : Fin (K + 1) := ⟨j.val, Nat.lt_succ_of_lt hjK⟩
+        let j1 : Fin (K + 1) := ⟨j.val + 1, Nat.succ_lt_succ hjK⟩
         have hp0 : p j.castSucc = q j0 := hp_cast j
         have hp1 : p j.succ = q j1 := by
           have hj_eq : j.succ = j1.castSucc := Fin.ext rfl
           rw [hj_eq, hp_cast]
-        have hF0 : (j.1 : ℝ) / (K : ℝ) ≤ F (p j.castSucc) := by
+        have hF0 : (j.val : ℝ) / (K : ℝ) ≤ F (p j.castSucc) := by
           rw [hp0]; simpa [j0] using hq_ge j0
         have hb_lt : b < q j1 := by
           have hpos : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
           rw [← hp1]; dsimp [b]; linarith
-        have hF1 : F b < ((j.1 : ℝ) + 1) / (K : ℝ) := by
+        have hF1 : F b < ((j.val : ℝ) + 1) / (K : ℝ) := by
           by_contra hnot
-          have hge : (j1.1 : ℝ) / (K : ℝ) ≤ F b := by
-            have : (j1.1 : ℝ) = (j.1 : ℝ) + 1 := by simp [j1]
+          have hge : (j1.val : ℝ) / (K : ℝ) ≤ F b := by
+            have : (j1.val : ℝ) = (j.val : ℝ) + 1 := by simp [j1]
             rw [this]; exact not_lt.mp hnot
           exact (not_le_of_gt hb_lt) ((hgalois j1 hb_mem).mpr hge)
-        have hdiff : ((j.1 : ℝ) + 1) / (K : ℝ) - (j.1 : ℝ) / (K : ℝ) = 1 / (K : ℝ) := by
+        have hdiff : ((j.val : ℝ) + 1) / (K : ℝ) - (j.val : ℝ) / (K : ℝ) = 1 / (K : ℝ) := by
           rw [← sub_div]; ring
         linarith
-      · have hjEq : j.1 = K := by omega
+      · have hjEq : j.val = K := by omega
         have hp0 : p j.castSucc = q (Fin.last K) := by
           have : j = Fin.last K := Fin.ext hjEq
           subst this; exact hp_cast (Fin.last K)
@@ -601,12 +603,12 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
       rw [hBm_empty, measureReal_empty]
       positivity
   let cell1D : Fin (2 * (K + 1) + 1) → Set ℝ := fun idx ↦
-    if h0 : idx.1 = 0 then {p 0}
-    else if hodd : idx.1 % 2 = 1 then
-      let j : Fin (K + 1) := ⟨idx.1 / 2, by omega⟩
+    if h0 : idx.val = 0 then {p 0}
+    else if hodd : idx.val % 2 = 1 then
+      let j : Fin (K + 1) := ⟨idx.val / 2, by omega⟩
       Set.Ioo (p j.castSucc) (p j.succ)
     else
-      let j : Fin (K + 1) := ⟨idx.1 / 2 - 1, by omega⟩
+      let j : Fin (K + 1) := ⟨idx.val / 2 - 1, by omega⟩
       if p j.castSucc < p j.succ then {p j.succ} else ∅
   refine ⟨cell1D, ?_, ?_, ?_, ?_, ?_⟩
   · intro idx
@@ -628,23 +630,23 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
     rw [Set.disjoint_left]
     intro u hu₁ hu₂
     have hloc : ∀ idx, u ∈ cell1D idx →
-        (idx.1 = 0 ∧ u = p 0) ∨
-        (∃ j : Fin (K + 1), idx.1 = 2 * j.1 + 1 ∧ p j.castSucc < u ∧ u < p j.succ) ∨
-        (∃ j : Fin (K + 1), idx.1 = 2 * j.1 + 2 ∧ p j.castSucc < u ∧ u = p j.succ) := by
+        (idx.val = 0 ∧ u = p 0) ∨
+        (∃ j : Fin (K + 1), idx.val = 2 * j.val + 1 ∧ p j.castSucc < u ∧ u < p j.succ) ∨
+        (∃ j : Fin (K + 1), idx.val = 2 * j.val + 2 ∧ p j.castSucc < u ∧ u = p j.succ) := by
       intro idx hu
       dsimp only [cell1D] at hu
       split_ifs at hu with h0 hodd hlt
       · exact Or.inl ⟨h0, by simpa using hu⟩
-      · exact Or.inr (Or.inl ⟨⟨idx.1 / 2, by omega⟩, by dsimp; omega, hu.1, hu.2⟩)
+      · exact Or.inr (Or.inl ⟨⟨idx.val / 2, by omega⟩, by dsimp; omega, hu.1, hu.2⟩)
       · rw [Set.mem_singleton_iff] at hu
-        exact Or.inr (Or.inr ⟨⟨idx.1 / 2 - 1, by omega⟩, by dsimp; omega, by rwa [hu], hu⟩)
+        exact Or.inr (Or.inr ⟨⟨idx.val / 2 - 1, by omega⟩, by dsimp; omega, by rwa [hu], hu⟩)
       · simp at hu
     have huniq_interval (j₁ j₂ : Fin (K + 1)) (h₁ : p j₁.castSucc < u ∧ u ≤ p j₁.succ)
         (h₂ : p j₂.castSucc < u ∧ u ≤ p j₂.succ) : j₁ = j₂ := by
       by_contra hne_j
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne_j) with hlt | hlt
-      · have := hp_mono (show j₁.succ ≤ j₂.castSucc by change j₁.1 + 1 ≤ j₂.1; omega); linarith
-      · have := hp_mono (show j₂.succ ≤ j₁.castSucc by change j₂.1 + 1 ≤ j₁.1; omega); linarith
+      · have := hp_mono (show j₁.succ ≤ j₂.castSucc by change j₁.val + 1 ≤ j₂.val; omega); linarith
+      · have := hp_mono (show j₂.succ ≤ j₁.castSucc by change j₂.val + 1 ≤ j₁.val; omega); linarith
     rcases hloc idx₁ hu₁ with ⟨h0₁, _⟩ | ⟨j₁, heq₁, hlo₁, hhi₁⟩ | ⟨j₁, heq₁, hlo₁, hhi₁⟩
     · rcases hloc idx₂ hu₂ with ⟨h0₂, _⟩ | ⟨j₂, _, hlo₂, _⟩ | ⟨j₂, _, hlo₂, _⟩
       · exact hne (Fin.ext (by omega))
@@ -695,19 +697,19 @@ private theorem exists_coord_partition {d : ℕ} (μ : Measure (Fin d → ℝ))
           exact Nat.find_min hex (show k0 - 1 < k0 by omega) ⟨by omega, hle⟩
         have hj_hi : u ≤ p j.succ := by rwa [hj_succ]
         rcases lt_or_eq_of_le hj_hi with hlt | heq
-        · refine ⟨⟨2 * j.1 + 1, by omega⟩, ?_⟩
-          have hdiv : (2 * j.1 + 1) / 2 = j.1 := by omega
-          have hmod : (2 * j.1 + 1) % 2 = 1 := by omega
-          have hne0 : 2 * j.1 + 1 ≠ 0 := by omega
+        · refine ⟨⟨2 * j.val + 1, by omega⟩, ?_⟩
+          have hdiv : (2 * j.val + 1) / 2 = j.val := by omega
+          have hmod : (2 * j.val + 1) % 2 = 1 := by omega
+          have hne0 : 2 * j.val + 1 ≠ 0 := by omega
           simp only [cell1D, hne0, ↓reduceDIte, hmod]
-          have hfin : (⟨(2 * j.1 + 1) / 2, by omega⟩ : Fin (K + 1)) = j := Fin.ext hdiv
+          have hfin : (⟨(2 * j.val + 1) / 2, by omega⟩ : Fin (K + 1)) = j := Fin.ext hdiv
           rw [hfin]; exact ⟨hj_lo, hlt⟩
-        · refine ⟨⟨2 * j.1 + 2, by omega⟩, ?_⟩
-          have hdiv : (2 * j.1 + 2) / 2 - 1 = j.1 := by omega
-          have hmod : ¬ (2 * j.1 + 2) % 2 = 1 := by omega
-          have hne0 : 2 * j.1 + 2 ≠ 0 := by omega
+        · refine ⟨⟨2 * j.val + 2, by omega⟩, ?_⟩
+          have hdiv : (2 * j.val + 2) / 2 - 1 = j.val := by omega
+          have hmod : ¬ (2 * j.val + 2) % 2 = 1 := by omega
+          have hne0 : 2 * j.val + 2 ≠ 0 := by omega
           simp only [cell1D, hne0, ↓reduceDIte, hmod]
-          have hfin : (⟨(2 * j.1 + 2) / 2 - 1, by omega⟩ : Fin (K + 1)) = j := Fin.ext hdiv
+          have hfin : (⟨(2 * j.val + 2) / 2 - 1, by omega⟩ : Fin (K + 1)) = j := Fin.ext hdiv
           rw [hfin, ite_eq_left_iff.mpr fun h ↦ absurd (heq ▸ hj_lo) h]
           exact Set.mem_singleton_iff.mpr heq
   · intro t _ idx ⟨u, hu, hut⟩ ⟨v, hv, htv⟩
@@ -740,10 +742,10 @@ private theorem exists_rounded_counts {ι : Type*} [Fintype ι] {w : ι → ℝ}
       _ = ((∑ c, base c : ℕ) : ℝ) + (Fintype.card ι : ℝ) := by rw [Finset.sum_add_distrib]; simp
     have hnat : M ≤ (∑ c, base c) + Fintype.card ι := by exact_mod_cast hreal
     omega
-  refine ⟨fun c ↦ base c + if (e c).1 < rem then 1 else 0, ?_, fun c ↦ ?_⟩
-  · have hfilter_card : (Finset.univ.filter fun c : ι ↦ (e c).1 < rem).card = rem := by
-      have hbij : (Finset.univ.filter fun c : ι ↦ (e c).1 < rem).card = (Finset.range rem).card :=
-        Finset.card_bij (fun c _ ↦ (e c).1)
+  refine ⟨fun c ↦ base c + if (e c).val < rem then 1 else 0, ?_, fun c ↦ ?_⟩
+  · have hfilter_card : (Finset.univ.filter fun c : ι ↦ (e c).val < rem).card = rem := by
+      have hbij : (Finset.univ.filter fun c : ι ↦ (e c).val < rem).card = (Finset.range rem).card :=
+        Finset.card_bij (fun c _ ↦ (e c).val)
           (fun c hc ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hc).2)
           (fun _ _ _ _ h ↦ e.injective (Fin.ext h))
           (fun k hk ↦ ⟨e.symm ⟨k, lt_of_lt_of_le (Finset.mem_range.mp hk) hrem_le⟩,
@@ -1111,8 +1113,8 @@ theorem exists_balanced_signVector_of_box_bound {d k : ℕ} (hk : 1 ≤ k)
     simpa [Fintype.card_coe] using hSbal_card
   let e : Fin k ≃ {j : Fin (2 * k) // j ∈ Sbal} :=
     (Fintype.equivFinOfCardEq hcard_subtype).symm
-  let Q : Fin k → Fin d → ℝ := fun r ↦ P (e r).1
-  refine ⟨Q, fun r ↦ hP (e r).1, ?_⟩
+  let Q : Fin k → Fin d → ℝ := fun r ↦ P (e r).val
+  refine ⟨Q, fun r ↦ hP (e r).val, ?_⟩
   rw [measureStarDiscrepancy_def]
   refine csSup_le ⟨|(empiricalPointMeasure Q).real (Set.Icc 0 0) -
       (empiricalPointMeasure P).real (Set.Icc 0 0)|, 0, ⟨le_rfl, fun _ ↦ zero_le_one⟩, rfl⟩ ?_
@@ -1123,11 +1125,11 @@ theorem exists_balanced_signVector_of_box_bound {d k : ℕ} (hk : 1 ≤ k)
   let A : Finset (Fin (2 * k)) := Finset.univ.filter fun j ↦ P j ∈ Bt
   have hQ_card : (Finset.univ.filter fun r : Fin k ↦ Q r ∈ Bt).card =
       (A.filter fun j ↦ j ∈ Sbal).card := by
-    refine Finset.card_bij (fun r _ ↦ (e r).1)
+    refine Finset.card_bij (fun r _ ↦ (e r).val)
       (fun r hr ↦ by
-        have hQr : P (e r).1 ∈ Bt := (Finset.mem_filter.mp hr).2
+        have hQr : P (e r).val ∈ Bt := (Finset.mem_filter.mp hr).2
         exact Finset.mem_filter.mpr
-          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hQr⟩, (e r).2⟩)
+          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hQr⟩, (e r).property⟩)
       (fun r₁ _ r₂ _ h ↦ e.injective (Subtype.ext h))
       (fun j hj ↦ ?_)
     have hjA : P j ∈ Bt := (Finset.mem_filter.mp (Finset.mem_filter.mp hj).1).2

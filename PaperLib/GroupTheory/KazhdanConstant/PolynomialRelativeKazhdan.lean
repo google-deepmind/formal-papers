@@ -31,6 +31,11 @@ explicit `O(k²)` projection inequality to `N`-invariant vectors on a finite tes
 * `Subgroup.isKazhdanPair_of_charTwo_transvections`,
   `Subgroup.isKazhdanPair_of_charP_two_transvections`: Burger-Shalom relative Kazhdan pair theorems
   over finite noncommutative characteristic-two rings.
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +253,7 @@ private theorem exists_unique_lenLex_min {k : ℕ} {P : List (Fin k) → Prop}
     ((Finset.univ : Finset (Fin n₀ → Fin k)).image List.ofFn).filter P
   have hw_mem : w_wit ∈ S := by
     rw [Finset.mem_filter]
-    refine ⟨Finset.mem_image.mpr ⟨fun m : Fin n₀ ↦ w_wit[m.1]'(by omega), Finset.mem_univ _, ?_⟩,
+    refine ⟨Finset.mem_image.mpr ⟨fun m : Fin n₀ ↦ w_wit[m.val]'(by omega), Finset.mem_univ _, ?_⟩,
       hw_P⟩
     exact List.ext_getElem (by simp [n₀, hw_len]) (fun m h₁ h₂ ↦ by simp)
   let w₀ : List (Fin k) := S.min' ⟨w_wit, hw_mem⟩
@@ -261,7 +266,8 @@ private theorem exists_unique_lenLex_min {k : ℕ} {P : List (Fin k) → Prop}
   rcases eq_or_lt_of_le hle_n with heq_n | hlt_n
   · have hw_S : w ∈ S := by
       rw [Finset.mem_filter]
-      refine ⟨Finset.mem_image.mpr ⟨fun m : Fin n₀ ↦ w[m.1]'(by omega), Finset.mem_univ _, ?_⟩, hw⟩
+      refine ⟨Finset.mem_image.mpr ⟨fun m : Fin n₀ ↦ w[m.val]'(by omega), Finset.mem_univ _, ?_⟩,
+          hw⟩
       exact List.ext_getElem (by simp [heq_n]) (fun m h₁ h₂ ↦ by simp)
     have hmin_le : w₀ ≤ w := Finset.min'_le S w hw_S
     rcases lt_or_eq_of_le hmin_le with hlt_lex | rfl

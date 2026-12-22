@@ -15,7 +15,7 @@ $x (r \cdot y) = r \cdot (x y)$ without assuming right distributivity or right h
 with right-absorbing null elements, null-shifted unit groups, multiplication-opposite right
 nearrings, and canonical affine-product and endomorphism-pair models:
 
-1. **Left near algebras and opposite right nearrings (`\label{def:lna-left-near-algebra}`)**:
+1. **Left near algebras and opposite right nearrings**:
    `LeftNearAlgebra R V`, the canonical bridge `Algebra.toLeftNearAlgebra` from associative unital
    algebras over commutative semirings, the opposite-multiplication right nearring bridge
    `LeftNearAlgebra.mulOppositeNearring` (`Nearring Vᵐᵒᵖ`), unconditional left-algebraic laws
@@ -23,11 +23,11 @@ nearrings, and canonical affine-product and endomorphism-pair models:
    `LeftNearAlgebra.mul_neg`, `LeftNearAlgebra.mul_sub`), and right-absorbing null elements
    `LeftNearAlgebra.IsNull` (`x * f = f` for all `x`) with closure under scalar multiplication and
    negation and non-invertibility on nontrivial carriers.
-2. **Null-shifted units (`\label{prop:lna-null-shift-units}`)**:
+2. **Null-shifted units**:
    For any null element `f`, `1 + f` is a two-sided unit with inverse `1 - f`
-   (`unitOneAddOfIsNull`), and for any unit `x : Vˣ`, `x + f` is a two-sided unit with inverse
+   (`unitOneAddOfIsNull`), and for any unit `x: Vˣ`, `x + f` is a two-sided unit with inverse
    `(1 - f) * x⁻¹` (`unitAddOfIsNull`, `isUnit_add_of_isUnit_of_isNull`).
-3. **Affine-product and endomorphism-pair models (`\label{prop:lna-affine-and-end-models}`)**:
+3. **Affine-product and endomorphism-pair models**:
    - `LeftNearAlgebra.AffineProd R V` with `(α, a) * (β, b) = (β * α, β • a + b)`, its affine
      evaluation action `AffineProd.eval`, unit/null characterizations, equivalence of
      non-invertibility and nullity over division rings, and non-right-distributivity over `ℝ`.
@@ -62,6 +62,11 @@ nearrings, and canonical affine-product and endomorphism-pair models:
   `LeftNearAlgebra.Pair.isNull_iff_fst_eq_zero`, `LeftNearAlgebra.projFstEnd`,
   `LeftNearAlgebra.Pair.exists_not_isUnit_not_isNull`,
   `LeftNearAlgebra.Pair.not_rightDistribClass_endFinTwo`.
+
+## References
+
+* Włodzimierz Bryc, Jacek Wesołowski, Agnieszka Zięba, *Flows in near algebras with applications
+  to harnesses*, arXiv:2007.03082 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

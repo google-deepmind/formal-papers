@@ -60,6 +60,11 @@ standard axioms via the o-minimality and polynomial boundedness of $\mathbb{R}_{
   `VariationalAnalysis.not_isDefinableFun_semialgebraic_sinSq`,
   `VariationalAnalysis.exists_nontrivial_smooth_not_lojasiewicz`: non-semialgebraic analytic witness
   `x ↦ sin x ^ 2` and smooth non-analytic counterexample `x ↦ exp (-x⁻²)`.
+
+## References
+
+* Eitan Tadmor, Anil Zenginoglu, *Swarm-based optimization with random descent*,
+  arXiv:2307.12441 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -901,11 +906,11 @@ private lemma exists_tube_subcover_analytic {E : Type*} [SeminormedAddCommGroup 
     ∃ (s : Finset Ω) (hs : s.Nonempty),
       0 < s.inf' hs (fun x ↦ r x / 2) ∧
       ∀ y, Metric.infDist y Ω < s.inf' hs (fun x ↦ r x / 2) →
-        ∃ x ∈ s, y ∈ Metric.ball x.1 (r x) := by
-  have hcover : Ω ⊆ ⋃ x : Ω, Metric.ball x.1 (r x / 2) := fun x hx ↦
+        ∃ x ∈ s, y ∈ Metric.ball x.val (r x) := by
+  have hcover : Ω ⊆ ⋃ x : Ω, Metric.ball x.val (r x / 2) := fun x hx ↦
     Set.mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hr ⟨x, hx⟩))⟩
   obtain ⟨s, hs_cover⟩ := hΩ_comp.elim_finite_subcover
-    (fun x : Ω ↦ Metric.ball x.1 (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
+    (fun x : Ω ↦ Metric.ball x.val (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
   have hs_ne : s.Nonempty := by
     obtain ⟨w, hw⟩ := hΩ_ne
     obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.1 (hs_cover hw)
@@ -917,7 +922,7 @@ private lemma exists_tube_subcover_analytic {E : Type*} [SeminormedAddCommGroup 
   rw [Metric.mem_ball] at hwx ⊢
   have hε_le : s.inf' hs_ne (fun z ↦ r z / 2) ≤ r x / 2 :=
     Finset.inf'_le (f := fun z ↦ r z / 2) hxs
-  have htri : dist y x.1 ≤ dist y w + dist w x.1 := dist_triangle y w x.1
+  have htri : dist y x.val ≤ dist y w + dist w x.val := dist_triangle y w x.val
   linarith
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -935,12 +940,13 @@ theorem exists_uniform_twoSidedLojasiewicz_analytic_of_isCompact {f : E → ℝ}
         (TauCeti.lojasiewiczProfile c θ) := by
   have hex : ∀ x : K, ∃ (r η c θ : ℝ),
       0 < r ∧ 0 < c ∧ θ ∈ Set.Ico (1 / 2 : ℝ) 1 ∧
-        SatisfiesTwoSidedKLOn (fun y ↦ (f y : EReal)) (Metric.ball x.1 r) c_star η
+        SatisfiesTwoSidedKLOn (fun y ↦ (f y : EReal)) (Metric.ball x.val r) c_star η
           (TauCeti.lojasiewiczProfile c θ) := fun x ↦ by
     obtain ⟨θ, hθ, _, _, _, U, hU, η, c, hc, hsat⟩ :=
-      hasTwoSidedLojasiewiczAt_of_analyticAt (hf x.1 x.2)
+      hasTwoSidedLojasiewiczAt_of_analyticAt (hf x.val x.property)
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hU
-    have htr : ((f x.1 : EReal)).toReal = c_star := by rw [EReal.toReal_coe, hconst x.1 x.2]
+    have htr : ((f x.val : EReal)).toReal = c_star := by
+        rw [EReal.toReal_coe, hconst x.val x.property]
     rw [htr] at hsat
     exact ⟨r, η, c, θ, hr, hc, hθ, hsat.mono_set hball⟩
   choose r η c θ hr_pos hc_pos hθ_mem hsat using hex
@@ -988,12 +994,12 @@ theorem exists_uniform_lojasiewicz_gradient_ineq_of_isCompact {f : E → ℝ} {K
   obtain ⟨ε₁, hε₁, η, hη, c, hc, θ, hθ, hdes, hkl⟩ :=
     exists_uniform_twoSidedLojasiewicz_analytic_of_isCompact hK_comp hK_ne hconst hf
   have hex : ∀ x : K, ∃ r > (0 : ℝ),
-      AnalyticOnNhd ℝ f (Metric.ball x.1 r) ∧ ∀ y ∈ Metric.ball x.1 r, |f y - c_star| < η := by
+      AnalyticOnNhd ℝ f (Metric.ball x.val r) ∧ ∀ y ∈ Metric.ball x.val r, |f y - c_star| < η := by
     intro x
-    obtain ⟨V, hV, hfV⟩ := (hf x.1 x.2).exists_mem_nhds_analyticOnNhd
-    have hW : {y : E | |f y - c_star| < η} ∈ 𝓝 x.1 := by
-      rw [← hconst x.1 x.2]
-      exact (hf x.1 x.2).continuousAt.eventually (Metric.ball_mem_nhds (f x.1) hη)
+    obtain ⟨V, hV, hfV⟩ := (hf x.val x.property).exists_mem_nhds_analyticOnNhd
+    have hW : {y : E | |f y - c_star| < η} ∈ 𝓝 x.val := by
+      rw [← hconst x.val x.property]
+      exact (hf x.val x.property).continuousAt.eventually (Metric.ball_mem_nhds (f x.val) hη)
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem hV hW)
     exact ⟨r, hr, hfV.mono (fun _ hy ↦ (hball hy).1), fun _ hy ↦ (hball hy).2⟩
   choose r hr_pos hr_an hr_val using hex

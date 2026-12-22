@@ -5,6 +5,8 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -33,6 +35,12 @@ demonstrating that normality of `f(0)` is sharp and necessary.
 - `ContinuousLinearMap.exists_differentiableOn_ball_not_isStarNormal_norm_deriv_gt`:
   counterexample on `lp (fun _ : ℕ ↦ ℂ) 2` via the unilateral right shift showing that
   `IsStarNormal (f 0)` cannot be omitted.
+
+## References
+
+* Goutam Haldar, Kawsar Ali, Sujoy Majumder, Dilip Chandra Pramanik, *Bohr-type inequalities for
+  certain integral transforms of operator-valued analytic functions on shifted disc*,
+  arXiv:2610.05194 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -769,7 +777,7 @@ end ShiftedDisk
 
 section UnilateralShiftCounterexample
 
-private def shiftSeq (x : lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ
+private noncomputable def shiftSeq (x : lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ
   | 0 => 0
   | k + 1 => x k
 
@@ -912,7 +920,7 @@ theorem exists_differentiableOn_ball_not_isStarNormal_norm_deriv_gt :
     rw [hlhs, hrhs] at heq
     have h0 := congrArg (fun v : H ↦ v 0) heq
     change ((99 / 100 : ℝ) : ℂ) * e₀ 0 = 0 at h0
-    have he₀0 : e₀ 0 = 1 := by simp [e₀]
+    have he₀0 : e₀ 0 = 1 := lp.single_apply_self 2 0 1
     rw [he₀0, mul_one] at h0
     norm_num at h0
   · have hf0 : f 0 = (c : ℂ) • S := by
@@ -949,7 +957,7 @@ theorem exists_differentiableOn_ball_not_isStarNormal_norm_deriv_gt :
       exact hd.deriv
     have hPe₀ : P₀ e₀ = e₀ := by
       change e₀ 0 • e₀ = e₀
-      have he₀0 : e₀ 0 = 1 := by simp [e₀]
+      have he₀0 : e₀ 0 = 1 := lp.single_apply_self 2 0 1
       rw [he₀0, one_smul]
     have hrhs_ge : (1 / 10 : ℝ) ≤ ‖iteratedDeriv 1 f 0‖ := by
       rw [hderiv1]
